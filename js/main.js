@@ -668,8 +668,8 @@ async function boot() {
   setContext("page", location.href);
   setContext("browser", navigator.userAgent);
   setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
-  onModelReply(({ model, input, raw, ms }) =>
-    logEvent("model", `${model}, ${(ms / 1000).toFixed(1)}s, input: ${JSON.stringify(input)}\nraw reply:\n${raw}`));
+  onModelReply(({ model, input, raw, ms, usage }) =>
+    logEvent("model", `${model}, ${(ms / 1000).toFixed(1)}s${usage ? `, ${usage}` : ""}, input: ${JSON.stringify(input)}\nraw reply:\n${raw}`));
 
   const gpu = await webgpuStatus();
   if (gpu.ok) await preferCachedModel(gpu.f16);

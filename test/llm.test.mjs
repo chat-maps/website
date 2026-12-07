@@ -64,3 +64,10 @@ test("models are listed smallest first and the default is one of them", async ()
   assert.deepEqual(MODELS.map((m) => m.vram), [...MODELS.map((m) => m.vram)].sort((a, b) => a - b));
   assert.ok(MODELS.some((m) => m.id === DEFAULT_MODEL));
 });
+
+test("describeUsage says where a reply's time went", async () => {
+  const { describeUsage } = await import("../js/llm.js");
+  assert.equal(describeUsage({ prompt_tokens: 1534, completion_tokens: 58, extra: { prefill_tokens_per_s: 2100.4, decode_tokens_per_s: 31.2 } }), "1534 prompt tokens (2100/s), 58 reply tokens (31/s)");
+  assert.equal(describeUsage({ prompt_tokens: 10, completion_tokens: 2 }), "10 prompt tokens, 2 reply tokens");
+  assert.equal(describeUsage(undefined), "");
+});

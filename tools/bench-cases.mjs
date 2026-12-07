@@ -6,9 +6,10 @@
 // say: a message, or a list of messages sent one after another.
 // expect (everything not mentioned must stay as it was):
 //   add: new layers, in any order. Each is a tag pattern, or
-//        { tags: pattern, labels: true }. A pattern is "k=v k2=v2"; " / "
-//        separates acceptable alternatives. A layer matches when it has each
-//        k=v (a layer value "a|b" counts for a and b).
+//        { tags: pattern, labels: true }; labels must be off otherwise. A
+//        pattern is "k=v k2=v2"; " / " separates acceptable alternatives. A
+//        layer matches when it has each k=v (a layer value "a|b" or a list
+//        counts for each of its values). One layer may match two entries.
 //   remove: ids of layers that should be gone.
 //   replace: { id: pattern } layers kept under the same id, showing something else.
 //   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible } }
@@ -38,9 +39,9 @@ export const CASES = [
   c("add", "city", "draw the transit routes", { add: ["type=route route=bus / type=route route=light_rail / type=route route=tram"] }),
   c("add", "city", "bike lanes", { add: ["highway=cycleway / cycleway=lane"] }),
   c("add", "city", "hiking trails", { add: ["highway=path / highway=footway / route=hiking"] }),
-  c("add", "city", "rivers and creeks", { add: ["waterway=river / waterway=stream"] }),
+  c("add", "city", "rivers and creeks", { add: ["waterway=river", "waterway=stream"] }),
   c("add", "city", "restaurants", { add: ["amenity=restaurant"] }),
-  c("add", "city", "pubs and bars", { add: ["amenity=pub / amenity=bar"] }),
+  c("add", "city", "pubs and bars", { add: ["amenity=pub", "amenity=bar"] }),
   c("add", "city", "churches", { add: ["amenity=place_of_worship"] }),
   c("add", "city", "playgrounds", { add: ["leisure=playground"] }),
   c("add", "city", "gas stations", { add: ["amenity=fuel"] }),

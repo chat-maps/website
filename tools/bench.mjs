@@ -92,7 +92,9 @@ function startMap(key) {
 // ---- checks ----
 
 const alternatives = (pattern) => pattern.split(" / ").map(parseTagGuess);
-const hasTags = (layer, tags) => Object.entries(tags).every(([k, v]) => String(layer.tags[k] ?? "").split("|").includes(v));
+// A layer's value may be a string, "a|b", or a list of values.
+const values = (v) => (Array.isArray(v) ? v : String(v ?? "").split("|"));
+const hasTags = (layer, tags) => Object.entries(tags).every(([k, v]) => values(layer.tags[k]).includes(v));
 const matches = (layer, pattern) => alternatives(pattern).some((t) => hasTags(layer, t));
 
 function hue(hex) {
@@ -144,18 +146,21 @@ function check(start, spec, expect) {
       if (!(k in want) && l.style[k] !== b.style[k]) p.push(`${b.id} ${k} changed: ${b.style[k]} → ${l.style[k]}`);
     }
   }
-  // New layers: each expected one matched by a different layer, nothing extra.
+  // New layers: each expected one matched by a layer (a layer may cover two,
+  // e.g. one "rivers and creeks" layer), with labels off unless asked for;
+  // nothing extra.
   const added = spec.layers.filter((l) => !ids.has(l.id));
   const free = [...added];
   for (const want of expect.add || []) {
-    const w = typeof want === "string" ? { tags: want } : want;
-    const i = free.findIndex((l) => matches(l, w.tags));
-    if (i < 0) {
+    const w = typeof want === "string" ? { tags: want, labels: false } : { labels: false, ...want };
+    let l = free.find((x) => matches(x, w.tags));
+    if (l) free.splice(free.indexOf(l), 1);
+    else l = added.find((x) => matches(x, w.tags));
+    if (!l) {
       p.push(`missing a layer with ${w.tags}`);
       continue;
     }
-    const [l] = free.splice(i, 1);
-    if ("labels" in w && !!l.style.labels !== w.labels) p.push(`the ${w.tags} layer should have labels ${w.labels ? "on" : "off"}`);
+    if (!!l.style.labels !== w.labels) p.push(`the ${w.tags} layer should have labels ${w.labels ? "on" : "off"}`);
     if (expect.newStyle) p.push(...styleProblems(l.id, expect.newStyle, l, { width: 2 }));
   }
   for (const l of free) p.push(`unexpected layer ${l.id} "${l.label}" ${JSON.stringify(l.tags)}`);

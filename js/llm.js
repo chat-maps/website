@@ -125,6 +125,17 @@ export function largestModel(ids) {
 export const isLoaded = () => !!engine;
 export const loadedModel = () => loadedId;
 
+// Where a reply's time went, from WebLLM's usage report: "1534 prompt tokens
+// (2100/s), 58 reply tokens (31/s)". Missing figures are left out.
+export function describeUsage(u) {
+  if (!u) return "";
+  const rate = (r) => (Number.isFinite(r) ? ` (${Math.round(r)}/s)` : "");
+  const parts = [];
+  if (u.prompt_tokens != null) parts.push(`${u.prompt_tokens} prompt tokens${rate(u.extra?.prefill_tokens_per_s)}`);
+  if (u.completion_tokens != null) parts.push(`${u.completion_tokens} reply tokens${rate(u.extra?.decode_tokens_per_s)}`);
+  return parts.join(", ");
+}
+
 // Optional observer for every raw model reply (before parsing), so callers
 // can log what the model actually said: fn({ model, input, raw, ms }).
 let replyObserver = null;
@@ -146,7 +157,7 @@ async function completeJSON(system, user, schema) {
     extra_body: { enable_thinking: false },
   });
   const raw = reply.choices[0].message.content;
-  replyObserver?.({ model: loadedId, input: user, raw, ms: performance.now() - t0 });
+  replyObserver?.({ model: loadedId, input: user, raw, ms: performance.now() - t0, usage: describeUsage(reply.usage) });
   return parseModelJSON(raw);
 }
 
