@@ -1,11 +1,9 @@
 // The "map spec" is the single source of truth: the area + an ordered list of layers,
-// each with an OSM tag query and a style. The LLM only ever proposes changes to it.
+// each with an OSM tag query and a style. The model only proposes actions on it.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
 
 export const PALETTE = ["#d1495b", "#2e86ab", "#3c896d", "#edae49", "#7b4b94", "#e07a3f", "#4f5d75", "#00798c"];
-
-const WIDTH = { low: 1, normal: 2, high: 3.5 };
 
 let counter = 0;
 export const newLayerId = () => `L${++counter}`;
@@ -48,10 +46,10 @@ export function featureToLayer(catalog, feature, index) {
     match: r.match,
     style: {
       color: isHex(feature.color) ? feature.color : PALETTE[index % PALETTE.length],
-      width: WIDTH[feature.emphasis] || 2,
+      width: 2,
       dash: isBoundary,
       fill: !isBoundary,
-      labels: feature.labels === true,
+      labels: false,
       visible: true,
     },
   };
@@ -104,91 +102,127 @@ export function applyAlternative(catalog, layer, alt) {
   return alt.conceptId ? setConcept(catalog, layer, alt.conceptId) : setCustomTags(layer, alt.tags);
 }
 
-// Place names as a clean list: the model sometimes packs several into one
-// string ("Kitchener, Ontario, Canada; Waterloo, Ontario, Canada").
-export function normalizePlaces(places) {
-  return (places || []).flatMap((p) => String(p).split(";")).map((p) => p.trim()).filter(Boolean);
-}
-
-// Compares by the first part of each name, so "Kitchener, Ontario, Canada"
-// from the model matches the place-index entry "Kitchener".
+// Compares the words of each name's first part, so "Kitchener, Ontario,
+// Canada" and "Kitchener-Waterloo" from the model match the place-index
+// entries Kitchener and Waterloo.
 const samePlaces = (a, b) => {
-  const key = (list) => JSON.stringify(list.map((p) => placeName(p).split(",")[0].toLowerCase().replace(/\s+/g, " ").trim()).sort());
+  const key = (list) => [...new Set(list.flatMap((p) => placeName(p).split(",")[0].toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)))].sort().join(" ");
   return key(a) === key(b);
 };
 
-// Apply the LLM's structured edit object to the spec. Returns a list of what changed.
-export function applyEdits(catalog, spec, edits) {
-  const changes = { placesChanged: false, refetch: new Set(), notes: [] };
-  if (edits.title) spec.title = edits.title;
-  // The model often repeats the current places instead of leaving the list empty.
-  const places = normalizePlaces(edits.places);
+// What a replace should show. Given "replace X with Y", the model sometimes
+// names X again (it resolves to what the layer already shows); then take Y
+// from the message.
+function newThing(catalog, a, layer, request) {
+  const r = resolveFeature(catalog, a.what || "", a.osm || "");
+  const same = !a.what || a.what.toLowerCase() === layer.label.toLowerCase() || (r && JSON.stringify(r.tags) === JSON.stringify(layer.tags));
+  if (!same) return { phrase: a.what, osm: a.osm };
+  const m = /\b(?:with|for|to|into|by)\s+(?:the\s+)?(.+?)[\s.!?]*(?:\b(?:pls|please|thanks|thx)\b[\s.!?]*)?$/i.exec(request);
+  return m ? { phrase: m[1], osm: "" } : { phrase: a.what, osm: a.osm };
+}
+
+// Width words from the model -> pixels, given the current width.
+const WIDTH_TO = {
+  thinner: (w) => Math.max(0.5, Math.round(w * 0.6 * 2) / 2),
+  thicker: (w) => Math.min(12, Math.max(w + 1, Math.round(w * 1.75 * 2) / 2)),
+  thin: () => 1,
+  normal: () => 2,
+  bold: () => 4,
+};
+
+/**
+ * Carry out the model's reply (see js/llm.js) on the spec: { area, actions }.
+ * `request` is the user's message, used to catch an "add" the model sent as
+ * a replace.
+ * @returns {{ placesChanged: boolean, refetch: Set<string>, notes: string[] }}
+ */
+export function applyActions(catalog, spec, { area, actions } = {}, request = "") {
+  const ch = { placesChanged: false, refetch: new Set(), notes: [] };
+  const find = (id) => spec.layers.find((l) => l.id.toLowerCase() === String(id).trim().toLowerCase());
+  const missing = (a) => ch.notes.push(`ignored a "${a.op}" for ${a.layer ? `layer "${a.layer}", which doesn't exist` : "no layer"}`);
+  // The model sometimes replaces a layer when asked to add one.
+  const saysAdd = /\b(add|also|plus)\b/i.test(request) && !/\b(replace|instead|swap|change)\b/i.test(request);
+  const add = (a) => {
+    const l = featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, spec.layers.length);
+    if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words, or add it under Manual controls`);
+    if (WIDTH_TO[a.width]) l.style.width = WIDTH_TO[a.width](l.style.width);
+    if (a.labels === "on") l.style.labels = true;
+    spec.layers.push(l);
+    ch.refetch.add(l.id);
+    ch.notes.push(`added ${l.id}: ${describeLayer(l)}`);
+  };
+  const replaced = new Set();
+
+  for (const a of actions || []) {
+    switch (a.op) {
+      case "add":
+        if (a.what || a.osm) add(a);
+        break;
+      case "replace": {
+        if (saysAdd) {
+          add(a);
+          break;
+        }
+        const l = find(a.layer);
+        if (!l) {
+          missing(a);
+          break;
+        }
+        const n = featureToLayer(catalog, newThing(catalog, a, l, request), 0);
+        if (!n) {
+          ch.notes.push(`couldn't match "${a.what}" to any OSM concept, so ${l.id} is unchanged`);
+          break;
+        }
+        for (const k of ["label", "conceptId", "conceptName", "candidates", "tags", "types", "guess", "match"]) l[k] = n[k];
+        if (!n.match) delete l.match;
+        l.style.dash = n.style.dash;
+        l.style.fill = n.style.fill;
+        replaced.add(l.id);
+        ch.refetch.add(l.id);
+        ch.notes.push(`replaced ${l.id} with ${describeLayer(l)}`);
+        break;
+      }
+      case "remove": {
+        const l = find(a.layer);
+        if (!l) missing(a);
+        else if (!replaced.has(l.id)) {
+          spec.layers = spec.layers.filter((x) => x !== l);
+          ch.notes.push(`removed ${l.id}`);
+        }
+        break;
+      }
+      case "style": {
+        // With one layer, "make it red" needs no id.
+        const l = find(a.layer) || (!a.layer && spec.layers.length === 1 ? spec.layers[0] : null);
+        if (!l) {
+          missing(a);
+          break;
+        }
+        const what = [];
+        if (isHex(a.color) && a.color.toLowerCase() !== l.style.color.toLowerCase()) what.push(`colour ${(l.style.color = a.color)}`);
+        if (WIDTH_TO[a.width]) what.push(`width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
+        if (a.labels === "on" || a.labels === "off") {
+          l.style.labels = a.labels === "on";
+          what.push(`labels ${a.labels}`);
+        }
+        if (what.length) ch.notes.push(`${l.id}: ${what.join(", ")}`);
+        break;
+      }
+    }
+  }
+
+  // The area replaces the current one, unless the model only repeated it.
+  // It sometimes packs several places into one string with ";".
+  // Entries still holding the prompt's template ("Province or State") are dropped.
+  const places = (area || []).flatMap((p) => String(p).split(";")).map((p) => p.trim()).filter((p) => p && !/province or state|,\s*country$/i.test(p));
   if (places.length && !samePlaces(places, spec.places)) {
     spec.places = places;
     spec.bbox = null;
-    changes.placesChanged = true;
-    changes.notes.push(`area → ${places.join("; ")}`);
+    ch.placesChanged = true;
+    ch.notes.push(`area → ${places.join("; ")}`);
   }
-  // Swap what a layer shows, keeping its id and style.
-  const replaced = new Set();
-  for (const r of edits.replace || []) {
-    const l = spec.layers.find((x) => x.id === r.layer);
-    if (!l || !r.phrase) continue;
-    const n = featureToLayer(catalog, { phrase: r.phrase, osm: r.osm }, 0);
-    if (!n) {
-      changes.notes.push(`couldn't match "${r.phrase}" to any OSM concept, so ${l.id} is unchanged`);
-      replaced.add(l.id); // don't let a paired "remove" delete it either
-      continue;
-    }
-    for (const k of ["label", "conceptId", "conceptName", "candidates", "tags", "types", "guess", "match"]) l[k] = n[k];
-    if (!n.match) delete l.match;
-    l.style.dash = n.style.dash;
-    l.style.fill = n.style.fill;
-    replaced.add(l.id);
-    changes.refetch.add(l.id);
-    changes.notes.push(`replaced ${l.id} with ${describeLayer(l)}`);
-  }
-  for (const id of edits.remove || []) {
-    if (replaced.has(id)) continue; // models sometimes list a replaced layer here too
-    const before = spec.layers.length;
-    spec.layers = spec.layers.filter((l) => l.id !== id);
-    if (spec.layers.length < before) changes.notes.push(`removed ${id}`);
-  }
-  for (const r of edits.restyle || []) {
-    const l = spec.layers.find((x) => x.id === r.layer);
-    if (!l) continue;
-    if (isHex(r.color)) l.style.color = r.color;
-    if (r.width > 0) l.style.width = Math.min(12, r.width);
-    if (r.dash === "dashed") l.style.dash = true;
-    if (r.dash === "solid") l.style.dash = false;
-    if (r.visible === "hide") l.style.visible = false;
-    if (r.visible === "show") l.style.visible = true;
-    if (r.labels === "show") l.style.labels = true;
-    if (r.labels === "hide") l.style.labels = false;
-    changes.notes.push(`restyled ${l.id}`);
-  }
-  for (const f of edits.add || []) {
-    const l = featureToLayer(catalog, f, spec.layers.length);
-    if (l) {
-      spec.layers.push(l);
-      changes.refetch.add(l.id);
-      changes.notes.push(`added ${l.id}: ${describeLayer(l)}`);
-    } else if (f.phrase) {
-      changes.notes.push(`couldn't match "${f.phrase}" to any OSM concept`);
-    }
-  }
-  return changes;
-}
-
-export function specFromParse(catalog, parsed) {
-  const spec = emptySpec();
-  spec.title = parsed.title || "Untitled map";
-  spec.places = normalizePlaces(parsed.places);
-  (parsed.features || []).forEach((f, i) => {
-    const l = featureToLayer(catalog, f, i);
-    if (l) spec.layers.push(l);
-  });
-  return spec;
+  if (spec.title === emptySpec().title && spec.layers.length) spec.title = spec.layers.map((l) => l.label).join(", ");
+  return ch;
 }
 
 // What a layer actually queries: "roads" → All roads (highway=motorway|trunk|primary|…)
@@ -197,24 +231,15 @@ export function describeLayer(layer) {
   return isUnsure(layer) ? `⚠ ${base}\n  not sure: ${layer.match.reasons.join("; ")}` : base;
 }
 
-// Report how the model's parsed request was interpreted: the concept each
-// phrase resolved to, not the model's raw tag guess (which the catalog may
-// have overridden), plus the phrases that matched nothing.
-export function describeInterpretation(parsed, spec) {
-  const labels = new Set(spec.layers.map((l) => l.label));
-  const lines = spec.layers.map((l) => `• ${describeLayer(l)}`);
-  const unmatched = (parsed.features || []).filter((f) => f.phrase && !labels.has(f.phrase)).map((f) => `"${f.phrase}"`);
-  if (unmatched.length) lines.push(`• no OSM concept found for ${unmatched.join(", ")}; try rephrasing or add them manually`);
-  lines.push(`Area: ${describeArea(spec)}`);
-  return lines.join("\n");
-}
-
-// Compact description of the spec for the LLM's edit prompt
+// Compact description of the spec for the model's prompt.
 export function describeSpec(spec) {
-  const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places.map(placeName))}`, "layers:"];
+  const area = spec.places.map((p) => (typeof p === "string" ? p : `${p.name}${p.context ? ` (${p.context})` : ""}`)).join(" + ") || "the map view";
+  const lines = [`title: ${spec.title}`, `area: ${area}`];
+  if (!spec.layers.length) lines.push("layers: none yet");
+  else lines.push("layers:");
   for (const l of spec.layers) {
     lines.push(
-      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}`
+      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}`
     );
   }
   return lines.join("\n");

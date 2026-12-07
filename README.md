@@ -1,7 +1,11 @@
 # Chat map maker (local LLM + OSM)
 
 Prototype of a fully in-browser tool for designing custom maps via chat.
-An in-browser LLM (WebLLM/Qwen3 on WebGPU) turns requests into a map spec.
+An in-browser LLM (WebLLM/Qwen3 on WebGPU) turns each message into a short
+list of actions, like function calls (add a layer, replace one, restyle,
+set the area). The app carries them out on the map spec: matching phrases to
+OSM tags, looking up places, checking layer ids. `tools/bench.mjs` replays
+test requests through the same prompt against a local copy of the model.
 OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
 Maps export to SVG or GeoJSON.

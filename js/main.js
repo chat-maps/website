@@ -3,10 +3,10 @@ import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
 import { searchPlaces, describePlace } from "./places.js";
 import { boxPolygon, unionBox, clipToArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
-import { emptySpec, describeArea, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
+import { emptySpec, describeArea, applyActions, describeSpec, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
-import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
-import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog } from "./sessionlog.js";
+import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, requestActions } from "./llm.js";
+import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG } from "./svg.js";
 import { createProgress } from "./progress.js";
@@ -222,13 +222,22 @@ async function resolveArea() {
   if (names.length) {
     setBusy(true, "Looking up places", { detail: names.join("; ") });
     const near = map.getCenter().toArray();
-    const find = async (name) => (await searchPlaces(name, { near, limit: 1 }))[0] || (name.includes(",") && (await searchPlaces(name.split(",")[0], { near, limit: 1 }))[0]);
+    const one = async (q) => (await searchPlaces(q, { near, limit: 1 }))[0];
+    // "Kitchener, Ontario, Canada", else "Kitchener"; a joined name such as
+    // "Kitchener-Waterloo" that isn't a place itself becomes one place per word.
+    const find = async (name) => {
+      const hit = (await one(name)) || (await one(name.split(",")[0]));
+      if (hit) return [hit];
+      const words = name.split(",")[0].split(/[\s\-–—&]+|\band\b/i).filter((w) => w.length > 1);
+      const hits = words.length > 1 ? await Promise.all(words.map(one)) : [];
+      return hits.length && hits.every(Boolean) ? hits : [];
+    };
     const found = [];
     const missing = [];
     for (const p of spec.places) {
-      const hit = typeof p === "string" ? await find(p) : p;
-      if (!hit) missing.push(p);
-      else if (!found.some((f) => f.osm === hit.osm)) found.push(hit);
+      const hits = typeof p === "string" ? await find(p) : [p];
+      if (!hits.length) missing.push(p);
+      for (const hit of hits) if (!found.some((f) => f.osm === hit.osm)) found.push(hit);
     }
     spec.places = found;
     spec.bbox = null;
@@ -410,32 +419,21 @@ async function onSend() {
   say("user", text);
   try {
     if (!(await ensureModel())) return;
-    const thinking = `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s`;
-    // A new map only from a blank slate: a map whose layers were all removed
-    // still has its area, so follow-ups like "add ridings" are edits.
-    const blank = !state.spec.layers.length && !state.spec.places.length && !state.spec.bbox;
-    if (blank) {
-      setBusy(true, "Interpreting your request", { detail: thinking });
-      const t0 = performance.now();
-      const parsed = await parseRequest(text);
-      const secs = ((performance.now() - t0) / 1000).toFixed(1);
-      state.spec = specFromParse(state.catalog, parsed);
-      say("sys", `Interpreted in ${secs}s:\n${describeInterpretation(parsed, state.spec)}`);
-      offerChoices(state.spec.layers);
-      renderPanel();
-      await refetchAll();
-    } else {
-      setBusy(true, "Working out the changes", { detail: thinking });
-      const edits = await editRequest(describeSpec(state.spec), text);
-      const ch = applyEdits(state.catalog, state.spec, edits);
-      say("sys", ch.notes.length ? `Changes: ${ch.notes.join(", ")}` : "No changes understood. Try being more specific, or edit layers directly.");
-      offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
-      for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
-      renderPanel();
-      renderMap();
-      if (ch.placesChanged) await refetchAll();
-      else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch]);
-    }
+    // The model only proposes actions (js/llm.js); applyActions carries them out.
+    setBusy(true, "Working out what to do", { detail: `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s` });
+    const t0 = performance.now();
+    const reply = await requestActions(describeSpec(state.spec), text);
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    const ch = applyActions(state.catalog, state.spec, reply, text);
+    say("sys", ch.notes.length
+      ? `Done in ${secs}s:\n${ch.notes.map((n) => `• ${n}`).join("\n")}`
+      : "No changes understood. Try being more specific, or edit layers directly.");
+    offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
+    for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
+    renderPanel();
+    renderMap();
+    if (ch.placesChanged) await refetchAll();
+    else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch]);
   } catch (err) {
     console.error(err);
     logEvent("error", err.stack || err.message);
@@ -606,6 +604,7 @@ function newMap() {
   state.chat = [];
   $("#log").replaceChildren();
   clearSession();
+  clearLog({ context: false }); // a new map starts a new session log; reloads keep it
   renderPanel();
   renderMap();
   say("sys", "Started a new map. Describe what you want.");

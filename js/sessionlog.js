@@ -67,8 +67,8 @@ export function restoreLog(saved) {
   if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
 }
 
-// For tests.
-export function clearLog() {
+/** Drop the entries (a new map), and with context: true the header too (tests). */
+export function clearLog({ context: all = true } = {}) {
   entries.length = 0;
-  for (const k of Object.keys(context)) delete context[k];
+  if (all) for (const k of Object.keys(context)) delete context[k];
 }

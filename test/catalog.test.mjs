@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prepareCatalog, resolveFeature, parseTagGuess, formatTags } from "../js/catalog.js";
-import { specFromParse, describeInterpretation, applyEdits, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
+import { applyActions, describeSpec, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -60,34 +60,37 @@ test("electoral districts beat the model's administrative-boundary guess", () =>
   assert.deepEqual(r.tags, { boundary: "political" });
 });
 
-test("describeInterpretation reports resolved concepts, not the model's guess", () => {
-  const parsed = {
-    title: "Kitchener",
-    places: ["Kitchener, Ontario, Canada"],
-    features: [
-      { phrase: "roads", osm: "route=waypoint|type=waypoint", color: "#008000", emphasis: "normal" },
-      { phrase: "zzqx frobnicators", osm: "", color: "#000000", emphasis: "normal" },
-    ],
-  };
-  const spec = specFromParse(catalog, parsed);
-  const text = describeInterpretation(parsed, spec);
-  assert.match(text, /"roads" → All roads \(highway=motorway\|trunk\|primary\|…\)/);
-  assert.doesNotMatch(text, /waypoint/);
-  assert.match(text, /no OSM concept found for "zzqx frobnicators"/);
-  assert.match(text, /Area: Kitchener, Ontario, Canada/);
-});
+// An action as the model sends it: every field present.
+const act = (op, fields = {}) => ({ op, layer: "", what: "", osm: "", color: "", width: "unchanged", labels: "unchanged", ...fields });
 
-test("applyEdits notes describe added layers and unmatched phrases", () => {
+test("added layers are reported as resolved concepts, not the model's guess", () => {
   const spec = emptySpec();
-  const ch = applyEdits(catalog, spec, {
-    add: [
-      { phrase: "schools", osm: "", color: "#ff0000", emphasis: "normal" },
-      { phrase: "zzqx frobnicators", osm: "", color: "#000000", emphasis: "normal" },
+  const ch = applyActions(catalog, spec, {
+    area: ["Kitchener, Ontario, Canada"],
+    actions: [
+      act("add", { what: "roads", osm: "route=waypoint|type=waypoint", color: "#008000" }),
+      act("add", { what: "zzqx frobnicators" }),
     ],
   });
   assert.equal(spec.layers.length, 1);
-  assert.match(ch.notes[0], /"schools" → Schools \(amenity=school\)/);
-  assert.match(ch.notes[1], /couldn't match "zzqx frobnicators"/);
+  const notes = ch.notes.join("\n");
+  assert.match(notes, /"roads" → All roads \(highway=motorway\|trunk\|primary\|…\)/);
+  assert.doesNotMatch(notes, /waypoint/);
+  assert.match(notes, /couldn't match "zzqx frobnicators"/);
+  assert.match(notes, /area → Kitchener, Ontario, Canada/);
+  assert.ok(ch.placesChanged);
+  assert.equal(spec.title, "roads", "a new map gets a title from its layers");
+});
+
+test("describeSpec gives the model ids, labels and the area, not style details to copy", () => {
+  const spec = emptySpec();
+  assert.match(describeSpec(spec), /area: the map view\nlayers: none yet/);
+  spec.places = [{ osm: "r1", name: "Kitchener", context: "Ontario, Canada", bbox: [0, 0, 1, 1] }];
+  applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" })] });
+  const text = describeSpec(spec);
+  assert.match(text, /area: Kitchener \(Ontario, Canada\)/);
+  assert.match(text, /- L\d+: "parks" = Parks; color #/);
+  assert.doesNotMatch(text, /width|dashed/);
 });
 
 // ---- match confidence ----
@@ -156,41 +159,84 @@ test("non-English words are kept, so they count as unmatched", () => {
   assert.equal(r?.match?.sure ?? false, false);
 });
 
-test("applyEdits: replace keeps id and style; repeated places aren't a change", () => {
-  const spec = specFromParse(catalog, {
-    title: "KW",
-    places: ["Kitchener, Ontario, Canada; Waterloo, Ontario, Canada"],
-    features: [{ phrase: "regional boundaries", osm: "boundary=administrative admin_level=6", color: "#4a90e2", emphasis: "normal" }],
-  });
-  assert.deepEqual(spec.places, ["Kitchener, Ontario, Canada", "Waterloo, Ontario, Canada"]);
+// A two-layer map in Kitchener and Waterloo, for the action tests.
+function kwMap() {
+  const spec = emptySpec();
+  spec.places = [{ osm: "r1", name: "Kitchener", context: "Ontario, Canada", bbox: [0, 0, 1, 1] }, { osm: "r2", name: "Waterloo", context: "Ontario, Canada", bbox: [0, 0, 1, 1] }];
   spec.bbox = [0, 0, 1, 1];
-  const ch = applyEdits(catalog, spec, {
-    title: "",
-    places: ["Kitchener, Ontario, Canada; Waterloo, Ontario, Canada"],
-    add: [],
-    replace: [{ layer: "L1", phrase: "electoral boundaries", osm: "boundary=political" }].map((r) => ({ ...r, layer: spec.layers[0].id })),
-    remove: [spec.layers[0].id],
-    restyle: [],
-  });
+  applyActions(catalog, spec, { area: [], actions: [
+    act("add", { what: "regional boundaries", osm: "boundary=administrative admin_level=6", color: "#4a90e2" }),
+    act("add", { what: "parks", osm: "leisure=park" }),
+  ] });
+  return spec;
+}
+
+test("replace keeps id and style; a repeated area isn't a change", () => {
+  const spec = kwMap();
+  const [l1] = spec.layers;
+  const ch = applyActions(catalog, spec, {
+    area: ["Kitchener-Waterloo, Ontario, Canada"],
+    actions: [act("replace", { layer: l1.id, what: "electoral boundaries", osm: "boundary=political" }), act("remove", { layer: l1.id })],
+  }, "replace the regional boundaries with electoral boundaries");
   assert.equal(ch.placesChanged, false);
   assert.deepEqual(spec.bbox, [0, 0, 1, 1]);
-  assert.equal(spec.layers.length, 1);
-  const l = spec.layers[0];
-  assert.deepEqual(l.tags, { boundary: "political" });
-  assert.equal(l.label, "electoral boundaries");
-  assert.equal(l.style.color, "#4a90e2");
-  assert.ok(ch.refetch.has(l.id));
+  assert.equal(spec.layers.length, 2);
+  assert.equal(spec.layers[0], l1);
+  assert.deepEqual(l1.tags, { boundary: "political" });
+  assert.equal(l1.label, "electoral boundaries");
+  assert.equal(l1.style.color, "#4a90e2");
+  assert.ok(ch.refetch.has(l1.id));
   assert.match(ch.notes.join("\n"), /replaced L\d+ with "electoral boundaries" → Electoral districts/);
 });
 
-test("labels: off unless asked for, and toggled by restyle", () => {
-  const spec = specFromParse(catalog, { title: "t", places: [], features: [
-    { phrase: "parks", osm: "leisure=park", color: "#3c896d", emphasis: "normal", labels: false },
-    { phrase: "ridings", osm: "boundary=political", color: "#888888", emphasis: "normal", labels: true },
-  ] });
+test("replace X with Y, when the model names X again: Y comes from the message", () => {
+  const spec = kwMap();
+  const [l1] = spec.layers;
+  applyActions(catalog, spec, { area: [], actions: [act("replace", { layer: l1.id, what: "regional boundaries" })] },
+    "replace the regional boundaries with electoral boundaries pls");
+  assert.deepEqual(l1.tags, { boundary: "political" });
+});
+
+test("a replace sent for an add request adds instead", () => {
+  const spec = kwMap();
+  applyActions(catalog, spec, { area: [], actions: [act("replace", { layer: spec.layers[0].id, what: "schools", osm: "amenity=school" })] }, "add the schools too");
+  assert.equal(spec.layers.length, 3);
+  assert.deepEqual(spec.layers[0].tags, { boundary: "administrative", admin_level: "6" });
+});
+
+test("unknown layer ids are reported, not guessed", () => {
+  const spec = kwMap();
+  const ch = applyActions(catalog, spec, { area: [], actions: [act("remove", { layer: "L99" })] });
+  assert.equal(spec.layers.length, 2);
+  assert.match(ch.notes[0], /layer "L99", which doesn't exist/);
+});
+
+test("style: colour, relative width and labels", () => {
+  const spec = kwMap();
+  const [, parks] = spec.layers;
+  const ch = applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, color: "#ff0000", width: "thicker", labels: "on" })] });
+  assert.equal(parks.style.color, "#ff0000");
+  assert.ok(parks.style.width > 2);
+  assert.equal(parks.style.labels, true);
+  assert.equal(ch.refetch.size, 0);
+  assert.match(ch.notes[0], /colour #ff0000, width \d+(\.5)?, labels on/);
+  applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, width: "thin", labels: "off" })] });
+  assert.equal(parks.style.width, 1);
+  assert.equal(parks.style.labels, false);
+});
+
+test("labels are off unless asked for", () => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" }), act("add", { what: "ridings", osm: "boundary=political", labels: "on" })] });
   assert.deepEqual(spec.layers.map((l) => l.style.labels), [false, true]);
-  const none = { title: "", places: [], add: [], replace: [], remove: [] };
-  applyEdits(catalog, spec, { ...none, restyle: [{ layer: spec.layers[0].id, color: "", width: 0, dash: "unchanged", visible: "unchanged", labels: "show" }] });
-  applyEdits(catalog, spec, { ...none, restyle: [{ layer: spec.layers[1].id, color: "", width: 0, dash: "unchanged", visible: "unchanged", labels: "hide" }] });
-  assert.deepEqual(spec.layers.map((l) => l.style.labels), [true, false]);
+});
+
+test("area: new places replace the old; template text and packed lists are cleaned up", () => {
+  const spec = kwMap();
+  let ch = applyActions(catalog, spec, { area: ["Hamilton, Ontario, Canada; Burlington, Ontario, Canada"], actions: [] });
+  assert.ok(ch.placesChanged);
+  assert.deepEqual(spec.places, ["Hamilton, Ontario, Canada", "Burlington, Ontario, Canada"]);
+  assert.equal(spec.bbox, null);
+  ch = applyActions(catalog, spec, { area: ["Canada, Province or State, Country"], actions: [] });
+  assert.equal(ch.placesChanged, false);
 });

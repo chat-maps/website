@@ -141,7 +141,7 @@ async function completeJSON(system, user, schema) {
       { role: "user", content: user },
     ],
     temperature: 0.2,
-    max_tokens: 700,
+    max_tokens: 900,
     response_format: { type: "json_object", schema: JSON.stringify(schema) },
     extra_body: { enable_thinking: false },
   });
@@ -171,110 +171,62 @@ export function parseModelJSON(text) {
   }
 }
 
-// ---- 1. New map request -> structured intent ----
+// ---- Request -> actions ----
+// The model's whole job: turn one message into the places it names and a
+// short list of actions, like function calls, against the current map (empty
+// for a new map). The app does the rest: matching phrases to OSM tags,
+// looking up places, checking layer ids.
 
-const FEATURE = {
+export const OPS = ["add", "replace", "remove", "style"];
+export const WIDTHS = ["unchanged", "thinner", "thicker", "thin", "normal", "bold"];
+
+const ACTIONS_SCHEMA = {
   type: "object",
   properties: {
-    phrase: { type: "string" },
-    osm: { type: "string" },
-    color: { type: "string" },
-    emphasis: { type: "string", enum: ["low", "normal", "high"] },
-    labels: { type: "boolean" },
-  },
-  required: ["phrase", "osm", "color", "emphasis", "labels"],
-};
-
-const PARSE_SCHEMA = {
-  type: "object",
-  properties: {
-    title: { type: "string" },
-    places: { type: "array", items: { type: "string" }, maxItems: 6 },
-    features: { type: "array", items: FEATURE, minItems: 1, maxItems: 8 },
-  },
-  required: ["title", "places", "features"],
-};
-
-const PARSE_SYSTEM = `You convert a request for a custom map into JSON.
-- title: a short map title.
-- places: the specific places the map covers, each as "Name, Province or State, Country". Only real places the user names; if the request names none, use []. Split combined names into separate municipalities (e.g. "Minneapolis-Saint Paul" -> "Minneapolis, Minnesota, USA" and "Saint Paul, Minnesota, USA").
-- features: each distinct kind of thing to draw.
-  - phrase: a short English name for it (translate it if the request isn't in English).
-  - osm: your best guess at OpenStreetMap tags, as key=value pairs separated by spaces; use | for alternatives (e.g. "type=route route=bus|tram").
-  - color: a hex colour suited to the feature; distinct features get distinct colours.
-  - emphasis: low, normal or high.
-  - labels: true only if the user asks for the names of these features to be shown.
-Example request: "parks and rivers in Guelph, rivers in bold blue"
-Example answer: {"title":"Guelph parks and rivers","places":["Guelph, Ontario, Canada"],"features":[{"phrase":"parks","osm":"leisure=park","color":"#3c896d","emphasis":"normal","labels":false},{"phrase":"rivers","osm":"waterway=river","color":"#1f5fbf","emphasis":"high","labels":false}]}`;
-
-export function parseRequest(text) {
-  return completeJSON(PARSE_SYSTEM, PROMPTS.parse.user(text), PARSE_SCHEMA);
-}
-
-// ---- 2. Follow-up message -> edits to the current spec ----
-
-const EDIT_SCHEMA = {
-  type: "object",
-  properties: {
-    title: { type: "string" },
-    places: { type: "array", items: { type: "string" }, maxItems: 6 },
-    add: { type: "array", items: FEATURE, maxItems: 6 },
-    replace: {
-      type: "array",
-      maxItems: 6,
-      items: {
-        type: "object",
-        properties: { layer: { type: "string" }, phrase: { type: "string" }, osm: { type: "string" } },
-        required: ["layer", "phrase", "osm"],
-      },
-    },
-    remove: { type: "array", items: { type: "string" }, maxItems: 10 },
-    restyle: {
+    area: { type: "array", items: { type: "string" }, maxItems: 6 },
+    actions: {
       type: "array",
       maxItems: 10,
       items: {
         type: "object",
         properties: {
+          op: { type: "string", enum: OPS },
           layer: { type: "string" },
+          what: { type: "string" },
+          osm: { type: "string" },
           color: { type: "string" },
-          width: { type: "number" },
-          dash: { type: "string", enum: ["unchanged", "solid", "dashed"] },
-          visible: { type: "string", enum: ["unchanged", "show", "hide"] },
-          labels: { type: "string", enum: ["unchanged", "show", "hide"] },
+          width: { type: "string", enum: WIDTHS },
+          labels: { type: "string", enum: ["unchanged", "on", "off"] },
         },
-        required: ["layer", "color", "width", "dash", "visible", "labels"],
+        required: ["op", "layer", "what", "osm", "color", "width", "labels"],
       },
     },
   },
-  required: ["title", "places", "add", "replace", "remove", "restyle"],
+  required: ["area", "actions"],
 };
 
-const EDIT_SYSTEM = `You edit an existing custom map. You are given the current map and an instruction. Reply with JSON describing only the changes:
-- title: new title, or "" to keep it.
-- places: new list of places ("Name, Province or State, Country") when the user names an area (e.g. "for X", "in X", "around X"), otherwise [].
-- add: new kinds of things to draw (short English phrase, osm tag guess as key=value pairs, hex color, emphasis, labels).
-- replace: layers that should show something else instead, keeping their style: layer id, short English phrase for the new thing, osm tag guess. Use this when the user says replace, swap, instead or change X to Y.
-- remove: ids of layers to delete (e.g. "L2"). Never list a layer here that is in replace.
-- restyle: changes to existing layers by id. Use color "" and width 0 to leave them unchanged. Width is in pixels (1 thin, 2 normal, 4 bold). labels: show or hide the names of a layer's features ("label the parks", "show the riding names").
-Leave arrays empty when nothing of that kind changes.
-Example 1. Map: places ["Guelph, Ontario, Canada"]; layers L1 "parks" = Parks, L2 "roads" = All roads.
-Instruction: "swap the roads for cycle paths and make the parks green"
-Answer: {"title":"","places":[],"add":[],"replace":[{"layer":"L2","phrase":"cycle paths","osm":"highway=cycleway"}],"remove":[],"restyle":[{"layer":"L1","color":"#2e8b57","width":0,"dash":"unchanged","visible":"unchanged","labels":"unchanged"}]}
-Example 2. Map: places ["Guelph, Ontario, Canada"]; layers L1 "parks" = Parks.
-Instruction: "show it for hamilton and burlington instead"
-Answer: {"title":"","places":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"add":[],"replace":[],"remove":[],"restyle":[]}`;
+const ACTIONS_SYSTEM = `You edit a map. Reply with the places the message names and a list of actions, like function calls.
+area: each place this message names for the map to cover, as "Name, Province or State, Country". One entry per place: "Kitchener-Waterloo" is two places. [] if the message names no place; don't repeat the current area.
+actions: what to do to the layers, [] if nothing. Every action has every field; use "" for text fields and "unchanged" for width and labels when they don't apply.
+- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: OpenStreetMap tag guess as key=value pairs, | for alternatives ("shop=supermarket"). color: a hex colour that suits it, or "". labels: "on" if the user wants the names shown.
+- replace: an existing layer shows something else instead. For "replace X with Y", "swap X for Y" or "change X to Y": layer is X's id, what and osm describe Y.
+- remove: delete a layer. layer: its id.
+- style: change how a layer looks. layer: its id. color: new hex colour, or "". width: thinner, thicker, thin, normal or bold. labels: "on" or "off" shows or hides the names of its features.
+Use the layer ids shown in the current map. Only do what the message asks.
+Example. Map: no layers. Message: "libraries and bike lanes in Guelph, bike lanes in bold green"
+{"area":["Guelph, Ontario, Canada"],"actions":[{"op":"add","layer":"","what":"libraries","osm":"amenity=library","color":"#7b4b94","width":"unchanged","labels":"unchanged"},{"op":"add","layer":"","what":"bike lanes","osm":"highway=cycleway","color":"#2e8b57","width":"bold","labels":"unchanged"}]}
+Example. Map: area Guelph; L1 "libraries", L2 "roads". Message: "swap the roads for hiking trails and label the libraries"
+{"area":[],"actions":[{"op":"replace","layer":"L2","what":"hiking trails","osm":"highway=path","color":"","width":"unchanged","labels":"unchanged"},{"op":"style","layer":"L1","what":"","osm":"","color":"","width":"unchanged","labels":"on"}]}
+Example. Map: area Guelph; L1 "libraries". Message: "show it for hamilton and burlington"
+{"area":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"actions":[]}`;
 
-export function editRequest(specDescription, text) {
-  return completeJSON(EDIT_SYSTEM, PROMPTS.edit.user(specDescription, text), EDIT_SCHEMA);
+const actionsUser = (mapDescription, text) => `Current map:\n${mapDescription}\n\nMessage: ${text}`;
+
+/** @returns {Promise<{area: string[], actions: object[]}>} */
+export function requestActions(mapDescription, text) {
+  return completeJSON(ACTIONS_SYSTEM, actionsUser(mapDescription, text), ACTIONS_SCHEMA);
 }
 
-// The prompts as data, for tools/bench.mjs (which replays them against a
-// local copy of the model).
-export const PROMPTS = {
-  parse: { system: PARSE_SYSTEM, schema: PARSE_SCHEMA, user: (text) => text },
-  edit: {
-    system: EDIT_SYSTEM,
-    schema: EDIT_SCHEMA,
-    user: (specDescription, text) => `Current map:\n${specDescription}\n\nInstruction: ${text}`,
-  },
-};
+// The prompt as data, for tools/bench.mjs (which replays it against a local
+// copy of the model).
+export const PROMPT = { system: ACTIONS_SYSTEM, schema: ACTIONS_SCHEMA, user: actionsUser };
