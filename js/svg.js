@@ -1,0 +1,84 @@
+// Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
+
+const R = 6378137;
+const merc = ([lon, lat]) => {
+  const x = (lon * Math.PI) / 180;
+  const y = Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+  return [x * R, y * R];
+};
+
+function makeProjector([w, s, e, n], width, height) {
+  const [x0, y0] = merc([w, n]);
+  const [x1, y1] = merc([e, s]);
+  const sx = width / (x1 - x0);
+  const sy = height / (y0 - y1);
+  return (pt) => {
+    const [x, y] = merc(pt);
+    return [Math.round((x - x0) * sx * 10) / 10, Math.round((y0 - y) * sy * 10) / 10];
+  };
+}
+
+function ring(coords, P, close) {
+  let d = "";
+  let prev = null;
+  for (const c of coords) {
+    const [x, y] = P(c);
+    if (prev && prev[0] === x && prev[1] === y) continue;
+    d += (d ? "L" : "M") + x + " " + y;
+    prev = [x, y];
+  }
+  return close && d ? d + "Z" : d;
+}
+
+function geomPaths(g, P) {
+  switch (g.type) {
+    case "LineString": return { line: ring(g.coordinates, P) };
+    case "MultiLineString": return { line: g.coordinates.map((c) => ring(c, P)).join("") };
+    case "Polygon": return { area: g.coordinates.map((c) => ring(c, P, true)).join("") };
+    case "MultiPolygon": return { area: g.coordinates.flat().map((c) => ring(c, P, true)).join("") };
+    case "Point": return { point: [P(g.coordinates)] };
+    case "MultiPoint": return { point: g.coordinates.map(P) };
+    case "GeometryCollection": {
+      const out = { line: "", area: "", point: [] };
+      for (const sub of g.geometries) {
+        const r = geomPaths(sub, P);
+        out.line += r.line || ""; out.area += r.area || ""; out.point.push(...(r.point || []));
+      }
+      return out;
+    }
+    default: return {};
+  }
+}
+
+const escXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+
+// layers: [{ id, label, style, geojson }]
+export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers }) {
+  const P = makeProjector(bounds, width, height);
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`,
+    `<title>${escXml(title)}</title>`,
+    `<defs><clipPath id="view"><rect width="${width}" height="${height}"/></clipPath></defs>`,
+    `<rect width="${width}" height="${height}" fill="${background}"/>`,
+    `<g clip-path="url(#view)" fill="none" stroke-linejoin="round" stroke-linecap="round">`,
+  ];
+  for (const l of layers) {
+    if (!l.style.visible || !l.geojson) continue;
+    const { color, width: w, dash, fill } = l.style;
+    let area = "", line = "", pts = [];
+    for (const f of l.geojson.features) {
+      const r = geomPaths(f.geometry, P);
+      area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []));
+    }
+    const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
+    parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
+    if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
+    if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
+    for (const [x, y] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${color}" stroke="#fff" stroke-width="1"/>`);
+    parts.push(`</g>`);
+  }
+  parts.push(`</g>`);
+  parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
+  parts.push(`</svg>`);
+  return parts.join("\n");
+}

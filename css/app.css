@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: #222; }
+body { display: grid; grid-template-columns: 380px 1fr; }
+#map { height: 100vh; }
+#panel { height: 100vh; overflow-y: auto; padding: 10px; border-right: 1px solid #ddd; background: #fbfbfa; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row > input:not([type]), .row > input[type="text"], .row select { flex: 1; min-width: 0; }
+input, select, textarea, button { font: inherit; }
+input, select, textarea { border: 1px solid #ccc; border-radius: 4px; padding: 3px 5px; }
+button { border: 1px solid #bbb; border-radius: 4px; background: #fff; padding: 3px 9px; cursor: pointer; }
+button:hover:not(:disabled) { background: #f0f0f0; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.small { padding: 0 6px; }
+.title { width: 100%; font-size: 16px; font-weight: 600; border-color: transparent; background: transparent; margin-bottom: 6px; }
+.title:hover, .title:focus { border-color: #ccc; background: #fff; }
+#log { min-height: 120px; max-height: 32vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.msg { padding: 5px 8px; border-radius: 6px; white-space: pre-wrap; }
+.msg.user { background: #dbe9f7; align-self: flex-end; max-width: 90%; }
+.msg.sys { background: #eee; color: #333; font-size: 13px; }
+.composer { display: flex; gap: 6px; }
+.composer textarea { flex: 1; resize: vertical; }
+.muted { color: #777; font-size: 12px; }
+h3 { margin: 6px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: #666; }
+.layer { border: 1px solid #e2e2e2; border-radius: 6px; padding: 6px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+.layer .lbl { flex: 1; border-color: transparent; }
+.layer input[type="number"] { width: 52px; }
+.layer input[type="color"] { width: 32px; height: 24px; padding: 0; }
+.layer pre { margin: 4px 0 0; font-size: 11px; white-space: pre-wrap; background: #f6f6f6; padding: 4px; }
+details summary { cursor: pointer; color: #444; }
+details { display: flex; flex-direction: column; gap: 6px; }
+details > .row { margin-top: 6px; }
+#specjson { width: 100%; font: 11px ui-monospace, monospace; }
+.exports { margin-top: auto; padding-top: 8px; border-top: 1px solid #e5e5e5; }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } #map { height: 55vh; grid-row: 1; } #panel { height: auto; } }

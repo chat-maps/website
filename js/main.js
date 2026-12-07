@@ -1,0 +1,362 @@
+import { loadCatalog, resolveFeature } from "./catalog.js";
+import { fetchLayer, compileQuery } from "./overpass.js";
+import { geocodePlaces } from "./geocode.js";
+import { emptySpec, specFromParse, applyEdits, describeSpec, setConcept, featureToLayer, syncCounter } from "./spec.js";
+import { MODELS, webgpuStatus, loadModel, isLoaded, parseRequest, editRequest } from "./llm.js";
+import { buildSVG } from "./svg.js";
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null) e.append(kid);
+  return e;
+};
+
+const state = {
+  catalog: null,
+  spec: emptySpec(),
+  data: new Map(), // layerId -> GeoJSON FeatureCollection
+  status: new Map(), // layerId -> string
+  busy: false,
+};
+
+// ---------- map ----------
+const map = new maplibregl.Map({
+  container: "map",
+  center: [-80.49, 43.45],
+  zoom: 11,
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    sources: {
+      ref: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": "#f7f5f0" } },
+      { id: "ref", type: "raster", source: "ref", layout: { visibility: "none" }, paint: { "raster-opacity": 0.3, "raster-saturation": -1 } },
+    ],
+  },
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+const mapReady = new Promise((r) => map.on("load", r));
+
+function renderMap() {
+  const style = map.getStyle();
+  for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
+  for (const id of Object.keys(style.sources)) {
+    if (id.startsWith("u:") && !state.spec.layers.some((l) => "u:" + l.id === id)) map.removeSource(id);
+  }
+  for (const l of state.spec.layers) {
+    const src = "u:" + l.id;
+    const data = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
+    if (map.getSource(src)) map.getSource(src).setData(data);
+    else map.addSource(src, { type: "geojson", data });
+    const { color, width, dash, fill, visible } = l.style;
+    const vis = visible ? "visible" : "none";
+    const isPoly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
+    map.addLayer({
+      id: `u:${l.id}:fill`, type: "fill", source: src, filter: isPoly,
+      layout: { visibility: fill ? vis : "none" },
+      paint: { "fill-color": color, "fill-opacity": 0.18 },
+    });
+    map.addLayer({
+      id: `u:${l.id}:line`, type: "line", source: src,
+      filter: ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false],
+      layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": color, "line-width": width, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+    });
+    map.addLayer({
+      id: `u:${l.id}:pt`, type: "circle", source: src,
+      filter: ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
+      layout: { visibility: vis },
+      paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+    });
+  }
+}
+
+// ---------- chat log ----------
+function say(who, text) {
+  const log = $("#log");
+  const m = el("div", { class: `msg ${who}` }, text);
+  log.append(m);
+  log.scrollTop = log.scrollHeight;
+  return m;
+}
+
+function setBusy(b, label = "") {
+  state.busy = b;
+  $("#send").disabled = b;
+  $("#status").textContent = label;
+}
+
+// ---------- data ----------
+async function resolveArea() {
+  const spec = state.spec;
+  if (spec.bbox) return true;
+  if (!spec.places.length) {
+    const b = map.getBounds();
+    spec.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    say("sys", "No place given, so I used the current map view as the area.");
+    return true;
+  }
+  setBusy(true, "Looking up places…");
+  const { found, missing, bbox } = await geocodePlaces(spec.places);
+  if (missing.length) say("sys", `Couldn't find: ${missing.join("; ")}`);
+  if (!bbox) return false;
+  spec.bbox = bbox;
+  say("sys", `Area: ${found.map((f) => f.name.split(",").slice(0, 2).join(",")).join(" + ")}`);
+  map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 20, duration: 600 });
+  return true;
+}
+
+async function fetchLayers(ids) {
+  const spec = state.spec;
+  for (const id of ids) {
+    const l = spec.layers.find((x) => x.id === id);
+    if (!l) continue;
+    state.status.set(id, "loading…");
+    renderPanel();
+    setBusy(true, `Fetching ${l.conceptName} from Overpass…`);
+    try {
+      const { geojson } = await fetchLayer(l, spec.bbox, { endpoint: $("#endpoint").value });
+      state.data.set(id, geojson);
+      state.status.set(id, `${geojson.features.length} features`);
+    } catch (err) {
+      state.status.set(id, "error");
+      say("sys", `${l.id} (${l.conceptName}): ${err.message}`);
+    }
+    renderMap();
+    renderPanel();
+  }
+}
+
+async function refetchAll() {
+  state.data.clear();
+  if (!(await resolveArea())) return;
+  await fetchLayers(state.spec.layers.map((l) => l.id));
+}
+
+// ---------- chat ----------
+async function ensureModel() {
+  if (isLoaded()) return true;
+  const gpu = await webgpuStatus();
+  if (!gpu.ok) {
+    say("sys", `${gpu.reason} You can still build maps with the manual controls below.`);
+    return false;
+  }
+  const m = say("sys", "Loading model (first time downloads it; later loads come from cache)…");
+  await loadModel($("#model").value, (text, p) => {
+    m.textContent = `Loading model: ${Math.round((p || 0) * 100)}% — ${text}`;
+    setBusy(true, "Loading model…");
+  });
+  m.textContent = "Model loaded.";
+  return true;
+}
+
+async function onSend() {
+  const text = $("#input").value.trim();
+  if (!text || state.busy) return;
+  $("#input").value = "";
+  say("user", text);
+  try {
+    if (!(await ensureModel())) return;
+    setBusy(true, "Thinking…");
+    if (!state.spec.layers.length) {
+      const t0 = performance.now();
+      const parsed = await parseRequest(text);
+      say("sys", `Interpreted in ${((performance.now() - t0) / 1000).toFixed(1)}s: ${parsed.features.map((f) => `"${f.phrase}" (${f.osm})`).join(", ")} in ${parsed.places.join("; ") || "current view"}`);
+      state.spec = specFromParse(state.catalog, parsed);
+      const dropped = parsed.features.length - state.spec.layers.length;
+      if (dropped > 0) say("sys", `${dropped} feature(s) didn't match any OSM concept; try rephrasing or add them manually.`);
+      renderPanel();
+      await refetchAll();
+    } else {
+      const edits = await editRequest(describeSpec(state.spec), text);
+      const ch = applyEdits(state.catalog, state.spec, edits);
+      say("sys", ch.notes.length ? `Changes: ${ch.notes.join(", ")}` : "No changes understood. Try being more specific, or edit layers directly.");
+      for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
+      renderPanel();
+      renderMap();
+      if (ch.placesChanged) await refetchAll();
+      else if (ch.refetch.size) await fetchLayers([...ch.refetch]);
+    }
+  } catch (err) {
+    console.error(err);
+    say("sys", `Error: ${err.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+// ---------- layer panel ----------
+function renderPanel() {
+  const spec = state.spec;
+  $("#title").value = spec.title;
+  $("#places").value = spec.places.join("; ");
+  const list = $("#layers");
+  list.replaceChildren();
+  spec.layers.forEach((l, i) => {
+    const conceptSel = el(
+      "select",
+      {
+        title: "OSM concept this layer queries",
+        onchange: async (e) => {
+          setConcept(state.catalog, l, e.target.value);
+          renderPanel();
+          await fetchLayers([l.id]);
+          setBusy(false);
+        },
+      },
+      [...new Set([l.conceptId, ...(l.candidates || [])])]
+        .filter(Boolean)
+        .map((id) => el("option", { value: id, selected: id === l.conceptId }, state.catalog.byId.get(id)?.name || id))
+    );
+    if (!l.conceptId) conceptSel.prepend(el("option", { selected: true, value: "" }, "Custom tags"));
+    const upd = (fn) => (e) => { fn(e); renderMap(); };
+    list.append(
+      el("div", { class: "layer" },
+        el("div", { class: "row" },
+          el("input", { type: "checkbox", checked: l.style.visible, title: "visible", onchange: upd((e) => (l.style.visible = e.target.checked)) }),
+          el("strong", {}, `${l.id} `),
+          el("input", { class: "lbl", value: l.label, onchange: (e) => (l.label = e.target.value) }),
+          el("button", { class: "small", title: "move up", disabled: i === 0, onclick: () => { spec.layers.splice(i - 1, 0, spec.layers.splice(i, 1)[0]); renderPanel(); renderMap(); } }, "↑"),
+          el("button", { class: "small", title: "delete", onclick: () => { spec.layers.splice(i, 1); state.data.delete(l.id); renderPanel(); renderMap(); } }, "✕"),
+        ),
+        el("div", { class: "row" }, conceptSel, el("span", { class: "muted" }, state.status.get(l.id) || "")),
+        el("div", { class: "row" },
+          el("input", { type: "color", value: l.style.color, onchange: upd((e) => (l.style.color = e.target.value)) }),
+          el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
+          el("label", {}, el("input", { type: "checkbox", checked: l.style.dash, onchange: upd((e) => (l.style.dash = e.target.checked)) }), " dashed"),
+          el("label", {}, el("input", { type: "checkbox", checked: l.style.fill, onchange: upd((e) => (l.style.fill = e.target.checked)) }), " fill"),
+        ),
+        el("details", {}, el("summary", {}, "query"), el("pre", {}, spec.bbox ? compileQuery(l, spec.bbox) : JSON.stringify(l.tags))),
+      )
+    );
+  });
+  $("#specjson").value = JSON.stringify(spec, null, 1);
+}
+
+// ---------- exports ----------
+function download(name, text, type) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const slug = () => state.spec.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "map";
+
+function exportSVG() {
+  const b = map.getBounds();
+  const c = map.getContainer();
+  const svg = buildSVG({
+    title: state.spec.title,
+    bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+    width: c.clientWidth,
+    height: c.clientHeight,
+    layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })),
+  });
+  download(`${slug()}.svg`, svg, "image/svg+xml");
+}
+
+function exportGeoJSON() {
+  const features = [];
+  for (const l of state.spec.layers) {
+    for (const f of state.data.get(l.id)?.features || []) features.push({ ...f, properties: { ...f.properties, _layer: l.id, _label: l.label } });
+  }
+  download(`${slug()}.geojson`, JSON.stringify({ type: "FeatureCollection", features }), "application/geo+json");
+}
+
+// ---------- manual controls ----------
+async function manualAdd() {
+  const phrase = $("#addphrase").value.trim();
+  if (!phrase) return;
+  const tagGuess = phrase.includes("=") ? phrase : "";
+  const l = featureToLayer(state.catalog, { phrase, osm: tagGuess }, state.spec.layers.length);
+  if (!l) return say("sys", `No OSM concept matched "${phrase}". Try different words or key=value tags.`);
+  $("#addphrase").value = "";
+  state.spec.layers.push(l);
+  renderPanel();
+  if (await resolveArea()) await fetchLayers([l.id]);
+  setBusy(false);
+}
+
+async function setPlaces() {
+  state.spec.places = $("#places").value.split(";").map((s) => s.trim()).filter(Boolean);
+  state.spec.bbox = null;
+  await refetchAll();
+  setBusy(false);
+}
+
+async function useView() {
+  const b = map.getBounds();
+  state.spec.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+  state.spec.places = [];
+  renderPanel();
+  await fetchLayers(state.spec.layers.map((l) => l.id));
+  setBusy(false);
+}
+
+async function applySpecJSON() {
+  try {
+    const spec = JSON.parse($("#specjson").value);
+    if (!Array.isArray(spec.layers)) throw new Error("spec.layers must be an array");
+    state.spec = spec;
+    syncCounter(spec);
+    renderPanel();
+    renderMap();
+    await refetchAll();
+  } catch (err) {
+    say("sys", `Spec error: ${err.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function newMap() {
+  state.spec = emptySpec();
+  state.data.clear();
+  state.status.clear();
+  renderPanel();
+  renderMap();
+  say("sys", "Started a new map. Describe what you want.");
+}
+
+// ---------- boot ----------
+async function boot() {
+  for (const m of MODELS) $("#model").append(el("option", { value: m.id }, m.label));
+  $("#send").onclick = onSend;
+  $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } });
+  $("#new").onclick = newMap;
+  $("#svg").onclick = exportSVG;
+  $("#geojson").onclick = exportGeoJSON;
+  $("#specdl").onclick = () => download(`${slug()}.mapspec.json`, JSON.stringify(state.spec, null, 2), "application/json");
+  $("#addbtn").onclick = manualAdd;
+  $("#addphrase").addEventListener("keydown", (e) => e.key === "Enter" && manualAdd());
+  $("#placesbtn").onclick = setPlaces;
+  $("#viewbtn").onclick = useView;
+  $("#applyspec").onclick = applySpecJSON;
+  $("#title").onchange = (e) => (state.spec.title = e.target.value);
+  $("#reftiles").onchange = (e) => map.setLayoutProperty("ref", "visibility", e.target.checked ? "visible" : "none");
+
+  const gpu = await webgpuStatus();
+  say("sys", gpu.ok
+    ? "WebGPU available. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use."
+    : `${gpu.reason} Chat needs WebGPU (recent Chrome/Edge). Manual controls below still work.`);
+  state.catalog = await loadCatalog();
+  await mapReady;
+  renderPanel();
+}
+
+boot().catch((e) => say("sys", `Startup error: ${e.message}`));

@@ -1,0 +1,136 @@
+// In-browser LLM via WebLLM (WebGPU). The model never touches geometry: it only fills
+// small JSON schemas, enforced with grammar-constrained decoding.
+
+const WEBLLM_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
+
+export const MODELS = [
+  { id: "Qwen3-4B", label: "Qwen3 4B (~2.3 GB, best)", vram: 3.4 },
+  { id: "Qwen3-1.7B", label: "Qwen3 1.7B (~1 GB)", vram: 2.0 },
+  { id: "Qwen3-0.6B", label: "Qwen3 0.6B (~0.4 GB, weak)", vram: 1.4 },
+  { id: "Qwen3-8B", label: "Qwen3 8B (~4.6 GB, desktop GPU)", vram: 6.0 },
+];
+
+let webllm = null;
+let engine = null;
+let loadedId = null;
+
+export async function webgpuStatus() {
+  if (!("gpu" in navigator)) return { ok: false, reason: "This browser has no WebGPU (navigator.gpu missing)." };
+  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+  if (!adapter) return { ok: false, reason: "WebGPU is present but no GPU adapter is available." };
+  return { ok: true, f16: adapter.features.has("shader-f16") };
+}
+
+export async function loadModel(baseId, onProgress) {
+  const gpu = await webgpuStatus();
+  if (!gpu.ok) throw new Error(gpu.reason);
+  const fullId = `${baseId}-${gpu.f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
+  if (engine && loadedId === fullId) return engine;
+  webllm = webllm || (await import(WEBLLM_URL));
+  if (engine) await engine.unload();
+  engine = await webllm.CreateMLCEngine(fullId, {
+    initProgressCallback: (p) => onProgress?.(p.text, p.progress),
+  });
+  loadedId = fullId;
+  return engine;
+}
+
+export const isLoaded = () => !!engine;
+
+async function completeJSON(system, user, schema) {
+  if (!engine) throw new Error("Model not loaded");
+  const reply = await engine.chat.completions.create({
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+    temperature: 0.2,
+    max_tokens: 700,
+    response_format: { type: "json_object", schema: JSON.stringify(schema) },
+    extra_body: { enable_thinking: false },
+  });
+  const text = reply.choices[0].message.content;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("Model returned invalid JSON: " + text.slice(0, 200));
+  }
+}
+
+// ---- 1. New map request -> structured intent ----
+
+const FEATURE = {
+  type: "object",
+  properties: {
+    phrase: { type: "string" },
+    osm: { type: "string" },
+    color: { type: "string" },
+    emphasis: { type: "string", enum: ["low", "normal", "high"] },
+  },
+  required: ["phrase", "osm", "color", "emphasis"],
+};
+
+const PARSE_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    places: { type: "array", items: { type: "string" }, maxItems: 6 },
+    features: { type: "array", items: FEATURE, minItems: 1, maxItems: 8 },
+  },
+  required: ["title", "places", "features"],
+};
+
+const PARSE_SYSTEM = `You convert a request for a custom map into JSON.
+- title: a short map title.
+- places: the specific places the map covers, each as "Name, Province or State, Country". Split combined names into separate municipalities (e.g. "Minneapolis-Saint Paul" -> "Minneapolis, Minnesota, USA" and "Saint Paul, Minnesota, USA").
+- features: each distinct kind of thing to draw.
+  - phrase: the user's own words for it.
+  - osm: your best guess at OpenStreetMap tags, as key=value pairs separated by spaces; use | for alternatives (e.g. "type=route route=bus|tram").
+  - color: a hex colour suited to the feature; distinct features get distinct colours.
+  - emphasis: low, normal or high.
+Example request: "parks and rivers in Guelph, rivers in bold blue"
+Example answer: {"title":"Guelph parks and rivers","places":["Guelph, Ontario, Canada"],"features":[{"phrase":"parks","osm":"leisure=park","color":"#3c896d","emphasis":"normal"},{"phrase":"rivers","osm":"waterway=river","color":"#1f5fbf","emphasis":"high"}]}`;
+
+export function parseRequest(text) {
+  return completeJSON(PARSE_SYSTEM, text, PARSE_SCHEMA);
+}
+
+// ---- 2. Follow-up message -> edits to the current spec ----
+
+const EDIT_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    places: { type: "array", items: { type: "string" }, maxItems: 6 },
+    add: { type: "array", items: FEATURE, maxItems: 6 },
+    remove: { type: "array", items: { type: "string" }, maxItems: 10 },
+    restyle: {
+      type: "array",
+      maxItems: 10,
+      items: {
+        type: "object",
+        properties: {
+          layer: { type: "string" },
+          color: { type: "string" },
+          width: { type: "number" },
+          dash: { type: "string", enum: ["unchanged", "solid", "dashed"] },
+          visible: { type: "string", enum: ["unchanged", "show", "hide"] },
+        },
+        required: ["layer", "color", "width", "dash", "visible"],
+      },
+    },
+  },
+  required: ["title", "places", "add", "remove", "restyle"],
+};
+
+const EDIT_SYSTEM = `You edit an existing custom map. You are given the current map and an instruction. Reply with JSON describing only the changes:
+- title: new title, or "" to keep it.
+- places: new list of places ("Name, Province or State, Country") only if the user changes the area, otherwise [].
+- add: new kinds of things to draw (phrase, osm tag guess as key=value pairs, hex color, emphasis).
+- remove: ids of layers to delete (e.g. "L2").
+- restyle: changes to existing layers by id. Use color "" and width 0 to leave them unchanged. Width is in pixels (1 thin, 2 normal, 4 bold).
+Leave arrays empty when nothing of that kind changes.`;
+
+export function editRequest(specDescription, text) {
+  return completeJSON(EDIT_SYSTEM, `Current map:\n${specDescription}\n\nInstruction: ${text}`, EDIT_SCHEMA);
+}

@@ -1,0 +1,53 @@
+// Builds data/catalog.json: a compact list of "concepts" (OSM tag combinations with
+// human names and search terms) used to map a user's phrase to Overpass filters.
+//
+// Sources:
+//   - iD editor presets (@openstreetmap/id-tagging-schema), English names + terms
+//   - a small curated list of map-making concepts iD doesn't model well
+//     (admin levels, "transit routes", "water", etc.)
+//
+// Run: node tools/build-catalog.mjs
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const presets = require("@openstreetmap/id-tagging-schema/dist/presets.json");
+const en = require("@openstreetmap/id-tagging-schema/dist/translations/en.json").en.presets.presets;
+
+const curated = JSON.parse(readFileSync(new URL("./curated.json", import.meta.url), "utf8"));
+
+const out = [];
+const seen = new Set();
+
+for (const c of curated) {
+  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1 });
+  seen.add(JSON.stringify(c.tags));
+}
+
+for (const [id, p] of Object.entries(presets)) {
+  // note: include searchable:false presets too (e.g. amenity=school is hidden in iD in favour of a generic one)
+  if (!p.tags || !Object.keys(p.tags).length) continue;
+  // skip pure-address / unhelpful generic presets
+  if (id.startsWith("address") || id === "point" || id === "line" || id === "area" || id === "relation") continue;
+  // generic key-only presets ("amenity=*", "highway=*") are too broad to be useful targets
+  if (Object.values(p.tags).every((v) => v === "*")) continue;
+  const t = en[id];
+  if (!t || !t.name) continue;
+  const key = JSON.stringify(p.tags);
+  if (seen.has(key)) continue;
+  seen.add(key);
+  const rawTerms = Array.isArray(t.terms) ? t.terms : String(t.terms || "").split(",");
+  const aliases = Array.isArray(t.aliases) ? t.aliases : String(t.aliases || "").split("\n");
+  const terms = rawTerms.concat(aliases).map((s) => String(s).trim()).filter(Boolean);
+  out.push({
+    id,
+    name: t.name,
+    terms,
+    tags: p.tags,
+    geom: p.geometry || [],
+  });
+}
+
+mkdirSync(new URL("../data/", import.meta.url), { recursive: true });
+writeFileSync(new URL("../data/catalog.json", import.meta.url), JSON.stringify(out));
+console.log(`wrote ${out.length} concepts`);

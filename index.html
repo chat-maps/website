@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat map maker (local LLM + OSM)</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script src="vendor/osmtogeojson.js"></script>
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <input id="title" class="title" aria-label="Map title" />
+      <div class="row">
+        <select id="model" aria-label="Model"></select>
+        <button id="new" title="Start a new map">New map</button>
+      </div>
+    </header>
+
+    <div id="log" aria-live="polite"></div>
+    <div class="composer">
+      <textarea id="input" rows="2" placeholder="Describe a map, or ask for a change (“make the transit routes thicker”)…"></textarea>
+      <button id="send">Send</button>
+    </div>
+    <div id="status" class="muted"></div>
+
+    <h3>Layers</h3>
+    <div id="layers"></div>
+
+    <details>
+      <summary>Manual controls</summary>
+      <div class="row"><input id="places" placeholder="Places, ; separated" /><button id="placesbtn">Set area</button></div>
+      <div class="row"><button id="viewbtn">Use current view as area</button></div>
+      <div class="row"><input id="addphrase" placeholder="Add layer: “libraries” or amenity=library" /><button id="addbtn">Add</button></div>
+      <div class="row"><label><input type="checkbox" id="reftiles" /> reference tiles</label></div>
+      <div class="row"><label>Overpass <input id="endpoint" value="https://overpass-api.de/api/interpreter" /></label></div>
+    </details>
+
+    <details>
+      <summary>Map spec (JSON)</summary>
+      <textarea id="specjson" rows="12" spellcheck="false"></textarea>
+      <button id="applyspec">Apply spec</button>
+    </details>
+
+    <div class="row exports">
+      <button id="svg">Export SVG</button>
+      <button id="geojson">Export GeoJSON</button>
+      <button id="specdl">Save spec</button>
+    </div>
+  </aside>
+  <main id="map"></main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

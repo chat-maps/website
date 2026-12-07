@@ -1,0 +1,115 @@
+// The "map spec" is the single source of truth: places/bbox + an ordered list of layers,
+// each with an OSM tag query and a style. The LLM only ever proposes changes to it.
+
+import { resolveFeature, elementTypesFor } from "./catalog.js";
+
+export const PALETTE = ["#d1495b", "#2e86ab", "#3c896d", "#edae49", "#7b4b94", "#e07a3f", "#4f5d75", "#00798c"];
+
+const WIDTH = { low: 1, normal: 2, high: 3.5 };
+
+let counter = 0;
+export const newLayerId = () => `L${++counter}`;
+export function syncCounter(spec) {
+  for (const l of spec.layers) {
+    const n = parseInt(String(l.id).replace(/^L/, ""), 10);
+    if (n > counter) counter = n;
+  }
+}
+
+export function emptySpec() {
+  return { title: "Untitled map", places: [], bbox: null, layers: [] };
+}
+
+const isHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
+
+export function featureToLayer(catalog, feature, index) {
+  const r = resolveFeature(catalog, feature.phrase || "", feature.osm || "");
+  if (!r) return null;
+  // Lines that are really polygons (boundaries) look better unfilled
+  const isBoundary = r.tags.boundary !== undefined;
+  return {
+    id: newLayerId(),
+    label: feature.phrase || r.conceptName,
+    conceptId: r.conceptId,
+    conceptName: r.conceptName,
+    candidates: r.candidates,
+    tags: r.tags,
+    types: r.types,
+    style: {
+      color: isHex(feature.color) ? feature.color : PALETTE[index % PALETTE.length],
+      width: WIDTH[feature.emphasis] || 2,
+      dash: isBoundary,
+      fill: !isBoundary,
+      visible: true,
+    },
+  };
+}
+
+export function setConcept(catalog, layer, conceptId) {
+  const c = catalog.byId.get(conceptId);
+  if (!c) return layer;
+  layer.conceptId = c.id;
+  layer.conceptName = c.name;
+  layer.tags = structuredClone(c.tags);
+  layer.types = elementTypesFor(layer.tags, c.geom);
+  return layer;
+}
+
+// Apply the LLM's structured edit object to the spec. Returns a list of what changed.
+export function applyEdits(catalog, spec, edits) {
+  const changes = { placesChanged: false, refetch: new Set(), notes: [] };
+  if (edits.title) spec.title = edits.title;
+  if (Array.isArray(edits.places) && edits.places.length) {
+    spec.places = edits.places;
+    spec.bbox = null;
+    changes.placesChanged = true;
+    changes.notes.push(`area → ${edits.places.join("; ")}`);
+  }
+  for (const id of edits.remove || []) {
+    const before = spec.layers.length;
+    spec.layers = spec.layers.filter((l) => l.id !== id);
+    if (spec.layers.length < before) changes.notes.push(`removed ${id}`);
+  }
+  for (const r of edits.restyle || []) {
+    const l = spec.layers.find((x) => x.id === r.layer);
+    if (!l) continue;
+    if (isHex(r.color)) l.style.color = r.color;
+    if (r.width > 0) l.style.width = Math.min(12, r.width);
+    if (r.dash === "dashed") l.style.dash = true;
+    if (r.dash === "solid") l.style.dash = false;
+    if (r.visible === "hide") l.style.visible = false;
+    if (r.visible === "show") l.style.visible = true;
+    changes.notes.push(`restyled ${l.id}`);
+  }
+  for (const f of edits.add || []) {
+    const l = featureToLayer(catalog, f, spec.layers.length);
+    if (l) {
+      spec.layers.push(l);
+      changes.refetch.add(l.id);
+      changes.notes.push(`added ${l.id} (${l.conceptName})`);
+    }
+  }
+  return changes;
+}
+
+export function specFromParse(catalog, parsed) {
+  const spec = emptySpec();
+  spec.title = parsed.title || "Untitled map";
+  spec.places = (parsed.places || []).filter(Boolean);
+  (parsed.features || []).forEach((f, i) => {
+    const l = featureToLayer(catalog, f, i);
+    if (l) spec.layers.push(l);
+  });
+  return spec;
+}
+
+// Compact description of the spec for the LLM's edit prompt
+export function describeSpec(spec) {
+  const lines = [`title: ${spec.title}`, `places: ${spec.places.join("; ") || "(none)"}`, "layers:"];
+  for (const l of spec.layers) {
+    lines.push(
+      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.visible ? "" : ", hidden"}`
+    );
+  }
+  return lines.join("\n");
+}

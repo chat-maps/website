@@ -1,0 +1,20 @@
+[
+  { "id": "x/admin/8", "name": "Municipal boundaries", "terms": ["city boundary", "civic boundary", "civic boundaries", "municipal boundary", "municipality", "town boundary", "city limits", "city border", "township"], "tags": { "boundary": "administrative", "admin_level": "8" }, "geom": ["relation"] },
+  { "id": "x/admin/6", "name": "Regional / county boundaries", "terms": ["county", "region", "regional municipality", "district boundary", "county line"], "tags": { "boundary": "administrative", "admin_level": "6" }, "geom": ["relation"] },
+  { "id": "x/admin/4", "name": "Province / state boundaries", "terms": ["province", "state", "state line", "provincial border"], "tags": { "boundary": "administrative", "admin_level": "4" }, "geom": ["relation"] },
+  { "id": "x/admin/2", "name": "Country borders", "terms": ["country", "national border", "international border", "nation"], "tags": { "boundary": "administrative", "admin_level": "2" }, "geom": ["relation"] },
+  { "id": "x/admin/10", "name": "Neighbourhood / ward boundaries", "terms": ["neighbourhood", "neighborhood", "ward", "suburb boundary"], "tags": { "boundary": "administrative", "admin_level": ["9", "10"] }, "geom": ["relation"] },
+  { "id": "x/transit", "name": "Transit routes", "terms": ["transit", "public transit", "public transport", "transit lines", "transit network", "bus and rail"], "tags": { "type": "route", "route": ["bus", "light_rail", "tram", "train", "subway", "trolleybus"] }, "geom": ["relation"] },
+  { "id": "x/rail-transit", "name": "Rail transit routes", "terms": ["lrt", "light rail", "rapid transit", "metro lines", "subway lines", "commuter rail", "train lines"], "tags": { "type": "route", "route": ["light_rail", "tram", "train", "subway"] }, "geom": ["relation"] },
+  { "id": "x/transit-stops", "name": "Transit stops", "terms": ["bus stops", "stops", "stations", "transit stops"], "tags": { "public_transport": ["platform", "station", "stop_position"] }, "geom": ["point"] },
+  { "id": "x/roads-major", "name": "Major roads", "terms": ["major roads", "main roads", "arterials", "arterial roads", "highways"], "tags": { "highway": ["motorway", "trunk", "primary", "secondary", "motorway_link", "trunk_link"] }, "geom": ["line"] },
+  { "id": "x/roads-all", "name": "All roads", "terms": ["roads", "streets", "street network", "road network"], "tags": { "highway": ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "motorway_link", "trunk_link", "primary_link", "secondary_link"] }, "geom": ["line"] },
+  { "id": "x/water", "name": "Water bodies", "terms": ["water", "lakes", "ponds", "reservoirs", "water bodies"], "tags": { "natural": "water" }, "geom": ["area"] },
+  { "id": "x/rivers", "name": "Rivers and streams", "terms": ["rivers", "streams", "creeks", "waterways"], "tags": { "waterway": ["river", "stream", "canal"] }, "geom": ["line"] },
+  { "id": "x/parks", "name": "Parks", "terms": ["parks", "green space", "greenspace", "park land"], "tags": { "leisure": "park" }, "geom": ["area"] },
+  { "id": "x/woods", "name": "Woods and forest", "terms": ["forest", "woods", "woodland", "trees"], "tags": { "natural": "wood" }, "geom": ["area"] },
+  { "id": "x/cycleways", "name": "Cycleways", "terms": ["bike lanes", "bike paths", "cycling infrastructure", "bike trails", "cycle tracks"], "tags": { "highway": "cycleway" }, "geom": ["line"] },
+  { "id": "x/trails", "name": "Trails and footpaths", "terms": ["trails", "hiking trails", "footpaths", "walking paths", "paths"], "tags": { "highway": ["path", "footway", "track"] }, "geom": ["line"] },
+  { "id": "x/railways", "name": "Railway tracks", "terms": ["railway", "rail lines", "train tracks", "railroad"], "tags": { "railway": ["rail", "light_rail"] }, "geom": ["line"] },
+  { "id": "x/buildings", "name": "Buildings", "terms": ["buildings", "building footprints", "structures"], "tags": { "building": "*" }, "geom": ["area"] }
+]
