@@ -168,6 +168,37 @@ export function resolveFeature(catalog, phrase, guessStr) {
 // needn't match a concept.
 const GENERIC = new Set(["boundary", "border", "line", "area", "zone", "region", "feature", "layer", "location", "place", "spot", "network", "system", "local", "major", "main", "nearby"].map(stem));
 
+// Single words that name a concept but in a message mostly mean something else.
+const NOT_THINGS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray", "plot", "map"].map(stem));
+
+/**
+ * The things a message seems to name, found by the app alone: runs of words
+ * that are exactly a concept's name or one of its terms ("bus routes",
+ * "grocery stores"). A single word counts only as a concept's own name.
+ * Meant as hints for the model, which decides what to do with them.
+ * @returns {{words: string, concept: object}[]} in the order named
+ */
+export function spotThings(catalog, text) {
+  const words = String(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const taken = new Set();
+  const hits = [];
+  for (let n = Math.min(4, words.length); n >= 1; n--) {
+    for (let i = 0; i + n <= words.length; i++) {
+      if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;
+      const toks = tokenize(words.slice(i, i + n).join(" "));
+      // Runs that start or end with a stop word ("the parks") are found as the shorter run.
+      if (!toks.length || !tokenize(words[i]).length || !tokenize(words[i + n - 1]).length) continue;
+      const norm = toks.join(" ");
+      let c = catalog.concepts.find((c) => c._nameNorm === norm);
+      if (!c && toks.length > 1) c = catalog.concepts.find((c) => c._termNorms.has(norm));
+      if (!c || (toks.length === 1 && (NOT_THINGS.has(norm) || GENERIC.has(norm)))) continue;
+      for (let k = 0; k < n; k++) taken.add(i + k);
+      if (!hits.some((h) => h.concept === c)) hits.push({ i, words: words.slice(i, i + n).join(" "), concept: c });
+    }
+  }
+  return hits.sort((a, b) => a.i - b.i).map(({ words, concept }) => ({ words, concept }));
+}
+
 // Tags a guess often carries that don't change what's selected.
 const NOISE_TAGS = { type: ["multipolygon", "boundary"], area: ["yes"], name: ["*"] };
 

@@ -222,30 +222,34 @@ const ACTIONS_SCHEMA = {
 };
 
 const ACTIONS_SYSTEM = `You edit a map. Reply with the places the message names and a list of actions, like function calls.
-area: the places this message wants the map to cover, written as in "Places named in the message". To add a place to the current area, list the current places too. [] when the message doesn't change the area.
+"Places named" and "Things named" are what the app found in the message, to help you; use them only as the message asks.
+area: the places this message wants the map to cover, written as in "Places named". To add a place to the current area, list the current places too. [] when the message doesn't change the area.
 actions: what to do to the layers, [] if nothing:
-- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: OpenStreetMap tag guess as key=value pairs, | for alternatives ("shop=supermarket"). color: a colour that suits it, or "". labels: true if the user wants the names shown.
+- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: its OpenStreetMap tags as key=value pairs, | for alternatives ("shop=supermarket"), as in "Things named" if it's there. color: a colour that suits it, or "". labels: true if the user wants the names shown.
 - replace: an existing layer shows something else instead. For "replace X with Y", "swap X for Y" or "change X to Y": layer is X's id, what and osm describe Y.
 - remove: delete a layer.
 - color: change a layer's colour to a colour name (red, dark green, light blue, brown, emerald-600…).
 - width: make a layer thinner, thicker, thin, normal or bold.
 - labels: show (true) or hide (false) the names of a layer's features.
-layer is always an id from the current map ("L1"). Only do what the message asks.
-Example. Map: no layers. Places named in the message: Guelph, Ontario, Canada. Message: "libraries and bike lanes in Guelph, bike lanes in green"
+layer is always an id from the current map ("L1"); with no layers, the only possible action is add. Only do what the message asks.
+Example. Map: no layers. Places named: none. Things named: bus stops (highway=bus_stop). Message: "bus stops"
+{"area":[],"actions":[{"op":"add","what":"bus stops","osm":"highway=bus_stop","color":"","labels":false}]}
+Example. Map: no layers. Places named: Guelph, Ontario, Canada. Things named: libraries (amenity=library); bike lanes (highway=cycleway). Message: "libraries and bike lanes in Guelph, bike lanes in green"
 {"area":["Guelph, Ontario, Canada"],"actions":[{"op":"add","what":"libraries","osm":"amenity=library","color":"","labels":false},{"op":"add","what":"bike lanes","osm":"highway=cycleway","color":"green","labels":false}]}
-Example. Map: area Guelph; L1 "libraries", L2 "roads". Places named in the message: none. Message: "swap the roads for hiking trails, label the libraries and make them thicker"
+Example. Map: area Guelph; L1 "libraries", L2 "roads". Places named: none. Things named: roads (highway=primary|secondary, shown by L2); hiking trails (highway=path); libraries (amenity=library, shown by L1). Message: "swap the roads for hiking trails, label the libraries and make them thicker"
 {"area":[],"actions":[{"op":"replace","layer":"L2","what":"hiking trails","osm":"highway=path"},{"op":"labels","layer":"L1","on":true},{"op":"width","layer":"L1","width":"thicker"}]}
-Example. Map: area Guelph; L1 "libraries". Places named in the message: Hamilton, Ontario, Canada; Burlington, Ontario, Canada. Message: "show it for hamilton and burlington"
+Example. Map: area Guelph; L1 "libraries". Places named: Hamilton, Ontario, Canada; Burlington, Ontario, Canada. Things named: none. Message: "show it for hamilton and burlington"
 {"area":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"actions":[]}`;
 
-// placesNamed: what the app found in the message ("Waterloo, Ontario, Canada"),
-// see spotPlaces in js/places.js.
-const actionsUser = (mapDescription, text, placesNamed = []) =>
-  `Current map:\n${mapDescription}\n\nPlaces named in the message: ${placesNamed.join("; ") || "none"}.\nMessage: ${text}`;
+// hints: what the app found in the message: places ("Waterloo, Ontario,
+// Canada", see spotPlaces in js/places.js) and things ("parks (leisure=park,
+// shown by L1)", see spotThings in js/catalog.js).
+const actionsUser = (mapDescription, text, { places = [], things = [] } = {}) =>
+  `Current map:\n${mapDescription}\n\nPlaces named: ${places.join("; ") || "none"}.\nThings named: ${things.join("; ") || "none"}.\nMessage: ${text}`;
 
 /** @returns {Promise<{area: string[], actions: object[]}>} */
-export function requestActions(mapDescription, text, placesNamed) {
-  return completeJSON(ACTIONS_SYSTEM, actionsUser(mapDescription, text, placesNamed), ACTIONS_SCHEMA);
+export function requestActions(mapDescription, text, hints) {
+  return completeJSON(ACTIONS_SYSTEM, actionsUser(mapDescription, text, hints), ACTIONS_SCHEMA);
 }
 
 // The prompt as data, for tools/bench.mjs (which replays it against a local

@@ -44,7 +44,7 @@ const filter = args[0]?.toLowerCase();
 // ---- model ----
 
 let lastRaw = "";
-async function ask(mapDescription, text, placesNamed) {
+async function ask(mapDescription, text, hints) {
   const res = await fetch(`${URL_BASE}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -52,7 +52,7 @@ async function ask(mapDescription, text, placesNamed) {
       messages: [
         { role: "system", content: PROMPT.system },
         // "/no_think" is Qwen3's switch for what WebLLM does with enable_thinking: false.
-        { role: "user", content: `${PROMPT.user(mapDescription, text, placesNamed)} /no_think` },
+        { role: "user", content: `${PROMPT.user(mapDescription, text, hints)} /no_think` },
       ],
       temperature,
       max_tokens: 900,

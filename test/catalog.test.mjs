@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog, resolveFeature, parseTagGuess, formatTags } from "../js/catalog.js";
+import { prepareCatalog, resolveFeature, parseTagGuess, formatTags, spotThings } from "../js/catalog.js";
 import { applyActions, describeSpec, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
@@ -13,6 +13,16 @@ test("parseTagGuess splits key=value pieces hidden behind |", () => {
   assert.deepEqual(parseTagGuess("amenity=school|amenity=college"), { amenity: ["school", "college"] });
   assert.deepEqual(parseTagGuess('"leisure=park"'), { leisure: "park" });
   assert.deepEqual(parseTagGuess("nonsense"), {});
+});
+
+test("spotThings finds the things a message names, without stop words or stray single words", () => {
+  const spot = (text) => spotThings(catalog, text).map((h) => `${h.words}: ${formatTags(h.concept.tags)}`);
+  assert.deepEqual(spot("show me bus routes and bus stops"), ["bus routes: type=route route=bus", "bus stops: highway=bus_stop"]);
+  assert.deepEqual(spot("where are the parks?"), ["parks: leisure=park"]);
+  // Synonyms count only for several words; colours and verbs aren't things.
+  assert.deepEqual(spot("where can i put the green dots"), []);
+  assert.deepEqual(spot("plot the grocery stores"), ["grocery stores: shop=supermarket"]);
+  assert.deepEqual(spot("thanks!"), []);
 });
 
 test("formatTags abbreviates long value lists", () => {
