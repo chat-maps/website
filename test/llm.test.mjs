@@ -58,3 +58,9 @@ test("cachedModels copes with no cache", async () => {
   assert.equal((await cachedModels(true, { has: async () => false })).size, 0);
   assert.equal(largestModel(new Set()), null);
 });
+
+test("models are listed smallest first and the default is one of them", async () => {
+  const { MODELS, DEFAULT_MODEL } = await import("../js/llm.js");
+  assert.deepEqual(MODELS.map((m) => m.vram), [...MODELS.map((m) => m.vram)].sort((a, b) => a - b));
+  assert.ok(MODELS.some((m) => m.id === DEFAULT_MODEL));
+});

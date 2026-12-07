@@ -3,12 +3,17 @@
 
 const WEBLLM_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
 
+// Smallest first. `vram` is the GPU memory needed, in GB.
 export const MODELS = [
-  { id: "Qwen3-4B", label: "Qwen3 4B (~2.3 GB, best)", vram: 3.4 },
-  { id: "Qwen3-1.7B", label: "Qwen3 1.7B (~1 GB)", vram: 2.0 },
   { id: "Qwen3-0.6B", label: "Qwen3 0.6B (~0.4 GB, weak)", vram: 1.4 },
+  { id: "Qwen3-1.7B", label: "Qwen3 1.7B (~1 GB)", vram: 2.0 },
+  { id: "Qwen3-4B", label: "Qwen3 4B (~2.3 GB, best)", vram: 3.4 },
   { id: "Qwen3-8B", label: "Qwen3 8B (~4.6 GB, desktop GPU)", vram: 6.0 },
 ];
+
+// Used when no model is downloaded yet: small enough for most GPUs, good
+// enough for the JSON this app asks for.
+export const DEFAULT_MODEL = "Qwen3-1.7B";
 
 let webllm = null;
 let engine = null;

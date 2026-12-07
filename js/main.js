@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
 import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter } from "./spec.js";
-import { MODELS, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
+import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG } from "./svg.js";
@@ -419,8 +419,7 @@ async function preferCachedModel(f16) {
     const m = MODELS.find((x) => x.id === opt.value);
     opt.textContent = cached.has(opt.value) ? `${m.label} ✓ downloaded` : m.label;
   }
-  const best = largestModel(cached);
-  if (best) $("#model").value = best;
+  $("#model").value = largestModel(cached) ?? DEFAULT_MODEL;
   setContext("cached models", [...cached].join(", ") || "none");
 }
 
@@ -438,6 +437,7 @@ async function copySessionLog() {
 
 async function boot() {
   for (const m of MODELS) $("#model").append(el("option", { value: m.id }, m.label));
+  $("#model").value = DEFAULT_MODEL;
   $("#send").onclick = onSend;
   $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } });
   $("#new").onclick = newMap;
