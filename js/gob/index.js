@@ -157,7 +157,9 @@ class Gob {
    * @param {(tags: object, type: "node"|"way"|"relation") => boolean} q.filter
    * @param {boolean} [q.relations=true]  assemble geometry for matching relations
    * @param {number} [q.maxExtraTiles=64] tiles outside the bbox to load for relation members
-   * @param {(p: {done: number, total: number, bytes: number}) => void} [q.onProgress]
+   * @param {(p: {phase: "tiles"|"relations", done: number, total: number, bytes: number, downloaded: number}) => void} [q.onProgress]
+   *   "tiles": reading the query's tiles; then "relations": assembling matched relations
+   *   (which may download more tiles).
    * @param {AbortSignal} [q.signal]
    * @returns {Promise<GeoJSON.FeatureCollection & {stats: object}>}
    */
@@ -171,7 +173,7 @@ class Gob {
     const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0 };
 
     let done = 0;
-    const progress = () => onProgress?.({ done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
+    const progress = () => onProgress?.({ phase: "tiles", done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
     progress();
     const loaded = await mapLimit(tiles, 6, async (t) => {
       const { tile, network } = await this.#fetchTile(t.tip, { signal });
@@ -206,6 +208,9 @@ class Gob {
       // Query tiles stay pinned here even if the LRU cache evicts them.
       const pinned = new Map(loaded);
       const extra = new Set();
+      let assembled = 0;
+      const relProgress = () =>
+        onProgress?.({ phase: "relations", done: assembled, total: matchedRelations.length, bytes: stats.bytes, downloaded: stats.downloaded });
       const getTile = async (tip, canFetch) => {
         const t = pinned.get(tip);
         if (t) return t;
@@ -215,15 +220,19 @@ class Gob {
           const { tile, network } = await this.#fetchTile(tip, { signal });
           if (network) stats.downloaded += this.catalog.tiles.get(tip).size;
           pinned.set(tip, tile);
+          relProgress();
           return tile;
         } catch (err) {
           if (signal?.aborted) throw err;
           return null; // counted as an unresolved member
         }
       };
+      relProgress();
       for (const { tip, rel } of matchedRelations) {
         signal?.throwIfAborted?.();
         const { geometry, incomplete, clipped } = await relationGeometry(tip, rel, getTile);
+        assembled++;
+        relProgress();
         if (incomplete) stats.incompleteRelations++;
         if (!geometry) continue;
         const flags = {};

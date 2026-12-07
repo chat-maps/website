@@ -49,7 +49,14 @@
       <button id="copylog" title="Copy a log of this session (chat, raw model replies, data fetches, errors) for a bug report">Copy session log</button>
     </div>
   </aside>
-  <main id="map"></main>
+  <main id="stage">
+    <div id="progress" role="status" hidden>
+      <div class="p-head"><span class="p-label"></span><span class="p-time"></span></div>
+      <div class="p-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="p-fill"></div></div>
+      <div class="p-detail"></div>
+    </div>
+    <div id="map"></div>
+  </main>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ gob.info;                             // { guid, revision, timestamp, tileCount,
 const fc = await gob.query({
   bbox: [-80.6, 43.42, -80.45, 43.5], // [west, south, east, north]
   filter: matchTags({ route: ["bus", "tram"] }, { types: ["relation"] }),
-  onProgress: ({ done, total, bytes }) => {},
+  onProgress: ({ phase, done, total, bytes, downloaded }) => {}, // phase: "tiles", then "relations"
   signal,                             // optional AbortSignal
 });
 // fc: GeoJSON FeatureCollection, plus fc.stats { tiles, extraTiles, bytes, incompleteRelations }

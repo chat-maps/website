@@ -6,6 +6,7 @@ import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, 
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG } from "./svg.js";
+import { createProgress } from "./progress.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -147,10 +148,17 @@ function showMessage(who, text) {
   return m;
 }
 
-function setBusy(b, label = "") {
+const progress = createProgress($("#progress"));
+
+// While busy, `label` is what's happening (shown in the progress card over
+// the map), with optional `fraction` (0..1, null if unknown) and `detail`.
+// When not busy, `label` is a short note under the composer.
+function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   state.busy = b;
   $("#send").disabled = b;
-  $("#status").textContent = label;
+  $("#status").textContent = b ? "" : label;
+  if (b) progress.show({ label, detail, fraction });
+  else progress.hide();
 }
 
 // ---------- data ----------
@@ -163,7 +171,7 @@ async function resolveArea() {
     say("sys", "No place given, so I used the current map view as the area.");
     return true;
   }
-  setBusy(true, "Looking up places…");
+  setBusy(true, "Looking up places", { detail: spec.places.join("; ") });
   const { found, missing, bbox } = await geocodePlaces(spec.places);
   if (missing.length) say("sys", `Couldn't find: ${missing.join("; ")}`);
   if (!bbox) return false;
@@ -175,15 +183,27 @@ async function resolveArea() {
 
 async function fetchLayers(ids) {
   const spec = state.spec;
-  for (const id of ids) {
+  const n = ids.length;
+  for (const [i, id] of ids.entries()) {
     const l = spec.layers.find((x) => x.id === id);
     if (!l) continue;
     state.status.set(id, "loading…");
     renderPanel();
-    setBusy(true, `Reading ${l.conceptName} from OSM tiles…`);
+    const name = l.label || l.conceptName;
+    const label = n > 1 ? `Layer ${i + 1} of ${n}: reading ${name}` : `Reading ${name}`;
+    setBusy(true, label, { fraction: i / n, detail: "opening the OpenStreetMap data…" });
     try {
       const mb = (b) => (b / 1e6).toFixed(1);
-      const onProgress = (p) => setBusy(true, `Reading ${l.conceptName}: tile ${p.done}/${p.total} (${mb(p.downloaded)} MB downloaded)…`);
+      // Rough split of a layer's time: 70% reading its tiles, 30% assembling
+      // relations (boundaries, routes), which may download more tiles.
+      const onProgress = (p) => {
+        const f = p.total ? p.done / p.total : 0;
+        const tiles = p.phase === "tiles";
+        setBusy(true, label, {
+          fraction: (i + (tiles ? 0.7 * f : 0.7 + 0.3 * f)) / n,
+          detail: `${tiles ? `tile ${p.done} of ${p.total}` : `assembling shape ${p.done} of ${p.total}`} · ${mb(p.downloaded)} MB downloaded`,
+        });
+      };
       const t0 = performance.now();
       const { geojson, stats } = await fetchLayer(l, spec.bbox, { onProgress });
       state.data.set(id, geojson);
@@ -214,9 +234,10 @@ async function ensureModel() {
     return false;
   }
   const m = say("sys", "Loading model (first time downloads it; later loads come from cache)…", { keep: false });
+  setBusy(true, "Loading the language model", { fraction: 0 });
   await loadModel($("#model").value, (text, p) => {
-    m.textContent = `Loading model: ${Math.round((p || 0) * 100)}% — ${text}`;
-    setBusy(true, "Loading model…");
+    // WebLLM's text ends with a long "It can take a while…" note; keep the facts.
+    setBusy(true, "Loading the language model", { fraction: p || 0, detail: text.split(/\. It can take/)[0] });
   });
   m.textContent = "Model loaded.";
   setContext("model", loadedModel());
@@ -231,8 +252,9 @@ async function onSend() {
   say("user", text);
   try {
     if (!(await ensureModel())) return;
-    setBusy(true, "Thinking…");
+    const thinking = `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s`;
     if (!state.spec.layers.length) {
+      setBusy(true, "Interpreting your request", { detail: thinking });
       const t0 = performance.now();
       const parsed = await parseRequest(text);
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
@@ -241,6 +263,7 @@ async function onSend() {
       renderPanel();
       await refetchAll();
     } else {
+      setBusy(true, "Working out the changes", { detail: thinking });
       const edits = await editRequest(describeSpec(state.spec), text);
       const ch = applyEdits(state.catalog, state.spec, edits);
       say("sys", ch.notes.length ? `Changes: ${ch.notes.join(", ")}` : "No changes understood. Try being more specific, or edit layers directly.");

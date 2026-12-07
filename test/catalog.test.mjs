@@ -40,6 +40,8 @@ const EXPECTED = {
   libraries: { amenity: "library" },
   "civic boundaries": { boundary: "administrative", admin_level: "8" },
   "bus stops": { highway: "bus_stop" },
+  "electoral boundaries": { boundary: "political" },
+  ridings: { boundary: "political" },
 };
 
 for (const [phrase, tags] of Object.entries(EXPECTED)) {
@@ -51,6 +53,11 @@ for (const [phrase, tags] of Object.entries(EXPECTED)) {
 test("a nonsense tag guess doesn't derail a clear phrase", () => {
   const r = resolveFeature(catalog, "roads", "route=waypoint|type=waypoint");
   assert.equal(r.conceptName, "All roads");
+});
+
+test("electoral districts beat the model's administrative-boundary guess", () => {
+  const r = resolveFeature(catalog, "Electoral Districts", "boundary=administrative district type=electoral");
+  assert.deepEqual(r.tags, { boundary: "political" });
 });
 
 test("describeInterpretation reports resolved concepts, not the model's guess", () => {

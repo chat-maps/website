@@ -1,7 +1,17 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: #222; }
 body { display: grid; grid-template-columns: 380px 1fr; }
+#stage { position: relative; min-width: 0; }
 #map { height: 100vh; }
+#progress { position: absolute; z-index: 5; top: 14px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 28px)); padding: 10px 14px; background: rgba(255, 255, 255, 0.96); border: 1px solid #d6d6d6; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 7px; }
+#progress[hidden] { display: none; }
+.p-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
+.p-time { color: #777; font-weight: normal; font-variant-numeric: tabular-nums; }
+.p-bar { height: 8px; border-radius: 4px; background: #e6ecf2; overflow: hidden; position: relative; }
+.p-fill { height: 100%; width: 0; background: #2f6fbf; border-radius: 4px; transition: width 0.3s ease; }
+.p-bar.indeterminate .p-fill { position: absolute; width: 35%; transition: none; animation: p-sweep 1.3s ease-in-out infinite; }
+@keyframes p-sweep { from { left: -35%; } to { left: 100%; } }
+.p-detail { color: #555; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 1em; }
 #panel { height: 100vh; overflow-y: auto; padding: 10px; border-right: 1px solid #ddd; background: #fbfbfa; display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .row > input:not([type]), .row > input[type="text"], .row select { flex: 1; min-width: 0; }
@@ -31,4 +41,4 @@ details { display: flex; flex-direction: column; gap: 6px; }
 details > .row { margin-top: 6px; }
 #specjson { width: 100%; font: 11px ui-monospace, monospace; }
 .exports { margin-top: auto; padding-top: 8px; border-top: 1px solid #e5e5e5; }
-@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } #map { height: 55vh; grid-row: 1; } #panel { height: auto; } }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } #stage { grid-row: 1; } #map { height: 55vh; } #panel { height: auto; } }
