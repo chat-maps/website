@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prepareCatalog, resolveFeature, parseTagGuess, formatTags } from "../js/catalog.js";
-import { specFromParse, describeInterpretation, applyEdits, emptySpec } from "../js/spec.js";
+import { specFromParse, describeInterpretation, applyEdits, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -88,4 +88,64 @@ test("applyEdits notes describe added layers and unmatched phrases", () => {
   assert.equal(spec.layers.length, 1);
   assert.match(ch.notes[0], /"schools" → Schools \(amenity=school\)/);
   assert.match(ch.notes[1], /couldn't match "zzqx frobnicators"/);
+});
+
+// ---- match confidence ----
+
+test("the original electoral mix-up is flagged as unsure, with reasons", () => {
+  const raw = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8"));
+  const without = prepareCatalog(raw.filter((c) => c.id !== "x/political"));
+  const r = resolveFeature(without, "Electoral Districts", "boundary=administrative district type=electoral");
+  assert.equal(r.match.sure, false);
+  assert.match(r.match.reasons.join("\n"), /"electoral" didn't match/);
+  assert.match(r.match.reasons.join("\n"), /type=electoral/);
+});
+
+const SURE = {
+  parks: "leisure=park",
+  "transit routes": "type=route route=bus|tram",
+  "civic boundaries": "boundary=administrative admin_level=8",
+  "coffee shops": "amenity=cafe", // "shop" unmatched, but the guess agrees
+  "cycling routes": "type=route route=bicycle",
+  "electoral boundaries": "boundary=political",
+  churches: "amenity=place_of_worship religion=christian",
+  libraries: "",
+};
+for (const [phrase, guess] of Object.entries(SURE)) {
+  test(`"${phrase}" is a confident match`, () => {
+    assert.deepEqual(resolveFeature(catalog, phrase, guess).match, { sure: true, reasons: [] });
+  });
+}
+
+test("unmatched words with a disagreeing guess are unsure", () => {
+  const r = resolveFeature(catalog, "LRT stations", "railway=station station=light_rail");
+  assert.equal(r.match.sure, false);
+  assert.match(r.match.reasons[0], /"lrt"/);
+});
+
+test("custom tags from the model's guess are always unsure", () => {
+  const r = resolveFeature(catalog, "flood plains", "natural=floodplain");
+  assert.equal(r.conceptName, "Custom tags");
+  assert.equal(r.match.sure, false);
+});
+
+test("alternatives, and picking one or a concept clears the warning", () => {
+  const raw = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8"));
+  const without = prepareCatalog(raw.filter((c) => c.id !== "x/political"));
+  const l = featureToLayer(without, { phrase: "Electoral Districts", osm: "boundary=administrative type=electoral" }, 0);
+  assert.ok(isUnsure(l));
+  assert.match(describeLayer(l), /^⚠ .*\n  not sure: /);
+  const alts = alternativesFor(without, l);
+  assert.ok(alts.length >= 2);
+  assert.ok(alts.every((a) => JSON.stringify(a.tags) !== JSON.stringify(l.tags)));
+  assert.deepEqual(alts.at(-1), { conceptId: null, name: "Custom tags", tags: { boundary: "administrative", type: "electoral" } });
+
+  applyAlternative(without, l, alts.at(-1));
+  assert.equal(isUnsure(l), false);
+  assert.deepEqual(l.tags, { boundary: "administrative", type: "electoral" });
+  assert.equal(l.conceptName, "Custom tags");
+
+  const l2 = featureToLayer(without, { phrase: "Electoral Districts", osm: "boundary=administrative type=electoral" }, 0);
+  setConcept(without, l2, "x/admin/8");
+  assert.equal(isUnsure(l2), false);
 });

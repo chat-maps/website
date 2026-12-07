@@ -1,7 +1,7 @@
 // The "map spec" is the single source of truth: places/bbox + an ordered list of layers,
 // each with an OSM tag query and a style. The LLM only ever proposes changes to it.
 
-import { resolveFeature, elementTypesFor, formatTags } from "./catalog.js";
+import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
 
 export const PALETTE = ["#d1495b", "#2e86ab", "#3c896d", "#edae49", "#7b4b94", "#e07a3f", "#4f5d75", "#00798c"];
 
@@ -35,6 +35,10 @@ export function featureToLayer(catalog, feature, index) {
     candidates: r.candidates,
     tags: r.tags,
     types: r.types,
+    // The model's own tag guess, offered as an alternative when unsure.
+    guess: feature.osm || "",
+    // { sure, reasons }; dropped once the user picks or accepts a concept.
+    match: r.match,
     style: {
       color: isHex(feature.color) ? feature.color : PALETTE[index % PALETTE.length],
       width: WIDTH[feature.emphasis] || 2,
@@ -52,7 +56,44 @@ export function setConcept(catalog, layer, conceptId) {
   layer.conceptName = c.name;
   layer.tags = structuredClone(c.tags);
   layer.types = elementTypesFor(layer.tags, c.geom);
+  delete layer.match;
   return layer;
+}
+
+/** Use explicit tags instead of a catalog concept. */
+export function setCustomTags(layer, tags) {
+  layer.conceptId = null;
+  layer.conceptName = "Custom tags";
+  layer.tags = structuredClone(tags);
+  layer.types = elementTypesFor(layer.tags);
+  delete layer.match;
+  return layer;
+}
+
+export const isUnsure = (layer) => layer.match?.sure === false;
+
+/**
+ * Other things an unsure layer could be: catalog candidates that query
+ * different tags, then the model's own tag guess.
+ * @returns {{ conceptId: string|null, name: string, tags: object }[]}
+ */
+export function alternativesFor(catalog, layer, max = 3) {
+  const seen = new Set([JSON.stringify(layer.tags)]);
+  const out = [];
+  for (const id of layer.candidates || []) {
+    const c = catalog.byId.get(id);
+    if (!c || id === layer.conceptId || seen.has(JSON.stringify(c.tags))) continue;
+    seen.add(JSON.stringify(c.tags));
+    out.push({ conceptId: id, name: c.name, tags: c.tags });
+    if (out.length === max) break;
+  }
+  const guess = parseTagGuess(layer.guess || "");
+  if (Object.keys(guess).length && !seen.has(JSON.stringify(guess))) out.push({ conceptId: null, name: "Custom tags", tags: guess });
+  return out;
+}
+
+export function applyAlternative(catalog, layer, alt) {
+  return alt.conceptId ? setConcept(catalog, layer, alt.conceptId) : setCustomTags(layer, alt.tags);
 }
 
 // Apply the LLM's structured edit object to the spec. Returns a list of what changed.
@@ -107,7 +148,8 @@ export function specFromParse(catalog, parsed) {
 
 // What a layer actually queries: "roads" → All roads (highway=motorway|trunk|primary|…)
 export function describeLayer(layer) {
-  return `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags)})`;
+  const base = `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags)})`;
+  return isUnsure(layer) ? `⚠ ${base}\n  not sure: ${layer.match.reasons.join("; ")}` : base;
 }
 
 // Report how the model's parsed request was interpreted: the concept each

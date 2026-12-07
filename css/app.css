@@ -42,3 +42,9 @@ details > .row { margin-top: 6px; }
 #specjson { width: 100%; font: 11px ui-monospace, monospace; }
 .exports { margin-top: auto; padding-top: 8px; border-top: 1px solid #e5e5e5; }
 @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } #stage { grid-row: 1; } #map { height: 55vh; } #panel { height: auto; } }
+.unsure { background: #fff6e0; border: 1px solid #f0d48a; border-radius: 5px; padding: 6px 8px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.unsure ul { margin: 0; padding-left: 18px; color: #5a4a1c; }
+.choices { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.choices button { font-size: 12px; text-align: left; }
+.choices button.keep { color: #666; }
+.msg.choicebox { background: #fff6e0; }

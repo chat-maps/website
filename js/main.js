@@ -1,7 +1,8 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
-import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter } from "./spec.js";
+import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
+import { formatTags } from "./catalog.js";
 import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
@@ -260,6 +261,7 @@ async function onSend() {
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       state.spec = specFromParse(state.catalog, parsed);
       say("sys", `Interpreted in ${secs}s:\n${describeInterpretation(parsed, state.spec)}`);
+      offerChoices(state.spec.layers);
       renderPanel();
       await refetchAll();
     } else {
@@ -267,6 +269,7 @@ async function onSend() {
       const edits = await editRequest(describeSpec(state.spec), text);
       const ch = applyEdits(state.catalog, state.spec, edits);
       say("sys", ch.notes.length ? `Changes: ${ch.notes.join(", ")}` : "No changes understood. Try being more specific, or edit layers directly.");
+      offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
       for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
       renderPanel();
       renderMap();
@@ -280,6 +283,43 @@ async function onSend() {
   } finally {
     setBusy(false);
   }
+}
+
+// ---------- unsure matches ----------
+// Buttons to swap an unsure layer for one of its alternatives, or keep it.
+function choicesFor(l) {
+  const pick = async (alt) => {
+    // Clicked while something else runs (e.g. the first fetch): queue it.
+    while (state.busy) await new Promise((r) => setTimeout(r, 200));
+    if (!state.spec.layers.includes(l)) return; // deleted meanwhile
+    const before = l.conceptName;
+    if (alt) applyAlternative(state.catalog, l, alt);
+    else delete l.match;
+    logEvent("app", alt ? `${l.id}: switched from ${before} to ${alt.name} (${formatTags(alt.tags)})` : `${l.id}: kept ${before}`);
+    renderPanel();
+    if (alt) {
+      if (await resolveArea()) await fetchLayers([l.id]);
+      setBusy(false);
+    }
+  };
+  return el("div", { class: "choices" },
+    alternativesFor(state.catalog, l).map((alt) =>
+      el("button", { title: formatTags(alt.tags, 6), onclick: () => pick(alt) }, alt.conceptId ? alt.name : `${alt.name}: ${formatTags(alt.tags)}`)),
+    el("button", { class: "keep", onclick: () => pick(null) }, `Keep ${l.conceptName}`),
+  );
+}
+
+// After a chat message: the choices for each layer that is still unsure.
+// Not saved with the chat; the layer panel keeps them after a reload.
+function offerChoices(layers) {
+  for (const l of layers.filter(isUnsure)) {
+    const box = el("div", { class: "msg sys choicebox" }, `${l.id} "${l.label}": use instead?`, choicesFor(l));
+    box.addEventListener("click", (e) => {
+      if (e.target.tagName === "BUTTON") box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    });
+    $("#log").append(box);
+  }
+  $("#log").scrollTop = $("#log").scrollHeight;
 }
 
 // ---------- layer panel ----------
@@ -318,6 +358,12 @@ function renderPanel() {
           el("button", { class: "small", title: "delete", onclick: () => { spec.layers.splice(i, 1); state.data.delete(l.id); renderPanel(); renderMap(); } }, "✕"),
         ),
         el("div", { class: "row" }, conceptSel, el("span", { class: "muted" }, state.status.get(l.id) || "")),
+        isUnsure(l)
+          ? el("div", { class: "unsure" },
+              el("strong", {}, "⚠ Not sure this is what you meant"),
+              el("ul", {}, l.match.reasons.map((r) => el("li", {}, r))),
+              choicesFor(l))
+          : null,
         el("div", { class: "row" },
           el("input", { type: "color", value: l.style.color, onchange: upd((e) => (l.style.color = e.target.value)) }),
           el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
@@ -369,6 +415,7 @@ async function manualAdd() {
   if (!l) return say("sys", `No OSM concept matched "${phrase}". Try different words or key=value tags.`);
   $("#addphrase").value = "";
   say("sys", `Added ${describeLayer(l)}`);
+  offerChoices([l]);
   state.spec.layers.push(l);
   renderPanel();
   if (await resolveArea()) await fetchLayers([l.id]);

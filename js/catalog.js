@@ -140,7 +140,8 @@ export function elementTypesFor(tags, geom = []) {
   return "nwr";
 }
 
-// Resolve a feature request to a concrete query.
+// Resolve a feature request to a concrete query. `match` says whether the
+// choice is a confident one (see assessMatch).
 export function resolveFeature(catalog, phrase, guessStr) {
   const { guess, results } = search(catalog, phrase, guessStr);
   const candidates = results.map((r) => r.c.id);
@@ -149,7 +150,8 @@ export function resolveFeature(catalog, phrase, guessStr) {
   // Nothing convincing in the catalog, but the model gave plausible tags (known keys): trust it.
   const guessKeysKnown = Object.keys(guess).length && Object.keys(guess).every((k) => catalog.keys.has(k));
   if ((!top || top.s < 4) && guessKeysKnown) {
-    return { conceptId: null, conceptName: "Custom tags", tags: guess, types: elementTypesFor(guess), candidates };
+    const match = { sure: false, reasons: ["no catalog concept fits, so this uses the model's own tag guess"] };
+    return { conceptId: null, conceptName: "Custom tags", tags: guess, types: elementTypesFor(guess), candidates, match };
   }
   if (!top || top.s < 4) return null;
 
@@ -158,5 +160,58 @@ export function resolveFeature(catalog, phrase, guessStr) {
   if (allMatched) {
     for (const [k, v] of Object.entries(guess)) if (!(k in tags) && REFINE.has(k)) tags[k] = v;
   }
-  return { conceptId: top.c.id, conceptName: top.c.name, tags, types: elementTypesFor(tags, top.c.geom), candidates };
+  const match = assessMatch(phrase, guess, results, tags);
+  return { conceptId: top.c.id, conceptName: top.c.name, tags, types: elementTypesFor(tags, top.c.geom), candidates, match };
+}
+
+// Words that say what kind of drawing is wanted, not what to draw: they
+// needn't match a concept.
+const GENERIC = new Set(["boundary", "border", "line", "area", "zone", "region", "feature", "layer", "location", "place", "spot", "network", "system", "local", "major", "main", "nearby"].map(stem));
+
+// Tags a guess often carries that don't change what's selected.
+const NOISE_TAGS = { type: ["multipolygon", "boundary"], area: ["yes"], name: ["*"] };
+
+function conceptWords(c) {
+  const words = new Set([...c._name, ...c._terms]);
+  for (const [k, v] of Object.entries(c.tags)) {
+    for (const x of [k, ...[].concat(v)]) tokenize(String(x).replace(/_/g, " ")).forEach((w) => words.add(w));
+  }
+  return words;
+}
+
+/**
+ * How trustworthy is the top match? The phrase and the model's tag guess are
+ * two independent opinions. Unsure when a meaningful word of the phrase
+ * matched nothing in the chosen concept and the guess doesn't back the choice
+ * up either, or when the runner-up scored almost as well.
+ * Returns { sure, reasons[] }, reasons in plain words.
+ */
+export function assessMatch(phrase, guess, results, tags) {
+  const reasons = [];
+  const top = results[0];
+  if (!top) return { sure: false, reasons: ["nothing in the catalog matched"] };
+
+  const contradicted = [];
+  const ignored = [];
+  for (const [k, v] of Object.entries(guess)) {
+    if (NOISE_TAGS[k] && [].concat(v).every((x) => NOISE_TAGS[k].includes(x) || NOISE_TAGS[k].includes("*"))) continue;
+    if (!(k in tags)) ignored.push(formatTags({ [k]: v }));
+    else if (!overlap(tags[k], v)) contradicted.push(formatTags({ [k]: v }));
+  }
+  const guessAgrees =
+    !contradicted.length && !ignored.length && Object.entries(top.c.tags).every(([k, v]) => k in guess && overlap(v, guess[k]));
+
+  const words = conceptWords(top.c);
+  const unmatched = [...new Set(tokenize(phrase))].filter((w) => !GENERIC.has(w) && !words.has(w) && !/^\d+$/.test(w));
+  if (unmatched.length && !guessAgrees) {
+    reasons.push(`${unmatched.map((w) => `"${w}"`).join(", ")} didn't match anything in ${top.c.name}`);
+    if (contradicted.length) reasons.push(`the model suggested ${contradicted.join(" ")}, which this contradicts`);
+    if (ignored.length) reasons.push(`the model also suggested ${ignored.join(" ")}, which this ignores`);
+  }
+
+  const second = results[1];
+  if (second && top.s - second.s < 1.5 && JSON.stringify(second.c.tags) !== JSON.stringify(top.c.tags)) {
+    reasons.push(`${second.c.name} was almost as good a match`);
+  }
+  return { sure: reasons.length === 0, reasons };
 }
