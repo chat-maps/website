@@ -1,4 +1,4 @@
-// The "map spec" is the single source of truth: places/bbox + an ordered list of layers,
+// The "map spec" is the single source of truth: the area + an ordered list of layers,
 // each with an OSM tag query and a style. The LLM only ever proposes changes to it.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
@@ -16,9 +16,16 @@ export function syncCounter(spec) {
   }
 }
 
+// The area: `places` lists the places the map is bounded by, each an entry
+// from the place index ({ osm, name, kind, context, bbox }) or, until it is
+// looked up, the name the model gave. No places means the map view. `bbox` is
+// the box the data was loaded for.
 export function emptySpec() {
   return { title: "Untitled map", places: [], bbox: null, layers: [] };
 }
+
+export const placeName = (p) => (typeof p === "string" ? p : p.name);
+export const describeArea = (spec) => spec.places.map(placeName).join(" + ") || "the map view";
 
 const isHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 
@@ -102,8 +109,10 @@ export function normalizePlaces(places) {
   return (places || []).flatMap((p) => String(p).split(";")).map((p) => p.trim()).filter(Boolean);
 }
 
+// Compares by the first part of each name, so "Kitchener, Ontario, Canada"
+// from the model matches the place-index entry "Kitchener".
 const samePlaces = (a, b) => {
-  const key = (list) => JSON.stringify(list.map((p) => p.toLowerCase().replace(/\s+/g, " ")).sort());
+  const key = (list) => JSON.stringify(list.map((p) => placeName(p).split(",")[0].toLowerCase().replace(/\s+/g, " ").trim()).sort());
   return key(a) === key(b);
 };
 
@@ -193,14 +202,13 @@ export function describeInterpretation(parsed, spec) {
   const lines = spec.layers.map((l) => `• ${describeLayer(l)}`);
   const unmatched = (parsed.features || []).filter((f) => f.phrase && !labels.has(f.phrase)).map((f) => `"${f.phrase}"`);
   if (unmatched.length) lines.push(`• no OSM concept found for ${unmatched.join(", ")}; try rephrasing or add them manually`);
-  lines.push(`Area: ${spec.places.join("; ") || "current view"}`);
+  lines.push(`Area: ${describeArea(spec)}`);
   return lines.join("\n");
 }
 
 // Compact description of the spec for the LLM's edit prompt
 export function describeSpec(spec) {
-  const where = spec.places.length && !spec.bbox ? " (not found: the map has no area yet, so the user needs to name one)" : "";
-  const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places)}${where}`, "layers:"];
+  const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places.map(placeName))}`, "layers:"];
   for (const l of spec.layers) {
     lines.push(
       `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.visible ? "" : ", hidden"}`

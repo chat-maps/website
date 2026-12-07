@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { boxPolygon, unionBox, inArea, featureInArea, clipToArea } from "../js/area.js";
+
+const f = (geometry) => ({ type: "Feature", properties: {}, geometry });
+// The area: a 10×10 square with a 2×2 hole in the middle.
+const area = [{ type: "Polygon", coordinates: [boxPolygon([0, 0, 10, 10]).coordinates[0], boxPolygon([4, 4, 6, 6]).coordinates[0]] }];
+
+test("boxes", () => {
+  assert.deepEqual(unionBox([[0, 0, 1, 1], [-1, 0.5, 0.5, 3]]), [-1, 0, 1, 3]);
+  assert.equal(boxPolygon([0, 0, 1, 1]).coordinates[0].length, 5);
+});
+
+test("points and holes", () => {
+  assert.ok(inArea([1, 1], area));
+  assert.ok(!inArea([5, 5], area), "in the hole");
+  assert.ok(!inArea([11, 1], area));
+  assert.ok(inArea([12, 1], [...area, { type: "MultiPolygon", coordinates: [boxPolygon([11, 0, 13, 2]).coordinates] }]));
+});
+
+test("lines count when any vertex is inside", () => {
+  assert.ok(featureInArea(f({ type: "LineString", coordinates: [[-5, 1], [1, 1]] }), area));
+  assert.ok(!featureInArea(f({ type: "LineString", coordinates: [[-5, 1], [-1, 1]] }), area));
+});
+
+test("polygons: inside, neighbours, and big ones covering part of the area", () => {
+  const poly = (b) => f(boxPolygon(b));
+  assert.ok(featureInArea(poly([1, 1, 3, 3]), area), "district inside");
+  assert.ok(!featureInArea(poly([10, 0, 20, 10]), area), "neighbour sharing a border");
+  assert.ok(!featureInArea(poly([9.9, 0, 20, 10]), area), "neighbour overlapping a sliver");
+  assert.ok(featureInArea(poly([5, -50, 60, 50]), area), "big district taking in half the area");
+});
+
+test("clipToArea keeps the collection's other fields", () => {
+  const fc = { type: "FeatureCollection", x: 1, features: [f({ type: "Point", coordinates: [1, 1] }), f({ type: "Point", coordinates: [20, 1] })] };
+  const out = clipToArea(fc, area);
+  assert.equal(out.x, 1);
+  assert.equal(out.features.length, 1);
+});

@@ -40,10 +40,37 @@ export function describeQuery(layer, bbox) {
   return `${types} with ${tags}${area}`;
 }
 
+// Bigger areas mean hundreds of MB of map data: refuse them with a clear message.
+export const MAX_TILES = 150;
+
+async function checkSize(bbox, what) {
+  const n = (await getGob()).tilesFor(bbox).length;
+  if (n > MAX_TILES) {
+    throw new Error(`${what} is too large to load (${n} map tiles, the limit is ${MAX_TILES}). Zoom in, or pick a smaller place.`);
+  }
+}
+
+/**
+ * The outline of a place from the place index: its OSM boundary relation's
+ * (Multi)Polygon, or null when it has none ("n…" places), it's too large, or
+ * it can't be assembled. Callers fall back to the place's box.
+ */
+export async function fetchOutline(place, { onProgress, signal } = {}) {
+  const m = /^r(\d+)$/.exec(place.osm || "");
+  if (!m) return null;
+  const id = Number(m[1]);
+  const gob = await getGob();
+  if (gob.tilesFor(place.bbox).length > MAX_TILES) return null;
+  const fc = await gob.query({ bbox: place.bbox, filter: (_tags, type, fid) => type === "relation" && fid === id, onProgress, signal });
+  const g = fc.features[0]?.geometry;
+  return g && (g.type === "Polygon" || g.type === "MultiPolygon") ? g : null;
+}
+
 /**
  * @returns {Promise<{ geojson: GeoJSON.FeatureCollection, stats: object }>}
  */
 export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
+  await checkSize(bbox, "This area");
   const query = async () => (await getGob()).query({ bbox, filter: layerFilter(layer), onProgress, signal });
   let fc;
   try {

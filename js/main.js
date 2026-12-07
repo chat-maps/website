@@ -1,7 +1,8 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, describeQuery } from "./data.js";
-import { geocodePlaces } from "./geocode.js";
-import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
+import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
+import { searchPlaces, describePlace } from "./places.js";
+import { boxPolygon, unionBox, clipToArea } from "./area.js";
+import { emptySpec, describeArea, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog } from "./sessionlog.js";
@@ -27,6 +28,7 @@ const state = {
   spec: emptySpec(),
   data: new Map(), // layerId -> GeoJSON FeatureCollection
   status: new Map(), // layerId -> string
+  outlines: new Map(), // place osm id -> its boundary geometry, or null if it has none
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
 };
@@ -93,7 +95,8 @@ map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 function setBasemapVisible(on) {
   for (const l of basemapLayers) map.setLayoutProperty(l.id, "visibility", on ? l.visibility : "none");
 }
-const mapReady = new Promise((r) => map.on("load", r));
+let mapLoaded = false;
+const mapReady = new Promise((r) => map.on("load", () => r((mapLoaded = true))));
 
 function renderMap() {
   const style = map.getStyle();
@@ -162,36 +165,144 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   else progress.hide();
 }
 
-// ---------- data ----------
+// ---------- area ----------
+// The area is the map view, unless places are named: then it is their
+// outlines (from the place index and the OSM boundary relations).
+const viewBbox = () => {
+  const b = map.getBounds();
+  return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+};
+
+// Look up places the model named, load their outlines, and set spec.bbox.
 async function resolveArea() {
   const spec = state.spec;
-  if (spec.bbox) return true;
   if (!spec.places.length) {
-    const b = map.getBounds();
-    spec.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-    say("sys", "No place given, so I used the current map view as the area.");
+    spec.bbox ||= viewBbox();
+    renderArea();
     return true;
   }
-  setBusy(true, "Looking up places", { detail: spec.places.join("; ") });
-  const { found, missing, bbox } = await geocodePlaces(spec.places);
-  if (!bbox) {
-    // Nothing found: draw something rather than nothing, and say so.
-    const b = map.getBounds();
-    spec.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-    spec.places = [];
-    renderPanel();
-    say("sys", `Couldn't find ${missing.map((m) => `"${m}"`).join(" or ")}, so I used the current map view as the area. Name a place (e.g. "in Guelph") to change it.`);
-    return true;
+  const names = spec.places.filter((p) => typeof p === "string");
+  if (names.length) {
+    setBusy(true, "Looking up places", { detail: names.join("; ") });
+    const near = map.getCenter().toArray();
+    const find = async (name) => (await searchPlaces(name, { near, limit: 1 }))[0] || (name.includes(",") && (await searchPlaces(name.split(",")[0], { near, limit: 1 }))[0]);
+    const found = [];
+    const missing = [];
+    for (const p of spec.places) {
+      const hit = typeof p === "string" ? await find(p) : p;
+      if (!hit) missing.push(p);
+      else if (!found.some((f) => f.osm === hit.osm)) found.push(hit);
+    }
+    spec.places = found;
+    spec.bbox = null;
+    if (missing.length) {
+      say("sys", `Couldn't find ${missing.map((m) => `"${m}"`).join(" or ")}${found.length ? "" : ", so the area is the map view. Search for a place in the Area box to change it"}.`);
+    }
+    if (!found.length) return resolveArea();
   }
-  if (missing.length) say("sys", `Couldn't find: ${missing.join("; ")}`);
-  spec.bbox = bbox;
-  say("sys", `Area: ${found.map((f) => f.name.split(",").slice(0, 2).join(",")).join(" + ")}`);
-  map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 20, duration: 600 });
+  if (!spec.bbox) {
+    spec.bbox = unionBox(spec.places.map((p) => p.bbox));
+    map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: 20, duration: 600 });
+  }
+  for (const p of spec.places) {
+    if (state.outlines.has(p.osm)) continue;
+    setBusy(true, `Loading the outline of ${p.name}`, { detail: "reading its boundary from OpenStreetMap…" });
+    try {
+      const onProgress = (x) => setBusy(true, `Loading the outline of ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "shape"} ${x.done} of ${x.total}` });
+      state.outlines.set(p.osm, await fetchOutline(p, { onProgress }));
+    } catch (err) {
+      logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+      state.outlines.set(p.osm, null); // fall back to its box
+    }
+  }
+  renderArea();
   return true;
 }
 
+// The area as (Multi)Polygons, or null for the map view (no clipping: the
+// data was read for the view's box).
+function areaGeometry() {
+  const places = state.spec.places.filter((p) => typeof p !== "string");
+  return places.length ? places.map((p) => state.outlines.get(p.osm) || boxPolygon(p.bbox)) : null;
+}
+
+function renderArea() {
+  const spec = state.spec;
+  const area = areaGeometry();
+  const data = { type: "FeatureCollection", features: (area || []).map((geometry) => ({ type: "Feature", properties: {}, geometry })) };
+  if (map.getSource("area")) map.getSource("area").setData(data);
+  else if (mapLoaded) {
+    map.addSource("area", { type: "geojson", data });
+    map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#333", "line-width": 1.5, "line-opacity": 0.6, "line-dasharray": [4, 2] } }, labelsBefore);
+  }
+  const chips = $("#areachips");
+  chips.replaceChildren(
+    ...(spec.places.length
+      ? spec.places.map((p, i) => el("span", { class: "chip", title: typeof p === "string" ? "not looked up yet" : describePlace(p) },
+          typeof p === "string" ? p : p.name,
+          el("button", { class: "small", title: "remove", onclick: () => setPlaces(spec.places.filter((_, j) => j !== i)) }, "✕")))
+      : [el("span", { class: "chip view" }, "Map view")]),
+  );
+  updateReloadButton();
+}
+
+// In map-view mode, offer to re-read the layers once the view has moved.
+function updateReloadButton() {
+  const s = state.spec;
+  const moved = s.bbox && viewBbox().some((v, i) => Math.abs(v - s.bbox[i]) > 1e-6);
+  $("#reloadview").hidden = !(moved && !s.places.length && s.layers.length);
+}
+
+async function setPlaces(places) {
+  if (state.busy) return;
+  state.spec.places = places;
+  state.spec.bbox = null;
+  logEvent("app", `area → ${describeArea(state.spec)}`);
+  await refetchAll();
+  setBusy(false);
+}
+
+async function reloadForView() {
+  if (state.busy) return;
+  state.spec.bbox = viewBbox();
+  await refetchAll();
+  setBusy(false);
+}
+
+// Place search box with suggestions as you type.
+function setupAreaSearch() {
+  const input = $("#areainput");
+  const list = $("#areasugg");
+  let results = [];
+  let timer;
+  const hide = () => { list.hidden = true; };
+  const pick = (p) => {
+    input.value = "";
+    hide();
+    if (!state.spec.places.some((x) => x.osm === p.osm)) setPlaces([...state.spec.places, p]);
+  };
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = input.value;
+      const r = await searchPlaces(q, { near: map.getCenter().toArray() }).catch(() => []);
+      if (q !== input.value) return; // typed on meanwhile
+      results = r;
+      list.replaceChildren(...r.map((p) => el("li", { onmousedown: (e) => { e.preventDefault(); pick(p); } }, describePlace(p))));
+      list.hidden = !r.length;
+    }, 120);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && results.length && !list.hidden) pick(results[0]);
+    if (e.key === "Escape") hide();
+  });
+  input.addEventListener("blur", hide);
+}
+
+// ---------- data ----------
 async function fetchLayers(ids) {
   const spec = state.spec;
+  const area = areaGeometry();
   const n = ids.length;
   for (const [i, id] of ids.entries()) {
     const l = spec.layers.find((x) => x.id === id);
@@ -214,10 +325,11 @@ async function fetchLayers(ids) {
         });
       };
       const t0 = performance.now();
-      const { geojson, stats } = await fetchLayer(l, spec.bbox, { onProgress });
+      const { geojson: all, stats } = await fetchLayer(l, spec.bbox, { onProgress });
+      const geojson = area ? clipToArea(all, area) : all;
       state.data.set(id, geojson);
       state.status.set(id, `${geojson.features.length} features`);
-      logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${geojson.features.length} features in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
+      logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${geojson.features.length} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
     } catch (err) {
       state.status.set(id, "error");
       logEvent("error", err.stack || err.message);
@@ -279,12 +391,7 @@ async function onSend() {
       setBusy(true, "Working out the changes", { detail: thinking });
       const edits = await editRequest(describeSpec(state.spec), text);
       const ch = applyEdits(state.catalog, state.spec, edits);
-      const noArea = !state.spec.bbox && !ch.placesChanged;
-      say("sys", ch.notes.length
-        ? `Changes: ${ch.notes.join(", ")}`
-        : noArea
-          ? "No changes understood, and the map still has no area. Type the places into Manual controls → Set area, or try “in Kitchener, Ontario”."
-          : "No changes understood. Try being more specific, or edit layers directly.");
+      say("sys", ch.notes.length ? `Changes: ${ch.notes.join(", ")}` : "No changes understood. Try being more specific, or edit layers directly.");
       offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
       for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
       renderPanel();
@@ -343,7 +450,7 @@ function renderPanel() {
   saver.schedule();
   const spec = state.spec;
   $("#title").value = spec.title;
-  $("#places").value = spec.places.join("; ");
+  renderArea();
   const list = $("#layers");
   list.replaceChildren();
   spec.layers.forEach((l, i) => {
@@ -438,22 +545,6 @@ async function manualAdd() {
   setBusy(false);
 }
 
-async function setPlaces() {
-  state.spec.places = $("#places").value.split(";").map((s) => s.trim()).filter(Boolean);
-  state.spec.bbox = null;
-  await refetchAll();
-  setBusy(false);
-}
-
-async function useView() {
-  const b = map.getBounds();
-  state.spec.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  state.spec.places = [];
-  renderPanel();
-  await fetchLayers(state.spec.layers.map((l) => l.id));
-  setBusy(false);
-}
-
 async function applySpecJSON() {
   try {
     const spec = JSON.parse($("#specjson").value);
@@ -532,8 +623,8 @@ async function boot() {
   $("#specdl").onclick = () => download(`${slug()}.mapspec.json`, JSON.stringify(state.spec, null, 2), "application/json");
   $("#addbtn").onclick = manualAdd;
   $("#addphrase").addEventListener("keydown", (e) => e.key === "Enter" && manualAdd());
-  $("#placesbtn").onclick = setPlaces;
-  $("#viewbtn").onclick = useView;
+  $("#reloadview").onclick = reloadForView;
+  setupAreaSearch();
   $("#applyspec").onclick = applySpecJSON;
   $("#title").onchange = (e) => {
     state.spec.title = e.target.value;
@@ -543,7 +634,10 @@ async function boot() {
   $("#copylog").onclick = copySessionLog;
 
   const restored = restoreSession();
-  map.on("moveend", () => saver.schedule());
+  map.on("moveend", () => {
+    saver.schedule();
+    updateReloadButton();
+  });
   addEventListener("pagehide", () => saver.flush());
 
   captureErrors();

@@ -18,6 +18,14 @@
       </div>
     </header>
 
+    <section id="area" aria-label="Map area">
+      <div class="row"><strong>Area</strong><span id="areachips" class="row"></span><button id="reloadview" class="small" hidden title="Read the layers again for what the map shows now">Reload for this view</button></div>
+      <div class="areasearch">
+        <input id="areainput" placeholder="Limit to a place: city, region, country…" autocomplete="off" aria-label="Search for a place" />
+        <ul id="areasugg" hidden></ul>
+      </div>
+    </section>
+
     <div id="log" aria-live="polite"></div>
     <div class="composer">
       <textarea id="input" rows="2" placeholder="Describe a map, or ask for a change (“make the transit routes thicker”)…"></textarea>
@@ -30,8 +38,6 @@
 
     <details>
       <summary>Manual controls</summary>
-      <div class="row"><input id="places" placeholder="Places, ; separated" /><button id="placesbtn">Set area</button></div>
-      <div class="row"><button id="viewbtn">Use current view as area</button></div>
       <div class="row"><input id="addphrase" placeholder="Add layer: “libraries” or amenity=library" /><button id="addbtn">Add</button></div>
       <div class="row"><label><input type="checkbox" id="basemap" checked /> basemap</label></div>
     </details>

@@ -29,8 +29,8 @@ const fc = await gob.query({
 // fc: GeoJSON FeatureCollection, plus fc.stats { tiles, extraTiles, bytes, incompleteRelations }
 ```
 
-- `filter(tags, type)` is any predicate. `type` is `"node"`, `"way"` or
-  `"relation"`. `matchTags(spec, { types })` builds one from
+- `filter(tags, type, id)` is any predicate. `type` is `"node"`, `"way"` or
+  `"relation"`; `id` is the OSM id (to pick one feature, e.g. a boundary). `matchTags(spec, { types })` builds one from
   `{ key: "value" | ["a", "b"] | "*" }`.
 - Feature `id` is `"way/123"`. `properties` holds the OSM tags plus `@type`
   and `@id`. `@incomplete` marks a relation with members that could not be

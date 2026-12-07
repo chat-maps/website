@@ -48,3 +48,14 @@ details > .row { margin-top: 6px; }
 .choices button { font-size: 12px; text-align: left; }
 .choices button.keep { color: #666; }
 .msg.choicebox { background: #fff6e0; }
+
+/* area bar */
+#area { display: flex; flex-direction: column; gap: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 2px; background: #e8eef7; border: 1px solid #c9d6ea; border-radius: 12px; padding: 1px 4px 1px 8px; }
+.chip.view { background: #eee; border-color: #ddd; padding-right: 8px; }
+.chip button { border: 0; background: none; padding: 0 3px; cursor: pointer; }
+.areasearch { position: relative; }
+.areasearch input { width: 100%; box-sizing: border-box; }
+#areasugg { position: absolute; z-index: 10; left: 0; right: 0; margin: 2px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; }
+#areasugg li { padding: 4px 8px; cursor: pointer; }
+#areasugg li:hover { background: #eef3fb; }

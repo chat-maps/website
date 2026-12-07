@@ -6,8 +6,10 @@ OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
 Maps export to SVG or GeoJSON.
 
-**Status:** exploratory. Place lookup still calls Nominatim; a static place
-index (`js/places.js`) is built and waiting to replace it.
+**Status:** exploratory.
+
+The map's area is the map view, unless you name places (in the chat or the
+Area box): then layers keep only what falls inside those places' outlines.
 
 Serve the folder with any static server (e.g. `python3 -m http.server`) and
 open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
@@ -22,6 +24,7 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
   index of ~516k places, one file per 2-letter name prefix. Rebuild every few
   months with `npm run build:places` (reads Overture Maps over HTTP; takes a
   minute or two).
+- `js/area.js`: which features fall inside the area.
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
 
 ## License

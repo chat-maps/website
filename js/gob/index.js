@@ -154,7 +154,7 @@ class Gob {
    * Query features in a bbox.
    * @param {object} q
    * @param {number[]} q.bbox  [west, south, east, north]
-   * @param {(tags: object, type: "node"|"way"|"relation") => boolean} q.filter
+   * @param {(tags: object, type: "node"|"way"|"relation", id: number) => boolean} q.filter
    * @param {boolean} [q.relations=true]  assemble geometry for matching relations
    * @param {number} [q.maxExtraTiles=64] tiles outside the bbox to load for relation members
    * @param {(p: {phase: "tiles"|"relations", done: number, total: number, bytes: number, downloaded: number}) => void} [q.onProgress]
@@ -193,7 +193,7 @@ class Gob {
         if (!f.tags) continue;
         const k = f.type * 1e15 + f.id;
         if (seen.has(k)) continue;
-        if (!filter(f.tags, TYPE_NAMES[f.type])) continue;
+        if (!filter(f.tags, TYPE_NAMES[f.type], f.id)) continue;
         if (!featureIntersects(f, box)) continue;
         seen.add(k);
         if (f.type === RELATION) {
