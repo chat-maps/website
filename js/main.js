@@ -162,6 +162,53 @@ function renderMap() {
   }
 }
 
+// ---------- feature tags on hover ----------
+// Hover a feature to see its OSM tags; click to pin the popup (to copy tags
+// or follow the link), click elsewhere or press Esc to close it.
+const tagPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, maxWidth: "340px", className: "tagpop" });
+let tagPinned = false;
+const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function featureAt(point) {
+  const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt)$/.test(l.id)).map((l) => l.id);
+  if (!layers.length) return null;
+  const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
+  return map.queryRenderedFeatures(box, { layers })[0] || null;
+}
+
+function tagsHTML(f) {
+  const layer = state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));
+  const { "@type": type, "@id": id, ...tags } = f.properties;
+  const rows = Object.entries(tags).sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `<tr><th>${escapeHTML(k)}</th><td>${escapeHTML(v)}</td></tr>`).join("");
+  const osm = type && id ? `<a href="https://www.openstreetmap.org/${type}/${id}" target="_blank" rel="noopener">${type} ${id}</a>` : "";
+  return `<div class="tagpop-head">${escapeHTML(layer ? `${layer.id} ${layer.label}` : "")} ${osm}</div><table>${rows}</table>`;
+}
+
+function showTags(e, pin) {
+  const f = featureAt(e.point);
+  map.getCanvas().style.cursor = f ? "pointer" : "";
+  if (!f) {
+    if (pin || !tagPinned) {
+      tagPopup.remove();
+      tagPinned = false;
+    }
+    return;
+  }
+  if (tagPinned && !pin) return;
+  tagPinned = pin;
+  tagPopup.setLngLat(e.lngLat).setHTML(tagsHTML(f)).addTo(map);
+}
+map.on("mousemove", (e) => showTags(e, false));
+map.on("click", (e) => showTags(e, true));
+map.on("mouseout", () => tagPinned || tagPopup.remove());
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && tagPopup.isOpen()) {
+    tagPopup.remove();
+    tagPinned = false;
+  }
+});
+
 // Label features are worked out once per loaded layer.
 const labelCache = new WeakMap();
 function labelSource(fc) {

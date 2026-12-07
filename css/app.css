@@ -59,3 +59,11 @@ details > .row { margin-top: 6px; }
 #areasugg { position: absolute; z-index: 10; left: 0; right: 0; margin: 2px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; }
 #areasugg li { padding: 4px 8px; cursor: pointer; }
 #areasugg li:hover { background: #eef3fb; }
+
+/* OSM tags of the feature under the pointer */
+.tagpop .maplibregl-popup-content { padding: 6px 8px; font-size: 12px; max-height: 320px; overflow: auto; }
+.tagpop-head { font-weight: 600; margin-bottom: 4px; }
+.tagpop-head a { font-weight: normal; margin-left: 4px; }
+.tagpop table { border-collapse: collapse; }
+.tagpop th, .tagpop td { text-align: left; vertical-align: top; padding: 1px 6px 1px 0; font-family: ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; }
+.tagpop th { color: #555; font-weight: normal; white-space: nowrap; }
