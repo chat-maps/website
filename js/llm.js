@@ -82,11 +82,27 @@ async function completeJSON(system, user, schema) {
     response_format: { type: "json_object", schema: JSON.stringify(schema) },
     extra_body: { enable_thinking: false },
   });
-  const text = reply.choices[0].message.content;
+  return parseModelJSON(reply.choices[0].message.content);
+}
+
+// Qwen3 can emit a (usually empty) <think>…</think> block before its answer
+// even with thinking disabled and a JSON schema set, so strip it and take
+// the outermost JSON object.
+export function parseModelJSON(text) {
+  const body = String(text).replace(/^\s*<think>[\s\S]*?<\/think>/, "").trim();
   try {
-    return JSON.parse(text);
+    return JSON.parse(body);
   } catch {
-    throw new Error("Model returned invalid JSON: " + text.slice(0, 200));
+    const start = body.indexOf("{");
+    const end = body.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(body.slice(start, end + 1));
+      } catch {
+        // fall through
+      }
+    }
+    throw new Error("Model returned invalid JSON: " + String(text).slice(0, 200));
   }
 }
 
