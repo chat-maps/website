@@ -152,11 +152,16 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     const same = spec.layers.find((x) => JSON.stringify(x.tags) === JSON.stringify(l.tags));
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
     unknownColor(a);
-    if (WIDTH_TO[a.width]) l.style.width = WIDTH_TO[a.width](l.style.width);
-    if (a.labels === "on" && saysLabels) l.style.labels = true;
+    if (a.labels === true && saysLabels) l.style.labels = true;
     spec.layers.push(l);
     ch.refetch.add(l.id);
     ch.notes.push(`added ${l.id}: ${describeLayer(l)}`);
+  };
+  // For a style change; with one layer, "make it red" needs no id.
+  const styled = (a) => {
+    const l = find(a.layer) || (!a.layer && spec.layers.length === 1 ? spec.layers[0] : null);
+    if (!l) missing(a);
+    return l;
   };
   const replaced = new Set();
 
@@ -198,23 +203,24 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
-      case "style": {
-        // With one layer, "make it red" needs no id.
-        const l = find(a.layer) || (!a.layer && spec.layers.length === 1 ? spec.layers[0] : null);
-        if (!l) {
-          missing(a);
-          break;
-        }
-        const what = [];
+      case "color": {
+        const l = styled(a);
         const color = resolveColor(a.color);
         unknownColor(a);
-        if (color && color !== l.style.color.toLowerCase()) what.push(`colour ${colorName((l.style.color = color))}`);
-        if (WIDTH_TO[a.width]) what.push(`width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
-        if ((a.labels === "on" || a.labels === "off") && saysLabels) {
-          l.style.labels = a.labels === "on";
-          what.push(`labels ${a.labels}`);
+        if (l && color && color !== l.style.color.toLowerCase()) ch.notes.push(`${l.id}: colour ${colorName((l.style.color = color))}`);
+        break;
+      }
+      case "width": {
+        const l = styled(a);
+        if (l && WIDTH_TO[a.width]) ch.notes.push(`${l.id}: width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
+        break;
+      }
+      case "labels": {
+        const l = styled(a);
+        if (l && saysLabels && typeof a.on === "boolean") {
+          l.style.labels = a.on;
+          ch.notes.push(`${l.id}: labels ${a.on ? "on" : "off"}`);
         }
-        if (what.length) ch.notes.push(`${l.id}: ${what.join(", ")}`);
         break;
       }
     }

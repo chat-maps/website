@@ -188,8 +188,16 @@ export function parseModelJSON(text) {
 // for a new map). The app does the rest: matching phrases to OSM tags,
 // looking up places, checking layer ids.
 
-export const OPS = ["add", "replace", "remove", "style"];
-export const WIDTHS = ["unchanged", "thinner", "thicker", "thin", "normal", "bold"];
+export const WIDTHS = ["thinner", "thicker", "thin", "normal", "bold"];
+
+// One shape per op, each with only its own fields.
+const op = (name, properties) => ({
+  type: "object",
+  properties: { op: { type: "string", enum: [name] }, ...properties },
+  required: ["op", ...Object.keys(properties)],
+});
+const layer = { type: "string" };
+const text = { type: "string" };
 
 const ACTIONS_SCHEMA = {
   type: "object",
@@ -199,17 +207,14 @@ const ACTIONS_SCHEMA = {
       type: "array",
       maxItems: 10,
       items: {
-        type: "object",
-        properties: {
-          op: { type: "string", enum: OPS },
-          layer: { type: "string" },
-          what: { type: "string" },
-          osm: { type: "string" },
-          color: { type: "string" },
-          width: { type: "string", enum: WIDTHS },
-          labels: { type: "string", enum: ["unchanged", "on", "off"] },
-        },
-        required: ["op", "layer", "what", "osm", "color", "width", "labels"],
+        anyOf: [
+          op("add", { what: text, osm: text, color: text, labels: { type: "boolean" } }),
+          op("replace", { layer, what: text, osm: text }),
+          op("remove", { layer }),
+          op("color", { layer, color: text }),
+          op("width", { layer, width: { type: "string", enum: WIDTHS } }),
+          op("labels", { layer, on: { type: "boolean" } }),
+        ],
       },
     },
   },
@@ -218,16 +223,18 @@ const ACTIONS_SCHEMA = {
 
 const ACTIONS_SYSTEM = `You edit a map. Reply with the places the message names and a list of actions, like function calls.
 area: the places this message wants the map to cover, written as in "Places named in the message". To add a place to the current area, list the current places too. [] when the message doesn't change the area.
-actions: what to do to the layers, [] if nothing. Every action has every field; use "" for text fields and "unchanged" for width and labels when they don't apply.
-- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: OpenStreetMap tag guess as key=value pairs, | for alternatives ("shop=supermarket"). color: a colour name that suits it (see style), or "". labels: "on" if the user wants the names shown.
+actions: what to do to the layers, [] if nothing:
+- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: OpenStreetMap tag guess as key=value pairs, | for alternatives ("shop=supermarket"). color: a colour that suits it, or "". labels: true if the user wants the names shown.
 - replace: an existing layer shows something else instead. For "replace X with Y", "swap X for Y" or "change X to Y": layer is X's id, what and osm describe Y.
-- remove: delete a layer. layer: its id.
-- style: change how a layer looks. layer: its id. color: a colour name (red, dark green, light blue, brown, emerald-600…) or "". width: thinner, thicker, thin, normal or bold. labels: "on" or "off" shows or hides the names of its features.
-Use the layer ids shown in the current map. Only do what the message asks.
-Example. Map: no layers. Places named in the message: Guelph, Ontario, Canada. Message: "libraries and bike lanes in Guelph, bike lanes in bold green"
-{"area":["Guelph, Ontario, Canada"],"actions":[{"op":"add","layer":"","what":"libraries","osm":"amenity=library","color":"purple","width":"unchanged","labels":"unchanged"},{"op":"add","layer":"","what":"bike lanes","osm":"highway=cycleway","color":"green","width":"bold","labels":"unchanged"}]}
-Example. Map: area Guelph; L1 "libraries", L2 "roads". Places named in the message: none. Message: "swap the roads for hiking trails and label the libraries"
-{"area":[],"actions":[{"op":"replace","layer":"L2","what":"hiking trails","osm":"highway=path","color":"","width":"unchanged","labels":"unchanged"},{"op":"style","layer":"L1","what":"","osm":"","color":"","width":"unchanged","labels":"on"}]}
+- remove: delete a layer.
+- color: change a layer's colour to a colour name (red, dark green, light blue, brown, emerald-600…).
+- width: make a layer thinner, thicker, thin, normal or bold.
+- labels: show (true) or hide (false) the names of a layer's features.
+layer is always an id from the current map ("L1"). Only do what the message asks.
+Example. Map: no layers. Places named in the message: Guelph, Ontario, Canada. Message: "libraries and bike lanes in Guelph, bike lanes in green"
+{"area":["Guelph, Ontario, Canada"],"actions":[{"op":"add","what":"libraries","osm":"amenity=library","color":"","labels":false},{"op":"add","what":"bike lanes","osm":"highway=cycleway","color":"green","labels":false}]}
+Example. Map: area Guelph; L1 "libraries", L2 "roads". Places named in the message: none. Message: "swap the roads for hiking trails, label the libraries and make them thicker"
+{"area":[],"actions":[{"op":"replace","layer":"L2","what":"hiking trails","osm":"highway=path"},{"op":"labels","layer":"L1","on":true},{"op":"width","layer":"L1","width":"thicker"}]}
 Example. Map: area Guelph; L1 "libraries". Places named in the message: Hamilton, Ontario, Canada; Burlington, Ontario, Canada. Message: "show it for hamilton and burlington"
 {"area":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"actions":[]}`;
 
