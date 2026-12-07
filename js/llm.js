@@ -198,6 +198,8 @@ const op = (name, properties) => ({
 });
 const layer = { type: "string" };
 const text = { type: "string" };
+// OSM tags, never empty: "shop=supermarket", "type=route route=bus|tram".
+const osm = { type: "string", pattern: "^[a-z][a-z0-9_:]*=[^ ].*$" };
 
 const ACTIONS_SCHEMA = {
   type: "object",
@@ -208,8 +210,8 @@ const ACTIONS_SCHEMA = {
       maxItems: 10,
       items: {
         anyOf: [
-          op("add", { what: text, osm: text, color: text, labels: { type: "boolean" } }),
-          op("replace", { layer, what: text, osm: text }),
+          op("add", { what: text, osm, color: text, labels: { type: "boolean" } }),
+          op("replace", { layer, what: text, osm }),
           op("remove", { layer }),
           op("color", { layer, color: text }),
           op("width", { layer, width: { type: "string", enum: WIDTHS } }),
@@ -225,7 +227,7 @@ const ACTIONS_SYSTEM = `You edit a map. Reply with the places the message names 
 "Places named" and "Things named" are what the app found in the message, to help you; use them only as the message asks.
 area: the places this message wants the map to cover, written as in "Places named". To add a place to the current area, list the current places too. [] when the message doesn't change the area.
 actions: what to do to the layers, [] if nothing:
-- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: its OpenStreetMap tags as key=value pairs, | for alternatives ("shop=supermarket"), as in "Things named" if it's there. color: a colour that suits it, or "". labels: true if the user wants the names shown.
+- add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: its OpenStreetMap tags as key=value pairs, | for alternatives ("shop=supermarket"). Copy them from "Things named" when the thing is listed there; otherwise give your best guess. color: a colour that suits it, or "". labels: true if the user wants the names shown.
 - replace: an existing layer shows something else instead. For "replace X with Y", "swap X for Y" or "change X to Y": layer is X's id, what and osm describe Y.
 - remove: delete a layer.
 - color: change a layer's colour to a colour name (red, dark green, light blue, brown, emerald-600…).
@@ -234,6 +236,8 @@ actions: what to do to the layers, [] if nothing:
 layer is always an id from the current map ("L1"); with no layers, the only possible action is add. Only do what the message asks.
 Example. Map: no layers. Places named: none. Things named: bus stops (highway=bus_stop). Message: "bus stops"
 {"area":[],"actions":[{"op":"add","what":"bus stops","osm":"highway=bus_stop","color":"","labels":false}]}
+Example. Map: no layers. Places named: none. Things named: none. Message: "where are the ice rinks"
+{"area":[],"actions":[{"op":"add","what":"ice rinks","osm":"leisure=ice_rink","color":"","labels":false}]}
 Example. Map: no layers. Places named: Guelph, Ontario, Canada. Things named: libraries (amenity=library); bike lanes (highway=cycleway). Message: "libraries and bike lanes in Guelph, bike lanes in green"
 {"area":["Guelph, Ontario, Canada"],"actions":[{"op":"add","what":"libraries","osm":"amenity=library","color":"","labels":false},{"op":"add","what":"bike lanes","osm":"highway=cycleway","color":"green","labels":false}]}
 Example. Map: area Guelph; L1 "libraries", L2 "roads". Places named: none. Things named: roads (highway=primary|secondary, shown by L2); hiking trails (highway=path); libraries (amenity=library, shown by L1). Message: "swap the roads for hiking trails, label the libraries and make them thicker"
