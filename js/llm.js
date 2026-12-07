@@ -196,7 +196,7 @@ const PARSE_SCHEMA = {
 
 const PARSE_SYSTEM = `You convert a request for a custom map into JSON.
 - title: a short map title.
-- places: the specific places the map covers, each as "Name, Province or State, Country". Split combined names into separate municipalities (e.g. "Minneapolis-Saint Paul" -> "Minneapolis, Minnesota, USA" and "Saint Paul, Minnesota, USA").
+- places: the specific places the map covers, each as "Name, Province or State, Country". Only real places the user names; if the request names none, use []. Split combined names into separate municipalities (e.g. "Minneapolis-Saint Paul" -> "Minneapolis, Minnesota, USA" and "Saint Paul, Minnesota, USA").
 - features: each distinct kind of thing to draw.
   - phrase: a short English name for it (translate it if the request isn't in English).
   - osm: your best guess at OpenStreetMap tags, as key=value pairs separated by spaces; use | for alternatives (e.g. "type=route route=bus|tram").

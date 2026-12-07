@@ -174,8 +174,16 @@ async function resolveArea() {
   }
   setBusy(true, "Looking up places", { detail: spec.places.join("; ") });
   const { found, missing, bbox } = await geocodePlaces(spec.places);
+  if (!bbox) {
+    // Nothing found: draw something rather than nothing, and say so.
+    const b = map.getBounds();
+    spec.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    spec.places = [];
+    renderPanel();
+    say("sys", `Couldn't find ${missing.map((m) => `"${m}"`).join(" or ")}, so I used the current map view as the area. Name a place (e.g. "in Guelph") to change it.`);
+    return true;
+  }
   if (missing.length) say("sys", `Couldn't find: ${missing.join("; ")}`);
-  if (!bbox) return false;
   spec.bbox = bbox;
   say("sys", `Area: ${found.map((f) => f.name.split(",").slice(0, 2).join(",")).join(" + ")}`);
   map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 20, duration: 600 });
@@ -254,7 +262,10 @@ async function onSend() {
   try {
     if (!(await ensureModel())) return;
     const thinking = `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s`;
-    if (!state.spec.layers.length) {
+    // A new map only from a blank slate: a map whose layers were all removed
+    // still has its area, so follow-ups like "add ridings" are edits.
+    const blank = !state.spec.layers.length && !state.spec.places.length && !state.spec.bbox;
+    if (blank) {
       setBusy(true, "Interpreting your request", { detail: thinking });
       const t0 = performance.now();
       const parsed = await parseRequest(text);
@@ -274,7 +285,7 @@ async function onSend() {
       renderPanel();
       renderMap();
       if (ch.placesChanged) await refetchAll();
-      else if (ch.refetch.size) await fetchLayers([...ch.refetch]);
+      else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch]);
     }
   } catch (err) {
     console.error(err);
