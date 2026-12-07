@@ -1,9 +1,10 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
-import { searchPlaces, describePlace } from "./places.js";
+import { searchPlaces, findPlaces, describePlace } from "./places.js";
+import { interpret } from "./interpret.js";
 import { boxPolygon, unionBox, clipToArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
-import { emptySpec, describeArea, applyActions, describeSpec, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
+import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, requestActions } from "./llm.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
@@ -222,23 +223,7 @@ async function resolveArea() {
   if (names.length) {
     setBusy(true, "Looking up places", { detail: names.join("; ") });
     const near = map.getCenter().toArray();
-    const one = async (q) => (await searchPlaces(q, { near, limit: 1 }))[0];
-    // "Kitchener, Ontario, Canada", else "Kitchener"; a joined name such as
-    // "Kitchener-Waterloo" that isn't a place itself becomes one place per word.
-    const find = async (name) => {
-      const hit = (await one(name)) || (await one(name.split(",")[0]));
-      if (hit) return [hit];
-      const words = name.split(",")[0].split(/[\s\-–—&]+|\band\b/i).filter((w) => w.length > 1);
-      const hits = words.length > 1 ? await Promise.all(words.map(one)) : [];
-      return hits.length && hits.every(Boolean) ? hits : [];
-    };
-    const found = [];
-    const missing = [];
-    for (const p of spec.places) {
-      const hits = typeof p === "string" ? await find(p) : [p];
-      if (!hits.length) missing.push(p);
-      for (const hit of hits) if (!found.some((f) => f.osm === hit.osm)) found.push(hit);
-    }
+    const { found, missing } = await findPlaces(spec.places, { near });
     spec.places = found;
     spec.bbox = null;
     if (missing.length) {
@@ -422,9 +407,11 @@ async function onSend() {
     // The model only proposes actions (js/llm.js); applyActions carries them out.
     setBusy(true, "Working out what to do", { detail: `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s` });
     const t0 = performance.now();
-    const reply = await requestActions(describeSpec(state.spec), text);
+    const { changes: ch } = await interpret({ catalog: state.catalog, spec: state.spec, text, ask: requestActions, near: map.getCenter().toArray() });
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    const ch = applyActions(state.catalog, state.spec, reply, text);
+    if (ch.missingPlaces.length) {
+      ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
+    }
     say("sys", ch.notes.length
       ? `Done in ${secs}s:\n${ch.notes.map((n) => `• ${n}`).join("\n")}`
       : "No changes understood. Try being more specific, or edit layers directly.");

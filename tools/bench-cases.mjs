@@ -1,0 +1,158 @@
+// Test cases for tools/bench.mjs: a starting map, what the user says, and
+// what the map should look like afterwards. Checks are on the map, not on
+// the model's reply, so they hold however the prompt or the app changes.
+//
+// start: a key of STARTS.
+// say: a message, or a list of messages sent one after another.
+// expect (everything not mentioned must stay as it was):
+//   add: new layers, in any order. Each is a tag pattern, or
+//        { tags: pattern, labels: true }. A pattern is "k=v k2=v2"; " / "
+//        separates acceptable alternatives. A layer matches when it has each
+//        k=v (a layer value "a|b" counts for a and b).
+//   remove: ids of layers that should be gone.
+//   replace: { id: pattern } layers kept under the same id, showing something else.
+//   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible } }
+//   area: names of the places the area should be ([] for the map view).
+
+// Layers are given as [label, OSM tags]; they get ids L1, L2… and the app's
+// palette in order: L1 red (#d1495b), L2 blue (#2e86ab), L3 green (#3c896d).
+export const STARTS = {
+  city: { places: ["Kitchener"], layers: [] },
+  view: { places: [], layers: [] },
+  parks: { places: ["Kitchener"], layers: [["parks", "leisure=park"]] },
+  three: { places: ["Kitchener"], layers: [["parks", "leisure=park"], ["schools", "amenity=school"], ["bus routes", "type=route route=bus"]] },
+  kw: { places: ["Kitchener", "Waterloo"], layers: [["municipal boundaries", "boundary=administrative admin_level=8"]] },
+};
+
+const c = (cat, start, say, expect) => ({ cat, start, say, expect });
+
+export const CASES = [
+  // ---- one new layer, from a selected city ----
+  c("add", "city", "show the grocery stores", { add: ["shop=supermarket / shop=greengrocer"] }),
+  c("add", "city", "coffee shops", { add: ["amenity=cafe"] }),
+  c("add", "city", "where are the parks?", { add: ["leisure=park"] }),
+  c("add", "city", "map all the schools", { add: ["amenity=school"] }),
+  c("add", "city", "libraries", { add: ["amenity=library"] }),
+  c("add", "city", "hospitals", { add: ["amenity=hospital"] }),
+  c("add", "city", "show bus stops", { add: ["highway=bus_stop"] }),
+  c("add", "city", "draw the transit routes", { add: ["type=route route=bus / type=route route=light_rail / type=route route=tram"] }),
+  c("add", "city", "bike lanes", { add: ["highway=cycleway / cycleway=lane"] }),
+  c("add", "city", "hiking trails", { add: ["highway=path / highway=footway / route=hiking"] }),
+  c("add", "city", "rivers and creeks", { add: ["waterway=river / waterway=stream"] }),
+  c("add", "city", "restaurants", { add: ["amenity=restaurant"] }),
+  c("add", "city", "pubs and bars", { add: ["amenity=pub / amenity=bar"] }),
+  c("add", "city", "churches", { add: ["amenity=place_of_worship"] }),
+  c("add", "city", "playgrounds", { add: ["leisure=playground"] }),
+  c("add", "city", "gas stations", { add: ["amenity=fuel"] }),
+  c("add", "city", "pharmacies", { add: ["amenity=pharmacy"] }),
+  c("add", "city", "fire stations", { add: ["amenity=fire_station"] }),
+  c("add", "city", "post offices", { add: ["amenity=post_office"] }),
+  c("add", "city", "hotels", { add: ["tourism=hotel"] }),
+  c("add", "city", "golf courses", { add: ["leisure=golf_course"] }),
+  c("add", "city", "cemeteries", { add: ["landuse=cemetery / amenity=grave_yard"] }),
+  c("add", "city", "community centres", { add: ["amenity=community_centre"] }),
+  c("add", "city", "dog parks", { add: ["leisure=dog_park"] }),
+  c("add", "city", "EV chargers", { add: ["amenity=charging_station"] }),
+  c("add", "city", "the ward boundaries", { add: ["boundary=administrative admin_level=9 / boundary=administrative admin_level=10"] }),
+  c("add", "city", "federal ridings", { add: ["boundary=political"] }),
+  c("add", "city", "farmers markets", { add: ["amenity=marketplace"] }),
+  c("add", "city", "breweries", { add: ["craft=brewery / industrial=brewery / microbrewery=yes"] }),
+  c("add", "city", "vets", { add: ["amenity=veterinary"] }),
+  c("add", "city", "movie theatres", { add: ["amenity=cinema"] }),
+  c("add", "city", "public washrooms", { add: ["amenity=toilets"] }),
+  c("add", "city", "splash pads", { add: ["playground=splash_pad / leisure=splash_pad"] }),
+  c("add", "city", "the railway", { add: ["railway=rail"] }),
+
+  // ---- casual phrasing and typos ----
+  c("phrasing", "city", "can u show me the grocry stores pls", { add: ["shop=supermarket / shop=greengrocer"] }),
+  c("phrasing", "city", "i want to see where the libraries are", { add: ["amenity=library"] }),
+  c("phrasing", "city", "Plot every playground.", { add: ["leisure=playground"] }),
+  c("phrasing", "city", "parsk", { add: ["leisure=park"] }),
+  c("phrasing", "city", "where can i get coffee", { add: ["amenity=cafe"] }),
+  c("phrasing", "city", "highlight the hospitals in red", { add: ["amenity=hospital"] }),
+  c("phrasing", "city", "put the schools on the map", { add: ["amenity=school"] }),
+  c("phrasing", "city", "add some dots for the fire stations", { add: ["amenity=fire_station"] }),
+
+  // ---- several layers at once ----
+  c("multi", "city", "parks, schools and libraries", { add: ["leisure=park", "amenity=school", "amenity=library"] }),
+  c("multi", "city", "show me grocery stores and pharmacies", { add: ["shop=supermarket / shop=greengrocer", "amenity=pharmacy"] }),
+  c("multi", "city", "bus routes and bus stops", { add: ["type=route route=bus", "highway=bus_stop"] }),
+  c("multi", "city", "rivers, lakes and parks", { add: ["waterway=river / waterway=stream", "natural=water", "leisure=park"] }),
+  c("multi", "city", "a map of cafes and bakeries", { add: ["amenity=cafe", "shop=bakery"] }),
+  c("multi", "city", "trails and bike lanes", { add: ["highway=path / highway=footway / route=hiking", "highway=cycleway / cycleway=lane"] }),
+
+  // ---- the area ----
+  c("area", "view", "parks in Guelph", { add: ["leisure=park"], area: ["Guelph"] }),
+  c("area", "view", "schools in Kitchener and Waterloo", { add: ["amenity=school"], area: ["Kitchener", "Waterloo"] }),
+  c("area", "view", "kitchener-waterloo libraries", { add: ["amenity=library"], area: ["Kitchener", "Waterloo"] }),
+  c("area", "view", "show the parks", { add: ["leisure=park"] }),
+  c("area", "parks", "show it for waterloo instead", { area: ["Waterloo"] }),
+  c("area", "parks", "now do Cambridge", { area: ["Cambridge"] }),
+  c("area", "parks", "switch to Guelph", { area: ["Guelph"] }),
+  c("area", "parks", "show it for kitchener and waterloo", { area: ["Kitchener", "Waterloo"] }),
+  c("area", "parks", "also include waterloo", { area: ["Kitchener", "Waterloo"] }),
+  c("area", "kw", "just kitchener", { area: ["Kitchener"] }),
+  c("area", "city", "parks in kitchener", { add: ["leisure=park"] }),
+  c("area", "city", "schools in Toronto", { add: ["amenity=school"], area: ["Toronto"] }),
+
+  // ---- labels ----
+  c("labels", "parks", "label the parks", { style: { L1: { labels: true } } }),
+  c("labels", "parks", "show the park names", { style: { L1: { labels: true } } }),
+  c("labels", "three", "label the schools", { style: { L2: { labels: true } } }),
+  c("labels", "three", "put names on the bus routes", { style: { L3: { labels: true } } }),
+  c("labels", "city", "schools with their names", { add: [{ tags: "amenity=school", labels: true }] }),
+  c("labels", "city", "federal ridings, labelled", { add: [{ tags: "boundary=political", labels: true }] }),
+
+  // ---- style ----
+  c("style", "parks", "make the parks green", { style: { L1: { color: "green" } } }),
+  c("style", "parks", "make them thicker", { style: { L1: { width: "+" } } }),
+  c("style", "three", "make the bus routes thicker and orange", { style: { L3: { color: "orange", width: "+" } } }),
+  c("style", "three", "thinner schools", { style: { L2: { width: "-" } } }),
+  c("style", "three", "make the red layer purple", { style: { L1: { color: "purple" } } }),
+  c("style", "three", "the blue one should be black", { style: { L2: { color: "black" } } }),
+  c("style", "three", "make the first layer yellow", { style: { L1: { color: "yellow" } } }),
+  c("style", "three", "bold bus routes", { style: { L3: { width: "+" } } }),
+  c("style", "three", "make everything thinner", { style: { L1: { width: "-" }, L2: { width: "-" }, L3: { width: "-" } } }),
+  c("style", "kw", "make the boundaries red", { style: { L1: { color: "red" } } }),
+
+  // ---- replace ----
+  c("replace", "parks", "replace the parks with playgrounds", { replace: { L1: "leisure=playground" } }),
+  c("replace", "parks", "actually show dog parks instead", { replace: { L1: "leisure=dog_park" } }),
+  c("replace", "three", "swap the schools for libraries", { replace: { L2: "amenity=library" } }),
+  c("replace", "three", "change the bus routes to bus stops", { replace: { L3: "highway=bus_stop" } }),
+  c("replace", "kw", "use ward boundaries instead", { replace: { L1: "boundary=administrative admin_level=9 / boundary=administrative admin_level=10" } }),
+  c("replace", "kw", "replace the municipal boundaries with electoral boundaries pls", { replace: { L1: "boundary=political" } }),
+
+  // ---- remove ----
+  c("remove", "three", "remove the schools", { remove: ["L2"] }),
+  c("remove", "three", "get rid of the bus routes", { remove: ["L3"] }),
+  c("remove", "three", "delete the parks and schools", { remove: ["L1", "L2"] }),
+  c("remove", "three", "i don't need the parks anymore", { remove: ["L1"] }),
+  c("remove", "three", "remove the green layer", { remove: ["L3"] }),
+
+  // ---- add to a map that already has layers ----
+  c("add-more", "parks", "add the schools too", { add: ["amenity=school"] }),
+  c("add-more", "three", "also show libraries", { add: ["amenity=library"] }),
+  c("add-more", "kw", "add federal riding boundaries", { add: ["boundary=political"] }),
+  c("add-more", "parks", "plot the grocery stores", { add: ["shop=supermarket / shop=greengrocer"] }),
+
+  // ---- nothing to do ----
+  c("nothing", "parks", "thanks!", {}),
+  c("nothing", "three", "looks great", {}),
+  c("nothing", "city", "hello", {}),
+  c("nothing", "three", "what is this map?", {}),
+
+  // ---- other languages ----
+  c("language", "city", "parcs et écoles", { add: ["leisure=park", "amenity=school"] }),
+  c("language", "city", "muéstrame las bibliotecas", { add: ["amenity=library"] }),
+  c("language", "city", "Spielplätze", { add: ["leisure=playground"] }),
+  c("language", "city", "公園", { add: ["leisure=park"] }),
+
+  // ---- conversations ----
+  c("session", "city", ["show grocery stores", "make them red"], { add: ["shop=supermarket / shop=greengrocer"], newStyle: { color: "red" } }),
+  c("session", "city", ["add parks", "label them"], { add: [{ tags: "leisure=park", labels: true }] }),
+  c("session", "city", ["schools and libraries", "remove the schools"], { add: ["amenity=library"] }),
+  c("session", "city", ["parks", "actually just the dog parks"], { add: ["leisure=dog_park"] }),
+  c("session", "view", ["draw the electoral boundaries for Kitchener and Waterloo", "label them"], { add: [{ tags: "boundary=political", labels: true }], area: ["Kitchener", "Waterloo"] }),
+  c("session", "city", ["bus routes", "now for waterloo too"], { add: ["type=route route=bus"], area: ["Kitchener", "Waterloo"] }),
+];

@@ -4,8 +4,7 @@ Prototype of a fully in-browser tool for designing custom maps via chat.
 An in-browser LLM (WebLLM/Qwen3 on WebGPU) turns each message into a short
 list of actions, like function calls (add a layer, replace one, restyle,
 set the area). The app carries them out on the map spec: matching phrases to
-OSM tags, looking up places, checking layer ids. `tools/bench.mjs` replays
-test requests through the same prompt against a local copy of the model.
+OSM tags, looking up places, checking layer ids.
 OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
 Maps export to SVG or GeoJSON.
@@ -30,6 +29,11 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
   minute or two).
 - `js/area.js`: which features fall inside the area.
 - `js/labels.js`: where feature names go, on the map and in SVG exports.
+- `js/interpret.js`: a chat message + the map → the changed map (model, then
+  actions, then place lookup). The app and the bench both use it.
+- `tools/bench.mjs`, `tools/bench-cases.mjs`: ~100 test requests run through
+  `interpret` against a local copy of the model, each checked on the
+  resulting map; scores by category. See the top of `bench.mjs` to run it.
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
 
 ## License

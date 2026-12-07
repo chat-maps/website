@@ -1,153 +1,50 @@
-// Prompt bench: replays requests through the app's real prompts and catalog
-// against a local copy of the model, and checks what the app would do.
+// Prompt bench: sends the cases in tools/bench-cases.mjs through the app's
+// own path from message to map (js/interpret.js) against a local copy of the
+// model, and checks the resulting map.
 //
 //   1. Run an OpenAI-compatible server with Qwen3-1.7B, e.g. llama-cpp-python:
 //        python -m llama_cpp.server --model Qwen3-1.7B-Q4_K_M.gguf --n_ctx 4096
-//   2. node tools/bench.mjs [filter] [--runs N] [--temp T]
+//   2. node tools/bench.mjs [filter] [--runs N] [--temp T] [--out results.json]
 //
-// BENCH_URL overrides the server (default http://localhost:8000/v1).
-// The browser runs WebLLM's build of the same model, so results are close to
-// what users see, not identical: confirm prompt changes in the browser too.
+// filter matches a case's category or message. BENCH_URL overrides the
+// server (default http://localhost:8000/v1). The browser runs WebLLM's build
+// of the same model, so results are close to what users see, not identical.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { PROMPT, parseModelJSON } from "../js/llm.js";
-import { prepareCatalog } from "../js/catalog.js";
-import { emptySpec, applyActions, describeSpec } from "../js/spec.js";
+import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
+import { emptySpec, featureToLayer, syncCounter } from "../js/spec.js";
+import { findPlaces } from "../js/places.js";
+import { interpret } from "../js/interpret.js";
+import { STARTS, CASES } from "./bench-cases.mjs";
 
 const URL_BASE = process.env.BENCH_URL || "http://localhost:8000/v1";
-const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+const root = new URL("../", import.meta.url);
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("data/catalog.json", root), "utf8")));
+// The place index, read from disk.
+const fetchFile = async (path) => {
+  try {
+    return new Response(readFileSync(new URL(path, root)));
+  } catch {
+    return new Response("", { status: 404 });
+  }
+};
 
-// ---- cases ----
-// { name, map (a spec; omit for a new map), text, expect(spec, changes) -> problems[] }
-
-const place = (name, context = "Ontario, Canada") => ({ osm: "r0", name, kind: "city", context, bbox: [0, 0, 1, 1] });
-const KW = [place("Kitchener"), place("Waterloo")];
-const layer = (id, label, tags, conceptName) => ({
-  id, label, tags, conceptName, conceptId: null, types: "rel",
-  style: { color: "#4a90e2", width: 2, dash: true, fill: false, labels: false, visible: true },
-});
-const RIDINGS = { title: "Ridings", places: KW, bbox: [0, 0, 1, 1], layers: [layer("L1", "riding boundaries", { boundary: "political" }, "Electoral districts (ridings)")] };
-const IN_VIEW = { ...RIDINGS, places: [] };
-
-const hasPlace = (spec, name) => spec.places.some((p) => (typeof p === "string" ? p : p.name).toLowerCase().includes(name.toLowerCase()));
-const hasTags = (spec, tags) => spec.layers.some((l) => Object.entries(tags).every(([k, v]) => JSON.stringify(l.tags[k]) === JSON.stringify(v)));
-const check = (cond, msg) => (cond ? [] : [msg]);
-const unchanged = (s, ch, n) => check(s.layers.length === n && !ch.placesChanged && !ch.refetch.size, "nothing else should change");
-
-const CASES = [
-  {
-    name: "new: electoral boundaries for two cities",
-    text: "draw the electoral boudnaries for Kitchener and Waterloo",
-    expect: (s) => [
-      ...check(hasPlace(s, "Kitchener") && hasPlace(s, "Waterloo"), `places should be Kitchener and Waterloo, got ${JSON.stringify(s.places)}`),
-      ...check(hasTags(s, { boundary: "political" }), "should draw boundary=political"),
-    ],
-  },
-  {
-    name: "new: no place named",
-    text: "add federal riding boundaries",
-    expect: (s) => [
-      ...check(s.places.length === 0, `places should be empty, got ${JSON.stringify(s.places)}`),
-      ...check(hasTags(s, { boundary: "political" }), "should draw boundary=political"),
-    ],
-  },
-  {
-    name: "new: welcome example",
-    text: "draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes",
-    expect: (s) => [
-      ...check(hasPlace(s, "Kitchener") && hasPlace(s, "Waterloo"), `places should be Kitchener and Waterloo, got ${JSON.stringify(s.places)}`),
-      ...check(hasTags(s, { boundary: "administrative", admin_level: "8" }), "should draw municipal boundaries"),
-      ...check(s.layers.some((l) => l.tags.type === "route"), "should draw transit routes"),
-    ],
-  },
-  {
-    name: "new: names asked for",
-    text: "federal ridings in Kitchener with their names",
-    expect: (s) => [...check(s.layers.some((l) => l.tags.boundary === "political" && l.style.labels), "the ridings layer should have labels on")],
-  },
-  {
-    name: "edit: plot grocery stores",
-    map: RIDINGS,
-    text: "plot the grocery stores",
-    expect: (s, ch) => [
-      ...check(s.layers.length === 2 && s.layers[0].id === "L1", "should keep L1 and add one layer"),
-      ...check(s.layers.some((l) => /supermarket|greengrocer|convenience/.test(JSON.stringify(l.tags))), "should add a grocery layer"),
-      ...check(!ch.placesChanged, "area shouldn't change"),
-    ],
-  },
-  {
-    name: "edit: add a layer",
-    map: RIDINGS,
-    text: "add the parks too",
-    expect: (s, ch) => [
-      ...check(s.layers.length === 2 && hasTags(s, { boundary: "political" }) && hasTags(s, { leisure: "park" }), "should keep ridings and add parks"),
-      ...check(!ch.placesChanged, "area shouldn't change"),
-    ],
-  },
-  {
-    name: "edit: replace a layer",
-    map: { ...RIDINGS, layers: [layer("L1", "Electoral Districts", { boundary: "administrative", admin_level: "6" }, "Regional / county boundaries")] },
-    text: "replace the regional boundaries with electoral boundaries pls",
-    expect: (s, ch) => [
-      ...check(s.layers.length === 1 && s.layers[0].id === "L1", `should keep one layer L1, got ${s.layers.map((l) => l.id)}`),
-      ...check(hasTags(s, { boundary: "political" }), "L1 should become boundary=political"),
-      ...check(!ch.placesChanged, "area shouldn't change"),
-    ],
-  },
-  {
-    name: "edit: remove a layer",
-    map: { ...RIDINGS, layers: [...RIDINGS.layers, layer("L2", "parks", { leisure: "park" }, "Parks")] },
-    text: "get rid of the parks",
-    expect: (s, ch) => [...check(s.layers.length === 1 && s.layers[0].id === "L1", `should leave only L1, got ${s.layers.map((l) => l.id)}`), ...check(!ch.placesChanged, "area shouldn't change")],
-  },
-  {
-    name: "edit: set the area",
-    map: IN_VIEW,
-    text: "show it just for kitchener and waterloo",
-    expect: (s, ch) => [
-      ...check(ch.placesChanged && hasPlace(s, "Kitchener") && hasPlace(s, "Waterloo"), `places should become Kitchener and Waterloo, got ${JSON.stringify(s.places)}`),
-      ...check(s.layers.length === 1 && !ch.refetch.size, "layers shouldn't change"),
-    ],
-  },
-  {
-    name: "edit: set the area, joined names",
-    map: IN_VIEW,
-    text: "show it for kitchener waterloo",
-    expect: (s, ch) => [
-      // "Kitchener Waterloo" as one place is fine: the app splits it when looking it up.
-      ...check(ch.placesChanged && hasPlace(s, "Kitchener") && s.places.some((p) => /waterloo/i.test(typeof p === "string" ? p : p.name)), `places should cover Kitchener and Waterloo, got ${JSON.stringify(s.places)}`),
-      ...check(s.layers.length === 1, "layers shouldn't change"),
-    ],
-  },
-  {
-    name: "edit: label a layer",
-    map: { ...RIDINGS, layers: [...RIDINGS.layers, layer("L2", "parks", { leisure: "park" }, "Parks")] },
-    text: "label the riding boundaries pls",
-    expect: (s, ch) => [
-      ...check(s.layers.find((l) => l.id === "L1")?.style.labels === true, "L1 should have labels on"),
-      ...check(!s.layers.find((l) => l.id === "L2")?.style.labels, "L2 should stay unlabelled"),
-      ...unchanged(s, ch, 2),
-    ],
-  },
-  {
-    name: "edit: restyle",
-    map: { ...RIDINGS, layers: [layer("L1", "transit routes", { type: "route", route: "bus" }, "Transit routes"), layer("L2", "parks", { leisure: "park" }, "Parks")] },
-    text: "make the transit routes thicker and red",
-    expect: (s, ch) => {
-      const l = s.layers.find((x) => x.id === "L1");
-      return [
-        ...check(l && l.style.width > 2, `L1 should be thicker, width ${l?.style.width}`),
-        ...check(l && /^#(?:[c-f][0-9a-f]|[89ab][0-9a-f])[0-4][0-9a-f][0-4][0-9a-f]$/i.test(l.style.color), `L1 should be red, got ${l?.style.color}`),
-        ...unchanged(s, ch, 2),
-      ];
-    },
-  },
-];
+const args = process.argv.slice(2);
+const opt = (name, dflt) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args.splice(i, 2)[1] : dflt;
+};
+const runs = +opt("--runs", 1);
+// The app uses 0.2; a higher temperature with --runs shows how fragile a case is.
+const temperature = +opt("--temp", 0.2);
+const out = opt("--out");
+const filter = args[0]?.toLowerCase();
 
 // ---- model ----
 
-async function complete(user) {
-  const t0 = performance.now();
+let lastRaw = "";
+async function ask(mapDescription, text) {
   const res = await fetch(`${URL_BASE}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -155,7 +52,7 @@ async function complete(user) {
       messages: [
         { role: "system", content: PROMPT.system },
         // "/no_think" is Qwen3's switch for what WebLLM does with enable_thinking: false.
-        { role: "user", content: `${user} /no_think` },
+        { role: "user", content: `${PROMPT.user(mapDescription, text)} /no_think` },
       ],
       temperature,
       max_tokens: 900,
@@ -163,42 +60,156 @@ async function complete(user) {
     }),
   });
   if (!res.ok) throw new Error(`model server: HTTP ${res.status} ${await res.text()}`);
-  const json = await res.json();
-  return { raw: json.choices[0].message.content, ms: performance.now() - t0 };
+  lastRaw = (await res.json()).choices[0].message.content.replace(/^\s*<think>\s*<\/think>\s*/, "");
+  return parseModelJSON(lastRaw);
 }
+
+// ---- starting maps ----
+
+const PLACES = {};
+for (const name of ["Kitchener", "Waterloo"]) {
+  const { found } = await findPlaces([`${name}, Ontario, Canada`], { fetch: fetchFile });
+  PLACES[name] = found[0];
+}
+const NEAR = [(PLACES.Kitchener.bbox[0] + PLACES.Kitchener.bbox[2]) / 2, (PLACES.Kitchener.bbox[1] + PLACES.Kitchener.bbox[3]) / 2];
+
+function startMap(key) {
+  const s = STARTS[key];
+  const spec = emptySpec();
+  spec.places = s.places.map((n) => PLACES[n]);
+  spec.bbox = [0, 0, 1, 1];
+  s.layers.forEach(([label, osm], i) => {
+    const l = featureToLayer(catalog, { phrase: label, osm }, i);
+    l.id = `L${i + 1}`;
+    l.tags = parseTagGuess(osm);
+    delete l.match;
+    spec.layers.push(l);
+  });
+  syncCounter(spec);
+  return spec;
+}
+
+// ---- checks ----
+
+const alternatives = (pattern) => pattern.split(" / ").map(parseTagGuess);
+const hasTags = (layer, tags) => Object.entries(tags).every(([k, v]) => String(layer.tags[k] ?? "").split("|").includes(v));
+const matches = (layer, pattern) => alternatives(pattern).some((t) => hasTags(layer, t));
+
+function hue(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d < 0.08) return l < 0.25 ? "black" : l > 0.85 ? "white" : "grey";
+  if (l < 0.12) return "black";
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (h < 15 || h >= 335) return "red";
+  if (h < 40) return "orange";
+  if (h < 70) return "yellow";
+  if (h < 170) return "green";
+  if (h < 255) return "blue";
+  return "purple";
+}
+const colorOk = (want, got) => (want.startsWith("#") ? want.toLowerCase() === got.toLowerCase() : hue(got) === want);
+
+function styleProblems(id, want, l, before) {
+  const p = [];
+  if (want.color && !colorOk(want.color, l.style.color)) p.push(`${id} should be ${want.color}, is ${l.style.color} (${hue(l.style.color)})`);
+  if (want.width === "+" && !(l.style.width > before.width)) p.push(`${id} should be thicker than ${before.width}, is ${l.style.width}`);
+  if (want.width === "-" && !(l.style.width < before.width)) p.push(`${id} should be thinner than ${before.width}, is ${l.style.width}`);
+  if (typeof want.width === "number" && l.style.width !== want.width) p.push(`${id} width should be ${want.width}, is ${l.style.width}`);
+  for (const k of ["labels", "visible"]) if (k in want && !!l.style[k] !== want[k]) p.push(`${id} ${k} should be ${want[k] ? "on" : "off"}`);
+  return p;
+}
+
+function check(start, spec, expect) {
+  const p = [];
+  const ids = new Set(start.layers.map((l) => l.id));
+  // Layers that were there before.
+  for (const b of start.layers) {
+    const l = spec.layers.find((x) => x.id === b.id);
+    if (expect.remove?.includes(b.id)) {
+      if (l) p.push(`${b.id} should be removed`);
+      continue;
+    }
+    if (!l) {
+      p.push(`${b.id} (${b.label}) was removed`);
+      continue;
+    }
+    const pattern = expect.replace?.[b.id];
+    if (pattern && !matches(l, pattern)) p.push(`${b.id} should show ${pattern}, shows ${JSON.stringify(l.tags)}`);
+    if (!pattern && JSON.stringify(l.tags) !== JSON.stringify(b.tags)) p.push(`${b.id} changed to ${JSON.stringify(l.tags)}`);
+    const want = expect.style?.[b.id] || {};
+    p.push(...styleProblems(b.id, want, l, b.style));
+    for (const k of ["color", "width", "labels", "visible"]) {
+      if (!(k in want) && l.style[k] !== b.style[k]) p.push(`${b.id} ${k} changed: ${b.style[k]} → ${l.style[k]}`);
+    }
+  }
+  // New layers: each expected one matched by a different layer, nothing extra.
+  const added = spec.layers.filter((l) => !ids.has(l.id));
+  const free = [...added];
+  for (const want of expect.add || []) {
+    const w = typeof want === "string" ? { tags: want } : want;
+    const i = free.findIndex((l) => matches(l, w.tags));
+    if (i < 0) {
+      p.push(`missing a layer with ${w.tags}`);
+      continue;
+    }
+    const [l] = free.splice(i, 1);
+    if ("labels" in w && !!l.style.labels !== w.labels) p.push(`the ${w.tags} layer should have labels ${w.labels ? "on" : "off"}`);
+    if (expect.newStyle) p.push(...styleProblems(l.id, expect.newStyle, l, { width: 2 }));
+  }
+  for (const l of free) p.push(`unexpected layer ${l.id} "${l.label}" ${JSON.stringify(l.tags)}`);
+  // The area.
+  const names = spec.places.map((x) => (typeof x === "string" ? `"${x}" (not found)` : x.name));
+  const want = expect.area ?? start.places.map((x) => x.name);
+  if (JSON.stringify([...names].sort()) !== JSON.stringify([...want].sort())) {
+    p.push(`area should be ${want.join(" + ") || "the map view"}, is ${names.join(" + ") || "the map view"}`);
+  }
+  return p;
+}
+
+// ---- run ----
 
 async function runCase(c) {
-  const spec = structuredClone(c.map || emptySpec());
-  const { raw, ms } = await complete(PROMPT.user(describeSpec(spec), c.text));
-  const ch = applyActions(catalog, spec, parseModelJSON(raw), c.text);
-  return { raw, ms, problems: c.expect(spec, ch) };
+  const spec = startMap(c.start);
+  const start = structuredClone(spec);
+  const replies = [];
+  let ms = 0;
+  for (const text of [c.say].flat()) {
+    const t0 = performance.now();
+    try {
+      await interpret({ catalog, spec, text, ask, near: NEAR, fetch: fetchFile });
+      replies.push(lastRaw);
+    } catch (err) {
+      replies.push(`error: ${err.message}`);
+    }
+    ms += performance.now() - t0;
+  }
+  return { problems: check(start, spec, c.expect), replies, ms };
 }
 
-const args = process.argv.slice(2);
-const runsAt = args.indexOf("--runs");
-const runs = runsAt >= 0 ? +args.splice(runsAt, 2)[1] : 1;
-// The app uses 0.2; a higher temperature with --runs shows how fragile a case is.
-const tempAt = args.indexOf("--temp");
-const temperature = tempAt >= 0 ? +args.splice(tempAt, 2)[1] : 0.2;
-const filter = args[0]?.toLowerCase();
-const verbose = process.env.VERBOSE;
-
-let pass = 0;
-let total = 0;
-for (const c of CASES.filter((x) => !filter || x.name.toLowerCase().includes(filter))) {
+const selected = CASES.filter((c) => !filter || c.cat === filter || [c.say].flat().join(" ").toLowerCase().includes(filter));
+const results = [];
+const t0 = performance.now();
+for (const c of selected) {
   for (let r = 0; r < runs; r++) {
-    total++;
-    let out;
-    try {
-      out = await runCase(c);
-    } catch (err) {
-      out = { raw: "", ms: 0, problems: [`error: ${err.message}`] };
+    const res = await runCase(c);
+    const ok = res.problems.length === 0;
+    results.push({ cat: c.cat, say: c.say, ok, problems: res.problems, replies: res.replies, ms: Math.round(res.ms) });
+    console.log(`${ok ? "PASS" : "FAIL"} [${c.cat}] ${JSON.stringify(c.say)} (${(res.ms / 1000).toFixed(1)}s)`);
+    if (!ok) {
+      for (const p of res.problems) console.log(`     - ${p}`);
+      for (const raw of res.replies) console.log(`     model: ${raw.replace(/\s+/g, " ").slice(0, 400)}`);
     }
-    const ok = out.problems.length === 0;
-    if (ok) pass++;
-    console.log(`${ok ? "PASS" : "FAIL"} ${c.name} (${(out.ms / 1000).toFixed(1)}s)`);
-    for (const p of out.problems) console.log(`     - ${p}`);
-    if (!ok || verbose) console.log(`     model: ${out.raw.replace(/\s+/g, " ").slice(0, 600)}`);
   }
 }
-console.log(`\n${pass}/${total} passed`);
+
+const cats = [...new Set(results.map((r) => r.cat))];
+console.log("\nby category:");
+for (const cat of cats) {
+  const rs = results.filter((r) => r.cat === cat);
+  console.log(`  ${cat.padEnd(10)} ${rs.filter((r) => r.ok).length}/${rs.length}`);
+}
+const pass = results.filter((r) => r.ok).length;
+console.log(`\n${pass}/${results.length} passed in ${((performance.now() - t0) / 60000).toFixed(1)} min (temperature ${temperature})`);
+if (out) writeFileSync(out, JSON.stringify({ temperature, pass, total: results.length, results }, null, 1));

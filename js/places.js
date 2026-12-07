@@ -114,3 +114,31 @@ function loadShard(key, fetchFn, base) {
   }
   return shardCache.get(k);
 }
+
+/**
+ * Look up place names (e.g. from the model): "Kitchener, Ontario, Canada",
+ * else its first part, and a joined name such as "Kitchener-Waterloo" that
+ * isn't a place itself becomes one place per word. Entries that are already
+ * places pass through.
+ * @param {(string|object)[]} names
+ * @param {object} [opts]  as for searchPlaces (near, fetch, base)
+ * @returns {Promise<{found: object[], missing: string[]}>}
+ */
+export async function findPlaces(names, opts = {}) {
+  const one = async (q) => (await searchPlaces(q, { ...opts, limit: 1 }))[0];
+  const find = async (name) => {
+    const hit = (await one(name)) || (await one(name.split(",")[0]));
+    if (hit) return [hit];
+    const words = name.split(",")[0].split(/[\s\-–—&]+|\band\b/i).filter((w) => w.length > 1);
+    const hits = words.length > 1 ? await Promise.all(words.map(one)) : [];
+    return hits.length && hits.every(Boolean) ? hits : [];
+  };
+  const found = [];
+  const missing = [];
+  for (const p of names) {
+    const hits = typeof p === "string" ? await find(p) : [p];
+    if (!hits.length) missing.push(p);
+    for (const hit of hits) if (!found.some((f) => f.osm === hit.osm)) found.push(hit);
+  }
+  return { found, missing };
+}
