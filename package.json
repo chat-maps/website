@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Chat-driven map maker: in-browser LLM plus OSM data read from a GeoDesk GOB",
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "build:places": "node tools/build-places.mjs"
   },
   "keywords": [],
   "author": "",

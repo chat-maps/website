@@ -5,7 +5,7 @@
 //   node tools/build-places.mjs [--release 2026-11-18.0] [--cache DIR]
 //
 // Downloads ~130 MB (QRank) and reads ~1 GB of Overture columns over HTTP.
-// Output: one file per 2-letter name prefix plus places/index.json, see
+// Output: one file per 2-letter name prefix plus index.json, see
 // js/places.js for the format. ODbL, from © OpenStreetMap contributors via
 // Overture Maps Foundation; QRank is CC0.
 
@@ -13,7 +13,7 @@ import { DuckDBInstance } from "@duckdb/node-api";
 import { mkdirSync, rmSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { normalize, shardKey, KINDS } from "../js/places.js";
+import { nameKey, KINDS } from "../js/places.js";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -65,7 +65,7 @@ console.log("reading divisions…");
 await run(`
 CREATE OR REPLACE TABLE d AS
 WITH raw AS (
-  SELECT id, subtype, class, wikidata, population, names, hierarchies, sources,
+  SELECT id, subtype, class, wikidata, population, names, hierarchies, sources, bbox,
     [s.property FOR s IN sources IF s.dataset <> 'OpenStreetMap'] AS foreign_props,
     [s FOR s IN sources IF coalesce(s.property, '') = ''] AS base
   FROM read_parquet(${list(divisions)})
@@ -77,15 +77,18 @@ SELECT
   CASE WHEN list_contains(foreign_props, '/properties/population') THEN NULL ELSE population END AS population,
   names.primary AS name,
   CASE WHEN list_contains(foreign_props, '/properties/names/common/en') THEN NULL ELSE names.common['en'] END AS name_en,
-  [r.value FOR r, i IN coalesce(names.rules, [])
-    IF (r.language IS NULL OR r.language = 'en')
-    AND NOT list_contains(foreign_props, '/properties/names/rules/' || i)] AS alt_names,
   [h.name FOR h IN hierarchies[1]] AS hierarchy,
-  CAST(regexp_extract(list_filter([s.record_id FOR s IN base], lambda x: x LIKE 'r%')[1], '^r(\\d+)', 1) AS BIGINT) AS rel
+  CAST(regexp_extract(list_filter([s.record_id FOR s IN base], lambda x: x LIKE 'r%')[1], '^r(\\d+)', 1) AS BIGINT) AS rel,
+  CAST(regexp_extract(list_filter([s.record_id FOR s IN base], lambda x: x LIKE 'n%')[1], '^n(\\d+)', 1) AS BIGINT) AS node,
+  bbox.xmin AS px, bbox.ymin AS py
 FROM raw
 WHERE len(base) > 0 AND list_bool_and([s.dataset = 'OpenStreetMap' FOR s IN base])
 `);
-await run(`DELETE FROM d WHERE rel IS NULL OR name IS NULL`);
+// Places with an OSM boundary, plus cities and towns that OSM maps only as a
+// point (London, England is one: its boundary is Greater London, a different
+// Wikidata item).
+await run(`DELETE FROM d WHERE name IS NULL OR (rel IS NULL AND NOT (
+  subtype = 'locality' AND class IN ('megacity', 'city', 'town') AND node IS NOT NULL))`);
 
 console.log("reading area bounding boxes…");
 await run(`
@@ -114,42 +117,48 @@ ranked AS (
     row_number() OVER (PARTITION BY d.rel ORDER BY
       list_position(['locality', 'localadmin', 'county', 'region', 'dependency', 'country'], d.subtype)) AS k
   FROM d JOIN a USING (id) LEFT JOIN q USING (wikidata) LEFT JOIN loc USING (wikidata)
+  WHERE d.rel IS NOT NULL
 )
 SELECT * EXCLUDE (k) FROM ranked WHERE k = 1`);
 
+// Point-only cities and towns, unless the same place already has a boundary.
+// Their box is a rough guess from population: about 4 km across for a town,
+// 50 km for London.
+await run(`
+INSERT INTO p BY NAME
+SELECT d.* EXCLUDE (r), q.qrank, NULL AS loc_class,
+  px - r / cos(radians(py)) AS w, py - r AS s, px + r / cos(radians(py)) AS e, py + r AS n
+FROM (SELECT *, greatest(2, least(25, 0.008 * sqrt(coalesce(population, 0)))) / 111.0 AS r FROM d) d
+LEFT JOIN q USING (wikidata)
+WHERE d.rel IS NULL
+  AND (d.wikidata IS NULL OR d.wikidata NOT IN (SELECT wikidata FROM p WHERE wikidata IS NOT NULL))
+  AND d.id NOT IN (SELECT id FROM p)`);
+
 const reader = await db.runAndReadAll(`
-SELECT rel, name, name_en, alt_names, subtype, coalesce(class, loc_class) AS class,
-  hierarchy, population, qrank, w, s, e, n FROM p ORDER BY rel`);
+SELECT CASE WHEN rel IS NOT NULL THEN 'r' || rel ELSE 'n' || node END AS osm,
+  name, name_en, subtype, coalesce(class, loc_class) AS class,
+  hierarchy, population, qrank, w, s, e, n FROM p ORDER BY osm`);
 const rows = reader.getRowObjectsJson();
 console.log(`${rows.length} places`);
 
 // ---- write shards ----
 
-const round = (x) => Math.round(Number(x) * 1e4) / 1e4;
+const round = (x) => Math.round(Number(x) * 1e3) / 1e3;
 const qBucket = (q) => (q ? Math.max(1, Math.floor(Math.log10(Number(q)) * 3)) : 0);
 const pBucket = (p) => (p ? Math.max(1, Math.floor(Math.log10(Number(p)) * 2)) : 0);
-const clean = (s) => String(s).replace(/[\t\n|]/g, " ").trim();
+const clean = (s) => String(s).replace(/[\t\n]/g, " ").trim();
 
 const shards = new Map();
 for (const r of rows) {
-  const display = clean(r.name_en || r.name);
-  const alts = [];
-  const hierarchy = (r.hierarchy || []).map(clean);
-  const context = hierarchy.slice(0, -1).reverse().join(", ");
+  const name = clean(r.name_en || r.name);
+  // Region and country, enough to tell same-named places apart.
+  const context = (r.hierarchy || []).slice(0, -1).map(clean).reverse().slice(-2).join(", ");
   const kind = KINDS.indexOf(r.class && KINDS.includes(r.class) ? r.class : r.subtype);
-  const line = [
-    r.rel, display, alts.join("|"), kind < 0 ? 0 : kind, context,
-    [r.w, r.s, r.e, r.n].map(round).join(","), qBucket(r.qrank), pBucket(r.population),
-  ].join("\t");
-  const keys = new Set();
-  for (const name of [display, ...alts]) for (const word of normalize(name).split(" ")) {
-    const key = shardKey(word);
-    if (key) keys.add(key);
-  }
-  for (const key of keys) {
-    if (!shards.has(key)) shards.set(key, []);
-    shards.get(key).push(line);
-  }
+  const line = [r.osm, name, Math.max(kind, 0), context, [r.w, r.s, r.e, r.n].map(round).join(","), qBucket(r.qrank), pBucket(r.population)].join("\t");
+  const key = nameKey(name);
+  if (!key) continue;
+  if (!shards.has(key)) shards.set(key, []);
+  shards.get(key).push(line);
 }
 
 rmSync(outDir, { recursive: true, force: true });
@@ -162,9 +171,6 @@ for (const [key, lines] of [...shards].sort(([a], [b]) => (a < b ? -1 : 1))) {
   bytes += Buffer.byteLength(text);
   sizes.push([key, Buffer.byteLength(text)]);
 }
-writeFileSync(
-  join(outDir, "index.json"),
-  JSON.stringify({ release, places: rows.length, shards: [...shards.keys()].sort() }) + "\n",
-);
+writeFileSync(join(outDir, "index.json"), JSON.stringify({ release, places: rows.length, shards: shards.size }) + "\n");
 sizes.sort((a, b) => b[1] - a[1]);
 console.log(`${shards.size} shards, ${(bytes / 1e6).toFixed(1)} MB; largest: ${sizes.slice(0, 5).map(([k, b]) => `${k} ${(b / 1e3).toFixed(0)} kB`).join(", ")}`);

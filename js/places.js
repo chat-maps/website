@@ -2,10 +2,11 @@
 // tools/build-places.mjs from Overture divisions that came from OpenStreetMap,
 // ranked by Wikidata QRank). No server: each search fetches one small shard.
 //
-// Shard format: one place per line, tab-separated:
-//   osmRelationId  name  altNames(|-separated)  kind  context  w,s,e,n  qrankBucket  populationBucket
-// A place is listed in the shard of every word of each of its names, keyed by
-// the word's first two letters (see shardKey).
+// Shard files hold the places whose name starts with the same two letters
+// (see nameKey), one per line, tab-separated:
+//   osm  name  kind  context  w,s,e,n  qrankBucket  populationBucket
+// osm is "r123" for a place with an OSM boundary relation, or "n456" for a
+// city or town that OSM only has as a point; its box is then approximate.
 
 // Index into this list is the "kind" column.
 export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet"];
@@ -21,73 +22,79 @@ export function normalize(s) {
     .trim();
 }
 
-/** The shard a word lives in: its first two letters (a-z0-9), else its first character's code point. */
-export function shardKey(word) {
-  if (!word) return null;
-  if (/^[a-z0-9]/.test(word)) return /^[a-z0-9]{2}/.test(word) ? word.slice(0, 2) : word[0];
-  return "u" + word.codePointAt(0).toString(16);
+/**
+ * The shard a name (or query) belongs to: its first two letters, ignoring
+ * spaces and punctuation, or for other scripts its first character's code point.
+ */
+export function nameKey(name) {
+  const s = normalize(name).replace(/ /g, "");
+  if (!s) return null;
+  if (/^[a-z0-9]/.test(s)) return /^[a-z0-9]{2}/.test(s) ? s.slice(0, 2) : s[0];
+  return "u" + s.codePointAt(0).toString(16);
 }
 
 export function parsePlace(line) {
-  const [id, name, alts, kind, context, bbox, q, p] = line.split("\t");
-  return {
-    id: Number(id),
-    name,
-    alts: alts ? alts.split("|") : [],
-    kind: KINDS[Number(kind)] || "",
-    context,
-    bbox: bbox.split(",").map(Number),
-    q: Number(q),
-    p: Number(p),
-  };
+  const [id, name, kind, context, bbox, q, p] = line.split("\t");
+  return { osm: id, name, kind: KINDS[Number(kind)] || "", context, bbox: bbox.split(",").map(Number), q: Number(q), p: Number(p) };
 }
 
-/** "Kitchener (city) · Region of Waterloo, Ontario, Canada" */
+/** "Kitchener (city) · Ontario, Canada" */
 export function describePlace(place) {
   const kind = KIND_LABEL[place.kind] ?? place.kind;
   return `${place.name}${kind ? ` (${kind})` : ""}${place.context ? ` · ${place.context}` : ""}`;
 }
 
-const words = (s) => normalize(s).split(" ").filter(Boolean);
+// The query must start the name. Words after the name may narrow by context:
+// "waterloo ontario", "london uk".
+function matches(place, query) {
+  const name = normalize(place.name);
+  if (name.startsWith(query)) return true;
+  if (!query.startsWith(name + " ")) return false;
+  const context = normalize(place.context).split(" ");
+  return query.slice(name.length + 1).split(" ").every((t) => context.some((w) => w.startsWith(t)));
+}
 
-function score(place, tokens, query) {
-  const names = [place.name, ...place.alts];
-  const nameWords = names.flatMap(words);
-  const contextWords = words(place.context);
-  // Every query word must start a word of the place's names or its context,
-  // and the first must start a name word (that's what the shard holds).
-  if (!nameWords.some((w) => w.startsWith(tokens[0]))) return -1;
-  for (const t of tokens) if (!nameWords.some((w) => w.startsWith(t)) && !contextWords.some((w) => w.startsWith(t))) return -1;
+// Rough distance in km from a point to a place's box (0 inside it).
+function distanceKm([lon, lat], [w, s, e, n]) {
+  const dx = Math.max(w - lon, 0, lon - e) * Math.cos((lat * Math.PI) / 180);
+  const dy = Math.max(s - lat, 0, lat - n);
+  return Math.hypot(dx, dy) * 111;
+}
 
-  let s = place.q * 10 + place.p * 3;
-  const norms = names.map(normalize);
-  if (norms.includes(query)) s += 120; // exact name or alternate name
-  else if (norms.some((n) => n.startsWith(query))) s += 60;
-  if (tokens.every((t) => nameWords.some((w) => w.startsWith(t)))) s += 20;
+function score(place, query, near) {
+  let s = place.q * 10 + place.p * 3 + (normalize(place.name) === query ? 120 : 0);
+  // Nearby places first: up to the gap between a city and a world capital.
+  if (near) s += Math.max(0, 60 - 15 * Math.log10(1 + distanceKm(near, place.bbox)));
   return s;
 }
 
 /**
  * Search places by name, as you type.
- * @param {string} query  e.g. "waterl", "waterloo ontario", "nyc"
+ * @param {string} query  e.g. "waterl", "waterloo ontario"
  * @param {object} [opts]
  * @param {number} [opts.limit=8]
  * @param {(url: string) => Promise<Response>} [opts.fetch]
+ * @param {number[]} [opts.near]  [lon, lat] to favour nearby places, e.g. the map centre
  * @param {string} [opts.base]  URL of the index folder
- * @returns {Promise<object[]>} best first: { id (OSM relation), name, alts, kind, context, bbox [w,s,e,n] }
+ * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n] }
  */
-export async function searchPlaces(query, { limit = 8, fetch: fetchFn = globalThis.fetch, base = "data/places/" } = {}) {
+export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = globalThis.fetch, base = "data/places/" } = {}) {
   const q = normalize(query);
-  const tokens = q.split(" ").filter(Boolean);
-  if (!tokens.length || (/^[a-z0-9]$/.test(tokens[0]) && tokens.length === 1)) return [];
-  const key = shardKey(tokens[0]);
+  const key = nameKey(q);
+  if (!key || (key.length < 2 && !key.startsWith("u"))) return []; // wait for a second letter
   const places = await loadShard(key, fetchFn, base);
+  const seen = new Set();
   return places
-    .map((p) => ({ p, s: score(p, tokens, q) }))
-    .filter((x) => x.s >= 0)
-    .sort((a, b) => b.s - a.s || a.p.id - b.p.id)
-    .slice(0, limit)
-    .map((x) => x.p);
+    .filter((p) => matches(p, q))
+    .map((p) => ({ p, s: score(p, q, near) }))
+    .sort((a, b) => b.s - a.s || (a.p.osm < b.p.osm ? -1 : 1))
+    .map((x) => x.p)
+    .filter((p) => {
+      // OSM sometimes has two relations for one place (e.g. Paris city and département).
+      const k = `${p.name}|${p.context}|${p.bbox}`;
+      return !seen.has(k) && seen.add(k);
+    })
+    .slice(0, limit);
 }
 
 const shardCache = new Map();
@@ -95,7 +102,7 @@ const shardCache = new Map();
 function loadShard(key, fetchFn, base) {
   const k = base + key;
   if (!shardCache.has(k)) {
-    const p = fetchFn(`${base}${encodeURIComponent(key)}.tsv`)
+    const p = fetchFn(`${base}${key}.tsv`)
       .then((res) => {
         if (res.status === 404) return "";
         if (!res.ok) throw new Error(`place index: HTTP ${res.status}`);

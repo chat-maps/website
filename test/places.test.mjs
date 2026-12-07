@@ -1,0 +1,103 @@
+// Tests for js/places.js: unit tests on a tiny fake index, plus checks
+// against the committed index in data/places/.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { normalize, nameKey, parsePlace, describePlace, searchPlaces } from "../js/places.js";
+
+const line = (osm, name, kind, context, bbox, q, p) => [osm, name, kind, context, bbox.join(","), q, p].join("\t");
+const FAKE = {
+  "wa.tsv": [
+    line("r1", "Waterloo", 8, "Ontario, Canada", [-80.6, 43.4, -80.5, 43.5], 17, 10),
+    line("r2", "Waterloo", 9, "Wallonie, Belgique", [4.3, 50.6, 4.4, 50.7], 18, 9),
+    line("r3", "Waterloo", 9, "Québec, Canada", [-72.6, 45.3, -72.5, 45.4], 12, 7),
+    line("r4", "Wallaceburg", 9, "Ontario, Canada", [-82.4, 42.5, -82.3, 42.6], 10, 8),
+  ].join("\n"),
+  "pa.tsv": [
+    line("r10", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 25, 12),
+    line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
+    line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
+  ].join("\n"),
+};
+let fetched = [];
+const fakeFetch = async (url) => {
+  fetched.push(url);
+  const f = FAKE[url.replace(/^.*\//, "")];
+  return f ? new Response(f) : new Response("", { status: 404 });
+};
+const search = (q, opts = {}) => searchPlaces(q, { fetch: fakeFetch, base: `fake${Math.random()}/`, ...opts });
+
+test("normalize and nameKey", () => {
+  assert.equal(normalize("  Saint-Jérôme (Québec) "), "saint jerome quebec");
+  assert.equal(nameKey("St. Paul"), "st");
+  assert.equal(nameKey("A Coruña"), "ac");
+  assert.equal(nameKey("Ö"), "o");
+  assert.equal(nameKey("東京"), "u6771");
+  assert.equal(nameKey("..."), null);
+});
+
+test("parsePlace and describePlace", () => {
+  const p = parsePlace(line("r1", "Kitchener", 8, "Ontario, Canada", [-80.5, 43.3, -80.3, 43.5], 17, 10));
+  assert.deepEqual(p, { osm: "r1", name: "Kitchener", kind: "city", context: "Ontario, Canada", bbox: [-80.5, 43.3, -80.3, 43.5], q: 17, p: 10 });
+  assert.equal(describePlace(p), "Kitchener (city) · Ontario, Canada");
+});
+
+test("prefix search, ranked by QRank", async () => {
+  assert.deepEqual((await search("wat")).map((p) => p.osm), ["r2", "r1", "r3"]);
+  assert.deepEqual((await search("wal")).map((p) => p.osm), ["r4"]);
+});
+
+test("words after the name narrow by context", async () => {
+  assert.deepEqual((await search("waterloo qu")).map((p) => p.osm), ["r3"]);
+  assert.deepEqual((await search("waterloo ontario")).map((p) => p.osm), ["r1"]);
+  assert.deepEqual(await search("waterloo texas"), []);
+});
+
+test("near favours nearby places", async () => {
+  assert.equal((await search("waterloo", { near: [-80.49, 43.45] }))[0].osm, "r1");
+  assert.equal((await search("waterloo", { near: [4.35, 50.85] }))[0].osm, "r2");
+});
+
+test("identical results are merged", async () => {
+  assert.deepEqual((await search("paris")).map((p) => p.osm), ["r10", "n12"]);
+});
+
+test("one letter waits; unknown prefixes are empty; shards are cached", async () => {
+  fetched = [];
+  assert.deepEqual(await search("w"), []);
+  assert.deepEqual(fetched, []);
+  assert.deepEqual(await search("zz"), []);
+  const base = "cache-test/";
+  await search("wat", { base });
+  await search("waterl", { base });
+  assert.deepEqual(fetched.filter((u) => u.startsWith(base)), ["cache-test/wa.tsv"]);
+});
+
+// ---- the committed index ----
+
+const real = async (url) => {
+  try {
+    return new Response(await readFile(new URL(`../${url}`, import.meta.url)));
+  } catch {
+    return new Response("", { status: 404 });
+  }
+};
+
+const top = async (q, near) => (await searchPlaces(q, { fetch: real, near }))[0];
+
+test("index: well-known places come first", async () => {
+  assert.equal((await top("kitchener")).osm, "r2062153");
+  assert.equal((await top("region of waterloo")).osm, "r2062151");
+  assert.equal((await top("waterloo", [-80.49, 43.45])).osm, "r2062154");
+  assert.equal((await top("toronto")).osm, "r324211");
+  assert.equal((await top("canada")).kind, "country");
+});
+
+test("index: point-only cities are included (London, England)", async () => {
+  const london = await top("london", [-0.1, 51.5]);
+  assert.match(london.osm, /^n/);
+  assert.equal(london.context, "England, United Kingdom");
+  const [w, s, e, n] = london.bbox;
+  assert.ok(w < -0.1 && e > -0.1 && s < 51.5 && n > 51.5);
+});

@@ -6,7 +6,8 @@ OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
 Maps export to SVG or GeoJSON.
 
-**Status:** exploratory. Place lookup still calls Nominatim.
+**Status:** exploratory. Place lookup still calls Nominatim; a static place
+index (`js/places.js`) is built and waiting to replace it.
 
 Serve the folder with any static server (e.g. `python3 -m http.server`) and
 open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
@@ -17,6 +18,10 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
 - `js/data.js`: the app's adapter to the reader (layer → filter → GeoJSON).
 - `js/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
 - `js/catalog.js`, `data/catalog.json`: phrase → OSM tags.
+- `js/places.js`, `data/places/`: place search as you type, over a static
+  index of ~516k places, one file per 2-letter name prefix. Rebuild every few
+  months with `npm run build:places` (reads Overture Maps over HTTP; takes a
+  minute or two).
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
 
 ## License
@@ -25,4 +30,6 @@ AGPL-3.0-only (see [LICENSE](LICENSE)). The GOB reader is derived from
 GeoDesk's AGPL-3.0 source.
 
 Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
-iD's tagging schema (ISC).
+iD's tagging schema (ISC). The place index in `data/places/` is ODbL, derived
+from © OpenStreetMap contributors via Overture Maps Foundation (only fields
+Overture attributes to OpenStreetMap), ranked with Wikidata QRank (CC0).
