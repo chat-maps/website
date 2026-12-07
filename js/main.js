@@ -450,17 +450,32 @@ async function onSend() {
   $("#input").value = "";
   say("user", text);
   try {
-    if (!(await ensureModel())) return;
-    // The model only proposes actions (js/llm.js); applyActions carries them out.
-    setBusy(true, "Working out what to do", { detail: `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s` });
+    // The rule-based parser (js/parse.js) reads what it can; the model, loaded
+    // only when needed, the rest. Either only proposes actions; applyActions
+    // carries them out.
+    const noModel = new Error("no model");
+    const ask = async (...args) => {
+      if (!(await ensureModel())) throw noModel;
+      setBusy(true, "Working out what to do", { detail: `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s` });
+      return requestActions(...args);
+    };
+    setBusy(true, "Working out what to do");
     const t0 = performance.now();
-    const { changes: ch } = await interpret({ catalog: state.catalog, spec: state.spec, text, ask: requestActions, near: map.getCenter().toArray() });
+    let res;
+    try {
+      res = await interpret({ catalog: state.catalog, spec: state.spec, text, ask, near: map.getCenter().toArray(), parser: "first" });
+    } catch (err) {
+      if (err === noModel) return;
+      throw err;
+    }
+    const { changes: ch, by, reply } = res;
+    if (by === "parser") logEvent("parser", JSON.stringify(reply));
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (ch.missingPlaces.length) {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
     }
     say("sys", ch.notes.length
-      ? `Done in ${secs}s:\n${ch.notes.map((n) => `• ${n}`).join("\n")}`
+      ? `Done in ${secs}s${by === "parser" ? " (without the model)" : ""}:\n${ch.notes.map((n) => `• ${n}`).join("\n")}`
       : "No changes understood. Try being more specific, or edit layers directly.");
     offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
     for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);

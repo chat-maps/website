@@ -1,0 +1,48 @@
+// Tests for the rule-based request reader. Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
+import { emptySpec, featureToLayer, syncCounter } from "../js/spec.js";
+import { parseRequest } from "../js/parse.js";
+
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+
+// A map with the given [label, osm] layers, as L1, L2…
+function mapWith(...layers) {
+  const spec = emptySpec();
+  layers.forEach(([label, osm], i) => {
+    const l = featureToLayer(catalog, { phrase: label, osm }, i);
+    l.id = `L${i + 1}`;
+    l.tags = parseTagGuess(osm);
+    spec.layers.push(l);
+  });
+  syncCounter(spec);
+  return spec;
+}
+const three = () => mapWith(["parks", "leisure=park"], ["schools", "amenity=school"], ["bus routes", "type=route route=bus"]);
+const ops = (r) => r && r.actions.map((a) => [a.op, a.layer, a.what, a.osm, a.color, a.width, a.on, a.labels].filter((x) => x !== undefined && x !== "").join(" "));
+
+test("adds the things named", () => {
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show schools")), ["add schools amenity=school false"]);
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "bus routes and bus stops")), ["add bus routes type=route route=bus false", "add bus stops highway=bus_stop false"]);
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "schools with their names")), ["add schools amenity=school true"]);
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "libary")), ["add libary amenity=library false"]);
+});
+
+test("styles, labels, replaces and removes layers already on the map", () => {
+  assert.deepEqual(ops(parseRequest(catalog, three(), "make the bus routes thicker and orange")), ["color L3 orange", "width L3 thicker"]);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "make the parks blue and the schools red")), ["color L1 blue", "color L2 red"]);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "label the schools")), ["labels L2 true"]);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "the blue one should be black")), ["color L2 black"]);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "swap the schools for libraries")), ["replace L2 libraries amenity=library"]);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "delete the parks and schools")), ["remove L1", "remove L2"]);
+});
+
+test("small talk changes nothing; anything unknown goes to the model", () => {
+  assert.deepEqual(parseRequest(catalog, three(), "thanks!"), { area: [], actions: [] });
+  assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);
+  assert.equal(parseRequest(catalog, emptySpec(), "parcs et écoles"), null);
+  // Names a layer but says nothing understood about it.
+  assert.equal(parseRequest(catalog, three(), "i don't need the parks anymore"), null);
+});

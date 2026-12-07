@@ -29,11 +29,15 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
   minute or two).
 - `js/area.js`: which features fall inside the area.
 - `js/labels.js`: where feature names go, on the map and in SVG exports.
-- `js/interpret.js`: a chat message + the map → the changed map (model, then
-  actions, then place lookup). The app and the bench both use it.
-- `tools/bench.mjs`, `tools/bench-cases.mjs`: ~100 test requests run through
-  `interpret` against a local copy of the model, each checked on the
-  resulting map; scores by category. See the top of `bench.mjs` to run it.
+- `js/parse.js`: a rule-based reader for short requests ("parks and schools
+  in Guelph", "remove the schools"). It gives the same actions the model
+  would, instantly, or nothing when any word is unaccounted for.
+- `js/interpret.js`: a chat message + the map → the changed map (parser or
+  model, then actions, then place lookup). The app and the bench both use it.
+- `tools/bench.mjs`, `tools/bench-cases.mjs`: ~100 test requests, plus a
+  held-out set, run through `interpret` against a local copy of the model
+  and/or the parser, each checked on the resulting map; scores by category.
+  See the top of `bench.mjs` to run it.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
