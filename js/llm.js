@@ -22,7 +22,9 @@ let loadedId = null;
 const isLinux = () => /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 
 const LINUX_FLAGS_HINT =
-  " On Linux, Chrome needs chrome://flags/#enable-vulkan and chrome://flags/#enable-unsafe-webgpu, then a restart.";
+  " On Linux, Chrome needs Vulkan turned on: set chrome://flags/#enable-vulkan to Enabled and restart Chrome." +
+  " On a laptop with two GPUs, Chrome may also need to be started on the discrete one (for NVIDIA:" +
+  " __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia).";
 const LINUX_DRIVER_HINT =
   " On Linux this usually means Chrome found no Vulkan driver for your GPU: install it (Mesa's Vulkan drivers for AMD/Intel," +
   " or NVIDIA's driver), check that `vulkaninfo` lists your GPU, then restart Chrome.";

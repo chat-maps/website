@@ -31,9 +31,10 @@ const TYPE_NAMES = ["node", "way", "relation"];
 
 /**
  * A byte source reads ranges of the archive: { read(offset, length) -> Promise<Uint8Array> }.
- * Wrap it to add caching (e.g. OPFS) without touching the reader.
+ * For a persistent cache, pass openGob a `store` rather than wrapping this.
  */
 export function httpSource(url = DEFAULT_GOB_URL, { fetch: fetchFn = globalThis.fetch } = {}) {
+  let version = null; // Last-Modified of the first response
   return {
     url,
     async read(offset, length, { signal } = {}) {
@@ -46,11 +47,27 @@ export function httpSource(url = DEFAULT_GOB_URL, { fetch: fetchFn = globalThis.
         res.body?.cancel?.();
         throw new Error(`GOB: range request failed (HTTP ${res.status})`);
       }
+      // The file at the URL is replaced with each nightly build, which moves
+      // every tile. Byte ranges from two builds must never be mixed.
+      const lm = res.headers.get("last-modified");
+      if (version === null) version = lm;
+      else if (lm && lm !== version) {
+        res.body?.cancel?.();
+        throw new GobChangedError();
+      }
       const bytes = new Uint8Array(await res.arrayBuffer());
       if (bytes.length !== length) throw new Error(`GOB: short read (${bytes.length} of ${length} bytes)`);
       return bytes;
     },
   };
+}
+
+/** Thrown when the file behind a URL is replaced mid-session: open it again. */
+export class GobChangedError extends Error {
+  constructor() {
+    super("GOB: the archive was replaced by a newer build; open it again");
+    this.name = "GobChangedError";
+  }
 }
 
 /**
@@ -60,20 +77,45 @@ export function httpSource(url = DEFAULT_GOB_URL, { fetch: fetchFn = globalThis.
  * @param {object} [opts]
  * @param {number} [opts.tileCacheSize=64]  decoded tiles kept in memory
  * @param {boolean} [opts.verify=true]      check CRC32C checksums
+ * @param {object} [opts.store]  persistent cache for raw chunks, e.g. in browser
+ *   storage: { get(key) -> Promise<Uint8Array|undefined>, put(key, bytes) -> Promise }.
+ *   Keys start with the archive's guid, so builds never mix. Store errors are ignored.
  */
-export async function openGob(urlOrSource = DEFAULT_GOB_URL, { tileCacheSize = 64, verify = true } = {}) {
+export async function openGob(urlOrSource = DEFAULT_GOB_URL, { tileCacheSize = 64, verify = true, store = null } = {}) {
   const source = typeof urlOrSource === "string" ? httpSource(urlOrSource) : urlOrSource;
   const header = parseHeader(await source.read(0, 64));
   const cs = catalogSize(header);
-  const head = await source.read(0, cs + header.metadataChunkSize);
-  const catalog = parseCatalog(head.subarray(0, cs), header, { verify });
-  const meta = await parseMetadata(head.subarray(cs), { verify });
-  return new Gob(source, header, catalog, meta, { tileCacheSize, verify });
+  const read = (key, offset, length, opts) => readThrough(store, `${header.guid}/${key}`, source, offset, length, opts);
+  const parseHead = async (fresh) => {
+    const { bytes: head, network } = await read("head", 0, cs + header.metadataChunkSize, { fresh });
+    try {
+      const catalog = parseCatalog(head.subarray(0, cs), header, { verify });
+      return { catalog, meta: await parseMetadata(head.subarray(cs), { verify }) };
+    } catch (err) {
+      if (network) throw err;
+      return parseHead(true); // a damaged stored copy: download it again
+    }
+  };
+  const { catalog, meta } = await parseHead(false);
+  return new Gob(read, header, catalog, meta, { tileCacheSize, verify });
+}
+
+// Read a byte range, from the store if it has it (saving it there if not).
+async function readThrough(store, key, source, offset, length, opts = {}) {
+  if (store && !opts.fresh) {
+    const hit = await Promise.resolve()
+      .then(() => store.get(key))
+      .catch(() => undefined);
+    if (hit && hit.length === length) return { bytes: hit, network: false };
+  }
+  const bytes = await source.read(offset, length, opts);
+  if (store) Promise.resolve().then(() => store.put(key, bytes)).catch(() => {});
+  return { bytes, network: true };
 }
 
 class Gob {
-  constructor(source, header, catalog, meta, opts) {
-    this.source = source;
+  constructor(read, header, catalog, meta, opts) {
+    this.read = read;
     this.header = header;
     this.catalog = catalog;
     this.meta = meta;
@@ -124,14 +166,17 @@ class Gob {
     if (typeof filter !== "function") throw new Error("query: filter function is required");
     const box = boxFromBbox(bbox);
     const tiles = this.tilesFor(bbox);
-    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, incompleteRelations: 0 };
+    // bytes: compressed size of the query's tiles; downloaded: the part that
+    // came over the network (the rest was in memory or in the store).
+    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0 };
 
     let done = 0;
-    const progress = () => onProgress?.({ done, total: tiles.length, bytes: stats.bytes });
+    const progress = () => onProgress?.({ done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
     progress();
     const loaded = await mapLimit(tiles, 6, async (t) => {
-      const tile = await this.loadTile(t.tip, { signal });
+      const { tile, network } = await this.#fetchTile(t.tip, { signal });
       stats.bytes += t.bytes;
+      if (network) stats.downloaded += t.bytes;
       done++;
       progress();
       return [t.tip, tile];
@@ -167,7 +212,8 @@ class Gob {
         if (!canFetch || extra.size >= maxExtraTiles) return null;
         extra.add(tip);
         try {
-          const tile = await this.loadTile(tip, { signal });
+          const { tile, network } = await this.#fetchTile(tip, { signal });
+          if (network) stats.downloaded += this.catalog.tiles.get(tip).size;
           pinned.set(tip, tile);
           return tile;
         } catch (err) {
@@ -192,27 +238,42 @@ class Gob {
   }
 
   /** Load and decode one tile by tip (cached). */
-  loadTile(tip, { signal } = {}) {
+  async loadTile(tip, { signal } = {}) {
+    return (await this.#fetchTile(tip, { signal })).tile;
+  }
+
+  // -> { tile, network }: network is true only for the call that downloaded it.
+  #fetchTile(tip, { signal } = {}) {
     const cached = this.cache.get(tip);
     if (cached) {
       this.cache.delete(tip);
       this.cache.set(tip, cached);
-      return cached;
+      return cached.then((tile) => ({ tile, network: false }));
     }
     const entry = this.catalog.tiles.get(tip);
     if (!entry) return Promise.reject(new Error(`GOB: no tile with tip ${tip}`));
-    const p = (async () => {
-      const sealed = await this.source.read(entry.offset, entry.size, { signal });
-      const bytes = await unsealChunk(sealed, { verify: this.opts.verify });
+    const first = (async () => {
+      const verify = this.opts.verify;
+      let { bytes: sealed, network } = await this.read(`tile/${tip}`, entry.offset, entry.size, { signal });
+      let bytes;
+      try {
+        bytes = await unsealChunk(sealed, { verify });
+      } catch (err) {
+        if (network) throw err;
+        // A damaged stored copy: download it again (and overwrite it).
+        ({ bytes: sealed, network } = await this.read(`tile/${tip}`, entry.offset, entry.size, { signal, fresh: true }));
+        bytes = await unsealChunk(sealed, { verify });
+      }
       const info = this.tileInfoFor(tip);
-      return decodeTile(bytes, { strings: this.meta.strings, bounds: info.bounds });
+      return { tile: decodeTile(bytes, { strings: this.meta.strings, bounds: info.bounds }), network };
     })();
+    const p = first.then((r) => r.tile);
     p.catch(() => this.cache.delete(tip));
     this.cache.set(tip, p);
     while (this.cache.size > this.opts.tileCacheSize) {
       this.cache.delete(this.cache.keys().next().value);
     }
-    return p;
+    return first;
   }
 
   tileInfoFor(tip) {

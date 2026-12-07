@@ -15,6 +15,7 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
 
 - `js/gob/`: self-contained GOB reader. It has its own [README](js/gob/README.md).
 - `js/data.js`: the app's adapter to the reader (layer → filter → GeoJSON).
+- `js/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
 - `js/catalog.js`, `data/catalog.json`: phrase → OSM tags.
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
 

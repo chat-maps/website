@@ -7,7 +7,7 @@ import { ByteReader, unzigzag, isWide, crc32c, unsealChunk } from "../js/gob/byt
 import { xFromLon, yFromLat, lonFromX, latFromY, tileBounds, columnFromX, rowFromY } from "../js/gob/mercator.js";
 import { decodeTile } from "../js/gob/tile.js";
 import { areaGeometry } from "../js/gob/geometry.js";
-import { openGob, matchTags } from "../js/gob/index.js";
+import { openGob, matchTags, httpSource, GobChangedError } from "../js/gob/index.js";
 
 // ---- tiny encoder for test fixtures ----
 class W {
@@ -210,4 +210,119 @@ test("live: Waterloo Region from the planet GOB", { skip: !process.env.GOB_LIVE,
   const names = civic.features.map((f) => f.properties.name);
   assert.ok(names.includes("Kitchener") && names.includes("Waterloo"), names.join(", "));
   for (const f of civic.features) assert.match(f.geometry.type, /Polygon/);
+});
+
+// ---- a whole (one-tile) archive in memory, for the store tests ----
+
+async function seal(data) {
+  const cs = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const deflated = new Uint8Array(await new Response(cs).arrayBuffer());
+  const out = new Uint8Array(8 + deflated.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length, true);
+  dv.setUint32(4, crc32c(data), true);
+  out.set(deflated, 8);
+  return out;
+}
+
+async function tinyArchive() {
+  const strings = ["", "yes", "amenity", "school"];
+  // Tile: one node (id 10) with amenity=school.
+  const t = new W();
+  t.varint(1).varint(10 * 2 + 1); // feature index
+  t.varint(0); // local strings
+  t.varint(0); // shared tag tables
+  t.varint(0); // shared relation tables
+  t.u8(1 | 8).varint(4).varint((2 << 2) | 1).varint(3); // node: amenity=school
+  t.svarint(2 ** 31).svarint(2 ** 31); // relative to the tile corner -> (0, 0)
+  t.varint(0); // removed
+  t.varint(0); // exports
+  const tile = await seal(t.bytes());
+
+  const st = new W().u8(strings.length).u8(0);
+  for (const s of strings.slice()) st.str(s);
+  const sections = [
+    [2, [1, 0]], // settings: zoomLevels = 1 (zoom 0 only)
+    [3, [...new Uint8Array(new Uint32Array([0, 0]).buffer)]], // tile index: root tip 1
+    [4, [...st.bytes()]],
+  ];
+  const m = new W();
+  for (const [type, body] of sections) m.u8(type).varint(body.length).b.push(...body);
+  const meta = await seal(m.bytes());
+
+  const catalog = new Uint8Array(64 + 8 + 4);
+  const dv = new DataView(catalog.buffer);
+  dv.setUint32(0, 0xe0f6b060, true);
+  dv.setUint16(4, 2, true);
+  catalog.fill(0xab, 8, 24); // guid
+  dv.setUint32(28, 1, true); // tileCount
+  dv.setBigInt64(40, 0n, true);
+  dv.setUint32(48, meta.length, true);
+  dv.setUint32(64, 1, true); // tip 1
+  dv.setUint32(68, tile.length, true);
+  dv.setUint32(72, crc32c(catalog.subarray(0, 72)), true);
+
+  const file = new Uint8Array(catalog.length + meta.length + tile.length);
+  file.set(catalog, 0);
+  file.set(meta, catalog.length);
+  file.set(tile, catalog.length + meta.length);
+  return file;
+}
+
+function memorySource(file) {
+  const src = { reads: 0, async read(offset, length) { src.reads++; return file.slice(offset, offset + length); } };
+  return src;
+}
+
+function memoryStore() {
+  const m = new Map();
+  return { m, async get(k) { return m.get(k); }, async put(k, v) { m.set(k, v); } };
+}
+
+const SCHOOLS = { bbox: [-10, -10, 10, 10], filter: matchTags({ amenity: "school" }) };
+
+test("store: a second session reads the head and tiles from the store", async () => {
+  const file = await tinyArchive();
+  const store = memoryStore();
+
+  const src1 = memorySource(file);
+  const fc1 = await (await openGob(src1, { store })).query(SCHOOLS);
+  assert.equal(fc1.features.length, 1);
+  assert.deepEqual(fc1.features[0].properties, { amenity: "school", "@type": "node", "@id": 10 });
+  assert.ok(fc1.stats.downloaded > 0);
+  await new Promise((r) => setTimeout(r)); // puts are fire-and-forget
+  assert.deepEqual([...store.m.keys()].sort(), ["abababababababababababababababab/head", "abababababababababababababababab/tile/1"]);
+
+  const src2 = memorySource(file);
+  const fc2 = await (await openGob(src2, { store })).query(SCHOOLS);
+  assert.equal(src2.reads, 1); // only the 64-byte header
+  assert.equal(fc2.features.length, 1);
+  assert.equal(fc2.stats.downloaded, 0);
+});
+
+test("store: damaged or failing stores fall back to the network", async () => {
+  const file = await tinyArchive();
+  const store = memoryStore();
+  await (await openGob(memorySource(file), { store })).query(SCHOOLS);
+  await new Promise((r) => setTimeout(r));
+  for (const [k, v] of store.m) { const bad = v.slice(); bad[bad.length - 1] ^= 0xff; store.m.set(k, bad); }
+  const fc = await (await openGob(memorySource(file), { store })).query(SCHOOLS);
+  assert.equal(fc.features.length, 1);
+
+  const broken = { get: () => { throw new Error("nope"); }, put: async () => { throw new Error("nope"); } };
+  const fc2 = await (await openGob(memorySource(file), { store: broken })).query(SCHOOLS);
+  assert.equal(fc2.features.length, 1);
+});
+
+test("httpSource: a replaced file raises GobChangedError", async () => {
+  let lm = "Mon, 07 Dec 2026 02:53:57 GMT";
+  const fetch = async (url, { headers }) => {
+    const [, a, b] = headers.Range.match(/bytes=(\d+)-(\d+)/);
+    return new Response(new Uint8Array(b - a + 1), { status: 206, headers: { "last-modified": lm } });
+  };
+  const src = httpSource("https://example.invalid/x.gob", { fetch });
+  await src.read(0, 4);
+  await src.read(4, 4);
+  lm = "Tue, 08 Dec 2026 02:50:00 GMT";
+  await assert.rejects(src.read(0, 4), GobChangedError);
 });

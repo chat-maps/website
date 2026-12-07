@@ -1,18 +1,26 @@
 // Map spec layer -> features. The app's only bridge to the data source:
 // it uses the GOB reader (js/gob/) through its public interface alone.
 
-import { openGob, matchTags, DEFAULT_GOB_URL } from "./gob/index.js";
+import { openGob, matchTags, DEFAULT_GOB_URL, GobChangedError } from "./gob/index.js";
+import { cacheStore } from "./tilestore.js";
 
 let gobPromise = null;
+const store = cacheStore();
 
-// Open the archive once per session. This pins the session to one nightly
-// build (one GUID); reopening picks up a newer one.
+// Open the archive once and keep it until a newer nightly build replaces it.
+// Stored data from older builds is deleted then.
 export function getGob() {
   if (!gobPromise) {
-    gobPromise = openGob(DEFAULT_GOB_URL).catch((err) => {
-      gobPromise = null;
-      throw err;
-    });
+    gobPromise = openGob(DEFAULT_GOB_URL, { store }).then(
+      (gob) => {
+        store?.prune(gob.info.guid).catch(() => {});
+        return gob;
+      },
+      (err) => {
+        gobPromise = null;
+        throw err;
+      },
+    );
   }
   return gobPromise;
 }
@@ -36,8 +44,15 @@ export function describeQuery(layer, bbox) {
  * @returns {Promise<{ geojson: GeoJSON.FeatureCollection, stats: object }>}
  */
 export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
-  const gob = await getGob();
-  const fc = await gob.query({ bbox, filter: layerFilter(layer), onProgress, signal });
+  const query = async () => (await getGob()).query({ bbox, filter: layerFilter(layer), onProgress, signal });
+  let fc;
+  try {
+    fc = await query();
+  } catch (err) {
+    if (!(err instanceof GobChangedError)) throw err;
+    gobPromise = null; // a new nightly build went live: reopen and retry once
+    fc = await query();
+  }
   const { stats, ...geojson } = fc;
   return { geojson, stats };
 }

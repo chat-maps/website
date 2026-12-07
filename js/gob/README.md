@@ -45,14 +45,23 @@ const fc = await gob.query({
 - Area relations fetch extra tiles (up to `maxExtraTiles`, default 64) to
   close their rings. Linear relations use only the query's tiles.
 - `openGob(source)` accepts any `{ read(offset, length, { signal }) -> Promise<Uint8Array> }`
-  in place of a URL. Wrap `httpSource()` to add a persistent cache (OPFS, a
-  file) without touching the reader.
+  in place of a URL.
+- `openGob(url, { store })` keeps the raw head and tile chunks in a
+  persistent store, `{ get(key) -> Promise<Uint8Array|undefined>, put(key, bytes) }`
+  (e.g. browser Cache Storage). Keys are `<guid>/head` and `<guid>/tile/<tip>`.
+  Only the 64-byte header is read from the network on every open. Store
+  errors are ignored, and a stored chunk that fails its CRC32C check is
+  downloaded again. Deleting other builds' entries is up to the store's owner.
+- Query `stats.downloaded` is the part of `stats.bytes` that came over the
+  network.
 - Decoded tiles are kept in an in-memory LRU (`tileCacheSize`, default 64).
 - Lower-level access: `gob.tilesFor(bbox)` and `gob.loadTile(tip)`.
 
 The archive GUID changes with every nightly build. One `openGob()` pins one
-build. If the file is replaced mid-session, tile reads fail their CRC32C
-check; reopen to pick up the new build.
+build. `httpSource` remembers the file's `Last-Modified` and throws
+`GobChangedError` if the file is replaced mid-session; open it again to pick
+up the new build. (The server ignores `If-Match`, so this is checked after
+each response.)
 
 ## Files
 

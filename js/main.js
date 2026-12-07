@@ -183,7 +183,7 @@ async function fetchLayers(ids) {
     setBusy(true, `Reading ${l.conceptName} from OSM tiles…`);
     try {
       const mb = (b) => (b / 1e6).toFixed(1);
-      const onProgress = (p) => setBusy(true, `Reading ${l.conceptName}: tile ${p.done}/${p.total} (${mb(p.bytes)} MB)…`);
+      const onProgress = (p) => setBusy(true, `Reading ${l.conceptName}: tile ${p.done}/${p.total} (${mb(p.downloaded)} MB downloaded)…`);
       const t0 = performance.now();
       const { geojson, stats } = await fetchLayer(l, spec.bbox, { onProgress });
       state.data.set(id, geojson);
