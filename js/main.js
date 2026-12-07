@@ -1,5 +1,5 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, compileQuery } from "./overpass.js";
+import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
 import { emptySpec, specFromParse, applyEdits, describeSpec, setConcept, featureToLayer, syncCounter } from "./spec.js";
 import { MODELS, webgpuStatus, loadModel, isLoaded, parseRequest, editRequest } from "./llm.js";
@@ -129,9 +129,11 @@ async function fetchLayers(ids) {
     if (!l) continue;
     state.status.set(id, "loading…");
     renderPanel();
-    setBusy(true, `Fetching ${l.conceptName} from Overpass…`);
+    setBusy(true, `Reading ${l.conceptName} from OSM tiles…`);
     try {
-      const { geojson } = await fetchLayer(l, spec.bbox, { endpoint: $("#endpoint").value });
+      const mb = (b) => (b / 1e6).toFixed(1);
+      const onProgress = (p) => setBusy(true, `Reading ${l.conceptName}: tile ${p.done}/${p.total} (${mb(p.bytes)} MB)…`);
+      const { geojson } = await fetchLayer(l, spec.bbox, { onProgress });
       state.data.set(id, geojson);
       state.status.set(id, `${geojson.features.length} features`);
     } catch (err) {
@@ -242,7 +244,7 @@ function renderPanel() {
           el("label", {}, el("input", { type: "checkbox", checked: l.style.dash, onchange: upd((e) => (l.style.dash = e.target.checked)) }), " dashed"),
           el("label", {}, el("input", { type: "checkbox", checked: l.style.fill, onchange: upd((e) => (l.style.fill = e.target.checked)) }), " fill"),
         ),
-        el("details", {}, el("summary", {}, "query"), el("pre", {}, spec.bbox ? compileQuery(l, spec.bbox) : JSON.stringify(l.tags))),
+        el("details", {}, el("summary", {}, "query"), el("pre", {}, describeQuery(l, spec.bbox))),
       )
     );
   });

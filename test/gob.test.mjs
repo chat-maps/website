@@ -1,0 +1,213 @@
+// Unit tests for js/gob/. Run: npm test
+// Live test against OpenPlanetData's planet file: GOB_LIVE=1 npm test
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ByteReader, unzigzag, isWide, crc32c, unsealChunk } from "../js/gob/bytes.js";
+import { xFromLon, yFromLat, lonFromX, latFromY, tileBounds, columnFromX, rowFromY } from "../js/gob/mercator.js";
+import { decodeTile } from "../js/gob/tile.js";
+import { areaGeometry } from "../js/gob/geometry.js";
+import { openGob, matchTags } from "../js/gob/index.js";
+
+// ---- tiny encoder for test fixtures ----
+class W {
+  constructor() { this.b = []; }
+  varint(v) {
+    while (v >= 128) { this.b.push((v % 128) | 128); v = Math.floor(v / 128); }
+    this.b.push(v);
+    return this;
+  }
+  svarint(v) { return this.varint(v < 0 ? -2 * v - 1 : 2 * v); }
+  u8(v) { this.b.push(v); return this; }
+  str(s) {
+    const u = new TextEncoder().encode(s);
+    if (u.length < 128) this.b.push(u.length);
+    else this.b.push((u.length & 0x7f) | 0x80, u.length >> 7);
+    this.b.push(...u);
+    return this;
+  }
+  bytes() { return new Uint8Array(this.b); }
+}
+
+test("varints and zigzag", () => {
+  const w = new W().varint(0).varint(300).varint(2 ** 40 + 5).svarint(-1).svarint(123456789012).svarint(-987654321);
+  const r = new ByteReader(w.bytes());
+  assert.equal(r.varint(), 0);
+  assert.equal(r.varint(), 300);
+  assert.equal(r.varint(), 2 ** 40 + 5);
+  assert.equal(r.svarint(), -1);
+  assert.equal(r.svarint(), 123456789012);
+  assert.equal(r.svarint(), -987654321);
+  assert.equal(r.remaining, 0);
+  assert.equal(unzigzag(3), -2);
+});
+
+test("isWide matches two's-complement range", () => {
+  assert.equal(isWide(2047, 12), false);
+  assert.equal(isWide(2048, 12), true);
+  assert.equal(isWide(-2048, 12), false);
+  assert.equal(isWide(-2049, 12), true);
+  assert.equal(isWide(16383, 15), false);
+  assert.equal(isWide(16384, 15), true);
+});
+
+test("crc32c check value", () => {
+  assert.equal(crc32c(new TextEncoder().encode("123456789")), 0xe3069283);
+});
+
+test("sealed chunk round trip and checksum", async () => {
+  const data = new TextEncoder().encode("hello hello hello GOB");
+  const cs = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const deflated = new Uint8Array(await new Response(cs).arrayBuffer());
+  const sealed = new Uint8Array(8 + deflated.length);
+  const dv = new DataView(sealed.buffer);
+  dv.setUint32(0, data.length, true);
+  dv.setUint32(4, crc32c(data), true);
+  sealed.set(deflated, 8);
+  assert.deepEqual(await unsealChunk(sealed), data);
+  dv.setUint32(4, 1, true);
+  await assert.rejects(unsealChunk(sealed), /checksum/);
+});
+
+test("mercator round trip and tile grid", () => {
+  for (const [lon, lat] of [[-80.52, 43.46], [0, 0], [179.9, -60], [-179.9, 84]]) {
+    assert.ok(Math.abs(lonFromX(xFromLon(lon)) - lon) < 1e-7);
+    assert.ok(Math.abs(latFromY(yFromLat(lat)) - lat) < 1e-7);
+  }
+  const x = xFromLon(-80.52), y = yFromLat(43.46);
+  const z = 12, col = columnFromX(x, z), row = rowFromY(y, z);
+  const b = tileBounds(z, col, row);
+  assert.ok(x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY);
+  assert.equal(col, 1131);
+  assert.equal(row, 1497);
+  const world = tileBounds(0, 0, 0);
+  assert.equal(world.minX, -(2 ** 31));
+  assert.equal(world.maxY, 2 ** 31 - 1);
+});
+
+test("decodeTile: tags, nodes, area ways, relations, exports", () => {
+  const g = ["", "no", "yes", "outer", "inner", "name", "amenity", "building", "school"];
+  const bounds = { minX: 1000, minY: 2000, maxX: 9000, maxY: 9000 };
+  const w = new W();
+  // 1. feature index: node 10 (changed), way 20, way 21, relation 30
+  w.varint(4);
+  w.varint(10 * 2 + 1).varint(0);
+  w.varint(20 * 2 + 1).varint(1 * 2 + 1).varint(0);
+  w.varint(30 * 2 + 1);
+  // 2. local strings
+  w.varint(2).str("fixme").str("Erb School");
+  // 3. shared tag tables: #0 = { amenity=school (global/global), name=Erb School (global key, local value) }
+  //    GOL size: amenity 2+2, name 2+4 = 10
+  w.varint(1);
+  w.varint(10);
+  //   global keys ascend and are delta-coded against the previous key
+  w.varint((5 << 2) | 3).varint(1); // name -> local "Erb School"
+  w.varint(((6 << 2) | 1) - (5 << 2)).varint(8); // amenity -> global "school"
+  // 4. shared relation tables
+  w.varint(0);
+  // 5. records
+  // node 10: TAGS (private table with a local key and numbers) + GEOMETRY
+  w.u8(1 | 8);
+  //   private tag table: local "fixme"=narrow 5, global building=wide 12.5
+  //   local size 6 (narrow value), global size 2+4 -> total 12, has-locals bit
+  w.varint(12 | 1).varint(3);
+  w.varint((0 << 2) | 0).varint(5 + 256);
+  w.varint((7 << 2) | 2).varint((125 + 256) * 4 + 1);
+  w.svarint(500).svarint(700); // -> (1500, 2700)
+  // way 20: shared tags #0, geometry, area; 4 coords (ring without closing vertex)
+  w.u8(1 | 2 | 8 | 64).varint(0);
+  w.varint(4).svarint(100).svarint(100).svarint(1000).svarint(0).svarint(0).svarint(1000).svarint(-1000).svarint(0);
+  // way 21: no tags, geometry only, 2 coords, plus node IDs and a node table
+  w.u8(8 | 32 | 16);
+  w.varint(2).svarint(10).svarint(10).svarint(5).svarint(5);
+  w.svarint(111).svarint(1); // node IDs
+  w.varint(4).varint(0 << 1); // node table: one local node (4 bytes)
+  // relation 30: tags (private, global only), bbox, members
+  w.u8(1 | 32 | 16 | 64);
+  w.varint(4).varint((7 << 2) | 1).varint(2); // building=yes
+  w.svarint(0).svarint(0).varint(5000).varint(5000);
+  //   members: local way #1 role outer(global 3), foreign (tip delta +5, tex delta -3) same role,
+  //   local node #0 with local role "fixme"
+  w.varint((1 << 2) | 2).varint((3 << 1) | 1);
+  w.varint((5 << 3) | 4 | 1).svarint(5); // texDelta zigzag(-3)=5, different tile
+  w.varint((0 << 2) | 2).varint(0 << 1);
+  //   GOL size: 4 + 2 (role) + 2 + 2 (tip) + 4 + 4 (local role) = 18
+  // 6. removed
+  w.varint(0);
+  // 7. exports: v1 full replace, 2 entries -> features #3 and #1
+  w.varint(2 << 1).varint(3).varint(1);
+
+  // Fix up the relation member size: insert 18 before the member table.
+  const bytes = w.bytes();
+  // Find the member table start: re-encode with the size in place.
+  const patched = insertMemberSize(bytes, 18);
+
+  const t = decodeTile(patched, { strings: g, bounds });
+  const [node, way, way2, rel] = t.features;
+  assert.deepEqual(node.tags, { fixme: "5", building: "12.5" });
+  assert.equal(node.x, 1500);
+  assert.equal(node.y, 2700);
+  assert.deepEqual(way.tags, { amenity: "school", name: "Erb School" });
+  assert.equal(way.area, true);
+  assert.deepEqual([...way.coords], [1600, 2800, 2600, 2800, 2600, 3800, 1600, 3800]);
+  assert.equal(way2.tags, null);
+  assert.deepEqual([...way2.coords], [1610, 2810, 1615, 2815]);
+  assert.deepEqual(rel.tags, { building: "yes" });
+  assert.deepEqual(rel.bounds, { minX: 1610, minY: 2810, maxX: 6610, maxY: 7810 });
+  assert.deepEqual(rel.members, [
+    { local: 1, role: "outer" },
+    { tip: 0x4000 + 5, tex: 0x400 - 3, role: "outer" },
+    { local: 0, role: "fixme" },
+  ]);
+  assert.deepEqual([...t.exports], [3, 1]);
+});
+
+// The member-table size precedes the table; computing the offset by hand in
+// the fixture is error-prone, so locate it by its first bytes.
+function insertMemberSize(bytes, size) {
+  const marker = [(1 << 2) | 2, (3 << 1) | 1, (5 << 3) | 4 | 1];
+  for (let i = 0; i < bytes.length; i++) {
+    if (marker.every((m, k) => bytes[i + k] === m)) {
+      return new Uint8Array([...bytes.slice(0, i), size, ...bytes.slice(i)]);
+    }
+  }
+  throw new Error("marker not found");
+}
+
+test("areaGeometry joins open ways into a ring with a hole", () => {
+  const sq = (x0, y0, s) => [x0, y0, x0 + s, y0, x0 + s, y0 + s, x0, y0 + s, x0, y0];
+  // Square 0,0 -> 1000,1000 split into two open ways, the second one reversed.
+  const a = new Float64Array([0, 0, 1000, 0, 1000, 1000]);
+  const b = new Float64Array([0, 0, 0, 1000, 1000, 1000]);
+  const hole = new Float64Array(sq(100, 100, 100));
+  const { geometry, incomplete } = areaGeometry([a, b], [hole]);
+  assert.equal(incomplete, 0);
+  assert.equal(geometry.type, "Polygon");
+  assert.equal(geometry.coordinates.length, 2);
+});
+
+test("matchTags", () => {
+  const f = matchTags({ route: ["bus", "tram"], name: "*" }, { types: ["relation"] });
+  assert.equal(f({ route: "bus", name: "7" }, "relation"), true);
+  assert.equal(f({ route: "bus" }, "relation"), false);
+  assert.equal(f({ route: "ferry", name: "x" }, "relation"), false);
+  assert.equal(f({ route: "bus", name: "7" }, "way"), false);
+});
+
+test("live: Waterloo Region from the planet GOB", { skip: !process.env.GOB_LIVE, timeout: 300_000 }, async () => {
+  const gob = await openGob();
+  assert.match(gob.info.guid, /^[0-9a-f]{32}$/);
+  const bbox = [-80.6, 43.42, -80.48, 43.5];
+  const cities = await gob.query({ bbox, filter: matchTags({ place: "city" }, { types: ["node"] }) });
+  const waterloo = cities.features.find((f) => f.properties.name === "Waterloo");
+  assert.ok(waterloo, "Waterloo city node");
+  const [lon, lat] = waterloo.geometry.coordinates;
+  assert.ok(Math.abs(lon + 80.52) < 0.05 && Math.abs(lat - 43.465) < 0.05);
+  const civic = await gob.query({
+    bbox,
+    filter: matchTags({ boundary: "administrative", admin_level: "8" }, { types: ["relation"] }),
+  });
+  const names = civic.features.map((f) => f.properties.name);
+  assert.ok(names.includes("Kitchener") && names.includes("Waterloo"), names.join(", "));
+  for (const f of civic.features) assert.match(f.geometry.type, /Polygon/);
+});

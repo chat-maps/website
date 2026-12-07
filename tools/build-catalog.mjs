@@ -1,5 +1,5 @@
 // Builds data/catalog.json: a compact list of "concepts" (OSM tag combinations with
-// human names and search terms) used to map a user's phrase to Overpass filters.
+// human names and search terms) used to map a user's phrase to OSM tag filters.
 //
 // Sources:
 //   - iD editor presets (@openstreetmap/id-tagging-schema), English names + terms

@@ -1,0 +1,359 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// GOB reader: query OpenStreetMap features straight out of a GeoDesk
+// Geo-Object Bundle (.gob) over HTTP range requests, fully client-side.
+//
+// This is the module's public interface. It depends on nothing outside
+// js/gob/ and runs in browsers and Node 18+ (fetch + DecompressionStream).
+//
+//   import { openGob, matchTags } from "./gob/index.js";
+//   const gob = await openGob();                      // OpenPlanetData's daily planet
+//   const fc = await gob.query({
+//     bbox: [-80.6, 43.4, -80.4, 43.5],               // [west, south, east, north]
+//     filter: matchTags({ amenity: "school" }),
+//   });                                               // -> GeoJSON FeatureCollection
+//
+// Feature properties are the OSM tags plus "@type" ("node" | "way" |
+// "relation") and "@id". Relations are assembled across tiles: area
+// relations become (Multi)Polygons, others become MultiLineStrings of their
+// member ways (or MultiPoints when they only have nodes).
+
+import { parseHeader, catalogSize, parseCatalog, parseMetadata, walkTileIndex } from "./archive.js";
+import { unsealChunk } from "./bytes.js";
+import { boxFromBbox, boxesIntersect } from "./mercator.js";
+import { decodeTile, NODE, WAY, RELATION } from "./tile.js";
+import { pointGeometry, wayGeometry, wayCoords, areaGeometry, collectionGeometry } from "./geometry.js";
+
+export const DEFAULT_GOB_URL =
+  "https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob";
+
+const TYPE_NAMES = ["node", "way", "relation"];
+
+/**
+ * A byte source reads ranges of the archive: { read(offset, length) -> Promise<Uint8Array> }.
+ * Wrap it to add caching (e.g. OPFS) without touching the reader.
+ */
+export function httpSource(url = DEFAULT_GOB_URL, { fetch: fetchFn = globalThis.fetch } = {}) {
+  return {
+    url,
+    async read(offset, length, { signal } = {}) {
+      const res = await fetchFn(url, {
+        headers: { Range: `bytes=${offset}-${offset + length - 1}` },
+        signal,
+      });
+      if (res.status !== 206) {
+        // A 200 here would be the whole planet file; never read its body.
+        res.body?.cancel?.();
+        throw new Error(`GOB: range request failed (HTTP ${res.status})`);
+      }
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.length !== length) throw new Error(`GOB: short read (${bytes.length} of ${length} bytes)`);
+      return bytes;
+    },
+  };
+}
+
+/**
+ * Open a GOB archive. Reads the header, tile catalog and metadata
+ * (about 0.8 MB for the planet).
+ * @param {string|object} urlOrSource  URL, or a byte source ({ read(offset, length) })
+ * @param {object} [opts]
+ * @param {number} [opts.tileCacheSize=64]  decoded tiles kept in memory
+ * @param {boolean} [opts.verify=true]      check CRC32C checksums
+ */
+export async function openGob(urlOrSource = DEFAULT_GOB_URL, { tileCacheSize = 64, verify = true } = {}) {
+  const source = typeof urlOrSource === "string" ? httpSource(urlOrSource) : urlOrSource;
+  const header = parseHeader(await source.read(0, 64));
+  const cs = catalogSize(header);
+  const head = await source.read(0, cs + header.metadataChunkSize);
+  const catalog = parseCatalog(head.subarray(0, cs), header, { verify });
+  const meta = await parseMetadata(head.subarray(cs), { verify });
+  return new Gob(source, header, catalog, meta, { tileCacheSize, verify });
+}
+
+class Gob {
+  constructor(source, header, catalog, meta, opts) {
+    this.source = source;
+    this.header = header;
+    this.catalog = catalog;
+    this.meta = meta;
+    this.opts = opts;
+    this.cache = new Map(); // tip -> Promise<tile>, in LRU order
+    this.tileInfo = new Map(); // tip -> { zoom, col, row, bounds }
+  }
+
+  /** Archive identity. `guid` changes with every nightly build. */
+  get info() {
+    const h = this.header;
+    return {
+      guid: h.guid,
+      revision: h.revision,
+      timestamp: h.timestamp,
+      tileCount: h.tileCount,
+      size: this.catalog.totalSize,
+    };
+  }
+
+  /**
+   * Tiles intersecting a bbox, with their compressed sizes.
+   * @param {number[]} bbox  [west, south, east, north]
+   */
+  tilesFor(bbox) {
+    const out = [];
+    walkTileIndex(this.meta.tileIndex, this.meta.zoomLevels, boxFromBbox(bbox), (t) => {
+      this.tileInfo.set(t.tip, t);
+      const entry = this.catalog.tiles.get(t.tip);
+      if (entry) out.push({ tip: t.tip, zoom: t.zoom, col: t.col, row: t.row, bytes: entry.size });
+    });
+    return out;
+  }
+
+  /**
+   * Query features in a bbox.
+   * @param {object} q
+   * @param {number[]} q.bbox  [west, south, east, north]
+   * @param {(tags: object, type: "node"|"way"|"relation") => boolean} q.filter
+   * @param {boolean} [q.relations=true]  assemble geometry for matching relations
+   * @param {number} [q.maxExtraTiles=64] tiles outside the bbox to load for relation members
+   * @param {(p: {done: number, total: number, bytes: number}) => void} [q.onProgress]
+   * @param {AbortSignal} [q.signal]
+   * @returns {Promise<GeoJSON.FeatureCollection & {stats: object}>}
+   */
+  async query({ bbox, filter, relations = true, maxExtraTiles = 64, onProgress, signal } = {}) {
+    if (!bbox || bbox.length !== 4) throw new Error("query: bbox [west, south, east, north] is required");
+    if (typeof filter !== "function") throw new Error("query: filter function is required");
+    const box = boxFromBbox(bbox);
+    const tiles = this.tilesFor(bbox);
+    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, incompleteRelations: 0 };
+
+    let done = 0;
+    const progress = () => onProgress?.({ done, total: tiles.length, bytes: stats.bytes });
+    progress();
+    const loaded = await mapLimit(tiles, 6, async (t) => {
+      const tile = await this.loadTile(t.tip, { signal });
+      stats.bytes += t.bytes;
+      done++;
+      progress();
+      return [t.tip, tile];
+    });
+
+    const seen = new Set();
+    const out = [];
+    const matchedRelations = [];
+    for (const [tip, tile] of loaded) {
+      for (let i = 0; i < tile.features.length; i++) {
+        const f = tile.features[i];
+        if (!f.tags) continue;
+        const k = f.type * 1e15 + f.id;
+        if (seen.has(k)) continue;
+        if (!filter(f.tags, TYPE_NAMES[f.type])) continue;
+        if (!featureIntersects(f, box)) continue;
+        seen.add(k);
+        if (f.type === RELATION) {
+          if (relations) matchedRelations.push({ tip, rel: f });
+        } else {
+          out.push(toFeature(f, f.type === NODE ? pointGeometry(f.x, f.y) : wayGeometry(f)));
+        }
+      }
+    }
+
+    if (matchedRelations.length) {
+      // Query tiles stay pinned here even if the LRU cache evicts them.
+      const pinned = new Map(loaded);
+      const extra = new Set();
+      const getTile = async (tip, canFetch) => {
+        const t = pinned.get(tip);
+        if (t) return t;
+        if (!canFetch || extra.size >= maxExtraTiles) return null;
+        extra.add(tip);
+        try {
+          const tile = await this.loadTile(tip, { signal });
+          pinned.set(tip, tile);
+          return tile;
+        } catch (err) {
+          if (signal?.aborted) throw err;
+          return null; // counted as an unresolved member
+        }
+      };
+      for (const { tip, rel } of matchedRelations) {
+        signal?.throwIfAborted?.();
+        const { geometry, incomplete, clipped } = await relationGeometry(tip, rel, getTile);
+        if (incomplete) stats.incompleteRelations++;
+        if (!geometry) continue;
+        const flags = {};
+        if (incomplete) flags["@incomplete"] = true;
+        if (clipped) flags["@clipped"] = true;
+        out.push(toFeature(rel, geometry, flags));
+      }
+      stats.extraTiles = extra.size;
+    }
+
+    return { type: "FeatureCollection", features: out, stats };
+  }
+
+  /** Load and decode one tile by tip (cached). */
+  loadTile(tip, { signal } = {}) {
+    const cached = this.cache.get(tip);
+    if (cached) {
+      this.cache.delete(tip);
+      this.cache.set(tip, cached);
+      return cached;
+    }
+    const entry = this.catalog.tiles.get(tip);
+    if (!entry) return Promise.reject(new Error(`GOB: no tile with tip ${tip}`));
+    const p = (async () => {
+      const sealed = await this.source.read(entry.offset, entry.size, { signal });
+      const bytes = await unsealChunk(sealed, { verify: this.opts.verify });
+      const info = this.tileInfoFor(tip);
+      return decodeTile(bytes, { strings: this.meta.strings, bounds: info.bounds });
+    })();
+    p.catch(() => this.cache.delete(tip));
+    this.cache.set(tip, p);
+    while (this.cache.size > this.opts.tileCacheSize) {
+      this.cache.delete(this.cache.keys().next().value);
+    }
+    return p;
+  }
+
+  tileInfoFor(tip) {
+    let info = this.tileInfo.get(tip);
+    if (!info) {
+      // Tip outside any previous query: walk the whole pyramid once.
+      const world = { minX: -(2 ** 31), minY: -(2 ** 31), maxX: 2 ** 31 - 1, maxY: 2 ** 31 - 1 };
+      walkTileIndex(this.meta.tileIndex, this.meta.zoomLevels, world, (t) => this.tileInfo.set(t.tip, t));
+      info = this.tileInfo.get(tip);
+      if (!info) throw new Error(`GOB: tip ${tip} is not in the tile index`);
+    }
+    return info;
+  }
+
+}
+
+// Resolve a relation's members (recursing into sub-relations) and build its
+// geometry. Area relations (multipolygons, boundaries) need every member to
+// close their rings, so they may fetch tiles outside the query. Linear
+// relations (routes) use only tiles already loaded and are clipped to them.
+async function relationGeometry(tip, rel, getTile) {
+  const outer = [];
+  const inner = [];
+  const lines = [];
+  const points = [];
+  let incomplete = 0;
+  let clipped = false;
+  const visited = new Set([rel.id]);
+  const asArea = rel.area;
+
+  const walk = async (tip, rel, depth) => {
+    if (!rel.members) return;
+    const tile = await getTile(tip, true);
+    if (!tile) {
+      incomplete++;
+      return;
+    }
+    for (const m of rel.members) {
+      let member;
+      let mtip = tip;
+      if (m.local !== undefined) {
+        member = tile.features[m.local];
+      } else {
+        mtip = m.tip;
+        const target = await getTile(mtip, asArea);
+        if (!target) {
+          if (asArea) incomplete++;
+          else clipped = true;
+          continue;
+        }
+        const idx = target.exports[m.tex];
+        member = idx >= 0 ? target.features[idx] : undefined;
+      }
+      if (!member) {
+        incomplete++;
+        continue;
+      }
+      if (member.type === WAY && member.coords) {
+        const coords = wayCoords(member);
+        if (asArea) (m.role === "inner" ? inner : outer).push(coords);
+        else lines.push(coords);
+      } else if (member.type === NODE && member.x !== undefined) {
+        points.push([member.x, member.y]);
+      } else if (member.type === RELATION && depth < 2 && !visited.has(member.id)) {
+        visited.add(member.id);
+        await walk(mtip, member, depth + 1);
+      }
+    }
+  };
+  await walk(tip, rel, 0);
+
+  if (asArea) {
+    const res = areaGeometry(outer, inner);
+    return { geometry: res.geometry, incomplete: incomplete + res.incomplete, clipped };
+  }
+  return { geometry: collectionGeometry(lines, points), incomplete, clipped };
+}
+
+function featureIntersects(f, box) {
+  if (f.type === NODE) {
+    return f.x !== undefined && f.x >= box.minX && f.x <= box.maxX && f.y >= box.minY && f.y <= box.maxY;
+  }
+  if (f.type === WAY) {
+    if (!f.coords) return false;
+    const c = f.coords;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i < c.length; i += 2) {
+      if (c[i] < minX) minX = c[i];
+      if (c[i] > maxX) maxX = c[i];
+      if (c[i + 1] < minY) minY = c[i + 1];
+      if (c[i + 1] > maxY) maxY = c[i + 1];
+    }
+    return boxesIntersect({ minX, minY, maxX, maxY }, box);
+  }
+  return !f.bounds || boxesIntersect(f.bounds, box);
+}
+
+function toFeature(f, geometry, extra) {
+  return {
+    type: "Feature",
+    id: `${TYPE_NAMES[f.type]}/${f.id}`,
+    properties: { ...f.tags, "@type": TYPE_NAMES[f.type], "@id": f.id, ...extra },
+    geometry,
+  };
+}
+
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+/**
+ * Build a filter from a simple tag spec: every key must match.
+ *   { amenity: "school" }                 exact value
+ *   { route: ["bus", "tram"] }            any of these values
+ *   { name: "*" }                         key present
+ * @param {object} spec
+ * @param {object} [opts]
+ * @param {("node"|"way"|"relation")[]} [opts.types]  restrict feature types
+ */
+export function matchTags(spec, { types } = {}) {
+  const entries = Object.entries(spec).map(([k, v]) => [
+    k,
+    v === "*" ? null : new Set(Array.isArray(v) ? v.map(String) : [String(v)]),
+  ]);
+  const typeSet = types ? new Set(types) : null;
+  return (tags, type) => {
+    if (typeSet && !typeSet.has(type)) return false;
+    for (const [k, values] of entries) {
+      const v = tags[k];
+      if (v === undefined) return false;
+      if (values && !values.has(v)) return false;
+    }
+    return true;
+  };
+}
