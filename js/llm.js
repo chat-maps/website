@@ -76,12 +76,16 @@ export async function loadModel(baseId, onProgress) {
 // The prebuilt WebLLM model to use for a base model on this GPU.
 export const modelVariant = (baseId, f16) => `${baseId}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
 
-// WebLLM keeps model weights in this Cache Storage bucket by default.
+// WebLLM keeps model weights in this Cache Storage bucket by default, with a
+// manifest listing the weight shards. WebLLM 0.2.89 names the manifest
+// tensor-cache.json; older versions used ndarray-cache.json.
 const MODEL_CACHE = "webllm/model";
+const MANIFESTS = ["tensor-cache.json", "ndarray-cache.json"];
 
 /**
  * Base model IDs (from MODELS) whose weights for this GPU are fully in the
- * browser cache: ndarray-cache.json plus every shard it lists. A partial
+ * browser cache: the manifest plus every shard it lists (the same test as
+ * WebLLM's own hasModelInCache). A partial
  * download doesn't count. Reads the cache directly, without loading WebLLM.
  */
 export async function cachedModels(f16, cacheStorage = globalThis.caches) {
@@ -97,11 +101,11 @@ export async function cachedModels(f16, cacheStorage = globalThis.caches) {
   const urls = (await cache.keys()).map((r) => r.url);
   for (const m of MODELS) {
     const id = modelVariant(m.id, f16);
-    const index = urls.find((u) => u.includes(`/${id}/`) && u.endsWith("/ndarray-cache.json"));
+    const index = urls.find((u) => u.includes(`/${id}/`) && MANIFESTS.some((name) => u.endsWith("/" + name)));
     if (!index) continue;
     try {
       const { records = [] } = await (await cache.match(index)).json();
-      const base = index.slice(0, -"ndarray-cache.json".length);
+      const base = index.slice(0, index.lastIndexOf("/") + 1);
       const have = new Set(urls);
       if (records.length && records.every((r) => have.has(new URL(r.dataPath, base).href))) found.add(m.id);
     } catch {

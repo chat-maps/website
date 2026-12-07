@@ -34,8 +34,8 @@ function fakeCaches(files) {
   return { has: async (name) => name === "webllm/model", open: async () => cache };
 }
 
-function model(id, shards, { missing = [] } = {}) {
-  const files = { [HF(id) + "ndarray-cache.json"]: { records: shards.map((s) => ({ dataPath: s })) } };
+function model(id, shards, { missing = [], manifest = "tensor-cache.json" } = {}) {
+  const files = { [HF(id) + manifest]: { records: shards.map((s) => ({ dataPath: s })) } };
   for (const s of shards) if (!missing.includes(s)) files[HF(id) + s] = "bytes";
   return files;
 }
@@ -43,7 +43,7 @@ function model(id, shards, { missing = [] } = {}) {
 test("cachedModels finds complete downloads for this GPU's variant only", async () => {
   const caches = fakeCaches({
     ...model("Qwen3-1.7B-q4f16_1-MLC", ["params_shard_0.bin", "params_shard_1.bin"]),
-    ...model("Qwen3-0.6B-q4f16_1-MLC", ["params_shard_0.bin"]),
+    ...model("Qwen3-0.6B-q4f16_1-MLC", ["params_shard_0.bin"], { manifest: "ndarray-cache.json" }), // older WebLLM
     ...model("Qwen3-4B-q4f16_1-MLC", ["params_shard_0.bin", "params_shard_1.bin"], { missing: ["params_shard_1.bin"] }),
     ...model("Qwen3-8B-q4f32_1-MLC", ["params_shard_0.bin"]),
   });
