@@ -141,6 +141,9 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const missing = (a) => ch.notes.push(`ignored a "${a.op}" for ${a.layer ? `layer "${a.layer}", which doesn't exist` : "no layer"}`);
   // The model sometimes replaces a layer when asked to add one.
   const saysAdd = /\b(add|also|plus)\b/i.test(request) && !/\b(replace|instead|swap|change)\b/i.test(request);
+  // The model turns labels on for almost every layer; only follow it when
+  // the message talks about labels or names.
+  const saysLabels = /\b(label\w*|names?|named)\b/i.test(request);
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
     const l = featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, spec.layers.length);
@@ -150,7 +153,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
     unknownColor(a);
     if (WIDTH_TO[a.width]) l.style.width = WIDTH_TO[a.width](l.style.width);
-    if (a.labels === "on") l.style.labels = true;
+    if (a.labels === "on" && saysLabels) l.style.labels = true;
     spec.layers.push(l);
     ch.refetch.add(l.id);
     ch.notes.push(`added ${l.id}: ${describeLayer(l)}`);
@@ -207,7 +210,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         unknownColor(a);
         if (color && color !== l.style.color.toLowerCase()) what.push(`colour ${colorName((l.style.color = color))}`);
         if (WIDTH_TO[a.width]) what.push(`width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
-        if (a.labels === "on" || a.labels === "off") {
+        if ((a.labels === "on" || a.labels === "off") && saysLabels) {
           l.style.labels = a.labels === "on";
           what.push(`labels ${a.labels}`);
         }

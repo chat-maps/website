@@ -214,21 +214,24 @@ test("unknown layer ids are reported, not guessed", () => {
 test("style: colour, relative width and labels", () => {
   const spec = kwMap();
   const [, parks] = spec.layers;
-  const ch = applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, color: "dark green", width: "thicker", labels: "on" })] });
+  const ch = applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, color: "dark green", width: "thicker", labels: "on" })] }, "thicker dark green parks with labels");
   assert.equal(parks.style.color, "#166534");
   assert.ok(parks.style.width > 2);
   assert.equal(parks.style.labels, true);
   assert.equal(ch.refetch.size, 0);
   assert.match(ch.notes[0], /colour dark green, width \d+(\.5)?, labels on/);
-  applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, width: "thin", labels: "off" })] });
+  applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, width: "thin", labels: "off" })] }, "thin parks, no names");
   assert.equal(parks.style.width, 1);
   assert.equal(parks.style.labels, false);
 });
 
-test("labels are off unless asked for", () => {
+test("labels are off unless asked for, whatever the model says", () => {
   const spec = emptySpec();
-  applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" }), act("add", { what: "ridings", osm: "boundary=political", labels: "on" })] });
+  applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" }), act("add", { what: "ridings", osm: "boundary=political", labels: "on" })] }, "parks, and ridings with their names");
   assert.deepEqual(spec.layers.map((l) => l.style.labels), [false, true]);
+  // Labels the model turned on unasked are ignored.
+  applyActions(catalog, spec, { area: [], actions: [act("add", { what: "schools", osm: "amenity=school", labels: "on" }), act("style", { layer: spec.layers[0].id, labels: "on" })] }, "add schools");
+  assert.deepEqual(spec.layers.map((l) => l.style.labels), [false, true, false]);
 });
 
 test("area: new places replace the old; template text and packed lists are cleaned up", () => {
