@@ -3,7 +3,8 @@ import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
 import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter } from "./spec.js";
 import { MODELS, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
-import { logEvent, setContext, captureErrors, formatLog } from "./sessionlog.js";
+import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog } from "./sessionlog.js";
+import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG } from "./svg.js";
 
 const $ = (s) => document.querySelector(s);
@@ -25,7 +26,24 @@ const state = {
   data: new Map(), // layerId -> GeoJSON FeatureCollection
   status: new Map(), // layerId -> string
   busy: false,
+  chat: [], // {who, text}: chat messages kept across reloads
 };
+
+// Work in progress survives reloads (see js/persist.js).
+const saver = createSaver(() => ({
+  spec: state.spec,
+  chat: state.chat,
+  view: currentView(),
+  log: snapshotLog(),
+}));
+
+function currentView() {
+  try {
+    return { center: map.getCenter().toArray(), zoom: map.getZoom() };
+  } catch {
+    return undefined; // map not created yet
+  }
+}
 
 // ---------- map ----------
 // Basemap: OpenFreeMap's Positron, a pale vector style made to sit under
@@ -110,8 +128,18 @@ function renderMap() {
 }
 
 // ---------- chat log ----------
-function say(who, text) {
+// keep: false for transient messages (welcome, progress) that shouldn't be
+// restored after a reload.
+function say(who, text, { keep = true } = {}) {
   logEvent(who === "user" ? "user" : "app", text);
+  if (keep) {
+    state.chat.push({ who, text });
+    saver.schedule();
+  }
+  return showMessage(who, text);
+}
+
+function showMessage(who, text) {
   const log = $("#log");
   const m = el("div", { class: `msg ${who}` }, text);
   log.append(m);
@@ -185,7 +213,7 @@ async function ensureModel() {
     say("sys", `${gpu.reason} You can still build maps with the manual controls below.`);
     return false;
   }
-  const m = say("sys", "Loading model (first time downloads it; later loads come from cache)…");
+  const m = say("sys", "Loading model (first time downloads it; later loads come from cache)…", { keep: false });
   await loadModel($("#model").value, (text, p) => {
     m.textContent = `Loading model: ${Math.round((p || 0) * 100)}% — ${text}`;
     setBusy(true, "Loading model…");
@@ -233,6 +261,7 @@ async function onSend() {
 
 // ---------- layer panel ----------
 function renderPanel() {
+  saver.schedule();
   const spec = state.spec;
   $("#title").value = spec.title;
   $("#places").value = spec.places.join("; ");
@@ -359,9 +388,25 @@ function newMap() {
   state.spec = emptySpec();
   state.data.clear();
   state.status.clear();
+  state.chat = [];
+  $("#log").replaceChildren();
+  clearSession();
   renderPanel();
   renderMap();
   say("sys", "Started a new map. Describe what you want.");
+}
+
+// Bring back the work from before a reload. Returns true if there was any.
+function restoreSession() {
+  const saved = loadSession();
+  if (!saved) return false;
+  restoreLog(saved.log);
+  state.spec = { ...emptySpec(), ...saved.spec };
+  syncCounter(state.spec);
+  state.chat = saved.chat;
+  for (const m of saved.chat) showMessage(m.who, m.text);
+  if (saved.view?.center && Number.isFinite(saved.view.zoom)) map.jumpTo(saved.view);
+  return true;
 }
 
 // ---------- boot ----------
@@ -404,9 +449,16 @@ async function boot() {
   $("#placesbtn").onclick = setPlaces;
   $("#viewbtn").onclick = useView;
   $("#applyspec").onclick = applySpecJSON;
-  $("#title").onchange = (e) => (state.spec.title = e.target.value);
+  $("#title").onchange = (e) => {
+    state.spec.title = e.target.value;
+    saver.schedule();
+  };
   $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
   $("#copylog").onclick = copySessionLog;
+
+  const restored = restoreSession();
+  map.on("moveend", () => saver.schedule());
+  addEventListener("pagehide", () => saver.flush());
 
   captureErrors();
   setContext("page", location.href);
@@ -420,10 +472,15 @@ async function boot() {
   setContext("gpu", gpu.ok ? `${gpu.gpu || "unknown"}${gpu.f16 ? ", shader-f16" : ", no shader-f16"}` : `unavailable: ${gpu.reason}`);
   say("sys", gpu.ok
     ? `WebGPU available${gpu.gpu ? ` (${gpu.gpu})` : ""}. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use.`
-    : `${gpu.reason} Chat needs a hardware GPU through WebGPU (recent Chrome/Edge). Manual controls below still work.`);
+    : `${gpu.reason} Chat needs a hardware GPU through WebGPU (recent Chrome/Edge). Manual controls below still work.`, { keep: false });
   state.catalog = await loadCatalog();
   await mapReady;
   renderPanel();
+  if (restored && state.spec.layers.length && state.spec.bbox) {
+    say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
+    await fetchLayers(state.spec.layers.map((l) => l.id));
+    setBusy(false);
+  }
 }
 
 boot().catch((e) => say("sys", `Startup error: ${e.message}`));

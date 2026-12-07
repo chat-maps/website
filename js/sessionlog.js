@@ -52,6 +52,21 @@ export function formatLog(extra = {}) {
   return lines.join("\n");
 }
 
+/** Entries as plain objects, for saving across reloads. */
+export function snapshotLog() {
+  return entries.map((e) => ({ t: e.t.toISOString(), kind: e.kind, text: e.text }));
+}
+
+/** Put saved entries back (before any new ones), marking the reload. */
+export function restoreLog(saved) {
+  const old = (saved || [])
+    .filter((e) => e && typeof e.text === "string")
+    .map((e) => ({ t: new Date(e.t), kind: String(e.kind), text: e.text }));
+  if (!old.length) return;
+  entries.unshift(...old, { t: new Date(), kind: "app", text: "--- page reloaded; earlier entries restored ---" });
+  if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
+}
+
 // For tests.
 export function clearLog() {
   entries.length = 0;
