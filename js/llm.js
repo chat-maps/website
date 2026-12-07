@@ -248,15 +248,18 @@ const EDIT_SCHEMA = {
 
 const EDIT_SYSTEM = `You edit an existing custom map. You are given the current map and an instruction. Reply with JSON describing only the changes:
 - title: new title, or "" to keep it.
-- places: new list of places ("Name, Province or State, Country") only if the user changes the area, otherwise [].
+- places: new list of places ("Name, Province or State, Country") when the user names an area (e.g. "for X", "in X", "around X"), otherwise [].
 - add: new kinds of things to draw (short English phrase, osm tag guess as key=value pairs, hex color, emphasis).
 - replace: layers that should show something else instead, keeping their style: layer id, short English phrase for the new thing, osm tag guess. Use this when the user says replace, swap, instead or change X to Y.
 - remove: ids of layers to delete (e.g. "L2"). Never list a layer here that is in replace.
 - restyle: changes to existing layers by id. Use color "" and width 0 to leave them unchanged. Width is in pixels (1 thin, 2 normal, 4 bold).
 Leave arrays empty when nothing of that kind changes.
-Example map: layers: - L1: "parks" = Parks; - L2: "roads" = All roads
-Example instruction: "swap the roads for cycle paths and make the parks green"
-Example answer: {"title":"","places":[],"add":[],"replace":[{"layer":"L2","phrase":"cycle paths","osm":"highway=cycleway"}],"remove":[],"restyle":[{"layer":"L1","color":"#2e8b57","width":0,"dash":"unchanged","visible":"unchanged"}]}`;
+Example 1. Map: places ["Guelph, Ontario, Canada"]; layers L1 "parks" = Parks, L2 "roads" = All roads.
+Instruction: "swap the roads for cycle paths and make the parks green"
+Answer: {"title":"","places":[],"add":[],"replace":[{"layer":"L2","phrase":"cycle paths","osm":"highway=cycleway"}],"remove":[],"restyle":[{"layer":"L1","color":"#2e8b57","width":0,"dash":"unchanged","visible":"unchanged"}]}
+Example 2. Map: places ["Guelph, Ontario, Canada"]; layers L1 "parks" = Parks.
+Instruction: "show it for hamilton and burlington instead"
+Answer: {"title":"","places":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"add":[],"replace":[],"remove":[],"restyle":[]}`;
 
 export function editRequest(specDescription, text) {
   return completeJSON(EDIT_SYSTEM, `Current map:\n${specDescription}\n\nInstruction: ${text}`, EDIT_SCHEMA);

@@ -279,7 +279,12 @@ async function onSend() {
       setBusy(true, "Working out the changes", { detail: thinking });
       const edits = await editRequest(describeSpec(state.spec), text);
       const ch = applyEdits(state.catalog, state.spec, edits);
-      say("sys", ch.notes.length ? `Changes: ${ch.notes.join(", ")}` : "No changes understood. Try being more specific, or edit layers directly.");
+      const noArea = !state.spec.bbox && !ch.placesChanged;
+      say("sys", ch.notes.length
+        ? `Changes: ${ch.notes.join(", ")}`
+        : noArea
+          ? "No changes understood, and the map still has no area. Type the places into Manual controls → Set area, or try “in Kitchener, Ontario”."
+          : "No changes understood. Try being more specific, or edit layers directly.");
       offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
       for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
       renderPanel();
@@ -557,9 +562,9 @@ async function boot() {
   state.catalog = await loadCatalog();
   await mapReady;
   renderPanel();
-  if (restored && state.spec.layers.length && state.spec.bbox) {
+  if (restored && state.spec.layers.length) {
     say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
-    await fetchLayers(state.spec.layers.map((l) => l.id));
+    if (await resolveArea()) await fetchLayers(state.spec.layers.map((l) => l.id));
     setBusy(false);
   }
 }

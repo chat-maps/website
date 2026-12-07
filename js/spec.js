@@ -199,7 +199,8 @@ export function describeInterpretation(parsed, spec) {
 
 // Compact description of the spec for the LLM's edit prompt
 export function describeSpec(spec) {
-  const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places)}`, "layers:"];
+  const where = spec.places.length && !spec.bbox ? " (not found: the map has no area yet, so the user needs to name one)" : "";
+  const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places)}${where}`, "layers:"];
   for (const l of spec.layers) {
     lines.push(
       `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.visible ? "" : ", hidden"}`
