@@ -14,11 +14,44 @@ let webllm = null;
 let engine = null;
 let loadedId = null;
 
+const isLinux = () => /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+
+const LINUX_FLAGS_HINT =
+  " On Linux, Chrome needs chrome://flags/#enable-vulkan and chrome://flags/#enable-unsafe-webgpu, then a restart.";
+const LINUX_DRIVER_HINT =
+  " On Linux this usually means Chrome found no Vulkan driver for your GPU: install it (Mesa's Vulkan drivers for AMD/Intel," +
+  " or NVIDIA's driver), check that `vulkaninfo` lists your GPU, then restart Chrome.";
+
+// Software renderers that emulate a GPU on the CPU. A model on one of these
+// pins every core and takes minutes per answer, so we refuse them.
+const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|microsoft basic render/i;
+
+function adapterInfo(adapter) {
+  const info = adapter.info || {};
+  const text = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ");
+  const fallback = info.isFallbackAdapter ?? adapter.isFallbackAdapter ?? false;
+  return { text, software: fallback || SOFTWARE_GPU.test(text) };
+}
+
 export async function webgpuStatus() {
   if (!("gpu" in navigator)) return { ok: false, reason: "This browser has no WebGPU (navigator.gpu missing)." };
-  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
-  if (!adapter) return { ok: false, reason: "WebGPU is present but no GPU adapter is available." };
-  return { ok: true, f16: adapter.features.has("shader-f16") };
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
+  if (!adapter) {
+    return {
+      ok: false,
+      reason: "WebGPU is present but no GPU adapter is available." + (isLinux() ? LINUX_FLAGS_HINT : ""),
+    };
+  }
+  const { text, software } = adapterInfo(adapter);
+  if (software) {
+    return {
+      ok: false,
+      reason:
+        `WebGPU is only offering a software GPU${text ? ` (${text})` : ""}, which runs on the CPU and is far too slow for the model.` +
+        (isLinux() ? LINUX_DRIVER_HINT : " Updating your GPU driver may help."),
+    };
+  }
+  return { ok: true, f16: adapter.features.has("shader-f16"), gpu: text };
 }
 
 export async function loadModel(baseId, onProgress) {

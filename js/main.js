@@ -27,30 +27,49 @@ const state = {
 };
 
 // ---------- map ----------
+// Basemap: OpenFreeMap's Positron, a pale vector style made to sit under
+// thematic layers (free, no key). If it can't be loaded, fall back to a
+// plain background so the app still works.
+const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const PLAIN_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#f7f5f0" } }],
+};
+
+async function loadBasemapStyle() {
+  try {
+    const res = await fetch(BASEMAP_STYLE_URL, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn("Basemap unavailable, using a plain background:", err);
+    return PLAIN_STYLE;
+  }
+}
+
+const baseStyle = await loadBasemapStyle();
+// Basemap layers other than the background can be toggled off; their
+// original visibility is restored when toggled back on.
+const basemapLayers = baseStyle.layers
+  .filter((l) => l.type !== "background")
+  .map((l) => ({ id: l.id, visibility: l.layout?.visibility || "visible" }));
+// Our layers go under the basemap's labels so names stay readable.
+const labelsBefore = baseStyle.layers.find((l) => l.type === "symbol")?.id;
+
 const map = new maplibregl.Map({
   container: "map",
   center: [-80.49, 43.45],
   zoom: 11,
   attributionControl: { compact: true },
-  style: {
-    version: 8,
-    sources: {
-      ref: {
-        type: "raster",
-        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-        tileSize: 256,
-        maxzoom: 19,
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      },
-    },
-    layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#f7f5f0" } },
-      { id: "ref", type: "raster", source: "ref", layout: { visibility: "none" }, paint: { "raster-opacity": 0.3, "raster-saturation": -1 } },
-    ],
-  },
+  style: baseStyle,
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+
+function setBasemapVisible(on) {
+  for (const l of basemapLayers) map.setLayoutProperty(l.id, "visibility", on ? l.visibility : "none");
+}
 const mapReady = new Promise((r) => map.on("load", r));
 
 function renderMap() {
@@ -71,19 +90,19 @@ function renderMap() {
       id: `u:${l.id}:fill`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
       paint: { "fill-color": color, "fill-opacity": 0.18 },
-    });
+    }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": color, "line-width": width, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
-    });
+    }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
       layout: { visibility: vis },
       paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
-    });
+    }, labelsBefore);
   }
 }
 
@@ -350,12 +369,12 @@ async function boot() {
   $("#viewbtn").onclick = useView;
   $("#applyspec").onclick = applySpecJSON;
   $("#title").onchange = (e) => (state.spec.title = e.target.value);
-  $("#reftiles").onchange = (e) => map.setLayoutProperty("ref", "visibility", e.target.checked ? "visible" : "none");
+  $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
 
   const gpu = await webgpuStatus();
   say("sys", gpu.ok
-    ? "WebGPU available. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use."
-    : `${gpu.reason} Chat needs WebGPU (recent Chrome/Edge). Manual controls below still work.`);
+    ? `WebGPU available${gpu.gpu ? ` (${gpu.gpu})` : ""}. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use.`
+    : `${gpu.reason} Chat needs a hardware GPU through WebGPU (recent Chrome/Edge). Manual controls below still work.`);
   state.catalog = await loadCatalog();
   await mapReady;
   renderPanel();
