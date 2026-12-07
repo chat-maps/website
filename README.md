@@ -25,6 +25,7 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
   months with `npm run build:places` (reads Overture Maps over HTTP; takes a
   minute or two).
 - `js/area.js`: which features fall inside the area.
+- `js/labels.js`: where feature names go, on the map and in SVG exports.
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
 
 ## License

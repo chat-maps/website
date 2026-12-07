@@ -182,3 +182,15 @@ test("applyEdits: replace keeps id and style; repeated places aren't a change", 
   assert.ok(ch.refetch.has(l.id));
   assert.match(ch.notes.join("\n"), /replaced L\d+ with "electoral boundaries" → Electoral districts/);
 });
+
+test("labels: off unless asked for, and toggled by restyle", () => {
+  const spec = specFromParse(catalog, { title: "t", places: [], features: [
+    { phrase: "parks", osm: "leisure=park", color: "#3c896d", emphasis: "normal", labels: false },
+    { phrase: "ridings", osm: "boundary=political", color: "#888888", emphasis: "normal", labels: true },
+  ] });
+  assert.deepEqual(spec.layers.map((l) => l.style.labels), [false, true]);
+  const none = { title: "", places: [], add: [], replace: [], remove: [] };
+  applyEdits(catalog, spec, { ...none, restyle: [{ layer: spec.layers[0].id, color: "", width: 0, dash: "unchanged", visible: "unchanged", labels: "show" }] });
+  applyEdits(catalog, spec, { ...none, restyle: [{ layer: spec.layers[1].id, color: "", width: 0, dash: "unchanged", visible: "unchanged", labels: "hide" }] });
+  assert.deepEqual(spec.layers.map((l) => l.style.labels), [true, false]);
+});

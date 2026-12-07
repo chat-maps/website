@@ -180,8 +180,9 @@ const FEATURE = {
     osm: { type: "string" },
     color: { type: "string" },
     emphasis: { type: "string", enum: ["low", "normal", "high"] },
+    labels: { type: "boolean" },
   },
-  required: ["phrase", "osm", "color", "emphasis"],
+  required: ["phrase", "osm", "color", "emphasis", "labels"],
 };
 
 const PARSE_SCHEMA = {
@@ -202,8 +203,9 @@ const PARSE_SYSTEM = `You convert a request for a custom map into JSON.
   - osm: your best guess at OpenStreetMap tags, as key=value pairs separated by spaces; use | for alternatives (e.g. "type=route route=bus|tram").
   - color: a hex colour suited to the feature; distinct features get distinct colours.
   - emphasis: low, normal or high.
+  - labels: true only if the user asks for the names of these features to be shown.
 Example request: "parks and rivers in Guelph, rivers in bold blue"
-Example answer: {"title":"Guelph parks and rivers","places":["Guelph, Ontario, Canada"],"features":[{"phrase":"parks","osm":"leisure=park","color":"#3c896d","emphasis":"normal"},{"phrase":"rivers","osm":"waterway=river","color":"#1f5fbf","emphasis":"high"}]}`;
+Example answer: {"title":"Guelph parks and rivers","places":["Guelph, Ontario, Canada"],"features":[{"phrase":"parks","osm":"leisure=park","color":"#3c896d","emphasis":"normal","labels":false},{"phrase":"rivers","osm":"waterway=river","color":"#1f5fbf","emphasis":"high","labels":false}]}`;
 
 export function parseRequest(text) {
   return completeJSON(PARSE_SYSTEM, PROMPTS.parse.user(text), PARSE_SCHEMA);
@@ -238,8 +240,9 @@ const EDIT_SCHEMA = {
           width: { type: "number" },
           dash: { type: "string", enum: ["unchanged", "solid", "dashed"] },
           visible: { type: "string", enum: ["unchanged", "show", "hide"] },
+          labels: { type: "string", enum: ["unchanged", "show", "hide"] },
         },
-        required: ["layer", "color", "width", "dash", "visible"],
+        required: ["layer", "color", "width", "dash", "visible", "labels"],
       },
     },
   },
@@ -249,14 +252,14 @@ const EDIT_SCHEMA = {
 const EDIT_SYSTEM = `You edit an existing custom map. You are given the current map and an instruction. Reply with JSON describing only the changes:
 - title: new title, or "" to keep it.
 - places: new list of places ("Name, Province or State, Country") when the user names an area (e.g. "for X", "in X", "around X"), otherwise [].
-- add: new kinds of things to draw (short English phrase, osm tag guess as key=value pairs, hex color, emphasis).
+- add: new kinds of things to draw (short English phrase, osm tag guess as key=value pairs, hex color, emphasis, labels).
 - replace: layers that should show something else instead, keeping their style: layer id, short English phrase for the new thing, osm tag guess. Use this when the user says replace, swap, instead or change X to Y.
 - remove: ids of layers to delete (e.g. "L2"). Never list a layer here that is in replace.
-- restyle: changes to existing layers by id. Use color "" and width 0 to leave them unchanged. Width is in pixels (1 thin, 2 normal, 4 bold).
+- restyle: changes to existing layers by id. Use color "" and width 0 to leave them unchanged. Width is in pixels (1 thin, 2 normal, 4 bold). labels: show or hide the names of a layer's features ("label the parks", "show the riding names").
 Leave arrays empty when nothing of that kind changes.
 Example 1. Map: places ["Guelph, Ontario, Canada"]; layers L1 "parks" = Parks, L2 "roads" = All roads.
 Instruction: "swap the roads for cycle paths and make the parks green"
-Answer: {"title":"","places":[],"add":[],"replace":[{"layer":"L2","phrase":"cycle paths","osm":"highway=cycleway"}],"remove":[],"restyle":[{"layer":"L1","color":"#2e8b57","width":0,"dash":"unchanged","visible":"unchanged"}]}
+Answer: {"title":"","places":[],"add":[],"replace":[{"layer":"L2","phrase":"cycle paths","osm":"highway=cycleway"}],"remove":[],"restyle":[{"layer":"L1","color":"#2e8b57","width":0,"dash":"unchanged","visible":"unchanged","labels":"unchanged"}]}
 Example 2. Map: places ["Guelph, Ontario, Canada"]; layers L1 "parks" = Parks.
 Instruction: "show it for hamilton and burlington instead"
 Answer: {"title":"","places":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"add":[],"replace":[],"remove":[],"restyle":[]}`;

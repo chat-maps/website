@@ -51,6 +51,7 @@ export function featureToLayer(catalog, feature, index) {
       width: WIDTH[feature.emphasis] || 2,
       dash: isBoundary,
       fill: !isBoundary,
+      labels: feature.labels === true,
       visible: true,
     },
   };
@@ -162,6 +163,8 @@ export function applyEdits(catalog, spec, edits) {
     if (r.dash === "solid") l.style.dash = false;
     if (r.visible === "hide") l.style.visible = false;
     if (r.visible === "show") l.style.visible = true;
+    if (r.labels === "show") l.style.labels = true;
+    if (r.labels === "hide") l.style.labels = false;
     changes.notes.push(`restyled ${l.id}`);
   }
   for (const f of edits.add || []) {
@@ -211,7 +214,7 @@ export function describeSpec(spec) {
   const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places.map(placeName))}`, "layers:"];
   for (const l of spec.layers) {
     lines.push(
-      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.visible ? "" : ", hidden"}`
+      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}`
     );
   }
   return lines.join("\n");

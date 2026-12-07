@@ -24,7 +24,7 @@ const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.
 const KW = ["Kitchener, Ontario, Canada", "Waterloo, Ontario, Canada"];
 const layer = (id, label, tags, conceptName) => ({
   id, label, tags, conceptName, conceptId: null, types: "rel",
-  style: { color: "#4a90e2", width: 2, dash: true, fill: false, visible: true },
+  style: { color: "#4a90e2", width: 2, dash: true, fill: false, labels: false, visible: true },
 });
 
 const hasPlace = (spec, name) => spec.places.some((p) => p.toLowerCase().includes(name.toLowerCase()));
@@ -83,6 +83,23 @@ const CASES = [
     expect: (s, ch) => [
       ...check(hasTags(s, { boundary: "political" }), "should add boundary=political"),
       ...check(!ch.placesChanged, `area shouldn't change, got ${JSON.stringify(s.places)}`),
+    ],
+  },
+  {
+    name: "parse: names asked for",
+    text: "federal ridings in Kitchener with their names",
+    expect: (s) => [
+      ...check(s.layers.some((l) => l.tags.boundary === "political" && l.style.labels), "the ridings layer should have labels on"),
+    ],
+  },
+  {
+    name: "edit: label a layer",
+    map: { title: "KW", places: KW, bbox: [0, 0, 1, 1], layers: [layer("L1", "ridings", { boundary: "political" }, "Electoral districts (ridings)"), layer("L2", "parks", { leisure: "park" }, "Parks")] },
+    text: "label the ridings",
+    expect: (s, ch) => [
+      ...check(s.layers.find((l) => l.id === "L1")?.style.labels === true, "L1 should have labels on"),
+      ...check(!s.layers.find((l) => l.id === "L2")?.style.labels, "L2 should stay unlabelled"),
+      ...check(s.layers.length === 2 && !ch.placesChanged && !ch.refetch.size, "nothing else should change"),
     ],
   },
   {

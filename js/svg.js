@@ -1,5 +1,7 @@
 // Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
 
+import { labelPoints, labelColor } from "./labels.js";
+
 const R = 6378137;
 const merc = ([lon, lat]) => {
   const x = (lon * Math.PI) / 180;
@@ -78,7 +80,41 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
     parts.push(`</g>`);
   }
   parts.push(`</g>`);
+  parts.push(...svgLabels(layers, P, width, height));
   parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
   parts.push(`</svg>`);
   return parts.join("\n");
+}
+
+// Labels, horizontal, beside points and centred on areas and lines. Like the
+// map, a label that would overlap one already placed is left out, and the
+// layer with fewer labels goes first. Text width is estimated, as there is
+// no font to measure.
+const FONT_SIZE = 13;
+function svgLabels(layers, P, width, height) {
+  const placed = [];
+  const out = [];
+  const labelled = layers
+    .filter((l) => l.style.visible && l.style.labels && l.geojson)
+    .map((l) => ({ l, points: labelPoints(l.geojson) }))
+    .sort((a, b) => a.points.length - b.points.length);
+  for (const { l, points } of labelled) {
+    const texts = [];
+    for (const lp of points) {
+      const [x, y] = P(lp.coordinates);
+      const w = lp.name.length * FONT_SIZE * 0.55;
+      const h = FONT_SIZE * 1.2;
+      const dx = lp.kind === "point" ? l.style.width + 5 : -w / 2;
+      const box = [x + dx - 2, y - h / 2 - 2, x + dx + w + 2, y + h / 2 + 2];
+      if (box[2] < 0 || box[0] > width || box[3] < 0 || box[1] > height) continue;
+      if (placed.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
+      placed.push(box);
+      const anchor = lp.kind === "point" ? "start" : "middle";
+      texts.push(`<text x="${Math.round((lp.kind === "point" ? x + dx : x) * 10) / 10}" y="${y}" text-anchor="${anchor}" dominant-baseline="central">${escXml(lp.name)}</text>`);
+    }
+    if (texts.length) {
+      out.push(`<g id="${escXml(l.id)}-labels" font-family="sans-serif" font-size="${FONT_SIZE}" fill="${labelColor(l.style.color)}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">`, ...texts, `</g>`);
+    }
+  }
+  return out;
 }

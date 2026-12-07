@@ -2,6 +2,7 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
 import { searchPlaces, describePlace } from "./places.js";
 import { boxPolygon, unionBox, clipToArea } from "./area.js";
+import { labelGeoJSON, labelColor } from "./labels.js";
 import { emptySpec, describeArea, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
@@ -57,6 +58,7 @@ const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const PLAIN_STYLE = {
   version: 8,
   sources: {},
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   layers: [{ id: "background", type: "background", paint: { "background-color": "#f7f5f0" } }],
 };
 
@@ -79,8 +81,10 @@ const baseStyle = await loadBasemapStyle();
 const basemapLayers = baseStyle.layers
   .filter((l) => l.type !== "background")
   .map((l) => ({ id: l.id, visibility: l.layout?.visibility || "visible" }));
-// Our layers go under the basemap's labels so names stay readable.
+// Our layers go under the basemap's labels so names stay readable; our own
+// labels go on top, so they win where labels collide.
 const labelsBefore = baseStyle.layers.find((l) => l.type === "symbol")?.id;
+const LABEL_FONT = ["Noto Sans Regular"];
 
 const map = new maplibregl.Map({
   container: "map",
@@ -102,7 +106,7 @@ function renderMap() {
   const style = map.getStyle();
   for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
   for (const id of Object.keys(style.sources)) {
-    if (id.startsWith("u:") && !state.spec.layers.some((l) => "u:" + l.id === id)) map.removeSource(id);
+    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels`)) map.removeSource(id);
   }
   for (const l of state.spec.layers) {
     const src = "u:" + l.id;
@@ -130,6 +134,39 @@ function renderMap() {
       paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
   }
+  // Labels, above everything. Where labels collide, the layer with fewer of
+  // them wins (a few riding names over hundreds of parks): MapLibre places
+  // the topmost symbol layer first, so add those last.
+  const labelled = state.spec.layers
+    .filter((l) => l.style.labels)
+    .map((l) => ({ l, data: labelSource(state.data.get(l.id)) }))
+    .sort((a, b) => b.data.features.length - a.data.features.length);
+  for (const { l, data } of labelled) {
+    const src = `u:${l.id}:labels`;
+    if (map.getSource(src)) map.getSource(src).setData(data);
+    else map.addSource(src, { type: "geojson", data });
+    const vis = l.style.visible ? "visible" : "none";
+    const text = { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 13, "text-max-width": 8 };
+    const paint = { "text-color": labelColor(l.style.color), "text-halo-color": "#fff", "text-halo-width": 1.5 };
+    map.addLayer({
+      id: `u:${l.id}:label`, type: "symbol", source: src, filter: ["!=", ["get", "kind"], "line"],
+      layout: { ...text, visibility: vis, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.6 },
+      paint,
+    });
+    map.addLayer({
+      id: `u:${l.id}:linelabel`, type: "symbol", source: src, filter: ["==", ["get", "kind"], "line"],
+      layout: { ...text, visibility: vis, "symbol-placement": "line", "symbol-spacing": 400 },
+      paint,
+    });
+  }
+}
+
+// Label features are worked out once per loaded layer.
+const labelCache = new WeakMap();
+function labelSource(fc) {
+  if (!fc) return { type: "FeatureCollection", features: [] };
+  if (!labelCache.has(fc)) labelCache.set(fc, labelGeoJSON(fc));
+  return labelCache.get(fc);
 }
 
 // ---------- chat log ----------
@@ -492,6 +529,7 @@ function renderPanel() {
           el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
           el("label", {}, el("input", { type: "checkbox", checked: l.style.dash, onchange: upd((e) => (l.style.dash = e.target.checked)) }), " dashed"),
           el("label", {}, el("input", { type: "checkbox", checked: l.style.fill, onchange: upd((e) => (l.style.fill = e.target.checked)) }), " fill"),
+          el("label", { title: "show each feature's name" }, el("input", { type: "checkbox", checked: !!l.style.labels, onchange: upd((e) => (l.style.labels = e.target.checked)) }), " labels"),
         ),
         el("details", {}, el("summary", {}, "query"), el("pre", {}, describeQuery(l, spec.bbox))),
       )
