@@ -206,7 +206,7 @@ Example request: "parks and rivers in Guelph, rivers in bold blue"
 Example answer: {"title":"Guelph parks and rivers","places":["Guelph, Ontario, Canada"],"features":[{"phrase":"parks","osm":"leisure=park","color":"#3c896d","emphasis":"normal"},{"phrase":"rivers","osm":"waterway=river","color":"#1f5fbf","emphasis":"high"}]}`;
 
 export function parseRequest(text) {
-  return completeJSON(PARSE_SYSTEM, text, PARSE_SCHEMA);
+  return completeJSON(PARSE_SYSTEM, PROMPTS.parse.user(text), PARSE_SCHEMA);
 }
 
 // ---- 2. Follow-up message -> edits to the current spec ----
@@ -262,5 +262,16 @@ Instruction: "show it for hamilton and burlington instead"
 Answer: {"title":"","places":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"add":[],"replace":[],"remove":[],"restyle":[]}`;
 
 export function editRequest(specDescription, text) {
-  return completeJSON(EDIT_SYSTEM, `Current map:\n${specDescription}\n\nInstruction: ${text}`, EDIT_SCHEMA);
+  return completeJSON(EDIT_SYSTEM, PROMPTS.edit.user(specDescription, text), EDIT_SCHEMA);
 }
+
+// The prompts as data, for tools/bench.mjs (which replays them against a
+// local copy of the model).
+export const PROMPTS = {
+  parse: { system: PARSE_SYSTEM, schema: PARSE_SCHEMA, user: (text) => text },
+  edit: {
+    system: EDIT_SYSTEM,
+    schema: EDIT_SCHEMA,
+    user: (specDescription, text) => `Current map:\n${specDescription}\n\nInstruction: ${text}`,
+  },
+};
