@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { normalize, nameKey, parsePlace, describePlace, searchPlaces } from "../js/places.js";
+import { normalize, nameKey, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/places.js";
 
 const line = (osm, name, kind, context, bbox, q, p) => [osm, name, kind, context, bbox.join(","), q, p].join("\t");
 const FAKE = {
@@ -100,4 +100,27 @@ test("index: point-only cities are included (London, England)", async () => {
   assert.equal(london.context, "England, United Kingdom");
   const [w, s, e, n] = london.bbox;
   assert.ok(w < -0.1 && e > -0.1 && s < 51.5 && n > 51.5);
+});
+
+const KW_CENTRE = [-80.48, 43.43];
+const spot = async (text) => (await spotPlaces(text, { fetch: real, near: KW_CENTRE })).map((p) => p.name);
+
+test("spotPlaces finds places named in a message, nearby or well known", async () => {
+  assert.deepEqual(await spot("schools in Kitchener and Waterloo"), ["Kitchener", "Waterloo"]);
+  assert.deepEqual(await spot("kitchener-waterloo libraries"), ["Kitchener", "Waterloo"]);
+  assert.deepEqual(await spot("now do Cambridge"), ["Cambridge"]);
+  assert.deepEqual(await spot("roads in paris"), ["Paris"]);
+  assert.deepEqual(await spot("new hamburg parks"), ["New Hamburg"]);
+});
+
+test("spotPlaces ignores ordinary words, colours, and streets or parks named after places", async () => {
+  for (const text of ["show the parks", "bus routes and bus stops", "make the parks green", "golf courses", "show the bars on king street", "victoria park", "thanks!"]) {
+    assert.deepEqual(await spot(text), [], text);
+  }
+});
+
+test("findPlaces splits joined names", async () => {
+  const { found, missing } = await findPlaces(["Kitchener-Waterloo, Ontario, Canada", "Zzqxville"], { fetch: real, near: KW_CENTRE });
+  assert.deepEqual(found.map((p) => p.osm), ["r2062153", "r2062154"]);
+  assert.deepEqual(missing, ["Zzqxville"]);
 });

@@ -3,7 +3,7 @@
 // tests what users get however the inside changes.
 
 import { applyActions, describeSpec } from "./spec.js";
-import { findPlaces } from "./places.js";
+import { findPlaces, spotPlaces } from "./places.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -11,18 +11,23 @@ import { findPlaces } from "./places.js";
  * @param {object} o.catalog
  * @param {object} o.spec
  * @param {string} o.text  the user's message
- * @param {(mapDescription: string, text: string) => Promise<object>} o.ask  the model: returns its parsed reply
+ * @param {(mapDescription: string, text: string, placesNamed: string[]) => Promise<object>} o.ask  the model: returns its parsed reply
  * @param {number[]} [o.near]  [lon, lat] to prefer nearby places (the map centre)
  * @param {Function} [o.fetch]  for the place index
  * @returns {Promise<{reply: object, changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
  */
 export async function interpret({ catalog, spec, text, ask, near, fetch }) {
-  const reply = await ask(describeSpec(spec), text);
+  // The app finds the places the message names; the model decides what to do with them.
+  const spotted = await spotPlaces(text, { near, fetch });
+  const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
+  const reply = await ask(describeSpec(spec), text, spotted.map(label));
   const changes = applyActions(catalog, spec, reply, text);
   changes.missingPlaces = [];
   if (changes.placesChanged) {
-    // Places become place-index entries; with none found, the area is the map view.
-    const { found, missing } = await findPlaces(spec.places, { near, fetch });
+    // Places become place-index entries (the spotted ones as they are); with
+    // none found, the area is the map view.
+    const named = spec.places.map((p) => spotted.find((s) => typeof p === "string" && label(s).toLowerCase() === p.toLowerCase()) || p);
+    const { found, missing } = await findPlaces(named, { near, fetch });
     spec.places = found;
     changes.missingPlaces = missing;
   }

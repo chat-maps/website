@@ -206,25 +206,28 @@ const ACTIONS_SCHEMA = {
 };
 
 const ACTIONS_SYSTEM = `You edit a map. Reply with the places the message names and a list of actions, like function calls.
-area: each place this message names for the map to cover, as "Name, Province or State, Country". One entry per place: "Kitchener-Waterloo" is two places. [] if the message names no place; don't repeat the current area.
+area: the places this message wants the map to cover, written as in "Places named in the message". To add a place to the current area, list the current places too. [] when the message doesn't change the area.
 actions: what to do to the layers, [] if nothing. Every action has every field; use "" for text fields and "unchanged" for width and labels when they don't apply.
 - add: draw a new kind of thing. what: short English name of the thing ("grocery stores"), translated if needed. osm: OpenStreetMap tag guess as key=value pairs, | for alternatives ("shop=supermarket"). color: a hex colour that suits it, or "". labels: "on" if the user wants the names shown.
 - replace: an existing layer shows something else instead. For "replace X with Y", "swap X for Y" or "change X to Y": layer is X's id, what and osm describe Y.
 - remove: delete a layer. layer: its id.
 - style: change how a layer looks. layer: its id. color: new hex colour, or "". width: thinner, thicker, thin, normal or bold. labels: "on" or "off" shows or hides the names of its features.
 Use the layer ids shown in the current map. Only do what the message asks.
-Example. Map: no layers. Message: "libraries and bike lanes in Guelph, bike lanes in bold green"
+Example. Map: no layers. Places named in the message: Guelph, Ontario, Canada. Message: "libraries and bike lanes in Guelph, bike lanes in bold green"
 {"area":["Guelph, Ontario, Canada"],"actions":[{"op":"add","layer":"","what":"libraries","osm":"amenity=library","color":"#7b4b94","width":"unchanged","labels":"unchanged"},{"op":"add","layer":"","what":"bike lanes","osm":"highway=cycleway","color":"#2e8b57","width":"bold","labels":"unchanged"}]}
-Example. Map: area Guelph; L1 "libraries", L2 "roads". Message: "swap the roads for hiking trails and label the libraries"
+Example. Map: area Guelph; L1 "libraries", L2 "roads". Places named in the message: none. Message: "swap the roads for hiking trails and label the libraries"
 {"area":[],"actions":[{"op":"replace","layer":"L2","what":"hiking trails","osm":"highway=path","color":"","width":"unchanged","labels":"unchanged"},{"op":"style","layer":"L1","what":"","osm":"","color":"","width":"unchanged","labels":"on"}]}
-Example. Map: area Guelph; L1 "libraries". Message: "show it for hamilton and burlington"
+Example. Map: area Guelph; L1 "libraries". Places named in the message: Hamilton, Ontario, Canada; Burlington, Ontario, Canada. Message: "show it for hamilton and burlington"
 {"area":["Hamilton, Ontario, Canada","Burlington, Ontario, Canada"],"actions":[]}`;
 
-const actionsUser = (mapDescription, text) => `Current map:\n${mapDescription}\n\nMessage: ${text}`;
+// placesNamed: what the app found in the message ("Waterloo, Ontario, Canada"),
+// see spotPlaces in js/places.js.
+const actionsUser = (mapDescription, text, placesNamed = []) =>
+  `Current map:\n${mapDescription}\n\nPlaces named in the message: ${placesNamed.join("; ") || "none"}.\nMessage: ${text}`;
 
 /** @returns {Promise<{area: string[], actions: object[]}>} */
-export function requestActions(mapDescription, text) {
-  return completeJSON(ACTIONS_SYSTEM, actionsUser(mapDescription, text), ACTIONS_SCHEMA);
+export function requestActions(mapDescription, text, placesNamed) {
+  return completeJSON(ACTIONS_SYSTEM, actionsUser(mapDescription, text, placesNamed), ACTIONS_SCHEMA);
 }
 
 // The prompt as data, for tools/bench.mjs (which replays it against a local

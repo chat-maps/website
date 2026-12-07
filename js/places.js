@@ -142,3 +142,40 @@ export async function findPlaces(names, opts = {}) {
   }
   return { found, missing };
 }
+
+// Words that name a colour more often than a town ("make the parks green").
+const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray"]);
+// A name followed by one of these is a street or a feature, not a town
+// ("king street", "victoria park", "waterloo park").
+const FEATURE_WORDS = new Set(["street", "st", "road", "rd", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "way", "lane", "park", "square", "lake", "river", "creek", "trail", "school", "university", "college", "mall", "station", "hospital", "library", "church"]);
+const MAJOR_Q = 17; // qrank bucket of well-known places: Toronto, London, Paris
+const NEARBY_KM = 100;
+
+/**
+ * Places a message seems to name, found by the app alone: runs of words that
+ * are exactly a place's name, for a place near `near` or a well-known one.
+ * Shorter runs inside a longer match are skipped ("new hamburg" isn't also
+ * Hamburg). Meant as hints for the model, which decides what to do with them.
+ * @param {string} text
+ * @param {object} opts  as for searchPlaces; `near` should be the map centre
+ * @returns {Promise<object[]>} place-index entries, in the order named
+ */
+export async function spotPlaces(text, opts = {}) {
+  const words = normalize(text).split(" ").filter(Boolean);
+  const taken = new Set();
+  const hits = [];
+  for (let n = Math.min(4, words.length); n >= 1; n--) {
+    for (let i = 0; i + n <= words.length; i++) {
+      if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;
+      const run = words.slice(i, i + n).join(" ");
+      if (n === 1 && (COLOUR_WORDS.has(run) || run.length < 3)) continue;
+      const [hit] = await searchPlaces(run, { ...opts, limit: 1 });
+      if (!hit || normalize(hit.name) !== run || FEATURE_WORDS.has(words[i + n])) continue;
+      const nearby = opts.near && distanceKm(opts.near, hit.bbox) < NEARBY_KM;
+      if (!nearby && hit.q < MAJOR_Q) continue;
+      for (let k = 0; k < n; k++) taken.add(i + k);
+      if (!hits.some((h) => h.p.osm === hit.osm)) hits.push({ i, p: hit });
+    }
+  }
+  return hits.sort((a, b) => a.i - b.i).map((h) => h.p);
+}
