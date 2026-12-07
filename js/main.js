@@ -1,7 +1,7 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
-import { emptySpec, specFromParse, applyEdits, describeSpec, setConcept, featureToLayer, syncCounter } from "./spec.js";
+import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter } from "./spec.js";
 import { MODELS, webgpuStatus, loadModel, isLoaded, parseRequest, editRequest } from "./llm.js";
 import { buildSVG } from "./svg.js";
 
@@ -198,10 +198,9 @@ async function onSend() {
     if (!state.spec.layers.length) {
       const t0 = performance.now();
       const parsed = await parseRequest(text);
-      say("sys", `Interpreted in ${((performance.now() - t0) / 1000).toFixed(1)}s: ${parsed.features.map((f) => `"${f.phrase}" (${f.osm})`).join(", ")} in ${parsed.places.join("; ") || "current view"}`);
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
       state.spec = specFromParse(state.catalog, parsed);
-      const dropped = parsed.features.length - state.spec.layers.length;
-      if (dropped > 0) say("sys", `${dropped} feature(s) didn't match any OSM concept; try rephrasing or add them manually.`);
+      say("sys", `Interpreted in ${secs}s:\n${describeInterpretation(parsed, state.spec)}`);
       renderPanel();
       await refetchAll();
     } else {
@@ -307,6 +306,7 @@ async function manualAdd() {
   const l = featureToLayer(state.catalog, { phrase, osm: tagGuess }, state.spec.layers.length);
   if (!l) return say("sys", `No OSM concept matched "${phrase}". Try different words or key=value tags.`);
   $("#addphrase").value = "";
+  say("sys", `Added ${describeLayer(l)}`);
   state.spec.layers.push(l);
   renderPanel();
   if (await resolveArea()) await fetchLayers([l.id]);

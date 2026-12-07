@@ -1,7 +1,7 @@
 // The "map spec" is the single source of truth: places/bbox + an ordered list of layers,
 // each with an OSM tag query and a style. The LLM only ever proposes changes to it.
 
-import { resolveFeature, elementTypesFor } from "./catalog.js";
+import { resolveFeature, elementTypesFor, formatTags } from "./catalog.js";
 
 export const PALETTE = ["#d1495b", "#2e86ab", "#3c896d", "#edae49", "#7b4b94", "#e07a3f", "#4f5d75", "#00798c"];
 
@@ -86,7 +86,9 @@ export function applyEdits(catalog, spec, edits) {
     if (l) {
       spec.layers.push(l);
       changes.refetch.add(l.id);
-      changes.notes.push(`added ${l.id} (${l.conceptName})`);
+      changes.notes.push(`added ${l.id}: ${describeLayer(l)}`);
+    } else if (f.phrase) {
+      changes.notes.push(`couldn't match "${f.phrase}" to any OSM concept`);
     }
   }
   return changes;
@@ -101,6 +103,23 @@ export function specFromParse(catalog, parsed) {
     if (l) spec.layers.push(l);
   });
   return spec;
+}
+
+// What a layer actually queries: "roads" → All roads (highway=motorway|trunk|primary|…)
+export function describeLayer(layer) {
+  return `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags)})`;
+}
+
+// Report how the model's parsed request was interpreted: the concept each
+// phrase resolved to, not the model's raw tag guess (which the catalog may
+// have overridden), plus the phrases that matched nothing.
+export function describeInterpretation(parsed, spec) {
+  const labels = new Set(spec.layers.map((l) => l.label));
+  const lines = spec.layers.map((l) => `• ${describeLayer(l)}`);
+  const unmatched = (parsed.features || []).filter((f) => f.phrase && !labels.has(f.phrase)).map((f) => `"${f.phrase}"`);
+  if (unmatched.length) lines.push(`• no OSM concept found for ${unmatched.join(", ")}; try rephrasing or add them manually`);
+  lines.push(`Area: ${spec.places.join("; ") || "current view"}`);
+  return lines.join("\n");
 }
 
 // Compact description of the spec for the LLM's edit prompt

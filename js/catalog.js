@@ -43,19 +43,38 @@ export function tokenize(s) {
 }
 
 // "boundary=administrative admin_level=8 route=bus|tram" -> {boundary:"administrative", admin_level:"8", route:["bus","tram"]}
+// A "|" piece that is itself key=value starts a new tag: "route=a|type=b" -> {route:"a", type:"b"}.
 export function parseTagGuess(str) {
   const tags = {};
   if (!str) return tags;
+  const add = (k, v) => {
+    const cur = tags[k];
+    if (cur === undefined) tags[k] = v;
+    else tags[k] = [...new Set([].concat(cur, v))];
+  };
   const parts = String(str).replace(/["'`\[\]]/g, " ").split(/[\s,;&]+/);
   for (const p of parts) {
-    const m = p.match(/^([a-z0-9_:]+)=(.+)$/i);
-    if (!m) continue;
-    const k = m[1].toLowerCase();
-    const vals = m[2].split("|").map((v) => v.trim()).filter(Boolean);
-    if (!vals.length) continue;
-    tags[k] = vals.length === 1 ? vals[0] : vals;
+    let key = null;
+    for (const piece of p.split("|")) {
+      const m = piece.match(/^([a-z0-9_:]+)=(.*)$/i);
+      if (m) key = m[1].toLowerCase();
+      const v = (m ? m[2] : piece).trim();
+      if (key && v) add(key, v);
+    }
   }
   return tags;
+}
+
+// {highway:["motorway","trunk",...], name:"*"} -> "highway=motorway|trunk|primary|… name"
+export function formatTags(tags, maxValues = 3) {
+  return Object.entries(tags)
+    .map(([k, v]) => {
+      if (v === "*") return k;
+      const vals = Array.isArray(v) ? v : [v];
+      const shown = vals.slice(0, maxValues).join("|");
+      return `${k}=${shown}${vals.length > maxValues ? "|…" : ""}`;
+    })
+    .join(" ");
 }
 
 const asSet = (v) => new Set(Array.isArray(v) ? v : [v]);
