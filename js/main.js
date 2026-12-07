@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
 import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter } from "./spec.js";
-import { MODELS, webgpuStatus, loadModel, isLoaded, loadedModel, onModelReply, parseRequest, editRequest } from "./llm.js";
+import { MODELS, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, parseRequest, editRequest } from "./llm.js";
 import { logEvent, setContext, captureErrors, formatLog } from "./sessionlog.js";
 import { buildSVG } from "./svg.js";
 
@@ -365,6 +365,20 @@ function newMap() {
 }
 
 // ---------- boot ----------
+// ---------- model choice ----------
+// Mark downloaded models in the picker and select the largest of them, so a
+// reload doesn't default to a model that would need downloading.
+async function preferCachedModel(f16) {
+  const cached = await cachedModels(f16);
+  for (const opt of $("#model").options) {
+    const m = MODELS.find((x) => x.id === opt.value);
+    opt.textContent = cached.has(opt.value) ? `${m.label} ✓ downloaded` : m.label;
+  }
+  const best = largestModel(cached);
+  if (best) $("#model").value = best;
+  setContext("cached models", [...cached].join(", ") || "none");
+}
+
 // ---------- session log ----------
 async function copySessionLog() {
   const text = formatLog({ spec: state.spec });
@@ -402,6 +416,7 @@ async function boot() {
     logEvent("model", `${model}, ${(ms / 1000).toFixed(1)}s, input: ${JSON.stringify(input)}\nraw reply:\n${raw}`));
 
   const gpu = await webgpuStatus();
+  if (gpu.ok) await preferCachedModel(gpu.f16);
   setContext("gpu", gpu.ok ? `${gpu.gpu || "unknown"}${gpu.f16 ? ", shader-f16" : ", no shader-f16"}` : `unavailable: ${gpu.reason}`);
   say("sys", gpu.ok
     ? `WebGPU available${gpu.gpu ? ` (${gpu.gpu})` : ""}. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use.`

@@ -57,7 +57,7 @@ export async function webgpuStatus() {
 export async function loadModel(baseId, onProgress) {
   const gpu = await webgpuStatus();
   if (!gpu.ok) throw new Error(gpu.reason);
-  const fullId = `${baseId}-${gpu.f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
+  const fullId = modelVariant(baseId, gpu.f16);
   if (engine && loadedId === fullId) return engine;
   webllm = webllm || (await import(WEBLLM_URL));
   if (engine) await engine.unload();
@@ -66,6 +66,49 @@ export async function loadModel(baseId, onProgress) {
   });
   loadedId = fullId;
   return engine;
+}
+
+// The prebuilt WebLLM model to use for a base model on this GPU.
+export const modelVariant = (baseId, f16) => `${baseId}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
+
+// WebLLM keeps model weights in this Cache Storage bucket by default.
+const MODEL_CACHE = "webllm/model";
+
+/**
+ * Base model IDs (from MODELS) whose weights for this GPU are fully in the
+ * browser cache: ndarray-cache.json plus every shard it lists. A partial
+ * download doesn't count. Reads the cache directly, without loading WebLLM.
+ */
+export async function cachedModels(f16, cacheStorage = globalThis.caches) {
+  const found = new Set();
+  if (!cacheStorage) return found;
+  let cache;
+  try {
+    if (!(await cacheStorage.has(MODEL_CACHE))) return found;
+    cache = await cacheStorage.open(MODEL_CACHE);
+  } catch {
+    return found; // e.g. storage blocked
+  }
+  const urls = (await cache.keys()).map((r) => r.url);
+  for (const m of MODELS) {
+    const id = modelVariant(m.id, f16);
+    const index = urls.find((u) => u.includes(`/${id}/`) && u.endsWith("/ndarray-cache.json"));
+    if (!index) continue;
+    try {
+      const { records = [] } = await (await cache.match(index)).json();
+      const base = index.slice(0, -"ndarray-cache.json".length);
+      const have = new Set(urls);
+      if (records.length && records.every((r) => have.has(new URL(r.dataPath, base).href))) found.add(m.id);
+    } catch {
+      // unreadable index: treat as not cached
+    }
+  }
+  return found;
+}
+
+/** The largest model (by memory needed) among `ids`, or null. */
+export function largestModel(ids) {
+  return MODELS.filter((m) => ids.has(m.id)).sort((a, b) => b.vram - a.vram)[0]?.id ?? null;
 }
 
 export const isLoaded = () => !!engine;

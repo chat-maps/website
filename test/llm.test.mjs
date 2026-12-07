@@ -20,3 +20,41 @@ test("parseModelJSON takes the JSON object out of surrounding text", () => {
 test("parseModelJSON rejects text without JSON", () => {
   assert.throws(() => parseModelJSON("<think></think> sorry"), /invalid JSON/);
 });
+
+// ---- cached-model detection ----
+import { cachedModels, largestModel } from "../js/llm.js";
+
+const HF = (id) => `https://huggingface.co/mlc-ai/${id}/resolve/main/`;
+
+function fakeCaches(files) {
+  const cache = {
+    keys: async () => Object.keys(files).map((url) => ({ url })),
+    match: async (url) => (url in files ? new Response(JSON.stringify(files[url])) : undefined),
+  };
+  return { has: async (name) => name === "webllm/model", open: async () => cache };
+}
+
+function model(id, shards, { missing = [] } = {}) {
+  const files = { [HF(id) + "ndarray-cache.json"]: { records: shards.map((s) => ({ dataPath: s })) } };
+  for (const s of shards) if (!missing.includes(s)) files[HF(id) + s] = "bytes";
+  return files;
+}
+
+test("cachedModels finds complete downloads for this GPU's variant only", async () => {
+  const caches = fakeCaches({
+    ...model("Qwen3-1.7B-q4f16_1-MLC", ["params_shard_0.bin", "params_shard_1.bin"]),
+    ...model("Qwen3-0.6B-q4f16_1-MLC", ["params_shard_0.bin"]),
+    ...model("Qwen3-4B-q4f16_1-MLC", ["params_shard_0.bin", "params_shard_1.bin"], { missing: ["params_shard_1.bin"] }),
+    ...model("Qwen3-8B-q4f32_1-MLC", ["params_shard_0.bin"]),
+  });
+  const f16 = await cachedModels(true, caches);
+  assert.deepEqual([...f16].sort(), ["Qwen3-0.6B", "Qwen3-1.7B"]); // 4B is partial, 8B is the f32 variant
+  assert.equal(largestModel(f16), "Qwen3-1.7B");
+  assert.deepEqual([...(await cachedModels(false, caches))], ["Qwen3-8B"]);
+});
+
+test("cachedModels copes with no cache", async () => {
+  assert.equal((await cachedModels(true, undefined)).size, 0);
+  assert.equal((await cachedModels(true, { has: async () => false })).size, 0);
+  assert.equal(largestModel(new Set()), null);
+});
