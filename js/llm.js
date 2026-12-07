@@ -198,7 +198,7 @@ const PARSE_SYSTEM = `You convert a request for a custom map into JSON.
 - title: a short map title.
 - places: the specific places the map covers, each as "Name, Province or State, Country". Split combined names into separate municipalities (e.g. "Minneapolis-Saint Paul" -> "Minneapolis, Minnesota, USA" and "Saint Paul, Minnesota, USA").
 - features: each distinct kind of thing to draw.
-  - phrase: the user's own words for it.
+  - phrase: a short English name for it (translate it if the request isn't in English).
   - osm: your best guess at OpenStreetMap tags, as key=value pairs separated by spaces; use | for alternatives (e.g. "type=route route=bus|tram").
   - color: a hex colour suited to the feature; distinct features get distinct colours.
   - emphasis: low, normal or high.
@@ -217,6 +217,15 @@ const EDIT_SCHEMA = {
     title: { type: "string" },
     places: { type: "array", items: { type: "string" }, maxItems: 6 },
     add: { type: "array", items: FEATURE, maxItems: 6 },
+    replace: {
+      type: "array",
+      maxItems: 6,
+      items: {
+        type: "object",
+        properties: { layer: { type: "string" }, phrase: { type: "string" }, osm: { type: "string" } },
+        required: ["layer", "phrase", "osm"],
+      },
+    },
     remove: { type: "array", items: { type: "string" }, maxItems: 10 },
     restyle: {
       type: "array",
@@ -234,16 +243,20 @@ const EDIT_SCHEMA = {
       },
     },
   },
-  required: ["title", "places", "add", "remove", "restyle"],
+  required: ["title", "places", "add", "replace", "remove", "restyle"],
 };
 
 const EDIT_SYSTEM = `You edit an existing custom map. You are given the current map and an instruction. Reply with JSON describing only the changes:
 - title: new title, or "" to keep it.
 - places: new list of places ("Name, Province or State, Country") only if the user changes the area, otherwise [].
-- add: new kinds of things to draw (phrase, osm tag guess as key=value pairs, hex color, emphasis).
-- remove: ids of layers to delete (e.g. "L2").
+- add: new kinds of things to draw (short English phrase, osm tag guess as key=value pairs, hex color, emphasis).
+- replace: layers that should show something else instead, keeping their style: layer id, short English phrase for the new thing, osm tag guess. Use this when the user says replace, swap, instead or change X to Y.
+- remove: ids of layers to delete (e.g. "L2"). Never list a layer here that is in replace.
 - restyle: changes to existing layers by id. Use color "" and width 0 to leave them unchanged. Width is in pixels (1 thin, 2 normal, 4 bold).
-Leave arrays empty when nothing of that kind changes.`;
+Leave arrays empty when nothing of that kind changes.
+Example map: layers: - L1: "parks" = Parks; - L2: "roads" = All roads
+Example instruction: "swap the roads for cycle paths and make the parks green"
+Example answer: {"title":"","places":[],"add":[],"replace":[{"layer":"L2","phrase":"cycle paths","osm":"highway=cycleway"}],"remove":[],"restyle":[{"layer":"L1","color":"#2e8b57","width":0,"dash":"unchanged","visible":"unchanged"}]}`;
 
 export function editRequest(specDescription, text) {
   return completeJSON(EDIT_SYSTEM, `Current map:\n${specDescription}\n\nInstruction: ${text}`, EDIT_SCHEMA);

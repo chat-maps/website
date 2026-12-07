@@ -96,17 +96,50 @@ export function applyAlternative(catalog, layer, alt) {
   return alt.conceptId ? setConcept(catalog, layer, alt.conceptId) : setCustomTags(layer, alt.tags);
 }
 
+// Place names as a clean list: the model sometimes packs several into one
+// string ("Kitchener, Ontario, Canada; Waterloo, Ontario, Canada").
+export function normalizePlaces(places) {
+  return (places || []).flatMap((p) => String(p).split(";")).map((p) => p.trim()).filter(Boolean);
+}
+
+const samePlaces = (a, b) => {
+  const key = (list) => JSON.stringify(list.map((p) => p.toLowerCase().replace(/\s+/g, " ")).sort());
+  return key(a) === key(b);
+};
+
 // Apply the LLM's structured edit object to the spec. Returns a list of what changed.
 export function applyEdits(catalog, spec, edits) {
   const changes = { placesChanged: false, refetch: new Set(), notes: [] };
   if (edits.title) spec.title = edits.title;
-  if (Array.isArray(edits.places) && edits.places.length) {
-    spec.places = edits.places;
+  // The model often repeats the current places instead of leaving the list empty.
+  const places = normalizePlaces(edits.places);
+  if (places.length && !samePlaces(places, spec.places)) {
+    spec.places = places;
     spec.bbox = null;
     changes.placesChanged = true;
-    changes.notes.push(`area → ${edits.places.join("; ")}`);
+    changes.notes.push(`area → ${places.join("; ")}`);
+  }
+  // Swap what a layer shows, keeping its id and style.
+  const replaced = new Set();
+  for (const r of edits.replace || []) {
+    const l = spec.layers.find((x) => x.id === r.layer);
+    if (!l || !r.phrase) continue;
+    const n = featureToLayer(catalog, { phrase: r.phrase, osm: r.osm }, 0);
+    if (!n) {
+      changes.notes.push(`couldn't match "${r.phrase}" to any OSM concept, so ${l.id} is unchanged`);
+      replaced.add(l.id); // don't let a paired "remove" delete it either
+      continue;
+    }
+    for (const k of ["label", "conceptId", "conceptName", "candidates", "tags", "types", "guess", "match"]) l[k] = n[k];
+    if (!n.match) delete l.match;
+    l.style.dash = n.style.dash;
+    l.style.fill = n.style.fill;
+    replaced.add(l.id);
+    changes.refetch.add(l.id);
+    changes.notes.push(`replaced ${l.id} with ${describeLayer(l)}`);
   }
   for (const id of edits.remove || []) {
+    if (replaced.has(id)) continue; // models sometimes list a replaced layer here too
     const before = spec.layers.length;
     spec.layers = spec.layers.filter((l) => l.id !== id);
     if (spec.layers.length < before) changes.notes.push(`removed ${id}`);
@@ -138,7 +171,7 @@ export function applyEdits(catalog, spec, edits) {
 export function specFromParse(catalog, parsed) {
   const spec = emptySpec();
   spec.title = parsed.title || "Untitled map";
-  spec.places = (parsed.places || []).filter(Boolean);
+  spec.places = normalizePlaces(parsed.places);
   (parsed.features || []).forEach((f, i) => {
     const l = featureToLayer(catalog, f, i);
     if (l) spec.layers.push(l);
@@ -166,7 +199,7 @@ export function describeInterpretation(parsed, spec) {
 
 // Compact description of the spec for the LLM's edit prompt
 export function describeSpec(spec) {
-  const lines = [`title: ${spec.title}`, `places: ${spec.places.join("; ") || "(none)"}`, "layers:"];
+  const lines = [`title: ${spec.title}`, `places: ${JSON.stringify(spec.places)}`, "layers:"];
   for (const l of spec.layers) {
     lines.push(
       `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}, width ${l.style.width}, ${l.style.dash ? "dashed" : "solid"}${l.style.visible ? "" : ", hidden"}`

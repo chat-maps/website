@@ -36,7 +36,7 @@ export function stem(w) {
 export function tokenize(s) {
   return String(s)
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ") // any script, so non-English words count as unmatched rather than vanishing
     .split(" ")
     .filter((w) => w && !STOP.has(w))
     .map(stem);

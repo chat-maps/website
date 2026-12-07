@@ -149,3 +149,36 @@ test("alternatives, and picking one or a concept clears the warning", () => {
   setConcept(without, l2, "x/admin/8");
   assert.equal(isUnsure(l2), false);
 });
+
+test("non-English words are kept, so they count as unmatched", () => {
+  // Japanese for "electoral districts": these words used to vanish entirely.
+  const r = resolveFeature(catalog, "選挙区", "boundary=administrative type=electoral");
+  assert.equal(r?.match?.sure ?? false, false);
+});
+
+test("applyEdits: replace keeps id and style; repeated places aren't a change", () => {
+  const spec = specFromParse(catalog, {
+    title: "KW",
+    places: ["Kitchener, Ontario, Canada; Waterloo, Ontario, Canada"],
+    features: [{ phrase: "regional boundaries", osm: "boundary=administrative admin_level=6", color: "#4a90e2", emphasis: "normal" }],
+  });
+  assert.deepEqual(spec.places, ["Kitchener, Ontario, Canada", "Waterloo, Ontario, Canada"]);
+  spec.bbox = [0, 0, 1, 1];
+  const ch = applyEdits(catalog, spec, {
+    title: "",
+    places: ["Kitchener, Ontario, Canada; Waterloo, Ontario, Canada"],
+    add: [],
+    replace: [{ layer: "L1", phrase: "electoral boundaries", osm: "boundary=political" }].map((r) => ({ ...r, layer: spec.layers[0].id })),
+    remove: [spec.layers[0].id],
+    restyle: [],
+  });
+  assert.equal(ch.placesChanged, false);
+  assert.deepEqual(spec.bbox, [0, 0, 1, 1]);
+  assert.equal(spec.layers.length, 1);
+  const l = spec.layers[0];
+  assert.deepEqual(l.tags, { boundary: "political" });
+  assert.equal(l.label, "electoral boundaries");
+  assert.equal(l.style.color, "#4a90e2");
+  assert.ok(ch.refetch.has(l.id));
+  assert.match(ch.notes.join("\n"), /replaced L\d+ with "electoral boundaries" → Electoral districts/);
+});
