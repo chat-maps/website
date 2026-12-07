@@ -12,5 +12,8 @@
     "@mlc-ai/web-llm": "^0.2.89",
     "@openstreetmap/id-tagging-schema": "^7.3.0"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@duckdb/node-api": "^2.0.1-r.1"
+  }
 }
