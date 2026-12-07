@@ -34,6 +34,8 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
 - `tools/bench.mjs`, `tools/bench-cases.mjs`: ~100 test requests run through
   `interpret` against a local copy of the model, each checked on the
   resulting map; scores by category. See the top of `bench.mjs` to run it.
+- `js/colors.js`: Tailwind's colour palette: default layer colours and colour
+  names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
 
 ## License
@@ -44,4 +46,5 @@ GeoDesk's AGPL-3.0 source.
 Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
 iD's tagging schema (ISC). The place index in `data/places/` is ODbL, derived
 from © OpenStreetMap contributors via Overture Maps Foundation (only fields
-Overture attributes to OpenStreetMap), ranked with Wikidata QRank (CC0).
+Overture attributes to OpenStreetMap), ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
+(MIT, © Tailwind Labs Inc.).

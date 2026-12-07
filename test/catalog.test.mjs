@@ -89,7 +89,7 @@ test("describeSpec gives the model ids, labels and the area, not style details t
   applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" })] });
   const text = describeSpec(spec);
   assert.match(text, /area: Kitchener \(Ontario, Canada\)/);
-  assert.match(text, /- L\d+: "parks" = Parks; color #/);
+  assert.match(text, /- L\d+: "parks" = Parks; color red$/m);
   assert.doesNotMatch(text, /width|dashed/);
 });
 
@@ -214,12 +214,12 @@ test("unknown layer ids are reported, not guessed", () => {
 test("style: colour, relative width and labels", () => {
   const spec = kwMap();
   const [, parks] = spec.layers;
-  const ch = applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, color: "#ff0000", width: "thicker", labels: "on" })] });
-  assert.equal(parks.style.color, "#ff0000");
+  const ch = applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, color: "dark green", width: "thicker", labels: "on" })] });
+  assert.equal(parks.style.color, "#166534");
   assert.ok(parks.style.width > 2);
   assert.equal(parks.style.labels, true);
   assert.equal(ch.refetch.size, 0);
-  assert.match(ch.notes[0], /colour #ff0000, width \d+(\.5)?, labels on/);
+  assert.match(ch.notes[0], /colour dark green, width \d+(\.5)?, labels on/);
   applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, width: "thin", labels: "off" })] });
   assert.equal(parks.style.width, 1);
   assert.equal(parks.style.labels, false);
@@ -239,4 +239,21 @@ test("area: new places replace the old; template text and packed lists are clean
   assert.equal(spec.bbox, null);
   ch = applyActions(catalog, spec, { area: ["Canada, Province or State, Country"], actions: [] });
   assert.equal(ch.placesChanged, false);
+});
+
+test("colour names the app doesn't know are reported and ignored", () => {
+  const spec = kwMap();
+  const [, parks] = spec.layers;
+  const before = parks.style.color;
+  const ch = applyActions(catalog, spec, { area: [], actions: [act("style", { layer: parks.id, color: "burgundy" })] });
+  assert.equal(parks.style.color, before);
+  assert.match(ch.notes.join("\n"), /didn't recognise the colour "burgundy"/);
+});
+
+test("an add for what the map already shows is skipped", () => {
+  const spec = kwMap();
+  const ch = applyActions(catalog, spec, { area: ["Cambridge, Ontario, Canada"], actions: [act("add", { what: "parks", osm: "leisure=park" })] }, "now do Cambridge");
+  assert.equal(spec.layers.length, 2);
+  assert.ok(ch.placesChanged);
+  assert.match(ch.notes.join("\n"), /L\d+ already shows Parks/);
 });

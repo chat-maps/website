@@ -2,8 +2,8 @@
 // each with an OSM tag query and a style. The model only proposes actions on it.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
+import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
-export const PALETTE = ["#d1495b", "#2e86ab", "#3c896d", "#edae49", "#7b4b94", "#e07a3f", "#4f5d75", "#00798c"];
 
 let counter = 0;
 export const newLayerId = () => `L${++counter}`;
@@ -25,7 +25,6 @@ export function emptySpec() {
 export const placeName = (p) => (typeof p === "string" ? p : p.name);
 export const describeArea = (spec) => spec.places.map(placeName).join(" + ") || "the map view";
 
-const isHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 
 export function featureToLayer(catalog, feature, index) {
   const r = resolveFeature(catalog, feature.phrase || "", feature.osm || "");
@@ -45,7 +44,7 @@ export function featureToLayer(catalog, feature, index) {
     // { sure, reasons }; dropped once the user picks or accepts a concept.
     match: r.match,
     style: {
-      color: isHex(feature.color) ? feature.color : PALETTE[index % PALETTE.length],
+      color: resolveColor(feature.color) || DEFAULT_COLORS[index % DEFAULT_COLORS.length],
       width: 2,
       dash: isBoundary,
       fill: !isBoundary,
@@ -142,9 +141,14 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const missing = (a) => ch.notes.push(`ignored a "${a.op}" for ${a.layer ? `layer "${a.layer}", which doesn't exist` : "no layer"}`);
   // The model sometimes replaces a layer when asked to add one.
   const saysAdd = /\b(add|also|plus)\b/i.test(request) && !/\b(replace|instead|swap|change)\b/i.test(request);
+  const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
     const l = featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, spec.layers.length);
     if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words, or add it under Manual controls`);
+    // The model sometimes adds again what the map already shows.
+    const same = spec.layers.find((x) => JSON.stringify(x.tags) === JSON.stringify(l.tags));
+    if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
+    unknownColor(a);
     if (WIDTH_TO[a.width]) l.style.width = WIDTH_TO[a.width](l.style.width);
     if (a.labels === "on") l.style.labels = true;
     spec.layers.push(l);
@@ -199,7 +203,9 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
           break;
         }
         const what = [];
-        if (isHex(a.color) && a.color.toLowerCase() !== l.style.color.toLowerCase()) what.push(`colour ${(l.style.color = a.color)}`);
+        const color = resolveColor(a.color);
+        unknownColor(a);
+        if (color && color !== l.style.color.toLowerCase()) what.push(`colour ${colorName((l.style.color = color))}`);
         if (WIDTH_TO[a.width]) what.push(`width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
         if (a.labels === "on" || a.labels === "off") {
           l.style.labels = a.labels === "on";
@@ -239,7 +245,7 @@ export function describeSpec(spec) {
   else lines.push("layers:");
   for (const l of spec.layers) {
     lines.push(
-      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${l.style.color}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}`
+      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${colorName(l.style.color)}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}`
     );
   }
   return lines.join("\n");
