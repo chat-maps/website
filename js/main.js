@@ -2,7 +2,8 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, describeQuery } from "./data.js";
 import { geocodePlaces } from "./geocode.js";
 import { emptySpec, specFromParse, applyEdits, describeSpec, describeInterpretation, describeLayer, setConcept, featureToLayer, syncCounter } from "./spec.js";
-import { MODELS, webgpuStatus, loadModel, isLoaded, parseRequest, editRequest } from "./llm.js";
+import { MODELS, webgpuStatus, loadModel, isLoaded, loadedModel, onModelReply, parseRequest, editRequest } from "./llm.js";
+import { logEvent, setContext, captureErrors, formatLog } from "./sessionlog.js";
 import { buildSVG } from "./svg.js";
 
 const $ = (s) => document.querySelector(s);
@@ -37,6 +38,7 @@ const PLAIN_STYLE = {
   layers: [{ id: "background", type: "background", paint: { "background-color": "#f7f5f0" } }],
 };
 
+let basemapError = null;
 async function loadBasemapStyle() {
   try {
     const res = await fetch(BASEMAP_STYLE_URL, { signal: AbortSignal.timeout(8000) });
@@ -44,6 +46,7 @@ async function loadBasemapStyle() {
     return await res.json();
   } catch (err) {
     console.warn("Basemap unavailable, using a plain background:", err);
+    basemapError = err.message;
     return PLAIN_STYLE;
   }
 }
@@ -108,6 +111,7 @@ function renderMap() {
 
 // ---------- chat log ----------
 function say(who, text) {
+  logEvent(who === "user" ? "user" : "app", text);
   const log = $("#log");
   const m = el("div", { class: `msg ${who}` }, text);
   log.append(m);
@@ -152,11 +156,14 @@ async function fetchLayers(ids) {
     try {
       const mb = (b) => (b / 1e6).toFixed(1);
       const onProgress = (p) => setBusy(true, `Reading ${l.conceptName}: tile ${p.done}/${p.total} (${mb(p.bytes)} MB)…`);
-      const { geojson } = await fetchLayer(l, spec.bbox, { onProgress });
+      const t0 = performance.now();
+      const { geojson, stats } = await fetchLayer(l, spec.bbox, { onProgress });
       state.data.set(id, geojson);
       state.status.set(id, `${geojson.features.length} features`);
+      logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${geojson.features.length} features in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
     } catch (err) {
       state.status.set(id, "error");
+      logEvent("error", err.stack || err.message);
       say("sys", `${l.id} (${l.conceptName}): ${err.message}`);
     }
     renderMap();
@@ -184,6 +191,8 @@ async function ensureModel() {
     setBusy(true, "Loading model…");
   });
   m.textContent = "Model loaded.";
+  setContext("model", loadedModel());
+  logEvent("app", `Model loaded: ${loadedModel()}`);
   return true;
 }
 
@@ -215,6 +224,7 @@ async function onSend() {
     }
   } catch (err) {
     console.error(err);
+    logEvent("error", err.stack || err.message);
     say("sys", `Error: ${err.message}`);
   } finally {
     setBusy(false);
@@ -355,6 +365,18 @@ function newMap() {
 }
 
 // ---------- boot ----------
+// ---------- session log ----------
+async function copySessionLog() {
+  const text = formatLog({ spec: state.spec });
+  try {
+    await navigator.clipboard.writeText(text);
+    setBusy(false, "Session log copied to the clipboard.");
+  } catch {
+    download(`chat-map-log-${new Date().toISOString().replace(/[:.]/g, "-")}.txt`, text, "text/plain");
+    setBusy(false, "Couldn't use the clipboard, so the session log was downloaded instead.");
+  }
+}
+
 async function boot() {
   for (const m of MODELS) $("#model").append(el("option", { value: m.id }, m.label));
   $("#send").onclick = onSend;
@@ -370,8 +392,17 @@ async function boot() {
   $("#applyspec").onclick = applySpecJSON;
   $("#title").onchange = (e) => (state.spec.title = e.target.value);
   $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
+  $("#copylog").onclick = copySessionLog;
+
+  captureErrors();
+  setContext("page", location.href);
+  setContext("browser", navigator.userAgent);
+  setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
+  onModelReply(({ model, input, raw, ms }) =>
+    logEvent("model", `${model}, ${(ms / 1000).toFixed(1)}s, input: ${JSON.stringify(input)}\nraw reply:\n${raw}`));
 
   const gpu = await webgpuStatus();
+  setContext("gpu", gpu.ok ? `${gpu.gpu || "unknown"}${gpu.f16 ? ", shader-f16" : ", no shader-f16"}` : `unavailable: ${gpu.reason}`);
   say("sys", gpu.ok
     ? `WebGPU available${gpu.gpu ? ` (${gpu.gpu})` : ""}. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use.`
     : `${gpu.reason} Chat needs a hardware GPU through WebGPU (recent Chrome/Edge). Manual controls below still work.`);

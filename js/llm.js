@@ -69,9 +69,18 @@ export async function loadModel(baseId, onProgress) {
 }
 
 export const isLoaded = () => !!engine;
+export const loadedModel = () => loadedId;
+
+// Optional observer for every raw model reply (before parsing), so callers
+// can log what the model actually said: fn({ model, input, raw, ms }).
+let replyObserver = null;
+export function onModelReply(fn) {
+  replyObserver = fn;
+}
 
 async function completeJSON(system, user, schema) {
   if (!engine) throw new Error("Model not loaded");
+  const t0 = performance.now();
   const reply = await engine.chat.completions.create({
     messages: [
       { role: "system", content: system },
@@ -82,7 +91,9 @@ async function completeJSON(system, user, schema) {
     response_format: { type: "json_object", schema: JSON.stringify(schema) },
     extra_body: { enable_thinking: false },
   });
-  return parseModelJSON(reply.choices[0].message.content);
+  const raw = reply.choices[0].message.content;
+  replyObserver?.({ model: loadedId, input: user, raw, ms: performance.now() - t0 });
+  return parseModelJSON(raw);
 }
 
 // Qwen3 can emit a (usually empty) <think>…</think> block before its answer
