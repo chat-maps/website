@@ -176,7 +176,7 @@ const NOT_THINGS = new Set(["red", "orange", "yellow", "green", "blue", "purple"
  * that are exactly a concept's name or one of its terms ("bus routes",
  * "grocery stores"). A single word counts only as a concept's own name.
  * Meant as hints for the model, which decides what to do with them.
- * @returns {{words: string, concept: object}[]} in the order named
+ * @returns {{i: number, n: number, words: string, concept: object}[]} in the order named; i and n: which words (split as here)
  */
 export function spotThings(catalog, text) {
   const words = String(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -193,10 +193,10 @@ export function spotThings(catalog, text) {
       if (!c && toks.length > 1) c = catalog.concepts.find((c) => c._termNorms.has(norm));
       if (!c || (toks.length === 1 && (NOT_THINGS.has(norm) || GENERIC.has(norm)))) continue;
       for (let k = 0; k < n; k++) taken.add(i + k);
-      if (!hits.some((h) => h.concept === c)) hits.push({ i, words: words.slice(i, i + n).join(" "), concept: c });
+      if (!hits.some((h) => h.concept === c)) hits.push({ i, n, words: words.slice(i, i + n).join(" "), concept: c });
     }
   }
-  return hits.sort((a, b) => a.i - b.i).map(({ words, concept }) => ({ words, concept }));
+  return hits.sort((a, b) => a.i - b.i);
 }
 
 // Tags a guess often carries that don't change what's selected.

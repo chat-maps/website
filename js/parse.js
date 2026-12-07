@@ -1,0 +1,213 @@
+// A rule-based reader for short map requests ("parks and schools in Guelph",
+// "make the bus routes thicker", "remove the schools"). It turns a message
+// into the same {area, actions} reply the model gives, or returns null when
+// any word of it is unaccounted for, so the message can go to the model.
+// Instant and predictable, but only for the kinds of requests it knows.
+
+import { spotThings, tokenize, stem, formatTags } from "./catalog.js";
+import { resolveColor, colorName } from "./colors.js";
+import { normalize } from "./places.js";
+
+const set = (s) => new Set(s.split(" "));
+
+// Words that carry no instruction here.
+const FILLER = set(
+  "a an the all every each some any of in on at for to from with and or but so its it's their there here this that these those me my i i'm i'd we us our you u your can could would will please pls plz just only also too now then actually instead " +
+    "want wanted like see show showing shows display draw plot map maps put add adding include including highlight mark find get where whats what's what is are be was some dots layer layers one ones um uh ok okay hey well let let's lets do make set turn should be more colour color use go view",
+);
+// Messages made of only these (and filler) ask for nothing.
+const SOCIAL = set("thanks thank thx ty cool great nice good awesome perfect looks look hello hi hey yes yeah no nope ok okay wow lol love it map this is what");
+
+const REMOVE = set("remove delete drop hide clear rid off");
+const LABELS = set("label labels labelled labeled labelling names name named");
+const LABELS_OFF = set("hide no without unlabel");
+const REPLACE = set("replace swap change switch instead");
+const THICKER = set("thicker wider bolder bold heavier");
+const THINNER = set("thinner narrower lighter thin finer");
+const MORE = set("also too include add plus another");
+const PRONOUNS = set("them it they those these");
+const ALL = set("everything all layers");
+const ORDINALS = { first: 0, second: 1, third: 2, fourth: 3 };
+
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// A misspelt concept name ("parsk", "libary", "grocry stores"): one edit for
+// short words, two for long ones, against concept names only.
+function fuzzyThing(catalog, phrase) {
+  const norm = tokenize(phrase).join(" ");
+  if (norm.length < 4) return null;
+  const limit = norm.length >= 8 ? 2 : 1;
+  let best = null;
+  for (const c of catalog.concepts) {
+    const d = editDistance(norm, c._nameNorm);
+    if (d <= limit && (!best || d < best.d || (d === best.d && c.prio && !best.c.prio))) best = { c, d };
+  }
+  return best?.c || null;
+}
+
+const sameTags = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * @param {object} catalog
+ * @param {object} spec  the current map
+ * @param {string} text
+ * @param {object[]} places  place-index entries spotted in the text (spotPlaces)
+ * @returns {{area: string[], actions: object[]} | null}
+ */
+export function parseRequest(catalog, spec, text, places = []) {
+  const words = String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!words.length) return null;
+  const kind = Array(words.length).fill(null); // what each word was read as
+  const mark = (i, n, k) => {
+    for (let j = i; j < i + n; j++) kind[j] = k;
+  };
+  const free = (i, n) => [...Array(n).keys()].every((k) => i + k < words.length && !kind[i + k]);
+
+  // Places, as spotted by the app (js/places.js).
+  const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
+  const placeHits = [];
+  for (const p of places) {
+    const name = normalize(p.name).split(" ");
+    for (let i = 0; i + name.length <= words.length; i++) {
+      if (free(i, name.length) && name.every((w, k) => normalize(words[i + k]) === w)) {
+        mark(i, name.length, { place: p });
+        placeHits.push(p);
+        break;
+      }
+    }
+  }
+
+  // Things: exact names and terms, then a layer's own label ("the boundaries"
+  // for "municipal boundaries"), then misspellings.
+  const things = [];
+  for (const h of spotThings(catalog, words.join(" "))) {
+    if (!free(h.i, h.n)) continue;
+    mark(h.i, h.n, { thing: h.concept, words: h.words });
+    things.push({ i: h.i, concept: h.concept, words: h.words });
+  }
+  const layerWords = spec.layers.map((l) => ({ l, toks: new Set(tokenize(l.label)) }));
+  for (let i = 0; i < words.length; i++) {
+    if (kind[i] || FILLER.has(words[i])) continue;
+    const t = tokenize(words[i]);
+    const hit = t.length && layerWords.find((x) => t.every((w) => x.toks.has(w)));
+    if (hit) {
+      mark(i, 1, { layer: hit.l });
+      things.push({ i, layer: hit.l });
+    }
+  }
+
+  // Colours ("dark green", "red"), possibly naming a layer ("the red layer").
+  const colors = [];
+  for (let n = 3; n >= 1; n--) {
+    for (let i = 0; i + n <= words.length; i++) {
+      if (!free(i, n)) continue;
+      const c = resolveColor(words.slice(i, i + n).join(" "));
+      if (!c) continue;
+      mark(i, n, { color: c });
+      const names = ["layer", "one"].includes(words[i + n]);
+      colors.push({ i, color: c, word: words.slice(i, i + n).join(" "), names });
+    }
+  }
+
+  for (let i = 0; i < words.length; i++) {
+    if (kind[i]) continue;
+    const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
+    const t1 = t ? null : fuzzyThing(catalog, words[i]);
+    const c = t || t1;
+    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, SOCIAL].some((s) => s.has(words[i]))) continue;
+    const n = t ? 2 : 1;
+    mark(i, n, { thing: c, words: words.slice(i, i + n).join(" ") });
+    things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
+  }
+
+  // Every other word must be one we know.
+  const has = (s) => words.some((w, i) => !kind[i] && s.has(w));
+  for (const [i, w] of words.entries()) {
+    if (kind[i]) continue;
+    const known = [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL].some((s) => s.has(w)) || w in ORDINALS;
+    if (!known) return null;
+  }
+
+  // Which things are on the map already, which are new.
+  things.sort((a, b) => a.i - b.i);
+  const refs = [];
+  const news = [];
+  for (const t of things) {
+    const l = t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags));
+    if (l) refs.push(l);
+    else if (!news.some((n) => n.concept === t.concept)) news.push(t);
+  }
+  for (const c of colors.filter((c) => c.names)) {
+    const l = spec.layers.find((x) => x.style.color.toLowerCase() === c.color || colorName(x.style.color) === c.word);
+    if (!l) return null;
+    refs.push(l);
+  }
+  for (const [w, n] of Object.entries(ORDINALS)) if (has(new Set([w])) && spec.layers[n]) refs.push(spec.layers[n]);
+  const pronoun = has(PRONOUNS);
+  const everything = has(ALL) && !things.length;
+  const paint = colors.filter((c) => !c.names);
+
+  const removing = has(REMOVE) && !has(LABELS);
+  const labelsOn = has(LABELS) ? !has(LABELS_OFF) && !words.includes("hide") : null;
+  const width = has(THICKER) ? "thicker" : has(THINNER) ? "thinner" : null;
+  const replacing = has(REPLACE) && news.length > 0;
+
+  const actions = [];
+  const id = (l) => l.id;
+  // Style targets: the layers named, else "them"/"it" (the newest layer),
+  // else everything, else the only layer.
+  let targets = refs;
+  if (!targets.length && pronoun && spec.layers.length) targets = [spec.layers.at(-1)];
+  if (!targets.length && everything) targets = spec.layers;
+  if (!targets.length && !news.length && spec.layers.length === 1) targets = spec.layers;
+
+  if (replacing) {
+    // "replace X with Y", "instead of X show Y", "Y instead" (with one layer).
+    const old = refs[0] || (spec.layers.length === 1 ? spec.layers[0] : null);
+    if (!old || news.length !== 1) return null;
+    const y = news[0];
+    actions.push({ op: "replace", layer: id(old), what: y.words, osm: formatTags(y.concept.tags, Infinity) });
+  } else if (removing) {
+    if (!refs.length && !pronoun) return null;
+    for (const l of targets) actions.push({ op: "remove", layer: id(l) });
+  } else {
+    for (const t of news) {
+      actions.push({ op: "add", what: t.words, osm: formatTags(t.concept.tags, Infinity), color: paint[0]?.word || "", labels: labelsOn === true });
+    }
+    const styling = news.length ? [] : targets;
+    if ((paint.length || width || labelsOn !== null) && !news.length && !styling.length) return null;
+    // "parks blue and schools red": a colour goes to the layer named last before it.
+    const mentions = things.map((t) => ({ i: t.i, l: t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags)) })).filter((m) => m.l);
+    const colourFor = (l) => (mentions.length > 1 ? paint.find((c) => mentions.filter((m) => m.i < c.i).at(-1)?.l === l) : paint[0]);
+    for (const l of styling) {
+      const c = colourFor(l);
+      if (c) actions.push({ op: "color", layer: id(l), color: c.word });
+      if (width) actions.push({ op: "width", layer: id(l), width });
+      if (labelsOn !== null) actions.push({ op: "labels", layer: id(l), on: labelsOn });
+    }
+  }
+
+  // The area: places named replace the current ones, or join them with
+  // "also", "too", "add".
+  let area = [];
+  if (placeHits.length) {
+    const current = (spec.places || []).filter((p) => typeof p === "object");
+    const keep = has(MORE) && !things.length ? current.filter((p) => !placeHits.some((h) => h.osm === p.osm)) : [];
+    area = [...keep, ...placeHits].map(label);
+  }
+  // Named a layer or a thing but asked nothing we understood about it.
+  if (!actions.length && things.length) return null;
+  if (!actions.length && !area.length && words.some((w, i) => !kind[i] && !FILLER.has(w) && !SOCIAL.has(w))) return null;
+  return { area, actions };
+}

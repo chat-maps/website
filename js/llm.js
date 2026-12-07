@@ -199,7 +199,8 @@ const op = (name, properties) => ({
 const layer = { type: "string" };
 const text = { type: "string" };
 // OSM tags, never empty: "shop=supermarket", "type=route route=bus|tram".
-const osm = { type: "string", pattern: "^[a-z][a-z0-9_:]*=[^ ].*$" };
+// No quotes or backslashes, so the string can't end early and run on.
+const osm = { type: "string", pattern: '^[a-z][a-z0-9_:]*=[^"\\\\ ][^"\\\\]{0,80}$' };
 
 const ACTIONS_SCHEMA = {
   type: "object",
