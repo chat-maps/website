@@ -210,3 +210,18 @@ test("starting over clears the layers and pins, keeping the area, and undo can b
   // Not a clear: removing one thing still removes one thing.
   assert.deepEqual(parseRequest(catalog, spec, "remove the parks").actions.map((a) => a.op), ["remove"]);
 });
+
+test("“all of them” after suggestion buttons means every one", async () => {
+  const { isAllOfThem } = await import("../js/parse.js");
+  for (const t of ["all of them", "All", "both", "all of those", "add all of them", "every one", "everything please", "the lot"]) assert.ok(isAllOfThem(t), t);
+  for (const t of ["all parks", "remove all pins", "all bus routes", "them"]) assert.ok(!isAllOfThem(t), t);
+});
+
+test("ski lifts (every kind) and ski runs; a single kind of lift is still that kind", () => {
+  const add = (t) => parseRequest(catalog, emptySpec(), t).actions.map((a) => a.osm);
+  assert.deepEqual(add("add ski lifts"), ["aerialway=chair_lift|gondola|cable_car|mixed_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet"]);
+  assert.deepEqual(add("ski runs"), ["piste:type=downhill"]);
+  assert.deepEqual(add("pistes"), ["piste:type=downhill"]);
+  assert.deepEqual(add("chairlifts"), ["aerialway=chair_lift"]);
+  assert.deepEqual(add("gondolas"), ["aerialway=gondola"]);
+});

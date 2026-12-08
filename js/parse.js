@@ -122,6 +122,9 @@ export function isUndo(text) {
  * @param {object[]} places  place-index entries spotted in the text (spotPlaces)
  * @returns {{area: string[], actions: object[]} | null}
  */
+/** "all of them", "both", "all": every one of the buttons just offered. */
+export const isAllOfThem = (text) => /^(?:(?:add|show|remove|delete|pick|choose|take|i'?ll\s+take|yes,?)\s+)?(?:all(?:\s+of)?(?:\s+(?:them|those|these|the\s+above))?|both(?:\s+of\s+them)?|every(?:\s+one|thing)(?:\s+of\s+them)?|the\s+lot)(?:\s+please)?[\s.!]*$/i.test(String(text).trim());
+
 // Starting over: "reset", "start over", "clear the map", "remove everything"
 // (layers and pins; the area stays). "remove all layers" keeps the pins.
 const CLEAR_ALL = /^(?:please\s+)?(?:(?:reset|clear|wipe)(?:\s+(?:the|this))?(?:\s+(?:map|all|everything))?|start\s+(?:over|again|fresh|from\s+scratch)|(?:a\s+)?(?:new|blank|empty|fresh|clean)\s+(?:map|slate)|(?:remove|delete|clear|drop|get\s+rid\s+of)\s+(?:everything|all(?:\s+the)?(?:\s+things)?))(?:\s+please)?[\s.!]*$/i;

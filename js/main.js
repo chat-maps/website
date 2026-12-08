@@ -4,7 +4,7 @@ import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, 
 import { summarize, summaryHTML, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
-import { isUndo } from "./parse.js";
+import { isUndo, isAllOfThem } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea, inArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
@@ -949,6 +949,13 @@ async function onSend() {
     // The parser (js/parse.js) reads the message into actions; applyActions
     // carries them out.
     if (isUndo(text)) return await undo();
+    // "all of them" after "did you mean" buttons: every one.
+    const offered = state.offered;
+    state.offered = null;
+    if (offered && isAllOfThem(text)) {
+      offered.box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      return await (offered.items[0].remove ? removeLayer : addConcept)(offered.items, offered.text);
+    }
     // Features by name, in the current area ("show the ixpress").
     const lookup = async (name, spec) => {
       if (!spec || !(await resolveArea())) return null;
@@ -996,7 +1003,8 @@ function offerSuggestions(text, concepts) {
   say("sys", concepts.length ? "I didn't understand that. Did you mean:" : "I didn't understand that. Try naming what to show (“parks”, “bus routes”), or a change (“make the parks green”).");
   if (!concepts.length) return;
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
-    concepts.map((c) => el("button", { title: formatTags(c.tags, 6), onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addConcept(c, text); } }, c.name))));
+    concepts.map((c) => el("button", { title: formatTags(c.tags, 6), onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); state.offered = null; addConcept([c], text); } }, c.name))));
+  state.offered = { text, items: concepts, box };
   $("#log").append(box);
   $("#log").scrollTop = $("#log").scrollHeight;
 }
@@ -1005,28 +1013,31 @@ function offerSuggestions(text, concepts) {
 function offerRemovals(text, layers) {
   say("sys", "I didn't understand that. Remove which layer?");
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
-    layers.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); removeLayer(c, text); } }, `Remove ${c.name}`))));
+    layers.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); state.offered = null; removeLayer([c], text); } }, `Remove ${c.name}`))));
+  state.offered = { text, items: layers, box };
   $("#log").append(box);
   $("#log").scrollTop = $("#log").scrollHeight;
 }
 
-async function removeLayer(c, text) {
+// Removes the layers picked (one button, or "all of them").
+async function removeLayer(cs, text) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);
-  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "remove", layer: c.remove }] }, "");
-  state.history = [...state.history.slice(-29), { spec: before, text: `${text} → remove ${c.name}` }];
-  logEvent("app", `removal picked: ${c.remove}`);
+  const ch = applyActions(state.catalog, state.spec, { area: [], actions: cs.map((c) => ({ op: "remove", layer: c.remove })) }, "");
+  state.history = [...state.history.slice(-29), { spec: before, text: `${text} → remove ${cs.map((c) => c.name).join(", ")}` }];
+  logEvent("app", `removal picked: ${cs.map((c) => c.remove).join(", ")}`);
   say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
   renderPanel();
   renderMap();
 }
 
-async function addConcept(c, text) {
+// Adds the concepts picked (one button, or "all of them").
+async function addConcept(cs, text) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);
-  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "add", what: c.name.toLowerCase(), osm: formatTags(c.tags, Infinity), color: "", labels: false, concept: c.id }] }, "");
-  state.history = [...state.history.slice(-29), { spec: before, text: `${text} → ${c.name}` }];
-  logEvent("app", `suggestion picked: ${c.name}`);
+  const ch = applyActions(state.catalog, state.spec, { area: [], actions: cs.map((c) => ({ op: "add", what: c.name.toLowerCase(), osm: formatTags(c.tags, Infinity), color: "", labels: false, concept: c.id })) }, "");
+  state.history = [...state.history.slice(-29), { spec: before, text: `${text} → ${cs.map((c) => c.name).join(", ")}` }];
+  logEvent("app", `suggestion picked: ${cs.map((c) => c.name).join(", ")}`);
   say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
   renderPanel();
   renderMap();
