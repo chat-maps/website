@@ -316,6 +316,15 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
+      case "fill": {
+        const l = styled(a);
+        if (l && typeof a.on === "boolean" && !!l.style.fill !== a.on) {
+          l.style.fill = a.on;
+          ch.notes.push(`${l.id}: ${a.on ? "filled" : "no fill"}`);
+          touched.add(l.id);
+        }
+        break;
+      }
       case "visible": {
         const l = styled(a);
         if (l && !!l.style.visible !== a.on) {

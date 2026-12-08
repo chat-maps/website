@@ -139,3 +139,29 @@ function boxOf(g) {
   for (const poly of polys) for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
   return [w, s, e, n];
 }
+
+/**
+ * The places without those inside another of them (Espace Liberté, with
+ * Les Portes du Soleil): adding both is adding the bigger one. Inside: 95%
+ * of a grid of points in it are in the other (not its outline's points:
+ * places in one another share stretches of outline, where a point may fall
+ * either side).
+ */
+export function withoutNested(places) {
+  const grid = (c) => {
+    const [w, s, e, n] = c.bbox;
+    const g = [c.geometry];
+    const pts = [];
+    for (let i = 0.5; i < 15; i++) for (let j = 0.5; j < 15; j++) {
+      const p = [w + ((e - w) * i) / 15, s + ((n - s) * j) / 15];
+      if (inArea(p, g)) pts.push(p);
+    }
+    return pts;
+  };
+  return places.filter((c) => !places.some((o) => {
+    if (o === c || o.area < c.area) return false;
+    const pts = grid(c);
+    const g = [o.geometry];
+    return pts.length > 0 && pts.filter((p) => inArea(p, g)).length >= 0.95 * pts.length;
+  }));
+}

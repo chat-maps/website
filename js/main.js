@@ -24,7 +24,7 @@ import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
 import { isBase, liftEnds } from "./lifts.js";
-import { offerKind, cutThings, offers, completedBy, findCandidates, MIN_COMPLETED } from "./expand.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, withoutNested, MIN_COMPLETED } from "./expand.js";
 import { formatLength, formatArea } from "./measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -1456,7 +1456,8 @@ async function suggestPlaces(l) {
 
 function offerPlaces(l, things, cands) {
   const picked = new Set([cands[0].osm]);
-  const chosen = () => cands.filter((c) => picked.has(c.osm));
+  // (A place inside another ticked one adds nothing: left out.)
+  const chosen = () => withoutNested(cands.filter((c) => picked.has(c.osm)));
   const noun = l.label;
   const what = (n) => `${n} ${noun}`;
   const count = el("div", { class: "muted" });

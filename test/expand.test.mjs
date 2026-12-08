@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offerKind, cutThings, offers, completedBy, findCandidates, boxArea } from "../js/expand.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, withoutNested, boxArea } from "../js/expand.js";
 
 const box = ([w, s, e, n]) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 const place = (osm, name, b) => ({ osm, name, bbox: b, area: boxArea(b), geometry: box(b) });
@@ -54,4 +54,12 @@ test("places are looked up as few times as can be: not again inside one found", 
   assert.deepEqual(found.map((c) => [c.osm, c.name]), [["r1", "Waterloo"]]); // relations only
   assert.ok(asked.filter((p) => p[0] < 0.05).length === 1, "Waterloo looked up once");
   assert.ok(asked.length <= 40);
+});
+
+test("ticking a ski area and a bigger one around it adds only the bigger one", () => {
+  const liberte = place("r1", "Espace Liberté", [0, 0, 0.05, 0.01]);
+  const portes = place("r2", "Les Portes du Soleil", [0, -0.1, 0.3, 0.01]); // sharing an edge
+  const avoriaz = place("r3", "Avoriaz", [-0.2, 0, -0.1, 0.01]);
+  assert.deepEqual(withoutNested([liberte, portes, avoriaz]).map((c) => c.name), ["Les Portes du Soleil", "Avoriaz"]);
+  assert.deepEqual(withoutNested([liberte]).map((c) => c.name), ["Espace Liberté"]);
 });

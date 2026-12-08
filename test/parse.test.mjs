@@ -226,6 +226,29 @@ test("ski lifts (every kind) and ski runs; a single kind of lift is still that k
   assert.deepEqual(add("gondolas"), ["aerialway=gondola"]);
 });
 
+test("fill on and off: \"no fill\" turns off the last layer's fill, it doesn't add a layer called fill", () => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "ski areas"), "ski areas");
+  applyActions(catalog, spec, parseRequest(catalog, spec, "labels"), "labels");
+  const l = spec.layers[0];
+  assert.deepEqual(parseRequest(catalog, spec, "no fill").actions, [{ op: "fill", layer: l.id, on: false }]);
+  applyActions(catalog, spec, parseRequest(catalog, spec, "no fill"), "no fill");
+  assert.equal(spec.layers.length, 1);
+  assert.equal(l.style.fill, false);
+  for (const t of ["fill them", "fill the ski areas"]) {
+    applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
+    assert.equal(l.style.fill, true, t);
+    applyActions(catalog, spec, parseRequest(catalog, spec, "without fill"), "without fill");
+    assert.equal(l.style.fill, false);
+  }
+  for (const t of ["remove the fill", "hide the fill", "unfilled", "make the ski areas hollow", "outlines only"]) {
+    l.style.fill = true;
+    applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
+    assert.equal(spec.layers.length, 1, t);
+    assert.equal(l.style.fill, false, t);
+  }
+});
+
 test("dashed and solid lines, for a layer on the map or a new one", () => {
   const spec = emptySpec();
   applyActions(catalog, spec, parseRequest(catalog, spec, "add ski lifts"), "add ski lifts");
