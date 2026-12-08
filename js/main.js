@@ -1412,10 +1412,10 @@ async function boot() {
   });
   $("#new").onclick = newMap;
   $("#svg").onclick = exportSVG;
-  // The export menu: opens on click, closes on a pick or a click elsewhere.
-  const menu = $("#exportmenu");
-  const showMenu = (on) => { menu.hidden = !on; $("#exportbtn").setAttribute("aria-expanded", String(on)); };
-  $("#exportbtn").onclick = (e) => { e.stopPropagation(); showMenu(menu.hidden); };
+  // The ☰ menu (new map, export, share): opens on click, closes on a pick or a click elsewhere.
+  const menu = $("#menu");
+  const showMenu = (on) => { menu.hidden = !on; $("#menubtn").setAttribute("aria-expanded", String(on)); };
+  $("#menubtn").onclick = (e) => { e.stopPropagation(); showMenu(menu.hidden); };
   menu.addEventListener("click", () => showMenu(false));
   addEventListener("click", (e) => !menu.contains(e.target) && showMenu(false));
   setupExamples();

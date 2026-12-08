@@ -16,14 +16,15 @@
   <aside id="panel">
     <header class="bar">
       <span class="brand"><img src="img/logo.svg" alt="" width="24" height="24" />Chat Maps</span>
-      <a class="about" href="about.html" title="What this is, where the data comes from, terms and privacy">About</a>
       <span class="spacer"></span>
-      <button id="new" title="Start a new map of the same area">New map</button>
+      <a class="about" href="about.html" title="What this is, where the data comes from, terms and privacy">About</a>
       <div class="menu">
-        <button id="exportbtn" aria-haspopup="true" aria-expanded="false">Export ▾</button>
-        <div id="exportmenu" class="menu-list" hidden>
-          <button id="svg">Picture (SVG)</button>
-          <button id="geojson">Data (GeoJSON)</button>
+        <button id="menubtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu: new map, export, share" title="New map, export, share">☰</button>
+        <div id="menu" class="menu-list" hidden>
+          <button id="new" title="Start a new map of the same area">New map</button>
+          <hr />
+          <button id="svg">Export picture (SVG)</button>
+          <button id="geojson">Export data (GeoJSON)</button>
           <button id="sharelink" title="A link that opens this map (its layers and styles; the data is read again)">Copy link to this map</button>
         </div>
       </div>
