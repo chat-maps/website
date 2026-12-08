@@ -248,7 +248,8 @@ export function describeLayer(layer) {
 
 // Compact description of the spec for the model's prompt.
 export function describeSpec(spec) {
-  const area = spec.places.map((p) => (typeof p === "string" ? p : `${p.name}${p.context ? ` (${p.context})` : ""}`)).join(" + ") || "the map view";
+  // Written as the model is asked to write places ("Places named" in js/llm.js), which it copies.
+  const area = spec.places.map((p) => (typeof p === "string" ? p : `${p.name}${p.context ? `, ${p.context}` : ""}`)).join("; ") || "the map view";
   const lines = [`title: ${spec.title}`, `area: ${area}`];
   if (!spec.layers.length) lines.push("layers: none yet");
   else lines.push("layers:");
