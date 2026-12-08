@@ -256,6 +256,24 @@ test("named pins: one per place; same name nearby is one place, at its most exac
     place("Point", [-80.4502, 43.4199], { shop: "garden_centre", brand: "Walmart", name: "Walmart Garden Centre" }),
   ];
   assert.deepEqual(namedPins(store).map((p) => p.offer), ["Walmart Supercentre, 1400 Ottawa Street South"]);
+  // A big park mapped twice (a park and a nature reserve), their middles far apart but overlapping: one place.
+  const huron = [
+    place("Polygon", [[[-80.47, 43.39], [-80.45, 43.39], [-80.45, 43.40], [-80.47, 43.40], [-80.47, 43.39]]], { leisure: "park", name: "Huron Natural Area" }),
+    place("Polygon", [[[-80.46, 43.385], [-80.44, 43.385], [-80.44, 43.395], [-80.46, 43.395], [-80.46, 43.385]]], { leisure: "nature_reserve", name: "Huron Natural Area" }),
+  ];
+  assert.equal(namedPins(huron).length, 1);
+  // Alike and apart: told apart by what they are.
+  const apart = [
+    place("Point", [-80.5, 43.4], { tourism: "museum", name: "Schneider Haus" }),
+    place("Point", [-80.3, 43.6], { amenity: "restaurant", name: "Schneider Haus" }),
+  ];
+  assert.deepEqual(namedPins(apart).map((p) => p.offer), ["Schneider Haus (museum)", "Schneider Haus (restaurant)"]);
+  // Other names, one address, close by (a museum and its historic site): one place, the shorter name.
+  const haus = [
+    place("Point", [-80.4861, 43.4447], { tourism: "museum", name: "Joseph Schneider Haus", "addr:housenumber": "466", "addr:street": "Queen Street South" }),
+    place("Polygon", box(-80.4866, 43.4443), { historic: "yes", name: "Joseph Schneider Haus National Historic Site", "addr:housenumber": "466", "addr:street": "Queen Street South" }),
+  ];
+  assert.deepEqual(namedPins(haus).map((p) => p.offer), ["Joseph Schneider Haus, 466 Queen Street South"]);
 });
 
 test("chat: pin a place by name", async () => {

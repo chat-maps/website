@@ -628,7 +628,7 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   $("#send").disabled = b;
   $("#undo").disabled = b || !state.history.length;
   $("#status").textContent = b ? "" : label;
-  $("#examples").hidden = b || state.spec.layers.length > 0;
+  $("#examples").hidden = b || !mapIsEmpty();
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
 }
@@ -1008,7 +1008,7 @@ function renderPanel() {
   renderLegend();
   renderEditor();
   renderPinbar();
-  $("#examples").hidden = spec.layers.length > 0 || state.busy;
+  $("#examples").hidden = state.busy || !mapIsEmpty();
   $("#specjson").value = JSON.stringify(spec, null, 1);
 }
 
@@ -1160,7 +1160,8 @@ function renderLegend() {
   $("#legendrows").replaceChildren(...rows);
 }
 
-// Example requests, shown while the map has no layers.
+// Example requests, shown while the map is new: no layers, no pins, nothing said yet.
+const mapIsEmpty = () => !state.spec.layers.length && !state.spec.pins?.length && !state.chat.some((m) => m.who === "user");
 const EXAMPLES = ["parks and schools", "bus routes", "frequent transit", "bike lanes and trails", "grocery stores in red", "ward boundaries, labelled"];
 function setupExamples() {
   $("#examples").replaceChildren(...EXAMPLES.map((t) => el("button", { onclick: () => { $("#input").value = t; onSend(); } }, t)));

@@ -165,32 +165,48 @@ export function pinNameIn(text) {
 
 /**
  * Pins for the features found by a name: one per place. Features of the same
- * brand, or else name, within about 300 m are one place (a building and its
- * grounds; a Walmart, its pharmacy and its garden centre). The pin goes on the
- * place's most exact feature and is named after the one with an address, else
- * the shortest name; the address helps choose between places.
+ * brand (or else name), or the same address, within about 300 m of each other
+ * are one place (a building and its grounds; a Walmart, its pharmacy and its
+ * garden centre; a museum and its historic site). The pin goes on the place's
+ * most exact feature, named by the shortest name with an address, else the
+ * shortest name; the address helps choose between places.
  * @returns {{label: string, lng: number, lat: number, offer: string}[]}
  */
 export function namedPins(features) {
-  const near = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos((a[1] * Math.PI) / 180), a[1] - b[1]) < 0.0027;
-  const size = (g) => { if (g.type === "Point") return 0; let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity; const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk)); walk(g.coordinates); return (e - w) * (n - s); };
+  // A feature's box, and whether two boxes come within ~300 m of each other.
+  const boxOf = (g) => { let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity; const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk)); walk(g.coordinates); return [w, s, e, n]; };
+  const M = 0.0027; // ~300 m, in degrees of latitude
+  const close = (a, b) => { const k = M / Math.cos((a[1] * Math.PI) / 180); return a[0] - k <= b[2] && b[0] - k <= a[2] && a[1] - M <= b[3] && b[1] - M <= a[3]; };
+  const size = ([w, s, e, n]) => (e - w) * (n - s);
   const places = [];
   // Points first, then the smallest areas: a place's pin goes on its most exact feature.
-  for (const f of [...features].filter((f) => f.geometry).sort((a, b) => size(a.geometry) - size(b.geometry))) {
+  const fs = features.filter((f) => f.geometry).map((f) => ({ f, box: boxOf(f.geometry) })).sort((a, b) => size(a.box) - size(b.box));
+  for (const { f, box } of fs) {
     const p = f.properties || {};
     const key = p.brand || p.name;
-    const at = middle(f.geometry);
-    const one = { name: p.name || p.brand, addr: pinLabelFor({ ...p, name: "" }) };
-    const same = places.find((x) => x.key === key && near(x.at, at));
-    if (same) same.parts.push(one);
-    else places.push({ key, at, parts: [one] });
+    const one = { name: p.name || p.brand, addr: pinLabelFor({ ...p, name: "" }), kind: kindWord(p) };
+    // The same brand or name, or the same address, close by: one place.
+    const same = places.find((x) => close(x.box, box) && (x.key === key || (one.addr && x.parts.some((q) => q.addr === one.addr))));
+    if (same) {
+      same.parts.push(one);
+      same.box = [Math.min(same.box[0], box[0]), Math.min(same.box[1], box[1]), Math.max(same.box[2], box[2]), Math.max(same.box[3], box[3])];
+    } else places.push({ key, at: middle(f.geometry), box, parts: [one] });
   }
-  return places.map(({ at, parts }) => {
-    const named = parts.find((x) => x.addr && x.name) || [...parts].sort((a, b) => a.name.length - b.name.length)[0];
+  const out = places.map(({ at, parts }) => {
+    const byLength = [...parts].sort((a, b) => a.name.length - b.name.length);
+    const named = byLength.find((x) => x.addr && x.name) || byLength[0];
     const addr = named.addr || parts.find((x) => x.addr)?.addr || "";
-    return { label: named.name, lng: round6(at[0]), lat: round6(at[1]), offer: addr ? `${named.name}, ${addr}` : named.name };
-  }).sort((a, b) => a.offer.localeCompare(b.offer));
+    return { label: named.name, lng: round6(at[0]), lat: round6(at[1]), offer: addr ? `${named.name}, ${addr}` : named.name, kind: parts[0].kind };
+  });
+  // Choices that would still read alike say what they are ("(park)").
+  const counts = out.reduce((m, x) => m.set(x.offer, (m.get(x.offer) || 0) + 1), new Map());
+  return out.map(({ kind, ...x }) => (counts.get(x.offer) > 1 && kind ? { ...x, offer: `${x.offer} (${kind})` } : x))
+    .sort((a, b) => a.offer.localeCompare(b.offer));
 }
+
+// What a feature is, in a word or two: its main tag's value ("nature reserve").
+const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "natural", "landuse", "building", "highway", "railway", "public_transport", "office"];
+const kindWord = (p) => { const k = KIND_KEYS.find((k) => p[k] && p[k] !== "yes"); return k ? String(p[k]).replace(/_/g, " ") : ""; };
 
 /** A label for a pin dropped on a feature: its address, else its name, else "". */
 export function pinLabelFor(props = {}) {
