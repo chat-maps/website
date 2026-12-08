@@ -36,6 +36,9 @@ const FILL_OFF = set("no without none remove hide off clear delete drop");
 const UNFILLED = set("unfilled hollow");
 // Areas' outlines on or off ("no border"); "outlines only": no fill.
 const BORDER = set("border borders outline outlines outlined edge edges");
+// The map's hillshading (js/relief.js): "hillshading", "shaded relief",
+// "show the terrain"; off with FILL_OFF's words ("no hillshading").
+const TERRAIN = set("hillshading hillshade hillshaded relief terrain topo topographic topography");
 // Bigger or smaller: label text with "labels" ("make the ward labels bigger"), else lines and dots.
 const BIGGER = set("bigger larger big large huge");
 const SMALLER = set("smaller small tiny tinier");
@@ -275,7 +278,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
     const t1 = t ? null : fuzzyThing(catalog, words[i]);
     const c = t || t1;
-    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
+    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
     const n = t ? 2 : 1;
     mark(i, n, { thing: c, words: words.slice(i, i + n).join(" ") });
     things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
@@ -284,7 +287,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // A word that's one of a catalog entry's search terms ("hospitals",
   // "creeks"), when one entry clearly fits best.
   for (let i = 0; i < words.length; i++) {
-    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
+    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
     const c = termThing(catalog, words[i]);
     if (!c) continue;
     mark(i, 1, { thing: c, words: words[i] });
@@ -298,19 +301,22 @@ export function parseRequest(catalog, spec, text, places = []) {
   const unknown = [];
   for (const [i, w] of words.entries()) {
     if (kind[i]) continue;
-    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
+    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
     if (!known) unknown.push(i);
   }
   if (unknown.length) {
     const run = unknown.at(-1) - unknown[0] + 1 === unknown.length;
-    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, BIGGER, SMALLER, SAME].some(has);
+    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, SAME].some(has);
     if (!run || !plain) return null;
     const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
     return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" } };
   }
 
   const paint = colors.filter((c) => !c.names);
-  const removing = has(REMOVE) && !has(LABELS) && !has(FILL) && !has(BORDER);
+  // "shaded relief", "terrain shading": the hillshading's, not a fill.
+  const fillSaid = has(FILL) && !(has(TERRAIN) && !words.some((w) => ["fill", "filled", "fills"].includes(w)));
+  const removing = has(REMOVE) && !has(LABELS) && !fillSaid && !has(BORDER) && !has(TERRAIN);
+  const terrain = has(TERRAIN) ? !has(FILL_OFF) : null;
   const labelsOn = has(LABELS) ? !has(LABELS_OFF) : null;
   const size = has(BIGGER) ? "bigger" : has(SMALLER) ? "smaller" : null;
   // Label text when the message says labels, or says nothing but "bigger"
@@ -322,7 +328,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // "just the labels": the labels and nothing else of the areas.
   const labelsOnly = has(LABELS) && only && !has(LABELS_OFF);
   const outlinesOnly = has(BORDER) && only && !has(FILL_OFF);
-  const fill = labelsOnly || outlinesOnly ? false : has(FILL) ? !has(FILL_OFF) : has(UNFILLED) ? false : null;
+  const fill = labelsOnly || outlinesOnly ? false : fillSaid ? !has(FILL_OFF) : has(UNFILLED) ? false : null;
   const border = labelsOnly ? false : has(BORDER) ? !has(FILL_OFF) : null;
   const sameIdx = words.findIndex((w, i) => !kind[i] && SAME.has(w));
 
@@ -438,6 +444,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       // Naming a layer switched off in the panel ("show the parks") shows it again.
       if (!l.style.visible && refs.includes(l)) actions.push({ op: "visible", layer: id(l), on: true });
     }
+    if (terrain !== null) actions.push({ op: "hillshade", on: terrain });
   }
 
   // The area: places named replace the current ones, or join them with

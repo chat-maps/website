@@ -174,7 +174,7 @@ export function legendSize({ title, subtitle = "", layers, pins = [] }) {
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", only = null }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", terrain = false, only = null }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -260,7 +260,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   parts.push(...pinsSVG(pins, P));
   // Credits, bottom right: OSM, then the timetables behind the routes shown,
   // wrapped to fit (about 5.5 px a character at this size).
-  const credits = creditLines(credit, all, width);
+  const credits = creditLines(credit, all, width, { terrain });
   // The legend in a corner (tl, tr, bl, br), 12 px in; at bottom right, above the credits.
   if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins, (w, h) => [legendCorner[1] === "r" ? width - w - 12 : 12, legendCorner[0] === "b" ? height - h - 12 - (legendCorner[1] === "r" ? creditsHeight(credits) : 0) : 12]));
   credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escXml(c)}</text>`));
@@ -276,8 +276,9 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
 export const creditsHeight = (lines) => lines.length * 12 + 4;
 
 /** The credit lines: `credit`, then the timetables behind the routes shown, wrapped to `width`. */
-export function creditLines(credit, layers, width) {
+export function creditLines(credit, layers, width, { terrain = false } = {}) {
   const credits = [credit];
+  if (terrain) credits.push("Terrain: © Mapterhorn"); // the hillshading
   const feeds = timetableCredits(layers).map((c) => c.name);
   if (feeds.length) {
     const max = Math.max(30, Math.floor((width - 12) / 5.5));

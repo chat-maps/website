@@ -94,3 +94,11 @@ test("unknown fields are ignored, missing or broken ones get defaults, undrawabl
   assert.equal(spec.title, "parks, same id"); // no title set: follows the layers
   assert.equal(spec.titleSet, undefined);
 });
+
+test("hillshading is saved only when chosen: on, off, or left to the area", () => {
+  const base = { title: "x", places: [], bbox: null, layers: [], pins: [] };
+  assert.equal(toDoc(base).hillshade, undefined);
+  assert.equal(fromDoc(toDoc(base)).hillshade, undefined);
+  for (const v of [true, false]) assert.equal(fromDoc(toDoc({ ...base, hillshade: v })).hillshade, v);
+  assert.equal(fromDoc({ ...toDoc(base), hillshade: "yes" }).hillshade, undefined);
+});

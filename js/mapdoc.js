@@ -57,6 +57,8 @@ export function toDoc(spec) {
       about: l.conceptName || undefined,
     })),
     // Places marked by hand (js/pins.js), in order: their numbers.
+    // Hillshading, only when chosen (else it follows the area: js/relief.js).
+    hillshade: typeof spec.hillshade === "boolean" ? spec.hillshade : undefined,
     pins: spec.pins?.length ? spec.pins.map((p) => ({ lng: p.lng, lat: p.lat, label: p.label || undefined, note: p.note || undefined })) : undefined,
   };
   return JSON.parse(JSON.stringify(doc)); // drops the undefineds
@@ -84,6 +86,7 @@ export function fromDoc(input) {
     .map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: isBbox(p.bbox) ? p.bbox : undefined }))
     .map((p) => (typeof p === "string" ? p : JSON.parse(JSON.stringify(p))));
   spec.bbox = isBbox(doc.bbox) ? doc.bbox : null;
+  if (typeof doc.hillshade === "boolean") spec.hillshade = doc.hillshade;
 
   const ids = new Set();
   for (const l of Array.isArray(doc.layers) ? doc.layers : []) {

@@ -325,6 +325,14 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
+      case "hillshade": {
+        // The map's, not a layer's: on or off as asked (from then on, not by the area).
+        if (typeof a.on === "boolean" && spec.hillshade !== a.on) {
+          spec.hillshade = a.on;
+          ch.notes.push(`hillshading ${a.on ? "on" : "off"}`);
+        }
+        break;
+      }
       case "outline": {
         const l = styled(a);
         if (l && typeof a.on === "boolean" && (l.style.outline !== false) !== a.on) {

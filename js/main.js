@@ -11,7 +11,8 @@ import { sideBySide } from "./bundle.js";
 import { joinPieces } from "./joined.js";
 import { markDirections } from "./direction.js";
 import { measure } from "./measure.js";
-import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT } from "./elevation.js";
+import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./elevation.js";
+import { steepShare, shading, STEEP_SHARE } from "./relief.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -108,6 +109,9 @@ const basemapLayers = baseStyle.layers
 // labels go on top, so they win where labels collide.
 const labelsBefore = baseStyle.layers.find((l) => l.type === "symbol")?.id;
 const LABEL_FONT = ["Noto Sans Regular"];
+// Hillshading goes over the basemap's ground (land, water, parks) and under
+// its roads, buildings and labels: before its first layer of lines or labels.
+const shadeBefore = baseStyle.layers.find((l) => l.type === "line" || l.type === "symbol")?.id;
 
 const map = new maplibregl.Map({
   container: "map",
@@ -127,11 +131,13 @@ map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 let attribution = null;
 let creditsShown = null;
 let terrainUsed = false; // a height profile has been shown: credit Mapterhorn
+const steepShares = new Map(); // area box → share of it that's steep, or a promise of it (see checkRelief)
 function setCredits() {
   const feeds = timetableCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })));
   const parts = [];
   if (feeds.length) parts.push(`Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.source || "") ? `<a href="${escAttr(c.source)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}`);
-  if (terrainUsed) parts.push(`Heights: ${TERRAIN_CREDIT}`); // once a profile has been shown
+  if (shadingOn()) parts.push(`Terrain: ${TERRAIN_CREDIT}`);
+  else if (terrainUsed) parts.push(`Heights: ${TERRAIN_CREDIT}`); // once a profile has been shown
   const html = parts.join(" · ");
   if (html === creditsShown) return;
   creditsShown = html;
@@ -153,6 +159,7 @@ let highlighted = null; // the hovered line, see highlight()
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
   setCredits();
+  renderShading();
   // Stops shown for the routes drawn: the routes may have changed.
   for (const l of state.spec.layers) if (isStopLayer(l) && state.data.has(l.id)) refilter(l);
   const style = map.getStyle();
@@ -1125,6 +1132,68 @@ function areaGeometry() {
   return places.length ? places.map((p) => state.outlines.get(p.osm) || boxPolygon(p.bbox)) : null;
 }
 
+// ---------- hillshading (js/relief.js) ----------
+// On or off as the map says (spec.hillshade), else by how hilly the area is:
+// its share of steep ground, worked out once for each area box.
+function areaKey() {
+  return JSON.stringify(state.spec.bbox);
+}
+function steepNow() {
+  const v = steepShares.get(areaKey());
+  return typeof v === "number" ? v : null;
+}
+function shadingOn() {
+  return shading(state.spec.hillshade, steepNow());
+}
+
+async function checkRelief() {
+  const key = areaKey();
+  const bbox = state.spec.bbox;
+  if (!bbox || steepShares.has(key)) return;
+  // Tiles about the area's size: finer for a town, coarser for a region.
+  const z = Math.max(8, Math.min(12, Math.floor(Math.log2(720 / Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1])))));
+  sampler ||= createSampler(browserTileLoader());
+  const job = steepShare((p) => sampler.heightAt(p, z).catch(() => null), bbox);
+  steepShares.set(key, job);
+  try {
+    const share = await job;
+    steepShares.set(key, share);
+    logEvent("app", `steep ground: ${share === null ? "unknown" : `${Math.round(share * 100)}%`} of the area (shaded by default from ${STEEP_SHARE * 100}%)`);
+  } catch (err) {
+    steepShares.delete(key);
+    logEvent("error", `steep ground: ${err.message}`);
+  }
+  if (areaKey() === key) {
+    renderShading();
+    setCredits();
+  }
+}
+
+function renderShading() {
+  if (!mapLoaded) return;
+  const on = shadingOn();
+  if (on && !map.getLayer("hillshade")) {
+    if (!map.getSource("terrain")) map.addSource("terrain", { type: "raster-dem", tiles: [TERRAIN_URL], tileSize: 512, encoding: "terrarium", maxzoom: 15 });
+    map.addLayer({ id: "hillshade", type: "hillshade", source: "terrain", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#5b6470", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#5b6470" } }, shadeBefore);
+  } else if (!on && map.getLayer("hillshade")) map.removeLayer("hillshade");
+  // The legend's switch: shown when shading, or where there's some steep ground to shade.
+  const btn = $("#shadetoggle");
+  const steep = steepNow();
+  btn.hidden = !on && !(steep !== null && steep >= STEEP_SHARE / 2);
+  btn.textContent = `⛰ shading ${on ? "on" : "off"}${typeof state.spec.hillshade === "boolean" ? "" : " (auto)"}`;
+  btn.title = `Hillshading ${on ? "on" : "off"}${typeof state.spec.hillshade === "boolean" ? "" : `, as the area is ${on ? "" : "not "}hilly`}: click to turn it ${on ? "off" : "on"}`;
+}
+
+function toggleShading() {
+  const on = !shadingOn();
+  state.history = [...state.history.slice(-29), { spec: structuredClone(state.spec), text: `hillshading ${on ? "on" : "off"}` }];
+  state.spec.hillshade = on;
+  logEvent("app", `hillshading ${on ? "on" : "off"} (legend)`);
+  saver.schedule();
+  renderMap();
+  renderPanel();
+}
+
 const SCRIM_OPACITY = 0.6;
 const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 
@@ -1157,6 +1226,8 @@ function renderArea() {
   if (!spec.places.length && !spec.layers.length) $("#areasearch").hidden = false;
   else if (document.activeElement !== $("#areainput") && !$("#areainput").value) $("#areasearch").hidden = true;
   updateReloadButton();
+  renderShading();
+  checkRelief();
 }
 
 // In map-view mode, offer to re-read the layers once the view has moved.
@@ -1209,6 +1280,7 @@ function setupAreaSearch() {
   const box = $("#areasearch");
   const close = () => { if (state.spec.places.length || state.spec.layers.length) box.hidden = true; };
   $("#addplace").onclick = () => { box.hidden = false; input.focus(); };
+  $("#shadetoggle").onclick = toggleShading;
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && results.length && !list.hidden) { pick(results[0]); close(); }
     if (e.key === "Escape") { hide(); input.value = ""; close(); }
@@ -1844,7 +1916,7 @@ function emptiestCorner(features, f) {
   ctx.drawImage(features, 0, 0, cw, ch);
   const px = ctx.getImageData(0, 0, cw, ch).data;
   const area = areaGeometry();
-  const credits = creditsHeight(creditLines("", pictureLayers(), f.w));
+  const credits = creditsHeight(creditLines("", pictureLayers(), f.w, { terrain: shadingOn() }));
   const pins = state.spec.pins.map((p) => map.project([p.lng, p.lat])).map((pt) => [pt.x - f.x, pt.y - f.y]);
   const score = (corner) => {
     const x0 = corner[1] === "r" ? f.w - f.legend.w : 0;
@@ -1891,7 +1963,7 @@ function currentSVG(opts = {}) {
  */
 async function basemapSnapshot(scale, labels) {
   const base = new Set(basemapLayers.map((l) => l.id));
-  const wanted = (l) => (labels ? base.has(l.id) && l.type === "symbol" : l.type === "background" || (base.has(l.id) && l.type !== "symbol") || ["outside", "area"].includes(l.source));
+  const wanted = (l) => (labels ? base.has(l.id) && l.type === "symbol" : l.type === "background" || (base.has(l.id) && l.type !== "symbol") || l.id === "hillshade" || ["outside", "area"].includes(l.source));
   const hide = map.getStyle().layers.filter((l) => !wanted(l) && map.getLayoutProperty(l.id, "visibility") !== "none").map((l) => l.id);
   const ratio = map.getPixelRatio();
   hide.forEach((id) => map.setLayoutProperty(id, "visibility", "none"));
@@ -1924,7 +1996,7 @@ async function exportPNG() {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const f = pictureFrame();
   // The scrim and area outline come with the basemap's ground.
-  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", bounds: f.bounds, width: f.w, height: f.h };
+  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", terrain: shadingOn(), bounds: f.bounds, width: f.w, height: f.h };
   const svgImage = async (only) => {
     const url = URL.createObjectURL(new Blob([currentSVG({ ...opts, only })], { type: "image/svg+xml" }));
     try { return await loadImage(url); } finally { URL.revokeObjectURL(url); }

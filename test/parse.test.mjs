@@ -327,3 +327,20 @@ test("each colour goes to the thing it's said with, new or on the map (issue #2)
   assert.deepEqual(colours(three(), "make the parks blue and the schools red"), ["color L1 blue", "color L2 red"]);
   assert.deepEqual(colours(three(), "parks and schools in green"), ["color L1 green", "color L2 green"]);
 });
+
+test("hillshading on and off, alone or with a layer, and not a fill or a removal", () => {
+  const spec = mapWith(["ski runs", "piste:type=downhill"]);
+  const hs = (text) => (parseRequest(catalog, spec, text)?.actions || []).map((a) => `${a.op}${a.layer ? ` ${a.layer}` : ""}${a.what ? ` ${a.what}` : ""} ${a.on ?? ""}`.trim());
+  for (const t of ["hillshading", "hillshade", "shaded relief", "show the terrain", "terrain shading", "topo"]) assert.deepEqual(hs(t), ["hillshade true"], t);
+  for (const t of ["no hillshading", "hide the terrain", "turn off the relief", "remove the hillshading"]) assert.deepEqual(hs(t), ["hillshade false"], t);
+  assert.deepEqual(hs("ski lifts with hillshading"), ["add ski lifts", "hillshade true"]);
+  // "shading" alone is still a layer's fill.
+  assert.deepEqual(hs("no shading"), ["fill L1 false"]);
+});
+
+test("hillshading applies to the map, with a note", () => {
+  const spec = emptySpec();
+  const ch = applyActions(catalog, spec, parseRequest(catalog, spec, "hillshading"), "hillshading");
+  assert.equal(spec.hillshade, true);
+  assert.deepEqual(ch.notes, ["hillshading on"]);
+});
