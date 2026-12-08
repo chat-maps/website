@@ -9,6 +9,7 @@ import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInAre
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
 import { joinPieces } from "./joined.js";
+import { markDirections } from "./direction.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -190,6 +191,14 @@ function renderMap() {
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": lineColor, "line-width": byFrequency ? ["+", lineWidth, 2.5] : width + 2.5, ...offset },
     });
+    // Which way it goes (js/direction.js): lifts up, runs down, rivers, one-way roads.
+    if (l.style.arrows) {
+      map.addLayer({
+        id: `u:${l.id}:arrows`, type: "symbol", source: src,
+        filter: ["all", inside, ["has", "_dir"], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]],
+        layout: { visibility: vis, "symbol-placement": "line", "symbol-spacing": 70, "icon-image": ["concat", "arrow:", ["to-string", lineColor]], "icon-size": Math.max(0.6, width / 3), "icon-rotate": ["case", ["==", ["get", "_dir"], -1], 180, 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
+      }, labelsBefore);
+    }
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
@@ -237,6 +246,26 @@ function renderMap() {
   }
   renderPins();
 }
+
+// Arrows (see renderMap): a chevron pointing along the line, in its colour
+// ("arrow:rgba(…)"), outlined in white, made when first wanted.
+map.on("styleimagemissing", (e) => {
+  if (!e.id.startsWith("arrow:") || map.hasImage(e.id)) return;
+  const n = 24;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d");
+  g.beginPath();
+  g.moveTo(7, 5); g.lineTo(18, 12); g.lineTo(7, 19); g.lineTo(10, 12);
+  g.closePath();
+  g.lineJoin = "round";
+  g.lineWidth = 2.5;
+  g.strokeStyle = "#fff";
+  g.stroke();
+  g.fillStyle = e.id.slice("arrow:".length);
+  g.fill();
+  map.addImage(e.id, g.getImageData(0, 0, n, n));
+});
 
 // ---------- feature tags on hover ----------
 // Hover a feature to see its OSM tags; click to pin the popup (to copy tags
@@ -293,7 +322,7 @@ function highlight(f) {
     if (/^u:L\d+:hl$/.test(id)) {
       const mine = target && target.layer.id === id.replace(/:hl$/, ":line");
       map.setFilter(id, mine
-        ? ["all", joined ? ["==", ["get", "_joined"], joined] : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]], ["!=", ["get", "_outside"], true]]
+        ? ["all", joined ? ["any", ...joined.trim().split(" ").map((k) => ["in", ` ${k} `, ["get", "_joined"]])] : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]], ["!=", ["get", "_outside"], true]]
         : ["==", ["get", "@id"], -1]);
     }
   }
@@ -850,7 +879,7 @@ function setupAreaSearch() {
 function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
-  const fc = joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only));
+  const fc = markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only)));
   state.data.set(l.id, fc);
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }
@@ -1209,6 +1238,7 @@ function layerDetails(l, i) {
       el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
       check("dashed", "dash"),
       check("fill", "fill"),
+      check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,

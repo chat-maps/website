@@ -5,6 +5,7 @@ import { smallAreaMarkers, markerSize } from "./markers.js";
 import { freqColor, freqRank, freqWiden, freqClassesIn, timetableCredits } from "./transit.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
 import { difficultiesIn } from "./pistes.js";
+import { arrowsAlong } from "./direction.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -219,6 +220,22 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         if (d) parts.push(`<path d="${d}" stroke="${c}" stroke-width="${sw}"${da}/>`);
       }
     } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
+    // Which way each line goes (js/direction.js), as on the map: a chevron every 70px.
+    if (l.style.arrows) {
+      const k = Math.max(0.6, w / 3);
+      const chevron = [[-5.5, -7], [5.5, 0], [-5.5, 7], [-2, 0]].map(([x, y]) => `${Math.round(x * k * 10) / 10},${Math.round(y * k * 10) / 10}`).join(" ");
+      for (const f of l.geojson.features) {
+        const g = f.geometry;
+        const dir = f.properties?._dir;
+        if (!dir || !g || !/LineString/.test(g.type)) continue;
+        const c = l.style.byFrequency ? freqColor(f.properties) : (l.style.routeColors && ownColor(f.properties)) || color;
+        for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates) {
+          for (const a of arrowsAlong(line.map(P), 70, dir)) {
+            parts.push(`<polygon points="${chevron}" transform="translate(${Math.round(a.x * 10) / 10} ${Math.round(a.y * 10) / 10}) rotate(${Math.round(a.angle)})" fill="${c}" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`);
+          }
+        }
+      }
+    }
     for (const [x, y, c] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${c || color}" stroke="#fff" stroke-width="1"/>`);
     parts.push(`</g>`);
   }

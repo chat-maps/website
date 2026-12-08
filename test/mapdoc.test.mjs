@@ -89,7 +89,7 @@ test("unknown fields are ignored, missing or broken ones get defaults, undrawabl
     ],
   });
   assert.deepEqual(spec.layers.map((l) => [l.id, l.label]), [["L1", "parks"], ["L2", "same id"]]);
-  assert.deepEqual(spec.layers[0].style, { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false });
+  assert.deepEqual(spec.layers[0].style, { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false });
   assert.deepEqual(spec.places, ["Kitchener", { name: "Waterloo" }]);
   assert.equal(spec.title, "parks, same id"); // no title set: follows the layers
   assert.equal(spec.titleSet, undefined);
