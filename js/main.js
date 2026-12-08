@@ -1,5 +1,6 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn } from "./data.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress } from "./data.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName } from "./pins.js";
 import { summarize, summaryHTML, interesting, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
@@ -206,6 +207,7 @@ function renderMap() {
       paint,
     });
   }
+  renderPins();
 }
 
 // ---------- feature tags on hover ----------
@@ -268,6 +270,12 @@ function highlight(f) {
 }
 
 function showTags(e, pin) {
+  const pi = pinIndexAt(e.point);
+  if (pi >= 0) {
+    map.getCanvas().style.cursor = "pointer";
+    if (!tagPinned || pin) { highlight(null); showPin(pi, pin); }
+    return;
+  }
   const f = featureAt(e.point);
   if (!tagPinned || pin) highlight(f);
   map.getCanvas().style.cursor = f ? "pointer" : "";
@@ -294,6 +302,85 @@ addEventListener("keydown", (e) => {
     highlight(null);
   }
 });
+
+// ---------- pins ----------
+// Places marked by hand (js/pins.js): numbered dots over everything, with
+// their labels. Hover one for its note; click it to edit or delete it.
+const PIN_LAYERS = ["pins:dot", "pins:n", "pins:label"];
+mapReady.then(() => {
+  map.addSource("pins", { type: "geojson", data: pinsGeoJSON(state.spec.pins) });
+  map.addLayer({ id: "pins:dot", type: "circle", source: "pins", paint: { "circle-radius": 10, "circle-color": PIN_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+  map.addLayer({ id: "pins:n", type: "symbol", source: "pins", layout: { "text-field": ["to-string", ["get", "n"]], "text-font": LABEL_FONT, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
+  map.addLayer({ id: "pins:label", type: "symbol", source: "pins", layout: { "text-field": ["get", "label"], "text-font": LABEL_FONT, "text-size": 13, "text-anchor": "left", "text-offset": [1.1, 0], "text-max-width": 12 }, paint: { "text-color": PIN_COLOR, "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+});
+
+function renderPins() {
+  map.getSource("pins")?.setData(pinsGeoJSON(state.spec.pins));
+  for (const id of PIN_LAYERS) if (map.getLayer(id)) map.moveLayer(id); // over layers added since
+}
+
+function pinIndexAt(point) {
+  if (!map.getLayer("pins:dot")) return -1;
+  const f = map.queryRenderedFeatures([[point.x - 2, point.y - 2], [point.x + 2, point.y + 2]], { layers: ["pins:dot", "pins:n"] })[0];
+  return f ? f.properties.n - 1 : -1;
+}
+
+// A note's links, clickable.
+const linkify = (s) => escapeHTML(s).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+
+// Hovered: its name and note. Pinned (clicked): an editor for them.
+function showPin(i, pinned) {
+  const p = state.spec.pins[i];
+  tagPinned = pinned;
+  tagPopup.setLngLat([p.lng, p.lat]);
+  if (pinned) tagPopup.setDOMContent(pinEditor(i));
+  else tagPopup.setHTML(`<div class="pin-view"><div class="pin-head"><span class="pin-n">${i + 1}</span><strong>${escapeHTML(pinName(p, i))}</strong></div>${p.note ? `<div class="pin-note">${linkify(p.note)}</div>` : ""}<div class="muted">Click to edit</div></div>`);
+  tagPopup.addTo(map);
+}
+
+function pinEditor(i) {
+  const p = state.spec.pins[i];
+  const changed = () => { saver.schedule(); renderPins(); renderLegend(); };
+  const box = el("div", { class: "pin-edit" },
+    el("div", { class: "pin-head" },
+      el("span", { class: "pin-n" }, String(i + 1)),
+      el("input", { class: "pin-label", value: p.label, placeholder: `Pin ${i + 1}`, "aria-label": "Pin name", oninput: (e) => { p.label = e.target.value; changed(); } })),
+    el("textarea", { class: "pin-note", rows: 3, placeholder: "Notes: price, bedrooms, a link…", "aria-label": "Pin notes", oninput: (e) => { p.note = e.target.value; changed(); } }, p.note || ""),
+    el("div", { class: "pin-tools" }, el("button", { class: "small", onclick: () => deletePin(i) }, "Delete pin")));
+  return box;
+}
+
+// Pin a place (from the chat or the right-click popup): undo-able.
+async function addPin(pin, text) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const before = structuredClone(state.spec);
+  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "pin", pin }] }, "");
+  if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
+  logEvent("app", ch.notes.join("; "));
+  say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
+  renderPanel();
+  renderPins();
+  setBusy(false);
+}
+
+function deletePin(i) {
+  const before = structuredClone(state.spec);
+  const [p] = state.spec.pins.splice(i, 1);
+  state.history = [...state.history.slice(-29), { spec: before, text: `delete pin ${i + 1}` }];
+  logEvent("app", `deleted pin ${i + 1}: ${p.label}`);
+  tagPopup.remove();
+  tagPinned = false;
+  renderPanel();
+  renderPins();
+}
+
+// Buttons for the places an address could be ("35 Main St" in two towns).
+function offerPins(choices, text) {
+  const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
+    choices.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addPin(c, `${text} → ${c.label}`); } }, c.label))));
+  $("#log").append(box);
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
 
 // ---------- what's here? (right-click) ----------
 // Right-click anywhere for what OpenStreetMap has there, mapped or not: the
@@ -346,11 +433,20 @@ async function whatsHere(e) {
   }
   if (abort.signal.aborted) return;
   logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${hits.length} features`);
-  if (!hits.length) { herePopup.setHTML('<div class="muted">Nothing in OpenStreetMap here.</div>'); return; }
+  // A pin at the feature picked (a point) or where clicked, named after it.
+  const pinButton = (f) => {
+    herePopup.getElement()?.querySelector(".here-pin")?.addEventListener("click", () => {
+      herePopup.remove();
+      addPin(pinAt(f, [e.lngLat.lng, e.lngLat.lat]), "pin here");
+    });
+  };
+  const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
+  if (!hits.length) { herePopup.setHTML(`<div class="muted">Nothing in OpenStreetMap here.</div>${PIN_BUTTON}`); pinButton(null); return; }
   const show = (i) => {
-    herePopup.setHTML(hereHTML(hits, i));
+    herePopup.setHTML(hereHTML(hits, i) + PIN_BUTTON);
     setPick(hits[i]);
     herePopup.getElement()?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => show(+li.dataset.i)));
+    pinButton(hits[i]);
   };
   show(0);
 }
@@ -700,10 +796,16 @@ async function onSend() {
       const area = areaGeometry();
       return findNamed(name, state.spec.bbox, { keep: (f) => !area || featureInArea(f, area) });
     };
+    // Places with a house number, in a box (a town named) or else the area.
+    const addresses = async (number, bbox) => {
+      if (!bbox && !(await resolveArea())) return [];
+      setBusy(true, `Looking for number ${number} in the area`);
+      const area = bbox ? null : areaGeometry();
+      return findAddress(number, bbox || state.spec.bbox, { keep: (f) => !area || featureInArea(f, area) });
+    };
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);
-    const t0 = performance.now();
-    const { changes: ch, by, reply, suggestions } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, near: map.getCenter().toArray() });
+    const { changes: ch, by, reply, suggestions, pinChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, near: map.getCenter().toArray() });
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => c.name).join(", ") || "nothing"}`);
     if (by === "nobody") return offerSuggestions(text, suggestions);
@@ -711,6 +813,7 @@ async function onSend() {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
     }
     say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
+    if (pinChoices.length) offerPins(pinChoices, text);
     offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
     for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
     renderPanel();
@@ -955,6 +1058,15 @@ function renderLegend() {
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }
+  (state.spec.pins || []).forEach((p, i) => rows.push(el("li", {
+    class: "layer pin",
+    title: `${pinName(p, i)}${p.note ? `: ${p.note}` : ""} (click to show and edit)`,
+    onclick: () => { map.easeTo({ center: [p.lng, p.lat] }); showPin(i, true); },
+  },
+    el("span", { class: "swatch" }, el("span", { class: "pin-n" }, String(i + 1))),
+    el("span", { class: "name" }, pinName(p, i)),
+    el("span", { class: "tools" }, el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deletePin(i); } }, "✕")),
+  )));
   $("#legendrows").replaceChildren(...rows);
 }
 
@@ -982,6 +1094,7 @@ function exportSVG() {
     width: c.clientWidth,
     height: c.clientHeight,
     layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })),
+    pins: state.spec.pins,
     area: areaGeometry(),
     scrimOpacity: SCRIM_OPACITY,
     outsideColor: OUTSIDE_COLOR,
@@ -994,6 +1107,7 @@ function exportGeoJSON() {
   for (const l of state.spec.layers) {
     for (const f of insideOnly(state.data.get(l.id) || { features: [] }).features) features.push({ ...f, properties: { ...f.properties, _layer: l.id, _label: l.label } });
   }
+  for (const f of pinsGeoJSON(state.spec.pins).features) features.push({ ...f, properties: { ...f.properties, _layer: "pins" } });
   download(`${slug()}.geojson`, JSON.stringify({ type: "FeatureCollection", features }), "application/geo+json");
 }
 

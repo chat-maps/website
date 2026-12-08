@@ -24,6 +24,7 @@ const spec = {
     tags: { amenity: "school" }, types: "nwr", guess: "",
     style: { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false },
   }],
+  pins: [{ lng: -80.49, lat: 43.45, label: "35 Dekay Street", note: "3 bed" }],
 };
 
 test("save and load round trip", () => {

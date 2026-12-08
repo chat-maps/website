@@ -134,6 +134,14 @@ export async function findNamed(name, bbox, { keep = () => true, signal } = {}) 
   return { tags: { ...JSON.parse(key), name: names.length === 1 ? names[0] : names }, types, count: group.length };
 }
 
+/** Features in the box with house number `number` ("35", "12b"), to find an address (js/pins.js). */
+export async function findAddress(number, bbox, { keep = () => true, signal } = {}) {
+  await checkSize(bbox, "This area");
+  const filter = (tags) => tags["addr:housenumber"] !== undefined && String(tags["addr:housenumber"]).toLowerCase().replace(/\s+/g, "") === number;
+  const { features } = await (await getGob()).query({ bbox, filter, signal });
+  return features.filter(keep);
+}
+
 export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
   await checkSize(bbox, "This area");
   // Routes: timetables from the GTFS feeds covering the area, if any.

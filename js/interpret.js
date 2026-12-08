@@ -7,6 +7,7 @@ import { findPlaces, spotPlaces } from "./places.js";
 import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
+import { parseAddress, addressMatches } from "./pins.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -18,14 +19,18 @@ import { resolveColor } from "./colors.js";
  * @param {Function} [o.fetch]  for the place index
  * @param {(name: string, spec: object|null) => Promise<object|null>} [o.lookup]  finds features by
  *   name in the area (js/data.js findNamed), for a message read as "show <a name>"
- * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[],
+ * @param {(number: string, bbox: number[]|null) => Promise<object[]>} [o.findAddress]  features with
+ *   that house number in the box (null: the area; js/data.js findAddress), to pin an address
+ * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[],
  *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.
  */
-export async function interpret({ catalog, spec, text, near, fetch, lookup }) {
+export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress }) {
   const spotted = await spotPlaces(text, { near, fetch });
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
-  let parsed = parseRequest(catalog, spec, text, spotted);
+  // "pin 35 Dekay St" is an address to pin, whatever else its words could be.
+  const address = parseAddress(text);
+  let parsed = address?.explicit ? null : parseRequest(catalog, spec, text, spotted);
   // Places become place-index entries (the spotted ones as they are); with
   // none found, the area is the map view.
   let missingPlaces = [];
@@ -62,6 +67,23 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup }) {
     else if (placesSet) { parsed = { area: parsed.area, actions: [] }; notFound = name; }
     else parsed = null;
   }
+  // An address to pin ("pin 35 Dekay St"): with a pin verb, always; else
+  // when nothing else read the message ("35 dekay"). A town after a comma
+  // is where to look, without changing the map's area.
+  let pinChoices = [];
+  let pinNote = null;
+  if (address && findAddress && (address.explicit || !parsed)) {
+    const asked = `${address.number} ${address.street}`;
+    parsed = { area: [], actions: [] };
+    const where = address.place ? (await findPlaces([address.place], { near, fetch })).found[0] : null;
+    if (address.place && !where) pinNote = `couldn't find the place “${address.place}”`;
+    else {
+      const matches = addressMatches(await findAddress(address.number, where?.bbox || null), address);
+      if (matches.length === 1) parsed.actions.push({ op: "pin", pin: matches[0] });
+      else if (matches.length) pinChoices = matches;
+      else pinNote = `couldn't find ${asked} ${address.place ? `in ${where.name}` : "in the area"}`;
+    }
+  }
   const reply = parsed || { area: [], actions: [] };
   const changes = applyActions(catalog, spec, reply, text);
   changes.missingPlaces = missingPlaces;
@@ -72,7 +94,9 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup }) {
     changes.notes.push(`area → ${spec.places.map((p) => (typeof p === "string" ? p : label(p))).join("; ")}`);
   }
   if (notFound) changes.notes.push(`nothing called “${notFound}” in the area`);
-  return { reply, changes, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text) };
+  if (pinNote) changes.notes.push(pinNote);
+  if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${address.number} ${address.street}”: which one?`);
+  return { reply, changes, pinChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text) };
 }
 
 /**

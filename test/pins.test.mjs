@@ -1,0 +1,129 @@
+// Tests for pins (js/pins.js) and pinning by address in the chat. Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parseAddress, streetKey, addressMatches, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
+import { prepareCatalog } from "../js/catalog.js";
+import { emptySpec, featureToLayer } from "../js/spec.js";
+import { interpret } from "../js/interpret.js";
+
+test("addresses in messages", () => {
+  assert.deepEqual(parseAddress("35 Dekay"), { number: "35", street: "Dekay", place: null, explicit: false });
+  assert.deepEqual(parseAddress("pin 35 Dekay Street"), { number: "35", street: "Dekay Street", place: null, explicit: true });
+  assert.deepEqual(parseAddress("add 1234 Fort St, Victoria, BC"), { number: "1234", street: "Fort St", place: "Victoria, BC", explicit: false });
+  assert.deepEqual(parseAddress("drop a pin at 12B King St W."), { number: "12b", street: "King St W", place: null, explicit: true });
+  assert.equal(parseAddress("Put a pin on 9 Elm Ave").explicit, true);
+  assert.equal(parseAddress("parks and schools"), null);
+  assert.equal(parseAddress("buses every 15 minutes"), null);
+  assert.equal(parseAddress("make it 3"), null);
+  assert.equal(parseAddress("35 7"), null);
+});
+
+test("street names match whatever the abbreviations", () => {
+  assert.equal(streetKey("Fort Street"), streetKey("fort st."));
+  assert.equal(streetKey("St. Clair Avenue West"), " st clair ave w ");
+  assert.ok(streetKey("Dekay Street").includes(streetKey("dekay")));
+  assert.ok(!streetKey("Dekayview Street").includes(streetKey("dekay")));
+});
+
+const place = (type, coords, tags) => ({ type: "Feature", properties: { "@type": type === "Point" ? "node" : "way", ...tags }, geometry: { type, coordinates: coords } });
+const box = (x, y) => [[[x, y], [x + 0.001, y], [x + 0.001, y + 0.001], [x, y + 0.001], [x, y]]];
+
+test("an address found as a point and a building counts once, at the point", () => {
+  const fs = [
+    place("Polygon", box(-80.5, 43.4), { "addr:housenumber": "35", "addr:street": "Dekay Street", building: "house" }),
+    place("Point", [-80.4995, 43.4005], { "addr:housenumber": "35", "addr:street": "Dekay Street" }),
+  ];
+  assert.deepEqual(addressMatches(fs, { number: "35", street: "dekay st" }), [{ label: "35 Dekay Street", lng: -80.4995, lat: 43.4005 }]);
+  // The point with its town, the building without (as 35 Dekay Street is in OSM).
+  fs[1].properties["addr:city"] = "Kitchener";
+  assert.deepEqual(addressMatches(fs, { number: "35", street: "dekay" }), [{ label: "35 Dekay Street", lng: -80.4995, lat: 43.4005 }]);
+  // A building alone: its middle.
+  assert.deepEqual(addressMatches(fs.slice(0, 1), { number: "35", street: "Dekay" }), [{ label: "35 Dekay Street", lng: -80.4995, lat: 43.4005 }]);
+});
+
+test("one choice per street; towns named only when they differ; other numbers and streets left out", () => {
+  const fs = [
+    place("Point", [1, 1], { "addr:housenumber": "10", "addr:street": "King Street East", "addr:city": "Kitchener" }),
+    place("Point", [2, 2], { "addr:housenumber": "10", "addr:street": "King Street West", "addr:city": "Kitchener" }),
+    place("Point", [3, 3], { "addr:housenumber": "10", "addr:street": "Kingsway Drive" }),
+    place("Point", [4, 4], { "addr:housenumber": "100", "addr:street": "King Street East" }),
+  ];
+  assert.deepEqual(addressMatches(fs, { number: "10", street: "King St" }).map((m) => m.label), ["10 King Street East", "10 King Street West"]);
+  const twoTowns = [
+    place("Point", [1, 1], { "addr:housenumber": "5", "addr:street": "Main Street", "addr:city": "Elmira" }),
+    place("Point", [2, 2], { "addr:housenumber": "5", "addr:street": "Main Street", "addr:city": "Ayr" }),
+  ];
+  assert.deepEqual(addressMatches(twoTowns, { number: "5", street: "main" }).map((m) => m.label), ["5 Main Street, Ayr", "5 Main Street, Elmira"]);
+});
+
+test("a pin dropped on the map: at a point feature, else where clicked; named by address, else name", () => {
+  assert.deepEqual(pinAt(place("Point", [1.5, 2.5], { name: "Hotel X", "addr:housenumber": "4", "addr:street": "Bay St" }), [9, 9]), { lng: 1.5, lat: 2.5, label: "4 Bay St", note: "" });
+  assert.deepEqual(pinAt(place("Polygon", box(0, 0), { name: "Victoria Park" }), [0.0004, 0.0006]), { lng: 0.0004, lat: 0.0006, label: "Victoria Park", note: "" });
+  assert.deepEqual(pinAt(null, [1, 2]), { lng: 1, lat: 2, label: "", note: "" });
+});
+
+test("pins are numbered on the map and in the SVG", () => {
+  const pins = [{ lng: 0, lat: 0, label: "A & B", note: "" }, { lng: 1, lat: 1, label: "", note: "" }];
+  assert.deepEqual(pinsGeoJSON(pins).features.map((f) => f.properties.n), [1, 2]);
+  const svg = pinsSVG(pins, ([x, y]) => [x * 10, y * 10]).join("");
+  assert.match(svg, />1<\/text>.*A &amp; B.*>2<\/text>/s);
+});
+
+// The chat, with a stand-in for the OSM address search.
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+const noPlaces = async () => new Response("", { status: 404 });
+const STREETS = {
+  35: [place("Point", [-80.49, 43.45], { "addr:housenumber": "35", "addr:street": "Dekay Street" })],
+  10: [
+    place("Point", [1, 1], { "addr:housenumber": "10", "addr:street": "King Street East" }),
+    place("Point", [2, 2], { "addr:housenumber": "10", "addr:street": "King Street West" }),
+  ],
+};
+const chat = async (text, spec = emptySpec()) => {
+  const asked = [];
+  const findAddress = async (n, bbox) => (asked.push([n, bbox]), STREETS[n] || []);
+  const out = await interpret({ catalog, spec, text, fetch: noPlaces, findAddress });
+  return { ...out, spec, asked };
+};
+
+test("chat: an address pins it; with a pin verb or alone", async () => {
+  for (const text of ["pin 35 Dekay St", "35 dekay", "add 35 Dekay Street"]) {
+    const { spec, changes, by } = await chat(text);
+    assert.equal(by, "parser", text);
+    assert.deepEqual(spec.pins, [{ lng: -80.49, lat: 43.45, label: "35 Dekay Street", note: "" }], text);
+    assert.deepEqual(changes.notes, ["pinned 1: 35 Dekay Street"], text);
+  }
+});
+
+test("chat: the same place again isn't pinned twice; numbers follow on", async () => {
+  const spec = emptySpec();
+  await chat("pin 35 Dekay St", spec);
+  const { changes } = await chat("pin 35 Dekay St", spec);
+  assert.deepEqual(changes.notes, ["pin 1 is already there"]);
+  assert.equal(spec.pins.length, 1);
+});
+
+test("chat: several matches are offered; none says so", async () => {
+  const two = await chat("pin 10 King St");
+  assert.deepEqual(two.pinChoices.map((c) => c.label), ["10 King Street East", "10 King Street West"]);
+  assert.deepEqual(two.spec.pins, []);
+  const none = await chat("pin 99 Nowhere Road");
+  assert.deepEqual(none.changes.notes, ["couldn't find 99 Nowhere Road in the area"]);
+  assert.deepEqual(none.spec.pins, []);
+});
+
+test("chat: messages that aren't addresses don't look for one", async () => {
+  const { asked, spec } = await chat("show parks");
+  assert.deepEqual(asked, []);
+  assert.equal(spec.layers.length, 1);
+  assert.deepEqual(spec.pins, []);
+});
+
+test("chat: pins don't disturb the layers", async () => {
+  const spec = emptySpec();
+  spec.layers.push({ ...featureToLayer(catalog, { phrase: "parks", osm: "leisure=park" }, 0), id: "L1" });
+  await chat("pin 35 Dekay St", spec);
+  assert.equal(spec.layers.length, 1);
+  assert.equal(spec.pins.length, 1);
+});

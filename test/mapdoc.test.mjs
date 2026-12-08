@@ -45,6 +45,13 @@ test("v1: what the Victoria map keeps", () => {
   assert.equal(mcd.conceptId, null);
   assert.equal(mcd.style.visible, false);
   assert.equal(mcd.style.width, 12);
+  assert.deepEqual(spec.pins.map((p) => [p.label, p.note.split("\n")[0]]), [["1234 Fort Street", "$899k, 3 bed"], ["", ""]]);
+});
+
+test("pins: kept in order; broken ones dropped", () => {
+  const spec = fromDoc({ v: 1, layers: [], pins: [{ lng: 10, lat: 20, label: "a" }, { lng: 200, lat: 0 }, { lat: 5 }, "x", { lng: -1, lat: -2, note: 7 }] });
+  assert.deepEqual(spec.pins, [{ lng: 10, lat: 20, label: "a", note: "" }, { lng: -1, lat: -2, label: "", note: "" }]);
+  assert.equal(toDoc(fromDoc({ v: 1, layers: [] })).pins, undefined); // no pins: no field
 });
 
 test("a map from a newer app is refused with a reason; not a map is refused", () => {

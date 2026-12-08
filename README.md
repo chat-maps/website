@@ -56,14 +56,18 @@ open it in a browser. Run tests with `npm test`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.
-- `js/mapdoc.js`, `js/persist.js`: saved maps (see below); the session in
-  localStorage is one.
+- `js/mapdoc.js`, `js/persist.js`, `js/sharelink.js`: saved maps (see
+  below); the session in localStorage is one, and so is a share link
+  (`#map=1.…`, the map compressed into the URL).
+- `js/pins.js`: pins, for places you're weighing up: "pin 35 Dekay St" (the
+  address is found in the OSM data itself, `addr:*` tags) or "Pin here" in
+  the right-click popup; each has a label and a note.
 
 ## Saved maps
 
 A saved map is a small versioned document (`js/mapdoc.js`): the title, the
-places (OSM ids), and per layer its OSM tags, element types, style and
-excluded features. Not the data, which is read again (an old map shows
+places (OSM ids), per layer its OSM tags, element types, style and
+excluded features, and the pins. Not the data, which is read again (an old map shows
 today's OSM), and not the editor's working state (which layers "it" means,
 the parser's alternatives), which a reload forgets.
 

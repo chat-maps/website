@@ -32,7 +32,7 @@ const isTagValue = (v) => typeof v === "string" || (Array.isArray(v) && v.length
 
 /**
  * The document for a map spec.
- * @returns {{v: number, title?: string, places: (string|object)[], bbox?: number[], layers: object[]}}
+ * @returns {{v: number, title?: string, places: (string|object)[], bbox?: number[], layers: object[], pins?: object[]}}
  */
 export function toDoc(spec) {
   const doc = {
@@ -55,6 +55,8 @@ export function toDoc(spec) {
       concept: l.conceptId || undefined,
       about: l.conceptName || undefined,
     })),
+    // Places marked by hand (js/pins.js), in order: their numbers.
+    pins: spec.pins?.length ? spec.pins.map((p) => ({ lng: p.lng, lat: p.lat, label: p.label || undefined, note: p.note || undefined })) : undefined,
   };
   return JSON.parse(JSON.stringify(doc)); // drops the undefineds
 }
@@ -112,6 +114,9 @@ export function fromDoc(input) {
     if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
     spec.layers.push(layer);
   }
+  spec.pins = (Array.isArray(doc.pins) ? doc.pins : [])
+    .filter((p) => isObj(p) && num(p.lng, -180, 180) !== undefined && num(p.lat, -90, 90) !== undefined)
+    .map((p) => ({ lng: p.lng, lat: p.lat, label: typeof p.label === "string" ? p.label : "", note: typeof p.note === "string" ? p.note : "" }));
   if (!spec.titleSet) spec.title = spec.layers.map((l) => l.label).join(", ") || spec.title;
   syncCounter(spec);
   return spec;

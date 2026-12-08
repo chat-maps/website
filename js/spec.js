@@ -37,7 +37,7 @@ export function withoutExcluded(fc, exclude = []) {
 }
 
 export function emptySpec() {
-  return { title: "Untitled map", places: [], bbox: null, layers: [] };
+  return { title: "Untitled map", places: [], bbox: null, layers: [], pins: [] };
 }
 
 export const placeName = (p) => (typeof p === "string" ? p : p.name);
@@ -310,6 +310,17 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
           Object.assign(l.style, { byFrequency: a.on, routeColors: a.on ? false : l.style.routeColors });
           ch.notes.push(`${l.id}: ${a.on ? "shaded by frequency" : "not shaded by frequency"}`);
           touched.add(l.id);
+        }
+        break;
+      }
+      case "pin": {
+        // A place marked by hand (js/pins.js): numbered in order.
+        const pins = (spec.pins ||= []);
+        const dup = pins.findIndex((p) => p.lng === a.pin.lng && p.lat === a.pin.lat);
+        if (dup >= 0) ch.notes.push(`pin ${dup + 1} is already there`);
+        else {
+          pins.push({ note: "", ...a.pin });
+          ch.notes.push(`pinned ${pins.length}: ${a.pin.label || "a spot"}`);
         }
         break;
       }

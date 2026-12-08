@@ -3,6 +3,7 @@
 import { labelPoints, labelColor, ownColor } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { freqColor, freqRank, freqWiden, freqClassesIn } from "./transit.js";
+import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -108,7 +109,7 @@ export function swatchSVG(kind, style, colors = []) {
 
 // The legend, top left: the title, then a row per visible layer (and one per
 // frequency class, under a layer shaded by frequency).
-function svgLegend(title, layers, subtitle = "", dots = new Map()) {
+function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = []) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
     rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
@@ -116,6 +117,8 @@ function svgLegend(title, layers, subtitle = "", dots = new Map()) {
       for (const c of freqClassesIn(l.geojson)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen }), x: 14 });
     }
   }
+  pins.forEach((p, i) => rows.push({ label: pinName(p, i), x: 0,
+    swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));
   const ROW = 20;
   const sub = subtitle ? 18 : 0; // the area, under the title
   const w = 24 + Math.max(title.length * 9.5, subtitle.length * 6.6, ...rows.map((r) => 30 + r.x + r.label.length * 7.2));
@@ -135,7 +138,7 @@ function svgLegend(title, layers, subtitle = "", dots = new Map()) {
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -186,7 +189,8 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   }
   parts.push(`</g>`);
   parts.push(...svgLabels(layers, P, width, height));
-  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots));
+  parts.push(...pinsSVG(pins, P));
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins));
   parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
   parts.push(`</svg>`);
   return parts.join("\n");

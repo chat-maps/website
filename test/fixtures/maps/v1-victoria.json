@@ -85,5 +85,17 @@
    },
    "about": "Brand “McDonald's”"
   }
+ ],
+ "pins": [
+  {
+   "lng": -123.351234,
+   "lat": 48.428456,
+   "label": "1234 Fort Street",
+   "note": "$899k, 3 bed\nhttps://example.com/listing/1"
+  },
+  {
+   "lng": -123.37,
+   "lat": 48.44
+  }
  ]
 }
