@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAddress, addressPrefix, streetKey, addressMatches, pinRemoval, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, featureToLayer } from "../js/spec.js";
 import { interpret } from "../js/interpret.js";
@@ -192,4 +192,27 @@ test("chat: removing a layer still removes the layer, pins or not", async () => 
   await chat("remove the parks", spec);
   assert.equal(spec.layers.length, 0);
   assert.equal(spec.pins.length, 1);
+});
+
+test("renaming pins", () => {
+  const pins = [{ label: "96 Blucher Street" }, { label: "20 Ellen Street East" }, { label: "" }];
+  const r = (t) => { const x = pinRename(t, pins); return x && [x.indexes, x.label, x.missing, x.unknown]; };
+  assert.deepEqual(r("rename 96 blucher street to Brenden's house"), [[0], "Brenden's house", [], undefined]);
+  assert.deepEqual(r("rename 96 blucher to “Brenden's house”"), [[0], "Brenden's house", [], undefined]);
+  assert.deepEqual(r("call pin 3 the blue house"), [[2], "the blue house", [], undefined]);
+  assert.deepEqual(r("rename pin 2 to Ellen"), [[1], "Ellen", [], undefined]);
+  assert.deepEqual(r("name #3 as Corner lot."), [[2], "Corner lot", [], undefined]);
+  assert.deepEqual(r("rename pin 7 to x"), [[], "x", [7], undefined]);
+  assert.deepEqual(r("rename the pin at 5 main st to x"), [[], "x", [], "5 main st"]);
+  assert.equal(r("rename the parks to green spaces"), null); // no pin is called that: not about pins
+});
+
+test("chat: rename a pin", async () => {
+  const spec = emptySpec();
+  await chat("pin 35 Dekay St", spec);
+  const { changes, by } = await chat("rename 35 dekay to Brenden's house", spec);
+  assert.equal(by, "parser");
+  assert.deepEqual(changes.notes, ["renamed pin 1 (35 Dekay Street) to “Brenden's house”"]);
+  assert.equal(spec.pins[0].label, "Brenden's house");
+  assert.deepEqual((await chat("remove brendens house", spec)).changes.notes, ["removed pin 1: Brenden's house"]);
 });

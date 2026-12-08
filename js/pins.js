@@ -87,31 +87,55 @@ export function addressMatches(features, { number, street, prefix = false }) {
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/**
- * The pins a message removes: "remove pin 2", "delete pins 1 and 3",
- * "remove the pins", "unpin 35 dekay", "remove 35 Dekay" (a pin's label, or
- * part of it, as whole words). Null if it isn't about pins. `explicit`: it
- * says "pin", so it's about pins whatever else its words could mean.
- * @returns {{indexes: number[], missing: number[], explicit: boolean, ambiguous?: number[]}|null}
- */
-export function pinRemoval(text, pins = []) {
-  const m = /^\s*(?:please\s+)?(remove|delete|drop|clear|take\s+(?:off|away)|get\s+rid\s+of|unpin)\s+(.+?)\s*[.!]?$/i.exec(String(text));
-  if (!m) return null;
-  const unpin = /^unpin$/i.test(m[1]);
-  let rest = m[2].replace(/^(?:the|all(?:\s+the)?)\s+/i, "");
-  if (/^(?:pins|all\s+pins)$/i.test(rest)) return { indexes: pins.map((_, i) => i), missing: [], explicit: true };
-  const numbers = /^(?:pins?\s*)?#?\s*(\d+(?:\s*(?:,|and|&)\s*#?\d+)*)$/i.exec(rest);
-  if (numbers && (unpin || /^pin/i.test(rest) || /^#/.test(rest))) {
-    const ns = numbers[1].split(/\D+/).filter(Boolean).map(Number);
-    return { indexes: ns.filter((n) => n >= 1 && n <= pins.length).map((n) => n - 1), missing: ns.filter((n) => n < 1 || n > pins.length), explicit: true };
+// Which pin a message means: "pin 2", "#2", "the pin at 35 dekay", or a
+// pin's label or part of it as whole words ("35 dekay", "hotel grand").
+// `explicit`: it says "pin". Null if it names no pin and doesn't say "pin".
+function whichPins(words, pins, { numbers = false } = {}) {
+  let rest = words.replace(/^(?:the|all(?:\s+the)?)\s+/i, "");
+  const n = /^(?:pins?\s*)?#?\s*(\d+(?:\s*(?:,|and|&)\s*#?\d+)*)$/i.exec(rest);
+  if (n && (numbers || /^(?:pin|#)/i.test(rest))) {
+    const ns = n[1].split(/\D+/).filter(Boolean).map(Number);
+    return { indexes: ns.filter((k) => k >= 1 && k <= pins.length).map((k) => k - 1), missing: ns.filter((k) => k < 1 || k > pins.length), explicit: true };
   }
-  const explicit = unpin || /^pin\s+/i.test(rest) || /\s+pin$/i.test(rest);
+  const explicit = /^pin\s+/i.test(rest) || /\s+pin$/i.test(rest);
   rest = rest.replace(/^pin\s+(?:(?:at|on|for)\s+)?/i, "").replace(/\s+pin$/i, "");
   const want = plain(rest);
   const hits = pins.map((p, i) => [p, i]).filter(([p]) => p.label && (plain(p.label).includes(want) || streetKey(p.label).includes(streetKey(rest)))).map(([, i]) => i);
   if (hits.length > 1) return { indexes: [], missing: [], explicit: true, ambiguous: hits };
   if (!hits.length) return explicit ? { indexes: [], missing: [], explicit, unknown: rest } : null;
   return { indexes: hits, missing: [], explicit };
+}
+
+/**
+ * The pins a message removes: "remove pin 2", "delete pins 1 and 3",
+ * "remove the pins", "unpin 35 dekay", "remove 35 Dekay". Null if it isn't
+ * about pins. `explicit`: it says "pin", so it's about pins whatever else
+ * its words could mean.
+ * @returns {{indexes: number[], missing: number[], explicit: boolean, ambiguous?: number[], unknown?: string}|null}
+ */
+export function pinRemoval(text, pins = []) {
+  const m = /^\s*(?:please\s+)?(remove|delete|drop|clear|take\s+(?:off|away)|get\s+rid\s+of|unpin)\s+(.+?)\s*[.!]?$/i.exec(String(text));
+  if (!m) return null;
+  if (/^(?:the\s+|all\s+(?:the\s+)?)?pins$/i.test(m[2])) return { indexes: pins.map((_, i) => i), missing: [], explicit: true };
+  const unpin = /^unpin$/i.test(m[1]);
+  const which = whichPins(m[2], pins, { numbers: unpin });
+  return which && unpin ? { ...which, explicit: true } : which;
+}
+
+/**
+ * A new name for a pin: "rename 96 blucher to Brenden's house", "call pin 2
+ * the blue house", "rename pin 2 as …". Null if it isn't about a pin.
+ * @returns {{indexes: number[], missing: number[], explicit: boolean, label: string, ambiguous?: number[], unknown?: string}|null}
+ */
+export function pinRename(text, pins = []) {
+  const t = String(text).trim().replace(/[.!]$/, "");
+  const m = /^(?:please\s+)?(?:rename|call|name|label)\s+(.+?)\s+(?:to|as)\s+(.+)$/i.exec(t)
+    || /^(?:please\s+)?(?:rename|call|name|label)\s+(pin\s*#?\d+|#\d+)\s+(.+)$/i.exec(t);
+  if (!m) return null;
+  const which = whichPins(m[1], pins);
+  if (!which) return null;
+  const label = m[2].trim().replace(/^(["“'‘])(.*)["”'’]$/, "$2");
+  return { ...which, indexes: which.indexes.slice(0, 1), label };
 }
 
 /** A label for a pin dropped on a feature: its address, else its name, else "". */

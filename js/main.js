@@ -356,7 +356,6 @@ async function addPin(pin, text) {
   const before = structuredClone(state.spec);
   const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "pin", pin }] }, "");
   if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
-  logEvent("app", ch.notes.join("; "));
   say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
   renderPanel();
   renderPins();

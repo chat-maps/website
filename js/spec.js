@@ -342,6 +342,17 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         } else if (a.indexes.length > 1 && first < pins.length) ch.notes.push(`the pins left are numbered 1–${pins.length}`);
         break;
       }
+      case "relabel": {
+        const p = (spec.pins || [])[a.indexes[0]];
+        if (p) {
+          ch.notes.push(`renamed pin ${a.indexes[0] + 1}${p.label ? ` (${p.label})` : ""} to “${a.label}”`);
+          p.label = a.label;
+        }
+        for (const n of a.missing || []) ch.notes.push(`there's no pin ${n}`);
+        if (a.ambiguous) ch.notes.push(`pins ${a.ambiguous.map((i) => i + 1).join(" and ")} both match: say which number`);
+        if (a.unknown) ch.notes.push(`no pin is called “${a.unknown}”`);
+        break;
+      }
       case "labels": {
         const l = styled(a);
         if (l && saysLabels && typeof a.on === "boolean" && !!l.style.labels !== a.on) {
