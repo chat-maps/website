@@ -161,7 +161,8 @@ export function annotateRoutes(features, feeds) {
       const fmt = (x) => (x === null ? "–" : `${x} min`);
       p["timetable: every"] = `peak ${fmt(w.peak)} · midday ${fmt(w.midday)} · evening ${fmt(w.evening)} · Sat ${fmt(w.saturday)} · Sun ${fmt(w.sunday)}`;
       if (m.route.span) p["timetable: weekdays"] = `${m.route.span[0]}–${m.route.span[1]}`;
-      p["timetable: from"] = `${m.feed.name} GTFS, route ${m.id}`;
+      p["timetable: from"] = m.feed.name;
+      if (m.feed.license) p["timetable: licence"] = m.feed.license;
     }
   }
 }
