@@ -143,10 +143,12 @@ export function parseRequest(catalog, spec, text, places = []) {
     }
   }
 
-  // "by frequency", "by how often they run".
+  // "by frequency", "by how often they run"; "bus frequencies" (not "high
+  // frequency buses", which are the frequent ones).
   let byFreq = false;
   for (let i = 0; i < words.length; i++) {
-    const n = words[i] !== "by" ? 0 : /^frequenc/.test(words[i + 1] || "") ? 2 : words[i + 1] === "how" && words[i + 2] === "often" ? 3 : 0;
+    const after = (j) => j >= words.length || ["in", "for", "of", "on", "around", "across"].includes(words[j]);
+    const n = words[i] === "by" ? (/^frequenc/.test(words[i + 1] || "") ? 2 : words[i + 1] === "how" && words[i + 2] === "often" ? 3 : 0) : /^frequenc(y|ies)$/.test(words[i]) && i > 0 && words[i - 1] !== "high" && after(i + 1) ? 1 : 0;
     if (!n || !free(i, n)) continue;
     let k = i + n;
     while (["they", "it", "run", "runs", "come", "comes", "of", "service"].includes(words[k]) && !kind[k]) k++;

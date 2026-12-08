@@ -25,6 +25,9 @@ test("colour names from requests", () => {
 test("names for colours, for describing the map", () => {
   assert.equal(colorName("#166534"), "dark green");
   assert.equal(colorName("#92400e"), "brown");
+  // Tailwind's browns are oranges: lighter ones are our own.
+  for (const name of ["light brown", "pale brown", "dark brown", "tan"]) assert.equal(colorName(resolveColor(name)), name);
+  assert.notEqual(resolveColor("light brown"), resolveColor("amber"));
   assert.equal(colorName("#ffffff"), "white");
   assert.equal(colorName("#d1495b"), "rose-500"); // nearest, for colours picked by hand
 });

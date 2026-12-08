@@ -63,6 +63,16 @@ test("'bus routes by frequency' shades them; 'shade them by frequency' restyles"
   assert.equal(spec.layers[0].style.byFrequency, false);
 });
 
+test("'add bus frequencies', 'transit frequency': routes shaded by frequency; 'high frequency buses' are the frequent ones", () => {
+  for (const [text, route] of [["add bus frequencies", "bus"], ["bus frequency in the area", "bus"], ["transit frequencies", "light_rail"]]) {
+    const [a] = parseRequest(catalog, emptySpec(), text).actions;
+    assert.equal(a.byFrequency, true, text);
+    assert.match(a.osm, new RegExp(`type=route route=.*${route}`), text);
+  }
+  const [a] = parseRequest(catalog, emptySpec(), "high frequency buses").actions;
+  assert.ok(!a.byFrequency && /interval=<=15/.test(a.osm));
+});
+
 test("GTFS build helpers", () => {
   assert.deepEqual(splitCSV('1,"Queen, River",,3'), ["1", "Queen, River", "", "3"]);
   assert.deepEqual(splitCSV('a,"say ""hi""",b'), ["a", 'say "hi"', "b"]);

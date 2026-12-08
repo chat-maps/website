@@ -51,11 +51,14 @@ const ALIASES = {
   turquoise: ["teal", 500],
   olive: ["lime", 800],
   beige: ["stone", 300],
-  tan: ["amber", 300],
   crimson: ["red", 700],
   lavender: ["violet", 300],
   silver: ["gray", 400],
 };
+
+// Colours Tailwind has no shade of: its browns are oranges (light brown
+// would be amber-600), so these are their own.
+const EXTRA = { "light brown": "#a0703c", "pale brown": "#c4a07a", tan: "#d2b48c", "dark brown": "#5c2e0e" };
 
 // "dark green" is green-800, "light green" green-400, "very dark" two steps more.
 const MODIFIERS = { dark: 2, darker: 2, deep: 2, light: -2, lighter: -2, pale: -2, bright: -1 };
@@ -69,6 +72,8 @@ export function resolveColor(text) {
   if (/^#[0-9a-f]{6}$/.test(s)) return s;
   if (/^#[0-9a-f]{3}$/.test(s)) return `#${[...s.slice(1)].map((c) => c + c).join("")}`;
   if (s === "white") return "#ffffff";
+  const extra = EXTRA[s.replace(/\s+/g, " ")];
+  if (extra) return extra;
   // "very dark green", "emerald-600", "sky 300" -> words, last maybe a shade.
   const words = s.replace(/[-_]/g, " ").split(/\s+/).filter(Boolean);
   const shade = /^\d{2,3}$/.test(words.at(-1)) ? Number(words.pop()) : null;
@@ -97,6 +102,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 export function colorName(hex) {
   const h = String(hex).toLowerCase();
   if (h === "#ffffff") return "white";
+  for (const [name, c] of Object.entries(EXTRA)) if (c === h) return name;
   for (const [alias, [hue, shade]] of Object.entries(ALIASES)) if (TAILWIND[hue][shade] === h && alias !== "gray") return alias;
   let best = null;
   let bestD = Infinity;
