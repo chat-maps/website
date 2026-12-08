@@ -1260,8 +1260,8 @@ function download(name, text, type) {
 }
 const slug = () => state.spec.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "map";
 
-// The map as drawn (layers, legend, pins, credits; no basemap), at the map's size.
-function currentSVG() {
+// The map's layers, legend, pins and credits as SVG, at the map's size.
+function currentSVG(opts = {}) {
   const b = map.getBounds();
   const c = map.getContainer();
   return buildSVG({
@@ -1275,28 +1275,66 @@ function currentSVG() {
     area: areaGeometry(),
     scrimOpacity: SCRIM_OPACITY,
     outsideColor: OUTSIDE_COLOR,
+    ...opts,
   });
 }
 
-function exportSVG() {
-  download(`${slug()}.svg`, currentSVG(), "image/svg+xml");
+/**
+ * The basemap as shown, as a PNG data URL at `scale` times the map's size:
+ * its ground (with the area's scrim and outline), or its labels alone on
+ * transparent. The other layers are hidden for one frame and the map's
+ * canvas read, then all is put back.
+ */
+async function basemapSnapshot(scale, labels) {
+  const base = new Set(basemapLayers.map((l) => l.id));
+  const wanted = (l) => (labels ? base.has(l.id) && l.type === "symbol" : l.type === "background" || (base.has(l.id) && l.type !== "symbol") || ["outside", "area"].includes(l.source));
+  const hide = map.getStyle().layers.filter((l) => !wanted(l) && map.getLayoutProperty(l.id, "visibility") !== "none").map((l) => l.id);
+  const ratio = map.getPixelRatio();
+  hide.forEach((id) => map.setLayoutProperty(id, "visibility", "none"));
+  map.setPixelRatio(scale);
+  try {
+    await new Promise((r) => map.once("idle", r));
+    return await new Promise((r) => {
+      map.once("render", () => r(map.getCanvas().toDataURL("image/png")));
+      map.triggerRepaint();
+    });
+  } finally {
+    map.setPixelRatio(ratio);
+    hide.forEach((id) => map.setLayoutProperty(id, "visibility", "visible"));
+  }
 }
 
-// The same picture as a PNG at twice the map's size, opened in a new tab
-// (to view, copy or save); downloaded if the browser blocks the tab.
+const loadImage = async (src) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+};
+
+// The map as a PNG at twice its size, layered as on screen: the basemap's
+// ground, our features, the basemap's labels, then our labels, pins, legend
+// and credits (drawn as SVG). Opened in a new tab (to view, copy or save);
+// downloaded if the browser blocks the tab.
 async function exportPNG() {
   const tab = window.open("", "_blank"); // now, while the click allows it
-  const svg = currentSVG();
-  const img = new Image();
-  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  // The scrim and area outline come with the basemap's ground.
+  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors" };
+  const svgImage = async (only) => {
+    const url = URL.createObjectURL(new Blob([currentSVG({ ...opts, only })], { type: "image/svg+xml" }));
+    try { return await loadImage(url); } finally { URL.revokeObjectURL(url); }
+  };
   try {
-    img.src = url;
-    await img.decode();
     const scale = 2;
+    const features = await svgImage("features");
+    const { naturalWidth: w, naturalHeight: h } = features;
+    const layers = [await loadImage(await basemapSnapshot(scale, false)), features, await loadImage(await basemapSnapshot(scale, true)), await svgImage("overlay")];
     const canvas = document.createElement("canvas");
-    canvas.width = img.naturalWidth * scale;
-    canvas.height = img.naturalHeight * scale;
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#f7f5f0";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const img of layers) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
     const pngUrl = URL.createObjectURL(png);
     if (tab) {
@@ -1305,7 +1343,7 @@ async function exportPNG() {
       const shown = tab.document.createElement("img");
       shown.src = pngUrl;
       shown.alt = state.spec.title || "map";
-      shown.style.cssText = `max-width:100%;width:${img.naturalWidth}px;box-shadow:0 2px 12px rgba(0,0,0,.2)`;
+      shown.style.cssText = `max-width:100%;width:${w}px;box-shadow:0 2px 12px rgba(0,0,0,.2)`;
       tab.document.body.append(shown);
     } else {
       const a = el("a", { href: pngUrl, download: `${slug()}.png` });
@@ -1316,8 +1354,6 @@ async function exportPNG() {
     tab?.close();
     say("sys", `Couldn't make the PNG: ${err.message}`);
     logEvent("error", `PNG export: ${err.stack || err.message}`);
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }
 
@@ -1454,7 +1490,6 @@ async function boot() {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); }
   });
   $("#new").onclick = newMap;
-  $("#svg").onclick = exportSVG;
   $("#png").onclick = exportPNG;
   // The ☰ menu (new map, export, share): opens on click, closes on a pick or a click elsewhere.
   const menu = $("#menu");

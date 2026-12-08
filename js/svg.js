@@ -138,7 +138,7 @@ function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = []) {
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, credit = "© OpenStreetMap contributors", only = null }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -188,12 +188,13 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     parts.push(`<path id="area" d="${outlines}" stroke="#333" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 2"/>`);
   }
   parts.push(`</g>`);
+  const featuresEnd = parts.length; // the features end, the labels, pins and legend begin
   parts.push(...svgLabels(layers, P, width, height));
   parts.push(...pinsSVG(pins, P));
   if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins));
   // Credits, bottom right: OSM, then the timetables behind the routes shown,
   // wrapped to fit (about 5.5 px a character at this size).
-  const credits = ["© OpenStreetMap contributors"];
+  const credits = [credit];
   const feeds = timetableCredits(all).map((c) => c.name);
   if (feeds.length) {
     const max = Math.max(30, Math.floor((width - 12) / 5.5));
@@ -205,8 +206,12 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     }
     credits.push(line);
   }
-  credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">${escXml(c)}</text>`));
+  credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escXml(c)}</text>`));
   parts.push(`</svg>`);
+  // Either half alone, to draw something between them (the PNG export puts
+  // the basemap's labels there): "features", or the "overlay" over them.
+  if (only === "features") return [...parts.slice(0, featuresEnd), `</svg>`].join("\n");
+  if (only === "overlay") return [...parts.slice(0, 3), ...parts.slice(featuresEnd)].join("\n");
   return parts.join("\n");
 }
 

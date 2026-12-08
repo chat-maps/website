@@ -7,7 +7,7 @@ layer, replace one, restyle, set the area); messages it can't read get
 on the map spec: matching phrases to OSM tags, looking up places.
 OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
-Maps export to PNG, SVG or GeoJSON.
+Maps export to PNG (with the basemap) or GeoJSON.
 
 **Status:** exploratory.
 
@@ -31,7 +31,7 @@ open it in a browser. Run tests with `npm test`.
   months with `npm run build:places` (reads Overture Maps over HTTP; takes a
   minute or two).
 - `js/area.js`: which features fall inside the area.
-- `js/labels.js`: where feature names go, on the map and in SVG exports.
+- `js/labels.js`: where feature names go, on the map and in PNG exports.
 - `js/bundle.js`: routes that share a street, drawn side by side.
 - `js/parse.js`: a rule-based reader for short requests ("parks and schools
   in Guelph", "remove the schools"), or nothing when any word is unaccounted
@@ -60,7 +60,7 @@ open it in a browser. Run tests with `npm test`.
   `interval` tags aren't used). A layer of stops can show only the stops of
   the routes on the map ("only the bus stops on these routes"): the routes'
   stop and platform members in OSM. The feeds behind the routes shown are
-  credited in the map's attribution and in SVG exports, each linked (as in
+  credited in the map's attribution and in PNG exports, each linked (as in
   the route popup) to the feed's Mobility Database page: provider, licence and
   source, where agencies' own licence links tend to break.
 - `about.html`: what Chat Maps is, who makes it, data sources, terms and privacy (linked from the header).
@@ -68,7 +68,7 @@ open it in a browser. Run tests with `npm test`.
   favicons; sketches of other ideas are in `design/`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
-- `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.
+- `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, the exported picture (drawn as SVG, then made a PNG over the basemap), UI.
 - `js/sheet.js`: the phone layout: the map fills the screen and the panel is
   a sheet over it (the chat box; drag up for Chat, Layers and Pins tabs).
 - `js/mapdoc.js`, `js/persist.js`, `js/sharelink.js`: saved maps (see
