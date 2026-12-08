@@ -129,8 +129,11 @@ export async function findPlaces(names, opts = {}) {
   const find = async (name) => {
     const hit = (await one(name)) || (await one(name.split(",")[0]));
     if (hit) return [hit];
-    const words = name.split(",")[0].split(/[\s\-–—&]+|\band\b/i).filter((w) => w.length > 1);
-    const hits = words.length > 1 ? await Promise.all(words.map(one)) : [];
+    // Joined names ("Kitchener-Waterloo", "Kitchener and Waterloo"), each
+    // looked up; not every word ("Les Portes du Soleil" isn't Les, Portes,
+    // Dubai and Soleilhas).
+    const parts = name.split(",")[0].split(/\s*(?:[\-–—&+/]|\band\b)\s*/i).map((w) => w.trim()).filter((w) => w.length > 2);
+    const hits = parts.length > 1 ? await Promise.all(parts.map(one)) : [];
     return hits.length && hits.every(Boolean) ? hits : [];
   };
   const found = [];

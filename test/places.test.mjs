@@ -138,3 +138,13 @@ test("findPlaces splits joined names", async () => {
   assert.deepEqual(found.map((p) => p.osm), ["r2062153", "r2062154"]);
   assert.deepEqual(missing, ["Zzqxville"]);
 });
+
+test("findPlaces splits joined names at 'and', '&', '+', '/' and dashes, not at every space", async () => {
+  const opts = { fetch: real, near: KW_CENTRE };
+  const names = async (q) => (await findPlaces([q], opts)).found.map((p) => p.name);
+  assert.deepEqual(await names("Kitchener and Waterloo"), ["Kitchener", "Waterloo"]);
+  assert.deepEqual(await names("Kitchener & Cambridge"), ["Kitchener", "Cambridge"]);
+  assert.deepEqual(await names("Waterloo / Cambridge"), ["Waterloo", "Cambridge"]);
+  // A name not in the index isn't its words, each looked up: "du" isn't Dubai.
+  assert.deepEqual(await findPlaces(["Les Portes du Soleil, ski area"], opts), { found: [], missing: ["Les Portes du Soleil, ski area"] });
+});
