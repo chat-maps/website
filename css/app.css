@@ -254,3 +254,4 @@ body.narrow #layerinfo { border-top: 1px solid var(--line); margin-top: 8px; }
 .lb-list .v { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; white-space: nowrap; }
 .lb-list .v:empty { display: none; }
 .lb-list .v .base { display: block; font-size: 11px; }
+.lb-base { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 3px; background: #e5e7eb; color: #374151; font-size: 10px; font-weight: 700; text-transform: uppercase; vertical-align: 1px; }

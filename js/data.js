@@ -12,6 +12,7 @@ import { loadTransit, annotateRoutes } from "./transit.js";
 import { annotatePistes } from "./pistes.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
+import { markArrivals, ARRIVAL_RADIUS } from "./lifts.js";
 
 export { layerFilter, routeWait } from "./filters.js";
 
@@ -201,7 +202,16 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
   const { stats, ...geojson } = await query({ bbox, filter: ["layer", layer, feeds], onProgress, signal });
   if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds);
   if (layer.tags["piste:type"] !== undefined) annotatePistes(geojson.features, bbox);
-  return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id) } };
+  // Lifts: which ends have a car park, bus stop or station by them, for base
+  // lifts (js/lifts.js); looked for a little past the box, for lifts at its edge.
+  let arrivals;
+  if (layer.tags.aerialway !== undefined && geojson.features.length) {
+    const pad = ARRIVAL_RADIUS / 100000;
+    const near = await query({ bbox: [bbox[0] - pad * 1.5, bbox[1] - pad, bbox[2] + pad * 1.5, bbox[3] + pad], filter: ["arrivals"], signal, maxExtraTiles: 0 });
+    markArrivals(geojson.features, near.features);
+    arrivals = near.features.length;
+  }
+  return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id), ...(arrivals !== undefined ? { arrivals } : {}) } };
 }
 
 /**

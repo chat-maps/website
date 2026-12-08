@@ -165,6 +165,7 @@ export function summarize(props, { catalog } = {}) {
     if (props._length) rows.push(["length", formatLength(props._length), "measured from its shape in OpenStreetMap"]);
   }
   if (props._area) rows.push(["area", formatArea(props._area), "measured from its shape in OpenStreetMap"]);
+  if (props._base !== undefined) rows.push(["starts", props._base ? "at the base: a car park, bus stop or station by it" : "mid-mountain: reached on skis or by other lifts", "whether OpenStreetMap has a car park, bus stop or station within 200 m of its bottom station"]);
   const tags = Object.entries(p).filter(([k]) => !k.startsWith("timetable: ")).sort(([a], [b]) => a.localeCompare(b));
   return { title, kind, rows, tags, osm: type && id ? { type, id } : null };
 }

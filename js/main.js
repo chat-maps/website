@@ -23,6 +23,7 @@ import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
+import { isBase, liftEnds } from "./lifts.js";
 import { formatLength, formatArea } from "./measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -411,6 +412,34 @@ function openTags(f, lngLat, pin) {
   if (pin) showProfile(f, layer);
 }
 
+// A lift's bottom station is its lower end: its heights at both ends say
+// which, and so whether it's a base lift. Then the panel and popups follow.
+async function markBases(l, all) {
+  const lifts = all.features.filter((f) => f.properties._arriveStart !== undefined);
+  if (!lifts.length) return;
+  sampler ||= createSampler(browserTileLoader());
+  const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
+  const base = new Map();
+  try {
+    await Promise.all(lifts.map(async (f) => {
+      const [a, b] = liftEnds(f.geometry);
+      const [ha, hb] = await Promise.all([sampler.heightAt(a, 14), sampler.heightAt(b, 14)]);
+      base.set(ref(f), isBase(f.properties, ha, hb));
+    }));
+  } catch (err) {
+    return logEvent("error", `lift bases: ${err.message}`);
+  }
+  const fc = state.data.get(l.id);
+  if (!fc) return;
+  let changed = false;
+  for (const f of fc.features) {
+    const b = base.get(ref(f));
+    if (b !== undefined && b !== f.properties._base) { f.properties._base = b; changed = true; }
+  }
+  if (!terrainUsed) { terrainUsed = true; setCredits(); }
+  if (changed) { summaries.delete(fc); renderPanel(); }
+}
+
 // ---------- heights (js/elevation.js) ----------
 // A clicked line's popup gets its height profile: a lift's rise, a run's
 // drop, else its climb and descent, and a chart. Tiles are fetched then.
@@ -591,6 +620,7 @@ function renderLayerInfo(l) {
   if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
   const sum = el("div", { class: "lb-sum" },
     el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
+    s.bases ? el("div", { title: "base lifts have a car park, bus stop or station by their bottom station; the rest you reach on skis or by other lifts" }, `${s.bases.base} base · ${s.bases.mid} mid-mountain`) : null,
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
     const sized = s.length > 0;
@@ -606,7 +636,7 @@ function renderLayerInfo(l) {
   }
   const sorts = [["size", s.length ? "longest" : "largest"], ["name", "name"]];
   if (hasHeights(l)) sorts.push(["height", l.tags.aerialway !== undefined ? "biggest rise" : "biggest drop"]);
-  if (l.tags.aerialway !== undefined) sorts.push(["base", "lowest base"]);
+  if (l.tags.aerialway !== undefined) sorts.push(["base", "base lifts first"]);
   if (s.categories.length > 1) sorts.push(["category", l.style.byFrequency ? "frequency" : "difficulty"]);
   listView.sort ||= s.length || s.area ? "size" : "name";
   const tools = el("div", { class: "lb-tools" },
@@ -636,7 +666,7 @@ function renderLayerRows(l, s) {
     const size = it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
     return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: () => tagPinned || highlight(null), onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
-      el("span", { class: "nm" }, it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
+      el("span", { class: "nm" }, it.base ? el("span", { class: "lb-base", title: "a base lift: a car park, bus stop or station by its bottom station" }, "base") : null, it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
       el("span", { class: "v" }, size),
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
@@ -1218,7 +1248,10 @@ async function fetchLayers(ids) {
       };
       const t0 = performance.now();
       const { geojson: all, stats } = await fetchLayer(l, spec.bbox, { onProgress });
+      // Base lifts (js/lifts.js): from how OSM draws them for now, then from heights.
+      for (const f of all.features) if (f.properties._arriveStart !== undefined) f.properties._base = isBase(f.properties);
       state.data.set(id, area ? clipToArea(all, area) : all);
+      markBases(l, all);
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
       logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);

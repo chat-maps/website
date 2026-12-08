@@ -7,6 +7,7 @@ import { matchTags } from "./gob/index.js";
 import { matchRoute, middayWait } from "./transit.js";
 import { houseNumbers } from "./pins.js";
 import { interesting } from "./featureinfo.js";
+import { isArrival } from "./lifts.js";
 
 // Layer types: "rel" (relations only) or "nwr" (any).
 // A tag value like "<=15" compares numbers instead of matching text. For
@@ -65,6 +66,8 @@ const FILTERS = {
   // transit platforms), creeks or rail lines, nor relations that group
   // others (routes, boundaries).
   named: () => (t, type) => (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !(t.boundary && !["protected_area", "national_park"].includes(t.boundary)) && !["platform", "stop_position"].includes(t.public_transport) && !(type !== "node" && (t.waterway || t.railway)) && !(type === "relation" && GROUPS.has(t.type)) && !(type === "relation" && ["route", "boundary"].includes(t.type)),
+  // Car parks, bus stops, stations: by a lift's bottom station, a base lift (js/lifts.js).
+  arrivals: () => (tags) => isArrival(tags),
   // House number `number` ("35", "12b").
   address: (number) => (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number),
   // What's here: the boundaries worth knowing (regions down to

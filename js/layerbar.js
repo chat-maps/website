@@ -22,9 +22,9 @@ const FACTS = ["route", "every", "address", "hours", "website", "phone", "capaci
  * What a layer holds, for its panel.
  * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
  * @param {object} style  the layer's style (byFrequency, routeColors)
- * @returns {{ items: { key, name, color, category, length, area, facts, features }[],
+ * @returns {{ items: { key, name, base, color, category, length, area, facts, features }[],
  *   unnamed: number, length: number, area: number,
- *   categories: { id, label, color, n, length }[] }}
+ *   categories: { id, label, color, n, length }[], bases: null|{ base, mid } }}
  */
 export function layerSummary(fc, style = {}, { catalog } = {}) {
   const backdrop = backdropAreas(fc);
@@ -51,7 +51,7 @@ export function layerSummary(fc, style = {}, { catalog } = {}) {
     const rows = summarize(p, { catalog }).rows;
     const facts = FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).slice(0, 2).map((r) => stripTags(r[1]));
     const category = categoryOf(fs, style);
-    items.push({ key, name: titleOf(p) || labelText(p), rep, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    items.push({ key, name: titleOf(p) || labelText(p), rep, base: p._base, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];
@@ -64,7 +64,10 @@ export function layerSummary(fc, style = {}, { catalog } = {}) {
   }
   const order = style.byFrequency ? [...FREQ_CLASSES.map((c) => c.id)] : DIFFICULTIES;
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
-  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories };
+  // Lifts: how many are base lifts (js/lifts.js).
+  const known = merged.filter((i) => i.base !== undefined);
+  const bases = known.length ? { base: known.filter((i) => i.base).length, mid: known.filter((i) => !i.base).length } : null;
+  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, bases };
 }
 
 const sumBy = (xs, fn) => xs.reduce((m, x) => m + fn(x), 0);
@@ -120,8 +123,8 @@ export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\
 
 /**
  * The items sorted: "name", "size" (longest or largest), "height" (by
- * `heightOf`, biggest first), "base" (by `lowOf`, lowest first: a lift's
- * bottom station), "category".
+ * `heightOf`, biggest first), "base" (base lifts first, then by `lowOf`,
+ * lowest first: a lift's bottom station), "category".
  */
 export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, categories = [] } = {}) {
   const name = (a, b) => sortName(a.name).localeCompare(sortName(b.name), undefined, { numeric: true, sensitivity: "base" }) || a.name.localeCompare(b.name);
@@ -130,7 +133,7 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
     name,
     size: (a, b) => size(b) - size(a) || name(a, b),
     height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
-    base: (a, b) => (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b),
+    base: (a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
   }[by] || name;
   return [...items].sort(cmp);
