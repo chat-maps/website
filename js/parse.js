@@ -337,5 +337,21 @@ export function parseRequest(catalog, spec, text, places = []) {
   // Named a layer or a thing but asked nothing we understood about it.
   if (!actions.length && things.length) return null;
   if (!actions.length && !area.length && words.some((w, i) => !kind[i] && !FILLER.has(w) && !SOCIAL.has(w))) return null;
+  // "show burger king", "home depot": things side by side, with no "and"
+  // or comma between, may be a name (a brand, a place): the app looks for
+  // it first (`alsoName`), and uses the things if nothing has that name. A
+  // place right after a thing counts too ("burger" + King, Ontario); if the
+  // name is found, that place isn't the area (`area` in alsoName: without it).
+  const adds = actions.filter((a) => a.op === "add");
+  const first = kind.findIndex((k) => k?.thing);
+  let last = kind.findLastIndex((k) => k?.thing);
+  while (kind[last + 1]?.place) last++;
+  const span = first >= 0 && adds.length === actions.length && words.slice(first, last + 1);
+  const together = span && span.length > 1 && new RegExp(`(^|[^\\p{L}])${span.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")}`, "iu").test(text);
+  if (together && span.every((w, j) => kind[first + j]?.thing || kind[first + j]?.place)) {
+    const inSpan = new Set(span.map((w, j) => kind[first + j]?.place).filter(Boolean));
+    const rest = area.filter((a) => ![...inSpan].some((p) => label(p) === a));
+    return { area, actions, alsoName: { name: span.join(" "), color: adds.find((a) => a.color)?.color || "", area: rest } };
+  }
   return { area, actions };
 }

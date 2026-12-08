@@ -95,7 +95,8 @@ export async function fetchOutline(place, { onProgress, signal } = {}) {
  */
 // Keys that say what kind of thing a feature is, for grouping name matches.
 const KIND_KEYS = ["type", "route", "public_transport", "highway", "railway", "waterway", "leisure", "amenity", "shop", "tourism", "landuse", "natural", "boundary", "historic", "man_made", "aeroway", "building"];
-const norm = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+// Apostrophes go without a space, so "McDonald's" reads as "mcdonalds".
+const norm = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
 /**
  * Features in the box whose name contains `name` as whole words ("ixpress",
@@ -106,20 +107,31 @@ const norm = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLo
 export async function findNamed(name, bbox, { keep = () => true, signal } = {}) {
   await checkSize(bbox, "This area");
   const want = norm(name);
-  const filter = (tags) => typeof tags.name === "string" && norm(tags.name).includes(want);
+  const says = (v) => typeof v === "string" && norm(v).includes(want);
+  const filter = (tags) => says(tags.name) || says(tags.brand);
   const { features } = await (await getGob()).query({ bbox, filter, signal });
   const hits = features.filter(keep);
   if (!hits.length) return null;
-  const kindOf = (p) => Object.fromEntries(KIND_KEYS.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+  // Buildings only when that's all they are: a McDonald's is a McDonald's
+  // whether or not its building is mapped with it.
+  const kindOf = (p) => {
+    const keys = KIND_KEYS.filter((k) => p[k] !== undefined && k !== "building");
+    return Object.fromEntries((keys.length ? keys : ["building"].filter((k) => p[k] !== undefined)).map((k) => [k, p[k]]));
+  };
   const groups = new Map();
   for (const f of hits) {
     const key = JSON.stringify(kindOf(f.properties));
     groups.set(key, [...(groups.get(key) || []), f]);
   }
   const [key, group] = [...groups].sort((a, b) => b[1].length - a[1].length)[0];
-  const names = [...new Set(group.map((f) => f.properties.name))].sort();
   const relations = group.every((f) => f.properties["@type"] === "relation");
-  return { tags: { ...JSON.parse(key), name: names.length === 1 ? names[0] : names }, types: relations ? "rel" : "nwr", count: group.length };
+  const types = relations ? "rel" : "nwr";
+  // A brand they all share: by brand, so every one of its places shows.
+  const brands = new Set(group.map((f) => f.properties.brand));
+  const [brand] = brands;
+  if (brands.size === 1 && says(brand)) return { tags: { ...JSON.parse(key), brand }, types, count: group.length };
+  const names = [...new Set(group.map((f) => f.properties.name).filter(Boolean))].sort();
+  return { tags: { ...JSON.parse(key), name: names.length === 1 ? names[0] : names }, types, count: group.length };
 }
 
 export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {

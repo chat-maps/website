@@ -77,6 +77,16 @@ test("one run of unknown words in a plain request is a name to look up", () => {
   // Not with a verb that acts on layers, a known thing, or unknown words apart.
   assert.equal(parseRequest(catalog, three(), "remove the ixpress"), null);
   assert.equal(parseRequest(catalog, three(), "show the ixpress and parks"), null);
+  // Brand names: as a name to look up, even when their words mean things.
+  assert.deepEqual(parseRequest(catalog, three(), "show mcdonalds").lookup, { name: "mcdonalds", color: "" });
+  assert.deepEqual(parseRequest(catalog, three(), "show burger king in red").alsoName, { name: "burger king", color: "red", area: [] });
+  // A place right after a thing may be part of the name ("burger" + King, Ontario).
+  const king = parseRequest(catalog, three(), "show burger king", [{ name: "King", context: "Ontario, Canada", osm: "r1", said: "king" }]);
+  assert.deepEqual(king.area, ["King, Ontario, Canada"]);
+  assert.deepEqual(king.alsoName, { name: "burger king", color: "", area: [] });
+  assert.equal(parseRequest(catalog, emptySpec(), "parks and schools").alsoName, undefined);
+  assert.equal(parseRequest(catalog, three(), "show home depot").alsoName.name, "home depot");
+  assert.equal(parseRequest(catalog, emptySpec(), "parks, schools").alsoName, undefined);
   assert.equal(parseRequest(catalog, three(), "show foo and bar"), null);
 });
 

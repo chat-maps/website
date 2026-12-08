@@ -26,22 +26,52 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup }) {
   const spotted = await spotPlaces(text, { near, fetch });
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   let parsed = parseRequest(catalog, spec, text, spotted);
-  if (parsed?.lookup) {
-    const { name, color } = parsed.lookup;
-    const found = lookup && (await lookup(name, parsed.area.length ? null : spec));
-    parsed = found ? { area: parsed.area, actions: [{ op: "add", what: name, found, color }] } : null;
-  }
-  const reply = parsed || { area: [], actions: [] };
-  const changes = applyActions(catalog, spec, reply, text);
-  changes.missingPlaces = [];
-  if (changes.placesChanged) {
-    // Places become place-index entries (the spotted ones as they are); with
-    // none found, the area is the map view.
+  // Places become place-index entries (the spotted ones as they are); with
+  // none found, the area is the map view.
+  let missingPlaces = [];
+  let placesSet = false;
+  let notFound = null;
+  const setPlaces = async () => {
     const named = spec.places.map((p) => spotted.find((s) => typeof p === "string" && label(s).toLowerCase() === p.toLowerCase()) || p);
     const { found, missing } = await findPlaces(named, { near, fetch });
     spec.places = found;
-    changes.missingPlaces = missing;
+    missingPlaces = missing;
+    placesSet = true;
+  };
+  // A name to look up, in the area: when the message names places, those
+  // are set first ("show mcdonalds in Victoria, BC").
+  const findName = async (name, area) => {
+    if (!lookup) return null;
+    if (area.length) {
+      applyActions(catalog, spec, { area, actions: [] }, text);
+      await setPlaces();
+    }
+    return lookup(name, spec);
+  };
+  // Maybe a name ("burger king"): if features in the area have it, show those.
+  if (parsed?.alsoName) {
+    const { name, color, area } = parsed.alsoName;
+    const found = await findName(name, area);
+    if (found) parsed = { area, actions: [{ op: "add", what: name, found, color }] };
+    else delete parsed.alsoName;
   }
+  if (parsed?.lookup) {
+    const { name, color } = parsed.lookup;
+    const found = await findName(name, parsed.area);
+    if (found) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found, color }] };
+    else if (placesSet) { parsed = { area: parsed.area, actions: [] }; notFound = name; }
+    else parsed = null;
+  }
+  const reply = parsed || { area: [], actions: [] };
+  const changes = applyActions(catalog, spec, reply, text);
+  changes.missingPlaces = missingPlaces;
+  if (changes.placesChanged) await setPlaces();
+  else if (placesSet) {
+    // Set already, for the lookup: say so here.
+    changes.placesChanged = true;
+    changes.notes.push(`area → ${spec.places.map((p) => (typeof p === "string" ? p : label(p))).join("; ")}`);
+  }
+  if (notFound) changes.notes.push(`nothing called “${notFound}” in the area`);
   return { reply, changes, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text) };
 }
 
