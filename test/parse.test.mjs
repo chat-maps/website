@@ -352,3 +352,16 @@ test("a new layer's colour isn't one the map's ski runs are drawn in: lifts besi
   assert.ok(runs.style.routeColors);
   assert.ok(!["#16a34a", "#2563eb", "#dc2626", "#111111", "#ea580c"].includes(lifts.style.color), lifts.style.color);
 });
+
+test("adding a place keeps the places already there as they are, not looked up again by name", () => {
+  const spec = emptySpec();
+  const portes = { osm: "r123", name: "Les Portes du Soleil", context: "ski area", bbox: [6.6, 46.1, 6.9, 46.3] };
+  spec.places = [portes];
+  const chatel = { osm: "r104981", name: "Châtel", context: "Auvergne-Rhône-Alpes, France", bbox: [6.773, 46.203, 6.865, 46.293] };
+  const r = parseRequest(catalog, spec, "add chatel", [chatel]);
+  assert.deepEqual(r.area, ["Les Portes du Soleil, ski area", "Châtel, Auvergne-Rhône-Alpes, France"]);
+  const ch = applyActions(catalog, spec, r, "add chatel");
+  assert.equal(spec.places[0], portes, "the ski area as it was");
+  assert.equal(spec.places[1], "Châtel, Auvergne-Rhône-Alpes, France"); // a name, to look up
+  assert.deepEqual(ch.notes, ["area → Les Portes du Soleil, ski area; Châtel, Auvergne-Rhône-Alpes, France"]);
+});

@@ -455,13 +455,17 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     }
   }
 
-  // The area replaces the current one, unless it only repeats it.
-  const places = (area || []).map((p) => String(p).trim()).filter(Boolean);
+  // The area replaces the current one, unless it only repeats it. A place
+  // already in it (kept: "add Châtel") stays as it is, not looked up again
+  // by its name: a ski area added from an offer isn't in the place index.
+  const labelOf = (p) => (typeof p === "string" ? p : `${p.name}${p.context ? `, ${p.context}` : ""}`);
+  const places = (area || []).map((p) => String(p).trim()).filter(Boolean)
+    .map((name) => spec.places.find((p) => typeof p === "object" && labelOf(p) === name) || name);
   if (places.length && !samePlaces(places, spec.places)) {
     spec.places = places;
     spec.bbox = null;
     ch.placesChanged = true;
-    ch.notes.push(`area → ${places.join("; ")}`);
+    ch.notes.push(`area → ${places.map(labelOf).join("; ")}`);
   }
   if (sized) spec.lastSize = sized.op;
   else if (actions?.length) delete spec.lastSize;
