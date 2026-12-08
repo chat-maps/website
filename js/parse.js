@@ -122,7 +122,15 @@ export function isUndo(text) {
  * @param {object[]} places  place-index entries spotted in the text (spotPlaces)
  * @returns {{area: string[], actions: object[]} | null}
  */
+// Starting over: "reset", "start over", "clear the map", "remove everything"
+// (layers and pins; the area stays). "remove all layers" keeps the pins.
+const CLEAR_ALL = /^(?:please\s+)?(?:(?:reset|clear|wipe)(?:\s+(?:the|this))?(?:\s+(?:map|all|everything))?|start\s+(?:over|again|fresh|from\s+scratch)|(?:a\s+)?(?:new|blank|empty|fresh|clean)\s+(?:map|slate)|(?:remove|delete|clear|drop|get\s+rid\s+of)\s+(?:everything|all(?:\s+the)?(?:\s+things)?))(?:\s+please)?[\s.!]*$/i;
+const CLEAR_LAYERS = /^(?:please\s+)?(?:remove|delete|clear|drop|hide|get\s+rid\s+of)\s+(?:all\s+(?:of\s+)?(?:the\s+)?|every\s+)layers?(?:\s+please)?[\s.!]*$/i;
+
 export function parseRequest(catalog, spec, text, places = []) {
+  const said = String(text).trim();
+  if (CLEAR_ALL.test(said)) return { area: [], actions: [{ op: "clear", pins: true }] };
+  if (CLEAR_LAYERS.test(said)) return { area: [], actions: [{ op: "clear", pins: false }] };
   // Words, and colours as hex codes ("#ffff00", "#ff0").
   const words = String(text).toLowerCase().match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![\p{L}\p{N}])|[\p{L}\p{N}]+/gu) || [];
   if (!words.length) return null;

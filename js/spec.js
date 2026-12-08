@@ -356,6 +356,14 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
+      case "clear": {
+        const layers = spec.layers.length, pins = a.pins ? (spec.pins || []).length : 0;
+        spec.layers = [];
+        if (a.pins) spec.pins = [];
+        const what = [layers && `${layers} layer${layers > 1 ? "s" : ""}`, pins && `${pins} pin${pins > 1 ? "s" : ""}`].filter(Boolean).join(" and ");
+        ch.notes.push(what ? `cleared the map: removed ${what} (the area stays; “undo” brings them back)` : "the map is already empty");
+        break;
+      }
       case "unpin": {
         const pins = spec.pins || [];
         if (!pins.length) ch.notes.push("there are no pins");

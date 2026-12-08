@@ -188,3 +188,25 @@ test("a removal not understood offers the map's layers to remove, not things to 
   // Not a removal: catalog suggestions as before.
   assert.ok((await ask("show sushi places")).every((s) => !s.remove && s.tags));
 });
+
+test("starting over clears the layers and pins, keeping the area, and undo can bring them back", () => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "parks and schools"), "");
+  spec.pins.push({ lng: 0, lat: 0, label: "x" });
+  spec.places = ["Guelph"];
+  for (const t of ["reset", "start over", "clear the map", "remove everything", "new map", "Start fresh!"]) {
+    assert.deepEqual(parseRequest(catalog, spec, t).actions, [{ op: "clear", pins: true }], t);
+  }
+  assert.deepEqual(parseRequest(catalog, spec, "remove all layers").actions, [{ op: "clear", pins: false }]);
+  const s = structuredClone(spec);
+  const ch = applyActions(catalog, s, parseRequest(catalog, s, "reset"), "reset");
+  assert.equal(s.layers.length, 0);
+  assert.equal(s.pins.length, 0);
+  assert.deepEqual(s.places, ["Guelph"]);
+  assert.match(ch.notes.join(), /removed 2 layers and 1 pin/);
+  const s2 = structuredClone(spec);
+  applyActions(catalog, s2, parseRequest(catalog, s2, "remove all layers"), "");
+  assert.equal(s2.pins.length, 1);
+  // Not a clear: removing one thing still removes one thing.
+  assert.deepEqual(parseRequest(catalog, spec, "remove the parks").actions.map((a) => a.op), ["remove"]);
+});
