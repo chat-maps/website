@@ -163,3 +163,28 @@ test("colours as hex codes: “make them #ffff00”, “parks #0f0”", async ()
   await interpret({ catalog, spec, text: "parks #0f0", fetch: noPlaces, lookup });
   assert.equal(spec.layers.find((l) => l.label === "parks").style.color, "#00ff00");
 });
+
+test("“move the map to chatel”: the area moves there, however far or little-known; “zoom to” isn't a zoo", async () => {
+  const kw = { osm: "r2062153", name: "Kitchener", context: "Ontario, Canada", bbox: [-80.573, 43.354, -80.378, 43.507] };
+  for (const text of ["move the map to chatel", "go to Chatel", "map of chatel"]) {
+    const spec = { ...emptySpec(), places: [kw] };
+    const out = await interpret({ catalog, spec, text, near: [-80.5, 43.45], fetch: places });
+    assert.equal(out.by, "parser", text);
+    assert.deepEqual(spec.places.map((p) => `${p.name}, ${p.context}`), ["Châtel, Auvergne-Rhône-Alpes, France"], text);
+    assert.match(out.changes.notes.join(), /area → Châtel, Auvergne-Rhône-Alpes, France/);
+  }
+  const spec = { ...emptySpec(), places: [kw] };
+  // (Not Waterloo here: an earlier test, with no place data, left the "wa" names cached empty.)
+  await interpret({ catalog, spec, text: "zoom to guelph and brantford", near: [-80.5, 43.45], fetch: places });
+  assert.deepEqual(spec.places.map((p) => p.name), ["Guelph", "Brantford"]);
+  assert.deepEqual(spec.layers, []);
+  // Nowhere found: says so, and the area stays.
+  const s3 = { ...emptySpec(), places: [kw] };
+  const lost = await interpret({ catalog, spec: s3, text: "move the map to xyzzyqx", near: [-80.5, 43.45], fetch: places });
+  assert.deepEqual(lost.changes.missingPlaces, ["xyzzyqx"]);
+  assert.deepEqual(s3.places, [kw]);
+  // "a map of" things stays things.
+  const s2 = emptySpec();
+  await interpret({ catalog, spec: s2, text: "a map of cafes and bakeries", fetch: places });
+  assert.ok(s2.layers.length >= 2);
+});

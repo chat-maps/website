@@ -33,6 +33,12 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   const address = parseAddress(text);
   const pinWanted = pinNameIn(text);
   let parsed = address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
+  // "move the map to chatel", "go to guelph and waterloo", "map of paris":
+  // the area, wherever those places are (spotting alone takes only nearby
+  // or well-known ones).
+  const moveTo = !address?.explicit && !pinWanted && MOVE_TO.exec(text.trim());
+  // ("map of …" may be of things, "a map of cafes": only if not otherwise read.)
+  if (moveTo && (!/^\W*(?:a\s+|the\s+)?map\s+of\b/i.test(text) || !parsed?.actions.length)) parsed = { area: moveTo[1].split(/\s+(?:and|&)\s+|\s*;\s*/i).filter(Boolean), actions: [] };
   // A layer needs a name lookup's tags, not the features it found.
   const forLayer = (found) => found && (({ features, ...rest }) => rest)(found);
   // Places become place-index entries (the spotted ones as they are); with
@@ -108,14 +114,25 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
     else pinNote = `couldn't find “${pinWanted}” in the area`;
   }
   const reply = parsed || { area: [], actions: [] };
+  const placesBefore = spec.places;
   const changes = applyActions(catalog, spec, reply, text);
-  changes.missingPlaces = missingPlaces;
-  if (changes.placesChanged) await setPlaces();
+  if (changes.placesChanged) {
+    await setPlaces();
+    // Say the places found ("Châtel, Auvergne-Rhône-Alpes, France"), not as typed.
+    const i = changes.notes.findIndex((n) => n.startsWith("area → "));
+    // Moving to nowhere found ("move the map to xyzzy"): the area stays.
+    if (moveTo && !spec.places.length) {
+      spec.places = placesBefore;
+      changes.placesChanged = false;
+      if (i >= 0) changes.notes.splice(i, 1);
+    } else if (i >= 0 && spec.places.length) changes.notes[i] = `area → ${spec.places.map((p) => (typeof p === "string" ? p : label(p))).join("; ")}`;
+  }
   else if (placesSet) {
     // Set already, for the lookup: say so here.
     changes.placesChanged = true;
     changes.notes.push(`area → ${spec.places.map((p) => (typeof p === "string" ? p : label(p))).join("; ")}`);
   }
+  changes.missingPlaces = missingPlaces; // (after the lookup above, which sets it)
   if (notFound) changes.notes.push(`nothing called “${notFound}” in the area`);
   if (pinNote) changes.notes.push(pinNote);
   if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${pinWanted || `${address.number} ${address.street}`}”: which one?${pinChoices.length > 8 ? " (the first 8)" : ""}`);
@@ -159,5 +176,7 @@ function removable(spec, text) {
   const hits = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
   return (hits.length ? hits : scored).map(({ l }) => ({ remove: l.id, name: l.label || l.conceptName || l.id }));
 }
+
+const MOVE_TO = /^(?:please\s+|can you\s+|could you\s+)*(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))\s+(.+?)[\s.!?]*$/i;
 
 const ASKING = new Set(tokenize("please can could would you me i we want like see where what about some hey um add put get find give need make"));
