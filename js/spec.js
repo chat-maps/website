@@ -64,7 +64,7 @@ export function nextColor(used) {
 
 // `used`: the colours of the map's layers, so a new one gets another (or a position).
 export function featureToLayer(catalog, feature, used) {
-  const r = resolveFeature(catalog, feature.phrase || "", feature.osm || "");
+  const r = resolveFeature(catalog, feature.phrase || "", feature.osm || "", feature.concept);
   if (!r) return null;
   // Lines that are really polygons (boundaries) look better unfilled
   const isBoundary = r.tags.boundary !== undefined;
@@ -90,6 +90,8 @@ export function featureToLayer(catalog, feature, used) {
       labels: false,
       visible: true,
       routeColors: r.tags.type === "route" && !resolveColor(feature.color),
+      // Stops: only those of the routes on the map, when it has routes.
+      ...(isStopLayer(r) ? { onRoutes: true } : {}),
     },
   };
 }
@@ -175,7 +177,7 @@ const samePlaces = (a, b) => {
 function newThing(catalog, a, layer, request) {
   const r = resolveFeature(catalog, a.what || "", a.osm || "");
   const same = !a.what || a.what.toLowerCase() === layer.label.toLowerCase() || (r && JSON.stringify(r.tags) === JSON.stringify(layer.tags));
-  if (!same) return { phrase: a.what, osm: a.osm };
+  if (!same || a.concept) return { phrase: a.what, osm: a.osm, concept: a.concept };
   const m = /\b(?:with|for|to|into|by)\s+(?:the\s+)?(.+?)[\s.!?]*(?:\b(?:pls|please|thanks|thx)\b[\s.!?]*)?$/i.exec(request);
   return m ? { phrase: m[1], osm: "" } : { phrase: a.what, osm: a.osm };
 }
@@ -212,7 +214,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
     const used = spec.layers.map((x) => x.style.color);
-    const l = a.found ? namedLayer(a.what, a.found, a.color, used) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, used);
+    const l = a.found ? namedLayer(a.what, a.found, a.color, used) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color, concept: a.concept }, used);
     if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words`);
     // Tags to use as they are (kinds merged by the parser), named for what they join.
     if (a.exact) { Object.assign(l, { tags: parseTagGuess(a.osm), conceptId: null, conceptName: a.exact, match: undefined }); delete l.not; }
@@ -222,7 +224,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
     if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { byFrequency: true, routeColors: false });
-    if (a.onRoutes && isStopLayer(l)) l.style.onRoutes = true;
+    if (isStopLayer(l) && typeof a.onRoutes === "boolean") l.style.onRoutes = a.onRoutes;
     spec.layers.push(l);
     touched.add(l.id);
     ch.refetch.add(l.id);
@@ -264,6 +266,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         if (!n.match) delete l.match;
         l.style.dash = n.style.dash;
         l.style.fill = n.style.fill;
+        if (n.not) l.not = n.not;
+        else delete l.not;
         replaced.add(l.id);
         touched.add(l.id);
         ch.refetch.add(l.id);

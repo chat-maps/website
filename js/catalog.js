@@ -74,6 +74,9 @@ export function parseTagGuess(str) {
 // A left-out pattern in a few words: {highway:"footway", name:null} -> "unnamed
 // footway"; {footway:["sidewalk","crossing"]} -> ["sidewalk", "crossing"].
 function describePattern(p) {
+  // "sports_centre|sports_hall without swimming"
+  const lacks = Object.entries(p).find(([, v]) => typeof v === "string" && v.startsWith("!~"));
+  if (lacks) return `${Object.entries(p).filter(([k]) => k !== lacks[0]).map(([, v]) => [].concat(v ?? []).join("|")).join(" ")} without ${lacks[1].slice(2)}`.trim();
   const absent = Object.keys(p).filter((k) => p[k] === null);
   const vals = Object.values(p).filter((v) => v !== null).flat();
   if (!absent.length) return Object.keys(p).length === 1 ? vals : Object.entries(p).map(([k, v]) => (k === "highway" ? v : `${k}=${[].concat(v).join("|")}`)).join(" ");
@@ -168,9 +171,12 @@ export function elementTypesFor(tags, geom = []) {
 
 // Resolve a feature request to a concrete query. `match` says whether the
 // choice is a confident one (see assessMatch).
-export function resolveFeature(catalog, phrase, guessStr) {
+export function resolveFeature(catalog, phrase, guessStr, conceptId = null) {
   const { guess, results } = search(catalog, phrase, guessStr);
   const candidates = results.map((r) => r.c.id);
+  // A concept the parser chose ("all swimming pools": every pool, not the public ones).
+  const chosen = conceptId && catalog.byId.get(conceptId);
+  if (chosen) return { conceptId: chosen.id, conceptName: chosen.name, tags: structuredClone(chosen.tags), ...(chosen.not ? { not: structuredClone(chosen.not) } : {}), types: elementTypesFor(chosen.tags, chosen.geom), candidates: [chosen.id, ...candidates.filter((id) => id !== chosen.id)], match: { sure: true, reasons: [] } };
   const top = results[0];
 
   // Nothing convincing in the catalog, but the guess is plausible tags (known keys): trust it.

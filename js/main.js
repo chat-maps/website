@@ -819,10 +819,12 @@ function setupAreaSearch() {
 // ---------- data ----------
 // Exclude a feature from its layer, or bring one back (ref null: all of them).
 // Undo-able; the loaded data is filtered again, nothing is read again.
-// A stops layer may show only the stops of the routes drawn (visible route layers).
+// A stops layer may show only the stops of the routes drawn (visible route
+// layers); with no routes on the map, every stop.
 function refilter(l) {
-  const routes = () => routeStops(state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible).map((r) => state.data.get(r.id)));
-  const fc = withoutExcluded(state.data.get(l.id), l.exclude, l.style.onRoutes && isStopLayer(l) ? routes() : null);
+  const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
+  const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
+  const fc = withoutExcluded(state.data.get(l.id), l.exclude, only);
   state.data.set(l.id, fc);
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }
@@ -1141,7 +1143,7 @@ function layerDetails(l, i) {
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
-      isStopLayer(l) ? check("only the routes' stops", "onRoutes", "show only the stops of the routes on the map (from each route's stops in OpenStreetMap)") : null,
+      isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
       l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)", "routeColors") : null,
     ),
     el("div", { class: "row" },

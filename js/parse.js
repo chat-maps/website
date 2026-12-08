@@ -8,6 +8,7 @@
 import { spotThings, tokenize, stem, formatTags, GENERIC, search } from "./catalog.js";
 import { resolveColor, colorName } from "./colors.js";
 import { normalize } from "./places.js";
+import { isStopLayer } from "./spec.js";
 
 const set = (s) => new Set(s.split(" "));
 
@@ -164,7 +165,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   let onRoutes = false;
   for (let i = 0; i < words.length; i++) {
     const by = ["served", "used"].includes(words[i]) && words[i + 1] === "by" ? 2 : ["on", "for", "along", "serving", "of"].includes(words[i]) ? 1 : 0;
-    if (!by) continue;
+    if (!by || !words.slice(0, i).some((w) => /^(stops?|platforms?|stations?)$/.test(w))) continue; // not "names on the bus routes"
     let k = i + by;
     while (k - i - by < 3 && ROUTE_WORDS.has(words[k])) k++;
     if (!["routes", "lines"].includes(words[k]) || /^\d/.test(words[k + 1] || "") || !free(i, k + 1 - i)) continue;
@@ -294,6 +295,19 @@ export function parseRequest(catalog, spec, text, places = []) {
   things.sort((a, b) => a.i - b.i);
   const refs = [];
   const news = [];
+  // "all swimming pools": every one, not only the public ones (a concept's
+  // `all`), in place of a layer of the public ones; "all bus stops": not
+  // only the routes' stops.
+  for (const t of things) {
+    const j = words[t.i - 1] === "the" ? t.i - 2 : t.i - 1;
+    if (!["all", "every"].includes(words[j])) continue;
+    t.all = true;
+    const every = t.concept?.all && catalog.byId.get(t.concept.all);
+    if (!every) continue;
+    t.replaces = spec.layers.find((x) => x.conceptId === t.concept.id);
+    t.concept = every;
+    t.chosen = true;
+  }
   for (const t of things) {
     const tags = t.ref ? { ...t.concept.tags, ref: t.ref } : t.concept?.tags;
     t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, tags));
@@ -347,7 +361,11 @@ export function parseRequest(catalog, spec, text, places = []) {
   } else {
     for (const t of news) {
       const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(byFreq ? { byFrequency: true } : {}), ...(onRoutes ? { onRoutes: true } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
+      if (t.replaces && !has(MORE)) {
+        actions.push({ op: "replace", layer: id(t.replaces), what: t.words, osm, concept: t.concept.id });
+        continue;
+      }
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
     if ((paint.length || width || labelsOn !== null || byFreq || onRoutes) && !news.length && !styling.length) return null;
@@ -361,6 +379,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       if (labelSize) actions.push({ op: "labelSize", layer: id(l), size: labelSize });
       if (byFreq) actions.push({ op: "frequency", layer: id(l), on: true });
       if (onRoutes) actions.push({ op: "onRoutes", layer: id(l), on: true });
+      else if (isStopLayer(l) && l.style.onRoutes && things.some((t) => t.all && t.l === l)) actions.push({ op: "onRoutes", layer: id(l), on: false });
       // Naming a layer switched off in the panel ("show the parks") shows it again.
       if (!l.style.visible && refs.includes(l)) actions.push({ op: "visible", layer: id(l), on: true });
     }

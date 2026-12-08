@@ -22,9 +22,11 @@ export function layerFilter(layer, feeds = []) {
   }
   const tagged = matchTags(plain, layer.types === "rel" ? { types: ["relation"] } : {});
   // layer.not: patterns whose features are left out, [{footway: ["sidewalk"]},
-  // {highway: "footway", name: null}] (null: the tag is absent; "*": it's there).
-  const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => [k, v === null ? null : new Set([].concat(v))]));
-  const leftOut = (tags) => not.some((p) => p.every(([k, vs]) => (vs === null ? tags[k] === undefined : vs.has("*") ? tags[k] !== undefined : vs.has(tags[k]))));
+  // {highway: "footway", name: null}] (null: the tag is absent; "*": it's
+  // there; "!~swimming": its ;-list, e.g. sport=ice_skating;swimming, hasn't that).
+  const value = (v) => (v === "*" ? (x) => x !== undefined : v.startsWith("!~") ? (x) => !String(x ?? "").split(";").map((s) => s.trim()).includes(v.slice(2)) : (x) => x === v);
+  const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => [k, v === null ? (x) => x === undefined : ((tests) => (x) => tests.some((t) => t(x)))([].concat(v).map(value))]));
+  const leftOut = (tags) => not.some((p) => p.every(([k, test]) => test(tags[k])));
   const match = not.length ? (tags, type, fid) => tagged(tags, type, fid) && !leftOut(tags) : tagged;
   if (!tests.length) return match;
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };

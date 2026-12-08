@@ -104,6 +104,35 @@ test("mountain bike trails: paths with a mountain-bike grade, named or not", asy
   }
 });
 
+test("swimming pools: the public ones (named pools, sports centres with swimming), not backyard pools; “all swimming pools” for every one", async () => {
+  for (const text of ["swimming pools", "pools", "public pools"]) {
+    const { spec } = await chat(text);
+    assert.equal(spec.layers[0].conceptName, "Public swimming pools", text);
+  }
+  const { spec } = await chat("swimming pools");
+  const way = (tags) => layerFilter(spec.layers[0])(tags, "way", 1);
+  assert.ok(way({ leisure: "swimming_pool", name: "Kiwanis Pool", operator: "City of Kitchener", access: "yes" }));
+  assert.ok(way({ leisure: "sports_centre", name: "Waterloo Memorial Recreation Complex", sport: "swimming;running;ice_skating" }));
+  assert.ok(!way({ leisure: "swimming_pool" })); // a backyard pool
+  assert.ok(!way({ leisure: "swimming_pool", name: "Condo Pool", access: "private" }));
+  assert.ok(!way({ leisure: "sports_centre", name: "The Aud", sport: "ice_hockey" }));
+  assert.match(describeLayer(spec.layers[0]), /^"swimming pools" → Public swimming pools \(leisure=swimming_pool\|sports_centre\|sports_hall not /);
+  // "all swimming pools": every pool, in place of the public ones.
+  await interpret({ catalog, spec, text: "all swimming pools", fetch: noPlaces, lookup: async () => null });
+  assert.equal(spec.layers.length, 1);
+  assert.deepEqual([spec.layers[0].conceptName, spec.layers[0].tags, spec.layers[0].not], ["Swimming Pool", { leisure: "swimming_pool" }, undefined]);
+  assert.ok(layerFilter(spec.layers[0])({ leisure: "swimming_pool" }, "way", 1));
+});
+
+test("bus stops: only the routes' stops unless “all bus stops”", async () => {
+  assert.equal((await chat("bus stops")).spec.layers[0].style.onRoutes, true);
+  assert.equal((await chat("all bus stops")).spec.layers[0].style.onRoutes, false);
+  const { spec } = await chat("bus stops");
+  await interpret({ catalog, spec, text: "show all the bus stops", fetch: noPlaces, lookup: async () => null });
+  assert.deepEqual(spec.layers.map((l) => l.style.onRoutes), [false]);
+  assert.equal((await chat("parks")).spec.layers[0].style.onRoutes, undefined);
+});
+
 test("paths: every path, named or not, but not sidewalks or crossings", async () => {
   for (const text of ["paths", "footpaths"]) {
     const { spec } = await chat(text);
