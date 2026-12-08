@@ -366,7 +366,7 @@ function pinCard(p, i) {
   const grow = (t) => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
   const changed = () => { saver.schedule(); renderPins(); };
   const note = el("textarea", {
-    class: "pin-note", rows: 2, placeholder: "Notes: price, bedrooms, a link…", "aria-label": `Notes for pin ${i + 1}`,
+    class: "pin-note", rows: 2, placeholder: "Notes", "aria-label": `Notes for pin ${i + 1}`,
     oninput: (e) => { p.note = e.target.value; grow(e.target); showLinks(); changed(); },
   }, p.note || "");
   showLinks();
@@ -945,7 +945,7 @@ async function onSend() {
     const before = structuredClone(state.spec);
     const { changes: ch, by, reply, suggestions, pinChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, near: map.getCenter().toArray() });
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
-    logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => c.name).join(", ") || "nothing"}`);
+    logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.name)).join(", ") || "nothing"}`);
     if (by === "nobody") return offerSuggestions(text, suggestions);
     if (ch.missingPlaces.length) {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
@@ -970,12 +970,33 @@ async function onSend() {
 // ---------- not understood ----------
 // Buttons for the catalog concepts the message's words point to.
 function offerSuggestions(text, concepts) {
+  if (concepts[0]?.remove) return offerRemovals(text, concepts);
   say("sys", concepts.length ? "I didn't understand that. Did you mean:" : "I didn't understand that. Try naming what to show (“parks”, “bus routes”), or a change (“make the parks green”).");
   if (!concepts.length) return;
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
     concepts.map((c) => el("button", { title: formatTags(c.tags, 6), onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addConcept(c, text); } }, c.name))));
   $("#log").append(box);
   $("#log").scrollTop = $("#log").scrollHeight;
+}
+
+// A removal not understood: buttons for the map's layers, which remove one.
+function offerRemovals(text, layers) {
+  say("sys", "I didn't understand that. Remove which layer?");
+  const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
+    layers.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); removeLayer(c, text); } }, `Remove ${c.name}`))));
+  $("#log").append(box);
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+
+async function removeLayer(c, text) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const before = structuredClone(state.spec);
+  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "remove", layer: c.remove }] }, "");
+  state.history = [...state.history.slice(-29), { spec: before, text: `${text} → remove ${c.name}` }];
+  logEvent("app", `removal picked: ${c.remove}`);
+  say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
+  renderPanel();
+  renderMap();
 }
 
 async function addConcept(c, text) {

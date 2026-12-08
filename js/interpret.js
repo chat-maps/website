@@ -120,15 +120,18 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   if (pinNote) changes.notes.push(pinNote);
   if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${pinWanted || `${address.number} ${address.street}`}”: which one?${pinChoices.length > 8 ? " (the first 8)" : ""}`);
   pinChoices = pinChoices.slice(0, 8);
-  return { reply, changes, pinChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text) };
+  return { reply, changes, pinChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };
 }
 
 /**
- * Catalog concepts a message's words point to, best first, for "did you
- * mean" buttons when it wasn't understood. Words that ask for nothing
- * (show, please) don't count.
+ * "Did you mean" buttons for a message that wasn't understood: catalog
+ * concepts its words point to, best first. Words that ask for nothing (show,
+ * please) don't count. A removal ("remove the thingies") offers instead the
+ * map's layers to remove ({ remove: layer id, name }): those its words point
+ * to, else every layer.
  */
-export function suggest(catalog, text, limit = 4) {
+export function suggest(catalog, text, spec = null, limit = 4) {
+  if (spec && isRemoval(text)) return removable(spec, text);
   const words = tokenize(text).filter((w) => !ASKING.has(w) && !GENERIC.has(w) && !resolveColor(w));
   if (!words.length) return [];
   const { results } = search(catalog, words.join(" "), "", 12);
@@ -142,6 +145,19 @@ export function suggest(catalog, text, limit = 4) {
     if (out.length === limit) break;
   }
   return out;
+}
+
+const REMOVING = /^\s*(?:(?:please|pls|can you|could you)\s+)*(?:remove|delete|drop|hide|clear|get rid of|take (?:off|away|out)|lose|ditch|no more)\b/i;
+const isRemoval = (text) => REMOVING.test(text);
+
+function removable(spec, text) {
+  const words = new Set(tokenize(text.replace(REMOVING, "")).filter((w) => !ASKING.has(w)));
+  const scored = spec.layers.map((l) => {
+    const said = new Set(tokenize([l.label, l.conceptName, ...Object.values(l.tags || {}).flat().filter((v) => v !== "*").map((v) => String(v).replace(/_/g, " "))].join(" ")));
+    return { l, s: [...words].filter((w) => said.has(w)).length };
+  });
+  const hits = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+  return (hits.length ? hits : scored).map(({ l }) => ({ remove: l.id, name: l.label || l.conceptName || l.id }));
 }
 
 const ASKING = new Set(tokenize("please can could would you me i we want like see where what about some hey um add put get find give need make"));

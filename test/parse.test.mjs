@@ -172,3 +172,19 @@ test("catalog entries that differ in one tag's value read as one thing: sushi pl
   assert.deepEqual(spec.layers[0].tags, { amenity: ["fast_food", "restaurant"], cuisine: "sushi" });
   assert.match(ops(parseRequest(catalog, emptySpec(), "pizza"))[0], /cuisine=pizza/);
 });
+
+test("a removal not understood offers the map's layers to remove, not things to add", async () => {
+  const { suggest } = await import("../js/interpret.js");
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "show parks and swimming pools and schools"), "");
+  const ids = Object.fromEntries(spec.layers.map((l) => [l.conceptName, l.id]));
+  const ask = async (text) => suggest(catalog, text, spec);
+  // Words that point to a layer: that layer.
+  const pools = await ask("please get rid of those blasted swimming thingamajigs");
+  assert.deepEqual(pools.map((s) => s.remove), [ids["Public swimming pools"]]);
+  // Words that point to none: every layer.
+  assert.equal((await ask("remove the wibbles")).length, 3);
+  assert.ok((await ask("remove the wibbles")).every((s) => s.remove));
+  // Not a removal: catalog suggestions as before.
+  assert.ok((await ask("show sushi places")).every((s) => !s.remove && s.tags));
+});
