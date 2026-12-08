@@ -19,9 +19,8 @@ const FILLER = set(
 // Messages made of only these (and filler) ask for nothing.
 const SOCIAL = set("thanks thank thx ty cool great nice good awesome perfect looks look hello hi hey yes yeah no nope ok okay wow lol love it map this is what");
 
-const REMOVE = set("remove delete drop clear rid off anymore");
-// "hide the parks": off, not gone (the layer's 👁); "unhide"/"show" brings it back.
-const HIDE = set("hide unhide");
+// In the editor, "hide" takes a layer off the map being defined, like "remove".
+const REMOVE = set("remove delete drop hide clear rid off anymore");
 const LABELS = set("label labels labelled labeled labelling names name named text font");
 const LABELS_OFF = set("hide no without unlabel");
 const REPLACE = set("replace swap change switch instead");
@@ -203,7 +202,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
     const t1 = t ? null : fuzzyThing(catalog, words[i]);
     const c = t || t1;
-    if (!c || FILLER.has(words[i]) || [REMOVE, HIDE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
+    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
     const n = t ? 2 : 1;
     mark(i, n, { thing: c, words: words.slice(i, i + n).join(" ") });
     things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
@@ -212,7 +211,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // A word that's one of a catalog entry's search terms ("hospitals",
   // "creeks"), when one entry clearly fits best.
   for (let i = 0; i < words.length; i++) {
-    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, HIDE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
+    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
     const c = termThing(catalog, words[i]);
     if (!c) continue;
     mark(i, 1, { thing: c, words: words[i] });
@@ -226,12 +225,12 @@ export function parseRequest(catalog, spec, text, places = []) {
   const unknown = [];
   for (const [i, w] of words.entries()) {
     if (kind[i]) continue;
-    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, HIDE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
+    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
     if (!known) unknown.push(i);
   }
   if (unknown.length) {
     const run = unknown.at(-1) - unknown[0] + 1 === unknown.length;
-    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, HIDE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SAME].some(has);
+    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SAME].some(has);
     if (!run || !plain) return null;
     const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
     return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" } };
@@ -239,8 +238,6 @@ export function parseRequest(catalog, spec, text, places = []) {
 
   const paint = colors.filter((c) => !c.names);
   const removing = has(REMOVE) && !has(LABELS);
-  const hiding = !removing && !has(LABELS) && words.some((w, i) => !kind[i] && w === "hide");
-  const unhiding = words.some((w, i) => !kind[i] && w === "unhide");
   const labelsOn = has(LABELS) ? !has(LABELS_OFF) : null;
   const size = has(BIGGER) ? "bigger" : has(SMALLER) ? "smaller" : null;
   // Label text when the message says labels, or says nothing but "bigger"
@@ -253,7 +250,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // on layers already there (remove or "hide", restyle), a thing the catalog
   // lists as an alternative to a layer's concept counts as that layer
   // ("hide the graveyards" for a cemeteries layer).
-  const onLayers = removing || hiding || unhiding || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0 || byFreq;
+  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0 || byFreq;
   things.sort((a, b) => a.i - b.i);
   const refs = [];
   const news = [];
@@ -307,9 +304,6 @@ export function parseRequest(catalog, spec, text, places = []) {
   } else if (removing) {
     if (!refs.length && !pronoun) return null;
     for (const l of targets) actions.push({ op: "remove", layer: id(l) });
-  } else if (hiding || unhiding) {
-    if (!refs.length && !pronoun) return null;
-    for (const l of targets) actions.push({ op: "visible", layer: id(l), on: unhiding });
   } else {
     for (const t of news) {
       const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
@@ -326,7 +320,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       if (labelsOn !== null) actions.push({ op: "labels", layer: id(l), on: labelsOn });
       if (labelSize) actions.push({ op: "labelSize", layer: id(l), size: labelSize });
       if (byFreq) actions.push({ op: "frequency", layer: id(l), on: true });
-      // Naming a hidden layer ("show the parks") shows it again.
+      // Naming a layer switched off in the panel ("show the parks") shows it again.
       if (!l.style.visible && refs.includes(l)) actions.push({ op: "visible", layer: id(l), on: true });
     }
   }

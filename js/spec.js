@@ -269,7 +269,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         if (l && !!l.style.visible !== a.on) {
           l.style.visible = a.on;
-          ch.notes.push(`${l.id}: ${a.on ? "shown" : "hidden (still in the layer list; say \"show\" it to bring it back)"}`);
+          ch.notes.push(`${l.id}: ${a.on ? "shown" : "hidden"}`);
           touched.add(l.id);
         }
         break;
