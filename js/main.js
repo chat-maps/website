@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea } from "./area.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -116,7 +116,14 @@ function renderMap() {
     else map.addSource(src, { type: "geojson", data });
     const { color, width, dash, fill, visible } = l.style;
     const vis = visible ? "visible" : "none";
-    const isPoly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
+    // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
+    const inside = ["!=", ["get", "_outside"], true];
+    const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
+    map.addLayer({
+      id: `u:${l.id}:outside`, type: "line", source: src, filter: ["==", ["get", "_outside"], true],
+      layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": OUTSIDE_COLOR, "line-width": Math.max(1, width * 0.6) },
+    }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:fill`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
@@ -124,13 +131,13 @@ function renderMap() {
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
-      filter: ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false],
+      filter: ["all", inside, ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": color, "line-width": width, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
-      filter: ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
+      filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
       paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
@@ -215,7 +222,7 @@ addEventListener("keydown", (e) => {
 const labelCache = new WeakMap();
 function labelSource(fc) {
   if (!fc) return { type: "FeatureCollection", features: [] };
-  if (!labelCache.has(fc)) labelCache.set(fc, labelGeoJSON(fc));
+  if (!labelCache.has(fc)) labelCache.set(fc, labelGeoJSON(insideOnly(fc)));
   return labelCache.get(fc);
 }
 
@@ -307,6 +314,7 @@ function areaGeometry() {
 }
 
 const SCRIM_OPACITY = 0.6;
+const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 
 function renderArea() {
   const spec = state.spec;
@@ -417,8 +425,9 @@ async function fetchLayers(ids) {
       const { geojson: all, stats } = await fetchLayer(l, spec.bbox, { onProgress });
       const geojson = area ? clipToArea(all, area) : all;
       state.data.set(id, geojson);
-      state.status.set(id, `${geojson.features.length} features`);
-      logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${geojson.features.length} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
+      const count = insideOnly(geojson).features.length;
+      state.status.set(id, `${count} features`);
+      logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
     } catch (err) {
       state.status.set(id, "error");
       logEvent("error", err.stack || err.message);
@@ -615,6 +624,7 @@ function exportSVG() {
     layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })),
     area: areaGeometry(),
     scrimOpacity: SCRIM_OPACITY,
+    outsideColor: OUTSIDE_COLOR,
   });
   download(`${slug()}.svg`, svg, "image/svg+xml");
 }
@@ -622,7 +632,7 @@ function exportSVG() {
 function exportGeoJSON() {
   const features = [];
   for (const l of state.spec.layers) {
-    for (const f of state.data.get(l.id)?.features || []) features.push({ ...f, properties: { ...f.properties, _layer: l.id, _label: l.label } });
+    for (const f of insideOnly(state.data.get(l.id) || { features: [] }).features) features.push({ ...f, properties: { ...f.properties, _layer: l.id, _label: l.label } });
   }
   download(`${slug()}.geojson`, JSON.stringify({ type: "FeatureCollection", features }), "application/geo+json");
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea } from "../js/area.js";
+import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, splitLine, insideOnly } from "../js/area.js";
 
 const f = (geometry) => ({ type: "Feature", properties: {}, geometry });
 // The area: a 10×10 square with a 2×2 hole in the middle.
@@ -45,4 +45,19 @@ test("outsideArea is the world with the area's outlines cut out", () => {
   assert.ok(inArea([10, 10], [out]));
   assert.ok(!inArea([0.5, 0.5], [out]));
   assert.ok(!inArea([4.5, 4.5], [out]));
+});
+
+test("splitLine cuts a line where it crosses the area's outline, holes included", () => {
+  assert.deepEqual(splitLine([[-5, 1], [5, 1]], area), { inside: [[[0, 1], [5, 1]]], outside: [[[-5, 1], [0, 1]]] });
+  // Across the hole at 4..6.
+  assert.deepEqual(splitLine([[2, 5], [8, 5]], area), { inside: [[[2, 5], [4, 5]], [[6, 5], [8, 5]]], outside: [[[4, 5], [6, 5]]] });
+  assert.deepEqual(splitLine([[1, 1], [2, 2], [3, 1]], area), { inside: [[[1, 1], [2, 2], [3, 1]]], outside: [] });
+});
+
+test("clipToArea keeps a line's part outside the area as a separate _outside feature", () => {
+  const line = { type: "Feature", properties: { name: "Route 7" }, geometry: { type: "LineString", coordinates: [[-5, 1], [5, 1]] } };
+  const out = clipToArea({ type: "FeatureCollection", features: [line] }, area);
+  assert.equal(out.features.length, 2);
+  assert.deepEqual(out.features.map((x) => x.properties), [{ name: "Route 7" }, { name: "Route 7", _outside: true }]);
+  assert.deepEqual(insideOnly(out).features[0].geometry, { type: "MultiLineString", coordinates: [[[0, 1], [5, 1]]] });
 });

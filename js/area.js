@@ -104,7 +104,81 @@ export function featureInArea(feature, area) {
   }
 }
 
-/** Keep only the features that belong to the area. */
-export function clipToArea(fc, area) {
-  return { ...fc, features: fc.features.filter((f) => featureInArea(f, area)) };
+// Where segment p→q crosses segment a→b, as a fraction of p→q (or null).
+function crossing(p, q, a, b) {
+  const r = [q[0] - p[0], q[1] - p[1]];
+  const s = [b[0] - a[0], b[1] - a[1]];
+  const d = r[0] * s[1] - r[1] * s[0];
+  if (d === 0) return null;
+  const t = ((a[0] - p[0]) * s[1] - (a[1] - p[1]) * s[0]) / d;
+  const u = ((a[0] - p[0]) * r[1] - (a[1] - p[1]) * r[0]) / d;
+  return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
 }
+
+const areaRings = (area) => area.flatMap((g) => (g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : []));
+
+/**
+ * A line's parts inside and outside the area, cut where it crosses the
+ * area's outline: { inside: [line…], outside: [line…] }.
+ */
+export function splitLine(coords, area) {
+  const rings = areaRings(area);
+  const out = { inside: [], outside: [] };
+  if (!coords.length) return out;
+  let inside = inArea(coords[0], area);
+  let run = [coords[0]];
+  const finish = () => run.length > 1 && out[inside ? "inside" : "outside"].push(run);
+  for (let i = 1; i < coords.length; i++) {
+    const [p, q] = [coords[i - 1], coords[i]];
+    const ts = [];
+    for (const ring of rings) for (let j = 1; j < ring.length; j++) {
+      const t = crossing(p, q, ring[j - 1], ring[j]);
+      if (t !== null) ts.push(t);
+    }
+    for (const t of ts.sort((x, y) => x - y)) {
+      const x = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+      run.push(x);
+      finish();
+      inside = !inside;
+      run = [x];
+    }
+    run.push(q);
+  }
+  finish();
+  return out;
+}
+
+const lineParts = (g) => (g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : null);
+
+/**
+ * Keep only the features that belong to the area. Lines that run out of it
+ * are cut at its outline: the part inside stays as the feature, the part
+ * outside becomes a feature of its own with the property _outside: true, to
+ * draw as context.
+ */
+export function clipToArea(fc, area) {
+  const features = [];
+  for (const f of fc.features) {
+    if (!featureInArea(f, area)) continue;
+    const lines = f.geometry && lineParts(f.geometry);
+    if (!lines) {
+      features.push(f);
+      continue;
+    }
+    const parts = { inside: [], outside: [] };
+    for (const l of lines) {
+      const s = splitLine(l, area);
+      parts.inside.push(...s.inside);
+      parts.outside.push(...s.outside);
+    }
+    if (!parts.outside.length) features.push(f);
+    else {
+      if (parts.inside.length) features.push({ ...f, geometry: { type: "MultiLineString", coordinates: parts.inside } });
+      features.push({ ...f, properties: { ...f.properties, _outside: true }, geometry: { type: "MultiLineString", coordinates: parts.outside } });
+    }
+  }
+  return { ...fc, features };
+}
+
+/** The features of a layer that are in the area (not the _outside parts). */
+export const insideOnly = (fc) => ({ ...fc, features: fc.features.filter((f) => !f.properties?._outside) });

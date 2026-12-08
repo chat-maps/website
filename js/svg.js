@@ -56,8 +56,11 @@ const escXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers, area = null, scrimOpacity = 0.6 }) {
+export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers: all, area = null, scrimOpacity = 0.6, outsideColor = "#6b7280" }) {
   const P = makeProjector(bounds, width, height);
+  // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
+  const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
+  const layers = all.map((l) => ({ ...l, geojson: part(l, false), outside: part(l, true) }));
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`,
     `<title>${escXml(title)}</title>`,
@@ -75,6 +78,8 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
     }
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
+    const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
+    if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
     if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
     if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
     for (const [x, y] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${color}" stroke="#fff" stroke-width="1"/>`);
