@@ -2,6 +2,18 @@
 
 Chat Maps is a thematic map editor built for OSM. It prioritizes simplicity and makes many tradeoffs to achieve that goal.
 
+The principle is that it should be easy to try something out, and easy to undo it if you don't like it. You shouldn't need to master OSM's elaborate tagging rules to get something useful.
+
+Use cases that Chat Maps might be well-suited to:
+
+- getting a quick overview of transit networks in new cities
+- exporting GeoJSON of interesting objects for further analysis
+- building a personalized map of places to visit, hotels/houses/rentals of interest
+
+Uses cases for which it's a poor fit:
+
+- maps larger than a metro area
+
 You can try it at https://maps.cldellow.com/
 
 Feedback is welcome, either as an issue in this repo or an email to cldellow@gmail.com.
