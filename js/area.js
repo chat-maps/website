@@ -2,18 +2,52 @@
 // Pure functions, no DOM. An area is a list of GeoJSON (Multi)Polygon
 // geometries; the map view is one rectangle.
 
+import polygonClipping from "./vendor/polygon-clipping.js";
+
 /** A [w, s, e, n] box as a Polygon. */
 export function boxPolygon([w, s, e, n]) {
   return { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] };
 }
 
+const polys = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
+
+// The last area merged, and its outline (areas are redrawn often, merged rarely).
+let merged = { area: [], outline: null };
+
 /**
- * Everything outside the area, as one Polygon: the world with the area's
- * outlines as holes. Drawn over the map to dim what lies outside the area.
+ * The area's places as one outline: a MultiPolygon of their union, where
+ * places overlap (a ski area over its town) or touch, for drawing the
+ * area's edge and the dimming outside it. (Keeping features inside the
+ * area needs none: inArea asks whether a point is in any of them.)
+ */
+export function areaOutline(area) {
+  if (area.length === merged.area.length && area.every((g, i) => g === merged.area[i])) return merged.outline;
+  let outline;
+  try {
+    const parts = area.flatMap(polys);
+    outline = { type: "MultiPolygon", coordinates: parts.length > 1 ? polygonClipping.union(...parts.map((p) => [p])) : parts };
+  } catch (err) {
+    console.warn("Couldn't merge the area's outlines:", err);
+    outline = { type: "MultiPolygon", coordinates: area.flatMap(polys) };
+  }
+  merged = { area: [...area], outline };
+  return outline;
+}
+
+/**
+ * Everything outside the area: the world less the area's outline, drawn
+ * over the map to dim what lies outside. (Holes for the places one by one
+ * would overlap where they do, which renders differently at each zoom.)
  */
 export function outsideArea(area) {
-  const holes = area.flatMap((g) => (g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : []));
-  return { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...holes] };
+  const world = [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]];
+  const outline = areaOutline(area);
+  try {
+    return { type: "MultiPolygon", coordinates: polygonClipping.difference(world, ...outline.coordinates.map((p) => [p])) };
+  } catch (err) {
+    console.warn("Couldn't cut the area out of the world:", err);
+    return { type: "Polygon", coordinates: [world[0], ...outline.coordinates.map((p) => p[0])] };
+  }
 }
 
 /** Union of [w, s, e, n] boxes. */

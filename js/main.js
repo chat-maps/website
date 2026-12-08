@@ -5,7 +5,7 @@ import { summarize, summaryHTML, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo, isAllOfThem } from "./parse.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea, inArea } from "./area.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./area.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
 import { joinPieces } from "./joined.js";
@@ -1203,7 +1203,8 @@ const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 function renderArea() {
   const spec = state.spec;
   const area = areaGeometry();
-  const data = { type: "FeatureCollection", features: (area || []).map((geometry) => ({ type: "Feature", properties: {}, geometry })) };
+  // Its edge: one outline round places that overlap (js/area.js areaOutline).
+  const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: areaOutline(area) }] : [] };
   // A scrim over everything outside the area: what's there (the rest of a
   // route, the next town) stays visible but recedes.
   const outside = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outsideArea(area) }] : [] };
@@ -1951,7 +1952,7 @@ function currentSVG(opts = {}) {
     height: c.clientHeight,
     layers: pictureLayers(),
     pins: state.spec.pins,
-    area: areaGeometry(),
+    area: areaGeometry() && [areaOutline(areaGeometry())],
     scrimOpacity: SCRIM_OPACITY,
     outsideColor: OUTSIDE_COLOR,
     ...opts,

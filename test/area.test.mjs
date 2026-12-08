@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, splitLine, insideOnly } from "../js/area.js";
+import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, areaOutline, splitLine, insideOnly } from "../js/area.js";
 
 const f = (geometry) => ({ type: "Feature", properties: {}, geometry });
 // The area: a 10×10 square with a 2×2 hole in the middle.
@@ -41,7 +41,8 @@ test("clipToArea keeps the collection's other fields", () => {
 test("outsideArea is the world with the area's outlines cut out", () => {
   const two = [boxPolygon([0, 0, 1, 1]), { type: "MultiPolygon", coordinates: [boxPolygon([2, 2, 3, 3]).coordinates, boxPolygon([4, 4, 5, 5]).coordinates] }];
   const out = outsideArea(two);
-  assert.equal(out.coordinates.length, 4);
+  assert.equal(out.coordinates.length, 1); // one polygon: the world…
+  assert.equal(out.coordinates[0].length, 4); // …with three holes
   assert.ok(inArea([10, 10], [out]));
   assert.ok(!inArea([0.5, 0.5], [out]));
   assert.ok(!inArea([4.5, 4.5], [out]));
@@ -106,4 +107,17 @@ test("splitLine cuts at every crossing of a many-edged outline, the same as test
     assert.equal(inside.length + outside.length, cuts + 1, JSON.stringify(line));
     assert.ok(inside.every((l) => inArea(l[Math.floor(l.length / 2)], area) || l.length === 2));
   }
+});
+
+test("places that overlap (a ski area over its town) make one outline, and one hole in what's dimmed", () => {
+  const town = boxPolygon([0, 0, 2, 2]);
+  const skiArea = boxPolygon([1, 1, 4, 3]);
+  const outline = areaOutline([town, skiArea]);
+  assert.equal(outline.coordinates.length, 1, "one polygon");
+  assert.equal(outline.coordinates[0].length, 1, "no ring inside it");
+  const out = outsideArea([town, skiArea]);
+  assert.equal(out.coordinates.length, 1);
+  assert.equal(out.coordinates[0].length, 2, "the world and one hole");
+  for (const p of [[0.5, 0.5], [1.5, 1.5], [3.5, 2.5]]) assert.ok(!inArea(p, [out]), `${p} isn't dimmed`);
+  assert.ok(inArea([3.5, 0.5], [out]));
 });
