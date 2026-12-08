@@ -31,6 +31,9 @@ test("summary rows: the useful tags first; all tags kept", () => {
   assert.match(s.rows[2][1], /href="https:\/\/www.bean.ca\/".*>bean.ca</);
   assert.equal(s.tags.length, 6); // no _freq, no @type/@id
   assert.deepEqual(s.osm, { type: "node", id: 5 });
+  // A night bus: no waits to show; times past midnight as clock times.
+  const night = summarize({ type: "route", "timetable: every": "peak – · midday – · evening –", "timetable: weekdays": "24:00–26:10" });
+  assert.deepEqual(night.rows, [["weekdays", "00:00–02:10"]]);
   // Script in a website isn't a link.
   assert.doesNotMatch(summarize({ website: "javascript:alert(1)" }).rows[0][1], /href/);
 });

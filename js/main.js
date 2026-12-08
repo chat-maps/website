@@ -208,7 +208,23 @@ function featureAt(point) {
   const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt|label|linelabel)$/.test(l.id)).map((l) => l.id);
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
-  return map.queryRenderedFeatures(box, { layers })[0] || null;
+  const f = map.queryRenderedFeatures(box, { layers })[0];
+  return f && /:(label|linelabel)$/.test(f.layer.id) ? labelTarget(f) : f || null;
+}
+
+// A label stands for its feature: the one it points to (_ref), as drawn by
+// the layer's line, fill or point style, so hovering it does what hovering
+// the feature does (popup, highlight).
+const featuresByRef = new WeakMap();
+function labelTarget(label) {
+  const lid = label.layer.id.split(":")[1];
+  const fc = state.data.get(lid);
+  if (!fc || !label.properties._ref) return null;
+  if (!featuresByRef.has(fc)) featuresByRef.set(fc, new Map(fc.features.map((f) => [`${f.properties["@type"]}/${f.properties["@id"]}`, f])));
+  const f = featuresByRef.get(fc).get(label.properties._ref);
+  if (!f) return null;
+  const style = /Line/.test(f.geometry.type) ? "line" : /Polygon/.test(f.geometry.type) ? "fill" : "pt";
+  return { ...f, layer: { id: `u:${lid}:${style}` } };
 }
 
 function tagsHTML(f) {

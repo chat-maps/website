@@ -192,7 +192,7 @@ function labelAspect(name) {
 }
 
 /**
- * One label point per named feature: { coordinates, name, kind, props } where kind
+ * One label point per named feature: { coordinates, name, kind, ref } where kind
  * is "point", "area" or "line". Lines also keep their geometry in `line`,
  * for labels drawn along them. With `view` ([w, s, e, n], what the map
  * shows), areas are labelled in their part inside it, and areas outside it
@@ -205,8 +205,10 @@ export function labelPoints(fc, { view } = {}) {
     const g = f.geometry;
     if (!name || !g) continue;
     const color = ownColor(f.properties);
-    // Each label keeps its feature's tags, for the popup when hovering it.
-    const push = (o) => out.push({ ...o, props: f.properties });
+    // Each label points to its feature ("way/123"), so hovering it can stand
+    // for hovering the feature.
+    const ref = f.properties?.["@type"] && `${f.properties["@type"]}/${f.properties["@id"]}`;
+    const push = (o) => out.push({ ...o, ref });
     if (g.type === "Point") push({ name, kind: "point", coordinates: g.coordinates });
     else if (g.type === "MultiPoint") for (const c of g.coordinates) push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
@@ -235,8 +237,7 @@ export function labelGeoJSON(fc, opts) {
     type: "FeatureCollection",
     features: labelPoints(fc, opts).map((l) => ({
       type: "Feature",
-      // The feature's tags, then ours (underscored: the popup leaves them out).
-      properties: { ...l.props, _text: l.name, _kind: l.kind, ...(l.color ? { _lcolor: labelColor(l.color) } : {}) },
+      properties: { _text: l.name, _kind: l.kind, ...(l.ref ? { _ref: l.ref } : {}), ...(l.color ? { _lcolor: labelColor(l.color) } : {}) },
       geometry: l.kind === "line" ? l.line : { type: "Point", coordinates: l.coordinates },
     })),
   };

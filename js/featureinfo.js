@@ -69,8 +69,9 @@ const wikiLink = (v) => {
 // Only tags the feature has show; what the layer is defined by doesn't.
 const ROWS = [
   ["route", (p) => (p.from || p.to ? esc([p.from, ...(p.via ? p.via.split(";") : []), p.to].filter(Boolean).map((s) => s.trim()).join(" → ")) : null)],
-  ["every", (p) => p["timetable: every"] && esc(p["timetable: every"])],
-  ["weekdays", (p) => p["timetable: weekdays"] && esc(p["timetable: weekdays"])],
+  ["every", (p) => /\d/.test(p["timetable: every"] || "") && esc(p["timetable: every"])],
+  // GTFS counts past midnight as 24:00, 25:00…: show the clock time.
+  ["weekdays", (p) => p["timetable: weekdays"] && esc(p["timetable: weekdays"].replace(/\b(2[4-9]|3\d):/g, (_, h) => `${String(h - 24).padStart(2, "0")}:`))],
   ["network", (p) => p.network && esc(p.network)],
   ["operator", (p, t) => p.operator && p.operator !== t && esc(p.operator)],
   ["brand", (p, t) => p.brand && p.brand !== t && esc(p.brand)],
