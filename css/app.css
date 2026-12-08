@@ -145,13 +145,6 @@ details > .row, details > details { margin-top: 6px; }
 .tagpop th, .tagpop td { text-align: left; vertical-align: top; padding: 1px 6px 1px 0; font-family: ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; }
 .tagpop th { color: #555; font-weight: normal; white-space: nowrap; }
 
-@media (max-width: 760px) {
-  body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
-  #stage { grid-row: 1; }
-  #map { height: 55vh; }
-  #panel { height: auto; }
-  #chat { min-height: 260px; }
-}
 
 /* Pins (js/pins.js): numbered badges, on the map, the legend and their popups. */
 .pin-n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #111827; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
@@ -171,12 +164,44 @@ body.has-pins { grid-template-columns: 360px 1fr 300px; }
 .pin-links:empty { display: none; }
 .pincard.flash { animation: pinflash 1.2s ease-out; }
 @keyframes pinflash { from { background: #fdf0d5; } to { background: #fff; } }
-@media (max-width: 760px) {
-  body.has-pins { grid-template-columns: 1fr; }
-  #pinbar { height: auto; max-height: 50vh; border-left: 0; border-top: 1px solid var(--line); }
-}
 .herepop .here-pin { margin-top: 6px; font-size: 11px; }
 #pinsugg { position: absolute; z-index: 10; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 -2px 8px rgba(0,0,0,.12); max-height: 240px; overflow-y: auto; }
 #pinsugg li { padding: 5px 9px; cursor: pointer; }
 #pinsugg li:hover, #pinsugg li.sel { background: #eef3fb; }
 #pinsugg li.muted { cursor: default; background: none; }
+
+/* Phones (js/sheet.js sets body.narrow): the map fills the screen; the panel
+   is a sheet over its bottom (peek: the chat box; half, full: tabs). */
+.sheet-handle, .sheet-last, .sheet-tabs, .sheet-panes, #legendchip { display: none; }
+body.narrow { display: block; overflow: hidden; }
+body.narrow #stage { position: fixed; inset: 0; }
+body.narrow #map { height: 100%; }
+body.narrow #pinbar { display: none; }
+body.narrow #panel { position: fixed; z-index: 20; left: 0; right: 0; bottom: var(--kb, 0px); height: auto; max-height: calc(100dvh - 40px); border: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -3px 16px rgba(0, 0, 0, 0.16); }
+body.narrow.sheet-half #panel { height: 55dvh; }
+body.narrow.sheet-full #panel { height: calc(100dvh - 40px); }
+body.narrow .sheet-handle { display: block; flex: none; width: 100%; height: 18px; padding: 0 !important; cursor: grab; touch-action: none; position: relative; }
+body.narrow .sheet-handle::after { content: ""; position: absolute; left: 50%; top: 7px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #c9c9c6; }
+body.narrow .bar { padding: 4px 10px 6px !important; gap: 4px; touch-action: none; }
+body.narrow .bar .brand { display: none; }
+body.narrow .bar button { padding: 4px 8px; font-size: 13px; }
+body.narrow .sheet-tabs { display: flex; gap: 2px; }
+body.narrow .sheet-tab { border: 0; background: none; border-radius: 6px; padding: 5px 9px !important; font-weight: 500; color: var(--muted); }
+body.narrow .sheet-tab[aria-selected="true"] { background: #e8eef8; color: var(--accent); }
+body.narrow .sheet-panes { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 12px !important; }
+body.narrow .sheet-pane[hidden] { display: none; }
+body.narrow #chat { flex: none; min-height: 0; padding-top: 6px !important; padding-bottom: 8px !important; border-top: 1px solid var(--line); }
+body.narrow #log { overflow: visible; flex: none; margin-bottom: 8px; }
+body.narrow #devtools { margin-top: 12px; padding: 8px 0 0 !important; }
+body.narrow #legend { position: static; max-width: none; border: 0; box-shadow: none; background: none; padding: 0; }
+body.narrow #pincards { padding: 0; }
+body.narrow .composer textarea { font-size: 16px; } /* iOS zooms the page into smaller text boxes */
+/* Peek: the last message and the chat box only. */
+body.narrow.sheet-peek .bar, body.narrow.sheet-peek .sheet-panes { display: none; }
+body.narrow.sheet-peek .sheet-last:not([hidden]) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-align: left; border: 0; background: none; color: #444; font-size: 13px; padding: 0 12px 4px !important; white-space: pre-line; touch-action: none; }
+body.narrow.sheet-peek #chat { border-top: 0; padding-top: 2px !important; }
+/* The map's own controls sit above the sheet; the legend is a chip at the top. */
+body.narrow .maplibregl-ctrl-bottom-left, body.narrow .maplibregl-ctrl-bottom-right { bottom: var(--sheet-h, 0px); }
+body.narrow #legendchip { display: block; position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(255, 255, 255, 0.95); border: 1px solid #ddd; border-radius: 16px; padding: 6px 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+body.narrow #layeredit.docked { position: fixed; z-index: 30; left: 8px; right: 8px; bottom: calc(var(--sheet-h, 0px) + 8px); max-height: 45dvh; }
+body.narrow #progress { top: 52px; }

@@ -56,6 +56,8 @@ open it in a browser. Run tests with `npm test`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.
+- `js/sheet.js`: the phone layout: the map fills the screen and the panel is
+  a sheet over it (the chat box; drag up for Chat, Layers and Pins tabs).
 - `js/mapdoc.js`, `js/persist.js`, `js/sharelink.js`: saved maps (see
   below); the session in localStorage is one, and so is a share link
   (`#map=1.…`, the map compressed into the URL).

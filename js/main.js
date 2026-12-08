@@ -17,6 +17,7 @@ import { buildSVG, swatchSVG, layerKind, swatchColors } from "./svg.js";
 import { FREQ_CLASSES, freqClassesIn } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
+import { setupSheet, showPane, refresh as refreshSheet, isNarrow } from "./sheet.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -334,7 +335,7 @@ function showPin(i) {
   const p = state.spec.pins[i];
   tagPinned = false;
   tagPopup.setLngLat([p.lng, p.lat])
-    .setHTML(`<div class="pin-view"><div class="pin-head"><span class="pin-n">${i + 1}</span><strong>${escapeHTML(pinName(p, i))}</strong></div>${p.note ? `<div class="pin-note">${linkify(p.note)}</div>` : ""}<div class="muted">Click to edit</div></div>`)
+    .setHTML(`<div class="pin-view"><div class="pin-head"><span class="pin-n">${i + 1}</span><strong>${escapeHTML(pinName(p, i))}</strong></div>${p.note ? `<div class="pin-note">${linkify(p.note)}</div>` : ""}<div class="muted">${isNarrow() ? "Tap" : "Click"} to edit</div></div>`)
     .addTo(map);
 }
 
@@ -378,11 +379,12 @@ function pinCard(p, i) {
 function focusPinCard(i) {
   const card = $(`#pincards li[data-i="${i}"]`);
   if (!card) return;
+  showPane("pins");
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   card.classList.remove("flash");
   void card.offsetWidth; // restart the animation
   card.classList.add("flash");
-  card.querySelector(".pin-note").focus();
+  if (!isNarrow()) card.querySelector(".pin-note").focus(); // on a phone that would open the keyboard
 }
 
 // Pin a place (from the chat or the right-click popup): undo-able.
@@ -1008,6 +1010,7 @@ function renderPanel() {
   renderLegend();
   renderEditor();
   renderPinbar();
+  refreshSheet();
   $("#examples").hidden = state.busy || !mapIsEmpty();
   $("#specjson").value = JSON.stringify(spec, null, 1);
 }
@@ -1050,7 +1053,7 @@ function placeEditor() {
   if (box.hidden) return;
   const stage = $("#stage").getBoundingClientRect();
   const leg = $("#legend").getBoundingClientRect();
-  const wide = stage.width - (leg.right - stage.left) > 330;
+  const wide = !isNarrow() && stage.width - (leg.right - stage.left) > 330;
   box.classList.toggle("docked", !wide);
   box.style.left = wide ? `${leg.right - stage.left + 8}px` : "";
   box.style.top = wide ? `${leg.top - stage.top}px` : "";
@@ -1354,6 +1357,7 @@ async function boot() {
   // kept its downloads (gigabytes) in Cache Storage: delete them.
   globalThis.caches?.keys().then((keys) => keys.filter((k) => k.startsWith("webllm")).forEach((k) => caches.delete(k).then(() => logEvent("app", `deleted old model cache ${k}`)))).catch(() => {});
   const restored = restoreSession();
+  setupSheet(map); // phones: the panel as a sheet over the map (js/sheet.js)
   map.on("moveend", () => {
     refreshLabels();
     renderLegend(); // swatches: areas may have become dots, or shapes again
@@ -1366,7 +1370,11 @@ async function boot() {
   setContext("page", location.href);
   setContext("browser", navigator.userAgent);
   setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
-  if (!restored || !state.chat.length) say("sys", "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
+  if (!restored || !state.chat.length) {
+    say("sys", isNarrow()
+      ? "Say where and what the map should show (“parks in Guelph, ON”), or pick a place and try one of these:"
+      : "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
+  }
   state.catalog = await loadCatalog();
   await mapReady;
   const opened = await openShareHash();
