@@ -132,6 +132,8 @@ export function summarize(props, { catalog } = {}) {
   const title = titleOf(p);
   const kind = kindName(catalog, p);
   const rows = [];
+  // A line OSM has in pieces (js/joined.js): the tags are this piece's.
+  if (props._pieces > 1) rows.push(["pieces", `${props._pieces} in OpenStreetMap`, "ways (and the route holding them) with this name that meet, highlighted together; the tags below are this piece's"]);
   for (const [label, fn] of ROWS) {
     const v = fn(p, title);
     if (!v) continue;

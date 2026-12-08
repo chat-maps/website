@@ -8,6 +8,7 @@ import { isUndo, isAllOfThem } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea, inArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
+import { joinPieces } from "./joined.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -281,7 +282,9 @@ function tagsHTML(f, pinned) {
 // the other lines, to follow it through the network.
 function highlight(f) {
   const target = f && f.layer.id.endsWith(":line") && f.properties["@id"] !== undefined ? f : null;
-  const key = target ? `${target.layer.id} ${target.properties["@type"]} ${target.properties["@id"]}` : null;
+  // A piece of a line split in OSM: every piece (js/joined.js).
+  const joined = target?.properties._joined;
+  const key = target ? `${target.layer.id} ${joined || `${target.properties["@type"]} ${target.properties["@id"]}`}` : null;
   if (key === highlighted) return;
   highlighted = key;
   const layers = map.getStyle().layers.map((l) => l.id);
@@ -290,7 +293,7 @@ function highlight(f) {
     if (/^u:L\d+:hl$/.test(id)) {
       const mine = target && target.layer.id === id.replace(/:hl$/, ":line");
       map.setFilter(id, mine
-        ? ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]], ["!=", ["get", "_outside"], true]]
+        ? ["all", joined ? ["==", ["get", "_joined"], joined] : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]], ["!=", ["get", "_outside"], true]]
         : ["==", ["get", "@id"], -1]);
     }
   }
@@ -847,7 +850,7 @@ function setupAreaSearch() {
 function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
-  const fc = withoutExcluded(state.data.get(l.id), l.exclude, only);
+  const fc = joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only));
   state.data.set(l.id, fc);
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }
