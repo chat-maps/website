@@ -30,6 +30,26 @@ export function getGob() {
   return gobPromise;
 }
 
+/**
+ * Runs a query (`q` as for getGob().query). When a newer nightly build went
+ * live meanwhile (the archive changed under us), opens the new one and runs
+ * it again, once. Every query goes through here.
+ */
+async function query(q) {
+  const opened = getGob();
+  try {
+    return await (await opened).query(q);
+  } catch (err) {
+    if (!(err instanceof GobChangedError)) throw err;
+    // Reopen once, however many queries found out at the same time.
+    if (gobPromise === opened) {
+      gobPromise = null;
+      reopen = true;
+    }
+    return (await getGob()).query(q);
+  }
+}
+
 async function openHere() {
   const store = cacheStore();
   const gob = await openGob(DEFAULT_GOB_URL, { store });
@@ -107,9 +127,8 @@ export async function fetchOutline(place, { onProgress, signal } = {}) {
   const m = /^r(\d+)$/.exec(place.osm || "");
   if (!m) return null;
   const id = Number(m[1]);
-  const gob = await getGob();
-  if ((await gob.tileCount(place.bbox)) > MAX_TILES) return null;
-  const fc = await gob.query({ bbox: place.bbox, filter: ["relation", id], onProgress, signal });
+  if ((await (await getGob()).tileCount(place.bbox)) > MAX_TILES) return null;
+  const fc = await query({ bbox: place.bbox, filter: ["relation", id], onProgress, signal });
   const g = fc.features[0]?.geometry;
   return g && (g.type === "Polygon" || g.type === "MultiPolygon") ? g : null;
 }
@@ -130,7 +149,7 @@ export async function findNamed(name, bbox, { area = null, signal } = {}) {
   await checkSize(bbox, "This area");
   const want = norm(name);
   const says = (v) => typeof v === "string" && norm(v).includes(want);
-  const { features: hits } = await (await getGob()).query({ bbox, filter: ["name", name], area, signal });
+  const { features: hits } = await query({ bbox, filter: ["name", name], area, signal });
   if (!hits.length) return null;
   // Buildings only when that's all they are: a McDonald's is a McDonald's
   // whether or not its building is mapped with it.
@@ -165,30 +184,20 @@ export async function findNamed(name, bbox, { area = null, signal } = {}) {
  */
 export async function namedFeatures(bbox, { area = null, signal } = {}) {
   await checkSize(bbox, "This area");
-  return (await (await getGob()).query({ bbox, filter: ["named"], area, signal, maxExtraTiles: 0 })).features;
+  return (await query({ bbox, filter: ["named"], area, signal, maxExtraTiles: 0 })).features;
 }
 
 /** Features in the box with house number `number` ("35", "12b"), to find an address (js/pins.js). */
 export async function findAddress(number, bbox, { area = null, signal } = {}) {
   await checkSize(bbox, "This area");
-  return (await (await getGob()).query({ bbox, filter: ["address", number], area, signal })).features;
+  return (await query({ bbox, filter: ["address", number], area, signal })).features;
 }
 
 export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
   await checkSize(bbox, "This area");
   // Routes: timetables from the GTFS feeds covering the area, if any.
   const feeds = layer.tags.type === "route" ? await loadTransit(bbox).catch(() => []) : [];
-  const query = async () => (await getGob()).query({ bbox, filter: ["layer", layer, feeds], onProgress, signal });
-  let fc;
-  try {
-    fc = await query();
-  } catch (err) {
-    if (!(err instanceof GobChangedError)) throw err;
-    gobPromise = null; // a new nightly build went live: reopen and retry once
-    reopen = true;
-    fc = await query();
-  }
-  const { stats, ...geojson } = fc;
+  const { stats, ...geojson } = await query({ bbox, filter: ["layer", layer, feeds], onProgress, signal });
   if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds);
   return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id) } };
 }
@@ -201,10 +210,9 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
  * being costly and no help.
  */
 export async function featuresIn(bbox, { signal } = {}) {
-  const gob = await getGob();
   const [bounds, rest] = await Promise.all([
-    gob.query({ bbox, filter: ["hereBounds"], maxExtraTiles: 32, signal }),
-    gob.query({ bbox, filter: ["hereRest"], maxExtraTiles: 16, signal }),
+    query({ bbox, filter: ["hereBounds"], maxExtraTiles: 32, signal }),
+    query({ bbox, filter: ["hereRest"], maxExtraTiles: 16, signal }),
   ]);
   // A boundary that couldn't be closed may cover anywhere: leave it out.
   // (Other areas are kept: the part around the click is usually whole.)
