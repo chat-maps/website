@@ -114,7 +114,10 @@ export function swatchSVG(kind, style, colors = []) {
     const sw = Math.min(Math.max(width, 1.5), cs.length > 1 ? 2.5 : 4);
     return cs.map((c, i) => `<path d="M1 ${12 - i * 3.5 + (cs.length - 1) * 1.75}C6 ${4 - i * 3.5 + (cs.length - 1) * 1.75} 11 ${17 - i * 3.5 + (cs.length - 1) * 1.75} 17 ${8 - i * 3.5 + (cs.length - 1) * 1.75}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"${da}/>`).join("");
   }
-  return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${fill === false ? "none" : color}" fill-opacity="0.25" stroke="${color}" stroke-width="${Math.min(Math.max(width, 1), 2.5)}"${da}/>`;
+  // Labels only (no fill, no border): a letter in the label's colour.
+  if (fill === false && style.outline === false) return `<text x="9" y="13.5" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="${labelColor(color)}">A</text>`;
+  const stroke = style.outline === false ? `stroke="none"` : `stroke="${color}" stroke-width="${Math.min(Math.max(width, 1), 2.5)}"${da}`;
+  return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${fill === false ? "none" : color}" fill-opacity="0.25" ${stroke}/>`;
 }
 
 // The legend, top left: the title, then a row per visible layer (and one per
@@ -194,7 +197,8 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, own]));
     }
     // Areas too small to see, as dots like the points (js/markers.js).
-    const marks = smallAreaMarkers(l.geojson, P, markerSize(w)).features;
+    // (Not for areas with neither fill nor border: just their labels.)
+    const marks = !fill && l.style.outline === false ? [] : smallAreaMarkers(l.geojson, P, markerSize(w)).features;
     dots.set(l.id, marks.length);
     for (const m of marks) pts.push([...P(m.geometry.coordinates), l.style.routeColors ? m.properties._colour || "" : ""]);
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
@@ -203,8 +207,9 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
     // Areas behind lines (ski runs' areas, js/labels.js): filled only, if at all.
     const backdrop = backdropAreas(l.geojson);
-    const outline = (c) => (backdrop ? `stroke="none"` : `stroke="${c}" stroke-width="${w}"${da}`);
-    if (backdrop && !fill) {
+    const noBorder = backdrop || l.style.outline === false;
+    const outline = (c) => (noBorder ? `stroke="none"` : `stroke="${c}" stroke-width="${w}"${da}`);
+    if (noBorder && !fill) {
       // (not drawn)
     } else if (area && l.style.routeColors) {
       // Ski runs' areas in their difficulty's colour: one path per feature.

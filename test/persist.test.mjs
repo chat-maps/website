@@ -22,7 +22,7 @@ const spec = {
   layers: [{
     id: "L1", label: "schools", conceptId: "amenity/school", conceptName: "School", candidates: ["amenity/school"],
     tags: { amenity: "school" }, types: "nwr", guess: "",
-    style: { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false },
+    style: { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false, outline: true },
   }],
   pins: [{ lng: -80.49, lat: 43.45, label: "35 Dekay Street", note: "3 bed" }],
 };

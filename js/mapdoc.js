@@ -24,7 +24,7 @@ export const DOC_VERSION = 1;
 // UPGRADES[n] turns a version-n document into version n + 1.
 const UPGRADES = {};
 
-const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false };
+const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false, outline: true };
 const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const num = (x, lo, hi) => (Number.isFinite(x) && x >= lo && x <= hi ? x : undefined);
 const isBbox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
@@ -95,7 +95,7 @@ export function fromDoc(input) {
     const style = { ...STYLE_DEFAULTS };
     if (typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color)) style.color = s.color;
     style.width = num(s.width, 0.5, 12) ?? style.width;
-    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "byFrequency", "onRoutes", "arrows"]) if (typeof s[k] === "boolean") style[k] = s[k];
+    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "byFrequency", "onRoutes", "arrows", "outline"]) if (typeof s[k] === "boolean") style[k] = s[k];
     if (style.routeColors && style.byFrequency) style.routeColors = false; // can't be both
     const size = num(s.labelSize, 8, 32);
     if (size) style.labelSize = size;

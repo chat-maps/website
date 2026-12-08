@@ -249,6 +249,34 @@ test("fill on and off: \"no fill\" turns off the last layer's fill, it doesn't a
   }
 });
 
+test("borders on and off, and labels only: no fill, no border", () => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "ski areas"), "ski areas");
+  const l = spec.layers[0];
+  const run = (t) => applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
+  for (const off of ["no border", "no outline", "remove the border", "hide the outlines", "without borders"]) {
+    l.style.outline = true;
+    run(off);
+    assert.equal(spec.layers.length, 1, off);
+    assert.equal(l.style.outline, false, off);
+    assert.equal(l.style.fill, true, off);
+  }
+  for (const on of ["border", "outline them", "with borders"]) {
+    l.style.outline = false;
+    run(on);
+    assert.equal(l.style.outline, true, on);
+  }
+  run("outlines only");
+  assert.deepEqual([l.style.fill, l.style.outline], [false, true]);
+  for (const t of ["just the labels", "labels only", "only the names"]) {
+    Object.assign(l.style, { fill: true, outline: true, labels: false });
+    run(t);
+    assert.deepEqual([l.style.fill, l.style.outline, l.style.labels], [false, false, true], t);
+  }
+  // Borders as a thing still are one.
+  assert.equal(parseRequest(catalog, spec, "country borders").actions[0].op, "add");
+});
+
 test("dashed and solid lines, for a layer on the map or a new one", () => {
   const spec = emptySpec();
   applyActions(catalog, spec, parseRequest(catalog, spec, "add ski lifts"), "add ski lifts");

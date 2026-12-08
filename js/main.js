@@ -183,6 +183,9 @@ function renderMap() {
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // Areas behind lines (ski runs' areas): filled only (js/labels.js backdropAreas).
     const backdrop = backdropAreas(raw);
+    // No border (l.style.outline false): areas filled only, if at all; with
+    // neither, just their labels (and no dots for the small ones).
+    const noBorder = backdrop || l.style.outline === false;
     map.addLayer({
       id: `u:${l.id}:outside`, type: "line", source: src, filter: ["==", ["get", "_outside"], true],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
@@ -195,7 +198,7 @@ function renderMap() {
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
-      filter: ["all", inside, ["match", ["geometry-type"], backdrop ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
+      filter: ["all", inside, ["match", ["geometry-type"], noBorder ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round", ...sortKey },
       paint: { "line-color": lineColor, "line-width": lineWidth, ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
@@ -226,7 +229,7 @@ function renderMap() {
     else map.addSource(mk, { type: "geojson", data: mdata });
     map.addLayer({
       id: `u:${l.id}:mk`, type: "circle", source: mk,
-      layout: { visibility: vis },
+      layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
       paint: { "circle-color": pointColor, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
   }
@@ -1670,6 +1673,9 @@ function layerDetails(l, i) {
       el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
       check("dashed", "dash"),
       backdropAreas(state.data.get(l.id)) ? check("areas", "fill", "show the areas behind the lines (the runs' areas, for ski runs)") : check("fill", "fill"),
+      !backdropAreas(state.data.get(l.id)) && (state.data.get(l.id)?.features || []).some((f) => /Polygon/.test(f.geometry?.type || ""))
+        ? el("label", { title: "draw the areas' outlines (with neither fill nor border, only their labels show)" }, el("input", { type: "checkbox", checked: l.style.outline !== false, onchange: upd((e) => { l.style.outline = e.target.checked; }) }), " border")
+        : null,
       check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,

@@ -112,7 +112,7 @@ export function namedLayer(name, { tags, types }, color, used) {
     tags,
     types,
     guess: "",
-    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: ownColoured(tags) && !resolveColor(color), arrows: directedLayer(tags) },
+    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: ownColoured(tags) && !resolveColor(color), arrows: directedLayer(tags), outline: true },
   };
 }
 
@@ -321,6 +321,15 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         if (l && typeof a.on === "boolean" && !!l.style.fill !== a.on) {
           l.style.fill = a.on;
           ch.notes.push(`${l.id}: ${a.on ? "filled" : "no fill"}`);
+          touched.add(l.id);
+        }
+        break;
+      }
+      case "outline": {
+        const l = styled(a);
+        if (l && typeof a.on === "boolean" && (l.style.outline !== false) !== a.on) {
+          l.style.outline = a.on;
+          ch.notes.push(`${l.id}: ${a.on ? "border" : "no border"}`);
           touched.add(l.id);
         }
         break;
