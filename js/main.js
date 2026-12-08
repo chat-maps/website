@@ -1386,9 +1386,6 @@ async function boot() {
   $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
   $("#copylog").onclick = copySessionLog;
 
-  // An early version ran a language model in the browser (WebLLM), which
-  // kept its downloads (gigabytes) in Cache Storage: delete them.
-  globalThis.caches?.keys().then((keys) => keys.filter((k) => k.startsWith("webllm")).forEach((k) => caches.delete(k).then(() => logEvent("app", `deleted old model cache ${k}`)))).catch(() => {});
   const restored = restoreSession();
   setupSheet(map); // phones: the panel as a sheet over the map (js/sheet.js)
   map.on("moveend", () => {
