@@ -17,7 +17,10 @@ import { buildSVG, swatchSVG, layerKind, swatchColors } from "./svg.js";
 import { FREQ_CLASSES, freqClassesIn } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
-import { setupSheet, showPane, refresh as refreshSheet, isNarrow } from "./sheet.js";
+import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
+
+// Room around an area fitted to the map; on phones, above the sheet.
+const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -368,7 +371,7 @@ function pinCard(p, i) {
   requestAnimationFrame(() => grow(note));
   return el("li", { class: "pincard", "data-i": i },
     el("div", { class: "pin-head" },
-      el("button", { class: "pin-n", title: "Show on the map", onclick: () => { map.easeTo({ center: [p.lng, p.lat] }); showPin(i); } }, String(i + 1)),
+      el("button", { class: "pin-n", title: "Show on the map", onclick: () => { map.easeTo({ center: [p.lng, p.lat], offset: [0, -sheetCover() / 2] }); showPin(i); } }, String(i + 1)),
       el("input", { class: "pin-label", value: p.label, placeholder: `Pin ${i + 1}`, "aria-label": `Name of pin ${i + 1}`, oninput: (e) => { p.label = e.target.value; changed(); } }),
       el("button", { class: "icon", title: "Delete this pin (undo-able)", onclick: () => deletePin(i) }, "✕")),
     note,
@@ -460,7 +463,8 @@ function setupPinSuggest() {
       }
       const fs = await found.get(key);
       const now = addressPrefix(input.value);
-      if (now?.number !== want.number || !now.street) return; // typed on meanwhile
+      if (!now?.street) return hide(); // sent, or cleared, meanwhile
+      if (now.number !== want.number) return; // typed on meanwhile
       show(addressMatches(fs, { ...now, prefix: true }).slice(0, 8));
     }, 200);
   });
@@ -665,7 +669,7 @@ async function resolveArea() {
   }
   if (!spec.bbox) {
     spec.bbox = unionBox(spec.places.map((p) => p.bbox));
-    map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: 20, duration: 600 });
+    map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 600 });
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
@@ -1295,7 +1299,7 @@ async function openShareHash() {
   if (state.spec.layers.length || state.spec.pins?.length) state.history = [...state.history.slice(-29), { spec: structuredClone(state.spec), text: "open a shared map" }];
   state.spec = spec;
   if (spec.places.length) spec.bbox = null; // look the places up again, and fit the map to them
-  else if (spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: 20, duration: 0 });
+  else if (spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 0 });
   say("sys", `Opened a shared map: ${spec.title}${state.history.length ? " (undo goes back to yours)" : ""}.`);
   saver.schedule();
   return true;
