@@ -59,7 +59,8 @@ open it in a browser. Run tests with `npm test`.
   network; routes no feed has show as having no timetable data (OSM's
   `interval` tags aren't used). A layer of stops can show only the stops of
   the routes on the map ("only the bus stops on these routes"): the routes'
-  stop and platform members in OSM.
+  stop and platform members in OSM. The feeds behind the routes shown are
+  credited in the map's attribution and in SVG exports.
 - `about.html`: what Chat Maps is, who makes it, data sources, terms and privacy (linked from the header).
 - `img/`: the logo (`logo.svg`, a chat bubble with a map pin) and its PNG
   favicons; sketches of other ideas are in `design/`.

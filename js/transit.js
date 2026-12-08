@@ -166,3 +166,20 @@ export function annotateRoutes(features, feeds) {
     }
   }
 }
+
+/**
+ * The timetable feeds behind the visible routes, for the map's credits:
+ * [{ name, licence }] by name, one per feed whose timetable a drawn route
+ * matched (annotateRoutes). Takes layers as { style, geojson }.
+ */
+export function timetableCredits(layers) {
+  const out = new Map();
+  for (const l of layers) {
+    if (!l.style?.visible || !l.geojson) continue;
+    for (const f of l.geojson.features) {
+      const p = f.properties || {};
+      if (p["timetable: from"] && !out.has(p["timetable: from"])) out.set(p["timetable: from"], { name: p["timetable: from"], licence: p["timetable: licence"] || null });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}

@@ -2,7 +2,7 @@
 
 import { labelPoints, labelColor, ownColor } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
-import { freqColor, freqRank, freqWiden, freqClassesIn } from "./transit.js";
+import { freqColor, freqRank, freqWiden, freqClassesIn, timetableCredits } from "./transit.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
 
 const R = 6378137;
@@ -191,7 +191,21 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   parts.push(...svgLabels(layers, P, width, height));
   parts.push(...pinsSVG(pins, P));
   if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins));
-  parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
+  // Credits, bottom right: OSM, then the timetables behind the routes shown,
+  // wrapped to fit (about 5.5 px a character at this size).
+  const credits = ["© OpenStreetMap contributors"];
+  const feeds = timetableCredits(all).map((c) => c.name);
+  if (feeds.length) {
+    const max = Math.max(30, Math.floor((width - 12) / 5.5));
+    let line = "Timetables: ";
+    for (const [i, n] of feeds.entries()) {
+      const piece = n + (i < feeds.length - 1 ? ", " : "");
+      if (line.length + piece.length > max && line.trim() !== "Timetables:") (credits.push(line.trimEnd()), (line = ""));
+      line += piece;
+    }
+    credits.push(line);
+  }
+  credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">${escXml(c)}</text>`));
   parts.push(`</svg>`);
   return parts.join("\n");
 }

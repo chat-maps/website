@@ -14,7 +14,7 @@ import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG, swatchSVG, layerKind, swatchColors } from "./svg.js";
-import { FREQ_CLASSES, freqClassesIn } from "./transit.js";
+import { FREQ_CLASSES, freqClassesIn, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
@@ -103,12 +103,31 @@ const map = new maplibregl.Map({
   container: "map",
   center: [-80.49, 43.45],
   zoom: 11,
-  // Full attribution where there is room; MapLibre folds it into an "i" when the map is under 640px wide.
-  attributionControl: {},
+  attributionControl: false, // ours, below: it also credits the timetables
+
   style: baseStyle,
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+
+// Full attribution where there is room; MapLibre folds it into an "i" when
+// the map is under 640px wide. The basemap's credits come from its style;
+// added to them, the feeds whose timetables the drawn routes use, each
+// linked to its licence. Remade when those change.
+let attribution = null;
+let creditsShown = null;
+function setCredits() {
+  const feeds = timetableCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })));
+  const html = feeds.length ? `Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.licence || "") ? `<a href="${escAttr(c.licence)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}` : "";
+  if (html === creditsShown) return;
+  creditsShown = html;
+  if (attribution) map.removeControl(attribution);
+  attribution = new maplibregl.AttributionControl(html ? { customAttribution: html } : {});
+  map.addControl(attribution);
+}
+const escText = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const escAttr = (s) => escText(s).replace(/"/g, "&quot;");
+setCredits();
 
 function setBasemapVisible(on) {
   for (const l of basemapLayers) map.setLayoutProperty(l.id, "visibility", on ? l.visibility : "none");
@@ -119,6 +138,7 @@ const mapReady = new Promise((r) => map.on("load", () => r((mapLoaded = true))))
 let highlighted = null; // the hovered line, see highlight()
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
+  setCredits();
   // Stops shown for the routes drawn: the routes may have changed.
   for (const l of state.spec.layers) if (isStopLayer(l) && state.data.has(l.id)) refilter(l);
   const style = map.getStyle();

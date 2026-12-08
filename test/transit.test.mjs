@@ -162,3 +162,22 @@ test("the feeds to build: the catalogue's active ones in the countries asked for
   assert.deepEqual(list.map((f) => f.id), ["mdb-1", "extra"]);
   assert.deepEqual(list[0], { id: "mdb-1", name: "Grand River Transit", url: "https://x/1.zip", country: "CA", license: "https://lic", networks: ["GRT"] });
 });
+
+test("the feeds behind the routes shown are credited, on the map and in SVG exports", async () => {
+  const { timetableCredits } = await import("../js/transit.js");
+  const { buildSVG } = await import("../js/svg.js");
+  const route = (from, licence) => ({ type: "Feature", properties: { type: "route", ...(from && { "timetable: from": from, "timetable: licence": licence }) }, geometry: { type: "LineString", coordinates: [[0, 0], [0.5, 0.5]] } });
+  const layer = (visible, features) => ({ id: "L", label: "routes", style: { color: "#dc2626", width: 2, visible, labels: false }, geojson: { type: "FeatureCollection", features } });
+  const layers = [
+    layer(true, [route("Grand River Transit", "https://example.org/grt"), route("Grand River Transit", "https://example.org/grt"), route(null), route("GO Transit")]),
+    layer(false, [route("Hidden Feed")]),
+  ];
+  // One per feed, by name, from visible layers only; routes with no timetable add nothing.
+  assert.deepEqual(timetableCredits(layers), [{ name: "GO Transit", licence: null }, { name: "Grand River Transit", licence: "https://example.org/grt" }]);
+  const svg = buildSVG({ title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false, layers });
+  assert.match(svg, />Timetables: GO Transit, Grand River Transit</);
+  assert.match(svg, />© OpenStreetMap contributors</);
+  assert.doesNotMatch(svg, /Hidden Feed/);
+  // No timetables: no credit line.
+  assert.doesNotMatch(buildSVG({ title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false, layers: [layer(true, [route(null)])] }), /Timetables/);
+});
