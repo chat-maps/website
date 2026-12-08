@@ -1,8 +1,16 @@
+# Chat Maps
+
 Chat Maps is a thematic map editor built for OSM. It prioritizes simplicity and makes many tradeoffs to achieve that goal.
 
 You can try it at https://maps.cldellow.com/
 
 Feedback is welcome, either as an issue in this repo or an email to cldellow@gmail.com.
+
+To work on the code, see [DEVELOPING.md](DEVELOPING.md).
+
+## Who wrote this
+
+Chat Maps is developed by Anthropic's Claude. This README and text on the website is written by a human. Anything else might be a cesspool of LLM-speak.
 
 ## License
 
