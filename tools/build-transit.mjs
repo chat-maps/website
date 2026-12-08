@@ -1,6 +1,8 @@
-// Builds data/transit/: how often each transit route runs, from the GTFS
-// feeds listed in data/transit/feeds.json. The app reads these small files to
-// colour or pick routes by frequency (OSM's interval tags are often missing).
+// Builds data/transit/: how often each transit route runs, from GTFS feeds.
+// The app reads these small files to colour or pick routes by frequency
+// (OSM's interval tags are often missing). Which feeds: data/transit/feeds.json,
+// mostly the Mobility Database's catalogue for some countries (every active
+// feed there that downloads without a key, from the database's own copy).
 //
 //   node tools/build-transit.mjs [feed-id ...] [--out dir]
 //
@@ -23,7 +25,7 @@ const root = new URL("../", import.meta.url);
 const args = process.argv.slice(2);
 const oi = args.indexOf("--out");
 const out = oi >= 0 ? args.splice(oi, 2)[1] : new URL("data/transit/", root).pathname;
-const feeds = JSON.parse(readFileSync(new URL("data/transit/feeds.json", root), "utf8")).feeds;
+const config = JSON.parse(readFileSync(new URL("data/transit/feeds.json", root), "utf8"));
 const only = new Set(args);
 
 // Time bands, in minutes after midnight.
@@ -40,7 +42,53 @@ const ROUTE_TYPES = { 0: "tram", 1: "subway", 2: "train", 3: "bus", 4: "ferry", 
 const EXTENDED = { 1: "train", 2: "bus", 4: "subway", 7: "bus", 8: "trolleybus", 9: "tram", 10: "ferry", 12: "ferry", 13: "aerialway", 14: "funicular" };
 const routeType = (t) => ROUTE_TYPES[t] || EXTENDED[Math.floor(t / 100)] || "bus";
 
+// ---- the feeds ----
+
+/**
+ * The feeds to build: the catalogue's active ones in `countries` that need no
+ * key, then any listed by hand; `networks` adds OSM names to a feed by id.
+ * @param {object} config  data/transit/feeds.json
+ * @param {string} catalogCSV  the Mobility Database's feeds_v2.csv
+ */
+export function feedList(config, catalogCSV) {
+  const countries = new Set(config.catalog?.countries || []);
+  const out = [];
+  for (const r of catalogCSV ? parseCSV(catalogCSV) : []) {
+    if (r.data_type !== "gtfs" || r.status !== "active" || r["redirect.id"] || !countries.has(r["location.country_code"])) continue;
+    if (r["urls.authentication_type"] && r["urls.authentication_type"] !== "0") continue;
+    const url = r["urls.latest"] || r["urls.direct_download"];
+    if (!url) continue;
+    const name = [r.provider, r.name].filter(Boolean).join(" – ");
+    out.push({ id: r.id, name, url, country: r["location.country_code"], license: r["urls.license"] || undefined });
+  }
+  out.push(...(config.feeds || []));
+  for (const f of out) f.networks = [...new Set([...(f.networks || []), ...(config.networks?.[f.id] || [])])];
+  return out;
+}
+
 // ---- CSV ----
+
+/** A whole CSV file into row objects (quoted fields may hold commas, "" and line breaks). */
+export function parseCSV(text) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') (field += '"'), i++;
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") row.push(field), (field = "");
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field), rows.push(row), (row = []), (field = "");
+    } else field += c;
+  }
+  if (field || row.length) row.push(field), rows.push(row);
+  const [head, ...body] = rows.filter((r) => r.length > 1 || r[0]);
+  return (body || []).map((r) => Object.fromEntries(head.map((h, i) => [h.replace(/^\uFEFF/, ""), r[i] ?? ""])));
+}
 
 // One line of CSV into fields (quoted fields may hold commas and "").
 export function splitCSV(line) {
@@ -205,6 +253,7 @@ export async function buildFeed(feed, zip, today = new Date()) {
     id: feed.id,
     name: feed.name,
     networks: feed.networks || [],
+    license: feed.license,
     bbox: [lon0, lat0, lon1, lat1].map((x) => +x.toFixed(4)),
     agencies: agencies.map(({ name, url }) => ({ name, url })),
     valid: [start, end],
@@ -231,6 +280,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const indexFile = join(out, "index.json");
   const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, "utf8")) : { feeds: {} };
   const tmp = mkdtempSync(join(tmpdir(), "gtfs-"));
+  let catalogCSV = "";
+  if (config.catalog?.url) {
+    const res = await fetch(config.catalog.url);
+    if (!res.ok) throw new Error(`the feed catalogue: HTTP ${res.status}`);
+    catalogCSV = await res.text();
+  }
+  const feeds = feedList(config, catalogCSV);
+  console.log(`${feeds.length} feeds`);
   let failed = 0;
   for (const feed of feeds) {
     if (only.size && !only.has(feed.id)) continue;
@@ -243,7 +300,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.stdout.write("reading… ");
       const data = await buildFeed(feed, zip);
       writeFileSync(join(out, `${feed.id}.json`), JSON.stringify(data));
-      index.feeds[feed.id] = { name: feed.name, bbox: data.bbox, networks: data.networks, built: data.built };
+      index.feeds[feed.id] = { name: feed.name, bbox: data.bbox, built: data.built };
       console.log(`${Object.keys(data.routes).length} routes, days ${JSON.stringify(data.days)}`);
     } catch (err) {
       failed++;

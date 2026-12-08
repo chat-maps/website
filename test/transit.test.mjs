@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { matchRoute, annotateRoutes, freqClass, freqClassesIn } from "../js/transit.js";
 import { layerFilter } from "../js/data.js";
-import { splitCSV, wait } from "../tools/build-transit.mjs";
+import { splitCSV, wait, parseCSV, feedList } from "../tools/build-transit.mjs";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, applyActions } from "../js/spec.js";
 import { parseRequest } from "../js/parse.js";
@@ -69,4 +69,42 @@ test("GTFS build helpers", () => {
   // Busier direction, average wait in the band.
   assert.equal(wait({ 0: [600, 615, 630, 645], 1: [600, 630] }, 600, 660), 15);
   assert.equal(wait({ 0: [500] }, 600, 660), null);
+});
+
+test("routes match feeds found in the catalogue, by their agencies' names", () => {
+  const stl = { id: "mdb-3190", name: "Société de transport de Laval", agencies: [{ name: "Société de transport de Laval" }], routes: { 12: { ref: "12", waits: waits(15) }, "942": { ref: "942", waits: waits(30) } } };
+  const stm = { id: "mdb-2126", name: "Société de transport de Montréal (STM)", agencies: [{ name: "Société de transport de Montréal" }], routes: { 51: { ref: "51", waits: waits(10) }, 12: { ref: "12", waits: waits(20) } } };
+  const translink = { id: "mdb-696", name: "TransLink Vancouver", agencies: [{ name: "TransLink" }], routes: { 2: { ref: "002", waits: waits(15) }, EXPO: { ref: "", name: "Expo Line", waits: waits(5) } } };
+  const calgary = { id: "mdb-712", name: "Calgary Transit", agencies: [{ name: "Calgary Transit" }], routes: { "1-a": { ref: "1", waits: { ...waits(null), peak: null, evening: null } }, "1-b": { ref: "1", waits: waits(15) } } };
+  const cowichan = { id: "mdb-2528", name: "BC Transit (Cowichan Valley Regional Transit System)", agencies: [{ name: "BC Transit" }], routes: { "8-COW": { ref: "8", waits: waits(60) } } };
+  const victoria = { id: "mdb-2571", name: "BC Transit (Victoria Regional Transit System)", agencies: [{ name: "BC Transit" }], routes: { "8-VIC": { ref: "8", waits: waits(15) } } };
+  const all = [stl, stm, translink, calgary, cowichan, victoria];
+  assert.equal(matchRoute(all, route("12", "STM")).feed.id, "mdb-2126"); // inside the feed's name
+  assert.equal(matchRoute(all, route("12", "STL")).feed.id, "mdb-3190"); // the agency's initials
+  assert.equal(matchRoute(all, route("12", "Societe de Transport de Laval")).feed.id, "mdb-3190"); // accents, case
+  assert.equal(matchRoute(all, route("2", "TransLink")).id, "2"); // "002"
+  assert.equal(matchRoute(all, route("Expo Line", "TransLink")).id, "EXPO"); // a line by its name
+  assert.equal(matchRoute(all, route("51-O", "STM")).id, "51"); // a direction, and a branch:
+  assert.equal(matchRoute(all, route("942O", "STL")).id, "942");
+  assert.equal(matchRoute(all, route("1", "Calgary Transit")).id, "1-b"); // listed twice: the one that runs
+  // The network says which BC Transit system; the operator (BC Transit) would say both.
+  assert.equal(matchRoute(all, route("8", "Victoria Regional Transit System", { operator: "BC Transit" })).feed.id, "mdb-2571");
+  assert.equal(matchRoute(all, route("8", undefined, { operator: "BC Transit" })), null); // can't tell
+  assert.equal(matchRoute(all, route("12", "Flixbus")), null);
+});
+
+test("the feeds to build: the catalogue's active ones in the countries asked for", () => {
+  const csv = [
+    "id,data_type,location.country_code,provider,name,status,redirect.id,urls.authentication_type,urls.latest,urls.license,note",
+    'mdb-1,gtfs,CA,Grand River Transit,,active,,0,https://x/1.zip,https://lic,"a note, with a comma\nand a line break"',
+    "mdb-2,gtfs,CA,Old Transit,,deprecated,,0,https://x/2.zip,,",
+    "mdb-3,gtfs,CA,Keyed Transit,,active,,2,https://x/3.zip,,",
+    "mdb-4,gtfs,US,US Transit,,active,,0,https://x/4.zip,,",
+    "mdb-5,gtfs,CA,Moved Transit,,active,mdb-9,0,https://x/5.zip,,",
+    "gbfs-6,gbfs,CA,Bikes,,active,,0,https://x/6.json,,",
+  ].join("\r\n");
+  assert.equal(parseCSV(csv)[0].note, "a note, with a comma\nand a line break");
+  const list = feedList({ catalog: { countries: ["CA"] }, networks: { "mdb-1": ["GRT"] }, feeds: [{ id: "extra", name: "Extra", url: "https://y" }] }, csv);
+  assert.deepEqual(list.map((f) => f.id), ["mdb-1", "extra"]);
+  assert.deepEqual(list[0], { id: "mdb-1", name: "Grand River Transit", url: "https://x/1.zip", country: "CA", license: "https://lic", networks: ["GRT"] });
 });

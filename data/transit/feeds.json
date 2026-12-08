@@ -1,23 +1,13 @@
 {
-  "about": "GTFS feeds opted in to frequency data. id: a short name for the output file. networks: the OSM network (else operator) values that mean this feed, ignoring case, to tell its routes from others with the same number. Build with node tools/build-transit.mjs, or the 'Transit data' GitHub Action.",
-  "feeds": [
-    {
-      "id": "grt",
-      "name": "Grand River Transit",
-      "url": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/1",
-      "networks": ["GRT", "Grand River Transit", "Ion"]
-    },
-    {
-      "id": "grt-ion",
-      "name": "ION light rail (Grand River Transit)",
-      "url": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/2",
-      "networks": ["GRT", "Grand River Transit", "Ion"]
-    },
-    {
-      "id": "bct-victoria",
-      "name": "BC Transit Victoria",
-      "url": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
-      "networks": ["BC Transit", "Victoria Regional Transit System", "Victoria Regional Transit"]
-    }
-  ]
+  "about": "Which GTFS feeds the frequency data comes from (tools/build-transit.mjs, or the 'Transit data' GitHub Action). catalog: the Mobility Database's list of feeds; every active one in these countries that downloads without a key is built, from the database's own copy. networks: for a feed (by its catalogue id), the OSM network or operator values that mean it, when its agency names don't say (the app matches routes to feeds by these, ignoring case). feeds: any feed not in the catalogue, as {id, name, url, networks}.",
+  "catalog": {
+    "url": "https://files.mobilitydatabase.org/feeds_v2.csv",
+    "countries": ["CA"]
+  },
+  "networks": {
+    "mdb-3150": ["GRT", "Grand River Transit", "Ion"],
+    "mdb-3151": ["GRT", "Grand River Transit", "Ion"],
+    "mdb-2571": ["BC Transit", "Victoria Regional Transit System", "Victoria Regional Transit"]
+  },
+  "feeds": []
 }

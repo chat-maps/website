@@ -43,8 +43,12 @@ open it in a browser. Run tests with `npm test`.
   log into case skeletons, every third one for the held-out set.
 - `js/transit.js`, `tools/build-transit.mjs`, `data/transit/feeds.json`: how
   often transit routes run, from GTFS timetables, for "frequent transit" and
-  "bus routes by frequency". Opt a feed in by adding it to `feeds.json`
-  (with the OSM `network` values that mean it). The "Transit data" GitHub
+  "bus routes by frequency". The feeds are the Mobility Database's
+  catalogue for the countries listed in `feeds.json` (every active feed that
+  downloads without a key; Canada so far), plus any listed by hand. Routes
+  match a feed by their OSM `network` (else `operator`) against the feed's
+  agency names (loosely: case, accents, initials), or names listed for it in
+  `feeds.json`. The "Transit data" GitHub
   Action rebuilds every feed weekly and publishes small JSON files (a few KB
   per agency) to the `transit-data` branch, which the app reads; build
   locally with `node tools/build-transit.mjs` (into `data/transit/`, which
@@ -93,5 +97,5 @@ iD's tagging schema (ISC). The place index in `data/places/` is ODbL, derived
 from © OpenStreetMap contributors via Overture Maps Foundation (only fields
 Overture attributes to OpenStreetMap), ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
 (MIT, © Tailwind Labs Inc.). Transit timetables come from each agency's open
-GTFS feed (listed in `data/transit/feeds.json`), under that agency's open data
-licence.
+GTFS feed, by way of the Mobility Database (see `data/transit/feeds.json`),
+under that agency's open data licence (each built feed file records it).

@@ -32,6 +32,37 @@ export function freqClassesIn(fc) {
 export const freqClass = (wait) => (wait === null ? "none" : !Number.isFinite(wait) ? "?" : FREQ_CLASSES.find((c) => wait <= c.max).id);
 
 const norm = (s) => String(s ?? "").trim().toLowerCase();
+// Names compared loosely: no accents, case or punctuation ("Société de transport
+// de Montréal (STM)" → "societe de transport de montreal stm").
+const loose = (s) => ` ${String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+// What a feed is called: the networks listed for it, its agencies, its own
+// name, and their initials ("Société de transport de Laval" → "stl").
+const SMALL = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "of", "the", "and", "et"]);
+const initials = (n) => n.trim().split(" ").filter((w) => !SMALL.has(w)).map((w) => w[0]).join("");
+const namesOf = new WeakMap();
+function feedNames(feed) {
+  if (!namesOf.has(feed)) {
+    const names = [...(feed.networks || []), ...(feed.agencies || []).map((a) => a.name), feed.name].map(loose).filter((n) => n.trim());
+    const short = names.map(initials).filter((x) => x.length >= 2).map((x) => ` ${x} `);
+    namesOf.set(feed, { names, short });
+  }
+  return namesOf.get(feed);
+}
+// Whether an OSM network or operator value means this feed: the same name, one
+// inside the other as whole words ("TTC" in "Toronto Transit Commission (TTC)"),
+// or the initials of one of its names ("STL").
+function feedIs(feed, value) {
+  const v = loose(value);
+  if (!v.trim()) return false;
+  const { names, short } = feedNames(feed);
+  return names.some((n) => n === v || n.includes(v) || v.includes(n)) || short.includes(v);
+}
+
+// A route number as compared: no case, no leading zeros ("002" → "2").
+const refKey = (s) => norm(s).replace(/(^|[^0-9])0+(?=\d)/g, "$1");
+// Its base, without a branch or direction ("52B", "51-O", "31F" → "52", "51", "31").
+const refBase = (s) => /^(\d+)\s*[-/ ]?\s*[a-z]{1,2}$/i.exec(refKey(s))?.[1] || null;
 
 /**
  * The GTFS route an OSM route relation stands for, or null.
@@ -41,19 +72,31 @@ const norm = (s) => String(s ?? "").trim().toLowerCase();
  */
 export function matchRoute(feeds, tags) {
   if (tags.type !== "route" || !feeds.length) return null;
-  // The feeds this route's network (else operator) names; with neither, any.
-  const says = norm(tags.network) || norm(tags.operator);
-  const mine = says ? feeds.filter((f) => f.networks.some((n) => norm(n) === says)) : feeds;
+  // The feeds its network names, else its operator; with neither, any.
+  const by = (v) => (norm(v) ? feeds.filter((f) => feedIs(f, v)) : []);
+  const byNetwork = by(tags.network);
+  const mine = byNetwork.length ? byNetwork : norm(tags.network) || norm(tags.operator) ? by(tags.operator) : feeds;
   for (const feed of mine) {
     const gid = tags["gtfs:route_id"];
     if (gid && feed.routes[gid]) return { feed, id: gid, route: feed.routes[gid] };
   }
-  const ref = norm(tags.ref);
+  const ref = refKey(tags.ref);
   if (!ref) return null;
-  const hits = [];
-  for (const feed of mine) for (const [id, r] of Object.entries(feed.routes)) if (norm(r.ref) === ref) hits.push({ feed, id, route: r });
-  return hits.length === 1 ? hits[0] : null;
+  // By number, else by name ("Expo Line"), else by the number without its branch.
+  const base = refBase(tags.ref);
+  const tries = [(r) => refKey(r.ref) === ref, (r) => !r.ref?.match(/\d/) && norm(r.name) === ref || norm(r.name) === ref, base && ((r) => refKey(r.ref) === base)].filter(Boolean);
+  for (const ok of tries) {
+    const hits = [];
+    for (const feed of mine) for (const [id, r] of Object.entries(feed.routes)) if (ok(r)) hits.push({ feed, id, route: r });
+    if (!hits.length) continue;
+    // One feed listing the route more than once (each service period): the one that runs most.
+    if (hits.every((h) => h.feed === hits[0].feed)) return hits.sort((a, b) => service(b.route) - service(a.route))[0];
+    return null; // more than one feed has it: can't tell which
+  }
+  return null;
 }
+// How much a route runs: departures an hour, over the time bands.
+const service = (r) => Object.values(r.waits || {}).reduce((s, w) => s + (w ? 60 / w : 0), 0);
 
 /** Midday wait from a GTFS match: minutes, or null for no midday service. */
 export const middayWait = (m) => m.route.waits.midday;
