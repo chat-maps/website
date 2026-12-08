@@ -93,6 +93,16 @@ test("one run of unknown words in a plain request is a name to look up", () => {
   const depot = emptySpec();
   depot.layers.push({ id: "L1", label: "The Home Depot", conceptId: null, tags: { brand: "The Home Depot" }, style: { visible: true } });
   assert.deepEqual(parseRequest(catalog, depot, "label the home depot").actions, [{ op: "labels", layer: "L1", on: true }]);
+  // Brand layers, however the brand is typed: with or without the apostrophe.
+  const brands = emptySpec();
+  brands.layers.push(
+    { id: "L1", label: "McDonald's", conceptId: null, tags: { brand: "McDonald's" }, style: { visible: true } },
+    { id: "L2", label: "Burger King", conceptId: null, tags: { brand: "Burger King" }, style: { visible: true } },
+  );
+  assert.deepEqual(parseRequest(catalog, brands, "make mcdonalds red").actions, [{ op: "color", layer: "L1", color: "red" }]);
+  assert.deepEqual(parseRequest(catalog, brands, "make the mcdonald's red").actions, [{ op: "color", layer: "L1", color: "red" }]);
+  assert.deepEqual(parseRequest(catalog, brands, "make burger king green").actions, [{ op: "color", layer: "L2", color: "green" }]);
+  assert.deepEqual(parseRequest(catalog, brands, "remove burger king").actions, [{ op: "remove", layer: "L2" }]);
   assert.equal(parseRequest(catalog, three(), "show foo and bar"), null);
 });
 
