@@ -157,6 +157,26 @@ export function parseRequest(catalog, spec, text, places = []) {
   // Things: exact names and terms, then a layer's own label ("the boundaries"
   // for "municipal boundaries"), then misspellings.
   const things = [];
+  // A name-found layer's whole label of two or more words first ("home
+  // depot", "burger king"), so its words aren't read as other things ("depot").
+  for (const l of spec.layers) {
+    if (l.conceptId !== null) continue;
+    const want = tokenize(l.label);
+    if (want.length < 2) continue;
+    for (let i = 0; i < words.length; i++) {
+      let j = i, k = 0;
+      while (j < words.length && k < want.length) {
+        const t = tokenize(words[j]);
+        if (!t.length && j > i) { j++; continue; }
+        if (t.length !== 1 || t[0] !== want[k]) break;
+        j++; k++;
+      }
+      if (k === want.length && free(i, j - i)) {
+        mark(i, j - i, { layer: l });
+        things.push({ i, layer: l });
+      }
+    }
+  }
   for (const h of spotThings(catalog, words.join(" "))) {
     if (!free(h.i, h.n)) continue;
     mark(h.i, h.n, { thing: h.concept, words: h.words });

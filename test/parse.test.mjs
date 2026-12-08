@@ -87,6 +87,10 @@ test("one run of unknown words in a plain request is a name to look up", () => {
   assert.equal(parseRequest(catalog, emptySpec(), "parks and schools").alsoName, undefined);
   assert.equal(parseRequest(catalog, three(), "show home depot").alsoName.name, "home depot");
   assert.equal(parseRequest(catalog, emptySpec(), "parks, schools").alsoName, undefined);
+  // A layer found by name is referred to by its name, words and all.
+  const depot = emptySpec();
+  depot.layers.push({ id: "L1", label: "The Home Depot", conceptId: null, tags: { brand: "The Home Depot" }, style: { visible: true } });
+  assert.deepEqual(parseRequest(catalog, depot, "label the home depot").actions, [{ op: "labels", layer: "L1", on: true }]);
   assert.equal(parseRequest(catalog, three(), "show foo and bar"), null);
 });
 

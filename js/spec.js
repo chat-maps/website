@@ -82,12 +82,14 @@ export function featureToLayer(catalog, feature, used) {
 }
 
 // A layer for features found by name (js/data.js findNamed), not a catalog concept.
+// Labelled as OSM spells it: the brand ("McDonald's"), or the one name found.
 export function namedLayer(name, { tags, types }, color, used) {
+  const label = tags.brand || (typeof tags.name === "string" ? tags.name : name);
   return {
     id: newLayerId(),
-    label: name,
+    label,
     conceptId: null,
-    conceptName: `Named “${name}”`,
+    conceptName: tags.brand ? `Brand “${tags.brand}”` : `Named “${name}”`,
     candidates: [],
     tags,
     types,

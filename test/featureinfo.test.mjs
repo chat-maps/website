@@ -66,3 +66,10 @@ test("layers leave out the features they exclude, and can bring them back", () =
   assert.equal(withoutExcluded(less, []).features.length, 3);
   assert.equal(withoutExcluded(less, [{ ref: "way/1" }]).features.length, 2);
 });
+
+import { namedLayer } from "../js/spec.js";
+test("layers found by name are labelled as OSM spells them", () => {
+  assert.equal(namedLayer("mcdonalds", { tags: { amenity: "fast_food", brand: "McDonald's" }, types: "nwr" }, "", []).label, "McDonald's");
+  assert.equal(namedLayer("victoria park", { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr" }, "", []).label, "Victoria Park");
+  assert.equal(namedLayer("ixpress", { tags: { route: "bus", name: ["iXpress A", "iXpress B"] }, types: "rel" }, "", []).label, "ixpress");
+});
