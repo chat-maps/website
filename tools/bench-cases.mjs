@@ -12,7 +12,7 @@
 //        counts for each of its values). One layer may match two entries.
 //   remove: ids of layers that should be gone.
 //   replace: { id: pattern } layers kept under the same id, showing something else.
-//   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible, labelSize: "+" | "-" } }
+//   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible, dash, labelSize: "+" | "-" } }
 //   newStyle: the same, for every new layer
 //   area: names of the places the area should be ([] for the map view).
 //   suggests: concept names the "did you mean" buttons should offer (for a
@@ -26,6 +26,7 @@ export const STARTS = {
   parks: { places: ["Kitchener"], layers: [["parks", "leisure=park"]] },
   three: { places: ["Kitchener"], layers: [["parks", "leisure=park"], ["schools", "amenity=school"], ["bus routes", "type=route route=bus"]] },
   kw: { places: ["Kitchener", "Waterloo"], layers: [["municipal boundaries", "boundary=administrative admin_level=8"]] },
+  ski: { places: ["Kitchener"], layers: [["ski lifts", "aerialway=chair_lift|gondola|cable_car|mixed_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet"], ["ski runs", "piste:type=downhill"]] },
 };
 
 const c = (cat, start, say, expect) => ({ cat, start, say, expect });
@@ -162,6 +163,24 @@ export const CASES = [
   c("nothing", "city", "hello", {}),
   c("nothing", "three", "what is this map?", {}),
 
+
+  // ---- a change to a layer on the map, not a new thing ----
+  // A preset's search word ("pop": drink vending machines, "arrows": hunting
+  // shops) or a word of a longer name ("visible") next to a layer on the map
+  // is about that layer: not understood, offering its settings.
+  c("layer words", "ski", "make the ski lifts more visible", { suggests: ["ski lifts"] }),
+  c("layer words", "ski", "make the ski lifts pop", { suggests: ["ski lifts"] }),
+  c("layer words", "ski", "ski lifts with arrows", { suggests: ["ski lifts"] }),
+  c("layer words", "ski", "make ski lifts darker", { suggests: ["ski lifts"] }),
+  c("layer words", "ski", "make ski lifts dashed", { style: { L1: { dash: true } } }),
+  c("layer words", "ski", "remove ski runs", { remove: ["L2"] }),
+  // ... while words that are what OSM calls a thing still add it.
+  c("layer words", "parks", "add hospitals too", { add: ["amenity=hospital"] }),
+  c("layer words", "parks", "pizza places too", { add: ["cuisine=pizza"] }),
+  c("layer words", "parks", "show creeks as well", { add: ["waterway=stream"] }),
+  c("layer words", "parks", "benches too", { add: ["amenity=bench"] }),
+  c("layer words", "city", "pop machines", { add: ["amenity=vending_machine vending=drinks"] }),
+  c("layer words", "city", "add ski lifts and runs", { add: ["aerialway=chair_lift", "piste:type=downhill"] }),
 
   // ---- conversations ----
   c("session", "city", ["show grocery stores", "make them red"], { add: ["shop=supermarket / shop=greengrocer"], newStyle: { color: "red" } }),

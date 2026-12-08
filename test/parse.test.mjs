@@ -249,3 +249,11 @@ test("a change not understood to a layer on the map offers its settings, not con
   // Naming nothing on the map: concepts, as before.
   assert.ok(suggest(catalog, "show sushi places", spec).every((c) => !c.edit));
 });
+
+test("a preset's search word next to a layer on the map isn't a new thing; what OSM calls a thing still is", () => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "add ski lifts"), "add ski lifts");
+  for (const t of ["make the ski lifts more visible", "make the ski lifts pop", "ski lifts with arrows"]) assert.equal(parseRequest(catalog, spec, t), null, t);
+  assert.deepEqual(parseRequest(catalog, spec, "add hospitals too").actions.map((a) => a.osm), ["amenity=hospital"]);
+  assert.deepEqual(parseRequest(catalog, emptySpec(), "pop machines").actions.map((a) => a.osm), ["amenity=vending_machine vending=drinks"]);
+});

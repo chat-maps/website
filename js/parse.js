@@ -90,6 +90,18 @@ function termThing(catalog, word) {
   return null;
 }
 
+// A thing found by one of its search words is only sure when the word is
+// what OSM calls it ("hospitals": amenity=hospital, "pizza": cuisine=pizza)
+// or the concept is one of ours (tools/curated.json). Else it's weak: a preset's
+// search aid ("pop" for drink vending machines, "arrows" for hunting shops) or
+// a word of a longer name ("visible", of Visible Railway Track Remnants).
+function weakTerm(c, word) {
+  if (c.id?.startsWith("x/")) return false;
+  const w = stem(word.toLowerCase());
+  const said = Object.values(c.tags).flat().flatMap((v) => tokenize(String(v).replace(/_/g, " ")).map(stem));
+  return !said.includes(w);
+}
+
 // Entries that differ in one tag's value only (Sushi Restaurant, Sushi Fast
 // Food: amenity=restaurant|fast_food cuisine=sushi) are one thing, both
 // kinds shown. Anything else is ambiguous: null.
@@ -270,7 +282,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const c = termThing(catalog, words[i]);
     if (!c) continue;
     mark(i, 1, { thing: c, words: words[i] });
-    things.push({ i, concept: c, words: words[i] });
+    things.push({ i, concept: c, words: words[i], weak: weakTerm(c, words[i]) });
   }
 
   // Every other word must be one we know, except for one run of unknown
@@ -377,6 +389,10 @@ export function parseRequest(catalog, spec, text, places = []) {
     if (!refs.length && !pronoun) return null;
     for (const l of targets) actions.push({ op: "remove", layer: id(l) });
   } else {
+    // A weak word next to a layer on the map is likelier about that layer
+    // ("make the ski lifts pop", "ski lifts with arrows") than a new thing:
+    // not understood, so the app offers the layer's settings.
+    if (refs.length && news.some((t) => t.weak)) return null;
     for (const t of news) {
       const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
       if (t.replaces && !has(MORE)) {

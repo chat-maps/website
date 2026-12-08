@@ -91,7 +91,7 @@ function styleProblems(id, want, l, before) {
   const size = (st) => st.labelSize || 13;
   if (want.labelSize === "+" && !(size(l.style) > size(before))) p.push(`${id} labels should be bigger than ${size(before)}, are ${size(l.style)}`);
   if (want.labelSize === "-" && !(size(l.style) < size(before))) p.push(`${id} labels should be smaller than ${size(before)}, are ${size(l.style)}`);
-  for (const k of ["labels", "visible"]) if (k in want && !!l.style[k] !== want[k]) p.push(`${id} ${k} should be ${want[k] ? "on" : "off"}`);
+  for (const k of ["labels", "visible", "dash"]) if (k in want && !!l.style[k] !== want[k]) p.push(`${id} ${k} should be ${want[k] ? "on" : "off"}`);
   return p;
 }
 
