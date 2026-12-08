@@ -164,7 +164,6 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const styled = (a) => {
     const l = find(a.layer) || (!a.layer && spec.layers.length === 1 ? spec.layers[0] : null);
     if (!l) missing(a);
-    else touched.add(l.id);
     return l;
   };
   const replaced = new Set();
@@ -213,12 +212,18 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         const color = resolveColor(a.color);
         unknownColor(a);
-        if (l && color && color !== l.style.color.toLowerCase()) ch.notes.push(`${l.id}: colour ${colorName((l.style.color = color))}`);
+        if (l && color && color !== l.style.color.toLowerCase()) {
+          ch.notes.push(`${l.id}: colour ${colorName((l.style.color = color))}`);
+          touched.add(l.id);
+        }
         break;
       }
       case "width": {
         const l = styled(a);
-        if (l && WIDTH_TO[a.width]) ch.notes.push(`${l.id}: width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
+        if (l && WIDTH_TO[a.width]) {
+          ch.notes.push(`${l.id}: width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
+          touched.add(l.id);
+        }
         break;
       }
       case "labels": {
@@ -226,6 +231,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         if (l && saysLabels && typeof a.on === "boolean") {
           l.style.labels = a.on;
           ch.notes.push(`${l.id}: labels ${a.on ? "on" : "off"}`);
+          touched.add(l.id);
         }
         break;
       }

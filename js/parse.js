@@ -13,7 +13,7 @@ const set = (s) => new Set(s.split(" "));
 // Words that carry no instruction here.
 const FILLER = set(
   "a an the all every each some any of in on at for to from with and or but so its it's their there here this that these those me my i i'm i'd we us our you u your can could would will please pls plz just only also too now then actually instead " +
-    "want wanted like see show showing shows display draw plot map maps put add adding include including highlight mark find get where whats what's what is are be was some dots layer layers one ones um uh ok okay hey well let let's lets do make set turn should be more colour color use go view",
+    "want wanted like see show showing shows display draw plot map maps put add adding include including highlight mark find get where whats what's what is are be was some dots layer layers one ones um uh ok okay hey well let let's lets do make set turn should be more colour color use go view as",
 );
 // Messages made of only these (and filler) ask for nothing.
 const SOCIAL = set("thanks thank thx ty cool great nice good awesome perfect looks look hello hi hey yes yeah no nope ok okay wow lol love it map this is what");
@@ -28,6 +28,7 @@ const MORE = set("also too include add plus another");
 const PRONOUNS = set("them it they those these");
 const ALL = set("everything all layers");
 const ORDINALS = { first: 0, second: 1, third: 2, fourth: 3 };
+const SAME = set("same match matching");
 
 function editDistance(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 3;
@@ -144,7 +145,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   const has = (s) => words.some((w, i) => !kind[i] && s.has(w));
   for (const [i, w] of words.entries()) {
     if (kind[i]) continue;
-    const known = [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL].some((s) => s.has(w)) || w in ORDINALS;
+    const known = [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
     if (!known) return null;
   }
 
@@ -183,7 +184,18 @@ export function parseRequest(catalog, spec, text, places = []) {
   if (!targets.length && everything) targets = spec.layers;
   if (!targets.length && !news.length) targets = recent.length ? recent : spec.layers.length === 1 ? spec.layers : [];
 
-  if (replacing) {
+  const sameIdx = words.findIndex((w, i) => !kind[i] && SAME.has(w));
+  if (sameIdx >= 0 && refs.length && !paint.length && !news.length) {
+    // "same colour as the parks", "make the cemeteries match the parks": the
+    // colour of the layer named after "same"/"match", for the other layer
+    // named, else the layers the last message changed.
+    const mentions = things.map((t) => ({ i: t.i, l: t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags)) })).filter((m) => m.l);
+    const source = (mentions.find((m) => m.i > sameIdx) || mentions.at(-1)).l;
+    const others = refs.filter((l) => l !== source);
+    const to = others.length ? others : recent.filter((l) => l !== source);
+    if (!to.length) return null;
+    for (const l of to) actions.push({ op: "color", layer: id(l), color: source.style.color });
+  } else if (replacing) {
     // "replace X with Y", "instead of X show Y", "Y instead" (with one layer).
     const old = refs[0] || (spec.layers.length === 1 ? spec.layers[0] : null);
     if (!old || news.length !== 1) return null;

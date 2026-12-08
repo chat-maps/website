@@ -49,6 +49,15 @@ test("a follow-up with no layer named goes to the layers the last message change
   assert.equal(parseRequest(catalog, spec, "actually purple"), null);
 });
 
+test("same colour as another layer", () => {
+  const spec = three();
+  spec.layers[0].style.color = "#16a34a";
+  spec.recent = ["L3"];
+  assert.deepEqual(ops(parseRequest(catalog, spec, "same color as parks")), ["color L3 #16a34a"]);
+  assert.deepEqual(ops(parseRequest(catalog, spec, "make the schools the same colour as the parks")), ["color L2 #16a34a"]);
+  assert.deepEqual(ops(parseRequest(catalog, spec, "make the schools match the parks")), ["color L2 #16a34a"]);
+});
+
 test("small talk changes nothing; anything unknown goes to the model", () => {
   assert.deepEqual(parseRequest(catalog, three(), "thanks!"), { area: [], actions: [] });
   assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);
