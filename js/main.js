@@ -6,7 +6,7 @@ import { isUndo } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
-import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
+import { LABEL_SIZE, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
@@ -95,7 +95,8 @@ const map = new maplibregl.Map({
   container: "map",
   center: [-80.49, 43.45],
   zoom: 11,
-  attributionControl: { compact: true },
+  // Full attribution where there is room; MapLibre folds it into an "i" when the map is under 640px wide.
+  attributionControl: {},
   style: baseStyle,
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -178,7 +179,7 @@ function renderMap() {
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
     const vis = l.style.visible ? "visible" : "none";
-    const text = { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 13, "text-max-width": 8 };
+    const text = { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
     const textColor = l.style.routeColors ? ["coalesce", ["get", "color"], labelColor(l.style.color)] : labelColor(l.style.color);
     const paint = { "text-color": textColor, "text-halo-color": "#fff", "text-halo-width": 1.5 };
     map.addLayer({
@@ -724,6 +725,7 @@ function layerDetails(l, i) {
       check("dashed", "dash"),
       check("fill", "fill"),
       check("labels", "labels", "show each feature's name"),
+      l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
       l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)", "routeColors") : null,
     ),

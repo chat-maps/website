@@ -12,7 +12,8 @@
 //        counts for each of its values). One layer may match two entries.
 //   remove: ids of layers that should be gone.
 //   replace: { id: pattern } layers kept under the same id, showing something else.
-//   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible } }
+//   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible, labelSize: "+" | "-" } }
+//   newStyle: the same, for every new layer
 //   area: names of the places the area should be ([] for the map view).
 //   suggests: concept names the "did you mean" buttons should offer (for a
 //        message that isn't understood).
@@ -107,6 +108,12 @@ export const CASES = [
   c("labels", "three", "label the schools", { style: { L2: { labels: true } } }),
   c("labels", "three", "put names on the bus routes", { style: { L3: { labels: true } } }),
   c("labels", "city", "schools with their names", { add: [{ tags: "amenity=school", labels: true }] }),
+  c("labels", "parks", ["label the parks", "make the park labels bigger"], { style: { L1: { labels: true, labelSize: "+" } } }),
+  c("labels", "parks", "bigger labels", { style: { L1: { labels: true, labelSize: "+" } } }),
+  c("labels", "three", "make the school names smaller", { style: { L2: { labels: true, labelSize: "-" } } }),
+  c("labels", "three", "larger text on the bus routes", { style: { L3: { labels: true, labelSize: "+" } } }),
+  c("real", "city", ["ward boundaries, labelled", "make ward labels bigger"], { add: [{ tags: "boundary=administrative admin_level=9", labels: true }], newStyle: { labelSize: "+" } }),
+  c("style", "parks", "make the parks bigger", { style: { L1: { width: "+" } } }),
   c("labels", "city", "federal ridings, labelled", { add: [{ tags: "boundary=political", labels: true }] }),
 
   // ---- style ----

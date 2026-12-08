@@ -116,6 +116,7 @@ test("spotPlaces finds places named in a message, nearby or well known", async (
 test("spotPlaces reads a place's region or country after its name, abbreviated after a comma", async () => {
   const full = async (text) => (await spotPlaces(text, { fetch: real, near: KW_CENTRE })).map((p) => `${p.name}, ${p.context}`);
   assert.deepEqual(await full("bus routes in Victoria, BC"), ["Victoria, British Columbia, Canada"]);
+  assert.deepEqual(await full("neighbourhoods in Victoria, BC, labelled"), ["Victoria, British Columbia, Canada"]);
   assert.deepEqual(await full("parks in victoria british columbia"), ["Victoria, British Columbia, Canada"]);
   assert.deepEqual(await full("parks in Waterloo, Ontario"), ["Waterloo, Ontario, Canada"]);
   assert.deepEqual(await full("schools in Portland, OR"), ["Portland, Oregon, United States"]);

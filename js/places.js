@@ -144,7 +144,7 @@ export async function findPlaces(names, opts = {}) {
 }
 
 // Lowercase, accents stripped, words and commas only: "Victoria, BC".
-const normalizeKeepCommas = (s) => String(s).split(",").map(normalize).join(", ") + " ";
+const normalizeKeepCommas = (s) => ` ${String(s).split(",").map(normalize).join(" , ")} `;
 
 // Abbreviations for regions and countries, after a place name and a comma.
 const REGION_ABBR = Object.fromEntries(
@@ -186,7 +186,7 @@ export async function spotPlaces(text, opts = {}) {
       for (let q = Math.min(3, words.length - i - n); q >= 1; q--) {
         const qual = words.slice(i + n, i + n + q);
         if (qual.some((w, k) => taken.has(i + n + k))) continue;
-        const comma = withCommas.includes(`${run}, ${qual[0]} `);
+        const comma = withCommas.includes(` ${run} , ${qual[0]} `);
         const expanded = qual.length === 1 && comma && REGION_ABBR[qual[0]] ? REGION_ABBR[qual[0]] : qual.join(" ");
         const cands = await searchPlaces(`${run} ${expanded}`, { ...opts, limit: 5 });
         const hit = cands.find((c) => {

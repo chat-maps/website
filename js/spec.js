@@ -148,6 +148,12 @@ function newThing(catalog, a, layer, request) {
 }
 
 // Width words -> pixels, given the current width.
+export const LABEL_SIZE = 13;
+const LABEL_SIZE_TO = {
+  bigger: (x) => Math.min(32, Math.round(x * 1.3)),
+  smaller: (x) => Math.max(8, Math.round(x / 1.3)),
+};
+
 const WIDTH_TO = {
   thinner: (w) => Math.max(0.5, Math.round(w * 0.6 * 2) / 2),
   thicker: (w) => Math.min(12, Math.max(w + 1, Math.round(w * 1.75 * 2) / 2)),
@@ -169,7 +175,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   // A replace for a message that says to add is an add.
   const saysAdd = /\b(add|also|plus)\b/i.test(request) && !/\b(replace|instead|swap|change)\b/i.test(request);
   // Labels only when the message talks about labels or names.
-  const saysLabels = /\b(label\w*|names?|named)\b/i.test(request);
+  const saysLabels = /\b(label\w*|names?|named|text|font)\b/i.test(request);
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
     const used = spec.layers.map((x) => x.style.color);
@@ -256,6 +262,16 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
+      case "labelSize": {
+        const l = styled(a);
+        if (l && saysLabels && LABEL_SIZE_TO[a.size]) {
+          l.style.labelSize = LABEL_SIZE_TO[a.size](l.style.labelSize || LABEL_SIZE);
+          l.style.labels = true;
+          ch.notes.push(`${l.id}: label size ${l.style.labelSize}`);
+          touched.add(l.id);
+        }
+        break;
+      }
       case "frequency": {
         // Shade routes by how often they run (js/transit.js).
         const l = styled(a);
@@ -269,7 +285,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
       }
       case "labels": {
         const l = styled(a);
-        if (l && saysLabels && typeof a.on === "boolean") {
+        if (l && saysLabels && typeof a.on === "boolean" && !!l.style.labels !== a.on) {
           l.style.labels = a.on;
           ch.notes.push(`${l.id}: labels ${a.on ? "on" : "off"}`);
           touched.add(l.id);

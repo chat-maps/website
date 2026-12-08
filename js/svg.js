@@ -185,7 +185,7 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
 // map, a label that would overlap one already placed is left out, and the
 // layer with fewer labels goes first. Text width is estimated, as there is
 // no font to measure.
-const FONT_SIZE = 13;
+const FONT_SIZE = 13; // unless the layer says (style.labelSize)
 function svgLabels(layers, P, width, height) {
   const placed = [];
   const out = [];
@@ -195,11 +195,12 @@ function svgLabels(layers, P, width, height) {
     .map((l) => ({ l, points: labelPoints(l.geojson, { view }) }))
     .sort((a, b) => a.points.length - b.points.length);
   for (const { l, points } of labelled) {
+    const size = l.style.labelSize || FONT_SIZE;
     const texts = [];
     for (const lp of points) {
       const [x, y] = P(lp.coordinates);
-      const w = lp.name.length * FONT_SIZE * 0.55;
-      const h = FONT_SIZE * 1.2;
+      const w = lp.name.length * size * 0.55;
+      const h = size * 1.2;
       const dx = lp.kind === "point" ? l.style.width + 5 : -w / 2;
       const box = [x + dx - 2, y - h / 2 - 2, x + dx + w + 2, y + h / 2 + 2];
       if (box[2] < 0 || box[0] > width || box[3] < 0 || box[1] > height) continue;
@@ -210,7 +211,7 @@ function svgLabels(layers, P, width, height) {
       texts.push(`<text${own} x="${Math.round((lp.kind === "point" ? x + dx : x) * 10) / 10}" y="${y}" text-anchor="${anchor}" dominant-baseline="central">${escXml(lp.name)}</text>`);
     }
     if (texts.length) {
-      out.push(`<g id="${escXml(l.id)}-labels" font-family="sans-serif" font-size="${FONT_SIZE}" fill="${labelColor(l.style.color)}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">`, ...texts, `</g>`);
+      out.push(`<g id="${escXml(l.id)}-labels" font-family="sans-serif" font-size="${size}" fill="${labelColor(l.style.color)}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">`, ...texts, `</g>`);
     }
   }
   return out;

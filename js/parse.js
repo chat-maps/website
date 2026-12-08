@@ -20,11 +20,14 @@ const FILLER = set(
 const SOCIAL = set("thanks thank thx ty cool great nice good awesome perfect looks look hello hi hey yes yeah no nope ok okay wow lol love it map this is what");
 
 const REMOVE = set("remove delete drop hide clear rid off anymore");
-const LABELS = set("label labels labelled labeled labelling names name named");
+const LABELS = set("label labels labelled labeled labelling names name named text font");
 const LABELS_OFF = set("hide no without unlabel");
 const REPLACE = set("replace swap change switch instead");
 const THICKER = set("thicker wider bolder bold heavier");
 const THINNER = set("thinner narrower lighter thin finer");
+// Bigger or smaller: label text with "labels" ("make the ward labels bigger"), else lines and dots.
+const BIGGER = set("bigger larger big large huge");
+const SMALLER = set("smaller small tiny tinier");
 const MORE = set("also too include add plus another");
 const PRONOUNS = set("them it they those these");
 const ALL = set("everything all layers");
@@ -54,6 +57,8 @@ function fuzzyThing(catalog, phrase) {
   const limit = norm.length >= 8 ? 2 : 1;
   let best = null;
   for (const c of catalog.concepts) {
+    // Misspellings keep their first letter: "bigger" isn't "rigger".
+    if (c._nameNorm[0] !== norm[0]) continue;
     const d = editDistance(norm, c._nameNorm);
     if (d <= limit && (!best || d < best.d || (d === best.d && c.prio && !best.c.prio))) best = { c, d };
   }
@@ -196,7 +201,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
     const t1 = t ? null : fuzzyThing(catalog, words[i]);
     const c = t || t1;
-    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, SOCIAL].some((s) => s.has(words[i]))) continue;
+    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
     const n = t ? 2 : 1;
     mark(i, n, { thing: c, words: words.slice(i, i + n).join(" ") });
     things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
@@ -205,7 +210,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // A word that's one of a catalog entry's search terms ("hospitals",
   // "creeks"), when one entry clearly fits best.
   for (let i = 0; i < words.length; i++) {
-    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
+    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
     const c = termThing(catalog, words[i]);
     if (!c) continue;
     mark(i, 1, { thing: c, words: words[i] });
@@ -219,12 +224,12 @@ export function parseRequest(catalog, spec, text, places = []) {
   const unknown = [];
   for (const [i, w] of words.entries()) {
     if (kind[i]) continue;
-    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
+    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
     if (!known) unknown.push(i);
   }
   if (unknown.length) {
     const run = unknown.at(-1) - unknown[0] + 1 === unknown.length;
-    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, SAME].some(has);
+    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SAME].some(has);
     if (!run || !plain) return null;
     const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
     return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" } };
@@ -233,7 +238,9 @@ export function parseRequest(catalog, spec, text, places = []) {
   const paint = colors.filter((c) => !c.names);
   const removing = has(REMOVE) && !has(LABELS);
   const labelsOn = has(LABELS) ? !has(LABELS_OFF) : null;
-  const width = has(THICKER) ? "thicker" : has(THINNER) ? "thinner" : null;
+  const size = has(BIGGER) ? "bigger" : has(SMALLER) ? "smaller" : null;
+  const labelSize = labelsOn === true && size ? size : null;
+  const width = has(THICKER) || (size === "bigger" && !labelSize) ? "thicker" : has(THINNER) || (size === "smaller" && !labelSize) ? "thinner" : null;
   const sameIdx = words.findIndex((w, i) => !kind[i] && SAME.has(w));
 
   // Which things are on the map already, which are new. When the message acts
@@ -306,6 +313,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       if (c) actions.push({ op: "color", layer: id(l), color: c.word });
       if (width) actions.push({ op: "width", layer: id(l), width });
       if (labelsOn !== null) actions.push({ op: "labels", layer: id(l), on: labelsOn });
+      if (labelSize) actions.push({ op: "labelSize", layer: id(l), size: labelSize });
       if (byFreq) actions.push({ op: "frequency", layer: id(l), on: true });
     }
   }

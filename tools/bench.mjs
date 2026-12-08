@@ -88,6 +88,9 @@ function styleProblems(id, want, l, before) {
   if (want.width === "+" && !(l.style.width > before.width)) p.push(`${id} should be thicker than ${before.width}, is ${l.style.width}`);
   if (want.width === "-" && !(l.style.width < before.width)) p.push(`${id} should be thinner than ${before.width}, is ${l.style.width}`);
   if (typeof want.width === "number" && l.style.width !== want.width) p.push(`${id} width should be ${want.width}, is ${l.style.width}`);
+  const size = (st) => st.labelSize || 13;
+  if (want.labelSize === "+" && !(size(l.style) > size(before))) p.push(`${id} labels should be bigger than ${size(before)}, are ${size(l.style)}`);
+  if (want.labelSize === "-" && !(size(l.style) < size(before))) p.push(`${id} labels should be smaller than ${size(before)}, are ${size(l.style)}`);
   for (const k of ["labels", "visible"]) if (k in want && !!l.style[k] !== want[k]) p.push(`${id} ${k} should be ${want[k] ? "on" : "off"}`);
   return p;
 }
@@ -111,7 +114,7 @@ function check(start, spec, expect) {
     if (!pattern && JSON.stringify(l.tags) !== JSON.stringify(b.tags)) p.push(`${b.id} changed to ${JSON.stringify(l.tags)}`);
     const want = expect.style?.[b.id] || {};
     p.push(...styleProblems(b.id, want, l, b.style));
-    for (const k of ["color", "width", "labels", "visible"]) {
+    for (const k of ["color", "width", "labels", "visible", "labelSize"]) {
       if (!(k in want) && l.style[k] !== b.style[k]) p.push(`${b.id} ${k} changed: ${b.style[k]} → ${l.style[k]}`);
     }
   }
