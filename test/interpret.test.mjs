@@ -87,6 +87,23 @@ test("trails: named ones for walkers (Iron Horse, Walter Bean), not sidewalks, c
   assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not unnamed\|sidewalk\|crossing\|…\)$/);
 });
 
+test("mountain bike trails: paths with a mountain-bike grade, named or not", async () => {
+  for (const text of ["add mountain bike trails", "mtb trails", "mountain biking trails"]) {
+    const { spec, by } = await chat(text);
+    assert.equal(by, "parser", text);
+    const [l] = spec.layers;
+    assert.equal(l.conceptName, "Mountain bike trails", text);
+    const way = (tags) => layerFilter(l)(tags, "way", 1);
+    assert.ok(way({ highway: "path", name: "Stinky Girl", bicycle: "designated", "mtb:scale:imba": "3" }));
+    assert.ok(way({ highway: "path", bicycle: "designated", mtb: "yes" }));
+    assert.ok(way({ highway: "path", "mtb:scale": "2" }));
+    assert.ok(!way({ highway: "path", name: "Walter Bean Grand River Trail" }));
+    assert.ok(!way({ highway: "path", mtb: "no" }));
+    assert.ok(!way({ highway: "path", "mtb:scale:imba": "3", bicycle: "no" }));
+    assert.ok(!way({ highway: "residential", "mtb:scale": "0" }));
+  }
+});
+
 test("paths: every path, named or not, but not sidewalks or crossings", async () => {
   for (const text of ["paths", "footpaths"]) {
     const { spec } = await chat(text);
