@@ -29,7 +29,15 @@ export const placeName = (p) => (typeof p === "string" ? p : p.name);
 export const describeArea = (spec) => spec.places.map(placeName).join(" + ") || "the map view";
 
 
-export function featureToLayer(catalog, feature, index) {
+// The first default colour not used yet (a number: by position, for fixed starts).
+export function nextColor(used) {
+  if (typeof used === "number") return DEFAULT_COLORS[used % DEFAULT_COLORS.length];
+  const taken = new Set(used.map((c) => String(c).toLowerCase()));
+  return DEFAULT_COLORS.find((c) => !taken.has(c.toLowerCase())) || DEFAULT_COLORS[used.length % DEFAULT_COLORS.length];
+}
+
+// `used`: the colours of the map's layers, so a new one gets another (or a position).
+export function featureToLayer(catalog, feature, used) {
   const r = resolveFeature(catalog, feature.phrase || "", feature.osm || "");
   if (!r) return null;
   // Lines that are really polygons (boundaries) look better unfilled
@@ -47,7 +55,7 @@ export function featureToLayer(catalog, feature, index) {
     // { sure, reasons }; dropped once the user picks or accepts a concept.
     match: r.match,
     style: {
-      color: resolveColor(feature.color) || DEFAULT_COLORS[index % DEFAULT_COLORS.length],
+      color: resolveColor(feature.color) || nextColor(used),
       width: 2,
       dash: isBoundary,
       fill: !isBoundary,
@@ -59,7 +67,7 @@ export function featureToLayer(catalog, feature, index) {
 }
 
 // A layer for features found by name (js/data.js findNamed), not a catalog concept.
-export function namedLayer(name, { tags, types }, color, index) {
+export function namedLayer(name, { tags, types }, color, used) {
   return {
     id: newLayerId(),
     label: name,
@@ -69,7 +77,7 @@ export function namedLayer(name, { tags, types }, color, index) {
     tags,
     types,
     guess: "",
-    style: { color: resolveColor(color) || DEFAULT_COLORS[index % DEFAULT_COLORS.length], width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: tags.type === "route" && !resolveColor(color) },
+    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: tags.type === "route" && !resolveColor(color) },
   };
 }
 
@@ -164,8 +172,11 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const saysLabels = /\b(label\w*|names?|named)\b/i.test(request);
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
-    const l = a.found ? namedLayer(a.what, a.found, a.color, spec.layers.length) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, spec.layers.length);
-    if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words, or add it under Manual controls`);
+    const used = spec.layers.map((x) => x.style.color);
+    const l = a.found ? namedLayer(a.what, a.found, a.color, used) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, used);
+    if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words`);
+    // Tags to use as they are (kinds merged by the parser), named for what they join.
+    if (a.exact) Object.assign(l, { tags: parseTagGuess(a.osm), conceptId: null, conceptName: a.exact, match: undefined });
     // Don't add again what the map already shows.
     const same = spec.layers.find((x) => JSON.stringify(x.tags) === JSON.stringify(l.tags));
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);

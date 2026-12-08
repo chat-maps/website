@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
-import { emptySpec, featureToLayer, syncCounter } from "../js/spec.js";
+import { emptySpec, featureToLayer, syncCounter, applyActions } from "../js/spec.js";
 import { parseRequest, isUndo } from "../js/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
@@ -135,4 +135,14 @@ test("suggestions for a message not understood come from its words, minus asking
   assert.deepEqual(suggest(catalog, "show sushi places").map((c) => c.name), ["Sushi Fast Food", "Sushi Restaurant"]);
   assert.ok(!suggest(catalog, "highlight the hospitals in red").some((c) => /buoy/i.test(c.name)));
   assert.deepEqual(suggest(catalog, "please"), []);
+});
+
+test("catalog entries that differ in one tag's value read as one thing: sushi places, pizza", () => {
+  const spec = emptySpec();
+  const r = parseRequest(catalog, spec, "show sushi places");
+  assert.equal(r.lookup, undefined);
+  assert.deepEqual(ops(r), ["add sushi amenity=fast_food|restaurant cuisine=sushi false"]);
+  applyActions(catalog, spec, r, "show sushi places");
+  assert.deepEqual(spec.layers[0].tags, { amenity: ["fast_food", "restaurant"], cuisine: "sushi" });
+  assert.match(ops(parseRequest(catalog, emptySpec(), "pizza"))[0], /cuisine=pizza/);
 });

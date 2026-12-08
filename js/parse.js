@@ -60,19 +60,37 @@ function fuzzyThing(catalog, phrase) {
 
 // The catalog entry a single word names ("hospitals", "creeks"), if one
 // clearly does: a curated entry with it as a term, else an entry with it in
-// its name (not a building), else the one entry with it as a term.
+// its name (see below), else the one entry with it as a term.
 function termThing(catalog, word) {
   const w = stem(word.toLowerCase());
   if (w.length < 3) return null;
   const { results } = search(catalog, word, "", 12);
   const term = results.map((r) => r.c).filter((c) => c._termNorms.has(w) || c._name.includes(w));
-  const named = term.filter((c) => c._name.includes(w) && !("building" in c.tags));
+  // Not buildings or vending machines: "pizza" means places to eat it.
+  const named = term.filter((c) => c._name.includes(w) && !("building" in c.tags) && c.tags.amenity !== "vending_machine");
   for (const tier of [term.filter((c) => c.prio), named, term]) {
     const kinds = [...new Map(tier.map((c) => [JSON.stringify(c.tags), c])).values()];
     if (kinds.length === 1) return kinds[0];
-    if (kinds.length > 1) return null;
+    if (kinds.length > 1) return mergeKinds(kinds);
   }
   return null;
+}
+
+// Entries that differ in one tag's value only (Sushi Restaurant, Sushi Fast
+// Food: amenity=restaurant|fast_food cuisine=sushi) are one thing, both
+// kinds shown. Anything else is ambiguous: null.
+function mergeKinds(kinds) {
+  if (kinds.length > 4) return null;
+  const keys = Object.keys(kinds[0].tags).sort().join();
+  if (!kinds.every((c) => Object.keys(c.tags).sort().join() === keys)) return null;
+  const tags = {};
+  for (const k of Object.keys(kinds[0].tags)) {
+    const vals = [...new Set(kinds.flatMap((c) => [].concat(c.tags[k])))];
+    if (vals.includes("*")) return null;
+    tags[k] = vals.length === 1 ? vals[0] : vals;
+  }
+  if (Object.values(tags).filter(Array.isArray).length !== 1) return null;
+  return { id: null, name: kinds.map((c) => c.name).join(" / "), tags, merged: true };
 }
 
 const sameTags = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -263,7 +281,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   } else {
     for (const t of news) {
       const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true });
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
     if ((paint.length || width || labelsOn !== null) && !news.length && !styling.length) return null;
