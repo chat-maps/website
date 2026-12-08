@@ -271,12 +271,31 @@ function bundledSource(fc) {
   return bundleCache.get(fc);
 }
 
-// Label features are worked out once per loaded layer.
+// Label features, per loaded layer and map view: areas are labelled in the
+// part of them the map shows (js/labels.js), so labels move as you pan and zoom.
 const labelCache = new WeakMap();
+const mapView = () => {
+  const b = map.getBounds();
+  return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+};
 function labelSource(fc) {
   if (!fc) return { type: "FeatureCollection", features: [] };
-  if (!labelCache.has(fc)) labelCache.set(fc, labelGeoJSON(insideOnly(fc)));
-  return labelCache.get(fc);
+  const view = mapView();
+  const key = view.map((x) => x.toFixed(5)).join();
+  const hit = labelCache.get(fc);
+  if (hit?.key === key) return hit.data;
+  const data = labelGeoJSON(insideOnly(fc), { view });
+  labelCache.set(fc, { key, data });
+  return data;
+}
+
+// After a pan or zoom, label areas again for the new view.
+function refreshLabels() {
+  for (const l of state.spec.layers) {
+    if (!l.style.labels) continue;
+    const src = map.getSource(`u:${l.id}:labels`);
+    if (src) src.setData(labelSource(state.data.get(l.id)));
+  }
 }
 
 // ---------- chat log ----------
@@ -888,6 +907,7 @@ async function boot() {
 
   const restored = restoreSession();
   map.on("moveend", () => {
+    refreshLabels();
     saver.schedule();
     updateReloadButton();
   });

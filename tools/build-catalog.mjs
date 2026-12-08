@@ -4,7 +4,8 @@
 // Sources:
 //   - iD editor presets (@openstreetmap/id-tagging-schema), English names + terms
 //   - a small curated list of map-making concepts iD doesn't model well
-//     (admin levels, "transit routes", "water", etc.)
+//     (admin levels, "transit routes", "water", etc.); "over" lists names a
+//     curated concept takes from an iD preset ("neighbourhoods")
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -20,7 +21,7 @@ const out = [];
 const seen = new Set();
 
 for (const c of curated) {
-  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1 });
+  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1, ...(c.over ? { over: c.over } : {}) });
   seen.add(JSON.stringify(c.tags));
 }
 

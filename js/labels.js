@@ -81,12 +81,14 @@ function ringArea(ring) {
  * Polylabel's method (Mapbox, 2016): split the box into square cells, then
  * keep splitting the cells that could still hold a better point, best first,
  * until none can by more than `precision` (a fraction of the polygon's size).
- * Longitude is scaled by latitude, so distances are roughly true.
+ * Longitude is scaled by latitude, so distances are roughly true, and
+ * divided by `aspect` (the label's width over its height), so a wide label
+ * looks for horizontal room rather than a round space.
  */
-export function polygonLabelPoint(rings, precision = 0.002) {
+export function polygonLabelPoint(rings, { aspect = 1, precision = 0.002 } = {}) {
   const outer = rings[0];
   const ys = outer.map((p) => p[1]);
-  const k = Math.cos((((Math.min(...ys) + Math.max(...ys)) / 2) * Math.PI) / 180) || 1;
+  const k = (Math.cos((((Math.min(...ys) + Math.max(...ys)) / 2) * Math.PI) / 180) || 1) / aspect;
   const rs = rings.map((r) => r.map(([x, y]) => [x * k, y]));
   const xs = rs[0].map((p) => p[0]);
   const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -158,12 +160,45 @@ function lineMiddle(lines) {
   return longest[Math.floor(longest.length / 2)];
 }
 
+// A ring cut to a box [w, s, e, n] (Sutherland-Hodgman), closed; null if nothing is left.
+export function clipRing(ring, [w, s, e, n]) {
+  let pts = ring.slice(0, -1);
+  const edges = [
+    [(p) => p[0] >= w, (a, b) => [w, a[1] + ((b[1] - a[1]) * (w - a[0])) / (b[0] - a[0])]],
+    [(p) => p[0] <= e, (a, b) => [e, a[1] + ((b[1] - a[1]) * (e - a[0])) / (b[0] - a[0])]],
+    [(p) => p[1] >= s, (a, b) => [a[0] + ((b[0] - a[0]) * (s - a[1])) / (b[1] - a[1]), s]],
+    [(p) => p[1] <= n, (a, b) => [a[0] + ((b[0] - a[0]) * (n - a[1])) / (b[1] - a[1]), n]],
+  ];
+  for (const [inside, cut] of edges) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[(i + pts.length - 1) % pts.length], b = pts[i];
+      if (inside(b)) {
+        if (!inside(a)) out.push(cut(a, b));
+        out.push(b);
+      } else if (inside(a)) out.push(cut(a, b));
+    }
+    pts = out;
+    if (pts.length < 3) return null;
+  }
+  return [...pts, pts[0]];
+}
+
+// Width over height of a label as drawn (13px text, wrapped at about 14
+// characters, as the map's text-max-width does).
+function labelAspect(name) {
+  const lines = Math.ceil(name.length / 14);
+  return Math.max(1, Math.min(6, (Math.min(name.length, 14) * 7.2) / (lines * 15.6)));
+}
+
 /**
  * One label point per named feature: { coordinates, name, kind } where kind
  * is "point", "area" or "line". Lines also keep their geometry in `line`,
- * for labels drawn along them.
+ * for labels drawn along them. With `view` ([w, s, e, n], what the map
+ * shows), areas are labelled in their part inside it, and areas outside it
+ * aren't labelled.
  */
-export function labelPoints(fc) {
+export function labelPoints(fc, { view } = {}) {
   const out = [];
   for (const f of fc?.features || []) {
     const name = labelText(f.properties);
@@ -173,9 +208,16 @@ export function labelPoints(fc) {
     if (g.type === "Point") out.push({ name, kind: "point", coordinates: g.coordinates });
     else if (g.type === "MultiPoint") for (const c of g.coordinates) out.push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
-      const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+      let polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+      if (view) {
+        polys = polys.map(([outer, ...holes]) => {
+          const o = clipRing(outer, view);
+          return o && [o, ...holes.map((h) => clipRing(h, view)).filter(Boolean)];
+        }).filter(Boolean);
+        if (!polys.length) continue;
+      }
       const biggest = polys.reduce((a, b) => (ringArea(b[0]) > ringArea(a[0]) ? b : a));
-      out.push({ name, kind: "area", coordinates: polygonLabelPoint(biggest) });
+      out.push({ name, kind: "area", coordinates: polygonLabelPoint(biggest, { aspect: labelAspect(name) }) });
     } else if (g.type === "LineString" || g.type === "MultiLineString") {
       const lines = g.type === "LineString" ? [g.coordinates] : mergeLines(g.coordinates);
       const line = lines.length === 1 ? { type: "LineString", coordinates: lines[0] } : { type: "MultiLineString", coordinates: lines };
@@ -186,10 +228,10 @@ export function labelPoints(fc) {
 }
 
 /** Labels as GeoJSON for MapLibre: points for points and areas, lines for lines. */
-export function labelGeoJSON(fc) {
+export function labelGeoJSON(fc, opts) {
   return {
     type: "FeatureCollection",
-    features: labelPoints(fc).map((l) => ({
+    features: labelPoints(fc, opts).map((l) => ({
       type: "Feature",
       properties: { name: l.name, kind: l.kind, ...(l.color ? { color: labelColor(l.color) } : {}) },
       geometry: l.kind === "line" ? l.line : { type: "Point", coordinates: l.coordinates },

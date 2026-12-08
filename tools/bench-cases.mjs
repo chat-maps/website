@@ -56,7 +56,10 @@ export const CASES = [
   c("add", "city", "community centres", { add: ["amenity=community_centre"] }),
   c("add", "city", "dog parks", { add: ["leisure=dog_park"] }),
   c("add", "city", "EV chargers", { add: ["amenity=charging_station"] }),
-  c("add", "city", "the ward boundaries", { add: ["boundary=administrative admin_level=9 / boundary=administrative admin_level=10"] }),
+  c("add", "city", "the ward boundaries", { add: ["boundary=administrative admin_level=9"] }),
+  c("add", "city", "neighbourhood boundaries", { add: ["boundary=administrative admin_level=10"] }),
+  c("add", "city", "show the neighborhoods", { add: ["boundary=administrative admin_level=10"] }),
+  c("add", "city", "city wards", { add: ["boundary=administrative admin_level=9"] }),
   c("add", "city", "federal ridings", { add: ["boundary=political"] }),
   c("add", "city", "farmers markets", { add: ["amenity=marketplace"] }),
   c("add", "city", "breweries", { add: ["craft=brewery / industrial=brewery / microbrewery=yes"] }),
@@ -123,7 +126,7 @@ export const CASES = [
   c("replace", "parks", "actually show dog parks instead", { replace: { L1: "leisure=dog_park" } }),
   c("replace", "three", "swap the schools for libraries", { replace: { L2: "amenity=library" } }),
   c("replace", "three", "change the bus routes to bus stops", { replace: { L3: "highway=bus_stop" } }),
-  c("replace", "kw", "use ward boundaries instead", { replace: { L1: "boundary=administrative admin_level=9 / boundary=administrative admin_level=10" } }),
+  c("replace", "kw", "use ward boundaries instead", { replace: { L1: "boundary=administrative admin_level=9" } }),
   c("replace", "kw", "replace the municipal boundaries with electoral boundaries pls", { replace: { L1: "boundary=political" } }),
 
   // ---- remove ----

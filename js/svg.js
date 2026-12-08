@@ -15,10 +15,12 @@ function makeProjector([w, s, e, n], width, height) {
   const [x1, y1] = merc([e, s]);
   const sx = width / (x1 - x0);
   const sy = height / (y0 - y1);
-  return (pt) => {
+  const P = (pt) => {
     const [x, y] = merc(pt);
     return [Math.round((x - x0) * sx * 10) / 10, Math.round((y0 - y) * sy * 10) / 10];
   };
+  P.bounds = [w, s, e, n];
+  return P;
 }
 
 function ring(coords, P, close) {
@@ -187,9 +189,10 @@ const FONT_SIZE = 13;
 function svgLabels(layers, P, width, height) {
   const placed = [];
   const out = [];
+  const view = P.bounds;
   const labelled = layers
     .filter((l) => l.style.visible && l.style.labels && l.geojson)
-    .map((l) => ({ l, points: labelPoints(l.geojson) }))
+    .map((l) => ({ l, points: labelPoints(l.geojson, { view }) }))
     .sort((a, b) => a.points.length - b.points.length);
   for (const { l, points } of labelled) {
     const texts = [];

@@ -20,6 +20,8 @@ export function prepareCatalog(raw) {
       toks.forEach((x) => (toks.length === 1 ? c._terms : c._termWords).add(x));
       c._termNorms.add(toks.join(" "));
     }
+    // Words this concept takes from a preset with that name (curated "over").
+    c._over = new Set((c.over || []).map((t) => tokenize(t).join(" ")));
     for (const k of Object.keys(c.tags)) keys.add(k);
   }
   return { concepts: raw, keys, byId: new Map(raw.map((c) => [c.id, c])) };
@@ -197,7 +199,9 @@ export function spotThings(catalog, text) {
       // Runs that start or end with a stop word ("the parks") are found as the shorter run.
       if (!toks.length || !tokenize(words[i]).length || !tokenize(words[i + n - 1]).length) continue;
       const norm = toks.join(" ");
-      let c = catalog.concepts.find((c) => c._nameNorm === norm);
+      // A curated concept can take a preset's name ("neighbourhoods": the
+      // boundaries, not iD's neighbourhood points).
+      let c = catalog.concepts.find((c) => c._over?.has(norm)) || catalog.concepts.find((c) => c._nameNorm === norm);
       // Not a term that starts like a request ("take off" is a ski-jump term).
       if (!c && toks.length > 1 && !(VERBS.has(toks[0]) && !["off", "can", "like"].includes(toks[0]))) c = catalog.concepts.find((c) => c._termNorms.has(norm));
       if (!c && toks.length === n && n > 1 && !toks.some((t) => NOT_THINGS.has(t) || GENERIC.has(t) || VERBS.has(t))) {
