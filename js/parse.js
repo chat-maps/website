@@ -58,6 +58,15 @@ function fuzzyThing(catalog, phrase) {
 
 const sameTags = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+const UNDO_FILLER = set("that it this the last change one step please pls oops actually just no nope ok can you go back take");
+
+/** Does the message ask to undo the last change ("undo", "undo that", "go back")? */
+export function isUndo(text) {
+  const words = String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const asks = words.some((w) => w === "undo" || w === "revert") || /\b(go|take (that|it)) back\b/i.test(text);
+  return asks && words.every((w) => w === "undo" || w === "revert" || UNDO_FILLER.has(w));
+}
+
 /**
  * @param {object} catalog
  * @param {object} spec  the current map

@@ -2,6 +2,7 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
+import { isUndo } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
@@ -33,6 +34,7 @@ const state = {
   outlines: new Map(), // place osm id -> its boundary geometry, or null if it has none
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
+  history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
 };
 
 // Work in progress survives reloads (see js/persist.js).
@@ -179,6 +181,7 @@ let tagPinned = false;
 const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 function featureAt(point) {
+  if (!map.isStyleLoaded()) return null;
   const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt)$/.test(l.id)).map((l) => l.id);
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
@@ -254,6 +257,7 @@ const progress = createProgress($("#progress"));
 function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   state.busy = b;
   $("#send").disabled = b;
+  $("#undo").disabled = b || !state.history.length;
   $("#status").textContent = b ? "" : label;
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
@@ -464,6 +468,32 @@ async function ensureModel() {
   return true;
 }
 
+// Put the map back as it was before the last chat change.
+async function undo() {
+  const last = state.history.pop();
+  if (!last) {
+    say("sys", "Nothing to undo.");
+    return;
+  }
+  const now = state.spec;
+  const tags = (spec, id) => JSON.stringify(spec.layers.find((l) => l.id === id)?.tags);
+  const placesChanged = JSON.stringify(now.places) !== JSON.stringify(last.spec.places);
+  state.spec = last.spec;
+  syncCounter(state.spec);
+  // Data stays for layers that show the same thing as before.
+  for (const id of [...state.data.keys()]) if (tags(now, id) !== tags(state.spec, id)) state.data.delete(id);
+  logEvent("app", `undo: "${last.text}"`);
+  say("sys", `Undid “${last.text}”.`);
+  renderPanel();
+  renderMap();
+  saver.schedule();
+  if (placesChanged) await refetchAll();
+  else {
+    const missing = state.spec.layers.filter((l) => !state.data.has(l.id)).map((l) => l.id);
+    if (missing.length && (await resolveArea())) await fetchLayers(missing);
+  }
+}
+
 async function onSend() {
   const text = $("#input").value.trim();
   if (!text || state.busy) return;
@@ -479,7 +509,9 @@ async function onSend() {
       setBusy(true, "Working out what to do", { detail: `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s` });
       return requestActions(...args);
     };
+    if (isUndo(text)) return await undo();
     setBusy(true, "Working out what to do");
+    const before = structuredClone(state.spec);
     const t0 = performance.now();
     let res;
     try {
@@ -489,6 +521,7 @@ async function onSend() {
       throw err;
     }
     const { changes: ch, by, reply } = res;
+    if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     if (by === "parser") logEvent("parser", JSON.stringify(reply));
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (ch.missingPlaces.length) {
@@ -725,6 +758,14 @@ async function boot() {
   for (const m of MODELS) $("#model").append(el("option", { value: m.id }, m.label));
   $("#model").value = DEFAULT_MODEL;
   $("#send").onclick = onSend;
+  $("#undo").onclick = async () => {
+    if (state.busy) return;
+    try {
+      await undo();
+    } finally {
+      setBusy(false);
+    }
+  };
   $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } });
   $("#new").onclick = newMap;
   $("#svg").onclick = exportSVG;

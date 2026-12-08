@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
 import { emptySpec, featureToLayer, syncCounter } from "../js/spec.js";
-import { parseRequest } from "../js/parse.js";
+import { parseRequest, isUndo } from "../js/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -55,4 +55,9 @@ test("small talk changes nothing; anything unknown goes to the model", () => {
   assert.equal(parseRequest(catalog, emptySpec(), "parcs et écoles"), null);
   // Names a layer but says nothing understood about it.
   assert.equal(parseRequest(catalog, three(), "i don't need the parks anymore"), null);
+});
+
+test("isUndo recognises asking to undo, not other uses of the words", () => {
+  for (const t of ["undo", "undo that", "Undo!", "please undo the last change", "go back", "oops, revert that", "take that back"]) assert.ok(isUndo(t), t);
+  for (const t of ["make the parks green", "go back to the parks map and label them", "back roads"]) assert.ok(!isUndo(t), t);
 });
