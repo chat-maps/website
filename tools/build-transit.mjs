@@ -313,5 +313,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const id of Object.keys(index.feeds)) if (!feeds.some((f) => f.id === id)) delete index.feeds[id], rmSync(join(out, `${id}.json`), { force: true });
   writeFileSync(indexFile, JSON.stringify(index, null, 1));
   rmSync(tmp, { recursive: true, force: true });
-  if (failed) process.exitCode = 1;
+  // A few of the catalogue's copies are always broken; many failing means something is wrong here.
+  if (failed) console.log(`${failed} of ${feeds.length} feeds failed; their previous data was kept`);
+  if (failed > Math.max(1, feeds.length * 0.05)) process.exitCode = 1;
 }
