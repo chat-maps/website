@@ -709,8 +709,10 @@ async function applySpecJSON() {
   }
 }
 
+// Clears the layers and the chat; keeps the area.
 function newMap() {
-  state.spec = emptySpec();
+  const { places, bbox } = state.spec;
+  state.spec = { ...emptySpec(), places, bbox };
   state.data.clear();
   state.status.clear();
   state.chat = [];
@@ -719,7 +721,7 @@ function newMap() {
   clearLog({ context: false }); // a new map starts a new session log; reloads keep it
   renderPanel();
   renderMap();
-  say("sys", "Started a new map. Describe what you want.");
+  say("sys", `Started a new map of ${describeArea(state.spec)}. Describe what you want.`);
 }
 
 // Bring back the work from before a reload. Returns true if there was any.
