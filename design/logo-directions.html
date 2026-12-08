@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Chat Maps: new directions</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; color: #222; margin: 24px; background: #fafaf8; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 220px); gap: 14px; }
+  .card { background: #fff; border: 1px solid #e3e3e0; border-radius: 10px; padding: 12px; }
+  .card h2 { font-size: 13px; margin: 8px 0 3px; }
+  .card p { margin: 0; font-size: 11.5px; color: #6b6b68; }
+  .sizes { display: flex; align-items: end; gap: 10px; margin-top: 8px; }
+  .tab { display: flex; align-items: center; gap: 5px; white-space: nowrap; background: #e8e8e5; border-radius: 6px 6px 0 0; padding: 4px 7px; font-size: 11px; }
+  .tab.dark { background: #35363a; color: #eee; }
+  .word { margin-top: 10px; display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+</style></head><body>
+<h1>Chat Maps: five new directions (no pin + bubble)</h1>
+<div class="grid" id="g"></div>
+<script>
+const A = "#2f6fbf", N = "#1e3a8a", W = "#fff", G = "#16a34a", Y = "#f59e0b", R = "#e11d48", P = "#7c3aed";
+const ideas = [
+  { name: "A. Stacked layers", note: "Three translucent map layers, offset: what you build by asking. Abstract, ownable, works as a mark at any size.",
+    svg: `<g transform="translate(32 34) scale(1 0.62) rotate(45)"><rect x="-17" y="-17" width="34" height="34" rx="6" fill="${G}" opacity="0.85" transform="translate(9 9)"/><rect x="-17" y="-17" width="34" height="34" rx="6" fill="${Y}" opacity="0.85"/><rect x="-17" y="-17" width="34" height="34" rx="6" fill="${A}" opacity="0.9" transform="translate(-9 -9)"/></g>` },
+  { name: "B. Route-line C", note: "A 'C' drawn as a transit line with a station at each end: map lettering, the brand's initial.",
+    svg: `<path d="M46 16a20 20 0 1 0 0 32" fill="none" stroke="${A}" stroke-width="9" stroke-linecap="round"/><circle cx="46" cy="16" r="7" fill="${W}" stroke="${N}" stroke-width="4"/><circle cx="46" cy="48" r="7" fill="${W}" stroke="${N}" stroke-width="4"/>` },
+  { name: "C. Quote-mark pins", note: "An opening quote “ made of two map pins: someone's words, about places. Typographic, unusual.",
+    svg: `<g fill="${A}"><path d="M20 12a11 11 0 0 1 11 11c0 9-11 25-11 25S9 32 9 23a11 11 0 0 1 11-11z" transform="rotate(180 20 30)"/><path d="M44 12a11 11 0 0 1 11 11c0 9-11 25-11 25S33 32 33 23a11 11 0 0 1 11-11z" transform="rotate(180 44 30)"/></g><circle cx="20" cy="37" r="4" fill="${W}"/><circle cx="44" cy="37" r="4" fill="${W}"/>` },
+  { name: "D. Caret on contours", note: "A text cursor standing on contour lines: you type, the land answers. Quiet, a bit 'tool for makers'.",
+    svg: `<rect x="2" y="2" width="60" height="60" rx="14" fill="${N}"/><g fill="none" stroke="#5b8fd6" stroke-width="2.5"><path d="M8 46c10-8 18 2 28-4s14-8 20-4"/><path d="M8 54c12-6 20 2 30-2s12-4 18-2"/><path d="M8 38c8-6 14 0 22-4"/></g><rect x="38" y="12" width="5" height="28" rx="2" fill="${W}"/><rect x="33" y="12" width="15" height="4" rx="2" fill="${W}"/><rect x="33" y="36" width="15" height="4" rx="2" fill="${W}"/>` },
+  { name: "E. Folded bubble", note: "A speech bubble folded like a paper map (creases, shaded panels), no pin. Map and chat in one shape.",
+    svg: `<path d="M8 6h48a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H26L14 58V46H8a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="${A}"/><path d="M22 6v40" stroke="${W}" stroke-width="2.5" opacity="0.9"/><path d="M42 6v40" stroke="${W}" stroke-width="2.5" opacity="0.9"/><path d="M22 6h20v40H22z" fill="${N}" opacity="0.35"/><path d="M8 34c6-4 10 2 16-2s10-10 18-6 12-2 16-6" fill="none" stroke="${Y}" stroke-width="3.5" stroke-linecap="round"/>` },
+];
+const svg = (inner, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${inner}</svg>`;
+document.getElementById("g").innerHTML = ideas.map((i) => `<div class="card">${svg(i.svg, 120)}
+  <div class="sizes">${svg(i.svg, 32)}${svg(i.svg, 16)}<span class="tab">${svg(i.svg, 16)} Chat Maps</span><span class="tab dark">${svg(i.svg, 16)}</span></div>
+  <div class="word">${svg(i.svg, 24)} Chat Maps</div>
+  <h2>${i.name}</h2><p>${i.note}</p></div>`).join("");
+</script></body></html>
