@@ -1260,7 +1260,7 @@ async function openShareHash() {
     say("sys", `Couldn't open that map link: ${e.message}.`);
     return false;
   }
-  if (state.spec.layers.length) state.history = [...state.history.slice(-29), { spec: structuredClone(state.spec), text: "open a shared map" }];
+  if (state.spec.layers.length || state.spec.pins?.length) state.history = [...state.history.slice(-29), { spec: structuredClone(state.spec), text: "open a shared map" }];
   state.spec = spec;
   if (spec.places.length) spec.bbox = null; // look the places up again, and fit the map to them
   else if (spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: 20, duration: 0 });
