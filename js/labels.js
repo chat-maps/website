@@ -15,6 +15,22 @@ export const labelText = (props) => {
  * Joins line parts that meet end to end into longer lines. Route relations
  * come as one part per street segment, too short for a label to fit along.
  */
+/**
+ * In a layer of lines that also has areas (ski runs, with the runs' areas),
+ * the areas are a backdrop for the lines: filled, without an outline (which
+ * looks like a run, zoomed out), a dot, a label, or a hover of their own.
+ */
+export function backdropAreas(fc) {
+  let lines = false, areas = false;
+  for (const f of fc?.features || []) {
+    const t = f.geometry?.type;
+    if (t === "LineString" || t === "MultiLineString") lines = true;
+    else if (t === "Polygon" || t === "MultiPolygon") areas = true;
+    if (lines && areas) return true;
+  }
+  return false;
+}
+
 /** A feature's own colour, as #rrggbb, or "": its OSM colour (routes have one), else its
  * difficulty's for a ski run (js/pistes.js). */
 export function ownColor(props) {
@@ -202,6 +218,7 @@ function labelAspect(name) {
  */
 export function labelPoints(fc, { view } = {}) {
   const out = [];
+  const backdrop = backdropAreas(fc);
   for (const f of fc?.features || []) {
     const name = labelText(f.properties);
     const g = f.geometry;
@@ -214,6 +231,7 @@ export function labelPoints(fc, { view } = {}) {
     if (g.type === "Point") push({ name, kind: "point", coordinates: g.coordinates });
     else if (g.type === "MultiPoint") for (const c of g.coordinates) push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
+      if (backdrop) continue;
       let polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
       if (view) {
         polys = polys.map(([outer, ...holes]) => {

@@ -34,15 +34,38 @@ test("polygon label points are the point farthest from the edges", () => {
 test("one label per named feature; unnamed ones are skipped", () => {
   const fc = { type: "FeatureCollection", features: [
     f("Kitchener Centre", { type: "MultiPolygon", coordinates: [[box([0, 0, 1, 1])], [box([5, 5, 9, 9])]] }),
-    f("Grand River", { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 2]] }),
     f("Library", { type: "Point", coordinates: [3, 3] }),
     f(null, { type: "Point", coordinates: [4, 4] }),
   ] };
   const pts = labelPoints(fc);
-  assert.deepEqual(pts.map((p) => [p.name, p.kind]), [["Kitchener Centre", "area"], ["Grand River", "line"], ["Library", "point"]]);
+  assert.deepEqual(pts.map((p) => [p.name, p.kind]), [["Kitchener Centre", "area"], ["Library", "point"]]);
   assert.ok(pts[0].coordinates[0] > 5, "labels the bigger part of a multipolygon");
-  assert.deepEqual(pts[1].coordinates, [1, 1]);
-  assert.equal(labelGeoJSON(fc).features[1].geometry.type, "LineString", "lines stay lines, for labels along them");
+  const river = { type: "FeatureCollection", features: [f("Grand River", { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 2]] })] };
+  assert.deepEqual(labelPoints(river)[0].coordinates, [1, 1]);
+  assert.equal(labelGeoJSON(river).features[0].geometry.type, "LineString", "lines stay lines, for labels along them");
+});
+
+test("in a layer of lines with areas (ski runs), the areas are a backdrop: no label, dot or outline", async () => {
+  const { backdropAreas } = await import("../js/labels.js");
+  const { smallAreaMarkers } = await import("../js/markers.js");
+  const { buildSVG } = await import("../js/svg.js");
+  const run = f("L'Aity", { type: "LineString", coordinates: [[0.1, 0.1], [0.2, 0.2]] });
+  const area = f("L'Aity", { type: "Polygon", coordinates: [box([0.1, 0.1, 0.1001, 0.1001])] });
+  const runs = { type: "FeatureCollection", features: [run, area] };
+  const parks = { type: "FeatureCollection", features: [area] };
+  assert.equal(backdropAreas(runs), true);
+  assert.equal(backdropAreas(parks), false);
+  assert.deepEqual(labelPoints(runs).map((p) => p.kind), ["line"]);
+  assert.equal(labelPoints(parks)[0].kind, "area");
+  const px = ([x, y]) => [x * 1000, y * 1000];
+  assert.equal(smallAreaMarkers(runs, px, 20).features.length, 0);
+  assert.equal(smallAreaMarkers(parks, px, 20).features.length, 1);
+  const big = f("x", { type: "Polygon", coordinates: [box([0.3, 0.3, 0.6, 0.6])] });
+  const style = { color: "#dc2626", width: 2, dash: false, fill: true, visible: true, labels: false };
+  const svg = (features, s = style) => buildSVG({ title: "t", bounds: [0, 0, 1, 1], width: 500, height: 500, layers: [{ id: "L1", label: "x", style: s, geojson: { type: "FeatureCollection", features } }] });
+  assert.match(svg([run, big]), /fill-opacity="0.18" fill-rule="evenodd" stroke="none"/);
+  assert.match(svg([big]), /fill-opacity="0.18" fill-rule="evenodd" stroke="#dc2626"/);
+  assert.doesNotMatch(svg([run, big], { ...style, fill: false }), /fill-opacity="0.18"/); // "areas" off: not drawn
 });
 
 test("label colour is the layer colour, darker", () => {

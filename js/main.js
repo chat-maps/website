@@ -6,7 +6,7 @@ import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo, isAllOfThem } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea, inArea } from "./area.js";
-import { labelGeoJSON, labelColor } from "./labels.js";
+import { labelGeoJSON, labelColor, backdropAreas, labelText } from "./labels.js";
 import { sideBySide } from "./bundle.js";
 import { joinPieces } from "./joined.js";
 import { markDirections } from "./direction.js";
@@ -169,19 +169,21 @@ function renderMap() {
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
     const inside = ["!=", ["get", "_outside"], true];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
+    // Areas behind lines (ski runs' areas): filled only (js/labels.js backdropAreas).
+    const backdrop = backdropAreas(raw);
     map.addLayer({
       id: `u:${l.id}:outside`, type: "line", source: src, filter: ["==", ["get", "_outside"], true],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": OUTSIDE_COLOR, "line-width": Math.max(1, width * 0.6) },
     }, labelsBefore);
     map.addLayer({
-      id: `u:${l.id}:fill`, type: "fill", source: src, filter: isPoly,
+      id: `u:${l.id}:${backdrop ? "backdrop" : "fill"}`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
       paint: { "fill-color": byFrequency ? color : lineColor, "fill-opacity": 0.18 },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
-      filter: ["all", inside, ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
+      filter: ["all", inside, ["match", ["geometry-type"], backdrop ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round", ...sortKey },
       paint: { "line-color": lineColor, "line-width": lineWidth, ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
@@ -280,7 +282,47 @@ function featureAt(point) {
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   const f = map.queryRenderedFeatures(box, { layers })[0];
-  return f && /:(label|linelabel|mk)$/.test(f.layer.id) ? refTarget(f) : f || null;
+  if (f) return /:(label|linelabel|mk)$/.test(f.layer.id) ? refTarget(f) : f;
+  // In a backdrop area (a ski run's): the run in it.
+  const backdrops = map.getStyle().layers.filter((l) => /^u:L\d+:backdrop$/.test(l.id)).map((l) => l.id);
+  const area = backdrops.length ? map.queryRenderedFeatures(point, { layers: backdrops })[0] : null;
+  return area ? lineInArea(area, point) : null;
+}
+
+// The line an area is the backdrop of: the one with its name, else the one
+// nearest the mouse, of those reaching into the area's box.
+function lineInArea(area, point) {
+  const lid = area.layer.id.split(":")[1];
+  const fc = state.data.get(lid);
+  if (!fc) return null;
+  const ref = `${area.properties["@type"]}/${area.properties["@id"]}`;
+  const whole = fc.features.find((f) => `${f.properties["@type"]}/${f.properties["@id"]}` === ref && !f.properties._outside) || area;
+  const pts = (g) => (g.type === "Polygon" ? g.coordinates.flat() : g.type === "MultiPolygon" ? g.coordinates.flat(2) : g.type === "LineString" ? g.coordinates : g.coordinates.flat());
+  const box = (g) => pts(g).reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [Infinity, Infinity, -Infinity, -Infinity]);
+  const [w, s, e, n] = box(whole.geometry);
+  const lines = fc.features.filter((f) => /LineString/.test(f.geometry?.type) && !f.properties._outside && (([a, b, c, d]) => a <= e && c >= w && b <= n && d >= s)(box(f.geometry)));
+  const name = labelText(whole.properties);
+  let best = name && lines.find((f) => labelText(f.properties) === name);
+  if (!best) {
+    // Nearest, in screen px, from the mouse to a segment.
+    let bestD = Infinity;
+    for (const f of lines) {
+      const parts = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates;
+      for (const part of parts) {
+        const q = part.map((c) => map.project(c));
+        for (let i = 1; i < q.length; i++) {
+          const d = segmentDistance(point, q[i - 1], q[i]);
+          if (d < bestD) { bestD = d; best = f; }
+        }
+      }
+    }
+  }
+  return best ? { ...best, layer: { id: `u:${lid}:line` } } : null;
+}
+function segmentDistance(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = dx || dy ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy))) : 0;
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
 // A label or a small area's dot stands for its feature: the one it points
@@ -1237,7 +1279,7 @@ function layerDetails(l, i) {
     el("div", { class: "row wrap" },
       el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
       check("dashed", "dash"),
-      check("fill", "fill"),
+      backdropAreas(state.data.get(l.id)) ? check("areas", "fill", "show the areas behind the lines (the runs' areas, for ski runs)") : check("fill", "fill"),
       check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,

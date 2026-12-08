@@ -2,7 +2,7 @@
 // scale) are also drawn as a dot, like the features mapped as points, so
 // they all look alike. Zoomed in, the shape shows instead.
 
-import { ownColor } from "./labels.js";
+import { ownColor, backdropAreas } from "./labels.js";
 
 /** The size, in px, below which an area gets a dot: the dot's own size, at least 20. */
 export const markerSize = (width) => Math.max(20, 2 * (width + 1.5));
@@ -15,6 +15,7 @@ export const markerSize = (width) => Math.max(20, 2 * (width + 1.5));
  */
 export function smallAreaMarkers(fc, project, maxPx) {
   const out = [];
+  if (backdropAreas(fc)) return { type: "FeatureCollection", features: out }; // (no dots for a backdrop)
   for (const f of fc?.features || []) {
     const g = f.geometry;
     if (!g || f.properties?._outside || (g.type !== "Polygon" && g.type !== "MultiPolygon")) continue;

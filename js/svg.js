@@ -1,6 +1,6 @@
 // Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
 
-import { labelPoints, labelColor, ownColor } from "./labels.js";
+import { labelPoints, labelColor, ownColor, backdropAreas } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { freqColor, freqRank, freqWiden, freqClassesIn, timetableCredits } from "./transit.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
@@ -201,14 +201,19 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
     const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
-    if (area && l.style.routeColors) {
+    // Areas behind lines (ski runs' areas, js/labels.js): filled only, if at all.
+    const backdrop = backdropAreas(l.geojson);
+    const outline = (c) => (backdrop ? `stroke="none"` : `stroke="${c}" stroke-width="${w}"${da}`);
+    if (backdrop && !fill) {
+      // (not drawn)
+    } else if (area && l.style.routeColors) {
       // Ski runs' areas in their difficulty's colour: one path per feature.
       for (const f of l.geojson.features) {
         const d = geomPaths(f.geometry, P).area;
         const c = ownColor(f.properties) || color;
-        if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${c}" stroke-width="${w}"${da}/>`);
+        if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(c)}/>`);
       }
-    } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
+    } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(color)}/>`);
     if (line && (l.style.routeColors || l.style.byFrequency)) {
       // Each route in its own colour, or its frequency's (the most frequent
       // on top): one path per feature.
