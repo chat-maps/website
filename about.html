@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About Chat Maps</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png" />
+  <style>
+    body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #fafaf9; }
+    main { max-width: 680px; margin: 0 auto; padding: 28px 20px 56px; }
+    header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    header a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 700; }
+    h1 { font-size: 28px; line-height: 1.2; margin: 24px 0 8px; }
+    h2 { font-size: 19px; margin: 32px 0 6px; }
+    p, li { margin: 6px 0; }
+    ul { padding-left: 22px; }
+    a { color: #2563eb; }
+    .muted { color: #6b7280; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><a href="./"><img src="img/logo.svg" alt="" width="28" height="28" />Chat Maps</a></header>
+
+    <h1>About Chat Maps</h1>
+    <p>Chat Maps is a tool for quickly building thematic maps. Say what you want to see (“parks and schools in Guelph”, “frequent bus routes”) and it draws it. It's designed for simplicity. Power users may prefer tools like <a href="https://umap.openstreetmap.fr/">uMap</a>.</p>
+
+    <h2>Who makes it</h2>
+    <p>Chat Maps is built by Colin Dellow (<a href="mailto:cldellow@gmail.com">cldellow@gmail.com</a>). Feedback is welcome. The <a href="https://github.com/cldellow/chat-map">source code</a> is open (AGPL-3.0).</p>
+
+    <h2>Where the data comes from</h2>
+    <p>Data comes from a variety of sources, including:</p>
+    <ul>
+      <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>: the map features (© OpenStreetMap contributors, ODbL).</li>
+      <li><a href="https://openplanetdata.com/">OpenPlanetData</a>: the daily copy of OpenStreetMap the app reads.</li>
+      <li><a href="https://openfreemap.org/">OpenFreeMap</a>: the greyscale basemap tiles.</li>
+      <li>GTFS timetables published by transit agencies, found through the <a href="https://mobilitydatabase.org/">Mobility Database</a>. A route's popup names its feed and links its licence.</li>
+      <li>Place search: <a href="https://overturemaps.org/">Overture Maps Foundation</a> (the parts it takes from OpenStreetMap), ranked with <a href="https://qrank.wmcloud.org/">Wikidata QRank</a>.</li>
+    </ul>
+    <p class="muted">The site is hosted on Cloudflare Pages; the map is drawn with <a href="https://maplibre.org/">MapLibre</a>.</p>
+
+    <h2>Terms</h2>
+    <p>Your use of this service implies accepting the licences of the upstream data providers. Generally, this means that publicly shared works are licensed under the <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a> and credit OpenStreetMap contributors. Read the licences for details.</p>
+    <p>Chat Maps is offered with no warranty that it is suitable for any purpose. Your mileage may vary; use it at your own risk.</p>
+
+    <h2>Privacy</h2>
+    <p>Your maps are kept in your browser. A link to a map carries the map in the link itself, so anyone with the link can open it. Your browser fetches map data, basemap tiles and timetables directly from the services above, which see those requests as they would any website's.</p>
+    <p>Usage may be logged to improve the service. Logs won't be kept longer than needed to improve the service. Don't put anything into a map you wouldn't be comfortable with us sharing with law enforcement: we'll comply with legal requests from authorities.</p>
+  </main>
+</body>
+</html>

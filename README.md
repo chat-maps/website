@@ -60,6 +60,7 @@ open it in a browser. Run tests with `npm test`.
   `interval` tags aren't used). A layer of stops can show only the stops of
   the routes on the map ("only the bus stops on these routes"): the routes'
   stop and platform members in OSM.
+- `about.html`: what Chat Maps is, who makes it, data sources, terms and privacy (linked from the header).
 - `img/`: the logo (`logo.svg`, a chat bubble with a map pin) and its PNG
   favicons; sketches of other ideas are in `design/`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour

@@ -23,6 +23,8 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 #panel > * { padding: 0 12px; }
 .bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px !important; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: -0.01em; }
+.bar .about { color: var(--muted); font-size: 13px; text-decoration: none; margin-left: 4px; }
+.bar .about:hover { color: var(--accent); text-decoration: underline; }
 .menu { position: relative; }
 .menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; background: #fff; border: 1px solid #d6d6d2; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); padding: 4px; display: flex; flex-direction: column; min-width: 170px; }
 .menu-list[hidden] { display: none; }
