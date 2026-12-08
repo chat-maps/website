@@ -322,7 +322,7 @@ function renderPins() {
 
 function pinIndexAt(point) {
   if (!map.getLayer("pins:dot")) return -1;
-  const f = map.queryRenderedFeatures([[point.x - 2, point.y - 2], [point.x + 2, point.y + 2]], { layers: ["pins:dot", "pins:n"] })[0];
+  const f = map.queryRenderedFeatures([[point.x - 2, point.y - 2], [point.x + 2, point.y + 2]], { layers: ["pins:dot", "pins:n", "pins:label"] })[0];
   return f ? f.properties.n - 1 : -1;
 }
 
