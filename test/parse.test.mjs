@@ -97,3 +97,10 @@ test("isUndo recognises asking to undo, not other uses of the words", () => {
   for (const t of ["undo", "undo that", "Undo!", "please undo the last change", "go back", "oops, revert that", "take that back"]) assert.ok(isUndo(t), t);
   for (const t of ["make the parks green", "go back to the parks map and label them", "back roads"]) assert.ok(!isUndo(t), t);
 });
+
+test("words of one concept read as it, in either spelling", () => {
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show movie theatres")), ["add movie theatres amenity=cinema false"]);
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show the theatres")), ["add theatres amenity=theatre false"]);
+  // Not across "and".
+  assert.ok(ops(parseRequest(catalog, emptySpec(), "museums and art galleries"))?.length !== 1);
+});

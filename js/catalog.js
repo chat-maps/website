@@ -27,6 +27,7 @@ export function prepareCatalog(raw) {
 const STOP = new Set(["the", "a", "an", "and", "of", "in", "with", "its", "all", "show", "draw", "map", "my", "their", "for", "on", "to"]);
 
 export function stem(w) {
+  w = w.replace(/tre(s?)$/, "ter$1"); // British spelling: theatre, centre, metre
   if (w.length > 4 && w.endsWith("ies")) return w.slice(0, -3) + "y";
   if (w.length > 4 && w.endsWith("es") && /(ch|sh|x|ss)es$/.test(w)) return w.slice(0, -2);
   if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
@@ -171,6 +172,9 @@ export function resolveFeature(catalog, phrase, guessStr) {
 export const GENERIC = new Set(["boundary", "border", "line", "area", "zone", "region", "feature", "layer", "location", "place", "spot", "network", "system", "local", "major", "main", "nearby"].map(stem));
 
 // Single words that name a concept but in a message mostly mean something else.
+// Words that start a request rather than name a thing ("take off the bus routes").
+const VERBS = new Set(["take", "off", "turn", "get", "put", "make", "add", "remove", "hide", "give", "see", "want", "need", "like", "can", "please", "what", "about", "where"].map(stem));
+
 const NOT_THINGS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray", "plot", "map"].map(stem));
 
 /**
@@ -193,6 +197,11 @@ export function spotThings(catalog, text) {
       const norm = toks.join(" ");
       let c = catalog.concepts.find((c) => c._nameNorm === norm);
       if (!c && toks.length > 1) c = catalog.concepts.find((c) => c._termNorms.has(norm));
+      if (!c && toks.length === n && n > 1 && !toks.some((t) => NOT_THINGS.has(t) || GENERIC.has(t) || VERBS.has(t))) {
+        // Every word is one of a single concept's words: "movie theatres" → Cinema (movie, theater).
+        const all = catalog.concepts.filter((c) => toks.every((t) => c._name.includes(t) || c._terms.has(t)));
+        if (all.length === 1) c = all[0];
+      }
       if (!c || (toks.length === 1 && (NOT_THINGS.has(norm) || GENERIC.has(norm)))) continue;
       for (let k = 0; k < n; k++) taken.add(i + k);
       if (!hits.some((h) => h.concept === c)) hits.push({ i, n, words: words.slice(i, i + n).join(" "), concept: c });
