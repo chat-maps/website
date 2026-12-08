@@ -197,8 +197,9 @@ export function parseRequest(catalog, spec, text, places = []) {
     }
   }
 
+  const spelt = (w) => tokenize(w).every((t) => catalog.words?.has(t));
   for (let i = 0; i < words.length; i++) {
-    if (kind[i] || GENERIC.has(stem(words[i]))) continue;
+    if (kind[i] || GENERIC.has(stem(words[i])) || spelt(words[i])) continue;
     const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
     const t1 = t ? null : fuzzyThing(catalog, words[i]);
     const c = t || t1;

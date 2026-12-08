@@ -24,7 +24,9 @@ export function prepareCatalog(raw) {
     c._over = new Set((c.over || []).map((t) => tokenize(t).join(" ")));
     for (const k of Object.keys(c.tags)) keys.add(k);
   }
-  return { concepts: raw, keys, byId: new Map(raw.map((c) => [c.id, c])) };
+  // Every word of a name or term: a word here is spelt right (no misspelling guesses).
+  const words = new Set(raw.flatMap((c) => [...c._name, ...c._terms, ...c._termWords]));
+  return { concepts: raw, keys, words, byId: new Map(raw.map((c) => [c.id, c])) };
 }
 
 const STOP = new Set(["the", "a", "an", "and", "of", "in", "with", "its", "all", "show", "draw", "map", "my", "their", "for", "on", "to"]);
