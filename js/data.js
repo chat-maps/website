@@ -215,6 +215,28 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
 }
 
 /**
+ * The ski areas (kind "winter_sports") or admin boundaries of `level`
+ * (kind "admin") at a point, with whole outlines, for places to offer
+ * (js/expand.js). Big outlines need many tiles beyond the point's.
+ */
+export async function containersAt([x, y], kind, level, { signal } = {}) {
+  const r = 1e-4;
+  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: ["containers", kind, level], maxExtraTiles: 64, signal });
+  return fc.features.filter((f) => !f.properties["@incomplete"] && /Polygon/.test(f.geometry?.type || ""));
+}
+
+/** A place's admin level (its boundary relation's admin_level), or null. */
+export async function adminLevelOf(place, { signal } = {}) {
+  const m = /^r(\d+)$/.exec(place?.osm || "");
+  if (!m) return null;
+  const fc = await query({ bbox: place.bbox, filter: ["relation", Number(m[1])], signal });
+  return fc.features[0]?.properties.admin_level ?? null;
+}
+
+/** How many map tiles a box needs, against MAX_TILES. */
+export const tilesFor = async (bbox) => (await getGob()).tileCount(bbox);
+
+/**
  * Every feature that says what it is in a small box, for "what's here?".
  * Big areas need tiles beyond the box to close their outlines, so the
  * boundaries worth knowing (regions down to neighbourhoods) get their own

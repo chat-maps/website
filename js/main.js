@@ -1,5 +1,5 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures } from "./data.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./pins.js";
 import { summarize, summaryHTML, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
@@ -24,6 +24,7 @@ import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
 import { isBase, liftEnds } from "./lifts.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, MIN_COMPLETED } from "./expand.js";
 import { formatLength, formatArea } from "./measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -1229,7 +1230,9 @@ function setExcluded(l, props, out) {
   $("#undo").disabled = state.busy || !state.history.length;
 }
 
-async function fetchLayers(ids) {
+// `suggest`: layers the user just asked for: offer places to show what
+// they cut whole (see suggestPlaces).
+async function fetchLayers(ids, { suggest = false } = {}) {
   const spec = state.spec;
   const area = areaGeometry();
   const n = ids.length;
@@ -1269,6 +1272,7 @@ async function fetchLayers(ids) {
     }
     renderMap();
     renderPanel();
+    if (suggest && state.data.has(id)) suggestPlaces(l);
   }
 }
 
@@ -1352,7 +1356,7 @@ async function onSend() {
     renderPanel();
     renderMap();
     if (ch.placesChanged) await refetchAll();
-    else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch]);
+    else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch], { suggest: true });
   } catch (err) {
     console.error(err);
     logEvent("error", err.stack || err.message);
@@ -1419,10 +1423,104 @@ async function addConcept(cs, text) {
   renderPanel();
   renderMap();
   try {
-    if (await resolveArea()) await fetchLayers([...ch.refetch]);
+    if (await resolveArea()) await fetchLayers([...ch.refetch], { suggest: true });
   } finally {
     setBusy(false);
   }
+}
+
+// ---------- places to show cut things whole (js/expand.js) ----------
+// A layer whose runs or routes the area's outline cuts: the ski areas, or
+// neighbouring places, that would show them whole, offered in the chat.
+// Hover one (or tick it, on a phone) to see on the map what it adds.
+const declined = new Set(); // places offered and turned down, this session
+async function suggestPlaces(l) {
+  const kind = offerKind(l);
+  const fc = state.data.get(l.id);
+  if (!kind || !fc) return;
+  const things = cutThings(fc);
+  if (things.size < MIN_COMPLETED) return;
+  const places = state.spec.places.filter((p) => typeof p !== "string");
+  try {
+    const level = kind === "admin" ? await adminLevelOf(places[0]) : null;
+    if (kind === "admin" && !level) return;
+    const cands = await findCandidates(things, (p) => containersAt(p, kind, level), { kind });
+    for (const c of cands) c.tooBig = (await tilesFor(c.bbox)) > MAX_TILES;
+    const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined] });
+    logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
+    if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o);
+  } catch (err) {
+    logEvent("error", `places for ${l.id}: ${err.stack || err.message}`);
+  }
+}
+
+function offerPlaces(l, things, cands) {
+  const picked = new Set([cands[0].osm]);
+  const chosen = () => cands.filter((c) => picked.has(c.osm));
+  const noun = l.label;
+  const what = (n) => `${n} ${noun}`;
+  const count = el("div", { class: "muted" });
+  const addBtn = el("button", { class: "primary" }, "Add");
+  const update = () => {
+    const n = completedBy(things, chosen()).length;
+    count.textContent = picked.size ? `Shows ${what(n)} whole, of ${things.size} cut.` : "Pick a place to add.";
+    addBtn.disabled = !picked.size;
+    addBtn.textContent = picked.size ? `Add ${chosen().map((c) => c.name).join(" and ")}` : "Add";
+    if (isNarrow()) previewPlaces(l, things, chosen());
+  };
+  const rows = cands.map((c) => el("label", {
+    class: "place-offer",
+    onmouseenter: () => previewPlaces(l, things, [c]),
+    onmouseleave: () => previewPlaces(l, things, chosen()),
+  },
+  el("input", { type: "checkbox", checked: picked.has(c.osm), onchange: (e) => { e.target.checked ? picked.add(c.osm) : picked.delete(c.osm); update(); previewPlaces(l, things, chosen()); } }),
+  el("span", {}, el("strong", {}, c.name), c.kind === "winter_sports" ? " (ski area)" : "", `: shows ${what(c.completes.length)} whole`)));
+  const box = el("div", { class: "msg sys choicebox", onmouseenter: () => previewPlaces(l, things, chosen()), onmouseleave: () => previewPlaces(null) },
+    `${things.size} ${noun} continue past the area's edge. Add ${cands.length > 1 ? "places" : "a place"} to show them whole?`,
+    rows, count,
+    el("div", { class: "choices" }, addBtn, el("button", { onclick: () => done("No thanks.", () => cands.forEach((c) => declined.add(c.osm))) }, "No thanks")));
+  const done = (note, then) => {
+    box.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
+    previewPlaces(null);
+    box.append(el("div", { class: "muted" }, note));
+    then();
+  };
+  addBtn.onclick = () => done(`Adding ${chosen().map((c) => c.name).join(" and ")}…`, () => addPlaces(chosen()));
+  update();
+  $("#log").append(box);
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+
+// Undo-able, like any change from the chat; the outlines are known already.
+async function addPlaces(cands) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const before = structuredClone(state.spec);
+  for (const c of cands) state.outlines.set(c.osm, c.geometry);
+  const places = [...state.spec.places, ...cands.map((c) => ({ osm: c.osm, name: c.name, context: c.kind === "winter_sports" ? "ski area" : "", bbox: c.bbox }))];
+  state.history = [...state.history.slice(-29), { spec: before, text: `add ${cands.map((c) => c.name).join(", ")}` }];
+  say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
+  await setPlaces(places);
+}
+
+// On the map: the places' outlines, dashed, and what they'd show whole, over
+// the dimming outside the area. null: none.
+function previewPlaces(l, things, cands = []) {
+  const ids = ["expand:outline", "expand:things"];
+  if (!l || !cands.length) {
+    for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of ids) if (map.getSource(id)) map.removeSource(id);
+    return;
+  }
+  const keys = new Set(completedBy(things, cands));
+  const outline = { type: "FeatureCollection", features: cands.map((c) => ({ type: "Feature", properties: {}, geometry: c.geometry })) };
+  const whole = { type: "FeatureCollection", features: [...things].filter(([k]) => keys.has(k)).flatMap(([, t]) => t.features) };
+  for (const [id, data] of [["expand:outline", outline], ["expand:things", whole]]) {
+    if (map.getSource(id)) map.getSource(id).setData(data);
+    else map.addSource(id, { type: "geojson", data });
+  }
+  const color = l.style.routeColors ? ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], l.style.color] : l.style.color;
+  if (!map.getLayer("expand:outline")) map.addLayer({ id: "expand:outline", type: "line", source: "expand:outline", paint: { "line-color": "#374151", "line-width": 2, "line-dasharray": [3, 2] } });
+  if (!map.getLayer("expand:things")) map.addLayer({ id: "expand:things", type: "line", source: "expand:things", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": color, "line-width": l.style.width + 1 } });
 }
 
 // ---------- unsure matches ----------

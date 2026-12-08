@@ -100,6 +100,8 @@ details > .row, details > details { margin-top: 6px; }
 .choices button { font-size: 12px; text-align: left; border-radius: 14px; }
 .choices button.keep { color: #666; }
 .msg.choicebox { background: #fff6e0; }
+.place-offer { display: flex; gap: 6px; align-items: baseline; margin: 6px 0 2px; cursor: pointer; }
+.place-offer:hover { background: #fdebc4; }
 
 /* ---------- the map ---------- */
 #stage { position: relative; min-width: 0; }

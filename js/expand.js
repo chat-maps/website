@@ -1,0 +1,141 @@
+// Things cut by the area's outline (ski runs into the next valley, bus
+// routes into the next city): which places to add to show them whole.
+// What's offered depends on what's cut: for ski runs and lifts, the ski
+// areas they lie in (landuse=winter_sports: "Espace Liberté", "Les Portes
+// du Soleil"); otherwise the neighbouring places of the same kind as the
+// area's (communes, cities). A place is offered when it alone would make
+// enough cut things whole: a route that runs on far beyond (an intercity
+// bus) never counts, so nothing snowballs.
+
+import { inArea } from "./area.js";
+
+const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
+const groupsOf = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
+const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []);
+
+/** A cut thing must lie wholly in a place for it to count. At least this many make an offer. */
+export const MIN_COMPLETED = 3;
+
+/**
+ * What to offer for a layer: "winter_sports" (ski areas) for ski runs and
+ * lifts, "admin" (neighbouring places) for routes, or null: layers of plain
+ * ways (streets, bike lanes) would poke out one block all along the edge.
+ */
+export function offerKind(layer) {
+  const t = layer?.tags || {};
+  if (t["piste:type"] !== undefined || t.aerialway !== undefined) return "winter_sports";
+  if (t.type === "route") return "admin";
+  return null;
+}
+
+const metres = (a, b) => Math.hypot((b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110540);
+
+// Points along a part outside the area, every `step` m, not within `edge` m
+// of its ends (one end is on the outline, where it's in the area and its
+// neighbour both, or neither); a short part: its middle.
+function pointsAlong(line, step = 150, edge = 40) {
+  const d = [0];
+  for (let i = 1; i < line.length; i++) d.push(d[i - 1] + metres(line[i - 1], line[i]));
+  const len = d.at(-1);
+  const at = (x) => {
+    let i = 1;
+    while (i < line.length - 1 && d[i] < x) i++;
+    const t = d[i] === d[i - 1] ? 0 : (x - d[i - 1]) / (d[i] - d[i - 1]);
+    return [line[i - 1][0] + t * (line[i][0] - line[i - 1][0]), line[i - 1][1] + t * (line[i][1] - line[i - 1][1])];
+  };
+  if (len <= 2 * edge) return [at(len / 2)];
+  const out = [];
+  for (let x = edge; x <= len - edge; x += step) out.push(at(x));
+  out.push(at(len - edge));
+  return out;
+}
+
+/**
+ * The layer's things cut by the outline: a thing (a run in pieces, as
+ * js/joined.js joins them, or a way, or a route) whose parts reach outside
+ * the area, with points along those parts.
+ * @returns {Map<string, { features: GeoJSON.Feature[], points: number[][] }>}
+ */
+export function cutThings(fc) {
+  const things = new Map();
+  for (const f of fc?.features || []) {
+    if (!f.properties?._outside) continue;
+    const gs = groupsOf(f);
+    for (const k of gs.length ? gs : [ref(f)]) {
+      if (!things.has(k)) things.set(k, { features: [], points: [] });
+      const t = things.get(k);
+      t.features.push(f);
+      for (const l of lineParts(f.geometry)) t.points.push(...pointsAlong(l));
+    }
+  }
+  return things;
+}
+
+/**
+ * The places worth offering: each with the cut things it alone would make
+ * whole (every point of their outside parts in it), most first. Places
+ * already in the area, declined, or too large (`tooBig`) aren't offered.
+ * @param {Map} things  from cutThings
+ * @param {{ osm: string, geometry: object }[]} candidates
+ */
+export function offers(things, candidates, { have = [], declined = [], min = MIN_COMPLETED } = {}) {
+  const out = [];
+  for (const c of candidates) {
+    if (have.includes(c.osm) || declined.includes(c.osm) || c.tooBig) continue;
+    const g = [c.geometry]; // (one array: inArea indexes it once)
+    const keys = [...things].filter(([, t]) => t.points.length && t.points.every((p) => inArea(p, g))).map(([k]) => k);
+    if (keys.length >= min) out.push({ ...c, completes: keys });
+  }
+  // A bigger place (Les Portes du Soleil) that completes nothing more than
+  // a smaller one in it (Espace Liberté) isn't worth its size.
+  const kept = out.filter((c) => !out.some((o) => o !== c && o.area < c.area && c.completes.every((k) => o.completes.includes(k))));
+  return kept.sort((a, b) => b.completes.length - a.completes.length || a.area - b.area);
+}
+
+/** Which cut things a set of places would make whole together (for the preview). */
+export function completedBy(things, places) {
+  const gs = places.map((p) => p.geometry);
+  return [...things].filter(([, t]) => t.points.length && t.points.every((p) => inArea(p, gs))).map(([k]) => k);
+}
+
+/** A rough size, in square degrees, for comparing places. */
+export function boxArea([w, s, e, n]) {
+  return (e - w) * (n - s);
+}
+
+/**
+ * The places at the cut things' points, looked up as few times as can be:
+ * a point in a place already found isn't looked up, nor one near a point
+ * that was. Only relations (their outlines are what an area is made of).
+ * @param {(p: number[]) => Promise<GeoJSON.Feature[]>} at  the places at a point
+ * @returns {Promise<{ osm, name, kind, bbox, area, geometry }[]>}
+ */
+export async function findCandidates(things, at, { kind = "", maxLookups = 40, cell = 0.01 } = {}) {
+  const found = new Map();
+  const tried = new Set();
+  let lookups = 0;
+  for (const t of things.values()) {
+    for (const p of t.points) {
+      if ([...found.values()].some((c) => inArea(p, c.g))) continue;
+      const k = `${Math.round(p[0] / cell)},${Math.round(p[1] / cell)}`;
+      if (tried.has(k)) continue;
+      tried.add(k);
+      if (++lookups > maxLookups) return [...found.values()].map(({ g, ...c }) => c);
+      for (const f of await at(p)) {
+        if (f.properties["@type"] !== "relation") continue;
+        const osm = `r${f.properties["@id"]}`;
+        if (found.has(osm) || !f.properties.name) continue;
+        const bbox = boxOf(f.geometry);
+        found.set(osm, { osm, name: f.properties.name, kind, bbox, area: boxArea(bbox), geometry: f.geometry, g: [f.geometry] });
+      }
+    }
+  }
+  return [...found.values()].map(({ g, ...c }) => c);
+}
+
+function boxOf(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  for (const poly of polys) for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+  return [w, s, e, n];
+}

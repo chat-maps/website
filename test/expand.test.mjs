@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { offerKind, cutThings, offers, completedBy, findCandidates, boxArea } from "../js/expand.js";
+
+const box = ([w, s, e, n]) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
+const place = (osm, name, b) => ({ osm, name, bbox: b, area: boxArea(b), geometry: box(b) });
+// A route's part outside the area, from the outline at x=0 east to `to`.
+const out = (id, to, props = {}) => ({ type: "Feature", properties: { "@type": "relation", "@id": id, _outside: true, ...props }, geometry: { type: "MultiLineString", coordinates: [[[0, 0.005], [to, 0.005]]] } });
+const inside = (id) => ({ type: "Feature", properties: { "@type": "relation", "@id": id }, geometry: { type: "LineString", coordinates: [[-0.01, 0.005], [0, 0.005]] } });
+
+test("what's offered depends on what's cut: ski areas for runs and lifts, neighbours for routes, nothing for plain ways", () => {
+  assert.equal(offerKind({ tags: { "piste:type": "downhill" } }), "winter_sports");
+  assert.equal(offerKind({ tags: { aerialway: ["chair_lift"] } }), "winter_sports");
+  assert.equal(offerKind({ tags: { type: "route", route: "bus" } }), "admin");
+  assert.equal(offerKind({ tags: { highway: "cycleway" } }), null);
+});
+
+test("cut things: only parts outside the area; a run in pieces is one thing; points keep off the outline", () => {
+  const things = cutThings({ features: [inside(1), out(1, 0.02), out(2, 0.01, { _joined: " j7 " }), out(3, 0.01, { _joined: " j7 " })] });
+  assert.deepEqual([...things.keys()].sort(), ["j7", "relation/1"]);
+  const xs = things.get("relation/1").points.map((p) => p[0]);
+  assert.ok(Math.min(...xs) > 0.0003, "no point on the outline"); // 40 m in
+  assert.ok(Math.max(...xs) < 0.02);
+});
+
+test("a neighbour is offered for the cut things it alone makes whole, at least 3; an intercity route never counts", () => {
+  const waterloo = place("r1", "Waterloo", [0, 0, 0.05, 0.01]);
+  const puslinch = place("r2", "Puslinch", [0.05, 0, 0.5, 0.01]);
+  const things = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04), out(4, 0.3)] }); // 4: on to Guelph
+  const o = offers(things, [waterloo, puslinch]);
+  assert.deepEqual(o.map((c) => [c.name, c.completes.length]), [["Waterloo", 3]]);
+  assert.deepEqual(offers(things, [waterloo], { min: 4 }), []);
+  assert.deepEqual(offers(things, [waterloo], { have: ["r1"] }), []);
+  assert.deepEqual(offers(things, [waterloo], { declined: ["r1"] }), []);
+  assert.deepEqual(offers(things, [{ ...waterloo, tooBig: true }]), []);
+  assert.deepEqual(completedBy(things, [waterloo, puslinch]).sort(), ["relation/1", "relation/2", "relation/3", "relation/4"]);
+});
+
+test("a bigger ski area is offered only if it makes more whole than the smaller one inside it", () => {
+  const liberte = place("r1", "Espace Liberté", [0, 0, 0.05, 0.01]);
+  const portes = place("r2", "Les Portes du Soleil", [0, -0.1, 0.3, 0.1]);
+  const near = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04)] });
+  assert.deepEqual(offers(near, [portes, liberte]).map((c) => c.name), ["Espace Liberté"]);
+  const far = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04), out(4, 0.2), out(5, 0.25)] });
+  assert.deepEqual(offers(far, [portes, liberte]).map((c) => [c.name, c.completes.length]), [["Les Portes du Soleil", 5], ["Espace Liberté", 3]]);
+});
+
+test("places are looked up as few times as can be: not again inside one found", async () => {
+  const waterloo = { type: "Feature", properties: { "@type": "relation", "@id": 1, name: "Waterloo" }, geometry: box([0, 0, 0.05, 0.01]) };
+  const way = { type: "Feature", properties: { "@type": "way", "@id": 9, name: "A ski area as a way" }, geometry: box([0, 0, 0.05, 0.01]) };
+  const things = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04), out(4, 0.3)] });
+  const asked = [];
+  const found = await findCandidates(things, async (p) => { asked.push(p); return p[0] < 0.05 ? [waterloo, way] : []; }, { kind: "admin" });
+  assert.deepEqual(found.map((c) => [c.osm, c.name]), [["r1", "Waterloo"]]); // relations only
+  assert.ok(asked.filter((p) => p[0] < 0.05).length === 1, "Waterloo looked up once");
+  assert.ok(asked.length <= 40);
+});
