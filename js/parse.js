@@ -354,8 +354,9 @@ export function parseRequest(catalog, spec, text, places = []) {
     const keep = has(MORE) && !things.length ? current.filter((p) => !placeHits.some((h) => h.osm === p.osm)) : [];
     area = [...keep, ...placeHits].map(label);
   }
-  // Named a layer or a thing but asked nothing we understood about it.
-  if (!actions.length && things.length) return null;
+  // Named a layer or a thing but asked nothing we understood about it (a
+  // place is something: "parks in Saanich" with parks already showing).
+  if (!actions.length && things.length && !area.length) return null;
   if (!actions.length && !area.length && words.some((w, i) => !kind[i] && !FILLER.has(w) && !SOCIAL.has(w))) return null;
   // "show burger king", "home depot": things side by side, with no "and"
   // or comma between, may be a name (a brand, a place): the app looks for
