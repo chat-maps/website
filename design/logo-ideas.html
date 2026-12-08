@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Chat Maps: logo ideas</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; color: #222; margin: 24px; background: #fafaf8; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 210px); gap: 16px; }
+  .card { background: #fff; border: 1px solid #e3e3e0; border-radius: 10px; padding: 14px; }
+  .card h2 { font-size: 14px; margin: 10px 0 4px; }
+  .card p { margin: 0; font-size: 12px; color: #6b6b68; }
+  .sizes { display: flex; align-items: end; gap: 12px; margin-top: 10px; }
+  .tab { display: flex; align-items: center; gap: 6px; background: #e8e8e5; border-radius: 6px 6px 0 0; padding: 4px 8px; font-size: 11px; }
+</style></head><body>
+<h1>Chat Maps: logo / favicon ideas</h1>
+<div class="grid" id="grid"></div>
+<script>
+const A = "#2f6fbf", D = "#1e3a8a", G = "#16a34a", W = "#fff";
+const ideas = [
+  { name: "1. Bubble pin", note: "A speech bubble whose tail is a map pin's point: talking, about a place.",
+    svg: `<path d="M8 6h48a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H40L32 60 24 46H8a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="${A}"/><circle cx="32" cy="26" r="9" fill="${W}"/><circle cx="32" cy="26" r="4" fill="${A}"/>` },
+  { name: "2. Typing pin", note: "A map pin with the three “typing” dots in its head: the map is answering.",
+    svg: `<path d="M32 4C19 4 9 14 9 27c0 17 23 33 23 33s23-16 23-33C55 14 45 4 32 4z" fill="${A}"/><circle cx="22" cy="27" r="4" fill="${W}"/><circle cx="32" cy="27" r="4" fill="${W}"/><circle cx="42" cy="27" r="4" fill="${W}"/>` },
+  { name: "3. Folded map, speaking", note: "A three-panel folded map with a bubble tail: friendly, reads as “map” first.",
+    svg: `<path d="M4 12l18-6 20 6 18-6v40l-18 6-20-6-18 6z" fill="#dbe7f7"/><path d="M22 6v40M42 12v40" stroke="${A}" stroke-width="2"/><path d="M4 12l18-6 20 6 18-6v40l-18 6-20-6-18 6z" fill="none" stroke="${A}" stroke-width="3" stroke-linejoin="round"/><path d="M10 34c8-10 14 4 22-6s12 2 22-8" fill="none" stroke="${G}" stroke-width="3" stroke-linecap="round"/><path d="M46 46l4 12 6-14" fill="${A}"/>` },
+  { name: "4. Route in a bubble", note: "A transit-style line with stops, drawn inside a speech bubble. Ties to routes/frequency.",
+    svg: `<path d="M10 4h44a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H26l-12 12v-12h-4a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z" fill="${D}"/><path d="M12 36l12-12h14l12-12" fill="none" stroke="${W}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="36" r="4" fill="${W}"/><circle cx="31" cy="24" r="4" fill="${W}"/><circle cx="50" cy="12" r="4" fill="${W}"/>` },
+  { name: "5. Contour bubble", note: "Topographic contour lines that make a speech bubble. Most distinctive, weakest at 16px.",
+    svg: `<path d="M32 6C16 6 4 15 4 27c0 7 4 13 10 17l-3 12 13-8c3 1 5 1 8 1 16 0 28-9 28-22S48 6 32 6z" fill="none" stroke="${A}" stroke-width="3.5"/><path d="M32 14c-11 0-19 6-19 13s8 13 19 13 19-6 19-13-8-13-19-13z" fill="none" stroke="${A}" stroke-width="3"/><ellipse cx="32" cy="27" rx="9" ry="6" fill="${A}"/>` },
+];
+const svg = (inner, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${inner}</svg>`;
+document.getElementById("grid").innerHTML = ideas.map((i) => `<div class="card">
+  ${svg(i.svg, 128)}
+  <div class="sizes">${svg(i.svg, 32)}${svg(i.svg, 16)}<span class="tab">${svg(i.svg, 16)} Chat Maps</span></div>
+  <h2>${i.name}</h2><p>${i.note}</p></div>`).join("");
+</script></body></html>
