@@ -1,6 +1,7 @@
 // Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
 
 import { labelPoints, labelColor, ownColor } from "./labels.js";
+import { smallAreaMarkers, markerSize } from "./markers.js";
 import { freqColor, freqRank, freqWiden, freqClassesIn } from "./transit.js";
 
 const R = 6378137;
@@ -57,14 +58,17 @@ function geomPaths(g, P) {
 
 const escXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
-/** What a layer mostly draws: "point", "line" or "area" (null: nothing loaded). */
-export function layerKind(fc) {
+/** What a layer mostly draws: "point", "line" or "area" (null: nothing loaded).
+ * `dots`: how many of its areas are drawn as dots, too small to see (js/markers.js). */
+export function layerKind(fc, dots = 0) {
   const n = { point: 0, line: 0, area: 0 };
   for (const f of fc?.features || []) {
     if (f.properties?._outside) continue;
     const t = f.geometry?.type || "";
     n[t.includes("Point") ? "point" : t.includes("Line") ? "line" : t.includes("Polygon") ? "area" : "x"]++;
   }
+  n.area -= dots;
+  n.point += dots;
   const best = Object.entries(n).filter(([k]) => k !== "x").sort((a, b) => b[1] - a[1])[0];
   return best[1] ? best[0] : null;
 }
@@ -104,10 +108,10 @@ export function swatchSVG(kind, style, colors = []) {
 
 // The legend, top left: the title, then a row per visible layer (and one per
 // frequency class, under a layer shaded by frequency).
-function svgLegend(title, layers, subtitle = "") {
+function svgLegend(title, layers, subtitle = "", dots = new Map()) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
-    rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
+    rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
     if (l.style.byFrequency) {
       for (const c of freqClassesIn(l.geojson)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen }), x: 14 });
     }
@@ -143,6 +147,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     `<rect width="${width}" height="${height}" fill="${background}"/>`,
     `<g clip-path="url(#view)" fill="none" stroke-linejoin="round" stroke-linecap="round">`,
   ];
+  const dots = new Map(); // layer id -> how many of its areas are dots
   for (const l of layers) {
     if (!l.style.visible || !l.geojson) continue;
     const { color, width: w, dash, fill } = l.style;
@@ -151,6 +156,10 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       const r = geomPaths(f.geometry, P);
       area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []));
     }
+    // Areas too small to see, as dots like the points (js/markers.js).
+    const marks = smallAreaMarkers(l.geojson, P, markerSize(w)).features;
+    dots.set(l.id, marks.length);
+    for (const m of marks) pts.push(P(m.geometry.coordinates));
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
     const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
@@ -177,7 +186,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   }
   parts.push(`</g>`);
   parts.push(...svgLabels(layers, P, width, height));
-  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle));
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots));
   parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
   parts.push(`</svg>`);
   return parts.join("\n");

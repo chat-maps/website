@@ -1,0 +1,25 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { smallAreaMarkers, markerSize } from "../js/markers.js";
+import { buildSVG } from "../js/svg.js";
+
+const sq = (x, y, d, id) => ({ type: "Feature", properties: { "@type": "way", "@id": id }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
+
+test("areas smaller than the dot size on screen get a dot; bigger ones don't", () => {
+  const fc = { type: "FeatureCollection", features: [sq(0, 0, 5, 1), sq(100, 100, 50, 2), { ...sq(0, 0, 1, 3), properties: { _outside: true } }, { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [1, 1] } }] };
+  const m = smallAreaMarkers(fc, (c) => c, 20);
+  assert.equal(m.features.length, 1);
+  assert.deepEqual(m.features[0].geometry.coordinates, [2.5, 2.5]);
+  assert.equal(m.features[0].properties._ref, "way/1");
+  assert.equal(markerSize(2), 20);
+  assert.equal(markerSize(12), 27);
+});
+
+test("the SVG draws a dot for a small area, as for a point", () => {
+  const layer = (features) => ({ id: "L1", label: "x", style: { color: "#dc2626", width: 2, visible: true, fill: true, labels: false }, geojson: { type: "FeatureCollection", features } });
+  const opts = { title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false };
+  const tiny = buildSVG({ ...opts, layers: [layer([sq(0, 0, 0.0001, 1)])] });
+  const big = buildSVG({ ...opts, layers: [layer([sq(-0.5, -0.5, 1, 2)])] });
+  assert.match(tiny, /<circle/);
+  assert.doesNotMatch(big, /<circle/);
+});

@@ -7,6 +7,7 @@ import { isUndo } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
+import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
@@ -115,7 +116,7 @@ function renderMap() {
   const style = map.getStyle();
   for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
   for (const id of Object.keys(style.sources)) {
-    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels`)) map.removeSource(id);
+    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers`)) map.removeSource(id);
   }
   for (const l of state.spec.layers) {
     const src = "u:" + l.id;
@@ -165,6 +166,16 @@ function renderMap() {
       layout: { visibility: vis },
       paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
+    // Areas too small to see at this zoom, as dots like the points (js/markers.js).
+    const mk = `u:${l.id}:markers`;
+    const mdata = markerSource(raw, width);
+    if (map.getSource(mk)) map.getSource(mk).setData(mdata);
+    else map.addSource(mk, { type: "geojson", data: mdata });
+    map.addLayer({
+      id: `u:${l.id}:mk`, type: "circle", source: mk,
+      layout: { visibility: vis },
+      paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+    }, labelsBefore);
   }
   // The scrim and the area's outline go over the layers just drawn.
   for (const id of ["scrim", "area"]) if (map.getLayer(id)) map.moveLayer(id, labelsBefore);
@@ -205,18 +216,18 @@ const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 
 function featureAt(point) {
   if (!map.isStyleLoaded()) return null;
-  const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt|label|linelabel)$/.test(l.id)).map((l) => l.id);
+  const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt|mk|label|linelabel)$/.test(l.id)).map((l) => l.id);
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   const f = map.queryRenderedFeatures(box, { layers })[0];
-  return f && /:(label|linelabel)$/.test(f.layer.id) ? labelTarget(f) : f || null;
+  return f && /:(label|linelabel|mk)$/.test(f.layer.id) ? refTarget(f) : f || null;
 }
 
-// A label stands for its feature: the one it points to (_ref), as drawn by
-// the layer's line, fill or point style, so hovering it does what hovering
-// the feature does (popup, highlight).
+// A label or a small area's dot stands for its feature: the one it points
+// to (_ref), as drawn by the layer's line, fill or point style, so hovering
+// it does what hovering the feature does (popup, highlight).
 const featuresByRef = new WeakMap();
-function labelTarget(label) {
+function refTarget(label) {
   const lid = label.layer.id.split(":")[1];
   const fc = state.data.get(lid);
   if (!fc || !label.properties._ref) return null;
@@ -369,9 +380,23 @@ function labelSource(fc) {
   return data;
 }
 
-// After a pan or zoom, label areas again for the new view.
+// Dots for a layer's small areas, per loaded layer, zoom and line width.
+const markerCache = new WeakMap();
+function markerSource(fc, width) {
+  if (!fc) return { type: "FeatureCollection", features: [] };
+  const key = `${map.getZoom().toFixed(2)} ${width}`;
+  const hit = markerCache.get(fc);
+  if (hit?.key === key) return hit.data;
+  const data = smallAreaMarkers(fc, (c) => { const q = map.project(c); return [q.x, q.y]; }, markerSize(width));
+  markerCache.set(fc, { key, data });
+  return data;
+}
+
+// After a pan or zoom, label areas again for the new view, and work out
+// again which areas are too small to see.
 function refreshLabels() {
   for (const l of state.spec.layers) {
+    map.getSource(`u:${l.id}:markers`)?.setData(markerSource(state.data.get(l.id), l.style.width));
     if (!l.style.labels) continue;
     const src = map.getSource(`u:${l.id}:labels`);
     if (src) src.setData(labelSource(state.data.get(l.id)));
@@ -769,7 +794,7 @@ function offerChoices(layers) {
 function swatch(l) {
   const fc = state.data.get(l.id);
   const span = el("span", { class: "swatch" });
-  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc) || "area", l.style, swatchColors(l.style, fc))}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc, markerSource(fc, l.style.width).features.length) || "area", l.style, swatchColors(l.style, fc))}</svg>`;
   return span;
 }
 
@@ -1080,9 +1105,13 @@ async function boot() {
   $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
   $("#copylog").onclick = copySessionLog;
 
+  // An early version ran a language model in the browser (WebLLM), which
+  // kept its downloads (gigabytes) in Cache Storage: delete them.
+  globalThis.caches?.keys().then((keys) => keys.filter((k) => k.startsWith("webllm")).forEach((k) => caches.delete(k).then(() => logEvent("app", `deleted old model cache ${k}`)))).catch(() => {});
   const restored = restoreSession();
   map.on("moveend", () => {
     refreshLabels();
+    renderLegend(); // swatches: areas may have become dots, or shapes again
     saver.schedule();
     updateReloadButton();
   });
