@@ -22,6 +22,21 @@ export function parseAddress(text) {
   return { number: m[2].toLowerCase(), street: m[3].replace(/\s+/g, " "), place: m[4] || null, explicit: !!m[1] };
 }
 
+/**
+ * The house numbers an addr:housenumber value stands for, as typed but
+ * lower case: "35", "12B" → ["12b"], "404,406,408" or "404;406" (a list),
+ * "404-408" (a range: every number, at most 50).
+ */
+export function houseNumbers(value) {
+  const out = [];
+  for (const part of String(value ?? "").toLowerCase().split(/\s*[,;]\s*/)) {
+    const range = /^(\d+)\s*-\s*(\d+)$/.exec(part);
+    if (range && +range[2] > +range[1] && +range[2] - +range[1] <= 50) for (let n = +range[1]; n <= +range[2]; n++) out.push(String(n));
+    else if (part) out.push(part.replace(/\s+/g, ""));
+  }
+  return out;
+}
+
 // Street names, compared without case, accents, dots or their usual
 // abbreviations ("Fort St." = "fort street").
 const SHORT = {
@@ -66,7 +81,7 @@ export function addressMatches(features, { number, street, prefix = false }) {
   const byStreet = new Map(); // street -> its features
   for (const f of features) {
     const p = f.properties || {};
-    if (String(p["addr:housenumber"] || "").toLowerCase().replace(/\s+/g, "") !== number || !p["addr:street"] || !f.geometry) continue;
+    if (!houseNumbers(p["addr:housenumber"]).includes(number) || !p["addr:street"] || !f.geometry) continue;
     if (fits(p["addr:street"])) byStreet.set(p["addr:street"], [...(byStreet.get(p["addr:street"]) || []), f]);
   }
   // On one street, a town tells places apart; one without a town is the
@@ -83,7 +98,9 @@ export function addressMatches(features, { number, street, prefix = false }) {
   return places.map(({ f, town }) => {
     const p = f.properties;
     const [lng, lat] = middle(f.geometry);
-    return { label: `${p["addr:housenumber"]} ${p["addr:street"]}${showTown && town ? `, ${town}` : ""}`, lng: round6(lng), lat: round6(lat) };
+    // The number asked for, as OSM writes it (one of a list: "404,406,408").
+    const n = String(p["addr:housenumber"]).split(/\s*[,;]\s*/).find((x) => x.toLowerCase().replace(/\s+/g, "") === number) || number.toUpperCase();
+    return { label: `${n} ${p["addr:street"]}${showTown && town ? `, ${town}` : ""}`, lng: round6(lng), lat: round6(lat) };
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
 
@@ -136,6 +153,43 @@ export function pinRename(text, pins = []) {
   if (!which) return null;
   const label = m[2].trim().replace(/^(["“'‘])(.*)["”'’]$/, "$2");
   return { ...which, indexes: which.indexes.slice(0, 1), label };
+}
+
+// "pin kaufman lofts": a pin verb, then a name to look up in the area.
+const PIN_NAME = new RegExp(String.raw`^(?:${PIN_VERB})\s+(?:the\s+)?(.+?)\s*[.!]?$`, "i");
+/** The name in "pin <a name>", or null (an address, or not a pin). */
+export function pinNameIn(text) {
+  const m = PIN_NAME.exec(String(text).trim());
+  return m && !parseAddress(text) ? m[1] : null;
+}
+
+/**
+ * Pins for the features found by a name: one per place. Features of the same
+ * brand, or else name, within about 300 m are one place (a building and its
+ * grounds; a Walmart, its pharmacy and its garden centre). The pin goes on the
+ * place's most exact feature and is named after the one with an address, else
+ * the shortest name; the address helps choose between places.
+ * @returns {{label: string, lng: number, lat: number, offer: string}[]}
+ */
+export function namedPins(features) {
+  const near = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos((a[1] * Math.PI) / 180), a[1] - b[1]) < 0.0027;
+  const size = (g) => { if (g.type === "Point") return 0; let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity; const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk)); walk(g.coordinates); return (e - w) * (n - s); };
+  const places = [];
+  // Points first, then the smallest areas: a place's pin goes on its most exact feature.
+  for (const f of [...features].filter((f) => f.geometry).sort((a, b) => size(a.geometry) - size(b.geometry))) {
+    const p = f.properties || {};
+    const key = p.brand || p.name;
+    const at = middle(f.geometry);
+    const one = { name: p.name || p.brand, addr: pinLabelFor({ ...p, name: "" }) };
+    const same = places.find((x) => x.key === key && near(x.at, at));
+    if (same) same.parts.push(one);
+    else places.push({ key, at, parts: [one] });
+  }
+  return places.map(({ at, parts }) => {
+    const named = parts.find((x) => x.addr && x.name) || [...parts].sort((a, b) => a.name.length - b.name.length)[0];
+    const addr = named.addr || parts.find((x) => x.addr)?.addr || "";
+    return { label: named.name, lng: round6(at[0]), lat: round6(at[1]), offer: addr ? `${named.name}, ${addr}` : named.name };
+  }).sort((a, b) => a.offer.localeCompare(b.offer));
 }
 
 /** A label for a pin dropped on a feature: its address, else its name, else "". */

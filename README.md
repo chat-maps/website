@@ -60,10 +60,11 @@ open it in a browser. Run tests with `npm test`.
   below); the session in localStorage is one, and so is a share link
   (`#map=1.…`, the map compressed into the URL).
 - `js/pins.js`: pins, for places you're weighing up: "pin 35 Dekay St" (the
-  address is found in the OSM data itself, `addr:*` tags) or "Pin here" in
-  the right-click popup; each has a label and a note. Typing an address
-  suggests matching ones in the area; "remove pin 2" or "remove 35 dekay"
-  takes one off.
+  address is found in the OSM data itself, `addr:*` tags), "pin kaufman
+  lofts" (by name) or "Pin here" in the right-click popup. While there are
+  pins, a panel right of the map lists them, with their names and notes to
+  edit. Typing an address suggests matching ones in the area; "remove pin 2",
+  "remove 35 dekay" and "rename pin 2 to …" work in the chat.
 
 ## Saved maps
 

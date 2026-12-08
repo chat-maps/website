@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAddress, addressPrefix, streetKey, addressMatches, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, featureToLayer } from "../js/spec.js";
 import { interpret } from "../js/interpret.js";
@@ -215,4 +215,59 @@ test("chat: rename a pin", async () => {
   assert.deepEqual(changes.notes, ["renamed pin 1 (35 Dekay Street) to “Brenden's house”"]);
   assert.equal(spec.pins[0].label, "Brenden's house");
   assert.deepEqual((await chat("remove brendens house", spec)).changes.notes, ["removed pin 1: Brenden's house"]);
+});
+
+test("house numbers: one, a list, a range", () => {
+  assert.deepEqual(houseNumbers("35"), ["35"]);
+  assert.deepEqual(houseNumbers("12B"), ["12b"]);
+  assert.deepEqual(houseNumbers("404,406,408"), ["404", "406", "408"]);
+  assert.deepEqual(houseNumbers("404; 406"), ["404", "406"]);
+  assert.deepEqual(houseNumbers("404-408"), ["404", "405", "406", "407", "408"]);
+  assert.deepEqual(houseNumbers("1-9999"), ["1-9999"]); // not a range anyone means
+});
+
+test("an address in a list of numbers is found, and named by the number asked", () => {
+  const fs = [place("Polygon", box(-80.49, 43.45), { "addr:housenumber": "404,406,408", "addr:street": "King Street East" })];
+  assert.deepEqual(addressMatches(fs, { number: "406", street: "king st e" }).map((m) => m.label), ["406 King Street East"]);
+});
+
+test("pinning a name", () => {
+  assert.equal(pinNameIn("pin kaufman lofts"), "kaufman lofts");
+  assert.equal(pinNameIn("drop a pin at the Kaufman Lofts"), "Kaufman Lofts");
+  assert.equal(pinNameIn("pin 35 Dekay St"), null); // an address
+  assert.equal(pinNameIn("show kaufman lofts"), null); // a layer, not a pin
+});
+
+test("named pins: one per place; same name nearby is one place, at its most exact feature", () => {
+  const lofts = [
+    place("Polygon", [[[-80.50, 43.45], [-80.497, 43.45], [-80.497, 43.453], [-80.50, 43.453], [-80.50, 43.45]]], { landuse: "residential", name: "Kaufman Lofts" }),
+    place("Polygon", box(-80.499, 43.451), { building: "industrial", name: "Kaufman Lofts" }),
+  ];
+  assert.deepEqual(namedPins(lofts), [{ label: "Kaufman Lofts", lng: -80.4985, lat: 43.4515, offer: "Kaufman Lofts" }]);
+  const walmarts = [
+    place("Point", [-80.45, 43.42], { name: "Walmart", "addr:housenumber": "2960", "addr:street": "Kingsway Drive" }),
+    place("Point", [-80.55, 43.48], { name: "Walmart", "addr:housenumber": "335", "addr:street": "Farmers Market Road" }),
+  ];
+  assert.deepEqual(namedPins(walmarts).map((p) => [p.label, p.offer]), [["Walmart", "Walmart, 2960 Kingsway Drive"], ["Walmart", "Walmart, 335 Farmers Market Road"]]);
+  // A store's pharmacy and garden centre (same brand, other names, close by): one place.
+  const store = [
+    place("Polygon", box(-80.45, 43.42), { shop: "supermarket", brand: "Walmart", name: "Walmart Supercentre", "addr:housenumber": "1400", "addr:street": "Ottawa Street South" }),
+    place("Point", [-80.4497, 43.4203], { amenity: "pharmacy", brand: "Walmart", name: "Walmart Pharmacy" }),
+    place("Point", [-80.4502, 43.4199], { shop: "garden_centre", brand: "Walmart", name: "Walmart Garden Centre" }),
+  ];
+  assert.deepEqual(namedPins(store).map((p) => p.offer), ["Walmart Supercentre, 1400 Ottawa Street South"]);
+});
+
+test("chat: pin a place by name", async () => {
+  const LOFTS = { tags: { building: "industrial", name: "Kaufman Lofts" }, types: "nwr", count: 1, features: [place("Point", [-80.4985, 43.4515], { building: "industrial", name: "Kaufman Lofts" })] };
+  const spec = emptySpec();
+  const asked = [];
+  const lookup = async (name) => (asked.push(name), /kaufman/i.test(name) ? LOFTS : null);
+  const out = await interpret({ catalog, spec, text: "pin kaufman lofts", fetch: noPlaces, lookup });
+  assert.deepEqual(spec.pins, [{ lng: -80.4985, lat: 43.4515, label: "Kaufman Lofts", note: "" }]);
+  assert.deepEqual(out.changes.notes, ["pinned 1: Kaufman Lofts"]);
+  assert.equal(spec.layers.length, 0);
+  assert.ok(!JSON.stringify(out.reply).includes("features")); // the log stays small
+  const none = await interpret({ catalog, spec, text: "pin zellers", fetch: noPlaces, lookup });
+  assert.deepEqual(none.changes.notes, ["couldn't find “zellers” in the area"]);
 });

@@ -4,6 +4,7 @@
 import { openGob, matchTags, DEFAULT_GOB_URL, GobChangedError } from "./gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { loadTransit, matchRoute, middayWait, annotateRoutes } from "./transit.js";
+import { houseNumbers } from "./pins.js";
 
 let gobPromise = null;
 const store = cacheStore();
@@ -129,15 +130,16 @@ export async function findNamed(name, bbox, { keep = () => true, signal } = {}) 
   // A brand they all share: by brand, so every one of its places shows.
   const brands = new Set(group.map((f) => f.properties.brand));
   const [brand] = brands;
-  if (brands.size === 1 && says(brand)) return { tags: { ...JSON.parse(key), brand }, types, count: group.length };
+  // `features`: every match, of any kind (to pin one: js/pins.js namedPins).
+  if (brands.size === 1 && says(brand)) return { tags: { ...JSON.parse(key), brand }, types, count: group.length, features: hits };
   const names = [...new Set(group.map((f) => f.properties.name).filter(Boolean))].sort();
-  return { tags: { ...JSON.parse(key), name: names.length === 1 ? names[0] : names }, types, count: group.length };
+  return { tags: { ...JSON.parse(key), name: names.length === 1 ? names[0] : names }, types, count: group.length, features: hits };
 }
 
 /** Features in the box with house number `number` ("35", "12b"), to find an address (js/pins.js). */
 export async function findAddress(number, bbox, { keep = () => true, signal } = {}) {
   await checkSize(bbox, "This area");
-  const filter = (tags) => tags["addr:housenumber"] !== undefined && String(tags["addr:housenumber"]).toLowerCase().replace(/\s+/g, "") === number;
+  const filter = (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number);
   const { features } = await (await getGob()).query({ bbox, filter, signal });
   return features.filter(keep);
 }

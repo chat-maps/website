@@ -273,7 +273,8 @@ function showTags(e, pin) {
   const pi = pinIndexAt(e.point);
   if (pi >= 0) {
     map.getCanvas().style.cursor = "pointer";
-    if (!tagPinned || pin) { highlight(null); showPin(pi, pin); }
+    if (!tagPinned || pin) { highlight(null); showPin(pi); }
+    if (pin) focusPinCard(pi);
     return;
   }
   const f = featureAt(e.point);
@@ -328,26 +329,60 @@ function pinIndexAt(point) {
 // A note's links, clickable.
 const linkify = (s) => escapeHTML(s).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
-// Hovered: its name and note. Pinned (clicked): an editor for them.
-function showPin(i, pinned) {
+// Hovered on the map: its name and note (links clickable).
+function showPin(i) {
   const p = state.spec.pins[i];
-  tagPinned = pinned;
-  tagPopup.setLngLat([p.lng, p.lat]);
-  if (pinned) tagPopup.setDOMContent(pinEditor(i));
-  else tagPopup.setHTML(`<div class="pin-view"><div class="pin-head"><span class="pin-n">${i + 1}</span><strong>${escapeHTML(pinName(p, i))}</strong></div>${p.note ? `<div class="pin-note">${linkify(p.note)}</div>` : ""}<div class="muted">Click to edit</div></div>`);
-  tagPopup.addTo(map);
+  tagPinned = false;
+  tagPopup.setLngLat([p.lng, p.lat])
+    .setHTML(`<div class="pin-view"><div class="pin-head"><span class="pin-n">${i + 1}</span><strong>${escapeHTML(pinName(p, i))}</strong></div>${p.note ? `<div class="pin-note">${linkify(p.note)}</div>` : ""}<div class="muted">Click to edit</div></div>`)
+    .addTo(map);
 }
 
-function pinEditor(i) {
-  const p = state.spec.pins[i];
-  const changed = () => { saver.schedule(); renderPins(); renderLegend(); };
-  const box = el("div", { class: "pin-edit" },
+// The pins panel, right of the map while there are pins: a card per pin,
+// its name and note edited in place (saved as you type; not undo-able, as
+// undo by keystroke would bury the map's other changes).
+function renderPinbar() {
+  const pins = state.spec.pins || [];
+  const bar = $("#pinbar");
+  if (bar.hidden !== !pins.length) {
+    bar.hidden = !pins.length;
+    document.body.classList.toggle("has-pins", pins.length > 0);
+    map.resize();
+  }
+  // Typing in a card: the change came from there, and rebuilding would lose the caret.
+  if (bar.contains(document.activeElement)) return;
+  $("#pincards").replaceChildren(...pins.map(pinCard));
+}
+
+function pinCard(p, i) {
+  const links = el("div", { class: "pin-links" });
+  const showLinks = () => links.replaceChildren(...(p.note.match(/https?:\/\/[^\s]+/g) || []).map((u) => el("a", { href: u, target: "_blank", rel: "noopener" }, u.replace(/^https?:\/\/(www\.)?/, ""))));
+  const grow = (t) => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
+  const changed = () => { saver.schedule(); renderPins(); };
+  const note = el("textarea", {
+    class: "pin-note", rows: 2, placeholder: "Notes: price, bedrooms, a link…", "aria-label": `Notes for pin ${i + 1}`,
+    oninput: (e) => { p.note = e.target.value; grow(e.target); showLinks(); changed(); },
+  }, p.note || "");
+  showLinks();
+  requestAnimationFrame(() => grow(note));
+  return el("li", { class: "pincard", "data-i": i },
     el("div", { class: "pin-head" },
-      el("span", { class: "pin-n" }, String(i + 1)),
-      el("input", { class: "pin-label", value: p.label, placeholder: `Pin ${i + 1}`, "aria-label": "Pin name", oninput: (e) => { p.label = e.target.value; changed(); } })),
-    el("textarea", { class: "pin-note", rows: 3, placeholder: "Notes: price, bedrooms, a link…", "aria-label": "Pin notes", oninput: (e) => { p.note = e.target.value; changed(); } }, p.note || ""),
-    el("div", { class: "pin-tools" }, el("button", { class: "small", onclick: () => deletePin(i) }, "Delete pin")));
-  return box;
+      el("button", { class: "pin-n", title: "Show on the map", onclick: () => { map.easeTo({ center: [p.lng, p.lat] }); showPin(i); } }, String(i + 1)),
+      el("input", { class: "pin-label", value: p.label, placeholder: `Pin ${i + 1}`, "aria-label": `Name of pin ${i + 1}`, oninput: (e) => { p.label = e.target.value; changed(); } }),
+      el("button", { class: "icon", title: "Delete this pin (undo-able)", onclick: () => deletePin(i) }, "✕")),
+    note,
+    links);
+}
+
+// A pin clicked on the map: its card, ready for a note.
+function focusPinCard(i) {
+  const card = $(`#pincards li[data-i="${i}"]`);
+  if (!card) return;
+  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  card.classList.remove("flash");
+  void card.offsetWidth; // restart the animation
+  card.classList.add("flash");
+  card.querySelector(".pin-note").focus();
 }
 
 // Pin a place (from the chat or the right-click popup): undo-able.
@@ -367,16 +402,18 @@ function deletePin(i) {
   const [p] = state.spec.pins.splice(i, 1);
   state.history = [...state.history.slice(-29), { spec: before, text: `delete pin ${i + 1}` }];
   logEvent("app", `deleted pin ${i + 1}: ${p.label}`);
+  document.activeElement?.blur(); // so the pins panel is rebuilt
   tagPopup.remove();
   tagPinned = false;
   renderPanel();
   renderPins();
 }
 
-// Buttons for the places an address could be ("35 Main St" in two towns).
+// Buttons for the places an address or name could be ("35 Main St" in two
+// towns, "pin walmart").
 function offerPins(choices, text) {
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
-    choices.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addPin(c, `${text} → ${c.label}`); } }, c.label))));
+    choices.map(({ offer, ...pin }) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addPin(pin, `${text} → ${offer || pin.label}`); } }, offer || pin.label))));
   $("#log").append(box);
   $("#log").scrollTop = $("#log").scrollHeight;
 }
@@ -970,6 +1007,7 @@ function renderPanel() {
   renderArea();
   renderLegend();
   renderEditor();
+  renderPinbar();
   $("#examples").hidden = spec.layers.length > 0 || state.busy;
   $("#specjson").value = JSON.stringify(spec, null, 1);
 }
@@ -1119,15 +1157,6 @@ function renderLegend() {
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }
-  (state.spec.pins || []).forEach((p, i) => rows.push(el("li", {
-    class: "layer pin",
-    title: `${pinName(p, i)}${p.note ? `: ${p.note}` : ""} (click to show and edit)`,
-    onclick: () => { map.easeTo({ center: [p.lng, p.lat] }); showPin(i, true); },
-  },
-    el("span", { class: "swatch" }, el("span", { class: "pin-n" }, String(i + 1))),
-    el("span", { class: "name" }, pinName(p, i)),
-    el("span", { class: "tools" }, el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deletePin(i); } }, "✕")),
-  )));
   $("#legendrows").replaceChildren(...rows);
 }
 

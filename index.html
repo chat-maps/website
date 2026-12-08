@@ -80,6 +80,12 @@
     <!-- Click a layer on the legend to edit it here. -->
     <div id="layeredit" class="layer-popover" role="dialog" aria-label="Edit layer" hidden></div>
   </main>
+
+  <!-- The pins and their notes, while the map has any (js/pins.js). -->
+  <aside id="pinbar" aria-label="Pins" hidden>
+    <header class="bar"><strong>Pins</strong><span class="spacer"></span><span class="muted">notes save as you type</span></header>
+    <ol id="pincards"></ol>
+  </aside>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

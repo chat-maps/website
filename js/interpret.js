@@ -7,7 +7,7 @@ import { findPlaces, spotPlaces } from "./places.js";
 import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
-import { parseAddress, addressMatches, pinRemoval, pinRename } from "./pins.js";
+import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPins } from "./pins.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -28,9 +28,13 @@ import { parseAddress, addressMatches, pinRemoval, pinRename } from "./pins.js";
 export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress }) {
   const spotted = await spotPlaces(text, { near, fetch });
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
-  // "pin 35 Dekay St" is an address to pin, whatever else its words could be.
+  // "pin 35 Dekay St" is an address to pin, and "pin kaufman lofts" a name
+  // to pin, whatever else their words could be.
   const address = parseAddress(text);
-  let parsed = address?.explicit ? null : parseRequest(catalog, spec, text, spotted);
+  const pinWanted = pinNameIn(text);
+  let parsed = address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
+  // A layer needs a name lookup's tags, not the features it found.
+  const forLayer = (found) => found && (({ features, ...rest }) => rest)(found);
   // Places become place-index entries (the spotted ones as they are); with
   // none found, the area is the map view.
   let missingPlaces = [];
@@ -51,21 +55,22 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
       applyActions(catalog, spec, { area, actions: [] }, text);
       await setPlaces();
     }
-    // "walmarts": the places are named "Walmart".
-    const found = await lookup(name, spec);
-    return found || !/[a-z]s$/i.test(name) ? found : lookup(name.replace(/['’]?s$/i, ""), spec);
+    return lookup(name, spec);
   };
   // Maybe a name ("burger king"): if features in the area have it, show those.
   if (parsed?.alsoName) {
     const { name, color, area } = parsed.alsoName;
     const found = await findName(name, area);
-    if (found) parsed = { area, actions: [{ op: "add", what: name, found, color }] };
+    if (found) parsed = { area, actions: [{ op: "add", what: name, found: forLayer(found), color }] };
     else delete parsed.alsoName;
   }
   if (parsed?.lookup) {
     const { name, color } = parsed.lookup;
-    const found = await findName(name, parsed.area);
-    if (found) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found, color }] };
+    // Words the parser doesn't know, in the plural ("walmarts"): the places
+    // are named in the singular. (Not for known things tried as a name,
+    // "grocery stores", which would find "… Grocery Store".)
+    const found = (await findName(name, parsed.area)) || (/[a-z]s$/i.test(name) ? await lookup(name.replace(/['’]?s$/i, ""), spec) : null);
+    if (found) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found: forLayer(found), color }] };
     else if (placesSet) { parsed = { area: parsed.area, actions: [] }; notFound = name; }
     else parsed = null;
   }
@@ -93,6 +98,15 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
       else pinNote = `couldn't find ${asked} ${address.place ? `in ${where.name}` : "in the area"}`;
     }
   }
+  // A name to pin ("pin kaufman lofts"): looked up in the area like "show …".
+  if (pinWanted && lookup) {
+    parsed = { area: [], actions: [] };
+    const found = (await lookup(pinWanted, spec)) || (/[a-z]s$/i.test(pinWanted) ? await lookup(pinWanted.replace(/['’]?s$/i, ""), spec) : null);
+    const choices = namedPins(found?.features || []);
+    if (choices.length === 1) parsed.actions.push({ op: "pin", pin: (({ offer, ...pin }) => pin)(choices[0]) });
+    else if (choices.length) pinChoices = choices;
+    else pinNote = `couldn't find “${pinWanted}” in the area`;
+  }
   const reply = parsed || { area: [], actions: [] };
   const changes = applyActions(catalog, spec, reply, text);
   changes.missingPlaces = missingPlaces;
@@ -104,7 +118,8 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   }
   if (notFound) changes.notes.push(`nothing called “${notFound}” in the area`);
   if (pinNote) changes.notes.push(pinNote);
-  if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${address.number} ${address.street}”: which one?`);
+  if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${pinWanted || `${address.number} ${address.street}`}”: which one?${pinChoices.length > 8 ? " (the first 8)" : ""}`);
+  pinChoices = pinChoices.slice(0, 8);
   return { reply, changes, pinChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text) };
 }
 
