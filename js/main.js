@@ -975,7 +975,7 @@ async function onSend() {
     const before = structuredClone(state.spec);
     const { changes: ch, by, reply, suggestions, pinChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, near: map.getCenter().toArray() });
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
-    logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.name)).join(", ") || "nothing"}`);
+    logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
     if (by === "nobody") return offerSuggestions(text, suggestions);
     if (ch.missingPlaces.length) {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
@@ -1001,11 +1001,22 @@ async function onSend() {
 // Buttons for the catalog concepts the message's words point to.
 function offerSuggestions(text, concepts) {
   if (concepts[0]?.remove) return offerRemovals(text, concepts);
+  if (concepts[0]?.edit) return offerEdits(concepts);
   say("sys", concepts.length ? "I didn't understand that. Did you mean:" : "I didn't understand that. Try naming what to show (“parks”, “bus routes”), or a change (“make the parks green”).");
   if (!concepts.length) return;
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
     concepts.map((c) => el("button", { title: formatTags(c.tags, 6), onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); state.offered = null; addConcept([c], text); } }, c.name))));
   state.offered = { text, items: concepts, box };
+  $("#log").append(box);
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+
+// A change to a layer not understood ("make the ski lifts darker"): buttons
+// that open the layers' settings, to make it there.
+function offerEdits(layers) {
+  say("sys", "I didn't understand that. You can change a layer in its settings:");
+  const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
+    layers.map((c) => el("button", { onclick: () => { state.editing = c.edit; renderPanel(); } }, `Edit ${c.name}`))));
   $("#log").append(box);
   $("#log").scrollTop = $("#log").scrollHeight;
 }

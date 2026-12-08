@@ -145,10 +145,14 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
  * concepts its words point to, best first. Words that ask for nothing (show,
  * please) don't count. A removal ("remove the thingies") offers instead the
  * map's layers to remove ({ remove: layer id, name }): those its words point
- * to, else every layer.
+ * to, else every layer. Other messages that name a layer on the map ("make
+ * the ski lifts darker") offer that layer's settings ({ edit: layer id, name }),
+ * not concepts to add.
  */
 export function suggest(catalog, text, spec = null, limit = 4) {
   if (spec && isRemoval(text)) return removable(spec, text);
+  const named = spec ? layersNamed(spec, text) : [];
+  if (named.length) return named.map((l) => ({ edit: l.id, name: layerName(l) }));
   const words = tokenize(text).filter((w) => !ASKING.has(w) && !GENERIC.has(w) && !resolveColor(w));
   if (!words.length) return [];
   const { results } = search(catalog, words.join(" "), "", 12);
@@ -167,14 +171,25 @@ export function suggest(catalog, text, spec = null, limit = 4) {
 const REMOVING = /^\s*(?:(?:please|pls|can you|could you)\s+)*(?:remove|delete|drop|hide|clear|get rid of|take (?:off|away|out)|lose|ditch|no more)\b/i;
 const isRemoval = (text) => REMOVING.test(text);
 
-function removable(spec, text) {
+const layerName = (l) => l.label || l.conceptName || l.id;
+
+// The map's layers the message's words point to (its name, its kind, its
+// tags' values), most words first.
+function layersNamed(spec, text) {
   const words = new Set(tokenize(text.replace(REMOVING, "")).filter((w) => !ASKING.has(w)));
-  const scored = spec.layers.map((l) => {
-    const said = new Set(tokenize([l.label, l.conceptName, ...Object.values(l.tags || {}).flat().filter((v) => v !== "*").map((v) => String(v).replace(/_/g, " "))].join(" ")));
-    return { l, s: [...words].filter((w) => said.has(w)).length };
-  });
-  const hits = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
-  return (hits.length ? hits : scored).map(({ l }) => ({ remove: l.id, name: l.label || l.conceptName || l.id }));
+  return spec.layers
+    .map((l) => {
+      const said = new Set(tokenize([l.label, l.conceptName, ...Object.values(l.tags || {}).flat().filter((v) => v !== "*").map((v) => String(v).replace(/_/g, " "))].join(" ")));
+      return { l, s: [...words].filter((w) => said.has(w)).length };
+    })
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.l);
+}
+
+function removable(spec, text) {
+  const hits = layersNamed(spec, text);
+  return (hits.length ? hits : spec.layers).map((l) => ({ remove: l.id, name: layerName(l) }));
 }
 
 const MOVE_TO = /^(?:please\s+|can you\s+|could you\s+)*(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))\s+(.+?)[\s.!?]*$/i;

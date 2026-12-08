@@ -237,3 +237,15 @@ test("dashed and solid lines, for a layer on the map or a new one", () => {
   applyActions(catalog, spec, parseRequest(catalog, spec, "dashed bike lanes"), "dashed bike lanes");
   assert.equal(spec.layers.at(-1).style.dash, true);
 });
+
+test("a change not understood to a layer on the map offers its settings, not concepts to add", async () => {
+  const { suggest } = await import("../js/interpret.js");
+  const spec = emptySpec();
+  for (const t of ["add ski lifts", "add transit"]) applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
+  const [lifts, transit] = spec.layers;
+  assert.equal(parseRequest(catalog, spec, "make ski lifts darker"), null);
+  assert.deepEqual(suggest(catalog, "make ski lifts darker", spec), [{ edit: lifts.id, name: "ski lifts" }]);
+  assert.deepEqual(suggest(catalog, "make the transit faded", spec), [{ edit: transit.id, name: "transit" }]);
+  // Naming nothing on the map: concepts, as before.
+  assert.ok(suggest(catalog, "show sushi places", spec).every((c) => !c.edit));
+});
