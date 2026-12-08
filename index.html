@@ -81,6 +81,17 @@
     </div>
     <!-- Click a layer on the legend to edit it here. -->
     <div id="layeredit" class="layer-popover" role="dialog" aria-label="Edit layer" hidden></div>
+    <dialog id="picture" aria-label="Exported picture">
+      <div class="picture-bar">
+        <button data-act="open" class="primary">Open in new tab</button>
+        <button data-act="download">Download</button>
+        <button data-act="copy">Copy</button>
+        <span class="note muted"></span>
+        <span class="spacer"></span>
+        <button data-act="close" aria-label="Close">✕</button>
+      </div>
+      <div class="picture-frame"><img alt="" /></div>
+    </dialog>
   </main>
 
   <!-- The pins and their notes, while the map has any (js/pins.js). -->

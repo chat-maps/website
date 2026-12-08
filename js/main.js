@@ -13,7 +13,7 @@ import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, empty
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
-import { buildSVG, swatchSVG, layerKind, swatchColors } from "./svg.js";
+import { buildSVG, legendSize, swatchSVG, layerKind, swatchColors } from "./svg.js";
 import { FREQ_CLASSES, freqClassesIn, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
@@ -1260,17 +1260,64 @@ function download(name, text, type) {
 }
 const slug = () => state.spec.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "map";
 
+const pictureTitle = () => (state.spec.title === emptySpec().title ? "" : state.spec.title);
+const pictureSubtitle = () => state.spec.places.filter((p) => typeof p !== "string").map((p) => p.name).join(" · ");
+const pictureLayers = () => state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) }));
+
+/**
+ * Which part of the view the exported picture shows, in CSS px of the map:
+ * all of it, or with places, their area plus a margin, widened where the
+ * view has room to put the legend beside the area (legendRight: on the
+ * right) rather than over it. Its bounds are the lng/lat box of that part.
+ */
+function pictureFrame() {
+  const c = map.getContainer();
+  const W = c.clientWidth, H = c.clientHeight;
+  const frame = (x0, y0, x1, y1, legendRight = false) => {
+    const sw = map.unproject([x0, y1]), ne = map.unproject([x1, y0]);
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, bounds: [sw.lng, sw.lat, ne.lng, ne.lat], legendRight };
+  };
+  const area = areaGeometry();
+  if (!area || map.getBearing() || map.getPitch()) return frame(0, 0, W, H);
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (co) => (typeof co[0] === "number" ? ((w = Math.min(w, co[0])), (e = Math.max(e, co[0])), (s = Math.min(s, co[1])), (n = Math.max(n, co[1]))) : co.forEach(walk));
+  area.forEach((g) => walk(g.coordinates));
+  const nw = map.project([w, n]), se = map.project([e, s]);
+  let [bx0, by0, bx1, by1] = [nw.x, nw.y, se.x, se.y];
+  // Pins and their labels (to the right of the pin, bold 12px) too.
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = "700 12px sans-serif";
+  state.spec.pins.forEach((pin, i) => {
+    const pt = map.project([pin.lng, pin.lat]);
+    if (pt.x < 0 || pt.y < 0 || pt.x > W || pt.y > H) return;
+    bx0 = Math.min(bx0, pt.x - 10); by0 = Math.min(by0, pt.y - 10); by1 = Math.max(by1, pt.y + 10);
+    bx1 = Math.max(bx1, pt.x + 14 + measure.measureText(pinName(pin, i)).width);
+  });
+  const PAD = 24;
+  let x0 = Math.max(0, Math.floor(bx0 - PAD)), y0 = Math.max(0, Math.floor(by0 - PAD));
+  let x1 = Math.min(W, Math.ceil(bx1 + PAD)), y1 = Math.min(H, Math.ceil(by1 + PAD));
+  if (x1 - x0 < 100 || y1 - y0 < 100) return frame(0, 0, W, H);
+  // Room for the legend beside the area, on whichever side has more.
+  const L = legendSize({ title: pictureTitle(), subtitle: pictureSubtitle(), layers: pictureLayers().filter((l) => l.style.visible), pins: state.spec.pins });
+  const right = W - x1 >= x0;
+  let legendRight = false;
+  if (right && W - x1 >= L.w) (x1 += L.w), (legendRight = true);
+  else if (!right && x0 >= L.w) x0 -= L.w;
+  if (y1 - y0 < L.h) y1 = Math.min(H, y0 + L.h);
+  return frame(x0, y0, x1, y1, legendRight);
+}
+
 // The map's layers, legend, pins and credits as SVG, at the map's size.
 function currentSVG(opts = {}) {
   const b = map.getBounds();
   const c = map.getContainer();
   return buildSVG({
-    title: state.spec.title === emptySpec().title ? "" : state.spec.title,
-    subtitle: state.spec.places.filter((p) => typeof p !== "string").map((p) => p.name).join(" · "),
+    title: pictureTitle(),
+    subtitle: pictureSubtitle(),
     bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
     width: c.clientWidth,
     height: c.clientHeight,
-    layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })),
+    layers: pictureLayers(),
     pins: state.spec.pins,
     area: areaGeometry(),
     scrimOpacity: SCRIM_OPACITY,
@@ -1313,48 +1360,79 @@ const loadImage = async (src) => {
 
 // The map as a PNG at twice its size, layered as on screen: the basemap's
 // ground, our features, the basemap's labels, then our labels, pins, legend
-// and credits (drawn as SVG). Opened in a new tab (to view, copy or save);
-// downloaded if the browser blocks the tab.
+// and credits (drawn as SVG). Made here, with a progress bar (a background
+// tab would stall the map's drawing), then shown in a preview to open,
+// download or copy.
 async function exportPNG() {
-  const tab = window.open("", "_blank"); // now, while the click allows it
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const f = pictureFrame();
   // The scrim and area outline come with the basemap's ground.
-  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors" };
+  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", bounds: f.bounds, width: f.w, height: f.h, legendRight: f.legendRight };
   const svgImage = async (only) => {
     const url = URL.createObjectURL(new Blob([currentSVG({ ...opts, only })], { type: "image/svg+xml" }));
     try { return await loadImage(url); } finally { URL.revokeObjectURL(url); }
   };
+  const step = (fraction, detail) => setBusy(true, "Making the picture", { fraction, detail });
   try {
     const scale = 2;
+    step(0, "drawing the layers…");
     const features = await svgImage("features");
-    const { naturalWidth: w, naturalHeight: h } = features;
-    const layers = [await loadImage(await basemapSnapshot(scale, false)), features, await loadImage(await basemapSnapshot(scale, true)), await svgImage("overlay")];
+    step(0.2, "drawing the basemap…");
+    const ground = await loadImage(await basemapSnapshot(scale, false));
+    step(0.55, "drawing the basemap's labels…");
+    const labels = await loadImage(await basemapSnapshot(scale, true));
+    step(0.85, "putting it together…");
+    const overlay = await svgImage("overlay");
     const canvas = document.createElement("canvas");
-    canvas.width = w * scale;
-    canvas.height = h * scale;
+    canvas.width = f.w * scale;
+    canvas.height = f.h * scale;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#f7f5f0";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (const img of layers) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
-    const pngUrl = URL.createObjectURL(png);
-    if (tab) {
-      tab.document.title = `${slug()}.png`;
-      tab.document.body.style.cssText = "margin:0;background:#e5e5e2;display:grid;place-items:center;min-height:100vh";
-      const shown = tab.document.createElement("img");
-      shown.src = pngUrl;
-      shown.alt = state.spec.title || "map";
-      shown.style.cssText = `max-width:100%;width:${w}px;box-shadow:0 2px 12px rgba(0,0,0,.2)`;
-      tab.document.body.append(shown);
-    } else {
-      const a = el("a", { href: pngUrl, download: `${slug()}.png` });
-      a.click();
+    // The basemap snapshots are of the whole view: their part in the frame.
+    const part = [f.x * scale, f.y * scale, f.w * scale, f.h * scale];
+    for (const [img, cut] of [[ground, true], [features], [labels, true], [overlay]]) {
+      if (cut) ctx.drawImage(img, ...part, 0, 0, canvas.width, canvas.height);
+      else ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     }
+    const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
     logEvent("app", `exported PNG ${canvas.width}×${canvas.height}`);
+    setBusy(false);
+    showPicture(png, f.w);
   } catch (err) {
-    tab?.close();
+    setBusy(false);
     say("sys", `Couldn't make the PNG: ${err.message}`);
     logEvent("error", `PNG export: ${err.stack || err.message}`);
   }
+}
+
+// The exported picture over the app, to open in a new tab, download or copy.
+function showPicture(png, width) {
+  const dlg = $("#picture");
+  const url = URL.createObjectURL(png);
+  const name = `${slug()}.png`;
+  const img = dlg.querySelector("img");
+  img.src = url;
+  img.alt = pictureTitle() || "map";
+  img.style.width = `${width}px`;
+  const note = dlg.querySelector(".note");
+  note.textContent = "";
+  dlg.querySelector("[data-act=open]").onclick = () => window.open(url, "_blank");
+  dlg.querySelector("[data-act=download]").onclick = () => el("a", { href: url, download: name }).click();
+  const copy = dlg.querySelector("[data-act=copy]");
+  copy.hidden = !(navigator.clipboard?.write && window.ClipboardItem);
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      note.textContent = "Copied.";
+    } catch (err) {
+      note.textContent = `Couldn't copy: ${err.message}`;
+    }
+  };
+  dlg.querySelector("[data-act=close]").onclick = () => dlg.close();
+  dlg.onclose = () => URL.revokeObjectURL(url);
+  dlg.onclick = (e) => e.target === dlg && dlg.close(); // a click outside the picture
+  dlg.showModal();
 }
 
 function exportGeoJSON() {

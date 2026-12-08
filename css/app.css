@@ -30,6 +30,12 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 .menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; background: #fff; border: 1px solid #d6d6d2; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); padding: 4px; display: flex; flex-direction: column; min-width: 170px; }
 .menu-list[hidden] { display: none; }
 .menu-list button { border: 0; text-align: left; border-radius: 5px; white-space: nowrap; }
+#picture { padding: 0; border: 0; border-radius: 10px; max-width: min(96vw, 1400px); max-height: 94vh; background: var(--bg); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+#picture[open] { display: flex; flex-direction: column; }
+#picture::backdrop { background: rgba(20, 20, 18, 0.55); }
+.picture-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.picture-frame { overflow: auto; padding: 12px; min-height: 0; }
+.picture-frame img { display: block; max-width: 100%; height: auto; margin: 0 auto; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15); }
 .menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 
 /* the area, in the legend under the title */

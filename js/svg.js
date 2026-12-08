@@ -109,7 +109,24 @@ export function swatchSVG(kind, style, colors = []) {
 
 // The legend, top left: the title, then a row per visible layer (and one per
 // frequency class, under a layer shaded by frequency).
-function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = []) {
+// A text's width in px: measured where there's a canvas (the browser, which
+// also draws the exported picture), else estimated from its length.
+let measureCtx;
+function textWidth(text, size, bold, perChar) {
+  if (measureCtx === undefined) {
+    try {
+      const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(1, 1) : typeof document !== "undefined" ? document.createElement("canvas") : null;
+      measureCtx = c?.getContext("2d") || null;
+    } catch {
+      measureCtx = null;
+    }
+  }
+  if (!measureCtx) return text.length * perChar;
+  measureCtx.font = `${bold ? "700 " : ""}${size}px sans-serif`;
+  return measureCtx.measureText(text).width;
+}
+
+function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], x = 12) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
     rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
@@ -121,9 +138,10 @@ function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = []) {
     swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));
   const ROW = 20;
   const sub = subtitle ? 18 : 0; // the area, under the title
-  const w = 24 + Math.max(title.length * 9.5, subtitle.length * 6.6, ...rows.map((r) => 30 + r.x + r.label.length * 7.2));
+  // Text starts 12 px in (labels 38, past their swatch) and gets 12 px after.
+  const w = Math.max(24 + textWidth(title, 16, true, 9.5), 24 + textWidth(subtitle, 12, false, 6.6), ...rows.map((r) => 50 + r.x + textWidth(r.label, 13, false, 7.2)));
   const h = 34 + sub + rows.length * ROW;
-  const out = [`<g id="legend" font-family="sans-serif" transform="translate(12 12)">`,
+  const out = [`<g id="legend" font-family="sans-serif" transform="translate(${typeof x === "function" ? Math.round(x(w)) : x} 12)">`,
     `<rect width="${Math.round(w)}" height="${h}" rx="9" fill="#fff" fill-opacity="0.94" stroke="#ddd"/>`,
     `<text x="12" y="23" font-size="16" font-weight="700" fill="#222">${escXml(title)}</text>`];
   if (subtitle) out.push(`<text x="12" y="${23 + sub}" font-size="12" fill="#6b6b68">${escXml(subtitle)}</text>`);
@@ -133,12 +151,18 @@ function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = []) {
       `<text x="${38 + r.x}" y="${y + 13}" font-size="13" fill="#222">${escXml(r.label)}</text>`);
   });
   out.push(`</g>`);
-  return out;
+  return Object.assign(out, { w: Math.round(w), h });
+}
+
+/** The legend's size with its 12 px margins, for choosing where the picture's edges go. */
+export function legendSize({ title, subtitle = "", layers, pins = [] }) {
+  const { w, h } = svgLegend(title, layers.filter((l) => l.geojson), subtitle, new Map(), pins);
+  return { w: w + 24, h: h + 24 };
 }
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, credit = "© OpenStreetMap contributors", only = null }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendRight = false, credit = "© OpenStreetMap contributors", only = null }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -191,7 +215,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   const featuresEnd = parts.length; // the features end, the labels, pins and legend begin
   parts.push(...svgLabels(layers, P, width, height));
   parts.push(...pinsSVG(pins, P));
-  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins));
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins, legendRight ? (w) => width - w - 12 : 12));
   // Credits, bottom right: OSM, then the timetables behind the routes shown,
   // wrapped to fit (about 5.5 px a character at this size).
   const credits = [credit];
