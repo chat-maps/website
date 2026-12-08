@@ -26,8 +26,37 @@ export function getGob() {
 }
 
 // Layer types: "rel" (relations only) or "nwr" (any).
+// A tag value like "<=15" compares numbers instead of matching text.
 export function layerFilter(layer) {
-  return matchTags(layer.tags, layer.types === "rel" ? { types: ["relation"] } : {});
+  const plain = {};
+  const tests = [];
+  for (const [k, v] of Object.entries(layer.tags)) {
+    const m = typeof v === "string" && v.match(/^(<=|>=|<|>)(\d+(?:\.\d+)?)$/);
+    if (m) tests.push([k, m[1], Number(m[2])]);
+    else plain[k] = v;
+  }
+  const match = matchTags(plain, layer.types === "rel" ? { types: ["relation"] } : {});
+  if (!tests.length) return match;
+  const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
+  return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
+    const x = k === "interval" ? bestInterval(tags) : parseFloat(tags[k]);
+    return Number.isFinite(x) && cmp[op](x, n);
+  });
+}
+
+// Minutes from "15", "00:41" or "01:00" (hh:mm).
+const minutes = (s) => {
+  const m = String(s).trim().match(/^(\d+)(?::(\d+))?(?::\d+)?$/);
+  return !m ? NaN : m[2] === undefined ? Number(m[1]) : Number(m[1]) * 60 + Number(m[2]);
+};
+
+/** The shortest wait between vehicles on a route at any time, in minutes: from interval and
+ * interval:conditional ("15 @ (Mo-Fr 06:50-18:45); 60 @ PH"). NaN if the route doesn't say. */
+export function bestInterval(tags) {
+  const all = [minutes(tags.interval ?? "")];
+  for (const part of String(tags["interval:conditional"] ?? "").split(";")) all.push(minutes(part.split("@")[0]));
+  const ok = all.filter(Number.isFinite);
+  return ok.length ? Math.min(...ok) : NaN;
 }
 
 // Human-readable description of what a layer asks for.
