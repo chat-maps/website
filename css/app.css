@@ -71,6 +71,10 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 .layer-details input[type="color"] { width: 32px; height: 26px; padding: 1px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
 .layer-details pre { margin: 0; font-size: 11px; white-space: pre-wrap; background: #f6f6f4; padding: 5px; border-radius: 5px; }
 button.danger { color: #b42318; }
+.excluded { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.excluded .chip { background: #f1f1ef; border-radius: 10px; padding: 0 2px 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
+.excluded .chip .icon { padding: 0 4px; }
+.tagpop .fi-exclude { margin-top: 6px; font-size: 11px; }
 .warn { color: #9a6b00; }
 
 #devtools { border-top: 1px solid var(--line); padding-top: 8px !important; padding-bottom: 10px !important; display: flex; flex-direction: column; gap: 6px; }

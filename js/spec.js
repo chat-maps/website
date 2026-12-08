@@ -21,6 +21,21 @@ export function syncCounter(spec) {
 // the box the data was loaded for. `recent` holds the ids of the layers the
 // last message added or changed, which "it", "them" or "actually purple"
 // refer to.
+/** A feature's OSM reference, "way/123", as kept in a layer's `exclude` list. */
+export const featureRef = (props) => `${props["@type"]}/${props["@id"]}`;
+
+/**
+ * A layer's features without the ones it excludes (layer.exclude: [{ref,
+ * name}], features clicked away: data bugs, odd ones out). The full set is
+ * kept on the result as `_all`, to restore them from.
+ */
+export function withoutExcluded(fc, exclude = []) {
+  const all = fc._all || fc;
+  if (!exclude.length) return all;
+  const out = new Set(exclude.map((e) => e.ref));
+  return { ...all, features: all.features.filter((f) => !out.has(featureRef(f.properties))), _all: all };
+}
+
 export function emptySpec() {
   return { title: "Untitled map", places: [], bbox: null, layers: [] };
 }

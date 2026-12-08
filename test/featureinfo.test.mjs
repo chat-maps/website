@@ -57,3 +57,12 @@ test("what's under a click: points, then lines, then the smallest area", () => {
   assert.deepEqual(hitTest(fs, (c) => c, [0, 0]).map((f) => f.id), ["cafe", "road", "park", "city"]);
   assert.ok(interesting({ name: "x" }) && !interesting({ source: "survey", type: "multipolygon" }));
 });
+
+import { withoutExcluded } from "../js/spec.js";
+test("layers leave out the features they exclude, and can bring them back", () => {
+  const fc = { type: "FeatureCollection", features: [1, 2, 3].map((id) => ({ properties: { "@type": "way", "@id": id } })) };
+  const less = withoutExcluded(fc, [{ ref: "way/2", name: "BC Ale Trail" }]);
+  assert.deepEqual(less.features.map((f) => f.properties["@id"]), [1, 3]);
+  assert.equal(withoutExcluded(less, []).features.length, 3);
+  assert.equal(withoutExcluded(less, [{ ref: "way/1" }]).features.length, 2);
+});

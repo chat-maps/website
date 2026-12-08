@@ -7,7 +7,7 @@ import { isUndo } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
-import { LABEL_SIZE, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
+import { LABEL_SIZE, featureRef, withoutExcluded, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
@@ -227,9 +227,13 @@ function labelTarget(label) {
   return { ...f, layer: { id: `u:${lid}:${style}` } };
 }
 
-function tagsHTML(f) {
-  const layer = state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));
-  return summaryHTML(summarize(f.properties, { catalog: state.catalog }), { head: layer ? escapeHTML(layer.label) : "" });
+const layerOf = (f) => state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));
+// Pinned (clicked), it offers to take the feature off its layer.
+function tagsHTML(f, pinned) {
+  const layer = layerOf(f);
+  const html = summaryHTML(summarize(f.properties, { catalog: state.catalog }), { head: layer ? escapeHTML(layer.label) : "" });
+  const canExclude = pinned && layer && f.properties["@id"] !== undefined;
+  return canExclude ? `${html}<button class="small fi-exclude" title="Leave this one off the map (undo-able; restore it from the layer on the legend)">Exclude from ${escapeHTML(layer.label)}</button>` : html;
 }
 
 // Hovering a line (a bus route, a trail) draws it on top, thicker, and fades
@@ -264,7 +268,9 @@ function showTags(e, pin) {
   }
   if (tagPinned && !pin) return;
   tagPinned = pin;
-  tagPopup.setLngLat(e.lngLat).setHTML(tagsHTML(f)).addTo(map);
+  tagPopup.setLngLat(e.lngLat).setHTML(tagsHTML(f, pin)).addTo(map);
+  const layer = layerOf(f);
+  tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
 }
 map.on("mousemove", (e) => showTags(e, false));
 map.on("click", (e) => showTags(e, true));
@@ -554,6 +560,29 @@ function setupAreaSearch() {
 }
 
 // ---------- data ----------
+// Exclude a feature from its layer, or bring one back (ref null: all of them).
+// Undo-able; the loaded data is filtered again, nothing is read again.
+function refilter(l) {
+  const fc = withoutExcluded(state.data.get(l.id), l.exclude);
+  state.data.set(l.id, fc);
+  state.status.set(l.id, `${insideOnly(fc).features.length} features`);
+}
+function setExcluded(l, props, out) {
+  const ref = featureRef(props);
+  const before = structuredClone(state.spec);
+  const name = props.name || props.ref || ref;
+  l.exclude = (l.exclude || []).filter((e) => e.ref !== ref);
+  if (out) l.exclude.push({ ref, name });
+  if (!l.exclude.length) delete l.exclude;
+  state.history = [...state.history.slice(-29), { spec: before, text: `${out ? "exclude" : "restore"} ${name}` }];
+  logEvent("app", `${l.id}: ${out ? "excluded" : "restored"} ${ref} (${name})`);
+  if (state.data.has(l.id)) refilter(l);
+  tagPopup.remove(); tagPinned = false; highlight(null);
+  renderMap();
+  renderPanel();
+  $("#undo").disabled = state.busy || !state.history.length;
+}
+
 async function fetchLayers(ids) {
   const spec = state.spec;
   const area = areaGeometry();
@@ -580,7 +609,7 @@ async function fetchLayers(ids) {
       };
       const t0 = performance.now();
       const { geojson: all, stats } = await fetchLayer(l, spec.bbox, { onProgress });
-      const geojson = area ? clipToArea(all, area) : all;
+      const geojson = withoutExcluded(area ? clipToArea(all, area) : all, l.exclude);
       state.data.set(id, geojson);
       const count = insideOnly(geojson).features.length;
       state.status.set(id, `${count} features`);
@@ -616,6 +645,7 @@ async function undo() {
   syncCounter(state.spec);
   // Data stays for layers that show the same thing as before.
   for (const id of [...state.data.keys()]) if (tags(now, id) !== tags(state.spec, id)) state.data.delete(id);
+  for (const l of state.spec.layers) if (state.data.has(l.id)) refilter(l);
   logEvent("app", `undo: "${last.text}"`);
   say("sys", `Undid “${last.text}”.`);
   renderPanel();
@@ -804,7 +834,9 @@ addEventListener("keydown", (e) => {
 addEventListener("pointerdown", (e) => {
   if (!state.editing) return;
   if (e.target.closest("#layeredit, #legendrows, .choicebox")) return;
-  editLayer(null);
+  // After this click is handled: rebuilding the panel mid-click can swallow
+  // the map's click (on a feature, to show its popup).
+  setTimeout(() => state.editing && editLayer(null), 0);
 });
 
 function layerDetails(l, i) {
@@ -855,6 +887,12 @@ function layerDetails(l, i) {
         el("input", { type: "checkbox", checked: !l.style.visible, onchange: upd((e) => (l.style.visible = !e.target.checked)) }), " hidden"),
       el("span", { class: "spacer" }),
       el("button", { class: "small danger", onclick: () => deleteLayer(l) }, "Delete layer")),
+    l.exclude?.length
+      ? el("div", { class: "excluded" },
+          el("span", { class: "muted" }, "Excluded:"),
+          l.exclude.map((e) => el("span", { class: "chip", title: `${e.ref}: click to bring it back` },
+            e.name, el("button", { class: "icon", title: "bring it back", onclick: () => setExcluded(l, { "@type": e.ref.split("/")[0], "@id": e.ref.split("/")[1], name: e.name }, false) }, "↺"))))
+      : null,
     el("details", {}, el("summary", {}, "OSM query"), el("pre", {}, describeQuery(l, spec.bbox))),
   );
 }
