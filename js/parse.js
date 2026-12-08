@@ -117,6 +117,17 @@ export function parseRequest(catalog, spec, text, places = []) {
     }
   }
 
+  // A number after a thing picks one by its ref: "bus route 7", "route number 201".
+  for (const t of things) {
+    if (!t.concept) continue;
+    let j = t.i + t.words.split(" ").length;
+    if (words[j] === "number" || words[j] === "no") j++;
+    if (/^\d+[a-z]?$/.test(words[j] || "") && !kind[j]) {
+      mark(t.i, j - t.i + 1, { thing: t.concept, words: t.words });
+      t.ref = words[j];
+    }
+  }
+
   // Colours ("dark green", "red"), possibly naming a layer ("the red layer").
   const colors = [];
   for (let n = 3; n >= 1; n--) {
@@ -164,10 +175,11 @@ export function parseRequest(catalog, spec, text, places = []) {
   const refs = [];
   const news = [];
   for (const t of things) {
-    t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags));
-    if (!t.l && onLayers) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || x.candidates?.includes(t.concept.id));
+    const tags = t.ref ? { ...t.concept.tags, ref: t.ref } : t.concept.tags;
+    t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, tags));
+    if (!t.l && onLayers && !t.ref) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || x.candidates?.includes(t.concept.id));
     if (t.l) refs.includes(t.l) || refs.push(t.l);
-    else if (!news.some((n) => n.concept === t.concept)) news.push(t);
+    else if (!news.some((n) => n.concept === t.concept && n.ref === t.ref)) news.push(t);
   }
   for (const c of colors.filter((c) => c.names)) {
     const l = spec.layers.find((x) => x.style.color.toLowerCase() === c.color || colorName(x.style.color) === c.word);
@@ -212,7 +224,8 @@ export function parseRequest(catalog, spec, text, places = []) {
     for (const l of targets) actions.push({ op: "remove", layer: id(l) });
   } else {
     for (const t of news) {
-      actions.push({ op: "add", what: t.words, osm: formatTags(t.concept.tags, Infinity), color: paint[0]?.word || "", labels: labelsOn === true });
+      const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true });
     }
     const styling = news.length ? [] : targets;
     if ((paint.length || width || labelsOn !== null) && !news.length && !styling.length) return null;

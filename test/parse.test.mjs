@@ -66,6 +66,11 @@ test("for removing or restyling, a catalog alternative to a layer's concept coun
   assert.deepEqual(ops(parseRequest(catalog, spec, "show graveyards")), ["add graveyards amenity=grave_yard false"]);
 });
 
+test("a number after a thing picks one by its ref", () => {
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show bus route 7")), ["add bus route 7 type=route route=bus ref=7 false"]);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "bus route 7 in green")), ["add bus route 7 type=route route=bus ref=7 green false"]);
+});
+
 test("small talk changes nothing; anything unknown goes to the model", () => {
   assert.deepEqual(parseRequest(catalog, three(), "thanks!"), { area: [], actions: [] });
   assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);

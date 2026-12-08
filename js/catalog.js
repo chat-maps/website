@@ -120,7 +120,8 @@ export function scoreConcept(c, phraseToks, guess) {
 }
 
 export function search(catalog, phrase, guessStr, limit = 6) {
-  const toks = tokenize(phrase);
+  // Numbers ("bus route 7") pick one feature, not a concept.
+  const toks = tokenize(phrase).filter((w) => !/^\d+$/.test(w));
   const guess = typeof guessStr === "string" ? parseTagGuess(guessStr) : guessStr || {};
   const scored = [];
   for (const c of catalog.concepts) {
@@ -132,7 +133,8 @@ export function search(catalog, phrase, guessStr, limit = 6) {
 }
 
 // keys where the model's refinement of a matched preset is usually trustworthy
-const REFINE = new Set(["admin_level", "sport", "cuisine", "religion"]);
+// (ref: one route of many, "bus route 7")
+const REFINE = new Set(["admin_level", "sport", "cuisine", "religion", "ref"]);
 
 export function elementTypesFor(tags, geom = []) {
   if (tags.type === "route" || tags.type === "route_master") return "rel";
