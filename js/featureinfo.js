@@ -56,7 +56,7 @@ export function titleOf(p) {
     const inName = new RegExp(`(^|[^\\p{L}\\p{N}])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}\\p{N}]|$)`, "iu").test(name);
     return inName ? name : `${ref} · ${name}`;
   }
-  return name || p.brand || ref || p["addr:housename"] || (p["addr:housenumber"] && p["addr:street"] ? `${p["addr:housenumber"]} ${p["addr:street"]}` : null) || p.operator || null;
+  return name || p["piste:name"] || p.brand || ref || p["addr:housename"] || (p["addr:housenumber"] && p["addr:street"] ? `${p["addr:housenumber"]} ${p["addr:street"]}` : null) || p.operator || null;
 }
 
 const yesNo = (v) => (v === "yes" ? "yes" : v === "no" ? "no" : v);

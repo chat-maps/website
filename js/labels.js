@@ -7,16 +7,18 @@
 export const labelText = (props) => {
   if (!props) return "";
   if (props.type === "route" && typeof props.ref === "string" && props.ref.trim()) return props.ref.trim();
-  return typeof props.name === "string" ? props.name.trim() : "";
+  const name = typeof props.name === "string" ? props.name : props["piste:name"]; // ski runs may only have a piste name
+  return typeof name === "string" ? name.trim() : "";
 };
 
 /**
  * Joins line parts that meet end to end into longer lines. Route relations
  * come as one part per street segment, too short for a label to fit along.
  */
-/** A feature's own OSM colour (routes have one), as #rrggbb, or "". */
+/** A feature's own colour, as #rrggbb, or "": its OSM colour (routes have one), else its
+ * difficulty's for a ski run (js/pistes.js). */
 export function ownColor(props) {
-  const c = typeof props?.colour === "string" ? props.colour.trim().toLowerCase() : "";
+  const c = typeof props?.colour === "string" ? props.colour.trim().toLowerCase() : typeof props?._colour === "string" ? props._colour : "";
   if (/^#[0-9a-f]{6}$/.test(c)) return c;
   if (/^#[0-9a-f]{3}$/.test(c)) return "#" + [...c.slice(1)].map((x) => x + x).join("");
   return "";

@@ -13,8 +13,8 @@ import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, empty
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
-import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors } from "./svg.js";
-import { FREQ_CLASSES, freqClassesIn, timetableCredits } from "./transit.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./svg.js";
+import { FREQ_CLASSES, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
@@ -158,7 +158,7 @@ function renderMap() {
     // Each route in its own OSM colour, where it has a valid one, or in its
     // frequency's (js/transit.js), the most frequent drawn on top.
     const freqMatch = (get) => ["match", ["coalesce", ["get", "_freq"], "?"], ...FREQ_CLASSES.flatMap((c, i) => [c.id, get(c, i)]), get(FREQ_CLASSES.at(-1), FREQ_CLASSES.length - 1)];
-    const lineColor = byFrequency ? freqMatch((c) => c.color) : routeColors ? ["to-color", ["get", "colour"], color] : color;
+    const lineColor = byFrequency ? freqMatch((c) => c.color) : routeColors ? ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], color] : color;
     const sortKey = byFrequency ? { "line-sort-key": freqMatch((c, i) => -i) } : {};
     const lineWidth = byFrequency ? freqMatch((c) => width * c.widen) : width;
     const offset = bundled ? { "line-offset": ["*", ["coalesce", ["get", "_slot"], 0], width + 1] } : {};
@@ -174,7 +174,7 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:fill`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
-      paint: { "fill-color": color, "fill-opacity": 0.18 },
+      paint: { "fill-color": byFrequency ? color : lineColor, "fill-opacity": 0.18 },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
@@ -1197,6 +1197,7 @@ function layerDetails(l, i) {
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
+      l.tags["piste:type"] !== undefined ? check("difficulty colours", "routeColors", "draw each run in its difficulty's colour, as resorts mark them (blue/red/black in Europe, green/blue/black elsewhere)") : null,
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
       l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)", "routeColors") : null,
     ),
@@ -1246,10 +1247,10 @@ function renderLegend() {
         el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
         el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),
     ));
-    if (!l.style.byFrequency || !l.style.visible) continue;
-    for (const c of freqClassesIn(state.data.get(l.id))) {
+    if (!l.style.visible) continue;
+    for (const c of legendSubRows(l.style, state.data.get(l.id))) {
       const sw = el("span", { class: "swatch" });
-      sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen })}</svg>`;
+      sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG("line", { ...l.style, color: c.color, width: c.width })}</svg>`;
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }

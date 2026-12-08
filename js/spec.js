@@ -3,6 +3,7 @@
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
+import { ownColoured } from "./pistes.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
 
@@ -89,7 +90,7 @@ export function featureToLayer(catalog, feature, used) {
       fill: !isBoundary,
       labels: false,
       visible: true,
-      routeColors: r.tags.type === "route" && !resolveColor(feature.color),
+      routeColors: ownColoured(r.tags) && !resolveColor(feature.color),
       // Stops: only those of the routes on the map, when it has routes.
       ...(isStopLayer(r) ? { onRoutes: true } : {}),
     },
@@ -109,7 +110,7 @@ export function namedLayer(name, { tags, types }, color, used) {
     tags,
     types,
     guess: "",
-    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: tags.type === "route" && !resolveColor(color) },
+    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: ownColoured(tags) && !resolveColor(color) },
   };
 }
 

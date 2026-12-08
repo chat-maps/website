@@ -9,6 +9,7 @@
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "./gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { loadTransit, annotateRoutes } from "./transit.js";
+import { annotatePistes } from "./pistes.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 
@@ -199,6 +200,7 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
   const feeds = layer.tags.type === "route" ? await loadTransit(bbox).catch(() => []) : [];
   const { stats, ...geojson } = await query({ bbox, filter: ["layer", layer, feeds], onProgress, signal });
   if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds);
+  if (layer.tags["piste:type"] !== undefined) annotatePistes(geojson.features, bbox);
   return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id) } };
 }
 

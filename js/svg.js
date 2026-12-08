@@ -4,6 +4,7 @@ import { labelPoints, labelColor, ownColor } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { freqColor, freqRank, freqWiden, freqClassesIn, timetableCredits } from "./transit.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
+import { difficultiesIn } from "./pistes.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -81,6 +82,14 @@ export function swatchColors(style, fc) {
   return style.routeColors ? ownColors(fc) : [];
 }
 
+/** A layer's legend rows under it, in the colours it's drawn in: its frequencies, or
+ * for ski runs its difficulties. [{ label, color, width }] */
+export function legendSubRows(style, fc) {
+  if (style.byFrequency) return freqClassesIn(fc).map((c) => ({ label: c.label, color: c.color, width: style.width * c.widen }));
+  if (style.routeColors) return difficultiesIn(fc).map((c) => ({ ...c, width: style.width }));
+  return [];
+}
+
 /** A routes layer's own colours: up to three, commonest first. */
 export function ownColors(fc) {
   const n = new Map();
@@ -130,9 +139,7 @@ function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
     rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
-    if (l.style.byFrequency) {
-      for (const c of freqClassesIn(l.geojson)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen }), x: 14 });
-    }
+    for (const c of legendSubRows(l.style, l.geojson)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: c.width }), x: 14 });
   }
   pins.forEach((p, i) => rows.push({ label: pinName(p, i), x: 0,
     swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));
@@ -192,7 +199,14 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
     const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
-    if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
+    if (area && l.style.routeColors) {
+      // Ski runs' areas in their difficulty's colour: one path per feature.
+      for (const f of l.geojson.features) {
+        const d = geomPaths(f.geometry, P).area;
+        const c = ownColor(f.properties) || color;
+        if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${c}" stroke-width="${w}"${da}/>`);
+      }
+    } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
     if (line && (l.style.routeColors || l.style.byFrequency)) {
       // Each route in its own colour, or its frequency's (the most frequent
       // on top): one path per feature.
