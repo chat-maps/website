@@ -71,10 +71,20 @@ export function parseTagGuess(str) {
   return tags;
 }
 
+// A left-out pattern in a few words: {highway:"footway", name:null} -> "unnamed
+// footway"; {footway:["sidewalk","crossing"]} -> ["sidewalk", "crossing"].
+function describePattern(p) {
+  const absent = Object.keys(p).filter((k) => p[k] === null);
+  const vals = Object.values(p).filter((v) => v !== null).flat();
+  if (!absent.length) return vals;
+  return absent.length === 1 && absent[0] === "name" ? `unnamed ${vals.join("|")}` : `${vals.join("|")} without ${absent.join(", ")}`;
+}
+
 // {highway:["motorway","trunk",...], name:"*"} -> "highway=motorway|trunk|primary|… name";
-// with `not` ({footway:["sidewalk"], path:["sidewalk","crossing"]}), "… not sidewalk|crossing".
+// with `not` ([{highway:"footway", name:null}, {footway:["sidewalk","crossing"]}]),
+// "… not unnamed footway|sidewalk|crossing".
 export function formatTags(tags, maxValues = 3, not = null) {
-  const left = [...new Set(Object.values(not || {}).flat())];
+  const left = [...new Set((not || []).map(describePattern).sort((a, b) => b.includes(" ") - a.includes(" ")).flat())];
   const but = left.length ? ` not ${left.slice(0, maxValues).join("|")}${left.length > maxValues ? "|…" : ""}` : "";
   return Object.entries(tags)
     .map(([k, v]) => {

@@ -6,7 +6,8 @@
 //   - a small curated list of map-making concepts iD doesn't model well
 //     (admin levels, "transit routes", "water", etc.); "over" lists names a
 //     curated concept takes from an iD preset ("neighbourhoods"); "not" lists
-//     tags whose features it leaves out (trails: not the sidewalks)
+//     tag patterns whose features it leaves out (trails: not the sidewalks,
+//     nor unnamed footways; null: the tag is absent)
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";

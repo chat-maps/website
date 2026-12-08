@@ -63,18 +63,20 @@ test("things already on the map, in another place, move the map there (parks in 
   assert.deepEqual(spec.layers.map((l) => l.label), ["parks"]);
 });
 
-test("trails: paths, footways and cycleways, without sidewalks and crossings", async () => {
+test("trails: paths, named footways and cycleways, without sidewalks, crossings or unnamed walkways", async () => {
   const { spec } = await chat("trails");
   const [l] = spec.layers;
   assert.deepEqual(l.tags.highway, ["path", "footway", "cycleway", "bridleway", "track"]);
   const keep = layerFilter(l);
   const way = (tags) => keep(tags, "way", 1);
-  assert.ok(way({ highway: "footway" }));
+  assert.ok(way({ highway: "footway", name: "Waterloo Spur Line Trail" }));
+  assert.ok(!way({ highway: "footway" })); // a walkway to a door, across a plaza
+  assert.ok(!way({ highway: "footway", surface: "asphalt" }));
   assert.ok(way({ highway: "cycleway", name: "Iron Horse Trail" }));
   assert.ok(way({ highway: "path" }));
   assert.ok(!way({ highway: "footway", footway: "sidewalk" }));
   assert.ok(!way({ highway: "footway", footway: "crossing" }));
   assert.ok(!way({ highway: "cycleway", cycleway: "crossing" }));
   assert.ok(!way({ highway: "residential" }));
-  assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not sidewalk\|crossing\|traffic_island\|…\)$/);
+  assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not unnamed footway\|sidewalk\|crossing\|…\)$/);
 });

@@ -47,7 +47,7 @@ export function toDoc(spec) {
       id: l.id,
       label: l.label,
       tags: l.tags,
-      not: l.not && Object.keys(l.not).length ? l.not : undefined,
+      not: l.not?.length ? l.not : undefined,
       types: l.types,
       // Only what differs from the defaults (kept short for share links).
       style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize")),
@@ -112,11 +112,20 @@ export function fromDoc(input) {
       style,
     };
     const exclude = (Array.isArray(l.exclude) ? l.exclude : []).filter((e) => isObj(e) && /^(node|way|relation)\/\d+$/.test(e.ref));
-    // Tags whose features are left out: {key: [values]}, strings only.
-    if (isObj(l.not)) {
-      const not = Object.fromEntries(Object.entries(l.not).map(([k, v]) => [k, [].concat(v).filter((x) => typeof x === "string")]).filter(([, v]) => v.length));
-      if (Object.keys(not).length) layer.not = not;
-    }
+    // Patterns whose features are left out: [{key: value(s), or null for absent}].
+    const pattern = (p) => {
+      if (!isObj(p)) return null;
+      const out = {};
+      for (const [k, v] of Object.entries(p)) {
+        if (v === null) out[k] = null;
+        else if (typeof v === "string") out[k] = v;
+        else if (Array.isArray(v) && v.length && v.every((x) => typeof x === "string")) out[k] = v;
+        else return null; // a broken pattern would leave out too much
+      }
+      return Object.keys(out).length ? out : null;
+    };
+    const not = (Array.isArray(l.not) ? l.not : []).map(pattern).filter(Boolean);
+    if (not.length) layer.not = not;
     if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
     spec.layers.push(layer);
   }

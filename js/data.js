@@ -40,9 +40,11 @@ export function layerFilter(layer, feeds = []) {
     else plain[k] = v;
   }
   const tagged = matchTags(plain, layer.types === "rel" ? { types: ["relation"] } : {});
-  // layer.not: tags whose features are left out ({footway: ["sidewalk"]}).
-  const not = Object.entries(layer.not || {}).map(([k, v]) => [k, new Set([].concat(v))]);
-  const match = not.length ? (tags, type, fid) => tagged(tags, type, fid) && !not.some(([k, vs]) => vs.has(tags[k])) : tagged;
+  // layer.not: patterns whose features are left out, [{footway: ["sidewalk"]},
+  // {highway: "footway", name: null}] (null: the tag is absent).
+  const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => [k, v === null ? null : new Set([].concat(v))]));
+  const leftOut = (tags) => not.some((p) => p.every(([k, vs]) => (vs === null ? tags[k] === undefined : vs.has(tags[k]))));
+  const match = not.length ? (tags, type, fid) => tagged(tags, type, fid) && !leftOut(tags) : tagged;
   if (!tests.length) return match;
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
   return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
@@ -63,7 +65,7 @@ export function describeQuery(layer, bbox) {
   const tags = Object.entries(layer.tags)
     .map(([k, v]) => (v === "*" ? k : `${k}=${Array.isArray(v) ? v.join("|") : v}`))
     .join(" ");
-  const not = Object.entries(layer.not || {}).map(([k, v]) => `${k}=${[].concat(v).join("|")}`).join(" ");
+  const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => (v === null ? `no ${k}` : `${k}=${[].concat(v).join("|")}`)).join(" ")).join("; ");
   const types = layer.types === "rel" ? "relations" : "nodes, ways, relations";
   const area = bbox ? `\nbbox ${bbox.map((x) => x.toFixed(4)).join(", ")}` : "";
   return `${types} with ${tags}${not ? `, not ${not}` : ""}${area}`;

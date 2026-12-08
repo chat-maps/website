@@ -55,9 +55,10 @@ test("pins: kept in order; broken ones dropped", () => {
 });
 
 test("a layer's left-out tags (trails: not the sidewalks) are kept; broken values dropped", () => {
-  const spec = fromDoc({ v: 1, layers: [{ id: "L1", tags: { highway: ["path", "footway"] }, not: { footway: ["sidewalk", 3], path: [7], cycleway: "crossing" } }] });
-  assert.deepEqual(spec.layers[0].not, { footway: ["sidewalk"], cycleway: ["crossing"] });
-  assert.deepEqual(toDoc(spec).layers[0].not, { footway: ["sidewalk"], cycleway: ["crossing"] });
+  const not = [{ highway: "footway", name: null }, { footway: ["sidewalk", "crossing"] }, { cycleway: "crossing" }];
+  const spec = fromDoc({ v: 1, layers: [{ id: "L1", tags: { highway: ["path", "footway"] }, not: [...not, { footway: ["sidewalk", 3] }, { path: 7 }, {}, "x"] }] });
+  assert.deepEqual(spec.layers[0].not, not);
+  assert.deepEqual(toDoc(spec).layers[0].not, not);
   assert.equal(toDoc(fromDoc({ v: 1, layers: [{ id: "L1", tags: { shop: "bakery" } }] })).layers[0].not, undefined);
 });
 
