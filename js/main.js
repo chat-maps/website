@@ -890,7 +890,6 @@ async function boot() {
   addEventListener("click", (e) => !menu.contains(e.target) && showMenu(false));
   setupExamples();
   $("#geojson").onclick = exportGeoJSON;
-  $("#specdl").onclick = () => download(`${slug()}.mapspec.json`, JSON.stringify(state.spec, null, 2), "application/json");
   $("#addbtn").onclick = manualAdd;
   $("#addphrase").addEventListener("keydown", (e) => e.key === "Enter" && manualAdd());
   $("#reloadview").onclick = reloadForView;
