@@ -418,6 +418,7 @@ function renderArea() {
   );
   // With no area and nothing on the map yet, the search is open: pick a place first.
   if (!spec.places.length && !spec.layers.length) $("#areasearch").hidden = false;
+  else if (document.activeElement !== $("#areainput") && !$("#areainput").value) $("#areasearch").hidden = true;
   updateReloadButton();
 }
 

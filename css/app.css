@@ -29,9 +29,10 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 .menu-list button { border: 0; text-align: left; border-radius: 5px; }
 
 /* the area, in the legend under the title */
-.legend-area { font-size: 13px; color: var(--muted); margin-top: 1px; line-height: 1.5; }
+.legend-area { display: flex; flex-wrap: wrap; align-items: baseline; font-size: 13px; color: var(--muted); margin-top: 1px; line-height: 1.5; }
+#areachips { display: contents; }
 .place { position: relative; color: #444; white-space: nowrap; }
-.place + .place::before { content: "· "; color: #999; }
+.place:not(:last-child)::after { content: "·"; color: #999; margin: 0 5px; }
 .place.view { color: var(--muted); font-style: italic; }
 /* × to remove a place: over the end of its name, on hover */
 .place button { position: absolute; right: -6px; top: -7px; display: none; border: 1px solid #ccc; border-radius: 8px; background: #fff; padding: 0 3px; line-height: 13px; font-size: 10px; color: #444; cursor: pointer; }
