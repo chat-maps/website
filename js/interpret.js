@@ -51,7 +51,9 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
       applyActions(catalog, spec, { area, actions: [] }, text);
       await setPlaces();
     }
-    return lookup(name, spec);
+    // "walmarts": the places are named "Walmart".
+    const found = await lookup(name, spec);
+    return found || !/[a-z]s$/i.test(name) ? found : lookup(name.replace(/['’]?s$/i, ""), spec);
   };
   // Maybe a name ("burger king"): if features in the area have it, show those.
   if (parsed?.alsoName) {
