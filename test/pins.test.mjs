@@ -290,7 +290,7 @@ test("chat: pin a place by name", async () => {
   assert.deepEqual(none.changes.notes, ["couldn't find “zellers” in the area"]);
 });
 
-test("pin suggestions by name: as typed, at the start of the name or a word in it", () => {
+test("pin suggestions by name: as typed, at the start of the name or a word in it, likeliest first", () => {
   const pt = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: props });
   const area = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[lng, lat], [lng + 0.01, lat], [lng + 0.01, lat + 0.01], [lng, lat]]] }, properties: props });
   const fs = [
@@ -300,9 +300,25 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
     pt(-80.49, 43.44, { historic: "museum", name: "Joseph Schneider Haus" }),
     pt(-80.49, 43.45, { amenity: "cafe", name: "Café Huronia" }),
   ];
-  assert.deepEqual(nameSuggestions(fs, "huro").map((c) => c.label), ["Huron Natural Area", "Café Huronia", "Lake Huron Public School"]);
+  // The likeliest place first: a nature reserve, a school, then a café.
+  assert.deepEqual(nameSuggestions(fs, "huro").map((c) => c.label), ["Huron Natural Area", "Lake Huron Public School", "Café Huronia"]);
   assert.deepEqual(nameSuggestions(fs, "schn").map((c) => c.label), ["Joseph Schneider Haus"]);
   assert.deepEqual(nameSuggestions(fs, "cafe hu").map((c) => c.label), ["Café Huronia"]); // accents and case don't matter
   assert.deepEqual(nameSuggestions(fs, "hu"), []); // too short to say
   assert.deepEqual(nameSuggestions(fs, "aron"), []); // only at the start of a word
+});
+
+test("pin suggestions rank places people mean: known to Wikidata, the kind of place, its size", () => {
+  const pt = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: props });
+  const area = (lng, lat, d, props) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[lng, lat], [lng + d, lat], [lng + d, lat + d], [lng, lat]]] }, properties: props });
+  const fs = [
+    pt(-80.52, 43.47, { amenity: "pub", name: "University Club" }),
+    pt(-80.52, 43.48, { shop: "convenience", name: "University Convenience" }),
+    area(-80.55, 43.46, 0.015, { amenity: "university", name: "University of Waterloo", wikidata: "Q1049470" }),
+    pt(-80.545, 43.465, { tourism: "information", name: "University of Waterloo" }), // a sign on campus: the same place
+    area(-80.53, 43.47, 0.005, { amenity: "university", name: "Wilfrid Laurier University", wikidata: "Q2166701" }),
+  ];
+  const got = nameSuggestions(fs, "univers");
+  assert.deepEqual(got.map((c) => c.label), ["University of Waterloo", "Wilfrid Laurier University", "University Club", "University Convenience"]);
+  assert.ok(!("score" in got[0]));
 });

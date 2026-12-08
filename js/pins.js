@@ -170,9 +170,11 @@ export function pinNameIn(text) {
  * garden centre; a museum and its historic site). The pin goes on the place's
  * most exact feature, named by the shortest name with an address, else the
  * shortest name; the address helps choose between places.
- * @returns {{label: string, lng: number, lat: number, offer: string}[]}
+ * @param {(f: object) => number} [score]  how likely a feature is the place meant: a place
+ *   takes its best part's, as `score`, and that part's kind word
+ * @returns {{label: string, lng: number, lat: number, offer: string, score?: number}[]}
  */
-export function namedPins(features) {
+export function namedPins(features, score = null) {
   // A feature's box, and whether two boxes come within ~300 m of each other.
   const boxOf = (g) => { let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity; const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk)); walk(g.coordinates); return [w, s, e, n]; };
   const M = 0.0027; // ~300 m, in degrees of latitude
@@ -184,7 +186,7 @@ export function namedPins(features) {
   for (const { f, box } of fs) {
     const p = f.properties || {};
     const key = p.brand || p.name;
-    const one = { name: p.name || p.brand, addr: pinLabelFor({ ...p, name: "" }), kind: kindWord(p) };
+    const one = { name: p.name || p.brand, addr: pinLabelFor({ ...p, name: "" }), kind: kindWord(p), score: score ? score(f) : 0 };
     // The same brand or name, or the same address, close by: one place.
     const same = places.find((x) => close(x.box, box) && (x.key === key || (one.addr && x.parts.some((q) => q.addr === one.addr))));
     if (same) {
@@ -196,7 +198,8 @@ export function namedPins(features) {
     const byLength = [...parts].sort((a, b) => a.name.length - b.name.length);
     const named = byLength.find((x) => x.addr && x.name) || byLength[0];
     const addr = named.addr || parts.find((x) => x.addr)?.addr || "";
-    return { label: named.name, lng: round6(at[0]), lat: round6(at[1]), offer: addr ? `${named.name}, ${addr}` : named.name, kind: parts[0].kind };
+    const best = parts.reduce((a, b) => (b.score > a.score ? b : a));
+    return { label: named.name, lng: round6(at[0]), lat: round6(at[1]), offer: addr ? `${named.name}, ${addr}` : named.name, kind: best.kind || parts.find((x) => x.kind)?.kind || "", ...(score ? { score: best.score } : {}) };
   });
   // Choices that would still read alike say what they are ("(park)").
   const counts = out.reduce((m, x) => m.set(x.offer, (m.get(x.offer) || 0) + 1), new Map());
@@ -247,16 +250,42 @@ export function pinsSVG(pins = [], P) {
   return out;
 }
 
-// Whether a feature is where a pin went (it's the pin's feature, or holds it).
-const near = (f, pin) => { let hit = false; const walk = (c) => (typeof c[0] === "number" ? Math.abs(c[0] - pin.lng) < 0.003 && Math.abs(c[1] - pin.lat) < 0.003 && (hit = true) : c.forEach(walk)); walk(f.geometry.coordinates); return hit; };
-
 // Names compared loosely: no accents, case or punctuation.
 const looseName = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+// What kinds of place people mean by name, roughly: worth more than a shop or a building.
+const KIND_WEIGHT = [
+  [3, { amenity: ["university", "college", "hospital", "library", "townhall", "arts_centre", "theatre", "stadium"], tourism: ["museum", "attraction", "zoo", "theme_park", "gallery"], leisure: ["park", "nature_reserve", "stadium", "golf_course", "marina"], railway: ["station"], aeroway: ["aerodrome"], historic: "*", boundary: ["protected_area"] }],
+  [1.5, { amenity: ["school", "community_centre", "place_of_worship", "cinema", "marketplace"], shop: ["mall", "supermarket", "department_store"], leisure: ["sports_centre", "playground", "pitch", "garden"], landuse: ["retail", "education"], tourism: ["hotel"], place: "*" }],
+];
+const kindWeight = (p) => {
+  for (const [w, kinds] of KIND_WEIGHT) for (const [k, vs] of Object.entries(kinds)) if (p[k] && (vs === "*" || vs.includes(p[k]))) return w;
+  return 0;
+};
+// A feature's size in m² (0 for a point), from its box.
+const areaOf = (g) => {
+  if (!/Polygon/.test(g?.type || "")) return 0;
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk));
+  walk(g.coordinates);
+  return (e - w) * 111320 * Math.cos((((s + n) / 2) * Math.PI) / 180) * (n - s) * 110540;
+};
+/**
+ * How likely a place is the one meant, by what it is: known to Wikipedia or
+ * Wikidata (the strongest sign), the kind of place, and its size (a campus
+ * over a building in it).
+ */
+export function placeScore(f) {
+  const p = f.properties || {};
+  const known = p.wikidata || p.wikipedia || p["brand:wikidata"] ? 4 : 0;
+  const size = Math.max(0, Math.log10(Math.max(1, areaOf(f.geometry))) - 2) * 0.75; // 1,000 m² → 0.75; 1 km² → 3
+  return known + kindWeight(p) + size;
+}
+
 /**
  * Places to pin whose name starts as typed, at the start of the name or of
- * one of its words ("huro" → Huron Natural Area): names that start with it
- * first. One choice per place (namedPins), at most `limit`.
+ * one of its words ("huro" → Huron Natural Area), the likeliest first
+ * (placeScore). One choice per place (namedPins), at most `limit`.
  * @param {object[]} features  named features in the area (js/data.js namedFeatures)
  * @param {string} typed  what follows "pin "
  * @returns {{label: string, lng: number, lat: number, offer: string}[]}
@@ -279,9 +308,11 @@ export function nameSuggestions(features, typed, limit = 8) {
     if (had) (had[0] = Math.min(had[0], best)), had[1].push(f);
     else ranked.set(key, [best, [f]]);
   }
-  const keys = [...ranked].sort((a, b) => a[1][0] - b[1][0] || a[0].length - b[0].length || a[0].localeCompare(b[0])).slice(0, limit * 2);
-  // One place, whichever of its names matched (the same address, close by).
-  const order = new Map(keys.map(([k], i) => [k, i]));
-  const at = (pin) => Math.min(...keys.filter(([, [, fs]]) => fs.some((f) => (f.properties.brand || f.properties.name) === pin.label || near(f, pin))).map(([k]) => order.get(k)));
-  return namedPins(keys.flatMap(([, [, fs]]) => fs)).map((pin) => [at(pin), pin]).sort((a, b) => a[0] - b[0]).map(([, pin]) => pin).slice(0, limit);
+  // One choice per place, whichever of its names matched (the same address,
+  // close by); the likeliest first, a little more when its name starts as typed.
+  const starts = (pin) => looseName(pin.label).startsWith(q);
+  return namedPins([...ranked.values()].flatMap(([, fs]) => fs), placeScore)
+    .sort((a, b) => b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
+    .slice(0, limit)
+    .map(({ score, ...pin }) => pin);
 }

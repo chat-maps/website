@@ -144,15 +144,17 @@ export async function findNamed(name, bbox, { keep = () => true, signal } = {}) 
 
 /** Features in the box with house number `number` ("35", "12b"), to find an address (js/pins.js). */
 /**
- * Every named place in the box, for suggesting pins by name: points and
- * ways, not relations (big areas whose outlines need tiles from far around
- * are slow to read), and not streets, stops or crossings (highway=*, transit
- * platforms).
+ * Every named place in the box, for suggesting pins by name: not streets,
+ * stops or crossings (highway=*, transit platforms), creeks or rail lines,
+ * nor relations that group others (routes, boundaries). Relations (a campus,
+ * a park in parts) are read from the box's own tiles only: fetching tiles
+ * from all around to complete big outlines is slow, and a pin needs only
+ * roughly where the place is.
  */
 export async function namedFeatures(bbox, { keep = () => true, signal } = {}) {
   await checkSize(bbox, "This area");
-  const filter = (t, type) => type !== "relation" && (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !["platform", "stop_position"].includes(t.public_transport) && !(type === "way" && (t.waterway || t.railway));
-  const { features } = await (await getGob()).query({ bbox, filter, signal });
+  const filter = (t, type) => (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !(t.boundary && !["protected_area", "national_park"].includes(t.boundary)) && !["platform", "stop_position"].includes(t.public_transport) && !(type !== "node" && (t.waterway || t.railway)) && !(type === "relation" && GROUPS.has(t.type)) && !(type === "relation" && ["route", "boundary"].includes(t.type));
+  const { features } = await (await getGob()).query({ bbox, filter, signal, maxExtraTiles: 0 });
   return features.filter(keep);
 }
 
