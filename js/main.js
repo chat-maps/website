@@ -1260,10 +1260,11 @@ function download(name, text, type) {
 }
 const slug = () => state.spec.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "map";
 
-function exportSVG() {
+// The map as drawn (layers, legend, pins, credits; no basemap), at the map's size.
+function currentSVG() {
   const b = map.getBounds();
   const c = map.getContainer();
-  const svg = buildSVG({
+  return buildSVG({
     title: state.spec.title === emptySpec().title ? "" : state.spec.title,
     subtitle: state.spec.places.filter((p) => typeof p !== "string").map((p) => p.name).join(" · "),
     bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
@@ -1275,7 +1276,49 @@ function exportSVG() {
     scrimOpacity: SCRIM_OPACITY,
     outsideColor: OUTSIDE_COLOR,
   });
-  download(`${slug()}.svg`, svg, "image/svg+xml");
+}
+
+function exportSVG() {
+  download(`${slug()}.svg`, currentSVG(), "image/svg+xml");
+}
+
+// The same picture as a PNG at twice the map's size, opened in a new tab
+// (to view, copy or save); downloaded if the browser blocks the tab.
+async function exportPNG() {
+  const tab = window.open("", "_blank"); // now, while the click allows it
+  const svg = currentSVG();
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    img.src = url;
+    await img.decode();
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth * scale;
+    canvas.height = img.naturalHeight * scale;
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    const pngUrl = URL.createObjectURL(png);
+    if (tab) {
+      tab.document.title = `${slug()}.png`;
+      tab.document.body.style.cssText = "margin:0;background:#e5e5e2;display:grid;place-items:center;min-height:100vh";
+      const shown = tab.document.createElement("img");
+      shown.src = pngUrl;
+      shown.alt = state.spec.title || "map";
+      shown.style.cssText = `max-width:100%;width:${img.naturalWidth}px;box-shadow:0 2px 12px rgba(0,0,0,.2)`;
+      tab.document.body.append(shown);
+    } else {
+      const a = el("a", { href: pngUrl, download: `${slug()}.png` });
+      a.click();
+    }
+    logEvent("app", `exported PNG ${canvas.width}×${canvas.height}`);
+  } catch (err) {
+    tab?.close();
+    say("sys", `Couldn't make the PNG: ${err.message}`);
+    logEvent("error", `PNG export: ${err.stack || err.message}`);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function exportGeoJSON() {
@@ -1412,6 +1455,7 @@ async function boot() {
   });
   $("#new").onclick = newMap;
   $("#svg").onclick = exportSVG;
+  $("#png").onclick = exportPNG;
   // The ☰ menu (new map, export, share): opens on click, closes on a pick or a click elsewhere.
   const menu = $("#menu");
   const showMenu = (on) => { menu.hidden = !on; $("#menubtn").setAttribute("aria-expanded", String(on)); };

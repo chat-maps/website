@@ -7,7 +7,7 @@ layer, replace one, restyle, set the area); messages it can't read get
 on the map spec: matching phrases to OSM tags, looking up places.
 OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
-Maps export to SVG or GeoJSON.
+Maps export to PNG, SVG or GeoJSON.
 
 **Status:** exploratory.
 
