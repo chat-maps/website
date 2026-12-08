@@ -4,7 +4,7 @@
 // any word of it is unaccounted for, so the message can go to the model.
 // Instant and predictable, but only for the kinds of requests it knows.
 
-import { spotThings, tokenize, stem, formatTags } from "./catalog.js";
+import { spotThings, tokenize, stem, formatTags, GENERIC } from "./catalog.js";
 import { resolveColor, colorName } from "./colors.js";
 import { normalize } from "./places.js";
 
@@ -142,7 +142,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   }
 
   for (let i = 0; i < words.length; i++) {
-    if (kind[i]) continue;
+    if (kind[i] || GENERIC.has(stem(words[i]))) continue;
     const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
     const t1 = t ? null : fuzzyThing(catalog, words[i]);
     const c = t || t1;
@@ -152,12 +152,22 @@ export function parseRequest(catalog, spec, text, places = []) {
     things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
   }
 
-  // Every other word must be one we know.
+  // Every other word must be one we know, except for one run of unknown
+  // words in a plain "show X" request, which may be a name ("the ixpress",
+  // "victoria park"): the app then looks it up among the area's features.
   const has = (s) => words.some((w, i) => !kind[i] && s.has(w));
+  const unknown = [];
   for (const [i, w] of words.entries()) {
     if (kind[i]) continue;
-    const known = [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
-    if (!known) return null;
+    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
+    if (!known) unknown.push(i);
+  }
+  if (unknown.length) {
+    const run = unknown.at(-1) - unknown[0] + 1 === unknown.length;
+    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, SAME].some(has);
+    if (!run || !plain) return null;
+    const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
+    return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" } };
   }
 
   const paint = colors.filter((c) => !c.names);
@@ -175,7 +185,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   const refs = [];
   const news = [];
   for (const t of things) {
-    const tags = t.ref ? { ...t.concept.tags, ref: t.ref } : t.concept.tags;
+    const tags = t.ref ? { ...t.concept.tags, ref: t.ref } : t.concept?.tags;
     t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, tags));
     if (!t.l && onLayers && !t.ref) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || x.candidates?.includes(t.concept.id));
     if (t.l) refs.includes(t.l) || refs.push(t.l);

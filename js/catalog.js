@@ -168,7 +168,7 @@ export function resolveFeature(catalog, phrase, guessStr) {
 
 // Words that say what kind of drawing is wanted, not what to draw: they
 // needn't match a concept.
-const GENERIC = new Set(["boundary", "border", "line", "area", "zone", "region", "feature", "layer", "location", "place", "spot", "network", "system", "local", "major", "main", "nearby"].map(stem));
+export const GENERIC = new Set(["boundary", "border", "line", "area", "zone", "region", "feature", "layer", "location", "place", "spot", "network", "system", "local", "major", "main", "nearby"].map(stem));
 
 // Single words that name a concept but in a message mostly mean something else.
 const NOT_THINGS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray", "plot", "map"].map(stem));

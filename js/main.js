@@ -1,9 +1,9 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed } from "./data.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo } from "./parse.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly } from "./area.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -510,12 +510,19 @@ async function onSend() {
       return requestActions(...args);
     };
     if (isUndo(text)) return await undo();
+    // Features by name, in the current area ("show the ixpress").
+    const lookup = async (name, spec) => {
+      if (!spec || !(await resolveArea())) return null;
+      setBusy(true, `Looking for “${name}” in the area`);
+      const area = areaGeometry();
+      return findNamed(name, state.spec.bbox, { keep: (f) => !area || featureInArea(f, area) });
+    };
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);
     const t0 = performance.now();
     let res;
     try {
-      res = await interpret({ catalog: state.catalog, spec: state.spec, text, ask, near: map.getCenter().toArray(), parser: "first" });
+      res = await interpret({ catalog: state.catalog, spec: state.spec, text, ask, lookup, near: map.getCenter().toArray(), parser: "first" });
     } catch (err) {
       if (err === noModel) return;
       throw err;

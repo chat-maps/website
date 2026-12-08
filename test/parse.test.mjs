@@ -71,6 +71,20 @@ test("a number after a thing picks one by its ref", () => {
   assert.deepEqual(ops(parseRequest(catalog, three(), "bus route 7 in green")), ["add bus route 7 type=route route=bus ref=7 green false"]);
 });
 
+test("one run of unknown words in a plain request is a name to look up", () => {
+  assert.deepEqual(parseRequest(catalog, three(), "show the ixpress"), { area: [], actions: [], lookup: { name: "ixpress", color: "" } });
+  assert.deepEqual(parseRequest(catalog, three(), "add the ion in purple").lookup, { name: "ion", color: "purple" });
+  // Not with a verb that acts on layers, a known thing, or unknown words apart.
+  assert.equal(parseRequest(catalog, three(), "remove the ixpress"), null);
+  assert.equal(parseRequest(catalog, three(), "show the ixpress and parks"), null);
+  assert.equal(parseRequest(catalog, three(), "show foo and bar"), null);
+});
+
+test("generic words like 'boundaries' name nothing on their own", () => {
+  const spec = mapWith(["municipal boundaries", "boundary=administrative admin_level=8"]);
+  assert.deepEqual(ops(parseRequest(catalog, spec, "add federal riding boundaries")), ["add federal riding boundary=political false"]);
+});
+
 test("small talk changes nothing; anything unknown goes to the model", () => {
   assert.deepEqual(parseRequest(catalog, three(), "thanks!"), { area: [], actions: [] });
   assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);
