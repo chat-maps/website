@@ -1,10 +1,10 @@
-# Chat map maker (local LLM + OSM)
+# Map maker (OSM)
 
 Prototype of a fully in-browser tool for designing custom maps via chat.
-An in-browser LLM (WebLLM/Qwen3 on WebGPU) turns each message into a short
-list of actions, like function calls (add a layer, replace one, restyle,
-set the area). The app carries them out on the map spec: matching phrases to
-OSM tags, looking up places, checking layer ids.
+A rule-based reader turns each message into a short list of actions (add a
+layer, replace one, restyle, set the area); messages it can't read get
+"did you mean" suggestions from the catalog. The app carries the actions out
+on the map spec: matching phrases to OSM tags, looking up places.
 OSM features are read straight from OpenPlanetData's daily planet
 [GOB](js/gob/README.md) with HTTP range requests, then drawn with MapLibre.
 Maps export to SVG or GeoJSON.
@@ -15,7 +15,7 @@ The map's area is the map view, unless you name places (in the chat or the
 Area box): then layers keep only what falls inside those places' outlines.
 
 Serve the folder with any static server (e.g. `python3 -m http.server`) and
-open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
+open it in a browser. Run tests with `npm test`.
 
 ## Layout
 
@@ -31,17 +31,17 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
 - `js/labels.js`: where feature names go, on the map and in SVG exports.
 - `js/bundle.js`: routes that share a street, drawn side by side.
 - `js/parse.js`: a rule-based reader for short requests ("parks and schools
-  in Guelph", "remove the schools"). It gives the same actions the model
-  would, instantly, or nothing when any word is unaccounted for.
-- `js/interpret.js`: a chat message + the map → the changed map (parser or
-  model, then actions, then place lookup). The app and the bench both use it.
+  in Guelph", "remove the schools"), or nothing when any word is unaccounted
+  for.
+- `js/interpret.js`: a chat message + the map → the changed map (parser,
+  then actions, then place lookup; suggestions when not understood). The app
+  and the bench both use it.
 - `tools/bench.mjs`, `tools/bench-cases.mjs`: ~100 test requests, plus a
-  held-out set, run through `interpret` against a local copy of the model
-  and/or the parser, each checked on the resulting map; scores by category.
-  See the top of `bench.mjs` to run it.
+  held-out set (don't tune on it), run through `interpret`, each checked on
+  the resulting map; scores by category. `node tools/bench.mjs [--holdout]`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
-- `js/spec.js`, `js/llm.js`, `js/svg.js`, `js/main.js`: map spec, model, export, UI.
+- `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.
 
 ## License
 

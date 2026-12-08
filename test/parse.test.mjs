@@ -85,12 +85,11 @@ test("generic words like 'boundaries' name nothing on their own", () => {
   assert.deepEqual(ops(parseRequest(catalog, spec, "add federal riding boundaries")), ["add federal riding boundary=political false"]);
 });
 
-test("small talk changes nothing; anything unknown goes to the model", () => {
+test("small talk changes nothing; anything unknown isn't understood", () => {
   assert.deepEqual(parseRequest(catalog, three(), "thanks!"), { area: [], actions: [] });
   assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);
   assert.equal(parseRequest(catalog, emptySpec(), "parcs et écoles"), null);
-  // Names a layer but says nothing understood about it.
-  assert.equal(parseRequest(catalog, three(), "i don't need the parks anymore"), null);
+  assert.deepEqual(ops(parseRequest(catalog, three(), "i don't need the parks anymore")), ["remove L1"]);
 });
 
 test("isUndo recognises asking to undo, not other uses of the words", () => {
@@ -124,4 +123,16 @@ test("route layers start in each route's own colour; asking for one colour turns
   const s2 = emptySpec();
   applyActions(catalog, s2, parseRequest(catalog, s2, "show bus routes in blue"), "");
   assert.equal(s2.layers[0].style.routeColors, false);
+});
+
+test("one word of a longer catalog term isn't enough: 'hospitals' are hospitals, 'animal hospitals' vets", () => {
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "hospitals")), ["add hospitals amenity=hospital false"]);
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "animal hospitals")), ["add animal hospitals amenity=veterinary false"]);
+});
+
+test("suggestions for a message not understood come from its words, minus asking words and colours", async () => {
+  const { suggest } = await import("../js/interpret.js");
+  assert.deepEqual(suggest(catalog, "show sushi places").map((c) => c.name), ["Sushi Fast Food", "Sushi Restaurant"]);
+  assert.ok(!suggest(catalog, "highlight the hospitals in red").some((c) => /buoy/i.test(c.name)));
+  assert.deepEqual(suggest(catalog, "please"), []);
 });

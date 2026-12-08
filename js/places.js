@@ -116,7 +116,7 @@ function loadShard(key, fetchFn, base) {
 }
 
 /**
- * Look up place names (e.g. from the model): "Kitchener, Ontario, Canada",
+ * Look up place names: "Kitchener, Ontario, Canada",
  * else its first part, and a joined name such as "Kitchener-Waterloo" that
  * isn't a place itself becomes one place per word. Entries that are already
  * places pass through.
@@ -155,7 +155,7 @@ const NEARBY_KM = 100;
  * Places a message seems to name, found by the app alone: runs of words that
  * are exactly a place's name, for a place near `near` or a well-known one.
  * Shorter runs inside a longer match are skipped ("new hamburg" isn't also
- * Hamburg). Meant as hints for the model, which decides what to do with them.
+ * Hamburg).
  * @param {string} text
  * @param {object} opts  as for searchPlaces; `near` should be the map centre
  * @returns {Promise<object[]>} place-index entries, in the order named

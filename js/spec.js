@@ -1,5 +1,6 @@
 // The "map spec" is the single source of truth: the area + an ordered list of layers,
-// each with an OSM tag query and a style. The model only proposes actions on it.
+// each with an OSM tag query and a style. The parser (js/parse.js) proposes
+// actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
@@ -16,7 +17,7 @@ export function syncCounter(spec) {
 
 // The area: `places` lists the places the map is bounded by, each an entry
 // from the place index ({ osm, name, kind, context, bbox }) or, until it is
-// looked up, the name the model gave. No places means the map view. `bbox` is
+// looked up, the name as given. No places means the map view. `bbox` is
 // the box the data was loaded for. `recent` holds the ids of the layers the
 // last message added or changed, which "it", "them" or "actually purple"
 // refer to.
@@ -41,7 +42,7 @@ export function featureToLayer(catalog, feature, index) {
     candidates: r.candidates,
     tags: r.tags,
     types: r.types,
-    // The model's own tag guess, offered as an alternative when unsure.
+    // The tag guess the layer was made from, offered as an alternative when unsure.
     guess: feature.osm || "",
     // { sure, reasons }; dropped once the user picks or accepts a concept.
     match: r.match,
@@ -97,7 +98,7 @@ export const isUnsure = (layer) => layer.match?.sure === false;
 
 /**
  * Other things an unsure layer could be: catalog candidates that query
- * different tags, then the model's own tag guess.
+ * different tags, then the layer's own tag guess.
  * @returns {{ conceptId: string|null, name: string, tags: object }[]}
  */
 export function alternativesFor(catalog, layer, max = 3) {
@@ -120,15 +121,15 @@ export function applyAlternative(catalog, layer, alt) {
 }
 
 // Compares the words of each name's first part, so "Kitchener, Ontario,
-// Canada" and "Kitchener-Waterloo" from the model match the place-index
+// Canada" and "Kitchener-Waterloo" match the place-index
 // entries Kitchener and Waterloo.
 const samePlaces = (a, b) => {
   const key = (list) => [...new Set(list.flatMap((p) => placeName(p).split(",")[0].toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)))].sort().join(" ");
   return key(a) === key(b);
 };
 
-// What a replace should show. Given "replace X with Y", the model sometimes
-// names X again (it resolves to what the layer already shows); then take Y
+// What a replace should show. Given "replace X with Y", the reply may name
+// X again (it resolves to what the layer already shows); then take Y
 // from the message.
 function newThing(catalog, a, layer, request) {
   const r = resolveFeature(catalog, a.what || "", a.osm || "");
@@ -138,7 +139,7 @@ function newThing(catalog, a, layer, request) {
   return m ? { phrase: m[1], osm: "" } : { phrase: a.what, osm: a.osm };
 }
 
-// Width words from the model -> pixels, given the current width.
+// Width words -> pixels, given the current width.
 const WIDTH_TO = {
   thinner: (w) => Math.max(0.5, Math.round(w * 0.6 * 2) / 2),
   thicker: (w) => Math.min(12, Math.max(w + 1, Math.round(w * 1.75 * 2) / 2)),
@@ -148,25 +149,24 @@ const WIDTH_TO = {
 };
 
 /**
- * Carry out the model's reply (see js/llm.js) on the spec: { area, actions }.
- * `request` is the user's message, used to catch an "add" the model sent as
- * a replace.
+ * Carry out a reply (js/parse.js) on the spec: { area, actions }.
+ * `request` is the user's message, used as a check on the reply: an "add" sent
+ * as a replace, labels nobody asked for.
  * @returns {{ placesChanged: boolean, refetch: Set<string>, notes: string[] }}
  */
 export function applyActions(catalog, spec, { area, actions } = {}, request = "") {
   const ch = { placesChanged: false, refetch: new Set(), notes: [] };
   const find = (id) => spec.layers.find((l) => l.id.toLowerCase() === String(id).trim().toLowerCase());
   const missing = (a) => ch.notes.push(`ignored a "${a.op}" for ${a.layer ? `layer "${a.layer}", which doesn't exist` : "no layer"}`);
-  // The model sometimes replaces a layer when asked to add one.
+  // A replace for a message that says to add is an add.
   const saysAdd = /\b(add|also|plus)\b/i.test(request) && !/\b(replace|instead|swap|change)\b/i.test(request);
-  // The model turns labels on for almost every layer; only follow it when
-  // the message talks about labels or names.
+  // Labels only when the message talks about labels or names.
   const saysLabels = /\b(label\w*|names?|named)\b/i.test(request);
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
     const l = a.found ? namedLayer(a.what, a.found, a.color, spec.layers.length) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, spec.layers.length);
     if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words, or add it under Manual controls`);
-    // The model sometimes adds again what the map already shows.
+    // Don't add again what the map already shows.
     const same = spec.layers.find((x) => JSON.stringify(x.tags) === JSON.stringify(l.tags));
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
     unknownColor(a);
@@ -255,10 +255,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     }
   }
 
-  // The area replaces the current one, unless the model only repeated it.
-  // It sometimes packs several places into one string with ";".
-  // Entries still holding the prompt's template ("Province or State") are dropped.
-  const places = (area || []).flatMap((p) => String(p).split(";")).map((p) => p.trim()).filter((p) => p && !/province or state|,\s*country$/i.test(p));
+  // The area replaces the current one, unless it only repeats it.
+  const places = (area || []).map((p) => String(p).trim()).filter(Boolean);
   if (places.length && !samePlaces(places, spec.places)) {
     spec.places = places;
     spec.bbox = null;
@@ -276,19 +274,4 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
 export function describeLayer(layer) {
   const base = `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags)})`;
   return isUnsure(layer) ? `⚠ ${base}\n  not sure: ${layer.match.reasons.join("; ")}` : base;
-}
-
-// Compact description of the spec for the model's prompt.
-export function describeSpec(spec) {
-  // Written as the model is asked to write places ("Places named" in js/llm.js), which it copies.
-  const area = spec.places.map((p) => (typeof p === "string" ? p : `${p.name}${p.context ? `, ${p.context}` : ""}`)).join("; ") || "the map view";
-  const lines = [`title: ${spec.title}`, `area: ${area}`];
-  if (!spec.layers.length) lines.push("layers: none yet");
-  else lines.push("layers:");
-  for (const l of spec.layers) {
-    lines.push(
-      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${colorName(l.style.color)}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}${spec.recent?.includes(l.id) ? " (changed by the last message)" : ""}`
-    );
-  }
-  return lines.join("\n");
 }

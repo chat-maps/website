@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prepareCatalog, resolveFeature, parseTagGuess, formatTags, spotThings } from "../js/catalog.js";
-import { applyActions, describeSpec, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
+import { applyActions, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -92,17 +92,6 @@ test("added layers are reported as resolved concepts, not the model's guess", ()
   assert.equal(spec.title, "roads", "a new map gets a title from its layers");
 });
 
-test("describeSpec gives the model ids, labels and the area, not style details to copy", () => {
-  const spec = emptySpec();
-  assert.match(describeSpec(spec), /area: the map view\nlayers: none yet/);
-  spec.places = [{ osm: "r1", name: "Kitchener", context: "Ontario, Canada", bbox: [0, 0, 1, 1] }];
-  applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" })] });
-  const text = describeSpec(spec);
-  assert.match(text, /area: Kitchener, Ontario, Canada\n/);
-  assert.match(text, /- L\d+: "parks" = Parks; color red \(changed by the last message\)$/m);
-  assert.doesNotMatch(text, /width|dashed/);
-});
-
 // ---- match confidence ----
 
 test("the original electoral mix-up is flagged as unsure, with reasons", () => {
@@ -110,7 +99,7 @@ test("the original electoral mix-up is flagged as unsure, with reasons", () => {
   const without = prepareCatalog(raw.filter((c) => c.id !== "x/political"));
   const r = resolveFeature(without, "Electoral Districts", "boundary=administrative district type=electoral");
   assert.equal(r.match.sure, false);
-  assert.match(r.match.reasons.join("\n"), /"electoral" didn't match/);
+  assert.match(r.match.reasons.join("\n"), /"electoral"[^\n]* didn.t match/);
   assert.match(r.match.reasons.join("\n"), /type=electoral/);
 });
 
@@ -244,14 +233,12 @@ test("labels are off unless asked for, whatever the model says", () => {
   assert.deepEqual(spec.layers.map((l) => l.style.labels), [false, true, false]);
 });
 
-test("area: new places replace the old; template text and packed lists are cleaned up", () => {
+test("area: new places replace the old", () => {
   const spec = kwMap();
-  let ch = applyActions(catalog, spec, { area: ["Hamilton, Ontario, Canada; Burlington, Ontario, Canada"], actions: [] });
+  const ch = applyActions(catalog, spec, { area: ["Hamilton, Ontario, Canada", "Burlington, Ontario, Canada"], actions: [] });
   assert.ok(ch.placesChanged);
   assert.deepEqual(spec.places, ["Hamilton, Ontario, Canada", "Burlington, Ontario, Canada"]);
   assert.equal(spec.bbox, null);
-  ch = applyActions(catalog, spec, { area: ["Canada, Province or State, Country"], actions: [] });
-  assert.equal(ch.placesChanged, false);
 });
 
 test("colour names the app doesn't know are reported and ignored", () => {

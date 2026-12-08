@@ -1,10 +1,11 @@
 // A rule-based reader for short map requests ("parks and schools in Guelph",
 // "make the bus routes thicker", "remove the schools"). It turns a message
-// into the same {area, actions} reply the model gives, or returns null when
-// any word of it is unaccounted for, so the message can go to the model.
+// into an {area, actions} reply for applyActions (js/spec.js), or returns null
+// when any word of it is unaccounted for: the app then says so and suggests
+// what its words might mean (js/interpret.js).
 // Instant and predictable, but only for the kinds of requests it knows.
 
-import { spotThings, tokenize, stem, formatTags, GENERIC } from "./catalog.js";
+import { spotThings, tokenize, stem, formatTags, GENERIC, search } from "./catalog.js";
 import { resolveColor, colorName } from "./colors.js";
 import { normalize } from "./places.js";
 
@@ -13,12 +14,12 @@ const set = (s) => new Set(s.split(" "));
 // Words that carry no instruction here.
 const FILLER = set(
   "a an the all every each some any of in on at for to from with and or but so its it's their there here this that these those me my i i'm i'd we us our you u your can could would will please pls plz just only also too now then actually instead " +
-    "want wanted like see show showing shows display draw plot map maps put add adding include including highlight mark find get where whats what's what is are be was some dots layer layers one ones um uh ok okay hey well let let's lets do make set turn should be more colour color use go view as",
+    "want wanted need don dont t like see show showing shows display draw plot map maps put add adding include including highlight mark find get where whats what's what is are be was some dots layer layers one ones um uh ok okay hey well let let's lets do make set turn should be more colour color use go view as",
 );
 // Messages made of only these (and filler) ask for nothing.
 const SOCIAL = set("thanks thank thx ty cool great nice good awesome perfect looks look hello hi hey yes yeah no nope ok okay wow lol love it map this is what");
 
-const REMOVE = set("remove delete drop hide clear rid off");
+const REMOVE = set("remove delete drop hide clear rid off anymore");
 const LABELS = set("label labels labelled labeled labelling names name named");
 const LABELS_OFF = set("hide no without unlabel");
 const REPLACE = set("replace swap change switch instead");
@@ -55,6 +56,23 @@ function fuzzyThing(catalog, phrase) {
     if (d <= limit && (!best || d < best.d || (d === best.d && c.prio && !best.c.prio))) best = { c, d };
   }
   return best?.c || null;
+}
+
+// The catalog entry a single word names ("hospitals", "creeks"), if one
+// clearly does: a curated entry with it as a term, else an entry with it in
+// its name (not a building), else the one entry with it as a term.
+function termThing(catalog, word) {
+  const w = stem(word.toLowerCase());
+  if (w.length < 3) return null;
+  const { results } = search(catalog, word, "", 12);
+  const term = results.map((r) => r.c).filter((c) => c._termNorms.has(w) || c._name.includes(w));
+  const named = term.filter((c) => c._name.includes(w) && !("building" in c.tags));
+  for (const tier of [term.filter((c) => c.prio), named, term]) {
+    const kinds = [...new Map(tier.map((c) => [JSON.stringify(c.tags), c])).values()];
+    if (kinds.length === 1) return kinds[0];
+    if (kinds.length > 1) return null;
+  }
+  return null;
 }
 
 const sameTags = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -150,6 +168,16 @@ export function parseRequest(catalog, spec, text, places = []) {
     const n = t ? 2 : 1;
     mark(i, n, { thing: c, words: words.slice(i, i + n).join(" ") });
     things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
+  }
+
+  // A word that's one of a catalog entry's search terms ("hospitals",
+  // "creeks"), when one entry clearly fits best.
+  for (let i = 0; i < words.length; i++) {
+    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
+    const c = termThing(catalog, words[i]);
+    if (!c) continue;
+    mark(i, 1, { thing: c, words: words[i] });
+    things.push({ i, concept: c, words: words[i] });
   }
 
   // Every other word must be one we know, except for one run of unknown

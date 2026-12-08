@@ -6,9 +6,8 @@ import { isUndo } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
-import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
+import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
-import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, requestActions } from "./llm.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG } from "./svg.js";
@@ -315,7 +314,7 @@ const viewBbox = () => {
   return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
 };
 
-// Look up places the model named, load their outlines, and set spec.bbox.
+// Look up the places named, load their outlines, and set spec.bbox.
 async function resolveArea() {
   const spec = state.spec;
   if (!spec.places.length) {
@@ -493,25 +492,6 @@ async function refetchAll() {
 }
 
 // ---------- chat ----------
-async function ensureModel() {
-  if (isLoaded()) return true;
-  const gpu = await webgpuStatus();
-  if (!gpu.ok) {
-    say("sys", `${gpu.reason} You can still build maps with the manual controls below.`);
-    return false;
-  }
-  const m = say("sys", "Loading model (first time downloads it; later loads come from cache)…", { keep: false });
-  setBusy(true, "Loading the language model", { fraction: 0 });
-  await loadModel($("#model").value, (text, p) => {
-    // WebLLM's text ends with a long "It can take a while…" note; keep the facts.
-    setBusy(true, "Loading the language model", { fraction: p || 0, detail: text.split(/\. It can take/)[0] });
-  });
-  m.textContent = "Model loaded.";
-  setContext("model", loadedModel());
-  logEvent("app", `Model loaded: ${loadedModel()}`);
-  return true;
-}
-
 // Put the map back as it was before the last chat change.
 async function undo() {
   const last = state.history.pop();
@@ -544,15 +524,8 @@ async function onSend() {
   $("#input").value = "";
   say("user", text);
   try {
-    // The rule-based parser (js/parse.js) reads what it can; the model, loaded
-    // only when needed, the rest. Either only proposes actions; applyActions
+    // The parser (js/parse.js) reads the message into actions; applyActions
     // carries them out.
-    const noModel = new Error("no model");
-    const ask = async (...args) => {
-      if (!(await ensureModel())) throw noModel;
-      setBusy(true, "Working out what to do", { detail: `${loadedModel()?.replace(/-q4f.*$/, "")} usually takes 5–30 s` });
-      return requestActions(...args);
-    };
     if (isUndo(text)) return await undo();
     // Features by name, in the current area ("show the ixpress").
     const lookup = async (name, spec) => {
@@ -564,23 +537,14 @@ async function onSend() {
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);
     const t0 = performance.now();
-    let res;
-    try {
-      res = await interpret({ catalog: state.catalog, spec: state.spec, text, ask, lookup, near: map.getCenter().toArray(), parser: "first" });
-    } catch (err) {
-      if (err === noModel) return;
-      throw err;
-    }
-    const { changes: ch, by, reply } = res;
+    const { changes: ch, by, reply, suggestions } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, near: map.getCenter().toArray() });
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
-    if (by === "parser") logEvent("parser", JSON.stringify(reply));
-    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => c.name).join(", ") || "nothing"}`);
+    if (by === "nobody") return offerSuggestions(text, suggestions);
     if (ch.missingPlaces.length) {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
     }
-    say("sys", ch.notes.length
-      ? `Done in ${secs}s${by === "parser" ? " (without the model)" : ""}:\n${ch.notes.map((n) => `• ${n}`).join("\n")}`
-      : "No changes understood. Try being more specific, or edit layers directly.");
+    say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
     offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
     for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
     renderPanel();
@@ -591,6 +555,33 @@ async function onSend() {
     console.error(err);
     logEvent("error", err.stack || err.message);
     say("sys", `Error: ${err.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+// ---------- not understood ----------
+// Buttons for the catalog concepts the message's words point to.
+function offerSuggestions(text, concepts) {
+  say("sys", concepts.length ? "I didn't understand that. Did you mean:" : "I didn't understand that. Try naming what to show (“parks”, “bus routes”), or a change (“make the parks green”).");
+  if (!concepts.length) return;
+  const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
+    concepts.map((c) => el("button", { title: formatTags(c.tags, 6), onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addConcept(c, text); } }, c.name))));
+  $("#log").append(box);
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+
+async function addConcept(c, text) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const before = structuredClone(state.spec);
+  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "add", what: c.name.toLowerCase(), osm: formatTags(c.tags, Infinity), color: "", labels: false }] }, "");
+  state.history = [...state.history.slice(-29), { spec: before, text: `${text} → ${c.name}` }];
+  logEvent("app", `suggestion picked: ${c.name}`);
+  say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
+  renderPanel();
+  renderMap();
+  try {
+    if (await resolveArea()) await fetchLayers([...ch.refetch]);
   } finally {
     setBusy(false);
   }
@@ -783,19 +774,6 @@ function restoreSession() {
 }
 
 // ---------- boot ----------
-// ---------- model choice ----------
-// Mark downloaded models in the picker and select the largest of them, so a
-// reload doesn't default to a model that would need downloading.
-async function preferCachedModel(f16) {
-  const cached = await cachedModels(f16);
-  for (const opt of $("#model").options) {
-    const m = MODELS.find((x) => x.id === opt.value);
-    opt.textContent = cached.has(opt.value) ? `${m.label} ✓ downloaded` : m.label;
-  }
-  $("#model").value = largestModel(cached) ?? DEFAULT_MODEL;
-  setContext("cached models", [...cached].join(", ") || "none");
-}
-
 // ---------- session log ----------
 async function copySessionLog() {
   const text = formatLog({ spec: state.spec });
@@ -809,8 +787,6 @@ async function copySessionLog() {
 }
 
 async function boot() {
-  for (const m of MODELS) $("#model").append(el("option", { value: m.id }, m.label));
-  $("#model").value = DEFAULT_MODEL;
   $("#send").onclick = onSend;
   $("#undo").onclick = async () => {
     if (state.busy) return;
@@ -848,15 +824,6 @@ async function boot() {
   setContext("page", location.href);
   setContext("browser", navigator.userAgent);
   setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
-  onModelReply(({ model, input, raw, ms, usage }) =>
-    logEvent("model", `${model}, ${(ms / 1000).toFixed(1)}s${usage ? `, ${usage}` : ""}, input: ${JSON.stringify(input)}\nraw reply:\n${raw}`));
-
-  const gpu = await webgpuStatus();
-  if (gpu.ok) await preferCachedModel(gpu.f16);
-  setContext("gpu", gpu.ok ? `${gpu.gpu || "unknown"}${gpu.f16 ? ", shader-f16" : ", no shader-f16"}` : `unavailable: ${gpu.reason}`);
-  say("sys", gpu.ok
-    ? `WebGPU available${gpu.gpu ? ` (${gpu.gpu})` : ""}. Describe a map, e.g. “draw a basemap with the Kitchener-Waterloo civic boundaries and its transit routes”. The model downloads on first use.`
-    : `${gpu.reason} Chat needs a hardware GPU through WebGPU (recent Chrome/Edge). Manual controls below still work.`, { keep: false });
   state.catalog = await loadCatalog();
   await mapReady;
   renderPanel();

@@ -90,7 +90,7 @@ export function resolveColor(text) {
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /**
- * A name for a colour, for describing the map to the model: "red",
+ * A name for a colour: "red",
  * "dark green", "light blue", "brown", else the nearest Tailwind name
  * ("emerald-700").
  */

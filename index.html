@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chat map maker (local LLM + OSM)</title>
+  <title>Map maker</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" />
   <link rel="stylesheet" href="css/app.css" />
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
@@ -13,7 +13,6 @@
     <header>
       <input id="title" class="title" aria-label="Map title" />
       <div class="row">
-        <select id="model" aria-label="Model"></select>
         <button id="new" title="Start a new map of the same area">New map</button>
       </div>
     </header>
@@ -53,7 +52,7 @@
       <button id="svg">Export SVG</button>
       <button id="geojson">Export GeoJSON</button>
       <button id="specdl">Save spec</button>
-      <button id="copylog" title="Copy a log of this session (chat, raw model replies, data fetches, errors) for a bug report">Copy session log</button>
+      <button id="copylog" title="Copy a log of this session (chat, how messages were read, data fetches, errors) for a bug report">Copy session log</button>
     </div>
   </aside>
   <main id="stage">

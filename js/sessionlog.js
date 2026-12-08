@@ -1,5 +1,5 @@
 // Session log: a plain-text record of what happened in this tab (chat
-// messages, the model's raw replies, the resulting map spec, layer fetches
+// messages, how each was read, the resulting map spec, layer fetches
 // and errors), for copying into a bug report. Kept in memory only.
 
 const MAX_ENTRIES = 1000;
@@ -20,7 +20,7 @@ export function logEvent(kind, text) {
   if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
 }
 
-/** Set a header fact (gpu, model, ...), shown once at the top. */
+/** Set a header fact (page, browser, ...), shown once at the top. */
 export function setContext(key, value) {
   context[key] = value;
 }

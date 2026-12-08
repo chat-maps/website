@@ -1,24 +1,18 @@
-// Prompt bench: sends the cases in tools/bench-cases.mjs through the app's
-// own path from message to map (js/interpret.js) against a local copy of the
-// model, and checks the resulting map.
+// Bench: sends the cases in tools/bench-cases.mjs through the app's own path
+// from message to map (js/interpret.js) and checks the resulting map.
 //
-//   1. Run an OpenAI-compatible server with Qwen3-1.7B, e.g. llama-cpp-python:
-//        python -m llama_cpp.server --model Qwen3-1.7B-Q4_K_M.gguf --n_ctx 4096
-//   2. node tools/bench.mjs [filter] [--runs N] [--temp T] [--out results.json]
+//   node tools/bench.mjs [filter] [--holdout] [--out results.json]
 //
-// filter matches a case's category or message. BENCH_URL overrides the
-// server (default http://localhost:8000/v1). The browser runs WebLLM's build
-// of the same model, so results are close to what users see, not identical.
+// filter matches a case's category or message. --holdout runs the held-out
+// cases instead: written before the parser, so don't tune the parser on them.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { PROMPT, parseModelJSON } from "../js/llm.js";
 import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
 import { emptySpec, featureToLayer, syncCounter } from "../js/spec.js";
 import { findPlaces } from "../js/places.js";
 import { interpret } from "../js/interpret.js";
 import { STARTS, CASES, HOLDOUT } from "./bench-cases.mjs";
 
-const URL_BASE = process.env.BENCH_URL || "http://localhost:8000/v1";
 const root = new URL("../", import.meta.url);
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("data/catalog.json", root), "utf8")));
 // The place index, read from disk.
@@ -35,37 +29,9 @@ const opt = (name, dflt) => {
   const i = args.indexOf(name);
   return i >= 0 ? args.splice(i, 2)[1] : dflt;
 };
-const runs = +opt("--runs", 1);
-// The app uses 0.2; a higher temperature with --runs shows how fragile a case is.
-const temperature = +opt("--temp", 0.2);
 const holdout = args.includes("--holdout") && args.splice(args.indexOf("--holdout"), 1);
-// --parser first: js/parse.js reads what it can, the model the rest; --parser only: no model.
-const parser = opt("--parser");
 const out = opt("--out");
 const filter = args[0]?.toLowerCase();
-
-// ---- model ----
-
-let lastRaw = "";
-async function ask(mapDescription, text, hints) {
-  const res = await fetch(`${URL_BASE}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      messages: [
-        { role: "system", content: PROMPT.system },
-        // "/no_think" is Qwen3's switch for what WebLLM does with enable_thinking: false.
-        { role: "user", content: `${PROMPT.user(mapDescription, text, hints)} /no_think` },
-      ],
-      temperature,
-      max_tokens: 900,
-      response_format: { type: "json_object", schema: PROMPT.schema },
-    }),
-  });
-  if (!res.ok) throw new Error(`model server: HTTP ${res.status} ${await res.text()}`);
-  lastRaw = (await res.json()).choices[0].message.content.replace(/^\s*<think>\s*<\/think>\s*/, "");
-  return parseModelJSON(lastRaw);
-}
 
 // ---- starting maps ----
 
@@ -182,35 +148,27 @@ async function runCase(c) {
   const spec = startMap(c.start);
   const start = structuredClone(spec);
   const replies = [];
-  const by = [];
-  let ms = 0;
   for (const text of [c.say].flat()) {
-    const t0 = performance.now();
     try {
-      const res = await interpret({ catalog, spec, text, ask, near: NEAR, fetch: fetchFile, parser });
-      by.push(res.by);
-      replies.push(res.by === "model" ? lastRaw : `${res.by}: ${JSON.stringify(res.reply)}`);
+      const res = await interpret({ catalog, spec, text, near: NEAR, fetch: fetchFile });
+      replies.push(res.by === "parser" ? JSON.stringify(res.reply) : `not understood${res.suggestions.length ? `; suggests ${res.suggestions.map((x) => x.name).join(", ")}` : ""}`);
     } catch (err) {
       replies.push(`error: ${err.message}`);
     }
-    ms += performance.now() - t0;
   }
-  return { problems: check(start, spec, c.expect), replies, by, ms };
+  return { problems: check(start, spec, c.expect), replies };
 }
 
 const selected = (holdout ? HOLDOUT : CASES).filter((c) => !filter || c.cat === filter || [c.say].flat().join(" ").toLowerCase().includes(filter));
 const results = [];
-const t0 = performance.now();
 for (const c of selected) {
-  for (let r = 0; r < runs; r++) {
-    const res = await runCase(c);
-    const ok = res.problems.length === 0;
-    results.push({ cat: c.cat, say: c.say, ok, problems: res.problems, replies: res.replies, by: res.by, ms: Math.round(res.ms) });
-    console.log(`${ok ? "PASS" : "FAIL"} [${c.cat}] ${JSON.stringify(c.say)} (${(res.ms / 1000).toFixed(1)}s)`);
-    if (!ok) {
-      for (const p of res.problems) console.log(`     - ${p}`);
-      for (const raw of res.replies) console.log(`     model: ${raw.replace(/\s+/g, " ").slice(0, 400)}`);
-    }
+  const res = await runCase(c);
+  const ok = res.problems.length === 0;
+  results.push({ cat: c.cat, say: c.say, ok, problems: res.problems, replies: res.replies });
+  console.log(`${ok ? "PASS" : "FAIL"} [${c.cat}] ${JSON.stringify(c.say)}`);
+  if (!ok) {
+    for (const p of res.problems) console.log(`     - ${p}`);
+    for (const r of res.replies) console.log(`     read: ${r.slice(0, 400)}`);
   }
 }
 
@@ -221,10 +179,5 @@ for (const cat of cats) {
   console.log(`  ${cat.padEnd(10)} ${rs.filter((r) => r.ok).length}/${rs.length}`);
 }
 const pass = results.filter((r) => r.ok).length;
-if (parser) {
-  // Cases the parser read every message of, and how those did.
-  const read = results.filter((r) => r.by.every((b) => b === "parser"));
-  console.log(`parser read ${read.length}/${results.length} cases, ${read.filter((r) => r.ok).length} of them pass`);
-}
-console.log(`\n${pass}/${results.length} passed in ${((performance.now() - t0) / 60000).toFixed(1)} min (temperature ${temperature})`);
-if (out) writeFileSync(out, JSON.stringify({ temperature, pass, total: results.length, results }, null, 1));
+console.log(`\n${pass}/${results.length} passed`);
+if (out) writeFileSync(out, JSON.stringify({ pass, total: results.length, results }, null, 1));

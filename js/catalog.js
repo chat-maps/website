@@ -1,4 +1,4 @@
-// Maps a user's phrase (+ the LLM's tag guess) to OSM tag filters using a catalog
+// Maps a user's phrase (+ an optional tag guess) to OSM tag filters using a catalog
 // built from iD presets plus curated map concepts. Pure functions; no DOM.
 
 export async function loadCatalog(url = "data/catalog.json") {
@@ -12,11 +12,12 @@ export function prepareCatalog(raw) {
   for (const c of raw) {
     c._name = tokenize(c.name);
     c._nameNorm = c._name.join(" ");
-    c._terms = new Set();
+    c._terms = new Set(); // one-word terms ("vet")
+    c._termWords = new Set(); // words of longer terms ("animal hospital"): weak evidence alone
     c._termNorms = new Set();
     for (const t of c.terms || []) {
       const toks = tokenize(t);
-      toks.forEach((x) => c._terms.add(x));
+      toks.forEach((x) => (toks.length === 1 ? c._terms : c._termWords).add(x));
       c._termNorms.add(toks.join(" "));
     }
     for (const k of Object.keys(c.tags)) keys.add(k);
@@ -96,6 +97,7 @@ export function scoreConcept(c, phraseToks, guess) {
   for (const t of phraseToks) {
     if (c._name.includes(t)) { s += 3; matched++; }
     else if (c._terms.has(t)) { s += 1.5; matched++; }
+    else if (c._termWords.has(t)) s += 0.5;
   }
   if (phraseToks.length) s += (matched / phraseToks.length) * 4;
 
@@ -133,7 +135,7 @@ export function search(catalog, phrase, guessStr, limit = 6) {
   return { guess, results: scored.slice(0, limit) };
 }
 
-// keys where the model's refinement of a matched preset is usually trustworthy
+// keys where a tag guess's refinement of a matched preset is usually trustworthy
 // (ref: one route of many, "bus route 7")
 const REFINE = new Set(["admin_level", "sport", "cuisine", "religion", "ref"]);
 
@@ -150,10 +152,10 @@ export function resolveFeature(catalog, phrase, guessStr) {
   const candidates = results.map((r) => r.c.id);
   const top = results[0];
 
-  // Nothing convincing in the catalog, but the model gave plausible tags (known keys): trust it.
+  // Nothing convincing in the catalog, but the guess is plausible tags (known keys): trust it.
   const guessKeysKnown = Object.keys(guess).length && Object.keys(guess).every((k) => catalog.keys.has(k));
   if ((!top || top.s < 4) && guessKeysKnown) {
-    const match = { sure: false, reasons: ["no catalog concept fits, so this uses the model's own tag guess"] };
+    const match = { sure: false, reasons: ["no catalog concept fits, so this uses the tags as given"] };
     return { conceptId: null, conceptName: "Custom tags", tags: guess, types: elementTypesFor(guess), candidates, match };
   }
   if (!top || top.s < 4) return null;
@@ -181,7 +183,7 @@ const NOT_THINGS = new Set(["red", "orange", "yellow", "green", "blue", "purple"
  * The things a message seems to name, found by the app alone: runs of words
  * that are exactly a concept's name or one of its terms ("bus routes",
  * "grocery stores"). A single word counts only as a concept's own name.
- * Meant as hints for the model, which decides what to do with them.
+ * Used by the parser (js/parse.js).
  * @returns {{i: number, n: number, words: string, concept: object}[]} in the order named; i and n: which words (split as here)
  */
 export function spotThings(catalog, text) {
@@ -215,7 +217,7 @@ export function spotThings(catalog, text) {
 const NOISE_TAGS = { type: ["multipolygon", "boundary"], area: ["yes"], name: ["*"] };
 
 function conceptWords(c) {
-  const words = new Set([...c._name, ...c._terms]);
+  const words = new Set([...c._name, ...c._terms, ...c._termWords]);
   for (const [k, v] of Object.entries(c.tags)) {
     for (const x of [k, ...[].concat(v)]) tokenize(String(x).replace(/_/g, " ")).forEach((w) => words.add(w));
   }
@@ -223,7 +225,7 @@ function conceptWords(c) {
 }
 
 /**
- * How trustworthy is the top match? The phrase and the model's tag guess are
+ * How trustworthy is the top match? The phrase and the tag guess are
  * two independent opinions. Unsure when a meaningful word of the phrase
  * matched nothing in the chosen concept and the guess doesn't back the choice
  * up either, or when the runner-up scored almost as well.
@@ -248,8 +250,8 @@ export function assessMatch(phrase, guess, results, tags) {
   const unmatched = [...new Set(tokenize(phrase))].filter((w) => !GENERIC.has(w) && !words.has(w) && !/^\d+$/.test(w));
   if (unmatched.length && !guessAgrees) {
     reasons.push(`${unmatched.map((w) => `"${w}"`).join(", ")} didn't match anything in ${top.c.name}`);
-    if (contradicted.length) reasons.push(`the model suggested ${contradicted.join(" ")}, which this contradicts`);
-    if (ignored.length) reasons.push(`the model also suggested ${ignored.join(" ")}, which this ignores`);
+    if (contradicted.length) reasons.push(`the tags given were ${contradicted.join(" ")}, which this contradicts`);
+    if (ignored.length) reasons.push(`the tags given also had ${ignored.join(" ")}, which this ignores`);
   }
 
   const second = results[1];

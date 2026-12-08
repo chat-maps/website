@@ -1,7 +1,7 @@
 {
   "name": "osm-chat-map",
   "version": "1.0.0",
-  "description": "Chat-driven map maker: in-browser LLM plus OSM data read from a GeoDesk GOB",
+  "description": "Chat-driven map maker: OSM data read from a GeoDesk GOB, drawn with MapLibre",
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "build:places": "node tools/build-places.mjs"
@@ -10,7 +10,6 @@
   "author": "",
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "@mlc-ai/web-llm": "^0.2.89",
     "@openstreetmap/id-tagging-schema": "^7.3.0"
   },
   "type": "module",
