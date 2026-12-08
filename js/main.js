@@ -180,16 +180,16 @@ function renderMap() {
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
     const vis = l.style.visible ? "visible" : "none";
-    const text = { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
-    const textColor = l.style.routeColors ? ["coalesce", ["get", "color"], labelColor(l.style.color)] : labelColor(l.style.color);
+    const text = { "text-field": ["get", "_text"], "text-font": LABEL_FONT, "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
+    const textColor = l.style.routeColors ? ["coalesce", ["get", "_lcolor"], labelColor(l.style.color)] : labelColor(l.style.color);
     const paint = { "text-color": textColor, "text-halo-color": "#fff", "text-halo-width": 1.5 };
     map.addLayer({
-      id: `u:${l.id}:label`, type: "symbol", source: src, filter: ["!=", ["get", "kind"], "line"],
+      id: `u:${l.id}:label`, type: "symbol", source: src, filter: ["!=", ["get", "_kind"], "line"],
       layout: { ...text, visibility: vis, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.6 },
       paint,
     });
     map.addLayer({
-      id: `u:${l.id}:linelabel`, type: "symbol", source: src, filter: ["==", ["get", "kind"], "line"],
+      id: `u:${l.id}:linelabel`, type: "symbol", source: src, filter: ["==", ["get", "_kind"], "line"],
       layout: { ...text, visibility: vis, "symbol-placement": "line", "symbol-spacing": 400 },
       paint,
     });
@@ -205,7 +205,7 @@ const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 
 function featureAt(point) {
   if (!map.isStyleLoaded()) return null;
-  const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt)$/.test(l.id)).map((l) => l.id);
+  const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt|label|linelabel)$/.test(l.id)).map((l) => l.id);
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   return map.queryRenderedFeatures(box, { layers })[0] || null;

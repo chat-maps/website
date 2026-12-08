@@ -192,7 +192,7 @@ function labelAspect(name) {
 }
 
 /**
- * One label point per named feature: { coordinates, name, kind } where kind
+ * One label point per named feature: { coordinates, name, kind, props } where kind
  * is "point", "area" or "line". Lines also keep their geometry in `line`,
  * for labels drawn along them. With `view` ([w, s, e, n], what the map
  * shows), areas are labelled in their part inside it, and areas outside it
@@ -205,8 +205,10 @@ export function labelPoints(fc, { view } = {}) {
     const g = f.geometry;
     if (!name || !g) continue;
     const color = ownColor(f.properties);
-    if (g.type === "Point") out.push({ name, kind: "point", coordinates: g.coordinates });
-    else if (g.type === "MultiPoint") for (const c of g.coordinates) out.push({ name, kind: "point", coordinates: c });
+    // Each label keeps its feature's tags, for the popup when hovering it.
+    const push = (o) => out.push({ ...o, props: f.properties });
+    if (g.type === "Point") push({ name, kind: "point", coordinates: g.coordinates });
+    else if (g.type === "MultiPoint") for (const c of g.coordinates) push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
       let polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
       if (view) {
@@ -217,11 +219,11 @@ export function labelPoints(fc, { view } = {}) {
         if (!polys.length) continue;
       }
       const biggest = polys.reduce((a, b) => (ringArea(b[0]) > ringArea(a[0]) ? b : a));
-      out.push({ name, kind: "area", coordinates: polygonLabelPoint(biggest, { aspect: labelAspect(name) }) });
+      push({ name, kind: "area", coordinates: polygonLabelPoint(biggest, { aspect: labelAspect(name) }) });
     } else if (g.type === "LineString" || g.type === "MultiLineString") {
       const lines = g.type === "LineString" ? [g.coordinates] : mergeLines(g.coordinates);
       const line = lines.length === 1 ? { type: "LineString", coordinates: lines[0] } : { type: "MultiLineString", coordinates: lines };
-      out.push({ name, kind: "line", coordinates: lineMiddle(lines), line, color });
+      push({ name, kind: "line", coordinates: lineMiddle(lines), line, color });
     }
   }
   return out;
@@ -233,7 +235,8 @@ export function labelGeoJSON(fc, opts) {
     type: "FeatureCollection",
     features: labelPoints(fc, opts).map((l) => ({
       type: "Feature",
-      properties: { name: l.name, kind: l.kind, ...(l.color ? { color: labelColor(l.color) } : {}) },
+      // The feature's tags, then ours (underscored: the popup leaves them out).
+      properties: { ...l.props, _text: l.name, _kind: l.kind, ...(l.color ? { _lcolor: labelColor(l.color) } : {}) },
       geometry: l.kind === "line" ? l.line : { type: "Point", coordinates: l.coordinates },
     })),
   };
