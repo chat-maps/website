@@ -4,7 +4,7 @@
 //   node tools/bench.mjs [filter] [--holdout] [--out results.json]
 //
 // filter matches a case's category or message. --holdout runs the held-out
-// cases instead: written before the parser, so don't tune the parser on them.
+// cases instead (real messages; see tools/bench-cases.mjs): only the score.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
@@ -148,25 +148,33 @@ async function runCase(c) {
   const spec = startMap(c.start);
   const start = structuredClone(spec);
   const replies = [];
+  let lastSuggestions = [];
   for (const text of [c.say].flat()) {
     try {
       const res = await interpret({ catalog, spec, text, near: NEAR, fetch: fetchFile });
+      lastSuggestions = res.suggestions.map((x) => x.name);
       replies.push(res.by === "parser" ? JSON.stringify(res.reply) : `not understood${res.suggestions.length ? `; suggests ${res.suggestions.map((x) => x.name).join(", ")}` : ""}`);
     } catch (err) {
       replies.push(`error: ${err.message}`);
     }
   }
-  return { problems: check(start, spec, c.expect), replies };
+  const problems = check(start, spec, c.expect);
+  for (const name of c.expect.suggests || []) if (!lastSuggestions.includes(name)) problems.push(`should suggest ${name}, suggests ${lastSuggestions.join(", ") || "nothing"}`);
+  return { problems, replies };
 }
 
 const selected = (holdout ? HOLDOUT : CASES).filter((c) => !filter || c.cat === filter || [c.say].flat().join(" ").toLowerCase().includes(filter));
+if (!selected.length) {
+  console.log(holdout ? "No held-out cases yet: add real messages (tools/log-cases.mjs)." : "No cases match.");
+  process.exit(0);
+}
 const results = [];
 for (const c of selected) {
   const res = await runCase(c);
   const ok = res.problems.length === 0;
   results.push({ cat: c.cat, say: c.say, ok, problems: res.problems, replies: res.replies });
   console.log(`${ok ? "PASS" : "FAIL"} [${c.cat}] ${JSON.stringify(c.say)}`);
-  if (!ok) {
+  if (!ok && !holdout) {
     for (const p of res.problems) console.log(`     - ${p}`);
     for (const r of res.replies) console.log(`     read: ${r.slice(0, 400)}`);
   }

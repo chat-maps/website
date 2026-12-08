@@ -36,9 +36,11 @@ open it in a browser. Run tests with `npm test`.
 - `js/interpret.js`: a chat message + the map → the changed map (parser,
   then actions, then place lookup; suggestions when not understood). The app
   and the bench both use it.
-- `tools/bench.mjs`, `tools/bench-cases.mjs`: ~100 test requests, plus a
-  held-out set (don't tune on it), run through `interpret`, each checked on
-  the resulting map; scores by category. `node tools/bench.mjs [--holdout]`.
+- `tools/bench.mjs`, `tools/bench-cases.mjs`: ~150 test requests, plus a
+  held-out set of real messages (look only at its score), run through
+  `interpret`, each checked on the resulting map; scores by category.
+  `node tools/bench.mjs [--holdout]`. `tools/log-cases.mjs` turns a session
+  log into case skeletons, every third one for the held-out set.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.

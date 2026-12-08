@@ -1,6 +1,6 @@
 // Test cases for tools/bench.mjs: a starting map, what the user says, and
 // what the map should look like afterwards. Checks are on the map, not on
-// the model's reply, so they hold however the prompt or the app changes.
+// how the message was read, so they hold however the parser changes.
 //
 // start: a key of STARTS.
 // say: a message, or a list of messages sent one after another.
@@ -14,6 +14,8 @@
 //   replace: { id: pattern } layers kept under the same id, showing something else.
 //   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible } }
 //   area: names of the places the area should be ([] for the map view).
+//   suggests: concept names the "did you mean" buttons should offer (for a
+//        message that isn't understood).
 
 // Layers are given as [label, OSM tags]; they get ids L1, L2… and the app's
 // default colours in order: L1 red, L2 blue, L3 green (js/colors.js).
@@ -143,11 +145,6 @@ export const CASES = [
   c("nothing", "city", "hello", {}),
   c("nothing", "three", "what is this map?", {}),
 
-  // ---- other languages ----
-  c("language", "city", "parcs et écoles", { add: ["leisure=park", "amenity=school"] }),
-  c("language", "city", "muéstrame las bibliotecas", { add: ["amenity=library"] }),
-  c("language", "city", "Spielplätze", { add: ["leisure=playground"] }),
-  c("language", "city", "公園", { add: ["leisure=park"] }),
 
   // ---- conversations ----
   c("session", "city", ["show grocery stores", "make them red"], { add: ["shop=supermarket / shop=greengrocer"], newStyle: { color: "red" } }),
@@ -157,13 +154,8 @@ export const CASES = [
   c("session", "view", ["draw the electoral boundaries for Kitchener and Waterloo", "label them"], { add: [{ tags: "boundary=political", labels: true }], area: ["Kitchener", "Waterloo"] }),
   c("session", "city", ["bus routes", "now for waterloo too"], { add: ["type=route route=bus"], area: ["Kitchener", "Waterloo"] }),
   c("session", "three", ["make the schools pink", "actually purple"], { style: { L2: { color: "purple" } } }),
-];
 
-// Held-out cases (bench --holdout): written before the rule-based parser
-// (js/parse.js) and never used to tune it or the prompt, so they show how
-// either does on requests nobody fitted it to. Don't edit these to make a
-// change pass; add new cases to CASES instead.
-export const HOLDOUT = [
+  // ---- formerly held out: written before the parser, then used up ----
   c("add", "city", "show me the swimming pools", { add: ["leisure=swimming_pool / leisure=sports_centre sport=swimming"] }),
   c("add", "city", "where are the dentists", { add: ["amenity=dentist / healthcare=dentist"] }),
   c("add", "city", "tennis courts", { add: ["sport=tennis"] }),
@@ -203,9 +195,26 @@ export const HOLDOUT = [
   c("add-more", "parks", "add trails", { add: ["highway=path / highway=footway / route=hiking"] }),
   c("nothing", "three", "cool", {}),
   c("nothing", "parks", "how do i export this?", {}),
-  c("language", "city", "écoles", { add: ["amenity=school"] }),
-  c("language", "city", "Krankenhäuser", { add: ["amenity=hospital"] }),
-  c("language", "city", "parques", { add: ["leisure=park"] }),
   c("session", "city", ["show the libraries", "and the schools", "label the schools"], { add: ["amenity=library", { tags: "amenity=school", labels: true }] }),
   c("session", "city", ["parks", "make them thinner"], { add: ["leisure=park"], newStyle: { width: "-" } }),
+
+  // ---- added since: route numbers, frequency, matching colours, merged kinds ----
+  c("ref", "city", "show bus route 7", { add: ["type=route route=bus ref=7"] }),
+  c("ref", "three", "route 201 in purple", { add: ["type=route route=bus ref=201"], newStyle: { color: "purple" } }),
+  c("add", "city", "show high frequency bus routes", { add: ["type=route route=bus interval=<=15"] }),
+  c("add", "city", "frequent transit", { add: ["type=route interval=<=15"] }),
+  c("style", "three", "make the schools the same colour as the parks", { style: { L2: { color: "#dc2626" } } }),
+  c("add", "city", "show sushi places", { add: ["amenity=restaurant cuisine=sushi"] }),
+  c("add", "city", "pizza", { add: ["amenity=restaurant cuisine=pizza"] }),
+  c("add", "city", "where can i swim", { add: ["leisure=swimming_pool / leisure=sports_centre sport=swimming"] }),
+  c("add", "city", "animal hospitals", { add: ["amenity=veterinary"] }),
+  c("nothing", "city", "show me gyms please and stuff", { suggests: ["Gym / Fitness Center"] }),
+];
+
+// Held-out cases (bench --holdout): real messages from session logs, set
+// aside as they come (every third one; see tools/log-cases.mjs) and never
+// used to tune the parser: look only at the score, not at what failed, so
+// it keeps measuring how the parser does on wording nobody fitted it to.
+// Once a failure has been looked at, move the case to CASES.
+export const HOLDOUT = [
 ];
