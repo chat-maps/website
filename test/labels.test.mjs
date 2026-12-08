@@ -16,6 +16,21 @@ test("polygon label points sit well inside, away from holes and notches", () => 
   assert.ok(!(hx > 2 && hx < 8 && hy > 2 && hy < 8), "in the hole");
 });
 
+test("polygon label points are the point farthest from the edges", () => {
+  const near = ([x, y], [ex, ey], tol) => assert.ok(Math.abs(x - ex) < tol && Math.abs(y - ey) < tol, `(${x}, ${y}) should be near (${ex}, ${ey})`);
+  near(polygonLabelPoint([box([0, 0, 10, 10])]), [5, 5], 0.05);
+  // Long and thin: the middle, on the centre line.
+  near(polygonLabelPoint([box([0, 0, 20, 1])]), [10, 0.5], 1);
+  assert.ok(Math.abs(polygonLabelPoint([box([0, 0, 20, 1])])[1] - 0.5) < 0.01);
+  // A big square joined to a small one: in the big one's middle.
+  near(polygonLabelPoint([[[0, 0], [10, 0], [10, 4], [14, 4], [14, 6], [10, 6], [10, 10], [0, 10], [0, 0]]]), [5, 5], 0.1);
+  // Fast on a detailed outline (a 5,000-point circle).
+  const circle = [...Array(5001).keys()].map((i) => [Math.cos((i / 5000) * 2 * Math.PI), Math.sin((i / 5000) * 2 * Math.PI)]);
+  const t0 = performance.now();
+  near(polygonLabelPoint([circle]), [0, 0], 0.01);
+  assert.ok(performance.now() - t0 < 500, "took too long");
+});
+
 test("one label per named feature; unnamed ones are skipped", () => {
   const fc = { type: "FeatureCollection", features: [
     f("Kitchener Centre", { type: "MultiPolygon", coordinates: [[box([0, 0, 1, 1])], [box([5, 5, 9, 9])]] }),

@@ -1,5 +1,5 @@
 // Feature labels: the OSM name of each feature. Pure functions, no DOM.
-// Points are labelled where they are; polygons at one point well inside them
+// Points are labelled where they are; polygons at the point farthest from their edges
 // (not once per map tile, as MapLibre would); lines along themselves on the
 // map, and at their middle in an SVG.
 
@@ -76,25 +76,80 @@ function ringArea(ring) {
 }
 
 /**
- * A point well inside a polygon (rings: outer then holes): of a grid of
- * candidates, the one farthest from any edge. Good enough for a label.
+ * The point inside a polygon (rings: outer then holes) farthest from any
+ * edge, its "pole of inaccessibility": where a label has the most room.
+ * Polylabel's method (Mapbox, 2016): split the box into square cells, then
+ * keep splitting the cells that could still hold a better point, best first,
+ * until none can by more than `precision` (a fraction of the polygon's size).
+ * Longitude is scaled by latitude, so distances are roughly true.
  */
-export function polygonLabelPoint(rings, n = 16) {
+export function polygonLabelPoint(rings, precision = 0.002) {
   const outer = rings[0];
-  const xs = outer.map((p) => p[0]), ys = outer.map((p) => p[1]);
-  const [w, e, s, nn] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const k = Math.cos((((s + nn) / 2) * Math.PI) / 180);
-  let best = null, bestD = -1;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      const p = [w + ((i + 0.5) / n) * (e - w), s + ((j + 0.5) / n) * (nn - s)];
-      if (!inRing(p, outer) || rings.slice(1).some((h) => inRing(p, h))) continue;
-      let d = Infinity;
-      for (const r of rings) for (let a = 0; a < r.length - 1 && d > bestD; a++) d = Math.min(d, segDist2(p, r[a], r[a + 1], k));
-      if (d > bestD) [best, bestD] = [p, d];
+  const ys = outer.map((p) => p[1]);
+  const k = Math.cos((((Math.min(...ys) + Math.max(...ys)) / 2) * Math.PI) / 180) || 1;
+  const rs = rings.map((r) => r.map(([x, y]) => [x * k, y]));
+  const xs = rs[0].map((p) => p[0]);
+  const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const size = Math.min(e - w, n - s);
+  if (!(size > 0)) return outer[0];
+  const eps = Math.max(e - w, n - s) * precision;
+
+  // Distance from p to the nearest edge: positive inside, negative outside.
+  const dist = (p) => {
+    let d = Infinity;
+    for (const r of rs) for (let i = 0; i < r.length - 1; i++) d = Math.min(d, segDist2(p, r[i], r[i + 1], 1));
+    const inside = inRing(p, rs[0]) && !rs.slice(1).some((h) => inRing(p, h));
+    return (inside ? 1 : -1) * Math.sqrt(d);
+  };
+  // A cell: centre, half its side, distance at the centre, and the best any
+  // point in it could do.
+  const cell = (x, y, h) => {
+    const d = dist([x, y]);
+    return { x, y, h, d, max: d + h * Math.SQRT2 };
+  };
+
+  // A max-heap of cells by `max`.
+  const heap = [];
+  const push = (c) => {
+    heap.push(c);
+    for (let i = heap.length - 1; i > 0; ) {
+      const p = (i - 1) >> 1;
+      if (heap[p].max >= heap[i].max) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
     }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ; ) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l].max > heap[m].max) m = l;
+        if (r < heap.length && heap[r].max > heap[m].max) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+
+  const h = size / 2;
+  for (let x = w; x < e; x += size) for (let y = s; y < n; y += size) push(cell(x + h, y + h, h));
+  // Start from the centre of the box and the centroid-ish centre of the outer ring's vertices.
+  let best = cell((w + e) / 2, (s + n) / 2, 0);
+  const avg = cell(xs.reduce((a, b) => a + b, 0) / xs.length, ys.reduce((a, b) => a + b, 0) / ys.length, 0);
+  if (avg.d > best.d) best = avg;
+  while (heap.length) {
+    const c = pop();
+    if (c.d > best.d) best = c;
+    if (c.max - best.d <= eps) continue;
+    const q = c.h / 2;
+    for (const [dx, dy] of [[-q, -q], [q, -q], [-q, q], [q, q]]) push(cell(c.x + dx, c.y + dy, q));
   }
-  return best || outer[0];
+  return best.d > 0 ? [best.x / k, best.y] : outer[0];
 }
 
 // The middle vertex of a feature's longest line part.
