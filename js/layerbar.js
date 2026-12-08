@@ -114,17 +114,34 @@ function mergeRoutes(items) {
   return out;
 }
 
-/** The items sorted: "name", "size" (longest or largest), "height" (by `heightOf`), "category". */
-export function sortItems(items, by, { heightOf = () => null, categories = [] } = {}) {
-  const name = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+// Sorted by name, a leading article doesn't count: "La Combe" under C,
+// "L'Écureuil" under E, "The Commons" under C.
+export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\s+|l['’]\s*)(?=\S)/i, "");
+
+/**
+ * The items sorted: "name", "size" (longest or largest), "height" (by
+ * `heightOf`, biggest first), "base" (by `lowOf`, lowest first: a lift's
+ * bottom station), "category".
+ */
+export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, categories = [] } = {}) {
+  const name = (a, b) => sortName(a.name).localeCompare(sortName(b.name), undefined, { numeric: true, sensitivity: "base" }) || a.name.localeCompare(b.name);
   const size = (i) => i.length || i.area || 0;
   const cmp = {
     name,
     size: (a, b) => size(b) - size(a) || name(a, b),
     height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
+    base: (a, b) => (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
   }[by] || name;
   return [...items].sort(cmp);
+}
+
+/** Whether a thing is in view: any of it (inside the area) in the box [w, s, e, n]. */
+export function inBox(item, [w, s, e, n]) {
+  const inside = item.features.filter((f) => !f.properties._outside);
+  item.bbox ||= bboxOf(inside.length ? inside : item.features);
+  const b = item.bbox;
+  return !!b && b[0] <= e && b[2] >= w && b[1] <= n && b[3] >= s;
 }
 
 /** The bounding box [w, s, e, n] of features. */

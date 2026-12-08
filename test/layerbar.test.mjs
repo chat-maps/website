@@ -72,3 +72,23 @@ test("bbox and a point on a feature", () => {
   const p = pointOn(sq);
   assert.ok(Math.abs(p[0] - 1) < 0.05 && Math.abs(p[1] - 1) < 0.05, p);
 });
+
+test("sorting by name skips a leading article: the, a, an, la, le, les, des, l'", async () => {
+  const { sortName } = await import("../js/layerbar.js");
+  const items = ["Les Combes", "L'Écureuil", "La Belette", "The Commons", "Barbossine", "Leiche", "Lac Vert", "Des Moines"].map((name) => ({ name }));
+  assert.deepEqual(sortItems(items, "name").map((i) => i.name), ["Barbossine", "La Belette", "Les Combes", "The Commons", "L'Écureuil", "Lac Vert", "Leiche", "Des Moines"]);
+  assert.equal(sortName("La"), "La"); // a name that's only an article stays
+});
+
+test("in view: any of it inside the box, the parts outside the area not counted", async () => {
+  const { inBox } = await import("../js/layerbar.js");
+  const it = { features: [line(1, {}, [[0, 0], [1, 1]]), line(1, { _outside: true }, [[1, 1], [5, 5]])] };
+  assert.equal(inBox(it, [0.5, 0.5, 2, 2]), true);
+  assert.equal(inBox({ ...it }, [3, 3, 6, 6]), false);
+});
+
+test("lifts by lowest base: where you'd start", () => {
+  const items = [{ name: "Top", length: 1 }, { name: "Village", length: 1 }, { name: "Unmeasured", length: 1 }];
+  const low = { Top: 1900, Village: 1180 };
+  assert.deepEqual(sortItems(items, "base", { lowOf: (i) => low[i.name] ?? null }).map((i) => i.name), ["Village", "Top", "Unmeasured"]);
+});

@@ -22,7 +22,7 @@ import { FREQ_CLASSES, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
-import { layerSummary, sortItems, bboxOf, pointOn } from "./layerbar.js";
+import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
 import { formatLength, formatArea } from "./measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -557,9 +557,9 @@ const inspect = (id) => { state.inspecting = id; state.sideTab = "layer"; render
 // ---------- a layer's panel (js/layerbar.js) ----------
 // What's on the layer, in sum, and a row per thing: hover one to light it
 // up on the map, click it to go there and open its popup.
-const listView = { sort: null, filter: "", layer: null };
+const listView = { sort: null, filter: "", inView: false, layer: null };
 const summaries = new WeakMap(); // the layer's data -> its summary
-const rises = new Map(); // a thing (its layer and key) -> its rise (+) or drop (-), in m, once measured
+const heights = new Map(); // a thing (its layer and key) -> { rise (+) or drop (-), min, max } in m, once measured; null: none
 let heightsFor = null; // the layer whose heights are being measured
 
 // Lifts and runs: how far each goes up or down, in the list.
@@ -606,10 +606,12 @@ function renderLayerInfo(l) {
   }
   const sorts = [["size", s.length ? "longest" : "largest"], ["name", "name"]];
   if (hasHeights(l)) sorts.push(["height", l.tags.aerialway !== undefined ? "biggest rise" : "biggest drop"]);
+  if (l.tags.aerialway !== undefined) sorts.push(["base", "lowest base"]);
   if (s.categories.length > 1) sorts.push(["category", l.style.byFrequency ? "frequency" : "difficulty"]);
   listView.sort ||= s.length || s.area ? "size" : "name";
   const tools = el("div", { class: "lb-tools" },
     el("input", { type: "search", placeholder: "Filter", value: listView.filter, "aria-label": `Filter ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
+    el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
     el("label", {}, "sort ", el("select", { onchange: (e) => { listView.sort = e.target.value; renderLayerRows(l, s); } },
       sorts.map(([v, t]) => el("option", { value: v, selected: listView.sort === v }, t)))));
   box.replaceChildren(head, sum, tools, el("ol", { class: "lb-list" }));
@@ -623,28 +625,39 @@ function renderLayerRows(l, s) {
   const list = $("#layerinfo .lb-list");
   if (!list) return;
   const q = listView.filter.trim().toLowerCase();
-  const shown = s.items.filter((it) => !q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q)));
+  const b = map.getBounds();
+  const view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+  const shown = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && (!listView.inView || inBox(it, view)));
   const up = l.tags.aerialway !== undefined;
-  const heightOf = (it) => { const r = rises.get(riseKey(l, it)); return r == null ? null : up ? r : -r; };
-  const sorted = sortItems(shown, listView.sort, { heightOf, categories: s.categories });
+  const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
+  const lowOf = (it) => heights.get(riseKey(l, it))?.min ?? null;
+  const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, categories: s.categories });
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
     const size = it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
     return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: () => tagPinned || highlight(null), onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
       el("span", { class: "nm" }, it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
       el("span", { class: "v" }, size),
-      hasHeights(l) ? el("span", { class: "v h" }, riseText(l, it)) : null);
+      hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
   if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
-  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q ? "none match" : "nothing named"));
+  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q ? "none match" : listView.inView ? "none in view" : "nothing named"));
   list.replaceChildren(...rows);
 }
 
+// "In view": the list follows the map.
+map.on("moveend", () => {
+  const l = listView.inView && state.spec.layers.find((x) => x.id === state.inspecting);
+  if (l && summaryOf(l)) renderLayerRows(l, summaryOf(l));
+});
+
+// "↓ 459 m"; a lift's also its base, where it starts: "↑ 526 m", "from 1,541 m".
 function riseText(l, it) {
-  const r = rises.get(riseKey(l, it));
-  if (r === undefined) return "…";
-  if (r === null) return "";
-  return `${r >= 0 ? "↑" : "↓"} ${Math.abs(Math.round(r)).toLocaleString("en")} m`;
+  const h = heights.get(riseKey(l, it));
+  if (h === undefined) return ["…"];
+  if (h === null) return [];
+  const m = (v) => `${Math.abs(Math.round(v)).toLocaleString("en")} m`;
+  return [`${h.rise >= 0 ? "↑" : "↓"} ${m(h.rise)}`, h.rise >= 0 ? el("span", { class: "base", title: "the height of its bottom station" }, `from ${m(h.min)}`) : null].filter(Boolean);
 }
 
 // Each thing's rise or drop, one at a time (they share tiles), shown as measured.
@@ -654,16 +667,17 @@ async function measureHeights(l, s) {
   for (const it of s.items) {
     if (state.inspecting !== l.id) break;
     const k = riseKey(l, it);
-    if (rises.has(k)) continue;
-    if (!/LineString/.test(it.rep.geometry?.type || "")) { rises.set(k, null); continue; }
-    const pr = orient(await profileOf(it.rep, l.id), it.rep.properties);
-    rises.set(k, pr ? (goesUp(it.rep.properties) ? 1 : -1) * (pr.max - pr.min) : null); // top to bottom (see showProfile)
+    if (heights.has(k)) continue;
+    if (!/LineString/.test(it.rep.geometry?.type || "")) { heights.set(k, null); continue; }
+    const pr = await profileOf(it.rep, l.id);
+    // Top to bottom (see showProfile).
+    heights.set(k, pr ? { rise: (goesUp(it.rep.properties) ? 1 : -1) * (pr.max - pr.min), min: pr.min, max: pr.max } : null);
     if (pr && !terrainUsed) { terrainUsed = true; setCredits(); }
     const cell = $(`#layerinfo .lb-list li[data-key="${CSS.escape(it.key)}"] .h`);
-    if (cell) cell.textContent = riseText(l, it);
+    if (cell) cell.replaceChildren(...riseText(l, it));
   }
   if (heightsFor === l.id) heightsFor = null;
-  if (state.inspecting === l.id && listView.sort === "height") renderLayerRows(l, s);
+  if (state.inspecting === l.id && (listView.sort === "height" || listView.sort === "base")) renderLayerRows(l, s);
 }
 
 // The map feature a thing's row stands for: its own, on the layer's map layer for its shape.
