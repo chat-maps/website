@@ -1,6 +1,6 @@
 // Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
 
-import { labelPoints, labelColor } from "./labels.js";
+import { labelPoints, labelColor, ownColor } from "./labels.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -81,7 +81,13 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
     const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
     if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
-    if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
+    if (line && l.style.routeColors) {
+      // Each route in its own colour: one path per feature.
+      for (const f of l.geojson.features) {
+        const d = geomPaths(f.geometry, P).line;
+        if (d) parts.push(`<path d="${d}" stroke="${ownColor(f.properties) || color}" stroke-width="${w}"${da}/>`);
+      }
+    } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
     for (const [x, y] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${color}" stroke="#fff" stroke-width="1"/>`);
     parts.push(`</g>`);
   }
@@ -121,7 +127,8 @@ function svgLabels(layers, P, width, height) {
       if (placed.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
       placed.push(box);
       const anchor = lp.kind === "point" ? "start" : "middle";
-      texts.push(`<text x="${Math.round((lp.kind === "point" ? x + dx : x) * 10) / 10}" y="${y}" text-anchor="${anchor}" dominant-baseline="central">${escXml(lp.name)}</text>`);
+      const own = l.style.routeColors && lp.color ? ` fill="${labelColor(lp.color)}"` : "";
+      texts.push(`<text${own} x="${Math.round((lp.kind === "point" ? x + dx : x) * 10) / 10}" y="${y}" text-anchor="${anchor}" dominant-baseline="central">${escXml(lp.name)}</text>`);
     }
     if (texts.length) {
       out.push(`<g id="${escXml(l.id)}-labels" font-family="sans-serif" font-size="${FONT_SIZE}" fill="${labelColor(l.style.color)}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">`, ...texts, `</g>`);

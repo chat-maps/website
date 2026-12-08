@@ -52,6 +52,7 @@ export function featureToLayer(catalog, feature, index) {
       fill: !isBoundary,
       labels: false,
       visible: true,
+      routeColors: r.tags.type === "route" && !resolveColor(feature.color),
     },
   };
 }
@@ -67,7 +68,7 @@ export function namedLayer(name, { tags, types }, color, index) {
     tags,
     types,
     guess: "",
-    style: { color: resolveColor(color) || DEFAULT_COLORS[index % DEFAULT_COLORS.length], width: 2, dash: false, fill: true, labels: false, visible: true },
+    style: { color: resolveColor(color) || DEFAULT_COLORS[index % DEFAULT_COLORS.length], width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: tags.type === "route" && !resolveColor(color) },
   };
 }
 
@@ -227,7 +228,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         const color = resolveColor(a.color);
         unknownColor(a);
-        if (l && color && color !== l.style.color.toLowerCase()) {
+        if (l && color && (color !== l.style.color.toLowerCase() || l.style.routeColors)) {
+          l.style.routeColors = false; // one colour asked for: all its routes in it
           ch.notes.push(`${l.id}: colour ${colorName((l.style.color = color))}`);
           touched.add(l.id);
         }

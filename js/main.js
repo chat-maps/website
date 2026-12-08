@@ -105,7 +105,9 @@ function setBasemapVisible(on) {
 let mapLoaded = false;
 const mapReady = new Promise((r) => map.on("load", () => r((mapLoaded = true))));
 
+let highlighted = null; // the hovered line, see highlight()
 function renderMap() {
+  highlighted = null; // the layers are made afresh, unhighlighted
   const style = map.getStyle();
   for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
   for (const id of Object.keys(style.sources)) {
@@ -116,7 +118,9 @@ function renderMap() {
     const data = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
-    const { color, width, dash, fill, visible } = l.style;
+    const { color, width, dash, fill, visible, routeColors } = l.style;
+    // Each route in its own OSM colour, where it has a valid one.
+    const lineColor = routeColors ? ["to-color", ["get", "colour"], color] : color;
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
     const inside = ["!=", ["get", "_outside"], true];
@@ -135,8 +139,14 @@ function renderMap() {
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": color, "line-width": width, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+      paint: { "line-color": lineColor, "line-width": width, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
+    // The line under the mouse, drawn over the others (see highlight()).
+    map.addLayer({
+      id: `u:${l.id}:hl`, type: "line", source: src, filter: ["==", ["get", "@id"], -1],
+      layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": lineColor, "line-width": width + 2.5 },
+    });
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
@@ -159,7 +169,8 @@ function renderMap() {
     else map.addSource(src, { type: "geojson", data });
     const vis = l.style.visible ? "visible" : "none";
     const text = { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 13, "text-max-width": 8 };
-    const paint = { "text-color": labelColor(l.style.color), "text-halo-color": "#fff", "text-halo-width": 1.5 };
+    const textColor = l.style.routeColors ? ["coalesce", ["get", "color"], labelColor(l.style.color)] : labelColor(l.style.color);
+    const paint = { "text-color": textColor, "text-halo-color": "#fff", "text-halo-width": 1.5 };
     map.addLayer({
       id: `u:${l.id}:label`, type: "symbol", source: src, filter: ["!=", ["get", "kind"], "line"],
       layout: { ...text, visibility: vis, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.6 },
@@ -197,8 +208,28 @@ function tagsHTML(f) {
   return `<div class="tagpop-head">${escapeHTML(layer ? `${layer.id} ${layer.label}` : "")} ${osm}</div><table>${rows}</table>`;
 }
 
+// Hovering a line (a bus route, a trail) draws it on top, thicker, and fades
+// the other lines, to follow it through the network.
+function highlight(f) {
+  const target = f && f.layer.id.endsWith(":line") && f.properties["@id"] !== undefined ? f : null;
+  const key = target ? `${target.layer.id} ${target.properties["@type"]} ${target.properties["@id"]}` : null;
+  if (key === highlighted) return;
+  highlighted = key;
+  const layers = map.getStyle().layers.map((l) => l.id);
+  for (const id of layers) {
+    if (/^u:L\d+:line$/.test(id)) map.setPaintProperty(id, "line-opacity", target ? 0.25 : 1);
+    if (/^u:L\d+:hl$/.test(id)) {
+      const mine = target && target.layer.id === id.replace(/:hl$/, ":line");
+      map.setFilter(id, mine
+        ? ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]], ["!=", ["get", "_outside"], true]]
+        : ["==", ["get", "@id"], -1]);
+    }
+  }
+}
+
 function showTags(e, pin) {
   const f = featureAt(e.point);
+  if (!tagPinned || pin) highlight(f);
   map.getCanvas().style.cursor = f ? "pointer" : "";
   if (!f) {
     if (pin || !tagPinned) {
@@ -213,11 +244,12 @@ function showTags(e, pin) {
 }
 map.on("mousemove", (e) => showTags(e, false));
 map.on("click", (e) => showTags(e, true));
-map.on("mouseout", () => tagPinned || tagPopup.remove());
+map.on("mouseout", () => tagPinned || (tagPopup.remove(), highlight(null)));
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && tagPopup.isOpen()) {
     tagPopup.remove();
     tagPinned = false;
+    highlight(null);
   }
 });
 
@@ -637,6 +669,7 @@ function renderPanel() {
           el("label", {}, el("input", { type: "checkbox", checked: l.style.dash, onchange: upd((e) => (l.style.dash = e.target.checked)) }), " dashed"),
           el("label", {}, el("input", { type: "checkbox", checked: l.style.fill, onchange: upd((e) => (l.style.fill = e.target.checked)) }), " fill"),
           el("label", { title: "show each feature's name" }, el("input", { type: "checkbox", checked: !!l.style.labels, onchange: upd((e) => (l.style.labels = e.target.checked)) }), " labels"),
+          l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => (l.style.routeColors = e.target.checked)) }), " route colours") : null,
         ),
         el("details", {}, el("summary", {}, "query"), el("pre", {}, describeQuery(l, spec.bbox))),
       )

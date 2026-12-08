@@ -113,3 +113,15 @@ test("terms that merely contain such a word still count", () => {
   assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show off leash areas")).length, 1);
   assert.match(ops(parseRequest(catalog, emptySpec(), "show off ramps"))[0], /^add off ramps highway=/);
 });
+
+test("route layers start in each route's own colour; asking for one colour turns that off", async () => {
+  const { applyActions } = await import("../js/spec.js");
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "show bus routes"), "");
+  assert.equal(spec.layers[0].style.routeColors, true);
+  applyActions(catalog, spec, parseRequest(catalog, spec, "make them red"), "");
+  assert.equal(spec.layers[0].style.routeColors, false);
+  const s2 = emptySpec();
+  applyActions(catalog, s2, parseRequest(catalog, s2, "show bus routes in blue"), "");
+  assert.equal(s2.layers[0].style.routeColors, false);
+});

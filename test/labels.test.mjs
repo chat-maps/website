@@ -58,3 +58,12 @@ test("SVG: where labels collide, the layer with fewer labels wins", () => {
   const svg = buildSVG({ title: "t", bounds: [0, 0, 1, 1], width: 500, height: 500, layers: [many, few] });
   assert.ok(svg.includes(">Riding<") && !svg.includes(">Park A<") && svg.includes(">Park B<"));
 });
+
+test("line parts that meet end to end are joined for labels; routes go by number", () => {
+  const route = { type: "Feature", properties: { type: "route", ref: "7", name: "7 - King" }, geometry: { type: "MultiLineString", coordinates: [
+    [[1, 0], [2, 0]], [[3, 0], [2, 0]], [[0, 0], [1, 0]], [[9, 9], [10, 10]],
+  ] } };
+  const [l] = labelPoints({ type: "FeatureCollection", features: [route] });
+  assert.equal(l.name, "7");
+  assert.deepEqual(l.line.coordinates, [[[0, 0], [1, 0], [2, 0], [3, 0]], [[9, 9], [10, 10]]]);
+});

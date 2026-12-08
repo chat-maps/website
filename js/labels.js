@@ -3,7 +3,51 @@
 // (not once per map tile, as MapLibre would); lines along themselves on the
 // map, and at their middle in an SVG.
 
-export const labelText = (props) => (props && typeof props.name === "string" ? props.name.trim() : "");
+// Routes go by their number ("7", "201"): short enough to fit along the line.
+export const labelText = (props) => {
+  if (!props) return "";
+  if (props.type === "route" && typeof props.ref === "string" && props.ref.trim()) return props.ref.trim();
+  return typeof props.name === "string" ? props.name.trim() : "";
+};
+
+/**
+ * Joins line parts that meet end to end into longer lines. Route relations
+ * come as one part per street segment, too short for a label to fit along.
+ */
+/** A feature's own OSM colour (routes have one), as #rrggbb, or "". */
+export function ownColor(props) {
+  const c = typeof props?.colour === "string" ? props.colour.trim().toLowerCase() : "";
+  if (/^#[0-9a-f]{6}$/.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/.test(c)) return "#" + [...c.slice(1)].map((x) => x + x).join("");
+  return "";
+}
+
+export function mergeLines(parts) {
+  const key = (p) => `${p[0]},${p[1]}`;
+  const ends = new Map(); // endpoint -> indexes of parts ending there
+  parts.forEach((l, i) => {
+    for (const p of [l[0], l.at(-1)]) ends.set(key(p), [...(ends.get(key(p)) || []), i]);
+  });
+  const used = new Set();
+  const next = (pt) => (ends.get(key(pt)) || []).find((j) => !used.has(j));
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (used.has(i) || parts[i].length < 2) continue;
+    used.add(i);
+    let line = [...parts[i]];
+    for (const atEnd of [true, false]) {
+      for (let j = next(atEnd ? line.at(-1) : line[0]); j !== undefined; j = next(atEnd ? line.at(-1) : line[0])) {
+        used.add(j);
+        let q = parts[j];
+        const join = atEnd ? line.at(-1) : line[0];
+        if (atEnd) line = line.concat(key(q[0]) === key(join) ? q.slice(1) : [...q].reverse().slice(1));
+        else line = (key(q.at(-1)) === key(join) ? q.slice(0, -1) : [...q].reverse().slice(0, -1)).concat(line);
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
 
 // Squared distance from p to segment ab, with x scaled by k (shrinks degrees
 // of longitude away from the equator).
@@ -70,6 +114,7 @@ export function labelPoints(fc) {
     const name = labelText(f.properties);
     const g = f.geometry;
     if (!name || !g) continue;
+    const color = ownColor(f.properties);
     if (g.type === "Point") out.push({ name, kind: "point", coordinates: g.coordinates });
     else if (g.type === "MultiPoint") for (const c of g.coordinates) out.push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
@@ -77,8 +122,9 @@ export function labelPoints(fc) {
       const biggest = polys.reduce((a, b) => (ringArea(b[0]) > ringArea(a[0]) ? b : a));
       out.push({ name, kind: "area", coordinates: polygonLabelPoint(biggest) });
     } else if (g.type === "LineString" || g.type === "MultiLineString") {
-      const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
-      out.push({ name, kind: "line", coordinates: lineMiddle(lines), line: g });
+      const lines = g.type === "LineString" ? [g.coordinates] : mergeLines(g.coordinates);
+      const line = lines.length === 1 ? { type: "LineString", coordinates: lines[0] } : { type: "MultiLineString", coordinates: lines };
+      out.push({ name, kind: "line", coordinates: lineMiddle(lines), line, color });
     }
   }
   return out;
@@ -90,7 +136,7 @@ export function labelGeoJSON(fc) {
     type: "FeatureCollection",
     features: labelPoints(fc).map((l) => ({
       type: "Feature",
-      properties: { name: l.name, kind: l.kind },
+      properties: { name: l.name, kind: l.kind, ...(l.color ? { color: labelColor(l.color) } : {}) },
       geometry: l.kind === "line" ? l.line : { type: "Point", coordinates: l.coordinates },
     })),
   };
