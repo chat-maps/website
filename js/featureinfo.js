@@ -2,6 +2,8 @@
 // it is, the few tags most worth reading first, then all its tags. Also
 // which features lie under a click, for "what's here?" (right-click).
 
+import { formatLength, formatArea } from "./measure.js";
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
 const humanize = (v) => { const s = String(v).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -74,6 +76,14 @@ const ROWS = [
   ["weekdays", (p) => p["timetable: weekdays"] && esc(p["timetable: weekdays"].replace(/\b(2[4-9]|3\d):/g, (_, h) => `${String(h - 24).padStart(2, "0")}:`))],
   // Whose timetable it is (they ask for credit), linked to the feed's page.
   ["timetable", (p) => p["timetable: from"] && (p["timetable: source"] ? link(p["timetable: source"], p["timetable: from"]) : esc(p["timetable: from"]))],
+  // Lifts (aerialway:*) and ski runs (piste:*).
+  ["duration", (p) => { const d = p["aerialway:duration"]; return d && esc(/^\d+([.,]\d+)?$/.test(d) ? `${Number(d.replace(",", "."))} min` : d); }], // ("5,50": a decimal comma)
+  ["capacity", (p) => { const c = p["aerialway:capacity"]; return c && esc(/^\d+$/.test(c) ? `${Number(c).toLocaleString("en")} people an hour` : c); }],
+  ["seats", (p) => { const o = p["aerialway:occupancy"]; return o && esc(`${o} ${{ chair_lift: "per chair", gondola: "per cabin", cable_car: "per cabin", mixed_lift: "per chair or cabin" }[p.aerialway] || "each"}`); }],
+  ["vertical", (p) => { const d = p["aerialway:difference"]; return d && esc(/^\d+(\.\d+)?$/.test(d) ? `${d} m` : d); }],
+  ["comfort", (p) => { const c = [p["aerialway:bubble"] === "yes" && "bubble", p["aerialway:heating"] === "yes" && "heated seats", p["aerialway:detachable"] === "yes" && "detachable"].filter(Boolean); return c.length && esc(c.join(", ")); }],
+  ["difficulty", (p) => p["piste:difficulty"] && esc(humanize(p["piste:difficulty"]))],
+  ["grooming", (p) => { const g = p["piste:grooming"]; return g && esc({ classic: "groomed", mogul: "moguls", backcountry: "not groomed" }[g] || humanize(g)); }],
   ["network", (p) => p.network && esc(p.network)],
   ["operator", (p, t) => p.operator && p.operator !== t && esc(p.operator)],
   ["brand", (p, t) => p.brand && p.brand !== t && esc(p.brand)],
@@ -118,6 +128,13 @@ const DERIVED = {
   "speed limit": "maxspeed",
   cycleway: (p) => !p.cycleway && "cycleway:both, cycleway:right or cycleway:left",
   level: "isced:level",
+  duration: "aerialway:duration",
+  capacity: "aerialway:capacity",
+  seats: "aerialway:occupancy",
+  vertical: "aerialway:difference: how far it climbs",
+  comfort: "aerialway:bubble, aerialway:heating, aerialway:detachable",
+  difficulty: "piste:difficulty",
+  grooming: "piste:grooming",
 };
 
 /**
@@ -132,14 +149,22 @@ export function summarize(props, { catalog } = {}) {
   const title = titleOf(p);
   const kind = kindName(catalog, p);
   const rows = [];
-  // A line OSM has in pieces (js/joined.js): the tags are this piece's.
-  if (props._pieces > 1) rows.push(["pieces", `${props._pieces} in OpenStreetMap`, "ways (and the route holding them) with this name that meet, highlighted together; the tags below are this piece's"]);
   for (const [label, fn] of ROWS) {
     const v = fn(p, title);
     if (!v) continue;
     const from = typeof DERIVED[label] === "function" ? DERIVED[label](p) : DERIVED[label];
     rows.push(from ? [label, v, from] : [label, v]);
   }
+  // Measured from the shape (js/measure.js). A line OSM has in pieces
+  // (js/joined.js): the whole's length; the tags are this piece's.
+  if (props._partOf) rows.push(["part of", esc(props._partOf), "the runs (or lines) with names this stretch joins up, in OpenStreetMap"]);
+  const PIECES = "ways (and the route holding them) with this name that meet, highlighted together; the tags below are this piece's";
+  if (props._pieces > 1 && props._wholeLength) rows.push(["length", `${formatLength(props._wholeLength)} · ${props._pieces} pieces in OpenStreetMap`, `measured from the shapes in OpenStreetMap, of the whole: its route, else its pieces together. Pieces: ${PIECES}`]);
+  else {
+    if (props._pieces > 1) rows.push(["pieces", `${props._pieces} in OpenStreetMap`, PIECES]);
+    if (props._length) rows.push(["length", formatLength(props._length), "measured from its shape in OpenStreetMap"]);
+  }
+  if (props._area) rows.push(["area", formatArea(props._area), "measured from its shape in OpenStreetMap"]);
   const tags = Object.entries(p).filter(([k]) => !k.startsWith("timetable: ")).sort(([a], [b]) => a.localeCompare(b));
   return { title, kind, rows, tags, osm: type && id ? { type, id } : null };
 }

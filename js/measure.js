@@ -1,0 +1,101 @@
+// Lengths and areas of features, measured from their shapes (OSM doesn't tag
+// them), for the popup: a line's length, a whole run's (js/joined.js), an
+// area's size.
+
+const R = 6371008.8; // mean Earth radius, m
+const rad = (d) => (d * Math.PI) / 180;
+
+/** Metres along a line of [lon, lat] points. */
+export function lineLength(points) {
+  let m = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [lon1, lat1] = points[i - 1];
+    const [lon2, lat2] = points[i];
+    const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+    m += 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  return m;
+}
+
+// Square metres inside a ring (spherical excess, as GIS tools measure it).
+function ringArea(ring) {
+  let s = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [lon1, lat1] = ring[i];
+    const [lon2, lat2] = ring[i + 1];
+    s += rad(lon2 - lon1) * (2 + Math.sin(rad(lat1)) + Math.sin(rad(lat2)));
+  }
+  return Math.abs((s * R * R) / 2);
+}
+
+/** A geometry's length in metres (lines), or 0. */
+export function geometryLength(g) {
+  if (g?.type === "LineString") return lineLength(g.coordinates);
+  if (g?.type === "MultiLineString") return g.coordinates.reduce((m, l) => m + lineLength(l), 0);
+  return 0;
+}
+
+/** A geometry's area in square metres (polygons, less their holes), or 0. */
+export function geometryArea(g) {
+  const polys = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
+  return polys.reduce((m, [outer, ...holes]) => m + ringArea(outer) - holes.reduce((h, r) => h + ringArea(r), 0), 0);
+}
+
+/**
+ * Sets _length (m) on lines and _area (m²) on areas; a line that's a piece
+ * of a joined whole (js/joined.js _joined) also gets _wholeLength, the
+ * whole's: its route relation's or its pieces' together, the longer.
+ * Parts of a way cut at the area's outline count once, whole.
+ */
+export function measure(fc) {
+  const byRef = new Map(); // way -> its parts
+  for (const f of fc?.features || []) {
+    const p = f.properties;
+    if (!p) continue;
+    delete p._length; delete p._area; delete p._wholeLength;
+    const k = `${p["@type"]}/${p["@id"]}`;
+    if (!byRef.has(k)) byRef.set(k, []);
+    byRef.get(k).push(f);
+  }
+  const lengthOf = new Map(); // way -> its whole length
+  for (const [k, parts] of byRef) {
+    const len = parts.reduce((m, f) => m + geometryLength(f.geometry), 0);
+    const area = parts.reduce((m, f) => m + geometryArea(f.geometry), 0);
+    if (len) { lengthOf.set(k, len); for (const f of parts) f.properties._length = len; }
+    if (area) for (const f of parts) f.properties._area = area;
+  }
+  const groups = new Map(); // group -> ways in it
+  for (const [k, parts] of byRef) {
+    for (const g of (parts[0].properties._joined || "").trim().split(" ").filter(Boolean)) {
+      if (!groups.has(g)) groups.set(g, new Set());
+      groups.get(g).add(k);
+    }
+  }
+  const whole = new Map();
+  for (const [g, refs] of groups) {
+    // Its route relation's length, or its pieces' together, the longer: a
+    // relation may hold only part of the run (Les Combes, Châtel).
+    const rel = Math.max(0, ...[...refs].filter((k) => k.startsWith("relation/")).map((k) => lengthOf.get(k) || 0));
+    const pieces = [...refs].filter((k) => !k.startsWith("relation/")).reduce((m, k) => m + (lengthOf.get(k) || 0), 0);
+    whole.set(g, Math.max(rel, pieces));
+  }
+  for (const parts of byRef.values()) {
+    const gs = (parts[0].properties._joined || "").trim().split(" ").filter(Boolean);
+    // (A stretch two runs share: its own length only.)
+    if (gs.length === 1 && whole.get(gs[0])) for (const f of parts) f.properties._wholeLength = whole.get(gs[0]);
+  }
+  return fc;
+}
+
+/** "850 m", "1.2 km", "12 km". */
+export function formatLength(m) {
+  if (m < 1000) return `${Math.round(m / 10) * 10 || Math.round(m)} m`;
+  return `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
+}
+
+/** "850 m²", "2.3 ha", "4.1 km²". */
+export function formatArea(m2) {
+  if (m2 < 10000) return `${Math.round(m2 / 10) * 10 || Math.round(m2)} m²`;
+  if (m2 < 1e6) return `${(m2 / 10000).toFixed(m2 < 1e5 ? 1 : 0)} ha`;
+  return `${(m2 / 1e6).toFixed(m2 < 1e7 ? 1 : 0)} km²`;
+}

@@ -10,6 +10,7 @@ import { labelGeoJSON, labelColor, backdropAreas, labelText } from "./labels.js"
 import { sideBySide } from "./bundle.js";
 import { joinPieces } from "./joined.js";
 import { markDirections } from "./direction.js";
+import { measure } from "./measure.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -921,7 +922,7 @@ function setupAreaSearch() {
 function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
-  const fc = markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only)));
+  const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only))));
   state.data.set(l.id, fc);
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }

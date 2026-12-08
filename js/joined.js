@@ -22,7 +22,7 @@ const sameRun = (p, q) => labelText(p) === labelText(q) && (!p["piste:difficulty
 
 export function joinPieces(fc) {
   const feats = (fc?.features || []).filter((f) => lineParts(f.geometry) && labelText(f.properties));
-  for (const f of fc?.features || []) if (f.properties) { delete f.properties._joined; delete f.properties._pieces; }
+  for (const f of fc?.features || []) if (f.properties) { delete f.properties._joined; delete f.properties._pieces; delete f.properties._partOf; }
   const parent = feats.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   const union = (a, b) => { parent[find(a)] = find(b); };
@@ -107,5 +107,10 @@ export function joinPieces(fc) {
   }
   // " j1 j2 ": a shared stretch is in each of its runs.
   for (const [f, ks] of keys) f.properties._joined = ` ${ks.join(" ")} `;
+  // An unnamed stretch: the names of the runs it's part of.
+  for (const [g, members] of groups) {
+    const name = members.map((f) => labelText(f.properties)).find(Boolean);
+    for (const f of members) if (!labelText(f.properties) && keys.has(f)) f.properties._partOf = [...new Set([...(f.properties._partOf ? f.properties._partOf.split("; ") : []), name])].join("; ");
+  }
   return fc;
 }
