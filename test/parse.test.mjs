@@ -104,3 +104,12 @@ test("words of one concept read as it, in either spelling", () => {
   // Not across "and".
   assert.ok(ops(parseRequest(catalog, emptySpec(), "museums and art galleries"))?.length !== 1);
 });
+
+test("request words aren't a thing even when a catalog term ('take off')", () => {
+  assert.deepEqual(ops(parseRequest(catalog, three(), "take off the bus routes")), ["remove L3"]);
+});
+
+test("terms that merely contain such a word still count", () => {
+  assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show off leash areas")).length, 1);
+  assert.match(ops(parseRequest(catalog, emptySpec(), "show off ramps"))[0], /^add off ramps highway=/);
+});

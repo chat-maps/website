@@ -196,7 +196,8 @@ export function spotThings(catalog, text) {
       if (!toks.length || !tokenize(words[i]).length || !tokenize(words[i + n - 1]).length) continue;
       const norm = toks.join(" ");
       let c = catalog.concepts.find((c) => c._nameNorm === norm);
-      if (!c && toks.length > 1) c = catalog.concepts.find((c) => c._termNorms.has(norm));
+      // Not a term that starts like a request ("take off" is a ski-jump term).
+      if (!c && toks.length > 1 && !(VERBS.has(toks[0]) && !["off", "can", "like"].includes(toks[0]))) c = catalog.concepts.find((c) => c._termNorms.has(norm));
       if (!c && toks.length === n && n > 1 && !toks.some((t) => NOT_THINGS.has(t) || GENERIC.has(t) || VERBS.has(t))) {
         // Every word is one of a single concept's words: "movie theatres" → Cinema (movie, theater).
         const all = catalog.concepts.filter((c) => toks.every((t) => c._name.includes(t) || c._terms.has(t)));
