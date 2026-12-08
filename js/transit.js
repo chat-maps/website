@@ -162,14 +162,25 @@ export function annotateRoutes(features, feeds) {
       p["timetable: every"] = `peak ${fmt(w.peak)} · midday ${fmt(w.midday)} · evening ${fmt(w.evening)} · Sat ${fmt(w.saturday)} · Sun ${fmt(w.sunday)}`;
       if (m.route.span) p["timetable: weekdays"] = `${m.route.span[0]}–${m.route.span[1]}`;
       p["timetable: from"] = m.feed.name;
-      if (m.feed.license) p["timetable: licence"] = m.feed.license;
+      const source = feedPage(m.feed);
+      if (source) p["timetable: source"] = source;
     }
   }
 }
 
 /**
+ * Where to read about a feed (its provider, licence and source): its page in
+ * the Mobility Database, which stays put while agencies' own licence links
+ * break; a feed listed by hand (not "mdb-…") links its licence, if any.
+ */
+export function feedPage(feed) {
+  if (/^mdb-\d+$/.test(feed.id || "")) return `https://mobilitydatabase.org/feeds/gtfs/${feed.id}`;
+  return /^https?:\/\//i.test(feed.license || "") ? feed.license : null;
+}
+
+/**
  * The timetable feeds behind the visible routes, for the map's credits:
- * [{ name, licence }] by name, one per feed whose timetable a drawn route
+ * [{ name, source }] by name, one per feed whose timetable a drawn route
  * matched (annotateRoutes). Takes layers as { style, geojson }.
  */
 export function timetableCredits(layers) {
@@ -178,7 +189,7 @@ export function timetableCredits(layers) {
     if (!l.style?.visible || !l.geojson) continue;
     for (const f of l.geojson.features) {
       const p = f.properties || {};
-      if (p["timetable: from"] && !out.has(p["timetable: from"])) out.set(p["timetable: from"], { name: p["timetable: from"], licence: p["timetable: licence"] || null });
+      if (p["timetable: from"] && !out.has(p["timetable: from"])) out.set(p["timetable: from"], { name: p["timetable: from"], source: p["timetable: source"] || null });
     }
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));

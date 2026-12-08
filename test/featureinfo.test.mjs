@@ -36,9 +36,9 @@ test("summary rows: the useful tags first; all tags kept", () => {
   assert.deepEqual(night.rows.map((r) => r.slice(0, 2)), [["weekdays", "00:00–02:10"]]);
   // Rows that aren't a tag of that name say where they come from.
   assert.match(night.rows[0][2], /GTFS/);
-  // Whose timetable, linked to its licence.
-  const grt = summarize({ type: "route", "timetable: every": "peak 10 min", "timetable: from": "Grand River Transit", "timetable: licence": "https://www.regionofwaterloo.ca/open-data" });
-  assert.deepEqual(grt.rows.find((r) => r[0] === "timetable").slice(0, 2), ["timetable", '<a href="https://www.regionofwaterloo.ca/open-data" target="_blank" rel="noopener">Grand River Transit</a>']);
+  // Whose timetable, linked to the feed's page.
+  const grt = summarize({ type: "route", "timetable: every": "peak 10 min", "timetable: from": "Grand River Transit", "timetable: source": "https://mobilitydatabase.org/feeds/gtfs/mdb-3150" });
+  assert.deepEqual(grt.rows.find((r) => r[0] === "timetable").slice(0, 2), ["timetable", '<a href="https://mobilitydatabase.org/feeds/gtfs/mdb-3150" target="_blank" rel="noopener">Grand River Transit</a>']);
   assert.equal(summarize({ type: "route", "timetable: from": "X" }).rows.find((r) => r[0] === "timetable")[1], "X");
   assert.equal(s.rows[0].length, 3); // address
   assert.equal(summarize({ surface: "asphalt" }).rows[0].length, 2);

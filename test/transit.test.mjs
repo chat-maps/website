@@ -166,18 +166,26 @@ test("the feeds to build: the catalogue's active ones in the countries asked for
 test("the feeds behind the routes shown are credited, on the map and in SVG exports", async () => {
   const { timetableCredits } = await import("../js/transit.js");
   const { buildSVG } = await import("../js/svg.js");
-  const route = (from, licence) => ({ type: "Feature", properties: { type: "route", ...(from && { "timetable: from": from, "timetable: licence": licence }) }, geometry: { type: "LineString", coordinates: [[0, 0], [0.5, 0.5]] } });
+  const route = (from, licence) => ({ type: "Feature", properties: { type: "route", ...(from && { "timetable: from": from, "timetable: source": licence }) }, geometry: { type: "LineString", coordinates: [[0, 0], [0.5, 0.5]] } });
   const layer = (visible, features) => ({ id: "L", label: "routes", style: { color: "#dc2626", width: 2, visible, labels: false }, geojson: { type: "FeatureCollection", features } });
   const layers = [
     layer(true, [route("Grand River Transit", "https://example.org/grt"), route("Grand River Transit", "https://example.org/grt"), route(null), route("GO Transit")]),
     layer(false, [route("Hidden Feed")]),
   ];
   // One per feed, by name, from visible layers only; routes with no timetable add nothing.
-  assert.deepEqual(timetableCredits(layers), [{ name: "GO Transit", licence: null }, { name: "Grand River Transit", licence: "https://example.org/grt" }]);
+  assert.deepEqual(timetableCredits(layers), [{ name: "GO Transit", source: null }, { name: "Grand River Transit", source: "https://example.org/grt" }]);
   const svg = buildSVG({ title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false, layers });
   assert.match(svg, />Timetables: GO Transit, Grand River Transit</);
   assert.match(svg, />© OpenStreetMap contributors</);
   assert.doesNotMatch(svg, /Hidden Feed/);
   // No timetables: no credit line.
   assert.doesNotMatch(buildSVG({ title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false, layers: [layer(true, [route(null)])] }), /Timetables/);
+});
+
+test("a route's timetable links its feed's Mobility Database page, not the agency's licence URL (which breaks)", () => {
+  const feed = { id: "mdb-3150", name: "Grand River Transit", networks: ["GRT"], license: "https://www.regionofwaterloo.ca/en/regionalGovernment/GRT_GTFSdata.asp", routes: [{ ref: "7", waits: { peak: 10, midday: 10, evening: 15, saturday: 15, sunday: 15 } }] };
+  const fs = [{ type: "Feature", properties: { type: "route", route: "bus", network: "GRT", ref: "7" } }];
+  annotateRoutes(fs, [feed]);
+  assert.equal(fs[0].properties["timetable: source"], "https://mobilitydatabase.org/feeds/gtfs/mdb-3150");
+  assert.equal(fs[0].properties["timetable: licence"], undefined);
 });

@@ -113,12 +113,12 @@ map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 // Full attribution where there is room; MapLibre folds it into an "i" when
 // the map is under 640px wide. The basemap's credits come from its style;
 // added to them, the feeds whose timetables the drawn routes use, each
-// linked to its licence. Remade when those change.
+// linked to its page (js/transit.js feedPage). Remade when those change.
 let attribution = null;
 let creditsShown = null;
 function setCredits() {
   const feeds = timetableCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })));
-  const html = feeds.length ? `Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.licence || "") ? `<a href="${escAttr(c.licence)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}` : "";
+  const html = feeds.length ? `Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.source || "") ? `<a href="${escAttr(c.source)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}` : "";
   if (html === creditsShown) return;
   creditsShown = html;
   if (attribution) map.removeControl(attribution);

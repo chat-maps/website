@@ -72,8 +72,8 @@ const ROWS = [
   ["every", (p) => /\d/.test(p["timetable: every"] || "") && esc(p["timetable: every"])],
   // GTFS counts past midnight as 24:00, 25:00…: show the clock time.
   ["weekdays", (p) => p["timetable: weekdays"] && esc(p["timetable: weekdays"].replace(/\b(2[4-9]|3\d):/g, (_, h) => `${String(h - 24).padStart(2, "0")}:`))],
-  // Whose timetable it is, linked to its licence (they ask for credit).
-  ["timetable", (p) => p["timetable: from"] && (p["timetable: licence"] ? link(p["timetable: licence"], p["timetable: from"]) : esc(p["timetable: from"]))],
+  // Whose timetable it is (they ask for credit), linked to the feed's page.
+  ["timetable", (p) => p["timetable: from"] && (p["timetable: source"] ? link(p["timetable: source"], p["timetable: from"]) : esc(p["timetable: from"]))],
   ["network", (p) => p.network && esc(p.network)],
   ["operator", (p, t) => p.operator && p.operator !== t && esc(p.operator)],
   ["brand", (p, t) => p.brand && p.brand !== t && esc(p.brand)],
@@ -109,7 +109,7 @@ const DERIVED = {
   route: "from the from, via and to tags",
   every: "from GTFS timetables, not OpenStreetMap",
   weekdays: "first and last departures, from GTFS timetables, not OpenStreetMap",
-  timetable: "the GTFS feed the times come from, linked to its licence",
+  timetable: "the GTFS feed the times come from, linked to its page in the Mobility Database (provider, licence, source)",
   address: "from the addr:* tags",
   hours: "opening_hours",
   website: (p) => !p.website && "contact:website",
