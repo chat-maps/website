@@ -103,34 +103,77 @@ export function boxArea([w, s, e, n]) {
   return (e - w) * (n - s);
 }
 
+/** What findCandidates has looked up: the places found, and each cell's places. */
+export const placeCache = () => ({ places: new Map(), cells: new Map() });
+
 /**
  * The places at the cut things' points, looked up as few times as can be:
  * a point in a place already found isn't looked up, nor one near a point
  * that was. Only relations (their outlines are what an area is made of).
+ * Lookups run `parallel` at a time, at points `apart` cells or more apart
+ * (near ones are likely in the same place). `cache` (from placeCache, kept
+ * between calls for the same kind of place) remembers the places found and
+ * each cell looked up, so a second layer in the same area needs few
+ * lookups or none.
  * @param {(p: number[]) => Promise<GeoJSON.Feature[]>} at  the places at a point
  * @returns {Promise<{ osm, name, kind, bbox, area, geometry }[]>}
  */
-export async function findCandidates(things, at, { kind = "", maxLookups = 40, cell = 0.01 } = {}) {
+export async function findCandidates(things, at, { kind = "", maxLookups = 40, cell = 0.01, parallel = 4, apart = 5, cache = placeCache() } = {}) {
   const found = new Map();
   const tried = new Set();
-  let lookups = 0;
-  for (const t of things.values()) {
-    for (const p of t.points) {
-      if ([...found.values()].some((c) => inArea(p, c.g))) continue;
-      const k = `${Math.round(p[0] / cell)},${Math.round(p[1] / cell)}`;
-      if (tried.has(k)) continue;
-      tried.add(k);
-      if (++lookups > maxLookups) return [...found.values()].map(({ g, ...c }) => c);
-      for (const f of await at(p)) {
-        if (f.properties["@type"] !== "relation") continue;
-        const osm = `r${f.properties["@id"]}`;
-        if (found.has(osm) || !f.properties.name) continue;
-        const bbox = boxOf(f.geometry);
-        found.set(osm, { osm, name: f.properties.name, kind, bbox, area: boxArea(bbox), geometry: f.geometry, g: [f.geometry] });
-      }
+  const cellOf = (p) => [Math.round(p[0] / cell), Math.round(p[1] / cell)];
+  const take = (fs) => {
+    for (const f of fs) if (f.properties["@type"] === "relation" && f.properties.name) cache.places.set(f.properties["@id"], f);
+    for (const f of fs) {
+      if (f.properties["@type"] !== "relation") continue;
+      const osm = `r${f.properties["@id"]}`;
+      if (found.has(osm) || !f.properties.name) continue;
+      const bbox = boxOf(f.geometry);
+      found.set(osm, { osm, name: f.properties.name, kind, bbox, area: boxArea(bbox), geometry: f.geometry, g: [f.geometry] });
     }
+  };
+  const result = () => [...found.values()].map(({ g, ...c }) => c);
+  let lookups = 0;
+  let pending = [...things.values()].flatMap((t) => t.points);
+  while (pending.length) {
+    const batch = [];
+    const later = [];
+    for (const p of pending) {
+      if ([...found.values()].some((c) => inArea(p, c.g))) continue;
+      // In a place found before (for another layer): that's the place.
+      const seen = [...cache.places.values()].filter((f) => inArea(p, [f.geometry]));
+      if (seen.length) {
+        take(seen);
+        continue;
+      }
+      const [cx, cy] = cellOf(p);
+      const k = `${cx},${cy}`;
+      if (tried.has(k)) continue;
+      if (cache.cells.has(k)) {
+        tried.add(k);
+        take(await cache.cells.get(k));
+        continue;
+      }
+      if (batch.length >= parallel || batch.some((b) => Math.abs(b.cx - cx) < apart && Math.abs(b.cy - cy) < apart)) {
+        later.push(p);
+        continue;
+      }
+      if (lookups + batch.length >= maxLookups) break;
+      tried.add(k);
+      batch.push({ p, k, cx, cy });
+    }
+    if (!batch.length) break;
+    lookups += batch.length;
+    const got = batch.map(({ p, k }) => {
+      const r = at(p);
+      cache.cells.set(k, r);
+      r.catch(() => cache.cells.delete(k));
+      return r;
+    });
+    for (const fs of await Promise.all(got)) take(fs);
+    pending = later;
   }
-  return [...found.values()].map(({ g, ...c }) => c);
+  return result();
 }
 
 function boxOf(g) {

@@ -24,7 +24,7 @@ import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
 import { isBase, liftEnds } from "./lifts.js";
-import { offerKind, cutThings, offers, completedBy, findCandidates, withoutNested, MIN_COMPLETED } from "./expand.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./expand.js";
 import { formatLength, formatArea } from "./measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -803,13 +803,25 @@ function deletePin(i) {
   renderPins();
 }
 
+// Only the newest buttons in the chat work: when new ones come (one box,
+// or several from one message), the older ones stop working.
+function postChoices(boxes, { at } = {}) {
+  for (const b of $("#log").querySelectorAll(".choicebox:not(.retired)")) {
+    b.classList.add("retired");
+    b.querySelectorAll("button, input").forEach((x) => (x.disabled = true));
+    if (state.offered?.box === b) state.offered = null;
+  }
+  if (at) at.replaceWith(...boxes);
+  else $("#log").append(...boxes);
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+
 // Buttons for the places an address or name could be ("35 Main St" in two
 // towns, "pin walmart").
 function offerPins(choices, text) {
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
     choices.map(({ offer, ...pin }) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addPin(pin, `${text} → ${offer || pin.label}`); } }, offer || pin.label))));
-  $("#log").append(box);
-  $("#log").scrollTop = $("#log").scrollHeight;
+  postChoices([box]);
 }
 
 // Addresses as you type one ("pin 35 De…"): every place with that house
@@ -1378,9 +1390,8 @@ function offerSuggestions(text, concepts) {
   if (!concepts.length) return;
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
     concepts.map((c) => el("button", { title: formatTags(c.tags, 6), onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); state.offered = null; addConcept([c], text); } }, c.name))));
+  postChoices([box]);
   state.offered = { text, items: concepts, box };
-  $("#log").append(box);
-  $("#log").scrollTop = $("#log").scrollHeight;
 }
 
 // A change to a layer not understood ("make the ski lifts darker"): buttons
@@ -1389,8 +1400,7 @@ function offerEdits(layers) {
   say("sys", "I didn't understand that. You can change a layer in its settings:");
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
     layers.map((c) => el("button", { onclick: () => { state.editing = c.edit; renderPanel(); } }, `Edit ${c.name}`))));
-  $("#log").append(box);
-  $("#log").scrollTop = $("#log").scrollHeight;
+  postChoices([box]);
 }
 
 // A removal not understood: buttons for the map's layers, which remove one.
@@ -1398,9 +1408,8 @@ function offerRemovals(text, layers) {
   say("sys", "I didn't understand that. Remove which layer?");
   const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
     layers.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); state.offered = null; removeLayer([c], text); } }, `Remove ${c.name}`))));
+  postChoices([box]);
   state.offered = { text, items: layers, box };
-  $("#log").append(box);
-  $("#log").scrollTop = $("#log").scrollHeight;
 }
 
 // Removes the layers picked (one button, or "all of them").
@@ -1437,6 +1446,11 @@ async function addConcept(cs, text) {
 // neighbouring places, that would show them whole, offered in the chat.
 // Hover one (or tick it, on a phone) to see on the map what it adds.
 const declined = new Set(); // places offered and turned down, this session
+// What's been looked up, this session: each kind of place's cells (see
+// findCandidates), and places' admin levels. Another layer in the same area
+// needs few lookups or none.
+const placeCells = new Map();
+const adminLevels = new Map();
 async function suggestPlaces(l) {
   const kind = offerKind(l);
   const fc = state.data.get(l.id);
@@ -1444,20 +1458,34 @@ async function suggestPlaces(l) {
   const things = cutThings(fc);
   if (things.size < MIN_COMPLETED) return;
   const places = state.spec.places.filter((p) => typeof p !== "string");
+  // Where the card will go, under the layer's reply, while the places are looked up.
+  const note = el("div", { class: "msg sys muted" }, `Checking whether nearby places would show the ${things.size} ${l.label} that continue past the edge…`);
+  $("#log").append(note);
+  $("#log").scrollTop = $("#log").scrollHeight;
   try {
-    const level = kind === "admin" ? await adminLevelOf(places[0]) : null;
-    if (kind === "admin" && !level) return;
-    const cands = await findCandidates(things, (p) => containersAt(p, kind, level), { kind });
+    let level = null;
+    if (kind === "admin") {
+      const osm = places[0]?.osm;
+      if (!adminLevels.has(osm)) adminLevels.set(osm, adminLevelOf(places[0]));
+      level = await adminLevels.get(osm);
+      if (!level) return;
+    }
+    const key = `${kind}:${level}`;
+    if (!placeCells.has(key)) placeCells.set(key, placeCache());
+    const cands = await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
     for (const c of cands) c.tooBig = (await tilesFor(c.bbox)) > MAX_TILES;
     const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined] });
     logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
-    if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o);
+    if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o, note);
   } catch (err) {
+    adminLevels.clear();
     logEvent("error", `places for ${l.id}: ${err.stack || err.message}`);
+  } finally {
+    note.remove();
   }
 }
 
-function offerPlaces(l, things, cands) {
+function offerPlaces(l, things, cands, at) {
   const picked = new Set([cands[0].osm]);
   // (A place inside another ticked one adds nothing: left out.)
   const chosen = () => withoutNested(cands.filter((c) => picked.has(c.osm)));
@@ -1474,25 +1502,26 @@ function offerPlaces(l, things, cands) {
   };
   const rows = cands.map((c) => el("label", {
     class: "place-offer",
-    onmouseenter: () => previewPlaces(l, things, [c]),
-    onmouseleave: () => previewPlaces(l, things, chosen()),
+    onmouseenter: () => live() && previewPlaces(l, things, [c]),
+    onmouseleave: () => live() && previewPlaces(l, things, chosen()),
   },
   el("input", { type: "checkbox", checked: picked.has(c.osm), onchange: (e) => { e.target.checked ? picked.add(c.osm) : picked.delete(c.osm); update(); previewPlaces(l, things, chosen()); } }),
   el("span", {}, el("strong", {}, c.name), c.kind === "winter_sports" ? " (ski area)" : "", `: shows ${what(c.completes.length)} whole`)));
-  const box = el("div", { class: "msg sys choicebox", onmouseenter: () => previewPlaces(l, things, chosen()), onmouseleave: () => previewPlaces(null) },
+  const live = () => !box.classList.contains("retired") && !box.classList.contains("done");
+  const box = el("div", { class: "msg sys choicebox", onmouseenter: () => live() && previewPlaces(l, things, chosen()), onmouseleave: () => previewPlaces(null) },
     `${things.size} ${noun} continue past the area's edge. Add ${cands.length > 1 ? "places" : "a place"} to show them whole?`,
     rows, count,
     el("div", { class: "choices" }, addBtn, el("button", { onclick: () => done("No thanks.", () => cands.forEach((c) => declined.add(c.osm))) }, "No thanks")));
   const done = (note, then) => {
     box.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
+    box.classList.add("done");
     previewPlaces(null);
     box.append(el("div", { class: "muted" }, note));
     then();
   };
   addBtn.onclick = () => done(`Adding ${chosen().map((c) => c.name).join(" and ")}…`, () => addPlaces(chosen()));
   update();
-  $("#log").append(box);
-  $("#log").scrollTop = $("#log").scrollHeight;
+  postChoices([box], { at });
 }
 
 // Undo-able, like any change from the chat; the outlines are known already.
@@ -1554,14 +1583,15 @@ function choicesFor(l) {
 // After a chat message: the choices for each layer that is still unsure.
 // Not saved with the chat; the layer editor (click the legend) keeps them.
 function offerChoices(layers) {
+  const boxes = [];
   for (const l of layers.filter(isUnsure)) {
     const box = el("div", { class: "msg sys choicebox" }, `${l.id} "${l.label}": use instead?`, choicesFor(l));
     box.addEventListener("click", (e) => {
       if (e.target.tagName === "BUTTON") box.querySelectorAll("button").forEach((b) => (b.disabled = true));
     });
-    $("#log").append(box);
+    boxes.push(box);
   }
-  $("#log").scrollTop = $("#log").scrollHeight;
+  if (boxes.length) postChoices(boxes);
 }
 
 // ---------- layers: the legend and its editor ----------

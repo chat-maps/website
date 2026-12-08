@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offerKind, cutThings, offers, completedBy, findCandidates, withoutNested, boxArea } from "../js/expand.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, boxArea } from "../js/expand.js";
 
 const box = ([w, s, e, n]) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 const place = (osm, name, b) => ({ osm, name, bbox: b, area: boxArea(b), geometry: box(b) });
@@ -50,10 +50,38 @@ test("places are looked up as few times as can be: not again inside one found", 
   const way = { type: "Feature", properties: { "@type": "way", "@id": 9, name: "A ski area as a way" }, geometry: box([0, 0, 0.05, 0.01]) };
   const things = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04), out(4, 0.3)] });
   const asked = [];
-  const found = await findCandidates(things, async (p) => { asked.push(p); return p[0] < 0.05 ? [waterloo, way] : []; }, { kind: "admin" });
+  const found = await findCandidates(things, async (p) => { asked.push(p); return p[0] < 0.05 ? [waterloo, way] : []; }, { kind: "admin", parallel: 1 });
   assert.deepEqual(found.map((c) => [c.osm, c.name]), [["r1", "Waterloo"]]); // relations only
   assert.ok(asked.filter((p) => p[0] < 0.05).length === 1, "Waterloo looked up once");
   assert.ok(asked.length <= 40);
+});
+
+test("places are looked up a few at a time, at points apart, and a second layer reuses what the first found", async () => {
+  const waterloo = { type: "Feature", properties: { "@type": "relation", "@id": 1, name: "Waterloo" }, geometry: box([0, 0, 0.05, 0.01]) };
+  const things = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04), out(4, 0.3)] });
+  let running = 0, most = 0;
+  const cells = [];
+  const at = async (p) => {
+    cells.push(Math.round(p[0] / 0.01));
+    most = Math.max(most, ++running);
+    await new Promise((r) => setTimeout(r, 5));
+    running--;
+    return p[0] < 0.05 ? [waterloo] : [];
+  };
+  const cache = placeCache();
+  const first = await findCandidates(things, at, { kind: "admin", cache });
+  assert.deepEqual(first.map((c) => c.name), ["Waterloo"]);
+  assert.ok(most > 1 && most <= 4, `at most 4 at once (${most})`);
+  const n = cells.length;
+  assert.ok(n <= 40);
+  const second = await findCandidates(cutThings({ features: [out(5, 0.02), out(6, 0.3)] }), at, { kind: "admin", cache });
+  assert.deepEqual(second.map((c) => c.name), ["Waterloo"]);
+  assert.equal(cells.length, n, "no new lookups");
+  // Another layer cut elsewhere in Waterloo (other cells): no lookup there either.
+  const shifted = { ...out(7, 0.045), geometry: { type: "MultiLineString", coordinates: [[[0.035, 0.008], [0.045, 0.008]]] } };
+  const third = await findCandidates(cutThings({ features: [shifted] }), at, { kind: "admin", cache });
+  assert.deepEqual(third.map((c) => c.name), ["Waterloo"]);
+  assert.equal(cells.length, n, "none in a place found before");
 });
 
 test("ticking a ski area and a bigger one around it adds only the bigger one", () => {
