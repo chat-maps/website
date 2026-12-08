@@ -1,6 +1,6 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress } from "./data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches } from "./pins.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures } from "./data.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./pins.js";
 import { summarize, summaryHTML, interesting, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
@@ -429,7 +429,7 @@ function offerPins(choices, text) {
 function setupPinSuggest() {
   const input = $("#input");
   const list = $("#pinsugg");
-  const found = new Map(); // "number|box" -> Promise of features
+  const found = new Map(); // "number|box" (or "names|box") -> Promise of features
   let shown = [];
   let sel = -1;
   let timer;
@@ -439,18 +439,23 @@ function setupPinSuggest() {
   const show = (items) => {
     shown = items;
     sel = Math.min(sel, items.length - 1);
-    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", onmousedown: (e) => { e.preventDefault(); pick(c); } }, "📍 ", c.label)));
+    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", onmousedown: (e) => { e.preventDefault(); pick(c); } }, "📍 ", c.offer || c.label)));
     list.hidden = !items.length;
   };
   const pick = (c) => {
     input.value = "";
     hide();
+    const { offer, ...pin } = c;
     say("user", `pin ${c.label}`);
-    addPin(c, `pin ${c.label}`);
+    addPin(pin, `pin ${c.label}`);
   };
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const want = addressPrefix(input.value);
+    // "pin huro…": places by name.
+    const name = !want ? pinNameIn(input.value) : null;
+    if (/^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
+    if (name && !/^\d/.test(name) && name.trim().length >= 3) return suggestNames();
     if (!want?.street) return hide();
     timer = setTimeout(async () => {
       const b = box();
@@ -468,6 +473,30 @@ function setupPinSuggest() {
       show(addressMatches(fs, { ...now, prefix: true }).slice(0, 8));
     }, 200);
   });
+  // Named places in the area, looked up once per area; matched as you type.
+  const namesFor = (b) => {
+    const key = `names|${b.join()}`;
+    if (!found.has(key)) {
+      const area = areaGeometry();
+      const p = namedFeatures(b, { keep: (f) => !area || featureInArea(f, area) }).catch((err) => { found.delete(key); logEvent("error", `name suggestions: ${err.message}`); return []; });
+      p.then(() => (p.done = true));
+      found.set(key, p);
+    }
+    return found.get(key);
+  };
+  const suggestNames = () => {
+    timer = setTimeout(async () => {
+      const fs = namesFor(box());
+      if (!fs.done) {
+        list.replaceChildren(el("li", { class: "muted" }, "Looking up places in the area…"));
+        list.hidden = false;
+      }
+      const names = await fs;
+      const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
+      if (!now || /^\d/.test(now)) return hide(); // sent, cleared or typed on meanwhile
+      show(nameSuggestions(names, now));
+    }, 200);
+  };
   input.addEventListener("blur", hide);
   return {
     // Keys for the list while it shows; true if one was used.

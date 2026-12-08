@@ -41,9 +41,9 @@ export function layerFilter(layer, feeds = []) {
   }
   const tagged = matchTags(plain, layer.types === "rel" ? { types: ["relation"] } : {});
   // layer.not: patterns whose features are left out, [{footway: ["sidewalk"]},
-  // {highway: "footway", name: null}] (null: the tag is absent).
+  // {highway: "footway", name: null}] (null: the tag is absent; "*": it's there).
   const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => [k, v === null ? null : new Set([].concat(v))]));
-  const leftOut = (tags) => not.some((p) => p.every(([k, vs]) => (vs === null ? tags[k] === undefined : vs.has(tags[k]))));
+  const leftOut = (tags) => not.some((p) => p.every(([k, vs]) => (vs === null ? tags[k] === undefined : vs.has("*") ? tags[k] !== undefined : vs.has(tags[k]))));
   const match = not.length ? (tags, type, fid) => tagged(tags, type, fid) && !leftOut(tags) : tagged;
   if (!tests.length) return match;
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
@@ -143,6 +143,19 @@ export async function findNamed(name, bbox, { keep = () => true, signal } = {}) 
 }
 
 /** Features in the box with house number `number` ("35", "12b"), to find an address (js/pins.js). */
+/**
+ * Every named place in the box, for suggesting pins by name: points and
+ * ways, not relations (big areas whose outlines need tiles from far around
+ * are slow to read), and not streets, stops or crossings (highway=*, transit
+ * platforms).
+ */
+export async function namedFeatures(bbox, { keep = () => true, signal } = {}) {
+  await checkSize(bbox, "This area");
+  const filter = (t, type) => type !== "relation" && (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !["platform", "stop_position"].includes(t.public_transport) && !(type === "way" && (t.waterway || t.railway));
+  const { features } = await (await getGob()).query({ bbox, filter, signal });
+  return features.filter(keep);
+}
+
 export async function findAddress(number, bbox, { keep = () => true, signal } = {}) {
   await checkSize(bbox, "This area");
   const filter = (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number);

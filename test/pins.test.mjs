@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, featureToLayer } from "../js/spec.js";
 import { interpret } from "../js/interpret.js";
@@ -288,4 +288,21 @@ test("chat: pin a place by name", async () => {
   assert.ok(!JSON.stringify(out.reply).includes("features")); // the log stays small
   const none = await interpret({ catalog, spec, text: "pin zellers", fetch: noPlaces, lookup });
   assert.deepEqual(none.changes.notes, ["couldn't find “zellers” in the area"]);
+});
+
+test("pin suggestions by name: as typed, at the start of the name or a word in it", () => {
+  const pt = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: props });
+  const area = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[lng, lat], [lng + 0.01, lat], [lng + 0.01, lat + 0.01], [lng, lat]]] }, properties: props });
+  const fs = [
+    area(-80.48, 43.39, { leisure: "nature_reserve", name: "Huron Natural Area" }),
+    pt(-80.475, 43.395, { amenity: "parking", name: "Huron Natural Area" }), // the same place
+    pt(-80.40, 43.45, { amenity: "school", name: "Lake Huron Public School" }),
+    pt(-80.49, 43.44, { historic: "museum", name: "Joseph Schneider Haus" }),
+    pt(-80.49, 43.45, { amenity: "cafe", name: "Café Huronia" }),
+  ];
+  assert.deepEqual(nameSuggestions(fs, "huro").map((c) => c.label), ["Huron Natural Area", "Café Huronia", "Lake Huron Public School"]);
+  assert.deepEqual(nameSuggestions(fs, "schn").map((c) => c.label), ["Joseph Schneider Haus"]);
+  assert.deepEqual(nameSuggestions(fs, "cafe hu").map((c) => c.label), ["Café Huronia"]); // accents and case don't matter
+  assert.deepEqual(nameSuggestions(fs, "hu"), []); // too short to say
+  assert.deepEqual(nameSuggestions(fs, "aron"), []); // only at the start of a word
 });

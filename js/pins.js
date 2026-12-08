@@ -246,3 +246,42 @@ export function pinsSVG(pins = [], P) {
   out.push(`</g>`);
   return out;
 }
+
+// Whether a feature is where a pin went (it's the pin's feature, or holds it).
+const near = (f, pin) => { let hit = false; const walk = (c) => (typeof c[0] === "number" ? Math.abs(c[0] - pin.lng) < 0.003 && Math.abs(c[1] - pin.lat) < 0.003 && (hit = true) : c.forEach(walk)); walk(f.geometry.coordinates); return hit; };
+
+// Names compared loosely: no accents, case or punctuation.
+const looseName = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Places to pin whose name starts as typed, at the start of the name or of
+ * one of its words ("huro" → Huron Natural Area): names that start with it
+ * first. One choice per place (namedPins), at most `limit`.
+ * @param {object[]} features  named features in the area (js/data.js namedFeatures)
+ * @param {string} typed  what follows "pin "
+ * @returns {{label: string, lng: number, lat: number, offer: string}[]}
+ */
+export function nameSuggestions(features, typed, limit = 8) {
+  const q = looseName(typed);
+  if (q.length < 3) return [];
+  const ranked = new Map(); // brand or name -> [rank, features]
+  for (const f of features) {
+    const p = f.properties || {};
+    let best = Infinity;
+    for (const v of [p.name, p.brand]) {
+      const n = looseName(v);
+      if (n.startsWith(q)) best = Math.min(best, 0);
+      else if (n.includes(` ${q}`)) best = Math.min(best, 1);
+    }
+    if (best === Infinity) continue;
+    const key = p.brand || p.name;
+    const had = ranked.get(key);
+    if (had) (had[0] = Math.min(had[0], best)), had[1].push(f);
+    else ranked.set(key, [best, [f]]);
+  }
+  const keys = [...ranked].sort((a, b) => a[1][0] - b[1][0] || a[0].length - b[0].length || a[0].localeCompare(b[0])).slice(0, limit * 2);
+  // One place, whichever of its names matched (the same address, close by).
+  const order = new Map(keys.map(([k], i) => [k, i]));
+  const at = (pin) => Math.min(...keys.filter(([, [, fs]]) => fs.some((f) => (f.properties.brand || f.properties.name) === pin.label || near(f, pin))).map(([k]) => order.get(k)));
+  return namedPins(keys.flatMap(([, [, fs]]) => fs)).map((pin) => [at(pin), pin]).sort((a, b) => a[0] - b[0]).map(([, pin]) => pin).slice(0, limit);
+}
