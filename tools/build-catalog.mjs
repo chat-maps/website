@@ -7,7 +7,7 @@
 //     (admin levels, "transit routes", "water", etc.); "over" lists names a
 //     curated concept takes from an iD preset ("neighbourhoods"); "not" lists
 //     tag patterns whose features it leaves out (trails: not the sidewalks,
-//     nor unnamed footways; null: the tag is absent)
+//     nor mountain-bike trails; null: the tag is absent, "*": it is there)
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";

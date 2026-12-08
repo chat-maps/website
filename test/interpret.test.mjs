@@ -80,6 +80,10 @@ test("trails: named ones for walkers (Iron Horse, Walter Bean), not sidewalks, c
   assert.ok(!way({ highway: "footway", footway: "sidewalk", name: "King Street" }));
   assert.ok(!way({ highway: "footway", footway: "crossing", name: "Iron Horse Trail" }));
   assert.ok(!way({ highway: "residential", name: "Laurel Trail" }));
+  // Mountain-bike trails: for bikes, with a mountain-bike grade (a hiking trail may have a grade too).
+  assert.ok(!way({ highway: "path", name: "Stinky Girl", bicycle: "designated", foot: "yes", "mtb:scale:imba": "3" }));
+  assert.ok(!way({ highway: "path", name: "Rock Garden", bicycle: "designated", "mtb:scale": "2" }));
+  assert.ok(way({ highway: "path", name: "Grand Valley Trail", "mtb:scale": "1" }));
   assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not unnamed\|sidewalk\|crossing\|…\)$/);
 });
 
