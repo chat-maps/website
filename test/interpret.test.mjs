@@ -188,3 +188,12 @@ test("“move the map to chatel”: the area moves there, however far or little-
   await interpret({ catalog, spec: s2, text: "a map of cafes and bakeries", fetch: places });
   assert.ok(s2.layers.length >= 2);
 });
+
+test("“zoom to guelph” moves the map; it doesn't add a zoo", async () => {
+  const kw = { osm: "r2062153", name: "Kitchener", context: "Ontario, Canada", bbox: [-80.573, 43.354, -80.378, 43.507] };
+  const spec = { ...emptySpec(), places: [kw] };
+  const out = await interpret({ catalog, spec, text: "zoom to guelph", near: [-80.5, 43.45], fetch: places });
+  assert.deepEqual(spec.layers, []);
+  assert.ok(!out.changes.notes.some((n) => /zoo/i.test(n)), out.changes.notes.join(" | "));
+  assert.deepEqual(spec.places.map((p) => p.name), ["Guelph"]);
+});
