@@ -1,0 +1,152 @@
+// A layer's panel (right of the map, like the pins): what's on it, in sum
+// (how many, how long, by difficulty or frequency), and a row per thing,
+// to find one and see it on the map. A thing is what hover treats as one:
+// a run in pieces is one row (js/joined.js), a bus route's two directions
+// are one row. Unnamed things are counted, not listed (a layer of benches).
+
+import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
+import { titleOf, summarize } from "./featureinfo.js";
+import { FREQ_CLASSES } from "./transit.js";
+import { DIFFICULTIES } from "./pistes.js";
+
+const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
+const isLine = (f) => /LineString/.test(f.geometry?.type || "");
+const isArea = (f) => /Polygon/.test(f.geometry?.type || "");
+const groupsOf = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
+const stripTags = (html) => html.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+// The facts worth a line under a row's name, the first two it has.
+const FACTS = ["route", "every", "address", "hours", "website", "phone", "capacity", "duration", "operator"];
+
+/**
+ * What a layer holds, for its panel.
+ * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
+ * @param {object} style  the layer's style (byFrequency, routeColors)
+ * @returns {{ items: { key, name, color, category, length, area, facts, features }[],
+ *   unnamed: number, length: number, area: number,
+ *   categories: { id, label, color, n, length }[] }}
+ */
+export function layerSummary(fc, style = {}, { catalog } = {}) {
+  const backdrop = backdropAreas(fc);
+  const feats = (fc?.features || []).filter((f) => f.geometry && !(backdrop && isArea(f)));
+  const groups = new Map(); // key -> features
+  const add = (k, f) => { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); };
+  for (const f of feats) {
+    const gs = groupsOf(f);
+    if (gs.length) for (const g of gs) add(g, f);
+    else add(ref(f), f); // a way cut at the area's outline: its parts, together
+  }
+  const items = [];
+  let unnamed = 0;
+  for (const [key, fs] of groups) {
+    const named = fs.find((f) => labelText(f.properties));
+    if (!named) { unnamed++; continue; }
+    // One feature to stand for it: a named piece in this group only (its
+    // popup's facts, its heights), else any named one.
+    const rep = fs.find((f) => labelText(f.properties) && groupsOf(f).length <= 1 && f.properties["@type"] !== "relation") || named;
+    const p = rep.properties;
+    const whole = fs.map((f) => f.properties._wholeLength).find(Boolean);
+    const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
+    const area = sumBy(uniqueWays(fs.filter(isArea)), (f) => f.properties._area || 0);
+    const rows = summarize(p, { catalog }).rows;
+    const facts = FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).slice(0, 2).map((r) => stripTags(r[1]));
+    const category = categoryOf(fs, style);
+    items.push({ key, name: titleOf(p) || labelText(p), rep, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+  }
+  const merged = mergeRoutes(items);
+  const categories = [];
+  for (const it of merged) {
+    if (!it.category) continue;
+    let c = categories.find((c) => c.id === it.category.id);
+    if (!c) categories.push((c = { ...it.category, n: 0, length: 0 }));
+    c.n++;
+    c.length += it.length;
+  }
+  const order = style.byFrequency ? [...FREQ_CLASSES.map((c) => c.id)] : DIFFICULTIES;
+  categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
+  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories };
+}
+
+const sumBy = (xs, fn) => xs.reduce((m, x) => m + fn(x), 0);
+const rank = (order, id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+// A way's parts (cut at the area's outline) carry its whole length: once each.
+function uniqueWays(fs) {
+  const seen = new Map();
+  for (const f of fs) if (!seen.has(ref(f))) seen.set(ref(f), f);
+  return [...seen.values()];
+}
+
+// Transit routes: by their frequency. Ski runs: by difficulty, the one
+// most of the run has. Otherwise none.
+function categoryOf(fs, style) {
+  if (style.byFrequency) {
+    const r = fs.find((f) => f.properties.type === "route");
+    if (!r) return null;
+    const c = FREQ_CLASSES.find((c) => c.id === (r.properties._freq || "?")) || FREQ_CLASSES.at(-1);
+    return { id: c.id, label: c.label, color: c.color };
+  }
+  if (!style.routeColors) return null;
+  const by = new Map();
+  for (const f of uniqueWays(fs)) {
+    const d = f.properties["piste:difficulty"];
+    if (d && f.properties._colour) by.set(d, { len: (by.get(d)?.len || 0) + (f.properties._length || 1), color: f.properties._colour });
+  }
+  const [d, v] = [...by].sort((a, b) => b[1].len - a[1].len)[0] || [];
+  return d ? { id: d, label: d.charAt(0).toUpperCase() + d.slice(1), color: v.color } : null;
+}
+
+// A route relation per direction ("7 · King" both ways): one row.
+function mergeRoutes(items) {
+  const out = [];
+  const byName = new Map();
+  for (const it of items) {
+    const route = it.features.every((f) => f.properties.type === "route");
+    const k = route && `${it.name}\u0000${it.color || ""}\u0000${it.category?.id || ""}`;
+    const had = k && byName.get(k);
+    if (had) {
+      had.features.push(...it.features);
+      had.length = Math.max(had.length, it.length);
+      continue;
+    }
+    if (k) byName.set(k, it);
+    out.push(it);
+  }
+  return out;
+}
+
+/** The items sorted: "name", "size" (longest or largest), "height" (by `heightOf`), "category". */
+export function sortItems(items, by, { heightOf = () => null, categories = [] } = {}) {
+  const name = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+  const size = (i) => i.length || i.area || 0;
+  const cmp = {
+    name,
+    size: (a, b) => size(b) - size(a) || name(a, b),
+    height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
+    category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
+  }[by] || name;
+  return [...items].sort(cmp);
+}
+
+/** The bounding box [w, s, e, n] of features. */
+export function bboxOf(features) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const visit = (c) => {
+    if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); return; }
+    for (const x of c) visit(x);
+  };
+  for (const f of features) if (f.geometry?.coordinates) visit(f.geometry.coordinates);
+  return Number.isFinite(w) ? [w, s, e, n] : null;
+}
+
+/** A point on a feature, for its popup: a point's own, a line's middle vertex, inside an area. */
+export function pointOn(f) {
+  const g = f.geometry;
+  if (g.type === "Point") return g.coordinates;
+  if (g.type === "MultiPoint") return g.coordinates[0];
+  const line = g.type === "LineString" ? g.coordinates : g.type === "MultiLineString" ? g.coordinates.reduce((a, b) => (b.length > a.length ? b : a)) : null;
+  if (line) return line[Math.floor(line.length / 2)];
+  const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.reduce((a, b) => (b[0].length > a[0].length ? b : a));
+  return polygonLabelPoint(rings);
+}
+
+export { isLine };

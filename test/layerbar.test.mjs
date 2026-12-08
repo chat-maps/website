@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { layerSummary, sortItems, bboxOf, pointOn } from "../js/layerbar.js";
+import { joinPieces } from "../js/joined.js";
+import { measure } from "../js/measure.js";
+import { titleOf } from "../js/featureinfo.js";
+
+const line = (id, props, coords, type = "way") => ({ type: "Feature", properties: { "@type": type, "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
+const point = (id, props, c) => ({ type: "Feature", properties: { "@type": "node", "@id": id, ...props }, geometry: { type: "Point", coordinates: c } });
+const fc = (...features) => measure(joinPieces({ type: "FeatureCollection", features }));
+
+test("a run in pieces with its route relation is one row, not a row for the relation too", () => {
+  const red = { "piste:type": "downhill", "piste:difficulty": "intermediate", _colour: "#dc2626" };
+  const s = layerSummary(fc(
+    line(1, { name: "Les Combes", ...red }, [[6.80, 46.25], [6.80, 46.251]]),
+    line(2, { name: "Les Combes", ...red }, [[6.80, 46.251], [6.80, 46.252]]),
+    line(9, { name: "Les Combes", type: "route", route: "piste" }, [[6.80, 46.25], [6.80, 46.251], [6.80, 46.252]], "relation"),
+  ), { routeColors: true });
+  assert.equal(s.items.length, 1);
+  assert.equal(s.items[0].name, "Les Combes");
+  assert.equal(s.items[0].category.id, "intermediate");
+  assert.equal(s.items[0].color, "#dc2626");
+  assert.ok(Math.abs(s.items[0].length - 222) < 3, s.items[0].length);
+  assert.deepEqual(s.categories.map((c) => [c.id, c.n]), [["intermediate", 1]]);
+});
+
+test("things without a name are counted, not listed", () => {
+  const s = layerSummary(fc(point(1, { amenity: "bench" }, [0, 0]), point(2, { amenity: "bench" }, [1, 1]), point(3, { amenity: "bench", name: "Ann's bench" }, [2, 2])));
+  assert.deepEqual(s.items.map((i) => i.name), ["Ann's bench"]);
+  assert.equal(s.unnamed, 2);
+});
+
+test("a bus route's two directions are one row", () => {
+  const r = { type: "route", route: "bus", ref: "7", name: "King", colour: "#ff0000" };
+  const s = layerSummary(fc(
+    line(1, r, [[0, 0], [0, 0.01]], "relation"),
+    line(2, r, [[0, 0.01], [0, 0]], "relation"),
+    line(3, { ...r, ref: "8", name: "Fairway" }, [[1, 0], [1, 0.01]], "relation"),
+  ));
+  assert.deepEqual(s.items.map((i) => i.name).sort(), ["7 · King", "8 · Fairway"]);
+});
+
+test("a row's facts: an address and opening hours, a lift's capacity", () => {
+  const s = layerSummary(fc(
+    point(1, { name: "Library", "addr:housenumber": "85", "addr:street": "Queen St", opening_hours: "Mo-Fr 10:00-20:00", website: "https://example.org" }, [0, 0]),
+    line(2, { name: "Super Châtel", aerialway: "gondola", "aerialway:capacity": "2400", "aerialway:duration": "6" }, [[0, 0], [0, 0.01]]),
+  ));
+  const by = Object.fromEntries(s.items.map((i) => [i.name, i.facts]));
+  assert.deepEqual(by.Library, ["85 Queen St", "Mo-Fr 10:00-20:00"]);
+  assert.deepEqual(by["Super Châtel"], ["2,400 people an hour", "6 min"]);
+});
+
+test("a ski run down a road is titled by the run, not the road's ref", () => {
+  assert.equal(titleOf({ name: "La Belette", ref: "D 228A", highway: "tertiary", "piste:type": "downhill" }), "La Belette");
+  assert.equal(titleOf({ name: "King Street", ref: "8", highway: "primary" }), "8 · King Street");
+});
+
+test("sorting: longest, by name, by height, by category", () => {
+  const items = [{ name: "b", length: 10, category: { id: "easy" } }, { name: "a", length: 30, category: { id: "advanced" } }, { name: "c", length: 20, category: { id: "novice" } }];
+  assert.deepEqual(sortItems(items, "size").map((i) => i.name), ["a", "c", "b"]);
+  assert.deepEqual(sortItems(items, "name").map((i) => i.name), ["a", "b", "c"]);
+  const h = { a: 100, b: 300 };
+  assert.deepEqual(sortItems(items, "height", { heightOf: (i) => h[i.name] ?? null }).map((i) => i.name), ["b", "a", "c"]);
+  assert.deepEqual(sortItems(items, "category", { categories: [{ id: "novice" }, { id: "easy" }, { id: "advanced" }] }).map((i) => i.name), ["c", "b", "a"]);
+});
+
+test("bbox and a point on a feature", () => {
+  const l = line(1, {}, [[0, 0], [1, 2], [3, 1]]);
+  assert.deepEqual(bboxOf([l, point(2, {}, [-1, 5])]), [-1, 0, 3, 5]);
+  assert.deepEqual(pointOn(l), [1, 2]);
+  const sq = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]] } };
+  const p = pointOn(sq);
+  assert.ok(Math.abs(p[0] - 1) < 0.05 && Math.abs(p[1] - 1) < 0.05, p);
+});

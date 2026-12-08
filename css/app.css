@@ -161,9 +161,12 @@ details > .row, details > details { margin-top: 6px; }
 .pin-n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #111827; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .pin-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .pin-note { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 4px; }
-body.has-pins { grid-template-columns: 360px 1fr 300px; }
-#pinbar { height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); min-height: 0; }
-#pinbar[hidden] { display: none; }
+body.has-side { grid-template-columns: 360px 1fr 320px; }
+#side { height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); min-height: 0; }
+#side[hidden], #layerinfo[hidden], #pincards[hidden] { display: none; }
+#sidetabs { display: flex; gap: 2px; min-width: 0; }
+#sidetabs button { border: 0; background: transparent; padding: 4px 8px; border-radius: 6px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+#sidetabs button.on { background: #fff; color: inherit; box-shadow: 0 0 0 1px var(--line); }
 #pincards { list-style: none; margin: 0; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .pincard { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; }
 .pincard .pin-head { margin: 0; }
@@ -190,7 +193,7 @@ body.has-pins { grid-template-columns: 360px 1fr 300px; }
 body.narrow { display: block; overflow: hidden; }
 body.narrow #stage { position: fixed; inset: 0; }
 body.narrow #map { height: 100%; }
-body.narrow #pinbar { display: none; }
+body.narrow #side { display: none; }
 body.narrow #panel { position: fixed; z-index: 20; left: 0; right: 0; bottom: var(--kb, 0px); height: auto; max-height: calc(100dvh - 40px); border: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -3px 16px rgba(0, 0, 0, 0.16); transition: height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
 body.narrow.sheet-peek #panel { height: var(--peek-h, auto); }
 body.narrow #panel.sheet-still { transition: none; }
@@ -225,3 +228,27 @@ body.narrow #progress { top: 52px; }
 .fi-elev-facts { cursor: help; margin-bottom: 2px; }
 .fi-profile { display: block; }
 .fi-profile text { font-size: 9px; fill: #666; font-family: inherit; }
+
+/* A layer's panel (js/layerbar.js): its sum, then a row per thing. */
+#layerinfo { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 13px; }
+.lb-head { display: none; align-items: center; gap: 6px; padding: 8px 12px 0; }
+body.narrow .lb-head { display: flex; }
+body.narrow #layerinfo { border-top: 1px solid var(--line); margin-top: 8px; }
+.lb-sum { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+.lb-big { font-size: 15px; font-weight: 700; }
+.lb-stack { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 9px 0 6px; }
+.lb-break { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 2px 8px; font-size: 12px; align-items: center; }
+.lb-break .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.lb-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.lb-tools { display: flex; gap: 8px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.lb-tools input { flex: 1; min-width: 0; padding: 3px 6px; font-size: 12px; }
+.lb-tools select { font-size: 12px; }
+.lb-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.lb-list li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+.lb-list li:hover { background: #eef3fb; }
+.lb-list li.on { background: #dde8fa; box-shadow: inset 3px 0 0 var(--accent); }
+.lb-list li.more { display: block; cursor: default; background: none; }
+.lb-list .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-list .facts { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.lb-list .v { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; white-space: nowrap; }
+.lb-list .v:empty { display: none; }

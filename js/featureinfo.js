@@ -54,7 +54,7 @@ function kindName(catalog, p) {
 export function titleOf(p) {
   const { name, ref } = p;
   if (ref && name) {
-    if (p.type !== "route" && !p.highway) return name;
+    if ((p.type !== "route" && !p.highway) || p["piste:type"]) return name; // (a ski run down a road: the run)
     const inName = new RegExp(`(^|[^\\p{L}\\p{N}])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}\\p{N}]|$)`, "iu").test(name);
     return inName ? name : `${ref} · ${name}`;
   }

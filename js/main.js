@@ -22,6 +22,8 @@ import { FREQ_CLASSES, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
+import { layerSummary, sortItems, bboxOf, pointOn } from "./layerbar.js";
+import { formatLength, formatArea } from "./measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -49,6 +51,8 @@ const state = {
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
   editing: null, // the id of the layer being edited (from the legend)
+  inspecting: null, // the id of the layer in the panel right of the map (from the legend)
+  sideTab: "layer", // that panel's tab: "layer" or "pins"
 };
 
 // Work in progress survives reloads (see js/persist.js).
@@ -395,8 +399,13 @@ function showTags(e, pin) {
     return;
   }
   if (tagPinned && !pin) return;
+  openTags(f, e.lngLat, pin);
+}
+
+// A feature's popup, at a point; pinned, with its heights.
+function openTags(f, lngLat, pin) {
   tagPinned = pin;
-  tagPopup.setLngLat(e.lngLat).setHTML(tagsHTML(f, pin)).addTo(map);
+  tagPopup.setLngLat(lngLat).setHTML(tagsHTML(f, pin)).addTo(map);
   const layer = layerOf(f);
   tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
   if (pin) showProfile(f, layer);
@@ -427,6 +436,23 @@ function lineToMeasure(f, lid) {
   return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways };
 }
 
+// Lifts go up, runs down (js/direction.js): their profiles drawn that way,
+// whichever way their pieces were joined. Else null: either way.
+const goesUp = (p) => (p.aerialway ? true : p["piste:type"] ? false : null);
+function orient(pr, p) {
+  const up = goesUp(p);
+  if (!pr || up === null || (pr.end > pr.start) === up) return pr;
+  return { ...pr, d: pr.d.map((d) => pr.length - d).reverse(), h: [...pr.h].reverse(), start: pr.end, end: pr.start, climb: pr.descent, descent: pr.climb };
+}
+// A line's profile, measured once (its tiles fetched then).
+function profileOf(f, lid) {
+  const { key, line } = lineToMeasure(f, lid);
+  if (line.length < 2) return Promise.resolve(null);
+  sampler ||= createSampler(browserTileLoader());
+  if (!profiles.has(key)) profiles.set(key, profile(line, sampler).catch((err) => { logEvent("error", `heights: ${err.message}`); return null; }));
+  return profiles.get(key);
+}
+
 async function showProfile(f, layer) {
   if (!layer || !/LineString/.test(f.geometry?.type || "")) return;
   const el = tagPopup.getElement()?.querySelector(".fi-tags");
@@ -435,21 +461,17 @@ async function showProfile(f, layer) {
   box.className = "fi-elev";
   box.textContent = "measuring heights…";
   el.before(box);
-  const { key, line } = lineToMeasure(f, layer.id);
-  if (line.length < 2) return box.remove();
-  sampler ||= createSampler(browserTileLoader());
-  if (!profiles.has(key)) profiles.set(key, profile(line, sampler).catch((err) => { logEvent("error", `heights: ${err.message}`); return null; }));
-  let pr = await profiles.get(key);
+  if (lineToMeasure(f, layer.id).line.length < 2) return box.remove();
+  const p = f.properties;
+  const pr = orient(await profileOf(f, layer.id), p);
   if (!box.isConnected) return;
   if (!pr) { box.textContent = "no heights for this one"; return; }
-  // Lifts go up, runs down (js/direction.js): drawn that way, whichever way
-  // their pieces were joined.
-  const p = f.properties;
-  const up = p.aerialway ? true : p["piste:type"] ? false : null;
-  if (up !== null && (pr.end > pr.start) !== up) pr = { ...pr, d: pr.d.map((d) => pr.length - d).reverse(), h: [...pr.h].reverse(), start: pr.end, end: pr.start, climb: pr.descent, descent: pr.climb };
+  const up = goesUp(p);
   const m = (v) => `${Math.round(v).toLocaleString("en")} m`;
-  const facts = up === true ? `rises ${m(pr.end - pr.start)}, ${m(pr.start)} to ${m(pr.end)}`
-    : up === false ? `drops ${m(pr.start - pr.end)}, ${m(pr.start)} to ${m(pr.end)}`
+  // Top to bottom: pieces joined end to end may not run one way (a run's
+  // two branches meeting), so not its first point to its last.
+  const facts = up === true ? `rises ${m(pr.max - pr.min)}, ${m(pr.min)} to ${m(pr.max)}`
+    : up === false ? `drops ${m(pr.max - pr.min)}, ${m(pr.max)} to ${m(pr.min)}`
     : `climbs ${m(pr.climb)}, descends ${m(pr.descent)}`;
   const color = (layer.style.routeColors && ownColor(p)) || layer.style.color;
   box.innerHTML = `<div class="fi-elev-facts" title="heights of the ground, from Mapterhorn's terrain tiles">${escapeHTML(facts)}</div>${profileSVG(pr, { color })}`;
@@ -500,20 +522,173 @@ function showPin(i) {
     .addTo(map);
 }
 
-// The pins panel, right of the map while there are pins: a card per pin,
-// its name and note edited in place (saved as you type; not undo-able, as
-// undo by keystroke would bury the map's other changes).
-function renderPinbar() {
+// Right of the map: the layer picked on the legend (its panel), and the
+// pins while there are any, a tab each. On phones, the layer's panel goes
+// under the legend in the sheet, and the pins in their own tab (js/sheet.js).
+function renderSide() {
   const pins = state.spec.pins || [];
-  const bar = $("#pinbar");
-  if (bar.hidden !== !pins.length) {
-    bar.hidden = !pins.length;
-    document.body.classList.toggle("has-pins", pins.length > 0);
+  if (state.inspecting && !state.spec.layers.some((l) => l.id === state.inspecting)) state.inspecting = null;
+  const layer = state.spec.layers.find((l) => l.id === state.inspecting);
+  if (!layer && pins.length) state.sideTab = "pins";
+  if (layer && !pins.length) state.sideTab = "layer";
+  const side = $("#side");
+  const open = !!layer || pins.length > 0;
+  if (side.hidden !== !open) {
+    side.hidden = !open;
+    document.body.classList.toggle("has-side", open);
     map.resize();
   }
+  const tab = (id, label) => el("button", { role: "tab", class: state.sideTab === id ? "on" : "", "aria-selected": String(state.sideTab === id), onclick: () => { state.sideTab = id; renderSide(); } }, label);
+  $("#sidetabs").replaceChildren(...[
+    layer && tab("layer", layer.label),
+    pins.length && tab("pins", `Pins ${pins.length}`)].filter(Boolean));
+  $("#sideclose").hidden = !layer || state.sideTab !== "layer";
+  $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
+  $("#pincards").hidden = state.sideTab !== "pins" && !isNarrow();
+  renderLayerInfo(layer);
   // Typing in a card: the change came from there, and rebuilding would lose the caret.
-  if (bar.contains(document.activeElement)) return;
+  if ($("#pincards").contains(document.activeElement)) return;
   $("#pincards").replaceChildren(...pins.map(pinCard));
+}
+// (Phone or not decides where the panel's parts show.)
+matchMedia("(max-width: 760px)").addEventListener("change", () => renderSide());
+const inspect = (id) => { state.inspecting = id; state.sideTab = "layer"; renderSide(); };
+
+// ---------- a layer's panel (js/layerbar.js) ----------
+// What's on the layer, in sum, and a row per thing: hover one to light it
+// up on the map, click it to go there and open its popup.
+const listView = { sort: null, filter: "", layer: null };
+const summaries = new WeakMap(); // the layer's data -> its summary
+const rises = new Map(); // a thing (its layer and key) -> its rise (+) or drop (-), in m, once measured
+let heightsFor = null; // the layer whose heights are being measured
+
+// Lifts and runs: how far each goes up or down, in the list.
+const hasHeights = (l) => l.tags["piste:type"] !== undefined || l.tags.aerialway !== undefined;
+
+function summaryOf(l) {
+  const fc = state.data.get(l.id);
+  if (!fc) return null;
+  const k = `${l.style.byFrequency} ${l.style.routeColors}`;
+  const had = summaries.get(fc);
+  if (had?.k === k) return had.s;
+  const s = layerSummary(fc, l.style, { catalog: state.catalog });
+  summaries.set(fc, { k, s });
+  return s;
+}
+
+function renderLayerInfo(l) {
+  const box = $("#layerinfo");
+  if (!l) { box.replaceChildren(); listView.layer = null; return; }
+  const s = summaryOf(l);
+  if (listView.layer !== l.id) Object.assign(listView, { layer: l.id, filter: "", sort: null });
+  // Typing in the filter: only the list changes.
+  if (box.contains(document.activeElement) && document.activeElement.matches("input") && box.dataset.layer === l.id) return renderLayerRows(l, s);
+  box.dataset.layer = l.id;
+  const noun = l.label;
+  const total = s ? [s.length && formatLength(s.length), !s.length && s.area && formatArea(s.area)].filter(Boolean) : [];
+  const head = el("div", { class: "lb-head" }, swatch(l), el("strong", {}, l.label), el("span", { class: "spacer" }),
+    el("button", { class: "icon", title: "close", onclick: () => inspect(null) }, "✕"));
+  if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
+  const sum = el("div", { class: "lb-sum" },
+    el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
+    s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
+  if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
+    const sized = s.length > 0;
+    const of = (c) => (sized ? c.length : c.n);
+    sum.append(
+      el("div", { class: "lb-stack", title: sized ? "by length" : "by number" }, s.categories.map((c) => el("span", { style: `flex:${of(c)};background:${c.color}`, title: c.label }))),
+      el("div", { class: "lb-break" }, s.categories.flatMap((c) => [
+        el("span", { class: "lb-dot", style: `background:${c.color}` }),
+        el("span", {}, c.label),
+        el("span", { class: "n" }, c.n.toLocaleString("en")),
+        el("span", { class: "n" }, sized ? formatLength(c.length) : ""),
+      ])));
+  }
+  const sorts = [["size", s.length ? "longest" : "largest"], ["name", "name"]];
+  if (hasHeights(l)) sorts.push(["height", l.tags.aerialway !== undefined ? "biggest rise" : "biggest drop"]);
+  if (s.categories.length > 1) sorts.push(["category", l.style.byFrequency ? "frequency" : "difficulty"]);
+  listView.sort ||= s.length || s.area ? "size" : "name";
+  const tools = el("div", { class: "lb-tools" },
+    el("input", { type: "search", placeholder: "Filter", value: listView.filter, "aria-label": `Filter ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
+    el("label", {}, "sort ", el("select", { onchange: (e) => { listView.sort = e.target.value; renderLayerRows(l, s); } },
+      sorts.map(([v, t]) => el("option", { value: v, selected: listView.sort === v }, t)))));
+  box.replaceChildren(head, sum, tools, el("ol", { class: "lb-list" }));
+  renderLayerRows(l, s);
+  if (hasHeights(l)) measureHeights(l, s);
+}
+
+const riseKey = (l, it) => `${l.id} ${it.key}`;
+const MAX_ROWS = 500;
+function renderLayerRows(l, s) {
+  const list = $("#layerinfo .lb-list");
+  if (!list) return;
+  const q = listView.filter.trim().toLowerCase();
+  const shown = s.items.filter((it) => !q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q)));
+  const up = l.tags.aerialway !== undefined;
+  const heightOf = (it) => { const r = rises.get(riseKey(l, it)); return r == null ? null : up ? r : -r; };
+  const sorted = sortItems(shown, listView.sort, { heightOf, categories: s.categories });
+  const rows = sorted.slice(0, MAX_ROWS).map((it) => {
+    const size = it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
+    return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: () => tagPinned || highlight(null), onclick: () => goToItem(l, it) },
+      el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
+      el("span", { class: "nm" }, it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
+      el("span", { class: "v" }, size),
+      hasHeights(l) ? el("span", { class: "v h" }, riseText(l, it)) : null);
+  });
+  if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
+  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q ? "none match" : "nothing named"));
+  list.replaceChildren(...rows);
+}
+
+function riseText(l, it) {
+  const r = rises.get(riseKey(l, it));
+  if (r === undefined) return "…";
+  if (r === null) return "";
+  return `${r >= 0 ? "↑" : "↓"} ${Math.abs(Math.round(r)).toLocaleString("en")} m`;
+}
+
+// Each thing's rise or drop, one at a time (they share tiles), shown as measured.
+async function measureHeights(l, s) {
+  if (heightsFor === l.id) return;
+  heightsFor = l.id;
+  for (const it of s.items) {
+    if (state.inspecting !== l.id) break;
+    const k = riseKey(l, it);
+    if (rises.has(k)) continue;
+    if (!/LineString/.test(it.rep.geometry?.type || "")) { rises.set(k, null); continue; }
+    const pr = orient(await profileOf(it.rep, l.id), it.rep.properties);
+    rises.set(k, pr ? (goesUp(it.rep.properties) ? 1 : -1) * (pr.max - pr.min) : null); // top to bottom (see showProfile)
+    if (pr && !terrainUsed) { terrainUsed = true; setCredits(); }
+    const cell = $(`#layerinfo .lb-list li[data-key="${CSS.escape(it.key)}"] .h`);
+    if (cell) cell.textContent = riseText(l, it);
+  }
+  if (heightsFor === l.id) heightsFor = null;
+  if (state.inspecting === l.id && listView.sort === "height") renderLayerRows(l, s);
+}
+
+// The map feature a thing's row stands for: its own, on the layer's map layer for its shape.
+function itemFeature(l, it) {
+  const f = it.rep;
+  const kind = /Line/.test(f.geometry.type) ? "line" : /Polygon/.test(f.geometry.type) ? "fill" : "pt";
+  return { ...f, layer: { id: `u:${l.id}:${kind}` } };
+}
+
+function hoverItem(l, it) {
+  if (tagPinned) return;
+  highlight(itemFeature(l, it));
+}
+
+function goToItem(l, it) {
+  const b = bboxOf(it.features.filter((f) => !f.properties._outside).length ? it.features.filter((f) => !f.properties._outside) : it.features);
+  if (!b) return;
+  if (b[0] === b[2] && b[1] === b[3]) map.easeTo({ center: [b[0], b[1]], zoom: Math.max(map.getZoom(), 16), offset: [0, -sheetCover() / 2] });
+  else map.fitBounds(b, { padding: fitPadding(), maxZoom: 17 });
+  const f = itemFeature(l, it);
+  highlight(null);
+  highlight(f);
+  openTags(f, pointOn(f), true);
+  for (const li of document.querySelectorAll("#layerinfo .lb-list li.on")) li.classList.remove("on");
+  document.querySelector(`#layerinfo .lb-list li[data-key="${CSS.escape(it.key)}"]`)?.classList.add("on");
 }
 
 function pinCard(p, i) {
@@ -538,6 +713,7 @@ function pinCard(p, i) {
 
 // A pin clicked on the map: its card, ready for a note.
 function focusPinCard(i) {
+  if (state.sideTab !== "pins") { state.sideTab = "pins"; renderSide(); }
   const card = $(`#pincards li[data-i="${i}"]`);
   if (!card) return;
   showPane("pins");
@@ -1248,7 +1424,7 @@ function renderPanel() {
   renderArea();
   renderLegend();
   renderEditor();
-  renderPinbar();
+  renderSide();
   refreshSheet();
   $("#examples").hidden = state.busy || !mapIsEmpty();
   $("#specjson").value = JSON.stringify(spec, null, 1);
@@ -1384,8 +1560,8 @@ function renderLegend() {
     const restyle = (fn) => (e) => { stop(e); fn(e); renderMap(); renderPanel(); };
     rows.push(el("li", {
       class: `layer${l.style.visible ? "" : " off"}${state.editing === l.id ? " editing" : ""}`,
-      title: `${l.label} → ${l.conceptName}: click to edit`,
-      onclick: () => editLayer(l.id),
+      title: `${l.label} → ${l.conceptName}: click to edit it and list what's on it`,
+      onclick: () => { editLayer(l.id); inspect(l.id); },
     },
       swatch(l),
       el("span", { class: "name" }, l.label),
@@ -1747,6 +1923,7 @@ async function copySessionLog() {
 
 async function boot() {
   $("#send").onclick = onSend;
+  $("#sideclose").onclick = () => inspect(null);
   $("#undo").onclick = async () => {
     if (state.busy) return;
     try {

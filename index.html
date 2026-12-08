@@ -94,9 +94,11 @@
     </dialog>
   </main>
 
-  <!-- The pins and their notes, while the map has any (js/pins.js). -->
-  <aside id="pinbar" aria-label="Pins" hidden>
-    <header class="bar"><strong>Pins</strong></header>
+  <!-- Right of the map: the layer picked on the legend, what's on it
+       (js/layerbar.js), and the pins and their notes (js/pins.js). -->
+  <aside id="side" aria-label="Layer and pins" hidden>
+    <header class="bar"><div id="sidetabs" class="tabs" role="tablist"></div><span class="spacer"></span><button id="sideclose" class="icon" title="close">✕</button></header>
+    <div id="layerinfo" hidden></div>
     <ol id="pincards"></ol>
   </aside>
   <script type="module" src="js/main.js"></script>

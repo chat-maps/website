@@ -103,6 +103,7 @@ function layout(map) {
     move($("#examples"), built.panes.chat);
     move($("#devtools"), built.panes.chat);
     move($("#legend"), built.panes.layers);
+    move($("#layerinfo"), built.panes.layers);
     move($("#pincards"), built.panes.pins);
     $("#stage").append(built.chip);
     // A new map opens on the chat, for its welcome and examples.
