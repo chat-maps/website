@@ -6,11 +6,12 @@ import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo, isAllOfThem } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea, inArea } from "./area.js";
-import { labelGeoJSON, labelColor, backdropAreas, labelText } from "./labels.js";
+import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
 import { joinPieces } from "./joined.js";
 import { markDirections } from "./direction.js";
 import { measure } from "./measure.js";
+import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT } from "./elevation.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -119,9 +120,13 @@ map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 // linked to its page (js/transit.js feedPage). Remade when those change.
 let attribution = null;
 let creditsShown = null;
+let terrainUsed = false; // a height profile has been shown: credit Mapterhorn
 function setCredits() {
   const feeds = timetableCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })));
-  const html = feeds.length ? `Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.source || "") ? `<a href="${escAttr(c.source)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}` : "";
+  const parts = [];
+  if (feeds.length) parts.push(`Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.source || "") ? `<a href="${escAttr(c.source)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}`);
+  if (terrainUsed) parts.push(`Heights: ${TERRAIN_CREDIT}`); // once a profile has been shown
+  const html = parts.join(" · ");
   if (html === creditsShown) return;
   creditsShown = html;
   if (attribution) map.removeControl(attribution);
@@ -394,6 +399,61 @@ function showTags(e, pin) {
   tagPopup.setLngLat(e.lngLat).setHTML(tagsHTML(f, pin)).addTo(map);
   const layer = layerOf(f);
   tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
+  if (pin) showProfile(f, layer);
+}
+
+// ---------- heights (js/elevation.js) ----------
+// A clicked line's popup gets its height profile: a lift's rise, a run's
+// drop, else its climb and descent, and a chart. Tiles are fetched then.
+let sampler = null;
+const profiles = new Map(); // a line (its group, or its way) -> Promise<profile|null>
+
+// The line to measure: the whole of a run in pieces (its relation, or its
+// pieces joined end to end, the longer), or the way, all of it; the longest
+// stretch if the pieces don't make one line.
+function lineToMeasure(f, lid) {
+  const fc = state.data.get(lid);
+  const p = f.properties;
+  const ref = (x) => `${x.properties["@type"]}/${x.properties["@id"]}`;
+  const groups = (p._joined || "").trim().split(" ").filter(Boolean);
+  const mine = groups.length === 1
+    ? fc.features.filter((x) => (x.properties._joined || "").includes(` ${groups[0]} `))
+    : fc.features.filter((x) => ref(x) === ref(f));
+  const partsOf = (fs) => fs.flatMap((x) => (x.geometry?.type === "LineString" ? [x.geometry.coordinates] : x.geometry?.type === "MultiLineString" ? x.geometry.coordinates : []));
+  const len = (l) => l.reduce((m, q, i) => (i ? m + Math.hypot(q[0] - l[i - 1][0], (q[1] - l[i - 1][1]) / Math.cos((q[1] * Math.PI) / 180)) : m), 0);
+  const longest = (fs) => mergeLines(partsOf(fs)).reduce((a, b) => (len(b) > len(a) ? b : a), []);
+  const rel = longest(mine.filter((x) => x.properties["@type"] === "relation"));
+  const ways = longest(mine.filter((x) => x.properties["@type"] !== "relation"));
+  return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways };
+}
+
+async function showProfile(f, layer) {
+  if (!layer || !/LineString/.test(f.geometry?.type || "")) return;
+  const el = tagPopup.getElement()?.querySelector(".fi-tags");
+  if (!el) return;
+  const box = document.createElement("div");
+  box.className = "fi-elev";
+  box.textContent = "measuring heights…";
+  el.before(box);
+  const { key, line } = lineToMeasure(f, layer.id);
+  if (line.length < 2) return box.remove();
+  sampler ||= createSampler(browserTileLoader());
+  if (!profiles.has(key)) profiles.set(key, profile(line, sampler).catch((err) => { logEvent("error", `heights: ${err.message}`); return null; }));
+  let pr = await profiles.get(key);
+  if (!box.isConnected) return;
+  if (!pr) { box.textContent = "no heights for this one"; return; }
+  // Lifts go up, runs down (js/direction.js): drawn that way, whichever way
+  // their pieces were joined.
+  const p = f.properties;
+  const up = p.aerialway ? true : p["piste:type"] ? false : null;
+  if (up !== null && (pr.end > pr.start) !== up) pr = { ...pr, d: pr.d.map((d) => pr.length - d).reverse(), h: [...pr.h].reverse(), start: pr.end, end: pr.start, climb: pr.descent, descent: pr.climb };
+  const m = (v) => `${Math.round(v).toLocaleString("en")} m`;
+  const facts = up === true ? `rises ${m(pr.end - pr.start)}, ${m(pr.start)} to ${m(pr.end)}`
+    : up === false ? `drops ${m(pr.start - pr.end)}, ${m(pr.start)} to ${m(pr.end)}`
+    : `climbs ${m(pr.climb)}, descends ${m(pr.descent)}`;
+  const color = (layer.style.routeColors && ownColor(p)) || layer.style.color;
+  box.innerHTML = `<div class="fi-elev-facts" title="heights of the ground, from Mapterhorn's terrain tiles">${escapeHTML(facts)}</div>${profileSVG(pr, { color })}`;
+  if (!terrainUsed) { terrainUsed = true; setCredits(); }
 }
 map.on("mousemove", (e) => showTags(e, false));
 map.on("click", (e) => showTags(e, true));

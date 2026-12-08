@@ -221,3 +221,7 @@ body.narrow .maplibregl-ctrl-bottom-left, body.narrow .maplibregl-ctrl-bottom-ri
 body.narrow #legendchip { display: block; position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(255, 255, 255, 0.95); border: 1px solid #ddd; border-radius: 16px; padding: 6px 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
 body.narrow #layeredit.docked { position: fixed; z-index: 30; left: 8px; right: 8px; bottom: calc(var(--sheet-h, 0px) + 8px); max-height: 45dvh; }
 body.narrow #progress { top: 52px; }
+.fi-elev { margin: 4px 0 2px; font-size: 12px; color: #444; }
+.fi-elev-facts { cursor: help; margin-bottom: 2px; }
+.fi-profile { display: block; }
+.fi-profile text { font-size: 9px; fill: #666; font-family: inherit; }
