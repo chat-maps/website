@@ -202,6 +202,9 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   };
   const replaced = new Set();
   const touched = new Set();
+  // What the last message resized, for a bare "bigger" now (see parse.js).
+  const lastSize = spec.lastSize;
+  const sized = (actions || []).find((a) => a.op === "labelSize" || a.op === "width");
 
   for (const a of actions || []) {
     switch (a.op) {
@@ -262,9 +265,19 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
+      case "visible": {
+        const l = styled(a);
+        if (l && !!l.style.visible !== a.on) {
+          l.style.visible = a.on;
+          ch.notes.push(`${l.id}: ${a.on ? "shown" : "hidden (still in the layer list; say \"show\" it to bring it back)"}`);
+          touched.add(l.id);
+        }
+        break;
+      }
       case "labelSize": {
         const l = styled(a);
-        if (l && saysLabels && LABEL_SIZE_TO[a.size]) {
+        // A bare "bigger" right after resizing labels says it without "labels".
+        if (l && (saysLabels || lastSize === "labelSize") && LABEL_SIZE_TO[a.size]) {
           l.style.labelSize = LABEL_SIZE_TO[a.size](l.style.labelSize || LABEL_SIZE);
           l.style.labels = true;
           ch.notes.push(`${l.id}: label size ${l.style.labelSize}`);
@@ -303,6 +316,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     ch.placesChanged = true;
     ch.notes.push(`area → ${places.join("; ")}`);
   }
+  if (sized) spec.lastSize = sized.op;
+  else if (actions?.length) delete spec.lastSize;
   const recent = [...touched].filter((id) => spec.layers.some((l) => l.id === id));
   if (recent.length) spec.recent = recent;
   else if (spec.recent) spec.recent = spec.recent.filter((id) => spec.layers.some((l) => l.id === id));

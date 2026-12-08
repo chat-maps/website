@@ -201,6 +201,12 @@ export async function spotPlaces(text, opts = {}) {
       }
     }
   }
+  // Other places named with one given with its region are near it
+  // ("Victoria, BC and Esquimalt").
+  if (hits.length) {
+    const [w, s, e, n] = hits[0].p.bbox;
+    opts = { ...opts, near: [(w + e) / 2, (s + n) / 2] };
+  }
   for (let n = Math.min(4, words.length); n >= 1; n--) {
     for (let i = 0; i + n <= words.length; i++) {
       if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;

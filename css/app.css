@@ -28,11 +28,19 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 .menu-list[hidden] { display: none; }
 .menu-list button { border: 0; text-align: left; border-radius: 5px; }
 
-#area { display: flex; flex-direction: column; gap: 6px; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid var(--line); }
-.chip { display: inline-flex; align-items: center; gap: 2px; background: #e8eef7; border: 1px solid #c9d6ea; border-radius: 12px; padding: 1px 4px 1px 9px; font-size: 13px; }
-.chip.view { background: #eee; border-color: #ddd; padding-right: 9px; }
-.chip button { border: 0; background: none; padding: 0 3px; cursor: pointer; }
-.areasearch { position: relative; }
+/* the area, in the legend under the title */
+.legend-area { font-size: 13px; color: var(--muted); margin-top: 1px; line-height: 1.5; }
+.place { position: relative; color: #444; white-space: nowrap; }
+.place + .place::before { content: "· "; color: #999; }
+.place.view { color: var(--muted); font-style: italic; }
+/* × to remove a place: over the end of its name, on hover */
+.place button { position: absolute; right: -6px; top: -7px; display: none; border: 1px solid #ccc; border-radius: 8px; background: #fff; padding: 0 3px; line-height: 13px; font-size: 10px; color: #444; cursor: pointer; }
+.place:hover button, .place button:focus { display: inline; }
+.legend-area button.linkish { margin-left: 6px; }
+button.linkish { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; }
+button.linkish:hover:not(:disabled) { background: none; text-decoration: underline; }
+.areasearch { position: relative; margin-top: 5px; }
+.areasearch[hidden] { display: none; }
 .areasearch input { width: 100%; }
 #areasugg { position: absolute; z-index: 10; left: 0; right: 0; margin: 2px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; }
 #areasugg li { padding: 5px 9px; cursor: pointer; }

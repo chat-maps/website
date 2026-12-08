@@ -104,7 +104,7 @@ export function swatchSVG(kind, style, colors = []) {
 
 // The legend, top left: the title, then a row per visible layer (and one per
 // frequency class, under a layer shaded by frequency).
-function svgLegend(title, layers) {
+function svgLegend(title, layers, subtitle = "") {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
     rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
@@ -113,13 +113,15 @@ function svgLegend(title, layers) {
     }
   }
   const ROW = 20;
-  const w = 24 + Math.max(title.length * 9.5, ...rows.map((r) => 30 + r.x + r.label.length * 7.2));
-  const h = 34 + rows.length * ROW;
+  const sub = subtitle ? 18 : 0; // the area, under the title
+  const w = 24 + Math.max(title.length * 9.5, subtitle.length * 6.6, ...rows.map((r) => 30 + r.x + r.label.length * 7.2));
+  const h = 34 + sub + rows.length * ROW;
   const out = [`<g id="legend" font-family="sans-serif" transform="translate(12 12)">`,
     `<rect width="${Math.round(w)}" height="${h}" rx="9" fill="#fff" fill-opacity="0.94" stroke="#ddd"/>`,
     `<text x="12" y="23" font-size="16" font-weight="700" fill="#222">${escXml(title)}</text>`];
+  if (subtitle) out.push(`<text x="12" y="${23 + sub}" font-size="12" fill="#6b6b68">${escXml(subtitle)}</text>`);
   rows.forEach((r, i) => {
-    const y = 32 + i * ROW;
+    const y = 32 + sub + i * ROW;
     out.push(`<g transform="translate(${12 + r.x} ${y})">${r.swatch}</g>`,
       `<text x="${38 + r.x}" y="${y + 13}" font-size="13" fill="#222">${escXml(r.label)}</text>`);
   });
@@ -129,7 +131,7 @@ function svgLegend(title, layers) {
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers: all, area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -175,7 +177,7 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
   }
   parts.push(`</g>`);
   parts.push(...svgLabels(layers, P, width, height));
-  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson)));
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle));
   parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
   parts.push(`</svg>`);
   return parts.join("\n");

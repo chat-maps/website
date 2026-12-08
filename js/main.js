@@ -407,14 +407,17 @@ function renderArea() {
     map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY } }, labelsBefore);
     map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#333", "line-width": 1.5, "line-opacity": 0.6, "line-dasharray": [4, 2] } }, labelsBefore);
   }
+  // In the legend, under the title: "Victoria · Esquimalt", × on hover.
   const chips = $("#areachips");
   chips.replaceChildren(
     ...(spec.places.length
-      ? spec.places.map((p, i) => el("span", { class: "chip", title: typeof p === "string" ? "not looked up yet" : describePlace(p) },
+      ? spec.places.map((p, i) => el("span", { class: "place", title: typeof p === "string" ? "not looked up yet" : describePlace(p) },
           typeof p === "string" ? p : p.name,
-          el("button", { class: "small", title: "remove", onclick: () => setPlaces(spec.places.filter((_, j) => j !== i)) }, "✕")))
-      : [el("span", { class: "chip view" }, "Map view")]),
+          el("button", { title: "remove from the area", onclick: () => setPlaces(spec.places.filter((_, j) => j !== i)) }, "✕")))
+      : [el("span", { class: "place view", title: "Layers show what's in the map view" }, "map view")]),
   );
+  // With no area and nothing on the map yet, the search is open: pick a place first.
+  if (!spec.places.length && !spec.layers.length) $("#areasearch").hidden = false;
   updateReloadButton();
 }
 
@@ -464,11 +467,16 @@ function setupAreaSearch() {
       list.hidden = !r.length;
     }, 120);
   });
+  // "+ place" opens the search; it closes again once a place is picked or you leave it.
+  const box = $("#areasearch");
+  const close = () => { if (state.spec.places.length || state.spec.layers.length) box.hidden = true; };
+  $("#addplace").onclick = () => { box.hidden = false; input.focus(); };
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && results.length && !list.hidden) pick(results[0]);
-    if (e.key === "Escape") hide();
+    if (e.key === "Enter" && results.length && !list.hidden) { pick(results[0]); close(); }
+    if (e.key === "Escape") { hide(); input.value = ""; close(); }
   });
-  input.addEventListener("blur", hide);
+  input.addEventListener("blur", () => { hide(); if (!input.value) close(); });
+  list.addEventListener("mousedown", () => setTimeout(close));
 }
 
 // ---------- data ----------
@@ -778,6 +786,7 @@ function exportSVG() {
   const c = map.getContainer();
   const svg = buildSVG({
     title: state.spec.title === emptySpec().title ? "" : state.spec.title,
+    subtitle: state.spec.places.filter((p) => typeof p !== "string").map((p) => p.name).join(" · "),
     bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
     width: c.clientWidth,
     height: c.clientHeight,
@@ -918,7 +927,7 @@ async function boot() {
   setContext("page", location.href);
   setContext("browser", navigator.userAgent);
   setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
-  if (!restored || !state.chat.length) say("sys", "Pick an area above, then say what the map should show, or try one of these:", { keep: false });
+  if (!restored || !state.chat.length) say("sys", "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
   state.catalog = await loadCatalog();
   await mapReady;
   renderPanel();

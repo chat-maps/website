@@ -24,17 +24,6 @@
       </div>
     </header>
 
-    <section id="area" aria-label="Map area">
-      <div class="row">
-        <span class="label">Area</span><span id="areachips" class="row"></span>
-        <button id="reloadview" class="small" hidden title="Read the layers again for what the map shows now">Reload for this view</button>
-      </div>
-      <div class="areasearch">
-        <input id="areainput" placeholder="Search for a place: city, region, country…" autocomplete="off" aria-label="Search for a place" />
-        <ul id="areasugg" hidden></ul>
-      </div>
-    </section>
-
     <section id="chat" aria-label="Chat">
       <div id="log" aria-live="polite"></div>
       <div id="examples" class="examples" hidden></div>
@@ -76,6 +65,16 @@
     <div id="map"></div>
     <div id="legend" class="legend">
       <input id="title" class="legend-title" aria-label="Map title" placeholder="Untitled map" />
+      <!-- The area: the places the map covers, else the map view. -->
+      <div id="arealine" class="legend-area" aria-label="Map area">
+        <span id="areachips"></span>
+        <button id="addplace" class="linkish" title="Add a place to the map's area">+ place</button>
+        <button id="reloadview" class="linkish" hidden title="Read the layers again for what the map shows now">reload for this view</button>
+      </div>
+      <div id="areasearch" class="areasearch" hidden>
+        <input id="areainput" placeholder="Search for a place: city, region, country…" autocomplete="off" aria-label="Search for a place" />
+        <ul id="areasugg" hidden></ul>
+      </div>
       <ul id="legendrows"></ul>
     </div>
   </main>

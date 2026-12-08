@@ -114,6 +114,8 @@ export const CASES = [
   c("labels", "three", "larger text on the bus routes", { style: { L3: { labels: true, labelSize: "+" } } }),
   c("real", "city", ["ward boundaries, labelled", "make ward labels bigger"], { add: [{ tags: "boundary=administrative admin_level=9", labels: true }], newStyle: { labelSize: "+" } }),
   c("style", "parks", "make the parks bigger", { style: { L1: { width: "+" } } }),
+  c("real", "parks", ["label the parks", "make the park labels bigger", "bigger", "bigger"], { style: { L1: { labels: true, labelSize: "+" } } }),
+  c("style", "parks", ["make the parks thicker", "bigger"], { style: { L1: { width: "+" } } }),
   c("labels", "city", "federal ridings, labelled", { add: [{ tags: "boundary=political", labels: true }] }),
 
   // ---- style ----
@@ -193,6 +195,11 @@ export const CASES = [
   c("area", "city", "parks in Waterloo", { add: ["leisure=park"], area: ["Waterloo"] }),
   c("labels", "three", "show the names of the schools", { style: { L2: { labels: true } } }),
   c("labels", "parks", "hide the park labels", { style: { L1: { labels: false } } }),
+  c("style", "three", "hide the schools", { style: { L2: { visible: false } } }),
+  c("style", "three", ["hide the schools", "show the schools"], { style: { L2: { visible: true } } }),
+  c("style", "three", ["hide the schools", "unhide them"], { style: { L2: { visible: true } } }),
+  c("real", "kw", "label the wards", { add: [{ tags: "boundary=administrative admin_level=9", labels: true }] }),
+  c("real", "kw", "label the neighborhoods", { add: [{ tags: "boundary=administrative admin_level=10", labels: true }] }),
   c("style", "three", "make the parks blue and the schools red", { style: { L1: { color: "blue" }, L2: { color: "red" } } }),
   c("style", "parks", "darker green please", { style: { L1: { color: "green" } } }),
   c("style", "three", "bus routes should be thinner", { style: { L3: { width: "-" } } }),

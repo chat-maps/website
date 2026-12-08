@@ -60,7 +60,7 @@ test("same colour as another layer", () => {
 
 test("for removing or restyling, a catalog alternative to a layer's concept counts as that layer", () => {
   const spec = mapWith(["parks", "leisure=park"], ["cemeteries", "landuse=cemetery"]);
-  assert.deepEqual(ops(parseRequest(catalog, spec, "hide graveyards")), ["remove L2"]);
+  assert.deepEqual(ops(parseRequest(catalog, spec, "remove graveyards")), ["remove L2"]);
   assert.deepEqual(ops(parseRequest(catalog, spec, "make the graveyards grey")), ["color L2 grey"]);
   // Adding one is still a new layer.
   assert.deepEqual(ops(parseRequest(catalog, spec, "show graveyards")), ["add graveyards amenity=grave_yard false"]);
