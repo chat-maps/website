@@ -1,4 +1,4 @@
-# Map maker (OSM)
+# Chat Maps (OSM)
 
 Prototype of a fully in-browser tool for designing custom maps via chat.
 A rule-based reader turns each message into a short list of actions (add a
