@@ -82,16 +82,20 @@ export function matchRoute(feeds, tags) {
   }
   const ref = refKey(tags.ref);
   if (!ref) return null;
-  // By number, else by name ("Expo Line"), else by the number without its branch.
+  // By number, else by name ("Expo Line"; "Brown" for the "Brown Line"),
+  // else by the number without its branch.
   const base = refBase(tags.ref);
-  const tries = [(r) => refKey(r.ref) === ref, (r) => !r.ref?.match(/\d/) && norm(r.name) === ref || norm(r.name) === ref, base && ((r) => refKey(r.ref) === base)].filter(Boolean);
+  const named = (r) => { const n = norm(r.name); return n === ref || (!/\d/.test(ref) && [`${ref} line`, `${ref} branch`].some((x) => n === x || n.endsWith(` ${x}`))); };
+  const tries = [(r) => refKey(r.ref) === ref, named, base && ((r) => refKey(r.ref) === base)].filter(Boolean);
   for (const ok of tries) {
     const hits = [];
     for (const feed of mine) for (const [id, r] of Object.entries(feed.routes)) if (ok(r)) hits.push({ feed, id, route: r });
     if (!hits.length) continue;
-    // One feed listing the route more than once (each service period): the one that runs most.
-    if (hits.every((h) => h.feed === hits[0].feed)) return hits.sort((a, b) => service(b.route) - service(a.route))[0];
-    return null; // more than one feed has it: can't tell which
+    // One feed listing the route more than once (each service period), or
+    // the same route in feeds that copy one another (the same route id):
+    // the one that runs most.
+    if (hits.every((h) => h.feed === hits[0].feed) || hits.every((h) => h.id === hits[0].id)) return hits.sort((a, b) => service(b.route) - service(a.route))[0];
+    return null; // different feeds have it: can't tell which
   }
   return null;
 }

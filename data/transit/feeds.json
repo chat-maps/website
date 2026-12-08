@@ -2,12 +2,99 @@
   "about": "Which GTFS feeds the frequency data comes from (tools/build-transit.mjs, or the 'Transit data' GitHub Action). catalog: the Mobility Database's list of feeds; every active one in these countries that downloads without a key is built, from the database's own copy. networks: for a feed (by its catalogue id), the OSM network or operator values that mean it, when its agency names don't say (the app matches routes to feeds by these, ignoring case). feeds: any feed not in the catalogue, as {id, name, url, networks}.",
   "catalog": {
     "url": "https://files.mobilitydatabase.org/feeds_v2.csv",
-    "countries": ["CA"]
+    "countries": [
+      "CA",
+      "US"
+    ]
   },
   "networks": {
-    "mdb-3150": ["GRT", "Grand River Transit", "Ion"],
-    "mdb-3151": ["GRT", "Grand River Transit", "Ion"],
-    "mdb-2571": ["BC Transit", "Victoria Regional Transit System", "Victoria Regional Transit"]
+    "mdb-3150": [
+      "GRT",
+      "Grand River Transit",
+      "Ion"
+    ],
+    "mdb-3151": [
+      "GRT",
+      "Grand River Transit",
+      "Ion"
+    ],
+    "mdb-2571": [
+      "BC Transit",
+      "Victoria Regional Transit System",
+      "Victoria Regional Transit"
+    ],
+    "mdb-510": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-511": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-512": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-513": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-514": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-516": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-520": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-528": [
+      "NYC Transit",
+      "NYC Subway",
+      "MTA",
+      "MTA New York City Transit",
+      "MTA Bus",
+      "MTA Bus Company"
+    ],
+    "mdb-150": [
+      "CapMetro",
+      "Capital Metro",
+      "MetroBus",
+      "MetroRapid",
+      "MetroRail",
+      "MetroExpress"
+    ]
   },
   "feeds": []
 }

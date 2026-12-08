@@ -45,7 +45,7 @@ open it in a browser. Run tests with `npm test`.
   often transit routes run, from GTFS timetables, for "frequent transit" and
   "bus routes by frequency". The feeds are the Mobility Database's
   catalogue for the countries listed in `feeds.json` (every active feed that
-  downloads without a key; Canada so far), plus any listed by hand. Routes
+  downloads without a key; Canada and the US so far), plus any listed by hand. Routes
   match a feed by their OSM `network` (else `operator`) against the feed's
   agency names (loosely: case, accents, initials), or names listed for it in
   `feeds.json`. The "Transit data" GitHub

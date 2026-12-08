@@ -93,6 +93,23 @@ test("routes match feeds found in the catalogue, by their agencies' names", () =
   assert.equal(matchRoute(all, route("12", "Flixbus")), null);
 });
 
+test("US feeds: copies of one feed, lines named by colour or branch", () => {
+  const route = (ref, network) => ({ type: "route", route: "bus", ref, network });
+  // King County Metro is in the catalogue twice, with the same route ids.
+  const kcm = (id) => ({ id, name: "King County Metro", agencies: [{ name: "King County Metro" }], routes: { 100: { ref: "8", waits: waits(id === "mdb-1330" ? 12 : 15) }, 200: { ref: "40", waits: waits(10) } } });
+  const cta = { id: "mdb-389", name: "Chicago Transit Authority", agencies: [{ name: "Chicago Transit Authority" }], routes: { Brn: { ref: "", name: "Brown Line", waits: waits(8) }, Red: { ref: "", name: "Red Line", waits: waits(5) }, 9: { ref: "9", waits: waits(10) } } };
+  const lirr = { id: "mdb-507", name: "MTA Long Island Rail Road", agencies: [{ name: "Long Island Rail Road" }], routes: { 4: { name: "Far Rockaway Branch", waits: waits(30) }, 5: { name: "Long Beach Branch", waits: waits(60) } } };
+  const bus = { id: "mdb-9", name: "Some Bus", agencies: [{ name: "Some Bus" }], routes: { 1: { ref: "8", waits: waits(20) } } };
+  const all = [kcm("mdb-267"), kcm("mdb-1330"), cta, lirr];
+  const m = matchRoute(all, route("8", "King County Metro"));
+  assert.equal(m.feed.id, "mdb-1330"); // the copy that runs more
+  assert.equal(matchRoute(all, route("Brown", "CTA")).id, "Brn");
+  assert.equal(matchRoute(all, route("Red", "Chicago Transit Authority")).id, "Red");
+  assert.equal(matchRoute(all, route("Far Rockaway", "Long Island Rail Road")).id, "4");
+  // Different feeds with the same route number still can't be told apart.
+  assert.equal(matchRoute([kcm("mdb-267"), { ...bus, agencies: [{ name: "King County Metro" }] }], route("8", "King County Metro")), null);
+});
+
 test("the feeds to build: the catalogue's active ones in the countries asked for", () => {
   const csv = [
     "id,data_type,location.country_code,provider,name,status,redirect.id,urls.authentication_type,urls.latest,urls.license,note",
