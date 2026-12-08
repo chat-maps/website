@@ -10,7 +10,7 @@ To work on the code, see [DEVELOPING.md](DEVELOPING.md).
 
 ## Who wrote this
 
-Chat Maps is developed by Anthropic's Claude. This README and text on the website is written by a human. Anything else might be a cesspool of LLM-speak.
+The guts of Chat Maps are written by Anthropic's Claude. You're welcome to look, but you might be horrified at what you find. This README and text on the website is maintained by a human. Anything else might be a cesspool of LLM-speak.
 
 ## License
 
