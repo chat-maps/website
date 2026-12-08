@@ -165,12 +165,14 @@ export function parseRequest(catalog, spec, text, places = []) {
 
   const actions = [];
   const id = (l) => l.id;
-  // Style targets: the layers named, else "them"/"it" (the newest layer),
-  // else everything, else the only layer.
+  // Style targets: the layers named, else "them"/"it" (the layers the last
+  // message changed, else the newest), else everything, else, with nothing
+  // named ("actually purple"), the layers the last message changed or the only layer.
+  const recent = (spec.recent || []).map((id) => spec.layers.find((l) => l.id === id)).filter(Boolean);
   let targets = refs;
-  if (!targets.length && pronoun && spec.layers.length) targets = [spec.layers.at(-1)];
+  if (!targets.length && pronoun && spec.layers.length) targets = recent.length ? recent : [spec.layers.at(-1)];
   if (!targets.length && everything) targets = spec.layers;
-  if (!targets.length && !news.length && spec.layers.length === 1) targets = spec.layers;
+  if (!targets.length && !news.length) targets = recent.length ? recent : spec.layers.length === 1 ? spec.layers : [];
 
   if (replacing) {
     // "replace X with Y", "instead of X show Y", "Y instead" (with one layer).

@@ -99,7 +99,7 @@ test("describeSpec gives the model ids, labels and the area, not style details t
   applyActions(catalog, spec, { area: [], actions: [act("add", { what: "parks", osm: "leisure=park" })] });
   const text = describeSpec(spec);
   assert.match(text, /area: Kitchener, Ontario, Canada\n/);
-  assert.match(text, /- L\d+: "parks" = Parks; color red$/m);
+  assert.match(text, /- L\d+: "parks" = Parks; color red \(changed by the last message\)$/m);
   assert.doesNotMatch(text, /width|dashed/);
 });
 

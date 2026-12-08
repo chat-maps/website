@@ -17,7 +17,9 @@ export function syncCounter(spec) {
 // The area: `places` lists the places the map is bounded by, each an entry
 // from the place index ({ osm, name, kind, context, bbox }) or, until it is
 // looked up, the name the model gave. No places means the map view. `bbox` is
-// the box the data was loaded for.
+// the box the data was loaded for. `recent` holds the ids of the layers the
+// last message added or changed, which "it", "them" or "actually purple"
+// refer to.
 export function emptySpec() {
   return { title: "Untitled map", places: [], bbox: null, layers: [] };
 }
@@ -154,6 +156,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
     spec.layers.push(l);
+    touched.add(l.id);
     ch.refetch.add(l.id);
     ch.notes.push(`added ${l.id}: ${describeLayer(l)}`);
   };
@@ -161,9 +164,11 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const styled = (a) => {
     const l = find(a.layer) || (!a.layer && spec.layers.length === 1 ? spec.layers[0] : null);
     if (!l) missing(a);
+    else touched.add(l.id);
     return l;
   };
   const replaced = new Set();
+  const touched = new Set();
 
   for (const a of actions || []) {
     switch (a.op) {
@@ -190,6 +195,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         l.style.dash = n.style.dash;
         l.style.fill = n.style.fill;
         replaced.add(l.id);
+        touched.add(l.id);
         ch.refetch.add(l.id);
         ch.notes.push(`replaced ${l.id} with ${describeLayer(l)}`);
         break;
@@ -236,6 +242,9 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     ch.placesChanged = true;
     ch.notes.push(`area → ${places.join("; ")}`);
   }
+  const recent = [...touched].filter((id) => spec.layers.some((l) => l.id === id));
+  if (recent.length) spec.recent = recent;
+  else if (spec.recent) spec.recent = spec.recent.filter((id) => spec.layers.some((l) => l.id === id));
   if (spec.title === emptySpec().title && spec.layers.length) spec.title = spec.layers.map((l) => l.label).join(", ");
   return ch;
 }
@@ -255,7 +264,7 @@ export function describeSpec(spec) {
   else lines.push("layers:");
   for (const l of spec.layers) {
     lines.push(
-      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${colorName(l.style.color)}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}`
+      `- ${l.id}: "${l.label}" = ${l.conceptName}; color ${colorName(l.style.color)}${l.style.labels ? ", labelled" : ""}${l.style.visible ? "" : ", hidden"}${spec.recent?.includes(l.id) ? " (changed by the last message)" : ""}`
     );
   }
   return lines.join("\n");

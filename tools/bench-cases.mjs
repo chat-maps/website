@@ -156,6 +156,7 @@ export const CASES = [
   c("session", "city", ["parks", "actually just the dog parks"], { add: ["leisure=dog_park"] }),
   c("session", "view", ["draw the electoral boundaries for Kitchener and Waterloo", "label them"], { add: [{ tags: "boundary=political", labels: true }], area: ["Kitchener", "Waterloo"] }),
   c("session", "city", ["bus routes", "now for waterloo too"], { add: ["type=route route=bus"], area: ["Kitchener", "Waterloo"] }),
+  c("session", "three", ["make the schools pink", "actually purple"], { style: { L2: { color: "purple" } } }),
 ];
 
 // Held-out cases (bench --holdout): written before the rule-based parser

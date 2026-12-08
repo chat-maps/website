@@ -39,6 +39,16 @@ test("styles, labels, replaces and removes layers already on the map", () => {
   assert.deepEqual(ops(parseRequest(catalog, three(), "delete the parks and schools")), ["remove L1", "remove L2"]);
 });
 
+test("a follow-up with no layer named goes to the layers the last message changed", () => {
+  const spec = mapWith(["transit routes", "type=route route=bus"], ["transit stops", "public_transport=platform"]);
+  spec.recent = ["L2"];
+  assert.deepEqual(ops(parseRequest(catalog, spec, "actually purple")), ["color L2 purple"]);
+  assert.deepEqual(ops(parseRequest(catalog, spec, "make them thicker")), ["width L2 thicker"]);
+  // Without that, two layers and no name is too vague.
+  delete spec.recent;
+  assert.equal(parseRequest(catalog, spec, "actually purple"), null);
+});
+
 test("small talk changes nothing; anything unknown goes to the model", () => {
   assert.deepEqual(parseRequest(catalog, three(), "thanks!"), { area: [], actions: [] });
   assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);
