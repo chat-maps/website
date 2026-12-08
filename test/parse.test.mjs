@@ -308,3 +308,22 @@ test("a preset's search word next to a layer on the map isn't a new thing; what 
   assert.deepEqual(parseRequest(catalog, spec, "add hospitals too").actions.map((a) => a.osm), ["amenity=hospital"]);
   assert.deepEqual(parseRequest(catalog, emptySpec(), "pop machines").actions.map((a) => a.osm), ["amenity=vending_machine vending=drinks"]);
 });
+
+test("each colour goes to the thing it's said with, new or on the map (issue #2)", () => {
+  const colours = (spec, text) => (parseRequest(catalog, spec, text)?.actions || []).map((a) => `${a.op} ${a.layer || a.what} ${a.color || "-"}`);
+  const none = emptySpec();
+  assert.deepEqual(colours(none, "buses in purple, trains in green"), ["add buses purple", "add trains green"]);
+  assert.deepEqual(colours(none, "purple buses and green trains"), ["add buses purple", "add trains green"]);
+  assert.deepEqual(colours(none, "red schools and blue parks"), ["add schools red", "add parks blue"]);
+  assert.deepEqual(colours(none, "schools red, parks blue"), ["add schools red", "add parks blue"]);
+  // A list said together takes the colour together.
+  assert.deepEqual(colours(none, "buses and trains in purple"), ["add buses purple", "add trains purple"]);
+  assert.deepEqual(colours(none, "show schools in red"), ["add schools red"]);
+  // With a layer on the map: "make the parks green and add benches".
+  const parks = () => mapWith(["parks", "leisure=park"]);
+  assert.deepEqual(colours(parks(), "make the parks green and add benches"), ["add benches -", "color L1 green"]);
+  assert.deepEqual(colours(parks(), "make the parks green and add red schools"), ["add schools red", "color L1 green"]);
+  // On the map only: as before.
+  assert.deepEqual(colours(three(), "make the parks blue and the schools red"), ["color L1 blue", "color L2 red"]);
+  assert.deepEqual(colours(three(), "parks and schools in green"), ["color L1 green", "color L2 green"]);
+});

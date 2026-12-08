@@ -368,7 +368,8 @@ export function parseRequest(catalog, spec, text, places = []) {
   const pronoun = has(PRONOUNS);
   const everything = has(ALL) && !things.length;
   const replacing = has(REPLACE) && news.length > 0;
-  // Where the layers named are mentioned, for pairing them with colours.
+  const ownColour = pairColours(text, words, kind, things, paint);
+  // Where the layers named are mentioned (for "same colour as the parks").
   const mentions = things.filter((t) => t.l).map((t) => ({ i: t.i, l: t.l }));
 
   const actions = [];
@@ -411,12 +412,17 @@ export function parseRequest(catalog, spec, text, places = []) {
         actions.push({ op: "replace", layer: id(t.replaces), what: t.words, osm, concept: t.concept.id });
         continue;
       }
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(dash ? { dash: true } : {}), ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: ownColour(t)?.word || "", labels: labelsOn === true, ...(dash ? { dash: true } : {}), ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
     if ((paint.length || width || dash !== null || fill !== null || border !== null || labelsOn !== null || byFreq || onRoutes) && !news.length && !styling.length) return null;
-    // "parks blue and schools red": a colour goes to the layer named last before it.
-    const colourFor = (l) => (mentions.length > 1 ? paint.find((c) => mentions.filter((m) => m.i < c.i).at(-1)?.l === l) : paint[0]);
+    const colourFor = (l) => things.filter((t) => t.l === l).map(ownColour).find(Boolean) || (things.length ? null : paint[0]);
+    // With new things, a layer on the map named with a colour of its own
+    // still takes it ("make the parks green and add benches").
+    if (news.length) for (const l of refs) {
+      const c = colourFor(l);
+      if (c) actions.push({ op: "color", layer: id(l), color: c.word });
+    }
     for (const l of styling) {
       const c = colourFor(l);
       if (c) actions.push({ op: "color", layer: id(l), color: c.word });
@@ -463,4 +469,49 @@ export function parseRequest(catalog, spec, text, places = []) {
     return { area, actions, alsoName: { name: span.join(" "), color: adds.find((a) => a.color)?.color || "", area: rest } };
   }
   return { area, actions };
+}
+
+// Words that join a list of things said together ("parks and schools").
+const LIST_WORDS = new Set(["and", "or", "the", "plus", "also", "a"]);
+
+/**
+ * Which colour goes with which thing named: each colour with the thing it's
+ * said with, in its part of the message (parts split at commas): the
+ * last one not yet coloured since the colour before ("buses in purple",
+ * "parks blue and schools red"), else the next one ("purple buses and green
+ * trains", "make the parks green and add red benches"). A list said
+ * together ("buses and trains in purple") takes its colour together. With
+ * one thing, or none, every colour is the first colour (as "show schools in
+ * red").
+ * @returns {(t) => object | undefined}  a thing's colour
+ */
+function pairColours(text, words, kind, things, paint) {
+  if (things.length <= 1) return () => paint[0];
+  const lower = String(text).toLowerCase();
+  const part = [...lower.matchAll(/#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![\p{L}\p{N}])|[\p{L}\p{N}]+/gu)].map((m) => (lower.slice(0, m.index).match(/[,;]/g) || []).length);
+  const end = (t) => {
+    let j = t.i;
+    while (j + 1 < words.length && kind[j + 1] === kind[t.i]) j++;
+    return j;
+  };
+  const own = new Map();
+  let last = -1;
+  for (const [n, c] of paint.entries()) {
+    const free = (t) => part[t.i] === part[c.i] && !own.has(t);
+    const next = paint[n + 1]?.i ?? Infinity;
+    const t = things.filter((t) => free(t) && t.i > last && t.i < c.i).at(-1) || things.find((t) => free(t) && t.i > c.i && t.i < next);
+    if (t) own.set(t, c);
+    last = c.i;
+  }
+  // A list: things with only "and", "or", "the"… between them.
+  const listed = (a, b) => words.slice(end(a) + 1, b.i).every((w) => LIST_WORDS.has(w));
+  for (let k = things.length - 2; k >= 0; k--) {
+    const [a, b] = [things[k], things[k + 1]];
+    if (!own.has(a) && own.has(b) && listed(a, b)) own.set(a, own.get(b));
+  }
+  for (let k = 1; k < things.length; k++) {
+    const [a, b] = [things[k - 1], things[k]];
+    if (!own.has(b) && own.has(a) && listed(a, b)) own.set(b, own.get(a));
+  }
+  return (t) => own.get(t);
 }
