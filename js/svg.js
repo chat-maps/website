@@ -54,9 +54,65 @@ function geomPaths(g, P) {
 
 const escXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
+/** What a layer mostly draws: "point", "line" or "area" (null: nothing loaded). */
+export function layerKind(fc) {
+  const n = { point: 0, line: 0, area: 0 };
+  for (const f of fc?.features || []) {
+    if (f.properties?._outside) continue;
+    const t = f.geometry?.type || "";
+    n[t.includes("Point") ? "point" : t.includes("Line") ? "line" : t.includes("Polygon") ? "area" : "x"]++;
+  }
+  const best = Object.entries(n).filter(([k]) => k !== "x").sort((a, b) => b[1] - a[1])[0];
+  return best[1] ? best[0] : null;
+}
+
+/** A routes layer's own colours, for its swatch: up to three, commonest first. */
+export function ownColors(fc) {
+  const n = new Map();
+  for (const f of fc?.features || []) {
+    const c = ownColor(f.properties);
+    if (c) n.set(c, (n.get(c) || 0) + 1);
+  }
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
+}
+
+/**
+ * A legend swatch, 18×18, as SVG markup: a filled square for areas, a stroke
+ * for lines (several, in their own colours, for routes), a dot for points.
+ */
+export function swatchSVG(kind, style, colors = []) {
+  const { color, width = 2, dash, fill } = style;
+  const da = dash ? ` stroke-dasharray="4 2.5"` : "";
+  if (kind === "point") return `<circle cx="9" cy="9" r="${Math.min(width + 2.5, 6)}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
+  if (kind === "line") {
+    const cs = style.routeColors && colors.length ? colors : [color];
+    const sw = Math.min(Math.max(width, 1.5), cs.length > 1 ? 2.5 : 4);
+    return cs.map((c, i) => `<path d="M1 ${12 - i * 3.5 + (cs.length - 1) * 1.75}C6 ${4 - i * 3.5 + (cs.length - 1) * 1.75} 11 ${17 - i * 3.5 + (cs.length - 1) * 1.75} 17 ${8 - i * 3.5 + (cs.length - 1) * 1.75}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"${da}/>`).join("");
+  }
+  return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${fill === false ? "none" : color}" fill-opacity="0.25" stroke="${color}" stroke-width="${Math.min(Math.max(width, 1), 2.5)}"${da}/>`;
+}
+
+// The legend, top left: the title, then a row per visible layer.
+function svgLegend(title, layers) {
+  const rows = layers.filter((l) => l.style.visible);
+  const ROW = 20;
+  const w = 24 + Math.max(title.length * 9.5, ...rows.map((l) => 30 + l.label.length * 7.2));
+  const h = 34 + rows.length * ROW;
+  const out = [`<g id="legend" font-family="sans-serif" transform="translate(12 12)">`,
+    `<rect width="${Math.round(w)}" height="${h}" rx="9" fill="#fff" fill-opacity="0.94" stroke="#ddd"/>`,
+    `<text x="12" y="23" font-size="16" font-weight="700" fill="#222">${escXml(title)}</text>`];
+  rows.forEach((l, i) => {
+    const y = 32 + i * ROW;
+    out.push(`<g transform="translate(12 ${y})">${swatchSVG(layerKind(l.geojson) || "area", l.style, ownColors(l.geojson))}</g>`,
+      `<text x="38" y="${y + 13}" font-size="13" fill="#222">${escXml(l.label)}</text>`);
+  });
+  out.push(`</g>`);
+  return out;
+}
+
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers: all, area = null, scrimOpacity = 0.6, outsideColor = "#6b7280" }) {
+export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers: all, area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -98,6 +154,7 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
   }
   parts.push(`</g>`);
   parts.push(...svgLabels(layers, P, width, height));
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson)));
   parts.push(`<text x="${width - 6}" y="${height - 6}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555">© OpenStreetMap contributors</text>`);
   parts.push(`</svg>`);
   return parts.join("\n");

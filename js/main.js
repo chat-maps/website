@@ -10,7 +10,7 @@ import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syn
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
-import { buildSVG } from "./svg.js";
+import { buildSVG, swatchSVG, layerKind, ownColors } from "./svg.js";
 import { createProgress } from "./progress.js";
 
 const $ = (s) => document.querySelector(s);
@@ -35,6 +35,7 @@ const state = {
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
+  open: new Set(), // layer ids whose details are open in the panel
 };
 
 // Work in progress survives reloads (see js/persist.js).
@@ -302,6 +303,7 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   $("#send").disabled = b;
   $("#undo").disabled = b || !state.history.length;
   $("#status").textContent = b ? "" : label;
+  $("#examples").hidden = b || state.spec.layers.length > 0;
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
 }
@@ -625,60 +627,103 @@ function offerChoices(layers) {
 }
 
 // ---------- layer panel ----------
+// A swatch for a layer, as on the legend: its colour and what it draws.
+function swatch(l) {
+  const fc = state.data.get(l.id);
+  const span = el("span", { class: "swatch" });
+  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc) || "area", l.style, ownColors(fc))}</svg>`;
+  return span;
+}
+
 function renderPanel() {
   saver.schedule();
   const spec = state.spec;
-  $("#title").value = spec.title;
   renderArea();
+  renderLegend();
+  $("#examples").hidden = spec.layers.length > 0 || state.busy;
   const list = $("#layers");
-  list.replaceChildren();
-  spec.layers.forEach((l, i) => {
-    const conceptSel = el(
-      "select",
-      {
-        title: "OSM concept this layer queries",
-        onchange: async (e) => {
-          setConcept(state.catalog, l, e.target.value);
-          renderPanel();
-          await fetchLayers([l.id]);
-          setBusy(false);
-        },
-      },
-      [...new Set([l.conceptId, ...(l.candidates || [])])]
-        .filter(Boolean)
-        .map((id) => el("option", { value: id, selected: id === l.conceptId }, state.catalog.byId.get(id)?.name || id))
-    );
-    if (!l.conceptId) conceptSel.prepend(el("option", { selected: true, value: "" }, "Custom tags"));
-    const upd = (fn) => (e) => { fn(e); renderMap(); };
-    list.append(
-      el("div", { class: "layer" },
-        el("div", { class: "row" },
-          el("input", { type: "checkbox", checked: l.style.visible, title: "visible", onchange: upd((e) => (l.style.visible = e.target.checked)) }),
-          el("strong", {}, `${l.id} `),
-          el("input", { class: "lbl", value: l.label, onchange: (e) => (l.label = e.target.value) }),
-          el("button", { class: "small", title: "move up", disabled: i === 0, onclick: () => { spec.layers.splice(i - 1, 0, spec.layers.splice(i, 1)[0]); renderPanel(); renderMap(); } }, "↑"),
-          el("button", { class: "small", title: "delete", onclick: () => { spec.layers.splice(i, 1); state.data.delete(l.id); renderPanel(); renderMap(); } }, "✕"),
-        ),
-        el("div", { class: "row" }, conceptSel, el("span", { class: "muted" }, state.status.get(l.id) || "")),
-        isUnsure(l)
-          ? el("div", { class: "unsure" },
-              el("strong", {}, "⚠ Not sure this is what you meant"),
-              el("ul", {}, l.match.reasons.map((r) => el("li", {}, r))),
-              choicesFor(l))
-          : null,
-        el("div", { class: "row" },
-          el("input", { type: "color", value: l.style.color, onchange: upd((e) => (l.style.color = e.target.value)) }),
-          el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
-          el("label", {}, el("input", { type: "checkbox", checked: l.style.dash, onchange: upd((e) => (l.style.dash = e.target.checked)) }), " dashed"),
-          el("label", {}, el("input", { type: "checkbox", checked: l.style.fill, onchange: upd((e) => (l.style.fill = e.target.checked)) }), " fill"),
-          el("label", { title: "show each feature's name" }, el("input", { type: "checkbox", checked: !!l.style.labels, onchange: upd((e) => (l.style.labels = e.target.checked)) }), " labels"),
-          l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => (l.style.routeColors = e.target.checked)) }), " route colours") : null,
-        ),
-        el("details", {}, el("summary", {}, "query"), el("pre", {}, describeQuery(l, spec.bbox))),
-      )
-    );
-  });
+  list.replaceChildren(...spec.layers.map((l, i) => layerItem(l, i)));
   $("#specjson").value = JSON.stringify(spec, null, 1);
+}
+
+// One layer: a compact row (swatch, name, count, show/hide, delete); click
+// it for the details.
+function layerItem(l, i) {
+  const spec = state.spec;
+  const open = state.open.has(l.id);
+  const restyle = (fn) => (e) => { fn(e); renderMap(); renderPanel(); };
+  const stop = (e) => e.stopPropagation();
+  const colorIn = el("input", { type: "color", value: l.style.color, title: "colour", onclick: stop, onchange: restyle((e) => { l.style.color = e.target.value; l.style.routeColors = false; }) });
+  const sw = swatch(l);
+  sw.append(colorIn);
+  const status = state.status.get(l.id) || "";
+  const row = el("div", { class: "layer-row", onclick: () => { open ? state.open.delete(l.id) : state.open.add(l.id); renderPanel(); } },
+    sw,
+    el("span", { class: "name", title: `${l.label} → ${l.conceptName}` }, l.label),
+    isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: open for alternatives" }, "⚠") : null,
+    el("span", { class: "count" }, status.replace(/ features$/, "")),
+    el("button", { class: "icon", title: l.style.visible ? "hide" : "show", onclick: (e) => { stop(e); restyle(() => (l.style.visible = !l.style.visible))(e); } }, l.style.visible ? "👁" : "◌"),
+    el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); spec.layers.splice(i, 1); state.data.delete(l.id); state.open.delete(l.id); renderPanel(); renderMap(); } }, "✕"),
+  );
+  return el("div", { class: `layer${open ? " open" : ""}${l.style.visible ? "" : " hidden"}` }, row, open ? layerDetails(l, i) : null);
+}
+
+function layerDetails(l, i) {
+  const spec = state.spec;
+  const upd = (fn) => (e) => { fn(e); renderMap(); renderPanel(); };
+  const move = (d) => () => { spec.layers.splice(i + d, 0, spec.layers.splice(i, 1)[0]); renderPanel(); renderMap(); };
+  const conceptSel = el("select", {
+    title: "What this layer shows (an OSM concept)",
+    onchange: async (e) => {
+      setConcept(state.catalog, l, e.target.value);
+      renderPanel();
+      await fetchLayers([l.id]);
+      setBusy(false);
+    },
+  }, [...new Set([l.conceptId, ...(l.candidates || [])])].filter(Boolean)
+    .map((id) => el("option", { value: id, selected: id === l.conceptId }, state.catalog.byId.get(id)?.name || id)));
+  if (!l.conceptId) conceptSel.prepend(el("option", { selected: true, value: "" }, l.conceptName || "Custom tags"));
+  const check = (label, key, title) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => (l.style[key] = e.target.checked)) }), ` ${label}`);
+  return el("div", { class: "layer-details" },
+    el("div", { class: "row" }, el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } })),
+    el("div", { class: "row" }, conceptSel),
+    isUnsure(l)
+      ? el("div", { class: "unsure" },
+          el("strong", {}, "⚠ Not sure this is what you meant"),
+          el("ul", {}, l.match.reasons.map((r) => el("li", {}, r))),
+          choicesFor(l))
+      : null,
+    el("div", { class: "row" },
+      el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
+      check("dashed", "dash"),
+      check("fill", "fill"),
+      check("labels", "labels", "show each feature's name"),
+      l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap") : null,
+    ),
+    el("div", { class: "row" },
+      el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
+      el("button", { class: "small", disabled: i === spec.layers.length - 1, onclick: move(1), title: "draw over the layer below" }, "↓ down"),
+      el("span", { class: "spacer" }),
+      el("span", { class: "muted" }, state.status.get(l.id) || ""),
+    ),
+    el("details", {}, el("summary", {}, "OSM query"), el("pre", {}, describeQuery(l, spec.bbox))),
+  );
+}
+
+// ---------- legend ----------
+// Part of the map: the title and a row per visible layer.
+function renderLegend() {
+  // Until named, the title follows the layers (also when deleted from the panel).
+  if (!state.spec.titleSet) state.spec.title = state.spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
+  const t = $("#title");
+  if (document.activeElement !== t) t.value = state.spec.title === emptySpec().title ? "" : state.spec.title;
+  $("#legendrows").replaceChildren(...state.spec.layers.filter((l) => l.style.visible).map((l) => el("li", {}, swatch(l), l.label)));
+}
+
+// Example requests, shown while the map has no layers.
+const EXAMPLES = ["parks and schools", "bus routes", "frequent transit", "bike lanes and trails", "grocery stores in red", "ward boundaries, labelled"];
+function setupExamples() {
+  $("#examples").replaceChildren(...EXAMPLES.map((t) => el("button", { onclick: () => { $("#input").value = t; onSend(); } }, t)));
 }
 
 // ---------- exports ----------
@@ -693,7 +738,7 @@ function exportSVG() {
   const b = map.getBounds();
   const c = map.getContainer();
   const svg = buildSVG({
-    title: state.spec.title,
+    title: state.spec.title === emptySpec().title ? "" : state.spec.title,
     bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
     width: c.clientWidth,
     height: c.clientHeight,
@@ -718,7 +763,7 @@ async function manualAdd() {
   const phrase = $("#addphrase").value.trim();
   if (!phrase) return;
   const tagGuess = phrase.includes("=") ? phrase : "";
-  const l = featureToLayer(state.catalog, { phrase, osm: tagGuess }, state.spec.layers.length);
+  const l = featureToLayer(state.catalog, { phrase, osm: tagGuess }, state.spec.layers.map((x) => x.style.color));
   if (!l) return say("sys", `No OSM concept matched "${phrase}". Try different words or key=value tags.`);
   $("#addphrase").value = "";
   say("sys", `Added ${describeLayer(l)}`);
@@ -751,6 +796,7 @@ function newMap() {
   state.spec = { ...emptySpec(), places, bbox };
   state.data.clear();
   state.status.clear();
+  state.open.clear();
   state.chat = [];
   $("#log").replaceChildren();
   clearSession();
@@ -799,6 +845,13 @@ async function boot() {
   $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } });
   $("#new").onclick = newMap;
   $("#svg").onclick = exportSVG;
+  // The export menu: opens on click, closes on a pick or a click elsewhere.
+  const menu = $("#exportmenu");
+  const showMenu = (on) => { menu.hidden = !on; $("#exportbtn").setAttribute("aria-expanded", String(on)); };
+  $("#exportbtn").onclick = (e) => { e.stopPropagation(); showMenu(menu.hidden); };
+  menu.addEventListener("click", () => showMenu(false));
+  addEventListener("click", (e) => !menu.contains(e.target) && showMenu(false));
+  setupExamples();
   $("#geojson").onclick = exportGeoJSON;
   $("#specdl").onclick = () => download(`${slug()}.mapspec.json`, JSON.stringify(state.spec, null, 2), "application/json");
   $("#addbtn").onclick = manualAdd;
@@ -807,7 +860,9 @@ async function boot() {
   setupAreaSearch();
   $("#applyspec").onclick = applySpecJSON;
   $("#title").onchange = (e) => {
-    state.spec.title = e.target.value;
+    const t = e.target.value.trim();
+    state.spec.title = t || emptySpec().title;
+    state.spec.titleSet = !!t; // emptied: back to following the layers
     saver.schedule();
   };
   $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
@@ -824,6 +879,7 @@ async function boot() {
   setContext("page", location.href);
   setContext("browser", navigator.userAgent);
   setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
+  if (!restored || !state.chat.length) say("sys", "Pick an area above, then say what the map should show, or try one of these:", { keep: false });
   state.catalog = await loadCatalog();
   await mapReady;
   renderPanel();

@@ -277,7 +277,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const recent = [...touched].filter((id) => spec.layers.some((l) => l.id === id));
   if (recent.length) spec.recent = recent;
   else if (spec.recent) spec.recent = spec.recent.filter((id) => spec.layers.some((l) => l.id === id));
-  if (spec.title === emptySpec().title && spec.layers.length) spec.title = spec.layers.map((l) => l.label).join(", ");
+  // Until someone names the map, its title follows its layers.
+  if (!spec.titleSet) spec.title = spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
   return ch;
 }
 

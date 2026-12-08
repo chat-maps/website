@@ -9,52 +9,65 @@
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
 </head>
 <body>
+  <!-- The editor: talk to the map, tune its layers. -->
   <aside id="panel">
-    <header>
-      <input id="title" class="title" aria-label="Map title" />
-      <div class="row">
-        <button id="new" title="Start a new map of the same area">New map</button>
+    <header class="bar">
+      <span class="brand">Map maker</span>
+      <span class="spacer"></span>
+      <button id="new" title="Start a new map of the same area">New map</button>
+      <div class="menu">
+        <button id="exportbtn" aria-haspopup="true" aria-expanded="false">Export ▾</button>
+        <div id="exportmenu" class="menu-list" hidden>
+          <button id="svg">Picture (SVG)</button>
+          <button id="geojson">Data (GeoJSON)</button>
+          <button id="specdl">Map spec (JSON)</button>
+        </div>
       </div>
     </header>
 
     <section id="area" aria-label="Map area">
-      <div class="row"><strong>Area</strong><span id="areachips" class="row"></span><button id="reloadview" class="small" hidden title="Read the layers again for what the map shows now">Reload for this view</button></div>
+      <div class="row">
+        <span class="label">Area</span><span id="areachips" class="row"></span>
+        <button id="reloadview" class="small" hidden title="Read the layers again for what the map shows now">Reload for this view</button>
+      </div>
       <div class="areasearch">
-        <input id="areainput" placeholder="Limit to a place: city, region, country…" autocomplete="off" aria-label="Search for a place" />
+        <input id="areainput" placeholder="Search for a place: city, region, country…" autocomplete="off" aria-label="Search for a place" />
         <ul id="areasugg" hidden></ul>
       </div>
     </section>
 
-    <div id="log" aria-live="polite"></div>
-    <div class="composer">
-      <textarea id="input" rows="2" placeholder="Describe a map, or ask for a change (“make the transit routes thicker”)…"></textarea>
-      <button id="send">Send</button>
-      <button id="undo" class="small" title="Undo the last change made from the chat" disabled>Undo</button>
-    </div>
-    <div id="status" class="muted"></div>
+    <section id="chat" aria-label="Chat">
+      <div id="log" aria-live="polite"></div>
+      <div id="examples" class="examples" hidden></div>
+      <div class="composer">
+        <textarea id="input" rows="2" placeholder="What should the map show?"></textarea>
+        <div class="composer-buttons">
+          <button id="send" class="primary">Send</button>
+          <button id="undo" title="Undo the last change made from the chat" disabled>Undo</button>
+        </div>
+      </div>
+      <div id="status" class="muted"></div>
+    </section>
 
-    <h3>Layers</h3>
-    <div id="layers"></div>
+    <section id="layerbox" aria-label="Layers">
+      <div class="section-head"><span class="label">Layers</span></div>
+      <div id="layers"></div>
+    </section>
 
-    <details>
-      <summary>Manual controls</summary>
+    <details id="devtools">
+      <summary>Developer</summary>
       <div class="row"><input id="addphrase" placeholder="Add layer: “libraries” or amenity=library" /><button id="addbtn">Add</button></div>
       <div class="row"><label><input type="checkbox" id="basemap" checked /> basemap</label></div>
+      <div class="row"><button id="copylog" title="Copy a log of this session (chat, how messages were read, data fetches, errors) for a bug report">Copy session log</button></div>
+      <details>
+        <summary>Map spec (JSON)</summary>
+        <textarea id="specjson" rows="12" spellcheck="false"></textarea>
+        <button id="applyspec">Apply spec</button>
+      </details>
     </details>
-
-    <details>
-      <summary>Map spec (JSON)</summary>
-      <textarea id="specjson" rows="12" spellcheck="false"></textarea>
-      <button id="applyspec">Apply spec</button>
-    </details>
-
-    <div class="row exports">
-      <button id="svg">Export SVG</button>
-      <button id="geojson">Export GeoJSON</button>
-      <button id="specdl">Save spec</button>
-      <button id="copylog" title="Copy a log of this session (chat, how messages were read, data fetches, errors) for a bug report">Copy session log</button>
-    </div>
   </aside>
+
+  <!-- The map: what gets shared. -->
   <main id="stage">
     <div id="progress" role="status" hidden>
       <div class="p-head"><span class="p-label"></span><span class="p-time"></span></div>
@@ -62,6 +75,10 @@
       <div class="p-detail"></div>
     </div>
     <div id="map"></div>
+    <div id="legend" class="legend">
+      <input id="title" class="legend-title" aria-label="Map title" placeholder="Untitled map" />
+      <ul id="legendrows"></ul>
+    </div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>
