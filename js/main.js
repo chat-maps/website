@@ -36,7 +36,7 @@ const state = {
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
-  open: new Set(), // layer ids whose details are open in the panel
+  editing: null, // the id of the layer being edited (from the legend)
 };
 
 // Work in progress survives reloads (see js/persist.js).
@@ -649,7 +649,7 @@ function choicesFor(l) {
 }
 
 // After a chat message: the choices for each layer that is still unsure.
-// Not saved with the chat; the layer panel keeps them after a reload.
+// Not saved with the chat; the layer editor (click the legend) keeps them.
 function offerChoices(layers) {
   for (const l of layers.filter(isUnsure)) {
     const box = el("div", { class: "msg sys choicebox" }, `${l.id} "${l.label}": use instead?`, choicesFor(l));
@@ -661,7 +661,7 @@ function offerChoices(layers) {
   $("#log").scrollTop = $("#log").scrollHeight;
 }
 
-// ---------- layer panel ----------
+// ---------- layers: the legend and its editor ----------
 // A swatch for a layer, as on the legend: its colour and what it draws.
 function swatch(l) {
   const fc = state.data.get(l.id);
@@ -673,35 +673,66 @@ function swatch(l) {
 function renderPanel() {
   saver.schedule();
   const spec = state.spec;
+  if (state.editing && !spec.layers.some((l) => l.id === state.editing)) state.editing = null;
   renderArea();
   renderLegend();
+  renderEditor();
   $("#examples").hidden = spec.layers.length > 0 || state.busy;
-  const list = $("#layers");
-  list.replaceChildren(...spec.layers.map((l, i) => layerItem(l, i)));
   $("#specjson").value = JSON.stringify(spec, null, 1);
 }
 
-// One layer: a compact row (swatch, name, count, show/hide, delete); click
-// it for the details.
-function layerItem(l, i) {
-  const spec = state.spec;
-  const open = state.open.has(l.id);
-  const restyle = (fn) => (e) => { fn(e); renderMap(); renderPanel(); };
-  const stop = (e) => e.stopPropagation();
-  const colorIn = el("input", { type: "color", value: l.style.color, title: "colour", onclick: stop, onchange: restyle((e) => { Object.assign(l.style, { color: e.target.value, routeColors: false, byFrequency: false }); }) });
-  const sw = swatch(l);
-  sw.append(colorIn);
-  const status = state.status.get(l.id) || "";
-  const row = el("div", { class: "layer-row", onclick: () => { open ? state.open.delete(l.id) : state.open.add(l.id); renderPanel(); } },
-    sw,
-    el("span", { class: "name", title: `${l.label} → ${l.conceptName}` }, l.label),
-    isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: open for alternatives" }, "⚠") : null,
-    el("span", { class: "count" }, status.replace(/ features$/, "")),
-    el("button", { class: "icon", title: l.style.visible ? "hide" : "show", onclick: (e) => { stop(e); restyle(() => (l.style.visible = !l.style.visible))(e); } }, l.style.visible ? "👁" : "◌"),
-    el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); spec.layers.splice(i, 1); state.data.delete(l.id); state.open.delete(l.id); renderPanel(); renderMap(); } }, "✕"),
-  );
-  return el("div", { class: `layer${open ? " open" : ""}${l.style.visible ? "" : " hidden"}` }, row, open ? layerDetails(l, i) : null);
+function deleteLayer(l) {
+  const i = state.spec.layers.indexOf(l);
+  if (i < 0) return;
+  state.spec.layers.splice(i, 1);
+  state.data.delete(l.id);
+  if (state.editing === l.id) state.editing = null;
+  renderPanel();
+  renderMap();
 }
+
+const editLayer = (id) => { state.editing = state.editing === id ? null : id; renderPanel(); };
+
+// The editor for the layer clicked on the legend, beside the legend.
+function renderEditor() {
+  const box = $("#layeredit");
+  const i = state.spec.layers.findIndex((l) => l.id === state.editing);
+  if (i < 0) { box.hidden = true; box.replaceChildren(); return; }
+  const l = state.spec.layers[i];
+  // Don't rebuild under the user's cursor while they type in it.
+  if (!box.hidden && box.dataset.layer === l.id && box.contains(document.activeElement) && document.activeElement.matches("input[type=text], input:not([type]), input[type=number]")) return;
+  box.dataset.layer = l.id;
+  box.replaceChildren(
+    el("div", { class: "pop-head" },
+      swatch(l),
+      el("strong", { class: "name" }, l.label),
+      el("button", { class: "icon", title: "close (Esc)", onclick: () => editLayer(null) }, "✕")),
+    layerDetails(l, i),
+  );
+  box.hidden = false;
+  placeEditor();
+}
+
+// Beside the legend where there's room; docked at the bottom on narrow screens (CSS).
+function placeEditor() {
+  const box = $("#layeredit");
+  if (box.hidden) return;
+  const stage = $("#stage").getBoundingClientRect();
+  const leg = $("#legend").getBoundingClientRect();
+  const wide = stage.width - (leg.right - stage.left) > 330;
+  box.classList.toggle("docked", !wide);
+  box.style.left = wide ? `${leg.right - stage.left + 8}px` : "";
+  box.style.top = wide ? `${leg.top - stage.top}px` : "";
+}
+addEventListener("resize", placeEditor);
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.editing && !tagPopup.isOpen()) editLayer(null);
+});
+addEventListener("pointerdown", (e) => {
+  if (!state.editing) return;
+  if (e.target.closest("#layeredit, #legendrows, .choicebox")) return;
+  editLayer(null);
+});
 
 function layerDetails(l, i) {
   const spec = state.spec;
@@ -721,7 +752,9 @@ function layerDetails(l, i) {
   // `off`: a style that can't be on at the same time.
   const check = (label, key, title, off) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => { l.style[key] = e.target.checked; if (off && e.target.checked) l.style[off] = false; }) }), ` ${label}`);
   return el("div", { class: "layer-details" },
-    el("div", { class: "row" }, el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } })),
+    el("div", { class: "row" },
+      el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } }),
+      el("label", { class: "colour", title: "colour" }, el("input", { type: "color", value: l.style.color, onchange: upd((e) => Object.assign(l.style, { color: e.target.value, routeColors: false, byFrequency: false })) }))),
     el("div", { class: "row" }, conceptSel),
     isUnsure(l)
       ? el("div", { class: "unsure" },
@@ -729,7 +762,7 @@ function layerDetails(l, i) {
           el("ul", {}, l.match.reasons.map((r) => el("li", {}, r))),
           choicesFor(l))
       : null,
-    el("div", { class: "row" },
+    el("div", { class: "row wrap" },
       el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
       check("dashed", "dash"),
       check("fill", "fill"),
@@ -744,21 +777,41 @@ function layerDetails(l, i) {
       el("span", { class: "spacer" }),
       el("span", { class: "muted" }, state.status.get(l.id) || ""),
     ),
+    el("div", { class: "row" },
+      el("label", { title: "hide it for now; it stays on the legend, greyed out, and isn't exported" },
+        el("input", { type: "checkbox", checked: !l.style.visible, onchange: upd((e) => (l.style.visible = !e.target.checked)) }), " hidden"),
+      el("span", { class: "spacer" }),
+      el("button", { class: "small danger", onclick: () => deleteLayer(l) }, "Delete layer")),
     el("details", {}, el("summary", {}, "OSM query"), el("pre", {}, describeQuery(l, spec.bbox))),
   );
 }
 
-// ---------- legend ----------
-// Part of the map: the title and a row per visible layer.
+// Part of the map: the title and a row per layer (hidden ones greyed out);
+// click a row to edit the layer.
 function renderLegend() {
-  // Until named, the title follows the layers (also when deleted from the panel).
+  // Until named, the title follows the layers (also when deleted from the legend).
   if (!state.spec.titleSet) state.spec.title = state.spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
   const t = $("#title");
   if (document.activeElement !== t) t.value = state.spec.title === emptySpec().title ? "" : state.spec.title;
   const rows = [];
-  for (const l of state.spec.layers.filter((l) => l.style.visible)) {
-    rows.push(el("li", {}, swatch(l), l.label));
-    if (!l.style.byFrequency) continue;
+  const stop = (e) => e.stopPropagation();
+  for (const l of state.spec.layers) {
+    const status = state.status.get(l.id) || "";
+    const restyle = (fn) => (e) => { stop(e); fn(e); renderMap(); renderPanel(); };
+    rows.push(el("li", {
+      class: `layer${l.style.visible ? "" : " off"}${state.editing === l.id ? " editing" : ""}`,
+      title: `${l.label} → ${l.conceptName}: click to edit`,
+      onclick: () => editLayer(l.id),
+    },
+      swatch(l),
+      el("span", { class: "name" }, l.label),
+      isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: click for alternatives" }, "⚠") : null,
+      el("span", { class: "count" }, status.replace(/ features$/, "")),
+      el("span", { class: "tools" },
+        el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
+        el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),
+    ));
+    if (!l.style.byFrequency || !l.style.visible) continue;
     for (const c of freqClassesIn(state.data.get(l.id))) {
       const sw = el("span", { class: "swatch" });
       sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen })}</svg>`;
@@ -845,7 +898,7 @@ function newMap() {
   state.spec = { ...emptySpec(), places, bbox };
   state.data.clear();
   state.status.clear();
-  state.open.clear();
+  state.editing = null;
   state.chat = [];
   $("#log").replaceChildren();
   clearSession();

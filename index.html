@@ -40,11 +40,6 @@
       <div id="status" class="muted"></div>
     </section>
 
-    <section id="layerbox" aria-label="Layers">
-      <div class="section-head"><span class="label">Layers</span></div>
-      <div id="layers"></div>
-    </section>
-
     <details id="devtools">
       <summary>Developer</summary>
       <div class="row"><input id="addphrase" placeholder="Add layer: “libraries” or amenity=library" /><button id="addbtn">Add</button></div>
@@ -80,6 +75,8 @@
       </div>
       <ul id="legendrows"></ul>
     </div>
+    <!-- Click a layer on the legend to edit it here. -->
+    <div id="layeredit" class="layer-popover" role="dialog" aria-label="Edit layer" hidden></div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>
