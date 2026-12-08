@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery } from "./data.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
-import { boxPolygon, unionBox, clipToArea } from "./area.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -135,6 +135,8 @@ function renderMap() {
       paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
   }
+  // The scrim and the area's outline go over the layers just drawn.
+  for (const id of ["scrim", "area"]) if (map.getLayer(id)) map.moveLayer(id, labelsBefore);
   // Labels, above everything. Where labels collide, the layer with fewer of
   // them wins (a few riding names over hundreds of parks): MapLibre places
   // the topmost symbol layer first, so add those last.
@@ -304,13 +306,22 @@ function areaGeometry() {
   return places.length ? places.map((p) => state.outlines.get(p.osm) || boxPolygon(p.bbox)) : null;
 }
 
+const SCRIM_OPACITY = 0.6;
+
 function renderArea() {
   const spec = state.spec;
   const area = areaGeometry();
   const data = { type: "FeatureCollection", features: (area || []).map((geometry) => ({ type: "Feature", properties: {}, geometry })) };
-  if (map.getSource("area")) map.getSource("area").setData(data);
-  else if (mapLoaded) {
+  // A scrim over everything outside the area: what's there (the rest of a
+  // route, the next town) stays visible but recedes.
+  const outside = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outsideArea(area) }] : [] };
+  if (map.getSource("area")) {
+    map.getSource("area").setData(data);
+    map.getSource("outside").setData(outside);
+  } else if (mapLoaded) {
     map.addSource("area", { type: "geojson", data });
+    map.addSource("outside", { type: "geojson", data: outside });
+    map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY } }, labelsBefore);
     map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#333", "line-width": 1.5, "line-opacity": 0.6, "line-dasharray": [4, 2] } }, labelsBefore);
   }
   const chips = $("#areachips");
@@ -602,6 +613,8 @@ function exportSVG() {
     width: c.clientWidth,
     height: c.clientHeight,
     layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })),
+    area: areaGeometry(),
+    scrimOpacity: SCRIM_OPACITY,
   });
   download(`${slug()}.svg`, svg, "image/svg+xml");
 }

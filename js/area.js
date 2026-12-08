@@ -7,6 +7,15 @@ export function boxPolygon([w, s, e, n]) {
   return { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] };
 }
 
+/**
+ * Everything outside the area, as one Polygon: the world with the area's
+ * outlines as holes. Drawn over the map to dim what lies outside the area.
+ */
+export function outsideArea(area) {
+  const holes = area.flatMap((g) => (g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : []));
+  return { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...holes] };
+}
+
 /** Union of [w, s, e, n] boxes. */
 export function unionBox(boxes) {
   return boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);

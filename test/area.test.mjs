@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxPolygon, unionBox, inArea, featureInArea, clipToArea } from "../js/area.js";
+import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea } from "../js/area.js";
 
 const f = (geometry) => ({ type: "Feature", properties: {}, geometry });
 // The area: a 10×10 square with a 2×2 hole in the middle.
@@ -36,4 +36,13 @@ test("clipToArea keeps the collection's other fields", () => {
   const out = clipToArea(fc, area);
   assert.equal(out.x, 1);
   assert.equal(out.features.length, 1);
+});
+
+test("outsideArea is the world with the area's outlines cut out", () => {
+  const two = [boxPolygon([0, 0, 1, 1]), { type: "MultiPolygon", coordinates: [boxPolygon([2, 2, 3, 3]).coordinates, boxPolygon([4, 4, 5, 5]).coordinates] }];
+  const out = outsideArea(two);
+  assert.equal(out.coordinates.length, 4);
+  assert.ok(inArea([10, 10], [out]));
+  assert.ok(!inArea([0.5, 0.5], [out]));
+  assert.ok(!inArea([4.5, 4.5], [out]));
 });

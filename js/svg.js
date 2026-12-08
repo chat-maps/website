@@ -54,8 +54,9 @@ function geomPaths(g, P) {
 
 const escXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
-// layers: [{ id, label, style, geojson }]
-export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers }) {
+// layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
+// for the map view. Outside the area, a scrim dims the layers, as on screen.
+export function buildSVG({ title, bounds, width, height, background = "#f7f5f0", layers, area = null, scrimOpacity = 0.6 }) {
   const P = makeProjector(bounds, width, height);
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`,
@@ -78,6 +79,11 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
     if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
     for (const [x, y] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${color}" stroke="#fff" stroke-width="1"/>`);
     parts.push(`</g>`);
+  }
+  if (area) {
+    const outlines = area.map((g) => geomPaths(g, P).area || "").join("");
+    parts.push(`<path id="scrim" d="M0 0H${width}V${height}H0Z${outlines}" fill="${background}" fill-opacity="${scrimOpacity}" fill-rule="evenodd" stroke="none"/>`);
+    parts.push(`<path id="area" d="${outlines}" stroke="#333" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 2"/>`);
   }
   parts.push(`</g>`);
   parts.push(...svgLabels(layers, P, width, height));
