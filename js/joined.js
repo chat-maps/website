@@ -9,7 +9,7 @@ import { labelText } from "./labels.js";
 const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : null);
 
 /**
- * Sets _joined (a group key) and _pieces (how many OSM ways and relations)
+ * Sets _joined (" j1 ", or " j1 j2 " for a stretch shared by two) and _pieces (how many OSM ways and relations)
  * on the features of lines joined with others; clears them on the rest.
  * Parts of one way (cut at the area's outline) are always together. A route
  * relation with the same name whose line a piece shares a point with is the whole
@@ -17,6 +17,9 @@ const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type =
  * aren't joined with each other (a bus route's two directions stay apart).
  * @param {GeoJSON.FeatureCollection} fc
  */
+// Same name, and the same difficulty where both have one (a run's relation has none).
+const sameRun = (p, q) => labelText(p) === labelText(q) && (!p["piste:difficulty"] || !q["piste:difficulty"] || p["piste:difficulty"] === q["piste:difficulty"]);
+
 export function joinPieces(fc) {
   const feats = (fc?.features || []).filter((f) => lineParts(f.geometry) && labelText(f.properties));
   for (const f of fc?.features || []) if (f.properties) { delete f.properties._joined; delete f.properties._pieces; }
@@ -52,16 +55,57 @@ export function joinPieces(fc) {
       if (r !== undefined) union(i, r);
     }
   });
+  // A stretch two runs share is often a way of its own, unnamed: one whose
+  // ends both touch pieces of a run joins them and is part of it (of each
+  // run, if it's shared).
+  const at = new Map(); // point -> named lines through it
+  feats.forEach((f, i) => {
+    for (const l of lineParts(f.geometry)) for (const p of l) {
+      if (!at.has(pt(p))) at.set(pt(p), []);
+      at.get(pt(p)).push(i);
+    }
+  });
+  const bridges = new Map(); // way -> { parts (a way cut at the outline), ends }
+  for (const f of fc?.features || []) {
+    const parts = lineParts(f.geometry);
+    if (!parts || labelText(f.properties) || f.properties?.type === "route") continue;
+    const b = bridges.get(ref(f)) || { parts: [], ends: [] };
+    b.parts.push(f);
+    for (const l of parts) b.ends.push(pt(l[0]), pt(l.at(-1)));
+    bridges.set(ref(f), b);
+  }
+  const bridging = []; // [a named line it's part of, its parts]
+  for (const b of bridges.values()) {
+    // The way's own ends: the first and last over its parts (the others are
+    // where it was cut at the outline).
+    const [a, z] = [b.ends[0], b.ends.at(-1)].map((e) => at.get(e) || []);
+    for (const i of a) {
+      const j = z.find((j) => sameRun(feats[i].properties, feats[j].properties));
+      if (j === undefined) continue;
+      union(i, j);
+      bridging.push([i, b.parts]);
+    }
+  }
   const groups = new Map();
   feats.forEach((f, i) => {
     const g = find(i);
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(f);
   });
+  for (const [i, parts] of bridging) {
+    const members = groups.get(find(i));
+    for (const f of parts) if (!members.includes(f)) members.push(f);
+  }
+  const keys = new Map(); // feature -> its groups' keys
   for (const [g, members] of groups) {
     const ways = new Set(members.map(ref));
     if (ways.size < 2) continue;
-    for (const f of members) { f.properties._joined = `j${g}`; f.properties._pieces = ways.size; }
+    for (const f of members) {
+      keys.set(f, [...(keys.get(f) || []), `j${g}`]);
+      f.properties._pieces = Math.max(f.properties._pieces || 0, ways.size);
+    }
   }
+  // " j1 j2 ": a shared stretch is in each of its runs.
+  for (const [f, ks] of keys) f.properties._joined = ` ${ks.join(" ")} `;
   return fc;
 }

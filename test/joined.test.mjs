@@ -53,3 +53,22 @@ test("the popup says a piece is one of several", () => {
   assert.match(s.rows[0][1], /^4 /);
   assert.equal(summarize({ name: "x" }).rows.length, 0);
 });
+
+test("a stretch shared by runs, a way of its own without a name, joins each run's pieces (La Combe, Châtel)", () => {
+  const a = way(24898724, { "piste:name": "La Combe", "piste:difficulty": "intermediate" }, [0, 0], [1, 0]);
+  const shared = way(1173806308, { "piste:difficulty": "intermediate" }, [1, 0], [2, 0]);
+  const b = way(49802654, { "piste:name": "La Combe", "piste:difficulty": "intermediate" }, [2, 0], [3, 0]);
+  const other = way(5, { "piste:name": "Le Linga", "piste:difficulty": "intermediate" }, [0, 1], [1, 0]);
+  const other2 = way(6, { "piste:name": "Le Linga", "piste:difficulty": "intermediate" }, [2, 0], [3, 1]);
+  const spur = way(7, { "piste:difficulty": "easy" }, [3, 0], [9, 9]); // touches La Combe at one end only
+  const easy = way(8, { "piste:name": "La Combe", "piste:difficulty": "easy" }, [9, 9], [10, 10]);
+  joinPieces({ features: [a, shared, b, other, other2, spur, easy] });
+  const groups = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
+  assert.equal(groups(a).length, 1);
+  assert.deepEqual(groups(b), groups(a));
+  assert.equal(groups(shared).length, 2); // in La Combe and in Le Linga
+  assert.ok(groups(shared).includes(groups(a)[0]) && groups(shared).includes(groups(other)[0]));
+  assert.deepEqual(groups(spur), []);
+  assert.deepEqual(groups(easy), []);
+  assert.equal(a.properties._pieces, 3);
+});
