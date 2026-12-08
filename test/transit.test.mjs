@@ -5,7 +5,7 @@ import { matchRoute, annotateRoutes, freqClass, freqClassesIn } from "../js/tran
 import { layerFilter } from "../js/data.js";
 import { splitCSV, wait, parseCSV, feedList } from "../tools/build-transit.mjs";
 import { prepareCatalog } from "../js/catalog.js";
-import { emptySpec, applyActions } from "../js/spec.js";
+import { emptySpec, applyActions, withoutExcluded, routeStops, isStopLayer } from "../js/spec.js";
 import { parseRequest } from "../js/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
@@ -71,6 +71,33 @@ test("'add bus frequencies', 'transit frequency': routes shaded by frequency; 'h
   }
   const [a] = parseRequest(catalog, emptySpec(), "high frequency buses").actions;
   assert.ok(!a.byFrequency && /interval=<=15/.test(a.osm));
+});
+
+test("bus stops: only the stops of the routes on the map", () => {
+  // Phrases, for a map with routes and stops already, or stops still to add.
+  const withStops = () => { const s = emptySpec(); for (const t of ["frequent bus routes", "bus stops"]) applyActions(catalog, s, parseRequest(catalog, s, t), t); return s; };
+  for (const text of ["only show stops on these routes", "only the bus stops on the routes", "just stops for the frequent routes", "stops served by the routes", "bus stops along the routes shown"]) {
+    const spec = withStops();
+    const stops = spec.layers[1];
+    applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
+    assert.equal(spec.layers.length, 2, text);
+    assert.equal(stops.style.onRoutes, true, text);
+  }
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "bus routes"), "bus routes");
+  const text = "add bus stops on these routes";
+  applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
+  assert.deepEqual(spec.layers.map((l) => [l.tags.highway, !!l.style.onRoutes]), [[undefined, false], ["bus_stop", true]]);
+  // "route 7" is still one route.
+  assert.ok(!parseRequest(catalog, emptySpec(), "bus stops on route 7").actions.some((a) => a.onRoutes));
+  // The filter: a route's @stops (js/gob) say which stops to keep.
+  const route = { properties: { type: "route", "@stops": ["node/1", "node/3"] } };
+  const stop = (id) => ({ properties: { highway: "bus_stop", "@type": "node", "@id": id } });
+  const fc = { type: "FeatureCollection", features: [stop(1), stop(2), stop(3)] };
+  const shown = withoutExcluded(fc, [{ ref: "node/3" }], routeStops([{ features: [route] }]));
+  assert.deepEqual(shown.features.map((f) => f.properties["@id"]), [1]);
+  assert.equal(withoutExcluded(shown, []).features.length, 3); // all of them back
+  assert.ok(isStopLayer({ tags: { highway: "bus_stop" } }) && isStopLayer({ tags: { public_transport: ["platform", "station"] } }) && !isStopLayer({ tags: { leisure: "park" } }));
 });
 
 test("GTFS build helpers", () => {

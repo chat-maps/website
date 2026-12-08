@@ -210,6 +210,12 @@ test("live: Waterloo Region from the planet GOB", { skip: !process.env.GOB_LIVE,
   const names = civic.features.map((f) => f.properties.name);
   assert.ok(names.includes("Kitchener") && names.includes("Waterloo"), names.join(", "));
   for (const f of civic.features) assert.match(f.geometry.type, /Polygon/);
+  // Routes list their stops (platform members), for "only the routes' stops".
+  const routes = await gob.query({ bbox, filter: matchTags({ type: "route", route: "bus", network: "Grand River Transit" }, { types: ["relation"] }) });
+  const stops = await gob.query({ bbox, filter: matchTags({ highway: "bus_stop" }, { types: ["node"] }) });
+  const listed = new Set(routes.features.flatMap((f) => f.properties["@stops"] || []));
+  assert.ok(routes.features.filter((f) => f.properties["@stops"]?.length).length > routes.features.length * 0.9);
+  assert.ok(stops.features.filter((f) => listed.has(`node/${f.properties["@id"]}`)).length > stops.features.length * 0.8);
 });
 
 // ---- a whole (one-tile) archive in memory, for the store tests ----

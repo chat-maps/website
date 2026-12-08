@@ -36,6 +36,8 @@ const ORDINALS = { first: 0, second: 1, third: 2, fourth: 3 };
 const SAME = set("same match matching");
 // "by frequency": shade routes by how often they run (with "shade", "colour").
 const SHADE = set("shade shaded shading coloured colored colour color");
+// Words between "stops on" and "routes": "stops on the frequent bus routes".
+const ROUTE_WORDS = set("the these those shown visible displayed drawn my our current mapped selected frequent bus transit tram streetcar");
 
 function editDistance(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 3;
@@ -157,6 +159,20 @@ export function parseRequest(catalog, spec, text, places = []) {
   }
   if (byFreq) words.forEach((w, i) => !kind[i] && SHADE.has(w) && mark(i, 1, { freq: true }));
 
+  // "stops on these routes", "bus stops for the frequent routes", "stops
+  // served by the routes": only the stops of the routes on the map.
+  let onRoutes = false;
+  for (let i = 0; i < words.length; i++) {
+    const by = ["served", "used"].includes(words[i]) && words[i + 1] === "by" ? 2 : ["on", "for", "along", "serving", "of"].includes(words[i]) ? 1 : 0;
+    if (!by) continue;
+    let k = i + by;
+    while (k - i - by < 3 && ROUTE_WORDS.has(words[k])) k++;
+    if (!["routes", "lines"].includes(words[k]) || /^\d/.test(words[k + 1] || "") || !free(i, k + 1 - i)) continue;
+    if (["shown", "drawn", "displayed", "visible"].includes(words[k + 1])) k++; // "the routes shown"
+    mark(i, k + 1 - i, { onRoutes: true });
+    onRoutes = true;
+  }
+
   // Things: exact names and terms, then a layer's own label ("the boundaries"
   // for "municipal boundaries"), then misspellings.
   const things = [];
@@ -274,7 +290,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // on layers already there (remove or "hide", restyle), a thing the catalog
   // lists as an alternative to a layer's concept counts as that layer
   // ("hide the graveyards" for a cemeteries layer).
-  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0 || byFreq;
+  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0 || byFreq || onRoutes;
   things.sort((a, b) => a.i - b.i);
   const refs = [];
   const news = [];
@@ -331,10 +347,10 @@ export function parseRequest(catalog, spec, text, places = []) {
   } else {
     for (const t of news) {
       const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(byFreq ? { byFrequency: true } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(byFreq ? { byFrequency: true } : {}), ...(onRoutes ? { onRoutes: true } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
-    if ((paint.length || width || labelsOn !== null || byFreq) && !news.length && !styling.length) return null;
+    if ((paint.length || width || labelsOn !== null || byFreq || onRoutes) && !news.length && !styling.length) return null;
     // "parks blue and schools red": a colour goes to the layer named last before it.
     const colourFor = (l) => (mentions.length > 1 ? paint.find((c) => mentions.filter((m) => m.i < c.i).at(-1)?.l === l) : paint[0]);
     for (const l of styling) {
@@ -344,6 +360,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       if (labelsOn !== null) actions.push({ op: "labels", layer: id(l), on: labelsOn });
       if (labelSize) actions.push({ op: "labelSize", layer: id(l), size: labelSize });
       if (byFreq) actions.push({ op: "frequency", layer: id(l), on: true });
+      if (onRoutes) actions.push({ op: "onRoutes", layer: id(l), on: true });
       // Naming a layer switched off in the panel ("show the parks") shows it again.
       if (!l.style.visible && refs.includes(l)) actions.push({ op: "visible", layer: id(l), on: true });
     }

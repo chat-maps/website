@@ -50,7 +50,7 @@ export function toDoc(spec) {
       not: l.not?.length ? l.not : undefined,
       types: l.types,
       // Only what differs from the defaults (kept short for share links).
-      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize")),
+      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || (k === "onRoutes" && v === true))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
       // Hints, for the editor: what it was made from. Not needed to draw it.
       concept: l.conceptId || undefined,
@@ -95,7 +95,7 @@ export function fromDoc(input) {
     const style = { ...STYLE_DEFAULTS };
     if (typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color)) style.color = s.color;
     style.width = num(s.width, 0.5, 12) ?? style.width;
-    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "byFrequency"]) if (typeof s[k] === "boolean") style[k] = s[k];
+    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "byFrequency", "onRoutes"]) if (typeof s[k] === "boolean") style[k] = s[k];
     if (style.routeColors && style.byFrequency) style.routeColors = false; // can't be both
     const size = num(s.labelSize, 8, 32);
     if (size) style.labelSize = size;

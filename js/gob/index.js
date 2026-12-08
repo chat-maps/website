@@ -230,7 +230,7 @@ class Gob {
       relProgress();
       for (const { tip, rel } of matchedRelations) {
         signal?.throwIfAborted?.();
-        const { geometry, incomplete, clipped } = await relationGeometry(tip, rel, getTile);
+        const { geometry, incomplete, clipped, stops } = await relationGeometry(tip, rel, getTile);
         assembled++;
         relProgress();
         if (incomplete) stats.incompleteRelations++;
@@ -238,6 +238,7 @@ class Gob {
         const flags = {};
         if (incomplete) flags["@incomplete"] = true;
         if (clipped) flags["@clipped"] = true;
+        if (stops.length) flags["@stops"] = stops;
         out.push(toFeature(rel, geometry, flags));
       }
       stats.extraTiles = extra.size;
@@ -308,6 +309,7 @@ async function relationGeometry(tip, rel, getTile) {
   const inner = [];
   const lines = [];
   const points = [];
+  const stops = []; // a route's stops and platforms, "node/123"
   let incomplete = 0;
   let clipped = false;
   const visited = new Set([rel.id]);
@@ -340,6 +342,7 @@ async function relationGeometry(tip, rel, getTile) {
         incomplete++;
         continue;
       }
+      if (!asArea && /^(platform|stop)/.test(m.role || "") && member.type !== RELATION) stops.push(`${TYPE_NAMES[member.type]}/${member.id}`);
       if (member.type === WAY && member.coords) {
         const coords = wayCoords(member);
         if (asArea) (m.role === "inner" ? inner : outer).push(coords);
@@ -356,9 +359,9 @@ async function relationGeometry(tip, rel, getTile) {
 
   if (asArea) {
     const res = areaGeometry(outer, inner);
-    return { geometry: res.geometry, incomplete: incomplete + res.incomplete, clipped };
+    return { geometry: res.geometry, incomplete: incomplete + res.incomplete, clipped, stops };
   }
-  return { geometry: collectionGeometry(lines, points), incomplete, clipped };
+  return { geometry: collectionGeometry(lines, points), incomplete, clipped, stops };
 }
 
 function featureIntersects(f, box) {

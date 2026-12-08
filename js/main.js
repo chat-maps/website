@@ -9,7 +9,7 @@ import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInAre
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
-import { LABEL_SIZE, featureRef, withoutExcluded, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
+import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
@@ -119,6 +119,8 @@ const mapReady = new Promise((r) => map.on("load", () => r((mapLoaded = true))))
 let highlighted = null; // the hovered line, see highlight()
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
+  // Stops shown for the routes drawn: the routes may have changed.
+  for (const l of state.spec.layers) if (isStopLayer(l) && state.data.has(l.id)) refilter(l);
   const style = map.getStyle();
   for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
   for (const id of Object.keys(style.sources)) {
@@ -817,8 +819,10 @@ function setupAreaSearch() {
 // ---------- data ----------
 // Exclude a feature from its layer, or bring one back (ref null: all of them).
 // Undo-able; the loaded data is filtered again, nothing is read again.
+// A stops layer may show only the stops of the routes drawn (visible route layers).
 function refilter(l) {
-  const fc = withoutExcluded(state.data.get(l.id), l.exclude);
+  const routes = () => routeStops(state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible).map((r) => state.data.get(r.id)));
+  const fc = withoutExcluded(state.data.get(l.id), l.exclude, l.style.onRoutes && isStopLayer(l) ? routes() : null);
   state.data.set(l.id, fc);
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }
@@ -864,10 +868,9 @@ async function fetchLayers(ids) {
       };
       const t0 = performance.now();
       const { geojson: all, stats } = await fetchLayer(l, spec.bbox, { onProgress });
-      const geojson = withoutExcluded(area ? clipToArea(all, area) : all, l.exclude);
-      state.data.set(id, geojson);
-      const count = insideOnly(geojson).features.length;
-      state.status.set(id, `${count} features`);
+      state.data.set(id, area ? clipToArea(all, area) : all);
+      refilter(l);
+      const count = insideOnly(state.data.get(id)).features.length;
       logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
     } catch (err) {
       state.status.set(id, "error");
@@ -1138,6 +1141,7 @@ function layerDetails(l, i) {
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
+      isStopLayer(l) ? check("only the routes' stops", "onRoutes", "show only the stops of the routes on the map (from each route's stops in OpenStreetMap)") : null,
       l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)", "routeColors") : null,
     ),
     el("div", { class: "row" },

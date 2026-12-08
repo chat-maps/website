@@ -54,7 +54,9 @@ open it in a browser. Run tests with `npm test`.
   locally with `node tools/build-transit.mjs` (into `data/transit/`, which
   the app prefers when present). Routes match by number within their
   network; routes no feed has show as having no timetable data (OSM's
-  `interval` tags aren't used).
+  `interval` tags aren't used). A layer of stops can show only the stops of
+  the routes on the map ("only the bus stops on these routes"): the routes'
+  stop and platform members in OSM.
 - `img/`: the logo (`logo.svg`, a chat bubble with a map pin) and its PNG
   favicons; sketches of other ideas are in `design/`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour

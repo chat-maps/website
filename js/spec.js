@@ -29,11 +29,22 @@ export const featureRef = (props) => `${props["@type"]}/${props["@id"]}`;
  * name}], features clicked away: data bugs, odd ones out). The full set is
  * kept on the result as `_all`, to restore them from.
  */
-export function withoutExcluded(fc, exclude = []) {
+export function withoutExcluded(fc, exclude = [], only = null) {
   const all = fc._all || fc;
-  if (!exclude.length) return all;
+  if (!exclude.length && !only) return all;
   const out = new Set(exclude.map((e) => e.ref));
-  return { ...all, features: all.features.filter((f) => !out.has(featureRef(f.properties))), _all: all };
+  return { ...all, features: all.features.filter((f) => !out.has(featureRef(f.properties)) && (!only || only.has(featureRef(f.properties)))), _all: all };
+}
+
+// Layers of stops and platforms, which can show only the ones the map's routes stop at.
+const STOP_TAGS = { highway: ["bus_stop"], public_transport: ["platform", "stop_position"], railway: ["tram_stop", "halt", "station", "platform"] };
+export const isStopLayer = (l) => Object.entries(STOP_TAGS).some(([k, vs]) => [].concat(l.tags[k] ?? []).some((v) => vs.includes(v)));
+
+/** The stops ("node/123") of the routes in these feature collections (js/gob: a route's @stops). */
+export function routeStops(fcs) {
+  const out = new Set();
+  for (const fc of fcs) for (const f of fc?.features || []) for (const s of f.properties["@stops"] || []) out.add(s);
+  return out;
 }
 
 export function emptySpec() {
@@ -211,6 +222,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
     if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { byFrequency: true, routeColors: false });
+    if (a.onRoutes && isStopLayer(l)) l.style.onRoutes = true;
     spec.layers.push(l);
     touched.add(l.id);
     ch.refetch.add(l.id);
@@ -314,6 +326,17 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         else if (l && !!l.style.byFrequency !== a.on) {
           Object.assign(l.style, { byFrequency: a.on, routeColors: a.on ? false : l.style.routeColors });
           ch.notes.push(`${l.id}: ${a.on ? "shaded by frequency" : "not shaded by frequency"}`);
+          touched.add(l.id);
+        }
+        break;
+      }
+      case "onRoutes": {
+        // Only the stops the map's routes stop at.
+        const l = styled(a);
+        if (l && !isStopLayer(l)) ch.notes.push(`${l.id} isn't a layer of stops, so it can't show only the routes' stops`);
+        else if (l && !!l.style.onRoutes !== a.on) {
+          l.style.onRoutes = a.on;
+          ch.notes.push(`${l.id}: ${a.on ? "only stops on the map's routes" : "every stop"}`);
           touched.add(l.id);
         }
         break;

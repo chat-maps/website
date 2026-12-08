@@ -34,7 +34,8 @@ const fc = await gob.query({
   `{ key: "value" | ["a", "b"] | "*" }`.
 - Feature `id` is `"way/123"`. `properties` holds the OSM tags plus `@type`
   and `@id`. `@incomplete` marks a relation with members that could not be
-  resolved, and `@clipped` marks a route cut to the loaded tiles.
+  resolved, and `@clipped` marks a route cut to the loaded tiles. A route's
+  `@stops` lists its stop and platform members that were loaded (`"node/123"`).
 - Geometry:
   - nodes become Points
   - ways become LineStrings, or Polygons when GeoDesk classes them as areas

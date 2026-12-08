@@ -62,6 +62,15 @@ test("a layer's left-out tags (trails: not the sidewalks) are kept; broken value
   assert.equal(toDoc(fromDoc({ v: 1, layers: [{ id: "L1", tags: { shop: "bakery" } }] })).layers[0].not, undefined);
 });
 
+test("a stops layer showing only the routes' stops is saved as such; off isn't written", () => {
+  const spec = fromDoc({ v: 1, layers: [{ id: "L1", tags: { highway: "bus_stop" }, style: { onRoutes: true } }, { id: "L2", tags: { highway: "bus_stop" }, style: { onRoutes: "yes" } }] });
+  assert.equal(spec.layers[0].style.onRoutes, true);
+  assert.equal(spec.layers[1].style.onRoutes, undefined);
+  assert.equal(toDoc(spec).layers[0].style.onRoutes, true);
+  spec.layers[0].style.onRoutes = false;
+  assert.equal(toDoc(spec).layers[0].style.onRoutes, undefined);
+});
+
 test("a map from a newer app is refused with a reason; not a map is refused", () => {
   assert.throws(() => fromDoc({ v: DOC_VERSION + 1, layers: [] }), /newer version/);
   assert.throws(() => fromDoc({ layers: [] }), /not a saved map/);
