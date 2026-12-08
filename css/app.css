@@ -127,6 +127,7 @@ details > .row, details > details { margin-top: 6px; }
 .fi-kind { color: var(--muted); font-size: 11.5px; margin-bottom: 3px; }
 .tagpop .fi-rows { margin: 3px 0 2px; }
 .tagpop .fi-rows th, .tagpop .fi-rows td { font-family: inherit; font-size: 12px; }
+.tagpop .fi-rows th.derived { font-style: italic; cursor: help; }
 .fi-tags { margin-top: 4px; }
 .fi-tags summary { font-size: 11px; }
 .fi-tags summary a { margin-left: 4px; }

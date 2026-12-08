@@ -101,11 +101,27 @@ const ROWS = [
   ["wikipedia", (p) => p.wikipedia && wikiLink(p.wikipedia)],
 ];
 
+// Rows that aren't one OSM tag under its own name: where they come from,
+// shown on hover; the popup sets their label in italics.
+const DERIVED = {
+  route: "from the from, via and to tags",
+  every: "from GTFS timetables, not OpenStreetMap",
+  weekdays: "first and last departures, from GTFS timetables, not OpenStreetMap",
+  address: "from the addr:* tags",
+  hours: "opening_hours",
+  website: (p) => !p.website && "contact:website",
+  phone: (p) => !p.phone && "contact:phone",
+  routes: "route_ref",
+  "speed limit": "maxspeed",
+  cycleway: (p) => !p.cycleway && "cycleway:both, cycleway:right or cycleway:left",
+  level: "isced:level",
+};
+
 /**
  * A feature's popup parts.
  * @param {object} props  OSM tags, plus @type/@id and our own fields
  * @param {{catalog?: object}} [opts]
- * @returns {{title: string|null, kind: string|null, rows: [string, string][], tags: [string, string][], osm: {type, id}|null}}
+ * @returns {{title: string|null, kind: string|null, rows: [label: string, html: string, from?: string][], tags: [string, string][], osm: {type, id}|null}}
  */
 export function summarize(props, { catalog } = {}) {
   const { "@type": type, "@id": id, ...rest } = props;
@@ -115,7 +131,9 @@ export function summarize(props, { catalog } = {}) {
   const rows = [];
   for (const [label, fn] of ROWS) {
     const v = fn(p, title);
-    if (v) rows.push([label, v]);
+    if (!v) continue;
+    const from = typeof DERIVED[label] === "function" ? DERIVED[label](p) : DERIVED[label];
+    rows.push(from ? [label, v, from] : [label, v]);
   }
   const tags = Object.entries(p).filter(([k]) => !k.startsWith("timetable: ")).sort(([a], [b]) => a.localeCompare(b));
   return { title, kind, rows, tags, osm: type && id ? { type, id } : null };
@@ -125,7 +143,7 @@ export function summarize(props, { catalog } = {}) {
 export function summaryHTML(s, { head = "", openTags = false } = {}) {
   const title = s.title || s.kind || "Unnamed feature";
   const kind = s.title && s.kind && s.kind !== s.title ? `<div class="fi-kind">${esc(s.kind)}</div>` : "";
-  const rows = s.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join("");
+  const rows = s.rows.map(([k, v, from]) => `<tr><th${from ? ` class="derived" title="${esc(from)}"` : ""}>${esc(k)}</th><td>${v}</td></tr>`).join("");
   const osm = s.osm ? link(`https://www.openstreetmap.org/${s.osm.type}/${s.osm.id}`, `${s.osm.type} ${s.osm.id}`) : "";
   const tags = s.tags.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
   return `${head ? `<div class="fi-layer">${head}</div>` : ""}<div class="fi-title">${esc(title)}</div>${kind}`

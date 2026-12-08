@@ -33,7 +33,13 @@ test("summary rows: the useful tags first; all tags kept", () => {
   assert.deepEqual(s.osm, { type: "node", id: 5 });
   // A night bus: no waits to show; times past midnight as clock times.
   const night = summarize({ type: "route", "timetable: every": "peak – · midday – · evening –", "timetable: weekdays": "24:00–26:10" });
-  assert.deepEqual(night.rows, [["weekdays", "00:00–02:10"]]);
+  assert.deepEqual(night.rows.map((r) => r.slice(0, 2)), [["weekdays", "00:00–02:10"]]);
+  // Rows that aren't a tag of that name say where they come from.
+  assert.match(night.rows[0][2], /GTFS/);
+  assert.equal(s.rows[0].length, 3); // address
+  assert.equal(summarize({ surface: "asphalt" }).rows[0].length, 2);
+  assert.equal(summarize({ website: "https://a.ca" }).rows[0].length, 2);
+  assert.equal(summarize({ "contact:website": "https://a.ca" }).rows[0][2], "contact:website");
   // Script in a website isn't a link.
   assert.doesNotMatch(summarize({ website: "javascript:alert(1)" }).rows[0][1], /href/);
 });
