@@ -126,7 +126,7 @@ function textWidth(text, size, bold, perChar) {
   return measureCtx.measureText(text).width;
 }
 
-function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], x = 12) {
+function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at = () => [12, 12]) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
     rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
@@ -141,7 +141,8 @@ function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], x 
   // Text starts 12 px in (labels 38, past their swatch) and gets 12 px after.
   const w = Math.max(24 + textWidth(title, 16, true, 9.5), 24 + textWidth(subtitle, 12, false, 6.6), ...rows.map((r) => 50 + r.x + textWidth(r.label, 13, false, 7.2)));
   const h = 34 + sub + rows.length * ROW;
-  const out = [`<g id="legend" font-family="sans-serif" transform="translate(${typeof x === "function" ? Math.round(x(w)) : x} 12)">`,
+  const [lx, ly] = at(w, h).map(Math.round);
+  const out = [`<g id="legend" font-family="sans-serif" transform="translate(${lx} ${ly})">`,
     `<rect width="${Math.round(w)}" height="${h}" rx="9" fill="#fff" fill-opacity="0.94" stroke="#ddd"/>`,
     `<text x="12" y="23" font-size="16" font-weight="700" fill="#222">${escXml(title)}</text>`];
   if (subtitle) out.push(`<text x="12" y="${23 + sub}" font-size="12" fill="#6b6b68">${escXml(subtitle)}</text>`);
@@ -162,7 +163,7 @@ export function legendSize({ title, subtitle = "", layers, pins = [] }) {
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendRight = false, credit = "© OpenStreetMap contributors", only = null }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", only = null }) {
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -215,11 +216,27 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   const featuresEnd = parts.length; // the features end, the labels, pins and legend begin
   parts.push(...svgLabels(layers, P, width, height));
   parts.push(...pinsSVG(pins, P));
-  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins, legendRight ? (w) => width - w - 12 : 12));
   // Credits, bottom right: OSM, then the timetables behind the routes shown,
   // wrapped to fit (about 5.5 px a character at this size).
+  const credits = creditLines(credit, all, width);
+  // The legend in a corner (tl, tr, bl, br), 12 px in; at bottom right, above the credits.
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins, (w, h) => [legendCorner[1] === "r" ? width - w - 12 : 12, legendCorner[0] === "b" ? height - h - 12 - (legendCorner[1] === "r" ? creditsHeight(credits) : 0) : 12]));
+  credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escXml(c)}</text>`));
+  parts.push(`</svg>`);
+  // Either half alone, to draw something between them (the PNG export puts
+  // the basemap's labels there): "features", or the "overlay" over them.
+  if (only === "features") return [...parts.slice(0, featuresEnd), `</svg>`].join("\n");
+  if (only === "overlay") return [...parts.slice(0, 3), ...parts.slice(featuresEnd)].join("\n");
+  return parts.join("\n");
+}
+
+/** The height the credits take at the bottom right, for keeping clear of them. */
+export const creditsHeight = (lines) => lines.length * 12 + 4;
+
+/** The credit lines: `credit`, then the timetables behind the routes shown, wrapped to `width`. */
+export function creditLines(credit, layers, width) {
   const credits = [credit];
-  const feeds = timetableCredits(all).map((c) => c.name);
+  const feeds = timetableCredits(layers).map((c) => c.name);
   if (feeds.length) {
     const max = Math.max(30, Math.floor((width - 12) / 5.5));
     let line = "Timetables: ";
@@ -230,13 +247,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     }
     credits.push(line);
   }
-  credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escXml(c)}</text>`));
-  parts.push(`</svg>`);
-  // Either half alone, to draw something between them (the PNG export puts
-  // the basemap's labels there): "features", or the "overlay" over them.
-  if (only === "features") return [...parts.slice(0, featuresEnd), `</svg>`].join("\n");
-  if (only === "overlay") return [...parts.slice(0, 3), ...parts.slice(featuresEnd)].join("\n");
-  return parts.join("\n");
+  return credits;
 }
 
 // Labels, horizontal, beside points and centred on areas and lines. Like the

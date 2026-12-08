@@ -36,3 +36,13 @@ test("the SVG can be drawn in two halves, the features and the overlay (for the 
   assert.doesNotMatch(overlay, /clip-path="url\(#view\)"/); // no features
   for (const svg of [features, overlay]) assert.match(svg, /^<svg[^]*<\/svg>$/);
 });
+
+test("the legend goes in the corner asked for; at bottom right, above the credits", () => {
+  const layer = { id: "L1", label: "parks", style: { color: "#16a34a", width: 2, visible: true, fill: true, labels: false }, geojson: { type: "FeatureCollection", features: [sq(-0.5, -0.5, 1, 1)] } };
+  const at = (legendCorner) => buildSVG({ title: "T", bounds: [-1, -1, 1, 1], width: 400, height: 300, layers: [layer], legendCorner }).match(/id="legend"[^>]*translate\(([\d.-]+) ([\d.-]+)\)/).slice(1).map(Number);
+  const [x, y] = at("tl");
+  assert.deepEqual([x, y], [12, 12]);
+  const [xr] = at("tr"), [, yb] = at("bl"), [, ybr] = at("br");
+  assert.ok(xr > 200 && yb > 200);
+  assert.ok(ybr < yb); // clear of the credits
+});

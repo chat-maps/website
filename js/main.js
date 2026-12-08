@@ -5,7 +5,7 @@ import { summarize, summaryHTML, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo } from "./parse.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea, inArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
 import { sideBySide } from "./bundle.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
@@ -13,7 +13,7 @@ import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, empty
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
-import { buildSVG, legendSize, swatchSVG, layerKind, swatchColors } from "./svg.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors } from "./svg.js";
 import { FREQ_CLASSES, freqClassesIn, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
@@ -1267,16 +1267,17 @@ const pictureLayers = () => state.spec.layers.map((l) => ({ ...l, geojson: state
 /**
  * Which part of the view the exported picture shows, in CSS px of the map:
  * all of it, or with places, their area plus a margin, widened where the
- * view has room to put the legend beside the area (legendRight: on the
- * right) rather than over it. Its bounds are the lng/lat box of that part.
+ * view has room to put the legend beside the area (legendCorner "tr" or
+ * "tl") rather than over it. Its bounds are the lng/lat box of that part.
  */
 function pictureFrame() {
   const c = map.getContainer();
   const W = c.clientWidth, H = c.clientHeight;
-  const frame = (x0, y0, x1, y1, legendRight = false) => {
+  const frame = (x0, y0, x1, y1, legendCorner = null) => {
     const sw = map.unproject([x0, y1]), ne = map.unproject([x1, y0]);
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, bounds: [sw.lng, sw.lat, ne.lng, ne.lat], legendRight };
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, bounds: [sw.lng, sw.lat, ne.lng, ne.lat], legendCorner, legend: L };
   };
+  const L = legendSize({ title: pictureTitle(), subtitle: pictureSubtitle(), layers: pictureLayers().filter((l) => l.style.visible), pins: state.spec.pins });
   const area = areaGeometry();
   if (!area || map.getBearing() || map.getPitch()) return frame(0, 0, W, H);
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
@@ -1298,13 +1299,44 @@ function pictureFrame() {
   let x1 = Math.min(W, Math.ceil(bx1 + PAD)), y1 = Math.min(H, Math.ceil(by1 + PAD));
   if (x1 - x0 < 100 || y1 - y0 < 100) return frame(0, 0, W, H);
   // Room for the legend beside the area, on whichever side has more.
-  const L = legendSize({ title: pictureTitle(), subtitle: pictureSubtitle(), layers: pictureLayers().filter((l) => l.style.visible), pins: state.spec.pins });
   const right = W - x1 >= x0;
-  let legendRight = false;
-  if (right && W - x1 >= L.w) (x1 += L.w), (legendRight = true);
-  else if (!right && x0 >= L.w) x0 -= L.w;
+  let corner = null;
+  if (right && W - x1 >= L.w) (x1 += L.w), (corner = "tr");
+  else if (!right && x0 >= L.w) (x0 -= L.w), (corner = "tl");
   if (y1 - y0 < L.h) y1 = Math.min(H, y0 + L.h);
-  return frame(x0, y0, x1, y1, legendRight);
+  return frame(x0, y0, x1, y1, corner);
+}
+
+/**
+ * The frame's corner where the legend covers least: of our features drawn
+ * (`features`, the picture's features alone, on transparent), pins, and the
+ * area (better over the greyed outside than in it).
+ */
+function emptiestCorner(features, f) {
+  const k = 4; // look at a quarter-size copy
+  const cw = Math.max(1, Math.round(f.w / k)), ch = Math.max(1, Math.round(f.h / k));
+  const ctx = el("canvas", { width: cw, height: ch }).getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(features, 0, 0, cw, ch);
+  const px = ctx.getImageData(0, 0, cw, ch).data;
+  const area = areaGeometry();
+  const credits = creditsHeight(creditLines("", pictureLayers(), f.w));
+  const pins = state.spec.pins.map((p) => map.project([p.lng, p.lat])).map((pt) => [pt.x - f.x, pt.y - f.y]);
+  const score = (corner) => {
+    const x0 = corner[1] === "r" ? f.w - f.legend.w : 0;
+    const y0 = corner[0] === "b" ? f.h - f.legend.h - (corner[1] === "r" ? credits : 0) : 0;
+    const [x1, y1] = [x0 + f.legend.w, y0 + f.legend.h];
+    let ink = 0, n = 0;
+    for (let y = Math.max(0, Math.floor(y0 / k)); y < Math.min(ch, y1 / k); y++)
+      for (let x = Math.max(0, Math.floor(x0 / k)); x < Math.min(cw, x1 / k); x++, n++) if (px[(y * cw + x) * 4 + 3] > 24) ink++;
+    let inside = 0, samples = 0;
+    if (area) for (let i = 0.5; i < 10; i++) for (let j = 0.5; j < 6; j++, samples++) {
+      const ll = map.unproject([f.x + x0 + ((x1 - x0) * i) / 10, f.y + y0 + ((y1 - y0) * j) / 6]);
+      if (inArea([ll.lng, ll.lat], area)) inside++;
+    }
+    const pinsIn = pins.filter(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1).length;
+    return (n ? ink / n : 0) * 4 + (samples ? inside / samples : 0) + pinsIn;
+  };
+  return ["tl", "tr", "bl", "br"].map((c) => [c, score(c)]).sort((a, b) => a[1] - b[1])[0][0];
 }
 
 // The map's layers, legend, pins and credits as SVG, at the map's size.
@@ -1367,7 +1399,7 @@ async function exportPNG() {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const f = pictureFrame();
   // The scrim and area outline come with the basemap's ground.
-  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", bounds: f.bounds, width: f.w, height: f.h, legendRight: f.legendRight };
+  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", bounds: f.bounds, width: f.w, height: f.h };
   const svgImage = async (only) => {
     const url = URL.createObjectURL(new Blob([currentSVG({ ...opts, only })], { type: "image/svg+xml" }));
     try { return await loadImage(url); } finally { URL.revokeObjectURL(url); }
@@ -1382,6 +1414,7 @@ async function exportPNG() {
     step(0.55, "drawing the basemap's labels…");
     const labels = await loadImage(await basemapSnapshot(scale, true));
     step(0.85, "putting it together…");
+    opts.legendCorner = f.legendCorner || emptiestCorner(features, f);
     const overlay = await svgImage("overlay");
     const canvas = document.createElement("canvas");
     canvas.width = f.w * scale;
