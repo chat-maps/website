@@ -189,7 +189,8 @@ function renderMap() {
     const offset = bundled ? { "line-offset": byZoom((f) => ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f]) } : {};
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
-    const inside = ["!=", ["get", "_outside"], true];
+    // (Nor a run's route where its pieces draw it: js/pistes.js markCoveredRoutes.)
+    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_covered"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // Areas behind lines (ski runs' areas): filled only (js/labels.js backdropAreas).
     const backdrop = backdropAreas(raw);
@@ -197,7 +198,7 @@ function renderMap() {
     // neither, just their labels (and no dots for the small ones).
     const noBorder = backdrop || l.style.outline === false;
     map.addLayer({
-      id: `u:${l.id}:outside`, type: "line", source: src, filter: ["==", ["get", "_outside"], true],
+      id: `u:${l.id}:outside`, type: "line", source: src, filter: ["all", ["==", ["get", "_outside"], true], ["!=", ["get", "_covered"], true]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": OUTSIDE_COLOR, "line-width": byZoom((f) => Math.max(1, width * f * 0.6)) },
     }, labelsBefore);

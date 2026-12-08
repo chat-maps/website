@@ -195,7 +195,9 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     const { color, dash, fill } = l.style;
     const w = Math.round(l.style.width * scale * 100) / 100;
     let area = "", line = "", pts = [];
-    for (const f of l.geojson.features) {
+    // (Not a run's route where its pieces draw it: js/pistes.js markCoveredRoutes. Its name still labels.)
+    const drawn = l.geojson.features.filter((f) => !f.properties?._covered);
+    for (const f of drawn) {
       const r = geomPaths(f.geometry, P);
       const own = l.style.routeColors ? ownColor(f.properties) : "";
       area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, own]));
@@ -207,7 +209,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     for (const m of marks) pts.push([...P(m.geometry.coordinates), l.style.routeColors ? m.properties._colour || "" : ""]);
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
-    const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
+    const beyond = l.outside.features.filter((f) => !f.properties?._covered).map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
     // Areas behind lines (ski runs' areas, js/labels.js): filled only, if at all.
     const backdrop = backdropAreas(l.geojson);
@@ -217,7 +219,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       // (not drawn)
     } else if (area && l.style.routeColors) {
       // Ski runs' areas in their difficulty's colour: one path per feature.
-      for (const f of l.geojson.features) {
+      for (const f of drawn) {
         const d = geomPaths(f.geometry, P).area;
         const c = ownColor(f.properties) || color;
         if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(c)}/>`);
@@ -226,7 +228,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     if (line && (l.style.routeColors || l.style.byFrequency)) {
       // Each route in its own colour, or its frequency's (the most frequent
       // on top): one path per feature.
-      const fs = l.style.byFrequency ? [...l.geojson.features].sort((a, b) => freqRank(b.properties) - freqRank(a.properties)) : l.geojson.features;
+      const fs = l.style.byFrequency ? [...drawn].sort((a, b) => freqRank(b.properties) - freqRank(a.properties)) : drawn;
       for (const f of fs) {
         const d = geomPaths(f.geometry, P).line;
         const c = l.style.byFrequency ? freqColor(f.properties) : ownColor(f.properties) || color;
@@ -238,7 +240,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     if (l.style.arrows && (zoom === null || zoom >= ARROWS_FROM)) {
       const k = Math.max(0.6, w / 3);
       const chevron = [[-5.5, -7], [5.5, 0], [-5.5, 7], [-2, 0]].map(([x, y]) => `${Math.round(x * k * 10) / 10},${Math.round(y * k * 10) / 10}`).join(" ");
-      for (const f of l.geojson.features) {
+      for (const f of drawn) {
         const g = f.geometry;
         const dir = f.properties?._dir;
         if (!dir || !g || !/LineString/.test(g.type)) continue;

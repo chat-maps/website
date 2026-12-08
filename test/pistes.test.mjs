@@ -29,9 +29,9 @@ test("runs get their difficulty's colour, drawn and on the legend; a run's own O
   const fc = { type: "FeatureCollection", features: [run({ "piste:difficulty": "advanced" }), run({ "piste:difficulty": "easy" }), run({}), run({ "piste:difficulty": "easy", colour: "#ff00ff" })] };
   annotatePistes(fc.features, [6.8, 46.2, 6.9, 46.3]);
   assert.equal(ownColor(fc.features[1].properties), "#2563eb");
-  assert.equal(ownColor(fc.features[2].properties), "");
+  assert.equal(ownColor(fc.features[2].properties), "#78716c"); // no difficulty: grey, not the layer's colour
   assert.equal(ownColor(fc.features[3].properties), "#ff00ff");
-  assert.deepEqual(difficultiesIn(fc).map((d) => d.label), ["Easy", "Advanced"]);
+  assert.deepEqual(difficultiesIn(fc).map((d) => d.label), ["Easy", "Advanced", "Not given"]);
   const layer = { id: "L1", label: "Ski runs", geojson: fc, style: { color: "#999999", width: 2, dash: false, fill: true, visible: true, labels: false, routeColors: true } };
   const svg = buildSVG({ title: "t", bounds: [6.8, 46.2, 6.9, 46.3], width: 500, height: 500, layers: [layer], legend: true });
   assert.ok(svg.includes('stroke="#2563eb"') && svg.includes('stroke="#111111"'));
@@ -74,4 +74,22 @@ test("a run's area label and its dot when small are in the run's colour, not the
   const svg = buildSVG({ title: "t", bounds: [6.8, 46.2, 6.9, 46.3], width: 500, height: 500,
     layers: [{ id: "L1", label: "Ski runs", geojson: fc, style: { color: "#dc2626", width: 2, dash: false, fill: true, visible: true, labels: true, routeColors: true } }] });
   assert.match(svg.match(/<circle[^>]*>/)[0], /fill="#16a34a"/); // the dot (the legend's swatch comes after)
+});
+
+test("a run mapped twice, as its pieces and as a route over them, is drawn as the pieces: the route isn't, nor its arrows", () => {
+  const a = [6.83, 46.26], b = [6.84, 46.27], c = [6.85, 46.28], d = [6.86, 46.29];
+  const pieces = [run({ "@type": "way", "@id": 1, "piste:difficulty": "novice", _dir: 1 }, [a, b]), run({ "@type": "way", "@id": 2, "piste:difficulty": "easy", _dir: 1 }, [b, c])];
+  const route = run({ "@type": "relation", "@id": 9, type: "route", route: "piste", name: "Les Favières", _dir: 1 }, [a, b, c]);
+  const alone = run({ "@type": "relation", "@id": 10, type: "route", route: "piste", name: "Seule" }, [c, d]); // its pieces not mapped as runs
+  const fc = { type: "FeatureCollection", features: [route, ...pieces, alone] };
+  annotatePistes(fc.features, [6.8, 46.2, 6.9, 46.3]);
+  assert.equal(route.properties._covered, true);
+  assert.equal(alone.properties._covered, undefined);
+  const layer = { id: "L1", label: "Ski runs", geojson: fc, outside: { features: [] }, style: { color: "#dc2626", width: 2, visible: true, routeColors: true, arrows: true } };
+  const svg = buildSVG({ bounds: [6.82, 46.25, 6.87, 46.3], width: 500, height: 500, layers: [layer], legend: false });
+  const strokes = [...svg.matchAll(/<path d="[^"]*" stroke="(#[0-9a-f]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(strokes.sort(), ["#16a34a", "#2563eb", "#78716c"]); // the pieces, and the route drawn alone (grey); not the doubled route
+  const arrows = new Set([...svg.matchAll(/<polygon [^>]*fill="(#[0-9a-f]+)"/g)].map((m) => m[1]));
+  assert.ok(arrows.size > 0);
+  assert.deepEqual([...arrows].filter((c) => !["#16a34a", "#2563eb"].includes(c)), [], "arrows only in the pieces' colours");
 });
