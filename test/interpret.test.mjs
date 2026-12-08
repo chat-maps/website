@@ -63,26 +63,35 @@ test("things already on the map, in another place, move the map there (parks in 
   assert.deepEqual(spec.layers.map((l) => l.label), ["parks"]);
 });
 
-test("trails: paths, named footways and trails for walkers, without sidewalks, crossings, unnamed walkways or bike lanes", async () => {
+test("trails: named ones for walkers (Iron Horse, Walter Bean), not sidewalks, crossings or bike lanes", async () => {
   const { spec } = await chat("trails");
   const [l] = spec.layers;
-  assert.deepEqual(l.tags.highway, ["path", "footway", "cycleway", "bridleway", "track"]);
+  assert.equal(l.conceptName, "Trails");
+  assert.deepEqual(l.tags, { highway: ["path", "footway", "cycleway", "bridleway", "track"] });
   const keep = layerFilter(l);
   const way = (tags) => keep(tags, "way", 1);
-  assert.ok(way({ highway: "footway", name: "Waterloo Spur Line Trail" }));
-  assert.ok(!way({ highway: "footway" })); // a walkway to a door, across a plaza
-  assert.ok(!way({ highway: "footway", surface: "asphalt" }));
   assert.ok(way({ highway: "cycleway", name: "Iron Horse Trail", foot: "designated" }));
-  // Cycleways only as named trails open to walkers: not bike lanes, nor paths beside roads.
-  assert.ok(!way({ highway: "cycleway", name: "Iron Horse Trail" }));
-  assert.ok(!way({ highway: "cycleway", foot: "designated" }));
-  assert.ok(!way({ highway: "cycleway", name: "King Street North", foot: "no" }));
-  assert.ok(way({ highway: "path" }));
-  assert.ok(!way({ highway: "footway", footway: "sidewalk" }));
-  assert.ok(!way({ highway: "footway", footway: "crossing" }));
-  assert.ok(!way({ highway: "cycleway", cycleway: "crossing" }));
-  assert.ok(!way({ highway: "residential" }));
-  assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not unnamed footway\|unnamed cycleway\|cycleway without foot\|…\)$/);
+  assert.ok(way({ highway: "path", name: "Walter Bean Grand River Trail" }));
+  assert.ok(way({ highway: "footway", name: "Waterloo Spur Line Trail" }));
+  assert.ok(!way({ highway: "path" })); // unnamed: a path through a park, a shortcut
+  assert.ok(!way({ highway: "footway" })); // a walkway to a door, across a plaza
+  assert.ok(!way({ highway: "cycleway", name: "Iron Horse Trail" })); // not said to be for walkers
+  assert.ok(!way({ highway: "cycleway", name: "King Street North", foot: "no" })); // a bike lane
+  assert.ok(!way({ highway: "footway", footway: "sidewalk", name: "King Street" }));
+  assert.ok(!way({ highway: "footway", footway: "crossing", name: "Iron Horse Trail" }));
+  assert.ok(!way({ highway: "residential", name: "Laurel Trail" }));
+  assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not unnamed\|sidewalk\|crossing\|…\)$/);
+});
+
+test("paths: every path, named or not, but not sidewalks or crossings", async () => {
+  for (const text of ["paths", "footpaths"]) {
+    const { spec } = await chat(text);
+    const [l] = spec.layers;
+    assert.equal(l.conceptName, "Paths and footpaths", text);
+    const way = (tags) => layerFilter(l)(tags, "way", 1);
+    assert.ok(way({ highway: "path" }) && way({ highway: "footway" }) && way({ highway: "cycleway" }));
+    assert.ok(!way({ highway: "footway", footway: "sidewalk" }) && !way({ highway: "footway", footway: "crossing" }));
+  }
 });
 
 test("colours as hex codes: “make them #ffff00”, “parks #0f0”", async () => {

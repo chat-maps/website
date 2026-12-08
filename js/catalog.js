@@ -76,15 +76,19 @@ export function parseTagGuess(str) {
 function describePattern(p) {
   const absent = Object.keys(p).filter((k) => p[k] === null);
   const vals = Object.values(p).filter((v) => v !== null).flat();
-  if (!absent.length) return vals;
+  if (!absent.length) return Object.keys(p).length === 1 ? vals : Object.entries(p).map(([k, v]) => (k === "highway" ? v : `${k}=${[].concat(v).join("|")}`)).join(" ");
+  if (!vals.length) return absent.map((k) => (k === "name" ? "unnamed" : `no ${k}`)).join(" ");
   return absent.length === 1 && absent[0] === "name" ? `unnamed ${vals.join("|")}` : `${vals.join("|")} without ${absent.join(", ")}`;
 }
 
 // {highway:["motorway","trunk",...], name:"*"} -> "highway=motorway|trunk|primary|… name";
-// with `not` ([{highway:"footway", name:null}, {footway:["sidewalk","crossing"]}]),
-// "… not unnamed footway|sidewalk|crossing".
+// with `not` ([{footway:["sidewalk","crossing"]}, {highway:"footway", name:null}]),
+// "… not sidewalk|crossing|unnamed footway".
 export function formatTags(tags, maxValues = 3, not = null) {
-  const left = [...new Set((not || []).map(describePattern).sort((a, b) => b.includes(" ") - a.includes(" ")).flat())];
+  // "unnamed" first, then plain values ("sidewalk|crossing"), then patterns in words.
+  const described = (not || []).map(describePattern);
+  const words = described.filter((d) => !Array.isArray(d));
+  const left = [...new Set([...words.filter((d) => !d.includes(" ")), ...described.filter(Array.isArray).flat(), ...words.filter((d) => d.includes(" "))])];
   const but = left.length ? ` not ${left.slice(0, maxValues).join("|")}${left.length > maxValues ? "|…" : ""}` : "";
   return Object.entries(tags)
     .map(([k, v]) => {
@@ -108,7 +112,7 @@ function overlap(a, b) {
 export function scoreConcept(c, phraseToks, guess) {
   let s = 0;
   const norm = phraseToks.join(" ");
-  if (norm && norm === c._nameNorm) s += 20;
+  if (norm && (norm === c._nameNorm || c._over?.has(norm))) s += 20; // its name, or one it takes over
   else if (norm && c._termNorms.has(norm)) s += 6;
   let matched = 0;
   for (const t of phraseToks) {
