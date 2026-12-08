@@ -189,12 +189,13 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     let area = "", line = "", pts = [];
     for (const f of l.geojson.features) {
       const r = geomPaths(f.geometry, P);
-      area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []));
+      const own = l.style.routeColors ? ownColor(f.properties) : "";
+      area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, own]));
     }
     // Areas too small to see, as dots like the points (js/markers.js).
     const marks = smallAreaMarkers(l.geojson, P, markerSize(w)).features;
     dots.set(l.id, marks.length);
-    for (const m of marks) pts.push(P(m.geometry.coordinates));
+    for (const m of marks) pts.push([...P(m.geometry.coordinates), l.style.routeColors ? m.properties._colour || "" : ""]);
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
     const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
@@ -218,7 +219,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         if (d) parts.push(`<path d="${d}" stroke="${c}" stroke-width="${sw}"${da}/>`);
       }
     } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
-    for (const [x, y] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${color}" stroke="#fff" stroke-width="1"/>`);
+    for (const [x, y, c] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${c || color}" stroke="#fff" stroke-width="1"/>`);
     parts.push(`</g>`);
   }
   if (area) {

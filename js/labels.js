@@ -210,7 +210,7 @@ export function labelPoints(fc, { view } = {}) {
     // Each label points to its feature ("way/123"), so hovering it can stand
     // for hovering the feature.
     const ref = f.properties?.["@type"] && `${f.properties["@type"]}/${f.properties["@id"]}`;
-    const push = (o) => out.push({ ...o, ref });
+    const push = (o) => out.push({ ...o, ref, ...(color ? { color } : {}) });
     if (g.type === "Point") push({ name, kind: "point", coordinates: g.coordinates });
     else if (g.type === "MultiPoint") for (const c of g.coordinates) push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
@@ -227,7 +227,7 @@ export function labelPoints(fc, { view } = {}) {
     } else if (g.type === "LineString" || g.type === "MultiLineString") {
       const lines = g.type === "LineString" ? [g.coordinates] : mergeLines(g.coordinates);
       const line = lines.length === 1 ? { type: "LineString", coordinates: lines[0] } : { type: "MultiLineString", coordinates: lines };
-      push({ name, kind: "line", coordinates: lineMiddle(lines), line, color });
+      push({ name, kind: "line", coordinates: lineMiddle(lines), line });
     }
   }
   return out;

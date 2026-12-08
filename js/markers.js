@@ -2,6 +2,8 @@
 // scale) are also drawn as a dot, like the features mapped as points, so
 // they all look alike. Zoomed in, the shape shows instead.
 
+import { ownColor } from "./labels.js";
+
 /** The size, in px, below which an area gets a dot: the dot's own size, at least 20. */
 export const markerSize = (width) => Math.max(20, 2 * (width + 1.5));
 
@@ -25,7 +27,7 @@ export function smallAreaMarkers(fc, project, maxPx) {
     const p = f.properties || {};
     out.push({
       type: "Feature",
-      properties: p["@type"] ? { _ref: `${p["@type"]}/${p["@id"]}` } : {},
+      properties: { ...(p["@type"] ? { _ref: `${p["@type"]}/${p["@id"]}` } : {}), ...(ownColor(p) ? { _colour: ownColor(p) } : {}) },
       geometry: { type: "Point", coordinates: [(w + e) / 2, (s + n) / 2] },
     });
   }

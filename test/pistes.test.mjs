@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pisteColor, annotatePistes, difficultiesIn } from "../js/pistes.js";
-import { labelText, ownColor } from "../js/labels.js";
+import { labelText, ownColor, labelGeoJSON, labelColor } from "../js/labels.js";
+import { smallAreaMarkers } from "../js/markers.js";
 import { titleOf } from "../js/featureinfo.js";
 import { buildSVG, legendSize } from "../js/svg.js";
 import { prepareCatalog } from "../js/catalog.js";
@@ -61,4 +62,16 @@ test("a ski runs layer starts in difficulty colours, like routes in theirs", () 
   const red = emptySpec();
   applyActions(catalog, red, parseRequest(catalog, red, "ski runs in red"), "ski runs in red");
   assert.equal(red.layers[0].style.routeColors, false);
+});
+
+test("a run's area label and its dot when small are in the run's colour, not the layer's", () => {
+  const area = run({ name: "La Belette", "piste:difficulty": "novice" });
+  area.geometry = { type: "Polygon", coordinates: [[[6.83, 46.26], [6.8301, 46.26], [6.8301, 46.2601], [6.83, 46.26]]] };
+  annotatePistes([area], [6.8, 46.2, 6.9, 46.3]);
+  const fc = { type: "FeatureCollection", features: [area] };
+  assert.equal(labelGeoJSON(fc).features[0].properties._lcolor, labelColor("#16a34a"));
+  assert.equal(smallAreaMarkers(fc, ([x, y]) => [x * 1000, y * 1000], 20).features[0].properties._colour, "#16a34a");
+  const svg = buildSVG({ title: "t", bounds: [6.8, 46.2, 6.9, 46.3], width: 500, height: 500,
+    layers: [{ id: "L1", label: "Ski runs", geojson: fc, style: { color: "#dc2626", width: 2, dash: false, fill: true, visible: true, labels: true, routeColors: true } }] });
+  assert.match(svg.match(/<circle[^>]*>/)[0], /fill="#16a34a"/); // the dot (the legend's swatch comes after)
 });

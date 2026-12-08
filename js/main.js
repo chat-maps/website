@@ -159,6 +159,7 @@ function renderMap() {
     // frequency's (js/transit.js), the most frequent drawn on top.
     const freqMatch = (get) => ["match", ["coalesce", ["get", "_freq"], "?"], ...FREQ_CLASSES.flatMap((c, i) => [c.id, get(c, i)]), get(FREQ_CLASSES.at(-1), FREQ_CLASSES.length - 1)];
     const lineColor = byFrequency ? freqMatch((c) => c.color) : routeColors ? ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], color] : color;
+    const pointColor = routeColors && !byFrequency ? lineColor : color;
     const sortKey = byFrequency ? { "line-sort-key": freqMatch((c, i) => -i) } : {};
     const lineWidth = byFrequency ? freqMatch((c) => width * c.widen) : width;
     const offset = bundled ? { "line-offset": ["*", ["coalesce", ["get", "_slot"], 0], width + 1] } : {};
@@ -192,7 +193,7 @@ function renderMap() {
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
-      paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+      paint: { "circle-color": pointColor, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/markers.js).
     const mk = `u:${l.id}:markers`;
@@ -202,7 +203,7 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:mk`, type: "circle", source: mk,
       layout: { visibility: vis },
-      paint: { "circle-color": color, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+      paint: { "circle-color": pointColor, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
   }
   // The scrim and the area's outline go over the layers just drawn.
