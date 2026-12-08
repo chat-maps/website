@@ -82,7 +82,8 @@ button.danger { color: #b42318; }
 .warn { color: #9a6b00; }
 
 #devtools { border-top: 1px solid var(--line); padding-top: 8px !important; padding-bottom: 10px !important; display: flex; flex-direction: column; gap: 6px; }
-#devtools[open] { max-height: 40vh; overflow-y: auto; }
+/* Open: its own height (up to 40% of the screen), however long the chat; the chat scrolls in what is left. */
+#devtools[open] { flex: none; max-height: 40vh; overflow-y: auto; }
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 details > .row, details > details { margin-top: 6px; }
 #specjson { width: 100%; font: 11px ui-monospace, monospace; }
