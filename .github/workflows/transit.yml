@@ -1,0 +1,51 @@
+# Transit data: rebuilds how often each route runs from the GTFS feeds in
+# data/transit/feeds.json (tools/build-transit.mjs) and publishes the result
+# to the transit-data branch, which the app reads. That branch keeps only the
+# latest build (force-pushed), so main's history stays small.
+name: Transit data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * 1" # Mondays
+  push:
+    branches: [main]
+    paths: [data/transit/feeds.json, tools/build-transit.mjs]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: transit-data
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Start from the last build, so a feed that fails to download this time
+      # keeps its previous data.
+      - name: Fetch the last build
+        run: |
+          mkdir out
+          if git fetch --depth 1 origin transit-data; then git --work-tree=out checkout FETCH_HEAD -- .; fi
+          ls -la out
+      - name: Build
+        id: build
+        run: node tools/build-transit.mjs --out out || echo "failed=1" >> "$GITHUB_OUTPUT"
+      - name: Publish to transit-data
+        run: |
+          cd out
+          git init -q -b transit-data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Transit data from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" transit-data
+      - name: Report failed feeds
+        if: steps.build.outputs.failed == '1'
+        run: |
+          echo "Some feeds failed to build; their previous data was kept. See the Build step."
+          exit 1

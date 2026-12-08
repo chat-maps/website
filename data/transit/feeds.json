@@ -1,0 +1,23 @@
+{
+  "about": "GTFS feeds opted in to frequency data. id: a short name for the output file. networks: the OSM network (else operator) values that mean this feed, ignoring case, to tell its routes from others with the same number. Build with node tools/build-transit.mjs, or the 'Transit data' GitHub Action.",
+  "feeds": [
+    {
+      "id": "grt",
+      "name": "Grand River Transit",
+      "url": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/1",
+      "networks": ["GRT", "Grand River Transit", "Ion"]
+    },
+    {
+      "id": "grt-ion",
+      "name": "ION light rail (Grand River Transit)",
+      "url": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/2",
+      "networks": ["GRT", "Grand River Transit", "Ion"]
+    },
+    {
+      "id": "bct-victoria",
+      "name": "BC Transit Victoria",
+      "url": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
+      "networks": ["BC Transit", "Victoria Regional Transit System", "Victoria Regional Transit"]
+    }
+  ]
+}

@@ -30,6 +30,8 @@ const PRONOUNS = set("them it they those these");
 const ALL = set("everything all layers");
 const ORDINALS = { first: 0, second: 1, third: 2, fourth: 3 };
 const SAME = set("same match matching");
+// "by frequency": shade routes by how often they run (with "shade", "colour").
+const SHADE = set("shade shaded shading coloured colored colour color");
 
 function editDistance(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 3;
@@ -124,7 +126,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   const placeHits = [];
   for (const p of places) {
-    const name = normalize(p.name).split(" ");
+    const name = normalize(p.said || p.name).split(" ");
     for (let i = 0; i + name.length <= words.length; i++) {
       if (free(i, name.length) && name.every((w, k) => normalize(words[i + k]) === w)) {
         mark(i, name.length, { place: p });
@@ -133,6 +135,18 @@ export function parseRequest(catalog, spec, text, places = []) {
       }
     }
   }
+
+  // "by frequency", "by how often they run".
+  let byFreq = false;
+  for (let i = 0; i < words.length; i++) {
+    const n = words[i] !== "by" ? 0 : /^frequenc/.test(words[i + 1] || "") ? 2 : words[i + 1] === "how" && words[i + 2] === "often" ? 3 : 0;
+    if (!n || !free(i, n)) continue;
+    let k = i + n;
+    while (["they", "it", "run", "runs", "come", "comes", "of", "service"].includes(words[k]) && !kind[k]) k++;
+    mark(i, k - i, { freq: true });
+    byFreq = true;
+  }
+  if (byFreq) words.forEach((w, i) => !kind[i] && SHADE.has(w) && mark(i, 1, { freq: true }));
 
   // Things: exact names and terms, then a layer's own label ("the boundaries"
   // for "municipal boundaries"), then misspellings.
@@ -226,7 +240,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // on layers already there (remove or "hide", restyle), a thing the catalog
   // lists as an alternative to a layer's concept counts as that layer
   // ("hide the graveyards" for a cemeteries layer).
-  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0;
+  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0 || byFreq;
   things.sort((a, b) => a.i - b.i);
   const refs = [];
   const news = [];
@@ -281,10 +295,10 @@ export function parseRequest(catalog, spec, text, places = []) {
   } else {
     for (const t of news) {
       const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(t.concept.merged ? { exact: t.concept.name } : {}) });
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(byFreq ? { byFrequency: true } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
-    if ((paint.length || width || labelsOn !== null) && !news.length && !styling.length) return null;
+    if ((paint.length || width || labelsOn !== null || byFreq) && !news.length && !styling.length) return null;
     // "parks blue and schools red": a colour goes to the layer named last before it.
     const colourFor = (l) => (mentions.length > 1 ? paint.find((c) => mentions.filter((m) => m.i < c.i).at(-1)?.l === l) : paint[0]);
     for (const l of styling) {
@@ -292,6 +306,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       if (c) actions.push({ op: "color", layer: id(l), color: c.word });
       if (width) actions.push({ op: "width", layer: id(l), width });
       if (labelsOn !== null) actions.push({ op: "labels", layer: id(l), on: labelsOn });
+      if (byFreq) actions.push({ op: "frequency", layer: id(l), on: true });
     }
   }
 

@@ -1,6 +1,7 @@
 // Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
 
 import { labelPoints, labelColor, ownColor } from "./labels.js";
+import { freqColor, freqRank, freqWiden, freqClassesIn } from "./transit.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -66,7 +67,14 @@ export function layerKind(fc) {
   return best[1] ? best[0] : null;
 }
 
-/** A routes layer's own colours, for its swatch: up to three, commonest first. */
+/** The colours a layer's swatch shows: a routes layer's own (up to three, commonest
+ * first), or its frequency shades (most frequent first); else none (its colour). */
+export function swatchColors(style, fc) {
+  if (style.byFrequency) return freqClassesIn(fc).slice(0, 3).map((c) => c.color);
+  return style.routeColors ? ownColors(fc) : [];
+}
+
+/** A routes layer's own colours: up to three, commonest first. */
 export function ownColors(fc) {
   const n = new Map();
   for (const f of fc?.features || []) {
@@ -85,26 +93,33 @@ export function swatchSVG(kind, style, colors = []) {
   const da = dash ? ` stroke-dasharray="4 2.5"` : "";
   if (kind === "point") return `<circle cx="9" cy="9" r="${Math.min(width + 2.5, 6)}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
   if (kind === "line") {
-    const cs = style.routeColors && colors.length ? colors : [color];
+    const cs = colors.length ? colors : [color];
     const sw = Math.min(Math.max(width, 1.5), cs.length > 1 ? 2.5 : 4);
     return cs.map((c, i) => `<path d="M1 ${12 - i * 3.5 + (cs.length - 1) * 1.75}C6 ${4 - i * 3.5 + (cs.length - 1) * 1.75} 11 ${17 - i * 3.5 + (cs.length - 1) * 1.75} 17 ${8 - i * 3.5 + (cs.length - 1) * 1.75}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"${da}/>`).join("");
   }
   return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${fill === false ? "none" : color}" fill-opacity="0.25" stroke="${color}" stroke-width="${Math.min(Math.max(width, 1), 2.5)}"${da}/>`;
 }
 
-// The legend, top left: the title, then a row per visible layer.
+// The legend, top left: the title, then a row per visible layer (and one per
+// frequency class, under a layer shaded by frequency).
 function svgLegend(title, layers) {
-  const rows = layers.filter((l) => l.style.visible);
+  const rows = [];
+  for (const l of layers.filter((l) => l.style.visible)) {
+    rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
+    if (l.style.byFrequency) {
+      for (const c of freqClassesIn(l.geojson)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen }), x: 14 });
+    }
+  }
   const ROW = 20;
-  const w = 24 + Math.max(title.length * 9.5, ...rows.map((l) => 30 + l.label.length * 7.2));
+  const w = 24 + Math.max(title.length * 9.5, ...rows.map((r) => 30 + r.x + r.label.length * 7.2));
   const h = 34 + rows.length * ROW;
   const out = [`<g id="legend" font-family="sans-serif" transform="translate(12 12)">`,
     `<rect width="${Math.round(w)}" height="${h}" rx="9" fill="#fff" fill-opacity="0.94" stroke="#ddd"/>`,
     `<text x="12" y="23" font-size="16" font-weight="700" fill="#222">${escXml(title)}</text>`];
-  rows.forEach((l, i) => {
+  rows.forEach((r, i) => {
     const y = 32 + i * ROW;
-    out.push(`<g transform="translate(12 ${y})">${swatchSVG(layerKind(l.geojson) || "area", l.style, ownColors(l.geojson))}</g>`,
-      `<text x="38" y="${y + 13}" font-size="13" fill="#222">${escXml(l.label)}</text>`);
+    out.push(`<g transform="translate(${12 + r.x} ${y})">${r.swatch}</g>`,
+      `<text x="${38 + r.x}" y="${y + 13}" font-size="13" fill="#222">${escXml(r.label)}</text>`);
   });
   out.push(`</g>`);
   return out;
@@ -137,11 +152,15 @@ export function buildSVG({ title, bounds, width, height, background = "#f7f5f0",
     const beyond = l.outside.features.map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
     if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" stroke="${color}" stroke-width="${w}"${da}/>`);
-    if (line && l.style.routeColors) {
-      // Each route in its own colour: one path per feature.
-      for (const f of l.geojson.features) {
+    if (line && (l.style.routeColors || l.style.byFrequency)) {
+      // Each route in its own colour, or its frequency's (the most frequent
+      // on top): one path per feature.
+      const fs = l.style.byFrequency ? [...l.geojson.features].sort((a, b) => freqRank(b.properties) - freqRank(a.properties)) : l.geojson.features;
+      for (const f of fs) {
         const d = geomPaths(f.geometry, P).line;
-        if (d) parts.push(`<path d="${d}" stroke="${ownColor(f.properties) || color}" stroke-width="${w}"${da}/>`);
+        const c = l.style.byFrequency ? freqColor(f.properties) : ownColor(f.properties) || color;
+        const sw = l.style.byFrequency ? Math.round(w * freqWiden(f.properties) * 10) / 10 : w;
+        if (d) parts.push(`<path d="${d}" stroke="${c}" stroke-width="${sw}"${da}/>`);
       }
     } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
     for (const [x, y] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${color}" stroke="#fff" stroke-width="1"/>`);

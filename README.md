@@ -41,6 +41,15 @@ open it in a browser. Run tests with `npm test`.
   `interpret`, each checked on the resulting map; scores by category.
   `node tools/bench.mjs [--holdout]`. `tools/log-cases.mjs` turns a session
   log into case skeletons, every third one for the held-out set.
+- `js/transit.js`, `tools/build-transit.mjs`, `data/transit/feeds.json`: how
+  often transit routes run, from GTFS timetables, for "frequent transit" and
+  "bus routes by frequency". Opt a feed in by adding it to `feeds.json`
+  (with the OSM `network` values that mean it). The "Transit data" GitHub
+  Action rebuilds every feed weekly and publishes small JSON files (a few KB
+  per agency) to the `transit-data` branch, which the app reads; build
+  locally with `node tools/build-transit.mjs` (into `data/transit/`, which
+  the app prefers when present). Routes match by number within their
+  network; routes no feed has fall back to OSM's `interval` tags.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.
@@ -54,4 +63,6 @@ Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
 iD's tagging schema (ISC). The place index in `data/places/` is ODbL, derived
 from © OpenStreetMap contributors via Overture Maps Foundation (only fields
 Overture attributes to OpenStreetMap), ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
-(MIT, © Tailwind Labs Inc.).
+(MIT, © Tailwind Labs Inc.). Transit timetables come from each agency's open
+GTFS feed (listed in `data/transit/feeds.json`), under that agency's open data
+licence.

@@ -182,6 +182,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
+    if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { byFrequency: true, routeColors: false });
     spec.layers.push(l);
     touched.add(l.id);
     ch.refetch.add(l.id);
@@ -239,8 +240,9 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         const color = resolveColor(a.color);
         unknownColor(a);
-        if (l && color && (color !== l.style.color.toLowerCase() || l.style.routeColors)) {
+        if (l && color && (color !== l.style.color.toLowerCase() || l.style.routeColors || l.style.byFrequency)) {
           l.style.routeColors = false; // one colour asked for: all its routes in it
+          l.style.byFrequency = false;
           ch.notes.push(`${l.id}: colour ${colorName((l.style.color = color))}`);
           touched.add(l.id);
         }
@@ -250,6 +252,17 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         if (l && WIDTH_TO[a.width]) {
           ch.notes.push(`${l.id}: width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
+          touched.add(l.id);
+        }
+        break;
+      }
+      case "frequency": {
+        // Shade routes by how often they run (js/transit.js).
+        const l = styled(a);
+        if (l && l.tags.type !== "route") ch.notes.push(`${l.id} isn't a routes layer, so it can't be shaded by frequency`);
+        else if (l && !!l.style.byFrequency !== a.on) {
+          Object.assign(l.style, { byFrequency: a.on, routeColors: a.on ? false : l.style.routeColors });
+          ch.notes.push(`${l.id}: ${a.on ? "shaded by frequency" : "not shaded by frequency"}`);
           touched.add(l.id);
         }
         break;

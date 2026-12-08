@@ -10,7 +10,8 @@ import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syn
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
 import { loadSession, clearSession, createSaver } from "./persist.js";
-import { buildSVG, swatchSVG, layerKind, ownColors } from "./svg.js";
+import { buildSVG, swatchSVG, layerKind, swatchColors } from "./svg.js";
+import { FREQ_CLASSES, freqClassesIn } from "./transit.js";
 import { createProgress } from "./progress.js";
 
 const $ = (s) => document.querySelector(s);
@@ -118,13 +119,17 @@ function renderMap() {
     const src = "u:" + l.id;
     const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
     // Routes in their own colours share streets side by side (js/bundle.js).
-    const bundled = l.style.routeColors && l.tags.type === "route";
+    const bundled = l.style.routeColors && !l.style.byFrequency && l.tags.type === "route";
     const data = bundled ? bundledSource(raw) : raw;
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
-    const { color, width, dash, fill, visible, routeColors } = l.style;
-    // Each route in its own OSM colour, where it has a valid one.
-    const lineColor = routeColors ? ["to-color", ["get", "colour"], color] : color;
+    const { color, width, dash, fill, visible, routeColors, byFrequency } = l.style;
+    // Each route in its own OSM colour, where it has a valid one, or in its
+    // frequency's (js/transit.js), the most frequent drawn on top.
+    const freqMatch = (get) => ["match", ["coalesce", ["get", "_freq"], "?"], ...FREQ_CLASSES.flatMap((c, i) => [c.id, get(c, i)]), get(FREQ_CLASSES.at(-1), FREQ_CLASSES.length - 1)];
+    const lineColor = byFrequency ? freqMatch((c) => c.color) : routeColors ? ["to-color", ["get", "colour"], color] : color;
+    const sortKey = byFrequency ? { "line-sort-key": freqMatch((c, i) => -i) } : {};
+    const lineWidth = byFrequency ? freqMatch((c) => width * c.widen) : width;
     const offset = bundled ? { "line-offset": ["*", ["coalesce", ["get", "_slot"], 0], width + 1] } : {};
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
@@ -143,14 +148,14 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
-      layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": lineColor, "line-width": width, ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+      layout: { visibility: vis, "line-join": "round", "line-cap": "round", ...sortKey },
+      paint: { "line-color": lineColor, "line-width": lineWidth, ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
     // The line under the mouse, drawn over the others (see highlight()).
     map.addLayer({
       id: `u:${l.id}:hl`, type: "line", source: src, filter: ["==", ["get", "@id"], -1],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": lineColor, "line-width": width + 2.5, ...offset },
+      paint: { "line-color": lineColor, "line-width": byFrequency ? ["+", lineWidth, 2.5] : width + 2.5, ...offset },
     });
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
@@ -206,7 +211,8 @@ function featureAt(point) {
 
 function tagsHTML(f) {
   const layer = state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));
-  const { "@type": type, "@id": id, ...tags } = f.properties;
+  const { "@type": type, "@id": id, ...props } = f.properties;
+  const tags = Object.fromEntries(Object.entries(props).filter(([k]) => !k.startsWith("_")));
   const rows = Object.entries(tags).sort(([a], [b]) => a.localeCompare(b))
     .map(([k, v]) => `<tr><th>${escapeHTML(k)}</th><td>${escapeHTML(v)}</td></tr>`).join("");
   const osm = type && id ? `<a href="https://www.openstreetmap.org/${type}/${id}" target="_blank" rel="noopener">${type} ${id}</a>` : "";
@@ -631,7 +637,7 @@ function offerChoices(layers) {
 function swatch(l) {
   const fc = state.data.get(l.id);
   const span = el("span", { class: "swatch" });
-  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc) || "area", l.style, ownColors(fc))}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc) || "area", l.style, swatchColors(l.style, fc))}</svg>`;
   return span;
 }
 
@@ -653,7 +659,7 @@ function layerItem(l, i) {
   const open = state.open.has(l.id);
   const restyle = (fn) => (e) => { fn(e); renderMap(); renderPanel(); };
   const stop = (e) => e.stopPropagation();
-  const colorIn = el("input", { type: "color", value: l.style.color, title: "colour", onclick: stop, onchange: restyle((e) => { l.style.color = e.target.value; l.style.routeColors = false; }) });
+  const colorIn = el("input", { type: "color", value: l.style.color, title: "colour", onclick: stop, onchange: restyle((e) => { Object.assign(l.style, { color: e.target.value, routeColors: false, byFrequency: false }); }) });
   const sw = swatch(l);
   sw.append(colorIn);
   const status = state.status.get(l.id) || "";
@@ -683,7 +689,8 @@ function layerDetails(l, i) {
   }, [...new Set([l.conceptId, ...(l.candidates || [])])].filter(Boolean)
     .map((id) => el("option", { value: id, selected: id === l.conceptId }, state.catalog.byId.get(id)?.name || id)));
   if (!l.conceptId) conceptSel.prepend(el("option", { selected: true, value: "" }, l.conceptName || "Custom tags"));
-  const check = (label, key, title) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => (l.style[key] = e.target.checked)) }), ` ${label}`);
+  // `off`: a style that can't be on at the same time.
+  const check = (label, key, title, off) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => { l.style[key] = e.target.checked; if (off && e.target.checked) l.style[off] = false; }) }), ` ${label}`);
   return el("div", { class: "layer-details" },
     el("div", { class: "row" }, el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } })),
     el("div", { class: "row" }, conceptSel),
@@ -698,7 +705,8 @@ function layerDetails(l, i) {
       check("dashed", "dash"),
       check("fill", "fill"),
       check("labels", "labels", "show each feature's name"),
-      l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap") : null,
+      l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
+      l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday (from GTFS timetables where we have them, else OpenStreetMap)", "routeColors") : null,
     ),
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
@@ -717,7 +725,17 @@ function renderLegend() {
   if (!state.spec.titleSet) state.spec.title = state.spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
   const t = $("#title");
   if (document.activeElement !== t) t.value = state.spec.title === emptySpec().title ? "" : state.spec.title;
-  $("#legendrows").replaceChildren(...state.spec.layers.filter((l) => l.style.visible).map((l) => el("li", {}, swatch(l), l.label)));
+  const rows = [];
+  for (const l of state.spec.layers.filter((l) => l.style.visible)) {
+    rows.push(el("li", {}, swatch(l), l.label));
+    if (!l.style.byFrequency) continue;
+    for (const c of freqClassesIn(state.data.get(l.id))) {
+      const sw = el("span", { class: "swatch" });
+      sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG("line", { ...l.style, color: c.color, width: l.style.width * c.widen })}</svg>`;
+      rows.push(el("li", { class: "sub" }, sw, c.label));
+    }
+  }
+  $("#legendrows").replaceChildren(...rows);
 }
 
 // Example requests, shown while the map has no layers.

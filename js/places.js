@@ -143,6 +143,17 @@ export async function findPlaces(names, opts = {}) {
   return { found, missing };
 }
 
+// Lowercase, accents stripped, words and commas only: "Victoria, BC".
+const normalizeKeepCommas = (s) => String(s).split(",").map(normalize).join(", ") + " ";
+
+// Abbreviations for regions and countries, after a place name and a comma.
+const REGION_ABBR = Object.fromEntries(
+  ("bc british columbia|ab alberta|sk saskatchewan|mb manitoba|on ontario|qc quebec|nb new brunswick|ns nova scotia|pe prince edward island|pei prince edward island|nl newfoundland|yt yukon|nt northwest territories|nu nunavut|" +
+    "al alabama|ak alaska|az arizona|ar arkansas|ca california|co colorado|ct connecticut|de delaware|fl florida|ga georgia|hi hawaii|id idaho|il illinois|ia iowa|ks kansas|ky kentucky|la louisiana|me maine|md maryland|ma massachusetts|mi michigan|mn minnesota|ms mississippi|mo missouri|mt montana|ne nebraska|nv nevada|nh new hampshire|nj new jersey|nm new mexico|ny new york|nc north carolina|nd north dakota|oh ohio|ok oklahoma|or oregon|pa pennsylvania|ri rhode island|sc south carolina|sd south dakota|tn tennessee|tx texas|ut utah|vt vermont|va virginia|wa washington|wv west virginia|wi wisconsin|wy wyoming|dc district of columbia|" +
+    "uk united kingdom|usa united states|us united states")
+    .split("|").map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)]),
+);
+
 // Words that name a colour more often than a town ("make the parks green").
 const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray"]);
 // A name followed by one of these is a street or a feature, not a town
@@ -164,6 +175,32 @@ export async function spotPlaces(text, opts = {}) {
   const words = normalize(text).split(" ").filter(Boolean);
   const taken = new Set();
   const hits = [];
+  // A name followed by its region or country ("victoria british columbia",
+  // "waterloo, on"): that place, wherever it is. Abbreviations only after a
+  // comma, as "on" and "in" are words too.
+  const withCommas = normalizeKeepCommas(text);
+  for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
+    for (let i = 0; i + n < words.length; i++) {
+      if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;
+      const run = words.slice(i, i + n).join(" ");
+      for (let q = Math.min(3, words.length - i - n); q >= 1; q--) {
+        const qual = words.slice(i + n, i + n + q);
+        if (qual.some((w, k) => taken.has(i + n + k))) continue;
+        const comma = withCommas.includes(`${run}, ${qual[0]} `);
+        const expanded = qual.length === 1 && comma && REGION_ABBR[qual[0]] ? REGION_ABBR[qual[0]] : qual.join(" ");
+        const cands = await searchPlaces(`${run} ${expanded}`, { ...opts, limit: 5 });
+        const hit = cands.find((c) => {
+          if (normalize(c.name) !== run) return false;
+          const ctx = normalize(c.context).split(" ");
+          return expanded.split(" ").every((w) => ctx.includes(w));
+        });
+        if (!hit) continue;
+        for (let k = 0; k < n + q; k++) taken.add(i + k);
+        if (!hits.some((h) => h.p.osm === hit.osm)) hits.push({ i, p: { ...hit, said: words.slice(i, i + n + q).join(" ") } });
+        break;
+      }
+    }
+  }
   for (let n = Math.min(4, words.length); n >= 1; n--) {
     for (let i = 0; i + n <= words.length; i++) {
       if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;

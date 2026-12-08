@@ -3,6 +3,7 @@
 
 import { openGob, matchTags, DEFAULT_GOB_URL, GobChangedError } from "./gob/index.js";
 import { cacheStore } from "./tilestore.js";
+import { loadTransit, matchRoute, middayWait, annotateRoutes } from "./transit.js";
 
 let gobPromise = null;
 const store = cacheStore();
@@ -26,8 +27,10 @@ export function getGob() {
 }
 
 // Layer types: "rel" (relations only) or "nwr" (any).
-// A tag value like "<=15" compares numbers instead of matching text.
-export function layerFilter(layer) {
+// A tag value like "<=15" compares numbers instead of matching text. For
+// interval, the wait comes from a GTFS feed when one has the route (`feeds`,
+// js/transit.js), else from the route's OSM tags.
+export function layerFilter(layer, feeds = []) {
   const plain = {};
   const tests = [];
   for (const [k, v] of Object.entries(layer.tags)) {
@@ -39,7 +42,7 @@ export function layerFilter(layer) {
   if (!tests.length) return match;
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
   return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
-    const x = k === "interval" ? bestInterval(tags) : parseFloat(tags[k]);
+    const x = k === "interval" ? routeWait(tags, feeds) : parseFloat(tags[k]);
     return Number.isFinite(x) && cmp[op](x, n);
   });
 }
@@ -57,6 +60,13 @@ export function bestInterval(tags) {
   for (const part of String(tags["interval:conditional"] ?? "").split(";")) all.push(minutes(part.split("@")[0]));
   const ok = all.filter(Number.isFinite);
   return ok.length ? Math.min(...ok) : NaN;
+}
+
+/** Minutes between vehicles: weekday midday from GTFS when a feed has the route (Infinity
+ * if it doesn't run then), else the best from OSM's tags (NaN if they don't say). */
+export function routeWait(tags, feeds = []) {
+  const m = matchRoute(feeds, tags);
+  return m ? middayWait(m) ?? Infinity : bestInterval(tags);
 }
 
 // Human-readable description of what a layer asks for.
@@ -129,7 +139,9 @@ export async function findNamed(name, bbox, { keep = () => true, signal } = {}) 
 
 export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
   await checkSize(bbox, "This area");
-  const query = async () => (await getGob()).query({ bbox, filter: layerFilter(layer), onProgress, signal });
+  // Routes: timetables from the GTFS feeds covering the area, if any.
+  const feeds = layer.tags.type === "route" ? await loadTransit(bbox).catch(() => []) : [];
+  const query = async () => (await getGob()).query({ bbox, filter: layerFilter(layer, feeds), onProgress, signal });
   let fc;
   try {
     fc = await query();
@@ -139,5 +151,6 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
     fc = await query();
   }
   const { stats, ...geojson } = fc;
-  return { geojson, stats };
+  if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds, bestInterval);
+  return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id) } };
 }
