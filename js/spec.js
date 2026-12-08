@@ -224,6 +224,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
+    if (a.dash === true) l.style.dash = true;
     if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { byFrequency: true, routeColors: false });
     if (isStopLayer(l) && typeof a.onRoutes === "boolean") l.style.onRoutes = a.onRoutes;
     spec.layers.push(l);
@@ -300,6 +301,15 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         if (l && WIDTH_TO[a.width]) {
           ch.notes.push(`${l.id}: width ${(l.style.width = WIDTH_TO[a.width](l.style.width))}`);
+          touched.add(l.id);
+        }
+        break;
+      }
+      case "dash": {
+        const l = styled(a);
+        if (l && typeof a.on === "boolean" && !!l.style.dash !== a.on) {
+          l.style.dash = a.on;
+          ch.notes.push(`${l.id}: ${a.on ? "dashed" : "solid"}`);
           touched.add(l.id);
         }
         break;

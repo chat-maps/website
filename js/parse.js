@@ -27,6 +27,9 @@ const LABELS_OFF = set("hide no without unlabel");
 const REPLACE = set("replace swap change switch instead");
 const THICKER = set("thicker wider bolder bold heavier");
 const THINNER = set("thinner narrower lighter thin finer");
+// Dashed lines or solid ones ("make the ski lifts dashed").
+const DASHED = set("dashed dotted dashes dash");
+const SOLID = set("solid undashed");
 // Bigger or smaller: label text with "labels" ("make the ward labels bigger"), else lines and dots.
 const BIGGER = set("bigger larger big large huge");
 const SMALLER = set("smaller small tiny tinier");
@@ -254,7 +257,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const t = fuzzyThing(catalog, words[i] + (words[i + 1] && !kind[i + 1] && !FILLER.has(words[i + 1]) ? ` ${words[i + 1]}` : ""));
     const t1 = t ? null : fuzzyThing(catalog, words[i]);
     const c = t || t1;
-    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
+    if (!c || FILLER.has(words[i]) || [REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, BIGGER, SMALLER, SOCIAL].some((s) => s.has(words[i]))) continue;
     const n = t ? 2 : 1;
     mark(i, n, { thing: c, words: words.slice(i, i + n).join(" ") });
     things.push({ i, concept: c, words: words.slice(i, i + n).join(" ") });
@@ -263,7 +266,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   // A word that's one of a catalog entry's search terms ("hospitals",
   // "creeks"), when one entry clearly fits best.
   for (let i = 0; i < words.length; i++) {
-    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
+    if (kind[i] || words[i] in ORDINALS || GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, DASHED, SOLID, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(words[i]))) continue;
     const c = termThing(catalog, words[i]);
     if (!c) continue;
     mark(i, 1, { thing: c, words: words[i] });
@@ -277,12 +280,12 @@ export function parseRequest(catalog, spec, text, places = []) {
   const unknown = [];
   for (const [i, w] of words.entries()) {
     if (kind[i]) continue;
-    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
+    const known = GENERIC.has(stem(words[i])) || [FILLER, SOCIAL, REMOVE, LABELS, LABELS_OFF, REPLACE, THICKER, THINNER, DASHED, SOLID, BIGGER, SMALLER, MORE, PRONOUNS, ALL, SAME].some((s) => s.has(w)) || w in ORDINALS;
     if (!known) unknown.push(i);
   }
   if (unknown.length) {
     const run = unknown.at(-1) - unknown[0] + 1 === unknown.length;
-    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, BIGGER, SMALLER, SAME].some(has);
+    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, BIGGER, SMALLER, SAME].some(has);
     if (!run || !plain) return null;
     const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
     return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" } };
@@ -296,13 +299,14 @@ export function parseRequest(catalog, spec, text, places = []) {
   // right after a label resize ("make the labels bigger", "bigger").
   const labelSize = size && (labelsOn === true || (labelsOn === null && !things.length && spec.lastSize === "labelSize")) ? size : null;
   const width = has(THICKER) || (size === "bigger" && !labelSize) ? "thicker" : has(THINNER) || (size === "smaller" && !labelSize) ? "thinner" : null;
+  const dash = has(DASHED) ? true : has(SOLID) ? false : null;
   const sameIdx = words.findIndex((w, i) => !kind[i] && SAME.has(w));
 
   // Which things are on the map already, which are new. When the message acts
   // on layers already there (remove or "hide", restyle), a thing the catalog
   // lists as an alternative to a layer's concept counts as that layer
   // ("hide the graveyards" for a cemeteries layer).
-  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0 || byFreq || onRoutes;
+  const onLayers = removing || paint.length > 0 || width || dash !== null || labelsOn !== null || sameIdx >= 0 || byFreq || onRoutes;
   things.sort((a, b) => a.i - b.i);
   const refs = [];
   const news = [];
@@ -379,16 +383,17 @@ export function parseRequest(catalog, spec, text, places = []) {
         actions.push({ op: "replace", layer: id(t.replaces), what: t.words, osm, concept: t.concept.id });
         continue;
       }
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: paint[0]?.word || "", labels: labelsOn === true, ...(dash ? { dash: true } : {}), ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
-    if ((paint.length || width || labelsOn !== null || byFreq || onRoutes) && !news.length && !styling.length) return null;
+    if ((paint.length || width || dash !== null || labelsOn !== null || byFreq || onRoutes) && !news.length && !styling.length) return null;
     // "parks blue and schools red": a colour goes to the layer named last before it.
     const colourFor = (l) => (mentions.length > 1 ? paint.find((c) => mentions.filter((m) => m.i < c.i).at(-1)?.l === l) : paint[0]);
     for (const l of styling) {
       const c = colourFor(l);
       if (c) actions.push({ op: "color", layer: id(l), color: c.word });
       if (width) actions.push({ op: "width", layer: id(l), width });
+      if (dash !== null) actions.push({ op: "dash", layer: id(l), on: dash });
       if (labelsOn !== null) actions.push({ op: "labels", layer: id(l), on: labelsOn });
       if (labelSize) actions.push({ op: "labelSize", layer: id(l), size: labelSize });
       if (byFreq) actions.push({ op: "frequency", layer: id(l), on: true });

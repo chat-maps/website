@@ -225,3 +225,15 @@ test("ski lifts (every kind) and ski runs; a single kind of lift is still that k
   assert.deepEqual(add("chairlifts"), ["aerialway=chair_lift"]);
   assert.deepEqual(add("gondolas"), ["aerialway=gondola"]);
 });
+
+test("dashed and solid lines, for a layer on the map or a new one", () => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, "add ski lifts"), "add ski lifts");
+  assert.deepEqual(parseRequest(catalog, spec, "make ski lifts dashed").actions, [{ op: "dash", layer: spec.layers[0].id, on: true }]);
+  applyActions(catalog, spec, parseRequest(catalog, spec, "make ski lifts dashed"), "make ski lifts dashed");
+  assert.equal(spec.layers[0].style.dash, true);
+  applyActions(catalog, spec, parseRequest(catalog, spec, "make them solid"), "make them solid");
+  assert.equal(spec.layers[0].style.dash, false);
+  applyActions(catalog, spec, parseRequest(catalog, spec, "dashed bike lanes"), "dashed bike lanes");
+  assert.equal(spec.layers.at(-1).style.dash, true);
+});
