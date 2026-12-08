@@ -1,5 +1,6 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed } from "./data.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn } from "./data.js";
+import { summarize, summaryHTML, interesting, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo } from "./parse.js";
@@ -212,12 +213,7 @@ function featureAt(point) {
 
 function tagsHTML(f) {
   const layer = state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));
-  const { "@type": type, "@id": id, ...props } = f.properties;
-  const tags = Object.fromEntries(Object.entries(props).filter(([k]) => !k.startsWith("_")));
-  const rows = Object.entries(tags).sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `<tr><th>${escapeHTML(k)}</th><td>${escapeHTML(v)}</td></tr>`).join("");
-  const osm = type && id ? `<a href="https://www.openstreetmap.org/${type}/${id}" target="_blank" rel="noopener">${type} ${id}</a>` : "";
-  return `<div class="tagpop-head">${escapeHTML(layer ? `${layer.id} ${layer.label}` : "")} ${osm}</div><table>${rows}</table>`;
+  return summaryHTML(summarize(f.properties, { catalog: state.catalog }), { head: layer ? escapeHTML(layer.label) : "" });
 }
 
 // Hovering a line (a bus route, a trail) draws it on top, thicker, and fades
@@ -264,6 +260,67 @@ addEventListener("keydown", (e) => {
     highlight(null);
   }
 });
+
+// ---------- what's here? (right-click) ----------
+// Right-click anywhere for what OpenStreetMap has there, mapped or not: the
+// nearest or smallest feature first, the others under it listed to pick from.
+const herePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "360px", className: "tagpop herepop" });
+let hereAbort = null;
+herePopup.on("close", () => setPick(null));
+
+function setPick(f) {
+  map.getSource("pick")?.setData({ type: "FeatureCollection", features: f ? [{ type: "Feature", geometry: f.geometry, properties: {} }] : [] });
+}
+mapReady.then(() => {
+  map.addSource("pick", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({ id: "pick:fill", type: "fill", source: "pick", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": "#f59e0b", "fill-opacity": 0.15 } });
+  map.addLayer({ id: "pick:line", type: "line", source: "pick", filter: ["!", ["in", ["geometry-type"], ["literal", ["Point", "MultiPoint"]]]], paint: { "line-color": "#f59e0b", "line-width": 3, "line-opacity": 0.9 } });
+  map.addLayer({ id: "pick:pt", type: "circle", source: "pick", filter: ["in", ["geometry-type"], ["literal", ["Point", "MultiPoint"]]], paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#f59e0b", "circle-stroke-width": 3 } });
+});
+
+function hereHTML(hits, sel) {
+  const list = hits.length > 1
+    ? `<ol class="here-list">${hits.map((f, i) => {
+        const s = summarize(f.properties, { catalog: state.catalog });
+        const t = s.title || s.kind || "Unnamed";
+        const k = s.title && s.kind ? ` <span>${escapeHTML(s.kind)}</span>` : "";
+        return `<li${i === sel ? ' class="sel"' : ""} data-i="${i}">${escapeHTML(t)}${k}</li>`;
+      }).join("")}</ol>`
+    : "";
+  return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }))}</div>`;
+}
+
+async function whatsHere(e) {
+  e.preventDefault?.();
+  e.originalEvent?.preventDefault();
+  tagPopup.remove(); tagPinned = false; highlight(null);
+  hereAbort?.abort();
+  const abort = (hereAbort = new AbortController());
+  const pt = e.point;
+  const r = 12;
+  const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
+  setPick(null);
+  herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
+  let hits;
+  try {
+    const features = await featuresIn([a.lng, a.lat, b.lng, b.lat], { keep: interesting, signal: abort.signal });
+    hits = hitTest(features, (c) => { const q = map.project(c); return [q.x, q.y]; }, [pt.x, pt.y]).slice(0, 15);
+  } catch (err) {
+    if (abort.signal.aborted) return;
+    herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(err.message)}</div>`);
+    return;
+  }
+  if (abort.signal.aborted) return;
+  logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${hits.length} features`);
+  if (!hits.length) { herePopup.setHTML('<div class="muted">Nothing in OpenStreetMap here.</div>'); return; }
+  const show = (i) => {
+    herePopup.setHTML(hereHTML(hits, i));
+    setPick(hits[i]);
+    herePopup.getElement()?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => show(+li.dataset.i)));
+  };
+  show(0);
+}
+map.on("contextmenu", whatsHere);
 
 // Side-by-side pieces, worked out once per loaded layer.
 const bundleCache = new WeakMap();

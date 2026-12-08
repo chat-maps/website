@@ -139,3 +139,27 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
   if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds);
   return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id) } };
 }
+
+/**
+ * Every feature that says what it is (`keep`) in a small box, for "what's
+ * here?". Big areas need tiles beyond the box to close their outlines, so
+ * the boundaries worth knowing (regions down to neighbourhoods) get
+ * their own query and tile budget; time zones, provinces and the like are
+ * left out, being costly and no help.
+ */
+// Relations that group others (all a line's routes, a lake's parts): their
+// members say it better.
+const GROUPS = new Set(["network", "route_master", "superroute", "site", "group", "timezone_master", "collection", "watershed"]);
+
+export async function featuresIn(bbox, { keep, signal } = {}) {
+  const gob = await getGob();
+  const useful = (t) => t.boundary === "administrative" && +t.admin_level >= 6;
+  const isBoundary = (tags, type) => type === "relation" && (tags.type === "boundary" || tags.boundary !== undefined);
+  const [bounds, rest] = await Promise.all([
+    gob.query({ bbox, filter: (tags, type) => isBoundary(tags, type) && useful(tags) && keep(tags), maxExtraTiles: 32, signal }),
+    gob.query({ bbox, filter: (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && keep(tags), maxExtraTiles: 16, signal }),
+  ]);
+  // A boundary that couldn't be closed may cover anywhere: leave it out.
+  // (Other areas are kept: the part around the click is usually whole.)
+  return [...rest.features, ...bounds.features.filter((f) => !f.properties["@incomplete"])];
+}

@@ -1,0 +1,50 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/featureinfo.js";
+import { prepareCatalog } from "../js/catalog.js";
+
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+
+test("titles: ref and name for routes and roads, name for places", () => {
+  assert.equal(titleOf({ type: "route", ref: "7", name: "King" }), "7 · King");
+  assert.equal(titleOf({ type: "route", ref: "7", name: "Bus 7: King" }), "Bus 7: King");
+  assert.equal(titleOf({ type: "route", ref: "70", name: "Bus 7: King" }), "70 · Bus 7: King");
+  assert.equal(titleOf({ amenity: "school", ref: "123", name: "Elm School" }), "Elm School");
+  assert.equal(titleOf({ shop: "supermarket", brand: "Zehrs" }), "Zehrs");
+  assert.equal(titleOf({ building: "yes", "addr:housenumber": "12", "addr:street": "King St" }), "12 King St");
+  assert.equal(titleOf({ highway: "residential" }), null);
+});
+
+test("kinds come from the catalog, most specific first", () => {
+  assert.equal(kindOf(catalog, { shop: "supermarket", name: "X" }), "Supermarket");
+  assert.equal(kindOf(catalog, { amenity: "fast_food", cuisine: "burger" }), "Burger Fast Food");
+  assert.equal(summarize({ type: "route", route: "bus", ref: "7" }, { catalog }).kind, "Bus route");
+  assert.equal(summarize({ boundary: "administrative", admin_level: "9" }, { catalog }).kind, "Ward boundary");
+  assert.equal(summarize({ boundary: "administrative", admin_level: "6" }, { catalog }).kind, "Regional / county boundary");
+});
+
+test("summary rows: the useful tags first; all tags kept", () => {
+  const s = summarize({ "@type": "node", "@id": 5, amenity: "cafe", name: "Bean", "addr:housenumber": "12", "addr:street": "King St", opening_hours: "Mo-Fr 07:00-17:00", website: "https://www.bean.ca/", _freq: "10" }, { catalog });
+  assert.equal(s.title, "Bean");
+  assert.deepEqual(s.rows.map((r) => r[0]), ["address", "hours", "website"]);
+  assert.match(s.rows[2][1], /href="https:\/\/www.bean.ca\/".*>bean.ca</);
+  assert.equal(s.tags.length, 6); // no _freq, no @type/@id
+  assert.deepEqual(s.osm, { type: "node", id: 5 });
+  // Script in a website isn't a link.
+  assert.doesNotMatch(summarize({ website: "javascript:alert(1)" }).rows[0][1], /href/);
+});
+
+test("what's under a click: points, then lines, then the smallest area", () => {
+  const sq = (x0, y0, x1, y1) => ({ type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+  const fs = [
+    { id: "city", geometry: sq(-100, -100, 100, 100) },
+    { id: "park", geometry: sq(-10, -10, 10, 10) },
+    { id: "road", geometry: { type: "LineString", coordinates: [[-50, 3], [50, 3]] } },
+    { id: "far road", geometry: { type: "LineString", coordinates: [[-50, 30], [50, 30]] } },
+    { id: "cafe", geometry: { type: "Point", coordinates: [4, 4] } },
+    { id: "elsewhere", geometry: sq(200, 200, 300, 300) },
+  ];
+  assert.deepEqual(hitTest(fs, (c) => c, [0, 0]).map((f) => f.id), ["cafe", "road", "park", "city"]);
+  assert.ok(interesting({ name: "x" }) && !interesting({ source: "survey", type: "multipolygon" }));
+});
