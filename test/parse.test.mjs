@@ -344,3 +344,11 @@ test("hillshading applies to the map, with a note", () => {
   assert.equal(spec.hillshade, true);
   assert.deepEqual(ch.notes, ["hillshading on"]);
 });
+
+test("a new layer's colour isn't one the map's ski runs are drawn in: lifts beside runs aren't Easy's blue", () => {
+  const spec = emptySpec();
+  for (const t of ["ski runs", "ski lifts"]) applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
+  const [runs, lifts] = spec.layers;
+  assert.ok(runs.style.routeColors);
+  assert.ok(!["#16a34a", "#2563eb", "#dc2626", "#111111", "#ea580c"].includes(lifts.style.color), lifts.style.color);
+});

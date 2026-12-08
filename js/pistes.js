@@ -6,6 +6,9 @@
 const EUROPE = { novice: "#16a34a", easy: "#2563eb", intermediate: "#dc2626", advanced: "#111111", expert: "#111111", freeride: "#ea580c", extreme: "#ea580c" };
 const AMERICA = { novice: "#16a34a", easy: "#16a34a", intermediate: "#2563eb", advanced: "#111111", expert: "#111111", freeride: "#ea580c", extreme: "#ea580c" };
 
+/** Every colour a ski run may be drawn in, in either region. */
+export const PISTE_COLORS = [...new Set([...Object.values(EUROPE), ...Object.values(AMERICA)])];
+
 export const DIFFICULTIES = ["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"];
 const LABELS = { novice: "Novice", easy: "Easy", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert", freeride: "Freeride", extreme: "Extreme" };
 

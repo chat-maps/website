@@ -6,6 +6,7 @@ import { freqColor, freqRank, freqWiden, freqClassesIn, timetableCredits } from 
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
 import { difficultiesIn } from "./pistes.js";
 import { arrowsAlong } from "./direction.js";
+import { zoomFactor, ARROWS_FROM } from "./zoom.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -174,7 +175,9 @@ export function legendSize({ title, subtitle = "", layers, pins = [] }) {
 
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", terrain = false, only = null }) {
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", terrain = false, zoom = null, only = null }) {
+  // Sizes for the map's zoom, as on screen (js/zoom.js); none given: as the layers say.
+  const scale = zoom === null ? 1 : zoomFactor(zoom);
   const P = makeProjector(bounds, width, height);
   // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
@@ -189,7 +192,8 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   const dots = new Map(); // layer id -> how many of its areas are dots
   for (const l of layers) {
     if (!l.style.visible || !l.geojson) continue;
-    const { color, width: w, dash, fill } = l.style;
+    const { color, dash, fill } = l.style;
+    const w = Math.round(l.style.width * scale * 100) / 100;
     let area = "", line = "", pts = [];
     for (const f of l.geojson.features) {
       const r = geomPaths(f.geometry, P);
@@ -198,7 +202,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     }
     // Areas too small to see, as dots like the points (js/markers.js).
     // (Not for areas with neither fill nor border: just their labels.)
-    const marks = !fill && l.style.outline === false ? [] : smallAreaMarkers(l.geojson, P, markerSize(w)).features;
+    const marks = !fill && l.style.outline === false ? [] : smallAreaMarkers(l.geojson, P, markerSize(l.style.width)).features;
     dots.set(l.id, marks.length);
     for (const m of marks) pts.push([...P(m.geometry.coordinates), l.style.routeColors ? m.properties._colour || "" : ""]);
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
@@ -231,7 +235,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       }
     } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
     // Which way each line goes (js/direction.js), as on the map: a chevron every 70px.
-    if (l.style.arrows) {
+    if (l.style.arrows && (zoom === null || zoom >= ARROWS_FROM)) {
       const k = Math.max(0.6, w / 3);
       const chevron = [[-5.5, -7], [5.5, 0], [-5.5, 7], [-2, 0]].map(([x, y]) => `${Math.round(x * k * 10) / 10},${Math.round(y * k * 10) / 10}`).join(" ");
       for (const f of l.geojson.features) {

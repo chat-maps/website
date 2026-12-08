@@ -3,7 +3,8 @@
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
-import { ownColoured } from "./pistes.js";
+import { ownColoured, PISTE_COLORS } from "./pistes.js";
+import { FREQ_CLASSES } from "./transit.js";
 import { directedLayer } from "./direction.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
@@ -56,6 +57,16 @@ export function emptySpec() {
 export const placeName = (p) => (typeof p === "string" ? p : p.name);
 export const describeArea = (spec) => spec.places.map(placeName).join(" + ") || "the map view";
 
+
+// The colours a layer is drawn in: its own, and those of its ski runs'
+// difficulties or its routes' frequencies (a new layer's colour shouldn't
+// be one of them: lifts in Easy runs' blue).
+export function coloursShown(l) {
+  const c = [l.style.color];
+  if (l.style.byFrequency) c.push(...FREQ_CLASSES.map((x) => x.color));
+  else if (l.style.routeColors && l.tags?.["piste:type"] !== undefined) c.push(...PISTE_COLORS);
+  return c;
+}
 
 // The first default colour not used yet (a number: by position, for fixed starts).
 export function nextColor(used) {
@@ -216,7 +227,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   const saysLabels = /\b(label\w*|names?|named|text|font)\b/i.test(request);
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
   const add = (a) => {
-    const used = spec.layers.map((x) => x.style.color);
+    const used = spec.layers.flatMap(coloursShown);
     const l = a.found ? namedLayer(a.what, a.found, a.color, used) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color, concept: a.concept }, used);
     if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words`);
     // Tags to use as they are (kinds merged by the parser), named for what they join.

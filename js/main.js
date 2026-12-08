@@ -13,6 +13,7 @@ import { markDirections } from "./direction.js";
 import { measure } from "./measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./relief.js";
+import { byZoom, zoomFactor, ARROWS_FROM } from "./zoom.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
@@ -183,7 +184,9 @@ function renderMap() {
     const pointColor = routeColors && !byFrequency ? lineColor : color;
     const sortKey = byFrequency ? { "line-sort-key": freqMatch((c, i) => -i) } : {};
     const lineWidth = byFrequency ? freqMatch((c) => width * c.widen) : width;
-    const offset = bundled ? { "line-offset": ["*", ["coalesce", ["get", "_slot"], 0], width + 1] } : {};
+    // Sizes follow the zoom (js/zoom.js): f is the factor at a zoom.
+    const lineWidthAt = (f) => (byFrequency ? ["*", lineWidth, f] : width * f);
+    const offset = bundled ? { "line-offset": byZoom((f) => ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f]) } : {};
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
     const inside = ["!=", ["get", "_outside"], true];
@@ -196,7 +199,7 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:outside`, type: "line", source: src, filter: ["==", ["get", "_outside"], true],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": OUTSIDE_COLOR, "line-width": Math.max(1, width * 0.6) },
+      paint: { "line-color": OUTSIDE_COLOR, "line-width": byZoom((f) => Math.max(1, width * f * 0.6)) },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:${backdrop ? "backdrop" : "fill"}`, type: "fill", source: src, filter: isPoly,
@@ -207,27 +210,27 @@ function renderMap() {
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], noBorder ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round", ...sortKey },
-      paint: { "line-color": lineColor, "line-width": lineWidth, ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+      paint: { "line-color": lineColor, "line-width": byZoom(lineWidthAt), ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
     // The line under the mouse, drawn over the others (see highlight()).
     map.addLayer({
       id: `u:${l.id}:hl`, type: "line", source: src, filter: ["==", ["get", "@id"], -1],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": lineColor, "line-width": byFrequency ? ["+", lineWidth, 2.5] : width + 2.5, ...offset },
+      paint: { "line-color": lineColor, "line-width": byZoom((f) => (byFrequency ? ["+", lineWidthAt(f), 2.5] : width * f + 2.5)), ...offset },
     });
     // Which way it goes (js/direction.js): lifts up, runs down, rivers, one-way roads.
     if (l.style.arrows) {
       map.addLayer({
-        id: `u:${l.id}:arrows`, type: "symbol", source: src,
+        id: `u:${l.id}:arrows`, type: "symbol", source: src, minzoom: ARROWS_FROM,
         filter: ["all", inside, ["has", "_dir"], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]],
-        layout: { visibility: vis, "symbol-placement": "line", "symbol-spacing": 70, "icon-image": ["concat", "arrow:", ["to-string", lineColor]], "icon-size": Math.max(0.6, width / 3), "icon-rotate": ["case", ["==", ["get", "_dir"], -1], 180, 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
+        layout: { visibility: vis, "symbol-placement": "line", "symbol-spacing": 70, "icon-image": ["concat", "arrow:", ["to-string", lineColor]], "icon-size": byZoom((f) => Math.max(0.6, (width * f) / 3)), "icon-rotate": ["case", ["==", ["get", "_dir"], -1], 180, 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
       }, labelsBefore);
     }
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
-      paint: { "circle-color": pointColor, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+      paint: { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/markers.js).
     const mk = `u:${l.id}:markers`;
@@ -237,7 +240,7 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:mk`, type: "circle", source: mk,
       layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
-      paint: { "circle-color": pointColor, "circle-radius": width + 1.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+      paint: { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
   }
   // The scrim and the area's outline go over the layers just drawn.
@@ -1625,7 +1628,7 @@ function previewPlaces(l, things, cands = []) {
   }
   const color = l.style.routeColors ? ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], l.style.color] : l.style.color;
   if (!map.getLayer("expand:outline")) map.addLayer({ id: "expand:outline", type: "line", source: "expand:outline", paint: { "line-color": "#374151", "line-width": 2, "line-dasharray": [3, 2] } });
-  if (!map.getLayer("expand:things")) map.addLayer({ id: "expand:things", type: "line", source: "expand:things", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": color, "line-width": l.style.width + 1 } });
+  if (!map.getLayer("expand:things")) map.addLayer({ id: "expand:things", type: "line", source: "expand:things", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": color, "line-width": byZoom((f) => l.style.width * f + 1) } });
 }
 
 // ---------- unsure matches ----------
@@ -1996,7 +1999,7 @@ async function exportPNG() {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const f = pictureFrame();
   // The scrim and area outline come with the basemap's ground.
-  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", terrain: shadingOn(), bounds: f.bounds, width: f.w, height: f.h };
+  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", terrain: shadingOn(), zoom: map.getZoom(), bounds: f.bounds, width: f.w, height: f.h };
   const svgImage = async (only) => {
     const url = URL.createObjectURL(new Blob([currentSVG({ ...opts, only })], { type: "image/svg+xml" }));
     try { return await loadImage(url); } finally { URL.revokeObjectURL(url); }
