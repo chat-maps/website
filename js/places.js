@@ -154,6 +154,10 @@ const REGION_ABBR = Object.fromEntries(
     .split("|").map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)]),
 );
 
+// Abbreviations that are words too ("parks in waterloo on the map"): these
+// only after a comma ("Waterloo, ON").
+const WORDLIKE_ABBR = new Set(["on", "me", "or", "oh", "ok", "hi", "de", "co", "la", "al", "id", "ne", "ma", "pa", "us", "mo", "mi", "ms", "in", "ar", "nu"]);
+
 // Words that name a colour more often than a town ("make the parks green").
 const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray"]);
 // A name followed by one of these is a street or a feature, not a town
@@ -176,8 +180,8 @@ export async function spotPlaces(text, opts = {}) {
   const taken = new Set();
   const hits = [];
   // A name followed by its region or country ("victoria british columbia",
-  // "waterloo, on"): that place, wherever it is. Abbreviations only after a
-  // comma, as "on" and "in" are words too.
+  // "waterloo, on", "lexington ky"): that place, wherever it is. Abbreviations
+  // that are words too ("on", "me") only after a comma.
   const withCommas = normalizeKeepCommas(text);
   for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
     for (let i = 0; i + n < words.length; i++) {
@@ -187,7 +191,8 @@ export async function spotPlaces(text, opts = {}) {
         const qual = words.slice(i + n, i + n + q);
         if (qual.some((w, k) => taken.has(i + n + k))) continue;
         const comma = withCommas.includes(` ${run} , ${qual[0]} `);
-        const expanded = qual.length === 1 && comma && REGION_ABBR[qual[0]] ? REGION_ABBR[qual[0]] : qual.join(" ");
+        const abbr = qual.length === 1 && REGION_ABBR[qual[0]] && (comma || !WORDLIKE_ABBR.has(qual[0]));
+        const expanded = abbr ? REGION_ABBR[qual[0]] : qual.join(" ");
         const cands = await searchPlaces(`${run} ${expanded}`, { ...opts, limit: 5 });
         const hit = cands.find((c) => {
           if (normalize(c.name) !== run) return false;
