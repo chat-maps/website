@@ -54,6 +54,13 @@ test("pins: kept in order; broken ones dropped", () => {
   assert.equal(toDoc(fromDoc({ v: 1, layers: [] })).pins, undefined); // no pins: no field
 });
 
+test("a layer's left-out tags (trails: not the sidewalks) are kept; broken values dropped", () => {
+  const spec = fromDoc({ v: 1, layers: [{ id: "L1", tags: { highway: ["path", "footway"] }, not: { footway: ["sidewalk", 3], path: [7], cycleway: "crossing" } }] });
+  assert.deepEqual(spec.layers[0].not, { footway: ["sidewalk"], cycleway: ["crossing"] });
+  assert.deepEqual(toDoc(spec).layers[0].not, { footway: ["sidewalk"], cycleway: ["crossing"] });
+  assert.equal(toDoc(fromDoc({ v: 1, layers: [{ id: "L1", tags: { shop: "bakery" } }] })).layers[0].not, undefined);
+});
+
 test("a map from a newer app is refused with a reason; not a map is refused", () => {
   assert.throws(() => fromDoc({ v: DOC_VERSION + 1, layers: [] }), /newer version/);
   assert.throws(() => fromDoc({ layers: [] }), /not a saved map/);

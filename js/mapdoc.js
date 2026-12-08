@@ -47,6 +47,7 @@ export function toDoc(spec) {
       id: l.id,
       label: l.label,
       tags: l.tags,
+      not: l.not && Object.keys(l.not).length ? l.not : undefined,
       types: l.types,
       // Only what differs from the defaults (kept short for share links).
       style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize")),
@@ -111,6 +112,11 @@ export function fromDoc(input) {
       style,
     };
     const exclude = (Array.isArray(l.exclude) ? l.exclude : []).filter((e) => isObj(e) && /^(node|way|relation)\/\d+$/.test(e.ref));
+    // Tags whose features are left out: {key: [values]}, strings only.
+    if (isObj(l.not)) {
+      const not = Object.fromEntries(Object.entries(l.not).map(([k, v]) => [k, [].concat(v).filter((x) => typeof x === "string")]).filter(([, v]) => v.length));
+      if (Object.keys(not).length) layer.not = not;
+    }
     if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
     spec.layers.push(layer);
   }

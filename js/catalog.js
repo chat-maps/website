@@ -71,8 +71,11 @@ export function parseTagGuess(str) {
   return tags;
 }
 
-// {highway:["motorway","trunk",...], name:"*"} -> "highway=motorway|trunk|primary|… name"
-export function formatTags(tags, maxValues = 3) {
+// {highway:["motorway","trunk",...], name:"*"} -> "highway=motorway|trunk|primary|… name";
+// with `not` ({footway:["sidewalk"], path:["sidewalk","crossing"]}), "… not sidewalk|crossing".
+export function formatTags(tags, maxValues = 3, not = null) {
+  const left = [...new Set(Object.values(not || {}).flat())];
+  const but = left.length ? ` not ${left.slice(0, maxValues).join("|")}${left.length > maxValues ? "|…" : ""}` : "";
   return Object.entries(tags)
     .map(([k, v]) => {
       if (v === "*") return k;
@@ -80,7 +83,7 @@ export function formatTags(tags, maxValues = 3) {
       const shown = vals.slice(0, maxValues).join("|");
       return `${k}=${shown}${vals.length > maxValues ? "|…" : ""}`;
     })
-    .join(" ");
+    .join(" ") + but;
 }
 
 const asSet = (v) => new Set(Array.isArray(v) ? v : [v]);
@@ -170,7 +173,7 @@ export function resolveFeature(catalog, phrase, guessStr) {
     for (const [k, v] of Object.entries(guess)) if (!(k in tags) && REFINE.has(k)) tags[k] = v;
   }
   const match = assessMatch(phrase, guess, results, tags);
-  return { conceptId: top.c.id, conceptName: top.c.name, tags, types: elementTypesFor(tags, top.c.geom), candidates, match };
+  return { conceptId: top.c.id, conceptName: top.c.name, tags, ...(top.c.not ? { not: structuredClone(top.c.not) } : {}), types: elementTypesFor(tags, top.c.geom), candidates, match };
 }
 
 // Words that say what kind of drawing is wanted, not what to draw: they

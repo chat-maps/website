@@ -64,6 +64,8 @@ export function featureToLayer(catalog, feature, used) {
     conceptName: r.conceptName,
     candidates: r.candidates,
     tags: r.tags,
+    // Tags whose features it leaves out (trails: not the sidewalks).
+    ...(r.not ? { not: r.not } : {}),
     types: r.types,
     // The tag guess the layer was made from, offered as an alternative when unsure.
     guess: feature.osm || "",
@@ -104,6 +106,8 @@ export function setConcept(catalog, layer, conceptId) {
   layer.conceptId = c.id;
   layer.conceptName = c.name;
   layer.tags = structuredClone(c.tags);
+  if (c.not) layer.not = structuredClone(c.not);
+  else delete layer.not;
   layer.types = elementTypesFor(layer.tags, c.geom);
   delete layer.match;
   return layer;
@@ -114,6 +118,7 @@ export function setCustomTags(layer, tags) {
   layer.conceptId = null;
   layer.conceptName = "Custom tags";
   layer.tags = structuredClone(tags);
+  delete layer.not;
   layer.types = elementTypesFor(layer.tags);
   delete layer.match;
   return layer;
@@ -199,7 +204,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     const l = a.found ? namedLayer(a.what, a.found, a.color, used) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color }, used);
     if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words`);
     // Tags to use as they are (kinds merged by the parser), named for what they join.
-    if (a.exact) Object.assign(l, { tags: parseTagGuess(a.osm), conceptId: null, conceptName: a.exact, match: undefined });
+    if (a.exact) { Object.assign(l, { tags: parseTagGuess(a.osm), conceptId: null, conceptName: a.exact, match: undefined }); delete l.not; }
     // Don't add again what the map already shows.
     const same = spec.layers.find((x) => JSON.stringify(x.tags) === JSON.stringify(l.tags));
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
@@ -385,6 +390,6 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
 
 // What a layer actually queries: "roads" → All roads (highway=motorway|trunk|primary|…)
 export function describeLayer(layer) {
-  const base = `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags)})`;
+  const base = `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags, 3, layer.not)})`;
   return isUnsure(layer) ? `⚠ ${base}\n  not sure: ${layer.match.reasons.join("; ")}` : base;
 }

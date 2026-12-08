@@ -28,7 +28,7 @@
   { "id": "x/parks", "name": "Parks", "terms": ["parks", "green space", "greenspace", "park land"], "tags": { "leisure": "park" }, "geom": ["area"] },
   { "id": "x/woods", "name": "Woods and forest", "terms": ["forest", "woods", "woodland", "trees"], "tags": { "natural": "wood" }, "geom": ["area"] },
   { "id": "x/cycleways", "name": "Cycleways", "terms": ["bike lanes", "bike paths", "cycling infrastructure", "bike trails", "cycle tracks"], "tags": { "highway": "cycleway" }, "geom": ["line"] },
-  { "id": "x/trails", "name": "Trails and footpaths", "terms": ["trails", "hiking trails", "footpaths", "walking paths", "paths"], "tags": { "highway": ["path", "footway", "track"] }, "geom": ["line"] },
+  { "id": "x/trails", "name": "Trails and footpaths", "terms": ["trails", "hiking trails", "footpaths", "walking paths", "paths"], "tags": { "highway": ["path", "footway", "cycleway", "bridleway", "track"] }, "not": { "footway": ["sidewalk", "crossing", "traffic_island", "link", "access_aisle"], "cycleway": ["sidewalk", "crossing", "link"], "path": ["sidewalk", "crossing", "link"] }, "geom": ["line"] },
   { "id": "x/railways", "name": "Railway tracks", "terms": ["railway", "rail lines", "train tracks", "railroad"], "tags": { "railway": ["rail", "light_rail"] }, "geom": ["line"] },
   { "id": "x/schools", "name": "Schools", "terms": ["schools", "school", "elementary schools", "primary schools", "secondary schools", "high schools", "middle schools", "public schools"], "tags": { "amenity": "school" }, "geom": ["point", "area"] },
   { "id": "x/universities", "name": "Universities", "terms": ["universities", "university", "university campus", "campuses"], "tags": { "amenity": "university" }, "geom": ["point", "area"] },

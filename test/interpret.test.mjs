@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec } from "../js/spec.js";
 import { interpret } from "../js/interpret.js";
+import { layerFilter } from "../js/data.js";
+import { describeLayer } from "../js/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const noPlaces = async () => new Response("", { status: 404 });
@@ -59,4 +61,20 @@ test("things already on the map, in another place, move the map there (parks in 
   assert.equal(out.by, "parser");
   assert.deepEqual(spec.places.map((p) => p.name), ["Saanich"]);
   assert.deepEqual(spec.layers.map((l) => l.label), ["parks"]);
+});
+
+test("trails: paths, footways and cycleways, without sidewalks and crossings", async () => {
+  const { spec } = await chat("trails");
+  const [l] = spec.layers;
+  assert.deepEqual(l.tags.highway, ["path", "footway", "cycleway", "bridleway", "track"]);
+  const keep = layerFilter(l);
+  const way = (tags) => keep(tags, "way", 1);
+  assert.ok(way({ highway: "footway" }));
+  assert.ok(way({ highway: "cycleway", name: "Iron Horse Trail" }));
+  assert.ok(way({ highway: "path" }));
+  assert.ok(!way({ highway: "footway", footway: "sidewalk" }));
+  assert.ok(!way({ highway: "footway", footway: "crossing" }));
+  assert.ok(!way({ highway: "cycleway", cycleway: "crossing" }));
+  assert.ok(!way({ highway: "residential" }));
+  assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not sidewalk\|crossing\|traffic_island\|…\)$/);
 });
