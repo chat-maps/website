@@ -56,6 +56,23 @@ open it in a browser. Run tests with `npm test`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.
+- `js/mapdoc.js`, `js/persist.js`: saved maps (see below); the session in
+  localStorage is one.
+
+## Saved maps
+
+A saved map is a small versioned document (`js/mapdoc.js`): the title, the
+places (OSM ids), and per layer its OSM tags, element types, style and
+excluded features. Not the data, which is read again (an old map shows
+today's OSM), and not the editor's working state (which layers "it" means,
+the parser's alternatives), which a reload forgets.
+
+- Adding an optional field: nothing to do. Unknown fields are ignored;
+  missing or broken ones get defaults; layers that can't be drawn are dropped.
+- Renaming a field or changing what it means: bump `DOC_VERSION`, add an
+  upgrade step to `UPGRADES`, and add a fixture of the new version to
+  `test/fixtures/maps/` (keep the old ones: every version must keep opening).
+- A map from a newer version is refused with a reason, not misread.
 
 ## License
 

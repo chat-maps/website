@@ -1,0 +1,109 @@
+{
+ "v": 1,
+ "title": "Moving to Victoria",
+ "places": [
+  {
+   "osm": "r2221062",
+   "name": "Victoria",
+   "kind": "city",
+   "context": "British Columbia, Canada",
+   "bbox": [
+    -123.398,
+    48.403,
+    -123.322,
+    48.451
+   ]
+  },
+  {
+   "osm": "r2221059",
+   "name": "Saanich",
+   "kind": "city",
+   "context": "British Columbia, Canada",
+   "bbox": [
+    -123.478,
+    48.433,
+    -123.261,
+    48.558
+   ]
+  }
+ ],
+ "bbox": [
+  -123.478,
+  48.403,
+  -123.261,
+  48.558
+ ],
+ "layers": [
+  {
+   "id": "L20",
+   "label": "buses",
+   "tags": {
+    "type": "route",
+    "route": "bus"
+   },
+   "types": "rel",
+   "style": {
+    "color": "#dc2626",
+    "width": 2,
+    "dash": false,
+    "fill": true,
+    "labels": false,
+    "visible": true,
+    "routeColors": false,
+    "byFrequency": true
+   },
+   "concept": "x/bus-routes",
+   "about": "Bus routes"
+  },
+  {
+   "id": "L21",
+   "label": "supermarket",
+   "tags": {
+    "shop": [
+     "supermarket",
+     "greengrocer"
+    ]
+   },
+   "types": "nwr",
+   "style": {
+    "color": "#dc2626",
+    "width": 2,
+    "dash": false,
+    "fill": true,
+    "labels": true,
+    "visible": true,
+    "routeColors": false,
+    "byFrequency": false,
+    "labelSize": 17
+   },
+   "exclude": [
+    {
+     "ref": "relation/123456",
+     "name": "BC Ale Trail"
+    }
+   ],
+   "concept": "shop/supermarket",
+   "about": "Supermarket"
+  },
+  {
+   "id": "L23",
+   "label": "McDonald's",
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "McDonald's"
+   },
+   "types": "nwr",
+   "style": {
+    "color": "#2563eb",
+    "width": 12,
+    "dash": false,
+    "fill": true,
+    "labels": false,
+    "visible": false,
+    "routeColors": false,
+    "byFrequency": false
+   },
+   "about": "Brand “McDonald's”"
+  }
+ ]
+}

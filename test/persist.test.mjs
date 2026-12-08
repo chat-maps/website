@@ -17,7 +17,14 @@ function memoryStorage({ quota = Infinity } = {}) {
   };
 }
 
-const spec = { title: "KW", places: ["Kitchener"], bbox: [-80.6, 43.4, -80.4, 43.5], layers: [{ id: "L1", tags: { amenity: "school" } }] };
+const spec = {
+  title: "KW", titleSet: true, places: ["Kitchener"], bbox: [-80.6, 43.4, -80.4, 43.5],
+  layers: [{
+    id: "L1", label: "schools", conceptId: "amenity/school", conceptName: "School", candidates: ["amenity/school"],
+    tags: { amenity: "school" }, types: "nwr", guess: "",
+    style: { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false },
+  }],
+};
 
 test("save and load round trip", () => {
   const st = memoryStorage();
@@ -33,10 +40,12 @@ test("save and load round trip", () => {
 
 test("corrupt or foreign data is ignored", () => {
   const st = memoryStorage();
-  st.setItem("chat-map:session:v1", "{not json");
+  st.setItem("chat-map:session:v2", "{not json");
   assert.equal(loadSession(st), null);
-  st.setItem("chat-map:session:v1", JSON.stringify({ spec: { title: "no layers" } }));
+  st.setItem("chat-map:session:v2", JSON.stringify({ map: { title: "no version" } }));
   assert.equal(loadSession(st), null);
+  st.setItem("chat-map:session:v2", JSON.stringify({ map: { v: 99, layers: [] } }));
+  assert.equal(loadSession(st), null); // from a newer app
   assert.equal(loadSession(null), null);
 });
 

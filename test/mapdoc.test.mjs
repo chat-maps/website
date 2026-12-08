@@ -1,0 +1,72 @@
+// Saved maps (js/mapdoc.js): every document version in test/fixtures/maps/
+// must keep opening. When DOC_VERSION goes up, keep the old fixtures and add
+// one for the new version.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { toDoc, fromDoc, DOC_VERSION } from "../js/mapdoc.js";
+
+const dir = new URL("./fixtures/maps/", import.meta.url);
+const fixtures = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f, JSON.parse(readFileSync(new URL(f, dir), "utf8"))]);
+
+test("there is a fixture for the current version", () => {
+  assert.ok(fixtures.some(([, d]) => d.v === DOC_VERSION), `add test/fixtures/maps/v${DOC_VERSION}-*.json`);
+});
+
+for (const [name, doc] of fixtures) {
+  test(`${name} opens, with its layers, styles and area`, () => {
+    const spec = fromDoc(doc);
+    assert.equal(spec.layers.length, doc.layers.length);
+    assert.deepEqual(spec.layers.map((l) => l.id), doc.layers.map((l) => l.id));
+    for (const [i, l] of spec.layers.entries()) {
+      assert.deepEqual(l.tags, doc.layers[i].tags);
+      assert.equal(l.label, doc.layers[i].label);
+      assert.equal(typeof l.style.color, "string");
+      assert.equal(typeof l.style.visible, "boolean");
+    }
+    assert.equal(spec.places.length, doc.places.length);
+  });
+}
+
+test("the current version round-trips unchanged", () => {
+  for (const [, doc] of fixtures.filter(([, d]) => d.v === DOC_VERSION)) assert.deepEqual(toDoc(fromDoc(doc)), doc);
+});
+
+test("v1: what the Victoria map keeps", () => {
+  const spec = fromDoc(fixtures.find(([f]) => f === "v1-victoria.json")[1]);
+  assert.equal(spec.title, "Moving to Victoria");
+  assert.equal(spec.titleSet, true);
+  const [buses, groceries, mcd] = spec.layers;
+  assert.equal(buses.types, "rel");
+  assert.equal(buses.style.byFrequency, true);
+  assert.deepEqual(groceries.tags.shop, ["supermarket", "greengrocer"]);
+  assert.equal(groceries.style.labelSize, 17);
+  assert.deepEqual(groceries.exclude, [{ ref: "relation/123456", name: "BC Ale Trail" }]);
+  assert.equal(mcd.conceptId, null);
+  assert.equal(mcd.style.visible, false);
+  assert.equal(mcd.style.width, 12);
+});
+
+test("a map from a newer app is refused with a reason; not a map is refused", () => {
+  assert.throws(() => fromDoc({ v: DOC_VERSION + 1, layers: [] }), /newer version/);
+  assert.throws(() => fromDoc({ layers: [] }), /not a saved map/);
+  assert.throws(() => fromDoc(null), /not a saved map/);
+});
+
+test("unknown fields are ignored, missing or broken ones get defaults, undrawable layers are dropped", () => {
+  const spec = fromDoc({
+    v: 1, someday: "a field from later", places: ["Kitchener", 7, { name: "Waterloo", bbox: "nope" }],
+    layers: [
+      { id: "L1", label: "parks", tags: { leisure: "park" }, style: { color: "red", width: 99, fill: "yes", sparkle: true } },
+      { id: "L1", label: "same id", tags: { amenity: "school" } },
+      { label: "no tags" },
+      { label: "bad tags", tags: { amenity: 5 } },
+      "not a layer",
+    ],
+  });
+  assert.deepEqual(spec.layers.map((l) => [l.id, l.label]), [["L1", "parks"], ["L2", "same id"]]);
+  assert.deepEqual(spec.layers[0].style, { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false });
+  assert.deepEqual(spec.places, ["Kitchener", { name: "Waterloo" }]);
+  assert.equal(spec.title, "parks, same id"); // no title set: follows the layers
+  assert.equal(spec.titleSet, undefined);
+});

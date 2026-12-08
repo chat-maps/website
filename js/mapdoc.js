@@ -1,0 +1,115 @@
+// The saved map: what a map is, written down to last. Sessions (js/persist.js)
+// and, later, shared and stored maps use it, so a map saved today still
+// opens after the app changes.
+//
+// The rules (see README, "Saved maps"):
+// - The document holds what the map means, in OpenStreetMap's own terms
+//   (tags, element ids, place relation ids) and its style; not the editor's
+//   working state (the parser's alternatives, its "unsure" flags, which
+//   layers "it" means), which a reload forgets. A layer also notes the
+//   catalog concept it shows (`concept`, `about`): a hint; drawing it needs
+//   only its tags.
+// - Adding an optional field needs nothing: fromDoc ignores fields it doesn't
+//   know and fills in defaults for missing ones.
+// - Renaming a field or changing what it means: bump DOC_VERSION and add a
+//   step to UPGRADES that turns the old version into the new one, and a
+//   fixture of the old version under test/fixtures/maps/.
+// - The data isn't saved: it is read again from OpenStreetMap, so an old map
+//   shows today's data.
+
+import { emptySpec, syncCounter } from "./spec.js";
+
+export const DOC_VERSION = 1;
+
+// UPGRADES[n] turns a version-n document into version n + 1.
+const UPGRADES = {};
+
+const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false };
+const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const num = (x, lo, hi) => (Number.isFinite(x) && x >= lo && x <= hi ? x : undefined);
+const isBbox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
+const isTagValue = (v) => typeof v === "string" || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"));
+
+/**
+ * The document for a map spec.
+ * @returns {{v: number, title?: string, places: (string|object)[], bbox?: number[], layers: object[]}}
+ */
+export function toDoc(spec) {
+  const doc = {
+    v: DOC_VERSION,
+    // Only a title the user set; otherwise it follows the layers.
+    title: spec.titleSet ? spec.title : undefined,
+    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: p.bbox })),
+    bbox: spec.bbox || undefined,
+    layers: spec.layers.map((l) => ({
+      id: l.id,
+      label: l.label,
+      tags: l.tags,
+      types: l.types,
+      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k]) => k in STYLE_DEFAULTS || k === "labelSize")),
+      exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
+      // Hints, for the editor: what it was made from. Not needed to draw it.
+      concept: l.conceptId || undefined,
+      about: l.conceptName || undefined,
+    })),
+  };
+  return JSON.parse(JSON.stringify(doc)); // drops the undefineds
+}
+
+/**
+ * A map spec from a document of any version. Unknown fields are ignored, missing or
+ * broken ones get defaults, and layers that can't be drawn are left out.
+ * @param {object} input  a document
+ * @throws {Error} for a document from a newer version of the app
+ */
+export function fromDoc(input) {
+  let doc = isObj(input) ? input : {};
+  if (!Number.isInteger(doc.v) || doc.v < 1) throw new Error("not a saved map");
+  if (doc.v > DOC_VERSION) throw new Error(`this map was saved by a newer version of the app (format ${doc.v}; this one reads up to ${DOC_VERSION}): reload the page`);
+  while (doc.v < DOC_VERSION) doc = UPGRADES[doc.v](doc);
+
+  const spec = emptySpec();
+  if (typeof doc.title === "string" && doc.title.trim()) {
+    spec.title = doc.title;
+    spec.titleSet = true;
+  }
+  spec.places = (Array.isArray(doc.places) ? doc.places : [])
+    .filter((p) => (typeof p === "string" && p.trim()) || (isObj(p) && typeof p.name === "string"))
+    .map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: isBbox(p.bbox) ? p.bbox : undefined }))
+    .map((p) => (typeof p === "string" ? p : JSON.parse(JSON.stringify(p))));
+  spec.bbox = isBbox(doc.bbox) ? doc.bbox : null;
+
+  const ids = new Set();
+  for (const l of Array.isArray(doc.layers) ? doc.layers : []) {
+    if (!isObj(l) || !isObj(l.tags) || !Object.keys(l.tags).length || !Object.values(l.tags).every(isTagValue)) continue;
+    let id = typeof l.id === "string" && /^L\d+$/.test(l.id) && !ids.has(l.id) ? l.id : null;
+    if (!id) for (let n = 1; !id; n++) if (!ids.has(`L${n}`) && !doc.layers.some((x) => x?.id === `L${n}`)) id = `L${n}`;
+    ids.add(id);
+    const s = isObj(l.style) ? l.style : {};
+    const style = { ...STYLE_DEFAULTS };
+    if (typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color)) style.color = s.color;
+    style.width = num(s.width, 0.5, 12) ?? style.width;
+    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "byFrequency"]) if (typeof s[k] === "boolean") style[k] = s[k];
+    if (style.routeColors && style.byFrequency) style.routeColors = false; // can't be both
+    const size = num(s.labelSize, 8, 32);
+    if (size) style.labelSize = size;
+    const label = typeof l.label === "string" && l.label.trim() ? l.label : typeof l.about === "string" ? l.about : "Layer";
+    const layer = {
+      id,
+      label,
+      conceptId: typeof l.concept === "string" ? l.concept : null,
+      conceptName: typeof l.about === "string" ? l.about : label,
+      candidates: typeof l.concept === "string" ? [l.concept] : [],
+      tags: l.tags,
+      types: l.types === "rel" ? "rel" : "nwr",
+      guess: "",
+      style,
+    };
+    const exclude = (Array.isArray(l.exclude) ? l.exclude : []).filter((e) => isObj(e) && /^(node|way|relation)\/\d+$/.test(e.ref));
+    if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
+    spec.layers.push(layer);
+  }
+  if (!spec.titleSet) spec.title = spec.layers.map((l) => l.label).join(", ") || spec.title;
+  syncCounter(spec);
+  return spec;
+}
