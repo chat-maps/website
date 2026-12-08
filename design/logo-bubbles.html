@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Chat Maps: bubble + real pin</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; color: #222; margin: 24px; background: #fafaf8; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 240px); gap: 14px; }
+  .card { background: #fff; border: 1px solid #e3e3e0; border-radius: 10px; padding: 12px; }
+  .card h2 { font-size: 13px; margin: 8px 0 3px; }
+  .card p { margin: 0; font-size: 11.5px; color: #6b6b68; }
+  .sizes { display: flex; align-items: end; gap: 10px; margin-top: 8px; }
+  .tab { display: flex; align-items: center; gap: 5px; white-space: nowrap; background: #e8e8e5; border-radius: 6px 6px 0 0; padding: 4px 7px; font-size: 11px; }
+  .tab.dark { background: #35363a; color: #eee; }
+  .word { margin-top: 10px; display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+</style></head><body>
+<h1>Chat Maps: chat bubble + an unmistakable pin</h1>
+<div class="grid" id="g"></div>
+<script>
+const A = "#2f6fbf", N = "#1e3a8a", W = "#fff", R = "#e5484d", G = "#16a34a", L = "#e3edf9", S = "#9fb7d9";
+// Chat bubble, tail at bottom left.
+const bubble = (fill, extra = "") => `<path d="M12 4h40a9 9 0 0 1 9 9v26a9 9 0 0 1-9 9H24L11 59l2-11h-1a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9z" fill="${fill}" ${extra}/>`;
+// A classic teardrop pin with a hole, centred at (cx, top), height h.
+const pin = (cx, top, h, fill, hole = W, outline = "") => {
+  const s = h / 40;
+  return `<g transform="translate(${cx - 14 * s} ${top}) scale(${s})"><path d="M14 0C6.3 0 0 6.1 0 13.7 0 24 14 40 14 40s14-16 14-26.3C28 6.1 21.7 0 14 0z" fill="${fill}" ${outline}/><circle cx="14" cy="13.5" r="5.2" fill="${hole}"/></g>`;
+};
+const ideas = [
+  { name: "1. White pin in a blue bubble", note: "The simplest fix: a real teardrop pin, white on the bubble. Reads as “place” instantly.",
+    svg: `${bubble(A)}${pin(32, 10, 31, W, A)}` },
+  { name: "2. Pin with a ground shadow", note: "The same pin, standing on a little shadow: more 'dropped on a map', still clean.",
+    svg: `${bubble(A)}<ellipse cx="32" cy="40" rx="8" ry="2.2" fill="${N}" opacity="0.55"/>${pin(32, 8, 31, W, A)}` },
+  { name: "3. Red pin, white bubble", note: "Map-app red pin on a white bubble with a blue outline. The pin colour does the work.",
+    svg: `${bubble(W, `stroke="${A}" stroke-width="4" stroke-linejoin="round"`)}${pin(32, 10, 30, R)}` },
+  { name: "4. Pin on a mini map", note: "Inside the bubble: two streets and a park, with a red pin on them. Most 'map', a bit busier.",
+    svg: `${bubble(A)}<rect x="9" y="10" width="46" height="32" rx="5" fill="${L}"/><path d="M9 30h46M26 10v32" stroke="${W}" stroke-width="4"/><path d="M35 34a6 6 0 0 1 12 0v8H35z" fill="#b9dfc3"/>${pin(31, 11, 24, R)}` },
+  { name: "5. Navy bubble, red pin", note: "Darker bubble for contrast in light tabs, red pin: the strongest at 16px.",
+    svg: `${bubble(N)}${pin(32, 10, 31, R)}` },
+  { name: "6. Pin breaking out", note: "A red pin rising out of the top of the bubble: playful, a distinct silhouette.",
+    svg: `<path d="M12 16h40a9 9 0 0 1 9 9v18a9 9 0 0 1-9 9H24L11 62l2-10h-1a9 9 0 0 1-9-9V25a9 9 0 0 1 9-9z" fill="${A}"/>${pin(32, 3, 35, R, W, `stroke="${W}" stroke-width="3.5" paint-order="stroke"`)}` },
+];
+const svg = (inner, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${inner}</svg>`;
+document.getElementById("g").innerHTML = ideas.map((i) => `<div class="card">${svg(i.svg, 120)}
+  <div class="sizes">${svg(i.svg, 32)}${svg(i.svg, 16)}<span class="tab">${svg(i.svg, 16)} Chat Maps</span><span class="tab dark">${svg(i.svg, 16)}</span></div>
+  <div class="word">${svg(i.svg, 24)} Chat Maps</div>
+  <h2>${i.name}</h2><p>${i.note}</p></div>`).join("");
+</script></body></html>
