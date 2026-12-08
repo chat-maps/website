@@ -68,6 +68,8 @@ test("for removing or restyling, a catalog alternative to a layer's concept coun
 
 test("a number after a thing picks one by its ref", () => {
   assert.deepEqual(ops(parseRequest(catalog, emptySpec(), "show bus route 7")), ["add bus route 7 type=route route=bus ref=7 false"]);
+  // With a "bus routes" layer on the map: its label mustn't take the words
+  // first (only layers found by name are matched by whole label up front).
   assert.deepEqual(ops(parseRequest(catalog, three(), "bus route 7 in green")), ["add bus route 7 type=route route=bus ref=7 green false"]);
 });
 
