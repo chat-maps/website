@@ -169,7 +169,10 @@ body.has-pins { grid-template-columns: 360px 1fr 300px; }
 .herepop .here-pin { margin-top: 6px; font-size: 11px; }
 #pinsugg { position: absolute; z-index: 10; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 -2px 8px rgba(0,0,0,.12); max-height: 240px; overflow-y: auto; }
 #pinsugg li { padding: 5px 9px; cursor: pointer; }
-#pinsugg li:hover, #pinsugg li.sel { background: #eef3fb; }
+#pinsugg li { display: flex; align-items: baseline; gap: 4px; }
+#pinsugg li:hover { background: #f3f6fb; }
+#pinsugg li.sel { background: #dde8fa; box-shadow: inset 3px 0 0 var(--accent); }
+#pinsugg li kbd { margin-left: auto; padding: 0 5px; font: 12px/1.5 system-ui, sans-serif; color: var(--muted); border: 1px solid #c8d3e6; border-radius: 4px; background: #fff; }
 #pinsugg li.muted { cursor: default; background: none; }
 
 /* Phones (js/sheet.js sets body.narrow): the map fills the screen; the panel

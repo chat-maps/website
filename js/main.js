@@ -447,7 +447,8 @@ function offerPins(choices, text) {
 
 // Addresses as you type one ("pin 35 De…"): every place with that house
 // number in the area is read once (a query per number and area), then the
-// street typed so far picks among them. Arrows and Enter, or a click, pin one.
+// street typed so far picks among them. Enter pins the first (or the one
+// the arrows chose, highlighted), as does a click.
 function setupPinSuggest() {
   const input = $("#input");
   const list = $("#pinsugg");
@@ -460,8 +461,9 @@ function setupPinSuggest() {
   const box = () => state.spec.bbox || (state.spec.places.some((p) => p.bbox) ? unionBox(state.spec.places.filter((p) => p.bbox).map((p) => p.bbox)) : viewBbox());
   const show = (items) => {
     shown = items;
-    sel = Math.min(sel, items.length - 1);
-    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", onmousedown: (e) => { e.preventDefault(); pick(c); } }, "📍 ", c.offer || c.label)));
+    // The first is chosen until the arrows choose another: Enter pins it.
+    sel = items.length ? Math.max(0, Math.min(sel, items.length - 1)) : -1;
+    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); pick(c); } }, "📍 ", c.offer || c.label, i === sel ? el("kbd", { title: "Enter pins it" }, "↵") : null)));
     list.hidden = !items.length;
   };
   const pick = (c) => {
@@ -526,7 +528,7 @@ function setupPinSuggest() {
       if (list.hidden || !shown.length) return false;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        sel = (sel + (e.key === "ArrowDown" ? 1 : shown.length - 1 + (sel < 0 ? 1 : 0))) % shown.length;
+        sel = (sel + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
         show(shown);
         return true;
       }
