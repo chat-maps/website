@@ -403,13 +403,19 @@ function showTags(e, pin) {
   openTags(f, e.lngLat, pin);
 }
 
-// A feature's popup, at a point; pinned, with its heights.
+// A feature's popup, at a point, with its heights; pinned (clicked), it
+// can also take the feature off its layer. Hovering, the mouse moving along
+// the same feature only moves the popup: its heights stay.
+let shown = null; // the feature the popup is for, and whether pinned
 function openTags(f, lngLat, pin) {
   tagPinned = pin;
+  const key = `${f.layer.id} ${f.properties["@type"]}/${f.properties["@id"]} ${pin}`;
+  if (shown === key && tagPopup.isOpen()) return tagPopup.setLngLat(lngLat);
+  shown = key;
   tagPopup.setLngLat(lngLat).setHTML(tagsHTML(f, pin)).addTo(map);
   const layer = layerOf(f);
   tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
-  if (pin) showProfile(f, layer);
+  showProfile(f, layer);
 }
 
 // A lift's bottom station is its lower end: its heights at both ends say
@@ -546,6 +552,7 @@ const linkify = (s) => escapeHTML(s).replace(/https?:\/\/[^\s<]+/g, (u) => `<a h
 function showPin(i) {
   const p = state.spec.pins[i];
   tagPinned = false;
+  shown = null;
   tagPopup.setLngLat([p.lng, p.lat])
     .setHTML(`<div class="pin-view"><div class="pin-head"><span class="pin-n">${i + 1}</span><strong>${escapeHTML(pinName(p, i))}</strong></div>${p.note ? `<div class="pin-note">${linkify(p.note)}</div>` : ""}<div class="muted">${isNarrow() ? "Tap" : "Click"} to edit</div></div>`)
     .addTo(map);
