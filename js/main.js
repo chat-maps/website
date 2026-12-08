@@ -706,7 +706,7 @@ function layerDetails(l, i) {
       check("fill", "fill"),
       check("labels", "labels", "show each feature's name"),
       l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
-      l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday (from GTFS timetables where we have them, else OpenStreetMap)", "routeColors") : null,
+      l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)", "routeColors") : null,
     ),
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),

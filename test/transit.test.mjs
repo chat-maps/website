@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { matchRoute, annotateRoutes, freqClass, freqClassesIn } from "../js/transit.js";
-import { layerFilter, bestInterval } from "../js/data.js";
+import { layerFilter } from "../js/data.js";
 import { splitCSV, wait } from "../tools/build-transit.mjs";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, applyActions } from "../js/spec.js";
@@ -30,18 +30,18 @@ test("routes match by number within their network", () => {
   assert.equal(matchRoute(feeds, { ...route("x", "GRT"), "gtfs:route_id": "7" }).id, "7");
 });
 
-test("frequent: GTFS midday wait where a feed has the route, else OSM's interval", () => {
+test("frequent: GTFS midday wait; OSM's interval tags don't count", () => {
   const f = layerFilter({ tags: { type: "route", route: "bus", interval: "<=15" }, types: "rel" }, feeds);
   assert.ok(f(route("7", "GRT", { interval: "30" }), "relation")); // GTFS says 15
   assert.ok(!f(route("30", "GRT", { interval: "10" }), "relation")); // GTFS says 33
   assert.ok(!f(route("14", "GRT", { interval: "15" }), "relation")); // no midday service
-  assert.ok(f(route("8", "Other", { interval: "15" }), "relation")); // no feed: OSM
+  assert.ok(!f(route("8", "Other", { interval: "15" }), "relation")); // no feed: not known to be frequent
 });
 
 test("routes get a frequency class for shading", () => {
   const fs = [route("301", "Ion"), route("30", "GRT"), route("14", "GRT"), route("8", "Other", { interval: "45" }), route("9", "Other")].map((properties) => ({ properties }));
-  annotateRoutes(fs, feeds, bestInterval);
-  assert.deepEqual(fs.map((f) => f.properties._freq), ["10", "60", "none", "60", "?"]);
+  annotateRoutes(fs, feeds);
+  assert.deepEqual(fs.map((f) => f.properties._freq), ["10", "60", "none", "?", "?"]);
   assert.match(fs[0].properties["timetable: every"], /midday 10 min/);
   assert.deepEqual(freqClassesIn({ features: fs }).map((c) => c.id), ["10", "60", "none", "?"]);
   assert.equal(freqClass(61), "60+");

@@ -28,8 +28,8 @@ export function getGob() {
 
 // Layer types: "rel" (relations only) or "nwr" (any).
 // A tag value like "<=15" compares numbers instead of matching text. For
-// interval, the wait comes from a GTFS feed when one has the route (`feeds`,
-// js/transit.js), else from the route's OSM tags.
+// interval, the wait comes from the GTFS feed that has the route (`feeds`,
+// js/transit.js); OSM's own interval tags aren't used.
 export function layerFilter(layer, feeds = []) {
   const plain = {};
   const tests = [];
@@ -47,26 +47,11 @@ export function layerFilter(layer, feeds = []) {
   });
 }
 
-// Minutes from "15", "00:41" or "01:00" (hh:mm).
-const minutes = (s) => {
-  const m = String(s).trim().match(/^(\d+)(?::(\d+))?(?::\d+)?$/);
-  return !m ? NaN : m[2] === undefined ? Number(m[1]) : Number(m[1]) * 60 + Number(m[2]);
-};
-
-/** The shortest wait between vehicles on a route at any time, in minutes: from interval and
- * interval:conditional ("15 @ (Mo-Fr 06:50-18:45); 60 @ PH"). NaN if the route doesn't say. */
-export function bestInterval(tags) {
-  const all = [minutes(tags.interval ?? "")];
-  for (const part of String(tags["interval:conditional"] ?? "").split(";")) all.push(minutes(part.split("@")[0]));
-  const ok = all.filter(Number.isFinite);
-  return ok.length ? Math.min(...ok) : NaN;
-}
-
-/** Minutes between vehicles: weekday midday from GTFS when a feed has the route (Infinity
- * if it doesn't run then), else the best from OSM's tags (NaN if they don't say). */
+/** Minutes between vehicles at weekday midday, from the GTFS feed that has the route
+ * (Infinity if it doesn't run then); NaN if no feed has it. */
 export function routeWait(tags, feeds = []) {
   const m = matchRoute(feeds, tags);
-  return m ? middayWait(m) ?? Infinity : bestInterval(tags);
+  return m ? middayWait(m) ?? Infinity : NaN;
 }
 
 // Human-readable description of what a layer asks for.
@@ -151,6 +136,6 @@ export async function fetchLayer(layer, bbox, { onProgress, signal } = {}) {
     fc = await query();
   }
   const { stats, ...geojson } = fc;
-  if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds, bestInterval);
+  if (layer.tags.type === "route") annotateRoutes(geojson.features, feeds);
   return { geojson, stats: { ...stats, gtfsFeeds: feeds.map((f) => f.id) } };
 }

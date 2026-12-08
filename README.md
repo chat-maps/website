@@ -49,7 +49,8 @@ open it in a browser. Run tests with `npm test`.
   per agency) to the `transit-data` branch, which the app reads; build
   locally with `node tools/build-transit.mjs` (into `data/transit/`, which
   the app prefers when present). Routes match by number within their
-  network; routes no feed has fall back to OSM's `interval` tags.
+  network; routes no feed has show as having no timetable data (OSM's
+  `interval` tags aren't used).
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.

@@ -15,7 +15,7 @@ export const FREQ_CLASSES = [
   { id: "60", max: 60, label: "Every hour or better", color: "#94a3b8", widen: 1 },
   { id: "60+", max: Infinity, label: "Less than hourly", color: "#b8c2cf", widen: 0.8 },
   { id: "none", label: "No midday service", color: "#b8c2cf", widen: 0.8 },
-  { id: "?", label: "Frequency unknown", color: "#a8a29e", widen: 0.8 },
+  { id: "?", label: "No timetable data", color: "#a8a29e", widen: 0.8 },
 ];
 const byId = new Map(FREQ_CLASSES.map((c, i) => [c.id, { ...c, rank: i }]));
 /** A route feature's frequency colour. */
@@ -100,18 +100,15 @@ export async function loadTransit(bbox, { fetch: fetchFn = globalThis.fetch } = 
 
 /**
  * Adds what's known of each route's frequency to its properties, for the
- * popup and for shading: _wait (midday minutes; -1 for no midday service),
- * _freq (a FREQ_CLASSES id), and readable timetable fields.
- * `fallback(tags)` gives a wait from OSM tags for routes no feed has.
+ * popup and for shading: _freq (a FREQ_CLASSES id; "?" for routes no feed
+ * has) and readable timetable fields.
  */
-export function annotateRoutes(features, feeds, fallback) {
+export function annotateRoutes(features, feeds) {
   for (const f of features) {
     const p = f.properties;
     if (p.type !== "route") continue;
     const m = matchRoute(feeds, p);
-    const wait = m ? middayWait(m) : fallback(p);
-    p._freq = freqClass(m ? wait : Number.isFinite(wait) ? wait : NaN);
-    p._wait = wait === null ? -1 : Number.isFinite(wait) ? wait : 999;
+    p._freq = freqClass(m ? middayWait(m) : NaN);
     if (m) {
       const w = m.route.waits;
       const fmt = (x) => (x === null ? "–" : `${x} min`);
