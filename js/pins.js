@@ -42,17 +42,32 @@ const middle = (g) => {
 const round6 = (x) => Math.round(x * 1e6) / 1e6;
 
 /**
+ * The start of an address being typed ("pin 35 De"), for suggestions: its
+ * house number and as much of the street as there is (maybe ""), or null.
+ */
+export function addressPrefix(text) {
+  const m = new RegExp(String.raw`^\s*(?:(?:${PIN_VERB}|add|show|find|where\s+is)\s+)?(\d+[a-z]?)\s+([^\d,][^,]*)?$`, "i").exec(String(text));
+  return m ? { number: m[1].toLowerCase(), street: (m[2] || "").trim() } : null;
+}
+
+// Without case, accents or punctuation, but unabbreviated ("dekay stre…").
+const plain = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+
+/**
  * The places among `features` (those with that house number) on a street
  * called `street`, one per street (and town): [{label, lng, lat}]. An address
  * mapped as both a point and a building counts once, at the point.
+ * `prefix`: the street is the start of the name, being typed ("dekay st", "de").
  */
-export function addressMatches(features, { number, street }) {
+export function addressMatches(features, { number, street, prefix = false }) {
   const want = streetKey(street);
+  const start = [" " + want.trim(), " " + plain(street).trim()];
+  const fits = prefix ? (name) => streetKey(name).startsWith(start[0]) || plain(name).startsWith(start[1]) : (name) => streetKey(name).includes(want);
   const byStreet = new Map(); // street -> its features
   for (const f of features) {
     const p = f.properties || {};
     if (String(p["addr:housenumber"] || "").toLowerCase().replace(/\s+/g, "") !== number || !p["addr:street"] || !f.geometry) continue;
-    if (streetKey(p["addr:street"]).includes(want)) byStreet.set(p["addr:street"], [...(byStreet.get(p["addr:street"]) || []), f]);
+    if (fits(p["addr:street"])) byStreet.set(p["addr:street"], [...(byStreet.get(p["addr:street"]) || []), f]);
   }
   // On one street, a town tells places apart; one without a town is the
   // same place as the one with (often a building beside its address point).
@@ -70,6 +85,33 @@ export function addressMatches(features, { number, street }) {
     const [lng, lat] = middle(f.geometry);
     return { label: `${p["addr:housenumber"]} ${p["addr:street"]}${showTown && town ? `, ${town}` : ""}`, lng: round6(lng), lat: round6(lat) };
   }).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/**
+ * The pins a message removes: "remove pin 2", "delete pins 1 and 3",
+ * "remove the pins", "unpin 35 dekay", "remove 35 Dekay" (a pin's label, or
+ * part of it, as whole words). Null if it isn't about pins. `explicit`: it
+ * says "pin", so it's about pins whatever else its words could mean.
+ * @returns {{indexes: number[], missing: number[], explicit: boolean, ambiguous?: number[]}|null}
+ */
+export function pinRemoval(text, pins = []) {
+  const m = /^\s*(?:please\s+)?(remove|delete|drop|clear|take\s+(?:off|away)|get\s+rid\s+of|unpin)\s+(.+?)\s*[.!]?$/i.exec(String(text));
+  if (!m) return null;
+  const unpin = /^unpin$/i.test(m[1]);
+  let rest = m[2].replace(/^(?:the|all(?:\s+the)?)\s+/i, "");
+  if (/^(?:pins|all\s+pins)$/i.test(rest)) return { indexes: pins.map((_, i) => i), missing: [], explicit: true };
+  const numbers = /^(?:pins?\s*)?#?\s*(\d+(?:\s*(?:,|and|&)\s*#?\d+)*)$/i.exec(rest);
+  if (numbers && (unpin || /^pin/i.test(rest) || /^#/.test(rest))) {
+    const ns = numbers[1].split(/\D+/).filter(Boolean).map(Number);
+    return { indexes: ns.filter((n) => n >= 1 && n <= pins.length).map((n) => n - 1), missing: ns.filter((n) => n < 1 || n > pins.length), explicit: true };
+  }
+  const explicit = unpin || /^pin\s+/i.test(rest) || /\s+pin$/i.test(rest);
+  rest = rest.replace(/^pin\s+(?:(?:at|on|for)\s+)?/i, "").replace(/\s+pin$/i, "");
+  const want = plain(rest);
+  const hits = pins.map((p, i) => [p, i]).filter(([p]) => p.label && (plain(p.label).includes(want) || streetKey(p.label).includes(streetKey(rest)))).map(([, i]) => i);
+  if (hits.length > 1) return { indexes: [], missing: [], explicit: true, ambiguous: hits };
+  if (!hits.length) return explicit ? { indexes: [], missing: [], explicit, unknown: rest } : null;
+  return { indexes: hits, missing: [], explicit };
 }
 
 /** A label for a pin dropped on a feature: its address, else its name, else "". */

@@ -1,6 +1,6 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress } from "./data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName } from "./pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches } from "./pins.js";
 import { summarize, summaryHTML, interesting, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
@@ -380,6 +380,68 @@ function offerPins(choices, text) {
     choices.map((c) => el("button", { onclick: () => { box.querySelectorAll("button").forEach((b) => (b.disabled = true)); addPin(c, `${text} → ${c.label}`); } }, c.label))));
   $("#log").append(box);
   $("#log").scrollTop = $("#log").scrollHeight;
+}
+
+// Addresses as you type one ("pin 35 De…"): every place with that house
+// number in the area is read once (a query per number and area), then the
+// street typed so far picks among them. Arrows and Enter, or a click, pin one.
+function setupPinSuggest() {
+  const input = $("#input");
+  const list = $("#pinsugg");
+  const found = new Map(); // "number|box" -> Promise of features
+  let shown = [];
+  let sel = -1;
+  let timer;
+  const hide = () => { list.hidden = true; shown = []; sel = -1; };
+  // The area's box (its places', before they're looked up), else the view.
+  const box = () => state.spec.bbox || (state.spec.places.some((p) => p.bbox) ? unionBox(state.spec.places.filter((p) => p.bbox).map((p) => p.bbox)) : viewBbox());
+  const show = (items) => {
+    shown = items;
+    sel = Math.min(sel, items.length - 1);
+    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", onmousedown: (e) => { e.preventDefault(); pick(c); } }, "📍 ", c.label)));
+    list.hidden = !items.length;
+  };
+  const pick = (c) => {
+    input.value = "";
+    hide();
+    say("user", `pin ${c.label}`);
+    addPin(c, `pin ${c.label}`);
+  };
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const want = addressPrefix(input.value);
+    if (!want?.street) return hide();
+    timer = setTimeout(async () => {
+      const b = box();
+      const key = `${want.number}|${b.join()}`;
+      if (!found.has(key)) {
+        list.replaceChildren(el("li", { class: "muted" }, `Looking up number ${want.number} in the area…`));
+        list.hidden = false;
+        const area = areaGeometry();
+        found.set(key, findAddress(want.number, b, { keep: (f) => !area || featureInArea(f, area) }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
+      }
+      const fs = await found.get(key);
+      const now = addressPrefix(input.value);
+      if (now?.number !== want.number || !now.street) return; // typed on meanwhile
+      show(addressMatches(fs, { ...now, prefix: true }).slice(0, 8));
+    }, 200);
+  });
+  input.addEventListener("blur", hide);
+  return {
+    // Keys for the list while it shows; true if one was used.
+    key(e) {
+      if (list.hidden || !shown.length) return false;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        sel = (sel + (e.key === "ArrowDown" ? 1 : shown.length - 1 + (sel < 0 ? 1 : 0))) % shown.length;
+        show(shown);
+        return true;
+      }
+      if (e.key === "Enter" && sel >= 0) { e.preventDefault(); pick(shown[sel]); return true; }
+      if (e.key === "Escape") { hide(); return true; }
+      return false;
+    },
+  };
 }
 
 // ---------- what's here? (right-click) ----------
@@ -1229,7 +1291,11 @@ async function boot() {
       setBusy(false);
     }
   };
-  $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } });
+  const pinSuggest = setupPinSuggest();
+  $("#input").addEventListener("keydown", (e) => {
+    if (pinSuggest.key(e)) return;
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); }
+  });
   $("#new").onclick = newMap;
   $("#svg").onclick = exportSVG;
   // The export menu: opens on click, closes on a pick or a click elsewhere.

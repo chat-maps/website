@@ -7,7 +7,7 @@ import { findPlaces, spotPlaces } from "./places.js";
 import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
-import { parseAddress, addressMatches } from "./pins.js";
+import { parseAddress, addressMatches, pinRemoval } from "./pins.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -67,6 +67,10 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
     else if (placesSet) { parsed = { area: parsed.area, actions: [] }; notFound = name; }
     else parsed = null;
   }
+  // Pins to remove ("remove pin 2", "remove 35 dekay"): when it says "pin",
+  // or names a pin and isn't otherwise removing a layer.
+  const unpin = pinRemoval(text, spec.pins);
+  if (unpin && (unpin.explicit || !parsed?.actions.some((a) => a.op === "remove"))) parsed = { area: [], actions: [{ op: "unpin", ...unpin }] };
   // An address to pin ("pin 35 Dekay St"): with a pin verb, always; else
   // when nothing else read the message ("35 dekay"). A town after a comma
   // is where to look, without changing the map's area.

@@ -324,6 +324,24 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         }
         break;
       }
+      case "unpin": {
+        const pins = spec.pins || [];
+        if (!pins.length) ch.notes.push("there are no pins");
+        for (const i of [...new Set(a.indexes)].sort((x, y) => y - x)) {
+          const [p] = pins.splice(i, 1);
+          if (p) ch.notes.push(`removed pin ${i + 1}${p.label ? `: ${p.label}` : ""}`);
+        }
+        for (const n of a.missing || []) ch.notes.push(`there's no pin ${n}`);
+        if (a.ambiguous) ch.notes.push(`pins ${a.ambiguous.map((i) => i + 1).join(" and ")} both match: say which number`);
+        if (a.unknown) ch.notes.push(`no pin is called “${a.unknown}”`);
+        // Numbers are positions: the pins after a removed one move up.
+        const first = Math.min(...a.indexes);
+        if (a.indexes.length === 1 && first < pins.length) {
+          const n = first + 1, m = pins.length;
+          ch.notes.push(n === m ? `pin ${n + 1} is now pin ${n}` : `pins ${n + 1}–${m + 1} are now ${n}–${m}`);
+        } else if (a.indexes.length > 1 && first < pins.length) ch.notes.push(`the pins left are numbered 1–${pins.length}`);
+        break;
+      }
       case "labels": {
         const l = styled(a);
         if (l && saysLabels && typeof a.on === "boolean" && !!l.style.labels !== a.on) {

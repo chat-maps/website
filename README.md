@@ -61,7 +61,9 @@ open it in a browser. Run tests with `npm test`.
   (`#map=1.…`, the map compressed into the URL).
 - `js/pins.js`: pins, for places you're weighing up: "pin 35 Dekay St" (the
   address is found in the OSM data itself, `addr:*` tags) or "Pin here" in
-  the right-click popup; each has a label and a note.
+  the right-click popup; each has a label and a note. Typing an address
+  suggests matching ones in the area; "remove pin 2" or "remove 35 dekay"
+  takes one off.
 
 ## Saved maps
 

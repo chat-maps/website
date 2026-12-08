@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAddress, streetKey, addressMatches, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, pinRemoval, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, featureToLayer } from "../js/spec.js";
 import { interpret } from "../js/interpret.js";
@@ -125,5 +125,71 @@ test("chat: pins don't disturb the layers", async () => {
   spec.layers.push({ ...featureToLayer(catalog, { phrase: "parks", osm: "leisure=park" }, 0), id: "L1" });
   await chat("pin 35 Dekay St", spec);
   assert.equal(spec.layers.length, 1);
+  assert.equal(spec.pins.length, 1);
+});
+
+test("suggestions: an address being typed", () => {
+  assert.deepEqual(addressPrefix("35 "), { number: "35", street: "" });
+  assert.deepEqual(addressPrefix("pin 35 De"), { number: "35", street: "De" });
+  assert.deepEqual(addressPrefix("add 12B King St E"), { number: "12b", street: "King St E" });
+  assert.equal(addressPrefix("35"), null); // the number may go on
+  assert.equal(addressPrefix("parks"), null);
+  assert.equal(addressPrefix("35 Dekay, Wat"), null); // a town: not suggested
+});
+
+test("suggestions: the street typed so far, abbreviated or not", () => {
+  const fs = [
+    place("Point", [1, 1], { "addr:housenumber": "35", "addr:street": "Dekay Street" }),
+    place("Point", [2, 2], { "addr:housenumber": "35", "addr:street": "Devon Street" }),
+    place("Point", [3, 3], { "addr:housenumber": "35", "addr:street": "Lodge Street" }),
+    place("Point", [4, 4], { "addr:housenumber": "35", "addr:street": "Beasley Drive" }),
+  ];
+  const sug = (street) => addressMatches(fs, { number: "35", street, prefix: true }).map((m) => m.label);
+  assert.deepEqual(sug("De"), ["35 Dekay Street", "35 Devon Street"]);
+  assert.deepEqual(sug("dek"), ["35 Dekay Street"]);
+  assert.deepEqual(sug("dekay stre"), ["35 Dekay Street"]);
+  assert.deepEqual(sug("dekay st"), ["35 Dekay Street"]);
+  assert.deepEqual(sug("dge"), []);
+  assert.deepEqual(sug("dr"), []); // the name's start, not any word (Beasley Drive)
+  // Sent as a message, the street must be whole words.
+  assert.deepEqual(addressMatches(fs, { number: "35", street: "dek" }), []);
+});
+
+test("removing pins: by number, by name, all", () => {
+  const pins = [{ label: "35 Dekay Street" }, { label: "Hotel Grand" }, { label: "" }];
+  assert.deepEqual(pinRemoval("remove pin 2", pins).indexes, [1]);
+  assert.deepEqual(pinRemoval("delete pins 1 and 3", pins).indexes, [0, 2]);
+  assert.deepEqual(pinRemoval("unpin 2", pins).indexes, [1]);
+  assert.deepEqual(pinRemoval("remove the pins", pins).indexes, [0, 1, 2]);
+  assert.deepEqual(pinRemoval("remove 35 Dekay", pins), { indexes: [0], missing: [], explicit: false });
+  assert.deepEqual(pinRemoval("delete the pin at 35 dekay st", pins).indexes, [0]);
+  assert.deepEqual(pinRemoval("remove pin 9", pins).missing, [9]);
+  assert.equal(pinRemoval("remove parks", pins), null);
+  assert.equal(pinRemoval("remove 2", pins), null); // could be anything: not a pin
+});
+
+test("chat: remove pins", async () => {
+  const spec = emptySpec();
+  await chat("pin 35 Dekay St", spec);
+  await chat("pin 10 King St", spec); // two choices: nothing pinned
+  spec.pins.push({ lng: 5, lat: 5, label: "Hotel Grand", note: "" });
+  const byName = await chat("remove 35 dekay", spec);
+  assert.deepEqual(byName.changes.notes, ["removed pin 1: 35 Dekay Street", "pin 2 is now pin 1"]);
+  assert.deepEqual(spec.pins.map((p) => p.label), ["Hotel Grand"]);
+  spec.pins.push({ lng: 6, lat: 6, label: "", note: "" });
+  assert.deepEqual((await chat("remove pin 2", spec)).changes.notes, ["removed pin 2"]); // the last: nothing moves
+  const missing = await chat("remove pin 4", spec);
+  assert.deepEqual(missing.changes.notes, ["there's no pin 4"]);
+  await chat("remove pin 1", spec);
+  assert.deepEqual(spec.pins, []);
+  assert.deepEqual((await chat("remove the pins", spec)).changes.notes, ["there are no pins"]);
+});
+
+test("chat: removing a layer still removes the layer, pins or not", async () => {
+  const spec = emptySpec();
+  spec.layers.push({ ...featureToLayer(catalog, { phrase: "parks", osm: "leisure=park" }, 0), id: "L1" });
+  spec.pins.push({ lng: 5, lat: 5, label: "Victoria Park", note: "" });
+  await chat("remove the parks", spec);
+  assert.equal(spec.layers.length, 0);
   assert.equal(spec.pins.length, 1);
 });
