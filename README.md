@@ -10,7 +10,7 @@ Use cases that Chat Maps might be well-suited to:
 - exporting GeoJSON of interesting objects for further analysis
 - building a personalized map of places to visit, hotels/houses/rentals of interest
 
-Uses cases for which it's a poor fit:
+Use cases for which it's a poor fit:
 
 - maps larger than a metro area
 
