@@ -1,0 +1,101 @@
+// Routes that share a street, drawn side by side like a transit map instead
+// of on top of each other. Pure functions, no DOM.
+//
+// Routes in OSM are lists of street segments, and routes on the same street
+// share those segments exactly, so finding the overlaps is a lookup. Each
+// route is cut into runs where the routes sharing the street don't change;
+// each run gets a slot (… -1, 0, +1 …), which the map turns into a sideways
+// shift in pixels (MapLibre's line-offset).
+
+const ptKey = (p) => `${p[0]},${p[1]}`;
+
+// One route, whichever direction: both relations of route 7 count once, and
+// lettered variants (GO 30, 30A, 30B…) share a place, as one service.
+const routeKey = (props) => {
+  const ref = typeof props.ref === "string" ? props.ref.trim().replace(/^(\d+)[A-Za-z]$/, "$1") : "";
+  return `${props.network || props.operator || ""}|${ref || props.name || props["@id"]}`;
+};
+
+// Route numbers in the order people expect: 2, 7, 10, 201, 201A.
+const byRef = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+
+function partsOf(g) {
+  if (!g) return [];
+  if (g.type === "LineString") return [g.coordinates];
+  if (g.type === "MultiLineString") return g.coordinates;
+  return [];
+}
+
+/**
+ * @param {object} fc  a FeatureCollection of route relations (lines)
+ * @returns {object} a FeatureCollection where each line is cut into pieces,
+ *   each with a `_slot` property: how many line widths to shift it sideways
+ *   (signed, for the direction the piece is drawn in). Other features and
+ *   parts outside the area (`_outside`) are kept as they are, slot 0.
+ */
+export function sideBySide(fc) {
+  const features = fc?.features || [];
+  const isLine = (f) => !f.properties?._outside && partsOf(f.geometry).length > 0;
+
+  // Which routes use each segment. A segment's key is its two ends in a fixed
+  // order, which is also the direction "left" and "right" are measured in,
+  // so every route agrees on which side is which.
+  const routesOn = new Map(); // segment key -> Set of route keys
+  const segKey = (a, b) => {
+    const ka = ptKey(a), kb = ptKey(b);
+    return ka < kb ? [`${ka} ${kb}`, true] : [`${kb} ${ka}`, false];
+  };
+  for (const f of features) {
+    if (!isLine(f)) continue;
+    const r = routeKey(f.properties);
+    for (const part of partsOf(f.geometry)) {
+      for (let i = 1; i < part.length; i++) {
+        const [k] = segKey(part[i - 1], part[i]);
+        if (!routesOn.has(k)) routesOn.set(k, new Set());
+        routesOn.get(k).add(r);
+      }
+    }
+  }
+
+  // One order for all routes everywhere, so they keep their sides from block
+  // to block (not the fewest crossings, but simple and steady).
+  const order = new Map([...new Set(features.filter(isLine).map((f) => routeKey(f.properties)))].sort(byRef).map((r, i) => [r, i]));
+  const slotCache = new Map(); // segment key -> Map(route -> slot)
+  const slotOf = (k, r) => {
+    if (!slotCache.has(k)) {
+      const rs = [...routesOn.get(k)].sort((a, b) => order.get(a) - order.get(b));
+      slotCache.set(k, new Map(rs.map((x, i) => [x, i - (rs.length - 1) / 2])));
+    }
+    return slotCache.get(k).get(r);
+  };
+
+  const out = [];
+  for (const f of features) {
+    if (!isLine(f)) {
+      out.push(f);
+      continue;
+    }
+    const r = routeKey(f.properties);
+    for (const part of partsOf(f.geometry)) {
+      let run = null;
+      for (let i = 1; i < part.length; i++) {
+        const [k, forward] = segKey(part[i - 1], part[i]);
+        const s = slotOf(k, r);
+        const slot = forward ? s : -s || 0;
+        if (run && run.slot === slot) run.coords.push(part[i]);
+        else {
+          if (run) out.push(piece(f, run));
+          run = { slot, coords: [part[i - 1], part[i]] };
+        }
+      }
+      if (run) out.push(piece(f, run));
+    }
+  }
+  return { type: "FeatureCollection", features: out };
+}
+
+const piece = (f, run) => ({
+  type: "Feature",
+  properties: { ...f.properties, _slot: run.slot },
+  geometry: { type: "LineString", coordinates: run.coords },
+});

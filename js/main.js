@@ -5,6 +5,7 @@ import { interpret } from "./interpret.js";
 import { isUndo } from "./parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, insideOnly, featureInArea } from "./area.js";
 import { labelGeoJSON, labelColor } from "./labels.js";
+import { sideBySide } from "./bundle.js";
 import { emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { MODELS, DEFAULT_MODEL, webgpuStatus, loadModel, isLoaded, loadedModel, cachedModels, largestModel, onModelReply, requestActions } from "./llm.js";
@@ -115,12 +116,16 @@ function renderMap() {
   }
   for (const l of state.spec.layers) {
     const src = "u:" + l.id;
-    const data = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
+    const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
+    // Routes in their own colours share streets side by side (js/bundle.js).
+    const bundled = l.style.routeColors && l.tags.type === "route";
+    const data = bundled ? bundledSource(raw) : raw;
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
     const { color, width, dash, fill, visible, routeColors } = l.style;
     // Each route in its own OSM colour, where it has a valid one.
     const lineColor = routeColors ? ["to-color", ["get", "colour"], color] : color;
+    const offset = bundled ? { "line-offset": ["*", ["coalesce", ["get", "_slot"], 0], width + 1] } : {};
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
     const inside = ["!=", ["get", "_outside"], true];
@@ -139,13 +144,13 @@ function renderMap() {
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": lineColor, "line-width": width, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+      paint: { "line-color": lineColor, "line-width": width, ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
     // The line under the mouse, drawn over the others (see highlight()).
     map.addLayer({
       id: `u:${l.id}:hl`, type: "line", source: src, filter: ["==", ["get", "@id"], -1],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": lineColor, "line-width": width + 2.5 },
+      paint: { "line-color": lineColor, "line-width": width + 2.5, ...offset },
     });
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
@@ -252,6 +257,13 @@ addEventListener("keydown", (e) => {
     highlight(null);
   }
 });
+
+// Side-by-side pieces, worked out once per loaded layer.
+const bundleCache = new WeakMap();
+function bundledSource(fc) {
+  if (!bundleCache.has(fc)) bundleCache.set(fc, sideBySide(fc));
+  return bundleCache.get(fc);
+}
 
 // Label features are worked out once per loaded layer.
 const labelCache = new WeakMap();

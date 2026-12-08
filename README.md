@@ -29,6 +29,7 @@ open it in a WebGPU browser (recent Chrome/Edge). Run tests with `npm test`.
   minute or two).
 - `js/area.js`: which features fall inside the area.
 - `js/labels.js`: where feature names go, on the map and in SVG exports.
+- `js/bundle.js`: routes that share a street, drawn side by side.
 - `js/parse.js`: a rule-based reader for short requests ("parks and schools
   in Guelph", "remove the schools"). It gives the same actions the model
   would, instantly, or nothing when any word is unaccounted for.
