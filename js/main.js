@@ -15,6 +15,7 @@ import { loadSession, clearSession, createSaver } from "./persist.js";
 import { buildSVG, swatchSVG, layerKind, swatchColors } from "./svg.js";
 import { FREQ_CLASSES, freqClassesIn } from "./transit.js";
 import { createProgress } from "./progress.js";
+import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -1057,7 +1058,41 @@ function restoreSession() {
   return true;
 }
 
-// ---------- boot ----------
+// ---------- share links ----------
+async function copyShareLink() {
+  const link = await shareLink(state.spec, location.href.split("#")[0]);
+  logEvent("app", `share link: ${link.length} characters`);
+  try {
+    await navigator.clipboard.writeText(link);
+    setBusy(false, `Link copied (${link.length} characters). Whoever opens it sees this map with today's data.`);
+  } catch {
+    prompt("Copy this link:", link);
+  }
+}
+
+// Open the map in the page's #map=… link, if any, in place of the current
+// one (which undo brings back). The link is then taken off the address, so
+// a reload shows the map as it is by then.
+async function openShareHash() {
+  if (!isShareHash(location.hash)) return false;
+  const hash = location.hash;
+  history.replaceState(null, "", location.pathname + location.search);
+  let spec;
+  try {
+    spec = await specFromHash(hash);
+  } catch (e) {
+    say("sys", `Couldn't open that map link: ${e.message}.`);
+    return false;
+  }
+  if (state.spec.layers.length) state.history = [...state.history.slice(-29), { spec: structuredClone(state.spec), text: "open a shared map" }];
+  state.spec = spec;
+  if (spec.places.length) spec.bbox = null; // look the places up again, and fit the map to them
+  else if (spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: 20, duration: 0 });
+  say("sys", `Opened a shared map: ${spec.title}${state.history.length ? " (undo goes back to yours)" : ""}.`);
+  saver.schedule();
+  return true;
+}
+
 // ---------- session log ----------
 async function copySessionLog() {
   const text = formatLog({ spec: state.spec });
@@ -1091,6 +1126,7 @@ async function boot() {
   addEventListener("click", (e) => !menu.contains(e.target) && showMenu(false));
   setupExamples();
   $("#geojson").onclick = exportGeoJSON;
+  $("#sharelink").onclick = copyShareLink;
   $("#addbtn").onclick = manualAdd;
   $("#addphrase").addEventListener("keydown", (e) => e.key === "Enter" && manualAdd());
   $("#reloadview").onclick = reloadForView;
@@ -1124,10 +1160,29 @@ async function boot() {
   if (!restored || !state.chat.length) say("sys", "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
   state.catalog = await loadCatalog();
   await mapReady;
+  const opened = await openShareHash();
   renderPanel();
-  if (restored && state.spec.layers.length) {
-    say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
+  if (opened || (restored && state.spec.layers.length)) {
+    if (!opened) say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
+    await showWholeMap();
+  }
+  // A link pasted into this tab's address bar changes only the hash.
+  addEventListener("hashchange", async () => {
+    if (state.busy || !(await openShareHash())) return;
+    state.data.clear();
+    state.status.clear();
+    state.editing = null;
+    renderPanel();
+    renderMap();
+    await showWholeMap();
+  });
+}
+
+// Draw state.spec from scratch: its area, then every layer.
+async function showWholeMap() {
+  try {
     if (await resolveArea()) await fetchLayers(state.spec.layers.map((l) => l.id));
+  } finally {
     setBusy(false);
   }
 }

@@ -5,7 +5,6 @@
   {
    "osm": "r2221062",
    "name": "Victoria",
-   "kind": "city",
    "context": "British Columbia, Canada",
    "bbox": [
     -123.398,
@@ -17,7 +16,6 @@
   {
    "osm": "r2221059",
    "name": "Saanich",
-   "kind": "city",
    "context": "British Columbia, Canada",
    "bbox": [
     -123.478,
@@ -44,12 +42,6 @@
    "types": "rel",
    "style": {
     "color": "#dc2626",
-    "width": 2,
-    "dash": false,
-    "fill": true,
-    "labels": false,
-    "visible": true,
-    "routeColors": false,
     "byFrequency": true
    },
    "concept": "x/bus-routes",
@@ -67,13 +59,7 @@
    "types": "nwr",
    "style": {
     "color": "#dc2626",
-    "width": 2,
-    "dash": false,
-    "fill": true,
     "labels": true,
-    "visible": true,
-    "routeColors": false,
-    "byFrequency": false,
     "labelSize": 17
    },
    "exclude": [
@@ -94,14 +80,8 @@
    },
    "types": "nwr",
    "style": {
-    "color": "#2563eb",
     "width": 12,
-    "dash": false,
-    "fill": true,
-    "labels": false,
-    "visible": false,
-    "routeColors": false,
-    "byFrequency": false
+    "visible": false
    },
    "about": "Brand “McDonald's”"
   }

@@ -39,14 +39,17 @@ export function toDoc(spec) {
     v: DOC_VERSION,
     // Only a title the user set; otherwise it follows the layers.
     title: spec.titleSet ? spec.title : undefined,
-    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: p.bbox })),
+    // Places as the place index has them (the context tells "Victoria, BC"
+    // from Victoria, Australia when they're looked up again).
+    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, context: p.context, bbox: p.bbox })),
     bbox: spec.bbox || undefined,
     layers: spec.layers.map((l) => ({
       id: l.id,
       label: l.label,
       tags: l.tags,
       types: l.types,
-      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k]) => k in STYLE_DEFAULTS || k === "labelSize")),
+      // Only what differs from the defaults (kept short for share links).
+      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize")),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
       // Hints, for the editor: what it was made from. Not needed to draw it.
       concept: l.conceptId || undefined,
