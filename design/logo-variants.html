@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Chat Maps: logo variants</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; color: #222; margin: 24px; background: #fafaf8; }
+  h1 { font-size: 20px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 22px 0 10px; color: #444; }
+  .grid { display: grid; grid-template-columns: repeat(5, 220px); gap: 14px; }
+  .card { background: #fff; border: 1px solid #e3e3e0; border-radius: 10px; padding: 12px; }
+  .card h2 { font-size: 13px; margin: 8px 0 3px; }
+  .card p { margin: 0; font-size: 11.5px; color: #6b6b68; }
+  .sizes { display: flex; align-items: end; gap: 10px; margin-top: 8px; }
+  .tab { display: flex; align-items: center; gap: 5px; white-space: nowrap; background: #e8e8e5; border-radius: 6px 6px 0 0; padding: 4px 7px; font-size: 11px; }
+  .tab.dark { background: #35363a; color: #eee; }
+</style></head><body>
+<h1>Chat Maps: variants of 1 (bubble pin) and 2 (typing pin)</h1>
+<h3>1. Bubble pin</h3><div class="grid" id="g1"></div>
+<h3>2. Typing pin</h3><div class="grid" id="g2"></div>
+<script>
+const A = "#2f6fbf", N = "#1e3a8a", W = "#fff", G = "#16a34a", R = "#dc2626", Y = "#f59e0b", L = "#dbe7f7";
+// Bubble with a pin-point tail, centred tail.
+const bubble = (fill, r = 10) => `<path d="M${4 + r} 4h${56 - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${38 - 2 * r}a${r} ${r} 0 0 1-${r} ${r}H40L32 60 24 46H${4 + r}a${r} ${r} 0 0 1-${r}-${r}V${4 + r}a${r} ${r} 0 0 1 ${r}-${r}z" fill="${fill}"/>`;
+const pin = (fill) => `<path d="M32 3C18.7 3 8 13.4 8 26.5 8 44 32 61 32 61s24-17 24-34.5C56 13.4 45.3 3 32 3z" fill="${fill}"/>`;
+const v1 = [
+  { name: "1a. Round bubble", note: "A circle instead of a rectangle: softer, more pin-like, simpler at 16px.",
+    svg: `<path d="M32 3a25 25 0 0 0-10 47.9L32 61l10-10.1A25 25 0 0 0 32 3z" fill="${A}"/><circle cx="32" cy="28" r="9" fill="${W}"/><circle cx="32" cy="28" r="3.5" fill="${A}"/>` },
+  { name: "1b. Map inside", note: "The bubble holds a tiny map: a road and a park. Says what's being talked about.",
+    svg: `${bubble(A)}<rect x="11" y="11" width="42" height="28" rx="4" fill="${L}"/><path d="M14 33c8-2 10-14 20-14s10 8 16-4" fill="none" stroke="${W}" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="18" r="4.5" fill="${G}"/><circle cx="42" cy="31" r="3.5" fill="${N}"/>` },
+  { name: "1c. Outline + dot", note: "Line-drawn bubble, solid dot where the pin points. Lighter, more 'app UI'.",
+    svg: `<path d="M14 6h36a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H40L32 58 24 46H14a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="none" stroke="${A}" stroke-width="5" stroke-linejoin="round"/><circle cx="32" cy="26" r="7" fill="${A}"/>` },
+  { name: "1d. Two bubbles", note: "A user bubble and a map-pin reply bubble, overlapping: a conversation.",
+    svg: `<path d="M6 8h30a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H16l-7 7v-7H6a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="#9db9e0"/><path d="M28 20h30a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H50l-6 11-6-11H28a5 5 0 0 1-5-5V25a5 5 0 0 1 5-5z" fill="${A}"/><circle cx="43" cy="35" r="5" fill="${W}"/>` },
+  { name: "1e. Navy, bold", note: "1 as is, but navy with a heavier ring: more contrast against light tabs.",
+    svg: `${bubble(N, 12)}<circle cx="32" cy="25" r="11" fill="${W}"/><circle cx="32" cy="25" r="4.5" fill="${N}"/>` },
+];
+const v2 = [
+  { name: "2a. Layer-colour dots", note: "The dots in three layer colours: parks, transit, shops. Ties to what the app draws.",
+    svg: `${pin(N)}<circle cx="21" cy="26" r="4.6" fill="${G}"/><circle cx="32" cy="26" r="4.6" fill="#60a5fa"/><circle cx="43" cy="26" r="4.6" fill="${Y}"/>` },
+  { name: "2b. Pin-shaped bubble", note: "A speech bubble whose tail curls down like a pin's point, dots inside.",
+    svg: `<path d="M32 4C17 4 5 14 5 27c0 10 7 18 17 21l10 13 4-12c13-2 23-11 23-22C59 14 47 4 32 4z" fill="${A}"/><circle cx="21" cy="27" r="4" fill="${W}"/><circle cx="32" cy="27" r="4" fill="${W}"/><circle cx="43" cy="27" r="4" fill="${W}"/>` },
+  { name: "2c. Bigger dots", note: "Fewer, bolder pieces: three large dots fill the head, legible as dots at 16px.",
+    svg: `${pin(A)}<circle cx="19.5" cy="26" r="5.5" fill="${W}"/><circle cx="32" cy="26" r="5.5" fill="${W}"/><circle cx="44.5" cy="26" r="5.5" fill="${W}"/>` },
+  { name: "2d. On a map tile", note: "Pin on a rounded map square (streets, water): reads as an app icon.",
+    svg: `<rect x="2" y="2" width="60" height="60" rx="14" fill="#eef2f7"/><path d="M2 44c14-6 24 6 60-6v10a14 14 0 0 1-14 14H16A14 14 0 0 1 2 48z" fill="#bcd4f0"/><path d="M2 22h60M22 2v60" stroke="${W}" stroke-width="5"/><g transform="translate(14 6) scale(0.56)">${pin(A)}<circle cx="21" cy="26" r="4.6" fill="${W}"/><circle cx="32" cy="26" r="4.6" fill="${W}"/><circle cx="43" cy="26" r="4.6" fill="${W}"/></g>` },
+  { name: "2e. Dots as stops", note: "The three dots joined by a line, like transit stops: chat and map in one mark.",
+    svg: `${pin(A)}<path d="M20 30l12-8 12 8" fill="none" stroke="${W}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="30" r="5" fill="${W}"/><circle cx="32" cy="22" r="5" fill="${W}"/><circle cx="44" cy="30" r="5" fill="${W}"/>` },
+];
+const svg = (inner, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${inner}</svg>`;
+const card = (i) => `<div class="card">${svg(i.svg, 120)}
+  <div class="sizes">${svg(i.svg, 32)}${svg(i.svg, 16)}<span class="tab">${svg(i.svg, 16)} Chat Maps</span><span class="tab dark">${svg(i.svg, 16)}</span></div>
+  <h2>${i.name}</h2><p>${i.note}</p></div>`;
+document.getElementById("g1").innerHTML = v1.map(card).join("");
+document.getElementById("g2").innerHTML = v2.map(card).join("");
+</script></body></html>
