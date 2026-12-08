@@ -149,13 +149,24 @@ export function parseRequest(catalog, spec, text, places = []) {
     if (!known) return null;
   }
 
-  // Which things are on the map already, which are new.
+  const paint = colors.filter((c) => !c.names);
+  const removing = has(REMOVE) && !has(LABELS);
+  const labelsOn = has(LABELS) ? !has(LABELS_OFF) : null;
+  const width = has(THICKER) ? "thicker" : has(THINNER) ? "thinner" : null;
+  const sameIdx = words.findIndex((w, i) => !kind[i] && SAME.has(w));
+
+  // Which things are on the map already, which are new. When the message acts
+  // on layers already there (remove or "hide", restyle), a thing the catalog
+  // lists as an alternative to a layer's concept counts as that layer
+  // ("hide the graveyards" for a cemeteries layer).
+  const onLayers = removing || paint.length > 0 || width || labelsOn !== null || sameIdx >= 0;
   things.sort((a, b) => a.i - b.i);
   const refs = [];
   const news = [];
   for (const t of things) {
-    const l = t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags));
-    if (l) refs.push(l);
+    t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags));
+    if (!t.l && onLayers) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || x.candidates?.includes(t.concept.id));
+    if (t.l) refs.includes(t.l) || refs.push(t.l);
     else if (!news.some((n) => n.concept === t.concept)) news.push(t);
   }
   for (const c of colors.filter((c) => c.names)) {
@@ -166,12 +177,9 @@ export function parseRequest(catalog, spec, text, places = []) {
   for (const [w, n] of Object.entries(ORDINALS)) if (has(new Set([w])) && spec.layers[n]) refs.push(spec.layers[n]);
   const pronoun = has(PRONOUNS);
   const everything = has(ALL) && !things.length;
-  const paint = colors.filter((c) => !c.names);
-
-  const removing = has(REMOVE) && !has(LABELS);
-  const labelsOn = has(LABELS) ? !has(LABELS_OFF) && !words.includes("hide") : null;
-  const width = has(THICKER) ? "thicker" : has(THINNER) ? "thinner" : null;
   const replacing = has(REPLACE) && news.length > 0;
+  // Where the layers named are mentioned, for pairing them with colours.
+  const mentions = things.filter((t) => t.l).map((t) => ({ i: t.i, l: t.l }));
 
   const actions = [];
   const id = (l) => l.id;
@@ -184,12 +192,10 @@ export function parseRequest(catalog, spec, text, places = []) {
   if (!targets.length && everything) targets = spec.layers;
   if (!targets.length && !news.length) targets = recent.length ? recent : spec.layers.length === 1 ? spec.layers : [];
 
-  const sameIdx = words.findIndex((w, i) => !kind[i] && SAME.has(w));
   if (sameIdx >= 0 && refs.length && !paint.length && !news.length) {
     // "same colour as the parks", "make the cemeteries match the parks": the
     // colour of the layer named after "same"/"match", for the other layer
     // named, else the layers the last message changed.
-    const mentions = things.map((t) => ({ i: t.i, l: t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags)) })).filter((m) => m.l);
     const source = (mentions.find((m) => m.i > sameIdx) || mentions.at(-1)).l;
     const others = refs.filter((l) => l !== source);
     const to = others.length ? others : recent.filter((l) => l !== source);
@@ -211,7 +217,6 @@ export function parseRequest(catalog, spec, text, places = []) {
     const styling = news.length ? [] : targets;
     if ((paint.length || width || labelsOn !== null) && !news.length && !styling.length) return null;
     // "parks blue and schools red": a colour goes to the layer named last before it.
-    const mentions = things.map((t) => ({ i: t.i, l: t.layer || spec.layers.find((x) => sameTags(x.tags, t.concept.tags)) })).filter((m) => m.l);
     const colourFor = (l) => (mentions.length > 1 ? paint.find((c) => mentions.filter((m) => m.i < c.i).at(-1)?.l === l) : paint[0]);
     for (const l of styling) {
       const c = colourFor(l);
