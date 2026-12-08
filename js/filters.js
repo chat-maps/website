@@ -1,0 +1,79 @@
+// Feature tests for GOB queries, named so they can be built where the reader
+// runs: in a worker (js/gobworker.js), or on the page where there are no
+// workers (tests). A query names its test: ["layer", layer, feeds],
+// ["named"], ["address", "35"]… (makeFilter).
+
+import { matchTags } from "./gob/index.js";
+import { matchRoute, middayWait } from "./transit.js";
+import { houseNumbers } from "./pins.js";
+import { interesting } from "./featureinfo.js";
+
+// Layer types: "rel" (relations only) or "nwr" (any).
+// A tag value like "<=15" compares numbers instead of matching text. For
+// interval, the wait comes from the GTFS feed that has the route (`feeds`,
+// js/transit.js); OSM's own interval tags aren't used.
+export function layerFilter(layer, feeds = []) {
+  const plain = {};
+  const tests = [];
+  for (const [k, v] of Object.entries(layer.tags)) {
+    const m = typeof v === "string" && v.match(/^(<=|>=|<|>)(\d+(?:\.\d+)?)$/);
+    if (m) tests.push([k, m[1], Number(m[2])]);
+    else plain[k] = v;
+  }
+  const tagged = matchTags(plain, layer.types === "rel" ? { types: ["relation"] } : {});
+  // layer.not: patterns whose features are left out, [{footway: ["sidewalk"]},
+  // {highway: "footway", name: null}] (null: the tag is absent; "*": it's there).
+  const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => [k, v === null ? null : new Set([].concat(v))]));
+  const leftOut = (tags) => not.some((p) => p.every(([k, vs]) => (vs === null ? tags[k] === undefined : vs.has("*") ? tags[k] !== undefined : vs.has(tags[k]))));
+  const match = not.length ? (tags, type, fid) => tagged(tags, type, fid) && !leftOut(tags) : tagged;
+  if (!tests.length) return match;
+  const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
+  return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
+    const x = k === "interval" ? routeWait(tags, feeds) : parseFloat(tags[k]);
+    return Number.isFinite(x) && cmp[op](x, n);
+  });
+}
+
+/** Minutes between vehicles at weekday midday, from the GTFS feed that has the route
+ * (Infinity if it doesn't run then); NaN if no feed has it. */
+export function routeWait(tags, feeds = []) {
+  const m = matchRoute(feeds, tags);
+  return m ? middayWait(m) ?? Infinity : NaN;
+}
+
+// Apostrophes go without a space, so "McDonald's" reads as "mcdonalds".
+export const norm = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
+// Relations that group others (all a line's routes, a lake's parts): their
+// members say it better.
+const GROUPS = new Set(["network", "route_master", "superroute", "site", "group", "timezone_master", "collection", "watershed"]);
+const isBoundary = (tags, type) => type === "relation" && (tags.type === "boundary" || tags.boundary !== undefined);
+
+const FILTERS = {
+  layer: layerFilter,
+  // One relation by id (a place's outline).
+  relation: (id) => (_tags, type, fid) => type === "relation" && fid === id,
+  // Named, or branded, `name` as whole words (js/data.js findNamed).
+  name: (name) => {
+    const want = norm(name);
+    const says = (v) => typeof v === "string" && norm(v).includes(want);
+    return (tags) => says(tags.name) || says(tags.brand);
+  },
+  // Places to pin by name: not streets, stops or crossings (highway=*,
+  // transit platforms), creeks or rail lines, nor relations that group
+  // others (routes, boundaries).
+  named: () => (t, type) => (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !(t.boundary && !["protected_area", "national_park"].includes(t.boundary)) && !["platform", "stop_position"].includes(t.public_transport) && !(type !== "node" && (t.waterway || t.railway)) && !(type === "relation" && GROUPS.has(t.type)) && !(type === "relation" && ["route", "boundary"].includes(t.type)),
+  // House number `number` ("35", "12b").
+  address: (number) => (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number),
+  // What's here: the boundaries worth knowing (regions down to
+  // neighbourhoods), and everything else that says what it is.
+  hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 6 && interesting(tags),
+  hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && interesting(tags),
+};
+
+/** A query's test from its name and arguments: ["address", "35"]. */
+export function makeFilter([name, ...args]) {
+  const make = FILTERS[name];
+  if (!make) throw new Error(`no filter named "${name}"`);
+  return make(...args);
+}

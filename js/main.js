@@ -1,7 +1,7 @@
 import { loadCatalog, resolveFeature } from "./catalog.js";
 import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures } from "./data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./pins.js";
-import { summarize, summaryHTML, interesting, hitTest } from "./featureinfo.js";
+import { summarize, summaryHTML, hitTest } from "./featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./places.js";
 import { interpret } from "./interpret.js";
 import { isUndo } from "./parse.js";
@@ -466,7 +466,7 @@ function setupPinSuggest() {
         list.replaceChildren(el("li", { class: "muted" }, `Looking up number ${want.number} in the area…`));
         list.hidden = false;
         const area = areaGeometry();
-        found.set(key, findAddress(want.number, b, { keep: (f) => !area || featureInArea(f, area) }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
+        found.set(key, findAddress(want.number, b, { area }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
       }
       const fs = await found.get(key);
       const now = addressPrefix(input.value);
@@ -480,7 +480,7 @@ function setupPinSuggest() {
     const key = `names|${b.join()}`;
     if (!found.has(key)) {
       const area = areaGeometry();
-      const p = namedFeatures(b, { keep: (f) => !area || featureInArea(f, area) }).catch((err) => { found.delete(key); logEvent("error", `name suggestions: ${err.message}`); return []; });
+      const p = namedFeatures(b, { area }).catch((err) => { found.delete(key); logEvent("error", `name suggestions: ${err.message}`); return []; });
       p.then(() => (p.done = true));
       found.set(key, p);
     }
@@ -559,7 +559,7 @@ async function whatsHere(e) {
   herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
   let hits;
   try {
-    const features = await featuresIn([a.lng, a.lat, b.lng, b.lat], { keep: interesting, signal: abort.signal });
+    const features = await featuresIn([a.lng, a.lat, b.lng, b.lat], { signal: abort.signal });
     hits = hitTest(features, (c) => { const q = map.project(c); return [q.x, q.y]; }, [pt.x, pt.y]).slice(0, 15);
   } catch (err) {
     if (abort.signal.aborted) return;
@@ -930,14 +930,14 @@ async function onSend() {
       if (!spec || !(await resolveArea())) return null;
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
-      return findNamed(name, state.spec.bbox, { keep: (f) => !area || featureInArea(f, area) });
+      return findNamed(name, state.spec.bbox, { area });
     };
     // Places with a house number, in a box (a town named) or else the area.
     const addresses = async (number, bbox) => {
       if (!bbox && !(await resolveArea())) return [];
       setBusy(true, `Looking for number ${number} in the area`);
       const area = bbox ? null : areaGeometry();
-      return findAddress(number, bbox || state.spec.bbox, { keep: (f) => !area || featureInArea(f, area) });
+      return findAddress(number, bbox || state.spec.bbox, { area });
     };
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);

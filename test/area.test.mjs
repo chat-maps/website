@@ -61,3 +61,21 @@ test("clipToArea keeps a line's part outside the area as a separate _outside fea
   assert.deepEqual(out.features.map((x) => x.properties), [{ name: "Route 7" }, { name: "Route 7", _outside: true }]);
   assert.deepEqual(insideOnly(out).features[0].geometry, { type: "MultiLineString", coordinates: [[[0, 1], [5, 1]]] });
 });
+
+test("inArea: the banded index gives the same answers as testing every edge", () => {
+  // A jagged ring (many edges, like a city outline) with a hole, plus a second part.
+  const star = (cx, cy, r, n) => { const ring = []; for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * Math.PI, rr = r * (i % 2 ? 0.55 : 1) * (1 + 0.1 * Math.sin(7 * a)); ring.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); } ring[n] = ring[0]; return ring; };
+  const outer = star(0, 0, 1, 400), hole = star(0, 0, 0.2, 40).reverse(), other = star(3, 0, 0.5, 60);
+  const area = [{ type: "MultiPolygon", coordinates: [[outer, hole], [other]] }];
+  const inRing = ([x, y], ring) => { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside; } return inside; };
+  const slow = (p) => (inRing(p, outer) && !inRing(p, hole)) || inRing(p, other);
+  let seed = 1;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let inside = 0;
+  for (let i = 0; i < 20000; i++) {
+    const p = [rnd() * 5 - 1.5, rnd() * 3 - 1.5];
+    assert.equal(inArea(p, area), slow(p), JSON.stringify(p));
+    inside += slow(p);
+  }
+  assert.ok(inside > 2000); // the test points do land inside
+});

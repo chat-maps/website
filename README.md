@@ -21,6 +21,9 @@ open it in a browser. Run tests with `npm test`.
 
 - `js/gob/`: self-contained GOB reader. It has its own [README](js/gob/README.md).
 - `js/data.js`: the app's adapter to the reader (layer → filter → GeoJSON).
+  The reader runs in a worker (`js/gobworker.js`) so decoding tiles doesn't
+  freeze the page; queries name their test (`js/filters.js`) and get back
+  only the features that match (and that are in the area, when asked).
 - `js/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
 - `js/catalog.js`, `data/catalog.json`: phrase → OSM tags.
 - `js/places.js`, `data/places/`: place search as you type, over a static
