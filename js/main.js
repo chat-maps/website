@@ -702,9 +702,9 @@ async function resolveArea() {
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
-    setBusy(true, `Loading the outline of ${p.name}`, { detail: "reading its boundary from OpenStreetMap…" });
+    setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
-      const onProgress = (x) => setBusy(true, `Loading the outline of ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "shape"} ${x.done} of ${x.total}` });
+      const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
       state.outlines.set(p.osm, await fetchOutline(p, { onProgress }));
     } catch (err) {
       logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
