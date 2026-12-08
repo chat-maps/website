@@ -1370,8 +1370,10 @@ async function boot() {
   await mapReady;
   const opened = await openShareHash();
   renderPanel();
-  if (opened || (restored && state.spec.layers.length)) {
-    if (!opened) say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
+  // The area's outlines are read again too: a map of places and pins, with
+  // no layers, needs them as much.
+  if (opened || (restored && (state.spec.layers.length || state.spec.places.length))) {
+    if (!opened && state.spec.layers.length) say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
     await showWholeMap();
   }
   // A link pasted into this tab's address bar changes only the hash.
