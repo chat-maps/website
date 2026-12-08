@@ -163,14 +163,44 @@ function crossing(p, q, a, b) {
   return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
 }
 
-const areaRings = (area) => area.flatMap((g) => (g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : []));
+// Per area: its outline's edges, and for each geometry its box and its
+// edges sorted into horizontal bands, so a segment is tested against the few
+// edges level with it rather than all of a city outline's thousands.
+const edgeIndexCache = new WeakMap();
+function edgeIndex(area) {
+  let index = edgeIndexCache.get(area);
+  if (index) return index;
+  const edges = [];
+  const geoms = [];
+  for (const g of area) {
+    const rings = g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : [];
+    const first = edges.length;
+    let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
+    for (const ring of rings) {
+      for (let j = 1; j < ring.length; j++) edges.push([ring[j - 1], ring[j]]);
+      for (const [x, y] of ring) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+    }
+    if (edges.length === first) continue;
+    const h = (n - s) / BANDS || 1;
+    const bands = Array.from({ length: BANDS }, () => []);
+    const band = (y) => Math.max(0, Math.min(BANDS - 1, Math.floor((y - s) / h)));
+    for (let k = first; k < edges.length; k++) {
+      const [[, ya], [, yb]] = edges[k];
+      for (let b = band(Math.min(ya, yb)); b <= band(Math.max(ya, yb)); b++) bands[b].push(k);
+    }
+    geoms.push({ w, e, s, n, h, bands, band });
+  }
+  index = { edges, geoms };
+  edgeIndexCache.set(area, index);
+  return index;
+}
 
 /**
  * A line's parts inside and outside the area, cut where it crosses the
  * area's outline: { inside: [line…], outside: [line…] }.
  */
 export function splitLine(coords, area) {
-  const rings = areaRings(area);
+  const { edges, geoms } = edgeIndex(area);
   const out = { inside: [], outside: [] };
   if (!coords.length) return out;
   let inside = inArea(coords[0], area);
@@ -179,9 +209,23 @@ export function splitLine(coords, area) {
   for (let i = 1; i < coords.length; i++) {
     const [p, q] = [coords[i - 1], coords[i]];
     const ts = [];
-    for (const ring of rings) for (let j = 1; j < ring.length; j++) {
-      const t = crossing(p, q, ring[j - 1], ring[j]);
-      if (t !== null) ts.push(t);
+    const [lo, hi] = p[1] < q[1] ? [p[1], q[1]] : [q[1], p[1]];
+    const [left, right] = p[0] < q[0] ? [p[0], q[0]] : [q[0], p[0]];
+    for (const g of geoms) {
+      if (right < g.w || left > g.e || hi < g.s || lo > g.n) continue;
+      const b0 = g.band(lo), b1 = g.band(hi);
+      // An edge across several bands is in each: tested once.
+      const seen = b0 === b1 ? null : new Set();
+      for (let b = b0; b <= b1; b++) {
+        for (const k of g.bands[b]) {
+          if (seen) {
+            if (seen.has(k)) continue;
+            seen.add(k);
+          }
+          const t = crossing(p, q, edges[k][0], edges[k][1]);
+          if (t !== null) ts.push(t);
+        }
+      }
     }
     for (const t of ts.sort((x, y) => x - y)) {
       const x = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];

@@ -123,7 +123,8 @@ export async function findCandidates(things, at, { kind = "", maxLookups = 40, c
   const tried = new Set();
   const cellOf = (p) => [Math.round(p[0] / cell), Math.round(p[1] / cell)];
   const take = (fs) => {
-    for (const f of fs) if (f.properties["@type"] === "relation" && f.properties.name) cache.places.set(f.properties["@id"], f);
+    // (Each with its geometry in one array, kept: inArea indexes an array once.)
+    for (const f of fs) if (f.properties["@type"] === "relation" && f.properties.name && !cache.places.has(f.properties["@id"])) cache.places.set(f.properties["@id"], { f, g: [f.geometry] });
     for (const f of fs) {
       if (f.properties["@type"] !== "relation") continue;
       const osm = `r${f.properties["@id"]}`;
@@ -141,9 +142,9 @@ export async function findCandidates(things, at, { kind = "", maxLookups = 40, c
     for (const p of pending) {
       if ([...found.values()].some((c) => inArea(p, c.g))) continue;
       // In a place found before (for another layer): that's the place.
-      const seen = [...cache.places.values()].filter((f) => inArea(p, [f.geometry]));
+      const seen = [...cache.places.values()].filter((c) => inArea(p, c.g));
       if (seen.length) {
-        take(seen);
+        take(seen.map((c) => c.f));
         continue;
       }
       const [cx, cy] = cellOf(p);

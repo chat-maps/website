@@ -79,3 +79,31 @@ test("inArea: the banded index gives the same answers as testing every edge", ()
   }
   assert.ok(inside > 2000); // the test points do land inside
 });
+
+test("splitLine cuts at every crossing of a many-edged outline, the same as testing every edge", () => {
+  // A jagged star (400 edges) with a square hole, and lines across it.
+  const star = [];
+  for (let i = 0; i < 400; i++) { const a = (i / 400) * 2 * Math.PI, r = 1 + 0.3 * Math.sin(i * 1.7); star.push([r * Math.cos(a), r * Math.sin(a)]); }
+  star.push(star[0]);
+  const hole = [[-0.2, -0.2], [-0.2, 0.2], [0.2, 0.2], [0.2, -0.2], [-0.2, -0.2]];
+  const area = [{ type: "Polygon", coordinates: [star, hole] }];
+  // Every edge, the slow way: the crossings along p→q.
+  const crossings = (p, q) => {
+    let n = 0;
+    for (const ring of [star, hole]) for (let j = 1; j < ring.length; j++) {
+      const [a, b] = [ring[j - 1], ring[j]];
+      const r = [q[0] - p[0], q[1] - p[1]], s = [b[0] - a[0], b[1] - a[1]];
+      const d = r[0] * s[1] - r[1] * s[0];
+      if (d === 0) continue;
+      const t = ((a[0] - p[0]) * s[1] - (a[1] - p[1]) * s[0]) / d, u = ((a[0] - p[0]) * r[1] - (a[1] - p[1]) * r[0]) / d;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) n++;
+    }
+    return n;
+  };
+  for (const line of [[[-2, 0.05], [2, 0.05]], [[0.01, -2], [0.03, 2]], [[-1.5, -1.5], [1.5, 1.4]], [[-2, 0.9], [0, 0.9], [0, -0.9], [2, -0.9]]]) {
+    const { inside, outside } = splitLine(line, area);
+    const cuts = line.slice(1).reduce((n, q, i) => n + crossings(line[i], q), 0);
+    assert.equal(inside.length + outside.length, cuts + 1, JSON.stringify(line));
+    assert.ok(inside.every((l) => inArea(l[Math.floor(l.length / 2)], area) || l.length === 2));
+  }
+});
