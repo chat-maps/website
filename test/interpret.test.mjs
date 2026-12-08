@@ -80,3 +80,14 @@ test("trails: paths, named footways and cycleways, without sidewalks, crossings 
   assert.ok(!way({ highway: "residential" }));
   assert.match(describeLayer(l), /\(highway=path\|footway\|cycleway\|… not unnamed footway\|sidewalk\|crossing\|…\)$/);
 });
+
+test("colours as hex codes: “make them #ffff00”, “parks #0f0”", async () => {
+  const spec = emptySpec();
+  const lookup = async (name) => NAMED[name.toLowerCase()] || null;
+  await interpret({ catalog, spec, text: "show walmart", fetch: noPlaces, lookup });
+  const out = await interpret({ catalog, spec, text: "make them #ffff00", fetch: noPlaces, lookup });
+  assert.equal(out.by, "parser");
+  assert.equal(spec.layers[0].style.color, "#ffff00");
+  await interpret({ catalog, spec, text: "parks #0f0", fetch: noPlaces, lookup });
+  assert.equal(spec.layers.find((l) => l.label === "parks").style.color, "#00ff00");
+});

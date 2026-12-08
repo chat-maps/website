@@ -120,7 +120,8 @@ export function isUndo(text) {
  * @returns {{area: string[], actions: object[]} | null}
  */
 export function parseRequest(catalog, spec, text, places = []) {
-  const words = String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  // Words, and colours as hex codes ("#ffff00", "#ff0").
+  const words = String(text).toLowerCase().match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![\p{L}\p{N}])|[\p{L}\p{N}]+/gu) || [];
   if (!words.length) return null;
   const kind = Array(words.length).fill(null); // what each word was read as
   const mark = (i, n, k) => {
