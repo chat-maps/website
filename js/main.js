@@ -981,7 +981,7 @@ function offerSuggestions(text, concepts) {
 async function addConcept(c, text) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);
-  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "add", what: c.name.toLowerCase(), osm: formatTags(c.tags, Infinity), color: "", labels: false }] }, "");
+  const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "add", what: c.name.toLowerCase(), osm: formatTags(c.tags, Infinity), color: "", labels: false, concept: c.id }] }, "");
   state.history = [...state.history.slice(-29), { spec: before, text: `${text} → ${c.name}` }];
   logEvent("app", `suggestion picked: ${c.name}`);
   say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));

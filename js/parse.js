@@ -313,7 +313,10 @@ export function parseRequest(catalog, spec, text, places = []) {
     t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, tags));
     // (Not between two curated concepts, which are distinct on purpose: wards aren't municipal boundaries.)
     const alt = (x) => x.candidates?.includes(t.concept.id) && !(t.concept.prio && catalog.byId.get(x.conceptId)?.prio);
-    if (!t.l && onLayers && !t.ref) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || alt(x));
+    // Or the layer of every one of them ("remove pools" for a layer of all
+    // swimming pools), or one whose name has these words.
+    const named = (x) => { const want = tokenize(t.words || ""); const have = new Set(tokenize(x.label)); return want.length > 0 && want.every((w) => have.has(w)); };
+    if (!t.l && onLayers && !t.ref) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || alt(x)) || spec.layers.find((x) => (t.concept.all && x.conceptId === t.concept.all) || named(x));
     if (t.l) refs.includes(t.l) || refs.push(t.l);
     else if (!news.some((n) => n.concept === t.concept && n.ref === t.ref)) news.push(t);
   }

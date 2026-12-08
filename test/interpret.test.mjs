@@ -6,7 +6,7 @@ import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec } from "../js/spec.js";
 import { interpret } from "../js/interpret.js";
 import { layerFilter } from "../js/data.js";
-import { describeLayer } from "../js/spec.js";
+import { describeLayer, applyActions } from "../js/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const noPlaces = async () => new Response("", { status: 404 });
@@ -122,6 +122,15 @@ test("swimming pools: the public ones (named pools, sports centres with swimming
   assert.equal(spec.layers.length, 1);
   assert.deepEqual([spec.layers[0].conceptName, spec.layers[0].tags, spec.layers[0].not], ["Swimming Pool", { leisure: "swimming_pool" }, undefined]);
   assert.ok(layerFilter(spec.layers[0])({ leisure: "swimming_pool" }, "way", 1));
+  // "pools" still finds that layer, though "pools" alone means the public ones
+  // (as reloaded from a saved map, which keeps no other candidates).
+  spec.layers[0].candidates = ["leisure/swimming_pool"];
+  const out = await interpret({ catalog, spec, text: "remove pools", fetch: noPlaces, lookup: async () => null });
+  assert.equal(out.by, "parser");
+  assert.equal(spec.layers.length, 0);
+  // A suggestion picked (js/main.js) names its concept: "Swimming Pool" is every pool.
+  applyActions(catalog, spec, { area: [], actions: [{ op: "add", what: "swimming pool", osm: "leisure=swimming_pool", concept: "leisure/swimming_pool" }] }, "");
+  assert.equal(spec.layers[0].conceptName, "Swimming Pool");
 });
 
 test("bus stops: only the routes' stops unless “all bus stops”", async () => {
