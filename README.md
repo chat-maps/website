@@ -51,6 +51,8 @@ open it in a browser. Run tests with `npm test`.
   the app prefers when present). Routes match by number within their
   network; routes no feed has show as having no timetable data (OSM's
   `interval` tags aren't used).
+- `img/`: the logo (`logo.svg`, a chat bubble with a map pin) and its PNG
+  favicons; sketches of other ideas are in `design/`.
 - `js/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
 - `js/spec.js`, `js/svg.js`, `js/main.js`: map spec, export, UI.

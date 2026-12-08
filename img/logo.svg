@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Chat Maps</title>
+  <!-- A chat bubble with a map pin rising out of it. -->
+  <path d="M12 16h40a9 9 0 0 1 9 9v18a9 9 0 0 1-9 9H24L11 62l2-10h-1a9 9 0 0 1-9-9V25a9 9 0 0 1 9-9z" fill="#2f6fbf"/>
+  <g transform="translate(19.75 3) scale(0.875)">
+    <path d="M14 0C6.3 0 0 6.1 0 13.7 0 24 14 40 14 40s14-16 14-26.3C28 6.1 21.7 0 14 0z" fill="#e5484d" stroke="#fff" stroke-width="3.5" paint-order="stroke"/>
+    <circle cx="14" cy="13.5" r="5.2" fill="#fff"/>
+  </g>
+</svg>
