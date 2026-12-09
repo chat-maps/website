@@ -1,7 +1,7 @@
 // Export the visible map area as a standalone SVG (Web Mercator, matching the screen).
 
 import { labelPoints, labelColor, ownColor, backdropAreas } from "./labels.js";
-import { smallAreaMarkers, markerSize } from "./markers.js";
+import { smallAreaMarkers, markerSize, marksSmallAreas } from "./markers.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
 import { fieldByKey, classesPresent, ownColoured, pluginCredits, NUMBER_COLORS } from "../plugins/index.js";
 import { arrowsAlong } from "./direction.js";
@@ -231,7 +231,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     }
     // Areas too small to see, as dots like the points (js/core/markers.js).
     // (Not for areas with neither fill nor border: just their labels.)
-    const marks = !fill && l.style.outline === false ? [] : smallAreaMarkers(l.geojson, P, markerSize(l.style.width)).features;
+    const marks = marksSmallAreas(l.style) ? smallAreaMarkers(l.geojson, P, markerSize(l.style.width)).features : [];
     dots.set(l.id, marks.length);
     for (const m of marks) pts.push([...P(m.geometry.coordinates), own ? m.properties._colour || "" : ""]);
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";

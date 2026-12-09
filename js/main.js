@@ -14,7 +14,7 @@ import { measure } from "./core/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM } from "./core/zoom.js";
-import { smallAreaMarkers, markerSize } from "./core/markers.js";
+import { smallAreaMarkers, markerSize, marksSmallAreas } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
 import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
@@ -397,7 +397,7 @@ function renderMap() {
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
-    const mdata = markerSource(raw, width);
+    const mdata = markerSource(raw, l.style);
     if (map.getSource(mk)) map.getSource(mk).setData(mdata);
     else map.addSource(mk, { type: "geojson", data: mdata });
     map.addLayer({
@@ -1198,8 +1198,9 @@ function labelSource(fc) {
 
 // Dots for a layer's small areas, per loaded layer, zoom and line width.
 const markerCache = new WeakMap();
-function markerSource(fc, width) {
-  if (!fc) return { type: "FeatureCollection", features: [] };
+function markerSource(fc, style) {
+  const width = style.width;
+  if (!fc || !marksSmallAreas(style)) return { type: "FeatureCollection", features: [] };
   const key = `${map.getZoom().toFixed(2)} ${width}`;
   const hit = markerCache.get(fc);
   if (hit?.key === key) return hit.data;
@@ -1212,7 +1213,7 @@ function markerSource(fc, width) {
 // again which areas are too small to see.
 function refreshLabels() {
   for (const l of state.spec.layers) {
-    map.getSource(`u:${l.id}:markers`)?.setData(markerSource(state.data.get(l.id), l.style.width));
+    map.getSource(`u:${l.id}:markers`)?.setData(markerSource(state.data.get(l.id), l.style));
     if (!l.style.labels) continue;
     const src = map.getSource(`u:${l.id}:labels`);
     if (src) src.setData(labelSource(state.data.get(l.id)));
@@ -1849,7 +1850,7 @@ function offerChoices(layers) {
 
 // ---------- layers: the legend and its editor ----------
 // A swatch for a layer, as on the legend: its colour and what it draws.
-const swatchKind = (l) => { const fc = state.data.get(l.id); return layerKind(fc, markerSource(fc, l.style.width).features.length) || "area"; };
+const swatchKind = (l) => { const fc = state.data.get(l.id); return layerKind(fc, markerSource(fc, l.style).features.length) || "area"; };
 function swatch(l) {
   const span = el("span", { class: "swatch" });
   span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(swatchKind(l), l.style, swatchColors(l.style, state.data.get(l.id), state.fields.get(l.id)))}</svg>`;

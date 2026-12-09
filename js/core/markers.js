@@ -4,6 +4,10 @@
 
 import { ownColor, backdropAreas } from "./labels.js";
 
+/** Whether a layer's small areas get dots: not shaded areas (a choropleth's areas tile the map,
+ * each in its figure's colour), nor areas with neither fill nor border (just their labels). */
+export const marksSmallAreas = (style) => !style?.shade && !(style?.fill === false && style?.outline === false);
+
 /** The size, in px, below which an area gets a dot: the dot's own size, at least 20. */
 export const markerSize = (width) => Math.max(20, 2 * (width + 1.5));
 

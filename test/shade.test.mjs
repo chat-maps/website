@@ -28,3 +28,12 @@ test("legend: a shaded swatch is filled strongly; an area layer's classes get ar
   assert.equal(subRowKind("line"), "line");
   assert.equal(subRowKind("point"), "line");
 });
+
+test("shaded areas too small to see get no dot: they're part of the patchwork, in their figure's colour", () => {
+  const tiny = (id, x) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[x, 0.5], [x + 0.001, 0.5], [x + 0.001, 0.501], [x, 0.501], [x, 0.5]]] }, properties: { "@id": id } });
+  const layer = (shade) => ({ id: "L1", label: "areas", style: { color: "#dc2626", width: 2, fill: true, visible: true, shade }, geojson: { type: "FeatureCollection", features: [tiny("a", 0.2), tiny("b", 0.6)] } });
+  const dots = (svg) => (svg.match(/<circle/g) || []).length;
+  const opts = { title: "t", bounds: [0, 0, 1, 1], width: 500, height: 500, legend: false };
+  assert.ok(dots(buildSVG({ ...opts, layers: [layer(false)] })) >= 2); // parks, buildings: a dot each
+  assert.equal(dots(buildSVG({ ...opts, layers: [layer(true)] })), 0);
+});
