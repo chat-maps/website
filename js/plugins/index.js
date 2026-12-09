@@ -12,7 +12,8 @@
 //                 later, a promise of more facts once the layer is drawn
 //                 (Map of feature ref -> { field: value })
 //   credit(features)          [{ group, name, url? }] for the facts used
-//   defaultStyle  style for a new layer of this kind (when no colour is said)
+//   defaultStyle  style for a new layer of this kind (when no colour is said),
+//                 or defaultStyle(layer) for one that depends on the layer
 //   virtualTags   { key: field }: a layer tag compared with the field after
 //                 enriching, not tested in the worker ("interval": "<=15")
 //   slope         "up" or "down": its layers' things go one way, up or down
@@ -82,8 +83,12 @@
 //   unit          after the number when there's no format ("%", " ha")
 //   bins          how many ranges at most (5)
 //   colors        colours from low to high (else NUMBER_COLORS)
+//   heat          { label: "people per km²" }: a point layer may be drawn as a
+//                 heatmap weighted by it (style.heat, js/core/heat.js);
+//                 fitFields adds `top`, the density for the top colour
 
 import transit from "./transit/index.js";
+import { heatTop, pointOf } from "../core/heat.js";
 import pistes from "./pistes/index.js";
 import lifts from "./lifts/index.js";
 import census from "./census/index.js";
@@ -157,7 +162,12 @@ function numberClasses(f, values) {
 export function fitFields(fields, features) {
   if (!fields?.some(isNumberField)) return fields;
   const drawn = features.filter((f) => !f.properties?._outside && !f.properties?._hidden);
-  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])) } : f));
+  // A field a heatmap may be weighted by (heat: { label }): the density for its top colour, from the points drawn (js/core/heat.js).
+  const top = (f) => {
+    const pts = drawn.map((x) => [pointOf(x), x.properties[f.prop]]).filter(([c, w]) => c && Number.isFinite(w)).map(([c, w]) => [c[0], c[1], w]);
+    return pts.length ? { top: heatTop(pts) } : {};
+  };
+  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])), ...(f.heat ? top(f) : {}) } : f));
 }
 
 /** A number field's value as text for a popup ("no data" for none); null for other fields. */
@@ -221,6 +231,16 @@ export const figureLevels = () => PLUGINS.flatMap((p) => (p.figureLevels || []).
   .sort((a, b) => b.words.split(" ").length - a.words.split(" ").length);
 
 /** The source for a new layer from a plugin, with what was asked: { source, note? }. */
+/**
+ * A layer's style when its source changes (another level): the style its
+ * plugins give for a source like that, where it differs from the old one's
+ * (census: shaded areas for tracts, a heatmap for blocks' points).
+ */
+export function restyleForSource(layer, oldSource) {
+  const before = defaultStyleFor({ source: oldSource }), after = defaultStyleFor(layer);
+  for (const [k, v] of Object.entries(after)) if (JSON.stringify(before[k]) !== JSON.stringify(v)) layer.style[k] = v;
+}
+
 /** A source as words ("census tract"), from its plugin's sourceName. */
 export const sourceName = (source) => PLUGINS.find((x) => x.id === source?.plugin)?.sourceName?.(source) || "";
 
@@ -242,7 +262,7 @@ export const placesFor = (layer) => pluginsFor(layer).map((p) => p.places).find(
 export const placesOfKind = (kind) => PLUGINS.map((p) => p.places).find((x) => x?.kind === kind) || null;
 
 /** The style a new layer gets from its plugins. */
-export const defaultStyleFor = (layer) => Object.assign({}, ...pluginsFor(layer).map((p) => p.defaultStyle || {}));
+export const defaultStyleFor = (layer) => Object.assign({}, ...pluginsFor(layer).map((p) => (typeof p.defaultStyle === "function" ? p.defaultStyle(layer) : p.defaultStyle) || {}));
 
 /**
  * Run the layer's plugins over its features: facts in place, then the
@@ -330,8 +350,11 @@ export function classOf(field, props) {
  */
 export function applyStyleFields(fc, style, fields) {
   const field = style?.colorBy ? fieldByKey(style.colorBy, fields) : null;
+  // A heatmap's weights (js/core/heat.js): the field's value, none for no data.
+  const heat = style?.heat ? fieldByKey(style.heat, fields) : null;
   for (const f of fc?.features || []) {
     const p = f.properties;
+    if (heat) p._w = Number.isFinite(p[heat.prop]) ? p[heat.prop] : 0; else delete p._w;
     const c = field && classOf(field, p);
     const own = field?.ownColourWins && osmColour(p);
     if (own || c?.color) p._c = own || c.color; else delete p._c;

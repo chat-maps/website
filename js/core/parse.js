@@ -524,8 +524,10 @@ export function parseRequest(catalog, spec, text, places = []) {
     // a level alone ("by census tract") shows that layer at that level.
     const f = figures[0];
     const asked = level ? { source: level.source } : {};
-    if (f && figLayer) actions.push({ op: "colorBy", layer: id(figLayer), field: f.key, what: f.words, ...asked });
-    else if (f) actions.push({ op: "add", what: f.words, source: { plugin: f.plugin, ...(level?.source || {}) }, colorBy: f.key });
+    // (Without a level, where the figure is best shown, if it says: density as a heatmap.)
+    const prefer = !level && f?.source ? { prefer: f.source } : {};
+    if (f && figLayer) actions.push({ op: "colorBy", layer: id(figLayer), field: f.key, what: f.words, ...asked, ...prefer });
+    else if (f) actions.push({ op: "add", what: f.words, source: { plugin: f.plugin, ...(level?.source || f.source || {}) }, colorBy: f.key });
     else if (level && figLayer) actions.push({ op: "colorBy", layer: id(figLayer), ...asked });
     else if (level) return null;
   }

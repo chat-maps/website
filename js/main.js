@@ -20,8 +20,9 @@ import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
+import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
@@ -337,6 +338,19 @@ function renderMap() {
     // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
     const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
+    // A heatmap (js/core/heat.js): its points as a density, so many per km² at
+    // every zoom; nothing else of the layer is drawn.
+    if (l.style.heat) {
+      const top = fieldByKey(l.style.heat, state.fields.get(l.id))?.top || 1000;
+      const lats = raw.features.map((f) => pointOf(f)?.[1]).filter(Number.isFinite);
+      const lat = lats.length ? lats.reduce((a, b) => a + b, 0) / lats.length : map.getCenter().lat;
+      map.addLayer({
+        id: `u:${l.id}:heat`, type: "heatmap", source: src, filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
+        layout: { visibility: vis },
+        paint: { "heatmap-weight": ["coalesce", ["get", "_w"], 0], "heatmap-radius": heatRadius(lat), "heatmap-intensity": heatIntensity(top), "heatmap-color": heatColor(), "heatmap-opacity": HEAT_OPACITY },
+      }, labelsBefore);
+      continue;
+    }
     // Areas behind lines (ski runs' areas): filled only (js/core/labels.js backdropAreas).
     const backdrop = backdropAreas(raw);
     // No border (l.style.outline false): areas filled only, if at all; with
@@ -771,6 +785,9 @@ function summaryOf(l) {
   return s;
 }
 
+// Fields a point layer may be drawn as a heatmap of (a field's `heat`, js/plugins/).
+const heatables = (l) => (layerKind(state.data.get(l.id)) === "point" ? (state.fields.get(l.id) || []).filter((f) => f.heat) : []);
+
 function renderLayerInfo(l) {
   const box = $("#layerinfo");
   if (!l) { box.replaceChildren(); listView.layer = null; return; }
@@ -784,6 +801,14 @@ function renderLayerInfo(l) {
   const head = el("div", { class: "lb-head" }, swatch(l), el("strong", {}, l.label), el("span", { class: "spacer" }),
     el("button", { class: "icon", title: "close", onclick: () => inspect(null) }, "✕"));
   if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
+  // A heatmap (js/core/heat.js): what its colours mean and its plugins' totals; its points aren't worth listing.
+  if (l.style.heat) {
+    const [row] = legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id));
+    return box.replaceChildren(head, el("div", { class: "lb-sum" },
+      el("div", { class: "lb-stack", title: "smoothed over about 400 m, the same at every zoom" }, NUMBER_COLORS.map((c) => el("span", { style: `flex:1;background:${c}` }))),
+      row ? el("div", { class: "muted" }, row.label) : null,
+      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text))));
+  }
   const sum = el("div", { class: "lb-sum" },
     el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
     // What its plugins say about it as drawn (census: the area's totals).
@@ -1961,9 +1986,16 @@ function layerDetails(l, i) {
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
       // Colours from a plugin's field (js/plugins/): difficulty, frequency; a
       // list when there are many (census figures).
-      ...(colorables(l).length > 4 ? [] : colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
+      ...(colorables(l).length > 4 || l.style.heat ? [] : colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
     ),
-    colorables(l).length > 4
+    // A heatmap of a field (js/core/heat.js), for point layers with one to weigh by (census blocks: people).
+    heatables(l).length
+      ? el("div", { class: "row" }, el("span", {}, "heatmap of"),
+          el("select", { title: "draw the points as a density, so many per km²", onchange: upd((e) => { l.style.heat = e.target.value; }) },
+            el("option", { value: "", selected: !l.style.heat }, "(dots)"),
+            ...heatables(l).map((f) => el("option", { value: f.key, selected: l.style.heat === f.key }, f.label))))
+      : null,
+    colorables(l).length > 4 && !l.style.heat
       ? el("div", { class: "row" }, el("span", {}, "colour by"),
           el("select", { title: "colour the areas by a figure", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
             el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
@@ -2147,7 +2179,7 @@ function currentSVG(opts = {}) {
  */
 async function basemapSnapshot(scale, labels) {
   const base = new Set(basemapLayers.map((l) => l.id));
-  const wanted = (l) => (labels ? base.has(l.id) && l.type === "symbol" : l.type === "background" || (base.has(l.id) && l.type !== "symbol") || l.id === "hillshade" || ["outside", "area"].includes(l.source));
+  const wanted = (l) => (labels ? base.has(l.id) && l.type === "symbol" : l.type === "background" || (base.has(l.id) && l.type !== "symbol") || l.id === "hillshade" || l.type === "heatmap" || ["outside", "area"].includes(l.source));
   const hide = map.getStyle().layers.filter((l) => !wanted(l) && map.getLayoutProperty(l.id, "visibility") !== "none").map((l) => l.id);
   const ratio = map.getPixelRatio();
   hide.forEach((id) => map.setLayoutProperty(id, "visibility", "none"));
@@ -2172,7 +2204,7 @@ const loadImage = async (src) => {
 };
 
 // The map as a PNG at twice its size, layered as on screen: the basemap's
-// ground, our features, the basemap's labels, then our labels, pins, legend
+// ground (with heatmaps, js/core/heat.js, read from the map's canvas too), our features, the basemap's labels, then our labels, pins, legend
 // and credits (drawn as SVG). Made here, with a progress bar (a background
 // tab would stall the map's drawing), then shown in a preview to open,
 // download or copy.

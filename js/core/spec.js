@@ -3,7 +3,7 @@
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
-import { defaultStyleFor, fieldPalette, describeSource, sourceFor, sourceName } from "../plugins/index.js";
+import { defaultStyleFor, fieldPalette, describeSource, sourceFor, sourceName, restyleForSource } from "../plugins/index.js";
 import { directedLayer } from "./direction.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
@@ -262,21 +262,29 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     const l = pluginLayer(source, { label: figureLabel(a.what, source) }, spec.layers.flatMap(coloursShown));
     const same = spec.layers.find((x) => layerKey(x) === layerKey(l));
     if (same) return figure({ layer: same.id, field: a.colorBy, what: a.what });
+    // (Kept by a heatmap, which draws its own field, for when it's shown as areas.)
     l.style.colorBy = a.colorBy;
     spec.layers.push(l);
     touched.add(l.id);
     ch.refetch.add(l.id);
-    ch.notes.push(`added ${l.id}: ${describeLayer(l)}, coloured by ${a.colorBy}`);
+    ch.notes.push(`added ${l.id}: ${describeLayer(l)}, ${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${a.colorBy}`}`);
   };
   // Colour a source plugin's layer by another of its figures, or show it at another level.
   const figure = (a) => {
     const l = find(a.layer);
     if (!l?.source) return missing(a);
-    if (a.source) {
-      const { source, note } = sourceFor(l.source.plugin, { ...l.source, ...a.source });
+    // Another level: the one said; else where the figure is best shown
+    // (density: a heatmap); else, from a heatmap, where figures are shown.
+    const { plugin, ...current } = l.source;
+    const asked = a.source || a.prefer || (l.style.heat && a.field ? sourceFor(plugin).source : null);
+    if (asked) {
+      const { plugin: _, ...want } = asked;
+      const { source, note } = sourceFor(plugin, { ...current, ...want });
       if (note) ch.notes.push(note);
       if (layerKey({ source }) !== layerKey(l)) {
+        const old = l.source;
         l.source = source;
+        restyleForSource(l, old);
         ch.refetch.add(l.id);
       }
     }
@@ -284,7 +292,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     l.style.colorBy = field;
     l.label = figureLabel(a.what || l.label.replace(/ by .*$/, ""), l.source);
     touched.add(l.id);
-    ch.notes.push(`${l.id}: coloured by ${field}, ${describeSource(l.source)}`);
+    ch.notes.push(`${l.id}: ${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${field}`}, ${describeSource(l.source)}`);
   };
   const add = (a) => {
     if (a.source) return addFigure(a);

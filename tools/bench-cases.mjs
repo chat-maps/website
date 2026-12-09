@@ -257,7 +257,9 @@ export const CASES = [
   c("add", "city", "animal hospitals", { add: ["amenity=veterinary"] }),
   // ---- census figures (js/plugins/census) ----
   c("census", "city", "renters by neighbourhood", { add: ["@census.hh_renter level=ct"] }),
-  c("census", "city", "population density", { add: ["@census.density"] }),
+  c("census", "city", "population density", { add: ["@census.density level=points"] }),
+  c("census", "city", "population density by census tract", { add: ["@census.density level=ct"] }),
+  c("census", "census", "now by block", { replace: { L1: "@census.hh_renter level=points" } }),
   c("census", "city", "show median income by census tract", { add: ["@census.hh_income_median level=ct"] }),
   c("census", "city", "where do seniors live", { add: ["@census.age_65plus"] }),
   c("census", "city", "transit commuters", { add: ["@census.commute_transit"] }),

@@ -3,7 +3,7 @@
 import { labelPoints, labelColor, ownColor, backdropAreas } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
-import { fieldByKey, classesPresent, ownColoured, pluginCredits } from "../plugins/index.js";
+import { fieldByKey, classesPresent, ownColoured, pluginCredits, NUMBER_COLORS } from "../plugins/index.js";
 import { arrowsAlong } from "./direction.js";
 import { zoomFactor, ARROWS_FROM } from "./zoom.js";
 
@@ -83,8 +83,9 @@ export const AREA_OPACITY = 0.18;
 export const SHADE_OPACITY = 0.6;
 export const fillOpacity = (style) => (style?.shade ? SHADE_OPACITY : AREA_OPACITY);
 
-/** Layers in the order they're drawn, bottom first: shaded ones under the rest, each kept in its order. */
-export const drawOrder = (layers) => [...layers.filter((l) => l.style?.shade), ...layers.filter((l) => !l.style?.shade)];
+/** Layers in the order they're drawn, bottom first: heatmaps and shaded ones under the rest, each kept in its order. */
+const under = (l) => !!(l.style?.shade || l.style?.heat);
+export const drawOrder = (layers) => [...layers.filter(under), ...layers.filter((l) => !under(l))];
 
 /** The kind of swatch for a layer's legend rows under it: areas for an area layer, else lines. */
 export const subRowKind = (kind) => (kind === "area" ? "area" : "line");
@@ -101,6 +102,11 @@ export function swatchColors(style, fc, fields) {
 /** A layer's legend rows under it, in the colours it's drawn in: the classes of the
  * field it's coloured by (frequencies, difficulties). [{ label, color, width }] */
 export function legendSubRows(style, fc, fields) {
+  // A heatmap (js/core/heat.js): one row, its colours from none to its top density.
+  if (style.heat) {
+    const h = fieldByKey(style.heat, fields);
+    return h?.top ? [{ label: `0 – ${HEAT_NUM.format(h.top)}+ ${h.heat?.label || `${h.label} per km²`}`, color: style.color, width: style.width }] : [];
+  }
   const field = style.colorBy && fieldByKey(style.colorBy, fields);
   return field ? classesPresent(fc, field).map((c) => ({ label: c.label, color: c.color, width: style.width * (c.widen ?? 1) })) : [];
 }
@@ -119,8 +125,11 @@ export function ownColors(fc) {
  * A legend swatch, 18×18, as SVG markup: a filled square for areas, a stroke
  * for lines (several, in their own colours, for routes), a dot for points.
  */
+const HEAT_NUM = new Intl.NumberFormat("en");
 export function swatchSVG(kind, style, colors = []) {
   const { color, width = 2, dash, fill } = style;
+  // A heatmap: its colours side by side, low to high.
+  if (style.heat) return NUMBER_COLORS.map((c, i) => `<rect x="${1 + i * 3.2}" y="3" width="3.2" height="12" fill="${c}"/>`).join("");
   const da = dash ? ` stroke-dasharray="4 2.5"` : "";
   if (kind === "point") return `<circle cx="9" cy="9" r="${Math.min(width + 2.5, 6)}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
   if (kind === "line") {
@@ -207,6 +216,8 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   const dots = new Map(); // layer id -> how many of its areas are dots
   for (const l of drawOrder(layers)) {
     if (!l.style.visible || !l.geojson) continue;
+    // A heatmap is drawn by the map (js/core/heat.js); the PNG takes it from the map's canvas.
+    if (l.style.heat) continue;
     const { color, dash, fill } = l.style;
     const w = Math.round(l.style.width * scale * 100) / 100;
     let area = "", line = "", pts = [];

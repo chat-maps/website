@@ -66,9 +66,26 @@ test("with a census layer: another figure recolours it, a level moves it, removi
   assert.equal(spec.layers.some((l) => l.id === id), false);
 });
 
-test("blocks aren't areas: tracts instead, saying the heatmap is to come", () => {
-  assert.deepEqual(census.resolveSource({ plugin: "census", level: "db", year: 2021 }).source.level, "ct");
-  assert.match(census.resolveSource({ plugin: "census", level: "db", year: 2021 }).note, /heatmap/);
+test("blocks: their points, as a heatmap of people; asked for as areas, the points too", () => {
+  assert.equal(census.resolveSource({ plugin: "census", level: "db", year: 2021 }).source.level, "points");
+  assert.equal(census.resolveSource({ plugin: "census", level: "points", year: 2021 }).note, undefined);
+});
+
+test("population density, unless a level is said, is a heatmap; a figure from it moves to areas; and back", () => {
+  const spec = emptySpec();
+  const state = () => ({ level: spec.layers[0].source.level, heat: spec.layers[0].style.heat, shade: spec.layers[0].style.shade, colorBy: spec.layers[0].style.colorBy });
+  say(spec, "population density");
+  assert.deepEqual(state(), { level: "points", heat: "census.pop", shade: false, colorBy: "census.density" });
+  assert.equal(spec.layers[0].label, "population density by block");
+  say(spec, "renters");
+  assert.deepEqual(state(), { level: "ct", heat: "", shade: true, colorBy: "census.hh_renter" });
+  say(spec, "where people live");
+  assert.deepEqual(state(), { level: "points", heat: "census.pop", shade: false, colorBy: "census.density" });
+  say(spec, "population density by census tract");
+  assert.deepEqual(state(), { level: "ct", heat: "", shade: true, colorBy: "census.density" });
+  say(spec, "by block");
+  assert.equal(state().heat, "census.pop");
+  assert.equal(spec.layers.length, 1);
 });
 
 test("walk or bike to work: a figure made of two, a percentage of the same total", () => {

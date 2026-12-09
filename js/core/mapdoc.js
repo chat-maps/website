@@ -62,7 +62,7 @@ export function toDoc(spec) {
       label: l.label,
       ...(l.source ? { source: l.source } : { tags: l.tags, not: l.not?.length ? l.not : undefined, types: l.types }),
       // Only what differs from the defaults (kept short for share links).
-      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade") && v === true))),
+      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade") && v === true) || (k === "heat" && v))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
       // Hints, for the editor: what it was made from. Not needed to draw it.
       concept: l.conceptId || undefined,
@@ -117,6 +117,8 @@ export function fromDoc(input) {
     // (A source plugin's fields may come with its data, js/plugins/census/: kept if they're its.)
     if (typeof s.colorBy === "string" && (fieldByKey(s.colorBy)?.colorBy || (source && s.colorBy.startsWith(`${source.plugin}.`)))) style.colorBy = s.colorBy;
     if (style.routeColors && style.colorBy) style.routeColors = false; // can't be both
+    // A field the layer is a heatmap of (js/core/heat.js), on the same terms.
+    if (typeof s.heat === "string" && (fieldByKey(s.heat)?.heat || (source && s.heat.startsWith(`${source.plugin}.`)))) style.heat = s.heat;
     const size = num(s.labelSize, 8, 32);
     if (size) style.labelSize = size;
     const label = typeof l.label === "string" && l.label.trim() ? l.label : typeof l.about === "string" ? l.about : "Layer";

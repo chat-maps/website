@@ -6,12 +6,15 @@
 //
 // A census layer: source { plugin: "census", level: "ct", year: 2021 }.
 // Levels: "ct" census tracts (cities only), "da" dissemination areas (when
-// published). Blocks ("db") wait for heatmaps: too many to draw as areas.
+// published), "points" a point per populated dissemination block, drawn as a
+// heatmap of people (js/core/heat.js). The blocks as areas ("db") are too
+// many to draw: a request for them gets the points.
 
 const BASE = "https://chat-maps-r2.cldellow.com/census";
 const VERSION = "v1";
-export const LEVELS = { ct: "census tract", da: "dissemination area" };
-const fileFor = (year, level) => `census-${year}-${level}.fgb`;
+export const LEVELS = { ct: "census tract", da: "dissemination area", points: "block" };
+const FILES = { points: "db-points" };
+const fileFor = (year, level) => `census-${year}-${FILES[level] || level}.fgb`;
 const dir = (year) => `${BASE}/${year}/${VERSION}`;
 
 // The manifests read so far, by year: { credit, licence_url, files: { [file]: { level, fields } } }.
@@ -49,7 +52,7 @@ const SAID = {
   age_85plus: ["over 85", "85 and over"],
   age_20_34: ["young adults"],
   age_median: ["median age", "average age", "ages"],
-  density: ["population density", "density", "people per square km", "people per km2", "how dense", "where people live"],
+  density: ["population density", "density", "people per square km", "people per km2", "how dense", "where people live", "population heatmap", "heatmap"],
   pop: ["population", "how many people"],
   hh_income_median: ["income", "incomes", "median income", "household income", "median household income", "household incomes", "wealth", "rich and poor", "wealthy"],
   income_median: ["individual income", "personal income"],
@@ -86,6 +89,8 @@ const SAID = {
   built_pre1961: ["old housing", "older homes", "older housing"],
   built_2001plus: ["new housing", "newer homes", "new construction"],
 };
+// Where a figure is best shown, unless a level is said: density as a heatmap of blocks' people.
+const PREFER = { density: { level: "points" } };
 // A label as chat words: "median household income (2020, $)" → "median household income".
 const asWords = (label) => label.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
 
@@ -132,7 +137,8 @@ export function censusFields(given) {
       out[d.name] = { ...base, label: `% ${d.label}`, unit: "%", colorBy: `% ${d.label}`, adds: { count: d.name, of: d.of },
         value: (p) => (Number.isFinite(p[d.name]) && p[d.of] > 0 ? round1((100 * p[d.name]) / p[d.of]) : null) };
     } else if (d.kind === "count") {
-      out[d.name] = { ...base, label: d.label, colorBy: d.label, adds: { count: d.name }, value: (p) => (Number.isFinite(p[d.name]) ? p[d.name] : null) };
+      // A count by point (blocks) may be drawn as a heatmap of it, so many per km².
+      out[d.name] = { ...base, label: d.label, colorBy: d.label, adds: { count: d.name }, heat: { label: d.name === "pop" ? "people per km²" : `${d.label} per km²` }, value: (p) => (Number.isFinite(p[d.name]) ? p[d.name] : null) };
     } else if (d.kind === "median" || d.kind === "average" || d.kind === "pct") {
       const money = /\$/.test(d.label);
       // A percentage of a total: weighted by it over areas. Medians and averages: per area only.
@@ -210,7 +216,8 @@ export default {
   id: "census",
   name: "Statistics Canada census",
   appliesTo: () => false, // only to its own layers
-  defaultStyle: { shade: true },
+  // Areas shaded by a figure; blocks' points, a heatmap of people.
+  defaultStyle: (layer) => (layer?.source?.level === "points" ? { heat: "census.pop", shade: false } : { shade: true, heat: "" }),
   nameOf: (p) => (p.id ? `${LEVELS[p.level] ? LEVELS[p.level][0].toUpperCase() + LEVELS[p.level].slice(1) : "Area"} ${String(p.id).replace(/^\d{4}S\d{4}/, "")}` : null),
   fields: (ctx) => fieldsOfLayer(ctx?.layer),
   async features({ bbox, layer, signal }) {
@@ -221,7 +228,7 @@ export default {
     const { deserialize } = await fgb();
     const out = [];
     for await (const f of deserialize(`${dir(year)}/${fileFor(year, level)}`, { rect: { minX, minY, maxX, maxY }, signal })) {
-      out.push({ type: "Feature", geometry: f.geometry, properties: addDerived({ "@type": "census", "@id": f.properties.id, ...f.properties }) });
+      out.push({ type: "Feature", geometry: f.geometry, properties: addDerived({ "@type": "census", "@id": f.properties.id ?? `${level}${out.length}`, level, ...f.properties }) });
     }
     return out;
   },
@@ -229,7 +236,7 @@ export default {
   // Chat words: what people say for a figure, and each figure's own label
   // (of two words or more: single words like "black" or "chinese" mean other things).
   figures() {
-    const out = Object.entries(SAID).flatMap(([field, ws]) => ws.map((words) => ({ words, field })));
+    const out = Object.entries(SAID).flatMap(([field, ws]) => ws.map((words) => ({ words, field, ...(PREFER[field] ? { source: PREFER[field] } : {}) })));
     const m = [...known.values()][0];
     for (const d of withDerived(m?.files?.[fileFor(2021, "ct")]?.fields || [])) {
       if (d.kind === "total") continue;
@@ -241,19 +248,19 @@ export default {
   figureLevels: [
     { words: "census tract", source: { level: "ct" } }, { words: "tract", source: { level: "ct" } }, { words: "ct", source: { level: "ct" } },
     { words: "neighbourhood", source: { level: "da" } }, { words: "neighborhood", source: { level: "da" } }, { words: "dissemination area", source: { level: "da" } }, { words: "da", source: { level: "da" } },
-    { words: "block", source: { level: "db" } }, { words: "city block", source: { level: "db" } }, { words: "dissemination block", source: { level: "db" } },
+    { words: "block", source: { level: "points" } }, { words: "city block", source: { level: "points" } }, { words: "dissemination block", source: { level: "points" } },
   ],
   sourceName: (s) => LEVELS[s.level] || "",
   defaultSource: () => ({ level: known.get(2021)?.files?.[fileFor(2021, "da")] ? "da" : "ct", year: 2021 }),
-  // Levels not out (dissemination areas, until published) or not areas
-  // (blocks: a heatmap, #12): the nearest that is, said.
-  resolveSource(source) {
+  // Blocks as areas: their points (too many to draw as areas). Levels not
+  // out (dissemination areas, until published): census tracts, said.
+  resolveSource(asked) {
+    const source = asked.level === "db" ? { ...asked, level: "points" } : asked;
     const files = known.get(source.year ?? 2021)?.files;
-    // (Before its manifest is read, only tracts are known to be out.)
-    const has = (l) => LEVELS[l] && (files ? files[fileFor(source.year ?? 2021, l)] : l === "ct");
+    // (Before its manifest is read, only tracts and blocks' points are known to be out.)
+    const has = (l) => LEVELS[l] && (files ? files[fileFor(source.year ?? 2021, l)] : l === "ct" || l === "points");
     if (has(source.level)) return { source };
-    const why = source.level === "db" ? "blocks aren't drawn as areas (they're for a population heatmap, still to come)" : `${LEVELS[source.level] || source.level}s aren't published yet`;
-    return { source: { ...source, level: "ct" }, note: `by census tract: ${why}` };
+    return { source: { ...source, level: "ct" }, note: `by census tract: ${LEVELS[source.level] || source.level}s aren't published yet` };
   },
   summary: censusSummary,
   // The levels with a file for the layer's year (as far as the manifest's been read).
