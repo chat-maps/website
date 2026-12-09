@@ -21,7 +21,7 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./core/svg.js";
-import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind } from "./plugins/index.js";
+import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
@@ -592,6 +592,7 @@ function laterFacts(l, changes) {
   const fc = state.data.get(l.id);
   if (!fc || !state.spec.layers.includes(l) || !applyLater(fc, changes)) return;
   summaries.delete(fc);
+  state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features));
   // Drawn in them: draw again; else only the panels change.
   const field = l.style.colorBy && fieldByKey(l.style.colorBy, state.fields.get(l.id));
   if (field && changes.some(([, c]) => field.prop in c)) renderMap();
@@ -1444,6 +1445,8 @@ function refilter(l) {
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
   const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only)), l));
   state.data.set(l.id, fc);
+  // Number fields' ranges, from the values drawn (js/plugins/index.js).
+  if (state.fields.has(l.id)) state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features));
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }
 function setExcluded(l, props, out) {

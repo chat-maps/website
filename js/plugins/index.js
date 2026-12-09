@@ -55,6 +55,17 @@
 //   breakdown     the panel says how many of each ("11 base · 22 mid-mountain"); breakdownWhy
 //   counts        "majority": a thing in pieces takes its pieces' commonest
 //                 value by length, the missing value counting only alone
+//
+// A number field (type: "number") has a number per feature, kept by enrich
+// or read by value(props); null where there is none. Its classes aren't
+// fixed: fitFields works them out from the values drawn, as ranges with
+// about as many features in each (quantiles), plus "no data".
+//   type          "number"
+//   format(v)     the number as plain text, for popups and the legend's
+//                 ranges ("$62k"); else rounded to 3 digits, then unit
+//   unit          after the number when there's no format ("%", " ha")
+//   bins          how many ranges at most (5)
+//   colors        colours from low to high (else NUMBER_COLORS)
 
 import transit from "./transit/index.js";
 import pistes from "./pistes/index.js";
@@ -84,12 +95,69 @@ export function describeSource({ plugin, ...opts }) {
   return `from the ${plugin} plugin${o ? ` (${o})` : ""}`;
 }
 
+// ---- number fields ----
+
+/** Colours for a number field's ranges, low to high (viridis). */
+export const NUMBER_COLORS = ["#fde725", "#5ec962", "#21918c", "#3b528b", "#440154"];
+/** The class of features a number field has no number for. */
+export const NO_DATA = { value: "none", label: "no data", color: "#c8c8c8" };
+const isNumberField = (f) => f?.type === "number";
+const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
+const numberText = (f, v) => (f.format ? String(f.format(v)) : `${DIGITS.format(v)}${f.unit || ""}`);
+
+/**
+ * Ranges with about as many of the values in each: the top of each range,
+ * low to high, at most `n`. Values tied across a cut stay in one range.
+ */
+export function quantileBreaks(values, n = 5) {
+  const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const tops = [];
+  for (let i = 1; i <= n && v.length; i++) {
+    const top = v[Math.ceil((i * v.length) / n) - 1];
+    if (top !== tops.at(-1)) tops.push(top);
+  }
+  return tops;
+}
+
+// A number field's classes for these values: a range each ("62k–78k"), then "no data".
+function numberClasses(f, values) {
+  const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const breaks = quantileBreaks(v, f.bins || 5);
+  const colors = f.colors || NUMBER_COLORS;
+  const classes = breaks.map((top, i) => {
+    const low = v.find((x) => i === 0 || x > breaks[i - 1]);
+    const label = low === top ? numberText(f, top) : `${numberText(f, low)}–${numberText(f, top)}`;
+    const color = colors[breaks.length === 1 ? colors.length - 1 : Math.round((i * (colors.length - 1)) / (breaks.length - 1))];
+    return { value: i, label, color };
+  });
+  return { classes: [...classes, NO_DATA], breaks, missing: NO_DATA.value };
+}
+
+/**
+ * The fields, with number fields' classes worked out from these features
+ * (those drawn: in the area, not hidden). Other fields are as they were.
+ */
+export function fitFields(fields, features) {
+  if (!fields?.some(isNumberField)) return fields;
+  const drawn = features.filter((f) => !f.properties?._outside && !f.properties?._hidden);
+  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])) } : f));
+}
+
+/** A number field's value as text for a popup ("no data" for none); null for other fields. */
+export function numberShown(field, v) {
+  if (!isNumberField(field)) return null;
+  return Number.isFinite(v) ? numberText(field, v) : NO_DATA.label;
+}
+
 /** A plugin's fields, for an area: [{ key, prop, plugin, name, ...description }]. */
 function fieldsOf(p, ctx = {}) {
   const fs = typeof p.fields === "function" ? p.fields(ctx) : p.fields;
   return Object.entries(fs || {}).map(([name, d]) => {
     const classes = typeof d.classes === "function" ? d.classes(ctx) : d.classes || null;
-    return { ...d, classes, key: `${p.id}.${name}`, prop: prop(`${p.id}.${name}`), plugin: p.id, name };
+    const f = { ...d, classes, key: `${p.id}.${name}`, prop: prop(`${p.id}.${name}`), plugin: p.id, name };
+    // A number field's value as text for popups: shown(v), "no data" for none.
+    if (isNumberField(f)) f.shown = (v) => numberShown(f, v);
+    return f;
   });
 }
 
@@ -105,11 +173,12 @@ export function fieldByKey(key, fields) {
 }
 
 /** The fields a layer can be coloured by: [{ key, colorBy (checkbox label), why }]. */
-export const colorables = (layer) => fieldsFor(layer, null).filter((f) => f.colorBy && f.classes);
+export const colorables = (layer) => fieldsFor(layer, null).filter((f) => f.colorBy && (f.classes || isNumberField(f)));
 
 /** Every colour colouring by `key` may use. */
 export function fieldPalette(key) {
   const f = fieldByKey(key);
+  if (isNumberField(f)) return [...(f.colors || NUMBER_COLORS), NO_DATA.color];
   return f ? f.colors || (f.classes || []).map((c) => c.color).filter(Boolean) : [];
 }
 
@@ -137,6 +206,14 @@ export async function enrichLayer(features, layer, ctx) {
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
     Object.assign(stats, r.stats || {});
     if (r.later) later.push(r.later.then((m) => [p.id, m]));
+  }
+  // Number fields read from the feature's own properties: kept like enrich's.
+  for (const p of ps) for (const f of fieldsOf(p, { bbox: ctx.bbox, layer })) {
+    if (!isNumberField(f) || !f.value) continue;
+    for (const x of features) {
+      const v = f.value(x.properties);
+      if (Number.isFinite(v)) x.properties[f.prop] = v; else delete x.properties[f.prop];
+    }
   }
   // Names and joins: kept as _name and _join (js/core/labels.js, js/core/joined.js).
   for (const p of ps) for (const f of features) {
@@ -185,6 +262,12 @@ export function applyLater(fc, changes) {
 export function classOf(field, props) {
   if (!field?.classes) return null;
   let v = props?.[field.prop];
+  // A number: the range it's in (above the top one: the top one).
+  if (isNumberField(field)) {
+    if (!Number.isFinite(v)) return field.classes.find((c) => c.value === field.missing) || null;
+    const i = field.breaks.findIndex((top) => v <= top);
+    return field.classes[i < 0 ? field.breaks.length - 1 : i] || null;
+  }
   if (v === undefined) v = field.missing;
   return field.classes.find((c) => c.value === v) || null;
 }

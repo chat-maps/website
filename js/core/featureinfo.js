@@ -137,6 +137,9 @@ export function summarize(props, { catalog, fields = [] } = {}) {
     for (const f of fields) {
       if (f.popup !== where) continue;
       const v = f.value ? f.value(props) : props[f.prop];
+      // A number field: its number, or "no data" (js/plugins/index.js).
+      const n = f.shown ? f.shown(v) : null;
+      if (n !== null) { rows.push(f.why ? [f.label, esc(n), f.why] : [f.label, esc(n)]); continue; }
       if (v === undefined || v === null || v === "") continue;
       const html = f.format ? f.format(v, props) : (() => { const c = f.classes?.find((c) => c.value === v); return c ? esc(c.text || c.label) : esc(v); })();
       if (html) rows.push(f.why ? [f.label, html, f.why] : [f.label, html]);

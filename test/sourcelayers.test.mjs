@@ -18,7 +18,7 @@ test("a plugin layer's features come from its plugin, then run through it as an 
   assert.deepEqual(testSource.calls, [{ bbox: VICTORIA, source: { plugin: "testsource", level: "da" } }]);
   assert.deepEqual(geojson.features.map((f) => f.properties["@id"]), ["A1", "A2"]);
   assert.ok(geojson.features.every((f) => f.properties["_testsource.seen"] === true)); // enrich ran
-  assert.deepEqual(fields.map((f) => f.key), ["testsource.renters"]);
+  assert.deepEqual(fields.map((f) => f.key), ["testsource.renters", "testsource.share"]);
 });
 
 test("only its own plugin applies to a plugin layer, and to no OSM layer", () => {
@@ -28,7 +28,7 @@ test("only its own plugin applies to a plugin layer, and to no OSM layer", () =>
   assert.ok(!pluginsFor({ tags: { type: "route", route: "bus" } }).includes(testSource));
   // A plugin without features can't be a source, even named as one.
   assert.equal(sourcePlugin({ tags: {}, source: { plugin: "transit" } }), null);
-  assert.deepEqual(fieldsFor(areas(), VICTORIA).map((f) => f.key), ["testsource.renters"]);
+  assert.deepEqual(fieldsFor(areas(), VICTORIA).map((f) => f.key), ["testsource.renters", "testsource.share"]);
 });
 
 test("a source no plugin supplies fails with a clear message", async () => {

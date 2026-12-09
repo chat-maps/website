@@ -26,6 +26,8 @@ export const testSource = {
   },
   fields: {
     renters: { label: "Renters", popup: "top", value: (p) => p.renters },
+    share: { type: "number", label: "% renters", popup: "top", unit: "%", colorBy: "shade by % renters",
+      value: (p) => (Number.isFinite(p.renters) && p.people ? Math.round((100 * p.renters) / p.people) : null) },
   },
   enrich: async (features, { set }) => {
     for (const f of features) set(f, "seen", true);
