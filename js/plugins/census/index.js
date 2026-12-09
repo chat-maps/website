@@ -7,13 +7,21 @@
 // A census layer: source { plugin: "census", level: "ct", year: 2021 }.
 // Levels: "ct" census tracts (cities only), "da" dissemination areas, "points" a point per populated dissemination block, drawn as a
 // heatmap of people (js/core/heat.js). The blocks as areas ("db") are too
-// many to draw: a request for them gets the points.
+// many to draw: a request for them gets the points. For a box up to about
+// a city's (OUTLINES_KM2), the points are read from the blocks' outlines
+// instead, each block's people spread over its shape (js/core/scatter.js):
+// a big suburban block is otherwise one bright blob at its middle (#16).
 
+import { scatter, seedOf } from "../../core/scatter.js";
 const BASE = "https://chat-maps-r2.cldellow.com/census";
 const VERSION = "v1";
 export const LEVELS = { ct: "census tract", da: "dissemination area", points: "block" };
 const FILES = { points: "db-points" };
 const AREAS = ["da", "ct"]; // the levels drawn as areas, finest first
+// The biggest box (km²) whose blocks are read as outlines (all of Toronto,
+// ~1,300 km², is ~10 MB of them, against ~3 MB of points); past it, points.
+export const OUTLINES_KM2 = 1500;
+const boxKm2 = ([minX, minY, maxX, maxY]) => (maxX - minX) * 111.32 * Math.cos((((minY + maxY) / 2) * Math.PI) / 180) * (maxY - minY) * 110.57;
 const fileFor = (year, level) => `census-${year}-${FILES[level] || level}.fgb`;
 const dir = (year) => `${BASE}/${year}/${VERSION}`;
 
@@ -213,6 +221,20 @@ const fieldsOfLayer = (layer) => {
   return file ? censusFields(file.fields || []) : {};
 };
 
+/**
+ * A block read as its outline, as a block's point is: its people spread over
+ * its shape, a MultiPoint (js/core/scatter.js; a heatmap weighs each of its
+ * points by its share). A block with nobody: null, as the points file has none.
+ */
+export function spreadBlock(f, n = 0) {
+  const { lon, lat, land_km2, ...props } = f.properties || {};
+  if (!(props.pop > 0)) return null;
+  const id = props.id ?? `points${n}`;
+  const fallback = Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null;
+  const coordinates = scatter(f.geometry, { seed: seedOf(id), fallback });
+  return { type: "Feature", geometry: { type: "MultiPoint", coordinates }, properties: addDerived({ "@type": "census", "@id": id, level: "points", ...props }) };
+}
+
 export default {
   id: "census",
   name: "Statistics Canada census",
@@ -228,6 +250,13 @@ export default {
     const [minX, minY, maxX, maxY] = bbox;
     const { deserialize } = await fgb();
     const out = [];
+    if (level === "points" && boxKm2(bbox) <= OUTLINES_KM2) {
+      for await (const f of deserialize(`${dir(year)}/census-${year}-db.fgb`, { rect: { minX, minY, maxX, maxY }, signal })) {
+        const b = spreadBlock(f, out.length);
+        if (b) out.push(b);
+      }
+      return out;
+    }
     for await (const f of deserialize(`${dir(year)}/${fileFor(year, level)}`, { rect: { minX, minY, maxX, maxY }, signal })) {
       out.push({ type: "Feature", geometry: f.geometry, properties: addDerived({ "@type": "census", "@id": f.properties.id ?? `${level}${out.length}`, level, ...f.properties }) });
     }

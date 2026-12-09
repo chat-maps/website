@@ -74,3 +74,15 @@ test("saved maps keep the heatmap; a census blocks layer starts as one", () => {
   const back = fromDoc(JSON.parse(JSON.stringify(toDoc(spec)))).layers[0];
   assert.equal(back.style.heat, "census.pop");
 });
+
+test("a block's people spread over its points (a MultiPoint): each point weighs its share, and the top is as for the same points apart", () => {
+  const style = { heat: "census.pop", color: "#123456", width: 2, visible: true };
+  const coords = [];
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) coords.push([-123.4 + (i * 0.1) / 73.9, 48.4 + (j * 0.1) / 110.57]);
+  const block = { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "MultiPoint", coordinates: coords }, properties: { "_census.pop": 30 * coords.length } }] };
+  const apart = coords.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: { "_census.pop": 30 } }));
+  const fields = fitFields([popField], block.features);
+  assert.equal(fields[0].top, fitFields([popField], apart)[0].top);
+  applyStyleFields(block, style, fields);
+  assert.equal(block.features[0].properties._w, 30, "MapLibre adds each point at the feature's weight: its share");
+});

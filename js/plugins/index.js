@@ -175,7 +175,11 @@ export function fitFields(fields, features) {
   const drawn = features.filter((f) => !f.properties?._outside && !f.properties?._hidden);
   // A field a heatmap may be weighted by (heat: { label }): the density for its top colour, from the points drawn (js/core/heat.js).
   const top = (f) => {
-    const pts = drawn.map((x) => [pointOf(x), x.properties[f.prop]]).filter(([c, w]) => c && Number.isFinite(w)).map(([c, w]) => [c[0], c[1], w]);
+    const pts = drawn.flatMap((x) => {
+      const w = x.properties[f.prop];
+      const cs = x.geometry?.type === "MultiPoint" ? x.geometry.coordinates : [pointOf(x)].filter(Boolean);
+      return Number.isFinite(w) ? cs.map((c) => [c[0], c[1], w / cs.length]) : [];
+    });
     return pts.length ? { top: heatTop(pts) } : {};
   };
   return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])), ...(f.heat ? top(f) : {}) } : f));
@@ -365,13 +369,16 @@ export function classOf(field, props) {
  * (style.colorBy): _c (colour), _widen (line width ×) and _rank (draw
  * order), from each feature's class. Removed when it isn't coloured so.
  */
+const pointCount = (f) => (f.geometry?.type === "MultiPoint" ? f.geometry.coordinates.length || 1 : 1);
+
 export function applyStyleFields(fc, style, fields) {
   const field = style?.colorBy ? fieldByKey(style.colorBy, fields) : null;
   // A heatmap's weights (js/core/heat.js): the field's value, none for no data.
   const heat = style?.heat ? fieldByKey(style.heat, fields) : null;
   for (const f of fc?.features || []) {
     const p = f.properties;
-    if (heat) p._w = Number.isFinite(p[heat.prop]) ? p[heat.prop] : 0; else delete p._w;
+    // (A MultiPoint's weight is split among its points: MapLibre adds each at the feature's weight.)
+    if (heat) p._w = Number.isFinite(p[heat.prop]) ? p[heat.prop] / pointCount(f) : 0; else delete p._w;
     const c = field && classOf(field, p);
     const own = field?.ownColourWins && osmColour(p);
     if (own || c?.color) p._c = own || c.color; else delete p._c;
