@@ -158,3 +158,16 @@ test("chat: another set as dots shows it instead on the dots layer, unless 'also
   assert.equal(ct.style.dots, false);
   assert.notEqual(ct.style.colorBy, "census.dot");
 });
+
+test("a dots layer's panel: how many of each group, quickly; its tens of thousands of dots aren't summed up one by one", async () => {
+  const { layerSummary } = await import("../js/core/layerbar.js");
+  const fields = Object.entries(dotFields("age")).map(([name, f]) => ({ ...f, key: `census.${name}`, prop: `_census.${name}` }));
+  const g = ["0_14", "15_34", "35_64", "65plus"];
+  // Named, as the app names them (the group: census nameOf), which made each its own item.
+  const fc = { type: "FeatureCollection", features: Array.from({ length: 46000 }, (_, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [i * 1e-5, 0] }, properties: { "@type": "census", name: g[i % 4], "_census.dot": g[i % 4], ...(i % 10 === 0 ? { _outside: true } : {}) } })) };
+  const t = performance.now();
+  const s = layerSummary(fc, { colorBy: "census.dot", dots: true }, { catalog, fields });
+  assert.ok(performance.now() - t < 200, `${Math.round(performance.now() - t)} ms`);
+  assert.deepEqual(s.items, []);
+  assert.deepEqual(s.categories.map((c) => [c.label, c.n]), [["0–14", 9200], ["15–34", 11500], ["35–64", 9200], ["65 and over", 11500]], "those in the area");
+});

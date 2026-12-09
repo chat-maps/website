@@ -29,6 +29,9 @@ const FACTS = ["route", "every", "address", "hours", "website", "phone", "capaci
  *   by the other fields that say how many of each.
  */
 export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
+  // Dots (js/core/dots.js): only how many of each group. Each of tens of
+  // thousands of dots summed up as a thing (its kind, its facts) took seconds.
+  if (style.dots) return dotsSummary(fc, fieldByKey(style.colorBy, fields));
   const backdrop = backdropAreas(fc);
   const feats = (fc?.features || []).filter((f) => f.geometry && !(backdrop && isArea(f)));
   const colorField = style.colorBy ? fieldByKey(style.colorBy, fields) : null;
@@ -186,3 +189,11 @@ export function pointOn(f) {
 }
 
 export { isLine };
+
+// A dots layer's groups and how many dots of each in the area, as layerSummary's categories; nothing to list.
+function dotsSummary(fc, field) {
+  const n = new Map();
+  for (const f of fc?.features || []) if (!f.properties?._outside) n.set(f.properties[field?.prop], (n.get(f.properties[field?.prop]) || 0) + 1);
+  const categories = (field?.classes || []).filter((c) => n.has(c.value)).map((c) => ({ ...c, id: c.value, n: n.get(c.value), length: 0 }));
+  return { items: [], categories, breakdowns: [], unnamed: 0, length: 0, area: 0 };
+}
