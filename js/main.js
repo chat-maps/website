@@ -2128,9 +2128,13 @@ addEventListener("keydown", (e) => {
 addEventListener("pointerdown", (e) => {
   if (!state.editing) return;
   if (e.target.closest("#layeredit, #legendrows, .choicebox")) return;
-  // After this click is handled: rebuilding the panel mid-click can swallow
-  // the map's click (on a feature, to show its popup).
-  setTimeout(() => state.editing && editLayer(null), 0);
+  // After this click is handled, so once the button is let go: rebuilding the
+  // panels between press and release swallows the click (the map's, on a
+  // feature, to show its popup; a button's in the layer's panel, rebuilt
+  // under the pointer).
+  const done = new AbortController();
+  const close = () => { done.abort(); setTimeout(() => state.editing && editLayer(null), 0); };
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, close, { signal: done.signal });
 });
 
 // Options for fields, under an <optgroup> per topic (field.group) in the order
