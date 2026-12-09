@@ -789,6 +789,14 @@ function summaryOf(l) {
 // Fields a point layer may be drawn as a heatmap of (a field's `heat`, js/plugins/).
 const heatables = (l) => (layerKind(state.data.get(l.id)) === "point" ? (state.fields.get(l.id) || []).filter((f) => f.heat) : []);
 
+// A plugin's summary line; one with items (the sheet's rows not placed) opens
+// to list them all.
+function summaryLine(x) {
+  if (!x.items?.length) return el("div", { class: "lb-plugin", title: x.why || "" }, x.text);
+  return el("details", { class: "lb-plugin" }, el("summary", { title: x.why || "" }, x.text),
+    el("ul", { class: "lb-items" }, x.items.map((it) => el("li", { title: it.why || "" }, it.text))));
+}
+
 function renderLayerInfo(l) {
   const box = $("#layerinfo");
   if (!l) { box.replaceChildren(); listView.layer = null; return; }
@@ -808,12 +816,12 @@ function renderLayerInfo(l) {
     return box.replaceChildren(head, el("div", { class: "lb-sum" },
       el("div", { class: "lb-stack", title: "smoothed over about 400 m, the same at every zoom" }, NUMBER_COLORS.map((c) => el("span", { style: `flex:1;background:${c}` }))),
       row ? el("div", { class: "muted" }, row.label) : null,
-      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text))));
+      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine)));
   }
   const sum = el("div", { class: "lb-sum" },
     el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
     // What its plugins say about it as drawn (census: the area's totals).
-    ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text)),
+    ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine),
     ...s.breakdowns.map((b) => el("div", { title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {

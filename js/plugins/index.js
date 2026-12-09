@@ -33,7 +33,9 @@
 //                 whole geometry (the area is kept after, as for OSM layers)
 //
 //   summary(features, ctx)    a line or two about the layer's features as
-//                 drawn (in the area), for its panel: [{ text, why? }];
+//                 drawn (in the area), for its panel: [{ text, why?,
+//                 items? }]; items ([{ text, why? }]) make the line open
+//                 to list them (a sheet's rows that couldn't be placed);
 //                 ctx: { layer, fields, colorBy (the field it's coloured by),
 //                 filtered (how many in the area its filters left out) }
 //   sourceChoices(layer)      a source plugin's options a person may change

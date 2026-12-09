@@ -166,6 +166,10 @@ test("sheet: the layer's features, fields, popup, panel lines and credit", async
   assert.deepEqual(s.rows.map(([k]) => k), ["City", "Listing", "Listed", "Price", "Beds", "Over assessed", "Type", "Year built", "Notes"]);
   const lines = summaryLines(layer, { features: r.features }, fields).map((x) => x.text);
   assert.deepEqual(lines, ["3 of 6 rows on the map", "Not placed (3): 9 Nowhere St, 10 King St, row 8"]);
+  // Each row not placed, listed in full with why (the line opens to show them).
+  const missed = summaryLines(layer, { features: r.features }, fields)[1].items.map((x) => x.text);
+  assert.equal(missed.length, 3);
+  assert.ok(missed.every((t) => /^row \d+.*: .+/.test(t)), missed.join(" | "));
   // Found in the area's box but outside its outline: said, not drawn.
   r.features[2].properties._outside = true;
   assert.equal(summaryLines(layer, { features: r.features }, fields)[0].text, "2 of 6 rows on the map · 1 just outside the area");
