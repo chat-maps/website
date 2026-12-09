@@ -1,0 +1,11 @@
+# Files not served as part of the site (same format as .gitignore).
+.git/
+.github/
+node_modules/
+tools/
+test/
+package.json
+package-lock.json
+wrangler.jsonc
+.assetsignore
+.gitignore
