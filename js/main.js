@@ -320,6 +320,7 @@ function dotRadius(fc) {
 
 let highlighted = null; // the hovered thing, see highlight()
 let listHover = false; // highlighted from the layer's list, see hoverItem()
+let listMatches = null; // the things the layer's list is filtered to, highlighted while nothing's hovered: { base, refs, key }; see setListMatches()
 // The opacities a layer was drawn with (renderMap), to put back after a highlight.
 const drawnOpacity = new Map();
 function renderMap() {
@@ -469,6 +470,7 @@ function renderMap() {
     });
   }
   renderPins();
+  if (listMatches && !tagPinned) highlight(null); // the list's filter, on the layers made afresh
 }
 
 // Arrows (see renderMap): a chevron pointing along the line, in its colour
@@ -579,22 +581,41 @@ function highlight(f) {
   const target = f && /:(line|fill|pt)$/.test(f.layer.id) && f.properties["@id"] !== undefined ? f : null;
   // A piece of a line split in OSM: every piece (js/core/joined.js).
   const joined = target?.properties._joined;
-  const key = target ? `${target.layer.id} ${joined || `${target.properties["@type"]} ${target.properties["@id"]}`}` : null;
+  // Nothing hovered: the things the layer's list is filtered to, if it is.
+  const set = !target && listMatches;
+  const key = target ? `${target.layer.id} ${joined || `${target.properties["@type"]} ${target.properties["@id"]}`}` : set ? set.key : null;
   if (key === highlighted) return;
   highlighted = key;
-  const base = target && target.layer.id.replace(/:[a-z]+$/, "");
-  const isPoint = target && target.layer.id.endsWith(":pt");
-  const same = target && (joined
+  if (set) {
+    const ref = ["concat", ["get", "@type"], "/", ["to-string", ["get", "@id"]]];
+    const among = ["in", ref, ["literal", set.refs]];
+    const isPt = ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false];
+    return drawHighlight(set.base, { line: ["all", among, ["!", isPt], ["!=", ["get", "_outside"], true]], point: ["all", among, isPt], marker: ["in", ["get", "_ref"], ["literal", set.refs]] });
+  }
+  if (!target) return drawHighlight(null, {});
+  const isPoint = target.layer.id.endsWith(":pt");
+  const same = joined
     ? ["any", ...joined.trim().split(" ").map((k) => ["in", ` ${k} `, ["get", "_joined"]])]
-    : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]]);
+    : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]];
+  drawHighlight(target.layer.id.replace(/:[a-z]+$/, ""), {
+    // Lines and areas: the line layer's highlight draws an area's outline too.
+    line: isPoint ? null : ["all", same, ["!=", ["get", "_outside"], true]],
+    point: isPoint ? same : null,
+    marker: !isPoint && !joined ? ["==", ["get", "_ref"], `${target.properties["@type"]}/${target.properties["@id"]}`] : null,
+  });
+}
+
+// Fades every layer but draws these of one (base: "u:L3") on top: lines
+// and areas' outlines, points, and small areas' dots (markers); each a
+// filter, or null for none. No base: nothing faded.
+function drawHighlight(base, { line = null, point = null, marker = null }) {
   const none = ["==", ["get", "@id"], -1];
-  const fade = target ? FADED : 1;
-  const layers = map.getStyle().layers.map((l) => l.id);
-  for (const id of layers) {
+  const fade = base ? FADED : 1;
+  for (const id of map.getStyle().layers.map((l) => l.id)) {
     const m = /^(u:L\d+):([a-z]+)$/.exec(id);
     if (!m) continue;
     const [, owner, part] = m;
-    const mine = target && owner === base;
+    const mine = base && owner === base;
     if (part === "line") map.setPaintProperty(id, "line-opacity", fade);
     // Faded from, and put back to, the opacity it was drawn with: read before
     // it's first faded, never after (else the faded one sticks).
@@ -603,11 +624,23 @@ function highlight(f) {
       map.setPaintProperty(id, "circle-opacity", drawnOpacityOf(id, "circle-opacity") * fade);
       map.setPaintProperty(id, "circle-stroke-opacity", fade);
     }
-    // Lines and areas: the line layer's highlight draws an area's outline too.
-    else if (part === "hl") map.setFilter(id, mine && !isPoint ? ["all", same, ["!=", ["get", "_outside"], true]] : none);
-    else if (part === "hlpt") map.setFilter(id, mine && isPoint ? same : none);
-    else if (part === "hlmk") map.setFilter(id, mine && !isPoint && !joined ? ["==", ["get", "_ref"], `${target.properties["@type"]}/${target.properties["@id"]}`] : ["==", ["get", "_ref"], ""]);
+    else if (part === "hl") map.setFilter(id, mine && line ? line : none);
+    else if (part === "hlpt") map.setFilter(id, mine && point ? point : none);
+    else if (part === "hlmk") map.setFilter(id, mine && marker ? marker : ["==", ["get", "_ref"], ""]);
   }
+}
+
+/**
+ * The things the layer's list is filtered to (by its text or a
+ * breakdown's entries), drawn as hovering one is, all at once, while
+ * nothing is hovered; null when it isn't filtered.
+ */
+function setListMatches(l, items) {
+  const refs = items && [...new Set(items.flatMap((it) => it.features.map((f) => `${f.properties["@type"]}/${f.properties["@id"]}`)))];
+  const next = refs ? { base: `u:${l.id}`, refs, key: `list u:${l.id} ${refs.join(" ")}` } : null;
+  if ((next?.key ?? null) === (listMatches?.key ?? null)) return;
+  listMatches = next;
+  if (!listHover && !tagPinned) highlight(null);
 }
 function drawnOpacityOf(id, prop) {
   const k = `${id} ${prop}`;
@@ -809,7 +842,7 @@ function renderSide() {
     pins.length && tab("pins", `Pins ${pins.length}`)].filter(Boolean));
   $("#sideclose").hidden = !layer || state.sideTab !== "layer";
   $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
-  if ($("#layerinfo").hidden) endListHover();
+  if ($("#layerinfo").hidden) { endListHover(); setListMatches(null, null); }
   $("#pincards").hidden = state.sideTab !== "pins" && !isNarrow();
   renderLayerInfo(layer);
   // Typing in a card: the change came from there, and rebuilding would lose the caret.
@@ -860,9 +893,9 @@ function summaryLine(x) {
 
 function renderLayerInfo(l) {
   const box = $("#layerinfo");
-  if (!l) { box.replaceChildren(); listView.layer = null; return; }
+  if (!l) { box.replaceChildren(); listView.layer = null; setListMatches(null, null); return; }
   const s = summaryOf(l);
-  if (listView.layer !== l.id) Object.assign(listView, { layer: l.id, filter: "", sort: null, picks: [] });
+  if (listView.layer !== l.id) { Object.assign(listView, { layer: l.id, filter: "", sort: null, picks: [] }); setListMatches(null, null); }
   if (s) listView.picks = listView.picks.filter((p) => pickTest(s, p)); // gone since: the data changed
   // A breakdown's entry, clicked: the list narrows to those (and those of others picked in the same breakdown); clicked again, unpicked.
   const picked = (key, label) => listView.picks.some((p) => p.key === key && p.label === label);
@@ -941,7 +974,10 @@ function renderLayerRows(l, s) {
   const b = map.getBounds();
   const view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   const inPick = picksTest(s, listView.picks);
-  const shown = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && (!listView.inView || inBox(it, view)) && inPick(it));
+  const matched = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && inPick(it));
+  // Filtered: those it's filtered to stand out on the map, the rest faded ("in view" isn't a filter of what, only where).
+  setListMatches(l, q || listView.picks.length ? matched : null);
+  const shown = listView.inView ? matched.filter((it) => inBox(it, view)) : matched;
   const up = goesUp(l) === true;
   const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
   const lowOf = (it) => heights.get(riseKey(l, it))?.min ?? null;
