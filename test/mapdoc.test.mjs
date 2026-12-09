@@ -115,3 +115,14 @@ test("hillshading is saved only when chosen: on, off, or left to the area", () =
   for (const v of [true, false]) assert.equal(fromDoc(toDoc({ ...base, hillshade: v })).hillshade, v);
   assert.equal(fromDoc({ ...toDoc(base), hillshade: "yes" }).hillshade, undefined);
 });
+
+test("a place's own shape (an approximate neighbourhood) is kept; a broken one is dropped", () => {
+  const shape = { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
+  const spec = fromDoc({ v: 2, layers: [], places: [
+    { osm: "n123", name: "Fremont", context: "Seattle", bbox: [0, 0, 1, 1], shape },
+    { osm: "n124", name: "Ballard", bbox: [0, 0, 1, 1], shape: { type: "Polygon", coordinates: [[[0, 0], [1]]] } },
+  ] });
+  assert.deepEqual(spec.places.map((p) => p.shape), [shape, undefined]);
+  assert.deepEqual(toDoc(spec).places[0].shape, shape);
+  assert.equal("shape" in toDoc(spec).places[1], false);
+});
