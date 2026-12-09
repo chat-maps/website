@@ -13,6 +13,7 @@ const BASE = "https://chat-maps-r2.cldellow.com/census";
 const VERSION = "v1";
 export const LEVELS = { ct: "census tract", da: "dissemination area", points: "block" };
 const FILES = { points: "db-points" };
+const AREAS = ["da", "ct"]; // the levels drawn as areas, finest first
 const fileFor = (year, level) => `census-${year}-${FILES[level] || level}.fgb`;
 const dir = (year) => `${BASE}/${year}/${VERSION}`;
 
@@ -264,10 +265,13 @@ export default {
   },
   summary: censusSummary,
   // The levels with a file for the layer's year (as far as the manifest's been read).
+  // Areas to shade by: tracts or dissemination areas. Not blocks, which are
+  // points for a heatmap, another kind of layer (none for a blocks layer).
   sourceChoices(layer) {
     const year = layer.source.year ?? 2021;
     const files = known.get(year)?.files || {};
-    const levels = Object.keys(LEVELS).filter((l) => files[fileFor(year, l)] || l === layer.source.level);
+    if (!AREAS.includes(layer.source.level)) return [];
+    const levels = AREAS.filter((l) => files[fileFor(year, l)] || l === layer.source.level);
     return [{ key: "level", label: "areas", choices: levels.map((l) => ({ value: l, label: `${LEVELS[l]}s` })) }];
   },
   emptyNote: (layer) => (layer.source.level === "ct" ? "no census tracts here: Statistics Canada has them only for cities and their suburbs (census metropolitan areas and larger agglomerations)." : `no ${LEVELS[layer.source.level] || "census area"}s here.`),

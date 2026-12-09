@@ -94,3 +94,17 @@ test("a level the manifest lacks falls back to tracts, said; before it's read, e
   assert.deepEqual(census.resolveSource({ plugin: "census", level: "da", year: 2021 }), { source: { plugin: "census", level: "da", year: 2021 } });
   assert.equal(census.defaultSource().level, "da");
 });
+
+test("level choices: areas to shade by are tracts or dissemination areas, never blocks; a blocks layer has none", async () => {
+  // The manifest read as a layer's features are: tracts, dissemination areas and blocks' points out.
+  const real = globalThis.fetch;
+  const files = { "census-2021-ct.fgb": { level: "ct", fields: [] }, "census-2021-da.fgb": { level: "da", fields: [] }, "census-2021-db-points.fgb": { level: "db", fields: [] } };
+  globalThis.fetch = async (url) => (String(url).endsWith("manifest.json") ? new Response(JSON.stringify({ files })) : Promise.reject(new Error("offline")));
+  try {
+    await census.features({ bbox: [0, 0, 1, 1], layer: { source: { plugin: "census", level: "ct", year: 2021 } } }).catch(() => {});
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(census.sourceChoices(ctLayer)[0].choices.map((c) => c.value), ["da", "ct"]);
+  assert.deepEqual(census.sourceChoices({ source: { plugin: "census", level: "points", year: 2021 } }), []);
+});

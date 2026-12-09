@@ -22,7 +22,7 @@ import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
@@ -1961,7 +1961,7 @@ function layerDetails(l, i) {
     el("div", { class: "row" }, conceptSel),
     // A plugin source's options (census: tracts or dissemination areas).
     ...sourceChoices(l).map((c) => el("div", { class: "row" }, el("span", {}, c.label),
-      el("select", { onchange: async (e) => { l.source = { ...l.source, [c.key]: e.target.value }; renderPanel(); await fetchLayers([l.id]); setBusy(false); } },
+      el("select", { onchange: async (e) => { const old = l.source; l.source = { ...l.source, [c.key]: e.target.value }; restyleForSource(l, old); renderPanel(); await fetchLayers([l.id]); setBusy(false); } },
         c.choices.map((o) => el("option", { value: o.value, selected: String(l.source[c.key]) === String(o.value) }, o.label))))),
     isUnsure(l)
       ? el("div", { class: "unsure" },
