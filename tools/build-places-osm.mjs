@@ -313,6 +313,18 @@ DELETE FROM b WHERE lvl IS NULL AND (
   (wikidata IS NOT NULL AND wikidata IN (SELECT wikidata FROM b WHERE lvl IS NOT NULL AND wikidata IS NOT NULL))
   OR (node IS NOT NULL AND node IN (SELECT node FROM b WHERE lvl IS NOT NULL AND node IS NOT NULL)))`);
 
+// Boundaries that are the same place: Paris's commune, département and
+// arrondissement, or a French canton and its main commune, are all labelled
+// with one place node. Keep one per node and kind: the one with the node's
+// Wikidata item, else the most specific level.
+await run(`
+DELETE FROM b WHERE oid IN (
+  SELECT oid FROM (
+    SELECT oid, row_number() OVER (PARTITION BY node, kind
+      ORDER BY (wikidata IS NOT DISTINCT FROM node_wikidata) DESC, lvl DESC NULLS LAST, oid) AS rk
+    FROM b WHERE node IS NOT NULL)
+  WHERE rk > 1)`);
+
 // Each place's region and country, by a point inside it. The region is the
 // containing level 3-4 boundary of kind region, preferring level 4 (France's
 // level 3 is "France métropolitaine"); provinces below that, like Barcelona's,
