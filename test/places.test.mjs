@@ -54,6 +54,13 @@ test("words after the name narrow by context", async () => {
   assert.deepEqual(await search("waterloo texas"), []);
 });
 
+test("regions and countries may be abbreviated", async () => {
+  assert.deepEqual((await search("waterloo on")).map((p) => p.osm), ["r1"]);
+  assert.deepEqual((await search("waterloo, qc")).map((p) => p.osm), ["r3"]);
+  assert.deepEqual((await search("paris tx")).map((p) => p.osm), ["n12"]);
+  assert.deepEqual((await findPlaces(["Paris, TX, USA"], { fetch: fakeFetch, base: "fakeabbr/" })).found.map((p) => p.osm), ["n12"]);
+});
+
 test("near favours nearby places", async () => {
   assert.equal((await search("waterloo", { near: [-80.49, 43.45] }))[0].osm, "r1");
   assert.equal((await search("waterloo", { near: [4.35, 50.85] }))[0].osm, "r2");
@@ -92,6 +99,12 @@ test("index: well-known places come first", async () => {
   assert.equal((await top("waterloo", [-80.49, 43.45])).osm, "r2062154");
   assert.equal((await top("toronto")).osm, "r324211");
   assert.equal((await top("canada")).kind, "country");
+});
+
+test("index: a place with its region abbreviated (Victoria, BC)", async () => {
+  for (const q of ["victoria bc", "Victoria, BC", "Victoria, BC, Canada"]) {
+    assert.equal((await findPlaces([q], { fetch: real })).found[0]?.osm, "r2221062", q);
+  }
 });
 
 test("index: point-only cities are included (London, England)", async () => {

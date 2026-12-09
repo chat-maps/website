@@ -51,7 +51,9 @@ function matches(place, query) {
   if (name.startsWith(query)) return true;
   if (!query.startsWith(name + " ")) return false;
   const context = normalize(place.context).split(" ");
-  return query.slice(name.length + 1).split(" ").every((t) => context.some((w) => w.startsWith(t)));
+  // A region or country may be abbreviated: "victoria bc", "portland or".
+  const has = (t) => context.some((w) => w.startsWith(t)) || (REGION_ABBR[t]?.split(" ").every((w) => context.includes(w)) ?? false);
+  return query.slice(name.length + 1).split(" ").every(has);
 }
 
 // Rough distance in km from a point to a place's box (0 inside it).
