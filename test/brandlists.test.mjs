@@ -1,8 +1,8 @@
-// Which convenience-store brands count as grocers (tools/brands/grocery-brands.mjs).
+// Brand lists from data (tools/brands/brand-lists.mjs): grocers, pharmacies.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groceryBrands, readStats } from "../tools/brands/grocery-brands.mjs";
+import { groceryBrands, brandList, readStats, LISTS } from "../tools/brands/brand-lists.mjs";
 
 const rows = (country, list) => list.flatMap(([brand, label, S, C]) => [
   { country, tag: "shop=supermarket", brand, label, n: S },
@@ -33,4 +33,10 @@ test("the committed statistics: Châtel's grocers in, North American chains out"
   const list = qids(readStats());
   for (const q of ["Q3481967", "Q89029601", "Q98456772", "Q2940187"]) assert.ok(list.includes(q), q);
   for (const q of ["Q259340", "Q3268010", "Q2836957", "Q1208279"]) assert.ok(!list.includes(q), q);
+});
+
+test("pharmacies: chemists of brands often tagged pharmacy; drugstores stay out", () => {
+  const list = brandList(readStats(), LISTS["@pharmacy-brands"]).map((b) => b.qid);
+  for (const q of ["Q1591889", "Q2078880", "Q6123139", "Q1820137"]) assert.ok(list.includes(q), q); // Walgreens, CVS, Boots, Shoppers
+  for (const q of ["Q316004", "Q266572"]) assert.ok(!list.includes(q), q); // Rossmann, dm
 });
