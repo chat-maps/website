@@ -130,13 +130,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     await page.close();
     const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const webp = join(dir, `${slug}.webp`);
-    // 600×450 (4:3), centred: twice the card's size on screen.
+    // 800×600 (4:3), centred: about twice the card's size on screen (~330px).
     execFileSync("python3", ["-I", "-c", `
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert("RGB")
 w, h = im.size; cw = min(w, h * 4 // 3); ch = cw * 3 // 4
-im = im.crop(((w - cw) // 2, (h - ch) // 2, (w + cw) // 2, (h + ch) // 2)).resize((600, 450), Image.LANCZOS)
+im = im.crop(((w - cw) // 2, (h - ch) // 2, (w + cw) // 2, (h + ch) // 2)).resize((800, 600), Image.LANCZOS)
 im.save(sys.argv[2], quality=85, method=6)`, png, webp]);
     if (process.env.DRY) {
       console.log(`${i + 1}. ${text}\n   ${webp}`);
