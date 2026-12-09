@@ -256,10 +256,14 @@ def refresh_manifest(path, fields):
     """Re-describe the published files' fields from fields.json (labels, groups), without rebuilding them."""
     man = json.load(open(path))
     by_name = {}
-    for fd in fields["blocks"] + fields["profile"] + POINT_FIELDS: by_name.setdefault(fd["name"], fd)
+    for fd in fields["profile"] + fields["blocks"] + POINT_FIELDS: by_name.setdefault(fd["name"], fd)
     for name, f in man.get("files", {}).items():
-        # a file's fields stay those it was built with; only their descriptions change
-        f["fields"] = [{k: v for k, v in by_name.get(fd["name"], fd).items() if k in DESCRIBE} for fd in f["fields"]]
+        # a file's fields stay those it was built with; their descriptions, and order, follow fields.json
+        src = fields["blocks"] + POINT_FIELDS if f.get("level") == "db" else fields["profile"]
+        order = {fd["name"]: i for i, fd in enumerate(src)}
+        own = {fd["name"]: fd for fd in src}
+        f["fields"] = sorted(({k: v for k, v in (own.get(fd["name"]) or by_name.get(fd["name"], fd)).items() if k in DESCRIBE} for fd in f["fields"]),
+                             key=lambda fd: order.get(fd["name"], len(order)))
     man["groups"] = fields["groups"]
     with open(path, "w") as fh: json.dump(man, fh, indent=1, ensure_ascii=False)
     log(f"refreshed {len(man.get('files', {}))} files' fields in {path}")
