@@ -47,7 +47,8 @@
   { "id": "x/mosques", "name": "Mosques", "terms": ["mosques", "mosque", "masjid"], "tags": { "amenity": "place_of_worship", "religion": "muslim" }, "geom": ["point", "area"] },
   { "id": "x/synagogues", "name": "Synagogues", "terms": ["synagogues", "synagogue"], "tags": { "amenity": "place_of_worship", "religion": "jewish" }, "geom": ["point", "area"] },
   { "id": "x/police", "name": "Police stations", "terms": ["police stations", "police", "police station"], "tags": { "amenity": "police" }, "geom": ["point", "area"] },
-  { "id": "x/pharmacies", "name": "Pharmacies", "terms": ["pharmacies", "pharmacy", "drugstores", "drug stores", "chemists"], "tags": { "amenity": "pharmacy" }, "geom": ["point", "area"] },
+  { "id": "x/pharmacies", "name": "Pharmacies", "terms": ["pharmacies", "pharmacy", "drugstores", "drug stores", "chemists"], "tags": { "amenity": "pharmacy" }, "also": [{ "shop": "chemist", "brand:wikidata": "@pharmacy-brands" }], "geom": ["point", "area"] },
+  { "id": "x/hardware", "name": "Hardware stores", "over": ["hardware store", "hardware"], "terms": ["hardware stores", "hardware store", "hardware", "home improvement stores", "home improvement", "diy stores"], "tags": { "shop": ["hardware", "doityourself"] }, "geom": ["point", "area"] },
   { "id": "x/community-centres", "name": "Community centres", "terms": ["community centres", "community centers", "community centre", "community center", "rec centres", "recreation centres", "recreation centers"], "tags": { "amenity": "community_centre" }, "geom": ["point", "area"] },
   { "id": "x/shops", "name": "Shops", "terms": ["shops", "stores", "retail", "shopping"], "tags": { "shop": "*" }, "geom": ["point", "area"] },
   { "id": "x/buildings", "name": "Buildings", "terms": ["buildings", "building footprints", "structures"], "tags": { "building": "*" }, "geom": ["area"] }

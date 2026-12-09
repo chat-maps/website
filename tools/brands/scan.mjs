@@ -2,7 +2,7 @@
 // country, tag (shop=convenience, amenity=cafe, …) and brand, how many there
 // are, how many are mapped as areas and their median footprint, how many are
 // open 24/7, sell fuel or are private. Issue #7: which convenience-store
-// brands are grocers (tools/brands/grocery-brands.mjs).
+// brands are grocers (tools/brands/brand-lists.mjs).
 //
 // The dump (about 20M features, 1.8 GB):
 //   osmium tags-filter planet.osm.pbf nwr/shop=supermarket,convenience,… nwr/amenity=… -o pois.osm.pbf

@@ -11,13 +11,14 @@
 //     "also" lists other tag patterns whose features it takes in too
 //     (groceries: markets, amenity=marketplace; bike lanes: painted ones,
 //     cycleway=lane on the road; coffee shops: Dunkin', amenity=fast_food with
-//     "~coffee_shop" in its cuisine list); a value "@grocery-brands" is the list
-//     of convenience-store brands that are grocers (tools/brands/grocery-brands.mjs)
+//     "~coffee_shop" in its cuisine list); a value "@grocery-brands" is a list of
+//     brands built from data (tools/brands/brand-lists.mjs: convenience stores
+//     that are grocers, chemists that are pharmacies)
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { groceryBrands, readStats } from "./brands/grocery-brands.mjs";
+import { brandList, readStats, LISTS } from "./brands/brand-lists.mjs";
 
 const require = createRequire(import.meta.url);
 const presets = require("@openstreetmap/id-tagging-schema/dist/presets.json");
@@ -25,7 +26,8 @@ const en = require("@openstreetmap/id-tagging-schema/dist/translations/en.json")
 
 const curated = JSON.parse(readFileSync(new URL("./curated.json", import.meta.url), "utf8"));
 // Lists built from data, named in curated.json by "@name".
-const lists = { "@grocery-brands": groceryBrands(readStats()).map((b) => b.qid).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))) };
+const stats = readStats();
+const lists = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, brandList(stats, kinds).map((b) => b.qid).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))]));
 const fill = (pattern) => Object.fromEntries(Object.entries(pattern).map(([k, v]) => [k, lists[v] || v]));
 for (const c of curated) if (c.also) c.also = c.also.map(fill);
 

@@ -25,7 +25,7 @@ test("groceries take in markets; bike lanes take in painted lanes on roads", () 
   assert.ok(m({ shop: "supermarket" }, "node"));
   assert.ok(m({ amenity: "marketplace", name: "Moss Street Market" }, "way"));
   assert.ok(!m({ shop: "convenience" }, "node"));
-  // Convenience stores of grocer brands (tools/brands/grocery-brands.mjs): Châtel's.
+  // Convenience stores of grocer brands (tools/brands/brand-lists.mjs): Châtel's.
   assert.ok(m({ shop: "convenience", name: "Sherpa", "brand:wikidata": "Q3481967" }, "node"));
   assert.ok(m({ shop: "convenience", name: "Casino Shop", "brand:wikidata": "Q89029601" }, "node"));
   assert.ok(!m({ shop: "convenience", name: "7-Eleven", "brand:wikidata": "Q259340" }, "node"));
@@ -99,4 +99,26 @@ test("coffee shops take in fast-food coffee chains (Dunkin': cuisine=donut;coffe
   assert.ok(!m({ amenity: "fast_food", brand: "McDonald's", cuisine: "burger" }, "node"));
   assert.ok(!m({ amenity: "fast_food", cuisine: "coffee_shop_supplies" }, "node"), "a whole item of the list");
   assert.ok(!m({ amenity: "restaurant", cuisine: "coffee_shop" }, "node"));
+});
+
+test("pharmacies take in the chemist-tagged Walgreens and CVS, not Rossmann", () => {
+  const l = layerFor("pharmacies");
+  assert.equal(l.conceptId, "x/pharmacies");
+  const m = layerFilter(l);
+  assert.ok(m({ amenity: "pharmacy" }, "node"));
+  assert.ok(m({ shop: "chemist", brand: "Walgreens", "brand:wikidata": "Q1591889" }, "node"));
+  assert.ok(m({ shop: "chemist", brand: "CVS Pharmacy", "brand:wikidata": "Q2078880" }, "node"));
+  assert.ok(!m({ shop: "chemist", brand: "Rossmann", "brand:wikidata": "Q316004" }, "node"));
+  assert.ok(!m({ shop: "chemist" }, "node"));
+});
+
+test("hardware stores take in DIY stores (Home Depot, Ace)", () => {
+  for (const said of ["hardware stores", "hardware store", "home improvement stores"]) {
+    const l = layerFor(said);
+    assert.equal(l.conceptId, "x/hardware", said);
+    const m = layerFilter(l);
+    assert.ok(m({ shop: "hardware" }, "node"));
+    assert.ok(m({ shop: "doityourself", brand: "The Home Depot" }, "way"));
+    assert.ok(!m({ shop: "trade" }, "node"));
+  }
 });
