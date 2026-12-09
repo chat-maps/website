@@ -14,7 +14,7 @@ Conveniently, u/Finn1sher in [r/VictoriaBC](https://www.reddit.com/r/VictoriaBC/
 
 Their map was hand-drawn on the [CyclOSM](https://www.openstreetmap.org/#map=12/48.4536/-123.3667&layers=Y) layer:
 
-![r/VictoriaBC - A map of grocery chains, owners, and bike routes](/img/blog/victoria-grocery-bike-map.webp)
+![r/VictoriaBC - A map of grocery chains, owners, and bike routes](https://chat-maps-r2.cldellow.com/site/blog/victoria-grocery-bike-map.f909d5c6b3.webp)
 
 It's super cool! In the comments, some folks pointed out some data issues -- like the absence of Vic West's Save-on Foods, and disagreements about what to include, like Cadboro Bay's Peppers.
 
@@ -24,7 +24,7 @@ Also, since it's a static map, it's only of limited help when cross-referencing 
 
 In fact, I ended up re-creating it in my Google Maps so I could lookup houses and quickly see their proximity to grocery stores:
 
-![Victoria in my Google Maps, with a pin on each grocery store](/img/blog/victoria-grocery-google-map.webp)
+![Victoria in my Google Maps, with a pin on each grocery store](https://chat-maps-r2.cldellow.com/site/blog/victoria-grocery-google-map.0f34b38f08.webp)
 
 The Google Map also has its drawbacks:
 

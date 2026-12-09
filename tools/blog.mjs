@@ -68,7 +68,7 @@ export function readPost(file, src) {
   return { slug, title: meta.title, date: meta.date, description: meta.description || "", draft: /^(true|yes)$/i.test(meta.draft || ""), html: markdown(body) };
 }
 
-const DEFAULT_IMAGE = "/img/blog/lexington-transit-network.webp";
+const DEFAULT_IMAGE = "https://chat-maps-r2.cldellow.com/site/blog/lexington-transit-network.4fdc9ad322.webp";
 const absolute = (src) => (/^https?:/.test(src) ? src : SITE + src);
 // The first picture in a post's HTML, for its link preview.
 export const firstImage = (html) => html.match(/<img [^>]*src="([^"]+)"/)?.[1] || null;

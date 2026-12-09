@@ -27,6 +27,10 @@ plain static server works too if you open `/map.html`. Run tests with `npm test`
   (`blog/posts/example.md` shows the format), run `npm run blog`, and commit
   the pages it writes (`blog.html`, `blog/<slug>.html`, `blog/feed.xml`).
   There's no build step on the host; a test fails if those pages are out of date.
+- Pictures (blog posts, the home page's gallery) live in the chat-maps R2
+  bucket, not the repo: `node tools/media.mjs blog shot.webp` uploads one and
+  prints the address to use (`https://chat-maps-r2.cldellow.com/site/blog/…`).
+  It needs a Cloudflare API token that can edit R2, in `CLOUDFLARE_API_TOKEN`.
 - `/about` and `/help` are `about.html` and `help.html`. `css/site.css` styles
   every page but the map.
 

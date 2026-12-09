@@ -79,7 +79,7 @@ test("link previews: a post's first picture, else the default; absolute addresse
   assert.match(files["blog/p.html"], /<meta property="og:title" content="A &amp; B" \/>/);
   assert.match(files["blog/p.html"], /<meta property="og:image" content="https:\/\/maps\.cldellow\.com\/img\/blog\/a\.webp" \/>/);
   assert.match(files["blog/p.html"], /<meta property="og:url" content="https:\/\/maps\.cldellow\.com\/blog\/p" \/>/);
-  assert.match(files["blog.html"], /<meta property="og:image" content="https:\/\/maps\.cldellow\.com\/img\//);
+  assert.match(files["blog.html"], /<meta property="og:image" content="https:\/\/chat-maps-r2\.cldellow\.com\/site\//);
 });
 
 test("the home page lists the latest posts, newest first, between its markers", async () => {

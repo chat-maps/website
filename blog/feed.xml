@@ -28,7 +28,7 @@ relation[&amp;quot;type&amp;quot;=&amp;quot;route&amp;quot;][&amp;quot;route&amp
 out geom;
 &lt;/code&gt;&lt;/pre&gt;
 &lt;p&gt;What if you could instead use a map, navigate to Lexington, KY and just ask &lt;code&gt;show transit routes&lt;/code&gt;, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?&lt;/p&gt;
-&lt;p&gt;&lt;img src=&quot;/img/blog/lexington-transit-network.webp&quot; alt=&quot;Chat Maps showing Lexington&amp;#39;s transit network: 63 bus routes, each in its own colour&quot;&gt;&lt;/p&gt;</content>
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/lexington-transit-network.4fdc9ad322.webp&quot; alt=&quot;Chat Maps showing Lexington&amp;#39;s transit network: 63 bus routes, each in its own colour&quot;&gt;&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>Use case: grocery stores and bike routes</title>
@@ -41,12 +41,12 @@ out geom;
 &lt;p&gt;We want something similar in Victoria.&lt;/p&gt;
 &lt;p&gt;Conveniently, u/Finn1sher in &lt;a href=&quot;https://www.reddit.com/r/VictoriaBC/&quot;&gt;r/VictoriaBC&lt;/a&gt; made a post that solved exactly this problem: &lt;a href=&quot;https://www.reddit.com/r/VictoriaBC/comments/1s16ehw/a_map_of_grocery_chains_owners_and_bike_routes/&quot;&gt;A map of grocery chains, owners, and bike routes&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Their map was hand-drawn on the &lt;a href=&quot;https://www.openstreetmap.org/#map=12/48.4536/-123.3667&amp;amp;layers=Y&quot;&gt;CyclOSM&lt;/a&gt; layer:&lt;/p&gt;
-&lt;p&gt;&lt;img src=&quot;/img/blog/victoria-grocery-bike-map.webp&quot; alt=&quot;r/VictoriaBC - A map of grocery chains, owners, and bike routes&quot;&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/victoria-grocery-bike-map.f909d5c6b3.webp&quot; alt=&quot;r/VictoriaBC - A map of grocery chains, owners, and bike routes&quot;&gt;&lt;/p&gt;
 &lt;p&gt;It&amp;#39;s super cool! In the comments, some folks pointed out some data issues -- like the absence of Vic West&amp;#39;s Save-on Foods, and disagreements about what to include, like Cadboro Bay&amp;#39;s Peppers.&lt;/p&gt;
 &lt;p&gt;Since it&amp;#39;s a raster map, it&amp;#39;s unlikely to get edited.&lt;/p&gt;
 &lt;p&gt;Also, since it&amp;#39;s a static map, it&amp;#39;s only of limited help when cross-referencing against specific houses you&amp;#39;re thinking of moving to.&lt;/p&gt;
 &lt;p&gt;In fact, I ended up re-creating it in my Google Maps so I could lookup houses and quickly see their proximity to grocery stores:&lt;/p&gt;
-&lt;p&gt;&lt;img src=&quot;/img/blog/victoria-grocery-google-map.webp&quot; alt=&quot;Victoria in my Google Maps, with a pin on each grocery store&quot;&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/victoria-grocery-google-map.0f34b38f08.webp&quot; alt=&quot;Victoria in my Google Maps, with a pin on each grocery store&quot;&gt;&lt;/p&gt;
 &lt;p&gt;The Google Map also has its drawbacks:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;I don&amp;#39;t care about the hospital, Esquimalt Rec Centre, or Abkhazi Gardens!&lt;/li&gt;
@@ -62,7 +62,7 @@ out geom;
     <summary>The motivation for Chat Maps.</summary>
     <content type="html">&lt;p&gt;&lt;em&gt;The motivation for Chat Maps.&lt;/em&gt;&lt;/p&gt;
 &lt;p&gt;Zoomed out, my Google Map looks like this:&lt;/p&gt;
-&lt;p&gt;&lt;img src=&quot;/img/blog/google-map-pins.webp&quot; alt=&quot;My Google Map, zoomed out: hundreds of pins across North America&quot;&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/google-map-pins.408ee00d0d.webp&quot; alt=&quot;My Google Map, zoomed out: hundreds of pins across North America&quot;&gt;&lt;/p&gt;
 &lt;p&gt;For every pin you see, there are likely dozens hiding underneath it. When I travel, I mark up maps to plan my itinerary. When we relocate--whether for a few months, a few years, or the rest of our lives--we research neighbourhoods in minute detail.&lt;/p&gt;
 &lt;p&gt;Doing this with Google Maps is &lt;em&gt;fine&lt;/em&gt;. But could it be easier?&lt;/p&gt;
 &lt;p&gt;LLMs are having a moment in the 2020s.&lt;/p&gt;
