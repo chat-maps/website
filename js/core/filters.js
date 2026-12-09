@@ -78,9 +78,10 @@ const FILTERS = {
     const want = new Set([].concat(number));
     return (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).some((n) => want.has(n));
   },
-  // What's here: the boundaries worth knowing (regions down to
-  // neighbourhoods), and everything else that says what it is.
-  hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 6 && interesting(tags),
+  // What's here: the boundaries worth knowing (municipalities down to
+  // neighbourhoods; not regions or counties, whose outlines cost too much),
+  // and everything else that says what it is.
+  hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 7 && interesting(tags),
   hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && interesting(tags),
 };
 

@@ -260,18 +260,23 @@ export async function adminLevelOf(place, { signal } = {}) {
 export const tilesFor = async (bbox) => (await getGob()).tileCount(bbox);
 
 /**
- * Every feature that says what it is in a small box, for "what's here?".
- * Big areas need tiles beyond the box to close their outlines, so the
- * boundaries worth knowing (regions down to neighbourhoods) get their own
- * query and tile budget; time zones, provinces and the like are left out,
- * being costly and no help.
+ * Every feature that says what it is in a small box, for "what's here?",
+ * but the boundaries (boundariesIn). Only the tiles under the box: shapes
+ * that reach past them aren't chased (more tiles bought little but time).
  */
-export async function featuresIn(bbox, { signal } = {}) {
-  const [bounds, rest] = await Promise.all([
-    query({ bbox, filter: ["hereBounds"], maxExtraTiles: 32, signal }),
-    query({ bbox, filter: ["hereRest"], maxExtraTiles: 16, signal }),
-  ]);
+export async function thingsIn(bbox, { signal } = {}) {
+  return (await query({ bbox, filter: ["hereRest"], maxExtraTiles: 0, signal })).features;
+}
+
+/**
+ * The boundaries around a small box worth knowing (municipalities down to
+ * neighbourhoods), for "what's here?". Their outlines need tiles beyond the
+ * box, so it's slow: shown when it comes. Regions, counties and the like are
+ * left out, being costly (their outlines, and those of neighbours that only
+ * might hold the box) and little help.
+ */
+export async function boundariesIn(bbox, { signal } = {}) {
+  const fc = await query({ bbox, filter: ["hereBounds"], maxExtraTiles: 32, signal });
   // A boundary that couldn't be closed may cover anywhere: leave it out.
-  // (Other areas are kept: the part around the click is usually whole.)
-  return [...rest.features, ...bounds.features.filter((f) => !f.properties["@incomplete"])];
+  return fc.features.filter((f) => !f.properties["@incomplete"]);
 }

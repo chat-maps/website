@@ -1,5 +1,5 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
@@ -1206,33 +1206,32 @@ async function whatsHere(e) {
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
   herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
-  let hits;
-  try {
-    const features = await featuresIn([a.lng, a.lat, b.lng, b.lat], { signal: abort.signal });
-    hits = hitTest(features, (c) => { const q = map.project(c); return [q.x, q.y]; }, [pt.x, pt.y]).slice(0, 15);
-  } catch (err) {
-    if (abort.signal.aborted) return;
-    herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(err.message)}</div>`);
-    return;
-  }
-  if (abort.signal.aborted) return;
-  logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${hits.length} features`);
+  const bbox = [a.lng, a.lat, b.lng, b.lat];
+  const at = [e.lngLat.lng, e.lngLat.lat];
+  const hitsOf = (features) => hitTest(features, (c) => { const q = map.project(c); return [q.x, q.y]; }, [pt.x, pt.y]).slice(0, 15);
   // A pin at the feature picked (a point) or where clicked, named after it.
-  const pinButton = (f) => {
-    herePopup.getElement()?.querySelector(".here-pin")?.addEventListener("click", () => {
+  const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
+  // What's here first (quick); the boundaries around it when they come (slow).
+  let things = null, bounds = null, failed = null, selId = null;
+  const render = () => {
+    if (abort.signal.aborted) return;
+    if (!things) return failed && herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
+    const hits = hitsOf([...things, ...(bounds || [])]);
+    const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>' : "";
+    const i = Math.max(0, hits.findIndex((f) => f.id === selId));
+    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON);
+    setPick(hits[i] || null);
+    const el = herePopup.getElement();
+    el?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
+    el?.querySelector(".here-pin")?.addEventListener("click", () => {
       herePopup.remove();
-      addPin(pinAt(f, [e.lngLat.lng, e.lngLat.lat]), "pin here");
+      addPin(pinAt(hits[i] || null, at), "pin here");
     });
   };
-  const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
-  if (!hits.length) { herePopup.setHTML(`<div class="muted">Nothing in OpenStreetMap here.</div>${PIN_BUTTON}`); pinButton(null); return; }
-  const show = (i) => {
-    herePopup.setHTML(hereHTML(hits, i) + PIN_BUTTON);
-    setPick(hits[i]);
-    herePopup.getElement()?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => show(+li.dataset.i)));
-    pinButton(hits[i]);
-  };
-  show(0);
+  const t0 = performance.now();
+  const done = (what, n) => logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${n} ${what} in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  thingsIn(bbox, { signal: abort.signal }).then((fs) => { things = fs; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; things ??= null; render(); } });
+  boundariesIn(bbox, { signal: abort.signal }).then((fs) => { bounds = fs; done("boundaries", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { bounds = []; logEvent("error", `what's here boundaries: ${err.message}`); render(); } });
 }
 map.on("contextmenu", whatsHere);
 
