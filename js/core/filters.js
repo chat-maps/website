@@ -28,7 +28,11 @@ export function layerFilter(layer, virtual = []) {
   const value = (v) => (v === "*" ? (x) => x !== undefined : v.startsWith("!~") ? (x) => !String(x ?? "").split(";").map((s) => s.trim()).includes(v.slice(2)) : (x) => x === v);
   const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => [k, v === null ? (x) => x === undefined : ((tests) => (x) => tests.some((t) => t(x)))([].concat(v).map(value))]));
   const leftOut = (tags) => not.some((p) => p.every(([k, test]) => test(tags[k])));
-  const match = not.length ? (tags, type, fid) => tagged(tags, type, fid) && !leftOut(tags) : tagged;
+  // layer.also: other tag patterns whose features it takes in too
+  // ([{amenity: "marketplace"}]); the numeric tests and `not` apply to all.
+  const others = (layer.also || []).map((p) => matchTags(p, layer.types === "rel" ? { types: ["relation"] } : {}));
+  const any = others.length ? (tags, type, fid) => tagged(tags, type, fid) || others.some((m) => m(tags, type, fid)) : tagged;
+  const match = not.length ? (tags, type, fid) => any(tags, type, fid) && !leftOut(tags) : any;
   if (!tests.length) return match;
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
   return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {

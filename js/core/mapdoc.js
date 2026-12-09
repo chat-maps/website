@@ -61,7 +61,7 @@ export function toDoc(spec) {
     layers: spec.layers.map((l) => ({
       id: l.id,
       label: l.label,
-      ...(l.source ? { source: l.source } : { tags: l.tags, not: l.not?.length ? l.not : undefined, types: l.types }),
+      ...(l.source ? { source: l.source } : { tags: l.tags, also: l.also?.length ? l.also : undefined, not: l.not?.length ? l.not : undefined, types: l.types }),
       // Only what differs from the defaults (kept short for share links).
       style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade" || k === "dots") && v === true) || (k === "heat" && v))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
@@ -154,6 +154,9 @@ export function fromDoc(input) {
     };
     const not = source ? [] : (Array.isArray(l.not) ? l.not : []).map(pattern).filter(Boolean);
     if (not.length) layer.not = not;
+    // Other tag patterns it takes in too (groceries: markets): well-formed ones only.
+    const also = source ? [] : (Array.isArray(l.also) ? l.also : []).filter(isTags);
+    if (also.length) layer.also = also;
     if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
     // Filters (js/core/where.js): well-formed ones only; a broken one could hide everything.
     const where = (Array.isArray(l.where) ? l.where : []).filter(isFilter).map(({ field, op, value }) => (value === undefined || op === "blank" || op === "set" ? { field, op } : { field, op, value: Array.isArray(value) ? [...value] : value }));

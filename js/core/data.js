@@ -107,7 +107,8 @@ export function describeQuery(layer, bbox) {
     .join(" ");
   const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => (v === null ? `no ${k}` : `${k}=${[].concat(v).join("|")}`)).join(" ")).join("; ");
   const types = layer.types === "rel" ? "relations" : "nodes, ways, relations";
-  return `${types} with ${tags}${not ? `, not ${not}` : ""}${area}`;
+  const also = (layer.also || []).map((p) => Object.entries(p).map(([k, v]) => (v === "*" ? k : `${k}=${[].concat(v).join("|")}`)).join(" ")).join("; ");
+  return `${types} with ${tags}${also ? `, or ${also}` : ""}${not ? `, not ${not}` : ""}${area}`;
 }
 
 // Bigger areas mean hundreds of MB of map data: refuse them with a clear message.

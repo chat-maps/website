@@ -1,0 +1,75 @@
+// Layers that take in other tag patterns too (layer.also): groceries with
+// markets, bike lanes with the painted lanes on roads.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { prepareCatalog, formatTags } from "../js/core/catalog.js";
+import { emptySpec, applyActions, setConcept, setCustomTags, layerKey, describeLayer } from "../js/core/spec.js";
+import { parseRequest } from "../js/core/parse.js";
+import { layerFilter } from "../js/core/filters.js";
+import { describeQuery } from "../js/core/data.js";
+import { toDoc, fromDoc } from "../js/core/mapdoc.js";
+
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+const layerFor = (text) => {
+  const spec = emptySpec();
+  applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
+  return spec.layers[0];
+};
+
+test("groceries take in markets; bike lanes take in painted lanes on roads", () => {
+  const g = layerFor("groceries");
+  assert.deepEqual(g.also, [{ amenity: "marketplace" }]);
+  const m = layerFilter(g);
+  assert.ok(m({ shop: "supermarket" }, "node"));
+  assert.ok(m({ amenity: "marketplace", name: "Moss Street Market" }, "way"));
+  assert.ok(!m({ shop: "convenience" }, "node"));
+  assert.ok(!m({ amenity: "cafe" }, "node"));
+
+  const b = layerFor("bike lanes");
+  const bm = layerFilter(b);
+  assert.ok(bm({ highway: "cycleway" }, "way"));
+  for (const k of ["cycleway", "cycleway:both", "cycleway:right", "cycleway:left"]) assert.ok(bm({ highway: "residential", [k]: "lane" }, "way"), k);
+  assert.ok(bm({ highway: "secondary", "cycleway:right": "track" }, "way"));
+  assert.ok(!bm({ highway: "residential", cycleway: "no" }, "way"));
+  assert.ok(!bm({ highway: "residential", "cycleway:right": "separate" }, "way"), "drawn on its own as a cycleway");
+  assert.ok(!bm({ highway: "residential" }, "way"));
+});
+
+test("one kind on its own takes in nothing else", () => {
+  assert.equal(layerFor("supermarkets").also, undefined);
+  assert.equal(layerFor("farmers markets").also, undefined);
+});
+
+test("`not` applies to the other patterns too", () => {
+  const m = layerFilter({ tags: { shop: "supermarket" }, also: [{ amenity: "marketplace" }], not: [{ access: "private" }] });
+  assert.ok(m({ amenity: "marketplace" }, "node"));
+  assert.ok(!m({ amenity: "marketplace", access: "private" }, "node"));
+});
+
+test("said, told apart, saved and reloaded", () => {
+  const g = layerFor("groceries");
+  assert.match(describeLayer(g), /shop=supermarket\|greengrocer\|health_food or amenity=marketplace/);
+  assert.match(describeQuery(g), /, or amenity=marketplace/);
+  assert.equal(formatTags({ shop: "supermarket" }, 3, null, [{ amenity: "marketplace" }]), "shop=supermarket or amenity=marketplace");
+  assert.notEqual(layerKey(g), layerKey({ tags: g.tags }), "not the same layer as one without markets");
+  const spec = emptySpec();
+  spec.layers.push(g);
+  const back = fromDoc(JSON.parse(JSON.stringify(toDoc(spec))));
+  assert.deepEqual(back.layers[0].also, [{ amenity: "marketplace" }]);
+  // A broken pattern isn't loaded.
+  const doc = toDoc(spec);
+  doc.layers[0].also = [{ amenity: "marketplace" }, "junk", {}, { shop: 3 }];
+  assert.deepEqual(fromDoc(doc).layers[0].also, [{ amenity: "marketplace" }]);
+});
+
+test("another concept or custom tags drop them; choosing groceries again brings them back", () => {
+  const g = layerFor("groceries");
+  setConcept(catalog, g, "shop/supermarket");
+  assert.equal(g.also, undefined);
+  setConcept(catalog, g, "x/groceries");
+  assert.deepEqual(g.also, [{ amenity: "marketplace" }]);
+  setCustomTags(g, { shop: "bakery" });
+  assert.equal(g.also, undefined);
+});
