@@ -7,7 +7,10 @@
 //     (admin levels, "transit routes", "water", etc.); "over" lists names a
 //     curated concept takes from an iD preset ("neighbourhoods"); "not" lists
 //     tag patterns whose features it leaves out (trails: not the sidewalks,
-//     nor mountain-bike trails; null: the tag is absent, "*": it is there)
+//     nor mountain-bike trails; null: the tag is absent, "*": it is there);
+//     "also" lists other tag patterns whose features it takes in too
+//     (groceries: markets, amenity=marketplace; bike lanes: painted ones,
+//     cycleway=lane on the road)
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -23,7 +26,7 @@ const out = [];
 const seen = new Set();
 
 for (const c of curated) {
-  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1, ...(c.over ? { over: c.over } : {}), ...(c.not ? { not: c.not } : {}), ...(c.all ? { all: c.all } : {}), ...(c.color ? { color: c.color } : {}) });
+  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1, ...(c.over ? { over: c.over } : {}), ...(c.not ? { not: c.not } : {}), ...(c.also ? { also: c.also } : {}), ...(c.all ? { all: c.all } : {}), ...(c.color ? { color: c.color } : {}) });
   seen.add(JSON.stringify(c.tags));
 }
 

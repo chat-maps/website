@@ -87,7 +87,9 @@ function describePattern(p) {
 // {highway:["motorway","trunk",...], name:"*"} -> "highway=motorway|trunk|primary|… name";
 // with `not` ([{footway:["sidewalk","crossing"]}, {highway:"footway", name:null}]),
 // "… not sidewalk|crossing|unnamed footway".
-export function formatTags(tags, maxValues = 3, not = null) {
+export function formatTags(tags, maxValues = 3, not = null, also = null) {
+  // Other patterns it takes in too: "shop=supermarket|… or amenity=marketplace".
+  if (also?.length) return [formatTags(tags, maxValues, not), ...also.map((p) => formatTags(p, maxValues))].join(" or ");
   // "unnamed" first, then plain values ("sidewalk|crossing"), then patterns in words.
   const described = (not || []).map(describePattern);
   const words = described.filter((d) => !Array.isArray(d));
@@ -176,7 +178,7 @@ export function resolveFeature(catalog, phrase, guessStr, conceptId = null) {
   const candidates = results.map((r) => r.c.id);
   // A concept the parser chose ("all swimming pools": every pool, not the public ones).
   const chosen = conceptId && catalog.byId.get(conceptId);
-  if (chosen) return { conceptId: chosen.id, conceptName: chosen.name, tags: structuredClone(chosen.tags), ...(chosen.not ? { not: structuredClone(chosen.not) } : {}), types: elementTypesFor(chosen.tags, chosen.geom), candidates: [chosen.id, ...candidates.filter((id) => id !== chosen.id)], match: { sure: true, reasons: [] } };
+  if (chosen) return { conceptId: chosen.id, conceptName: chosen.name, tags: structuredClone(chosen.tags), ...(chosen.not ? { not: structuredClone(chosen.not) } : {}), ...(chosen.also ? { also: structuredClone(chosen.also) } : {}), types: elementTypesFor(chosen.tags, chosen.geom), candidates: [chosen.id, ...candidates.filter((id) => id !== chosen.id)], match: { sure: true, reasons: [] } };
   const top = results[0];
 
   // Nothing convincing in the catalog, but the guess is plausible tags (known keys): trust it.
@@ -193,7 +195,7 @@ export function resolveFeature(catalog, phrase, guessStr, conceptId = null) {
     for (const [k, v] of Object.entries(guess)) if (!(k in tags) && REFINE.has(k)) tags[k] = v;
   }
   const match = assessMatch(phrase, guess, results, tags);
-  return { conceptId: top.c.id, conceptName: top.c.name, tags, ...(top.c.not ? { not: structuredClone(top.c.not) } : {}), types: elementTypesFor(tags, top.c.geom), candidates, match };
+  return { conceptId: top.c.id, conceptName: top.c.name, tags, ...(top.c.not ? { not: structuredClone(top.c.not) } : {}), ...(top.c.also ? { also: structuredClone(top.c.also) } : {}), types: elementTypesFor(tags, top.c.geom), candidates, match };
 }
 
 // Words that say what kind of drawing is wanted, not what to draw: they
