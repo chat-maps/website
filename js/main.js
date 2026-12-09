@@ -886,6 +886,7 @@ function renderLayerInfo(l) {
     el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
     // What its plugins say about it as drawn (census: the area's totals).
     ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine),
+    ...(s.totals || []).map((t) => el("div", { title: t.why }, t.text)),
     ...s.breakdowns.map((b) => el("div", { title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
