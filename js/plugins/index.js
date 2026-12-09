@@ -108,8 +108,10 @@ import pistes from "./pistes/index.js";
 import lifts from "./lifts/index.js";
 import census from "./census/index.js";
 import sheet from "./sheet/index.js";
+import file from "./file/index.js";
 
-export const PLUGINS = [transit, pistes, lifts, census, sheet];
+// (sheet before file: a Google Sheet's link is a sheet, not a file.)
+export const PLUGINS = [transit, pistes, lifts, census, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
