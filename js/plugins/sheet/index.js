@@ -90,25 +90,22 @@ const CATEGORY_MAX = 8; // a column of at most this many values, some repeated, 
 
 /**
  * A tab's rows as a table: the header row (the first with two or more
- * cells), the rows after it with anything in them, and what each column is.
+ * cells), the rows after it with anything in them (from the first with an
+ * address or coordinates to the last), and what each column is.
  * @returns {{ columns: {i, header, kind: "number"|"category"|"text", format?, classes?}[],
- *   records: {row: number, cells: (object|null)[]}[], address: number, lat: number, lng: number }}
- *   (address, lat, lng: column indexes, -1 for none; row: the sheet's row number)
+ *   records: {row: number, cells: (object|null)[]}[], address: number, lat: number, lng: number, skipped: number }}
+ *   (address, lat, lng: column indexes, -1 for none; row: the sheet's row number;
+ *   skipped: rows above or below the list, without an address, left out)
  */
 export function readTable(rows) {
   const h = rows.findIndex((r) => (r || []).filter((c) => text(c)).length >= 2);
-  if (h < 0) return { columns: [], records: [], address: -1, lat: -1, lng: -1 };
+  if (h < 0) return { columns: [], records: [], address: -1, lat: -1, lng: -1, skipped: 0 };
   const head = rows[h];
-  const records = [];
-  for (let r = h + 1; r < rows.length; r++) if ((rows[r] || []).some((c) => text(c))) records.push({ row: r + 1, cells: rows[r] });
-  const width = Math.max(head.length, ...records.map((x) => x.cells.length));
-  const columns = [];
-  for (let i = 0; i < width; i++) {
-    const header = text(head[i]);
-    const cells = records.map((x) => x.cells[i]).filter((c) => text(c));
-    if (!header || !cells.length) continue;
-    columns.push({ i, header, ...kindOf(cells) });
-  }
+  // Rows with anything in them; a formula's error ("#DIV/0!" in a row
+  // copied down past the list) isn't anything.
+  let records = [];
+  for (let r = h + 1; r < rows.length; r++) if ((rows[r] || []).some((c) => text(c) && !isError(c))) records.push({ row: r + 1, cells: rows[r] });
+  let columns = columnsOf(head, records);
   const find = (re) => columns.find((c) => re.test(c.header))?.i ?? -1;
   let address = find(ADDRESS_HEADER);
   // No column says so: the one most of whose values read as addresses.
@@ -116,7 +113,33 @@ export function readTable(rows) {
     const best = columns.map((c) => [c.i, records.filter((x) => listingAddress(text(x.cells[c.i]))).length]).sort((a, b) => b[1] - a[1])[0];
     if (best && best[1] >= records.length / 2) address = best[0];
   }
-  return { columns: columns.filter((c) => c.i !== address), records, address, lat: find(LAT), lng: find(LNG) };
+  const table = { address, lat: find(LAT), lng: find(LNG) };
+  // Rows above the first one with an address (or coordinates) and below the
+  // last aren't the list: a legend or tallies under the header, totals or
+  // notes after it. Rows between without one are still counted, as misses.
+  const placeable = (x) => (address >= 0 && listingAddress(text(x.cells[address]))) || coordsOf(table, x.cells);
+  const first = records.findIndex(placeable), last = records.findLastIndex(placeable);
+  const before = records.length;
+  if (first >= 0) {
+    records = records.slice(first, last + 1);
+    columns = columnsOf(head, records);
+  }
+  return { columns: columns.filter((c) => c.i !== address), records, ...table, skipped: before - records.length };
+}
+
+const isError = (cell) => /^#(?:DIV\/0!|N\/A|VALUE!|REF!|NAME\?|NUM!|NULL!|ERROR!|SPILL!|CALC!)$/.test(text(cell));
+
+// Each column with a header and values: what it holds.
+function columnsOf(head, records) {
+  const width = Math.max(head.length, ...records.map((x) => x.cells.length));
+  const columns = [];
+  for (let i = 0; i < width; i++) {
+    const header = text(head[i]);
+    const cells = records.map((x) => x.cells[i]).filter((c) => text(c) && !isError(c));
+    if (!header || !cells.length) continue;
+    columns.push({ i, header, ...kindOf(cells) });
+  }
+  return columns;
 }
 
 const norm = (s) => s.toLowerCase().replace(/\s+/g, " ");
@@ -236,7 +259,7 @@ export default {
     const numbers = [...new Set(table.records.filter((x) => !coordsOf(table, x.cells)).map((x) => listingAddress(text(x.cells[table.address]))?.number).filter(Boolean))];
     const found = numbers.length && addresses ? await addresses(bbox, numbers) : [];
     const { features, missed } = placeRows(table, found, keyOf(layer.source));
-    placed.set(keyOf(layer.source), { total: table.records.length, found: features.length, missed });
+    placed.set(keyOf(layer.source), { total: table.records.length, found: features.length, missed, skipped: table.skipped });
     return features;
   },
   async enrich() {},
@@ -248,7 +271,8 @@ export default {
     // Found in the area's box, but outside its outline: not drawn.
     const outside = Math.max(0, (r.found ?? features.length) - features.length - filtered);
     const lines = [{ text: `${features.length} of ${plural(r.total, "row")} on the map${filtered ? ` · ${filtered} filtered out` : ""}${outside ? ` · ${outside} just outside the area` : ""}`,
-      why: "rows placed by their addresses, found among OpenStreetMap's addresses in the map's area" + (filtered ? `; ${filtered} left out by the layer's filters` : "") + (outside ? `; ${outside} found in its box but outside its outline aren't drawn` : "") }];
+      why: "rows placed by their addresses, found among OpenStreetMap's addresses in the map's area" + (filtered ? `; ${filtered} left out by the layer's filters` : "") + (outside ? `; ${outside} found in its box but outside its outline aren't drawn` : "")
+        + (r.skipped ? `; ${plural(r.skipped, "row")} above or below the list without an address (tallies, totals) not counted` : "") }];
     if (r.missed.length) {
       const names = r.missed.map((m) => m.address || `row ${m.row}`);
       lines.push({ text: `Not placed (${r.missed.length}): ${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""}`, why: "rows whose addresses couldn't be found; open to list them all",
