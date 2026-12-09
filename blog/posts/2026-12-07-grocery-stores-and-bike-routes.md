@@ -20,4 +20,10 @@ It's super cool! In the comments, some folks pointed out some data issues -- lik
 
 Since it's a raster map, it's unlikely to get edited.
 
+Also, since it's a static map, it's only of limited help when cross-referencing against specific houses you're thinking of moving to.
+
+In fact, I ended up re-creating it in my Google Maps so I could lookup houses and quickly see their proximity to grocery stores:
+
+![Victoria in my Google Maps, with a pin on each grocery store](/img/blog/victoria-grocery-google-map.webp)
+
 I'd love it if Chat Maps could simplify building this kind of map, and make it easy to keep it up-to-date.
