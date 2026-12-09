@@ -11,18 +11,13 @@ import { prepareCatalog, parseTagGuess } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer, syncCounter, pluginLayer, layerKey } from "../js/core/spec.js";
 import { findPlaces } from "../js/core/places.js";
 import { interpret } from "../js/core/interpret.js";
+import { localPlacesFetch } from "./local-places.mjs";
 import { STARTS, CASES, HOLDOUT } from "./bench-cases.mjs";
 
 const root = new URL("../", import.meta.url);
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("data/catalog.json", root), "utf8")));
-// The place index, read from disk.
-const fetchFile = async (path) => {
-  try {
-    return new Response(readFileSync(new URL(path, root)));
-  } catch {
-    return new Response("", { status: 404 });
-  }
-};
+// The place index, read without the site.
+const fetchFile = localPlacesFetch();
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {

@@ -1,40 +1,36 @@
 // Tests for js/core/places.js: unit tests on a tiny fake index, plus checks
-// against the committed index in data/places/.
+// against the real one (data/places.json; see tools/local-places.mjs).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { normalize, nameKey, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
+import { build } from "../packages/rangetrie/src/build.js";
+import { localPlacesFetch } from "../tools/local-places.mjs";
+import { normalize, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
 
 const line = (osm, name, kind, context, bbox, q, p) => [osm, name, kind, context, bbox.join(","), q, p].join("\t");
-const FAKE = {
-  "wa.tsv": [
-    line("r1", "Waterloo", 8, "Ontario, Canada", [-80.6, 43.4, -80.5, 43.5], 17, 10),
-    line("r2", "Waterloo", 9, "Wallonie, Belgique", [4.3, 50.6, 4.4, 50.7], 18, 9),
-    line("r3", "Waterloo", 9, "Québec, Canada", [-72.6, 45.3, -72.5, 45.4], 12, 7),
-    line("r4", "Wallaceburg", 9, "Ontario, Canada", [-82.4, 42.5, -82.3, 42.6], 10, 8),
-  ].join("\n"),
-  "pa.tsv": [
-    line("r10", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 25, 12),
-    line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
-    line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
-  ].join("\n"),
-};
+const FAKE = [
+  line("r1", "Waterloo", 8, "Ontario, Canada", [-80.6, 43.4, -80.5, 43.5], 17, 10),
+  line("r2", "Waterloo", 9, "Wallonie, Belgique", [4.3, 50.6, 4.4, 50.7], 18, 9),
+  line("r3", "Waterloo", 9, "Québec, Canada", [-72.6, 45.3, -72.5, 45.4], 12, 7),
+  line("r4", "Wallaceburg", 9, "Ontario, Canada", [-82.4, 42.5, -82.3, 42.6], 10, 8),
+  line("r5", "St. Albert", 8, "Alberta, Canada", [-113.7, 53.6, -113.5, 53.7], 14, 9),
+  line("r10", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 25, 12),
+  line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
+  line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
+];
+const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })));
 let fetched = [];
-const fakeFetch = async (url) => {
+// Serves the pointer at any *.json URL and the index file by range.
+const fakeFetch = async (url, init) => {
   fetched.push(url);
-  const f = FAKE[url.replace(/^.*\//, "")];
-  return f ? new Response(f) : new Response("", { status: 404 });
+  if (url.endsWith(".json")) return new Response(JSON.stringify({ url: "fake.bin" }));
+  const [a, b] = init.headers.Range.slice(6).split("-").map(Number);
+  return new Response(FAKE_INDEX.slice(a, b + 1), { status: 206 });
 };
-const search = (q, opts = {}) => searchPlaces(q, { fetch: fakeFetch, base: `fake${Math.random()}/`, ...opts });
+const search = (q, opts = {}) => searchPlaces(q, { fetch: fakeFetch, index: `fake${Math.random()}.json`, ...opts });
 
-test("normalize and nameKey", () => {
+test("normalize", () => {
   assert.equal(normalize("  Saint-Jérôme (Québec) "), "saint jerome quebec");
-  assert.equal(nameKey("St. Paul"), "st");
-  assert.equal(nameKey("A Coruña"), "ac");
-  assert.equal(nameKey("Ö"), "o");
-  assert.equal(nameKey("東京"), "u6771");
-  assert.equal(nameKey("..."), null);
 });
 
 test("parsePlace and describePlace", () => {
@@ -58,7 +54,7 @@ test("regions and countries may be abbreviated", async () => {
   assert.deepEqual((await search("waterloo on")).map((p) => p.osm), ["r1"]);
   assert.deepEqual((await search("waterloo, qc")).map((p) => p.osm), ["r3"]);
   assert.deepEqual((await search("paris tx")).map((p) => p.osm), ["n12"]);
-  assert.deepEqual((await findPlaces(["Paris, TX, USA"], { fetch: fakeFetch, base: "fakeabbr/" })).found.map((p) => p.osm), ["n12"]);
+  assert.deepEqual((await findPlaces(["Paris, TX, USA"], { fetch: fakeFetch, index: "fakeabbr.json" })).found.map((p) => p.osm), ["n12"]);
 });
 
 test("near favours nearby places", async () => {
@@ -70,26 +66,27 @@ test("identical results are merged", async () => {
   assert.deepEqual((await search("paris")).map((p) => p.osm), ["r10", "n12"]);
 });
 
-test("one letter waits; unknown prefixes are empty; shards are cached", async () => {
+test("spaces and punctuation don't matter: st albert, stalbert", async () => {
+  assert.deepEqual((await search("stalbert")).map((p) => p.osm), ["r5"]);
+  assert.deepEqual((await search("st albert")).map((p) => p.osm), ["r5"]);
+  assert.deepEqual((await search("st. albert alberta")).map((p) => p.osm), ["r5"]);
+});
+
+test("one letter waits; unknown prefixes are empty; the index is read once", async () => {
   fetched = [];
   assert.deepEqual(await search("w"), []);
   assert.deepEqual(fetched, []);
   assert.deepEqual(await search("zz"), []);
-  const base = "cache-test/";
-  await search("wat", { base });
-  await search("waterl", { base });
-  assert.deepEqual(fetched.filter((u) => u.startsWith(base)), ["cache-test/wa.tsv"]);
+  fetched = [];
+  await search("wat", { index: "cache-test.json" });
+  await search("waterl", { index: "cache-test.json" });
+  assert.deepEqual(fetched.filter((u) => u.endsWith(".json")), ["cache-test.json"]);
+  assert.equal(fetched.length, 2); // the pointer, then one read: this index is one block
 });
 
-// ---- the committed index ----
+// ---- the real index ----
 
-const real = async (url) => {
-  try {
-    return new Response(await readFile(new URL(`../${url}`, import.meta.url)));
-  } catch {
-    return new Response("", { status: 404 });
-  }
-};
+const real = localPlacesFetch();
 
 const top = async (q, near) => (await searchPlaces(q, { fetch: real, near }))[0];
 

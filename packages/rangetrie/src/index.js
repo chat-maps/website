@@ -26,7 +26,7 @@ class Record {
  */
 export async function open(url, { fetch = globalThis.fetch, initialBytes = 65536 } = {}) {
   const index = new Index(url, fetch);
-  const head = await index.read(0, initialBytes, true);
+  const head = await index.read(0, Math.max(initialBytes, HEADER_BYTES), true);
   if (head.length < HEADER_BYTES || MAGIC.some((b, i) => head[i] !== b)) throw new Error(`rangetrie: ${url} is not an index file`);
   const view = new DataView(head.buffer, head.byteOffset, HEADER_BYTES);
   const version = view.getUint32(4, true);
@@ -42,7 +42,8 @@ export async function open(url, { fetch = globalThis.fetch, initialBytes = 65536
 class Index {
   constructor(url, fetch) {
     this.url = url;
-    this.fetch = fetch;
+    // Never called as this.fetch(...): a browser's fetch refuses another `this`.
+    this.get = (...args) => fetch(...args);
     this.chunks = []; // {start, bytes} already downloaded
     this.whole = null; // the file, if the server ignored Range
     this.blocks = new Map(); // offset -> Promise of a parsed block
@@ -103,7 +104,7 @@ class Index {
     };
     let bytes = have();
     if (bytes) return bytes;
-    const res = await this.fetch(this.url, { headers: { Range: `bytes=${offset}-${end - 1}` } });
+    const res = await this.get(this.url, { headers: { Range: `bytes=${offset}-${end - 1}` } });
     if (!res.ok) throw new Error(`rangetrie: HTTP ${res.status} for ${this.url}`);
     const body = new Uint8Array(await res.arrayBuffer());
     if (res.status === 206) {

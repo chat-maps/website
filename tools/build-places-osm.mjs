@@ -1,8 +1,11 @@
-// Builds the place index in data/places/ from OpenStreetMap alone (plus
-// Wikidata QRank for ranking). It replaced a build from Overture Maps
-// divisions. Issue #1.
+// Builds the place index from OpenStreetMap alone (plus Wikidata QRank for
+// ranking). It replaced a build from Overture Maps divisions. Issue #1.
 //
-//   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--cache DIR] [--osmium PATH]
+//   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--cache DIR] [--osmium PATH] [--no-upload]
+//
+// Writes the index file (places-<hash>.bin) into --out (default out/places/),
+// uploads it to the chat-maps R2 bucket and points data/places.json at it;
+// see tools/place-index.mjs. --no-upload stops after writing the file.
 //
 // Input: the filtered planet extract on R2 (pbfs/chatmaps-areas.osm.pbf, about
 // 2.7 GB: boundaries, places, parks and the like with the ways and nodes they
@@ -27,8 +30,8 @@
 //
 // For each: its kind (country, region, county, municipality, city, town, …),
 // its region and country by containment (the "Ontario, Canada" shown in
-// search), its bounding box, population and QRank. Same output format as
-// before, see js/core/places.js. ODbL, © OpenStreetMap contributors; QRank is
+// search), its bounding box, population and QRank. Line format: see
+// js/core/places.js. ODbL, © OpenStreetMap contributors; QRank is
 // CC0.
 
 import { DuckDBInstance } from "@duckdb/node-api";
@@ -38,7 +41,7 @@ import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { closeGaps, parseOplRelation } from "./osm-relations.mjs";
-import { placeLine, writeShards } from "./place-shards.mjs";
+import { placeLine, buildIndex, writeIndex } from "./place-index.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -48,7 +51,7 @@ const arg = (name, dflt) => {
 const PBF_URL = "https://chat-maps-r2.cldellow.com/pbfs/chatmaps-areas.osm.pbf";
 const QRANK_URL = "https://qrank.toolforge.org/download/qrank.csv.gz";
 const cacheDir = arg("--cache", join(tmpdir(), "chat-map-places-osm"));
-const outDir = arg("--out", new URL("../data/places/", import.meta.url).pathname);
+const outDir = arg("--out", new URL("../out/places/", import.meta.url).pathname);
 const OSMIUM_URL = "https://github.com/cldellow/osmium-tool/releases/latest/download/osmium";
 mkdirSync(cacheDir, { recursive: true });
 
@@ -417,4 +420,5 @@ const lines = rows.map((r) =>
     population: r.population,
   }),
 );
-writeShards(lines, outDir, { source: "osm", timestamp });
+const info = { source: "osm", timestamp };
+writeIndex(buildIndex(lines, info), outDir, info, { upload: !args.includes("--no-upload") });

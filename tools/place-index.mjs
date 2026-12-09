@@ -1,0 +1,70 @@
+// Writes the place index from place rows, for tools/build-places-osm.mjs:
+// one rangetrie file (packages/rangetrie) of index lines, keyed by place name,
+// ranked by how well known a place is. See js/core/places.js for the line
+// format.
+//
+// The file is too big for the repo and for the site's static files, so it
+// lives in the chat-maps R2 bucket at site/places/places-<hash>.bin (the hash
+// is of its bytes, so each build gets its own address), and data/places.json
+// points the site at the current one. publishIndex uploads it like
+// tools/media.mjs does.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { build } from "../packages/rangetrie/src/build.js";
+import { KINDS } from "../js/core/places.js";
+import { shortNameLines } from "./place-names.mjs";
+import { PUBLIC, upload } from "./media.mjs";
+
+const round = (x) => Math.round(Number(x) * 1e3) / 1e3;
+const qBucket = (q) => (q ? Math.max(1, Math.floor(Math.log10(Number(q)) * 3)) : 0);
+const pBucket = (p) => (p ? Math.max(1, Math.floor(Math.log10(Number(p)) * 2)) : 0);
+const clean = (s) => String(s).replace(/[\t\n]/g, " ").trim();
+
+/**
+ * One index line.
+ * @param {object} r  { osm, name, kind (one of KINDS), context, bbox [w,s,e,n], qrank, population }
+ */
+export function placeLine(r) {
+  const kind = Math.max(KINDS.indexOf(r.kind), 0);
+  return [r.osm, clean(r.name), kind, clean(r.context || ""), r.bbox.map(round).join(","), qBucket(r.qrank), pBucket(r.population)].join("\t");
+}
+
+// The rank the index keeps the best of, for short queries: js/core/places.js
+// scores by the same buckets.
+const rank = (line) => {
+  const c = line.split("\t");
+  return Number(c[5]) * 10 + Number(c[6]) * 3;
+};
+
+/**
+ * The index file for these lines.
+ * @param {string[]} lines
+ * @param {object} info  stored in the file
+ * @returns {{bytes: Uint8Array, name: string}}  name: places-<hash>.bin
+ */
+export function buildIndex(lines, info) {
+  // "Municipality of Jasper" is also listed as "Jasper".
+  const all = [...lines, ...shortNameLines(lines)];
+  const bytes = build(all.map((line) => ({ key: line.split("\t")[1], score: rank(line), data: line })), { meta: { ...info, places: lines.length } });
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+  return { bytes, name: `places-${hash}.bin` };
+}
+
+/**
+ * Write the index file into outDir; with upload, also put it in the bucket and
+ * point data/places.json at it.
+ */
+export function writeIndex({ bytes, name }, outDir, info, { upload: send = true, pointer = new URL("../data/places.json", import.meta.url) } = {}) {
+  mkdirSync(outDir, { recursive: true });
+  const file = join(outDir, name);
+  writeFileSync(file, bytes);
+  console.log(`${file}: ${(bytes.length / 1e6).toFixed(1)} MB`);
+  if (!send) return file;
+  const key = `site/places/${name}`;
+  upload(file, key, "application/octet-stream");
+  writeFileSync(pointer, JSON.stringify({ url: `${PUBLIC}/${key}`, ...info }, null, 2) + "\n");
+  console.log(`uploaded ${PUBLIC}/${key}; data/places.json points at it`);
+  return file;
+}

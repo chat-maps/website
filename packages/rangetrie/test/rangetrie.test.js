@@ -199,3 +199,13 @@ test("a block's busiest children come first, so the first read covers them", asy
   assert.equal(first.label, "zebra");
   assert.ok(first.offset < second.offset);
 });
+
+test("calls fetch as a plain function, as a browser's fetch needs", async () => {
+  const { fetch } = server(build(rows([["a", 1]])));
+  const strict = function (...args) {
+    if (this !== undefined) throw new TypeError("Illegal invocation");
+    return fetch(...args);
+  };
+  const index = await open("x", { fetch: strict, initialBytes: 8 });
+  assert.equal((await index.lookup("a")).records[0].text, "a");
+});

@@ -1,4 +1,5 @@
 // Tests for js/core/interpret.js: a message through to the changed map. Run: npm test
+import { localPlacesFetch } from "../tools/local-places.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -39,10 +40,8 @@ test("a name that isn't anywhere still isn't understood", async () => {
   assert.deepEqual(asked, ["zellers", "zeller"]);
 });
 
-// The place index, read from data/places/ on disk.
-const places = async (url) => {
-  try { return new Response(readFileSync(new URL(`../${url}`, import.meta.url))); } catch { return new Response("", { status: 404 }); }
-};
+// The place index, read without the site.
+const places = localPlacesFetch();
 
 test("known things before a place aren't read as a name in the singular (grocery stores ≠ “… Grocery Store”)", async () => {
   const asked = [];

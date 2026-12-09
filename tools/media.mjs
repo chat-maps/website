@@ -39,10 +39,10 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 
 // Cloudflare's API asks for a pause now and then ("please wait and consider
 // throttling", code 971): wait and try again, longer each time.
-function upload(file, key) {
+export function upload(file, key, type = TYPES[extname(file).toLowerCase()]) {
   const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : [];
   for (let attempt = 0; ; attempt++) {
-    const out = curl(["-X", "PUT", ...auth, "-H", `Content-Type: ${TYPES[extname(file).toLowerCase()]}`, "--data-binary", `@${file}`,
+    const out = curl(["-X", "PUT", ...auth, "-H", `Content-Type: ${type}`, "--data-binary", `@${file}`,
       UPLOAD + key.replace(/^site\//, "")]);
     let res;
     try {

@@ -56,9 +56,12 @@ The files:
   only the features that match (and that are in the area, when asked).
 - `js/core/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
 - `js/core/catalog.js`, `data/catalog.json`: phrase → OSM tags.
-- `js/core/places.js`, `data/places/`: place search as you type, over a static
-  index of ~543k places, one file per 2-letter name prefix, built from OSM
-  (#1) by `npm run build:places` (`tools/build-places-osm.mjs`) from the
+- `js/core/places.js`, `data/places.json`: place search as you type, over a
+  static index of ~543k places: one file in the R2 bucket, read with range
+  requests (`packages/rangetrie`, our own small MIT library), which
+  `data/places.json` names. Tests and the bench download it once into `out/`
+  (`tools/local-places.mjs`). Built from OSM (#1) by `npm run build:places`
+  (`tools/build-places-osm.mjs`), which also uploads it, from the
   filtered planet extract on R2: about 3 minutes plus downloads, and ~30 GB of
   scratch disk; see the script for what counts as a place. For OSM files, use the
   static `osmium` from https://github.com/cldellow/osmium-tool (its "latest"

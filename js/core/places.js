@@ -1,12 +1,15 @@
-// Place search over the static index in data/places/ (built by
-// tools/build-places-osm.mjs from OpenStreetMap boundaries and places, ranked
-// by Wikidata QRank). No server: each search fetches one small shard.
+// Place search over a static index (built by tools/build-places-osm.mjs from
+// OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
+// the index is one rangetrie file (packages/rangetrie) in the chat-maps R2
+// bucket, named by data/places.json, and each keystroke reads at most one
+// small block of it.
 //
-// Shard files hold the places whose name starts with the same two letters
-// (see nameKey), one per line, tab-separated:
+// Each place is a line, keyed by its name, tab-separated:
 //   osm  name  kind  context  w,s,e,n  qrankBucket  populationBucket
 // osm is "r123" for a place with an OSM boundary relation, or "n456" for a
 // city or town that OSM only has as a point; its box is then approximate.
+
+import { open } from "../../packages/rangetrie/src/index.js";
 
 // Index into this list is the "kind" column.
 export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet"];
@@ -22,16 +25,9 @@ export function normalize(s) {
     .trim();
 }
 
-/**
- * The shard a name (or query) belongs to: its first two letters, ignoring
- * spaces and punctuation, or for other scripts its first character's code point.
- */
-export function nameKey(name) {
-  const s = normalize(name).replace(/ /g, "");
-  if (!s) return null;
-  if (/^[a-z0-9]/.test(s)) return /^[a-z0-9]{2}/.test(s) ? s.slice(0, 2) : s[0];
-  return "u" + s.codePointAt(0).toString(16);
-}
+// Without spaces: "St. Albert", "st albert" and "stalbert" are one name, as
+// in the index.
+const compact = (s) => s.replace(/ /g, "");
 
 export function parsePlace(line) {
   const [id, name, kind, context, bbox, q, p] = line.split("\t");
@@ -48,7 +44,7 @@ export function describePlace(place) {
 // "waterloo ontario", "london uk".
 function matches(place, query) {
   const name = normalize(place.name);
-  if (name.startsWith(query)) return true;
+  if (compact(name).startsWith(compact(query))) return true;
   if (!query.startsWith(name + " ")) return false;
   const context = normalize(place.context).split(" ");
   // A region or country may be abbreviated: "victoria bc", "portland or".
@@ -72,7 +68,7 @@ const MAPPABLE_KM2 = 20000;
 const TOO_BIG = 40; // about a city's lead from being nearby
 
 function score(place, query, near) {
-  let s = place.q * 10 + place.p * 3 + (normalize(place.name) === query ? 120 : 0);
+  let s = place.q * 10 + place.p * 3 + (compact(normalize(place.name)) === compact(query) ? 120 : 0);
   // Nearby places first: up to the gap between a city and a world capital.
   if (near) s += Math.max(0, 60 - 15 * Math.log10(1 + distanceKm(near, place.bbox)));
   return s;
@@ -83,22 +79,26 @@ function score(place, query, near) {
  * @param {string} query  e.g. "waterl", "waterloo ontario"
  * @param {object} [opts]
  * @param {number} [opts.limit=8]
- * @param {(url: string) => Promise<Response>} [opts.fetch]
+ * @param {typeof fetch} [opts.fetch]
  * @param {number[]} [opts.near]  [lon, lat] to favour nearby places, e.g. the map centre
- * @param {string} [opts.base]  URL of the index folder
+ * @param {string} [opts.index]  URL of the JSON naming the index file
  * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n] }
  */
-export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = globalThis.fetch, base = "data/places/" } = {}) {
+export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = globalThis.fetch, index = "data/places.json" } = {}) {
   const q = normalize(query);
-  const key = nameKey(q);
-  if (!key || (key.length < 2 && !key.startsWith("u"))) return []; // wait for a second letter
-  const places = await loadShard(key, fetchFn, base);
+  const c = compact(q);
+  if (!c || /^[a-z0-9]$/.test(c)) return []; // wait for a second letter
+  // Places whose name starts with the query, or that the query starts with
+  // ("waterloo ontario"); for a short query, only the best known of the first.
+  const idx = await loadIndex(index, fetchFn);
+  if (!idx) return [];
+  const { records } = await idx.lookup(q);
   const seen = new Set();
-  const hits = places.filter((p) => matches(p, q));
+  const hits = records.map((r) => parsePlace(r.text)).filter((p) => matches(p, q));
   // Two places of that name about as well known, one too big to map
   // (Victoria, Australia, and Victoria, BC): the one that can be mapped,
   // unless the big one is near.
-  const exact = hits.filter((p) => normalize(p.name) === q);
+  const exact = hits.filter((p) => compact(normalize(p.name)) === c);
   const big = (p) => boxKm2(p.bbox) > MAPPABLE_KM2;
   const outdone = (p) => big(p) && exact.includes(p) && exact.some((o) => !big(o) && o.q >= p.q - 1);
   return hits
@@ -113,22 +113,24 @@ export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = gl
     .slice(0, limit);
 }
 
-const shardCache = new Map();
+// Per fetch function, then per URL (tests read more than one index).
+const indexCache = new WeakMap();
 
-function loadShard(key, fetchFn, base) {
-  const k = base + key;
-  if (!shardCache.has(k)) {
-    const p = fetchFn(`${base}${key}.tsv`)
+function loadIndex(url, fetchFn) {
+  if (!indexCache.has(fetchFn)) indexCache.set(fetchFn, new Map());
+  const indexes = indexCache.get(fetchFn);
+  if (!indexes.has(url)) {
+    const p = Promise.resolve(fetchFn(url))
       .then((res) => {
-        if (res.status === 404) return "";
-        if (!res.ok) throw new Error(`place index: HTTP ${res.status}`);
-        return res.text();
+        if (res.status === 404) return null; // no index: no places
+        if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
+        return res.json();
       })
-      .then((text) => text.split("\n").filter(Boolean).map(parsePlace));
-    p.catch(() => shardCache.delete(k));
-    shardCache.set(k, p);
+      .then((info) => info && open(info.url, { fetch: fetchFn }));
+    p.catch(() => indexes.delete(url));
+    indexes.set(url, p);
   }
-  return shardCache.get(k);
+  return indexes.get(url);
 }
 
 /**
@@ -137,7 +139,7 @@ function loadShard(key, fetchFn, base) {
  * isn't a place itself becomes one place per word. Entries that are already
  * places pass through.
  * @param {(string|object)[]} names
- * @param {object} [opts]  as for searchPlaces (near, fetch, base)
+ * @param {object} [opts]  as for searchPlaces (near, fetch, index)
  * @returns {Promise<{found: object[], missing: string[]}>}
  */
 export async function findPlaces(names, opts = {}) {

@@ -12,6 +12,7 @@ import { fromDoc, toDoc } from "../js/core/mapdoc.js";
 import { legendSubRows, subRowKind, swatchSVG, swatchColors, buildSVG } from "../js/core/svg.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { interpret } from "../js/core/interpret.js";
+import { localPlacesFetch } from "../tools/local-places.mjs";
 
 // A square about `km` across, its south-west corner at [x, y].
 const square = (x, y, km) => {
@@ -187,9 +188,9 @@ test("chat: a figure for a dots layer colours areas by it (the dots' set left be
 });
 
 test("chat: dots in a place set the area too ('renters and owners as dots in Victoria')", async () => {
-  const places = async (url) => {
+  const places = localPlacesFetch(async (url) => {
     try { return new Response(readFileSync(new URL(`../${url.replace(/^\.?\//, "")}`, import.meta.url))); } catch { return new Response("", { status: 404 }); }
-  };
+  });
   const spec = emptySpec();
   const out = await interpret({ catalog, spec, text: "renters and owners as dots in Victoria", fetch: places });
   assert.deepEqual(spec.layers.map((l) => l.source?.level), ["dots"]);
