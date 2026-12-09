@@ -11,6 +11,7 @@ import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
+import { looseEnds, gapFillers } from "./gaps.js";
 
 export { layerFilter } from "./filters.js";
 
@@ -210,11 +211,23 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
 }
 
+// The most names whose gaps are looked for, in one query.
+const MAX_GAP_NAMES = 500;
+
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
 async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area }) {
   if (!layer.source) {
     await checkSize(bbox, "This area");
-    return query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
+    const fc = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
+    // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
+    // asphalt stretch): ways of the same name that join two loose ends (js/core/gaps.js).
+    const names = [...looseEnds(fc.features).keys()].slice(0, MAX_GAP_NAMES);
+    if (names.length) {
+      const fillers = gapFillers(fc.features, (await query({ bbox, filter: ["names", names], signal, maxExtraTiles: 0 })).features);
+      fc.features.push(...fillers);
+      if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
+    }
+    return fc;
   }
   const p = sourcePlugin(layer);
   if (!p) throw new Error(`no plugin "${layer.source.plugin}" supplies features`);
