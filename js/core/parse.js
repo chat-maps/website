@@ -10,8 +10,12 @@ import { resolveColor, colorName } from "./colors.js";
 import { normalize } from "./places.js";
 import { isStopLayer } from "./spec.js";
 import { faithTags } from "./faiths.js";
+import { figurePhrases, figureLevels } from "../plugins/index.js";
 
 const set = (s) => new Set(s.split(" "));
+
+// Words around a figure ("where renters live", "the share of seniors per neighbourhood").
+const FIGURE_WORDS = set("by per level levels live lives living share percent percentage proportion rate rates people who most concentration concentrated across holders households with");
 
 // Words that carry no instruction here.
 const FILLER = set(
@@ -209,6 +213,38 @@ export function parseRequest(catalog, spec, text, places = []) {
     mark(i, k + 1 - i, { onRoutes: true });
     onRoutes = true;
   }
+
+  // Figures from a source plugin's data ("renters", "median income by census
+  // tract"; js/plugins/: figures, figureLevels), longest first. A thing the
+  // catalog knows by as many words or more wins ("detached houses", not
+  // "detached"; "shelter costs", not "shelter").
+  const spotted = spotThings(catalog, words.join(" "));
+  const saysAt = (want, i) => want.every((w, k) => words[i + k] === w || (k === want.length - 1 && words[i + k] === `${w}s`));
+  const figures = [];
+  let level = null;
+  for (const f of figurePhrases()) {
+    const want = f.words.split(" ");
+    for (let i = 0; i + want.length <= words.length; i++) {
+      if (!free(i, want.length) || !saysAt(want, i)) continue;
+      if (spotted.some((h) => h.n >= want.length && h.i < i + want.length && h.i + h.n > i)) continue;
+      mark(i, want.length, { figure: f });
+      figures.push({ i, ...f });
+    }
+  }
+  // A level only with a figure, or right after "by", "per", "each"
+  // ("show the neighbourhoods" is the OSM ones; "now by neighbourhood" isn't).
+  for (const l of figureLevels()) {
+    const want = l.words.split(" ");
+    for (let i = 0; i + want.length <= words.length; i++) {
+      if (!free(i, want.length) || !saysAt(want, i) || !(figures.length || ["by", "per", "each"].includes(words[i - 1]))) continue;
+      mark(i, want.length, { level: l });
+      level ||= l;
+    }
+  }
+  if (figures.length || level) words.forEach((w, i) => !kind[i] && (FIGURE_WORDS.has(w) || SHADE.has(w)) && mark(i, 1, { figure: true }));
+  // One figure at a time: a map is coloured by one.
+  if (new Set(figures.map((f) => f.key)).size > 1) return null;
+  if (level && figures.length && level.plugin !== figures[0].plugin) return null;
 
   // Things: exact names and terms, then a layer's own label ("the boundaries"
   // for "municipal boundaries"), then misspellings.
@@ -414,6 +450,10 @@ export function parseRequest(catalog, spec, text, places = []) {
 
   const actions = [];
   const id = (l) => l.id;
+  // The layer from that figure's plugin already on the map, if any.
+  const figPlugin = figures[0]?.plugin || level?.plugin;
+  const figLayer = figPlugin && spec.layers.find((l) => l.source?.plugin === figPlugin);
+  if (removing && (figures.length || level) && !figLayer) return null;
   // Style targets: the layers named, else "them"/"it" (the layers the last
   // message changed, else the newest), else everything, else, with nothing
   // named ("actually purple"), the layers the last message changed or the only layer.
@@ -439,8 +479,9 @@ export function parseRequest(catalog, spec, text, places = []) {
     const y = news[0];
     actions.push({ op: "replace", layer: id(old), what: y.words, osm: formatTags(thingTags(y), Infinity) });
   } else if (removing) {
-    if (!refs.length && !pronoun) return null;
-    for (const l of targets) actions.push({ op: "remove", layer: id(l) });
+    if (figLayer && !refs.length) actions.push({ op: "remove", layer: id(figLayer) });
+    else if (!refs.length && !pronoun) return null;
+    else for (const l of targets) actions.push({ op: "remove", layer: id(l) });
   } else {
     // A weak word next to a layer on the map is likelier about that layer
     // ("make the ski lifts pop", "ski lifts with arrows") than a new thing:
@@ -479,6 +520,14 @@ export function parseRequest(catalog, spec, text, places = []) {
       if (!l.style.visible && refs.includes(l)) actions.push({ op: "visible", layer: id(l), on: true });
     }
     if (terrain !== null) actions.push({ op: "hillshade", on: terrain });
+    // A figure: colour the plugin's layer by it, else add one coloured by it;
+    // a level alone ("by census tract") shows that layer at that level.
+    const f = figures[0];
+    const asked = level ? { source: level.source } : {};
+    if (f && figLayer) actions.push({ op: "colorBy", layer: id(figLayer), field: f.key, what: f.words, ...asked });
+    else if (f) actions.push({ op: "add", what: f.words, source: { plugin: f.plugin, ...(level?.source || {}) }, colorBy: f.key });
+    else if (level && figLayer) actions.push({ op: "colorBy", layer: id(figLayer), ...asked });
+    else if (level) return null;
   }
 
   // The area: places named replace the current ones, or join them with

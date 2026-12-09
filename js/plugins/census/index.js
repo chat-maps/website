@@ -41,6 +41,54 @@ const dollars = (v) => (Math.abs(v) >= 1e6 ? `$${DIGITS.format(v / 1e6)}M` : Mat
 // "median household income (2020, $)" → "median household income (2020)": the unit shows in the number.
 const plainLabel = (label) => label.replace(/,\s*(\$|%)\)/, ")").replace(/\s*\((\$|%)\)/, "");
 
+// What people say for a figure (the chat, js/core/parse.js), besides its own label.
+const SAID = {
+  hh_renter: ["renters", "renter", "renting", "rental households", "tenants"],
+  hh_owner: ["homeowners", "home owners", "owners", "home ownership"],
+  age_65plus: ["seniors", "elderly", "older people", "older adults", "retirees", "over 65", "65 and over", "65 plus"],
+  age_85plus: ["over 85", "85 and over"],
+  age_20_34: ["young adults"],
+  age_median: ["median age", "average age", "ages"],
+  density: ["population density", "density", "people per square km", "people per km2", "how dense", "where people live"],
+  pop: ["population", "how many people"],
+  hh_income_median: ["income", "incomes", "median income", "household income", "median household income", "household incomes", "wealth", "rich and poor", "wealthy"],
+  income_median: ["individual income", "personal income"],
+  lim_at_pct: ["low income", "poverty", "poor"],
+  lim_at_kids_pct: ["child poverty"],
+  commute_transit: ["transit commuters", "transit commuting", "public transit commuters", "transit to work", "take transit to work", "transit use", "transit ridership", "bus commuters"],
+  commute_walk: ["walking commuters", "walk to work", "people who walk to work"],
+  commute_bike: ["cycling commuters", "bike commuters", "bicycle commuters", "bike to work", "cycle to work", "people who bike to work"],
+  commute_active: ["walking and cycling commuters", "walking or cycling commuters", "walk or bike", "walk or bike to work", "walk or cycle to work", "active commuters", "active transportation", "walking and cycling to work", "walking and biking"],
+  commute_car: ["car commuters", "driving commuters", "drive to work", "drivers", "car dependence"],
+  work_home: ["work from home", "working from home", "remote workers", "remote work"],
+  tenant_shelter30_pct: ["shelter cost", "shelter costs", "housing affordability", "affordability", "unaffordable housing", "rent burden", "housing costs", "housing cost", "housing stress"],
+  owner_shelter30_pct: ["owner shelter costs", "mortgage stress"],
+  rent_median: ["median rent", "rents", "rent prices", "average rent"],
+  dwelling_value_median: ["home values", "house prices", "home prices", "property values", "dwelling values", "house values"],
+  core_need: ["core housing need", "housing need"],
+  immigrants: ["immigrants", "immigration", "foreign born"],
+  immigrants_recent: ["recent immigrants", "newcomers"],
+  vismin: ["visible minorities", "visible minority", "diversity"],
+  indigenous: ["indigenous people", "indigenous population", "first nations"],
+  mother_french: ["francophones", "french speakers"],
+  bilingual: ["bilingual", "bilingualism"],
+  bachelor_plus: ["university degree", "university degrees", "degree holders", "university educated", "education", "educated"],
+  unemployment_pct: ["unemployment", "unemployment rate", "jobless"],
+  participation_pct: ["labour force participation", "participation rate"],
+  dwell_detached: ["single family homes", "single detached"],
+  dwell_apt5plus: ["high rises", "highrise apartments"],
+  dwell_condo: ["condos", "condominiums"],
+  hh_1person: ["people living alone", "living alone", "one person households", "singles"],
+  hh_one_parent: ["single parents", "lone parents", "one parent families", "single parent families"],
+  hh_couple_kids: ["families with kids", "families with children", "couples with kids", "couples with children"],
+  hh_size_avg: ["household size", "household sizes"],
+  moved_1yr: ["movers", "people who moved"],
+  built_pre1961: ["old housing", "older homes", "older housing"],
+  built_2001plus: ["new housing", "newer homes", "new construction"],
+};
+// A label as chat words: "median household income (2020, $)" → "median household income".
+const asWords = (label) => label.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
+
 // Topics for the "colour by" list, until the files' fields carry their own
 // `group` (asked for in #11): by the field's name, in this order.
 const GROUPS = [
@@ -56,13 +104,25 @@ const GROUPS = [
 const ORDER = GROUPS.map(([g]) => g);
 const groupOf = (d) => d.group || GROUPS.find(([, re]) => re.test(d.name))?.[0] || "Other";
 
+// Figures worked out from two of a file's: their sum, a count of the same total.
+const DERIVED = [{ name: "commute_active", sum: ["commute_walk", "commute_bike"], of: "commute_total", label: "walk or bike to work", group: "Getting to work" }];
+const withDerived = (described) => {
+  const has = new Set(described.map((d) => d.name));
+  return [...described, ...DERIVED.filter((x) => x.sum.every((n) => has.has(n)) && has.has(x.of)).map(({ name, of, label, group }) => ({ name, kind: "count", of, label, group }))];
+};
+const addDerived = (p) => {
+  for (const x of DERIVED) if (x.sum.every((n) => n in p)) p[x.name] = x.sum.every((n) => Number.isFinite(p[n])) ? x.sum.reduce((a, n) => a + p[n], 0) : null;
+  return p;
+};
+
 /**
  * Fields for a census file's described fields (manifest.json): a number field
  * each that's worth colouring by. A count of a total is a percentage of it;
  * totals are left out (they're what percentages are of); density is
  * worked out from population and land area.
  */
-export function censusFields(described) {
+export function censusFields(given) {
+  const described = withDerived(given);
   const out = {};
   const has = new Set(described.map((d) => d.name));
   for (const d of described) {
@@ -161,11 +221,40 @@ export default {
     const { deserialize } = await fgb();
     const out = [];
     for await (const f of deserialize(`${dir(year)}/${fileFor(year, level)}`, { rect: { minX, minY, maxX, maxY }, signal })) {
-      out.push({ type: "Feature", geometry: f.geometry, properties: { "@type": "census", "@id": f.properties.id, ...f.properties } });
+      out.push({ type: "Feature", geometry: f.geometry, properties: addDerived({ "@type": "census", "@id": f.properties.id, ...f.properties }) });
     }
     return out;
   },
   async enrich() {},
+  // Chat words: what people say for a figure, and each figure's own label
+  // (of two words or more: single words like "black" or "chinese" mean other things).
+  figures() {
+    const out = Object.entries(SAID).flatMap(([field, ws]) => ws.map((words) => ({ words, field })));
+    const m = [...known.values()][0];
+    for (const d of withDerived(m?.files?.[fileFor(2021, "ct")]?.fields || [])) {
+      if (d.kind === "total") continue;
+      const words = asWords(d.label);
+      if (words.split(" ").length >= 2 && !out.some((x) => x.words === words)) out.push({ words, field: d.name });
+    }
+    return out;
+  },
+  figureLevels: [
+    { words: "census tract", source: { level: "ct" } }, { words: "tract", source: { level: "ct" } }, { words: "ct", source: { level: "ct" } },
+    { words: "neighbourhood", source: { level: "da" } }, { words: "neighborhood", source: { level: "da" } }, { words: "dissemination area", source: { level: "da" } }, { words: "da", source: { level: "da" } },
+    { words: "block", source: { level: "db" } }, { words: "city block", source: { level: "db" } }, { words: "dissemination block", source: { level: "db" } },
+  ],
+  sourceName: (s) => LEVELS[s.level] || "",
+  defaultSource: () => ({ level: known.get(2021)?.files?.[fileFor(2021, "da")] ? "da" : "ct", year: 2021 }),
+  // Levels not out (dissemination areas, until published) or not areas
+  // (blocks: a heatmap, #12): the nearest that is, said.
+  resolveSource(source) {
+    const files = known.get(source.year ?? 2021)?.files;
+    // (Before its manifest is read, only tracts are known to be out.)
+    const has = (l) => LEVELS[l] && (files ? files[fileFor(source.year ?? 2021, l)] : l === "ct");
+    if (has(source.level)) return { source };
+    const why = source.level === "db" ? "blocks aren't drawn as areas (they're for a population heatmap, still to come)" : `${LEVELS[source.level] || source.level}s aren't published yet`;
+    return { source: { ...source, level: "ct" }, note: `by census tract: ${why}` };
+  },
   summary: censusSummary,
   // The levels with a file for the layer's year (as far as the manifest's been read).
   sourceChoices(layer) {

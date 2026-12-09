@@ -8,7 +8,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { prepareCatalog, parseTagGuess } from "../js/core/catalog.js";
-import { emptySpec, featureToLayer, syncCounter } from "../js/core/spec.js";
+import { emptySpec, featureToLayer, syncCounter, pluginLayer, layerKey } from "../js/core/spec.js";
 import { findPlaces } from "../js/core/places.js";
 import { interpret } from "../js/core/interpret.js";
 import { STARTS, CASES, HOLDOUT } from "./bench-cases.mjs";
@@ -48,6 +48,14 @@ function startMap(key) {
   spec.places = s.places.map((n) => PLACES[n]);
   spec.bbox = [0, 0, 1, 1];
   s.layers.forEach(([label, osm], i) => {
+    if (osm.startsWith("@")) {
+      // A source plugin's layer coloured by one of its figures: "@census.hh_renter level=ct".
+      const [field, ...opts] = osm.slice(1).split(" ");
+      const l = pluginLayer({ plugin: field.split(".")[0], ...Object.fromEntries(opts.map((o) => o.split("="))) }, { label }, []);
+      l.id = `L${i + 1}`;
+      l.style.colorBy = field;
+      return spec.layers.push(l);
+    }
     const l = featureToLayer(catalog, { phrase: label, osm }, i);
     l.id = `L${i + 1}`;
     l.tags = parseTagGuess(osm);
@@ -64,7 +72,12 @@ const alternatives = (pattern) => pattern.split(" / ").map(parseTagGuess);
 // A layer's value may be a string, "a|b", or a list of values.
 const values = (v) => (Array.isArray(v) ? v : String(v ?? "").split("|"));
 const hasTags = (layer, tags) => Object.entries(tags).every(([k, v]) => values(layer.tags[k]).includes(v));
-const matches = (layer, pattern) => alternatives(pattern).some((t) => hasTags(layer, t));
+// "@census.hh_renter level=ct": a source plugin's layer coloured by that field, with those source options.
+const figureMatch = (layer, pattern) => {
+  const [field, ...opts] = pattern.slice(1).split(" ");
+  return layer.source?.plugin === field.split(".")[0] && layer.style.colorBy === field && opts.every((o) => String(layer.source[o.split("=")[0]]) === o.split("=")[1]);
+};
+const matches = (layer, pattern) => (pattern.startsWith("@") ? figureMatch(layer, pattern) : alternatives(pattern).some((t) => hasTags(layer, t)));
 
 function hue(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -111,7 +124,8 @@ function check(start, spec, expect) {
     }
     const pattern = expect.replace?.[b.id];
     if (pattern && !matches(l, pattern)) p.push(`${b.id} should show ${pattern}, shows ${JSON.stringify(l.tags)}`);
-    if (!pattern && JSON.stringify(l.tags) !== JSON.stringify(b.tags)) p.push(`${b.id} changed to ${JSON.stringify(l.tags)}`);
+    if (!pattern && layerKey(l) !== layerKey(b)) p.push(`${b.id} changed to ${layerKey(l)}`);
+    if (!pattern && b.source && l.style.colorBy !== b.style.colorBy) p.push(`${b.id} colour by changed: ${b.style.colorBy} → ${l.style.colorBy}`);
     const want = expect.style?.[b.id] || {};
     p.push(...styleProblems(b.id, want, l, b.style));
     for (const k of ["color", "width", "labels", "visible", "labelSize"]) {

@@ -38,6 +38,14 @@
 //                 in the layer's panel: [{ key, label, choices: [{ value, label }] }]
 //   emptyNote(layer)          what to say when a layer from it has nothing
 //                 in the area ("census tracts cover only cities")
+//   figures()     what a person may ask for from a source plugin's data, as
+//                 chat words: [{ words: "median income", field }] (a field
+//                 of its layers, to colour by); and figureLevels:
+//                 [{ words: "census tract", source: { level: "ct" } }]: "by census tract"
+//   defaultSource()           the source a figure's new layer gets: { level, year… }
+//   sourceName(source)        a source as words, for a layer's label ("census tract")
+//   resolveSource(source)     the source to use for one asked for, with a
+//                 note when it differs ({ source, note }): a level not out yet
 //
 // A layer from a plugin has `source: { plugin, ...options }` (options are
 // the plugin's: strings, numbers or booleans) and no tags. Only that plugin
@@ -202,6 +210,25 @@ export function summaryLines(layer, fc, fields = []) {
 
 /** The options of a layer's source that a person may change: [{ key, label, choices }], those with a choice. */
 export const sourceChoices = (layer) => (sourcePlugin(layer)?.sourceChoices?.(layer) || []).filter((c) => c.choices?.length > 1);
+
+/**
+ * Chat words for plugins' figures, longest first: [{ plugin, words, field,
+ * key ("census.hh_renter") }]; and for their levels: [{ plugin, words, source }].
+ */
+export const figurePhrases = () => PLUGINS.flatMap((p) => (p.figures?.() || []).map((f) => ({ ...f, plugin: p.id, key: `${p.id}.${f.field}` })))
+  .sort((a, b) => b.words.split(" ").length - a.words.split(" ").length);
+export const figureLevels = () => PLUGINS.flatMap((p) => (p.figureLevels || []).map((l) => ({ ...l, plugin: p.id })))
+  .sort((a, b) => b.words.split(" ").length - a.words.split(" ").length);
+
+/** The source for a new layer from a plugin, with what was asked: { source, note? }. */
+/** A source as words ("census tract"), from its plugin's sourceName. */
+export const sourceName = (source) => PLUGINS.find((x) => x.id === source?.plugin)?.sourceName?.(source) || "";
+
+export function sourceFor(plugin, asked = {}) {
+  const p = PLUGINS.find((x) => x.id === plugin);
+  const source = { plugin, ...(p?.defaultSource?.() || {}), ...asked };
+  return p?.resolveSource?.(source) || { source };
+}
 
 /** What to say when a layer from a plugin has nothing in the area, or null. */
 export const emptyNote = (layer) => sourcePlugin(layer)?.emptyNote?.(layer) || null;

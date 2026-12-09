@@ -14,6 +14,8 @@
 //   replace: { id: pattern } layers kept under the same id, showing something else.
 //   style: { id: { color: "red" | "#rrggbb", width: "+" | "-" | n, labels, visible, dash, labelSize: "+" | "-" } }
 //   newStyle: the same, for every new layer
+//        A pattern "@census.hh_renter level=ct" is a source plugin's layer
+//        coloured by that field, with those source options.
 //   area: names of the places the area should be ([] for the map view).
 //   suggests: concept names the "did you mean" buttons should offer (for a
 //        message that isn't understood).
@@ -26,6 +28,7 @@ export const STARTS = {
   parks: { places: ["Kitchener"], layers: [["parks", "leisure=park"]] },
   three: { places: ["Kitchener"], layers: [["parks", "leisure=park"], ["schools", "amenity=school"], ["bus routes", "type=route route=bus"]] },
   kw: { places: ["Kitchener", "Waterloo"], layers: [["municipal boundaries", "boundary=administrative admin_level=8"]] },
+  census: { places: ["Kitchener"], layers: [["renters by census tract", "@census.hh_renter level=ct year=2021"], ["parks", "leisure=park"]] },
   ski: { places: ["Kitchener"], layers: [["ski lifts", "aerialway=chair_lift|gondola|cable_car|mixed_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet"], ["ski runs", "piste:type=downhill"]] },
 };
 
@@ -252,6 +255,18 @@ export const CASES = [
   c("add", "city", "pizza", { add: ["amenity=restaurant cuisine=pizza"] }),
   c("add", "city", "where can i swim", { add: ["leisure=swimming_pool / leisure=sports_centre sport=swimming"] }),
   c("add", "city", "animal hospitals", { add: ["amenity=veterinary"] }),
+  // ---- census figures (js/plugins/census) ----
+  c("census", "city", "renters by neighbourhood", { add: ["@census.hh_renter level=ct"] }),
+  c("census", "city", "population density", { add: ["@census.density"] }),
+  c("census", "city", "show median income by census tract", { add: ["@census.hh_income_median level=ct"] }),
+  c("census", "city", "where do seniors live", { add: ["@census.age_65plus"] }),
+  c("census", "city", "transit commuters", { add: ["@census.commute_transit"] }),
+  c("census", "city", "housing affordability by census tract", { add: ["@census.tenant_shelter30_pct level=ct"] }),
+  c("census", "city", "walking and cycling commuters", { add: ["@census.commute_active"] }),
+  c("census", "parks", "add renters", { add: ["@census.hh_renter"] }),
+  c("census", "census", "colour it by median rent instead", { replace: { L1: "@census.rent_median level=ct" } }),
+  c("census", "census", "now show immigrants", { replace: { L1: "@census.immigrants" } }),
+  c("census", "census", "remove the census tracts", { remove: ["L1"] }),
   c("nothing", "city", "show me gyms please and stuff", { suggests: ["Gym / Fitness Center"] }),
 ];
 

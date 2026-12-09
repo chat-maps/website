@@ -3,7 +3,7 @@
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
-import { defaultStyleFor, fieldPalette, describeSource } from "../plugins/index.js";
+import { defaultStyleFor, fieldPalette, describeSource, sourceFor, sourceName } from "../plugins/index.js";
 import { directedLayer } from "./direction.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
@@ -254,7 +254,40 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   // Labels only when the message talks about labels or names.
   const saysLabels = /\b(label\w*|names?|named|text|font)\b/i.test(request);
   const unknownColor = (a) => a.color && !resolveColor(a.color) && ch.notes.push(`didn't recognise the colour "${a.color}"`);
+  // A figure from a source plugin's data ("renters by census tract"): its layer, coloured by it.
+  const figureLabel = (what, source) => `${what}${sourceName(source) ? ` by ${sourceName(source)}` : ""}`;
+  const addFigure = (a) => {
+    const { source, note } = sourceFor(a.source.plugin, a.source);
+    if (note) ch.notes.push(note);
+    const l = pluginLayer(source, { label: figureLabel(a.what, source) }, spec.layers.flatMap(coloursShown));
+    const same = spec.layers.find((x) => layerKey(x) === layerKey(l));
+    if (same) return figure({ layer: same.id, field: a.colorBy, what: a.what });
+    l.style.colorBy = a.colorBy;
+    spec.layers.push(l);
+    touched.add(l.id);
+    ch.refetch.add(l.id);
+    ch.notes.push(`added ${l.id}: ${describeLayer(l)}, coloured by ${a.colorBy}`);
+  };
+  // Colour a source plugin's layer by another of its figures, or show it at another level.
+  const figure = (a) => {
+    const l = find(a.layer);
+    if (!l?.source) return missing(a);
+    if (a.source) {
+      const { source, note } = sourceFor(l.source.plugin, { ...l.source, ...a.source });
+      if (note) ch.notes.push(note);
+      if (layerKey({ source }) !== layerKey(l)) {
+        l.source = source;
+        ch.refetch.add(l.id);
+      }
+    }
+    const field = a.field || l.style.colorBy;
+    l.style.colorBy = field;
+    l.label = figureLabel(a.what || l.label.replace(/ by .*$/, ""), l.source);
+    touched.add(l.id);
+    ch.notes.push(`${l.id}: coloured by ${field}, ${describeSource(l.source)}`);
+  };
   const add = (a) => {
+    if (a.source) return addFigure(a);
     const used = spec.layers.flatMap(coloursShown);
     const l = a.found ? namedLayer(a.what, a.found, a.color, used) : featureToLayer(catalog, { phrase: a.what, osm: a.osm, color: a.color, concept: a.concept }, used);
     if (!l) return ch.notes.push(`couldn't match "${a.what}" to any OSM concept; try other words`);
@@ -288,7 +321,10 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   for (const a of actions || []) {
     switch (a.op) {
       case "add":
-        if (a.what || a.osm) add(a);
+        if (a.what || a.osm || a.source) add(a);
+        break;
+      case "colorBy":
+        figure(a);
         break;
       case "replace": {
         if (saysAdd) {
