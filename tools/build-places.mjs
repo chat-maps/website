@@ -14,6 +14,7 @@ import { mkdirSync, rmSync, writeFileSync, existsSync, statSync } from "node:fs"
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { nameKey, KINDS } from "../js/core/places.js";
+import { shortNameLines } from "./place-names.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -148,14 +149,20 @@ const qBucket = (q) => (q ? Math.max(1, Math.floor(Math.log10(Number(q)) * 3)) :
 const pBucket = (p) => (p ? Math.max(1, Math.floor(Math.log10(Number(p)) * 2)) : 0);
 const clean = (s) => String(s).replace(/[\t\n]/g, " ").trim();
 
-const shards = new Map();
+const lines = [];
 for (const r of rows) {
   const name = clean(r.name_en || r.name);
   // Region and country, enough to tell same-named places apart.
   const context = (r.hierarchy || []).slice(0, -1).map(clean).reverse().slice(-2).join(", ");
   const kind = KINDS.indexOf(r.class && KINDS.includes(r.class) ? r.class : r.subtype);
   const line = [r.osm, name, Math.max(kind, 0), context, [r.w, r.s, r.e, r.n].map(round).join(","), qBucket(r.qrank), pBucket(r.population)].join("\t");
-  const key = nameKey(name);
+  lines.push(line);
+}
+
+// "Municipality of Jasper" is also listed as "Jasper".
+const shards = new Map();
+for (const line of [...lines, ...shortNameLines(lines)]) {
+  const key = nameKey(line.split("\t")[1]);
   if (!key) continue;
   if (!shards.has(key)) shards.set(key, []);
   shards.get(key).push(line);

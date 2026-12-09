@@ -148,3 +148,13 @@ test("findPlaces splits joined names at 'and', '&', '+', '/' and dashes, not at 
   // A name not in the index isn't its words, each looked up: "du" isn't Dubai.
   assert.deepEqual(await findPlaces(["Les Portes du Soleil, ski area"], opts), { found: [], missing: ["Les Portes du Soleil, ski area"] });
 });
+
+test("index: places named 'Municipality of …' are found by their short name (Jasper, Alberta)", async () => {
+  const all = await searchPlaces("jasper", { fetch: real });
+  assert.ok(all.some((p) => p.osm === "r6282024" && p.name === "Jasper"), all.map(describePlace).join("; "));
+  assert.equal((await top("jasper", [-117.6, 53.4])).osm, "r6282024");
+  assert.equal((await top("jasper alberta")).osm, "r6282024");
+  // Still found by the long name, and the Region of Waterloo doesn't become a second "Waterloo".
+  assert.equal((await top("municipality of jasper")).osm, "r6282024");
+  assert.ok(!(await searchPlaces("waterloo", { fetch: real, limit: 50 })).some((p) => p.osm === "r2062151"));
+});
