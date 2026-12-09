@@ -26,4 +26,9 @@ In fact, I ended up re-creating it in my Google Maps so I could lookup houses an
 
 ![Victoria in my Google Maps, with a pin on each grocery store](/img/blog/victoria-grocery-google-map.webp)
 
+The Google Map also has its drawback:
+
+- I don't care about the hospital, Esquimalt Rec Centre, or Abkhazi Gardens!
+- I *really* don't care about Abbeymore Manor Bed & Breakfast Inn. I assume they pay Google, and so am I forced to see them.
+
 I'd love it if Chat Maps could simplify building this kind of map, and make it easy to keep it up-to-date.
