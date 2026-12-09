@@ -270,6 +270,12 @@ export const CASES = [
   c("census", "census", "colour it by median rent instead", { replace: { L1: "@census.rent_median level=ct" } }),
   c("census", "census", "now show immigrants", { replace: { L1: "@census.immigrants" } }),
   c("census", "census", "remove the census tracts", { remove: ["L1"] }),
+  // ---- census figures as dots (js/plugins/census/dots.js) ----
+  c("census", "city", "renters and owners as dots", { add: ["@census.dot level=dots set=tenure"] }),
+  c("census", "city", "dot density map of how people get to work", { add: ["@census.dot level=dots set=commute"] }),
+  c("census", "city", "show age groups as dots", { add: ["@census.dot level=dots set=age"] }),
+  c("census", "city", "housing types dot map", { add: ["@census.dot level=dots set=dwelling"] }),
+  c("census", "city", "immigrants as dots", { add: ["@census.dot level=dots set=origins"] }),
   c("nothing", "city", "show me gyms please and stuff", { suggests: ["Gym / Fitness Center"] }),
 ];
 

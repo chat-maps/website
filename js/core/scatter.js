@@ -78,5 +78,22 @@ export function scatter(geometry, { spacing = 120, max = 40, seed = 1, fallback 
   return [fallback || [round((minX + maxX) / 2), round((minY + maxY) / 2)]];
 }
 
+/**
+ * A point at random inside a polygon (`rand` from seeded()): tried in its
+ * box until one falls inside; after `tries`, `fallback` (or the box's middle).
+ */
+export function randomIn(geometry, rand, fallback = null, tries = 60) {
+  const polys = polygonsOf(geometry);
+  const all = polys.flatMap((rings) => rings[0] || []);
+  if (!all.length) return fallback;
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of all) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  for (let i = 0; i < tries; i++) {
+    const x = minX + rand() * (maxX - minX), y = minY + rand() * (maxY - minY);
+    if (polys.some((rings) => inRings(x, y, rings))) return [round(x), round(y)];
+  }
+  return fallback || [round((minX + maxX) / 2), round((minY + maxY) / 2)];
+}
+
 // Six decimals: about 10 cm, plenty, and smaller to keep.
 const round = (v) => Math.round(v * 1e6) / 1e6;

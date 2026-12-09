@@ -8,7 +8,7 @@ import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPins } from "./pins.js";
-import { sourceIn, labelFor } from "../plugins/index.js";
+import { sourceIn, labelFor, dotsIn } from "../plugins/index.js";
 import { filterRequest } from "./where.js";
 
 /**
@@ -41,17 +41,25 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
     if (filter.choices) changes.notes.push(`“${text.trim()}”: ${filter.ask}`);
     return { reply, changes: { ...changes, missingPlaces: [] }, pinChoices: [], filterChoices: filter.choices || [], by: "parser", suggestions: [] };
   }
+  // Counts as dots ("renters and owners as dots in Victoria"): a dots layer, and the places said.
+  const dots = given ? null : dotsIn(text);
   const spotted = given ? [] : await spotPlaces(text, { near, fetch });
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   // "pin 35 Dekay St" is an address to pin, and "pin kaufman lofts" a name
   // to pin, whatever else their words could be.
-  const address = given ? null : parseAddress(text);
-  const pinWanted = given ? null : pinNameIn(text);
+  const address = given || dots ? null : parseAddress(text);
+  const pinWanted = given || dots ? null : pinNameIn(text);
   let parsed = given || address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
+  // A dots layer on the map already: it shows these instead, unless "also"/"add" is said.
+  if (dots) {
+    const shown = spec.layers.findLast((l) => l.source?.plugin === dots.source.plugin && l.source.level === dots.source.level);
+    const action = shown && !/\b(also|add|too|plus|as\s+well)\b/i.test(text) ? { op: "colorBy", layer: shown.id, source: dots.source, field: dots.field, what: dots.what } : { op: "add", source: dots.source, what: dots.what };
+    parsed = { area: parsed?.area || [], actions: [action] };
+  }
   // "move the map to chatel", "go to guelph and waterloo", "map of paris":
   // the area, wherever those places are (spotting alone takes only nearby
   // or well-known ones).
-  const moveTo = !given && !address?.explicit && !pinWanted && MOVE_TO.exec(text.trim());
+  const moveTo = !given && !dots && !address?.explicit && !pinWanted && MOVE_TO.exec(text.trim());
   // ("map of …" may be of things, "a map of cafes": only if not otherwise read.)
   if (moveTo && (!/^\W*(?:a\s+|the\s+)?map\s+of\b/i.test(text) || !parsed?.actions.length)) parsed = { area: moveTo[1].split(/\s+(?:and|&)\s+|\s*;\s*/i).filter(Boolean), actions: [] };
   // A layer needs a name lookup's tags, not the features it found.
@@ -97,10 +105,10 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   }
   // Pins to remove ("remove pin 2", "remove 35 dekay"): when it says "pin",
   // or names a pin and isn't otherwise removing a layer.
-  const unpin = given ? null : pinRemoval(text, spec.pins);
+  const unpin = given || dots ? null : pinRemoval(text, spec.pins);
   if (unpin && (unpin.explicit || !parsed?.actions.some((a) => a.op === "remove"))) parsed = { area: [], actions: [{ op: "unpin", ...unpin }] };
   // A new name for a pin ("rename 96 blucher to Brenden's house").
-  const rename = given ? null : pinRename(text, spec.pins);
+  const rename = given || dots ? null : pinRename(text, spec.pins);
   if (rename && (rename.explicit || !parsed)) parsed = { area: [], actions: [{ op: "relabel", ...rename }] };
   // An address to pin ("pin 35 Dekay St"): with a pin verb, always; else
   // when nothing else read the message ("35 dekay"). A town after a comma

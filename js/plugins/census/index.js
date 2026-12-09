@@ -6,13 +6,17 @@
 //
 // A census layer: source { plugin: "census", level: "ct", year: 2021 }.
 // Levels: "ct" census tracts (cities only), "da" dissemination areas, "points" a point per populated dissemination block, drawn as a
-// heatmap of people (js/core/heat.js). The blocks as areas ("db") are too
+// heatmap of people (js/core/heat.js); "dots", a set of counts as dots, a
+// colour each (js/plugins/census/dots.js). The blocks as areas ("db") are too
 // many to draw: a request for them gets the points. For a box up to about
 // a city's (OUTLINES_KM2), the points are read from the blocks' outlines
 // instead, each block's people spread over its shape (js/core/scatter.js):
 // a big suburban block is otherwise one bright blob at its middle (#16).
 
 import { scatter, seedOf } from "../../core/scatter.js";
+import { makeDots, dotLevels, levelOf } from "../../core/dots.js";
+import { featureInArea } from "../../core/area.js";
+import { DOT_SETS, setCounts, dotSetIn, dotFields, perDotText } from "./dots.js";
 const BASE = "https://chat-maps-r2.cldellow.com/census";
 const VERSION = "v1";
 export const LEVELS = { ct: "census tract", da: "dissemination area", points: "block" };
@@ -182,6 +186,7 @@ const plural = (n, word) => `${NUM.format(n)} ${word}${n === 1 ? "" : "s"}`;
  */
 export function censusSummary(features, { layer, colorBy }) {
   if (!features.length) return [];
+  if (layer?.source?.level === "dots") return dotsSummary(features, layer);
   const level = LEVELS[layer?.source?.level] || "area";
   const lines = [];
   const people = [sum(features, "pop") && `${NUM.format(sum(features, "pop"))} people`, sum(features, "households") && `${NUM.format(sum(features, "households"))} households`].filter(Boolean);
@@ -216,10 +221,77 @@ export function censusSummary(features, { layer, colorBy }) {
 
 const fieldsOfLayer = (layer) => {
   const { year = 2021, level } = layer?.source || {};
+  if (level === "dots") return dotFields(layer.source.set);
   const m = known.get(year);
   const file = m?.files?.[fileFor(year, level)];
   return file ? censusFields(file.fields || []) : {};
 };
+
+// What the last dots read found, by source: { skipped, inBlocks } (for the summary).
+const dotsRead = new Map();
+
+/**
+ * A dots layer's features: its set's counts in each dissemination area in
+ * the box, as dots (js/core/dots.js) in the area's populated blocks, read
+ * as outlines for a box up to OUTLINES_KM2 (past it, anywhere in the area).
+ * One dot per so many (`per` on each, a round number fitted to the box).
+ */
+async function dotFeatures(source, bbox, signal, area = null) {
+  const { year = 2021, set: key = "tenure" } = source;
+  const set = DOT_SETS[key];
+  if (!set) throw new Error(`census: no "${key}" dots (${Object.keys(DOT_SETS).join(", ")})`);
+  known.set(year, await loadManifest(year));
+  const [minX, minY, maxX, maxY] = bbox;
+  const rect = { minX, minY, maxX, maxY };
+  const { deserialize } = await fgb();
+  const areas = [];
+  let skipped = 0;
+  for await (const f of deserialize(`${dir(year)}/${fileFor(year, "da")}`, { rect, signal })) {
+    const counts = setCounts(set, f.properties);
+    if (counts) areas.push({ id: String(f.properties.id), geometry: f.geometry, counts });
+    else if (f.properties.pop > 0) skipped++;
+  }
+  const blocks = new Map();
+  const inBlocks = boxKm2(bbox) <= OUTLINES_KM2;
+  if (inBlocks) {
+    for await (const f of deserialize(`${dir(year)}/census-${year}-db.fgb`, { rect, signal })) {
+      const p = f.properties;
+      if (!(p[set.weight] > 0)) continue;
+      const da = String(p.da);
+      (blocks.get(da) || blocks.set(da, []).get(da)).push({ geometry: f.geometry, weight: p[set.weight] });
+    }
+  }
+  // (Fitted to the dissemination areas in the map's area, not all those in its box.)
+  const counted = area ? areas.filter((x) => featureInArea({ geometry: x.geometry }, area)) : areas;
+  const total = counted.reduce((a, x) => a + Object.values(x.counts).reduce((b, n) => b + n, 0), 0);
+  // Fewer per dot zoomed in (js/core/dots.js dotLevels): made at the finest, each dot shown from its level's zoom.
+  const { levels, zoom } = dotLevels(total, bbox);
+  const per = levels.at(-1);
+  dotsRead.set(JSON.stringify(source), { skipped, inBlocks });
+  return makeDots(areas, blocks, per).map((d, i) => ({
+    type: "Feature", geometry: d.geometry,
+    properties: { "@type": "census", "@id": `dot${i}`, level: "dots", set: key, "_census.dot": d.properties.group, da: d.properties.area, per, _lv: levelOf(d.properties.r, levels), lvs: levels, zf: zoom },
+  }));
+}
+
+/** A dots layer's panel lines: what a dot is, about how many of each group, and that a dot isn't a home. */
+function dotsSummary(features, layer) {
+  const set = DOT_SETS[layer.source.set];
+  if (!set) return [];
+  const { per = 1, lvs = [per] } = features[0].properties;
+  const n = new Map();
+  for (const f of features) n.set(f.properties["_census.dot"], (n.get(f.properties["_census.dot"]) || 0) + 1);
+  const about = (k) => NUM.format(Number(((n.get(k) || 0) * per).toPrecision(2)));
+  const read = dotsRead.get(JSON.stringify(layer.source)) || {};
+  const lines = [
+    { text: `${set.groups.map((g) => `${g.label} ≈ ${about(g.key)}`).join(" · ")} ${set.unit[1]}`, why: `the dots × ${NUM.format(per)}: about the counts in the dissemination areas drawn` },
+    { text: lvs.length > 1 ? `${perDotText(set, lvs[0])} zoomed out; zoom in for more dots, down to ${perDotText(set, lvs.at(-1)).replace(/^1 dot = /, "")} each.` : `${perDotText(set, per)}.` },
+    { text: `Dots are placed at random within each dissemination area's ${read.inBlocks === false ? "land (zoom in for its populated blocks)" : "populated blocks"}, so a dot isn't a home.`, why: "Statistics Canada counts by area, not by address" },
+  ];
+  if (set.note) lines.push({ text: set.note[0].toUpperCase() + set.note.slice(1) + "." });
+  if (read.skipped) lines.push({ text: `${plural(read.skipped, "area")} left out: Statistics Canada withheld their figures.` });
+  return lines;
+}
 
 /**
  * A block read as its outline, as a block's point is: its people spread over
@@ -240,11 +312,13 @@ export default {
   name: "Statistics Canada census",
   appliesTo: () => false, // only to its own layers
   // Areas shaded by a figure; blocks' points, a heatmap of people.
-  defaultStyle: (layer) => (layer?.source?.level === "points" ? { heat: "census.pop", shade: false } : { shade: true, heat: "" }),
-  nameOf: (p) => (p.id ? `${LEVELS[p.level] ? LEVELS[p.level][0].toUpperCase() + LEVELS[p.level].slice(1) : "Area"} ${String(p.id).replace(/^\d{4}S\d{4}/, "")}` : null),
+  // Dots: small, in their group's colour.
+  defaultStyle: (layer) => (layer?.source?.level === "points" ? { heat: "census.pop", shade: false, dots: false, colorBy: "" } : layer?.source?.level === "dots" ? { colorBy: "census.dot", dots: true, shade: false, heat: "" } : { shade: true, heat: "", dots: false, colorBy: "" }),
+  nameOf: (p) => (p.level === "dots" ? DOT_SETS[p.set]?.groups.find((g) => g.key === p["_census.dot"])?.label || null : p.id ? `${LEVELS[p.level] ? LEVELS[p.level][0].toUpperCase() + LEVELS[p.level].slice(1) : "Area"} ${String(p.id).replace(/^\d{4}S\d{4}/, "")}` : null),
   fields: (ctx) => fieldsOfLayer(ctx?.layer),
-  async features({ bbox, layer, signal }) {
+  async features({ bbox, layer, signal, area }) {
     const { year = 2021, level } = layer.source;
+    if (level === "dots") return dotFeatures(layer.source, bbox, signal, area);
     if (!LEVELS[level]) throw new Error(`census: no "${level}" level (${Object.keys(LEVELS).join(", ")})`);
     known.set(year, await loadManifest(year));
     const [minX, minY, maxX, maxY] = bbox;
@@ -281,12 +355,26 @@ export default {
     { words: "block", source: { level: "points" } }, { words: "city block", source: { level: "points" } }, { words: "dissemination block", source: { level: "points" } },
   ],
   // For a layer's label ("renters by census tract"); dissemination areas, the usual, go without saying.
-  sourceName: (s) => (s.level === "da" ? "" : LEVELS[s.level] || ""),
+  // For the chat's note: "dots of renters and owners, by dissemination area (Statistics Canada, 2021 Census)".
+  describe: (s) => (s.level === "dots" ? `dots of ${DOT_SETS[s.set]?.label || s.set}, by dissemination area (Statistics Canada, ${s.year || 2021} Census)` : null),
+  sourceName: (s) => (s.level === "da" || s.level === "dots" ? "" : LEVELS[s.level] || ""),
+  // "renters and owners as dots": a dots layer of that set.
+  dotsIn(text) {
+    const set = dotSetIn(text);
+    return set ? { source: { plugin: "census", level: "dots", set, year: 2021 }, what: `${DOT_SETS[set].label} (dots)`, field: "census.dot" } : null;
+  },
   // Dissemination areas ("neighbourhoods"), the finest areas with every figure; tracts if a manifest read says they're not out.
   defaultSource: () => ({ level: known.get(2021)?.files && !known.get(2021).files[fileFor(2021, "da")] ? "ct" : "da", year: 2021 }),
   // Blocks as areas: their points (too many to draw as areas). Levels not
   // out (dissemination areas, until published): census tracts, said.
   resolveSource(asked) {
+    // Dots of a set (renters and owners, unless another's said), from dissemination areas.
+    if (asked.level === "dots") {
+      const source = { ...asked, set: DOT_SETS[asked.set] ? asked.set : "tenure" };
+      const files = known.get(source.year ?? 2021)?.files;
+      if (!files || files[fileFor(source.year ?? 2021, "da")]) return { source };
+      return { source: { year: source.year, plugin: source.plugin, level: "ct" }, note: "by census tract: dots need dissemination areas, which aren't published yet" };
+    }
     const source = asked.level === "db" ? { ...asked, level: "points" } : asked;
     const files = known.get(source.year ?? 2021)?.files;
     // (Before its manifest is read, every level is taken to be out, as they all are for 2021.)
@@ -299,13 +387,15 @@ export default {
   // Areas to shade by: tracts or dissemination areas. Not blocks, which are
   // points for a heatmap, another kind of layer (none for a blocks layer).
   sourceChoices(layer) {
+    // Dots: which set.
+    if (layer.source.level === "dots") return [{ key: "set", label: "dots of", choices: Object.entries(DOT_SETS).map(([value, s]) => ({ value, label: s.label })) }];
     const year = layer.source.year ?? 2021;
     const files = known.get(year)?.files || {};
     if (!AREAS.includes(layer.source.level)) return [];
     const levels = AREAS.filter((l) => files[fileFor(year, l)] || l === layer.source.level);
     return [{ key: "level", label: "areas", choices: levels.map((l) => ({ value: l, label: `${LEVELS[l]}s` })) }];
   },
-  emptyNote: (layer) => (layer.source.level === "ct" ? "no census tracts here: Statistics Canada has them only for cities and their suburbs (census metropolitan areas and larger agglomerations)." : `no ${LEVELS[layer.source.level] || "census area"}s here.`),
+  emptyNote: (layer) => (layer.source.level === "dots" ? "no census figures here (Statistics Canada's census is of Canada only)." : layer.source.level === "ct" ? "no census tracts here: Statistics Canada has them only for cities and their suburbs (census metropolitan areas and larger agglomerations)." : `no ${LEVELS[layer.source.level] || "census area"}s here.`),
   credit(features) {
     if (!features.some((f) => f.properties?.["@type"] === "census")) return [];
     const m = [...known.values()][0];

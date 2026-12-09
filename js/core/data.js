@@ -198,27 +198,27 @@ export async function findAddress(number, bbox, { area = null, signal } = {}) {
  * A layer's features in the box, with the facts its plugins add
  * (js/plugins/): { geojson, fields (as js/plugins/ resolves them), stats,
  * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
- * plugins that use heights.
+ * plugins that use heights. `area`: the area's outline (js/core/area.js), if known, for plugins that fit to it.
  */
-export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt } = {}) {
+export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null } = {}) {
   const osm = async (b, rules) => (await query({ bbox: b, filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
-  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses });
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area });
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
 }
 
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
-async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses }) {
+async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area }) {
   if (!layer.source) {
     await checkSize(bbox, "This area");
     return query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
   }
   const p = sourcePlugin(layer);
   if (!p) throw new Error(`no plugin "${layer.source.plugin}" supplies features`);
-  const features = await p.features({ bbox, layer, signal, osm, addresses, heightAt });
+  const features = await p.features({ bbox, layer, signal, osm, addresses, heightAt, area });
   signal?.throwIfAborted();
   return { type: "FeatureCollection", features: Array.isArray(features) ? features : [], stats: {} };
 }

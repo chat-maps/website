@@ -63,7 +63,7 @@ export function toDoc(spec) {
       label: l.label,
       ...(l.source ? { source: l.source } : { tags: l.tags, not: l.not?.length ? l.not : undefined, types: l.types }),
       // Only what differs from the defaults (kept short for share links).
-      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade") && v === true) || (k === "heat" && v))),
+      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade" || k === "dots") && v === true) || (k === "heat" && v))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
       // Show only what passes these (js/core/where.js).
       where: l.where?.length ? l.where.map(({ field, op, value }) => (value === undefined ? { field, op } : { field, op, value })) : undefined,
@@ -115,7 +115,7 @@ export function fromDoc(input) {
     const style = { ...STYLE_DEFAULTS };
     if (typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color)) style.color = s.color;
     style.width = num(s.width, 0.5, 12) ?? style.width;
-    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "onRoutes", "arrows", "outline", "shade"]) if (typeof s[k] === "boolean") style[k] = s[k];
+    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "onRoutes", "arrows", "outline", "shade", "dots"]) if (typeof s[k] === "boolean") style[k] = s[k];
     // A field a plugin colours by (js/plugins/), if it's one this app has.
     // (A source plugin's fields may come with its data, js/plugins/census/: kept if they're its.)
     if (typeof s.colorBy === "string" && (fieldByKey(s.colorBy)?.colorBy || (source && s.colorBy.startsWith(`${source.plugin}.`)))) style.colorBy = s.colorBy;

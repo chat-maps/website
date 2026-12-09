@@ -30,8 +30,12 @@
 //   features(ctx) the features of a layer whose source is this plugin, in
 //                 ctx.bbox: GeoJSON features, each with properties "@type"
 //                 (the plugin's id) and "@id" (unique in the plugin), and
-//                 whole geometry (the area is kept after, as for OSM layers)
+//                 whole geometry (the area is kept after, as for OSM layers);
+//                 ctx.area: the area's outline (js/core/area.js), when known,
+//                 for what's fitted to it (census dots: how many per dot)
 //
+//   dotsIn(text)  a layer of dots a message asks for ("renters and owners
+//                 as dots"): { source, what }, or null (js/core/dots.js)
 //   summary(features, ctx)    a line or two about the layer's features as
 //                 drawn (in the area), for its panel: [{ text, why? }];
 //                 ctx: { layer, fields, colorBy (the field it's coloured by),
@@ -260,6 +264,8 @@ export function restyleForSource(layer, oldSource) {
 export const sourceName = (source) => PLUGINS.find((x) => x.id === source?.plugin)?.sourceName?.(source) || "";
 
 /** The layer source a chat message gives (a sheet's link), or null. */
+/** A layer of dots a message asks for ("renters and owners as dots"): { source, what } from the first plugin to see one (dotsIn), or null. */
+export const dotsIn = (text) => PLUGINS.map((p) => p.dotsIn?.(text)).find(Boolean) || null;
 export const sourceIn = (text) => PLUGINS.map((p) => p.sourceIn?.(text)).find(Boolean) || null;
 
 /** A promise of the label for a new layer from `source` (its plugin's labelFor), else of null. */

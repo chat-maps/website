@@ -302,7 +302,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     l.style.colorBy = field;
     l.label = figureLabel(a.what || l.label.replace(/ by .*$/, ""), l.source);
     touched.add(l.id);
-    ch.notes.push(`${l.id}: ${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${field}`}, ${describeSource(l.source)}`);
+    ch.notes.push(`${l.id}: ${l.style.dots ? describeSource(l.source) : `${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${field}`}, ${describeSource(l.source)}`}`);
   };
   const add = (a) => {
     if (a.source) return addFigure(a);

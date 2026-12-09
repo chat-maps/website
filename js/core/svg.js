@@ -6,6 +6,7 @@ import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
 import { fieldByKey, classesPresent, ownColoured, pluginCredits, NUMBER_COLORS, NO_DATA } from "../plugins/index.js";
 import { arrowsAlong } from "./direction.js";
 import { zoomFactor, ARROWS_FROM } from "./zoom.js";
+import { dotShown } from "./dots.js";
 
 const R = 6378137;
 const merc = ([lon, lat]) => {
@@ -87,8 +88,8 @@ export const fillOpacity = (style) => (style?.shade ? SHADE_OPACITY : AREA_OPACI
 const under = (l) => !!(l.style?.shade || l.style?.heat);
 export const drawOrder = (layers) => [...layers.filter(under), ...layers.filter((l) => !under(l))];
 
-/** The kind of swatch for a layer's legend rows under it: areas for an area layer, else lines. */
-export const subRowKind = (kind) => (kind === "area" ? "area" : "line");
+/** The kind of swatch for a layer's legend rows under it: areas for an area layer, dots for dots, else lines. */
+export const subRowKind = (kind, style = {}) => (kind === "area" ? "area" : kind === "point" && style.dots ? "point" : "line");
 
 /** The colours a layer's swatch shows: its features' own (up to three, commonest
  * first), or for a field whose classes are in order, its first three there;
@@ -97,20 +98,23 @@ export function swatchColors(style, fc, fields) {
   const field = style.colorBy && fieldByKey(style.colorBy, fields);
   // A number field's ranges, low to high (shaded areas: a choropleth), without "no data".
   if (field?.type === "number" && field.classes) return field.classes.filter((c) => c.value !== NO_DATA.value).map((c) => c.color);
-  if (field?.order === "classes") return classesPresent(fc, field).slice(0, 3).map((c) => c.color);
+  if (field?.order === "classes" || (style.dots && field?.classes)) return classesPresent(fc, field).slice(0, 3).map((c) => c.color);
   return ownColoured(style) ? ownColors(fc) : [];
 }
 
 /** A layer's legend rows under it, in the colours it's drawn in: the classes of the
  * field it's coloured by (frequencies, difficulties). [{ label, color, width }] */
-export function legendSubRows(style, fc, fields) {
+export function legendSubRows(style, fc, fields, zoom = null) {
   // A heatmap (js/core/heat.js): one row, its colours from none to its top density.
   if (style.heat) {
     const h = fieldByKey(style.heat, fields);
     return h?.top ? [{ label: `0 – ${HEAT_NUM.format(h.top)}+ ${h.heat?.label || `${h.label} per km²`}`, color: style.color, width: style.width }] : [];
   }
   const field = style.colorBy && fieldByKey(style.colorBy, fields);
-  return field ? classesPresent(fc, field).map((c) => ({ label: c.label, color: c.color, width: style.width * (c.widen ?? 1) })) : [];
+  if (!field) return [];
+  // A field's note after its classes ("1 dot = 10 households"), a row without a swatch.
+  const note = field.legendNote?.(fc, zoom);
+  return [...classesPresent(fc, field).map((c) => ({ label: c.label, color: c.color, width: style.width * (c.widen ?? 1) })), ...(note ? [{ label: note, note: true }] : [])];
 }
 
 /** A routes layer's own colours: up to three, commonest first. */
@@ -135,6 +139,11 @@ export function swatchSVG(kind, style, colors = []) {
   if (style.heat) return stripes(NUMBER_COLORS);
   if (style.shade && kind === "area" && colors.length > 1) return stripes(colors);
   const da = dash ? ` stroke-dasharray="4 2.5"` : "";
+  // Dots: a scatter of them, in the groups' colours.
+  if (kind === "point" && style.dots) {
+    const cs = colors.length ? colors : [color];
+    return [[5, 6], [12, 4.5], [9, 10], [14, 12], [4.5, 13.5], [10, 15]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2" fill="${cs[i % cs.length]}"/>`).join("");
+  }
   if (kind === "point") return `<circle cx="9" cy="9" r="${Math.min(width + 2.5, 6)}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
   if (kind === "line") {
     const cs = colors.length ? colors : [color];
@@ -167,12 +176,12 @@ function textWidth(text, size, bold, perChar) {
   return measureCtx.measureText(text).width;
 }
 
-function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at = () => [12, 12]) {
+function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at = () => [12, 12], zoom = null) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
     const kind = layerKind(l.geojson, dots.get(l.id)) || "area";
     rows.push({ label: l.label, swatch: swatchSVG(kind, l.style, swatchColors(l.style, l.geojson, l.fields)), x: 0 });
-    for (const c of legendSubRows(l.style, l.geojson, l.fields)) rows.push({ label: c.label, swatch: swatchSVG(subRowKind(kind), { ...l.style, color: c.color, width: c.width }), x: 14 });
+    for (const c of legendSubRows(l.style, l.geojson, l.fields, zoom)) rows.push({ label: c.label, swatch: c.note ? "" : swatchSVG(subRowKind(kind, l.style), { ...l.style, color: c.color, width: c.width }), x: 14 });
   }
   pins.forEach((p, i) => rows.push({ label: pinName(p, i), x: 0,
     swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));
@@ -226,7 +235,8 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     const w = Math.round(l.style.width * scale * 100) / 100;
     let area = "", line = "", pts = [];
     // (Not what plugins hide: a run's route where its pieces draw it, js/plugins/pistes/runs.js. Its name still labels.)
-    const drawn = l.geojson.features.filter((f) => !f.properties?._hidden);
+    // (Dots: those shown at the map's zoom, js/core/dots.js.)
+    const drawn = l.geojson.features.filter((f) => !f.properties?._hidden && (!l.style.dots || dotShown(f.properties, zoom)));
     const own = ownColoured(l.style); // features in their own colours: a field's class (_c), or OSM's
     for (const f of drawn) {
       const r = geomPaths(f.geometry, P);
@@ -285,7 +295,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         }
       }
     }
-    for (const [x, y, c] of pts) parts.push(`<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${c || color}" stroke="#fff" stroke-width="1"/>`);
+    for (const [x, y, c] of pts) parts.push(l.style.dots ? `<circle cx="${x}" cy="${y}" r="1.6" fill="${c || color}" fill-opacity="0.85"/>` : `<circle cx="${x}" cy="${y}" r="${w + 1.5}" fill="${c || color}" stroke="#fff" stroke-width="1"/>`);
     parts.push(`</g>`);
   }
   if (area) {
@@ -301,7 +311,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   // wrapped to fit (about 5.5 px a character at this size).
   const credits = creditLines(credit, all, width, { terrain });
   // The legend in a corner (tl, tr, bl, br), 12 px in; at bottom right, above the credits.
-  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins, (w, h) => [legendCorner[1] === "r" ? width - w - 12 : 12, legendCorner[0] === "b" ? height - h - 12 - (legendCorner[1] === "r" ? creditsHeight(credits) : 0) : 12]));
+  if (legend) parts.push(...svgLegend(title, all.filter((l) => l.geojson), subtitle, dots, pins, (w, h) => [legendCorner[1] === "r" ? width - w - 12 : 12, legendCorner[0] === "b" ? height - h - 12 - (legendCorner[1] === "r" ? creditsHeight(credits) : 0) : 12], zoom));
   credits.reverse().forEach((c, i) => parts.push(`<text x="${width - 6}" y="${height - 6 - i * 12}" text-anchor="end" font-family="sans-serif" font-size="10" fill="#555" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escXml(c)}</text>`));
   parts.push(`</svg>`);
   // Either half alone, to draw something between them (the PNG export puts

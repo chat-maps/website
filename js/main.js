@@ -22,6 +22,7 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
+import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
@@ -300,6 +301,17 @@ function drawColor(style) {
   return style.color;
 }
 
+// Dots' size by zoom, as a MapLibre expression: none for a dot whose level
+// isn't shown at that zoom (fewer per dot zoomed in, js/core/dots.js).
+function dotRadius(fc) {
+  const size = (z) => Math.round((z <= 9 ? 1.2 : z >= 18 ? 4 : z <= 12 ? 1.2 + ((z - 9) * 0.5) / 3 : z <= 15 ? 1.7 + ((z - 12) * 1.1) / 3 : 2.8 + ((z - 15) * 1.2) / 3) * 100) / 100;
+  const p = fc.features.find((f) => f.properties?.lvs)?.properties;
+  const at = (z) => (p ? ["case", ["<=", ["get", "_lv"], levelAt(z, p.zf, p.lvs.length)], size(z), 0] : size(z));
+  const stops = [];
+  for (let z = 9; z <= 18; z++) stops.push(z, at(z));
+  return ["step", ["zoom"], at(8), ...stops];
+}
+
 let highlighted = null; // the hovered line, see highlight()
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
@@ -394,7 +406,10 @@ function renderMap() {
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
-      paint: { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+      // Dots (dot density, js/core/dots.js): many and small, unoutlined.
+      paint: l.style.dots
+        ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
+        : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
@@ -404,7 +419,10 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:mk`, type: "circle", source: mk,
       layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
-      paint: { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+      // Dots (dot density, js/core/dots.js): many and small, unoutlined.
+      paint: l.style.dots
+        ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
+        : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
   }
   // The scrim and the area's outline go over the layers just drawn.
@@ -808,6 +826,12 @@ function renderLayerInfo(l) {
     return box.replaceChildren(head, el("div", { class: "lb-sum" },
       el("div", { class: "lb-stack", title: "smoothed over about 400 m, the same at every zoom" }, NUMBER_COLORS.map((c) => el("span", { style: `flex:1;background:${c}` }))),
       row ? el("div", { class: "muted" }, row.label) : null,
+      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text))));
+  }
+  // Dots (js/core/dots.js): shares of a count, said by its plugin; the dots themselves aren't worth counting or listing.
+  if (l.style.dots) {
+    const shares = s.categories.length > 1 ? el("div", { class: "lb-stack", title: "the groups' shares" }, s.categories.map((c) => el("span", { style: `flex:${c.n};background:${c.color}`, title: c.label }))) : null;
+    return box.replaceChildren(head, el("div", { class: "lb-sum" }, shares,
       ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text))));
   }
   const sum = el("div", { class: "lb-sum" },
@@ -1589,7 +1613,7 @@ async function fetchLayers(ids, { suggest = false } = {}) {
         });
       };
       const t0 = performance.now();
-      const { geojson: all, stats, fields, later } = await fetchLayer(l, spec.bbox, { onProgress, heightAt });
+      const { geojson: all, stats, fields, later } = await fetchLayer(l, spec.bbox, { onProgress, heightAt, area });
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
@@ -2124,9 +2148,10 @@ function renderLegend() {
         el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),
     ));
     if (!l.style.visible) continue;
-    for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id))) {
+    for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id), map.getZoom())) {
       const sw = el("span", { class: "swatch" });
-      sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(subRowKind(swatchKind(l)), { ...l.style, color: c.color, width: c.width })}</svg>`;
+      // (A note, "1 dot = 10 households": no swatch.)
+      if (!c.note) sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(subRowKind(swatchKind(l), l.style), { ...l.style, color: c.color, width: c.width })}</svg>`;
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }
