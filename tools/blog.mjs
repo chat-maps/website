@@ -68,20 +68,37 @@ export function readPost(file, src) {
   return { slug, title: meta.title, date: meta.date, description: meta.description || "", draft: /^(true|yes)$/i.test(meta.draft || ""), html: markdown(body) };
 }
 
+const DEFAULT_IMAGE = "/img/blog/lexington-transit-network.webp";
+const absolute = (src) => (/^https?:/.test(src) ? src : SITE + src);
+// The first picture in a post's HTML, for its link preview.
+export const firstImage = (html) => html.match(/<img [^>]*src="([^"]+)"/)?.[1] || null;
+
+// Link-preview tags (Open Graph), for Slack, iMessage, social sites and so on.
+const og = ({ title, description, url, image }) =>
+  [
+    ["og:type", url.includes("/blog/") ? "article" : "website"],
+    ["og:site_name", "Chat Maps"],
+    ["og:title", title],
+    description && ["og:description", description],
+    ["og:url", SITE + url],
+    ["og:image", absolute(image || DEFAULT_IMAGE)],
+  ].filter(Boolean).map(([k, v]) => `  <meta property="${k}" content="${esc(v)}" />\n`).join("") +
+  `  <meta name="twitter:card" content="summary_large_image" />\n`;
+
 const header = (current) =>
   `<header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Chat Maps</a><nav>` +
   [["map", "Map"], ["blog", "Blog"], ["help", "Help"], ["about", "About"]]
     .map(([k, label]) => `<a href="/${k}"${k === current ? ' aria-current="page"' : ""}>${label}</a>`).join("") +
   `</nav></header>`;
 
-const page = ({ title, description, source, body }) => `<!doctype html>
+const page = ({ title, ogTitle, description, url, image, source, body }) => `<!doctype html>
 <!-- ${GENERATED} from ${source}: edit that, then run \`npm run blog\`. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${esc(title)}</title>
-${description ? `  <meta name="description" content="${esc(description)}" />\n` : ""}  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+${description ? `  <meta name="description" content="${esc(description)}" />\n` : ""}${og({ title: ogTitle || title, description, url, image })}  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="alternate" type="application/atom+xml" title="Chat Maps blog" href="/blog/feed.xml" />
@@ -108,7 +125,10 @@ export function build(posts, intro = "") {
   for (const p of shown) {
     files[`blog/${p.slug}.html`] = page({
       title: `${p.title} · Chat Maps`,
+      ogTitle: p.title,
       description: p.description,
+      url: `/blog/${p.slug}`,
+      image: firstImage(p.html),
       source: `blog/posts/${p.file || p.slug + ".md"}`,
       body: `<article>
 <h1>${inline(p.title)}</h1>
@@ -125,6 +145,7 @@ ${p.html}
   files["blog.html"] = page({
     title: "Blog · Chat Maps",
     description: "Notes on building Chat Maps.",
+    url: "/blog",
     source: "blog/posts/",
     body: `<h1>Blog</h1>\n${intro ? markdown(intro) + "\n" : ""}${list}`,
   });
@@ -150,6 +171,16 @@ ${p.description ? `    <summary>${esc(p.description)}</summary>\n` : ""}    <con
   return files;
 }
 
+// The home page's "Latest posts", between its markers.
+export const LATEST = 3;
+export function withLatest(home, posts) {
+  const shown = posts.filter((p) => !p.draft).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug)).slice(0, LATEST);
+  const list = shown.length
+    ? `<ul class="posts">\n${shown.map((p) => `<li><a href="/blog/${p.slug}">${inline(p.title)}</a> <span class="date"><time datetime="${p.date}">${p.date}</time></span>${p.description ? `<p>${inline(p.description)}</p>` : ""}</li>`).join("\n")}\n</ul>\n`
+    : `<p>No posts yet.</p>\n`;
+  return home.replace(/(<!-- latest posts:[^>]*-->\n)[\s\S]*?(\s*<!-- \/latest posts -->)/, (_, a, b) => a + list.replace(/^/gm, "    ").replace(/^    $/gm, "") + b.replace(/^\n/, ""));
+}
+
 // Read the posts in a checkout and work out what to write and remove.
 export function plan(root) {
   const dir = join(root, "blog/posts");
@@ -158,6 +189,8 @@ export function plan(root) {
     : [];
   const introFile = join(root, "blog/intro.md");
   const files = build(posts, existsSync(introFile) ? readFileSync(introFile, "utf8") : "");
+  const homeFile = join(root, "index.html");
+  if (existsSync(homeFile)) files["index.html"] = withLatest(readFileSync(homeFile, "utf8"), posts);
   const write = Object.entries(files).filter(([p, s]) => !existsSync(join(root, p)) || readFileSync(join(root, p), "utf8") !== s).map(([p]) => p);
   // Pages made for posts that are gone (or now drafts).
   const remove = existsSync(join(root, "blog"))

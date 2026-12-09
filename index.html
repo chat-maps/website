@@ -9,6 +9,13 @@
     if (/^#(m|map)=/.test(location.hash)) location.replace("/map" + location.search + location.hash);
   </script>
   <meta name="description" content="Make thematic maps by saying what you want to see." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Chat Maps" />
+  <meta property="og:title" content="Chat Maps" />
+  <meta property="og:description" content="Make thematic maps by saying what you want to see." />
+  <meta property="og:url" content="https://maps.cldellow.com/" />
+  <meta property="og:image" content="https://maps.cldellow.com/img/blog/lexington-transit-network.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
@@ -18,10 +25,35 @@
 <body>
   <header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Chat Maps</a><nav><a href="/map">Map</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/about">About</a></nav></header>
   <main>
-    <!-- The home page: placeholder text, yours to rewrite. -->
     <h1>Chat Maps</h1>
-    <p>Make quick thematic maps by saying what you want to see: “parks and schools in Guelph”, “frequent bus routes”, “renters and owners as dots”.</p>
-    <a class="button" href="/map">Open the map</a>
+    <p>Make quick thematic maps by saying what you want to see.</p>
+
+    <form class="ask" action="/map" method="get">
+      <input name="q" type="text" placeholder="What should the map show, and where?" aria-label="What should the map show, and where?" required maxlength="500" />
+      <button type="submit">Make a map</button>
+    </form>
+    <p class="tries">Try:
+      <a href="/map?q=parks+and+schools+in+Guelph%2C+ON">parks and schools in Guelph, ON</a>
+      <a href="/map?q=bus+routes+in+Lexington%2C+KY">bus routes in Lexington, KY</a>
+      <a href="/map?q=grocery+stores+and+bike+routes+in+Victoria%2C+BC">grocery stores and bike routes in Victoria, BC</a>
+    </p>
+
+    <!-- gallery: written by tools/gallery.mjs -->
+    <!-- /gallery -->
+
+    <!-- Your intro: who you are, why it exists. Placeholder text, yours to rewrite. -->
+    <h2>About</h2>
+    <p>Chat Maps is a free hobby project, built on open data, mostly <a href="https://www.openstreetmap.org/">OpenStreetMap</a>. It's open source: see <a href="https://github.com/cldellow/chat-map">chat-map on GitHub</a>.</p>
+
+    <h2>Latest posts</h2>
+    <!-- latest posts: written by npm run blog -->
+    <ul class="posts">
+    <li><a href="/blog/export-transit-network">Use case: export transit network</a> <span class="date"><time datetime="2026-12-08">2026-12-08</time></span><p>A motivating example: make exporting GIS layers more user friendly.</p></li>
+    <li><a href="/blog/grocery-stores-and-bike-routes">Use case: grocery stores and bike routes</a> <span class="date"><time datetime="2026-12-07">2026-12-07</time></span><p>A motivating example: plot grocery stores and bike routes to help plan a move.</p></li>
+    <li><a href="/blog/welcome-to-chat-maps">Welcome to Chat Maps</a> <span class="date"><time datetime="2026-12-06">2026-12-06</time></span><p>The motivation for Chat Maps.</p></li>
+    </ul>
+    <!-- /latest posts -->
+    <p><a href="/blog">All posts →</a></p>
   </main>
 </body>
 </html>

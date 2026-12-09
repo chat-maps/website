@@ -71,3 +71,23 @@ test("old map links to the home page go on to /map", () => {
   assert.equal(visit(""), null);
   assert.equal(visit("#about"), null);
 });
+
+test("link previews: a post's first picture, else the default; absolute addresses", async () => {
+  const { firstImage } = await import("../tools/blog.mjs");
+  assert.equal(firstImage('<p>x</p><p><img src="/img/blog/a.webp" alt="A"></p><img src="/b.png">'), "/img/blog/a.webp");
+  const files = build([{ slug: "p", title: "A & B", date: "2026-12-01", description: "d", draft: false, html: '<p><img src="/img/blog/a.webp" alt=""></p>' }]);
+  assert.match(files["blog/p.html"], /<meta property="og:title" content="A &amp; B" \/>/);
+  assert.match(files["blog/p.html"], /<meta property="og:image" content="https:\/\/maps\.cldellow\.com\/img\/blog\/a\.webp" \/>/);
+  assert.match(files["blog/p.html"], /<meta property="og:url" content="https:\/\/maps\.cldellow\.com\/blog\/p" \/>/);
+  assert.match(files["blog.html"], /<meta property="og:image" content="https:\/\/maps\.cldellow\.com\/img\//);
+});
+
+test("the home page lists the latest posts, newest first, between its markers", async () => {
+  const { withLatest, LATEST } = await import("../tools/blog.mjs");
+  const home = "<main>\n    <!-- latest posts: written by npm run blog -->\n    <p>stale</p>\n    <!-- /latest posts -->\n</main>";
+  const post = (slug, date, draft = false) => ({ slug, title: slug, date, description: "", draft });
+  const out = withLatest(home, [post("a", "2026-01-01"), post("b", "2026-03-01"), post("c", "2026-02-01"), post("d", "2026-04-01", true), post("e", "2025-01-01")]);
+  assert.ok(!out.includes("stale"));
+  assert.deepEqual([...out.matchAll(/href="\/blog\/(\w)"/g)].map((m) => m[1]), ["b", "c", "a"].slice(0, LATEST));
+  assert.equal(withLatest(out, [post("a", "2026-01-01"), post("b", "2026-03-01"), post("c", "2026-02-01"), post("e", "2025-01-01")]), out);
+});

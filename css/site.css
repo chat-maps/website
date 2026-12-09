@@ -30,3 +30,17 @@ hr { border: 0; border-top: 1px solid #e5e7eb; margin: 28px 0; }
 h2 a.anchor { color: #9ca3af; text-decoration: none; margin-left: 6px; font-weight: 400; visibility: hidden; }
 h2:hover a.anchor, h2:target a.anchor { visibility: visible; }
 h2:target { background: #fef9c3; margin-left: -8px; padding-left: 8px; border-radius: 4px; }
+.ask { display: flex; gap: 8px; margin: 18px 0 6px; }
+.ask input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid #d6d3d1; border-radius: 8px; background: #fff; }
+.ask input:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+.ask button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+.ask button:hover { background: #1d4ed8; }
+.tries { color: #57534e; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
+.tries a { text-decoration: none; background: #fff; border: 1px solid #e7e5e4; border-radius: 999px; padding: 2px 10px; color: #1f2937; }
+.tries a:hover { border-color: #2563eb; color: #2563eb; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 28px 0; }
+.gallery figure { margin: 0; background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; overflow: hidden; }
+.gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.gallery figcaption { padding: 8px 10px; font-size: 14px; }
+.gallery figcaption a { text-decoration: none; color: #1f2937; }
+.gallery figcaption a:hover { color: #2563eb; }

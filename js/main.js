@@ -27,6 +27,7 @@ import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind,
 import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
+import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
 import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
@@ -2491,6 +2492,18 @@ async function openShareHash() {
   return true;
 }
 
+// /map?q=…: run the request in the address as a new map (the one open before
+// stays in your maps). It's taken off the address, so a reload doesn't run it
+// again.
+async function runAsk(text) {
+  history.replaceState(null, "", location.pathname + location.hash);
+  saveNow();
+  showMap(newId(), null, emptySpec());
+  afterSwitch();
+  $("#input").value = text;
+  await onSend();
+}
+
 // The map to open at start: the one in the address (#m=…), else the one
 // you changed last, else a new one.
 async function openStartMap() {
@@ -2589,15 +2602,21 @@ async function boot() {
   state.catalog = await loadCatalog();
   await mapReady;
   const opened = await openShareHash();
+  const ask = opened ? null : askOf(location.search);
   renderPanel();
+  if (ask) return runAsk(ask).then(listenForHash);
   // The area's outlines are read again too: a map of places and pins, with
   // no layers, needs them as much.
   if (opened || (restored && (state.spec.layers.length || state.spec.places.length))) {
     if (!opened && state.spec.layers.length) say("sys", `Opened “${state.spec.title}”; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
     await showWholeMap();
   }
-  // A link pasted into this tab's address bar changes only the hash: a
-  // shared map, or another of your maps.
+  listenForHash();
+}
+
+// A link pasted into this tab's address bar changes only the hash: a shared
+// map, or another of your maps.
+function listenForHash() {
   addEventListener("hashchange", async () => {
     if (state.busy) return;
     const id = location.hash.match(/^#m=(.*)$/)?.[1];
