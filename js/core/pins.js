@@ -62,8 +62,27 @@ const SHORT = {
   place: "pl", lane: "ln", terrace: "terr", highway: "hwy", parkway: "pkwy", circle: "cir", square: "sq", trail: "trl",
   saint: "st", north: "n", south: "s", east: "e", west: "w", crt: "ct", heights: "hts",
 };
-export const streetKey = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "")
-  .split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => SHORT[w] || w).join(" ")} `;
+// Numbered streets, spelled out or not ("Fifth Street" = "5th St",
+// "Twenty-First Ave" = "21st Ave").
+const ORDINAL = Object.fromEntries(("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth " +
+  "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth").split(" ").map((w, i) => [w, i + 1]));
+for (const [i, w] of "twentieth thirtieth fortieth fiftieth sixtieth seventieth eightieth ninetieth".split(" ").entries()) ORDINAL[w] = 20 + 10 * i;
+ORDINAL.hundredth = 100;
+const TENS = Object.fromEntries("twenty thirty forty fifty sixty seventy eighty ninety".split(" ").map((w, i) => [w, 20 + 10 * i]));
+const nth = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
+function ordinals(words) {
+  const out = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (TENS[w] && ORDINAL[words[i + 1]] < 10) out.push(nth(TENS[w] + ORDINAL[words[++i]]));
+    else if (ORDINAL[w]) out.push(nth(ORDINAL[w]));
+    else out.push(w);
+  }
+  return out;
+}
+
+export const streetKey = (s) => ` ${ordinals(String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "")
+  .split(/[^\p{L}\p{N}]+/u).filter(Boolean)).map((w) => SHORT[w] || w).join(" ")} `;
 
 const middle = (g) => {
   if (g.type === "Point") return g.coordinates;

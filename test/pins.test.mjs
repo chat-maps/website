@@ -24,6 +24,17 @@ test("street names match whatever the abbreviations", () => {
   assert.equal(streetKey("St. Clair Avenue West"), " st clair ave w ");
   assert.ok(streetKey("Dekay Street").includes(streetKey("dekay")));
   assert.ok(!streetKey("Dekayview Street").includes(streetKey("dekay")));
+  // Numbered streets, spelled out or not.
+  assert.equal(streetKey("Fifth Street"), streetKey("5th St"));
+  assert.equal(streetKey("Twenty-First Avenue"), " 21st ave ");
+  assert.equal(streetKey("Second Ave N"), streetKey("2nd Avenue North"));
+  assert.equal(streetKey("Eleventh St"), " 11th st ");
+  assert.equal(streetKey("Ninety-Third St"), " 93rd st ");
+  assert.equal(streetKey("Thirtieth St"), " 30th st ");
+  const fifth = { type: "Feature", properties: { "addr:housenumber": "1234", "addr:street": "Fifth Street" }, geometry: { type: "Point", coordinates: [-123.35, 48.43] } };
+  assert.deepEqual(addressMatches([fifth], { number: "1234", street: "5th St" }).map((x) => x.label), ["1234 Fifth Street"]);
+  const fifthNum = { ...fifth, properties: { ...fifth.properties, "addr:street": "5th Street" } };
+  assert.deepEqual(addressMatches([fifthNum], { number: "1234", street: "Fifth St" }).map((x) => x.label), ["1234 5th Street"]);
 });
 
 const place = (type, coords, tags) => ({ type: "Feature", properties: { "@type": type === "Point" ? "node" : "way", ...tags }, geometry: { type, coordinates: coords } });
