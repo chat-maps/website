@@ -20,7 +20,7 @@ import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
-import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./core/svg.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
 import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
@@ -310,7 +310,8 @@ function renderMap() {
   for (const id of Object.keys(style.sources)) {
     if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers`)) map.removeSource(id);
   }
-  for (const l of state.spec.layers) {
+  // Shaded areas (choropleths) under the other layers (js/core/svg.js drawOrder).
+  for (const l of drawOrder(state.spec.layers)) {
     const src = "u:" + l.id;
     const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
     // Coloured by a plugin's field (js/plugins/): each feature's colour, width and order.
@@ -349,13 +350,16 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:${backdrop ? "backdrop" : "fill"}`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
-      paint: { "fill-color": lineColor, "fill-opacity": 0.18 },
+      paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], noBorder ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round", ...sortKey },
-      paint: { "line-color": lineColor, "line-width": byZoom(lineWidthAt), ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+      // Shaded areas: thin white borders between them.
+      paint: l.style.shade
+        ? { "line-color": ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], "#ffffff", lineColor], "line-width": byZoom((f) => ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], Math.max(0.5, width * f * 0.4), lineWidthAt(f)]) }
+        : { "line-color": lineColor, "line-width": byZoom(lineWidthAt), ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
     // The line under the mouse, drawn over the others (see highlight()).
     map.addLayer({
@@ -1816,10 +1820,10 @@ function offerChoices(layers) {
 
 // ---------- layers: the legend and its editor ----------
 // A swatch for a layer, as on the legend: its colour and what it draws.
+const swatchKind = (l) => { const fc = state.data.get(l.id); return layerKind(fc, markerSource(fc, l.style.width).features.length) || "area"; };
 function swatch(l) {
-  const fc = state.data.get(l.id);
   const span = el("span", { class: "swatch" });
-  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc, markerSource(fc, l.style.width).features.length) || "area", l.style, swatchColors(l.style, fc, state.fields.get(l.id)))}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(swatchKind(l), l.style, swatchColors(l.style, state.data.get(l.id), state.fields.get(l.id)))}</svg>`;
   return span;
 }
 
@@ -1928,14 +1932,24 @@ function layerDetails(l, i) {
       !backdropAreas(state.data.get(l.id)) && (state.data.get(l.id)?.features || []).some((f) => /Polygon/.test(f.geometry?.type || ""))
         ? el("label", { title: "draw the areas' outlines (with neither fill nor border, only their labels show)" }, el("input", { type: "checkbox", checked: l.style.outline !== false, onchange: upd((e) => { l.style.outline = e.target.checked; }) }), " border")
         : null,
+      !backdropAreas(state.data.get(l.id)) && (state.data.get(l.id)?.features || []).some((f) => /Polygon/.test(f.geometry?.type || ""))
+        ? check("shaded", "shade", "fill the areas strongly, under the other layers: for areas coloured by a figure (a choropleth)")
+        : null,
       check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => { l.style.routeColors = e.target.checked; if (e.target.checked) l.style.colorBy = ""; }) }), " route colours") : null,
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
-      // Colours from a plugin's field (js/plugins/): difficulty, frequency.
-      ...colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`)),
+      // Colours from a plugin's field (js/plugins/): difficulty, frequency; a
+      // list when there are many (census figures).
+      ...(colorables(l).length > 4 ? [] : colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
     ),
+    colorables(l).length > 4
+      ? el("div", { class: "row" }, el("label", {}, "colour by ",
+          el("select", { onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
+            el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
+            ...colorables(l).map((f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy)))))
+      : null,
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
       el("button", { class: "small", disabled: i === spec.layers.length - 1, onclick: move(1), title: "draw over the layer below" }, "↓ down"),
@@ -1985,7 +1999,7 @@ function renderLegend() {
     if (!l.style.visible) continue;
     for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id))) {
       const sw = el("span", { class: "swatch" });
-      sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG("line", { ...l.style, color: c.color, width: c.width })}</svg>`;
+      sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(subRowKind(swatchKind(l)), { ...l.style, color: c.color, width: c.width })}</svg>`;
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }

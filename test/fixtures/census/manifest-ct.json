@@ -1,0 +1,62 @@
+{
+ "credit": "Statistics Canada, 2021 Census",
+ "licence_url": "https://open.canada.ca/en/open-government-licence-canada",
+ "files": {
+  "census-2021-ct.fgb": {
+   "level": "ct",
+   "fields": [
+    {
+     "name": "pop",
+     "kind": "count",
+     "label": "population"
+    },
+    {
+     "name": "households",
+     "kind": "total",
+     "label": "households (occupied private dwellings)"
+    },
+    {
+     "name": "land_km2",
+     "kind": "total",
+     "label": "land area (km²)"
+    },
+    {
+     "name": "age_median",
+     "kind": "median",
+     "label": "median age"
+    },
+    {
+     "name": "hh_size_avg",
+     "kind": "average",
+     "label": "average household size"
+    },
+    {
+     "name": "hh_income_median",
+     "kind": "median",
+     "label": "median household income (2020, $)"
+    },
+    {
+     "name": "lim_at_pct",
+     "kind": "pct",
+     "label": "low income (LIM-AT, %)"
+    },
+    {
+     "name": "households_sample",
+     "kind": "total",
+     "label": "households (25% sample)"
+    },
+    {
+     "name": "hh_renter",
+     "kind": "count",
+     "of": "households_sample",
+     "label": "renter households"
+    },
+    {
+     "name": "owner_total",
+     "kind": "total",
+     "label": "owner households"
+    }
+   ]
+  }
+ }
+}

@@ -144,3 +144,9 @@ test("v2 maps open as they did; an older app refuses v3 maps rather than droppin
   assert.deepEqual(toDoc(fromDoc(v2)), { ...v2, v: DOC_VERSION });
   assert.equal(DOC_VERSION, 3);
 });
+
+test("shaded areas (style.shade) are kept when on, and not written when off", () => {
+  const spec = fromDoc({ v: 3, layers: [{ id: "L1", tags: { landuse: "residential" }, style: { shade: true } }, { id: "L2", tags: { leisure: "park" } }] });
+  assert.deepEqual(spec.layers.map((l) => l.style.shade), [true, undefined]);
+  assert.deepEqual(toDoc(spec).layers.map((l) => l.style.shade), [true, undefined]);
+});

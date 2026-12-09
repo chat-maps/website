@@ -76,6 +76,19 @@ export function layerKind(fc, dots = 0) {
   return best[1] ? best[0] : null;
 }
 
+// Areas are filled faintly, so what's under them shows; shaded areas
+// (style.shade: a choropleth, coloured by a field) strongly, drawn under the
+// layers that aren't shaded so those stay readable.
+export const AREA_OPACITY = 0.18;
+export const SHADE_OPACITY = 0.6;
+export const fillOpacity = (style) => (style?.shade ? SHADE_OPACITY : AREA_OPACITY);
+
+/** Layers in the order they're drawn, bottom first: shaded ones under the rest, each kept in its order. */
+export const drawOrder = (layers) => [...layers.filter((l) => l.style?.shade), ...layers.filter((l) => !l.style?.shade)];
+
+/** The kind of swatch for a layer's legend rows under it: areas for an area layer, else lines. */
+export const subRowKind = (kind) => (kind === "area" ? "area" : "line");
+
 /** The colours a layer's swatch shows: its features' own (up to three, commonest
  * first), or for a field whose classes are in order, its first three there;
  * else none (its colour). `fields`: its plugins' (js/plugins/). */
@@ -118,6 +131,7 @@ export function swatchSVG(kind, style, colors = []) {
   // Labels only (no fill, no border): a letter in the label's colour.
   if (fill === false && style.outline === false) return `<text x="9" y="13.5" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="${labelColor(color)}">A</text>`;
   const stroke = style.outline === false ? `stroke="none"` : `stroke="${color}" stroke-width="${Math.min(Math.max(width, 1), 2.5)}"${da}`;
+  if (style.shade) return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${color}" fill-opacity="${SHADE_OPACITY}" stroke="${color}" stroke-width="1"/>`;
   return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${fill === false ? "none" : color}" fill-opacity="0.25" ${stroke}/>`;
 }
 
@@ -143,8 +157,9 @@ function textWidth(text, size, bold, perChar) {
 function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at = () => [12, 12]) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
-    rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson, l.fields)), x: 0 });
-    for (const c of legendSubRows(l.style, l.geojson, l.fields)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: c.width }), x: 14 });
+    const kind = layerKind(l.geojson, dots.get(l.id)) || "area";
+    rows.push({ label: l.label, swatch: swatchSVG(kind, l.style, swatchColors(l.style, l.geojson, l.fields)), x: 0 });
+    for (const c of legendSubRows(l.style, l.geojson, l.fields)) rows.push({ label: c.label, swatch: swatchSVG(subRowKind(kind), { ...l.style, color: c.color, width: c.width }), x: 14 });
   }
   pins.forEach((p, i) => rows.push({ label: pinName(p, i), x: 0,
     swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));
@@ -190,7 +205,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     `<g clip-path="url(#view)" fill="none" stroke-linejoin="round" stroke-linecap="round">`,
   ];
   const dots = new Map(); // layer id -> how many of its areas are dots
-  for (const l of layers) {
+  for (const l of drawOrder(layers)) {
     if (!l.style.visible || !l.geojson) continue;
     const { color, dash, fill } = l.style;
     const w = Math.round(l.style.width * scale * 100) / 100;
@@ -215,7 +230,9 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     // Areas behind lines (ski runs' areas, js/core/labels.js): filled only, if at all.
     const backdrop = backdropAreas(l.geojson);
     const noBorder = backdrop || l.style.outline === false;
-    const outline = (c) => (noBorder ? `stroke="none"` : `stroke="${c}" stroke-width="${w}"${da}`);
+    // Shaded areas: thin white borders between them.
+    const outline = (c) => (noBorder ? `stroke="none"` : l.style.shade ? `stroke="#fff" stroke-width="${Math.max(0.5, w * 0.4)}"` : `stroke="${c}" stroke-width="${w}"${da}`);
+    const op = fillOpacity(l.style);
     if (noBorder && !fill) {
       // (not drawn)
     } else if (area && own) {
@@ -223,9 +240,9 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       for (const f of drawn) {
         const d = geomPaths(f.geometry, P).area;
         const c = ownColor(f.properties) || color;
-        if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(c)}/>`);
+        if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="${op}" fill-rule="evenodd" ${outline(c)}/>`);
       }
-    } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(color)}/>`);
+    } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="${op}" fill-rule="evenodd" ${outline(color)}/>`);
     if (line && own) {
       // Each feature in its own colour, wider and on top as its class says
       // (js/plugins/ applyStyleFields): one path per feature.

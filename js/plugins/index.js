@@ -70,8 +70,9 @@
 import transit from "./transit/index.js";
 import pistes from "./pistes/index.js";
 import lifts from "./lifts/index.js";
+import census from "./census/index.js";
 
-export const PLUGINS = [transit, pistes, lifts];
+export const PLUGINS = [transit, pistes, lifts, census];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
