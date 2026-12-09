@@ -6,9 +6,11 @@
 //
 // Input: the filtered planet extract on R2 (pbfs/chatmaps-areas.osm.pbf, about
 // 2.7 GB: boundaries, places, parks and the like with the ways and nodes they
-// are drawn from), downloaded unless --pbf names a local copy. Needs osmium
-// (the fork at https://github.com/cldellow/osmium-tool is faster; any recent
-// osmium works) and about 30 GB of scratch disk in the cache folder.
+// are drawn from), downloaded unless --pbf names a local copy. Uses the static
+// osmium build from https://github.com/cldellow/osmium-tool (several times
+// faster than stock osmium here), downloaded to the cache folder unless
+// --osmium names another; Linux x86-64 only. Needs about 30 GB of scratch disk
+// in the cache folder.
 //
 // What becomes a place:
 // - Administrative boundary relations (admin_level 2-10) with a name. Levels
@@ -26,7 +28,7 @@
 
 import { DuckDBInstance } from "@duckdb/node-api";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { placeLine, writeShards } from "./place-shards.mjs";
@@ -40,7 +42,7 @@ const PBF_URL = "https://chat-maps-r2.cldellow.com/pbfs/chatmaps-areas.osm.pbf";
 const QRANK_URL = "https://qrank.toolforge.org/download/qrank.csv.gz";
 const cacheDir = arg("--cache", join(tmpdir(), "chat-map-places-osm"));
 const outDir = arg("--out", new URL("../data/places/", import.meta.url).pathname);
-const osmium = arg("--osmium", "osmium");
+const OSMIUM_URL = "https://github.com/cldellow/osmium-tool/releases/latest/download/osmium";
 mkdirSync(cacheDir, { recursive: true });
 
 const fresh = (file, days) => existsSync(file) && Date.now() - statSync(file).mtimeMs < days * 864e5;
@@ -51,6 +53,12 @@ function download(url, file) {
   execFileSync("curl", ["-fsSL", "-o", file, url], { stdio: "inherit" });
   return file;
 }
+
+// The binary must be named osmium: it picks its command from its own name.
+const binDir = join(cacheDir, "bin");
+mkdirSync(binDir, { recursive: true });
+const osmium = arg("--osmium") || download(OSMIUM_URL, join(binDir, "osmium"));
+if (!arg("--osmium")) chmodSync(osmium, 0o755);
 
 // A step that makes `file` from `from`, skipped when file is newer.
 function make(file, from, run) {

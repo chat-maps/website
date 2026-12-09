@@ -60,6 +60,11 @@ The files:
   index of ~516k places, one file per 2-letter name prefix. Rebuild every few
   months with `npm run build:places` (reads Overture Maps over HTTP; takes a
   minute or two).
+  `tools/build-places-osm.mjs` builds the same index from OSM alone (#1), from
+  the filtered planet extract on R2; not in use yet. For OSM files, use the
+  static `osmium` from https://github.com/cldellow/osmium-tool (its "latest"
+  release; the script downloads it): stock osmium is several times slower on
+  these files.
 - `js/core/area.js`: which features fall inside the area.
 - `js/core/labels.js`: where feature names go, on the map and in PNG exports.
 - `js/core/bundle.js`: routes that share a street, drawn side by side.
