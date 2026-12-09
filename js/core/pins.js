@@ -84,6 +84,12 @@ function ordinals(words) {
 export const streetKey = (s) => ` ${ordinals(String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "")
   .split(/[^\p{L}\p{N}]+/u).filter(Boolean)).map((w) => SHORT[w] || w).join(" ")} `;
 
+// A street key without its type ("central spur rd" → "central spur"), to
+// match when only that differs.
+const TYPES = new Set(["st", "ave", "rd", "dr", "blvd", "cres", "ct", "pl", "ln", "terr", "hwy", "pkwy", "cir", "sq", "trl", "way", "close", "mews", "row", "walk", "gate", "hts"]);
+// (Not the first word: "St Clair", "Terrace Ave".)
+const withoutType = (key) => ` ${key.trim().split(" ").filter((w, i) => i === 0 || !TYPES.has(w)).join(" ")} `;
+
 const middle = (g) => {
   if (g.type === "Point") return g.coordinates;
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
@@ -110,17 +116,24 @@ const plain = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toL
  * called `street`, one per street (and town): [{label, lng, lat}]. An address
  * mapped as both a point and a building counts once, at the point.
  * `prefix`: the street is the start of the name, being typed ("dekay st", "de").
+ * With no match, a street whose name differs only by its type matches
+ * ("Central Spur Rd" finds OSM's "Central Spur").
  */
 export function addressMatches(features, { number, street, prefix = false }) {
   const want = streetKey(street);
   const start = [" " + want.trim(), " " + plain(street).trim()];
   const fits = prefix ? (name) => streetKey(name).startsWith(start[0]) || plain(name).startsWith(start[1]) : (name) => streetKey(name).includes(want);
-  const byStreet = new Map(); // street -> its features
-  for (const f of features) {
-    const p = f.properties || {};
-    if (!houseNumbers(p["addr:housenumber"]).includes(number) || !p["addr:street"] || !f.geometry) continue;
-    if (fits(p["addr:street"])) byStreet.set(p["addr:street"], [...(byStreet.get(p["addr:street"]) || []), f]);
-  }
+  const numbered = features.filter((f) => houseNumbers(f.properties?.["addr:housenumber"]).includes(number) && f.properties["addr:street"] && f.geometry);
+  const on = (fit) => {
+    const byStreet = new Map(); // street -> its features
+    for (const f of numbered) if (fit(f.properties["addr:street"])) byStreet.set(f.properties["addr:street"], [...(byStreet.get(f.properties["addr:street"]) || []), f]);
+    return byStreet;
+  };
+  let byStreet = on(fits);
+  // None: maybe one side has the street's type and the other doesn't, or
+  // another ("Central Spur Rd" where OSM has "Central Spur").
+  const core = withoutType(want);
+  if (!byStreet.size && !prefix && core.trim()) byStreet = on((name) => withoutType(streetKey(name)) === core);
   // On one street, a town tells places apart; one without a town is the
   // same place as the one with (often a building beside its address point).
   const places = [];

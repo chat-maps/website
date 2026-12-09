@@ -35,6 +35,16 @@ test("street names match whatever the abbreviations", () => {
   assert.deepEqual(addressMatches([fifth], { number: "1234", street: "5th St" }).map((x) => x.label), ["1234 Fifth Street"]);
   const fifthNum = { ...fifth, properties: { ...fifth.properties, "addr:street": "5th Street" } };
   assert.deepEqual(addressMatches([fifthNum], { number: "1234", street: "Fifth St" }).map((x) => x.label), ["1234 5th Street"]);
+  // The street's type missing on one side, or different: only when nothing matches exactly.
+  const at = (street, number = "770") => ({ type: "Feature", properties: { "addr:housenumber": number, "addr:street": street }, geometry: { type: "Point", coordinates: [-123.4, 48.4] } });
+  const labels = (fs, street, number = "770") => addressMatches(fs, { number, street }).map((x) => x.label);
+  assert.deepEqual(labels([at("Central Spur")], "Central Spur Rd"), ["770 Central Spur"]);
+  assert.deepEqual(labels([at("Central Spur Road")], "Central Spur"), ["770 Central Spur Road"]);
+  assert.deepEqual(labels([at("Fort Street"), at("Fort Avenue")], "Fort St"), ["770 Fort Street"]);
+  assert.deepEqual(labels([at("Fort Avenue"), at("Fort Road")], "Fort St"), ["770 Fort Avenue", "770 Fort Road"]);
+  assert.deepEqual(labels([at("St Clair Avenue West")], "St Clair Ave W"), ["770 St Clair Avenue West"]);
+  assert.deepEqual(labels([at("Clair Road")], "St Clair"), []);
+  assert.deepEqual(labels([at("Central Spur")], "Central St"), []);
 });
 
 const place = (type, coords, tags) => ({ type: "Feature", properties: { "@type": type === "Point" ? "node" : "way", ...tags }, geometry: { type, coordinates: coords } });
