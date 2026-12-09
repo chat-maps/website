@@ -84,3 +84,13 @@ test("layers found by name are labelled as OSM spells them", () => {
   assert.equal(namedLayer("victoria park", { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr" }, "", []).label, "Victoria Park");
   assert.equal(namedLayer("ixpress", { tags: { route: "bus", name: ["iXpress A", "iXpress B"] }, types: "rel" }, "", []).label, "ixpress");
 });
+
+test("what's here: municipalities and neighbourhoods, not regions or counties (their outlines cost too much)", async () => {
+  const { makeFilter } = await import("../js/core/filters.js");
+  const bounds = makeFilter(["hereBounds"]);
+  const b = (level, name = "X") => ({ type: "boundary", boundary: "administrative", admin_level: String(level), name });
+  assert.ok(bounds(b(8, "Victoria"), "relation"));
+  assert.ok(bounds(b(10, "Downtown"), "relation"));
+  assert.ok(!bounds(b(6, "Capital Regional District"), "relation"));
+  assert.ok(!bounds(b(4, "British Columbia"), "relation"));
+});
