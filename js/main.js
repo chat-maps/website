@@ -1899,6 +1899,17 @@ addEventListener("pointerdown", (e) => {
   setTimeout(() => state.editing && editLayer(null), 0);
 });
 
+// Options for fields, under an <optgroup> per topic (field.group) in the order
+// they come; those without one first.
+function groupedOptions(fields, option) {
+  const groups = new Map();
+  for (const f of fields) {
+    if (!groups.has(f.group || "")) groups.set(f.group || "", []);
+    groups.get(f.group || "").push(f);
+  }
+  return [...groups].sort(([a], [b]) => (a ? 1 : 0) - (b ? 1 : 0)).flatMap(([g, fs]) => (g ? [el("optgroup", { label: g }, fs.map(option))] : fs.map(option)));
+}
+
 function layerDetails(l, i) {
   const spec = state.spec;
   const upd = (fn) => (e) => { fn(e); renderMap(); renderPanel(); };
@@ -1956,7 +1967,8 @@ function layerDetails(l, i) {
       ? el("div", { class: "row" }, el("span", {}, "colour by"),
           el("select", { title: "colour the areas by a figure", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
             el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
-            ...colorables(l).map((f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
+            // Under headings where the fields have topics (census: housing, income…).
+            ...groupedOptions(colorables(l), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
       : null,
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),

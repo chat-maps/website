@@ -41,6 +41,21 @@ const dollars = (v) => (Math.abs(v) >= 1e6 ? `$${DIGITS.format(v / 1e6)}M` : Mat
 // "median household income (2020, $)" → "median household income (2020)": the unit shows in the number.
 const plainLabel = (label) => label.replace(/,\s*(\$|%)\)/, ")").replace(/\s*\((\$|%)\)/, "");
 
+// Topics for the "colour by" list, until the files' fields carry their own
+// `group` (asked for in #11): by the field's name, in this order.
+const GROUPS = [
+  ["People", /^(pop|dwellings|density|age_|moved_)/],
+  ["Households", /^hh_(1person|size_avg|couple_kids|one_parent)$/],
+  ["Housing costs", /^(core_need|owner_shelter|tenant_shelter|dwelling_value|rent_)/],
+  ["Housing", /^(dwell_|hh_owner|hh_renter|built_|major_repairs)/],
+  ["Income", /(income|^lim_at|^gov_transfers)/],
+  ["Getting to work", /^(commute_|work_home)/],
+  ["Work and school", /^(participation|unemployment|ind_|bachelor)/],
+  ["Origins and language", /^(immigrants|non_permanent|vismin|indigenous|mother_|home_|bilingual)/],
+];
+const ORDER = GROUPS.map(([g]) => g);
+const groupOf = (d) => d.group || GROUPS.find(([, re]) => re.test(d.name))?.[0] || "Other";
+
 /**
  * Fields for a census file's described fields (manifest.json): a number field
  * each that's worth colouring by. A count of a total is a percentage of it;
@@ -71,9 +86,13 @@ export function censusFields(described) {
       value: (p) => (Number.isFinite(p.pop) && p.land_km2 > 0 ? Math.round(p.pop / p.land_km2) : null) };
   }
   if (out.pop) out.pop.popup = "top";
+  // Each in its topic, the topics in order (the "colour by" list's headings).
+  for (const [name, f] of Object.entries(out)) f.group = groupOf(described.find((d) => d.name === name) || { name });
+  const rank = (g) => (ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length);
+  const sorted = Object.fromEntries(Object.entries(out).sort(([, a], [, b]) => rank(a.group) - rank(b.group)));
   // Every area has one; not among the described figures.
-  out.csd = { label: "municipality", popup: "top", why: "where most of its people live (Statistics Canada)", value: (p) => p.csd };
-  return out;
+  sorted.csd = { label: "municipality", popup: "top", why: "where most of its people live (Statistics Canada)", value: (p) => p.csd };
+  return sorted;
 }
 
 const sum = (features, k) => features.reduce((a, f) => a + (Number.isFinite(f.properties[k]) ? f.properties[k] : 0), 0);

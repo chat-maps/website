@@ -79,3 +79,13 @@ test("level choices: the levels with a file, and the layer's own", () => {
   assert.deepEqual(census.sourceChoices(ctLayer)[0].choices.map((c) => c.value), ["ct"]);
   assert.match(census.emptyNote(ctLayer), /no census tracts here.*cities/);
 });
+
+test("figures are in topics, for the colour-by list's headings: the file's own group, else by name", () => {
+  assert.equal(fields.hh_renter.group, "Housing");
+  assert.equal(fields.hh_income_median.group, "Income");
+  assert.equal(fields.density.group, "People");
+  const own = censusFields([{ name: "hh_renter", kind: "count", of: "households_sample", label: "renter households", group: "Tenure" }, { name: "households_sample", kind: "total", label: "households" }]);
+  assert.equal(own.hh_renter.group, "Tenure");
+  // In topic order: people first.
+  assert.equal(Object.values(fields).find((f) => f.colorBy).group, "People");
+});
