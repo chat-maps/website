@@ -348,7 +348,12 @@ FROM p_only p JOIN containers c ON ST_Contains(c.g, p.g)
 GROUP BY 1`);
 
 console.log("joining QRank…");
-await run(`CREATE OR REPLACE TABLE q AS SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')`);
+// Only the items used here: joining all of QRank (millions of rows) twice
+// against the shapes runs out of memory.
+await run(`
+CREATE OR REPLACE TABLE q AS
+SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')
+WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only)`);
 
 await run(`
 CREATE OR REPLACE TABLE out AS
