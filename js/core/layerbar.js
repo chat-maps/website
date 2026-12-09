@@ -188,17 +188,19 @@ export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\
 
 /**
  * The items sorted: "name", "size" (longest or largest), "height" (by
- * `heightOf`, biggest first), "category", or "field:<key>" (by a field's
+ * `heightOf`, biggest first), "pin" (by `nearOf`, metres to the nearest
+ * pin, nearest first: js/core/distance.js), "category", or "field:<key>" (by a field's
  * classes in order, from `fields`, then by `lowOf`, lowest first: a lift's
  * bottom station; a number field: biggest first, those without one last).
  */
-export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, categories = [], fields = [] } = {}) {
+export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, nearOf = () => null, categories = [], fields = [] } = {}) {
   const name = (a, b) => sortName(a.name).localeCompare(sortName(b.name), undefined, { numeric: true, sensitivity: "base" }) || a.name.localeCompare(b.name);
   const size = (i) => i.length || i.area || 0;
   const cmp = {
     name,
     size: (a, b) => size(b) - size(a) || name(a, b),
     height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
+    pin: (a, b) => (nearOf(a) ?? Infinity) - (nearOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
   }[by];
   const field = !cmp && String(by).startsWith("field:") ? fields.find((f) => f.key === by.slice(6)) : null;
