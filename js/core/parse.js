@@ -15,7 +15,7 @@ import { figurePhrases, figureLevels } from "../plugins/index.js";
 const set = (s) => new Set(s.split(" "));
 
 // Words around a figure ("where renters live", "the share of seniors per neighbourhood").
-const FIGURE_WORDS = set("by per level levels live lives living share percent percentage proportion rate rates people who most concentration concentrated across holders households with");
+const FIGURE_WORDS = set("by per level levels live lives living share percent percentage proportion rate rates people who most concentration concentrated across with");
 
 // Words that carry no instruction here.
 const FILLER = set(

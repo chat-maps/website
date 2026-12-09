@@ -75,7 +75,7 @@ const SAID = {
   indigenous: ["indigenous people", "indigenous population", "first nations"],
   mother_french: ["francophones", "french speakers"],
   bilingual: ["bilingual", "bilingualism"],
-  bachelor_plus: ["university degree", "university degrees", "degree holders", "university educated", "education", "educated"],
+  bachelor_plus: ["university degree", "university degrees", "degree holders", "university degree holders", "university educated", "education", "educated"],
   unemployment_pct: ["unemployment", "unemployment rate", "jobless"],
   participation_pct: ["labour force participation", "participation rate"],
   dwell_detached: ["single family homes", "single detached"],
