@@ -45,8 +45,16 @@ export function readGallery(home) {
   return [...home.matchAll(/<figure><a href="([^"]+)"><img src="([^"]+)" alt="A map of ([^"]+)"/g)].map((m) => ({ link: m[1].replace(/&amp;/g, "&"), image: m[2], text: m[3].replace(/&amp;/g, "&") }));
 }
 
-// The box around a GeoJSON export's features: [west, south, east, north], or null.
-export function extentOf(fc) {
+// Things a picture isn't fitted to, by example: OSM refs ("way/1"). Whistler:
+// two unpatrolled backcountry runs by Mount Sproatt, outside the resort's
+// ski area, which would leave a third of the card empty.
+export const LEAVE_OUT = {
+  "ski lifts and runs in Whistler, BC": ["way/258225077", "way/258225078"],
+};
+
+// The box around a GeoJSON export's features, but those left out:
+// [west, south, east, north], or null.
+export function extentOf(fc, leaveOut = []) {
   const b = [Infinity, Infinity, -Infinity, -Infinity];
   const walk = (c) => {
     if (typeof c?.[0] === "number") {
@@ -54,7 +62,7 @@ export function extentOf(fc) {
       b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]);
     } else for (const x of c || []) walk(x);
   };
-  for (const f of fc?.features || []) walk(f.geometry?.coordinates);
+  for (const f of fc?.features || []) if (!leaveOut.includes(`${f.properties?.["@type"]}/${f.properties?.["@id"]}`)) walk(f.geometry?.coordinates);
   return b[0] <= b[2] ? b : null;
 }
 
@@ -84,7 +92,7 @@ async function make(page, base, text, out) {
   // Fit to the layers: their extent, from the map's GeoJSON export.
   await page.click("#menubtn");
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#geojson")]);
-  const box = extentOf(JSON.parse(readFileSync(await download.path(), "utf8")));
+  const box = extentOf(JSON.parse(readFileSync(await download.path(), "utf8")), LEAVE_OUT[text]);
   await page.keyboard.press("Escape");
   if (box) await page.evaluate((b) => window.__galleryMap.fitBounds(b, { padding: 30, duration: 0 }), box);
   await page.waitForLoadState("networkidle").catch(() => {});

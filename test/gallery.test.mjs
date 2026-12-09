@@ -23,4 +23,9 @@ test("extentOf: the box around every feature's coordinates", () => {
   ] };
   assert.deepEqual(extentOf(fc), [-84.6, 37.9, -84.4, 38.1]);
   assert.equal(extentOf({ features: [] }), null);
+  const runs = { features: [
+    { properties: { "@type": "way", "@id": 1 }, geometry: { type: "LineString", coordinates: [[-122.95, 50.1], [-122.9, 50.05]] } },
+    { properties: { "@type": "way", "@id": 2 }, geometry: { type: "LineString", coordinates: [[-123.03, 50.13], [-123.02, 50.12]] } },
+  ] };
+  assert.deepEqual(extentOf(runs, ["way/2"]), [-122.95, 50.05, -122.9, 50.1]);
 });
