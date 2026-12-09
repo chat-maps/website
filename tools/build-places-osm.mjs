@@ -52,6 +52,12 @@ const outDir = arg("--out", new URL("../data/places/", import.meta.url).pathname
 const OSMIUM_URL = "https://github.com/cldellow/osmium-tool/releases/latest/download/osmium";
 mkdirSync(cacheDir, { recursive: true });
 
+// Progress lines, with the time since the build started.
+const started = Date.now();
+const step = (msg) => {
+  const t = Math.round((Date.now() - started) / 1000);
+  console.log(`[${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}] ${msg}`);
+};
 const fresh = (file, days) => existsSync(file) && Date.now() - statSync(file).mtimeMs < days * 864e5;
 
 function download(url, file) {
@@ -82,11 +88,11 @@ console.log(`OSM data as of ${timestamp}`);
 // Boundaries and places only, then their shapes: points for nodes, polygons
 // for closed ways and boundary relations (outer and inner members only).
 const adminPbf = await make(join(cacheDir, "admin.osm.pbf"), pbf, () => {
-  console.log("filtering boundaries and places…");
+  step("filtering boundaries and places…");
   execFileSync(osmium, ["tags-filter", "-O", pbf, "nwr/boundary=administrative", "nwr/place", "-o", join(cacheDir, "admin.osm.pbf")], { stdio: "inherit" });
 });
 const shapes = await make(join(cacheDir, "admin.geojsonseq"), adminPbf, () => {
-  console.log("building shapes…");
+  step("building shapes…");
   const config = join(cacheDir, "export.json");
   writeFileSync(config, JSON.stringify({
     attributes: { type: true, id: true },
@@ -104,7 +110,7 @@ const clean = (v) => (v == null ? "" : String(v).replace(/[\t\n\r\\]/g, " "));
 // (China's boundary was one, halfway through an edit); they are drawn from
 // these ways further on.
 await make(join(cacheDir, "rels.tsv"), adminPbf, async () => {
-  console.log("reading relations…");
+  step("reading relations…");
   const opl = join(cacheDir, "rels.opl");
   execFileSync(osmium, ["cat", "-O", "-t", "relation", "-f", "opl", adminPbf, "-o", opl], { stdio: "inherit" });
   await readRelations(opl);
@@ -142,7 +148,7 @@ const POPULATION = (x) => `TRY_CAST(regexp_replace(regexp_extract(${x}, '^[\\d ,
 
 // Reading the shapes takes a few minutes; f.done marks a database that has them.
 await make(join(cacheDir, "f.done"), shapes, async () => {
-  console.log("reading shapes…");
+  step("reading shapes…");
   await run(`
 CREATE OR REPLACE TABLE f AS
 SELECT
@@ -160,7 +166,7 @@ WHERE properties->>'name' IS NOT NULL
   writeFileSync(join(cacheDir, "f.done"), "");
 });
 
-console.log("loading relations…");
+step("loading relations…");
 const V = (names) => `{${names.map((n) => `${n}: 'VARCHAR'`).join(", ")}}`;
 await run(`
 CREATE OR REPLACE TABLE rels AS
@@ -179,7 +185,7 @@ await run(`CREATE OR REPLACE TABLE shape AS SELECT oid, any_value(g) AS g FROM f
 // them from their ways instead: join the lines, close the gaps between
 // dangling ends (nearest first), and keep every area the lines then enclose.
 const missing = await all(`SELECT count(*) AS n FROM rels WHERE oid NOT IN (SELECT oid FROM shape)`);
-console.log(`${missing[0].n} relations to draw from their ways…`);
+step(`${missing[0].n} relations to draw from their ways…`);
 const linesFile = join(cacheDir, "fallback-lines.geojsonseq");
 await make(linesFile, shapes, async () => {
   const ids = join(cacheDir, "fallback-ways.txt");
@@ -231,7 +237,7 @@ SELECT o.oid, CASE WHEN i.g IS NULL THEN o.g ELSE ST_Difference(o.g, i.g) END
 FROM faces o LEFT JOIN faces i ON i.oid = o.oid AND i.role = 'inner'
 WHERE o.role = 'outer' AND NOT ST_IsEmpty(o.g)`);
 const drawn = await all(`SELECT count(*) AS n FROM faces WHERE role = 'outer'`);
-console.log(`drew ${drawn[0].n}, closing ${joins.length} gaps`);
+step(`drew ${drawn[0].n}, closing ${joins.length} gaps`);
 
 // Place nodes: what kind of place a boundary is, and its population when the
 // boundary has none.
@@ -246,7 +252,7 @@ FROM pts WHERE wikidata IS NOT NULL GROUP BY 1`);
 // municipal boundaries (level 7 and up, or none), also its admin_centre or a
 // node inside when either has the same name; a district named after its main
 // town is not that town.
-console.log("matching boundaries to place nodes…");
+step("matching boundaries to place nodes…");
 await run(`
 CREATE OR REPLACE TABLE rn AS
 SELECT r.oid, coalesce(l.oid, w.node, CASE WHEN coalesce(r.lvl, 99) >= 7 THEN c.oid END) AS node,
@@ -281,7 +287,7 @@ const KIND = `
     WHEN r.lvl <= 6 THEN 'county'
     ELSE 'locality'
   END`;
-console.log("choosing places…");
+step("choosing places…");
 await run(`
 CREATE OR REPLACE TABLE b AS
 WITH x AS (
@@ -329,7 +335,7 @@ DELETE FROM b WHERE oid IN (
 // containing level 3-4 boundary of kind region, preferring level 4 (France's
 // level 3 is "France métropolitaine"); provinces below that, like Barcelona's,
 // are too small to name.
-console.log("finding regions and countries…");
+step("finding regions and countries…");
 await run(`
 CREATE OR REPLACE TABLE containers AS
 SELECT oid, name, name_en, lvl, g FROM b WHERE boundary = 'administrative' AND (lvl = 2 OR (kind = 'region' AND lvl BETWEEN 3 AND 4))`);
@@ -344,7 +350,7 @@ GROUP BY 1`);
 // Cities and towns that OSM maps only as a point, unless a place above stands
 // for them. Their box is a rough guess from population: about 4 km across for
 // a town, 50 km for a big city.
-console.log("adding point-only cities and towns…");
+step("adding point-only cities and towns…");
 await run(`
 CREATE OR REPLACE TABLE p_only AS
 SELECT p.* FROM pts p
@@ -359,7 +365,7 @@ SELECT p.oid,
 FROM p_only p JOIN containers c ON ST_Contains(c.g, p.g)
 GROUP BY 1`);
 
-console.log("joining QRank…");
+step("joining QRank…");
 // Only the items used here: joining all of QRank (millions of rows) twice
 // against the shapes runs out of memory.
 await run(`
@@ -381,7 +387,7 @@ SELECT 'n' || p.oid, p.name, p.name_en, p.place, pp.region, pp.country, p.popula
 FROM (SELECT *, greatest(2, least(25, 0.008 * sqrt(coalesce(population, 0)))) / 111.0 AS r FROM p_only) p
 LEFT JOIN p_parents pp USING (oid) LEFT JOIN q USING (wikidata)`);
 const rows = await all(`SELECT * FROM out ORDER BY osm`);
-console.log(`${rows.length} places`);
+step(`${rows.length} places`);
 
 const lines = rows.map((r) =>
   placeLine({
