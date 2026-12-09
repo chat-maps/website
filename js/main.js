@@ -1548,8 +1548,13 @@ function setupAreaSearch() {
   const input = $("#areainput");
   const list = $("#areasugg");
   let results = [];
+  let sel = 0; // the highlighted suggestion: Enter picks it; up and down move it
   let timer;
   const hide = () => { list.hidden = true; };
+  const render = () => {
+    list.replaceChildren(...results.map((p, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); pick(p); } }, describePlace(p))));
+    list.children[sel]?.scrollIntoView({ block: "nearest" });
+  };
   const pick = (p) => {
     input.value = "";
     hide();
@@ -1562,7 +1567,8 @@ function setupAreaSearch() {
       const r = await searchPlaces(q, { near: map.getCenter().toArray() }).catch(() => []);
       if (q !== input.value) return; // typed on meanwhile
       results = r;
-      list.replaceChildren(...r.map((p) => el("li", { onmousedown: (e) => { e.preventDefault(); pick(p); } }, describePlace(p))));
+      sel = 0;
+      render();
       list.hidden = !r.length;
     }, 120);
   });
@@ -1572,7 +1578,12 @@ function setupAreaSearch() {
   $("#addplace").onclick = () => { box.hidden = false; input.focus(); };
   $("#shadetoggle").onclick = toggleShading;
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && results.length && !list.hidden) { pick(results[0]); close(); }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && results.length && !list.hidden) {
+      e.preventDefault();
+      sel = (sel + (e.key === "ArrowDown" ? 1 : results.length - 1)) % results.length;
+      render();
+    }
+    if (e.key === "Enter" && results.length && !list.hidden) { pick(results[sel] ?? results[0]); close(); }
     if (e.key === "Escape") { hide(); input.value = ""; close(); }
   });
   input.addEventListener("blur", () => { hide(); if (!input.value) close(); });

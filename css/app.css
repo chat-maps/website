@@ -73,6 +73,7 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 #areasugg { position: absolute; z-index: 10; left: 0; right: 0; margin: 2px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; }
 #areasugg li { padding: 5px 9px; cursor: pointer; }
 #areasugg li:hover { background: #eef3fb; }
+#areasugg li.sel { background: #dde8fa; box-shadow: inset 3px 0 0 var(--accent); }
 
 /* chat: takes the room the layers don't */
 #chat { flex: 1 1 auto; min-height: 180px; display: flex; flex-direction: column; gap: 8px; padding-top: 10px !important; padding-bottom: 10px !important; }
