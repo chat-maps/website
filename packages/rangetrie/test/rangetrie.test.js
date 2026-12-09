@@ -1,0 +1,148 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { build } from "../src/build.js";
+import { open, normalize } from "../src/index.js";
+
+// A server for bytes that honours Range (or not), logging each request.
+function server(bytes, { ranges = true } = {}) {
+  const log = [];
+  const fetch = async (url, init) => {
+    const m = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range ?? "");
+    log.push(m ? [+m[1], +m[2]] : "all");
+    if (!ranges || !m) return new Response(bytes);
+    const a = +m[1];
+    const b = Math.min(+m[2], bytes.length - 1);
+    return new Response(bytes.slice(a, b + 1), { status: 206, headers: { "content-range": `bytes ${a}-${b}/${bytes.length}` } });
+  };
+  return { fetch, log };
+}
+
+// A seeded generator, so a failure can be rerun.
+function random(seed) {
+  return () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+}
+
+const rows = (list) => list.map(([key, score, data = key]) => ({ key, score, data }));
+
+test("normalize", () => {
+  assert.equal(normalize("St. Albert"), "stalbert");
+  assert.equal(normalize("Saint-Jean-sur-Richelieu"), "saintjeansurrichelieu");
+  assert.equal(normalize("Zürich"), "zurich");
+  assert.equal(normalize("São Paulo"), "saopaulo");
+  assert.equal(normalize("İstanbul"), "istanbul");
+  assert.equal(normalize("ＴＯＫＹＯ"), "tokyo");
+  assert.equal(normalize("東京都"), "東京都");
+  assert.equal(normalize(null), "");
+});
+
+test("finds rows by a prefix of their key, best first", async () => {
+  const file = build(rows([["Waterloo", 50], ["Waterloo", 20, "Waterloo, Iowa"], ["Waterford", 30], ["Kitchener", 40]]));
+  const index = await open("x", server(file));
+  const { records, complete } = await index.lookup("Water");
+  assert.deepEqual(records.map((r) => r.text), ["Waterloo", "Waterford", "Waterloo, Iowa"]);
+  assert.equal(complete, true);
+  assert.deepEqual((await index.lookup("kitch")).records.map((r) => [r.key, r.score]), [["kitchener", 40]]);
+  assert.deepEqual((await index.lookup("toronto")).records, []);
+});
+
+test("a query that runs past a key still finds it", async () => {
+  // Many rows under "jasper", so it has a block of its own.
+  const list = [["Jasper", 100]];
+  for (let i = 0; i < 400; i++) list.push([`Jasper ${String(i).padStart(3, "0")} Lake`, i]);
+  const file = build(rows(list), { blockBytes: 256, keep: 3 });
+  const index = await open("x", server(file));
+  assert.ok(index.info.blocks > 1);
+  const { records } = await index.lookup("jasper alberta");
+  assert.deepEqual(records.map((r) => r.text), ["Jasper"]);
+});
+
+test("matches a brute-force search on a tree split many times", async () => {
+  const rand = random(7);
+  const letters = "abcé日";
+  const list = [];
+  for (let i = 0; i < 6000; i++) {
+    let key = "";
+    for (let n = 1 + Math.floor(rand() * 8); n > 0; n--) key += letters[Math.floor(rand() * letters.length)];
+    list.push([key, Math.floor(rand() * 1000), `${key}#${i}`]);
+  }
+  const keep = 5;
+  const file = build(rows(list), { blockBytes: 300, keep });
+  const index = await open("x", server(file));
+  assert.ok(index.info.depth >= 3, `depth ${index.info.depth}`);
+  const all = list.map(([key, score, data]) => ({ key: normalize(key), score, data }));
+  const rank = (a, b) => b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  for (let i = 0; i < 300; i++) {
+    let q = "";
+    for (let n = Math.floor(rand() * 6); n > 0; n--) q += letters[Math.floor(rand() * letters.length)];
+    const { records, complete } = await index.lookup(q);
+    q = normalize(q);
+    const got = records.map((r) => r.text);
+    const under = all.filter((r) => r.key.startsWith(q)).sort(rank);
+    const over = all.filter((r) => q.startsWith(r.key) && r.key !== q);
+    if (complete) {
+      assert.deepEqual(new Set(got), new Set([...under, ...over].map((r) => r.data)), q);
+    } else {
+      for (const r of over) assert.ok(got.includes(r.data), `${q}: missing ${r.data}`);
+      // Ties at the cut-off may go either way; scores must not.
+      const best = under.slice(0, keep).map((r) => r.score);
+      const gotUnder = records.filter((r) => r.key.startsWith(q)).map((r) => r.score);
+      assert.deepEqual(gotUnder.slice(0, keep), best, q);
+    }
+    for (let k = 1; k < records.length; k++) assert.ok(records[k - 1].score >= records[k].score);
+  }
+});
+
+test("reads only the blocks a query walks through, once", async () => {
+  const rand = random(3);
+  const list = [];
+  for (let i = 0; i < 20000; i++) list.push([`k${Math.floor(rand() * 1e9).toString(36)}`, i % 97]);
+  const file = build(rows(list), { blockBytes: 2048 });
+  const { fetch, log } = server(file);
+  const index = await open("x", { fetch, initialBytes: 4096 });
+  const before = log.length;
+  await index.lookup("k1a2");
+  const walked = log.length - before;
+  assert.ok(walked >= 1 && walked <= 4, `${walked} requests`);
+  await index.lookup("k1a2");
+  await index.lookup("k1a");
+  assert.equal(log.length, before + walked);
+});
+
+test("works with a server that ignores Range", async () => {
+  const list = [];
+  for (let i = 0; i < 3000; i++) list.push([`place ${i}`, i]);
+  const file = build(rows(list), { blockBytes: 512 });
+  const { fetch, log } = server(file, { ranges: false });
+  const index = await open("x", { fetch });
+  const { records } = await index.lookup("place 299");
+  assert.deepEqual(records.slice(0, 2).map((r) => r.text), ["place 2999", "place 2998"]);
+  assert.equal(log.length, 1);
+});
+
+test("a file smaller than the first read", async () => {
+  const index = await open("x", server(build(rows([["a", 1]]))));
+  assert.equal((await index.lookup("a")).records[0].text, "a");
+});
+
+test("keys beyond the BMP, and empty keys", async () => {
+  const file = build(rows([["𠀋𠀋", 2], ["𠀋a", 1], ["!!!", 5, "empty"]]));
+  const index = await open("x", server(file));
+  assert.deepEqual((await index.lookup("𠀋")).records.map((r) => r.text), ["empty", "𠀋𠀋", "𠀋a"]);
+});
+
+test("stores meta", async () => {
+  const index = await open("x", server(build(rows([["a", 1]]), { meta: { built: "today" } })));
+  assert.deepEqual(index.meta, { built: "today" });
+  assert.equal(index.info.records, 1);
+});
+
+test("the same rows build the same bytes", () => {
+  const list = rows([["b", 1], ["a", 1], ["ab", 3], ["a", 1, "other"]]);
+  assert.deepEqual(build(list), build([...list].reverse().reverse()));
+});
+
+test("rejects what is not an index", async () => {
+  await assert.rejects(open("x", server(new TextEncoder().encode("<html>not found</html>"))), /not an index file/);
+  assert.throws(() => build(rows([["a", -1]])), /score/);
+  assert.throws(() => build(rows([["a", 1.5]])), /score/);
+});

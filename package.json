@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Chat-driven map maker: OSM data read from a GeoDesk GOB, drawn with MapLibre",
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs packages/*/test/*.test.js",
     "build:places": "node tools/build-places-osm.mjs",
     "blog": "node tools/blog.mjs",
     "serve": "node tools/serve.mjs"
