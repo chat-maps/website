@@ -1,14 +1,17 @@
 // Gaps in a named line: a trail whose pieces are tagged differently in OSM
-// (Camas Trail: paths and a track, and between them two asphalt stretches
-// tagged highway=service) has holes where those pieces don't match the
-// layer's tags. Ways of the same name that join two of its loose ends fill
-// them; a way that touches only one (a street that goes on past the trail's
-// end) doesn't.
+// (Camas Trail: paths and a track, and between them and at its end asphalt
+// stretches tagged highway=service) has holes where those pieces don't match
+// the layer's tags. Ways of the same name that join two of its loose ends
+// fill them; so do minor ways (service, track, path…) that go on from one,
+// its asphalt tail, but not a street that goes on past a trail's end.
 
 const lineOf = (f) => (f?.geometry?.type === "LineString" ? f.geometry.coordinates : null);
 const nameOf = (f) => (typeof f?.properties?.name === "string" ? f.properties.name : null);
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const pt = (p) => `${p[0]},${p[1]}`;
+// Ways that aren't streets: a trail may go on as one of these.
+const MINOR = new Set(["service", "track", "path", "footway", "steps", "pedestrian", "cycleway", "bridleway"]);
+const minor = (f) => MINOR.has(f.properties.highway);
 
 /**
  * A layer's loose ends: for each name, the ends of its pieces (ways) that
@@ -37,7 +40,8 @@ export function looseEnds(features) {
 /**
  * The ways among `candidates` (same-named ways of any kind) that fill gaps
  * in `features`: each group of connected candidates of one name that touches
- * two or more of that name's loose ends, whole.
+ * two or more of that name's loose ends, or one if every way in it is minor
+ * (not a street), whole.
  */
 export function gapFillers(features, candidates) {
   const loose = looseEnds(features);
@@ -69,7 +73,7 @@ export function gapFillers(features, candidates) {
     for (const group of groups.values()) {
       const touched = new Set();
       for (const f of group) for (const p of lineOf(f)) if (ends.has(pt(p))) touched.add(pt(p));
-      if (touched.size >= 2) out.push(...group);
+      if (touched.size >= 2 || (touched.size === 1 && group.every(minor))) out.push(...group);
     }
   }
   return out;

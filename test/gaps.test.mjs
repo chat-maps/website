@@ -21,8 +21,14 @@ test("gaps: a trail's loose ends, by name; pieces that meet aren't", () => {
   assert.equal(looseEnds([way(6, null, [[0, 0], [1, 0]])]).size, 0, "unnamed lines have no gaps to fill");
 });
 
-test("gaps: a stretch of the same name joining two loose ends fills the gap; one touching only one end doesn't", () => {
-  assert.deepEqual(gapFillers([path1, path2], [path1, path2, service, toBeach]).map((f) => f.properties["@id"]), [3]);
+test("gaps: a stretch of the same name joining two loose ends fills the gap; a minor one going on from one end, its tail, too", () => {
+  assert.deepEqual(gapFillers([path1, path2], [path1, path2, service, toBeach]).map((f) => f.properties["@id"]), [3, 4]);
+});
+
+test("gaps: a street going on past a trail's end isn't its tail; a street between two of its ends is a gap", () => {
+  const street = way(10, "Camas Trail", [[3, 0], [9, 0]], { highway: "residential" });
+  assert.deepEqual(gapFillers([path1, path2], [street]), []);
+  assert.deepEqual(gapFillers([path1, path2], [way(11, "Camas Trail", [[1, 0], [2, 0]], { highway: "residential" })]).map((f) => f.properties["@id"]), [11]);
 });
 
 test("gaps: a gap of several ways is filled whole; another name, or a way already there, isn't", () => {
