@@ -13,12 +13,17 @@
 // in the cache folder.
 //
 // What becomes a place:
-// - Administrative boundary relations (admin_level 2-10) with a name. Levels
-//   9-10 only when OSM says they are a city, town, village or hamlet, since
-//   they are mostly neighbourhoods and wards.
-// - Cities and towns that OSM maps only as a point (London, England: its
-//   boundary is Greater London, another place), unless a boundary already
-//   stands for them (same Wikidata item, or same name around the point).
+// - Administrative boundary relations with a name: levels 2-8 (countries to
+//   municipalities) unless they are neighbourhoods, and levels 9-10 when they
+//   are settlements (city, town, village, hamlet, municipality; localities at
+//   level 9). The kind of place comes from the boundary's own place tag, else
+//   its place node: its label member, the node with its Wikidata item, or for
+//   municipal levels a same-named admin_centre or node inside.
+// - Settlements drawn as multipolygons rather than boundaries.
+// - Cities and towns that OSM maps only as a point, unless a place above
+//   stands for them.
+// Relations whose rings don't close or cross (China's, mid-edit) are drawn
+// from their ways, closing the gaps; see closeGaps in osm-relations.mjs.
 //
 // For each: its kind (country, region, county, municipality, city, town, …),
 // its region and country by containment (the "Ontario, Canada" shown in
@@ -28,9 +33,11 @@
 
 import { DuckDBInstance } from "@duckdb/node-api";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { closeGaps, parseOplRelation } from "./osm-relations.mjs";
 import { placeLine, writeShards } from "./place-shards.mjs";
 
 const args = process.argv.slice(2);
@@ -61,9 +68,9 @@ const osmium = arg("--osmium") || download(OSMIUM_URL, join(binDir, "osmium"));
 if (!arg("--osmium")) chmodSync(osmium, 0o755);
 
 // A step that makes `file` from `from`, skipped when file is newer.
-function make(file, from, run) {
+async function make(file, from, run) {
   if (existsSync(file) && statSync(file).mtimeMs > statSync(from).mtimeMs) return file;
-  run();
+  await run();
   return file;
 }
 
@@ -74,11 +81,11 @@ console.log(`OSM data as of ${timestamp}`);
 
 // Boundaries and places only, then their shapes: points for nodes, polygons
 // for closed ways and boundary relations (outer and inner members only).
-const adminPbf = make(join(cacheDir, "admin.osm.pbf"), pbf, () => {
+const adminPbf = await make(join(cacheDir, "admin.osm.pbf"), pbf, () => {
   console.log("filtering boundaries and places…");
   execFileSync(osmium, ["tags-filter", "-O", pbf, "nwr/boundary=administrative", "nwr/place", "-o", join(cacheDir, "admin.osm.pbf")], { stdio: "inherit" });
 });
-const shapes = make(join(cacheDir, "admin.geojsonseq"), adminPbf, () => {
+const shapes = await make(join(cacheDir, "admin.geojsonseq"), adminPbf, () => {
   console.log("building shapes…");
   const config = join(cacheDir, "export.json");
   writeFileSync(config, JSON.stringify({
@@ -89,116 +96,274 @@ const shapes = make(join(cacheDir, "admin.geojsonseq"), adminPbf, () => {
     "-x", "print_record_separator=false", adminPbf, "-o", join(cacheDir, "admin.geojsonseq")], { stdio: "inherit" });
 });
 
+const clean = (v) => (v == null ? "" : String(v).replace(/[\t\n\r\\]/g, " "));
+
+// Every boundary and place relation with a name, read from its OPL: tags,
+// label and admin_centre nodes, and the ways it is drawn with. The export
+// above leaves out relations whose rings don't close or cross themselves
+// (China's boundary was one, halfway through an edit); they are drawn from
+// these ways further on.
+await make(join(cacheDir, "rels.tsv"), adminPbf, async () => {
+  console.log("reading relations…");
+  const opl = join(cacheDir, "rels.opl");
+  execFileSync(osmium, ["cat", "-O", "-t", "relation", "-f", "opl", adminPbf, "-o", opl], { stdio: "inherit" });
+  await readRelations(opl);
+});
+async function readRelations(opl) {
+  const rels = createWriteStream(join(cacheDir, "rels.tsv.part"));
+  const members = createWriteStream(join(cacheDir, "members.tsv"));
+  for await (const line of createInterface({ input: createReadStream(opl) })) {
+    const r = parseOplRelation(line);
+    const t = r?.tags;
+    if (!t?.name || !(t.boundary === "administrative" || t.place)) continue;
+    if (t.type !== "boundary" && t.type !== "multipolygon") continue;
+    const node = (role) => r.members.find((m) => m.type === "n" && m.role === role)?.ref ?? "";
+    rels.write([r.id, t.type, t.name, t["name:en"], t.admin_level, t.boundary, t.place, t.population, t.wikidata,
+      node("label"), node("admin_centre")].map(clean).join("\t") + "\n");
+    for (const m of r.members) {
+      if (m.type === "w" && (m.role === "outer" || m.role === "inner" || m.role === "")) {
+        members.write(`${r.id}\t${m.ref}\t${m.role === "inner" ? "inner" : "outer"}\n`);
+      }
+    }
+  }
+  await Promise.all([rels, members].map((w) => new Promise((ok) => w.end(ok))));
+  execFileSync("mv", [join(cacheDir, "rels.tsv.part"), join(cacheDir, "rels.tsv")]);
+}
+
 const db = await (await DuckDBInstance.create(join(cacheDir, "build.duckdb"))).connect();
 const run = (sql) => db.run(sql);
-await run("INSTALL spatial; LOAD spatial;");
+const all = async (sql) => (await db.runAndReadAll(sql)).getRowObjectsJson();
+await run("INSTALL spatial; LOAD spatial; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
 
-console.log("reading shapes…");
-await run(`
+const SETTLEMENTS = "['city', 'town', 'village', 'hamlet']";
+// The population tag: "12,345", "12 345", "about 500" give the leading number.
+const POPULATION = (x) => `TRY_CAST(regexp_replace(regexp_extract(${x}, '^[\\d ,.]*\\d'), '[ ,.]', '', 'g') AS BIGINT)`;
+
+
+// Reading the shapes takes a few minutes; f.done marks a database that has them.
+await make(join(cacheDir, "f.done"), shapes, async () => {
+  console.log("reading shapes…");
+  await run(`
 CREATE OR REPLACE TABLE f AS
 SELECT
   properties->>'@type' AS t,
   CAST(properties->>'@id' AS BIGINT) AS oid,
   properties->>'name' AS name,
   properties->>'name:en' AS name_en,
-  TRY_CAST(properties->>'admin_level' AS INTEGER) AS lvl,
-  properties->>'boundary' AS boundary,
   properties->>'place' AS place,
-  -- "12,345", "12 345", "about 500": the leading number
-  TRY_CAST(regexp_replace(regexp_extract(properties->>'population', '^[\\d ,.]*\\d'), '[ ,.]', '', 'g') AS BIGINT) AS population,
+  ${POPULATION("properties->>'population'")} AS population,
   regexp_extract(properties->>'wikidata', '^Q\\d+') AS wikidata,
   ST_GeomFromGeoJSON(geometry) AS g
 FROM read_json('${shapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
-WHERE properties->>'name' IS NOT NULL`);
+WHERE properties->>'name' IS NOT NULL
+  AND (properties->>'@type' = 'relation' OR (properties->>'@type' = 'node' AND properties->>'place' IS NOT NULL))`);
+  writeFileSync(join(cacheDir, "f.done"), "");
+});
 
-// Place nodes: what kind of place a boundary is (Kitchener's boundary has no
-// place tag; its city node, with the same Wikidata item, does), and the
-// population when the boundary has none.
+console.log("loading relations…");
+const V = (names) => `{${names.map((n) => `${n}: 'VARCHAR'`).join(", ")}}`;
 await run(`
-CREATE OR REPLACE TABLE pts AS
-SELECT oid, name, name_en, place, population, wikidata, g FROM f
-WHERE t = 'node' AND place IS NOT NULL`);
+CREATE OR REPLACE TABLE rels AS
+SELECT CAST(oid AS BIGINT) AS oid, type, name, name_en, TRY_CAST(lvl AS INTEGER) AS lvl, boundary, place,
+  ${POPULATION("population")} AS population, regexp_extract(wikidata, '^Q\\d+') AS wikidata,
+  TRY_CAST(label AS BIGINT) AS label, TRY_CAST(centre AS BIGINT) AS centre
+FROM read_csv('${join(cacheDir, "rels.tsv")}', delim = '\\t', header = false, quote = '', escape = '',
+  columns = ${V(["oid", "type", "name", "name_en", "lvl", "boundary", "place", "population", "wikidata", "label", "centre"])})`);
+await run(`
+CREATE OR REPLACE TABLE members AS
+SELECT * FROM read_csv('${join(cacheDir, "members.tsv")}', delim = '\\t', header = false,
+  columns = {oid: 'BIGINT', wid: 'BIGINT', role: 'VARCHAR'})`);
+await run(`CREATE OR REPLACE TABLE shape AS SELECT oid, any_value(g) AS g FROM f WHERE t = 'relation' GROUP BY 1`);
+
+// Relations the export couldn't draw: their rings don't close, or cross. Draw
+// them from their ways instead: join the lines, close the gaps between
+// dangling ends (nearest first), and keep every area the lines then enclose.
+const missing = await all(`SELECT count(*) AS n FROM rels WHERE oid NOT IN (SELECT oid FROM shape)`);
+console.log(`${missing[0].n} relations to draw from their ways…`);
+const linesFile = join(cacheDir, "fallback-lines.geojsonseq");
+await make(linesFile, shapes, async () => {
+  const ids = join(cacheDir, "fallback-ways.txt");
+  await run(`COPY (SELECT DISTINCT 'w' || wid FROM members WHERE oid NOT IN (SELECT oid FROM shape))
+    TO '${ids}' (HEADER false, QUOTE '')`);
+  const wpbf = join(cacheDir, "fallback-ways.osm.pbf");
+  execFileSync(osmium, ["getid", "-O", "-r", "-i", ids, adminPbf, "-o", wpbf], { stdio: "inherit" });
+  const config = join(cacheDir, "lines.json");
+  // Every way as a line, closed or not.
+  writeFileSync(config, JSON.stringify({ attributes: { id: true }, include_tags: [], linear_tags: true, area_tags: false }));
+  execFileSync(osmium, ["export", "-O", "-n", "-c", config, "--geometry-types=linestring", "-f", "geojsonseq",
+    "-x", "print_record_separator=false", wpbf, "-o", linesFile], { stdio: "inherit" });
+});
+await run(`
+CREATE OR REPLACE TABLE lines AS
+SELECT CAST(properties->>'@id' AS BIGINT) AS wid, ST_GeomFromGeoJSON(geometry) AS g
+FROM read_json('${linesFile}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})`);
+await run(`
+CREATE OR REPLACE TABLE merged AS
+SELECT oid, role, unnest(ST_Dump(ST_LineMerge(ST_Union_Agg(l.g)))).geom AS g
+FROM members m JOIN lines l USING (wid)
+WHERE m.oid NOT IN (SELECT oid FROM shape)
+GROUP BY oid, role`);
+const ends = await all(`
+SELECT oid, role, ST_X(p) AS x, ST_Y(p) AS y FROM (
+  SELECT oid, role, ST_StartPoint(g) AS p FROM merged WHERE NOT ST_IsClosed(g)
+  UNION ALL SELECT oid, role, ST_EndPoint(g) FROM merged WHERE NOT ST_IsClosed(g))
+GROUP BY oid, role, p HAVING count(*) = 1`);
+const byRing = Map.groupBy(ends, (e) => `${e.oid}\t${e.role}`);
+const joins = [];
+for (const [key, es] of byRing) {
+  const [oid, role] = key.split("\t");
+  for (const [a, b] of closeGaps(es.map((e) => [e.x, e.y]))) joins.push(`(${oid}, '${role}', 'LINESTRING(${a.join(" ")}, ${b.join(" ")})')`);
+}
+await run(`CREATE OR REPLACE TABLE joins (oid BIGINT, role VARCHAR, wkt VARCHAR)`);
+for (let i = 0; i < joins.length; i += 1000) await run(`INSERT INTO joins VALUES ${joins.slice(i, i + 1000).join(", ")}`);
+await run(`
+CREATE OR REPLACE TABLE faces AS
+WITH parts AS (
+  SELECT oid, role, g FROM merged UNION ALL SELECT oid, role, ST_GeomFromText(wkt) FROM joins
+),
+polys AS (
+  SELECT oid, role, unnest(ST_Dump(ST_Polygonize([ST_Union_Agg(g)]))).geom AS g FROM parts GROUP BY oid, role
+)
+SELECT oid, role, ST_Union_Agg(ST_MakeValid(g)) AS g FROM polys GROUP BY oid, role`);
+await run(`
+INSERT INTO shape
+SELECT o.oid, CASE WHEN i.g IS NULL THEN o.g ELSE ST_Difference(o.g, i.g) END
+FROM faces o LEFT JOIN faces i ON i.oid = o.oid AND i.role = 'inner'
+WHERE o.role = 'outer' AND NOT ST_IsEmpty(o.g)`);
+const drawn = await all(`SELECT count(*) AS n FROM faces WHERE role = 'outer'`);
+console.log(`drew ${drawn[0].n}, closing ${joins.length} gaps`);
+
+// Place nodes: what kind of place a boundary is, and its population when the
+// boundary has none.
+await run(`CREATE OR REPLACE TABLE pts AS SELECT oid, name, name_en, place, population, wikidata, g FROM f WHERE t = 'node'`);
 await run(`
 CREATE OR REPLACE TABLE by_wd AS
-SELECT wikidata,
-  arg_max(place, list_position(['city', 'town', 'village', 'hamlet', 'municipality', 'county', 'region', 'province', 'state'], place)
-    IS NOT NULL) AS place,
-  max(population) AS population
+SELECT wikidata, arg_max(oid, list_position(${SETTLEMENTS}, place) IS NOT NULL) AS node
 FROM pts WHERE wikidata IS NOT NULL GROUP BY 1`);
 
+// A boundary's place node: its label member, else the node with its Wikidata
+// item (Kitchener's boundary has no place tag; its city node does). For
+// municipal boundaries (level 7 and up, or none), also its admin_centre or a
+// node inside when either has the same name; a district named after its main
+// town is not that town.
+console.log("matching boundaries to place nodes…");
+await run(`
+CREATE OR REPLACE TABLE rn AS
+SELECT r.oid, coalesce(l.oid, w.node, CASE WHEN coalesce(r.lvl, 99) >= 7 THEN c.oid END) AS node,
+  l.oid IS NULL AND w.node IS NOT NULL AS same_item
+FROM rels r
+LEFT JOIN pts l ON l.oid = r.label
+LEFT JOIN by_wd w ON w.wikidata = r.wikidata
+LEFT JOIN pts c ON c.oid = r.centre AND c.name = r.name`);
+await run(`
+UPDATE rn SET node = m.node FROM (
+  SELECT r.oid, min(p.oid) AS node
+  FROM rn JOIN rels r USING (oid) JOIN shape s USING (oid) JOIN pts p ON p.name = r.name AND ST_Contains(s.g, p.g)
+  WHERE rn.node IS NULL AND coalesce(r.lvl, 99) >= 7 GROUP BY 1) m
+WHERE rn.oid = m.oid`);
+
+// Which boundaries are places. Levels 2-8 (countries to municipalities), except
+// neighbourhoods at level 8 (Turkey's mahalle; Manhattan, level 7, has a
+// suburb node but stays); levels 9-10 only when they are settlements, since
+// most are wards, census areas and neighbourhoods. Level-10 localities are left
+// out too: they are land parcels (48,000 Irish townlands). Then settlements
+// drawn as multipolygons or boundaries without a level (Ukrainian villages,
+// Belgrade), unless a boundary with a level already stands for them.
+const NEIGHBOURHOODS = "['neighbourhood', 'quarter', 'suburb', 'city_block', 'plot', 'ward', 'subward']";
 const KIND = `
   CASE
-    WHEN a.lvl = 2 THEN 'country'
-    WHEN coalesce(a.place, w.place) IN ('city', 'town', 'village', 'hamlet') THEN coalesce(a.place, w.place)
-    WHEN coalesce(a.place, w.place) IN ('state', 'province', 'region') THEN 'region'
-    WHEN coalesce(a.place, w.place) = 'county' THEN 'county'
-    WHEN coalesce(a.place, w.place) = 'municipality' THEN 'localadmin'
-    WHEN a.lvl <= 4 THEN 'region'
-    WHEN a.lvl <= 6 THEN 'county'
+    WHEN r.boundary = 'administrative' AND r.lvl = 2 THEN 'country'
+    WHEN x.place IN ('city', 'town', 'village', 'hamlet') THEN x.place
+    WHEN x.place IN ('state', 'province', 'region') THEN 'region'
+    WHEN x.place = 'county' THEN 'county'
+    WHEN x.place = 'municipality' THEN 'localadmin'
+    WHEN r.lvl <= 4 THEN 'region'
+    WHEN r.lvl <= 6 THEN 'county'
     ELSE 'locality'
   END`;
-
-console.log("choosing boundaries…");
+console.log("choosing places…");
 await run(`
 CREATE OR REPLACE TABLE b AS
-SELECT a.t, a.oid, a.name, a.name_en, a.lvl, a.wikidata,
+WITH x AS (
+  -- A settlement type wins: a municipality boundary drawn around one village
+  -- (place=municipality, its label node place=village) is that village.
+  SELECT r.oid,
+    CASE WHEN list_contains(${SETTLEMENTS}, r.place) THEN r.place
+         WHEN list_contains(${SETTLEMENTS}, p.place) THEN p.place
+         ELSE coalesce(r.place, p.place) END AS place,
+    p.oid AS node, rn.same_item,
+    p.name AS node_name, p.name_en AS node_name_en, p.population AS node_population, p.wikidata AS node_wikidata
+  FROM rels r JOIN rn USING (oid) LEFT JOIN pts p ON p.oid = rn.node
+)
+SELECT r.oid, r.lvl, r.boundary, r.wikidata, x.node, x.node_wikidata,
+  -- Greater London has London's Wikidata item: call it London.
+  CASE WHEN x.same_item AND x.place IN ('city', 'town', 'village', 'hamlet') THEN x.node_name ELSE r.name END AS name,
+  CASE WHEN x.same_item AND x.place IN ('city', 'town', 'village', 'hamlet') THEN x.node_name_en ELSE r.name_en END AS name_en,
   ${KIND} AS kind,
-  coalesce(a.population, w.population) AS population,
-  a.g
-FROM f a LEFT JOIN by_wd w USING (wikidata)
-WHERE a.t IN ('relation', 'way') AND a.boundary = 'administrative' AND a.lvl BETWEEN 2 AND 10
-  AND (a.lvl <= 8 OR coalesce(a.place, w.place) IN ('city', 'town', 'village', 'hamlet'))`);
-await run(`DELETE FROM b WHERE t = 'way'`); // ways can't be named as places by the app ("r123" ids)
+  coalesce(r.population, x.node_population) AS population,
+  s.g
+FROM rels r JOIN x USING (oid) JOIN shape s USING (oid)
+WHERE (r.boundary = 'administrative' AND r.lvl BETWEEN 2 AND 7)
+   OR (r.boundary = 'administrative' AND r.lvl = 8 AND NOT list_contains(${NEIGHBOURHOODS}, coalesce(x.place, '')))
+   OR (r.boundary = 'administrative' AND r.lvl IN (9, 10)
+       AND (list_contains(['city', 'town', 'village', 'hamlet', 'municipality'], x.place) OR (x.place = 'locality' AND r.lvl = 9)))
+   OR ((r.boundary IS DISTINCT FROM 'administrative' OR r.lvl IS NULL) AND list_contains(${SETTLEMENTS}, r.place))`);
+await run(`
+DELETE FROM b WHERE lvl IS NULL AND (
+  (wikidata IS NOT NULL AND wikidata IN (SELECT wikidata FROM b WHERE lvl IS NOT NULL AND wikidata IS NOT NULL))
+  OR (node IS NOT NULL AND node IN (SELECT node FROM b WHERE lvl IS NOT NULL AND node IS NOT NULL)))`);
 
 // Each place's region and country, by a point inside it. The region is the
-// containing boundary of kind region with the highest level below 2 (level 4
-// in most countries; France's level 3 is "France métropolitaine").
+// containing level 3-4 boundary of kind region, preferring level 4 (France's
+// level 3 is "France métropolitaine"); provinces below that, like Barcelona's,
+// are too small to name.
 console.log("finding regions and countries…");
 await run(`
-CREATE OR REPLACE TABLE inside AS
-SELECT oid, ST_PointOnSurface(g) AS pt FROM b`);
-await run(`
 CREATE OR REPLACE TABLE containers AS
-SELECT oid, name, lvl, kind, g FROM b WHERE lvl = 2 OR kind = 'region'`);
+SELECT oid, name, name_en, lvl, g FROM b WHERE boundary = 'administrative' AND (lvl = 2 OR (kind = 'region' AND lvl BETWEEN 3 AND 4))`);
 await run(`
 CREATE OR REPLACE TABLE parents AS
 SELECT i.oid,
-  arg_max(c.name, c.lvl) FILTER (WHERE c.lvl > 2 AND c.oid <> i.oid) AS region,
-  any_value(c.name) FILTER (WHERE c.lvl = 2 AND c.oid <> i.oid) AS country
-FROM inside i JOIN containers c ON ST_Contains(c.g, i.pt)
+  arg_max(coalesce(c.name_en, c.name), c.lvl) FILTER (WHERE c.lvl > 2 AND c.oid <> i.oid) AS region,
+  any_value(coalesce(c.name_en, c.name)) FILTER (WHERE c.lvl = 2 AND c.oid <> i.oid) AS country
+FROM (SELECT oid, ST_PointOnSurface(g) AS pt FROM b) i JOIN containers c ON ST_Contains(c.g, i.pt)
 GROUP BY 1`);
 
-// Point-only cities and towns. Their box is a rough guess from population:
-// about 4 km across for a town, 50 km for London.
+// Cities and towns that OSM maps only as a point, unless a place above stands
+// for them. Their box is a rough guess from population: about 4 km across for
+// a town, 50 km for a big city.
 console.log("adding point-only cities and towns…");
 await run(`
 CREATE OR REPLACE TABLE p_only AS
 SELECT p.* FROM pts p
 WHERE p.place IN ('city', 'town')
-  AND (p.wikidata IS NULL OR p.wikidata NOT IN (SELECT wikidata FROM b WHERE wikidata IS NOT NULL))
-  AND NOT EXISTS (SELECT 1 FROM b WHERE b.lvl >= 6 AND b.name = p.name AND ST_Contains(b.g, p.g))`);
+  AND p.oid NOT IN (SELECT node FROM b WHERE node IS NOT NULL)
+  AND (p.wikidata IS NULL OR p.wikidata NOT IN (SELECT wikidata FROM b WHERE wikidata IS NOT NULL))`);
 await run(`
 CREATE OR REPLACE TABLE p_parents AS
 SELECT p.oid,
-  arg_max(c.name, c.lvl) FILTER (WHERE c.lvl > 2) AS region,
-  any_value(c.name) FILTER (WHERE c.lvl = 2) AS country
+  arg_max(coalesce(c.name_en, c.name), c.lvl) FILTER (WHERE c.lvl > 2) AS region,
+  any_value(coalesce(c.name_en, c.name)) FILTER (WHERE c.lvl = 2) AS country
 FROM p_only p JOIN containers c ON ST_Contains(c.g, p.g)
 GROUP BY 1`);
 
 console.log("joining QRank…");
 await run(`CREATE OR REPLACE TABLE q AS SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')`);
 
-const reader = await db.runAndReadAll(`
-SELECT 'r' || b.oid AS osm, b.name, b.name_en, b.kind, pr.region, pr.country, b.population, q.qrank,
+await run(`
+CREATE OR REPLACE TABLE out AS
+SELECT 'r' || b.oid AS osm, b.name, b.name_en, b.kind, pr.region, pr.country, b.population,
+  -- Birmingham's boundary is the council district (Q20986424); its city node
+  -- has the city's item, which is the one people look at.
+  greatest(q.qrank, qn.qrank) AS qrank,
   ST_XMin(b.g) AS w, ST_YMin(b.g) AS s, ST_XMax(b.g) AS e, ST_YMax(b.g) AS n
-FROM b LEFT JOIN parents pr USING (oid) LEFT JOIN q USING (wikidata)
+FROM b LEFT JOIN parents pr USING (oid) LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata
 UNION ALL
 SELECT 'n' || p.oid, p.name, p.name_en, p.place, pp.region, pp.country, p.population, q.qrank,
   ST_X(p.g) - r / cos(radians(ST_Y(p.g))), ST_Y(p.g) - r, ST_X(p.g) + r / cos(radians(ST_Y(p.g))), ST_Y(p.g) + r
 FROM (SELECT *, greatest(2, least(25, 0.008 * sqrt(coalesce(population, 0)))) / 111.0 AS r FROM p_only) p
-LEFT JOIN p_parents pp USING (oid) LEFT JOIN q USING (wikidata)
-ORDER BY osm`);
-const rows = reader.getRowObjectsJson();
+LEFT JOIN p_parents pp USING (oid) LEFT JOIN q USING (wikidata)`);
+const rows = await all(`SELECT * FROM out ORDER BY osm`);
 console.log(`${rows.length} places`);
 
 const lines = rows.map((r) =>
