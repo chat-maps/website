@@ -50,7 +50,7 @@ test("known things before a place aren't read as a name in the singular (grocery
   const spec = emptySpec();
   await interpret({ catalog, spec, text: "grocery stores in Kitchener, ON", fetch: places, lookup });
   assert.deepEqual(asked, ["grocery stores"]); // tried as a name once, as typed
-  assert.deepEqual(spec.layers.map((l) => l.tags), [{ shop: "supermarket" }]);
+  assert.deepEqual(spec.layers.map((l) => l.tags), [{ shop: ["supermarket", "greengrocer", "health_food"] }]);
   assert.equal(spec.places[0].name, "Kitchener");
 });
 
