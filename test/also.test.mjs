@@ -73,3 +73,12 @@ test("another concept or custom tags drop them; choosing groceries again brings 
   setCustomTags(g, { shop: "bakery" });
   assert.equal(g.also, undefined);
 });
+
+test("sharrows: shared lanes, on either side of the road or both", () => {
+  const l = layerFor("sharrows");
+  assert.equal(l.conceptId, "x/sharrows");
+  const m = layerFilter(l);
+  for (const k of ["cycleway", "cycleway:both", "cycleway:right", "cycleway:left"]) assert.ok(m({ highway: "residential", [k]: "shared_lane" }, "way"), k);
+  assert.ok(!m({ highway: "residential", cycleway: "lane" }, "way"), "a painted lane isn't a sharrow");
+  assert.equal(layerFor("shared lanes").conceptId, "x/sharrows");
+});
