@@ -82,3 +82,22 @@ test("the breakdown counts the places listed, not every one drawn", async () => 
   assert.deepEqual(p.s.breakdowns[0].counts.map((c) => `${c.n} ${c.label}`), ["1 Baseball", "1 Soccer"]);
   assert.equal(p.s.unnamed, 10);
 });
+
+test("a breakdown's entry picks out the things it counts", async () => {
+  const { inCount } = await import("../js/core/layerbar.js");
+  const { s } = await panel({ tags: { amenity: "restaurant" } }, [
+    place({ name: "Ennio's", amenity: "restaurant", cuisine: "pizza;italian" }),
+    place({ name: "Trattoria", amenity: "restaurant", cuisine: "italian" }),
+    place({ name: "Pho", amenity: "restaurant", cuisine: "vietnamese" }),
+    place({ name: "Diner", amenity: "restaurant" }),
+    ...Array.from({ length: 8 }, (_, i) => place({ name: `Rare ${i}`, amenity: "restaurant", cuisine: `rare_${i}` })),
+  ]);
+  const b = s.breakdowns[0];
+  const pick = (label) => s.items.filter((it) => inCount(it, b.key, b.counts.find((c) => c.label === label).match)).map((it) => it.name).sort();
+  assert.deepEqual(pick("Italian"), ["Ennio's", "Trattoria"]);
+  assert.deepEqual(pick("Pizza"), ["Ennio's"]);
+  assert.deepEqual(pick("no cuisine given"), ["Diner"]);
+  const other = b.counts.find((c) => c.label === "other");
+  assert.equal(pick("other").length, other.n, "other lists as many as it counts");
+  for (const c of b.counts) assert.equal(pick(c.label).length, c.n, `${c.label}: as many as counted`);
+});

@@ -30,7 +30,7 @@ import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
-import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
+import { layerSummary, sortItems, bboxOf, pointOn, inBox, inCount } from "./core/layerbar.js";
 import { nearestPin } from "./core/distance.js";
 import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
@@ -823,7 +823,8 @@ const inspect = (id) => { state.inspecting = id; state.sideTab = "layer"; render
 // ---------- a layer's panel (js/core/layerbar.js) ----------
 // What's on the layer, in sum, and a row per thing: hover one to light it
 // up on the map, click it to go there and open its popup.
-const listView = { sort: null, filter: "", inView: false, layer: null };
+// pick: a breakdown's or colour's entry the list is narrowed to, clicked: { key, label } ("category" for colours).
+const listView = { sort: null, filter: "", inView: false, layer: null, pick: null };
 const summaries = new WeakMap(); // the layer's data -> its summary
 const heights = new Map(); // a thing (its layer and key) -> { rise (+) or drop (-), min, max } in m, once measured; null: none
 let heightsFor = null; // the layer whose heights are being measured
@@ -860,7 +861,14 @@ function renderLayerInfo(l) {
   const box = $("#layerinfo");
   if (!l) { box.replaceChildren(); listView.layer = null; return; }
   const s = summaryOf(l);
-  if (listView.layer !== l.id) Object.assign(listView, { layer: l.id, filter: "", sort: null });
+  if (listView.layer !== l.id) Object.assign(listView, { layer: l.id, filter: "", sort: null, pick: null });
+  if (s && listView.pick && !pickTest(s, listView.pick)) listView.pick = null; // gone since: the data changed
+  // A breakdown's entry, clicked: the list narrows to those; clicked again, all of them.
+  const picked = (key, label) => listView.pick?.key === key && listView.pick.label === label;
+  const pickable = (key, label, ...text) => el("button", {
+    class: `lb-pick${picked(key, label) ? " on" : ""}`, title: picked(key, label) ? "list them all again" : "list only these",
+    onclick: () => { listView.pick = picked(key, label) ? null : { key, label }; renderLayerInfo(l); },
+  }, ...text);
   // Typing in the filter: only the list changes.
   if (box.contains(document.activeElement) && document.activeElement.matches("input") && box.dataset.layer === l.id) return renderLayerRows(l, s);
   box.dataset.layer = l.id;
@@ -888,7 +896,7 @@ function renderLayerInfo(l) {
     // What its plugins say about it as drawn (census: the area's totals).
     ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine),
     ...(s.totals || []).map((t) => el("div", { title: t.why }, t.text)),
-    ...s.breakdowns.map((b) => el("div", { title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
+    ...s.breakdowns.map((b) => el("div", { class: "lb-picks", title: b.why }, ...b.counts.flatMap((c, i) => [i ? " · " : "", pickable(b.key, c.label, `${c.n.toLocaleString("en")} ${c.label}`)]))),
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
     const sized = s.length > 0;
@@ -897,7 +905,7 @@ function renderLayerInfo(l) {
       el("div", { class: "lb-stack", title: sized ? "by length" : "by number" }, s.categories.map((c) => el("span", { style: `flex:${of(c)};background:${c.color}`, title: c.label }))),
       el("div", { class: "lb-break" }, s.categories.flatMap((c) => [
         el("span", { class: "lb-dot", style: `background:${c.color}` }),
-        el("span", {}, c.label),
+        el("span", {}, pickable("category", c.label, c.label)),
         el("span", { class: "n" }, c.n.toLocaleString("en")),
         el("span", { class: "n" }, sized ? formatLength(c.length) : ""),
       ])));
@@ -914,12 +922,23 @@ function renderLayerInfo(l) {
   const tools = el("div", { class: "lb-tools" },
     el("input", { type: "search", placeholder: "Filter", value: listView.filter, "aria-label": `Filter ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
     el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
+    listView.pick ? el("button", { class: "lb-chip", title: "list them all again", onclick: () => { listView.pick = null; renderLayerInfo(l); } }, `only ${listView.pick.label} ✕`) : null,
     el("label", {}, "sort ", el("select", { onchange: (e) => { listView.sort = e.target.value; renderLayerRows(l, s); } },
       sorts.map(([v, t]) => el("option", { value: v, selected: listView.sort === v }, t)))));
   endListHover();
   box.replaceChildren(head, sum, tools, el("ol", { class: "lb-list", onmouseleave: endListHover }));
   renderLayerRows(l, s);
   if (hasHeights(l)) measureHeights(l, s);
+}
+
+// The test for a breakdown's or colour's entry, picked ({ key, label }), in this summary: (item) => boolean; null if it has none such.
+function pickTest(s, pick) {
+  if (pick.key === "category") {
+    const c = s.categories.find((x) => x.label === pick.label);
+    return c ? (it) => it.category?.id === c.id : null;
+  }
+  const c = s.breakdowns.find((b) => b.key === pick.key)?.counts.find((x) => x.label === pick.label);
+  return c?.match ? (it) => inCount(it, pick.key, c.match) : null;
 }
 
 const riseKey = (l, it) => `${l.id} ${it.key}`;
@@ -930,7 +949,8 @@ function renderLayerRows(l, s) {
   const q = listView.filter.trim().toLowerCase();
   const b = map.getBounds();
   const view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  const shown = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && (!listView.inView || inBox(it, view)));
+  const inPick = listView.pick ? pickTest(s, listView.pick) || (() => true) : () => true;
+  const shown = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && (!listView.inView || inBox(it, view)) && inPick(it));
   const up = goesUp(l) === true;
   const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
   const lowOf = (it) => heights.get(riseKey(l, it))?.min ?? null;
@@ -953,7 +973,7 @@ function renderLayerRows(l, s) {
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
   if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
-  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q ? "none match" : listView.inView ? "none in view" : "nothing named"));
+  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q || listView.pick ? "none match" : listView.inView ? "none in view" : "nothing named"));
   endListHover();
   list.replaceChildren(...rows);
 }
