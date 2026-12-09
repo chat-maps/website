@@ -1,6 +1,6 @@
 // Builds the place index in data/places/ from OpenStreetMap alone (plus
-// Wikidata QRank for ranking). It replaced the build from Overture Maps
-// divisions (tools/build-places.mjs, kept for comparison). Issue #1.
+// Wikidata QRank for ranking). It replaced a build from Overture Maps
+// divisions. Issue #1.
 //
 //   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--cache DIR] [--osmium PATH]
 //

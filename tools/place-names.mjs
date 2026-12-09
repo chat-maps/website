@@ -1,6 +1,6 @@
 // Short names for places whose OSM name starts with an administrative word:
 // "Municipality of Jasper" is what people call Jasper. Used by
-// tools/build-places.mjs to also index such places under the short name, so
+// tools/place-shards.mjs to also index such places under the short name, so
 // search (which reads the shard of the query's first two letters) finds them.
 
 import { normalize } from "../js/core/places.js";
