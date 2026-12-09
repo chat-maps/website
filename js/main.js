@@ -1327,6 +1327,9 @@ const viewBbox = () => {
   return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
 };
 
+// Show the area's box.
+const fitArea = (b) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: fitPadding(), duration: 600 });
+
 // Look up the places named, load their outlines, and set spec.bbox.
 async function resolveArea() {
   const spec = state.spec;
@@ -1349,7 +1352,7 @@ async function resolveArea() {
   }
   if (!spec.bbox) {
     spec.bbox = unionBox(spec.places.map((p) => p.bbox));
-    map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 600 });
+    fitArea(spec.bbox);
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
@@ -1686,6 +1689,8 @@ async function undo() {
   renderPanel();
   renderMap();
   saver.schedule();
+  // Back to the area before: show it, as moving there did.
+  if (placesChanged && state.spec.bbox) fitArea(state.spec.bbox);
   if (placesChanged) await refetchAll();
   else {
     const missing = state.spec.layers.filter((l) => !state.data.has(l.id)).map((l) => l.id);
