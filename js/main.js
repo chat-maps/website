@@ -166,6 +166,7 @@ async function renderMaps() {
   });
   if (all.length > MAX_MAP_ROWS) rows.push(el("li", { class: "more muted" }, `and ${all.length - MAX_MAP_ROWS} older`));
   if (!all.length) rows.push(el("li", { class: "more muted" }, "No maps kept yet: a map is kept once it has a layer, a pin or something said."));
+  endListHover();
   list.replaceChildren(...rows);
 }
 
@@ -317,6 +318,7 @@ function dotRadius(fc) {
 }
 
 let highlighted = null; // the hovered thing, see highlight()
+let listHover = false; // highlighted from the layer's list, see hoverItem()
 // The opacities a layer was drawn with (renderMap), to put back after a highlight.
 const drawnOpacity = new Map();
 function renderMap() {
@@ -593,9 +595,11 @@ function highlight(f) {
     const [, owner, part] = m;
     const mine = target && owner === base;
     if (part === "line") map.setPaintProperty(id, "line-opacity", fade);
-    else if (part === "fill") map.setPaintProperty(id, "fill-opacity", target ? fillOpacityOf(id) * FADED : fillOpacityOf(id));
+    // Faded from, and put back to, the opacity it was drawn with: read before
+    // it's first faded, never after (else the faded one sticks).
+    else if (part === "fill") map.setPaintProperty(id, "fill-opacity", drawnOpacityOf(id, "fill-opacity") * fade);
     else if ((part === "pt" || part === "mk") && map.getLayer(id).type === "circle") {
-      map.setPaintProperty(id, "circle-opacity", target ? FADED : circleOpacityOf(id));
+      map.setPaintProperty(id, "circle-opacity", drawnOpacityOf(id, "circle-opacity") * fade);
       map.setPaintProperty(id, "circle-stroke-opacity", fade);
     }
     // Lines and areas: the line layer's highlight draws an area's outline too.
@@ -604,11 +608,9 @@ function highlight(f) {
     else if (part === "hlmk") map.setFilter(id, mine && !isPoint && !joined ? ["==", ["get", "_ref"], `${target.properties["@type"]}/${target.properties["@id"]}`] : ["==", ["get", "_ref"], ""]);
   }
 }
-function fillOpacityOf(id) { return opacityOf(id, "fill-opacity", 1); }
-function circleOpacityOf(id) { return opacityOf(id, "circle-opacity", 1); }
-function opacityOf(id, prop, dflt) {
+function drawnOpacityOf(id, prop) {
   const k = `${id} ${prop}`;
-  if (!drawnOpacity.has(k)) drawnOpacity.set(k, map.getPaintProperty(id, prop) ?? dflt);
+  if (!drawnOpacity.has(k)) drawnOpacity.set(k, map.getPaintProperty(id, prop) ?? 1);
   return drawnOpacity.get(k);
 }
 
@@ -806,6 +808,7 @@ function renderSide() {
     pins.length && tab("pins", `Pins ${pins.length}`)].filter(Boolean));
   $("#sideclose").hidden = !layer || state.sideTab !== "layer";
   $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
+  if ($("#layerinfo").hidden) endListHover();
   $("#pincards").hidden = state.sideTab !== "pins" && !isNarrow();
   renderLayerInfo(layer);
   // Typing in a card: the change came from there, and rebuilding would lose the caret.
@@ -908,7 +911,8 @@ function renderLayerInfo(l) {
     el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
     el("label", {}, "sort ", el("select", { onchange: (e) => { listView.sort = e.target.value; renderLayerRows(l, s); } },
       sorts.map(([v, t]) => el("option", { value: v, selected: listView.sort === v }, t)))));
-  box.replaceChildren(head, sum, tools, el("ol", { class: "lb-list" }));
+  endListHover();
+  box.replaceChildren(head, sum, tools, el("ol", { class: "lb-list", onmouseleave: endListHover }));
   renderLayerRows(l, s);
   if (hasHeights(l)) measureHeights(l, s);
 }
@@ -928,7 +932,7 @@ function renderLayerRows(l, s) {
   const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
     const size = it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
-    return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: () => tagPinned || highlight(null), onclick: () => goToItem(l, it) },
+    return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
       el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
       el("span", { class: "v" }, size),
@@ -936,6 +940,7 @@ function renderLayerRows(l, s) {
   });
   if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
   if (!sorted.length) rows.push(el("li", { class: "more muted" }, q ? "none match" : listView.inView ? "none in view" : "nothing named"));
+  endListHover();
   list.replaceChildren(...rows);
 }
 
@@ -981,9 +986,17 @@ function itemFeature(l, it) {
   return { ...f, layer: { id: `u:${l.id}:${kind}` } };
 }
 
+// A name hovered in the layer's list highlights its feature for as long as
+// the mouse is on it, popup or not; leaving the name, or the list being
+// drawn afresh under the mouse (it follows the map), ends it.
 function hoverItem(l, it) {
-  if (tagPinned) return;
+  listHover = true;
   highlight(itemFeature(l, it));
+}
+function endListHover() {
+  if (!listHover) return;
+  listHover = false;
+  highlight(null);
 }
 
 function goToItem(l, it) {
