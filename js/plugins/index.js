@@ -44,7 +44,7 @@
 //                 of its layers, to colour by); and figureLevels:
 //                 [{ words: "census tract", source: { level: "ct" } }]: "by census tract"
 //   defaultSource()           the source a figure's new layer gets: { level, year… }
-//   sourceName(source)        a source as words, for a layer's label ("census tract")
+//   sourceName(source)        a source as words, for a layer's label ("census tract"); "" where it goes without saying
 //   resolveSource(source)     the source to use for one asked for, with a
 //                 note when it differs ({ source, note }): a level not out yet
 //

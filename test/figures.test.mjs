@@ -61,7 +61,7 @@ test("with a census layer: another figure recolours it, a level moves it, removi
   // Neighbourhoods: dissemination areas.
   say(spec, "by neighbourhood");
   assert.equal(spec.layers[0].source.level, "da");
-  assert.equal(spec.layers[0].label, "median rent by dissemination area");
+  assert.equal(spec.layers[0].label, "median rent"); // (the usual level, unsaid)
   say(spec, "remove the renters");
   assert.equal(spec.layers.some((l) => l.id === id), false);
 });

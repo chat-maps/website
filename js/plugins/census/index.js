@@ -250,7 +250,8 @@ export default {
     { words: "neighbourhood", source: { level: "da" } }, { words: "neighborhood", source: { level: "da" } }, { words: "dissemination area", source: { level: "da" } }, { words: "da", source: { level: "da" } },
     { words: "block", source: { level: "points" } }, { words: "city block", source: { level: "points" } }, { words: "dissemination block", source: { level: "points" } },
   ],
-  sourceName: (s) => LEVELS[s.level] || "",
+  // For a layer's label ("renters by census tract"); dissemination areas, the usual, go without saying.
+  sourceName: (s) => (s.level === "da" ? "" : LEVELS[s.level] || ""),
   // Dissemination areas ("neighbourhoods"), the finest areas with every figure; tracts if a manifest read says they're not out.
   defaultSource: () => ({ level: known.get(2021)?.files && !known.get(2021).files[fileFor(2021, "da")] ? "ct" : "da", year: 2021 }),
   // Blocks as areas: their points (too many to draw as areas). Levels not
