@@ -277,6 +277,37 @@ test("borders on and off, and labels only: no fill, no border", () => {
   assert.equal(parseRequest(catalog, spec, "country borders").actions[0].op, "add");
 });
 
+test("style words in a message that adds a layer apply to the new layer (#5)", () => {
+  const added = (t, spec = emptySpec()) => {
+    const n = spec.layers.length;
+    applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
+    const l = spec.layers[n];
+    assert.ok(l, t);
+    return { fill: l.style.fill, outline: l.style.outline !== false, labels: !!l.style.labels, width: l.style.width };
+  };
+  for (const t of ["just label the winter sports areas", "winter sports areas, labels only", "winter sports areas with just the labels"]) {
+    assert.deepEqual(added(t), { fill: false, outline: false, labels: true, width: 2 }, t);
+  }
+  for (const t of ["parks with no fill", "unfilled parks"]) assert.equal(added(t).fill, false, t);
+  assert.deepEqual(added("parks with no border"), { fill: true, outline: false, labels: false, width: 2 });
+  assert.ok(added("thick red bus routes").width > 2, "thick");
+  assert.ok(added("thin bus routes").width < 2, "thin");
+  // Without style words, as before.
+  assert.deepEqual(added("winter sports areas"), { fill: true, outline: true, labels: false, width: 2 });
+  assert.deepEqual(added("label the winter sports areas"), { fill: true, outline: true, labels: true, width: 2 });
+});
+
+test("adding a layer and restyling one on the map: each style goes to the thing it's said with", () => {
+  const spec = three();
+  assert.deepEqual(ops(parseRequest(catalog, spec, "add benches with no fill and make the parks thicker")), ["add benches amenity=bench false", "width L1 thicker"]);
+  assert.equal(parseRequest(catalog, spec, "add benches with no fill and make the parks thicker").actions[0].fill, false);
+  const r = parseRequest(catalog, spec, "make the parks unfilled and add benches");
+  assert.deepEqual(ops(r), ["add benches amenity=bench false", "fill L1 false"]);
+  assert.equal(r.actions[0].fill, undefined, "the benches keep their fill");
+  // Colours as before (#2).
+  assert.deepEqual(ops(parseRequest(catalog, spec, "make the parks red and add thick benches")), ["add benches amenity=bench thicker false", "color L1 red"]);
+});
+
 test("dashed and solid lines, for a layer on the map or a new one", () => {
   const spec = emptySpec();
   applyActions(catalog, spec, parseRequest(catalog, spec, "add ski lifts"), "add ski lifts");

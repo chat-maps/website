@@ -327,6 +327,10 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
     if (a.dash === true) l.style.dash = true;
+    // Style words said with it ("parks with no fill", "labels only", "thick").
+    if (typeof a.fill === "boolean") l.style.fill = a.fill;
+    if (typeof a.outline === "boolean") l.style.outline = a.outline;
+    if (WIDTH_TO[a.width]) l.style.width = WIDTH_TO[a.width](l.style.width);
     if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { colorBy: "transit.freq", routeColors: false });
     if (isStopLayer(l) && typeof a.onRoutes === "boolean") l.style.onRoutes = a.onRoutes;
     spec.layers.push(l);

@@ -30,7 +30,7 @@ const REMOVE = set("remove delete drop hide clear rid off anymore");
 const LABELS = set("label labels labelled labeled labelling names name named text font");
 const LABELS_OFF = set("hide no without unlabel");
 const REPLACE = set("replace swap change switch instead");
-const THICKER = set("thicker wider bolder bold heavier");
+const THICKER = set("thicker thick wider bolder bold heavier heavy");
 const THINNER = set("thinner narrower lighter thin finer");
 // Dashed lines or solid ones ("make the ski lifts dashed").
 const DASHED = set("dashed dotted dashes dash");
@@ -495,13 +495,35 @@ export function parseRequest(catalog, spec, text, places = []) {
     // ("make the ski lifts pop", "ski lifts with arrows") than a new thing:
     // not understood, so the app offers the layer's settings.
     if (refs.length && news.some((t) => t.weak)) return null;
+    // Fill, border and width with new things go to the thing they're said
+    // next to ("parks with no fill", "thick red bus routes", "add schools
+    // with no fill and make the parks thicker"): a new one takes them when
+    // added, one on the map as a change.
+    const cue = (...sets) => words.findIndex((w, i) => !kind[i] && sets.some((x) => x.has(w)));
+    const nearest = (at) => {
+      if (at < 0 || !things.length) return null;
+      const gap = (t) => { const end = t.i + (t.words ? t.words.split(" ").length : 1) - 1; return at < t.i ? t.i - at : Math.max(0, at - end); };
+      const t = things.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+      return t.l || t;
+    };
+    const newStyle = new Map(news.map((t) => [t, {}])); // new thing -> its style
+    const restyle = []; // [layer, action] for layers on the map
+    const give = (value, at, put, op) => {
+      if (value === null || !news.length) return;
+      const o = nearest(at);
+      if (o && !newStyle.has(o) && o.id) restyle.push(op(o));
+      else for (const t of newStyle.has(o) ? [o] : news) put(newStyle.get(t));
+    };
+    give(fill, labelsOnly ? cue(LABELS) : outlinesOnly ? cue(BORDER) : cue(FILL, UNFILLED), (x) => (x.fill = fill), (l) => ({ op: "fill", layer: id(l), on: fill }));
+    give(border, labelsOnly ? cue(LABELS) : cue(BORDER), (x) => (x.outline = border), (l) => ({ op: "outline", layer: id(l), on: border }));
+    give(width, cue(THICKER, THINNER, BIGGER, SMALLER), (x) => (x.width = width), (l) => ({ op: "width", layer: id(l), width }));
     for (const t of news) {
       const osm = formatTags(thingTags(t), Infinity);
       if (t.replaces && !has(MORE)) {
         actions.push({ op: "replace", layer: id(t.replaces), what: t.words, osm, concept: t.concept.id });
         continue;
       }
-      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: ownColour(t)?.word || "", labels: labelsOn === true, ...(dash ? { dash: true } : {}), ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
+      actions.push({ op: "add", what: t.ref ? `${t.words} ${t.ref}` : t.words, osm, color: ownColour(t)?.word || "", labels: labelsOn === true, ...(dash ? { dash: true } : {}), ...newStyle.get(t), ...(byFreq ? { byFrequency: true } : {}), ...(t.all ? { onRoutes: false } : onRoutes ? { onRoutes: true } : {}), ...(t.chosen ? { concept: t.concept.id } : {}), ...(t.concept.merged ? { exact: t.concept.name } : {}) });
     }
     const styling = news.length ? [] : targets;
     if ((paint.length || width || dash !== null || fill !== null || border !== null || labelsOn !== null || byFreq || onRoutes) && !news.length && !styling.length) return null;
@@ -512,6 +534,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       const c = colourFor(l);
       if (c) actions.push({ op: "color", layer: id(l), color: c.word });
     }
+    actions.push(...restyle);
     for (const l of styling) {
       const c = colourFor(l);
       if (c) actions.push({ op: "color", layer: id(l), color: c.word });
