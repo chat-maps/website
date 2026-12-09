@@ -170,10 +170,17 @@ const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purpl
 const FEATURE_WORDS = new Set(["street", "st", "road", "rd", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "way", "lane", "park", "square", "lake", "river", "creek", "trail", "school", "university", "college", "mall", "station", "hospital", "library", "church"]);
 const MAJOR_Q = 17; // qrank bucket of well-known places: Toronto, London, Paris
 const NEARBY_KM = 100;
+// A name right after these is said as a place ("bus routes in toledo"): the
+// best match will do, if it's known enough (Toledo, Ohio: 16; Guelph: 15),
+// not a hamlet that happens to share a word ("parks in town": Town, Wales, 8).
+const PLACE_WORDS = new Set(["in", "near", "around"]);
+const SAID_Q = 12;
 
 /**
  * Places a message seems to name, found by the app alone: runs of words that
- * are exactly a place's name, for a place near `near` or a well-known one.
+ * are exactly a place's name, for a place near `near` or a well-known one,
+ * or one fairly known right after "in" ("bus routes in toledo": the best
+ * match, nearer ones first).
  * Shorter runs inside a longer match are skipped ("new hamburg" isn't also
  * Hamburg).
  * @param {string} text
@@ -225,7 +232,8 @@ export async function spotPlaces(text, opts = {}) {
       const [hit] = await searchPlaces(run, { ...opts, limit: 1 });
       if (!hit || normalize(hit.name) !== run || FEATURE_WORDS.has(words[i + n])) continue;
       const nearby = opts.near && distanceKm(opts.near, hit.bbox) < NEARBY_KM;
-      if (!nearby && hit.q < MAJOR_Q) continue;
+      const said = i > 0 && PLACE_WORDS.has(words[i - 1]) && hit.q >= SAID_Q;
+      if (!nearby && !said && hit.q < MAJOR_Q) continue;
       for (let k = 0; k < n; k++) taken.add(i + k);
       if (!hits.some((h) => h.p.osm === hit.osm)) hits.push({ i, p: hit });
     }

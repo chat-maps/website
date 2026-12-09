@@ -126,6 +126,17 @@ test("spotPlaces finds places named in a message, nearby or well known", async (
   assert.deepEqual(await spot("new hamburg parks"), ["New Hamburg"]);
 });
 
+test("spotPlaces: a name after \"in\" is a place, if fairly known, though far away; nearer ones first", async () => {
+  const VANCOUVER = [-123.1, 49.25];
+  const full = async (text, near = KW_CENTRE) => (await spotPlaces(text, { fetch: real, near })).map((p) => `${p.name}, ${p.context}`);
+  assert.deepEqual(await full("transit network in toledo"), ["Toledo, Ohio, United States"]);
+  assert.deepEqual(await full("bus routes in lexington"), ["Lexington, Kentucky, United States"]);
+  assert.deepEqual(await full("bus routes in guelph", VANCOUVER), ["Guelph, Ontario, Canada"]);
+  // Not a hamlet that shares a word ("Town", Wales), nor without "in".
+  assert.deepEqual(await full("parks in town", VANCOUVER), []);
+  assert.deepEqual(await full("guelph bus routes", VANCOUVER), []);
+});
+
 test("spotPlaces reads a place's region or country after its name, abbreviated", async () => {
   const full = async (text) => (await spotPlaces(text, { fetch: real, near: KW_CENTRE })).map((p) => `${p.name}, ${p.context}`);
   assert.deepEqual(await full("bus routes in Victoria, BC"), ["Victoria, British Columbia, Canada"]);
