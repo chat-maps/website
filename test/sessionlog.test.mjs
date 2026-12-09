@@ -1,7 +1,7 @@
 // Tests for js/core/sessionlog.js. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { logEvent, setContext, formatLog, clearLog } from "../js/core/sessionlog.js";
+import { logEvent, setContext, formatLog, clearLog, restoreLog } from "../js/core/sessionlog.js";
 
 test("formatLog includes context, multi-line entries and final state", () => {
   clearLog();
@@ -26,4 +26,16 @@ test("very long entries are clipped and old entries dropped", () => {
   const text = formatLog();
   assert.doesNotMatch(text, /entry 99\n/);
   assert.match(text, /entry 1099/);
+});
+
+test("clearing the log (a new map) starts its clock again; restoring keeps the old start", async () => {
+  clearLog();
+  const t0 = Date.parse(/started: (\S+)/.exec(formatLog())[1]);
+  await new Promise((r) => setTimeout(r, 15));
+  clearLog({ context: false });
+  const t1 = Date.parse(/started: (\S+)/.exec(formatLog())[1]);
+  assert.ok(t1 > t0, "started again");
+  restoreLog([{ t: "2026-01-01T00:00:00.000Z", kind: "user", text: "parks" }]);
+  assert.match(formatLog(), /started: 2026-01-01T00:00:00.000Z/);
+  clearLog();
 });

@@ -4,7 +4,7 @@ import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, 
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
 import { interpret } from "./core/interpret.js";
-import { isUndo, isAllOfThem } from "./core/parse.js";
+import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./core/labels.js";
 import { sideBySide } from "./core/bundle.js";
@@ -1703,6 +1703,9 @@ async function onSend() {
     // The parser (js/core/parse.js) reads the message into actions; applyActions
     // carries them out.
     if (isUndo(text)) return await undo();
+    // Starting over: a new map of the same area, with its own chat and
+    // session log (the one before stays in your maps, as with "New map").
+    if (isStartOver(text)) return newMap();
     // "all of them" after "did you mean" buttons: every one.
     const offered = state.offered;
     state.offered = null;

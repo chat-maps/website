@@ -7,7 +7,7 @@ const MAX_TEXT = 20000;
 
 const entries = [];
 const context = {};
-const started = new Date();
+let started = new Date();
 
 const clip = (s) => {
   s = String(s);
@@ -63,6 +63,7 @@ export function restoreLog(saved) {
     .filter((e) => e && typeof e.text === "string")
     .map((e) => ({ t: new Date(e.t), kind: String(e.kind), text: e.text }));
   if (!old.length) return;
+  if (old[0].t < started) started = old[0].t; // the map's log began then
   entries.unshift(...old, { t: new Date(), kind: "app", text: "--- page reloaded; earlier entries restored ---" });
   if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
 }
@@ -70,5 +71,6 @@ export function restoreLog(saved) {
 /** Drop the entries (a new map), and with context: true the header too (tests). */
 export function clearLog({ context: all = true } = {}) {
   entries.length = 0;
+  started = new Date();
   if (all) for (const k of Object.keys(context)) delete context[k];
 }

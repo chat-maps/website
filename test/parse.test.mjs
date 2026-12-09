@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prepareCatalog, parseTagGuess } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer, syncCounter, applyActions } from "../js/core/spec.js";
-import { parseRequest, isUndo } from "../js/core/parse.js";
+import { parseRequest, isUndo, isStartOver } from "../js/core/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -116,6 +116,11 @@ test("small talk changes nothing; anything unknown isn't understood", () => {
   assert.equal(parseRequest(catalog, three(), "how do i export this?"), null);
   assert.equal(parseRequest(catalog, emptySpec(), "parcs et écoles"), null);
   assert.deepEqual(ops(parseRequest(catalog, three(), "i don't need the parks anymore")), ["remove L1"]);
+});
+
+test("isStartOver: reset and its kin (a new map, with its own chat and log), not removing some things", () => {
+  for (const t of ["reset", "Reset the map", "start over", "clear the map", "remove everything", "new map please"]) assert.ok(isStartOver(t), t);
+  for (const t of ["remove all layers", "reset the filters", "clear the parks", "remove the parks"]) assert.ok(!isStartOver(t), t);
 });
 
 test("isUndo recognises asking to undo, not other uses of the words", () => {

@@ -159,6 +159,9 @@ export const isAllOfThem = (text) => /^(?:(?:add|show|remove|delete|pick|choose|
 const CLEAR_ALL = /^(?:please\s+)?(?:(?:reset|clear|wipe)(?:\s+(?:the|this))?(?:\s+(?:map|all|everything))?|start\s+(?:over|again|fresh|from\s+scratch)|(?:a\s+)?(?:new|blank|empty|fresh|clean)\s+(?:map|slate)|(?:remove|delete|clear|drop|get\s+rid\s+of)\s+(?:everything|all(?:\s+the)?(?:\s+things)?))(?:\s+please)?[\s.!]*$/i;
 const CLEAR_LAYERS = /^(?:please\s+)?(?:remove|delete|clear|drop|hide|get\s+rid\s+of)\s+(?:all\s+(?:of\s+)?(?:the\s+)?|every\s+)layers?(?:\s+please)?[\s.!]*$/i;
 
+/** Does the message ask to start over ("reset", "start over", "clear the map")? */
+export const isStartOver = (text) => CLEAR_ALL.test(String(text).trim());
+
 export function parseRequest(catalog, spec, text, places = []) {
   const said = String(text).trim();
   if (CLEAR_ALL.test(said)) return { area: [], actions: [{ op: "clear", pins: true }] };
