@@ -87,6 +87,15 @@
 //   breakdown     the panel says how many of each ("11 base · 22 mid-mountain"); breakdownWhy
 //   counts        "majority": a thing in pieces takes its pieces' commonest
 //                 value by length, the missing value counting only alone
+//   fact          its value is the first fact under a thing's name in the
+//                 layer's panel ("Pizza, Italian · 12 King St")
+//
+// A field with classes "fit" reads a tag's text with value(props); its
+// classes aren't fixed: fitFields makes one for each of the `top` (8)
+// commonest values drawn ("Italian", "Pizza"), then "other", then the
+// missing value "none" ("no cuisine given").
+//   multiple      the text is a ;-list ("pizza;italian"): a thing counts
+//                 in each of its values' classes in breakdowns
 //
 // A number field (type: "number") has a number per feature, kept by enrich
 // or read by value(props); null where there is none. Its classes aren't
@@ -104,14 +113,16 @@
 
 import transit from "./transit/index.js";
 import { heatTop, pointOf } from "../core/heat.js";
+import { humanize } from "../core/featureinfo.js";
 import pistes from "./pistes/index.js";
 import lifts from "./lifts/index.js";
 import census from "./census/index.js";
 import sheet from "./sheet/index.js";
 import file from "./file/index.js";
+import poi from "./poi/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
@@ -175,12 +186,44 @@ function numberClasses(f, values) {
   return { classes: [...classes, NO_DATA], breaks, missing: NO_DATA.value };
 }
 
+// ---- fitted fields (classes: "fit") ----
+
+const isFitField = (f) => !!f?.fit;
+/** A field's values in a feature's text: a ;-list's items where the field says so. */
+export const splitValues = (field, v) => (v === undefined || v === null || v === "" ? [] : field.multiple ? String(v).split(";").map((x) => x.trim()).filter(Boolean) : [String(v)]);
+
+// A fitted field's classes for these texts: the commonest values, "other", then none.
+function fitClasses(f, texts) {
+  const n = new Map();
+  for (const t of texts) for (const v of new Set(splitValues(f, t))) n.set(v, (n.get(v) || 0) + 1);
+  const ranked = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
+  const top = ranked.slice(0, f.top || 8);
+  const classes = top.map((v) => ({ value: v, label: humanize(v) }));
+  if (ranked.length > top.length) classes.push({ value: "other", label: "other" });
+  classes.push({ value: "none", label: `no ${f.label} given` });
+  return { classes, missing: "none" };
+}
+
 /**
- * The fields, with number fields' classes worked out from these features
- * (those drawn: in the area, not hidden). Other fields are as they were.
+ * A fitted or multiple field's classes for a feature, in its classes' order:
+ * each of its values that has a class, "other" for those that don't, or
+ * the missing class. Other fields: their one class, if any.
+ */
+export function classesOf(field, props) {
+  if (!isFitField(field)) { const c = classOf(field, props); return c ? [c] : []; }
+  const vs = splitValues(field, props?.[field.prop]);
+  const out = new Set(vs.map((v) => field.classes.find((c) => c.value === v) || field.classes.find((c) => c.value === "other")).filter(Boolean));
+  if (!out.size) { const none = field.classes.find((c) => c.value === field.missing); if (none) out.add(none); }
+  return field.classes.filter((c) => out.has(c));
+}
+
+/**
+ * The fields, with number fields' and fitted fields' classes worked out
+ * from these features (those drawn: in the area, not hidden). Other fields
+ * are as they were.
  */
 export function fitFields(fields, features) {
-  if (!fields?.some(isNumberField)) return fields;
+  if (!fields?.some((f) => isNumberField(f) || isFitField(f))) return fields;
   const drawn = features.filter((f) => !f.properties?._outside && !f.properties?._hidden);
   // A field a heatmap may be weighted by (heat: { label }): the density for its top colour, from the points drawn (js/core/heat.js).
   const top = (f) => {
@@ -191,7 +234,8 @@ export function fitFields(fields, features) {
     });
     return pts.length ? { top: heatTop(pts) } : {};
   };
-  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])), ...(f.heat ? top(f) : {}) } : f));
+  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])), ...(f.heat ? top(f) : {}) }
+    : isFitField(f) ? { ...f, ...fitClasses(f, drawn.map((x) => x.properties[f.prop])) } : f));
 }
 
 /** A number field's value as text for a popup ("no data" for none); null for other fields. */
@@ -204,8 +248,10 @@ export function numberShown(field, v) {
 function fieldsOf(p, ctx = {}) {
   const fs = typeof p.fields === "function" ? p.fields(ctx) : p.fields;
   return Object.entries(fs || {}).map(([name, d]) => {
-    const classes = typeof d.classes === "function" ? d.classes(ctx) : d.classes || null;
-    const f = { ...d, classes, key: `${p.id}.${name}`, prop: prop(`${p.id}.${name}`), plugin: p.id, name };
+    // Fitted classes: none until fitFields sees what's drawn.
+    const fit = d.classes === "fit";
+    const classes = fit ? [] : typeof d.classes === "function" ? d.classes(ctx) : d.classes || null;
+    const f = { ...d, classes, ...(fit ? { fit, missing: "none" } : {}), key: `${p.id}.${name}`, prop: prop(`${p.id}.${name}`), plugin: p.id, name };
     // A number field's value as text for popups: shown(v), "no data" for none.
     if (isNumberField(f)) f.shown = (v) => numberShown(f, v);
     return f;
@@ -310,12 +356,13 @@ export async function enrichLayer(features, layer, ctx) {
     Object.assign(stats, r.stats || {});
     if (r.later) later.push(r.later.then((m) => [p.id, m]));
   }
-  // Number fields read from the feature's own properties: kept like enrich's.
+  // Number and fitted fields read from the feature's own properties: kept like enrich's.
   for (const p of ps) for (const f of fieldsOf(p, { bbox: ctx.bbox, layer })) {
-    if (!isNumberField(f) || !f.value) continue;
+    if (!(isNumberField(f) || isFitField(f)) || !f.value) continue;
     for (const x of features) {
       const v = f.value(x.properties);
-      if (Number.isFinite(v)) x.properties[f.prop] = v; else delete x.properties[f.prop];
+      if (isNumberField(f) ? Number.isFinite(v) : typeof v === "string" && v.trim()) x.properties[f.prop] = isNumberField(f) ? v : v.trim();
+      else delete x.properties[f.prop];
     }
   }
   // Names and joins: kept as _name and _join (js/core/labels.js, js/core/joined.js).
@@ -371,6 +418,8 @@ export function classOf(field, props) {
     const i = field.breaks.findIndex((top) => v <= top);
     return field.classes[i < 0 ? field.breaks.length - 1 : i] || null;
   }
+  // Fitted: its first value's class (js/core/layerbar.js counts each, classesOf).
+  if (isFitField(field)) return classesOf(field, props)[0] || null;
   if (v === undefined) v = field.missing;
   return field.classes.find((c) => c.value === v) || null;
 }

@@ -6,7 +6,8 @@
 
 import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
 import { titleOf, summarize } from "./featureinfo.js";
-import { fieldByKey, classOf } from "../plugins/index.js";
+import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
+import { humanize } from "./featureinfo.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");
@@ -14,8 +15,16 @@ const isArea = (f) => /Polygon/.test(f.geometry?.type || "");
 const groupsOf = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
 const stripTags = (html) => html.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
-// The facts worth a line under a row's name, the first two it has.
+// The facts worth a line under a row's name, the first two it has: plugins'
+// fields marked `fact` (a restaurant's cuisine) first, then these.
 const FACTS = ["route", "every", "address", "hours", "website", "phone", "capacity", "duration", "operator"];
+// A field's value as a fact: a ;-list's items in words ("Pizza, Italian").
+const factOf = (f, p) => {
+  const v = f.value ? f.value(p) : p[f.prop];
+  return f.fit ? splitValues(f, v).map(humanize).join(", ") : v === undefined || v === null ? "" : String(v);
+};
+// Whether a thing's value(s) for a field include this class value.
+const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
 
 /**
  * What a layer holds, for its panel.
@@ -56,15 +65,19 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
     const area = sumBy(uniqueWays(fs.filter(isArea)), (f) => f.properties._area || 0);
     const rows = summarize(p, { catalog, fields }).rows;
-    const facts = FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).slice(0, 2).map((r) => stripTags(r[1]));
+    const facts = [...fields.filter((f) => f.fact).map((f) => factOf(f, p)), ...FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))].filter(Boolean).slice(0, 2);
     const category = categoryOf(fs, colorField);
     // Each field's value for it: its representative's, else any piece's.
     const values = {};
     for (const f of classFields) {
-      const c = f.counts === "majority" ? majority(fs, f) : classOf(f, (fs.find((x) => x.properties[f.prop] !== undefined) || rep).properties);
+      const props = (fs.find((x) => x.properties[f.prop] !== undefined) || rep).properties;
+      // A fitted field (js/plugins/index.js): its values as tagged, all of a ;-list's.
+      if (f.fit) { values[f.key] = splitValues(f, props[f.prop]); continue; }
+      if (f.multiple) { values[f.key] = classesOf(f, props).map((c) => c.value); continue; }
+      const c = f.counts === "majority" ? majority(fs, f) : classOf(f, props);
       if (c) values[f.key] = c.value;
     }
-    const badges = classFields.map((f) => f.classes.find((c) => c.badge && c.value === values[f.key])).filter(Boolean).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
+    const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
     items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
@@ -80,13 +93,27 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
   // How many of each, for fields that say so (base lifts: js/plugins/lifts/index.js).
   const breakdowns = classFields.filter((f) => f.breakdown && f !== colorField).map((f) => {
-    const counts = f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => i.values[f.key] === c.value).length }));
+    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length }));
     return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };
   }).filter((b) => b.counts.some((c) => c.n));
   return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns };
 }
 
 const sumBy = (xs, fn) => xs.reduce((m, x) => m + fn(x), 0);
+
+// A fitted field's breakdown over the things listed (not every feature drawn:
+// most pitches have no name, and their sports aren't the named ones'): its
+// commonest values, then "other" and none. A thing counts in each of its values.
+function fitCounts(f, items) {
+  const n = new Map();
+  for (const i of items) for (const v of new Set(i.values[f.key] || [])) n.set(v, (n.get(v) || 0) + 1);
+  const ranked = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const top = ranked.slice(0, f.top || 8);
+  const shown = new Set(top.map(([v]) => v));
+  const other = items.filter((i) => (i.values[f.key] || []).some((v) => !shown.has(v))).length;
+  const none = items.filter((i) => !(i.values[f.key] || []).length).length;
+  return [...top.map(([v, c]) => ({ label: humanize(v), n: c })), ...(other ? [{ label: "other", n: other }] : []), ...(none ? [{ label: `no ${f.label} given`, n: none }] : [])];
+}
 const rank = (order, id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
 // A way's parts (cut at the area's outline) carry its whole length: once each.
 function uniqueWays(fs) {
@@ -154,7 +181,8 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
   }[by];
   const field = !cmp && String(by).startsWith("field:") ? fields.find((f) => f.key === by.slice(6)) : null;
-  const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), a.values?.[field.key]) - rank(field.classes.map((c) => c.value), b.values?.[field.key]) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), first(a.values?.[field.key])) - rank(field.classes.map((c) => c.value), first(b.values?.[field.key])) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
   return [...items].sort(cmp || byField || name);
 }
 
