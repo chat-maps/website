@@ -25,19 +25,9 @@ export const DOC_VERSION = 2;
 // UPGRADES[n] turns a version-n document into version n + 1.
 const UPGRADES = {
   // 2: colours from plugins' fields (js/plugins/): style.colorBy names the
-  // field, for routes shaded by frequency and ski runs by difficulty (which
-  // were "route colours", like routes in their OSM colours).
-  1: (doc) => ({
-    ...doc,
-    v: 2,
-    layers: (Array.isArray(doc.layers) ? doc.layers : []).map((l) => {
-      if (!isObj(l) || !isObj(l.style)) return l;
-      const { byFrequency, ...style } = l.style;
-      if (byFrequency === true) Object.assign(style, { colorBy: "transit.freq", routeColors: false });
-      else if (style.routeColors === true && isObj(l.tags) && l.tags["piste:type"] !== undefined) Object.assign(style, { colorBy: "pistes.difficulty", routeColors: false });
-      return { ...l, style };
-    }),
-  }),
+  // field. Version 1's frequency shading and difficulty colours aren't carried
+  // over (only the app's author had such maps): they open without them.
+  1: (doc) => ({ ...doc, v: 2 }),
 };
 
 const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", arrows: false, outline: true };

@@ -38,7 +38,7 @@ test("v1: what the Victoria map keeps", () => {
   assert.equal(spec.titleSet, true);
   const [buses, groceries, mcd] = spec.layers;
   assert.equal(buses.types, "rel");
-  assert.equal(buses.style.colorBy, "transit.freq"); // was byFrequency (v1)
+  assert.equal(buses.style.colorBy, ""); // (v1's byFrequency isn't carried over)
   assert.equal(buses.style.byFrequency, undefined);
   assert.deepEqual(groceries.tags.shop, ["supermarket", "greengrocer"]);
   assert.equal(groceries.style.labelSize, 17);
@@ -49,16 +49,14 @@ test("v1: what the Victoria map keeps", () => {
   assert.deepEqual(spec.pins.map((p) => [p.label, p.note.split("\n")[0]]), [["1234 Fort Street", "$899k, 3 bed"], ["", ""]]);
 });
 
-test("v1 → v2: routes shaded by frequency and ski runs in difficulty colours are coloured by plugins' fields", () => {
+test("v1 → v2: maps open; v1's frequency shading and difficulty colours aren't carried over", () => {
   const spec = fromDoc({ v: 1, layers: [
     { id: "L1", tags: { type: "route", route: "bus" }, style: { byFrequency: true } },
     { id: "L2", tags: { "piste:type": "downhill" }, style: { routeColors: true } },
     { id: "L3", tags: { type: "route", route: "bus" }, style: { routeColors: true } }, // OSM's route colours stay
-    { id: "L4", tags: { "piste:type": "downhill" }, style: { color: "#dc2626" } }, // one colour stays
   ] });
-  assert.deepEqual(spec.layers.map((l) => [l.style.colorBy, l.style.routeColors]), [["transit.freq", false], ["pistes.difficulty", false], ["", true], ["", false]]);
+  assert.deepEqual(spec.layers.map((l) => [l.style.colorBy, l.style.routeColors]), [["", false], ["", true], ["", true]]);
   assert.equal(toDoc(spec).v, 2);
-  assert.deepEqual(toDoc(spec).layers.map((l) => l.style.colorBy), ["transit.freq", "pistes.difficulty", undefined, undefined]);
   // A field no plugin has (from a later app, or a typo) isn't kept.
   assert.equal(fromDoc({ v: 2, layers: [{ id: "L1", tags: { amenity: "cafe" }, style: { colorBy: "nope.nothing" } }] }).layers[0].style.colorBy, "");
 });
