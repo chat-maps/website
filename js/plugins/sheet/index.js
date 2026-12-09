@@ -13,7 +13,7 @@
 // A layer's source: { plugin: "sheet", id: the sheet's id, gid?: its tab }.
 
 import { readXlsx } from "../../core/xlsx.js";
-import { listingAddress, addressMatches, houseNumbers } from "../../core/pins.js";
+import { listingAddress, addressMatches, houseNumbers, numbersOf } from "../../core/pins.js";
 import { esc } from "../../core/featureinfo.js";
 
 // ---- the sheet ----
@@ -226,7 +226,9 @@ export function placeRows(table, found = [], src = "") {
     else {
       const a = listingAddress(address);
       if (!a) { missed.push({ row, address, why: address ? "not an address" : "no address" }); continue; }
-      const m = addressMatches(byNumber.get(a.number) || [], a);
+      // Its number, else the same with or without a unit's letter ("B 1143" as 1143B).
+      let m = [];
+      for (const n of numbersOf(a)) if ((m = addressMatches(byNumber.get(n) || [], { ...a, number: n })).length) break;
       if (m.length !== 1) { missed.push({ row, address, why: m.length ? `${m.length} places match: ${m.map((x) => x.label).join("; ")}` : "not found in the map's area" }); continue; }
       at = [m[0].lng, m[0].lat];
     }
@@ -256,7 +258,7 @@ export default {
   async features({ bbox, layer, signal, addresses }) {
     const { table } = await loadSheet(layer.source, { signal });
     // Addresses to look up: those of rows without coordinates of their own.
-    const numbers = [...new Set(table.records.filter((x) => !coordsOf(table, x.cells)).map((x) => listingAddress(text(x.cells[table.address]))?.number).filter(Boolean))];
+    const numbers = [...new Set(table.records.filter((x) => !coordsOf(table, x.cells)).flatMap((x) => { const a = listingAddress(text(x.cells[table.address])); return a ? numbersOf(a) : []; }))];
     const found = numbers.length && addresses ? await addresses(bbox, numbers) : [];
     const { features, missed } = placeRows(table, found, keyOf(layer.source));
     placed.set(keyOf(layer.source), { total: table.records.length, found: features.length, missed, skipped: table.skipped });
