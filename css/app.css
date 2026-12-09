@@ -266,10 +266,12 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-break { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 2px 8px; font-size: 12px; align-items: center; }
 .lb-break .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .lb-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.lb-tools { display: flex; gap: 8px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.lb-tools label { white-space: nowrap; display: flex; align-items: center; gap: 3px; }
-.lb-tools input[type=search] { flex: 1; min-width: 0; padding: 3px 6px; font-size: 12px; }
-.lb-tools select { font-size: 12px; }
+.lb-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.lb-tools label { white-space: nowrap; display: flex; align-items: center; gap: 3px; min-width: 0; }
+/* The filter gets a line of its own; "in view" and the sort share the next. */
+.lb-tools input[type=search] { flex: 1 1 100%; min-width: 0; padding: 5px 8px; font-size: 13px; }
+.lb-tools label:last-child { margin-left: auto; }
+.lb-tools select { font-size: 12px; max-width: 150px; }
 .lb-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 .lb-list li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
 .lb-list li:hover { background: #eef3fb; }
