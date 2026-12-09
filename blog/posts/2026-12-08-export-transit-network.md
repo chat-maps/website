@@ -1,5 +1,5 @@
 ---
-title: "Use case: export transit network"
+title: "Use case: export transit network as GeoJSON"
 date: 2026-12-08
 description: "A motivating example: make exporting GIS layers more user friendly."
 ---

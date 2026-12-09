@@ -8,7 +8,7 @@
   <updated>2026-12-08T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
   <entry>
-    <title>Use case: export transit network</title>
+    <title>Use case: export transit network as GeoJSON</title>
     <link href="https://maps.cldellow.com/blog/export-transit-network" />
     <id>https://maps.cldellow.com/blog/export-transit-network</id>
     <updated>2026-12-08T00:00:00Z</updated>
