@@ -100,7 +100,7 @@ r1278749	Oum El Bouaghi	3	ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.154,35.422,7.86
 r1279811	Ouargla	3	ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.997,28.498,9.474,32.615	13	0
 r13006384	Ouro Sogui	9	Région de Matam, Sénégal	-13.345,15.588,-13.307,15.621	10	8
 r13009559	Oussouye	9	Région de Ziguinchor, Sénégal	-16.561,12.479,-16.53,12.499	11	0
-r13266179	Oujé-Bougoumou (Land)	10	Québec, Canada	-74.911,49.891,-74.607,50.043	11	0
+r13266179	Oujé-Bougoumou (Land)	10	Québec, Canada	-74.911,49.891,-74.607,50.043	11	5
 r1327442	Oudekapelle	11	Vlaanderen, België / Belgique / Belgien	2.786,51.007,2.851,51.034	8	4
 r1340125	Ouvans	10	Bourgogne-Franche-Comté, France	6.448,47.268,6.529,47.285	10	3
 r134384	Ouches	10	Auvergne-Rhône-Alpes, France	3.96,45.994,4.024,46.028	11	6
@@ -155,7 +155,7 @@ r1617605	Ouled Sabor	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.468,36.1
 r161931	Oudendijk	10	Noord-Holland, Nederland	4.949,52.595,5.008,52.615	10	5
 r1620801	Oued El Bared	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.341,36.459,5.471,36.538	10	6
 r162193	Oudega	10	Fryslân, Nederland	5.49,52.892,5.541,52.927	9	4
-r162194	Oudemirdum	10	Fryslân, Nederland	5.48,52.78,5.594,52.877	11	0
+r162194	Oudemirdum	10	Fryslân, Nederland	5.48,52.78,5.594,52.877	11	6
 r1625325	Ouled Addouane	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.405,36.305,5.516,36.364	9	7
 r16260987	Oumulun Subdistrict	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.062,43.862,120.105,43.888	0	0
 r164167	Ousse-Suzan	10	Nouvelle-Aquitaine, France	-0.802,43.926,-0.702,43.973	10	4
@@ -166,7 +166,7 @@ r165336	Ouzouer-sur-Trézée	10	Centre-Val de Loire, France	2.743,47.621,2.885,4
 r1663800	Ouanary	4	Guyane française, France	-52.012,3.974,-51.642,4.447	11	4
 r167654	Ousse	10	Nouvelle-Aquitaine, France	-0.281,43.258,-0.254,43.295	11	6
 r16770737	Ouzinkie	10	Alaska, United States	-152.522,57.899,-152.426,57.941	12	4
-r1685088	Oulens-sous-Echallens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.556,46.631,6.588,46.662	10	0
+r1685088	Oulens-sous-Echallens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.556,46.631,6.588,46.662	10	5
 r1685089	Oulens-sur-Lucens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.801,46.697,6.828,46.717	9	3
 r168519	Ouhans	10	Bourgogne-Franche-Comté, France	6.251,46.986,6.377,47.02	11	5
 r16915379	Oullins-Pierre-Bénite	6	Auvergne-Rhône-Alpes, France	4.778,45.692,4.844,45.725	12	9
@@ -258,7 +258,7 @@ r2641147	Outwood	10	England, United Kingdom	-0.141,51.181,-0.085,51.219	12	0
 r2647557	Oudega	10	Fryslân, Nederland	5.882,53.094,6.018,53.148	10	6
 r2648233	Oued Djemaa	6	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.241,35.942,2.462,36.14	9	7
 r2651746	Outtrim	10	Victoria, Australia	145.731,-38.578,145.829,-38.486	9	0
-r2659353	Oudega	10	Fryslân, Nederland	5.525,52.971,5.589,53.006	11	0
+r2659353	Oudega	10	Fryslân, Nederland	5.525,52.971,5.589,53.006	11	5
 r2668761	Ouve-Wirquin	10	Hauts-de-France, France	2.121,50.64,2.164,50.668	10	5
 r2672036	Oued Endja District	4	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.072,36.296,6.232,36.523	0	0
 r2676084	Oudemolen	10	Drenthe, Nederland	6.619,53.04,6.654,53.058	9	3
@@ -428,7 +428,7 @@ r3080287	Ouaguenoun	6	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, �
 r3094491	Outremécourt	10	Grand Est, France	5.665,48.2,5.724,48.234	9	3
 r3106500	Ouaddaï	3	Tchad تشاد	20.056,12.613,22.291,14.417	12	11
 r310825	Oudebildtzijl	10	Fryslân, Nederland	5.68,53.287,5.749,53.337	10	5
-r310858	Oud Zuilen	10	Utrecht, Nederland	5.059,52.125,5.085,52.137	10	0
+r310858	Oud Zuilen	10	Utrecht, Nederland	5.059,52.125,5.085,52.137	10	5
 r3112546	Ouyen	9	Victoria, Australia	141.998,-35.28,142.54,-34.828	12	6
 r314853	Ouro Preto	9	Minas Gerais, Brasil	-43.932,-20.632,-43.403,-20.161	15	9
 r314864	Ouro Verde de Minas	10	Minas Gerais, Brasil	-41.378,-18.114,-41.217,-17.95	10	7
@@ -438,7 +438,7 @@ r3190468	Oudincourt	10	Grand Est, France	5.055,48.208,5.117,48.245	10	4
 r3219489	Ouallam	4	Tillabéri, Niger	1.499,13.839,3.065,15.347	10	11
 r3248309	Outrebois	10	Hauts-de-France, France	2.22,50.151,2.274,50.192	10	4
 r325854	Ouro Preto do Oeste	9	Rondônia, Brasil	-62.525,-10.899,-61.828,-10.117	11	9
-r3289417	Ouhai District	8	浙江省, 中国	120.326,27.852,120.751,28.104	11	0
+r3289417	Ouhai District	8	浙江省, 中国	120.326,27.852,120.751,28.104	11	11
 r3337260	Ouroux-sous-le-Bois-Sainte-Marie	10	Bourgogne-Franche-Comté, France	4.293,46.348,4.326,46.38	9	3
 r334618	Ouvidor	10	Goiás, Brasil	-47.879,-18.315,-47.601,-18.118	11	7
 r334624	Ouro Verde de Goiás	10	Goiás, Brasil	-49.311,-16.347,-49.143,-16.144	10	7

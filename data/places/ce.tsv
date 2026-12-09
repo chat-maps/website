@@ -231,7 +231,7 @@ r124854	Cerro Gordo	10	Illinois, United States	-88.745,39.88,-88.726,39.898	11	6
 r12492123	Ceyuan	9	湖南省, 中国	113.861,26.29,114.044,26.443	7	0
 r1249250	Ceyhan	8	Adana, Türkiye	35.572,36.841,36.099,37.276	13	10
 r1250601	Cërrik	9	Qarku i Elbasanit, Shqipëria	19.944,41.008,20.004,41.049	11	7
-r1250965	Çeltik	9	Konya, Türkiye	31.59,38.854,32.129,39.147	11	0
+r1250965	Çeltik	9	Konya, Türkiye	31.59,38.854,32.129,39.147	11	7
 r1251085	Çelebi	9	Kırıkkale, Türkiye	33.383,39.397,33.609,39.573	10	0
 r1252306	Çepan	10	Qarku i Beratit, Shqipëria	20.205,40.341,20.387,40.461	9	5
 r1252579	Çërravë	6	Qarku i Korçës, Shqipëria	20.681,40.804,20.852,40.916	9	7
@@ -487,7 +487,7 @@ r1658166	Central Serbia	3	Србија	19.103,42.232,23.006,45.097	13	13
 r1661034	Cetireni	10	Ungheni, Moldova	27.851,47.169,27.992,47.233	9	0
 r1663084	Cérilly	10	Bourgogne-Franche-Comté, France	3.594,48.163,3.651,48.192	10	3
 r16635851	Cetore (naselje)	6	Izola / Isola, Slovenija	13.642,45.494,13.668,45.509	0	0
-r1665601	Çermik	9	Diyarbakır, Türkiye	39.132,37.85,39.66,38.226	12	0
+r1665601	Çermik	9	Diyarbakır, Türkiye	39.132,37.85,39.66,38.226	12	8
 r16666509	Čežarji (naselje)	6	Koper / Capodistria, Slovenija	13.797,45.53,13.814,45.544	0	0
 r16683166	Cetime	11	Cundinamarca, Colombia	-74.11,4.814,-74.097,4.822	0	0
 r167069	Céré-la-Ronde	10	Centre-Val de Loire, France	1.111,47.216,1.243,47.294	11	5
@@ -496,7 +496,7 @@ r16713905	Celejów	10	Woj Mazowieckie, Polska	21.338,51.849,21.396,51.878	8	0
 r16731386	Čenkovo	6	Osječko-baranjska županija, Hrvatska	18.067,45.309,18.123,45.363	0	0
 r16739236	Central Sakwa ward	6	Siaya, Kenya	34.09,-0.245,34.218,-0.109	0	0
 r1675667	Cerklje na Gorenjskem	3	Slovenija	14.439,46.2,14.574,46.31	11	0
-r1675836	Cerkno	9	Slovenija	13.884,46.056,14.074,46.193	11	0
+r1675836	Cerkno	9	Slovenija	13.884,46.056,14.074,46.193	11	6
 r16759909	Cepki (naselje)	6	Koper / Capodistria, Slovenija	13.831,45.542,13.849,45.556	0	0
 r1676306	Celje	3	Slovenija	15.209,46.189,15.353,46.321	11	0
 r1676358	Cerkvenjak	3	Slovenija	15.903,46.531,15.981,46.589	10	0
@@ -504,17 +504,17 @@ r16768699	Central George Town	6	Pulau Pinang, Malaysia	100.283,5.362,100.347,5.4
 r16806958	Černuliškės	10	Vilniaus apskritis, Lietuva	25.662,54.691,25.681,54.701	5	2
 r1681541	Cerknica	3	Slovenija	14.252,45.703,14.509,45.894	11	0
 r168228	Cescau	10	Nouvelle-Aquitaine, France	-0.536,43.395,-0.475,43.433	10	5
-r168260	Cerrillos	10	Región Metropolitana de Santiago, Chile	-70.74,-33.531,-70.685,-33.473	12	0
+r168260	Cerrillos	10	Región Metropolitana de Santiago, Chile	-70.74,-33.531,-70.685,-33.473	12	6
 r168271	Cerro Navia	6	Región Metropolitana de Santiago, Chile	-70.782,-33.439,-70.716,-33.412	12	0
 r16827893	Central Ethiopia Regional State	3	Ethiopia	37.332,7.058,38.717,8.459	13	0
-r1683284	Cerniat (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.133,46.625,7.26,46.71	10	0
-r1684062	Celerina/Schlarigna	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.784,46.47,9.9,46.536	13	0
+r1683284	Cerniat (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.133,46.625,7.26,46.71	10	5
+r1684062	Celerina/Schlarigna	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.784,46.47,9.9,46.536	13	6
 r1684655	Centovalli	5	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.57,46.121,8.721,46.189	12	0
-r1684656	Cerentino	11	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.501,46.278,8.575,46.343	10	0
-r1684658	Cevio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.457,46.276,8.681,46.474	12	0
-r1684880	Cerniaz (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.887,46.721,6.911,46.738	9	0
+r1684656	Cerentino	11	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.501,46.278,8.575,46.343	10	3
+r1684658	Cevio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.457,46.276,8.681,46.474	12	6
+r1684880	Cerniaz (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.887,46.721,6.911,46.738	9	3
 r1685461	Cernier	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.879,47.049,6.918,47.105	11	6
-r1685478	Céligny	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.167,46.33,6.241,46.365	13	0
+r1685478	Céligny	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.167,46.33,6.241,46.365	13	5
 r16862537	Cedar Creek	6	Indiana, United States	-87.431,41.162,-87.333,41.348	5	0
 r16862540	Center	6	Indiana, United States	-87.431,41.347,-87.297,41.435	9	0
 r168633	Celle-Lévescault	6	Nouvelle-Aquitaine, France	0.124,46.362,0.224,46.451	11	6
@@ -534,9 +534,9 @@ r1734893	Cerisy	10	Hauts-de-France, France	2.595,49.877,2.65,49.915	11	5
 r17418398	Centro Poblado Santa Rosa	6	Cundinamarca, Colombia	-73.399,4.808,-73.396,4.812	0	0
 r17418704	Centro Poblado laguna Azul	6	Cundinamarca, Colombia	-73.46,4.81,-73.458,4.812	0	0
 r174456	Cedarhurst	9	New York, United States	-73.737,40.617,-73.717,40.634	12	7
-r1744648	Čelkova Lehota	10	Trenčiansky kraj, Slovensko	18.511,48.989,18.534,49.026	9	0
+r1744648	Čelkova Lehota	10	Trenčiansky kraj, Slovensko	18.511,48.989,18.534,49.026	9	4
 r174487	Centre Island	11	New York, United States	-73.534,40.885,-73.508,40.918	12	5
-r1747579	Ceylanpınar	9	Şanlıurfa, Türkiye	39.464,36.701,40.238,37.165	12	0
+r1747579	Ceylanpınar	9	Şanlıurfa, Türkiye	39.464,36.701,40.238,37.165	12	9
 r174941	Celoron	10	New York, United States	-79.288,42.1,-79.266,42.112	11	6
 r17495297	Čekonys	10	Vilniaus apskritis, Lietuva	25.172,54.911,25.198,54.922	6	2
 r17496722	Čekonys	10	Utenos apskritis, Lietuva	25.181,55.561,25.269,55.593	6	4
@@ -544,7 +544,7 @@ r1759349	Céreste-en-Luberon	10	Provence-Alpes-Côte d'Azur, France	5.544,43.817
 r176018	Central Square	10	New York, United States	-76.16,43.272,-76.125,43.304	11	6
 r17615110	Celina	9	Texas, United States	-96.894,33.252,-96.714,33.405	14	8
 r1766642	Cézac	10	Nouvelle-Aquitaine, France	-0.478,45.057,-0.354,45.109	11	6
-r1771126	Çerkezköy	9	Tekirdağ, Türkiye	27.891,41.187,28.085,41.338	14	0
+r1771126	Çerkezköy	9	Tekirdağ, Türkiye	27.891,41.187,28.085,41.338	14	10
 r17726707	Cengkawakrejo	10	Jawa Tengah, Indonesia	109.993,-7.782,110.024,-7.766	7	0
 r177428	Cedar Point	10	North Carolina, United States	-77.113,34.673,-77.067,34.712	11	6
 r17757977	Cepedak	10	Jawa Tengah, Indonesia	109.868,-7.578,109.925,-7.544	7	0
@@ -553,7 +553,7 @@ r17855395	Cegielnik	10	Woj Kujawsko-Pomorskie, Polska	18.459,53.058,18.509,53.08
 r17864059	Cengang	9	浙江省, 中国	121.824,30.024,122.045,30.251	8	0
 r17888959	Cenu pagasts	6	Jelgavas novads, Latvija	23.681,56.623,24.02,56.752	9	7
 r179108	Cercivento	10	Friuli-Venezia Giulia, Italia	12.945,46.519,13.012,46.567	11	5
-r1791659	Červený Kameň	10	Trenčiansky kraj, Slovensko	18.107,49.069,18.198,49.145	11	0
+r1791659	Červený Kameň	10	Trenčiansky kraj, Slovensko	18.107,49.069,18.198,49.145	11	5
 r179171	Cervignano del Friuli	9	Friuli-Venezia Giulia, Italia	13.294,45.785,13.382,45.875	13	8
 r1792162	Cedar County	4	Iowa, United States	-91.367,41.597,-90.898,41.947	12	8
 r1792423	Celoux	10	Auvergne-Rhône-Alpes, France	3.231,45.12,3.288,45.155	10	3
@@ -578,7 +578,7 @@ r18251918	Cercle du Rif Nord دائرة الريف الشمالية	5	Oriental �
 r18251967	Cercle Driouch Sud دائرة الدريوش الجنوبية	5	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.662,34.559,-3.201,35.032	0	0
 r18255135	Cercle de Talsint دائرة	5	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.019,32.39,-2.563,33.197	7	0
 r182556	Celina	9	Ohio, United States	-84.598,40.527,-84.518,40.575	13	8
-r1825796	Çelikhan	9	Adıyaman, Türkiye	38.087,37.95,38.444,38.21	11	0
+r1825796	Çelikhan	9	Adıyaman, Türkiye	38.087,37.95,38.444,38.21	11	7
 r18257983	Cedar	6	Iowa, United States	-94.629,42.123,-94.513,42.21	7	0
 r18262035	Cercle de Jerada-Banlieue Nord دائرة أحواز جرادة الشمالية	5	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.134,34.177,-1.688,34.58	0	0
 r18270237	Cercle de Bni Ouriaghel Acharkia دائرة بني ورياغل	5	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.088,34.826,-3.803,35.204	0	0
@@ -752,7 +752,7 @@ r20383058	Center	6	Iowa, United States	-90.898,42.471,-90.78,42.558	8	0
 r20386005	Cedar	6	Iowa, United States	-93.024,43.213,-92.8,43.299	8	0
 r20395279	Çetli	10	Balkan welaýaty, Türkmenistan	54.735,37.521,54.744,37.527	0	5
 r20427316	Center	6	Nebraska, United States	-96.679,41.22,-96.564,41.307	8	0
-r2044151	Cenxi City	8	广西壮族自治区, 中国	110.719,22.611,111.371,23.209	11	0
+r2044151	Cenxi City	8	广西壮族自治区, 中国	110.719,22.611,111.371,23.209	11	10
 r20447401	Cepaka	10	Bali, Indonesia	115.133,-8.618,115.157,-8.592	8	0
 r20447678	Celuk	10	Bali, Indonesia	115.26,-8.607,115.282,-8.591	8	0
 r20447813	Cempaga	10	Bali, Indonesia	114.989,-8.235,115.027,-8.186	7	0
@@ -839,58 +839,58 @@ r21699097	Center Grove	6	Iowa, United States	-95.151,43.342,-95.032,43.431	8	0
 r21699109	Center	6	Iowa, United States	-93.617,43.342,-93.498,43.43	8	0
 r21699123	Center	6	Iowa, United States	-94.797,43.342,-94.679,43.431	8	0
 r21749681	Centro del Llano	11	Cundinamarca, Colombia	-73.828,5.288,-73.787,5.325	0	0
-r2187792	Čereňany	10	Trenčiansky kraj, Slovensko	18.46,48.593,18.61,48.66	10	0
+r2187792	Čereňany	10	Trenčiansky kraj, Slovensko	18.46,48.593,18.61,48.66	10	6
 r21888400	Celagen	10	Kepulauan Bangka Belitung, Indonesia	107.012,-2.875,107.017,-2.871	6	0
 r2190479	Central Equatoria	3	South Sudan	29.797,3.489,32.173,6.251	13	0
 r21917335	Cetinje	8	Prijestolnica Cetinje, Crna Gora / Црна Гора	18.886,42.377,18.939,42.406	0	8
 r2198369	Cervos	10	Vila Real, Portugal	-7.732,41.717,-7.636,41.791	8	4
 r2202595	Cerea	9	Veneto, Italia	11.146,45.083,11.276,45.238	12	8
-r2203823	Cerová	10	Trnavský kraj, Slovensko	17.345,48.554,17.449,48.612	10	0
-r2205344	Červeník	10	Trnavský kraj, Slovensko	17.735,48.443,17.789,48.488	10	0
-r2206736	Čenkovce	10	Trnavský kraj, Slovensko	17.414,48.073,17.493,48.114	10	0
-r2209668	Čeľadince	10	Nitriansky kraj, Slovensko	18.148,48.501,18.192,48.523	9	0
-r2209683	Čermany	10	Nitriansky kraj, Slovensko	18,48.454,18.069,48.49	10	0
-r2209911	Červený Hrádok	10	Nitriansky kraj, Slovensko	18.363,48.285,18.419,48.316	10	0
-r2210186	Čechynce	10	Nitriansky kraj, Slovensko	18.139,48.238,18.19,48.271	10	0
-r2210191	Čeľadice	10	Nitriansky kraj, Slovensko	18.214,48.287,18.269,48.34	10	0
+r2203823	Cerová	10	Trnavský kraj, Slovensko	17.345,48.554,17.449,48.612	10	6
+r2205344	Červeník	10	Trnavský kraj, Slovensko	17.735,48.443,17.789,48.488	10	6
+r2206736	Čenkovce	10	Trnavský kraj, Slovensko	17.414,48.073,17.493,48.114	10	6
+r2209668	Čeľadince	10	Nitriansky kraj, Slovensko	18.148,48.501,18.192,48.523	9	5
+r2209683	Čermany	10	Nitriansky kraj, Slovensko	18,48.454,18.069,48.49	10	5
+r2209911	Červený Hrádok	10	Nitriansky kraj, Slovensko	18.363,48.285,18.419,48.316	10	5
+r2210186	Čechynce	10	Nitriansky kraj, Slovensko	18.139,48.238,18.19,48.271	10	6
+r2210191	Čeľadice	10	Nitriansky kraj, Slovensko	18.214,48.287,18.269,48.34	10	5
 r2213818	Cérilly	10	Auvergne-Rhône-Alpes, France	2.729,46.58,2.888,46.672	12	6
-r2218524	Čechy	10	Nitriansky kraj, Slovensko	18.341,48.02,18.4,48.063	10	0
-r2218526	Černík	10	Nitriansky kraj, Slovensko	18.193,48.142,18.262,48.184	10	0
+r2218524	Čechy	10	Nitriansky kraj, Slovensko	18.341,48.02,18.4,48.063	10	4
+r2218526	Černík	10	Nitriansky kraj, Slovensko	18.193,48.142,18.262,48.184	10	6
 r2219641	Central Coast Regional District	4	British Columbia, Canada	-128.534,51.162,-125.345,53.305	11	0
 r2221051	Central Saanich	9	British Columbia, Canada	-123.485,48.55,-123.357,48.614	11	8
 r2222973	Central Tzoumerka Μunicipality	4	Ηπείρου, Ελλάς	21.006,39.237,21.406,39.54	11	7
 r224319	Cernay	10	Centre-Val de Loire, France	1.202,48.374,1.261,48.401	10	3
 r2264366	Cerovlje	4	Istarska županija, Hrvatska	13.933,45.234,14.121,45.356	11	6
-r2265333	Čerín	10	Banskobystrický kraj, Slovensko	19.225,48.649,19.283,48.695	10	0
-r2266207	Čekovce	10	Banskobystrický kraj, Slovensko	19.089,48.333,19.177,48.391	9	0
-r2266224	Cerovo	10	Banskobystrický kraj, Slovensko	19.122,48.218,19.224,48.29	10	0
-r2272529	Čelovce	10	Banskobystrický kraj, Slovensko	19.05,48.153,19.177,48.233	9	0
-r2272552	Čebovce	10	Banskobystrický kraj, Slovensko	19.209,48.152,19.254,48.259	10	0
-r2272582	Čeláre	10	Banskobystrický kraj, Slovensko	19.451,48.112,19.51,48.162	9	0
-r2272599	Červeňany	10	Banskobystrický kraj, Slovensko	19.352,48.364,19.408,48.398	9	0
-r2273699	České Brezovo	10	Banskobystrický kraj, Slovensko	19.74,48.452,19.843,48.553	10	0
-r2274811	Čerenčany	10	Banskobystrický kraj, Slovensko	19.977,48.393,20.015,48.426	10	0
-r2275495	Červený Kláštor	10	Prešovský kraj, Slovensko	20.383,49.383,20.433,49.406	13	0
+r2265333	Čerín	10	Banskobystrický kraj, Slovensko	19.225,48.649,19.283,48.695	10	5
+r2266207	Čekovce	10	Banskobystrický kraj, Slovensko	19.089,48.333,19.177,48.391	9	5
+r2266224	Cerovo	10	Banskobystrický kraj, Slovensko	19.122,48.218,19.224,48.29	10	5
+r2272529	Čelovce	10	Banskobystrický kraj, Slovensko	19.05,48.153,19.177,48.233	9	5
+r2272552	Čebovce	10	Banskobystrický kraj, Slovensko	19.209,48.152,19.254,48.259	10	6
+r2272582	Čeláre	10	Banskobystrický kraj, Slovensko	19.451,48.112,19.51,48.162	9	5
+r2272599	Červeňany	10	Banskobystrický kraj, Slovensko	19.352,48.364,19.408,48.398	9	3
+r2273699	České Brezovo	10	Banskobystrický kraj, Slovensko	19.74,48.452,19.843,48.553	10	5
+r2274811	Čerenčany	10	Banskobystrický kraj, Slovensko	19.977,48.393,20.015,48.426	10	5
+r2275495	Červený Kláštor	10	Prešovský kraj, Slovensko	20.383,49.383,20.433,49.406	13	4
 r2277120	Červenica pri Sabinove	10	Prešovský kraj, Slovensko	21.005,49.126,21.039,49.163	9	0
 r2277142	Červená Voda	10	Prešovský kraj, Slovensko	21.068,49.119,21.099,49.153	10	0
 r2312829	Cerritos	9	California, United States	-118.109,33.846,-118.029,33.888	14	9
-r2320210	Čelovce	10	Prešovský kraj, Slovensko	21.39,49.057,21.416,49.088	9	0
-r2320280	Červenica	10	Prešovský kraj, Slovensko	21.426,48.871,21.486,48.924	10	0
-r2321626	Cernina	10	Prešovský kraj, Slovensko	21.446,49.271,21.505,49.32	10	0
-r2321955	Čertižné	10	Prešovský kraj, Slovensko	21.788,49.331,21.858,49.392	10	0
-r2322615	Černina	10	Prešovský kraj, Slovensko	21.806,49.03,21.849,49.08	9	0
+r2320210	Čelovce	10	Prešovský kraj, Slovensko	21.39,49.057,21.416,49.088	9	4
+r2320280	Červenica	10	Prešovský kraj, Slovensko	21.426,48.871,21.486,48.924	10	5
+r2321626	Cernina	10	Prešovský kraj, Slovensko	21.446,49.271,21.505,49.32	10	5
+r2321955	Čertižné	10	Prešovský kraj, Slovensko	21.788,49.331,21.858,49.392	10	5
+r2322615	Černina	10	Prešovský kraj, Slovensko	21.806,49.03,21.849,49.08	9	4
 r23266	Céret	9	Occitanie, France	2.723,42.423,2.791,42.523	14	7
 r2376201	Ceglédi járás	4	Pest megye, Magyarország	19.492,47.007,20.113,47.322	10	0
 r2376679	Celldömölki járás	4	Vas megye, Magyarország	16.983,47.064,17.296,47.437	10	0
 r238074	Centralia	9	Washington, United States	-123.02,46.692,-122.924,46.757	13	8
-r2384688	Cestice	10	Košický kraj, Slovensko	21.068,48.548,21.126,48.614	10	0
-r2384706	Čečejovce	10	Košický kraj, Slovensko	21.032,48.556,21.095,48.632	10	0
-r2386256	Čeľovce	10	Košický kraj, Slovensko	21.585,48.583,21.679,48.619	10	0
-r2386302	Čerhov	10	Košický kraj, Slovensko	21.62,48.441,21.667,48.485	10	0
-r2386319	Černochov	10	Košický kraj, Slovensko	21.708,48.427,21.749,48.464	9	0
-r2386329	Cejkov	10	Košický kraj, Slovensko	21.709,48.431,21.82,48.484	10	0
+r2384688	Cestice	10	Košický kraj, Slovensko	21.068,48.548,21.126,48.614	10	5
+r2384706	Čečejovce	10	Košický kraj, Slovensko	21.032,48.556,21.095,48.632	10	6
+r2386256	Čeľovce	10	Košický kraj, Slovensko	21.585,48.583,21.679,48.619	10	5
+r2386302	Čerhov	10	Košický kraj, Slovensko	21.62,48.441,21.667,48.485	10	5
+r2386319	Černochov	10	Košický kraj, Slovensko	21.708,48.427,21.749,48.464	9	4
+r2386329	Cejkov	10	Košický kraj, Slovensko	21.709,48.431,21.82,48.484	10	6
 r238638	Ceredo	10	West Virginia, United States	-82.575,38.381,-82.525,38.407	11	6
-r2386610	Čečehov	10	Košický kraj, Slovensko	21.978,48.706,22.023,48.738	9	0
+r2386610	Čečehov	10	Košický kraj, Slovensko	21.978,48.706,22.023,48.738	9	5
 r238666	Cedar Grove	10	West Virginia, United States	-81.456,38.215,-81.42,38.228	10	5
 r2388357	Central Java	3	Indonesia	108.556,-8.211,111.691,-5.725	15	15
 r2388613	Central Kalimantan	3	Indonesia	110.735,-3.543,115.849,0.791	15	12
@@ -931,8 +931,8 @@ r275914	Cellé	10	Centre-Val de Loire, France	0.768,47.811,0.833,47.855	10	4
 r2764547	Cernon	10	Grand Est, France	4.301,48.802,4.384,48.859	10	4
 r2767883	Céret	5	Occitanie, France	2.319,42.333,3.178,42.669	11	0
 r2775531	Cegielnia-Kosewo	10	Woj Mazowieckie, Polska	20.658,52.466,20.678,52.475	8	0
-r2777832	Cengong	8	贵州省, 中国	108.337,27.159,109.032,27.527	10	0
-r2781284	Ceheng	8	贵州省, 中国	105.446,24.635,106.202,25.296	10	0
+r2777832	Cengong	8	贵州省, 中国	108.337,27.159,109.032,27.527	10	9
+r2781284	Ceheng	8	贵州省, 中国	105.446,24.635,106.202,25.296	10	9
 r2787563	Cette-Eygun	10	Nouvelle-Aquitaine, France	-0.611,42.92,-0.507,42.957	11	3
 r2801499	Cesset	10	Auvergne-Rhône-Alpes, France	3.169,46.28,3.229,46.318	10	5
 r2805972	Cerdanya	6	Catalunya, España	1.581,42.28,2.016,42.505	12	0
@@ -943,7 +943,7 @@ r2826329	Ceków-Kolonia	10	Woj Wielkopolskie, Polska	18.195,51.8,18.416,51.93	10
 r285664	Cellettes	10	Centre-Val de Loire, France	1.34,47.502,1.423,47.55	11	6
 r2862610	Centreville-Wareham-Trinity	4	Newfoundland and Labrador, Canada	-53.971,48.944,-53.823,49.035	0	6
 r2865520	Cézens	10	Auvergne-Rhône-Alpes, France	2.802,44.951,2.911,45.032	10	4
-r2870576	Cerrito	10	Entre Ríos, Argentina	-60.142,-31.612,-60.014,-31.506	10	0
+r2870576	Cerrito	10	Entre Ríos, Argentina	-60.142,-31.612,-60.014,-31.506	10	7
 r2876538	Ceriana	10	Liguria, Italia	7.726,43.848,7.814,43.916	12	6
 r2897230	Cersot	10	Bourgogne-Franche-Comté, France	4.612,46.692,4.657,46.722	10	4
 r2907348	Cedynia	9	Woj Zachodniopomorskie, Polska	14.123,52.79,14.319,52.989	9	7
@@ -1095,7 +1095,7 @@ r347812	Cespedosa de Tormes	10	Castilla y León, España	-5.633,40.507,-5.516,40
 r347813	Cerezal de Peñahorcada	10	Castilla y León, España	-6.686,41.104,-6.623,41.153	10	3
 r347814	Cerralbo	10	Castilla y León, España	-6.63,40.897,-6.534,40.999	10	4
 r348043	Cedillo de la Torre	10	Castilla y León, España	-3.667,41.406,-3.581,41.451	10	3
-r3486114	Cebil Redondo	9	Tucumán, Argentina	-65.361,-26.791,-65.25,-26.734	9	0
+r3486114	Cebil Redondo	9	Tucumán, Argentina	-65.361,-26.791,-65.25,-26.734	9	8
 r3595220	Celestynów	10	Woj Mazowieckie, Polska	21.686,51.36,21.703,51.372	7	0
 r362218	Central	9	Bahia, Brasil	-42.258,-11.261,-41.926,-11.022	11	8
 r3624953	Cerro Carmelo	11	Colonia, Uruguay	-58.232,-33.983,-58.227,-33.979	0	4
@@ -1793,7 +1793,7 @@ r7251066	Cecina	10	Централна Србија, Србија	21.842,43.179,2
 r7251344	Cekmin	10	Централна Србија, Србија	21.854,43.081,21.921,43.133	8	5
 r7273747	Cerova	10	Централна Србија, Србија	22.47,43.287,22.517,43.328	8	3
 r7285706	Celije	11	Централна Србија, Србија	22.083,43.189,22.129,43.214	8	2
-r7300915	Cerrillos	9	Salta, Argentina	-65.547,-24.999,-65.317,-24.851	11	0
+r7300915	Cerrillos	9	Salta, Argentina	-65.547,-24.999,-65.317,-24.851	11	9
 r7324565	Center	9	Pennsylvania, United States	-80.345,40.604,-80.244,40.69	10	8
 r7326073	Center	6	Indiana, United States	-84.931,39.008,-84.867,39.111	8	0
 r7372712	Central Swindon North	6	England, United Kingdom	-1.826,51.555,-1.761,51.598	7	0
@@ -1956,14 +1956,14 @@ r9883782	Ceatalchioi	4	Tulcea, România	28.737,45.215,28.892,45.337	10	0
 r9883792	Ceamurlia de Jos	4	Tulcea, România	28.688,44.632,28.859,44.818	10	0
 r9997287	Cengal	5	Sumatera Selatan, Indonesia	105.162,-3.827,105.885,-3.245	9	0
 r9999399	Cempaka	5	Sumatera Selatan, Indonesia	104.575,-3.828,104.81,-3.616	9	0
+r2218288	Central Okanagan	4	British Columbia, Canada	-120.061,49.67,-118.797,50.236	12	0
 r2439777	Centar	4	Град Скопје, Северна Македонија	21.406,41.978,21.451,42.014	12	0
 r2605589	Centar Zhupa	3	Северна Македонија	20.516,41.41,20.683,41.532	12	0
-r2218288	Central Okanagan	4	British Columbia, Canada	-120.061,49.67,-118.797,50.236	12	0
 r2218360	Central Kootenay	4	British Columbia, Canada	-118.5,48.999,-116.027,51.065	11	0
-r11998283	Central Kings	4	Prince Edward Island, Canada	-62.566,46.267,-62.428,46.373	0	0
-r12326486	Central Prince	4	Prince Edward Island, Canada	-64.117,46.508,-63.892,46.692	0	0
 r3351397	Central Goldfields	4	Victoria, Australia	143.463,-37.237,144.017,-36.721	10	0
-r11889911	Center	6	Wisconsin, United States	-89.25,42.672,-89.13,42.76	8	0
 r12106077	Centerville	11	Wisconsin, United States	-87.802,43.892,-87.695,43.98	9	0
+r3639145	Center	6	Wisconsin, United States	-88.496,44.329,-88.374,44.416	9	0
 r9201918	Cedar Lake	6	Wisconsin, United States	-91.663,45.552,-91.539,45.639	9	0
 r9207359	Cedar Rapids	6	Wisconsin, United States	-90.926,45.552,-90.803,45.639	9	0
+r11998283	Central Kings	4	Prince Edward Island, Canada	-62.566,46.267,-62.428,46.373	0	0
+r12326486	Central Prince	4	Prince Edward Island, Canada	-64.117,46.508,-63.892,46.692	0	0

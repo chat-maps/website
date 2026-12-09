@@ -628,7 +628,7 @@ r1208079	Gometz-la-Ville	10	Île-de-France, France	2.082,48.652,2.14,48.699	11	6
 r12094118	Go-Nyid_Wambur	6	ལྷུན་རྩེ་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.174,27.505,91.273,27.535	0	0
 r12096799	Gortshom_Tshangthrom-Maed	6	ལྷུན་རྩེ་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.075,27.528,91.181,27.624	0	0
 r12112683	Gongtsephangma_Yobinang	6	བཀྲ་ཤིས་སྒང་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.651,27.24,91.716,27.342	0	0
-r1211494	Gölcük	9	Kocaeli, Türkiye	29.683,40.572,29.914,40.73	13	0
+r1211494	Gölcük	9	Kocaeli, Türkiye	29.683,40.572,29.914,40.73	13	10
 r12117204	Gonong_Zangthig	6	བསམ་གྲུབ་ལྗོངས་མཁར་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.925,27.099,91.999,27.25	0	0
 r12123358	Gongchen Subdistrict	6	福建省, 中国	119.011,25.414,119.067,25.472	8	0
 r12128648	Golejów	6	Woj Śląskie, Polska	18.534,50.133,18.569,50.157	0	0
@@ -814,7 +814,7 @@ r12989620	Golléré	9	Région de Saint-Louis, Sénégal	-14.115,16.242,-14.097,1
 r12996306	Gossas	9	Région de Fatick, Sénégal	-16.083,14.479,-16.053,14.509	10	0
 r12996446	Gospodinovo	10	Силистра, България	27.471,43.901,27.529,43.962	8	0
 r12996449	Golesh	10	Силистра, България	27.576,43.89,27.659,43.991	9	0
-r129968	Gove City	8	Kansas, United States	-100.501,38.956,-100.483,38.963	11	0
+r129968	Gove City	8	Kansas, United States	-100.501,38.956,-100.483,38.963	11	4
 r12999581	Goliam Porovets	10	Разград, България	26.75,43.647,26.835,43.698	8	0
 r13000018	Goliam Izvor	10	Разград, България	26.668,43.528,26.747,43.609	8	0
 r13000029	Goliama Voda	10	Разград, България	26.799,43.559,26.87,43.588	8	0
@@ -959,7 +959,7 @@ r13854975	Gorgota	4	Prahova, România	26.027,44.74,26.139,44.805	0	0
 r13878361	Gotartowice	6	Woj Śląskie, Polska	18.597,50.058,18.657,50.088	0	0
 r13881656	Goruia	4	Caraș-Severin, România	21.693,45.126,21.86,45.223	9	0
 r138919	Gouex	10	Nouvelle-Aquitaine, France	0.618,46.349,0.704,46.391	10	5
-r1389197	Gölbaşı	9	Adıyaman, Türkiye	37.433,37.561,37.888,37.958	12	0
+r1389197	Gölbaşı	9	Adıyaman, Türkiye	37.433,37.561,37.888,37.958	12	9
 r1389402	Golßen	9	Brandenburg, Deutschland	13.491,51.925,13.702,52.011	12	6
 r138961	Gorrevod	10	Auvergne-Rhône-Alpes, France	4.925,46.403,4.977,46.429	10	5
 r1390307	Gouaux-de-Luchon	10	Occitanie, France	0.609,42.835,0.679,42.864	10	3
@@ -967,7 +967,7 @@ r1391858	Gosberton CP	6	England, United Kingdom	-0.276,52.836,-0.099,52.884	10	0
 r1392574	Göynük	9	Bolu, Türkiye	30.562,40.134,31.076,40.519	13	8
 r1392595	Gödöllő	9	Pest megye, Magyarország	19.296,47.555,19.435,47.645	14	9
 r13939187	Gonam-ri	10	개성시, 조선민주주의인민공화국	126.536,37.937,126.575,37.96	0	0
-r1393951	Gölyaka	9	Düzce, Türkiye	30.87,40.662,31.065,40.836	10	0
+r1393951	Gölyaka	9	Düzce, Türkiye	30.87,40.662,31.065,40.836	10	8
 r1395137	Gosselming	10	Grand Est, France	6.947,48.773,7.014,48.807	10	5
 r1396362	Gorseinon	9	Cymru / Wales, United Kingdom	-4.081,51.661,-4.024,51.694	12	8
 r1396382	Gowerton	10	Cymru / Wales, United Kingdom	-4.096,51.63,-4.027,51.662	10	7
@@ -1053,7 +1053,7 @@ r14874262	Goodeve	10	Saskatchewan, Canada	-103.2,51.056,-103.176,51.07	0	0
 r14891360	Goodwater	10	Saskatchewan, Canada	-103.71,49.392,-103.699,49.399	9	3
 r1490910	Görsroth	10	Hessen, Deutschland	8.183,50.22,8.231,50.24	8	0
 r14909125	Gorontalo Utara	4	Gorontalo, Indonesia	121.982,0.692,123.275,1.059	11	0
-r14909128	Gorontalo	8	Gorontalo, Indonesia	122.995,0.48,123.1,0.59	13	0
+r14909128	Gorontalo	8	Gorontalo, Indonesia	122.995,0.48,123.1,0.59	13	10
 r14909129	Gorontalo	4	Gorontalo, Indonesia	122.245,0.473,123.081,0.929	11	0
 r1491780	Gouhelans	10	Bourgogne-Franche-Comté, France	6.333,47.44,6.392,47.466	10	4
 r14937305	Gonggeun-myeon	9	강원특별자치도, 대한민국	127.872,37.506,128.054,37.638	8	0
@@ -1068,7 +1068,7 @@ r15026885	Golbahar	9	استان خراسان رضوی, ایران	59.132,36.533,
 r15030332	Golmud Tibetan-Qinghai Industrial Park	6	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	95.071,36.291,95.164,36.343	0	0
 r15046506	Gostkowo	10	Woj Mazowieckie, Polska	22.223,52.774,22.272,52.804	8	0
 r15046553	Godlewo-Gudosze	10	Woj Mazowieckie, Polska	22.269,52.754,22.302,52.766	7	0
-r1507010	Gölova	9	Sivas, Türkiye	38.437,39.939,38.772,40.158	11	0
+r1507010	Gölova	9	Sivas, Türkiye	38.437,39.939,38.772,40.158	11	6
 r1507185	Governor Generoso	9	Davao Region, Philippines	125.929,6.134,126.199,6.719	11	9
 r15282812	Gongri	10	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	91.701,27.889,91.808,27.966	0	0
 r152901	Gourvillette	10	Nouvelle-Aquitaine, France	-0.247,45.874,-0.201,45.907	10	3
@@ -1230,7 +1230,7 @@ r1646082	Gorshechensky District	4	Курская область, Россия	37
 r1646582	Gourdon	5	Occitanie, France	1.094,44.507,1.813,45.047	10	0
 r16487055	Gonghua	9	湖南省, 中国	112.323,28.902,112.529,29.041	8	0
 r16494153	Gosda - Gózd	10	Brandenburg, Deutschland	14.485,51.709,14.575,51.782	8	0
-r1651532	Göle	9	Ardahan, Türkiye	42.316,40.629,42.906,41.015	13	0
+r1651532	Göle	9	Ardahan, Türkiye	42.316,40.629,42.906,41.015	13	8
 r16631264	Gorki	11	Московская область, Россия	37.529,55.945,37.535,55.95	7	0
 r16656898	Godarville	10	Wallonie, België / Belgique / Belgien	4.279,50.483,4.309,50.507	0	0
 r16698804	Godzisz	10	Woj Mazowieckie, Polska	21.62,51.687,21.682,51.724	8	0
@@ -1251,17 +1251,17 @@ r16770718	Goodnews Bay	10	Alaska, United States	-161.622,59.114,-161.542,59.137	
 r16770745	Golovin	10	Alaska, United States	-163.046,64.54,-162.971,64.583	12	4
 r167969	Goch	9	Nordrhein-Westfalen, Deutschland	6.026,51.614,6.229,51.748	14	9
 r16802388	Gol Neshin	10	استان مازندران, ایران	53.024,36.684,53.03,36.693	8	0
-r1682129	Gossau (ZH)	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.726,47.276,8.813,47.327	12	0
-r1682453	Gondiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.843,47.124,7.891,47.166	10	0
-r1683079	Göschenen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.397,46.619,8.642,46.717	13	0
+r1682129	Gossau (ZH)	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.726,47.276,8.813,47.327	12	8
+r1682453	Gondiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.843,47.124,7.891,47.166	10	5
+r1683079	Göschenen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.397,46.619,8.642,46.717	13	5
 r16837765	Gordo	10	Alabama, United States	-87.928,33.309,-87.887,33.335	11	6
-r1683885	Goldach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.444,47.462,9.483,47.49	12	0
-r1683888	Gonten	10	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.31,47.283,9.398,47.347	11	0
-r1683889	Gossau (SG)	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.212,47.396,9.307,47.455	12	0
-r1684318	Gontenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.118,47.243,8.167,47.288	11	0
-r1684524	Gottlieben	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.116,47.662,9.139,47.666	12	0
-r1684681	Gordola	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.844,46.167,8.882,46.206	11	0
-r1684989	Gollion	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.493,46.574,6.53,46.6	10	0
+r1683885	Goldach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.444,47.462,9.483,47.49	12	7
+r1683888	Gonten	10	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.31,47.283,9.398,47.347	11	6
+r1683889	Gossau (SG)	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.212,47.396,9.307,47.455	12	8
+r1684318	Gontenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.118,47.243,8.167,47.288	11	6
+r1684524	Gottlieben	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.116,47.662,9.139,47.666	12	4
+r1684681	Gordola	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.844,46.167,8.882,46.206	11	7
+r1684989	Gollion	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.493,46.574,6.53,46.6	10	6
 r1684990	Goumoens-la-Ville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.591,46.643,6.633,46.675	10	5
 r1684991	Goumoens-le-Jux	11	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.58,46.659,6.594,46.68	9	0
 r1685348	Goms	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.161,46.408,8.356,46.53	13	0
@@ -1359,19 +1359,19 @@ r1809464	Gölbaşı	9	Ankara, Türkiye	32.499,39.228,33.033,39.839	13	10
 r18110398	Gornja Jaska	6	Zagrebačka županija, Hrvatska	15.63,45.662,15.69,45.692	0	0
 r181449	Golva	11	North Dakota, United States	-103.99,46.731,-103.976,46.738	10	3
 r181476	Goodrich	10	North Dakota, United States	-100.132,47.472,-100.118,47.48	10	4
-r1815034	Gömeç	9	Balıkesir, Türkiye	26.77,39.312,26.974,39.444	12	0
+r1815034	Gömeç	9	Balıkesir, Türkiye	26.77,39.312,26.974,39.444	12	8
 r18169041	Gogolevskoye	10	Калининградская область, Россия	21.297,54.374,21.303,54.384	7	2
 r181709	Golden Valley	10	North Dakota, United States	-102.076,47.285,-102.055,47.296	10	4
 r18182941	Godog	10	Jawa Barat, Indonesia	107.933,-7.27,107.98,-7.213	7	0
 r18183663	Goat Island	4	New South Wales, Australia	151.195,-33.854,151.199,-33.851	0	0
 r18193505	Gorniki Vivodinski	10	Karlovačka županija, Hrvatska	15.433,45.645,15.448,45.662	0	3
 r1819626	Göhrde	10	Niedersachsen, Deutschland	10.828,53.077,11.026,53.16	12	0
-r1820450	Gördes	9	Manisa, Türkiye	28.051,38.748,28.561,39.14	12	0
-r1820914	Gönen	9	Balıkesir, Türkiye	27.361,39.904,27.858,40.327	13	0
+r1820450	Gördes	9	Manisa, Türkiye	28.051,38.748,28.561,39.14	12	8
+r1820914	Gönen	9	Balıkesir, Türkiye	27.361,39.904,27.858,40.327	13	9
 r1821786	Gorleben	10	Niedersachsen, Deutschland	11.323,53.013,11.42,53.064	13	5
 r182217	Golf Manor	10	Ohio, United States	-84.455,39.182,-84.438,39.197	10	7
 r18226792	Godinne	10	Wallonie, België / Belgique / Belgien	4.854,50.338,4.891,50.362	10	0
-r1822723	Gölmarmara	9	Manisa, Türkiye	27.786,38.583,28.111,38.781	11	0
+r1822723	Gölmarmara	9	Manisa, Türkiye	27.786,38.583,28.111,38.781	11	8
 r18229831	Gosselekstantsiya	10	Волгоградская область, Россия	45.118,50.02,45.132,50.033	8	5
 r18264328	Gowrie	6	Iowa, United States	-94.398,42.209,-94.281,42.296	7	0
 r1827189	Gönen	9	Isparta, Türkiye	30.322,37.819,30.594,38.04	10	0
@@ -1388,14 +1388,14 @@ r18326505	Gottignies	10	Wallonie, België / Belgique / Belgien	4.039,50.48,4.1,5
 r183348	Gordon	10	Ohio, United States	-84.513,39.926,-84.506,39.934	9	4
 r18350382	Gorzupia Dolna	10	Woj Lubuskie, Polska	15.251,51.721,15.313,51.761	9	0
 r18350383	Gorzupia	10	Woj Lubuskie, Polska	15.233,51.712,15.276,51.752	8	0
-r1835987	Görele	9	Giresun, Türkiye	38.929,40.809,39.152,41.046	13	0
+r1835987	Görele	9	Giresun, Türkiye	38.929,40.809,39.152,41.046	13	9
 r1837142	Göynücek	9	Amasya, Türkiye	35.34,40.233,35.755,40.521	11	8
 r18381856	Goseong-ri	10	제주특별자치도, 대한민국	126.883,33.411,126.953,33.458	0	0
 r18381907	Gosan-ri	10	제주특별자치도, 대한민국	126.126,33.274,126.209,33.328	0	0
 r18381935	Gonae-ri	10	제주특별자치도, 대한민국	126.326,33.452,126.359,33.493	0	0
 r18381945	Goseong-ri	10	제주특별자치도, 대한민국	126.408,33.369,126.45,33.469	0	0
 r1838530	Governador Lindenberg	9	Espírito Santo, Brasil	-40.62,-19.324,-40.365,-19.079	10	8
-r1839060	Gölköy	9	Ordu, Türkiye	37.452,40.531,37.763,40.784	12	0
+r1839060	Gölköy	9	Ordu, Türkiye	37.452,40.531,37.763,40.784	12	8
 r1839155	Goshen	11	Massachusetts, United States	-72.856,42.398,-72.757,42.481	11	6
 r18395466	Goseong-ri	10	전남광주통합특별시, 대한민국	126.312,34.473,126.334,34.505	0	0
 r18395502	Goya-ri	10	전남광주통합특별시, 대한민국	126.15,34.437,126.193,34.463	0	0
@@ -1809,7 +1809,7 @@ r21650808	Gołonóg Południowy	6	Woj Śląskie, Polska	19.213,50.317,19.244,50.
 r21650809	Gołonóg Północny	6	Woj Śląskie, Polska	19.205,50.328,19.232,50.345	0	8
 r21658855	Gołonóg Wschodni	6	Woj Śląskie, Polska	19.223,50.326,19.268,50.364	0	7
 r2167751	Goukou	9	四川省, 中国	103.743,31.733,103.837,31.934	7	0
-r2169266	Gôtovany	10	Žilinský kraj, Slovensko	19.491,49.055,19.52,49.075	9	0
+r2169266	Gôtovany	10	Žilinský kraj, Slovensko	19.491,49.055,19.52,49.075	9	5
 r21694739	Goshen	6	Iowa, United States	-91.232,41.509,-91.134,41.598	8	0
 r21695089	Gower	6	Iowa, United States	-91.366,41.685,-91.23,41.773	8	0
 r21699076	Goewey	6	Iowa, United States	-95.743,43.258,-95.623,43.346	7	0
@@ -1824,7 +1824,7 @@ r21894276	Gongli	9	陕西省, 中国	109.078,34.817,109.221,34.93	7	0
 r2195533	Golce	10	Woj Podkarpackie, Polska	22.362,50.518,22.422,50.568	8	0
 r2204158	Godoy Cruz Department	4	Mendoza, Argentina	-69.017,-32.96,-68.804,-32.899	11	10
 r2207892	Gouves	10	Hauts-de-France, France	2.627,50.285,2.662,50.308	10	4
-r2210167	Golianovo	10	Nitriansky kraj, Slovensko	18.176,48.25,18.236,48.289	10	0
+r2210167	Golianovo	10	Nitriansky kraj, Slovensko	18.176,48.25,18.236,48.289	10	6
 r2221302	Gold River	10	British Columbia, Canada	-126.138,49.672,-126.041,49.796	12	6
 r2235979	Goudet	10	Auvergne-Rhône-Alpes, France	3.9,44.878,3.948,44.914	11	3
 r2238685	Golden	9	British Columbia, Canada	-116.993,51.276,-116.937,51.322	14	7
@@ -1832,7 +1832,7 @@ r2260026	Gospić	4	Ličko-senjska županija, Hrvatska	15.063,44.34,15.651,44.71	
 r2261275	Gorj	3	România	22.559,44.568,23.856,45.354	13	0
 r2262343	Gödnitz	10	Sachsen-Anhalt, Deutschland	11.889,51.978,11.968,52.006	9	0
 r2264913	Göttnitz	10	Sachsen-Anhalt, Deutschland	12.039,51.618,12.095,51.649	0	0
-r2274720	Gortva	10	Banskobystrický kraj, Slovensko	19.967,48.256,20.043,48.315	9	0
+r2274720	Gortva	10	Banskobystrický kraj, Slovensko	19.967,48.256,20.043,48.315	9	5
 r2294445	Gobernador Agrónomo Valentín Virasoro	9	Corrientes, Argentina	-56.047,-28.068,-55.998,-28.025	12	8
 r2304657	Gouaux	10	Occitanie, France	0.355,42.839,0.391,42.873	10	3
 r2322763	Gorny	9	Забайкальский край, Россия	113.016,51.545,113.071,51.572	12	0
@@ -1843,8 +1843,8 @@ r237236	Gold Bar	10	Washington, United States	-121.711,47.843,-121.673,47.866	12
 r2374675	Gönci járás	4	Borsod-Abaúj-Zemplén megye, Magyarország	21.054,48.228,21.448,48.562	10	0
 r2376213	Gödöllő Regional Unit	4	Pest megye, Magyarország	19.161,47.451,19.655,47.683	11	0
 r237965	Goldendale	9	Washington, United States	-120.838,45.805,-120.803,45.839	13	7
-r2381087	Gočovo	10	Košický kraj, Slovensko	20.389,48.743,20.477,48.789	9	0
-r2381093	Gočaltovo	10	Košický kraj, Slovensko	20.293,48.626,20.359,48.658	9	0
+r2381087	Gočovo	10	Košický kraj, Slovensko	20.389,48.743,20.477,48.789	9	5
+r2381093	Gočaltovo	10	Košický kraj, Slovensko	20.293,48.626,20.359,48.658	9	4
 r2385301	Goladuff	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.398,54.139,-7.383,54.145	0	0
 r2385361	Gortnacarrow	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.338,54.126,-7.318,54.139	0	0
 r2387202	Gosnold	11	Massachusetts, United States	-71.041,41.342,-70.65,41.562	13	3
@@ -1860,8 +1860,8 @@ r240255	Gonfaron	10	Provence-Alpes-Côte d'Azur, France	6.248,43.272,6.347,43.35
 r2403779	Goseck	10	Sachsen-Anhalt, Deutschland	11.84,51.186,11.894,51.239	12	6
 r2404287	Gobernador Julio A. Costa	9	Buenos Aires, Argentina	-58.333,-34.834,-58.284,-34.793	10	9
 r2404593	Goudhurst	10	England, United Kingdom	0.401,51.056,0.515,51.145	11	0
-r2406473	Goethestadt Bad Lauchstädt	9	Sachsen-Anhalt, Deutschland	11.714,51.329,11.92,51.425	13	0
-r2409166	Goyang-si	8	경기도, 대한민국	126.67,37.572,126.994,37.749	15	0
+r2406473	Goethestadt Bad Lauchstädt	9	Sachsen-Anhalt, Deutschland	11.714,51.329,11.92,51.425	13	7
+r2409166	Goyang-si	8	경기도, 대한민국	126.67,37.572,126.994,37.749	15	12
 r2409549	Goryachevodsky	9	Ставропольский край, Россия	43.071,43.999,43.126,44.043	11	9
 r2416274	Góra Kalwaria	9	Woj Mazowieckie, Polska	21.073,51.888,21.281,52.055	10	8
 r2431617	Gomunice	10	Woj Łódzkie, Polska	19.424,51.104,19.595,51.2	10	7
@@ -1930,7 +1930,7 @@ r2708757	Golmud	8	青海省, 中国	90.705,33.867,95.804,37.762	14	10
 r2709176	Góra	9	Woj Dolnoslaskie, Polska	16.409,51.567,16.685,51.788	11	8
 r2709344	Gostyń	9	Woj Wielkopolskie, Polska	16.86,51.819,17.073,51.98	10	8
 r2709663	Gorzów Śląski	9	Woj Opolskie, Polska	18.292,50.936,18.512,51.139	9	7
-r2709805	Gong'an County	8	湖北省, 中国	111.805,29.62,112.424,30.316	12	0
+r2709805	Gong'an County	8	湖北省, 中国	111.805,29.62,112.424,30.316	12	10
 r271020	Goyave	9	Guadeloupe, France	-61.67,16.084,-61.56,16.163	11	7
 r2711990	Goworowo	10	Woj Mazowieckie, Polska	21.418,52.798,21.694,52.991	10	7
 r2712069	Gouderak	10	Zuid-Holland, Nederland	4.65,51.958,4.735,52.002	10	6
@@ -1945,14 +1945,14 @@ r2715418	Gosławice	10	Woj Opolskie, Polska	18.462,50.721,18.514,50.748	8	0
 r271958	Gourbeyre	9	Guadeloupe, France	-61.723,15.969,-61.655,16.042	11	7
 r2725178	Goirle	9	Noord-Brabant, Nederland	4.999,51.471,5.111,51.539	12	8
 r2725723	Góra Świętej Anny	10	Woj Opolskie, Polska	18.146,50.442,18.185,50.462	13	0
-r2729765	Gongshan Derung and Nu Autonomous County	8	云南省, 中国	98.132,27.496,98.918,28.397	11	0
+r2729765	Gongshan Derung and Nu Autonomous County	8	云南省, 中国	98.132,27.496,98.918,28.397	11	7
 r2730709	Gosławice	6	Woj Opolskie, Polska	17.922,50.674,18.019,50.705	0	0
 r2734499	Gongbo'gyamda County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.162,29.442,94.343,30.612	11	9
 r2734910	Gonjo County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	97.853,30.2,98.981,31.301	10	9
 r2741769	Gourdièges	10	Auvergne-Rhône-Alpes, France	2.861,44.924,2.903,44.966	10	3
 r2743968	Gonggar County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.47,28.939,91.238,29.529	11	9
 r2747122	Gołcza	10	Woj Małopolskie, Polska	19.825,50.259,20.023,50.395	10	7
-r2751489	Gongliu County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	81.55,42.905,83.441,43.634	11	0
+r2751489	Gongliu County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	81.55,42.905,83.441,43.634	11	10
 r2754666	Gommiswald	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.981,47.209,9.108,47.268	11	0
 r2755965	Gonneville-sur-Scie	10	Normandie, France	1.058,49.741,1.124,49.774	10	5
 r2756277	Gourgançon	10	Grand Est, France	3.972,48.66,4.078,48.714	10	4
@@ -1961,7 +1961,7 @@ r2767879	Góra	10	Woj Mazowieckie, Polska	20.759,52.418,20.793,52.469	9	0
 r276811	Gourlizon	10	Bretagne, France	-4.294,48.009,-4.24,48.045	11	5
 r2769641	Gongchangling District	9	辽宁省, 中国	123.243,41.045,123.551,41.301	9	0
 r2773186	Gomadingen	10	Baden-Württemberg, Deutschland	9.33,48.351,9.462,48.425	12	6
-r2773814	Gongcheng Yao Autonomous County	8	广西壮族自治区, 中国	110.612,24.616,111.172,25.288	11	0
+r2773814	Gongcheng Yao Autonomous County	8	广西壮族自治区, 中国	110.612,24.616,111.172,25.288	11	9
 r2775533	Goławice Drugie	10	Woj Mazowieckie, Polska	20.675,52.493,20.72,52.507	9	0
 r2775534	Goławice Pierwsze	10	Woj Mazowieckie, Polska	20.68,52.494,20.771,52.532	9	0
 r2777166	Goleniów County	4	Woj Zachodniopomorskie, Polska	14.487,53.403,15.327,53.818	11	9
@@ -1973,7 +1973,7 @@ r2778474	Göpfersdorf	10	Thüringen, Deutschland	12.582,50.903,12.621,50.932	10	
 r2778693	Gomaringen	10	Baden-Württemberg, Deutschland	9.065,48.427,9.139,48.483	12	7
 r2785109	Gottmadingen	10	Baden-Württemberg, Deutschland	8.711,47.706,8.811,47.76	13	8
 r279012	Goulien	10	Bretagne, France	-4.621,48.037,-4.559,48.08	11	5
-r2791222	Gong County	8	四川省, 中国	104.615,27.901,105.039,28.526	11	0
+r2791222	Gong County	8	四川省, 中国	104.615,27.901,105.039,28.526	11	10
 r2791315	Gongjing District	8	四川省, 中国	104.431,29.144,104.735,29.448	10	0
 r2792098	Göppingen	9	Baden-Württemberg, Deutschland	9.591,48.655,9.752,48.776	15	9
 r2792258	Gomzé-Andoumont	6	Wallonie, België / Belgique / Belgien	5.647,50.534,5.719,50.556	0	0
@@ -2093,14 +2093,14 @@ r3120287	Gościeradów	6	Woj Lubelskie, Polska	21.918,50.771,22.096,50.958	10	7
 r3128192	Gozdowo	10	Woj Mazowieckie, Polska	19.588,52.677,19.829,52.799	9	7
 r3134517	Goya Department	4	Corrientes, Argentina	-59.664,-30.019,-58.788,-29.051	10	0
 r3136474	Gornoye	10	Автономна Республіка Крим, Україна	34.129,44.475,34.131,44.477	9	3
-r3144223	Goya	9	Corrientes, Argentina	-59.631,-29.682,-58.788,-29.051	12	0
+r3144223	Goya	9	Corrientes, Argentina	-59.631,-29.682,-58.788,-29.051	12	9
 r314856	Governador Valadares	8	Minas Gerais, Brasil	-42.341,-19.04,-41.54,-18.551	14	10
 r314906	Gouveia	9	Minas Gerais, Brasil	-44.075,-18.679,-43.666,-18.333	0	8
 r314965	Gonçalves	10	Minas Gerais, Brasil	-45.95,-22.757,-45.694,-22.606	12	7
 r314998	Gonzaga	10	Minas Gerais, Brasil	-42.579,-18.962,-42.39,-18.777	11	7
 r315010	Goiabeira	10	Minas Gerais, Brasil	-41.288,-19.123,-41.159,-18.959	10	6
 r315017	Goianá	10	Minas Gerais, Brasil	-43.265,-21.634,-43.103,-21.494	11	7
-r3153108	Gobernador Martínez	10	Corrientes, Argentina	-59.042,-28.987,-58.756,-28.828	9	0
+r3153108	Gobernador Martínez	10	Corrientes, Argentina	-59.042,-28.987,-58.756,-28.828	9	6
 r3164515	Gobernador Virasoro	9	Corrientes, Argentina	-56.475,-28.27,-55.814,-27.777	12	0
 r3176445	Gongrencun Subdistrict	6	湖北省, 中国	114.404,30.593,114.471,30.654	8	0
 r3176480	Gorae West	11	Victoria, Australia	141.416,-38.296,141.552,-38.198	7	0
@@ -2108,7 +2108,7 @@ r3178488	Gornja Dubrava	6	Grad Zagreb, Hrvatska	16.022,45.824,16.1,45.938	11	9
 r3178647	Goroke	10	Victoria, Australia	141.389,-36.794,141.591,-36.531	10	4
 r3181063	Good Easter	10	England, United Kingdom	0.332,51.773,0.389,51.801	9	5
 r318303	Gochsheim	10	Bayern, Deutschland	10.235,49.993,10.336,50.041	11	7
-r3190442	Gongqingcheng	8	江西省, 中国	115.688,29.149,115.918,29.385	12	0
+r3190442	Gongqingcheng	8	江西省, 中国	115.688,29.149,115.918,29.385	12	10
 r3207199	Gobernador López	10	Misiones, Argentina	-55.278,-27.702,-55.166,-27.562	9	0
 r3210762	Godzieszów	10	Woj Dolnoslaskie, Polska	15.206,51.189,15.295,51.225	9	5
 r3211827	Gorzów	10	Woj Małopolskie, Polska	19.212,50.064,19.252,50.089	10	6
@@ -2217,7 +2217,7 @@ r3485925	Gorki	10	Московская область, Россия	37.73,55.495
 r3488188	Golikovo	10	Московская область, Россия	37.274,55.924,37.327,55.936	8	0
 r34884	Gössendorf	10	Steiermark, Österreich	15.461,46.977,15.502,47.021	11	0
 r3490746	Gortacar	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.794,54.533,-7.773,54.546	0	0
-r3491894	Gobernador Piedrabuena	10	Tucumán, Argentina	-64.851,-26.878,-64.571,-26.631	8	0
+r3491894	Gobernador Piedrabuena	10	Tucumán, Argentina	-64.851,-26.878,-64.571,-26.631	8	5
 r3492650	Górsko	10	Woj Wielkopolskie, Polska	16.228,51.929,16.283,51.961	0	0
 r3496465	Gortnaree	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.719,54.597,-7.705,54.607	0	0
 r3498094	Gomba	4	Central Region, Uganda	31.302,0.04,32.156,0.368	11	0
@@ -2450,10 +2450,10 @@ r4057260	Goejeong 2(i)-dong	6	부산광역시, 대한민국	128.999,35.096,129.0
 r4057261	Goejeong 3(sam)-dong	6	부산광역시, 대한민국	128.975,35.093,128.991,35.111	0	0
 r4057262	Goejeong 4(sa)-dong	6	부산광역시, 대한민국	128.991,35.093,129.001,35.119	0	0
 r4057700	Görzhain	10	Hessen, Deutschland	9.406,50.789,9.477,50.825	9	0
-r4062191	Godoy	10	Santa Fe, Argentina	-60.584,-33.511,-60.37,-33.328	9	0
+r4062191	Godoy	10	Santa Fe, Argentina	-60.584,-33.511,-60.37,-33.328	9	6
 r4062723	Gorminish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-8.129,54.426,-8.119,54.429	0	0
 r406801	Göpfritz an der Wild	10	Niederösterreich, Österreich	15.319,48.671,15.456,48.778	11	5
-r4069956	Gödeken	10	Santa Fe, Argentina	-61.98,-33.511,-61.764,-33.332	11	0
+r4069956	Gödeken	10	Santa Fe, Argentina	-61.98,-33.511,-61.764,-33.332	11	6
 r4085884	Gongliao Village	6	新北市, 臺灣	121.888,25.016,121.914,25.039	7	0
 r4086456	Gonghe Village	6	新北市, 臺灣	121.846,25.007,121.871,25.036	0	0
 r4087919	Gongqiao Village	6	新北市, 臺灣	121.831,25.081,121.855,25.103	0	0
@@ -2496,7 +2496,7 @@ r4175414	Gondiães e Vilar de Cunhas	6	Braga, Portugal	-7.91,41.527,-7.811,41.61
 r4178754	Gortnasoal Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.624,54.573,-7.598,54.587	0	0
 r4179490	Gortfad	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.487,54.876,-6.443,54.892	0	0
 r4183061	Gortgill	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.461,54.759,-6.44,54.776	0	0
-r4186402	Gobernador Crespo	10	Santa Fe, Argentina	-60.45,-30.4,-60.327,-30.268	10	0
+r4186402	Gobernador Crespo	10	Santa Fe, Argentina	-60.45,-30.4,-60.327,-30.268	10	7
 r4188158	Gortgranagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.396,54.687,-7.373,54.698	0	0
 r4189499	Gortinagin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.382,54.661,-7.349,54.678	0	0
 r4189500	Gortnacreagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.379,54.643,-7.348,54.673	0	0
@@ -2587,7 +2587,7 @@ r4560789	Gonsenheim	6	Rheinland-Pfalz, Deutschland	8.183,49.982,8.236,50.017	12	
 r45644	Gorlago	10	Lombardia, Italia	9.807,45.652,9.873,45.684	13	7
 r4565299	Godivle	10	Општина Кривогаштани, Северна Македонија	21.307,41.355,21.352,41.381	0	0
 r45660	Gorla Maggiore	10	Lombardia, Italia	8.884,45.655,8.926,45.678	11	7
-r4566214	Gongyi	8	河南省, 中国	112.803,34.519,113.271,34.864	12	0
+r4566214	Gongyi	8	河南省, 中国	112.803,34.519,113.271,34.864	12	11
 r4577045	Görsdorf	10	Brandenburg, Deutschland	13.455,51.879,13.551,51.933	8	4
 r45787	Gorle	10	Lombardia, Italia	9.702,45.689,9.726,45.714	11	7
 r45808	Golasecca	10	Lombardia, Italia	8.641,45.681,8.688,45.714	12	6
@@ -2595,7 +2595,7 @@ r4581358	Gordonall	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.5
 r4588150	Gorkha	4	गण्डकी प्रदेश, नेपाल	84.419,27.796,85.198,28.752	13	0
 r45908	Gozzano	10	Piemonte, Italia	8.395,45.724,8.462,45.771	12	7
 r45910	Gornate Olona	10	Lombardia, Italia	8.843,45.721,8.88,45.75	11	6
-r4591384	Gongshu District	8	浙江省, 中国	120.081,30.26,120.212,30.403	11	0
+r4591384	Gongshu District	8	浙江省, 中国	120.081,30.26,120.212,30.403	11	11
 r4594992	Gores Island	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.667,54.367,-5.652,54.374	0	0
 r46006	Gorgo al Monticano	10	Veneto, Italia	12.529,45.741,12.605,45.826	11	7
 r4603358	Gortgran	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.745,55.144,-6.729,55.155	0	0
@@ -2691,7 +2691,7 @@ r536009	Gornsdorf	10	Sachsen, Deutschland	12.867,50.694,12.901,50.723	11	6
 r5364344	Gornja Drzina	11	Централна Србија, Србија	22.637,43.003,22.673,43.027	8	2
 r5366988	Gorsem	10	Vlaanderen, België / Belgique / Belgien	5.155,50.827,5.176,50.848	8	0
 r537063	Gorxheimertal	6	Hessen, Deutschland	8.703,49.515,8.774,49.548	11	7
-r538856	Goldegg	10	Salzburg, Österreich	13.026,47.297,13.132,47.36	12	0
+r538856	Goldegg	10	Salzburg, Österreich	13.026,47.297,13.132,47.36	12	6
 r5390356	Gosławice	10	Woj Łódzkie, Polska	19.58,52.115,19.63,52.141	7	0
 r5390843	Gortfad Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.811,54.57,-6.788,54.58	0	0
 r5393205	Gortnaskea	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.714,54.539,-6.702,54.544	0	0
@@ -3344,7 +3344,7 @@ r75170	Göfis	10	Vorarlberg, Österreich	9.601,47.225,9.658,47.258	11	7
 r75231	Götzis	9	Vorarlberg, Österreich	9.617,47.319,9.714,47.353	13	8
 r7558606	Gordon/Barrie Island	6	Ontario, Canada	-82.752,45.823,-82.349,46.026	9	5
 r7558762	Gore Bay	9	Ontario, Canada	-82.487,45.902,-82.45,45.927	11	5
-r7578884	Gongju-si	8	충청남도, 대한민국	126.884,36.275,127.282,36.679	14	0
+r7578884	Gongju-si	8	충청남도, 대한민국	126.884,36.275,127.282,36.679	14	10
 r75875	Gourbera	10	Nouvelle-Aquitaine, France	-1.081,43.776,-1.004,43.837	10	5
 r75906	Gouts	10	Nouvelle-Aquitaine, France	-0.816,43.759,-0.75,43.792	10	4
 r7614499	Goldshaw Booth	6	England, United Kingdom	-2.334,53.834,-2.259,53.854	8	0
@@ -3691,8 +3691,8 @@ r9996842	Googi	10	استان فارس, ایران	53.026,29.992,53.032,29.996	0	
 r9996963	Gol-Makan Qeshlaq	10	استان فارس, ایران	52.729,30.171,52.738,30.178	0	6
 r9996964	Gol-Makan Baseri	10	استان فارس, ایران	52.729,30.163,52.733,30.166	0	5
 r2615530	Gostivar	3	Северна Македонија	20.557,41.642,21.088,41.877	12	0
-r8398452	Golden Days	4	Alberta, Canada	-114.083,53.043,-114.038,53.065	8	0
-r6102606	Goodrich	11	Wisconsin, United States	-90.169,45.12,-90.044,45.209	8	5
 r8364252	Goodman	10	Wisconsin, United States	-88.426,45.546,-88.239,45.722	9	4
+r6102606	Goodrich	11	Wisconsin, United States	-90.169,45.12,-90.044,45.209	8	5
 r9187167	Gordon	10	Wisconsin, United States	-92.05,46.23,-91.551,46.418	8	5
 r9209748	Goetz	6	Wisconsin, United States	-91.228,44.943,-91.07,45.031	8	0
+r8398452	Golden Days	4	Alberta, Canada	-114.083,53.043,-114.038,53.065	8	0

@@ -383,7 +383,7 @@ r1028806	Seubersdorf in der Oberpfalz	10	Bayern, Deutschland	11.538,49.113,11.69
 r1028807	Sengenthal	10	Bayern, Deutschland	11.394,49.189,11.499,49.251	12	7
 r10303111	Sensuntepeque	8	Cabañas, El Salvador	-88.639,13.865,-88.619,13.891	11	9
 r103041	Seewalchen am Attersee	10	Oberösterreich, Österreich	13.525,47.925,13.609,47.984	12	7
-r103096	Seefeld-Kadolz	10	Niederösterreich, Österreich	16.149,48.699,16.228,48.749	10	0
+r103096	Seefeld-Kadolz	10	Niederösterreich, Österreich	16.149,48.699,16.228,48.749	10	5
 r10319855	Seefeld	11	Brandenburg, Deutschland	12.173,53.085,12.209,53.101	7	4
 r10330278	Seoca	10	Opština Bar, Crna Gora / Црна Гора	19.115,42.165,19.162,42.237	8	2
 r10357585	Seberida	5	Riau, Indonesia	102.278,-0.701,102.654,-0.451	8	0
@@ -404,7 +404,7 @@ r10585672	Selbourne	11	Tasmania, Australia	146.83,-41.487,146.929,-41.376	7	0
 r10589941	Serranía de Ronda	6	Andalucía, España	-5.612,36.434,-4.995,36.921	12	0
 r1060411	Senscheid	10	Rheinland-Pfalz, Deutschland	6.793,50.318,6.854,50.343	9	3
 r10617339	Sekadau	4	Kalimantan Barat, Indonesia	110.553,-0.709,111.297,0.743	11	0
-r10617482	Sekadau Hilir	8	Kalimantan Barat, Indonesia	110.714,-0.142,111.149,0.246	9	0
+r10617482	Sekadau Hilir	8	Kalimantan Barat, Indonesia	110.714,-0.142,111.149,0.246	9	9
 r10617483	Sekadau Hulu	5	Kalimantan Barat, Indonesia	110.714,-0.339,111.1,-0.025	7	0
 r10617512	Seponti	5	Kalimantan Barat, Indonesia	109.744,-0.936,110.095,-0.723	8	0
 r10621271	Sengah Temila	5	Kalimantan Barat, Indonesia	109.514,0.144,109.833,0.512	8	0
@@ -423,7 +423,7 @@ r10622096	Selimbau	5	Kalimantan Barat, Indonesia	112.023,0.434,112.386,0.95	8	0
 r10622098	Semitau	5	Kalimantan Barat, Indonesia	111.687,0.401,112.041,0.768	8	0
 r10622100	Seberuang	5	Kalimantan Barat, Indonesia	111.896,0.234,112.212,0.499	7	0
 r10625961	Sevojno	9	Централна Србија, Србија	19.854,43.812,19.943,43.864	12	7
-r10630983	Sebeș	8	Alba, România	23.497,45.887,23.657,46.025	13	0
+r10630983	Sebeș	8	Alba, România	23.497,45.887,23.657,46.025	13	8
 r1066644	Sénoville	10	Normandie, France	-1.797,49.417,-1.746,49.444	10	4
 r10670519	Senanga District	4	Western Province, Zambia	23.18,-16.725,24.623,-15.329	9	0
 r10672373	Sesheke District	4	Western Province, Zambia	23.122,-17.637,24.482,-16.237	9	0
@@ -441,13 +441,13 @@ r10713147	Seberang Ulu II	5	Sumatera Selatan, Indonesia	104.764,-3.025,104.807,-
 r10713148	Seberang Ulu I	5	Sumatera Selatan, Indonesia	104.749,-3.038,104.796,-2.99	9	0
 r10713152	Sematang Borang	5	Sumatera Selatan, Indonesia	104.792,-2.961,104.849,-2.923	9	0
 r10715467	Selayang Municipal Council	8	Selangor, Malaysia	101.431,3.2,101.83,3.402	0	11
-r10715864	Sepsiszentgyörgy	8	Covasna, România	25.675,45.797,25.859,45.903	14	0
+r10715864	Sepsiszentgyörgy	8	Covasna, România	25.675,45.797,25.859,45.903	14	9
 r10718631	Sebiș	4	Arad, România	22.073,46.35,22.226,46.476	0	0
 r107275	Sevilla de Oro Canton	4	Azuay, Ecuador	-78.662,-2.856,-78.424,-2.554	10	0
 r10736479	Senlac No. 411	4	Saskatchewan, Canada	-110.005,52.405,-109.457,52.668	8	0
 r1073764	Seminole County	4	Georgia, United States	-85.029,30.712,-84.731,31.076	12	0
 r107377	Semur-en-Vallon	10	Pays de la Loire, France	0.636,48.003,0.712,48.039	10	5
-r10743315	Sepang	8	Selangor, Malaysia	101.576,2.594,101.79,3.012	14	0
+r10743315	Sepang	8	Selangor, Malaysia	101.576,2.594,101.79,3.012	14	11
 r10744300	Seini	4	Maramureș, România	23.225,47.711,23.356,47.797	0	0
 r107478	Seytroux	10	Auvergne-Rhône-Alpes, France	6.572,46.212,6.642,46.265	10	5
 r10756021	Sępów	11	Woj Dolnoslaskie, Polska	15.89,51.097,15.896,51.105	7	0
@@ -686,7 +686,7 @@ r12353953	Seberang Mesjid	10	Kalimantan Selatan, Indonesia	114.593,-3.317,114.6,
 r123553	Sérignac	10	Occitanie, France	1.057,44.402,1.118,44.458	10	5
 r123609	Sénaillac-Latronquière	10	Occitanie, France	2.039,44.812,2.109,44.862	10	4
 r123819	Sénaillac-Lauzès	10	Occitanie, France	1.593,44.565,1.699,44.612	10	4
-r1238930	Seyitgazi	9	Eskişehir, Türkiye	30.335,39.064,30.862,39.625	12	0
+r1238930	Seyitgazi	9	Eskişehir, Türkiye	30.335,39.064,30.862,39.625	12	8
 r123897	Semondans	10	Bourgogne-Franche-Comté, France	6.676,47.533,6.709,47.551	10	4
 r1240067	Semmadon	10	Bourgogne-Franche-Comté, France	5.845,47.725,5.909,47.757	9	4
 r12410837	Severynivka Rural Hromada	6	Вінницька область, Україна	27.778,48.954,28.042,49.158	8	0
@@ -701,13 +701,13 @@ r1246582	Selchenbach	10	Rheinland-Pfalz, Deutschland	7.278,49.482,7.317,49.511	1
 r124669	Séniergues	10	Occitanie, France	1.515,44.687,1.595,44.748	10	4
 r1248257	Sévry	10	Centre-Val de Loire, France	2.797,47.121,2.847,47.155	10	3
 r1248925	Selitë	6	Qarku i Lezhës, Shqipëria	20.012,41.703,20.181,41.828	9	5
-r1249257	Seyhan	9	Adana, Türkiye	35.088,36.791,35.338,37.04	13	0
+r1249257	Seyhan	9	Adana, Türkiye	35.088,36.791,35.338,37.04	13	11
 r1249566	Selishtë	10	Qarku i Dibrës, Shqipëria	20.182,41.558,20.314,41.689	9	6
 r12497727	Sedelsberg - Seedelsbierich	10	Niedersachsen, Deutschland	7.675,53.019,7.784,53.076	10	6
 r125026	Sembouès	10	Occitanie, France	0.155,43.455,0.187,43.479	10	3
 r1250335	Sembach	10	Rheinland-Pfalz, Deutschland	7.834,49.504,7.896,49.53	11	6
-r1250967	Seydişehir	9	Konya, Türkiye	31.675,37.202,32.159,37.716	12	0
-r1250972	Selçuklu	9	Konya, Türkiye	32.07,37.87,32.993,38.309	12	0
+r1250967	Seydişehir	9	Konya, Türkiye	31.675,37.202,32.159,37.716	12	9
+r1250972	Selçuklu	9	Konya, Türkiye	32.07,37.87,32.993,38.309	12	11
 r1251493	Selitë	10	Qarku i Fierit, Shqipëria	19.805,40.511,19.923,40.585	8	5
 r125223	Sère	10	Occitanie, France	0.614,43.391,0.684,43.418	10	3
 r12536335	Sentonorejo	10	Jawa Timur, Indonesia	112.37,-7.581,112.386,-7.564	7	0
@@ -902,7 +902,7 @@ r13771744	Seelbach	10	Hessen, Deutschland	8.317,50.679,8.376,50.724	10	7
 r13779956	Seilhofen	10	Hessen, Deutschland	8.195,50.618,8.243,50.632	7	4
 r13779988	Seelbach	11	Hessen, Deutschland	8.56,50.707,8.592,50.734	7	0
 r1380993	Sercy	10	Bourgogne-Franche-Comté, France	4.671,46.586,4.711,46.612	10	4
-r1381574	Şemdinli	9	Hakkâri, Türkiye	44.199,37.141,44.815,37.47	13	0
+r1381574	Şemdinli	9	Hakkâri, Türkiye	44.199,37.141,44.815,37.47	13	9
 r13816221	Seo	9	경상남도, 대한민국	127.807,34.79,127.881,34.888	0	0
 r1383581	Seitzenhahn	10	Hessen, Deutschland	8.098,50.094,8.134,50.14	8	6
 r13838363	Șelaru	4	Dâmbovița, România	25.235,44.403,25.389,44.537	0	0
@@ -1211,34 +1211,34 @@ r1681504	Sevnica	3	Slovenija	15.088,45.928,15.424,46.089	11	0
 r1681505	Šentrupert	3	Slovenija	15.022,45.947,15.166,46.022	10	0
 r1681528	Semič	3	Slovenija	15.027,45.597,15.276,45.708	10	0
 r168198	Serres-Sainte-Marie	10	Nouvelle-Aquitaine, France	-0.587,43.399,-0.534,43.436	10	5
-r1682208	Seegräben	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.753,47.33,8.782,47.354	11	0
-r1682209	Seuzach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.698,47.52,8.755,47.549	12	0
-r1682661	Seedorf (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.276,46.986,7.358,47.062	11	0
-r1682662	Seehof	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.489,47.288,7.558,47.322	11	0
-r1682663	Seftigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.521,46.782,7.557,46.8	11	0
+r1682208	Seegräben	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.753,47.33,8.782,47.354	11	6
+r1682209	Seuzach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.698,47.52,8.755,47.549	12	7
+r1682661	Seedorf (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.276,46.986,7.358,47.062	11	6
+r1682662	Seehof	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.489,47.288,7.558,47.322	11	3
+r1682663	Seftigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.521,46.782,7.557,46.8	11	6
 r16827723	Sebbeterode	10	Hessen, Deutschland	9.076,50.924,9.157,50.975	8	0
-r1682922	Sempach	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.165,47.119,8.217,47.162	12	0
-r1683105	Seedorf (UR)	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.551,46.847,8.624,46.944	11	0
-r1683106	Seelisberg	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.544,46.923,8.604,46.993	12	0
-r1683398	Semsales	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.898,46.534,7.011,46.605	11	0
-r1683408	Sévaz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.86,46.828,6.885,46.849	10	0
-r1683575	Seewen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.6,47.409,7.685,47.447	11	0
-r1683576	Selzach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.409,47.184,7.485,47.252	11	0
+r1682922	Sempach	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.165,47.119,8.217,47.162	12	7
+r1683105	Seedorf (UR)	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.551,46.847,8.624,46.944	11	6
+r1683106	Seelisberg	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.544,46.923,8.604,46.993	12	5
+r1683398	Semsales	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.898,46.534,7.011,46.605	11	6
+r1683408	Sévaz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.86,46.828,6.885,46.849	10	4
+r1683575	Seewen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.6,47.409,7.685,47.447	11	6
+r1683576	Selzach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.409,47.184,7.485,47.252	11	7
 r16836732	Semen	5	Jawa Timur, Indonesia	111.797,-7.869,112.008,-7.808	9	0
-r1683706	Seltisberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.699,47.451,7.736,47.47	10	0
-r1683938	Sennwald	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.4,47.198,9.53,47.283	11	0
-r1683939	Sevelen	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.394,47.109,9.516,47.156	12	0
-r1684163	Seewis im Prättigau	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.591,46.974,9.783,47.062	11	0
+r1683706	Seltisberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.699,47.451,7.736,47.47	10	6
+r1683938	Sennwald	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.4,47.198,9.53,47.283	11	7
+r1683939	Sevelen	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.394,47.109,9.516,47.156	12	7
+r1684163	Seewis im Prättigau	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.591,46.974,9.783,47.062	11	6
 r16843159	Semeljci	10	Osječko-baranjska županija, Hrvatska	18.494,45.327,18.563,45.411	10	6
-r1684424	Seengen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.177,47.309,8.235,47.346	11	0
-r1684425	Seon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.135,47.33,8.182,47.368	12	0
+r1684424	Seengen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.177,47.309,8.235,47.346	11	7
+r1684425	Seon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.135,47.33,8.182,47.368	12	7
 r1685149	Seigneux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.86,46.716,6.895,46.741	9	4
-r1685150	Senarclens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.465,46.583,6.501,46.61	10	0
-r1685151	Sergey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.492,46.742,6.51,46.761	10	0
+r1685150	Senarclens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.465,46.583,6.501,46.61	10	5
+r1685151	Sergey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.492,46.742,6.51,46.761	10	3
 r1685152	Servion	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.743,46.562,6.799,46.586	11	0
 r1685160	Sévery	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.433,46.559,6.451,46.586	10	4
 r168521	Septfontaines	10	Bourgogne-Franche-Comté, France	6.141,46.953,6.215,47.001	10	5
-r1685374	Sembrancher	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.104,46.052,7.193,46.088	11	0
+r1685374	Sembrancher	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.104,46.052,7.193,46.088	11	5
 r1685748	Šentjernej	3	Slovenija	15.254,45.76,15.405,45.89	10	0
 r16865342	Section	10	Alabama, United States	-86.002,34.564,-85.967,34.619	11	5
 r16871276	Semmes	10	Alabama, United States	-88.289,30.73,-88.202,30.852	11	7
@@ -1291,7 +1291,7 @@ r1727536	Serik	9	Antalya, Türkiye	30.817,36.829,31.219,37.35	13	10
 r1730510	Senonnes	10	Pays de la Loire, France	-1.239,47.785,-1.162,47.824	10	5
 r1733969	Serooskerke	10	Zeeland, Nederland	3.573,51.532,3.624,51.571	11	6
 r173448	Sepmes	10	Centre-Val de Loire, France	0.651,47.043,0.715,47.124	11	5
-r17349211	Selebi Phikwe	9	Botswana	27.785,-21.999,27.887,-21.917	11	0
+r17349211	Selebi Phikwe	9	Botswana	27.785,-21.999,27.887,-21.917	11	9
 r17351528	Semey	8	Абай облысы, Қазақстан	80.108,50.333,80.46,50.479	16	0
 r17383003	Seksenbaev	10	Батыс Қазақстан облысы, Қазақстан	48.495,49.778,48.672,49.857	0	3
 r17383350	Serık	10	Батыс Қазақстан облысы, Қазақстан	49.583,49.669,49.656,49.824	7	3
@@ -1336,7 +1336,7 @@ r1761605	Sector de Farim	4	Região de Oio, Guiné-Bissau	-15.487,12.377,-14.846,
 r1761606	Sector de Fulacunda	9	Região de Quinara, Guiné-Bissau	-15.301,11.626,-15.001,11.957	9	0
 r1761607	Sector de Gabu	4	Região de Gabu, Guiné-Bissau	-14.546,11.609,-13.978,12.454	0	0
 r1761608	Sector de Galomaro	4	Região de Bafatá, Guiné-Bissau	-14.836,11.813,-14.47,12.165	8	0
-r1761609	Sector de Gã-Mamudo	9	Região de Bafatá, Guiné-Bissau	-14.976,12.099,-14.651,12.515	8	0
+r1761609	Sector de Gã-Mamudo	9	Região de Bafatá, Guiné-Bissau	-14.976,12.099,-14.651,12.515	8	5
 r1761610	Sector de Mansabá	4	Região de Oio, Guiné-Bissau	-15.46,12.175,-14.936,12.483	0	0
 r1761611	Sector de Mansoa	9	Região de Oio, Guiné-Bissau	-15.459,11.908,-14.941,12.209	10	0
 r1761612	Sector de Nhacra	9	Região de Oio, Guiné-Bissau	-15.677,11.89,-15.394,12.217	9	0
@@ -1370,14 +1370,14 @@ r178992	Seven Springs	11	North Carolina, United States	-77.851,35.218,-77.837,35
 r179029	Selma	9	North Carolina, United States	-78.335,35.514,-78.252,35.575	12	7
 r179095	Sedegliano	10	Friuli-Venezia Giulia, Italia	12.909,45.982,13.021,46.052	11	7
 r179147	Sequals	10	Friuli-Venezia Giulia, Italia	12.804,46.123,12.902,46.187	13	6
-r1791684	Sedmerovec	10	Trenčiansky kraj, Slovensko	18.145,48.996,18.213,49.039	9	0
+r1791684	Sedmerovec	10	Trenčiansky kraj, Slovensko	18.145,48.996,18.213,49.039	9	5
 r179220	Sesto al Reghena	10	Friuli-Venezia Giulia, Italia	12.771,45.82,12.912,45.895	12	7
 r17942219	Seibert	10	Colorado, United States	-102.874,39.294,-102.864,39.303	10	4
 r17942245	Sedgwick	10	Colorado, United States	-102.532,40.93,-102.519,40.94	10	4
 r1795635	Seben	9	Bolu, Türkiye	31.401,40.269,31.835,40.632	11	7
 r17961991	Sébastopol VCA	6	Flacq, Mauritius / Maurice	57.668,-20.335,57.727,-20.27	0	0
 r17982799	Serkan	9	استان همدان, ایران	48.439,34.592,48.457,34.61	11	7
-r1799065	Selec	10	Trenčiansky kraj, Slovensko	17.962,48.748,18.042,48.808	10	0
+r1799065	Selec	10	Trenčiansky kraj, Slovensko	17.962,48.748,18.042,48.808	10	5
 r179919	Severn	10	North Carolina, United States	-77.2,36.506,-77.179,36.522	10	4
 r179920	Seaboard	10	North Carolina, United States	-77.451,36.483,-77.432,36.499	10	5
 r180041	Selles	10	Hauts-de-France, France	1.864,50.683,1.912,50.71	10	4
@@ -1390,8 +1390,8 @@ r1804072	Sementron	10	Bourgogne-Franche-Comté, France	3.337,47.588,3.382,47.658
 r18041293	Semyonovskoye	10	Московская область, Россия	37.745,55.053,37.785,55.071	10	0
 r1804300	Seneca Gardens	10	Kentucky, United States	-85.682,38.223,-85.672,38.232	9	5
 r1804789	Senlis	9	Hauts-de-France, France	2.549,49.173,2.634,49.258	15	8
-r1806620	Şebinkarahisar	9	Giresun, Türkiye	38.147,40.124,38.688,40.501	14	0
-r1808100	Şehitkamil	9	Gaziantep, Türkiye	36.996,36.994,37.686,37.346	12	0
+r1806620	Şebinkarahisar	9	Giresun, Türkiye	38.147,40.124,38.688,40.501	14	8
+r1808100	Şehitkamil	9	Gaziantep, Türkiye	36.996,36.994,37.686,37.346	12	11
 r18099004	Serednia Derazhnia	10	Житомирська область, Україна	27.234,50.577,27.253,50.599	8	5
 r18110218	Sendrisoa	10	Matsiatra Ambony, Madagasikara / Madagascar	46.873,-22.1,47.016,-21.967	7	0
 r1812431	Ségalas	10	Occitanie, France	0.108,43.393,0.149,43.423	9	3
@@ -1410,11 +1410,11 @@ r18200888	Serraaine Et Tahta	10	محافظة بعلبك الهرمل, لبنان
 r1820237	Sequoyah County	4	Oklahoma, United States	-95.132,35.29,-94.431,35.639	12	9
 r1820239	Sevier County	4	Arkansas, United States	-94.477,33.751,-93.958,34.193	11	8
 r182096	Seven Hills	9	Ohio, United States	-81.685,41.351,-81.661,41.414	12	8
-r1821206	Selendi	9	Manisa, Türkiye	28.623,38.67,29.119,38.926	11	0
+r1821206	Selendi	9	Manisa, Türkiye	28.623,38.67,29.119,38.926	11	8
 r1821439	Séron	10	Occitanie, France	-0.116,43.307,-0.068,43.338	10	5
 r1822242	Seminole County	4	Oklahoma, United States	-96.777,34.856,-96.441,35.469	12	8
 r18225978	Seraaita	10	محافظة كسروان جبيل, لبنان	35.858,34.078,35.878,34.09	0	0
-r1822900	Şehzadeler	9	Manisa, Türkiye	27.378,38.454,27.655,38.865	12	0
+r1822900	Şehzadeler	9	Manisa, Türkiye	27.378,38.454,27.655,38.865	12	10
 r18232600	Semenovka	10	Волгоградская область, Россия	45.31,50.481,45.331,50.493	8	5
 r18248565	Seligenporten	10	Bayern, Deutschland	11.289,49.257,11.319,49.267	10	6
 r182572	Seven Mile	10	Ohio, United States	-84.567,39.473,-84.543,39.494	10	5
@@ -1428,7 +1428,7 @@ r182731	Seaman	10	Ohio, United States	-83.592,38.927,-83.561,38.949	10	5
 r182900	Senecaville	10	Ohio, United States	-81.467,39.927,-81.453,39.942	10	5
 r18303063	Senkivka	10	Чернігівська область, Україна	31.768,52.08,31.789,52.097	10	4
 r18306539	Serranero	10	Táchira, Venezuela	-71.335,7.479,-71.315,7.498	0	0
-r1832461	Şenkaya	9	Erzurum, Türkiye	42.154,40.347,42.62,40.837	12	0
+r1832461	Şenkaya	9	Erzurum, Türkiye	42.154,40.347,42.62,40.837	12	8
 r18355313	Septemvritsi	10	Монтана, България	23.447,43.575,23.567,43.646	10	0
 r18357067	Sejoud	10	محافظة الجنوب, لبنان	35.523,33.42,35.549,33.452	10	0
 r18379231	Selva	5	Santiago del Estero, Argentina	-62.058,-29.779,-62.034,-29.756	0	0
@@ -1440,7 +1440,7 @@ r18381886	Seogwang-ri	10	제주특별자치도, 대한민국	126.282,33.274,126.
 r18381955	Seonheul-ri	10	제주특별자치도, 대한민국	126.681,33.437,126.735,33.526	0	0
 r18381965	Sehwa-ri	10	제주특별자치도, 대한민국	126.8,33.459,126.866,33.544	0	0
 r18381976	Seongsan	9	제주특별자치도, 대한민국	126.8,33.326,126.963,33.484	9	0
-r1838395	Selim	9	Kars, Türkiye	42.462,40.253,43.022,40.709	11	0
+r1838395	Selim	9	Kars, Türkiye	42.462,40.253,43.022,40.709	11	8
 r18384264	Seohong-dong	6	제주특별자치도, 대한민국	126.52,33.248,126.561,33.363	0	0
 r1838919	Serville	10	Centre-Val de Loire, France	1.468,48.758,1.51,48.782	10	5
 r18395455	Sedeung-ri	10	전남광주통합특별시, 대한민국	126.304,34.514,126.329,34.554	0	0
@@ -1734,7 +1734,7 @@ r20141974	Selesai	5	Sumatera Utara, Indonesia	98.295,3.505,98.467,3.707	9	0
 r2016163	Senaki Municipality	4	სამეგრელო-ზემო სვანეთი, საქართველო	41.868,42.144,42.27,42.456	11	9
 r20190099	Sei Lepan	5	Sumatera Utara, Indonesia	97.897,3.771,98.318,4.043	9	0
 r20191821	Seppenrade	10	Nordrhein-Westfalen, Deutschland	7.379,51.754,7.419,51.77	11	0
-r20202842	Sei Rampah	9	Sumatera Utara, Indonesia	98.973,3.377,99.179,3.539	10	0
+r20202842	Sei Rampah	9	Sumatera Utara, Indonesia	98.973,3.377,99.179,3.539	10	9
 r20204556	Sellstedt	10	Niedersachsen, Deutschland	8.681,53.504,8.779,53.552	9	0
 r20206748	Sei Bamban	5	Sumatera Utara, Indonesia	99.082,3.367,99.208,3.486	9	0
 r20216181	Serba Jadi	5	Sumatera Utara, Indonesia	98.892,3.334,99.007,3.484	8	0
@@ -1850,7 +1850,7 @@ r21410975	Serbów	10	Woj Lubuskie, Polska	14.774,52.408,14.837,52.435	8	4
 r2143649	Ségry	10	Centre-Val de Loire, France	2.048,46.835,2.155,46.918	10	5
 r2144957	Selonnet	10	Provence-Alpes-Côte d'Azur, France	6.262,44.33,6.336,44.413	11	5
 r21469717	Semykozivka	10	Луганська область, Україна	39.524,49.21,39.583,49.28	7	6
-r2149414	Sedliacka Dubová	10	Žilinský kraj, Slovensko	19.396,49.233,19.446,49.309	10	0
+r2149414	Sedliacka Dubová	10	Žilinský kraj, Slovensko	19.396,49.233,19.446,49.309	10	5
 r2152348	Selma	9	Alabama, United States	-87.091,32.384,-86.971,32.452	14	8
 r2165823	Selma	10	Texas, United States	-98.342,29.568,-98.291,29.608	11	7
 r2166821	Sermano	10	Corse, France	9.246,42.29,9.281,42.341	10	3
@@ -1861,47 +1861,47 @@ r2171232	Semeniv Yar	10	Харківська область, Україна	35.4
 r2175756	Serra de Tramuntana	6	Illes Balears, España	2.303,39.457,3.214,39.963	10	0
 r2179145	Seenplatte	6	Thüringen, Deutschland	11.707,50.567,11.924,50.688	9	0
 r2179219	Seisla	10	Thüringen, Deutschland	11.524,50.633,11.574,50.66	10	4
-r2187784	Sebedražie	10	Trenčiansky kraj, Slovensko	18.603,48.71,18.658,48.747	9	0
-r2187785	Seč	10	Trenčiansky kraj, Slovensko	18.488,48.813,18.539,48.853	9	0
+r2187784	Sebedražie	10	Trenčiansky kraj, Slovensko	18.603,48.71,18.658,48.747	9	6
+r2187785	Seč	10	Trenčiansky kraj, Slovensko	18.488,48.813,18.539,48.853	9	5
 r21932830	Sehepu	9	陕西省, 中国	109.638,33.447,109.826,33.704	7	0
 r21937532	Šetekšnos	10	Panevėžio apskritis, Lietuva	25.31,55.794,25.332,55.809	4	1
 r21938975	Šetekšnos	10	Panevėžio apskritis, Lietuva	25.328,55.875,25.363,55.896	6	3
 r21939036	Šetekšniai	10	Panevėžio apskritis, Lietuva	25.359,55.87,25.393,55.898	5	2
 r21939071	Šereliai	10	Panevėžio apskritis, Lietuva	25.296,55.803,25.315,55.813	5	0
 r21939101	Šerelinė	11	Utenos apskritis, Lietuva	25.156,55.433,25.161,55.437	5	0
-r2203804	Sekule	10	Trnavský kraj, Slovensko	16.938,48.583,17.046,48.633	11	0
-r2203805	Senica	9	Trnavský kraj, Slovensko	17.299,48.624,17.43,48.712	13	0
-r2203991	Šelpice	10	Trnavský kraj, Slovensko	17.495,48.401,17.555,48.448	10	0
-r2205548	Sereď	9	Trnavský kraj, Slovensko	17.654,48.254,17.76,48.323	13	0
+r2203804	Sekule	10	Trnavský kraj, Slovensko	16.938,48.583,17.046,48.633	11	6
+r2203805	Senica	9	Trnavský kraj, Slovensko	17.299,48.624,17.43,48.712	13	8
+r2203991	Šelpice	10	Trnavský kraj, Slovensko	17.495,48.401,17.555,48.448	10	5
+r2205548	Sereď	9	Trnavský kraj, Slovensko	17.654,48.254,17.76,48.323	13	8
 r2207077	Šenkvice	10	Bratislavský kraj, Slovensko	17.305,48.251,17.406,48.317	11	0
 r2207339	Senec	9	Bratislavský kraj, Slovensko	17.335,48.191,17.444,48.279	13	0
-r2210555	Selice	10	Nitriansky kraj, Slovensko	17.909,48.052,18.004,48.132	10	0
+r2210555	Selice	10	Nitriansky kraj, Slovensko	17.909,48.052,18.004,48.132	10	6
 r2216875	Seinäjoki	8	Etelä-Pohjanmaa, Suomi / Finland	22.303,62.319,23.368,63.085	15	9
-r2218531	Semerovo	10	Nitriansky kraj, Slovensko	18.306,47.975,18.389,48.042	10	0
+r2218531	Semerovo	10	Nitriansky kraj, Slovensko	18.306,47.975,18.389,48.042	10	6
 r2219096	Seropédica	9	Rio de Janeiro, Brasil	-43.794,-22.864,-43.622,-22.64	13	9
 r2221362	Sechelt	9	British Columbia, Canada	-123.85,49.432,-123.675,49.55	13	8
 r2238163	Sens-sur-Seille	10	Bourgogne-Franche-Comté, France	5.275,46.724,5.346,46.766	10	5
 r2249487	Servia	4	Δυτικής Μακεδονίας, Ελλάς	21.776,39.954,22.124,40.336	10	8
 r2252379	Serley	10	Bourgogne-Franche-Comté, France	5.202,46.762,5.281,46.816	10	5
 r2265314	Sebedín-Bečov	10	Banskobystrický kraj, Slovensko	19.218,48.619,19.287,48.658	9	0
-r2265341	Selce	10	Banskobystrický kraj, Slovensko	19.149,48.749,19.232,48.822	10	0
-r2266194	Selce	10	Banskobystrický kraj, Slovensko	19.021,48.227,19.053,48.266	9	0
+r2265341	Selce	10	Banskobystrický kraj, Slovensko	19.149,48.749,19.232,48.822	10	6
+r2266194	Selce	10	Banskobystrický kraj, Slovensko	19.021,48.227,19.053,48.266	9	3
 r2266202	Sebechleby	10	Banskobystrický kraj, Slovensko	18.901,48.236,18.976,48.328	11	0
-r2266221	Senohrad	10	Banskobystrický kraj, Slovensko	19.169,48.335,19.233,48.392	10	0
-r2272562	Senné	10	Banskobystrický kraj, Slovensko	19.375,48.275,19.435,48.347	9	0
-r2272577	Seľany	10	Banskobystrický kraj, Slovensko	19.166,48.131,19.224,48.183	9	0
-r2272579	Sečianky	10	Banskobystrický kraj, Slovensko	19.03,48.086,19.103,48.117	9	0
-r2273690	Selce	10	Banskobystrický kraj, Slovensko	19.829,48.44,19.903,48.525	9	0
+r2266221	Senohrad	10	Banskobystrický kraj, Slovensko	19.169,48.335,19.233,48.392	10	5
+r2272562	Senné	10	Banskobystrický kraj, Slovensko	19.375,48.275,19.435,48.347	9	4
+r2272577	Seľany	10	Banskobystrický kraj, Slovensko	19.166,48.131,19.224,48.183	9	4
+r2272579	Sečianky	10	Banskobystrický kraj, Slovensko	19.03,48.086,19.103,48.117	9	5
+r2273690	Selce	10	Banskobystrický kraj, Slovensko	19.829,48.44,19.903,48.525	9	4
 r2294908	Seal	10	England, United Kingdom	0.206,51.232,0.265,51.3	10	0
 r2294966	Sevenoaks	9	England, United Kingdom	0.17,51.249,0.225,51.3	14	8
 r2294977	Sevenoaks Weald	10	England, United Kingdom	0.161,51.218,0.219,51.252	9	0
 r2297418	Seoul	8	대한민국	126.764,37.429,127.184,37.701	19	13
 r2313552	Sénergues	10	Occitanie, France	2.4,44.552,2.508,44.649	11	5
-r2320197	Seniakovce	10	Prešovský kraj, Slovensko	21.273,48.811,21.314,48.828	9	0
-r2320234	Sedlice	10	Prešovský kraj, Slovensko	21.074,48.894,21.141,48.942	10	0
-r2321608	Šemetkovce	10	Prešovský kraj, Slovensko	21.641,49.296,21.691,49.335	9	0
-r2322385	Sečovská Polianka	10	Prešovský kraj, Slovensko	21.647,48.763,21.733,48.81	10	0
-r2322398	Sedliská	10	Prešovský kraj, Slovensko	21.688,48.889,21.747,48.929	10	0
+r2320197	Seniakovce	10	Prešovský kraj, Slovensko	21.273,48.811,21.314,48.828	9	4
+r2320234	Sedlice	10	Prešovský kraj, Slovensko	21.074,48.894,21.141,48.942	10	6
+r2321608	Šemetkovce	10	Prešovský kraj, Slovensko	21.641,49.296,21.691,49.335	9	3
+r2322385	Sečovská Polianka	10	Prešovský kraj, Slovensko	21.647,48.763,21.733,48.81	10	6
+r2322398	Sedliská	10	Prešovský kraj, Slovensko	21.688,48.889,21.747,48.929	10	6
 r2331004	Sers	10	Occitanie, France	0.016,42.883,0.147,42.938	10	4
 r2334610	Sère-en-Lavedan	10	Occitanie, France	-0.152,43.015,-0.108,43.025	10	3
 r2346623	Serres	4	Κεντρικής Μακεδονίας, Ελλάς	23.3,40.957,23.736,41.316	11	0
@@ -1913,17 +1913,17 @@ r237385	Seattle	8	Washington, United States	-122.46,47.481,-122.224,47.734	19	11
 r2374243	Sellyei járás	4	Baranya megye, Magyarország	17.652,45.767,18.127,45.977	10	0
 r237795	Sequim	9	Washington, United States	-123.141,48.055,-123.04,48.1	14	7
 r237867	Sedro-Woolley	9	Washington, United States	-122.28,48.489,-122.201,48.535	13	8
-r2384682	Seňa	10	Košický kraj, Slovensko	21.196,48.546,21.327,48.6	10	0
-r2384709	Šemša	10	Košický kraj, Slovensko	21.096,48.647,21.154,48.707	10	0
-r2386325	Sečovce	9	Košický kraj, Slovensko	21.606,48.659,21.715,48.748	12	0
-r2386618	Senné	10	Košický kraj, Slovensko	22.001,48.644,22.081,48.693	10	0
-r2386778	Sejkov	10	Košický kraj, Slovensko	22.198,48.671,22.24,48.706	9	0
+r2384682	Seňa	10	Košický kraj, Slovensko	21.196,48.546,21.327,48.6	10	6
+r2384709	Šemša	10	Košický kraj, Slovensko	21.096,48.647,21.154,48.707	10	5
+r2386325	Sečovce	9	Košický kraj, Slovensko	21.606,48.659,21.715,48.748	12	7
+r2386618	Senné	10	Košický kraj, Slovensko	22.001,48.644,22.081,48.693	10	5
+r2386778	Sejkov	10	Košický kraj, Slovensko	22.198,48.671,22.24,48.706	9	4
 r2388582	Seega	10	Thüringen, Deutschland	11.01,51.31,11.077,51.344	10	5
 r2398708	Semyonovka	10	Автономна Республіка Крим, Україна	35.749,45.367,35.776,45.395	9	4
 r2404001	Seagrave	10	England, United Kingdom	-1.121,52.743,-1.047,52.782	10	0
 r2407504	Sennewitz	10	Sachsen-Anhalt, Deutschland	11.916,51.526,11.969,51.546	9	6
 r2408187	Seegebiet Mansfelder Land	6	Sachsen-Anhalt, Deutschland	11.555,51.422,11.781,51.571	11	7
-r2409180	Seongnam-si	8	경기도, 대한민국	127.027,37.333,127.196,37.475	15	0
+r2409180	Seongnam-si	8	경기도, 대한민국	127.027,37.333,127.196,37.475	15	11
 r241474	Semnan Province	3	ایران	51.834,34.234,57.052,37.326	14	0
 r2414779	Seocho-gu	4	서울특별시, 대한민국	126.981,37.429,127.096,37.526	14	0
 r2419951	Seodaemun-gu	4	서울특별시, 대한민국	126.902,37.555,126.969,37.611	13	0
@@ -2072,7 +2072,7 @@ r285740	Selles-Saint-Denis	10	Centre-Val de Loire, France	1.861,47.322,1.944,47.
 r2860439	Seldom-Little Seldom	4	Newfoundland and Labrador, Canada	-54.226,49.591,-54.144,49.632	0	5
 r2869305	Séchault	10	Grand Est, France	4.704,49.25,4.768,49.293	10	3
 r2879955	Settat	8	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.679,32.96,-7.577,33.036	13	10
-r2880794	Seguí	10	Entre Ríos, Argentina	-60.198,-31.998,-60.069,-31.898	10	0
+r2880794	Seguí	10	Entre Ríos, Argentina	-60.198,-31.998,-60.069,-31.898	10	7
 r2882882	Semguet	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.32,32.542,-6.062,32.736	8	7
 r2888304	Sebt Ennabour	6	Guelmim-Oued Noun ⵜⴰⵙⴳⴰ-ⵡⴰⴷ ⵏⵓⵏ كلميم وادي نون, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.653,29.354,-9.527,29.487	8	7
 r2892487	Semyono-Makarenskiy	11	Адыгея, Россия	40.234,44.913,40.255,44.924	8	4
@@ -2487,7 +2487,7 @@ r3671798	Seydikemer	9	Muğla, Türkiye	29.1,36.293,29.793,36.98	13	9
 r3673990	Selga	11	Карелия, Россия	33.105,61.036,33.188,61.058	8	0
 r3687911	Semeliškės	9	Vilniaus apskritis, Lietuva	24.648,54.658,24.68,54.673	10	5
 r3690391	Seer Green	10	England, United Kingdom	-0.617,51.607,-0.59,51.636	10	0
-r3696887	Seebenau	10	Sachsen-Anhalt, Deutschland	10.989,52.872,11.08,52.913	9	0
+r3696887	Seebenau	10	Sachsen-Anhalt, Deutschland	10.989,52.872,11.08,52.913	9	5
 r3708144	Senchi	10	Kebbi, Nigeria	4.996,11.205,5.316,11.386	0	0
 r3722571	Sevilla Don Bosco	6	Morona Santiago, Ecuador	-78.153,-2.855,-77.643,-2.098	5	0
 r372361	Semlow	10	Mecklenburg-Vorpommern, Deutschland	12.566,54.146,12.76,54.236	10	5
@@ -3014,7 +3014,7 @@ r550778	Sehestedt	10	Schleswig-Holstein, Deutschland	9.78,54.344,9.874,54.391	11
 r551715	Sellye	9	Baranya megye, Magyarország	17.812,45.842,17.893,45.897	12	6
 r552253	Selles	10	Normandie, France	0.459,49.277,0.512,49.323	10	5
 r55241	Semousies	10	Hauts-de-France, France	3.953,50.155,3.986,50.172	10	4
-r5524156	Seogwipo-si	8	제주특별자치도, 대한민국	126.166,33.113,126.947,33.483	14	0
+r5524156	Seogwipo-si	8	제주특별자치도, 대한민국	126.166,33.113,126.947,33.483	14	10
 r5533563	Sertã	9	Castelo Branco, Portugal	-8.159,39.773,-8.031,39.876	10	7
 r55454	Sémeries	10	Hauts-de-France, France	3.955,50.073,4.016,50.136	10	5
 r5547410	Semington	10	England, United Kingdom	-2.166,51.334,-2.113,51.351	9	0
@@ -3093,7 +3093,7 @@ r5815490	Sévérac d'Aveyron	6	Occitanie, France	2.904,44.226,3.154,44.402	12	7
 r5815731	Sèvremont	6	Pays de la Loire, France	-0.945,46.785,-0.758,46.896	11	7
 r5815732	Senillé-Saint-Sauveur	6	Nouvelle-Aquitaine, France	0.574,46.749,0.693,46.839	10	6
 r5815737	Sépeaux-Saint Romain	6	Bourgogne-Franche-Comté, France	3.189,47.907,3.291,47.962	10	5
-r5817433	Seeberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.648,47.112,7.73,47.169	11	0
+r5817433	Seeberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.648,47.112,7.73,47.169	11	6
 r5831669	Sekong Province	3	ປະເທດລາວ	106.3,15.028,107.635,16.19	12	0
 r5831805	Sebangphay District	4	ຄໍາມ່ວນ, ປະເທດລາວ	104.876,17.041,105.361,17.382	8	0
 r5831806	Seponh District	4	ສະຫວັນນະເຂດ, ປະເທດລາວ	106.013,16.541,106.655,17.022	9	0
@@ -3340,7 +3340,7 @@ r7282586	Settle	9	England, United Kingdom	-2.298,54.036,-2.203,54.082	13	6
 r7289747	Severen District	6	Пловдив, България	24.677,42.141,24.816,42.198	10	9
 r7295112	Senkai	10	Klaipėdos apskritis, Lietuva	21.212,55.934,21.247,55.96	6	2
 r7297552	Sevrey	4	Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	101.808,43.273,103.064,44.157	9	0
-r7300831	Seclantás	10	Salta, Argentina	-66.378,-25.379,-65.999,-25.146	10	0
+r7300831	Seclantás	10	Salta, Argentina	-66.378,-25.379,-65.999,-25.146	10	4
 r7302458	Sergelen	4	Төв ᠲᠥᠪ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	106.582,47.037,107.652,47.763	0	0
 r7302585	Selenge	4	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	103.635,49.082,104.734,50.263	9	0
 r7304686	Sergelen	4	Дорнод ᠳᠣᠷᠤᠨᠠᠳᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	113.629,48.199,114.522,49.058	9	0
@@ -3388,7 +3388,7 @@ r7615261	Semey	8	Абай облысы, Қазақстан	80.108,50.333,80.46,5
 r76154	Sénéchas	10	Occitanie, France	3.977,44.313,4.05,44.369	10	4
 r7619551	Seocheon-gun	4	충청남도, 대한민국	126.493,35.989,126.871,36.192	0	0
 r7629807	Semlin	10	Woj Pomorskie, Polska	18.363,53.965,18.429,53.998	9	0
-r7641588	Serang	8	Banten, Indonesia	106.066,-6.22,106.253,-6.015	14	0
+r7641588	Serang	8	Banten, Indonesia	106.066,-6.22,106.253,-6.015	14	11
 r7667687	Sewerynówka	10	Woj Lubelskie, Polska	22.078,51.141,22.102,51.158	7	0
 r77071	See	10	Tirol, Österreich	10.388,47,10.518,47.09	12	5
 r77075	Serfaus	10	Tirol, Österreich	10.468,46.992,10.637,47.065	14	6
@@ -3679,7 +3679,7 @@ r956111	Seltinsky District	4	Удмуртия, Россия	51.446,57.128,52.569
 r956860	Seßlach	9	Bayern, Deutschland	10.726,50.141,10.894,50.252	13	7
 r9576357	Semenivka Rural Hromada	6	Житомирська область, Україна	28.526,49.774,28.869,49.951	8	0
 r9589163	Senzke	10	Brandenburg, Deutschland	12.595,52.625,12.646,52.674	9	0
-r9679411	Segarcea	9	Dolj, România	23.646,44.018,23.876,44.156	11	0
+r9679411	Segarcea	9	Dolj, România	23.646,44.018,23.876,44.156	11	7
 r9680042	Sedati	5	Jawa Timur, Indonesia	112.745,-7.485,112.842,-7.33	10	0
 r9685775	Secu	4	Dolj, România	23.244,44.458,23.368,44.503	9	0
 r968951	Senamiesčio seniūnija	6	Vilniaus apskritis, Lietuva	25.273,54.67,25.315,54.695	9	0
@@ -3707,10 +3707,10 @@ r9982546	Șelimbăr	4	Sibiu, România	24.15,45.675,24.296,45.795	0	0
 r9999400	Semendawai Timur	5	Sumatera Selatan, Indonesia	104.738,-3.98,104.898,-3.745	8	0
 r9999404	Semendawai Suku III	5	Sumatera Selatan, Indonesia	104.623,-4.058,104.782,-3.905	7	0
 r9999405	Semendawai Barat	5	Sumatera Selatan, Indonesia	104.531,-3.968,104.764,-3.798	7	0
-r18724764	Senapelan	5	Riau, Indonesia	101.428,0.528,101.448,0.545	9	0
+r8369085	Sevastopol	6	Wisconsin, United States	-87.481,44.85,-86.636,44.937	10	0
 r11689420	Serpentine-Jarrahdale	4	Western Australia, Australia	115.83,-32.469,116.26,-32.18	10	0
 r8406921	Seba Beach	4	Alberta, Canada	-114.739,53.551,-114.702,53.578	10	0
 r12045416	Seneca	10	Wisconsin, United States	-91.12,43.205,-90.902,43.321	9	5
-r8369085	Sevastopol	6	Wisconsin, United States	-87.481,44.85,-86.636,44.937	10	0
+r18724764	Senapelan	5	Riau, Indonesia	101.428,0.528,101.448,0.545	9	0
 r9212846	Seif	6	Wisconsin, United States	-90.803,44.595,-90.68,44.684	8	0
 r9227075	Seven Mile Creek	6	Wisconsin, United States	-90.072,43.641,-89.955,43.731	8	0

@@ -80,7 +80,7 @@ r1027785	Esztergom	9	Komárom-Esztergom megye, Magyarország	18.656,47.693,18.88
 r10384728	Escanaba	6	Michigan, United States	-87.325,45.811,-87.043,45.898	9	0
 r10386604	Estahban	9	استان فارس, ایران	54.021,29.109,54.071,29.137	13	9
 r1048773	Essertines-en-Châtelneuf	10	Auvergne-Rhône-Alpes, France	3.961,45.602,4.033,45.639	10	5
-r1059435	Eschenbach i.d.OPf.	9	Bayern, Deutschland	11.761,49.712,11.894,49.774	12	0
+r1059435	Eschenbach i.d.OPf.	9	Bayern, Deutschland	11.761,49.712,11.894,49.774	12	7
 r1059453	Eslarn	9	Bayern, Deutschland	12.447,49.535,12.594,49.629	11	6
 r1073990	Esquennoy	10	Hauts-de-France, France	2.24,49.632,2.295,49.676	11	5
 r1076003	Esch	10	Rheinland-Pfalz, Deutschland	6.574,50.347,6.627,50.388	10	5
@@ -111,7 +111,7 @@ r1145092	Esgrus	10	Schleswig-Holstein, Deutschland	9.771,54.686,9.853,54.744	10	
 r11487765	Escalante	8	Negros Island Region, Philippines	123.35,10.692,123.704,10.912	12	9
 r11503356	Eshan Subdistrict	6	广西壮族自治区, 中国	109.359,24.284,109.386,24.319	7	0
 r115142	Escherange	10	Grand Est, France	6.033,49.397,6.099,49.435	10	5
-r1155949	Eschen	10	Liechtenstein	9.488,47.187,9.579,47.229	13	0
+r1155949	Eschen	10	Liechtenstein	9.488,47.187,9.579,47.229	13	7
 r1156112	Essars	10	Hauts-de-France, France	2.644,50.538,2.68,50.558	11	6
 r1156116	Estevelles	10	Hauts-de-France, France	2.892,50.469,2.925,50.489	11	6
 r1156144	Estrée-Blanche	10	Hauts-de-France, France	2.301,50.578,2.344,50.609	10	5
@@ -268,7 +268,7 @@ r16020234	Eshqabad	9	استان خراسان رضوی, ایران	58.679,36.037,
 r16067532	Esjil	10	استان خراسان رضوی, ایران	59.152,36.447,59.162,36.457	8	0
 r1607243	Eszteregnye	10	Zala megye, Magyarország	16.86,46.442,16.901,46.531	10	5
 r160891	Espanès	10	Occitanie, France	1.473,43.44,1.505,43.462	10	4
-r1609670	Eşme	9	Uşak, Türkiye	28.745,38.219,29.19,38.659	12	0
+r1609670	Eşme	9	Uşak, Türkiye	28.745,38.219,29.19,38.659	12	8
 r1610516	Estissac	10	Grand Est, France	3.775,48.204,3.848,48.297	11	6
 r161087	Esparron	10	Occitanie, France	0.789,43.251,0.831,43.276	10	3
 r16115432	Eshratabad	10	استان خراسان رضوی, ایران	58.872,35.787,58.882,35.8	7	0
@@ -295,17 +295,17 @@ r16736790	Estrella	6	Arizona, United States	-112.464,33.29,-112.392,33.377	10	0
 r167724	Escout	10	Nouvelle-Aquitaine, France	-0.576,43.165,-0.528,43.213	10	5
 r167726	Escou	10	Nouvelle-Aquitaine, France	-0.55,43.169,-0.507,43.198	10	5
 r168058	Estación Central	6	Región Metropolitana de Santiago, Chile	-70.734,-33.481,-70.672,-33.444	12	0
-r1682435	Eschert	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.389,47.252,7.435,47.282	10	0
+r1682435	Eschert	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.389,47.252,7.435,47.282	10	5
 r16825276	Esplingerode	10	Niedersachsen, Deutschland	10.181,51.529,10.212,51.552	8	4
-r1682832	Eschenbach (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.28,47.107,8.349,47.145	11	0
+r1682832	Eschenbach (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.28,47.107,8.349,47.145	11	6
 r1683314	Estavayer-le-Lac	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.784,46.82,6.879,46.891	13	7
-r1684518	Eschenz	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.839,47.617,8.899,47.656	11	0
-r1684519	Eschlikon	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.945,47.442,8.984,47.473	11	0
+r1684518	Eschenz	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.839,47.617,8.899,47.656	11	6
+r1684519	Eschlikon	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.945,47.442,8.984,47.473	11	6
 r1684962	Essert-Pittet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.566,46.719,6.594,46.742	10	4
 r1684963	Essert-sous-Champvent	6	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.573,46.788,6.596,46.8	0	0
 r1684964	Essertes	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.776,46.556,6.799,46.575	9	5
-r1684965	Essertines-sur-Rolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.28,46.463,6.336,46.499	10	0
-r1684966	Essertines-sur-Yverdon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.619,46.699,6.668,46.743	10	0
+r1684965	Essertines-sur-Rolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.28,46.463,6.336,46.499	10	5
+r1684966	Essertines-sur-Yverdon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.619,46.699,6.668,46.743	10	5
 r169023	Estrablin	10	Auvergne-Rhône-Alpes, France	4.92,45.485,5.012,45.534	11	7
 r16906709	Essarts-en-Bocage	6	Pays de la Loire, France	-1.327,46.742,-1.165,46.83	12	7
 r170482	Essex Fells	10	New Jersey, United States	-74.3,40.814,-74.26,40.835	12	6
@@ -315,9 +315,9 @@ r170838	Estell Manor	10	New Jersey, United States	-74.865,39.304,-74.653,39.443	
 r17086115	Estacion Pereira	6	Risaralda, Colombia	-75.817,4.889,-75.796,4.93	0	0
 r17086548	Estelline	10	South Dakota, United States	-97.068,44.543,-96.885,44.631	5	5
 r171240	Estancia	9	New Mexico, United States	-106.069,34.747,-105.994,34.783	12	6
-r171256	Espanola	8	New Mexico, United States	-106.108,35.976,-106.031,36.031	14	0
+r171256	Espanola	8	New Mexico, United States	-106.108,35.976,-106.031,36.031	14	8
 r1712779	Essaouira Province	4	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.843,30.786,-8.959,31.94	11	11
-r1714007	Eskil	9	Aksaray, Türkiye	33.171,37.977,33.675,38.673	11	0
+r1714007	Eskil	9	Aksaray, Türkiye	33.171,37.977,33.675,38.673	11	8
 r171982	Escoville	10	Normandie, France	-0.269,49.192,-0.226,49.22	11	5
 r171987	Espins	10	Normandie, France	-0.433,48.988,-0.392,49.012	10	4
 r171989	Esquay-Notre-Dame	10	Normandie, France	-0.496,49.104,-0.456,49.123	10	6
@@ -348,7 +348,7 @@ r1825962	Escouloubre	10	Occitanie, France	2.085,42.652,2.18,42.773	11	3
 r18305767	Estinnes-au-Mont	10	Wallonie, België / Belgique / Belgien	4.059,50.376,4.132,50.42	0	0
 r1833963	Estialescq	10	Nouvelle-Aquitaine, France	-0.573,43.206,-0.535,43.242	10	4
 r18345184	Eshan	9	山东省, 中国	117.639,34.713,117.832,34.851	7	0
-r1835984	Espiye	9	Giresun, Türkiye	38.62,40.542,38.845,40.974	12	0
+r1835984	Espiye	9	Giresun, Türkiye	38.62,40.542,38.845,40.974	12	9
 r1846519	Estill County	4	Kentucky, United States	-84.127,37.543,-83.722,37.853	12	8
 r18465983	Espérance Trébuchet VCA	6	Riviere du Rempart, Mauritius / Maurice	57.635,-20.076,57.659,-20.06	0	0
 r1848773	Escambia County	4	Alabama, United States	-87.616,30.995,-86.688,31.262	12	9
@@ -568,8 +568,8 @@ r303898	Estância	9	Sergipe, Brasil	-37.556,-11.459,-37.259,-11.053	12	9
 r3081071	Eschelbach	10	Baden-Württemberg, Deutschland	8.764,49.238,8.818,49.266	9	0
 r3094856	Esterholz	11	Bayern, Deutschland	11.007,48.626,11.042,48.647	7	0
 r3134516	Esquina Department	4	Corrientes, Argentina	-59.671,-30.436,-58.718,-29.465	10	0
-r3135965	Esquina	9	Corrientes, Argentina	-59.671,-30.436,-59.025,-29.745	12	0
-r3138397	Estación Torrent	11	Corrientes, Argentina	-56.546,-28.925,-56.29,-28.722	8	0
+r3135965	Esquina	9	Corrientes, Argentina	-59.671,-30.436,-59.025,-29.745	12	9
+r3138397	Estación Torrent	11	Corrientes, Argentina	-56.546,-28.925,-56.29,-28.722	8	4
 r314738	Espera Feliz	9	Minas Gerais, Brasil	-42.087,-20.695,-41.804,-20.482	12	8
 r315033	Estrela do Sul	10	Minas Gerais, Brasil	-47.894,-18.942,-47.576,-18.531	12	7
 r315326	Espinosa	9	Minas Gerais, Brasil	-43.49,-15.16,-42.515,-14.649	12	8
@@ -740,7 +740,7 @@ r4055769	Esashi	9	北海道, 日本	142.303,44.578,143.062,45.232	13	7
 r4063267	Escolásticas	10	Querétaro, México	-100.221,20.425,-100.203,20.433	0	6
 r4071270	Escazú Canton	4	San José, Costa Rica	-84.186,9.86,-84.121,9.973	12	0
 r4071271	Escazú	9	San José, Costa Rica	-84.163,9.905,-84.13,9.928	12	8
-r407419	Esch-sur-Alzette	9	Canton Esch-sur-Alzette, Lëtzebuerg	5.943,49.461,6.005,49.519	15	0
+r407419	Esch-sur-Alzette	9	Canton Esch-sur-Alzette, Lëtzebuerg	5.943,49.461,6.005,49.519	15	9
 r4088029	Esashi	9	北海道, 日本	139.836,41.81,140.261,41.977	13	7
 r4092330	Esperanza	11	Cerro Largo, Uruguay	-54.982,-32.923,-54.977,-32.92	6	2
 r4114435	Esposende	8	Braga, Portugal	-8.789,41.525,-8.769,41.542	8	7
@@ -750,11 +750,11 @@ r4135198	Espinho	10	Braga, Portugal	-8.375,41.535,-8.342,41.558	9	6
 r4135199	Esporões	10	Braga, Portugal	-8.437,41.501,-8.392,41.519	9	6
 r4136028	Escudeiros e Penso (Santo Estêvão e São Vicente)	6	Braga, Portugal	-8.452,41.464,-8.406,41.496	8	6
 r4139396	Este (São Pedro e São Mamede)	6	Braga, Portugal	-8.381,41.552,-8.329,41.586	9	7
-r4142185	Esmeralda	10	Santa Fe, Argentina	-62.132,-31.693,-61.901,-31.575	9	0
+r4142185	Esmeralda	10	Santa Fe, Argentina	-62.132,-31.693,-61.901,-31.575	9	5
 r4155509	Escheberg	11	Hessen, Deutschland	9.208,51.374,9.284,51.437	8	2
 r4156483	Eskylane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.243,54.768,-6.192,54.782	0	0
 r4167166	Essan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.82,54.646,-7.779,54.664	0	0
-r4167411	Estación Clucellas	10	Santa Fe, Argentina	-61.826,-31.603,-61.603,-31.459	9	0
+r4167411	Estación Clucellas	10	Santa Fe, Argentina	-61.826,-31.603,-61.603,-31.459	9	5
 r4167457	Escariz (São Mamede) e Escariz (São Martinho)	6	Braga, Portugal	-8.543,41.625,-8.515,41.657	8	5
 r4167458	Esqueiros, Nevogilde e Travassós	6	Braga, Portugal	-8.484,41.654,-8.431,41.674	8	5
 r4170532	Esperança e Brunhais	6	Braga, Portugal	-8.2,41.569,-8.148,41.598	8	5
@@ -764,7 +764,7 @@ r422650	Esparron-de-Verdon	10	Provence-Alpes-Côte d'Azur, France	5.926,43.715,6
 r423062	Eschborn	9	Hessen, Deutschland	8.532,50.127,8.603,50.175	14	0
 r42386	Esanatoglia	10	Marche, Italia	12.881,43.205,12.986,43.289	12	6
 r4247384	Eschenau	10	Baden-Württemberg, Deutschland	9.389,49.11,9.448,49.152	8	6
-r4261240	Esteban Rams	10	Santa Fe, Argentina	-61.805,-29.836,-61.282,-29.43	8	0
+r4261240	Esteban Rams	10	Santa Fe, Argentina	-61.805,-29.836,-61.282,-29.43	8	4
 r4272399	Eshery	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.164,55.043,-6.123,55.096	0	0
 r4277667	Es Senia District	4	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.703,35.523,-0.434,35.699	10	0
 r4283270	Essan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.251,55.142,-6.236,55.162	0	0
@@ -906,8 +906,8 @@ r7164937	Essalloum	10	ولاية القصرين, تونس	8.936,35.02,9.056,35.1
 r7275180	Eskdaleside cum Ugglebarnby	6	England, United Kingdom	-0.705,54.41,-0.624,54.47	9	0
 r72961	Establet	10	Auvergne-Rhône-Alpes, France	5.41,44.477,5.473,44.52	10	2
 r7319980	Eshton	11	England, United Kingdom	-2.144,53.995,-2.091,54.016	8	0
-r7391016	Esperanza	9	Valverde, República Dominicana	-71.057,19.542,-70.874,19.713	11	0
-r7394777	Estebanía	9	Azua, República Dominicana	-70.738,18.426,-70.501,18.673	9	0
+r7391016	Esperanza	9	Valverde, República Dominicana	-71.057,19.542,-70.874,19.713	11	9
+r7394777	Estebanía	9	Azua, República Dominicana	-70.738,18.426,-70.501,18.673	9	8
 r7401	Essonne	4	Île-de-France, France	1.914,48.285,2.585,48.776	16	12
 r74315	Essômes-sur-Marne	10	Hauts-de-France, France	3.293,49,3.393,49.066	11	6
 r74427	Espiens	10	Nouvelle-Aquitaine, France	0.343,44.15,0.421,44.192	10	5

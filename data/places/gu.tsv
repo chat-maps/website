@@ -1110,7 +1110,7 @@ r12359556	Guquan	9	安徽省, 中国	118.562,30.933,118.705,31.071	7	0
 r12361622	Gudeliai	10	Alytaus apskritis, Lietuva	23.83,54.391,23.864,54.415	5	3
 r12362535	Guandian	9	安徽省, 中国	118.027,32.609,118.159,32.715	7	0
 r12362541	Gupei	9	安徽省, 中国	117.908,32.911,118.107,33.032	7	0
-r1238928	Günyüzü	9	Eskişehir, Türkiye	31.691,39.131,32.012,39.51	11	0
+r1238928	Günyüzü	9	Eskişehir, Türkiye	31.691,39.131,32.012,39.51	11	7
 r1239656	Guntersblum	10	Rheinland-Pfalz, Deutschland	8.312,49.782,8.4,49.821	12	7
 r12402693	Guantang	9	安徽省, 中国	117.154,32.617,117.264,32.728	7	0
 r12407415	Güstebieser Loose	11	Brandenburg, Deutschland	14.261,52.726,14.331,52.771	9	0
@@ -1132,7 +1132,7 @@ r12489233	Gudeliai	10	Utenos apskritis, Lietuva	24.966,55.416,25.037,55.437	5	1
 r1249549	Gurrë	10	Qarku i Dibrës, Shqipëria	19.905,41.495,20.073,41.585	9	7
 r12496672	Gura Bîcului	10	Anenii Noi, Moldova	29.316,46.907,29.476,46.965	10	7
 r124988	Gueltas	10	Bretagne, France	-2.852,48.058,-2.774,48.116	10	5
-r1250948	Güneysınır	9	Konya, Türkiye	32.582,37.028,32.821,37.371	10	0
+r1250948	Güneysınır	9	Konya, Türkiye	32.582,37.028,32.821,37.371	10	7
 r12520786	Gudeliai	10	Utenos apskritis, Lietuva	25.362,55.58,25.394,55.598	4	1
 r1253977	Gundersweiler	10	Rheinland-Pfalz, Deutschland	7.738,49.573,7.808,49.602	10	5
 r125402	Guer	10	Bretagne, France	-2.178,47.849,-2.078,47.961	13	7
@@ -1149,7 +1149,7 @@ r12615164	Gunungan	10	Jawa Timur, Indonesia	112.445,-7.328,112.464,-7.312	0	0
 r12643821	Gurkovo	10	Добрич, България	28.159,43.449,28.309,43.535	10	0
 r1267751	Gunthwaite and Ingbirchworth	6	England, United Kingdom	-1.699,53.538,-1.617,53.564	8	0
 r12681061	Gūriai	10	Utenos apskritis, Lietuva	26.468,55.552,26.496,55.562	6	1
-r1269194	Güzelbahçe	9	İzmir, Türkiye	26.81,38.286,26.953,38.385	12	0
+r1269194	Güzelbahçe	9	İzmir, Türkiye	26.81,38.286,26.953,38.385	12	8
 r127257	Gulivoire Park	11	Indiana, United States	-86.262,41.597,-86.235,41.624	9	0
 r1273369	Guelma	3	ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.939,36.024,7.959,36.674	12	0
 r1273957	Gürsu	9	Bursa, Türkiye	29.131,40.198,29.299,40.331	11	0
@@ -1259,7 +1259,7 @@ r13749468	Guayape	9	Olancho, Honduras	-86.936,14.639,-86.724,14.939	9	0
 r1374975	Guillon-les-Bains	10	Bourgogne-Franche-Comté, France	6.37,47.304,6.419,47.325	10	4
 r13752015	Guata	9	Olancho, Honduras	-86.49,14.99,-86.258,15.334	9	0
 r13757009	Guanaja	4	Islas de la Bahía, Honduras	-85.952,16.402,-85.816,16.516	0	0
-r13759992	Guaimaca	9	Francisco Morazán, Honduras	-87.038,14.319,-86.711,14.661	10	0
+r13759992	Guaimaca	9	Francisco Morazán, Honduras	-87.038,14.319,-86.711,14.661	10	8
 r13763593	Guion	11	Arkansas, United States	-91.954,35.92,-91.924,35.935	10	3
 r13765259	Guanhaiwei	9	浙江省, 中国	121.341,30.064,121.578,30.276	9	0
 r13766385	Gumowo	10	Woj Mazowieckie, Polska	20.241,52.607,20.281,52.641	7	0
@@ -1289,7 +1289,7 @@ r1391360	Guadalupe Texmolac	10	Tlaxcala, México	-98.061,19.416,-98.032,19.433	0
 r1391405	Guadalupe Tlachco	10	Tlaxcala, México	-98.129,19.319,-98.092,19.344	0	7
 r13928269	Gudci	10	Zagrebačka županija, Hrvatska	15.975,45.623,15.994,45.667	9	5
 r13928270	Gustelnica	10	Zagrebačka županija, Hrvatska	15.97,45.583,15.995,45.617	8	4
-r1393956	Gümüşova	9	Düzce, Türkiye	30.778,40.757,31.031,40.912	10	0
+r1393956	Gümüşova	9	Düzce, Türkiye	30.778,40.757,31.031,40.912	10	7
 r13945775	Guanqiao	9	山东省, 中国	117.173,34.886,117.31,34.981	7	0
 r1401835	Guadeloupe	2	France	-61.81,15.832,-61.002,16.514	18	11
 r1402074	Gunby and Stainby	6	England, United Kingdom	-0.683,52.771,-0.621,52.804	7	0
@@ -1384,7 +1384,7 @@ r154470	Guitinières	10	Nouvelle-Aquitaine, France	-0.535,45.426,-0.487,45.46	10
 r1547427	Gury	10	Hauts-de-France, France	2.783,49.558,2.818,49.586	10	4
 r15483229	Gubai	9	江苏省, 中国	118.866,31.336,118.978,31.456	8	0
 r15512899	Guxiong	9	江苏省, 中国	118.634,31.897,118.693,31.937	8	0
-r15520864	Guliston	8	Вилояти Суғд, Тоҷикистон	69.711,40.248,69.818,40.276	11	0
+r15520864	Guliston	8	Вилояти Суғд, Тоҷикистон	69.711,40.248,69.818,40.276	11	8
 r15537919	Guli Subdistrict	9	江苏省, 中国	118.627,31.785,118.741,31.937	7	0
 r15607705	Guzar District	4	Qashqadaryo Viloyati, Oʻzbekiston	65.784,38.226,66.549,38.866	10	0
 r156283	Gueutteville-les-Grès	10	Normandie, France	0.745,49.825,0.781,49.851	10	5
@@ -1486,15 +1486,15 @@ r167739	Gurmençon	10	Nouvelle-Aquitaine, France	-0.61,43.147,-0.589,43.172	10	5
 r16778374	Gunungsari	10	Jawa Barat, Indonesia	108.278,-7.265,108.314,-7.212	7	0
 r16780095	Guide Post	10	England, United Kingdom	-1.612,55.156,-1.591,55.166	9	0
 r16815042	Guoyuan	9	湖南省, 中国	113.159,28.288,113.268,28.403	8	0
-r1682462	Guggisberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.29,46.671,7.41,46.798	12	0
-r1682463	Gurbrü	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.194,46.959,7.229,46.975	10	0
-r1682464	Gurzelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.516,46.76,7.554,46.788	10	0
+r1682462	Guggisberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.29,46.671,7.41,46.798	12	6
+r1682463	Gurbrü	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.194,46.959,7.229,46.975	10	4
+r1682464	Gurzelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.516,46.76,7.554,46.788	10	5
 r1682465	Guttannen	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.113,46.52,8.372,46.696	12	0
 r1682466	Gündlischwand	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.898,46.615,7.989,46.689	11	0
-r1683078	Gurtnellen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.537,46.671,8.694,46.799	11	0
-r1683333	Gurmels	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.124,46.86,7.235,46.94	11	0
-r1683513	Gunzgen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.818,47.294,7.851,47.328	10	0
-r1683515	Günsberg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.548,47.249,7.595,47.276	10	0
+r1683078	Gurtnellen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.537,46.671,8.694,46.799	11	5
+r1683333	Gurmels	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.124,46.86,7.235,46.94	11	7
+r1683513	Gunzgen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.818,47.294,7.851,47.328	10	6
+r1683515	Günsberg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.548,47.249,7.595,47.276	10	6
 r1684525	Güttingen	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.259,47.578,9.314,47.618	11	0
 r1685315	Guttet-Feschel	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.655,46.314,7.707,46.387	10	0
 r16861970	Günsterode	10	Hessen, Deutschland	9.614,51.146,9.695,51.185	8	0
@@ -1571,7 +1571,7 @@ r17758024	Gunungteges	10	Jawa Tengah, Indonesia	109.865,-7.622,109.888,-7.603	6	
 r17776526	Gurgulyat	10	Софийска, България	22.958,42.774,23.015,42.81	10	0
 r1777967	Guyencourt	10	Hauts-de-France, France	3.824,49.345,3.859,49.371	10	4
 r1778021	Guarda	8	Guarda, Portugal	-7.293,40.504,-7.198,40.574	8	8
-r1778557	Gürpınar	9	Van, Türkiye	43.132,37.742,44.119,38.499	11	0
+r1778557	Gürpınar	9	Van, Türkiye	43.132,37.742,44.119,38.499	11	9
 r17796947	Gutsal	10	Софийска, България	23.643,42.316,23.736,42.383	9	0
 r17803398	Guangyang	9	重庆市, 中国	106.719,29.547,106.8,29.613	7	0
 r17809291	Gubkinsky	9	Ямало-Ненецкий автономный округ, Россия	76.388,64.422,77.027,64.58	13	8
@@ -1611,15 +1611,15 @@ r1828865	Guaçuí	9	Espírito Santo, Brasil	-41.85,-20.943,-41.594,-20.637	12	8
 r18320774	Guangcun	9	海南省, 中国	109.409,19.74,109.567,19.892	7	0
 r1832194	Guadalupe County	4	New Mexico, United States	-105.313,34.347,-104.125,35.217	12	0
 r18338918	Gushao	9	山东省, 中国	117.385,34.573,117.604,34.665	7	0
-r1835700	Gümüşhane	8	Gümüşhane, Türkiye	39.264,40.243,40.103,40.741	14	0
-r1835988	Güce	9	Giresun, Türkiye	38.752,40.586,38.946,40.925	11	0
-r1836398	Güroymak	9	Bitlis, Türkiye	41.895,38.456,42.283,38.738	11	0
+r1835700	Gümüşhane	8	Gümüşhane, Türkiye	39.264,40.243,40.103,40.741	14	10
+r1835988	Güce	9	Giresun, Türkiye	38.752,40.586,38.946,40.925	11	7
+r1836398	Güroymak	9	Bitlis, Türkiye	41.895,38.456,42.283,38.738	11	9
 r18371076	Gunung Sari	10	Sulawesi Tenggara, Indonesia	122.882,-4.783,122.984,-4.73	0	0
 r18381889	Gueok-ri	10	제주특별자치도, 대한민국	126.278,33.268,126.305,33.303	0	0
 r18381932	Gueom-ri	10	제주특별자치도, 대한민국	126.364,33.469,126.392,33.503	0	0
 r18381985	Gujwa	9	제주특별자치도, 대한민국	126.698,33.419,126.93,33.581	10	0
 r1838678	Güneysu	9	Rize, Türkiye	40.565,40.863,40.746,41.013	12	8
-r1839061	Gülyalı	9	Ordu, Türkiye	37.97,40.893,38.116,40.981	10	0
+r1839061	Gülyalı	9	Ordu, Türkiye	37.97,40.893,38.116,40.981	10	7
 r1839062	Gürgentepe	9	Ordu, Türkiye	37.455,40.74,37.685,40.917	11	0
 r18395471	Gujado-ri	10	전남광주통합특별시, 대한민국	126.271,34.232,126.401,34.35	0	0
 r18395522	Gulpo-ri	10	전남광주통합특별시, 대한민국	126.172,34.332,126.233,34.373	0	0
@@ -1639,7 +1639,7 @@ r18465739	Güstritz	10	Niedersachsen, Deutschland	11.077,52.914,11.111,52.951	9	
 r18466107	Gurik	10	Дагестан, Россия	47.91,41.955,47.933,41.968	7	0
 r18477257	Guantou	9	福建省, 中国	119.499,26.113,119.682,26.199	10	0
 r18477368	Gulgamsh	10	محافظة نینوى, العراق	43.596,35.618,43.598,35.622	0	0
-r18489006	Gulu City	8	Northern Region, Uganda	32.17,2.691,32.393,2.885	13	0
+r18489006	Gulu City	8	Northern Region, Uganda	32.17,2.691,32.393,2.885	13	10
 r18496942	Guangdong-Macao In-Depth Cooperation Zone in Hengqin	6	广东省, 中国	113.416,22.058,113.559,22.176	13	0
 r185073	Guymon	9	Oklahoma, United States	-101.51,36.668,-101.42,36.729	14	8
 r18510314	Gundegas	10	Cēsu novads, Latvija	25.093,57.321,25.101,57.325	6	0
@@ -1765,7 +1765,7 @@ r1949080	Gujarat	3	India	68.433,20.12,74.476,24.712	18	0
 r1950322	Guryevsk	9	Калининградская область, Россия	20.565,54.751,20.666,54.797	13	8
 r1959685	Güstrow-Land	6	Mecklenburg-Vorpommern, Deutschland	11.975,53.636,12.375,53.903	9	0
 r1959688	Gülzow-Prüzen	6	Mecklenburg-Vorpommern, Deutschland	11.975,53.707,12.13,53.828	10	0
-r19613669	Gurah	9	Jawa Timur, Indonesia	112.062,-7.879,112.158,-7.766	10	0
+r19613669	Gurah	9	Jawa Timur, Indonesia	112.062,-7.879,112.158,-7.766	10	9
 r196159	Guiscard	10	Hauts-de-France, France	3.008,49.638,3.109,49.684	11	6
 r196161	Guivry	10	Hauts-de-France, France	3.096,49.631,3.143,49.67	11	4
 r1964311	Gurs	10	Nouvelle-Aquitaine, France	-0.783,43.251,-0.735,43.304	12	5
@@ -1906,11 +1906,11 @@ r20785371	Guaro	9	Holguín, Cuba	-75.785,20.656,-75.77,20.685	0	7
 r20796740	Güldengossa	10	Sachsen, Deutschland	12.433,51.25,12.478,51.268	9	5
 r20822571	Guayanas	6	Santander, Colombia	-73.08,7.036,-73.038,7.061	0	0
 r2085598	Gueutteville	11	Normandie, France	0.986,49.642,1.024,49.66	10	3
-r2095170	Guidong County	8	湖南省, 中国	113.617,25.733,114.232,26.218	10	0
+r2095170	Guidong County	8	湖南省, 中国	113.617,25.733,114.232,26.218	10	9
 r20952051	Gunzen	10	Sachsen, Deutschland	12.32,50.345,12.37,50.378	9	0
 r2097623	Gurlen	4	Xorazm Viloyati, Oʻzbekiston	60.143,41.756,60.514,41.997	10	0
 r20980235	Guatemala	9	Holguín, Cuba	-75.666,20.736,-75.64,20.768	0	7
-r2098520	Guanyang County	8	广西壮族自治区, 中国	110.722,25.181,111.338,25.759	10	0
+r2098520	Guanyang County	8	广西壮族自治区, 中国	110.722,25.181,111.338,25.759	10	9
 r20987685	Guhe	9	河北省, 中国	118.693,39.223,118.807,39.336	7	0
 r21000912	Guntur	11	Jawa Tengah, Indonesia	110.741,-7.75,110.742,-7.749	0	0
 r2106258	Gushan District	6	高雄市, 臺灣	120.25,22.611,120.309,22.674	13	0
@@ -1968,8 +1968,8 @@ r21785150	Guanba	9	重庆市, 中国	107.835,30.389,107.973,30.518	7	0
 r21872017	Guanchi	9	陕西省, 中国	109.856,34.631,110.004,34.785	7	0
 r21912056	Guohe	9	甘肃省, 中国	105.088,33.297,105.231,33.41	7	7
 r21917184	Guofenglou	9	陕西省, 中国	110.597,33.318,110.895,33.495	7	0
-r2194146	Gulin County	8	四川省, 中国	105.566,27.68,106.341,28.34	11	0
-r2204159	Guaymallén Department	8	Mendoza, Argentina	-68.839,-32.97,-68.637,-32.83	12	0
+r2194146	Gulin County	8	四川省, 中国	105.566,27.68,106.341,28.34	11	10
+r2204159	Guaymallén Department	8	Mendoza, Argentina	-68.839,-32.97,-68.637,-32.83	12	11
 r2220783	Guapimirim	9	Rio de Janeiro, Brasil	-43.063,-22.732,-42.865,-22.448	13	9
 r223541	Gümüşhane	3	Türkiye	38.751,39.836,40.103,40.837	13	0
 r2236948	Guantian District	9	臺南市, 臺灣	120.287,23.151,120.431,23.229	12	8
@@ -1986,7 +1986,7 @@ r2399784	Guénange	10	Grand Est, France	6.165,49.285,6.241,49.312	11	7
 r2403607	Guarda Municipality	4	Guarda, Portugal	-7.467,40.381,-7.033,40.701	14	9
 r2404546	Gutenborn	11	Sachsen-Anhalt, Deutschland	12.075,50.959,12.171,51.044	10	0
 r2407496	Gutenberg	10	Sachsen-Anhalt, Deutschland	11.957,51.539,11.998,51.562	9	6
-r2409167	Gunpo-si	8	경기도, 대한민국	126.873,37.305,126.962,37.379	14	0
+r2409167	Gunpo-si	8	경기도, 대한민국	126.873,37.305,126.962,37.379	14	10
 r2409168	Guri-si	4	경기도, 대한민국	127.101,37.556,127.171,37.646	0	0
 r2410089	Guthmannshausen	10	Thüringen, Deutschland	11.339,51.109,11.382,51.155	10	0
 r2410090	Günstedt	10	Thüringen, Deutschland	11.039,51.21,11.105,51.248	10	0
@@ -2061,7 +2061,7 @@ r2713483	Gue-Kaurik disputed area	1		78.428,31.947,78.78,32.276	0	0
 r2714132	Guerny	10	Normandie, France	1.655,49.204,1.704,49.243	10	4
 r2714826	Guachara	9	Apure, Venezuela	-68.921,6.524,-68.013,7.508	8	0
 r2721279	Gulpen	10	Limburg, Nederland	5.846,50.783,5.916,50.824	12	7
-r2723221	Guangnan County	8	云南省, 中国	104.511,23.495,105.607,24.462	11	0
+r2723221	Guangnan County	8	云南省, 中国	104.511,23.495,105.607,24.462	11	9
 r2723923	Guandu District	8	云南省, 中国	102.663,24.871,103.047,25.258	11	0
 r272663	Guarico State	3	Venezuela	-68.032,7.628,-64.773,10.041	14	11
 r2729824	Gucheng District	8	云南省, 中国	100.08,26.565,100.488,27.214	11	0
@@ -2073,16 +2073,16 @@ r275456	Guilvinec	10	Bretagne, France	-4.302,47.791,-4.273,47.808	13	6
 r2759217	Guercif	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.386,34.209,-3.316,34.261	13	9
 r2761884	Guildford	10	Victoria, Australia	144.128,-37.247,144.206,-37.132	10	4
 r2774197	Gutsbezirk Münsingen	6	Baden-Württemberg, Deutschland	9.468,48.409,9.637,48.477	12	0
-r2776272	Guiping City	8	广西壮族自治区, 中国	109.695,22.867,110.371,23.802	12	0
-r2776275	Guigang	8	广西壮族自治区, 中国	109.203,22.656,110.659,24.044	13	0
-r2777418	Guiding	8	贵州省, 中国	106.987,26.099,107.36,26.771	10	0
-r2782246	Guiyang	8	贵州省, 中国	106.119,26.187,107.275,27.36	15	0
-r2782274	Guanling Buyei and Miao Autonomous County	8	贵州省, 中国	105.248,25.566,105.823,26.081	11	0
+r2776272	Guiping City	8	广西壮族自治区, 中国	109.695,22.867,110.371,23.802	12	10
+r2776275	Guigang	8	广西壮族自治区, 中国	109.203,22.656,110.659,24.044	13	13
+r2777418	Guiding	8	贵州省, 中国	106.987,26.099,107.36,26.771	10	9
+r2782246	Guiyang	8	贵州省, 中国	106.119,26.187,107.275,27.36	15	13
+r2782274	Guanling Buyei and Miao Autonomous County	8	贵州省, 中国	105.248,25.566,105.823,26.081	11	9
 r2783467	Guanshanhu	8	贵州省, 中国	106.442,26.531,106.69,26.755	11	0
-r2787555	Guanghan City	8	四川省, 中国	104.113,30.894,104.498,31.151	12	0
-r2787606	Guangyuan	8	四川省, 中国	104.613,31.529,106.772,32.935	13	0
+r2787555	Guanghan City	8	四川省, 中国	104.113,30.894,104.498,31.151	12	10
+r2787606	Guangyuan	8	四川省, 中国	104.613,31.529,106.772,32.935	13	12
 r2787846	Guang'an District	8	四川省, 中国	106.535,30.357,106.945,30.843	10	0
-r2787851	Guang'an	8	四川省, 中国	105.944,30.018,107.3,30.843	13	0
+r2787851	Guang'an	8	四川省, 中国	105.944,30.018,107.3,30.843	13	13
 r2793583	Guyuan City	8	宁夏回族自治区, 中国	105.321,35.239,106.954,36.52	13	12
 r2801251	Gutenzell-Hürbel	6	Baden-Württemberg, Deutschland	9.914,48.101,10.052,48.153	11	6
 r2802301	Günthersleben-Wechmar	6	Thüringen, Deutschland	10.728,50.858,10.82,50.926	10	0
@@ -2116,7 +2116,7 @@ r2915462	Guangming Village	6	臺南市, 臺灣	120.185,22.97,120.189,22.975	0	0
 r2915470	Guozhai Village	6	臺南市, 臺灣	120.184,22.973,120.191,22.978	8	0
 r2915476	Guangzhou Village	6	臺南市, 臺灣	120.192,22.982,120.196,22.988	0	0
 r2917918	Guinecourt	10	Hauts-de-France, France	2.214,50.337,2.241,50.358	10	2
-r2921358	Gualeguay	9	Entre Ríos, Argentina	-59.381,-33.231,-59.251,-33.096	13	0
+r2921358	Gualeguay	9	Entre Ríos, Argentina	-59.381,-33.231,-59.251,-33.096	13	9
 r2946219	Gumond	10	Nouvelle-Aquitaine, France	1.934,45.203,1.992,45.24	10	3
 r294957	Guimaëc	10	Bretagne, France	-3.748,48.654,-3.654,48.709	11	5
 r2958206	Guyencourt-sur-Noye	10	Hauts-de-France, France	2.339,49.764,2.379,49.788	10	4
@@ -2126,7 +2126,7 @@ r296647	Guatambu	10	Santa Catarina, Brasil	-52.859,-27.212,-52.706,-27.012	10	7
 r296698	Guabiruba	9	Santa Catarina, Brasil	-49.139,-27.195,-48.925,-27.021	11	8
 r296785	Guaramirim	9	Santa Catarina, Brasil	-49.052,-26.574,-48.831,-26.374	12	9
 r2971665	Gunzenhausen (VGem)	6	Bayern, Deutschland	10.728,49.046,10.922,49.205	8	0
-r2972162	Guzhang County	8	湖南省, 中国	109.749,28.398,110.276,28.769	11	0
+r2972162	Guzhang County	8	湖南省, 中国	109.749,28.398,110.276,28.769	11	9
 r2972290	Gundelfingen an der Donau (VGem)	6	Bayern, Deutschland	10.271,48.479,10.41,48.63	8	0
 r2974041	Gussainville	10	Grand Est, France	5.631,49.146,5.691,49.187	10	3
 r297469	Guapirama	10	Paraná, Brasil	-50.178,-23.552,-49.984,-23.393	10	7
@@ -2159,9 +2159,9 @@ r298427	Guzolândia	10	São Paulo, Brasil	-50.805,-20.721,-50.617,-20.524	11	7
 r298440	Guarantã	10	São Paulo, Brasil	-49.756,-22.046,-49.402,-21.779	12	7
 r298463	Guarujá	8	São Paulo, Brasil	-46.325,-24.053,-46.124,-23.857	14	10
 r298472	Guaimbê	10	São Paulo, Brasil	-49.967,-21.97,-49.772,-21.758	11	7
-r2989323	Gu'an County	8	河北省, 中国	116.111,39.131,116.476,39.516	11	0
+r2989323	Gu'an County	8	河北省, 中国	116.111,39.131,116.476,39.516	11	10
 r2989324	Guangyang District	8	河北省, 中国	116.395,39.452,116.82,39.624	11	11
-r2990672	Guyuan County	8	河北省, 中国	114.844,41.233,116.078,41.943	11	0
+r2990672	Guyuan County	8	河北省, 中国	114.844,41.233,116.078,41.943	11	9
 r2994322	Guerpont	10	Grand Est, France	5.238,48.698,5.277,48.742	10	4
 r2994500	Guanghua Village	6	臺中市, 臺灣	120.724,24.151,120.744,24.16	0	0
 r2994877	Gumery	10	Grand Est, France	3.392,48.42,3.448,48.459	10	4
@@ -2185,8 +2185,8 @@ r302645	Guaribas	9	Piauí, Brasil	-43.956,-9.453,-43.415,-8.717	11	7
 r30272	Guyancourt	9	Île-de-France, France	2.043,48.753,2.106,48.795	13	8
 r302853	Guadalupe	9	Piauí, Brasil	-43.93,-6.985,-43.489,-6.699	11	8
 r30430	Guidel	9	Bretagne, France	-3.541,47.738,-3.44,47.85	13	8
-r3046779	Guangfeng District	8	江西省, 中国	118.024,28.061,118.482,28.628	11	0
-r3046782	Guangxin District	8	江西省, 中国	117.696,27.968,118.222,28.841	11	0
+r3046779	Guangfeng District	8	江西省, 中国	118.024,28.061,118.482,28.628	11	10
+r3046782	Guangxin District	8	江西省, 中国	117.696,27.968,118.222,28.841	11	11
 r3059847	Guachipas	4	Salta, Argentina	-65.754,-26.124,-65.135,-25.285	9	0
 r306001	Guam	2	United States	144.618,13.234,144.956,13.651	19	10
 r3076755	Guildhall	10	Vermont, United States	-71.707,44.485,-71.557,44.612	11	4
@@ -2225,15 +2225,15 @@ r3162280	Guanghua Village	6	高雄市, 臺灣	120.318,22.615,120.32,22.617	0	0
 r3162550	Guochang Village	6	高雄市, 臺灣	120.281,22.718,120.291,22.725	0	0
 r3162554	Guangchang Village	6	高雄市, 臺灣	120.284,22.705,120.29,22.711	0	0
 r3164039	Guaviraví	5	Corrientes, Argentina	-56.865,-29.424,-56.743,-29.251	0	0
-r3164667	Guichi District	8	安徽省, 中国	117.105,30.25,117.832,30.811	11	0
+r3164667	Guichi District	8	安徽省, 中国	117.105,30.25,117.832,30.811	11	11
 r3166223	Guilford	10	New York, United States	-75.523,42.331,-75.375,42.469	10	6
 r3171977	Guilin Village	6	高雄市, 臺灣	120.349,22.576,120.359,22.586	0	0
 r3173168	Guanshan Subdistrict	6	湖北省, 中国	114.384,30.512,114.404,30.527	0	0
-r3182596	Guangchang County	8	江西省, 中国	116.112,26.502,116.57,26.978	11	0
+r3182596	Guangchang County	8	江西省, 中国	116.112,26.502,116.57,26.978	11	9
 r3183289	Guaraní Department	4	Misiones, Argentina	-54.613,-27.448,-53.876,-26.638	10	0
-r3205799	Guangning County	8	广东省, 中国	112.058,23.364,112.738,23.981	11	0
+r3205799	Guangning County	8	广东省, 中国	112.058,23.364,112.738,23.981	11	10
 r3205951	Gudmont-Villiers	10	Grand Est, France	5.073,48.315,5.168,48.358	10	4
-r3206291	Guangze County	8	福建省, 中国	116.998,27.304,117.676,27.987	11	0
+r3206291	Guangze County	8	福建省, 中国	116.998,27.304,117.676,27.987	11	9
 r3207745	Guoguang Village	6	高雄市, 臺灣	120.347,22.615,120.352,22.62	0	0
 r3207746	Guofu Village	6	高雄市, 臺灣	120.348,22.614,120.352,22.619	0	0
 r3207747	Guotai Village	6	高雄市, 臺灣	120.349,22.612,120.355,22.619	0	0
@@ -2242,28 +2242,28 @@ r3207759	Guobi Village	6	高雄市, 臺灣	120.35,22.585,120.374,22.614	8	0
 r3208268	Guangming Village	6	高雄市, 臺灣	120.359,22.624,120.363,22.629	0	0
 r3209698	Guyonvelle	10	Grand Est, France	5.686,47.841,5.724,47.878	10	3
 r3210794	Guaraní	10	Misiones, Argentina	-55.258,-27.625,-55.123,-27.499	9	0
-r3216517	Guangshui	8	湖北省, 中国	113.524,31.385,114.123,32.089	11	0
-r3216583	Gucheng County	8	湖北省, 中国	111.122,31.884,111.87,32.5	11	0
-r3218096	Guangshan County	8	河南省, 中国	114.538,31.702,115.181,32.193	11	0
+r3216517	Guangshui	8	湖北省, 中国	113.524,31.385,114.123,32.089	11	11
+r3216583	Gucheng County	8	湖北省, 中国	111.122,31.884,111.87,32.5	11	10
+r3218096	Guangshan County	8	河南省, 中国	114.538,31.702,115.181,32.193	11	10
 r3218563	Gulou District	8	江苏省, 中国	117.111,34.265,117.289,34.363	10	0
 r3219360	Guidan-Roumdji	4	Maradi, Niger	6.277,13.186,7.487,13.907	9	11
-r3222242	Guangde	8	安徽省, 中国	119.057,30.597,119.645,31.201	12	0
+r3222242	Guangde	8	安徽省, 中国	119.057,30.597,119.645,31.201	12	10
 r3222919	Guanacaste Province	3	Costa Rica	-85.95,9.726,-84.766,11.22	14	0
 r3227049	Guilin Subdistrict	6	江西省, 中国	115.562,29.572,115.707,29.728	7	0
-r3230500	Guangling County	8	山西省, 中国	113.844,39.589,114.412,39.93	10	0
+r3230500	Guangling County	8	山西省, 中国	113.844,39.589,114.412,39.93	10	10
 r3231415	Gueschart	10	Hauts-de-France, France	1.97,50.213,2.052,50.256	10	5
-r3245897	Guixi	8	江西省, 中国	116.921,27.848,117.468,28.631	11	0
-r3245946	Guoyang County	8	安徽省, 中国	115.878,33.346,116.55,33.786	11	0
+r3245897	Guixi	8	江西省, 中国	116.921,27.848,117.468,28.631	11	10
+r3245946	Guoyang County	8	安徽省, 中国	115.878,33.346,116.55,33.786	11	10
 r3246042	Guanyin Village	6	高雄市, 臺灣	120.348,22.718,120.366,22.729	0	0
 r325856	Guajará-Mirim	9	Rondônia, Brasil	-65.43,-12.218,-63.518,-10.429	13	9
-r3262328	Guzhen County	8	安徽省, 中国	117.046,33.035,117.6,33.502	11	0
-r3263967	Gulou District	8	福建省, 中国	119.24,26.061,119.318,26.126	11	0
+r3262328	Guzhen County	8	安徽省, 中国	117.046,33.035,117.6,33.502	11	10
+r3263967	Gulou District	8	福建省, 中国	119.24,26.061,119.318,26.126	11	11
 r3272011	Gué-d'Hossus	10	Grand Est, France	4.512,49.938,4.572,49.974	10	5
-r3277229	Gutian County	8	福建省, 中国	118.543,26.279,119.388,26.875	12	0
+r3277229	Gutian County	8	福建省, 中国	118.543,26.279,119.388,26.875	12	9
 r3281991	Guignicourt-sur-Vence	10	Grand Est, France	4.592,49.672,4.671,49.704	10	4
 r3283851	Guinsiliban	9	Northern Mindanao, Philippines	124.739,9.026,124.906,9.145	10	7
-r3285991	Gu County	8	山西省, 中国	111.804,36.037,112.188,36.591	10	0
-r3287346	Guangzhou City	8	广东省, 中国	112.952,22.561,114.055,23.936	18	0
+r3285991	Gu County	8	山西省, 中国	111.804,36.037,112.188,36.591	10	9
+r3287346	Guangzhou City	8	广东省, 中国	112.952,22.561,114.055,23.936	18	14
 r3287808	Guincourt	10	Grand Est, France	4.605,49.543,4.655,49.571	10	3
 r3291306	Guangming Village	6	臺北市, 臺灣	121.522,25.032,121.527,25.035	3	0
 r3291341	Guzhuang Village	6	臺北市, 臺灣	121.522,25.021,121.529,25.027	3	0
@@ -2348,7 +2348,7 @@ r343905	Guijo de Ávila	10	Castilla y León, España	-5.674,40.499,-5.6,40.543	1
 r343906	Guadramiro	10	Castilla y León, España	-6.554,40.974,-6.454,41.054	11	4
 r343908	Guijuelo	9	Castilla y León, España	-5.761,40.524,-5.63,40.644	13	7
 r344050	Guadalmez	10	Castilla-La Mancha, España	-5.047,38.681,-4.877,38.776	11	5
-r3441528	Gujiao City	8	山西省, 中国	111.727,37.669,112.337,38.175	11	0
+r3441528	Gujiao City	8	山西省, 中国	111.727,37.669,112.337,38.175	11	10
 r3443260	Guerrouma	10	البويرة Bouira ⵜⵓⴱⵉⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.359,36.401,3.503,36.535	10	8
 r344362	Güeñes	10	Euskadi, España	-3.133,43.187,-2.982,43.254	12	7
 r344365	Guernica	9	Euskadi, España	-2.718,43.295,-2.666,43.327	16	8
@@ -2379,7 +2379,7 @@ r346617	Guardiola de Berguedà	10	Catalunya, España	1.797,42.186,1.953,42.314	1
 r346655	Guadalix de la Sierra	10	Comunidad de Madrid, España	-3.745,40.726,-3.608,40.805	12	7
 r346768	Guadalaviar	10	Aragón, España	-1.773,40.364,-1.698,40.437	11	4
 r347007	Gutierre-Muñoz	10	Castilla y León, España	-4.691,40.935,-4.597,40.993	11	3
-r3471982	Guilin	8	广西壮族自治区, 中国	109.612,24.263,111.488,26.388	16	0
+r3471982	Guilin	8	广西壮族自治区, 中国	109.612,24.263,111.488,26.388	16	13
 r347481	Gúdar	10	Aragón, España	-0.769,40.388,-0.63,40.471	11	3
 r347502	Guadalcázar	10	Andalucía, España	-5.068,37.708,-4.875,37.804	11	6
 r349025	Guadalajara Province	4	Castilla-La Mancha, España	-3.541,40.152,-1.536,41.328	14	0
@@ -2492,7 +2492,7 @@ r3704216	Guangxing Village	6	桃園市, 臺灣	121.275,24.942,121.292,24.961	0	0
 r3704217	Guanglong Village	6	桃園市, 臺灣	121.279,24.955,121.295,24.963	0	0
 r3704229	Guangde Village	6	桃園市, 臺灣	121.276,24.937,121.294,24.955	0	0
 r3706962	Gummi	4	Zamfara, Nigeria	4.861,11.731,5.403,12.356	10	0
-r3706963	Gusau	9	Zamfara, Nigeria	6.529,11.565,7.157,12.437	12	0
+r3706963	Gusau	9	Zamfara, Nigeria	6.529,11.565,7.157,12.437	12	11
 r3707025	Gusami Gari	6	Zamfara, Nigeria	6.817,12.331,6.979,12.434	0	0
 r3707026	Gusami Hayi	6	Zamfara, Nigeria	6.791,12.267,6.954,12.396	0	0
 r3707027	Gusari-Garbadu	6	Zamfara, Nigeria	6.071,12.362,6.175,12.457	0	0
@@ -2714,7 +2714,7 @@ r42381	Gualdo Tadino	9	Umbria, Italia	12.657,43.162,12.838,43.286	13	8
 r42390	Gubbio	9	Umbria, Italia	12.374,43.194,12.71,43.502	15	8
 r42406	Guardistallo	10	Toscana, Italia	10.548,43.29,10.684,43.334	12	6
 r4265540	Guamka	10	Краснодарский край, Россия	39.898,44.224,39.921,44.255	11	4
-r4279065	Guadalupe Norte	10	Santa Fe, Argentina	-59.632,-29.023,-59.181,-28.889	9	0
+r4279065	Guadalupe Norte	10	Santa Fe, Argentina	-59.632,-29.023,-59.181,-28.889	9	6
 r4298222	Guellal	10	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.176,35.977,5.403,36.095	10	8
 r43117	Guiglia	10	Emilia-Romagna, Italia	10.913,44.352,11.006,44.444	12	7
 r43551	Guarene	10	Piemonte, Italia	8,44.72,8.074,44.751	12	7
@@ -2763,8 +2763,8 @@ r4566254	Guancheng Hui District	8	河南省, 中国	113.654,34.612,113.865,34.76
 r4568527	Gulou District	8	河南省, 中国	114.246,34.676,114.363,34.802	10	0
 r4570806	Gurtweil	10	Baden-Württemberg, Deutschland	8.221,47.614,8.269,47.655	9	0
 r4573554	Guns Island	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.551,54.291,-5.543,54.298	0	0
-r4574112	Guannan County	8	江苏省, 中国	119.12,33.985,119.8,34.443	10	0
-r4574301	Guanyun County	8	江苏省, 中国	119.049,34.202,119.878,34.668	11	0
+r4574112	Guannan County	8	江苏省, 中国	119.12,33.985,119.8,34.443	10	10
+r4574301	Guanyun County	8	江苏省, 中国	119.049,34.202,119.878,34.668	11	10
 r45786	Guardabosone	10	Piemonte, Italia	8.138,45.682,8.275,45.765	11	4
 r45845	Guanzate	10	Lombardia, Italia	8.995,45.708,9.027,45.742	12	7
 r4589559	Gulmi	4	लुम्बिनी प्रदेश, नेपाल	83.022,27.92,83.605,28.271	12	0
@@ -2802,7 +2802,7 @@ r5455443	Guácima	10	Alajuela, Costa Rica	-84.31,9.923,-84.208,10	10	8
 r5481675	Guerdjoum	10	معسكر Mascara ⵎⵄⴻⵙⴽⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.038,35.144,0.113,35.244	8	6
 r54870	Gussignies	10	Hauts-de-France, France	3.733,50.332,3.765,50.351	11	5
 r5489505	Gunnell	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.24,54.395,-7.23,54.403	0	0
-r5501389	Guanabacoa	9	La Habana, Cuba	-82.331,23.05,-82.149,23.159	12	0
+r5501389	Guanabacoa	9	La Habana, Cuba	-82.331,23.05,-82.149,23.159	12	10
 r5538169	Gubari	10	Воронежская область, Россия	42.535,51.491,42.57,51.53	8	7
 r5539165	Güines	8	Mayabeque, Cuba	-82.138,22.656,-81.857,22.942	11	0
 r5556618	Gutu	9	Masvingo, Zimbabwe	30.682,-20.035,31.972,-19.151	10	0
@@ -2842,12 +2842,12 @@ r5642214	Guye District	8	河北省, 中国	118.314,39.581,118.574,39.818	10	0
 r5664192	Guangming District	8	广东省, 中国	113.854,22.688,114.004,22.836	12	12
 r5668294	Guzhen	9	广东省, 中国	113.152,22.566,113.219,22.685	11	0
 r5669509	Guangling District	8	江苏省, 中国	119.419,32.227,119.713,32.516	11	0
-r5673952	Guangzong County	8	河北省, 中国	115.096,36.848,115.299,37.308	11	0
-r5674424	Guangping County	8	河北省, 中国	114.822,36.37,115.178,36.619	10	0
-r5674425	Guantao County	8	河北省, 中国	115.112,36.444,115.472,36.786	11	0
-r5675852	Guanxian County	8	山东省, 中国	115.266,36.365,115.779,36.703	11	0
-r5678408	Guangrao County	8	山东省, 中国	118.283,36.936,119.243,37.418	11	0
-r5681099	Gucheng County	8	河北省, 中国	115.746,37.057,116.28,37.543	10	0
+r5673952	Guangzong County	8	河北省, 中国	115.096,36.848,115.299,37.308	11	9
+r5674424	Guangping County	8	河北省, 中国	114.822,36.37,115.178,36.619	10	9
+r5674425	Guantao County	8	河北省, 中国	115.112,36.444,115.472,36.786	11	10
+r5675852	Guanxian County	8	山东省, 中国	115.266,36.365,115.779,36.703	11	10
+r5678408	Guangrao County	8	山东省, 中国	118.283,36.936,119.243,37.418	11	10
+r5681099	Gucheng County	8	河北省, 中国	115.746,37.057,116.28,37.543	10	10
 r5684760	Guta District	8	辽宁省, 中国	120.994,41.101,121.135,41.193	10	0
 r5687626	Guadalupe	10	Cartago, Costa Rica	-83.985,9.847,-83.929,9.884	9	0
 r5700770	Guácimo Canton	4	Limón, Costa Rica	-83.775,10.039,-83.342,10.404	10	0
@@ -3003,7 +3003,7 @@ r6761446	Guszczewina	10	Woj Podlaskie, Polska	23.668,52.753,23.94,52.905	10	0
 r6772044	Guojia	9	甘肃省, 中国	105.449,34.922,105.609,35.051	7	0
 r6776079	Guochengyi Town	9	甘肃省, 中国	104.791,36.153,105.09,36.351	7	8
 r6790270	Guanzi	9	甘肃省, 中国	105.215,34.536,105.459,34.682	7	0
-r67992	Guatemala City	8	Departamento de Guatemala, Guatemala	-90.587,14.536,-90.385,14.714	17	0
+r67992	Guatemala City	8	Departamento de Guatemala, Guatemala	-90.587,14.536,-90.385,14.714	17	12
 r6800425	Gulbieniszki	10	Woj Podlaskie, Polska	22.895,54.239,22.937,54.261	8	0
 r6810516	Gueltet Sidi Saâd District	4	آفلو ⴰⴼⵍⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.4,34.047,2.368,34.695	9	0
 r6814029	Gulbin	10	Woj Podlaskie, Polska	23.238,53.997,23.262,54.003	8	0
@@ -3090,11 +3090,11 @@ r74859	Guichainville	10	Normandie, France	1.145,48.954,1.223,49.015	11	6
 r7486148	Guelph	8	Ontario, Canada	-80.327,43.474,-80.153,43.594	15	10
 r7486149	Guelph/Eramosa	6	Ontario, Canada	-80.41,43.469,-80.085,43.725	11	8
 r7504758	Gudeliai	10	Marijampolės apskritis, Lietuva	22.825,54.495,22.865,54.51	6	2
-r7510557	Gudja	10	Malta	14.495,35.839,14.512,35.859	11	0
+r7510557	Gudja	10	Malta	14.495,35.839,14.512,35.859	11	6
 r7534541	Guohe	9	安徽省, 中国	117.08,31.358,117.255,31.494	7	0
 r7563980	Guanting	9	安徽省, 中国	116.681,31.746,116.957,31.922	7	0
 r7566212	Guzówka	10	Woj Lubelskie, Polska	22.665,50.848,22.716,50.879	8	0
-r7619922	Gunsan-si	8	전북특별자치도, 대한민국	125.967,35.729,126.915,36.126	14	0
+r7619922	Gunsan-si	8	전북특별자치도, 대한민국	125.967,35.729,126.915,36.126	14	10
 r7633256	Gutanów	10	Woj Lubelskie, Polska	22.251,51.318,22.312,51.35	8	0
 r7634172	Gutowiec	10	Woj Pomorskie, Polska	17.838,53.765,17.869,53.793	8	5
 r7635576	Guicheng Subdistrict	6	广西壮族自治区, 中国	109.457,23.035,109.66,23.125	7	0
@@ -3106,7 +3106,7 @@ r7751777	Gulou Subdistrict	6	山西省, 中国	111.703,36.557,111.726,36.593	7	0
 r7754771	Güdesweiler	10	Saarland, Deutschland	7.093,49.508,7.129,49.538	8	0
 r7760566	Guangfu	9	江苏省, 中国	120.141,31.225,120.44,31.34	9	0
 r7810085	Gutków	11	Woj Dolnoslaskie, Polska	17.568,51.236,17.574,51.241	5	0
-r7816731	Gumi-si	8	경상북도, 대한민국	128.134,36.061,128.564,36.363	14	0
+r7816731	Gumi-si	8	경상북도, 대한민국	128.134,36.061,128.564,36.363	14	11
 r7816959	Gunwi-gun	4	대구광역시, 대한민국	128.41,36.008,128.899,36.327	12	0
 r7837202	Gubkino	11	Московская область, Россия	37.29,55.651,37.3,55.664	8	2
 r7849706	Gundeldingen	6	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.578,47.537,7.604,47.55	11	0
@@ -3428,9 +3428,9 @@ r9992494	Gucheng	9	河南省, 中国	112.027,32.658,112.085,32.707	7	0
 r9992998	Guangyuan Village	6	臺東縣, 臺灣	121.151,23.127,121.213,23.21	0	0
 r9996151	Guanzhuang	9	河南省, 中国	112.519,32.633,112.629,32.75	7	0
 r9996854	Guangwu Subdistrict	6	河南省, 中国	112.496,33.005,112.538,33.029	7	0
-r8484716	Gunungsitoli	8	Sumatera Utara, Indonesia	97.471,1.081,97.691,1.426	12	0
 r3339601	Gungahlin	9	Australian Capital Territory, Australia	149.062,-35.231,149.201,-35.124	12	0
-r9384654	Gunn	11	Alberta, Canada	-114.355,53.724,-114.341,53.735	0	0
+r8484716	Gunungsitoli	8	Sumatera Utara, Indonesia	97.471,1.081,97.691,1.426	12	10
+r8350622	Gurney	10	Wisconsin, United States	-90.55,46.413,-90.445,46.544	9	4
 r5424612	Guenther	6	Wisconsin, United States	-89.609,44.685,-89.49,44.773	8	0
 r7099307	Gull Lake	6	Wisconsin, United States	-91.799,45.983,-91.674,46.071	8	0
-r8350622	Gurney	10	Wisconsin, United States	-90.55,46.413,-90.445,46.544	9	4
+r9384654	Gunn	11	Alberta, Canada	-114.355,53.724,-114.341,53.735	0	0

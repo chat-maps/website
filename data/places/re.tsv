@@ -197,7 +197,7 @@ r102886	Regau	10	Oberösterreich, Österreich	13.637,47.929,13.749,48.006	11	7
 r10308292	Reno	6	Michigan, United States	-83.883,44.248,-83.763,44.335	8	0
 r103097	Redleiten	11	Oberösterreich, Österreich	13.391,48.051,13.481,48.105	9	5
 r10357547	Rengat Barat	5	Riau, Indonesia	102.339,-0.515,102.512,-0.148	8	0
-r10357579	Rengat	8	Riau, Indonesia	102.432,-0.515,102.603,0.103	10	0
+r10357579	Rengat	8	Riau, Indonesia	102.432,-0.515,102.603,0.103	10	10
 r103601	Retzbach	6	Niederösterreich, Österreich	15.947,48.734,16.065,48.795	10	0
 r10360817	Reteh	5	Riau, Indonesia	103.034,-0.799,103.527,-0.605	8	0
 r10364291	Renxing	9	云南省, 中国	102.178,25.32,102.388,25.504	7	0
@@ -218,7 +218,7 @@ r106198	Reichenau	6	Kärnten, Österreich	13.788,46.778,13.973,46.92	11	0
 r10620697	Rejmeh	10	محافظة جبل لبنان, لبنان	35.604,33.785,35.622,33.794	0	0
 r10622292	Reynolds Neck	11	Tasmania, Australia	146.67,-41.874,146.713,-41.841	8	0
 r10627326	Recherche	11	Tasmania, Australia	146.8,-43.598,146.945,-43.463	8	0
-r10643277	Reșița	8	Caraș-Severin, România	21.8,45.21,22.113,45.388	15	0
+r10643277	Reșița	8	Caraș-Severin, România	21.8,45.21,22.113,45.388	15	9
 r10655914	Rešetari	6	Primorsko-goranska županija, Hrvatska	14.351,45.359,14.371,45.368	0	0
 r1066763	Repyovsky District	4	Воронежская область, Россия	38.38,50.998,38.976,51.331	10	0
 r1070327	Reno County	4	Kansas, United States	-98.473,37.734,-97.699,38.174	12	9
@@ -228,7 +228,7 @@ r10711533	Renmin	9	黑龙江省, 中国	125.356,46.595,125.631,46.812	8	8
 r107143	Reyvroz	10	Auvergne-Rhône-Alpes, France	6.536,46.302,6.587,46.345	10	5
 r10718317	Recaș	4	Timiș, România	21.413,45.718,21.64,45.936	4	0
 r1074591	Rezhevskoy District	4	Свердловская область, Россия	60.763,57.166,61.678,57.712	10	0
-r10748298	Reghin	8	Mureș, România	24.638,46.712,24.749,46.822	13	0
+r10748298	Reghin	8	Mureș, România	24.638,46.712,24.749,46.822	13	9
 r107495	Requeil	10	Pays de la Loire, France	0.126,47.765,0.199,47.808	10	6
 r1075142	Retterath	10	Rheinland-Pfalz, Deutschland	6.986,50.258,7.035,50.282	10	4
 r1075162	Reimerath	10	Rheinland-Pfalz, Deutschland	6.944,50.295,6.972,50.317	9	3
@@ -409,7 +409,7 @@ r12375964	Renheji	9	安徽省, 中国	119.048,32.592,119.206,32.768	8	0
 r1240264	Redortiers	10	Provence-Alpes-Côte d'Azur, France	5.573,44.042,5.649,44.154	11	3
 r1240266	Reillanne	10	Provence-Alpes-Côte d'Azur, France	5.61,43.851,5.703,43.926	12	6
 r12406538	Reichenbach	10	Baden-Württemberg, Deutschland	8.185,48.172,8.313,48.248	9	0
-r1240895	Reyhanlı	9	Hatay, Türkiye	36.313,36.197,36.705,36.363	13	0
+r1240895	Reyhanlı	9	Hatay, Türkiye	36.313,36.197,36.705,36.363	13	9
 r1241640	Reich	10	Rheinland-Pfalz, Deutschland	7.404,49.985,7.45,50.015	10	5
 r12423517	Reed	6	North Dakota, United States	-96.926,46.891,-96.791,46.977	8	0
 r1243347	Revest-du-Bion	10	Provence-Alpes-Côte d'Azur, France	5.496,44.055,5.591,44.15	11	5
@@ -487,7 +487,7 @@ r130114	Rexford	10	Kansas, United States	-100.749,39.467,-100.739,39.474	10	4
 r13016948	Reyershausen	10	Niedersachsen, Deutschland	9.971,51.597,10.007,51.618	9	6
 r130222	Republic	10	Kansas, United States	-97.832,39.921,-97.818,39.928	10	4
 r13047871	Rēzeknes novads	3	Latvija	26.723,56.171,27.723,56.831	12	8
-r13048682	Rēzekne	8	Latvija	27.303,56.478,27.38,56.538	14	0
+r13048682	Rēzekne	8	Latvija	27.303,56.478,27.38,56.538	14	8
 r1306765	Region of Queens Municipality	4	Nova Scotia, Canada	-65.398,43.781,-64.51,44.536	10	0
 r13068505	Reinhausen	10	Niedersachsen, Deutschland	9.934,51.428,10.035,51.48	11	6
 r13069009	Resbaladero	11	Sucre, Venezuela	-64.331,10.286,-64.323,10.289	0	0
@@ -740,32 +740,32 @@ r167944	Rees	9	Nordrhein-Westfalen, Deutschland	6.302,51.702,6.534,51.833	14	8
 r16799205	Remsfeld	10	Hessen, Deutschland	9.454,50.98,9.503,51.023	9	0
 r16799276	Reddingshausen	11	Hessen, Deutschland	9.457,50.979,9.481,50.994	7	0
 r16803902	Rengshausen	10	Hessen, Deutschland	9.515,50.993,9.579,51.031	9	0
-r1682191	Regensberg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.404,47.469,8.447,47.485	12	0
-r1682192	Regensdorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.441,47.418,8.503,47.461	13	0
-r1682614	Rebévelier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.163,47.283,7.21,47.296	11	0
-r1682615	Reconvilier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.178,47.208,7.251,47.242	11	0
+r1682191	Regensberg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.404,47.469,8.447,47.485	12	5
+r1682192	Regensdorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.441,47.418,8.503,47.461	13	8
+r1682614	Rebévelier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.163,47.283,7.21,47.296	11	3
+r1682615	Reconvilier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.178,47.208,7.251,47.242	11	6
 r1682616	Reichenbach im Kandertal	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.611,46.495,7.827,46.647	12	0
-r1682617	Reisiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.831,47.151,7.852,47.169	10	0
-r1682618	Renan (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.867,47.085,6.942,47.136	11	0
-r1682619	Reutigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.572,46.678,7.634,46.719	10	0
-r1682908	Reiden	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.91,47.196,8.018,47.262	11	0
-r1683095	Realp	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.406,46.528,8.539,46.627	12	0
-r1683096	Reichenburg	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.947,47.137,9.005,47.183	11	0
+r1682617	Reisiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.831,47.151,7.852,47.169	10	4
+r1682618	Renan (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.867,47.085,6.942,47.136	11	5
+r1682619	Reutigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.572,46.678,7.634,46.719	10	5
+r1682908	Reiden	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.91,47.196,8.018,47.262	11	7
+r1683095	Realp	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.406,46.528,8.539,46.627	12	4
+r1683096	Reichenburg	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.947,47.137,9.005,47.183	11	7
 r16832192	Reptich	11	Hessen, Deutschland	9.157,51.009,9.183,51.023	8	0
-r1683385	Rechthalten	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.221,46.751,7.269,46.776	11	0
+r1683385	Rechthalten	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.221,46.751,7.269,46.776	11	6
 r1683386	Remaufens	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.866,46.513,6.897,46.559	10	0
-r1683567	Recherswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.584,47.152,7.624,47.17	11	0
-r1683693	Reigoldswil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.663,47.371,7.712,47.416	11	0
-r1683694	Reinach	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.567,47.481,7.608,47.52	12	0
-r1683922	Rebstein	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.567,47.374,9.609,47.409	11	0
-r1683923	Rehetobel	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.452,47.417,9.516,47.438	11	0
-r1683924	Reute (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.542,47.396,9.586,47.432	11	0
-r1684398	Reinach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.143,47.246,8.207,47.285	12	0
-r1684399	Reitnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.014,47.241,8.063,47.271	11	0
-r1684401	Remetschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.305,47.399,8.356,47.417	10	0
-r1684402	Remigen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.149,47.502,8.21,47.533	10	0
-r1685116	Renens	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.577,46.523,6.602,46.547	13	0
-r1685117	Rennaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.907,46.365,6.928,46.386	11	0
+r1683567	Recherswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.584,47.152,7.624,47.17	11	6
+r1683693	Reigoldswil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.663,47.371,7.712,47.416	11	6
+r1683694	Reinach	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.567,47.481,7.608,47.52	12	8
+r1683922	Rebstein	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.567,47.374,9.609,47.409	11	7
+r1683923	Rehetobel	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.452,47.417,9.516,47.438	11	6
+r1683924	Reute (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.542,47.396,9.586,47.432	11	5
+r1684398	Reinach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.143,47.246,8.207,47.285	12	7
+r1684399	Reitnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.014,47.241,8.063,47.271	11	6
+r1684401	Remetschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.305,47.399,8.356,47.417	10	6
+r1684402	Remigen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.149,47.502,8.21,47.533	10	6
+r1685116	Renens	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.577,46.523,6.602,46.547	13	8
+r1685117	Rennaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.907,46.365,6.928,46.386	11	5
 r1685118	Reverolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.431,46.535,6.45,46.548	9	5
 r168520	Renédale	10	Bourgogne-Franche-Comté, France	6.26,47.008,6.291,47.026	9	3
 r16865993	Reform	10	Alabama, United States	-88.048,33.348,-87.983,33.41	11	6
@@ -802,7 +802,7 @@ r174389	Rensselaer	8	New York, United States	-73.759,42.616,-73.702,42.671	13	7
 r1751272	Reftinsky	9	Свердловская область, Россия	61.657,57.064,61.69,57.104	12	8
 r17515092	Renhe	6	四川省, 中国	104.086,30.553,104.097,30.566	0	0
 r17526597	Renhe	9	山东省, 中国	122.167,36.826,122.377,36.931	8	0
-r1754248	Refahiye	9	Erzincan, Türkiye	38.354,39.699,39.143,40.07	12	0
+r1754248	Refahiye	9	Erzincan, Türkiye	38.354,39.699,39.143,40.07	12	8
 r17556639	Renping	10	吉林省, 中国	129.412,42.868,129.482,42.894	0	0
 r1756504	Remera	6	Northern Province, Rwanda	29.691,-1.577,29.742,-1.506	6	0
 r175966	Rensselaer Falls	11	New York, United States	-75.327,44.585,-75.311,44.596	10	5
@@ -843,14 +843,14 @@ r179873	Rennert	10	North Carolina, United States	-79.09,34.804,-79.067,34.824	10
 r1799474	Rethem (Aller)	9	Niedersachsen, Deutschland	9.317,52.715,9.409,52.801	11	6
 r179995	Reidsville	9	North Carolina, United States	-79.737,36.277,-79.616,36.397	13	8
 r18020854	Ream Quarter	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.541,10.403,103.823,10.666	7	0
-r1802584	Reşadiye	9	Tokat, Türkiye	37.113,40.249,37.622,40.61	12	0
+r1802584	Reşadiye	9	Tokat, Türkiye	37.113,40.249,37.622,40.61	12	9
 r18028912	Red Lake	6	South Dakota, United States	-99.272,43.672,-99.152,43.76	5	0
 r180333	Red Cross	10	North Carolina, United States	-80.397,35.24,-80.329,35.282	9	5
 r180677	Remlingen	10	Bayern, Deutschland	9.65,49.784,9.731,49.839	11	6
 r18111048	Remeniv	10	Львівська область, Україна	24.187,49.944,24.228,49.962	11	6
 r1812659	Reeves County	4	Texas, United States	-104.102,30.767,-103.01,32	13	8
 r1814798	Reagan County	4	Texas, United States	-101.776,31.079,-101.267,31.651	12	0
-r181563	Reile's Acres	10	North Dakota, United States	-96.872,46.92,-96.861,46.934	10	0
+r181563	Reile's Acres	10	North Dakota, United States	-96.872,46.92,-96.861,46.934	10	5
 r181569	Reeder	10	North Dakota, United States	-102.954,46.1,-102.933,46.112	10	4
 r181646	Regan	11	North Dakota, United States	-100.538,47.149,-100.517,47.164	10	3
 r181661	Regent	10	North Dakota, United States	-102.566,46.417,-102.55,46.428	10	4
@@ -991,7 +991,7 @@ r194004	Reevesville	10	South Carolina, United States	-80.659,33.184,-80.633,33.2
 r1942991	Rewari	4	Haryana, India	76.28,27.963,76.859,28.472	12	0
 r19430443	Restigouche Rural District	4	New Brunswick / Nouveau-Brunswick, Canada	-67.26,47.362,-65.999,48.001	0	0
 r19450440	Removac	10	Bjelovarsko-bilogorska županija, Hrvatska	17.398,45.699,17.426,45.718	0	2
-r19457969	Regional Municipality of Tracadie	9	New Brunswick / Nouveau-Brunswick, Canada	-65.353,47.347,-64.781,47.655	10	0
+r19457969	Regional Municipality of Tracadie	9	New Brunswick / Nouveau-Brunswick, Canada	-65.353,47.347,-64.781,47.655	10	8
 r194715	Rembert	10	South Carolina, United States	-80.556,34.081,-80.51,34.121	11	0
 r19480510	Resnik	10	Požeško-slavonska županija, Hrvatska	17.823,45.281,17.853,45.307	8	4
 r194986	Revillo	10	South Dakota, United States	-96.576,45.013,-96.567,45.019	10	4
@@ -1123,16 +1123,16 @@ r223468	Recloses	10	Île-de-France, France	2.614,48.323,2.674,48.355	10	5
 r223647	Rety	6	Hauts-de-France, France	1.742,50.766,1.822,50.82	11	6
 r2240574	Revelstoke	8	British Columbia, Canada	-118.248,50.925,-118.136,51.063	14	7
 r2241303	Reninghelst	10	Vlaanderen, België / Belgique / Belgien	2.736,50.795,2.803,50.855	10	6
-r2261460	Repište	10	Banskobystrický kraj, Slovensko	18.816,48.494,18.864,48.54	9	0
+r2261460	Repište	10	Banskobystrický kraj, Slovensko	18.816,48.494,18.864,48.54	9	4
 r2262052	Reuden/Anhalt	10	Sachsen-Anhalt, Deutschland	12.258,52.047,12.339,52.085	9	4
 r2262106	Rennes-le-Château	10	Occitanie, France	2.241,42.896,2.315,42.935	15	3
 r2263655	Retzau	10	Sachsen-Anhalt, Deutschland	12.293,51.717,12.336,51.743	9	0
-r2274999	Revúcka Lehota	10	Banskobystrický kraj, Slovensko	20.161,48.659,20.194,48.699	9	0
-r2275004	Revúca	9	Banskobystrický kraj, Slovensko	20.038,48.658,20.191,48.74	13	0
-r2275509	Reľov	10	Prešovský kraj, Slovensko	20.342,49.27,20.428,49.308	10	0
+r2274999	Revúcka Lehota	10	Banskobystrický kraj, Slovensko	20.161,48.659,20.194,48.699	9	4
+r2275004	Revúca	9	Banskobystrický kraj, Slovensko	20.038,48.658,20.191,48.74	13	8
+r2275509	Reľov	10	Prešovský kraj, Slovensko	20.342,49.27,20.428,49.308	10	5
 r2277151	Renčišov	10	Prešovský kraj, Slovensko	20.917,49.077,20.984,49.102	9	0
-r2277774	Regetovka	10	Prešovský kraj, Slovensko	21.241,49.412,21.289,49.447	10	0
-r2277823	Rešov	10	Prešovský kraj, Slovensko	21.302,49.206,21.354,49.251	9	0
+r2277774	Regetovka	10	Prešovský kraj, Slovensko	21.241,49.412,21.289,49.447	10	2
+r2277823	Rešov	10	Prešovský kraj, Slovensko	21.302,49.206,21.354,49.251	9	5
 r2289371	Recreo	9	Catamarca, Argentina	-65.096,-29.332,-65.033,-29.257	11	8
 r2289866	Reuden	10	Sachsen-Anhalt, Deutschland	12.197,51.658,12.253,51.688	8	0
 r2291979	Redwater	11	Mississippi, United States	-89.595,32.753,-89.513,32.811	9	0
@@ -1141,8 +1141,8 @@ r2313832	Rémeling	10	Grand Est, France	6.451,49.39,6.513,49.432	10	5
 r2313841	Réveillon	10	Normandie, France	0.535,48.457,0.584,48.504	10	5
 r2314270	Redondo Beach	9	California, United States	-118.471,33.815,-118.352,33.895	15	9
 r2319381	Renneritz	10	Sachsen-Anhalt, Deutschland	12.213,51.59,12.254,51.608	8	0
-r2321970	Repejov	10	Prešovský kraj, Slovensko	21.786,49.176,21.859,49.231	9	0
-r2322393	Remeniny	10	Prešovský kraj, Slovensko	21.534,49.022,21.589,49.068	9	0
+r2321970	Repejov	10	Prešovský kraj, Slovensko	21.786,49.176,21.859,49.231	9	4
+r2322393	Remeniny	10	Prešovský kraj, Slovensko	21.534,49.022,21.589,49.068	9	4
 r2347556	Rémering-lès-Puttelange	10	Grand Est, France	6.896,49.017,6.963,49.05	10	6
 r2362362	Revere	8	Massachusetts, United States	-71.033,42.388,-70.949,42.45	14	9
 r2369347	Remicourt	10	Wallonie, België / Belgique / Belgien	5.288,50.665,5.397,50.704	11	7
@@ -1153,10 +1153,10 @@ r2376143	Rétsági járás	4	Nógrád megye, Magyarország	18.941,47.818,19.381,
 r237655	Republic	9	Washington, United States	-118.75,48.638,-118.72,48.658	12	5
 r237877	Renton	8	Washington, United States	-122.254,47.423,-122.12,47.539	14	10
 r238020	Reardan	10	Washington, United States	-117.889,47.665,-117.868,47.676	11	5
-r2381099	Rejdová	10	Košický kraj, Slovensko	20.194,48.755,20.303,48.838	10	0
-r2384758	Rešica	10	Košický kraj, Slovensko	20.999,48.526,21.06,48.561	9	0
+r2381099	Rejdová	10	Košický kraj, Slovensko	20.194,48.755,20.303,48.838	10	5
+r2384758	Rešica	10	Košický kraj, Slovensko	20.999,48.526,21.06,48.561	9	5
 r2385550	Renogher Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.301,54.126,-7.289,54.132	0	0
-r2386762	Remetské Hámre	10	Košický kraj, Slovensko	22.151,48.831,22.212,48.93	10	0
+r2386762	Remetské Hámre	10	Košický kraj, Slovensko	22.151,48.831,22.212,48.93	10	5
 r2386843	Reservoir	6	Victoria, Australia	144.97,-37.734,145.041,-37.691	12	9
 r2387362	Reinsdorf	10	Thüringen, Deutschland	11.246,51.308,11.3,51.355	10	0
 r2393825	Research	6	Victoria, Australia	145.164,-37.725,145.212,-37.686	10	0
@@ -1202,7 +1202,7 @@ r2552958	Regulice	10	Woj Małopolskie, Polska	19.492,50.068,19.552,50.1	10	6
 r255333	Retiro	9	Región del Maule, Chile	-72.039,-36.218,-71.565,-35.818	11	7
 r2566322	Rendeux	10	Wallonie, België / Belgique / Belgien	5.442,50.164,5.612,50.265	12	6
 r2579781	Rembertów	6	Woj Mazowieckie, Polska	21.108,52.239,21.191,52.291	13	8
-r2580605	Reykjavik	8	Höfuðborgarsvæðið, Ísland	-21.984,64.04,-21.402,64.315	18	0
+r2580605	Reykjavik	8	Höfuðborgarsvæðið, Ísland	-21.984,64.04,-21.402,64.315	18	10
 r2589237	Renwez	10	Grand Est, France	4.575,49.823,4.64,49.871	12	6
 r2607282	Redłowo	6	Woj Pomorskie, Polska	18.536,54.481,18.569,54.504	0	0
 r2618595	Reims-la-Brûlée	10	Grand Est, France	4.638,48.706,4.706,48.735	10	4
@@ -1246,7 +1246,7 @@ r2773442	Remicourt	10	Grand Est, France	4.822,48.933,4.888,48.966	9	3
 r2777171	Resko	9	Woj Zachodniopomorskie, Polska	15.223,53.674,15.636,53.878	9	7
 r2778403	Reichenbach	10	Thüringen, Deutschland	11.855,50.86,11.899,50.882	10	5
 r2778404	Renthendorf	10	Thüringen, Deutschland	11.823,50.784,11.901,50.823	11	5
-r2778809	Renhuai	8	贵州省, 中国	105.997,27.556,106.599,28.173	12	0
+r2778809	Renhuai	8	贵州省, 中国	105.997,27.556,106.599,28.173	12	10
 r2784858	Reichenau	10	Baden-Württemberg, Deutschland	9.019,47.665,9.149,47.739	13	7
 r2785686	Renhe District	8	四川省, 中国	101.393,26.086,101.938,26.785	10	0
 r2789925	Renshou County	8	四川省, 中国	103.918,29.636,104.501,30.333	11	0
@@ -1364,7 +1364,7 @@ r3176735	Renfu Village	6	高雄市, 臺灣	120.361,22.7,120.403,22.742	0	0
 r3176787	Renmei Village	6	高雄市, 臺灣	120.371,22.638,120.403,22.661	0	0
 r3177575	Rettendon	10	England, United Kingdom	0.516,51.617,0.607,51.672	12	6
 r3203953	Regów Stary	10	Woj Mazowieckie, Polska	21.818,51.475,21.856,51.515	8	0
-r3203988	Renhua County	8	广东省, 中国	113.508,24.82,114.052,25.457	11	0
+r3203988	Renhua County	8	广东省, 中国	113.508,24.82,114.052,25.457	11	9
 r3205539	Regów Nowy	10	Woj Mazowieckie, Polska	21.813,51.459,21.83,51.476	6	0
 r3208062	Reynel	10	Grand Est, France	5.304,48.268,5.379,48.324	10	4
 r3232453	Red Hook	9	New York, United States	-73.944,41.967,-73.812,42.081	13	7
@@ -1655,7 +1655,7 @@ r4165700	Reinhardshausen	10	Hessen, Deutschland	9.053,51.081,9.09,51.125	10	0
 r4165928	Reitzenhagen	10	Hessen, Deutschland	9.085,51.116,9.123,51.128	7	0
 r416648	Ressons-le-Long	10	Hauts-de-France, France	3.112,49.365,3.192,49.401	11	5
 r4166621	Rende Village	6	新北市, 臺灣	121.661,25.069,121.664,25.072	0	0
-r4166847	Red Deer	8	Alberta, Canada	-113.898,52.216,-113.718,52.343	15	0
+r4166847	Red Deer	8	Alberta, Canada	-113.898,52.216,-113.718,52.343	15	10
 r4167202	Redcliff	4	Alberta, Canada	-110.812,50.049,-110.745,50.099	0	7
 r4169372	Rendufe	10	Braga, Portugal	-8.421,41.62,-8.393,41.639	9	6
 r4170507	Rendufinho	10	Braga, Portugal	-8.283,41.591,-8.246,41.638	8	5
@@ -1735,7 +1735,7 @@ r447165	Reinsbüttel	10	Schleswig-Holstein, Deutschland	8.882,54.162,8.933,54.19
 r447312	Rethwisch	10	Schleswig-Holstein, Deutschland	9.575,53.853,9.633,53.883	10	5
 r4475536	Red Lodge	10	England, United Kingdom	0.473,52.298,0.504,52.316	10	0
 r4476184	Retalhuleu Municipality	8	Retalhuleu, Guatemala	-92.163,14.19,-91.655,14.589	12	9
-r448121	Rettenbach am Auerberg	10	Bayern, Deutschland	10.709,47.759,10.783,47.799	11	0
+r448121	Rettenbach am Auerberg	10	Bayern, Deutschland	10.709,47.759,10.783,47.799	11	5
 r44862	Reggio Calabria	4	Calabria, Italia	15.63,37.916,16.583,38.574	14	0
 r4492658	Relagh Guinness	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.61,54.441,-7.581,54.458	0	0
 r4492662	Reisbach	10	Saarland, Deutschland	6.847,49.345,6.922,49.384	9	0
@@ -1800,7 +1800,7 @@ r532317	Rethwisch	10	Schleswig-Holstein, Deutschland	10.413,53.754,10.481,53.804
 r5323238	Relaghdooey	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.315,54.552,-7.295,54.566	0	0
 r532358	Rémécourt	10	Hauts-de-France, France	2.479,49.42,2.507,49.441	9	3
 r532395	Rehhorst	10	Schleswig-Holstein, Deutschland	10.424,53.854,10.512,53.903	10	5
-r532401	Reinfeld	9	Schleswig-Holstein, Deutschland	10.445,53.815,10.531,53.859	12	0
+r532401	Reinfeld	9	Schleswig-Holstein, Deutschland	10.445,53.815,10.531,53.859	12	7
 r5328701	Resende Municipality	4	Viseu, Portugal	-8.028,40.999,-7.85,41.151	12	8
 r533260	Rehe	10	Rheinland-Pfalz, Deutschland	8.096,50.608,8.141,50.648	11	5
 r533711	Réez-Fosse-Martin	10	Hauts-de-France, France	2.896,49.077,2.947,49.11	10	4
@@ -1845,7 +1845,7 @@ r56188	Reykhólahreppur	4	Vestfirðir, Ísland	-22.971,65.424,-21.621,65.77	10	0
 r5630065	Reboreda e Nogueira	6	Viana do Castelo, Portugal	-8.744,41.936,-8.685,41.974	7	6
 r56665	Recklinghausen	8	Nordrhein-Westfalen, Deutschland	7.135,51.553,7.296,51.651	15	10
 r5673959	Renze	8	河北省, 中国	114.568,37.07,114.922,37.286	11	0
-r5679064	Renqiu City	8	河北省, 中国	115.938,38.553,116.43,38.874	12	0
+r5679064	Renqiu City	8	河北省, 中国	115.938,38.553,116.43,38.874	12	11
 r5683655	Reinheim	10	Saarland, Deutschland	7.159,49.126,7.206,49.16	10	0
 r569738	Reisdorf	4	Canton Diekirch, Lëtzebuerg	6.229,49.846,6.314,49.899	10	0
 r5713291	Rebordões (Santa Maria)	10	Viana do Castelo, Portugal	-8.6,41.708,-8.567,41.745	8	5
@@ -1936,9 +1936,9 @@ r6163863	Rembieszyce	10	Woj Świętokrzyskie, Polska	20.28,50.737,20.329,50.765	
 r6186702	Renmark North	6	South Australia, Australia	140.697,-34.165,140.796,-34.08	0	0
 r6186801	Renmark	9	South Australia, Australia	140.724,-34.192,140.777,-34.134	13	7
 r62392	Reuth b.Erbendorf	6	Bayern, Deutschland	12.112,49.829,12.178,49.879	10	0
-r62411	Regensburg	8	Bayern, Deutschland	12.029,48.967,12.192,49.076	17	0
+r62411	Regensburg	8	Bayern, Deutschland	12.029,48.967,12.192,49.076	17	10
 r62412	Rems-Murr-Kreis	4	Baden-Württemberg, Deutschland	9.237,48.74,9.77,49.079	14	11
-r62455	Remscheid	8	Nordrhein-Westfalen, Deutschland	7.131,51.142,7.309,51.227	15	0
+r62455	Remscheid	8	Nordrhein-Westfalen, Deutschland	7.131,51.142,7.309,51.227	15	10
 r6256238	Reckahn	10	Brandenburg, Deutschland	12.5,52.309,12.572,52.354	9	0
 r62651	Regionalverband Saarbrücken	4	Saarland, Deutschland	6.711,49.112,7.138,49.378	13	0
 r6302988	Reka	10	Централна Србија, Србија	22.341,44.48,22.451,44.567	8	4
@@ -2156,7 +2156,7 @@ r8432851	Regideso	6	Kinshasa, République démocratique du Congo	15.338,-4.409,1
 r8446130	Red Oak	9	Texas, United States	-96.84,32.476,-96.713,32.547	12	8
 r8449642	Rennington	10	England, United Kingdom	-1.728,55.434,-1.625,55.494	10	0
 r8463994	Remedios	9	Chiriquí, Panamá	-81.867,8.128,-81.752,8.274	9	5
-r8467955	Reykjanesbær	9	Suðurnes, Ísland	-22.743,63.81,-22.399,64.031	13	0
+r8467955	Reykjanesbær	9	Suðurnes, Ísland	-22.743,63.81,-22.399,64.031	13	8
 r8507998	Renggarasi	10	Nusa Tenggara Timur, Indonesia	121.957,-8.734,121.996,-8.688	6	0
 r8518068	Reicho	10	Sachsen-Anhalt, Deutschland	13.103,51.798,13.136,51.819	6	5
 r8521299	Rehain	10	Sachsen-Anhalt, Deutschland	12.9,51.786,12.939,51.825	6	4
@@ -2330,12 +2330,12 @@ r9909090	Reinsfeld	10	Thüringen, Deutschland	10.928,50.76,10.97,50.784	8	0
 r9937168	Renhe Village	6	屏東縣, 臺灣	120.583,22.372,120.611,22.39	0	0
 r9964678	Rediu	4	Iași, România	27.398,47.175,27.537,47.275	0	0
 r9976280	Reudern	10	Baden-Württemberg, Deutschland	9.369,48.618,9.405,48.634	9	6
-r11911717	Rendezvous Creek	6	Australian Capital Territory, Australia	148.873,-35.808,149.009,-35.624	7	0
 r2598355	Resen	3	Северна Македонија	20.826,40.852,21.256,41.215	12	0
 r11909154	Reynolds	4	Manitoba, Canada	-96.377,49.414,-95.407,50.105	9	0
+r9212872	Reseburg	11	Wisconsin, United States	-90.8,44.857,-90.679,44.945	8	0
+r9696245	Red River	11	Wisconsin, United States	-87.764,44.589,-87.641,44.677	8	0
 r10923462	Red Cedar	6	Wisconsin, United States	-91.895,44.814,-91.772,44.944	8	6
 r4869845	Red Springs	6	Wisconsin, United States	-88.86,44.856,-88.736,44.943	8	0
 r5424382	Reid	6	Wisconsin, United States	-89.491,44.77,-89.346,44.858	8	0
-r9212872	Reseburg	11	Wisconsin, United States	-90.8,44.857,-90.679,44.945	8	0
 r9215805	Remington	6	Wisconsin, United States	-90.318,44.249,-90.08,44.337	8	0
-r9696245	Red River	11	Wisconsin, United States	-87.764,44.589,-87.641,44.677	8	0
+r11911717	Rendezvous Creek	6	Australian Capital Territory, Australia	148.873,-35.808,149.009,-35.624	7	0

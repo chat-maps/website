@@ -283,7 +283,7 @@ r10424763	Arnama	6	मधेश प्रदेश, नेपाल	86.26,26.636
 r104333	Arbanats	10	Nouvelle-Aquitaine, France	-0.431,44.648,-0.373,44.688	11	6
 r104356	Arrentès-de-Corcieux	10	Grand Est, France	6.836,48.102,6.906,48.165	10	4
 r104440	Arvillard	10	Auvergne-Rhône-Alpes, France	6.099,45.352,6.213,45.451	10	5
-r10488682	Arad	8	Arad, România	21.151,46.045,21.415,46.262	16	0
+r10488682	Arad	8	Arad, România	21.151,46.045,21.415,46.262	16	10
 r104895	Arâches-la-Frasse	10	Auvergne-Rhône-Alpes, France	6.596,45.984,6.733,46.072	12	6
 r1050364	Arzenc-de-Randon	10	Occitanie, France	3.541,44.611,3.675,44.709	10	4
 r10521983	Arjunchaupari	6	गण्डकी प्रदेश, नेपाल	83.703,28.062,83.818,28.149	0	0
@@ -637,7 +637,7 @@ r12430374	Ar Rayth	9	منطقة جازان, السعودية	42.633,17.502,43.05
 r1243806	Arusha Municipal	4	Arusha, Tanzania	36.584,-3.558,36.767,-3.343	0	0
 r1243810	Arusha	3	Tanzania	34.75,-4.151,37.429,-1.687	13	0
 r1244212	Argenschwang	10	Rheinland-Pfalz, Deutschland	7.681,49.872,7.718,49.895	10	5
-r1247004	Arun Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	122.045,47.949,124.26,49.292	11	0
+r1247004	Arun Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	122.045,47.949,124.26,49.292	11	9
 r12474068	Argaka	10	Paphos, Κύπρος - Kıbrıs	32.464,35.044,32.548,35.087	10	0
 r1247972	Arcomps	10	Centre-Val de Loire, France	2.375,46.648,2.465,46.701	10	4
 r124805	Armington	10	Illinois, United States	-89.321,40.335,-89.305,40.343	10	5
@@ -647,7 +647,7 @@ r1248558	Arrën	10	Qarku i Kukësit, Shqipëria	20.204,41.869,20.329,41.959	9	5
 r1249550	Arras	10	Qarku i Dibrës, Shqipëria	20.234,41.718,20.341,41.787	9	6
 r125005	Armentieux	10	Occitanie, France	0.08,43.51,0.113,43.534	10	3
 r125092	Arpheuilles-Saint-Priest	10	Auvergne-Rhône-Alpes, France	2.624,46.196,2.716,46.259	10	5
-r1251329	Aralık	9	Iğdır, Türkiye	44.284,39.627,44.818,39.992	12	0
+r1251329	Aralık	9	Iğdır, Türkiye	44.284,39.627,44.818,39.992	12	7
 r1251450	Ardahan	3	Türkiye	42.316,40.629,43.474,41.6	14	0
 r1251481	Aranitas	10	Qarku i Fierit, Shqipëria	19.753,40.57,19.853,40.665	10	6
 r125233	Arrouède	10	Occitanie, France	0.562,43.346,0.605,43.374	10	3
@@ -683,7 +683,7 @@ r128395	Arispe	11	Iowa, United States	-94.231,40.945,-94.211,40.952	10	3
 r1284734	Arneburg-Goldbeck	6	Sachsen-Anhalt, Deutschland	11.676,52.625,12.049,52.89	9	0
 r1284740	Arneburg	9	Sachsen-Anhalt, Deutschland	11.935,52.644,12.042,52.742	12	6
 r128479	Arthur	10	Iowa, United States	-95.352,42.328,-95.342,42.338	10	4
-r1285588	Arendsee (Altmark)	9	Sachsen-Anhalt, Deutschland	11.311,52.736,11.637,52.942	13	0
+r1285588	Arendsee (Altmark)	9	Sachsen-Anhalt, Deutschland	11.311,52.736,11.637,52.942	13	6
 r128667	Aredale	11	Iowa, United States	-93.015,42.826,-92.996,42.84	10	3
 r128807	Arnolds Park	10	Iowa, United States	-95.146,43.342,-95.102,43.377	11	6
 r12893568	Arenaza	10	Buenos Aires, Argentina	-61.789,-35,-61.758,-34.975	10	6
@@ -1065,7 +1065,7 @@ r16499272	Arliškės	10	Vilniaus apskritis, Lietuva	25.342,54.964,25.368,54.98	6
 r16499273	Arliškės	10	Vilniaus apskritis, Lietuva	25.126,55.079,25.149,55.095	5	0
 r165008	Arkel	10	Zuid-Holland, Nederland	4.965,51.849,5.028,51.882	12	7
 r1650897	Arsiero	10	Veneto, Italia	11.249,45.798,11.377,45.895	12	6
-r1651536	Ardahan	8	Ardahan, Türkiye	42.358,40.877,43.053,41.26	15	0
+r1651536	Ardahan	8	Ardahan, Türkiye	42.358,40.877,43.053,41.26	15	9
 r16536417	Armstrong	6	Pennsylvania, United States	-77.087,41.148,-76.894,41.245	8	0
 r1654883	Arauco Province	4	Región del Biobío, Chile	-73.961,-38.493,-72.981,-37.145	12	0
 r1654884	Arauco	9	Región del Biobío, Chile	-73.685,-37.451,-73.066,-37.145	12	8
@@ -1086,25 +1086,25 @@ r16803181	Arciechhówek	6	Woj Mazowieckie, Polska	20.08,52.35,20.113,52.365	0	0
 r16803285	Arciechów	10	Woj Mazowieckie, Polska	20.083,52.361,20.11,52.382	7	0
 r16803394	Arna	6	Minnesota, United States	-92.426,46.07,-92.293,46.157	8	0
 r168199	Artix	10	Nouvelle-Aquitaine, France	-0.599,43.38,-0.546,43.417	11	7
-r1682365	Arch	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.41,47.15,7.455,47.185	11	0
-r1682366	Arni (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.624,46.915,7.698,46.953	10	0
-r1683058	Arth	9	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.465,47.022,8.58,47.095	12	0
+r1682365	Arch	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.41,47.15,7.455,47.185	11	6
+r1682366	Arni (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.624,46.915,7.698,46.953	10	5
+r1683058	Arth	9	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.465,47.022,8.58,47.095	12	8
 r16831893	Arayat	9	Central Luzon, Philippines	120.643,15.117,120.865,15.267	12	10
-r1683614	Arboldswil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.696,47.406,7.735,47.426	10	0
-r1683615	Arisdorf	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.741,47.49,7.792,47.526	11	0
-r1683616	Arlesheim	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.606,47.483,7.656,47.51	13	0
-r1684041	Arosa	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.583,46.73,9.807,46.874	14	0
-r1684255	Aristau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.335,47.274,8.392,47.308	11	0
-r1684256	Arni (AG)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.407,47.301,8.436,47.33	11	0
-r1684500	Arbon	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.4,47.496,9.442,47.535	13	0
-r1684615	Aranno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.862,46.008,8.883,46.03	11	0
+r1683614	Arboldswil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.696,47.406,7.735,47.426	10	5
+r1683615	Arisdorf	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.741,47.49,7.792,47.526	11	6
+r1683616	Arlesheim	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.606,47.483,7.656,47.51	13	7
+r1684041	Arosa	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.583,46.73,9.807,46.874	14	6
+r1684255	Aristau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.335,47.274,8.392,47.308	11	6
+r1684256	Arni (AG)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.407,47.301,8.436,47.33	11	6
+r1684500	Arbon	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.4,47.496,9.442,47.535	13	8
+r1684615	Aranno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.862,46.008,8.883,46.03	11	5
 r1684616	Arbedo-Castione	5	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.029,46.177,9.139,46.242	11	7
-r1684617	Arogno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.974,45.943,9.017,45.982	11	0
-r1684834	Arnex-sur-Nyon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.173,46.365,6.205,46.381	10	0
-r1684835	Arnex-sur-Orbe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.488,46.669,6.549,46.707	10	0
-r1684836	Arzier-Le Muids	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.097,46.437,6.232,46.545	12	0
-r1685267	Arbaz	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.35,46.264,7.399,46.34	11	0
-r1685268	Ardon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.195,46.193,7.283,46.262	11	0
+r1684617	Arogno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.974,45.943,9.017,45.982	11	5
+r1684834	Arnex-sur-Nyon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.173,46.365,6.205,46.381	10	4
+r1684835	Arnex-sur-Orbe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.488,46.669,6.549,46.707	10	5
+r1684836	Arzier-Le Muids	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.097,46.437,6.232,46.545	12	6
+r1685267	Arbaz	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.35,46.264,7.399,46.34	11	6
+r1685268	Ardon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.195,46.193,7.283,46.262	11	6
 r168606	Arnéguy	10	Nouvelle-Aquitaine, France	-1.31,43.042,-1.248,43.122	12	4
 r1686348	Armizonsky District	4	Тюменская область, Россия	66.984,55.655,68.176,56.271	10	7
 r16865181	Arenzhain	10	Brandenburg, Deutschland	13.475,51.654,13.554,51.681	8	0
@@ -1116,7 +1116,7 @@ r16889477	Ardmore	9	Alabama, United States	-86.857,34.977,-86.819,34.992	11	6
 r1690646	Aromashevsky District	4	Тюменская область, Россия	68.281,56.62,69.553,57.275	10	7
 r169368	Arapahoe	9	Nebraska, United States	-99.909,40.296,-99.889,40.315	10	6
 r169384	Arcadia	10	Nebraska, United States	-99.135,41.418,-99.116,41.431	10	5
-r1693939	Artuklu	9	Mardin, Türkiye	40.497,37.106,41.083,37.566	12	0
+r1693939	Artuklu	9	Mardin, Türkiye	40.497,37.106,41.083,37.566	12	10
 r169510	Arthur	10	Nebraska, United States	-101.702,41.569,-101.686,41.576	11	4
 r169701	Arlington	10	Nebraska, United States	-96.37,41.448,-96.347,41.462	10	6
 r169755	Arnold	10	Nebraska, United States	-100.201,41.415,-100.187,41.434	10	5
@@ -1159,7 +1159,7 @@ r1775177	Arifiye	9	Sakarya, Türkiye	30.312,40.615,30.445,40.74	11	9
 r1777414	Arkhipo-Osipovka	9	Краснодарский край, Россия	38.506,44.356,38.552,44.393	14	7
 r17799071	Arpa Darasi	10	استان آذربایجان شرقی, ایران	46.42,38.086,46.428,38.093	9	0
 r17835153	Arnoun	10	محافظة النبطية, لبنان	35.511,33.313,35.545,33.355	12	0
-r1784700	Área de Promoción El Triángulo	10	Buenos Aires, Argentina	-58.733,-34.471,-58.681,-34.439	10	0
+r1784700	Área de Promoción El Triángulo	10	Buenos Aires, Argentina	-58.733,-34.471,-58.681,-34.439	10	6
 r179076	Arba	10	Friuli-Venezia Giulia, Italia	12.765,46.118,12.819,46.177	11	6
 r1792370	Arguel	10	Hauts-de-France, France	1.79,49.865,1.823,49.887	10	2
 r179248	Artegna	10	Friuli-Venezia Giulia, Italia	13.113,46.217,13.17,46.261	12	6
@@ -1171,7 +1171,7 @@ r1801986	Araç	9	Kastamonu, Türkiye	32.925,40.977,33.562,41.385	11	8
 r180332	Archdale	9	North Carolina, United States	-80.016,35.857,-79.912,35.934	11	8
 r1804176	Artova	9	Tokat, Türkiye	36.067,40.034,36.427,40.225	11	0
 r18066436	Arqa	10	استان خراسان رضوی, ایران	58.213,35.23,58.226,35.243	8	6
-r1808031	Araban	9	Gaziantep, Türkiye	37.503,37.339,38.085,37.537	12	0
+r1808031	Araban	9	Gaziantep, Türkiye	37.503,37.339,38.085,37.537	12	9
 r18088654	Arlington	6	South Dakota, United States	-99.288,44.077,-99.166,44.197	0	0
 r1810722	Armstrong County	4	Texas, United States	-101.629,34.748,-101.086,35.183	12	0
 r1812351	Artagnan	10	Occitanie, France	0.067,43.393,0.096,43.425	12	5
@@ -1187,19 +1187,19 @@ r182389	Archbold	9	Ohio, United States	-84.327,41.486,-84.277,41.543	11	7
 r18250830	Arab Salim	10	محافظة النبطية, لبنان	35.488,33.409,35.526,33.438	11	0
 r1825331	Arbéost	10	Occitanie, France	-0.293,42.942,-0.248,43.01	10	3
 r1825421	Arrens-Marsous	10	Occitanie, France	-0.327,42.819,-0.176,42.999	12	5
-r1826363	Arapgir	9	Malatya, Türkiye	38.196,38.744,38.678,39.143	13	0
-r1826364	Arguvan	9	Malatya, Türkiye	38.083,38.606,38.481,39.099	12	0
+r1826363	Arapgir	9	Malatya, Türkiye	38.196,38.744,38.678,39.143	13	8
+r1826364	Arguvan	9	Malatya, Türkiye	38.083,38.606,38.481,39.099	12	7
 r1826570	Arkansas County	4	Arkansas, United States	-91.712,33.921,-91.054,34.568	13	8
 r1827112	Archer County	4	Texas, United States	-98.954,33.396,-98.421,33.836	12	0
 r18281531	Arkhanhelske	9	Херсонська область, Україна	33.382,47.413,33.415,47.447	10	6
 r1828408	Aransas County	4	Texas, United States	-97.261,27.839,-96.791,28.319	12	8
-r1829616	Arıcak	9	Elâzığ, Türkiye	39.952,38.455,40.295,38.644	11	0
+r1829616	Arıcak	9	Elâzığ, Türkiye	39.952,38.455,40.295,38.644	11	8
 r183351	Arcanum	10	Ohio, United States	-84.565,39.981,-84.544,40.005	11	6
 r183423	Arlington	10	Ohio, United States	-83.663,40.885,-83.643,40.909	10	6
 r183424	Arcadia	10	Ohio, United States	-83.526,41.101,-83.507,41.116	10	5
 r1837897	Artigues	10	Occitanie, France	2.002,42.655,2.079,42.726	11	3
 r183824	Armstrong	11	Oklahoma, United States	-96.347,34.05,-96.342,34.056	9	4
-r1838390	Arpaçay	9	Kars, Türkiye	43.037,40.681,43.621,41.096	12	0
+r1838390	Arpaçay	9	Kars, Türkiye	43.037,40.681,43.621,41.096	12	8
 r18384278	Ara-dong	6	제주특별자치도, 대한민국	126.514,33.363,126.597,33.499	0	0
 r1838462	Ardanuç	9	Artvin, Türkiye	41.919,40.923,42.376,41.259	12	8
 r1838463	Arhavi	9	Artvin, Türkiye	41.248,41.099,41.526,41.37	14	8
@@ -1217,7 +1217,7 @@ r18478637	Arestovo-Shevelevo	11	Псковская область, Россия	
 r18479467	Arsenal VCA	6	Pamplemousses, Mauritius / Maurice	57.508,-20.117,57.554,-20.084	0	0
 r184878	Ar-Raqqa Governorate	3	سوريا	38.057,35.249,39.804,36.782	14	0
 r18488871	Arua	4	Northern Region, Uganda	30.792,2.647,31.204,3.024	11	0
-r18488872	Arua City	9	Northern Region, Uganda	30.768,2.963,31.125,3.138	12	0
+r18488872	Arua City	9	Northern Region, Uganda	30.768,2.963,31.125,3.138	12	9
 r184922	Arapaho	10	Oklahoma, United States	-98.972,35.57,-98.949,35.584	10	5
 r18492645	Aronas pagasts	6	Madonas novads, Latvija	25.95,56.824,26.224,56.967	10	6
 r18504050	Arrowhead	6	Minnesota, United States	-92.808,46.767,-92.68,46.942	8	0
@@ -1375,7 +1375,7 @@ r2187390	Archane - Asterousia	4	Κρήτης, Ελλάς	25.079,34.936,25.285,35
 r2190929	Arlempdes	10	Auvergne-Rhône-Alpes, France	3.88,44.843,3.933,44.892	12	4
 r2195032	Arbus	10	Nouvelle-Aquitaine, France	-0.532,43.296,-0.487,43.355	11	6
 r2195069	Artiguelouve	10	Nouvelle-Aquitaine, France	-0.491,43.288,-0.45,43.337	10	6
-r2209716	Ardanovce	10	Nitriansky kraj, Slovensko	17.871,48.528,17.926,48.57	9	0
+r2209716	Ardanovce	10	Nitriansky kraj, Slovensko	17.871,48.528,17.926,48.57	9	4
 r2215536	Araruama	8	Rio de Janeiro, Brasil	-42.447,-22.939,-42.132,-22.551	13	10
 r2215537	Areal	9	Rio de Janeiro, Brasil	-43.183,-22.311,-43.034,-22.163	12	8
 r2215538	Armação dos Búzios	9	Rio de Janeiro, Brasil	-42.01,-22.823,-41.784,-22.722	14	9
@@ -1406,8 +1406,8 @@ r2359155	Árnafjørður	10	Føroyar, Danmark	-6.564,62.228,-6.432,62.277	10	3
 r2361681	Arrodets	10	Occitanie, France	0.271,43.025,0.289,43.036	10	2
 r2370146	Ardes	10	Auvergne-Rhône-Alpes, France	3.076,45.376,3.178,45.419	11	5
 r237216	Arlington	9	Washington, United States	-122.204,48.145,-122.107,48.204	13	8
-r2381098	Ardovo	10	Košický kraj, Slovensko	20.392,48.513,20.466,48.539	10	0
-r2381998	Arnutovce	10	Košický kraj, Slovensko	20.482,48.971,20.509,48.99	9	0
+r2381098	Ardovo	10	Košický kraj, Slovensko	20.392,48.513,20.466,48.539	10	4
+r2381998	Arnutovce	10	Košický kraj, Slovensko	20.482,48.971,20.509,48.99	9	5
 r238392	Arica y Parinacota Region	3	Chile	-70.378,-19.229,-68.911,-17.498	14	10
 r2387421	Artern	9	Thüringen, Deutschland	11.199,51.287,11.402,51.413	7	7
 r2395853	Arenshausen	10	Thüringen, Deutschland	9.958,51.34,9.996,51.381	11	0
@@ -1496,7 +1496,7 @@ r2698752	Artigues	10	Provence-Alpes-Côte d'Azur, France	5.768,43.537,5.831,43.6
 r2699362	Argenton	10	Nouvelle-Aquitaine, France	0.028,44.366,0.104,44.401	10	5
 r269950	Armancourt	10	Hauts-de-France, France	2.754,49.361,2.777,49.379	10	5
 r270075	Arkhangai	3	Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.173,46.824,103.678,49.205	14	0
-r2710651	Artux City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.514,39.576,78.364,40.684	13	0
+r2710651	Artux City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.514,39.576,78.364,40.684	13	10
 r2712050	Ariogala	9	Kauno apskritis, Lietuva	23.446,55.251,23.51,55.282	12	7
 r2714612	Arrast-Larrebieu	6	Nouvelle-Aquitaine, France	-0.871,43.259,-0.824,43.306	10	3
 r2722677	Arcen	10	Limburg, Nederland	6.167,51.458,6.224,51.508	13	6
@@ -1505,7 +1505,7 @@ r272746	Aragua State	3	Venezuela	-67.882,9.384,-66.546,10.537	14	12
 r272939	Arnhem	8	Gelderland, Nederland	5.803,51.933,5.99,52.078	16	10
 r2745788	Arrivillaga	11	Colonia, Uruguay	-57.47,-34.418,-57.468,-34.415	7	4
 r2746033	Artilleros	11	Colonia, Uruguay	-57.579,-34.43,-57.569,-34.423	0	4
-r2748887	Aral City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.385,40.289,81.977,41.548	12	0
+r2748887	Aral City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.385,40.289,81.977,41.548	12	11
 r2753073	Arbaoua	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.029,34.826,-5.85,35.001	10	6
 r2753352	Ar Horqin Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.06,43.366,120.981,45.25	11	10
 r2753436	Arxan City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.474,46.659,121.397,47.656	12	9
@@ -1533,7 +1533,7 @@ r2870901	Arandjelovac	9	Централна Србија, Србија	20.4,44.19
 r2872864	Arilje	9	Централна Србија, Србија	19.88,43.571,20.199,43.796	10	8
 r2884804	Arab Sebbah Ziz	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.324,31.351,-3.665,31.624	8	8
 r2884805	Arfoud	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.248,31.416,-4.222,31.45	14	8
-r2885731	Aranguren	10	Entre Ríos, Argentina	-60.191,-32.312,-60.037,-32.089	9	0
+r2885731	Aranguren	10	Entre Ríos, Argentina	-60.191,-32.312,-60.037,-32.089	9	6
 r2886015	Arbaa Ait Abdellah	10	Guelmim-Oued Noun ⵜⴰⵙⴳⴰ-ⵡⴰⴷ ⵏⵓⵏ كلميم وادي نون, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.928,29.27,-9.828,29.399	9	7
 r2888223	Arbaa Sahel	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-10.01,29.507,-9.853,29.718	9	8
 r2888250	Arbaa Rasmouka	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.632,29.707,-9.419,29.899	9	7
@@ -1864,7 +1864,7 @@ r346357	Arenillas	10	Castilla y León, España	-2.888,41.313,-2.808,41.384	15	2
 r346564	Arbo	6	Galicia, España	-8.372,42.084,-8.256,42.157	12	6
 r346857	Arbolí	10	Catalunya, España	0.91,41.213,1.001,41.263	11	4
 r346864	Arnes	10	Catalunya, España	0.239,40.816,0.31,40.936	12	5
-r3469477	Arcadia	10	Tucumán, Argentina	-65.991,-27.364,-65.513,-27.054	9	0
+r3469477	Arcadia	10	Tucumán, Argentina	-65.991,-27.364,-65.513,-27.054	9	6
 r3470670	Area C (Cobble Hill)	6	British Columbia, Canada	-123.616,48.675,-123.507,48.729	0	0
 r3470671	Area D (Cowichan Bay)	6	British Columbia, Canada	-123.724,48.718,-123.546,48.936	0	0
 r3470672	Area F (Cowichan Lake South / Skutz Falls)	6	British Columbia, Canada	-124.87,48.432,-123.822,48.938	0	0
@@ -2007,7 +2007,7 @@ r364083	Ararat Province	3	Հայաստան	44.312,39.714,45.112,40.191	14	0
 r364086	Armavir Province	3	Հայաստան	43.649,40.016,44.436,40.284	13	0
 r364338	Arclid	11	England, United Kingdom	-2.336,53.142,-2.307,53.163	10	0
 r3652085	Arenillas	9	El Oro, Ecuador	-80.133,-3.723,-79.931,-3.393	0	0
-r3664512	Arsuz	9	Hatay, Türkiye	35.78,36.252,36.153,36.586	13	0
+r3664512	Arsuz	9	Hatay, Türkiye	35.78,36.252,36.153,36.586	13	9
 r3668560	Archennes	10	Wallonie, België / Belgique / Belgien	4.647,50.737,4.698,50.762	9	0
 r3669982	Armstrong	9	Santa Fe, Argentina	-61.624,-32.797,-61.59,-32.767	12	8
 r3670768	Arjun Nagar	6	Delhi, India	77.196,28.56,77.201,28.563	0	0
@@ -2078,7 +2078,7 @@ r392238	Artibonite Department	3	Ayiti	-73.136,18.857,-72.201,19.816	13	0
 r39231	Aragona	10	Sicilia, Italia	13.559,37.353,13.663,37.488	13	7
 r392354	Arrondissement de Dessalines	4	Département de l'Artibonite, Ayiti	-72.78,18.914,-72.22,19.376	10	0
 r392359	Arrondissement des Gonaïves	4	Département de l'Artibonite, Ayiti	-72.805,19.297,-72.357,19.649	10	0
-r392360	Arrondissement Gros Morne	9	Département de l'Artibonite, Ayiti	-73.136,19.501,-72.571,19.816	10	0
+r392360	Arrondissement Gros Morne	9	Département de l'Artibonite, Ayiti	-73.136,19.501,-72.571,19.816	10	10
 r392363	Arrondissement de Marmelade	4	Département de l'Artibonite, Ayiti	-72.498,19.205,-72.201,19.592	9	0
 r392364	Arrondissement de Saint-Marc	4	Département de l'Artibonite, Ayiti	-72.824,18.857,-72.241,19.261	10	0
 r393183	Arblade-le-Haut	10	Occitanie, France	-0.1,43.718,-0.032,43.765	10	5
@@ -2162,8 +2162,8 @@ r407263	Arrondissement de Baradères	4	Département des Nippes, Ayiti	-73.78,18.
 r407271	Arnaud	5	Département des Nippes, Ayiti	-73.439,18.395,-73.321,18.495	0	0
 r4075293	Arosa e Castelões	6	Braga, Portugal	-8.236,41.529,-8.188,41.569	8	5
 r4075672	Arlesey	9	England, United Kingdom	-0.284,51.98,-0.239,52.033	11	7
-r4077382	Arequito	10	Santa Fe, Argentina	-61.665,-33.295,-61.327,-33.018	12	0
-r4077383	Arteaga	10	Santa Fe, Argentina	-61.968,-33.26,-61.74,-33.014	10	0
+r4077382	Arequito	10	Santa Fe, Argentina	-61.665,-33.295,-61.327,-33.018	12	7
+r4077383	Arteaga	10	Santa Fe, Argentina	-61.968,-33.26,-61.74,-33.014	10	6
 r4078411	Armstrong	9	Santa Fe, Argentina	-61.795,-33.091,-61.511,-32.731	12	8
 r40875	Arzano	9	Campania, Italia	14.249,40.901,14.283,40.925	13	9
 r409077	Årdal	4	Vestland, Norge	7.378,61.111,8.251,61.461	12	7
@@ -2172,7 +2172,7 @@ r41016	Arienzo	10	Campania, Italia	14.483,41,14.534,41.056	12	7
 r41021	Arpaise	10	Campania, Italia	14.728,41.009,14.776,41.042	11	5
 r41024	Arpaia	10	Campania, Italia	14.531,41.015,14.566,41.048	11	6
 r41091	Ariano Irpino	9	Campania, Italia	14.99,41.081,15.224,41.265	15	8
-r4112689	Arroyo Leyes	10	Santa Fe, Argentina	-60.641,-31.633,-60.314,-31.456	10	0
+r4112689	Arroyo Leyes	10	Santa Fe, Argentina	-60.641,-31.633,-60.314,-31.456	10	6
 r4119823	Arroyo Aguiar	5	Santa Fe, Argentina	-60.729,-31.484,-60.489,-31.341	0	0
 r4123465	Arampampa	10	Potosí, Bolivia	-66.273,-18.08,-65.939,-17.801	9	5
 r412885	Arbois	10	Bourgogne-Franche-Comté, France	5.709,46.835,5.837,46.94	14	7
@@ -2215,7 +2215,7 @@ r42025	Arsita	10	Abruzzo, Italia	13.728,42.421,13.812,42.518	12	5
 r4203250	Artlone	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.405,54.743,-6.392,54.755	0	0
 r42041	Arlena di Castro	10	Lazio, Italia	11.773,42.429,11.847,42.493	11	5
 r42072	Arrone	10	Umbria, Italia	12.736,42.533,12.864,42.604	12	6
-r4208610	Arrufó	10	Santa Fe, Argentina	-61.831,-30.348,-61.422,-30.115	10	0
+r4208610	Arrufó	10	Santa Fe, Argentina	-61.831,-30.348,-61.422,-30.115	10	6
 r42140	Arquata del Tronto	10	Marche, Italia	13.188,42.694,13.36,42.823	12	5
 r42196	Arcidosso	10	Toscana, Italia	11.361,42.794,11.601,42.916	13	7
 r4222875	Armyanskiy	10	Краснодарский край, Россия	37.984,44.85,38.018,44.879	8	6
@@ -2231,7 +2231,7 @@ r4270741	Ardihannon	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.
 r4271171	Arzew	9	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.412,35.799,-0.291,35.909	12	9
 r4275197	Artimacormick	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.455,55.222,-6.443,55.235	0	0
 r4277233	Arzew District	4	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.49,35.799,-0.291,35.909	9	0
-r4279058	Arroyo Ceibal	10	Santa Fe, Argentina	-59.583,-28.78,-59.103,-28.572	8	0
+r4279058	Arroyo Ceibal	10	Santa Fe, Argentina	-59.583,-28.78,-59.103,-28.572	8	6
 r4279109	Ardmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.301,54.64,-6.272,54.655	0	0
 r42839	Arnasco	10	Liguria, Italia	8.083,44.068,8.134,44.096	11	5
 r4285578	Ardicoan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.077,55.12,-6.058,55.133	0	0
@@ -2477,7 +2477,7 @@ r6022121	Arada	10	Aveiro, Portugal	-8.671,40.888,-8.58,40.925	9	7
 r6022188	Argoncilhe	9	Aveiro, Portugal	-8.558,40.998,-8.52,41.041	11	7
 r6022189	Arrifana	9	Aveiro, Portugal	-8.523,40.893,-8.489,40.929	10	7
 r6022348	Arões	10	Aveiro, Portugal	-8.323,40.763,-8.237,40.856	9	6
-r6050869	Arizona	9	Atlántida, Honduras	-87.458,15.438,-87.266,15.849	10	0
+r6050869	Arizona	9	Atlántida, Honduras	-87.458,15.438,-87.266,15.849	10	8
 r6058878	Arthurville	11	New South Wales, Australia	148.69,-32.614,148.786,-32.492	0	0
 r6062960	Arutua	6	Polynésie Française, France	-147.065,-15.535,-146.461,-14.996	9	0
 r6063063	Arutua	4	Polynésie Française, France	-146.893,-15.843,-146.187,-15.197	9	0
@@ -2599,7 +2599,7 @@ r7064562	Arrild Ferieby	11	Region Syddanmark, Danmark	8.931,55.151,8.961,55.164	
 r7145423	Arram	6	ولاية قابس, تونس	10.275,33.489,10.412,33.628	0	0
 r71688	Arthémonay	10	Auvergne-Rhône-Alpes, France	5.047,45.124,5.08,45.159	10	5
 r7199676	Arbanaska	11	Централна Србија, Србија	21.421,43.06,21.475,43.098	11	1
-r7297902	Arvaikheer	8	Өвөрхангай ᠥᠪᠦᠷ ᠬᠠᠩᠭ᠋ᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	102.659,46.202,102.886,46.35	12	0
+r7297902	Arvaikheer	8	Өвөрхангай ᠥᠪᠦᠷ ᠬᠠᠩᠭ᠋ᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	102.659,46.202,102.886,46.35	12	8
 r7302477	Arkhust	4	Төв ᠲᠥᠪ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	107.704,47.337,108.178,47.63	0	0
 r7302478	Argalant	4	Төв ᠲᠥᠪ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	105.638,47.694,106.54,47.981	0	0
 r7305549	Arbulag	4	Хөвсгөл ᠬᠥᠪᠰᠦᠭᠦᠯ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.818,49.525,99.896,50.354	9	0
@@ -2784,16 +2784,16 @@ r9890822	Ar Rujum District	6	محافظة المحويت, اليمن	43.551,15.2
 r9964677	Aroneanu	4	Iași, România	27.558,47.193,27.669,47.268	10	0
 r9982555	Arpașu de Jos	4	Sibiu, România	24.551,45.595,24.685,45.837	0	0
 r9983565	Arefu	4	Argeș, România	24.516,45.303,24.743,45.608	0	0
-r14766794	Arroyo Pora-Sub Urbano	10	Paraguarí, Paraguay / Paraguái	-56.996,-25.653,-56.98,-25.64	0	0
 r2460855	Arachinovo	3	Северна Македонија	21.545,42.003,21.645,42.082	12	0
-r11940545	Armstrong	4	Manitoba, Canada	-97.879,50.418,-97.111,50.861	10	0
-r14507416	Argyle	4	Manitoba, Canada	-99.36,49.207,-98.952,49.533	9	0
-r8401092	Argentia Beach	4	Alberta, Canada	-114.038,53.045,-114.004,53.055	8	0
 r8359697	Arbor Vitae	11	Wisconsin, United States	-89.762,45.898,-89.57,46.055	10	0
+r8392496	Arrowwood	10	Alberta, Canada	-113.162,50.735,-113.144,50.74	10	4
+r11940545	Armstrong	4	Manitoba, Canada	-97.879,50.418,-97.111,50.861	10	0
+r19312807	Arcadia	4	New Brunswick / Nouveau-Brunswick, Canada	-66.262,45.581,-65.791,46.106	10	0
 r8360698	Armstrong Creek	10	Wisconsin, United States	-88.584,45.621,-88.425,45.723	9	5
 r8360699	Argonne	10	Wisconsin, United States	-88.925,45.623,-88.799,45.896	9	5
 r8366756	Armenia	6	Wisconsin, United States	-90.114,44.068,-89.895,44.249	9	0
-r9201888	Arland	10	Wisconsin, United States	-92.034,45.294,-91.91,45.381	8	5
 r9209756	Arthur	6	Wisconsin, United States	-91.227,45.002,-91.085,45.12	9	0
-r19312807	Arcadia	4	New Brunswick / Nouveau-Brunswick, Canada	-66.262,45.581,-65.791,46.106	10	0
-r8392496	Arrowwood	10	Alberta, Canada	-113.162,50.735,-113.144,50.74	10	0
+r14507416	Argyle	4	Manitoba, Canada	-99.36,49.207,-98.952,49.533	9	0
+r9201888	Arland	10	Wisconsin, United States	-92.034,45.294,-91.91,45.381	8	5
+r8401092	Argentia Beach	4	Alberta, Canada	-114.038,53.045,-114.004,53.055	8	0
+r14766794	Arroyo Pora-Sub Urbano	10	Paraguarí, Paraguay / Paraguái	-56.996,-25.653,-56.98,-25.64	0	0

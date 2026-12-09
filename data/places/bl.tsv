@@ -83,8 +83,8 @@ r10589513	Blāzma	10	Ventspils novads, Latvija	22.042,57.348,22.068,57.368	8	0
 r10593506	Black River	11	Tasmania, Australia	145.277,-40.907,145.376,-40.838	8	0
 r10603763	Black Hills	11	Tasmania, Australia	146.961,-42.749,147.083,-42.662	8	0
 r10604265	Blackwood Creek	11	Tasmania, Australia	146.818,-41.813,146.992,-41.689	8	0
-r106068	Bleiburg	9	Kärnten, Österreich	14.731,46.535,14.88,46.648	14	0
-r10631057	Blaj	8	Alba, România	23.834,46.09,24.036,46.222	13	0
+r106068	Bleiburg	9	Kärnten, Österreich	14.731,46.535,14.88,46.648	14	6
+r10631057	Blaj	8	Alba, România	23.834,46.09,24.036,46.222	13	8
 r1067175	Blainville-sur-Mer	10	Normandie, France	-1.611,49.057,-1.527,49.086	12	6
 r10694406	Blejoi	4	Prahova, România	25.96,44.939,26.061,45.009	0	0
 r107091	Bliesbruck	10	Grand Est, France	7.15,49.094,7.209,49.131	11	5
@@ -275,7 +275,7 @@ r1335712	Blokker	10	Noord-Holland, Nederland	5.069,52.646,5.117,52.67	11	7
 r133972	Blanzay	10	Nouvelle-Aquitaine, France	0.205,46.178,0.3,46.248	11	5
 r13431317	Bliznatsi	10	Шумен, България	26.919,43.439,26.971,43.499	8	0
 r134536	Bloomfield Hills	9	Michigan, United States	-83.266,42.559,-83.225,42.597	14	7
-r134565	Bloomfield	9	Michigan, United States	-83.325,42.529,-83.206,42.621	13	0
+r134565	Bloomfield	9	Michigan, United States	-83.325,42.529,-83.206,42.621	13	9
 r13466922	Blades	6	Saint Philip, Barbados	-59.469,13.107,-59.467,13.11	0	0
 r13476448	Blue Bay	6	Grand Port, Mauritius / Maurice	57.711,-20.443,57.723,-20.438	0	0
 r13477479	Blaskovo	10	Варна, България	27.26,43.072,27.363,43.157	9	0
@@ -286,7 +286,7 @@ r13542963	Blanchard	6	Ohio, United States	-83.996,40.993,-83.881,41.08	8	0
 r135595	Blonville-sur-Mer	10	Normandie, France	0.014,49.304,0.049,49.341	12	6
 r13565764	Black Brook	10	New York, United States	-73.947,44.43,-73.627,44.606	9	6
 r13569850	Blevins	10	Arkansas, United States	-93.587,33.857,-93.565,33.879	10	5
-r1360559	Bleskensgraaf ca	10	Zuid-Holland, Nederland	4.732,51.852,4.807,51.884	11	0
+r1360559	Bleskensgraaf ca	10	Zuid-Holland, Nederland	4.732,51.852,4.807,51.884	11	6
 r13623865	Blonay - Saint-Légier	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.853,46.454,6.981,46.513	11	0
 r136670	Bloomington	9	Minnesota, United States	-93.399,44.785,-93.197,44.863	15	9
 r136848	Blaine	9	Minnesota, United States	-93.267,45.119,-93.142,45.212	13	9
@@ -414,10 +414,10 @@ r1665394	Blaye	5	Nouvelle-Aquitaine, France	-0.717,44.954,-0.294,45.345	10	0
 r16667267	Blechhof	11	Nordrhein-Westfalen, Deutschland	6.768,51.069,6.782,51.078	0	0
 r1675660	Bled	3	Slovenija	13.984,46.291,14.155,46.406	11	0
 r1681539	Bloke	3	Slovenija	14.437,45.73,14.579,45.844	11	0
-r1682383	Bleienbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.737,47.164,7.783,47.201	10	0
-r1682385	Blumenstein	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.454,46.704,7.539,46.754	11	0
-r1683627	Blauen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.485,47.441,7.555,47.464	10	0
-r1684630	Blenio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.768,46.47,9.044,46.632	11	0
+r1682383	Bleienbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.737,47.164,7.783,47.201	10	5
+r1682385	Blumenstein	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.454,46.704,7.539,46.754	11	6
+r1683627	Blauen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.485,47.441,7.555,47.464	10	5
+r1684630	Blenio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.768,46.47,9.044,46.632	11	6
 r1685279	Blatten	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.768,46.389,7.966,46.498	14	4
 r16861953	Black Point-Green Point	11	California, United States	-122.549,38.099,-122.459,38.132	0	0
 r169234	Blue Springs	9	Nebraska, United States	-96.677,40.132,-96.649,40.146	10	4
@@ -571,7 +571,7 @@ r19890853	Blackberry	10	Minnesota, United States	-93.449,47.109,-93.321,47.196	8
 r19891127	Blehen	10	Wallonie, België / Belgique / Belgien	5.108,50.658,5.137,50.675	9	0
 r19918250	Blaton	10	Wallonie, België / Belgique / Belgien	3.62,50.487,3.692,50.515	10	0
 r19921234	Bleret	10	Wallonie, België / Belgique / Belgien	5.275,50.673,5.295,50.696	0	0
-r1993133	Blatné	10	Bratislavský kraj, Slovensko	17.37,48.246,17.446,48.296	10	0
+r1993133	Blatné	10	Bratislavský kraj, Slovensko	17.37,48.246,17.446,48.296	10	6
 r20016623	Blaugies	10	Wallonie, België / Belgique / Belgien	3.788,50.353,3.853,50.379	0	0
 r20022995	Blaregnies	10	Wallonie, België / Belgique / Belgien	3.861,50.338,3.912,50.37	0	0
 r20064138	Bladen Hall	11	Demerara-Mahaica, Guyana	-58.047,6.686,-58.015,6.795	0	0
@@ -615,7 +615,7 @@ r21300651	Blue Rock	10	Ohio, United States	-81.908,39.76,-81.81,39.851	8	5
 r21379571	Blue River	6	Indiana, United States	-85.727,39.698,-85.633,39.786	8	0
 r2144836	Blieux	10	Provence-Alpes-Côte d'Azur, France	6.307,43.827,6.427,43.927	11	3
 r2169067	Blumweiler	11	Baden-Württemberg, Deutschland	10.08,49.384,10.162,49.425	7	0
-r2169460	Blažovce	10	Žilinský kraj, Slovensko	18.824,48.93,18.865,48.95	9	0
+r2169460	Blažovce	10	Žilinský kraj, Slovensko	18.824,48.93,18.865,48.95	9	4
 r21694678	Black Oak	6	Iowa, United States	-92.871,41.335,-92.756,41.422	7	0
 r21694765	Blue Grass	6	Iowa, United States	-90.785,41.509,-90.675,41.597	8	0
 r21694816	Bloomington	6	Iowa, United States	-94.016,40.638,-93.901,40.724	8	0
@@ -625,17 +625,17 @@ r21695014	Bloomington	6	Iowa, United States	-91.127,41.421,-91.02,41.509	7	0
 r21695121	Bloomfield	6	Iowa, United States	-90.665,41.945,-90.548,42.033	8	0
 r21695289	Blaine	6	Iowa, United States	-95.439,42.298,-95.323,42.386	7	0
 r21695291	Black Hawk	6	Iowa, United States	-92.534,42.384,-92.455,42.47	8	0
-r2183274	Blatnica	10	Žilinský kraj, Slovensko	18.892,48.877,19.083,48.97	11	0
-r2206770	Blahová	10	Trnavský kraj, Slovensko	17.519,48.074,17.591,48.114	10	0
-r2206774	Blatná na Ostrove	10	Trnavský kraj, Slovensko	17.409,47.964,17.462,48.025	10	0
-r2209695	Blesovce	10	Nitriansky kraj, Slovensko	18.021,48.537,18.059,48.578	9	0
-r2274794	Blhovce	10	Banskobystrický kraj, Slovensko	19.903,48.249,19.978,48.293	9	0
+r2183274	Blatnica	10	Žilinský kraj, Slovensko	18.892,48.877,19.083,48.97	11	5
+r2206770	Blahová	10	Trnavský kraj, Slovensko	17.519,48.074,17.591,48.114	10	5
+r2206774	Blatná na Ostrove	10	Trnavský kraj, Slovensko	17.409,47.964,17.462,48.025	10	5
+r2209695	Blesovce	10	Nitriansky kraj, Slovensko	18.021,48.537,18.059,48.578	9	5
+r2274794	Blhovce	10	Banskobystrický kraj, Slovensko	19.903,48.249,19.978,48.293	9	5
 r237604	Blaine	10	Washington, United States	-122.806,48.951,-122.656,49.002	14	0
 r237869	Black Diamond	10	Washington, United States	-122.054,47.282,-121.974,47.344	12	7
-r2384741	Blažice	10	Košický kraj, Slovensko	21.404,48.659,21.431,48.685	9	0
-r2386783	Blatné Revištia	10	Košický kraj, Slovensko	22.057,48.718,22.097,48.753	9	0
-r2386789	Blatná Polianka	10	Košický kraj, Slovensko	22.074,48.668,22.143,48.709	9	0
-r2386796	Blatné Remety	10	Košický kraj, Slovensko	22.073,48.696,22.131,48.723	9	0
+r2384741	Blažice	10	Košický kraj, Slovensko	21.404,48.659,21.431,48.685	9	5
+r2386783	Blatné Revištia	10	Košický kraj, Slovensko	22.057,48.718,22.097,48.753	9	4
+r2386789	Blatná Polianka	10	Košický kraj, Slovensko	22.074,48.668,22.143,48.709	9	4
+r2386796	Blatné Remety	10	Košický kraj, Slovensko	22.073,48.696,22.131,48.723	9	5
 r2390019	Blackburn North	6	Victoria, Australia	145.141,-37.812,145.17,-37.797	10	0
 r2390022	Blackburn	6	Victoria, Australia	145.136,-37.834,145.168,-37.809	11	0
 r2395636	Blackburn South	6	Victoria, Australia	145.133,-37.848,145.16,-37.83	10	0
@@ -1155,9 +1155,9 @@ r9696257	Blissfield Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-66.3,46.
 r9696269	Blackville Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-66.015,46.397,-65.57,46.899	8	0
 r9698665	Blissville Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-66.793,45.499,-66.374,45.737	8	0
 r9800184	Bledeln	10	Niedersachsen, Deutschland	9.913,52.243,9.943,52.283	8	0
+r8360693	Blackwell	10	Wisconsin, United States	-88.676,45.507,-88.426,45.622	9	5
+r6164114	Black Wolf	6	Wisconsin, United States	-88.544,43.893,-88.449,43.981	9	6
+r9194740	Blaine	11	Wisconsin, United States	-92.316,46.07,-92.05,46.158	8	0
 r11947572	Bloom	6	Wisconsin, United States	-90.552,43.466,-90.43,43.554	8	0
 r11954684	Blanchard	6	Wisconsin, United States	-89.956,42.77,-89.838,42.814	8	0
-r6164114	Black Wolf	6	Wisconsin, United States	-88.544,43.893,-88.449,43.981	9	6
-r8360693	Blackwell	10	Wisconsin, United States	-88.676,45.507,-88.426,45.622	9	5
-r9194740	Blaine	11	Wisconsin, United States	-92.316,46.07,-92.05,46.158	8	0
 r9201902	Black Brook	6	Wisconsin, United States	-92.408,45.209,-92.284,45.296	8	6

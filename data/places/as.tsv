@@ -458,8 +458,8 @@ r1663202	Aschering	10	Bayern, Deutschland	11.251,47.962,11.26,47.968	8	0
 r16699892	Asalouyeh City	9	استان بوشهر, ایران	52.584,27.464,52.628,27.494	0	8
 r168239	Ascarat	10	Nouvelle-Aquitaine, France	-1.277,43.16,-1.248,43.205	11	5
 r168253	Assieu	10	Auvergne-Rhône-Alpes, France	4.822,45.397,4.938,45.424	10	6
-r1684618	Ascona	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.696,46.131,8.802,46.166	14	0
-r1684837	Assens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.586,46.603,6.648,46.63	11	0
+r1684618	Ascona	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.696,46.131,8.802,46.166	14	7
+r1684837	Assens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.586,46.603,6.648,46.63	11	6
 r168632	Aslonnes	10	Nouvelle-Aquitaine, France	0.286,46.424,0.394,46.48	10	6
 r16951215	Asparuhovo District	6	Варна, България	27.839,43.1,27.947,43.21	9	0
 r169765	Ashton	10	Nebraska, United States	-98.804,41.243,-98.785,41.257	9	4
@@ -516,7 +516,7 @@ r182605	Ashville	10	Ohio, United States	-82.977,39.711,-82.939,39.74	12	7
 r18266271	Astor Farms	11	Florida, United States	-81.367,28.827,-81.358,28.836	0	0
 r1826817	Ashley County	4	Arkansas, United States	-92.144,33.006,-91.457,33.398	12	8
 r182690	Ashley	10	Ohio, United States	-82.964,40.401,-82.934,40.416	10	6
-r1832853	Aşkale	9	Erzurum, Türkiye	40.246,39.661,40.94,40.125	12	0
+r1832853	Aşkale	9	Erzurum, Türkiye	40.246,39.661,40.94,40.125	12	8
 r1835269	Aswarby and Swarby	6	England, United Kingdom	-0.466,52.937,-0.383,52.964	8	0
 r1836501	Asgarby and Howell	6	England, United Kingdom	-0.342,52.988,-0.262,53.02	7	0
 r1836607	Ascension Parish	4	Louisiana, United States	-91.107,30.063,-90.632,30.347	13	10
@@ -668,7 +668,7 @@ r2528673	Ashe County	4	North Carolina, United States	-81.742,36.24,-81.244,36.58
 r253674	Asili	10	American Samoa, United States	-170.802,-14.398,-170.79,-14.311	9	4
 r253766	Asan	10	Guam, United States	144.711,13.461,144.725,13.477	10	0
 r253771	Astumbo	6	Guam, United States	144.832,13.54,144.855,13.567	0	0
-r2546883	Asan-si	8	충청남도, 대한민국	126.828,36.649,127.12,36.94	14	0
+r2546883	Asan-si	8	충청남도, 대한민국	126.828,36.649,127.12,36.94	14	11
 r2559345	Ashmore and Cartier Islands	3	Australia	122.962,-12.266,123.098,-12.241	15	0
 r2563396	Asjen أسجن	10	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.76,34.805,-5.537,34.958	9	8
 r2566970	Ascención Farreras	6	Bolívar, Venezuela	-65.899,5.707,-64.782,7.845	4	7

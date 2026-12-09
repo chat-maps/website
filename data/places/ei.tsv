@@ -74,12 +74,12 @@ r16227357	Ein-e Sooleh Village	10	استان ایلام, ایران	47.728,32.44
 r163057	Eibelstadt	9	Bayern, Deutschland	9.984,49.708,10.037,49.739	12	6
 r16691167	Einsingen	10	Baden-Württemberg, Deutschland	9.878,48.341,9.941,48.37	9	0
 r1670981	Eiderkanal	6	Schleswig-Holstein, Deutschland	9.667,54.252,9.893,54.364	9	0
-r1682828	Eich	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.134,47.137,8.199,47.171	11	0
-r1683065	Einsiedeln	9	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.684,47.063,8.887,47.178	15	0
+r1682828	Eich	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.134,47.137,8.199,47.171	11	6
+r1683065	Einsiedeln	9	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.684,47.063,8.887,47.178	15	8
 r1683876	Eichberg	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.502,47.336,9.541,47.361	10	6
-r1684301	Eiken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.969,47.523,8.008,47.555	11	0
+r1684301	Eiken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.969,47.523,8.008,47.555	11	6
 r1685296	Eischoll	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.735,46.256,7.794,46.302	11	0
-r1685297	Eisten	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.859,46.135,7.996,46.216	11	0
+r1685297	Eisten	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.859,46.135,7.996,46.216	11	4
 r16869323	Eichholz	10	Brandenburg, Deutschland	13.62,51.598,13.671,51.628	7	0
 r1707907	Einvaux	10	Grand Est, France	6.371,48.472,6.414,48.518	10	5
 r1715252	Eiche	10	Brandenburg, Deutschland	13.583,52.546,13.616,52.576	9	6
@@ -141,7 +141,7 @@ r305282	Eijsden-Margraten	4	Limburg, Nederland	5.682,50.755,5.864,50.855	12	8
 r3144329	Eigenrieden	10	Thüringen, Deutschland	10.299,51.177,10.374,51.221	9	5
 r3145499	Eischleben	10	Thüringen, Deutschland	10.97,50.874,11.014,50.908	9	0
 r317992	Eisenkappel-Vellach	6	Kärnten, Österreich	14.43,46.372,14.759,46.54	12	0
-r319152	Eisenbach (Hochschwarzwald)	10	Baden-Württemberg, Deutschland	8.193,47.941,8.322,47.998	12	0
+r319152	Eisenbach (Hochschwarzwald)	10	Baden-Württemberg, Deutschland	8.193,47.941,8.322,47.998	12	6
 r3253371	Eight Ash Green	10	England, United Kingdom	0.787,51.884,0.845,51.913	9	6
 r3295104	Eichen	10	Hessen, Deutschland	8.866,50.247,8.934,50.277	9	0
 r3316324	Eidengesäß	10	Hessen, Deutschland	9.213,50.173,9.243,50.189	10	0
@@ -224,7 +224,7 @@ r7247652	Eilpe/Dahl	6	Nordrhein-Westfalen, Deutschland	7.438,51.265,7.581,51.352
 r74893	Eichenberg	10	Vorarlberg, Österreich	9.768,47.514,9.824,47.556	10	5
 r7747255	Eitzweiler	10	Saarland, Deutschland	7.193,49.54,7.23,49.569	7	0
 r7749677	Eisen	10	Saarland, Deutschland	7.025,49.601,7.08,49.639	8	0
-r79747	Eisenstadt	9	Burgenland, Österreich	16.484,47.793,16.586,47.884	15	0
+r79747	Eisenstadt	9	Burgenland, Österreich	16.484,47.793,16.586,47.884	15	7
 r85820	Eichhoffen	10	Grand Est, France	7.426,48.369,7.453,48.387	11	5
 r8831583	Eifa	10	Hessen, Deutschland	8.549,50.948,8.606,50.986	8	0
 r89539	Eidenberg	11	Oberösterreich, Österreich	14.195,48.376,14.276,48.445	11	5

@@ -50,7 +50,7 @@ n8548726627	Zeh-e Kalut	9	استان کرمان, ایران	58.57,27.775,58.611,
 n8930110168	Zengfu	9	河南省, 中国	113.734,34.254,113.778,34.29	7	0
 r1014706	Zederhaus	10	Salzburg, Österreich	13.318,47.11,13.576,47.221	11	5
 r10147976	Zeta Municipality	3	Crna Gora / Црна Гора	19.108,42.243,19.315,42.395	13	8
-r1021693	Zell	10	Bayern, Deutschland	11.74,50.103,11.866,50.168	11	0
+r1021693	Zell	10	Bayern, Deutschland	11.74,50.103,11.866,50.168	11	6
 r10224866	Zeeland Charter	6	Michigan, United States	-86.02,42.768,-85.901,42.856	10	0
 r102313	Zell am Moos	10	Oberösterreich, Österreich	13.298,47.89,13.399,47.946	11	0
 r103033	Zell am Pettenfirst	11	Oberösterreich, Österreich	13.567,48.051,13.637,48.109	10	4
@@ -195,7 +195,7 @@ r15079100	Zella	10	Thüringen, Deutschland	10.36,51.28,10.402,51.315	9	0
 r1515020	Zenderen	10	Overijssel, Nederland	6.695,52.305,6.754,52.341	10	6
 r15513987	Zentenes pagasts	6	Tukuma novads, Latvija	22.922,57.085,23.145,57.252	11	5
 r1552931	Zernogradsky District	4	Ростовская область, Россия	40.058,46.448,41.128,47.134	10	0
-r1556711	Zemianske Podhradie	10	Trenčiansky kraj, Slovensko	17.799,48.837,17.843,48.873	10	0
+r1556711	Zemianske Podhradie	10	Trenčiansky kraj, Slovensko	17.799,48.837,17.843,48.873	10	5
 r15640920	Zemo Alvani	10	კახეთი, საქართველო	45.224,42.018,45.33,42.067	10	7
 r15687578	Zehak City	9	استان سیستان و بلوچستان, ایران	61.669,30.868,61.701,30.905	0	8
 r1576195	Zevenbergschen Hoek	10	Noord-Brabant, Nederland	4.685,51.655,4.726,51.675	10	0
@@ -241,14 +241,14 @@ r16665668	Zelenyi Rih	10	Черкаська область, Україна	30.11
 r16685452	Zemo Teleti	10	ქვემო ქართლი, საქართველო	44.8,41.602,44.888,41.657	9	5
 r1675838	Železniki	3	Slovenija	13.986,46.154,14.248,46.283	11	0
 r16761396	Zeleno Polje	11	Osječko-baranjska županija, Hrvatska	18.498,45.768,18.509,45.773	9	2
-r1682245	Zell (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.761,47.431,8.848,47.468	11	0
-r1682934	Zell (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.891,47.109,7.959,47.161	10	0
-r1683724	Zeglingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.882,47.399,7.942,47.425	10	0
-r1684470	Zeihen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.068,47.457,8.118,47.489	11	0
-r1684471	Zeiningen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.852,47.519,7.9,47.57	11	0
+r1682245	Zell (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.761,47.431,8.848,47.468	11	7
+r1682934	Zell (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.891,47.109,7.959,47.161	10	6
+r1683724	Zeglingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.882,47.399,7.942,47.425	10	5
+r1684470	Zeihen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.068,47.457,8.118,47.489	11	6
+r1684471	Zeiningen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.852,47.519,7.9,47.57	11	6
 r1684472	Zetzwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.138,47.276,8.183,47.302	10	0
 r1685405	Zeneggen	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.833,46.257,7.881,46.287	11	0
-r1685406	Zermatt	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.575,45.917,7.909,46.064	16	0
+r1685406	Zermatt	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.575,45.917,7.909,46.064	16	7
 r1685750	Žetale	3	Slovenija	15.749,46.254,15.868,46.322	10	0
 r16864077	Zeckerin	10	Brandenburg, Deutschland	13.598,51.694,13.655,51.73	8	0
 r16893361	Zeischa	10	Brandenburg, Deutschland	13.41,51.485,13.456,51.513	9	5
@@ -363,37 +363,37 @@ r21650416	Zeda Kondidi	10	აჭარის ავტონომიური �
 r21653416	Zeda Akhalsheni	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.683,41.604,41.712,41.619	7	6
 r21755584	Zeda Erge	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.682,41.55,41.715,41.574	7	6
 r21755585	Zemo Jocho	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.7,41.562,41.757,41.601	7	5
-r2187790	Zemianske Kostoľany	10	Trenčiansky kraj, Slovensko	18.483,48.668,18.563,48.713	10	0
+r2187790	Zemianske Kostoľany	10	Trenčiansky kraj, Slovensko	18.483,48.668,18.563,48.713	10	6
 r2187920	Zelenika	9	Opština Herceg Novi, Crna Gora / Црна Гора	18.571,42.446,18.59,42.459	11	6
 r2203999	Zeleneč	10	Trnavský kraj, Slovensko	17.542,48.294,17.625,48.342	10	0
-r2205558	Zemianske Sady	10	Trnavský kraj, Slovensko	17.789,48.314,17.861,48.347	9	0
-r2217916	Želiezovce	9	Nitriansky kraj, Slovensko	18.531,48.011,18.711,48.092	12	0
-r2217937	Žemberovce	10	Nitriansky kraj, Slovensko	18.7,48.225,18.827,48.28	10	0
-r2217941	Žemliare	10	Nitriansky kraj, Slovensko	18.59,48.135,18.627,48.166	9	0
-r2218543	Zemné	10	Nitriansky kraj, Slovensko	17.968,47.963,18.127,48.027	11	0
-r2218906	Zemianska Olča	10	Nitriansky kraj, Slovensko	17.836,47.783,17.929,47.895	10	0
+r2205558	Zemianske Sady	10	Trnavský kraj, Slovensko	17.789,48.314,17.861,48.347	9	5
+r2217916	Želiezovce	9	Nitriansky kraj, Slovensko	18.531,48.011,18.711,48.092	12	7
+r2217937	Žemberovce	10	Nitriansky kraj, Slovensko	18.7,48.225,18.827,48.28	10	6
+r2217941	Žemliare	10	Nitriansky kraj, Slovensko	18.59,48.135,18.627,48.166	9	4
+r2218543	Zemné	10	Nitriansky kraj, Slovensko	17.968,47.963,18.127,48.027	11	6
+r2218906	Zemianska Olča	10	Nitriansky kraj, Slovensko	17.836,47.783,17.929,47.895	10	6
 r2221306	Zeballos	10	British Columbia, Canada	-126.866,49.969,-126.841,49.993	12	4
 r2244282	Zevekote	10	Vlaanderen, België / Belgique / Belgien	2.874,51.121,2.932,51.155	9	5
 r2247124	Zerkegem	10	Vlaanderen, België / Belgique / Belgien	3.04,51.145,3.087,51.198	9	0
 r2255753	Zens	10	Sachsen-Anhalt, Deutschland	11.699,51.913,11.744,51.946	9	0
 r2262156	Zernitz	10	Sachsen-Anhalt, Deutschland	12.049,51.996,12.129,52.032	9	0
-r2265029	Železná Breznica	10	Banskobystrický kraj, Slovensko	18.986,48.593,19.032,48.676	9	0
+r2265029	Železná Breznica	10	Banskobystrický kraj, Slovensko	18.986,48.593,19.032,48.676	9	5
 r2266192	Zemiansky Vrbovok	5	Banskobystrický kraj, Slovensko	19.125,48.3,19.173,48.339	9	0
 r2267408	Zeghaïa	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.116,36.439,6.232,36.523	10	8
-r2272598	Želovce	10	Banskobystrický kraj, Slovensko	19.314,48.101,19.42,48.149	10	0
-r2320218	Žehňa	10	Prešovský kraj, Slovensko	21.3,48.882,21.395,48.942	10	0
-r2321603	Želmanovce	10	Prešovský kraj, Slovensko	21.414,49.101,21.443,49.135	9	0
-r2321615	Železník	10	Prešovský kraj, Slovensko	21.487,49.07,21.523,49.104	9	0
-r2324005	Zemplínske Hámre	10	Prešovský kraj, Slovensko	22.137,48.929,22.192,48.972	10	0
+r2272598	Želovce	10	Banskobystrický kraj, Slovensko	19.314,48.101,19.42,48.149	10	6
+r2320218	Žehňa	10	Prešovský kraj, Slovensko	21.3,48.882,21.395,48.942	10	5
+r2321603	Želmanovce	10	Prešovský kraj, Slovensko	21.414,49.101,21.443,49.135	9	5
+r2321615	Železník	10	Prešovský kraj, Slovensko	21.487,49.07,21.523,49.104	9	5
+r2324005	Zemplínske Hámre	10	Prešovský kraj, Slovensko	22.137,48.929,22.192,48.972	10	6
 r2336904	Żerniki	6	Woj Dolnoslaskie, Polska	16.893,51.109,16.939,51.129	10	7
 r2374651	Zell	10	Hessen, Deutschland	8.632,49.666,8.681,49.683	9	6
-r2381997	Žehra	10	Košický kraj, Slovensko	20.764,48.964,20.84,49.003	12	0
-r2386259	Zemplín	10	Košický kraj, Slovensko	21.754,48.414,21.828,48.466	11	0
+r2381997	Žehra	10	Košický kraj, Slovensko	20.764,48.964,20.84,49.003	12	6
+r2386259	Zemplín	10	Košický kraj, Slovensko	21.754,48.414,21.828,48.466	11	5
 r2386261	Zemplínske Jastrabie	10	Košický kraj, Slovensko	21.748,48.479,21.796,48.521	9	0
-r2386269	Zemplínsky Branč	10	Košický kraj, Slovensko	21.674,48.532,21.741,48.558	9	0
-r2386288	Zemplínske Hradište	10	Košický kraj, Slovensko	21.699,48.562,21.802,48.595	10	0
-r2386290	Zemplínska Teplica	10	Košický kraj, Slovensko	21.53,48.616,21.614,48.704	10	0
-r2386320	Zemplínska Nová Ves	10	Košický kraj, Slovensko	21.64,48.541,21.701,48.603	9	0
+r2386269	Zemplínsky Branč	10	Košický kraj, Slovensko	21.674,48.532,21.741,48.558	9	5
+r2386288	Zemplínske Hradište	10	Košický kraj, Slovensko	21.699,48.562,21.802,48.595	10	6
+r2386290	Zemplínska Teplica	10	Košický kraj, Slovensko	21.53,48.616,21.614,48.704	10	6
+r2386320	Zemplínska Nová Ves	10	Košický kraj, Slovensko	21.64,48.541,21.701,48.603	9	5
 r2386603	Zemplínska Široká	10	Košický kraj, Slovensko	21.946,48.67,22.008,48.726	10	0
 r2386605	Zemplínske Kopčany	10	Košický kraj, Slovensko	21.862,48.575,21.954,48.606	9	0
 r2404586	Zeitz	9	Sachsen-Anhalt, Deutschland	12.046,50.972,12.278,51.13	15	8
@@ -454,7 +454,7 @@ r3167011	Zelenche	10	Тернопільська область, Україна	2
 r3216519	Zengdu District	8	湖北省, 中国	113.241,31.328,113.63,31.94	10	0
 r3219785	Zebrzydowa	10	Woj Dolnoslaskie, Polska	15.358,51.21,15.412,51.263	10	6
 r3224275	Zelków	10	Woj Małopolskie, Polska	19.778,50.144,19.83,50.173	10	5
-r3237071	Zezhou County	8	山西省, 中国	112.544,35.189,113.23,35.714	10	0
+r3237071	Zezhou County	8	山西省, 中国	112.544,35.189,113.23,35.714	10	11
 r3287299	Zengcheng District	8	广东省, 中国	113.542,23.087,113.997,23.623	13	0
 r3291694	Zerwana	10	Woj Małopolskie, Polska	19.981,50.172,20.005,50.183	8	0
 r3295980	Żerkowice	10	Woj Małopolskie, Polska	19.941,50.185,19.972,50.199	9	0
@@ -546,7 +546,7 @@ r409828	Zeewolde	9	Flevoland, Nederland	5.301,52.25,5.623,52.443	13	8
 r4103915	Żelechów	10	Woj Mazowieckie, Polska	20.711,52.012,20.759,52.044	10	6
 r4120755	Zeribet El Oued District	4	بسكرة ⵜⵉⴱⴻⵙⴽⴻⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.102,34.283,6.773,35.082	8	0
 r4120788	Zeribet El Oued	6	بسكرة ⵜⵉⴱⴻⵙⴽⴻⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.268,34.566,6.758,34.801	10	8
-r4142193	Zenón Pereyra	10	Santa Fe, Argentina	-62.114,-31.611,-61.825,-31.49	11	0
+r4142193	Zenón Pereyra	10	Santa Fe, Argentina	-62.114,-31.611,-61.825,-31.49	11	6
 r4142286	Zelenopolskiy	10	Краснодарский край, Россия	39.171,45.116,39.186,45.134	7	5
 r414701	Zettlitz	10	Sachsen, Deutschland	12.801,51.063,12.893,51.098	10	5
 r417702	Zevenaar	4	Gelderland, Nederland	5.987,51.841,6.168,52.015	13	9
@@ -604,7 +604,7 @@ r442115	Želetava	10	Kraj Vysočina, Česko	15.645,49.098,15.72,49.186	10	6
 r44396	Zeme	10	Lombardia, Italia	8.63,45.17,8.722,45.221	11	5
 r44399	Zerbolò	10	Lombardia, Italia	8.957,45.178,9.08,45.254	11	6
 r4441540	Zelenivshchyna	11	Сумська область, Україна	33.408,50.737,33.43,50.742	7	3
-r4447274	Zernez	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.933,46.605,10.28,46.849	13	0
+r4447274	Zernez	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.933,46.605,10.28,46.849	13	6
 r44556	Zeccone	10	Lombardia, Italia	9.172,45.247,9.208,45.273	10	6
 r4459083	Żelazowice	10	Woj Łódzkie, Polska	20.206,51.3,20.253,51.351	8	0
 r4467010	Zêkog County	8	青海省, 中国	100.688,34.741,102.131,35.516	10	9
@@ -754,8 +754,8 @@ r7314482	Želviai	10	Klaipėdos apskritis, Lietuva	21.125,55.983,21.171,56.028	7
 r7382537	Zegrze	10	Woj Mazowieckie, Polska	21.002,52.456,21.052,52.473	12	0
 r7428899	Zellmühle	11	Bayern, Deutschland	12.416,49.139,12.418,49.141	0	0
 r7508584	Żebbuġ	10	Malta	14.227,36.049,14.265,36.082	11	0
-r7510552	Żebbuġ	9	Malta	14.412,35.86,14.467,35.886	12	0
-r7510561	Żejtun	9	Malta	14.516,35.845,14.552,35.869	13	0
+r7510552	Żebbuġ	9	Malta	14.412,35.86,14.467,35.886	12	8
+r7510561	Żejtun	9	Malta	14.516,35.845,14.552,35.869	13	8
 r7532356	Zembin	10	Мінская вобласць, Беларусь	28.197,54.349,28.236,54.372	10	5
 r7717209	Želviai	10	Šiaulių apskritis, Lietuva	22.639,55.752,22.716,55.778	6	4
 r7741736	Żerów	11	Woj Dolnoslaskie, Polska	15.958,51.218,15.967,51.223	0	0

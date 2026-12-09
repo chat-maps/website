@@ -141,7 +141,7 @@ r12643820	Obrochishte	10	Добрич, България	28.024,43.363,28.105,43.
 r1270650	Oberhof	9	Thüringen, Deutschland	10.65,50.664,10.755,50.739	15	0
 r1273257	Oberstadt	10	Thüringen, Deutschland	10.587,50.529,10.655,50.581	10	0
 r1273276	Oberhain	10	Thüringen, Deutschland	11.089,50.603,11.156,50.649	9	0
-r1273297	Oberweißbach/Thüringer Wald	9	Thüringen, Deutschland	11.108,50.569,11.177,50.602	11	0
+r1273297	Oberweißbach/Thüringer Wald	9	Thüringen, Deutschland	11.108,50.569,11.177,50.602	11	6
 r12744970	Obukhiv Urban Hromada	6	Київська область, Україна	30.435,49.936,30.748,50.189	9	0
 r12774821	Oberrode	10	Hessen, Deutschland	9.57,50.527,9.602,50.547	8	0
 r1286646	Obere Aller	6	Sachsen-Anhalt, Deutschland	10.94,52.046,11.368,52.22	9	0
@@ -262,47 +262,47 @@ r16667461	Oberhone	10	Hessen, Deutschland	9.993,51.167,10.024,51.193	8	0
 r16676107	Oberdünzebach	10	Hessen, Deutschland	10.059,51.151,10.094,51.176	8	0
 r16681721	Oberschnatterbach	11	Bayern, Deutschland	11.424,48.494,11.425,48.495	0	0
 r16803356	Oberbeisheim	10	Hessen, Deutschland	9.48,50.99,9.515,51.047	8	0
-r1682175	Oberembrach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.602,47.47,8.661,47.509	10	0
-r1682176	Oberengstringen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.452,47.403,8.478,47.421	11	0
-r1682177	Oberglatt	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.498,47.463,8.551,47.498	11	0
-r1682178	Oberrieden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.263,8.587,47.282	11	0
-r1682180	Oberweningen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.393,47.482,8.419,47.533	11	0
-r1682181	Obfelden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.401,47.244,8.444,47.28	11	0
-r1682584	Oberbalm	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.381,46.846,7.443,46.884	11	0
-r1682585	Oberbipp	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.644,47.233,7.717,47.272	11	0
-r1682586	Oberburg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.575,46.984,7.64,47.055	11	0
-r1682588	Oberhofen am Thunersee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.661,46.716,7.69,46.745	12	0
-r1682589	Oberhünigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.648,46.855,7.689,46.887	10	0
+r1682175	Oberembrach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.602,47.47,8.661,47.509	10	6
+r1682176	Oberengstringen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.452,47.403,8.478,47.421	11	7
+r1682177	Oberglatt	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.498,47.463,8.551,47.498	11	7
+r1682178	Oberrieden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.263,8.587,47.282	11	7
+r1682180	Oberweningen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.393,47.482,8.419,47.533	11	6
+r1682181	Obfelden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.401,47.244,8.444,47.28	11	7
+r1682584	Oberbalm	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.381,46.846,7.443,46.884	11	5
+r1682585	Oberbipp	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.644,47.233,7.717,47.272	11	6
+r1682586	Oberburg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.575,46.984,7.64,47.055	11	6
+r1682588	Oberhofen am Thunersee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.661,46.716,7.69,46.745	12	6
+r1682589	Oberhünigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.648,46.855,7.689,46.887	10	4
 r1682590	Oberlangenegg	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.713,46.782,7.777,46.818	11	0
-r1682591	Oberried am Brienzersee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.92,46.725,7.997,46.792	11	0
+r1682591	Oberried am Brienzersee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.92,46.725,7.997,46.792	11	5
 r1682593	Oberstocken	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.532,46.692,7.568,46.722	10	4
-r1682594	Oberthal	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.639,46.906,7.712,46.938	10	0
-r1682595	Oberwil bei Büren	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.387,47.118,7.44,47.147	10	0
-r1682596	Oberwil im Simmental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.369,46.598,7.478,46.703	10	0
-r1682903	Oberkirch	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.076,47.138,8.142,47.171	11	0
-r1683093	Oberdorf (NW)	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.367,46.92,8.456,46.968	11	0
+r1682594	Oberthal	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.639,46.906,7.712,46.938	10	5
+r1682595	Oberwil bei Büren	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.387,47.118,7.44,47.147	10	5
+r1682596	Oberwil im Simmental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.369,46.598,7.478,46.703	10	5
+r1682903	Oberkirch	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.076,47.138,8.142,47.171	11	7
+r1683093	Oberdorf (NW)	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.367,46.92,8.456,46.968	11	6
 r1683094	Oberiberg	5	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.733,46.994,8.844,47.07	11	0
-r1683146	Oberägeri	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.595,47.092,8.701,47.163	12	0
-r1683560	Oberbuchsiten	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.73,47.295,7.786,47.33	11	0
-r1683561	Oberdorf (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.453,47.22,7.526,47.258	11	0
-r1683562	Obergerlafingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.575,47.148,7.592,47.174	10	0
-r1683563	Obergösgen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.938,47.352,7.968,47.375	10	0
-r1683684	Oberdorf (BL)	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.724,47.377,7.779,47.407	11	0
-r1683685	Oberhallau	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.454,47.694,8.49,47.73	10	0
-r1683686	Oberwil	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.523,47.504,7.584,47.534	12	0
+r1683146	Oberägeri	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.595,47.092,8.701,47.163	12	7
+r1683560	Oberbuchsiten	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.73,47.295,7.786,47.33	11	6
+r1683561	Oberdorf (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.453,47.22,7.526,47.258	11	6
+r1683562	Obergerlafingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.575,47.148,7.592,47.174	10	6
+r1683563	Obergösgen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.938,47.352,7.968,47.375	10	6
+r1683684	Oberdorf (BL)	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.724,47.377,7.779,47.407	11	6
+r1683685	Oberhallau	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.454,47.694,8.49,47.73	10	5
+r1683686	Oberwil	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.523,47.504,7.584,47.534	12	8
 r1683914	Oberbüren	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.119,47.411,9.224,47.47	11	0
-r1683915	Oberegg	10	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.508,47.393,9.618,47.444	11	0
+r1683915	Oberegg	10	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.508,47.393,9.618,47.444	11	6
 r1683917	Oberriet	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.493,47.304,9.636,47.391	12	7
-r1683918	Oberuzwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.098,47.4,9.184,47.44	11	0
+r1683918	Oberuzwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.098,47.4,9.184,47.44	11	7
 r16841668	Obervorschütz	10	Hessen, Deutschland	9.322,51.139,9.371,51.172	9	0
-r1684384	Oberentfelden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.01,47.342,8.072,47.366	11	0
-r1684386	Oberhof	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.982,47.428,8.034,47.456	10	0
-r1684387	Oberkulm	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.093,47.28,8.154,47.315	10	0
-r1684388	Oberlunkhofen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.379,47.304,8.417,47.323	10	0
-r1684389	Obermumpf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.917,47.513,7.956,47.543	10	0
-r1684390	Oberrohrdorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.304,47.412,8.341,47.442	11	0
-r1684391	Oberrüti	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.378,47.153,8.415,47.184	10	0
-r1684392	Obersiggenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.265,47.482,8.326,47.515	11	0
+r1684384	Oberentfelden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.01,47.342,8.072,47.366	11	7
+r1684386	Oberhof	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.982,47.428,8.034,47.456	10	5
+r1684387	Oberkulm	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.093,47.28,8.154,47.315	10	6
+r1684388	Oberlunkhofen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.379,47.304,8.417,47.323	10	6
+r1684389	Obermumpf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.917,47.513,7.956,47.543	10	6
+r1684390	Oberrohrdorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.304,47.412,8.341,47.442	11	7
+r1684391	Oberrüti	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.378,47.153,8.415,47.184	10	6
+r1684392	Obersiggenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.265,47.482,8.326,47.515	11	7
 r1684393	Oberwil-Lieli	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.372,47.327,8.417,47.352	11	0
 r1685349	Oberems	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.654,46.111,7.714,46.288	10	0
 r1685350	Obergoms	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.258,46.424,8.479,46.654	12	5
@@ -394,19 +394,19 @@ r2171560	Oberhub	11	Bayern, Deutschland	10.321,47.637,10.325,47.64	0	0
 r2179200	Oberoppurg	10	Thüringen, Deutschland	11.665,50.664,11.711,50.708	11	4
 r2186930	Oberaudorf	10	Bayern, Deutschland	12.02,47.625,12.202,47.701	13	7
 r2190496	Obukhiv	9	Київська область, Україна	30.588,50.08,30.706,50.162	13	9
-r2209905	Obyce	10	Nitriansky kraj, Slovensko	18.435,48.402,18.546,48.456	10	0
-r2218557	Obid	10	Nitriansky kraj, Slovensko	18.605,47.757,18.696,47.815	10	0
+r2209905	Obyce	10	Nitriansky kraj, Slovensko	18.435,48.402,18.546,48.456	10	6
+r2218557	Obid	10	Nitriansky kraj, Slovensko	18.605,47.757,18.696,47.815	10	6
 r222253	Oberschützen	10	Burgenland, Österreich	16.147,47.305,16.226,47.425	11	6
 r2247388	Obermaßfeld-Grimmenthal	10	Thüringen, Deutschland	10.425,50.52,10.472,50.545	10	0
 r226112	Oberwart/Felsőőr	9	Burgenland, Österreich	16.135,47.257,16.252,47.32	14	7
-r2272547	Obeckov	10	Banskobystrický kraj, Slovensko	19.292,48.149,19.354,48.187	9	0
-r2276205	Obručné	10	Prešovský kraj, Slovensko	20.962,49.277,21.016,49.31	9	0
+r2272547	Obeckov	10	Banskobystrický kraj, Slovensko	19.292,48.149,19.354,48.187	9	5
+r2276205	Obručné	10	Prešovský kraj, Slovensko	20.962,49.277,21.016,49.31	9	3
 r2313918	Obergiesing-Fasangarten	6	Bayern, Deutschland	11.574,48.085,11.616,48.123	13	0
 r233153	Oberloisdorf	10	Burgenland, Österreich	16.463,47.425,16.529,47.465	10	5
 r2354725	Ober-Schönmattenwag	10	Hessen, Deutschland	8.836,49.532,8.893,49.564	9	5
 r2368795	Obrzycko	6	Woj Wielkopolskie, Polska	16.435,52.629,16.651,52.76	9	7
-r2384738	Obišovce	10	Košický kraj, Slovensko	21.182,48.848,21.267,48.885	10	0
-r2386604	Oborín	10	Košický kraj, Slovensko	21.808,48.459,21.922,48.559	10	0
+r2384738	Obišovce	10	Košický kraj, Slovensko	21.182,48.848,21.267,48.885	10	5
+r2386604	Oborín	10	Košický kraj, Slovensko	21.808,48.459,21.922,48.559	10	5
 r2388434	Oberheldrungen	10	Thüringen, Deutschland	11.215,51.257,11.314,51.298	10	0
 r2388710	Oberbösa	10	Thüringen, Deutschland	10.982,51.271,11.037,51.327	10	5
 r238955	Oberpullendorf/Felsőpulya	9	Burgenland, Österreich	16.481,47.475,16.546,47.516	13	7
@@ -471,7 +471,7 @@ r3292811	Oberissigheim	10	Hessen, Deutschland	8.939,50.178,8.981,50.209	9	0
 r3294270	Oberdorfelden	10	Hessen, Deutschland	8.813,50.178,8.843,50.201	8	0
 r3294903	Oberau	10	Hessen, Deutschland	8.934,50.268,8.974,50.282	8	0
 r330941	Oberbettingen	10	Rheinland-Pfalz, Deutschland	6.599,50.27,6.637,50.305	10	5
-r331020	Oberehe-Stroheich	10	Rheinland-Pfalz, Deutschland	6.733,50.261,6.805,50.298	9	0
+r331020	Oberehe-Stroheich	10	Rheinland-Pfalz, Deutschland	6.733,50.261,6.805,50.298	9	4
 r3331989	Oberndorf	10	Hessen, Deutschland	9.45,50.174,9.503,50.203	9	6
 r3337619	Oble	10	Woj Mazowieckie, Polska	21.572,52.462,21.598,52.475	8	0
 r3338734	Oberprechtal	10	Baden-Württemberg, Deutschland	8.115,48.164,8.188,48.229	4	0
@@ -484,7 +484,7 @@ r3396088	Obninsk	8	Калужская область, Россия	36.537,55.053
 r339729	O Bolo	10	Galicia, España	-7.175,42.219,-7.046,42.363	11	5
 r340663	O Barco de Valdeorras	6	Galicia, España	-7.043,42.355,-6.905,42.506	13	8
 r340960	Obanos	10	Navarra / Nafarroa, España	-1.809,42.624,-1.763,42.701	11	5
-r3411235	Oberdiessbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.603,46.806,7.676,46.858	12	0
+r3411235	Oberdiessbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.603,46.806,7.676,46.858	12	7
 r3420301	Ober-Rosbach	6	Hessen, Deutschland	8.631,50.278,8.736,50.318	9	0
 r3426219	Oblas	10	Woj Mazowieckie, Polska	20.877,51.429,20.955,51.471	8	0
 r342883	Obejo	10	Andalucía, España	-4.89,37.974,-4.652,38.159	12	6
@@ -567,7 +567,7 @@ r416472	Oberschöna	10	Sachsen, Deutschland	13.199,50.871,13.304,50.968	11	7
 r417461	Oberursel (Taunus)	9	Hessen, Deutschland	8.453,50.167,8.639,50.245	14	9
 r418868	Oberwambach	10	Rheinland-Pfalz, Deutschland	7.633,50.645,7.676,50.669	9	5
 r418877	Oberirsen	10	Rheinland-Pfalz, Deutschland	7.546,50.713,7.606,50.743	10	0
-r418890	Obererbach	10	Rheinland-Pfalz, Deutschland	7.649,50.705,7.679,50.733	10	0
+r418890	Obererbach	10	Rheinland-Pfalz, Deutschland	7.649,50.705,7.679,50.733	10	5
 r4243971	Obroshyne	10	Львівська область, Україна	23.837,49.772,23.888,49.797	11	7
 r4268143	Obory	10	Woj Mazowieckie, Polska	21.126,52.062,21.195,52.095	10	5
 r4268144	Obórki	10	Woj Mazowieckie, Polska	21.155,52.112,21.19,52.124	8	0
@@ -692,7 +692,7 @@ r6248431	Oblęgór	10	Woj Świętokrzyskie, Polska	20.419,50.945,20.469,50.979	1
 r6248712	Oblęgorek	10	Woj Świętokrzyskie, Polska	20.463,50.94,20.508,50.976	12	5
 r62488	Oberhavel	4	Brandenburg, Deutschland	12.825,52.587,13.523,53.251	13	0
 r62571	Oberspreewald-Lausitz - Górne Błota-Łužyca	4	Brandenburg, Deutschland	13.631,51.359,14.218,51.903	13	0
-r62734	Oberhausen	8	Nordrhein-Westfalen, Deutschland	6.777,51.449,6.93,51.58	16	0
+r62734	Oberhausen	8	Nordrhein-Westfalen, Deutschland	6.777,51.449,6.93,51.58	16	10
 r6292384	Obice	10	Woj Świętokrzyskie, Polska	20.574,50.667,20.643,50.702	9	5
 r6296031	Oberrimbach	10	Baden-Württemberg, Deutschland	10.015,49.388,10.086,49.427	7	0
 r6307911	Oberon Council	4	New South Wales, Australia	149.395,-34.206,150.241,-33.485	9	0
@@ -834,7 +834,7 @@ r959827	Oberpöring	10	Bayern, Deutschland	12.793,48.678,12.87,48.732	10	6
 r959853	Oberreute	10	Bayern, Deutschland	9.909,47.53,9.97,47.58	12	0
 r960659	Oberkappel	10	Oberösterreich, Österreich	13.754,48.549,13.851,48.593	11	5
 r961853	Oberviechtach	9	Bayern, Deutschland	12.377,49.432,12.514,49.554	12	7
-r962253	Oberndorf a.Lech	10	Bayern, Deutschland	10.832,48.629,10.891,48.695	11	0
+r962253	Oberndorf a.Lech	10	Bayern, Deutschland	10.832,48.629,10.891,48.695	11	6
 r964621	Obertraubling	10	Bayern, Deutschland	12.095,48.922,12.2,48.979	12	7
 r9661766	Obereisesheim	10	Baden-Württemberg, Deutschland	9.16,49.186,9.217,49.216	9	7
 r9714875	Obârșia de Câmp	4	Mehedinți, România	22.925,44.137,23.057,44.204	0	0

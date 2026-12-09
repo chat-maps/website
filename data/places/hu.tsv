@@ -800,7 +800,7 @@ r10477012	Huangmaoying	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤ�
 r10477016	Huangqihai	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	113.132,40.907,113.273,40.967	7	0
 r10477219	Hunyuanyao	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	113.575,40.422,113.789,40.647	7	0
 r10482534	Huret Nur Sum	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.632,45.245,119.739,45.774	7	0
-r10494274	Hunedoara	8	Hunedoara, România	22.752,45.709,22.976,45.822	15	0
+r10494274	Hunedoara	8	Hunedoara, România	22.752,45.709,22.976,45.822	15	9
 r10506522	Hûûrai Huree Sumu	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	116.575,42.554,117.389,43.08	7	0
 r10507019	Hua Jalag	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.39,44.082,119.633,44.343	0	0
 r10523298	Hunsrück-Mittelrhein	6	Rheinland-Pfalz, Deutschland	7.413,50.033,7.765,50.215	10	0
@@ -864,7 +864,7 @@ r11007072	Hua Phai Subdistrict	6	จังหวัดพระนครศร�
 r110179	Hueytown	9	Alabama, United States	-87.08,33.378,-86.952,33.469	12	8
 r11019938	Hua Wiang Subdistrict Municipality	9	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.366,14.36,100.437,14.407	0	0
 r11026242	Hundsbach	10	Hessen, Deutschland	10.019,50.6,10.083,50.643	7	0
-r11033793	Huyanghe	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.624,44.627,85.052,45.101	11	0
+r11033793	Huyanghe	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.624,44.627,85.052,45.101	11	8
 r11034176	Huangtian	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	93.653,42.577,93.887,42.869	7	0
 r11042275	Hudson Bay No. 394	4	Saskatchewan, Canada	-103.157,52.318,-101.638,53.714	9	0
 r11052976	Huli	11	Вінницька область, Україна	27.736,49.509,27.748,49.515	8	1
@@ -959,7 +959,7 @@ r12080677	Huta-Yustynivka	10	Житомирська область, Україн
 r12092512	Huihe	9	安徽省, 中国	117.654,30.86,117.729,31.022	8	0
 r12098645	Huaqiao	9	安徽省, 中国	118.57,31.141,118.728,31.307	8	0
 r12099705	Huada Subdistrict	6	福建省, 中国	119.284,26.095,119.308,26.124	8	0
-r12110078	Humuya	9	Comayagua, Honduras	-87.776,14.16,-87.647,14.269	8	0
+r12110078	Humuya	9	Comayagua, Honduras	-87.776,14.16,-87.647,14.269	8	6
 r121178	Huetter	10	Idaho, United States	-116.854,47.701,-116.847,47.705	10	4
 r12118138	Hubin Subdistrict	6	福建省, 中国	118.622,24.721,118.653,24.749	7	0
 r12123357	Huangshi	9	福建省, 中国	119.041,25.344,119.147,25.438	9	0
@@ -1014,7 +1014,7 @@ r1246481	Hüffler	10	Rheinland-Pfalz, Deutschland	7.372,49.483,7.407,49.506	10	5
 r12481194	Huangwutun	9	广西壮族自治区, 中国	108.404,21.898,108.61,22.098	7	0
 r12492566	Huangjin	9	广东省, 中国	116.275,23.931,116.462,24.059	8	0
 r12499931	Hulu Bernam Barat	6	Perak, Malaysia	101.244,3.668,101.355,3.846	5	0
-r1250974	Hüyük	9	Konya, Türkiye	31.364,37.795,31.79,38.031	11	0
+r1250974	Hüyük	9	Konya, Türkiye	31.364,37.795,31.79,38.031	11	8
 r1253801	Hütschenhausen	10	Rheinland-Pfalz, Deutschland	7.41,49.402,7.522,49.443	11	7
 r12583137	Huaiya	9	陕西省, 中国	107.826,34.175,107.934,34.238	7	0
 r125835	Huey	10	Illinois, United States	-89.296,38.602,-89.282,38.608	9	4
@@ -1293,17 +1293,17 @@ r16770695	Hughes	11	Alaska, United States	-154.27,66.027,-154.218,66.081	11	3
 r16798503	Huanghua	9	湖南省, 中国	113.1,28.144,113.281,28.333	9	0
 r16798504	Huangxing	9	湖南省, 中国	113.067,28.052,113.255,28.201	9	0
 r1682145	Humlikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.658,47.563,8.703,47.587	11	5
-r1682147	Hüntwangen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.479,47.58,8.518,47.606	10	0
-r1682149	Hüttikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.381,47.435,8.404,47.451	10	0
-r1682485	Huttwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.807,47.088,7.88,47.132	12	0
-r1683143	Hünenberg	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.395,47.154,8.462,47.248	12	0
+r1682147	Hüntwangen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.479,47.58,8.518,47.606	10	5
+r1682149	Hüttikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.381,47.435,8.404,47.451	10	5
+r1682485	Huttwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.807,47.088,7.88,47.132	12	7
+r1683143	Hünenberg	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.395,47.154,8.462,47.248	12	7
 r16831551	Hundshausen	10	Hessen, Deutschland	9.106,50.951,9.158,50.989	7	0
-r1683527	Hubersdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.58,47.239,7.598,47.251	10	0
-r1683530	Hüniken	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.627,47.177,7.643,47.19	9	0
-r1683895	Hundwil	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.291,47.247,9.351,47.374	11	0
-r1684332	Hunzenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.106,47.372,8.137,47.393	11	0
-r1684532	Hüttlingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.951,47.56,9.019,47.59	10	0
-r1684533	Hüttwilen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.803,47.597,8.914,47.637	11	0
+r1683527	Hubersdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.58,47.239,7.598,47.251	10	5
+r1683530	Hüniken	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.627,47.177,7.643,47.19	9	3
+r1683895	Hundwil	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.291,47.247,9.351,47.374	11	6
+r1684332	Hunzenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.106,47.372,8.137,47.393	11	7
+r1684532	Hüttlingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.951,47.56,9.019,47.59	10	5
+r1684533	Hüttwilen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.803,47.597,8.914,47.637	11	6
 r16867148	Huangping Town	9	云南省, 中国	100.179,25.953,100.492,26.201	7	0
 r169257	Hubbard	10	Nebraska, United States	-96.596,42.381,-96.588,42.39	9	4
 r16929768	Huangshajie	9	湖南省, 中国	113.013,28.959,113.203,29.1	7	0
@@ -1696,7 +1696,7 @@ r19987858	Huangzhai Town	9	山西省, 中国	112.589,38.033,112.74,38.132	7	0
 r19993675	Huoshiying	9	河北省, 中国	118.173,39.944,118.349,40.065	7	0
 r19993980	Huangbu	9	广东省, 中国	114.907,22.629,115.037,22.795	9	0
 r20002213	Huanxizhuang	9	河北省, 中国	117.903,39.559,117.998,39.621	7	0
-r20008042	Hua Hin City Municipality	8	จังหวัดประจวบคีรีขันธ์, ประเทศไทย	99.918,12.44,99.99,12.64	15	0
+r20008042	Hua Hin City Municipality	8	จังหวัดประจวบคีรีขันธ์, ประเทศไทย	99.918,12.44,99.99,12.64	15	9
 r20018566	Huhtala	6	Etelä-Pohjanmaa, Suomi / Finland	22.76,62.734,22.84,62.784	0	0
 r2002638	Huy	9	Wallonie, België / Belgique / Belgien	5.129,50.468,5.324,50.539	15	8
 r20037779	Huaidao	9	山西省, 中国	112.146,38.56,112.362,38.751	7	0
@@ -1755,7 +1755,7 @@ r20751172	Huangji	9	江苏省, 中国	116.922,34.372,117.043,34.511	7	0
 r207829	Hucclecote	6	England, United Kingdom	-2.198,51.842,-2.165,51.873	7	0
 r20799266	Hůrky	10	Jihočeský kraj, Česko	14.618,49.021,14.661,49.058	8	4
 r20820371	Hůrka	10	Jihočeský kraj, Česko	14.53,49.465,14.552,49.477	7	3
-r2099451	Huanjiang Maonan Autonomous County	8	广西壮族自治区, 中国	107.835,24.729,108.716,25.541	11	0
+r2099451	Huanjiang Maonan Autonomous County	8	广西壮族自治区, 中国	107.835,24.729,108.716,25.541	11	9
 r21022929	Hutě pod Třemšínem	10	Středočeský kraj, Česko	13.746,49.575,13.833,49.606	0	4
 r21030148	Hůrka	10	Moravskoslezský kraj, Česko	17.909,49.578,17.946,49.605	8	5
 r21090458	Huangshapu	9	湖北省, 中国	114.431,29.667,114.761,29.847	7	0
@@ -1790,13 +1790,13 @@ r21444471	Hulnani	10	Nusa Tenggara Timur, Indonesia	124.412,-8.257,124.429,-8.23
 r21451871	Huichuan Town	9	甘肃省, 中国	103.936,34.965,104.062,35.165	8	9
 r214708	Huehuetenango	3	Guatemala	-92.116,15.139,-91.047,16.074	13	0
 r21486437	Huwei	9	重庆市, 中国	107.59,29.837,107.684,29.98	7	0
-r21518679	Huanan	9	黑龙江省, 中国	130.49,46.112,130.763,46.284	8	0
+r21518679	Huanan	9	黑龙江省, 中国	130.49,46.112,130.763,46.284	8	10
 r215984	Hüttenberg	10	Hessen, Deutschland	8.488,50.47,8.651,50.537	12	0
 r2167754	Huilong	9	四川省, 中国	103.611,31.764,103.692,31.876	7	0
-r2168193	Hubová	10	Žilinský kraj, Slovensko	19.16,49.068,19.228,49.122	10	0
+r2168193	Hubová	10	Žilinský kraj, Slovensko	19.16,49.068,19.228,49.122	10	6
 r2168424	Huangyangguan	9	四川省, 中国	104.152,32.509,104.318,32.722	7	0
 r2168425	Huya	9	四川省, 中国	103.843,32.412,104.134,32.654	8	0
-r2169267	Huty	10	Žilinský kraj, Slovensko	19.542,49.2,19.604,49.243	11	0
+r2169267	Huty	10	Žilinský kraj, Slovensko	19.542,49.2,19.604,49.243	11	4
 r21695064	Huron	11	Iowa, United States	-91.103,40.986,-90.942,41.073	8	0
 r21695257	Hungerford	6	Iowa, United States	-96.332,42.561,-96.214,42.649	7	0
 r21695307	Humboldt	6	Iowa, United States	-94.208,42.82,-94.09,42.908	8	0
@@ -1808,41 +1808,41 @@ r21843035	Hudson	11	Missouri, United States	-94.167,38.104,-94.05,38.217	8	0
 r21844670	Huilong	9	重庆市, 中国	107.401,30.48,107.552,30.591	7	0
 r21847887	Huangchen Town	9	甘肃省, 中国	105.533,33.552,105.632,33.645	7	7
 r2189948	Huidong County	5	四川省, 中国	102.342,26.209,103.055,26.929	10	11
-r2189949	Huili	8	四川省, 中国	101.83,26.048,102.633,27.195	11	0
+r2189949	Huili	8	四川省, 中国	101.83,26.048,102.633,27.195	11	10
 r21912059	Huangping Town	9	甘肃省, 中国	105.194,33.261,105.405,33.415	7	7
 r21916136	Hucheng	9	重庆市, 中国	107.471,30.77,107.638,30.858	7	0
 r21917328	Huapingzi	9	陕西省, 中国	110.425,33.486,110.58,33.624	7	0
 r21932878	Hujiayuan	9	陕西省, 中国	109.54,33.338,109.739,33.584	7	0
-r2204241	Hubina	10	Trnavský kraj, Slovensko	17.855,48.582,17.985,48.632	9	0
-r2206773	Hubice	10	Trnavský kraj, Slovensko	17.381,48.078,17.418,48.113	10	0
+r2204241	Hubina	10	Trnavský kraj, Slovensko	17.855,48.582,17.985,48.632	9	5
+r2206773	Hubice	10	Trnavský kraj, Slovensko	17.381,48.078,17.418,48.113	10	5
 r2207326	Hurbanova Ves	10	Bratislavský kraj, Slovensko	17.421,48.144,17.469,48.168	10	0
-r2218562	Hul	10	Nitriansky kraj, Slovensko	18.249,48.073,18.316,48.121	10	0
-r2218909	Hurbanovo	9	Nitriansky kraj, Slovensko	18.121,47.822,18.263,47.918	12	0
+r2218562	Hul	10	Nitriansky kraj, Slovensko	18.249,48.073,18.316,48.121	10	6
+r2218909	Hurbanovo	9	Nitriansky kraj, Slovensko	18.121,47.822,18.263,47.918	12	7
 r2225792	Hudson's Hope	9	British Columbia, Canada	-122.306,55.871,-121.745,56.16	12	5
 r2238857	Hudson	9	Buenos Aires, Argentina	-58.199,-34.831,-58.083,-34.749	11	9
 r2248737	Hunedoara	3	România	22.336,45.238,23.602,46.353	14	0
 r225317	Huelgoat	10	Bretagne, France	-3.81,48.346,-3.714,48.379	14	6
 r2256627	Hunter River	10	Prince Edward Island, Canada	-63.369,46.336,-63.329,46.375	9	0
-r2274734	Hubovo	10	Banskobystrický kraj, Slovensko	20.362,48.377,20.418,48.425	9	0
-r2274764	Husiná	10	Banskobystrický kraj, Slovensko	19.854,48.311,19.96,48.365	9	0
-r2274982	Hucín	10	Banskobystrický kraj, Slovensko	20.277,48.545,20.34,48.595	10	0
-r2275529	Huncovce	10	Prešovský kraj, Slovensko	20.321,49.091,20.413,49.166	11	0
-r2277146	Hubošovce	10	Prešovský kraj, Slovensko	21.181,49.084,21.227,49.114	9	0
-r2277793	Hutka	10	Prešovský kraj, Slovensko	21.408,49.385,21.445,49.414	9	0
+r2274734	Hubovo	10	Banskobystrický kraj, Slovensko	20.362,48.377,20.418,48.425	9	4
+r2274764	Husiná	10	Banskobystrický kraj, Slovensko	19.854,48.311,19.96,48.365	9	5
+r2274982	Hucín	10	Banskobystrický kraj, Slovensko	20.277,48.545,20.34,48.595	10	5
+r2275529	Huncovce	10	Prešovský kraj, Slovensko	20.321,49.091,20.413,49.166	11	6
+r2277146	Hubošovce	10	Prešovský kraj, Slovensko	21.181,49.084,21.227,49.114	9	5
+r2277793	Hutka	10	Prešovský kraj, Slovensko	21.408,49.385,21.445,49.414	9	3
 r2280683	Hualfín	10	Catamarca, Argentina	-66.849,-27.242,-66.811,-27.218	10	5
 r2294331	Humahuaca	9	Jujuy, Argentina	-65.364,-23.224,-65.345,-23.188	13	8
 r2321356	Hunteburg	10	Niedersachsen, Deutschland	8.177,52.398,8.324,52.5	10	7
-r2321609	Hunkovce	10	Prešovský kraj, Slovensko	21.63,49.349,21.677,49.378	10	0
+r2321609	Hunkovce	10	Prešovský kraj, Slovensko	21.63,49.349,21.677,49.378	10	5
 r2322522	Humerœuille	10	Hauts-de-France, France	2.193,50.395,2.226,50.425	10	4
-r2322626	Hudcovce	10	Prešovský kraj, Slovensko	21.775,48.894,21.817,48.932	10	0
-r2322644	Humenné	9	Prešovský kraj, Slovensko	21.857,48.906,21.952,48.98	14	0
+r2322626	Hudcovce	10	Prešovský kraj, Slovensko	21.775,48.894,21.817,48.932	10	5
+r2322644	Humenné	9	Prešovský kraj, Slovensko	21.857,48.906,21.952,48.98	14	9
 r2336565	Huby	6	Woj Dolnoslaskie, Polska	17.025,51.083,17.049,51.099	10	8
 r2351738	Huclier	10	Hauts-de-France, France	2.342,50.421,2.37,50.45	10	4
 r2358614	Hunton	10	England, United Kingdom	0.44,51.208,0.488,51.238	9	0
 r237351	Hunts Point	10	Washington, United States	-122.233,47.636,-122.223,47.652	13	5
 r2374994	Hucking	11	England, United Kingdom	0.614,51.285,0.657,51.314	9	0
 r2385387	Huittinen	9	Satakunta, Suomi / Finland	22.48,60.983,23.006,61.302	13	7
-r2386777	Husák	10	Košický kraj, Slovensko	22.256,48.664,22.318,48.723	9	0
+r2386777	Husák	10	Košický kraj, Slovensko	22.256,48.664,22.318,48.723	9	4
 r2387526	Hull	9	Massachusetts, United States	-70.96,42.259,-70.779,42.354	13	8
 r2387805	Humppila	9	Kanta-Häme, Suomi / Finland	23.195,60.87,23.501,61.021	12	6
 r239349	Huara	10	Región de Tarapacá, Chile	-70.286,-20.102,-68.908,-19.021	11	6
@@ -1884,9 +1884,9 @@ r2660118	Huish Champflower	10	England, United Kingdom	-3.417,51.042,-3.35,51.099
 r2660404	Hucal Department	4	La Pampa, Argentina	-64.528,-38.252,-63.385,-37.705	9	0
 r2667920	Huertas	10	El Oro, Ecuador	-79.652,-3.639,-79.546,-3.539	8	0
 r2671205	Hubersent	10	Hauts-de-France, France	1.707,50.568,1.779,50.595	10	4
-r2696686	Huachi County	8	甘肃省, 中国	107.487,36.128,108.561,36.855	10	0
-r2696689	Huan County	8	甘肃省, 中国	106.357,36.014,107.744,37.158	10	0
-r2696777	Huating City	8	甘肃省, 中国	106.359,35.022,106.879,35.394	10	0
+r2696686	Huachi County	8	甘肃省, 中国	107.487,36.128,108.561,36.855	10	9
+r2696689	Huan County	8	甘肃省, 中国	106.357,36.014,107.744,37.158	10	9
+r2696777	Huating City	8	甘肃省, 中国	106.359,35.022,106.879,35.394	10	10
 r2697237	Hui County	8	甘肃省, 中国	105.575,33.546,106.449,34.177	10	10
 r2702851	Huining County	8	甘肃省, 中国	104.497,35.412,105.526,36.436	11	11
 r2707864	Huangnan	4	青海省, 中国	100.688,34.082,102.449,36.164	12	10
@@ -1895,18 +1895,18 @@ r2712670	Hussein Dey District	4	الجزائر ⴷⵣⴰⵢⴻⵔ, ⵍⵣⵣⴰ�
 r2715231	Hulst	9	Zeeland, Nederland	3.978,51.257,4.1,51.325	13	8
 r2716717	Huijbergen	10	Noord-Brabant, Nederland	4.353,51.408,4.399,51.458	11	6
 r2718184	Hulsel	10	Noord-Brabant, Nederland	5.154,51.375,5.201,51.401	9	5
-r2718625	Huize County	8	云南省, 中国	103.057,25.81,103.906,27.055	11	0
-r2723534	Huaning County	8	云南省, 中国	102.814,23.989,103.152,24.571	10	0
+r2718625	Huize County	8	云南省, 中国	103.057,25.81,103.906,27.055	11	10
+r2723534	Huaning County	8	云南省, 中国	102.814,23.989,103.152,24.571	10	9
 r2726920	Huis ter Heide	10	Utrecht, Nederland	5.243,52.105,5.282,52.136	12	6
 r2728499	Huissen	9	Gelderland, Nederland	5.902,51.909,5.977,51.96	13	8
-r2729825	Huaping County	8	云南省, 中国	100.977,26.355,101.512,26.954	11	0
+r2729825	Huaping County	8	云南省, 中国	100.977,26.355,101.512,26.954	11	9
 r2732814	Humbert	10	Hauts-de-France, France	1.891,50.484,1.933,50.52	10	4
 r273626	Huisseau-sur-Cosson	10	Centre-Val de Loire, France	1.407,47.573,1.508,47.627	11	6
 r2751490	Huocheng County	5	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.576,43.88,81.398,44.629	12	0
-r2752407	Hutubi County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.084,43.144,87.124,45.331	11	0
+r2752407	Hutubi County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.084,43.144,87.124,45.331	11	9
 r2752844	Huimin District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	111.439,40.789,111.668,40.947	10	11
 r2752971	Huade County	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	113.559,41.613,114.802,42.294	10	9
-r2753404	Hure Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.129,42.36,122.204,43.303	10	0
+r2753404	Hure Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.129,42.36,122.204,43.303	10	8
 r2754955	Huma County	8	黑龙江省, 中国	125.065,50.902,127.024,52.897	11	9
 r2754956	Huzhong District	5	黑龙江省, 中国	122.618,51.246,124.173,52.42	10	8
 r2755760	Hulan District	8	黑龙江省, 中国	126.416,45.844,127.297,46.419	12	11
@@ -1917,17 +1917,17 @@ r2761936	Hunchun City	8	吉林省, 中国	129.957,42.417,131.315,43.506	14	10
 r2762621	Hunjiang District	8	吉林省, 中国	126.114,41.498,126.687,42.073	10	10
 r2762950	Huinan County	8	吉林省, 中国	125.976,42.267,126.744,42.814	11	10
 r2764049	Huadian City	8	吉林省, 中国	126.269,42.559,127.847,43.482	11	11
-r2766188	Huanren Manchu Autonomous County	8	辽宁省, 中国	124.721,40.906,125.785,41.566	12	0
+r2766188	Huanren Manchu Autonomous County	8	辽宁省, 中国	124.721,40.906,125.785,41.566	12	10
 r2769594	Hunnan District	8	辽宁省, 中国	123.365,41.603,123.809,42.074	11	11
 r2769902	Huludao City	8	辽宁省, 中国	119.216,39.989,121.036,41.218	14	12
-r2773826	Huaihua	8	湖南省, 中国	108.786,25.868,111.11,29.039	13	0
+r2773826	Huaihua	8	湖南省, 中国	108.786,25.868,111.11,29.039	13	13
 r2774198	Hülben	10	Baden-Württemberg, Deutschland	9.379,48.505,9.425,48.539	11	6
-r2777419	Huishui	8	贵州省, 中国	106.387,25.676,107.096,26.297	10	0
-r2777835	Huangping	8	贵州省, 中国	107.596,26.734,108.199,27.242	10	0
+r2777419	Huishui	8	贵州省, 中国	106.387,25.676,107.096,26.297	10	10
+r2777835	Huangping	8	贵州省, 中国	107.596,26.734,108.199,27.242	10	10
 r2778880	Huichuan	8	贵州省, 中国	106.78,27.689,107.173,28.069	10	0
 r2781620	Huisduinen	10	Noord-Holland, Nederland	4.713,52.93,4.741,52.958	11	5
 r2783468	Huaxi	8	贵州省, 中国	106.454,26.187,106.887,26.573	11	0
-r2787847	Huaying City	8	四川省, 中国	106.604,30.12,106.905,30.476	11	0
+r2787847	Huaying City	8	四川省, 中国	106.604,30.12,106.905,30.476	11	10
 r2800712	Hüttisheim	10	Baden-Württemberg, Deutschland	9.919,48.267,9.975,48.312	11	0
 r2803564	Hundhaupten	10	Thüringen, Deutschland	11.966,50.816,12.019,50.85	9	5
 r2831124	Hümpfershausen	10	Thüringen, Deutschland	10.18,50.655,10.294,50.687	9	5
@@ -1947,32 +1947,32 @@ r295472	Huttendorf	10	Grand Est, France	7.614,48.787,7.657,48.814	10	5
 r2956984	Hutton	10	England, United Kingdom	-2.954,51.317,-2.896,51.334	9	0
 r296119	Hulst	4	Zeeland, Nederland	3.924,51.241,4.237,51.422	13	8
 r296301	Hurecourt	10	Bourgogne-Franche-Comté, France	6.038,47.895,6.083,47.917	10	3
-r2963905	Huguan County	8	山西省, 中国	113.129,35.823,113.651,36.22	11	0
-r2972163	Huayuan County	8	湖南省, 中国	109.252,28.182,109.646,28.632	11	0
+r2963905	Huguan County	8	山西省, 中国	113.129,35.823,113.651,36.22	11	9
+r2972163	Huayuan County	8	湖南省, 中国	109.252,28.182,109.646,28.632	11	9
 r2980094	Hunderdorf (VGem)	6	Bayern, Deutschland	12.676,48.915,12.816,49.007	8	0
 r2988897	Huairou District	8	北京市, 中国	116.278,40.232,116.881,41.059	13	11
 r2991295	Hunston	10	England, United Kingdom	-0.795,50.792,-0.762,50.827	9	0
 r2992279	Hubin District	8	河南省, 中国	111.13,34.67,111.394,34.832	10	0
-r2992491	Huangshan District	8	安徽省, 中国	117.819,29.991,118.354,30.519	11	0
-r2992492	Huizhou District	8	安徽省, 中国	118.098,29.763,118.415,30.084	11	0
-r2992498	Huangshan	8	安徽省, 中国	117.198,29.395,118.899,30.519	14	0
+r2992491	Huangshan District	8	安徽省, 中国	117.819,29.991,118.354,30.519	11	10
+r2992492	Huizhou District	8	安徽省, 中国	118.098,29.763,118.415,30.084	11	9
+r2992498	Huangshan	8	安徽省, 中国	117.198,29.395,118.899,30.519	14	12
 r2997688	Huangzhu Village	6	臺中市, 臺灣	120.732,24.04,120.819,24.102	0	0
 r3005870	Hubivka	10	Кіровоградська область, Україна	32.383,48.321,32.428,48.352	9	5
-r3007835	Huai'an County	8	河北省, 中国	114.139,40.342,114.813,40.769	10	0
+r3007835	Huai'an County	8	河北省, 中国	114.139,40.342,114.813,40.769	10	9
 r3008439	Huszlew	10	Woj Mazowieckie, Polska	22.698,52.064,22.968,52.186	9	6
 r3014991	Hugleville-en-Caux	10	Normandie, France	0.968,49.598,1.011,49.646	10	5
-r3019992	Huangling County	8	陕西省, 中国	108.511,35.352,109.455,35.825	11	0
-r3019993	Huanglong County	8	陕西省, 中国	109.647,35.403,110.281,36.034	10	0
+r3019992	Huangling County	8	陕西省, 中国	108.511,35.352,109.455,35.825	11	9
+r3019993	Huanglong County	8	陕西省, 中国	109.647,35.403,110.281,36.034	10	8
 r302817	Hugo Napoleão	9	Piauí, Brasil	-42.59,-6.15,-42.393,-5.937	10	7
 r3028616	Huazhou	8	陕西省, 中国	109.595,34.211,110.036,34.619	11	10
-r3028617	Huayin City	8	陕西省, 中国	109.878,34.363,110.21,34.668	12	0
+r3028617	Huayin City	8	陕西省, 中国	109.878,34.363,110.21,34.668	12	10
 r305528	Hudson	9	New Hampshire, United States	-71.464,42.699,-71.361,42.825	12	8
-r3060560	Hua County	8	河南省, 中国	114.384,35.205,114.981,35.695	12	0
+r3060560	Hua County	8	河南省, 中国	114.384,35.205,114.981,35.695	12	10
 r3060561	Hualong District	8	河南省, 中国	114.879,35.679,115.256,35.863	10	0
 r3068493	Huazhong Village	6	臺北市, 臺灣	121.489,25.009,121.498,25.021	3	0
 r3068494	Huajiang Village	6	臺北市, 臺灣	121.484,25.027,121.495,25.035	8	0
 r3070350	Hunningham	10	England, United Kingdom	-1.462,52.294,-1.419,52.32	8	0
-r3074574	Huitong County	8	湖南省, 中国	109.433,26.666,110.144,27.153	11	0
+r3074574	Huitong County	8	湖南省, 中国	109.433,26.666,110.144,27.153	11	10
 r3076296	Huangpi District	8	湖北省, 中国	114.152,30.667,114.616,31.362	11	0
 r3080713	Huntly	6	Victoria, Australia	144.281,-36.693,144.381,-36.625	9	0
 r3084895	Huanggaihu	9	湖北省, 中国	113.543,29.74,113.607,29.821	7	0
@@ -1982,10 +1982,10 @@ r3087825	Hui'an Village	6	高雄市, 臺灣	120.27,22.62,120.273,22.626	0	0
 r3094126	Hullbridge	10	England, United Kingdom	0.604,51.601,0.666,51.637	10	7
 r3112044	Huanghelou Subdistrict	6	湖北省, 中国	114.278,30.536,114.303,30.552	8	0
 r311983	Hügelheim	10	Baden-Württemberg, Deutschland	7.586,47.821,7.637,47.846	9	0
-r3144164	Huangmei County	8	湖北省, 中国	115.72,29.724,116.132,30.313	11	0
+r3144164	Huangmei County	8	湖北省, 中国	115.72,29.724,116.132,30.313	11	10
 r3144165	Huangzhou District	8	湖北省, 中国	114.829,30.405,115.07,30.647	12	0
-r3144169	Huanggang	8	湖北省, 中国	114.397,29.724,116.132,31.608	13	0
-r3149738	Huzhou	8	浙江省, 中国	119.232,30.376,120.484,31.183	14	0
+r3144169	Huanggang	8	湖北省, 中国	114.397,29.724,116.132,31.608	13	13
+r3149738	Huzhou	8	浙江省, 中国	119.232,30.376,120.484,31.183	14	12
 r3156070	Huasheng Village	6	高雄市, 臺灣	120.304,22.627,120.307,22.629	0	0
 r3160556	Huashan Subdistrict	6	湖北省, 中国	114.443,30.512,114.609,30.602	8	0
 r3162113	Huatang Village	6	高雄市, 臺灣	120.305,22.615,120.309,22.62	0	0
@@ -2005,44 +2005,44 @@ r3173556	Humes-Jorquenay	6	Grand Est, France	5.262,47.881,5.343,47.924	10	5
 r3175625	Hurley	10	New York, United States	-74.19,41.892,-74.043,42.025	12	7
 r3176792	Huamei Village	6	高雄市, 臺灣	120.388,22.657,120.403,22.673	0	0
 r3180603	Huazhou City	8	广东省, 中国	110.321,21.45,110.749,22.212	12	0
-r3180936	Huichang County	8	江西省, 中国	115.476,25.135,116.033,25.918	11	0
-r3190443	Hukou County	8	江西省, 中国	116.121,29.493,116.421,29.858	11	0
+r3180936	Huichang County	8	江西省, 中国	115.476,25.135,116.033,25.918	11	10
+r3190443	Hukou County	8	江西省, 中国	116.121,29.493,116.421,29.858	11	9
 r3193802	Huta	10	Woj Mazowieckie, Polska	21.326,51.462,21.351,51.472	7	0
 r3199487	Huilliécourt	10	Grand Est, France	5.498,48.145,5.566,48.174	9	4
-r3205800	Huaiji County	8	广东省, 中国	111.866,23.459,112.514,24.392	11	0
+r3205800	Huaiji County	8	广东省, 中国	111.866,23.459,112.514,24.392	11	10
 r3209073	Huiyang District	8	广东省, 中国	114.224,21.95,114.84,23.138	13	0
 r3209659	Huicheng District	8	广东省, 中国	114.119,22.917,114.789,23.416	12	0
 r3209699	Humberville	10	Grand Est, France	5.358,48.278,5.404,48.313	9	3
-r3209908	Huidong County	8	广东省, 中国	114.554,21.969,115.422,23.388	13	0
-r3209912	Huizhou	8	广东省, 中国	113.808,22.403,115.422,23.963	15	0
+r3209908	Huidong County	8	广东省, 中国	114.554,21.969,115.422,23.388	13	10
+r3209912	Huizhou	8	广东省, 中国	113.808,22.403,115.422,23.963	15	13
 r3216464	Huangshigang District	8	湖北省, 中国	115.003,30.208,115.164,30.264	10	10
-r3218097	Huaibin County	8	河南省, 中国	115.02,32.249,115.593,32.64	10	0
-r3218098	Huangchuan County	8	河南省, 中国	114.895,31.87,115.372,32.38	11	0
-r3220377	Huaining County	8	安徽省, 中国	116.472,30.353,116.995,30.822	11	0
+r3218097	Huaibin County	8	河南省, 中国	115.02,32.249,115.593,32.64	10	10
+r3218098	Huangchuan County	8	河南省, 中国	114.895,31.87,115.372,32.38	11	11
+r3220377	Huaining County	8	安徽省, 中国	116.472,30.353,116.995,30.822	11	10
 r3226091	Huyi District	8	陕西省, 中国	108.367,33.764,108.769,34.266	12	0
-r3226534	Huairen City	8	山西省, 中国	112.765,39.613,113.435,39.957	11	0
+r3226534	Huairen City	8	山西省, 中国	112.765,39.613,113.435,39.957	11	10
 r3227064	Huayuan	9	江西省, 中国	115.227,29.534,115.381,29.64	0	0
 r3227097	Huangjin	9	江西省, 中国	115.459,29.731,115.533,29.842	7	0
-r3230501	Hunyuan County	8	山西省, 中国	113.372,39.364,113.974,39.876	12	0
-r3231910	Huaibei	8	安徽省, 中国	116.388,33.281,117.047,34.25	13	0
-r3236754	Huixian City	8	河南省, 中国	113.376,35.289,113.951,35.841	12	0
-r3237004	Huojia County	8	河南省, 中国	113.505,35.035,113.743,35.347	11	0
-r3242113	Hua'an County	8	福建省, 中国	117.274,24.632,117.735,25.215	11	0
+r3230501	Hunyuan County	8	山西省, 中国	113.372,39.364,113.974,39.876	12	10
+r3231910	Huaibei	8	安徽省, 中国	116.388,33.281,117.047,34.25	13	12
+r3236754	Huixian City	8	河南省, 中国	113.376,35.289,113.951,35.841	12	10
+r3237004	Huojia County	8	河南省, 中国	113.505,35.035,113.743,35.347	11	10
+r3242113	Hua'an County	8	福建省, 中国	117.274,24.632,117.735,25.215	11	8
 r3242809	Huntsham	10	England, United Kingdom	-3.456,50.951,-3.412,50.984	9	0
 r3243083	Huli District	8	福建省, 中国	118.063,24.479,118.259,24.581	11	0
 r324315	Hünfelden	6	Hessen, Deutschland	8.07,50.275,8.235,50.36	11	8
-r3243386	Huoqiu County	8	安徽省, 中国	115.839,31.932,116.543,32.609	11	0
-r3243387	Huoshan County	8	安徽省, 中国	115.883,31.011,116.539,31.547	11	0
-r3260814	Huashan District	8	安徽省, 中国	118.413,31.664,118.686,31.779	10	0
-r3262329	Huaishang District	8	安徽省, 中国	117.232,32.949,117.641,33.096	10	0
-r3262330	Huaiyuan County	8	安徽省, 中国	116.725,32.716,117.32,33.312	11	0
-r3262360	Huainan	8	安徽省, 中国	116.353,31.902,117.209,33.007	13	0
-r3283322	Huilai County	8	广东省, 中国	115.916,22.663,116.805,23.186	12	0
-r3285994	Huozhou City	8	山西省, 中国	111.621,36.438,112.039,36.723	11	0
+r3243386	Huoqiu County	8	安徽省, 中国	115.839,31.932,116.543,32.609	11	10
+r3243387	Huoshan County	8	安徽省, 中国	115.883,31.011,116.539,31.547	11	10
+r3260814	Huashan District	8	安徽省, 中国	118.413,31.664,118.686,31.779	10	11
+r3262329	Huaishang District	8	安徽省, 中国	117.232,32.949,117.641,33.096	10	10
+r3262330	Huaiyuan County	8	安徽省, 中国	116.725,32.716,117.32,33.312	11	10
+r3262360	Huainan	8	安徽省, 中国	116.353,31.902,117.209,33.007	13	12
+r3283322	Huilai County	8	广东省, 中国	115.916,22.663,116.805,23.186	12	10
+r3285994	Huozhou City	8	山西省, 中国	111.621,36.438,112.039,36.723	11	10
 r3287616	Huadu District	8	广东省, 中国	112.952,23.234,113.471,23.619	13	0
-r3292240	Huanggu District	8	辽宁省, 中国	123.347,41.804,123.48,41.909	11	0
+r3292240	Huanggu District	8	辽宁省, 中国	123.347,41.804,123.48,41.909	11	11
 r3292354	Huron	10	New York, United States	-76.963,43.193,-76.825,43.305	9	6
-r3295552	Huailai County	8	河北省, 中国	115.279,40.064,115.963,40.588	12	0
+r3295552	Huailai County	8	河北省, 中国	115.279,40.064,115.963,40.588	12	10
 r3297762	Huxiao Village	6	臺北市, 臺灣	121.547,25.021,121.553,25.025	2	0
 r3298035	Huaxing Village	6	臺北市, 臺灣	121.545,24.986,121.559,24.994	9	0
 r3301499	Huasheng Village	6	臺北市, 臺灣	121.554,25.041,121.558,25.045	3	0
@@ -2082,7 +2082,7 @@ r342266	Husillos	10	Castilla y León, España	-4.562,42.051,-4.509,42.12	12	5
 r342703	Huerta de la Obispalía	10	Castilla-La Mancha, España	-2.526,39.936,-2.426,40.012	10	4
 r342704	Huerta del Marquesado	10	Castilla-La Mancha, España	-1.765,40.116,-1.654,40.192	11	4
 r342705	Huete	10	Castilla-La Mancha, España	-2.767,39.881,-2.459,40.304	12	6
-r3429722	Huai'an	8	江苏省, 中国	118.197,32.719,119.641,34.096	14	0
+r3429722	Huai'an	8	江苏省, 中国	118.197,32.719,119.641,34.096	14	13
 r3431103	Humedal	6	Santa Cruz, Argentina	-67.578,-46.483,-67.528,-46.437	0	8
 r3431152	Hunei Village	6	高雄市, 臺灣	120.225,22.868,120.245,22.888	7	0
 r3431153	Hudong Village	6	高雄市, 臺灣	120.243,22.871,120.254,22.884	0	0
@@ -2110,7 +2110,7 @@ r346313	Huérmeces del Cerro	10	Castilla-La Mancha, España	-2.831,41.025,-2.745
 r346765	Huesa del Común	10	Aragón, España	-1.056,40.978,-0.858,41.058	11	3
 r346835	Huérguina	10	Castilla-La Mancha, España	-1.631,40.003,-1.568,40.083	10	3
 r346836	Huelves	10	Castilla-La Mancha, España	-2.955,40.012,-2.865,40.085	10	4
-r3468497	Huantai County	8	山东省, 中国	117.832,36.862,118.181,37.105	11	0
+r3468497	Huantai County	8	山东省, 中国	117.832,36.862,118.181,37.105	11	10
 r347260	Huércal de Almería	10	Andalucía, España	-2.519,36.863,-2.426,36.904	12	8
 r347261	Huércal-Overa	9	Andalucía, España	-2.034,37.296,-1.809,37.539	13	8
 r347263	Huécija	10	Andalucía, España	-2.667,36.921,-2.598,36.981	11	5
@@ -2227,7 +2227,7 @@ r3753361	Huilai Village	6	臺中市, 臺灣	120.635,24.155,120.651,24.17	0	0
 r3755437	Huizhong Village	6	臺中市, 臺灣	120.641,24.144,120.651,24.151	0	0
 r3759121	Hulcott	10	England, United Kingdom	-0.778,51.826,-0.739,51.851	8	0
 r3759829	Huntington	11	Ohio, United States	-82.27,41.064,-82.17,41.138	9	6
-r377285	Huehuetenango Municipality	8	Huehuetenango, Guatemala	-91.579,15.23,-91.319,15.367	13	0
+r377285	Huehuetenango Municipality	8	Huehuetenango, Guatemala	-91.579,15.23,-91.319,15.367	13	8
 r3783414	Huta	10	Woj Mazowieckie, Polska	21.537,51.167,21.57,51.2	7	0
 r3793382	Hucuo Village	6	臺南市, 臺灣	120.255,23.121,120.275,23.151	0	0
 r3793383	Hujia Village	6	臺南市, 臺灣	120.261,23.139,120.278,23.158	0	0
@@ -2306,7 +2306,7 @@ r4203595	Huxing Village	6	新北市, 臺灣	121.625,25.073,121.646,25.097	0	0
 r4203596	Hulian Village	6	新北市, 臺灣	121.629,25.072,121.635,25.079	0	0
 r4205946	Huorao Village	6	新北市, 臺灣	121.446,24.988,121.453,24.993	0	0
 r420703	Huston	6	Pennsylvania, United States	-78.048,40.821,-77.898,40.916	9	0
-r4208462	Huanqueros	10	Santa Fe, Argentina	-61.392,-30.061,-60.895,-29.555	8	0
+r4208462	Huanqueros	10	Santa Fe, Argentina	-61.392,-30.061,-60.895,-29.555	8	5
 r422751	Hüttblek	10	Schleswig-Holstein, Deutschland	10.052,53.829,10.089,53.845	10	5
 r4259261	Huish	11	England, United Kingdom	-4.097,50.867,-4.058,50.89	9	0
 r4272685	Huntshaw	11	England, United Kingdom	-4.153,50.974,-4.095,51.005	8	0
@@ -2336,13 +2336,13 @@ r444709	Hümmerich	10	Rheinland-Pfalz, Deutschland	7.471,50.555,7.51,50.581	10	5
 r445152	Huachuca City	10	Arizona, United States	-110.36,31.615,-110.325,31.649	11	6
 r4462310	Hubei Village	6	嘉義縣, 臺灣	120.431,23.615,120.468,23.631	0	0
 r4468396	Humacao	3	Puerto Rico, United States	-65.878,18.069,-65.739,18.207	13	0
-r4470184	Hualong Hui Autonomous County	8	青海省, 中国	101.662,35.819,102.699,36.301	11	0
-r4470185	Huzhu Tu Autonomous County	8	青海省, 中国	101.773,36.505,102.719,37.151	11	0
+r4470184	Hualong Hui Autonomous County	8	青海省, 中国	101.662,35.819,102.699,36.301	11	9
+r4470185	Huzhu Tu Autonomous County	8	青海省, 中国	101.773,36.505,102.719,37.151	11	9
 r4476243	Huitán	9	Quetzaltenango, Guatemala	-91.666,15.006,-91.573,15.075	9	0
 r4480258	Huangyuan County	5	青海省, 中国	100.901,36.322,101.425,36.869	11	0
 r4480259	Huangzhong District	8	青海省, 中国	101.176,36.23,101.896,37.056	11	0
-r4483937	Huarong County	8	湖南省, 中国	112.31,29.175,113.026,29.806	11	0
-r4484385	Huacalera	10	Jujuy, Argentina	-65.69,-23.492,-65.138,-23.311	10	0
+r4483937	Huarong County	8	湖南省, 中国	112.31,29.175,113.026,29.806	11	10
+r4484385	Huacalera	10	Jujuy, Argentina	-65.69,-23.492,-65.138,-23.311	10	5
 r448603	Huje	10	Schleswig-Holstein, Deutschland	9.404,53.964,9.454,53.993	10	4
 r4494823	Huachacalla	10	Oruro, Bolivia	-68.311,-18.819,-68.241,-18.769	7	5
 r4495052	Huanuni	8	Oruro, Bolivia	-66.912,-18.433,-66.528,-18.037	6	8
@@ -2445,8 +2445,8 @@ r5669085	Huai'an District	8	江苏省, 中国	118.98,33.287,119.613,33.762	11	0
 r5669086	Huaiyin District	8	江苏省, 中国	118.721,33.343,119.177,33.921	11	0
 r5672132	Huishan District	8	江苏省, 中国	120.051,31.555,120.386,31.764	11	0
 r5676875	Huaiyin District	8	山东省, 中国	116.795,36.617,116.983,36.746	10	0
-r5678251	Huimin County	8	山东省, 中国	117.276,37.108,117.827,37.577	11	0
-r5679060	Huanghua City	8	河北省, 中国	117.079,38.154,118.043,38.644	11	0
+r5678251	Huimin County	8	山东省, 中国	117.276,37.108,117.827,37.577	11	10
+r5679060	Huanghua City	8	河北省, 中国	117.079,38.154,118.043,38.644	11	10
 r5714877	Huangjinling Subdistrict	6	江西省, 中国	114.876,25.772,114.924,25.87	7	0
 r5714931	Hubian	9	江西省, 中国	114.78,25.86,114.922,25.964	7	0
 r5715244	Huang'ao	9	江西省, 中国	114.145,26.439,114.303,26.543	7	0
@@ -2488,7 +2488,7 @@ r5999580	Huehuetán	4	Chiapas, México	-92.563,14.932,-92.301,15.11	9	0
 r5999581	Hueyotlipan	4	Tlaxcala, México	-98.42,19.376,-98.276,19.583	10	0
 r5999582	Huitiupán	4	Chiapas, México	-92.816,17.133,-92.576,17.349	9	0
 r5999583	Huixtla	4	Chiapas, México	-92.733,14.952,-92.415,15.293	10	0
-r5999584	Huixtán	10	Chiapas, México	-92.517,16.587,-92.268,16.779	9	0
+r5999584	Huixtán	10	Chiapas, México	-92.517,16.587,-92.268,16.779	9	6
 r6037675	Huaquechula	4	Puebla, México	-98.678,18.652,-98.373,18.861	9	0
 r6037676	Huatlatlauca	4	Puebla, México	-98.178,18.61,-97.948,18.749	9	0
 r6037677	Huatusco	4	Veracruz, México	-97.056,19.073,-96.684,19.219	11	0
@@ -2637,8 +2637,8 @@ r7276406	Huntfield Heights	6	South Australia, Australia	138.506,-35.166,138.525,
 r7278947	Hutton Buscel	10	England, United Kingdom	-0.547,54.203,-0.48,54.294	9	0
 r7305145	Hualfín	10	Catamarca, Argentina	-66.882,-27.452,-66.537,-27.047	10	0
 r7315291	Humboldt	8	Saskatchewan, Canada	-105.159,52.18,-105.087,52.217	13	7
-r7327956	Huillapima	10	Catamarca, Argentina	-66.137,-28.999,-65.615,-28.335	9	0
-r7328757	Huanchillas	10	Córdoba, Argentina	-63.642,-33.671,-63.631,-33.663	9	0
+r7327956	Huillapima	10	Catamarca, Argentina	-66.137,-28.999,-65.615,-28.335	9	6
+r7328757	Huanchillas	10	Córdoba, Argentina	-63.642,-33.671,-63.631,-33.663	9	6
 r7403853	Humåtak Municipality	11	Guam, United States	144.635,13.279,144.693,13.341	11	0
 r7407679	Hut	10	Закарпатська область, Україна	22.545,48.281,22.598,48.335	10	6
 r7415736	Huta	10	Закарпатська область, Україна	22.354,48.688,22.391,48.718	9	4
@@ -2961,10 +2961,10 @@ r9977850	Hubeilu Subdistrict	6	河南省, 中国	112.368,34.636,112.396,34.666	7
 r9984729	Hülsebeck	11	Brandenburg, Deutschland	11.903,53.226,11.97,53.258	7	0
 r9992495	Huazhou Subdistrict	9	河南省, 中国	112.076,32.661,112.125,32.708	8	0
 r3327634	Hume	4	Victoria, Australia	144.632,-37.712,144.978,-37.482	12	0
+r9668541	Humboldt	11	Wisconsin, United States	-87.887,44.473,-87.765,44.531	9	6
 r3579577	Hull	6	Wisconsin, United States	-89.652,44.512,-89.489,44.599	9	0
+r10630782	Hughenden	4	Alberta, Canada	-110.977,52.507,-110.961,52.514	9	0
 r4869875	Hutchins	6	Wisconsin, United States	-89.102,44.943,-88.981,45.03	8	0
 r9175375	Hunter	6	Wisconsin, United States	-91.296,45.884,-91.049,45.982	8	0
 r9187171	Hughes	6	Wisconsin, United States	-91.553,46.46,-91.427,46.59	8	0
 r9207352	Hubbard	6	Wisconsin, United States	-91.23,45.552,-91.05,45.639	8	0
-r9668541	Humboldt	11	Wisconsin, United States	-87.887,44.473,-87.765,44.531	9	6
-r10630782	Hughenden	4	Alberta, Canada	-110.977,52.507,-110.961,52.514	9	0

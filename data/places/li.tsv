@@ -1203,7 +1203,7 @@ r11166727	Linwood	10	Minnesota, United States	-93.143,45.326,-93.019,45.414	9	7
 r11171018	Liashivka	10	Харківська область, Україна	35.679,49.667,35.717,49.685	7	4
 r11180901	Lipniki	10	Краснодарский край, Россия	39.96,43.494,39.976,43.51	0	0
 r112232	Live Oak	9	California, United States	-121.679,39.256,-121.646,39.302	11	7
-r11228365	Linden	8	Upper Demerara-Berbice, Guyana	-58.4,5.895,-58.204,6.073	13	0
+r11228365	Linden	8	Upper Demerara-Berbice, Guyana	-58.4,5.895,-58.204,6.073	13	9
 r112287	Livingston	9	California, United States	-120.76,37.371,-120.7,37.408	12	8
 r11230223	Little Diamond - Herstelling	4	Demerara-Mahaica, Guyana	-58.195,6.722,-58.159,6.751	0	0
 r112539	Lindsay	9	California, United States	-119.115,36.194,-119.064,36.222	12	8
@@ -1312,7 +1312,7 @@ r1183248	Linsburg	10	Niedersachsen, Deutschland	9.271,52.555,9.374,52.632	10	6
 r11845065	Lisbon	6	Illinois, United States	-88.484,41.458,-88.365,41.548	8	4
 r11845350	Little Rock	6	Illinois, United States	-88.604,41.631,-88.487,41.721	9	0
 r11848363	Limón	6	Colón, Panamá	-79.818,9.194,-79.711,9.335	9	0
-r11863306	Linden	10	Alberta, Canada	-113.497,51.583,-113.474,51.598	10	0
+r11863306	Linden	10	Alberta, Canada	-113.497,51.583,-113.474,51.598	10	5
 r11863472	Liangjiadun	6	甘肃省, 中国	100.455,38.869,100.513,38.929	7	8
 r11873256	Liberty	10	Saskatchewan, Canada	-105.456,51.136,-105.438,51.147	9	0
 r1188850	Lichtenau	10	Baden-Württemberg, Deutschland	7.959,48.681,8.043,48.754	12	7
@@ -1572,7 +1572,7 @@ r130378	Lincolnshire	10	Kentucky, United States	-85.624,38.222,-85.619,38.226	10
 r13045803	Litvinai	10	Klaipėdos apskritis, Lietuva	21.407,56.163,21.437,56.191	6	1
 r13047865	Līvānu novads	3	Latvija	26.082,56.181,26.611,56.522	11	7
 r13047876	Limbažu novads	3	Latvija	24.333,57.221,25.1,57.991	12	8
-r13048685	Liepāja	8	Latvija	20.962,56.465,21.106,56.609	16	0
+r13048685	Liepāja	8	Latvija	20.962,56.465,21.106,56.609	16	9
 r130621	Livingston	10	Kentucky, United States	-84.221,37.294,-84.21,37.302	10	4
 r13063681	Linhuaigang	9	安徽省, 中国	116.241,32.376,116.393,32.526	7	0
 r13063702	Linshui	9	安徽省, 中国	115.839,32.452,115.992,32.577	8	0
@@ -2041,20 +2041,20 @@ r16804251	Linxi	10	黑龙江省, 中国	129.204,47.779,129.562,48.047	0	0
 r16809057	Liginiški	6	Daugavpils, Latvija	26.522,55.843,26.547,55.853	8	0
 r1681516	Litija	3	Slovenija	14.712,45.963,15.1,46.136	11	0
 r1681788	Liège	8	Wallonie, België / Belgique / Belgien	5.523,50.561,5.675,50.688	17	10
-r1682160	Lindau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.656,47.415,8.711,47.468	12	0
-r1682534	Ligerz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.127,47.083,7.154,47.108	11	0
-r1682536	Linden	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.641,46.827,7.722,46.865	12	0
+r1682160	Lindau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.656,47.415,8.711,47.468	12	7
+r1682534	Ligerz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.127,47.083,7.154,47.108	11	5
+r1682536	Linden	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.641,46.827,7.722,46.865	12	6
 r16826314	Littleville	10	Alabama, United States	-87.689,34.57,-87.653,34.614	10	6
 r16826480	Lischeid	10	Hessen, Deutschland	9.01,50.903,9.041,50.93	8	0
-r1683668	Liedertswil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.707,47.378,7.732,47.397	10	0
-r1683669	Liesberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.376,47.379,7.46,47.414	11	0
-r1683670	Liestal	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.67,47.463,7.784,47.503	14	0
-r1683902	Lichtensteig	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.081,47.313,9.118,47.335	12	0
-r1684696	Linescio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.559,46.292,8.593,46.332	10	0
-r1685009	L'Isle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.33,46.602,6.439,46.641	11	0
-r1685030	Lignerolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.417,46.729,6.477,46.767	10	0
-r1685331	Liddes	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.123,45.914,7.272,46.022	11	0
-r1685514	Lignières	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.013,47.072,7.087,47.112	11	0
+r1683668	Liedertswil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.707,47.378,7.732,47.397	10	4
+r1683669	Liesberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.376,47.379,7.46,47.414	11	6
+r1683670	Liestal	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.67,47.463,7.784,47.503	14	8
+r1683902	Lichtensteig	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.081,47.313,9.118,47.335	12	6
+r1684696	Linescio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.559,46.292,8.593,46.332	10	3
+r1685009	L'Isle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.33,46.602,6.439,46.641	11	5
+r1685030	Lignerolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.417,46.729,6.477,46.767	10	5
+r1685331	Liddes	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.123,45.914,7.272,46.022	11	5
+r1685514	Lignières	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.013,47.072,7.087,47.112	11	5
 r16865015	Lindthal	11	Brandenburg, Deutschland	13.769,51.641,13.851,51.687	7	0
 r16865151	Lichtena	10	Brandenburg, Deutschland	13.525,51.675,13.562,51.702	7	0
 r1686577	Limoges	5	Nouvelle-Aquitaine, France	0.923,45.437,1.91,46.117	11	0
@@ -2283,7 +2283,7 @@ r18443660	Lisovi Hrynivtsi	9	Хмельницька область, Україн
 r184586	Lindhurst CP	11	England, United Kingdom	-1.178,53.103,-1.126,53.122	8	0
 r1846025	Little Steeping	10	England, United Kingdom	0.131,53.124,0.168,53.156	8	0
 r18462960	Limbangan	10	Jawa Tengah, Indonesia	110.014,-7.594,110.04,-7.569	0	0
-r1846363	Lice	9	Diyarbakır, Türkiye	40.431,38.308,40.912,38.621	13	0
+r1846363	Lice	9	Diyarbakır, Türkiye	40.431,38.308,40.912,38.621	13	8
 r1846548	Lincoln County	4	Kentucky, United States	-84.86,37.238,-84.447,37.64	12	8
 r18475921	Little Khandaq	10	محافظة نینوى, العراق	43.611,35.538,43.616,35.541	0	0
 r18477317	Little Pashband	10	محافظة نینوى, العراق	43.6,35.561,43.603,35.563	0	0
@@ -2337,10 +2337,10 @@ r18561225	Lishchany	10	Хмельницька область, Україна	26.
 r185657	Limoeiro do Ajuru	9	Pará, Brasil	-49.747,-2.069,-49.172,-1.703	10	8
 r18570723	Linian	9	江苏省, 中国	118.495,34.627,118.675,34.722	7	8
 r18572745	Ligny	10	Wallonie, België / Belgique / Belgien	4.557,50.489,4.593,50.528	11	0
-r1859084	Lietavská Svinná-Babkov	10	Žilinský kraj, Slovensko	18.609,49.132,18.719,49.167	10	0
-r1859292	Lietava	10	Žilinský kraj, Slovensko	18.617,49.155,18.705,49.191	10	0
+r1859084	Lietavská Svinná-Babkov	10	Žilinský kraj, Slovensko	18.609,49.132,18.719,49.167	10	6
+r1859292	Lietava	10	Žilinský kraj, Slovensko	18.617,49.155,18.705,49.191	10	6
 r1859514	Linexert	10	Bourgogne-Franche-Comté, France	6.47,47.735,6.512,47.753	10	4
-r1859939	Lietavská Lúčka	10	Žilinský kraj, Slovensko	18.699,49.156,18.755,49.185	11	0
+r1859939	Lietavská Lúčka	10	Žilinský kraj, Slovensko	18.699,49.156,18.755,49.185	11	6
 r18613733	Linowiec	10	Woj Pomorskie, Polska	18.476,53.995,18.525,54.039	8	5
 r18628035	Linna	6	Satakunta, Suomi / Finland	21.792,61.485,21.803,61.491	8	0
 r1863943	Little Cawthorpe	10	England, United Kingdom	0.025,53.318,0.05,53.338	9	0
@@ -2817,13 +2817,13 @@ r21323211	Little Green Valley	11	Arizona, United States	-111.154,34.277,-111.143
 r21360983	Lianhua Town	9	甘肃省, 中国	103.094,35.709,103.173,35.777	7	7
 r21375716	Liushu	9	甘肃省, 中国	103.23,35.662,103.34,35.826	6	7
 r21388878	Lima Puluh Pesisir	5	Sumatera Utara, Indonesia	99.42,3.214,99.535,3.327	7	0
-r21388883	Lima Puluh	9	Sumatera Utara, Indonesia	99.37,3.134,99.507,3.271	10	0
+r21388883	Lima Puluh	9	Sumatera Utara, Indonesia	99.37,3.134,99.507,3.271	10	9
 r2139602	Licq-Athérey	6	Nouvelle-Aquitaine, France	-0.92,43.03,-0.847,43.086	11	4
 r21404429	Liuchuan	9	甘肃省, 中国	103.605,35.4,103.72,35.452	7	8
 r2140649	Liniez	10	Centre-Val de Loire, France	1.716,46.988,1.802,47.042	10	5
 r2143476	Lizeray	10	Centre-Val de Loire, France	1.85,46.948,1.949,47.015	10	3
 r21438664	Lijiabu Town	9	甘肃省, 中国	104.661,35.352,104.842,35.584	7	8
-r2145044	Lingyuan City	8	辽宁省, 中国	118.84,40.597,119.631,41.423	11	0
+r2145044	Lingyuan City	8	辽宁省, 中国	118.84,40.597,119.631,41.423	11	10
 r21456365	Lianfeng Town	9	甘肃省, 中国	104.168,34.932,104.37,35.092	7	9
 r2145881	Lignerolles	10	Centre-Val de Loire, France	2.126,46.481,2.205,46.518	10	4
 r21463722	Lidu	6	安徽省, 中国	116.26,34.412,116.37,34.482	0	0
@@ -2836,32 +2836,32 @@ r21534569	Lizi	9	重庆市, 中国	107.892,29.762,107.97,29.854	7	0
 r215390	Livry-sur-Seine	10	Île-de-France, France	2.67,48.49,2.71,48.517	11	6
 r21583850	Lidan	6	Jawa Timur, Indonesia	112.02,-6.915,112.028,-6.898	0	0
 r21664444	Lichuan Town	9	甘肃省, 中国	104.266,34.144,104.37,34.298	7	8
-r2167079	Liesek	10	Žilinský kraj, Slovensko	19.65,49.31,19.735,49.407	11	0
+r2167079	Liesek	10	Žilinský kraj, Slovensko	19.65,49.31,19.735,49.407	11	6
 r21676406	Lianghekou Town	9	甘肃省, 中国	104.483,33.658,104.615,33.821	7	7
 r21676407	Linjiangpu Town	9	甘肃省, 中国	104.461,33.928,104.587,34.022	7	7
-r2168197	Likavka	10	Žilinský kraj, Slovensko	19.268,49.081,19.343,49.139	10	0
-r2168198	Liptovská Lúžna	10	Žilinský kraj, Slovensko	19.261,48.884,19.385,48.979	10	0
-r2168199	Liptovská Osada	10	Žilinský kraj, Slovensko	19.186,48.856,19.322,48.99	11	0
-r2168200	Liptovská Štiavnica	10	Žilinský kraj, Slovensko	19.316,48.961,19.381,49.07	10	0
-r2168201	Liptovské Revúce	10	Žilinský kraj, Slovensko	19.079,48.875,19.244,48.969	11	0
+r2168197	Likavka	10	Žilinský kraj, Slovensko	19.268,49.081,19.343,49.139	10	6
+r2168198	Liptovská Lúžna	10	Žilinský kraj, Slovensko	19.261,48.884,19.385,48.979	10	6
+r2168199	Liptovská Osada	10	Žilinský kraj, Slovensko	19.186,48.856,19.322,48.99	11	6
+r2168200	Liptovská Štiavnica	10	Žilinský kraj, Slovensko	19.316,48.961,19.381,49.07	10	5
+r2168201	Liptovské Revúce	10	Žilinský kraj, Slovensko	19.079,48.875,19.244,48.969	11	6
 r2168202	Liptovské Sliače	10	Žilinský kraj, Slovensko	19.368,49.007,19.422,49.088	10	0
-r2168203	Liptovský Michal	10	Žilinský kraj, Slovensko	19.421,49.079,19.447,49.099	10	0
-r2168204	Lisková	10	Žilinský kraj, Slovensko	19.329,49.066,19.387,49.145	10	0
-r2168216	Liptovská Teplá	10	Žilinský kraj, Slovensko	19.39,49.094,19.448,49.146	10	0
-r2169276	Liptovská Anna	10	Žilinský kraj, Slovensko	19.432,49.132,19.48,49.176	10	0
-r2169277	Liptovská Kokava	10	Žilinský kraj, Slovensko	19.794,49.073,19.913,49.131	10	0
-r2169278	Liptovská Porúbka	10	Žilinský kraj, Slovensko	19.696,48.94,19.786,49.037	10	0
-r2169279	Liptovské Beharovce	10	Žilinský kraj, Slovensko	19.569,49.129,19.589,49.152	9	0
-r2169280	Liptovské Kľačany	10	Žilinský kraj, Slovensko	19.439,48.964,19.486,49.049	9	0
-r2169281	Liptovské Matiašovce	10	Žilinský kraj, Slovensko	19.537,49.142,19.594,49.179	9	0
-r2169282	Liptovský Ján	10	Žilinský kraj, Slovensko	19.627,48.918,19.713,49.07	12	0
-r2169283	Liptovský Ondrej	10	Žilinský kraj, Slovensko	19.693,49.09,19.722,49.13	9	0
-r2169284	Liptovský Peter	10	Žilinský kraj, Slovensko	19.712,49.045,19.761,49.072	10	0
-r2169310	Liptovský Hrádok	9	Žilinský kraj, Slovensko	19.71,49.031,19.818,49.085	12	0
-r2169312	Liptovská Sielnica	10	Žilinský kraj, Slovensko	19.424,49.099,19.551,49.178	10	0
-r2169313	Liptovský Trnovec	10	Žilinský kraj, Slovensko	19.523,49.098,19.642,49.217	10	0
-r2169318	Liptovský Mikuláš	9	Žilinský kraj, Slovensko	19.541,48.983,19.752,49.193	15	0
-r2169470	Liešno	10	Žilinský kraj, Slovensko	18.753,48.874,18.778,48.893	9	0
+r2168203	Liptovský Michal	10	Žilinský kraj, Slovensko	19.421,49.079,19.447,49.099	10	4
+r2168204	Lisková	10	Žilinský kraj, Slovensko	19.329,49.066,19.387,49.145	10	6
+r2168216	Liptovská Teplá	10	Žilinský kraj, Slovensko	19.39,49.094,19.448,49.146	10	5
+r2169276	Liptovská Anna	10	Žilinský kraj, Slovensko	19.432,49.132,19.48,49.176	10	3
+r2169277	Liptovská Kokava	10	Žilinský kraj, Slovensko	19.794,49.073,19.913,49.131	10	5
+r2169278	Liptovská Porúbka	10	Žilinský kraj, Slovensko	19.696,48.94,19.786,49.037	10	6
+r2169279	Liptovské Beharovce	10	Žilinský kraj, Slovensko	19.569,49.129,19.589,49.152	9	3
+r2169280	Liptovské Kľačany	10	Žilinský kraj, Slovensko	19.439,48.964,19.486,49.049	9	5
+r2169281	Liptovské Matiašovce	10	Žilinský kraj, Slovensko	19.537,49.142,19.594,49.179	9	4
+r2169282	Liptovský Ján	10	Žilinský kraj, Slovensko	19.627,48.918,19.713,49.07	12	5
+r2169283	Liptovský Ondrej	10	Žilinský kraj, Slovensko	19.693,49.09,19.722,49.13	9	5
+r2169284	Liptovský Peter	10	Žilinský kraj, Slovensko	19.712,49.045,19.761,49.072	10	6
+r2169310	Liptovský Hrádok	9	Žilinský kraj, Slovensko	19.71,49.031,19.818,49.085	12	7
+r2169312	Liptovská Sielnica	10	Žilinský kraj, Slovensko	19.424,49.099,19.551,49.178	10	5
+r2169313	Liptovský Trnovec	10	Žilinský kraj, Slovensko	19.523,49.098,19.642,49.217	10	5
+r2169318	Liptovský Mikuláš	9	Žilinský kraj, Slovensko	19.541,48.983,19.752,49.193	15	9
+r2169470	Liešno	10	Žilinský kraj, Slovensko	18.753,48.874,18.778,48.893	9	3
 r21694719	Liberty	11	Iowa, United States	-93.674,41.074,-93.557,41.162	8	0
 r21694742	Linn	6	Iowa, United States	-91.366,41.816,-91.24,41.86	8	0
 r21694757	Lick Creek	6	Iowa, United States	-92.41,40.813,-92.294,40.899	8	0
@@ -2916,19 +2916,19 @@ r2179190	Linda	10	Thüringen, Deutschland	11.745,50.664,11.848,50.709	9	5
 r21798666	Linchunhe	6	海南省, 中国	109.491,18.228,109.547,18.297	0	0
 r21798675	Linwang	6	海南省, 中国	109.646,18.241,109.779,18.377	0	0
 r21826256	Liuxiang	9	甘肃省, 中国	105.38,33.775,105.502,33.954	7	7
-r2183285	Lipovec	10	Žilinský kraj, Slovensko	18.886,49.122,18.956,49.169	10	0
+r2183285	Lipovec	10	Žilinský kraj, Slovensko	18.886,49.122,18.956,49.169	10	5
 r21845781	Lirang	9	重庆市, 中国	107.573,30.656,107.681,30.738	7	0
 r21860052	Lichuan Town	9	甘肃省, 中国	105.892,33.712,106.014,33.804	7	7
 r21860057	Liulin Town	9	甘肃省, 中国	106.061,33.849,106.252,34.031	7	7
-r2186305	Livina	10	Trenčiansky kraj, Slovensko	18.237,48.63,18.268,48.65	9	0
-r2186306	Livinské Opatovce	10	Trenčiansky kraj, Slovensko	18.208,48.629,18.248,48.657	9	0
+r2186305	Livina	10	Trenčiansky kraj, Slovensko	18.237,48.63,18.268,48.65	9	4
+r2186306	Livinské Opatovce	10	Trenčiansky kraj, Slovensko	18.208,48.629,18.248,48.657	9	4
 r21871953	Liangyi	9	陕西省, 中国	110.006,34.9,110.179,35.033	7	0
-r2187768	Lipník	10	Trenčiansky kraj, Slovensko	18.702,48.776,18.754,48.818	9	0
-r2187793	Liešťany	10	Trenčiansky kraj, Slovensko	18.417,48.816,18.505,48.872	9	0
+r2187768	Lipník	10	Trenčiansky kraj, Slovensko	18.702,48.776,18.754,48.818	9	5
+r2187793	Liešťany	10	Trenčiansky kraj, Slovensko	18.417,48.816,18.505,48.872	9	6
 r21894239	Liugu	9	陕西省, 中国	109.22,34.688,109.33,34.769	7	0
 r21894248	Liuqu	9	陕西省, 中国	109.209,34.752,109.303,34.898	7	0
 r21894249	Liuji	9	陕西省, 中国	109.252,34.759,109.394,34.849	7	0
-r2189528	Libichava	10	Trenčiansky kraj, Slovensko	18.159,48.66,18.193,48.682	9	0
+r2189528	Libichava	10	Trenčiansky kraj, Slovensko	18.159,48.66,18.193,48.682	9	4
 r21896645	Liangshui Town	9	甘肃省, 中国	104.708,33.279,104.898,33.488	7	9
 r21910647	Lingkou	9	陕西省, 中国	110.378,34.012,110.638,34.246	7	0
 r21918615	Liujiaping	9	甘肃省, 中国	104.706,32.687,104.905,32.821	7	6
@@ -2936,10 +2936,10 @@ r21918623	Liping Town	9	甘肃省, 中国	104.795,33.121,104.947,33.302	8	7
 r21918624	Linjiang Town	9	甘肃省, 中国	104.865,33.027,105.005,33.163	7	7
 r21918736	Liangshan	6	重庆市, 中国	107.752,30.636,107.956,30.763	7	0
 r21932850	Liangling	9	陕西省, 中国	110.046,33.498,110.154,33.697	7	0
-r2207082	Limbach	10	Bratislavský kraj, Slovensko	17.151,48.28,17.243,48.318	11	0
-r2209715	Lipovník	10	Nitriansky kraj, Slovensko	17.977,48.549,18.028,48.6	9	0
-r2218546	Lipová	10	Nitriansky kraj, Slovensko	18.116,48.096,18.215,48.135	10	0
-r2218911	Lipové	10	Nitriansky kraj, Slovensko	17.839,47.807,17.909,47.875	9	0
+r2207082	Limbach	10	Bratislavský kraj, Slovensko	17.151,48.28,17.243,48.318	11	6
+r2209715	Lipovník	10	Nitriansky kraj, Slovensko	17.977,48.549,18.028,48.6	9	5
+r2218546	Lipová	10	Nitriansky kraj, Slovensko	18.116,48.096,18.215,48.135	10	6
+r2218911	Lipové	10	Nitriansky kraj, Slovensko	17.839,47.807,17.909,47.875	9	4
 r2219739	Lichtenberg	10	Bayern, Deutschland	11.638,50.345,11.755,50.406	7	6
 r2222266	Lillooet	9	British Columbia, Canada	-122.003,50.648,-121.866,50.737	13	6
 r2251736	Linyovo	9	Новосибирская область, Россия	83.348,54.432,83.399,54.467	11	8
@@ -2948,29 +2948,29 @@ r2261101	Lindern	10	Niedersachsen, Deutschland	8.794,52.617,8.891,52.695	7	5
 r2262108	Lindau	10	Sachsen-Anhalt, Deutschland	12.031,52.016,12.171,52.076	10	0
 r2263408	Lingenau	10	Sachsen-Anhalt, Deutschland	12.165,51.723,12.231,51.766	7	0
 r226465	Lika-Senj County	3	Hrvatska	14.683,44.271,16.141,45.123	14	9
-r2265036	Lieskovec	10	Banskobystrický kraj, Slovensko	19.16,48.566,19.234,48.603	10	0
+r2265036	Lieskovec	10	Banskobystrický kraj, Slovensko	19.16,48.566,19.234,48.603	10	6
 r2265860	Linzeux	10	Hauts-de-France, France	2.183,50.328,2.225,50.357	10	4
-r2266186	Litava	10	Banskobystrický kraj, Slovensko	19.145,48.259,19.234,48.32	10	0
-r2266205	Lišov	10	Banskobystrický kraj, Slovensko	18.807,48.218,18.898,48.268	9	0
-r2273310	Lipovany	10	Banskobystrický kraj, Slovensko	19.672,48.201,19.735,48.233	9	0
+r2266186	Litava	10	Banskobystrický kraj, Slovensko	19.145,48.259,19.234,48.32	10	5
+r2266205	Lišov	10	Banskobystrický kraj, Slovensko	18.807,48.218,18.898,48.268	9	4
+r2273310	Lipovany	10	Banskobystrický kraj, Slovensko	19.672,48.201,19.735,48.233	9	4
 r2273540	Licking	6	Ohio, United States	-82.476,39.921,-82.383,40.033	8	0
-r2274796	Lipovec	10	Banskobystrický kraj, Slovensko	20.057,48.53,20.086,48.56	9	0
-r2274971	Licince	10	Banskobystrický kraj, Slovensko	20.26,48.501,20.332,48.561	9	0
-r2275156	Liptovská Teplička	10	Prešovský kraj, Slovensko	19.964,48.889,20.176,49.017	11	0
-r2276237	Litmanová	10	Prešovský kraj, Slovensko	20.592,49.354,20.657,49.418	11	0
-r2277128	Lipany	9	Prešovský kraj, Slovensko	20.935,49.142,20.997,49.183	12	0
+r2274796	Lipovec	10	Banskobystrický kraj, Slovensko	20.057,48.53,20.086,48.56	9	3
+r2274971	Licince	10	Banskobystrický kraj, Slovensko	20.26,48.501,20.332,48.561	9	5
+r2275156	Liptovská Teplička	10	Prešovský kraj, Slovensko	19.964,48.889,20.176,49.017	11	6
+r2276237	Litmanová	10	Prešovský kraj, Slovensko	20.592,49.354,20.657,49.418	11	5
+r2277128	Lipany	9	Prešovský kraj, Slovensko	20.935,49.142,20.997,49.183	12	7
 r2277601	Ližnjan	10	Istarska županija, Hrvatska	13.887,44.792,14.004,44.931	12	0
-r2277769	Lipová	10	Prešovský kraj, Slovensko	21.468,49.249,21.5,49.271	9	0
-r2277833	Livov	10	Prešovský kraj, Slovensko	21.041,49.212,21.132,49.265	10	0
+r2277769	Lipová	10	Prešovský kraj, Slovensko	21.468,49.249,21.5,49.271	9	3
+r2277833	Livov	10	Prešovský kraj, Slovensko	21.041,49.212,21.132,49.265	10	3
 r2277836	Livovská Huta	10	Prešovský kraj, Slovensko	20.993,49.214,21.056,49.261	10	0
 r2283097	Liberty	6	Ohio, United States	-82.663,40.117,-82.562,40.196	8	0
 r228345	L'Isle-de-Noé	10	Occitanie, France	0.368,43.56,0.489,43.613	11	5
 r2307282	L'Isle-sur-le-Doubs	10	Bourgogne-Franche-Comté, France	6.572,47.39,6.611,47.459	11	6
 r2314750	Live Oak	10	Texas, United States	-98.361,29.53,-98.319,29.581	11	8
-r2320221	Ličartovce	10	Prešovský kraj, Slovensko	21.197,48.868,21.26,48.905	10	0
+r2320221	Ličartovce	10	Prešovský kraj, Slovensko	21.197,48.868,21.26,48.905	10	5
 r2320248	Lipníky	10	Prešovský kraj, Slovensko	21.396,49.035,21.428,49.059	9	0
-r2320266	Lipovce	10	Prešovský kraj, Slovensko	20.884,49.039,20.985,49.094	10	0
-r2322643	Lieskovec	10	Prešovský kraj, Slovensko	21.794,48.936,21.836,48.971	9	0
+r2320266	Lipovce	10	Prešovský kraj, Slovensko	20.884,49.039,20.985,49.094	10	5
+r2322643	Lieskovec	10	Prešovský kraj, Slovensko	21.794,48.936,21.836,48.971	9	5
 r2326595	Libiąż	9	Woj Małopolskie, Polska	19.259,50.043,19.377,50.133	10	8
 r2335091	Linnainen	6	Uusimaa, Suomi / Finland	24.767,60.242,24.801,60.269	0	0
 r2337283	Lives-sur-Meuse	10	Wallonie, België / Belgique / Belgien	4.916,50.461,4.972,50.481	9	0
@@ -2981,8 +2981,8 @@ r237392	Liberty Lake	9	Washington, United States	-117.143,47.65,-117.063,47.69	1
 r2375258	Lissewege	10	Vlaanderen, België / Belgique / Belgien	3.154,51.271,3.23,51.363	12	7
 r2375337	Liuying District	9	臺南市, 臺灣	120.28,23.23,120.425,23.306	11	8
 r237645	Lind	10	Washington, United States	-118.627,46.963,-118.59,46.978	11	5
-r2381071	Lipovník	10	Košický kraj, Slovensko	20.589,48.606,20.659,48.646	9	0
-r2381999	Lieskovany	10	Košický kraj, Slovensko	20.592,48.919,20.621,48.934	9	0
+r2381071	Lipovník	10	Košický kraj, Slovensko	20.589,48.606,20.659,48.646	9	5
+r2381999	Lieskovany	10	Košický kraj, Slovensko	20.592,48.919,20.621,48.934	9	4
 r2385445	Lisnadurk Glebe South	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.299,54.12,-7.297,54.123	0	0
 r2385551	Lisnadurk Glebe North	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.29,54.121,-7.276,54.132	0	0
 r2388019	Lincoln	9	Ontario, Canada	-79.514,43.092,-79.31,43.255	14	8
@@ -3067,7 +3067,7 @@ r2689851	Ligota-Panewniki	6	Woj Śląskie, Polska	18.892,50.204,18.993,50.24	11	
 r2692016	Liangping District	8	重庆市, 中国	107.401,30.422,108.083,30.892	11	0
 r2692440	Lipsko	9	Woj Mazowieckie, Polska	21.507,51.069,21.735,51.229	10	8
 r2693093	Linguizzetta	10	Corse, France	9.444,42.154,9.559,42.272	11	6
-r2696781	Lingtai County	8	甘肃省, 中国	107.008,34.878,107.859,35.245	10	0
+r2696781	Lingtai County	8	甘肃省, 中国	107.008,34.878,107.859,35.245	10	9
 r2697239	Li County	8	甘肃省, 中国	104.62,33.595,105.561,34.534	11	11
 r2697240	Liangdang County	8	甘肃省, 中国	106.196,33.515,106.581,34.258	11	9
 r2697499	Livry-Louvercy	6	Grand Est, France	4.251,49.078,4.39,49.128	10	6
@@ -3089,10 +3089,10 @@ r2722735	Lith	10	Noord-Brabant, Nederland	5.376,51.763,5.465,51.823	12	6
 r2722736	Lithoijen	10	Noord-Brabant, Nederland	5.433,51.763,5.496,51.82	10	5
 r2724148	Lichynia	10	Woj Opolskie, Polska	18.206,50.399,18.247,50.437	9	0
 r2725320	Lieshout	10	Noord-Brabant, Nederland	5.554,51.499,5.619,51.537	12	7
-r2725393	Lincang	8	云南省, 中国	98.673,23.08,100.546,25.036	13	0
+r2725393	Lincang	8	云南省, 中国	98.673,23.08,100.546,25.036	13	12
 r2726304	Linxiang District	8	云南省, 中国	99.85,23.501,100.435,24.26	10	0
 r2728031	Liebenthal	10	Brandenburg, Deutschland	13.404,52.894,13.477,52.938	0	0
-r2729779	Lijiang City	8	云南省, 中国	99.382,25.989,101.512,27.928	15	0
+r2729779	Lijiang City	8	云南省, 中国	99.382,25.989,101.512,27.928	15	12
 r273201	Lienden	10	Gelderland, Nederland	5.483,51.918,5.587,51.972	11	7
 r2739509	Liberty	6	Ohio, United States	-84.479,39.368,-84.34,39.434	12	0
 r274144	Lignières	10	Centre-Val de Loire, France	1.155,47.844,1.239,47.887	10	5
@@ -3109,41 +3109,41 @@ r2758173	Liry	10	Grand Est, France	4.606,49.288,4.678,49.326	11	3
 r2762624	Linjiang	8	吉林省, 中国	126.552,41.523,127.829,42.064	12	10
 r2762951	Liuhe County	8	吉林省, 中国	125.286,41.88,126.575,42.578	10	10
 r2763790	Lishu County	5	吉林省, 中国	123.759,43.14,124.796,43.77	11	11
-r2764045	Liaoyuan City	8	吉林省, 中国	124.834,42.298,125.839,43.231	13	0
-r2769599	Liaozhong District	8	辽宁省, 中国	122.471,41.198,123.098,41.785	11	0
-r2769642	Liaoyang County	8	辽宁省, 中国	122.588,40.711,123.684,41.423	10	0
+r2764045	Liaoyuan City	8	吉林省, 中国	124.834,42.298,125.839,43.231	13	11
+r2769599	Liaozhong District	8	辽宁省, 中国	122.471,41.198,123.098,41.785	11	11
+r2769642	Liaoyang County	8	辽宁省, 中国	122.588,40.711,123.684,41.423	10	10
 r2769643	Liaoyang City	8	辽宁省, 中国	122.588,40.711,123.684,41.615	14	12
 r2769897	Lianshan District	8	辽宁省, 中国	120.231,40.712,121.016,41.009	10	0
-r2770974	Linghai City	8	辽宁省, 中国	120.711,40.833,121.759,41.43	11	0
+r2770974	Linghai City	8	辽宁省, 中国	120.711,40.833,121.759,41.43	11	10
 r2772600	Lichtenstein	6	Baden-Württemberg, Deutschland	9.217,48.387,9.316,48.462	13	7
-r2773816	Lingchuan County	8	广西壮族自治区, 中国	110.089,25.03,110.785,25.79	10	0
+r2773816	Lingchuan County	8	广西壮族自治区, 中国	110.089,25.03,110.785,25.79	10	9
 r2773817	Lingui District	8	广西壮族自治区, 中国	109.758,24.833,110.344,25.691	11	0
-r2773818	Lipu City	8	广西壮族自治区, 中国	110.112,24.279,110.694,24.768	11	0
-r2773978	Lingyun County	8	广西壮族自治区, 中国	106.381,24.092,106.922,24.623	10	0
-r2774461	Liucheng County	8	广西壮族自治区, 中国	108.833,24.428,109.606,24.835	11	0
+r2773818	Lipu City	8	广西壮族自治区, 中国	110.112,24.279,110.694,24.768	11	9
+r2773978	Lingyun County	8	广西壮族自治区, 中国	106.381,24.092,106.922,24.623	10	9
+r2774461	Liucheng County	8	广西壮族自治区, 中国	108.833,24.428,109.606,24.835	11	9
 r2774463	Liujiang District	8	广西壮族自治区, 中国	108.912,23.908,109.545,24.413	11	0
-r2774469	Liuzhou City	8	广西壮族自治区, 中国	108.584,23.908,110.173,26.051	14	0
+r2774469	Liuzhou City	8	广西壮族自治区, 中国	108.584,23.908,110.173,26.051	14	13
 r2775764	Liangqing District	8	广西壮族自治区, 中国	108.128,22.207,108.566,22.786	10	0
-r2776293	Lingshan County	8	广西壮族自治区, 中国	108.688,21.844,109.572,22.654	11	0
-r2777840	Liping	8	贵州省, 中国	108.618,25.721,109.51,26.51	11	0
+r2776293	Lingshan County	8	广西壮族自治区, 中国	108.688,21.844,109.572,22.654	11	10
+r2777840	Liping	8	贵州省, 中国	108.618,25.721,109.51,26.51	11	10
 r2778385	Lippersdorf-Erdmannsdorf	10	Thüringen, Deutschland	11.759,50.815,11.818,50.845	10	5
-r2780187	Liuzhi Special District	8	贵州省, 中国	105.122,25.982,105.719,26.536	11	0
-r2780191	Liupanshui	8	贵州省, 中国	104.307,25.332,105.719,26.923	13	0
+r2780187	Liuzhi Special District	8	贵州省, 中国	105.122,25.982,105.719,26.536	11	10
+r2780191	Liupanshui	8	贵州省, 中国	104.307,25.332,105.719,26.923	13	12
 r2784615	Lingao County	8	海南省, 中国	109.495,19.575,109.893,20.019	12	11
 r2784616	Lingshui Li Autonomous County	8	海南省, 中国	109.749,18.349,110.21,18.805	12	11
 r2785528	Litang County	8	四川省, 中国	99.547,28.946,100.931,30.707	13	9
 r2785750	Liangshan	4	四川省, 中国	100.061,26.048,103.875,29.305	14	0
 r2787603	Lizhou District	8	四川省, 中国	105.373,32.284,106.172,32.678	11	0
-r2787848	Linshui County	8	四川省, 中国	106.692,30.018,107.3,30.538	11	0
+r2787848	Linshui County	8	四川省, 中国	106.692,30.018,107.3,30.538	11	10
 r2789093	Linda b. Weida	10	Thüringen, Deutschland	12.146,50.795,12.217,50.821	10	0
 r278949	Lisle	10	Centre-Val de Loire, France	1.089,47.849,1.127,47.891	10	4
 r2792897	Lichtenwald	6	Baden-Württemberg, Deutschland	9.464,48.724,9.511,48.774	12	0
 r2794058	Lidzbark Warmiński	9	Woj Warmińsko-Mazurskie, Polska	20.527,54.11,20.608,54.151	14	8
-r2801712	Linyi	8	山东省, 中国	117.411,34.379,119.195,36.206	15	0
+r2801712	Linyi	8	山东省, 中国	117.411,34.379,119.195,36.206	15	12
 r2804441	Lindenkreuz	10	Thüringen, Deutschland	11.89,50.827,11.951,50.863	9	5
 r2809659	Lichans-Sunhar	6	Nouvelle-Aquitaine, France	-0.899,43.082,-0.864,43.104	11	3
 r2811317	Lisiniec	6	Woj Śląskie, Polska	19.023,50.799,19.086,50.83	8	0
-r2813438	Linshu County	8	山东省, 中国	118.433,34.68,118.866,35.1	10	0
+r2813438	Linshu County	8	山东省, 中国	118.433,34.68,118.866,35.1	10	10
 r281346	Lisieux	9	Normandie, France	0.204,49.123,0.281,49.172	15	8
 r2814058	Limendous	10	Nouvelle-Aquitaine, France	-0.205,43.261,-0.16,43.296	10	5
 r2815157	Liska	10	Splitsko-dalmatinska županija, Hrvatska	16.638,43.561,16.67,43.592	8	3
@@ -3176,7 +3176,7 @@ r289194	Lincoln County	4	Wyoming, United States	-111.047,41.577,-110.046,43.316	
 r2896985	Lipiany	9	Woj Zachodniopomorskie, Polska	14.873,52.97,15.067,53.099	9	7
 r2897141	Lisbon	3	Portugal	-9.501,38.673,-8.782,39.318	14	12
 r2901080	Limoise	10	Auvergne-Rhône-Alpes, France	3.03,46.662,3.079,46.713	10	4
-r2906151	Libertador San Martín	10	Entre Ríos, Argentina	-60.539,-32.139,-60.415,-32.038	11	0
+r2906151	Libertador San Martín	10	Entre Ríos, Argentina	-60.539,-32.139,-60.415,-32.038	11	7
 r2908098	Ligota Turawska	10	Woj Opolskie, Polska	18.104,50.76,18.212,50.813	9	5
 r2914970	Lisakovsk	8	Қостанай облысы, Қазақстан	62.338,52.493,62.648,52.607	13	0
 r2915738	Lisbourg	10	Hauts-de-France, France	2.192,50.483,2.262,50.536	12	5
@@ -3200,25 +3200,25 @@ r2957900	Liski	10	Woj Lubelskie, Polska	23.921,50.9,23.99,50.938	8	0
 r2958850	Littlehampton	9	England, United Kingdom	-0.576,50.798,-0.514,50.831	14	0
 r2963005	Lironville	10	Grand Est, France	5.88,48.852,5.941,48.883	10	4
 r2963141	Limey-Remenauville	10	Grand Est, France	5.871,48.861,5.941,48.926	10	4
-r2963907	Licheng County	8	山西省, 中国	113.168,36.396,113.588,36.879	10	0
+r2963907	Licheng County	8	山西省, 中国	113.168,36.396,113.588,36.879	10	9
 r2964658	Lipnik	10	Woj Świętokrzyskie, Polska	21.382,50.68,21.588,50.79	10	7
 r2965116	Lipienica	10	Woj Dolnoslaskie, Polska	16.014,50.702,16.067,50.734	9	4
 r296735	Lindóia do Sul	10	Santa Catarina, Brasil	-52.127,-27.144,-51.992,-26.941	10	7
-r2967709	Liuba County	8	陕西省, 中国	106.639,33.284,107.337,33.879	10	0
-r2972713	Liling	8	湖南省, 中国	113.165,27.378,113.761,27.968	12	0
+r2967709	Liuba County	8	陕西省, 中国	106.639,33.284,107.337,33.879	10	8
+r2972713	Liling	8	湖南省, 中国	113.165,27.378,113.761,27.968	12	11
 r297504	Lidianópolis	10	Paraná, Brasil	-51.712,-24.151,-51.546,-23.993	10	7
 r297800	Lindoeste	10	Paraná, Brasil	-53.664,-25.352,-53.421,-25.143	10	7
-r2978852	Lishu District	8	黑龙江省, 中国	130.56,44.963,130.897,45.208	9	0
+r2978852	Lishu District	8	黑龙江省, 中国	130.56,44.963,130.897,45.208	9	9
 r297898	Lindóia	10	São Paulo, Brasil	-46.712,-22.554,-46.598,-22.472	11	7
 r297919	Limeira	8	São Paulo, Brasil	-47.512,-22.738,-47.211,-22.446	14	10
 r2982177	Lisle-en-Barrois	10	Grand Est, France	5.009,48.887,5.155,48.955	10	2
 r2983449	Lisberg (VGem)	6	Bayern, Deutschland	10.685,49.868,10.759,49.925	8	0
-r2984072	Lichuan City	8	湖北省, 中国	108.362,29.711,109.307,30.658	12	0
+r2984072	Lichuan City	8	湖北省, 中国	108.362,29.711,109.307,30.658	12	10
 r2984271	Lippajärvi	6	Uusimaa, Suomi / Finland	24.691,60.222,24.731,60.24	0	0
 r298486	Lins	9	São Paulo, Brasil	-49.869,-21.805,-49.517,-21.489	13	9
 r2985137	Lichtenberg-Weißenborn	6	Sachsen, Deutschland	13.324,50.804,13.473,50.896	7	0
 r2985753	Lidzbark Warmiński	10	Woj Warmińsko-Mazurskie, Polska	20.305,53.998,20.71,54.229	10	7
-r2992280	Lingbao City	8	河南省, 中国	110.355,34.12,111.192,34.734	12	0
+r2992280	Lingbao City	8	河南省, 中国	110.355,34.12,111.192,34.734	12	10
 r2992884	Lignières-sur-Aire	10	Grand Est, France	5.355,48.799,5.426,48.826	9	3
 r2992986	Lisle	10	Nouvelle-Aquitaine, France	0.527,45.24,0.587,45.302	11	5
 r2996246	Linchmere	6	England, United Kingdom	-0.797,51.044,-0.726,51.086	9	0
@@ -3233,19 +3233,19 @@ r301482	Liguria	3	Italia	7.495,43.776,10.072,44.676	17	12
 r3018141	Lindebeuf	10	Normandie, France	0.867,49.702,0.931,49.721	10	5
 r3019504	Lintot-les-Bois	10	Normandie, France	1.055,49.789,1.086,49.811	9	4
 r302543	Limoeiro do Norte	9	Ceará, Brasil	-38.267,-5.297,-37.782,-4.959	12	9
-r3028618	Linwei District	8	陕西省, 中国	109.382,34.238,109.765,34.795	10	0
+r3028618	Linwei District	8	陕西省, 中国	109.382,34.238,109.765,34.795	10	11
 r303201	Lignorelles	10	Bourgogne-Franche-Comté, France	3.704,47.834,3.755,47.891	10	4
 r303233	Ligny-le-Châtel	10	Bourgogne-Franche-Comté, France	3.716,47.879,3.802,47.966	11	6
 r303588	Limoeiro	9	Pernambuco, Brasil	-35.529,-7.961,-35.353,-7.714	12	9
 r303767	Limoeiro de Anadia	8	Alagoas, Brasil	-36.584,-9.839,-36.343,-9.652	11	8
-r3048913	Linyou County	8	陕西省, 中国	107.323,34.556,108.032,34.976	10	0
+r3048913	Linyou County	8	陕西省, 中国	107.323,34.556,108.032,34.976	10	8
 r3049306	Limerick	9	Pennsylvania, United States	-75.593,40.185,-75.471,40.281	11	8
 r305520	Litchfield	10	New Hampshire, United States	-71.486,42.797,-71.422,42.905	11	7
 r3059605	Livadiya	9	Автономна Республіка Крим, Україна	34.134,44.463,34.157,44.483	13	6
 r3068470	Lingxiao Village	6	臺北市, 臺灣	121.506,25.024,121.509,25.027	3	0
 r3068485	Liuxiang Village	6	臺北市, 臺灣	121.484,25.035,121.497,25.042	7	0
 r3068713	Linxing Village	6	臺北市, 臺灣	121.521,25.014,121.529,25.021	3	0
-r3070606	Lianyuan	8	湖南省, 中国	111.555,27.451,112.032,28.035	11	0
+r3070606	Lianyuan	8	湖南省, 中国	111.555,27.451,112.032,28.035	11	10
 r3081331	Liberty	6	Ohio, United States	-83.794,40.243,-83.737,40.333	8	0
 r3082687	Liming Village	6	臺北市, 臺灣	121.513,25.039,121.521,25.049	9	0
 r3084885	Liushanhu	9	湖北省, 中国	113.626,29.802,113.709,29.868	7	0
@@ -3256,14 +3256,14 @@ r3094533	Lipki Wielkie	10	Woj Lubuskie, Polska	15.467,52.694,15.606,52.753	10	0
 r3108048	Lipki Małe	10	Woj Lubuskie, Polska	15.501,52.744,15.585,52.77	8	0
 r3116237	Lisne	10	Кіровоградська область, Україна	32.065,48.638,32.079,48.647	7	4
 r311859	Lipburg	10	Baden-Württemberg, Deutschland	7.646,47.771,7.696,47.794	3	0
-r3123966	Linwu County	8	湖南省, 中国	112.339,25.127,112.781,25.588	10	0
-r3124216	Liannan Yao Autonomous County	8	广东省, 中国	112.05,24.305,112.484,24.934	11	0
-r3124217	Lianshan Zhuang and Yao Autonomous County	8	广东省, 中国	111.922,24.188,112.265,24.852	11	0
-r3124218	Lianzhou	8	广东省, 中国	112.114,24.615,112.781,25.194	12	0
+r3123966	Linwu County	8	湖南省, 中国	112.339,25.127,112.781,25.588	10	10
+r3124216	Liannan Yao Autonomous County	8	广东省, 中国	112.05,24.305,112.484,24.934	11	9
+r3124217	Lianshan Zhuang and Yao Autonomous County	8	广东省, 中国	111.922,24.188,112.265,24.852	11	8
+r3124218	Lianzhou	8	广东省, 中国	112.114,24.615,112.781,25.194	12	10
 r3134925	Lipetsk	8	Липецкая область, Россия	39.38,52.491,39.812,52.715	16	11
 r3138584	Linton	10	Victoria, Australia	143.503,-37.745,143.602,-37.635	10	5
 r3143513	Lismore	9	Victoria, Australia	143.255,-38.074,143.452,-37.842	10	5
-r3144718	Liancheng County	8	福建省, 中国	116.538,25.237,117.168,25.934	11	0
+r3144718	Liancheng County	8	福建省, 中国	116.538,25.237,117.168,25.934	11	9
 r314591	Lima Duarte	9	Minas Gerais, Brasil	-44.102,-21.964,-43.63,-21.635	12	8
 r314611	Limeira do Oeste	10	Minas Gerais, Brasil	-50.876,-19.631,-50.455,-19.211	10	7
 r314647	Liberdade	10	Minas Gerais, Brasil	-44.438,-22.156,-44.227,-21.861	11	7
@@ -3279,8 +3279,8 @@ r3157117	Litchfield	6	New York, United States	-75.216,42.93,-75.076,43.023	10	6
 r3157118	Little Falls	6	New York, United States	-74.929,42.954,-74.854,43.081	10	6
 r3157133	Little Falls	9	New York, United States	-74.885,43.025,-74.831,43.064	12	7
 r3158903	Lindach	10	Baden-Württemberg, Deutschland	9.001,49.415,9.026,49.426	8	0
-r3161357	Li County	8	湖南省, 中国	111.214,29.421,112.071,29.957	11	0
-r3161358	Linli County	8	湖南省, 中国	111.422,29.261,111.838,29.77	11	0
+r3161357	Li County	8	湖南省, 中国	111.214,29.421,112.071,29.957	11	10
+r3161358	Linli County	8	湖南省, 中国	111.422,29.261,111.838,29.77	11	10
 r3161362	Livingston	10	New York, United States	-73.864,42.045,-73.72,42.203	11	7
 r3162108	Lingzhong Village	6	高雄市, 臺灣	120.29,22.614,120.296,22.617	0	0
 r3162109	Lingsheng Village	6	高雄市, 臺灣	120.291,22.615,120.297,22.618	0	0
@@ -3318,61 +3318,61 @@ r3173488	Lianghe Village	6	高雄市, 臺灣	120.306,22.602,120.314,22.61	0	0
 r3179131	Little Baddow	10	England, United Kingdom	0.521,51.722,0.595,51.756	11	6
 r318122	L'Île-d'Olonne	10	Pays de la Loire, France	-1.816,46.546,-1.737,46.594	11	6
 r3181813	Little Waltham	10	England, United Kingdom	0.461,51.772,0.526,51.82	9	6
-r3182599	Lichuan County	8	江西省, 中国	116.702,26.982,117.166,27.57	11	0
+r3182599	Lichuan County	8	江西省, 中国	116.702,26.982,117.166,27.57	11	10
 r3182600	Linchuan District	8	江西省, 中国	116.057,27.507,116.653,28.258	12	0
 r3183290	Libertador General San Martín Department	4	Misiones, Argentina	-55.208,-27.107,-54.66,-26.65	10	0
 r3189476	Liguan	9	山东省, 中国	118.336,35.247,118.474,35.346	8	0
-r3189980	Lianhua County	8	江西省, 中国	113.768,26.962,114.153,27.466	11	0
+r3189980	Lianhua County	8	江西省, 中国	113.768,26.962,114.153,27.466	11	9
 r3190445	Lianxi District	8	江西省, 中国	115.87,29.521,116.225,29.767	11	0
 r3190459	Little Laver	10	England, United Kingdom	0.221,51.752,0.25,51.776	8	4
-r3200778	Liuyang	8	湖南省, 中国	113.172,27.851,114.256,28.568	13	0
+r3200778	Liuyang	8	湖南省, 中国	113.172,27.851,114.256,28.568	13	10
 r3205330	Liffol-le-Petit	10	Grand Est, France	5.5,48.254,5.589,48.325	10	5
 r3218277	Liangyuan District	8	河南省, 中国	115.39,34.318,115.802,34.638	10	0
 r3220591	Likouala	3	Congo	16.448,-0.75,18.644,3.708	11	9
-r3221010	Liquan County	8	陕西省, 中国	108.294,34.347,108.696,34.835	11	0
+r3221010	Liquan County	8	陕西省, 中国	108.294,34.347,108.696,34.835	11	9
 r3221181	Lin'an District	8	浙江省, 中国	118.841,29.936,119.864,30.447	13	11
 r3221184	Linping District	8	浙江省, 中国	120.11,30.317,120.341,30.524	12	12
 r3223056	Limón Province	3	Costa Rica	-83.948,9.075,-82.551,10.944	14	0
-r3224219	Linyi County	8	山西省, 中国	110.337,34.981,110.917,35.318	11	0
+r3224219	Linyi County	8	山西省, 中国	110.337,34.981,110.917,35.318	11	10
 r3224355	Lingang	9	江西省, 中国	117.238,28.983,117.428,29.107	7	0
 r3224427	Lilin	9	江西省, 中国	117.08,28.744,117.235,28.935	7	0
 r3226093	Lianhu District	8	陕西省, 中国	108.849,34.241,108.949,34.294	11	0
 r3226094	Lintong District	8	陕西省, 中国	109.093,34.272,109.461,34.659	13	0
 r3226102	Liorac-sur-Louyre	10	Nouvelle-Aquitaine, France	0.613,44.864,0.668,44.928	10	4
-r3230502	Lingqiu County	8	山西省, 中国	113.885,39.047,114.563,39.652	11	0
-r3231854	Lingbi County	8	安徽省, 中国	117.281,33.324,117.755,34.063	11	0
-r3231907	Lieshan District	8	安徽省, 中国	116.565,33.476,116.995,33.973	10	0
-r3236755	Lingchuan County	8	山西省, 中国	113.035,35.426,113.62,35.898	10	0
-r3241966	Lianping County	8	广东省, 中国	114.236,24.098,114.932,24.593	11	0
+r3230502	Lingqiu County	8	山西省, 中国	113.885,39.047,114.563,39.652	11	9
+r3231854	Lingbi County	8	安徽省, 中国	117.281,33.324,117.755,34.063	11	10
+r3231907	Lieshan District	8	安徽省, 中国	116.565,33.476,116.995,33.973	10	10
+r3236755	Lingchuan County	8	山西省, 中国	113.035,35.426,113.62,35.898	10	9
+r3241966	Lianping County	8	广东省, 中国	114.236,24.098,114.932,24.593	11	9
 r324307	Limburg an der Lahn	9	Hessen, Deutschland	7.984,50.357,8.157,50.446	15	9
-r3245947	Lixin County	8	安徽省, 中国	115.817,32.856,116.445,33.379	11	0
-r3245998	Linquan County	8	安徽省, 中国	114.876,32.58,115.518,33.156	11	0
+r3245947	Lixin County	8	安徽省, 中国	115.817,32.856,116.445,33.379	11	10
+r3245998	Linquan County	8	安徽省, 中国	114.876,32.58,115.518,33.156	11	11
 r3247244	Limbach-Oberfrohna	9	Sachsen, Deutschland	12.636,50.821,12.806,50.924	7	8
 r3255205	Limeyrat	10	Nouvelle-Aquitaine, France	0.939,45.138,1.011,45.194	10	5
 r3256328	Little Horkesley	10	England, United Kingdom	0.827,51.93,0.866,51.966	8	4
 r3259898	Linay	10	Grand Est, France	5.204,49.603,5.257,49.632	10	4
 r3263327	Liberty	9	New York, United States	-74.886,41.734,-74.682,41.897	12	8
 r3263730	Limassol	8	Limassol, Κύπρος - Kıbrıs	32.986,34.643,33.071,34.74	9	10
-r3263818	Lin County	8	山西省, 中国	110.495,37.604,111.301,38.235	11	0
+r3263818	Lin County	8	山西省, 中国	110.495,37.604,111.301,38.235	11	10
 r3263819	Lishi District	8	山西省, 中国	110.939,37.343,111.6,37.736	11	0
-r3263820	Liulin County	8	山西省, 中国	110.625,37.146,111.098,37.633	11	0
+r3263820	Liulin County	8	山西省, 中国	110.625,37.146,111.098,37.633	11	10
 r3263969	Lianjiang County	8	福建省, 中国	119.265,25.958,120.722,26.456	13	11
 r3264079	Lichtenbrunn	10	Thüringen, Deutschland	11.595,50.406,11.665,50.435	7	0
 r3266738	Lisandro Olmos	9	Buenos Aires, Argentina	-58.067,-35.115,-57.912,-34.962	10	8
 r3276845	Licheng District	8	福建省, 中国	118.971,25.291,119.25,25.563	10	0
 r3280591	Liart	10	Grand Est, France	4.317,49.735,4.368,49.786	11	5
-r3286003	Linfen City	8	山西省, 中国	110.369,35.386,112.568,36.943	14	0
+r3286003	Linfen City	8	山西省, 中国	110.369,35.386,112.568,36.943	14	13
 r3286564	Lindenhof	6	Baden-Württemberg, Deutschland	8.456,49.458,8.484,49.482	10	0
-r3286951	Liangshan County	8	山东省, 中国	115.865,35.612,116.359,35.982	12	0
+r3286951	Liangshan County	8	山东省, 中国	115.865,35.612,116.359,35.982	12	10
 r3287617	Liwan District	8	广东省, 中国	113.172,23.044,113.272,23.16	13	0
 r3289203	Liandu District	8	浙江省, 中国	119.551,28.111,120.11,28.733	11	0
-r3289209	Lishui	8	浙江省, 中国	118.69,27.42,120.432,28.953	14	0
-r3290458	Lingshou County	8	河北省, 中国	113.824,38.243,114.479,38.758	11	0
-r3290702	Linxi County	8	河北省, 中国	115.297,36.754,115.763,36.944	10	0
+r3289209	Lishui	8	浙江省, 中国	118.69,27.42,120.432,28.953	14	12
+r3290458	Lingshou County	8	河北省, 中国	113.824,38.243,114.479,38.758	11	9
+r3290702	Linxi County	8	河北省, 中国	115.297,36.754,115.763,36.944	10	9
 r3297764	Liyuan Village	6	臺北市, 臺灣	121.549,25.012,121.557,25.02	3	0
 r3297765	Lixiao Village	6	臺北市, 臺灣	121.552,25.012,121.558,25.022	7	0
 r3297766	Lihe Village	6	臺北市, 臺灣	121.557,25.007,121.566,25.021	8	0
-r3298439	Lingshi County	8	山西省, 中国	111.402,36.643,112.004,37.002	11	0
+r3298439	Lingshi County	8	山西省, 中国	111.402,36.643,112.004,37.002	11	10
 r3300755	Liebengrün	10	Thüringen, Deutschland	11.608,50.549,11.665,50.584	8	0
 r3300756	Liebschütz	10	Thüringen, Deutschland	11.616,50.562,11.674,50.605	8	0
 r3301488	Little Maplestead	10	England, United Kingdom	0.632,51.958,0.679,51.985	10	4
@@ -3387,7 +3387,7 @@ r3307201	Lingwu City	8	宁夏回族自治区, 中国	106.204,37.641,106.878,38.3
 r3313428	Liblar	9	Nordrhein-Westfalen, Deutschland	6.791,50.797,6.845,50.859	11	8
 r3313991	Lipna Wola	10	Woj Małopolskie, Polska	20.008,50.253,20.041,50.268	8	4
 r3317076	Libertów	10	Woj Małopolskie, Polska	19.878,49.965,19.92,49.982	11	6
-r3320347	Lianyungang	8	江苏省, 中国	118.396,33.985,119.915,35.142	14	0
+r3320347	Lianyungang	8	江苏省, 中国	118.396,33.985,119.915,35.142	14	13
 r3321735	Libertador de Caracas Municipality	4	Distrito Capital, Venezuela	-67.163,10.382,-66.861,10.568	13	12
 r3324579	Libertad Municipality	4	Táchira, Venezuela	-72.407,7.693,-72.263,7.905	9	9
 r3324664	Livet-sur-Authou	10	Normandie, France	0.631,49.221,0.68,49.238	10	4
@@ -3430,7 +3430,7 @@ r3379929	Linjia Village	6	高雄市, 臺灣	120.371,22.509,120.385,22.528	0	0
 r3379942	Linnei Village	6	高雄市, 臺灣	120.384,22.526,120.413,22.538	0	0
 r3379972	Linyuan Village	6	高雄市, 臺灣	120.392,22.504,120.402,22.518	0	0
 r3380799	Lipiny	10	Woj Mazowieckie, Polska	21.393,51.379,21.448,51.398	7	0
-r3383301	Lincheng County	8	河北省, 中国	114.062,37.347,114.626,37.583	11	0
+r3383301	Lincheng County	8	河北省, 中国	114.062,37.347,114.626,37.583	11	9
 r3389822	Lieferinge	10	Vlaanderen, België / Belgique / Belgien	4.042,50.784,4.062,50.801	8	5
 r3389969	Liuqiu Village	6	高雄市, 臺灣	120.407,22.603,120.442,22.621	0	0
 r3392643	Lilin Village	6	臺中市, 臺灣	120.701,24.223,120.715,24.237	8	0
@@ -3470,7 +3470,7 @@ r3460933	Liberchies	10	Wallonie, België / Belgique / Belgien	4.402,50.497,4.453
 r346337	Linyola	10	Catalunya, España	0.857,41.678,0.927,41.741	12	6
 r3464000	Ligota	10	Woj Śląskie, Polska	18.916,49.865,18.986,49.911	10	7
 r3468498	Linzi District	8	山东省, 中国	118.125,36.631,118.491,37.006	12	0
-r3468765	Linqu County	8	山东省, 中国	118.23,36.066,118.822,36.623	11	0
+r3468765	Linqu County	8	山东省, 中国	118.23,36.066,118.822,36.623	11	10
 r3469275	Lisky	10	Кіровоградська область, Україна	31.218,48.528,31.235,48.545	7	4
 r34699	Lieboch	10	Steiermark, Österreich	15.298,46.953,15.37,47	11	7
 r347264	Líjar	10	Andalucía, España	-2.271,37.262,-2.189,37.321	11	5
@@ -3478,13 +3478,13 @@ r347293	Lizoain-Arriasgoiti / Lizoainibar-Arriasgoiti	6	Navarra / Nafarroa, Espa
 r347294	Liédena	10	Navarra / Nafarroa, España	-1.311,42.594,-1.219,42.633	11	5
 r3473867	Liebstedt	10	Thüringen, Deutschland	11.393,51.027,11.441,51.066	9	0
 r347723	Linares de la Sierra	10	Andalucía, España	-6.641,37.813,-6.578,37.894	11	4
-r3478414	Linhai	8	浙江省, 中国	120.823,28.609,122.45,29.068	13	0
+r3478414	Linhai	8	浙江省, 中国	120.823,28.609,122.45,29.068	13	10
 r3484402	Libertad	9	Western Visayas, Philippines	121.705,11.62,122.017,11.853	10	8
-r3485816	Liaocheng	8	山东省, 中国	115.266,35.773,116.544,37.031	13	0
+r3485816	Liaocheng	8	山东省, 中国	115.266,35.773,116.544,37.031	13	12
 r3490528	Lighthorne	10	England, United Kingdom	-1.542,52.184,-1.492,52.22	9	0
 r3490556	Little Compton	10	England, United Kingdom	-1.666,51.955,-1.592,51.991	10	0
 r3490564	Little Lawford CP	11	England, United Kingdom	-1.327,52.381,-1.293,52.398	9	0
-r3492115	Lianshui County	8	江苏省, 中国	118.995,33.629,119.641,34.096	11	0
+r3492115	Lianshui County	8	江苏省, 中国	118.995,33.629,119.641,34.096	11	10
 r3492573	Little Wolford	10	England, United Kingdom	-1.627,51.998,-1.594,52.032	8	0
 r349547	Limpopo	3	South Africa	26.408,-25.423,31.884,-22.125	15	0
 r3497128	Lira	4	Northern Region, Uganda	32.786,2.011,33.152,2.653	10	0
@@ -3579,7 +3579,7 @@ r3557977	Lisne	10	Харківська область, Україна	35.27,50.0
 r3558331	Lisna Stinka	10	Харківська область, Україна	37.62,49.475,37.644,49.486	9	5
 r3558746	Lisingle	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.736,54.508,-7.721,54.513	0	0
 r3560059	Lisne	10	Харківська область, Україна	36.265,50.102,36.283,50.124	10	5
-r3560112	Li County	8	河北省, 中国	115.468,38.339,115.844,38.669	11	0
+r3560112	Li County	8	河北省, 中国	115.468,38.339,115.844,38.669	11	9
 r3565343	Lignameeltoge	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.741,54.452,-7.722,54.461	0	0
 r3566969	Lipnik	10	Woj Małopolskie, Polska	20.031,49.768,20.104,49.818	9	0
 r3569082	Liscreevin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.689,54.462,-7.673,54.471	0	0
@@ -4033,13 +4033,13 @@ r442425	Liptál	10	Zlínský kraj, Česko	17.872,49.267,17.96,49.333	10	6
 r442426	Lidečko	10	Zlínský kraj, Česko	18.015,49.187,18.085,49.24	10	6
 r442455	Liberec Region	3	Česko	14.343,50.472,15.633,51.023	14	11
 r442502	Lipovec	10	Jihomoravský kraj, Česko	16.769,49.371,16.839,49.406	10	6
-r4425368	Libo	8	贵州省, 中国	107.616,25.119,108.302,25.64	12	0
+r4425368	Libo	8	贵州省, 中国	107.616,25.119,108.302,25.64	12	9
 r442563	Lipník	5	Kraj Vysočina, Česko	15.928,49.129,15.973,49.154	9	5
 r442594	Líšná	10	Kraj Vysočina, Česko	16.107,49.62,16.159,49.652	9	3
 r44303	Linarolo	10	Lombardia, Italia	9.222,45.126,9.289,45.17	11	6
 r4431142	Lisnagaver	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.521,54.946,-6.495,54.965	0	0
 r443128	Linz am Rhein	9	Rheinland-Pfalz, Deutschland	7.248,50.53,7.396,50.631	10	7
-r4433331	Linzhou City	8	河南省, 中国	113.628,35.673,114.079,36.367	12	0
+r4433331	Linzhou City	8	河南省, 中国	113.628,35.673,114.079,36.367	12	10
 r4433850	Lisconnan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.514,55.117,-6.488,55.134	0	0
 r4436005	Linin	10	Woj Mazowieckie, Polska	21.157,51.925,21.207,51.951	9	5
 r4437675	Lisnagunogue Lower	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.475,55.201,-6.453,55.229	0	0
@@ -4073,7 +4073,7 @@ r4475584	Litynia	10	Львівська область, Україна	23.662,49.
 r448085	Lincoln County	4	Georgia, United States	-82.646,33.637,-82.218,33.985	12	0
 r4481579	Lisglass	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.936,54.729,-5.916,54.739	0	0
 r4483340	Little Ballymena	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.978,54.729,-5.924,54.752	0	0
-r4483939	Linxiang	8	湖南省, 中国	113.302,29.199,113.75,29.849	11	0
+r4483939	Linxiang	8	湖南省, 中国	113.302,29.199,113.75,29.849	11	10
 r4486634	Lindow	10	Brandenburg, Deutschland	12.876,51.999,12.93,52.035	7	4
 r44868	Limbadi	10	Calabria, Italia	15.949,38.518,16.013,38.599	12	7
 r4492229	Linow	10	Brandenburg, Deutschland	12.782,53.082,12.885,53.134	9	0
@@ -4120,7 +4120,7 @@ r4560856	Liscorran	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.3
 r4561839	Lisnoe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.042,54.478,-6.027,54.488	0	0
 r4561932	Little Cornard	10	England, United Kingdom	0.738,51.995,0.793,52.021	9	0
 r4563635	Litong District	8	宁夏回族自治区, 中国	106.05,37.295,106.696,38.074	10	11
-r4567430	Linying County	8	河南省, 中国	113.715,33.717,114.155,33.986	11	0
+r4567430	Linying County	8	河南省, 中国	113.715,33.717,114.155,33.986	11	10
 r4568278	Lind	11	Östergötlands län, Sverige	15.384,58.429,15.392,58.435	0	0
 r4568738	Ließen	11	Brandenburg, Deutschland	13.307,51.987,13.357,52.01	8	3
 r4570627	Lisbane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.537,54.439,-5.519,54.455	0	0
@@ -4130,7 +4130,7 @@ r4574311	Lianyun District	8	江苏省, 中国	119.149,34.469,119.93,35.147	10	0
 r4579441	Liubytove	10	Сумська область, Україна	33.228,51.37,33.262,51.392	8	4
 r4580662	Lisdoo	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.57,54.493,-7.548,54.502	0	0
 r4581582	Lismore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.598,54.299,-5.57,54.311	0	0
-r4582413	Lianjiang	8	广东省, 中国	109.739,21.405,110.509,21.958	12	0
+r4582413	Lianjiang	8	广东省, 中国	109.739,21.405,110.509,21.958	12	10
 r4585261	Lipnica Mała	10	Woj Małopolskie, Polska	19.565,49.474,19.666,49.568	10	0
 r4586930	Liubei District	8	广西壮族自治区, 中国	109.271,24.321,109.508,24.585	10	0
 r4586931	Liunan District	8	广西壮族自治区, 中国	108.999,24.246,109.417,24.514	10	0
@@ -4321,7 +4321,7 @@ r5310278	Lisnafin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.39
 r53142	Limburg	4	Vlaanderen, België / Belgique / Belgien	4.98,50.695,5.911,51.3	15	0
 r531554	Lierville	10	Hauts-de-France, France	1.867,49.174,1.917,49.217	11	4
 r5316622	Little Brickhill	10	England, United Kingdom	-0.702,51.969,-0.646,51.995	10	0
-r5319081	Lipsi	10	Νοτίου Αιγαίου, Ελλάς	26.696,37.222,26.815,37.344	14	0
+r5319081	Lipsi	10	Νοτίου Αιγαίου, Ελλάς	26.696,37.222,26.815,37.344	14	5
 r5320683	Lisnamallard	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.306,54.601,-7.288,54.609	0	0
 r5320688	Lisanelly	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.317,54.606,-7.289,54.618	0	0
 r5321264	Lisnagat	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.548,54.267,-6.518,54.281	0	0
@@ -4439,15 +4439,15 @@ r5655558	Licang District	8	山东省, 中国	120.331,36.134,120.511,36.238	11	0
 r5657880	Liaonan	9	江西省, 中国	115.957,29.265,116.067,29.371	7	0
 r5665550	Liaobu Town	9	广东省, 中国	113.796,22.948,113.918,23.045	10	0
 r5672134	Liangxi District	8	江苏省, 中国	120.236,31.515,120.347,31.633	11	0
-r5674429	Linzhang County	8	河北省, 中国	114.339,36.119,114.77,36.408	12	0
+r5674429	Linzhang County	8	河北省, 中国	114.339,36.119,114.77,36.408	12	10
 r5674886	Lianchi District	5	河北省, 中国	115.374,38.783,115.598,38.956	10	0
-r5675853	Linqing City	8	山东省, 中国	115.436,36.64,116.061,36.921	12	0
+r5675853	Linqing City	8	山东省, 中国	115.436,36.64,116.061,36.921	12	11
 r5676876	Licheng District	8	山东省, 中国	116.925,36.33,117.377,36.898	11	0
 r5676877	Lixia District	8	山东省, 中国	117.006,36.589,117.174,36.71	11	0
-r5678411	Lijin County	8	山东省, 中国	118.106,37.362,118.793,38.361	10	0
+r5678411	Lijin County	8	山东省, 中国	118.106,37.362,118.793,38.361	10	9
 r5679927	Lingcheng District	8	山东省, 中国	116.386,37.204,116.944,37.618	10	0
-r5679928	Linyi County	8	山东省, 中国	116.694,36.997,117.061,37.526	11	0
-r5684538	Lishan District	8	辽宁省, 中国	122.98,41.028,123.23,41.206	10	0
+r5679928	Linyi County	8	山东省, 中国	116.694,36.997,117.061,37.526	11	10
+r5684538	Lishan District	8	辽宁省, 中国	122.98,41.028,123.23,41.206	10	11
 r5684762	Linghe District	8	辽宁省, 中国	121.124,41.094,121.25,41.158	10	0
 r5698324	Limón	8	Limón, Costa Rica	-83.159,9.938,-83.01,10.068	14	9
 r5699300	Lillington	10	England, United Kingdom	-2.551,50.879,-2.512,50.925	8	0
@@ -4834,7 +4834,7 @@ r7498935	Lipno	10	Woj Lubelskie, Polska	22.363,50.97,22.395,50.999	7	0
 r7502794	Lisichyna	11	Віцебская вобласць, Беларусь	28.327,55.168,28.336,55.172	4	3
 r7505066	Liubiškiai	10	Marijampolės apskritis, Lietuva	22.792,54.477,22.826,54.491	5	1
 r7507122	Lipniki	11	Віцебская вобласць, Беларусь	29.185,55.381,29.187,55.383	4	0
-r7510593	Lija	10	Malta	14.434,35.897,14.452,35.905	11	0
+r7510593	Lija	10	Malta	14.434,35.897,14.452,35.905	11	6
 r7525309	Lipawka	11	Гродзенская вобласць, Беларусь	26.116,54.491,26.125,54.496	6	0
 r7531827	Lipniki	11	Мінская вобласць, Беларусь	28.797,54.238,28.801,54.245	5	0
 r7537283	Lipniki	11	Мінская вобласць, Беларусь	27.195,53.276,27.198,53.279	5	0
@@ -5025,7 +5025,7 @@ r86265	Lindenberg	10	Brandenburg, Deutschland	14.084,52.17,14.148,52.211	10	5
 r8644601	Likodra	10	Централна Србија, Србија	19.397,44.372,19.459,44.417	8	5
 r8644653	Lipenovic	10	Централна Србија, Србија	19.358,44.364,19.422,44.387	8	5
 r8667778	Little Beaver	6	Pennsylvania, United States	-80.519,40.851,-80.407,40.906	8	0
-r86708	Linz	8	Oberösterreich, Österreich	14.246,48.211,14.409,48.379	17	0
+r86708	Linz	8	Oberösterreich, Österreich	14.246,48.211,14.409,48.379	17	10
 r8671695	Liberty	6	Pennsylvania, United States	-80.147,41.07,-80.044,41.147	8	0
 r8681657	Libarek	5	Papua Pegunungan, Indonesia	138.931,-4.022,139.023,-3.955	0	0
 r8682605	Liso Polje	10	Централна Србија, Србија	20.186,44.539,20.215,44.569	9	4
@@ -5366,21 +5366,21 @@ r9980176	Lishan Village	6	花蓮縣, 臺灣	121.135,23.412,121.343,23.587	0	0
 r9987160	Lianhua Subdistrict	9	河南省, 中国	111.479,33.298,111.495,33.318	7	0
 r9992976	Lidao Village	6	臺東縣, 臺灣	120.869,23.031,121.08,23.301	3	0
 r9999566	Lisala	6	Kwilu, République démocratique du Congo	17.386,-3.313,17.405,-3.27	0	0
-r18721736	Lima Puluh	5	Riau, Indonesia	101.447,0.525,101.469,0.557	9	0
-r1332188	Lipljan	4	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	20.852,42.445,21.339,42.624	11	9
 r2585376	Lipkovo	3	Северна Македонија	21.432,42.051,21.701,42.28	12	8
-r12011736	Lima	6	Wisconsin, United States	-90.546,42.769,-90.426,42.857	8	0
-r12011739	Liberty	6	Wisconsin, United States	-90.666,42.857,-90.546,42.945	8	0
-r12025831	Lincoln	6	Wisconsin, United States	-90.553,44.073,-90.435,44.161	8	0
-r12029816	Little Grant	6	Wisconsin, United States	-90.903,42.858,-90.784,42.945	8	0
+r1332188	Lipljan	4	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	20.852,42.445,21.339,42.624	11	9
+r8368827	Little Rice	6	Wisconsin, United States	-89.921,45.555,-89.795,45.732	10	0
+r8364457	Little Suamico	10	Wisconsin, United States	-88.131,44.677,-87.951,44.751	9	0
 r12033796	Linn	6	Wisconsin, United States	-88.561,42.495,-88.423,42.583	9	0
-r12041535	Little Falls	11	Wisconsin, United States	-90.978,44.028,-90.792,44.159	8	0
-r3579409	Linwood	6	Wisconsin, United States	-89.727,44.447,-89.554,44.526	8	0
+r12093026	Lima	6	Wisconsin, United States	-87.921,43.63,-87.799,43.719	9	0
 r3643068	Little Wolf	6	Wisconsin, United States	-88.981,44.417,-88.859,44.504	9	0
+r9668469	Liberty Grove	6	Wisconsin, United States	-87.273,45.127,-86.25,45.444	9	0
+r18721736	Lima Puluh	5	Riau, Indonesia	101.447,0.525,101.469,0.557	9	0
+r12041535	Little Falls	11	Wisconsin, United States	-90.978,44.028,-90.792,44.159	8	0
+r9212823	Little Black	11	Wisconsin, United States	-90.434,45.031,-90.314,45.121	8	0
+r9696244	Lincoln	11	Wisconsin, United States	-87.642,44.589,-87.519,44.676	8	0
+r12038137	Liberty	10	Wisconsin, United States	-90.79,43.495,-90.67,43.553	8	4
+r9227079	Lindina	10	Wisconsin, United States	-90.192,43.731,-90.072,43.819	8	5
+r12029816	Little Grant	6	Wisconsin, United States	-90.903,42.858,-90.784,42.945	8	0
+r3579409	Linwood	6	Wisconsin, United States	-89.727,44.447,-89.554,44.526	8	0
 r3643174	Lind	6	Wisconsin, United States	-89.103,44.243,-88.981,44.33	8	0
 r8364451	Little River	6	Wisconsin, United States	-88.006,44.906,-87.76,45.021	8	0
-r8364457	Little Suamico	10	Wisconsin, United States	-88.131,44.677,-87.951,44.751	9	0
-r8368827	Little Rice	6	Wisconsin, United States	-89.921,45.555,-89.795,45.732	10	0
-r9212823	Little Black	11	Wisconsin, United States	-90.434,45.031,-90.314,45.121	8	0
-r9227079	Lindina	10	Wisconsin, United States	-90.192,43.731,-90.072,43.819	8	5
-r9668469	Liberty Grove	6	Wisconsin, United States	-87.273,45.127,-86.25,45.444	9	0

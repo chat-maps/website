@@ -444,7 +444,7 @@ n98869302	Lusambo	9	Sankuru, République démocratique du Congo	23.425,-4.992,23
 n9925302354	Luma	9	Niger, Nigeria	4.341,10.505,4.378,10.541	0	0
 n9952013094	Lucun	9	山东省, 中国	118.022,36.179,118.066,36.215	7	0
 n9956447089	Lunte	9	Northern Province, Zambia	30.215,-10.23,30.252,-10.194	0	0
-r10004781	Lubuklinggau	8	Sumatera Selatan, Indonesia	102.768,-3.378,102.982,-3.129	13	0
+r10004781	Lubuklinggau	8	Sumatera Selatan, Indonesia	102.768,-3.378,102.982,-3.129	13	10
 r10004784	Lubuklinggau Utara I	5	Sumatera Selatan, Indonesia	102.77,-3.28,102.937,-3.129	7	0
 r10004797	Lubuklinggau Selatan I	5	Sumatera Selatan, Indonesia	102.887,-3.378,102.982,-3.262	7	0
 r10004798	Lubuklinggau Selatan II	5	Sumatera Selatan, Indonesia	102.901,-3.282,102.951,-3.204	8	0
@@ -972,7 +972,7 @@ r15416634	Lubes pagasts	6	Talsu novads, Latvija	22.549,57.397,22.756,57.51	9	5
 r1541875	Lütau	10	Schleswig-Holstein, Deutschland	10.43,53.361,10.629,53.464	9	5
 r154481	Lussac	10	Nouvelle-Aquitaine, France	-0.487,45.459,-0.461,45.475	10	3
 r15548252	Lukou	9	江苏省, 中国	118.77,31.641,118.943,31.823	8	0
-r1556718	Lubina	10	Trenčiansky kraj, Slovensko	17.664,48.768,17.752,48.862	10	0
+r1556718	Lubina	10	Trenčiansky kraj, Slovensko	17.664,48.768,17.752,48.862	10	6
 r15581945	Lug Subotički	10	Osječko-baranjska županija, Hrvatska	18.303,45.49,18.378,45.528	8	4
 r155927	Lussant	10	Nouvelle-Aquitaine, France	-0.843,45.92,-0.804,45.966	10	6
 r15650785	Lukino	11	Московская область, Россия	37.852,55.504,37.862,55.512	0	0
@@ -988,7 +988,7 @@ r158296	Luxwoude	10	Fryslân, Nederland	5.963,52.976,6.003,53.015	9	5
 r15844310	Luverne	6	Minnesota, United States	-96.293,43.587,-96.173,43.675	8	0
 r158454	Lünen	9	Nordrhein-Westfalen, Deutschland	7.418,51.578,7.592,51.653	15	9
 r15852120	Lužnica	11	Zagrebačka županija, Hrvatska	15.776,45.863,15.791,45.887	9	2
-r15855173	Luxemburg	11	Minnesota, United States	-94.506,45.326,-94.384,45.414	9	0
+r15855173	Luxemburg	11	Minnesota, United States	-94.506,45.326,-94.384,45.414	9	5
 r15858451	Lučane	10	Splitsko-dalmatinska županija, Hrvatska	16.557,43.701,16.628,43.74	9	5
 r15860137	Lukavec Sutlanski	10	Zagrebačka županija, Hrvatska	15.721,45.959,15.738,45.971	0	4
 r15862560	Lugarski Breg	10	Zagrebačka županija, Hrvatska	15.733,45.955,15.757,45.975	0	3
@@ -1012,7 +1012,7 @@ r15932440	Luka	10	Zagrebačka županija, Hrvatska	16.358,45.806,16.39,45.889	8	5
 r15949009	Lubenice	10	Primorsko-goranska županija, Hrvatska	14.316,44.853,14.356,44.896	12	2
 r15955156	Lupoglav	10	Zagrebačka županija, Hrvatska	16.314,45.763,16.388,45.821	9	6
 r15955170	Lukarišće	10	Zagrebačka županija, Hrvatska	16.26,45.803,16.283,45.82	0	6
-r15971401	Lubok Antu	8	Sarawak, Malaysia	111.492,0.985,112.233,1.587	11	0
+r15971401	Lubok Antu	8	Sarawak, Malaysia	111.492,0.985,112.233,1.587	11	9
 r15971410	Lundu	4	Sarawak, Malaysia	109.538,1.415,110.19,2.081	0	0
 r1600763	Lushoto	4	Tanga, Tanzania	38.116,-4.88,38.761,-4.111	10	0
 r1600785	Ludewa	4	Njombe, Tanzania	34.078,-10.54,35.219,-9.509	10	0
@@ -1056,29 +1056,29 @@ r1675872	Lukovica	3	Slovenija	14.643,46.142,14.903,46.208	11	0
 r1675883	Luče	3	Slovenija	14.637,46.282,14.813,46.432	10	0
 r16787832	Lützelwig	10	Hessen, Deutschland	9.345,51.002,9.385,51.017	7	0
 r16815040	Lukou	9	湖南省, 中国	113.176,28.355,113.326,28.469	8	0
-r1682161	Lufingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.572,47.467,8.612,47.497	11	0
-r1682542	Lüscherz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.133,47.029,7.186,47.061	10	0
-r1682543	Lütschental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.926,46.618,7.98,46.673	11	0
-r1682544	Lützelflüh	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.583,46.96,7.764,47.046	11	0
-r1682890	Luthern	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.866,47.004,7.944,47.105	11	0
-r1682891	Lucerne	8	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.207,46.998,8.428,47.084	17	0
-r1683090	Lungern	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.09,46.755,8.239,46.82	13	0
-r1683355	Lully (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.815,46.805,6.862,46.841	10	0
-r1683544	Luterbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.571,47.2,7.604,47.228	11	0
+r1682161	Lufingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.572,47.467,8.612,47.497	11	6
+r1682542	Lüscherz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.133,47.029,7.186,47.061	10	5
+r1682543	Lütschental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.926,46.618,7.98,46.673	11	4
+r1682544	Lützelflüh	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.583,46.96,7.764,47.046	11	7
+r1682890	Luthern	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.866,47.004,7.944,47.105	11	6
+r1682891	Lucerne	8	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.207,46.998,8.428,47.084	17	9
+r1683090	Lungern	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.09,46.755,8.239,46.82	13	6
+r1683355	Lully (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.815,46.805,6.862,46.841	10	5
+r1683544	Luterbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.571,47.2,7.604,47.228	11	7
 r1683546	Lüterkofen-Ichertswil	5	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.48,47.152,7.523,47.175	10	5
 r1683547	Lüterswil-Gächliwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.428,47.109,7.457,47.134	10	0
-r1683672	Lupsingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.683,47.429,7.716,47.456	10	0
-r1683903	Lutzenberg	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.526,47.453,9.589,47.469	11	0
-r1683904	Lütisburg	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.06,47.377,9.152,47.415	11	0
-r1684355	Lupfig	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.172,47.426,8.24,47.457	11	0
+r1683672	Lupsingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.683,47.429,7.716,47.456	10	6
+r1683903	Lutzenberg	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.526,47.453,9.589,47.469	11	6
+r1683904	Lütisburg	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.06,47.377,9.152,47.415	11	6
+r1684355	Lupfig	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.172,47.426,8.24,47.457	11	6
 r16846878	Lukou	9	湖南省, 中国	113.288,29.494,113.424,29.629	7	0
 r16846879	Lucheng	9	湖南省, 中国	113.196,29.488,113.345,29.639	7	0
-r1684702	Lumino	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.05,46.21,9.089,46.277	11	0
+r1684702	Lumino	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.05,46.21,9.089,46.277	11	6
 r1685034	Lucens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.811,46.691,6.863,46.727	12	7
-r1685035	Luins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.263,46.43,6.291,46.459	11	0
-r1685036	Lully (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.454,46.492,6.477,46.515	10	0
-r1685037	Lussery-Villars	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.508,46.62,6.543,46.643	10	0
-r1685038	Lussy-sur-Morges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.435,46.493,6.462,46.51	11	0
+r1685035	Luins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.263,46.43,6.291,46.459	11	5
+r1685036	Lully (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.454,46.492,6.477,46.515	10	5
+r1685037	Lussery-Villars	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.508,46.62,6.543,46.643	10	5
+r1685038	Lussy-sur-Morges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.435,46.493,6.462,46.51	11	5
 r1685039	Lutry	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.675,46.453,6.72,46.537	13	7
 r168563	Lüdenscheid	9	Nordrhein-Westfalen, Deutschland	7.552,51.155,7.723,51.271	15	9
 r1685677	Lucerne	3	Schweiz / Suisse / Svizzera / Svizra	7.836,46.775,8.514,47.287	15	0
@@ -1110,7 +1110,7 @@ r1735745	Lubin	9	Woj Dolnoslaskie, Polska	16.13,51.359,16.258,51.44	15	9
 r1739381	Ludwigslust-Parchim	4	Mecklenburg-Vorpommern, Deutschland	10.594,53.11,12.367,53.798	14	0
 r1741406	Lucy-le-Bocage	10	Hauts-de-France, France	3.255,49.039,3.296,49.072	10	4
 r1742570	Lumaco	10	Región de la Araucanía, Chile	-73.34,-38.48,-72.787,-38.07	12	6
-r1744977	Lúky	10	Trenčiansky kraj, Slovensko	18.194,49.173,18.242,49.208	10	0
+r1744977	Lúky	10	Trenčiansky kraj, Slovensko	18.194,49.173,18.242,49.208	10	5
 r17458433	Lütian	9	广东省, 中国	113.803,23.718,114.055,23.936	9	0
 r1746429	Lubaczów	9	Woj Podkarpackie, Polska	23.077,50.122,23.164,50.192	14	8
 r1746430	Lubycza Królewska	9	Woj Lubelskie, Polska	23.403,50.252,23.738,50.416	10	7
@@ -1161,7 +1161,7 @@ r1832200	Luna County	4	New Mexico, United States	-108.23,31.784,-107.296,32.606	
 r183390	Luckey	10	Ohio, United States	-83.492,41.446,-83.473,41.466	10	5
 r183477	Lucasville	10	Ohio, United States	-83.018,38.864,-82.968,38.89	12	0
 r18350784	Lubiechów	10	Woj Lubuskie, Polska	15.429,51.513,15.488,51.55	8	0
-r1835618	Lüleburgaz	9	Kırklareli, Türkiye	27.184,41.22,27.651,41.575	14	0
+r1835618	Lüleburgaz	9	Kırklareli, Türkiye	27.184,41.22,27.651,41.575	14	10
 r1841865	Luzenac	10	Occitanie, France	1.707,42.669,1.772,42.769	12	5
 r184315	Luther	10	Oklahoma, United States	-97.247,35.623,-97.141,35.696	11	6
 r18434919	Luoxing	6	浙江省, 中国	120.845,30.774,120.943,30.843	0	0
@@ -1389,7 +1389,7 @@ r2119900	Luzhu District	6	高雄市, 臺灣	120.213,22.817,120.307,22.902	12	9
 r21205817	Luzhki	10	Калининградская область, Россия	21.697,54.446,21.719,54.462	8	0
 r21216635	Lugang	6	浙江省, 中国	118.92,28.875,119.035,28.971	0	0
 r2131168	Luthenay-Uxeloup	10	Bourgogne-Franche-Comté, France	3.224,46.806,3.313,46.912	10	5
-r2131458	Luhe District	8	江苏省, 中国	118.558,32.167,119.075,32.616	11	0
+r2131458	Luhe District	8	江苏省, 中国	118.558,32.167,119.075,32.616	11	11
 r21357731	Lupan	9	甘肃省, 中国	103.239,35.497,103.295,35.595	7	7
 r21400954	Luzhuangcun	10	河北省, 中国	117.775,39.824,117.792,39.839	0	0
 r21400961	Lujiapucun	10	河北省, 中国	117.712,39.806,117.729,39.818	0	0
@@ -1398,14 +1398,14 @@ r21420177	Lugovskoye	11	Калининградская область, Росс�
 r2143303	Luçay-le-Libre	10	Centre-Val de Loire, France	1.883,47.077,1.947,47.111	10	4
 r21434146	Lujiagou Town	9	甘肃省, 中国	104.396,35.758,104.664,35.959	7	7
 r21456364	Luyuan Town	9	甘肃省, 中国	104.225,35.077,104.402,35.178	7	8
-r2155488	Lutiše	10	Žilinský kraj, Slovensko	18.898,49.275,19.005,49.316	10	0
+r2155488	Lutiše	10	Žilinský kraj, Slovensko	18.898,49.275,19.005,49.316	10	5
 r21602846	Lushen Town	6	甘肃省, 中国	103.512,34.609,103.582,34.713	7	7
 r21647083	Lutsino	11	Московская область, Россия	36.735,55.696,36.774,55.717	9	4
 r21653567	Luzêg Town	6	甘肃省, 中国	104.039,33.821,104.164,33.946	7	7
-r2168205	Ludrová	10	Žilinský kraj, Slovensko	19.311,49.034,19.345,49.07	10	0
-r2168206	Lúčky	10	Žilinský kraj, Slovensko	19.343,49.116,19.422,49.177	11	0
-r2168212	Ľubochňa	10	Žilinský kraj, Slovensko	19.1,48.93,19.222,49.132	11	0
-r2169311	Ľubeľa	10	Žilinský kraj, Slovensko	19.457,48.972,19.498,49.077	10	0
+r2168205	Ludrová	10	Žilinský kraj, Slovensko	19.311,49.034,19.345,49.07	10	6
+r2168206	Lúčky	10	Žilinský kraj, Slovensko	19.343,49.116,19.422,49.177	11	6
+r2168212	Ľubochňa	10	Žilinský kraj, Slovensko	19.1,48.93,19.222,49.132	11	6
+r2169311	Ľubeľa	10	Žilinský kraj, Slovensko	19.457,48.972,19.498,49.077	10	6
 r2169366	Luxey	10	Nouvelle-Aquitaine, France	-0.623,44.171,-0.389,44.306	11	5
 r21698949	Lu Verne	6	Iowa, United States	-94.09,42.908,-93.971,42.995	8	0
 r21706491	Luoba Town	9	甘肃省, 中国	104.966,34.225,105.146,34.428	7	7
@@ -1419,60 +1419,60 @@ r21817174	Luoyu Town	9	甘肃省, 中国	105.133,33.739,105.353,33.922	7	8
 r21826259	Luhe Town	9	甘肃省, 中国	105.304,33.882,105.48,34.038	7	8
 r2187910	Luštica	6	Opština Herceg Novi, Crna Gora / Црна Гора	18.546,42.362,18.649,42.432	12	4
 r21894028	Luobin	9	陕西省, 中国	109.702,35.032,109.893,35.176	7	0
-r2189550	Ľutov	10	Trenčiansky kraj, Slovensko	18.269,48.766,18.319,48.808	9	0
-r2190405	Lúka	10	Trenčiansky kraj, Slovensko	17.86,48.65,17.945,48.69	10	0
+r2189550	Ľutov	10	Trenčiansky kraj, Slovensko	18.269,48.766,18.319,48.808	9	4
+r2190405	Lúka	10	Trenčiansky kraj, Slovensko	17.86,48.65,17.945,48.69	10	5
 r21910305	Luoyuan	9	陕西省, 中国	109.737,34.16,109.925,34.291	7	0
 r21917348	Luanzhuang	9	陕西省, 中国	110.439,33.703,110.812,33.872	7	0
 r2196165	Lucgarier	10	Nouvelle-Aquitaine, France	-0.214,43.215,-0.177,43.246	10	4
 r2206549	Lublin	8	Woj Lubelskie, Polska	22.454,51.14,22.674,51.297	17	11
-r2206737	Lúč na Ostrove	10	Trnavský kraj, Slovensko	17.482,47.938,17.542,47.994	9	0
-r2209663	Ludanice	10	Nitriansky kraj, Slovensko	18.069,48.472,18.134,48.521	10	0
-r2209702	Lužany	11	Nitriansky kraj, Slovensko	17.993,48.509,18.032,48.528	9	0
-r2210144	Lužianky	10	Nitriansky kraj, Slovensko	17.998,48.314,18.055,48.36	10	0
-r2210166	Lúčnica nad Žitavou	10	Nitriansky kraj, Slovensko	18.244,48.193,18.303,48.231	10	0
-r2210170	Lukáčovce	10	Nitriansky kraj, Slovensko	17.9,48.372,17.971,48.424	10	0
-r2210172	Ľudovítová	10	Nitriansky kraj, Slovensko	18.045,48.389,18.097,48.411	9	0
-r2217913	Lula	10	Nitriansky kraj, Slovensko	18.343,48.155,18.391,48.192	9	0
-r2218541	Ľubá	10	Nitriansky kraj, Slovensko	18.578,47.836,18.618,47.882	9	0
+r2206737	Lúč na Ostrove	10	Trnavský kraj, Slovensko	17.482,47.938,17.542,47.994	9	5
+r2209663	Ludanice	10	Nitriansky kraj, Slovensko	18.069,48.472,18.134,48.521	10	6
+r2209702	Lužany	11	Nitriansky kraj, Slovensko	17.993,48.509,18.032,48.528	9	4
+r2210144	Lužianky	10	Nitriansky kraj, Slovensko	17.998,48.314,18.055,48.36	10	6
+r2210166	Lúčnica nad Žitavou	10	Nitriansky kraj, Slovensko	18.244,48.193,18.303,48.231	10	5
+r2210170	Lukáčovce	10	Nitriansky kraj, Slovensko	17.9,48.372,17.971,48.424	10	6
+r2210172	Ľudovítová	10	Nitriansky kraj, Slovensko	18.045,48.389,18.097,48.411	9	4
+r2217913	Lula	10	Nitriansky kraj, Slovensko	18.343,48.155,18.391,48.192	9	4
+r2218541	Ľubá	10	Nitriansky kraj, Slovensko	18.578,47.836,18.618,47.882	9	5
 r2225391	Luc-sur-Orbieu	10	Occitanie, France	2.759,43.158,2.819,43.191	11	6
 r2260846	Luso	10	Sachsen-Anhalt, Deutschland	12.119,51.927,12.212,51.973	0	0
-r2261457	Lutila	10	Banskobystrický kraj, Slovensko	18.788,48.602,18.888,48.661	10	0
-r2261486	Lúčky	10	Banskobystrický kraj, Slovensko	18.856,48.677,18.908,48.723	9	0
-r2265028	Lukavica	10	Banskobystrický kraj, Slovensko	19.193,48.629,19.231,48.66	9	0
-r2265326	Lučatín	10	Banskobystrický kraj, Slovensko	19.292,48.757,19.364,48.806	9	0
-r2265337	Ľubietová	10	Banskobystrický kraj, Slovensko	19.324,48.683,19.504,48.773	11	0
+r2261457	Lutila	10	Banskobystrický kraj, Slovensko	18.788,48.602,18.888,48.661	10	6
+r2261486	Lúčky	10	Banskobystrický kraj, Slovensko	18.856,48.677,18.908,48.723	9	4
+r2265028	Lukavica	10	Banskobystrický kraj, Slovensko	19.193,48.629,19.231,48.66	9	4
+r2265326	Lučatín	10	Banskobystrický kraj, Slovensko	19.292,48.757,19.364,48.806	9	5
+r2265337	Ľubietová	10	Banskobystrický kraj, Slovensko	19.324,48.683,19.504,48.773	11	6
 r2265872	Lublin County	4	Woj Lubelskie, Polska	22.12,50.838,22.814,51.43	12	10
 r2265972	Luddesdown	10	England, United Kingdom	0.366,51.328,0.426,51.382	9	0
-r2272572	Ľuboriečka	10	Banskobystrický kraj, Slovensko	19.502,48.238,19.564,48.284	9	0
-r2273294	Ľuboreč	10	Banskobystrický kraj, Slovensko	19.453,48.275,19.551,48.367	9	0
-r2273295	Lučenec	9	Banskobystrický kraj, Slovensko	19.611,48.297,19.738,48.369	14	0
-r2273330	Lupoč	10	Banskobystrický kraj, Slovensko	19.507,48.348,19.564,48.392	9	0
-r2274798	Lukovištia	10	Banskobystrický kraj, Slovensko	20.001,48.449,20.048,48.516	10	0
-r2274973	Lubeník	10	Banskobystrický kraj, Slovensko	20.153,48.64,20.204,48.667	10	0
-r2275154	Lučivná	10	Prešovský kraj, Slovensko	20.099,49.018,20.186,49.075	10	0
-r2275521	Ľubica	10	Prešovský kraj, Slovensko	20.418,49.094,20.642,49.172	11	0
-r2275757	Lúčka	10	Prešovský kraj, Slovensko	20.721,49.022,20.746,49.058	9	0
-r2276201	Ľubotín	10	Prešovský kraj, Slovensko	20.864,49.225,20.91,49.284	10	0
-r2277118	Ľutina	10	Prešovský kraj, Slovensko	21.031,49.146,21.07,49.19	11	0
-r2277141	Lúčka	10	Prešovský kraj, Slovensko	20.977,49.161,21.004,49.201	9	0
-r2277756	Lukavica	10	Prešovský kraj, Slovensko	21.297,49.243,21.343,49.282	9	0
-r2277777	Lukov	10	Prešovský kraj, Slovensko	20.99,49.249,21.13,49.318	10	0
+r2272572	Ľuboriečka	10	Banskobystrický kraj, Slovensko	19.502,48.238,19.564,48.284	9	4
+r2273294	Ľuboreč	10	Banskobystrický kraj, Slovensko	19.453,48.275,19.551,48.367	9	5
+r2273295	Lučenec	9	Banskobystrický kraj, Slovensko	19.611,48.297,19.738,48.369	14	8
+r2273330	Lupoč	10	Banskobystrický kraj, Slovensko	19.507,48.348,19.564,48.392	9	4
+r2274798	Lukovištia	10	Banskobystrický kraj, Slovensko	20.001,48.449,20.048,48.516	10	4
+r2274973	Lubeník	10	Banskobystrický kraj, Slovensko	20.153,48.64,20.204,48.667	10	6
+r2275154	Lučivná	10	Prešovský kraj, Slovensko	20.099,49.018,20.186,49.075	10	6
+r2275521	Ľubica	10	Prešovský kraj, Slovensko	20.418,49.094,20.642,49.172	11	7
+r2275757	Lúčka	10	Prešovský kraj, Slovensko	20.721,49.022,20.746,49.058	9	4
+r2276201	Ľubotín	10	Prešovský kraj, Slovensko	20.864,49.225,20.91,49.284	10	6
+r2277118	Ľutina	10	Prešovský kraj, Slovensko	21.031,49.146,21.07,49.19	11	5
+r2277141	Lúčka	10	Prešovský kraj, Slovensko	20.977,49.161,21.004,49.201	9	4
+r2277756	Lukavica	10	Prešovský kraj, Slovensko	21.297,49.243,21.343,49.282	9	5
+r2277777	Lukov	10	Prešovský kraj, Slovensko	20.99,49.249,21.13,49.318	10	5
 r2289630	Lucio V. Mansilla	10	Córdoba, Argentina	-64.717,-29.813,-64.7,-29.798	9	5
 r2315235	Lucy-sur-Yonne	10	Bourgogne-Franche-Comté, France	3.542,47.498,3.592,47.53	10	4
-r2320249	Ľubovec	10	Prešovský kraj, Slovensko	21.148,48.871,21.216,48.925	10	0
-r2320250	Ľubotice	10	Prešovský kraj, Slovensko	21.248,48.998,21.326,49.021	11	0
-r2320251	Lúčina	10	Prešovský kraj, Slovensko	21.42,48.877,21.433,48.911	9	0
-r2321590	Lužany pri Topli	10	Prešovský kraj, Slovensko	21.485,49.115,21.523,49.136	9	0
-r2321597	Lúčka	10	Prešovský kraj, Slovensko	21.462,49.1,21.495,49.118	9	0
-r2322597	Lukačovce	10	Prešovský kraj, Slovensko	21.764,49.004,21.811,49.044	9	0
-r2322628	Ľubiša	10	Prešovský kraj, Slovensko	21.909,48.986,21.971,49.022	10	0
+r2320249	Ľubovec	10	Prešovský kraj, Slovensko	21.148,48.871,21.216,48.925	10	5
+r2320250	Ľubotice	10	Prešovský kraj, Slovensko	21.248,48.998,21.326,49.021	11	6
+r2320251	Lúčina	10	Prešovský kraj, Slovensko	21.42,48.877,21.433,48.911	9	4
+r2321590	Lužany pri Topli	10	Prešovský kraj, Slovensko	21.485,49.115,21.523,49.136	9	4
+r2321597	Lúčka	10	Prešovský kraj, Slovensko	21.462,49.1,21.495,49.118	9	5
+r2322597	Lukačovce	10	Prešovský kraj, Slovensko	21.764,49.004,21.811,49.044	9	5
+r2322628	Ľubiša	10	Prešovský kraj, Slovensko	21.909,48.986,21.971,49.022	10	5
 r2360959	Lugagnan	10	Occitanie, France	-0.044,43.058,-0.031,43.069	10	4
-r2381107	Lúčka	10	Košický kraj, Slovensko	20.704,48.611,20.749,48.671	10	0
-r2386306	Luhyňa	10	Košický kraj, Slovensko	21.618,48.47,21.658,48.504	9	0
-r2386546	Lúčky	10	Košický kraj, Slovensko	22.017,48.751,22.053,48.793	9	0
+r2381107	Lúčka	10	Košický kraj, Slovensko	20.704,48.611,20.749,48.671	10	4
+r2386306	Luhyňa	10	Košický kraj, Slovensko	21.618,48.47,21.658,48.504	9	4
+r2386546	Lúčky	10	Košický kraj, Slovensko	22.017,48.751,22.053,48.793	9	5
 r238962	Ludwigsau	6	Hessen, Deutschland	9.545,50.877,9.839,50.995	11	0
 r240039	Lumberport	10	West Virginia, United States	-80.356,39.367,-80.34,39.38	10	5
-r2402646	Ludian County	8	云南省, 中国	103.155,26.99,103.667,27.531	11	0
+r2402646	Ludian County	8	云南省, 中国	103.155,26.99,103.667,27.531	11	10
 r2405084	Luboń	9	Woj Wielkopolskie, Polska	16.836,52.314,16.909,52.359	13	9
 r2405267	Lützen	9	Sachsen-Anhalt, Deutschland	11.999,51.166,12.205,51.279	14	7
 r2409291	Lutherstadt Eisleben	9	Sachsen-Anhalt, Deutschland	11.464,51.413,11.673,51.602	15	8
@@ -1505,7 +1505,7 @@ r2548289	Luzhu District	9	桃園市, 臺灣	121.232,24.987,121.355,25.123	13	10
 r2551106	Luszowice	10	Woj Małopolskie, Polska	19.373,50.153,19.428,50.2	9	6
 r255606	Luplanté	10	Centre-Val de Loire, France	1.35,48.275,1.42,48.322	10	5
 r2556991	Lurg	6	Victoria, Australia	146.053,-36.631,146.182,-36.529	0	0
-r2587477	Lumparland	9	Åland, Suomi / Finland	20.133,60.042,20.341,60.177	12	0
+r2587477	Lumparland	9	Åland, Suomi / Finland	20.133,60.042,20.341,60.177	12	5
 r2608284	Luxémont-et-Villotte	10	Grand Est, France	4.611,48.68,4.663,48.723	10	5
 r2615385	Lubichowo	10	Woj Pomorskie, Polska	18.239,53.737,18.496,53.907	10	7
 r2621967	Luxe-Sumberraute	6	Nouvelle-Aquitaine, France	-1.101,43.326,-1.055,43.376	10	5
@@ -1527,15 +1527,15 @@ r2693028	Lugny-lès-Charolles	10	Bourgogne-Franche-Comté, France	4.169,46.384,4
 r27027	Lübeck	8	Schleswig-Holstein, Deutschland	10.554,53.768,10.969,53.994	17	10
 r2705630	Luga	9	Ленинградская область, Россия	29.774,58.674,29.893,58.779	14	9
 r2712949	Ludesch	10	Vorarlberg, Österreich	9.75,47.174,9.824,47.214	11	7
-r2718626	Luliang County	8	云南省, 中国	103.404,24.728,104.031,25.296	11	0
-r2718627	Luoping County	8	云南省, 中国	103.97,24.527,104.712,25.413	11	0
-r2719412	Luxi County	8	云南省, 中国	103.514,24.264,104.039,24.768	11	0
+r2718626	Luliang County	8	云南省, 中国	103.404,24.728,104.031,25.296	11	10
+r2718627	Luoping County	8	云南省, 中国	103.97,24.527,104.712,25.413	11	10
+r2719412	Luxi County	8	云南省, 中国	103.514,24.264,104.039,24.768	11	10
 r2719413	Lüchun County	5	云南省, 中国	101.798,22.556,102.645,23.13	13	0
-r2723596	Luquan Yi and Miao Autonomous County	8	云南省, 中国	102.235,25.412,102.935,26.368	11	0
+r2723596	Luquan Yi and Miao Autonomous County	8	云南省, 中国	102.235,25.412,102.935,26.368	11	9
 r2725682	Luzhky	10	Донецька область, Україна	38.257,47.577,38.263,47.588	7	3
 r272627	Luisant	10	Centre-Val de Loire, France	1.442,48.411,1.491,48.436	11	7
-r2727334	Lufeng City	8	云南省, 中国	101.634,24.854,102.415,25.504	11	0
-r2729767	Lushui City	8	云南省, 中国	98.573,25.553,99.137,26.53	12	0
+r2727334	Lufeng City	8	云南省, 中国	101.634,24.854,102.415,25.504	11	9
+r2729767	Lushui City	8	云南省, 中国	98.573,25.553,99.137,26.53	12	10
 r274129	Lucé	9	Centre-Val de Loire, France	1.427,48.421,1.478,48.446	12	8
 r2741420	Lubliniec	9	Woj Śląskie, Polska	18.62,50.586,18.797,50.701	14	8
 r2742593	Lüsslingen-Nennigkofen	5	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.471,47.171,7.515,47.205	9	0
@@ -1543,22 +1543,22 @@ r2742612	Lumnezia	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera /
 r2747284	Luntai County	5	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	83.877,41.119,85.338,42.53	12	0
 r2758814	Lunéville	5	Grand Est, France	6.243,48.39,7.123,48.77	10	0
 r275965	Luttelgeest	10	Flevoland, Nederland	5.795,52.715,5.922,52.791	13	6
-r2759953	Luobei County	8	黑龙江省, 中国	130.127,47.194,131.582,48.352	11	0
+r2759953	Luobei County	8	黑龙江省, 中国	130.127,47.194,131.582,48.352	11	9
 r2762320	Luc-sur-Aude	10	Occitanie, France	2.255,42.95,2.316,42.976	10	4
-r2764567	Lüshunkou District	8	辽宁省, 中国	120.972,38.721,121.473,39.109	16	0
+r2764567	Lüshunkou District	8	辽宁省, 中国	120.972,38.721,121.473,39.109	16	11
 r276569	Lunel-Viel	10	Occitanie, France	4.053,43.658,4.111,43.703	11	7
 r277425	Lunel	9	Occitanie, France	4.099,43.641,4.167,43.715	14	8
-r2774385	Luocheng Mulao Autonomous County	8	广西壮族自治区, 中国	108.476,24.614,109.156,25.199	11	0
-r2774464	Luzhai County	8	广西壮族自治区, 中国	109.471,24.215,110.173,24.859	10	0
-r2776350	Luchuan County	8	广西壮族自治区, 中国	110.08,21.89,110.426,22.605	11	0
-r2777421	Luodian	8	贵州省, 中国	106.393,25.08,107.07,25.755	11	0
+r2774385	Luocheng Mulao Autonomous County	8	广西壮族自治区, 中国	108.476,24.614,109.156,25.199	11	9
+r2774464	Luzhai County	8	广西壮族自治区, 中国	109.471,24.215,110.173,24.859	10	10
+r2776350	Luchuan County	8	广西壮族自治区, 中国	110.08,21.89,110.426,22.605	11	10
+r2777421	Luodian	8	贵州省, 中国	106.393,25.08,107.07,25.755	11	9
 r2778481	Lumpzig	10	Thüringen, Deutschland	12.224,50.923,12.293,50.961	10	0
 r278133	Lussac	10	Nouvelle-Aquitaine, France	0.432,45.839,0.494,45.875	10	4
 r2785529	Luding County	8	四川省, 中国	101.83,29.463,102.356,30.088	11	9
 r2787557	Luojiang District	8	四川省, 中国	104.322,31.201,104.71,31.445	10	0
 r2789340	Lu County	8	四川省, 中国	105.182,28.913,105.759,29.332	11	11
-r2789344	Luzhou	8	四川省, 中国	105.143,27.663,106.376,29.332	14	0
-r2789725	Lushan County	8	四川省, 中国	102.853,30.019,103.185,30.783	11	0
+r2789344	Luzhou	8	四川省, 中国	105.143,27.663,106.376,29.332	14	13
+r2789725	Lushan County	8	四川省, 中国	102.853,30.019,103.185,30.783	11	9
 r279384	Lunay	10	Centre-Val de Loire, France	0.848,47.768,0.958,47.851	10	6
 r2798410	Luva Station Ward	4	Temotu, Solomon Islands	165.78,-10.736,165.802,-10.709	0	0
 r2799860	Lubartów County	4	Woj Lubelskie, Polska	22.187,51.356,23.024,51.714	11	9
@@ -1589,7 +1589,7 @@ r288259	Lutterbek	10	Schleswig-Holstein, Deutschland	10.262,54.38,10.302,54.401	
 r2886166	Lubniewice	9	Woj Lubuskie, Polska	15.135,52.447,15.31,52.59	9	6
 r2887460	Lubiszyn	10	Woj Lubuskie, Polska	14.809,52.728,15.15,52.89	9	7
 r2888417	Lugano	8	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.894,45.94,9.09,46.119	17	9
-r2888886	Lucas González	10	Entre Ríos, Argentina	-59.587,-32.469,-59.479,-32.34	11	0
+r2888886	Lucas González	10	Entre Ríos, Argentina	-59.587,-32.469,-59.479,-32.34	11	7
 r2904425	Lurcy-Lévis	10	Auvergne-Rhône-Alpes, France	2.843,46.678,2.978,46.796	12	6
 r2904798	Lublin	8	Woj Lubelskie, Polska	22.454,51.14,22.674,51.297	17	11
 r2909995	Lututów	9	Woj Łódzkie, Polska	18.363,51.297,18.563,51.399	9	7
@@ -1602,9 +1602,9 @@ r2963906	Luzhou District	5	山西省, 中国	112.986,36.119,113.206,36.44	9	0
 r2963908	Lucheng District	8	山西省, 中国	112.985,36.236,113.463,36.492	11	0
 r296592	Luiz Alves	9	Santa Catarina, Brasil	-49.035,-26.823,-48.792,-26.627	12	8
 r296648	Luzerna	10	Santa Catarina, Brasil	-51.602,-27.145,-51.426,-27.045	12	7
-r2967643	Lueyang County	8	陕西省, 中国	105.699,33.109,106.517,33.624	11	0
-r2971123	Luonan County	8	陕西省, 中国	109.737,33.859,110.672,34.434	10	0
-r2972166	Luxi County	8	湖南省, 中国	109.661,27.912,110.24,28.456	10	0
+r2967643	Lueyang County	8	陕西省, 中国	105.699,33.109,106.517,33.624	11	9
+r2971123	Luonan County	8	陕西省, 中国	109.737,33.859,110.672,34.434	10	10
+r2972166	Luxi County	8	湖南省, 中国	109.661,27.912,110.24,28.456	10	9
 r2972714	Lusong District	8	湖南省, 中国	113.109,27.747,113.357,27.882	10	0
 r2972719	Lukou District	8	湖南省, 中国	112.964,27.208,113.312,27.783	10	10
 r2975108	Lubenia	10	Woj Podkarpackie, Polska	21.901,49.863,22.039,49.974	10	7
@@ -1625,11 +1625,11 @@ r2985030	Lubawa	9	Woj Warmińsko-Mazurskie, Polska	19.711,53.476,19.799,53.525	1
 r2985138	Lugau	9	Sachsen, Deutschland	12.711,50.709,12.795,50.79	7	7
 r2985737	Lubomino	10	Woj Warmińsko-Mazurskie, Polska	20.117,53.983,20.376,54.137	9	7
 r298859	Lutjebroek	10	Noord-Holland, Nederland	5.185,52.678,5.215,52.717	11	6
-r2989032	Luanping County	8	河北省, 中国	116.672,40.656,117.774,41.263	12	0
+r2989032	Luanping County	8	河北省, 中国	116.672,40.656,117.774,41.263	12	9
 r2989652	Lulong County	5	河北省, 中国	118.788,39.71,119.145,40.16	11	0
 r2989830	Luján de Cuyo Department	4	Mendoza, Argentina	-70.094,-33.398,-68.618,-32.619	11	0
-r2992168	Luanchuan County	8	河南省, 中国	111.197,33.656,112.034,34.185	12	0
-r2992178	Lushi County	8	河南省, 中国	110.576,33.55,111.363,34.388	11	0
+r2992168	Luanchuan County	8	河南省, 中国	111.197,33.656,112.034,34.185	12	10
+r2992178	Lushi County	8	河南省, 中国	110.576,33.55,111.363,34.388	11	9
 r2993692	Lubań	9	Woj Dolnoslaskie, Polska	15.245,51.092,15.316,51.138	14	8
 r2993694	Lubań	6	Woj Dolnoslaskie, Polska	15.181,51.065,15.436,51.2	10	7
 r2996183	Lurgashall	10	England, United Kingdom	-0.712,51.017,-0.633,51.084	10	0
@@ -1639,13 +1639,13 @@ r301087	Lucrécia	10	Rio Grande do Norte, Brasil	-37.864,-6.154,-37.789,-6.057	1
 r301103	Luís Gomes	10	Rio Grande do Norte, Brasil	-38.491,-6.462,-38.331,-6.293	11	7
 r3012507	Luchinskoye	11	Московская область, Россия	37.447,55.339,37.46,55.345	7	3
 r301404	Lucena	9	Paraíba, Brasil	-35.003,-6.976,-34.854,-6.865	11	8
-r3019994	Luochuan County	8	陕西省, 中国	109.308,35.351,109.767,36.077	10	0
+r3019994	Luochuan County	8	陕西省, 中国	109.308,35.351,109.767,36.077	10	9
 r3020880	Lucy	10	Normandie, France	1.413,49.748,1.474,49.794	10	4
 r302726	Luís Correia	9	Piauí, Brasil	-41.713,-3.35,-41.255,-2.864	12	8
 r302746	Luzilandia	9	Piauí, Brasil	-42.558,-3.77,-42.202,-3.428	11	8
 r3030242	Lubowidz	9	Woj Mazowieckie, Polska	19.634,53.037,19.974,53.213	10	7
 r3030243	Lutocin	10	Woj Mazowieckie, Polska	19.665,52.932,19.876,53.072	9	7
-r3032076	Luoding	8	广东省, 中国	111.053,22.428,111.892,22.958	13	0
+r3032076	Luoding	8	广东省, 中国	111.053,22.428,111.892,22.958	13	10
 r304199	Luhtiala	6	Kanta-Häme, Suomi / Finland	24.455,61.023,24.517,61.043	0	0
 r304219	Luolaja	6	Kanta-Häme, Suomi / Finland	24.406,60.954,24.471,60.983	0	0
 r3047899	Lubomierz	9	Woj Dolnoslaskie, Polska	15.444,50.938,15.65,51.073	10	7
@@ -1659,7 +1659,7 @@ r3107051	Ludwin	10	Woj Lubelskie, Polska	22.801,51.327,23.088,51.435	10	7
 r3112013	Luojiashan Subdistrict	6	湖北省, 中国	114.338,30.531,114.372,30.549	8	0
 r3126722	Lubartów	9	Woj Lubelskie, Polska	22.57,51.434,22.642,51.483	14	8
 r3126725	Lubartów	6	Woj Lubelskie, Polska	22.455,51.356,22.722,51.545	10	8
-r3143811	Luotian County	8	湖北省, 中国	115.104,30.587,115.774,31.274	11	0
+r3143811	Luotian County	8	湖北省, 中国	115.104,30.587,115.774,31.274	11	10
 r314760	Luisburgo	10	Minas Gerais, Brasil	-42.136,-20.51,-42.006,-20.36	10	7
 r314783	Luminárias	10	Minas Gerais, Brasil	-45.067,-21.642,-44.741,-21.405	11	7
 r314786	Luz	9	Minas Gerais, Brasil	-45.928,-20.075,-45.475,-19.654	12	8
@@ -1673,27 +1673,27 @@ r318228	Lülsfeld	10	Bayern, Deutschland	10.299,49.855,10.379,49.889	10	5
 r318864	Lusaka Province	3	Zambia	27.769,-15.97,30.421,-14.643	12	12
 r318866	Luapula Province	3	Zambia	28.371,-12.46,30.464,-8.379	12	12
 r3189973	Luhtaanmäki	6	Uusimaa, Suomi / Finland	24.782,60.342,24.832,60.384	0	0
-r3189981	Luxi County	8	江西省, 中国	113.83,27.408,114.277,27.775	10	0
-r3190449	Lushan City	8	江西省, 中国	115.828,29.151,116.137,29.641	11	0
-r3218099	Luoshan County	8	河南省, 中国	114.161,31.731,114.71,32.314	11	0
+r3189981	Luxi County	8	江西省, 中国	113.83,27.408,114.277,27.775	10	9
+r3190449	Lushan City	8	江西省, 中国	115.828,29.151,116.137,29.641	11	9
+r3218099	Luoshan County	8	河南省, 中国	114.161,31.731,114.71,32.314	11	10
 r3225352	Luri	10	Corse, France	9.361,42.861,9.478,42.921	11	5
 r3225414	Lusi	9	江西省, 中国	117.264,28.869,117.401,28.988	0	0
-r3243393	Lu'an	8	安徽省, 中国	115.366,31.011,117.25,32.609	13	0
+r3243393	Lu'an	8	安徽省, 中国	115.366,31.011,117.25,32.609	13	13
 r3246482	Luolong District	8	河南省, 中国	112.322,34.485,112.695,34.712	11	0
-r3246483	Luoning County	8	河南省, 中国	111.13,34.092,111.826,34.633	11	0
-r3246491	Luoyang	8	河南省, 中国	111.13,33.564,112.974,35.071	17	0
+r3246483	Luoning County	8	河南省, 中国	111.13,34.092,111.826,34.633	11	10
+r3246491	Luoyang	8	河南省, 中国	111.13,33.564,112.974,35.071	17	12
 r3246670	Luthe	10	Niedersachsen, Deutschland	9.447,52.401,9.506,52.458	10	0
 r3247605	Lubno	10	Woj Lubuskie, Polska	14.996,52.73,15.076,52.762	9	0
-r3259441	Lushan County	8	河南省, 中国	112.242,33.561,113.233,33.991	12	0
+r3259441	Lushan County	8	河南省, 中国	112.242,33.561,113.233,33.991	12	10
 r3259868	Lumberland	6	New York, United States	-74.904,41.421,-74.75,41.605	10	6
-r3263826	Lüliang City	8	山西省, 中国	110.371,36.736,112.316,38.73	13	0
-r3263970	Luoyuan County	8	福建省, 中国	119.12,26.385,119.905,26.638	11	0
-r3282608	Lufeng City	8	广东省, 中国	115.466,22.396,116.387,23.162	13	0
-r3282609	Luhe County	8	广东省, 中国	115.412,23.118,115.827,23.475	11	0
-r3284027	Luohe	8	河南省, 中国	113.449,33.403,114.29,33.986	13	0
+r3263826	Lüliang City	8	山西省, 中国	110.371,36.736,112.316,38.73	13	13
+r3263970	Luoyuan County	8	福建省, 中国	119.12,26.385,119.905,26.638	11	10
+r3282608	Lufeng City	8	广东省, 中国	115.466,22.396,116.387,23.162	13	10
+r3282609	Luhe County	8	广东省, 中国	115.412,23.118,115.827,23.475	11	9
+r3284027	Luohe	8	河南省, 中国	113.449,33.403,114.29,33.986	13	12
 r3285379	Lucquy	10	Grand Est, France	4.461,49.522,4.491,49.554	11	5
-r3288961	Lujiang County	8	安徽省, 中国	117.028,30.949,117.569,31.563	12	0
-r3288962	Luyang District	8	安徽省, 中国	117.064,31.855,117.295,31.966	11	0
+r3288961	Lujiang County	8	安徽省, 中国	117.028,30.949,117.569,31.563	12	10
+r3288962	Luyang District	8	安徽省, 中国	117.064,31.855,117.295,31.966	11	11
 r3289416	Lucheng District	8	浙江省, 中国	120.381,27.971,120.802,28.16	11	0
 r3290459	Luancheng District	8	河北省, 中国	114.48,37.794,114.794,37.997	11	0
 r3292438	Lüftelberg	10	Nordrhein-Westfalen, Deutschland	6.994,50.642,7.026,50.666	9	0
@@ -1754,7 +1754,7 @@ r347724	Lucena del Puerto	10	Andalucía, España	-6.779,37.09,-6.698,37.329	11	7
 r3478390	Luqiao District	8	浙江省, 中国	121.287,28.438,121.769,28.645	11	0
 r3480284	Luodong	9	宜蘭縣, 臺灣	121.749,24.663,121.802,24.707	13	9
 r3482838	Lules Department	4	Tucumán, Argentina	-65.711,-27.034,-65.207,-26.729	9	0
-r3486001	Lules	9	Tucumán, Argentina	-65.512,-27.034,-65.284,-26.856	11	0
+r3486001	Lules	9	Tucumán, Argentina	-65.512,-27.034,-65.284,-26.856	11	8
 r348992	Lugo Province	4	Galicia, España	-8,42.326,-6.814,43.762	14	0
 r3491882	Lurganboy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.818,54.56,-7.805,54.567	0	0
 r3492687	Luddington CP	11	England, United Kingdom	-1.781,52.166,-1.73,52.193	9	0
@@ -1928,9 +1928,9 @@ r40392	Lustra	10	Campania, Italia	15.037,40.257,15.131,40.307	12	6
 r40495	Lùvula/Lula	10	Sardigna/Sardegna, Italia	9.411,40.388,9.603,40.551	13	6
 r405292	Ludwigsburg	9	Baden-Württemberg, Deutschland	9.137,48.873,9.312,48.933	16	9
 r405824	Lund	4	Rogaland, Norge	6.263,58.3,6.632,58.628	11	7
-r407055	Lurnfeld	10	Kärnten, Österreich	13.349,46.82,13.421,46.91	11	0
+r407055	Lurnfeld	10	Kärnten, Österreich	13.349,46.82,13.421,46.91	11	6
 r4074401	Luffincott	6	England, United Kingdom	-4.371,50.715,-4.323,50.742	8	0
-r407489	Luxembourg	8	Canton Luxembourg, Lëtzebuerg	6.069,49.561,6.204,49.655	17	0
+r407489	Luxembourg	8	Canton Luxembourg, Lëtzebuerg	6.069,49.561,6.204,49.655	17	10
 r407824	Luxembourg Canton	3	Lëtzebuerg	5.998,49.517,6.31,49.692	13	0
 r4080396	Lucio V. López	5	Santa Fe, Argentina	-61.175,-32.819,-60.985,-32.67	0	0
 r408221	Lurøy	4	Nordland, Norge	12.299,66.282,13.262,66.586	11	6
@@ -2041,7 +2041,7 @@ r441770	Ludíkov	5	Jihomoravský kraj, Česko	16.715,49.442,16.761,49.465	9	4
 r442043	Lukovany	5	Jihomoravský kraj, Česko	16.26,49.149,16.322,49.18	9	5
 r442661	Lukov	5	Kraj Vysočina, Česko	15.784,49.058,15.857,49.089	10	5
 r4430446	Luojiang District	8	福建省, 中国	118.551,24.92,118.719,25.306	10	0
-r4435235	Luyi County	8	河南省, 中国	115.057,33.716,115.654,34.093	12	0
+r4435235	Luyi County	8	河南省, 中国	115.057,33.716,115.654,34.093	12	11
 r444180	Lutzhorn	10	Schleswig-Holstein, Deutschland	9.743,53.8,9.83,53.86	10	5
 r4451446	Luzhbelyak	11	Марий Эл, Россия	48.216,57.005,48.236,57.021	7	0
 r4467875	Luquillo	3	Puerto Rico, United States	-65.771,18.288,-65.67,18.39	12	0
@@ -2264,7 +2264,7 @@ r6203268	Lubachowy	10	Woj Świętokrzyskie, Polska	19.946,50.629,19.975,50.651	8
 r6217672	Ludgierzowice	10	Woj Dolnoslaskie, Polska	17.248,51.297,17.269,51.31	8	0
 r6227462	Ludwinów	10	Woj Świętokrzyskie, Polska	19.97,50.769,20.013,50.793	8	0
 r6231438	Luboradów	11	Woj Dolnoslaskie, Polska	17.423,51.451,17.457,51.486	7	0
-r62347	Ludwigshafen am Rhein	8	Rheinland-Pfalz, Deutschland	8.298,49.427,8.477,49.548	16	0
+r62347	Ludwigshafen am Rhein	8	Rheinland-Pfalz, Deutschland	8.298,49.427,8.477,49.548	16	10
 r6281580	Lugwardine	10	England, United Kingdom	-2.69,52.04,-2.629,52.081	9	0
 r6287851	Lucky Bay	11	South Australia, Australia	137.018,-33.723,137.066,-33.681	0	2
 r6304221	Lubnia	10	Закарпатська область, Україна	22.717,48.998,22.733,49.037	9	4
@@ -2370,7 +2370,7 @@ r6960938	Lublica	10	Woj Podkarpackie, Polska	21.505,49.78,21.527,49.832	8	0
 r6979116	Ļūbaste 1	11	Augšdaugavas novads, Latvija	26.436,55.948,26.451,55.96	5	0
 r6992921	Luoyang	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.223,40.801,87.015,41.497	7	0
 r6996769	Lukavytsia	10	Львівська область, Україна	23.225,49.387,23.238,49.403	8	4
-r7002082	Luntai Town	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.214,41.517,84.431,41.818	8	0
+r7002082	Luntai Town	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.214,41.517,84.431,41.818	8	10
 r7002179	Lunnan	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	83.899,41.119,84.498,41.606	7	0
 r7011524	Luotang	9	安徽省, 中国	116.997,32.329,117.186,32.472	0	0
 r7034690	Ludford	11	England, United Kingdom	-2.761,52.343,-2.676,52.385	10	0
@@ -2416,7 +2416,7 @@ r7488103	Lukashi	10	Львівська область, Україна	25.285,49.
 r7499602	Lucan Biddulph	6	Ontario, Canada	-81.469,43.143,-81.224,43.293	12	7
 r7506064	Lukoml	10	Віцебская вобласць, Беларусь	29.138,54.697,29.165,54.721	10	5
 r7510318	Lutivka	10	Житомирська область, Україна	29.233,50.506,29.29,50.525	8	6
-r7510563	Luqa	10	Malta	14.458,35.828,14.514,35.876	13	0
+r7510563	Luqa	10	Malta	14.458,35.828,14.514,35.876	13	7
 r7522117	Lunna	10	Гродзенская вобласць, Беларусь	24.229,53.439,24.278,53.461	10	5
 r7534546	Lucheng	9	安徽省, 中国	117.226,31.251,117.348,31.413	8	10
 r7534588	Luohe	9	安徽省, 中国	117.202,30.949,117.421,31.092	8	0
@@ -2453,7 +2453,7 @@ r7824449	Luttons	6	England, United Kingdom	-0.594,54.085,-0.504,54.151	5	0
 r7832647	Luschendorf	10	Schleswig-Holstein, Deutschland	10.701,53.988,10.755,54.018	0	0
 r7833227	Lubień	10	Woj Lubelskie, Polska	23.292,51.514,23.339,51.584	8	0
 r7843956	Lubowierz	10	Woj Lubelskie, Polska	23.296,51.414,23.352,51.458	8	0
-r7878256	Lupane	9	Matabeleland North, Zimbabwe	27.344,-19.504,28.426,-18.232	10	0
+r7878256	Lupane	9	Matabeleland North, Zimbabwe	27.344,-19.504,28.426,-18.232	10	6
 r7903348	Lumby	10	British Columbia, Canada	-118.989,50.237,-118.947,50.264	11	0
 r7928741	Lukavec	10	Varaždinska županija, Hrvatska	16.197,46.238,16.232,46.25	0	4
 r7968839	Luka	10	Київська область, Україна	30.144,50.35,30.182,50.377	10	5
@@ -2524,7 +2524,7 @@ r9068886	Luitré-Dompierre	6	Bretagne, France	-1.199,48.249,-1.061,48.317	10	6
 r9085370	Luzhoulu Subdistrict	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.295,43.978,87.417,44.07	7	0
 r9088141	Lucaogou	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.661,43.849,87.804,43.984	7	0
 r9096640	Luppolovo	10	Ленинградская область, Россия	30.249,60.144,30.299,60.159	10	6
-r910874	Luftenberg an der Donau	10	Oberösterreich, Österreich	14.398,48.239,14.451,48.305	11	0
+r910874	Luftenberg an der Donau	10	Oberösterreich, Österreich	14.398,48.239,14.451,48.305	11	7
 r91130	Lugaignac	10	Nouvelle-Aquitaine, France	-0.209,44.799,-0.179,44.825	10	5
 r912200	Lugny	10	Bourgogne-Franche-Comté, France	4.791,46.455,4.847,46.504	11	5
 r9158831	Lucasville	10	Nova Scotia, Canada	-63.765,44.735,-63.702,44.776	0	0
@@ -2662,5 +2662,5 @@ r9950228	Lulou	6	河南省, 中国	114.147,35.842,114.221,35.902	7	0
 r9976051	Luobei Subdistrict	6	河南省, 中国	112.412,34.645,112.46,34.677	0	0
 r9979427	Luanchuan	9	河南省, 中国	111.528,33.688,111.702,33.863	7	0
 r9980175	Lunshan Village	6	花蓮縣, 臺灣	121.178,23.432,121.35,23.615	0	0
-r10923304	Lucas	6	Wisconsin, United States	-92.136,44.858,-92.014,44.945	8	0
 r9212834	Ludington	11	Wisconsin, United States	-91.247,44.753,-91.084,44.857	8	0
+r10923304	Lucas	6	Wisconsin, United States	-92.136,44.858,-92.014,44.945	8	0

@@ -456,7 +456,7 @@ r1156127	Janneby	10	Schleswig-Holstein, Deutschland	9.258,54.607,9.327,54.657	10
 r11570935	Jardín América	9	Misiones, Argentina	-55.259,-27.064,-55.212,-27.017	11	8
 r1157533	Jagel	10	Schleswig-Holstein, Deutschland	9.508,54.43,9.569,54.475	11	5
 r11587186	Janówek	10	Woj Mazowieckie, Polska	20.621,51.848,20.646,51.877	7	0
-r11623599	Jangamo	8	Inhambane, Moçambique	35.001,-24.372,35.52,-23.942	10	0
+r11623599	Jangamo	8	Inhambane, Moçambique	35.001,-24.372,35.52,-23.942	10	9
 r11644970	Jarzyły	10	Woj Mazowieckie, Polska	21.284,53.014,21.345,53.042	7	0
 r11670700	Jatipandak	10	Jawa Timur, Indonesia	112.267,-7.359,112.293,-7.322	7	0
 r11674815	Jackson North	6	Queensland, Australia	149.492,-26.645,149.831,-26.291	7	0
@@ -760,7 +760,7 @@ r14885577	Jaunpils	10	Tukuma novads, Latvija	22.997,56.724,23.039,56.739	11	6
 r14898123	Jaunlutriņu pagasts	6	Saldus novads, Latvija	22.223,56.755,22.484,56.854	8	5
 r14898129	Jaunauces pagasts	6	Saldus novads, Latvija	22.548,56.414,22.755,56.504	8	4
 r1491422	Jánossomorja	9	Győr-Moson-Sopron megye, Magyarország	17.051,47.708,17.281,47.848	12	7
-r14940955	Jambi	8	Jambi, Indonesia	103.524,-1.696,103.681,-1.547	14	0
+r14940955	Jambi	8	Jambi, Indonesia	103.524,-1.696,103.681,-1.547	14	11
 r14986099	Jangyeon-myeon	9	충청북도, 대한민국	127.877,36.772,127.983,36.898	0	0
 r1502211	Jágónak	10	Tolna megye, Magyarország	18.053,46.281,18.132,46.369	9	4
 r15046557	Janczewo Wielkie	10	Woj Mazowieckie, Polska	22.241,52.749,22.272,52.772	7	0
@@ -873,16 +873,16 @@ r16711535	Janama	10	Батыс Қазақстан облысы, Қазақста
 r16711542	Jañabūlaq	10	Батыс Қазақстан облысы, Қазақстан	50.826,50.227,51.089,50.375	8	6
 r16751499	Jauniai	10	Klaipėdos apskritis, Lietuva	21.595,55.401,21.646,55.425	6	2
 r16761959	Jagodne	10	Woj Mazowieckie, Polska	21.594,51.918,21.631,51.942	8	0
-r1676531	Jasenica	10	Trenčiansky kraj, Slovensko	18.42,49.164,18.469,49.198	10	0
+r1676531	Jasenica	10	Trenčiansky kraj, Slovensko	18.42,49.164,18.469,49.198	10	6
 r16784610	Janów	10	Woj Mazowieckie, Polska	20.14,52.257,20.195,52.287	8	5
 r16785178	Januszew	10	Woj Mazowieckie, Polska	20.112,52.352,20.186,52.387	8	4
 r16813850	Janqur	10	استان آذربایجان شرقی, ایران	46.45,37.976,46.463,37.989	8	0
 r16819653	Jastrzębia	10	Woj Mazowieckie, Polska	19.322,52.347,19.352,52.37	7	0
 r168234	Jarcieu	10	Auvergne-Rhône-Alpes, France	4.922,45.322,4.978,45.348	10	6
-r1682497	Jaberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.56,46.808,7.572,46.83	10	0
+r1682497	Jaberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.56,46.808,7.572,46.83	10	4
 r16832143	Jasieniec	10	Woj Wielkopolskie, Polska	18.979,52.299,19.039,52.327	7	0
 r16832144	Jagiełłów	10	Woj Wielkopolskie, Polska	18.994,52.296,19.018,52.306	7	0
-r1683339	Jaun	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.194,46.563,7.321,46.67	12	0
+r1683339	Jaun	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.194,46.563,7.321,46.67	12	5
 r16836886	Jaworze	10	Woj Kujawsko-Pomorskie, Polska	19.009,53.275,19.064,53.302	8	0
 r168607	Jaxu	10	Nouvelle-Aquitaine, France	-1.24,43.187,-1.18,43.219	11	4
 r16868838	Jagsal	11	Brandenburg, Deutschland	13.328,51.661,13.37,51.708	0	0
@@ -1095,8 +1095,8 @@ r18572015	Jamagne	10	Wallonie, België / Belgique / Belgien	4.508,50.199,4.555,5
 r18572016	Jamiolle	10	Wallonie, België / Belgique / Belgien	4.483,50.2,4.519,50.228	8	0
 r18573203	Jaroszewo	10	Woj Kujawsko-Pomorskie, Polska	17.668,52.852,17.754,52.894	8	0
 r18575017	Januszkowo	10	Woj Kujawsko-Pomorskie, Polska	17.738,52.863,17.801,52.899	9	0
-r1857550	Jablonové	10	Žilinský kraj, Slovensko	18.551,49.173,18.592,49.198	9	0
-r1859079	Jasenové	10	Žilinský kraj, Slovensko	18.605,49.098,18.645,49.128	9	0
+r1857550	Jablonové	10	Žilinský kraj, Slovensko	18.551,49.173,18.592,49.198	9	5
+r1859079	Jasenové	10	Žilinský kraj, Slovensko	18.605,49.098,18.645,49.128	9	5
 r18606887	Jangy-ayyl	6	Farg'ona Viloyati, Oʻzbekiston	71.66,40.198,71.672,40.208	0	0
 r18608907	Jäniksenlinna	6	Uusimaa, Suomi / Finland	24.963,60.482,25.057,60.533	0	0
 r18613734	Janin	10	Woj Pomorskie, Polska	18.5,54.02,18.537,54.047	8	0
@@ -1401,13 +1401,13 @@ r21371737	Jawa Maraja Bah Jambi	5	Sumatera Utara, Indonesia	99.149,2.915,99.267,
 r21379566	Jackson	6	Indiana, United States	-85.71,39.786,-85.597,39.873	8	0
 r21386275	Jackson	6	Indiana, United States	-87.127,39.43,-87.014,39.518	8	0
 r214706	Jalapa	3	Guatemala	-90.295,14.43,-89.648,14.872	12	0
-r2149403	Jasenová	10	Žilinský kraj, Slovensko	19.265,49.148,19.345,49.187	10	0
+r2149403	Jasenová	10	Žilinský kraj, Slovensko	19.265,49.148,19.345,49.187	10	5
 r215722	Jambyl Region	3	Қазақстан	69.067,42.32,75.824,46.007	14	12
 r2169270	Jakubovany	10	Žilinský kraj, Slovensko	19.717,49.09,19.767,49.152	10	0
-r2169271	Jalovec	10	Žilinský kraj, Slovensko	19.625,49.126,19.711,49.212	9	0
+r2169271	Jalovec	10	Žilinský kraj, Slovensko	19.625,49.126,19.711,49.212	9	5
 r2169272	Jamník	10	Žilinský kraj, Slovensko	19.691,49.058,19.801,49.208	10	0
-r2169467	Jasenovo	10	Žilinský kraj, Slovensko	18.695,48.846,18.741,48.896	9	0
-r2169468	Jazernica	10	Žilinský kraj, Slovensko	18.809,48.916,18.84,48.934	9	0
+r2169467	Jasenovo	10	Žilinský kraj, Slovensko	18.695,48.846,18.741,48.896	9	4
+r2169468	Jazernica	10	Žilinský kraj, Slovensko	18.809,48.916,18.84,48.934	9	4
 r21694688	Jackson	6	Iowa, United States	-93.327,40.638,-93.212,40.725	7	0
 r21694725	Jackson	6	Iowa, United States	-94.688,40.571,-94.586,40.641	7	0
 r21694726	Jasper	6	Iowa, United States	-94.815,40.9,-94.7,40.987	8	0
@@ -1427,60 +1427,60 @@ r21695298	Jackson	6	Iowa, United States	-91.597,42.209,-91.48,42.296	8	0
 r21698882	Jackson	6	Iowa, United States	-90.549,42.12,-90.433,42.208	8	0
 r21699045	Jacksonville	11	Iowa, United States	-92.318,43.083,-92.199,43.213	8	0
 r21699084	Jack Creek	6	Iowa, United States	-94.679,43.255,-94.56,43.342	8	0
-r2187759	Jalovec	10	Trenčiansky kraj, Slovensko	18.723,48.754,18.78,48.807	9	0
-r2187996	Jablonka	10	Trenčiansky kraj, Slovensko	17.59,48.697,17.65,48.754	10	0
-r2203817	Jablonica	10	Trnavský kraj, Slovensko	17.379,48.56,17.475,48.636	11	0
-r2203998	Jaslovské Bohunice	10	Trnavský kraj, Slovensko	17.603,48.446,17.691,48.505	12	0
-r2205362	Jalšové	10	Trnavský kraj, Slovensko	17.813,48.481,17.869,48.522	9	0
+r2187759	Jalovec	10	Trenčiansky kraj, Slovensko	18.723,48.754,18.78,48.807	9	5
+r2187996	Jablonka	10	Trenčiansky kraj, Slovensko	17.59,48.697,17.65,48.754	10	5
+r2203817	Jablonica	10	Trnavský kraj, Slovensko	17.379,48.56,17.475,48.636	11	6
+r2203998	Jaslovské Bohunice	10	Trnavský kraj, Slovensko	17.603,48.446,17.691,48.505	12	6
+r2205362	Jalšové	10	Trnavský kraj, Slovensko	17.813,48.481,17.869,48.522	9	5
 r2205553	Jánovce	10	Trnavský kraj, Slovensko	17.514,48.171,17.543,48.196	9	0
-r2206762	Janíky	10	Trnavský kraj, Slovensko	17.378,48.121,17.435,48.174	10	0
-r2206771	Jahodná	10	Trnavský kraj, Slovensko	17.669,48.028,17.769,48.067	11	0
+r2206762	Janíky	10	Trnavský kraj, Slovensko	17.378,48.121,17.435,48.174	10	5
+r2206771	Jahodná	10	Trnavský kraj, Slovensko	17.669,48.028,17.769,48.067	11	6
 r2206954	Jablonové	10	Bratislavský kraj, Slovensko	17.063,48.329,17.122,48.368	10	0
 r2206960	Jakubov	10	Bratislavský kraj, Slovensko	16.892,48.377,16.966,48.433	10	0
 r2207088	Jablonec	10	Bratislavský kraj, Slovensko	17.427,48.32,17.478,48.36	10	0
-r2209664	Jacovce	10	Nitriansky kraj, Slovensko	18.106,48.575,18.16,48.615	10	0
-r2210194	Jarok	10	Nitriansky kraj, Slovensko	17.906,48.25,18.011,48.291	10	0
-r2217961	Jabloňovce	10	Nitriansky kraj, Slovensko	18.724,48.298,18.852,48.379	9	0
-r2218563	Jasová	10	Nitriansky kraj, Slovensko	18.338,47.967,18.466,48.005	10	0
-r2218566	Jatov	10	Nitriansky kraj, Slovensko	17.961,48.114,18.04,48.166	10	0
+r2209664	Jacovce	10	Nitriansky kraj, Slovensko	18.106,48.575,18.16,48.615	10	6
+r2210194	Jarok	10	Nitriansky kraj, Slovensko	17.906,48.25,18.011,48.291	10	6
+r2217961	Jabloňovce	10	Nitriansky kraj, Slovensko	18.724,48.298,18.852,48.379	9	4
+r2218563	Jasová	10	Nitriansky kraj, Slovensko	18.338,47.967,18.466,48.005	10	6
+r2218566	Jatov	10	Nitriansky kraj, Slovensko	17.961,48.114,18.04,48.166	10	5
 r2220785	Japeri	9	Rio de Janeiro, Brasil	-43.671,-22.723,-43.534,-22.609	12	9
-r2261459	Janova Lehota	10	Banskobystrický kraj, Slovensko	18.734,48.635,18.797,48.697	10	0
-r2261482	Jastrabá	10	Banskobystrický kraj, Slovensko	18.913,48.616,18.957,48.665	9	0
-r2265941	Jarabá	10	Banskobystrický kraj, Slovensko	19.676,48.871,19.745,48.917	10	0
-r2265947	Jasenie	10	Banskobystrický kraj, Slovensko	19.35,48.825,19.521,48.943	10	0
-r2266220	Jalšovík	10	Banskobystrický kraj, Slovensko	19.091,48.292,19.13,48.33	9	0
-r2274801	Janice	10	Banskobystrický kraj, Slovensko	20.173,48.248,20.235,48.289	9	0
-r2275155	Jánovce	10	Prešovský kraj, Slovensko	20.405,48.996,20.457,49.038	10	0
-r2275765	Jablonov	10	Prešovský kraj, Slovensko	20.658,49.007,20.743,49.059	10	0
-r2276238	Jarabina	10	Prešovský kraj, Slovensko	20.629,49.324,20.687,49.404	11	0
-r2276239	Jakubany	10	Prešovský kraj, Slovensko	20.616,49.152,20.743,49.261	11	0
-r2277115	Jarovnice	10	Prešovský kraj, Slovensko	20.987,49.039,21.107,49.09	12	0
-r2277129	Jakubovany	10	Prešovský kraj, Slovensko	21.117,49.083,21.155,49.153	10	0
-r2277143	Jakovany	10	Prešovský kraj, Slovensko	21.049,49.143,21.089,49.173	9	0
-r2277144	Jakubova Voľa	10	Prešovský kraj, Slovensko	20.994,49.104,21.033,49.138	9	0
-r2277787	Janovce	10	Prešovský kraj, Slovensko	21.289,49.16,21.322,49.207	9	0
+r2261459	Janova Lehota	10	Banskobystrický kraj, Slovensko	18.734,48.635,18.797,48.697	10	5
+r2261482	Jastrabá	10	Banskobystrický kraj, Slovensko	18.913,48.616,18.957,48.665	9	5
+r2265941	Jarabá	10	Banskobystrický kraj, Slovensko	19.676,48.871,19.745,48.917	10	3
+r2265947	Jasenie	10	Banskobystrický kraj, Slovensko	19.35,48.825,19.521,48.943	10	6
+r2266220	Jalšovík	10	Banskobystrický kraj, Slovensko	19.091,48.292,19.13,48.33	9	4
+r2274801	Janice	10	Banskobystrický kraj, Slovensko	20.173,48.248,20.235,48.289	9	4
+r2275155	Jánovce	10	Prešovský kraj, Slovensko	20.405,48.996,20.457,49.038	10	6
+r2275765	Jablonov	10	Prešovský kraj, Slovensko	20.658,49.007,20.743,49.059	10	5
+r2276238	Jarabina	10	Prešovský kraj, Slovensko	20.629,49.324,20.687,49.404	11	5
+r2276239	Jakubany	10	Prešovský kraj, Slovensko	20.616,49.152,20.743,49.261	11	6
+r2277115	Jarovnice	10	Prešovský kraj, Slovensko	20.987,49.039,21.107,49.09	12	7
+r2277129	Jakubovany	10	Prešovský kraj, Slovensko	21.117,49.083,21.155,49.153	10	5
+r2277143	Jakovany	10	Prešovský kraj, Slovensko	21.049,49.143,21.089,49.173	9	5
+r2277144	Jakubova Voľa	10	Prešovský kraj, Slovensko	20.994,49.104,21.033,49.138	9	5
+r2277787	Janovce	10	Prešovský kraj, Slovensko	21.289,49.16,21.322,49.207	9	5
 r2319698	Jagodno	6	Woj Dolnoslaskie, Polska	17.046,51.044,17.07,51.073	11	8
-r2320206	Janov	10	Prešovský kraj, Slovensko	21.127,48.928,21.185,48.947	9	0
-r2320276	Janovík	10	Prešovský kraj, Slovensko	21.263,48.828,21.297,48.846	9	0
-r2321186	Jakušovce	10	Prešovský kraj, Slovensko	21.739,49.139,21.769,49.172	9	0
+r2320206	Janov	10	Prešovský kraj, Slovensko	21.127,48.928,21.185,48.947	9	4
+r2320276	Janovík	10	Prešovský kraj, Slovensko	21.263,48.828,21.297,48.846	9	4
+r2321186	Jakušovce	10	Prešovský kraj, Slovensko	21.739,49.139,21.769,49.172	9	3
 r2322380	Jastrabie nad Topľou	10	Prešovský kraj, Slovensko	21.592,48.931,21.628,48.968	9	0
-r2322395	Jasenovce	10	Prešovský kraj, Slovensko	21.735,48.985,21.778,49.013	9	0
-r2322616	Jasenov	10	Prešovský kraj, Slovensko	21.863,48.877,21.927,48.919	10	0
-r2322619	Jankovce	10	Prešovský kraj, Slovensko	21.784,49.04,21.824,49.08	9	0
-r2322622	Jabloň	10	Prešovský kraj, Slovensko	21.942,49.041,22.018,49.087	9	0
-r2323998	Jalová	10	Prešovský kraj, Slovensko	22.21,49.031,22.249,49.047	9	0
+r2322395	Jasenovce	10	Prešovský kraj, Slovensko	21.735,48.985,21.778,49.013	9	4
+r2322616	Jasenov	10	Prešovský kraj, Slovensko	21.863,48.877,21.927,48.919	10	6
+r2322619	Jankovce	10	Prešovský kraj, Slovensko	21.784,49.04,21.824,49.08	9	4
+r2322622	Jabloň	10	Prešovský kraj, Slovensko	21.942,49.041,22.018,49.087	9	5
+r2323998	Jalová	10	Prešovský kraj, Slovensko	22.21,49.031,22.249,49.047	9	3
 r2340910	Jalisco	3	México	-105.695,18.926,-101.511,22.75	17	13
 r2374281	Jánoshalmai járás	4	Bács-Kiskun megye, Magyarország	19.084,46.164,19.497,46.403	10	0
 r2376079	Jászapáti járás	4	Jász-Nagykun-Szolnok megye, Magyarország	19.944,47.308,20.337,47.608	10	0
 r2376081	Jászberényi járás	4	Jász-Nagykun-Szolnok megye, Magyarország	19.651,47.304,20.128,47.677	10	0
 r2381072	Jablonov nad Turňou	10	Košický kraj, Slovensko	20.637,48.56,20.709,48.617	10	0
-r2381993	Jamník	10	Košický kraj, Slovensko	20.631,48.918,20.685,48.966	10	0
-r2382079	Jaklovce	10	Košický kraj, Slovensko	20.957,48.854,21.052,48.894	10	0
+r2381993	Jamník	10	Košický kraj, Slovensko	20.631,48.918,20.685,48.966	10	6
+r2382079	Jaklovce	10	Košický kraj, Slovensko	20.957,48.854,21.052,48.894	10	6
 r2383471	Jaunac	10	Auvergne-Rhône-Alpes, France	4.376,44.908,4.411,44.932	11	4
-r2384700	Janík	10	Košický kraj, Slovensko	20.941,48.518,21.007,48.571	9	0
-r2384782	Jasov	10	Košický kraj, Slovensko	20.902,48.654,21.019,48.772	11	0
+r2384700	Janík	10	Košický kraj, Slovensko	20.941,48.518,21.007,48.571	9	5
+r2384782	Jasov	10	Košický kraj, Slovensko	20.902,48.654,21.019,48.772	11	6
 r2386566	Jastrabie pri Michalovciach	10	Košický kraj, Slovensko	22.011,48.706,22.05,48.733	9	0
-r2386791	Jasenov	10	Košický kraj, Slovensko	22.144,48.783,22.191,48.812	9	0
+r2386791	Jasenov	10	Košický kraj, Slovensko	22.144,48.783,22.191,48.812	9	4
 r2388030	Janinów	10	Woj Mazowieckie, Polska	20.593,52.06,20.614,52.082	11	0
 r2390838	Jambi	3	Indonesia	101.131,-2.77,104.491,-0.73	15	13
 r2397606	Jāņmuiža	10	Cēsu novads, Latvija	25.323,57.348,25.338,57.356	8	0
@@ -1765,7 +1765,7 @@ r341279	Jayena	10	Andalucía, España	-3.851,36.867,-3.744,36.994	11	5
 r341494	Jarque de Moncayo	10	Aragón, España	-1.737,41.524,-1.648,41.604	11	5
 r341495	Jaulín	10	Aragón, España	-1.03,41.391,-0.916,41.465	10	4
 r341780	Jadraque	10	Castilla-La Mancha, España	-2.991,40.879,-2.862,40.974	12	6
-r3418154	Jacinto Aráuz	10	La Pampa, Argentina	-63.616,-38.614,-63.385,-37.801	11	0
+r3418154	Jacinto Aráuz	10	La Pampa, Argentina	-63.616,-38.614,-63.385,-37.801	11	6
 r3418370	Janów	10	Woj Mazowieckie, Polska	21.215,51.37,21.24,51.386	8	0
 r3424059	Jarosławice	10	Woj Mazowieckie, Polska	20.912,51.414,20.944,51.434	8	0
 r3428137	Jabłonna	10	Woj Mazowieckie, Polska	20.835,51.454,20.869,51.478	7	0
@@ -1951,7 +1951,7 @@ r3711653	Jargaba	6	Katsina, Nigeria	7.381,11.601,7.504,11.698	0	0
 r3713497	Jackowskie	10	Woj Łódzkie, Polska	18.625,51.329,18.677,51.356	7	2
 r3713532	Janów	10	Woj Łódzkie, Polska	18.577,51.355,18.637,51.374	7	0
 r3720366	Jada	4	Adamawa, Nigeria	11.916,8.427,12.821,8.963	10	0
-r3720857	Jalingo	8	Taraba, Nigeria	11.218,8.788,11.458,9.026	12	0
+r3720857	Jalingo	8	Taraba, Nigeria	11.218,8.788,11.458,9.026	12	10
 r3721287	Jara-Dali	6	Borno, Nigeria	11.64,10.19,11.8,10.324	0	0
 r3721288	Jara-Gol	6	Borno, Nigeria	11.573,10.198,11.671,10.331	0	0
 r3721331	Jabullam	6	Borno, Nigeria	13.041,13.432,13.173,13.551	0	0
@@ -2062,7 +2062,7 @@ r4100751	Jaworowa	10	Woj Mazowieckie, Polska	20.94,52.137,20.971,52.153	9	5
 r4103882	Jastrzębnik	10	Woj Mazowieckie, Polska	20.707,52.022,20.727,52.038	8	0
 r4105358	Jawczyce	10	Woj Mazowieckie, Polska	20.828,52.2,20.86,52.219	10	0
 r4109795	Jaroszówka	6	Woj Podlaskie, Polska	23.149,53.146,23.241,53.18	9	0
-r4126534	Jacinto L. Aráuz	11	Santa Fe, Argentina	-61.036,-30.784,-60.878,-30.652	8	0
+r4126534	Jacinto L. Aráuz	11	Santa Fe, Argentina	-61.036,-30.784,-60.878,-30.652	8	4
 r4131932	Jackson	6	Pennsylvania, United States	-80.157,40.745,-80.062,40.817	9	0
 r415167	Jackson	4	Colorado, United States	-106.873,40.323,-105.852,41.003	12	0
 r4156637	Jasienica Dolna	10	Woj Opolskie, Polska	17.478,50.494,17.544,50.535	9	5
@@ -2156,7 +2156,7 @@ r4463195	Jasin District	4	Melaka, Malaysia	102.313,2.097,102.594,2.49	11	0
 r4467008	Jainca County	8	青海省, 中国	101.63,35.659,102.122,36.164	11	9
 r4468554	Jayuya	3	Puerto Rico, United States	-66.654,18.15,-66.531,18.3	12	0
 r4470380	Jalpatagua	4	Jutiapa, Guatemala	-90.081,14.007,-89.903,14.214	10	0
-r4490158	Jalapa Municipality	8	Jalapa, Guatemala	-90.193,14.43,-89.921,14.798	12	0
+r4490158	Jalapa Municipality	8	Jalapa, Guatemala	-90.193,14.43,-89.921,14.798	12	8
 r4506255	Jaime Zudáñez Province	4	Chuquisaca, Bolivia	-65.065,-19.669,-64.479,-18.484	10	9
 r4511385	Jaksonek	10	Woj Łódzkie, Polska	19.924,51.329,19.991,51.358	8	4
 r451335	Jaffrey	9	New Hampshire, United States	-72.145,42.789,-71.975,42.869	12	7
@@ -2306,7 +2306,7 @@ r6036230	Jazowsko	10	Woj Małopolskie, Polska	20.487,49.525,20.534,49.558	11	6
 r6037698	Jalacingo	4	Veracruz, México	-97.38,19.61,-97.223,19.938	10	0
 r6037699	Jalcomulco	4	Veracruz, México	-96.825,19.267,-96.695,19.403	10	0
 r6037700	Jamapa	4	Veracruz, México	-96.315,18.917,-96.173,19.064	9	0
-r6037710	Jáltipan	9	Veracruz, México	-94.799,17.697,-94.622,18.026	10	0
+r6037710	Jáltipan	9	Veracruz, México	-94.799,17.697,-94.622,18.026	10	9
 r6040658	Jamnica	10	Woj Małopolskie, Polska	20.743,49.575,20.773,49.593	8	0
 r6041894	Jakubowice	10	Woj Małopolskie, Polska	20.307,50.172,20.345,50.196	9	0
 r6046634	Jatutów	10	Woj Lubelskie, Polska	23.305,50.685,23.335,50.716	8	0
@@ -2497,7 +2497,7 @@ r6603615	Jacksonville	9	Texas, United States	-95.298,31.919,-95.208,32.025	13	8
 r6603616	Jasper	9	Texas, United States	-94.037,30.882,-93.947,30.967	13	7
 r6604578	Jalrez	4	ميدان وردگ ولايت, افغانستان	68.379,34.309,68.859,34.698	10	0
 r6604924	Jaghatu	4	ميدان وردگ ولايت, افغانستان	68.166,33.681,68.529,34.017	10	0
-r6607907	Jalalabad	8	ننگرهار ولايت, افغانستان	70.4,34.395,70.484,34.454	15	0
+r6607907	Jalalabad	8	ننگرهار ولايت, افغانستان	70.4,34.395,70.484,34.454	15	10
 r6615808	Jabal Saraj	4	ولایت پروان, افغانستان	69.074,35.082,69.291,35.172	10	0
 r6624334	Jankowice	10	Woj Mazowieckie, Polska	20.475,51.645,20.515,51.663	8	0
 r6625486	Jastrzębia	10	Woj Mazowieckie, Polska	20.756,51.689,20.769,51.701	7	0
@@ -2795,7 +2795,7 @@ r7740683	Jangnyang-dong	6	경상북도, 대한민국	129.358,36.063,129.411,36.0
 r7751683	Jamestown	9	Rhode Island, United States	-71.405,41.449,-71.353,41.574	13	7
 r7754066	Jankowice	10	Woj Wielkopolskie, Polska	16.554,52.411,16.651,52.457	11	0
 r7754449	Jayapura	4	Papua, Indonesia	139.338,-3.755,140.653,-2.319	12	0
-r7754451	Jayapura	8	Papua, Indonesia	140.603,-2.839,141,-2.474	15	0
+r7754451	Jayapura	8	Papua, Indonesia	140.603,-2.839,141,-2.474	15	11
 r7754470	Jayawijaya	4	Papua Pegunungan, Indonesia	138.583,-4.478,139.257,-3.754	13	0
 r7773950	Jaworów	10	Woj Lubelskie, Polska	22.022,51.513,22.058,51.536	8	0
 r7776599	Jamy	10	Woj Lubelskie, Polska	22.785,51.493,22.846,51.521	8	0
@@ -2968,8 +2968,8 @@ r9889714	Jahran District	6	محافظة ذمار, اليمن	44.226,14.539,44.40
 r9890785	Jahaf District	6	محافظة الضالع, اليمن	44.598,13.682,44.717,13.769	10	8
 r9892987	Jabal Habashy District	6	محافظة تعز, اليمن	43.786,13.358,43.976,13.575	11	10
 r9999418	Jayapura	5	Sumatera Selatan, Indonesia	104.224,-4.616,104.355,-4.363	7	0
-r6282024	Jasper	9	Alberta, Canada	-118.508,52.756,-117.918,53.018	14	0
-r8403187	Jarvis Bay	4	Alberta, Canada	-114.086,52.322,-114.071,52.343	0	0
+r6282024	Jasper	9	Alberta, Canada	-118.508,52.756,-117.918,53.018	14	7
 r8369088	Jacksonport	10	Wisconsin, United States	-87.276,44.935,-86.566,45.026	9	0
 r8391583	Jamestown	10	Wisconsin, United States	-90.688,42.508,-90.544,42.595	9	6
 r9189637	Jacobs	6	Wisconsin, United States	-90.613,46.069,-90.426,46.241	8	0
+r8403187	Jarvis Bay	4	Alberta, Canada	-114.086,52.322,-114.071,52.343	0	0

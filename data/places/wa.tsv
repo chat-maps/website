@@ -1017,7 +1017,7 @@ r11716594	Wadeye	9	Northern Territory, Australia	129.492,-14.271,129.544,-14.225
 r11716626	Warruwi	10	Northern Territory, Australia	133.358,-11.682,133.402,-11.634	9	5
 r11716645	Wallace Rockhole	11	Northern Territory, Australia	133.075,-24.132,133.105,-24.114	8	3
 r11716687	Warumungu	6	Northern Territory, Australia	132.184,-21.195,135.565,-19.081	0	4
-r1171854	Waldhof-Falkenstein	10	Rheinland-Pfalz, Deutschland	6.176,49.948,6.208,49.977	10	0
+r1171854	Waldhof-Falkenstein	10	Rheinland-Pfalz, Deutschland	6.176,49.948,6.208,49.977	10	2
 r117443	Wauchula	9	Florida, United States	-81.842,27.527,-81.777,27.566	13	7
 r1174475	Waldhambach	10	Grand Est, France	7.189,48.905,7.292,48.947	10	5
 r1176736	Warlincourt-lès-Pas	10	Hauts-de-France, France	2.483,50.166,2.528,50.196	10	4
@@ -1045,7 +1045,7 @@ r118862	Waldo	10	Florida, United States	-82.18,29.778,-82.146,29.82	11	6
 r11890374	Warburg	4	Alberta, Canada	-114.331,53.172,-114.306,53.192	11	0
 r119182	Waimea/Kamuela	9	Hawaii, United States	-155.721,19.947,-155.582,20.069	13	0
 r119183	Wainaku	10	Hawaii, United States	-155.115,19.734,-155.088,19.757	10	0
-r119271	Waianae	9	Hawaii, United States	-158.215,21.427,-158.15,21.465	14	0
+r119271	Waianae	9	Hawaii, United States	-158.215,21.427,-158.15,21.465	14	8
 r11937844	Waseca	10	Saskatchewan, Canada	-109.479,53.096,-109.467,53.103	0	0
 r119435	Washington	9	Georgia, United States	-82.779,33.706,-82.713,33.757	13	7
 r119520	Waleska	10	Georgia, United States	-84.563,34.301,-84.536,34.33	11	5
@@ -1328,9 +1328,9 @@ r13256660	Warung Jaud	10	Banten, Indonesia	106.165,-6.091,106.19,-6.069	7	0
 r132574	Waldoboro	9	Maine, United States	-69.45,44.005,-69.282,44.212	12	6
 r13262749	Waterman	10	Illinois, United States	-88.783,41.761,-88.744,41.778	11	6
 r13266168	Waskaganish (Land)	6	Québec, Canada	-78.948,51.267,-78.506,51.49	12	0
-r13266169	Waskaganish (Village)	9	Québec, Canada	-78.925,51.083,-78.68,51.564	10	0
+r13266169	Waskaganish (Village)	9	Québec, Canada	-78.925,51.083,-78.68,51.564	10	6
 r13266175	Waswanipi (Land)	6	Québec, Canada	-76.425,49.643,-75.68,49.901	11	0
-r13266176	Waswanipi (Village)	9	Québec, Canada	-76.486,49.669,-75.9,49.768	8	0
+r13266176	Waswanipi (Village)	9	Québec, Canada	-76.486,49.669,-75.9,49.768	8	6
 r13290154	Wates	6	Jawa Barat, Indonesia	107.608,-6.962,107.622,-6.953	8	7
 r13290220	Warungmuncang	6	Jawa Barat, Indonesia	107.572,-6.934,107.581,-6.917	8	8
 r13294114	Wangguadian	9	山东省, 中国	116.634,36.151,116.75,36.286	7	0
@@ -1355,7 +1355,7 @@ r13413292	Watertown	6	Minnesota, United States	-93.89,44.891,-93.767,44.978	8	0
 r1342812	Waltembourg	10	Grand Est, France	7.184,48.742,7.208,48.756	11	4
 r13434731	Wangji	9	河南省, 中国	113.206,33.904,113.316,33.998	7	0
 r134450	Walker	9	Michigan, United States	-85.789,42.911,-85.661,43.031	12	8
-r134566	Waterford	11	Michigan, United States	-83.446,42.613,-83.325,42.706	13	0
+r134566	Waterford	11	Michigan, United States	-83.446,42.613,-83.325,42.706	13	9
 r134574	Walled Lake	10	Michigan, United States	-83.499,42.525,-83.463,42.559	12	7
 r134606	Wayne	9	Michigan, United States	-83.427,42.266,-83.348,42.289	12	8
 r134773	Wayland	10	Michigan, United States	-85.662,42.659,-85.619,42.689	11	7
@@ -1756,40 +1756,40 @@ r16770753	Wales	10	Alaska, United States	-168.115,65.596,-168.057,65.625	14	4
 r16783162	Waßmuthshausen	10	Hessen, Deutschland	9.4,50.983,9.438,51.01	7	0
 r168001	Wachtendonk	10	Nordrhein-Westfalen, Deutschland	6.267,51.357,6.397,51.447	12	0
 r16822173	Waasa	6	Minnesota, United States	-92.184,47.629,-92.052,47.716	9	0
-r1682228	Wald (ZH)	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.885,47.253,8.975,47.315	12	0
-r1682229	Wallisellen	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.573,47.404,8.619,47.436	13	0
-r1682231	Wangen-Brüttisellen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.622,47.396,8.671,47.431	12	0
-r1682232	Wasterkingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.457,47.584,8.487,47.611	11	0
-r1682244	Wädenswil	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.615,47.159,8.692,47.252	13	0
+r1682228	Wald (ZH)	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.885,47.253,8.975,47.315	12	8
+r1682229	Wallisellen	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.573,47.404,8.619,47.436	13	8
+r1682231	Wangen-Brüttisellen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.622,47.396,8.671,47.431	12	7
+r1682232	Wasterkingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.457,47.584,8.487,47.611	11	5
+r1682244	Wädenswil	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.615,47.159,8.692,47.252	13	8
 r1682709	Wachseldorn	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.717,46.809,7.756,46.829	11	0
 r1682710	Wald (BE)	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.43,46.854,7.489,46.906	11	0
 r1682711	Walkringen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.59,46.932,7.662,46.986	11	0
 r1682712	Walliswil bei Niederbipp	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.68,47.228,7.716,47.242	10	0
-r1682713	Walliswil bei Wangen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.671,47.214,7.702,47.237	10	0
+r1682713	Walliswil bei Wangen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.671,47.214,7.702,47.237	10	5
 r1682714	Walperswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.196,47.038,7.251,47.068	11	0
-r1682715	Walterswil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.733,47.087,7.792,47.124	10	0
-r1682716	Wangen an der Aare	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.616,47.21,7.677,47.24	12	0
-r1682718	Wattenwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.46,46.733,7.521,46.784	11	0
-r1682928	Wauwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.013,47.173,8.037,47.196	11	0
-r1683120	Wangen (SZ)	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.86,47.175,8.913,47.215	11	0
-r1683121	Wassen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.439,46.676,8.638,46.781	12	0
-r1683150	Walchwil	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.493,47.09,8.566,47.128	12	0
+r1682715	Walterswil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.733,47.087,7.792,47.124	10	5
+r1682716	Wangen an der Aare	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.616,47.21,7.677,47.24	12	6
+r1682718	Wattenwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.46,46.733,7.521,46.784	11	7
+r1682928	Wauwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.013,47.173,8.037,47.196	11	6
+r1683120	Wangen (SZ)	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.86,47.175,8.913,47.215	11	7
+r1683121	Wassen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.439,46.676,8.638,46.781	12	5
+r1683150	Walchwil	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.493,47.09,8.566,47.128	12	7
 r1683430	Wallenried	6	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.092,46.867,7.127,46.887	10	5
-r1683585	Walterswil (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.947,47.317,7.992,47.339	10	0
-r1683586	Wangen bei Olten	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.849,47.318,7.889,47.361	11	0
+r1683585	Walterswil (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.947,47.317,7.992,47.339	10	5
+r1683586	Wangen bei Olten	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.849,47.318,7.889,47.361	11	7
 r1683718	Wahlen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.49,47.384,7.531,47.414	10	0
-r1683719	Waldenburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.699,47.367,7.776,47.388	12	0
-r1683956	Wald (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.472,47.402,9.533,47.426	10	0
-r1683957	Waldkirch	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.236,47.43,9.369,47.491	11	0
+r1683719	Waldenburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.699,47.367,7.776,47.388	12	6
+r1683956	Wald (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.472,47.402,9.533,47.426	10	5
+r1683957	Waldkirch	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.236,47.43,9.369,47.491	11	6
 r1683958	Waldstatt	5	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.262,47.342,9.309,47.373	11	0
-r1683959	Walenstadt	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.238,47.088,9.409,47.155	13	0
-r1683960	Walzenhausen	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.564,47.434,9.631,47.459	12	0
+r1683959	Walenstadt	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.238,47.088,9.409,47.155	13	7
+r1683960	Walzenhausen	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.564,47.434,9.631,47.459	12	6
 r1683961	Wartau	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.375,47.065,9.52,47.119	11	0
-r1684455	Wallbach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.878,47.552,7.912,47.584	11	0
-r1684456	Waltenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.275,47.322,8.321,47.346	11	0
-r1684567	Wagenhausen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.799,47.635,8.855,47.678	10	0
+r1684455	Wallbach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.878,47.552,7.912,47.584	11	6
+r1684456	Waltenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.275,47.322,8.321,47.346	11	6
+r1684567	Wagenhausen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.799,47.635,8.855,47.678	10	6
 r1684568	Warth-Weiningen	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.85,47.577,8.918,47.599	10	0
-r1684573	Wäldi	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.045,47.608,9.118,47.643	11	0
+r1684573	Wäldi	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.045,47.608,9.118,47.643	11	5
 r1684574	Wängi	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.922,47.468,8.996,47.514	11	0
 r16847400	Watab	11	Minnesota, United States	-94.248,45.647,-94.132,45.736	8	6
 r16855692	Wagenfurth	11	Hessen, Deutschland	9.483,51.166,9.507,51.186	7	0
@@ -2699,7 +2699,7 @@ r2721362	Walem	11	Limburg, Nederland	5.862,50.857,5.873,50.873	10	4
 r2725403	Wanroij	10	Noord-Brabant, Nederland	5.779,51.622,5.86,51.68	11	6
 r2726645	Waarland	10	Noord-Holland, Nederland	4.794,52.714,4.85,52.747	10	6
 r2726646	Warmenhuizen	10	Noord-Holland, Nederland	4.69,52.691,4.778,52.736	11	7
-r2727987	Wattwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.02,47.25,9.153,47.339	12	0
+r2727987	Wattwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.02,47.25,9.153,47.339	12	7
 r2730311	Waardenburg	10	Gelderland, Nederland	5.207,51.817,5.279,51.856	11	6
 r2732600	Warncoort	11	Victoria, Australia	143.671,-38.369,143.773,-38.258	0	0
 r2735303	Waal	11	Zuid-Holland, Nederland	4.897,51.935,4.902,51.94	9	4
@@ -2717,12 +2717,12 @@ r2778322	Walddorfhäslach	6	Baden-Württemberg, Deutschland	9.119,48.573,9.207,4
 r2778444	Waldeck	10	Thüringen, Deutschland	11.762,50.907,11.831,50.935	10	4
 r2778447	Walpernhain	10	Thüringen, Deutschland	11.927,51.009,11.965,51.033	9	4
 r2778449	Waltersdorf	10	Thüringen, Deutschland	11.73,50.814,11.766,50.841	10	4
-r2781287	Wangmo	8	贵州省, 中国	105.833,24.901,106.534,25.618	10	0
+r2781287	Wangmo	8	贵州省, 中国	105.833,24.901,106.534,25.618	10	9
 r2782528	Wanhua District	6	臺北市, 臺灣	121.484,25.009,121.513,25.05	14	10
 r2784620	Wanning City	8	海南省, 中国	110.001,18.581,110.607,19.105	13	11
 r2785737	Waldshut-Tiengen	6	Baden-Württemberg, Deutschland	8.117,47.605,8.339,47.706	14	8
-r2787604	Wangcang County	8	四川省, 中国	105.975,31.98,106.772,32.691	10	0
-r2787739	Wanyuan City	8	四川省, 中国	107.481,31.644,108.511,32.339	11	0
+r2787604	Wangcang County	8	四川省, 中国	105.975,31.98,106.772,32.691	10	10
+r2787739	Wanyuan City	8	四川省, 中国	107.481,31.644,108.511,32.339	11	9
 r2789469	Wadi Al Fiddha	9	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.442,36.158,1.632,36.242	11	9
 r2792084	Waldstetten	10	Baden-Württemberg, Deutschland	9.773,48.717,9.862,48.786	12	7
 r2793122	Wasser	10	Baden-Württemberg, Deutschland	7.842,48.086,7.87,48.108	7	6
@@ -2780,7 +2780,7 @@ r2920707	Wąchock	9	Woj Świętokrzyskie, Polska	20.903,50.994,21.103,51.109	9	7
 r2928131	Wanstrow	10	England, United Kingdom	-2.453,51.16,-2.358,51.208	9	0
 r2940000	Warnham	10	England, United Kingdom	-0.398,51.07,-0.319,51.126	10	0
 r2941822	Washington	10	England, United Kingdom	-0.431,50.88,-0.377,50.931	10	0
-r2950513	Wan'an County	8	江西省, 中国	114.509,26.146,115.095,26.734	11	0
+r2950513	Wan'an County	8	江西省, 中国	114.509,26.146,115.095,26.734	11	9
 r295263	Wassenaar	9	Zuid-Holland, Nederland	4.29,52.095,4.444,52.193	14	8
 r2959680	Waipu District	6	臺中市, 臺灣	120.609,24.299,120.719,24.363	12	0
 r2959831	Warningcamp	10	England, United Kingdom	-0.547,50.844,-0.497,50.864	9	0
@@ -2809,7 +2809,7 @@ r3027632	Wałbrzych	8	Woj Dolnoslaskie, Polska	16.227,50.716,16.355,50.854	16	10
 r302771	Wall Ferraz	9	Piauí, Brasil	-42.011,-7.358,-41.776,-7.166	10	7
 r30353	Wandsbek	6	Hamburg, Deutschland	10.02,53.56,10.222,53.739	13	0
 r3045841	Walim	10	Woj Dolnoslaskie, Polska	16.327,50.66,16.493,50.793	10	7
-r3046783	Wannian County	8	江西省, 中国	116.772,28.5,117.257,28.902	11	0
+r3046783	Wannian County	8	江西省, 中国	116.772,28.5,117.257,28.902	11	10
 r3049373	Warwick	10	Pennsylvania, United States	-75.821,40.147,-75.693,40.217	9	6
 r3049592	Wallace	10	Pennsylvania, United States	-75.823,40.062,-75.73,40.124	9	7
 r3068495	Wanshou Village	6	臺北市, 臺灣	121.5,25.043,121.509,25.046	8	0
@@ -2866,15 +2866,15 @@ r3174056	Wawarsing	10	New York, United States	-74.576,41.644,-74.26,41.875	11	8
 r3176740	Wannei Village	6	高雄市, 臺灣	120.342,22.677,120.368,22.694	8	0
 r3178650	Wando Vale	6	Victoria, Australia	141.417,-37.556,141.578,-37.419	0	0
 r3180651	Wayne	6	Ohio, United States	-84.134,39.165,-83.99,39.259	8	0
-r3182919	Wanzai County	8	江西省, 中国	113.987,27.994,114.609,28.463	11	0
+r3182919	Wanzai County	8	江西省, 中国	113.987,27.994,114.609,28.463	11	10
 r318735	Wasserlosen	10	Bayern, Deutschland	9.957,50.03,10.093,50.109	11	7
 r3188403	Waltham Abbey	6	England, United Kingdom	-0.02,51.637,0.081,51.724	6	8
 r3189872	Wanggou	9	山东省, 中国	118.205,35.221,118.315,35.388	7	0
 r3201760	Wanda	9	Misiones, Argentina	-54.622,-26.103,-54.177,-25.835	12	8
 r3202708	Wangcheng District	8	湖南省, 中国	112.65,28.142,113.041,28.561	11	0
 r3206847	Wancheng District	8	河南省, 中国	112.463,32.633,112.832,33.164	11	0
-r3220382	Wangjiang County	8	安徽省, 中国	116.434,30.048,116.928,30.433	11	0
-r3224222	Wanrong County	8	山西省, 中国	110.417,35.233,110.995,35.529	11	0
+r3220382	Wangjiang County	8	安徽省, 中国	116.434,30.048,116.928,30.433	11	10
+r3224222	Wanrong County	8	山西省, 中国	110.417,35.233,110.995,35.529	11	9
 r3226167	Wangyi District	5	陕西省, 中国	108.948,34.957,109.147,35.198	9	0
 r3227382	Wasco	9	California, United States	-119.421,35.554,-119.323,35.616	13	8
 r3233071	Washington	6	New York, United States	-73.761,41.731,-73.584,41.85	11	7
@@ -3044,7 +3044,7 @@ r3711843	Wagini	10	Katsina, Nigeria	7.122,12.664,7.215,12.732	0	0
 r3712215	Wakhan District	4	ولایت بدخشان, افغانستان	71.58,36.399,74.89,37.475	13	0
 r3715237	Wavreille	10	Wallonie, België / Belgique / Belgien	5.175,50.097,5.27,50.137	9	0
 r3716973	Warri North	4	Delta, Nigeria	4.977,5.683,5.572,6.163	10	0
-r3716974	Warri South	10	Delta, Nigeria	5.484,5.47,5.785,5.87	10	0
+r3716974	Warri South	10	Delta, Nigeria	5.484,5.47,5.785,5.87	10	8
 r3716975	Warri South-West	4	Delta, Nigeria	5.097,5.381,5.789,5.83	10	0
 r3720508	Wamba	4	Nasarawa, Nigeria	8.5,8.8,8.909,9.208	9	0
 r3720628	Wase	4	Plateau, Nigeria	9.868,8.553,10.64,9.461	11	0
@@ -3312,7 +3312,7 @@ r56025	Wavrechain-sous-Faulx	10	Hauts-de-France, France	3.268,50.251,3.301,50.28
 r56028	Wasnes-au-Bac	10	Hauts-de-France, France	3.227,50.259,3.278,50.28	10	5
 r5609114	Wądroże Małe	10	Woj Dolnoslaskie, Polska	16.29,51.1,16.325,51.125	8	0
 r5615222	Watupayung	6	Daerah Istimewa Yogyakarta, Indonesia	110.677,-8.186,110.677,-8.185	0	0
-r5615303	Wates	8	Daerah Istimewa Yogyakarta, Indonesia	110.076,-7.929,110.167,-7.842	11	0
+r5615303	Wates	8	Daerah Istimewa Yogyakarta, Indonesia	110.076,-7.929,110.167,-7.842	11	9
 r5615399	Watulawang	6	Daerah Istimewa Yogyakarta, Indonesia	110.604,-8.148,110.605,-8.147	0	0
 r5615411	Watusigar	6	Daerah Istimewa Yogyakarta, Indonesia	110.667,-7.887,110.698,-7.855	0	0
 r5615428	Watucetingan	6	Daerah Istimewa Yogyakarta, Indonesia	110.819,-8.204,110.82,-8.203	0	0
@@ -3331,7 +3331,7 @@ r5644339	Warszowice	10	Woj Śląskie, Polska	18.692,49.972,18.763,50.015	10	6
 r56451	Waziers	10	Hauts-de-France, France	3.094,50.369,3.13,50.399	12	7
 r5652127	Wareham Town	6	England, United Kingdom	-2.139,50.677,-2.077,50.704	0	0
 r5652156	Wareham St. Martin	6	England, United Kingdom	-2.175,50.688,-2.033,50.74	8	0
-r5658301	Wanghua District	8	辽宁省, 中国	123.658,41.596,123.945,41.99	10	0
+r5658301	Wanghua District	8	辽宁省, 中国	123.658,41.596,123.945,41.99	10	11
 r5665113	Wangniudun Town	9	广东省, 中国	113.589,23.009,113.671,23.08	9	0
 r5665119	Wanjiang Subdistrict	6	广东省, 中国	113.648,22.987,113.743,23.095	10	0
 r5667550	Warmwell	10	England, United Kingdom	-2.389,50.661,-2.335,50.689	9	0
@@ -4572,19 +4572,19 @@ r9977177	Wanfeng Village	6	南投縣, 臺灣	121.001,23.867,121.119,23.972	8	0
 r9978717	Wangfan	9	河南省, 中国	111.607,34.371,111.646,34.41	7	0
 r9980665	Wangmangzhai Forestry Station	6	河南省, 中国	111.803,34.214,111.863,34.293	0	0
 r9984187	Wan'an Village	6	臺東縣, 臺灣	121.194,23.081,121.234,23.1	0	0
-r7099691	Warner	4	Alberta, Canada	-112.783,48.997,-111.341,49.611	10	0
-r11889301	Wallace – Woodworth	4	Manitoba, Canada	-101.447,49.798,-100.463,50.064	9	0
-r16694361	Waiparous	4	Alberta, Canada	-114.845,51.28,-114.833,51.289	0	0
+r5333578	Washington	11	Wisconsin, United States	-87.101,45.268,-86.326,45.444	11	5
+r8391761	Warner	10	Alberta, Canada	-112.214,49.276,-112.203,49.29	10	5
 r11620328	Wayne	11	Wisconsin, United States	-88.401,43.456,-88.281,43.544	9	6
-r11947907	Washington	6	Wisconsin, United States	-90.192,43.38,-90.073,43.468	8	0
 r11954764	Waldwick	11	Wisconsin, United States	-90.074,42.814,-89.956,42.916	9	5
-r12019711	Watterstown	6	Wisconsin, United States	-90.667,43.119,-90.547,43.211	8	0
 r12966707	Waumandee	10	Wisconsin, United States	-91.792,44.208,-91.65,44.334	9	5
+r9187166	Wascott	10	Wisconsin, United States	-92.05,46.157,-91.551,46.245	9	5
+r7100901	Waterville	6	Wisconsin, United States	-92.135,44.597,-91.97,44.684	9	0
+r11889301	Wallace – Woodworth	4	Manitoba, Canada	-101.447,49.798,-100.463,50.064	9	0
+r8364258	Wagner	11	Wisconsin, United States	-87.819,45.248,-87.647,45.39	8	0
 r6205842	Warren	10	Wisconsin, United States	-92.62,44.949,-92.497,45.036	8	6
+r12019711	Watterstown	6	Wisconsin, United States	-90.667,43.119,-90.547,43.211	8	0
 r6626795	Waukechon	6	Wisconsin, United States	-88.608,44.678,-88.484,44.767	8	0
 r7100844	Waubeek	6	Wisconsin, United States	-92.019,44.629,-91.898,44.684	8	0
-r7100901	Waterville	6	Wisconsin, United States	-92.135,44.597,-91.97,44.684	9	0
-r8364258	Wagner	11	Wisconsin, United States	-87.819,45.248,-87.647,45.39	8	0
-r9187166	Wascott	10	Wisconsin, United States	-92.05,46.157,-91.551,46.245	9	5
 r9212868	Warner	6	Wisconsin, United States	-90.679,44.77,-90.558,44.857	8	0
 r6601313	Waskatenau	6	Alberta, Canada	-112.791,54.092,-112.776,54.099	0	0
+r16694361	Waiparous	4	Alberta, Canada	-114.845,51.28,-114.833,51.289	0	0

@@ -134,7 +134,7 @@ r1676357	Sveti Tomaž	3	Slovenija	16.007,46.443,16.12,46.51	10	0
 r1676359	Sveti Jurij ob Ščavnici	3	Slovenija	15.964,46.513,16.09,46.611	10	0
 r16998320	Svetoblažje	10	Osječko-baranjska županija, Hrvatska	18.264,45.247,18.324,45.278	8	3
 r17078679	Sveretovo	11	Псковская область, Россия	28.891,58.024,28.914,58.035	6	0
-r1744645	Sverepec	10	Trenčiansky kraj, Slovensko	18.389,49.066,18.429,49.099	10	0
+r1744645	Sverepec	10	Trenčiansky kraj, Slovensko	18.389,49.066,18.429,49.099	10	6
 r1748664	Svobodnensky District	4	Amur, Россия	126.894,50.893,128.692,51.828	10	0
 r17533495	Sverdrup	6	Minnesota, United States	-95.905,46.282,-95.779,46.369	8	0
 r17649515	Svishtov	9	Велико Търново, България	25.204,43.545,25.476,43.653	13	9
@@ -144,7 +144,7 @@ r17824227	Svidnya	10	Софийска, България	23.242,42.925,23.314,42.
 r17824269	Svoge	9	Софийска, България	23.304,42.927,23.381,42.982	12	7
 r17938097	Svitlychne	10	Луганська область, Україна	39.563,48.277,39.579,48.29	8	4
 r17983583	Sverdlovo	10	Иркутская область, Россия	104.765,52.581,104.807,52.597	7	5
-r1801003	Svinná	10	Trenčiansky kraj, Slovensko	18.132,48.769,18.184,48.806	10	0
+r1801003	Svinná	10	Trenčiansky kraj, Slovensko	18.132,48.769,18.184,48.806	10	6
 r1823633	Svente	10	Augšdaugavas novads, Latvija	26.362,55.897,26.399,55.914	9	5
 r18298365	Svitlovodsk	9	Кіровоградська область, Україна	33.142,49.031,33.292,49.074	14	9
 r18328255	Sveti Vlas	9	Бургас, България	27.726,42.701,27.822,42.77	14	7
@@ -163,7 +163,7 @@ r18500995	Svariņu pagasts	6	Krāslavas novads, Latvija	27.594,56.032,27.837,56.
 r18501210	Sventes pagasts	6	Augšdaugavas novads, Latvija	26.251,55.834,26.451,55.989	9	5
 r18509990	Svētciems	10	Limbažu novads, Latvija	24.361,57.695,24.391,57.71	8	0
 r18537645	Svēte	10	Jelgavas novads, Latvija	23.654,56.579,23.682,56.597	8	0
-r1859296	Svederník	10	Žilinský kraj, Slovensko	18.615,49.257,18.69,49.287	10	0
+r1859296	Svederník	10	Žilinský kraj, Slovensko	18.615,49.257,18.69,49.287	10	6
 r18611239	Svitanok	10	Одеська область, Україна	30.325,46.75,30.339,46.758	8	4
 r18614424	Svinjarevci	10	Vukovarsko-srijemska županija, Hrvatska	18.954,45.226,19.008,45.267	10	4
 r18639226	Svarinci	10	Krāslavas novads, Latvija	27.741,56.121,27.761,56.132	8	0
@@ -244,34 +244,34 @@ r21035138	Svatbín	10	Středočeský kraj, Česko	14.866,49.975,14.893,50.01	7	4
 r21214529	Světlá	11	Jihočeský kraj, Česko	15.315,49.2,15.346,49.219	0	3
 r2136017	Sveta Nedelja	4	Istarska županija, Hrvatska	14.016,45.085,14.151,45.189	10	0
 r21401984	Svobodny	9	Amur, Россия	127.992,51.324,128.184,51.469	14	9
-r2145252	Svrčinovec	10	Žilinský kraj, Slovensko	18.753,49.464,18.84,49.508	10	0
-r2168214	Švošov	10	Žilinský kraj, Slovensko	19.181,49.118,19.222,49.139	9	0
-r2169295	Svätý Kríž	10	Žilinský kraj, Slovensko	19.507,49.02,19.554,49.067	10	0
+r2145252	Svrčinovec	10	Žilinský kraj, Slovensko	18.753,49.464,18.84,49.508	10	7
+r2168214	Švošov	10	Žilinský kraj, Slovensko	19.181,49.118,19.222,49.139	9	5
+r2169295	Svätý Kríž	10	Žilinský kraj, Slovensko	19.507,49.02,19.554,49.067	10	5
 r2172345	Sverdlovskiy	9	Московская область, Россия	38.119,55.881,38.171,55.918	11	7
 r2207081	Svätý Jur	9	Bratislavský kraj, Slovensko	17.134,48.204,17.261,48.292	13	0
-r2209709	Svrbice	10	Nitriansky kraj, Slovensko	17.845,48.507,17.893,48.539	9	0
-r2210175	Svätoplukovo	10	Nitriansky kraj, Slovensko	17.992,48.187,18.089,48.249	10	0
-r2218516	Svodín	10	Nitriansky kraj, Slovensko	18.452,47.863,18.58,47.952	11	0
-r2218897	Svätý Peter	10	Nitriansky kraj, Slovensko	18.119,47.795,18.318,47.867	11	0
-r2257771	Svätý Anton	10	Banskobystrický kraj, Slovensko	18.908,48.382,18.996,48.438	11	0
+r2209709	Svrbice	10	Nitriansky kraj, Slovensko	17.845,48.507,17.893,48.539	9	4
+r2210175	Svätoplukovo	10	Nitriansky kraj, Slovensko	17.992,48.187,18.089,48.249	10	6
+r2218516	Svodín	10	Nitriansky kraj, Slovensko	18.452,47.863,18.58,47.952	11	6
+r2218897	Svätý Peter	10	Nitriansky kraj, Slovensko	18.119,47.795,18.318,47.867	11	6
+r2257771	Svätý Anton	10	Banskobystrický kraj, Slovensko	18.908,48.382,18.996,48.438	11	6
 r2269942	Sveti Petar u Šumi	4	Istarska županija, Hrvatska	13.838,45.162,13.887,45.214	0	0
-r2275140	Svit	9	Prešovský kraj, Slovensko	20.165,49.052,20.225,49.067	13	0
-r2275149	Švábovce	10	Prešovský kraj, Slovensko	20.325,49.008,20.389,49.057	10	0
+r2275140	Svit	9	Prešovský kraj, Slovensko	20.165,49.052,20.225,49.067	13	7
+r2275149	Švábovce	10	Prešovský kraj, Slovensko	20.325,49.008,20.389,49.057	10	6
 r2277605	Svetvinčenat	10	Istarska županija, Hrvatska	13.815,44.992,13.936,45.109	12	0
-r2277835	Sveržov	10	Prešovský kraj, Slovensko	21.146,49.325,21.184,49.353	9	0
+r2277835	Sveržov	10	Prešovský kraj, Slovensko	21.146,49.325,21.184,49.353	9	5
 r2301441	Svay Rieng	3	ព្រះរាជាណាចក្រ​កម្ពុជា	105.58,10.79,106.206,11.6	13	0
 r2312126	Svezhen'kaya	11	Мордовия, Россия	42.421,54.001,42.443,54.012	8	0
 r2312127	Svezhen'kaya	11	Рязанская область, Россия	42.417,53.998,42.44,54.009	8	2
-r2320208	Svinia	10	Prešovský kraj, Slovensko	21.073,48.998,21.142,49.051	10	0
-r2321587	Svidnička	10	Prešovský kraj, Slovensko	21.544,49.375,21.588,49.398	9	0
-r2321595	Svidník	9	Prešovský kraj, Slovensko	21.528,49.28,21.613,49.334	13	0
-r2321972	Svetlice	10	Prešovský kraj, Slovensko	22.007,49.138,22.107,49.212	10	0
-r2382086	Švedlár	10	Košický kraj, Slovensko	20.583,48.748,20.77,48.863	10	0
-r2384785	Svinica	10	Košický kraj, Slovensko	21.417,48.696,21.548,48.756	10	0
-r2386251	Svätá Mária	10	Košický kraj, Slovensko	21.805,48.42,21.859,48.47	10	0
-r2386258	Svinice	10	Košický kraj, Slovensko	21.872,48.422,21.895,48.466	9	0
-r2386316	Svätuše	10	Košický kraj, Slovensko	21.89,48.407,21.94,48.448	10	0
-r2386774	Svätuš	10	Košický kraj, Slovensko	22.115,48.674,22.155,48.696	9	0
+r2320208	Svinia	10	Prešovský kraj, Slovensko	21.073,48.998,21.142,49.051	10	6
+r2321587	Svidnička	10	Prešovský kraj, Slovensko	21.544,49.375,21.588,49.398	9	4
+r2321595	Svidník	9	Prešovský kraj, Slovensko	21.528,49.28,21.613,49.334	13	8
+r2321972	Svetlice	10	Prešovský kraj, Slovensko	22.007,49.138,22.107,49.212	10	4
+r2382086	Švedlár	10	Košický kraj, Slovensko	20.583,48.748,20.77,48.863	10	6
+r2384785	Svinica	10	Košický kraj, Slovensko	21.417,48.696,21.548,48.756	10	5
+r2386251	Svätá Mária	10	Košický kraj, Slovensko	21.805,48.42,21.859,48.47	10	5
+r2386258	Svinice	10	Košický kraj, Slovensko	21.872,48.422,21.895,48.466	9	4
+r2386316	Svätuše	10	Košický kraj, Slovensko	21.89,48.407,21.94,48.448	10	5
+r2386774	Svätuš	10	Košický kraj, Slovensko	22.115,48.674,22.155,48.696	9	4
 r2409551	Svobody	9	Ставропольский край, Россия	43.018,44.007,43.084,44.03	9	8
 r2516292	Sviatohirsk	9	Донецька область, Україна	37.535,49.025,37.588,49.056	15	7
 r2593497	Svitanok	10	Рівненська область, Україна	26.804,50.617,26.843,50.643	8	5
@@ -451,7 +451,7 @@ r8428002	Sveti Ivan Zelina	4	Zagrebačka županija, Hrvatska	16.155,45.837,16.36
 r8434149	Sveti Đurđ	4	Varaždinska županija, Hrvatska	16.54,46.266,16.681,46.328	0	0
 r8447843	Sveti Ivan Žabno	4	Koprivničko-križevačka županija, Hrvatska	16.545,45.918,16.715,46.044	0	0
 r8448031	Sveti Petar Orehovec	4	Koprivničko-križevačka županija, Hrvatska	16.341,46.004,16.524,46.122	0	0
-r8485229	Sveitarfélagið Vogar	9	Suðurnes, Ísland	-22.452,63.925,-22.023,64.041	10	0
+r8485229	Sveitarfélagið Vogar	9	Suðurnes, Ísland	-22.452,63.925,-22.023,64.041	10	6
 r8593808	Sveti Juraj na Bregu	11	Međimurska županija, Hrvatska	16.335,46.404,16.43,46.466	10	0
 r8670178	Svileuva	10	Централна Србија, Србија	19.773,44.478,19.866,44.563	10	6
 r8737118	Svetlic	10	Централна Србија, Србија	20.783,44.161,20.839,44.19	8	4

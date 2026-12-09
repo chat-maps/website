@@ -44,7 +44,7 @@ r11689809	Xantippe	6	Western Australia, Australia	116.918,-30.329,117.101,-30.14
 r11766757	Xarru township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	85.895,29.045,86.375,29.407	7	0
 r12138923	Xã Thanh Hà	6	Tỉnh Ninh Bình, Việt Nam	105.916,20.482,105.946,20.519	0	0
 r12300365	Xagqang township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.171,28.861,92.414,29.125	7	0
-r12321530	Xainza	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	87.963,30.637,88.979,31.49	8	0
+r12321530	Xainza	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	87.963,30.637,88.979,31.49	8	7
 r12321559	Xarma township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.47,30.473,92.935,30.972	8	0
 r12321573	Xagqu town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.537,31.693,93.382,32.114	7	0
 r125485	Xamontarupt	10	Grand Est, France	6.619,48.108,6.664,48.14	11	4
@@ -162,7 +162,7 @@ r14706918	Xã Tân Bình	6	Thành phố Cần Thơ, Việt Nam	105.592,9.813,105
 r14706959	Xã Hòa An	6	Thành phố Cần Thơ, Việt Nam	105.589,9.74,105.695,9.834	0	0
 r14706960	Xã Phương Bình	6	Thành phố Cần Thơ, Việt Nam	105.615,9.653,105.757,9.764	0	0
 r14716840	Xã Cô Tô	9	Tỉnh An Giang, Việt Nam	104.993,10.271,105.125,10.439	9	0
-r14716842	Xã Tri Tôn	9	Tỉnh An Giang, Việt Nam	104.947,10.377,105.055,10.485	10	0
+r14716842	Xã Tri Tôn	9	Tỉnh An Giang, Việt Nam	104.947,10.377,105.055,10.485	10	8
 r14716847	Xã Ô Lâm	6	Tỉnh An Giang, Việt Nam	104.88,10.324,105.002,10.478	9	0
 r14718332	Xã Ba Chúc	9	Tỉnh An Giang, Việt Nam	104.851,10.456,104.965,10.549	12	0
 r14718334	Xã Vĩnh Gia	6	Tỉnh An Giang, Việt Nam	104.778,10.336,104.951,10.521	9	0
@@ -232,7 +232,7 @@ r15012539	Xã Vĩnh Thạnh	6	Tỉnh Tây Ninh, Việt Nam	105.591,10.773,105.76
 r15012540	Xã Tân Hưng	6	Tỉnh Tây Ninh, Việt Nam	105.648,10.753,105.788,10.872	9	0
 r15012545	Xã Hưng Điền	6	Tỉnh Tây Ninh, Việt Nam	105.5,10.876,105.706,10.979	8	0
 r15012708	Xã Hiệp Đức	6	Tỉnh Đồng Tháp, Việt Nam	106.012,10.276,106.106,10.376	9	0
-r15012710	Xã Bình Phú	9	Tỉnh Đồng Tháp, Việt Nam	106.034,10.342,106.106,10.452	10	0
+r15012710	Xã Bình Phú	9	Tỉnh Đồng Tháp, Việt Nam	106.034,10.342,106.106,10.452	10	8
 r15012712	Xã Mỹ Thành	6	Tỉnh Đồng Tháp, Việt Nam	106.001,10.395,106.093,10.532	9	0
 r15012713	Xã Thạnh Phú	6	Tỉnh Đồng Tháp, Việt Nam	106.001,10.452,106.099,10.532	9	0
 r15012716	Xã Long Tiên	6	Tỉnh Đồng Tháp, Việt Nam	106.084,10.305,106.196,10.38	9	0
@@ -968,7 +968,7 @@ r19372449	Xã Đak Rong	6	Tỉnh Gia Lai, Việt Nam	108.291,14.234,108.538,14.6
 r19372450	Xã Đak Pơ	9	Tỉnh Gia Lai, Việt Nam	108.415,13.879,108.62,14.068	9	0
 r19372451	Xã Đak Đoa	9	Tỉnh Gia Lai, Việt Nam	108.073,13.903,108.178,14.033	9	0
 r19372452	Xã Cửu An	6	Tỉnh Gia Lai, Việt Nam	108.647,13.916,108.764,14.129	8	0
-r19372453	Xã Chư Sê	9	Tỉnh Gia Lai, Việt Nam	107.995,13.617,108.159,13.797	10	0
+r19372453	Xã Chư Sê	9	Tỉnh Gia Lai, Việt Nam	107.995,13.617,108.159,13.797	10	10
 r19372454	Xã Chư Pưh	6	Tỉnh Gia Lai, Việt Nam	108.019,13.452,108.236,13.578	9	0
 r19372455	Xã Chư Prông	9	Tỉnh Gia Lai, Việt Nam	107.807,13.71,107.985,13.835	9	0
 r19372456	Xã Chư Păh	6	Tỉnh Gia Lai, Việt Nam	107.885,14.08,108.046,14.193	8	0
@@ -1195,7 +1195,7 @@ r3610394	Xã Long Điền	9	Thành phố Hồ Chí Minh, Việt Nam	107.175,10.4
 r396713	Xambes	10	Nouvelle-Aquitaine, France	0.093,45.805,0.124,45.846	10	4
 r441512	Xaverov	10	Středočeský kraj, Česko	14.875,49.826,14.901,49.853	10	3
 r5485503	Xã Long Hải	9	Thành phố Hồ Chí Minh, Việt Nam	107.171,10.378,107.255,10.439	11	0
-r5606631	Xalatlaco	9	Estado de México, México	-99.457,19.122,-99.279,19.211	11	0
+r5606631	Xalatlaco	9	Estado de México, México	-99.457,19.122,-99.279,19.211	11	8
 r5606632	Xalisco Municipality	4	Nayarit, México	-105.153,21.302,-104.758,21.496	11	9
 r5606633	Xalpatláhuac	4	Guerrero, México	-98.664,17.327,-98.441,17.53	9	0
 r5831668	Xaisomboun Province	3	ປະເທດລາວ	102.528,18.454,103.899,19.313	13	0
@@ -1233,7 +1233,7 @@ r7468177	Xã Cần Giờ	6	Thành phố Hồ Chí Minh, Việt Nam	106.858,10.35
 r7468178	Xã An Thới Đông	6	Thành phố Hồ Chí Minh, Việt Nam	106.742,10.388,106.873,10.618	10	0
 r7468179	Xã Bình Khánh	10	Thành phố Hồ Chí Minh, Việt Nam	106.738,10.516,106.937,10.674	10	0
 r7468247	Xã Thạnh An	6	Thành phố Hồ Chí Minh, Việt Nam	106.918,10.454,107.028,10.613	11	0
-r7508585	Xagħra	10	Malta	14.249,36.038,14.286,36.073	12	0
+r7508585	Xagħra	10	Malta	14.249,36.038,14.286,36.073	12	7
 r7621976	Xã An Nhơn Tây	10	Thành phố Hồ Chí Minh, Việt Nam	106.437,11.043,106.534,11.16	10	0
 r7621978	Xã Bình Mỹ	6	Thành phố Hồ Chí Minh, Việt Nam	106.566,10.914,106.657,11.046	11	0
 r7627377	Xã Nhuận Đức	6	Thành phố Hồ Chí Minh, Việt Nam	106.44,10.987,106.554,11.074	10	0

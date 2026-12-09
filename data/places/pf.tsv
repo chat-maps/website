@@ -16,11 +16,11 @@ r14306076	Pfaffenwiesbach	10	Hessen, Deutschland	8.581,50.314,8.65,50.337	9	0
 r14571447	Pfirschbach	10	Hessen, Deutschland	8.943,49.784,8.977,49.797	8	0
 r156059	Pfinztal	6	Baden-Württemberg, Deutschland	8.5,48.952,8.6,49.032	12	8
 r1656755	Pflaumloch	10	Baden-Württemberg, Deutschland	10.417,48.846,10.454,48.864	9	6
-r1682188	Pfungen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.618,47.497,8.661,47.522	11	0
-r1682189	Pfäffikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.751,47.337,8.842,47.402	13	0
-r1682905	Pfaffnau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.836,47.198,7.926,47.244	11	0
-r1683689	Pfeffingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.555,47.445,7.605,47.467	11	0
-r1683919	Pfäfers	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.249,46.873,9.533,46.997	12	0
+r1682188	Pfungen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.618,47.497,8.661,47.522	11	7
+r1682189	Pfäffikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.751,47.337,8.842,47.402	13	8
+r1682905	Pfaffnau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.836,47.198,7.926,47.244	11	6
+r1683689	Pfeffingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.555,47.445,7.605,47.467	11	6
+r1683919	Pfäfers	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.249,46.873,9.533,46.997	12	6
 r1684548	Pfyn	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.912,47.587,8.985,47.627	11	0
 r172617	Pfalzel	6	Rheinland-Pfalz, Deutschland	6.676,49.777,6.704,49.793	10	0
 r179654	Pfeffenhausen	10	Bayern, Deutschland	11.878,48.618,12.028,48.727	11	7
@@ -64,7 +64,7 @@ r47336	Pfitsch - Val di Vizze	6	Trentino-Alto Adige/Südtirol, Italia	11.43,46.8
 r533273	Pfaffenschlag bei Waidhofen an der Thaya	10	Niederösterreich, Österreich	15.146,48.814,15.248,48.882	10	0
 r546954	Pfaffenhofen an der Glonn	10	Bayern, Deutschland	11.11,48.268,11.186,48.326	11	6
 r6056786	Pfohren	10	Baden-Württemberg, Deutschland	8.528,47.921,8.589,47.966	9	0
-r62471	Pforzheim	8	Baden-Württemberg, Deutschland	8.625,48.819,8.809,48.93	16	0
+r62471	Pforzheim	8	Baden-Württemberg, Deutschland	8.625,48.819,8.809,48.93	16	10
 r6586521	Pflugerville	9	Texas, United States	-97.669,30.381,-97.503,30.501	14	9
 r6929154	Pfaffenberg	11	Baden-Württemberg, Deutschland	7.847,47.724,7.875,47.753	8	0
 r6960728	Pfaffenweiler	10	Baden-Württemberg, Deutschland	8.373,48.012,8.441,48.042	3	6

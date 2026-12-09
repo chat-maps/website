@@ -65,7 +65,7 @@ r10617537	Air Upas	5	Kalimantan Barat, Indonesia	110.699,-2.472,110.922,-2.145	9
 r10621268	Air Besar	5	Kalimantan Barat, Indonesia	109.78,0.586,110.25,1.042	8	0
 r10625794	Ain Jdideh	10	محافظة جبل لبنان, لبنان	35.621,33.8,35.638,33.814	0	0
 r10625807	Ain El Remmaneh	10	محافظة جبل لبنان, لبنان	35.582,33.799,35.59,33.809	0	0
-r10631058	Aiud	8	Alba, România	23.56,46.236,23.798,46.368	13	0
+r10631058	Aiud	8	Alba, România	23.56,46.236,23.798,46.368	13	8
 r10686331	Aihui	9	黑龙江省, 中国	127.272,49.928,127.531,50.133	9	7
 r10703985	Ainong	9	黑龙江省, 中国	125.551,47.298,125.866,47.423	7	8
 r10719230	Aimin	9	黑龙江省, 中国	126.511,47.481,126.735,47.682	7	8
@@ -199,9 +199,9 @@ r163167	Aigne	10	Occitanie, France	2.766,43.304,2.818,43.344	11	4
 r163170	Aigues-Vives	10	Occitanie, France	2.798,43.322,2.847,43.378	11	5
 r16435756	Ain Drafil	10	محافظة جبل لبنان, لبنان	35.479,33.744,35.514,33.761	6	0
 r16570547	Air Hitam	6	Riau, Indonesia	101.365,0.52,101.428,0.544	9	0
-r1684612	Airolo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.513,46.491,8.705,46.587	13	0
-r1684831	Aigle	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.932,46.291,7.04,46.342	14	0
-r1685444	Aire-la-Ville	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.028,46.182,6.06,46.199	11	0
+r1684612	Airolo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.513,46.491,8.705,46.587	13	6
+r1684831	Aigle	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.932,46.291,7.04,46.342	14	8
+r1685444	Aire-la-Ville	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.028,46.182,6.06,46.199	11	6
 r1686391	Aix-en-Provence	5	Provence-Alpes-Côte d'Azur, France	4.953,43.368,5.814,43.772	12	0
 r169741	Ainsworth	9	Nebraska, United States	-99.874,42.539,-99.842,42.556	11	6
 r170568	Ainhice-Mongelos	11	Nouvelle-Aquitaine, France	-1.184,43.194,-1.131,43.232	10	4
@@ -351,7 +351,7 @@ r272287	Aigues-Mortes	9	Occitanie, France	4.076,43.496,4.244,43.592	16	7
 r2732095	Aireys Inlet	10	Victoria, Australia	144.064,-38.469,144.131,-38.406	12	6
 r2753141	Aïn Mediouna عين مديونة	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.625,34.445,-4.435,34.526	9	8
 r2754069	Aïn Bouyahia	10	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.693,36.241,1.813,36.442	9	8
-r2754974	Aihui District	8	黑龙江省, 中国	125.819,49.407,127.673,50.98	12	0
+r2754974	Aihui District	8	黑龙江省, 中国	125.819,49.407,127.673,50.98	12	10
 r2755009	Aïn Maatouf عين معطوف	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.633,34.362,-4.425,34.478	8	8
 r2755026	Aïn Aïcha	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.765,34.325,-4.564,34.495	9	8
 r2755139	Aïn Defali عين الدفالي	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.702,34.519,-5.41,34.696	9	8

@@ -513,7 +513,7 @@ r1073779	Mitchell County	4	Georgia, United States	-84.508,31.077,-83.998,31.444	
 r1073898	Mireval-Lauragais	10	Occitanie, France	1.93,43.244,2.002,43.29	10	4
 r10748371	Miercurea Nirajului	4	Mureș, România	24.692,46.499,24.855,46.587	0	0
 r1077187	Michelbeke	10	Vlaanderen, België / Belgique / Belgien	3.736,50.804,3.795,50.847	9	0
-r10772269	Milișăuți	9	Suceava, România	25.944,47.743,26.058,47.824	11	0
+r10772269	Milișăuți	9	Suceava, România	25.944,47.743,26.058,47.824	11	6
 r1078457	Mihályháza	10	Veszprém megye, Magyarország	17.293,47.285,17.406,47.339	10	5
 r1078613	Mindszentkálla	10	Veszprém megye, Magyarország	17.525,46.854,17.586,46.903	10	4
 r10788010	Minzhu	6	黑龙江省, 中国	126.692,45.796,126.897,45.927	8	8
@@ -815,8 +815,8 @@ r123491	Milhac	10	Occitanie, France	1.326,44.784,1.369,44.81	10	4
 r12361619	Mickūnai	10	Utenos apskritis, Lietuva	25.256,55.623,25.293,55.641	7	3
 r123769	Minerve	10	Occitanie, France	2.663,43.335,2.771,43.39	13	3
 r12378676	Miklajung (Panchthar)	6	कोशी प्रदेश, नेपाल	87.521,26.86,87.712,27.017	0	0
-r1238921	Mihalıççık	9	Eskişehir, Türkiye	31.107,39.62,31.9,40.072	12	0
-r1238929	Mihalgazi	9	Eskişehir, Türkiye	30.463,39.918,30.668,40.126	13	0
+r1238921	Mihalıççık	9	Eskişehir, Türkiye	31.107,39.62,31.9,40.072	12	7
+r1238929	Mihalgazi	9	Eskişehir, Türkiye	30.463,39.918,30.668,40.126	13	6
 r12401459	Miškiniai	10	Kauno apskritis, Lietuva	23.71,54.95,23.732,54.964	7	3
 r12429529	Missan	4	منطقة مكة المكرمة, السعودية	40.488,20.325,41.452,21.356	11	0
 r124358	Miers	10	Occitanie, France	1.663,44.833,1.748,44.886	10	5
@@ -990,7 +990,7 @@ r13257668	Mickūnai	10	Šiaulių apskritis, Lietuva	23.598,55.947,23.644,55.973	
 r13265780	Milino	10	Търговище, България	26.247,43.036,26.283,43.069	7	0
 r13265895	Miladinovtsi	10	Търговище, България	26.439,43.384,26.51,43.423	8	0
 r13265916	Mirovets	10	Търговище, България	26.672,43.357,26.72,43.406	8	0
-r13266598	Mistissini (Village)	9	Québec, Canada	-74.228,50.212,-73.34,50.749	10	0
+r13266598	Mistissini (Village)	9	Québec, Canada	-74.228,50.212,-73.34,50.749	10	7
 r13267724	Mistissini (Land)	6	Québec, Canada	-73.945,50.293,-73.401,50.804	12	0
 r132790	Milo	9	Maine, United States	-69.052,45.21,-68.914,45.312	11	6
 r132805	Millinocket	9	Maine, United States	-68.753,45.611,-68.621,45.687	13	7
@@ -1248,7 +1248,7 @@ r15533091	Michelbach an der Lücke	10	Baden-Württemberg, Deutschland	10.096,49.
 r15544194	Mingbulak District	4	Namangan Viloyati, Oʻzbekiston	71.101,40.698,71.659,40.896	10	0
 r15551513	Middleton	6	South Dakota, United States	-97.043,43.257,-96.924,43.345	5	0
 r155709	Migré	10	Nouvelle-Aquitaine, France	-0.589,46.057,-0.528,46.105	10	5
-r1557452	Miezgovce	10	Trenčiansky kraj, Slovensko	18.292,48.7,18.344,48.732	9	0
+r1557452	Miezgovce	10	Trenčiansky kraj, Slovensko	18.292,48.7,18.344,48.732	9	4
 r15586374	Mil'cevo	11	Владимирская область, Россия	40.373,55.466,40.389,55.475	9	2
 r15648001	Milekovo Selo	10	Krapinsko-zagorska županija, Hrvatska	15.985,45.967,16.006,45.976	7	4
 r1566084	Mirandol-Bourgnounac	10	Occitanie, France	2.121,44.111,2.238,44.181	11	6
@@ -1268,7 +1268,7 @@ r15754745	Mimice	10	Splitsko-dalmatinska županija, Hrvatska	16.796,43.402,16.82
 r15761923	Middletown	6	Pennsylvania, United States	-76.138,41.826,-76.035,41.915	8	0
 r157723	Mignères	10	Centre-Val de Loire, France	2.6,48.036,2.639,48.068	10	5
 r157727	Mignerette	10	Centre-Val de Loire, France	2.588,48.04,2.624,48.079	10	5
-r15792179	Midway	10	Minnesota, United States	-92.302,46.687,-92.238,46.764	8	0
+r15792179	Midway	10	Minnesota, United States	-92.302,46.687,-92.238,46.764	8	6
 r1579282	Middelburg	8	Zeeland, Nederland	3.575,51.475,3.66,51.535	15	9
 r15800863	Minneola	11	Minnesota, United States	-92.791,44.282,-92.671,44.37	8	0
 r15820502	Minqiang Community	6	广东省, 中国	114.026,22.62,114.036,22.632	0	0
@@ -1428,16 +1428,16 @@ r16801378	Mission Creek	6	Minnesota, United States	-93.021,45.903,-92.898,45.982
 r1681520	Mirna Peč	3	Slovenija	15.027,45.809,15.138,45.899	10	0
 r1681521	Mirna	3	Slovenija	14.996,45.913,15.118,45.98	10	0
 r16825275	Mingerode	10	Niedersachsen, Deutschland	10.209,51.526,10.283,51.548	8	6
-r1682555	Mirchel	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.637,46.882,7.664,46.9	11	0
+r1682555	Mirchel	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.637,46.882,7.664,46.9	11	5
 r16827123	Midway	10	Alabama, United States	-85.543,32.065,-85.505,32.087	11	5
 r16833521	Mikołajew	10	Woj Łódzkie, Polska	19.104,52.084,19.144,52.1	7	0
 r1683363	Misery-Courtion	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.049,46.842,7.117,46.875	11	6
 r16836887	Mierzęcin	10	Woj Mazowieckie, Polska	21.209,52.602,21.246,52.619	7	0
 r16844100	Minden	6	Minnesota, United States	-94.134,45.559,-94.007,45.647	8	0
-r1684717	Minusio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.789,46.158,8.846,46.203	12	0
+r1684717	Minusio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.789,46.158,8.846,46.203	12	7
 r16850189	Mitkai	10	Panevėžio apskritis, Lietuva	24.44,55.873,24.442,55.873	4	0
-r1685048	Mies	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.141,46.284,6.207,46.312	12	0
-r1685049	Missy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.958,46.865,6.989,46.887	10	0
+r1685048	Mies	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.141,46.284,6.207,46.312	12	6
+r1685049	Missy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.958,46.865,6.989,46.887	10	5
 r16858643	Mitkai	10	Panevėžio apskritis, Lietuva	24.41,55.873,24.446,55.887	5	1
 r16871019	Mityakinskaya	10	Ростовская область, Россия	39.743,48.604,39.811,48.622	10	0
 r16871090	Miaojie	9	云南省, 中国	100.175,25.195,100.365,25.375	7	0
@@ -1448,7 +1448,7 @@ r1692098	Midyat	4	Mardin, Türkiye	41.064,37.176,41.72,37.564	12	10
 r16927997	Michałów	10	Woj Lubelskie, Polska	21.891,50.993,21.905,51.002	0	0
 r169310	Minden	9	Nebraska, United States	-99.085,40.481,-98.928,40.518	11	6
 r169332	Miller	10	Nebraska, United States	-99.398,40.924,-99.383,40.931	9	4
-r169494	Milligan	10	Nebraska, United States	-97.393,40.494,-97.383,40.506	10	0
+r169494	Milligan	10	Nebraska, United States	-97.393,40.494,-97.383,40.506	10	4
 r169686	Milford	9	Nebraska, United States	-97.066,40.763,-97.04,40.782	11	6
 r169781	Mitchell	9	Nebraska, United States	-103.82,41.936,-103.799,41.952	10	6
 r169782	Minatare	9	Nebraska, United States	-103.509,41.807,-103.494,41.815	10	5
@@ -1559,7 +1559,7 @@ r179026	Micro	10	North Carolina, United States	-78.211,35.555,-78.196,35.57	10	5
 r17902735	Mizhi	9	云南省, 中国	100.43,25.085,100.584,25.247	8	0
 r17902738	Micheng	9	云南省, 中国	100.352,25.252,100.61,25.4	7	0
 r179038	Middlesex	10	North Carolina, United States	-78.223,35.781,-78.182,35.8	11	5
-r1791655	Mikušovce	10	Trenčiansky kraj, Slovensko	18.169,49.052,18.229,49.091	9	0
+r1791655	Mikušovce	10	Trenčiansky kraj, Slovensko	18.169,49.052,18.229,49.091	9	6
 r1792952	Mitchell County	4	Iowa, United States	-93.024,43.213,-92.553,43.5	11	0
 r17935416	Miasozharivka	11	Луганська область, Україна	37.904,49.423,37.915,49.454	10	3
 r17935945	Minturn	10	Colorado, United States	-106.448,39.567,-106.406,39.608	11	6
@@ -2060,34 +2060,34 @@ r2187335	Milopotamos	4	Κρήτης, Ελλάς	24.644,35.219,24.932,35.427	12	0
 r2187395	Minoa Pediados	4	Κρήτης, Ελλάς	25.174,34.983,25.42,35.268	11	0
 r21915851	Miba	9	甘肃省, 中国	105.671,33.462,105.875,33.585	7	7
 r21916415	Mingda	9	重庆市, 中国	107.603,30.7,107.722,30.799	7	0
-r2206722	Mierovo	10	Trnavský kraj, Slovensko	17.366,48.047,17.416,48.083	10	0
-r2206765	Michal na Ostrove	10	Trnavský kraj, Slovensko	17.492,48.01,17.612,48.088	10	0
-r2207333	Miloslavov	10	Bratislavský kraj, Slovensko	17.287,48.069,17.354,48.121	11	0
+r2206722	Mierovo	10	Trnavský kraj, Slovensko	17.366,48.047,17.416,48.083	10	5
+r2206765	Michal na Ostrove	10	Trnavský kraj, Slovensko	17.492,48.01,17.612,48.088	10	5
+r2207333	Miloslavov	10	Bratislavský kraj, Slovensko	17.287,48.069,17.354,48.121	11	7
 r2215552	Miracema	9	Rio de Janeiro, Brasil	-42.278,-21.474,-42.028,-21.306	12	8
-r2218544	Michal nad Žitavou	10	Nitriansky kraj, Slovensko	18.239,48.175,18.296,48.207	10	0
+r2218544	Michal nad Žitavou	10	Nitriansky kraj, Slovensko	18.239,48.175,18.296,48.207	10	5
 r2219091	Miguel Pereira	9	Rio de Janeiro, Brasil	-43.661,-22.642,-43.288,-22.42	13	8
 r2221187	Mission	9	British Columbia, Canada	-122.425,49.109,-122.225,49.353	14	9
 r2221421	Midway	10	British Columbia, Canada	-118.85,49,-118.751,49.018	11	5
 r2239839	Mila	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.162,36.374,6.355,36.502	13	9
-r2265046	Michalková	10	Banskobystrický kraj, Slovensko	19.115,48.496,19.168,48.533	9	0
-r2265960	Michalová	10	Banskobystrický kraj, Slovensko	19.765,48.755,19.832,48.805	10	0
+r2265046	Michalková	10	Banskobystrický kraj, Slovensko	19.115,48.496,19.168,48.533	9	3
+r2265960	Michalová	10	Banskobystrický kraj, Slovensko	19.765,48.755,19.832,48.805	10	6
 r227233	Miribel-Lanchâtre	10	Auvergne-Rhône-Alpes, France	5.569,44.956,5.643,44.995	10	5
-r2273323	Mikušovce	10	Banskobystrický kraj, Slovensko	19.666,48.285,19.707,48.31	9	0
-r2277147	Milpoš	10	Prešovský kraj, Slovensko	20.986,49.148,21.034,49.212	10	0
+r2273323	Mikušovce	10	Banskobystrický kraj, Slovensko	19.666,48.285,19.707,48.31	9	4
+r2277147	Milpoš	10	Prešovský kraj, Slovensko	20.986,49.148,21.034,49.212	10	5
 r2277784	Mikulášová	10	Prešovský kraj, Slovensko	21.373,49.368,21.42,49.404	9	0
 r228394	Miramont-d'Astarac	10	Occitanie, France	0.427,43.521,0.501,43.575	10	5
 r2296580	Mikladalur	10	Føroyar, Danmark	-6.806,62.296,-6.735,62.349	11	2
 r2310694	Mission Viejo	8	California, United States	-117.696,33.534,-117.62,33.673	14	9
 r2315739	Milton	9	Massachusetts, United States	-71.131,42.201,-71.031,42.278	14	8
 r2317350	Miossens-Lanusse	10	Nouvelle-Aquitaine, France	-0.326,43.448,-0.282,43.49	10	4
-r2320199	Mirkovce	10	Prešovský kraj, Slovensko	21.3,48.875,21.37,48.915	10	0
-r2320239	Miklušovce	10	Prešovský kraj, Slovensko	21.044,48.899,21.095,48.931	9	0
-r2321164	Miková	10	Prešovský kraj, Slovensko	21.79,49.286,21.87,49.324	12	0
-r2321178	Miňovce	10	Prešovský kraj, Slovensko	21.64,49.108,21.685,49.146	9	0
-r2321605	Miroľa	10	Prešovský kraj, Slovensko	21.71,49.319,21.752,49.349	9	0
-r2321644	Mičakovce	10	Prešovský kraj, Slovensko	21.518,49.064,21.548,49.107	9	0
-r2322359	Michalok	10	Prešovský kraj, Slovensko	21.614,48.967,21.653,49.027	9	0
-r2324007	Michajlov	10	Prešovský kraj, Slovensko	22.313,48.898,22.352,48.922	9	0
+r2320199	Mirkovce	10	Prešovský kraj, Slovensko	21.3,48.875,21.37,48.915	10	6
+r2320239	Miklušovce	10	Prešovský kraj, Slovensko	21.044,48.899,21.095,48.931	9	5
+r2321164	Miková	10	Prešovský kraj, Slovensko	21.79,49.286,21.87,49.324	12	4
+r2321178	Miňovce	10	Prešovský kraj, Slovensko	21.64,49.108,21.685,49.146	9	5
+r2321605	Miroľa	10	Prešovský kraj, Slovensko	21.71,49.319,21.752,49.349	9	3
+r2321644	Mičakovce	10	Prešovský kraj, Slovensko	21.518,49.064,21.548,49.107	9	4
+r2322359	Michalok	10	Prešovský kraj, Slovensko	21.614,48.967,21.653,49.027	9	5
+r2324007	Michajlov	10	Prešovský kraj, Slovensko	22.313,48.898,22.352,48.922	9	4
 r2326847	Mikhaylovskiy	10	Воронежская область, Россия	41.274,50.899,41.289,50.926	7	5
 r233257	Mignières	10	Centre-Val de Loire, France	1.391,48.343,1.458,48.388	10	6
 r2340636	Michoacán	3	México	-103.739,17.915,-100.063,20.395	16	13
@@ -2098,9 +2098,9 @@ r2374713	Miskolci járás	4	Borsod-Abaúj-Zemplén megye, Magyarország	20.482,4
 r2374903	Midland	8	Texas, United States	-102.27,31.918,-102.018,32.129	16	10
 r237674	Milton	10	Washington, United States	-122.34,47.238,-122.291,47.265	11	7
 r2383958	Michałów-Grabina	10	Woj Mazowieckie, Polska	21.006,52.356,21.028,52.37	11	5
-r2384684	Milhosť	10	Košický kraj, Slovensko	21.238,48.522,21.311,48.545	10	0
-r2386326	Michaľany	10	Košický kraj, Slovensko	21.607,48.498,21.653,48.53	10	0
-r2386541	Michalovce	9	Košický kraj, Slovensko	21.853,48.709,21.979,48.798	14	0
+r2384684	Milhosť	10	Košický kraj, Slovensko	21.238,48.522,21.311,48.545	10	5
+r2386326	Michaľany	10	Košický kraj, Slovensko	21.607,48.498,21.653,48.53	10	6
+r2386541	Michalovce	9	Košický kraj, Slovensko	21.853,48.709,21.979,48.798	14	9
 r238658	Milton	9	West Virginia, United States	-82.163,38.428,-82.102,38.446	11	6
 r2386808	Mill Park	6	Victoria, Australia	145.036,-37.679,145.095,-37.649	11	8
 r2395791	Middleborough	9	Massachusetts, United States	-71,41.794,-70.763,41.966	12	0
@@ -2204,14 +2204,14 @@ r2709162	Mineiros	9	Goiás, Brasil	-53.249,-18.646,-52.098,-16.766	13	9
 r2712480	Middelharnis	9	Zuid-Holland, Nederland	4.144,51.718,4.267,51.802	12	7
 r2714866	Mikstat	9	Woj Wielkopolskie, Polska	17.871,51.476,18.11,51.582	10	7
 r2715710	Miasteczko Śląskie	9	Woj Śląskie, Polska	18.839,50.451,19.054,50.538	12	7
-r2719415	Mile City	8	云南省, 中国	103.06,23.832,103.817,24.66	12	0
+r2719415	Mile City	8	云南省, 中国	103.06,23.832,103.817,24.66	12	10
 r2725428	Mill	10	Noord-Brabant, Nederland	5.735,51.662,5.83,51.723	12	7
 r2725484	Middelaar	10	Limburg, Nederland	5.88,51.718,5.928,51.75	10	5
 r272673	Miranda State	3	Venezuela	-67.22,9.937,-65.431,10.649	15	12
 r2726749	Midwoud	10	Noord-Holland, Nederland	5.026,52.698,5.082,52.727	11	6
 r2726832	Middenmeer	10	Noord-Holland, Nederland	4.91,52.752,5.1,52.835	11	7
-r2727738	Midu County	8	云南省, 中国	100.32,24.783,100.779,25.536	11	0
-r2748336	Minfeng County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.397,35.337,84.984,39.484	11	0
+r2727738	Midu County	8	云南省, 中国	100.32,24.783,100.779,25.536	11	9
+r2748336	Minfeng County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.397,35.337,84.984,39.484	11	9
 r2752683	Mikkeli	8	Etelä-Savo, Suomi / Finland	26.827,61.209,27.9,62.199	15	9
 r2754965	Mia Mia	10	Victoria, Australia	144.523,-37.049,144.694,-36.92	10	3
 r2755370	Mingshui County	5	黑龙江省, 中国	125.28,47.02,126.443,47.376	10	0
@@ -2226,7 +2226,7 @@ r2783389	Miliana	9	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍ
 r2785685	Miyi County	5	四川省, 中国	101.698,26.64,102.246,27.271	11	0
 r2786743	Mianning County	8	四川省, 中国	101.643,28.087,102.431,29.04	11	11
 r2787464	Mianyang	8	四川省, 中国	103.746,30.708,105.722,33.044	14	13
-r2787558	Mianzhu City	8	四川省, 中国	103.906,31.156,104.342,31.7	12	0
+r2787558	Mianzhu City	8	四川省, 中国	103.906,31.156,104.342,31.7	12	10
 r2789726	Mingshan District	8	四川省, 中国	103.039,29.97,103.393,30.268	10	0
 r2790946	Mittelangeln	6	Schleswig-Holstein, Deutschland	9.53,54.636,9.681,54.716	11	0
 r2797948	Minxueng	9	嘉義縣, 臺灣	120.374,23.498,120.519,23.585	13	9
@@ -2297,7 +2297,7 @@ r2962363	Mignéville	10	Grand Est, France	6.761,48.518,6.811,48.548	10	4
 r2962993	Miszkowice	10	Woj Dolnoslaskie, Polska	15.902,50.701,15.953,50.735	10	5
 r296446	Mignavillers	10	Bourgogne-Franche-Comté, France	6.532,47.566,6.575,47.606	10	5
 r296727	Mirim Doce	10	Santa Catarina, Brasil	-50.349,-27.275,-49.992,-27.074	10	6
-r2967710	Mian County	8	陕西省, 中国	106.347,32.892,106.962,33.637	11	0
+r2967710	Mian County	8	陕西省, 中国	106.347,32.892,106.962,33.637	11	10
 r297486	Mirador	10	Paraná, Brasil	-52.863,-23.296,-52.65,-23.109	10	6
 r297601	Miraselva	10	Paraná, Brasil	-51.532,-23.067,-51.436,-22.915	10	6
 r297848	Missal	9	Paraná, Brasil	-54.412,-25.197,-54.098,-25.016	11	8
@@ -2325,7 +2325,7 @@ r2986419	Miłakowo	9	Woj Warmińsko-Mazurskie, Polska	19.977,53.902,20.209,54.08
 r2988899	Miyun District	8	北京市, 中国	116.66,40.219,117.508,40.8	12	11
 r299016	Migennes	10	Bourgogne-Franche-Comté, France	3.499,47.948,3.569,47.995	12	7
 r2991250	Mikołajki	9	Woj Warmińsko-Mazurskie, Polska	21.405,53.722,21.744,53.895	11	7
-r2992281	Mianchi County	8	河南省, 中国	111.546,34.592,112.026,35.084	11	0
+r2992281	Mianchi County	8	河南省, 中国	111.546,34.592,112.026,35.084	11	10
 r2996236	Milland	10	England, United Kingdom	-0.844,51.011,-0.771,51.069	10	0
 r2996921	Milyutino	11	Чувашия, Россия	46.195,55.084,46.213,55.093	6	3
 r2996986	Michałowice	10	Woj Mazowieckie, Polska	20.761,52.115,20.919,52.186	11	8
@@ -2336,7 +2336,7 @@ r3000160	Miaobei Village	6	高雄市, 臺灣	120.294,22.686,120.297,22.689	0	0
 r3000161	Miaodong Village	6	高雄市, 臺灣	120.293,22.685,120.296,22.688	0	0
 r3008274	Miastków Kościelny	10	Woj Mazowieckie, Polska	21.739,51.842,21.913,51.945	9	7
 r3015698	Miejsce Piastowe	10	Woj Podkarpackie, Polska	21.714,49.588,21.858,49.675	10	8
-r3016347	Mizhi County	8	陕西省, 中国	109.818,37.657,110.492,38.088	12	0
+r3016347	Mizhi County	8	陕西省, 中国	109.818,37.657,110.492,38.088	12	9
 r3019838	Mielec	6	Woj Podkarpackie, Polska	21.346,50.223,21.611,50.369	10	8
 r3020571	Millebosc	10	Normandie, France	1.475,49.957,1.522,50.001	10	4
 r302455	Milagres	9	Ceará, Brasil	-39.093,-7.457,-38.783,-7.082	12	8
@@ -2411,21 +2411,21 @@ r3173412	Mingli Village	6	高雄市, 臺灣	120.322,22.582,120.328,22.588	0	0
 r3173413	Mingdao Village	6	高雄市, 臺灣	120.319,22.581,120.323,22.586	0	0
 r3173513	Minquan Village	6	高雄市, 臺灣	120.311,22.606,120.316,22.61	0	0
 r3181089	Minimay	11	Victoria, Australia	141.067,-36.799,141.332,-36.622	8	0
-r3181472	Mingxi County	8	福建省, 中国	116.787,26.132,117.592,26.665	11	0
+r3181472	Mingxi County	8	福建省, 中国	116.787,26.132,117.592,26.665	11	9
 r318258	Michelau i.Steigerwald	10	Bayern, Deutschland	10.409,49.893,10.482,49.95	10	6
 r3188898	Mireń	10	Woj Mazowieckie, Polska	21.479,51.428,21.536,51.446	8	0
 r3200381	Millières	10	Grand Est, France	5.391,48.114,5.469,48.168	10	4
-r3202464	Miluo City	8	湖南省, 中国	112.865,28.463,113.442,29.067	12	0
+r3202464	Miluo City	8	湖南省, 中国	112.865,28.463,113.442,29.067	12	10
 r3203080	Michałówka	10	Woj Mazowieckie, Polska	21.427,51.663,21.455,51.675	7	0
 r3205350	Mieścisko	10	Woj Mazowieckie, Polska	21.736,51.448,21.756,51.472	7	0
-r3218278	Minquan County	8	河南省, 中国	114.822,34.525,115.462,34.863	11	0
+r3218278	Minquan County	8	河南省, 中国	114.822,34.525,115.462,34.863	11	10
 r3218630	Miękinia	10	Woj Małopolskie, Polska	19.556,50.147,19.619,50.176	9	6
 r3218900	Mirriah	4	Zinder, Niger	8.224,13.245,9.966,14.509	9	12
 r3219528	Miettilä	11	Etelä-Karjala, Suomi / Finland	29.195,61.294,29.209,61.297	8	0
 r3223055	Milików	10	Woj Dolnoslaskie, Polska	15.385,51.157,15.45,51.206	9	6
 r3223894	Miyake	9	奈良県, 日本	135.753,34.562,135.794,34.581	12	7
 r3224375	Mingkou	9	江西省, 中国	117.354,28.884,117.531,28.981	7	0
-r3231584	Mingguang	8	安徽省, 中国	117.829,32.449,118.424,33.22	11	0
+r3231584	Mingguang	8	安徽省, 中国	117.829,32.449,118.424,33.22	11	10
 r3232437	Milan	10	New York, United States	-73.831,41.914,-73.716,42.047	10	6
 r3239198	Mitsue	10	奈良県, 日本	136.08,34.435,136.23,34.529	12	6
 r324270	Midden-Delfland	4	Zuid-Holland, Nederland	4.234,51.921,4.403,52.02	12	8
@@ -2435,7 +2435,7 @@ r3258025	Mile End	6	England, United Kingdom	0.872,51.899,0.921,51.929	10	8
 r325875	Mirante da Serra	10	Rondônia, Brasil	-63.197,-11.212,-62.549,-10.878	10	7
 r325889	Ministro Andreazza	10	Rondônia, Brasil	-61.744,-11.333,-61.426,-10.986	10	7
 r3263972	Minhou County	8	福建省, 中国	118.868,25.793,119.446,26.608	12	11
-r3263973	Minqing County	8	福建省, 中国	118.511,25.924,119.017,26.547	11	0
+r3263973	Minqing County	8	福建省, 中国	118.511,25.924,119.017,26.547	11	10
 r3266464	Minoga	10	Woj Małopolskie, Polska	19.857,50.233,19.917,50.273	10	0
 r3276897	Mira Porte	10	Veneto, Italia	12.126,45.425,12.159,45.453	8	7
 r3276898	Mira Taglio	10	Veneto, Italia	12.086,45.417,12.136,45.446	9	7
@@ -2690,7 +2690,7 @@ r3722464	Miya B	6	Bauchi, Nigeria	9.658,10.654,9.939,11.03	0	0
 r3729125	Minghu Village	6	臺北市, 臺灣	121.609,25.07,121.614,25.073	3	0
 r3735866	Minford	10	Ohio, United States	-82.872,38.849,-82.835,38.877	10	0
 r373787	Mittelschaeffolsheim	10	Grand Est, France	7.637,48.688,7.665,48.707	10	5
-r374117	Millienhagen-Oebelitz	10	Mecklenburg-Vorpommern, Deutschland	12.791,54.155,12.871,54.244	9	0
+r374117	Millienhagen-Oebelitz	10	Mecklenburg-Vorpommern, Deutschland	12.791,54.155,12.871,54.244	9	5
 r3748134	Minhe Village	6	新北市, 臺灣	121.473,25.075,121.477,25.08	0	0
 r3749766	Michael Schumacher World Tower	6	Haryana, India	77.005,28.513,77.006,28.515	0	0
 r3753283	Mindif	9	Extrême-Nord, Cameroun	14.234,10.242,14.698,10.557	9	0
@@ -2839,7 +2839,7 @@ r406476	Midtre Gauldal	4	Trøndelag, Norge	9.988,62.645,10.999,63.144	11	7
 r40665	Minori	10	Campania, Italia	14.615,40.648,14.635,40.673	13	6
 r4068271	Millbrook	11	England, United Kingdom	-0.548,52.016,-0.505,52.055	10	0
 r4069178	Millcreek	6	Pennsylvania, United States	-79.323,41.201,-79.209,41.32	8	0
-r4074858	Miguel Torres	10	Santa Fe, Argentina	-61.545,-33.612,-61.352,-33.468	9	0
+r4074858	Miguel Torres	10	Santa Fe, Argentina	-61.545,-33.612,-61.352,-33.468	9	5
 r4075561	Mikushkino	11	Марий Эл, Россия	46.286,56.148,46.292,56.15	6	0
 r4078922	Michelsberg	10	Hessen, Deutschland	9.202,50.95,9.262,50.975	8	0
 r4085227	Mikasa	8	北海道, 日本	141.798,43.143,142.162,43.359	13	7
@@ -2887,7 +2887,7 @@ r4178430	Middleton Stoney	10	England, United Kingdom	-1.263,51.896,-1.207,51.927
 r4179362	Mixbury	10	England, United Kingdom	-1.152,51.976,-1.086,52.017	9	0
 r418127	Mittelherwigsdorf	10	Sachsen, Deutschland	14.714,50.904,14.848,50.971	11	7
 r4185353	Middle Aston	10	England, United Kingdom	-1.336,51.931,-1.293,51.949	9	0
-r418871	Michelbach	10	Rheinland-Pfalz, Deutschland	7.654,50.672,7.701,50.691	10	0
+r418871	Michelbach	10	Rheinland-Pfalz, Deutschland	7.654,50.672,7.701,50.691	10	5
 r4189405	Milcombe	10	England, United Kingdom	-1.436,51.998,-1.393,52.024	9	0
 r4192871	Minetto	10	New York, United States	-76.51,43.372,-76.444,43.431	9	6
 r41959	Miglianico	10	Abruzzo, Italia	14.252,42.313,14.322,42.395	12	7
@@ -3017,7 +3017,7 @@ r4459426	Miedzna Drewniana	10	Woj Łódzkie, Polska	20.221,51.3,20.277,51.349	8	
 r4462308	Minghe Village	6	嘉義縣, 臺灣	120.434,23.604,120.454,23.619	0	0
 r4462309	Minghua Village	6	嘉義縣, 臺灣	120.426,23.591,120.451,23.61	0	0
 r4462512	Miedzna Murowana	10	Woj Łódzkie, Polska	20.208,51.273,20.25,51.305	9	5
-r4470187	Minhe Hui and Tu Autonomous County	8	青海省, 中国	102.445,35.816,103.069,36.444	11	0
+r4470187	Minhe Hui and Tu Autonomous County	8	青海省, 中国	102.445,35.816,103.069,36.444	11	11
 r4480717	Middle Division (Main Portion)	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.884,54.715,-5.807,54.752	0	0
 r4481389	Mitryayevo	11	Марий Эл, Россия	46.198,56.156,46.209,56.162	6	0
 r44881	Milan	4	Lombardia, Italia	8.706,45.161,9.551,45.643	15	13
@@ -3028,7 +3028,7 @@ r4503156	Mizque Province	4	Cochabamba, Bolivia	-65.83,-18.405,-65.233,-17.671	10
 r4506108	Mizque	10	Cochabamba, Bolivia	-65.671,-18.405,-65.233,-17.756	8	8
 r45063	Misano di Gera d'Adda	10	Lombardia, Italia	9.607,45.453,9.651,45.482	11	6
 r450781	Mitterbach am Erlaufsee	6	Niederösterreich, Österreich	15.161,47.79,15.345,47.881	11	5
-r4508154	Mina Pirquitas	10	Jujuy, Argentina	-67.18,-23,-66.217,-22.308	11	0
+r4508154	Mina Pirquitas	10	Jujuy, Argentina	-67.18,-23,-66.217,-22.308	11	6
 r45088	Mirano	9	Veneto, Italia	12.034,45.445,12.139,45.531	14	8
 r4511510	Mineros	8	Santa Cruz, Bolivia	-63.449,-17.166,-63.044,-16.946	10	8
 r451527	Milicz County	4	Woj Dolnoslaskie, Polska	16.989,51.367,17.576,51.648	11	9
@@ -3058,7 +3058,7 @@ r4607011	Mizantécatl	11	Veracruz, México	-97.33,20.327,-97.324,20.332	0	5
 r4610806	Miguel Hidalgo	11	Veracruz, México	-97.205,20.171,-97.197,20.175	0	4
 r4615209	Miejskie Pola	10	Woj Łódzkie, Polska	19.883,51.072,19.929,51.114	7	0
 r46177	Miasino	10	Piemonte, Italia	8.408,45.796,8.465,45.818	11	5
-r4627387	Minas de Oro	10	Comayagua, Honduras	-87.598,14.737,-87.248,15.057	10	0
+r4627387	Minas de Oro	10	Comayagua, Honduras	-87.598,14.737,-87.248,15.057	10	6
 r4631543	Michalice	10	Woj Opolskie, Polska	17.755,51.095,17.777,51.113	8	0
 r4631544	Mikowice	10	Woj Opolskie, Polska	17.52,51.014,17.584,51.048	8	0
 r4631545	Minkowskie	10	Woj Opolskie, Polska	17.586,50.978,17.656,51.03	10	0
@@ -3704,7 +3704,7 @@ r7161949	Mifflin	6	Ohio, United States	-82.456,40.727,-82.378,40.815	8	0
 r7193404	Miljkovica	11	Централна Србија, Србија	21.476,43.173,21.531,43.213	8	2
 r7202331	Mijajlica	10	Централна Србија, Србија	21.628,42.954,21.677,42.984	9	3
 r7211250	Mirosevce	10	Централна Србија, Србија	21.803,42.85,21.867,42.881	9	5
-r7224486	Miryang-si	8	경상남도, 대한민국	128.572,35.344,129.025,35.639	13	0
+r7224486	Miryang-si	8	경상남도, 대한민국	128.572,35.344,129.025,35.639	13	10
 r7234737	Middleton	10	South Australia, Australia	138.663,-35.518,138.749,-35.452	10	6
 r7238978	Mieszka I	6	Woj Podkarpackie, Polska	22.005,50.025,22.042,50.039	8	8
 r7240674	Milang	10	South Australia, Australia	138.888,-35.466,139.015,-35.346	10	5
@@ -3725,7 +3725,7 @@ r73828	Milton	10	England, United Kingdom	-1.324,51.6,-1.286,51.636	11	0
 r73841	Mirabeau	10	Provence-Alpes-Côte d'Azur, France	5.601,43.666,5.695,43.741	12	6
 r73946	Mijoux	10	Auvergne-Rhône-Alpes, France	5.941,46.306,6.08,46.412	12	4
 r74000	Missy-sur-Aisne	10	Hauts-de-France, France	3.421,49.373,3.458,49.397	10	5
-r7400887	Miches	9	El Seibo, República Dominicana	-69.186,18.88,-68.776,19.044	13	0
+r7400887	Miches	9	El Seibo, República Dominicana	-69.186,18.88,-68.776,19.044	13	8
 r74012	Missy-aux-Bois	10	Hauts-de-France, France	3.231,49.326,3.266,49.344	10	3
 r74109	Millau	9	Occitanie, France	2.991,44.017,3.245,44.18	15	8
 r74228	Mittelberg	10	Vorarlberg, Österreich	10.07,47.273,10.237,47.392	13	7
@@ -4129,18 +4129,18 @@ r9973362	Mingfeng Village	6	臺東縣, 臺灣	121.083,22.821,121.142,22.899	0	0
 r9982641	Miercurea Sibiului	4	Sibiu, România	23.727,45.808,23.861,45.928	0	0
 r9991569	Mij	10	استان فارس, ایران	53.144,29.849,53.157,29.859	0	5
 r9996966	Mianrood	10	استان فارس, ایران	52.664,30.168,52.671,30.175	0	5
-r9102859	Mitcham	4	South Australia, Australia	138.563,-35.051,138.682,-34.964	10	0
-r9569984	Miramichi	9	New Brunswick / Nouveau-Brunswick, Canada	-65.662,46.89,-65.34,47.105	14	0
-r8438774	Minburn	4	Alberta, Canada	-112.264,53.074,-111.029,53.658	9	0
+r9569984	Miramichi	9	New Brunswick / Nouveau-Brunswick, Canada	-65.662,46.89,-65.34,47.105	14	8
 r6898597	Mitrovica	3	Kosova / Kosovo	20.485,42.603,21.118,43.273	12	10
-r10642188	Mission Beach	11	Alberta, Canada	-114.137,53.077,-114.124,53.083	0	0
-r12238976	Miltonvale Park	4	Prince Edward Island, Canada	-63.295,46.276,-63.179,46.358	0	0
-r14470631	Minitonas – Bowsman	4	Manitoba, Canada	-101.228,51.968,-100.75,52.318	9	0
-r14497975	Minto - Odanah	4	Manitoba, Canada	-99.954,50.064,-99.66,50.418	8	0
-r19419236	Miramichi River Valley	4	New Brunswick / Nouveau-Brunswick, Canada	-66.037,46.583,-65.557,47.074	9	0
 r3327815	Mitchell	4	Victoria, Australia	144.53,-37.515,145.43,-36.835	11	0
-r11832642	Mitchell	6	Wisconsin, United States	-88.161,43.63,-88.04,43.718	8	0
+r8392509	Milo	10	Alberta, Canada	-112.891,50.562,-112.872,50.572	10	4
+r9102859	Mitcham	4	South Australia, Australia	138.563,-35.051,138.682,-34.964	10	0
+r8364256	Middle Inlet	11	Wisconsin, United States	-88.062,45.263,-87.815,45.339	9	0
 r12007144	Mifflin	10	Wisconsin, United States	-90.428,42.813,-90.309,42.946	9	5
 r12033679	Milford	10	Wisconsin, United States	-88.893,43.086,-88.773,43.198	9	6
-r8364256	Middle Inlet	11	Wisconsin, United States	-88.062,45.263,-87.815,45.339	9	0
-r8392509	Milo	10	Alberta, Canada	-112.891,50.562,-112.872,50.572	10	0
+r14470631	Minitonas – Bowsman	4	Manitoba, Canada	-101.228,51.968,-100.75,52.318	9	0
+r19419236	Miramichi River Valley	4	New Brunswick / Nouveau-Brunswick, Canada	-66.037,46.583,-65.557,47.074	9	0
+r8438774	Minburn	4	Alberta, Canada	-112.264,53.074,-111.029,53.658	9	0
+r11832642	Mitchell	6	Wisconsin, United States	-88.161,43.63,-88.04,43.718	8	0
+r14497975	Minto - Odanah	4	Manitoba, Canada	-99.954,50.064,-99.66,50.418	8	0
+r10642188	Mission Beach	11	Alberta, Canada	-114.137,53.077,-114.124,53.083	0	0
+r12238976	Miltonvale Park	4	Prince Edward Island, Canada	-63.295,46.276,-63.179,46.358	0	0

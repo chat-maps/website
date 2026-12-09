@@ -92,11 +92,11 @@ r21030128	Rychnov u Nových Hradů	10	Jihočeský kraj, Česko	14.634,48.72,14.6
 r21030312	Rychlov	10	Zlínský kraj, Česko	17.631,49.39,17.672,49.43	7	6
 r21229010	Rybushka	10	Саратовская область, Россия	45.424,51.266,45.46,51.293	9	0
 r21662922	Ryrkaypiy	10	Чукотский автономный округ, Россия	-179.523,68.899,-179.462,68.933	12	5
-r2189540	Rybany	10	Trenčiansky kraj, Slovensko	18.238,48.649,18.284,48.69	10	0
-r2203803	Rybky	10	Trnavský kraj, Slovensko	17.313,48.696,17.355,48.737	9	0
-r2217908	Rybník	10	Nitriansky kraj, Slovensko	18.533,48.27,18.608,48.348	10	0
-r2266203	Rykynčice	10	Banskobystrický kraj, Slovensko	18.943,48.173,19.024,48.226	10	0
-r2275000	Rybník	10	Banskobystrický kraj, Slovensko	20.077,48.518,20.172,48.566	9	0
+r2189540	Rybany	10	Trenčiansky kraj, Slovensko	18.238,48.649,18.284,48.69	10	6
+r2203803	Rybky	10	Trnavský kraj, Slovensko	17.313,48.696,17.355,48.737	9	5
+r2217908	Rybník	10	Nitriansky kraj, Slovensko	18.533,48.27,18.608,48.348	10	6
+r2266203	Rykynčice	10	Banskobystrický kraj, Slovensko	18.943,48.173,19.024,48.226	10	5
+r2275000	Rybník	10	Banskobystrický kraj, Slovensko	20.077,48.518,20.172,48.566	9	4
 r2325879	Ryarsh	10	England, United Kingdom	0.378,51.299,0.405,51.331	9	0
 r2416790	Rybnik	8	Woj Śląskie, Polska	18.442,50.035,18.657,50.186	15	10
 r2416791	Rybnik County	4	Woj Śląskie, Polska	18.283,49.997,18.753,50.202	11	9
@@ -331,5 +331,5 @@ r9448060	Rykova	11	Иркутская область, Россия	106.134,53.95
 r9659979	Rybnitsa	8	Unitățile administrativ-teritoriale din stînga Nistrului, Moldova	28.975,47.719,29.083,47.79	14	9
 r9705543	Rybnaya Sloboda	9	Татарстан, Россия	50.095,55.453,50.179,55.477	11	7
 r9802420	Rybna	10	Woj Opolskie, Polska	17.65,50.801,17.699,50.833	9	0
-r21296483	Rycroft	4	Alberta, Canada	-118.721,55.752,-118.686,55.765	0	0
 r8430112	Ryley	4	Alberta, Canada	-112.446,53.284,-112.417,53.309	10	0
+r21296483	Rycroft	4	Alberta, Canada	-118.721,55.752,-118.686,55.765	0	0

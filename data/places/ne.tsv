@@ -311,7 +311,7 @@ r1075151	Neichen	10	Rheinland-Pfalz, Deutschland	6.848,50.25,6.887,50.268	9	4
 r107562	Neufchâtel-en-Saosnois	10	Pays de la Loire, France	0.201,48.357,0.295,48.417	10	6
 r107570	Neuville-sur-Sarthe	10	Pays de la Loire, France	0.169,48.041,0.261,48.102	10	6
 r107589	Neuvillette-en-Charnie	10	Pays de la Loire, France	-0.238,48.066,-0.174,48.113	10	4
-r10761326	Negrești	9	Vaslui, România	27.409,46.794,27.548,46.878	11	0
+r10761326	Negrești	9	Vaslui, România	27.409,46.794,27.548,46.878	11	7
 r1078529	Nemesszalók	10	Veszprém megye, Magyarország	17.257,47.244,17.332,47.299	10	5
 r1078549	Nemesvita	10	Veszprém megye, Magyarország	17.346,46.813,17.404,46.852	10	5
 r1078572	Nemesgörzsöny	10	Veszprém megye, Magyarország	17.32,47.373,17.422,47.415	10	5
@@ -714,7 +714,7 @@ r132169	New Roads	9	Louisiana, United States	-91.485,30.677,-91.419,30.71	12	7
 r1322563	Neuhausen/Spree	6	Brandenburg, Deutschland	14.295,51.621,14.536,51.78	11	7
 r1322606	Neiße-Malxetal	6	Brandenburg, Deutschland	14.555,51.582,14.766,51.678	10	6
 r13262175	Nelson	10	Illinois, United States	-89.631,41.758,-89.515,41.836	8	4
-r13267976	Nemaska (Village)	10	Québec, Canada	-76.453,51.656,-76.237,51.754	10	0
+r13267976	Nemaska (Village)	10	Québec, Canada	-76.453,51.656,-76.237,51.754	10	5
 r13267977	Nemaska (Land)	6	Québec, Canada	-76.473,51.606,-76.214,51.731	10	0
 r13290106	Neglasari	6	Jawa Barat, Indonesia	107.634,-6.9,107.644,-6.889	8	7
 r133241	New Market	10	Maryland, United States	-77.295,39.371,-77.257,39.404	11	6
@@ -931,7 +931,7 @@ r1515759	Neukloster	9	Mecklenburg-Vorpommern, Deutschland	11.6,53.84,11.74,53.91
 r1520089	Neuenkirchen	10	Niedersachsen, Deutschland	8.839,53.744,8.935,53.793	11	6
 r15260221	Neftekumsk	9	Ставропольский край, Россия	44.952,44.731,45.012,44.774	13	8
 r1527083	Neuhaus	10	Niedersachsen, Deutschland	9.002,53.777,9.048,53.821	12	6
-r1527220	New Taipei	8	臺灣	121.283,24.673,122.007,25.3	17	0
+r1527220	New Taipei	8	臺灣	121.283,24.673,122.007,25.3	17	13
 r152911	Néré	10	Nouvelle-Aquitaine, France	-0.287,45.944,-0.192,46.017	11	5
 r152913	Neuvicq-le-Château	10	Nouvelle-Aquitaine, France	-0.184,45.779,-0.135,45.838	10	5
 r153457	Neuve-Maison	10	Hauts-de-France, France	4.019,49.907,4.06,49.949	10	5
@@ -980,8 +980,8 @@ r1607794	Newborough	10	England, United Kingdom	-0.275,52.611,-0.141,52.668	10	0
 r1608943	Newton	10	England, United Kingdom	0.047,52.684,0.166,52.725	9	0
 r16128244	Newburgh	6	North Dakota, United States	-97.601,47.585,-97.473,47.673	6	0
 r161648	Nebraska	3	United States	-104.053,40,-95.308,43.001	18	12
-r161671	New Barag Left Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.563,47.331,120.169,49.784	11	0
-r161722	New Barag Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	115.52,47.64,117.805,49.846	11	0
+r161671	New Barag Left Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.563,47.331,120.169,49.784	11	8
+r161722	New Barag Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	115.52,47.64,117.805,49.846	11	8
 r161748	Neuvy-sur-Loire	10	Bourgogne-Franche-Comté, France	2.844,47.499,2.928,47.56	11	6
 r161749	Neuville-lès-Decize	10	Bourgogne-Franche-Comté, France	3.257,46.742,3.339,46.809	10	4
 r161752	Neuffontaines	10	Bourgogne-Franche-Comté, France	3.696,47.33,3.771,47.377	10	3
@@ -1038,28 +1038,28 @@ r16770735	Newhalen	10	Alaska, United States	-154.947,59.707,-154.833,59.743	10	4
 r16777069	Newark	11	Missouri, United States	-91.981,39.989,-91.969,40	9	3
 r16803325	Nenterode	11	Hessen, Deutschland	9.502,50.967,9.563,51.024	7	0
 r16806959	Nevieriškės	10	Vilniaus apskritis, Lietuva	25.627,54.681,25.651,54.701	6	3
-r1682169	Neerach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.454,47.493,8.494,47.528	11	0
-r1682170	Neftenbach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.633,47.516,8.698,47.562	13	0
-r1682572	Neuenegg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.241,46.886,7.355,46.925	12	0
+r1682169	Neerach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.454,47.493,8.494,47.528	11	6
+r1682170	Neftenbach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.633,47.516,8.698,47.562	13	7
+r1682572	Neuenegg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.241,46.886,7.355,46.925	12	7
 r16826039	Neumorschen	10	Hessen, Deutschland	9.581,51.046,9.615,51.071	8	0
-r1682899	Nebikon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.954,47.181,8.003,47.203	10	0
+r1682899	Nebikon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.954,47.181,8.003,47.203	10	6
 r1682901	Neuenkirch	5	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.156,47.069,8.239,47.145	11	0
-r1683145	Neuheim	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.557,47.185,8.611,47.219	11	0
-r1683373	Neyruz (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.043,46.753,7.091,46.779	10	0
-r1683555	Neuendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.779,47.28,7.822,47.314	11	0
+r1683145	Neuheim	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.557,47.185,8.611,47.219	11	6
+r1683373	Neyruz (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.043,46.753,7.091,46.779	10	6
+r1683555	Neuendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.779,47.28,7.822,47.314	11	6
 r168359	Neustadt am Rennsteig	10	Thüringen, Deutschland	10.895,50.564,10.974,50.63	11	0
-r1683679	Nenzlingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.545,47.438,7.579,47.461	10	0
-r1683680	Neuhausen am Rheinfall	9	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.563,47.662,8.627,47.696	13	0
-r1683681	Neunkirch	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.463,47.657,8.55,47.705	11	0
+r1683679	Nenzlingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.545,47.438,7.579,47.461	10	5
+r1683680	Neuhausen am Rheinfall	9	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.563,47.662,8.627,47.696	13	8
+r1683681	Neunkirch	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.463,47.657,8.55,47.705	11	6
 r1683910	Neckertal	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.086,47.276,9.233,47.394	11	0
 r1683911	Nesslau	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.123,47.177,9.324,47.279	11	0
-r1684379	Neuenhof	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.304,47.428,8.346,47.46	12	0
+r1684379	Neuenhof	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.304,47.428,8.346,47.46	12	7
 r1684547	Neunforn	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.739,47.585,8.811,47.623	10	0
-r1684727	Neggio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.868,45.982,8.889,45.997	10	0
+r1684727	Neggio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.868,45.982,8.889,45.997	10	5
 r1685071	Neyruz-sur-Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.773,46.687,6.807,46.709	9	4
-r1685346	Nendaz	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.25,46.06,7.369,46.211	13	0
+r1685346	Nendaz	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.25,46.06,7.369,46.211	13	7
 r168536	Neuenrade	9	Nordrhein-Westfalen, Deutschland	7.73,51.245,7.922,51.318	12	8
-r1685519	Neuchâtel	9	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.845,46.978,6.992,47.064	16	0
+r1685519	Neuchâtel	9	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.845,46.978,6.992,47.064	16	9
 r16862906	Neuenbrunslar	10	Hessen, Deutschland	9.412,51.156,9.449,51.18	8	0
 r16867095	Newbern	11	Alabama, United States	-87.541,32.583,-87.525,32.601	11	4
 r16874333	Nexdorf	10	Brandenburg, Deutschland	13.352,51.618,13.409,51.642	7	0
@@ -1138,14 +1138,14 @@ r17796978	Nelson	6	North Dakota, United States	-98.06,46.717,-97.934,46.805	7	0
 r17806466	Negushevo	10	Софийска, България	23.685,42.691,23.747,42.744	10	0
 r17859554	Nezerbagh Town	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.962,39.478,76.063,39.588	8	0
 r178965	Newton Grove	10	North Carolina, United States	-78.381,35.238,-78.338,35.268	11	5
-r1791764	Nemšová	9	Trenčiansky kraj, Slovensko	18.006,48.941,18.148,49.021	11	0
+r1791764	Nemšová	9	Trenčiansky kraj, Slovensko	18.006,48.941,18.148,49.021	11	7
 r179321	Neufahrn in Niederbayern	10	Bayern, Deutschland	12.087,48.698,12.223,48.769	12	7
 r17935951	Nederland	9	Colorado, United States	-105.523,39.955,-105.484,39.975	13	6
 r1794561	Neufvillage	10	Grand Est, France	6.771,48.927,6.79,48.941	10	3
 r17973002	New Manila	6	Metro Manila, Philippines	121.016,14.606,121.047,14.627	0	0
 r179748	New Bern	8	North Carolina, United States	-77.159,34.996,-76.991,35.159	15	8
 r179947	Newport	9	North Carolina, United States	-76.931,34.744,-76.842,34.806	12	7
-r1801000	Neporadza	10	Trenčiansky kraj, Slovensko	18.123,48.799,18.173,48.865	9	0
+r1801000	Neporadza	10	Trenčiansky kraj, Slovensko	18.123,48.799,18.173,48.865	9	5
 r180149	Newland	9	North Carolina, United States	-81.933,36.077,-81.919,36.105	12	5
 r180172	Newton	9	North Carolina, United States	-81.314,35.626,-81.168,35.697	13	8
 r18018730	Nedlati	10	შიდა ქართლი, საქართველო	43.766,42.203,43.775,42.221	7	4
@@ -1153,7 +1153,7 @@ r180336	New London	10	North Carolina, United States	-80.235,35.414,-80.202,35.45
 r18058706	Nekrasovka	10	Калининградская область, Россия	21.541,54.343,21.557,54.363	0	0
 r1806519	Netersel	10	Noord-Brabant, Nederland	5.191,51.39,5.228,51.437	9	6
 r180658	Neufchâtel-Hardelot	10	Hauts-de-France, France	1.576,50.589,1.668,50.643	13	7
-r180668	Neubrunn	10	Bayern, Deutschland	9.625,49.687,9.716,49.754	11	0
+r180668	Neubrunn	10	Bayern, Deutschland	9.625,49.687,9.716,49.754	11	6
 r18067083	Nehbandan	9	استان خراسان جنوبی, ایران	60.02,31.529,60.05,31.557	12	8
 r1809015	Neuenkirchen	10	Niedersachsen, Deutschland	9.608,52.989,9.781,53.115	12	7
 r181446	New Rockford	9	North Dakota, United States	-99.169,47.668,-99.115,47.687	11	6
@@ -1257,8 +1257,8 @@ r185254	Newstead CP	10	England, United Kingdom	-1.231,53.057,-1.174,53.093	10	0
 r1852582	Newtown	6	Pennsylvania, United States	-75.454,39.959,-75.372,40.027	13	0
 r1854497	Nettlebed	10	England, United Kingdom	-1.016,51.563,-0.962,51.592	11	0
 r18572017	Neuville	10	Wallonie, België / Belgique / Belgien	4.476,50.132,4.535,50.188	9	0
-r1861132	Nededza	10	Žilinský kraj, Slovensko	18.816,49.209,18.877,49.251	9	0
-r1861133	Nezbudská Lúčka	10	Žilinský kraj, Slovensko	18.864,49.153,18.956,49.187	10	0
+r1861132	Nededza	10	Žilinský kraj, Slovensko	18.816,49.209,18.877,49.251	9	5
+r1861133	Nezbudská Lúčka	10	Žilinský kraj, Slovensko	18.864,49.153,18.956,49.187	10	5
 r18628190	Nergeeti village	10	იმერეთი, საქართველო	42.824,42.032,42.829,42.055	0	0
 r18629696	Neznamovo	10	Белгородская область, Россия	37.893,51.26,37.96,51.281	9	6
 r18639231	Neikšāni	10	Krāslavas novads, Latvija	27.741,56.027,27.754,56.037	0	0
@@ -1401,7 +1401,7 @@ r19854859	New Sweden	11	Minnesota, United States	-94.251,44.37,-94.13,44.457	9	0
 r19855032	New Auburn	6	Minnesota, United States	-94.255,44.63,-94.131,44.718	8	0
 r19855772	Nesse	10	Niedersachsen, Deutschland	7.357,53.632,7.415,53.683	10	0
 r19855800	Neßmersiel	6	Niedersachsen, Deutschland	7.317,53.657,7.371,53.687	0	0
-r1986773	Nesluša	10	Žilinský kraj, Slovensko	18.676,49.296,18.767,49.371	10	0
+r1986773	Nesluša	10	Žilinský kraj, Slovensko	18.676,49.296,18.767,49.371	10	7
 r19872890	New London	6	Minnesota, United States	-95.009,45.239,-94.885,45.326	8	0
 r19883302	Nehru Nagar	6	Karnataka, India	77.571,12.972,77.584,12.994	0	0
 r19883305	Neelasandra	6	Karnataka, India	77.611,12.95,77.619,12.955	0	0
@@ -1545,25 +1545,25 @@ r2181753	Nederweert	10	Limburg, Nederland	5.644,51.237,5.812,51.332	9	7
 r2181754	Nederweert-Eind	10	Limburg, Nederland	5.758,51.246,5.861,51.311	9	6
 r2181963	Neer	10	Limburg, Nederland	5.919,51.234,6.011,51.31	11	7
 r2181964	Neeritter	10	Limburg, Nederland	5.77,51.151,5.813,51.176	12	6
-r2183286	Necpaly	10	Žilinský kraj, Slovensko	18.904,48.909,19.104,49.021	11	0
+r2183286	Necpaly	10	Žilinský kraj, Slovensko	18.904,48.909,19.104,49.021	11	5
 r21843041	New Home	10	Missouri, United States	-94.497,38.113,-94.382,38.224	8	4
-r2186310	Nedanovce	10	Trenčiansky kraj, Slovensko	18.27,48.57,18.318,48.604	9	0
-r2186727	Nemea	9	Πελοποννήσου, Ελλάς	22.531,37.763,22.79,37.902	12	0
+r2186310	Nedanovce	10	Trenčiansky kraj, Slovensko	18.27,48.57,18.318,48.604	9	5
+r2186727	Nemea	9	Πελοποννήσου, Ελλάς	22.531,37.763,22.79,37.902	12	7
 r2186928	Neubeuern	10	Bayern, Deutschland	12.125,47.757,12.186,47.805	12	7
-r2187771	Nevidzany	10	Trenčiansky kraj, Slovensko	18.464,48.837,18.53,48.876	9	0
-r2187794	Nedožery-Brezany	10	Trenčiansky kraj, Slovensko	18.625,48.792,18.729,48.848	10	0
-r2189531	Nedašovce	10	Trenčiansky kraj, Slovensko	18.304,48.646,18.345,48.682	9	0
+r2187771	Nevidzany	10	Trenčiansky kraj, Slovensko	18.464,48.837,18.53,48.876	9	4
+r2187794	Nedožery-Brezany	10	Trenčiansky kraj, Slovensko	18.625,48.792,18.729,48.848	10	6
+r2189531	Nedašovce	10	Trenčiansky kraj, Slovensko	18.304,48.646,18.345,48.682	9	5
 r2190342	Nea Philadelfia - Nea Chalkidona	4	Αττικής, Ελλάς	23.719,38.016,23.75,38.059	11	9
 r2198384	Negrões	10	Vila Real, Portugal	-7.823,41.708,-7.756,41.76	8	4
 r2207979	Neu Königsaue	10	Sachsen-Anhalt, Deutschland	11.376,51.794,11.431,51.846	9	0
-r2209724	Nemčice	10	Nitriansky kraj, Slovensko	18.096,48.528,18.167,48.569	9	0
-r2209725	Nemečky	10	Nitriansky kraj, Slovensko	18.094,48.66,18.134,48.697	9	0
-r2209907	Nevidzany	10	Nitriansky kraj, Slovensko	18.349,48.264,18.406,48.301	9	0
-r2209909	Neverice	10	Nitriansky kraj, Slovensko	18.259,48.35,18.301,48.382	9	0
-r2209914	Nemčiňany	10	Nitriansky kraj, Slovensko	18.415,48.274,18.481,48.328	9	0
-r2210565	Neded	10	Nitriansky kraj, Slovensko	17.88,47.963,18.019,48.047	11	0
+r2209724	Nemčice	10	Nitriansky kraj, Slovensko	18.096,48.528,18.167,48.569	9	5
+r2209725	Nemečky	10	Nitriansky kraj, Slovensko	18.094,48.66,18.134,48.697	9	4
+r2209907	Nevidzany	10	Nitriansky kraj, Slovensko	18.349,48.264,18.406,48.301	9	5
+r2209909	Neverice	10	Nitriansky kraj, Slovensko	18.259,48.35,18.301,48.382	9	5
+r2209914	Nemčiňany	10	Nitriansky kraj, Slovensko	18.415,48.274,18.481,48.328	9	5
+r2210565	Neded	10	Nitriansky kraj, Slovensko	17.88,47.963,18.019,48.047	11	6
 r2215553	New Fribourg	8	Rio de Janeiro, Brasil	-42.728,-22.458,-42.205,-22.154	14	10
-r2218881	Nesvady	9	Nitriansky kraj, Slovensko	18.028,47.879,18.176,47.975	12	0
+r2218881	Nesvady	9	Nitriansky kraj, Slovensko	18.028,47.879,18.176,47.975	12	7
 r2221423	Nelson	8	British Columbia, Canada	-117.525,49.442,-117.262,49.518	14	8
 r2222311	New Hazelton	10	British Columbia, Canada	-127.648,55.223,-127.54,55.267	11	0
 r223102	Neustift an der Lafnitz	10	Burgenland, Österreich	16.015,47.347,16.055,47.373	10	0
@@ -1574,21 +1574,21 @@ r2248859	Neundorf (Anhalt)	10	Sachsen-Anhalt, Deutschland	11.508,51.798,11.596,5
 r2249329	Nestorio	4	Δυτικής Μακεδονίας, Ελλάς	20.775,40.143,21.137,40.566	10	6
 r224951	New Jersey	3	United States	-75.56,38.93,-73.894,41.357	19	13
 r225497	Neustadt (Hessen)	9	Hessen, Deutschland	9.025,50.818,9.151,50.923	12	7
-r2261464	Nevoľné	10	Banskobystrický kraj, Slovensko	18.929,48.663,18.969,48.686	9	0
+r2261464	Nevoľné	10	Banskobystrický kraj, Slovensko	18.929,48.663,18.969,48.686	9	5
 r2262061	Nedlitz	10	Sachsen-Anhalt, Deutschland	12.184,52.051,12.32,52.104	10	0
 r2265300	Nemce	10	Banskobystrický kraj, Slovensko	19.149,48.755,19.191,48.798	10	0
-r2265949	Nemecká	10	Banskobystrický kraj, Slovensko	19.387,48.769,19.465,48.848	11	0
+r2265949	Nemecká	10	Banskobystrický kraj, Slovensko	19.387,48.769,19.465,48.848	11	6
 r2272449	Newton	6	Ohio, United States	-82.474,40.103,-82.369,40.18	8	0
-r2272531	Nenince	10	Banskobystrický kraj, Slovensko	19.219,48.132,19.309,48.166	10	0
+r2272531	Nenince	10	Banskobystrický kraj, Slovensko	19.219,48.132,19.309,48.166	10	6
 r2272992	Newark	6	Ohio, United States	-82.477,40.071,-82.375,40.108	8	0
 r2273394	Nettlestone and Seaview	6	England, United Kingdom	-1.147,50.703,-1.095,50.743	8	0
-r2274759	Neporadza	10	Banskobystrický kraj, Slovensko	20.371,48.35,20.412,48.387	9	0
-r2275761	Nemešany	10	Prešovský kraj, Slovensko	20.66,48.991,20.704,49.038	9	0
-r2277827	Nemcovce	10	Prešovský kraj, Slovensko	21.399,49.197,21.45,49.237	9	0
+r2274759	Neporadza	10	Banskobystrický kraj, Slovensko	20.371,48.35,20.412,48.387	9	4
+r2275761	Nemešany	10	Prešovský kraj, Slovensko	20.66,48.991,20.704,49.038	9	5
+r2277827	Nemcovce	10	Prešovský kraj, Slovensko	21.399,49.197,21.45,49.237	9	4
 r2310313	Newhaven	9	England, United Kingdom	0.029,50.776,0.078,50.809	13	0
 r2312638	Nerekhta	9	Костромская область, Россия	40.523,57.431,40.617,57.484	13	8
 r2316593	New South Wales	3	Australia	140.999,-37.505,159.256,-28.157	18	13
-r2320191	Nemcovce	10	Prešovský kraj, Slovensko	21.36,49.044,21.4,49.073	9	0
+r2320191	Nemcovce	10	Prešovský kraj, Slovensko	21.36,49.044,21.4,49.073	9	5
 r2321819	Neustadt in Sachsen	9	Sachsen, Deutschland	14.146,50.977,14.32,51.088	13	8
 r2322596	Nechválova Polianka	10	Prešovský kraj, Slovensko	22.078,49.052,22.134,49.1	9	0
 r2323309	Netherlands	1		3.358,50.75,7.227,53.553	19	14
@@ -1614,7 +1614,7 @@ r2396248	New Bedford	8	Massachusetts, United States	-70.978,41.591,-70.899,41.74
 r239885	New Martinsville	9	West Virginia, United States	-80.869,39.628,-80.843,39.695	12	7
 r240011	Newburg	10	West Virginia, United States	-79.866,39.382,-79.843,39.397	9	5
 r240019	New Cumberland	10	West Virginia, United States	-80.626,40.482,-80.593,40.537	11	6
-r2400326	Neustadt/Harz	10	Thüringen, Deutschland	10.803,51.544,10.871,51.586	11	0
+r2400326	Neustadt/Harz	10	Thüringen, Deutschland	10.803,51.544,10.871,51.586	11	6
 r2405650	Newtown Linford	10	England, United Kingdom	-1.282,52.67,-1.182,52.714	10	0
 r2405934	Nempitz	10	Sachsen-Anhalt, Deutschland	12.127,51.275,12.172,51.303	9	4
 r2407368	Neutz-Lettewitz	10	Sachsen-Anhalt, Deutschland	11.812,51.572,11.882,51.619	10	5
@@ -1708,7 +1708,7 @@ r2743973	Nêdong District	8	西藏自治区 བོད་རང་སྐྱོང
 r275111	Neuenstein	6	Hessen, Deutschland	9.482,50.867,9.657,50.954	11	6
 r2753774	Nesle-la-Reposte	10	Grand Est, France	3.518,48.602,3.58,48.652	10	3
 r2754976	Nenjiang City	5	黑龙江省, 中国	124.726,48.637,126.825,51	11	0
-r2755132	Nehe City	8	黑龙江省, 中国	124.31,47.963,125.981,48.922	12	0
+r2755132	Nehe City	8	黑龙江省, 中国	124.31,47.963,125.981,48.922	12	9
 r276583	Nes	10	Fryslân, Nederland	5.72,53.377,5.793,53.474	11	6
 r2772188	Nellingen	10	Baden-Württemberg, Deutschland	9.721,48.508,9.849,48.566	11	6
 r2777513	Nemchinovo	10	Московская область, Россия	37.344,55.673,37.382,55.686	8	4
@@ -1787,7 +1787,7 @@ r2986290	Neustadt an der Waldnaab (VGem)	6	Bayern, Deutschland	12.008,49.664,12.
 r2986602	Neumarkt in der Oberpfalz (VGem)	6	Bayern, Deutschland	11.344,49.189,11.61,49.38	8	0
 r2986617	Neukirchen bei Sulzbach-Rosenberg (VGem)	6	Bayern, Deutschland	11.532,49.482,11.706,49.578	7	0
 r2991996	Neckarhausen	10	Hessen, Deutschland	8.868,49.411,8.894,49.424	8	0
-r2992026	Neixiang County	8	河南省, 中国	111.564,32.819,112.153,33.595	11	0
+r2992026	Neixiang County	8	河南省, 中国	111.564,32.819,112.153,33.595	11	10
 r2998819	Neuville-sur-Seine	10	Grand Est, France	4.374,48.006,4.455,48.058	10	5
 r30012	Neufahrn bei Freising	10	Bayern, Deutschland	11.594,48.29,11.705,48.376	14	8
 r3009722	Nesle-Hodeng	10	Normandie, France	1.482,49.678,1.555,49.73	10	5
@@ -1798,7 +1798,7 @@ r304125	Nederweert	4	Limburg, Nederland	5.644,51.237,5.878,51.347	12	8
 r3049990	Newlin	6	Pennsylvania, United States	-75.787,39.897,-75.69,39.95	9	0
 r3058367	New Garden	10	Pennsylvania, United States	-75.785,39.756,-75.721,39.854	9	8
 r3058419	New London	10	Pennsylvania, United States	-75.922,39.735,-75.841,39.801	10	7
-r3060563	Neihuang County	8	河南省, 中国	114.578,35.642,114.982,36.149	11	0
+r3060563	Neihuang County	8	河南省, 中国	114.578,35.642,114.982,36.149	11	10
 r3061827	New Valley	3	مصر	24.997,22,32.74,27.749	14	0
 r3061839	Neuvy-Grandchamp	10	Bourgogne-Franche-Comté, France	3.878,46.555,3.989,46.646	10	5
 r306684	Neuried	10	Bayern, Deutschland	11.402,48.052,11.476,48.106	12	7
@@ -1858,7 +1858,7 @@ r3306079	New Castle	6	New York, United States	-73.872,41.139,-73.703,41.244	11	8
 r3312712	Neuvy-au-Houlme	10	Normandie, France	-0.229,48.799,-0.151,48.847	10	4
 r3318350	Neckargartach	6	Baden-Württemberg, Deutschland	9.144,49.152,9.209,49.193	10	7
 r3319458	Neauphe-sur-Dive	10	Normandie, France	0.049,48.827,0.134,48.876	9	4
-r3323619	Newton St. Cyres	10	England, United Kingdom	-3.637,50.743,-3.547,50.789	10	0
+r3323619	Newton St. Cyres	10	England, United Kingdom	-3.637,50.743,-3.547,50.789	10	5
 r3324640	Neuville-sur-Authou	10	Normandie, France	0.606,49.189,0.651,49.226	10	4
 r3325215	New Alresford	9	England, United Kingdom	-1.184,51.079,-1.152,51.094	12	0
 r3325806	Neaufles-Auvergny	10	Normandie, France	0.714,48.853,0.781,48.899	10	5
@@ -1873,7 +1873,7 @@ r335458	Neustadt am Main	10	Bayern, Deutschland	9.498,49.91,9.602,49.963	11	6
 r3357676	Nesle	10	Hauts-de-France, France	2.88,49.746,2.944,49.774	12	6
 r3357786	Newton Poppleford and Harpford	6	England, United Kingdom	-3.338,50.682,-3.268,50.725	8	0
 r3382074	New Baghdad Subdistrict	5	محافظة بغداد, العراق	44.423,33.262,44.545,33.389	11	0
-r3387288	Neiqiu County	8	河北省, 中国	113.946,37.159,114.644,37.447	10	0
+r3387288	Neiqiu County	8	河北省, 中国	113.946,37.159,114.644,37.447	10	9
 r3388673	Neubrück	10	Brandenburg, Deutschland	14.222,52.229,14.344,52.302	2	0
 r3389823	Nederhasselt	10	Vlaanderen, België / Belgique / Belgien	3.947,50.839,3.983,50.868	9	6
 r3389824	Neigem	10	Vlaanderen, België / Belgique / Belgien	4.054,50.794,4.07,50.811	8	5
@@ -2466,7 +2466,7 @@ r6193475	Nepabunna	10	South Australia, Australia	138.893,-30.614,139.031,-30.505
 r6196371	Newton	11	England, United Kingdom	-2.987,51.969,-2.942,52.004	8	0
 r6196436	Nefedkino	11	Марий Эл, Россия	47.693,56.698,47.704,56.705	6	0
 r6219632	Neunkirchen (Nahe)	10	Saarland, Deutschland	7.029,49.533,7.091,49.555	11	0
-r62528	Neumünster	9	Schleswig-Holstein, Deutschland	9.926,54.018,10.058,54.15	15	0
+r62528	Neumünster	9	Schleswig-Holstein, Deutschland	9.926,54.018,10.058,54.15	15	9
 r62626	Neckar-Odenwald-Kreis	4	Baden-Württemberg, Deutschland	8.939,49.272,9.604,49.664	13	0
 r62705	Neubrandenburg	9	Mecklenburg-Vorpommern, Deutschland	13.137,53.444,13.344,53.619	15	9
 r62724	Neustadt an der Weinstraße	4	Rheinland-Pfalz, Deutschland	8.001,49.296,8.317,49.401	15	0
@@ -2591,7 +2591,7 @@ r71128	Nesvizh District	4	Мінская вобласць, Беларусь	26.2
 r7144571	Newton	10	Mississippi, United States	-89.182,32.3,-89.12,32.369	11	7
 r7145430	New Matmata	9	ولاية قابس, تونس	9.944,33.571,10.062,33.738	9	8
 r71545	Neufra	10	Baden-Württemberg, Deutschland	9.446,48.062,9.545,48.146	0	0
-r7156012	Neiba	8	Baoruco, República Dominicana	-71.501,18.349,-71.21,18.629	12	0
+r7156012	Neiba	8	Baoruco, República Dominicana	-71.501,18.349,-71.21,18.629	12	9
 r7156891	New Albany	9	Mississippi, United States	-89.061,34.456,-88.972,34.53	13	7
 r7171549	Nether Poppleton	10	England, United Kingdom	-1.192,53.972,-1.121,54.002	10	5
 r7204984	Negosavlje	10	Централна Србија, Србија	21.574,42.852,21.611,42.88	8	5
@@ -2851,7 +2851,7 @@ r9500328	Neo Chorio	10	Paphos, Κύπρος - Kıbrıs	32.269,35.006,32.394,35.1
 r9501756	Neicheng Village	6	南投縣, 臺灣	120.772,23.923,120.803,23.96	0	0
 r9503052	Neicuo Village	6	嘉義縣, 臺灣	120.238,23.467,120.249,23.476	7	0
 r9511903	Netrokona District	4	ময়মনসিংহ বিভাগ, বাংলাদেশ	90.493,24.574,91.242,25.198	13	0
-r9518162	Neyshabur City	8	استان خراسان رضوی, ایران	58.744,36.178,58.837,36.261	16	0
+r9518162	Neyshabur City	8	استان خراسان رضوی, ایران	58.744,36.178,58.837,36.261	16	10
 r9531466	Neihu Village	6	南投縣, 臺灣	120.767,23.649,120.809,23.732	3	0
 r9532534	Neyland	9	Cymru / Wales, United Kingdom	-4.964,51.704,-4.941,51.724	11	0
 r955239	Neuenkirchen	10	Mecklenburg-Vorpommern, Deutschland	13.332,54.102,13.44,54.156	11	6
@@ -2907,21 +2907,21 @@ r9909195	Neuroda	10	Thüringen, Deutschland	10.965,50.727,10.999,50.762	8	0
 r9976838	Neiwen Village	6	屏東縣, 臺灣	120.802,22.204,120.868,22.245	0	0
 r9980095	Neishi Village	6	屏東縣, 臺灣	120.645,22.261,120.807,22.343	9	0
 r9993726	Nettelbeck	11	Brandenburg, Deutschland	11.966,53.274,12.069,53.299	8	0
-r8389488	Newell	4	Alberta, Canada	-112.636,50.127,-111.369,51.214	10	0
-r10407212	New Sarepta	10	Alberta, Canada	-113.16,53.265,-113.135,53.28	0	5
-r19430450	Neguac	9	New Brunswick / Nouveau-Brunswick, Canada	-65.127,47.19,-64.973,47.292	10	0
 r2577657	Negotino	3	Северна Македонија	21.989,41.354,22.314,41.664	11	0
-r10922908	New Haven	6	Wisconsin, United States	-92.157,45.121,-92.034,45.21	8	0
-r11889833	Newark	11	Wisconsin, United States	-89.248,42.497,-89.129,42.585	8	6
-r11987977	New Diggings	10	Wisconsin, United States	-90.368,42.507,-90.308,42.639	9	5
-r12041534	New Lyme	6	Wisconsin, United States	-90.793,44.071,-90.672,44.16	8	0
+r5987152	New Maryland	10	New Brunswick / Nouveau-Brunswick, Canada	-66.72,45.855,-66.64,45.921	10	0
+r19430450	Neguac	9	New Brunswick / Nouveau-Brunswick, Canada	-65.127,47.19,-64.973,47.292	10	6
+r8389488	Newell	4	Alberta, Canada	-112.636,50.127,-111.369,51.214	10	0
 r12109462	Newton	11	Wisconsin, United States	-87.802,43.979,-87.681,44.067	9	0
-r3579047	New Hope	6	Wisconsin, United States	-89.345,44.504,-89.223,44.592	9	0
 r3666927	Neva	11	Wisconsin, United States	-89.18,45.204,-89.05,45.293	9	5
+r11987977	New Diggings	10	Wisconsin, United States	-90.368,42.507,-90.308,42.639	9	5
 r6164118	Nekimi	10	Wisconsin, United States	-88.545,43.97,-88.543,43.975	9	0
-r6881000	Nepeuskum	6	Wisconsin, United States	-88.886,43.895,-88.765,43.983	8	0
+r3579047	New Hope	6	Wisconsin, United States	-89.345,44.504,-89.223,44.592	9	0
 r8332063	New Chester	6	Wisconsin, United States	-89.717,43.818,-89.597,43.894	9	0
 r8369095	New Denmark	6	Wisconsin, United States	-87.888,44.327,-87.765,44.415	9	0
-r9162038	Newbold	11	Wisconsin, United States	-89.561,45.645,-89.425,45.899	8	0
 r9233818	Newport	6	Wisconsin, United States	-89.767,43.564,-89.659,43.643	9	0
-r5987152	New Maryland	10	New Brunswick / Nouveau-Brunswick, Canada	-66.72,45.855,-66.64,45.921	10	0
+r11889833	Newark	11	Wisconsin, United States	-89.248,42.497,-89.129,42.585	8	6
+r9162038	Newbold	11	Wisconsin, United States	-89.561,45.645,-89.425,45.899	8	0
+r10922908	New Haven	6	Wisconsin, United States	-92.157,45.121,-92.034,45.21	8	0
+r12041534	New Lyme	6	Wisconsin, United States	-90.793,44.071,-90.672,44.16	8	0
+r6881000	Nepeuskum	6	Wisconsin, United States	-88.886,43.895,-88.765,43.983	8	0
+r10407212	New Sarepta	10	Alberta, Canada	-113.16,53.265,-113.135,53.28	0	5

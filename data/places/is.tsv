@@ -123,7 +123,7 @@ r1202659	Istra	9	Московская область, Россия	36.807,55.891
 r121404	Island Park	10	Idaho, United States	-111.439,44.358,-111.316,44.675	13	4
 r12141885	Iskiv Yar	10	Харківська область, Україна	36.288,49.631,36.296,49.635	8	1
 r12192446	Iskandarouna	11	محافظة الجنوب, لبنان	35.159,33.138,35.207,33.169	7	0
-r12194338	Isle au Haut	11	Maine, United States	-68.741,43.948,-68.485,44.131	12	0
+r12194338	Isle au Haut	11	Maine, United States	-68.741,43.948,-68.485,44.131	12	3
 r12199978	Islesboro	10	Maine, United States	-69.021,44.203,-68.84,44.412	13	5
 r12216293	Island Falls	9	Maine, United States	-68.3,45.944,-68.167,46.038	11	5
 r123073	Issendolus	10	Occitanie, France	1.743,44.711,1.815,44.764	10	5
@@ -132,7 +132,7 @@ r12321973	Isla Martín García	6	Buenos Aires, Argentina	-58.259,-34.191,-58.243
 r12337490	Iskandar Puteri	9	Johor, Malaysia	103.536,1.329,103.721,1.6	14	11
 r123712	Issoire	9	Auvergne-Rhône-Alpes, France	3.211,45.522,3.278,45.567	14	8
 r123742	Issoudun	9	Centre-Val de Loire, France	1.931,46.909,2.084,46.981	14	8
-r1240891	İskenderun	9	Hatay, Türkiye	36.035,36.514,36.383,36.727	16	0
+r1240891	İskenderun	9	Hatay, Türkiye	36.035,36.514,36.383,36.727	16	10
 r124127	Issans	10	Bourgogne-Franche-Comté, France	6.718,47.514,6.75,47.537	10	4
 r1249873	Ishëm	10	Qarku i Durrësit, Shqipëria	19.444,41.477,19.617,41.588	10	7
 r12509774	Isla Andrés Tara	11	Gracias a Dios, Honduras	-84.925,14.779,-84.923,14.781	0	0
@@ -216,10 +216,10 @@ r167991	Issum	10	Nordrhein-Westfalen, Deutschland	6.378,51.466,6.498,51.576	13	7
 r16800476	Isle Harbor	6	Minnesota, United States	-93.558,46.068,-93.432,46.154	8	0
 r1681645	Istebna	10	Woj Śląskie, Polska	18.832,49.514,18.987,49.607	11	8
 r168245	Ispoure	10	Nouvelle-Aquitaine, France	-1.259,43.166,-1.218,43.204	11	5
-r1682495	Iseltwald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.94,46.67,8.028,46.732	14	0
-r1683085	Isenthal	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.458,46.84,8.608,46.928	11	0
-r1684334	Islisberg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.43,47.315,8.455,47.335	10	0
-r1684688	Isone	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.971,46.115,9.06,46.148	11	0
+r1682495	Iseltwald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.94,46.67,8.028,46.732	14	5
+r1683085	Isenthal	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.458,46.84,8.608,46.928	11	5
+r1684334	Islisberg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.43,47.315,8.455,47.335	10	5
+r1684688	Isone	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.971,46.115,9.06,46.148	11	5
 r1685319	Isérables	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.23,46.115,7.296,46.183	11	0
 r1686525	Istres	5	Provence-Alpes-Côte d'Azur, France	4.734,43.324,5.311,43.643	11	0
 r1690639	Ishimsky District	4	Тюменская область, Россия	68.603,55.808,70.08,56.639	10	8
@@ -244,13 +244,13 @@ r1795849	Isanti County	4	Minnesota, United States	-93.514,45.412,-93.02,45.734	1
 r17982877	Istangin	10	محافظة نینوى, العراق	43.586,36.813,43.589,36.816	0	0
 r1800165	Iserlohn	9	Nordrhein-Westfalen, Deutschland	7.584,51.302,7.745,51.474	15	9
 r180048	Isques	10	Hauts-de-France, France	1.628,50.666,1.682,50.695	10	6
-r1808098	İslahiye	9	Gaziantep, Türkiye	36.443,36.826,36.965,37.152	12	0
+r1808098	İslahiye	9	Gaziantep, Türkiye	36.443,36.826,36.965,37.152	12	9
 r18106093	Isaka	10	Matsiatra Ambony, Madagasikara / Madagascar	46.954,-21.196,47.11,-21.077	0	0
 r18139941	Iseta	11	Matsiatra Ambony, Madagasikara / Madagascar	47.213,-21.481,47.239,-21.456	0	0
 r18176234	Isorana	10	Matsiatra Ambony, Madagasikara / Madagascar	46.874,-21.382,46.969,-21.225	8	0
 r18205392	Ishalino	10	Челябинская область, Россия	60.975,55.398,61.033,55.432	8	5
-r1827190	Isparta	8	Isparta, Türkiye	30.409,37.563,30.823,37.904	15	0
-r1832625	İspir	9	Erzurum, Türkiye	40.578,40.199,41.378,40.838	13	0
+r1827190	Isparta	8	Isparta, Türkiye	30.409,37.563,30.823,37.904	15	11
+r1832625	İspir	9	Erzurum, Türkiye	40.578,40.199,41.378,40.838	13	8
 r1833626	Issaquena County	4	Mississippi, United States	-91.214,32.411,-90.691,33.011	13	0
 r18415926	Isan-ri	10	전남광주통합특별시, 대한민국	126.51,34.918,126.543,34.942	0	0
 r18471628	Ish Island	6	أبو ظبي, الإمارات العربية المتحدة	52.835,24.287,52.906,24.381	0	0
@@ -314,7 +314,7 @@ r21394772	Išoriškės	10	Vilniaus apskritis, Lietuva	25.718,54.802,25.742,54.81
 r2144405	Issor	10	Nouvelle-Aquitaine, France	-0.687,43.06,-0.626,43.119	11	4
 r2148069	Issoudun	5	Centre-Val de Loire, France	1.548,46.728,2.155,47.277	10	0
 r214836	Isatay District	4	Атырау облысы, Қазақстан	49.407,46.587,51.566,48.093	11	8
-r2149402	Istebné	10	Žilinský kraj, Slovensko	19.184,49.196,19.235,49.249	10	0
+r2149402	Istebné	10	Žilinský kraj, Slovensko	19.184,49.196,19.235,49.249	10	6
 r2168245	Ismaning	9	Bayern, Deutschland	11.644,48.202,11.76,48.279	13	8
 r2187055	Ishøj Municipality	4	Region Hovedstaden, Danmark	12.209,55.594,12.401,55.638	11	0
 r2208657	Isokyrö	9	Etelä-Pohjanmaa, Suomi / Finland	22.138,62.791,22.694,63.103	12	7
@@ -412,7 +412,7 @@ r3621707	Isakovo	11	Смоленская область, Россия	31.564,54.
 r3625573	Isle Namanfin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.756,54.452,-7.752,54.453	0	0
 r3671011	Ishwar Colony	6	Delhi, India	77.194,28.693,77.197,28.695	0	0
 r3678353	Ishwar Nagar	6	Delhi, India	77.268,28.558,77.271,28.561	0	0
-r3707377	Isa	9	Sokoto, Nigeria	5.983,13.023,6.82,13.394	9	0
+r3707377	Isa	9	Sokoto, Nigeria	5.983,13.023,6.82,13.394	9	10
 r3707485	Isa North	6	Sokoto, Nigeria	6.371,13.199,6.417,13.231	0	0
 r3707486	Isa South	6	Sokoto, Nigeria	6.327,13.127,6.437,13.204	0	0
 r3708057	Isgogo Dago	6	Kebbi, Nigeria	5.141,11.482,5.442,11.605	0	0
@@ -628,6 +628,6 @@ r9711974	Isverna	4	Mehedinți, România	22.53,44.885,22.772,45.05	0	0
 r975590	Isigny-le-Buat	10	Normandie, France	-1.259,48.571,-1.1,48.676	11	7
 r9876904	Islamey	10	Кабардино-Балкария, Россия	43.41,43.66,43.494,43.69	10	8
 r1332163	Istok	4	Rajoni i Pejës / Pećki okrug, Kosova / Kosovo	20.32,42.68,20.654,42.891	11	9
-r8427807	Island Lake South	4	Alberta, Canada	-113.54,54.82,-113.526,54.833	8	0
 r8427808	Island Lake	4	Alberta, Canada	-113.565,54.832,-113.542,54.857	9	0
 r12074899	Isabelle	6	Wisconsin, United States	-92.497,44.558,-92.375,44.602	8	0
+r8427807	Island Lake South	4	Alberta, Canada	-113.54,54.82,-113.526,54.833	8	0

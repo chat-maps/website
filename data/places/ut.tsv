@@ -77,8 +77,8 @@ r16135969	Utalii ward	6	Nairobi, Kenya	36.851,-1.263,36.878,-1.245	0	0
 r161993	Utah	3	United States	-114.053,36.998,-109.042,42.002	18	13
 r16449444	Utmankhel Tehsil	6	خیبر پختونخوا, پاکستان	71.62,34.673,71.805,34.811	4	0
 r16659176	Uthal Tehsil	6	بلوچستان, پاکستان	66.259,25.6,67.023,26.31	9	0
-r1682704	Utzenstorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.534,47.096,7.594,47.153	11	0
-r1684566	Uttwil	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.323,47.563,9.358,47.591	11	0
+r1682704	Utzenstorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.534,47.096,7.594,47.153	11	7
+r1684566	Uttwil	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.323,47.563,9.358,47.591	11	6
 r169682	Utica	10	Nebraska, United States	-97.351,40.888,-97.34,40.902	10	5
 r1724822	Utsjoki	9	Lappi, Suomi / Finland	25.693,69.148,28.345,70.092	14	6
 r1744370	Utah County	4	Utah, United States	-112.214,39.776,-110.858,40.578	14	11
@@ -113,7 +113,7 @@ r20797877	Útěchovičky	11	Kraj Vysočina, Česko	15.27,49.462,15.304,49.484	0	
 r2089720	Uttony	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.29,54.196,-7.279,54.201	0	0
 r21067471	Utín	10	Kraj Vysočina, Česko	15.683,49.573,15.717,49.6	7	3
 r21699046	Utica	6	Iowa, United States	-92.199,43.083,-92.081,43.213	8	0
-r2273698	Utekáč	10	Banskobystrický kraj, Slovensko	19.71,48.591,19.832,48.649	10	0
+r2273698	Utekáč	10	Banskobystrický kraj, Slovensko	19.71,48.591,19.832,48.649	10	6
 r2399481	Uthleben	10	Thüringen, Deutschland	10.79,51.418,10.862,51.47	9	6
 r2525744	Utajärvi	9	Pohjois-Pohjanmaa, Suomi / Finland	26.141,64.558,27.405,65.107	12	6
 r253703	Utumea West	10	American Samoa, United States	-170.821,-14.336,-170.814,-14.317	4	0
@@ -127,7 +127,7 @@ r2934606	Uthai Thani Province	3	ประเทศไทย	98.984,14.942,100.10
 r2985203	Uttenreuth (VGem)	6	Bayern, Deutschland	11.019,49.578,11.118,49.638	8	0
 r3006803	Utios	10	Автономна Республіка Крим, Україна	34.362,44.592,34.373,44.601	10	4
 r3352550	Utniki	10	Woj Mazowieckie, Polska	21.251,51.71,21.269,51.724	7	3
-r3411264	Uttigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.555,46.785,7.596,46.808	10	0
+r3411264	Uttigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.555,46.785,7.596,46.808	10	6
 r342567	Utrera	9	Andalucía, España	-6.049,36.916,-5.588,37.254	14	9
 r343740	Uterga	10	Navarra / Nafarroa, España	-1.78,42.695,-1.717,42.735	11	4
 r344654	Utrillas	9	Aragón, España	-0.961,40.772,-0.816,40.828	12	6

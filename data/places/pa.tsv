@@ -835,7 +835,7 @@ n9820106104	Pangandaran	8	Jawa Barat, Indonesia	108.632,-7.703,108.668,-7.667	12
 n986041799	Padang Besar	9	Perlis, Malaysia	100.298,6.642,100.335,6.678	13	0
 n9888731375	Paralia	9	Κεντρικής Μακεδονίας, Ελλάς	22.573,40.25,22.62,40.286	14	6
 n9922725464	Pangjia	9	山东省, 中国	118.069,37.198,118.114,37.234	7	0
-r10005020	Pagar Alam	8	Sumatera Selatan, Indonesia	103.13,-4.267,103.415,-3.985	13	0
+r10005020	Pagar Alam	8	Sumatera Selatan, Indonesia	103.13,-4.267,103.415,-3.985	13	10
 r10005021	Pajar Bulan	5	Sumatera Selatan, Indonesia	103.228,-4.066,103.369,-3.884	8	0
 r10005025	Pagar Alam Utara	5	Sumatera Selatan, Indonesia	103.13,-4.029,103.271,-3.988	7	0
 r10005026	Pagar Alam Selatan	5	Sumatera Selatan, Indonesia	103.132,-4.06,103.291,-4.005	7	0
@@ -879,7 +879,7 @@ r10356611	Pangean	5	Riau, Indonesia	101.545,-0.681,101.826,-0.294	8	0
 r103572	Parbasdorf	10	Niederösterreich, Österreich	16.566,48.256,16.617,48.293	10	4
 r10357537	Pasir Penyu	5	Riau, Indonesia	102.189,-0.438,102.347,-0.319	8	0
 r10359101	Padre Garcia	9	Calabarzon, Philippines	121.186,13.846,121.319,13.902	12	9
-r10359146	Pangkalan Kerinci	8	Riau, Indonesia	101.757,0.268,101.918,0.495	11	0
+r10359146	Pangkalan Kerinci	8	Riau, Indonesia	101.757,0.268,101.918,0.495	11	10
 r10359154	Pangkalan Kuras	5	Riau, Indonesia	101.66,-0.281,102.087,0.346	8	0
 r10359161	Pangkalan Lesung	5	Riau, Indonesia	101.969,-0.115,102.294,0.091	8	0
 r10373817	Panlian	8	四川省, 中国	102.043,26.835,102.229,26.995	7	9
@@ -946,7 +946,7 @@ r10691692	Paishang	9	江西省, 中国	113.575,27.464,113.697,27.581	7	0
 r10697288	Păulești	4	Prahova, România	25.89,44.943,26.005,45.049	0	0
 r1070371	Pawnee County	4	Kansas, United States	-99.585,38,-98.912,38.351	11	0
 r10713051	Payaraman	5	Sumatera Selatan, Indonesia	104.425,-3.504,104.586,-3.355	8	0
-r10713145	Palembang	8	Sumatera Selatan, Indonesia	104.614,-3.116,104.861,-2.855	15	0
+r10713145	Palembang	8	Sumatera Selatan, Indonesia	104.614,-3.116,104.861,-2.855	15	12
 r10715364	Pătârlagele	4	Buzău, România	26.272,45.257,26.43,45.379	0	0
 r10715517	Panciu	9	Vrancea, România	27.048,45.855,27.202,45.948	12	0
 r10718625	Pâncota	4	Arad, România	21.606,46.269,21.765,46.367	0	0
@@ -1013,7 +1013,7 @@ r11003995	Patsykiv	10	Івано-Франківська область, Укра
 r11007090	Pak Tha Subdistrict Administrative Organization	6	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.624,14.472,100.706,14.558	0	0
 r11007092	Pak Tha Subdistrict	6	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.624,14.472,100.706,14.558	0	0
 r11017111	Panteg	6	Cymru / Wales, United Kingdom	-3.045,51.67,-3.01,51.694	9	0
-r11018585	Pangkalpinang	8	Kepulauan Bangka Belitung, Indonesia	106.039,-2.161,106.182,-2.058	14	0
+r11018585	Pangkalpinang	8	Kepulauan Bangka Belitung, Indonesia	106.039,-2.161,106.182,-2.058	14	10
 r11022339	Pao de Zárate	6	Aragua, Venezuela	-67.343,10.08,-67.199,10.182	0	0
 r11023970	Palo Negro	6	Aragua, Venezuela	-67.583,10.161,-67.523,10.208	0	0
 r1102442	Pavlovsky District	4	Нижегородская область, Россия	42.671,55.833,43.451,56.2	11	0
@@ -1135,7 +1135,7 @@ r11571791	Paraje Martín Güemes	10	Misiones, Argentina	-54.244,-27.328,-54.233,
 r11571794	Paraje Piray Miní	10	Misiones, Argentina	-53.877,-26.337,-53.867,-26.33	0	0
 r11571834	Paraje Mavalle	10	Misiones, Argentina	-54.742,-27.17,-54.731,-27.161	0	0
 r11571844	Paraje Tres Vecinos	10	Misiones, Argentina	-53.827,-26.317,-53.817,-26.303	0	0
-r11572443	Paliometocho	10	Nicosia, Κύπρος - Kıbrıs	33.156,35.089,33.288,35.159	10	0
+r11572443	Paliometocho	10	Nicosia, Κύπρος - Kıbrıs	33.156,35.089,33.288,35.159	10	7
 r11584617	Palatine	9	Illinois, United States	-88.122,42.067,-88.004,42.154	11	9
 r11586840	Pawłowice	10	Woj Mazowieckie, Polska	20.607,51.844,20.638,51.856	7	0
 r11587003	Palos	6	Illinois, United States	-87.914,41.644,-87.796,41.733	10	0
@@ -1820,7 +1820,7 @@ r13328197	Patastenmäki	6	Kanta-Häme, Suomi / Finland	24.783,60.728,24.811,60.7
 r1337351	Parsau	10	Niedersachsen, Deutschland	10.854,52.496,11.009,52.565	10	6
 r13388376	Pappila	6	Pirkanmaa, Suomi / Finland	23.848,61.489,23.886,61.502	0	7
 r13404388	Palazu Mare	10	Constanța, România	28.588,44.206,28.618,44.236	0	7
-r1341119	Pazarcık	9	Kahramanmaraş, Türkiye	36.977,37.195,37.591,37.685	14	0
+r1341119	Pazarcık	9	Kahramanmaraş, Türkiye	36.977,37.195,37.591,37.685	14	9
 r13423241	Pangkhar Taphel	6	བཀྲ་ཤིས་གཡང་རྩེ་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.344,27.672,91.622,27.981	0	0
 r13424987	Pang-Lhauzhing	6	བཀྲ་ཤིས་གཡང་རྩེ་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.525,27.455,91.551,27.481	0	0
 r1342841	Parc Hosingen	4	Canton Clervaux, Lëtzebuerg	6.023,49.932,6.173,50.06	11	0
@@ -2054,7 +2054,7 @@ r1465974	Panten	10	Schleswig-Holstein, Deutschland	10.596,53.626,10.656,53.672	1
 r14662903	Pallo-Tyysterniemi	6	Etelä-Karjala, Suomi / Finland	28.141,61.059,28.182,61.077	0	0
 r14663704	Pakokku	9	မကွေးတိုင်းဒေသကြီး, မြန်မာ	95.056,21.319,95.097,21.353	12	10
 r14689165	Pässiniemi	6	Etelä-Karjala, Suomi / Finland	28.765,61.178,28.787,61.189	0	0
-r14699517	Paraguari district	9	Paraguarí, Paraguay / Paraguái	-57.271,-25.819,-57.016,-25.525	12	0
+r14699517	Paraguari district	9	Paraguarí, Paraguay / Paraguái	-57.271,-25.819,-57.016,-25.525	12	8
 r14700165	Pashalik Sidi Slimane	5	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.951,34.243,-5.894,34.285	0	0
 r14700706	Padina	4	Buzău, România	27.008,44.735,27.231,44.921	0	0
 r14701123	Pănătău	4	Buzău, România	26.36,45.246,26.462,45.362	0	0
@@ -2122,10 +2122,10 @@ r14925427	Pangandaran	4	Jawa Barat, Indonesia	108.313,-7.821,108.801,-7.461	13	0
 r1492907	Passy	10	Bourgogne-Franche-Comté, France	3.27,48.102,3.338,48.124	10	5
 r1493086	Paks	9	Tolna megye, Magyarország	18.726,46.524,18.918,46.715	14	8
 r14954671	Padang Pariaman	4	Sumatera Barat, Indonesia	99.962,-0.817,100.458,-0.321	12	0
-r14954676	Payakumbuh	8	Sumatera Barat, Indonesia	100.582,-0.278,100.686,-0.186	13	0
-r14954678	Padang Panjang	8	Sumatera Barat, Indonesia	100.365,-0.49,100.438,-0.45	12	0
-r14954679	Pariaman	8	Sumatera Barat, Indonesia	100.075,-0.7,100.219,-0.548	12	0
-r14954680	Padang	8	Sumatera Barat, Indonesia	100.099,-1.137,100.566,-0.726	15	0
+r14954676	Payakumbuh	8	Sumatera Barat, Indonesia	100.582,-0.278,100.686,-0.186	13	10
+r14954678	Padang Panjang	8	Sumatera Barat, Indonesia	100.365,-0.49,100.438,-0.45	12	10
+r14954679	Pariaman	8	Sumatera Barat, Indonesia	100.075,-0.7,100.219,-0.548	12	9
+r14954680	Padang	8	Sumatera Barat, Indonesia	100.099,-1.137,100.566,-0.726	15	12
 r14956265	Pasangkayu	4	Sulawesi Barat, Indonesia	119.281,-1.842,119.872,-0.847	11	0
 r14960695	Palmarejo	6	Praia, Cabo Verde	-23.534,14.903,-23.521,14.918	0	0
 r14972918	Parigi	5	Sulawesi Selatan, Indonesia	119.758,-5.342,119.944,-5.277	0	0
@@ -2189,9 +2189,9 @@ r1557208	Paine	9	Región Metropolitana de Santiago, Chile	-70.989,-33.988,-70.47
 r1557771	Paradise	4	Newfoundland and Labrador, Canada	-52.94,47.502,-52.822,47.603	12	0
 r15580627	Pamplona	9	Negros Island Region, Philippines	122.945,9.349,123.147,9.508	11	9
 r15588408	Paniqui	9	Central Luzon, Philippines	120.47,15.632,120.62,15.719	12	10
-r15589617	Papar	9	Jawa Timur, Indonesia	112.025,-7.744,112.13,-7.665	10	0
+r15589617	Papar	9	Jawa Timur, Indonesia	112.025,-7.744,112.13,-7.665	10	9
 r15590527	Past Dargam District	4	Samarqand Viloyati, Oʻzbekiston	66.437,39.543,66.886,39.886	11	0
-r15592648	Pagu	9	Jawa Timur, Indonesia	112.056,-7.812,112.119,-7.748	9	0
+r15592648	Pagu	9	Jawa Timur, Indonesia	112.056,-7.812,112.119,-7.748	9	9
 r15596342	Payaryk District	4	Samarqand Viloyati, Oʻzbekiston	66.662,39.755,67.076,40.489	10	0
 r1559662	Parodi Ligure	10	Piemonte, Italia	8.731,44.652,8.792,44.691	11	5
 r156106	Pagny-la-Ville	10	Bourgogne-Franche-Comté, France	5.14,47.035,5.2,47.074	10	5
@@ -2293,7 +2293,7 @@ r16170511	Pavalkiai	10	Vilniaus apskritis, Lietuva	25.45,54.553,25.481,54.57	6	2
 r16173658	Pasomë	10	Rajoni i Mitrovicës / Kosovskomitrovački okrug, Kosova / Kosovo	20.943,42.867,20.977,42.904	8	0
 r16174086	Pakovarniškės	10	Vilniaus apskritis, Lietuva	25.412,54.521,25.453,54.547	6	3
 r16174087	Paverkniai	10	Kauno apskritis, Lietuva	24.083,54.596,24.109,54.614	5	1
-r16179713	Palangka Raya	8	Kalimantan Tengah, Indonesia	113.476,-2.404,114.108,-1.585	14	0
+r16179713	Palangka Raya	8	Kalimantan Tengah, Indonesia	113.476,-2.404,114.108,-1.585	14	10
 r16180840	Pantinë	10	Rajoni i Mitrovicës / Kosovskomitrovački okrug, Kosova / Kosovo	20.878,42.82,20.923,42.849	9	0
 r16182353	Patibamba	6	Ayacucho, Perú	-74.061,-13.11,-73.873,-13.005	8	6
 r16191801	Paneriškės	10	Vilniaus apskritis, Lietuva	24.966,54.736,24.976,54.744	6	1
@@ -2384,7 +2384,7 @@ r1666175	Pampa del Infierno	10	Chaco, Argentina	-61.438,-26.662,-60.902,-26.111	
 r1667473	Pampa del Infierno	10	Chaco, Argentina	-61.198,-26.529,-61.144,-26.481	11	7
 r16683171	Parcelas	11	Cundinamarca, Colombia	-74.144,4.754,-74.114,4.784	0	0
 r16686373	Pavlivka	10	Кіровоградська область, Україна	32.342,48.205,32.358,48.222	7	4
-r1669548	Pazarlar	9	Kütahya, Türkiye	29.027,38.872,29.195,39.058	10	0
+r1669548	Pazarlar	9	Kütahya, Türkiye	29.027,38.872,29.195,39.058	10	7
 r16699193	Parsian City	9	استان هرمزگان, ایران	53.013,27.195,53.079,27.232	11	8
 r16702385	Pandhurna	4	Madhya Pradesh, India	78.343,21.462,78.98,21.913	11	0
 r167290	Palluau	10	Pays de la Loire, France	-1.638,46.794,-1.568,46.821	11	6
@@ -2401,7 +2401,7 @@ r1675032	Panjshir Province	3	افغانستان	69.24,35.076,70.278,35.903	14	0
 r1675047	Paktika Province	3	افغانستان	67.812,31.593,69.547,33.417	13	0
 r16751502	Padvarionys	10	Vilniaus apskritis, Lietuva	25.021,54.175,25.063,54.198	7	4
 r1675976	Palmilla	10	Región del Libertador General Bernardo O'Higgins, Chile	-71.482,-34.621,-71.252,-34.427	11	6
-r1676532	Papradno	10	Trenčiansky kraj, Slovensko	18.303,49.213,18.442,49.32	11	0
+r1676532	Papradno	10	Trenčiansky kraj, Slovensko	18.303,49.213,18.442,49.32	11	6
 r16766828	Padabčiai	10	Vilniaus apskritis, Lietuva	25.691,54.845,25.723,54.855	5	2
 r16772093	Palpung	9	四川省, 中国	98.682,31.474,98.921,31.867	8	0
 r16800756	Page	11	Minnesota, United States	-93.768,45.822,-93.639,45.91	8	0
@@ -2413,13 +2413,13 @@ r168237	Pact	10	Auvergne-Rhône-Alpes, France	4.957,45.338,5.016,45.369	10	5
 r16834524	Pare	5	Jawa Timur, Indonesia	112.127,-7.827,112.227,-7.742	12	0
 r16842077	Paya Jaras Hilir	11	Selangor, Malaysia	101.53,3.188,101.543,3.197	0	0
 r16842078	Paya Jaras Tengah	11	Selangor, Malaysia	101.535,3.196,101.549,3.204	0	0
-r1684735	Paradiso	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.936,45.983,8.969,45.994	12	0
+r1684735	Paradiso	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.936,45.983,8.969,45.994	12	7
 r16849768	Paradise Cay	11	California, United States	-122.485,37.906,-122.472,37.921	14	0
-r1685090	Pailly	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.657,46.685,6.692,46.713	10	0
+r1685090	Pailly	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.657,46.685,6.692,46.713	10	5
 r1685091	Palézieux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.82,46.537,6.854,46.566	11	0
 r1685092	Pampigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.387,46.566,6.446,46.609	10	5
 r1685093	Paudex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.667,46.454,6.679,46.514	11	6
-r1685094	Payerne	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.905,46.781,6.967,46.862	13	0
+r1685094	Payerne	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.905,46.781,6.967,46.862	13	8
 r16864062	Pahlsdorf	10	Brandenburg, Deutschland	13.644,51.71,13.678,51.736	6	0
 r16918943	Parigi	10	Sulawesi Selatan, Indonesia	119.755,-5.291,119.836,-5.195	0	0
 r16924356	Pattapang	10	Sulawesi Selatan, Indonesia	119.864,-5.281,119.935,-5.214	6	0
@@ -2533,7 +2533,7 @@ r17757981	Pakisarum	10	Jawa Tengah, Indonesia	109.883,-7.613,109.915,-7.572	7	0
 r17758015	Paitan	10	Jawa Tengah, Indonesia	109.872,-7.708,109.889,-7.697	6	0
 r17759935	Pancharevo	10	София-град, България	23.38,42.551,23.451,42.621	11	7
 r17792784	Paunovo	10	Софийска, България	23.665,42.493,23.757,42.545	9	0
-r1780615	Panos	9	Ağrı, Türkiye	42.597,38.93,43.216,39.42	13	0
+r1780615	Panos	9	Ağrı, Türkiye	42.597,38.93,43.216,39.42	13	10
 r17806531	Pa'ladingang	10	Sulawesi Selatan, Indonesia	119.803,-5.379,119.858,-5.328	6	0
 r1784695	Pablo Nogués	9	Buenos Aires, Argentina	-58.718,-34.501,-58.673,-34.462	11	9
 r17847143	Palaukiškė I	10	Utenos apskritis, Lietuva	26.248,55.308,26.265,55.315	0	0
@@ -2663,16 +2663,16 @@ r18282925	Pachalik de Sidi Hajjaj Oued Hassar	5	Casablanca-Settat ⵜⴰⴷⴷ�
 r18282929	Pachalik d'Al Majjatia Oulad Taleb	5	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.6,33.411,-7.457,33.531	0	0
 r18290372	Paraboch	10	Чечня, Россия	46.286,43.47,46.299,43.478	8	5
 r18292752	Pasimarannu	5	Sulawesi Selatan, Indonesia	120.795,-7.463,121.423,-7.259	7	0
-r1829617	Palu	9	Elâzığ, Türkiye	39.698,38.515,40.352,38.843	13	0
+r1829617	Palu	9	Elâzığ, Türkiye	39.698,38.515,40.352,38.843	13	8
 r18310046	Patignies	10	Wallonie, België / Belgique / Belgien	4.927,49.989,4.997,50.025	8	0
 r18312311	Pampa de los Guanacos	5	Santiago del Estero, Argentina	-61.851,-26.243,-61.823,-26.22	0	0
 r183132	Payne	10	Ohio, United States	-84.741,41.073,-84.713,41.09	10	6
 r18320778	Paipu	9	海南省, 中国	109.034,19.563,109.234,19.721	7	0
 r18323069	Pang Ta Wai Subdistrict	6	จังหวัดกำแพงเพชร, ประเทศไทย	99.074,15.882,99.431,16.108	0	0
 r1832492	Pancas	9	Espírito Santo, Brasil	-40.964,-19.357,-40.655,-18.94	12	8
-r1832624	Pazaryolu	9	Erzurum, Türkiye	40.478,40.25,40.869,40.607	11	0
-r1832938	Palandöken	9	Erzurum, Türkiye	40.854,39.733,41.499,39.969	12	0
-r1832939	Pasinler	9	Erzurum, Türkiye	41.412,39.801,41.841,40.21	8	0
+r1832624	Pazaryolu	9	Erzurum, Türkiye	40.478,40.25,40.869,40.607	11	7
+r1832938	Palandöken	9	Erzurum, Türkiye	40.854,39.733,41.499,39.969	12	10
+r1832939	Pasinler	9	Erzurum, Türkiye	41.412,39.801,41.841,40.21	8	8
 r183340	Palestine	10	Ohio, United States	-84.75,40.046,-84.74,40.054	11	4
 r183353	Pandora	10	Ohio, United States	-83.976,40.935,-83.948,40.957	11	6
 r1833645	Panola County	4	Mississippi, United States	-90.199,34.16,-89.719,34.555	12	9
@@ -2744,7 +2744,7 @@ r18574775	Palona	6	New South Wales, Australia	151.03,-34.171,151.081,-34.083	0	0
 r185773	Pasila	6	Uusimaa, Suomi / Finland	24.908,60.191,24.948,60.221	12	7
 r18582369	Pakirniukai	10	Vilniaus apskritis, Lietuva	25.539,55.003,25.565,55.011	5	0
 r18582457	Pakirniai	10	Vilniaus apskritis, Lietuva	25.536,55.008,25.569,55.026	6	0
-r1859294	Paština Závada	10	Žilinský kraj, Slovensko	18.6,49.185,18.656,49.221	9	0
+r1859294	Paština Závada	10	Žilinský kraj, Slovensko	18.6,49.185,18.656,49.221	9	4
 r18611470	Päärnäinen	6	Satakunta, Suomi / Finland	21.762,61.481,21.782,61.488	10	0
 r18616248	Pajangan	11	Jawa Tengah, Indonesia	110.725,-7.663,110.728,-7.66	0	0
 r18637414	Padubiai	10	Vilniaus apskritis, Lietuva	25.477,55.015,25.493,55.03	5	1
@@ -2872,7 +2872,7 @@ r19078810	Palmichal	6	Antioquia, Colombia	-75.632,7.127,-75.594,7.167	0	0
 r19080646	Parcani	10	Șoldănești, Moldova	28.769,47.779,28.853,47.826	8	0
 r19080859	Păpăuți	10	Rezina, Moldova	28.848,47.757,28.951,47.808	9	0
 r1908797	Pathum Thani Province	3	ประเทศไทย	100.332,13.916,100.952,14.276	14	0
-r1908798	Pattani Province	9	ประเทศไทย	101.017,6.55,101.727,6.952	15	0
+r1908798	Pattani Province	9	ประเทศไทย	101.017,6.55,101.727,6.952	15	9
 r19090919	Pașcani	10	Criuleni, Moldova	28.818,47.141,28.901,47.206	8	0
 r19095381	Păulești	10	Călărași, Moldova	28.346,47.221,28.402,47.289	9	0
 r19100178	Pănășești	10	Strășeni, Moldova	28.497,47.135,28.577,47.191	8	0
@@ -3421,7 +3421,7 @@ r2143458	Paudy	10	Centre-Val de Loire, France	1.862,47.011,1.981,47.064	10	5
 r21440102	Pak Nam Pran Subdistrict Municipality	6	จังหวัดประจวบคีรีขันธ์, ประเทศไทย	99.977,12.388,99.996,12.412	0	0
 r21444467	Pante Deera	10	Nusa Tenggara Timur, Indonesia	124.545,-8.165,124.594,-8.122	0	0
 r2146109	Partido de Avellaneda	4	Buenos Aires, Argentina	-58.407,-34.727,-58.28,-34.631	13	11
-r2149413	Párnica	10	Žilinský kraj, Slovensko	19.078,49.174,19.219,49.251	10	0
+r2149413	Párnica	10	Žilinský kraj, Slovensko	19.078,49.174,19.219,49.251	10	5
 r215772	Pavlodar Region	3	Қазақстан	73.405,50.014,79.347,54.458	14	11
 r21621370	Pajukukang	5	Sulawesi Selatan, Indonesia	119.984,-5.588,120.102,-5.509	8	0
 r21634621	Pamyatoy	10	Чечня, Россия	45.704,42.857,45.721,42.868	8	4
@@ -3431,9 +3431,9 @@ r21664439	Pangjia	9	甘肃省, 中国	104.18,34.257,104.321,34.376	7	7
 r2166491	Pawłów	6	Woj Śląskie, Polska	18.797,50.273,18.828,50.286	9	0
 r21669321	Pacing	10	Jawa Tengah, Indonesia	110.598,-7.79,110.616,-7.782	0	0
 r21681145	Pao	10	Sulawesi Selatan, Indonesia	119.905,-5.187,119.964,-5.116	5	0
-r2169289	Partizánska Ľupča	10	Žilinský kraj, Slovensko	19.356,48.925,19.491,49.095	11	0
-r2169290	Pavčina Lehota	10	Žilinský kraj, Slovensko	19.541,49,19.576,49.041	10	0
-r2169309	Pavlova Ves	10	Žilinský kraj, Slovensko	19.563,49.12,19.64,49.194	9	0
+r2169289	Partizánska Ľupča	10	Žilinský kraj, Slovensko	19.356,48.925,19.491,49.095	11	6
+r2169290	Pavčina Lehota	10	Žilinský kraj, Slovensko	19.541,49,19.576,49.041	10	5
+r2169309	Pavlova Ves	10	Žilinský kraj, Slovensko	19.563,49.12,19.64,49.194	9	4
 r2172151	Pamiers	5	Occitanie, France	1.453,42.813,2.006,43.294	10	0
 r2174951	Palma	8	Illes Balears, España	2.564,39.121,2.98,39.658	5	11
 r2179203	Paska	10	Thüringen, Deutschland	11.608,50.591,11.649,50.635	10	4
@@ -3452,24 +3452,24 @@ r2182851	Patras	4	Δυτικής Ελλάδας, Ελλάς	21.603,38.115,21.941
 r21843875	Paosha Town	9	甘肃省, 中国	105.603,33.677,105.725,33.761	8	8
 r21860173	Patna	8	Bihar, India	85.012,25.539,85.264,25.651	16	11
 r21862650	Pagliericci	11	Puglia, Italia	17.235,40.875,17.253,40.891	0	0
-r2186311	Pažiť	10	Trenčiansky kraj, Slovensko	18.424,48.607,18.474,48.638	9	0
-r2186320	Partizánske	9	Trenčiansky kraj, Slovensko	18.311,48.608,18.412,48.661	13	0
+r2186311	Pažiť	10	Trenčiansky kraj, Slovensko	18.424,48.607,18.474,48.638	9	5
+r2186320	Partizánske	9	Trenčiansky kraj, Slovensko	18.311,48.608,18.412,48.661	13	8
 r21896638	Pangyeg Tibetan Ethnic	9	甘肃省, 中国	104.57,33.381,104.809,33.583	8	7
 r21913209	Pantukan	9	Davao Region, Philippines	125.808,7.019,126.296,7.288	11	9
 r21918737	Panlong	9	重庆市, 中国	107.764,30.574,107.925,30.699	7	0
 r2200322	Pailin	3	ព្រះរាជាណាចក្រ​កម្ពុជា	102.485,12.664,102.753,13.117	13	0
 r2200828	Parfondeval	10	Normandie, France	0.491,48.47,0.521,48.49	10	4
 r2203987	Pavlice	10	Trnavský kraj, Slovensko	17.545,48.24,17.597,48.277	10	0
-r2205360	Pastuchov	10	Trnavský kraj, Slovensko	17.849,48.394,17.92,48.439	9	0
-r2205588	Pata	10	Trnavský kraj, Slovensko	17.787,48.254,17.867,48.301	11	0
-r2206755	Padáň	10	Trnavský kraj, Slovensko	17.641,47.876,17.703,47.948	10	0
-r2206757	Pataš	10	Trnavský kraj, Slovensko	17.629,47.853,17.696,47.887	10	0
-r2210196	Paňa	10	Nitriansky kraj, Slovensko	18.219,48.204,18.256,48.259	10	0
+r2205360	Pastuchov	10	Trnavský kraj, Slovensko	17.849,48.394,17.92,48.439	9	6
+r2205588	Pata	10	Trnavský kraj, Slovensko	17.787,48.254,17.867,48.301	11	6
+r2206755	Padáň	10	Trnavský kraj, Slovensko	17.641,47.876,17.703,47.948	10	5
+r2206757	Pataš	10	Trnavský kraj, Slovensko	17.629,47.853,17.696,47.887	10	5
+r2210196	Paňa	10	Nitriansky kraj, Slovensko	18.219,48.204,18.256,48.259	10	4
 r2215554	Paraíba do Sul	9	Rio de Janeiro, Brasil	-43.437,-22.371,-43.159,-22.002	13	9
-r2217970	Pastovce	10	Nitriansky kraj, Slovensko	18.716,47.945,18.777,47.989	10	0
-r2218559	Pavlová	10	Nitriansky kraj, Slovensko	18.657,47.888,18.712,47.916	9	0
-r2218560	Palárikovo	10	Nitriansky kraj, Slovensko	17.998,47.993,18.128,48.078	11	0
-r2218882	Patince	10	Nitriansky kraj, Slovensko	18.256,47.731,18.335,47.76	11	0
+r2217970	Pastovce	10	Nitriansky kraj, Slovensko	18.716,47.945,18.777,47.989	10	5
+r2218559	Pavlová	10	Nitriansky kraj, Slovensko	18.657,47.888,18.712,47.916	9	4
+r2218560	Palárikovo	10	Nitriansky kraj, Slovensko	17.998,47.993,18.128,48.078	11	7
+r2218882	Patince	10	Nitriansky kraj, Slovensko	18.256,47.731,18.335,47.76	11	5
 r2219092	Paracambi	9	Rio de Janeiro, Brasil	-43.841,-22.701,-43.597,-22.539	12	9
 r2219093	Paty do Alferes	9	Rio de Janeiro, Brasil	-43.508,-22.476,-43.288,-22.279	12	8
 r2220589	Paraza	10	Occitanie, France	2.779,43.238,2.847,43.275	11	5
@@ -3482,20 +3482,20 @@ r2251080	Paionia	4	Κεντρικής Μακεδονίας, Ελλάς	22.25,40.
 r2259739	Pagney-derrière-Barine	10	Grand Est, France	5.817,48.687,5.883,48.715	10	5
 r2260027	Pazin	9	Istarska županija, Hrvatska	13.831,45.165,14.005,45.336	14	7
 r2270669	Parkano	9	Pirkanmaa, Suomi / Finland	22.521,61.896,23.366,62.289	13	7
-r2273345	Panické Dravce	10	Banskobystrický kraj, Slovensko	19.619,48.268,19.678,48.305	10	0
-r2274729	Pavlovce	10	Banskobystrický kraj, Slovensko	20.066,48.312,20.13,48.338	9	0
-r2274793	Padarovce	10	Banskobystrický kraj, Slovensko	20.016,48.441,20.101,48.469	9	0
-r2275751	Pavľany	10	Prešovský kraj, Slovensko	20.696,49.046,20.746,49.085	9	0
+r2273345	Panické Dravce	10	Banskobystrický kraj, Slovensko	19.619,48.268,19.678,48.305	10	5
+r2274729	Pavlovce	10	Banskobystrický kraj, Slovensko	20.066,48.312,20.13,48.338	9	5
+r2274793	Padarovce	10	Banskobystrický kraj, Slovensko	20.016,48.441,20.101,48.469	9	4
+r2275751	Pavľany	10	Prešovský kraj, Slovensko	20.696,49.046,20.746,49.085	9	3
 r2276860	Pailhac	10	Occitanie, France	0.362,42.904,0.373,42.92	10	3
 r2309671	Parikkala	9	Etelä-Karjala, Suomi / Finland	29.237,61.424,30.144,61.864	13	7
 r2314194	Pashiya	10	Пермский край, Россия	58.229,58.416,58.308,58.448	10	7
 r2314269	Palos Verdes Estates	6	California, United States	-118.488,33.754,-118.352,33.804	15	8
 r2319995	Panfyly	10	Київська область, Україна	31.746,50.196,31.787,50.216	9	6
-r2321964	Palota	10	Prešovský kraj, Slovensko	21.963,49.238,22.042,49.301	10	0
-r2322366	Pavlovce	10	Prešovský kraj, Slovensko	21.404,48.983,21.467,49.047	10	0
-r2322595	Pakostov	10	Prešovský kraj, Slovensko	21.802,49.071,21.864,49.122	10	0
-r2322649	Papín	10	Prešovský kraj, Slovensko	22.026,49.068,22.105,49.136	10	0
-r2324004	Parihuzovce	10	Prešovský kraj, Slovensko	22.178,49.096,22.228,49.138	10	0
+r2321964	Palota	10	Prešovský kraj, Slovensko	21.963,49.238,22.042,49.301	10	4
+r2322366	Pavlovce	10	Prešovský kraj, Slovensko	21.404,48.983,21.467,49.047	10	5
+r2322595	Pakostov	10	Prešovský kraj, Slovensko	21.802,49.071,21.864,49.122	10	5
+r2322649	Papín	10	Prešovský kraj, Slovensko	22.026,49.068,22.105,49.136	10	6
+r2324004	Parihuzovce	10	Prešovský kraj, Slovensko	22.178,49.096,22.228,49.138	10	2
 r23303	Palau-del-Vidre	10	Occitanie, France	2.935,42.548,2.984,42.584	12	6
 r2336795	Pawłowice	6	Woj Dolnoslaskie, Polska	17.078,51.159,17.125,51.177	10	6
 r2341512	Pailly	10	Bourgogne-Franche-Comté, France	3.309,48.315,3.367,48.377	10	4
@@ -3521,12 +3521,12 @@ r2379141	Parsons Green Glebe	6	Northern Ireland / Tuaisceart Éireann, United Ki
 r237946	Pateros	10	Washington, United States	-119.918,48.047,-119.878,48.065	11	5
 r23795	Passa	10	Occitanie, France	2.772,42.541,2.836,42.594	11	6
 r238007	Pasco	8	Washington, United States	-119.266,46.193,-119.023,46.309	14	9
-r2381106	Pača	10	Košický kraj, Slovensko	20.591,48.67,20.655,48.755	10	0
-r2381114	Pašková	10	Košický kraj, Slovensko	20.364,48.575,20.408,48.603	9	0
-r2384749	Paňovce	10	Košický kraj, Slovensko	21.034,48.622,21.101,48.684	9	0
-r2386263	Parchovany	10	Košický kraj, Slovensko	21.679,48.712,21.766,48.781	10	0
-r2386577	Pavlovce nad Uhom	10	Košický kraj, Slovensko	21.995,48.58,22.11,48.651	11	0
-r2386596	Palín	10	Košický kraj, Slovensko	21.953,48.642,22.008,48.68	9	0
+r2381106	Pača	10	Košický kraj, Slovensko	20.591,48.67,20.655,48.755	10	5
+r2381114	Pašková	10	Košický kraj, Slovensko	20.364,48.575,20.408,48.603	9	4
+r2384749	Paňovce	10	Košický kraj, Slovensko	21.034,48.622,21.101,48.684	9	5
+r2386263	Parchovany	10	Košický kraj, Slovensko	21.679,48.712,21.766,48.781	10	6
+r2386577	Pavlovce nad Uhom	10	Košický kraj, Slovensko	21.995,48.58,22.11,48.651	11	7
+r2386596	Palín	10	Košický kraj, Slovensko	21.953,48.642,22.008,48.68	9	5
 r2395833	Park Orchards	6	Victoria, Australia	145.19,-37.792,145.236,-37.759	11	7
 r2396102	Pascoe Vale South	6	Victoria, Australia	144.926,-37.753,144.95,-37.733	10	0
 r2396264	Pascoe Vale	6	Victoria, Australia	144.919,-37.736,144.952,-37.714	11	0
@@ -3790,10 +3790,10 @@ r2749625	Pałecznica	10	Woj Małopolskie, Polska	20.253,50.231,20.362,50.323	9	7
 r2752665	Partido de Vicente López	4	Buenos Aires, Argentina	-58.554,-34.569,-58.46,-34.49	13	0
 r2753623	Pau	5	Nouvelle-Aquitaine, France	-0.949,43.034,0.03,43.597	11	0
 r2764052	Panshi City	8	吉林省, 中国	125.64,42.666,126.685,43.454	11	11
-r2771968	Panshan County	8	辽宁省, 中国	121.562,40.985,122.489,41.457	10	0
+r2771968	Panshan County	8	辽宁省, 中国	121.562,40.985,122.489,41.457	10	9
 r2771970	Panjin City	8	辽宁省, 中国	121.48,40.658,123.063,41.937	13	12
-r2780188	Panzhou	8	贵州省, 中国	104.307,25.332,104.964,26.295	11	0
-r2785689	Panzhihua	8	四川省, 中国	101.135,26.086,102.246,27.346	14	0
+r2780188	Panzhou	8	贵州省, 中国	104.307,25.332,104.964,26.295	11	10
+r2785689	Panzhihua	8	四川省, 中国	101.135,26.086,102.246,27.346	14	12
 r2789105	Paitzdorf	10	Thüringen, Deutschland	12.198,50.831,12.257,50.863	10	5
 r279244	Parfouru-sur-Odon	10	Normandie, France	-0.627,49.078,-0.593,49.101	10	4
 r2798325	Paray-sous-Briailles	10	Auvergne-Rhône-Alpes, France	3.331,46.258,3.41,46.332	10	5
@@ -3821,7 +3821,7 @@ r2847113	Parson's Pond	9	Newfoundland and Labrador, Canada	-57.735,50.01,-57.674
 r2847346	Paniowice	10	Woj Dolnoslaskie, Polska	16.905,51.197,16.959,51.223	9	4
 r2851128	Pacquet	4	Newfoundland and Labrador, Canada	-55.938,49.966,-55.852,50.02	0	4
 r2854005	Parcenary of Guipuscoa	6	Euskadi, España	-2.258,42.932,-2.21,42.952	8	0
-r2859964	Parakou	8	Borgou, Bénin	2.481,9.233,2.772,9.442	13	0
+r2859964	Parakou	8	Borgou, Bénin	2.481,9.233,2.772,9.442	13	10
 r2866010	Palm Desert	8	California, United States	-116.426,33.671,-116.302,33.81	15	9
 r2866485	Palm Springs	8	California, United States	-116.685,33.613,-116.443,33.932	17	9
 r2868086	Paulhenc	10	Auvergne-Rhône-Alpes, France	2.767,44.855,2.861,44.907	10	4
@@ -3996,7 +3996,7 @@ r3107432	Parkovy	10	Краснодарский край, Россия	40.143,45.
 r3119427	Parata	10	Corse, France	9.402,42.355,9.433,42.377	10	2
 r3123522	Paar	10	Bayern, Deutschland	11.15,48.483,11.185,48.515	7	0
 r3134519	Paso de los Libres Department	4	Corrientes, Argentina	-57.704,-30.179,-56.841,-29.176	10	0
-r3139059	Palmar Grande	10	Corrientes, Argentina	-58.044,-27.998,-57.814,-27.82	9	0
+r3139059	Palmar Grande	10	Corrientes, Argentina	-58.044,-27.998,-57.814,-27.82	9	5
 r3143391	Palatine	6	New York, United States	-74.642,42.894,-74.474,43.003	10	7
 r314680	Papagaios	9	Minas Gerais, Brasil	-44.878,-19.542,-44.524,-19.201	11	8
 r314739	Palmópolis	10	Minas Gerais, Brasil	-40.484,-16.909,-40.248,-16.648	10	7
@@ -4025,10 +4025,10 @@ r315341	Paraisópolis	9	Minas Gerais, Brasil	-45.963,-22.695,-45.679,-22.466	12	
 r315345	Paraopeba	9	Minas Gerais, Brasil	-44.663,-19.43,-44.24,-19.129	12	8
 r315363	Passabém	10	Minas Gerais, Brasil	-43.259,-19.402,-43.102,-19.318	10	6
 r3155978	Panmure	10	Victoria, Australia	142.639,-38.388,142.787,-38.274	9	4
-r3157189	Paso de los Libres	9	Corrientes, Argentina	-57.583,-29.876,-56.968,-29.176	13	0
-r3157195	Parada Pucheta	10	Corrientes, Argentina	-57.704,-30.02,-57.423,-29.667	9	0
-r3158743	Pago de los Deseos	10	Corrientes, Argentina	-58.583,-28.316,-58.319,-27.975	8	0
-r3161605	Paso de la Patria	10	Corrientes, Argentina	-58.707,-27.408,-58.467,-27.273	12	0
+r3157189	Paso de los Libres	9	Corrientes, Argentina	-57.583,-29.876,-56.968,-29.176	13	9
+r3157195	Parada Pucheta	10	Corrientes, Argentina	-57.704,-30.02,-57.423,-29.667	9	5
+r3158743	Pago de los Deseos	10	Corrientes, Argentina	-58.583,-28.316,-58.319,-27.975	8	6
+r3161605	Paso de la Patria	10	Corrientes, Argentina	-58.707,-27.408,-58.467,-27.273	12	7
 r3163204	Pamyati 13 Bortsov	10	Красноярский край, Россия	92.279,56.198,92.358,56.23	11	6
 r3167327	Pavliv	10	Тернопільська область, Україна	24.806,49.436,24.836,49.449	8	4
 r3167328	Palashivka	10	Тернопільська область, Україна	25.55,48.965,25.582,48.99	9	5
@@ -4053,7 +4053,7 @@ r3235412	Pawling	9	New York, United States	-73.68,41.514,-73.521,41.62	13	7
 r3235996	Parranquet	10	Nouvelle-Aquitaine, France	0.785,44.65,0.853,44.676	10	4
 r3244526	Patterson	9	New York, United States	-73.653,41.44,-73.531,41.527	12	8
 r325850	Parecis	10	Rondônia, Brasil	-61.678,-12.626,-61.141,-12	10	7
-r3262707	Panji District	8	安徽省, 中国	116.66,32.652,117.092,32.939	10	0
+r3262707	Panji District	8	安徽省, 中国	116.66,32.652,117.092,32.939	10	11
 r326283	Pacaraima	9	Roraima, Brasil	-61.526,3.448,-60.411,4.883	13	8
 r3279597	Patnongon	9	Western Visayas, Philippines	121.837,10.852,122.095,11.051	11	9
 r3279626	Pandan	9	Western Visayas, Philippines	121.942,11.614,122.179,11.82	11	9
@@ -4157,7 +4157,7 @@ r340871	Pals	10	Catalunya, España	3.135,41.95,3.207,42.01	14	6
 r340872	Pardines	10	Catalunya, España	2.191,42.279,2.278,42.34	11	4
 r340886	Paradas	10	Andalucía, España	-5.579,37.229,-5.421,37.357	12	7
 r340887	Palomares del Río	10	Andalucía, España	-6.09,37.297,-6.027,37.332	12	7
-r3411718	Pan'an County	8	浙江省, 中国	120.298,28.83,120.78,29.322	11	0
+r3411718	Pan'an County	8	浙江省, 中国	120.298,28.83,120.78,29.322	11	9
 r341410	Parets del Vallès	9	Catalunya, España	2.201,41.545,2.258,41.584	12	8
 r341413	Pallejà	9	Catalunya, España	1.945,41.406,2.009,41.44	13	8
 r341416	Pacs del Penedès	10	Catalunya, España	1.646,41.346,1.688,41.371	11	5
@@ -4548,7 +4548,7 @@ r3658968	Paços de Ferreira	8	Porto, Portugal	-8.392,41.263,-8.364,41.289	9	7
 r3658971	Paços de Ferreira Municipality	4	Porto, Portugal	-8.452,41.242,-8.317,41.337	13	9
 r3659175	Pampanal de Bolívar	10	Esmeraldas, Ecuador	-78.995,1.243,-78.876,1.385	5	0
 r365976	Parmain	10	Île-de-France, France	2.181,49.093,2.217,49.157	11	7
-r3664639	Payas	9	Hatay, Türkiye	36.186,36.685,36.396,36.796	12	0
+r3664639	Payas	9	Hatay, Türkiye	36.186,36.685,36.396,36.796	12	9
 r3668066	Panchsheel Park	6	Delhi, India	77.209,28.54,77.22,28.548	0	0
 r3669583	Paris	10	New York, United States	-75.328,42.936,-75.207,43.023	11	7
 r3670134	Panchsheel Enclave	6	Delhi, India	77.228,28.542,77.231,28.547	0	0
@@ -4752,7 +4752,7 @@ r40563	Palagiano	9	Puglia, Italia	16.958,40.495,17.071,40.606	12	8
 r40567	Patada/Pattada	10	Sardigna/Sardegna, Italia	9.046,40.511,9.196,40.674	13	6
 r4058825	Palme	10	Braga, Portugal	-8.737,41.571,-8.676,41.596	9	6
 r4058828	Paradela	10	Braga, Portugal	-8.712,41.442,-8.658,41.473	9	5
-r4061092	Pavón	10	Santa Fe, Argentina	-60.469,-33.293,-60.356,-33.2	10	0
+r4061092	Pavón	10	Santa Fe, Argentina	-60.469,-33.293,-60.356,-33.2	10	6
 r40624	Palagianello	10	Puglia, Italia	16.933,40.504,16.998,40.631	12	7
 r4063031	Pavón Arriba	5	Santa Fe, Argentina	-60.987,-33.444,-60.736,-33.266	0	0
 r40632	Pasada/Posada	10	Sardigna/Sardegna, Italia	9.681,40.609,9.757,40.679	13	7
@@ -4809,7 +4809,7 @@ r4197852	Padrela e Tazem	10	Vila Real, Portugal	-7.531,41.527,-7.461,41.595	8	4
 r4202137	Parada de Cunhos	10	Vila Real, Portugal	-7.79,41.266,-7.748,41.299	9	6
 r4203942	Parada de Pinhão	10	Vila Real, Portugal	-7.617,41.326,-7.574,41.355	9	4
 r4203943	Paços	10	Vila Real, Portugal	-7.628,41.203,-7.582,41.276	8	5
-r4204379	Palacios	10	Santa Fe, Argentina	-61.769,-30.783,-61.501,-30.651	8	0
+r4204379	Palacios	10	Santa Fe, Argentina	-61.769,-30.783,-61.501,-30.651	8	5
 r420691	Patton	6	Pennsylvania, United States	-77.998,40.776,-77.852,40.875	9	0
 r4215392	Pancrasweek	11	England, United Kingdom	-4.446,50.81,-4.382,50.882	8	0
 r422134	Paradou	10	Provence-Alpes-Côte d'Azur, France	4.751,43.681,4.8,43.733	12	6
@@ -4830,7 +4830,7 @@ r42518	Palaia	10	Toscana, Italia	10.684,43.559,10.841,43.65	12	7
 r4254968	Pawłowice	10	Woj Mazowieckie, Polska	20.865,51.929,20.898,51.951	8	0
 r4268147	Parcela-Obory	10	Woj Mazowieckie, Polska	21.108,52.053,21.17,52.084	8	5
 r4268812	Parkmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.165,55.007,-6.103,55.044	0	0
-r4277707	Palu	8	Sulawesi Tengah, Indonesia	119.758,-0.943,120.037,-0.641	14	0
+r4277707	Palu	8	Sulawesi Tengah, Indonesia	119.758,-0.943,120.037,-0.641	14	11
 r42832	Palazzuolo sul Senio	10	Toscana, Italia	11.433,44.046,11.618,44.168	12	6
 r4293946	Parma	6	New York, United States	-77.871,43.203,-77.748,43.342	10	8
 r42978	Pamparato	10	Piemonte, Italia	7.873,44.204,7.952,44.3	12	4
@@ -4911,7 +4911,7 @@ r4439104	Pampa Blanca	10	Jujuy, Argentina	-65.101,-24.579,-64.968,-24.484	9	0
 r444118	Pabneukirchen	10	Oberösterreich, Österreich	14.78,48.277,14.879,48.377	10	6
 r4443544	Parigi Baru	10	Banten, Indonesia	106.675,-6.283,106.698,-6.259	9	0
 r4443546	Parigi Lama	6	Banten, Indonesia	106.688,-6.29,106.708,-6.259	5	0
-r4443639	Pasir Puteh	9	Kelantan, Malaysia	102.263,5.741,102.536,5.941	0	0
+r4443639	Pasir Puteh	9	Kelantan, Malaysia	102.263,5.741,102.536,5.941	0	10
 r4444595	Pahang	3	Malaysia	101.332,2.458,104.223,4.781	15	0
 r44457	Paderno Ponchielli	10	Lombardia, Italia	9.894,45.194,9.956,45.273	11	6
 r444813	Pausa-Mühltroff	6	Sachsen, Deutschland	11.871,50.503,12.036,50.635	11	0
@@ -4934,15 +4934,15 @@ r447203	Paudorf	10	Niederösterreich, Österreich	15.548,48.326,15.67,48.377	11	
 r4473044	Patulul	4	Suchitepéquez, Guatemala	-91.266,14.2,-91.093,14.561	11	0
 r44752	Palù	10	Veneto, Italia	11.093,45.314,11.193,45.343	11	6
 r4478060	Pajapita	4	San Marcos, Guatemala	-92.137,14.632,-91.97,14.802	10	0
-r4480939	Palpalá	9	Jujuy, Argentina	-65.257,-24.363,-65.021,-24.015	11	0
+r4480939	Palpalá	9	Jujuy, Argentina	-65.257,-24.363,-65.021,-24.015	11	9
 r44836	Padua	8	Veneto, Italia	11.805,45.34,11.976,45.457	17	10
-r4484788	Panajachel	9	Sololá, Guatemala	-91.164,14.727,-91.114,14.767	13	0
+r4484788	Panajachel	9	Sololá, Guatemala	-91.164,14.727,-91.114,14.767	13	8
 r4487250	Patzún	4	Chimaltenango, Guatemala	-91.112,14.576,-90.947,14.724	10	0
 r4487284	Parramos	4	Chimaltenango, Guatemala	-90.853,14.556,-90.789,14.625	10	0
 r4487285	Patzicía	4	Chimaltenango, Guatemala	-90.991,14.574,-90.895,14.689	10	0
 r44886	Pandino	9	Lombardia, Italia	9.505,45.383,9.575,45.437	12	7
 r44887	Palazzo Pignano	10	Lombardia, Italia	9.563,45.38,9.605,45.422	11	7
-r4490182	Pampichuela	10	Jujuy, Argentina	-65.163,-23.724,-64.941,-23.448	8	0
+r4490182	Pampichuela	10	Jujuy, Argentina	-65.163,-23.724,-64.941,-23.448	8	4
 r44921	Paullo	9	Lombardia, Italia	9.383,45.391,9.426,45.438	12	8
 r4494367	Pantaleón Dalence Province	4	Oruro, Bolivia	-67.091,-18.433,-66.528,-18.037	10	8
 r4495078	Pazña	10	Oruro, Bolivia	-67.06,-18.791,-66.713,-18.482	8	7
@@ -5413,7 +5413,7 @@ r5815552	Parcoul-Chenaud	6	Nouvelle-Aquitaine, France	0.002,45.168,0.115,45.228	
 r5815553	Pays de Belvès	9	Nouvelle-Aquitaine, France	0.941,44.704,1.07,44.788	10	6
 r5815690	Passais-Villages	6	Normandie, France	-0.824,48.436,-0.714,48.541	10	6
 r5822168	Parves-et-Nattages	6	Auvergne-Rhône-Alpes, France	5.722,45.705,5.777,45.758	10	5
-r5829526	Papeʻete	8	Polynésie Française, France	-149.583,-17.592,-149.527,-17.524	16	0
+r5829526	Papeʻete	8	Polynésie Française, France	-149.583,-17.592,-149.527,-17.524	16	8
 r5830061	Padronelo	10	Porto, Portugal	-8.064,41.244,-8.037,41.262	9	5
 r5831633	Pavlenky	10	Вінницька область, Україна	28.395,49.349,28.402,49.357	8	3
 r5831738	Parkngum District	4	ນະຄອນຫຼວງວຽງຈັນ, ປະເທດລາວ	102.847,17.971,103.103,18.304	9	0
@@ -5423,7 +5423,7 @@ r5831741	Pakkading District	4	ບໍລິຄຳໄຊ, ປະເທດລາວ
 r5831742	Paklai District	4	ໄຊຍະບູລີ, ປະເທດລາວ	101.161,17.992,101.846,18.948	9	0
 r5831743	Paktha District	4	ບໍ່ແກ້ວ, ປະເທດລາວ	100.438,19.77,100.773,20.222	9	0
 r5831744	Paksane District	4	ບໍລິຄຳໄຊ, ປະເທດລາວ	103.436,18.284,103.915,18.528	6	0
-r5831745	Pak Sé District	8	ຈຳປາສັກ, ປະເທດລາວ	105.726,15.05,105.885,15.182	14	0
+r5831745	Pak Sé District	8	ຈຳປາສັກ, ປະເທດລາວ	105.726,15.05,105.885,15.182	14	10
 r5831746	Pak Seng District	4	ຫລວງພະບາງ, ປະເທດລາວ	102.311,19.974,102.994,20.44	8	0
 r5831747	Paksong District	4	ຈຳປາສັກ, ປະເທດລາວ	106.014,14.759,106.828,15.39	10	0
 r5831748	Pathouphone District	4	ຈຳປາສັກ, ປະເທດລາວ	105.845,14.337,106.357,15.079	9	0
@@ -5572,7 +5572,7 @@ r6242433	Pasterka	10	Woj Dolnoslaskie, Polska	16.294,50.472,16.358,50.508	10	0
 r6246973	Patarrá	10	San José, Costa Rica	-84.051,9.841,-83.998,9.887	9	0
 r6249812	Panitya	6	South Australia, Australia	136.001,-33.243,136.253,-33.146	0	0
 r6257111	Paczków	10	Woj Dolnoslaskie, Polska	17.457,51.084,17.501,51.13	9	0
-r62629	Passau	9	Bayern, Deutschland	13.302,48.54,13.514,48.613	17	0
+r62629	Passau	9	Bayern, Deutschland	13.302,48.54,13.514,48.613	17	9
 r6264719	Pavón	6	Puntarenas, Costa Rica	-83.151,8.337,-82.989,8.556	10	0
 r6271509	Parcelanci	10	Woj Świętokrzyskie, Polska	20.941,50.962,20.952,50.97	6	0
 r6271513	Parcele	10	Woj Świętokrzyskie, Polska	20.981,50.962,21.001,50.979	7	0
@@ -5857,7 +5857,7 @@ r7289057	Pasjaca	10	Централна Србија, Србија	22.038,43.344,
 r7289740	Pasi Poljana	10	Централна Србија, Србија	21.844,43.278,21.884,43.306	10	6
 r7295177	Pajuodupiai	10	Klaipėdos apskritis, Lietuva	21.246,55.94,21.273,55.953	5	2
 r7300228	Pasertupis	10	Klaipėdos apskritis, Lietuva	21.228,55.996,21.279,56.017	6	3
-r7303624	Payogasta	10	Salta, Argentina	-66.143,-25.18,-65.832,-24.739	10	0
+r7303624	Payogasta	10	Salta, Argentina	-66.143,-25.18,-65.832,-24.739	10	5
 r7317929	Paclín	10	Catamarca, Argentina	-65.807,-28.421,-65.55,-27.766	9	0
 r7351752	Papineau-Cameron	6	Ontario, Canada	-78.835,46.072,-78.329,46.321	9	6
 r7360136	Palmira	10	Alajuela, Costa Rica	-84.386,10.169,-84.314,10.245	8	0
@@ -5905,7 +5905,7 @@ r7506009	Pachayevichy	10	Віцебская вобласць, Беларусь	2
 r7506081	Pavulle	11	Віцебская вобласць, Беларусь	29.014,54.89,29.03,54.903	7	0
 r7507326	Pahraničny	10	Гродзенская вобласць, Беларусь	23.957,53.109,23.998,53.126	9	6
 r7509109	Paloshki	11	Гродзенская вобласць, Беларусь	24.159,53.272,24.165,53.277	5	0
-r7510577	Paola	9	Malta	14.495,35.862,14.516,35.887	13	0
+r7510577	Paola	9	Malta	14.495,35.862,14.516,35.887	13	7
 r7512496	Pacavichy	11	Гродзенская вобласць, Беларусь	25.255,53.298,25.267,53.301	7	0
 r7515554	Pacavichy	11	Гродзенская вобласць, Беларусь	25.528,54.048,25.539,54.051	5	0
 r7522142	Pacavichy	10	Гродзенская вобласць, Беларусь	24.67,53.317,24.697,53.332	8	5
@@ -6277,13 +6277,13 @@ r9974313	Pangcun	9	河南省, 中国	112.611,34.601,112.687,34.665	8	0
 r9995736	Panhe Subdistrict	6	河南省, 中国	112.891,33.002,112.962,33.05	0	0
 r9997301	Pampangan	5	Sumatera Selatan, Indonesia	104.917,-3.504,105.153,-3.13	8	0
 r9997302	Pangkalan Lampam	5	Sumatera Selatan, Indonesia	105.042,-3.479,105.453,-2.822	8	0
-r20735978	Paz de Ariporo - Administrative Border	6	Casanare, Colombia	-71.907,5.866,-71.876,5.895	0	0
+r8484622	Padang Sidimpuan	8	Sumatera Utara, Indonesia	99.22,1.303,99.35,1.477	13	10
 r6217262	Parramatta Council	4	New South Wales, Australia	150.948,-33.857,151.098,-33.757	13	0
-r8484622	Padang Sidimpuan	8	Sumatera Utara, Indonesia	99.22,1.303,99.35,1.477	13	0
 r8411312	Paintearth	4	Alberta, Canada	-112.26,51.968,-111.005,52.508	10	0
-r3387681	Paddys River	6	Australian Capital Territory, Australia	148.868,-35.535,149.077,-35.319	8	0
-r8403843	Parkland Beach	4	Alberta, Canada	-114.074,52.603,-114.054,52.61	9	0
-r11951082	Paris	6	Wisconsin, United States	-90.662,42.594,-90.543,42.682	9	0
-r3666866	Parrish	11	Wisconsin, United States	-89.425,45.38,-89.3,45.47	8	4
+r5695336	Paris	11	Wisconsin, United States	-88.071,42.582,-87.953,42.67	9	0
 r5634461	Parkland	10	Wisconsin, United States	-92.056,46.576,-91.931,46.663	9	6
+r8403843	Parkland Beach	4	Alberta, Canada	-114.074,52.603,-114.054,52.61	9	0
+r3666866	Parrish	11	Wisconsin, United States	-89.425,45.38,-89.3,45.47	8	4
 r9233823	Pacific	11	Wisconsin, United States	-89.448,43.468,-89.364,43.555	8	0
+r3387681	Paddys River	6	Australian Capital Territory, Australia	148.868,-35.535,149.077,-35.319	8	0
+r20735978	Paz de Ariporo - Administrative Border	6	Casanare, Colombia	-71.907,5.866,-71.876,5.895	0	0

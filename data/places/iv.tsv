@@ -95,14 +95,14 @@ r17167779	Ivanivka	10	Полтавська область, Україна	34.383
 r1746027	Ivanteyevsky District	4	Саратовская область, Россия	48.654,52.017,49.798,52.5	10	8
 r17560663	Ivato	10	Fitovinany, Madagasikara / Madagascar	47.84,-22.394,47.875,-22.367	0	0
 r17759043	Ivanyane	10	София-град, България	23.157,42.691,23.207,42.731	10	5
-r1796218	Ivanovce	10	Trenčiansky kraj, Slovensko	17.831,48.811,17.935,48.903	9	0
+r1796218	Ivanovce	10	Trenčiansky kraj, Slovensko	17.831,48.811,17.935,48.903	9	5
 r17963981	Ivanivka	10	Кіровоградська область, Україна	32.875,48.857,32.933,48.879	8	5
 r17970319	Ivashchenko	10	Луганська область, Україна	39.531,47.969,39.546,47.982	7	4
 r18022903	Ivanopil	10	Вінницька область, Україна	28.197,49.47,28.231,49.485	8	5
 r18071376	Ivanivka	9	Луганська область, Україна	38.917,48.21,38.981,48.257	10	7
 r18136146	Ivoamba	10	Matsiatra Ambony, Madagasikara / Madagascar	47.11,-21.417,47.165,-21.355	7	0
 r18139962	Ivoay	6	Matsiatra Ambony, Madagasikara / Madagascar	47.181,-21.4,47.212,-21.379	0	0
-r1815035	İvrindi	9	Balıkesir, Türkiye	27.2,39.34,27.731,39.695	11	0
+r1815035	İvrindi	9	Balıkesir, Türkiye	27.2,39.34,27.731,39.695	11	9
 r18240850	Ivanchug	10	Астраханская область, Россия	47.958,46.045,48.001,46.087	8	0
 r18281524	Ivankiv	9	Київська область, Україна	29.88,50.924,29.918,50.951	13	8
 r18319506	Ivanovskoye	10	Курская область, Россия	34.894,51.593,34.971,51.638	9	6
@@ -154,12 +154,12 @@ r2006557	Ivry-la-Bataille	10	Normandie, France	1.422,48.869,1.472,48.9	12	6
 r20133307	Iversheim	10	Nordrhein-Westfalen, Deutschland	6.739,50.56,6.808,50.594	9	0
 r206920	Ivor	10	Virginia, United States	-76.912,36.895,-76.884,36.916	10	4
 r20965352	Ivingoni/nzambani ward	6	Makueni, Kenya	37.937,-2.762,38.16,-2.562	0	0
-r2168194	Ivachnová	10	Žilinský kraj, Slovensko	19.379,49.072,19.43,49.098	10	0
-r2169484	Ivančiná	10	Žilinský kraj, Slovensko	18.794,48.898,18.835,48.92	9	0
+r2168194	Ivachnová	10	Žilinský kraj, Slovensko	19.379,49.072,19.43,49.098	10	5
+r2169484	Ivančiná	10	Žilinský kraj, Slovensko	18.794,48.898,18.835,48.92	9	3
 r2207328	Ivanka pri Dunaji	10	Bratislavský kraj, Slovensko	17.218,48.17,17.303,48.209	12	0
-r2210197	Ivanka pri Nitre	10	Nitriansky kraj, Slovensko	18.082,48.214,18.155,48.259	10	0
+r2210197	Ivanka pri Nitre	10	Nitriansky kraj, Slovensko	18.082,48.214,18.155,48.259	10	6
 r2273749	Ivankivtsi	10	Чернігівська область, Україна	32.756,50.591,32.786,50.617	8	5
-r2274749	Ivanice	10	Banskobystrický kraj, Slovensko	20.215,48.313,20.263,48.347	9	0
+r2274749	Ivanice	10	Banskobystrický kraj, Slovensko	20.215,48.313,20.263,48.347	9	4
 r2316789	Ivolginsk	9	Республика Бурятия, Россия	107.238,51.714,107.349,51.764	10	7
 r2362670	Ivano-Frankivsk	8	Івано-Франківська область, Україна	24.642,48.861,24.759,48.957	16	10
 r242328	Ivorá	10	Rio Grande do Sul, Brasil	-53.656,-29.58,-53.507,-29.441	11	6
@@ -307,7 +307,7 @@ r7944202	Ivcha	10	Вінницька область, Україна	28.023,49.39
 r7987156	Ivankovychi	10	Київська область, Україна	30.387,50.263,30.461,50.296	11	5
 r8041057	Ivanca	10	Централна Србија, Србија	20.449,43.137,20.47,43.156	8	6
 r8325171	Ivanić-Grad	4	Zagrebačka županija, Hrvatska	16.274,45.567,16.547,45.743	0	8
-r8492877	Ivujivik (Land)	9	Québec, Canada	-78.194,62.245,-77.329,62.582	13	0
+r8492877	Ivujivik (Land)	9	Québec, Canada	-78.194,62.245,-77.329,62.582	13	5
 r8494469	Ivanhoe	6	Texas, United States	-94.433,30.666,-94.393,30.693	9	0
 r85617	Ivanovo Oblast	3	Россия	39.374,56.352,43.325,57.741	15	12
 r8632580	Ivanivka	10	Черкаська область, Україна	32.38,49.778,32.392,49.789	7	3

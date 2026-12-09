@@ -696,7 +696,7 @@ r10464837	Dongbahao	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ 
 r10467159	Dogadakedar	6	सुदूरपश्चिम प्रदेश, नेपाल	80.423,29.543,80.618,29.641	0	0
 r104816	Domancy	10	Auvergne-Rhône-Alpes, France	6.633,45.896,6.696,45.923	11	6
 r10495604	Dolpo Buddha	6	कर्णाली प्रदेश, नेपाल	83.045,29.005,83.522,29.571	8	0
-r10495789	Dolhasca	9	Suceava, România	26.527,47.355,26.705,47.479	11	0
+r10495789	Dolhasca	9	Suceava, România	26.527,47.355,26.705,47.479	11	7
 r10506090	Dôlôôn Nûûr	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	116.261,41.936,116.668,42.248	11	0
 r10523161	Donaurieden	10	Baden-Württemberg, Deutschland	9.835,48.301,9.879,48.325	8	0
 r10523829	Dordi	6	गण्डकी प्रदेश, नेपाल	84.392,28.136,84.695,28.45	0	0
@@ -1036,7 +1036,7 @@ r12363784	Dom Aleixo	4	Dili, Timor-Leste	125.494,-8.601,125.567,-8.537	10	0
 r12393598	Doramba Sailung	6	बागमती प्रदेश, नेपाल	85.824,27.478,86.025,27.615	0	0
 r12400241	Donji Čehi	10	Grad Zagreb, Hrvatska	15.954,45.732,15.984,45.753	8	4
 r12400375	Dorcheh	9	استان اصفهان, ایران	51.515,32.585,51.587,32.646	11	9
-r1240902	Dörtyol	9	Hatay, Türkiye	36.083,36.768,36.519,36.934	13	0
+r1240902	Dörtyol	9	Hatay, Türkiye	36.083,36.768,36.519,36.934	13	10
 r1242301	Donaueschingen	9	Baden-Württemberg, Deutschland	8.311,47.885,8.621,48.009	15	8
 r12423052	Dows	6	North Dakota, United States	-97.452,47.152,-97.324,47.239	8	0
 r124266	Dompnac	10	Auvergne-Rhône-Alpes, France	4.076,44.535,4.15,44.587	11	3
@@ -1047,13 +1047,13 @@ r1243998	Dorsheim	10	Rheinland-Pfalz, Deutschland	7.855,49.921,7.892,49.936	10	5
 r124566	Domfaing	10	Grand Est, France	6.737,48.224,6.767,48.261	11	4
 r1245842	Dolgesheim	10	Rheinland-Pfalz, Deutschland	8.226,49.787,8.274,49.814	10	6
 r12458531	Dongtang Subdistrict	6	湖南省, 中国	112.978,28.148,112.989,28.176	7	0
-r1246231	Doğanyol	9	Malatya, Türkiye	38.913,38.211,39.151,38.348	11	0
+r1246231	Doğanyol	9	Malatya, Türkiye	38.913,38.211,39.151,38.348	11	7
 r1246420	Dorn-Dürkheim	10	Rheinland-Pfalz, Deutschland	8.255,49.749,8.301,49.777	10	5
 r124808	Dongola	10	Illinois, United States	-89.176,37.352,-89.155,37.37	10	5
 r12481188	Dongchang	9	广西壮族自治区, 中国	108.723,21.698,108.861,21.899	7	0
 r12487830	Donja Lastva	6	Opština Tivat, Crna Gora / Црна Гора	18.681,42.441,18.699,42.46	0	0
 r12488072	Dobra Wola	10	Woj Mazowieckie, Polska	20.193,53.079,20.25,53.1	7	0
-r1250968	Doğanhisar	9	Konya, Türkiye	31.489,37.988,31.801,38.287	11	0
+r1250968	Doğanhisar	9	Konya, Türkiye	31.489,37.988,31.801,38.287	11	8
 r1251059	Donsieders	10	Rheinland-Pfalz, Deutschland	7.605,49.254,7.691,49.275	10	5
 r1251144	Doncourt-lès-Conflans	10	Grand Est, France	5.904,49.133,5.958,49.16	10	6
 r12511549	Domas	10	Jawa Timur, Indonesia	112.402,-7.568,112.422,-7.542	0	0
@@ -1338,7 +1338,7 @@ r14777304	Dobreni	4	Neamț, România	26.373,46.967,26.47,47.02	0	0
 r14778269	Dolhești	4	Suceava, România	26.475,47.394,26.569,47.482	0	0
 r14778457	Dornești	4	Suceava, România	25.963,47.84,26.045,47.93	0	0
 r14778740	Dorna-Arini	4	Suceava, România	25.382,47.28,25.541,47.447	0	0
-r14778774	Dorna Candrenilor	10	Suceava, România	25.142,47.189,25.301,47.4	9	0
+r14778774	Dorna Candrenilor	10	Suceava, România	25.142,47.189,25.301,47.4	9	6
 r148208	Donnery	10	Centre-Val de Loire, France	2.064,47.886,2.156,47.942	11	6
 r1483296	Dör	10	Győr-Moson-Sopron megye, Magyarország	17.288,47.58,17.344,47.629	10	5
 r148362	Dompierre-sur-Veyle	10	Auvergne-Rhône-Alpes, France	5.176,46.033,5.257,46.101	11	6
@@ -1379,7 +1379,7 @@ r15517299	Donji Stupnik	10	Zagrebačka županija, Hrvatska	15.808,45.717,15.885,
 r15532605	Dörlesberg	10	Baden-Württemberg, Deutschland	9.456,49.693,9.525,49.726	9	5
 r155511	Doye	10	Bourgogne-Franche-Comté, France	5.998,46.757,6.026,46.783	10	4
 r15551500	Dolton	11	South Dakota, United States	-97.401,43.43,-97.28,43.5	5	3
-r1556723	Dolné Srnie	10	Trenčiansky kraj, Slovensko	17.79,48.779,17.846,48.816	9	0
+r1556723	Dolné Srnie	10	Trenčiansky kraj, Slovensko	17.79,48.779,17.846,48.816	9	5
 r1557007	Doñihue	9	Región del Libertador General Bernardo O'Higgins, Chile	-70.997,-34.256,-70.842,-34.144	12	7
 r15571510	Dongji	9	浙江省, 中国	122.562,30.123,123.221,30.252	10	0
 r15644766	Donja Stubica	9	Krapinsko-zagorska županija, Hrvatska	15.945,45.968,16,46	12	6
@@ -1519,7 +1519,7 @@ r16634540	Dobandi Tehsil	6	بلوچستان, پاکستان	66.797,30.916,67.274
 r166454	Douglas County	4	Nevada, United States	-120.007,38.535,-119.315,39.114	13	9
 r1664886	Dommartin-lès-Cuiseaux	10	Bourgogne-Franche-Comté, France	5.256,46.473,5.318,46.529	10	5
 r16711832	Dongrong	9	黑龙江省, 中国	131.403,46.925,131.42,46.939	7	0
-r1671338	Domaniç	9	Kütahya, Türkiye	29.369,39.668,29.781,39.879	12	0
+r1671338	Domaniç	9	Kütahya, Türkiye	29.369,39.668,29.781,39.879	12	8
 r16736052	Do Tappeh District	5	استان زنجان, ایران	48.626,35.972,48.946,36.261	8	0
 r16742735	Dotok	9	四川省, 中国	100.001,31.75,100.253,31.997	7	0
 r16758305	Domsdorf - Domašojce	10	Brandenburg, Deutschland	14.178,51.617,14.235,51.647	7	0
@@ -1534,20 +1534,20 @@ r16804256	Dongsheng	10	黑龙江省, 中国	128.869,47.737,128.953,47.795	0	0
 r1681495	Dobje	3	Slovenija	15.363,46.109,15.437,46.16	10	0
 r1681527	Dolenjske Toplice	3	Slovenija	14.961,45.636,15.121,45.794	10	0
 r1681532	Dobrepolje	3	Slovenija	14.634,45.727,14.842,45.893	11	0
-r1682106	Dorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.631,47.558,8.668,47.588	11	0
-r1682423	Dotzigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.33,47.113,7.368,47.145	11	0
+r1682106	Dorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.631,47.558,8.668,47.588	11	5
+r1682423	Dotzigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.33,47.113,7.368,47.145	11	6
 r1682824	Doppleschwand	5	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.032,46.996,8.067,47.032	10	0
-r1683495	Dornach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.605,47.463,7.647,47.489	13	0
-r1683644	Dörflingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.693,47.691,8.736,47.722	11	0
-r1684071	Domat/Ems	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.406,46.795,9.497,46.845	12	0
+r1683495	Dornach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.605,47.463,7.647,47.489	13	7
+r1683644	Dörflingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.693,47.691,8.736,47.722	11	5
+r1684071	Domat/Ems	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.406,46.795,9.497,46.845	12	7
 r16841598	Dorla	10	Hessen, Deutschland	9.303,51.161,9.336,51.178	8	0
-r1684294	Dottikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.227,47.367,8.264,47.397	11	0
-r1684295	Döttingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.225,47.543,8.278,47.578	12	0
+r1684294	Dottikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.227,47.367,8.264,47.397	11	7
+r1684295	Döttingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.225,47.543,8.278,47.578	12	7
 r168449	Dormagen	9	Nordrhein-Westfalen, Deutschland	6.696,51.046,6.883,51.163	14	9
-r1684514	Dozwil	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.304,47.568,9.33,47.584	10	0
+r1684514	Dozwil	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.304,47.568,9.33,47.584	10	5
 r1684776	Dole	5	Bourgogne-Franche-Comté, France	5.252,46.739,6.033,47.306	10	0
 r1684945	Dommartin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.683,46.631,6.709,46.657	9	0
-r1684946	Dompierre (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.866,46.703,6.898,46.721	10	0
+r1684946	Dompierre (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.866,46.703,6.898,46.721	10	4
 r1684947	Donneloye	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.688,46.726,6.745,46.773	10	0
 r1685294	Dorénaz	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.033,46.121,7.088,46.175	10	0
 r1685480	Dombresson	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.924,47.058,6.978,47.115	10	6
@@ -1581,7 +1581,7 @@ r17039176	Dobrianka	9	Чернігівська область, Україна	31
 r17054657	Donggang	9	江苏省, 中国	120.45,31.633,120.597,31.738	8	0
 r170553	Dover	9	New Jersey, United States	-74.579,40.873,-74.538,40.904	13	8
 r17056400	Dongcheng	9	吉林省, 中国	129.267,42.629,129.406,42.799	7	0
-r1707102	Dolná Mariková	10	Trenčiansky kraj, Slovensko	18.271,49.189,18.387,49.253	10	0
+r1707102	Dolná Mariková	10	Trenčiansky kraj, Slovensko	18.271,49.189,18.387,49.253	10	6
 r1707906	Domptail-en-l'Air	10	Grand Est, France	6.314,48.498,6.351,48.523	10	3
 r17097471	Donglin	9	浙江省, 中国	119.999,30.641,120.167,30.744	8	0
 r171247	Dora	10	New Mexico, United States	-103.373,33.879,-103.299,33.983	10	4
@@ -1609,8 +1609,8 @@ r17405548	Dongjiaba	6	四川省, 中国	103.906,30.679,103.925,30.696	0	0
 r17415041	Doganaj	10	Rajoni i Ferizajt / Uroševački okrug, Kosova / Kosovo	21.146,42.34,21.163,42.361	0	0
 r1742724	Dodford	10	England, United Kingdom	-1.125,52.228,-1.075,52.254	9	0
 r1744272	Dompierre-sur-Besbre	10	Auvergne-Rhône-Alpes, France	3.614,46.491,3.743,46.577	12	6
-r1744784	Dolné Kočkovce	10	Trenčiansky kraj, Slovensko	18.312,49.086,18.383,49.109	10	0
-r1744850	Dolná Breznica	10	Trenčiansky kraj, Slovensko	18.238,49.062,18.279,49.103	9	0
+r1744784	Dolné Kočkovce	10	Trenčiansky kraj, Slovensko	18.312,49.086,18.383,49.109	10	6
+r1744850	Dolná Breznica	10	Trenčiansky kraj, Slovensko	18.238,49.062,18.279,49.103	9	5
 r17449184	Dongxin	10	吉林省, 中国	129.515,42.856,129.547,42.89	0	0
 r17449185	Dongguang	10	吉林省, 中国	129.543,42.848,129.584,42.886	0	0
 r17473470	Dorokhovo	10	Московская область, Россия	36.356,55.537,36.397,55.586	11	7
@@ -1678,7 +1678,7 @@ r1795259	Donnezac	10	Nouvelle-Aquitaine, France	-0.489,45.199,-0.405,45.281	10	5
 r1795631	Dörtdivan	9	Bolu, Türkiye	31.838,40.502,32.166,40.77	11	7
 r1795711	Douglas County	4	Minnesota, United States	-95.77,45.759,-95.139,46.108	12	9
 r17958468	Dolmi	10	Хабаровский край, Россия	135.614,47.362,135.643,47.38	8	4
-r1796215	Dolná Súča	10	Trenčiansky kraj, Slovensko	17.955,48.937,18.063,49.005	10	0
+r1796215	Dolná Súča	10	Trenčiansky kraj, Slovensko	17.955,48.937,18.063,49.005	10	6
 r1796961	Douglas County	4	Wisconsin, United States	-92.294,46.157,-91.549,46.893	12	9
 r17970078	Dovzhanske	10	Луганська область, Україна	39.742,47.852,39.764,47.865	10	5
 r179752	Dover	10	North Carolina, United States	-77.447,35.206,-77.423,35.222	10	5
@@ -1688,7 +1688,7 @@ r17988296	Dongzhuang	9	福建省, 中国	118.957,25.189,119.097,25.285	8	0
 r17988298	Dongjiao	9	福建省, 中国	119.098,25.178,119.218,25.319	8	0
 r17988985	Donghai	9	福建省, 中国	118.866,25.222,118.964,25.347	8	0
 r180050	Doudeauville	10	Hauts-de-France, France	1.789,50.603,1.888,50.637	11	5
-r1800997	Dolná Poruba	10	Trenčiansky kraj, Slovensko	18.253,48.878,18.333,48.925	9	0
+r1800997	Dolná Poruba	10	Trenčiansky kraj, Slovensko	18.253,48.878,18.333,48.925	9	5
 r180137	Dobson	10	North Carolina, United States	-80.788,36.376,-80.705,36.406	11	6
 r1801524	Douglas County	4	Illinois, United States	-88.473,39.652,-87.936,39.88	12	8
 r1801993	Doğanyurt	9	Kastamonu, Türkiye	33.332,41.874,33.557,42.018	11	7
@@ -1717,7 +1717,7 @@ r18250159	Domatków	10	Woj Podkarpackie, Polska	21.713,50.182,21.795,50.212	9	6
 r18250341	Dongsheng	9	北京市, 中国	116.319,39.991,116.389,40.054	9	0
 r18257957	Douglas	6	Iowa, United States	-93.903,41.863,-93.816,41.951	8	0
 r18257960	Dodge	6	Iowa, United States	-93.985,42.121,-93.816,42.21	8	0
-r1825945	Doğanşehir	9	Malatya, Türkiye	37.577,37.887,38.169,38.244	12	0
+r1825945	Doğanşehir	9	Malatya, Türkiye	37.577,37.887,38.169,38.244	12	9
 r18259871	Dougezhuang	9	北京市, 中国	116.532,39.831,116.585,39.893	9	0
 r18259878	Dongfeng	9	北京市, 中国	116.477,39.926,116.519,39.964	9	0
 r18259879	Dongba	9	北京市, 中国	116.508,39.938,116.593,39.997	9	0
@@ -1729,7 +1729,7 @@ r18286066	Dolinskiy	10	Чечня, Россия	45.373,43.402,45.391,43.41	9	0
 r182873	Donnelsville	10	Ohio, United States	-83.953,39.911,-83.936,39.921	10	4
 r18288335	Dolgelin	10	Brandenburg, Deutschland	14.362,52.478,14.455,52.523	9	0
 r1828866	Dores do Rio Preto	10	Espírito Santo, Brasil	-41.88,-20.777,-41.751,-20.477	11	7
-r1829065	Dortmund	8	Nordrhein-Westfalen, Deutschland	7.302,51.416,7.638,51.6	17	0
+r1829065	Dortmund	8	Nordrhein-Westfalen, Deutschland	7.302,51.416,7.638,51.6	17	11
 r18291976	Döbberin	11	Brandenburg, Deutschland	14.344,52.406,14.398,52.46	0	0
 r18298362	Dolynska	9	Кіровоградська область, Україна	32.745,48.081,32.794,48.143	13	8
 r18305431	Dobrzankowo	10	Woj Mazowieckie, Polska	20.936,52.965,20.985,52.994	8	5
@@ -1739,13 +1739,13 @@ r18317420	Dong Nguyen Ward	6	Thành phố Bắc Ninh, Việt Nam	105.938,21.114,
 r18319895	Dompa	9	青海省, 中国	95.4,32.121,95.907,32.52	7	0
 r18320775	Dongcheng	9	海南省, 中国	109.369,19.618,109.596,19.798	7	0
 r1832188	Doña Ana County	4	New Mexico, United States	-107.3,31.784,-106.34,33.053	13	10
-r1835983	Doğankent	9	Giresun, Türkiye	38.879,40.59,39.021,40.848	11	0
+r1835983	Doğankent	9	Giresun, Türkiye	38.879,40.59,39.021,40.848	11	7
 r1837112	Douglas County	4	Oregon, United States	-124.222,42.699,-121.974,43.945	13	10
 r18373618	Dobroe	10	Автономна Республіка Крим, Україна	34.227,44.849,34.275,44.883	10	7
 r18374298	Don Taeng Sundistrict	6	จังหวัดกำแพงเพชร, ประเทศไทย	99.702,16.002,99.799,16.103	0	0
 r183746	Doissin	10	Auvergne-Rhône-Alpes, France	5.401,45.478,5.448,45.52	10	5
 r1837466	Dogdyke	10	England, United Kingdom	-0.247,53.061,-0.195,53.109	9	0
-r1837706	Doğubayazıt	9	Ağrı, Türkiye	43.557,39.334,44.487,39.839	14	0
+r1837706	Doğubayazıt	9	Ağrı, Türkiye	43.557,39.334,44.487,39.839	14	10
 r1837793	Dorrington	10	England, United Kingdom	-0.397,53.052,-0.314,53.077	9	0
 r18381885	Donggwang-ri	10	제주특별자치도, 대한민국	126.317,33.291,126.373,33.341	0	0
 r18381898	Dongil-ri	10	제주특별자치도, 대한민국	126.221,33.204,126.264,33.265	0	0
@@ -1781,7 +1781,7 @@ r18416193	Dogo-ri	10	전남광주통합특별시, 대한민국	125.943,34.74,125
 r18416225	Dochang-ri	10	전남광주통합특별시, 대한민국	126.139,34.637,126.163,34.654	0	0
 r18416305	Docho	9	전남광주통합특별시, 대한민국	125.778,34.547,126.044,34.746	8	0
 r184298	Dover	10	Oklahoma, United States	-97.92,35.977,-97.905,35.986	10	5
-r1843703	Doğanşar	9	Sivas, Türkiye	37.406,40.027,37.698,40.291	11	0
+r1843703	Doğanşar	9	Sivas, Türkiye	37.406,40.027,37.698,40.291	11	6
 r18440079	Dolostsy	10	Псковская область, Россия	29.323,56.323,29.353,56.335	6	0
 r1844162	Douglas	10	Massachusetts, United States	-71.83,42.008,-71.679,42.101	11	7
 r18466017	Donghu Community	6	湖北省, 中国	113.17,30.648,113.188,30.664	0	0
@@ -1804,8 +1804,8 @@ r18575019	Dobrylewo	10	Woj Kujawsko-Pomorskie, Polska	17.71,52.885,17.754,52.908
 r18576158	Donghu Subdistrict	6	湖北省, 中国	114.882,30.405,115.013,30.502	0	0
 r1858166	Dobele	9	Dobeles novads, Latvija	23.254,56.601,23.312,56.645	13	7
 r1858724	Dokuzparinsky District	4	Дагестан, Россия	47.707,41.185,48.368,41.956	11	0
-r1859288	Dolný Hričov	10	Žilinský kraj, Slovensko	18.592,49.186,18.673,49.245	10	0
-r1861127	Dolná Tižina	10	Žilinský kraj, Slovensko	18.9,49.186,19.001,49.226	10	0
+r1859288	Dolný Hričov	10	Žilinský kraj, Slovensko	18.592,49.186,18.673,49.245	10	6
+r1861127	Dolná Tižina	10	Žilinský kraj, Slovensko	18.9,49.186,19.001,49.226	10	6
 r18619686	Dongxing Subdistrict	6	广西壮族自治区, 中国	111.283,23.474,111.301,23.495	0	0
 r1862083	Dorida	4	Στερεάς Ελλάδας, Ελλάς	21.853,38.32,22.326,38.77	12	0
 r18632040	Dolikan	6	Jawa Tengah, Indonesia	110.722,-7.66,110.723,-7.657	0	0
@@ -2064,7 +2064,7 @@ r19602961	Dover	6	Ohio, United States	-81.573,40.477,-81.415,40.583	8	0
 r19625107	Donghe Subdistrict	6	广东省, 中国	113.594,24.804,113.608,24.826	7	0
 r1964310	Dognen	10	Nouvelle-Aquitaine, France	-0.749,43.262,-0.713,43.313	10	4
 r19647263	Douglas	6	Iowa, United States	-95.325,41.688,-95.209,41.778	7	0
-r1965797	Dobbin-Linstow	11	Mecklenburg-Vorpommern, Deutschland	12.249,53.567,12.417,53.666	11	0
+r1965797	Dobbin-Linstow	11	Mecklenburg-Vorpommern, Deutschland	12.249,53.567,12.417,53.666	11	5
 r19675584	Dongliang	9	山西省, 中国	112.956,38.051,113.226,38.152	7	0
 r19693182	Domar Paurashava	6	রংপুর বিভাগ, বাংলাদেশ	88.781,26.075,88.858,26.109	7	0
 r19693183	Domar Union	6	রংপুর বিভাগ, বাংলাদেশ	88.772,26.099,88.818,26.128	7	0
@@ -2090,7 +2090,7 @@ r19848034	Dongxing	9	四川省, 中国	104.365,29.503,104.499,29.624	6	0
 r19855724	Dornumergrode	6	Niedersachsen, Deutschland	7.406,53.653,7.486,53.684	0	0
 r19855757	Dornumersiel/ Westeraccumersiel	6	Niedersachsen, Deutschland	7.464,53.666,7.489,53.681	0	0
 r19861070	Dongping Town	9	广东省, 中国	113.08,24.681,113.296,24.953	8	0
-r1986766	Dolný Vadičov	10	Žilinský kraj, Slovensko	18.826,49.261,18.88,49.288	9	0
+r1986766	Dolný Vadičov	10	Žilinský kraj, Slovensko	18.826,49.261,18.88,49.288	9	5
 r19872615	Dovre	6	Minnesota, United States	-95.124,45.153,-95,45.239	8	0
 r19883246	Doddabommasandra	6	Karnataka, India	77.548,13.04,77.572,13.069	0	0
 r19883311	Dodda Nekkundi	6	Karnataka, India	77.684,12.961,77.708,12.984	0	0
@@ -2288,16 +2288,16 @@ r21379585	Dongling	9	甘肃省, 中国	103.308,35.798,103.501,35.927	6	7
 r21400752	Douentza Region	3	Mali	-3.808,14.476,-0.745,15.862	10	0
 r21400969	Dongjiapucun	10	河北省, 中国	117.738,39.81,117.751,39.817	0	0
 r21400975	Donghuicun	10	河北省, 中国	117.741,39.821,117.774,39.836	0	0
-r2140180	Dohňany	10	Trenčiansky kraj, Slovensko	18.243,49.122,18.321,49.219	10	0
+r2140180	Dohňany	10	Trenčiansky kraj, Slovensko	18.243,49.122,18.321,49.219	10	6
 r21415664	Don Yai Hom Subdistrict Municipality	6	จังหวัดนครปฐม, ประเทศไทย	100.066,13.715,100.088,13.748	0	0
 r21415665	Don Yai Hom Subdistrict Administrative Organisation	6	จังหวัดนครปฐม, ประเทศไทย	100.036,13.676,100.107,13.77	0	0
-r2141901	Dolný Lieskov	10	Trenčiansky kraj, Slovensko	18.392,48.998,18.467,49.064	9	0
-r2141902	Domaniža	10	Trenčiansky kraj, Slovensko	18.509,48.994,18.589,49.067	10	0
+r2141901	Dolný Lieskov	10	Trenčiansky kraj, Slovensko	18.392,48.998,18.467,49.064	9	5
+r2141902	Domaniža	10	Trenčiansky kraj, Slovensko	18.509,48.994,18.589,49.067	10	6
 r21453365	Dowrahak	9	استان بوشهر, ایران	51.953,27.94,51.973,27.955	9	7
 r21482039	Dongquan	9	甘肃省, 中国	104.477,34.429,104.751,34.628	7	7
 r21488829	Dongjia	9	重庆市, 中国	107.629,30.163,107.765,30.279	7	0
 r2149186	Dock Sud	9	Buenos Aires, Argentina	-58.362,-34.674,-58.316,-34.631	13	9
-r2149419	Dolný Kubín	9	Žilinský kraj, Slovensko	19.242,49.19,19.385,49.306	13	0
+r2149419	Dolný Kubín	9	Žilinský kraj, Slovensko	19.242,49.19,19.385,49.306	13	8
 r21530057	Doiyü	10	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	80.699,30.306,81.426,30.509	0	0
 r215423	Doynton	10	England, United Kingdom	-2.422,51.437,-2.379,51.483	9	0
 r21591	Dortan	10	Auvergne-Rhône-Alpes, France	5.604,46.292,5.685,46.345	11	6
@@ -2324,66 +2324,66 @@ r2172877	Dongxing	9	四川省, 中国	104.719,31.623,104.815,31.709	6	0
 r2175517	Dour	9	Wallonie, België / Belgique / Belgien	3.725,50.353,3.853,50.42	12	8
 r2179159	Döbritz	10	Thüringen, Deutschland	11.631,50.68,11.664,50.704	9	4
 r21792779	Dongxi	9	重庆市, 中国	108.003,30.228,108.104,30.297	6	0
-r2183277	Dolný Kalník	10	Žilinský kraj, Slovensko	18.953,49.035,18.981,49.047	9	0
-r2187756	Dolné Vestenice	10	Trenčiansky kraj, Slovensko	18.363,48.692,18.416,48.742	10	0
-r2189522	Dolné Naštice	10	Trenčiansky kraj, Slovensko	18.236,48.679,18.283,48.702	9	0
+r2183277	Dolný Kalník	10	Žilinský kraj, Slovensko	18.953,49.035,18.981,49.047	9	3
+r2187756	Dolné Vestenice	10	Trenčiansky kraj, Slovensko	18.363,48.692,18.416,48.742	10	6
+r2189522	Dolné Naštice	10	Trenčiansky kraj, Slovensko	18.236,48.679,18.283,48.702	9	5
 r21896646	Dongjiang Town	6	甘肃省, 中国	104.933,33.364,104.999,33.414	7	8
 r21915855	Douba Town	9	甘肃省, 中国	105.342,33.187,105.538,33.29	7	7
 r2192911	Dorfmerkingen	10	Baden-Württemberg, Deutschland	10.262,48.762,10.354,48.827	9	0
 r2195532	Domostawa	10	Woj Podkarpackie, Polska	22.247,50.599,22.328,50.623	12	5
-r2203820	Dojč	10	Trnavský kraj, Slovensko	17.22,48.662,17.302,48.708	10	0
-r2203985	Dolné Lovčice	10	Trnavský kraj, Slovensko	17.634,48.357,17.703,48.386	9	0
-r2203986	Dobrá Voda	10	Trnavský kraj, Slovensko	17.496,48.564,17.584,48.645	11	0
-r2203988	Dolné Orešany	10	Trnavský kraj, Slovensko	17.346,48.424,17.47,48.465	10	0
-r2204012	Dolná Krupá	10	Trnavský kraj, Slovensko	17.514,48.43,17.597,48.509	11	0
-r2204014	Dolné Dubové	10	Trnavský kraj, Slovensko	17.564,48.472,17.622,48.516	9	0
-r2204218	Dolný Lopašov	10	Trnavský kraj, Slovensko	17.578,48.536,17.691,48.642	10	0
-r2205348	Dolné Otrokovce	10	Trnavský kraj, Slovensko	17.883,48.445,17.94,48.487	9	0
-r2205350	Dolné Trhovište	10	Trnavský kraj, Slovensko	17.862,48.426,17.947,48.46	9	0
-r2205353	Dolné Zelenice	10	Trnavský kraj, Slovensko	17.731,48.368,17.762,48.394	9	0
-r2205554	Dolná Streda	10	Trnavský kraj, Slovensko	17.716,48.234,17.789,48.279	10	0
-r2205583	Dolné Saliby	10	Trnavský kraj, Slovensko	17.76,48.059,17.82,48.131	10	0
+r2203820	Dojč	10	Trnavský kraj, Slovensko	17.22,48.662,17.302,48.708	10	6
+r2203985	Dolné Lovčice	10	Trnavský kraj, Slovensko	17.634,48.357,17.703,48.386	9	5
+r2203986	Dobrá Voda	10	Trnavský kraj, Slovensko	17.496,48.564,17.584,48.645	11	5
+r2203988	Dolné Orešany	10	Trnavský kraj, Slovensko	17.346,48.424,17.47,48.465	10	6
+r2204012	Dolná Krupá	10	Trnavský kraj, Slovensko	17.514,48.43,17.597,48.509	11	6
+r2204014	Dolné Dubové	10	Trnavský kraj, Slovensko	17.564,48.472,17.622,48.516	9	5
+r2204218	Dolný Lopašov	10	Trnavský kraj, Slovensko	17.578,48.536,17.691,48.642	10	5
+r2205348	Dolné Otrokovce	10	Trnavský kraj, Slovensko	17.883,48.445,17.94,48.487	9	5
+r2205350	Dolné Trhovište	10	Trnavský kraj, Slovensko	17.862,48.426,17.947,48.46	9	5
+r2205353	Dolné Zelenice	10	Trnavský kraj, Slovensko	17.731,48.368,17.762,48.394	9	5
+r2205554	Dolná Streda	10	Trnavský kraj, Slovensko	17.716,48.234,17.789,48.279	10	6
+r2205583	Dolné Saliby	10	Trnavský kraj, Slovensko	17.76,48.059,17.82,48.131	10	6
 r2205586	Dolný Chotár	10	Trnavský kraj, Slovensko	17.83,47.96,17.881,48.029	9	0
-r2206745	Dobrohošť	10	Trnavský kraj, Slovensko	17.347,47.968,17.377,48.005	10	0
-r2206759	Dolný Bar	10	Trnavský kraj, Slovensko	17.668,47.95,17.738,47.982	10	0
-r2206764	Dolný Štál	10	Trnavský kraj, Slovensko	17.682,47.898,17.798,47.964	11	0
+r2206745	Dobrohošť	10	Trnavský kraj, Slovensko	17.347,47.968,17.377,48.005	10	5
+r2206759	Dolný Bar	10	Trnavský kraj, Slovensko	17.668,47.95,17.738,47.982	10	5
+r2206764	Dolný Štál	10	Trnavský kraj, Slovensko	17.682,47.898,17.798,47.964	11	6
 r2207093	Doľany	10	Bratislavský kraj, Slovensko	17.291,48.398,17.417,48.456	10	0
-r2210169	Dolné Obdokovce	10	Nitriansky kraj, Slovensko	18.182,48.288,18.262,48.323	10	0
-r2210171	Dolné Lefantovce	10	Nitriansky kraj, Slovensko	18.104,48.402,18.14,48.432	9	0
-r2217911	Dolná Seč	10	Nitriansky kraj, Slovensko	18.533,48.17,18.601,48.203	9	0
-r2217949	Domadice	10	Nitriansky kraj, Slovensko	18.761,48.158,18.809,48.217	9	0
-r2217956	Dolný Pial	10	Nitriansky kraj, Slovensko	18.423,48.106,18.504,48.152	10	0
-r2217959	Dolné Semerovce	10	Nitriansky kraj, Slovensko	18.82,48.089,18.885,48.132	9	0
-r2218532	Dolný Ohaj	10	Nitriansky kraj, Slovensko	18.228,48.057,18.309,48.098	10	0
+r2210169	Dolné Obdokovce	10	Nitriansky kraj, Slovensko	18.182,48.288,18.262,48.323	10	6
+r2210171	Dolné Lefantovce	10	Nitriansky kraj, Slovensko	18.104,48.402,18.14,48.432	9	5
+r2217911	Dolná Seč	10	Nitriansky kraj, Slovensko	18.533,48.17,18.601,48.203	9	5
+r2217949	Domadice	10	Nitriansky kraj, Slovensko	18.761,48.158,18.809,48.217	9	4
+r2217956	Dolný Pial	10	Nitriansky kraj, Slovensko	18.423,48.106,18.504,48.152	10	5
+r2217959	Dolné Semerovce	10	Nitriansky kraj, Slovensko	18.82,48.089,18.885,48.132	9	5
+r2218532	Dolný Ohaj	10	Nitriansky kraj, Slovensko	18.228,48.057,18.309,48.098	10	6
 r222347	Dömsöd	10	Pest megye, Magyarország	18.957,47.034,19.094,47.143	12	7
 r2235942	Dodoni	4	Ηπείρου, Ελλάς	20.573,39.281,20.979,39.625	10	7
-r2261456	Dolná Ždaňa	10	Banskobystrický kraj, Slovensko	18.707,48.537,18.776,48.561	9	0
-r2261466	Dolná Trnávka	10	Banskobystrický kraj, Slovensko	18.769,48.549,18.795,48.574	9	0
-r2261475	Dolná Ves	10	Banskobystrický kraj, Slovensko	18.888,48.659,18.933,48.677	9	0
+r2261456	Dolná Ždaňa	10	Banskobystrický kraj, Slovensko	18.707,48.537,18.776,48.561	9	5
+r2261466	Dolná Trnávka	10	Banskobystrický kraj, Slovensko	18.769,48.549,18.795,48.574	9	5
+r2261475	Dolná Ves	10	Banskobystrický kraj, Slovensko	18.888,48.659,18.933,48.677	9	4
 r2262077	Dobritz	10	Sachsen-Anhalt, Deutschland	12.198,52.011,12.265,52.06	9	0
 r2263941	Doctor Moisés Bertoni	9	Caazapá, Paraguay / Paraguái	-56.806,-26.493,-56.376,-26.264	9	0
-r2265053	Dobrá Niva	10	Banskobystrický kraj, Slovensko	19.001,48.442,19.186,48.503	11	0
-r2265301	Donovaly	10	Banskobystrický kraj, Slovensko	19.195,48.85,19.267,48.895	12	0
-r2265318	Dolná Mičiná	10	Banskobystrický kraj, Slovensko	19.179,48.651,19.239,48.692	9	0
-r2265324	Dolný Harmanec	10	Banskobystrický kraj, Slovensko	18.991,48.789,19.08,48.884	9	0
-r2265950	Dolná Lehota	10	Banskobystrický kraj, Slovensko	19.484,48.823,19.581,48.947	10	0
-r2266193	Dolné Mladonice	10	Banskobystrický kraj, Slovensko	19.11,48.32,19.172,48.381	9	0
-r2266197	Domaníky	10	Banskobystrický kraj, Slovensko	18.959,48.236,19.011,48.273	9	0
-r2266214	Dolný Badín	10	Banskobystrický kraj, Slovensko	19.03,48.249,19.088,48.276	9	0
-r2272539	Dolná Strehová	10	Banskobystrický kraj, Slovensko	19.45,48.218,19.534,48.279	11	0
-r2272549	Dolné Strháre	10	Banskobystrický kraj, Slovensko	19.348,48.213,19.417,48.29	9	0
-r2272591	Dolné Plachtince	10	Banskobystrický kraj, Slovensko	19.286,48.178,19.335,48.229	11	0
-r2272600	Dolinka	10	Banskobystrický kraj, Slovensko	19.142,48.065,19.182,48.122	9	0
-r2273303	Dobroč	10	Banskobystrický kraj, Slovensko	19.532,48.464,19.589,48.545	9	0
-r2274807	Dolné Zahorany	10	Banskobystrický kraj, Slovensko	19.882,48.339,19.935,48.363	9	0
+r2265053	Dobrá Niva	10	Banskobystrický kraj, Slovensko	19.001,48.442,19.186,48.503	11	6
+r2265301	Donovaly	10	Banskobystrický kraj, Slovensko	19.195,48.85,19.267,48.895	12	4
+r2265318	Dolná Mičiná	10	Banskobystrický kraj, Slovensko	19.179,48.651,19.239,48.692	9	5
+r2265324	Dolný Harmanec	10	Banskobystrický kraj, Slovensko	18.991,48.789,19.08,48.884	9	4
+r2265950	Dolná Lehota	10	Banskobystrický kraj, Slovensko	19.484,48.823,19.581,48.947	10	5
+r2266193	Dolné Mladonice	10	Banskobystrický kraj, Slovensko	19.11,48.32,19.172,48.381	9	4
+r2266197	Domaníky	10	Banskobystrický kraj, Slovensko	18.959,48.236,19.011,48.273	9	4
+r2266214	Dolný Badín	10	Banskobystrický kraj, Slovensko	19.03,48.249,19.088,48.276	9	4
+r2272539	Dolná Strehová	10	Banskobystrický kraj, Slovensko	19.45,48.218,19.534,48.279	11	6
+r2272549	Dolné Strháre	10	Banskobystrický kraj, Slovensko	19.348,48.213,19.417,48.29	9	4
+r2272591	Dolné Plachtince	10	Banskobystrický kraj, Slovensko	19.286,48.178,19.335,48.229	11	5
+r2272600	Dolinka	10	Banskobystrický kraj, Slovensko	19.142,48.065,19.182,48.122	9	5
+r2273303	Dobroč	10	Banskobystrický kraj, Slovensko	19.532,48.464,19.589,48.545	9	5
+r2274807	Dolné Zahorany	10	Banskobystrický kraj, Slovensko	19.882,48.339,19.935,48.363	9	4
 r2275764	Domaňovce	10	Prešovský kraj, Slovensko	20.617,48.952,20.688,48.986	9	0
-r2275769	Doľany	10	Prešovský kraj, Slovensko	20.634,49.006,20.661,49.037	9	0
+r2275769	Doľany	10	Prešovský kraj, Slovensko	20.634,49.006,20.661,49.037	9	5
 r2280929	Douaouda	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.764,36.656,2.823,36.699	11	8
 r2312991	Dohndorf	11	Sachsen-Anhalt, Deutschland	11.847,51.703,11.889,51.741	0	0
 r2313738	Domgermain	10	Grand Est, France	5.76,48.619,5.866,48.666	11	6
 r2317624	Dokuchaievsk	9	Донецька область, Україна	37.661,47.713,37.698,47.791	12	8
 r2320686	Döbern-Land	6	Brandenburg, Deutschland	14.467,51.549,14.766,51.782	9	0
-r2321633	Dobroslava	10	Prešovský kraj, Slovensko	21.598,49.353,21.633,49.385	9	0
+r2321633	Dobroslava	10	Prešovský kraj, Slovensko	21.598,49.353,21.633,49.385	9	3
 r2346527	Doxato	4	Ανατολικής Μακεδονίας και Θράκης, Ελλάς	24.098,40.968,24.421,41.152	11	0
 r2349901	Dommarien	10	Grand Est, France	5.314,47.673,5.402,47.711	10	4
 r2362658	Dorotheenwalde	11	Mecklenburg-Vorpommern, Deutschland	14.163,53.498,14.185,53.522	6	3
@@ -2392,9 +2392,9 @@ r2366970	Dolj	3	România	22.841,43.7,24.264,44.73	13	0
 r2375014	Downswood	6	England, United Kingdom	0.557,51.257,0.571,51.263	8	0
 r2375766	Dongshan District	9	臺南市, 臺灣	120.331,23.22,120.532,23.342	12	8
 r2376632	Dombóvári járás	4	Tolna megye, Magyarország	18.002,46.281,18.377,46.586	10	0
-r2381078	Dobšiná	9	Košický kraj, Slovensko	20.231,48.791,20.46,48.886	12	0
+r2381078	Dobšiná	9	Košický kraj, Slovensko	20.231,48.791,20.46,48.886	12	7
 r2381798	Dorofiienko	10	Донецька область, Україна	38.468,48.064,38.48,48.074	6	4
-r2386274	Dobrá	10	Košický kraj, Slovensko	21.997,48.385,22.045,48.427	10	0
+r2386274	Dobrá	10	Košický kraj, Slovensko	21.997,48.385,22.045,48.427	10	5
 r2386805	Doncaster	6	Victoria, Australia	145.1,-37.799,145.145,-37.767	12	8
 r2390038	Doncaster East	6	Victoria, Australia	145.142,-37.802,145.184,-37.749	11	0
 r2395599	Donvale	6	Victoria, Australia	145.168,-37.812,145.221,-37.762	11	0
@@ -2443,7 +2443,7 @@ r2528187	Domaljevac-Šamac	4	Federacija Bosne i Hercegovine, Bosna i Hercegovina
 r2528188	Donji Vakuf	4	Federacija Bosne i Hercegovine, Bosna i Hercegovina / Босна и Херцеговина	17.245,44.021,17.527,44.263	9	0
 r2528189	Donji Zabar	4	Република Српска / Republika Srpska, Bosna i Hercegovina / Босна и Херцеговина	18.56,44.915,18.726,45.017	0	0
 r2530954	Doronichi	10	Кировская область, Россия	49.481,58.551,49.528,58.57	0	6
-r2537816	Donghae-si	8	강원특별자치도, 대한민국	128.958,37.427,129.165,37.605	13	0
+r2537816	Donghae-si	8	강원특별자치도, 대한민국	128.958,37.427,129.165,37.605	13	9
 r2552518	Dookie	10	Victoria, Australia	145.631,-36.366,145.781,-36.299	11	4
 r2559828	Dormansland	10	England, United Kingdom	-0.035,51.138,0.055,51.198	10	0
 r2570980	Dominowo	10	Woj Wielkopolskie, Polska	17.277,52.233,17.488,52.349	9	7
@@ -2490,26 +2490,26 @@ r2726739	Down Hatherley	10	England, United Kingdom	-2.219,51.895,-2.171,51.914	9
 r2728172	Doornenburg	10	Gelderland, Nederland	5.977,51.871,6.046,51.907	11	6
 r2728471	Doorwerth	10	Gelderland, Nederland	5.746,51.959,5.82,51.992	12	7
 r272914	Dordrecht	8	Zuid-Holland, Nederland	4.62,51.714,4.885,51.823	15	10
-r27332	Doha	8	قطر	51.396,25.151,52.417,25.683	18	0
+r27332	Doha	8	قطر	51.396,25.151,52.417,25.683	18	12
 r2742935	Dovbyne	11	Запорізька область, Україна	36.957,47.128,36.98,47.149	7	3
 r2745215	Doilungdêqên District	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.468,29.434,91.174,30.149	11	10
 r2751400	Donga-Mantung	4	Northwest, Cameroun	10.41,6.207,11.21,7.162	10	0
 r2752775	Dongsheng District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	109.137,39.652,110.387,39.976	11	11
-r2752974	Dorbod Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.334,41.193,112.995,43.377	12	0
+r2752974	Dorbod Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.334,41.193,112.995,43.377	12	9
 r2754851	Donyatt	10	England, United Kingdom	-2.978,50.9,-2.919,50.932	9	0
-r2755189	Dorbod-Mongol Autonomous County	8	黑龙江省, 中国	123.748,45.875,124.705,47.139	11	0
+r2755189	Dorbod-Mongol Autonomous County	8	黑龙江省, 中国	123.748,45.875,124.705,47.139	11	9
 r2756928	Dongning City	8	黑龙江省, 中国	130.33,43.423,131.303,44.721	12	10
 r2760245	Dommartin-Lettrée	10	Grand Est, France	4.232,48.732,4.337,48.803	10	4
 r2761957	Dowlish Wake	10	England, United Kingdom	-2.919,50.897,-2.878,50.922	9	0
 r2764065	Dongfeng County	5	吉林省, 中国	125.048,42.298,125.839,43.231	10	10
 r2764066	Dongliao County	8	吉林省, 中国	124.834,42.613,125.589,43.226	10	10
-r2764858	Donggang City	8	辽宁省, 中国	123.371,39.744,124.29,40.218	12	0
+r2764858	Donggang City	8	辽宁省, 中国	123.371,39.744,124.29,40.218	12	10
 r2766783	Dongang	9	屏東縣, 臺灣	120.435,22.427,120.504,22.5	13	9
 r2767086	Doeveren	11	Noord-Brabant, Nederland	5.082,51.719,5.106,51.731	9	3
 r2770891	Dommartin-Varimont	10	Grand Est, France	4.719,48.959,4.83,49.002	10	4
 r2772182	Donzdorf	9	Baden-Württemberg, Deutschland	9.76,48.632,9.868,48.735	13	8
-r2774209	Dongxing	8	广西壮族自治区, 中国	107.882,21.253,108.223,21.726	13	0
-r2774381	Donglan County	8	广西壮族自治区, 中国	107.088,24.223,107.73,24.85	11	0
+r2774209	Dongxing	8	广西壮族自治区, 中国	107.882,21.253,108.223,21.726	13	10
+r2774381	Donglan County	8	广西壮族自治区, 中国	107.088,24.223,107.73,24.85	11	9
 r2778363	Dornburg-Camburg	6	Thüringen, Deutschland	11.62,50.988,11.753,51.088	11	0
 r2778469	Dobitschen	10	Thüringen, Deutschland	12.26,50.927,12.305,50.968	10	0
 r2780661	Dormettingen	10	Baden-Württemberg, Deutschland	8.757,48.223,8.798,48.261	10	6
@@ -2565,7 +2565,7 @@ r2939979	Dobrzań	10	Woj Łódzkie, Polska	19.138,51.857,19.155,51.87	6	0
 r2942232	Dobroszyce	10	Woj Dolnoslaskie, Polska	17.238,51.223,17.446,51.373	9	7
 r2944344	Domats	10	Bourgogne-Franche-Comté, France	3.016,48.088,3.106,48.146	10	5
 r2946036	Dollot	10	Bourgogne-Franche-Comté, France	3.028,48.189,3.101,48.231	10	4
-r2946423	Dogbo	8	Kouffo, Bénin	1.608,6.715,1.938,6.852	10	0
+r2946423	Dogbo	8	Kouffo, Bénin	1.608,6.715,1.938,6.852	10	10
 r2951271	Domptin	10	Hauts-de-France, France	3.249,49.004,3.292,49.026	10	5
 r2953625	Domaniów	10	Woj Dolnoslaskie, Polska	17.068,50.84,17.232,50.987	10	7
 r2954777	Douzillac	10	Nouvelle-Aquitaine, France	0.382,45.067,0.439,45.12	11	5
@@ -2633,7 +2633,7 @@ r3070353	Douala II	6	Littoral, Cameroun	9.694,3.987,9.737,4.044	0	0
 r3070384	Douala V	6	Littoral, Cameroun	9.72,4.045,9.864,4.225	0	0
 r3072947	Dommartin-le-Saint-Père	10	Grand Est, France	4.876,48.38,4.954,48.439	10	4
 r3074405	Doumy	10	Nouvelle-Aquitaine, France	-0.4,43.423,-0.36,43.463	10	5
-r3075371	Dongkou County	8	湖南省, 中国	110.144,26.857,110.942,27.371	11	0
+r3075371	Dongkou County	8	湖南省, 中国	110.144,26.857,110.942,27.371	11	10
 r3076293	Dongxihu District	8	湖北省, 中国	113.889,30.586,114.294,30.789	11	0
 r307823	Dominica	1		-61.48,15.208,-61.24,15.64	18	9
 r307828	Dominican Republic	1		-72.008,17.471,-68.323,19.932	19	14
@@ -2658,7 +2658,7 @@ r3115082	Douglass	6	Pennsylvania, United States	-75.645,40.288,-75.536,40.398	10
 r314823	Dores do Indaiá	9	Minas Gerais, Brasil	-45.746,-19.706,-45.326,-19.301	12	8
 r314841	Dores do Turvo	10	Minas Gerais, Brasil	-43.256,-21.121,-43.083,-20.925	11	7
 r314954	Doresópolis	10	Minas Gerais, Brasil	-45.977,-20.352,-45.801,-20.217	10	6
-r3149851	Dong'an County	8	湖南省, 中国	110.996,26.12,111.571,26.871	11	0
+r3149851	Dong'an County	8	湖南省, 中国	110.996,26.12,111.571,26.871	11	10
 r314987	Douradoquara	10	Minas Gerais, Brasil	-47.769,-18.534,-47.453,-18.352	10	6
 r315011	Dom Bosco	10	Minas Gerais, Brasil	-46.472,-16.941,-46.139,-16.545	10	7
 r315108	Dores de Guanhães	10	Minas Gerais, Brasil	-43.091,-19.159,-42.748,-18.907	10	7
@@ -2672,7 +2672,7 @@ r3155996	Dongjin Village	6	高雄市, 臺灣	120.293,22.629,120.296,22.633	0	0
 r3156061	Dongpo Village	6	高雄市, 臺灣	120.302,22.629,120.305,22.631	0	0
 r3161033	Douville-sur-Andelle	10	Normandie, France	1.295,49.318,1.326,49.35	10	5
 r3162615	Dongning Village	6	高雄市, 臺灣	120.325,22.729,120.334,22.737	0	0
-r3164666	Dongzhi County	8	安徽省, 中国	116.644,29.565,117.303,30.499	11	0
+r3164666	Dongzhi County	8	安徽省, 中国	116.644,29.565,117.303,30.499	11	10
 r3166914	Dobrovody	10	Тернопільська область, Україна	25.19,49.146,25.234,49.171	9	5
 r3166915	Dobrovody	10	Тернопільська область, Україна	25.606,49.707,25.655,49.738	10	6
 r3166916	Dobromirka	10	Тернопільська область, Україна	25.928,49.63,25.983,49.675	9	5
@@ -2706,8 +2706,8 @@ r3219771	Domecy-sur-Cure	10	Bourgogne-Franche-Comté, France	3.775,47.378,3.852,
 r3219960	Dongbao District	8	湖北省, 中国	111.855,30.828,112.353,31.466	10	0
 r3233158	Dover	6	New York, United States	-73.636,41.608,-73.511,41.758	11	7
 r3234558	Doudrac	10	Nouvelle-Aquitaine, France	0.649,44.647,0.705,44.679	10	4
-r3241964	Dongyuan County	8	广东省, 中国	114.322,23.671,115.358,24.26	11	0
-r3242112	Dongshan County	8	福建省, 中国	117.295,23.213,117.889,23.786	12	0
+r3241964	Dongyuan County	8	广东省, 中国	114.322,23.671,115.358,24.26	11	9
+r3242112	Dongshan County	8	福建省, 中国	117.295,23.213,117.889,23.786	12	9
 r324302	Dornburg	6	Hessen, Deutschland	7.979,50.469,8.071,50.557	11	7
 r3244961	Domme	10	Nouvelle-Aquitaine, France	1.204,44.775,1.28,44.843	14	5
 r3247680	Domesmont	10	Hauts-de-France, France	2.132,50.11,2.155,50.13	10	3
@@ -2719,11 +2719,11 @@ r3258440	Dommery	10	Grand Est, France	4.45,49.662,4.514,49.7	10	4
 r3261089	Dompierre-sous-Sanvignes	10	Bourgogne-Franche-Comté, France	4.199,46.639,4.254,46.69	10	3
 r3267536	Doux	10	Grand Est, France	4.411,49.499,4.448,49.539	10	4
 r3284817	Doumely-Bégny	6	Grand Est, France	4.285,49.613,4.329,49.654	10	3
-r3284912	Dongming County	8	山东省, 中国	114.817,34.968,115.265,35.428	11	0
+r3284912	Dongming County	8	山东省, 中国	114.817,34.968,115.265,35.428	11	10
 r3286888	Dongli District	8	天津市, 中国	117.227,38.995,117.563,39.248	11	11
 r3287655	Dom-le-Mesnil	10	Grand Est, France	4.78,49.67,4.845,49.698	10	6
 r3287661	Dolores	8	Soriano, Uruguay	-58.234,-33.549,-58.199,-33.517	11	8
-r3289342	Dongtou District	8	浙江省, 中国	120.829,27.673,121.839,28.034	11	0
+r3289342	Dongtou District	8	浙江省, 中国	120.829,27.673,121.839,28.034	11	10
 r3292469	Dom-Esch	10	Nordrhein-Westfalen, Deutschland	6.845,50.666,6.876,50.691	9	5
 r3297293	Domiarki	10	Woj Małopolskie, Polska	20.013,50.205,20.034,50.223	8	0
 r3297968	Dortelweil	10	Hessen, Deutschland	8.731,50.196,8.775,50.223	10	0
@@ -2786,7 +2786,7 @@ r340688	Donhierro	10	Castilla y León, España	-4.725,41.088,-4.661,41.136	10	3
 r3407142	Dorila	10	La Pampa, Argentina	-63.899,-35.873,-63.619,-35.734	8	0
 r3411704	Dongxin Village	6	臺北市, 臺灣	121.594,25.054,121.606,25.058	4	0
 r3411705	Dongming Village	6	臺北市, 臺灣	121.595,25.051,121.606,25.056	4	0
-r3411717	Dongyang	8	浙江省, 中国	120.072,28.969,120.735,29.499	13	0
+r3411717	Dongyang	8	浙江省, 中国	120.072,28.969,120.735,29.499	13	11
 r3412445	Doblas	10	La Pampa, Argentina	-64.176,-37.348,-63.835,-36.897	10	0
 r341615	Dos Hermanas	8	Andalucía, España	-6.062,37.15,-5.883,37.362	14	10
 r3417017	Dolores	9	Buenos Aires, Argentina	-57.717,-36.348,-57.647,-36.278	13	9
@@ -2809,9 +2809,9 @@ r345811	Dosbarrios	10	Castilla-La Mancha, España	-3.607,39.777,-3.397,39.909	12
 r345812	Domingo Pérez	10	Castilla-La Mancha, España	-4.535,39.954,-4.481,40.007	11	5
 r345925	Don Álvaro	10	Extremadura, España	-6.326,38.831,-6.229,38.892	11	5
 r345932	Don Benito	9	Extremadura, España	-6.12,38.723,-5.6,39.129	15	9
-r3464319	Dongguan	8	广东省, 中国	113.516,22.656,114.255,23.145	16	0
+r3464319	Dongguan	8	广东省, 中国	113.516,22.656,114.255,23.145	16	13
 r346809	Dodro	6	Galicia, España	-8.775,42.688,-8.659,42.754	12	6
-r3473531	Dongtai	8	江苏省, 中国	120.102,32.576,121.949,33.137	12	0
+r3473531	Dongtai	8	江苏省, 中国	120.102,32.576,121.949,33.137	12	11
 r347683	Dolores	9	Comunitat Valenciana, España	-0.795,38.11,-0.716,38.165	12	7
 r347842	Donamaria	10	Navarra / Nafarroa, España	-1.688,43.053,-1.635,43.124	11	5
 r3480283	Dongshan	9	宜蘭縣, 臺灣	121.68,24.599,121.826,24.694	12	9
@@ -2927,7 +2927,7 @@ r3711597	Doguru B	6	Katsina, Nigeria	7.97,13.158,8.034,13.227	0	0
 r3711598	Doka	10	Katsina, Nigeria	7.733,12.595,7.8,12.699	0	0
 r3711599	Doro	6	Katsina, Nigeria	7.877,12.713,7.94,12.821	0	0
 r3715976	Donghe Village	6	新北市, 臺灣	121.797,25.096,121.807,25.109	0	0
-r3720498	Doma	8	Nasarawa, Nigeria	8.048,7.766,8.521,8.552	10	0
+r3720498	Doma	8	Nasarawa, Nigeria	8.048,7.766,8.521,8.552	10	10
 r3720853	Donga	4	Taraba, Nigeria	9.798,7.247,10.755,8.082	9	0
 r3721260	Dogoma	6	Borno, Nigeria	12.414,11.39,12.548,11.565	0	0
 r3721261	Dogoshi	6	Borno, Nigeria	13.612,12.832,13.697,12.908	0	0
@@ -3302,7 +3302,7 @@ r442525	Domanín	10	Jihomoravský kraj, Česko	17.269,48.99,17.313,49.019	10	5
 r442576	Dobšice	10	Středočeský kraj, Česko	15.235,50.118,15.285,50.156	9	4
 r44267	Dorno	9	Lombardia, Italia	8.896,45.114,8.997,45.18	13	7
 r4429847	Dobiesz	10	Woj Mazowieckie, Polska	21.088,51.981,21.121,52.01	9	5
-r4433983	Dongying	8	山东省, 中国	118.106,36.936,119.317,38.176	13	0
+r4433983	Dongying	8	山东省, 中国	118.106,36.936,119.317,38.176	13	12
 r444447	Doesburg	9	Gelderland, Nederland	6.11,51.996,6.177,52.042	14	8
 r444908	Donskoy District	6	Москва, Россия	37.582,55.689,37.629,55.721	11	0
 r4450590	Domleschg	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.414,46.727,9.515,46.812	11	6
@@ -3340,14 +3340,14 @@ r4556150	Donghai Village	10	新竹縣, 臺灣	121.041,24.784,121.067,24.821	0	7
 r4558628	Dolores	9	Petén, Guatemala	-89.578,16.412,-89.176,16.866	11	9
 r4568219	Dooey	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.483,54.389,-5.461,54.396	0	0
 r4568539	Doogary	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.614,54.467,-7.589,54.479	0	0
-r4574090	Donghai County	8	江苏省, 中国	118.396,34.309,119.113,34.798	12	0
+r4574090	Donghai County	8	江苏省, 中国	118.396,34.309,119.113,34.798	12	11
 r4586289	Doti	4	सुदूरपश्चिम प्रदेश, नेपाल	80.526,28.931,81.187,29.444	11	0
 r4586359	Dolpa	4	कर्णाली प्रदेश, नेपाल	82.393,28.722,83.68,29.707	12	0
 r4589411	Dolakha	4	बागमती प्रदेश, नेपाल	85.884,27.474,86.555,28.174	12	10
 r45907	Dormelletto	10	Piemonte, Italia	8.553,45.717,8.594,45.752	12	6
-r4595605	Dongguang County	8	河北省, 中国	116.46,37.735,116.886,38.034	11	0
+r4595605	Dongguang County	8	河北省, 中国	116.46,37.735,116.886,38.034	11	10
 r4602113	Dooish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.519,54.562,-7.483,54.61	8	0
-r4602410	Dongping County	8	山东省, 中国	116.041,35.776,116.664,36.172	12	0
+r4602410	Dongping County	8	山东省, 中国	116.041,35.776,116.664,36.172	12	10
 r46038	Dolzago	10	Lombardia, Italia	9.328,45.76,9.359,45.778	11	6
 r4610304	Donato Márquez Azuara	11	Veracruz, México	-97.365,20.523,-97.362,20.527	0	5
 r46163	Doues	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.254,45.79,7.32,45.861	11	5
@@ -3484,7 +3484,7 @@ r5651905	Dong'an District	8	黑龙江省, 中国	129.57,44.199,130.074,44.593	10
 r5655191	Domaniewice	10	Woj Małopolskie, Polska	19.655,50.375,19.69,50.416	9	0
 r5656078	Donggang District	8	山东省, 中国	119.028,35.199,120.728,35.607	10	0
 r5658101	Dongchang District	8	吉林省, 中国	125.659,41.538,126.117,41.854	10	11
-r5658299	Dongzhou District	8	辽宁省, 中国	123.921,41.723,124.395,42.071	10	0
+r5658299	Dongzhou District	8	辽宁省, 中国	123.921,41.723,124.395,42.071	10	10
 r5660535	Donghe District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	109.947,40.461,110.437,40.652	10	0
 r5665476	Dongcheng Subdistrict	6	广东省, 中国	113.741,22.932,113.84,23.101	10	0
 r5665827	Dongkeng Town	9	广东省, 中国	113.901,22.965,113.974,23.031	10	0
@@ -3493,7 +3493,7 @@ r5668290	Dongqu Subdistrict	6	广东省, 中国	113.362,22.437,113.485,22.577	10
 r5669393	Dorchester	9	England, United Kingdom	-2.474,50.7,-2.406,50.724	14	8
 r5671520	d'Ouo Department	5	Cascades, Burkina Faso	-4.245,9.803,-3.673,10.852	10	8
 r5672143	d'Ouéléni Department	5	Cascades, Burkina Faso	-5.493,10.75,-5.259,11.023	8	6
-r5675849	Dong'e County	8	山东省, 中国	116.044,36.127,116.544,36.526	11	0
+r5675849	Dong'e County	8	山东省, 中国	116.044,36.127,116.544,36.526	11	10
 r5675850	Dongchangfu District	8	山东省, 中国	115.673,36.264,116.242,36.713	10	0
 r5678407	Dongying District	8	山东省, 中国	118.211,37.261,119.229,37.537	10	0
 r5695433	Dota Canton	4	San José, Costa Rica	-83.989,9.43,-83.758,9.739	11	0
@@ -4454,13 +4454,13 @@ r9990849	Dolat-Abad	10	استان فارس, ایران	52.818,29.835,52.824,29.8
 r9994924	Dongxing Subdistrict	9	河南省, 中国	112.553,32.615,112.674,32.697	7	0
 r2591259	Dojran	3	Северна Македонија	22.574,41.139,22.766,41.311	12	0
 r2592899	Dolneni	3	Северна Македонија	21.24,41.357,21.608,41.606	12	0
-r11688751	Donnybrook-Balingup	4	Western Australia, Australia	115.716,-33.964,116.24,-33.442	9	0
-r12030395	Dover	6	Wisconsin, United States	-88.19,42.669,-88.071,42.757	9	0
+r10621003	Donnelly	10	Alberta, Canada	-117.125,55.723,-117.099,55.735	10	0
+r19419235	Doaktown	4	New Brunswick / Nouveau-Brunswick, Canada	-66.199,46.486,-65.887,46.667	10	0
 r12966799	Dodge	10	Wisconsin, United States	-91.591,44.077,-91.461,44.158	9	5
+r12030395	Dover	6	Wisconsin, United States	-88.19,42.669,-88.071,42.757	9	0
+r11688751	Donnybrook-Balingup	4	Western Australia, Australia	115.716,-33.964,116.24,-33.442	9	0
 r3682177	Doty	6	Wisconsin, United States	-88.68,45.117,-88.555,45.277	8	0
 r8332366	Douglas	6	Wisconsin, United States	-89.6,43.643,-89.503,43.731	8	0
 r9201879	Doyle	6	Wisconsin, United States	-91.663,45.465,-91.539,45.552	8	0
 r9201914	Dovre	6	Wisconsin, United States	-91.666,45.207,-91.541,45.293	8	0
-r10621003	Donnelly	10	Alberta, Canada	-117.125,55.723,-117.099,55.735	10	0
-r19419235	Doaktown	4	New Brunswick / Nouveau-Brunswick, Canada	-66.199,46.486,-65.887,46.667	10	0
 r9407991	Donalda	4	Alberta, Canada	-112.584,52.58,-112.565,52.59	0	0

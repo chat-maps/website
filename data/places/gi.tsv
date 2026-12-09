@@ -407,18 +407,18 @@ r16568065	Gilgit Tehsil	6	گلگت بلتستان, پاکستان	73.935,35.711,
 r166535	Givrand	10	Pays de la Loire, France	-1.912,46.662,-1.846,46.702	11	6
 r16660871	Giesvė	10	Vilniaus apskritis, Lietuva	25.058,54.831,25.087,54.847	6	0
 r16827962	Gilbertown	10	Alabama, United States	-88.345,31.836,-88.278,31.889	11	5
-r1682839	Gisikon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.395,47.12,8.414,47.133	11	0
-r1683077	Giswil	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.042,46.786,8.216,46.887	12	0
-r1683323	Giffers	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.199,46.737,7.251,46.77	11	0
+r1682839	Gisikon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.395,47.12,8.414,47.133	11	6
+r1683077	Giswil	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.042,46.786,8.216,46.887	12	7
+r1683323	Giffers	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.199,46.737,7.251,46.77	11	6
 r1683324	Givisiez	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.112,46.802,7.139,46.824	11	0
-r1683650	Giebenach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.728,47.517,7.749,47.531	10	0
-r1684317	Gipf-Oberfrick	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.949,47.47,8.027,47.509	11	0
-r1684678	Giornico	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.829,46.363,8.942,46.424	12	0
-r1684983	Giez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.592,46.802,6.631,46.826	10	0
-r1684984	Gilly	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.279,46.445,6.325,46.48	11	0
-r1684985	Gimel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.239,46.496,6.339,46.56	11	0
-r1684986	Gingins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.075,46.402,6.197,46.447	12	0
-r1684987	Givrins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.166,46.418,6.223,46.448	11	0
+r1683650	Giebenach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.728,47.517,7.749,47.531	10	6
+r1684317	Gipf-Oberfrick	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.949,47.47,8.027,47.509	11	7
+r1684678	Giornico	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.829,46.363,8.942,46.424	12	5
+r1684983	Giez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.592,46.802,6.631,46.826	10	5
+r1684984	Gilly	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.279,46.445,6.325,46.48	11	5
+r1684985	Gimel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.239,46.496,6.339,46.56	11	6
+r1684986	Gingins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.075,46.402,6.197,46.447	12	6
+r1684987	Givrins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.166,46.418,6.223,46.448	11	5
 r16875780	Gieselwerder	10	Hessen, Deutschland	9.537,51.586,9.592,51.616	10	0
 r16892147	Gilmanton	6	Minnesota, United States	-94.009,45.647,-93.884,45.736	8	0
 r16918764	Girelė	10	Panevėžio apskritis, Lietuva	24.365,55.769,24.375,55.772	5	0
@@ -505,7 +505,7 @@ r1827125	Gillespie County	4	Texas, United States	-99.304,30.134,-98.587,30.5	14	
 r1832190	Gila County	4	Arizona, United States	-111.721,32.984,-110,34.499	13	9
 r183359	Gilboa	10	Ohio, United States	-83.926,41.015,-83.917,41.022	10	4
 r183370	Gibsonburg	9	Ohio, United States	-83.339,41.37,-83.295,41.399	11	6
-r1835986	Giresun	8	Giresun, Türkiye	38.239,40.667,38.525,40.932	15	0
+r1835986	Giresun	8	Giresun, Türkiye	38.239,40.667,38.525,40.932	15	10
 r18381960	Gimnyeong-ri	10	제주특별자치도, 대한민국	126.715,33.506,126.779,33.581	0	0
 r1838874	Gilhac-et-Bruzac	10	Auvergne-Rhône-Alpes, France	4.693,44.835,4.802,44.89	10	4
 r18395499	Gireun-ri	10	전남광주통합특별시, 대한민국	126.174,34.458,126.214,34.478	0	0
@@ -632,15 +632,15 @@ r21715985	Gimhwa	9	강원특별자치도, 대한민국	127.347,38.203,127.503,38
 r223449	Giresun	3	Türkiye	37.96,40.046,39.182,41.079	13	0
 r2239344	Gijverinkhove	11	Vlaanderen, België / Belgique / Belgien	2.663,50.956,2.695,50.986	9	5
 r2273921	Givenchy-le-Noble	10	Hauts-de-France, France	2.475,50.29,2.506,50.31	10	4
-r2321625	Giraltovce	9	Prešovský kraj, Slovensko	21.491,49.094,21.561,49.148	12	0
-r2322400	Giglovce	10	Prešovský kraj, Slovensko	21.716,48.99,21.75,49.021	9	0
-r2322405	Girovce	10	Prešovský kraj, Slovensko	21.744,49.007,21.774,49.028	9	0
+r2321625	Giraltovce	9	Prešovský kraj, Slovensko	21.491,49.094,21.561,49.148	12	7
+r2322400	Giglovce	10	Prešovský kraj, Slovensko	21.716,48.99,21.75,49.021	9	4
+r2322405	Girovce	10	Prešovský kraj, Slovensko	21.744,49.007,21.774,49.028	9	3
 r2366987	Giurgiu	3	România	25.426,43.686,26.429,44.554	13	0
 r237263	Gig Harbor	9	Washington, United States	-122.626,47.291,-122.569,47.375	14	8
 r238702	Gilbert	10	West Virginia, United States	-81.887,37.604,-81.857,37.626	11	5
 r2393507	Giersleben	10	Sachsen-Anhalt, Deutschland	11.482,51.748,11.597,51.816	10	0
 r2407364	Gimritz	10	Sachsen-Anhalt, Deutschland	11.847,51.549,11.898,51.587	9	5
-r2409165	Gimpo-si	8	경기도, 대한민국	126.515,37.58,126.803,37.792	14	0
+r2409165	Gimpo-si	8	경기도, 대한민국	126.515,37.58,126.803,37.792	14	11
 r241472	Gilan Province	3	ایران	48.536,36.55,50.591,38.46	16	0
 r242303	Giruá	9	Rio Grande do Sul, Brasil	-54.52,-28.165,-54.07,-27.82	12	8
 r2426244	Gielsdorf	10	Nordrhein-Westfalen, Deutschland	6.965,50.699,7.034,50.737	8	6
@@ -1022,7 +1022,7 @@ r7159880	Gilead	9	Ohio, United States	-82.881,40.495,-82.767,40.608	9	7
 r7188962	Ģipka	10	Talsu novads, Latvija	22.632,57.555,22.661,57.575	9	0
 r7212318	Gizajny	6	Woj Warmińsko-Mazurskie, Polska	19.666,53.935,19.68,53.941	7	0
 r7220425	Giebułtówek	10	Woj Dolnoslaskie, Polska	15.311,50.962,15.35,50.978	7	0
-r7224485	Gimhae-si	8	경상남도, 대한민국	128.696,35.151,129.014,35.395	14	0
+r7224485	Gimhae-si	8	경상남도, 대한민국	128.696,35.151,129.014,35.395	14	11
 r7229957	Gilbert Islands	3	Kiribati	169.524,-2.672,176.845,3.395	15	0
 r7248346	Gieraliszki	10	Woj Warmińsko-Mazurskie, Polska	22.182,54.179,22.243,54.2	7	0
 r72954	Ginestas	10	Occitanie, France	2.854,43.254,2.911,43.303	12	6
@@ -1040,10 +1040,10 @@ r7566458	Giełczew-Doły	10	Woj Lubelskie, Polska	22.708,50.918,22.748,50.962	7	
 r7597016	Gillies	6	Ontario, Canada	-89.766,48.224,-89.628,48.315	9	5
 r7599461	Gierniak	10	Woj Lubelskie, Polska	22.677,50.98,22.689,50.998	7	0
 r760746	Gifu Prefecture	3	日本	136.276,35.134,137.653,36.465	16	0
-r7619923	Gimje-si	8	전북특별자치도, 대한민국	126.479,35.666,127.087,35.918	13	0
+r7619923	Gimje-si	8	전북특별자치도, 대한민국	126.479,35.666,127.087,35.918	13	9
 r76477	Gissac	10	Occitanie, France	2.846,43.831,2.953,43.909	10	3
 r77074	Gignac	10	Provence-Alpes-Côte d'Azur, France	5.507,43.909,5.545,43.948	10	3
-r7715625	Gimcheon-si	8	경상북도, 대한민국	127.875,35.829,128.301,36.259	13	0
+r7715625	Gimcheon-si	8	경상북도, 대한민국	127.875,35.829,128.301,36.259	13	10
 r7719807	Giełczów	11	Woj Dolnoslaskie, Polska	16.581,50.483,16.589,50.489	6	0
 r7728900	Givendale	6	England, United Kingdom	-1.496,54.098,-1.465,54.126	7	0
 r77293	Girton	11	England, United Kingdom	-0.782,53.181,-0.742,53.212	8	0
@@ -1105,8 +1105,8 @@ r9674202	Gibson Woods	6	Nova Scotia, Canada	-64.514,45.131,-64.494,45.147	0	0
 r9695111	Giurgița	4	Dolj, România	23.54,43.992,23.738,44.074	9	0
 r9695242	Giubega	4	Dolj, România	23.356,44.112,23.457,44.207	10	0
 r9742512	Giuvărăști	4	Olt, România	24.63,43.747,24.755,43.822	0	0
-r12110131	Gibson	6	Wisconsin, United States	-87.767,44.24,-87.644,44.327	9	0
+r10623985	Girouxville	4	Alberta, Canada	-117.353,55.749,-117.325,55.758	10	0
 r12901405	Gilmanton	10	Wisconsin, United States	-91.772,44.422,-91.65,44.51	9	4
+r12110131	Gibson	6	Wisconsin, United States	-87.767,44.24,-87.644,44.327	9	0
 r8369087	Gibraltar	6	Wisconsin, United States	-87.432,45.069,-87.152,45.275	9	0
 r9187158	Gingles	6	Wisconsin, United States	-90.928,46.502,-90.738,46.588	9	0
-r10623985	Girouxville	4	Alberta, Canada	-117.353,55.749,-117.325,55.758	10	0

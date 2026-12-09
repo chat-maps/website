@@ -483,7 +483,7 @@ r10470788	Surma	6	सुदूरपश्चिम प्रदेश, ने�
 r10488187	Sudurpashchim Province	3	नेपाल	80.057,28.394,81.808,30.22	14	0
 r10491404	Susta	6	लुम्बिनी प्रदेश, नेपाल	83.812,27.352,83.898,27.51	9	0
 r10492503	Sunwal	10	लुम्बिनी प्रदेश, नेपाल	83.572,27.54,83.749,27.693	11	0
-r10495794	Suceava	8	Suceava, România	26.205,47.609,26.319,47.719	15	0
+r10495794	Suceava	8	Suceava, România	26.205,47.609,26.319,47.719	15	9
 r10507520	Suwarnabati	6	लुम्बिनी प्रदेश, नेपाल	82.615,28.178,82.798,28.377	0	0
 r10507523	Sunchhahari	6	लुम्बिनी प्रदेश, नेपाल	82.702,28.285,82.957,28.479	0	0
 r10507528	Sukidaha	6	लुम्बिनी प्रदेश, नेपाल	82.35,28.363,82.479,28.529	0	0
@@ -493,7 +493,7 @@ r10514348	Șura Mică	4	Sibiu, România	23.963,45.803,24.105,45.863	0	0
 r10523831	Sundarbazar	6	गण्डकी प्रदेश, नेपाल	84.28,28.111,84.445,28.199	0	0
 r10524453	Sulikot	6	गण्डकी प्रदेश, नेपाल	84.65,28.043,84.8,28.368	9	0
 r10529069	Suwarna	6	मधेश प्रदेश, नेपाल	84.993,26.889,85.087,26.964	0	0
-r105298	Sulz im Weinviertel	10	Niederösterreich, Österreich	16.631,48.465,16.74,48.525	10	0
+r105298	Sulz im Weinviertel	10	Niederösterreich, Österreich	16.631,48.465,16.74,48.525	10	5
 r10534610	Sunkoshi	6	बागमती प्रदेश, नेपाल	85.73,27.665,85.87,27.756	9	0
 r10534630	Surdila-Greci	4	Brăila, România	27.175,44.994,27.321,45.128	0	0
 r10534718	Șuțești	4	Brăila, România	27.378,45.182,27.551,45.274	0	0
@@ -506,7 +506,7 @@ r10565127	Surprise Bay	11	Tasmania, Australia	143.868,-40.162,143.989,-40.081	7	
 r10579213	Suolun	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.764,46.508,121.337,46.937	9	0
 r10590145	Sulphur Creek	10	Tasmania, Australia	145.985,-41.129,146.04,-41.087	8	5
 r10597631	Sunnyside	11	Tasmania, Australia	146.415,-41.402,146.481,-41.362	7	0
-r10617510	Sukadana	8	Kalimantan Barat, Indonesia	109.886,-1.369,110.224,-1.123	11	0
+r10617510	Sukadana	8	Kalimantan Barat, Indonesia	109.886,-1.369,110.224,-1.123	11	8
 r10617529	Sungai Laur	5	Kalimantan Barat, Indonesia	110.325,-1.266,110.75,-0.608	8	0
 r10617541	Sungai Melayu Rayak	5	Kalimantan Barat, Indonesia	110.21,-1.885,110.503,-1.659	8	0
 r10617604	Sungai Raya	5	Kalimantan Barat, Indonesia	109.33,-0.399,109.955,-0.048	11	0
@@ -540,7 +540,7 @@ r10720997	Suiling	6	黑龙江省, 中国	127.047,47.234,127.125,47.261	7	9
 r10726371	Subu	9	安徽省, 中国	116.332,31.587,116.449,31.695	7	0
 r1073780	Sumter County	4	Georgia, United States	-84.444,31.873,-83.919,32.229	13	8
 r107380	Surfonds	10	Pays de la Loire, France	0.435,47.969,0.491,47.992	10	5
-r10743361	Subang Jaya City Council	8	Selangor, Malaysia	101.549,2.976,101.731,3.085	14	0
+r10743361	Subang Jaya City Council	8	Selangor, Malaysia	101.549,2.976,101.731,3.085	14	11
 r1076140	Suksunsky District	4	Пермский край, Россия	57,56.856,58.121,57.259	10	8
 r1078465	Sümeg	9	Veszprém megye, Magyarország	17.221,46.914,17.383,47.009	13	7
 r1078492	Sümegprága	10	Veszprém megye, Magyarország	17.258,46.919,17.291,46.951	10	5
@@ -753,7 +753,7 @@ r1245105	Sulzbach	10	Rheinland-Pfalz, Deutschland	7.306,49.82,7.357,49.851	10	4
 r12477884	Sumengko	10	Jawa Timur, Indonesia	112.415,-7.591,112.434,-7.57	0	0
 r12484022	Sušćepan	10	Opština Herceg Novi, Crna Gora / Црна Гора	18.496,42.46,18.517,42.477	8	5
 r1248403	Sulzheim	10	Rheinland-Pfalz, Deutschland	8.069,49.827,8.106,49.861	10	6
-r1248434	Sumbas	9	Osmaniye, Türkiye	35.919,37.389,36.207,37.75	11	0
+r1248434	Sumbas	9	Osmaniye, Türkiye	35.919,37.389,36.207,37.75	11	7
 r1248538	Surroj	10	Qarku i Kukësit, Shqipëria	20.252,41.949,20.395,42.048	9	6
 r12489034	Sunmiao	9	安徽省, 中国	116.882,32.391,116.982,32.466	7	0
 r1249553	Suç	10	Qarku i Dibrës, Shqipëria	20.028,41.545,20.217,41.595	9	6
@@ -794,7 +794,7 @@ r12605951	Sukoanyar	10	Jawa Timur, Indonesia	112.603,-7.526,112.615,-7.516	0	0
 r12614162	Sumberwuluh	10	Jawa Timur, Indonesia	112.367,-7.35,112.401,-7.323	0	0
 r12615978	Suru	10	Jawa Timur, Indonesia	112.422,-7.379,112.437,-7.349	0	0
 r12634664	Suncun	9	安徽省, 中国	118.335,30.205,118.476,30.348	7	0
-r1263750	Sultandağı	9	Afyonkarahisar, Türkiye	31.156,38.383,31.608,38.802	11	0
+r1263750	Sultandağı	9	Afyonkarahisar, Türkiye	31.156,38.383,31.608,38.802	11	8
 r1263754	Şuhut	9	Afyonkarahisar, Türkiye	30.372,38.22,30.798,38.635	12	0
 r12651247	Sugok-myeon	9	경상남도, 대한민국	127.888,35.153,127.973,35.252	8	0
 r12657767	Summit	6	North Dakota, United States	-96.763,46.109,-96.56,46.196	7	0
@@ -894,7 +894,7 @@ r13290217	Sukahaji	6	Jawa Barat, Indonesia	107.579,-6.936,107.587,-6.918	8	0
 r13290230	Sukasari	5	Jawa Barat, Indonesia	107.572,-6.884,107.6,-6.837	9	0
 r13290231	Sukajadi	5	Jawa Barat, Indonesia	107.572,-6.9,107.603,-6.878	9	0
 r13310978	Sugny	10	Wallonie, België / Belgique / Belgien	4.868,49.786,4.961,49.856	10	0
-r1331278	Sungurlu	9	Çorum, Türkiye	33.959,39.939,34.692,40.483	12	0
+r1331278	Sungurlu	9	Çorum, Türkiye	33.959,39.939,34.692,40.483	12	9
 r13327775	Suokylä	6	Kanta-Häme, Suomi / Finland	24.77,60.735,24.781,60.746	0	0
 r13328937	Sundsberg	10	Uusimaa, Suomi / Finland	24.532,60.136,24.633,60.168	10	0
 r133617	Sudlersville	10	Maryland, United States	-75.872,39.169,-75.837,39.199	11	5
@@ -926,7 +926,7 @@ r13691680	Sukholitivka	10	Кіровоградська область, Укра�
 r13711660	Suskovo	10	Закарпатська область, Україна	22.895,48.536,22.924,48.547	9	6
 r137349	Sunburg	10	Minnesota, United States	-95.245,45.34,-95.235,45.355	10	4
 r13739090	Suocheng	9	广东省, 中国	117.047,23.557,117.134,23.672	8	0
-r13754726	Sungai Penuh	8	Jambi, Indonesia	101.24,-2.251,101.456,-2.026	12	0
+r13754726	Sungai Penuh	8	Jambi, Indonesia	101.24,-2.251,101.456,-2.026	12	10
 r13761725	Success	10	Arkansas, United States	-90.727,36.451,-90.718,36.46	10	4
 r13779896	Sulaco	9	Yoro, Honduras	-87.391,14.875,-87.184,15.045	10	0
 r13833804	Sudiți	4	Ialomița, România	27.55,44.468,27.62,44.618	0	0
@@ -1002,7 +1002,7 @@ r14739346	Șuletea	4	Vaslui, România	27.824,46.258,27.98,46.339	9	0
 r1474251	Surwold	10	Niedersachsen, Deutschland	7.437,52.95,7.586,53.043	11	7
 r14769379	Sulița	4	Botoșani, România	26.841,47.595,27.004,47.7	0	0
 r14778699	Sucevița	4	Suceava, România	25.601,47.704,25.769,47.836	0	0
-r14786193	Supur	10	Satu Mare, România	22.714,47.4,22.931,47.52	10	0
+r14786193	Supur	10	Satu Mare, România	22.714,47.4,22.931,47.52	10	6
 r148210	Sully-la-Chapelle	10	Centre-Val de Loire, France	2.135,47.951,2.216,48.021	10	5
 r148223	Sury-aux-Bois	10	Centre-Val de Loire, France	2.303,47.915,2.418,47.992	10	5
 r14867715	Suciu de Sus	4	Maramureș, România	23.935,47.362,24.13,47.481	0	0
@@ -1011,13 +1011,13 @@ r14871331	Suatu	4	Cluj, România	23.913,46.711,24.02,46.802	0	0
 r14879486	Suseni	4	Harghita, România	25.407,46.513,25.749,46.723	0	0
 r14888429	Sunggumanai	10	Sulawesi Selatan, Indonesia	119.515,-5.21,119.542,-5.183	6	0
 r14918118	Sukabumi	4	Jawa Barat, Indonesia	106.371,-7.437,107.064,-6.715	13	0
-r14918119	Sukabumi	8	Jawa Barat, Indonesia	106.872,-6.979,106.96,-6.892	14	0
+r14918119	Sukabumi	8	Jawa Barat, Indonesia	106.872,-6.979,106.96,-6.892	14	11
 r14935958	Sumedang	4	Jawa Barat, Indonesia	107.741,-7.041,108.22,-6.579	13	12
 r14937719	Suanbo-myeon	9	충청북도, 대한민국	127.948,36.797,128.134,36.894	9	0
 r14946411	Sudian	9	山西省, 中国	113.002,36.057,113.181,36.152	7	0
 r14988921	Sunflower	10	Mississippi, United States	-90.544,33.534,-90.531,33.553	11	5
 r15013205	Susan-myeon	9	충청북도, 대한민국	128.131,36.878,128.267,37.005	8	0
-r1502459	Suşehri	9	Sivas, Türkiye	37.905,39.961,38.329,40.41	13	0
+r1502459	Suşehri	9	Sivas, Türkiye	37.905,39.961,38.329,40.41	13	8
 r15039926	Sumiężne	10	Woj Mazowieckie, Polska	21.952,52.695,21.99,52.715	8	0
 r15053880	Sumber	10	Jawa Timur, Indonesia	111.979,-6.864,111.995,-6.853	6	6
 r150567	Surzur	10	Bretagne, France	-2.691,47.531,-2.558,47.613	12	7
@@ -1144,7 +1144,7 @@ r16536048	Susquehanna	6	Pennsylvania, United States	-77.178,41.185,-77.075,41.22
 r1654558	Sukhodolye	10	Ленинградская область, Россия	30.009,60.708,30.046,60.72	9	6
 r165824	Sunan Yugur Autonomous County	8	甘肃省, 中国	97.393,37.627,102.204,39.779	12	8
 r16642249	Sui Tehsil	6	بلوچستان, پاکستان	68.412,28.453,69.486,29.165	6	0
-r1664708	Sur	9	Diyarbakır, Türkiye	40.212,37.79,40.67,38.299	12	0
+r1664708	Sur	9	Diyarbakır, Türkiye	40.212,37.79,40.67,38.299	12	9
 r16653636	Surab Tehsil	6	بلوچستان, پاکستان	65.83,27.933,66.638,28.736	4	0
 r16675522	Sullivan	6	Kansas, United States	-101.526,37.388,-101.089,37.562	8	0
 r16694361	Summer Village of Waiparous	4	Alberta, Canada	-114.845,51.28,-114.833,51.289	0	0
@@ -1152,19 +1152,19 @@ r16747550	Sulbiny	10	Woj Mazowieckie, Polska	21.602,51.848,21.671,51.877	9	0
 r16761393	Sudaraž	6	Osječko-baranjska županija, Hrvatska	18.567,45.747,18.575,45.751	0	0
 r16803397	Suneka division	6	Kisii, Kenya	34.633,-0.725,34.747,-0.605	0	0
 r16808183	Sunday Lake	6	Minnesota, United States	-91.917,48.148,-91.799,48.239	7	0
-r1682677	Sumiswald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.722,46.997,7.902,47.064	12	0
-r1682678	Sutz-Lattrigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.203,47.083,7.233,47.116	10	0
+r1682677	Sumiswald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.722,46.997,7.902,47.064	12	7
+r1682678	Sutz-Lattrigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.203,47.083,7.233,47.116	10	6
 r1682923	Sursee	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.082,47.163,8.13,47.193	13	7
 r1683406	Surpierre	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.813,46.725,6.882,46.775	10	0
-r1683581	Subingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.6,47.187,7.651,47.212	11	0
+r1683581	Subingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.6,47.187,7.651,47.212	11	6
 r1684178	Sufers Municipality	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.307,46.504,9.412,46.599	11	4
 r1684179	Sumvitg	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	8.877,46.624,9.025,46.811	12	0
-r1684435	Suhr	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.054,47.349,8.116,47.4	12	0
-r1684561	Sulgen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.168,47.526,9.226,47.562	11	0
-r1685155	Suchy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.584,46.704,6.623,46.738	10	0
+r1684435	Suhr	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.054,47.349,8.116,47.4	12	8
+r1684561	Sulgen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.168,47.526,9.226,47.562	11	7
+r1685155	Suchy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.584,46.704,6.623,46.738	10	5
 r1685156	Sugnens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.658,46.646,6.689,46.663	9	4
-r1685157	Sullens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.549,46.581,6.585,46.604	10	0
-r1685158	Suscévaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.572,46.747,6.603,46.781	9	0
+r1685157	Sullens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.549,46.581,6.585,46.604	10	5
+r1685158	Suscévaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.572,46.747,6.603,46.781	9	4
 r169261	Sutton	9	Nebraska, United States	-97.882,40.591,-97.844,40.619	10	6
 r169273	Sumner	10	Nebraska, United States	-99.515,40.945,-99.503,40.953	10	4
 r169477	Sutherland	10	Nebraska, United States	-101.137,41.152,-101.083,41.17	11	6
@@ -1192,7 +1192,7 @@ r17385030	Sulyköl	10	Батыс Қазақстан облысы, Қазақст
 r1739855	Sully County	4	South Dakota, United States	-100.731,44.548,-99.674,44.899	11	0
 r17403138	Suntuan	9	安徽省, 中国	116.679,33.515,116.874,33.668	8	0
 r1742765	Sulby	6	England, United Kingdom	-1.053,52.405,-1.007,52.439	8	0
-r1747583	Suruç	9	Şanlıurfa, Türkiye	38.16,36.824,38.613,37.147	13	0
+r1747583	Suruç	9	Şanlıurfa, Türkiye	38.16,36.824,38.613,37.147	13	10
 r1748987	Suvorovsky District	4	Тульская область, Россия	35.961,53.937,36.858,54.309	10	0
 r17490384	Suuk-Chishma	10	Башкортостан, Россия	55.921,54.443,55.973,54.468	8	5
 r1750339	Suhescun	10	Nouvelle-Aquitaine, France	-1.224,43.213,-1.168,43.256	10	4
@@ -1216,7 +1216,7 @@ r17682361	Sushitsa	10	Велико Търново, България	25.766,43.23
 r176832	Sunset Beach	10	North Carolina, United States	-78.555,33.861,-78.486,33.93	12	6
 r1768503	Sugito	9	埼玉県, 日本	139.696,36,139.807,36.062	13	9
 r17703991	Sudimoro	10	Jawa Tengah, Indonesia	110.06,-7.71,110.077,-7.694	0	0
-r1771125	Süleymanpaşa	9	Tekirdağ, Türkiye	27.098,40.765,27.709,41.178	12	0
+r1771125	Süleymanpaşa	9	Tekirdağ, Türkiye	27.098,40.765,27.709,41.178	12	10
 r17717623	Susquehanna	6	South Dakota, United States	-98.113,43.341,-97.994,43.428	5	0
 r17726698	Sumbersari	6	Jawa Tengah, Indonesia	109.962,-7.764,109.987,-7.745	0	0
 r17726709	Surorejo	10	Jawa Tengah, Indonesia	109.972,-7.778,109.991,-7.762	7	0
@@ -1245,10 +1245,10 @@ r18022789	Sultan Kudarat	9	Bangsamoro, Philippines	124.12,7.169,124.377,7.321	12
 r18023727	Sulomay	10	Красноярский край, Россия	91.163,61.606,91.182,61.618	9	4
 r180265	Summerfield	10	North Carolina, United States	-79.957,36.145,-79.826,36.252	12	7
 r1804160	Sulusaray	9	Tokat, Türkiye	35.932,39.862,36.18,40.1	11	0
-r1813257	Sultanhisar	9	Aydın, Türkiye	28.084,37.836,28.311,38.049	11	0
+r1813257	Sultanhisar	9	Aydın, Türkiye	28.084,37.836,28.311,38.049	11	8
 r1814813	Sutton County	4	Texas, United States	-100.962,30.288,-100.116,30.71	12	0
 r181542	Surrey	10	North Dakota, United States	-101.155,48.229,-101.112,48.262	10	5
-r18156186	Surat Thani City Municipality	8	จังหวัดสุราษฎร์ธานี, ประเทศไทย	99.3,9.056,99.392,9.188	14	0
+r18156186	Surat Thani City Municipality	8	จังหวัดสุราษฎร์ธานี, ประเทศไทย	99.3,9.056,99.392,9.188	14	10
 r18162665	Surkhakhi	9	Ингушетия, Россия	44.87,43.168,44.926,43.206	10	8
 r18173385	Sukhovolia	10	Рівненська область, Україна	25.954,51.331,26.003,51.358	8	5
 r18182719	Sukamantri	6	Jawa Barat, Indonesia	107.903,-7.213,107.92,-7.185	0	0
@@ -1322,7 +1322,7 @@ r18204382	Sukawening	5	Jawa Barat, Indonesia	107.978,-7.185,108.059,-7.106	9	0
 r18205349	Summit	6	Iowa, United States	-93.101,41.376,-92.986,41.508	6	0
 r18205383	Sukahurip	10	Jawa Barat, Indonesia	107.971,-7.696,108.017,-7.626	0	0
 r18205827	Sukapura	10	Jawa Barat, Indonesia	107.21,-7.489,107.252,-7.451	0	0
-r1820788	Susurluk	9	Balıkesir, Türkiye	27.975,39.744,28.338,40.118	13	0
+r1820788	Susurluk	9	Balıkesir, Türkiye	27.975,39.744,28.338,40.118	13	9
 r18208996	Sukamanah	10	Jawa Barat, Indonesia	106.868,-7.408,106.942,-7.361	0	0
 r18245041	Subotivka	10	Вінницька область, Україна	27.979,48.325,28.023,48.342	9	5
 r18250336	Sujiatuo	9	北京市, 中国	116.043,40.028,116.191,40.122	9	0
@@ -1348,7 +1348,7 @@ r18381857	Susan-ri	10	제주특별자치도, 대한민국	126.807,33.419,126.898
 r18381871	Sumang-ri	10	제주특별자치도, 대한민국	126.632,33.323,126.736,33.395	0	0
 r18381923	Suwon-ri	10	제주특별자치도, 대한민국	126.244,33.423,126.276,33.456	0	0
 r18381931	Susan-ri	10	제주특별자치도, 대한민국	126.375,33.453,126.402,33.476	0	0
-r1838396	Susuz	9	Kars, Türkiye	42.894,40.673,43.282,40.957	12	0
+r1838396	Susuz	9	Kars, Türkiye	42.894,40.673,43.282,40.957	12	8
 r183860	Summit	10	Oklahoma, United States	-95.429,35.659,-95.412,35.676	10	4
 r18395494	Suyeok-ri	10	전남광주통합특별시, 대한민국	126.227,34.493,126.26,34.524	0	0
 r18395495	Suyu-ri	10	전남광주통합특별시, 대한민국	126.203,34.498,126.243,34.546	0	0
@@ -1393,9 +1393,9 @@ r18566277	Sumberjo	10	Jawa Timur, Indonesia	112.159,-7.634,112.184,-7.615	7	0
 r18572027	Surice	10	Wallonie, België / Belgique / Belgien	4.641,50.172,4.719,50.218	8	0
 r18573200	Sulinowo	10	Woj Kujawsko-Pomorskie, Polska	17.619,52.861,17.673,52.885	8	0
 r18575124	Suka Maju	6	Riau, Indonesia	101.452,0.508,101.47,0.52	7	0
-r1857556	Súľov-Hradná	10	Žilinský kraj, Slovensko	18.553,49.114,18.623,49.187	11	0
+r1857556	Súľov-Hradná	10	Žilinský kraj, Slovensko	18.553,49.114,18.623,49.187	11	5
 r1858754	Suleyman-Stalsky District	4	Дагестан, Россия	47.822,41.539,48.412,41.838	12	0
-r1859094	Šuja	10	Žilinský kraj, Slovensko	18.622,49.054,18.641,49.079	9	0
+r1859094	Šuja	10	Žilinský kraj, Slovensko	18.622,49.054,18.641,49.079	9	4
 r18592524	Suka Mulia	6	Riau, Indonesia	101.452,0.514,101.468,0.525	8	0
 r18608436	Sula	6	Uusimaa, Suomi / Finland	25.015,60.368,25.076,60.391	0	0
 r18610997	Sukhyi Yar	10	Одеська область, Україна	30.628,47.606,30.638,47.621	7	4
@@ -1491,7 +1491,7 @@ r19082843	Suhuluceni	10	Telenești, Moldova	28.47,47.43,28.557,47.493	7	0
 r1908823	Sukhothai Province	3	ประเทศไทย	99.312,16.683,100.112,17.822	14	0
 r1908824	Suphan Buri Province	3	ประเทศไทย	99.276,14.064,100.29,15.081	14	0
 r1908825	Surat Thani Province	3	ประเทศไทย	98.443,8.301,100.088,10.126	15	0
-r1908826	Surin Province	9	ประเทศไทย	103.09,14.327,104.092,15.483	14	0
+r1908826	Surin Province	9	ประเทศไทย	103.09,14.327,104.092,15.483	14	9
 r19112359	Suric	10	Cimișlia, Moldova	28.818,46.614,28.896,46.651	9	0
 r19137570	Sunduan	9	浙江省, 中国	120.67,30.03,120.739,30.095	8	0
 r19166236	Sur al Hadid	6	محافظة مسقط, عمان	58.108,23.678,58.173,23.71	0	0
@@ -1800,7 +1800,7 @@ r21379569	Sugar Creek	6	Indiana, United States	-85.952,39.697,-85.838,39.784	8	0
 r21386278	Sugar Ridge	6	Indiana, United States	-87.182,39.317,-87.054,39.431	8	0
 r21404432	Suji Town	9	甘肃省, 中国	103.515,35.303,103.621,35.39	7	8
 r214696	Suchitepéquez	3	Guatemala	-91.67,14.043,-91.093,14.705	12	0
-r2167082	Suchá Hora	10	Žilinský kraj, Slovensko	19.763,49.307,19.805,49.413	11	0
+r2167082	Suchá Hora	10	Žilinský kraj, Slovensko	19.763,49.307,19.805,49.413	11	6
 r2168438	Suojiang	9	四川省, 中国	104.241,32.054,104.509,32.226	7	0
 r21695098	Sugar Creek	6	Iowa, United States	-91.094,41.597,-91.016,41.685	8	0
 r21695279	Sumner	6	Iowa, United States	-91.949,42.385,-91.831,42.469	8	0
@@ -1812,45 +1812,45 @@ r21733113	Suoxiyu	6	湖南省, 中国	110.521,29.292,110.692,29.42	0	0
 r21749677	Sucunchoque	10	Cundinamarca, Colombia	-73.877,5.301,-73.822,5.329	0	0
 r21817170	Suhe Town	9	甘肃省, 中国	105.169,34.008,105.3,34.118	7	8
 r21825053	Summit	6	Missouri, United States	-94.296,38.217,-94.182,38.307	8	0
-r2183299	Sučany	10	Žilinský kraj, Slovensko	18.95,49.069,19.02,49.183	11	0
-r2183313	Šútovo	10	Žilinský kraj, Slovensko	19.036,49.14,19.097,49.218	10	0
+r2183299	Sučany	10	Žilinský kraj, Slovensko	18.95,49.069,19.02,49.183	11	7
+r2183313	Šútovo	10	Žilinský kraj, Slovensko	19.036,49.14,19.097,49.218	10	5
 r21847703	Sunset Beach	11	Oregon, United States	-123.935,46.091,-123.92,46.106	9	0
 r21847882	Suyuan Town	9	甘肃省, 中国	105.391,33.628,105.497,33.715	7	7
 r21847883	Suochi Town	9	甘肃省, 中国	105.435,33.594,105.564,33.672	7	7
 r21872021	Sucun	9	陕西省, 中国	109.8,34.59,109.932,34.675	7	0
-r2187797	Šútovce	10	Trenčiansky kraj, Slovensko	18.517,48.783,18.55,48.824	9	0
+r2187797	Šútovce	10	Trenčiansky kraj, Slovensko	18.517,48.783,18.55,48.824	9	5
 r21893959	Sufang	9	陕西省, 中国	109.338,34.826,109.429,34.938	7	0
 r21894030	Sun Zhen	9	陕西省, 中国	109.689,34.877,109.854,35.055	8	0
 r2190332	Surdulica	9	Централна Србија, Србија	22.063,42.561,22.501,42.826	10	8
 r2203978	Suchá nad Parnou	10	Trnavský kraj, Slovensko	17.441,48.388,17.516,48.448	11	0
 r2204000	Šúrovce	10	Trnavský kraj, Slovensko	17.67,48.309,17.758,48.357	11	0
 r2206970	Suchohrad	10	Bratislavský kraj, Slovensko	16.85,48.373,16.914,48.435	10	0
-r2209717	Súlovce	10	Nitriansky kraj, Slovensko	18.132,48.439,18.223,48.49	9	0
-r2210185	Šurianky	10	Nitriansky kraj, Slovensko	18.006,48.392,18.046,48.433	9	0
+r2209717	Súlovce	10	Nitriansky kraj, Slovensko	18.132,48.439,18.223,48.49	9	5
+r2210185	Šurianky	10	Nitriansky kraj, Slovensko	18.006,48.392,18.046,48.433	9	5
 r2211077	Sulzbach	10	Baden-Württemberg, Deutschland	8.61,49.574,8.684,49.593	0	0
 r2214884	Suba	6	Bogotá, Distrito Capital, Colombia	-74.132,4.685,-74.034,4.837	13	0
 r2215560	Sumidouro	9	Rio de Janeiro, Brasil	-42.761,-22.267,-42.548,-21.969	12	8
 r2218268	Sunshine Coast Regional District	4	British Columbia, Canada	-124.228,49.348,-123.266,50.367	13	0
-r2218570	Šurany	9	Nitriansky kraj, Slovensko	18.094,48.041,18.235,48.131	12	0
+r2218570	Šurany	9	Nitriansky kraj, Slovensko	18.094,48.041,18.235,48.131	12	8
 r2246521	Sutton-at-Hone and Hawley	6	England, United Kingdom	0.2,51.395,0.246,51.431	8	0
 r2247389	Sülzfeld	10	Thüringen, Deutschland	10.328,50.503,10.392,50.554	10	5
 r2248683	Sudak	9	Автономна Республіка Крим, Україна	34.948,44.835,35.003,44.878	15	8
 r2256367	Sucre Municipality	4	Aragua, Venezuela	-67.504,10.113,-67.386,10.207	10	10
-r2265951	Šumiac	10	Banskobystrický kraj, Slovensko	20.034,48.782,20.171,48.897	11	0
+r2265951	Šumiac	10	Banskobystrický kraj, Slovensko	20.034,48.782,20.171,48.897	11	6
 r2266188	Sudince	5	Banskobystrický kraj, Slovensko	18.858,48.197,18.89,48.221	9	0
-r2266200	Súdovce	10	Banskobystrický kraj, Slovensko	18.806,48.196,18.852,48.248	9	0
-r2272566	Suché Brezovo	10	Banskobystrický kraj, Slovensko	19.336,48.281,19.389,48.329	9	0
-r2272595	Šuľa	10	Banskobystrický kraj, Slovensko	19.383,48.342,19.44,48.378	9	0
-r2272597	Sucháň	10	Banskobystrický kraj, Slovensko	19.201,48.265,19.248,48.343	9	0
-r2273329	Šurice	10	Banskobystrický kraj, Slovensko	19.887,48.195,19.943,48.256	9	0
-r2273701	Sušany	10	Banskobystrický kraj, Slovensko	19.874,48.394,19.928,48.446	9	0
-r2274746	Sútor	10	Banskobystrický kraj, Slovensko	20.084,48.329,20.154,48.384	9	0
-r2275134	Šuňava	10	Prešovský kraj, Slovensko	20.053,48.988,20.15,49.05	10	0
+r2266200	Súdovce	10	Banskobystrický kraj, Slovensko	18.806,48.196,18.852,48.248	9	4
+r2272566	Suché Brezovo	10	Banskobystrický kraj, Slovensko	19.336,48.281,19.389,48.329	9	4
+r2272595	Šuľa	10	Banskobystrický kraj, Slovensko	19.383,48.342,19.44,48.378	9	3
+r2272597	Sucháň	10	Banskobystrický kraj, Slovensko	19.201,48.265,19.248,48.343	9	4
+r2273329	Šurice	10	Banskobystrický kraj, Slovensko	19.887,48.195,19.943,48.256	9	5
+r2273701	Sušany	10	Banskobystrický kraj, Slovensko	19.874,48.394,19.928,48.446	9	5
+r2274746	Sútor	10	Banskobystrický kraj, Slovensko	20.084,48.329,20.154,48.384	9	5
+r2275134	Šuňava	10	Prešovský kraj, Slovensko	20.053,48.988,20.15,49.05	10	6
 r2276240	Sulín	10	Prešovský kraj, Slovensko	20.71,49.34,20.811,49.387	10	0
 r2295087	Sundridge with Ide Hill	6	England, United Kingdom	0.095,51.221,0.153,51.309	8	0
 r2298154	Suffolk County	4	Massachusetts, United States	-71.191,42.228,-70.895,42.45	14	11
-r2320202	Suchá Dolina	10	Prešovský kraj, Slovensko	21.129,48.895,21.156,48.94	9	0
-r2321973	Sukov	10	Prešovský kraj, Slovensko	21.847,49.205,21.889,49.245	9	0
+r2320202	Suchá Dolina	10	Prešovský kraj, Slovensko	21.129,48.895,21.156,48.94	9	4
+r2321973	Sukov	10	Prešovský kraj, Slovensko	21.847,49.205,21.889,49.245	9	4
 r2362622	Sucha Beskidzka	9	Woj Małopolskie, Polska	19.534,49.698,19.622,49.767	14	7
 r2370587	Sutton Valence	10	England, United Kingdom	0.566,51.173,0.607,51.23	11	0
 r237255	Sultan	10	Washington, United States	-121.834,47.857,-121.767,47.889	12	7
@@ -1859,15 +1859,15 @@ r237686	Sumner	9	Washington, United States	-122.269,47.185,-122.196,47.258	12	8
 r2377001	Sümegi járás	4	Veszprém megye, Magyarország	17.074,46.914,17.414,47.115	10	0
 r237748	Sunnyside	9	Washington, United States	-120.044,46.28,-119.963,46.341	14	8
 r238061	Sumas	10	Washington, United States	-122.291,48.986,-122.252,49.002	12	0
-r2386591	Suché	10	Košický kraj, Slovensko	21.818,48.755,21.868,48.783	9	0
+r2386591	Suché	10	Košický kraj, Slovensko	21.818,48.755,21.868,48.783	9	5
 r2398912	Südharz	6	Sachsen-Anhalt, Deutschland	10.883,51.44,11.2,51.634	12	7
 r239971	Summersville	9	West Virginia, United States	-80.864,38.237,-80.823,38.328	12	7
 r240080	Sutton	9	West Virginia, United States	-80.729,38.658,-80.7,38.673	12	5
-r2402649	Suijiang County	8	云南省, 中国	103.78,28.35,104.276,28.672	10	0
+r2402649	Suijiang County	8	云南省, 中国	103.78,28.35,104.276,28.672	10	9
 r2406200	Sunshine North	6	Victoria, Australia	144.816,-37.779,144.854,-37.746	10	0
 r2406204	Sunshine	6	Victoria, Australia	144.815,-37.803,144.847,-37.777	12	0
 r2406206	Sunshine West	6	Victoria, Australia	144.787,-37.817,144.835,-37.782	11	0
-r2409182	Suwon-si	8	경기도, 대한민국	126.927,37.225,127.09,37.351	16	0
+r2409182	Suwon-si	8	경기도, 대한민국	126.927,37.225,127.09,37.351	16	12
 r241333	Suaux	10	Nouvelle-Aquitaine, France	0.486,45.827,0.545,45.866	10	5
 r2414809	Südliches Anhalt	6	Sachsen-Anhalt, Deutschland	11.839,51.642,12.196,51.791	11	8
 r242798	Suamico	9	Wisconsin, United States	-88.131,44.56,-87.943,44.678	11	8
@@ -1899,7 +1899,7 @@ r2535275	Summers County	4	West Virginia, United States	-81.094,37.43,-80.66,37.8
 r253863	Susupe	9	Northern Mariana Islands, United States	145.7,15.149,145.717,15.166	11	0
 r2560071	Sussex County	4	New Jersey, United States	-74.992,40.899,-74.368,41.357	14	10
 r2585908	Summit	10	Mississippi, United States	-90.48,31.269,-90.454,31.295	11	6
-r2587479	Sund	9	Åland, Suomi / Finland	20.018,60.143,20.33,60.341	12	0
+r2587479	Sund	9	Åland, Suomi / Finland	20.018,60.143,20.33,60.341	12	5
 r2589408	Suwałki	6	Woj Podlaskie, Polska	22.771,54.004,23.154,54.184	10	7
 r2589431	Suwałki County	4	Woj Podlaskie, Polska	22.477,53.923,23.16,54.41	12	9
 r2599274	Sutton	11	England, United Kingdom	1.287,51.17,1.357,51.217	8	5
@@ -1941,9 +1941,9 @@ r2759954	Suibin County	5	黑龙江省, 中国	131.128,47.186,132.512,47.758	11	0
 r276546	Sussargues	10	Occitanie, France	3.963,43.695,4.014,43.726	11	6
 r2769601	Sujiatun District	8	辽宁省, 中国	123.106,41.461,123.786,41.718	11	11
 r2769900	Suizhong County	5	辽宁省, 中国	119.581,39.989,120.516,40.617	11	0
-r2778861	Suiyang	8	贵州省, 中国	106.962,27.822,107.527,28.49	10	0
+r2778861	Suiyang	8	贵州省, 中国	106.962,27.822,107.527,28.49	10	10
 r2788606	Sussat	10	Auvergne-Rhône-Alpes, France	3.029,46.137,3.082,46.169	10	4
-r2788710	Suining	8	四川省, 中国	105.056,30.176,105.998,31.163	13	0
+r2788710	Suining	8	四川省, 中国	105.056,30.176,105.998,31.163	13	12
 r2792112	Süßen	9	Baden-Württemberg, Deutschland	9.712,48.651,9.787,48.69	12	8
 r2803566	Sus-Saint-Léger	10	Hauts-de-France, France	2.407,50.227,2.461,50.256	10	5
 r2803826	Suwałki	8	Woj Podlaskie, Polska	22.864,54.04,22.995,54.165	16	9
@@ -1978,7 +1978,7 @@ r2915504	Sunningwell	10	England, United Kingdom	-1.295,51.688,-1.266,51.725	9	0
 r2920907	Sulejów	9	Woj Łódzkie, Polska	19.696,51.263,19.928,51.44	10	8
 r2920988	Suchedniów	9	Woj Świętokrzyskie, Polska	20.751,50.996,20.921,51.088	9	7
 r2922551	Sulingen (Zentrum)	6	Niedersachsen, Deutschland	8.758,52.669,8.853,52.699	0	0
-r2950512	Suichuan County	8	江西省, 中国	113.939,25.975,114.767,26.715	11	0
+r2950512	Suichuan County	8	江西省, 中国	113.939,25.975,114.767,26.715	11	10
 r2964805	Suwaib	6	محافظة بغداد, العراق	44.185,33.182,44.304,33.255	0	0
 r296634	Sul Brasil	10	Santa Catarina, Brasil	-53,-26.783,-52.886,-26.613	10	6
 r2969790	Sulaymaniyah Governorate	3	العراق	44.527,34.545,46.347,36.52	14	12
@@ -1992,11 +1992,11 @@ r2984804	Susz	9	Woj Warmińsko-Mazurskie, Polska	19.213,53.629,19.528,53.815	10	
 r2989799	Sutton	10	England, United Kingdom	-0.651,50.9,-0.582,50.964	8	0
 r300467	Sury-près-Léré	10	Centre-Val de Loire, France	2.788,47.462,2.898,47.508	10	5
 r301264	Sumé	9	Paraíba, Brasil	-37.08,-7.841,-36.727,-7.454	11	8
-r3016350	Suide County	8	陕西省, 中国	110.071,37.273,110.696,37.753	11	0
+r3016350	Suide County	8	陕西省, 中国	110.071,37.273,110.696,37.753	11	10
 r302728	Sussuapara	9	Piauí, Brasil	-41.443,-7.111,-41.233,-6.902	10	7
 r303642	Surubim	9	Pernambuco, Brasil	-35.846,-7.978,-35.65,-7.803	12	9
 r3062185	Suez	3	مصر	31.845,28.989,32.833,30.262	13	0
-r3075375	Suining County	8	湖南省, 中国	109.822,26.26,110.535,27.146	10	0
+r3075375	Suining County	8	湖南省, 中国	109.822,26.26,110.535,27.146	10	9
 r3077046	Sutton	10	Vermont, United States	-72.114,44.59,-71.973,44.75	10	6
 r3085424	Surcin	9	Централна Србија, Србија	20.088,44.661,20.351,44.883	12	9
 r3089411	Suchowola	9	Woj Podlaskie, Polska	22.928,53.501,23.282,53.684	10	7
@@ -2025,26 +2025,26 @@ r3188494	Suskowola	10	Woj Mazowieckie, Polska	21.46,51.44,21.506,51.469	9	5
 r3188930	Sucha	10	Woj Mazowieckie, Polska	21.465,51.405,21.564,51.467	8	0
 r3188933	Sucha Poduchowna	10	Woj Mazowieckie, Polska	21.482,51.417,21.508,51.428	7	0
 r3210138	Sukmanikha	10	Московская область, Россия	38.179,56.005,38.19,56.009	7	4
-r3216518	Sui County	8	湖北省, 中国	112.724,31.349,113.778,32.434	10	0
-r3216520	Suizhou	8	湖北省, 中国	112.724,31.328,114.123,32.434	13	0
-r3218279	Sui County	8	河南省, 中国	114.843,34.205,115.207,34.575	11	0
+r3216518	Sui County	8	湖北省, 中国	112.724,31.349,113.778,32.434	10	9
+r3216520	Suizhou	8	湖北省, 中国	112.724,31.328,114.123,32.434	13	12
+r3218279	Sui County	8	河南省, 中国	114.843,34.205,115.207,34.575	11	10
 r3218280	Suiyang District	8	河南省, 中国	115.328,34.058,115.78,34.432	11	0
-r3218568	Suining County	8	江苏省, 中国	117.509,33.712,118.182,34.174	11	0
+r3218568	Suining County	8	江苏省, 中国	117.509,33.712,118.182,34.174	11	10
 r3219233	Suré	10	Normandie, France	0.379,48.344,0.441,48.394	10	4
-r3220379	Susong County	8	安徽省, 中国	115.879,29.784,116.581,30.431	11	0
-r3231858	Suzhou	8	安徽省, 中国	116.154,33.275,118.181,34.653	13	0
-r3231908	Suixi County	8	安徽省, 中国	116.388,33.281,116.966,33.978	11	0
+r3220379	Susong County	8	安徽省, 中国	115.879,29.784,116.581,30.431	11	10
+r3231858	Suzhou	8	安徽省, 中国	116.154,33.275,118.181,34.653	13	13
+r3231908	Suixi County	8	安徽省, 中国	116.388,33.281,116.966,33.978	11	10
 r3249996	Suszki	10	Woj Dolnoslaskie, Polska	15.553,51.179,15.601,51.212	8	0
-r3259361	Suiping County	8	河南省, 中国	113.618,32.992,114.176,33.307	11	0
+r3259361	Suiping County	8	河南省, 中国	113.618,32.992,114.176,33.307	11	10
 r3279374	Sughd Region	3	Тоҷикистон	67.333,38.922,70.986,41.045	14	0
 r3282885	Sury	10	Grand Est, France	4.594,49.758,4.629,49.776	11	4
 r3283786	Südstadt	6	Baden-Württemberg, Deutschland	8.676,49.384,8.699,49.399	0	0
-r3289207	Suichang County	8	浙江省, 中国	118.69,28.214,119.517,28.816	11	0
+r3289207	Suichang County	8	浙江省, 中国	118.69,28.214,119.517,28.816	11	9
 r3289588	Suzanne	10	Grand Est, France	4.613,49.507,4.669,49.531	10	3
 r3290432	Surf Coast Shire	4	Victoria, Australia	143.825,-38.579,144.406,-38.1	11	0
 r3293939	Sucheng District	8	江苏省, 中国	118.022,33.569,118.605,34.032	11	0
 r3293940	Suyu District	8	江苏省, 中国	117.989,33.8,118.596,34.175	10	0
-r3293941	Suqian	8	江苏省, 中国	117.935,33.137,119.171,34.422	14	0
+r3293941	Suqian	8	江苏省, 中国	117.935,33.137,119.171,34.422	14	13
 r3296136	Sułkowice	10	Woj Małopolskie, Polska	19.918,50.208,19.953,50.236	8	0
 r3311481	Sulechów	10	Woj Małopolskie, Polska	20.081,50.121,20.109,50.134	9	0
 r3320990	Suriyawong Subdistrict	6	กรุงเทพมหานคร, ประเทศไทย	100.516,13.722,100.536,13.731	9	0
@@ -2227,7 +2227,7 @@ r3728989	Suraksha Vihar	6	Delhi, India	77.043,28.639,77.048,28.641	0	0
 r3729247	Suðuroy region	3	Føroyar, Danmark	-7.003,61.338,-6.662,61.651	7	7
 r3730294	Sunbreeze	6	Haryana, India	77.035,28.396,77.04,28.399	0	0
 r3739424	Sushant Lok I	6	Haryana, India	77.083,28.446,77.088,28.45	0	0
-r374562	Sumpango	9	Sacatepéquez, Guatemala	-90.778,14.607,-90.708,14.722	11	0
+r374562	Sumpango	9	Sacatepéquez, Guatemala	-90.778,14.607,-90.708,14.722	11	9
 r3762922	Surhera	6	Delhi, India	76.934,28.594,76.94,28.599	0	0
 r3764579	Sumqayit	8	Azərbaycan	49.482,40.535,49.78,40.725	15	0
 r3767114	Surya Plaza	6	Delhi, India	77.32,28.6,77.321,28.601	0	0
@@ -2365,7 +2365,7 @@ r417774	Susquehanna County	4	Pennsylvania, United States	-76.146,41.642,-75.462,
 r41846	Sutri	10	Lazio, Italia	12.182,42.177,12.296,42.269	14	7
 r4198913	Sukagawa	8	福島県, 日本	140.106,37.224,140.535,37.372	14	9
 r4203343	Sups	11	Адыгея, Россия	38.94,44.925,38.948,44.931	8	3
-r4206243	Suardi	10	Santa Fe, Argentina	-62.023,-30.617,-61.691,-30.432	10	0
+r4206243	Suardi	10	Santa Fe, Argentina	-62.023,-30.617,-61.691,-30.432	10	7
 r4225787	Sutcombe	10	England, United Kingdom	-4.378,50.852,-4.323,50.898	9	0
 r422730	Sülfeld	10	Schleswig-Holstein, Deutschland	10.162,53.782,10.271,53.855	11	7
 r42276	Suvereto	10	Toscana, Italia	10.627,42.999,10.796,43.114	13	6
@@ -2440,7 +2440,7 @@ r4493775	Sud Carangas Province	4	Oruro, Bolivia	-67.965,-19.097,-67.058,-18.588	
 r449893	Suckow	10	Mecklenburg-Vorpommern, Deutschland	11.914,53.271,12.024,53.347	10	5
 r449929	Sukow	10	Mecklenburg-Vorpommern, Deutschland	11.525,53.519,11.599,53.589	10	0
 r4499483	Sud Yungas Province	4	La Paz, Bolivia	-67.955,-16.742,-66.803,-14.921	10	9
-r4503752	Susques	10	Jujuy, Argentina	-66.84,-24.213,-66.182,-23.134	10	0
+r4503752	Susques	10	Jujuy, Argentina	-66.84,-24.213,-66.182,-23.134	10	6
 r4506396	Sud Cinti Province	4	Chuquisaca, Bolivia	-65.467,-21.508,-64.16,-20.514	10	8
 r4507878	Sucre	6	Chuquisaca, Bolivia	-65.581,-19.173,-65.007,-18.606	7	10
 r4511992	Suslonger	10	Марий Эл, Россия	48.235,56.297,48.275,56.323	10	6
@@ -2457,7 +2457,7 @@ r4559898	Sucha Struga	10	Woj Małopolskie, Polska	20.678,49.466,20.732,49.513	8	
 r45624	Suisio	10	Lombardia, Italia	9.485,45.647,9.527,45.667	11	7
 r45728	Sulzano	10	Lombardia, Italia	10.074,45.665,10.138,45.699	12	6
 r4576608	Suche	10	Woj Małopolskie, Polska	19.963,49.323,20.003,49.347	10	6
-r4583535	Suixi County	8	广东省, 中国	109.392,20.995,110.416,21.51	11	0
+r4583535	Suixi County	8	广东省, 中国	109.392,20.995,110.416,21.51	11	10
 r4586369	Surkhet	4	कर्णाली प्रदेश, नेपाल	80.981,28.337,82.04,28.979	12	0
 r45867	Sumirago	10	Lombardia, Italia	8.756,45.714,8.805,45.767	12	7
 r4589472	Sunsari	4	कोशी प्रदेश, नेपाल	86.904,26.403,87.354,26.879	13	0
@@ -2495,11 +2495,11 @@ r5572983	Sutton Mandeville	10	England, United Kingdom	-2.048,51.032,-2.006,51.07
 r5579632	Sumapaz	6	Bogotá, Distrito Capital, Colombia	-74.451,3.73,-74.109,4.307	12	7
 r558335	Sumpter	9	Michigan, United States	-83.542,42.086,-83.421,42.177	10	7
 r5587622	Suble	6	Woj Śląskie, Polska	18.949,50.113,18.972,50.123	8	0
-r5606408	Suaqui Grande	9	Sonora, México	-110.111,28.2,-109.627,28.563	9	0
+r5606408	Suaqui Grande	9	Sonora, México	-110.111,28.2,-109.627,28.563	9	6
 r5606409	Sultepec	4	Estado de México, México	-100.139,18.553,-99.845,18.89	11	0
 r5606410	Susticacán	4	Zacatecas, México	-103.305,22.563,-103.079,22.696	10	0
 r5606411	Susupuato	4	Michoacán, México	-100.484,19.029,-100.313,19.322	10	0
-r5606413	Súchil	9	Durango, México	-104.366,23.128,-103.785,23.701	10	0
+r5606413	Súchil	9	Durango, México	-104.366,23.128,-103.785,23.701	10	7
 r5615229	Sumberagung	6	Daerah Istimewa Yogyakarta, Indonesia	110.354,-7.92,110.379,-7.881	0	0
 r5615386	Sumberrahayu	10	Daerah Istimewa Yogyakarta, Indonesia	110.228,-7.815,110.26,-7.78	8	0
 r5615432	Sukoharjo	10	Daerah Istimewa Yogyakarta, Indonesia	110.414,-7.723,110.443,-7.684	8	0
@@ -2523,7 +2523,7 @@ r5623503	Südwest	6	Bayern, Deutschland	11.374,48.722,11.427,48.754	7	0
 r5633363	Suco	10	Córdoba, Argentina	-64.842,-33.443,-64.826,-33.433	8	4
 r5653820	Sucha	10	Woj Małopolskie, Polska	19.739,50.318,19.796,50.346	9	0
 r5654830	Sulisławice	10	Woj Małopolskie, Polska	19.82,50.368,19.851,50.394	8	0
-r5679065	Suning County	8	河北省, 中国	115.699,38.274,116.047,38.535	11	0
+r5679065	Suning County	8	河北省, 中国	115.699,38.274,116.047,38.535	11	9
 r5694692	Sudołek	10	Woj Małopolskie, Polska	20.284,50.26,20.311,50.279	8	0
 r5713779	Sudogda	9	Владимирская область, Россия	40.835,55.942,40.917,55.971	12	8
 r5714295	Subportela, Deocriste e Portela Susã	6	Viana do Castelo, Portugal	-8.747,41.663,-8.668,41.713	8	6
@@ -2595,7 +2595,7 @@ r6229279	Sulimierz	10	Woj Dolnoslaskie, Polska	17.135,51.507,17.193,51.517	8	0
 r6229280	Sułów	10	Woj Dolnoslaskie, Polska	17.098,51.471,17.188,51.509	12	6
 r6231443	Suliradzice	10	Woj Dolnoslaskie, Polska	17.471,51.451,17.529,51.482	8	0
 r62360	Südwestpfalz	4	Rheinland-Pfalz, Deutschland	7.32,49.033,7.918,49.377	13	0
-r62450	Suhl	9	Thüringen, Deutschland	10.552,50.561,10.843,50.689	16	0
+r62450	Suhl	9	Thüringen, Deutschland	10.552,50.561,10.843,50.689	16	9
 r6250866	Sushybaba	10	Волинська область, Україна	24.766,51.021,24.778,51.033	8	4
 r6282043	Summer Village of Lakeview	4	Alberta, Canada	-114.465,53.556,-114.452,53.563	8	0
 r6282044	Summer Village of Point Alison	4	Alberta, Canada	-114.493,53.548,-114.479,53.556	0	0
@@ -2823,7 +2823,7 @@ r7621809	Sunchang-gun	4	전북특별자치도, 대한민국	126.86,35.299,127.31
 r7625147	Sutru pagasts	6	Līvānu novads, Latvija	26.396,56.266,26.611,56.343	8	5
 r7631966	Sullivan	11	Ohio, United States	-82.272,40.992,-82.171,41.065	9	6
 r7666648	Surprise Valley No. 9	4	Saskatchewan, Canada	-104.831,48.999,-104.41,49.261	8	0
-r7680384	Suncheon-si	8	전남광주통합특별시, 대한민국	127.176,34.812,127.594,35.188	14	0
+r7680384	Suncheon-si	8	전남광주통합특별시, 대한민국	127.176,34.812,127.594,35.188	14	10
 r7699215	Suryapet	4	Telangana, India	79.361,16.631,80.073,17.529	11	0
 r7707204	Suchy Świerk	11	Woj Dolnoslaskie, Polska	15.739,50.832,15.75,50.837	0	0
 r7741670	Suoyu	9	山西省, 中国	112.033,37.932,112.164,38.012	7	0
@@ -2855,7 +2855,7 @@ r8041620	Supnje	10	Централна Србија, Србија	20.602,43.26,20
 r8049150	Süksün	6	Kayseri, Türkiye	35.163,38.735,35.292,38.807	0	0
 r8051361	Sumarice	10	Централна Србија, Србија	20.75,43.718,20.783,43.747	9	5
 r8075348	Sume	10	Централна Србија, Србија	20.179,43.596,20.253,43.628	8	6
-r8100757	Sultanhanı	9	Aksaray, Türkiye	33.47,38.073,33.746,38.352	12	0
+r8100757	Sultanhanı	9	Aksaray, Türkiye	33.47,38.073,33.746,38.352	12	8
 r8101138	Sutton with Howgrave	6	England, United Kingdom	-1.534,54.196,-1.493,54.214	6	0
 r8127737	Suji-gu	6	경기도, 대한민국	127.016,37.293,127.142,37.372	11	0
 r8129243	Summerhouse	11	England, United Kingdom	-1.707,54.553,-1.675,54.586	9	0
@@ -2918,8 +2918,8 @@ r8427809	Summer Village of Whispering Hills	4	Alberta, Canada	-113.564,54.755,-1
 r8427810	Summer Village of West Baptiste	4	Alberta, Canada	-113.569,54.743,-113.553,54.773	8	0
 r8427811	Summer Village of Sunset Beach	4	Alberta, Canada	-113.56,54.731,-113.531,54.752	8	0
 r8427812	Summer Village of South Baptiste	4	Alberta, Canada	-113.575,54.722,-113.547,54.733	8	0
-r8427879	Summer Village of Bondiss	10	Alberta, Canada	-112.713,54.595,-112.677,54.609	8	0
-r8427880	Summer Village of Mewatha Beach	10	Alberta, Canada	-112.753,54.602,-112.727,54.616	8	0
+r8427879	Summer Village of Bondiss	10	Alberta, Canada	-112.713,54.595,-112.677,54.609	8	4
+r8427880	Summer Village of Mewatha Beach	10	Alberta, Canada	-112.753,54.602,-112.727,54.616	8	3
 r8438248	Summer Village of Bonnyville Beach	4	Alberta, Canada	-110.877,54.224,-110.863,54.234	8	0
 r8467956	Suðurnesjabær	4	Suðurnes, Ísland	-22.754,63.946,-22.561,64.083	11	0
 r8473094	Suyang-dong	6	경상남도, 대한민국	128.631,34.864,128.679,34.904	7	0
@@ -2972,7 +2972,7 @@ r8921216	Suka Makmue	5	Aceh, Indonesia	96.272,4.138,96.367,4.222	9	0
 r8921227	Susoh	5	Aceh, Indonesia	96.78,3.697,96.855,3.759	9	0
 r8922291	Sultan Daulat	5	Aceh, Indonesia	97.813,2.701,98.104,3.01	8	0
 r8922298	Suro Makmur	5	Aceh, Indonesia	97.966,2.468,98.095,2.578	8	0
-r8922307	Subulussalam	8	Aceh, Indonesia	97.767,2.499,98.117,3.01	12	0
+r8922307	Subulussalam	8	Aceh, Indonesia	97.767,2.499,98.117,3.01	12	9
 r8930100	Sun River Terrace	10	Illinois, United States	-87.744,41.119,-87.725,41.133	10	5
 r8930366	Sukajaya	5	Aceh, Indonesia	95.257,5.772,95.377,5.901	7	0
 r8930367	Sukakarya	5	Aceh, Indonesia	95.11,5.807,95.34,6.077	8	0
@@ -3071,7 +3071,7 @@ r9677044	Sukhodol	9	Самарская область, Россия	51.181,53.88
 r9680041	Sukodono	5	Jawa Timur, Indonesia	112.625,-7.43,112.706,-7.367	10	0
 r9683134	Südmüritz	6	Mecklenburg-Vorpommern, Deutschland	12.613,53.309,12.781,53.419	9	0
 r9687061	Sukoharjo	4	Jawa Tengah, Indonesia	110.703,-7.825,110.96,-7.538	13	0
-r9687063	Surakarta	8	Jawa Tengah, Indonesia	110.769,-7.595,110.869,-7.523	15	0
+r9687063	Surakarta	8	Jawa Tengah, Indonesia	110.769,-7.595,110.869,-7.523	15	11
 r9691043	Sucuo Village	6	嘉義縣, 臺灣	120.289,23.548,120.303,23.565	0	0
 r9695286	Suidong Subdistrict	6	广东省, 中国	113.472,23.063,113.519,23.112	8	0
 r9715979	Suannan Village	6	嘉義縣, 臺灣	120.282,23.482,120.293,23.493	0	0
@@ -3098,15 +3098,15 @@ r9892713	Suqin Village	6	雲林縣, 臺灣	120.25,23.615,120.267,23.634	0	0
 r9938592	Sukhodol	10	Приморский край, Россия	132.313,43.144,132.369,43.172	9	4
 r9945865	sumberejo	6	Lampung, Indonesia	105.665,-5.229,105.714,-5.177	0	0
 r9997289	Sungai Menang	5	Sumatera Selatan, Indonesia	105.218,-4.164,105.961,-3.565	9	0
+r19380788	Sussex	9	New Brunswick / Nouveau-Brunswick, Canada	-65.542,45.688,-65.45,45.735	12	7
 r11349414	Subiaco	4	Western Australia, Australia	115.802,-31.965,115.842,-31.942	11	0
-r9375722	Sunnybrook	11	Alberta, Canada	-114.207,53.192,-114.197,53.196	0	3
 r1332166	Suharekë / Suva Reka	4	Rajoni i Prizrenit / Prizrenski okrug, Kosova / Kosovo	20.722,42.238,20.986,42.49	11	9
+r3964733	Sugar Camp	11	Wisconsin, United States	-89.427,45.729,-89.236,45.901	9	6
+r12033439	Sugar Creek	6	Wisconsin, United States	-88.662,42.669,-88.541,42.757	9	0
+r8400914	Sunset Point	4	Alberta, Canada	-114.357,53.682,-114.333,53.703	9	0
+r12006737	Sumner	10	Wisconsin, United States	-89.013,42.873,-88.895,42.935	8	0
+r11561823	Sumpter	6	Wisconsin, United States	-89.838,43.322,-89.717,43.424	8	0
 r8398450	Sundance Beach	4	Alberta, Canada	-114.124,53.074,-114.099,53.083	8	0
 r8400695	Sunrise Beach	4	Alberta, Canada	-114.064,53.774,-114.029,53.803	8	0
-r8400914	Sunset Point	4	Alberta, Canada	-114.357,53.682,-114.333,53.703	9	0
 r8427811	Sunset Beach	4	Alberta, Canada	-113.56,54.731,-113.531,54.752	8	0
-r11561823	Sumpter	6	Wisconsin, United States	-89.838,43.322,-89.717,43.424	8	0
-r11987915	Sumner	6	Wisconsin, United States	-91.287,44.51,-91.166,44.597	8	0
-r12033439	Sugar Creek	6	Wisconsin, United States	-88.662,42.669,-88.541,42.757	9	0
-r19380788	Sussex	9	New Brunswick / Nouveau-Brunswick, Canada	-65.542,45.688,-65.45,45.735	12	0
-r3964733	Sugar Camp	11	Wisconsin, United States	-89.427,45.729,-89.236,45.901	9	6
+r9375722	Sunnybrook	11	Alberta, Canada	-114.207,53.192,-114.197,53.196	0	3

@@ -721,7 +721,7 @@ r128896	Wellman	10	Iowa, United States	-91.845,41.459,-91.817,41.482	10	6
 r128897	West Chester	10	Iowa, United States	-91.822,41.336,-91.812,41.344	10	4
 r128907	Webb	10	Iowa, United States	-95.023,42.946,-95.003,42.953	10	4
 r128917	Wesley	10	Iowa, United States	-94.007,43.082,-93.985,43.096	10	5
-r12893850	Wemindji (Village)	9	Québec, Canada	-78.908,52.854,-78.516,52.996	10	0
+r12893850	Wemindji (Village)	9	Québec, Canada	-78.908,52.854,-78.516,52.996	10	6
 r12893851	Wemindji (Land)	6	Québec, Canada	-78.99,52.957,-78.516,53.087	11	0
 r128971	Wellsburg	10	Iowa, United States	-92.943,42.427,-92.915,42.441	10	5
 r1289789	Weisen	10	Brandenburg, Deutschland	11.749,53.012,11.813,53.065	10	5
@@ -785,7 +785,7 @@ r133638	Westernport	10	Maryland, United States	-79.055,39.478,-79.033,39.497	11	
 r1339015	Wetteren	9	Vlaanderen, België / Belgique / Belgien	3.821,50.951,3.923,51.028	12	8
 r13413171	Westerplatte	6	Woj Małopolskie, Polska	21,50.026,21.013,50.036	0	0
 r13452179	Weilheim	10	Baden-Württemberg, Deutschland	8.891,48.335,8.938,48.373	8	0
-r134558	West Bloomfield	9	Michigan, United States	-83.442,42.526,-83.321,42.618	14	0
+r134558	West Bloomfield	9	Michigan, United States	-83.442,42.526,-83.321,42.618	14	9
 r134605	Westland	9	Michigan, United States	-83.43,42.267,-83.309,42.355	13	9
 r13465996	Weitenau	10	Baden-Württemberg, Deutschland	7.741,47.663,7.783,47.7	8	0
 r13491003	Wessingen	10	Baden-Württemberg, Deutschland	8.92,48.321,8.965,48.345	8	0
@@ -1078,24 +1078,24 @@ r1675315	Wehrbleck	10	Niedersachsen, Deutschland	8.61,52.588,8.742,52.679	10	5
 r16777236	Welferode	10	Hessen, Deutschland	9.447,51.017,9.486,51.041	7	0
 r16787694	Wernswig	10	Hessen, Deutschland	9.347,50.97,9.39,51.007	8	0
 r167976	Weeze	10	Nordrhein-Westfalen, Deutschland	6.091,51.561,6.256,51.678	14	8
-r1682233	Weiach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.414,47.537,8.469,47.572	12	0
-r1682234	Weiningen (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.409,47.405,8.453,47.434	11	0
-r1682235	Weisslingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.746,47.41,8.805,47.455	11	0
-r1682236	Wettswil am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.455,47.323,8.486,47.35	11	0
-r1682237	Wetzikon (ZH)	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.764,47.296,8.844,47.349	13	0
+r1682233	Weiach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.414,47.537,8.469,47.572	12	6
+r1682234	Weiningen (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.409,47.405,8.453,47.434	11	7
+r1682235	Weisslingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.746,47.41,8.805,47.455	11	7
+r1682236	Wettswil am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.455,47.323,8.486,47.35	11	7
+r1682237	Wetzikon (ZH)	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.764,47.296,8.844,47.349	13	8
 r16825266	Westerode	10	Niedersachsen, Deutschland	10.198,51.504,10.232,51.534	8	5
 r16825278	Werxhausen	10	Niedersachsen, Deutschland	10.14,51.486,10.207,51.524	8	5
 r16826846	West Jefferson	10	Alabama, United States	-87.085,33.627,-87.035,33.681	10	5
-r1682719	Wengi	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.364,47.074,7.423,47.097	10	0
+r1682719	Wengi	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.364,47.074,7.423,47.097	10	5
 r1682929	Weggis	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.369,47.011,8.481,47.055	13	0
-r1682930	Werthenstein	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.065,47.007,8.15,47.058	11	0
+r1682930	Werthenstein	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.065,47.007,8.15,47.058	11	6
 r1683587	Welschenrohr-Gänsbrunnen	5	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.416,47.243,7.559,47.293	9	0
-r1683720	Wenslingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.891,47.423,7.925,47.462	10	0
-r1683963	Weesen	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.069,47.13,9.115,47.162	12	0
-r1684457	Wegenstetten	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.905,47.481,7.953,47.511	10	0
-r1684458	Wettingen	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.309,47.445,8.375,47.481	13	0
+r1683720	Wenslingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.891,47.423,7.925,47.462	10	5
+r1683963	Weesen	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.069,47.13,9.115,47.162	12	6
+r1684457	Wegenstetten	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.905,47.481,7.953,47.511	10	6
+r1684458	Wettingen	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.309,47.445,8.375,47.481	13	8
 r168448	Wesseling	9	Nordrhein-Westfalen, Deutschland	6.929,50.793,7.03,50.845	13	9
-r1684569	Weinfelden	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.07,47.549,9.146,47.588	13	0
+r1684569	Weinfelden	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.07,47.549,9.146,47.588	13	8
 r168545	Werdohl	9	Nordrhein-Westfalen, Deutschland	7.692,51.219,7.814,51.289	13	8
 r16862539	West Creek	6	Indiana, United States	-87.527,41.166,-87.429,41.348	9	0
 r16865180	Werenzhain	10	Brandenburg, Deutschland	13.491,51.639,13.57,51.671	8	0
@@ -1267,7 +1267,7 @@ r18506525	Webster	11	Minnesota, United States	-93.403,44.457,-93.282,44.544	9	0
 r1851089	Welton le Marsh	10	England, United Kingdom	0.161,53.182,0.241,53.214	9	0
 r185216	West Leake	10	England, United Kingdom	-1.242,52.824,-1.189,52.855	9	0
 r1852397	Well	11	England, United Kingdom	0.135,53.23,0.197,53.257	9	0
-r1852584	Westtown	9	Pennsylvania, United States	-75.611,39.911,-75.502,39.973	10	0
+r1852584	Westtown	9	Pennsylvania, United States	-75.611,39.911,-75.502,39.973	10	8
 r185356	West Hallam	10	England, United Kingdom	-1.375,52.956,-1.325,52.979	3	0
 r1855041	West Ashby	10	England, United Kingdom	-0.138,53.22,-0.08,53.263	8	0
 r18565990	Weishan	9	湖南省, 中国	111.199,27.527,111.323,27.672	8	0
@@ -1282,7 +1282,7 @@ r186596	West Linn	9	Oregon, United States	-122.678,45.338,-122.604,45.4	13	8
 r186724	Westfir	11	Oregon, United States	-122.526,43.756,-122.489,43.761	10	4
 r186751	Weston	10	Oregon, United States	-118.431,45.807,-118.42,45.825	10	5
 r18695432	Wenecja	10	Woj Kujawsko-Pomorskie, Polska	17.716,52.786,17.798,52.819	11	0
-r1870542	Welton CP	10	England, United Kingdom	-0.542,53.291,-0.424,53.33	11	0
+r1870542	Welton CP	10	England, United Kingdom	-0.542,53.291,-0.424,53.33	11	7
 r187163	West Leechburg	10	Pennsylvania, United States	-79.628,40.623,-79.608,40.645	10	6
 r187254	West Brownsville	10	Pennsylvania, United States	-79.911,40.022,-79.876,40.043	10	5
 r187300	West Mayfield	10	Pennsylvania, United States	-80.347,40.772,-80.331,40.789	9	6
@@ -1448,7 +1448,7 @@ r20358058	West Chatsworth	11	California, United States	-118.668,34.209,-118.648,
 r20386002	West Lincoln	6	Iowa, United States	-92.801,43.213,-92.692,43.263	8	0
 r20392234	Wenzhuangcun	10	河北省, 中国	118.096,40.095,118.126,40.126	0	0
 r20435054	Weixinghu	9	重庆市, 中国	105.836,29.185,105.939,29.305	7	0
-r2044129	Weißandt-Gölzau	10	Sachsen-Anhalt, Deutschland	12.02,51.661,12.108,51.685	10	0
+r2044129	Weißandt-Gölzau	10	Sachsen-Anhalt, Deutschland	12.02,51.661,12.108,51.685	10	6
 r20447916	Werdi Bhuwana	10	Bali, Indonesia	115.164,-8.537,115.188,-8.488	8	0
 r2047658	Wentworth	10	New Hampshire, United States	-72.027,43.804,-71.826,43.919	10	5
 r2049373	Wentworth's Location	11	New Hampshire, United States	-71.218,44.825,-71.043,44.863	10	2
@@ -1599,7 +1599,7 @@ r2400553	Werther	10	Thüringen, Deutschland	10.595,51.443,10.786,51.551	10	6
 r240088	Welch	9	West Virginia, United States	-81.626,37.4,-81.537,37.492	14	6
 r240104	Weston	9	West Virginia, United States	-80.493,39.026,-80.452,39.056	13	7
 r2401677	Westmeadows	6	Victoria, Australia	144.866,-37.69,144.92,-37.662	10	0
-r2402040	Weixin County	8	云南省, 中国	104.7,27.714,105.313,28.103	11	0
+r2402040	Weixin County	8	云南省, 中国	104.7,27.714,105.313,28.103	11	9
 r2403988	Wethau	10	Sachsen-Anhalt, Deutschland	11.833,51.122,11.914,51.147	10	5
 r2404181	Wethautal	6	Sachsen-Anhalt, Deutschland	11.7,51.026,12.028,51.188	9	0
 r2404218	Wetterzeube	10	Sachsen-Anhalt, Deutschland	11.968,50.968,12.101,51.033	11	6
@@ -1680,7 +1680,7 @@ r271171	Westervoort	9	Gelderland, Nederland	5.949,51.939,6.003,51.981	13	8
 r2712030	Wereszcze Duże	10	Woj Lubelskie, Polska	23.323,51.122,23.363,51.151	8	5
 r2712031	Wereszcze Małe	10	Woj Lubelskie, Polska	23.314,51.116,23.339,51.131	7	0
 r2712196	Wezep	9	Gelderland, Nederland	5.945,52.423,6.031,52.486	12	8
-r2713306	Wenum Wiesel	10	Gelderland, Nederland	5.861,52.227,5.992,52.286	11	0
+r2713306	Wenum Wiesel	10	Gelderland, Nederland	5.861,52.227,5.992,52.286	11	6
 r2716608	Westendorp	10	Gelderland, Nederland	6.385,51.93,6.449,51.973	10	6
 r2716741	Wernhout	10	Noord-Brabant, Nederland	4.593,51.422,4.674,51.464	10	6
 r2717532	West Huntspill	6	England, United Kingdom	-3.023,51.188,-2.972,51.227	8	0
@@ -1691,29 +1691,29 @@ r2721980	Werbellin	10	Brandenburg, Deutschland	13.679,52.873,13.718,52.906	9	0
 r2722402	Weare	10	England, United Kingdom	-2.865,51.247,-2.813,51.288	10	0
 r2722641	Well	10	Limburg, Nederland	6.038,51.542,6.161,51.593	11	6
 r2722642	Wellerlooi	10	Limburg, Nederland	6.115,51.503,6.213,51.56	10	6
-r2723225	Wenshan City	8	云南省, 中国	103.718,23.092,104.428,23.716	12	0
+r2723225	Wenshan City	8	云南省, 中国	103.718,23.092,104.428,23.716	12	11
 r2725406	Westerbeek	10	Noord-Brabant, Nederland	5.823,51.563,5.898,51.595	9	5
 r2726783	Westerland	10	Noord-Holland, Nederland	4.874,52.884,4.954,52.904	12	5
-r2727740	Weishan Yi and Hui Autonomous County	8	云南省, 中国	99.926,24.944,100.424,25.54	12	0
+r2727740	Weishan Yi and Hui Autonomous County	8	云南省, 中国	99.926,24.944,100.424,25.54	12	9
 r2728493	Weurt	10	Gelderland, Nederland	5.78,51.841,5.826,51.873	10	6
-r2729694	Weixi Lisu Autonomous County	8	云南省, 中国	98.878,26.911,99.544,27.676	11	0
+r2729694	Weixi Lisu Autonomous County	8	云南省, 中国	98.878,26.911,99.544,27.676	11	9
 r2739508	West Chester	6	Ohio, United States	-84.485,39.296,-84.346,39.375	13	0
-r2751054	Wenquan County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.882,44.673,81.757,45.307	11	0
+r2751054	Wenquan County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.882,44.673,81.757,45.307	11	9
 r2753027	West Ujimqin Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	116.305,43.963,119.367,45.378	11	9
 r275851	Weyer	10	Grand Est, France	7.129,48.842,7.197,48.879	11	5
 r2763648	Webster	9	New York, United States	-77.537,43.196,-77.375,43.276	12	9
-r2777424	Weng'an	8	贵州省, 中国	107.134,26.894,107.707,27.485	10	0
+r2777424	Weng'an	8	贵州省, 中国	107.134,26.894,107.707,27.485	10	10
 r2778452	Weißbach	10	Thüringen, Deutschland	11.775,50.798,11.825,50.822	10	4
 r2778453	Weißenborn	10	Thüringen, Deutschland	11.831,50.905,11.914,50.942	10	0
 r2779191	Weißendorf	10	Thüringen, Deutschland	11.98,50.664,12.013,50.687	10	4
-r2780072	Weining Yi Hui and Miao Autonomous County	8	贵州省, 中国	103.6,26.511,104.762,27.447	11	0
+r2780072	Weining Yi Hui and Miao Autonomous County	8	贵州省, 中国	103.6,26.511,104.762,27.447	11	10
 r2781623	Weilen unter den Rinnen	10	Baden-Württemberg, Deutschland	8.756,48.179,8.792,48.197	10	5
 r2782603	Westerheim	10	Baden-Württemberg, Deutschland	9.58,48.489,9.663,48.541	12	6
 r2784621	Wenchang City	8	海南省, 中国	110.464,19.352,111.284,20.166	13	11
 r2787781	Wehr	9	Baden-Württemberg, Deutschland	7.871,47.577,7.954,47.678	13	0
 r2787969	Weil am Rhein	9	Baden-Württemberg, Deutschland	7.567,47.577,7.65,47.634	15	8
 r2788339	Westerstetten	10	Baden-Württemberg, Deutschland	9.913,48.493,9.979,48.538	11	6
-r2789479	Weiyuan County	8	四川省, 中国	104.264,29.363,104.873,29.799	11	0
+r2789479	Weiyuan County	8	四川省, 中国	104.264,29.363,104.873,29.799	11	10
 r2789609	Weidenstetten	10	Baden-Württemberg, Deutschland	9.944,48.532,10.023,48.591	11	0
 r2790380	West District	6	嘉義市, 臺灣	120.389,23.44,120.452,23.51	12	10
 r2792766	Wernau (Neckar)	9	Baden-Württemberg, Deutschland	9.389,48.667,9.451,48.709	12	8
@@ -1775,8 +1775,8 @@ r2980130	Weiding (VGem)	6	Bayern, Deutschland	12.7,49.224,12.811,49.352	7	0
 r2984708	Weihenzell (VGem)	6	Bayern, Deutschland	10.536,49.322,10.717,49.449	7	0
 r2986294	Weiherhammer (VGem)	6	Bayern, Deutschland	11.898,49.569,12.126,49.68	7	0
 r2986648	Weidenberg (VGem)	6	Bayern, Deutschland	11.618,49.86,11.839,49.99	8	0
-r2989030	Weichang Manchu and Mongol Autonomous County	8	河北省, 中国	116.687,41.591,118.333,42.618	12	0
-r2989326	Wen'an County	8	河北省, 中国	116.196,38.739,116.753,39.058	11	0
+r2989030	Weichang Manchu and Mongol Autonomous County	8	河北省, 中国	116.687,41.591,118.333,42.618	12	9
+r2989326	Wen'an County	8	河北省, 中国	116.196,38.739,116.753,39.058	11	9
 r2990926	West Wittering	10	England, United Kingdom	-0.936,50.765,-0.848,50.802	13	0
 r2990942	West Itchenor	10	England, United Kingdom	-0.896,50.789,-0.851,50.811	11	0
 r2994263	West Thorney	10	England, United Kingdom	-0.947,50.788,-0.901,50.832	9	0
@@ -1792,7 +1792,7 @@ r3001077	West End	10	England, United Kingdom	-0.7,51.314,-0.614,51.361	10	0
 r3007411	West Horsley	10	England, United Kingdom	-0.473,51.235,-0.434,51.289	11	0
 r3007579	West Clandon	10	England, United Kingdom	-0.535,51.237,-0.483,51.285	10	0
 r3008186	Weiler	10	Baden-Württemberg, Deutschland	8.812,49.194,8.894,49.229	9	0
-r3028621	Weinan City	8	陕西省, 中国	108.962,34.211,110.61,35.869	13	0
+r3028621	Weinan City	8	陕西省, 中国	108.962,34.211,110.61,35.869	13	13
 r3048918	Weibin District	8	陕西省, 中国	106.896,34.121,107.322,34.478	10	11
 r3049103	West Pikeland	10	Pennsylvania, United States	-75.664,40.056,-75.581,40.121	9	7
 r3049118	West Goshen	10	Pennsylvania, United States	-75.641,39.935,-75.548,40.013	12	8
@@ -1844,7 +1844,7 @@ r3177983	West Hanningfield	10	England, United Kingdom	0.456,51.661,0.529,51.692	
 r318733	Werneck	10	Bayern, Deutschland	10.001,49.929,10.148,50.044	13	8
 r318852	Western Province	3	Zambia	21.999,-17.637,25.586,-13.713	12	12
 r319351	Westmoreland	3	Jamaica	-78.369,18.063,-77.876,18.358	12	0
-r3203990	Wengyuan County	8	广东省, 中国	113.655,24.122,114.309,24.657	11	0
+r3203990	Wengyuan County	8	广东省, 中国	113.655,24.122,114.309,24.657	11	9
 r3208274	Wenshan Village	6	高雄市, 臺灣	120.354,22.638,120.365,22.648	0	0
 r3208275	Wende Village	6	高雄市, 臺灣	120.346,22.64,120.355,22.648	7	0
 r3208276	Wenfu Village	6	高雄市, 臺灣	120.345,22.633,120.353,22.638	8	0
@@ -1852,11 +1852,11 @@ r3208277	Wenying Village	6	高雄市, 臺灣	120.354,22.636,120.363,22.639	0	0
 r3208278	Wenhua Village	6	高雄市, 臺灣	120.35,22.631,120.362,22.637	0	0
 r3208279	Wenheng Village	6	高雄市, 臺灣	120.346,22.637,120.356,22.642	7	0
 r3221014	Weicheng District	8	陕西省, 中国	108.668,34.33,108.958,34.489	11	0
-r3224223	Wenxi County	8	山西省, 中国	110.992,35.167,111.62,35.572	11	0
+r3224223	Wenxi County	8	山西省, 中国	110.992,35.167,111.62,35.572	11	9
 r3226095	Weiyang District	8	陕西省, 中国	108.785,34.247,109.04,34.441	12	0
 r3237006	Weibin District	8	河南省, 中国	113.775,35.224,113.888,35.325	10	10
-r3237007	Weihui City	8	河南省, 中国	113.861,35.328,114.323,35.705	11	0
-r3237560	Wen County	8	河南省, 中国	112.851,34.834,113.217,35.049	11	0
+r3237007	Weihui City	8	河南省, 中国	113.861,35.328,114.323,35.705	11	10
+r3237560	Wen County	8	河南省, 中国	112.851,34.834,113.217,35.049	11	10
 r3242455	Western Area	3	Sierra Leone	-13.299,8.093,-12.914,8.5	12	0
 r3242456	Western Area Urban	4	Western Area, Sierra Leone	-13.299,8.374,-13.175,8.5	10	0
 r324303	Weilburg	10	Hessen, Deutschland	8.171,50.451,8.374,50.516	14	8
@@ -1867,19 +1867,19 @@ r3245672	West Mersea	9	England, United Kingdom	0.894,51.766,0.956,51.81	12	7
 r324756	Wentorf bei Hamburg	10	Schleswig-Holstein, Deutschland	10.235,53.479,10.288,53.509	12	8
 r3254121	West Bergholt	10	England, United Kingdom	0.813,51.897,0.872,51.938	10	7
 r3259444	Weidong District	8	河南省, 中国	113.279,33.713,113.467,33.829	9	0
-r3263822	Wenshui County	8	山西省, 中国	111.505,37.268,112.316,37.585	11	0
+r3263822	Wenshui County	8	山西省, 中国	111.505,37.268,112.316,37.585	11	10
 r3271578	Weisbach	10	Thüringen, Deutschland	11.572,50.541,11.619,50.577	8	0
 r3271812	Węgrzce	10	Woj Małopolskie, Polska	19.963,50.105,19.996,50.132	11	6
 r3283787	Weststadt	6	Baden-Württemberg, Deutschland	8.67,49.394,8.699,49.407	0	0
 r3283882	Weidu District	8	河南省, 中国	113.735,33.985,113.882,34.098	11	0
-r3286956	Weishan County	8	山东省, 中国	116.572,34.431,117.406,35.333	11	0
-r3286957	Wenshang County	8	山东省, 中国	116.296,35.511,116.688,35.941	11	0
-r3289341	Wenzhou	8	浙江省, 中国	119.62,27.143,121.254,28.615	16	0
-r3289421	Wencheng County	8	浙江省, 中国	119.774,27.566,120.252,27.99	12	0
-r3290705	Wei County	8	河北省, 中国	115.196,36.852,115.572,37.297	10	0
+r3286956	Weishan County	8	山东省, 中国	116.572,34.431,117.406,35.333	11	10
+r3286957	Wenshang County	8	山东省, 中国	116.296,35.511,116.688,35.941	11	10
+r3289341	Wenzhou	8	浙江省, 中国	119.62,27.143,121.254,28.615	16	13
+r3289421	Wencheng County	8	浙江省, 中国	119.774,27.566,120.252,27.99	12	9
+r3290705	Wei County	8	河北省, 中国	115.196,36.852,115.572,37.297	10	10
 r3296366	Weidesheim	10	Nordrhein-Westfalen, Deutschland	6.83,50.648,6.866,50.667	8	5
 r3298995	Wethersfield	10	England, United Kingdom	0.477,51.917,0.558,51.973	11	6
-r3307448	Weihai	8	山东省, 中国	121.168,36.714,122.706,37.573	15	0
+r3307448	Weihai	8	山东省, 中国	121.168,36.714,122.706,37.573	15	12
 r3313982	Wesoła	10	Woj Małopolskie, Polska	20.034,50.22,20.061,50.23	8	4
 r3314556	Wężerów	10	Woj Małopolskie, Polska	20.044,50.265,20.084,50.298	8	5
 r3314803	Wesseling-Mitte	6	Nordrhein-Westfalen, Deutschland	6.964,50.807,7.021,50.844	0	0
@@ -1917,9 +1917,9 @@ r3462097	Wenbei Village	6	高雄市, 臺灣	120.24,22.857,120.258,22.872	0	0
 r3462098	Wennan Village	6	高雄市, 臺灣	120.241,22.84,120.26,22.858	0	0
 r3464461	Weixin Village	6	高雄市, 臺灣	120.231,22.795,120.263,22.821	7	0
 r3465823	Wen'an Village	6	高雄市, 臺灣	120.231,22.79,120.244,22.798	0	0
-r3468564	Weifang	8	山东省, 中国	118.17,35.716,120.01,37.317	14	0
+r3468564	Weifang	8	山东省, 中国	118.17,35.716,120.01,37.317	14	13
 r3468768	Weicheng District	8	山东省, 中国	118.939,36.584,119.118,36.807	10	0
-r3478385	Wenling	8	浙江省, 中国	121.166,28.145,122.17,28.533	13	0
+r3478385	Wenling	8	浙江省, 中国	121.166,28.145,122.17,28.533	13	11
 r3479500	Weerde	10	Vlaanderen, België / Belgique / Belgien	4.459,50.961,4.494,50.989	10	0
 r34876	Weinitzen	11	Steiermark, Österreich	15.438,47.12,15.535,47.167	10	4
 r34903	Werndorf	10	Steiermark, Österreich	15.461,46.908,15.506,46.939	10	6
@@ -2186,7 +2186,7 @@ r4552258	Weilheim	10	Baden-Württemberg, Deutschland	9.018,48.461,9.064,48.505	9
 r4556102	Wenhua Village	10	新竹縣, 臺灣	121.008,24.829,121.019,24.834	0	7
 r4559457	Wehrden	6	Saarland, Deutschland	6.797,49.232,6.849,49.258	9	0
 r4565357	Weisenau	6	Rheinland-Pfalz, Deutschland	8.28,49.967,8.327,49.989	11	0
-r4568279	Weishi County	8	河南省, 中国	113.889,34.195,114.437,34.619	11	0
+r4568279	Weishi County	8	河南省, 中国	113.889,34.195,114.437,34.619	11	10
 r4570248	Weisbach	10	Baden-Württemberg, Deutschland	9.083,49.421,9.127,49.456	8	0
 r4579337	Westleigh	10	England, United Kingdom	-4.203,51.014,-4.135,51.045	9	0
 r4580370	Wem Rural	6	England, United Kingdom	-2.804,52.826,-2.658,52.924	7	0
@@ -2271,7 +2271,7 @@ r5552512	West Knoyle	10	England, United Kingdom	-2.235,51.076,-2.184,51.111	9	0
 r5552633	West Tisbury	6	England, United Kingdom	-2.17,51.045,-2.08,51.077	8	0
 r5574709	West Lavington	10	England, United Kingdom	-2.042,51.232,-1.951,51.304	10	0
 r5578494	Werthhoven	10	Nordrhein-Westfalen, Deutschland	7.121,50.6,7.152,50.62	9	0
-r5581950	Wedza	9	Mashonaland East, Zimbabwe	31.197,-19.126,31.985,-18.41	10	0
+r5581950	Wedza	9	Mashonaland East, Zimbabwe	31.197,-19.126,31.985,-18.41	10	9
 r5609270	West Moors	10	England, United Kingdom	-1.905,50.81,-1.857,50.846	10	0
 r5609329	West Parley	10	England, United Kingdom	-1.896,50.763,-1.864,50.796	9	0
 r5615380	Wedomartani	10	Daerah Istimewa Yogyakarta, Indonesia	110.409,-7.756,110.447,-7.707	9	0
@@ -2285,7 +2285,7 @@ r5657870	Wenquan	9	江西省, 中国	115.845,29.377,116.021,29.521	8	0
 r5658579	Wensheng District	8	辽宁省, 中国	123.203,41.158,123.496,41.375	10	0
 r5669544	West Stafford	10	England, United Kingdom	-2.416,50.693,-2.375,50.713	9	0
 r5669552	West Knighton	10	England, United Kingdom	-2.4,50.679,-2.354,50.714	9	0
-r5674432	Wei County	8	河北省, 中国	114.735,36.048,115.119,36.438	11	0
+r5674432	Wei County	8	河北省, 中国	114.735,36.048,115.119,36.438	11	11
 r5683660	Webenheim	10	Saarland, Deutschland	7.262,49.204,7.312,49.264	9	0
 r569416	Weiten-Gesäß	10	Hessen, Deutschland	9.004,49.683,9.086,49.719	9	0
 r571659	Welton	10	England, United Kingdom	-0.562,53.692,-0.497,53.762	10	0
@@ -2395,7 +2395,7 @@ r62390	Weißenburg-Gunzenhausen	4	Bayern, Deutschland	10.629,48.858,11.201,49.20
 r6245079	Wesoła	10	Woj Świętokrzyskie, Polska	20.297,50.842,20.333,50.863	7	4
 r62493	Weimar	9	Thüringen, Deutschland	11.235,50.917,11.402,51.037	17	9
 r62519	Wetteraukreis	4	Hessen, Deutschland	8.514,50.162,9.29,50.5	14	0
-r62554	Weiden in der Oberpfalz	9	Bayern, Deutschland	11.989,49.614,12.266,49.714	15	0
+r62554	Weiden in der Oberpfalz	9	Bayern, Deutschland	11.989,49.614,12.266,49.714	15	9
 r6257772	Weddin Shire Council	4	New South Wales, Australia	147.507,-34.143,148.516,-33.614	9	0
 r62586	Werra-Meißner-Kreis	4	Hessen, Deutschland	9.624,50.992,10.236,51.421	13	0
 r6300378	Weston Beggard	11	England, United Kingdom	-2.63,52.064,-2.592,52.086	8	0
@@ -2403,7 +2403,7 @@ r6300496	Wellington Heath	10	England, United Kingdom	-2.452,52.054,-2.409,52.076
 r6312404	West	3	Cameroun	9.832,4.807,11.315,6.264	13	0
 r6313361	Weobley	10	England, United Kingdom	-2.925,52.127,-2.854,52.194	12	0
 r6315811	Wetlina	10	Woj Podkarpackie, Polska	22.44,49.086,22.553,49.185	12	4
-r63175	Wels	9	Oberösterreich, Österreich	13.964,48.126,14.091,48.211	15	0
+r63175	Wels	9	Oberösterreich, Österreich	13.964,48.126,14.091,48.211	15	9
 r6317855	Wellington	10	England, United Kingdom	-2.769,52.117,-2.705,52.162	10	0
 r6318099	Westhide	11	England, United Kingdom	-2.63,52.082,-2.579,52.102	8	0
 r63251	Weißkirchen an der Traun	10	Oberösterreich, Österreich	14.088,48.124,14.171,48.188	11	6
@@ -2435,7 +2435,7 @@ r6582393	Weekley	10	England, United Kingdom	-0.731,52.412,-0.665,52.434	9	0
 r6584731	West	10	Texas, United States	-97.107,31.786,-97.077,31.824	13	6
 r6586533	Webberville	10	Texas, United States	-97.519,30.213,-97.481,30.245	10	5
 r6595955	Wellington	9	Texas, United States	-100.225,34.841,-100.204,34.864	12	6
-r659819	Weingarten (Baden)	10	Baden-Württemberg, Deutschland	8.486,49.028,8.595,49.087	12	0
+r659819	Weingarten (Baden)	10	Baden-Württemberg, Deutschland	8.486,49.028,8.595,49.087	12	8
 r6599726	Webb Beach	11	South Australia, Australia	138.239,-34.453,138.264,-34.442	8	3
 r660038	Wernstein am Inn	6	Oberösterreich, Österreich	13.443,48.479,13.516,48.531	11	0
 r6603695	Wells	10	Texas, United States	-94.959,31.481,-94.934,31.506	10	5
@@ -2445,7 +2445,7 @@ r6625416	Wężowiec	10	Woj Mazowieckie, Polska	20.653,51.666,20.694,51.685	7	0
 r6628505	Węszelówka	10	Woj Mazowieckie, Polska	21.103,51.884,21.131,51.895	7	0
 r6631088	Weil	10	Baden-Württemberg, Deutschland	8.697,47.809,8.731,47.828	7	0
 r6638190	Weetulta	6	South Australia, Australia	137.542,-34.276,137.709,-34.187	7	0
-r6656719	Wehr	10	Rheinland-Pfalz, Deutschland	6.375,49.582,6.391,49.598	8	0
+r6656719	Wehr	10	Rheinland-Pfalz, Deutschland	6.375,49.582,6.391,49.598	8	4
 r6656865	Weseram	10	Brandenburg, Deutschland	12.63,52.445,12.708,52.48	8	0
 r6662545	Western River	6	South Australia, Australia	136.848,-35.76,137.033,-35.672	7	0
 r6671043	Welham	10	England, United Kingdom	-0.906,52.513,-0.856,52.543	8	0
@@ -2663,7 +2663,7 @@ r8555792	West Pike Run	6	Pennsylvania, United States	-80.043,40.039,-79.932,40.1
 r8556621	Werdau, Stadt	6	Sachsen, Deutschland	12.342,50.715,12.413,50.748	0	0
 r85845	Westhouse	10	Grand Est, France	7.547,48.388,7.606,48.429	11	6
 r8604526	Westwick	11	England, United Kingdom	-1.908,54.524,-1.858,54.553	8	0
-r86263	Werder/Spree	10	Brandenburg, Deutschland	14.006,52.109,14.054,52.134	8	0
+r86263	Werder/Spree	10	Brandenburg, Deutschland	14.006,52.109,14.054,52.134	8	4
 r8651898	Welshtown	10	Nova Scotia, Canada	-65.516,43.761,-65.343,43.911	0	0
 r8670975	West Salem	6	Pennsylvania, United States	-80.519,41.361,-80.38,41.444	9	0
 r8681664	Wesaput	5	Papua Pegunungan, Indonesia	138.949,-4.113,138.989,-4.077	0	0
@@ -2939,28 +2939,28 @@ r9954173	Wenhuajie Subdistrict	6	河南省, 中国	113.865,35.281,113.884,35.3	7
 r9957940	Weibei Subdistrict	6	河南省, 中国	113.856,35.313,113.868,35.331	7	0
 r9974914	Wenli	6	河南省, 中国	112.464,34.699,112.512,34.741	8	0
 r9994926	Wenfeng Subdistrict	6	河南省, 中国	112.822,32.649,112.879,32.721	7	0
-r4230612	Wetaskiwin	8	Alberta, Canada	-113.426,52.943,-113.33,52.996	13	0
+r4230612	Wetaskiwin	8	Alberta, Canada	-113.426,52.943,-113.33,52.996	13	8
+r6605861	Westlock	9	Alberta, Canada	-113.888,54.145,-113.801,54.167	12	7
+r3351438	Wellington	4	Victoria, Australia	146.311,-38.791,147.723,-37.12	11	0
 r9106092	West Torrens	4	South Australia, Australia	138.501,-34.976,138.583,-34.909	11	0
 r3337650	Weston Creek	9	Australian Capital Territory, Australia	149.022,-35.367,149.083,-35.3	10	8
-r17606073	Westerose	6	Alberta, Canada	-114.026,52.939,-113.954,52.97	0	3
+r3309567	West St. Paul	4	Manitoba, Canada	-97.184,49.96,-97.032,50.064	10	0
+r3345520	West Wimmera	4	Victoria, Australia	140.962,-37.45,141.838,-35.749	10	0
+r9201880	West Sweden	11	Wisconsin, United States	-92.529,45.64,-92.407,45.729	9	0
+r4014904	Westport	10	Wisconsin, United States	-89.482,43.107,-89.362,43.207	9	7
+r8366188	Westboro	10	Wisconsin, United States	-90.679,45.29,-90.248,45.381	9	5
+r9194745	Webb Lake	10	Wisconsin, United States	-92.175,45.984,-92.05,46.071	9	5
+r11688868	West Arthur	4	Western Australia, Australia	116.266,-33.701,117.106,-33.181	9	0
 r14487609	West Interlake	4	Manitoba, Canada	-98.806,50.772,-97.878,51.244	9	0
 r14503621	WestLake – Gladstone	4	Manitoba, Canada	-99.124,50.063,-98.52,50.506	9	0
-r3309567	West St. Paul	4	Manitoba, Canada	-97.184,49.96,-97.032,50.064	10	0
-r11688868	West Arthur	4	Western Australia, Australia	116.266,-33.701,117.106,-33.181	9	0
-r3345520	West Wimmera	4	Victoria, Australia	140.962,-37.45,141.838,-35.749	10	0
-r3351438	Wellington	4	Victoria, Australia	146.311,-38.791,147.723,-37.12	11	0
-r8400953	West Cove	4	Alberta, Canada	-114.518,53.694,-114.48,53.706	8	0
-r8427810	West Baptiste	4	Alberta, Canada	-113.569,54.743,-113.553,54.773	8	0
+r9175360	Weirgor	10	Wisconsin, United States	-91.298,45.639,-91.174,45.726	8	5
 r11947573	Westford	6	Wisconsin, United States	-90.311,43.467,-90.192,43.555	8	0
 r12022679	Wellington	6	Wisconsin, United States	-90.552,43.726,-90.433,43.813	8	0
 r12041397	Wells	6	Wisconsin, United States	-90.791,43.813,-90.67,43.899	8	0
-r4014904	Westport	10	Wisconsin, United States	-89.482,43.107,-89.362,43.207	9	7
-r6605861	Westlock	9	Alberta, Canada	-113.888,54.145,-113.801,54.167	12	0
 r6627941	Wescott	6	Wisconsin, United States	-88.642,44.767,-88.488,44.857	8	0
-r8366188	Westboro	10	Wisconsin, United States	-90.679,45.29,-90.248,45.381	9	5
-r9175360	Weirgor	10	Wisconsin, United States	-91.298,45.639,-91.174,45.726	8	5
 r9194730	West Marshland	6	Wisconsin, United States	-92.766,45.815,-92.527,45.936	8	0
-r9194745	Webb Lake	10	Wisconsin, United States	-92.175,45.984,-92.05,46.071	9	5
-r9201880	West Sweden	11	Wisconsin, United States	-92.529,45.64,-92.407,45.729	9	0
 r9233809	West Point	6	Wisconsin, United States	-89.727,43.293,-89.581,43.381	8	0
 r9696249	West Kewaunee	6	Wisconsin, United States	-87.644,44.414,-87.5,44.502	8	0
+r8400953	West Cove	4	Alberta, Canada	-114.518,53.694,-114.48,53.706	8	0
+r8427810	West Baptiste	4	Alberta, Canada	-113.569,54.743,-113.553,54.773	8	0
+r17606073	Westerose	6	Alberta, Canada	-114.026,52.939,-113.954,52.97	0	3

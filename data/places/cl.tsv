@@ -255,7 +255,7 @@ r135060	Clarkston	10	Michigan, United States	-83.429,42.725,-83.413,42.742	13	5
 r135080	Clare	9	Michigan, United States	-84.788,43.804,-84.732,43.847	12	6
 r135104	Clayton	10	Michigan, United States	-84.246,41.855,-84.228,41.872	10	4
 r135182	Clio	10	Michigan, United States	-83.752,43.166,-83.725,43.185	11	6
-r1353121	Clervaux	9	Canton Clervaux, Lëtzebuerg	5.957,49.999,6.138,50.137	14	0
+r1353121	Clervaux	9	Canton Clervaux, Lëtzebuerg	5.957,49.999,6.138,50.137	14	6
 r1354847	Clare Municipal District	4	Nova Scotia, Canada	-66.223,43.997,-65.717,44.447	11	0
 r13555486	Clinton	6	New York, United States	-74.027,44.886,-73.805,45.003	9	5
 r13559380	Clayton	10	New York, United States	-76.202,44.087,-75.99,44.316	11	7
@@ -412,7 +412,7 @@ r167966	Cleves	9	Nordrhein-Westfalen, Deutschland	6.037,51.732,6.245,51.865	15	8
 r16802091	Clover	6	Minnesota, United States	-92.679,45.983,-92.553,46.07	8	0
 r168183	Clonas-sur-Varèze	10	Auvergne-Rhône-Alpes, France	4.765,45.403,4.816,45.431	10	6
 r1682410	Clavaleyres	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.083,46.892,7.104,46.904	11	3
-r1684909	Clarmont	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.443,46.54,6.456,46.559	10	0
+r1684909	Clarmont	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.443,46.54,6.456,46.559	10	4
 r1685583	Clos du Doubs	5	Jura, Schweiz / Suisse / Svizzera / Svizra	7.034,47.313,7.213,47.385	11	0
 r16890867	Cleveland	10	Alabama, United States	-86.597,33.964,-86.541,34.028	11	6
 r169269	Clay Center	9	Nebraska, United States	-98.061,40.515,-98.047,40.537	10	5
@@ -894,7 +894,7 @@ r416639	Clinton County	4	Pennsylvania, United States	-78.093,40.963,-77.144,41.4
 r416663	Clearfield County	4	Pennsylvania, United States	-78.807,40.723,-78.038,41.254	13	9
 r416697	Clarion County	4	Pennsylvania, United States	-79.701,40.968,-79.207,41.436	12	9
 r4167165	Clagharnagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.777,54.659,-7.734,54.678	0	0
-r4167408	Clucellas	10	Santa Fe, Argentina	-61.812,-31.487,-61.634,-31.388	9	0
+r4167408	Clucellas	10	Santa Fe, Argentina	-61.812,-31.487,-61.634,-31.388	9	6
 r4171491	Clonkeen	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.403,54.765,-6.364,54.782	0	0
 r4171846	Clare	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.338,54.804,-6.319,54.814	0	0
 r4193561	Clonboy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.366,54.739,-6.34,54.757	0	0
@@ -1313,16 +1313,16 @@ r975369	Clayton County	4	Georgia, United States	-84.459,33.352,-84.244,33.649	14
 r9881427	Clinceni	4	Ilfov, România	25.868,44.348,25.987,44.406	0	0
 r9942549	Cluny	11	Auvergne-Rhône-Alpes, France	6.248,45.214,6.251,45.216	0	0
 r10625764	Clarence	4	Tasmania, Australia	147.281,-43.072,147.614,-42.675	11	0
-r5989288	Clairmont	6	Alberta, Canada	-118.859,55.205,-118.705,55.294	0	0
-r14497974	Clanwilliam – Erickson	9	Manitoba, Canada	-99.954,50.417,-99.677,50.595	8	0
+r10616885	Clyde	10	Alberta, Canada	-113.65,54.145,-113.613,54.156	10	5
+r10616871	Clive	4	Alberta, Canada	-113.46,52.47,-113.435,52.485	10	0
 r11015349	Clarno	11	Wisconsin, United States	-89.72,42.504,-89.601,42.596	9	0
-r11951125	Clyde	10	Wisconsin, United States	-90.272,43.076,-90.173,43.198	8	5
-r12011738	Clifton	6	Wisconsin, United States	-90.546,42.856,-90.427,42.945	8	0
-r5296754	Cloverland	6	Wisconsin, United States	-89.427,45.899,-89.299,45.986	8	0
 r9187160	Clover	6	Wisconsin, United States	-91.302,46.675,-91.174,46.886	9	0
+r9668495	Clay Banks	6	Wisconsin, United States	-87.398,44.675,-86.739,44.763	9	0
+r11951125	Clyde	10	Wisconsin, United States	-90.272,43.076,-90.173,43.198	8	5
+r12022720	Clifton	10	Wisconsin, United States	-90.434,43.813,-90.312,43.9	8	5
+r6725253	Cloverland	10	Wisconsin, United States	-91.742,46.661,-91.552,46.757	8	4
 r9201876	Clam Falls	10	Wisconsin, United States	-92.407,45.64,-92.283,45.727	8	5
+r14497974	Clanwilliam – Erickson	9	Manitoba, Canada	-99.954,50.417,-99.677,50.595	8	0
 r9212881	Clear Creek	6	Wisconsin, United States	-91.408,44.596,-91.286,44.684	8	0
 r9227082	Clearfield	6	Wisconsin, United States	-90.192,43.894,-90.072,43.981	8	0
-r9668495	Clay Banks	6	Wisconsin, United States	-87.398,44.675,-86.739,44.763	9	0
-r10616871	Clive	4	Alberta, Canada	-113.46,52.47,-113.435,52.485	10	0
-r10616885	Clyde	10	Alberta, Canada	-113.65,54.145,-113.613,54.156	10	0
+r5989288	Clairmont	6	Alberta, Canada	-118.859,55.205,-118.705,55.294	0	0

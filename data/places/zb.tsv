@@ -14,7 +14,7 @@ r15949013	Zbišina	11	Primorsko-goranska županija, Hrvatska	14.381,44.845,14.41
 r15993174	Žbandaj	10	Istarska županija, Hrvatska	13.665,45.198,13.702,45.216	9	5
 r16052015	Zbroszki	10	Woj Mazowieckie, Polska	20.95,52.637,20.979,52.665	7	0
 r18219952	Zbilje	10	Medvode, Slovenija	14.395,46.151,14.428,46.168	9	5
-r1859091	Zbyňov	10	Žilinský kraj, Slovensko	18.623,49.108,18.667,49.145	10	0
+r1859091	Zbyňov	10	Žilinský kraj, Slovensko	18.623,49.108,18.667,49.145	10	5
 r18681456	Zbyranka	10	Львівська область, Україна	24.013,49.9,24.027,49.906	10	4
 r18999075	Zbelava	10	Varaždinska županija, Hrvatska	16.392,46.275,16.444,46.287	8	5
 r19039515	Zbjeg	10	Brodsko-posavska županija, Hrvatska	17.88,45.052,17.938,45.096	0	5
@@ -30,17 +30,17 @@ r21036840	Zbyny	10	Liberecký kraj, Česko	14.588,50.539,14.627,50.561	7	4
 r21066270	Zboněk a Klevetov	10	Jihomoravský kraj, Česko	16.569,49.515,16.598,49.534	0	0
 r21179519	Zbyslav	10	Středočeský kraj, Česko	15.46,49.931,15.497,49.951	0	4
 r2123220	Zbrosławice	10	Woj Śląskie, Polska	18.614,50.328,18.812,50.488	11	8
-r2145254	Zborov nad Bystricou	10	Žilinský kraj, Slovensko	18.855,49.364,18.956,49.416	10	0
-r2210190	Zbehy	10	Nitriansky kraj, Slovensko	17.961,48.329,18.047,48.392	10	0
-r2217994	Zbrojníky	10	Nitriansky kraj, Slovensko	18.655,48.095,18.762,48.125	10	0
-r2277811	Zborov	10	Prešovský kraj, Slovensko	21.249,49.347,21.354,49.39	11	0
-r2321966	Zbudská Belá	10	Prešovský kraj, Slovensko	21.931,49.132,21.989,49.2	9	0
+r2145254	Zborov nad Bystricou	10	Žilinský kraj, Slovensko	18.855,49.364,18.956,49.416	10	6
+r2210190	Zbehy	10	Nitriansky kraj, Slovensko	17.961,48.329,18.047,48.392	10	6
+r2217994	Zbrojníky	10	Nitriansky kraj, Slovensko	18.655,48.095,18.762,48.125	10	5
+r2277811	Zborov	10	Prešovský kraj, Slovensko	21.249,49.347,21.354,49.39	11	6
+r2321966	Zbudská Belá	10	Prešovský kraj, Slovensko	21.931,49.132,21.989,49.2	9	4
 r2321971	Zbojné	10	Prešovský kraj, Slovensko	21.963,49.129,22.041,49.177	10	0
-r2322613	Zbudské Dlhé	10	Prešovský kraj, Slovensko	21.928,49.063,21.976,49.101	10	0
-r2324002	Zboj	10	Prešovský kraj, Slovensko	22.428,48.993,22.545,49.104	10	0
-r2386262	Zbehňov	10	Košický kraj, Slovensko	21.601,48.667,21.642,48.703	10	0
-r2386567	Zbudza	10	Košický kraj, Slovensko	21.872,48.795,21.921,48.834	9	0
-r2386569	Žbince	10	Košický kraj, Slovensko	21.848,48.655,21.948,48.698	9	0
+r2322613	Zbudské Dlhé	10	Prešovský kraj, Slovensko	21.928,49.063,21.976,49.101	10	5
+r2324002	Zboj	10	Prešovský kraj, Slovensko	22.428,48.993,22.545,49.104	10	5
+r2386262	Zbehňov	10	Košický kraj, Slovensko	21.601,48.667,21.642,48.703	10	4
+r2386567	Zbudza	10	Košický kraj, Slovensko	21.872,48.795,21.921,48.834	9	5
+r2386569	Žbince	10	Košický kraj, Slovensko	21.848,48.655,21.948,48.698	9	5
 r2615248	Zbyczyn	10	Woj Mazowieckie, Polska	21.769,51.551,21.787,51.567	7	0
 r2615392	Zblewo	10	Woj Pomorskie, Polska	18.237,53.867,18.441,54.023	10	8
 r2633890	Zbójno	10	Woj Kujawsko-Pomorskie, Polska	19.008,52.961,19.239,53.059	9	7
@@ -109,7 +109,7 @@ r6482038	Zbludowice	10	Woj Świętokrzyskie, Polska	20.707,50.437,20.742,50.453	
 r6482963	Zbrodzice	10	Woj Świętokrzyskie, Polska	20.741,50.48,20.777,50.505	8	0
 r6488976	Zborów	10	Woj Świętokrzyskie, Polska	20.876,50.372,20.921,50.418	9	5
 r6495486	Zborówek Nowy	10	Woj Świętokrzyskie, Polska	21.082,50.4,21.106,50.413	7	0
-r6495487	Zborówek	10	Woj Świętokrzyskie, Polska	21.08,50.379,21.125,50.406	8	0
+r6495487	Zborówek	10	Woj Świętokrzyskie, Polska	21.08,50.379,21.125,50.406	8	4
 r6542751	Zbigniewice	10	Woj Świętokrzyskie, Polska	21.474,50.602,21.51,50.629	8	4
 r6542752	Zbigniewice-Kolonia	10	Woj Świętokrzyskie, Polska	21.482,50.615,21.519,50.63	7	0
 r6627973	Zbrosza Duża	10	Woj Mazowieckie, Polska	20.944,51.745,20.974,51.783	9	0
@@ -120,7 +120,7 @@ r6852002	Zborowskie	10	Woj Śląskie, Polska	18.632,50.748,18.765,50.814	9	6
 r6854383	Zblutowo	10	Woj Podlaskie, Polska	22.759,53.399,22.786,53.424	7	0
 r6865175	Zbierkowo	10	Woj Wielkopolskie, Polska	17.305,52.445,17.33,52.473	7	0
 r7011564	Zbydniów	10	Woj Podkarpackie, Polska	21.914,50.617,21.976,50.655	10	6
-r7037303	Zbrzeżnica	10	Woj Podlaskie, Polska	22.138,53.013,22.195,53.043	8	0
+r7037303	Zbrzeżnica	10	Woj Podlaskie, Polska	22.138,53.013,22.195,53.043	8	5
 r7370656	Zbrui	10	Львівська область, Україна	24.93,50.143,24.957,50.158	8	4
 r7745599	Zbędowice	10	Woj Lubelskie, Polska	22.004,51.34,22.042,51.371	8	0
 r7816547	Zbereże	10	Woj Lubelskie, Polska	23.599,51.374,23.703,51.431	9	0

@@ -570,7 +570,7 @@ r14871209	Zalha	4	Sălaj, România	23.475,47.155,23.583,47.238	0	0
 r14877241	Zagra	4	Bistrița-Năsăud, România	24.2,47.286,24.34,47.545	0	0
 r14885392	Zantes pagasts	6	Tukuma novads, Latvija	22.632,56.797,22.842,56.918	8	5
 r14885415	Zante	10	Tukuma novads, Latvija	22.729,56.834,22.745,56.84	8	0
-r1493364	Zara	9	Sivas, Türkiye	37.474,39.438,38.083,40.22	13	0
+r1493364	Zara	9	Sivas, Türkiye	37.474,39.438,38.083,40.22	13	8
 r149822	Zaamslag	10	Zeeland, Nederland	3.869,51.291,3.962,51.365	11	6
 r14987900	Zacharia	6	Paphos, Κύπρος - Kıbrıs	32.519,34.972,32.563,35.004	9	0
 r1501369	Závod	10	Tolna megye, Magyarország	18.393,46.384,18.454,46.426	10	4
@@ -601,7 +601,7 @@ r15830694	Zaklopača	10	Ličko-senjska županija, Hrvatska	15.643,44.872,15.705,
 r15865742	Zadvarje	10	Splitsko-dalmatinska županija, Hrvatska	16.877,43.411,16.943,43.446	11	4
 r15867041	Zastražišće	10	Splitsko-dalmatinska županija, Hrvatska	16.801,43.115,16.896,43.162	10	4
 r15867108	Zavala	10	Splitsko-dalmatinska županija, Hrvatska	16.656,43.08,16.741,43.14	10	4
-r15867304	Zarace	10	Splitsko-dalmatinska županija, Hrvatska	16.501,43.139,16.563,43.164	9	0
+r15867304	Zarace	10	Splitsko-dalmatinska županija, Hrvatska	16.501,43.139,16.563,43.164	9	2
 r15869148	Zagvozd	10	Splitsko-dalmatinska županija, Hrvatska	17.009,43.342,17.116,43.438	12	5
 r15869924	Zavojane	10	Splitsko-dalmatinska županija, Hrvatska	17.242,43.213,17.309,43.28	9	4
 r15870236	Zaostrog	10	Splitsko-dalmatinska županija, Hrvatska	17.266,43.138,17.346,43.179	12	5
@@ -661,7 +661,7 @@ r1614022	Zanzibar North	3	Tanzania	39.182,-6.04,39.401,-5.722	11	0
 r1614023	Zanzibar Urban/West	3	Tanzania	39.185,-6.322,39.31,-6.027	13	0
 r16177014	Zasellë/Kodër	6	Rajoni i Mitrovicës / Kosovskomitrovački okrug, Kosova / Kosovo	20.891,42.875,20.92,42.904	0	0
 r16178238	Zaliznychne	10	Одеська область, Україна	28.598,45.732,28.623,45.759	10	7
-r161800	Zalantun City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.482,47.094,123.291,48.608	12	0
+r161800	Zalantun City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.482,47.094,123.291,48.608	12	10
 r16180411	Zazdrivka	11	Житомирська область, Україна	28.303,50.568,28.316,50.574	8	3
 r16195240	Zabaka	10	Vilniaus apskritis, Lietuva	24.834,54.746,24.865,54.763	5	3
 r16242093	Zartonk	10	Արմավիրի մարզ, Հայաստան	44.121,40.09,44.182,40.128	10	6
@@ -696,7 +696,7 @@ r1674841	Zabul Province	3	افغانستان	66.185,31.498,68.113,33.077	13	0
 r1676311	Žalec	3	Slovenija	15.097,46.182,15.225,46.341	11	0
 r1681511	Zagorje ob Savi	3	Slovenija	14.812,46.05,15.086,46.208	11	0
 r16820805	Žaliašilis	10	Vilniaus apskritis, Lietuva	25.702,54.678,25.717,54.685	5	1
-r1682741	Zäziwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.646,46.879,7.689,46.911	11	0
+r1682741	Zäziwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.646,46.879,7.689,46.911	11	6
 r16832237	Żarowo	10	Woj Wielkopolskie, Polska	18.849,52.332,18.896,52.364	8	5
 r16832238	Zalesie	10	Woj Wielkopolskie, Polska	18.827,52.323,18.862,52.348	7	0
 r1685745	Zavrč	3	Slovenija	16.015,46.335,16.078,46.393	10	0
@@ -721,8 +721,8 @@ r17371720	Zaia	10	Габрово, България	25.485,42.99,25.537,43.013	9	
 r17374958	Zabrodino	10	Батыс Қазақстан облысы, Қазақстан	50.732,51.047,50.899,51.113	0	3
 r17405592	Zaozixiang	6	四川省, 中国	104.038,30.666,104.048,30.674	0	0
 r1742531	Zavolzhsk	6	Ивановская область, Россия	42.094,57.446,42.193,57.501	12	8
-r1744533	Záskalie	10	Trenčiansky kraj, Slovensko	18.507,49.127,18.53,49.149	9	0
-r1744983	Záriečie	10	Trenčiansky kraj, Slovensko	18.198,49.159,18.26,49.193	9	0
+r1744533	Záskalie	10	Trenčiansky kraj, Slovensko	18.507,49.127,18.53,49.149	9	4
+r1744983	Záriečie	10	Trenčiansky kraj, Slovensko	18.198,49.159,18.26,49.193	9	5
 r1745180	Zabłudów	9	Woj Podlaskie, Polska	23.199,52.89,23.503,53.126	10	7
 r17468705	Zagheh	10	استان همدان, ایران	48.396,34.442,48.399,34.445	7	1
 r1748977	Zaoksky District	4	Тульская область, Россия	37.195,54.484,37.771,54.852	11	0
@@ -752,7 +752,7 @@ r17857151	Zamek Bierzgłowski	10	Woj Kujawsko-Pomorskie, Polska	18.429,53.08,18.
 r17912185	Zaborovka	11	Калужская область, Россия	36.063,54.39,36.126,54.418	7	0
 r17935450	Zaitseve	10	Луганська область, Україна	38.426,49.929,38.458,49.939	9	4
 r17983582	Zahal	10	Иркутская область, Россия	104.704,52.596,104.767,52.608	7	5
-r1799441	Zamarovce	10	Trenčiansky kraj, Slovensko	18.039,48.901,18.079,48.929	10	0
+r1799441	Zamarovce	10	Trenčiansky kraj, Slovensko	18.039,48.901,18.079,48.929	10	5
 r18003942	Zaaitre	10	محافظة كسروان جبيل, لبنان	35.687,34.065,35.706,34.076	0	0
 r18004975	Zavyalovo	10	Новосибирская область, Россия	82.428,54.484,82.47,54.512	9	6
 r18049476	Zawtar El Gharbiyeh	10	محافظة النبطية, لبنان	35.437,33.309,35.467,33.34	0	0
@@ -987,61 +987,61 @@ r2133844	Zaliznyi Port	10	Херсонська область, Україна	32
 r21367085	Zalivnoye	10	Калининградская область, Россия	20.799,54.907,20.838,54.928	9	5
 r21407563	Zaborówiec	10	Woj Wielkopolskie, Polska	16.246,51.895,16.286,51.923	9	0
 r21433891	Zabava	10	Львівська область, Україна	24.539,50.372,24.549,50.382	8	4
-r2145255	Zákopčie	10	Žilinský kraj, Slovensko	18.652,49.36,18.787,49.415	10	0
+r2145255	Zákopčie	10	Žilinský kraj, Slovensko	18.652,49.36,18.787,49.415	10	6
 r214698	Zacapa	3	Guatemala	-89.9,14.742,-89.152,15.298	12	0
 r2148502	Zatorze	6	Woj Śląskie, Polska	18.679,50.295,18.732,50.315	9	0
-r2149416	Zázrivá	10	Žilinský kraj, Slovensko	19.1,49.229,19.248,49.333	11	0
-r2149417	Žaškov	10	Žilinský kraj, Slovensko	19.132,49.138,19.262,49.194	10	0
+r2149416	Zázrivá	10	Žilinský kraj, Slovensko	19.1,49.229,19.248,49.333	11	6
+r2149417	Žaškov	10	Žilinský kraj, Slovensko	19.132,49.138,19.262,49.194	10	6
 r21499579	Zabrid	10	Закарпатська область, Україна	22.453,48.922,22.462,48.934	9	6
 r21606131	Zanakidzeebi	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.658,41.586,41.685,41.607	7	6
 r21662838	Ząbkowice	6	Woj Śląskie, Polska	19.241,50.355,19.311,50.405	11	7
-r2166362	Zákamenné	10	Žilinský kraj, Slovensko	19.146,49.373,19.319,49.427	12	0
+r2166362	Zákamenné	10	Žilinský kraj, Slovensko	19.146,49.373,19.319,49.427	12	7
 r2166493	Zaborze Południe	6	Woj Śląskie, Polska	18.802,50.283,18.845,50.299	8	0
 r2166494	Zaborze Północ	6	Woj Śląskie, Polska	18.802,50.293,18.833,50.312	8	0
 r2166495	Zabrze	8	Woj Śląskie, Polska	18.731,50.246,18.862,50.383	16	10
-r2167084	Zábiedovo	10	Žilinský kraj, Slovensko	19.593,49.275,19.682,49.347	10	0
+r2167084	Zábiedovo	10	Žilinský kraj, Slovensko	19.593,49.275,19.682,49.347	10	5
 r2167365	Zagunao	9	四川省, 中国	103.033,31.37,103.29,31.551	8	0
-r2169303	Závažná Poruba	10	Žilinský kraj, Slovensko	19.603,48.981,19.661,49.071	10	0
+r2169303	Závažná Poruba	10	Žilinský kraj, Slovensko	19.603,48.981,19.661,49.071	10	6
 r2171961	Zarbeling	10	Grand Est, France	6.671,48.875,6.708,48.9	11	3
-r2178177	Zacharo	9	Δυτικής Ελλάδας, Ελλάς	21.584,37.375,21.868,37.562	12	0
-r2183311	Záborie	10	Žilinský kraj, Slovensko	18.962,49.024,19.041,49.048	9	0
-r2183314	Žabokreky	10	Žilinský kraj, Slovensko	18.909,49.014,18.956,49.041	10	0
-r2186316	Žabokreky nad Nitrou	10	Trenčiansky kraj, Slovensko	18.288,48.609,18.331,48.64	10	0
+r2178177	Zacharo	9	Δυτικής Ελλάδας, Ελλάς	21.584,37.375,21.868,37.562	12	7
+r2183311	Záborie	10	Žilinský kraj, Slovensko	18.962,49.024,19.041,49.048	9	4
+r2183314	Žabokreky	10	Žilinský kraj, Slovensko	18.909,49.014,18.956,49.041	10	6
+r2186316	Žabokreky nad Nitrou	10	Trenčiansky kraj, Slovensko	18.288,48.609,18.331,48.64	10	6
 r21917333	Žabljak	9	Opština Žabljak, Crna Gora / Црна Гора	19.11,43.149,19.138,43.164	14	6
-r2204001	Zavar	10	Trnavský kraj, Slovensko	17.621,48.334,17.7,48.384	11	0
+r2204001	Zavar	10	Trnavský kraj, Slovensko	17.621,48.334,17.7,48.384	11	6
 r2206951	Závod	10	Bratislavský kraj, Slovensko	16.967,48.529,17.125,48.564	10	0
 r2206956	Záhorie (vojenský obvod)	10	Bratislavský kraj, Slovensko	17.02,48.295,17.377,48.654	11	0
-r2206963	Záhorská Ves	10	Bratislavský kraj, Slovensko	16.833,48.357,16.899,48.398	11	0
-r2207344	Zálesie	10	Bratislavský kraj, Slovensko	17.258,48.146,17.299,48.181	10	0
+r2206963	Záhorská Ves	10	Bratislavský kraj, Slovensko	16.833,48.357,16.899,48.398	11	6
+r2207344	Zálesie	10	Bratislavský kraj, Slovensko	17.258,48.146,17.299,48.181	10	6
 r2208773	Záhorská Bystrica	5	Bratislavský kraj, Slovensko	16.958,48.198,17.137,48.265	11	0
-r2209688	Závada	10	Nitriansky kraj, Slovensko	18.039,48.618,18.101,48.652	9	0
+r2209688	Závada	10	Nitriansky kraj, Slovensko	18.039,48.618,18.101,48.652	9	5
 r2211740	Zaytsevo	10	Тульская область, Россия	36.958,54.477,36.971,54.485	0	0
 r2211850	Zakynthos	4	Ιονίων Νήσων, Ελλάς	20.617,37.24,21.022,37.934	11	0
-r2217982	Zalaba	10	Nitriansky kraj, Slovensko	18.683,47.946,18.726,47.977	9	0
+r2217982	Zalaba	10	Nitriansky kraj, Slovensko	18.683,47.946,18.726,47.977	9	4
 r22238	Zala	3	Magyarország	16.363,46.291,17.419,47.049	14	0
 r2235944	Zagori	4	Ηπείρου, Ελλάς	20.6,39.7,21.121,40.029	10	7
 r2242284	Zagora - Mouresi	4	Θεσσαλίας, Ελλάς	23.003,39.348,23.207,39.528	10	0
 r2244224	Zarren	10	Vlaanderen, België / Belgique / Belgien	2.929,50.984,3.007,51.026	10	6
 r2247923	Zandvoorde	10	Vlaanderen, België / Belgique / Belgien	2.928,51.186,3.004,51.223	10	0
-r2257538	Žarnovica	9	Banskobystrický kraj, Slovensko	18.668,48.456,18.778,48.532	12	0
+r2257538	Žarnovica	9	Banskobystrický kraj, Slovensko	18.668,48.456,18.778,48.532	12	7
 r226241	Zagreb County	3	Hrvatska	15.328,45.467,16.714,46.072	14	10
-r2265958	Závadka nad Hronom	10	Banskobystrický kraj, Slovensko	19.894,48.781,19.977,48.909	10	0
+r2265958	Závadka nad Hronom	10	Banskobystrický kraj, Slovensko	19.894,48.781,19.977,48.909	10	6
 r2266130	Zaturyne	10	Полтавська область, Україна	34.62,49.602,34.638,49.608	9	4
 r226726	Zadar County	3	Hrvatska	14.567,43.831,16.221,44.539	14	10
-r2272569	Závada	10	Banskobystrický kraj, Slovensko	19.464,48.272,19.506,48.326	9	0
-r2272590	Záhorce	10	Banskobystrický kraj, Slovensko	19.29,48.089,19.359,48.143	9	0
-r2274730	Zacharovce	10	Banskobystrický kraj, Slovensko	20.037,48.389,20.074,48.426	9	0
-r2274814	Zádor	10	Banskobystrický kraj, Slovensko	20.231,48.31,20.27,48.334	9	0
-r2275511	Žakovce	10	Prešovský kraj, Slovensko	20.357,49.044,20.418,49.101	10	0
-r2275519	Zálesie	10	Prešovský kraj, Slovensko	20.371,49.304,20.405,49.335	9	0
+r2272569	Závada	10	Banskobystrický kraj, Slovensko	19.464,48.272,19.506,48.326	9	5
+r2272590	Záhorce	10	Banskobystrický kraj, Slovensko	19.29,48.089,19.359,48.143	9	5
+r2274730	Zacharovce	10	Banskobystrický kraj, Slovensko	20.037,48.389,20.074,48.426	9	5
+r2274814	Zádor	10	Banskobystrický kraj, Slovensko	20.231,48.31,20.27,48.334	9	4
+r2275511	Žakovce	10	Prešovský kraj, Slovensko	20.357,49.044,20.418,49.101	10	5
+r2275519	Zálesie	10	Prešovský kraj, Slovensko	20.371,49.304,20.405,49.335	9	3
 r2279554	Zambezi	3	Namibia	22.5,-18.502,25.262,-17.47	13	0
 r2319540	Žabljak Municipality	3	Crna Gora / Црна Гора	18.984,42.999,19.389,43.257	11	0
-r2320253	Záborské	10	Prešovský kraj, Slovensko	21.258,48.931,21.306,48.959	10	0
-r2320262	Záhradné	10	Prešovský kraj, Slovensko	21.246,49.068,21.297,49.103	10	0
-r2322347	Žalobín	10	Prešovský kraj, Slovensko	21.72,48.95,21.785,48.992	9	0
-r2322379	Zámutov	10	Prešovský kraj, Slovensko	21.463,48.859,21.588,48.945	10	0
-r2322633	Závadka	10	Prešovský kraj, Slovensko	21.823,48.915,21.866,48.944	9	0
-r2322640	Závada	10	Prešovský kraj, Slovensko	21.763,49.159,21.805,49.198	9	0
+r2320253	Záborské	10	Prešovský kraj, Slovensko	21.258,48.931,21.306,48.959	10	5
+r2320262	Záhradné	10	Prešovský kraj, Slovensko	21.246,49.068,21.297,49.103	10	5
+r2322347	Žalobín	10	Prešovský kraj, Slovensko	21.72,48.95,21.785,48.992	9	5
+r2322379	Zámutov	10	Prešovský kraj, Slovensko	21.463,48.859,21.588,48.945	10	6
+r2322633	Závadka	10	Prešovský kraj, Slovensko	21.823,48.915,21.866,48.944	9	5
+r2322640	Závada	10	Prešovský kraj, Slovensko	21.763,49.159,21.805,49.198	9	3
 r2333108	Zasupoivka	10	Київська область, Україна	31.708,50.237,31.742,50.27	9	5
 r2338689	Zacisze-Zalesie-Szczytniki	6	Woj Dolnoslaskie, Polska	17.059,51.108,17.109,51.13	9	7
 r2355941	Zarech'e	9	Московская область, Россия	37.389,55.677,37.417,55.699	12	7
@@ -1049,17 +1049,17 @@ r2362671	Zahvizdia	10	Івано-Франківська область, Укра
 r2376398	Záhonyi járás	4	Szabolcs-Szatmár-Bereg megye, Magyarország	22.08,48.284,22.283,48.426	10	0
 r2377111	Zalaegerszegi járás	4	Zala megye, Magyarország	16.502,46.593,17.072,46.981	10	0
 r2377130	Zalaszentgróti járás	4	Zala megye, Magyarország	16.969,46.815,17.25,47.049	10	0
-r2382080	Závadka	10	Košický kraj, Slovensko	20.578,48.852,20.661,48.899	10	0
-r2382082	Žakarovce	10	Košický kraj, Slovensko	20.891,48.87,20.964,48.892	10	0
+r2382080	Závadka	10	Košický kraj, Slovensko	20.578,48.852,20.661,48.899	10	5
+r2382082	Žakarovce	10	Košický kraj, Slovensko	20.891,48.87,20.964,48.892	10	5
 r2382102	Zarichchia	10	Івано-Франківська область, Україна	24.618,48.501,24.667,48.533	10	7
 r2383990	Zalizne	9	Донецька область, Україна	37.864,48.353,37.912,48.389	11	7
-r2384729	Žarnov	10	Košický kraj, Slovensko	20.9,48.56,20.941,48.595	9	0
-r2384766	Zádiel	10	Košický kraj, Slovensko	20.811,48.605,20.848,48.624	10	0
+r2384729	Žarnov	10	Košický kraj, Slovensko	20.9,48.56,20.941,48.595	9	5
+r2384766	Zádiel	10	Košický kraj, Slovensko	20.811,48.605,20.848,48.624	10	4
 r2385704	Zakręt	10	Woj Mazowieckie, Polska	21.25,52.209,21.296,52.226	10	0
-r2386267	Zatín	10	Košický kraj, Slovensko	21.837,48.454,21.923,48.509	10	0
-r2386545	Závadka	10	Košický kraj, Slovensko	22.05,48.75,22.099,48.774	9	0
-r2386558	Zalužice	10	Košický kraj, Slovensko	21.945,48.73,22.028,48.789	10	0
-r2386790	Záhor	10	Košický kraj, Slovensko	22.173,48.609,22.246,48.644	10	0
+r2386267	Zatín	10	Košický kraj, Slovensko	21.837,48.454,21.923,48.509	10	5
+r2386545	Závadka	10	Košický kraj, Slovensko	22.05,48.75,22.099,48.774	9	5
+r2386558	Zalužice	10	Košický kraj, Slovensko	21.945,48.73,22.028,48.789	10	6
+r2386790	Záhor	10	Košický kraj, Slovensko	22.173,48.609,22.246,48.644	10	5
 r2388048	Zabłotnia	10	Woj Mazowieckie, Polska	20.539,52.131,20.573,52.155	8	0
 r2388049	Zapole	10	Woj Mazowieckie, Polska	20.643,52.052,20.658,52.062	7	0
 r2399424	Zavodskoe	11	Автономна Республіка Крим, Україна	35.726,45.341,35.742,45.356	8	4
@@ -1258,17 +1258,17 @@ r3187801	Zalesie	10	Woj Mazowieckie, Polska	21.485,51.462,21.504,51.476	8	0
 r3189479	Zaoyuan	9	山东省, 中国	118.217,35.145,118.358,35.228	8	0
 r3193790	Zadobrze	10	Woj Mazowieckie, Polska	21.323,51.471,21.347,51.486	7	4
 r3204682	Zalesie	10	Woj Mazowieckie, Polska	21.757,51.498,21.795,51.518	7	0
-r3216589	Zaoyang City	8	湖北省, 中国	112.456,31.638,113.116,32.428	12	0
+r3216589	Zaoyang City	8	湖北省, 中国	112.456,31.638,113.116,32.428	12	10
 r3216627	Zagajnik	10	Woj Dolnoslaskie, Polska	15.273,51.249,15.313,51.268	8	0
 r3217139	Żary	10	Woj Małopolskie, Polska	19.671,50.154,19.717,50.185	9	4
 r3219166	Zalas	10	Woj Małopolskie, Polska	19.587,50.062,19.659,50.104	10	6
 r3223020	Zabłocie	10	Woj Dolnoslaskie, Polska	15.43,51.206,15.469,51.232	8	0
-r3246762	Zaozhuang	8	山东省, 中国	116.805,34.462,117.832,35.322	13	0
+r3246762	Zaozhuang	8	山东省, 中国	116.805,34.462,117.832,35.322	13	12
 r3266402	Zamłynie	10	Woj Małopolskie, Polska	19.907,50.231,19.933,50.25	8	0
 r3279732	Zavety Il'icha	9	Хабаровский край, Россия	140.162,48.998,140.333,49.071	11	7
 r3280689	Zafarobod District	4	Вилояти Суғд, Тоҷикистон	68.531,40.077,69.317,40.229	11	0
 r3283627	Zarichchia	10	Волинська область, Україна	24.27,50.825,24.323,50.852	9	6
-r3290466	Zanhuang County	8	河北省, 中国	114.024,37.441,114.518,37.77	10	0
+r3290466	Zanhuang County	8	河北省, 中国	114.024,37.441,114.518,37.77	10	9
 r3295377	Zagórzyce Stare	10	Woj Małopolskie, Polska	20.023,50.164,20.048,50.175	7	0
 r3295380	Zagórzyce Dworskie	10	Woj Małopolskie, Polska	20.02,50.173,20.051,50.188	9	0
 r3296141	Zalesie	10	Woj Małopolskie, Polska	20.008,50.19,20.03,50.207	8	0
@@ -1822,7 +1822,7 @@ r5555406	Żanęcin	10	Woj Mazowieckie, Polska	21.315,52.146,21.34,52.164	8	5
 r5568107	Zaplatyn	10	Львівська область, Україна	23.805,49.285,23.827,49.308	8	5
 r5571573	Zaluzhany	10	Львівська область, Україна	23.445,49.506,23.461,49.515	9	5
 r5573211	Zacualpan	4	Veracruz, México	-98.447,20.398,-98.23,20.612	10	0
-r5578298	Zalesie	10	Woj Lubelskie, Polska	21.925,51.654,21.957,51.679	8	0
+r5578298	Zalesie	10	Woj Lubelskie, Polska	21.925,51.654,21.957,51.679	8	5
 r5578299	Zalesie-Kolonia	10	Woj Lubelskie, Polska	21.937,51.65,21.965,51.684	7	0
 r5580950	Zaryte	10	Woj Lubelskie, Polska	21.889,51.713,21.928,51.74	7	0
 r5582502	Zawitała	10	Woj Lubelskie, Polska	22.108,51.65,22.144,51.693	8	0
@@ -1840,7 +1840,7 @@ r5606657	Zacualpan	4	Estado de México, México	-99.949,18.589,-99.672,18.839	11
 r5606658	Zacualtipán de Ángeles	4	Hidalgo, México	-98.712,20.555,-98.421,20.749	11	0
 r5606659	Zamora Municipality	4	Michoacán, México	-102.407,19.938,-102.122,20.11	11	10
 r5606660	Zapopan Municipality	4	Jalisco, México	-103.665,20.585,-103.306,20.998	11	12
-r5606661	Zapotiltic	9	Jalisco, México	-103.475,19.482,-103.2,19.755	10	0
+r5606661	Zapotiltic	9	Jalisco, México	-103.475,19.482,-103.2,19.755	10	8
 r5606662	Zapotitlán Tablas	4	Guerrero, México	-98.938,17.154,-98.742,17.489	9	0
 r5606663	Zapotitlán de Vadillo	4	Jalisco, México	-103.895,19.409,-103.618,19.598	9	0
 r5606664	Zapotlanejo	4	Jalisco, México	-103.284,20.483,-102.869,20.796	10	0
@@ -1863,7 +1863,7 @@ r5655085	Zabagnie	10	Woj Małopolskie, Polska	19.714,50.384,19.764,50.415	8	5
 r5655168	Załęże	10	Woj Małopolskie, Polska	19.635,50.391,19.673,50.413	8	5
 r5657009	Zaragoza	10	Alajuela, Costa Rica	-84.47,10.015,-84.412,10.052	8	0
 r5657614	Zahrebelnia	10	Вінницька область, Україна	28.544,49.529,28.564,49.545	8	5
-r5681107	Zaoqiang County	8	河北省, 中国	115.556,37.213,115.977,37.657	10	0
+r5681107	Zaoqiang County	8	河北省, 中国	115.556,37.213,115.977,37.657	10	10
 r568654	Zapotal	10	Los Ríos, Ecuador	-79.552,-1.402,-79.267,-1.123	0	0
 r5711078	Zaouia El Abidia	6	تقرت ⵜⵓⴳⴳⵓⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.063,33.123,6.151,33.177	9	8
 r5712263	Zahsow	6	Brandenburg, Deutschland	14.254,51.763,14.288,51.782	0	0
@@ -1917,7 +1917,7 @@ r6054891	Zawiszów	10	Woj Dolnoslaskie, Polska	16.473,50.866,16.508,50.877	9	0
 r6057947	Zagaje Książnickie	10	Woj Małopolskie, Polska	20.495,50.152,20.511,50.173	8	0
 r6058721	Zarichchia	10	Львівська область, Україна	23.181,49.547,23.197,49.556	7	4
 r6060065	Zatoka	10	Woj Małopolskie, Polska	20.498,50.032,20.533,50.053	8	0
-r6062406	Zawada	10	Woj Małopolskie, Polska	20.357,49.899,20.399,49.922	8	0
+r6062406	Zawada	10	Woj Małopolskie, Polska	20.357,49.899,20.399,49.922	8	6
 r6062645	Żarka nad Nysą	10	Woj Dolnoslaskie, Polska	15.008,51.198,15.048,51.22	8	0
 r6062646	Żarki Średnie	10	Woj Dolnoslaskie, Polska	15.032,51.187,15.104,51.231	8	0
 r6062780	Zatyshshia	10	Волинська область, Україна	23.849,51.574,23.879,51.596	8	4
@@ -2415,7 +2415,7 @@ r7267170	Zabrane	10	Житомирська область, Україна	28.788
 r7289746	Zapaden District	6	Пловдив, България	24.658,42.093,24.727,42.154	9	9
 r7302163	Zabolottsi	10	Львівська область, Україна	24.964,50.02,24.983,50.042	10	5
 r7302454	Zaamar	4	Төв ᠲᠥᠪ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	104.288,47.903,105.122,48.626	0	0
-r7304607	Zamiin uud	9	Дорноговь ᠳᠣᠷᠤᠨᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	111.653,43.666,111.968,43.965	13	0
+r7304607	Zamiin uud	9	Дорноговь ᠳᠣᠷᠤᠨᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	111.653,43.666,111.968,43.965	13	8
 r7304742	Zag	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.731,46.56,99.488,47.219	10	0
 r7304899	Zavkhanmandal	4	Завхан ᠵᠠᠪᠬᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	94.412,47.827,95.535,48.409	0	0
 r7305281	Zavkhan	4	Увс ᠤᠪᠰᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	92.636,48.424,94.075,49.287	0	0
@@ -2528,7 +2528,7 @@ r7506894	Zaborye	11	Віцебская вобласць, Беларусь	29.474
 r7506961	Zarechcha	11	Віцебская вобласць, Беларусь	29.516,55.161,29.518,55.165	4	0
 r7509439	Zarechcha	11	Гродзенская вобласць, Беларусь	25.207,54.102,25.216,54.107	6	0
 r7509631	Zamostye	10	Белгородская область, Россия	35.638,50.49,35.684,50.514	0	6
-r7510573	Żabbar	9	Malta	14.526,35.864,14.565,35.887	12	0
+r7510573	Żabbar	9	Malta	14.526,35.864,14.565,35.887	12	8
 r7511521	Zalesie	10	Woj Lubelskie, Polska	22.266,50.97,22.302,51.034	7	0
 r7512357	Zarechcha	11	Гродзенская вобласць, Беларусь	25.5,53.267,25.508,53.28	5	0
 r7515357	Zakrzew-Kolonia	11	Woj Lubelskie, Polska	22.576,50.865,22.618,50.891	7	0

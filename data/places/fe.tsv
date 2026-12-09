@@ -250,7 +250,7 @@ r10588109	Fendou	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥ
 r106135	Feistritz an der Gail	10	Kärnten, Österreich	13.504,46.549,13.651,46.592	11	5
 r106144	Ferndorf	10	Kärnten, Österreich	13.588,46.72,13.707,46.795	11	5
 r106152	Feld am See	10	Kärnten, Österreich	13.684,46.737,13.824,46.794	11	5
-r106206	Feldkirchen in Kärnten	9	Kärnten, Österreich	14.013,46.661,14.186,46.77	13	0
+r106206	Feldkirchen in Kärnten	9	Kärnten, Österreich	14.013,46.661,14.186,46.77	13	8
 r10622304	Fentonbury	11	Tasmania, Australia	146.729,-42.675,146.809,-42.63	8	0
 r10625594	Fengshuiliang	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.12,39.808,110.674,40.225	7	0
 r106450	Fessy	10	Auvergne-Rhône-Alpes, France	6.386,46.251,6.447,46.298	10	6
@@ -375,7 +375,7 @@ r1244037	Feilbingert	10	Rheinland-Pfalz, Deutschland	7.756,49.758,7.82,49.792	10
 r1245595	Ferrière-Larçon	10	Centre-Val de Loire, France	0.842,46.965,0.906,47.026	10	4
 r1245610	Ferrière-sur-Beaulieu	10	Centre-Val de Loire, France	1.011,47.123,1.095,47.178	10	5
 r1246224	Fertrève	10	Bourgogne-Franche-Comté, France	3.535,46.938,3.643,46.985	10	3
-r1249248	Feke	9	Adana, Türkiye	35.576,37.692,36.084,38.11	12	0
+r1249248	Feke	9	Adana, Türkiye	35.576,37.692,36.084,38.11	12	8
 r12492571	Fengliang	9	广东省, 中国	116.082,23.841,116.326,24.056	9	0
 r1252528	Ferizli	9	Sakarya, Türkiye	30.415,40.915,30.595,41.082	11	8
 r12529808	Fedorovka	10	Тамбовская область, Россия	41.315,52.576,41.334,52.594	6	0
@@ -524,7 +524,7 @@ r152744	Festieux	10	Hauts-de-France, France	3.741,49.51,3.78,49.541	10	5
 r153751	Fénay	10	Bourgogne-Franche-Comté, France	5.022,47.22,5.086,47.271	10	6
 r154720	Fenioux	10	Nouvelle-Aquitaine, France	-0.612,45.873,-0.561,45.907	10	4
 r15537981	Fergana District	4	Farg'ona Viloyati, Oʻzbekiston	71.415,39.935,71.982,40.428	10	0
-r15537982	Fergana City	8	Farg'ona Viloyati, Oʻzbekiston	71.701,40.333,71.877,40.457	16	0
+r15537982	Fergana City	8	Farg'ona Viloyati, Oʻzbekiston	71.701,40.333,71.877,40.457	16	10
 r155478	Fenouillet	10	Occitanie, France	1.367,43.665,1.412,43.708	12	7
 r15567677	Feitian	9	湖南省, 中国	112.772,26.528,112.872,26.626	7	0
 r15610004	Feria	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.651,41.623,41.674,41.64	8	6
@@ -560,21 +560,21 @@ r1664835	Ferrières	10	Hauts-de-France, France	2.159,49.875,2.198,49.895	10	5
 r16749952	Fengtongzhai	9	四川省, 中国	102.792,30.432,103.035,30.672	8	0
 r16752395	Feixianguan	9	四川省, 中国	102.883,30.019,102.979,30.124	7	0
 r167630	Feneu	10	Pays de la Loire, France	-0.64,47.548,-0.568,47.619	11	6
-r1682120	Fehraltorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.725,47.364,8.776,47.406	11	0
-r1682121	Feuerthalen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.632,47.678,8.67,47.694	11	0
-r1682440	Ferenbalm	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.202,46.914,7.247,46.964	11	0
-r1683071	Feusisberg	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.692,47.15,8.787,47.194	13	0
-r1683316	Ferpicloz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.153,46.743,7.172,46.754	10	0
-r1683320	Fétigny-Ménières	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.862,46.775,6.932,46.811	10	0
-r1683503	Fehren	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.569,47.39,7.59,47.405	10	0
+r1682120	Fehraltorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.725,47.364,8.776,47.406	11	7
+r1682121	Feuerthalen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.632,47.678,8.67,47.694	11	7
+r1682440	Ferenbalm	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.202,46.914,7.247,46.964	11	6
+r1683071	Feusisberg	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.692,47.15,8.787,47.194	13	7
+r1683316	Ferpicloz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.153,46.743,7.172,46.754	10	4
+r1683320	Fétigny-Ménières	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.862,46.775,6.932,46.811	10	5
+r1683503	Fehren	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.569,47.39,7.59,47.405	10	5
 r1683504	Feldbrunnen-St. Niklaus	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.543,47.212,7.565,47.239	11	0
-r1684075	Felsberg	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.429,46.838,9.495,46.884	11	0
+r1684075	Felsberg	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.429,46.838,9.495,46.884	11	6
 r1684076	Ferrera Municipality	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.368,46.467,9.532,46.583	11	3
-r1684520	Felben-Wellhausen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.916,47.562,8.967,47.589	11	0
-r1684971	Ferlens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.774,46.58,6.801,46.6	9	0
+r1684520	Felben-Wellhausen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.916,47.562,8.967,47.589	11	6
+r1684971	Ferlens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.774,46.58,6.801,46.6	9	5
 r1684972	Ferreyres	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.463,46.649,6.502,46.671	10	0
-r1684973	Fey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.656,46.657,6.705,46.69	10	0
-r1684981	Féchy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.361,46.467,6.387,46.492	12	0
+r1684973	Fey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.656,46.657,6.705,46.69	10	5
+r1684981	Féchy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.361,46.467,6.387,46.492	12	5
 r1685304	Ferden	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.689,46.36,7.793,46.425	10	0
 r1685483	Fenin-Vilars-Saules	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.909,47.009,6.959,47.046	10	5
 r16874232	Fermerswalde	10	Brandenburg, Deutschland	13.171,51.636,13.206,51.662	8	0
@@ -603,7 +603,7 @@ r17885593	Fengcheng	9	上海市, 中国	121.575,30.865,121.702,30.996	9	0
 r17885601	Fengpu	9	上海市, 中国	121.416,30.922,121.474,30.971	8	0
 r17901573	Fengyu	9	云南省, 中国	99.838,25.869,99.999,26.073	8	0
 r17924067	Fenghuang	9	湖南省, 中国	111.955,26.093,112.061,26.302	7	0
-r1797399	Felahiye	9	Kayseri, Türkiye	35.369,38.97,35.749,39.234	11	0
+r1797399	Felahiye	9	Kayseri, Türkiye	35.369,38.97,35.749,39.234	11	7
 r17978101	Fedorivka	10	Луганська область, Україна	39.518,48.107,39.524,48.113	6	3
 r17988998	Fengting	9	福建省, 中国	118.753,25.218,118.912,25.31	9	0
 r17994746	Fengwei	9	福建省, 中国	118.913,25.091,119.004,25.144	9	0
@@ -737,7 +737,7 @@ r237350	Federal Way	8	Washington, United States	-122.417,47.257,-122.273,47.358	
 r237438	Ferndale	9	Washington, United States	-122.633,48.815,-122.547,48.897	12	8
 r2376340	Fehérgyarmati járás	4	Szabolcs-Szatmár-Bereg megye, Magyarország	22.343,47.874,22.897,48.122	10	0
 r2377779	Ferrières	9	Wallonie, België / Belgique / Belgien	5.519,50.365,5.709,50.46	12	7
-r2386757	Fekišovce	10	Košický kraj, Slovensko	22.076,48.761,22.107,48.787	10	0
+r2386757	Fekišovce	10	Košický kraj, Slovensko	22.076,48.761,22.107,48.787	10	4
 r2393748	Ferna	10	Thüringen, Deutschland	10.279,51.438,10.322,51.465	10	0
 r241086	Ferques	10	Hauts-de-France, France	1.732,50.815,1.805,50.842	11	6
 r2418004	Fey-en-Haye	10	Grand Est, France	5.937,48.888,5.991,48.919	10	3
@@ -763,31 +763,31 @@ r2655588	Feinsum	10	Fryslân, Nederland	5.741,53.272,5.786,53.292	9	4
 r2658404	Ferwoude	10	Fryslân, Nederland	5.412,52.988,5.464,53.025	9	4
 r2664886	Fernandez Salvador	6	Carchi, Ecuador	-77.777,0.533,-77.663,0.609	0	0
 r2672033	Ferdjioua District	4	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.891,36.339,6.033,36.47	0	0
-r2692014	Fengjie County	8	重庆市, 中国	109.011,30.489,109.767,31.375	12	0
-r2693276	Fengdu County	8	重庆市, 中国	107.468,29.55,108.212,30.279	13	0
+r2692014	Fengjie County	8	重庆市, 中国	109.011,30.489,109.767,31.375	12	10
+r2693276	Fengdu County	8	重庆市, 中国	107.468,29.55,108.212,30.279	13	10
 r2694405	Festigny	10	Grand Est, France	3.723,48.996,3.812,49.059	10	5
 r2694959	Fengli Village	6	花蓮縣, 臺灣	121.485,23.825,121.518,23.856	3	0
 r2694960	Fengshan Village	6	花蓮縣, 臺灣	121.461,23.839,121.503,23.871	8	0
 r2694963	Fengping Village	6	花蓮縣, 臺灣	121.49,23.809,121.537,23.859	0	0
 r2699332	Fengshan Village	6	南投縣, 臺灣	120.627,23.93,120.648,23.957	0	0
 r2699333	Fengming Village	6	南投縣, 臺灣	120.628,23.921,120.649,23.936	0	0
-r2726017	Fengqing County	8	云南省, 中国	99.517,24.227,100.217,25.036	11	0
+r2726017	Fengqing County	8	云南省, 中国	99.517,24.227,100.217,25.036	11	9
 r2730344	Fèrebrianges	10	Grand Est, France	3.809,48.851,3.876,48.89	10	4
 r2751081	Fedorivka	10	Кіровоградська область, Україна	32.145,48.371,32.173,48.399	9	5
-r2752970	Fengzhen City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	112.796,40.312,113.789,40.804	11	0
+r2752970	Fengzhen City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	112.796,40.312,113.789,40.804	11	10
 r2754995	Fennassa Bab El Hit	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.473,34.565,-4.301,34.725	8	8
 r2764048	Fengman District	8	吉林省, 中国	126.359,43.443,126.943,43.866	10	11
-r2764859	Fengcheng City	8	辽宁省, 中国	123.536,40.034,124.54,41.098	12	0
-r2774383	Fengshan County	8	广西壮族自治区, 中国	106.683,24.253,107.283,24.825	11	0
-r2778858	Fenggang	8	贵州省, 中国	107.525,27.546,107.945,28.353	11	0
+r2764859	Fengcheng City	8	辽宁省, 中国	123.536,40.034,124.54,41.098	12	10
+r2774383	Fengshan County	8	广西壮族自治区, 中国	106.683,24.253,107.283,24.825	11	9
+r2778858	Fenggang	8	贵州省, 中国	107.525,27.546,107.945,28.353	11	9
 r2799557	Fez	8	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.078,33.976,-4.938,34.076	17	12
 r2799776	Federación Department	4	Entre Ríos, Argentina	-58.574,-31.237,-57.797,-30.251	10	0
 r2800523	Feudenheim	6	Baden-Württemberg, Deutschland	8.506,49.476,8.553,49.501	11	0
 r2801473	Feliciano Department	4	Entre Ríos, Argentina	-59.213,-30.702,-58.274,-30.159	10	0
-r2806051	Federación	9	Entre Ríos, Argentina	-58.038,-31.217,-57.875,-30.957	12	0
+r2806051	Federación	9	Entre Ríos, Argentina	-58.038,-31.217,-57.875,-30.957	12	8
 r2806550	Federal Department	4	Entre Ríos, Argentina	-59.34,-31.455,-58.388,-30.601	10	0
 r2816521	Feilluns	10	Occitanie, France	2.469,42.747,2.506,42.776	10	3
-r2818797	Federal	9	Entre Ríos, Argentina	-58.913,-31.077,-58.634,-30.846	11	0
+r2818797	Federal	9	Entre Ríos, Argentina	-58.913,-31.077,-58.634,-30.846	11	8
 r2832329	Fermeuse	4	Newfoundland and Labrador, Canada	-53.045,46.932,-52.882,46.999	0	0
 r2832330	Ferryland	4	Newfoundland and Labrador, Canada	-52.949,47.004,-52.842,47.049	11	0
 r2862881	Ferrières-Haut-Clocher	10	Normandie, France	0.958,49.003,1.017,49.043	10	6
@@ -807,7 +807,7 @@ r2958300	Ferrières	10	Grand Est, France	6.273,48.537,6.314,48.571	10	5
 r2958722	Ferring	10	England, United Kingdom	-0.46,50.801,-0.435,50.837	10	0
 r2960240	Fengyuan District	6	臺中市, 臺灣	120.696,24.217,120.775,24.284	13	0
 r2960694	Felpham	9	England, United Kingdom	-0.664,50.783,-0.627,50.805	12	8
-r2972161	Fenghuang County	8	湖南省, 中国	109.292,27.723,109.801,28.319	14	0
+r2972161	Fenghuang County	8	湖南省, 中国	109.292,27.723,109.801,28.319	14	10
 r297543	Fernandes Pinheiro	10	Paraná, Brasil	-50.623,-25.655,-50.357,-25.309	10	7
 r297804	Fênix	10	Paraná, Brasil	-52.146,-23.993,-51.936,-23.79	11	7
 r297901	Fernão	10	São Paulo, Brasil	-49.618,-22.443,-49.459,-22.31	10	6
@@ -815,7 +815,7 @@ r297903	Fernandópolis	9	São Paulo, Brasil	-50.388,-20.478,-50.145,-20.088	13	9
 r298265	Ferraz de Vasconcelos	8	São Paulo, Brasil	-46.4,-23.618,-46.353,-23.511	13	10
 r298412	Fernando Prestes	10	São Paulo, Brasil	-48.755,-21.423,-48.619,-21.219	11	7
 r2988946	Fengtai District	8	北京市, 中国	116.048,39.761,116.462,39.896	13	12
-r2989029	Fengning Manchu Autonomous County	8	河北省, 中国	115.904,40.894,117.393,42.008	11	0
+r2989029	Fengning Manchu Autonomous County	8	河北省, 中国	115.904,40.894,117.393,42.008	11	9
 r2995404	Fengnian Village	6	臺中市, 臺灣	120.719,24.138,120.731,24.147	0	0
 r2996194	Fernhurst	10	England, United Kingdom	-0.783,51.02,-0.692,51.079	10	0
 r2997809	Feodosia	9	Автономна Республіка Крим, Україна	35.313,44.999,35.425,45.102	16	9
@@ -830,7 +830,7 @@ r303720	Ferreiros	9	Pernambuco, Brasil	-35.319,-7.524,-35.157,-7.421	11	8
 r303821	Feira Grande	9	Alagoas, Brasil	-36.753,-9.985,-36.591,-9.804	11	8
 r303864	Feliz Deserto	9	Alagoas, Brasil	-36.398,-10.348,-36.26,-10.23	10	7
 r303891	Feira Nova	10	Sergipe, Brasil	-37.398,-10.385,-37.244,-10.204	10	7
-r3048909	Feng County	8	陕西省, 中国	106.405,33.578,107.119,34.298	10	0
+r3048909	Feng County	8	陕西省, 中国	106.405,33.578,107.119,34.298	10	8
 r3048910	Fengxiang County	8	陕西省, 中国	107.176,34.346,107.641,34.747	12	0
 r3061083	Félines	10	Auvergne-Rhône-Alpes, France	3.713,45.228,3.784,45.292	10	4
 r3066690	Ferrussac	10	Auvergne-Rhône-Alpes, France	3.377,45.054,3.441,45.109	10	3
@@ -847,7 +847,7 @@ r315197	Felisburgo	10	Minas Gerais, Brasil	-40.892,-16.845,-40.579,-16.481	10	7
 r3154172	Fengyu Village	6	高雄市, 臺灣	120.287,22.637,120.292,22.641	0	0
 r3154177	Fengbei Village	6	高雄市, 臺灣	120.291,22.637,120.296,22.64	0	0
 r3154178	Fengnan Village	6	高雄市, 臺灣	120.291,22.634,120.294,22.637	0	0
-r3155275	Felipe Yofre	10	Corrientes, Argentina	-58.602,-29.245,-58.225,-28.886	9	0
+r3155275	Felipe Yofre	10	Corrientes, Argentina	-58.602,-29.245,-58.225,-28.886	9	6
 r3156635	Felsted	10	England, United Kingdom	0.418,51.829,0.519,51.88	11	6
 r3167600	Fedkivtsi	10	Тернопільська область, Україна	25.712,49.872,25.736,49.891	8	5
 r3169196	Fenner	11	New York, United States	-75.849,42.931,-75.719,43.008	9	6
@@ -859,26 +859,26 @@ r3171985	Fengxing Village	6	高雄市, 臺灣	120.339,22.513,120.354,22.525	0	0
 r3171986	Fengming Village	6	高雄市, 臺灣	120.354,22.507,120.371,22.529	0	0
 r317609	Feldberg	6	Baden-Württemberg, Deutschland	7.984,47.841,8.144,47.886	14	6
 r317978	Feistritz ob Bleiburg	6	Kärnten, Österreich	14.716,46.499,14.825,46.606	11	0
-r3182913	Fengcheng	8	江西省, 中国	115.43,27.728,116.149,28.422	12	0
-r3182914	Fengxin County	8	江西省, 中国	114.737,28.566,115.555,28.866	11	0
-r3182929	Fenyi County	8	江西省, 中国	114.477,27.534,114.88,28.112	10	0
+r3182913	Fengcheng	8	江西省, 中国	115.43,27.728,116.149,28.422	12	11
+r3182914	Fengxin County	8	江西省, 中国	114.737,28.566,115.555,28.866	11	9
+r3182929	Fenyi County	8	江西省, 中国	114.477,27.534,114.88,28.112	10	10
 r3184746	Ferrière-et-Lafolie	10	Grand Est, France	5.037,48.384,5.103,48.412	9	3
-r3205797	Fengkai County	8	广东省, 中国	111.357,23.214,112.028,23.982	12	0
+r3205797	Fengkai County	8	广东省, 中国	111.357,23.214,112.028,23.982	12	10
 r3208244	Fengdong Village	6	高雄市, 臺灣	120.375,22.623,120.388,22.63	8	0
 r3208288	Fenggang Village	6	高雄市, 臺灣	120.356,22.627,120.361,22.629	0	0
-r3218562	Feng County	8	江苏省, 中国	116.355,34.407,116.868,34.942	12	0
+r3218562	Feng County	8	江苏省, 中国	116.355,34.407,116.868,34.942	12	10
 r3229655	Ferrensac	10	Nouvelle-Aquitaine, France	0.609,44.612,0.669,44.67	10	4
-r3231581	Fengyang County	8	安徽省, 中国	117.154,32.617,117.944,33.05	13	0
-r3233737	Fengshun County	8	广东省, 中国	115.846,23.617,116.691,24.224	12	0
-r3237001	Fengqiu County	8	河南省, 中国	114.234,34.888,114.811,35.23	11	0
+r3231581	Fengyang County	8	安徽省, 中国	117.154,32.617,117.944,33.05	13	10
+r3233737	Fengshun County	8	广东省, 中国	115.846,23.617,116.691,24.224	12	10
+r3237001	Fengqiu County	8	河南省, 中国	114.234,34.888,114.811,35.23	11	10
 r3237002	Fengquan District	8	河南省, 中国	113.722,35.336,113.965,35.453	10	0
 r3245333	Felce	10	Corse, France	9.411,42.335,9.445,42.358	10	3
 r3251449	Feliciano	11	Durazno, Uruguay	-56.81,-33.187,-56.806,-33.185	0	3
 r326258	Feijó	9	Acre, Brasil	-72.181,-10,-69.443,-7.792	12	9
-r3262706	Fengtai County	8	安徽省, 中国	116.353,32.557,116.788,33.007	11	0
-r3263815	Fenyang City	8	山西省, 中国	111.434,37.147,112.008,37.484	12	0
-r3285989	Fenxi County	8	山西省, 中国	111.222,36.45,111.681,36.804	10	0
-r3288959	Feidong County	8	安徽省, 中国	117.316,31.563,117.879,32.273	11	0
+r3262706	Fengtai County	8	安徽省, 中国	116.353,32.557,116.788,33.007	11	10
+r3263815	Fenyang City	8	山西省, 中国	111.434,37.147,112.008,37.484	12	10
+r3285989	Fenxi County	8	山西省, 中国	111.222,36.45,111.681,36.804	10	9
+r3288959	Feidong County	8	安徽省, 中国	117.316,31.563,117.879,32.273	11	10
 r3288960	Feixi County	8	安徽省, 中国	116.681,31.504,117.425,31.957	11	11
 r3292562	Feering	10	England, United Kingdom	0.69,51.835,0.753,51.872	10	6
 r3292751	Fengxian District	8	上海市, 中国	121.347,30.68,121.85,31.018	12	12
@@ -1141,9 +1141,9 @@ r5609282	Ferndown Town	6	England, United Kingdom	-1.942,50.773,-1.864,50.825	5	0
 r56117	Férin	10	Hauts-de-France, France	3.06,50.316,3.105,50.344	10	6
 r56250	Fenain	10	Hauts-de-France, France	3.286,50.34,3.314,50.391	11	7
 r5642213	Fengnan District	8	河北省, 中国	117.796,38.962,118.437,39.655	11	0
-r5647192	Fenglin County	8	黑龙江省, 中国	128.843,47.933,129.897,48.481	9	0
+r5647192	Fenglin County	8	黑龙江省, 中国	128.843,47.933,129.897,48.481	9	9
 r5674422	Feixiang District	8	河北省, 中国	114.617,36.479,115.032,36.673	10	0
-r5676297	Feicheng City	8	山东省, 中国	116.467,35.885,116.987,36.318	12	0
+r5676297	Feicheng City	8	山东省, 中国	116.467,35.885,116.987,36.318	12	10
 r5696769	Fengtai	6	北京市, 中国	116.277,39.839,116.314,39.866	9	0
 r5713283	Feitosa	10	Viana do Castelo, Portugal	-8.598,41.74,-8.571,41.761	9	6
 r5717594	Felgueiras e Maçores	6	Bragança, Portugal	-7.052,41.103,-6.952,41.173	7	5
@@ -1352,7 +1352,7 @@ r953170	Férolles-Attilly	10	Île-de-France, France	2.609,48.713,2.674,48.755	11
 r9535398	Fengkeng Village	6	彰化縣, 臺灣	120.595,24.009,120.623,24.029	0	0
 r9535400	Fenyuan Village	6	彰化縣, 臺灣	120.607,24.004,120.638,24.014	0	0
 r9545579	Fengze Village	6	彰化縣, 臺灣	120.478,23.973,120.495,23.99	0	0
-r957353	Fernwood CP	10	England, United Kingdom	-0.804,53.017,-0.753,53.057	9	0
+r957353	Fernwood CP	10	England, United Kingdom	-0.804,53.017,-0.753,53.057	9	6
 r958631	Fellheim	10	Bayern, Deutschland	10.135,48.059,10.171,48.095	11	6
 r9592597	Fengtian Village	6	雲林縣, 臺灣	120.454,23.65,120.474,23.667	0	0
 r959643	Feldkirchen	10	Bayern, Deutschland	12.482,48.803,12.587,48.854	11	6
@@ -1400,5 +1400,5 @@ r9965287	Fengfeng Subdistrict	6	河南省, 中国	113.113,35.234,113.155,35.247	
 r9974303	Fengli	6	河南省, 中国	112.322,34.515,112.403,34.59	7	0
 r9978715	Fengyi	9	河南省, 中国	111.566,34.368,111.781,34.434	8	0
 r6898087	Ferizaj	3	Kosova / Kosovo	20.864,42.092,21.377,42.495	12	10
-r8363965	Fern	10	Wisconsin, United States	-88.426,45.808,-88.302,45.896	8	4
 r8363968	Fence	11	Wisconsin, United States	-88.676,45.722,-88.365,45.81	9	4
+r8363965	Fern	10	Wisconsin, United States	-88.426,45.808,-88.302,45.896	8	4

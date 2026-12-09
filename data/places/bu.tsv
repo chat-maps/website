@@ -908,7 +908,7 @@ r1244233	Burgsponheim	10	Rheinland-Pfalz, Deutschland	7.692,49.829,7.721,49.838	
 r1244278	Buhlenberg	10	Rheinland-Pfalz, Deutschland	7.082,49.644,7.144,49.688	10	5
 r1245095	Bundenbach	10	Rheinland-Pfalz, Deutschland	7.356,49.825,7.398,49.867	11	5
 r1245802	Bubenheim	10	Rheinland-Pfalz, Deutschland	8.056,49.91,8.102,49.931	10	5
-r1246169	Buharkent	9	Aydın, Türkiye	28.64,37.929,28.845,38.066	11	0
+r1246169	Buharkent	9	Aydın, Türkiye	28.64,37.929,28.845,38.066	11	8
 r124636	Bussac-Forêt	10	Nouvelle-Aquitaine, France	-0.421,45.143,-0.334,45.242	11	6
 r12466813	Bucha Urban Hromada	6	Київська область, Україна	29.98,50.516,30.309,50.722	10	0
 r1246779	Buborn	10	Rheinland-Pfalz, Deutschland	7.524,49.629,7.561,49.647	9	4
@@ -950,7 +950,7 @@ r12587643	Bumbuliai	10	Šiaulių apskritis, Lietuva	22.707,55.537,22.752,55.55	5
 r12591659	Budzisz	10	Woj Pomorskie, Polska	19.256,53.968,19.299,53.991	8	3
 r125917	Butler	10	Illinois, United States	-89.538,39.192,-89.525,39.206	10	4
 r12596206	Būda	10	Marijampolės apskritis, Lietuva	23.185,54.642,23.201,54.653	5	1
-r125989	Bureau Junction	10	Illinois, United States	-89.374,41.277,-89.354,41.299	10	0
+r125989	Bureau Junction	10	Illinois, United States	-89.374,41.277,-89.354,41.299	10	4
 r125990	Buda	10	Illinois, United States	-89.689,41.322,-89.668,41.336	11	5
 r12600675	Buivydai	10	Utenos apskritis, Lietuva	25.307,55.456,25.346,55.47	5	0
 r126033	Burnt Prairie	11	Illinois, United States	-88.261,38.249,-88.253,38.253	10	3
@@ -988,7 +988,7 @@ r127767	Butler	9	Indiana, United States	-84.9,41.415,-84.855,41.437	11	6
 r127838	Burnettsville	10	Indiana, United States	-86.602,40.75,-86.582,40.772	10	5
 r127931	Buffalo	11	Indiana, United States	-86.761,40.869,-86.711,40.905	10	0
 r1280042	Bucak	9	Burdur, Türkiye	30.238,37.207,30.989,37.557	12	0
-r1280048	Burdur Merkez	8	Burdur, Türkiye	29.964,37.362,30.489,37.833	14	0
+r1280048	Burdur Merkez	8	Burdur, Türkiye	29.964,37.362,30.489,37.833	14	10
 r1281658	Burton upon Stather	10	England, United Kingdom	-0.713,53.629,-0.628,53.659	10	0
 r12817424	Budninkai	10	Vilniaus apskritis, Lietuva	25.082,54.837,25.13,54.87	5	0
 r12821264	Bucov	4	Prahova, România	26.018,44.951,26.144,45.027	0	0
@@ -1120,7 +1120,7 @@ r13273931	Buda-Makiivka	10	Черкаська область, Україна	31.
 r13290163	Burangrang	6	Jawa Barat, Indonesia	107.615,-6.937,107.621,-6.922	8	7
 r13290241	Buahbatu	5	Jawa Barat, Indonesia	107.639,-6.966,107.673,-6.93	11	0
 r1332269	Bussy-lès-Daours	10	Hauts-de-France, France	2.388,49.899,2.44,49.926	10	5
-r1332899	Buckow	9	Brandenburg, Deutschland	14.003,52.546,14.128,52.58	13	0
+r1332899	Buckow	9	Brandenburg, Deutschland	14.003,52.546,14.128,52.58	13	6
 r13337122	Buffalo	6	Illinois, United States	-89.629,41.945,-89.51,42.027	8	0
 r13342217	Bulemba	6	Nord-Kivu, République démocratique du Congo	29.489,0.465,29.5,0.479	0	0
 r133693	Burkittsville	10	Maryland, United States	-77.635,39.385,-77.621,39.397	14	4
@@ -1342,7 +1342,7 @@ r14921006	Buk-myeon	9	강원특별자치도, 대한민국	128.355,37.206,128.501
 r14922635	Burojón	11	Chocó, Colombia	-77.331,4.191,-77.33,4.193	0	0
 r14923483	Būšnieki	10	Ventspils novads, Latvija	21.653,57.432,21.663,57.436	6	0
 r14940951	Bungo	4	Jambi, Indonesia	101.438,-1.909,102.513,-1.122	12	0
-r14954677	Bukittinggi	8	Sumatera Barat, Indonesia	100.333,-0.326,100.406,-0.271	14	0
+r14954677	Bukittinggi	8	Sumatera Barat, Indonesia	100.333,-0.326,100.406,-0.271	14	10
 r14959427	Bukpyeong-myeon	9	강원특별자치도, 대한민국	128.557,37.406,128.728,37.576	0	0
 r149711	Buxerolles	10	Bourgogne-Franche-Comté, France	4.908,47.79,4.994,47.825	10	3
 r14972915	Bungaya	5	Sulawesi Selatan, Indonesia	119.594,-5.429,119.786,-5.304	0	0
@@ -1543,56 +1543,56 @@ r16798574	Buzova	10	Кіровоградська область, Україна	
 r16803109	Budy Iłowskie	10	Woj Mazowieckie, Polska	20.075,52.315,20.126,52.337	8	0
 r16806953	Burniškės	10	Vilniaus apskritis, Lietuva	25.676,54.704,25.681,54.711	6	2
 r16806956	Bukiškės	10	Vilniaus apskritis, Lietuva	25.632,54.715,25.646,54.721	6	2
-r1682095	Bubikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.781,47.247,8.837,47.293	12	0
-r1682097	Buch am Irchel	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.597,47.527,8.653,47.567	10	0
-r1682098	Buchs (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.413,47.448,8.464,47.47	11	0
-r1682100	Bülach	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.515,47.499,8.575,47.562	13	0
+r1682095	Bubikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.781,47.247,8.837,47.293	12	7
+r1682097	Buch am Irchel	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.597,47.527,8.653,47.567	10	5
+r1682098	Buchs (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.413,47.448,8.464,47.47	11	7
+r1682100	Bülach	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.515,47.499,8.575,47.562	13	8
 r1682396	Buchholterberg	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.642,46.802,7.736,46.837	11	0
-r1682397	Burgdorf	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.577,47.027,7.655,47.086	14	0
-r1682398	Burgistein	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.476,46.777,7.528,46.804	11	0
-r1682399	Busswil bei Melchnau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.811,47.178,7.848,47.197	10	0
-r1682404	Büetigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.316,47.093,7.352,47.117	10	0
-r1682405	Bühl	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.233,47.055,7.259,47.078	10	0
-r1682406	Büren an der Aare	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.334,47.122,7.405,47.162	12	0
-r1682819	Buchrain	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.328,47.088,8.365,47.116	11	0
-r1682820	Buttisholz	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.054,47.086,8.13,47.141	11	0
-r1682821	Büron	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.076,47.197,8.115,47.229	11	0
-r1683062	Buochs	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.387,46.945,8.451,46.984	12	0
-r1683063	Bürglen (UR)	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.633,46.847,8.83,46.942	12	0
+r1682397	Burgdorf	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.577,47.027,7.655,47.086	14	8
+r1682398	Burgistein	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.476,46.777,7.528,46.804	11	6
+r1682399	Busswil bei Melchnau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.811,47.178,7.848,47.197	10	4
+r1682404	Büetigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.316,47.093,7.352,47.117	10	5
+r1682405	Bühl	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.233,47.055,7.259,47.078	10	5
+r1682406	Büren an der Aare	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.334,47.122,7.405,47.162	12	7
+r1682819	Buchrain	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.328,47.088,8.365,47.116	11	7
+r1682820	Buttisholz	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.054,47.086,8.13,47.141	11	6
+r1682821	Büron	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.076,47.197,8.115,47.229	11	6
+r1683062	Buochs	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.387,46.945,8.451,46.984	12	7
+r1683063	Bürglen (UR)	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.633,46.847,8.83,46.942	12	7
 r16831391	Bukiškės	10	Vilniaus apskritis, Lietuva	24.789,54.726,24.828,54.74	5	1
-r1683280	Bulle	9	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.993,46.57,7.095,46.641	14	0
-r1683281	Bussy (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.878,46.825,6.908,46.847	10	0
+r1683280	Bulle	9	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.993,46.57,7.095,46.641	14	8
+r1683281	Bussy (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.878,46.825,6.908,46.847	10	5
 r16833295	Burlaki	10	Woj Mazowieckie, Polska	21.125,52.593,21.149,52.617	9	0
-r1683491	Büren (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.652,47.429,7.691,47.467	11	0
-r1683492	Büsserach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.517,47.379,7.578,47.401	11	0
-r1683632	Bubendorf	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.71,47.421,7.76,47.467	12	0
-r1683633	Buch (SH)	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.769,47.704,8.8,47.729	10	0
-r1683634	Buchberg	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.534,47.552,8.594,47.6	11	0
-r1683635	Buckten	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.834,47.404,7.859,47.421	10	0
-r1683636	Burg im Leimental	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.421,47.443,7.455,47.462	11	0
-r1683637	Buus	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.841,47.489,7.896,47.524	10	0
-r1683639	Büttenhardt	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.63,47.738,8.659,47.766	10	0
-r1683869	Buchs (SG)	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.398,47.137,9.503,47.203	13	0
+r1683491	Büren (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.652,47.429,7.691,47.467	11	5
+r1683492	Büsserach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.517,47.379,7.578,47.401	11	6
+r1683632	Bubendorf	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.71,47.421,7.76,47.467	12	7
+r1683633	Buch (SH)	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.769,47.704,8.8,47.729	10	5
+r1683634	Buchberg	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.534,47.552,8.594,47.6	11	5
+r1683635	Buckten	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.834,47.404,7.859,47.421	10	5
+r1683636	Burg im Leimental	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.421,47.443,7.455,47.462	11	4
+r1683637	Buus	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.841,47.489,7.896,47.524	10	5
+r1683639	Büttenhardt	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.63,47.738,8.659,47.766	10	5
+r1683869	Buchs (SG)	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.398,47.137,9.503,47.203	13	8
 r1683870	Bühler	5	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.4,47.368,9.454,47.393	11	0
-r1684053	Buseno	11	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.069,46.249,9.137,46.299	11	0
-r1684283	Buchs (AG)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.064,47.38,8.117,47.406	12	0
-r1684285	Buttwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.294,47.251,8.326,47.28	10	0
-r1684289	Bünzen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.3,47.305,8.341,47.335	10	0
-r1684290	Büttikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.253,47.319,8.288,47.338	10	0
-r1684511	Bussnang	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.04,47.509,9.142,47.567	12	0
-r1684512	Bürglen (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.128,47.53,9.201,47.574	11	0
-r1684870	Buchillon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.391,46.416,6.469,46.475	10	0
-r1684871	Bullet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.522,46.817,6.594,46.871	11	0
-r1684872	Bursinel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.299,46.404,6.354,46.448	10	0
-r1684873	Bursins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.271,46.436,6.301,46.47	13	0
-r1684874	Burtigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.248,46.457,6.284,46.489	10	0
-r1684875	Bussigny	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.527,46.539,6.568,46.564	12	0
+r1684053	Buseno	11	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.069,46.249,9.137,46.299	11	3
+r1684283	Buchs (AG)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.064,47.38,8.117,47.406	12	7
+r1684285	Buttwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.294,47.251,8.326,47.28	10	6
+r1684289	Bünzen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.3,47.305,8.341,47.335	10	6
+r1684290	Büttikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.253,47.319,8.288,47.338	10	5
+r1684511	Bussnang	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.04,47.509,9.142,47.567	12	6
+r1684512	Bürglen (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.128,47.53,9.201,47.574	11	7
+r1684870	Buchillon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.391,46.416,6.469,46.475	10	5
+r1684871	Bullet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.522,46.817,6.594,46.871	11	5
+r1684872	Bursinel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.299,46.404,6.354,46.448	10	5
+r1684873	Bursins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.271,46.436,6.301,46.47	13	5
+r1684874	Burtigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.248,46.457,6.284,46.489	10	4
+r1684875	Bussigny	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.527,46.539,6.568,46.564	12	7
 r1684876	Bussigny-sur-Oron	6	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.854,46.561,6.872,46.576	9	0
 r1684877	Bussy-Chardonney	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.421,46.523,6.458,46.539	10	5
-r1684878	Bussy-sur-Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.792,46.681,6.826,46.701	10	0
+r1684878	Bussy-sur-Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.792,46.681,6.826,46.701	10	4
 r16851081	Büchenwerra	10	Hessen, Deutschland	9.475,51.173,9.487,51.197	8	0
-r1685284	Bürchen	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.792,46.243,7.85,46.302	11	0
-r1685579	Bure	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.964,47.417,7.027,47.462	11	0
+r1685284	Bürchen	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.792,46.243,7.85,46.302	11	5
+r1685579	Bure	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.964,47.417,7.027,47.462	11	5
 r168620	Bustince-Iriberry	10	Nouvelle-Aquitaine, France	-1.204,43.167,-1.168,43.212	10	4
 r168630	Bussunarits-Sarrasquette	10	Nouvelle-Aquitaine, France	-1.187,43.155,-1.105,43.184	11	4
 r16874174	Buckau	10	Brandenburg, Deutschland	13.151,51.647,13.206,51.681	7	0
@@ -1722,7 +1722,7 @@ r179702	Burgaw	9	North Carolina, United States	-77.956,34.535,-77.872,34.576	12	
 r179708	Bunn	10	North Carolina, United States	-78.261,35.949,-78.243,35.966	11	5
 r179757	Burnsville	9	North Carolina, United States	-82.313,35.907,-82.28,35.927	13	6
 r1797826	Buffalo County	4	Wisconsin, United States	-92.084,44.025,-91.525,44.597	12	0
-r1798519	Bünyan	9	Kayseri, Türkiye	35.665,38.551,36.136,39.025	11	0
+r1798519	Bünyan	9	Kayseri, Türkiye	35.665,38.551,36.136,39.025	11	8
 r17985495	Bulusa	10	Иркутская область, Россия	104.581,52.767,104.692,52.806	7	5
 r179970	Burlington	8	North Carolina, United States	-79.621,36.01,-79.372,36.128	13	9
 r18006448	Burmistrovo	10	Новосибирская область, Россия	82.818,54.623,82.852,54.651	9	6
@@ -1753,7 +1753,7 @@ r18199109	Bungbulang	5	Jawa Barat, Indonesia	107.495,-7.555,107.649,-7.297	9	0
 r18205356	Buena Vista	6	Iowa, United States	-93,41.601,-92.883,41.688	8	0
 r182054	Buchtel	10	Ohio, United States	-82.192,39.457,-82.17,39.469	10	0
 r18208994	Bunisari	10	Jawa Barat, Indonesia	106.923,-7.365,106.97,-7.317	0	0
-r1820913	Burhaniye	9	Balıkesir, Türkiye	26.853,39.316,27.219,39.561	13	0
+r1820913	Burhaniye	9	Balıkesir, Türkiye	26.853,39.316,27.219,39.561	13	9
 r182137	Buckeye Lake	11	Ohio, United States	-82.507,39.921,-82.461,39.947	11	0
 r18229162	Burkovskiy	10	Волгоградская область, Россия	44.654,48.686,44.676,48.713	8	5
 r18240587	Bungin	5	Sulawesi Selatan, Indonesia	119.875,-3.662,120.1,-3.405	7	0
@@ -1766,7 +1766,7 @@ r182629	Buckland	10	Ohio, United States	-84.265,40.618,-84.254,40.629	9	4
 r18264340	Burnside	11	Iowa, United States	-94.165,42.296,-94.048,42.384	8	0
 r182662	Butler	10	Ohio, United States	-82.438,40.582,-82.404,40.596	11	5
 r18300002	Buzova	10	Київська область, Україна	30.037,50.403,30.05,50.431	11	6
-r1831009	Bulanık	9	Muş, Türkiye	41.792,38.844,42.506,39.345	12	0
+r1831009	Bulanık	9	Muş, Türkiye	41.792,38.844,42.506,39.345	12	9
 r183137	Burbank	10	Ohio, United States	-82.002,40.98,-81.987,40.99	10	4
 r183331	Butlerville	10	Ohio, United States	-84.095,39.297,-84.086,39.305	9	4
 r183367	Burgoon	10	Ohio, United States	-83.257,41.266,-83.245,41.269	9	4
@@ -1774,7 +1774,7 @@ r1833994	Budy Grzybek	6	Woj Mazowieckie, Polska	20.532,52.05,20.583,52.079	0	0
 r1835184	Bury	10	Hauts-de-France, France	2.326,49.284,2.397,49.342	11	6
 r18352374	Buenos Aires	6	Meta, Colombia	-71.603,4.246,-71.49,4.39	0	0
 r1835289	Burton Pedwardine	11	England, United Kingdom	-0.387,52.957,-0.322,52.983	8	0
-r1835981	Bulancak	9	Giresun, Türkiye	37.96,40.523,38.309,40.947	12	0
+r1835981	Bulancak	9	Giresun, Türkiye	37.96,40.523,38.309,40.947	12	9
 r18365234	Bumi Lapero	10	Sulawesi Tenggara, Indonesia	123.052,-4.73,123.086,-4.696	0	0
 r1836962	Burnet County	4	Texas, United States	-98.46,30.426,-97.828,31.035	12	0
 r18371070	Buranga	9	Sulawesi Tenggara, Indonesia	122.988,-4.826,123.017,-4.808	0	0
@@ -1922,7 +1922,7 @@ r19080851	Bușăuca	10	Rezina, Moldova	28.755,47.556,28.828,47.627	8	0
 r19082506	Bulăiești	10	Orhei, Moldova	28.93,47.437,29.038,47.502	9	0
 r19082841	Budăi	10	Telenești, Moldova	28.316,47.41,28.4,47.477	9	0
 r19084037	Butakovo	10	Шығыс Қазақстан облысы, Қазақстан	83.212,50.252,83.245,50.271	7	4
-r1908766	Buri Ram Province	8	ประเทศไทย	102.433,14.13,103.505,15.796	15	0
+r1908766	Buri Ram Province	8	ประเทศไทย	102.433,14.13,103.505,15.796	15	8
 r190922	Buch am Erlbach	10	Bayern, Deutschland	11.992,48.416,12.11,48.475	11	0
 r19095393	Buda	10	Călărași, Moldova	28.169,47.184,28.231,47.229	8	0
 r19100177	Bucovăț	9	Strășeni, Moldova	28.409,47.183,28.484,47.22	10	6
@@ -1973,7 +1973,7 @@ r19350591	Buga	6	Antioquia, Colombia	-75.351,6.444,-75.328,6.469	0	0
 r1937057	Burgas	4	Бургас, България	27.209,42.296,27.57,42.713	12	0
 r19370913	Buk-myeon	9	경기도, 대한민국	127.376,37.868,127.617,38.051	0	7
 r19380787	Butternut Valley Rural Community	4	New Brunswick / Nouveau-Brunswick, Canada	-65.94,45.656,-65.257,46.151	9	0
-r193855	Burnettown	9	South Carolina, United States	-81.909,33.494,-81.819,33.547	10	0
+r193855	Burnettown	9	South Carolina, United States	-81.909,33.494,-81.819,33.547	10	6
 r19408006	Bungo Dani	5	Jambi, Indonesia	102.045,-1.526,102.115,-1.461	8	0
 r19409025	Buranovo	10	Удмуртия, Россия	53.313,56.579,53.346,56.598	11	5
 r19447389	Bulinac	10	Bjelovarsko-bilogorska županija, Hrvatska	16.964,45.804,16.998,45.83	9	5
@@ -2090,7 +2090,7 @@ r20389280	Buenavista	9	Calabarzon, Philippines	122.36,13.661,122.629,13.817	11	8
 r20403681	Butantan	10	Antioquia, Colombia	-74.804,5.689,-74.755,5.735	0	0
 r20417906	Burial Island	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.428,54.489,-5.427,54.489	0	0
 r20446331	Buchholz	10	Sachsen, Deutschland	14.67,51.186,14.734,51.233	8	0
-r20447227	Buleleng	9	Bali, Indonesia	115.024,-8.17,115.156,-8.081	10	0
+r20447227	Buleleng	9	Bali, Indonesia	115.024,-8.17,115.156,-8.081	10	9
 r20447230	Busungbiu	9	Bali, Indonesia	114.848,-8.383,115.073,-8.242	9	0
 r20447404	Buwit	10	Bali, Indonesia	115.112,-8.617,115.133,-8.591	7	0
 r20447405	Buruan	10	Bali, Indonesia	115.129,-8.475,115.145,-8.444	7	0
@@ -2187,8 +2187,8 @@ r216158	Budakalász	9	Pest megye, Magyarország	18.976,47.606,19.092,47.64	12	8
 r2161967	Burwood Council	4	New South Wales, Australia	151.089,-33.904,151.121,-33.867	11	9
 r21637120	Bulukumpa	5	Sulawesi Selatan, Indonesia	120.041,-5.411,120.285,-5.288	8	0
 r2165326	Bullainville	10	Centre-Val de Loire, France	1.482,48.158,1.532,48.186	10	4
-r2169262	Bukovina	10	Žilinský kraj, Slovensko	19.458,49.127,19.486,49.143	10	0
-r2169463	Budiš	10	Žilinský kraj, Slovensko	18.7,48.832,18.765,48.875	10	0
+r2169262	Bukovina	10	Žilinský kraj, Slovensko	19.458,49.127,19.486,49.143	10	4
+r2169463	Budiš	10	Žilinský kraj, Slovensko	18.7,48.832,18.765,48.875	10	4
 r21694763	Butler	6	Iowa, United States	-90.549,41.684,-90.432,41.777	8	0
 r21694815	Burrell	6	Iowa, United States	-93.901,40.638,-93.787,40.725	8	0
 r21694864	Buchanan	6	Iowa, United States	-91.949,40.988,-91.833,41.075	7	0
@@ -2211,10 +2211,10 @@ r2181701	Budel-Schoot	10	Noord-Brabant, Nederland	5.555,51.24,5.59,51.262	10	6
 r2181952	Buggenum	10	Limburg, Nederland	5.963,51.225,6.002,51.248	10	5
 r2187992	Bukovec	10	Trenčiansky kraj, Slovensko	17.466,48.666,17.524,48.725	9	0
 r21918621	Buziba Town	9	甘肃省, 中国	104.529,33.026,104.723,33.204	7	7
-r2203989	Buková	10	Trnavský kraj, Slovensko	17.339,48.512,17.447,48.563	10	0
-r2204006	Bučany	10	Trnavský kraj, Slovensko	17.646,48.393,17.731,48.434	10	0
+r2203989	Buková	10	Trnavský kraj, Slovensko	17.339,48.512,17.447,48.563	10	5
+r2204006	Bučany	10	Trnavský kraj, Slovensko	17.646,48.393,17.731,48.434	10	6
 r2207086	Budmerice	10	Bratislavský kraj, Slovensko	17.344,48.333,17.469,48.388	11	0
-r2218895	Búč	10	Nitriansky kraj, Slovensko	18.408,47.775,18.535,47.833	10	0
+r2218895	Búč	10	Nitriansky kraj, Slovensko	18.408,47.775,18.535,47.833	10	6
 r2221119	Burnaby	8	British Columbia, Canada	-123.024,49.18,-122.893,49.3	15	10
 r2222307	Burns Lake	9	British Columbia, Canada	-125.829,54.177,-125.483,54.295	12	6
 r223463	Bursa	3	Türkiye	28.088,39.594,29.91,40.614	14	0
@@ -2224,18 +2224,18 @@ r2242979	Bulskamp	10	Vlaanderen, België / Belgique / Belgien	2.61,51.031,2.669,
 r2260244	Bustanico	10	Corse, France	9.276,42.31,9.348,42.342	10	3
 r2262229	Buhlendorf	10	Sachsen-Anhalt, Deutschland	12.004,52.017,12.056,52.065	9	0
 r2263837	Buena Vista	9	Caazapá, Paraguay / Paraguái	-56.152,-26.292,-56.015,-26.156	9	7
-r2265030	Budča	10	Banskobystrický kraj, Slovensko	18.998,48.556,19.092,48.595	10	0
+r2265030	Budča	10	Banskobystrický kraj, Slovensko	18.998,48.556,19.092,48.595	10	6
 r2265598	Bucha	9	Київська область, Україна	30.159,50.516,30.259,50.575	15	8
 r2269939	Buzet	9	Istarska županija, Hrvatska	13.855,45.325,14.099,45.457	13	7
-r2272533	Bušince	10	Banskobystrický kraj, Slovensko	19.474,48.152,19.513,48.216	10	0
+r2272533	Bušince	10	Banskobystrický kraj, Slovensko	19.474,48.152,19.513,48.216	10	6
 r2272960	Burlington	6	Ohio, United States	-82.562,40.187,-82.463,40.268	8	0
-r2273290	Buzitka	10	Banskobystrický kraj, Slovensko	19.787,48.294,19.863,48.36	10	0
-r2273317	Bulhary	10	Banskobystrický kraj, Slovensko	19.829,48.277,19.881,48.312	9	0
-r2273332	Budiná	10	Banskobystrický kraj, Slovensko	19.408,48.437,19.498,48.504	10	0
+r2273290	Buzitka	10	Banskobystrický kraj, Slovensko	19.787,48.294,19.863,48.36	10	5
+r2273317	Bulhary	10	Banskobystrický kraj, Slovensko	19.829,48.277,19.881,48.312	9	4
+r2273332	Budiná	10	Banskobystrický kraj, Slovensko	19.408,48.437,19.498,48.504	10	4
 r2274736	Budikovany	5	Banskobystrický kraj, Slovensko	20.077,48.477,20.109,48.506	9	0
-r2275532	Bušovce	10	Prešovský kraj, Slovensko	20.444,49.206,20.516,49.24	9	0
-r2275774	Buglovce	10	Prešovský kraj, Slovensko	20.674,48.975,20.711,48.994	9	0
-r2277795	Buclovany	10	Prešovský kraj, Slovensko	21.35,49.146,21.393,49.174	9	0
+r2275532	Bušovce	10	Prešovský kraj, Slovensko	20.444,49.206,20.516,49.24	9	4
+r2275774	Buglovce	10	Prešovský kraj, Slovensko	20.674,48.975,20.711,48.994	9	4
+r2277795	Buclovany	10	Prešovský kraj, Slovensko	21.35,49.146,21.393,49.174	9	4
 r2281187	Bugushi	6	Western Province, Rwanda	29.353,-1.576,29.403,-1.508	7	0
 r2281188	Busamana	6	Western Province, Rwanda	29.298,-1.626,29.361,-1.537	7	0
 r2312654	Buena Park	9	California, United States	-118.037,33.81,-117.976,33.896	14	9
@@ -2257,13 +2257,13 @@ r237676	Buckley	10	Washington, United States	-122.059,47.149,-121.993,47.176	12	
 r238006	Bucoda	10	Washington, United States	-122.883,46.79,-122.855,46.805	11	5
 r2381810	Bulleen	6	Victoria, Australia	145.067,-37.783,145.104,-37.751	11	0
 r2382203	Bundoora	6	Victoria, Australia	145.025,-37.729,145.104,-37.676	13	8
-r2384713	Bukovec	10	Košický kraj, Slovensko	21.111,48.696,21.173,48.734	10	0
-r2384722	Buzica	10	Košický kraj, Slovensko	21.052,48.491,21.138,48.562	10	0
-r2384754	Budimír	10	Košický kraj, Slovensko	21.272,48.777,21.314,48.816	10	0
-r2384755	Bunetice	10	Košický kraj, Slovensko	21.374,48.841,21.416,48.885	9	0
-r2386561	Budince	10	Košický kraj, Slovensko	22.108,48.538,22.133,48.554	9	0
-r2386574	Budkovce	10	Košický kraj, Slovensko	21.889,48.613,21.979,48.66	11	0
-r2386795	Bunkovce	10	Košický kraj, Slovensko	22.094,48.702,22.146,48.739	9	0
+r2384713	Bukovec	10	Košický kraj, Slovensko	21.111,48.696,21.173,48.734	10	5
+r2384722	Buzica	10	Košický kraj, Slovensko	21.052,48.491,21.138,48.562	10	6
+r2384754	Budimír	10	Košický kraj, Slovensko	21.272,48.777,21.314,48.816	10	5
+r2384755	Bunetice	10	Košický kraj, Slovensko	21.374,48.841,21.416,48.885	9	3
+r2386561	Budince	10	Košický kraj, Slovensko	22.108,48.538,22.133,48.554	9	4
+r2386574	Budkovce	10	Košický kraj, Slovensko	21.889,48.613,21.979,48.66	11	6
+r2386795	Bunkovce	10	Košický kraj, Slovensko	22.094,48.702,22.146,48.739	9	5
 r2395783	Buhla	10	Thüringen, Deutschland	10.47,51.414,10.52,51.455	10	0
 r2395802	Burwood East	6	Victoria, Australia	145.131,-37.862,145.169,-37.845	10	0
 r2395983	Burgwalde	10	Thüringen, Deutschland	10.021,51.372,10.076,51.399	10	0
@@ -2375,7 +2375,7 @@ r2734717	Buckland St Mary	10	England, United Kingdom	-3.092,50.907,-3.007,50.945
 r273883	Buurmalsen	10	Gelderland, Nederland	5.274,51.896,5.316,51.921	11	0
 r273884	Buren	10	Gelderland, Nederland	5.28,51.89,5.37,51.932	12	6
 r2751399	Bui	4	Northwest, Cameroun	10.427,5.976,11.052,6.48	10	0
-r2752331	Burqin County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.463,47.461,88.091,49.179	12	0
+r2752331	Burqin County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.463,47.461,88.091,49.179	12	9
 r2760679	Bussy-Lettrée	10	Grand Est, France	4.173,48.774,4.316,48.842	10	5
 r27632	Buc	10	Île-de-France, France	2.101,48.754,2.149,48.793	12	7
 r276584	Buren	10	Fryslân, Nederland	5.782,53.377,6.005,53.493	10	5
@@ -2538,7 +2538,7 @@ r3333350	Bussières	10	Bourgogne-Franche-Comté, France	4.008,47.407,4.086,47.44
 r3334938	Bursledon	10	England, United Kingdom	-1.334,50.871,-1.295,50.904	10	0
 r3335498	Buchholz	10	Brandenburg, Deutschland	14.077,52.409,14.139,52.441	8	0
 r3336549	Buriton	10	England, United Kingdom	-0.986,50.943,-0.906,50.999	10	0
-r3337019	Bulawayo Province	8	Zimbabwe	28.382,-20.261,28.695,-19.96	15	0
+r3337019	Bulawayo Province	8	Zimbabwe	28.382,-20.261,28.695,-19.96	15	11
 r3342640	Burgholzhausen	6	Hessen, Deutschland	8.646,50.238,8.69,50.269	11	0
 r334412	Buritinópolis	10	Goiás, Brasil	-46.458,-14.493,-46.17,-14.295	10	6
 r334591	Buriti Alegre	9	Goiás, Brasil	-49.248,-18.323,-48.8,-17.949	11	8
@@ -2799,7 +2799,7 @@ r3738365	Bustinza	5	Santa Fe, Argentina	-61.491,-32.792,-61.214,-32.58	0	0
 r3747811	Buena Fe Canton	4	Los Ríos, Ecuador	-79.609,-0.959,-79.345,-0.539	10	0
 r3761705	Budai Village	6	臺南市, 臺灣	120.199,23.057,120.212,23.07	0	0
 r3773273	Buena Fe	6	Los Ríos, Ecuador	-79.609,-0.959,-79.411,-0.605	10	0
-r377733	Bucharest	8	România	25.967,44.334,26.226,44.541	18	0
+r377733	Bucharest	8	România	25.967,44.334,26.226,44.541	18	12
 r3789055	Butendorf	6	Nordrhein-Westfalen, Deutschland	6.984,51.556,7.02,51.573	8	0
 r3795355	Burrungule	6	South Australia, Australia	140.538,-37.849,140.648,-37.712	7	0
 r379661	Bucey-lès-Gy	10	Bourgogne-Franche-Comté, France	5.816,47.374,5.907,47.432	10	5
@@ -3649,7 +3649,7 @@ r7301423	Bugle Ranges	11	South Australia, Australia	138.829,-35.164,138.918,-35.
 r7302466	Buren	4	Төв ᠲᠥᠪ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	104.659,46.439,105.66,47.212	0	0
 r7302549	Bulgan	4	Архангай ᠠᠷᠤ ᠬᠠᠩᠭ᠋ᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.695,46.825,101.66,47.402	10	0
 r7302595	Buregkhangai	4	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	103.705,47.948,104.539,48.74	9	0
-r7302596	Bulgan	8	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	103.403,48.783,103.592,48.92	12	0
+r7302596	Bulgan	8	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	103.403,48.783,103.592,48.92	12	8
 r7302597	Bugat	4	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	102.925,48.84,104.029,49.41	9	0
 r7304695	Bulgan	4	Дорнод ᠳᠣᠷᠤᠨᠠᠳᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	113.339,47.131,114.894,48.078	9	0
 r7304751	Buutsagaan	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.181,45.751,99.344,46.63	9	0
@@ -3976,10 +3976,10 @@ r2433475	Butel	4	Град Скопје, Северна Македонија	21.3
 r2219755	Bulkley-Nechako	4	British Columbia, Canada	-128.476,52.983,-123.28,56	11	0
 r3345547	Buloke	4	Victoria, Australia	142.535,-36.5,143.568,-35.193	10	0
 r8403762	Burnstick Lake	10	Alberta, Canada	-114.9,51.986,-114.886,51.991	9	0
-r12086093	Burns	10	Wisconsin, United States	-91.032,43.899,-90.91,44.072	8	5
-r12967023	Burnside	6	Wisconsin, United States	-91.529,44.334,-91.397,44.422	8	0
+r9249058	Burnett	10	Wisconsin, United States	-88.766,43.459,-88.644,43.546	9	5
 r3579306	Buena Vista	6	Wisconsin, United States	-89.607,44.331,-89.346,44.425	9	0
 r3639241	Buchanan	6	Wisconsin, United States	-88.355,44.242,-88.191,44.317	9	0
 r4428367	Burke	6	Wisconsin, United States	-89.363,43.107,-89.246,43.195	9	6
-r8332326	Buffalo	6	Wisconsin, United States	-89.449,43.643,-89.245,43.731	8	0
-r9249058	Burnett	10	Wisconsin, United States	-88.766,43.459,-88.644,43.546	9	5
+r8338156	Buffalo	6	Wisconsin, United States	-91.673,44.025,-91.534,44.142	9	0
+r12086093	Burns	10	Wisconsin, United States	-91.032,43.899,-90.91,44.072	8	5
+r12967023	Burnside	6	Wisconsin, United States	-91.529,44.334,-91.397,44.422	8	0

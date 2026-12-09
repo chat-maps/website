@@ -1191,14 +1191,14 @@ r10625160	Taranna	11	Tasmania, Australia	147.836,-43.096,147.895,-43.031	9	0
 r10625162	Tasman	4	Tasmania, Australia	147.618,-43.247,148.055,-42.842	9	0
 r10629203	Taraclia	10	Căușeni, Moldova	29.058,46.512,29.166,46.617	10	0
 r10659947	Tangjia	9	四川省, 中国	105.447,30.607,105.557,30.653	7	0
-r10660352	Tanjung Pinang	8	Kepulauan Riau, Indonesia	104.336,0.839,104.552,0.988	14	0
+r10660352	Tanjung Pinang	8	Kepulauan Riau, Indonesia	104.336,0.839,104.552,0.988	14	10
 r10672769	Tal El Himmeh Village	11	الضفة الغربية	35.495,32.365,35.507,32.377	0	0
 r1067757	Tamerville	10	Normandie, France	-1.518,49.518,-1.417,49.563	10	5
 r10685804	Tayuan	9	黑龙江省, 中国	123.694,51.272,124.554,51.586	7	7
 r10685810	Ta'ergen;Targen	9	黑龙江省, 中国	124.136,52.028,124.894,52.337	8	6
 r10688626	Taxi	9	黑龙江省, 中国	125.904,49.199,126.569,49.787	7	7
 r10692185	Taiping	9	黑龙江省, 中国	125.782,48.358,125.956,48.524	7	8
-r10694366	Târgoviște	8	Dâmbovița, România	25.36,44.887,25.533,44.951	16	0
+r10694366	Târgoviște	8	Dâmbovița, România	25.36,44.887,25.533,44.951	16	9
 r10697401	Talea	4	Prahova, România	25.511,45.188,25.609,45.26	0	0
 r10697999	Țăndărei	4	Ialomița, România	27.54,44.615,27.721,44.784	0	0
 r10703541	Tailai	9	黑龙江省, 中国	123.314,46.221,123.54,46.489	8	9
@@ -1212,9 +1212,9 @@ r10713052	Tanjung Batu	5	Sumatera Selatan, Indonesia	104.533,-3.414,104.717,-3.2
 r10713054	Tanjung Raja	5	Sumatera Selatan, Indonesia	104.712,-3.39,104.784,-3.28	10	0
 r10713082	Tanjung Agung	5	Sumatera Selatan, Indonesia	103.631,-4.092,103.959,-3.802	8	0
 r107134	Tavant	10	Centre-Val de Loire, France	0.358,47.108,0.414,47.132	10	4
-r10715595	Târgu Bujor	9	Galați, România	27.864,45.817,27.991,45.928	11	0
+r10715595	Târgu Bujor	9	Galați, România	27.864,45.817,27.991,45.928	11	7
 r10715751	Târgu Ocna	4	Bacău, România	26.534,46.234,26.655,46.328	0	0
-r10715892	Târgu Secuiesc	8	Covasna, România	26.089,45.967,26.263,46.046	13	0
+r10715892	Târgu Secuiesc	8	Covasna, România	26.089,45.967,26.263,46.046	13	8
 r10719100	Taipingchuan	9	黑龙江省, 中国	126.59,46.566,126.815,46.714	7	8
 r10719127	Tatariv	10	Івано-Франківська область, Україна	24.511,48.311,24.597,48.387	12	6
 r107278	Taillades	10	Provence-Alpes-Côte d'Azur, France	5.07,43.815,5.123,43.847	11	6
@@ -1226,7 +1226,7 @@ r10744283	Tăuții-Măgherăuș	4	Maramureș, România	23.372,47.624,23.572,47.8
 r10744452	Târgu Lăpuș	4	Maramureș, România	23.7,47.352,24.003,47.559	0	0
 r10745228	Taibai Town	9	安徽省, 中国	118.38,31.439,118.544,31.554	8	0
 r10745234	Tangnan	9	安徽省, 中国	118.624,31.348,118.719,31.436	7	0
-r10748282	Târnăveni	8	Mureș, România	24.205,46.261,24.331,46.381	13	0
+r10748282	Târnăveni	8	Mureș, România	24.205,46.261,24.331,46.381	13	8
 r107515	Tassillé	10	Pays de la Loire, France	-0.116,47.975,-0.074,48.003	9	4
 r107522	Tassé	10	Pays de la Loire, France	-0.193,47.874,-0.114,47.906	10	4
 r10757667	Tagadi	10	Zanzan, Côte d’Ivoire	-2.936,8.345,-2.525,8.789	0	0
@@ -1505,8 +1505,8 @@ r12093561	Tagmochhu_Gorgan Chiwogs	6	ལྷུན་རྩེ་རྫོང་�
 r12094756	Tanggou	9	安徽省, 中国	117.4,30.722,117.588,30.839	7	0
 r12099807	Taihe	9	广东省, 中国	113.32,23.234,113.505,23.329	9	0
 r1210703	Taylor County	4	Florida, United States	-83.993,29.666,-83.319,30.304	12	8
-r12108953	Taulabé	9	Comayagua, Honduras	-88.029,14.654,-87.89,14.879	10	0
-r12120617	Tafers	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.181,46.764,7.321,46.856	12	0
+r12108953	Taulabé	9	Comayagua, Honduras	-88.029,14.654,-87.89,14.879	10	8
+r12120617	Tafers	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.181,46.764,7.321,46.856	12	6
 r12127347	Taučiuliai	10	Vilniaus apskritis, Lietuva	24.848,54.969,24.902,54.989	6	2
 r12137645	Tadzin	10	Woj Łódzkie, Polska	19.537,51.676,19.56,51.686	7	0
 r12139151	Tadzin	10	Woj Łódzkie, Polska	19.728,51.823,19.789,51.842	8	0
@@ -1536,7 +1536,7 @@ r12262931	Tamarunang	10	Sulawesi Selatan, Indonesia	119.464,-5.223,119.486,-5.20
 r12264922	Tarvydai	10	Telšių apskritis, Lietuva	22.28,55.808,22.325,55.834	5	1
 r12266386	Tarasivka	10	Дніпропетровська область, Україна	34.895,48.825,34.912,48.835	7	3
 r1226688	Tangzhou	9	江西省, 中国	114.821,26.685,114.993,26.815	8	0
-r1226696	Taihe County	8	江西省, 中国	114.42,26.451,115.33,26.97	11	0
+r1226696	Taihe County	8	江西省, 中国	114.42,26.451,115.33,26.97	11	10
 r12268812	TA R10 WELS	6	Maine, United States	-69.074,45.582,-68.951,45.673	0	0
 r122782	Taillecourt	10	Bourgogne-Franche-Comté, France	6.84,47.486,6.866,47.502	10	6
 r12280243	Tanac	10	Sisačko-moslavačka županija, Hrvatska	16.858,45.225,16.895,45.257	8	3
@@ -1584,7 +1584,7 @@ r12412721	Tavrychanka rural hromada	6	Херсонська область, Ук�
 r12420155	Tayma	9	منطقة تبوك, السعودية	37.656,26.748,39.942,28.937	14	9
 r12420159	Tabuk Governorate	4	منطقة تبوك, السعودية	34.494,27.309,38.795,29.976	8	11
 r12436472	Tathlith	4	منطقة عسير, السعودية	42.916,18.256,44.487,20.803	11	9
-r12436474	Tarib	9	منطقة عسير, السعودية	42.895,18.11,43.718,19.437	10	0
+r12436474	Tarib	9	منطقة عسير, السعودية	42.895,18.11,43.718,19.437	10	7
 r12436485	Tanumah	4	منطقة عسير, السعودية	42.053,18.822,42.568,19.206	0	0
 r124373	Tauriac	10	Occitanie, France	1.743,44.898,1.811,44.928	10	5
 r1243800	Tarime	4	Mara, Tanzania	34.165,-1.608,34.784,-1.189	11	0
@@ -1604,7 +1604,7 @@ r12501039	Tamalanrea Indah	6	Sulawesi Selatan, Indonesia	119.468,-5.145,119.496,
 r12501041	Tamalanrea Jaya	6	Sulawesi Selatan, Indonesia	119.473,-5.152,119.51,-5.136	0	0
 r12501042	Tamalanrea	10	Sulawesi Selatan, Indonesia	119.493,-5.14,119.51,-5.123	0	0
 r12503361	Tallo	6	Sulawesi Selatan, Indonesia	119.437,-5.108,119.449,-5.1	0	0
-r1250946	Taşkent	9	Konya, Türkiye	32.4,36.806,32.786,36.967	12	0
+r1250946	Taşkent	9	Konya, Türkiye	32.4,36.806,32.786,36.967	12	7
 r1252527	Taraklı	9	Sakarya, Türkiye	30.376,40.294,30.622,40.532	12	7
 r12530634	Tawangrejo	10	Jawa Timur, Indonesia	112.41,-7.779,112.472,-7.649	0	0
 r12534173	Tammua	6	Sulawesi Selatan, Indonesia	119.435,-5.13,119.444,-5.126	0	0
@@ -1990,7 +1990,7 @@ r14911513	Tamallayang	10	Sulawesi Selatan, Indonesia	119.434,-5.351,119.459,-5.3
 r14917012	Tanrara	10	Sulawesi Selatan, Indonesia	119.397,-5.411,119.424,-5.384	5	0
 r14923480	Tārgales pagasts	6	Ventspils novads, Latvija	21.564,57.288,22.234,57.657	9	6
 r14925428	Tasikmalaya	4	Jawa Barat, Indonesia	107.904,-7.817,108.443,-7.037	12	0
-r14925431	Tasikmalaya	8	Jawa Barat, Indonesia	108.152,-7.451,108.309,-7.269	14	0
+r14925431	Tasikmalaya	8	Jawa Barat, Indonesia	108.152,-7.451,108.309,-7.269	14	11
 r1492723	Talachik	11	Пермский край, Россия	56.25,57.266,56.267,57.28	5	3
 r1492748	Tárnokréti	10	Győr-Moson-Sopron megye, Magyarország	17.28,47.699,17.343,47.732	9	4
 r14940952	Tanjung Jabung Barat	4	Jambi, Indonesia	102.644,-1.455,103.573,-0.73	11	0
@@ -2064,7 +2064,7 @@ r15974768	Tawau	4	Sabah, Malaysia	117.699,4.221,118.36,4.646	10	0
 r15975851	Tambunan	4	Sabah, Malaysia	116.168,5.464,116.586,5.91	10	0
 r15986415	Tagum	8	Davao Region, Philippines	125.734,7.246,125.887,7.511	13	10
 r1600809	Tabora Region	3	Tanzania	31.039,-6.979,34.242,-3.879	12	0
-r1600813	Tanga	8	Tanga, Tanzania	38.899,-5.295,39.154,-4.962	13	0
+r1600813	Tanga	8	Tanga, Tanzania	38.899,-5.295,39.154,-4.962	13	11
 r1600829	Tabora Muncipal	4	Tabora, Tanzania	32.633,-5.215,32.995,-4.673	0	0
 r1600844	Tanga Region	3	Tanzania	37.02,-6.022,39.22,-4.111	12	0
 r16013369	Tambakreja	10	Jawa Barat, Indonesia	108.65,-7.391,108.668,-7.37	6	0
@@ -2072,7 +2072,7 @@ r16017050	Tajanak	10	استان مازندران, ایران	53.034,36.619,53.04
 r16020186	Taqi Dizaj	10	استان اردبیل, ایران	48.271,38.487,48.279,38.492	8	5
 r16020773	Taveta	4	Taita Taveta, Kenya	37.585,-3.97,38.256,-3.156	0	0
 r16041263	Taurija	10	Vilniaus apskritis, Lietuva	25.546,54.731,25.588,54.746	7	3
-r1605440	Tavas	9	Denizli, Türkiye	28.748,37.14,29.256,37.732	12	0
+r1605440	Tavas	9	Denizli, Türkiye	28.748,37.14,29.256,37.732	12	9
 r16056723	Tambakrejo	5	Jawa Timur, Indonesia	111.551,-7.371,111.726,-7.211	0	0
 r1606277	Tatsinsky District	4	Ростовская область, Россия	41.036,47.853,41.682,48.555	10	9
 r16062887	Tagbilaran	8	Central Visayas, Philippines	123.793,9.579,123.902,9.703	13	10
@@ -2167,15 +2167,15 @@ r1675896	Tabor	3	Slovenija	14.963,46.189,15.053,46.26	10	0
 r16768795	Tangjiawan	9	广东省, 中国	113.481,22.307,113.661,22.445	11	0
 r16770690	Tanana	9	Alaska, United States	-152.154,65.153,-151.983,65.196	13	4
 r16778375	Tanjungsari	10	Jawa Barat, Indonesia	108.28,-7.265,108.321,-7.194	7	0
-r1682679	Tavannes	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.14,47.201,7.227,47.237	12	0
-r1682696	Täuffelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.177,47.049,7.215,47.083	11	0
+r1682679	Tavannes	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.14,47.201,7.227,47.237	12	7
+r1682696	Täuffelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.177,47.049,7.215,47.083	11	6
 r16832109	Tarokan	5	Jawa Timur, Indonesia	111.878,-7.771,111.984,-7.68	9	0
-r1684184	Tamins	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.342,46.821,9.456,46.9	11	0
-r1684440	Tägerig	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.263,47.387,8.295,47.411	10	0
-r1684564	Tägerwilen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.106,47.623,9.164,47.667	12	0
-r1685161	Tannay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.143,46.295,6.212,46.317	10	0
-r1685162	Tartegnin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.303,46.461,6.324,46.48	10	0
-r1685386	Täsch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.69,46.015,7.895,46.085	12	0
+r1684184	Tamins	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.342,46.821,9.456,46.9	11	6
+r1684440	Tägerig	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.263,47.387,8.295,47.411	10	6
+r1684564	Tägerwilen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.106,47.623,9.164,47.667	12	7
+r1685161	Tannay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.143,46.295,6.212,46.317	10	6
+r1685162	Tartegnin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.303,46.461,6.324,46.48	10	4
+r1685386	Täsch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.69,46.015,7.895,46.085	12	6
 r16862795	Tayabas	8	Calabarzon, Philippines	121.48,13.945,121.747,14.096	13	10
 r16866122	Talladega Springs	11	Alabama, United States	-86.451,33.11,-86.433,33.128	10	4
 r16867948	Takalu	10	استان آذربایجان غربی, ایران	45.1,37.591,45.109,37.598	8	0
@@ -2304,7 +2304,7 @@ r179203	Tavagnacco	10	Friuli-Venezia Giulia, Italia	13.189,46.086,13.26,46.137	1
 r1792953	Tama County	4	Iowa, United States	-92.768,41.862,-92.298,42.298	12	8
 r17932044	Talsin	10	محافظة نینوى, العراق	43.028,36.608,43.045,36.616	0	0
 r17970276	Taipinggou Forest Farm	10	黑龙江省, 中国	128.237,44.265,128.469,44.512	0	0
-r1797260	Talas	9	Kayseri, Türkiye	35.531,38.503,35.886,38.72	12	0
+r1797260	Talas	9	Kayseri, Türkiye	35.531,38.503,35.886,38.72	12	10
 r17973412	Taqhama	10	محافظة نینوى, العراق	43.405,36.551,43.411,36.555	0	0
 r179811	Tarboro	9	North Carolina, United States	-77.598,35.863,-77.51,35.939	13	8
 r179828	Tar Heel	10	North Carolina, United States	-78.797,34.728,-78.786,34.74	11	4
@@ -2402,7 +2402,7 @@ r18371071	Tatombuli	10	Sulawesi Tenggara, Indonesia	122.977,-4.893,123.008,-4.86
 r1837145	Taşova	9	Amasya, Türkiye	36.046,40.585,36.512,40.986	12	8
 r18375291	Tankovo	10	Бургас, България	27.616,42.678,27.701,42.739	10	6
 r1837628	Tarrant County	4	Texas, United States	-97.551,32.549,-97.031,32.995	15	12
-r1837708	Taşlıçay	9	Ağrı, Türkiye	43.234,39.358,43.569,39.841	11	0
+r1837708	Taşlıçay	9	Ağrı, Türkiye	43.234,39.358,43.569,39.841	11	8
 r18381873	Taeheung-ri	10	제주특별자치도, 대한민국	126.72,33.264,126.776,33.308	0	0
 r18395894	Ta Suos Commune	10	ខេត្តស្វាយរៀង, ព្រះរាជាណាចក្រ​កម្ពុជា	105.669,11.074,105.766,11.132	0	0
 r1840735	Tattershall	10	England, United Kingdom	-0.223,53.083,-0.161,53.12	12	0
@@ -3008,7 +3008,7 @@ r2155362	Tassadane Haddada	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الج
 r21602851	Taweben Town	6	甘肃省, 中国	103.556,34.493,103.786,34.617	7	7
 r216161	Tahitótfalu	10	Pest megye, Magyarország	19.01,47.729,19.133,47.814	12	7
 r2164745	Tallinn	8	Harju maakond, Eesti	24.55,59.352,24.926,59.592	18	11
-r2166363	Ťapešovo	10	Žilinský kraj, Slovensko	19.434,49.352,19.482,49.389	10	0
+r2166363	Ťapešovo	10	Žilinský kraj, Slovensko	19.434,49.352,19.482,49.389	10	5
 r2166490	Tadeusza Kotarbińskiego	6	Woj Śląskie, Polska	18.749,50.309,18.775,50.321	7	0
 r2167361	Taoping	9	四川省, 中国	103.429,31.474,103.511,31.689	7	0
 r2167761	Taiping	9	四川省, 中国	103.664,32.004,103.822,32.169	6	0
@@ -3030,8 +3030,8 @@ r21915849	Taishi	9	甘肃省, 中国	105.378,33.571,105.544,33.651	7	6
 r2192292	Tårnby Municipality	4	Region Hovedstaden, Danmark	12.509,55.572,12.823,55.673	12	0
 r2195008	Tadjenanet	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.915,35.891,6.106,36.206	11	9
 r2200220	Takeo	3	ព្រះរាជាណាចក្រ​កម្ពុជា	104.41,10.519,105.098,11.353	13	11
-r2210152	Tajná	10	Nitriansky kraj, Slovensko	18.343,48.247,18.402,48.278	9	0
-r2216724	Tashkent	8	Oʻzbekiston	69.122,41.158,69.526,41.422	18	0
+r2210152	Tajná	10	Nitriansky kraj, Slovensko	18.343,48.247,18.402,48.278	9	4
+r2216724	Tashkent	8	Oʻzbekiston	69.122,41.158,69.526,41.422	18	12
 r2220794	Tanguá	9	Rio de Janeiro, Brasil	-42.805,-22.859,-42.643,-22.687	12	8
 r2221305	Tahsis	10	British Columbia, Canada	-126.672,49.888,-126.629,49.946	11	4
 r2222160	Tarasivka	10	Київська область, Україна	30.301,50.324,30.354,50.352	12	7
@@ -3040,11 +3040,11 @@ r2247010	Tarthun	10	Sachsen-Anhalt, Deutschland	11.439,51.913,11.514,51.936	10	0
 r2247473	Tailly	10	Hauts-de-France, France	1.92,49.925,1.972,49.944	11	3
 r2255332	Tassala Lemtai	10	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.944,36.492,6.045,36.618	9	8
 r2263961	Tavaí	9	Caazapá, Paraguay / Paraguái	-55.807,-26.417,-55.248,-25.986	10	0
-r2265325	Tajov	10	Banskobystrický kraj, Slovensko	18.997,48.726,19.096,48.757	10	0
+r2265325	Tajov	10	Banskobystrický kraj, Slovensko	18.997,48.726,19.096,48.757	10	5
 r2271171	Taco Ralo	10	Tucumán, Argentina	-65.203,-27.841,-65.189,-27.831	10	6
-r2274782	Tachty	10	Banskobystrický kraj, Slovensko	19.898,48.124,19.956,48.16	10	0
-r2275136	Tatranská Javorina	10	Prešovský kraj, Slovensko	20.084,49.165,20.208,49.328	12	0
-r2277788	Tarnov	10	Prešovský kraj, Slovensko	21.135,49.305,21.186,49.338	10	0
+r2274782	Tachty	10	Banskobystrický kraj, Slovensko	19.898,48.124,19.956,48.16	10	5
+r2275136	Tatranská Javorina	10	Prešovský kraj, Slovensko	20.084,49.165,20.208,49.328	12	4
+r2277788	Tarnov	10	Prešovský kraj, Slovensko	21.135,49.305,21.186,49.338	10	5
 r2289002	Taipalsaari	9	Etelä-Karjala, Suomi / Finland	27.747,61.062,28.409,61.38	12	7
 r2317330	Tadousse-Ussau	10	Nouvelle-Aquitaine, France	-0.207,43.531,-0.177,43.561	10	3
 r2336571	Tarnogaj	6	Woj Dolnoslaskie, Polska	17.044,51.071,17.073,51.096	10	7
@@ -3056,14 +3056,14 @@ r2376330	Tabi járás	4	Somogy megye, Magyarország	17.799,46.554,18.147,46.818	
 r2376652	Tamási járás	4	Tolna megye, Magyarország	18.071,46.407,18.614,46.817	10	0
 r2377009	Tapolcai járás	4	Veszprém megye, Magyarország	17.296,46.748,17.667,47.016	10	0
 r238393	Tarapacа Region	3	Chile	-70.286,-21.628,-68.405,-18.937	14	11
-r2386776	Tašuľa	10	Košický kraj, Slovensko	22.136,48.652,22.185,48.678	9	0
+r2386776	Tašuľa	10	Košický kraj, Slovensko	22.136,48.652,22.185,48.678	9	4
 r239064	Tacheng Prefecture	4	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.259,43.477,87.338,47.235	13	12
 r2395916	Tastungen	10	Thüringen, Deutschland	10.287,51.458,10.326,51.478	10	0
 r2402321	Taunton	8	Massachusetts, United States	-71.194,41.838,-70.974,41.993	14	9
 r2405171	Taucha	10	Sachsen-Anhalt, Deutschland	12.048,51.182,12.105,51.205	9	0
 r241066	Tardinghen	10	Hauts-de-France, France	1.612,50.851,1.671,50.879	11	4
 r2415518	Tamaulipas	3	México	-100.145,22.207,-97.147,27.679	16	13
-r2418506	Tainan	8	臺灣	120.035,22.888,120.656,23.414	16	0
+r2418506	Tainan	8	臺灣	120.035,22.888,120.656,23.414	16	12
 r2420755	Tajan	10	Occitanie, France	0.432,43.161,0.472,43.196	10	4
 r242361	Tapes	9	Rio Grande do Sul, Brasil	-51.63,-30.883,-51.262,-30.47	12	8
 r242391	Tabaí	10	Rio Grande do Sul, Brasil	-51.8,-29.735,-51.659,-29.599	10	7
@@ -3100,9 +3100,9 @@ r252642	Tassin-la-Demi-Lune	9	Auvergne-Rhône-Alpes, France	4.712,45.75,4.793,45
 r2527824	Talsint	9	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.964,32.439,-3.012,32.856	11	8
 r2529541	Taylor Bay	6	Victoria, Australia	145.844,-37.226,145.913,-37.187	0	0
 r2532638	Tazewell County	4	Virginia, United States	-81.902,36.933,-81.225,37.338	13	9
-r253696	Tafuna	9	American Samoa, United States	-170.744,-14.395,-170.666,-14.317	13	0
+r253696	Tafuna	9	American Samoa, United States	-170.744,-14.395,-170.666,-14.317	13	7
 r253698	Taputimu	10	American Samoa, United States	-170.786,-14.411,-170.764,-14.348	8	0
-r2537819	Taebaek-si	8	강원특별자치도, 대한민국	128.867,37.062,129.096,37.346	13	0
+r2537819	Taebaek-si	8	강원특별자치도, 대한민국	128.867,37.062,129.096,37.346	13	9
 r253803	Tamuning	9	Guam, United States	144.758,13.479,144.802,13.509	0	0
 r253818	Talofofo	11	Guam, United States	144.743,13.337,144.769,13.371	11	0
 r2552521	Tatong	11	Victoria, Australia	146.058,-36.86,146.252,-36.654	9	0
@@ -3177,7 +3177,7 @@ r2742106	Tanworth in Arden CP	10	England, United Kingdom	-1.889,52.312,-1.768,52
 r274306	Talcy	10	Centre-Val de Loire, France	1.406,47.744,1.479,47.796	11	4
 r2748432	Taxkorgan Tajik Autonomous County	5	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	74.456,35.819,77.318,39.07	14	0
 r275098	Tàttari/Sassari	4	Sardigna/Sardegna, Italia	8.131,40.297,9.285,41.121	13	0
-r2751616	Tacheng City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.725,46.195,85.249,47.235	13	0
+r2751616	Tacheng City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.725,46.195,85.249,47.235	13	9
 r2752239	Tacheta Zoughagha	10	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.526,36.293,1.704,36.457	10	8
 r2752518	Tatworth and Forton	6	England, United Kingdom	-2.985,50.821,-2.916,50.876	5	0
 r2752876	Taghramt تغرامت	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.518,35.702,-5.378,35.914	9	7
@@ -3199,10 +3199,10 @@ r2759202	Tancherfi	10	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc �
 r2763759	Taobei District	8	吉林省, 中国	122.354,45.356,123.258,45.963	10	11
 r2763760	Taonan City	8	吉林省, 中国	121.636,45.04,123.338,46.023	11	10
 r2768134	Taillet	10	Occitanie, France	2.649,42.503,2.712,42.535	10	4
-r2769681	Tai'an County	8	辽宁省, 中国	122.187,41.011,122.654,41.568	11	0
+r2769681	Tai'an County	8	辽宁省, 中国	122.187,41.011,122.654,41.568	11	10
 r2770975	Taihe District	8	辽宁省, 中国	120.936,40.774,121.274,41.304	10	0
 r2770986	Taoyuan City	3	臺灣	120.986,24.586,121.48,25.123	16	0
-r2777844	Taijiang	8	贵州省, 中国	108.107,26.387,108.498,26.868	11	0
+r2777844	Taijiang	8	贵州省, 中国	108.107,26.387,108.498,26.868	11	9
 r2778422	Tautenburg	10	Thüringen, Deutschland	11.677,50.966,11.755,51.003	11	5
 r2778426	Tautendorf	10	Thüringen, Deutschland	11.878,50.811,11.91,50.852	9	4
 r2778429	Tautenhain	10	Thüringen, Deutschland	11.893,50.905,11.953,50.951	10	0
@@ -3216,7 +3216,7 @@ r2809408	Tarnów Opolski	10	Woj Opolskie, Polska	17.95,50.546,18.163,50.622	10	7
 r2810069	Tahla	9	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.456,34.035,-4.401,34.066	11	8
 r281086	Taizé-Aizie	10	Nouvelle-Aquitaine, France	0.216,46.043,0.292,46.09	10	5
 r2811405	Tabaille-Usquain	10	Nouvelle-Aquitaine, France	-0.919,43.352,-0.863,43.369	10	3
-r2813154	Tancheng County	8	山东省, 中国	118.073,34.379,118.529,34.937	11	0
+r2813154	Tancheng County	8	山东省, 中国	118.073,34.379,118.529,34.937	11	10
 r2813804	Taoughilt	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.589,34.353,-5.435,34.475	8	8
 r2814089	Tadrart	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.57,30.699,-9.349,30.885	9	7
 r2814430	Tarring Neville	11	England, United Kingdom	0.026,50.807,0.072,50.83	9	0
@@ -3260,7 +3260,7 @@ r2875690	Tabia	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc
 r2878929	Taishan District	8	新北市, 臺灣	121.377,25.029,121.448,25.077	12	9
 r2879722	Tambovskiy	10	Адыгея, Россия	40.363,44.743,40.378,44.763	8	5
 r2879724	Tachrafat	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.494,32.689,-6.387,32.856	7	7
-r2880088	Tabossi	10	Entre Ríos, Argentina	-60.042,-31.855,-59.779,-31.759	9	0
+r2880088	Tabossi	10	Entre Ríos, Argentina	-60.042,-31.855,-59.779,-31.759	9	6
 r2881312	Tarnów	6	Woj Małopolskie, Polska	20.874,49.93,21.169,50.075	11	8
 r2881876	Tamallalt	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.573,31.788,-7.481,31.861	10	8
 r2881954	Taouzint	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.345,32.054,-7.234,32.108	8	7
@@ -3314,7 +3314,7 @@ r2900756	Talakivka	9	Донецька область, Україна	37.713,47.1
 r2901486	Taintsville	11	Florida, United States	-81.148,28.643,-81.131,28.664	0	0
 r2906358	Tanville	10	Normandie, France	-0.027,48.55,0.048,48.582	11	4
 r2914768	Tapoa Province	4	Est, Burkina Faso	1.154,11.393,2.409,12.903	10	11
-r2921154	Taichung	8	臺灣	120.457,23.999,121.451,24.442	16	0
+r2921154	Taichung	8	臺灣	120.457,23.999,121.451,24.442	16	12
 r2921155	Taitung County	3	臺灣	120.739,21.944,121.615,23.444	14	0
 r2922451	Tarnawa	10	Woj Dolnoslaskie, Polska	16.524,50.956,16.547,50.972	8	0
 r2923392	Tattinderry	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.466,54.292,-7.454,54.298	0	0
@@ -3358,7 +3358,7 @@ r298433	Tarabai	10	São Paulo, Brasil	-51.712,-22.447,-51.534,-22.28	10	7
 r2984829	Tann (VGem)	6	Bayern, Deutschland	12.848,48.258,12.971,48.397	7	0
 r298516	Taiúva	10	São Paulo, Brasil	-48.494,-21.211,-48.344,-21.07	11	7
 r2986293	Tännesberg (VGem)	6	Bayern, Deutschland	12.218,49.504,12.405,49.621	7	0
-r2989001	Tangshan	8	河北省, 中国	117.497,38.916,119.303,40.463	15	0
+r2989001	Tangshan	8	河北省, 中国	117.497,38.916,119.303,40.463	15	13
 r2989835	Tangmere	10	England, United Kingdom	-0.735,50.835,-0.686,50.856	11	0
 r2993601	Talmas	10	Hauts-de-France, France	2.298,50.019,2.391,50.068	10	6
 r2994215	Tannois	10	Grand Est, France	5.189,48.69,5.249,48.748	10	5
@@ -3387,8 +3387,8 @@ r303657	Tamandaré	9	Pernambuco, Brasil	-35.361,-8.807,-35.075,-8.686	13	8
 r303818	Taquarana	9	Alagoas, Brasil	-36.576,-9.692,-36.388,-9.533	11	8
 r303822	Tanque d'Arca	10	Alagoas, Brasil	-36.488,-9.648,-36.35,-9.485	10	7
 r304198	Taka-Hätilä	6	Kanta-Häme, Suomi / Finland	24.514,61.013,24.609,61.051	0	0
-r3048917	Taibai County	8	陕西省, 中国	107.054,33.646,107.778,34.172	10	0
-r3060566	Taiqian County	8	河南省, 中国	115.656,35.831,116.097,36.114	10	0
+r3048917	Taibai County	8	陕西省, 中国	107.054,33.646,107.778,34.172	10	8
+r3060566	Taiqian County	8	河南省, 中国	115.656,35.831,116.097,36.114	10	10
 r3066730	Tailhac	11	Auvergne-Rhône-Alpes, France	3.433,45.031,3.487,45.078	10	3
 r3068489	Tangbu Village	6	臺北市, 臺灣	121.493,25.032,121.499,25.035	8	0
 r3087861	Taoyuan Village	6	高雄市, 臺灣	120.25,22.618,120.279,22.674	0	0
@@ -3396,8 +3396,8 @@ r3089909	Tarnagulla	10	Victoria, Australia	143.777,-36.804,143.887,-36.747	10	4
 r310412	Tasdorf	10	Schleswig-Holstein, Deutschland	10.02,54.089,10.081,54.11	10	5
 r3108435	Tarnawatka	10	Woj Lubelskie, Polska	23.291,50.48,23.493,50.567	9	7
 r3118662	Tarnogród	9	Woj Lubelskie, Polska	22.607,50.291,22.879,50.386	9	7
-r3130065	Tabay	10	Corrientes, Argentina	-58.432,-28.367,-58.15,-28.179	9	0
-r3130066	Tatacuá	10	Corrientes, Argentina	-58.389,-28.454,-58.228,-28.319	9	0
+r3130065	Tabay	10	Corrientes, Argentina	-58.432,-28.367,-58.15,-28.179	9	6
+r3130066	Tatacuá	10	Corrientes, Argentina	-58.389,-28.454,-58.228,-28.319	9	5
 r3143515	Talbot	9	Victoria, Australia	143.665,-37.219,143.729,-37.144	10	4
 r314608	Tabuleiro	10	Minas Gerais, Brasil	-43.353,-21.439,-43.158,-21.278	10	7
 r314632	Tarumirim	9	Minas Gerais, Brasil	-42.121,-19.436,-41.685,-19.14	11	8
@@ -3407,7 +3407,7 @@ r314638	Tapiraí	10	Minas Gerais, Brasil	-46.336,-19.965,-45.988,-19.784	10	6
 r314639	Tapira	10	Minas Gerais, Brasil	-47.189,-20.053,-46.6,-19.774	11	7
 r3149026	Tatishchevo	9	Саратовская область, Россия	45.562,51.66,45.615,51.684	11	7
 r3150000	Tatyoon	6	Victoria, Australia	142.875,-37.589,143.119,-37.411	9	0
-r3152417	Taoyuan County	8	湖南省, 中国	110.847,28.409,111.611,29.402	12	0
+r3152417	Taoyuan County	8	湖南省, 中国	110.847,28.409,111.611,29.402	12	10
 r3157190	Tapebicuá	10	Corrientes, Argentina	-57.21,-29.628,-56.841,-29.2	9	0
 r3161262	Taghkanic	10	New York, United States	-73.763,42.085,-73.601,42.184	10	6
 r3162557	Taichang Village	6	高雄市, 臺灣	120.283,22.711,120.289,22.717	0	0
@@ -3420,17 +3420,17 @@ r3167554	Tataryntsi	10	Тернопільська область, Україна
 r3167555	Tauriv	10	Тернопільська область, Україна	25.248,49.523,25.306,49.555	9	6
 r3172030	Taishan Village	6	高雄市, 臺灣	120.362,22.568,120.366,22.575	0	0
 r3176933	Talhausen	10	Baden-Württemberg, Deutschland	7.772,47.948,7.778,47.954	0	0
-r3181476	Taining	8	福建省, 中国	116.887,26.558,117.399,27.132	12	0
+r3181476	Taining	8	福建省, 中国	116.887,26.558,117.399,27.132	12	9
 r318178	Talmont-Saint-Hilaire	6	Pays de la Loire, France	-1.714,46.428,-1.545,46.526	13	7
 r3188576	Tadeuszów	10	Woj Mazowieckie, Polska	21.417,51.441,21.435,51.449	7	0
 r3201960	Tate	6	Ohio, United States	-84.158,38.885,-84.025,39.017	9	0
-r3202590	Taojiang County	8	湖南省, 中国	111.602,28.214,112.317,28.68	10	0
-r3206845	Tanghe County	8	河南省, 中国	112.468,32.345,113.263,32.919	11	0
+r3202590	Taojiang County	8	湖南省, 中国	111.602,28.214,112.317,28.68	10	10
+r3206845	Tanghe County	8	河南省, 中国	112.468,32.345,113.263,32.919	11	10
 r3218254	Tandjilé	3	Tchad تشاد	15.421,9.023,17.591,10.265	11	11
 r3218805	Tahoua Region	3	Niger	3.87,13.645,6.725,18.681	12	0
 r3218901	Tanout	4	Zinder, Niger	7.354,14.112,9.63,16.169	9	11
 r3219403	Tahoua	4	Tahoua, Niger	4.12,14.472,5.666,15.207	10	11
-r3220380	Taihu County	8	安徽省, 中国	115.756,30.126,116.495,30.762	11	0
+r3220380	Taihu County	8	安徽省, 中国	115.756,30.126,116.495,30.762	11	10
 r3220801	Tanghe	9	山东省, 中国	118.495,35.044,118.617,35.131	7	0
 r3224311	Taqian	9	江西省, 中国	117.032,29.027,117.233,29.195	0	0
 r3225425	Tashan Subdistrict	9	江西省, 中国	117.101,28.889,117.163,28.957	7	0
@@ -3440,17 +3440,17 @@ r3235906	Talasani	10	Corse, France	9.472,42.401,9.543,42.431	10	5
 r3238696	Takaichi County	6	奈良県, 日本	135.759,34.412,135.869,34.496	13	0
 r3238697	Takatori	9	奈良県, 日本	135.759,34.412,135.847,34.471	12	7
 r3245334	Tarrano	10	Corse, France	9.388,42.331,9.414,42.356	10	2
-r3245999	Taihe County	8	安徽省, 中国	115.385,33.076,115.923,33.586	11	0
+r3245999	Taihe County	8	安徽省, 中国	115.385,33.076,115.923,33.586	11	10
 r3246758	Tai'erzhuang District	8	山东省, 中国	117.388,34.462,117.794,34.719	12	0
 r3257997	Taizy	10	Grand Est, France	4.222,49.496,4.289,49.527	10	4
 r326255	Tarauacá	9	Acre, Brasil	-72.266,-8.897,-70.515,-7.627	12	9
 r3263335	Tagnon	10	Grand Est, France	4.249,49.424,4.331,49.478	10	5
-r3263975	Taijiang District	8	福建省, 中国	119.266,26.04,119.365,26.076	11	0
+r3263975	Taijiang District	8	福建省, 中国	119.266,26.04,119.365,26.076	11	11
 r3271510	Taillette	10	Grand Est, France	4.436,49.903,4.517,49.949	10	5
 r3272361	Tailly	10	Grand Est, France	5.017,49.369,5.116,49.462	10	4
-r3289420	Taishun County	8	浙江省, 中国	119.62,27.299,120.246,27.808	11	0
+r3289420	Taishun County	8	浙江省, 中国	119.62,27.299,120.246,27.808	11	9
 r3295547	Tanabe	8	和歌山県, 日本	135.235,33.644,135.83,34.068	14	9
-r3296588	Taiyuan City	8	山西省, 中国	111.509,37.441,113.151,38.421	16	0
+r3296588	Taiyuan City	8	山西省, 中国	111.509,37.441,113.151,38.421	16	13
 r3309894	Tanques	10	Normandie, France	-0.092,48.657,-0.061,48.71	10	4
 r331478	Tartarugalzinho	9	Amapá, Brasil	-51.483,0.932,-50.416,1.692	11	8
 r3323160	Taimali	9	臺東縣, 臺灣	120.908,22.457,121.065,22.702	12	8
@@ -3543,7 +3543,7 @@ r343909	Tabanera de Cerrato	10	Castilla y León, España	-4.163,41.976,-4.048,42
 r343910	Tabanera de Valdavia	10	Castilla y León, España	-4.748,42.627,-4.674,42.68	13	2
 r343991	Tapioles	10	Castilla y León, España	-5.548,41.827,-5.46,41.878	11	4
 r344080	Tafalla	9	Navarra / Nafarroa, España	-1.794,42.447,-1.615,42.579	14	8
-r3441292	Taigu District	8	山西省, 中国	112.467,37.206,113.037,37.565	11	0
+r3441292	Taigu District	8	山西省, 中国	112.467,37.206,113.037,37.565	11	11
 r344186	Tardáguila	10	Castilla y León, España	-5.606,41.103,-5.548,41.188	10	4
 r344191	Tarazona de Guareña	10	Castilla y León, España	-5.299,41.145,-5.217,41.2	10	4
 r344195	Tamames	10	Castilla y León, España	-6.173,40.619,-6.018,40.697	11	5
@@ -3567,19 +3567,19 @@ r346303	Talamantes	10	Aragón, España	-1.727,41.692,-1.614,41.758	11	3
 r346305	Tauste	10	Aragón, España	-1.386,41.822,-0.979,42.043	13	7
 r346321	Taradell	10	Catalunya, España	2.242,41.85,2.332,41.904	12	7
 r346327	Tagamanent	10	Catalunya, España	2.249,41.72,2.352,41.799	12	5
-r3463958	Taishan	8	广东省, 中国	112.298,21.032,113.082,22.447	15	0
+r3463958	Taishan	8	广东省, 中国	112.298,21.032,113.082,22.447	15	10
 r346648	Tarifa	9	Andalucía, España	-5.842,36,-5.495,36.265	16	8
 r346732	Talaván	10	Extremadura, España	-6.343,39.589,-6.187,39.748	11	5
-r3477550	Taizhou	8	浙江省, 中国	120.285,28.016,121.938,29.347	15	0
+r3477550	Taizhou	8	浙江省, 中国	120.285,28.016,121.938,29.347	15	11
 r347833	Tardienta	10	Aragón, España	-0.652,41.881,-0.484,42.017	11	5
 r348003	Tamariz de Campos	10	Castilla y León, España	-5.068,41.939,-4.971,42.024	13	3
 r348103	Tamarite de Litera / Tamarit de Llitera	6	Aragón, España	0.318,41.702,0.461,41.892	13	7
 r3482820	Tafí del Valle Department	4	Tucumán, Argentina	-66.178,-27.101,-65.623,-26.22	10	0
-r3482824	Tafí del Valle	10	Tucumán, Argentina	-65.901,-26.914,-65.623,-26.674	12	0
-r3486494	Tai'an	8	山东省, 中国	116.041,35.633,117.997,36.478	14	0
+r3482824	Tafí del Valle	10	Tucumán, Argentina	-65.901,-26.914,-65.623,-26.674	12	7
+r3486494	Tai'an	8	山东省, 中国	116.041,35.633,117.997,36.478	14	12
 r348985	Tarragona Province	4	Catalunya, España	0.159,40.523,1.653,41.583	14	11
 r3491177	Tafí Viejo Department	4	Tucumán, Argentina	-65.776,-26.801,-65.155,-26.505	10	0
-r3491676	Tafí Viejo	9	Tucumán, Argentina	-65.36,-26.792,-65.207,-26.702	11	0
+r3491676	Tafí Viejo	9	Tucumán, Argentina	-65.36,-26.792,-65.207,-26.702	11	9
 r3492625	Tapia	5	Tucumán, Argentina	-65.496,-26.625,-65.215,-26.473	0	0
 r3495560	Taita–Taveta	3	Kenya	37.585,-4.142,39.22,-2.689	12	0
 r3495561	Tana River County	3	Kenya	38.421,-3.069,40.734,-0.004	12	0
@@ -3725,7 +3725,7 @@ r3551375	Taïfa طايفة	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مك�
 r3551384	Tarasivka	10	Харківська область, Україна	36.127,49.135,36.144,49.15	8	4
 r3551457	Tavezhnia	10	Харківська область, Україна	35.701,48.987,35.731,49.006	8	4
 r355150	Taadikvere küla	11	Järva maakond, Eesti	25.67,58.7,25.784,58.741	7	0
-r3551814	Tang County	8	河北省, 中国	114.471,38.62,115.063,39.158	11	0
+r3551814	Tang County	8	河北省, 中国	114.471,38.62,115.063,39.158	11	9
 r355229	Tähtvere küla	11	Tartu maakond, Eesti	26.627,58.385,26.695,58.416	8	0
 r355231	Taabri küla	11	Tartu maakond, Eesti	26.928,58.448,26.982,58.48	7	0
 r355274	Tärivere küla	11	Ida-Viru maakond, Eesti	27.272,59.103,27.354,59.133	8	0
@@ -4050,7 +4050,7 @@ r4137431	Takahata	9	山形県, 日本	140.111,37.896,140.29,38.083	12	8
 r414482	Taura	10	Sachsen, Deutschland	12.82,50.897,12.899,50.931	11	6
 r4152051	Taiwa	9	宮城県, 日本	140.626,38.347,140.983,38.497	13	8
 r4159321	Tagajo	8	宮城県, 日本	140.956,38.276,141.045,38.314	13	9
-r4159400	Tacural	10	Santa Fe, Argentina	-61.682,-30.869,-61.547,-30.738	9	0
+r4159400	Tacural	10	Santa Fe, Argentina	-61.682,-30.869,-61.547,-30.738	9	6
 r4159401	Tacurales	5	Santa Fe, Argentina	-61.861,-30.906,-61.666,-30.751	0	0
 r4161263	Tamlaght	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.34,54.791,-6.318,54.808	0	0
 r4162207	Tawnybrack	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.238,54.812,-6.186,54.832	0	0
@@ -4089,7 +4089,7 @@ r421434	Taiskirchen im Innkreis	10	Oberösterreich, Österreich	13.524,48.242,13
 r4217345	Tanagura	9	福島県, 日本	140.24,36.93,140.461,37.087	12	8
 r4230942	Taynton	10	England, United Kingdom	-1.686,51.812,-1.639,51.85	9	0
 r4240152	Talitsa	10	Свердловская область, Россия	58.751,56.832,58.777,56.845	7	0
-r4242820	Tartagal	10	Santa Fe, Argentina	-59.978,-28.839,-59.751,-28.445	9	0
+r4242820	Tartagal	10	Santa Fe, Argentina	-59.978,-28.839,-59.751,-28.445	9	6
 r4245688	Tamlaght	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.504,54.919,-6.461,54.933	0	0
 r4247301	Tate's Fort	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.565,55.012,-6.552,55.017	0	0
 r42516	Talla	10	Toscana, Italia	11.686,43.556,11.83,43.643	11	5
@@ -4106,7 +4106,7 @@ r4272878	Tavnagharry	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6
 r42732	Talamello	10	Emilia-Romagna, Italia	12.252,43.895,12.31,43.931	12	6
 r4274939	Taourga	10	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.899,36.769,3.98,36.819	10	7
 r4275838	Tarasove	10	Волинська область, Україна	25.237,50.744,25.281,50.762	9	5
-r4279073	Tacuarendí	10	Santa Fe, Argentina	-59.328,-28.447,-59.253,-28.399	9	0
+r4279073	Tacuarendí	10	Santa Fe, Argentina	-59.328,-28.447,-59.253,-28.399	9	6
 r4279555	Tavnaghranny	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.122,55.119,-6.104,55.142	0	0
 r4279561	Tavnaghan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.086,55.086,-6.071,55.09	0	0
 r4279567	Tavnaghowen	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.087,55.088,-6.071,55.095	0	0
@@ -4140,7 +4140,7 @@ r442223	Tachlovice	10	Středočeský kraj, Česko	14.217,49.985,14.265,50.022	10
 r4423720	Tanzhou	9	广东省, 中国	113.358,22.206,113.509,22.325	11	0
 r4424736	Tassamert	10	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.745,36.227,4.868,36.321	9	7
 r442642	Tasov	10	Kraj Vysočina, Česko	16.071,49.263,16.134,49.313	10	5
-r4430874	Taizhou	8	江苏省, 中国	119.634,31.935,120.551,33.213	14	0
+r4430874	Taizhou	8	江苏省, 中国	119.634,31.935,120.551,33.213	14	13
 r4436576	Taylor	11	New York, United States	-75.978,42.561,-75.876,42.656	9	5
 r443706	Tangstedt	10	Schleswig-Holstein, Deutschland	9.82,53.663,9.889,53.711	10	6
 r444245	Tacoignières	10	Île-de-France, France	1.649,48.821,1.679,48.844	10	6
@@ -4154,7 +4154,7 @@ r4476192	Tanderagee	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.
 r4479728	Tacaná	4	San Marcos, Guatemala	-92.211,15.162,-91.947,15.421	10	0
 r4479729	Tajumulco	4	San Marcos, Guatemala	-92.087,14.961,-91.867,15.144	10	9
 r4484766	Taglait	10	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.934,35.761,5.039,35.851	9	7
-r4485472	Tangyin County	8	河南省, 中国	114.222,35.761,114.7,36.01	11	0
+r4485472	Tangyin County	8	河南省, 中国	114.222,35.761,114.7,36.01	11	10
 r4489521	Taghzout	8	الوادي ⵍⵡⴰⴷ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.358,33.419,6.857,33.552	9	8
 r4490195	Tamnyvane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.294,54.495,-6.278,54.504	0	0
 r449220	Taiwan	1		114.36,10.377,122.108,26.383	20	14
@@ -4196,7 +4196,7 @@ r4559332	Taketomi	9	沖縄県, 日本	123.335,23.846,124.219,24.677	13	7
 r4561838	Taghnabrick	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.057,54.484,-6.025,54.494	0	0
 r4567413	Tahara	8	愛知県, 日本	136.956,34.276,137.446,34.748	14	9
 r4567446	Taketoyo	9	愛知県, 日本	136.876,34.804,136.948,34.878	13	9
-r4568148	Taikang County	8	河南省, 中国	114.531,33.896,115.133,34.29	11	0
+r4568148	Taikang County	8	河南省, 中国	114.531,33.896,115.133,34.29	11	10
 r4569975	Tara	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.504,54.353,-5.48,54.365	0	0
 r45772	Tavernola Bergamasca	10	Lombardia, Italia	10.014,45.675,10.074,45.725	11	6
 r4578845	Tarkhovo	10	Пензенская область, Россия	43.446,52.911,43.488,52.938	6	0
@@ -4392,7 +4392,7 @@ r5606414	Tabasco	4	Zacatecas, México	-103.088,21.813,-102.805,22.067	10	0
 r5606415	Tacámbaro	4	Michoacán, México	-101.625,19.085,-101.299,19.415	11	0
 r5606416	Tala	4	Jalisco, México	-103.848,20.482,-103.533,20.738	10	0
 r5606417	Talpa de Allende	4	Jalisco, México	-105.236,20.04,-104.701,20.557	13	0
-r5606418	Tamasopo	9	San Luis Potosí, México	-99.521,21.629,-99.163,22.234	12	0
+r5606418	Tamasopo	9	San Luis Potosí, México	-99.521,21.629,-99.163,22.234	12	7
 r5606419	Tamazula de Gordiano	4	Jalisco, México	-103.429,19.438,-102.999,19.933	9	0
 r5606420	Tamazula	4	Durango, México	-107.21,24.278,-106.143,25.662	10	0
 r5606421	Tamazunchale	4	San Luis Potosí, México	-98.943,21.16,-98.621,21.327	11	0
@@ -4409,7 +4409,7 @@ r5606431	Tanlajás	4	San Luis Potosí, México	-98.982,21.639,-98.666,21.85	9	0
 r5606432	Tanquián de Escobedo	4	San Luis Potosí, México	-98.739,21.524,-98.599,21.7	10	0
 r5606433	Tapalpa	4	Jalisco, México	-103.897,19.8,-103.621,20.093	12	0
 r5606434	Tarandacuao	4	Guanajuato, México	-100.602,19.919,-100.448,20.079	10	0
-r5606435	Taretan	9	Michoacán, México	-101.997,19.264,-101.789,19.388	10	0
+r5606435	Taretan	9	Michoacán, México	-101.997,19.264,-101.789,19.388	10	7
 r5606436	Tarimoro	4	Guanajuato, México	-100.843,20.162,-100.654,20.424	10	0
 r5606437	Tarímbaro	4	Michoacán, México	-101.279,19.738,-101.063,19.894	11	0
 r5606438	Tasquillo	4	Hidalgo, México	-99.489,20.452,-99.248,20.609	10	0
@@ -4435,15 +4435,15 @@ r5633931	Tarrant Rushton	10	England, United Kingdom	-2.097,50.834,-2.04,50.871	9
 r5635798	Tarrant Keyneston	10	England, United Kingdom	-2.144,50.83,-2.079,50.854	9	0
 r5637842	Tarrant Crawford	11	England, United Kingdom	-2.123,50.819,-2.096,50.836	9	0
 r5642173	Tambor	10	Alajuela, Costa Rica	-84.31,10.003,-84.224,10.054	9	8
-r5645097	Taiping District	8	辽宁省, 中国	121.642,41.944,121.808,42.043	9	0
-r5647187	Tangwang County	8	黑龙江省, 中国	128.98,48.372,129.871,48.958	9	0
+r5645097	Taiping District	8	辽宁省, 中国	121.642,41.944,121.808,42.043	9	10
+r5647187	Tangwang County	8	黑龙江省, 中国	128.98,48.372,129.871,48.958	9	8
 r5654067	Tarnawa	10	Woj Małopolskie, Polska	19.815,50.249,19.875,50.292	8	5
 r5658578	Taizihe District	8	辽宁省, 中国	122.944,41.168,123.218,41.421	9	0
 r5665776	Tangxia Town	9	广东省, 中国	113.986,22.734,114.143,22.867	11	0
-r5670549	Taixing	8	江苏省, 中国	119.899,31.973,120.369,32.38	12	0
+r5670549	Taixing	8	江苏省, 中国	119.899,31.973,120.369,32.38	12	10
 r5676299	Taishan District	5	山东省, 中国	117.058,36.091,117.327,36.347	11	0
 r5676381	Tanganyika	6	Sud-Kivu, République démocratique du Congo	28.69,-4.106,29.157,-3.542	0	0
-r5681104	Taocheng District	8	河北省, 中国	115.42,37.599,115.843,37.838	10	0
+r5681104	Taocheng District	8	河北省, 中国	115.42,37.599,115.843,37.838	10	11
 r5690414	Taibai Subdistrict	6	重庆市, 中国	108.316,30.79,108.384,30.826	7	0
 r5697661	Tarrazú Canton	4	San José, Costa Rica	-84.157,9.448,-83.972,9.718	11	0
 r570513	Tartaras	10	Auvergne-Rhône-Alpes, France	4.646,45.542,4.685,45.565	10	5
@@ -4493,7 +4493,7 @@ r5838674	Tambohobe	6	Matsiatra Ambony, Madagasikara / Madagascar	47.084,-21.448,
 r5840196	Tarriaro	11	New South Wales, Australia	149.869,-30.542,150.126,-30.351	0	0
 r5860859	Taoshan Village	10	新竹縣, 臺灣	121.058,24.496,121.204,24.605	3	6
 r5872763	Taixi Village	10	新竹市, 臺灣	120.955,24.796,120.965,24.799	0	6
-r5884867	Taguasco	9	Sancti Spíritus, Cuba	-79.439,21.927,-79.14,22.182	9	0
+r5884867	Taguasco	9	Sancti Spíritus, Cuba	-79.439,21.927,-79.14,22.182	9	7
 r5887541	Tarasovo-Melovskoye	10	Ростовская область, Россия	40.062,49.445,40.085,49.487	6	0
 r5889834	Tanti	10	Córdoba, Argentina	-64.604,-31.38,-64.506,-31.335	12	7
 r5903732	Table Top	10	New South Wales, Australia	146.934,-36.041,147.126,-35.834	10	0
@@ -4536,7 +4536,7 @@ r6000166	Tanetze de Zaragoza	4	Oaxaca, México	-96.322,17.353,-96.269,17.413	9	0
 r6000167	Taniche	4	Oaxaca, México	-96.788,16.549,-96.742,16.586	8	0
 r6000168	Tapachula Municipality	4	Chiapas, México	-92.466,14.618,-92.163,15.236	13	11
 r6000169	Tapalapa	4	Chiapas, México	-93.159,17.152,-93.071,17.281	10	0
-r6000170	Tapilula	9	Chiapas, México	-93.048,17.228,-92.963,17.282	9	0
+r6000170	Tapilula	9	Chiapas, México	-93.048,17.228,-92.963,17.282	9	7
 r6000171	Tataltepec de Valdés	4	Oaxaca, México	-97.629,16.237,-97.437,16.388	9	0
 r6018458	Tamengos, Aguim e Óis do Bairro	6	Aveiro, Portugal	-8.511,40.398,-8.425,40.436	8	7
 r6020329	Tanwen Village	6	苗栗縣, 臺灣	120.838,24.628,120.86,24.666	0	0
@@ -4703,7 +4703,7 @@ r6561890	Tamza	6	خنشلة ⵅⴻⵏⵛⵍⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الج�
 r6561891	Taouzient	6	خنشلة ⵅⴻⵏⵛⵍⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.629,35.359,6.854,35.518	9	8
 r6563874	Tagab	4	ولایت بدخشان, افغانستان	70.08,36.302,70.603,36.707	10	0
 r6564175	Tabriz	8	استان آذربایجان شرقی, ایران	46.168,38.016,46.413,38.154	17	12
-r6566801	Taluqan District	8	تخار ولايت, افغانستان	69.294,36.594,69.823,36.897	13	0
+r6566801	Taluqan District	8	تخار ولايت, افغانستان	69.294,36.594,69.823,36.897	13	10
 r6569146	Tanibórz	10	Woj Wielkopolskie, Polska	17.12,52.342,17.148,52.354	8	3
 r6571688	Talty	10	Texas, United States	-96.426,32.676,-96.379,32.712	10	6
 r6578432	Tapeliai	10	Vilniaus apskritis, Lietuva	25.454,54.768,25.48,54.781	7	2
@@ -4872,7 +4872,7 @@ r7381458	Tangwan	9	江西省, 中国	117.139,27.961,117.301,28.161	0	0
 r7388	Tarn-et-Garonne	4	Occitanie, France	0.738,43.767,2.001,44.394	15	10
 r7391380	Tairove	10	Одеська область, Україна	30.64,46.325,30.695,46.38	11	6
 r7394767	Tábara Arriba	4	Azua, República Dominicana	-71.047,18.347,-70.818,18.62	9	0
-r7394842	Tamayo	9	Baoruco, República Dominicana	-71.335,18.325,-70.985,18.629	10	0
+r7394842	Tamayo	9	Baoruco, República Dominicana	-71.335,18.325,-70.985,18.629	10	8
 r74016	Tarascon	9	Provence-Alpes-Côte d'Azur, France	4.628,43.729,4.742,43.866	15	8
 r7403842	Talo’fo’fo’ Municipality	11	Guam, United States	144.672,13.299,144.773,13.372	11	0
 r7403854	Tamuning Municipality	3	Guam, United States	144.768,13.479,144.821,13.544	13	0
@@ -4894,8 +4894,8 @@ r74988	Targasonne	10	Occitanie, France	1.966,42.485,2.009,42.518	11	4
 r7505068	Taqıyatas rayonı	4	Qaraqalpaqstan Respublikası, Oʻzbekiston	59.334,42.284,59.738,42.391	9	0
 r7506079	Taraski	11	Віцебская вобласць, Беларусь	28.977,54.859,28.998,54.87	4	4
 r7508856	Tashi Dzom town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	86.373,27.988,87.272,28.528	8	0
-r7510559	Tarxien	10	Malta	14.506,35.861,14.521,35.872	12	0
-r7510583	Ta' Xbiex	9	Malta	14.491,35.897,14.501,35.902	12	0
+r7510559	Tarxien	10	Malta	14.506,35.861,14.521,35.872	12	7
+r7510583	Ta' Xbiex	9	Malta	14.491,35.897,14.501,35.902	12	6
 r7515353	Tarnawka Pierwsza	10	Woj Lubelskie, Polska	22.555,50.893,22.618,50.939	8	0
 r7515354	Tarnawka Druga	10	Woj Lubelskie, Polska	22.608,50.893,22.641,50.928	8	0
 r7515355	Targowisko-Kolonia	10	Woj Lubelskie, Polska	22.618,50.867,22.651,50.894	7	0
@@ -4916,7 +4916,7 @@ r7604227	Taoxi	9	安徽省, 中国	116.942,31.487,117.046,31.564	7	0
 r7606884	Tangshu	10	安徽省, 中国	116.749,31.358,116.859,31.503	7	0
 r7608808	Tangchi	10	安徽省, 中国	116.796,31.127,116.954,31.288	7	0
 r7618927	Taean-gun	4	충청남도, 대한민국	125.541,36.396,126.435,36.979	0	0
-r7641583	Tangerang	8	Banten, Indonesia	106.551,-6.258,106.749,-6.097	15	0
+r7641583	Tangerang	8	Banten, Indonesia	106.551,-6.258,106.749,-6.097	15	12
 r7641584	Tangerang Regency	4	Banten, Indonesia	106.339,-6.363,106.727,-5.998	13	0
 r7653244	Taihugang	9	湖北省, 中国	111.982,30.334,112.135,30.417	0	0
 r7668375	Taiheqiao Subdistrict	6	山西省, 中国	111.769,37.259,111.792,37.275	7	0
@@ -5102,7 +5102,7 @@ r9334435	Tarbot	10	Nova Scotia, Canada	-60.633,46.293,-60.562,46.358	0	0
 r933676	Taverham	10	England, United Kingdom	1.16,52.66,1.218,52.703	10	8
 r9341621	Tarbotvale	10	Nova Scotia, Canada	-60.646,46.334,-60.528,46.408	0	0
 r9344694	Tangyou Village	6	彰化縣, 臺灣	120.529,24.104,120.537,24.111	0	0
-r934755	Taufkirchen	9	Bayern, Deutschland	12.046,48.293,12.246,48.398	12	0
+r934755	Taufkirchen	9	Bayern, Deutschland	12.046,48.293,12.246,48.398	12	7
 r9348043	Tarnopol	10	Иркутская область, Россия	102.736,54.042,102.791,54.059	8	5
 r9350617	Taixing Village	6	彰化縣, 臺灣	120.435,24.049,120.44,24.055	0	0
 r935640	Tanums kommun	4	Västra Götalands län, Sverige	11.03,58.477,11.725,58.909	12	8
@@ -5113,7 +5113,7 @@ r9378683	Tanshan	9	江西省, 中国	114.602,28.507,114.809,28.699	7	0
 r938797	Talovsky District	4	Воронежская область, Россия	40.388,50.94,41.209,51.386	10	0
 r9388056	Taichang Village	6	花蓮縣, 臺灣	121.533,23.984,121.573,24	0	0
 r9388430	Tasiujaq (Land)	6	Québec, Canada	-70.237,58.409,-69.531,58.917	7	0
-r9388431	Tasiujaq (Village)	9	Québec, Canada	-69.983,58.64,-69.779,58.785	11	0
+r9388431	Tasiujaq (Village)	9	Québec, Canada	-69.983,58.64,-69.779,58.785	11	4
 r9393259	Taykeshken Town	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	90.477,45.421,91.022,46.335	8	7
 r9400257	Tarasivka	10	Київська область, Україна	30.988,50.609,31.022,50.63	9	6
 r9404134	Taha	9	黑龙江省, 中国	123.965,47.392,124.46,47.663	8	8
@@ -5142,7 +5142,7 @@ r946608	Tanlay	10	Bourgogne-Franche-Comté, France	4.01,47.811,4.156,47.886	11	5
 r9467694	Taiqing	10	黑龙江省, 中国	129.209,47.467,129.358,47.607	0	0
 r9469656	Tancacha	5	Córdoba, Argentina	-64.01,-32.254,-63.967,-32.165	0	0
 r9469671	Tanti	5	Córdoba, Argentina	-64.636,-31.398,-64.506,-31.333	0	0
-r9470601	Taoshan District	8	黑龙江省, 中国	130.915,45.704,131.053,45.814	10	0
+r9470601	Taoshan District	8	黑龙江省, 中国	130.915,45.704,131.053,45.814	10	10
 r9471293	Taobei Subdistrict	6	黑龙江省, 中国	130.985,45.768,131.026,45.802	7	0
 r9471294	Taodong Subdistrict	6	黑龙江省, 中国	131.012,45.749,131.038,45.78	6	0
 r9471295	Taonan Subdistrict	6	黑龙江省, 中国	130.983,45.749,131.023,45.768	7	0
@@ -5227,7 +5227,7 @@ r9853062	Taras	10	Војводина, Србија	20.147,45.424,20.286,45.505	1
 r9868904	Taixi Village	6	雲林縣, 臺灣	120.193,23.695,120.207,23.704	0	0
 r9881416	Taiyuan Economic and Technological Development Zone	6	山西省, 中国	112.564,37.666,112.621,37.766	8	0
 r9881417	Taiyuan High-tech Industrial Development Zone	6	山西省, 中国	112.53,37.777,112.564,37.807	8	0
-r9884460	Tarakan	8	Kalimantan Utara, Indonesia	117.514,3.24,117.669,3.443	14	0
+r9884460	Tarakan	8	Kalimantan Utara, Indonesia	117.514,3.24,117.669,3.443	14	10
 r9884461	Tana Tidung	4	Kalimantan Utara, Indonesia	116.671,3.314,117.826,3.796	11	0
 r9892679	Tangcheng Town	9	山西省, 中国	112.073,36.312,112.246,36.506	7	0
 r9906712	Taiban Village	6	臺東縣, 臺灣	120.86,22.463,120.942,22.509	8	0

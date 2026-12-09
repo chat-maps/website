@@ -155,7 +155,7 @@ n990128439	Jukwa	9	Central Region, Ghana	-1.357,5.24,-1.321,5.276	0	0
 r1001400	Jublains	10	Pays de la Loire, France	-0.544,48.21,-0.445,48.279	12	5
 r1001405	Juvigné	10	Pays de la Loire, France	-1.102,48.194,-0.954,48.275	11	6
 r10016526	Junín de los Andes	9	Neuquén, Argentina	-71.086,-39.993,-71.06,-39.93	12	8
-r10041695	Juniata	10	Pennsylvania, United States	-78.602,40.346,-78.456,40.457	9	0
+r10041695	Juniata	10	Pennsylvania, United States	-78.602,40.346,-78.456,40.457	9	6
 r10080332	Juntai Subdistrict	6	河南省, 中国	113.442,34.147,113.511,34.196	7	0
 r10124225	Junsai	9	云南省, 中国	99.188,23.675,99.377,23.829	8	0
 r1014470	Jullouville	10	Normandie, France	-1.572,48.737,-1.487,48.788	12	6
@@ -164,7 +164,7 @@ r10321631	Juniata	6	Pennsylvania, United States	-78.092,40.388,-77.956,40.468	8	
 r10324219	Juxi	9	浙江省, 中国	120.061,27.475,120.238,27.572	7	7
 r10328470	Jun Beil	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	105.868,38.997,106.621,39.531	8	0
 r10330863	Južno naselje	6	Zagrebačka županija, Hrvatska	15.714,45.797,15.726,45.806	0	0
-r10371117	Juniata	11	Michigan, United States	-83.582,43.394,-83.463,43.48	9	0
+r10371117	Juniata	11	Michigan, United States	-83.582,43.394,-83.463,43.48	9	6
 r10477227	Jubaozhuang	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	112.912,40.352,113.157,40.558	7	0
 r10478433	Jurh Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	112.704,41.931,113.694,42.578	9	0
 r10491216	Junichande	6	कर्णाली प्रदेश, नेपाल	81.878,28.775,82.085,29.032	9	0
@@ -268,7 +268,7 @@ r11878338	Junta de Gobierno de Antonio Tomás	5	Entre Ríos, Argentina	-60.063,-
 r11878697	Junta de Gobierno de Arroyo Barú	5	Entre Ríos, Argentina	-58.57,-31.888,-58.341,-31.8	0	0
 r11878767	Junta de Gobierno de Arroyo Burgos	5	Entre Ríos, Argentina	-59.755,-31.608,-59.573,-31.473	0	0
 r11878814	Junta de Gobierno de Arroyo Cle	5	Entre Ríos, Argentina	-59.417,-32.652,-59.343,-32.565	0	0
-r11879262	Junta de Gobierno de Laguna del Pescado	11	Entre Ríos, Argentina	-60.088,-32.728,-59.986,-32.629	8	0
+r11879262	Junta de Gobierno de Laguna del Pescado	11	Entre Ríos, Argentina	-60.088,-32.728,-59.986,-32.629	8	3
 r11881289	Junta de Gobierno de Arroyo del Medio	5	Entre Ríos, Argentina	-59.224,-31.455,-58.991,-31.213	0	0
 r11881864	Junta de Gobierno de Arroyo Las Tunas	5	Entre Ríos, Argentina	-58.993,-30.891,-58.728,-30.655	0	0
 r11881865	Junta de Gobierno de Arroyo Gena	5	Entre Ríos, Argentina	-58.833,-32.395,-58.557,-31.965	0	0
@@ -281,7 +281,7 @@ r11883267	Junta de Gobierno de Colonia Alemana	5	Entre Ríos, Argentina	-58.094,
 r11883973	Junta de Gobierno de Colonia Baylina	5	Entre Ríos, Argentina	-58.601,-31.84,-58.441,-31.722	0	0
 r11884075	Junta de Gobierno de Tezanos Pinto	5	Entre Ríos, Argentina	-60.54,-31.894,-60.448,-31.826	0	0
 r11884121	Junta de Gobierno Sir Leonard	5	Entre Ríos, Argentina	-59.573,-31.473,-59.434,-31.343	0	0
-r11884220	Junta de Gobierno de Irazusta	10	Entre Ríos, Argentina	-59.002,-32.987,-58.91,-32.878	8	0
+r11884220	Junta de Gobierno de Irazusta	10	Entre Ríos, Argentina	-59.002,-32.987,-58.91,-32.878	8	4
 r11886141	Junta de Gobierno de Colonia Carrasco	5	Entre Ríos, Argentina	-59.639,-31.361,-59.472,-31.244	0	0
 r11886181	Junta de Gobierno de Colonia Celina	5	Entre Ríos, Argentina	-60.33,-31.652,-60.175,-31.574	0	0
 r11886765	Junta de Gobierno de Colonia Crespo	5	Entre Ríos, Argentina	-60.265,-31.746,-60.168,-31.656	0	0
@@ -313,9 +313,9 @@ r11892073	Junta de Gobierno de El Pingo	5	Entre Ríos, Argentina	-59.958,-31.655
 r11892074	Junta de Gobierno de El Palenque	5	Entre Ríos, Argentina	-60.24,-31.677,-60.1,-31.59	0	0
 r11892224	Junta de Gobierno de El Redomón	5	Entre Ríos, Argentina	-58.599,-31.232,-58.183,-30.826	0	0
 r11892236	Junta de Gobierno de El Saucecito	5	Entre Ríos, Argentina	-59.486,-30.873,-59.09,-30.559	0	0
-r11893361	Junta de Gobierno de Sauce Pinto	11	Entre Ríos, Argentina	-60.399,-31.872,-60.328,-31.78	8	0
+r11893361	Junta de Gobierno de Sauce Pinto	11	Entre Ríos, Argentina	-60.399,-31.872,-60.328,-31.78	8	4
 r11893410	Junta de Gobierno de Sauce Montrull	5	Entre Ríos, Argentina	-60.393,-31.793,-60.302,-31.703	0	0
-r11894068	Junta de Gobierno de Gobernador Solá	10	Entre Ríos, Argentina	-59.491,-32.379,-59.299,-32.277	8	0
+r11894068	Junta de Gobierno de Gobernador Solá	10	Entre Ríos, Argentina	-59.491,-32.379,-59.299,-32.277	8	5
 r11894127	Junta de Gobierno Lucas Sur Primero	5	Entre Ríos, Argentina	-59.145,-31.938,-58.857,-31.57	0	0
 r11894131	Junta de Gobierno Lucas Sud Segundo	5	Entre Ríos, Argentina	-59.053,-31.71,-58.512,-31.367	0	0
 r11895066	Junta de Gobierno de El Solar, San Carlos y Colonia Bertozzi	5	Entre Ríos, Argentina	-59.763,-31.228,-59.672,-31.106	0	0
@@ -464,7 +464,7 @@ r130293	Junction City	9	Kansas, United States	-96.887,38.986,-96.803,39.089	13	8
 r13038216	Juaben Municipal District	4	Ashanti Region, Ghana	-1.495,6.433,-1.266,6.872	8	0
 r13043691	Jundiping	9	湖南省, 中国	110.429,29.29,110.566,29.398	8	0
 r130461	Juilles	10	Occitanie, France	0.794,43.587,0.859,43.627	10	4
-r13048687	Jūrmala	8	Latvija	23.473,56.924,23.971,57.009	15	0
+r13048687	Jūrmala	8	Latvija	23.473,56.924,23.971,57.009	15	9
 r130602	Junction City	10	Kentucky, United States	-84.809,37.574,-84.763,37.596	11	6
 r13070610	Juodiškės	11	Utenos apskritis, Lietuva	26.19,55.741,26.199,55.747	5	0
 r13080391	Juan Franco	11	Sucre, Venezuela	-64.089,10.293,-64.087,10.297	0	0
@@ -493,7 +493,7 @@ r13637372	Jurzyn	10	Woj Mazowieckie, Polska	20.658,52.705,20.69,52.717	7	0
 r13637378	Jurzynek	10	Woj Mazowieckie, Polska	20.682,52.676,20.731,52.708	7	0
 r1367929	Juta	10	Somogy megye, Magyarország	17.709,46.377,17.762,46.441	10	6
 r13713445	Jubaia	10	Ceará, Brasil	-38.718,-4.055,-38.709,-4.047	0	0
-r13747841	Juticalpa	8	Olancho, Honduras	-86.678,14.271,-85.94,14.793	12	0
+r13747841	Juticalpa	8	Olancho, Honduras	-86.678,14.271,-85.94,14.793	12	9
 r13828362	Juodegliai	10	Vilniaus apskritis, Lietuva	25.447,54.79,25.465,54.808	6	0
 r13850063	Juodalaukis	10	Vilniaus apskritis, Lietuva	25.459,54.632,25.513,54.653	6	2
 r13863721	Juodalaukis	10	Utenos apskritis, Lietuva	26.293,55.425,26.324,55.443	5	0
@@ -590,7 +590,7 @@ r16512852	Juyom County	4	استان فارس, ایران	53.202,27.999,54.225,28
 r16528640	Judba Tehsil	6	خیبر پختونخوا, پاکستان	72.777,34.547,72.913,34.769	7	0
 r16568066	Juglot Tehsil	9	گلگت بلتستان, پاکستان	74.155,35.556,74.651,35.901	11	0
 r166122	Juvardeil	10	Pays de la Loire, France	-0.556,47.631,-0.473,47.691	11	5
-r1661530	Juan José Castelli	9	Chaco, Argentina	-61.203,-26.124,-60.095,-25.416	11	0
+r1661530	Juan José Castelli	9	Chaco, Argentina	-61.203,-26.124,-60.095,-25.416	11	8
 r1662676	Juan Jose Castelli	6	Chaco, Argentina	-60.648,-25.993,-60.587,-25.902	0	0
 r166806	Jurançon	10	Nouvelle-Aquitaine, France	-0.445,43.247,-0.378,43.297	12	7
 r16691172	Jungingen	10	Baden-Württemberg, Deutschland	9.972,48.426,10.038,48.469	10	0
@@ -600,8 +600,8 @@ r16785246	Justynów	10	Woj Mazowieckie, Polska	20.136,52.291,20.171,52.308	7	4
 r16808988	Judovka	6	Daugavpils, Latvija	26.542,55.853,26.563,55.86	8	0
 r16812294	Jurjevac Punitovački	10	Osječko-baranjska županija, Hrvatska	18.429,45.418,18.463,45.47	9	4
 r168486	Jüchen	9	Nordrhein-Westfalen, Deutschland	6.436,51.034,6.594,51.159	13	8
-r1685005	Juriens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.39,46.662,6.463,46.696	10	0
-r1685493	Jussy	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.241,46.221,6.31,46.257	12	0
+r1685005	Juriens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.39,46.662,6.463,46.696	10	4
+r1685493	Jussy	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.241,46.221,6.31,46.257	12	6
 r169599	Julian	11	Nebraska, United States	-95.87,40.516,-95.865,40.523	9	3
 r169646	Juniata	10	Nebraska, United States	-98.516,40.582,-98.501,40.601	10	5
 r1697347	Jura	3	Schweiz / Suisse / Svizzera / Svizra	6.841,47.15,7.558,47.504	15	0
@@ -762,15 +762,15 @@ r21726747	Jurzdika	10	Vilniaus apskritis, Lietuva	24.794,54.771,24.804,54.781	5	
 r2178169	Jurbise	9	Wallonie, België / Belgique / Belgien	3.8,50.489,3.997,50.555	12	0
 r21845779	Jukui	9	重庆市, 中国	107.551,30.583,107.648,30.685	7	0
 r21876903	Jugan Town	9	甘肃省, 中国	105.011,33.241,105.127,33.319	7	7
-r2206758	Jurová	10	Trnavský kraj, Slovensko	17.486,47.919,17.559,47.951	9	0
+r2206758	Jurová	10	Trnavský kraj, Slovensko	17.486,47.919,17.559,47.951	9	5
 r2207952	Jüchsen	10	Thüringen, Deutschland	10.456,50.449,10.561,50.509	10	0
-r2217917	Jur nad Hronom	10	Nitriansky kraj, Slovensko	18.572,48.11,18.666,48.148	10	0
+r2217917	Jur nad Hronom	10	Nitriansky kraj, Slovensko	18.572,48.11,18.666,48.148	10	5
 r2238842	Juan María Gutiérrez	9	Buenos Aires, Argentina	-58.198,-34.853,-58.16,-34.815	10	8
 r2260826	Jütrichau	10	Sachsen-Anhalt, Deutschland	12.096,51.896,12.185,51.947	9	0
-r2275493	Jurské	10	Prešovský kraj, Slovensko	20.512,49.192,20.583,49.217	9	0
+r2275493	Jurské	10	Prešovský kraj, Slovensko	20.512,49.192,20.583,49.217	9	5
 r2289896	Juan Bautista Alberdi	9	Tucumán, Argentina	-65.633,-27.605,-65.601,-27.576	11	8
-r2321586	Jurkova Voľa	10	Prešovský kraj, Slovensko	21.464,49.302,21.529,49.329	9	0
-r2322374	Juskova Voľa	10	Prešovský kraj, Slovensko	21.493,48.835,21.592,48.892	9	0
+r2321586	Jurkova Voľa	10	Prešovský kraj, Slovensko	21.464,49.302,21.529,49.329	9	3
+r2322374	Juskova Voľa	10	Prešovský kraj, Slovensko	21.493,48.835,21.592,48.892	9	5
 r2352629	Juncalas	10	Occitanie, France	-0.017,43.036,0.017,43.062	10	4
 r2371980	Juupajoki	6	Pirkanmaa, Suomi / Finland	24.227,61.716,24.667,61.928	12	0
 r2387591	Juprelle	10	Wallonie, België / Belgique / Belgien	5.478,50.679,5.6,50.749	11	7
@@ -808,8 +808,8 @@ r2746010	Juan Lacaze	8	Colonia, Uruguay	-57.461,-34.443,-57.429,-34.404	8	8
 r2778478	Jückelberg	10	Thüringen, Deutschland	12.597,50.902,12.654,50.942	9	5
 r2779006	Jungingen	10	Baden-Württemberg, Deutschland	9.015,48.309,9.069,48.345	12	6
 r2781621	Julianadorp	9	Noord-Holland, Nederland	4.706,52.879,4.788,52.921	13	8
-r2791224	Junlian County	8	四川省, 中国	104.295,27.844,104.79,28.236	11	0
-r2813428	Junan County	8	山东省, 中国	118.562,35.007,119.195,35.395	11	0
+r2791224	Junlian County	8	四川省, 中国	104.295,27.844,104.79,28.236	11	11
+r2813428	Junan County	8	山东省, 中国	118.562,35.007,119.195,35.395	11	10
 r2815308	Junay	10	Bourgogne-Franche-Comté, France	3.915,47.869,3.96,47.892	11	3
 r281816	Julcuy	10	Manabí, Ecuador	-80.711,-1.679,-80.563,-1.372	0	0
 r282446	Junquillal	10	Guayas, Ecuador	-79.908,-1.819,-79.808,-1.644	0	0
@@ -866,13 +866,13 @@ r314769	Juiz de Fora	8	Minas Gerais, Brasil	-43.686,-21.999,-43.147,-21.521	15	1
 r314785	Juruaia	9	Minas Gerais, Brasil	-46.625,-21.306,-46.403,-21.152	11	8
 r314809	Juramento	10	Minas Gerais, Brasil	-43.7,-16.994,-43.434,-16.711	10	7
 r314873	Juvenília	10	Minas Gerais, Brasil	-44.337,-14.566,-43.78,-14.232	11	7
-r3156445	Juan Pujol	10	Corrientes, Argentina	-58.082,-30.516,-57.734,-30.271	9	0
+r3156445	Juan Pujol	10	Corrientes, Argentina	-58.082,-30.516,-57.734,-30.271	9	6
 r3164949	Jung	10	Victoria, Australia	142.277,-36.668,142.402,-36.5	9	3
 r3208082	Juodšiliai	10	Vilniaus apskritis, Lietuva	25.236,54.572,25.298,54.595	10	6
 r3216213	Jumilhac-le-Grand	10	Nouvelle-Aquitaine, France	1.007,45.452,1.168,45.555	11	6
 r3216755	Jully	10	Bourgogne-Franche-Comté, France	4.261,47.749,4.335,47.797	11	4
-r3284913	Juancheng County	8	山东省, 中国	115.308,35.377,115.73,35.751	11	0
-r3284914	Juye County	8	山东省, 中国	115.771,35.104,116.282,35.494	11	0
+r3284913	Juancheng County	8	山东省, 中国	115.308,35.377,115.73,35.751	11	10
+r3284914	Juye County	8	山东省, 中国	115.771,35.104,116.282,35.494	11	10
 r3285017	Justine-Herbigny	10	Grand Est, France	4.296,49.577,4.358,49.63	10	4
 r3303130	Jugy	10	Bourgogne-Franche-Comté, France	4.836,46.59,4.893,46.621	10	5
 r3324562	Junín Municipality	4	Táchira, Venezuela	-72.446,7.412,-72.281,7.775	10	9
@@ -1004,7 +1004,7 @@ r4009229	Juan José Paso	10	Buenos Aires, Argentina	-62.305,-35.871,-62.288,-35.
 r4010410	Jurye 1(il)-dong	6	부산광역시, 대한민국	128.992,35.15,129.01,35.167	3	0
 r4010411	Jurye 2(i)-dong	6	부산광역시, 대한민국	129.005,35.138,129.017,35.17	3	0
 r4010412	Jurye 3(sam)-dong	6	부산광역시, 대한민국	128.994,35.14,129.009,35.151	3	0
-r4062192	Juan Bernabé Molina	10	Santa Fe, Argentina	-60.59,-33.624,-60.414,-33.439	10	0
+r4062192	Juan Bernabé Molina	10	Santa Fe, Argentina	-60.59,-33.624,-60.414,-33.439	10	6
 r4062439	Juriquilla	9	Querétaro, México	-100.478,20.688,-100.44,20.727	11	9
 r4063026	Jung 1(il)-dong	6	부산광역시, 대한민국	129.16,35.155,129.18,35.173	3	0
 r4063027	Jung 2(i)-dong	6	부산광역시, 대한민국	129.172,35.155,129.196,35.167	0	0
@@ -1019,7 +1019,7 @@ r4398217	Julianów	10	Woj Łódzkie, Polska	19.999,51.422,20.021,51.435	7	0
 r4436002	Julianów	10	Woj Mazowieckie, Polska	21.087,51.936,21.111,51.966	7	4
 r4468203	Juana Díaz	3	Puerto Rico, United States	-66.565,17.923,-66.421,18.153	12	0
 r4468514	Juncos	3	Puerto Rico, United States	-65.952,18.143,-65.852,18.27	12	0
-r4470340	Jutiapa Municipality	8	Jutiapa, Guatemala	-90.061,14.159,-89.769,14.463	13	0
+r4470340	Jutiapa Municipality	8	Jutiapa, Guatemala	-90.061,14.159,-89.769,14.463	13	8
 r4483938	Junshan District	8	湖南省, 中国	112.624,29.316,113.14,29.644	10	0
 r4578639	Jurgów	10	Woj Małopolskie, Polska	20.129,49.303,20.176,49.355	12	5
 r4604646	Justynów	10	Woj Łódzkie, Polska	19.98,51.237,20.025,51.257	7	2
@@ -1030,7 +1030,7 @@ r4862449	Juliusza Słowackiego	6	Woj Podkarpackie, Polska	22.757,49.746,22.81,49
 r4875152	Juszczyn	10	Woj Małopolskie, Polska	19.663,49.641,19.729,49.717	10	0
 r5130757	Justiniano Posse	10	Córdoba, Argentina	-62.694,-32.895,-62.663,-32.874	12	7
 r530892	Juhannussaari	6	Lappi, Suomi / Finland	24.125,65.851,24.145,65.863	0	0
-r532143	Junglinster	10	Canton Grevenmacher, Lëtzebuerg	6.167,49.675,6.333,49.75	12	0
+r532143	Junglinster	10	Canton Grevenmacher, Lëtzebuerg	6.167,49.675,6.333,49.75	12	7
 r5378582	Justo Daract	9	San Luis, Argentina	-65.198,-33.871,-65.163,-33.84	11	8
 r5388957	Julinki	10	Woj Łódzkie, Polska	19.318,52.164,19.368,52.188	7	0
 r5390285	Julianów	10	Woj Łódzkie, Polska	19.485,52.195,19.507,52.21	7	0
@@ -1047,7 +1047,7 @@ r5605945	Juchitepec	4	Estado de México, México	-98.979,19.024,-98.832,19.174	1
 r5605946	Juchitlán	4	Jalisco, México	-104.142,19.963,-103.944,20.163	10	0
 r5605947	Juchitán	4	Guerrero, México	-98.788,16.509,-98.558,16.663	9	0
 r5605948	Julimes	4	Chihuahua, México	-105.528,28.231,-104.581,28.826	10	0
-r5605949	Jungapeo	9	Michoacán, México	-100.627,19.3,-100.418,19.523	10	0
+r5605949	Jungapeo	9	Michoacán, México	-100.627,19.3,-100.418,19.523	10	7
 r5605950	Juárez Hidalgo	4	Hidalgo, México	-98.901,20.769,-98.779,20.902	9	0
 r5605951	Juárez Municipality	4	Chihuahua, México	-106.952,31.12,-106.181,31.784	12	12
 r5605952	Juárez	4	Michoacán, México	-100.547,19.237,-100.378,19.35	10	0
@@ -1057,9 +1057,9 @@ r5615403	Jumpino	6	Daerah Istimewa Yogyakarta, Indonesia	110.555,-8.135,110.555,
 r5615605	Jurangjero	6	Daerah Istimewa Yogyakarta, Indonesia	110.653,-7.835,110.709,-7.809	0	0
 r5615622	Jungok	6	Daerah Istimewa Yogyakarta, Indonesia	110.712,-8.2,110.713,-8.199	0	0
 r5649865	Juszczyna	10	Woj Śląskie, Polska	19.194,49.582,19.257,49.639	9	0
-r5656034	Ju County	8	山东省, 中国	118.597,35.331,119.12,36.039	12	0
-r5670798	Jurong	8	江苏省, 中国	118.962,31.627,119.38,32.218	12	0
-r5673953	Julu County	8	河北省, 中国	114.836,37.125,115.222,37.428	11	0
+r5656034	Ju County	8	山东省, 中国	118.597,35.331,119.12,36.039	12	10
+r5670798	Jurong	8	江苏省, 中国	118.962,31.627,119.38,32.218	12	10
+r5673953	Julu County	8	河北省, 中国	114.836,37.125,115.222,37.428	11	10
 r5755628	Juigalpa Municipality	8	Chontales, Nicaragua	-85.67,11.71,-85.252,12.218	12	9
 r5781583	Julianów	10	Woj Łódzkie, Polska	20.044,52.089,20.072,52.097	7	0
 r5815541	Jugon-les-Lacs	10	Bretagne, France	-2.371,48.358,-2.272,48.445	11	6
@@ -1087,7 +1087,7 @@ r6037709	Juchique de Ferrer	4	Veracruz, México	-96.75,19.745,-96.558,19.903	9	0
 r6038162	Juraszowa	10	Woj Małopolskie, Polska	20.551,49.568,20.574,49.583	8	0
 r6050246	Juan Francisco Bulnes	9	Gracias a Dios, Honduras	-85,15.579,-84.814,15.981	9	0
 r6051642	Jugowice	10	Woj Dolnoslaskie, Polska	16.381,50.697,16.432,50.741	10	5
-r6054028	Jutiapa	9	Atlántida, Honduras	-86.642,15.574,-86.362,15.816	10	0
+r6054028	Jutiapa	9	Atlántida, Honduras	-86.642,15.574,-86.362,15.816	10	9
 r6055824	Jurków	10	Woj Dolnoslaskie, Polska	15.734,51.178,15.759,51.203	8	0
 r6069937	Junction Hill	11	New South Wales, Australia	152.909,-29.651,152.954,-29.625	0	6
 r6074014	Jugiong	10	New South Wales, Australia	148.281,-34.872,148.387,-34.763	11	3
@@ -1160,7 +1160,7 @@ r7155984	Juan Santiago	4	Elías Piña, República Dominicana	-71.655,18.653,-71.
 r7245476	Jurkiszki	10	Woj Warmińsko-Mazurskie, Polska	22.365,54.303,22.381,54.312	8	4
 r7248381	Juchnajcie	10	Woj Warmińsko-Mazurskie, Polska	22.163,54.255,22.207,54.291	8	0
 r7390335	Jupiter Creek	6	South Australia, Australia	138.712,-35.147,138.784,-35.081	9	0
-r7400853	Juan de Herrera	9	San Juan, República Dominicana	-71.253,18.817,-71.148,18.934	9	0
+r7400853	Juan de Herrera	9	San Juan, República Dominicana	-71.253,18.817,-71.148,18.934	9	8
 r74028	Juvigny	10	Hauts-de-France, France	3.289,49.428,3.347,49.469	10	4
 r74553	Jusix	10	Nouvelle-Aquitaine, France	0.02,44.518,0.077,44.554	10	3
 r7460	Jura	4	Bourgogne-Franche-Comté, France	5.252,46.261,6.207,47.306	16	10

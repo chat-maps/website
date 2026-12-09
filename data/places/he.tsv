@@ -784,7 +784,7 @@ r1251472	Hekal	10	Qarku i Fierit, Shqipëria	19.641,40.514,19.772,40.587	9	6
 r12520954	Heidenhofen	10	Baden-Württemberg, Deutschland	8.556,47.978,8.576,48.007	8	4
 r1252530	Hendek	9	Sakarya, Türkiye	30.567,40.64,30.941,40.958	12	9
 r1252724	Heuchelheim-Klingen	6	Rheinland-Pfalz, Deutschland	8.03,49.123,8.076,49.155	10	0
-r1252793	Herxheim	9	Rheinland-Pfalz, Deutschland	8.167,49.109,8.264,49.172	13	0
+r1252793	Herxheim	9	Rheinland-Pfalz, Deutschland	8.167,49.109,8.264,49.172	13	8
 r1252796	Herxheimweyher	10	Rheinland-Pfalz, Deutschland	8.242,49.133,8.264,49.173	10	5
 r1252831	Hergersweiler	10	Rheinland-Pfalz, Deutschland	8.083,49.085,8.103,49.099	9	4
 r12531431	Hejiadong	9	湖南省, 中国	111.396,25.816,111.581,25.994	7	0
@@ -1016,7 +1016,7 @@ r1444981	Helsby	10	England, United Kingdom	-2.787,53.26,-2.746,53.29	11	7
 r14456248	Hedd	6	محافظة عكار, لبنان	36.147,34.558,36.166,34.568	0	0
 r1446649	Helmstedt	9	Niedersachsen, Deutschland	10.913,52.13,11.079,52.287	15	8
 r144713	Heerjansdam	10	Zuid-Holland, Nederland	4.554,51.813,4.595,51.847	11	7
-r1449894	Hengelo (Gld)	10	Gelderland, Nederland	6.256,52.028,6.426,52.078	12	0
+r1449894	Hengelo (Gld)	10	Gelderland, Nederland	6.256,52.028,6.426,52.078	12	7
 r145043	Helléan	10	Bretagne, France	-2.502,47.945,-2.459,47.99	10	5
 r1450787	Herpen	10	Noord-Brabant, Nederland	5.576,51.745,5.672,51.786	11	6
 r1451172	Hernen	10	Gelderland, Nederland	5.643,51.823,5.716,51.844	10	5
@@ -1142,39 +1142,39 @@ r16775562	Helenka	10	Woj Mazowieckie, Polska	20.221,52.265,20.277,52.288	8	4
 r16785267	Helenów	10	Woj Mazowieckie, Polska	20.088,52.287,20.125,52.308	7	3
 r16803080	Henryków	10	Woj Mazowieckie, Polska	20.081,52.293,20.117,52.315	8	0
 r16803869	Hermentingen	10	Baden-Württemberg, Deutschland	9.202,48.186,9.248,48.207	3	0
-r1682134	Hedingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.429,47.289,8.483,47.316	11	0
-r1682135	Henggart	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.667,47.55,8.701,47.571	11	0
+r1682134	Hedingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.429,47.289,8.483,47.316	11	7
+r1682135	Henggart	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.667,47.55,8.701,47.571	11	6
 r1682136	Herrliberg	5	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.598,47.282,8.662,47.311	12	0
-r1682137	Hettlingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.687,47.533,8.73,47.564	11	0
+r1682137	Hettlingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.687,47.533,8.73,47.564	11	6
 r16822865	Heina	10	Hessen, Deutschland	9.575,51.069,9.617,51.094	9	0
-r1682471	Heiligenschwendi	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.653,46.742,7.711,46.763	11	0
-r1682472	Heimberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.582,46.77,7.626,46.809	11	0
-r1682473	Heimenhausen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.673,47.194,7.71,47.225	10	0
-r1682474	Heimiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.639,47.027,7.724,47.092	11	0
-r1682475	Hellsau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.64,47.136,7.659,47.152	10	0
-r1682476	Herbligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.59,46.82,7.637,46.837	11	0
-r1682478	Hermrigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.225,47.07,7.263,47.092	10	0
-r1682479	Herzogenbuchsee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.673,47.162,7.733,47.209	12	0
+r1682471	Heiligenschwendi	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.653,46.742,7.711,46.763	11	5
+r1682472	Heimberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.582,46.77,7.626,46.809	11	7
+r1682473	Heimenhausen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.673,47.194,7.71,47.225	10	6
+r1682474	Heimiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.639,47.027,7.724,47.092	11	6
+r1682475	Hellsau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.64,47.136,7.659,47.152	10	4
+r1682476	Herbligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.59,46.82,7.637,46.837	11	5
+r1682478	Hermrigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.225,47.07,7.263,47.092	10	4
+r1682479	Herzogenbuchsee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.673,47.162,7.733,47.209	12	7
 r16826197	Heimbach	11	Hessen, Deutschland	8.973,50.925,9.026,50.94	7	0
-r1682856	Hergiswil bei Willisau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.924,47.005,7.989,47.1	11	0
-r1683080	Hergiswil (NW)	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.218,46.973,8.334,47	12	0
-r1683338	Heitenried	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.276,46.818,7.331,46.854	10	0
-r1683519	Herbetswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.515,47.272,7.607,47.32	10	0
-r1683655	Hemishofen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.805,47.671,8.876,47.705	10	0
-r1683656	Hemmiken	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.871,47.479,7.905,47.502	10	0
-r1683657	Hersberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.771,47.482,7.793,47.505	10	0
+r1682856	Hergiswil bei Willisau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.924,47.005,7.989,47.1	11	6
+r1683080	Hergiswil (NW)	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.218,46.973,8.334,47	12	7
+r1683338	Heitenried	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.276,46.818,7.331,46.854	10	6
+r1683519	Herbetswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.515,47.272,7.607,47.32	10	5
+r1683655	Hemishofen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.805,47.671,8.876,47.705	10	5
+r1683656	Hemmiken	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.871,47.479,7.905,47.502	10	4
+r1683657	Hersberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.771,47.482,7.793,47.505	10	5
 r16838077	Helendale	10	California, United States	-117.369,34.67,-117.321,34.777	12	0
-r1683892	Heiden	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.515,47.423,9.559,47.465	12	0
-r1683894	Herisau	9	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.219,47.359,9.328,47.401	14	0
-r1684324	Hellikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.894,47.492,7.944,47.524	10	0
-r1684325	Hendschiken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.2,47.375,8.231,47.394	10	0
+r1683892	Heiden	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.515,47.423,9.559,47.465	12	7
+r1683894	Herisau	9	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.219,47.359,9.328,47.401	14	8
+r1684324	Hellikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.894,47.492,7.944,47.524	10	5
+r1684325	Hendschiken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.2,47.375,8.231,47.394	10	6
 r1684327	Herznach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.015,47.462,8.078,47.482	10	6
-r1684527	Hefenhofen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.294,47.543,9.333,47.578	11	0
-r1684528	Herdern	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.885,47.593,8.961,47.638	10	0
-r1685001	Henniez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.866,46.731,6.9,46.754	11	0
-r1685002	Hermenches	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.738,46.622,6.772,46.652	9	0
+r1684527	Hefenhofen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.294,47.543,9.333,47.578	11	6
+r1684528	Herdern	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.885,47.593,8.961,47.638	10	6
+r1685001	Henniez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.866,46.731,6.9,46.754	11	4
+r1685002	Hermenches	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.738,46.622,6.772,46.652	9	5
 r1685316	Hérémence	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.344,45.989,7.443,46.192	12	0
-r1685492	Hermance	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.21,46.285,6.253,46.312	12	0
+r1685492	Hermance	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.21,46.285,6.253,46.312	12	5
 r16855288	Helu	10	江苏省, 中国	120.099,31.5,120.125,31.521	0	0
 r168562	Herscheid	9	Nordrhein-Westfalen, Deutschland	7.69,51.14,7.813,51.23	12	7
 r16863237	Heßlar	10	Hessen, Deutschland	9.46,51.126,9.495,51.139	8	0
@@ -1235,7 +1235,7 @@ r17584073	Hengjie	6	重庆市, 中国	106.486,29.513,106.499,29.519	0	0
 r175972	Heuvelton	10	New York, United States	-75.417,44.602,-75.392,44.627	10	5
 r17652151	Henglongqiao	9	湖南省, 中国	112.434,28.315,112.578,28.449	8	0
 r17652197	Hermannspiegel	11	Hessen, Deutschland	9.712,50.802,9.736,50.812	7	0
-r177020	Hemby Bridge	10	North Carolina, United States	-80.65,35.088,-80.595,35.132	10	0
+r177020	Hemby Bridge	10	North Carolina, United States	-80.65,35.088,-80.595,35.132	10	6
 r17704921	Heshi	9	江苏省, 中国	120.095,32.125,120.208,32.246	7	0
 r177076	Heiligenkreuz im Lafnitztal	10	Burgenland, Österreich	16.21,46.961,16.29,47.02	12	6
 r17711914	Heddersdorf	10	Hessen, Deutschland	9.539,50.844,9.564,50.864	7	0
@@ -1290,7 +1290,7 @@ r182460	Hemlock	10	Ohio, United States	-82.16,39.585,-82.149,39.596	9	4
 r1824792	Heudicourt	10	Hauts-de-France, France	3.063,50.004,3.125,50.054	10	5
 r18259872	Heizhuanghu	9	北京市, 中国	116.562,39.823,116.623,39.895	9	0
 r182614	Hebron	10	Ohio, United States	-82.512,39.948,-82.468,39.99	11	6
-r1826311	Hekimhan	9	Malatya, Türkiye	37.692,38.572,38.174,39.102	12	0
+r1826311	Hekimhan	9	Malatya, Türkiye	37.692,38.572,38.174,39.102	12	8
 r1826822	Hempstead County	4	Arkansas, United States	-93.97,33.476,-93.456,34.009	12	8
 r1829067	Herdecke	9	Nordrhein-Westfalen, Deutschland	7.353,51.39,7.468,51.436	14	8
 r18305950	Helenowo-Gadomiec	10	Woj Mazowieckie, Polska	21.022,52.96,21.038,52.979	7	0
@@ -1566,22 +1566,22 @@ r22273	Heves	3	Magyarország	19.571,47.42,20.772,48.154	13	0
 r2245794	Heilsberg	11	Bayern, Deutschland	12.389,49.045,12.39,49.046	0	0
 r2248464	Heist	6	Vlaanderen, België / Belgique / Belgien	3.225,51.319,3.279,51.356	11	0
 r2257209	Heede	6	Niedersachsen, Deutschland	8.369,52.552,8.407,52.646	8	0
-r2265965	Heľpa	10	Banskobystrický kraj, Slovensko	19.931,48.785,19.996,48.916	11	0
+r2265965	Heľpa	10	Banskobystrický kraj, Slovensko	19.931,48.785,19.996,48.916	11	6
 r2271570	Heiligenloh	10	Niedersachsen, Deutschland	8.5,52.728,8.647,52.792	9	6
 r2273931	Héricourt	10	Hauts-de-France, France	2.225,50.327,2.274,50.349	10	3
 r2273935	Herlin-le-Sec	10	Hauts-de-France, France	2.317,50.342,2.347,50.367	10	4
 r2274462	Hextable	10	England, United Kingdom	0.165,51.404,0.206,51.418	10	0
-r2277799	Hertník	10	Prešovský kraj, Slovensko	21.166,49.183,21.26,49.224	10	0
-r2277806	Hervartov	10	Prešovský kraj, Slovensko	21.149,49.228,21.238,49.26	11	0
+r2277799	Hertník	10	Prešovský kraj, Slovensko	21.166,49.183,21.26,49.224	10	6
+r2277806	Hervartov	10	Prešovský kraj, Slovensko	21.149,49.228,21.238,49.26	11	5
 r2293554	Heideloh	10	Sachsen-Anhalt, Deutschland	12.195,51.622,12.239,51.642	8	0
 r229686	Herrère	10	Nouvelle-Aquitaine, France	-0.573,43.14,-0.521,43.176	10	5
 r2301214	Hever	10	England, United Kingdom	0.082,51.16,0.126,51.227	11	0
 r2302270	Hèches	10	Occitanie, France	0.309,42.97,0.441,43.026	11	5
 r2307251	Hérimoncourt	10	Bourgogne-Franche-Comté, France	6.865,47.419,6.909,47.453	12	7
 r2317586	Hermosa Beach	9	California, United States	-118.456,33.843,-118.385,33.878	14	8
-r2320260	Hendrichovce	10	Prešovský kraj, Slovensko	20.97,49.007,21.007,49.037	9	0
-r2320275	Hermanovce	10	Prešovský kraj, Slovensko	20.969,49.032,21.043,49.08	10	0
-r2322369	Hencovce	10	Prešovský kraj, Slovensko	21.714,48.841,21.748,48.899	10	0
+r2320260	Hendrichovce	10	Prešovský kraj, Slovensko	20.97,49.007,21.007,49.037	9	4
+r2320275	Hermanovce	10	Prešovský kraj, Slovensko	20.969,49.032,21.043,49.08	10	6
+r2322369	Hencovce	10	Prešovský kraj, Slovensko	21.714,48.841,21.748,48.899	10	6
 r2322397	Hermanovce nad Topľou	10	Prešovský kraj, Slovensko	21.44,48.94,21.547,49.005	9	0
 r2351737	Herlincourt	10	Hauts-de-France, France	2.275,50.334,2.31,50.354	10	4
 r2367142	Héron	10	Wallonie, België / Belgique / Belgien	5.034,50.504,5.172,50.579	11	7
@@ -1591,10 +1591,10 @@ r2376066	Hevesi járás	4	Heves megye, Magyarország	20.005,47.42,20.613,47.724	
 r2379706	Heidelberg	6	Victoria, Australia	145.056,-37.76,145.086,-37.742	12	0
 r2379732	Heidelberg Heights	6	Victoria, Australia	145.046,-37.755,145.061,-37.729	10	0
 r2379765	Heidelberg West	6	Victoria, Australia	145.032,-37.751,145.058,-37.727	11	0
-r2381095	Henckovce	10	Košický kraj, Slovensko	20.405,48.686,20.456,48.734	9	0
-r2382074	Helcmanovce	10	Košický kraj, Slovensko	20.829,48.815,20.891,48.859	10	0
-r2382084	Henclová	10	Košický kraj, Slovensko	20.549,48.744,20.604,48.795	10	0
-r2384705	Herľany	10	Košický kraj, Slovensko	21.447,48.779,21.539,48.82	11	0
+r2381095	Henckovce	10	Košický kraj, Slovensko	20.405,48.686,20.456,48.734	9	5
+r2382074	Helcmanovce	10	Košický kraj, Slovensko	20.829,48.815,20.891,48.859	10	6
+r2382084	Henclová	10	Košický kraj, Slovensko	20.549,48.744,20.604,48.795	10	4
+r2384705	Herľany	10	Košický kraj, Slovensko	21.447,48.779,21.539,48.82	11	4
 r2385446	Hermitage	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.304,54.119,-7.289,54.128	0	0
 r238643	Henderson	10	West Virginia, United States	-82.143,38.825,-82.127,38.838	10	4
 r238647	Hendricks	10	West Virginia, United States	-79.641,39.072,-79.62,39.081	9	4
@@ -1613,7 +1613,7 @@ r2400316	Heathmont	6	Victoria, Australia	145.227,-37.84,145.264,-37.818	11	7
 r2400325	Herrmannsacker	10	Thüringen, Deutschland	10.855,51.533,10.938,51.617	9	5
 r2402484	Heatherton	6	Victoria, Australia	145.075,-37.972,145.112,-37.939	10	0
 r2408511	Hettstedt	9	Sachsen-Anhalt, Deutschland	11.426,51.61,11.57,51.68	13	8
-r2409350	Hedersleben	10	Sachsen-Anhalt, Deutschland	11.617,51.519,11.673,51.569	9	0
+r2409350	Hedersleben	10	Sachsen-Anhalt, Deutschland	11.617,51.519,11.673,51.569	9	5
 r2409459	Helbra	10	Sachsen-Anhalt, Deutschland	11.466,51.535,11.523,51.575	11	7
 r2409460	Hergisdorf	10	Sachsen-Anhalt, Deutschland	11.411,51.521,11.508,51.546	10	6
 r2410092	Herrnschwende	10	Thüringen, Deutschland	11.003,51.215,11.053,51.244	9	0
@@ -1658,7 +1658,7 @@ r2689687	Heugleville-sur-Scie	10	Normandie, France	1.054,49.719,1.143,49.753	10	
 r2693399	Hechuan District	8	重庆市, 中国	105.966,29.847,106.674,30.379	12	0
 r2696498	Heiligenfelde	10	Niedersachsen, Deutschland	8.825,52.866,8.889,52.902	9	6
 r2696499	Henstedt	10	Niedersachsen, Deutschland	8.794,52.851,8.861,52.896	8	5
-r2696685	Heshui County	8	甘肃省, 中国	107.843,35.633,108.711,36.439	10	0
+r2696685	Heshui County	8	甘肃省, 中国	107.843,35.633,108.711,36.439	10	9
 r2699310	Heping Village	6	南投縣, 臺灣	120.683,23.974,120.686,23.979	0	0
 r2700758	Hezheng County	8	甘肃省, 中国	103.083,35.125,103.498,35.531	10	10
 r270537	Heitersheim	9	Baden-Württemberg, Deutschland	7.582,47.857,7.708,47.907	13	7
@@ -1670,14 +1670,14 @@ r2715229	Heikant	10	Zeeland, Nederland	3.982,51.241,4.043,51.266	10	6
 r2715230	Hengstdijk	10	Zeeland, Nederland	3.956,51.317,4.031,51.366	10	5
 r2716470	Heelweg	6	Gelderland, Nederland	6.439,51.944,6.533,51.978	9	0
 r2716695	Heinkenszand	10	Zeeland, Nederland	3.779,51.442,3.835,51.49	12	7
-r2719407	Hekou Yao Autonomous County	8	云南省, 中国	103.4,22.506,104.279,23.041	13	0
+r2719407	Hekou Yao Autonomous County	8	云南省, 中国	103.4,22.506,104.279,23.041	13	9
 r2721280	Heijenrath	11	Limburg, Nederland	5.855,50.766,5.886,50.784	9	4
 r2722718	Heusden	10	Noord-Brabant, Nederland	5.127,51.729,5.164,51.743	13	6
 r2723756	Herwen	10	Gelderland, Nederland	6.09,51.865,6.145,51.893	10	6
 r2725269	Heesch	9	Noord-Brabant, Nederland	5.474,51.683,5.57,51.74	12	8
 r2725270	Heeswijk-Dinther	10	Noord-Brabant, Nederland	5.423,51.627,5.544,51.701	12	7
 r2725495	Heumen	10	Gelderland, Nederland	5.812,51.758,5.869,51.785	10	6
-r2727736	Heqing County	8	云南省, 中国	100.03,25.953,100.495,26.701	11	0
+r2727736	Heqing County	8	云南省, 中国	100.03,25.953,100.495,26.701	11	9
 r2728472	Heelsum	10	Gelderland, Nederland	5.743,51.971,5.782,51.991	11	7
 r2728473	Heveadorp	10	Gelderland, Nederland	5.806,51.969,5.82,51.977	12	5
 r2730304	Heesselt	10	Gelderland, Nederland	5.316,51.804,5.37,51.832	9	5
@@ -1685,9 +1685,9 @@ r2730305	Hellouw	10	Gelderland, Nederland	5.153,51.816,5.196,51.848	10	6
 r2732867	Herly	10	Hauts-de-France, France	1.95,50.519,2.035,50.568	10	4
 r2741417	Herby	10	Woj Śląskie, Polska	18.731,50.682,18.936,50.798	10	7
 r274485	Heukelom	10	Noord-Brabant, Nederland	5.137,51.547,5.173,51.586	10	5
-r2747241	Hejing County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.467,42.1,87.541,43.568	11	0
+r2747241	Hejing County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.467,42.1,87.541,43.568	11	9
 r2748605	Herten	10	Baden-Württemberg, Deutschland	7.707,47.542,7.755,47.572	10	0
-r2753355	Hexigten Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	116.35,42.386,118.44,44.233	12	0
+r2753355	Hexigten Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	116.35,42.386,118.44,44.233	12	9
 r2754980	Heihe City	8	黑龙江省, 中国	124.726,47.585,129.52,51	15	12
 r2755619	Hénu	10	Hauts-de-France, France	2.512,50.144,2.555,50.168	10	4
 r2755948	Hepburn Springs	11	Victoria, Australia	144.135,-37.328,144.158,-37.304	11	0
@@ -1700,16 +1700,16 @@ r2767189	Herpt	10	Noord-Brabant, Nederland	5.144,51.707,5.178,51.743	10	5
 r2767198	Hedikhuizen	10	Noord-Brabant, Nederland	5.161,51.72,5.215,51.743	9	4
 r2767779	Heiltz-le-Maurupt	10	Grand Est, France	4.794,48.774,4.863,48.837	10	5
 r2768248	Herpont	10	Grand Est, France	4.673,48.961,4.782,49.013	9	4
-r2770973	Heishan County	8	辽宁省, 中国	121.826,41.458,122.596,42.127	11	0
-r2773741	Hezhou	8	广西壮族自治区, 中国	110.567,23.655,112.056,25.152	13	0
-r2774389	Hechi	8	广西壮族自治区, 中国	106.568,23.557,109.156,25.613	13	0
-r2775762	Heng County	8	广西壮族自治区, 中国	108.794,22.487,109.618,23.137	13	0
-r2775859	Heshan City	8	广西壮族自治区, 中国	108.829,23.664,109.047,23.928	11	0
+r2770973	Heishan County	8	辽宁省, 中国	121.826,41.458,122.596,42.127	11	10
+r2773741	Hezhou	8	广西壮族自治区, 中国	110.567,23.655,112.056,25.152	13	12
+r2774389	Hechi	8	广西壮族自治区, 中国	106.568,23.557,109.156,25.613	13	13
+r2775762	Heng County	8	广西壮族自治区, 中国	108.794,22.487,109.618,23.137	13	10
+r2775859	Heshan City	8	广西壮族自治区, 中国	108.829,23.664,109.047,23.928	11	9
 r2778377	Heideland	6	Thüringen, Deutschland	11.842,50.958,11.98,51.04	10	0
 r2778475	Heukewalde	10	Thüringen, Deutschland	12.247,50.826,12.288,50.852	10	4
 r2778476	Heyersdorf	10	Thüringen, Deutschland	12.334,50.837,12.367,50.863	10	0
 r2779005	Hechingen	9	Baden-Württemberg, Deutschland	8.891,48.3,9.062,48.391	15	8
-r2780067	Hezhang	8	贵州省, 中国	104.172,26.776,105.024,27.471	10	0
+r2780067	Hezhang	8	贵州省, 中国	104.172,26.776,105.024,27.471	10	10
 r2785345	Heishui County	8	四川省, 中国	102.593,31.871,103.501,32.613	11	9
 r2785536	Henrysin	10	Woj Mazowieckie, Polska	20.556,52.44,20.583,52.46	8	0
 r2788301	Heroldstatt	6	Baden-Württemberg, Deutschland	9.619,48.414,9.709,48.469	11	6
@@ -1721,7 +1721,7 @@ r2792060	Heubach	9	Baden-Württemberg, Deutschland	9.894,48.754,9.997,48.82	13	8
 r2792615	Heiningen	10	Baden-Württemberg, Deutschland	9.625,48.628,9.688,48.686	11	7
 r279976	Herbault	10	Centre-Val de Loire, France	1.122,47.591,1.194,47.635	10	6
 r2800372	Hepworth	10	England, United Kingdom	0.889,52.319,0.933,52.354	9	0
-r2804576	Hemmerich/Kardorf	10	Nordrhein-Westfalen, Deutschland	6.903,50.733,6.953,50.779	10	0
+r2804576	Hemmerich/Kardorf	10	Nordrhein-Westfalen, Deutschland	6.903,50.733,6.953,50.779	10	6
 r2804865	Hersel	10	Nordrhein-Westfalen, Deutschland	7.02,50.755,7.067,50.782	11	7
 r2805402	Hettingen	10	Baden-Württemberg, Deutschland	9.191,48.153,9.32,48.235	11	6
 r2805479	Herbertingen	10	Baden-Württemberg, Deutschland	9.378,48.016,9.507,48.103	11	7
@@ -1743,13 +1743,13 @@ r2854542	Hellingly	10	England, United Kingdom	0.202,50.871,0.288,50.92	10	0
 r2856996	Hetschburg	10	Thüringen, Deutschland	11.288,50.906,11.326,50.923	10	4
 r286363	Hervelinghen	10	Hauts-de-France, France	1.699,50.872,1.739,50.899	11	4
 r286685	Helmond	8	Noord-Brabant, Nederland	5.57,51.438,5.736,51.509	14	9
-r2870548	Hernandarias	10	Entre Ríos, Argentina	-60.073,-31.314,-59.937,-31.197	10	0
+r2870548	Hernandarias	10	Entre Ríos, Argentina	-60.073,-31.314,-59.937,-31.197	10	7
 r287494	Hesdin-l'Abbé	10	Hauts-de-France, France	1.659,50.654,1.712,50.684	11	6
 r287516	Hermelinghen	10	Hauts-de-France, France	1.842,50.788,1.88,50.82	10	5
 r287518	Herbinghen	10	Hauts-de-France, France	1.867,50.748,1.928,50.778	10	5
 r2880419	Heiligenfelde	10	Sachsen-Anhalt, Deutschland	11.469,52.813,11.531,52.842	9	4
 r2882572	Hel Merbaa	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.659,32.349,-6.565,32.512	8	8
-r2886225	Hernández	10	Entre Ríos, Argentina	-60.096,-32.389,-59.944,-32.265	10	0
+r2886225	Hernández	10	Entre Ríos, Argentina	-60.096,-32.389,-59.944,-32.265	10	6
 r288961	Helmstorf	10	Schleswig-Holstein, Deutschland	10.55,54.247,10.625,54.292	10	5
 r2890395	Headley	10	England, United Kingdom	-0.302,51.257,-0.266,51.293	10	0
 r2893603	Henryszew	10	Woj Mazowieckie, Polska	20.444,52.064,20.483,52.089	9	0
@@ -1780,10 +1780,10 @@ r2972892	Herméville-en-Woëvre	10	Grand Est, France	5.567,49.156,5.642,49.198	1
 r297355	Henryd	6	Cymru / Wales, United Kingdom	-3.895,53.231,-3.807,53.282	8	0
 r2974959	Hermersdorf	11	Brandenburg, Deutschland	14.121,52.55,14.218,52.601	0	0
 r2975509	Hennemont	10	Grand Est, France	5.639,49.123,5.706,49.164	10	4
-r2978850	Hengshan District	8	黑龙江省, 中国	130.705,44.971,131.096,45.327	9	0
+r2978850	Hengshan District	8	黑龙江省, 中国	130.705,44.971,131.096,45.327	9	9
 r2980346	Heippes	10	Grand Est, France	5.248,48.983,5.305,49.016	10	3
 r298329	Herculândia	10	São Paulo, Brasil	-50.506,-22.082,-50.27,-21.806	11	7
-r2984069	Hefeng County	8	湖北省, 中国	109.761,29.636,110.639,30.236	11	0
+r2984069	Hefeng County	8	湖北省, 中国	109.761,29.636,110.639,30.236	11	9
 r2984704	Hesselberg (VGem)	6	Bayern, Deutschland	10.394,49.025,10.661,49.133	8	0
 r2984788	Hévilliers	10	Grand Est, France	5.287,48.586,5.364,48.619	9	4
 r2985161	Heßdorf (VGem)	6	Bayern, Deutschland	10.844,49.601,10.933,49.673	8	0
@@ -1801,17 +1801,17 @@ r3005995	Heuqueville	10	Normandie, France	0.129,49.606,0.179,49.63	10	5
 r3006875	Héricourt-en-Caux	10	Normandie, France	0.671,49.677,0.735,49.711	10	5
 r3007852	Héberville	10	Normandie, France	0.789,49.771,0.818,49.799	9	4
 r3008257	Hermeville	10	Normandie, France	0.238,49.586,0.277,49.612	10	5
-r3008559	Hequ County	8	山西省, 中国	111.108,38.901,111.61,39.452	10	0
+r3008559	Hequ County	8	山西省, 中国	111.108,38.901,111.61,39.452	10	9
 r300939	Hedemora kommun	4	Dalarnas län, Sverige	15.657,60.166,16.393,60.61	11	8
 r3012013	Hermanville	10	Normandie, France	0.965,49.808,1.008,49.832	10	4
 r3012207	Héronchelles	10	Normandie, France	1.366,49.519,1.398,49.558	10	4
-r3016344	Hengshan District	8	陕西省, 中国	108.941,37.363,110.041,38.25	10	0
+r3016344	Hengshan District	8	陕西省, 中国	108.941,37.363,110.041,38.25	10	11
 r301861	Hei- en Boeicop	10	Utrecht, Nederland	5.042,51.925,5.101,51.955	10	5
 r301872	Henrichemont	10	Centre-Val de Loire, France	2.482,47.272,2.593,47.328	12	6
 r301908	Heukelum	10	Gelderland, Nederland	5.042,51.853,5.096,51.88	11	6
 r301911	Herwijnen	10	Gelderland, Nederland	5.09,51.814,5.159,51.877	11	6
-r3028615	Heyang County	8	陕西省, 中国	109.976,34.975,110.428,35.435	11	0
-r3046780	Hengfeng County	8	江西省, 中国	117.487,28.289,117.776,28.744	11	0
+r3028615	Heyang County	8	陕西省, 中国	109.976,34.975,110.428,35.435	11	9
+r3046780	Hengfeng County	8	江西省, 中国	117.487,28.289,117.776,28.744	11	9
 r305452	Heby kommun	4	Uppsala län, Sverige	16.692,59.828,17.375,60.303	12	8
 r3061021	Henley-in-Arden	9	England, United Kingdom	-1.798,52.279,-1.776,52.298	0	0
 r3068471	Heping Village	6	臺北市, 臺灣	121.492,25.028,121.498,25.033	7	0
@@ -1820,7 +1820,7 @@ r3068715	Heti Village	6	臺北市, 臺灣	121.52,25.019,121.526,25.024	3	0
 r3069098	Heudorf im Hegau	10	Baden-Württemberg, Deutschland	8.914,47.893,8.974,47.934	2	5
 r3070728	Henrico County	4	Virginia, United States	-77.655,37.353,-77.177,37.71	14	11
 r3074572	Hecheng District	8	湖南省, 中国	109.785,27.447,110.141,27.799	10	0
-r3075779	Heshun County	8	山西省, 中国	113.061,37.063,113.924,37.58	11	0
+r3075779	Heshun County	8	山西省, 中国	113.061,37.063,113.924,37.58	11	9
 r308728	Hendrik-Ido-Ambacht	9	Zuid-Holland, Nederland	4.6,51.824,4.673,51.87	14	8
 r3087828	Hebian Village	6	高雄市, 臺灣	120.281,22.637,120.285,22.643	0	0
 r3087948	Heuilley-le-Grand	10	Grand Est, France	5.362,47.734,5.431,47.778	10	4
@@ -1834,18 +1834,18 @@ r3144349	Hermannsfeld	10	Thüringen, Deutschland	10.281,50.492,10.345,50.552	9	0
 r315124	Heliodora	10	Minas Gerais, Brasil	-45.64,-22.104,-45.451,-21.988	10	7
 r3155528	Hebin Village	6	高雄市, 臺灣	120.282,22.62,120.286,22.623	0	0
 r3155972	Hexham	10	Victoria, Australia	142.555,-38.094,142.802,-37.887	9	0
-r3156043	Hengyang	8	湖南省, 中国	111.538,26.104,113.278,27.473	14	0
+r3156043	Hengyang	8	湖南省, 中国	111.538,26.104,113.278,27.473	14	12
 r3156098	Heubécourt-Haricourt	10	Normandie, France	1.538,49.106,1.591,49.152	10	5
-r3156144	Hengdong County	8	湖南省, 中国	112.737,26.785,113.278,27.443	10	0
-r3156145	Hengnan County	8	湖南省, 中国	112.109,26.547,113.148,26.983	11	0
-r3156146	Hengshan County	8	湖南省, 中国	112.456,26.978,112.943,27.473	11	0
-r3156147	Hengyang County	8	湖南省, 中国	111.996,26.876,112.747,27.374	11	0
+r3156144	Hengdong County	8	湖南省, 中国	112.737,26.785,113.278,27.443	10	10
+r3156145	Hengnan County	8	湖南省, 中国	112.109,26.547,113.148,26.983	11	9
+r3156146	Hengshan County	8	湖南省, 中国	112.456,26.978,112.943,27.473	11	10
+r3156147	Hengyang County	8	湖南省, 中国	111.996,26.876,112.747,27.374	11	10
 r3157112	Herkimer	9	New York, United States	-75.053,43.016,-74.917,43.139	11	7
 r3158199	Hébécourt	10	Normandie, France	1.692,49.341,1.753,49.377	10	5
 r3158315	Hebron	6	New York, United States	-73.41,43.217,-73.253,43.353	11	6
 r3161108	Heuqueville	10	Normandie, France	1.294,49.273,1.35,49.302	10	5
 r3161406	Heudreville-sur-Eure	10	Normandie, France	1.152,49.107,1.224,49.155	10	6
-r3161643	Herlitzka	10	Corrientes, Argentina	-58.421,-27.745,-58.237,-27.512	9	0
+r3161643	Herlitzka	10	Corrientes, Argentina	-58.421,-27.745,-58.237,-27.512	9	6
 r3162097	Hexu Village	6	高雄市, 臺灣	120.307,22.619,120.311,22.622	0	0
 r3162549	Hechang Village	6	高雄市, 臺灣	120.293,22.706,120.297,22.711	0	0
 r3166827	Helenky	10	Тернопільська область, Україна	25.142,49.454,25.191,49.474	9	5
@@ -1860,27 +1860,27 @@ r3202588	Heshan District	8	湖南省, 中国	112.191,28.278,112.731,28.659	10	0
 r3208185	Hede Village	6	高雄市, 臺灣	120.358,22.617,120.363,22.622	0	0
 r3208186	Hexing Village	6	高雄市, 臺灣	120.35,22.61,120.36,22.622	0	0
 r3221947	Heredia Province	3	Costa Rica	-84.2,9.959,-83.711,10.792	13	0
-r3224216	Hejin City	8	山西省, 中国	110.549,35.47,110.838,35.789	12	0
+r3224216	Hejin City	8	山西省, 中国	110.549,35.47,110.838,35.789	12	10
 r3225494	Heguri	9	奈良県, 日本	135.658,34.606,135.721,34.662	13	8
 r3227054	Henggang	9	江西省, 中国	115.383,29.471,115.53,29.624	7	0
 r3227076	Henglishan	9	江西省, 中国	115.361,29.644,115.494,29.735	7	0
 r3229615	Hemyock	10	England, United Kingdom	-3.265,50.876,-3.179,50.946	10	0
-r3241955	Hepu County	8	广西壮族自治区, 中国	108.844,21.34,109.784,21.921	12	0
-r3241965	Heping County	8	广东省, 中国	114.687,24.162,115.271,24.713	11	0
-r3241970	Heyuan	8	广东省, 中国	114.236,23.167,115.588,24.796	14	0
+r3241955	Hepu County	8	广西壮族自治区, 中国	108.844,21.34,109.784,21.921	12	10
+r3241965	Heping County	8	广东省, 中国	114.687,24.162,115.271,24.713	11	10
+r3241970	Heyuan	8	广东省, 中国	114.236,23.167,115.588,24.796	14	12
 r3248249	Hem-Hardinval	10	Hauts-de-France, France	2.258,50.135,2.318,50.175	10	5
 r3256268	Heuzecourt	10	Hauts-de-France, France	2.149,50.148,2.193,50.186	10	4
 r3256541	Herbeuval	10	Grand Est, France	5.326,49.589,5.382,49.615	10	4
 r3257039	Herpy-l'Arlésienne	10	Grand Est, France	4.153,49.507,4.218,49.542	10	4
 r3260813	He County	8	安徽省, 中国	118.076,31.441,118.499,32.061	12	11
 r3264078	Helmsgrün	10	Thüringen, Deutschland	11.554,50.44,11.61,50.468	8	0
-r3284918	Heze	8	山东省, 中国	114.817,34.553,116.408,35.873	14	0
+r3284918	Heze	8	山东省, 中国	114.817,34.553,116.408,35.873	14	13
 r3286889	Hebei District	8	天津市, 中国	117.162,39.13,117.256,39.192	11	11
 r3286890	Hedong District	8	天津市, 中国	113.728,36.571,117.303,39.162	11	11
 r3286891	Heping District	8	天津市, 中国	117.173,39.1,117.216,39.136	11	11
 r3286892	Hexi District	8	天津市, 中国	117.173,39.032,117.288,39.116	12	11
-r3288965	Hefei	8	安徽省, 中国	116.681,30.949,117.969,32.542	16	0
-r3292239	Heping District	8	辽宁省, 中国	123.312,41.688,123.44,41.815	11	0
+r3288965	Hefei	8	安徽省, 中国	116.681,30.949,117.969,32.542	16	13
+r3292239	Heping District	8	辽宁省, 中国	123.312,41.688,123.44,41.815	11	11
 r3295106	Heldenbergen	10	Hessen, Deutschland	8.833,50.224,8.897,50.254	10	0
 r3304426	Helions Bumpstead	10	England, United Kingdom	0.38,52.032,0.445,52.072	10	5
 r3307199	Helan County	8	宁夏回族自治区, 中国	105.881,38.448,106.598,38.877	10	11
@@ -1954,7 +1954,7 @@ r345656	Helechosa de los Montes	10	Extremadura, España	-5.015,39.248,-4.669,39.
 r345754	Herrera de los Navarros	10	Aragón, España	-1.139,41.162,-0.97,41.269	11	5
 r346284	Hernán-Pérez	10	Extremadura, España	-6.519,40.181,-6.437,40.252	11	5
 r346285	Herguijuela	10	Extremadura, España	-5.818,39.319,-5.688,39.401	11	4
-r3463955	Heshan	8	广东省, 中国	112.471,22.469,113.044,22.86	13	0
+r3463955	Heshan	8	广东省, 中国	112.471,22.469,113.044,22.86	13	10
 r3465289	Hecznarowice	10	Woj Śląskie, Polska	19.146,49.884,19.197,49.92	10	6
 r346778	Hernialde	10	Euskadi, España	-2.121,43.146,-2.072,43.162	13	5
 r346779	Hernani	9	Euskadi, España	-2.006,43.173,-1.892,43.283	14	8
@@ -2008,7 +2008,7 @@ r3579763	Hengelbach	10	Thüringen, Deutschland	11.097,50.717,11.138,50.733	7	0
 r3580184	Heritage City	6	Haryana, India	77.076,28.48,77.08,28.485	0	0
 r3583379	Helenów	10	Woj Mazowieckie, Polska	20.896,51.685,20.912,51.699	7	0
 r3585320	Hertford Heath	10	England, United Kingdom	-0.059,51.768,-0.022,51.799	11	0
-r3589137	Hertingfordbury	10	England, United Kingdom	-0.167,51.77,-0.103,51.809	10	0
+r3589137	Hertingfordbury	10	England, United Kingdom	-0.167,51.77,-0.103,51.809	10	5
 r3590870	Helenów	10	Woj Mazowieckie, Polska	21.736,51.401,21.765,51.414	7	0
 r3593918	Helenówka	10	Woj Mazowieckie, Polska	21.584,51.395,21.609,51.411	7	0
 r3595581	Helenów	10	Woj Mazowieckie, Polska	21.661,51.371,21.686,51.381	7	0
@@ -2182,7 +2182,7 @@ r4189934	Henglu	9	江西省, 中国	115.007,29.364,115.202,29.48	0	0
 r419113	Henvic	10	Bretagne, France	-3.952,48.611,-3.896,48.655	11	6
 r4192701	Hennickendorf	10	Brandenburg, Deutschland	13.081,52.147,13.147,52.196	9	5
 r4198769	Heusden	10	Vlaanderen, België / Belgique / Belgien	5.224,51.011,5.339,51.073	0	8
-r4208461	Hersilia	10	Santa Fe, Argentina	-62.066,-30.098,-61.648,-29.775	9	0
+r4208461	Hersilia	10	Santa Fe, Argentina	-62.066,-30.098,-61.648,-29.775	9	7
 r4216719	Headwood	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.936,54.8,-5.909,54.821	0	0
 r421958	Herdorf	9	Rheinland-Pfalz, Deutschland	7.898,50.746,7.985,50.815	12	7
 r422235	Heidersdorf	10	Sachsen, Deutschland	13.375,50.648,13.435,50.689	10	5
@@ -2224,7 +2224,7 @@ r442762	Henstedt-Ulzburg	9	Schleswig-Holstein, Deutschland	9.927,53.745,10.095,5
 r443183	Hetlingen	10	Schleswig-Holstein, Deutschland	9.537,53.582,9.663,53.64	11	6
 r443185	Heist	10	Schleswig-Holstein, Deutschland	9.64,53.632,9.715,53.665	11	6
 r443285	Heidgraben	10	Schleswig-Holstein, Deutschland	9.652,53.695,9.706,53.716	10	0
-r4433278	Hebi	8	河南省, 中国	113.99,35.443,114.746,36.052	13	0
+r4433278	Hebi	8	河南省, 中国	113.99,35.443,114.746,36.052	13	12
 r444154	Hemdingen	10	Schleswig-Holstein, Deutschland	9.79,53.729,9.868,53.786	10	6
 r444156	Heede	10	Schleswig-Holstein, Deutschland	9.766,53.76,9.862,53.83	10	5
 r444756	Hemmoor	9	Niedersachsen, Deutschland	9.057,53.644,9.224,53.723	12	7
@@ -2350,7 +2350,7 @@ r5668295	Henglan	9	广东省, 中国	113.182,22.47,113.278,22.609	9	0
 r5672391	Heshan District	8	河南省, 中国	114.023,35.908,114.199,36.052	9	0
 r5674742	Healaugh	11	England, United Kingdom	-1.279,53.889,-1.218,53.936	9	4
 r5678409	Hekou District	8	山东省, 中国	118.194,37.766,119.467,38.434	10	0
-r5679059	Hejian City	8	河北省, 中国	115.919,38.309,116.638,38.675	12	0
+r5679059	Hejian City	8	河北省, 中国	115.919,38.309,116.638,38.675	12	10
 r5683648	Herbitzheim	10	Saarland, Deutschland	7.194,49.159,7.233,49.181	9	5
 r569645	Heiligenberg	10	Oberösterreich, Österreich	13.791,48.339,13.854,48.388	10	5
 r5699693	Helsingin pitäjän kirkonkylä	6	Uusimaa, Suomi / Finland	24.978,60.279,25.007,60.287	0	0
@@ -2414,14 +2414,14 @@ r6187152	Herzhausen	10	Hessen, Deutschland	8.535,50.802,8.589,50.835	8	5
 r6187930	Hellaneset	11	Vestland, Norge	4.978,60.657,4.986,60.66	0	0
 r6229259	Henrykowice	10	Woj Dolnoslaskie, Polska	17.428,51.503,17.511,51.535	8	0
 r6233752	Heath	6	Cymru / Wales, United Kingdom	-3.217,51.503,-3.177,51.522	10	0
-r62396	Herne	8	Nordrhein-Westfalen, Deutschland	7.124,51.503,7.297,51.573	15	0
+r62396	Herne	8	Nordrhein-Westfalen, Deutschland	7.124,51.503,7.297,51.573	15	10
 r6248012	Hepsisau	10	Baden-Württemberg, Deutschland	9.522,48.576,9.557,48.6	9	0
 r62487	Heidelberg	8	Baden-Württemberg, Deutschland	8.573,49.352,8.794,49.46	18	10
 r6264616	Hexing Village	6	臺南市, 臺灣	120.223,23.006,120.229,23.011	0	0
 r62650	Hesse	3	Deutschland	7.772,49.395,10.236,51.658	18	13
 r6266547	Hentland	6	England, United Kingdom	-2.694,51.907,-2.644,51.976	9	0
 r62674	Heidekreis	4	Niedersachsen, Deutschland	9.317,52.6,10.237,53.219	13	0
-r62751	Heilbronn	8	Baden-Württemberg, Deutschland	9.044,49.093,9.302,49.21	16	0
+r62751	Heilbronn	8	Baden-Württemberg, Deutschland	9.044,49.093,9.302,49.21	16	10
 r62753	Heiligenberg	10	Grand Est, France	7.362,48.519,7.401,48.55	10	5
 r63503	Herten	9	Nordrhein-Westfalen, Deutschland	7.067,51.55,7.18,51.634	14	9
 r6354010	Hetynia	10	Закарпатська область, Україна	23.008,48.08,23.027,48.093	9	5
@@ -2822,11 +2822,11 @@ r9978716	Hedi	9	河南省, 中国	111.662,34.466,111.826,34.633	7	0
 r9980106	Hegang Village	6	花蓮縣, 臺灣	121.381,23.494,121.44,23.562	0	0
 r9999211	Heping Village	6	花蓮縣, 臺灣	121.422,24.218,121.774,24.371	3	0
 r3324546	Headingley	4	Manitoba, Canada	-97.454,49.806,-97.32,49.927	11	0
-r11947571	Henrietta	6	Wisconsin, United States	-90.431,43.467,-90.31,43.554	9	0
-r12033587	Hebron	10	Wisconsin, United States	-88.777,42.893,-88.66,42.975	9	6
-r12093472	Herman	6	Wisconsin, United States	-87.922,43.805,-87.801,43.892	9	0
 r19430442	Heron Bay	4	New Brunswick / Nouveau-Brunswick, Canada	-66.549,47.917,-66.086,48.08	10	0
+r12033587	Hebron	10	Wisconsin, United States	-88.777,42.893,-88.66,42.975	9	6
+r11947571	Henrietta	6	Wisconsin, United States	-90.431,43.467,-90.31,43.554	9	0
+r12093472	Herman	6	Wisconsin, United States	-87.922,43.805,-87.801,43.892	9	0
+r10624875	Heisler	4	Alberta, Canada	-112.23,52.666,-112.217,52.675	9	0
 r3640993	Helvetia	6	Wisconsin, United States	-89.103,44.503,-88.981,44.591	8	0
 r8383885	Hewett	6	Wisconsin, United States	-90.803,44.509,-90.68,44.597	8	0
 r9212883	Hendren	6	Wisconsin, United States	-90.801,44.684,-90.679,44.771	8	0
-r10624875	Heisler	4	Alberta, Canada	-112.23,52.666,-112.217,52.675	9	0

@@ -642,7 +642,7 @@ r10617528	Simpang Dua	5	Kalimantan Barat, Indonesia	109.964,-1.049,110.458,-0.63
 r10617538	Singkup	5	Kalimantan Barat, Indonesia	110.54,-2.575,110.806,-2.287	8	0
 r10621501	Sintang	4	Kalimantan Barat, Indonesia	110.777,-0.701,113.444,1.086	12	0
 r10621599	Siding	5	Kalimantan Barat, Indonesia	109.877,1.007,110.144,1.308	8	0
-r10622021	Sintang	8	Kalimantan Barat, Indonesia	111.374,-0.036,111.623,0.163	11	0
+r10622021	Sintang	8	Kalimantan Barat, Indonesia	111.374,-0.036,111.623,0.163	11	9
 r10622099	Silat Hilir	5	Kalimantan Barat, Indonesia	111.645,0.166,111.993,0.531	8	0
 r10622101	Silat Hulu	5	Kalimantan Barat, Indonesia	111.953,0.066,112.514,0.339	7	0
 r10625026	Siantan Hilir	10	Kalimantan Barat, Indonesia	109.321,-0.017,109.35,0.035	7	0
@@ -669,7 +669,7 @@ r10722034	Silno Małe	10	Woj Lubuskie, Polska	15.012,51.509,15.051,51.53	7	0
 r107292	Sigsig Canton	4	Azuay, Ecuador	-79.029,-3.288,-78.673,-2.978	10	0
 r107429	Sillé-le-Philippe	10	Pays de la Loire, France	0.318,48.091,0.383,48.119	10	6
 r10743053	Șimleu Silvaniei	4	Sălaj, România	22.699,47.182,22.858,47.277	0	8
-r10744322	Sighetu Marmației	8	Maramureș, România	23.727,47.842,23.975,47.952	15	0
+r10744322	Sighetu Marmației	8	Maramureș, România	23.727,47.842,23.975,47.952	15	9
 r107456	Sillé-le-Guillaume	10	Pays de la Loire, France	-0.162,48.156,-0.11,48.222	12	6
 r10748434	Sighișoara	4	Mureș, România	24.713,46.156,24.843,46.3	0	0
 r10757669	Sikensi	9	Lagunes, Côte d’Ivoire	-4.715,5.533,-4.474,5.746	8	0
@@ -799,7 +799,7 @@ r12029624	Sichertshausen	10	Hessen, Deutschland	8.71,50.68,8.754,50.699	8	0
 r1203041	Šilutė District Municipality	4	Klaipėdos apskritis, Lietuva	20.984,55.181,22.025,55.569	11	0
 r12035867	Sidowayah	11	Daerah Istimewa Yogyakarta, Indonesia	110.113,-7.813,110.124,-7.8	0	5
 r120598	Singles	10	Auvergne-Rhône-Alpes, France	2.515,45.538,2.59,45.587	10	4
-r12108951	Siguatepeque	9	Comayagua, Honduras	-88.024,14.487,-87.731,14.804	12	0
+r12108951	Siguatepeque	9	Comayagua, Honduras	-88.024,14.487,-87.731,14.804	12	9
 r12111425	Šilonys	10	Vilniaus apskritis, Lietuva	24.537,54.716,24.552,54.734	4	1
 r12122792	Šiauliai	10	Vilniaus apskritis, Lietuva	24.796,55.056,24.826,55.078	7	4
 r12134112	Siedzów	10	Woj Mazowieckie, Polska	21.274,51.892,21.314,51.907	8	0
@@ -830,11 +830,11 @@ r12332386	Sikou	9	山东省, 中国	120.578,37.258,120.701,37.385	7	0
 r12348090	Sinda township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	97.369,31.768,97.966,32.408	7	0
 r12362255	Sixingang	9	湖南省, 中国	111.618,29.278,111.806,29.429	7	0
 r12373764	Sinegorye	10	Магаданская область, Россия	150.376,62.048,150.672,62.13	12	6
-r1238931	Sivrihisar	9	Eskişehir, Türkiye	31.135,39.04,31.974,39.712	13	0
+r1238931	Sivrihisar	9	Eskişehir, Türkiye	31.135,39.04,31.974,39.712	13	8
 r12409351	Siyari	6	लुम्बिनी प्रदेश, नेपाल	83.334,27.516,83.462,27.625	0	0
 r12409353	Siddharthanagar	6	लुम्बिनी प्रदेश, नेपाल	83.391,27.476,83.493,27.538	0	0
 r12413064	Simira	4	منطقة حائل, السعودية	41.784,26.102,42.65,26.927	9	0
-r1241644	Simmern/Hunsrück	9	Rheinland-Pfalz, Deutschland	7.501,49.961,7.566,50.01	13	0
+r1241644	Simmern/Hunsrück	9	Rheinland-Pfalz, Deutschland	7.501,49.961,7.566,50.01	13	7
 r12427959	Sitio Privado Agua Blanca	6	Comayagua, Honduras	-87.563,14.964,-87.509,15.009	0	0
 r12433006	Sitio Privado El Cacao	6	Comayagua, Honduras	-87.506,14.882,-87.452,14.94	0	0
 r12433036	Sitio Privado Vallecillo	6	Comayagua, Honduras	-87.535,14.903,-87.491,14.937	0	0
@@ -861,7 +861,7 @@ r1245071	Sienhachenbach	11	Rheinland-Pfalz, Deutschland	7.433,49.664,7.492,49.70
 r1245075	Sien	10	Rheinland-Pfalz, Deutschland	7.481,49.675,7.526,49.709	11	5
 r1245886	Sint-Truiden	9	Vlaanderen, België / Belgique / Belgien	5.107,50.749,5.287,50.877	15	9
 r1246472	Şirvan	9	Siirt, Türkiye	41.888,37.925,42.454,38.248	11	8
-r1246473	Siirt	8	Siirt, Türkiye	41.773,37.687,42.151,38.052	14	0
+r1246473	Siirt	8	Siirt, Türkiye	41.773,37.687,42.151,38.052	14	11
 r1248625	Siefersheim	10	Rheinland-Pfalz, Deutschland	7.929,49.78,7.983,49.809	11	6
 r1250104	Sinaballaj	10	Qarku i Tiranës, Shqipëria	19.663,41.053,19.75,41.141	8	6
 r12502469	Sietzing	11	Brandenburg, Deutschland	14.273,52.639,14.332,52.688	7	0
@@ -1223,10 +1223,10 @@ r15917437	Šipački Breg	10	Zagrebačka županija, Hrvatska	15.596,45.763,15.64,
 r15921716	Šimraki	10	Zagrebačka županija, Hrvatska	15.523,45.776,15.552,45.796	7	1
 r15930593	Šimuni	10	Zadarska županija, Hrvatska	14.931,44.455,14.983,44.477	10	4
 r15936423	Šilo	10	Primorsko-goranska županija, Hrvatska	14.649,45.138,14.677,45.157	11	5
-r1593755	Simav	9	Kütahya, Türkiye	28.608,38.852,29.238,39.532	12	0
+r1593755	Simav	9	Kütahya, Türkiye	28.608,38.852,29.238,39.532	12	8
 r15948208	Silver	6	Minnesota, United States	-92.928,46.418,-92.803,46.506	8	0
 r15951256	Šišan	10	Istarska županija, Hrvatska	13.92,44.836,14.004,44.894	10	5
-r1596129	Siverek	9	Şanlıurfa, Türkiye	38.872,37.221,39.856,38.021	14	0
+r1596129	Siverek	9	Şanlıurfa, Türkiye	38.872,37.221,39.856,38.021	14	10
 r15971405	Simunjan	4	Sarawak, Malaysia	110.641,1.27,110.958,1.45	11	0
 r15973994	Širinec	10	Zagrebačka županija, Hrvatska	16.479,45.662,16.507,45.686	0	4
 r15974636	Sipitang	4	Sabah, Malaysia	115.449,4.115,115.873,5.154	10	0
@@ -1342,26 +1342,26 @@ r16768135	Sighnaghi	9	კახეთი, საქართველო	45.911,
 r16778408	Sindangsari	10	Jawa Barat, Indonesia	108.288,-7.314,108.309,-7.264	7	0
 r167797	Sillans	10	Auvergne-Rhône-Alpes, France	5.369,45.325,5.415,45.37	11	6
 r16808032	Silver Creek	10	Minnesota, United States	-91.667,47.026,-91.407,47.46	8	6
-r1682664	Signau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.698,46.883,7.768,46.951	11	0
-r1682665	Sigriswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.684,46.68,7.81,46.775	12	0
-r1682666	Siselen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.18,47.016,7.215,47.046	10	0
+r1682664	Signau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.698,46.883,7.768,46.951	11	6
+r1682665	Sigriswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.684,46.68,7.81,46.775	12	7
+r1682666	Siselen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.18,47.016,7.215,47.046	10	5
 r16828165	Silas	10	Alabama, United States	-88.37,31.731,-88.296,31.786	10	5
-r1683108	Silenen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.645,46.699,8.882,46.843	12	0
-r1683110	Sisikon	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.595,46.915,8.708,46.953	11	0
-r1683400	Siviriez	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.851,46.623,6.926,46.679	11	0
+r1683108	Silenen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.645,46.699,8.882,46.843	12	6
+r1683110	Sisikon	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.595,46.915,8.708,46.953	11	5
+r1683400	Siviriez	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.851,46.623,6.926,46.679	11	6
 r16836810	Siemianów	10	Woj Łódzkie, Polska	19.305,52.305,19.358,52.336	7	0
-r1683707	Siblingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.498,47.704,8.554,47.74	10	0
-r1683708	Sissach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.777,47.451,7.835,47.489	12	0
+r1683707	Siblingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.498,47.704,8.554,47.74	10	5
+r1683708	Sissach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.777,47.451,7.835,47.489	12	7
 r1684168	Sils im Domleschg	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.442,46.67,9.502,46.712	11	5
 r1684169	Sils im Engadin/Segl	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.674,46.34,9.832,46.461	14	5
-r1684170	Silvaplana	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.723,46.413,9.848,46.508	13	0
-r1684426	Siglistorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.363,47.525,8.403,47.556	10	0
-r1684427	Sins	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.33,47.143,8.405,47.22	12	0
-r1684428	Sisseln	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.963,47.546,8.008,47.557	10	0
-r1684557	Sirnach	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.97,47.433,9.028,47.473	11	0
-r1685153	Signy-Avenex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.189,46.383,6.217,46.402	10	0
-r1685375	Sierre	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.428,46.246,7.581,46.307	14	0
-r1685376	Simplon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.98,46.12,8.116,46.274	12	0
+r1684170	Silvaplana	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.723,46.413,9.848,46.508	13	6
+r1684426	Siglistorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.363,47.525,8.403,47.556	10	5
+r1684427	Sins	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.33,47.143,8.405,47.22	12	7
+r1684428	Sisseln	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.963,47.546,8.008,47.557	10	6
+r1684557	Sirnach	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.97,47.433,9.028,47.473	11	7
+r1685153	Signy-Avenex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.189,46.383,6.217,46.402	10	5
+r1685375	Sierre	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.428,46.246,7.581,46.307	14	8
+r1685376	Simplon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.98,46.12,8.116,46.274	12	5
 r1685377	Sion	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.305,46.205,7.425,46.256	16	9
 r16868404	Sipperhausen	10	Hessen, Deutschland	9.468,51.052,9.511,51.071	7	0
 r16892423	Sielen	10	Hessen, Deutschland	9.334,51.538,9.404,51.586	8	0
@@ -1437,7 +1437,7 @@ r1772935	Sillegny	10	Grand Est, France	6.116,48.968,6.171,49.005	11	5
 r17747428	Sierras Bayas	10	Buenos Aires, Argentina	-60.18,-36.95,-60.136,-36.917	10	7
 r17753929	Sierra Chica	10	Buenos Aires, Argentina	-60.256,-36.855,-60.215,-36.83	11	7
 r17758001	Sidodadi	10	Jawa Tengah, Indonesia	109.898,-7.669,109.914,-7.649	0	0
-r17770690	Si Sa Ket Town Municipality	9	จังหวัดศรีสะเกษ, ประเทศไทย	104.302,15.066,104.369,15.135	12	0
+r17770690	Si Sa Ket Town Municipality	9	จังหวัดศรีสะเกษ, ประเทศไทย	104.302,15.066,104.369,15.135	12	9
 r17774880	Sibley Trail	6	North Dakota, United States	-98.089,47.153,-97.96,47.241	7	0
 r17809482	Situan	9	上海市, 中国	121.671,30.88,121.777,30.989	8	0
 r17855408	Siemoń	10	Woj Kujawsko-Pomorskie, Polska	18.369,53.142,18.425,53.183	9	5
@@ -1509,19 +1509,19 @@ r18208999	Sinarlaut	10	Jawa Barat, Indonesia	106.805,-7.436,106.881,-7.389	7	0
 r18209002	Sindangbarang	5	Jawa Barat, Indonesia	106.984,-7.481,107.217,-7.367	0	0
 r182240	Silverton	10	Ohio, United States	-84.411,39.174,-84.39,39.202	10	7
 r18250339	Sijiqing	9	北京市, 中国	116.179,39.923,116.278,40	9	0
-r1825795	Sincik	9	Adıyaman, Türkiye	38.413,37.919,38.753,38.19	11	0
+r1825795	Sincik	9	Adıyaman, Türkiye	38.413,37.919,38.753,38.19	11	8
 r182718	Sidney	9	Ohio, United States	-84.214,40.244,-84.118,40.327	12	8
 r18292111	Sieversdorf	10	Brandenburg, Deutschland	14.349,52.353,14.424,52.388	9	4
 r182970	Sinking Spring	10	Ohio, United States	-83.394,39.068,-83.38,39.079	10	4
 r18298706	Silver Cliff	10	Colorado, United States	-105.459,38.085,-105.338,38.152	11	5
-r1830510	Sivrice	9	Elâzığ, Türkiye	38.868,38.299,39.446,38.516	11	0
+r1830510	Sivrice	9	Elâzığ, Türkiye	38.868,38.299,39.446,38.516	11	7
 r18305432	Sierakowo	10	Woj Mazowieckie, Polska	20.909,52.99,20.956,53.019	8	0
 r1832211	Sierra County	4	New Mexico, United States	-108.001,32.605,-106.34,33.48	12	0
 r1833654	Simpson County	4	Mississippi, United States	-90.248,31.752,-89.653,32.05	12	8
 r18338954	Siniki	10	Архангельская область, Россия	44.972,61.452,45.001,61.463	0	4
 r1835291	Silk Willoughby	10	England, United Kingdom	-0.475,52.96,-0.387,52.981	8	0
 r18355209	Sichneve	10	Дніпропетровська область, Україна	36.579,47.942,36.598,47.95	10	4
-r1835704	Şiran	9	Gümüşhane, Türkiye	38.873,39.999,39.345,40.361	12	0
+r1835704	Şiran	9	Gümüşhane, Türkiye	38.873,39.999,39.345,40.361	12	8
 r18381854	Siheung-ri	10	제주특별자치도, 대한민국	126.845,33.455,126.93,33.484	0	0
 r18381860	Sinsan-ri	10	제주특별자치도, 대한민국	126.84,33.366,126.905,33.397	0	0
 r18381862	Sinpung-ri	10	제주특별자치도, 대한민국	126.8,33.351,126.886,33.388	0	0
@@ -1558,7 +1558,7 @@ r18416199	Siseo-ri	10	전남광주통합특별시, 대한민국	126.072,34.753,1
 r18416264	Sim-ri	10	전남광주통합특별시, 대한민국	125.37,34.634,125.408,34.658	0	0
 r18416266	Sinui	9	전남광주통합특별시, 대한민국	125.996,34.515,126.179,34.652	10	0
 r18416294	Singwang	9	전남광주통합특별시, 대한민국	126.435,35.111,126.533,35.194	0	0
-r1842160	Silvan	9	Diyarbakır, Türkiye	40.636,37.938,41.226,38.346	14	0
+r1842160	Silvan	9	Diyarbakır, Türkiye	40.636,37.938,41.226,38.346	14	9
 r184318	Silo	10	Oklahoma, United States	-96.483,34.026,-96.47,34.044	10	4
 r1843715	Siguer	10	Occitanie, France	1.52,42.649,1.582,42.786	10	3
 r18444164	Sinsin	10	Wallonie, België / Belgique / Belgien	5.214,50.253,5.294,50.295	8	5
@@ -1999,7 +1999,7 @@ r215404	Siston	10	England, United Kingdom	-2.489,51.451,-2.433,51.482	10	0
 r215967	Siegbach	6	Hessen, Deutschland	8.369,50.713,8.459,50.798	11	6
 r215974	Sinn	10	Hessen, Deutschland	8.271,50.622,8.379,50.671	11	7
 r21621368	Sinoa	5	Sulawesi Selatan, Indonesia	119.889,-5.53,119.965,-5.452	0	0
-r2166358	Sihelné	10	Žilinský kraj, Slovensko	19.375,49.484,19.447,49.539	10	0
+r2166358	Sihelné	10	Žilinský kraj, Slovensko	19.375,49.484,19.447,49.539	10	6
 r2168437	Si'er	9	四川省, 中国	103.89,32.221,104.217,32.432	7	0
 r2169065	Simmringen	10	Baden-Württemberg, Deutschland	9.874,49.57,9.914,49.587	7	0
 r21694778	Sigourney	6	Iowa, United States	-92.297,41.28,-92.181,41.351	0	0
@@ -2016,20 +2016,20 @@ r21699143	Silver Lake	6	Iowa, United States	-95.388,43.431,-95.269,43.501	0	0
 r21699144	Silver Lake	6	Iowa, United States	-95.353,43.431,-95.309,43.46	8	0
 r2186729	Sikyona	4	Πελοποννήσου, Ελλάς	22.218,37.798,22.773,38.046	11	0
 r2187435	Sitia	4	Κρήτης, Ελλάς	25.852,34.917,26.353,35.384	10	0
-r2189551	Šišov	10	Trenčiansky kraj, Slovensko	18.142,48.643,18.213,48.677	9	0
-r2189553	Šípkov	10	Trenčiansky kraj, Slovensko	18.277,48.838,18.322,48.885	9	0
+r2189551	Šišov	10	Trenčiansky kraj, Slovensko	18.142,48.643,18.213,48.677	9	5
+r2189553	Šípkov	10	Trenčiansky kraj, Slovensko	18.277,48.838,18.322,48.885	9	4
 r21910330	Sihao	9	陕西省, 中国	110.003,33.948,110.143,34.105	7	0
 r21910649	Si'er	9	陕西省, 中国	110.267,34.223,110.501,34.411	7	0
 r21915852	Sitai Town	9	甘肃省, 中国	105.562,33.462,105.661,33.559	7	7
 r2195055	Siros	10	Nouvelle-Aquitaine, France	-0.507,43.334,-0.477,43.352	10	5
 r2200393	Siem Reap	3	ព្រះរាជាណាចក្រ​កម្ពុជា	103.389,12.772,104.683,13.972	14	11
-r2204217	Šípkové	10	Trnavský kraj, Slovensko	17.691,48.641,17.745,48.683	9	0
+r2204217	Šípkové	10	Trnavský kraj, Slovensko	17.691,48.641,17.745,48.683	9	5
 r2205192	Sidi Khelifa	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.18,36.335,6.323,36.392	9	7
-r2205352	Siladice	10	Trnavský kraj, Slovensko	17.701,48.347,17.758,48.375	9	0
-r2205556	Šintava	10	Trnavský kraj, Slovensko	17.748,48.263,17.806,48.309	10	0
+r2205352	Siladice	10	Trnavský kraj, Slovensko	17.701,48.347,17.758,48.375	9	5
+r2205556	Šintava	10	Trnavský kraj, Slovensko	17.748,48.263,17.806,48.309	10	6
 r2215559	Silva Jardim	9	Rio de Janeiro, Brasil	-42.603,-22.736,-42.187,-22.401	12	8
-r2217995	Sikenica	10	Nitriansky kraj, Slovensko	18.683,48.032,18.763,48.096	9	0
-r2218547	Sikenička	10	Nitriansky kraj, Slovensko	18.665,47.91,18.725,47.951	9	0
+r2217995	Sikenica	10	Nitriansky kraj, Slovensko	18.683,48.032,18.763,48.096	9	5
+r2218547	Sikenička	10	Nitriansky kraj, Slovensko	18.665,47.91,18.725,47.951	9	5
 r2221060	Sidney	9	British Columbia, Canada	-123.418,48.634,-123.388,48.672	13	8
 r223425	Sivas	3	Türkiye	35.839,38.537,38.772,40.527	14	11
 r223457	Sinop	3	Türkiye	34.224,41.211,35.478,42.098	13	10
@@ -2043,25 +2043,25 @@ r2244736	Simagino	11	Ленинградская область, Россия	29.
 r2247036	Sint-Joris	10	Vlaanderen, België / Belgique / Belgien	2.759,51.116,2.808,51.145	9	0
 r2247176	Sijsele	10	Vlaanderen, België / Belgique / Belgien	3.289,51.192,3.386,51.227	10	0
 r2248586	Sibiu	3	România	23.589,45.493,24.965,46.284	14	0
-r2265040	Sielnica	10	Banskobystrický kraj, Slovensko	19.017,48.622,19.143,48.685	10	0
-r2265942	Sihla	10	Banskobystrický kraj, Slovensko	19.551,48.642,19.661,48.689	10	0
+r2265040	Sielnica	10	Banskobystrický kraj, Slovensko	19.017,48.622,19.143,48.685	10	6
+r2265942	Sihla	10	Banskobystrický kraj, Slovensko	19.551,48.642,19.661,48.689	10	4
 r226741	Šibenik-Knin County	3	Hrvatska	15.207,43.487,16.544,44.217	14	9
 r2267535	Sionviller	10	Grand Est, France	6.518,48.621,6.576,48.645	9	4
 r2268340	Siradan	10	Occitanie, France	0.604,42.959,0.63,42.982	10	4
-r2272544	Širákov	10	Banskobystrický kraj, Slovensko	19.145,48.14,19.195,48.178	9	0
-r2273311	Šíd	10	Banskobystrický kraj, Slovensko	19.845,48.251,19.913,48.297	10	0
-r2273341	Šiatorská Bukovinka	10	Banskobystrický kraj, Slovensko	19.782,48.154,19.895,48.212	10	0
-r2274750	Šimonovce	10	Banskobystrický kraj, Slovensko	20.096,48.26,20.158,48.305	9	0
-r2274819	Širkovce	10	Banskobystrický kraj, Slovensko	20.06,48.249,20.118,48.316	10	0
-r2274998	Sirk	10	Banskobystrický kraj, Slovensko	20.07,48.596,20.127,48.668	10	0
-r2275002	Šivetice	10	Banskobystrický kraj, Slovensko	20.251,48.554,20.295,48.595	10	0
-r2277762	Šiba	10	Prešovský kraj, Slovensko	21.159,49.203,21.255,49.246	10	0
+r2272544	Širákov	10	Banskobystrický kraj, Slovensko	19.145,48.14,19.195,48.178	9	4
+r2273311	Šíd	10	Banskobystrický kraj, Slovensko	19.845,48.251,19.913,48.297	10	6
+r2273341	Šiatorská Bukovinka	10	Banskobystrický kraj, Slovensko	19.782,48.154,19.895,48.212	10	5
+r2274750	Šimonovce	10	Banskobystrický kraj, Slovensko	20.096,48.26,20.158,48.305	9	5
+r2274819	Širkovce	10	Banskobystrický kraj, Slovensko	20.06,48.249,20.118,48.316	10	5
+r2274998	Sirk	10	Banskobystrický kraj, Slovensko	20.07,48.596,20.127,48.668	10	6
+r2275002	Šivetice	10	Banskobystrický kraj, Slovensko	20.251,48.554,20.295,48.595	10	5
+r2277762	Šiba	10	Prešovský kraj, Slovensko	21.159,49.203,21.255,49.246	10	5
 r2305517	Sidi Rached	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.46,36.526,2.597,36.579	10	8
 r2312607	Sidi Amar	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.268,36.518,2.38,36.588	10	8
 r2317935	Sidi Semiane	10	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.038,36.418,2.15,36.537	9	6
 r2318188	Sidi Ghiles	9	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.066,36.524,2.157,36.593	11	8
-r2320196	Široké	10	Prešovský kraj, Slovensko	20.87,48.976,20.972,49.029	10	0
-r2320252	Šindliar	10	Prešovský kraj, Slovensko	20.882,49.02,20.964,49.048	9	0
+r2320196	Široké	10	Prešovský kraj, Slovensko	20.87,48.976,20.972,49.029	10	6
+r2320252	Šindliar	10	Prešovský kraj, Slovensko	20.882,49.02,20.964,49.048	9	5
 r2324452	Sint Eustatius	2	Nederland	-63,17.466,-62.947,17.526	16	6
 r2326485	Sireix	10	Occitanie, France	-0.168,42.95,-0.143,42.98	10	3
 r2346624	Sintiki	4	Κεντρικής Μακεδονίας, Ελλάς	22.869,41.123,23.657,41.407	12	0
@@ -2071,14 +2071,14 @@ r2361464	Sidi Bel Abbès	8	سيدي بلعباس Sidi Bel Abbès ⵙⵉⴷⵉ �
 r2374254	Siklósi járás	4	Baranya megye, Magyarország	18.049,45.737,18.575,45.995	10	0
 r2376318	Siófoki járás	4	Somogy megye, Magyarország	17.699,46.715,18.213,46.997	10	0
 r2378962	Sianożęty	10	Woj Zachodniopomorskie, Polska	15.701,54.191,15.739,54.214	12	4
-r2381090	Silická Brezová	10	Košický kraj, Slovensko	20.463,48.509,20.519,48.557	9	0
-r2381096	Silica	10	Košický kraj, Slovensko	20.484,48.528,20.573,48.606	10	0
-r2381118	Silická Jablonica	10	Košický kraj, Slovensko	20.555,48.536,20.654,48.602	10	0
-r2386318	Sirník	10	Košický kraj, Slovensko	21.781,48.506,21.836,48.535	9	0
+r2381090	Silická Brezová	10	Košický kraj, Slovensko	20.463,48.509,20.519,48.557	9	4
+r2381096	Silica	10	Košický kraj, Slovensko	20.484,48.528,20.573,48.606	10	5
+r2381118	Silická Jablonica	10	Košický kraj, Slovensko	20.555,48.536,20.654,48.602	10	4
+r2386318	Sirník	10	Košický kraj, Slovensko	21.781,48.506,21.836,48.535	9	5
 r239878	Sistersville	10	West Virginia, United States	-81.007,39.548,-80.988,39.569	11	6
 r2406089	Sileby	10	England, United Kingdom	-1.134,52.72,-1.071,52.757	11	7
 r2407639	Sietzsch	10	Sachsen-Anhalt, Deutschland	12.146,51.463,12.208,51.506	9	0
-r2409181	Siheung-si	8	경기도, 대한민국	126.623,37.303,126.882,37.472	13	0
+r2409181	Siheung-si	8	경기도, 대한민국	126.623,37.303,126.882,37.472	13	11
 r242420	Silveira Martins	10	Rio Grande do Sul, Brasil	-53.649,-29.704,-53.467,-29.572	10	6
 r242488	Sinimbu	10	Rio Grande do Sul, Brasil	-52.765,-29.586,-52.431,-29.304	10	7
 r2428861	Silvan	6	Victoria, Australia	145.388,-37.863,145.486,-37.801	10	0
@@ -2123,7 +2123,7 @@ r2589295	Signy-le-Petit	10	Grand Est, France	4.232,49.892,4.356,49.97	11	6
 r2590284	Sidi Naamane	9	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.01,36.185,3.156,36.348	10	8
 r2602516	Silton	10	England, United Kingdom	-2.337,51.051,-2.293,51.08	9	0
 r2604626	Sillery	10	Grand Est, France	4.115,49.17,4.171,49.214	11	6
-r2605309	Sitka	9	Alaska, United States	-136.422,56.161,-134.616,58.001	16	0
+r2605309	Sitka	9	Alaska, United States	-136.422,56.161,-134.616,58.001	16	7
 r2610942	Sigmarszell (VGem)	6	Bayern, Deutschland	9.706,47.553,9.84,47.643	7	0
 r2615617	Siedliszcze	9	Woj Lubelskie, Polska	23.037,51.15,23.319,51.262	10	7
 r2642957	Siedlce	6	Woj Pomorskie, Polska	18.589,54.34,18.637,54.359	11	0
@@ -2180,7 +2180,7 @@ r2759209	Sidi Ali Belkassem	10	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية,
 r2763795	Siping City	8	吉林省, 中国	123.298,42.82,125.784,44.108	13	12
 r2772830	Sivry-Ante	6	Grand Est, France	4.832,48.985,4.978,49.02	10	4
 r2775188	Sidorovskoe	11	Смоленская область, Россия	34.83,54.847,34.839,54.855	6	0
-r2778217	Sinan	8	贵州省, 中国	107.881,27.529,108.453,28.154	10	0
+r2778217	Sinan	8	贵州省, 中国	107.881,27.529,108.453,28.154	10	10
 r2778415	Silbitz	10	Thüringen, Deutschland	11.924,50.922,12.021,50.968	10	5
 r2782513	Sidi Lakhdar	10	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.087,36.224,2.182,36.293	10	8
 r2784816	Sipplingen	10	Baden-Württemberg, Deutschland	9.071,47.785,9.126,47.812	12	6
@@ -2368,22 +2368,22 @@ r3179297	Sinen'kie	10	Саратовская область, Россия	45.751
 r3191350	Siloam Springs	9	Arkansas, United States	-94.569,36.123,-94.478,36.229	13	8
 r3199688	Siczki	10	Woj Mazowieckie, Polska	21.277,51.436,21.327,51.452	9	0
 r3203570	Signéville	10	Grand Est, France	5.239,48.251,5.294,48.283	9	3
-r3205801	Sihui	8	广东省, 中国	112.423,23.203,112.883,23.695	13	0
+r3205801	Sihui	8	广东省, 中国	112.423,23.203,112.883,23.695	13	10
 r3217447	Siedlec	10	Woj Małopolskie, Polska	19.661,50.129,19.694,50.164	9	5
 r3226656	Sisco	10	Corse, France	9.385,42.796,9.493,42.835	11	6
-r3231855	Si County	8	安徽省, 中国	117.627,33.275,118.181,33.772	11	0
+r3231855	Si County	8	安徽省, 中国	117.627,33.275,118.181,33.772	11	10
 r3237306	Siukhino	11	Марий Эл, Россия	46.445,56.259,46.467,56.275	6	4
 r3240056	Simeyrols	10	Nouvelle-Aquitaine, France	1.312,44.894,1.362,44.933	10	4
 r3243085	Siming District	8	福建省, 中国	118.047,24.382,118.259,24.507	12	0
 r3257415	Signy-l'Abbaye	10	Grand Est, France	4.328,49.66,4.474,49.743	11	6
 r3258164	Signy-Montlibert	10	Grand Est, France	5.291,49.563,5.34,49.595	10	3
 r3279599	Sibalom	9	Western Visayas, Philippines	121.97,10.695,122.204,10.854	11	9
-r3286955	Sishui County	8	山东省, 中国	117.089,35.463,117.589,35.801	11	0
+r3286955	Sishui County	8	山东省, 中国	117.089,35.463,117.589,35.801	11	10
 r3287034	Singly	10	Grand Est, France	4.682,49.617,4.737,49.671	10	4
 r3287275	Silverton	10	England, United Kingdom	-3.503,50.792,-3.432,50.871	10	0
 r3291806	Sieborowice	10	Woj Małopolskie, Polska	20.036,50.154,20.06,50.174	8	0
-r3293937	Sihong County	8	江苏省, 中国	117.935,33.137,118.75,33.746	11	0
-r3293938	Siyang County	8	江苏省, 中国	118.506,33.388,118.883,33.986	11	0
+r3293937	Sihong County	8	江苏省, 中国	117.935,33.137,118.75,33.746	11	10
+r3293938	Siyang County	8	江苏省, 中国	118.506,33.388,118.883,33.986	11	11
 r3294044	Silver End	10	England, United Kingdom	0.603,51.828,0.656,51.86	11	7
 r3298366	Sieciechowice	10	Woj Małopolskie, Polska	19.957,50.236,20.02,50.265	10	6
 r3300180	Sible Hedingham	10	England, United Kingdom	0.518,51.95,0.618,51.999	11	7
@@ -2470,7 +2470,7 @@ r3479855	Sint-Joris-Weert	10	Vlaanderen, België / Belgique / Belgien	4.632,50.7
 r348004	Simancas	10	Castilla y León, España	-4.888,41.551,-4.775,41.631	14	7
 r348005	Siete Iglesias de Trabancos	10	Castilla y León, España	-5.239,41.325,-5.131,41.429	13	5
 r3486291	Siaya County	3	Kenya	33.949,-0.431,34.56,0.311	12	0
-r3491896	Siete de Abril	10	Tucumán, Argentina	-64.684,-26.432,-64.482,-26.215	9	0
+r3491896	Siete de Abril	10	Tucumán, Argentina	-64.684,-26.432,-64.482,-26.215	9	5
 r3498162	Sironko	4	Eastern Region, Uganda	34.17,1.084,34.527,1.292	10	0
 r3504750	Siekówko	10	Woj Wielkopolskie, Polska	16.276,52.019,16.348,52.069	8	0
 r3504752	Siekowo	10	Woj Wielkopolskie, Polska	16.307,52.036,16.384,52.084	9	5
@@ -2776,7 +2776,7 @@ r4153246	Singlis	10	Hessen, Deutschland	9.304,51.04,9.335,51.078	8	0
 r4166959	Sixth Corgary or Second Croagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.872,54.701,-7.807,54.736	0	0
 r4173987	Silvares (São Martinho)	10	Braga, Portugal	-8.188,41.397,-8.137,41.424	9	6
 r4186158	Sint-Lambrechts-Herk	10	Vlaanderen, België / Belgique / Belgien	5.26,50.886,5.349,50.922	9	0
-r4186410	Silva	10	Santa Fe, Argentina	-60.659,-30.514,-60.312,-30.392	8	0
+r4186410	Silva	10	Santa Fe, Argentina	-60.659,-30.514,-60.312,-30.392	8	5
 r4193484	Sibford Gower	10	England, United Kingdom	-1.51,52.022,-1.458,52.061	11	0
 r4193553	Sibford Ferris	10	England, United Kingdom	-1.501,52.022,-1.452,52.051	9	0
 r42078	Silvi	10	Abruzzo, Italia	14.057,42.525,14.146,42.58	13	8
@@ -2827,7 +2827,7 @@ r4463080	Sielec	10	Woj Łódzkie, Polska	20.147,51.221,20.182,51.24	7	0
 r4469383	Siquinalá	9	Escuintla, Guatemala	-91.017,14.261,-90.873,14.401	10	8
 r44712	Siziano	10	Lombardia, Italia	9.184,45.283,9.249,45.335	12	7
 r4472662	Sidi Embarek	10	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.835,36.029,4.97,36.208	10	8
-r4476297	Sibilia	9	Quetzaltenango, Guatemala	-91.679,14.947,-91.6,15.026	10	0
+r4476297	Sibilia	9	Quetzaltenango, Guatemala	-91.679,14.947,-91.6,15.026	10	5
 r4479726	Sibinal	4	San Marcos, Guatemala	-92.137,15.071,-91.993,15.183	10	8
 r4479727	Sipacapa	4	San Marcos, Guatemala	-91.755,15.139,-91.569,15.242	10	8
 r4481391	Simulino	11	Марий Эл, Россия	46.189,56.144,46.201,56.147	6	0
@@ -2947,7 +2947,7 @@ r5615742	Sitimulyo	10	Daerah Istimewa Yogyakarta, Indonesia	110.421,-7.872,110.4
 r5617247	Sichów	10	Woj Dolnoslaskie, Polska	16.001,51.072,16.071,51.108	9	0
 r56201	Sin-le-Noble	9	Hauts-de-France, France	3.09,50.339,3.153,50.395	12	8
 r5638755	Sitterswald	10	Saarland, Deutschland	7.056,49.122,7.08,49.138	10	0
-r5651669	Sifangtai District	8	黑龙江省, 中国	131.163,46.564,131.42,46.939	9	0
+r5651669	Sifangtai District	8	黑龙江省, 中国	131.163,46.564,131.42,46.939	9	9
 r5652812	Sieniczno	10	Woj Małopolskie, Polska	19.599,50.259,19.622,50.275	8	5
 r5668620	Siemienice	10	Woj Łódzkie, Polska	19.416,52.119,19.464,52.155	8	0
 r5703339	Siquirres Canton	4	Limón, Costa Rica	-83.725,9.982,-83.269,10.317	11	0
@@ -3050,7 +3050,7 @@ r6224075	Silpia Mała	10	Woj Świętokrzyskie, Polska	19.758,50.851,19.802,50.87
 r6226748	Sieraków	10	Woj Mazowieckie, Polska	19.379,52.337,19.449,52.358	8	0
 r6229238	Sigus District	4	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.632,35.995,7.004,36.199	8	0
 r6242747	Siedlce	10	Woj Świętokrzyskie, Polska	20.469,50.725,20.507,50.752	8	5
-r6243424	Sitkówka	10	Woj Świętokrzyskie, Polska	20.541,50.804,20.561,50.823	9	0
+r6243424	Sitkówka	10	Woj Świętokrzyskie, Polska	20.541,50.804,20.561,50.823	9	4
 r6249574	Siam	6	South Australia, Australia	136.465,-32.627,136.855,-32.157	0	0
 r6250374	Sitzerath	10	Saarland, Deutschland	6.891,49.59,6.936,49.617	0	0
 r6252451	Siekierowice	10	Woj Dolnoslaskie, Polska	17.238,51.255,17.31,51.285	8	0
@@ -3370,7 +3370,7 @@ r7477866	Sipce	11	Централна Србија, Србија	20.16,43.032,20.
 r74826	Sibratsgfäll	10	Vorarlberg, Österreich	10.004,47.36,10.106,47.448	11	5
 r7483404	Sitcy	10	Віцебская вобласць, Беларусь	27.534,54.907,27.545,54.934	9	5
 r7496875	Sillamäe linn	9	Ida-Viru maakond, Eesti	27.703,59.381,27.807,59.426	14	8
-r7510567	Siġġiewi	10	Malta	14.39,35.826,14.472,35.869	12	0
+r7510567	Siġġiewi	10	Malta	14.39,35.826,14.472,35.869	12	7
 r7535681	Silene	10	Augšdaugavas novads, Latvija	26.766,55.741,26.797,55.761	9	0
 r7543140	Sialickaje	11	Мінская вобласць, Беларусь	29.033,54.304,29.042,54.307	5	0
 r7546497	Silichy	11	Мінская вобласць, Беларусь	27.813,54.155,27.831,54.17	6	0
@@ -3562,7 +3562,7 @@ r9530311	Sihe Village	6	雲林縣, 臺灣	120.522,23.773,120.547,23.801	0	0
 r9531024	Singrauli	4	Madhya Pradesh, India	81.878,23.784,82.813,24.703	12	0
 r956668	Siegenburg	9	Bayern, Deutschland	11.782,48.707,11.899,48.773	11	6
 r956881	Sibthorpe	10	England, United Kingdom	-0.88,52.989,-0.836,53.011	8	0
-r957049	Simbach	9	Bayern, Deutschland	12.941,48.253,13.081,48.321	13	0
+r957049	Simbach	9	Bayern, Deutschland	12.941,48.253,13.081,48.321	13	7
 r9570736	Silin Village	6	屏東縣, 臺灣	120.554,22.525,120.604,22.564	3	0
 r9570737	Sichun Village	6	屏東縣, 臺灣	120.569,22.536,120.605,22.561	8	0
 r9578657	Sifang Village	6	彰化縣, 臺灣	120.515,23.921,120.525,23.931	0	0
@@ -3584,7 +3584,7 @@ r9647773	Sishanling	9	辽宁省, 中国	123.744,41.063,123.992,41.242	7	0
 r9671245	Sizhou Village	6	屏東縣, 臺灣	120.513,22.553,120.531,22.582	0	0
 r9674160	Situbondo	4	Jawa Timur, Indonesia	113.573,-7.993,114.467,-7.604	12	0
 r9677345	Sidoarjo	4	Jawa Timur, Indonesia	112.457,-7.578,112.883,-7.33	13	0
-r9680045	Sidoarjo	9	Jawa Timur, Indonesia	112.66,-7.526,112.824,-7.422	11	0
+r9680045	Sidoarjo	9	Jawa Timur, Indonesia	112.66,-7.526,112.824,-7.422	11	10
 r9682243	Siemz-Niendorf	6	Mecklenburg-Vorpommern, Deutschland	10.862,53.784,10.979,53.834	9	0
 r9685840	Simonds Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-65.962,45.176,-65.639,45.425	8	0
 r968826	Šiaulių miesto savivaldybė	4	Šiaulių apskritis, Lietuva	23.228,55.841,23.429,55.971	9	0
@@ -3604,7 +3604,7 @@ r9824843	Simei Village	6	雲林縣, 臺灣	120.231,23.71,120.254,23.744	0	0
 r9833323	Șirineasa	4	Vâlcea, România	24.114,44.892,24.23,44.973	0	0
 r9842491	Sijiqing Subdistrict	6	河北省, 中国	114.462,36.611,114.487,36.649	7	0
 r9845370	Sinești	4	Vâlcea, România	23.768,44.906,23.892,44.965	0	0
-r9846497	Sibiu	8	Sibiu, România	23.922,45.634,24.245,45.857	16	0
+r9846497	Sibiu	8	Sibiu, România	23.922,45.634,24.245,45.857	16	10
 r9855334	Sitio Prado	10	Ngäbe-Buglé, Panamá	-81.633,8.361,-81.562,8.469	8	7
 r9869986	Sirwah district	6	محافظة مأرب, اليمن	44.705,15.286,45.318,15.588	9	8
 r9886164	Sigou Village	6	屏東縣, 臺灣	120.572,22.583,120.599,22.612	0	0
@@ -3615,10 +3615,10 @@ r9941817	Siersdorf	10	Nordrhein-Westfalen, Deutschland	6.2,50.886,6.244,50.917	1
 r9947942	Silin Village	6	屏東縣, 臺灣	120.793,22.059,120.828,22.115	0	0
 r9996837	Sivand	9	استان فارس, ایران	52.917,30.075,52.927,30.091	0	0
 r9997299	Sirah Pulau Padang	5	Sumatera Selatan, Indonesia	104.798,-3.337,104.929,-3.234	8	0
-r8484621	Sibolga	8	Sumatera Utara, Indonesia	98.745,1.706,98.809,1.759	14	0
-r11889319	Sifton	4	Manitoba, Canada	-100.872,49.533,-100.462,49.798	9	0
-r8400421	Silver Sands	4	Alberta, Canada	-114.69,53.623,-114.641,53.643	0	0
-r8401086	Silver Beach	4	Alberta, Canada	-114,53.028,-113.988,53.047	8	0
+r8484621	Sibolga	8	Sumatera Utara, Indonesia	98.745,1.706,98.809,1.759	14	9
 r8364253	Silver Cliff	6	Wisconsin, United States	-88.428,45.372,-88.18,45.549	10	0
+r11889319	Sifton	4	Manitoba, Canada	-100.872,49.533,-100.462,49.798	9	0
 r9201917	Sioux Creek	6	Wisconsin, United States	-91.789,45.208,-91.665,45.293	8	0
 r9209757	Sigel	6	Wisconsin, United States	-91.228,44.857,-91.105,44.956	8	0
+r8401086	Silver Beach	4	Alberta, Canada	-114,53.028,-113.988,53.047	8	0
+r8400421	Silver Sands	4	Alberta, Canada	-114.69,53.623,-114.641,53.643	0	0

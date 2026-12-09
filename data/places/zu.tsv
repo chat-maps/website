@@ -166,23 +166,23 @@ r16329268	Zumiao Subdistrict	6	广东省, 中国	113.078,23.014,113.152,23.068	9
 r1650896	Zugliano	10	Veneto, Italia	11.467,45.714,11.538,45.748	11	7
 r16612670	Zubovo	10	Архангельская область, Россия	48.478,64.495,48.496,64.504	7	0
 r1681530	Žužemberk	3	Slovenija	14.799,45.743,15.083,45.871	10	0
-r1682247	Zumikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.603,47.322,8.646,47.35	12	0
-r1682248	Zurich	8	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.448,47.32,8.625,47.435	18	0
-r1682738	Zuzwil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.445,47.04,7.486,47.059	10	0
-r1683151	Zug	9	Zug, Schweiz / Suisse / Svizzera / Svizra	8.474,47.081,8.578,47.19	16	0
-r1683592	Zuchwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.545,47.193,7.58,47.219	12	0
-r1683593	Zullwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.586,47.371,7.62,47.405	10	0
-r1683726	Zunzgen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.776,47.428,7.829,47.459	10	0
-r1683969	Zuzwil (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.064,47.458,9.135,47.486	11	0
-r1684213	Zuoz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.863,46.475,10.054,46.629	13	0
-r1684474	Zufikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.338,47.332,8.375,47.364	11	0
-r1684475	Zuzgen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.875,47.505,7.929,47.543	10	0
+r1682247	Zumikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.603,47.322,8.646,47.35	12	7
+r1682248	Zurich	8	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.448,47.32,8.625,47.435	18	11
+r1682738	Zuzwil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.445,47.04,7.486,47.059	10	5
+r1683151	Zug	9	Zug, Schweiz / Suisse / Svizzera / Svizra	8.474,47.081,8.578,47.19	16	8
+r1683592	Zuchwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.545,47.193,7.58,47.219	12	7
+r1683593	Zullwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.586,47.371,7.62,47.405	10	5
+r1683726	Zunzgen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.776,47.428,7.829,47.459	10	6
+r1683969	Zuzwil (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.064,47.458,9.135,47.486	11	7
+r1684213	Zuoz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.863,46.475,10.054,46.629	13	6
+r1684474	Zufikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.338,47.332,8.375,47.364	11	7
+r1684475	Zuzgen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.875,47.505,7.929,47.543	10	5
 r1686447	Zug	3	Schweiz / Suisse / Svizzera / Svizra	8.395,47.081,8.701,47.248	15	0
 r16874199	Züllsdorf	10	Brandenburg, Deutschland	13.051,51.606,13.18,51.687	9	0
 r1690227	Zurich	3	Schweiz / Suisse / Svizzera / Svizra	8.358,47.159,8.985,47.694	16	0
 r17210069	Zul	10	استان خراسان جنوبی, ایران	59.113,33.609,59.121,33.615	8	5
 r1732265	Zuid-Scharwoude	10	Noord-Holland, Nederland	4.769,52.68,4.827,52.702	10	7
-r1744982	Zubák	10	Trenčiansky kraj, Slovensko	18.117,49.128,18.251,49.175	10	0
+r1744982	Zubák	10	Trenčiansky kraj, Slovensko	18.117,49.128,18.251,49.175	10	5
 r17461311	Žūkai	10	Vilniaus apskritis, Lietuva	24.932,54.601,24.956,54.626	5	2
 r17770075	Zubovo	10	Московская область, Россия	36.871,56.375,36.94,56.391	8	6
 r179143	Zuglio	10	Friuli-Venezia Giulia, Italia	12.947,46.444,13.034,46.484	12	5
@@ -223,16 +223,16 @@ r21241893	Zurit	10	מחוז הצפון, ישראל	35.248,32.9,35.258,32.906	11	
 r21252195	Zuriel	10	מחוז הצפון, ישראל	35.306,33.003,35.321,33.01	11	0
 r21252394	Zukey Yam	10	מחוז המרכז, ישראל	34.857,32.359,34.859,32.362	11	0
 r21587066	Zubeiky	10	Львівська область, Україна	23.705,50.142,23.737,50.16	8	5
-r2166361	Zubrohlava	10	Žilinský kraj, Slovensko	19.476,49.436,19.55,49.491	10	0
+r2166361	Zubrohlava	10	Žilinský kraj, Slovensko	19.476,49.436,19.55,49.491	10	6
 r2166527	Zuozhen District	9	臺南市, 臺灣	120.358,22.959,120.462,23.087	12	7
-r2167083	Zuberec	10	Žilinský kraj, Slovensko	19.571,49.196,19.769,49.271	12	0
+r2167083	Zuberec	10	Žilinský kraj, Slovensko	19.571,49.196,19.769,49.271	12	6
 r21911504	Žukai	10	Tauragės apskritis, Lietuva	22.212,55.098,22.269,55.128	8	4
 r21911514	Žukai	10	Vilniaus apskritis, Lietuva	26.171,55.192,26.19,55.21	6	1
 r224374	Zudausques	10	Hauts-de-France, France	2.125,50.741,2.189,50.77	11	6
 r2253523	Zuchau	10	Sachsen-Anhalt, Deutschland	11.828,51.838,11.912,51.884	9	0
-r2257553	Župkov	10	Banskobystrický kraj, Slovensko	18.62,48.508,18.659,48.557	9	0
-r2320279	Župčany	10	Prešovský kraj, Slovensko	21.129,48.973,21.172,49.035	10	0
-r2322604	Zubné	10	Prešovský kraj, Slovensko	22.015,49.026,22.1,49.075	9	0
+r2257553	Župkov	10	Banskobystrický kraj, Slovensko	18.62,48.508,18.659,48.557	9	5
+r2320279	Župčany	10	Prešovský kraj, Slovensko	21.129,48.973,21.172,49.035	10	6
+r2322604	Zubné	10	Prešovský kraj, Slovensko	22.015,49.026,22.1,49.075	9	5
 r2388050	Żuków	10	Woj Mazowieckie, Polska	20.622,52.143,20.671,52.165	10	0
 r2506670	Zubovka	10	Шығыс Қазақстан облысы, Қазақстан	84.226,49.775,84.293,49.801	9	6
 r2518241	Zuidwolde	10	Groningen, Nederland	6.55,53.249,6.636,53.276	10	6
@@ -253,7 +253,7 @@ r2713974	Zutphen	9	Gelderland, Nederland	6.14,52.089,6.275,52.17	15	9
 r2714660	Zuidzande	10	Zeeland, Nederland	3.408,51.324,3.483,51.364	10	5
 r2716742	Zundert	9	Noord-Brabant, Nederland	4.602,51.446,4.723,51.489	12	7
 r272632	Zulia State	3	Venezuela	-73.353,8.363,-70.668,11.851	15	13
-r2778812	Zunyi	8	贵州省, 中国	105.606,27.139,108.208,29.224	14	0
+r2778812	Zunyi	8	贵州省, 中国	105.606,27.139,108.208,29.224	14	13
 r298919	Zuidplas	4	Zuid-Holland, Nederland	4.546,51.933,4.689,52.066	12	9
 r300656	Zuidschermer	10	Noord-Holland, Nederland	4.745,52.556,4.824,52.617	9	5
 r3012647	Żurawica	10	Woj Podkarpackie, Polska	22.594,49.791,22.922,49.904	10	8
@@ -261,12 +261,12 @@ r302254	Zuiderwoude	10	Noord-Holland, Nederland	5.013,52.416,5.073,52.449	10	4
 r3030244	Żuromin	9	Woj Mazowieckie, Polska	19.734,52.997,20.078,53.1	10	8
 r304266	Zurndorf	10	Burgenland, Österreich	16.906,47.931,17.075,48.02	11	6
 r3074301	Zuqaq Al Blat	6	محافظة بيروت, لبنان	35.495,33.889,35.503,33.898	12	0
-r3075780	Zuoquan County	8	山西省, 中国	113.098,36.746,113.787,37.276	12	0
+r3075780	Zuoquan County	8	山西省, 中国	113.098,36.746,113.787,37.276	12	9
 r3160554	Zuoling Subdistrict	9	湖北省, 中国	114.566,30.454,114.636,30.564	8	0
 r3167017	Zubrets	10	Тернопільська область, Україна	25.26,48.977,25.312,49.007	9	6
 r3167018	Zubiv	10	Тернопільська область, Україна	25.612,49.295,25.627,49.309	8	5
 r3226933	Zubylne	10	Волинська область, Україна	24.833,50.8,24.882,50.824	8	5
-r3230507	Zuoyun County	8	山西省, 中国	112.572,39.749,112.972,40.256	10	0
+r3230507	Zuoyun County	8	山西省, 中国	112.572,39.749,112.972,40.256	10	9
 r3237164	Zuevka	9	Кировская область, Россия	51.076,58.384,51.209,58.424	11	7
 r3291031	Zunhua City	8	河北省, 中国	117.567,39.915,118.225,40.36	12	11
 r3378037	Zun'An Village	6	新北市, 臺灣	121.419,25.001,121.431,25.011	0	0
@@ -451,7 +451,7 @@ r7429506	Żurawie	10	Woj Lubelskie, Polska	22.747,50.77,22.809,50.812	8	4
 r7472379	Zupa	10	Централна Србија, Србија	20.342,42.961,20.388,42.988	10	5
 r7472577	Zuce	10	Централна Србија, Србија	20.422,43.011,20.451,43.026	8	3
 r7484039	Zunjevice	10	Централна Србија, Србија	20.464,43.006,20.542,43.055	8	4
-r7510569	Żurrieq	9	Malta	14.406,35.786,14.517,35.841	12	0
+r7510569	Żurrieq	9	Malta	14.406,35.786,14.517,35.841	12	8
 r7597755	Żuków-Kolonia	10	Woj Lubelskie, Polska	22.748,51.009,22.804,51.064	7	0
 r7634304	Żukowo	10	Woj Pomorskie, Polska	17.797,53.712,17.827,53.727	7	0
 r7704413	Zubrza	11	Woj Dolnoslaskie, Polska	16.771,51.538,16.803,51.556	7	0

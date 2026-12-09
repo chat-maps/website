@@ -153,6 +153,9 @@ test("index: places named 'Municipality of …' are found by their short name (J
   const all = await searchPlaces("jasper", { fetch: real });
   assert.ok(all.some((p) => p.osm === "r6282024" && p.name === "Jasper"), all.map(describePlace).join("; "));
   assert.equal((await top("jasper", [-117.6, 53.4])).osm, "r6282024");
+  // From far away it's among the first few: the boundary has no population, so it takes the town point's.
+  const fromOntario = await searchPlaces("jasper", { fetch: real, near: KW_CENTRE });
+  assert.ok(fromOntario.slice(0, 3).some((p) => p.osm === "r6282024"), fromOntario.map(describePlace).join("; "));
   assert.equal((await top("jasper alberta")).osm, "r6282024");
   // Still found by the long name, and the Region of Waterloo doesn't become a second "Waterloo".
   assert.equal((await top("municipality of jasper")).osm, "r6282024");

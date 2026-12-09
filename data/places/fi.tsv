@@ -71,7 +71,7 @@ r10248505	Filer Charter	6	Michigan, United States	-86.389,44.175,-86.274,44.235	
 r10259123	Fife Lake	10	Michigan, United States	-85.457,44.512,-85.333,44.599	9	6
 r10577592	Fingal	9	Tasmania, Australia	147.773,-41.78,148.084,-41.534	10	5
 r10603741	Fitzgerald	11	Tasmania, Australia	146.64,-42.775,146.68,-42.734	7	0
-r106114	Finkenstein am Faaker See	9	Kärnten, Österreich	13.797,46.497,14.001,46.586	12	0
+r106114	Finkenstein am Faaker See	9	Kärnten, Österreich	13.797,46.497,14.001,46.586	12	6
 r10694374	Fieni	4	Dâmbovița, România	25.365,45.106,25.447,45.159	0	0
 r10698170	Fierbinți-Târg	4	Ialomița, România	26.33,44.611,26.439,44.72	0	0
 r1070394	Finney County	4	Kansas, United States	-101.104,37.736,-100.225,38.264	12	9
@@ -237,18 +237,18 @@ r165504	Fitz-James	10	Hauts-de-France, France	2.399,49.382,2.46,49.416	11	6
 r16705747	Filipówka	10	Woj Mazowieckie, Polska	21.785,51.922,21.823,51.955	8	0
 r16740134	Firuzabad District	5	استان آذربایجان غربی, ایران	45.739,37.056,45.982,37.207	7	0
 r16805294	Finlayson	6	Minnesota, United States	-92.929,46.158,-92.804,46.245	9	0
-r1682122	Fischenthal	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.888,47.307,8.985,47.376	11	0
-r1682441	Finsterhennen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.158,47.007,7.196,47.037	10	0
-r1682835	Fischbach	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.882,47.128,7.929,47.171	10	0
+r1682122	Fischenthal	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.888,47.307,8.985,47.376	11	6
+r1682441	Finsterhennen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.158,47.007,7.196,47.037	10	5
+r1682835	Fischbach	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.882,47.128,7.929,47.171	10	5
 r1684077	Fideris	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.702,46.851,9.77,46.925	11	0
-r1684307	Fischbach-Göslikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.293,47.359,8.329,47.378	10	0
-r1684308	Fisibach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.392,47.533,8.419,47.577	10	0
-r1684309	Fislisbach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.269,47.425,8.314,47.448	11	0
-r1684521	Fischingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.903,47.376,9,47.449	11	0
-r1684974	Fiez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.528,46.821,6.642,46.876	10	0
-r1685305	Fiesch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.083,46.391,8.149,46.431	12	0
-r1685306	Fieschertal	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.932,46.413,8.19,46.563	11	0
-r1685307	Finhaut	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.872,46.043,6.993,46.101	12	0
+r1684307	Fischbach-Göslikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.293,47.359,8.329,47.378	10	6
+r1684308	Fisibach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.392,47.533,8.419,47.577	10	5
+r1684309	Fislisbach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.269,47.425,8.314,47.448	11	7
+r1684521	Fischingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.903,47.376,9,47.449	11	6
+r1684974	Fiez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.528,46.821,6.642,46.876	10	5
+r1685305	Fiesch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.083,46.391,8.149,46.431	12	5
+r1685306	Fieschertal	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.932,46.413,8.19,46.563	11	5
+r1685307	Finhaut	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.872,46.043,6.993,46.101	12	5
 r16888900	Fichtenberg	6	Brandenburg, Deutschland	13.204,51.385,13.286,51.424	0	0
 r169469	Filley	10	Nebraska, United States	-96.538,40.282,-96.53,40.289	11	4
 r169585	Firth	10	Nebraska, United States	-96.61,40.531,-96.598,40.545	10	5
@@ -301,7 +301,7 @@ r18504124	Fine Lakes	6	Minnesota, United States	-92.934,46.767,-92.807,46.853	9	
 r1866132	Fiskerton CP	6	England, United Kingdom	-0.448,53.225,-0.358,53.257	9	0
 r1870135	Firbeix	10	Nouvelle-Aquitaine, France	0.894,45.567,0.991,45.615	10	4
 r187271	Finleyville	6	Pennsylvania, United States	-80.009,40.25,-79.995,40.256	11	5
-r1875209	Finstall CP	10	England, United Kingdom	-2.054,52.305,-2.022,52.334	8	0
+r1875209	Finstall CP	10	England, United Kingdom	-2.054,52.305,-2.022,52.334	8	5
 r18792224	Fillmore	6	Iowa, United States	-92.066,41.51,-91.946,41.601	7	0
 r18907101	Filaretovo	10	Сливен, България	26.469,42.941,26.502,42.988	9	0
 r1891291	Fitzcarrald	6	Madre de Dios, Perú	-72.429,-12.718,-70.536,-11.315	9	6
@@ -350,13 +350,13 @@ r21088087	Filipki	10	Woj Kujawsko-Pomorskie, Polska	19.043,52.512,19.063,52.532	
 r21695044	Fisher	6	Iowa, United States	-95.5,40.655,-95.371,40.786	8	0
 r2209355	Fiolhoso	10	Vila Real, Portugal	-7.522,41.383,-7.45,41.427	8	5
 r2227644	Filiates	4	Ηπείρου, Ελλάς	20.009,39.515,20.531,39.817	12	7
-r2273304	Fiľakovské Kováče	10	Banskobystrický kraj, Slovensko	19.742,48.268,19.812,48.301	9	0
-r2273333	Fiľakovo	9	Banskobystrický kraj, Slovensko	19.782,48.243,19.862,48.294	13	0
+r2273304	Fiľakovské Kováče	10	Banskobystrický kraj, Slovensko	19.742,48.268,19.812,48.301	9	5
+r2273333	Fiľakovo	9	Banskobystrický kraj, Slovensko	19.782,48.243,19.862,48.294	13	8
 r2273436	Fishbourne	10	England, United Kingdom	-1.226,50.719,-1.194,50.737	10	0
-r2274805	Figa	10	Banskobystrický kraj, Slovensko	20.221,48.38,20.28,48.424	10	0
+r2274805	Figa	10	Banskobystrický kraj, Slovensko	20.221,48.38,20.28,48.424	10	5
 r2291048	Fiambala	6	Catamarca, Argentina	-67.634,-27.718,-67.607,-27.642	12	7
-r2320214	Fintice	10	Prešovský kraj, Slovensko	21.238,49.038,21.311,49.076	11	0
-r2321598	Fijaš	10	Prešovský kraj, Slovensko	21.56,49.113,21.594,49.141	9	0
+r2320214	Fintice	10	Prešovský kraj, Slovensko	21.238,49.038,21.311,49.076	11	6
+r2321598	Fijaš	10	Prešovský kraj, Slovensko	21.56,49.113,21.594,49.141	9	4
 r2334891	Filothei - Psychiko	4	Αττικής, Ελλάς	23.761,37.998,23.792,38.033	11	8
 r237260	Fife	9	Washington, United States	-122.4,47.207,-122.32,47.257	12	8
 r237682	Fircrest	10	Washington, United States	-122.526,47.217,-122.505,47.243	11	7
@@ -720,6 +720,6 @@ r975861	Filzmoos	10	Salzburg, Österreich	13.436,47.406,13.593,47.497	13	5
 r9792686	Fischborn	10	Hessen, Deutschland	9.279,50.367,9.334,50.406	8	0
 r9865624	Filic	10	Војводина, Србија	20.144,46.047,20.154,46.052	9	4
 r9990843	Firoozi	10	استان فارس, ایران	52.831,29.921,52.84,29.932	0	6
-r14487722	Fisher	4	Manitoba, Canada	-97.955,50.861,-97.368,51.304	8	0
-r9179248	Fifield	10	Wisconsin, United States	-90.491,45.809,-90.043,45.982	9	5
 r9227089	Finley	11	Wisconsin, United States	-90.192,44.155,-90.072,44.249	9	3
+r9179248	Fifield	10	Wisconsin, United States	-90.491,45.809,-90.043,45.982	9	5
+r14487722	Fisher	4	Manitoba, Canada	-97.955,50.861,-97.368,51.304	8	0

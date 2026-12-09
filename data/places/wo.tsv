@@ -540,18 +540,18 @@ r1674658	Woodford	10	England, United Kingdom	-0.629,52.364,-0.539,52.393	10	0
 r16761840	Wola Władysławowska	10	Woj Mazowieckie, Polska	21.414,51.884,21.456,51.905	8	0
 r16762185	Wólka Tyrzyńska B	10	Woj Mazowieckie, Polska	21.606,51.588,21.628,51.605	7	0
 r16777208	Woinbodoi	9	四川省, 中国	98.398,31.731,98.542,31.998	7	0
-r1682728	Wohlen bei Bern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.279,46.96,7.416,47.005	12	0
-r1682730	Worb	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.522,46.909,7.618,46.952	12	0
-r1682731	Worben	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.279,47.092,7.313,47.109	10	0
-r1682933	Wolhusen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.016,47.029,8.09,47.082	12	0
-r1683122	Wolfenschiessen	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.322,46.772,8.479,46.931	12	0
-r1683123	Wollerau	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.68,47.167,8.727,47.205	13	0
-r1683591	Wolfwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.765,47.256,7.828,47.282	11	0
+r1682728	Wohlen bei Bern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.279,46.96,7.416,47.005	12	7
+r1682730	Worb	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.522,46.909,7.618,46.952	12	8
+r1682731	Worben	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.279,47.092,7.313,47.109	10	6
+r1682933	Wolhusen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.016,47.029,8.09,47.082	12	7
+r1683122	Wolfenschiessen	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.322,46.772,8.479,46.931	12	6
+r1683123	Wollerau	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.68,47.167,8.727,47.205	13	7
+r1683591	Wolfwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.765,47.256,7.828,47.282	11	6
 r16836843	Wólka Zatorska	10	Woj Mazowieckie, Polska	21.181,52.568,21.233,52.591	7	0
-r1683968	Wolfhalden	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.538,47.434,9.588,47.465	11	0
-r1684464	Wohlen	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.25,47.334,8.319,47.374	13	0
-r1684466	Wohlenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.237,47.402,8.269,47.431	10	0
-r1684467	Wölflinswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.972,47.446,8.03,47.482	10	0
+r1683968	Wolfhalden	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.538,47.434,9.588,47.465	11	6
+r1684464	Wohlen	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.25,47.334,8.319,47.374	13	8
+r1684466	Wohlenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.237,47.402,8.269,47.431	10	6
+r1684467	Wölflinswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.972,47.446,8.03,47.482	10	6
 r16847020	Wollrode	10	Hessen, Deutschland	9.489,51.2,9.554,51.223	8	0
 r16848024	Wola Chruścińska	10	Woj Łódzkie, Polska	19.263,52.299,19.285,52.32	7	0
 r16849807	Woodville	10	Alabama, United States	-86.302,34.603,-86.261,34.653	10	5
@@ -772,7 +772,7 @@ r2166921	Wolong	9	四川省, 中国	102.862,30.76,103.266,31.121	8	0
 r21694736	Woodland	11	Iowa, United States	-93.673,40.638,-93.557,40.725	8	0
 r2241319	Woesten	10	Vlaanderen, België / Belgique / Belgien	2.765,50.888,2.81,50.919	10	6
 r225484	Wohratal	6	Hessen, Deutschland	8.879,50.898,8.976,50.972	10	6
-r2300947	Wootton Bridge	10	England, United Kingdom	-1.258,50.704,-1.211,50.748	11	0
+r2300947	Wootton Bridge	10	England, United Kingdom	-1.258,50.704,-1.211,50.748	11	7
 r2319725	Wojszyce	6	Woj Dolnoslaskie, Polska	17.027,51.046,17.054,51.071	10	7
 r2332795	Wouldham	10	England, United Kingdom	0.449,51.337,0.503,51.369	10	0
 r2342582	Woodford	10	Vermont, United States	-73.152,42.832,-73.007,42.933	10	5
@@ -933,7 +933,7 @@ r3293538	Wolcott	10	New York, United States	-76.838,43.216,-76.711,43.344	11	7
 r3297760	Wolong Village	6	臺北市, 臺灣	121.543,25.019,121.548,25.025	3	0
 r3312030	Wola Luborzycka	10	Woj Małopolskie, Polska	20.109,50.15,20.138,50.167	8	0
 r3316034	Wola Duża	10	Woj Lubelskie, Polska	22.698,50.551,22.801,50.585	8	4
-r3322522	Wołowice - Wełoćicy	10	Woj Małopolskie, Polska	19.701,49.975,19.763,50.003	10	0
+r3322522	Wołowice - Wełoćicy	10	Woj Małopolskie, Polska	19.701,49.975,19.763,50.003	10	6
 r3326186	Wola Radziszowska	10	Woj Małopolskie, Polska	19.757,49.885,19.833,49.929	10	6
 r3327752	Wola Kulońska	10	Woj Lubelskie, Polska	22.613,50.353,22.627,50.38	7	3
 r3328516	Wonston	11	England, United Kingdom	-1.378,51.123,-1.277,51.197	9	0
@@ -945,7 +945,7 @@ r3337632	Wólka Sulejowska	10	Woj Mazowieckie, Polska	21.518,52.442,21.553,52.46
 r3344145	Wólka Brzózka	10	Woj Mazowieckie, Polska	21.309,51.547,21.349,51.584	7	0
 r3344979	Worldham	6	England, United Kingdom	-0.967,51.108,-0.899,51.149	7	0
 r3348908	Woodbury	10	England, United Kingdom	-3.465,50.646,-3.356,50.705	11	6
-r3350813	Wola Magnuszewska	10	Woj Mazowieckie, Polska	21.327,51.75,21.369,51.771	7	0
+r3350813	Wola Magnuszewska	10	Woj Mazowieckie, Polska	21.327,51.75,21.369,51.771	7	4
 r3350934	Wólka Tarnowska	10	Woj Mazowieckie, Polska	21.367,51.783,21.388,51.803	7	4
 r3354058	Wojciechów	10	Woj Mazowieckie, Polska	21.213,51.483,21.234,51.499	8	0
 r3354059	Wólka Lesiowska	10	Woj Mazowieckie, Polska	21.232,51.478,21.261,51.492	8	4
@@ -1350,7 +1350,7 @@ r6214548	Wola Czaryska	10	Woj Świętokrzyskie, Polska	19.843,50.701,19.887,50.7
 r6227423	Wola Wiśniowa	10	Woj Świętokrzyskie, Polska	19.961,50.807,20.013,50.837	8	0
 r6229288	Wodników Górny	10	Woj Dolnoslaskie, Polska	17.452,51.607,17.499,51.622	7	0
 r6234732	Wólka Kłucka	10	Woj Świętokrzyskie, Polska	20.341,50.982,20.389,51.005	9	5
-r62418	Wolfsburg	8	Niedersachsen, Deutschland	10.647,52.316,10.907,52.495	17	0
+r62418	Wolfsburg	8	Niedersachsen, Deutschland	10.647,52.316,10.907,52.495	17	10
 r6242750	Wojkowiec	10	Woj Świętokrzyskie, Polska	20.491,50.722,20.514,50.739	7	0
 r6242751	Wolica	10	Woj Świętokrzyskie, Polska	20.46,50.734,20.5,50.768	9	6
 r6243425	Wola Murowana	10	Woj Świętokrzyskie, Polska	20.516,50.787,20.552,50.821	8	5
@@ -1890,16 +1890,16 @@ r9791237	Wolfshagen	10	Brandenburg, Deutschland	11.985,53.12,12.078,53.181	9	5
 r9857220	Wolfsbach	10	Bayern, Deutschland	11.597,49.893,11.626,49.918	8	0
 r9965434	Woodside	10	California, United States	-122.303,37.372,-122.223,37.461	15	7
 r9996859	Wolonggang Subdistrict	6	河南省, 中国	112.455,32.939,112.521,32.986	7	0
-r11046488	Woodmont	6	Connecticut, United States	-73.001,41.213,-72.979,41.236	10	6
+r19343092	Woodstock	9	New Brunswick / Nouveau-Brunswick, Canada	-67.782,46.002,-67.321,46.292	13	7
 r5334286	Woden Valley	9	Australian Capital Territory, Australia	149.063,-35.384,149.127,-35.312	11	9
-r11940544	Woodlands	4	Manitoba, Canada	-98.009,50.064,-97.46,50.419	8	0
-r11689780	Wongan-Ballidu	4	Western Australia, Australia	116.439,-31.012,117.258,-30.451	9	0
-r19343092	Woodstock	9	New Brunswick / Nouveau-Brunswick, Canada	-67.782,46.002,-67.321,46.292	13	0
-r3666819	Wolf River	6	Wisconsin, United States	-88.807,45.117,-88.638,45.379	8	0
+r11046488	Woodmont	6	Connecticut, United States	-73.001,41.213,-72.979,41.236	10	6
 r3886757	Woodland	11	Wisconsin, United States	-90.313,43.554,-90.191,43.642	9	0
 r8368853	Woodboro	10	Wisconsin, United States	-89.673,45.556,-89.548,45.645	9	5
-r9179256	Worcester	10	Wisconsin, United States	-90.43,45.608,-90.167,45.817	8	0
+r9215810	Wood	6	Wisconsin, United States	-90.198,44.424,-90.08,44.512	9	0
+r11689780	Wongan-Ballidu	4	Western Australia, Australia	116.439,-31.012,117.258,-30.451	9	0
+r9179256	Worcester	10	Wisconsin, United States	-90.43,45.608,-90.167,45.817	8	6
+r3666819	Wolf River	6	Wisconsin, United States	-88.807,45.117,-88.638,45.379	8	0
 r9194738	Wood River	6	Wisconsin, United States	-92.651,45.729,-92.527,45.816	8	0
 r9209750	Woodmohr	6	Wisconsin, United States	-91.53,45.031,-91.389,45.12	8	0
 r9212833	Worden	6	Wisconsin, United States	-90.923,44.857,-90.8,44.945	8	0
-r9215810	Wood	6	Wisconsin, United States	-90.198,44.424,-90.08,44.512	9	0
+r11940544	Woodlands	4	Manitoba, Canada	-98.009,50.064,-97.46,50.419	8	0

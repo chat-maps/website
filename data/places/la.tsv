@@ -1017,7 +1017,7 @@ r10003092	Lalan	5	Sumatera Selatan, Indonesia	104.301,-2.414,104.692,-2.137	9	0
 r10003106	Lais	5	Sumatera Selatan, Indonesia	103.903,-3.107,104.217,-2.751	8	0
 r10003111	Lawang Wetan	5	Sumatera Selatan, Indonesia	103.619,-2.945,103.823,-2.675	7	0
 r10005018	Lahat	4	Sumatera Selatan, Indonesia	102.912,-4.268,103.773,-3.49	12	0
-r10005054	Lahat	8	Sumatera Selatan, Indonesia	103.483,-3.841,103.599,-3.593	9	0
+r10005054	Lahat	8	Sumatera Selatan, Indonesia	103.483,-3.841,103.599,-3.593	9	10
 r10006941	Laiyi Village	6	屏東縣, 臺灣	120.66,22.445,120.764,22.564	0	0
 r10013178	Langan Subdistrict	9	河南省, 中国	115.35,32.467,115.457,32.536	7	0
 r10015933	Laocheng Subdistrict	9	河南省, 中国	115.019,32.071,115.056,32.132	7	0
@@ -1142,7 +1142,7 @@ r10535252	Laguna Sirena	11	Corrientes, Argentina	-58.942,-29.017,-58.875,-28.984
 r10537988	Lauw	10	Vlaanderen, België / Belgique / Belgien	5.389,50.723,5.433,50.759	9	0
 r10547312	Laofu	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.962,42.029,118.381,42.325	7	0
 r10547717	La Curiaz	11	Auvergne-Rhône-Alpes, France	6.254,45.203,6.258,45.207	0	0
-r10554873	La Esperanza	8	Intibucá, Honduras	-88.218,14.16,-88.056,14.314	12	0
+r10554873	La Esperanza	8	Intibucá, Honduras	-88.218,14.16,-88.056,14.314	12	8
 r105573	Lasberg	10	Oberösterreich, Österreich	14.5,48.437,14.609,48.53	10	6
 r10565262	Lackrana	11	Tasmania, Australia	148.072,-40.202,148.327,-39.998	7	0
 r10565264	Lady Barron	10	Tasmania, Australia	148.141,-40.242,148.332,-40.191	10	0
@@ -1312,7 +1312,7 @@ r11032209	Lakeland No. 521	4	Saskatchewan, Canada	-106.005,53.54,-105.764,53.976
 r1103580	La Vendelée	10	Normandie, France	-1.481,49.072,-1.436,49.095	10	5
 r110369	Lanzenkirchen	10	Niederösterreich, Österreich	16.196,47.694,16.309,47.776	12	0
 r1104079	La Garde	10	Auvergne-Rhône-Alpes, France	6.019,45.046,6.084,45.106	10	3
-r11042091	La Poma	10	Salta, Argentina	-66.51,-24.937,-65.936,-23.415	10	0
+r11042091	La Poma	10	Salta, Argentina	-66.51,-24.937,-65.936,-23.415	10	5
 r11051701	Las Vegas	6	Falcón, Venezuela	-69.27,10.66,-68.823,10.879	4	0
 r11051707	La Peña	10	Falcón, Venezuela	-69.887,11.086,-69.689,11.216	3	0
 r11051709	La Cruz	6	Falcón, Venezuela	-69.825,10.973,-69.655,11.109	4	0
@@ -1524,7 +1524,7 @@ r11571763	Laguna Azul	10	Misiones, Argentina	-53.812,-26.301,-53.784,-26.293	0	0
 r115744	La Chapelle-Montbrandeix	10	Nouvelle-Aquitaine, France	0.821,45.613,0.884,45.669	10	4
 r115777	La Croisille-sur-Briance	10	Nouvelle-Aquitaine, France	1.553,45.575,1.65,45.664	10	5
 r115795	La Geneytouse	10	Nouvelle-Aquitaine, France	1.404,45.761,1.502,45.82	10	5
-r11582353	La Llave	10	Mendoza, Argentina	-68.017,-34.647,-68,-34.634	8	0
+r11582353	La Llave	10	Mendoza, Argentina	-68.017,-34.647,-68,-34.634	8	5
 r115846	Lanuéjouls	10	Occitanie, France	2.128,44.395,2.194,44.446	10	5
 r115852	La Jonchère-Saint-Maurice	10	Nouvelle-Aquitaine, France	1.445,45.977,1.507,46.031	10	5
 r1158566	Langatte	10	Grand Est, France	6.929,48.74,6.989,48.785	11	5
@@ -1832,7 +1832,7 @@ r120774	Lapleau	10	Nouvelle-Aquitaine, France	2.121,45.266,2.187,45.329	11	5
 r120777	Larche	10	Nouvelle-Aquitaine, France	1.378,45.097,1.452,45.13	11	6
 r120779	Lascaux	10	Nouvelle-Aquitaine, France	1.354,45.319,1.393,45.359	11	4
 r12079652	Lake Verde	10	Prince Edward Island, Canada	-62.914,46.223,-62.84,46.262	0	0
-r12088768	La Libertad	9	Comayagua, Honduras	-87.743,14.725,-87.506,15.023	10	0
+r12088768	La Libertad	9	Comayagua, Honduras	-87.743,14.725,-87.506,15.023	10	8
 r120892	Launaguet	10	Occitanie, France	1.439,43.648,1.477,43.686	11	7
 r12089558	Langpa Norbugang	6	ཧཱ་རྫོང་ཁག་, འབྲུག་ཡུལ།	89.152,27.261,89.307,27.382	0	0
 r12092511	Laozhou	9	安徽省, 中国	117.531,30.764,117.735,30.973	7	0
@@ -1844,8 +1844,8 @@ r12096808	Ladrong	6	ལྷུན་རྩེ་རྫོང་ཁག་, འབ�
 r12098776	Langqi	9	福建省, 中国	119.52,26.048,119.685,26.134	10	0
 r12104544	Lavaisse	11	San Luis, Argentina	-65.43,-33.825,-65.419,-33.819	8	3
 r1210699	Lafayette County	4	Florida, United States	-83.371,29.821,-82.875,30.261	12	0
-r12108942	Lamaní	9	Comayagua, Honduras	-87.769,14.047,-87.49,14.281	9	0
-r12108950	Las Lajas	9	Comayagua, Honduras	-87.709,14.863,-87.539,14.926	9	0
+r12108942	Lamaní	9	Comayagua, Honduras	-87.769,14.047,-87.49,14.281	9	7
+r12108950	Las Lajas	9	Comayagua, Honduras	-87.709,14.863,-87.539,14.926	9	8
 r12110227	La Trinidad	9	Comayagua, Honduras	-87.765,14.665,-87.594,14.74	9	0
 r12112169	Lapiakalnis	10	Vilniaus apskritis, Lietuva	24.774,54.753,24.804,54.767	6	3
 r12117206	Lauri	6	བསམ་གྲུབ་ལྗོངས་མཁར་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.879,27.034,91.969,27.12	0	0
@@ -2223,7 +2223,7 @@ r13028440	Latour	4	Paramaribo, Suriname	-55.222,5.784,-55.176,5.806	0	0
 r13030344	Lapkalnis	10	Tauragės apskritis, Lietuva	22.155,55.536,22.186,55.553	5	1
 r130328	Lakeside Park	10	Kentucky, United States	-84.579,39.026,-84.554,39.044	10	6
 r13038317	Lapsas	10	Mārupes novads, Latvija	23.824,56.891,23.842,56.913	7	5
-r130393	Langdon Place	8	Kentucky, United States	-85.593,38.282,-85.579,38.291	9	0
+r130393	Langdon Place	8	Kentucky, United States	-85.593,38.282,-85.579,38.291	9	5
 r13046732	Latsari	10	Jawa Timur, Indonesia	112.037,-6.901,112.051,-6.883	7	7
 r13048950	La Peña	11	Sucre, Venezuela	-64.456,10.315,-64.453,10.317	0	0
 r13048952	La Flamenca	11	Sucre, Venezuela	-64.443,10.311,-64.44,10.313	0	0
@@ -2387,7 +2387,7 @@ r1342360	Languimberg	10	Grand Est, France	6.834,48.707,6.937,48.755	11	4
 r13437290	Lantapan	9	Northern Mindanao, Philippines	124.81,7.98,125.132,8.14	11	9
 r13439339	Laak	9	Davao Region, Philippines	125.656,7.677,125.94,8.002	11	9
 r13440325	Launkalnes pagasts	6	Smiltenes novads, Latvija	25.722,57.273,26.076,57.452	8	6
-r134531	Lake Angelus	8	Michigan, United States	-83.342,42.684,-83.303,42.701	12	0
+r134531	Lake Angelus	8	Michigan, United States	-83.342,42.684,-83.303,42.701	12	4
 r1345819	Lavars	10	Auvergne-Rhône-Alpes, France	5.654,44.822,5.712,44.884	10	4
 r1346657	La Morte	10	Auvergne-Rhône-Alpes, France	5.823,45,5.911,45.054	11	4
 r1346721	La Motte-d'Aveillans	10	Auvergne-Rhône-Alpes, France	5.718,44.914,5.76,44.978	11	6
@@ -2398,7 +2398,7 @@ r1347639	La Forteresse	10	Auvergne-Rhône-Alpes, France	5.378,45.279,5.441,45.30
 r134764	Lakewood Club	10	Michigan, United States	-86.277,43.368,-86.236,43.384	10	6
 r13476425	La Mecque	6	Black River, Mauritius / Maurice	57.395,-20.252,57.397,-20.251	0	0
 r13476444	L'Assurance	6	Moka, Mauritius / Maurice	57.551,-20.254,57.558,-20.247	0	0
-r13480607	La Máquina	9	Suchitepéquez, Guatemala	-91.657,14.145,-91.525,14.386	10	0
+r13480607	La Máquina	9	Suchitepéquez, Guatemala	-91.657,14.145,-91.525,14.386	10	8
 r134809	Lake Isabella	10	Michigan, United States	-85.028,43.625,-84.968,43.661	10	6
 r13485757	Lateri	10	Maluku, Indonesia	128.232,-3.656,128.254,-3.637	8	0
 r13485868	Latta	10	Maluku, Indonesia	128.227,-3.654,128.233,-3.651	0	0
@@ -2517,7 +2517,7 @@ r137780	Lanesboro	10	Minnesota, United States	-91.984,43.706,-91.955,43.731	12	5
 r13780335	Langd	10	Hessen, Deutschland	8.901,50.455,8.988,50.49	8	0
 r13782730	Lachówiec	10	Woj Mazowieckie, Polska	20.246,52.725,20.285,52.748	7	0
 r13783386	Laufdorf	10	Hessen, Deutschland	8.433,50.5,8.482,50.532	9	6
-r13783554	La Paz Municipality	8	La Paz, Honduras	-87.872,14.226,-87.626,14.392	11	0
+r13783554	La Paz Municipality	8	La Paz, Honduras	-87.872,14.226,-87.626,14.392	11	9
 r13783592	Larraun-Leitzaldea	6	Navarra / Nafarroa, España	-2.056,42.925,-1.728,43.247	10	0
 r137848	Landfall	10	Minnesota, United States	-92.983,44.949,-92.973,44.952	10	5
 r137892	Lastrup	11	Minnesota, United States	-94.073,46.034,-94.057,46.045	10	3
@@ -3372,71 +3372,71 @@ r16808041	Lake No. 2	6	Minnesota, United States	-91.795,46.94,-91.654,47.634	0	0
 r1681496	Laško	3	Slovenija	15.112,46.055,15.376,46.201	11	0
 r16816459	Las Rosas	11	Catamarca, Argentina	-66.011,-27.455,-65.998,-27.439	0	0
 r168210	Labastide-Cézéracq	10	Nouvelle-Aquitaine, France	-0.564,43.362,-0.519,43.389	10	5
-r1682158	Langnau am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.504,47.26,8.552,47.301	11	0
+r1682158	Langnau am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.504,47.26,8.552,47.301	11	7
 r1682159	Laufen-Uhwiesen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.606,47.66,8.679,47.679	11	0
 r168233	Labastide-Villefranche	10	Nouvelle-Aquitaine, France	-1.064,43.42,-1.005,43.487	11	5
 r1682381	Lake Bienne (BE)	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.077,47.037,7.236,47.135	0	0
 r1682392	Lake Brienz	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.885,46.688,8.05,46.758	14	0
-r1682519	La Ferrière	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.861,47.121,6.934,47.174	11	0
+r1682519	La Ferrière	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.861,47.121,6.934,47.174	11	5
 r168252	La Chapelle-de-Surieu	10	Auvergne-Rhône-Alpes, France	4.895,45.373,4.942,45.415	10	5
 r1682520	La Heutte	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.198,47.173,7.238,47.208	10	5
-r1682521	La Neuveville	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.077,47.06,7.134,47.088	12	0
+r1682521	La Neuveville	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.077,47.06,7.134,47.088	12	7
 r1682522	Lamboing	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.125,47.108,7.201,47.146	11	5
-r1682523	Landiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.644,46.939,7.706,46.973	10	0
+r1682523	Landiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.644,46.939,7.706,46.973	10	5
 r1682524	Langenthal	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.762,47.189,7.856,47.237	13	8
-r1682525	Langnau im Emmental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.751,46.907,7.87,47.003	13	0
+r1682525	Langnau im Emmental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.751,46.907,7.87,47.003	13	7
 r1682526	Lauenen	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.293,46.344,7.392,46.451	11	0
-r1682527	Laupen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.229,46.898,7.258,46.933	12	0
+r1682527	Laupen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.229,46.898,7.258,46.933	12	7
 r16825270	Langenhagen	10	Niedersachsen, Deutschland	10.301,51.526,10.344,51.553	8	5
-r1682528	Lauperswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.697,46.932,7.798,46.995	11	0
-r1682529	Lauterbrunnen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.806,46.477,8.007,46.629	15	0
+r1682528	Lauperswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.697,46.932,7.798,46.995	11	6
+r1682529	Lauterbrunnen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.806,46.477,8.007,46.629	15	6
 r1682683	Lake Thun	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.625,46.654,7.832,46.746	14	0
 r168295	Lampa	9	Región Metropolitana de Santiago, Chile	-71.004,-33.385,-70.719,-33.171	12	9
-r1683088	Lachen	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.84,47.184,8.873,47.21	13	0
-r1683089	Lauerz	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.55,47.01,8.608,47.046	10	0
+r1683088	Lachen	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.84,47.184,8.873,47.21	13	7
+r1683089	Lauerz	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.55,47.01,8.608,47.046	10	5
 r168329	La Neuville-sur-Essonne	10	Centre-Val de Loire, France	2.349,48.165,2.41,48.197	11	5
 r1683343	La Brillaz	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.978,46.75,7.059,46.785	10	0
-r1683345	La Roche	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.117,46.668,7.217,46.716	11	0
-r1683346	La Sonnaz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.094,46.82,7.147,46.85	10	0
+r1683345	La Roche	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.117,46.668,7.217,46.716	11	6
+r1683346	La Sonnaz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.094,46.82,7.147,46.85	10	6
 r1683347	La Verrerie	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.889,46.573,6.952,46.619	10	0
-r1683539	Langendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.502,47.212,7.528,47.231	11	0
-r1683540	Laupersdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.624,47.283,7.679,47.337	10	0
-r1683663	Lampenberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.738,47.415,7.769,47.441	10	0
-r1683664	Langenbruck	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.729,47.338,7.806,47.377	11	0
-r1683665	Laufen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.456,47.385,7.523,47.429	13	0
-r1683666	Lausen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.747,47.455,7.785,47.487	11	0
-r1683667	Lauwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.641,47.367,7.688,47.399	10	0
-r1683673	Läufelfingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.826,47.374,7.88,47.409	11	0
-r1684096	La Punt Chamues-ch	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.824,46.476,9.994,46.604	12	0
-r1684097	Laax	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.153,46.793,9.293,46.892	13	0
-r1684100	Lantsch/Lenz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.542,46.672,9.614,46.743	12	0
-r1684347	Laufenburg	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.046,47.517,8.122,47.565	13	0
-r1684538	Langrickenbach	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.216,47.57,9.275,47.62	10	0
-r1684692	Lamone	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.925,46.034,8.94,46.056	11	0
-r1684693	Lavertezzo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.879,46.174,8.899,46.183	12	0
-r1684694	Lavizzara	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.531,46.325,8.743,46.501	11	0
-r1685007	L'Abbaye	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.251,46.586,6.351,46.685	12	0
-r1685008	L'Abergement	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.439,46.743,6.5,46.774	10	0
-r1685010	La Chaux (Cossonay)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.447,46.607,6.487,46.641	10	0
-r1685011	La Praz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.397,46.657,6.443,46.681	10	0
-r1685012	La Rippe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.064,46.377,6.17,46.432	10	0
-r1685013	La Sarraz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.474,46.636,6.539,46.674	11	0
-r1685014	La Tour-de-Peilz	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.832,46.416,6.885,46.465	13	0
-r1685018	Lausanne	8	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.584,46.455,6.721,46.603	17	0
+r1683539	Langendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.502,47.212,7.528,47.231	11	7
+r1683540	Laupersdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.624,47.283,7.679,47.337	10	6
+r1683663	Lampenberg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.738,47.415,7.769,47.441	10	5
+r1683664	Langenbruck	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.729,47.338,7.806,47.377	11	5
+r1683665	Laufen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.456,47.385,7.523,47.429	13	7
+r1683666	Lausen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.747,47.455,7.785,47.487	11	7
+r1683667	Lauwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.641,47.367,7.688,47.399	10	5
+r1683673	Läufelfingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.826,47.374,7.88,47.409	11	6
+r1684096	La Punt Chamues-ch	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.824,46.476,9.994,46.604	12	5
+r1684097	Laax	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.153,46.793,9.293,46.892	13	6
+r1684100	Lantsch/Lenz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.542,46.672,9.614,46.743	12	5
+r1684347	Laufenburg	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.046,47.517,8.122,47.565	13	7
+r1684538	Langrickenbach	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.216,47.57,9.275,47.62	10	6
+r1684692	Lamone	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.925,46.034,8.94,46.056	11	6
+r1684693	Lavertezzo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.879,46.174,8.899,46.183	12	6
+r1684694	Lavizzara	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.531,46.325,8.743,46.501	11	5
+r1685007	L'Abbaye	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.251,46.586,6.351,46.685	12	6
+r1685008	L'Abergement	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.439,46.743,6.5,46.774	10	4
+r1685010	La Chaux (Cossonay)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.447,46.607,6.487,46.641	10	5
+r1685011	La Praz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.397,46.657,6.443,46.681	10	4
+r1685012	La Rippe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.064,46.377,6.17,46.432	10	6
+r1685013	La Sarraz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.474,46.636,6.539,46.674	11	6
+r1685014	La Tour-de-Peilz	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.832,46.416,6.885,46.465	13	8
+r1685018	Lausanne	8	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.584,46.455,6.721,46.603	17	10
 r1685019	Lavey-Morcles	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.008,46.187,7.072,46.228	10	0
-r1685020	Lavigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.393,46.483,6.424,46.513	10	0
+r1685020	Lavigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.393,46.483,6.424,46.513	10	5
 r1685324	Lalden	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.877,46.296,7.913,46.305	10	0
-r1685325	Lax	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.079,46.378,8.125,46.418	11	0
-r1685494	La Brévine	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.486,46.944,6.667,47	13	0
-r1685495	La Chaux-de-Fonds	9	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.764,47.062,6.889,47.166	15	0
-r1685496	La Chaux-du-Milieu	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.651,46.975,6.745,47.032	10	0
+r1685325	Lax	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.079,46.378,8.125,46.418	11	4
+r1685494	La Brévine	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.486,46.944,6.667,47	13	5
+r1685495	La Chaux-de-Fonds	9	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.764,47.062,6.889,47.166	15	9
+r1685496	La Chaux-du-Milieu	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.651,46.975,6.745,47.032	10	5
 r1685497	La Côte-aux-Fées	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.46,46.847,6.528,46.882	11	0
-r1685498	La Sagne	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.751,47.014,6.846,47.084	11	0
+r1685498	La Sagne	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.751,47.014,6.846,47.084	11	5
 r1685500	Lac de Neuchâtel (NE)	5	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.755,46.853,7.04,47.011	0	0
-r1685501	Laconnex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.017,46.148,6.05,46.171	10	0
+r1685501	Laconnex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.017,46.148,6.05,46.171	10	5
 r1685502	Lancy	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.103,46.167,6.14,46.203	13	0
 r1685604	La Baroche	5	Jura, Schweiz / Suisse / Svizzera / Svizra	7.15,47.373,7.246,47.443	10	0
-r1685606	Lajoux (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.1,47.262,7.17,47.295	11	0
+r1685606	Lajoux (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.1,47.262,7.17,47.295	11	5
 r168583	Lasse	10	Nouvelle-Aquitaine, France	-1.337,43.108,-1.25,43.168	11	5
 r168645	Labastide-Monréjeau	10	Nouvelle-Aquitaine, France	-0.555,43.375,-0.501,43.406	10	5
 r16865194	Langston	10	Alabama, United States	-86.129,34.513,-86.055,34.559	10	4
@@ -3658,7 +3658,7 @@ r1791148	La Unión	9	Región de Los Ríos, Chile	-73.725,-40.361,-72.51,-39.981	
 r1791290	Lago Ranco	9	Región de Los Ríos, Chile	-72.684,-40.583,-71.656,-40.187	12	6
 r17914316	Lake George	6	South Dakota, United States	-99.063,43.427,-98.944,43.5	6	0
 r17914317	La Roche	6	South Dakota, United States	-99.31,43.317,-99.063,43.5	5	0
-r1791606	Ladce	10	Trenčiansky kraj, Slovensko	18.264,49.001,18.357,49.053	10	0
+r1791606	Ladce	10	Trenčiansky kraj, Slovensko	18.264,49.001,18.357,49.053	10	6
 r179166	Lauco	10	Friuli-Venezia Giulia, Italia	12.876,46.415,12.977,46.482	11	5
 r17917492	Lake	6	South Dakota, United States	-98.797,43.76,-98.674,43.849	5	0
 r1792393	Laroquebrou	10	Auvergne-Rhône-Alpes, France	2.161,44.938,2.243,45.003	12	5
@@ -3727,7 +3727,7 @@ r181378	Lankin	10	North Dakota, United States	-97.929,48.311,-97.914,48.318	9	4
 r181508	Lansford	10	North Dakota, United States	-101.386,48.622,-101.365,48.633	10	4
 r181509	Landa	11	North Dakota, United States	-100.915,48.894,-100.909,48.898	10	2
 r1815245	Lapseki	9	Çanakkale, Türkiye	26.542,40.108,27.034,40.406	13	0
-r18158221	Lampang City Municipality	8	จังหวัดลำปาง, ประเทศไทย	99.454,18.256,99.523,18.309	13	0
+r18158221	Lampang City Municipality	8	จังหวัดลำปาง, ประเทศไทย	99.454,18.256,99.523,18.309	13	9
 r181620	LaMoure	9	North Dakota, United States	-98.317,46.348,-98.275,46.368	11	5
 r181673	Lakota	10	North Dakota, United States	-98.358,48.035,-98.336,48.05	11	5
 r181676	Lawton	11	North Dakota, United States	-98.379,48.296,-98.358,48.311	9	3
@@ -3736,11 +3736,11 @@ r18176212	Lamosina	11	Matsiatra Ambony, Madagasikara / Madagascar	46.709,-21.726
 r181825	Laurelville	10	Ohio, United States	-82.741,39.467,-82.733,39.478	10	5
 r18183491	Langensari	10	Jawa Barat, Indonesia	107.871,-7.19,107.889,-7.178	0	0
 r1818416	Lawrence County	4	Arkansas, United States	-91.357,35.881,-90.748,36.258	12	8
-r181979	Lakeline	10	Ohio, United States	-81.459,41.655,-81.45,41.665	10	0
+r181979	Lakeline	10	Ohio, United States	-81.459,41.655,-81.45,41.665	10	4
 r18205348	Lake Prairie	6	Iowa, United States	-92.986,41.299,-92.871,41.509	7	0
 r182123	Lakewood	9	Ohio, United States	-81.844,41.463,-81.769,41.5	13	9
 r18215831	Las Martínas	6	Pinar del Río, Cuba	-84.203,21.911,-84.105,22.003	0	0
-r1821776	Langendorf	10	Niedersachsen, Deutschland	11.212,53.038,11.327,53.142	10	0
+r1821776	Langendorf	10	Niedersachsen, Deutschland	11.212,53.038,11.327,53.142	10	5
 r18219951	Ladja	10	Medvode, Slovenija	14.39,46.143,14.403,46.149	8	4
 r1822219	Latimer County	4	Oklahoma, United States	-95.515,34.681,-94.928,35.058	11	0
 r18225937	Lassa	10	محافظة كسروان جبيل, لبنان	35.828,34.05,35.865,34.085	9	0
@@ -3913,7 +3913,7 @@ r1859513	Lantenot	10	Bourgogne-Franche-Comté, France	6.475,47.737,6.529,47.773	
 r18608438	Lahela	6	Uusimaa, Suomi / Finland	24.866,60.363,25.014,60.411	0	0
 r1861051	Laprade	10	Nouvelle-Aquitaine, France	0.163,45.259,0.211,45.3	10	4
 r18623062	Lasūniškės	10	Vilniaus apskritis, Lietuva	25.478,54.996,25.492,55.002	5	1
-r18625441	Lac de Neuchâtel (BE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.026,46.981,7.05,47.005	11	0
+r18625441	Lac de Neuchâtel (BE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.026,46.981,7.05,47.005	11	5
 r1863693	La Garganta	10	Extremadura, España	-5.857,40.285,-5.782,40.354	11	5
 r18636986	Langstiņi	10	Ropažu novads, Latvija	24.323,56.999,24.346,57.017	8	0
 r186377	La Mulatière	10	Auvergne-Rhône-Alpes, France	4.803,45.718,4.821,45.75	12	7
@@ -4563,7 +4563,7 @@ r194734	Lancaster Mill	11	South Carolina, United States	-80.81,34.7,-80.765,34.7
 r19480278	Laze Prnjavor	11	Požeško-slavonska županija, Hrvatska	17.673,45.27,17.741,45.292	8	1
 r19480436	Latinovac	10	Požeško-slavonska županija, Hrvatska	17.943,45.332,17.973,45.368	8	3
 r19480521	Lakušija	10	Požeško-slavonska županija, Hrvatska	17.798,45.321,17.824,45.357	0	3
-r1948063	Landquart	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.498,46.936,9.612,46.977	13	0
+r1948063	Landquart	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.498,46.936,9.612,46.977	13	7
 r1948317	La Oroya	9	Junín, Perú	-75.986,-11.747,-75.7,-11.458	9	8
 r1948318	La Unión	6	Junín, Perú	-75.96,-11.403,-75.707,-11.321	9	7
 r194885	Lake Andes	9	South Dakota, United States	-98.548,43.148,-98.526,43.166	11	5
@@ -4608,7 +4608,7 @@ r1959125	Lalitpur	4	Uttar Pradesh, India	78.169,24.177,78.994,25.223	12	0
 r19596538	Lawrence	6	Ohio, United States	-81.512,40.58,-81.395,40.667	8	0
 r195986	La Vergne	9	Tennessee, United States	-86.624,35.955,-86.495,36.088	12	9
 r19611786	La Ferme	10	Rodrigues, Mauritius / Maurice	63.298,-19.774,63.401,-19.698	0	0
-r196130	La Follette	9	Tennessee, United States	-84.178,36.335,-84.091,36.397	12	0
+r196130	La Follette	9	Tennessee, United States	-84.178,36.335,-84.091,36.397	12	7
 r19619436	La Juanita	10	Maldonado, Uruguay	-54.672,-34.841,-54.642,-34.828	0	5
 r1963178	Lakhisarai	4	Bihar, India	85.901,24.969,86.391,25.339	12	0
 r1963594	La Bastide-du-Salat	10	Occitanie, France	0.979,43.047,1.026,43.077	10	4
@@ -4678,7 +4678,7 @@ r19790861	Lafoon	6	South Dakota, United States	-99.083,44.984,-98.961,45.071	0	0
 r19796044	Lantau	6	Hong Kong SAR, 中国	113.839,22.195,114.058,22.347	15	0
 r19798111	La Grace	6	South Dakota, United States	-100.512,45.855,-100.337,45.944	0	0
 r19798132	Lake	6	South Dakota, United States	-99.841,45.68,-99.721,45.724	0	0
-r1980431	Laguna Blanca	11	Región de Magallanes y de la Antártica Chilena, Chile	-71.682,-52.897,-70.877,-52	11	0
+r1980431	Laguna Blanca	11	Región de Magallanes y de la Antártica Chilena, Chile	-71.682,-52.897,-70.877,-52	11	4
 r19809659	Lamppi	11	Satakunta, Suomi / Finland	21.681,61.645,21.773,61.674	7	0
 r19809795	Lampinkartano	11	Satakunta, Suomi / Finland	21.683,61.65,21.824,61.717	0	0
 r1982310	Lago Verde	10	Región Aysén del General Carlos Ibáñez del Campo, Chile	-72.392,-44.881,-71.091,-43.925	11	4
@@ -5045,7 +5045,7 @@ r2136741	La Javie	10	Provence-Alpes-Côte d'Azur, France	6.255,44.145,6.381,44.2
 r2136747	La Robine-sur-Galabre	10	Provence-Alpes-Côte d'Azur, France	6.174,44.143,6.291,44.24	10	4
 r21388879	Laut Tador	5	Sumatera Utara, Indonesia	99.207,3.204,99.34,3.386	7	0
 r21400951	Laowangzhuangcun	10	河北省, 中国	117.811,39.81,117.826,39.826	0	0
-r2140181	Lazy pod Makytou	10	Trenčiansky kraj, Slovensko	18.162,49.199,18.268,49.296	10	0
+r2140181	Lazy pod Makytou	10	Trenčiansky kraj, Slovensko	18.162,49.199,18.268,49.296	10	6
 r2141214	Larrau	10	Nouvelle-Aquitaine, France	-1.086,42.953,-0.876,43.059	12	4
 r2141255	La Buxerette	10	Centre-Val de Loire, France	1.769,46.474,1.83,46.515	10	4
 r2141755	Lacombe	10	Occitanie, France	2.215,43.376,2.268,43.439	10	4
@@ -5087,7 +5087,7 @@ r2167979	La Mancelière	11	Centre-Val de Loire, France	0.966,48.624,1.005,48.658
 r2168230	Landkreis Ebersberg	4	Bayern, Deutschland	11.748,47.931,12.1,48.226	13	0
 r2168231	Landkreis Miesbach	4	Bayern, Deutschland	11.598,47.581,12.063,47.943	14	10
 r2168232	Landkreis Mühldorf am Inn	4	Bayern, Deutschland	12.032,48.083,12.61,48.43	13	0
-r2169275	Lazisko	10	Žilinský kraj, Slovensko	19.503,48.939,19.557,49.038	10	0
+r2169275	Lazisko	10	Žilinský kraj, Slovensko	19.503,48.939,19.557,49.038	10	5
 r21694729	Lake	6	Iowa, United States	-91.292,41.422,-91.108,41.509	8	0
 r21694929	Lafayette	6	Iowa, United States	-92.065,41.337,-91.947,41.425	7	0
 r21694995	La Grange	6	Iowa, United States	-95.823,41.506,-95.727,41.603	7	0
@@ -5106,7 +5106,7 @@ r2179181	Langenorla	10	Thüringen, Deutschland	11.543,50.717,11.691,50.763	10	6
 r2179182	Lausnitz	10	Thüringen, Deutschland	11.646,50.717,11.71,50.753	10	5
 r21793061	Las Vueltas	6	Carabobo, Venezuela	-67.688,10.275,-67.679,10.282	0	0
 r2180144	Labastide-Esparbairenque	6	Occitanie, France	2.374,43.367,2.443,43.423	10	3
-r2183316	Laskár	10	Žilinský kraj, Slovensko	18.871,48.941,18.9,48.973	9	0
+r2183316	Laskár	10	Žilinský kraj, Slovensko	18.871,48.941,18.9,48.973	9	4
 r21839490	Lavrentiya	9	Чукотский автономный округ, Россия	-171.056,65.561,-170.98,65.625	14	6
 r21844682	Laibiškės	10	Vilniaus apskritis, Lietuva	25.522,54.471,25.56,54.487	6	3
 r21845125	Laukininkai	10	Vilniaus apskritis, Lietuva	25.704,54.578,25.76,54.604	6	3
@@ -5114,7 +5114,7 @@ r21851260	Laukininkai	10	Alytaus apskritis, Lietuva	24.203,54.256,24.24,54.279	6
 r21851280	Laukininkai	10	Utenos apskritis, Lietuva	25.607,55.132,25.642,55.153	5	2
 r21851296	Laukininkai	10	Vilniaus apskritis, Lietuva	25.073,54.245,25.111,54.257	6	2
 r21855472	Laukininkai	10	Panevėžio apskritis, Lietuva	25.662,56.054,25.692,56.062	4	1
-r2187766	Lazany	10	Trenčiansky kraj, Slovensko	18.599,48.791,18.636,48.843	10	0
+r2187766	Lazany	10	Trenčiansky kraj, Slovensko	18.599,48.791,18.636,48.843	10	6
 r21894257	Laomiao	9	陕西省, 中国	109.301,34.957,109.44,35.106	7	0
 r2190480	Lakes	3	South Sudan	28.463,5.673,31.691,7.833	12	0
 r21920	Laurensberg	6	Nordrhein-Westfalen, Deutschland	5.975,50.748,6.112,50.828	11	0
@@ -5127,10 +5127,10 @@ r2196520	Labastide-de-Virac	10	Auvergne-Rhône-Alpes, France	4.379,44.328,4.468,
 r2197213	Lamalonga	10	Bragança, Portugal	-7.13,41.66,-7.07,41.711	8	5
 r2197723	Ladern-sur-Lauquet	10	Occitanie, France	2.33,43.077,2.451,43.127	10	4
 r2202833	Las Heras Department	4	Mendoza, Argentina	-70.172,-33.041,-68.512,-31.999	11	0
-r2203810	Lakšárska Nová Ves	10	Trnavský kraj, Slovensko	17.106,48.547,17.236,48.608	10	0
+r2203810	Lakšárska Nová Ves	10	Trnavský kraj, Slovensko	17.106,48.547,17.236,48.608	10	6
 r2206961	Láb	10	Bratislavský kraj, Slovensko	16.904,48.334,17.016,48.389	10	0
 r2208032	La Thieuloye	10	Hauts-de-France, France	2.407,50.406,2.459,50.422	11	5
-r2209902	Ladice	10	Nitriansky kraj, Slovensko	18.241,48.373,18.298,48.411	10	0
+r2209902	Ladice	10	Nitriansky kraj, Slovensko	18.241,48.373,18.298,48.411	10	5
 r2213767	Laje do Muriaé	8	Rio de Janeiro, Brasil	-42.238,-21.345,-42.029,-21.158	0	7
 r2213830	Lappajärvi	9	Etelä-Pohjanmaa, Suomi / Finland	23.28,62.979,23.862,63.379	13	7
 r22157	Latour-de-France	10	Occitanie, France	2.622,42.747,2.678,42.793	11	6
@@ -5155,16 +5155,16 @@ r225489	Lahntal	6	Hessen, Deutschland	8.614,50.832,8.793,50.89	11	7
 r225548	Lans-en-Vercors	10	Auvergne-Rhône-Alpes, France	5.54,45.083,5.632,45.166	12	6
 r2255632	Las Juntas	10	Catamarca, Argentina	-65.906,-28.132,-65.891,-28.076	9	5
 r2255638	La Merced	10	Catamarca, Argentina	-65.663,-28.158,-65.655,-28.144	9	6
-r2261484	Ladomerská Vieska	10	Banskobystrický kraj, Slovensko	18.854,48.538,18.917,48.591	10	0
-r2265515	Látky	10	Banskobystrický kraj, Slovensko	19.575,48.519,19.721,48.625	10	0
+r2261484	Ladomerská Vieska	10	Banskobystrický kraj, Slovensko	18.854,48.538,18.917,48.591	10	5
+r2265515	Látky	10	Banskobystrický kraj, Slovensko	19.575,48.519,19.721,48.625	10	5
 r2265848	Lattre-Saint-Quentin	10	Hauts-de-France, France	2.545,50.276,2.598,50.317	10	4
-r2266199	Ladzany	10	Banskobystrický kraj, Slovensko	18.84,48.257,18.923,48.323	9	0
-r2266204	Lackov	10	Banskobystrický kraj, Slovensko	19.165,48.315,19.212,48.34	9	0
+r2266199	Ladzany	10	Banskobystrický kraj, Slovensko	18.84,48.257,18.923,48.323	9	4
+r2266204	Lackov	10	Banskobystrický kraj, Slovensko	19.165,48.315,19.212,48.34	9	4
 r2271174	La Madrid	10	Tucumán, Argentina	-65.255,-27.656,-65.241,-27.64	12	6
 r2273016	Lappeenranta	8	Etelä-Karjala, Suomi / Finland	27.71,60.667,28.777,61.285	15	9
 r2273451	Lake	10	England, United Kingdom	-1.185,50.641,-1.159,50.664	10	0
-r2276225	Lacková	10	Prešovský kraj, Slovensko	20.565,49.293,20.606,49.337	9	0
-r2277817	Lascov	10	Prešovský kraj, Slovensko	21.463,49.147,21.505,49.175	9	0
+r2276225	Lacková	10	Prešovský kraj, Slovensko	20.565,49.293,20.606,49.337	9	4
+r2277817	Lascov	10	Prešovský kraj, Slovensko	21.463,49.147,21.505,49.175	9	5
 r2279950	La Serpent	10	Occitanie, France	2.152,42.945,2.198,42.985	10	3
 r228339	Lahas	10	Occitanie, France	0.866,43.541,0.936,43.588	10	4
 r228409	Lauzerte	10	Occitanie, France	1.054,44.22,1.192,44.308	13	6
@@ -5178,11 +5178,11 @@ r2310727	Lake Forest	9	California, United States	-117.727,33.607,-117.62,33.707	
 r2312768	La Mirada	9	California, United States	-118.038,33.873,-117.977,33.928	14	9
 r2314381	Lathrop	9	California, United States	-121.414,37.76,-121.262,37.866	13	8
 r2317587	Lawndale	9	California, United States	-118.369,33.873,-118.344,33.903	13	9
-r2320211	Lažany	10	Prešovský kraj, Slovensko	21.081,49.03,21.107,49.045	9	0
-r2320274	Lada	10	Prešovský kraj, Slovensko	21.35,49.028,21.382,49.063	9	0
-r2321646	Ladomirová	10	Prešovský kraj, Slovensko	21.593,49.305,21.676,49.36	11	0
-r2322636	Lackovce	10	Prešovský kraj, Slovensko	21.939,48.934,21.984,48.95	10	0
-r2324012	Ladomirov	10	Prešovský kraj, Slovensko	22.235,48.906,22.333,48.941	10	0
+r2320211	Lažany	10	Prešovský kraj, Slovensko	21.081,49.03,21.107,49.045	9	4
+r2320274	Lada	10	Prešovský kraj, Slovensko	21.35,49.028,21.382,49.063	9	5
+r2321646	Ladomirová	10	Prešovský kraj, Slovensko	21.593,49.305,21.676,49.36	11	5
+r2322636	Lackovce	10	Prešovský kraj, Slovensko	21.939,48.934,21.984,48.95	10	5
+r2324012	Ladomirov	10	Prešovský kraj, Slovensko	22.235,48.906,22.333,48.941	10	5
 r2327768	La Bruyère	10	Wallonie, België / Belgique / Belgien	4.745,50.487,4.899,50.573	11	7
 r2330988	Lano	10	Corse, France	9.2,42.355,9.259,42.396	10	2
 r2333369	Lau-Balagnas	10	Occitanie, France	-0.107,42.982,-0.076,43.002	10	5
@@ -5205,10 +5205,10 @@ r237861	La Conner	10	Washington, United States	-122.505,48.384,-122.487,48.403	1
 r2378842	La Chapelle-Forainvilliers	10	Centre-Val de Loire, France	1.465,48.718,1.518,48.739	10	4
 r237972	Latah	10	Washington, United States	-117.164,47.278,-117.145,47.288	10	4
 r238085	Langley	9	Washington, United States	-122.427,48.025,-122.387,48.044	12	6
-r2386297	Ladmovce	10	Košický kraj, Slovensko	21.751,48.39,21.808,48.439	9	0
-r2386313	Lastovce	10	Košický kraj, Slovensko	21.59,48.521,21.673,48.563	10	0
-r2386565	Laškovce	10	Košický kraj, Slovensko	21.835,48.683,21.864,48.711	9	0
-r2386570	Lastomír	10	Košický kraj, Slovensko	21.886,48.68,21.953,48.722	10	0
+r2386297	Ladmovce	10	Košický kraj, Slovensko	21.751,48.39,21.808,48.439	9	5
+r2386313	Lastovce	10	Košický kraj, Slovensko	21.59,48.521,21.673,48.563	10	6
+r2386565	Laškovce	10	Košický kraj, Slovensko	21.835,48.683,21.864,48.711	9	5
+r2386570	Lastomír	10	Košický kraj, Slovensko	21.886,48.68,21.953,48.722	10	6
 r2390839	Lampung	3	Indonesia	103.591,-6.167,105.915,-3.724	15	13
 r2393843	Lalor	6	Victoria, Australia	144.972,-37.677,145.045,-37.655	11	8
 r2395064	Langendamm (Nienburg/Weser)	6	Niedersachsen, Deutschland	9.231,52.602,9.309,52.637	9	0
@@ -5465,7 +5465,7 @@ r2725427	Langenboom	10	Noord-Brabant, Nederland	5.7,51.675,5.764,51.726	10	6
 r2726747	Lambertschaag	10	Noord-Holland, Nederland	4.995,52.735,5.05,52.753	9	4
 r272744	Lara State	3	Venezuela	-70.883,9.389,-68.875,10.754	14	12
 r2728191	Lauberes pagasts	6	Ogres novads, Latvija	24.911,56.785,25.113,56.889	8	5
-r2729766	Lanping Bai and Pumi Autonomous County	8	云南省, 中国	98.959,26.11,99.642,27.08	11	0
+r2729766	Lanping Bai and Pumi Autonomous County	8	云南省, 中国	98.959,26.11,99.642,27.08	11	9
 r2733908	La Caure	10	Grand Est, France	3.751,48.894,3.802,48.924	10	4
 r273623	La Chaussée-Saint-Victor	10	Centre-Val de Loire, France	1.339,47.594,1.381,47.626	12	7
 r2738333	La Sauvetat-du-Dropt	10	Nouvelle-Aquitaine, France	0.305,44.622,0.356,44.668	10	5
@@ -5512,7 +5512,7 @@ r277423	La Grande-Motte	9	Occitanie, France	4.034,43.552,4.109,43.59	15	7
 r2774259	Lachapelle	10	Nouvelle-Aquitaine, France	0.24,44.562,0.281,44.584	10	3
 r2774809	La Neuville-aux-Bois	10	Grand Est, France	4.847,48.953,4.941,48.983	10	4
 r277529	Lansargues	10	Occitanie, France	4.047,43.597,4.111,43.665	11	6
-r2775865	Laibin	8	广西壮族自治区, 中国	108.412,23.269,110.456,24.47	12	0
+r2775865	Laibin	8	广西壮族自治区, 中国	108.412,23.269,110.456,24.47	12	12
 r2778383	Laasdorf	10	Thüringen, Deutschland	11.652,50.854,11.685,50.886	10	5
 r2778480	Langenleuba-Niederhain	10	Thüringen, Deutschland	12.505,50.937,12.63,51	10	0
 r2779190	Langenwolschendorf	10	Thüringen, Deutschland	11.919,50.618,11.973,50.649	10	6
@@ -5523,7 +5523,7 @@ r2784526	Langy	10	Auvergne-Rhône-Alpes, France	3.439,46.258,3.482,46.295	10	4
 r2785748	Lauchringen	10	Baden-Württemberg, Deutschland	8.289,47.606,8.37,47.642	12	7
 r278579	La Croix-sur-Gartempe	10	Nouvelle-Aquitaine, France	0.963,46.143,1.037,46.176	10	4
 r2786292	Laufenburg (Baden)	9	Baden-Württemberg, Deutschland	8.019,47.553,8.11,47.623	13	7
-r2787930	Langzhong City	8	四川省, 中国	105.682,31.365,106.42,31.852	13	0
+r2787930	Langzhong City	8	四川省, 中国	105.682,31.365,106.42,31.852	13	10
 r2788066	Laichingen	9	Baden-Württemberg, Deutschland	9.582,48.432,9.802,48.536	14	8
 r278810	Lannéanou	10	Bretagne, France	-3.694,48.465,-3.637,48.529	10	5
 r278952	La Ville-aux-Clercs	10	Centre-Val de Loire, France	1.05,47.88,1.145,47.957	11	6
@@ -5539,7 +5539,7 @@ r279974	Lancôme	10	Centre-Val de Loire, France	1.098,47.637,1.167,47.668	10	4
 r2801021	Laupheim	9	Baden-Württemberg, Deutschland	9.764,48.19,9.991,48.27	14	8
 r2802284	Langenenslingen	10	Baden-Württemberg, Deutschland	9.26,48.105,9.429,48.24	12	7
 r2803464	Lauterach	10	Baden-Württemberg, Deutschland	9.527,48.24,9.611,48.281	11	5
-r2804757	La Massana	9	Andorra	1.414,42.51,1.562,42.607	13	0
+r2804757	La Massana	9	Andorra	1.414,42.51,1.562,42.607	13	8
 r2806041	Laucha	10	Thüringen, Deutschland	10.494,50.901,10.562,50.94	10	0
 r2806139	Lamharza Essahel	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.15,33.324,-7.969,33.455	9	8
 r2806696	La Paz Department	4	Entre Ríos, Argentina	-59.981,-31.505,-58.943,-30.315	10	0
@@ -5570,7 +5570,7 @@ r2823011	Laaounate	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍ�
 r2823036	Laatatra	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.487,32.506,-8.266,32.678	8	8
 r2823081	Laagagcha	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.767,32.501,-8.61,32.596	7	8
 r2823084	Laghnadra	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.759,32.571,-8.581,32.718	8	9
-r2823111	La Criolla	10	Entre Ríos, Argentina	-58.169,-31.312,-58.044,-31.206	9	0
+r2823111	La Criolla	10	Entre Ríos, Argentina	-58.169,-31.312,-58.044,-31.206	9	6
 r2825363	Lasclaveries	10	Nouvelle-Aquitaine, France	-0.311,43.418,-0.272,43.452	10	4
 r2825540	Lasserre	10	Nouvelle-Aquitaine, France	-0.1,43.497,-0.063,43.525	10	4
 r282627	Lascano	11	Manabí, Ecuador	-80.331,-1.574,-80.183,-1.457	4	0
@@ -5582,7 +5582,7 @@ r2827856	Laamamra	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أ
 r2827879	Lakhoualqa	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.493,31.956,-8.226,32.168	0	8
 r2827887	Lamsabih	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.812,32.219,-8.565,32.368	0	8
 r2828606	Labin	10	Splitsko-dalmatinska županija, Hrvatska	16.206,43.555,16.288,43.611	9	3
-r2828859	La Paz	10	Entre Ríos, Argentina	-59.67,-30.812,-59.545,-30.685	12	0
+r2828859	La Paz	10	Entre Ríos, Argentina	-59.67,-30.812,-59.545,-30.685	12	8
 r2830921	Lalla Aaziza	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.846,30.951,-8.544,31.158	8	7
 r2835858	Lamnizla	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.183,30.555,-9.007,30.734	8	7
 r2835879	Lagfifat	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.331,30.261,-9.179,30.364	9	8
@@ -5659,7 +5659,7 @@ r2915010	Lamyatt	10	England, United Kingdom	-2.526,51.111,-2.465,51.13	8	0
 r29188	La Seyne-sur-Mer	9	Provence-Alpes-Côte d'Azur, France	5.846,43.046,5.911,43.122	14	9
 r2919091	La Bastide	10	Occitanie, France	2.552,42.509,2.598,42.565	11	3
 r2921802	Laragh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.632,54.228,-7.612,54.235	0	0
-r2922116	Larroque	10	Entre Ríos, Argentina	-59.043,-33.079,-58.935,-32.985	11	0
+r2922116	Larroque	10	Entre Ríos, Argentina	-59.043,-33.079,-58.935,-32.985	11	7
 r2923626	Lacelle	10	Nouvelle-Aquitaine, France	1.776,45.617,1.876,45.672	11	4
 r2925211	Lansac	10	Nouvelle-Aquitaine, France	-0.56,45.05,-0.513,45.08	10	5
 r2925395	Lafage-sur-Sombre	10	Nouvelle-Aquitaine, France	2.02,45.262,2.114,45.32	10	4
@@ -5731,7 +5731,7 @@ r2983709	Langquaid (VGem)	6	Bayern, Deutschland	11.938,48.75,12.117,48.88	8	0
 r2983791	Laaber (VGem)	6	Bayern, Deutschland	11.84,49.017,11.961,49.115	7	0
 r2984044	Landrecourt-Lempire	6	Grand Est, France	5.293,49.063,5.371,49.128	10	4
 r2984053	Lafeuillade-en-Vézie	10	Auvergne-Rhône-Alpes, France	2.408,44.767,2.48,44.819	10	5
-r2984071	Laifeng County	8	湖北省, 中国	109.024,29.117,109.461,29.668	10	0
+r2984071	Laifeng County	8	湖北省, 中国	109.024,29.117,109.461,29.668	10	9
 r2984270	Laaksolahti	6	Uusimaa, Suomi / Finland	24.722,60.231,24.785,60.265	0	0
 r2984333	Lapeyrugue	10	Auvergne-Rhône-Alpes, France	2.507,44.712,2.561,44.747	10	3
 r2985219	Lądek-Zdrój	9	Woj Dolnoslaskie, Polska	16.745,50.289,16.939,50.409	10	7
@@ -5739,7 +5739,7 @@ r2985793	Laliki	10	Woj Śląskie, Polska	18.967,49.507,19.089,49.569	11	6
 r2989080	Labesserette	10	Auvergne-Rhône-Alpes, France	2.45,44.72,2.511,44.767	10	4
 r2989096	Lacapelle-del-Fraisse	10	Auvergne-Rhône-Alpes, France	2.389,44.747,2.472,44.801	10	5
 r2989126	Lahaymeix	10	Grand Est, France	5.375,48.916,5.462,48.952	10	3
-r2989329	Langfang	8	河北省, 中国	116.111,38.469,117.254,40.084	14	0
+r2989329	Langfang	8	河北省, 中国	116.111,38.469,117.254,40.084	14	12
 r2989496	La Loupe	10	Centre-Val de Loire, France	0.999,48.457,1.054,48.49	12	7
 r298996	Laroche-Saint-Cydroine	10	Bourgogne-Franche-Comté, France	3.436,47.962,3.501,47.987	10	6
 r2992001	La Paz Department	4	Mendoza, Argentina	-67.717,-34.298,-66.663,-33.047	10	8
@@ -5758,7 +5758,7 @@ r299486	Landsmeer	4	Noord-Holland, Nederland	4.893,52.412,4.951,52.49	12	8
 r299489	Landsmeer	10	Noord-Holland, Nederland	4.894,52.412,4.951,52.488	4	8
 r2995384	La Villeneuve-au-Châtelot	10	Grand Est, France	3.594,48.531,3.622,48.574	10	4
 r2996275	La Saulsotte	10	Grand Est, France	3.465,48.522,3.551,48.58	10	5
-r2996860	Langao County	8	陕西省, 中国	108.624,31.935,109.174,32.549	10	0
+r2996860	Langao County	8	陕西省, 中国	108.624,31.935,109.174,32.549	10	9
 r2997447	Lassicourt	10	Grand Est, France	4.471,48.417,4.529,48.452	10	3
 r2998287	La Villeneuve-au-Chêne	10	Grand Est, France	4.367,48.221,4.417,48.277	10	5
 r2998711	La Loge-aux-Chèvres	10	Grand Est, France	4.392,48.26,4.423,48.277	10	3
@@ -5798,7 +5798,7 @@ r301831	Langueux	10	Bretagne, France	-2.738,48.484,-2.68,48.521	12	7
 r3019940	La Chaussée	10	Normandie, France	1.096,49.802,1.146,49.837	10	5
 r3020473	Lalonquette	10	Nouvelle-Aquitaine, France	-0.337,43.475,-0.298,43.506	10	4
 r3020475	La Feuillie	10	Normandie, France	1.444,49.43,1.59,49.506	10	6
-r3022871	Lan County	8	山西省, 中国	111.362,38.082,111.836,38.602	10	0
+r3022871	Lan County	8	山西省, 中国	111.362,38.082,111.836,38.602	10	9
 r302611	Lavras da Mangabeira	9	Ceará, Brasil	-39.186,-6.963,-38.796,-6.566	12	8
 r302653	Lagoa Alegre	9	Piauí, Brasil	-42.68,-4.606,-42.42,-4.362	10	7
 r302654	Lagoa do Barro do Piauí	9	Piauí, Brasil	-41.754,-8.807,-41.381,-8.299	10	7
@@ -5874,7 +5874,7 @@ r3145224	Larpent	6	Victoria, Australia	143.463,-38.401,143.554,-38.305	7	0
 r3146735	Larralea	6	Victoria, Australia	143.148,-38.096,143.304,-38.007	0	0
 r3148464	Lamb Holm	6	Alba / Scotland, United Kingdom	-2.901,58.884,-2.884,58.891	11	0
 r314912	Ladainha	9	Minas Gerais, Brasil	-42.047,-17.77,-41.629,-17.443	11	8
-r3149853	Lanshan County	8	湖南省, 中国	111.909,25.01,112.453,25.618	10	0
+r3149853	Lanshan County	8	湖南省, 中国	111.909,25.01,112.453,25.618	10	10
 r3149998	Landsborough	10	Victoria, Australia	143.087,-37.092,143.198,-36.947	9	3
 r315041	Lagamar	10	Minas Gerais, Brasil	-46.952,-18.32,-46.541,-17.736	11	7
 r315079	Lagoa dos Patos	10	Minas Gerais, Brasil	-44.842,-17.169,-44.48,-16.857	10	7
@@ -5885,7 +5885,7 @@ r315207	Lagoa Grande	10	Minas Gerais, Brasil	-46.678,-18.014,-46.32,-17.487	11	7
 r315261	Lajinha	9	Minas Gerais, Brasil	-41.757,-20.207,-41.411,-20.033	11	8
 r315268	Lambari	9	Minas Gerais, Brasil	-45.49,-22.082,-45.262,-21.908	12	8
 r315307	Laranjal	10	Minas Gerais, Brasil	-42.536,-21.449,-42.377,-21.255	11	7
-r3153109	Lavalle	10	Corrientes, Argentina	-59.236,-29.095,-59.102,-28.977	10	0
+r3153109	Lavalle	10	Corrientes, Argentina	-59.236,-29.095,-59.102,-28.977	10	6
 r315335	Lamim	10	Minas Gerais, Brasil	-43.562,-20.837,-43.407,-20.716	10	7
 r3153764	Lake Bolac	9	Victoria, Australia	142.718,-37.81,142.953,-37.587	10	4
 r315378	Lavras	8	Minas Gerais, Brasil	-45.182,-21.401,-44.865,-21.126	13	10
@@ -5901,7 +5901,7 @@ r3158843	Laurens	11	New York, United States	-75.208,42.49,-75.033,42.596	10	6
 r3161095	La Roquette	10	Normandie, France	1.327,49.238,1.358,49.281	10	4
 r3162562	Lantian Village	6	高雄市, 臺灣	120.275,22.722,120.297,22.738	9	0
 r3162936	Laharum	6	Victoria, Australia	142.235,-37.004,142.449,-36.841	8	0
-r3164040	La Cruz	10	Corrientes, Argentina	-57.515,-29.34,-56.51,-28.257	11	0
+r3164040	La Cruz	10	Corrientes, Argentina	-57.515,-29.34,-56.51,-28.257	11	7
 r3167139	Lavrykivtsi	10	Тернопільська область, Україна	25.047,49.646,25.064,49.655	7	4
 r3167140	Ladychyn	10	Тернопільська область, Україна	25.554,49.363,25.591,49.39	9	6
 r3167141	Lazarivka	10	Тернопільська область, Україна	25.049,49.026,25.089,49.047	8	5
@@ -5923,22 +5923,22 @@ r3207758	Laoye Village	6	高雄市, 臺灣	120.341,22.601,120.35,22.614	0	0
 r3210055	Langres	5	Grand Est, France	4.917,47.577,5.891,48.072	11	0
 r3210388	Labretonie	10	Nouvelle-Aquitaine, France	0.335,44.47,0.406,44.514	10	4
 r3214916	Lakhdenpokhya	9	Карелия, Россия	30.156,61.51,30.233,61.559	13	7
-r3216584	Laohekou City	8	湖北省, 中国	111.527,32.172,112.008,32.637	11	0
+r3216584	Laohekou City	8	湖北省, 中国	111.527,32.172,112.008,32.637	11	10
 r3217119	Lac	3	Tchad تشاد	13.473,12.993,15.576,14.516	11	11
 r3219739	La Motte-Saint-Jean	10	Bourgogne-Franche-Comté, France	3.916,46.486,3.993,46.558	10	6
 r3220108	La Dornac	10	Nouvelle-Aquitaine, France	1.306,45.05,1.377,45.094	10	5
 r3220110	La Cassagne	10	Nouvelle-Aquitaine, France	1.274,45.032,1.339,45.081	10	4
 r3220764	La Neuville-aux-Joûtes	10	Grand Est, France	4.217,49.908,4.269,49.957	10	5
-r3222245	Langxi County	8	安徽省, 中国	118.981,30.812,119.376,31.305	11	0
+r3222245	Langxi County	8	安徽省, 中国	118.981,30.812,119.376,31.305	11	10
 r3224787	La Fundación	11	Florida, Uruguay	-56.152,-33.499,-56.147,-33.496	0	2
 r3224833	Lavniya	11	Ленинградская область, Россия	31.969,60.082,31.985,60.085	7	0
-r3226092	Lantian County	8	陕西省, 中国	109.126,33.84,109.824,34.338	12	0
+r3226092	Lantian County	8	陕西省, 中国	109.126,33.84,109.824,34.338	12	9
 r3226262	Lamonzie-Montastruc	10	Nouvelle-Aquitaine, France	0.552,44.877,0.625,44.924	10	5
 r3229737	La Cruz	10	Florida, Uruguay	-56.245,-33.937,-56.229,-33.925	9	5
 r3229816	La Macana	11	Florida, Uruguay	-56.195,-34.037,-56.192,-34.034	0	4
 r3231379	La Chapelle-sous-Brancion	10	Bourgogne-Franche-Comté, France	4.764,46.534,4.816,46.573	10	4
-r3231582	Lai'an County	8	安徽省, 中国	118.312,32.19,118.709,32.748	11	0
-r3231583	Langya District	8	安徽省, 中国	118.169,32.273,118.439,32.446	10	0
+r3231582	Lai'an County	8	安徽省, 中国	118.312,32.19,118.709,32.748	11	10
+r3231583	Langya District	8	安徽省, 中国	118.169,32.273,118.439,32.446	10	10
 r3233088	Laives	10	Bourgogne-Franche-Comté, France	4.809,46.63,4.863,46.679	11	5
 r3235140	La Grange	6	New York, United States	-73.878,41.626,-73.742,41.731	11	8
 r3239495	La Bachellerie	10	Nouvelle-Aquitaine, France	1.126,45.105,1.196,45.158	11	5
@@ -5970,7 +5970,7 @@ r3281957	Lakhsh	4	Ноҳияҳои тобеи ҷумҳурӣ, Тоҷикисто
 r3282584	La Besace	10	Grand Est, France	4.926,49.533,5.006,49.575	10	4
 r3283198	Lalobbe	10	Grand Est, France	4.337,49.65,4.399,49.691	10	4
 r3283816	La Berlière	10	Grand Est, France	4.907,49.511,4.979,49.541	10	3
-r3283912	Lankao County	8	河南省, 中国	114.686,34.745,115.262,35.026	12	0
+r3283912	Lankao County	8	河南省, 中国	114.686,34.745,115.262,35.026	12	10
 r3284110	La Neuville-lès-Wasigny	10	Grand Est, France	4.34,49.635,4.384,49.665	10	4
 r3284802	La Neuville-à-Maire	10	Grand Est, France	4.824,49.56,4.881,49.594	10	4
 r3285519	La Horgne	10	Grand Est, France	4.649,49.614,4.702,49.635	10	4
@@ -6289,7 +6289,7 @@ r344264	la Font de la Figuera	10	Comunitat Valenciana, España	-0.935,38.767,-0.
 r344273	la Font d'en Carròs	10	Comunitat Valenciana, España	-0.184,38.897,-0.136,38.93	12	7
 r344298	l'Alcora	9	Comunitat Valenciana, España	-0.305,40.011,-0.149,40.128	12	8
 r344341	La Sagrada	10	Castilla y León, España	-6.111,40.686,-6.037,40.783	10	3
-r3443506	La Lucila del Mar	10	Buenos Aires, Argentina	-56.707,-36.668,-56.678,-36.649	11	0
+r3443506	La Lucila del Mar	10	Buenos Aires, Argentina	-56.707,-36.668,-56.678,-36.649	11	6
 r344385	La Iruela	10	Andalucía, España	-3.044,37.915,-2.814,38.015	12	6
 r344390	Lahiguera	10	Andalucía, España	-4.035,37.929,-3.937,38.001	11	6
 r344431	La Almarcha	10	Castilla-La Mancha, España	-2.488,39.642,-2.298,39.734	11	5
@@ -6362,7 +6362,7 @@ r345712	La Peza	10	Andalucía, España	-3.378,37.209,-3.248,37.357	11	6
 r345721	La Mudarra	10	Castilla y León, España	-4.983,41.761,-4.905,41.816	12	4
 r345745	La Mierla	10	Castilla-La Mancha, España	-3.27,40.916,-3.213,40.97	12	3
 r345751	La Miñosa	10	Castilla-La Mancha, España	-2.987,41.142,-2.881,41.229	10	2
-r3457615	La Cocha	10	Tucumán, Argentina	-65.615,-27.843,-65.551,-27.754	10	0
+r3457615	La Cocha	10	Tucumán, Argentina	-65.615,-27.843,-65.551,-27.754	10	7
 r345773	la Salzadella	10	Comunitat Valenciana, España	0.091,40.373,0.216,40.481	11	5
 r345820	La Algaba	9	Andalucía, España	-6.041,37.443,-5.984,37.519	12	8
 r345836	La Bouza	10	Castilla y León, España	-6.827,40.79,-6.776,40.846	10	3
@@ -6492,12 +6492,12 @@ r348891	la Bisbal d'Empordà	9	Catalunya, España	3.021,41.901,3.067,41.991	13	8
 r3488935	La Europa	11	Sucre, Colombia	-75.289,9.491,-75.283,9.499	0	0
 r348979	La Puebla de Valdavia	10	Castilla y León, España	-4.666,42.659,-4.541,42.727	12	3
 r349031	Las Palmas Province	4	Canarias, España	-15.835,27.735,-13.332,29.416	14	0
-r3490640	Las Cejas	10	Tucumán, Argentina	-64.885,-27.003,-64.689,-26.821	9	0
-r3490713	La Florida y Luisiana	10	Tucumán, Argentina	-65.114,-26.844,-64.984,-26.777	9	0
+r3490640	Las Cejas	10	Tucumán, Argentina	-64.885,-27.003,-64.689,-26.821	9	6
+r3490713	La Florida y Luisiana	10	Tucumán, Argentina	-65.114,-26.844,-64.984,-26.777	9	7
 r3491329	Larmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.792,54.552,-7.775,54.558	0	0
 r3491670	Las Talitas	5	Tucumán, Argentina	-65.218,-26.796,-65.155,-26.73	10	0
 r3491673	La Esperanza	5	Tucumán, Argentina	-65.342,-26.72,-65.246,-26.603	0	0
-r3491895	La Ramada y La Cruz	10	Tucumán, Argentina	-65.015,-26.841,-64.798,-26.565	9	0
+r3491895	La Ramada y La Cruz	10	Tucumán, Argentina	-65.015,-26.841,-64.798,-26.565	9	6
 r3495549	Laikipia County	3	Kenya	36.227,-0.295,37.396,0.869	13	0
 r3495550	Lamu	3	Kenya	40.213,-2.469,41.557,-1.662	12	0
 r3498864	Las Lomitas	9	Formosa, Argentina	-60.614,-24.727,-60.568,-24.686	11	8
@@ -6526,7 +6526,7 @@ r351219	Lagedi	10	Harju maakond, Eesti	24.916,59.384,24.952,59.413	10	0
 r351250	Laitsna-Hurda küla	11	Võru maakond, Eesti	27.035,57.613,27.058,57.622	7	0
 r351254	Laatre küla	11	Viljandi maakond, Eesti	25.204,57.99,25.304,58.09	9	0
 r351313	Lautna küla	11	Pärnu maakond, Eesti	23.87,58.7,23.963,58.735	7	0
-r3513344	Laoling City	8	山东省, 中国	116.907,37.423,117.348,37.857	11	0
+r3513344	Laoling City	8	山东省, 中国	116.907,37.423,117.348,37.857	11	10
 r351386	Laadi küla	11	Pärnu maakond, Eesti	24.583,58.242,24.647,58.295	8	0
 r351407	Langerma küla	11	Pärnu maakond, Eesti	24.384,58.636,24.471,58.676	8	0
 r351514	Laupa küla	11	Järva maakond, Eesti	25.292,58.737,25.418,58.802	9	0
@@ -6622,9 +6622,9 @@ r355141	Lauga küla	11	Võru maakond, Eesti	27.076,57.926,27.103,57.938	7	0
 r355154	Lasnamäe linnaosa	6	Harju maakond, Eesti	24.779,59.41,24.926,59.461	13	10
 r355167	Laeva küla	11	Tartu maakond, Eesti	26.341,58.46,26.424,58.517	9	0
 r355183	Laiusevälja küla	11	Jõgeva maakond, Eesti	26.445,58.781,26.559,58.864	8	0
-r3551845	Laiyuan County	8	河北省, 中国	114.343,39.029,115.081,39.683	11	0
+r3551845	Laiyuan County	8	河北省, 中国	114.343,39.029,115.081,39.683	11	9
 r355191	Lammiku küla	11	Tartu maakond, Eesti	26.58,58.457,26.638,58.482	7	0
-r3551914	Laishui County	8	河北省, 中国	114.994,39.295,115.813,39.951	11	0
+r3551914	Laishui County	8	河北省, 中国	114.994,39.295,115.813,39.951	11	9
 r355205	Lahe küla	11	Põlva maakond, Eesti	26.889,57.918,26.978,57.961	8	0
 r355253	Laekvere alevik	10	Lääne-Viru maakond, Eesti	26.533,59.059,26.596,59.092	9	0
 r355280	Lapi küla	11	Võru maakond, Eesti	26.985,57.898,27.005,57.919	7	0
@@ -6770,7 +6770,7 @@ r3718182	Lagos State	3	Nigeria	2.706,6.367,4.351,6.697	15	0
 r3718396	Lapai	4	Niger, Nigeria	6.408,8.183,6.862,9.387	10	0
 r3718397	Lavun	4	Niger, Nigeria	5.288,9.011,5.894,9.752	9	0
 r3720367	Larmurde	4	Adamawa, Nigeria	11.43,9.399,11.97,9.719	10	0
-r3720503	Lafia	8	Nasarawa, Nigeria	8.174,8.395,9.073,9.027	12	0
+r3720503	Lafia	8	Nasarawa, Nigeria	8.174,8.395,9.073,9.027	12	11
 r3720574	Lagelu	4	Oyo, Nigeria	3.933,7.404,4.165,7.621	10	0
 r3720620	Langtang North	4	Plateau, Nigeria	9.669,8.79,9.931,9.306	10	0
 r3720621	Langtang South	4	Plateau, Nigeria	9.655,8.367,10.01,8.806	9	0
@@ -7017,7 +7017,7 @@ r4068529	Lazzarino	10	Santa Fe, Argentina	-62.511,-34.329,-62.325,-34.148	8	0
 r40739	Lacco Ameno	10	Campania, Italia	13.878,40.736,13.898,40.76	13	7
 r40745	Laviano	10	Campania, Italia	15.266,40.736,15.391,40.808	12	6
 r4074857	Labordeboy	5	Santa Fe, Argentina	-61.404,-33.782,-61.198,-33.658	0	0
-r4076184	La Chispa	10	Santa Fe, Argentina	-62.058,-33.617,-61.854,-33.468	8	0
+r4076184	La Chispa	10	Santa Fe, Argentina	-62.058,-33.617,-61.854,-33.468	8	5
 r407764	Lavangen	4	Troms, Norge	17.426,68.6,18.051,68.834	11	6
 r4078281	Langford	10	England, United Kingdom	-0.284,52.031,-0.238,52.07	11	0
 r40783	Latina Province	4	Lazio, Italia	12.53,40.785,13.895,41.715	14	0
@@ -7043,13 +7043,13 @@ r41026	Lavello	9	Basilicata, Italia	15.734,41.016,15.96,41.14	13	8
 r41032	Lacedonia	10	Campania, Italia	15.35,40.997,15.546,41.107	12	6
 r4103886	Lasek	10	Woj Mazowieckie, Polska	20.613,51.947,20.65,51.963	7	0
 r410498	Lauffen am Neckar	9	Baden-Württemberg, Deutschland	9.115,49.051,9.376,49.109	13	8
-r4110860	Landeta	10	Santa Fe, Argentina	-62.186,-32.106,-61.949,-31.916	9	0
-r4110861	Las Bandurrias	10	Santa Fe, Argentina	-61.58,-32.292,-61.356,-32.028	8	0
-r4110862	Las Petacas	10	Santa Fe, Argentina	-62.241,-31.947,-62.051,-31.698	9	0
+r4110860	Landeta	10	Santa Fe, Argentina	-62.186,-32.106,-61.949,-31.916	9	6
+r4110861	Las Bandurrias	10	Santa Fe, Argentina	-61.58,-32.292,-61.356,-32.028	8	4
+r4110862	Las Petacas	10	Santa Fe, Argentina	-62.241,-31.947,-62.051,-31.698	9	6
 r411466	Laignes	10	Bourgogne-Franche-Comté, France	4.318,47.789,4.419,47.867	11	5
 r4121997	Laguna Paiva	9	Santa Fe, Argentina	-60.727,-31.38,-60.599,-31.222	11	8
 r4122567	Landau	10	Hessen, Deutschland	9.055,51.314,9.129,51.375	10	0
-r4126535	La Pelada	10	Santa Fe, Argentina	-61.077,-30.998,-60.776,-30.753	9	0
+r4126535	La Pelada	10	Santa Fe, Argentina	-61.077,-30.998,-60.776,-30.753	9	6
 r4128782	Lancaster	6	Pennsylvania, United States	-80.16,40.817,-80.064,40.887	9	0
 r41289	Latina	8	Lazio, Italia	12.72,41.384,13.025,41.562	15	10
 r413447	La Celle-Saint-Cloud	9	Île-de-France, France	2.108,48.835,2.16,48.864	13	8
@@ -7099,7 +7099,7 @@ r41842	L'Aquila	8	Abruzzo, Italia	13.177,42.177,13.654,42.532	16	9
 r418614	Laubach	9	Hessen, Deutschland	8.907,50.488,9.134,50.582	13	7
 r418619	Langgöns	6	Hessen, Deutschland	8.529,50.416,8.703,50.517	12	8
 r4186403	La Camila	5	Santa Fe, Argentina	-60.752,-30.131,-60.484,-30.009	0	0
-r4186404	La Criolla	10	Santa Fe, Argentina	-60.734,-30.315,-60.299,-30.108	10	0
+r4186404	La Criolla	10	Santa Fe, Argentina	-60.734,-30.315,-60.299,-30.108	10	6
 r4186405	La Penca y Caraguatá	5	Santa Fe, Argentina	-60.719,-30.428,-60.433,-30.202	0	0
 r418837	Lachapelle-en-Blaisy	10	Grand Est, France	4.923,48.179,5.003,48.235	9	3
 r418847	Landes-le-Gaulois	10	Centre-Val de Loire, France	1.124,47.631,1.221,47.684	10	5
@@ -7108,11 +7108,11 @@ r419187	Laren	9	Noord-Holland, Nederland	5.189,52.212,5.245,52.273	14	8
 r4193768	Lama de Arcos	10	Vila Real, Portugal	-7.417,41.798,-7.357,41.853	9	4
 r420609	La Chapelle-Saint-Quillain	10	Bourgogne-Franche-Comté, France	5.789,47.465,5.847,47.514	9	4
 r42065	Labro	10	Lazio, Italia	12.77,42.502,12.828,42.536	12	5
-r4208463	Las Avispas	10	Santa Fe, Argentina	-61.462,-29.978,-61.16,-29.516	7	0
-r4208612	La Cabral	10	Santa Fe, Argentina	-61.359,-30.175,-60.985,-30.019	7	0
+r4208463	Las Avispas	10	Santa Fe, Argentina	-61.462,-29.978,-61.16,-29.516	7	3
+r4208612	La Cabral	10	Santa Fe, Argentina	-61.359,-30.175,-60.985,-30.019	7	4
 r4208613	La Lucila	5	Santa Fe, Argentina	-61.108,-30.505,-60.907,-30.271	0	0
-r4208614	La Rubia	10	Santa Fe, Argentina	-61.863,-30.172,-61.666,-30.014	8	0
-r4208615	Las Palmeras	10	Santa Fe, Argentina	-61.742,-30.692,-61.493,-30.562	8	0
+r4208614	La Rubia	10	Santa Fe, Argentina	-61.863,-30.172,-61.666,-30.014	8	5
+r4208615	Las Palmeras	10	Santa Fe, Argentina	-61.742,-30.692,-61.493,-30.562	8	5
 r42115	Latera	10	Lazio, Italia	11.781,42.594,11.845,42.644	12	5
 r421557	La Chamba	10	Auvergne-Rhône-Alpes, France	3.73,45.743,3.784,45.766	10	3
 r422121	Lambrechten	10	Oberösterreich, Österreich	13.458,48.286,13.571,48.335	10	6
@@ -7121,11 +7121,11 @@ r422206	La Boissière-en-Gâtine	10	Nouvelle-Aquitaine, France	-0.404,46.528,-0.
 r422543	Lanhouarneau	10	Bretagne, France	-4.247,48.554,-4.165,48.596	11	6
 r422560	Landivisiau	10	Bretagne, France	-4.102,48.494,-4.021,48.539	13	7
 r422562	La Forêt-Sainte-Croix	10	Île-de-France, France	2.21,48.369,2.252,48.398	10	4
-r4226344	La Brava	10	Santa Fe, Argentina	-60.351,-30.542,-60.019,-30.222	8	0
+r4226344	La Brava	10	Santa Fe, Argentina	-60.351,-30.542,-60.019,-30.222	8	5
 r422658	La Condamine-Châtelard	10	Provence-Alpes-Côte d'Azur, France	6.633,44.435,6.779,44.5	11	4
 r42315	Lapedona	10	Marche, Italia	13.745,43.077,13.816,43.132	11	6
 r423150	Latendorf	10	Schleswig-Holstein, Deutschland	10.04,53.974,10.127,54.021	10	5
-r4241924	La Gallareta	10	Santa Fe, Argentina	-61.082,-29.742,-60.336,-29.262	9	0
+r4241924	La Gallareta	10	Santa Fe, Argentina	-61.082,-29.742,-60.336,-29.262	9	6
 r42444	Lajatico	10	Toscana, Italia	10.655,43.41,10.794,43.521	14	6
 r4245911	La Clarita	10	Entre Ríos, Argentina	-58.402,-31.98,-58.388,-31.962	9	5
 r4246153	Landcross	11	England, United Kingdom	-4.209,50.985,-4.177,51.001	8	0
@@ -7141,7 +7141,7 @@ r4276002	Laney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.103,5
 r42789	Laigueglia	10	Liguria, Italia	8.146,43.955,8.174,43.994	13	6
 r4279057	Las Garzas	5	Santa Fe, Argentina	-59.564,-28.933,-59.142,-28.756	0	0
 r4279067	La Sarita	10	Santa Fe, Argentina	-60.042,-29.103,-59.74,-28.808	8	0
-r4279068	Lanteri	10	Santa Fe, Argentina	-59.805,-28.937,-59.534,-28.748	9	0
+r4279068	Lanteri	10	Santa Fe, Argentina	-59.805,-28.937,-59.534,-28.748	9	6
 r4279069	Las Toscas	9	Santa Fe, Argentina	-59.444,-28.399,-59.074,-28.258	11	8
 r42842	La Spezia	8	Liguria, Italia	9.764,44.064,9.892,44.152	16	9
 r4286304	Larbaa N'Aït Irathen	9	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.136,36.596,4.222,36.678	13	8
@@ -7201,8 +7201,8 @@ r44348	La Cassa	10	Piemonte, Italia	7.481,45.155,7.541,45.203	11	6
 r4436813	Lapeer	11	New York, United States	-76.16,42.41,-76.059,42.484	9	5
 r444108	La Falaise	10	Île-de-France, France	1.812,48.922,1.837,48.954	10	5
 r444155	Langeln	10	Schleswig-Holstein, Deutschland	9.829,53.779,9.884,53.823	10	5
-r4442691	La Esperanza	10	Jujuy, Argentina	-64.871,-24.262,-64.69,-24.132	9	0
-r4442692	La Mendieta	10	Jujuy, Argentina	-65.066,-24.364,-64.935,-24.227	9	0
+r4442691	La Esperanza	10	Jujuy, Argentina	-64.871,-24.262,-64.69,-24.132	9	7
+r4442692	La Mendieta	10	Jujuy, Argentina	-65.066,-24.364,-64.935,-24.227	9	7
 r4443432	Lacombe County	4	Alberta, Canada	-114.53,52.235,-112.928,52.582	10	0
 r44452	Langosco	10	Lombardia, Italia	8.523,45.193,8.595,45.238	11	5
 r4445869	Lago Puelo	9	Chubut, Argentina	-71.619,-42.091,-71.586,-42.032	12	8
@@ -7237,7 +7237,7 @@ r447779	Lanneuffret	10	Bretagne, France	-4.217,48.485,-4.187,48.507	11	4
 r4478056	La Reforma	4	San Marcos, Guatemala	-91.918,14.727,-91.787,14.899	10	0
 r4478893	Langdorp	10	Vlaanderen, België / Belgique / Belgien	4.843,50.986,4.936,51.038	10	0
 r448014	Landscheide	10	Schleswig-Holstein, Deutschland	9.23,53.901,9.294,53.936	10	4
-r4483294	Lanxi	8	浙江省, 中国	119.216,29.075,119.89,29.457	12	0
+r4483294	Lanxi	8	浙江省, 中国	119.216,29.075,119.89,29.457	12	10
 r4486656	Langarve	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.236,54.597,-6.216,54.609	0	0
 r448711	Landrecht	10	Schleswig-Holstein, Deutschland	9.369,53.91,9.412,53.945	9	4
 r4490271	Laudenbach	10	Baden-Württemberg, Deutschland	9.913,49.435,9.971,49.47	9	0
@@ -7275,7 +7275,7 @@ r453022	Lantenne-Vertière	10	Bourgogne-Franche-Comté, France	5.748,47.212,5.80
 r453051	La Chenalotte	10	Bourgogne-Franche-Comté, France	6.671,47.097,6.71,47.121	10	5
 r45307	Lainate	9	Lombardia, Italia	8.995,45.541,9.056,45.589	13	8
 r453381	Lanmérin	10	Bretagne, France	-3.376,48.728,-3.332,48.751	10	5
-r453745	Lasbek	10	Schleswig-Holstein, Deutschland	10.325,53.719,10.421,53.757	10	0
+r453745	Lasbek	10	Schleswig-Holstein, Deutschland	10.325,53.719,10.421,53.757	10	6
 r454172	Ladenburg	9	Baden-Württemberg, Deutschland	8.57,49.445,8.646,49.502	14	8
 r454177	Laudenbach	10	Baden-Württemberg, Deutschland	8.594,49.598,8.695,49.626	12	7
 r4545093	La Valletta Brianza	6	Lombardia, Italia	9.336,45.707,9.389,45.75	12	7
@@ -7285,7 +7285,7 @@ r4552352	Lasowice	6	Woj Śląskie, Polska	18.839,50.442,18.914,50.508	0	0
 r455293	Landen	9	Vlaanderen, België / Belgique / Belgien	4.984,50.703,5.121,50.795	13	8
 r4558050	Lanquín	9	Alta Verapaz, Guatemala	-90.07,15.489,-89.906,15.663	11	0
 r45585	La Thuile	10	Valle d'Aosta / Vallée d'Aoste, Italia	6.808,45.631,7.028,45.764	14	5
-r4558679	La Libertad	9	Petén, Guatemala	-91.346,16.635,-90.007,17.31	11	0
+r4558679	La Libertad	9	Petén, Guatemala	-91.346,16.635,-90.007,17.31	11	8
 r4559591	La Unión	4	Zacapa, Guatemala	-89.399,14.894,-89.157,15.019	10	0
 r4561890	Las Casitas	11	Veracruz, México	-97.223,20.616,-97.217,20.629	0	4
 r4565425	Laubenheim	10	Rheinland-Pfalz, Deutschland	8.292,49.938,8.343,49.974	11	0
@@ -7588,8 +7588,8 @@ r5652577	Laski	10	Woj Małopolskie, Polska	19.446,50.31,19.49,50.325	9	5
 r5654121	Laishan District	8	山东省, 中国	121.315,37.247,121.573,37.527	10	0
 r5654336	Laizhou	8	山东省, 中国	119.534,36.988,120.31,37.69	12	0
 r5654913	La Granja	10	Alajuela, Costa Rica	-84.46,10.041,-84.437,10.07	7	0
-r5654962	Laiyang City	8	山东省, 中国	120.52,36.574,120.987,37.162	12	0
-r5655202	Laixi City	8	山东省, 中国	120.201,36.572,120.656,37.148	12	0
+r5654962	Laiyang City	8	山东省, 中国	120.52,36.574,120.987,37.162	12	10
+r5655202	Laixi City	8	山东省, 中国	120.201,36.572,120.656,37.148	12	11
 r5655516	Laoshan District	8	山东省, 中国	120.406,35.745,121.396,36.342	11	0
 r5656079	Lanshan District	8	山东省, 中国	119.013,35.025,120.449,35.466	10	0
 r5667161	Langton Herring	10	England, United Kingdom	-2.566,50.622,-2.529,50.648	10	0
@@ -7709,17 +7709,17 @@ r5996684	Latha	4	ရန်ကုန်တိုင်းဒေသကြီး, �
 r5996686	Launglon Township	4	တနင်္သာရီတိုင်း, မြန်မာ	97.777,13.533,98.241,14.223	9	0
 r5996687	Lawksawk Township	4	ရှမ်းပြည်နယ်, မြန်မာ	96.613,21.002,97.301,22.27	10	0
 r5999596	La Compañía	4	Oaxaca, México	-96.932,16.523,-96.777,16.638	8	0
-r5999597	La Concordia	9	Chiapas, México	-93.13,15.664,-92.295,16.256	10	0
+r5999597	La Concordia	9	Chiapas, México	-93.13,15.664,-92.295,16.256	10	7
 r5999598	La Grandeza	4	Chiapas, México	-92.251,15.46,-92.186,15.559	8	0
 r5999599	La Independencia	4	Chiapas, México	-92.051,16.122,-91.501,16.306	9	0
-r5999600	La Libertad	9	Chiapas, México	-91.872,17.469,-91.634,17.732	9	0
+r5999600	La Libertad	9	Chiapas, México	-91.872,17.469,-91.634,17.732	9	6
 r5999601	La Magdalena Tlaltelulco	4	Tlaxcala, México	-98.215,19.258,-98.161,19.302	10	0
 r5999602	La Pe	10	Oaxaca, México	-96.825,16.583,-96.757,16.662	9	0
 r5999603	La Reforma	4	Oaxaca, México	-97.941,16.565,-97.797,16.755	9	0
 r5999604	La Trinidad Vista Hermosa	4	Oaxaca, México	-97.521,17.756,-97.478,17.799	8	0
-r5999605	La Trinitaria	9	Chiapas, México	-92.207,15.752,-91.382,16.207	9	0
+r5999605	La Trinitaria	9	Chiapas, México	-92.207,15.752,-91.382,16.207	9	7
 r5999606	Larráinzar	4	Chiapas, México	-92.851,16.858,-92.692,16.999	9	0
-r5999607	Las Margaritas	9	Chiapas, México	-92.183,16.074,-91.296,16.674	9	0
+r5999607	Las Margaritas	9	Chiapas, México	-92.183,16.074,-91.296,16.674	9	8
 r5999608	Las Rosas	4	Chiapas, México	-92.455,16.275,-92.275,16.463	9	0
 r5999610	Lázaro Cárdenas	4	Tlaxcala, México	-98.028,19.5,-97.948,19.572	9	0
 r6002324	Las Peñas	10	Córdoba, Argentina	-64.007,-30.57,-63.983,-30.542	9	6
@@ -7741,8 +7741,8 @@ r6037718	Las Vigas de Ramírez	4	Veracruz, México	-97.169,19.547,-97.021,19.688
 r6044177	Laguna	11	New South Wales, Australia	150.953,-33.13,151.181,-32.953	10	0
 r60463	La Motte-Fanjas	10	Auvergne-Rhône-Alpes, France	5.254,45.032,5.287,45.058	10	4
 r6051659	La Masica	9	Atlántida, Honduras	-87.231,15.419,-87.039,15.791	10	0
-r6054029	La Ceiba	8	Atlántida, Honduras	-86.892,15.542,-86.598,15.801	14	0
-r6055155	La Lima	9	Cortés, Honduras	-87.965,15.411,-87.798,15.597	11	0
+r6054029	La Ceiba	8	Atlántida, Honduras	-86.892,15.542,-86.598,15.801	14	10
+r6055155	La Lima	9	Cortés, Honduras	-87.965,15.411,-87.798,15.597	11	9
 r6056428	Laffing Waters	6	New South Wales, Australia	149.591,-33.396,149.649,-33.339	0	0
 r6058017	Larras Lee	11	New South Wales, Australia	148.8,-33.019,148.942,-32.898	0	0
 r6059106	Lake Burrendong	11	New South Wales, Australia	149.083,-32.738,149.265,-32.592	0	0
@@ -7821,7 +7821,7 @@ r62383	Landkreis Kronach	4	Bayern, Deutschland	11.168,50.159,11.611,50.523	12	0
 r62387	Landkreis Merzig-Wadern	4	Saarland, Deutschland	6.358,49.372,6.963,49.613	12	0
 r62388	Landkreis Rastatt	4	Baden-Württemberg, Deutschland	7.959,48.586,8.485,48.981	13	0
 r62389	Landkreis Donau-Ries	4	Bayern, Deutschland	10.402,48.584,11.042,49.036	13	0
-r62391	Landau in der Pfalz	9	Rheinland-Pfalz, Deutschland	7.865,49.155,8.181,49.316	15	0
+r62391	Landau in der Pfalz	9	Rheinland-Pfalz, Deutschland	7.865,49.155,8.181,49.316	15	9
 r62393	Landkreis Karlsruhe	4	Baden-Württemberg, Deutschland	8.259,48.812,8.895,49.29	13	11
 r62397	Landkreis Wittmund	4	Niedersachsen, Deutschland	7.408,53.362,7.975,53.782	13	0
 r62398	Landkreis Unterallgäu	4	Bayern, Deutschland	10.077,47.82,10.708,48.23	13	0
@@ -7904,7 +7904,7 @@ r62617	Landkreis Rotenburg (Wümme)	4	Niedersachsen, Deutschland	8.896,52.917,9.
 r62618	Landkreis Schmalkalden-Meiningen	4	Thüringen, Deutschland	10.037,50.393,10.755,50.851	13	0
 r62620	Landkreis Neumarkt in der Oberpfalz	4	Bayern, Deutschland	11.186,48.951,11.943,49.433	13	0
 r62621	Landkreis Nordhausen	4	Thüringen, Deutschland	10.471,51.365,10.98,51.649	12	0
-r6262236	La Cuesta	10	Puntarenas, Costa Rica	-82.911,8.438,-82.832,8.508	9	0
+r6262236	La Cuesta	10	Puntarenas, Costa Rica	-82.911,8.438,-82.832,8.508	9	7
 r62623	Landkreis Ahrweiler	4	Rheinland-Pfalz, Deutschland	6.743,50.307,7.344,50.65	13	0
 r6262397	Laurel	10	Puntarenas, Costa Rica	-83.057,8.342,-82.874,8.547	8	0
 r62627	Landkreis Bamberg	4	Bayern, Deutschland	10.44,49.721,11.253,50.095	13	0
@@ -8206,10 +8206,10 @@ r7144801	Landin	11	Brandenburg, Deutschland	12.502,52.648,12.563,52.694	8	0
 r7147688	Lamesley	10	England, United Kingdom	-1.678,54.879,-1.56,54.936	10	0
 r7151619	La Ciénaga	4	Barahona, República Dominicana	-71.204,18.03,-71.06,18.161	9	0
 r7151622	Las Salinas	4	Barahona, República Dominicana	-71.429,18.167,-71.271,18.308	11	0
-r7153737	La Descubierta	9	Independencia, República Dominicana	-71.822,18.491,-71.682,18.69	10	0
-r7162901	Las Charcas	9	Azua, República Dominicana	-70.635,18.273,-70.469,18.498	9	0
+r7153737	La Descubierta	9	Independencia, República Dominicana	-71.822,18.491,-71.682,18.69	10	8
+r7162901	Las Charcas	9	Azua, República Dominicana	-70.635,18.273,-70.469,18.498	9	8
 r7187263	Lalinac	10	Централна Србија, Србија	21.734,43.325,21.807,43.36	10	6
-r7187306	Las Matas de Santa Cruz	9	Monte Cristi, República Dominicana	-71.527,19.562,-71.437,19.689	11	0
+r7187306	Las Matas de Santa Cruz	9	Monte Cristi, República Dominicana	-71.527,19.562,-71.437,19.689	11	9
 r7187336	Las Terrenas	9	Samaná, República Dominicana	-69.657,19.24,-69.463,19.327	13	0
 r71880	Lachau	10	Auvergne-Rhône-Alpes, France	5.611,44.189,5.687,44.247	10	4
 r7189416	La Goussa	10	ولاية باجة, تونس	9.006,36.724,9.088,36.783	0	0
@@ -8274,7 +8274,7 @@ r7386390	Las Guáranas	9	Duarte, República Dominicana	-70.287,19.142,-70.169,19
 r73865	La Bastide-des-Jourdans	10	Provence-Alpes-Côte d'Azur, France	5.594,43.765,5.695,43.826	11	6
 r73868	La Motte-d'Aigues	10	Provence-Alpes-Côte d'Azur, France	5.504,43.743,5.543,43.82	11	6
 r7389067	Lajes do Pico Municipality	4	Açores, Portugal	-28.4,38.382,-28.028,38.478	12	7
-r7391022	Laguna Salada	9	Valverde, República Dominicana	-71.168,19.581,-71.028,19.758	10	0
+r7391022	Laguna Salada	9	Valverde, República Dominicana	-71.168,19.581,-71.028,19.758	10	8
 r7394183	Lajes do Pico	9	Açores, Portugal	-28.326,38.382,-28.213,38.467	9	6
 r73943	Largny-sur-Automne	10	Hauts-de-France, France	3.026,49.239,3.086,49.287	10	4
 r73945	Lajoux	10	Bourgogne-Franche-Comté, France	5.953,46.351,6.06,46.435	11	4
@@ -8715,7 +8715,7 @@ r8922271	Langsa Barat	5	Aceh, Indonesia	97.956,4.47,98.065,4.563	8	0
 r8922272	Langsa Baro	5	Aceh, Indonesia	97.907,4.447,97.971,4.531	8	0
 r8922273	Langsa Kota	5	Aceh, Indonesia	97.954,4.458,97.998,4.485	8	0
 r8922274	Langsa Lama	5	Aceh, Indonesia	97.898,4.407,98.007,4.473	7	0
-r8922311	Langsa	8	Aceh, Indonesia	97.898,4.407,98.084,4.563	12	0
+r8922311	Langsa	8	Aceh, Indonesia	97.898,4.407,98.084,4.563	12	10
 r8927926	La Tour-en-Maurienne	10	Auvergne-Rhône-Alpes, France	6.299,45.271,6.428,45.352	10	6
 r8932286	Labuhan Haji Barat	5	Aceh, Indonesia	96.942,3.559,97.152,3.736	8	0
 r8932287	Labuhan Haji	5	Aceh, Indonesia	96.979,3.525,97.154,3.74	9	0
@@ -8903,7 +8903,7 @@ r9363053	La Pava	6	Coclé, Panamá	-80.647,8.4,-80.562,8.532	8	0
 r936639	Landaville	10	Grand Est, France	5.71,48.265,5.784,48.303	11	4
 r936838	La Boissière-École	10	Île-de-France, France	1.606,48.668,1.726,48.715	11	5
 r936938	La Hauteville	10	Île-de-France, France	1.602,48.695,1.65,48.715	10	4
-r9370777	La Falda	9	Córdoba, Argentina	-64.652,-31.146,-64.461,-31.08	12	0
+r9370777	La Falda	9	Córdoba, Argentina	-64.652,-31.146,-64.461,-31.08	12	8
 r9370974	Lasti	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.908,47.476,88.311,48.175	7	7
 r937357	La Bâtie-Neuve	10	Provence-Alpes-Côte d'Azur, France	6.159,44.56,6.271,44.603	11	6
 r937365	La Beaume	10	Provence-Alpes-Côte d'Azur, France	5.597,44.519,5.706,44.576	11	4
@@ -9092,31 +9092,31 @@ r9942546	La Tour	11	Auvergne-Rhône-Alpes, France	6.233,45.22,6.237,45.221	0	0
 r9950248	Langst-Kierst	10	Nordrhein-Westfalen, Deutschland	6.691,51.29,6.732,51.31	9	6
 r9950252	Lank-Latum	6	Nordrhein-Westfalen, Deutschland	6.652,51.289,6.697,51.323	13	0
 r9972713	Laaske	11	Brandenburg, Deutschland	12.032,53.177,12.091,53.216	8	0
-r2031946	Langley	8	British Columbia, Canada	-122.68,49.082,-122.638,49.115	14	0
-r3355071	Latrobe	4	Victoria, Australia	146.21,-38.537,146.712,-37.971	11	0
-r4166852	Lacombe	8	Alberta, Canada	-113.782,52.449,-113.687,52.503	13	0
-r9405502	Lamoureux	11	Alberta, Canada	-113.231,53.711,-113.218,53.719	0	0
-r19343091	Lakeland Ridges	4	New Brunswick / Nouveau-Brunswick, Canada	-67.818,45.599,-67.292,46.116	10	0
-r14489807	Lakeshore	4	Manitoba, Canada	-99.872,50.86,-99.43,51.537	8	0
-r21237641	Larkspur	4	Alberta, Canada	-113.774,54.433,-113.761,54.442	0	0
-r6282043	Lakeview	4	Alberta, Canada	-114.465,53.556,-114.452,53.563	8	0
-r11619944	Lamartine	11	Wisconsin, United States	-88.645,43.72,-88.523,43.808	9	0
-r11980863	Lamont	11	Wisconsin, United States	-90.074,42.668,-89.956,42.726	8	4
-r12025830	La Grange	6	Wisconsin, United States	-90.553,43.986,-90.434,44.074	8	0
-r12030311	La Prairie	6	Wisconsin, United States	-89.012,42.582,-88.894,42.672	8	0
-r12033740	Lafayette	10	Wisconsin, United States	-88.544,42.669,-88.423,42.757	9	0
-r15741892	La Pointe	10	Wisconsin, United States	-90.792,46.752,-90.393,47.081	6	4
-r3578957	Lanark	6	Wisconsin, United States	-89.346,44.331,-89.224,44.418	8	0
-r3640872	Larrabee	6	Wisconsin, United States	-88.86,44.59,-88.736,44.68	8	0
-r3666823	Langlade	6	Wisconsin, United States	-88.928,45.204,-88.802,45.379	9	5
+r2031946	Langley	8	British Columbia, Canada	-122.68,49.082,-122.638,49.115	14	8
+r4166852	Lacombe	8	Alberta, Canada	-113.782,52.449,-113.687,52.503	13	8
 r4659414	Land O' Lakes	10	Wisconsin, United States	-89.555,46.112,-89.18,46.228	11	0
+r8350742	Lac du Flambeau	10	Wisconsin, United States	-90.045,45.897,-89.756,46.07	11	7
+r3355071	Latrobe	4	Victoria, Australia	146.21,-38.537,146.712,-37.971	11	0
 r4860567	Lakewood	10	Wisconsin, United States	-88.555,45.288,-88.306,45.378	10	0
-r5634460	Lakeside	6	Wisconsin, United States	-91.932,46.619,-91.742,46.711	9	0
-r8350742	Lac du Flambeau	10	Wisconsin, United States	-90.045,45.897,-89.756,46.07	11	0
-r8364259	Lake	6	Wisconsin, United States	-87.964,45.118,-87.819,45.279	8	0
-r8366575	Lawrence	6	Wisconsin, United States	-88.192,44.357,-88.087,44.47	9	0
+r19343091	Lakeland Ridges	4	New Brunswick / Nouveau-Brunswick, Canada	-67.818,45.599,-67.292,46.116	10	0
+r11619944	Lamartine	11	Wisconsin, United States	-88.645,43.72,-88.523,43.808	9	0
+r12033440	La Grange	11	Wisconsin, United States	-88.662,42.756,-88.542,42.843	9	6
+r12033740	Lafayette	10	Wisconsin, United States	-88.544,42.669,-88.423,42.757	9	0
 r9162355	Lake Tomahawk	10	Wisconsin, United States	-89.673,45.703,-89.535,45.818	9	6
-r9194729	La Follette	6	Wisconsin, United States	-92.283,45.725,-92.154,45.816	8	0
+r3666823	Langlade	6	Wisconsin, United States	-88.928,45.204,-88.802,45.379	9	5
+r5634460	Lakeside	6	Wisconsin, United States	-91.932,46.619,-91.742,46.711	9	0
+r8366575	Lawrence	6	Wisconsin, United States	-88.192,44.357,-88.087,44.47	9	0
 r9201883	Laketown	6	Wisconsin, United States	-92.652,45.556,-92.528,45.643	9	0
 r9201907	Lakeland	6	Wisconsin, United States	-92.031,45.553,-91.909,45.64	9	0
 r9209764	Lake Holcombe	6	Wisconsin, United States	-91.165,45.192,-91.049,45.292	9	0
+r11980863	Lamont	11	Wisconsin, United States	-90.074,42.668,-89.956,42.726	8	4
+r12030311	La Prairie	6	Wisconsin, United States	-89.012,42.582,-88.894,42.672	8	0
+r3578957	Lanark	6	Wisconsin, United States	-89.346,44.331,-89.224,44.418	8	0
+r3640872	Larrabee	6	Wisconsin, United States	-88.86,44.59,-88.736,44.68	8	0
+r8364259	Lake	6	Wisconsin, United States	-87.964,45.118,-87.819,45.279	8	0
+r9194729	La Follette	6	Wisconsin, United States	-92.283,45.725,-92.154,45.816	8	0
+r14489807	Lakeshore	4	Manitoba, Canada	-99.872,50.86,-99.43,51.537	8	0
+r6282043	Lakeview	4	Alberta, Canada	-114.465,53.556,-114.452,53.563	8	0
+r15741892	La Pointe	10	Wisconsin, United States	-90.792,46.752,-90.393,47.081	6	4
+r9405502	Lamoureux	11	Alberta, Canada	-113.231,53.711,-113.218,53.719	0	0
+r21237641	Larkspur	4	Alberta, Canada	-113.774,54.433,-113.761,54.442	0	0

@@ -581,7 +581,7 @@ r10054608	Hamilton	6	Michigan, United States	-84.728,43.988,-84.606,44.076	8	0
 r10054612	Hatton	10	Michigan, United States	-84.849,43.901,-84.727,43.988	9	5
 r10054617	Hayes	6	Michigan, United States	-84.849,43.987,-84.727,44.075	9	0
 r10064337	Hanover	6	Michigan, United States	-85.699,44.424,-85.575,44.513	8	0
-r10064344	Haring	11	Michigan, United States	-85.46,44.252,-85.336,44.339	9	0
+r10064344	Haring	11	Michigan, United States	-85.46,44.252,-85.336,44.339	9	7
 r10067613	Hay	6	Michigan, United States	-84.366,43.913,-84.287,43.998	9	0
 r10069123	Hakamaii	10	Polynésie Française, France	-140.136,-9.484,-140.043,-9.372	7	0
 r10069124	Hakahau	9	Polynésie Française, France	-140.117,-9.468,-140.01,-9.334	9	0
@@ -663,7 +663,7 @@ r104784	Hamilton County	4	Ohio, United States	-84.82,39.022,-84.256,39.312	14	11
 r10482528	Halgait Ranch	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.223,45.706,119.851,46.336	0	0
 r10482539	Hatabq Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	115.869,45.317,116.764,46.133	8	0
 r10490866	Hangcheng Sub-District	6	广东省, 中国	113.796,22.544,113.887,22.696	8	0
-r10494273	Hațeg	9	Hunedoara, România	22.827,45.586,22.992,45.678	13	0
+r10494273	Hațeg	9	Hunedoara, România	22.827,45.586,22.992,45.678	13	8
 r10505981	Habirag Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	115.563,42.241,115.861,42.459	7	0
 r10507018	Harhad Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.9,43.884,119.172,44.108	5	0
 r10515002	Hărman	4	Brașov, România	25.65,45.661,25.754,45.774	11	0
@@ -708,7 +708,7 @@ r10686338	Handaqi	9	黑龙江省, 中国	125.819,49.856,127.061,50.714	7	8
 r10688623	Haijiang	9	黑龙江省, 中国	125.223,49.178,125.63,49.424	7	9
 r10688817	Häsen	10	Brandenburg, Deutschland	13.188,52.905,13.245,52.955	8	0
 r10694309	Haixing	9	黑龙江省, 中国	126.838,47.75,127.047,47.876	7	8
-r10697996	Hârșova	9	Constanța, România	27.871,44.632,28.088,44.781	12	0
+r10697996	Hârșova	9	Constanța, România	27.871,44.632,28.088,44.781	12	8
 r10701001	Halahai	9	黑龙江省, 中国	123.271,47.338,123.621,47.599	7	8
 r1070326	Harper County	4	Kansas, United States	-98.35,36.998,-97.802,37.386	11	0
 r1070357	Hamilton	4	Kansas, United States	-102.045,37.736,-101.527,38.263	11	0
@@ -793,11 +793,11 @@ r11059976	Haditha Central Subdistrict	8	محافظة الأنبار, العرا�
 r110690	Hamilton	9	Alabama, United States	-88.066,34.041,-87.888,34.189	12	7
 r110693	Hackleburg	10	Alabama, United States	-87.897,34.222,-87.765,34.311	12	6
 r11069899	Haselstein	10	Hessen, Deutschland	9.826,50.657,9.883,50.709	8	0
-r11073338	Hamam al-Alil Subdistrict	9	محافظة نینوى, العراق	42.858,36.035,43.316,36.307	10	0
+r11073338	Hamam al-Alil Subdistrict	9	محافظة نینوى, العراق	42.858,36.035,43.316,36.307	10	8
 r11073343	Hamidat Subdistrict	5	محافظة نینوى, العراق	42.631,36.233,43.116,36.51	0	0
 r11073345	Hatra District	4	محافظة نینوى, العراق	41.694,34.898,43.096,36.17	10	9
 r11073346	Hatra Central Subdistrict	5	محافظة نینوى, العراق	41.694,34.898,43.096,36.023	0	0
-r11077975	Harir Subdistrict	9	پارێزگای ھەولێر, العراق	43.952,36.5,44.412,36.673	11	0
+r11077975	Harir Subdistrict	9	پارێزگای ھەولێر, العراق	43.952,36.5,44.412,36.673	11	8
 r11079213	Haji Omeran Subdistrict	9	پارێزگای ھەولێر, العراق	44.871,36.589,45.072,36.786	12	0
 r1108056	Habscheid	10	Rheinland-Pfalz, Deutschland	6.236,50.152,6.308,50.203	10	5
 r11088707	Half Moon Bay	9	California, United States	-122.478,37.424,-122.416,37.523	14	8
@@ -812,7 +812,7 @@ r11132006	Häfnerhaslach	10	Baden-Württemberg, Deutschland	8.876,49.015,8.945,4
 r1113756	Harspelt	10	Rheinland-Pfalz, Deutschland	6.138,50.121,6.207,50.151	9	3
 r11137613	Hamilton	6	Ohio, United States	-82.816,38.547,-82.696,38.591	8	0
 r1113767	Hargarten	10	Rheinland-Pfalz, Deutschland	6.395,50.093,6.428,50.108	9	3
-r11141894	Haji Abad	9	استان فارس, ایران	54.401,28.345,54.451,28.37	11	0
+r11141894	Haji Abad	9	استان فارس, ایران	54.401,28.345,54.451,28.37	11	8
 r11155967	Hannivka	10	Харківська область, Україна	36.588,48.697,36.599,48.707	7	4
 r11157575	Härmä	6	Kainuu, Suomi / Finland	28.816,64.387,29.176,64.497	0	0
 r111576	Hardy	10	Arkansas, United States	-91.51,36.292,-91.443,36.343	12	5
@@ -845,7 +845,7 @@ r11300462	Hato Julí	10	Ngäbe-Buglé, Panamá	-81.868,8.336,-81.832,8.377	7	6
 r11300489	Hato Corotú	10	Ngäbe-Buglé, Panamá	-81.999,8.313,-81.927,8.373	7	6
 r113013	Haraucourt	10	Grand Est, France	6.324,48.64,6.394,48.694	11	5
 r1130273	Hasel	10	Baden-Württemberg, Deutschland	7.869,47.642,7.917,47.689	11	6
-r1130285	Häg-Ehrsberg	10	Baden-Württemberg, Deutschland	7.887,47.706,7.975,47.764	11	0
+r1130285	Häg-Ehrsberg	10	Baden-Württemberg, Deutschland	7.887,47.706,7.975,47.764	11	5
 r11302865	Hapgang-dong	6	세종특별자치시, 대한민국	127.319,36.511,127.347,36.534	7	0
 r11302867	Haemil-dong	6	세종특별자치시, 대한민국	127.261,36.521,127.281,36.533	0	0
 r1130295	Hausen im Wiesental	10	Baden-Württemberg, Deutschland	7.816,47.667,7.847,47.703	12	6
@@ -1138,10 +1138,10 @@ r12363797	Hato-Udo	4	Ainaru, Timor-Leste	125.521,-9.223,125.702,-9.01	9	0
 r12379019	Haisyn Urban Hromada	6	Вінницька область, Україна	29.075,48.561,29.631,48.946	9	0
 r12379685	Hatuwagadhi	6	कोशी प्रदेश, नेपाल	87.058,26.915,87.198,27.075	0	0
 r12380139	Harinagara	6	कोशी प्रदेश, नेपाल	87.08,26.437,87.154,26.549	0	0
-r1238925	Han	9	Eskişehir, Türkiye	30.688,39.035,30.926,39.319	11	0
+r1238925	Han	9	Eskişehir, Türkiye	30.688,39.035,30.926,39.319	11	6
 r1240407	Häusern	10	Baden-Württemberg, Deutschland	8.148,47.745,8.193,47.783	11	6
 r12404389	Hafar Al Batin Governorate	4	المنطقة الشرقية, السعودية	44.646,27.006,47.725,29.159	12	11
-r1240899	Hassa	9	Hatay, Türkiye	36.347,36.582,36.672,36.888	12	0
+r1240899	Hassa	9	Hatay, Türkiye	36.347,36.582,36.672,36.888	12	9
 r12413060	Hail	4	منطقة حائل, السعودية	39.114,26.735,42.297,28.923	14	11
 r12420160	Haqil	9	منطقة تبوك, السعودية	34.804,28.717,35.978,29.357	13	8
 r12423445	Harwood	6	North Dakota, United States	-96.943,46.977,-96.812,47.064	7	0
@@ -1167,14 +1167,14 @@ r1246589	Haschbach am Remigiusberg	10	Rheinland-Pfalz, Deutschland	7.408,49.515,
 r1246785	Hausweiler	11	Rheinland-Pfalz, Deutschland	7.546,49.64,7.574,49.653	9	3
 r1247306	Hamont-Achel	10	Vlaanderen, België / Belgique / Belgien	5.438,51.21,5.56,51.3	12	0
 r1248272	Hajmel	10	Qarku i Shkodrës, Shqipëria	19.562,41.91,19.681,41.978	0	0
-r1248432	Hasanbeyli	9	Osmaniye, Türkiye	36.432,36.993,36.653,37.175	11	0
+r1248432	Hasanbeyli	9	Osmaniye, Türkiye	36.432,36.993,36.653,37.175	11	7
 r124857	Hammond	10	Illinois, United States	-88.599,39.792,-88.585,39.807	10	5
 r1248688	Hamm am Rhein	10	Rheinland-Pfalz, Deutschland	8.407,49.726,8.48,49.769	11	6
 r1248783	Hangen-Weisheim	10	Rheinland-Pfalz, Deutschland	8.171,49.701,8.21,49.733	10	5
 r12494181	Hausen am Bach	10	Baden-Württemberg, Deutschland	10.096,49.276,10.145,49.328	2	0
 r125037	Haget	10	Occitanie, France	0.132,43.399,0.19,43.434	10	5
-r1250949	Halkapınar	9	Konya, Türkiye	34.131,37.25,34.462,37.526	11	0
-r1250950	Hadim	9	Konya, Türkiye	32.179,36.733,32.815,37.113	11	0
+r1250949	Halkapınar	9	Konya, Türkiye	34.131,37.25,34.462,37.526	11	7
+r1250950	Hadim	9	Konya, Türkiye	32.179,36.733,32.815,37.113	11	8
 r1252352	Hatzenbühl	10	Rheinland-Pfalz, Deutschland	8.21,49.104,8.273,49.128	11	6
 r1252463	Hainfeld	10	Rheinland-Pfalz, Deutschland	7.95,49.25,8.109,49.309	11	5
 r12529959	Hancun Town	9	河北省, 中国	114.793,37.764,114.904,37.874	8	0
@@ -1334,7 +1334,7 @@ r130758	Hardin	10	Kentucky, United States	-88.317,36.757,-88.293,36.771	10	5
 r1307649	Haselbachtal	6	Sachsen, Deutschland	13.931,51.198,14.098,51.267	11	7
 r130794	Hanson	10	Kentucky, United States	-87.504,37.405,-87.456,37.436	10	5
 r13079619	Hannaouiye	10	محافظة الجنوب, لبنان	35.253,33.21,35.289,33.231	0	0
-r13093314	Halls Crossroads	9	Tennessee, United States	-83.977,36.047,-83.899,36.116	10	0
+r13093314	Halls Crossroads	9	Tennessee, United States	-83.977,36.047,-83.899,36.116	10	8
 r1311141	Hähnichen	10	Sachsen, Deutschland	14.804,51.307,14.918,51.408	10	6
 r13137634	Hârtiești	4	Argeș, România	25.057,45.076,25.18,45.166	0	0
 r13144656	Hârsești	4	Argeș, România	24.727,44.49,24.873,44.549	0	0
@@ -1388,7 +1388,7 @@ r13406408	Haebisa	6	དབང་འདུས་ཕོ་བྲང་རྫོང
 r13406412	Haetshokha	6	དབང་འདུས་ཕོ་བྲང་རྫོང་ཁག་, འབྲུག་ཡུལ།	89.707,27.354,89.878,27.418	0	0
 r1342039	Hayange	9	Grand Est, France	6.034,49.31,6.095,49.358	13	8
 r134493	Hancock	9	Michigan, United States	-88.626,47.122,-88.572,47.156	13	7
-r134518	Harrison	9	Michigan, United States	-82.865,42.541,-82.758,42.631	12	0
+r134518	Harrison	9	Michigan, United States	-82.865,42.541,-82.758,42.631	12	8
 r134520	Harper Woods	9	Michigan, United States	-82.952,42.421,-82.911,42.451	12	8
 r134543	Hazel Park	9	Michigan, United States	-83.114,42.447,-83.083,42.476	12	8
 r134589	Hamtramck	9	Michigan, United States	-83.076,42.38,-83.041,42.409	16	8
@@ -1488,7 +1488,7 @@ r1379572	Halsteren	10	Noord-Brabant, Nederland	4.22,51.509,4.312,51.544	11	8
 r1379621	Hallgarten	10	Hessen, Deutschland	7.912,50.02,8.046,50.113	10	0
 r13799038	Haishan	9	广东省, 中国	116.905,23.491,117.022,23.61	9	0
 r1380247	Haaksbergen	9	Overijssel, Nederland	6.624,52.118,6.89,52.206	13	8
-r1381572	Hakkari Merkez	8	Hakkâri, Türkiye	43.307,37.349,44.09,37.811	14	0
+r1381572	Hakkari Merkez	8	Hakkâri, Türkiye	43.307,37.349,44.09,37.811	14	10
 r13817253	Hammondville	11	Alabama, United States	-85.667,34.536,-85.618,34.599	10	5
 r1383422	Harprich	10	Grand Est, France	6.625,48.947,6.68,48.992	11	4
 r1383504	Hambach	10	Hessen, Deutschland	8.165,50.184,8.189,50.204	8	5
@@ -1535,7 +1535,7 @@ r14089501	Haiyang	9	安徽省, 中国	118.089,29.636,118.207,29.875	8	0
 r140967	Hardin	10	Missouri, United States	-93.843,39.261,-93.823,39.274	10	5
 r141022	Harris	11	Missouri, United States	-93.354,40.303,-93.347,40.31	10	3
 r1410721	Haslington	10	England, United Kingdom	-2.421,53.085,-2.34,53.127	10	0
-r1410800	Hammer a.d. Uecker	10	Mecklenburg-Vorpommern, Deutschland	13.939,53.56,14.039,53.615	10	0
+r1410800	Hammer a.d. Uecker	10	Mecklenburg-Vorpommern, Deutschland	13.939,53.56,14.039,53.615	10	5
 r141086	Hamilton	10	Missouri, United States	-94.017,39.728,-93.988,39.755	12	6
 r14113018	Hanguan	9	河南省, 中国	112.081,34.696,112.223,34.781	7	0
 r14117534	Hancheng	9	河南省, 中国	111.855,34.462,111.984,34.572	7	0
@@ -1712,7 +1712,7 @@ r15463543	Harrison	6	South Dakota, United States	-98.221,44.719,-98.099,44.806	6
 r1551169	Hazeleigh	11	England, United Kingdom	0.622,51.696,0.686,51.715	8	4
 r15541698	Hankaranta	6	Kainuu, Suomi / Finland	29.524,64.129,29.552,64.135	0	0
 r15543648	Haiove	10	Київська область, Україна	31.043,50.655,31.067,50.67	8	4
-r1556724	Haluzice	10	Trenčiansky kraj, Slovensko	17.848,48.814,17.877,48.86	10	0
+r1556724	Haluzice	10	Trenčiansky kraj, Slovensko	17.848,48.814,17.877,48.86	10	3
 r1558543	Hakupu	10	Niuē, New Zealand	-169.879,-19.155,-169.802,-19.057	10	0
 r15599660	Haibin	6	广东省, 中国	114.058,22.521,114.063,22.532	0	0
 r1560395	Harris County	4	Texas, United States	-95.961,29.497,-94.908,30.171	15	13
@@ -1842,7 +1842,7 @@ r1649194	Harz (Landkreis Göttingen)	6	Niedersachsen, Deutschland	10.227,51.579,
 r16492494	Hausen	10	Hessen, Deutschland	9.803,51.192,9.857,51.235	8	0
 r16494307	Haasow - Hažow	10	Brandenburg, Deutschland	14.392,51.73,14.449,51.754	8	0
 r16510488	Hangu Tehsil	6	خیبر پختونخوا, پاکستان	70.74,33.353,71.237,33.608	7	0
-r1651533	Hanak	9	Ardahan, Türkiye	42.54,41.15,43.096,41.387	11	0
+r1651533	Hanak	9	Ardahan, Türkiye	42.54,41.15,43.096,41.387	11	7
 r16528542	Hamilton	6	Pennsylvania, United States	-77.088,41.639,-77.01,41.698	8	0
 r16537791	Harveng	10	Wallonie, België / Belgique / Belgien	3.965,50.378,4.009,50.41	9	0
 r16537792	Harmignies	10	Wallonie, België / Belgique / Belgien	3.985,50.391,4.051,50.427	9	0
@@ -1865,29 +1865,29 @@ r16788137	Harasymivka	10	Луганська область, Україна	39.69
 r16800018	Hayland	6	Minnesota, United States	-93.643,45.821,-93.517,45.909	8	0
 r16801338	Hay Brook	6	Minnesota, United States	-93.432,46.068,-93.306,46.159	8	0
 r16803933	Hausen	11	Hessen, Deutschland	9.555,50.99,9.584,51.001	7	0
-r1682132	Hagenbuch	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.847,47.501,8.898,47.529	10	0
-r1682133	Hausen am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.501,47.217,8.58,47.274	11	0
-r1682467	Habkern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.828,46.711,7.954,46.796	11	0
-r1682468	Hagneck	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.175,47.042,7.204,47.063	10	0
-r1682469	Hasle bei Burgdorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.591,46.977,7.689,47.03	11	0
+r1682132	Hagenbuch	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.847,47.501,8.898,47.529	10	6
+r1682133	Hausen am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.501,47.217,8.58,47.274	11	7
+r1682467	Habkern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.828,46.711,7.954,46.796	11	5
+r1682468	Hagneck	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.175,47.042,7.204,47.063	10	5
+r1682469	Hasle bei Burgdorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.591,46.977,7.689,47.03	11	7
 r1682470	Hasliberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.143,46.714,8.325,46.77	12	0
-r1682486	Häutligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.588,46.844,7.621,46.868	10	0
-r1682850	Hasle (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.017,46.896,8.135,46.999	11	0
+r1682486	Häutligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.588,46.844,7.621,46.868	10	4
+r1682850	Hasle (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.017,46.896,8.135,46.999	11	6
 r1683334	Haut-Intyamon	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.978,46.438,7.11,46.546	11	6
 r1683335	Haut-Vully	6	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.04,46.925,7.105,46.98	10	0
-r1683336	Hauterive	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.059,46.743,7.133,46.787	11	0
-r1683337	Hauteville	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.094,46.653,7.176,46.687	10	0
-r1683517	Hauenstein-Ifenthal	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.834,47.359,7.88,47.384	10	0
-r1683528	Hägendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.794,47.324,7.857,47.367	11	0
-r1683529	Härkingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.801,47.286,7.841,47.322	11	0
-r1683654	Hallau	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.405,47.68,8.48,47.723	12	0
-r1683658	Häfelfingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.85,47.401,7.889,47.427	10	0
-r1683897	Häggenschwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.308,47.475,9.374,47.512	11	0
+r1683336	Hauterive	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.059,46.743,7.133,46.787	11	6
+r1683337	Hauteville	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.094,46.653,7.176,46.687	10	5
+r1683517	Hauenstein-Ifenthal	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.834,47.359,7.88,47.384	10	4
+r1683528	Hägendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.794,47.324,7.857,47.367	11	7
+r1683529	Härkingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.801,47.286,7.841,47.322	11	6
+r1683654	Hallau	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.405,47.68,8.48,47.723	12	6
+r1683658	Häfelfingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.85,47.401,7.889,47.427	10	4
+r1683897	Häggenschwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.308,47.475,9.374,47.512	11	6
 r16841880	Hargalan	10	استان آذربایجان شرقی, ایران	46.214,37.636,46.228,37.645	9	7
-r1684320	Habsburg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.171,47.452,8.201,47.471	13	0
-r1684321	Hallwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.164,47.316,8.189,47.337	10	0
-r1684323	Hausen (AG)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.192,47.452,8.224,47.473	10	0
-r1684333	Hägglingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.233,47.373,8.281,47.406	11	0
+r1684320	Habsburg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.171,47.452,8.201,47.471	13	5
+r1684321	Hallwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.164,47.316,8.189,47.337	10	6
+r1684323	Hausen (AG)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.192,47.452,8.224,47.473	10	7
+r1684333	Hägglingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.233,47.373,8.281,47.406	11	6
 r1684526	Hauptwil-Gottshaus	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.239,47.474,9.321,47.506	10	0
 r16848380	Haikou	9	安徽省, 中国	116.825,30.423,117.013,30.518	7	0
 r168558	Halver	9	Nordrhein-Westfalen, Deutschland	7.417,51.125,7.581,51.24	13	8
@@ -1931,7 +1931,7 @@ r170626	Harrington Park	10	New Jersey, United States	-73.998,40.974,-73.963,41.0
 r170627	Hasbrouck Heights	9	New Jersey, United States	-74.09,40.847,-74.059,40.876	12	8
 r170676	Haddon Heights	10	New Jersey, United States	-75.085,39.869,-75.046,39.89	11	7
 r170692	Haddonfield	9	New Jersey, United States	-75.051,39.872,-75.016,39.917	14	8
-r1707103	Hatné	10	Trenčiansky kraj, Slovensko	18.357,49.172,18.4,49.221	9	0
+r1707103	Hatné	10	Trenčiansky kraj, Slovensko	18.357,49.172,18.4,49.221	9	5
 r170712	Harrison	9	New Jersey, United States	-74.166,40.734,-74.137,40.754	14	8
 r170722	Haledon	10	New Jersey, United States	-74.203,40.923,-74.175,40.947	11	7
 r170724	Hawthorne	9	New Jersey, United States	-74.172,40.934,-74.141,40.984	12	8
@@ -1975,7 +1975,7 @@ r1739818	Hand County	4	South Dakota, United States	-99.312,44.195,-98.701,44.897
 r1739819	Hanson County	4	South Dakota, United States	-97.968,43.499,-97.606,43.851	11	0
 r1739820	Harding County	4	South Dakota, United States	-104.046,45.212,-102.942,45.945	12	0
 r17404116	Haapasaari	11	Satakunta, Suomi / Finland	21.435,61.164,21.543,61.191	0	0
-r1742198	Hafik	9	Sivas, Türkiye	37.073,39.532,37.675,40.246	12	0
+r1742198	Hafik	9	Sivas, Türkiye	37.073,39.532,37.675,40.246	12	8
 r1742735	Hannington	10	England, United Kingdom	-0.825,52.314,-0.786,52.345	9	0
 r1742736	Harlestone	10	England, United Kingdom	-1.015,52.256,-0.928,52.289	9	0
 r1742737	Haselbech	10	England, United Kingdom	-0.977,52.375,-0.925,52.404	9	0
@@ -1985,8 +1985,8 @@ r1745232	Harbonnières	10	Hauts-de-France, France	2.645,49.82,2.697,49.878	11	6
 r17470258	Hamiri	10	استان هرمزگان, ایران	56.2,26.948,56.206,26.952	8	0
 r17471432	Hadath El Jebbeh	6	محافظة الشمال, لبنان	35.908,34.215,35.958,34.262	0	0
 r174742	Hakkâri	3	Türkiye	43.306,36.963,44.815,37.811	14	0
-r1747580	Halfeti	9	Şanlıurfa, Türkiye	37.835,37.15,38.225,37.444	14	0
-r1747581	Harran	9	Şanlıurfa, Türkiye	38.913,36.727,39.561,36.96	16	0
+r1747580	Halfeti	9	Şanlıurfa, Türkiye	37.835,37.15,38.225,37.444	14	9
+r1747581	Harran	9	Şanlıurfa, Türkiye	38.913,36.727,39.561,36.96	16	9
 r1747584	Haliliye	9	Şanlıurfa, Türkiye	38.737,36.979,39.499,37.48	11	11
 r174892	Hastings-on-Hudson	9	New York, United States	-73.89,40.976,-73.857,41.004	13	7
 r17491106	Hasbaya El Metn	6	محافظة جبل لبنان, لبنان	35.713,33.869,35.728,33.882	0	0
@@ -2016,7 +2016,7 @@ r17688994	Hansenzhai	6	陕西省, 中国	108.991,34.236,109.026,34.262	0	0
 r1769181	Hasuda	8	埼玉県, 日本	139.588,35.962,139.696,36.037	13	9
 r1769197	Hatoyama	9	埼玉県, 日本	139.287,35.962,139.379,36.01	12	8
 r17692608	Hancock	6	South Dakota, United States	-98.163,42.822,-97.991,42.909	0	0
-r1771120	Hayrabolu	9	Tekirdağ, Türkiye	26.86,40.974,27.366,41.364	12	0
+r1771120	Hayrabolu	9	Tekirdağ, Türkiye	26.86,40.974,27.366,41.364	12	9
 r17720993	Harnrode	10	Hessen, Deutschland	9.956,50.849,9.986,50.865	7	0
 r17730527	Hachtel	10	Baden-Württemberg, Deutschland	9.756,49.393,9.801,49.429	8	4
 r1773704	Hacıbektaş İlçe Merkezi	9	Nevşehir, Türkiye	34.515,38.89,34.653,39.033	0	7
@@ -2047,7 +2047,7 @@ r179548	Hallines	10	Hauts-de-France, France	2.19,50.681,2.231,50.722	11	6
 r17960929	Hassan Jalad	10	محافظة نینوى, العراق	43.003,36.527,43.009,36.533	0	0
 r17969589	Habun	10	Луганська область, Україна	39.676,48.444,39.695,48.455	7	3
 r179697	Harrellsville	11	North Carolina, United States	-76.798,36.297,-76.786,36.306	10	4
-r1797158	Hacılar	9	Kayseri, Türkiye	35.301,38.532,35.484,38.727	11	0
+r1797158	Hacılar	9	Kayseri, Türkiye	35.301,38.532,35.484,38.727	11	8
 r17973378	Hanjirok	10	محافظة نینوى, العراق	43.396,36.548,43.404,36.56	0	0
 r179751	Havelock	9	North Carolina, United States	-76.949,34.855,-76.853,34.953	12	8
 r1797852	Habighorst	10	Niedersachsen, Deutschland	10.172,52.687,10.254,52.722	11	5
@@ -2058,7 +2058,7 @@ r1799275	Hambühren	10	Niedersachsen, Deutschland	9.869,52.577,10.018,52.673	12	
 r1799473	Häuslingen	10	Niedersachsen, Deutschland	9.33,52.791,9.414,52.833	10	5
 r179960	Hamlet	9	North Carolina, United States	-79.738,34.866,-79.679,34.914	13	7
 r179965	Haw River	10	North Carolina, United States	-79.39,36.076,-79.333,36.114	11	6
-r1800297	Hagen	8	Nordrhein-Westfalen, Deutschland	7.376,51.265,7.599,51.419	16	0
+r1800297	Hagen	8	Nordrhein-Westfalen, Deutschland	7.376,51.265,7.599,51.419	16	10
 r1800956	Hamilton County	4	Illinois, United States	-88.707,37.907,-88.37,38.257	11	0
 r1800957	Hardin County	4	Illinois, United States	-88.416,37.402,-88.063,37.6	12	0
 r18010614	Haiove	10	Луганська область, Україна	39.129,48.537,39.145,48.548	8	4
@@ -2112,7 +2112,7 @@ r181820	Hanging Rock	10	Ohio, United States	-82.745,38.552,-82.713,38.564	10	4
 r18183806	Haurpanggung	10	Jawa Barat, Indonesia	107.899,-7.211,107.912,-7.189	7	0
 r18187207	Haruman	10	Jawa Barat, Indonesia	107.875,-7.138,107.903,-7.112	7	0
 r18187394	Harumansari	10	Jawa Barat, Indonesia	107.923,-7.078,107.942,-7.054	6	0
-r1819456	Havran	9	Balıkesir, Türkiye	27.055,39.464,27.383,39.704	12	0
+r1819456	Havran	9	Balıkesir, Türkiye	27.055,39.464,27.383,39.704	12	8
 r1819459	Hagen am Teutoburger Wald	9	Niedersachsen, Deutschland	7.9,52.17,8.041,52.223	12	8
 r18199106	Hanjuang	10	Jawa Barat, Indonesia	107.563,-7.488,107.597,-7.457	7	0
 r1820059	Harper County	4	Oklahoma, United States	-100.004,36.593,-99.295,37.002	11	0
@@ -2149,7 +2149,7 @@ r18297348	Hangu	6	天津市, 中国	117.742,39.205,117.939,39.311	8	0
 r18298363	Haivoron	9	Кіровоградська область, Україна	29.797,48.312,29.926,48.372	13	8
 r18305439	Hap Linh Ward	6	Thành phố Bắc Ninh, Việt Nam	106.041,21.123,106.091,21.161	9	8
 r18305771	Haulchin	10	Wallonie, België / Belgique / Belgien	4.045,50.367,4.1,50.405	0	0
-r1831010	Hasköy	9	Muş, Türkiye	41.606,38.558,41.954,38.742	11	0
+r1831010	Hasköy	9	Muş, Türkiye	41.606,38.558,41.954,38.742	11	8
 r18311856	Haixiu	9	海南省, 中国	110.238,19.951,110.299,19.998	7	0
 r18313318	Haut-Madawaska	4	New Brunswick / Nouveau-Brunswick, Canada	-69.053,47.178,-68.375,47.423	9	0
 r18320662	Hantes-Wihéries	10	Wallonie, België / Belgique / Belgien	4.153,50.284,4.207,50.312	8	0
@@ -2167,14 +2167,14 @@ r183387	Haskins	10	Ohio, United States	-83.719,41.452,-83.693,41.478	9	5
 r18339245	Harir District	4	پارێزگای ھەولێر, العراق	43.952,36.396,44.478,36.673	7	9
 r1834224	Harvard	10	Massachusetts, United States	-71.639,42.447,-71.53,42.553	12	7
 r183432	Hamler	10	Ohio, United States	-84.041,41.224,-84.026,41.236	10	5
-r1834461	Havsa	9	Edirne, Türkiye	26.663,41.407,27.005,41.709	12	0
+r1834461	Havsa	9	Edirne, Türkiye	26.663,41.407,27.005,41.709	12	8
 r18354844	Hama	8	محافظة حماة, سوريا	36.689,35.098,36.816,35.185	15	10
 r1836993	Hamilton County	4	Texas, United States	-98.464,31.416,-97.766,32.018	12	0
 r1837114	Harney County	4	Oregon, United States	-119.944,41.993,-118.195,44.048	13	0
 r18372134	Haitakuzha	10	پارێزگای ھەولێر, العراق	44.258,35.972,44.261,35.974	0	0
 r1837366	Havza	9	Samsun, Türkiye	35.452,40.864,35.918,41.282	12	9
 r18376110	Hasbergen	6	Niedersachsen, Deutschland	8.623,53.034,8.712,53.109	9	0
-r1837707	Hamur	9	Ağrı, Türkiye	42.883,39.291,43.285,39.669	11	0
+r1837707	Hamur	9	Ağrı, Türkiye	42.883,39.291,43.285,39.669	11	8
 r183797	Haileyville	10	Oklahoma, United States	-95.586,34.846,-95.569,34.862	10	5
 r183798	Hartshorne	10	Oklahoma, United States	-95.573,34.808,-95.538,34.868	11	6
 r18381865	Hacheon-ri	10	제주특별자치도, 대한민국	126.796,33.319,126.865,33.373	0	0
@@ -2231,7 +2231,7 @@ r18416291	Haebo	9	전남광주통합특별시, 대한민국	126.53,35.134,126.62
 r18416307	Haeje	9	전남광주통합특별시, 대한민국	126.233,35.026,126.374,35.173	9	0
 r18417093	Haapalampi	10	Карелия, Россия	30.562,61.63,30.669,61.656	9	5
 r184184	Hallett	11	Oklahoma, United States	-96.576,36.225,-96.559,36.239	10	4
-r1842158	Hazro	9	Diyarbakır, Türkiye	40.598,38.125,40.918,38.332	12	0
+r1842158	Hazro	9	Diyarbakır, Türkiye	40.598,38.125,40.918,38.332	12	8
 r1842388	Harpsden	10	England, United Kingdom	-0.967,51.509,-0.878,51.528	9	0
 r184314	Harrah	10	Oklahoma, United States	-97.23,35.42,-97.141,35.566	12	7
 r18438355	Hartland	6	South Dakota, United States	-97.491,44.441,-97.31,44.544	5	0
@@ -2239,7 +2239,7 @@ r1844168	Hardwick	10	Massachusetts, United States	-72.289,42.294,-72.124,42.418	
 r18443768	Hawijka	10	محافظة نینوى, العراق	43.552,36.076,43.567,36.09	0	0
 r18447492	Haut-le-Wastia	10	Wallonie, België / Belgique / Belgien	4.815,50.285,4.86,50.31	9	0
 r18454197	Hawarghar	10	محافظة نینوى, العراق	43.485,35.903,43.488,35.906	0	0
-r1846362	Hani	9	Diyarbakır, Türkiye	40.204,38.285,40.554,38.581	12	0
+r1846362	Hani	9	Diyarbakır, Türkiye	40.204,38.285,40.554,38.581	12	8
 r1846529	Harlan County	4	Kentucky, United States	-83.512,36.665,-82.856,37.021	14	8
 r1846530	Harrison County	4	Kentucky, United States	-84.557,38.278,-84.103,38.582	12	8
 r1846531	Hart County	4	Kentucky, United States	-86.162,37.148,-85.651,37.45	12	8
@@ -2349,7 +2349,7 @@ r188559	Hallstead	10	Pennsylvania, United States	-75.754,41.951,-75.742,41.97	10
 r188581	Hawley	10	Pennsylvania, United States	-75.188,41.469,-75.167,41.485	12	6
 r188656	Hastings	10	Pennsylvania, United States	-78.719,40.657,-78.697,40.67	10	6
 r188882	Hallam	10	Pennsylvania, United States	-76.617,39.996,-76.592,40.01	10	6
-r188919	Hatfield Borough	10	Pennsylvania, United States	-75.308,40.267,-75.288,40.287	12	0
+r188919	Hatfield Borough	10	Pennsylvania, United States	-75.308,40.267,-75.288,40.287	12	7
 r18895393	Habil	10	محافظة كسروان جبيل, لبنان	35.732,34.144,35.749,34.158	0	0
 r189020	Halifax	10	Pennsylvania, United States	-76.94,40.456,-76.925,40.471	11	0
 r189068	Hartleton	10	Pennsylvania, United States	-77.17,40.892,-77.146,40.907	9	4
@@ -2564,8 +2564,8 @@ r19962806	Halokhana Union	6	রংপুর বিভাগ, বাংলাদ�
 r19965377	Hasnabad Union	6	রংপুর বিভাগ, বাংলাদেশ	89.64,25.894,89.707,25.94	6	0
 r19968867	Haripur Union	6	রংপুর বিভাগ, বাংলাদেশ	88.101,25.776,88.182,25.842	7	0
 r19977571	Hajipur Union	6	রংপুর বিভাগ, বাংলাদেশ	88.268,25.811,88.341,25.869	6	0
-r19980148	Hazar şäherçesi	9	Balkan welaýaty, Türkmenistan	53.032,38.794,53.65,39.702	12	0
-r19981578	Hatyai city municipality	8	จังหวัดสงขลา, ประเทศไทย	100.429,6.987,100.506,7.048	15	0
+r19980148	Hazar şäherçesi	9	Balkan welaýaty, Türkmenistan	53.032,38.794,53.65,39.702	12	8
+r19981578	Hatyai city municipality	8	จังหวัดสงขลา, ประเทศไทย	100.429,6.987,100.506,7.048	15	10
 r19987171	Hainin	10	Wallonie, België / Belgique / Belgien	3.755,50.42,3.781,50.446	0	0
 r19992778	Haukmäki	6	Varsinais-Suomi, Suomi / Finland	23.181,60.381,23.271,60.421	0	0
 r19997188	Halikon keskustaajama	9	Varsinais-Suomi, Suomi / Finland	23.048,60.368,23.105,60.417	0	0
@@ -2728,10 +2728,10 @@ r21463724	Hanyuan	6	安徽省, 中国	116.261,34.367,116.443,34.418	0	0
 r215963	Haiger	9	Hessen, Deutschland	8.125,50.693,8.3,50.851	13	8
 r2162099	Harpolingen	10	Baden-Württemberg, Deutschland	7.988,47.566,8.014,47.59	8	0
 r21664445	Hadapu Town	9	甘肃省, 中国	104.153,34.147,104.279,34.321	9	8
-r2167077	Habovka	10	Žilinský kraj, Slovensko	19.582,49.254,19.721,49.302	10	0
+r2167077	Habovka	10	Žilinský kraj, Slovensko	19.582,49.254,19.721,49.302	10	6
 r21676403	Hanyuan	9	甘肃省, 中国	104.637,33.88,104.767,34.117	7	7
 r21676404	Haoti	9	甘肃省, 中国	104.701,33.874,104.834,34.134	7	7
-r2169466	Háj	10	Žilinský kraj, Slovensko	18.859,48.836,18.907,48.88	9	0
+r2169466	Háj	10	Žilinský kraj, Slovensko	18.859,48.836,18.907,48.88	9	5
 r21694755	Hamilton	6	Iowa, United States	-93.787,40.577,-93.671,40.638	8	0
 r21694781	Harrison	6	Iowa, United States	-92.641,41.161,-92.526,41.249	7	0
 r21694833	Harrison	6	Iowa, United States	-91.718,40.638,-91.603,40.726	8	0
@@ -2762,40 +2762,40 @@ r2182258	Hazerswoude-Dorp	10	Zuid-Holland, Nederland	4.541,52.076,4.647,52.129	1
 r2182259	Hazerswoude-Rijndijk	10	Zuid-Holland, Nederland	4.545,52.112,4.63,52.138	10	7
 r2183213	Halsnæs Municipality	4	Region Hovedstaden, Danmark	11.682,55.879,12.128,56.203	11	8
 r2186926	Halfing	10	Bayern, Deutschland	12.224,47.92,12.306,47.982	11	6
-r2187795	Handlová	9	Trenčiansky kraj, Slovensko	18.657,48.626,18.824,48.764	13	0
+r2187795	Handlová	9	Trenčiansky kraj, Slovensko	18.657,48.626,18.824,48.764	13	8
 r21893929	Hanjing	9	陕西省, 中国	109.494,35.045,109.687,35.16	7	0
-r2189525	Haláčovce	10	Trenčiansky kraj, Slovensko	18.17,48.689,18.205,48.722	9	0
+r2189525	Haláčovce	10	Trenčiansky kraj, Slovensko	18.17,48.689,18.205,48.722	9	5
 r21896639	Hanlin Town	9	甘肃省, 中国	104.862,33.444,104.94,33.533	7	7
 r21912064	Hanwang Town	9	甘肃省, 中国	104.957,33.282,105.115,33.404	7	8
 r21918	Haaren	6	Nordrhein-Westfalen, Deutschland	6.109,50.783,6.191,50.809	11	0
 r2200565	Hastière	6	Wallonie, België / Belgique / Belgien	4.752,50.148,4.9,50.247	12	7
 r2201427	Haagen	11	Baden-Württemberg, Deutschland	9.899,49.432,9.94,49.448	7	0
 r2207323	Hamuliakovo	10	Bratislavský kraj, Slovensko	17.222,48.012,17.3,48.052	11	0
-r2209705	Hajná Nová Ves	10	Nitriansky kraj, Slovensko	18.016,48.518,18.057,48.556	10	0
-r2210556	Hájske	10	Nitriansky kraj, Slovensko	17.846,48.225,17.907,48.285	10	0
+r2209705	Hajná Nová Ves	10	Nitriansky kraj, Slovensko	18.016,48.518,18.057,48.556	10	5
+r2210556	Hájske	10	Nitriansky kraj, Slovensko	17.846,48.225,17.907,48.285	10	6
 r2221184	Harrison Hot Springs	10	British Columbia, Canada	-121.813,49.28,-121.767,49.314	13	0
 r2222310	Hazelton	10	British Columbia, Canada	-127.685,55.247,-127.629,55.272	12	0
 r222330	Halásztelek	9	Pest megye, Magyarország	18.955,47.343,19.005,47.387	12	8
 r22267	Hajdú-Bihar	3	Magyarország	20.823,46.941,22.13,47.965	14	0
-r223122	Hatay	8	Türkiye	35.78,35.806,36.705,37.034	16	0
+r223122	Hatay	8	Türkiye	35.78,35.806,36.705,37.034	16	12
 r2242607	Hamala	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.274,36.538,6.418,36.624	9	8
 r2244054	Hartley	10	England, United Kingdom	0.294,51.368,0.337,51.397	10	0
 r2244223	Handzame	10	Vlaanderen, België / Belgique / Belgien	2.971,50.994,3.022,51.07	10	0
 r2247302	Hartzviller	10	Grand Est, France	7.066,48.659,7.105,48.686	10	5
 r2248660	Harghita	3	România	24.854,46.104,26.293,47.184	14	0
-r2265306	Harmanec	10	Banskobystrický kraj, Slovensko	19.039,48.763,19.102,48.805	10	0
+r2265306	Harmanec	10	Banskobystrický kraj, Slovensko	19.039,48.763,19.102,48.805	10	5
 r2272696	Hanover	10	Ohio, United States	-82.289,40.022,-82.191,40.098	8	5
-r2273302	Halič	10	Banskobystrický kraj, Slovensko	19.545,48.289,19.623,48.361	11	0
+r2273302	Halič	10	Banskobystrický kraj, Slovensko	19.545,48.289,19.623,48.361	11	6
 r2273437	Havenstreet and Ashey	6	England, United Kingdom	-1.247,50.681,-1.162,50.724	6	0
-r2274799	Hajnáčka	10	Banskobystrický kraj, Slovensko	19.921,48.192,19.995,48.262	11	0
-r2275492	Havka	10	Prešovský kraj, Slovensko	20.384,49.321,20.421,49.361	10	0
-r2275748	Harakovce	10	Prešovský kraj, Slovensko	20.821,48.987,20.878,49.009	9	0
-r2276210	Hajtovka	10	Prešovský kraj, Slovensko	20.744,49.293,20.784,49.312	9	0
-r2276213	Haligovce	10	Prešovský kraj, Slovensko	20.424,49.34,20.472,49.388	10	0
-r2277135	Hanigovce	10	Prešovský kraj, Slovensko	21.007,49.154,21.05,49.219	10	0
-r2277760	Hankovce	10	Prešovský kraj, Slovensko	21.381,49.191,21.419,49.241	9	0
-r2277805	Hažlín	10	Prešovský kraj, Slovensko	21.37,49.276,21.454,49.326	10	0
-r2277821	Harhaj	10	Prešovský kraj, Slovensko	21.381,49.175,21.444,49.193	9	0
+r2274799	Hajnáčka	10	Banskobystrický kraj, Slovensko	19.921,48.192,19.995,48.262	11	6
+r2275492	Havka	10	Prešovský kraj, Slovensko	20.384,49.321,20.421,49.361	10	3
+r2275748	Harakovce	10	Prešovský kraj, Slovensko	20.821,48.987,20.878,49.009	9	3
+r2276210	Hajtovka	10	Prešovský kraj, Slovensko	20.744,49.293,20.784,49.312	9	3
+r2276213	Haligovce	10	Prešovský kraj, Slovensko	20.424,49.34,20.472,49.388	10	5
+r2277135	Hanigovce	10	Prešovský kraj, Slovensko	21.007,49.154,21.05,49.219	10	4
+r2277760	Hankovce	10	Prešovský kraj, Slovensko	21.381,49.191,21.419,49.241	9	5
+r2277805	Hažlín	10	Prešovský kraj, Slovensko	21.37,49.276,21.454,49.326	10	6
+r2277821	Harhaj	10	Prešovský kraj, Slovensko	21.381,49.175,21.444,49.193	9	4
 r2279556	Hardap	3	Namibia	14.45,-25.874,19.999,-23.168	12	0
 r2280015	Hakeborn	10	Sachsen-Anhalt, Deutschland	11.34,51.884,11.399,51.933	10	5
 r2280908	Halstead	10	England, United Kingdom	0.117,51.313,0.157,51.346	3	0
@@ -2806,14 +2806,14 @@ r2308454	Hadjout	9	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ
 r2317351	Haut-de-Bosdarros	10	Nouvelle-Aquitaine, France	-0.354,43.146,-0.296,43.193	10	5
 r2317585	Hawthorne	9	California, United States	-118.379,33.893,-118.313,33.934	15	9
 r2318187	Hadjret Ennous	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.01,36.516,2.084,36.579	10	6
-r2320209	Haniska	10	Prešovský kraj, Slovensko	21.227,48.947,21.257,48.964	10	0
+r2320209	Haniska	10	Prešovský kraj, Slovensko	21.227,48.947,21.257,48.964	10	5
 r2320775	Hamois	10	Wallonie, België / Belgique / Belgien	5.024,50.291,5.238,50.384	11	7
-r2321190	Havaj	10	Prešovský kraj, Slovensko	21.764,49.234,21.828,49.281	11	0
-r2321636	Havranec	10	Prešovský kraj, Slovensko	21.519,49.403,21.565,49.436	10	0
-r2321974	Habura	10	Prešovský kraj, Slovensko	21.822,49.302,21.918,49.374	11	0
-r2322377	Hanušovce nad Topľou	9	Prešovský kraj, Slovensko	21.446,48.995,21.533,49.04	11	0
-r2322629	Hažín nad Cirochou	10	Prešovský kraj, Slovensko	21.937,48.914,21.99,48.94	9	0
-r2322647	Hankovce	10	Prešovský kraj, Slovensko	21.917,49.015,21.967,49.047	9	0
+r2321190	Havaj	10	Prešovský kraj, Slovensko	21.764,49.234,21.828,49.281	11	5
+r2321636	Havranec	10	Prešovský kraj, Slovensko	21.519,49.403,21.565,49.436	10	2
+r2321974	Habura	10	Prešovský kraj, Slovensko	21.822,49.302,21.918,49.374	11	5
+r2322377	Hanušovce nad Topľou	9	Prešovský kraj, Slovensko	21.446,48.995,21.533,49.04	11	7
+r2322629	Hažín nad Cirochou	10	Prešovský kraj, Slovensko	21.937,48.914,21.99,48.94	9	5
+r2322647	Hankovce	10	Prešovský kraj, Slovensko	21.917,49.015,21.967,49.047	9	5
 r2322704	Hartford	6	Ohio, United States	-82.756,40.196,-82.652,40.277	8	0
 r2330186	Havelange	10	Wallonie, België / Belgique / Belgien	5.13,50.294,5.363,50.417	11	7
 r2335154	Hämevaara	6	Uusimaa, Suomi / Finland	24.795,60.245,24.828,60.256	0	0
@@ -2835,16 +2835,16 @@ r2377780	Hamoir	10	Wallonie, België / Belgique / Belgien	5.505,50.407,5.623,50.
 r237819	Hartline	10	Washington, United States	-119.114,47.685,-119.102,47.696	10	4
 r237860	Hamilton	10	Washington, United States	-122.006,48.516,-121.962,48.541	11	0
 r238023	Harrington	10	Washington, United States	-118.261,47.474,-118.25,47.488	11	5
-r2381125	Hanková	10	Košický kraj, Slovensko	20.265,48.74,20.325,48.774	9	0
-r2382005	Harichovce	10	Košický kraj, Slovensko	20.547,48.939,20.611,48.984	10	0
-r2384714	Háj	10	Košický kraj, Slovensko	20.809,48.611,20.903,48.664	10	0
-r2384718	Haniska	10	Košický kraj, Slovensko	21.217,48.592,21.285,48.649	11	0
-r2384760	Hačava	10	Košický kraj, Slovensko	20.737,48.648,20.922,48.705	10	0
+r2381125	Hanková	10	Košický kraj, Slovensko	20.265,48.74,20.325,48.774	9	3
+r2382005	Harichovce	10	Košický kraj, Slovensko	20.547,48.939,20.611,48.984	10	6
+r2384714	Háj	10	Košický kraj, Slovensko	20.809,48.611,20.903,48.664	10	4
+r2384718	Haniska	10	Košický kraj, Slovensko	21.217,48.592,21.285,48.649	11	6
+r2384760	Hačava	10	Košický kraj, Slovensko	20.737,48.648,20.922,48.705	10	4
 r238642	Harpers Ferry	10	West Virginia, United States	-77.755,39.318,-77.727,39.333	16	4
 r238645	Hartford City	10	West Virginia, United States	-82.002,38.98,-81.981,39.018	9	5
 r238648	Hambleton	10	West Virginia, United States	-79.651,39.078,-79.639,39.086	10	4
-r2386549	Hatalov	10	Košický kraj, Slovensko	21.855,48.641,21.924,48.672	9	0
-r2386613	Hažín	10	Košický kraj, Slovensko	22.001,48.702,22.078,48.766	9	0
+r2386549	Hatalov	10	Košický kraj, Slovensko	21.855,48.641,21.924,48.672	9	5
+r2386613	Hažín	10	Košický kraj, Slovensko	22.001,48.702,22.078,48.766	9	5
 r2387631	Harwich	9	Massachusetts, United States	-70.134,41.603,-69.98,41.729	12	8
 r2388431	Hauteroda	10	Thüringen, Deutschland	11.252,51.244,11.328,51.28	9	0
 r2388709	Hachelbich	10	Thüringen, Deutschland	10.901,51.303,10.99,51.373	10	5
@@ -2869,7 +2869,7 @@ r240078	Harman	10	West Virginia, United States	-79.531,38.915,-79.519,38.927	10	
 r2401685	Hampton East	6	Victoria, Australia	145.023,-37.945,145.039,-37.932	10	0
 r2402450	Hampton	6	Victoria, Australia	144.992,-37.947,145.025,-37.929	11	0
 r2404865	Hawkhurst	10	England, United Kingdom	0.454,51.022,0.547,51.083	12	0
-r2409172	Hanam-si	8	경기도, 대한민국	127.14,37.469,127.286,37.592	13	0
+r2409172	Hanam-si	8	경기도, 대한민국	127.14,37.469,127.286,37.592	13	11
 r2410091	Hardisleben	10	Thüringen, Deutschland	11.393,51.13,11.459,51.172	9	0
 r241038	Hamadan Province	3	ایران	47.797,34.001,49.473,35.734	15	0
 r2411243	Haßleben	10	Thüringen, Deutschland	10.963,51.097,11.046,51.137	10	6
@@ -2928,9 +2928,9 @@ r2558864	Hambleton	10	England, United Kingdom	-0.706,52.634,-0.621,52.669	11	0
 r2560971	Hackington	6	England, United Kingdom	1.059,51.296,1.106,51.324	9	0
 r2561252	Hannacha	10	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.518,36.125,2.667,36.213	9	7
 r2563623	Hambers	10	Pays de la Loire, France	-0.464,48.22,-0.39,48.287	10	5
-r2582273	Hafnarfjordur	9	Höfuðborgarsvæðið, Ísland	-22.131,63.829,-21.648,64.083	15	0
+r2582273	Hafnarfjordur	9	Höfuðborgarsvæðið, Ísland	-22.131,63.829,-21.648,64.083	15	9
 r2582365	Hawkinge	10	England, United Kingdom	1.143,51.097,1.203,51.133	11	7
-r2587483	Hammarland	9	Åland, Suomi / Finland	19.304,60.131,19.849,60.422	11	0
+r2587483	Hammarland	9	Åland, Suomi / Finland	19.304,60.131,19.849,60.422	11	6
 r2604370	Haurain	6	Bayern, Deutschland	9.46,50.083,9.519,50.106	7	0
 r2604847	Hatne	10	Київська область, Україна	30.369,50.333,30.438,50.374	12	6
 r2605277	Haines Borough	4	Alaska, United States	-136.496,58.171,-134.313,59.728	12	0
@@ -3006,15 +3006,15 @@ r275090	Hauneck	6	Hessen, Deutschland	9.693,50.793,9.774,50.853	11	6
 r275096	Haunetal	6	Hessen, Deutschland	9.604,50.717,9.74,50.812	11	6
 r2751223	Haut-Nkam	4	Ouest, Cameroun	9.991,4.918,10.378,5.379	11	0
 r2751224	Hauts-Plateaux	4	Ouest, Cameroun	10.243,5.143,10.446,5.461	11	0
-r2752334	Habahe County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.526,47.629,87.317,49.153	11	0
+r2752334	Habahe County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.526,47.629,87.317,49.153	11	9
 r2752777	Hanggin Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.945,39.39,109.267,40.871	11	10
 r2752807	Hanggin Rear Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.593,40.452,107.405,41.231	10	10
 r2752818	Had Al Gharbia حد الغربية	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.009,35.418,-5.842,35.554	9	8
 r2753075	Had Kourt	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.742,34.593,-5.712,34.629	11	7
-r2753357	Harqin Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.124,41.562,119.329,42.236	11	0
+r2753357	Harqin Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.124,41.562,119.329,42.236	11	9
 r2755368	Hailun City	5	黑龙江省, 中国	126.227,46.965,127.747,47.868	11	0
 r2755608	Harbin	8	黑龙江省, 中国	125.678,44.06,130.234,46.672	18	14
-r2756929	Hailin City	8	黑龙江省, 中国	128.043,44.039,129.972,45.625	12	0
+r2756929	Hailin City	8	黑龙江省, 中国	128.043,44.039,129.972,45.625	12	9
 r2758326	Haussimont	10	Grand Est, France	4.124,48.711,4.226,48.781	10	4
 r2759181	Haute-Sorne	5	Jura, Schweiz / Suisse / Svizzera / Svizra	7.137,47.284,7.338,47.365	11	0
 r2759295	Hatton	10	England, United Kingdom	-1.672,52.284,-1.62,52.314	10	0
@@ -3032,7 +3032,7 @@ r2779232	Haigerloch	9	Baden-Württemberg, Deutschland	8.732,48.314,8.864,48.418	
 r2779384	Hausen am Tann	10	Baden-Württemberg, Deutschland	8.814,48.18,8.855,48.222	10	5
 r2783927	Hagnau am Bodensee	10	Baden-Württemberg, Deutschland	9.304,47.669,9.338,47.688	12	6
 r2784613	Haikou City	8	海南省, 中国	110.103,19.526,110.708,20.132	16	12
-r2789724	Hanyuan County	8	四川省, 中国	102.275,29.095,103.001,29.724	11	0
+r2789724	Hanyuan County	8	四川省, 中国	102.275,29.095,103.001,29.724	11	9
 r2791927	Hanna	10	Woj Lubelskie, Polska	23.328,51.621,23.562,51.781	10	6
 r2792035	Hańsk	6	Woj Lubelskie, Polska	23.272,51.348,23.575,51.499	10	7
 r2792071	Harchoun	9	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.43,36.067,1.548,36.17	9	8
@@ -3048,7 +3048,7 @@ r2806098	Haouzia	9	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ
 r2806132	Had Soualem	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.88,33.401,-7.797,33.441	12	9
 r280676	Hamden	9	Connecticut, United States	-72.975,41.327,-72.851,41.464	14	9
 r2811279	Hamsey	11	England, United Kingdom	-0.046,50.88,0.023,50.936	10	0
-r281228	Hacıbektaş	9	Nevşehir, Türkiye	34.407,38.839,34.828,39.167	13	0
+r281228	Hacıbektaş	9	Nevşehir, Türkiye	34.407,38.839,34.828,39.167	13	7
 r2816566	Hażlach	10	Woj Śląskie, Polska	18.582,49.77,18.709,49.851	10	8
 r2816979	Hadjout District	4	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.262,36.412,2.481,36.56	8	0
 r2817639	Hartfield	10	England, United Kingdom	0.032,51.044,0.132,51.147	13	6
@@ -3074,7 +3074,7 @@ r286372	Hardinghen	10	Hauts-de-France, France	1.799,50.782,1.857,50.814	11	6
 r2867187	Haywards Heath	9	England, United Kingdom	-0.129,50.979,-0.07,51.017	14	8
 r2868170	Hassocks	10	England, United Kingdom	-0.162,50.894,-0.117,50.95	12	7
 r286830	Hames-Boucres	10	Hauts-de-France, France	1.811,50.849,1.883,50.922	11	6
-r2870569	Hasenkamp	10	Entre Ríos, Argentina	-59.916,-31.559,-59.745,-31.487	11	0
+r2870569	Hasenkamp	10	Entre Ríos, Argentina	-59.916,-31.559,-59.745,-31.487	11	7
 r2870678	Haselbury Plucknett	10	England, United Kingdom	-2.772,50.866,-2.714,50.911	9	0
 r2870722	Hardington Mandeville	10	England, United Kingdom	-2.726,50.864,-2.679,50.916	9	0
 r2879646	Hattane	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.817,32.831,-6.797,32.85	9	8
@@ -3102,7 +3102,7 @@ r2961648	Haroué	10	Grand Est, France	6.167,48.464,6.216,48.483	11	5
 r2962051	Harbouey	10	Grand Est, France	6.867,48.555,6.921,48.587	10	4
 r2962971	Halloville	10	Grand Est, France	6.841,48.534,6.876,48.565	10	3
 r2967708	Hantai District	8	陕西省, 中国	106.855,33.029,107.188,33.366	10	0
-r2967716	Hanzhong	8	陕西省, 中国	105.487,32.146,108.283,33.879	14	0
+r2967716	Hanzhong	8	陕西省, 中国	105.487,32.146,108.283,33.879	14	13
 r2969537	Haironville	10	Grand Est, France	5.062,48.667,5.121,48.705	10	5
 r296956	Halderberge	4	Noord-Brabant, Nederland	4.427,51.549,4.614,51.63	12	8
 r2971722	Hahnenkamm (VGem)	6	Bayern, Deutschland	10.629,48.95,10.816,49.074	8	0
@@ -3114,13 +3114,13 @@ r2984775	Hagenbüchach-Wilhelmsdorf (VGem)	6	Bayern, Deutschland	10.714,49.51,10
 r2985874	Halfing (VGem)	6	Bayern, Deutschland	12.21,47.92,12.351,48.01	7	0
 r2986614	Hahnbach (VGem)	6	Bayern, Deutschland	11.726,49.484,11.921,49.594	7	0
 r2986626	Happurg (VGem)	6	Bayern, Deutschland	11.436,49.409,11.578,49.51	7	0
-r2989651	Haigang District	8	河北省, 中国	119.406,39.671,119.824,40.318	10	0
+r2989651	Haigang District	8	河北省, 中国	119.406,39.671,119.824,40.318	10	11
 r2992274	Hannonville-sous-les-Côtes	10	Grand Est, France	5.602,49.003,5.703,49.062	10	5
 r2993234	Han-sur-Meuse	10	Grand Est, France	5.509,48.833,5.602,48.875	10	4
 r2995454	Hampigny	10	Grand Est, France	4.571,48.447,4.636,48.475	10	4
 r2996279	Harker Heights	9	Texas, United States	-97.686,31.017,-97.589,31.101	12	9
 r2996858	Hanbin District	8	陕西省, 中国	108.504,32.369,109.385,33.285	10	0
-r2996859	Hanyin County	8	陕西省, 中国	108.185,32.64,108.73,33.157	10	0
+r2996859	Hanyin County	8	陕西省, 中国	108.185,32.64,108.73,33.157	10	10
 r2997993	Harting	6	England, United Kingdom	-0.942,50.935,-0.839,51.004	9	0
 r3000165	Haisheng Village	6	高雄市, 臺灣	120.288,22.67,120.293,22.675	0	0
 r30008	Hallbergmoos	10	Bayern, Deutschland	11.684,48.27,11.782,48.359	13	7
@@ -3136,7 +3136,7 @@ r3011806	Haslemere	9	England, United Kingdom	-0.781,51.071,-0.675,51.139	13	0
 r3012357	Hattenville	10	Normandie, France	0.502,49.64,0.571,49.672	10	5
 r3012962	Haussez	10	Normandie, France	1.641,49.565,1.722,49.609	10	4
 r3016255	Haczów	10	Woj Podkarpackie, Polska	21.851,49.618,22.029,49.72	10	7
-r3028614	Hancheng City	8	陕西省, 中国	110.118,35.313,110.61,35.869	12	0
+r3028614	Hancheng City	8	陕西省, 中国	110.118,35.313,110.61,35.869	12	10
 r303348	Haut-du-Them-Château-Lambert	10	Bourgogne-Franche-Comté, France	6.696,47.815,6.793,47.865	11	5
 r30352	Hamburg-Nord	6	Hamburg, Deutschland	9.956,53.556,10.085,53.682	12	0
 r304196	Hangasmäki	10	Kanta-Häme, Suomi / Finland	24.57,61.029,24.715,61.061	0	0
@@ -3176,7 +3176,7 @@ r3158595	Hampton	11	New York, United States	-73.328,43.487,-73.241,43.628	12	5
 r3158841	Hartwick	10	New York, United States	-75.082,42.593,-74.947,42.698	10	6
 r3161048	Halls Gap	10	Victoria, Australia	142.483,-37.198,142.582,-37.066	11	5
 r3161049	Hawkesdale	10	Victoria, Australia	142.12,-38.149,142.414,-38.021	9	4
-r3161352	Hanshou County	8	湖南省, 中国	111.7,28.618,112.302,29.136	11	0
+r3161352	Hanshou County	8	湖南省, 中国	111.7,28.618,112.302,29.136	11	10
 r3165237	Halcott	6	New York, United States	-74.538,42.17,-74.427,42.271	9	4
 r3166815	Hadynkivtsi	10	Тернопільська область, Україна	25.901,49.027,25.943,49.056	10	6
 r3166816	Haivoronka	10	Тернопільська область, Україна	25.353,49.242,25.408,49.268	8	5
@@ -3197,7 +3197,7 @@ r3173938	Hardenburgh	11	New York, United States	-74.781,41.97,-74.483,42.127	10	
 r3176481	Harrow	10	Victoria, Australia	141.419,-37.248,141.777,-37.04	11	0
 r318132	Handeloh	10	Niedersachsen, Deutschland	9.789,53.205,9.894,53.282	11	6
 r318147	Hanstedt	10	Niedersachsen, Deutschland	9.892,53.21,10.071,53.294	12	7
-r318467	Harare	8	Zimbabwe	30.877,-18.051,31.221,-17.657	17	0
+r318467	Harare	8	Zimbabwe	30.877,-18.051,31.221,-17.657	17	12
 r319347	Hanover	3	Jamaica	-78.345,18.307,-77.909,18.463	12	0
 r3193730	Hâcourt	10	Grand Est, France	5.565,48.149,5.595,48.172	9	3
 r3199518	Harréville-les-Chanteurs	10	Grand Est, France	5.583,48.242,5.654,48.292	10	4
@@ -3205,8 +3205,8 @@ r3202034	Hadjera Zergua	10	البويرة Bouira ⵜⵓⴱⵉⵔⴻⵜ, ⵍⵣ�
 r3206562	Haute-Amance	6	Grand Est, France	5.461,47.809,5.597,47.889	10	5
 r3207757	Haiyang Village	6	高雄市, 臺灣	120.346,22.611,120.349,22.615	0	0
 r3208283	Haiguang Village	6	高雄市, 臺灣	120.366,22.631,120.377,22.635	0	0
-r3216401	Hanchuan City	8	湖北省, 中国	113.367,30.382,113.954,30.857	12	0
-r3221112	Hangzhou City	8	浙江省, 中国	118.34,29.189,120.725,30.565	17	0
+r3216401	Hanchuan City	8	湖北省, 中国	113.367,30.382,113.954,30.857	12	10
+r3221112	Hangzhou City	8	浙江省, 中国	118.34,29.189,120.725,30.565	17	14
 r3227399	Hautefort	10	Nouvelle-Aquitaine, France	1.083,45.23,1.19,45.289	12	5
 r3241954	Haicheng District	8	广西壮族自治区, 中国	108.856,20.884,109.238,21.598	11	0
 r324305	Hadamar	10	Hessen, Deutschland	7.994,50.424,8.151,50.493	14	8
@@ -3222,7 +3222,7 @@ r3276844	Hanjiang District	8	福建省, 中国	118.846,25.389,119.247,25.764	11	
 r3277044	Hauteville	10	Grand Est, France	4.272,49.568,4.32,49.599	10	4
 r3279595	Hamtic	9	Western Visayas, Philippines	121.831,10.574,122.078,10.746	11	9
 r3281951	Hamadoni District	4	Вилояти Хатлон, Тоҷикистон	69.432,37.567,69.861,37.87	11	10
-r3282607	Haifeng County	8	广东省, 中国	115.109,22.795,115.646,23.24	13	0
+r3282607	Haifeng County	8	广东省, 中国	115.109,22.795,115.646,23.24	13	10
 r3282902	Haudrecy	10	Grand Est, France	4.594,49.773,4.63,49.794	10	5
 r3283306	Haojiang District	8	广东省, 中国	116.611,22.919,117.025,23.347	11	0
 r3283780	Handschuhsheim	6	Baden-Württemberg, Deutschland	8.647,49.417,8.74,49.452	0	0
@@ -3602,7 +3602,7 @@ r409034	Hadsel	4	Nordland, Norge	14.53,68.327,15.443,68.675	12	7
 r409709	Hardthausen am Kocher	6	Baden-Württemberg, Deutschland	9.346,49.232,9.445,49.3	11	0
 r409727	Harderwijk	9	Gelderland, Nederland	5.566,52.302,5.713,52.379	14	9
 r4099137	Hasselfelde	6	Sachsen-Anhalt, Deutschland	10.789,51.624,10.942,51.733	12	0
-r4100886	Hatton CP	10	England, United Kingdom	-1.695,52.861,-1.66,52.894	10	0
+r4100886	Hatton CP	10	England, United Kingdom	-1.695,52.861,-1.66,52.894	10	6
 r410288	Hauteville-sur-Mer	10	Normandie, France	-1.563,48.968,-1.52,48.981	11	5
 r4107414	Hachinohe	8	青森県, 日本	141.354,40.347,141.858,40.722	15	10
 r4107544	Happou	9	秋田県, 日本	139.79,40.247,140.164,40.469	12	7
@@ -3784,7 +3784,7 @@ r4572791	Harklowa	10	Woj Małopolskie, Polska	20.142,49.456,20.195,49.515	10	0
 r4574684	Haizhou District	8	江苏省, 中国	118.961,34.43,119.413,34.7	11	0
 r4581083	Hadnall	10	England, United Kingdom	-2.747,52.764,-2.686,52.796	9	0
 r4590545	Haining	8	浙江省, 中国	120.301,30.257,120.871,30.594	13	12
-r4590573	Haiyan County	8	浙江省, 中国	120.723,30.265,121.199,30.642	12	0
+r4590573	Haiyan County	8	浙江省, 中国	120.723,30.265,121.199,30.642	12	10
 r4593903	Hartefeld	11	Nordrhein-Westfalen, Deutschland	6.36,51.48,6.4,51.523	8	6
 r4606809	Hadleigh	9	England, United Kingdom	0.907,52.027,1.016,52.07	12	7
 r4617608	Hackincon	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.568,54.461,-7.548,54.471	0	0
@@ -3925,18 +3925,18 @@ r5615709	Hargotirto	10	Daerah Istimewa Yogyakarta, Indonesia	110.08,-7.817,110.1
 r5615728	Harjobinangun	10	Daerah Istimewa Yogyakarta, Indonesia	110.397,-7.703,110.419,-7.643	8	0
 r56313	Hasnon	10	Hauts-de-France, France	3.344,50.397,3.429,50.429	12	7
 r5642210	Hangu Management District	9	河北省, 中国	117.796,39.26,118.032,39.41	9	0
-r5645095	Haizhou District	8	辽宁省, 中国	121.566,41.905,121.717,42.023	10	0
+r5645095	Haizhou District	8	辽宁省, 中国	121.566,41.905,121.717,42.023	10	10
 r5647628	Hazelbury Bryan	10	England, United Kingdom	-2.389,50.862,-2.323,50.896	10	0
 r5651202	Habkirchen	10	Saarland, Deutschland	7.126,49.12,7.164,49.152	9	5
-r5654961	Haiyang City	8	山东省, 中国	120.834,36.066,121.633,37.174	12	0
+r5654961	Haiyang City	8	山东省, 中国	120.834,36.066,121.633,37.174	12	10
 r5661673	Haibowan District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.741,39.5,106.966,39.915	10	0
 r5661715	Hainan District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.735,39.035,107.134,39.553	10	0
 r5669510	Hanjiang District	8	江苏省, 中国	119.274,32.226,119.518,32.668	11	0
 r5670546	Hailing District	8	江苏省, 中国	119.808,32.444,120.039,32.643	11	0
-r5670635	Hai'an	8	江苏省, 中国	120.197,32.36,121.043,32.715	12	0
-r5670636	Haimen District	8	江苏省, 中国	121.03,31.766,122.198,32.255	12	0
+r5670635	Hai'an	8	江苏省, 中国	120.197,32.36,121.043,32.715	12	10
+r5670636	Haimen District	8	江苏省, 中国	121.03,31.766,122.198,32.255	12	10
 r5674427	Hanshan District	8	河北省, 中国	114.312,36.37,114.643,36.615	10	0
-r5679058	Haixing County	8	河北省, 中国	117.318,37.934,117.809,38.285	10	0
+r5679058	Haixing County	8	河北省, 中国	117.318,37.934,117.809,38.285	10	9
 r5684764	Hassel	6	Saarland, Deutschland	7.131,49.247,7.191,49.278	9	0
 r5685672	Haydon	10	England, United Kingdom	-2.485,50.931,-2.451,50.946	8	0
 r5707275	Halstock	10	England, United Kingdom	-2.715,50.857,-2.624,50.888	9	0
@@ -4049,12 +4049,12 @@ r6227391	Hamma Bouziane District	4	قسنطينة ⵇⵙⵏⵟⵉⵏⴰ, ⵍⵣ�
 r6235275	Haradok	10	Мінская вобласць, Беларусь	26.895,54.141,26.927,54.166	10	5
 r62413	Havelland	4	Brandenburg, Deutschland	12.142,52.439,13.169,52.811	13	0
 r6243806	Hałdrychowice	10	Woj Dolnoslaskie, Polska	17.641,51.344,17.686,51.377	7	0
-r62499	Hamm	8	Nordrhein-Westfalen, Deutschland	7.675,51.578,7.997,51.745	16	0
-r62638	Halle (Saale)	8	Sachsen-Anhalt, Deutschland	11.855,51.402,12.089,51.544	17	0
+r62499	Hamm	8	Nordrhein-Westfalen, Deutschland	7.675,51.578,7.997,51.745	16	10
+r62638	Halle (Saale)	8	Sachsen-Anhalt, Deutschland	11.855,51.402,12.089,51.544	17	10
 r6268473	Harewood	6	England, United Kingdom	-2.697,51.938,-2.663,51.963	8	0
 r6274417	Haywood	6	England, United Kingdom	-2.777,52.002,-2.733,52.039	8	0
 r62764	Hannover Region	4	Niedersachsen, Deutschland	9.238,52.128,10.303,52.677	15	0
-r62782	Hamburg	8	Deutschland	8.421,53.395,10.325,53.965	19	0
+r62782	Hamburg	8	Deutschland	8.421,53.395,10.325,53.965	19	12
 r6281359	Hampton Bishop	10	England, United Kingdom	-2.691,52.02,-2.627,52.068	9	0
 r6290351	Hambidge	6	South Australia, Australia	135.777,-33.488,136.046,-33.331	0	0
 r6291544	Harrington	10	Delaware, United States	-75.591,38.906,-75.551,38.937	12	7
@@ -4147,7 +4147,7 @@ r6608223	Hartington Upper Quarter	6	England, United Kingdom	-2.01,53.195,-1.827,
 r6609391	Haska Meyna	4	ننگرهار ولايت, افغانستان	70.324,33.94,70.54,34.247	6	0
 r6609763	Hayfield	10	England, United Kingdom	-1.983,53.359,-1.858,53.412	12	0
 r6611282	Hanover	9	New Jersey, United States	-74.474,40.791,-74.384,40.844	11	8
-r6611506	Hamlet of Dewberry	11	Alberta, Canada	-110.539,53.583,-110.516,53.591	10	0
+r6611506	Hamlet of Dewberry	11	Alberta, Canada	-110.539,53.583,-110.516,53.591	10	4
 r6614320	Hartshorne	10	England, United Kingdom	-1.56,52.767,-1.491,52.802	9	0
 r6618844	Hammamet	6	تبسة ⵜⴱⴻⵙⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.839,35.403,8.052,35.547	10	8
 r6637779	Hamley	11	South Australia, Australia	137.594,-34.089,137.606,-34.077	0	2
@@ -4506,8 +4506,8 @@ r8419678	Hauxley	11	England, United Kingdom	-1.582,55.308,-1.535,55.338	6	0
 r8420502	Hansol-dong	6	세종특별자치시, 대한민국	127.237,36.463,127.263,36.484	0	0
 r8425333	Hawthorn	10	England, United Kingdom	-1.394,54.793,-1.312,54.822	9	0
 r8435308	Hartleyburn	6	England, United Kingdom	-2.574,54.899,-2.514,54.958	6	0
-r8460867	Hamlet of Grande Cache	9	Alberta, Canada	-119.182,53.847,-119.066,53.905	12	0
-r8460868	Hamlet of Granum	11	Alberta, Canada	-113.524,49.863,-113.496,49.874	10	0
+r8460867	Hamlet of Grande Cache	9	Alberta, Canada	-119.182,53.847,-119.066,53.905	12	7
+r8460868	Hamlet of Granum	11	Alberta, Canada	-113.524,49.863,-113.496,49.874	10	5
 r8472993	Hawley	10	Texas, United States	-99.829,32.581,-99.794,32.624	10	5
 r8484767	Happy	10	Texas, United States	-101.866,34.734,-101.847,34.749	12	5
 r8498371	Haydon	6	England, United Kingdom	-2.329,54.921,-2.147,55.029	6	0
@@ -4856,28 +4856,28 @@ r9983347	Hanling	9	河南省, 中国	114.399,36.112,114.474,36.202	7	0
 r9991555	Hassan-Abad Sanjarloo	10	استان فارس, ایران	52.958,29.956,52.969,29.961	0	6
 r9992999	Haiduan Village	6	臺東縣, 臺灣	121.118,23.094,121.178,23.165	0	0
 r9996970	Hashem-Abad	10	استان فارس, ایران	52.671,30.108,52.677,30.112	0	4
-r3339672	Hall	10	Australian Capital Territory, Australia	149.046,-35.174,149.077,-35.159	0	4
+r19333583	Hartland	9	New Brunswick / Nouveau-Brunswick, Canada	-67.632,46.199,-67.138,46.44	11	0
+r19399178	Hampton	9	New Brunswick / Nouveau-Brunswick, Canada	-65.91,45.399,-65.641,45.609	11	0
+r8460881	Hardisty	9	Alberta, Canada	-111.334,52.655,-111.293,52.687	11	5
+r8368796	Hazelhurst	10	Wisconsin, United States	-89.797,45.732,-89.673,45.818	10	6
+r9373592	Hay Lakes	10	Alberta, Canada	-113.062,53.193,-113.05,53.201	10	5
+r11940271	Hanover	4	Manitoba, Canada	-97.049,49.267,-96.642,49.621	10	0
+r12947101	Hale	11	Wisconsin, United States	-91.408,44.407,-91.165,44.51	9	6
+r6099253	Hamburg	11	Wisconsin, United States	-89.965,45.033,-89.844,45.12	9	5
+r6818851	Hamilton	6	Wisconsin, United States	-91.181,43.863,-91.031,43.985	9	0
+r9209755	Hallie	6	Wisconsin, United States	-91.407,44.857,-91.347,44.936	9	4
 r14497976	Harrison Park	4	Manitoba, Canada	-100.532,50.329,-99.834,50.728	9	0
 r19457971	Hautes-Terres	4	New Brunswick / Nouveau-Brunswick, Canada	-65.4,47.43,-64.964,47.731	9	0
-r11940271	Hanover	4	Manitoba, Canada	-97.049,49.267,-96.642,49.621	10	0
-r8403142	Half Moon Bay	4	Alberta, Canada	-114.181,52.344,-114.17,52.349	0	0
+r9187169	Hawthorne	10	Wisconsin, United States	-91.931,46.474,-91.732,46.547	8	6
 r10922945	Hay River	6	Wisconsin, United States	-92.015,45.031,-91.895,45.122	8	0
 r12030314	Harmony	6	Wisconsin, United States	-89.014,42.67,-88.894,42.76	8	0
 r12039633	Haney	6	Wisconsin, United States	-90.903,43.205,-90.784,43.292	8	0
-r12080060	Hamburg	6	Wisconsin, United States	-91.151,43.637,-91.03,43.725	8	0
-r12947101	Hale	11	Wisconsin, United States	-91.408,44.407,-91.165,44.51	9	6
-r19333583	Hartland	9	New Brunswick / Nouveau-Brunswick, Canada	-67.632,46.199,-67.138,46.44	11	0
-r19399178	Hampton	9	New Brunswick / Nouveau-Brunswick, Canada	-65.91,45.399,-65.641,45.609	11	0
 r6099244	Halsey	6	Wisconsin, United States	-90.079,45.033,-89.964,45.12	8	0
-r6818851	Hamilton	6	Wisconsin, United States	-91.181,43.863,-91.031,43.985	9	0
 r8079706	Harding	6	Wisconsin, United States	-89.92,45.207,-89.756,45.381	8	0
 r8332240	Harris	6	Wisconsin, United States	-89.482,43.818,-89.365,43.894	8	0
-r8368796	Hazelhurst	10	Wisconsin, United States	-89.797,45.732,-89.673,45.818	10	6
-r8460881	Hardisty	9	Alberta, Canada	-111.334,52.655,-111.293,52.687	11	0
 r9179253	Hackett	6	Wisconsin, United States	-90.431,45.549,-90.043,45.644	8	0
-r9187169	Hawthorne	10	Wisconsin, United States	-91.931,46.474,-91.732,46.547	8	6
-r9209755	Hallie	6	Wisconsin, United States	-91.407,44.857,-91.347,44.936	9	4
 r9212845	Hammel	6	Wisconsin, United States	-90.557,45.118,-90.433,45.205	8	0
 r9215809	Hansen	6	Wisconsin, United States	-90.08,44.424,-89.964,44.512	8	0
 r9233811	Hampden	6	Wisconsin, United States	-89.246,43.282,-89.127,43.37	8	0
-r9373592	Hay Lakes	10	Alberta, Canada	-113.062,53.193,-113.05,53.201	10	0
+r3339672	Hall	10	Australian Capital Territory, Australia	149.046,-35.174,149.077,-35.159	0	4
+r8403142	Half Moon Bay	4	Alberta, Canada	-114.181,52.344,-114.17,52.349	0	0

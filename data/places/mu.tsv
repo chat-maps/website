@@ -499,7 +499,7 @@ r10492500	Musikot	6	कर्णाली प्रदेश, नेपाल	82
 r10495605	Mudchekula	6	कर्णाली प्रदेश, नेपाल	82.393,28.975,82.664,29.142	0	0
 r10507941	Munsterbilzen	10	Vlaanderen, België / Belgique / Belgien	5.509,50.879,5.551,50.914	10	0
 r10512633	Musikot	6	लुम्बिनी प्रदेश, नेपाल	83.178,28.101,83.384,28.268	9	0
-r10520478	Murfatlar	9	Constanța, România	28.293,44.131,28.455,44.209	12	0
+r10520478	Murfatlar	9	Constanța, România	28.293,44.131,28.455,44.209	12	7
 r10547319	Mujiayingzi	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.683,42.144,118.938,42.361	8	0
 r10550142	Mutouyingzi	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.02,42.538,120.51,42.832	7	0
 r10560808	Mulitu	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	122.024,43.365,122.318,43.547	8	0
@@ -524,7 +524,7 @@ r10696959	Mungwi District	4	Northern Province, Zambia	31.122,-10.574,32.356,-9.4
 r10713042	Muara Enim	4	Sumatera Selatan, Indonesia	103.316,-4.377,104.675,-3.012	12	0
 r10713058	Muara Belida	5	Sumatera Selatan, Indonesia	104.479,-3.137,104.675,-3.013	8	0
 r10713070	Muara Kuang	5	Sumatera Selatan, Indonesia	104.488,-3.783,104.659,-3.54	9	0
-r10713079	Muara Enim	8	Sumatera Selatan, Indonesia	103.733,-3.737,103.873,-3.607	9	0
+r10713079	Muara Enim	8	Sumatera Selatan, Indonesia	103.733,-3.737,103.873,-3.607	9	9
 r10715634	Murgeni	9	Vaslui, România	27.922,46.111,28.144,46.29	11	0
 r1073925	Muscogee County	4	Georgia, United States	-85.079,32.374,-84.667,32.608	13	10
 r1074561	Mürlenbach	10	Rheinland-Pfalz, Deutschland	6.548,50.127,6.672,50.164	10	5
@@ -748,7 +748,7 @@ r123732	Murol	10	Auvergne-Rhône-Alpes, France	2.851,45.561,2.965,45.606	12	5
 r12373915	Muscle Ridge	6	Maine, United States	-69.12,43.942,-68.931,44.094	9	0
 r12377205	Mutoutan Community	6	广西壮族自治区, 中国	108.334,21.75,108.35,21.765	0	8
 r1239648	Münster-Sarmsheim	10	Rheinland-Pfalz, Deutschland	7.843,49.93,7.903,49.957	11	6
-r1240870	Musabeyli	9	Kilis, Türkiye	36.744,36.826,37.09,37.038	10	0
+r1240870	Musabeyli	9	Kilis, Türkiye	36.744,36.826,37.09,37.038	10	8
 r1241645	Mutterschied	10	Rheinland-Pfalz, Deutschland	7.552,49.969,7.582,49.991	10	0
 r12436476	Muhayil	4	منطقة عسير, السعودية	40.792,17.885,42.481,18.843	12	10
 r1243796	Musoma	4	Mara, Tanzania	33.289,-2.044,33.791,-1.39	9	0
@@ -788,8 +788,8 @@ r12702991	Muhongasenge	6	Nord-Kivu, République démocratique du Congo	29.446,0.
 r127043	Mulberry Grove	10	Illinois, United States	-89.277,38.917,-89.257,38.932	10	5
 r127192	Munster	9	Indiana, United States	-87.526,41.523,-87.481,41.581	14	8
 r127384	Muncie	8	Indiana, United States	-85.471,40.149,-85.321,40.241	15	9
-r1273947	Mustafakemalpaşa	9	Bursa, Türkiye	28.189,39.75,28.797,40.19	13	0
-r1273953	Mudanya	9	Bursa, Türkiye	28.516,40.257,28.988,40.567	13	0
+r1273947	Mustafakemalpaşa	9	Bursa, Türkiye	28.189,39.75,28.797,40.19	13	10
+r1273953	Mudanya	9	Bursa, Türkiye	28.516,40.257,28.988,40.567	13	9
 r127440	Mulberry	10	Indiana, United States	-86.677,40.338,-86.656,40.352	10	6
 r12761061	Murara	6	Nord-Kivu, République démocratique du Congo	29.229,-1.681,29.239,-1.667	0	0
 r12761899	Mugunga	6	Nord-Kivu, République démocratique du Congo	29.131,-1.632,29.177,-1.595	0	0
@@ -1090,34 +1090,34 @@ r16776602	Mühlhausen	10	Hessen, Deutschland	9.354,51.035,9.383,51.053	7	0
 r16780108	Muthambi ward	6	Tharaka-Nithi, Kenya	37.603,-0.321,37.821,-0.26	0	0
 r16800019	Mudgett	6	Minnesota, United States	-93.648,45.908,-93.518,45.982	8	0
 r16801390	Munch	6	Minnesota, United States	-92.898,45.903,-92.731,45.983	8	0
-r1682560	Muri bei Bern	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.469,46.916,7.525,46.951	12	0
+r1682560	Muri bei Bern	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.469,46.916,7.525,46.951	12	8
 r1682563	Mühleberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.234,46.917,7.308,46.979	11	0
-r1682567	Münchenbuchsee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.402,46.998,7.476,47.036	12	0
-r1682568	Münchenwiler	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.113,46.9,7.138,46.919	11	0
-r1682570	Münsingen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.54,46.854,7.607,46.913	13	0
-r1682571	Müntschemier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.127,46.984,7.171,47.008	11	0
-r1683092	Muotathal	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.667,46.885,8.972,47.027	12	0
-r1683368	Muntelier	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.11,46.933,7.146,46.951	11	0
+r1682567	Münchenbuchsee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.402,46.998,7.476,47.036	12	6
+r1682568	Münchenwiler	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.113,46.9,7.138,46.919	11	5
+r1682570	Münsingen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.54,46.854,7.607,46.913	13	8
+r1682571	Müntschemier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.127,46.984,7.171,47.008	11	6
+r1683092	Muotathal	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.667,46.885,8.972,47.027	12	7
+r1683368	Muntelier	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.11,46.933,7.146,46.951	11	5
 r1683369	Murist	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.783,46.779,6.84,46.811	10	5
 r1683553	Mümliswil-Ramiswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.577,47.326,7.752,47.372	11	0
-r1683677	Muttenz	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.622,47.495,7.675,47.552	13	0
-r1683678	Münchenstein	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.592,47.499,7.647,47.541	13	0
+r1683677	Muttenz	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.622,47.495,7.675,47.552	13	8
+r1683678	Münchenstein	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.592,47.499,7.647,47.541	13	8
 r1683908	Muolen	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.268,47.501,9.356,47.532	10	0
-r1684368	Muhen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.041,47.321,8.086,47.347	11	0
-r1684369	Mumpf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.895,47.535,7.94,47.555	11	0
-r1684370	Murgenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.825,47.232,7.895,47.29	11	0
-r1684371	Muri	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.314,47.247,8.363,47.297	13	0
-r1684376	Mühlau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.373,47.218,8.408,47.249	10	0
-r1684377	Mülligen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.222,47.444,8.258,47.461	10	0
-r1684378	Münchwilen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.952,47.527,7.973,47.55	10	0
-r1684544	Müllheim	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.982,47.581,9.029,47.62	11	0
-r1684545	Münchwilen (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.963,47.461,9.031,47.5	11	0
-r1684546	Münsterlingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.212,47.615,9.264,47.639	12	0
-r1684725	Muralto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.795,46.166,8.812,46.178	12	0
-r1684726	Muzzano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.906,45.99,8.932,46.004	11	0
-r1685068	Mutrux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.686,46.873,6.741,46.888	9	0
+r1684368	Muhen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.041,47.321,8.086,47.347	11	7
+r1684369	Mumpf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.895,47.535,7.94,47.555	11	6
+r1684370	Murgenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.825,47.232,7.895,47.29	11	7
+r1684371	Muri	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.314,47.247,8.363,47.297	13	7
+r1684376	Mühlau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.373,47.218,8.408,47.249	10	6
+r1684377	Mülligen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.222,47.444,8.258,47.461	10	6
+r1684378	Münchwilen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.952,47.527,7.973,47.55	10	5
+r1684544	Müllheim	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.982,47.581,9.029,47.62	11	6
+r1684545	Münchwilen (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.963,47.461,9.031,47.5	11	7
+r1684546	Münsterlingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.212,47.615,9.264,47.639	12	7
+r1684725	Muralto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.795,46.166,8.812,46.178	12	6
+r1684726	Muzzano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.906,45.99,8.932,46.004	11	5
+r1685068	Mutrux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.686,46.873,6.741,46.888	9	4
 r1685224	Müschen	10	Brandenburg, Deutschland	14.104,51.802,14.149,51.826	8	5
-r1685620	Muriaux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.951,47.174,7.021,47.254	10	0
+r1685620	Muriaux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.951,47.174,7.021,47.254	10	5
 r16864999	Münchhausen-Ossak	6	Brandenburg, Deutschland	13.6,51.637,13.672,51.685	0	0
 r16879052	München	11	Brandenburg, Deutschland	13.301,51.597,13.328,51.618	9	2
 r16910864	Mulknitz	6	Brandenburg, Deutschland	14.573,51.743,14.612,51.779	7	0
@@ -1185,12 +1185,12 @@ r176510	Mühlgraben	10	Burgenland, Österreich	16.023,46.88,16.064,46.91	10	5
 r17682128	Muñoz	8	Central Luzon, Philippines	120.832,15.666,120.966,15.806	12	9
 r17704011	Mudal	10	Jawa Tengah, Indonesia	110.008,-7.702,110.018,-7.689	0	0
 r17704957	Mudalrejo	10	Jawa Tengah, Indonesia	110.04,-7.671,110.077,-7.648	6	0
-r1771123	Muratlı	9	Tekirdağ, Türkiye	27.273,41.062,27.661,41.262	7	0
+r1771123	Muratlı	9	Tekirdağ, Türkiye	27.273,41.062,27.661,41.262	7	8
 r1772521	Mulcey	10	Grand Est, France	6.64,48.789,6.689,48.829	11	4
 r17746005	Musachevo	10	Софийска, България	23.542,42.665,23.601,42.709	10	0
 r17758707	Mühlbach	10	Hessen, Deutschland	9.52,50.918,9.597,50.954	8	0
 r1776992	Muscourt	10	Hauts-de-France, France	3.733,49.347,3.755,49.37	11	3
-r1779033	Muradiye	9	Van, Türkiye	43.478,38.743,43.869,39.205	12	0
+r1779033	Muradiye	9	Van, Türkiye	43.478,38.743,43.869,39.205	12	9
 r17794205	Muhovo	10	Софийска, България	23.906,42.379,24.066,42.469	10	0
 r17815463	Mudong	9	重庆市, 中国	106.745,29.491,106.906,29.624	7	0
 r17816943	Mueang Thi Subdistrict	6	จังหวัดสุรินทร์, ประเทศไทย	103.616,14.873,103.692,14.954	0	0
@@ -1235,10 +1235,10 @@ r182428	Murray City	10	Ohio, United States	-82.174,39.504,-82.163,39.515	10	0
 r1828252	Muqui	9	Espírito Santo, Brasil	-41.472,-21.026,-41.221,-20.84	11	8
 r182864	Mutual	11	Ohio, United States	-83.641,40.076,-83.631,40.082	9	4
 r1830502	Muniz Freire	9	Espírito Santo, Brasil	-41.605,-20.607,-41.31,-20.198	11	8
-r1831013	Muş	8	Muş, Türkiye	41.104,38.483,41.882,39.069	14	0
+r1831013	Muş	8	Muş, Türkiye	41.104,38.483,41.882,39.069	14	10
 r18320773	Mutang	9	海南省, 中国	109.271,19.77,109.431,19.905	8	0
 r1833466	Mucurici	10	Espírito Santo, Brasil	-40.662,-18.142,-40.369,-17.892	10	7
-r1836399	Mutki	9	Bitlis, Türkiye	41.487,38.224,42.007,38.618	12	0
+r1836399	Mutki	9	Bitlis, Türkiye	41.487,38.224,42.007,38.618	12	8
 r1837126	Multnomah County	4	Oregon, United States	-122.929,45.433,-121.82,45.729	14	11
 r18381895	Mureung-ri	10	제주특별자치도, 대한민국	126.164,33.24,126.268,33.296	0	0
 r18381973	Muk-ri	10	제주특별자치도, 대한민국	126.279,33.655,126.377,33.968	0	0
@@ -1334,7 +1334,7 @@ r19308189	Murrapal	6	Antioquia, Colombia	-76.212,6.898,-76.166,6.959	0	0
 r19309029	Municipality of Grand Lake	4	New Brunswick / Nouveau-Brunswick, Canada	-66.253,45.929,-65.59,46.348	10	0
 r19318437	Munggangsari	10	Jawa Tengah, Indonesia	109.868,-7.846,109.887,-7.823	0	0
 r19326803	Muncipality of Eastern Charlotte	4	New Brunswick / Nouveau-Brunswick, Canada	-66.97,44.999,-66.534,45.314	9	0
-r19326809	Municipal District of St. Stephen	9	New Brunswick / Nouveau-Brunswick, Canada	-67.475,45.125,-67.117,45.304	12	0
+r19326809	Municipal District of St. Stephen	9	New Brunswick / Nouveau-Brunswick, Canada	-67.475,45.125,-67.117,45.304	12	7
 r19340808	Muara Siau	5	Jambi, Indonesia	101.723,-2.422,102.18,-2.168	7	0
 r19343091	Municipality of Lakeland Ridges	4	New Brunswick / Nouveau-Brunswick, Canada	-67.818,45.599,-67.292,46.116	10	0
 r19354583	Muara Bulian	5	Jambi, Indonesia	103.126,-1.834,103.397,-1.618	10	0
@@ -1349,7 +1349,7 @@ r19402074	Muara Sabak Timur	5	Jambi, Indonesia	103.81,-1.168,104.147,-0.788	8	0
 r19404129	Mutoulong	6	广东省, 中国	114.122,22.553,114.128,22.559	0	7
 r194149	Mullins	9	South Carolina, United States	-79.269,34.185,-79.235,34.224	13	7
 r19430449	Municipality of Alnwick	4	New Brunswick / Nouveau-Brunswick, Canada	-65.461,47.08,-64.881,47.412	0	0
-r19430450	Municipality of Neguac	9	New Brunswick / Nouveau-Brunswick, Canada	-65.127,47.19,-64.973,47.292	10	0
+r19430450	Municipality of Neguac	9	New Brunswick / Nouveau-Brunswick, Canada	-65.127,47.19,-64.973,47.292	10	6
 r19435782	Municipality ward	6	Meru, Kenya	37.623,0.042,37.658,0.075	0	0
 r19435804	Muthara ward	6	Meru, Kenya	37.609,0.164,37.845,0.509	0	0
 r19450398	Munije	10	Bjelovarsko-bilogorska županija, Hrvatska	17.28,45.66,17.32,45.697	8	3
@@ -1567,8 +1567,8 @@ r2170019	Muyu	9	四川省, 中国	105.34,32.622,105.447,32.715	8	0
 r21713670	Muhanov	11	Рязанская область, Россия	42.637,54.552,42.659,54.561	6	0
 r2171446	Musculdy	10	Nouvelle-Aquitaine, France	-1.029,43.13,-0.956,43.226	11	4
 r2209357	Murça	9	Vila Real, Portugal	-7.484,41.387,-7.426,41.431	8	6
-r2218530	Mužla	10	Nitriansky kraj, Slovensko	18.506,47.755,18.626,47.839	11	0
-r2218896	Mudroňovo	10	Nitriansky kraj, Slovensko	18.306,47.812,18.346,47.85	9	0
+r2218530	Mužla	10	Nitriansky kraj, Slovensko	18.506,47.755,18.626,47.839	11	6
+r2218896	Mudroňovo	10	Nitriansky kraj, Slovensko	18.306,47.812,18.346,47.85	9	4
 r222957	Munaily District	4	Маңғыстау облысы, Қазақстан	51.029,43.17,52.009,44.146	11	0
 r223136	Muğla	3	Türkiye	27.199,36.294,29.793,37.602	14	12
 r223440	Muş	3	Türkiye	41.104,38.483,42.713,39.538	13	0
@@ -1576,13 +1576,13 @@ r2248573	Mureș	3	România	23.959,46.076,25.318,47.137	14	0
 r225481	Münchhausen	10	Hessen, Deutschland	8.602,50.923,8.751,50.997	11	7
 r2257558	Mutquín	10	Catamarca, Argentina	-66.157,-28.328,-66.136,-28.309	9	6
 r2266939	Muonio	9	Lappi, Suomi / Finland	23.287,67.446,24.302,68.187	13	6
-r2272530	Muľa	10	Banskobystrický kraj, Slovensko	19.5,48.181,19.549,48.239	10	0
-r2273336	Mučín	10	Banskobystrický kraj, Slovensko	19.67,48.223,19.737,48.257	9	0
-r2274962	Muránska Huta	10	Banskobystrický kraj, Slovensko	20.091,48.758,20.147,48.79	10	0
-r2274968	Muránska Lehota	10	Banskobystrický kraj, Slovensko	20.009,48.694,20.064,48.733	9	0
-r2274983	Muránska Zdychava	10	Banskobystrický kraj, Slovensko	20.116,48.728,20.208,48.796	9	0
-r2274991	Muráň	10	Banskobystrický kraj, Slovensko	19.886,48.691,20.122,48.807	11	0
-r2274994	Muránska Dlhá Lúka	10	Banskobystrický kraj, Slovensko	20.025,48.691,20.118,48.752	9	0
+r2272530	Muľa	10	Banskobystrický kraj, Slovensko	19.5,48.181,19.549,48.239	10	4
+r2273336	Mučín	10	Banskobystrický kraj, Slovensko	19.67,48.223,19.737,48.257	9	5
+r2274962	Muránska Huta	10	Banskobystrický kraj, Slovensko	20.091,48.758,20.147,48.79	10	4
+r2274968	Muránska Lehota	10	Banskobystrický kraj, Slovensko	20.009,48.694,20.064,48.733	9	4
+r2274983	Muránska Zdychava	10	Banskobystrický kraj, Slovensko	20.116,48.728,20.208,48.796	9	4
+r2274991	Muráň	10	Banskobystrický kraj, Slovensko	19.886,48.691,20.122,48.807	11	6
+r2274994	Muránska Dlhá Lúka	10	Banskobystrický kraj, Slovensko	20.025,48.691,20.118,48.752	9	5
 r2281191	Mudende	6	Western Province, Rwanda	29.358,-1.628,29.424,-1.566	7	0
 r2283083	Mukachevo	9	Закарпатська область, Україна	22.657,48.41,22.764,48.47	16	9
 r2321749	Muchobór Wielki	6	Woj Dolnoslaskie, Polska	16.917,51.08,16.97,51.118	10	8
@@ -1592,7 +1592,7 @@ r2359150	Múli	10	Føroyar, Danmark	-6.614,62.308,-6.545,62.36	10	0
 r2364049	Mühlbeck	10	Sachsen-Anhalt, Deutschland	12.35,51.624,12.399,51.65	10	5
 r2368585	Muldenstein	10	Sachsen-Anhalt, Deutschland	12.316,51.655,12.359,51.682	10	6
 r237245	Mukilteo	9	Washington, United States	-122.333,47.874,-122.273,47.953	13	8
-r2384690	Mudrovce	10	Košický kraj, Slovensko	21.439,48.816,21.5,48.847	9	0
+r2384690	Mudrovce	10	Košický kraj, Slovensko	21.439,48.816,21.5,48.847	9	3
 r2397471	Murrumbeena	6	Victoria, Australia	145.06,-37.908,145.078,-37.885	11	0
 r239898	Mullens	9	West Virginia, United States	-81.404,37.568,-81.372,37.61	12	6
 r2406074	Mücheln (Geiseltal)	9	Sachsen-Anhalt, Deutschland	11.688,51.235,11.873,51.372	12	7
@@ -1719,16 +1719,16 @@ r2755604	Mudanjiang City	8	黑龙江省, 中国	128.043,43.423,131.303,45.986	14
 r2755761	Mulan County	8	黑龙江省, 中国	127.528,45.904,128.307,46.604	11	10
 r2755951	Musk	6	Victoria, Australia	144.175,-37.398,144.234,-37.341	8	0
 r2756698	Mudan	9	屏東縣, 臺灣	120.733,22.059,120.899,22.246	12	7
-r2756930	Muling City	8	黑龙江省, 中国	129.892,43.832,131.143,45.122	11	0
+r2756930	Muling City	8	黑龙江省, 中国	129.892,43.832,131.143,45.122	11	9
 r2757289	Mullaghkeel or Ballymackilroy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.417,54.259,-7.396,54.265	0	0
 r276395	Murles	10	Occitanie, France	3.719,43.662,3.791,43.74	10	5
 r2765391	Mucharz	10	Woj Małopolskie, Polska	19.461,49.786,19.594,49.849	10	7
 r2770806	Muchkapskiy	9	Тамбовская область, Россия	42.417,51.824,42.501,51.872	10	7
 r2774199	Münsingen	9	Baden-Württemberg, Deutschland	9.41,48.306,9.629,48.452	13	8
-r2786744	Muli Tibetan Autonomous County	8	四川省, 中国	100.061,27.679,101.667,29.173	12	0
+r2786744	Muli Tibetan Autonomous County	8	四川省, 中国	100.061,27.679,101.667,29.173	12	9
 r2787776	Murg	10	Baden-Württemberg, Deutschland	7.994,47.55,8.053,47.621	12	7
 r2788184	Mühlhausen im Täle	10	Baden-Württemberg, Deutschland	9.631,48.554,9.68,48.597	11	6
-r2789887	Muchuan County	8	四川省, 中国	103.547,28.767,104.129,29.265	10	0
+r2789887	Muchuan County	8	四川省, 中国	103.547,28.767,104.129,29.265	10	9
 r2793128	Mundingen	10	Baden-Württemberg, Deutschland	7.815,48.126,7.891,48.16	9	6
 r2794733	Muckleford	11	Victoria, Australia	144.104,-37.095,144.201,-37.014	9	0
 r2803400	Munderkingen	9	Baden-Württemberg, Deutschland	9.602,48.207,9.684,48.256	12	7
@@ -1852,7 +1852,7 @@ r341447	Mutxamel	9	Comunitat Valenciana, España	-0.553,38.395,-0.416,38.463	13	
 r3419322	Muñoz Municipality	4	Apure, Venezuela	-69.91,7.135,-68.8,8.068	10	8
 r341938	Murtas	10	Andalucía, España	-3.193,36.79,-3.061,36.932	11	5
 r341981	Muro de Alcoy	10	Comunitat Valenciana, España	-0.495,38.759,-0.403,38.826	12	7
-r3420871	Municipalidad de Gobernador Duval	10	La Pampa, Argentina	-66.644,-38.856,-65.1,-38.31	9	0
+r3420871	Municipalidad de Gobernador Duval	10	La Pampa, Argentina	-66.644,-38.856,-65.1,-38.31	9	5
 r3423156	Municipalidad de Algarrobo del Águila	10	La Pampa, Argentina	-67.697,-36.801,-67.125,-36	10	0
 r342580	Mutriku	10	Euskadi, España	-2.44,43.267,-2.355,43.324	14	7
 r342581	Mutiloa	10	Euskadi, España	-2.315,43.017,-2.248,43.04	13	4
@@ -1977,7 +1977,7 @@ r355383	Muraski küla	11	Võru maakond, Eesti	27.262,57.56,27.296,57.575	7	0
 r3554099	Muravlynka	10	Харківська область, Україна	35.805,49.505,35.83,49.517	8	4
 r355414	Mustassaare küla	6	Võru maakond, Eesti	26.781,57.817,26.842,57.851	8	0
 r355473	Mudiste küla	11	Viljandi maakond, Eesti	25.56,58.501,25.608,58.525	8	0
-r3556558	Münchenroda / Remderoda	10	Thüringen, Deutschland	11.504,50.913,11.54,50.94	8	0
+r3556558	Münchenroda / Remderoda	10	Thüringen, Deutschland	11.504,50.913,11.54,50.94	8	3
 r3561710	Mullanrody	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.618,54.521,-7.607,54.525	0	0
 r3562639	Mullanasaggart	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.697,54.513,-7.686,54.519	0	0
 r3562854	Mullies	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.735,54.465,-7.716,54.472	0	0
@@ -2022,7 +2022,7 @@ r3708121	Mungadi	10	Kebbi, Nigeria	4.098,12.048,4.252,12.206	0	0
 r3708122	Mutubari	6	Kebbi, Nigeria	3.97,12.27,4.044,12.329	0	0
 r3709549	Muchiya	6	Kaduna, Nigeria	7.728,11.112,7.752,11.128	0	0
 r3710673	Muntsira	6	Kano, Nigeria	8.165,12.142,8.291,12.22	0	0
-r3711502	Muhammadu Dikko Stadium	8	Katsina, Nigeria	7.556,12.951,7.689,13.086	13	0
+r3711502	Muhammadu Dikko Stadium	8	Katsina, Nigeria	7.556,12.951,7.689,13.086	13	11
 r3711510	Musawa	4	Katsina, Nigeria	7.494,11.957,7.88,12.267	10	0
 r3711768	Mudiri	6	Katsina, Nigeria	8.706,12.741,8.794,12.834	0	0
 r3711769	Muduru	6	Katsina, Nigeria	7.798,12.978,7.905,13.097	0	0
@@ -2154,7 +2154,7 @@ r4068469	Munhyeon 1(il)-dong	6	부산광역시, 대한민국	129.067,35.14,129.0
 r40696	Muro Lucano	10	Basilicata, Italia	15.379,40.673,15.545,40.804	13	7
 r40698	Muros	10	Sardigna/Sardegna, Italia	8.589,40.675,8.651,40.716	11	5
 r407054	Mühldorf	10	Kärnten, Österreich	13.287,46.835,13.39,46.934	10	5
-r4076187	Murphy	10	Santa Fe, Argentina	-61.965,-33.672,-61.746,-33.451	15	0
+r4076187	Murphy	10	Santa Fe, Argentina	-61.965,-33.672,-61.746,-33.451	15	7
 r4082945	Mukawa	9	北海道, 日本	141.796,42.403,142.334,42.987	13	7
 r4085881	Mudan Village	6	新北市, 臺灣	121.842,25.037,121.879,25.097	0	0
 r40874	Mugnano di Napoli	9	Campania, Italia	14.192,40.898,14.226,40.922	14	9
@@ -2325,7 +2325,7 @@ r5200078	Mullaghduff	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6
 r5204310	Mullyard	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.79,54.208,-6.758,54.231	0	0
 r5214270	Mullanary	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.821,54.275,-6.807,54.286	0	0
 r5214343	Mullan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.83,54.302,-6.813,54.322	0	0
-r5218754	Mullaghbane	10	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.502,54.088,-6.48,54.122	10	0
+r5218754	Mullaghbane	10	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.502,54.088,-6.48,54.122	10	5
 r5245195	Muckery	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.486,54.478,-6.467,54.497	0	0
 r5254140	Mullanary	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.693,54.404,-6.675,54.42	0	0
 r5254230	Mullyleggan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.706,54.4,-6.688,54.409	0	0
@@ -2501,7 +2501,7 @@ r5813857	Mulla	11	New South Wales, Australia	147.247,-31.93,147.485,-31.709	0	0
 r5816787	Mutne	10	Woj Śląskie, Polska	19.292,49.659,19.321,49.675	9	5
 r5816911	Murrin Bridge	11	New South Wales, Australia	146.359,-33.219,146.383,-33.194	0	0
 r5816946	Mulguthrie	11	New South Wales, Australia	147.297,-33.232,147.458,-33.121	0	0
-r5817743	Murten	9	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.083,46.882,7.21,46.986	14	0
+r5817743	Murten	9	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.083,46.882,7.21,46.986	14	7
 r5823618	Murrami	11	New South Wales, Australia	146.134,-34.481,146.391,-34.334	8	0
 r5834070	Mukuheno	6	Haut-Katanga, République démocratique du Congo	27.456,-11.73,27.463,-11.719	0	0
 r5834071	Mulopwe	6	Haut-Katanga, République démocratique du Congo	27.462,-11.728,27.466,-11.721	0	0
@@ -2587,16 +2587,16 @@ r6204069	Mungeranie	6	South Australia, Australia	138.213,-28.366,139.845,-27.674
 r6205763	Mulka	6	South Australia, Australia	138.266,-28.65,139.866,-28.112	8	0
 r6217656	Mudamuckla	6	South Australia, Australia	133.885,-32.294,134.222,-31.953	0	0
 r6231900	Murrumbidgee Council	4	New South Wales, Australia	145.178,-35.588,146.23,-34.435	9	0
-r62385	Mülheim an der Ruhr	8	Nordrhein-Westfalen, Deutschland	6.807,51.351,6.96,51.471	15	0
+r62385	Mülheim an der Ruhr	8	Nordrhein-Westfalen, Deutschland	6.807,51.351,6.96,51.471	15	10
 r6239271	Murnpeowie	6	South Australia, Australia	138.668,-29.86,140.012,-28.945	9	0
 r6239404	Mundowdna	6	South Australia, Australia	138.116,-30.132,138.683,-29.36	7	0
 r62428	Munich	8	Bayern, Deutschland	11.361,48.062,11.723,48.248	19	12
 r6243733	Mulga View	6	South Australia, Australia	138.881,-31.018,139.234,-30.739	0	0
 r6246984	Mulgaria	6	South Australia, Australia	136.924,-30.429,137.662,-29.923	0	0
-r62591	Münster	8	Nordrhein-Westfalen, Deutschland	7.474,51.84,7.774,52.06	17	0
+r62591	Münster	8	Nordrhein-Westfalen, Deutschland	7.474,51.84,7.774,52.06	17	10
 r6266682	Much Dewchurch	10	England, United Kingdom	-2.809,51.943,-2.731,52.022	9	0
 r6270385	Much Birch	10	England, United Kingdom	-2.741,51.955,-2.694,51.989	9	0
-r6282024	Municipality of Jasper	9	Alberta, Canada	-118.508,52.756,-117.918,53.018	14	0
+r6282024	Municipality of Jasper	9	Alberta, Canada	-118.508,52.756,-117.918,53.018	14	7
 r6282174	Mullaquana	11	South Australia, Australia	137.498,-33.082,137.563,-33.04	8	4
 r6282176	Murninnie Beach	11	South Australia, Australia	137.369,-33.326,137.387,-33.31	7	0
 r6300459	Munsley	11	England, United Kingdom	-2.519,52.048,-2.471,52.083	9	0
@@ -2695,7 +2695,7 @@ r72264	Münstertal/Schwarzwald	10	Baden-Württemberg, Deutschland	7.755,47.801,7
 r7235437	Murton	10	England, United Kingdom	-1.032,53.954,-0.993,53.98	9	5
 r7236155	Murom	8	Владимирская область, Россия	41.963,55.527,42.093,55.6	15	10
 r7262791	Muston	10	England, United Kingdom	-0.355,54.183,-0.3,54.218	9	5
-r7305539	Murun	8	Хөвсгөл ᠬᠥᠪᠰᠦᠭᠦᠯ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.079,49.592,100.339,49.733	14	0
+r7305539	Murun	8	Хөвсгөл ᠬᠥᠪᠰᠦᠭᠦᠯ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.079,49.592,100.339,49.733	14	9
 r7322766	Murwara	8	Madhya Pradesh, India	80.363,23.784,80.437,23.854	0	0
 r7329979	Mutquín	5	Catamarca, Argentina	-66.264,-28.361,-66.042,-28.263	0	0
 r7347097	Mulanje	4	Southern Region, Malawi	35.279,-16.218,35.819,-15.599	10	0
@@ -2706,7 +2706,7 @@ r7473985	Muskoka Lakes	6	Ontario, Canada	-79.775,44.854,-79.353,45.38	13	7
 r7480371	Mulmur	6	Ontario, Canada	-80.212,44.084,-79.992,44.295	11	7
 r7489201	Municipality of Northern Bruce Peninsula	6	Ontario, Canada	-81.794,44.855,-81.036,45.362	10	7
 r7493837	Musteika	10	Alytaus apskritis, Lietuva	24.303,53.897,24.562,54.055	10	3
-r7508589	Munxar	10	Malta	14.212,36.02,14.239,36.038	11	0
+r7508589	Munxar	10	Malta	14.212,36.02,14.239,36.038	11	6
 r75127	Mundolsheim	10	Grand Est, France	7.692,48.626,7.738,48.654	11	7
 r7525753	Muravanaya Ashmyanka	10	Гродзенская вобласць, Беларусь	25.774,54.454,25.802,54.465	10	5
 r75456	Mutzig	10	Grand Est, France	7.433,48.519,7.484,48.556	13	7
@@ -2716,7 +2716,7 @@ r7621811	Muju-gun	4	전북특별자치도, 대한민국	127.524,35.788,127.911,3
 r7624184	Muan	4	전남광주통합특별시, 대한민국	126.233,34.768,126.557,35.173	13	0
 r77020	Murasson	10	Occitanie, France	2.695,43.729,2.858,43.792	10	4
 r7708261	Muszyn	11	Woj Dolnoslaskie, Polska	16.607,50.322,16.63,50.359	6	0
-r7715631	Mungyeong-si	8	경상북도, 대한민국	127.874,36.514,128.372,36.872	13	0
+r7715631	Mungyeong-si	8	경상북도, 대한민국	127.874,36.514,128.372,36.872	13	9
 r7744657	Muker	11	England, United Kingdom	-2.308,54.34,-2.067,54.462	11	0
 r7745577	Murowaniec	11	Woj Dolnoslaskie, Polska	15.21,51.007,15.22,51.015	0	0
 r7760224	Mudu	9	江苏省, 中国	120.417,31.215,120.564,31.32	11	0
@@ -2879,9 +2879,9 @@ r9947982	Mudan Village	6	屏東縣, 臺灣	120.784,22.13,120.863,22.217	8	0
 r9957937	Muye	9	河南省, 中国	113.874,35.306,113.954,35.386	7	0
 r9963369	Mucheng Subdistrict	6	河南省, 中国	113.354,35.077,113.407,35.118	7	0
 r9963370	Muluan Subdistrict	9	河南省, 中国	113.428,35.046,113.478,35.121	7	0
-r9401875	Mulhurst	11	Alberta, Canada	-114.007,53.041,-113.963,53.062	0	0
 r349047	Murcia	3	España	-2.344,37.374,-0.648,38.755	16	0
 r11690485	Murray	4	Western Australia, Australia	115.654,-32.803,116.26,-32.445	10	0
-r3643102	Mukwa	6	Wisconsin, United States	-88.86,44.33,-88.737,44.417	8	0
 r9207372	Murry	10	Wisconsin, United States	-91.42,45.552,-91.182,45.639	8	4
+r3643102	Mukwa	6	Wisconsin, United States	-88.86,44.33,-88.737,44.417	8	0
+r9401875	Mulhurst	11	Alberta, Canada	-114.007,53.041,-113.963,53.062	0	0
 r21237414	Munson	4	Alberta, Canada	-112.747,51.554,-112.724,51.569	0	0

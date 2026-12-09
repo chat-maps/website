@@ -362,7 +362,7 @@ r105793	Pupping	10	Oberösterreich, Österreich	13.974,48.292,14.066,48.344	10	6
 r1059454	Püchersreuth	10	Bayern, Deutschland	12.162,49.74,12.267,49.805	11	6
 r10617509	Pulau Maya	5	Kalimantan Barat, Indonesia	109.298,-1.31,109.78,-0.973	10	0
 r10622090	Puring Kencana	5	Kalimantan Barat, Indonesia	111.531,0.894,111.823,1.043	7	0
-r10622094	Putussibau Utara	8	Kalimantan Barat, Indonesia	112.603,0.815,113.628,1.446	11	0
+r10622094	Putussibau Utara	8	Kalimantan Barat, Indonesia	112.603,0.815,113.628,1.446	11	8
 r10622108	Putussibau Selatan	5	Kalimantan Barat, Indonesia	112.858,0.399,114.205,1.467	8	0
 r10627988	Purzien	10	Sachsen-Anhalt, Deutschland	12.975,51.748,13.052,51.777	7	0
 r1066075	Putyatinsky District	4	Рязанская область, Россия	40.667,53.944,41.524,54.281	10	0
@@ -501,7 +501,7 @@ r12386550	Pustovity	10	Київська область, Україна	30.842,49
 r12409112	Purbakhola	6	लुम्बिनी प्रदेश, नेपाल	83.679,27.756,83.893,27.892	0	0
 r124392	Puybrun	10	Occitanie, France	1.772,44.909,1.802,44.938	10	6
 r124610	Puy-l'Évêque	10	Occitanie, France	1.103,44.476,1.174,44.551	12	6
-r1246232	Pütürge	9	Malatya, Türkiye	38.579,37.975,39.166,38.365	12	0
+r1246232	Pütürge	9	Malatya, Türkiye	38.579,37.975,39.166,38.365	12	8
 r1246304	Puihardy	10	Nouvelle-Aquitaine, France	-0.554,46.521,-0.53,46.533	10	3
 r12467051	Pudovkin	11	Тамбовская область, Россия	41.207,52.74,41.236,52.785	0	0
 r1248290	Pult	6	Qarku i Shkodrës, Shqipëria	19.605,42.17,19.746,42.324	9	6
@@ -788,10 +788,10 @@ r16812296	Punitovci	10	Osječko-baranjska županija, Hrvatska	18.391,45.428,18.4
 r16820528	Pustyn'ka	11	Архангельская область, Россия	39.837,62.815,39.846,62.818	0	0
 r168269	Pudahuel	6	Región Metropolitana de Santiago, Chile	-70.955,-33.488,-70.731,-33.351	12	0
 r168464	Pulheim	9	Nordrhein-Westfalen, Deutschland	6.711,50.939,6.845,51.066	15	9
-r1684744	Pura	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.851,45.971,8.879,45.993	11	0
-r1685113	Puidoux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.734,46.439,6.824,46.548	11	0
+r1684744	Pura	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.851,45.971,8.879,45.993	11	6
+r1685113	Puidoux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.734,46.439,6.824,46.548	11	6
 r1685114	Pully	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.639,46.455,6.702,46.545	13	8
-r1685526	Puplinge	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.217,46.201,6.248,46.219	11	0
+r1685526	Puplinge	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.217,46.201,6.248,46.219	11	6
 r16991214	Pulasaren	10	Jawa Barat, Indonesia	108.56,-6.73,108.569,-6.724	6	0
 r16999796	Purwakarta	4	Jawa Barat, Indonesia	107.221,-6.775,107.6,-6.408	13	0
 r1700752	Puistola	6	Keski-Suomi, Suomi / Finland	25.747,62.241,25.762,62.252	9	0
@@ -820,7 +820,7 @@ r17418397	Pueblo de Ubalá	6	Cundinamarca, Colombia	-73.536,4.742,-73.526,4.753	
 r17418741	Pueblo de Gachalá	6	Cundinamarca, Colombia	-73.524,4.69,-73.516,4.697	0	0
 r1742662	Purén	9	Región de la Araucanía, Chile	-73.206,-38.157,-72.89,-37.838	12	7
 r17436572	Pušinė	10	Vilniaus apskritis, Lietuva	25.543,54.835,25.55,54.838	6	1
-r17459563	Puncu	9	Jawa Timur, Indonesia	112.164,-7.933,112.304,-7.78	9	0
+r17459563	Puncu	9	Jawa Timur, Indonesia	112.164,-7.933,112.304,-7.78	9	9
 r1746041	Pugachyovsky District	4	Саратовская область, Россия	48.309,51.544,49.808,52.401	10	9
 r17470357	Putuan	9	湖北省, 中国	114.645,30.372,114.813,30.471	7	0
 r17507617	Puerto Caldas	10	Risaralda, Colombia	-75.936,4.752,-75.855,4.858	0	0
@@ -1085,7 +1085,7 @@ r19957964	Purwasari	10	Jawa Barat, Indonesia	106.71,-6.635,106.722,-6.607	7	0
 r19957965	Puraseda	10	Jawa Barat, Indonesia	106.579,-6.701,106.627,-6.643	7	0
 r19957966	Purwabakti	10	Jawa Barat, Indonesia	106.588,-6.755,106.663,-6.682	7	0
 r19957967	Purasari	10	Jawa Barat, Indonesia	106.573,-6.743,106.633,-6.644	7	0
-r1997907	Purang County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	80.542,30.006,82.547,31.211	12	0
+r1997907	Purang County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	80.542,30.006,82.547,31.211	12	8
 r19980188	Purnuwar	10	Balkan welaýaty, Türkmenistan	56.323,38.857,56.34,38.87	0	6
 r19993175	Pulo Brayan Kota	6	Sumatera Utara, Indonesia	98.664,3.62,98.673,3.633	9	0
 r19997663	Purwantoro	6	Jawa Timur, Indonesia	112.637,-7.966,112.654,-7.943	8	8
@@ -1136,7 +1136,7 @@ r20823696	Puymartin	11	Nouvelle-Aquitaine, France	0.776,45.379,0.78,45.384	0	0
 r21011761	Pustá Proseč	11	Královéhradecký kraj, Česko	15.502,50.453,15.525,50.476	0	1
 r21057314	Putintsevo	10	Шығыс Қазақстан облысы, Қазақстан	84.318,49.848,84.405,49.891	9	5
 r21093639	Purworejo	5	Jawa Timur, Indonesia	112.881,-7.686,112.913,-7.644	9	0
-r2110259	Pujiang County	8	四川省, 中国	103.309,30.092,103.693,30.342	11	0
+r2110259	Pujiang County	8	四川省, 中国	103.309,30.092,103.693,30.342	11	9
 r21113161	Puxinzhuangcun	10	河北省, 中国	117.66,39.819,117.674,39.834	0	0
 r21142298	Puxing	9	四川省, 中国	105.071,30.636,105.172,30.73	7	0
 r21162853	Putzkau	10	Sachsen, Deutschland	14.17,51.06,14.278,51.119	9	0
@@ -1146,9 +1146,9 @@ r21320061	Puchuan	9	甘肃省, 中国	102.977,35.575,103.079,35.675	7	7
 r21362083	Purba	5	Sumatera Utara, Indonesia	98.608,2.792,98.782,3.008	9	0
 r21390275	Pulo Bandring	5	Sumatera Utara, Indonesia	99.485,2.917,99.632,3.085	8	0
 r21390291	Pulau Rakyat	5	Sumatera Utara, Indonesia	99.578,2.655,99.834,2.835	9	0
-r2140182	Púchov	9	Trenčiansky kraj, Slovensko	18.269,49.099,18.399,49.216	13	0
+r2140182	Púchov	9	Trenčiansky kraj, Slovensko	18.269,49.099,18.399,49.216	13	8
 r21444926	Pulau Buaya	10	Nusa Tenggara Timur, Indonesia	124.368,-8.184,124.384,-8.168	8	6
-r2149412	Pucov	10	Žilinský kraj, Slovensko	19.354,49.199,19.414,49.236	9	0
+r2149412	Pucov	10	Žilinský kraj, Slovensko	19.354,49.199,19.414,49.236	9	5
 r21494598	Puma Town	9	甘肃省, 中国	104.319,34.397,104.567,34.584	7	8
 r216288	Pucklechurch	10	England, United Kingdom	-2.477,51.476,-2.415,51.508	12	7
 r2165312	Puyoô	10	Nouvelle-Aquitaine, France	-0.936,43.514,-0.872,43.551	11	6
@@ -1169,23 +1169,23 @@ r21911554	Pužukai	10	Šiaulių apskritis, Lietuva	22.856,55.641,22.869,55.645	5
 r21937476	Punkiškiai	10	Panevėžio apskritis, Lietuva	25.327,55.755,25.366,55.792	5	1
 r2200278	Pursat	3	ព្រះរាជាណាចក្រ​កម្ពុជា	102.704,11.843,104.395,13.089	13	11
 r2205550	Pusté Úľany	10	Trnavský kraj, Slovensko	17.501,48.193,17.607,48.251	10	0
-r2205587	Pusté Sady	10	Trnavský kraj, Slovensko	17.788,48.297,17.851,48.326	9	0
+r2205587	Pusté Sady	10	Trnavský kraj, Slovensko	17.788,48.297,17.851,48.326	9	5
 r2211667	Pushkino	10	Тульская область, Россия	36.941,54.471,36.963,54.484	0	0
 r2216655	Puente Aranda	6	Bogotá, Distrito Capital, Colombia	-74.138,4.594,-74.083,4.645	12	10
-r2217933	Pukanec	10	Nitriansky kraj, Slovensko	18.679,48.335,18.765,48.394	12	0
+r2217933	Pukanec	10	Nitriansky kraj, Slovensko	18.679,48.335,18.765,48.394	12	6
 r2259875	Pula	8	Istarska županija, Hrvatska	13.71,44.826,13.917,44.945	17	9
 r2261208	Pulspforde	10	Sachsen-Anhalt, Deutschland	12.128,51.968,12.184,52.001	0	0
-r2276215	Pusté Pole	10	Prešovský kraj, Slovensko	20.885,49.205,20.923,49.225	9	0
+r2276215	Pusté Pole	10	Prešovský kraj, Slovensko	20.885,49.205,20.923,49.225	9	4
 r2294418	Puerto Iguazú	9	Misiones, Argentina	-54.595,-25.677,-54.542,-25.591	14	9
 r2301965	Puumala	9	Etelä-Savo, Suomi / Finland	27.674,61.35,28.818,61.717	13	6
 r2304148	Pudozh	9	Карелия, Россия	36.487,61.792,36.59,61.823	12	7
-r2320216	Pušovce	10	Prešovský kraj, Slovensko	21.399,49.079,21.446,49.105	9	0
+r2320216	Pušovce	10	Prešovský kraj, Slovensko	21.399,49.079,21.446,49.105	9	5
 r2321816	Pulsnitz	9	Sachsen, Deutschland	13.901,51.154,14.108,51.241	8	7
 r237264	Puyallup	9	Washington, United States	-122.338,47.147,-122.235,47.218	14	9
 r2374720	Putnoki járás	4	Borsod-Abaúj-Zemplén megye, Magyarország	20.306,48.218,20.636,48.544	10	0
 r2376053	Püspökladányi járás	4	Hajdú-Bihar megye, Magyarország	20.992,47.143,21.484,47.42	10	0
 r237725	Pullman	8	Washington, United States	-117.222,46.705,-117.086,46.762	15	9
-r2386598	Pusté Čemerné	10	Košický kraj, Slovensko	21.786,48.832,21.833,48.864	9	0
+r2386598	Pusté Čemerné	10	Košický kraj, Slovensko	21.786,48.832,21.833,48.864	9	5
 r2387683	Punkalaidun	9	Pirkanmaa, Suomi / Finland	22.915,61.001,23.383,61.224	12	6
 r239994	Pullman	10	West Virginia, United States	-80.956,39.183,-80.942,39.193	9	4
 r242679	Putinga	10	Rio Grande do Sul, Brasil	-52.232,-29.116,-52.046,-28.948	10	7
@@ -1251,9 +1251,9 @@ r272936	Putten	9	Gelderland, Nederland	5.474,52.202,5.684,52.293	12	8
 r276148	Puéchabon	10	Occitanie, France	3.551,43.695,3.657,43.753	11	5
 r2764630	Pulandian District	8	辽宁省, 中国	121.848,39.304,122.605,39.984	12	11
 r2774909	Puysserampion	10	Nouvelle-Aquitaine, France	0.293,44.577,0.345,44.618	9	4
-r2776294	Pubei County	8	广西壮族自治区, 中国	109.232,21.874,109.867,22.684	11	0
-r2781285	Pu'an	8	贵州省, 中国	104.847,25.299,105.149,26.176	10	0
-r2782275	Puding	8	贵州省, 中国	105.454,26.154,105.989,26.53	10	0
+r2776294	Pubei County	8	广西壮族自治区, 中国	109.232,21.874,109.867,22.684	11	9
+r2781285	Pu'an	8	贵州省, 中国	104.847,25.299,105.149,26.176	10	9
+r2782275	Puding	8	贵州省, 中国	105.454,26.154,105.989,26.53	10	10
 r2786745	Puge County	8	四川省, 中国	102.345,27.221,102.771,27.842	10	10
 r279340	Putot-en-Auge	10	Normandie, France	-0.09,49.199,-0.041,49.228	10	4
 r281084	Puerto López	9	Manabí, Ecuador	-80.839,-1.687,-80.666,-1.516	12	0
@@ -1273,7 +1273,7 @@ r289103	Purmerend	4	Noord-Holland, Nederland	4.834,52.47,5.025,52.614	11	9
 r2915526	Puliyanthivu East	6	Eastern Province, Sri Lanka	81.693,7.705,81.703,7.714	0	0
 r2915527	Puliyanthivu South	6	Eastern Province, Sri Lanka	81.685,7.703,81.693,7.713	0	0
 r2915528	Puliyanthivu West	6	Eastern Province, Sri Lanka	81.69,7.709,81.696,7.715	0	0
-r2925405	Puerto Ibicuy	10	Entre Ríos, Argentina	-59.315,-33.857,-58.854,-33.546	11	0
+r2925405	Puerto Ibicuy	10	Entre Ríos, Argentina	-59.315,-33.857,-58.854,-33.546	11	7
 r2945944	Publow	11	England, United Kingdom	-2.564,51.356,-2.525,51.396	9	0
 r2955279	Pulborough	10	England, United Kingdom	-0.535,50.947,-0.457,50.999	12	7
 r2957028	Pulney	10	Grand Est, France	6.018,48.375,6.048,48.406	10	3
@@ -1292,18 +1292,18 @@ r3012509	Puzikovo	11	Московская область, Россия	37.66,55.
 r301280	Puxinanã	9	Paraíba, Brasil	-36.025,-7.197,-35.906,-7.1	10	8
 r302126	Purmer	11	Noord-Holland, Nederland	4.998,52.485,5.042,52.522	10	4
 r302233	Puichéric	10	Occitanie, France	2.567,43.2,2.648,43.249	11	6
-r3028619	Pucheng County	8	陕西省, 中国	109.338,34.749,109.915,35.176	11	0
+r3028619	Pucheng County	8	陕西省, 中国	109.338,34.749,109.915,35.176	11	10
 r304208	Puistonmäki	6	Kanta-Häme, Suomi / Finland	24.425,61.006,24.459,61.024	0	0
 r304229	Pullerinmäki	6	Kanta-Häme, Suomi / Finland	24.381,60.993,24.438,61.023	8	0
 r305234	Pusy-et-Épenoux	6	Bourgogne-Franche-Comté, France	6.125,47.647,6.18,47.69	10	5
 r3059912	Putyvl	9	Сумська область, Україна	33.81,51.319,33.913,51.355	14	8
-r3060564	Puyang County	8	河南省, 中国	114.864,35.332,115.433,35.798	11	0
-r3060567	Puyang	8	河南省, 中国	114.864,35.332,116.097,36.213	13	0
+r3060564	Puyang County	8	河南省, 中国	114.864,35.332,115.433,35.798	11	10
+r3060567	Puyang	8	河南省, 中国	114.864,35.332,116.097,36.213	13	13
 r3078387	Puqueldón	10	Región de Los Lagos, Chile	-73.757,-42.802,-73.183,-42.554	10	5
 r3084889	Puqi Subdistrict	9	湖北省, 中国	113.791,29.639,113.892,29.752	7	0
 r3086303	Puńsk	10	Woj Podlaskie, Polska	23.109,54.17,23.359,54.297	12	7
 r3107053	Puchaczów	10	Woj Lubelskie, Polska	22.923,51.232,23.085,51.371	10	7
-r3135966	Pueblo Libertador	10	Corrientes, Argentina	-59.513,-30.366,-59.093,-30.144	9	0
+r3135966	Pueblo Libertador	10	Corrientes, Argentina	-59.513,-30.366,-59.093,-30.144	9	5
 r3136699	Pułtusk	9	Woj Mazowieckie, Polska	20.978,52.65,21.191,52.804	10	8
 r3146584	Puerto Galera	9	Mimaropa, Philippines	120.801,13.26,121.04,13.581	13	9
 r3158671	Putnam	11	New York, United States	-73.484,43.691,-73.351,43.808	10	5
@@ -1315,7 +1315,7 @@ r3201757	Puerto Iguazú	9	Misiones, Argentina	-54.658,-25.761,-54.162,-25.535	14
 r3201758	Puerto Libertad	10	Misiones, Argentina	-54.634,-25.99,-54.166,-25.747	10	0
 r3201759	Puerto Esperanza	9	Misiones, Argentina	-54.679,-26.184,-54.153,-25.979	12	0
 r3202950	Puchay	10	Normandie, France	1.494,49.328,1.557,49.379	10	5
-r3206294	Pucheng County	8	福建省, 中国	118.19,27.521,118.833,28.321	11	0
+r3206294	Pucheng County	8	福建省, 中国	118.19,27.521,118.833,28.321	11	10
 r3207687	Puerto Leoni	10	Misiones, Argentina	-55.208,-27.061,-55.096,-26.928	9	0
 r3207688	Puerto Rico	9	Misiones, Argentina	-55.149,-26.892,-54.977,-26.788	12	0
 r3207696	Puerto Piray	10	Misiones, Argentina	-54.737,-26.638,-54.269,-26.451	10	0
@@ -1325,9 +1325,9 @@ r3237717	Puntas de Maciel	10	Florida, Uruguay	-56.366,-33.627,-56.36,-33.618	8	4
 r3244965	Putnam Valley	9	New York, United States	-73.893,41.331,-73.763,41.479	12	8
 r3264188	Pure	10	Grand Est, France	5.161,49.666,5.201,49.695	10	5
 r3267172	Puilly-et-Charbeaux	10	Grand Est, France	5.216,49.612,5.332,49.664	10	4
-r3276849	Putian City	8	福建省, 中国	118.455,25.026,119.643,25.764	14	0
+r3276849	Putian City	8	福建省, 中国	118.455,25.026,119.643,25.764	14	12
 r3283325	Puning City	8	广东省, 中国	115.721,23.099,116.35,23.531	14	0
-r3285996	Pu County	8	山西省, 中国	110.842,36.193,111.394,36.637	10	0
+r3285996	Pu County	8	山西省, 中国	110.842,36.193,111.394,36.637	10	9
 r3288288	Puiseux	10	Grand Est, France	4.52,49.584,4.553,49.605	10	4
 r3290867	Puddington	10	England, United Kingdom	-3.672,50.872,-3.629,50.908	9	0
 r3298343	Pueblo Castillos	11	Soriano, Uruguay	-57.751,-33.854,-57.744,-33.846	7	4
@@ -1368,7 +1368,7 @@ r340608	Puerto Lumbreras	9	Región de Murcia, España	-1.916,37.461,-1.702,37.60
 r3407206	Pushkino	8	Московская область, Россия	37.78,55.962,37.941,56.061	14	10
 r340731	Puntallana	10	Canarias, España	-17.838,28.705,-17.724,28.783	10	6
 r340784	Puerto del Rosario	9	Canarias, España	-14.09,28.42,-13.826,28.577	14	9
-r3410340	Puerto Madryn	8	Chubut, Argentina	-65.209,-42.877,-64.786,-42.573	14	0
+r3410340	Puerto Madryn	8	Chubut, Argentina	-65.209,-42.877,-64.786,-42.573	14	10
 r341050	Puig-reig	10	Catalunya, España	1.82,41.906,1.926,42.008	12	7
 r341051	Puigdàlber	10	Catalunya, España	1.693,41.398,1.725,41.409	11	5
 r341053	Pujalt	10	Catalunya, España	1.381,41.67,1.488,41.738	11	4
@@ -1609,7 +1609,7 @@ r4051384	Puerto Gonzalo Moreno	10	Pando, Bolivia	-66.504,-11.445,-66.075,-10.905
 r4055848	Puerto Siles	10	Beni, Bolivia	-65.188,-12.848,-64.808,-11.925	9	6
 r4059991	Pueblo Esther	9	Santa Fe, Argentina	-60.627,-33.104,-60.52,-33.052	11	8
 r4059992	Pueblo Muñoz	5	Santa Fe, Argentina	-60.947,-33.236,-60.854,-33.124	0	0
-r4059993	Pueblo Uranga	10	Santa Fe, Argentina	-60.778,-33.317,-60.653,-33.217	10	0
+r4059993	Pueblo Uranga	10	Santa Fe, Argentina	-60.778,-33.317,-60.653,-33.217	10	5
 r406176	Putre	9	Región de Arica y Parinacota, Chile	-69.695,-19.034,-68.911,-17.954	12	6
 r4063365	Puerto de Aguirre	10	Querétaro, México	-100.438,20.804,-100.423,20.811	0	0
 r4069940	Pulloxhill	10	England, United Kingdom	-0.474,51.974,-0.422,52.006	10	0
@@ -1627,7 +1627,7 @@ r4128594	Puna	10	Potosí, Bolivia	-65.69,-20.218,-64.715,-19.47	9	6
 r4142135	Pujato Norte	5	Santa Fe, Argentina	-61.007,-31.551,-60.884,-31.487	9	0
 r415620	Puygiron	10	Auvergne-Rhône-Alpes, France	4.825,44.53,4.879,44.552	10	5
 r415807	Pullach im Isartal	10	Bayern, Deutschland	11.488,48.036,11.544,48.078	14	7
-r4159399	Pueblo Marini	10	Santa Fe, Argentina	-61.94,-31.064,-61.827,-30.977	7	0
+r4159399	Pueblo Marini	10	Santa Fe, Argentina	-61.94,-31.064,-61.827,-30.977	7	4
 r418201	Puisieulx	10	Grand Est, France	4.088,49.175,4.143,49.233	10	5
 r4188025	Puting	9	江西省, 中国	115.731,29.29,115.796,29.344	8	0
 r419136	Putten	4	Gelderland, Nederland	5.474,52.202,5.684,52.293	13	8
@@ -1650,15 +1650,15 @@ r442187	Pucov	5	Kraj Vysočina, Česko	16.151,49.235,16.205,49.258	9	4
 r4422604	Puerto Rico	2	United States	-67.951,17.883,-65.221,18.515	20	0
 r443133	Puderbach	10	Rheinland-Pfalz, Deutschland	7.53,50.522,7.701,50.653	10	6
 r4432813	Puelches	10	La Pampa, Argentina	-65.921,-38.151,-65.903,-38.142	10	5
-r4439106	Puesto Viejo	10	Jujuy, Argentina	-65.076,-24.539,-64.854,-24.372	9	0
-r4443881	Putrajaya	8	Malaysia	101.66,2.877,101.733,2.983	16	0
+r4439106	Puesto Viejo	11	Jujuy, Argentina	-65.076,-24.539,-64.854,-24.372	9	7
+r4443881	Putrajaya	8	Malaysia	101.66,2.877,101.733,2.983	16	10
 r4466770	Pullans North	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.597,55.097,-6.576,55.108	0	0
 r4466771	Pullans South	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.599,55.095,-6.582,55.107	0	0
 r4470307	Pueblo Nuevo Viñas	4	Santa Rosa, Guatemala	-90.607,14.137,-90.335,14.334	10	0
 r4473045	Pueblo Nuevo	9	Suchitepéquez, Guatemala	-91.557,14.628,-91.49,14.705	9	0
-r4473250	Purmamarca	10	Jujuy, Argentina	-65.741,-23.8,-65.424,-23.375	13	0
-r4483295	Pujiang County	8	浙江省, 中国	119.697,29.354,120.107,29.684	12	0
-r4492234	Puesto del Marqués	10	Jujuy, Argentina	-65.864,-22.765,-65.344,-22.439	9	0
+r4473250	Purmamarca	10	Jujuy, Argentina	-65.741,-23.8,-65.424,-23.375	13	6
+r4483295	Pujiang County	8	浙江省, 中国	119.697,29.354,120.107,29.684	12	10
+r4492234	Puesto del Marqués	10	Jujuy, Argentina	-65.864,-22.765,-65.344,-22.439	9	4
 r4499654	Puerto Acosta	10	La Paz, Bolivia	-69.341,-15.741,-69.019,-15.434	8	6
 r4499655	Puerto Carabuco	10	La Paz, Bolivia	-69.148,-15.896,-68.907,-15.535	9	8
 r4500401	Pucarani	10	La Paz, Bolivia	-68.728,-16.531,-68.154,-16.21	8	8
@@ -1675,7 +1675,7 @@ r4511479	Pucará	6	Santa Cruz, Bolivia	-64.329,-18.973,-64.06,-18.61	7	6
 r45351	Puegnago del Garda	10	Lombardia, Italia	10.482,45.555,10.543,45.587	11	7
 r4541405	Pushkarnoye	10	Белгородская область, Россия	36.368,50.612,36.465,50.658	9	7
 r4559349	Purulhá	4	Baja Verapaz, Guatemala	-90.328,15.128,-89.859,15.304	10	0
-r4559501	Puerto Barrios	8	Izabal, Guatemala	-88.735,15.502,-88.236,15.967	13	0
+r4559501	Puerto Barrios	8	Izabal, Guatemala	-88.735,15.502,-88.236,15.967	13	8
 r4603227	Pullyernan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.669,54.723,-7.617,54.752	0	0
 r4610353	Pueblillo	10	Veracruz, México	-97.264,20.252,-97.25,20.258	0	6
 r4610654	Puxtla	11	Veracruz, México	-97.318,20.259,-97.302,20.265	0	5
@@ -1758,11 +1758,11 @@ r5927686	Punarbas	6	सुदूरपश्चिम प्रदेश, ने
 r5933124	Pullabooka	11	New South Wales, Australia	147.658,-33.824,147.901,-33.687	0	0
 r5981126	Pulletop	11	New South Wales, Australia	147.278,-35.564,147.475,-35.423	0	0
 r5996806	Putao Township	4	ကချင်ပြည်နယ်, မြန်မာ	96.892,26.71,97.761,27.982	10	0
-r5999664	Pueblo Nuevo Solistahuacán	9	Chiapas, México	-92.943,17.135,-92.777,17.316	9	0
+r5999664	Pueblo Nuevo Solistahuacán	9	Chiapas, México	-92.943,17.135,-92.777,17.316	9	8
 r5999665	Putla Villa de Guerrero	4	Oaxaca, México	-98.102,16.757,-97.73,17.208	11	0
 r6037759	Puente Nacional	4	Veracruz, México	-96.819,19.189,-96.372,19.438	9	0
 r6050318	Puerto Lempira	8	Gracias a Dios, Honduras	-84.792,14.616,-83.386,15.733	11	0
-r6055098	Puerto Cortés	9	Cortés, Honduras	-87.969,15.592,-87.722,15.92	13	0
+r6055098	Puerto Cortés	9	Cortés, Honduras	-87.969,15.592,-87.722,15.92	13	10
 r6056443	Putty	11	New South Wales, Australia	150.548,-33.072,150.82,-32.699	10	0
 r6059210	Putta Bucca	11	New South Wales, Australia	149.572,-32.589,149.597,-32.563	0	5
 r6062955	Pukapuka	4	Polynésie Française, France	-138.847,-14.839,-138.793,-14.797	9	0
@@ -1775,7 +1775,7 @@ r6065648	Pulmo	10	Волинська область, Україна	23.75,51.497
 r6070088	Pulganbar	6	New South Wales, Australia	152.627,-29.509,152.74,-29.406	0	0
 r6070089	Pumpenbil	6	New South Wales, Australia	153.107,-28.408,153.201,-28.347	0	0
 r6070090	Punchbowl	6	New South Wales, Australia	152.732,-29.509,152.82,-29.417	0	0
-r6093629	Punaʻauiʻa	9	Polynésie Française, France	-149.62,-17.664,-149.477,-17.572	13	0
+r6093629	Punaʻauiʻa	9	Polynésie Française, France	-149.62,-17.664,-149.477,-17.572	13	8
 r6148264	Puntarenas	8	Puntarenas, Costa Rica	-85.05,9.923,-84.736,10.048	9	9
 r6153333	Puriscal Canton	4	San José, Costa Rica	-84.491,9.556,-84.254,9.91	11	0
 r6186299	Pudlestone	6	England, United Kingdom	-2.668,52.221,-2.614,52.251	5	0
@@ -1855,15 +1855,15 @@ r7090417	Putnowice Wielkie	10	Woj Lubelskie, Polska	23.645,50.939,23.702,50.979	
 r7107701	Pustyny	11	Woj Podkarpackie, Polska	21.818,49.652,21.854,49.667	9	0
 r7128954	Puerto Aragón	10	Santa Fe, Argentina	-60.929,-32.252,-60.911,-32.238	9	4
 r7144640	Puszki	10	Woj Lubelskie, Polska	23.706,51.114,23.74,51.132	8	0
-r7162902	Pueblo Viejo	9	Azua, República Dominicana	-70.823,18.349,-70.745,18.453	9	0
+r7162902	Pueblo Viejo	9	Azua, República Dominicana	-70.823,18.349,-70.745,18.453	9	8
 r71638	Puyloubier	10	Provence-Alpes-Côte d'Azur, France	5.618,43.482,5.725,43.556	12	6
 r7188963	Pūrciems	10	Talsu novads, Latvija	22.605,57.574,22.64,57.589	7	0
 r7204918	Pusto Silovo	11	Централна Србија, Србија	21.514,42.849,21.585,42.891	10	3
 r7205217	Purmaliai	10	Klaipėdos apskritis, Lietuva	21.135,55.768,21.158,55.779	8	4
-r7212112	Pumahuasi	10	Jujuy, Argentina	-65.986,-22.462,-65.563,-22.181	9	0
+r7212112	Pumahuasi	10	Jujuy, Argentina	-65.986,-22.462,-65.563,-22.181	9	4
 r7251015	Pukovac	10	Централна Србија, Србија	21.795,43.15,21.889,43.186	10	7
-r7305142	Puerta de Corral Quemado	10	Catamarca, Argentina	-67.307,-27.46,-66.882,-27.048	8	0
-r7309773	Puerta de San José	10	Catamarca, Argentina	-67.099,-27.592,-66.753,-27.308	8	0
+r7305142	Puerta de Corral Quemado	10	Catamarca, Argentina	-67.307,-27.46,-66.882,-27.048	8	5
+r7309773	Puerta de San José	10	Catamarca, Argentina	-67.099,-27.592,-66.753,-27.308	8	4
 r7380607	Puerto Plata Municipality	8	Puerto Plata, República Dominicana	-70.889,19.512,-70.507,19.908	15	10
 r7380742	Puñal Municipality	9	Santiago, República Dominicana	-70.72,19.346,-70.579,19.449	10	9
 r73948	Puiseux-en-Retz	10	Hauts-de-France, France	3.106,49.278,3.166,49.309	10	4
@@ -1910,7 +1910,7 @@ r7667698	Puszno Skokowskie	10	Woj Lubelskie, Polska	22.02,51.086,22.047,51.104	7
 r7667700	Puszno Godowskie	10	Woj Lubelskie, Polska	22.042,51.068,22.076,51.099	8	0
 r7700069	Putang township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.92,29.779,89.224,30.057	7	0
 r7754466	Puncak	4	Papua Tengah, Indonesia	136.869,-4.212,138.08,-3.04	11	0
-r7754468	Puncak Jaya	9	Papua Tengah, Indonesia	137.435,-3.873,138.302,-2.983	11	0
+r7754468	Puncak Jaya	9	Papua Tengah, Indonesia	137.435,-3.873,138.302,-2.983	11	8
 r7769749	Pulki	10	Woj Lubelskie, Polska	22.079,51.414,22.119,51.436	8	0
 r7787310	Pūre	10	Tukuma novads, Latvija	22.892,57.027,22.943,57.047	9	0
 r78620	Pulversheim	10	Grand Est, France	7.275,47.825,7.328,47.857	11	6

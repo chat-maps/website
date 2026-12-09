@@ -2274,11 +2274,11 @@ r10184488	Samanga	9	Rivers, Nigeria	7.373,4.565,7.376,4.569	0	0
 r1018528	Saint-Bonnet-de-Salendrinque	10	Occitanie, France	3.86,44.022,3.886,44.05	10	4
 r10185843	Sabljići	10	Primorsko-goranska županija, Hrvatska	14.494,45.083,14.523,45.107	8	2
 r1019097	Sankt Jakob in Defereggen	6	Tirol, Österreich	12.121,46.865,12.375,47.027	13	6
-r1019103	Sankt Veit in Defereggen	10	Tirol, Österreich	12.321,46.868,12.492,46.95	11	0
+r1019103	Sankt Veit in Defereggen	10	Tirol, Österreich	12.321,46.868,12.492,46.95	11	5
 r1019339	Sainte-Croix-de-Caderle	10	Occitanie, France	3.84,44.053,3.895,44.081	10	4
 r1019494	Sankt Andrä im Lungau	10	Salzburg, Österreich	13.753,47.13,13.809,47.169	10	5
 r1019498	Sankt Margarethen im Lungau	10	Salzburg, Österreich	13.638,47.039,13.734,47.101	11	5
-r1019500	Sankt Michael im Lungau	10	Salzburg, Österreich	13.533,47.054,13.696,47.176	13	0
+r1019500	Sankt Michael im Lungau	10	Salzburg, Österreich	13.533,47.054,13.696,47.176	13	7
 r1019884	Santigny	10	Bourgogne-Franche-Comté, France	4.088,47.558,4.144,47.609	11	3
 r1020741	Sankt Johann im Walde	10	Tirol, Österreich	12.558,46.866,12.684,46.944	10	4
 r10209813	Sanxing	9	江苏省, 中国	121.063,31.897,121.218,32.002	8	0
@@ -2357,7 +2357,7 @@ r10350828	Sajmište	6	Vukovarsko-srijemska županija, Hrvatska	18.958,45.293,19.
 r10366921	Sarichioi	4	Tulcea, România	28.718,44.801,29.017,45.032	11	0
 r10367436	Sânpetru	4	Brașov, România	25.597,45.678,25.678,45.748	0	0
 r10367448	Sâmbăta de Sus	4	Brașov, România	24.787,45.591,24.885,45.792	0	0
-r10367675	Săcele	8	Brașov, România	25.589,45.422,25.994,45.671	12	0
+r10367675	Săcele	8	Brașov, România	25.589,45.422,25.994,45.671	12	8
 r10371590	Salaqi	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.426,40.485,110.625,40.592	9	0
 r103744	Saint-Ferréol	10	Auvergne-Rhône-Alpes, France	6.284,45.752,6.331,45.815	11	5
 r103755	Saint-Rémy-de-Provence	9	Provence-Alpes-Côte d'Azur, France	4.764,43.733,4.927,43.83	16	7
@@ -2578,7 +2578,7 @@ r107414	Saint-Martin-des-Monts	10	Pays de la Loire, France	0.572,48.135,0.625,48
 r107426	Saint-Saturnin	10	Pays de la Loire, France	0.144,48.045,0.207,48.076	11	6
 r10742972	San José	10	Veraguas, Panamá	-80.815,8.422,-80.753,8.498	8	0
 r10742994	Săcueni	4	Bihor, România	21.998,47.279,22.219,47.41	0	0
-r10743034	Satu Mare	8	Satu Mare, România	22.756,47.698,22.977,47.895	15	0
+r10743034	Satu Mare	8	Satu Mare, România	22.756,47.698,22.977,47.895	15	10
 r107434	Saint-Corneille	10	Pays de la Loire, France	0.316,48.056,0.372,48.101	10	6
 r107442	Saint-Rémy-de-Sillé	10	Pays de la Loire, France	-0.133,48.159,-0.074,48.21	10	5
 r10744413	Săliștea de Sus	4	Maramureș, România	24.307,47.565,24.419,47.696	0	0
@@ -2795,7 +2795,7 @@ r1103428	Saint-Patrice-du-Désert	10	Normandie, France	-0.339,48.506,-0.242,48.5
 r1103584	Saint-Malo-de-la-Lande	10	Normandie, France	-1.561,49.05,-1.525,49.078	10	5
 r1103910	Saint-Germain-de-la-Coudre	10	Normandie, France	0.55,48.234,0.638,48.311	10	5
 r11039313	Sarin Subdistrict	5	محافظة حلب, سوريا	38.169,36.154,38.545,36.735	0	0
-r11042182	Safwan Subdistrict	9	محافظة البصرة, العراق	46.567,29.12,47.763,30.725	11	0
+r11042182	Safwan Subdistrict	9	محافظة البصرة, العراق	46.567,29.12,47.763,30.725	11	9
 r110445	Sardis City	10	Alabama, United States	-86.148,34.152,-86.065,34.201	11	6
 r11044695	Sayyid Dakhil District	4	محافظة ذي قار, العراق	46.319,31.022,46.624,31.388	0	9
 r11044696	Sayyid Dakhil Central Subdistrict	5	محافظة ذي قار, العراق	46.319,31.022,46.624,31.388	0	0
@@ -2838,7 +2838,7 @@ r1106287	Saint-Patrice-de-Claids	10	Normandie, France	-1.459,49.213,-1.425,49.24
 r1106291	Saint-Germain-sur-Ay	10	Normandie, France	-1.651,49.211,-1.564,49.257	11	5
 r110630	Saint Florian	9	Alabama, United States	-87.66,34.836,-87.58,34.902	10	5
 r11063408	Sadd Al-Adhaim Subdistrict	5	محافظة ديالى, العراق	44.303,34.015,44.868,34.579	0	0
-r110638	Sankt Corona am Wechsel	10	Niederösterreich, Österreich	15.961,47.561,16.039,47.591	11	0
+r110638	Sankt Corona am Wechsel	10	Niederösterreich, Österreich	15.961,47.561,16.039,47.591	11	5
 r110641	Sayat	10	Auvergne-Rhône-Alpes, France	3.005,45.819,3.068,45.856	11	6
 r11065730	Samarra District	4	محافظة صلاح الدين, العراق	42.927,33.977,44.533,34.597	10	10
 r11065734	Samarra Central Subdistrict	5	محافظة صلاح الدين, العراق	42.929,33.977,44.533,34.38	0	0
@@ -3439,7 +3439,7 @@ r1187159	Saarbrücken	8	Saarland, Deutschland	6.828,49.172,7.138,49.322	17	10
 r1187320	Samtgemeinde Harpstedt	6	Niedersachsen, Deutschland	8.457,52.798,8.694,53.019	10	0
 r1187443	Samtgemeinde Hesel	6	Niedersachsen, Deutschland	7.518,53.247,7.705,53.357	10	0
 r1187754	Sande	10	Niedersachsen, Deutschland	7.928,53.461,8.063,53.526	13	7
-r11878930	San Víctor	10	Entre Ríos, Argentina	-59.082,-30.572,-58.742,-30.326	8	0
+r11878930	San Víctor	10	Entre Ríos, Argentina	-59.082,-30.572,-58.742,-30.326	8	5
 r118894	Saint Petersburg	8	Florida, United States	-82.769,27.644,-82.541,27.914	17	10
 r11895811	Sancang Town	9	甘肃省, 中国	105.057,32.85,105.22,33.119	7	7
 r1189592	Saint-Flour-l'Étang	10	Auvergne-Rhône-Alpes, France	3.484,45.687,3.535,45.732	10	4
@@ -3644,7 +3644,7 @@ r1210734	Sarasota County	4	Florida, United States	-82.705,26.945,-82.057,27.39	1
 r12107503	Salem	6	Ohio, United States	-80.951,39.719,-80.825,39.807	8	0
 r12107628	São Lázaro	3	Macao SAR, 中国	113.543,22.195,113.554,22.204	11	0
 r12107629	São Lourenço	3	Macao SAR, 中国	113.528,22.181,113.541,22.197	12	0
-r12108947	San Jerónimo	9	Comayagua, Honduras	-87.636,14.563,-87.472,14.729	9	0
+r12108947	San Jerónimo	9	Comayagua, Honduras	-87.636,14.563,-87.472,14.729	9	8
 r12108952	San José de Comayagua	9	Comayagua, Honduras	-88.087,14.634,-87.949,14.794	9	0
 r1210971	Sauchy-Cauchy	10	Hauts-de-France, France	3.073,50.221,3.115,50.25	10	5
 r1210977	Sauchy-Lestrée	10	Hauts-de-France, France	3.086,50.203,3.143,50.235	10	5
@@ -3917,7 +3917,7 @@ r123874	Saint-Germain-du-Bel-Air	10	Occitanie, France	1.397,44.613,1.471,44.677	
 r1238839	Saint-Ouen-de-Thouberville	10	Normandie, France	0.862,49.338,0.932,49.361	10	6
 r1238847	Saint-Pierre-des-Loges	10	Normandie, France	0.437,48.726,0.497,48.759	9	4
 r1238848	Saint-Paul	10	Normandie, France	-0.654,48.719,-0.604,48.755	10	5
-r1238926	Sarıcakaya	9	Eskişehir, Türkiye	30.553,39.943,30.871,40.187	11	0
+r1238926	Sarıcakaya	9	Eskişehir, Türkiye	30.553,39.943,30.871,40.187	11	7
 r12389487	Sakhuwa Prasauni	6	मधेश प्रदेश, नेपाल	84.773,27.085,84.894,27.241	0	0
 r123901	Saint-Élix-le-Château	10	Occitanie, France	1.11,43.263,1.166,43.303	11	5
 r123903	Saint-Chamarand	10	Occitanie, France	1.423,44.664,1.49,44.703	10	4
@@ -3930,7 +3930,7 @@ r12402750	Santiago del Estero	5	Santiago del Estero, Argentina	-64.345,-27.86,-6
 r124039	Saint-Bressou	10	Occitanie, France	1.956,44.675,1.996,44.72	9	4
 r124040	Sainte-Colombe	10	Occitanie, France	1.985,44.703,2.041,44.741	10	4
 r12407200	Samhorodok Rural Hromada	6	Вінницька область, Україна	28.711,49.445,29.01,49.684	8	0
-r1240896	Samandağ	9	Hatay, Türkiye	35.82,36.01,36.091,36.311	13	0
+r1240896	Samandağ	9	Hatay, Türkiye	35.82,36.01,36.091,36.311	13	10
 r12409260	Sasovo	10	Закарпатська область, Україна	23.047,48.077,23.118,48.111	10	6
 r12409345	Sammarimai	6	लुम्बिनी प्रदेश, नेपाल	83.257,27.335,83.36,27.432	0	0
 r124129	Salles-sur-Garonne	10	Occitanie, France	1.152,43.261,1.19,43.293	10	5
@@ -4010,8 +4010,8 @@ r124867	Saint-Gonnery	10	Bretagne, France	-2.86,48.102,-2.781,48.147	11	6
 r124896	Sabazan	10	Occitanie, France	0.026,43.692,0.071,43.728	11	4
 r124918	Saint-Georges-de-Mons	10	Auvergne-Rhône-Alpes, France	2.805,45.911,2.922,45.973	11	6
 r124921	Saint-Angel	10	Auvergne-Rhône-Alpes, France	2.908,45.977,2.973,46.026	10	5
-r1249247	Sarıçam	9	Adana, Türkiye	35.271,36.965,35.68,37.259	12	0
-r1249249	Saimbeyli	9	Adana, Türkiye	35.899,37.742,36.293,38.156	12	0
+r1249247	Sarıçam	9	Adana, Türkiye	35.271,36.965,35.68,37.259	12	10
+r1249249	Saimbeyli	9	Adana, Türkiye	35.899,37.742,36.293,38.156	12	8
 r124926	Saint-Jacques-d'Ambur	10	Auvergne-Rhône-Alpes, France	2.725,45.872,2.805,45.924	10	4
 r1249511	Saint-André-de-Messei	10	Normandie, France	-0.56,48.665,-0.496,48.711	9	5
 r124955	Saint-Mont	10	Occitanie, France	-0.173,43.615,-0.116,43.665	11	4
@@ -4027,7 +4027,7 @@ r125038	Saint-Marcel-en-Marcillat	10	Auvergne-Rhône-Alpes, France	2.559,46.127,
 r1250476	Samtgemeinde Kirchdorf	6	Niedersachsen, Deutschland	8.61,52.53,8.901,52.686	10	0
 r125083	Sainte-Dode	10	Occitanie, France	0.326,43.4,0.41,43.439	10	4
 r125084	Sadeillan	10	Occitanie, France	0.324,43.385,0.369,43.411	10	3
-r1250960	Sarayönü	9	Konya, Türkiye	32.278,38.131,32.66,38.827	11	0
+r1250960	Sarayönü	9	Konya, Türkiye	32.278,38.131,32.66,38.827	11	8
 r1250997	Saalstadt	10	Rheinland-Pfalz, Deutschland	7.529,49.314,7.578,49.336	10	4
 r125100	Sarraguzan	10	Occitanie, France	0.324,43.343,0.364,43.389	10	3
 r125113	Saint-Michel	10	Occitanie, France	0.351,43.41,0.447,43.45	10	4
@@ -4122,7 +4122,7 @@ r1263321	Saint-Georges	10	Grand Est, France	6.899,48.643,6.951,48.671	10	4
 r12634663	Sanxi	9	安徽省, 中国	118.357,30.316,118.469,30.433	8	0
 r126356	Saint-Quintin-sur-Sioule	10	Auvergne-Rhône-Alpes, France	3.025,46.069,3.101,46.114	10	5
 r126360	Saint-Amant-Tallende	10	Auvergne-Rhône-Alpes, France	3.097,45.652,3.124,45.684	11	6
-r1263755	Sandıklı	9	Afyonkarahisar, Türkiye	29.912,38.268,30.414,38.69	12	0
+r1263755	Sandıklı	9	Afyonkarahisar, Türkiye	29.912,38.268,30.414,38.69	12	9
 r126384	Saint-Pardoux	10	Auvergne-Rhône-Alpes, France	2.969,46.033,3.037,46.082	10	5
 r126389	Saint-Georges-sur-Allier	10	Auvergne-Rhône-Alpes, France	3.231,45.701,3.285,45.732	10	6
 r1263895	Saint-Étienne-de-Lugdarès	10	Auvergne-Rhône-Alpes, France	3.894,44.617,4.054,44.677	12	5
@@ -4522,7 +4522,7 @@ r133319	Saramon	10	Occitanie, France	0.736,43.505,0.792,43.548	11	5
 r133323	Sarragachies	10	Occitanie, France	-0.076,43.663,-0.026,43.706	10	4
 r13338559	Sarouja Municipality	9	محافظة دمشق, سوريا	36.292,33.512,36.325,33.536	11	9
 r1334216	Saint-Vaast-en-Chaussée	10	Hauts-de-France, France	2.173,49.954,2.231,49.985	10	5
-r1335055	Şarkışla	9	Sivas, Türkiye	36.106,39.074,36.666,39.693	13	0
+r1335055	Şarkışla	9	Sivas, Türkiye	36.106,39.074,36.666,39.693	13	9
 r1335521	Santa Rosa	8	Calabarzon, Philippines	121.047,14.216,121.178,14.377	14	11
 r1335801	Sainte-Marie	10	Bourgogne-Franche-Comté, France	6.673,47.484,6.715,47.516	10	5
 r1335802	Saint-Julien-lès-Montbéliard	10	Bourgogne-Franche-Comté, France	6.682,47.512,6.727,47.528	10	4
@@ -4584,7 +4584,7 @@ r13476885	Salmanovo	10	Шумен, България	26.896,43.134,27.013,43.189	
 r13477511	Sava	10	Варна, България	27.364,43.009,27.421,43.045	9	0
 r13477578	Samotino	11	Варна, България	27.829,42.914,27.906,42.958	9	0
 r134779	Sand Lake	10	Michigan, United States	-85.532,43.286,-85.507,43.294	11	5
-r13485951	Salamá	8	Baja Verapaz, Guatemala	-90.451,14.872,-89.998,15.241	12	0
+r13485951	Salamá	8	Baja Verapaz, Guatemala	-90.451,14.872,-89.998,15.241	12	8
 r134885	Saint Clair	9	Michigan, United States	-82.516,42.807,-82.472,42.858	12	7
 r1348909	Saccone	10	Trentino-Alto Adige/Südtirol, Italia	10.972,45.795,10.977,45.797	6	0
 r13489330	Sadovo	10	Варна, България	27.677,43.035,27.749,43.092	9	5
@@ -5535,7 +5535,7 @@ r149105	Santeau	11	Centre-Val de Loire, France	2.124,48.074,2.18,48.116	10	5
 r14917015	Salajangki	10	Sulawesi Selatan, Indonesia	119.363,-5.425,119.385,-5.397	5	0
 r14917318	Sangnam-myeon	9	강원특별자치도, 대한민국	128.157,37.812,128.413,37.953	0	0
 r14921013	Sansol-myeon	9	강원특별자치도, 대한민국	128.577,37.117,128.82,37.221	0	0
-r14921097	Samarinda	8	Kalimantan Timur, Indonesia	117.054,-0.717,117.298,-0.314	14	0
+r14921097	Samarinda	8	Kalimantan Timur, Indonesia	117.054,-0.717,117.298,-0.314	14	11
 r14922636	San Bernardo	10	Chocó, Colombia	-77.335,4.192,-77.331,4.196	0	0
 r149249	Saint-Avé	9	Bretagne, France	-2.793,47.669,-2.694,47.733	12	8
 r149265	Saint-Jean-de-Niost	10	Auvergne-Rhône-Alpes, France	5.167,45.818,5.247,45.858	10	6
@@ -5544,7 +5544,7 @@ r149322	Saint-Vulbas	10	Auvergne-Rhône-Alpes, France	5.232,45.784,5.302,45.862	
 r14939764	Sayansk	9	Иркутская область, Россия	102.114,54.066,102.226,54.166	12	9
 r14942284	Santa Clara	8	Villa Clara, Cuba	-80.046,22.37,-79.886,22.454	14	10
 r149445	Saint-Maurice-de-Beynost	10	Auvergne-Rhône-Alpes, France	4.959,45.805,4.994,45.859	12	7
-r14954681	Sawahlunto	8	Sumatera Barat, Indonesia	100.688,-0.773,100.814,-0.548	12	0
+r14954681	Sawahlunto	8	Sumatera Barat, Indonesia	100.688,-0.773,100.814,-0.548	12	9
 r14959431	Sabuk-eup	9	강원특별자치도, 대한민국	128.763,37.184,128.883,37.287	9	0
 r14973783	Sarmazdeh	10	استان خراسان رضوی, ایران	58.272,35.253,58.282,35.257	7	0
 r149827	Sas van Gent	10	Zeeland, Nederland	3.777,51.21,3.839,51.288	12	7
@@ -5772,7 +5772,7 @@ r15585451	San Clemente	9	Central Luzon, Philippines	120.253,15.594,120.414,15.75
 r15585453	Santa Ignacia	9	Central Luzon, Philippines	120.39,15.5,120.521,15.666	11	9
 r1558759	San Nicolás	9	Región de Ñuble, Chile	-72.396,-36.621,-72.049,-36.349	10	6
 r15588413	San Jose	9	Central Luzon, Philippines	120.162,15.322,120.53,15.546	11	9
-r15589846	Samarkand City	8	Samarqand Viloyati, Oʻzbekiston	66.814,39.615,67.068,39.728	18	0
+r15589846	Samarkand City	8	Samarqand Viloyati, Oʻzbekiston	66.814,39.615,67.068,39.728	18	11
 r15589850	Samarkand District	4	Samarqand Viloyati, Oʻzbekiston	66.739,39.416,67.078,39.769	10	0
 r155907	Saint-Loup	10	Nouvelle-Aquitaine, France	-0.682,45.975,-0.602,46.018	10	4
 r155916	Saint-Crépin	10	Nouvelle-Aquitaine, France	-0.775,45.98,-0.708,46.015	10	5
@@ -5804,7 +5804,7 @@ r15656467	Sarahs District	4	Ahal welaýaty, Türkmenistan	60.644,35.506,61.626,3
 r156568	Samerey	10	Bourgogne-Franche-Comté, France	5.335,47.077,5.391,47.102	10	4
 r156575	Saint-Symphorien-sur-Saône	10	Bourgogne-Franche-Comté, France	5.281,47.076,5.359,47.108	10	5
 r15657501	Samci	10	Krapinsko-zagorska županija, Hrvatska	16.003,45.981,16.023,46.001	8	4
-r15661095	Sakarçäge District	8	Mary welaýaty, Türkmenistan	60.376,37.584,61.789,39.345	10	0
+r15661095	Sakarçäge District	8	Mary welaýaty, Türkmenistan	60.376,37.584,61.789,39.345	10	8
 r1566259	San Fernando Department	4	Chaco, Argentina	-59.405,-28.069,-58.812,-27.336	10	0
 r15662634	San Jose del Monte	8	Central Luzon, Philippines	121.017,14.767,121.168,14.865	14	11
 r1567357	Santa María Department	4	Catamarca, Argentina	-66.67,-27.314,-65.83,-26.131	10	0
@@ -5814,7 +5814,7 @@ r15686292	Saýat District	4	Lebap welaýaty, Türkmenistan	62.88,36.858,64.364,3
 r15688796	Saparmurat Turkmenbashy District	4	Daşoguz welaýaty, Türkmenistan	56.497,40.091,59.037,42.8	10	0
 r15691548	San Pedro	9	Copán, Honduras	-88.885,14.579,-88.734,14.65	9	0
 r15691602	San Juan de Opoa	9	Copán, Honduras	-88.774,14.762,-88.652,14.858	9	0
-r15691624	Santa Rosa de Copán	8	Copán, Honduras	-88.939,14.707,-88.641,14.911	12	0
+r15691624	Santa Rosa de Copán	8	Copán, Honduras	-88.939,14.707,-88.641,14.911	12	9
 r15694761	San Agustín	9	Copán, Honduras	-88.981,14.749,-88.895,14.872	9	0
 r15694848	Santa Rita	9	Copán, Honduras	-89.145,14.773,-88.939,14.971	9	0
 r15694949	Şabat District	4	Daşoguz welaýaty, Türkmenistan	58.651,40.117,60.332,41.973	10	0
@@ -5951,7 +5951,7 @@ r16091018	San Luis	9	Santa Bárbara, Honduras	-88.586,15.001,-88.364,15.242	10	0
 r160931	Saint-Gaudens	9	Occitanie, France	0.69,43.08,0.761,43.162	14	8
 r16094939	Salisbury	6	Pennsylvania, United States	-76.064,39.973,-75.935,40.107	9	0
 r16095097	San José de Colinas	9	Santa Bárbara, Honduras	-88.414,14.977,-88.225,15.171	10	0
-r16095620	Santa Bárbara	8	Santa Bárbara, Honduras	-88.321,14.814,-88.05,15.001	12	0
+r16095620	Santa Bárbara	8	Santa Bárbara, Honduras	-88.321,14.814,-88.05,15.001	12	8
 r16096136	San Pedro Zacapa	9	Santa Bárbara, Honduras	-88.165,14.642,-87.993,14.825	9	0
 r1609809	Savanes District	3	Côte d’Ivoire	-6.959,8.533,-3.778,10.74	11	0
 r16098742	San Francisco de Ojuera	9	Santa Bárbara, Honduras	-88.348,14.644,-88.151,14.788	9	0
@@ -5960,7 +5960,7 @@ r16099602	San Vicente Centenario	9	Santa Bárbara, Honduras	-88.331,14.849,-88.2
 r16099738	San Nicolás	9	Santa Bárbara, Honduras	-88.462,14.834,-88.258,14.971	10	0
 r1610540	Saint-Mards-en-Othe	10	Grand Est, France	3.739,48.125,3.845,48.196	10	5
 r16108322	Sarai Alamgir Tehsil	6	پنجاب, پاکستان	73.59,32.698,74.017,32.947	10	0
-r16108356	Sahiwal Tehsil	8	پنجاب, پاکستان	72.217,31.709,72.562,32.056	10	0
+r16108356	Sahiwal Tehsil	8	پنجاب, پاکستان	72.217,31.709,72.562,32.056	10	10
 r16108357	Sahiwal Tehsil	6	پنجاب, پاکستان	72.83,30.401,73.377,30.935	8	0
 r16108365	Sangla Hill Tehsil	6	پنجاب, پاکستان	73.285,31.637,73.563,31.84	0	0
 r16108366	Safdarabad Tehsil	6	پنجاب, پاکستان	73.452,31.603,73.784,31.905	0	0
@@ -6253,7 +6253,7 @@ r1668739	Saint-Julien-en-Genevois	5	Auvergne-Rhône-Alpes, France	5.805,45.932,6
 r1669044	Saint-Léger-lès-Authie	10	Hauts-de-France, France	2.491,50.111,2.532,50.141	10	3
 r16693534	Šafarnė	11	Vilniaus apskritis, Lietuva	24.799,54.968,24.816,54.977	5	0
 r16693535	Šafarnė	10	Vilniaus apskritis, Lietuva	24.467,54.556,24.483,54.568	5	1
-r1669549	Şaphane	9	Kütahya, Türkiye	29.068,38.838,29.331,39.102	11	0
+r1669549	Şaphane	9	Kütahya, Türkiye	29.068,38.838,29.331,39.102	11	7
 r16700995	Salumbar	4	Rajasthan, India	73.66,23.907,74.432,24.468	11	0
 r16701085	Samorządki-Kolonia	10	Woj Mazowieckie, Polska	21.729,51.811,21.763,51.846	6	0
 r16701086	Samorządki	10	Woj Mazowieckie, Polska	21.749,51.805,21.79,51.854	8	0
@@ -6297,7 +6297,7 @@ r16787490	Sant Julià de Ramis	10	Catalunya, España	2.799,42.02,2.892,42.078	11
 r16789951	Sangane Pa'in	10	استان تهران, ایران	51.238,35.858,51.244,35.866	0	0
 r168019	Sauvagnon	10	Nouvelle-Aquitaine, France	-0.419,43.36,-0.354,43.424	11	7
 r16804490	Sandstone	6	Minnesota, United States	-92.908,46.07,-92.678,46.159	8	0
-r168055	San Joaquín	11	Región Metropolitana de Santiago, Chile	-70.642,-33.519,-70.611,-33.47	12	0
+r168055	San Joaquín	11	Región Metropolitana de Santiago, Chile	-70.642,-33.519,-70.611,-33.47	12	4
 r168056	San Miguel	6	Región Metropolitana de Santiago, Chile	-70.671,-33.519,-70.637,-33.476	12	0
 r16806954	Šakališkės	10	Vilniaus apskritis, Lietuva	25.67,54.699,25.683,54.704	6	1
 r16806957	Saidotiškės	10	Vilniaus apskritis, Lietuva	25.626,54.718,25.672,54.733	5	2
@@ -6313,71 +6313,71 @@ r168231	Saint-Pé-de-Léren	10	Nouvelle-Aquitaine, France	-1.063,43.478,-1.019,4
 r168235	Saint-Étienne-de-Baïgorry	10	Nouvelle-Aquitaine, France	-1.407,43.121,-1.3,43.238	13	6
 r168251	Saint-Romain-de-Surieu	10	Auvergne-Rhône-Alpes, France	4.877,45.373,4.902,45.409	10	5
 r16826374	Saint George	6	Minnesota, United States	-94.009,45.559,-93.883,45.648	8	0
-r1682641	Saanen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.193,46.416,7.388,46.584	13	0
-r1682642	Safnern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.298,47.134,7.342,47.166	10	0
-r1682643	Saicourt	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.143,47.234,7.215,47.275	11	0
-r1682644	Saint-Imier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.94,47.117,7.038,47.187	13	0
-r1682645	Saules (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.205,47.239,7.24,47.265	10	0
-r1682646	Saxeten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.794,46.597,7.859,46.653	11	0
+r1682641	Saanen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.193,46.416,7.388,46.584	13	7
+r1682642	Safnern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.298,47.134,7.342,47.166	10	6
+r1682643	Saicourt	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.143,47.234,7.215,47.275	11	5
+r1682644	Saint-Imier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.94,47.117,7.038,47.187	13	7
+r1682645	Saules (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.205,47.239,7.24,47.265	10	4
+r1682646	Saxeten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.794,46.597,7.859,46.653	11	4
 r16827717	Sachsenhausen	10	Hessen, Deutschland	9.074,50.917,9.133,50.941	7	0
-r1683099	Sachseln	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.186,46.781,8.297,46.889	12	0
-r1683100	Sarnen	9	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.067,46.854,8.278,46.933	14	0
-r1683101	Sattel	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.587,47.059,8.671,47.103	11	0
-r1683394	Saint-Aubin (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.957,46.876,7.01,46.908	11	0
-r1683395	Saint-Martin (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.853,46.562,6.91,46.602	10	0
-r1683407	Sâles	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.942,46.601,7.015,46.662	11	0
-r1683931	Sargans	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.419,47.04,9.477,47.069	13	0
-r1684148	Sagogn	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.242,46.782,9.308,46.815	11	0
+r1683099	Sachseln	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.186,46.781,8.297,46.889	12	7
+r1683100	Sarnen	9	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.067,46.854,8.278,46.933	14	8
+r1683101	Sattel	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.587,47.059,8.671,47.103	11	6
+r1683394	Saint-Aubin (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.957,46.876,7.01,46.908	11	6
+r1683395	Saint-Martin (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.853,46.562,6.91,46.602	10	5
+r1683407	Sâles	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.942,46.601,7.015,46.662	11	6
+r1683931	Sargans	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.419,47.04,9.477,47.069	13	7
+r1684148	Sagogn	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.242,46.782,9.308,46.815	11	5
 r1684150	Samedan	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.754,46.361,9.954,46.573	14	6
-r1684151	Samnaun	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.306,46.898,10.434,47.001	14	0
-r1684152	San Vittore	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.054,46.171,9.173,46.308	11	0
-r1684153	Santa Maria in Calanca	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.123,46.257,9.165,46.318	11	0
-r1684412	Safenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.963,47.307,8.011,47.335	12	0
-r1684413	Sarmenstorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.227,47.295,8.281,47.327	11	0
+r1684151	Samnaun	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.306,46.898,10.434,47.001	14	5
+r1684152	San Vittore	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.054,46.171,9.173,46.308	11	5
+r1684153	Santa Maria in Calanca	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.123,46.257,9.165,46.318	11	4
+r1684412	Safenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.963,47.307,8.011,47.335	12	7
+r1684413	Sarmenstorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.227,47.295,8.281,47.327	11	6
 r16844731	San Quentin	11	California, United States	-122.503,37.93,-122.432,37.948	0	0
-r1684553	Salenstein	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.036,47.643,9.078,47.675	11	0
-r1684554	Salmsach	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.322,47.542,9.382,47.557	10	0
+r1684553	Salenstein	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.036,47.643,9.078,47.675	11	6
+r1684554	Salmsach	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.322,47.542,9.382,47.557	10	6
 r16847378	Sauk Rapids	6	Minnesota, United States	-94.205,45.585,-94.133,45.647	8	0
-r1684751	Sant'Antonino	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.932,46.138,8.999,46.166	11	0
-r1684753	Savosa	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.933,46.015,8.954,46.025	11	0
+r1684751	Sant'Antonino	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.932,46.138,8.999,46.166	11	6
+r1684753	Savosa	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.933,46.015,8.954,46.025	11	6
 r1684778	Saint-Claude	5	Bourgogne-Franche-Comté, France	5.627,46.261,6.157,46.642	10	0
 r1684792	Saint-Michel-de-Double	10	Nouvelle-Aquitaine, France	0.234,45.062,0.31,45.133	10	4
 r16848381	Saikou	9	安徽省, 中国	116.747,30.279,116.848,30.433	7	0
-r1685133	Saint-Barthélemy (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.583,46.624,6.62,46.645	12	0
-r1685134	Saint-Cergue	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.073,46.422,6.182,46.481	12	0
+r1685133	Saint-Barthélemy (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.583,46.624,6.62,46.645	12	5
+r1685134	Saint-Cergue	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.073,46.422,6.182,46.481	12	6
 r1685135	Saint-Cierges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.717,46.675,6.778,46.704	10	5
-r1685136	Saint-George	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.227,46.499,6.286,46.545	11	0
-r1685137	Saint-Livres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.358,46.497,6.404,46.537	10	0
-r1685139	Saint-Oyens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.277,46.484,6.317,46.504	10	0
-r1685140	Saint-Prex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.428,46.434,6.514,46.5	12	0
-r1685141	Saint-Saphorin (Lavaux)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.771,46.435,6.8,46.49	11	0
+r1685136	Saint-George	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.227,46.499,6.286,46.545	11	5
+r1685137	Saint-Livres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.358,46.497,6.404,46.537	10	5
+r1685139	Saint-Oyens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.277,46.484,6.317,46.504	10	5
+r1685140	Saint-Prex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.428,46.434,6.514,46.5	12	7
+r1685141	Saint-Saphorin (Lavaux)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.771,46.435,6.8,46.49	11	5
 r1685142	Saint-Saphorin-sur-Morges	6	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.474,46.533,6.507,46.561	0	0
-r1685143	Saint-Sulpice	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.538,46.456,6.587,46.521	12	0
-r1685144	Sainte-Croix	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.431,46.79,6.557,46.859	13	0
+r1685143	Saint-Sulpice	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.538,46.456,6.587,46.521	12	7
+r1685144	Sainte-Croix	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.431,46.79,6.557,46.859	13	7
 r1685145	Sarzens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.841,46.673,6.86,46.691	9	3
 r1685146	Sassel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.843,46.766,6.877,46.788	9	4
-r1685147	Saubraz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.307,46.504,6.351,46.534	10	0
+r1685147	Saubraz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.307,46.504,6.351,46.534	10	5
 r1685148	Savigny	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.698,46.518,6.756,46.574	11	0
 r168517	Saint-Gorgon-Main	10	Bourgogne-Franche-Comté, France	6.301,47.006,6.376,47.031	10	4
-r1685360	Saas-Almagell	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.884,45.996,8.035,46.128	12	0
+r1685360	Saas-Almagell	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.884,45.996,8.035,46.128	12	5
 r1685361	Saas-Balen	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.879,46.118,8.003,46.182	11	0
-r1685362	Saas-Fee	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.857,46.046,7.945,46.125	14	0
-r1685363	Saas-Grund	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.931,46.108,8.012,46.169	12	0
-r1685364	Saillon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.095,46.155,7.205,46.198	12	0
+r1685362	Saas-Fee	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.857,46.046,7.945,46.125	14	6
+r1685363	Saas-Grund	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.931,46.108,8.012,46.169	12	6
+r1685364	Saillon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.095,46.155,7.205,46.198	12	6
 r1685365	Saint-Gingolph	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.771,46.347,6.855,46.427	12	5
-r1685366	Saint-Léonard	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.411,46.242,7.448,46.271	11	0
+r1685366	Saint-Léonard	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.411,46.242,7.448,46.271	11	6
 r1685367	Saint-Martin (VS)	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.414,46.115,7.522,46.192	11	0
 r1685368	Saint-Maurice	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.994,46.18,7.035,46.226	14	7
-r1685369	Salgesch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.55,46.276,7.594,46.342	12	0
+r1685369	Salgesch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.55,46.276,7.594,46.342	12	6
 r1685370	Salins	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.337,46.196,7.37,46.221	10	5
 r1685371	Salvan	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.882,46.071,7.039,46.153	12	0
 r1685372	Savièse	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.201,46.233,7.372,46.375	12	0
 r1685373	Saxon	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.142,46.114,7.226,46.162	12	0
-r1685531	Satigny	10	Genève, Schweiz / Suisse / Svizzera / Svizra	5.995,46.193,6.074,46.239	12	0
+r1685531	Satigny	10	Genève, Schweiz / Suisse / Svizzera / Svizra	5.995,46.193,6.074,46.239	12	7
 r1685532	Savagnier	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.934,47.032,6.999,47.075	10	5
-r1685626	Saignelégier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.941,47.227,7.059,47.302	12	0
-r1685627	Saint-Brais	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.071,47.282,7.156,47.336	10	0
-r1685628	Saulcy	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.123,47.287,7.192,47.318	10	0
+r1685626	Saignelégier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.941,47.227,7.059,47.302	12	6
+r1685627	Saint-Brais	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.071,47.282,7.156,47.336	10	4
+r1685628	Saulcy	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.123,47.287,7.192,47.318	10	4
 r16858642	Sabonėliai	10	Panevėžio apskritis, Lietuva	24.428,55.883,24.446,55.89	4	0
 r168589	Saint-Jean-Pied-de-Port	10	Nouvelle-Aquitaine, France	-1.247,43.143,-1.221,43.171	15	6
 r168593	Saint-Jean-le-Vieux	10	Nouvelle-Aquitaine, France	-1.234,43.148,-1.18,43.198	11	5
@@ -6488,7 +6488,7 @@ r1708069	Santa Rosa de Sucumbíos	10	Sucumbíos, Ecuador	-77.189,0.125,-77.101,0
 r17083029	Sadowo	10	Woj Mazowieckie, Polska	19.985,52.268,20.018,52.296	7	0
 r17086126	San Andres	6	Risaralda, Colombia	-75.71,4.891,-75.694,4.913	0	0
 r17086129	San Carlos	6	Risaralda, Colombia	-75.731,4.934,-75.717,4.948	0	0
-r17086131	San Jose	9	Risaralda, Colombia	-75.724,4.952,-75.714,4.962	11	0
+r17086131	San Jose	9	Risaralda, Colombia	-75.724,4.952,-75.714,4.962	11	7
 r17094531	Saršoni	10	Primorsko-goranska županija, Hrvatska	14.393,45.374,14.427,45.4	8	6
 r170946	Salem	9	New Jersey, United States	-75.495,39.555,-75.452,39.584	13	7
 r17098998	San Gerardo	11	Valle del Cauca, Colombia	-75.811,4.273,-75.787,4.3	0	0
@@ -6507,7 +6507,7 @@ r171286	Santa Clara	10	New Mexico, United States	-108.168,32.768,-108.145,32.785
 r17132900	Saint-Jean-Geest	10	Wallonie, België / Belgique / Belgien	4.864,50.725,4.926,50.75	9	0
 r17132921	Saint-Rémy-Geest	10	Wallonie, België / Belgique / Belgien	4.818,50.739,4.873,50.771	0	0
 r1713881	Saint-Paul-de-Tartas	10	Auvergne-Rhône-Alpes, France	3.839,44.765,3.944,44.827	10	4
-r1713915	Sarıyahşi	9	Aksaray, Türkiye	33.723,38.882,34.008,39.051	11	0
+r1713915	Sarıyahşi	9	Aksaray, Türkiye	33.723,38.882,34.008,39.051	11	7
 r17141764	San Joaquín Alto	6	Tolima, Colombia	-75.679,3.144,-75.66,3.167	0	0
 r17141765	San Joaquín Bajo	6	Tolima, Colombia	-75.668,3.141,-75.647,3.172	0	0
 r1714949	Saint-Étienne-du-Vigan	10	Auvergne-Rhône-Alpes, France	3.816,44.772,3.86,44.809	10	3
@@ -6546,7 +6546,7 @@ r1730506	Saint-Erblon	10	Pays de la Loire, France	-1.178,47.775,-1.137,47.8	10	4
 r1730507	Saint-Martin-du-Limet	10	Pays de la Loire, France	-1.06,47.793,-0.998,47.836	9	5
 r1730508	Saint-Poix	10	Pays de la Loire, France	-1.079,47.952,-1.014,47.977	9	5
 r1730509	Saint-Saturnin-du-Limet	10	Pays de la Loire, France	-1.137,47.797,-1.046,47.83	9	5
-r1731539	Sarız	9	Kayseri, Türkiye	36.161,38.242,36.797,38.714	12	0
+r1731539	Sarız	9	Kayseri, Türkiye	36.161,38.242,36.797,38.714	12	7
 r173350	Savas-Mépin	10	Auvergne-Rhône-Alpes, France	5.038,45.477,5.089,45.529	10	5
 r173373	Saint-Just-Chaleyssin	10	Auvergne-Rhône-Alpes, France	4.971,45.566,5.045,45.608	11	6
 r17337306	Savan	10	استان کردستان, ایران	45.899,36.071,45.91,36.076	8	0
@@ -6599,7 +6599,7 @@ r1744366	Salt Lake County	4	Utah, United States	-112.26,40.414,-111.553,40.922	1
 r1744367	Sanpete County	4	Utah, United States	-112.016,39.032,-111.247,39.813	12	8
 r17445855	San Jose	11	Pando, Bolivia	-66.282,-10.433,-66.275,-10.428	0	4
 r1744611	Sainte-Marie-en-Chanois	10	Bourgogne-Franche-Comté, France	6.501,47.827,6.536,47.855	10	4
-r1744646	Sádočné	10	Trenčiansky kraj, Slovensko	18.527,48.991,18.561,49.027	9	0
+r1744646	Sádočné	10	Trenčiansky kraj, Slovensko	18.527,48.991,18.561,49.027	9	4
 r17449007	Sayylyk	10	Республика Саха (Якутия), Россия	118.612,63.958,118.69,63.996	8	5
 r174523	Saint-Martin-Vésubie	10	Provence-Alpes-Côte d'Azur, France	7.224,44.041,7.389,44.148	13	6
 r174561	Sainte-Agnès	10	Provence-Alpes-Côte d'Azur, France	7.441,43.782,7.481,43.827	13	6
@@ -6706,7 +6706,7 @@ r1770518	Saint-Loup	10	Grand Est, France	3.792,48.719,3.844,48.749	9	3
 r1770689	Sassierges-Saint-Germain	10	Centre-Val de Loire, France	1.849,46.702,1.933,46.792	10	5
 r1770762	Saint-Vincent-de-Lamontjoie	10	Nouvelle-Aquitaine, France	0.465,44.072,0.539,44.118	9	4
 r1771001	Sainte-Marie-à-Py	10	Grand Est, France	4.48,49.206,4.552,49.282	10	4
-r1771124	Saray	9	Tekirdağ, Türkiye	27.615,41.278,28.155,41.616	12	0
+r1771124	Saray	9	Tekirdağ, Türkiye	27.615,41.278,28.155,41.616	12	8
 r1771128	Şarköy	9	Tekirdağ, Türkiye	26.903,40.538,27.404,40.822	13	0
 r1771146	Saint-Remy-sous-Broyes	10	Grand Est, France	3.747,48.688,3.798,48.721	9	4
 r1771345	Saint-Caprais-de-Lerm	10	Nouvelle-Aquitaine, France	0.722,44.193,0.787,44.237	9	5
@@ -6728,7 +6728,7 @@ r1773728	Saint-Just-Sauvage	10	Grand Est, France	3.728,48.527,3.81,48.572	11	6
 r177417	Sawmills	10	North Carolina, United States	-81.51,35.784,-81.444,35.838	10	7
 r1774593	Saint-Julien-sur-Sarthe	10	Normandie, France	0.338,48.464,0.406,48.514	10	5
 r17752232	Saasen	10	Hessen, Deutschland	9.536,50.901,9.567,50.929	7	0
-r1775628	Sapanca	9	Sakarya, Türkiye	30.115,40.594,30.344,40.718	13	0
+r1775628	Sapanca	9	Sakarya, Türkiye	30.115,40.594,30.344,40.718	13	9
 r17758019	Samping	10	Jawa Tengah, Indonesia	109.858,-7.684,109.883,-7.643	7	0
 r17758680	Salzberg	11	Hessen, Deutschland	9.482,50.88,9.523,50.913	8	0
 r17758968	Šarengrad	10	Vukovarsko-srijemska županija, Hrvatska	19.224,45.193,19.327,45.281	11	5
@@ -6738,7 +6738,7 @@ r1778110	Sainte-Foi	10	Occitanie, France	1.905,43.116,1.929,43.133	10	2
 r1778344	Saint-Franchy	10	Bourgogne-Franche-Comté, France	3.425,47.117,3.495,47.186	10	3
 r17788598	Särki	10	Ленинградская область, Россия	30.458,60.128,30.484,60.144	9	4
 r17788923	Saraburi	9	จังหวัดสระบุรี, ประเทศไทย	100.882,14.5,100.951,14.569	12	9
-r1779034	Saray	9	Van, Türkiye	43.99,38.297,44.326,38.755	11	0
+r1779034	Saray	9	Van, Türkiye	43.99,38.297,44.326,38.755	11	8
 r1779199	Saint-Quentin-le-Petit	10	Grand Est, France	4.058,49.568,4.105,49.605	10	4
 r177922	Saint-Folquin	10	Hauts-de-France, France	2.105,50.889,2.152,50.984	11	6
 r17801361	Samokov	9	Софийска, България	23.537,42.151,23.67,42.371	14	8
@@ -6826,7 +6826,7 @@ r17978317	Salto Abajo	11	Antioquia, Colombia	-75.302,6.238,-75.276,6.263	0	0
 r17978318	Salto Arriba	11	Antioquia, Colombia	-75.313,6.227,-75.29,6.255	0	0
 r17982173	Sagaan-Nuur	10	Республика Бурятия, Россия	108.376,51.33,108.476,51.353	10	7
 r179822	Sanford	8	North Carolina, United States	-79.242,35.407,-79.092,35.595	13	8
-r1798520	Sarıoğlan	9	Kayseri, Türkiye	35.739,38.964,36.208,39.322	10	0
+r1798520	Sarıoğlan	9	Kayseri, Türkiye	35.739,38.964,36.208,39.322	10	8
 r1798746	Saint Croix County	4	Wisconsin, United States	-92.803,44.858,-92.135,45.21	12	9
 r17988974	Sanjiangkou	9	福建省, 中国	119.106,25.39,119.174,25.474	8	0
 r1799456	Sauk County	4	Wisconsin, United States	-90.313,43.145,-89.6,43.642	13	9
@@ -6862,7 +6862,7 @@ r180735	Saint-Fiel	10	Nouvelle-Aquitaine, France	1.859,46.184,1.926,46.238	10	6
 r1807451	Santa Rosa	10	Texas, United States	-97.833,26.242,-97.816,26.269	10	6
 r180748	Saint-Sulpice-le-Guérétois	10	Nouvelle-Aquitaine, France	1.784,46.157,1.874,46.237	10	6
 r180756	Saint-Vaury	10	Nouvelle-Aquitaine, France	1.685,46.151,1.799,46.242	11	6
-r1808099	Şahinbey	9	Gaziantep, Türkiye	36.998,36.724,37.522,37.133	12	0
+r1808099	Şahinbey	9	Gaziantep, Türkiye	36.998,36.724,37.522,37.133	12	11
 r1808721	Saconin-et-Breuil	10	Hauts-de-France, France	3.215,49.337,3.277,49.365	10	4
 r1808858	Samtgemeinde Ahlden	6	Niedersachsen, Deutschland	9.462,52.702,9.676,52.797	10	0
 r1808859	Samtgemeinde Schwarmstedt	6	Niedersachsen, Deutschland	9.481,52.6,9.761,52.738	10	0
@@ -6888,7 +6888,7 @@ r18148736	Sadar	10	پارێزگای ھەولێر, العراق	44.437,36.755,44.
 r1815016	Saint-Étienne-sous-Barbuise	10	Grand Est, France	4.064,48.467,4.158,48.51	9	4
 r1815270	Saint-Nicolas-de-Port	10	Grand Est, France	6.271,48.599,6.32,48.641	12	7
 r181541	Sawyer	10	North Dakota, United States	-101.064,48.084,-101.04,48.095	10	5
-r18156178	Sakon Nakhon City Municipality	8	จังหวัดสกลนคร, ประเทศไทย	104.078,17.129,104.19,17.205	13	0
+r18156178	Sakon Nakhon City Municipality	8	จังหวัดสกลนคร, ประเทศไทย	104.078,17.129,104.19,17.205	13	9
 r18156528	Saadnayel	6	محافظة البقاع, لبنان	35.868,33.801,35.912,33.833	10	0
 r181579	Sanborn	10	North Dakota, United States	-98.233,46.936,-98.217,46.95	9	4
 r181660	Sarles	11	North Dakota, United States	-99.003,48.942,-98.99,48.948	10	2
@@ -6915,21 +6915,21 @@ r18206865	Saaide	6	محافظة بعلبك الهرمل, لبنان	36.045,34.01
 r1820696	Saint-Quentin-de-Blavou	10	Normandie, France	0.399,48.463,0.439,48.497	10	3
 r1820891	Sailly-le-Sec	10	Hauts-de-France, France	2.562,49.91,2.615,49.941	10	5
 r18208982	Saganten	10	Jawa Barat, Indonesia	107.128,-7.467,107.161,-7.435	6	0
-r1821255	Salihli	9	Manisa, Türkiye	27.91,38.341,28.467,38.765	13	0
+r1821255	Salihli	9	Manisa, Türkiye	27.91,38.341,28.467,38.765	13	10
 r1821273	San Antonio de Benagéber	10	Comunitat Valenciana, España	-0.521,39.544,-0.472,39.586	12	8
 r18213661	Safarayh	10	محافظة الجنوب, لبنان	35.475,33.539,35.507,33.568	8	0
 r1821416	Sapignicourt	10	Grand Est, France	4.773,48.638,4.841,48.654	10	5
 r182192	Sandusky	8	Ohio, United States	-82.787,41.416,-82.616,41.494	15	8
 r182226	Saint Bernard	9	Ohio, United States	-84.507,39.16,-84.483,39.183	11	7
-r1822901	Saruhanlı	9	Manisa, Türkiye	27.431,38.588,27.885,38.984	12	0
-r1822975	Sarıgöl	9	Manisa, Türkiye	28.545,38.083,28.895,38.352	11	0
+r1822901	Saruhanlı	9	Manisa, Türkiye	27.431,38.588,27.885,38.984	12	9
+r1822975	Sarıgöl	9	Manisa, Türkiye	28.545,38.083,28.895,38.352	11	9
 r182386	Sabina	10	Ohio, United States	-83.652,39.481,-83.613,39.503	11	6
 r182388	Saint-Molf	10	Pays de la Loire, France	-2.46,47.357,-2.368,47.415	11	6
 r182415	Saint-Nazaire	9	Pays de la Loire, France	-2.311,47.233,-2.18,47.321	16	9
 r18244271	Santangjie	9	湖南省, 中国	111.828,28.537,111.997,28.68	8	0
 r1824520	Salles	10	Occitanie, France	-0.224,43.007,-0.111,43.053	10	4
 r182558	Savannah	10	Ohio, United States	-82.377,40.956,-82.36,40.974	10	5
-r1825794	Samsat	9	Adıyaman, Türkiye	38.341,37.481,38.626,37.66	13	0
+r1825794	Samsat	9	Adıyaman, Türkiye	38.341,37.481,38.626,37.66	13	7
 r18259874	Sanjianfang	9	北京市, 中国	116.538,39.888,116.58,39.93	9	0
 r1826074	Sauchay	10	Normandie, France	1.19,49.899,1.225,49.937	10	5
 r1826563	Saint-Nicolas-d'Aliermont	10	Normandie, France	1.2,49.854,1.283,49.897	11	7
@@ -7010,7 +7010,7 @@ r18381942	Sangga-ri	10	제주특별자치도, 대한민국	126.328,33.36,126.439
 r18381966	Sangdo-ri	10	제주특별자치도, 대한민국	126.829,33.463,126.879,33.525	0	0
 r18382055	Sambuor Commune	10	ខេត្តស្វាយរៀង, ព្រះរាជាណាចក្រ​កម្ពុជា	105.866,11.051,105.969,11.131	0	0
 r18382436	Sangkae Commune	10	ខេត្តស្វាយរៀង, ព្រះរាជាណាចក្រ​កម្ពុជា	105.785,11.187,105.851,11.235	0	0
-r1838394	Sarıkamış	9	Kars, Türkiye	42.101,39.935,42.853,40.465	13	0
+r1838394	Sarıkamış	9	Kars, Türkiye	42.101,39.935,42.853,40.465	13	9
 r18384281	Samyang-dong	6	제주특별자치도, 대한민국	126.57,33.494,126.612,33.553	0	0
 r1838467	Şavşat	9	Artvin, Türkiye	42.087,41.09,42.592,41.515	13	8
 r1838487	São Domingos do Norte	10	Espírito Santo, Brasil	-40.691,-19.28,-40.37,-19.043	10	7
@@ -8022,7 +8022,7 @@ r19718855	Saint Paul	10	Texas, United States	-96.568,33.03,-96.533,33.057	10	5
 r1972073	Sahibganj	4	Jharkhand, India	87.453,24.716,87.963,25.349	12	12
 r19722307	Sator Union	6	রংপুর বিভাগ, বাংলাদেশ	88.532,25.898,88.607,25.978	6	0
 r197289	Sardis	10	Tennessee, United States	-88.318,35.417,-88.264,35.462	10	5
-r1973199	Sark	10	Guernsey, United Kingdom	-2.395,49.4,-2.338,49.452	16	0
+r1973199	Sark	10	Guernsey, United Kingdom	-2.395,49.4,-2.338,49.452	16	5
 r19733918	Saraişyq audany	4	Астана, Қазақстан	71.446,51.085,71.742,51.14	0	0
 r1973536	San Carlos	10	Amazonas, Perú	-77.98,-6.065,-77.801,-5.947	8	5
 r1973537	San Cristóbal	6	Amazonas, Perú	-78.041,-6.118,-77.92,-6.038	8	5
@@ -8597,7 +8597,7 @@ r21179619	Sandy	6	Ohio, United States	-81.318,40.651,-81.237,40.726	8	0
 r21188466	Salem	6	Ohio, United States	-80.867,40.379,-80.75,40.47	8	0
 r21188470	Saline	6	Ohio, United States	-80.748,40.524,-80.624,40.583	9	0
 r21189158	Sacka	10	Sachsen, Deutschland	13.764,51.271,13.817,51.302	8	5
-r21190191	Sarahs	8	Ahal welaýaty, Türkmenistan	61.195,36.502,61.234,36.567	12	0
+r21190191	Sarahs	8	Ahal welaýaty, Türkmenistan	61.195,36.502,61.234,36.567	12	8
 r21190503	San Sai Luang Subdistrict Municipality	6	จังหวัดเชียงใหม่, ประเทศไทย	99.014,18.793,99.064,18.88	0	0
 r21190611	Sanchahe	9	吉林省, 中国	125.889,44.89,126.188,45.065	8	0
 r21191918	Sarang @ The Valley	11	Pahang, Malaysia	102.017,3.371,102.034,3.383	0	0
@@ -8758,15 +8758,15 @@ r2199981	Saint-Just-Malmont	10	Auvergne-Rhône-Alpes, France	4.266,45.315,4.368,
 r2202244	Sarralbe	10	Grand Est, France	6.976,48.956,7.053,49.042	12	7
 r2202530	Saint-Vincent	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.631,45.735,7.715,45.787	13	7
 r2203436	Saint-Hilaire	10	Occitanie, France	2.278,43.035,2.396,43.116	12	5
-r2203801	Šajdíkove Humence	10	Trnavský kraj, Slovensko	17.244,48.63,17.33,48.668	10	0
-r2203828	Šaštín-Stráže	9	Trnavský kraj, Slovensko	17.089,48.591,17.188,48.687	12	0
-r2205355	Sasinkovo	10	Trnavský kraj, Slovensko	17.821,48.34,17.874,48.393	10	0
-r2205552	Šalgočka	10	Trnavský kraj, Slovensko	17.803,48.331,17.844,48.355	9	0
-r2206731	Sap	10	Trnavský kraj, Slovensko	17.561,47.796,17.655,47.845	10	0
-r2206750	Šamorín	9	Trnavský kraj, Slovensko	17.247,47.983,17.373,48.068	13	0
+r2203801	Šajdíkove Humence	10	Trnavský kraj, Slovensko	17.244,48.63,17.33,48.668	10	6
+r2203828	Šaštín-Stráže	9	Trnavský kraj, Slovensko	17.089,48.591,17.188,48.687	12	7
+r2205355	Sasinkovo	10	Trnavský kraj, Slovensko	17.821,48.34,17.874,48.393	10	5
+r2205552	Šalgočka	10	Trnavský kraj, Slovensko	17.803,48.331,17.844,48.355	9	5
+r2206731	Sap	10	Trnavský kraj, Slovensko	17.561,47.796,17.655,47.845	10	5
+r2206750	Šamorín	9	Trnavský kraj, Slovensko	17.247,47.983,17.373,48.068	13	8
 r2207882	Saint-Hilaire-le-Châtel	10	Normandie, France	0.493,48.531,0.598,48.582	10	5
-r2209712	Šalgovce	10	Nitriansky kraj, Slovensko	17.863,48.509,17.926,48.559	9	0
-r2210558	Šaľa	9	Nitriansky kraj, Slovensko	17.839,48.082,17.941,48.19	13	0
+r2209712	Šalgovce	10	Nitriansky kraj, Slovensko	17.863,48.509,17.926,48.559	9	5
+r2210558	Šaľa	9	Nitriansky kraj, Slovensko	17.839,48.082,17.941,48.19	13	8
 r2211797	São Fidélis	9	Rio de Janeiro, Brasil	-41.971,-21.878,-41.538,-21.464	12	9
 r2211798	São Francisco de Itabapoana	9	Rio de Janeiro, Brasil	-41.313,-21.689,-40.957,-21.218	12	9
 r2211799	São João da Barra	9	Rio de Janeiro, Brasil	-41.194,-21.912,-40.982,-21.618	12	9
@@ -8779,14 +8779,14 @@ r2215561	São José de Ubá	9	Rio de Janeiro, Brasil	-42.058,-21.489,-41.816,-21
 r2215562	São Pedro da Aldeia	8	Rio de Janeiro, Brasil	-42.254,-22.909,-42.025,-22.653	13	10
 r2215563	São Sebastião do Alto	10	Rio de Janeiro, Brasil	-42.244,-22.025,-41.93,-21.728	12	7
 r2215573	Saquarema	8	Rio de Janeiro, Brasil	-42.68,-22.938,-42.37,-22.804	14	9
-r2217919	Santovka	10	Nitriansky kraj, Slovensko	18.713,48.134,18.835,48.178	10	0
-r2217920	Sazdice	10	Nitriansky kraj, Slovensko	18.757,48.062,18.833,48.107	9	0
-r2217948	Šarovce	10	Nitriansky kraj, Slovensko	18.58,48.069,18.682,48.128	10	0
-r2217969	Šalov	10	Nitriansky kraj, Slovensko	18.686,47.986,18.747,48.039	9	0
-r2217973	Šahy	9	Nitriansky kraj, Slovensko	18.867,48.051,19.03,48.12	13	0
+r2217919	Santovka	10	Nitriansky kraj, Slovensko	18.713,48.134,18.835,48.178	10	5
+r2217920	Sazdice	10	Nitriansky kraj, Slovensko	18.757,48.062,18.833,48.107	9	5
+r2217948	Šarovce	10	Nitriansky kraj, Slovensko	18.58,48.069,18.682,48.128	10	6
+r2217969	Šalov	10	Nitriansky kraj, Slovensko	18.686,47.986,18.747,48.039	9	5
+r2217973	Šahy	9	Nitriansky kraj, Slovensko	18.867,48.051,19.03,48.12	13	7
 r2218356	Saint-Étienne-de-Carlat	10	Auvergne-Rhône-Alpes, France	2.553,44.894,2.616,44.931	10	4
-r2218523	Šarkan	10	Nitriansky kraj, Slovensko	18.529,47.828,18.583,47.888	10	0
-r2218537	Salka	10	Nitriansky kraj, Slovensko	18.702,47.864,18.774,47.95	10	0
+r2218523	Šarkan	10	Nitriansky kraj, Slovensko	18.529,47.828,18.583,47.888	10	5
+r2218537	Salka	10	Nitriansky kraj, Slovensko	18.702,47.864,18.774,47.95	10	6
 r2219097	São José do Vale do Rio Preto	9	Rio de Janeiro, Brasil	-43.048,-22.265,-42.745,-22.084	12	8
 r2220669	Sainte-Valière	10	Occitanie, France	2.823,43.26,2.866,43.295	11	5
 r2220792	São Gonçalo	8	Rio de Janeiro, Brasil	-43.116,-22.909,-42.886,-22.734	15	11
@@ -8832,7 +8832,7 @@ r2258077	Saujil	10	Catamarca, Argentina	-66.225,-28.182,-66.198,-28.163	9	6
 r2258333	Sankt Hülfe	6	Niedersachsen, Deutschland	8.389,52.546,8.442,52.635	8	0
 r2259401	Sars-le-Bois	10	Hauts-de-France, France	2.414,50.287,2.446,50.307	10	3
 r2263836	San Juan Nepomuceno	9	Caazapá, Paraguay / Paraguái	-56.114,-26.448,-55.698,-26.071	11	9
-r2265031	Sása	10	Banskobystrický kraj, Slovensko	19.105,48.414,19.197,48.487	10	0
+r2265031	Sása	10	Banskobystrický kraj, Slovensko	19.105,48.414,19.197,48.487	10	5
 r2265481	Salzfurtkapelle	10	Sachsen-Anhalt, Deutschland	12.153,51.669,12.224,51.716	9	0
 r2266650	Saint-Just-d'Ardèche	10	Auvergne-Rhône-Alpes, France	4.596,44.27,4.653,44.313	11	6
 r226674	Saint-Mammès	10	Île-de-France, France	2.802,48.38,2.839,48.393	12	7
@@ -8854,22 +8854,22 @@ r2271170	San Pedro	10	Santiago del Estero, Argentina	-65.174,-27.962,-65.159,-27
 r227227	Saint-Georges-de-Commiers	10	Auvergne-Rhône-Alpes, France	5.694,45.01,5.748,45.062	11	6
 r227228	Saint-Jean-de-Vaulx	10	Auvergne-Rhône-Alpes, France	5.729,44.994,5.771,45.05	10	5
 r227232	Saint-Martin-de-la-Cluze	10	Auvergne-Rhône-Alpes, France	5.63,44.965,5.694,45.017	10	5
-r2273313	Šávoľ	10	Banskobystrický kraj, Slovensko	19.811,48.291,19.875,48.329	9	0
+r2273313	Šávoľ	10	Banskobystrický kraj, Slovensko	19.811,48.291,19.875,48.329	9	5
 r2273452	Sandown	9	England, United Kingdom	-1.176,50.649,-1.108,50.673	12	8
 r2273758	Sarp	10	Occitanie, France	0.561,43.011,0.593,43.023	10	4
 r2274081	Sacoué	10	Occitanie, France	0.492,42.961,0.569,43.009	10	3
-r2274969	Sása	10	Banskobystrický kraj, Slovensko	20.099,48.551,20.139,48.581	9	0
-r2276224	Šarišské Jastrabie	10	Prešovský kraj, Slovensko	20.883,49.214,21.004,49.266	10	0
-r2276233	Šambron	10	Prešovský kraj, Slovensko	20.711,49.191,20.773,49.247	10	0
-r2277114	Šarišské Sokolovce	10	Prešovský kraj, Slovensko	21.138,49.091,21.185,49.165	9	0
-r2277122	Sabinov	9	Prešovský kraj, Slovensko	21.067,49.071,21.138,49.17	13	0
-r2277130	Šarišské Dravce	10	Prešovský kraj, Slovensko	20.827,49.165,20.877,49.217	10	0
-r2277138	Šarišské Michaľany	10	Prešovský kraj, Slovensko	21.113,49.056,21.178,49.09	10	0
-r2277789	Šarišské Čierne	10	Prešovský kraj, Slovensko	21.353,49.322,21.424,49.364	9	0
-r2277798	Šašová	10	Prešovský kraj, Slovensko	21.428,49.244,21.481,49.276	9	0
+r2274969	Sása	10	Banskobystrický kraj, Slovensko	20.099,48.551,20.139,48.581	9	4
+r2276224	Šarišské Jastrabie	10	Prešovský kraj, Slovensko	20.883,49.214,21.004,49.266	10	6
+r2276233	Šambron	10	Prešovský kraj, Slovensko	20.711,49.191,20.773,49.247	10	5
+r2277114	Šarišské Sokolovce	10	Prešovský kraj, Slovensko	21.138,49.091,21.185,49.165	9	5
+r2277122	Sabinov	9	Prešovský kraj, Slovensko	21.067,49.071,21.138,49.17	13	8
+r2277130	Šarišské Dravce	10	Prešovský kraj, Slovensko	20.827,49.165,20.877,49.217	10	6
+r2277138	Šarišské Michaľany	10	Prešovský kraj, Slovensko	21.113,49.056,21.178,49.09	10	6
+r2277789	Šarišské Čierne	10	Prešovský kraj, Slovensko	21.353,49.322,21.424,49.364	9	4
+r2277798	Šašová	10	Prešovský kraj, Slovensko	21.428,49.244,21.481,49.276	9	4
 r2282984	Sambreville	9	Wallonie, België / Belgique / Belgien	4.573,50.4,4.67,50.493	13	0
 r2283048	Saint Albans	6	Ohio, United States	-82.669,40.042,-82.568,40.122	8	0
-r2284136	San Marcos Sierra	10	Córdoba, Argentina	-64.65,-30.788,-64.631,-30.768	11	0
+r2284136	San Marcos Sierra	10	Córdoba, Argentina	-64.65,-30.788,-64.631,-30.768	11	5
 r2284210	San Juan	8	Metro Manila, Philippines	121.02,14.591,121.059,14.614	14	10
 r2289195	San Martín	10	Catamarca, Argentina	-65.782,-29.227,-65.766,-29.216	9	4
 r2291880	Santa María	9	Catamarca, Argentina	-66.061,-26.724,-66.038,-26.678	12	8
@@ -8902,14 +8902,14 @@ r2319391	Sandersdorf	6	Sachsen-Anhalt, Deutschland	12.215,51.615,12.285,51.645	0
 r231949	Santa María	9	Región de Valparaíso, Chile	-70.684,-32.814,-70.512,-32.569	11	7
 r231952	Salamanca	9	Región de Coquimbo, Chile	-71.102,-32.282,-70.208,-31.535	12	8
 r2319539	Šavnik Municipality	3	Crna Gora / Црна Гора	18.933,42.847,19.37,43.129	11	0
-r2320223	Šarišská Trstená	10	Prešovský kraj, Slovensko	21.376,49.07,21.396,49.098	9	0
-r2320231	Šarišská Poruba	10	Prešovský kraj, Slovensko	21.371,49.019,21.417,49.049	9	0
-r2320264	Šarišské Bohdanovce	10	Prešovský kraj, Slovensko	21.294,48.829,21.345,48.876	10	0
-r2321181	Šandal	10	Prešovský kraj, Slovensko	21.586,49.169,21.645,49.216	9	0
-r2321604	Šarišský Štiavnik	10	Prešovský kraj, Slovensko	21.525,49.205,21.597,49.225	9	0
-r2321627	Šarbov	10	Prešovský kraj, Slovensko	21.602,49.411,21.645,49.447	9	0
+r2320223	Šarišská Trstená	10	Prešovský kraj, Slovensko	21.376,49.07,21.396,49.098	9	4
+r2320231	Šarišská Poruba	10	Prešovský kraj, Slovensko	21.371,49.019,21.417,49.049	9	5
+r2320264	Šarišské Bohdanovce	10	Prešovský kraj, Slovensko	21.294,48.829,21.345,48.876	10	5
+r2321181	Šandal	10	Prešovský kraj, Slovensko	21.586,49.169,21.645,49.216	9	4
+r2321604	Šarišský Štiavnik	10	Prešovský kraj, Slovensko	21.525,49.205,21.597,49.225	9	4
+r2321627	Šarbov	10	Prešovský kraj, Slovensko	21.602,49.411,21.645,49.447	9	2
 r2322213	Sarkwitz	10	Schleswig-Holstein, Deutschland	10.644,53.976,10.69,54.003	0	0
-r2322348	Sačurov	10	Prešovský kraj, Slovensko	21.646,48.801,21.726,48.848	10	0
+r2322348	Sačurov	10	Prešovský kraj, Slovensko	21.646,48.801,21.726,48.848	10	6
 r2323271	Sazos	11	Occitanie, France	-0.084,42.82,-0.009,42.903	10	4
 r2323360	Sassis	11	Occitanie, France	-0.022,42.869,-0.012,42.887	10	3
 r2324451	Saba	2	Nederland	-63.257,17.618,-63.218,17.646	17	6
@@ -8964,10 +8964,10 @@ r2376840	Sárvári járás	4	Vas megye, Magyarország	16.765,47.024,17.098,47.46
 r237722	Saint John	10	Washington, United States	-117.611,47.084,-117.575,47.101	11	0
 r23773	Saclay	10	Île-de-France, France	2.135,48.715,2.204,48.759	13	7
 r2377890	Saint-Pierre-Eynac	10	Auvergne-Rhône-Alpes, France	3.983,45.013,4.085,45.072	10	6
-r2384679	Sady nad Torysou	10	Košický kraj, Slovensko	21.319,48.701,21.388,48.73	9	0
+r2384679	Sady nad Torysou	10	Košický kraj, Slovensko	21.319,48.701,21.388,48.73	9	6
 r2385028	Säkylä	9	Satakunta, Suomi / Finland	22.142,60.916,22.701,61.252	13	7
 r2385580	Salisbury	9	Massachusetts, United States	-70.915,42.813,-70.733,42.887	12	7
-r2386573	Šamudovce	10	Košický kraj, Slovensko	21.857,48.696,21.904,48.719	9	0
+r2386573	Šamudovce	10	Košický kraj, Slovensko	21.857,48.696,21.904,48.719	9	5
 r238740	Saint-Claud	10	Nouvelle-Aquitaine, France	0.431,45.87,0.535,45.924	11	6
 r238741	Saint-Laurent-de-Céris	10	Nouvelle-Aquitaine, France	0.453,45.914,0.542,45.978	11	5
 r2387635	Sandwich	9	Massachusetts, United States	-70.569,41.637,-70.378,41.82	13	8
@@ -9186,7 +9186,7 @@ r2537342	San José	9	Buenos Aires, Argentina	-58.377,-34.774,-58.337,-34.739	11	
 r253736	Saʻilele	10	American Samoa, United States	-170.605,-14.271,-170.59,-14.198	0	3
 r253756	Santa Rita	11	Guam, United States	144.665,13.38,144.677,13.393	13	0
 r253763	Santa Rosa	11	Guam, United States	144.671,13.395,144.675,13.401	0	0
-r2537818	Samcheok-si	8	강원특별자치도, 대한민국	128.846,37.039,129.365,37.479	13	0
+r2537818	Samcheok-si	8	강원특별자치도, 대한민국	128.846,37.039,129.365,37.479	13	9
 r253832	San Diego	8	California, United States	-117.31,32.535,-116.906,33.114	18	12
 r253862	San Jose (Saipan)	6	Northern Mariana Islands, United States	145.705,15.161,145.714,15.171	8	0
 r253880	San Jose (Tinian)	9	Northern Mariana Islands, United States	145.609,14.954,145.633,14.983	11	0
@@ -9256,7 +9256,7 @@ r2574599	Saint-Clément	10	Auvergne-Rhône-Alpes, France	4.217,44.93,4.308,44.97
 r2574695	Saint-Brice	10	Normandie, France	-0.656,48.533,-0.623,48.564	10	4
 r2574696	Saint-Gilles-des-Marais	10	Normandie, France	-0.714,48.57,-0.68,48.603	9	4
 r2574741	Saint-Christophe-de-Chaulieu	10	Normandie, France	-0.852,48.727,-0.808,48.76	10	3
-r2575072	San Cristóbal	9	Artemisa, Cuba	-83.373,22.488,-82.886,22.819	11	0
+r2575072	San Cristóbal	9	Artemisa, Cuba	-83.373,22.488,-82.886,22.819	11	8
 r2575073	San Juan y Martínez	9	Pinar del Río, Cuba	-83.98,22.15,-83.749,22.444	10	0
 r2575074	San Luis	9	Pinar del Río, Cuba	-83.832,22.164,-83.585,22.356	10	0
 r2575075	Sandino	9	Pinar del Río, Cuba	-84.952,21.755,-83.96,22.187	10	0
@@ -9273,7 +9273,7 @@ r2585630	Saint-Hippolyte-de-Caton	10	Occitanie, France	4.182,44.055,4.218,44.09	
 r25873	Saint-Jean-Lasseille	10	Occitanie, France	2.851,42.575,2.878,42.597	10	6
 r2587410	Saint-Jean-de-Ceyrargues	10	Occitanie, France	4.197,44.042,4.258,44.067	10	4
 r2587458	Saint-Maurice-de-Cazevieille	10	Occitanie, France	4.214,44.015,4.271,44.063	10	5
-r2587478	Saltvik	9	Åland, Suomi / Finland	19.924,60.232,20.549,60.54	12	0
+r2587478	Saltvik	9	Åland, Suomi / Finland	19.924,60.232,20.549,60.54	12	6
 r2587486	Saint-Césaire-de-Gauzignan	10	Occitanie, France	4.183,44.018,4.22,44.054	10	5
 r2588343	Sainte-Gemme	10	Grand Est, France	3.62,49.134,3.699,49.155	9	4
 r2590624	San Luis	9	Arizona, United States	-114.814,32.44,-114.631,32.534	13	9
@@ -9308,7 +9308,7 @@ r2606665	Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson	10	Grand Est, France	4.6,
 r2609176	Sainte-Marie-du-Lac-Nuisement	10	Grand Est, France	4.728,48.572,4.803,48.629	10	4
 r2611509	Sale	9	Victoria, Australia	147.009,-38.147,147.132,-38.065	13	8
 r2614205	Sadowo	6	Woj Kujawsko-Pomorskie, Polska	18.793,53.479,18.814,53.487	0	0
-r2614839	San José	9	Petén, Guatemala	-89.917,16.966,-89.694,17.816	10	0
+r2614839	San José	9	Petén, Guatemala	-89.917,16.966,-89.694,17.816	10	6
 r2615004	Savigny-sur-Ardres	10	Grand Est, France	3.765,49.234,3.826,49.272	10	4
 r2615130	Saints-en-Puisaye	10	Bourgogne-Franche-Comté, France	3.222,47.586,3.325,47.662	10	5
 r2615302	Sanda Magbolonto Chiefdom	5	North Western Province, Sierra Leone	-12.739,8.999,-12.398,9.274	0	0
@@ -9586,11 +9586,11 @@ r277326	Saint-Nazaire-de-Pézan	10	Occitanie, France	4.101,43.616,4.134,43.654	1
 r2773443	Saint-Mard-sur-le-Mont	10	Grand Est, France	4.817,48.906,4.892,48.943	9	4
 r2774262	Saint-Colomb-de-Lauzun	10	Nouvelle-Aquitaine, France	0.437,44.577,0.511,44.635	10	5
 r277431	Saint-Vincent-de-Barbeyrargues	10	Occitanie, France	3.867,43.7,3.886,43.724	10	5
-r2774467	Sanjiang Dong Autonomous County	8	广西壮族自治区, 中国	108.89,25.364,109.81,26.051	11	0
+r2774467	Sanjiang Dong Autonomous County	8	广西壮族自治区, 中国	108.89,25.364,109.81,26.051	11	9
 r2776813	Santocko	10	Woj Lubuskie, Polska	15.067,52.759,15.198,52.849	9	5
 r2776857	Santoczno	10	Woj Lubuskie, Polska	15.349,52.827,15.441,52.886	8	0
-r2777423	Sandu	8	贵州省, 中国	107.674,25.517,108.235,26.182	11	0
-r2777842	Sansui	8	贵州省, 中国	108.529,26.786,109.073,27.077	10	0
+r2777423	Sandu	8	贵州省, 中国	107.674,25.517,108.235,26.182	11	9
+r2777842	Sansui	8	贵州省, 中国	108.529,26.786,109.073,27.077	10	9
 r27811	Saint-Cyr-l'École	9	Île-de-France, France	2.048,48.79,2.083,48.823	14	8
 r278139	Saint-Bonnet-de-Bellac	10	Nouvelle-Aquitaine, France	0.891,46.122,0.99,46.21	10	5
 r278305	Salazie	10	La Réunion, France	55.444,-21.111,55.585,-20.994	12	7
@@ -9604,7 +9604,7 @@ r2786621	Saint-Pont	10	Auvergne-Rhône-Alpes, France	3.262,46.134,3.325,46.177	1
 r2786700	Sadybne	10	Миколаївська область, Україна	30.842,47.909,30.86,47.916	6	4
 r278720	Saint-Rieul	10	Bretagne, France	-2.448,48.428,-2.399,48.455	10	5
 r2787455	Saint-Bonnet-de-Condat	10	Auvergne-Rhône-Alpes, France	2.766,45.256,2.852,45.301	10	4
-r2787459	Santai County	8	四川省, 中国	104.71,30.708,105.298,31.444	11	0
+r2787459	Santai County	8	四川省, 中国	104.71,30.708,105.298,31.444	11	10
 r278762	Saint-Sornin-la-Marche	10	Nouvelle-Aquitaine, France	0.945,46.166,1.038,46.22	10	4
 r2788114	Saulzet	10	Auvergne-Rhône-Alpes, France	3.193,46.124,3.247,46.152	10	5
 r2788836	Sarniak	10	Woj Lubelskie, Polska	23.537,50.943,23.579,50.985	7	0
@@ -9692,7 +9692,7 @@ r2804636	Saint-Maurin	10	Nouvelle-Aquitaine, France	0.859,44.19,0.93,44.247	10	5
 r2804726	San Jaime de la Frontera	10	Entre Ríos, Argentina	-58.408,-30.385,-58.193,-30.301	10	0
 r2804759	Sant Julia de Loria	3	Andorra	1.408,42.429,1.561,42.505	13	0
 r280489	Saint-Martin-aux-Chartrains	11	Normandie, France	0.13,49.292,0.18,49.32	10	5
-r2805638	Santa Ana	10	Entre Ríos, Argentina	-58.029,-30.915,-57.821,-30.789	11	0
+r2805638	Santa Ana	10	Entre Ríos, Argentina	-58.029,-30.915,-57.821,-30.789	11	6
 r2805754	Sauldorf	10	Baden-Württemberg, Deutschland	9.012,47.91,9.149,47.99	11	5
 r280585	Saint-Germain-lès-Arpajon	10	Île-de-France, France	2.237,48.581,2.292,48.615	12	8
 r2806011	Sahel Chamali الساحل الشمالي	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.104,35.32,-5.988,35.45	8	7
@@ -9771,10 +9771,10 @@ r2856465	Saaleplatte	6	Thüringen, Deutschland	11.477,50.965,11.687,51.061	9	0
 r2856466	Sachsenhausen	10	Thüringen, Deutschland	11.353,51.033,11.395,51.052	10	5
 r285741	Saint-Viâtre	10	Centre-Val de Loire, France	1.854,47.448,2.019,47.576	11	6
 r2858012	Sainte-Marie	10	Auvergne-Rhône-Alpes, France	2.852,44.867,2.924,44.926	10	4
-r2858482	San Salvador	9	Entre Ríos, Argentina	-58.578,-31.679,-58.428,-31.564	11	0
+r2858482	San Salvador	9	Entre Ríos, Argentina	-58.578,-31.679,-58.428,-31.564	11	8
 r2858710	Sanxia District	6	新北市, 臺灣	121.318,24.79,121.497,24.952	13	10
 r285902	San Vicente	9	Manabí, Ecuador	-80.443,-0.654,-80.218,-0.398	0	0
-r2860037	Savalou	8	Collines, Bénin	1.636,7.541,2.141,8.192	12	0
+r2860037	Savalou	8	Collines, Bénin	1.636,7.541,2.141,8.192	12	10
 r2860042	Savè	4	Collines, Bénin	2.346,7.657,2.755,8.315	11	0
 r2860044	Saint-Ciers-d'Abzac	10	Nouvelle-Aquitaine, France	-0.317,45.011,-0.264,45.058	10	6
 r2860837	Saint-Léger-sur-Vouzance	10	Auvergne-Rhône-Alpes, France	3.908,46.38,3.965,46.438	10	4
@@ -9790,7 +9790,7 @@ r286388	Sangatte	10	Hauts-de-France, France	1.707,50.923,1.829,50.963	13	7
 r2864482	Samtgemeinde Rodenberg	6	Niedersachsen, Deutschland	9.243,52.212,9.449,52.334	10	0
 r2865522	Saint-Martial	10	Auvergne-Rhône-Alpes, France	3.005,44.86,3.071,44.91	10	3
 r2865524	Saint-Santin-de-Maurs	10	Auvergne-Rhône-Alpes, France	2.166,44.635,2.272,44.672	11	5
-r2866189	San José	9	Entre Ríos, Argentina	-58.369,-32.266,-58.149,-32.159	11	0
+r2866189	San José	9	Entre Ríos, Argentina	-58.369,-32.266,-58.149,-32.159	11	8
 r2866410	Sahel Oulad H'riz	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.976,33.222,-7.703,33.475	9	9
 r286727	San Pedro de Suma	10	Manabí, Ecuador	-79.63,-0.249,-79.477,-0.059	0	0
 r286749	San Francisco de Novillo	10	Manabí, Ecuador	-79.904,-0.294,-79.667,-0.1	0	0
@@ -9816,9 +9816,9 @@ r2876267	Saint-Voir	10	Auvergne-Rhône-Alpes, France	3.468,46.384,3.545,46.439	1
 r287690	Saint-Étienne-Vallée-Française	10	Occitanie, France	3.785,44.126,3.912,44.221	11	5
 r2877683	San José de Jáchal	9	San Juan, Argentina	-68.769,-30.251,-68.728,-30.22	11	8
 r2877711	Salfords and Sidlow	6	England, United Kingdom	-0.245,51.172,-0.136,51.226	8	0
-r287808	Santo Domingo de los Tsachilas	8	Santo Domingo de los Tsáchilas, Ecuador	-79.429,-0.429,-78.833,-0.083	14	0
-r287913	San José de Alluriquín	10	Santo Domingo de los Tsáchilas, Ecuador	-79.101,-0.481,-78.746,-0.167	9	0
-r2880013	San Benito	10	Entre Ríos, Argentina	-60.462,-31.84,-60.362,-31.765	10	0
+r287808	Santo Domingo de los Tsachilas	8	Santo Domingo de los Tsáchilas, Ecuador	-79.429,-0.429,-78.833,-0.083	14	10
+r287913	San José de Alluriquín	10	Santo Domingo de los Tsáchilas, Ecuador	-79.101,-0.481,-78.746,-0.167	9	8
+r2880013	San Benito	10	Entre Ríos, Argentina	-60.462,-31.84,-60.362,-31.765	10	7
 r2881445	Saint-Léon	10	Auvergne-Rhône-Alpes, France	3.645,46.373,3.732,46.45	11	5
 r2882311	Santok	10	Woj Lubuskie, Polska	15.276,52.693,15.606,52.818	10	7
 r2882641	Sade Budy	10	Woj Mazowieckie, Polska	20.484,52.046,20.511,52.076	9	5
@@ -10168,14 +10168,14 @@ r298535	Sarapuí	9	São Paulo, Brasil	-47.918,-23.766,-47.635,-23.532	11	8
 r2988827	Sauvillers-Mongival	10	Hauts-de-France, France	2.447,49.703,2.488,49.736	10	4
 r2989097	Sansac-Veinazès	10	Auvergne-Rhône-Alpes, France	2.402,44.723,2.454,44.768	10	4
 r2989318	Saint-Méard-de-Drône	10	Nouvelle-Aquitaine, France	0.37,45.234,0.437,45.275	10	5
-r2989325	Sanhe City	8	河北省, 中国	116.751,39.807,117.254,40.084	12	0
+r2989325	Sanhe City	8	河北省, 中国	116.751,39.807,117.254,40.084	12	10
 r2989358	Saint-Pardoux-de-Drône	10	Nouvelle-Aquitaine, France	0.394,45.197,0.442,45.242	10	4
 r2989497	Saint-Maurice-Saint-Germain	10	Centre-Val de Loire, France	1.039,48.471,1.111,48.517	10	5
 r2989498	Saint-Éliph	10	Centre-Val de Loire, France	0.982,48.427,1.093,48.479	10	5
 r298961	Saint-Joseph	9	Martinique, France	-61.087,14.642,-60.994,14.725	11	8
 r2990362	Saint-Remy-la-Calonne	10	Grand Est, France	5.557,49.023,5.619,49.054	10	4
 r2990932	Saint-Just	10	Nouvelle-Aquitaine, France	0.471,45.316,0.523,45.357	10	4
-r2992284	Sanmenxia	8	河南省, 中国	110.355,33.55,112.026,35.084	13	0
+r2992284	Sanmenxia	8	河南省, 中国	110.355,33.55,112.026,35.084	13	12
 r2992458	Sampigny	10	Grand Est, France	5.445,48.795,5.529,48.845	11	5
 r2992758	Saint-Aubin-sur-Aire	10	Grand Est, France	5.41,48.691,5.49,48.743	10	4
 r2992873	Santa María	6	Francisco Morazán, Honduras	-87.154,14.108,-87.147,14.113	0	0
@@ -10480,10 +10480,10 @@ r3125245	Saladas Department	4	Corrientes, Argentina	-59.034,-28.509,-58.319,-27.
 r3125246	San Roque Department	4	Corrientes, Argentina	-58.99,-29.048,-58.308,-28.305	9	0
 r31253	Sarrigné	10	Pays de la Loire, France	-0.413,47.49,-0.366,47.516	10	5
 r3126746	San Luis del Palmar Department	4	Corrientes, Argentina	-58.669,-27.951,-57.836,-27.388	9	0
-r3126749	San Antonio de Itatí	10	Corrientes, Argentina	-57.881,-27.648,-57.388,-27.325	9	0
+r3126749	San Antonio de Itatí	10	Corrientes, Argentina	-57.881,-27.648,-57.388,-27.325	9	6
 r3127264	San Cosme Department	4	Corrientes, Argentina	-58.707,-27.52,-58.303,-27.273	9	0
 r3127990	San Miguel Department	4	Corrientes, Argentina	-57.776,-28.419,-56.944,-27.466	9	0
-r3130064	Santa Rosa	10	Corrientes, Argentina	-58.235,-28.344,-57.664,-27.997	10	0
+r3130064	Santa Rosa	10	Corrientes, Argentina	-58.235,-28.344,-57.664,-27.997	10	7
 r3134520	Sauce Department	4	Corrientes, Argentina	-59.114,-30.267,-58.445,-29.631	9	0
 r3135964	Sauce	10	Corrientes, Argentina	-59.114,-30.267,-58.445,-29.631	10	0
 r3138398	San Martín Department	4	Corrientes, Argentina	-57.515,-29.5,-56.51,-28.236	10	0
@@ -10516,9 +10516,9 @@ r314801	São Miguel do Anta	10	Minas Gerais, Brasil	-42.794,-20.839,-42.63,-20.6
 r314806	São Pedro do Suaçuí	10	Minas Gerais, Brasil	-42.711,-18.51,-42.451,-18.221	10	7
 r314807	São Pedro dos Ferros	10	Minas Gerais, Brasil	-42.657,-20.263,-42.477,-19.886	11	7
 r314810	São Pedro da União	10	Minas Gerais, Brasil	-46.782,-21.199,-46.539,-21.013	10	7
-r3149443	San Antonio	10	Corrientes, Argentina	-57.032,-27.596,-56.725,-27.422	9	0
+r3149443	San Antonio	10	Corrientes, Argentina	-57.032,-27.596,-56.725,-27.422	9	6
 r3149492	San Carlos	10	Corrientes, Argentina	-56.262,-27.83,-55.831,-27.455	10	0
-r3149505	San Miguel	10	Corrientes, Argentina	-57.776,-28.419,-57.331,-27.719	10	0
+r3149505	San Miguel	10	Corrientes, Argentina	-57.776,-28.419,-57.331,-27.719	10	7
 r315001	Santa Cruz de Salinas	10	Minas Gerais, Brasil	-41.935,-16.185,-41.616,-15.907	10	7
 r315005	Santo Antônio do Retiro	10	Minas Gerais, Brasil	-42.819,-15.506,-42.515,-15.037	10	7
 r315006	Santo Antônio do Monte	9	Minas Gerais, Brasil	-45.507,-20.334,-45.045,-19.854	12	8
@@ -10576,7 +10576,7 @@ r315250	Santa Rita do Sapucaí	9	Minas Gerais, Brasil	-45.855,-22.322,-45.518,-2
 r315253	São João Evangelista	9	Minas Gerais, Brasil	-42.91,-18.676,-42.686,-18.318	11	8
 r315255	São João Nepomuceno	9	Minas Gerais, Brasil	-43.18,-21.695,-42.847,-21.481	12	8
 r315258	São José da Barra	10	Minas Gerais, Brasil	-46.358,-20.868,-46.129,-20.653	11	7
-r3152585	Sangzhi County	8	湖南省, 中国	109.697,29.289,110.763,29.792	11	0
+r3152585	Sangzhi County	8	湖南省, 中国	109.697,29.289,110.763,29.792	11	10
 r315265	São João do Paraíso	9	Minas Gerais, Brasil	-42.272,-15.633,-41.686,-15.086	12	8
 r315285	Sabinópolis	9	Minas Gerais, Brasil	-43.247,-18.863,-42.852,-18.436	11	8
 r315289	São José do Divino	10	Minas Gerais, Brasil	-41.46,-18.535,-41.288,-18.267	10	7
@@ -10586,7 +10586,7 @@ r315297	São José da Varginha	10	Minas Gerais, Brasil	-44.64,-19.795,-44.478,-1
 r315298	São José da Safira	10	Minas Gerais, Brasil	-42.208,-18.434,-42.051,-18.218	10	7
 r315304	São João das Missões	9	Minas Gerais, Brasil	-44.484,-14.997,-44.004,-14.762	11	8
 r315310	São João da Ponte	9	Minas Gerais, Brasil	-44.236,-16.115,-43.585,-15.71	11	8
-r3153110	Santa Lucía	9	Corrientes, Argentina	-59.168,-29.09,-58.965,-28.917	11	0
+r3153110	Santa Lucía	9	Corrientes, Argentina	-59.168,-29.09,-58.965,-28.917	11	8
 r315342	São João do Pacuí	10	Minas Gerais, Brasil	-44.68,-16.663,-44.392,-16.441	10	7
 r315343	São João do Oriente	10	Minas Gerais, Brasil	-42.228,-19.438,-42.112,-19.263	11	7
 r315355	São João do Manteninha	10	Minas Gerais, Brasil	-41.237,-18.799,-41.071,-18.679	10	7
@@ -10613,17 +10613,17 @@ r3158103	Sainte-Marie-de-Vatimesnil	10	Normandie, France	1.55,49.254,1.614,49.28
 r3158151	Sancourt	10	Normandie, France	1.649,49.341,1.701,49.365	10	4
 r3158213	Salem	10	New York, United States	-73.394,43.07,-73.259,43.231	11	6
 r3158722	San Roque	10	Corrientes, Argentina	-58.958,-28.795,-58.586,-28.513	10	0
-r3158744	Saladas	9	Corrientes, Argentina	-58.814,-28.509,-58.45,-28.124	11	0
+r3158744	Saladas	9	Corrientes, Argentina	-58.814,-28.509,-58.45,-28.124	11	8
 r3158745	San Lorenzo	10	Corrientes, Argentina	-59.034,-28.306,-58.495,-27.976	11	0
-r3161606	San Cosme	10	Corrientes, Argentina	-58.573,-27.51,-58.303,-27.273	10	0
-r3161607	Santa Ana	10	Corrientes, Argentina	-58.704,-27.52,-58.549,-27.368	10	0
-r3161644	San Luis del Palmar	9	Corrientes, Argentina	-58.669,-27.951,-57.836,-27.388	11	0
+r3161606	San Cosme	10	Corrientes, Argentina	-58.573,-27.51,-58.303,-27.273	10	7
+r3161607	Santa Ana	10	Corrientes, Argentina	-58.704,-27.52,-58.549,-27.368	10	6
+r3161644	San Luis del Palmar	9	Corrientes, Argentina	-58.669,-27.951,-57.836,-27.388	11	8
 r3162900	Saint-Julien-de-la-Liègue	10	Normandie, France	1.264,49.126,1.304,49.152	10	5
 r3163195	Saint-Aubin-sur-Gaillon	10	Normandie, France	1.298,49.1,1.377,49.155	11	6
 r3163284	Saint-Pierre-de-Bailleul	10	Normandie, France	1.349,49.112,1.415,49.143	10	5
 r3163307	Saint-Étienne-sous-Bailleul	10	Normandie, France	1.39,49.101,1.418,49.132	10	5
 r3164517	Santo Tomé	9	Corrientes, Argentina	-56.88,-28.802,-55.668,-27.847	12	0
-r3164523	San Isidro	10	Corrientes, Argentina	-59.664,-30.019,-59.131,-29.468	9	0
+r3164523	San Isidro	10	Corrientes, Argentina	-59.664,-30.019,-59.131,-29.468	9	6
 r3167453	Savelivka	10	Тернопільська область, Україна	25.206,49.11,25.243,49.124	8	4
 r3167454	Savchytsi	10	Тернопільська область, Україна	25.56,50.057,25.6,50.086	8	5
 r3167455	Sadzhivka	10	Тернопільська область, Україна	24.937,49.126,24.964,49.159	8	4
@@ -10643,7 +10643,7 @@ r3176485	Sandford	10	Victoria, Australia	141.375,-37.708,141.518,-37.587	8	0
 r3177874	San José	10	Misiones, Argentina	-55.851,-27.859,-55.495,-27.691	10	0
 r3178449	Sandon	10	England, United Kingdom	0.513,51.686,0.562,51.733	9	6
 r3181474	Sanyuan District	8	福建省, 中国	117.276,26.019,117.797,26.414	10	0
-r3181479	Sanming City	8	福建省, 中国	116.38,25.481,118.666,27.132	13	0
+r3181479	Sanming City	8	福建省, 中国	116.38,25.481,118.666,27.132	13	12
 r318177	Sainte-Foy	10	Pays de la Loire, France	-1.744,46.512,-1.654,46.551	11	6
 r318186	Sainte-Gemme-la-Plaine	10	Pays de la Loire, France	-1.158,46.434,-1.068,46.513	11	6
 r318206	Saint-Laurent-de-la-Salle	10	Pays de la Loire, France	-0.95,46.553,-0.891,46.619	10	5
@@ -10682,7 +10682,7 @@ r3209755	Saint-Blin	10	Grand Est, France	5.385,48.213,5.45,48.289	10	5
 r3210797	San Martín	10	Misiones, Argentina	-55.366,-27.547,-55.187,-27.409	9	0
 r3212258	Saussignac	10	Nouvelle-Aquitaine, France	0.293,44.783,0.339,44.826	10	5
 r3213217	San Ignacio	9	Misiones, Argentina	-55.62,-27.409,-55.277,-27.159	11	0
-r3213218	Santo Pipó	10	Misiones, Argentina	-55.471,-27.325,-55.135,-27.092	10	0
+r3213218	Santo Pipó	10	Misiones, Argentina	-55.471,-27.325,-55.135,-27.092	10	7
 r3216061	Saint-Paul-de-Serre	10	Nouvelle-Aquitaine, France	0.61,45.055,0.657,45.103	10	5
 r3216391	San Antonio	9	Canelones, Uruguay	-56.089,-34.461,-56.076,-34.439	10	6
 r3216603	Saint-Paul-la-Roche	10	Nouvelle-Aquitaine, France	0.942,45.448,1.04,45.526	10	5
@@ -10701,7 +10701,7 @@ r3219343	Saint-Perdoux	10	Nouvelle-Aquitaine, France	0.502,44.723,0.556,44.748	1
 r3219490	Say	4	Tillabéri, Niger	0.991,11.903,2.839,13.618	9	11
 r3220596	Sangha	3	Congo	13.125,0.037,17.05,2.715	11	10
 r3220725	Saint-Marcory	10	Nouvelle-Aquitaine, France	0.913,44.709,0.945,44.736	10	3
-r3221013	Sanyuan County	8	陕西省, 中国	108.774,34.564,109.175,34.843	11	0
+r3221013	Sanyuan County	8	陕西省, 中国	108.774,34.564,109.175,34.843	11	10
 r3221175	San Javier	9	Misiones, Argentina	-55.273,-27.896,-55.024,-27.729	11	0
 r3221624	Saint-Crépin-et-Carlucet	10	Nouvelle-Aquitaine, France	1.232,44.933,1.31,44.974	11	5
 r3222526	Saint-Michel-Tubœuf	10	Normandie, France	0.646,48.739,0.725,48.772	10	5
@@ -10839,7 +10839,7 @@ r3306475	Sanukovo	11	Марий Эл, Россия	46.353,56.15,46.365,56.156	0	
 r3306476	Sarapayevo	11	Марий Эл, Россия	46.38,56.196,46.392,56.2	7	0
 r3306690	Saint-Sauveur-de-Carrouges	10	Normandie, France	-0.139,48.566,-0.083,48.611	9	4
 r3306759	Sainte-Marie-la-Robert	10	Normandie, France	-0.164,48.609,-0.122,48.646	10	3
-r3306878	San Francisco de Laishí	10	Formosa, Argentina	-58.643,-26.249,-58.623,-26.237	10	0
+r3306878	San Francisco de Laishí	10	Formosa, Argentina	-58.643,-26.249,-58.623,-26.237	10	7
 r3307205	Saint-Pierre-la-Bruyère	10	Normandie, France	0.784,48.341,0.818,48.381	10	5
 r3307249	Saint-Georges-Motel	10	Normandie, France	1.334,48.779,1.378,48.806	11	5
 r3307828	Saint-Aubin-de-Scellon	10	Normandie, France	0.433,49.16,0.514,49.196	10	5
@@ -11551,7 +11551,7 @@ r345641	Salvacañete	10	Castilla-La Mancha, España	-1.553,40.065,-1.408,40.204	
 r345642	Salmeroncillos	6	Castilla-La Mancha, España	-2.546,40.46,-2.496,40.544	10	4
 r345731	Sabero	10	Castilla y León, España	-5.222,42.817,-5.12,42.861	11	6
 r3457616	San Ignacio	5	Tucumán, Argentina	-65.693,-27.803,-65.602,-27.712	0	0
-r3458288	San José de La Cocha	10	Tucumán, Argentina	-65.612,-27.768,-65.511,-27.701	6	0
+r3458288	San José de La Cocha	10	Tucumán, Argentina	-65.612,-27.768,-65.511,-27.701	6	4
 r345937	Sant Martí de Centelles	6	Catalunya, España	2.185,41.726,2.263,41.782	11	6
 r345976	Salceda de Caselas	6	Galicia, España	-8.635,42.065,-8.536,42.148	13	7
 r346008	San Pedro del Pinatar	9	Región de Murcia, España	-0.842,37.791,-0.748,37.873	14	8
@@ -11604,7 +11604,7 @@ r3469826	San Agustín	10	Santa Fe, Argentina	-60.947,-31.688,-60.934,-31.678	9	6
 r347005	Santa Colomba de las Monjas	10	Castilla y León, España	-5.717,41.94,-5.664,41.971	11	4
 r347006	San Pedro de la Nave-Almendra	6	Castilla y León, España	-5.984,41.565,-5.889,41.61	11	5
 r347013	San Pedro de Ceque	10	Castilla y León, España	-6.199,42.011,-6.052,42.091	11	5
-r3470180	Sargento Moya	10	Tucumán, Argentina	-65.973,-27.268,-65.589,-27.044	7	0
+r3470180	Sargento Moya	10	Tucumán, Argentina	-65.973,-27.268,-65.589,-27.044	7	5
 r347023	San Sebastián de los Ballesteros	10	Andalucía, España	-4.882,37.648,-4.799,37.692	12	5
 r347037	San Juan de Aznalfarache	9	Andalucía, España	-6.05,37.349,-6.019,37.379	13	8
 r347038	Sanlúcar la Mayor	9	Andalucía, España	-6.331,37.355,-6.168,37.628	13	8
@@ -11617,7 +11617,7 @@ r347354	Sarroca de Lleida	10	Catalunya, España	0.518,41.41,0.599,41.506	10	5
 r347355	Sarroca de Bellera	10	Catalunya, España	0.822,42.336,0.936,42.485	11	4
 r347360	Sacañet	10	Comunitat Valenciana, España	-0.798,39.813,-0.687,39.886	11	3
 r347374	Salas de Bureba	10	Castilla y León, España	-3.502,42.671,-3.446,42.727	10	4
-r3474152	Santa Lucía	10	Tucumán, Argentina	-65.644,-27.128,-65.48,-26.922	9	0
+r3474152	Santa Lucía	10	Tucumán, Argentina	-65.644,-27.128,-65.48,-26.922	9	7
 r347425	Santed	10	Aragón, España	-1.554,41.01,-1.477,41.062	11	3
 r347426	Santa Eulalia de Gállego/Santolaria de Galligo	10	Aragón, España	-0.824,42.235,-0.747,42.307	10	4
 r347427	Santa Cruz de Moncayo	10	Aragón, España	-1.775,41.872,-1.741,41.896	10	4
@@ -11674,8 +11674,8 @@ r347707	San Cebrián de Mazote	10	Castilla y León, España	-5.196,41.648,-5.093
 r347708	San Miguel del Arroyo	10	Castilla y León, España	-4.55,41.409,-4.397,41.477	13	5
 r347710	San Pablo de la Moraleja	10	Castilla y León, España	-4.827,41.129,-4.721,41.183	13	4
 r3477344	Sapian	9	Western Visayas, Philippines	122.517,11.462,122.665,11.586	11	8
-r3478415	Sanmen County	8	浙江省, 中国	121.202,28.838,121.944,29.203	12	0
-r3478972	Santa Rosa de Leales	10	Tucumán, Argentina	-65.326,-27.208,-65.098,-27.049	8	0
+r3478415	Sanmen County	8	浙江省, 中国	121.202,28.838,121.944,29.203	12	9
+r3478972	Santa Rosa de Leales	10	Tucumán, Argentina	-65.326,-27.208,-65.098,-27.049	8	6
 r347915	San Román de los Montes	10	Castilla-La Mancha, España	-4.834,40.001,-4.69,40.088	11	6
 r347916	Santa Ana de Pusa	10	Castilla-La Mancha, España	-4.746,39.727,-4.679,39.801	10	5
 r347917	Santa Cruz de la Zarza	10	Castilla-La Mancha, España	-3.293,39.833,-3.095,40.091	12	7
@@ -11742,10 +11742,10 @@ r348958	Santiago del Tormes	6	Castilla y León, España	-5.45,40.286,-5.316,40.4
 r3489868	San Ignacio	9	Misiones, Argentina	-55.55,-27.271,-55.523,-27.233	11	8
 r349014	Santa Cruz de Tenerife Province	4	Canarias, España	-18.161,27.638,-16.119,28.858	15	12
 r349029	Salamanca Province	4	Castilla y León, España	-6.932,40.239,-5.09,41.294	14	0
-r3490714	San Andrés	10	Tucumán, Argentina	-65.22,-26.959,-65.131,-26.883	9	0
+r3490714	San Andrés	10	Tucumán, Argentina	-65.22,-26.959,-65.131,-26.883	9	6
 r3490733	San Pascual	9	Bicol Region, Philippines	122.699,12.852,123.211,13.356	10	9
 r3492346	San Fernando	9	California, United States	-118.456,34.273,-118.416,34.305	14	8
-r3492624	San Pedro de Colalao	10	Tucumán, Argentina	-65.724,-26.4,-65.304,-26.087	11	0
+r3492624	San Pedro de Colalao	10	Tucumán, Argentina	-65.724,-26.4,-65.304,-26.087	11	6
 r3495559	Samburu	3	Kenya	36.289,0.565,38.079,2.513	12	0
 r3498629	Santa Fe Capital	8	Santa Fe, Argentina	-60.778,-31.742,-60.423,-31.553	15	11
 r3498943	San Joaquin	9	Western Visayas, Philippines	122.012,10.387,122.252,10.707	11	9
@@ -11885,7 +11885,7 @@ r3540244	Savyntsi	9	Харківська область, Україна	37.024,4
 r3540270	Salcombe	9	England, United Kingdom	-3.799,50.215,-3.758,50.251	13	6
 r3540317	Sazonivka	10	Харківська область, Україна	37.248,49.697,37.265,49.705	7	2
 r3540335	Samarske	10	Харківська область, Україна	37.172,49.665,37.183,49.67	7	2
-r35406	Sankt Josef	10	Steiermark, Österreich	15.302,46.886,15.38,46.929	10	0
+r35406	Sankt Josef	10	Steiermark, Österreich	15.302,46.886,15.38,46.929	10	6
 r354076	Sagevere küla	11	Järva maakond, Eesti	25.553,58.635,25.609,58.653	7	0
 r354120	Saanika küla	11	Lääne maakond, Eesti	23.621,58.868,23.658,58.888	8	0
 r354121	Sakurgi küla	11	Võru maakond, Eesti	26.506,57.607,26.569,57.631	7	0
@@ -12161,7 +12161,7 @@ r367868	Sankt Jürgen	6	Schleswig-Holstein, Deutschland	10.587,53.768,10.764,53.
 r367871	Sankt Lorenz Nord	6	Schleswig-Holstein, Deutschland	10.563,53.852,10.719,53.913	0	0
 r367872	Sankt Gertrud	6	Schleswig-Holstein, Deutschland	10.69,53.831,10.778,53.91	0	0
 r3680036	Samaspur	6	Delhi, India	77.284,28.613,77.286,28.615	0	0
-r3680172	Sanne-Kerkuhn	10	Sachsen-Anhalt, Deutschland	11.399,52.801,11.477,52.842	8	0
+r3680172	Sanne-Kerkuhn	10	Sachsen-Anhalt, Deutschland	11.399,52.801,11.477,52.842	8	4
 r3684563	San Antonio	6	Cañar, Ecuador	-79.391,-2.734,-79.11,-2.491	0	0
 r3687297	San Francisco de Sageo	10	Cañar, Ecuador	-78.882,-2.732,-78.864,-2.68	0	0
 r368768	São Joaquim de Bicas	9	Minas Gerais, Brasil	-44.292,-20.125,-44.197,-20	11	9
@@ -12405,9 +12405,9 @@ r3744810	San José de Chaltura	10	Imbabura, Ecuador	-78.213,0.344,-78.166,0.391	
 r3744811	San Roque	9	Imbabura, Ecuador	-78.246,0.254,-78.181,0.328	0	0
 r374553	San Pedro Sacatepéquez	4	Departamento de Guatemala, Guatemala	-90.676,14.66,-90.526,14.73	11	0
 r374554	San Bartolomé Milpas Altas	4	Sacatepéquez, Guatemala	-90.708,14.587,-90.667,14.62	10	0
-r374555	San Lucas Sacatepéquez	9	Sacatepéquez, Guatemala	-90.675,14.566,-90.609,14.631	11	0
+r374555	San Lucas Sacatepéquez	9	Sacatepéquez, Guatemala	-90.675,14.566,-90.609,14.631	11	7
 r374556	San Miguel Dueñas	4	Sacatepéquez, Guatemala	-90.875,14.498,-90.781,14.56	10	0
-r374557	Santiago Sacatepéquez	9	Sacatepéquez, Guatemala	-90.724,14.612,-90.633,14.668	11	0
+r374557	Santiago Sacatepéquez	9	Sacatepéquez, Guatemala	-90.724,14.612,-90.633,14.668	11	8
 r374558	San Antonio Aguas Calientes	4	Sacatepéquez, Guatemala	-90.794,14.537,-90.77,14.571	10	0
 r374559	Santa Lucía Milpas Altas	4	Sacatepéquez, Guatemala	-90.692,14.555,-90.642,14.59	11	0
 r374560	Santa María de Jesús	9	Sacatepéquez, Guatemala	-90.742,14.428,-90.659,14.528	11	8
@@ -12457,7 +12457,7 @@ r377423	San Antonio Ilotenango	4	Quiché, Guatemala	-91.272,14.98,-91.152,15.128
 r377424	San Bartolomé Jocotenango	4	Quiché, Guatemala	-91.142,15.139,-90.954,15.232	9	0
 r377425	San Juan Cotzal	4	Quiché, Guatemala	-91.171,15.365,-90.871,15.48	10	0
 r377426	San Pedro Jocopilas	4	Quiché, Guatemala	-91.324,15.089,-90.979,15.245	0	0
-r377427	Santa Cruz del Quiché Municipality	8	Quiché, Guatemala	-91.162,14.94,-91.061,15.108	12	0
+r377427	Santa Cruz del Quiché Municipality	8	Quiché, Guatemala	-91.162,14.94,-91.061,15.108	12	8
 r3774380	San Juan de Pastocalle	10	Cotopaxi, Ecuador	-78.716,-0.76,-78.582,-0.597	0	0
 r3774502	Salcedo	6	Cotopaxi, Ecuador	-78.637,-1.095,-78.402,-0.959	10	0
 r3776666	San Salvador	3	The Bahamas	-74.569,23.943,-74.428,24.128	15	0
@@ -12868,7 +12868,7 @@ r398247	Saint-Avit	10	Nouvelle-Aquitaine, France	0.032,45.232,0.057,45.255	9	4
 r398248	Saint-Quentin-de-Chalais	10	Nouvelle-Aquitaine, France	0.055,45.22,0.099,45.27	10	4
 r398272	Saint-Witz	10	Île-de-France, France	2.524,49.07,2.583,49.098	12	6
 r3983061	Satsuma County	6	鹿児島県, 日本	130.338,31.819,130.628,32.032	0	0
-r3983712	Santo Pipó - Zona Urbana	10	Misiones, Argentina	-55.426,-27.159,-55.383,-27.133	10	0
+r3983712	Santo Pipó - Zona Urbana	10	Misiones, Argentina	-55.426,-27.159,-55.383,-27.133	10	7
 r3983748	San Martín	10	Misiones, Argentina	-55.285,-27.47,-55.27,-27.462	9	6
 r39840	Santo Stefano di Rogliano	10	Calabria, Italia	16.302,39.187,16.448,39.22	11	6
 r398419	Satkinsky District	4	Челябинская область, Россия	58.575,54.596,59.338,55.327	11	9
@@ -13090,7 +13090,7 @@ r40617	Salvitelle	10	Campania, Italia	15.416,40.582,15.476,40.611	12	5
 r406204	Saint-Georges-Montcocq	10	Normandie, France	-1.139,49.121,-1.075,49.154	10	5
 r4062448	Santa Rosa Jáuregui	9	Querétaro, México	-100.462,20.726,-100.437,20.752	11	8
 r40628	Sant'Agnello	9	Campania, Italia	14.388,40.599,14.419,40.641	13	7
-r4063033	Sargento Cabral	10	Santa Fe, Argentina	-60.754,-33.521,-60.57,-33.389	9	0
+r4063033	Sargento Cabral	10	Santa Fe, Argentina	-60.754,-33.521,-60.57,-33.389	9	6
 r4063330	San Miguelito	10	Querétaro, México	-100.511,20.731,-100.496,20.742	0	6
 r4063336	San Isidro Miranda	10	Querétaro, México	-100.332,20.565,-100.318,20.575	0	7
 r4063338	Saldarriaga	10	Querétaro, México	-100.297,20.614,-100.271,20.632	0	7
@@ -13117,7 +13117,7 @@ r4069041	San José Canton	4	San José, Costa Rica	-84.18,9.9,-84.047,9.972	11	0
 r4069166	Salem	6	Pennsylvania, United States	-79.669,41.197,-79.567,41.267	8	0
 r4069810	Sánchez	10	San José, Costa Rica	-84.03,9.896,-84.005,9.93	9	7
 r4069959	San Eduardo	10	Santa Fe, Argentina	-62.307,-34.069,-61.972,-33.774	9	0
-r4069960	San Francisco	10	Santa Fe, Argentina	-62.258,-33.693,-62.055,-33.539	9	0
+r4069960	San Francisco	10	Santa Fe, Argentina	-62.258,-33.693,-62.055,-33.539	9	5
 r4070148	San Rafael	10	San José, Costa Rica	-84.186,9.917,-84.121,9.973	10	8
 r40708	San Mango Piemonte	10	Campania, Italia	14.822,40.682,14.857,40.727	11	6
 r40710	Santa Maria la Carità	9	Campania, Italia	14.498,40.708,14.523,40.735	12	8
@@ -13133,7 +13133,7 @@ r40754	San Marzano sul Sarno	9	Campania, Italia	14.561,40.763,14.6,40.785	12	8
 r4076188	Santa Isabel	10	Santa Fe, Argentina	-61.907,-34.023,-61.552,-33.796	10	0
 r40763	San Valentino Torio	9	Campania, Italia	14.573,40.78,14.633,40.807	12	8
 r40765	Sarno	9	Campania, Italia	14.565,40.782,14.676,40.849	13	8
-r4077387	San José de la Esquina	10	Santa Fe, Argentina	-61.799,-33.26,-61.561,-33.067	11	0
+r4077387	San José de la Esquina	10	Santa Fe, Argentina	-61.799,-33.26,-61.561,-33.067	11	7
 r4077388	Sanford	10	Santa Fe, Argentina	-61.338,-33.291,-61.133,-33.093	9	0
 r40775	San Fele	10	Basilicata, Italia	15.468,40.765,15.684,40.879	13	6
 r407763	Salangen	4	Troms, Norge	17.429,68.739,18.227,69.011	11	6
@@ -13212,8 +13212,8 @@ r41102	Sant'Agata di Puglia	10	Puglia, Italia	15.278,41.085,15.497,41.196	12	6
 r4110494	Sajik 1(il)-dong	6	부산광역시, 대한민국	129.059,35.194,129.067,35.204	3	0
 r4110495	Sajik 2(i)-dong	6	부산광역시, 대한민국	129.043,35.191,129.064,35.209	4	0
 r4110496	Sajik 3(sam)-dong	6	부산광역시, 대한민국	129.065,35.194,129.079,35.203	3	0
-r4110865	San Martín de las Escobas	10	Santa Fe, Argentina	-61.739,-31.938,-61.46,-31.75	10	0
-r4110866	Sastre	10	Santa Fe, Argentina	-61.958,-31.85,-61.708,-31.692	10	0
+r4110865	San Martín de las Escobas	10	Santa Fe, Argentina	-61.739,-31.938,-61.46,-31.75	10	6
+r4110866	Sastre	10	Santa Fe, Argentina	-61.958,-31.85,-61.708,-31.692	10	7
 r4111182	Saihaku County	6	鳥取県, 日本	133.292,35.232,133.698,35.732	12	0
 r411159	Saint-Georges-le-Gaultier	10	Pays de la Loire, France	-0.151,48.271,-0.067,48.32	10	5
 r411164	Saint-Paul-le-Gaultier	10	Pays de la Loire, France	-0.158,48.308,-0.065,48.344	10	4
@@ -13221,7 +13221,7 @@ r4111782	San Jorge	9	Santa Fe, Argentina	-62.005,-32.024,-61.739,-31.812	11	8
 r411195	Saint-Romain-de-Colbosc	10	Normandie, France	0.334,49.512,0.397,49.545	11	7
 r4112692	San José del Rincón	10	Santa Fe, Argentina	-60.661,-31.671,-60.372,-31.56	10	0
 r4112693	Santo Tomé	9	Santa Fe, Argentina	-60.863,-31.704,-60.73,-31.59	12	9
-r4112694	Sauce Viejo	10	Santa Fe, Argentina	-60.978,-31.971,-60.636,-31.671	11	0
+r4112694	Sauce Viejo	10	Santa Fe, Argentina	-60.978,-31.971,-60.636,-31.671	11	7
 r4112836	Sande (São Martinho)	10	Braga, Portugal	-8.381,41.485,-8.349,41.503	9	6
 r4112839	São Torcato	9	Braga, Portugal	-8.285,41.464,-8.235,41.504	10	7
 r4112841	Sande (São Clemente)	10	Braga, Portugal	-8.394,41.473,-8.349,41.495	8	6
@@ -13258,7 +13258,7 @@ r41232	San Potito Sannitico	10	Campania, Italia	14.371,41.312,14.48,41.391	11	6
 r4123687	Sacaca	10	Potosí, Bolivia	-66.529,-18.389,-66.184,-17.947	8	6
 r41237	Sant'Angelo d'Alife	10	Campania, Italia	14.228,41.32,14.304,41.407	11	6
 r41242	Sant'Andrea del Garigliano	10	Lazio, Italia	13.823,41.331,13.878,41.384	11	6
-r4125288	Sarmiento	10	Santa Fe, Argentina	-61.296,-31.162,-61.105,-30.996	9	0
+r4125288	Sarmiento	10	Santa Fe, Argentina	-61.296,-31.162,-61.105,-30.996	9	6
 r41266	San Bartolomeo in Galdo	9	Campania, Italia	14.969,41.366,15.103,41.486	12	7
 r41267	Sant'Apollinare	10	Lazio, Italia	13.797,41.375,13.864,41.424	11	6
 r41268	Sant'Ambrogio sul Garigliano	10	Lazio, Italia	13.844,41.375,13.889,41.41	11	5
@@ -13302,7 +13302,7 @@ r4142138	San Carlos Norte	10	Santa Fe, Argentina	-61.131,-31.693,-61.018,-31.595
 r4142139	San Jerónimo Norte	10	Santa Fe, Argentina	-61.138,-31.606,-60.996,-31.454	11	0
 r4142140	San Jerónimo del Sauce	10	Santa Fe, Argentina	-61.239,-31.676,-61.106,-31.54	9	0
 r4142141	Santa María Norte	11	Santa Fe, Argentina	-61.242,-31.573,-61.11,-31.448	8	0
-r4142192	San Vicente	10	Santa Fe, Argentina	-61.617,-31.768,-61.505,-31.605	11	0
+r4142192	San Vicente	10	Santa Fe, Argentina	-61.617,-31.768,-61.505,-31.605	11	7
 r41431	Sant'Elia a Pianisi	10	Molise, Italia	14.803,41.61,14.953,41.694	12	6
 r414394	Saint-André-de-Cruzières	10	Auvergne-Rhône-Alpes, France	4.178,44.289,4.252,44.343	10	5
 r414398	Saint-Martin-de-Valamas	10	Auvergne-Rhône-Alpes, France	4.326,44.907,4.413,44.967	11	6
@@ -13347,12 +13347,12 @@ r416517	San Juan County	4	New Mexico, United States	-109.046,36,-107.419,37	13	1
 r416522	San Juan County	4	Colorado, United States	-107.975,37.639,-107.458,37.965	13	0
 r416536	San Juan County	4	Utah, United States	-111.413,36.998,-109.042,38.5	13	8
 r416546	Sayda	9	Sachsen, Deutschland	13.369,50.674,13.481,50.746	12	6
-r4166618	Santa Clara de Saguier	10	Santa Fe, Argentina	-61.913,-31.397,-61.726,-31.276	9	0
+r4166618	Santa Clara de Saguier	10	Santa Fe, Argentina	-61.913,-31.397,-61.726,-31.276	9	6
 r4167456	Sande, Vilarinho, Barros e Gomide	6	Braga, Portugal	-8.423,41.687,-8.372,41.738	8	6
 r41675	San Buono	10	Abruzzo, Italia	14.532,41.961,14.641,42.036	11	5
 r41677	San Giacomo degli Schiavoni	10	Molise, Italia	14.917,41.955,14.972,41.989	11	6
 r4168728	Saguier	5	Santa Fe, Argentina	-61.748,-31.416,-61.635,-31.257	0	0
-r4168729	San Antonio	10	Santa Fe, Argentina	-61.815,-31.304,-61.708,-31.198	8	0
+r4168729	San Antonio	10	Santa Fe, Argentina	-61.815,-31.304,-61.708,-31.198	8	5
 r41690	Sambuci	10	Lazio, Italia	12.91,41.969,12.962,42.012	12	5
 r41692	Saracinesco	10	Lazio, Italia	12.923,41.974,12.977,42.029	12	4
 r416995	Saint-Jean-la-Vêtre	10	Auvergne-Rhône-Alpes, France	3.758,45.745,3.822,45.806	10	5
@@ -13363,7 +13363,7 @@ r41712	San Polo dei Cavalieri	10	Lazio, Italia	12.758,41.987,12.877,42.098	13	6
 r41713	Sant'Angelo Romano	10	Lazio, Italia	12.668,41.997,12.748,42.057	12	7
 r4171618	Sali	6	أدرار ⴰⴷⵔⴰⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-3.986,26.405,0.517,27.065	10	8
 r4172158	Salamonde	10	Braga, Portugal	-8.11,41.663,-8.067,41.696	9	5
-r4172712	Saladero Mariano Cabal	10	Santa Fe, Argentina	-60.305,-31.012,-59.757,-30.848	9	0
+r4172712	Saladero Mariano Cabal	10	Santa Fe, Argentina	-60.305,-31.012,-59.757,-30.848	9	5
 r4172713	Santa Rosa de Calchines	10	Santa Fe, Argentina	-60.56,-31.538,-60.084,-31.283	11	0
 r41734	Santa Marinella	9	Lazio, Italia	11.818,41.991,12.022,42.093	14	8
 r41738	San Salvo	9	Abruzzo, Italia	14.712,42.014,14.784,42.081	13	8
@@ -13377,9 +13377,9 @@ r4179938	Sapiãos	10	Vila Real, Portugal	-7.668,41.681,-7.563,41.745	9	5
 r41800	Sant'Eusanio del Sangro	10	Abruzzo, Italia	14.302,42.13,14.41,42.189	11	6
 r418103	Saudoy	10	Grand Est, France	3.657,48.665,3.737,48.696	10	5
 r41814	San Benedetto in Perillis	10	Abruzzo, Italia	13.745,42.147,13.802,42.211	12	4
-r4183339	San Bernardo	11	Santa Fe, Argentina	-60.62,-30.925,-60.49,-30.823	7	0
+r4183339	San Bernardo	11	Santa Fe, Argentina	-60.62,-30.925,-60.49,-30.823	7	4
 r4183340	San Justo	9	Santa Fe, Argentina	-60.69,-31.014,-60.221,-30.669	12	8
-r4186409	San Martín Norte	10	Santa Fe, Argentina	-60.344,-30.403,-60.118,-30.13	8	0
+r4186409	San Martín Norte	10	Santa Fe, Argentina	-60.344,-30.403,-60.118,-30.13	8	5
 r418647	Sainte-Menehould	10	Grand Est, France	4.866,49.041,5.004,49.129	13	7
 r41865	Santa Maria Imbaro	10	Abruzzo, Italia	14.423,42.201,14.484,42.226	11	6
 r418667	Saint-Étienne-au-Temple	10	Grand Est, France	4.381,49.002,4.465,49.039	10	5
@@ -13428,8 +13428,8 @@ r4204531	Sanfins do Douro	9	Vila Real, Portugal	-7.562,41.269,-7.49,41.312	10	6
 r4204532	Santa Eugénia	10	Vila Real, Portugal	-7.433,41.331,-7.387,41.363	8	4
 r4204533	São Mamede de Ribatua	10	Vila Real, Portugal	-7.458,41.215,-7.387,41.28	10	5
 r4208618	San Cristóbal	9	Santa Fe, Argentina	-61.293,-30.388,-60.887,-30.088	13	8
-r4208619	San Guillermo	10	Santa Fe, Argentina	-61.982,-30.468,-61.764,-30.297	11	0
-r4208620	Santurce	11	Santa Fe, Argentina	-61.254,-30.22,-61.1,-30.095	8	0
+r4208619	San Guillermo	10	Santa Fe, Argentina	-61.982,-30.468,-61.764,-30.297	11	7
+r4208620	Santurce	11	Santa Fe, Argentina	-61.254,-30.22,-61.1,-30.095	8	4
 r420905	Saint-Pol-de-Léon	10	Bretagne, France	-4.028,48.644,-3.942,48.704	14	7
 r420916	Santec	10	Bretagne, France	-4.073,48.686,-4.005,48.728	12	6
 r42098	San Lorenzo Nuovo	10	Lazio, Italia	11.889,42.595,11.952,42.706	12	6
@@ -13488,7 +13488,7 @@ r42589	Santa Croce sull'Arno	9	Toscana, Italia	10.682,43.699,10.797,43.777	13	8
 r42591	San Giuliano Terme	9	Toscana, Italia	10.268,43.698,10.505,43.834	13	8
 r42597	San Costanzo	10	Marche, Italia	12.996,43.719,13.123,43.796	12	7
 r4261247	San Bernardo	5	Santa Fe, Argentina	-61.561,-28.881,-60.898,-28.441	8	0
-r4261248	Santa Margarita	10	Santa Fe, Argentina	-61.774,-28.481,-61.187,-28.245	8	0
+r4261248	Santa Margarita	10	Santa Fe, Argentina	-61.774,-28.481,-61.187,-28.245	8	6
 r42647	Sant'Agata Feltria	10	Emilia-Romagna, Italia	12.138,43.803,12.265,43.926	13	6
 r42651	Sanremo	9	Liguria, Italia	7.708,43.796,7.847,43.876	17	9
 r42654	San Biagio della Cima	10	Liguria, Italia	7.633,43.803,7.665,43.846	11	6
@@ -13506,7 +13506,7 @@ r42736	San Giovanni in Marignano	10	Emilia-Romagna, Italia	12.671,43.909,12.741,
 r42744	San Bartolomeo al Mare	10	Liguria, Italia	8.077,43.916,8.124,43.963	13	6
 r42760	Savona Province	4	Liguria, Italia	7.977,43.938,8.671,44.529	14	0
 r4276025	Savagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.133,55.103,-6.118,55.114	0	0
-r4279072	San Antonio de Obligado	10	Santa Fe, Argentina	-59.4,-28.4,-59.236,-28.373	8	0
+r4279072	San Antonio de Obligado	10	Santa Fe, Argentina	-59.4,-28.4,-59.236,-28.373	8	6
 r42814	Santarcangelo di Romagna	9	Emilia-Romagna, Italia	12.359,44.011,12.501,44.089	14	8
 r42821	Sarzana	9	Liguria, Italia	9.932,44.044,10.027,44.169	15	8
 r42829	Sambuca Pistoiese	6	Toscana, Italia	10.917,44.005,11.055,44.139	14	6
@@ -13703,7 +13703,7 @@ r446430	Sauensiek	10	Niedersachsen, Deutschland	9.51,53.337,9.624,53.431	11	6
 r446432	Samtgemeinde Apensen	6	Niedersachsen, Deutschland	9.51,53.337,9.683,53.473	10	0
 r44654	San Gervasio Bresciano	10	Lombardia, Italia	10.126,45.279,10.177,45.321	11	6
 r44655	San Giorgio Canavese	10	Piemonte, Italia	7.772,45.277,7.84,45.359	12	6
-r4465720	San Salvador de Jujuy	8	Jujuy, Argentina	-65.725,-24.296,-65.109,-23.881	14	0
+r4465720	San Salvador de Jujuy	8	Jujuy, Argentina	-65.725,-24.296,-65.109,-23.881	14	10
 r44670	Salasco	10	Piemonte, Italia	8.248,45.3,8.323,45.335	11	4
 r4467456	Safonovo	9	Смоленская область, Россия	33.195,55.071,33.277,55.166	12	9
 r4467752	Santa Isabel	3	Puerto Rico, United States	-66.451,17.938,-66.331,18.043	11	0
@@ -13724,7 +13724,7 @@ r4470297	San Rafael las Flores	4	Santa Rosa, Guatemala	-90.244,14.407,-90.093,14
 r4470308	San Juan Tecuaco	4	Santa Rosa, Guatemala	-90.304,13.989,-90.232,14.106	9	0
 r4470393	Santa Catarina Mita	4	Jutiapa, Guatemala	-89.86,14.358,-89.673,14.526	10	0
 r4470398	San José Acatempa	4	Jutiapa, Guatemala	-90.207,14.201,-90.039,14.343	10	0
-r4473085	Samayac	9	Suchitepéquez, Guatemala	-91.496,14.556,-91.443,14.603	10	0
+r4473085	Samayac	9	Suchitepéquez, Guatemala	-91.496,14.556,-91.443,14.603	10	7
 r4473086	San Antonio Suchitepéquez	9	Suchitepéquez, Guatemala	-91.443,14.452,-91.376,14.571	10	0
 r4473095	San Bernardino	10	Suchitepéquez, Guatemala	-91.475,14.496,-91.422,14.561	10	0
 r4473096	San Francisco Zapotitlán	9	Suchitepéquez, Guatemala	-91.552,14.565,-91.485,14.705	10	0
@@ -13747,7 +13747,7 @@ r4476198	Santa Cruz Muluá	10	Retalhuleu, Guatemala	-91.736,14.296,-91.59,14.597
 r4476251	San Juan Sacatepéquez	4	Departamento de Guatemala, Guatemala	-90.76,14.688,-90.533,14.88	12	10
 r4476277	Salcajá	9	Quetzaltenango, Guatemala	-91.482,14.857,-91.436,14.901	11	8
 r4476281	San Carlos Sija	9	Quetzaltenango, Guatemala	-91.619,14.927,-91.512,15.226	11	0
-r4476282	San Juan Ostuncalco	9	Quetzaltenango, Guatemala	-91.782,14.796,-91.593,14.928	11	0
+r4476282	San Juan Ostuncalco	9	Quetzaltenango, Guatemala	-91.782,14.796,-91.593,14.928	11	8
 r4476289	San Francisco La Unión	9	Quetzaltenango, Guatemala	-91.58,14.897,-91.517,14.941	9	0
 r4476293	San Martín Sacatepéquez	9	Quetzaltenango, Guatemala	-91.734,14.72,-91.582,14.848	10	0
 r4476295	San Mateo	9	Quetzaltenango, Guatemala	-91.604,14.811,-91.57,14.87	9	0
@@ -13769,7 +13769,7 @@ r4479720	San José Ojetenam	4	San Marcos, Guatemala	-92.009,15.174,-91.906,15.29
 r4479721	San Lorenzo	4	San Marcos, Guatemala	-91.796,14.988,-91.698,15.048	9	0
 r4479722	San Miguel Ixtahuacán	9	San Marcos, Guatemala	-91.835,15.186,-91.629,15.348	10	9
 r4479723	San Pablo	9	San Marcos, Guatemala	-92.043,14.906,-91.852,15.034	10	9
-r4479724	San Pedro Sacatepéquez	9	San Marcos, Guatemala	-91.817,14.89,-91.706,15.017	11	0
+r4479724	San Pedro Sacatepéquez	9	San Marcos, Guatemala	-91.817,14.89,-91.706,15.017	11	8
 r4479725	San Rafael Pie de la Cuesta	4	San Marcos, Guatemala	-91.958,14.883,-91.871,14.969	10	8
 r448011	Sankt Margarethen	10	Schleswig-Holstein, Deutschland	9.23,53.872,9.306,53.911	11	5
 r44812	San Giuliano Milanese	9	Lombardia, Italia	9.223,45.353,9.333,45.408	13	9
@@ -13780,7 +13780,7 @@ r44835	Santhià	9	Piemonte, Italia	8.123,45.344,8.273,45.429	13	7
 r448418	Sankt Leonhard am Hornerwald	6	Niederösterreich, Österreich	15.501,48.548,15.63,48.633	12	0
 r44844	San Paolo	10	Lombardia, Italia	9.991,45.348,10.073,45.398	12	7
 r4484751	San Andrés Xecul	4	Totonicapán, Guatemala	-91.523,14.878,-91.469,14.939	11	8
-r4484752	San Bartolo	10	Totonicapán, Guatemala	-91.512,15.069,-91.387,15.145	10	0
+r4484752	San Bartolo	10	Totonicapán, Guatemala	-91.512,15.069,-91.387,15.145	10	6
 r4484753	San Cristóbal Totonicapán	4	Totonicapán, Guatemala	-91.556,14.889,-91.408,14.964	10	9
 r4484754	San Francisco El Alto	9	Totonicapán, Guatemala	-91.544,14.921,-91.404,15.031	11	9
 r4484755	Santa Lucía La Reforma	4	Totonicapán, Guatemala	-91.333,15.1,-91.205,15.204	10	8
@@ -13814,7 +13814,7 @@ r4490161	San Carlos Alzatate	4	Jalapa, Guatemala	-90.128,14.436,-90.013,14.526	1
 r4490162	San Luis Jilotepeque	4	Jalapa, Guatemala	-89.78,14.545,-89.648,14.757	10	0
 r4490163	San Manuel Chaparrón	4	Jalapa, Guatemala	-89.844,14.481,-89.679,14.59	9	0
 r4490164	San Pedro Pinula	9	Jalapa, Guatemala	-89.967,14.559,-89.751,14.872	10	0
-r4490183	San Francisco	10	Jujuy, Argentina	-64.982,-23.733,-64.859,-23.543	10	0
+r4490183	San Francisco	10	Jujuy, Argentina	-64.982,-23.733,-64.859,-23.543	10	5
 r4490184	Santa Ana	10	Jujuy, Argentina	-65.027,-23.448,-64.867,-23.269	9	0
 r44902	San Bonifacio	9	Veneto, Italia	11.221,45.357,11.345,45.434	13	8
 r44906	San Martino Buon Albergo	9	Veneto, Italia	11.058,45.379,11.143,45.476	13	8
@@ -14379,17 +14379,17 @@ r5606256	San Luis Potosí Municipality	4	San Luis Potosí, México	-101.169,21.9
 r5606257	San Luis Río Colorado Municipality	4	Sonora, México	-115.053,31.491,-113.543,32.494	11	10
 r5606258	San Luis de la Paz	4	Guanajuato, México	-100.751,21.071,-100.196,21.692	10	0
 r5606259	San Luis del Cordero	4	Durango, México	-104.547,25.265,-104.12,25.511	9	0
-r5606260	San Marcos	10	Jalisco, México	-104.376,20.724,-104.124,20.923	11	0
+r5606260	San Marcos	10	Jalisco, México	-104.376,20.724,-104.124,20.923	11	7
 r5606261	San Marcos	4	Guerrero, México	-99.624,16.648,-99.238,17.069	11	0
 r5606262	San Martín Chalchicuautla	4	San Luis Potosí, México	-98.743,21.183,-98.503,21.543	10	0
 r5606263	San Martín Hidalgo	4	Jalisco, México	-104.042,20.317,-103.714,20.602	10	0
 r5606264	San Martín de Bolaños	4	Jalisco, México	-103.934,21.363,-103.619,21.781	10	0
-r5606265	San Martín de las Pirámides	9	Estado de México, México	-98.891,19.618,-98.761,19.773	11	0
+r5606265	San Martín de las Pirámides	9	Estado de México, México	-98.891,19.618,-98.761,19.773	11	8
 r5606266	San Mateo Atenco	4	Estado de México, México	-99.568,19.238,-99.52,19.286	13	0
 r5606267	San Miguel Totolapan	4	Guerrero, México	-100.532,17.491,-100.084,18.203	10	0
 r5606268	San Miguel de Allende	4	Guanajuato, México	-101.087,20.716,-100.47,21.109	11	0
 r5606269	San Miguel de Horcasitas	4	Sonora, México	-111.074,29.275,-110.568,29.675	9	0
-r5606270	San Miguel el Alto	9	Jalisco, México	-102.573,20.865,-102.202,21.121	12	0
+r5606270	San Miguel el Alto	9	Jalisco, México	-102.573,20.865,-102.202,21.121	12	8
 r5606271	San Nicolás Tolentino	4	San Luis Potosí, México	-100.595,21.972,-100.288,22.323	10	0
 r5606272	San Nicolas de los Garza Municipality	4	Nuevo León, México	-100.337,25.701,-100.204,25.771	11	11
 r5606273	San Nicolás	4	Tamaulipas, México	-98.925,24.464,-98.647,24.78	10	0
@@ -14476,7 +14476,7 @@ r5659129	San Pedro	9	Alajuela, Costa Rica	-84.278,10.05,-84.219,10.115	9	7
 r5659153	San Rafael	10	Alajuela, Costa Rica	-84.274,10.061,-84.24,10.134	8	7
 r5659189	San Juan	6	Alajuela, Costa Rica	-84.258,10.073,-84.221,10.198	8	0
 r5659375	Sabana Redonda	10	Alajuela, Costa Rica	-84.231,10.101,-84.196,10.198	8	0
-r5663100	Saybagh District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.149,43.252,87.605,43.929	11	0
+r5663100	Saybagh District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.149,43.252,87.605,43.929	11	11
 r5668081	Santa Bárbara Canton	4	Heredia, Costa Rica	-84.174,10.006,-84.121,10.158	10	0
 r5668088	San Pedro	10	Heredia, Costa Rica	-84.174,10.014,-84.161,10.044	9	7
 r5668118	San Juan	6	Heredia, Costa Rica	-84.174,10.006,-84.141,10.033	9	0
@@ -14689,7 +14689,7 @@ r5872831	Sanmin Village	10	新竹市, 臺灣	120.973,24.804,120.984,24.812	0	7
 r5875901	Saint-Paul-Flaugnac	6	Occitanie, France	1.365,44.242,1.486,44.33	9	5
 r5876387	Sanger	11	New South Wales, Australia	146.089,-35.709,146.188,-35.637	0	0
 r5878726	Sandigo	11	New South Wales, Australia	146.537,-35.006,146.797,-34.805	8	0
-r5884802	Sagua la Grande	8	Villa Clara, Cuba	-80.244,22.677,-79.812,23.074	12	0
+r5884802	Sagua la Grande	8	Villa Clara, Cuba	-80.244,22.677,-79.812,23.074	12	9
 r5884803	Santa Clara	8	Villa Clara, Cuba	-80.081,22.264,-79.764,22.562	14	0
 r5884805	Santo Domingo	9	Villa Clara, Cuba	-80.583,22.484,-80.111,22.799	10	0
 r5884866	Sancti Spíritus	8	Sancti Spíritus, Cuba	-79.717,21.616,-79.254,22.023	13	0
@@ -15288,7 +15288,7 @@ r6037790	Santa Inés Ahuatempan	4	Puebla, México	-98.169,18.303,-97.948,18.501	
 r6037791	Santa Isabel Cholula	4	Puebla, México	-98.416,18.924,-98.344,19.012	9	0
 r6037792	Santiago Miahuatlán	4	Puebla, México	-97.493,18.492,-97.342,18.608	9	0
 r6037793	Santiago Sochiapan	4	Veracruz, México	-95.809,17.519,-95.511,17.751	10	0
-r6037794	Santiago Tuxtla	9	Veracruz, México	-95.545,18.237,-95.233,18.573	11	0
+r6037794	Santiago Tuxtla	9	Veracruz, México	-95.545,18.237,-95.233,18.573	11	8
 r6037795	Sayula de Alemán	4	Veracruz, México	-95.077,17.563,-94.8,17.932	10	0
 r6040147	Sabá	9	Colón, Honduras	-86.293,15.367,-86.031,15.596	10	0
 r6042541	Santa Rosa de Aguán	9	Colón, Honduras	-85.748,15.835,-85.61,15.973	9	0
@@ -15384,7 +15384,7 @@ r6259346	Samsonów	10	Woj Świętokrzyskie, Polska	20.604,50.98,20.625,50.996	10
 r6259347	Samsonów-Dudków	10	Woj Świętokrzyskie, Polska	20.612,50.975,20.63,50.986	7	0
 r6259348	Samsonów-Komorniki	10	Woj Świętokrzyskie, Polska	20.613,50.985,20.625,50.989	7	0
 r62607	Saxony-Anhalt	3	Deutschland	10.561,50.938,13.187,53.042	19	0
-r62659	Salzgitter	8	Niedersachsen, Deutschland	10.231,52.013,10.508,52.223	15	0
+r62659	Salzgitter	8	Niedersachsen, Deutschland	10.231,52.013,10.508,52.223	15	10
 r6274399	San Francisco del Monte	6	Metro Manila, Philippines	120.995,14.63,121.028,14.655	0	9
 r6274400	Santa Mesa Heights	6	Metro Manila, Philippines	120.994,14.617,121.015,14.639	0	0
 r6278404	Santa Cruz	10	San José, Costa Rica	-84.052,9.703,-83.971,9.744	8	0
@@ -15652,7 +15652,7 @@ r6549248	Sanguinheira	10	Coimbra, Portugal	-8.746,40.299,-8.666,40.367	9	6
 r6549249	São Caetano	10	Coimbra, Portugal	-8.726,40.353,-8.652,40.408	9	5
 r6550709	Saghar	4	غور, افغانستان	63.2,33.321,64.179,33.916	9	0
 r6552054	San Alberto	9	Alto Paraná, Paraguay / Paraguái	-55.071,-25.072,-54.342,-24.681	11	0
-r6552055	Santa Fe del Paraná	9	Alto Paraná, Paraguay / Paraguái	-54.875,-25.346,-54.425,-25.067	10	0
+r6552055	Santa Fe del Paraná	9	Alto Paraná, Paraguay / Paraguái	-54.875,-25.346,-54.425,-25.067	10	7
 r6552942	São Pedro	9	Coimbra, Portugal	-8.874,40.113,-8.833,40.146	9	6
 r6552949	Santana	10	Coimbra, Portugal	-8.76,40.16,-8.7,40.228	9	6
 r6552950	São Julião da Figueira da Foz	6	Coimbra, Portugal	-8.875,40.145,-8.837,40.16	9	7
@@ -15962,8 +15962,8 @@ r7154349	Saltburn, Marske and New Marske	6	England, United Kingdom	-1.065,54.564
 r7154923	Sabaa Abar	10	ولاية توزر, تونس	8.212,33.78,8.409,34.022	0	0
 r7158971	Sardis	10	Mississippi, United States	-89.928,34.423,-89.89,34.444	11	6
 r71592	Saint-Laurent-d'Onay	10	Auvergne-Rhône-Alpes, France	5.09,45.165,5.141,45.191	10	4
-r7159795	Sabana Grande de Palenque	9	San Cristóbal, República Dominicana	-70.192,18.229,-70.125,18.289	10	0
-r7159852	San Gregorio de Nigua	9	San Cristóbal, República Dominicana	-70.118,18.295,-70.037,18.41	10	0
+r7159795	Sabana Grande de Palenque	9	San Cristóbal, República Dominicana	-70.192,18.229,-70.125,18.289	10	11
+r7159852	San Gregorio de Nigua	9	San Cristóbal, República Dominicana	-70.118,18.295,-70.037,18.41	10	9
 r7161946	Sandusky	6	Ohio, United States	-82.727,40.711,-82.688,40.815	9	0
 r71687	Saint-Michel-sur-Savasse	10	Auvergne-Rhône-Alpes, France	5.098,45.115,5.141,45.179	10	5
 r71696	Saint-Uze	10	Auvergne-Rhône-Alpes, France	4.837,45.171,4.892,45.212	11	6
@@ -15976,13 +15976,13 @@ r72084	Saint-Marc-Jaumegarde	10	Provence-Alpes-Côte d'Azur, France	5.479,43.532
 r72102	Saint-Antonin-sur-Bayon	10	Provence-Alpes-Côte d'Azur, France	5.556,43.501,5.638,43.537	11	4
 r7210949	Sarce	11	Централна Србија, Србија	21.718,42.87,21.757,42.911	8	3
 r7211395	Sainovac	10	Централна Србија, Србија	21.927,42.896,21.966,42.921	8	4
-r7212114	Santa Catalina	10	Jujuy, Argentina	-66.293,-22.293,-65.925,-21.781	10	0
+r7212114	Santa Catalina	10	Jujuy, Argentina	-66.293,-22.293,-65.925,-21.781	10	6
 r7212281	Sarna	10	Woj Warmińsko-Mazurskie, Polska	19.753,53.954,19.772,53.963	7	0
 r7212300	Sambród	10	Woj Warmińsko-Mazurskie, Polska	19.688,53.936,19.765,53.97	8	0
 r7212302	Sasiny	10	Woj Warmińsko-Mazurskie, Polska	19.575,53.939,19.636,53.963	8	0
 r7212572	Sanyu	9	江苏省, 中国	121.204,32.092,121.515,32.204	8	0
 r72148	Saint-Cloud	9	Île-de-France, France	2.181,48.826,2.226,48.862	15	8
-r7216570	Santa Victoria Oeste	10	Salta, Argentina	-65.285,-22.44,-64.734,-22.082	10	0
+r7216570	Santa Victoria Oeste	10	Salta, Argentina	-65.285,-22.44,-64.734,-22.082	10	6
 r721777	Saarburg-Kell	6	Rheinland-Pfalz, Deutschland	6.358,49.517,6.872,49.67	11	0
 r721850	Saint-Broing	10	Bourgogne-Franche-Comté, France	5.635,47.444,5.723,47.472	9	4
 r72193	Saratov Oblast	3	Россия	42.504,49.801,50.833,52.819	15	0
@@ -16003,7 +16003,7 @@ r7251327	Sarlince	10	Централна Србија, Србија	21.804,43.115
 r7274360	San Lorenzo	5	Salta, Argentina	-65.599,-24.846,-65.45,-24.644	15	0
 r7290072	Sarata	11	Чернівецька область, Україна	24.934,47.73,25.038,47.808	10	2
 r7293158	Salashka	10	Львівська область, Україна	25.171,49.998,25.223,50.016	8	4
-r7295438	San Carlos	10	Salta, Argentina	-66.153,-25.907,-65.747,-25.183	11	0
+r7295438	San Carlos	10	Salta, Argentina	-66.153,-25.907,-65.747,-25.183	11	6
 r72959	Saint-Dizier-en-Diois	10	Auvergne-Rhône-Alpes, France	5.456,44.491,5.513,44.536	10	3
 r7297796	Saintsagaan	4	Дундговь ᠳᠤᠮᠳᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	105.811,45.385,106.899,46.089	6	0
 r7297810	Saikhan-Ovoo	4	Дундговь ᠳᠤᠮᠳᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	103.615,45.169,104.617,45.968	9	0
@@ -16012,17 +16012,17 @@ r7302292	Saburo-Pokrovskoe	10	Тамбовская область, Россия	
 r7302586	Saikhan	4	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	102.131,48.251,102.999,48.962	10	0
 r7302702	Saikhan	4	Сэлэнгэ ᠰᠡᠯᠡᠩᠭᠡ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	105.44,49.011,105.91,49.636	9	0
 r7302704	Sant	4	Сэлэнгэ ᠰᠡᠯᠡᠩᠭᠡ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	105.104,49.089,105.583,49.617	9	0
-r7303621	San Antonio de los Cobres	10	Salta, Argentina	-67.386,-25.299,-66.155,-23.695	13	0
-r7304609	Sainshand	8	Дорноговь ᠳᠣᠷᠤᠨᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	109.469,44.291,110.235,45.069	13	0
+r7303621	San Antonio de los Cobres	10	Salta, Argentina	-67.386,-25.299,-66.155,-23.695	13	7
+r7304609	Sainshand	8	Дорноговь ᠳᠣᠷᠤᠨᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	109.469,44.291,110.235,45.069	13	8
 r7304610	Saikhandulaan	4	Дорноговь ᠳᠣᠷᠤᠨᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	108.388,44.242,110.021,45.362	9	0
 r7304911	Santmargats	4	Завхан ᠵᠠᠪᠬᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	94.683,48.349,95.629,48.822	0	0
 r7305005	Sagsai	4	Баян-Өлгий ᠪᠠᠶ᠋ᠠᠨ ᠥᠯᠦᠭᠡᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	88.586,47.976,89.988,49.101	12	0
-r7305143	San Fernando	10	Catamarca, Argentina	-66.981,-27.366,-66.736,-27.234	8	0
+r7305143	San Fernando	10	Catamarca, Argentina	-66.981,-27.366,-66.736,-27.234	8	5
 r7305287	Sagil	4	Увс ᠤᠪᠰᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	90.437,49.949,91.931,50.644	0	0
 r7311908	San José	5	Catamarca, Argentina	-66.67,-27.314,-65.857,-26.364	9	0
 r7311909	Santa María	9	Catamarca, Argentina	-66.362,-26.828,-65.83,-26.131	12	0
 r7320121	Šatilgalis	10	Klaipėdos apskritis, Lietuva	21.44,55.931,21.481,55.945	6	2
-r7320746	Santa Rosa	10	Catamarca, Argentina	-65.402,-28.333,-65.105,-27.871	9	0
+r7320746	Santa Rosa	10	Catamarca, Argentina	-65.402,-28.333,-65.105,-27.871	9	6
 r7327976	San Fernando del Valle de Catamarca	8	Catamarca, Argentina	-65.952,-28.556,-65.725,-28.262	14	0
 r7328760	San Basilio	10	Córdoba, Argentina	-64.325,-33.502,-64.306,-33.491	10	6
 r7329977	Saujil	10	Catamarca, Argentina	-66.888,-28.296,-66.022,-27.779	9	0
@@ -16041,7 +16041,7 @@ r7360361	Sainte-Anne-du-Lac	10	Québec, Canada	-75.56,46.811,-75.195,47.012	10	0
 r7360616	Salmendingen	10	Baden-Württemberg, Deutschland	9.044,48.334,9.136,48.377	9	0
 r7361997	Sardinia	3	Italia	8.131,38.859,9.829,41.313	19	12
 r7362282	Saint-Aimé-du-Lac-des-Îles	10	Québec, Canada	-75.683,46.334,-75.414,46.439	10	0
-r7363416	San Fernando	8	Trinidad and Tobago	-61.502,10.246,-61.433,10.315	14	0
+r7363416	San Fernando	8	Trinidad and Tobago	-61.502,10.246,-61.433,10.315	14	9
 r7363638	San Juan-Laventille	3	Trinidad and Tobago	-61.517,10.538,-61.345,10.813	10	0
 r7363640	Sangre Grande	3	Trinidad and Tobago	-61.245,10.431,-60.907,10.844	10	0
 r7364834	Sanhu	9	江西省, 中国	115.378,27.855,115.441,27.966	0	0
@@ -16057,16 +16057,16 @@ r7380701	San José de las Matas Municipality	9	Santiago, República Dominicana	-
 r7380752	Sabana Iglesia Municipality	9	Santiago, República Dominicana	-70.781,19.285,-70.707,19.4	10	8
 r7383482	Sandusky	6	Ohio, United States	-82.856,40.814,-82.798,40.903	8	0
 r7385849	Salisbury	9	South Australia, Australia	138.62,-34.777,138.659,-34.751	12	0
-r7386251	San Francisco de Macorís	8	Duarte, República Dominicana	-70.371,19.155,-70.014,19.523	13	0
-r7386646	Salcedo	8	Hermanas Mirabal, República Dominicana	-70.458,19.336,-70.333,19.558	12	0
+r7386251	San Francisco de Macorís	8	Duarte, República Dominicana	-70.371,19.155,-70.014,19.523	13	10
+r7386646	Salcedo	8	Hermanas Mirabal, República Dominicana	-70.458,19.336,-70.333,19.558	12	9
 r73867	Saint-Martin-de-la-Brasque	10	Provence-Alpes-Côte d'Azur, France	5.523,43.747,5.557,43.784	10	5
-r7386746	Samaná	8	Samaná, República Dominicana	-69.491,19.162,-69.151,19.364	13	0
+r7386746	Samaná	8	Samaná, República Dominicana	-69.491,19.162,-69.151,19.364	13	10
 r7386768	Sánchez	4	Samaná, República Dominicana	-69.772,18.992,-69.474,19.292	11	0
 r7387308	São Caetano	10	Açores, Portugal	-28.445,38.412,-28.364,38.469	9	5
 r7387309	São Mateus	10	Açores, Portugal	-28.491,38.42,-28.4,38.469	9	5
 r73897	Saint-Lubin-des-Joncherets	10	Centre-Val de Loire, France	1.161,48.72,1.223,48.773	11	7
 r73899	Saint-Ouen-l'Aumône	9	Île-de-France, France	2.095,49.023,2.163,49.067	13	8
-r7390991	San Ignacio de Sabaneta	8	Santiago Rodríguez, República Dominicana	-71.468,19.168,-71.177,19.57	11	0
+r7390991	San Ignacio de Sabaneta	8	Santiago Rodríguez, República Dominicana	-71.468,19.168,-71.177,19.57	11	9
 r7391635	São Roque do Pico Municipality	4	Açores, Portugal	-28.444,38.433,-28.122,38.561	11	7
 r7393744	São João	10	Açores, Portugal	-28.4,38.411,-28.306,38.478	9	5
 r7393755	Santa Luzia	10	Açores, Portugal	-28.444,38.469,-28.381,38.561	9	5
@@ -16077,8 +16077,8 @@ r73942	Saint-Andiol	10	Provence-Alpes-Côte d'Azur, France	4.907,43.812,4.992,43
 r7394762	Sabana Yegua	4	Azua, República Dominicana	-70.983,18.369,-70.813,18.47	9	0
 r7394783	Santo Amaro	10	Açores, Portugal	-28.19,38.433,-28.122,38.463	9	4
 r7394810	San Cristóbal	8	San Cristóbal, República Dominicana	-70.227,18.272,-70.051,18.558	13	10
-r7394824	San José de Ocoa	8	San José de Ocoa, República Dominicana	-70.687,18.42,-70.348,18.695	12	0
-r7394827	Sabana Larga	9	San José de Ocoa, República Dominicana	-70.625,18.55,-70.472,18.741	9	0
+r7394824	San José de Ocoa	8	San José de Ocoa, República Dominicana	-70.687,18.42,-70.348,18.695	12	9
+r7394827	Sabana Larga	9	San José de Ocoa, República Dominicana	-70.625,18.55,-70.472,18.741	9	8
 r7397	Saône-et-Loire	4	Bourgogne-Franche-Comté, France	3.622,46.156,5.465,47.155	15	11
 r73971	Saint-Pierre-Aigle	10	Hauts-de-France, France	3.167,49.292,3.231,49.335	10	5
 r73975	Saint-Rémy-Blanzy	10	Hauts-de-France, France	3.264,49.223,3.342,49.272	10	4
@@ -16086,14 +16086,14 @@ r7397637	Santa Cruz das Flores	9	Açores, Portugal	-31.254,39.428,-31.124,39.487
 r7397639	Santa Cruz das Flores Municipality	4	Açores, Portugal	-31.257,39.424,-31.124,39.525	13	6
 r73991	Saint-Lambert	10	Île-de-France, France	1.984,48.72,2.034,48.748	11	5
 r7400516	Sanmen	9	湖南省, 中国	113.014,27.521,113.118,27.663	7	0
-r7400847	San Juan de la Maguana	8	San Juan, República Dominicana	-71.465,18.616,-71.038,19.179	13	0
+r7400847	San Juan de la Maguana	8	San Juan, República Dominicana	-71.465,18.616,-71.038,19.179	13	11
 r74015	Saint-Pierre-de-Mézoargues	10	Provence-Alpes-Côte d'Azur, France	4.641,43.847,4.674,43.876	10	4
 r7403855	Sånta Rita-Sumai Municipality	11	Guam, United States	144.618,13.352,144.722,13.455	13	0
 r74048	Sancy-les-Cheminots	10	Hauts-de-France, France	3.462,49.422,3.491,49.455	11	4
 r74054	Saint-Zacharie	10	Provence-Alpes-Côte d'Azur, France	5.683,43.341,5.75,43.409	12	7
-r7405521	San Rafael del Yuma	9	La Altagracia, República Dominicana	-68.898,18.193,-68.429,18.544	11	0
-r7405546	San Pedro de Macorís	8	San Pedro de Macorís, República Dominicana	-69.348,18.425,-69.163,18.54	14	0
-r7405672	Sabana Grande de Boyá	9	Monte Plata, República Dominicana	-69.933,18.85,-69.622,19.101	12	0
+r7405521	San Rafael del Yuma	9	La Altagracia, República Dominicana	-68.898,18.193,-68.429,18.544	11	8
+r7405546	San Pedro de Macorís	8	San Pedro de Macorís, República Dominicana	-69.348,18.425,-69.163,18.54	14	10
+r7405672	Sabana Grande de Boyá	9	Monte Plata, República Dominicana	-69.933,18.85,-69.622,19.101	12	9
 r7407668	Sabana de la Mar	8	Hato Mayor, República Dominicana	-69.624,18.912,-69.122,19.103	11	0
 r7407678	Santo Domingo de Guzmán Municipality	8	Distrito Nacional, República Dominicana	-69.999,18.423,-69.875,18.548	17	12
 r7407685	Santo Domingo Este Municipality	8	Santo Domingo, República Dominicana	-69.898,18.455,-69.703,18.598	13	12
@@ -16162,15 +16162,15 @@ r7498895	Sasnovy Bor	11	Віцебская вобласць, Беларусь	28
 r75022	Sartrouville	9	Île-de-France, France	2.142,48.92,2.206,48.955	14	9
 r7505132	Saughall and Shotwick Park	6	England, United Kingdom	-2.992,53.204,-2.929,53.241	5	0
 r7507333	Saraseki	11	Гродзенская вобласць, Беларусь	23.844,53.367,23.852,53.372	6	0
-r7508580	Saint Laurence	10	Malta	14.186,36.033,14.21,36.063	11	0
-r7508590	Sannat	10	Malta	14.231,36.011,14.273,36.03	11	0
+r7508580	Saint Laurence	10	Malta	14.186,36.033,14.21,36.063	11	5
+r7508590	Sannat	10	Malta	14.231,36.011,14.273,36.03	11	6
 r7509547	Saltanishki	11	Гродзенская вобласць, Беларусь	24.843,54.006,24.854,54.017	8	4
 r7510548	Santa Venera	10	Malta	14.47,35.884,14.485,35.895	12	0
-r7510553	Safi	10	Malta	14.479,35.826,14.506,35.844	11	0
-r7510558	Santa Luċija	10	Malta	14.499,35.857,14.514,35.865	11	0
-r7510587	San Ġwann	9	Malta	14.462,35.902,14.49,35.917	12	0
-r7510589	Saint Julian's	9	Malta	14.483,35.909,14.497,35.931	15	0
-r7510596	Saint Paul's Bay	9	Malta	14.368,35.91,14.43,35.961	15	0
+r7510553	Safi	10	Malta	14.479,35.826,14.506,35.844	11	6
+r7510558	Santa Luċija	10	Malta	14.499,35.857,14.514,35.865	11	6
+r7510587	San Ġwann	9	Malta	14.462,35.902,14.49,35.917	12	8
+r7510589	Saint Julian's	9	Malta	14.483,35.909,14.497,35.931	15	8
+r7510596	Saint Paul's Bay	9	Malta	14.368,35.91,14.43,35.961	15	8
 r7511481	Sapotskin	9	Гродзенская вобласць, Беларусь	23.638,53.817,23.667,53.841	12	5
 r7515169	Savichy	11	Гродзенская вобласць, Беларусь	25.945,54.055,25.95,54.061	5	0
 r75174	Satteins	10	Vorarlberg, Österreich	9.639,47.206,9.709,47.249	11	6
@@ -16267,11 +16267,11 @@ r76467	Satolas-et-Bonce	6	Auvergne-Rhône-Alpes, France	5.089,45.656,5.154,45.70
 r76520	Saint-Félix-de-Sorgues	10	Occitanie, France	2.95,43.842,3.029,43.922	10	4
 r7663387	Sangareddy	4	Telangana, India	77.444,17.427,78.45,18.309	12	0
 r7668374	Sanquan	9	山西省, 中国	111.611,37.162,111.771,37.243	7	0
-r76691	Sankt Gerold	10	Vorarlberg, Österreich	9.781,47.212,9.83,47.263	10	0
+r76691	Sankt Gerold	10	Vorarlberg, Österreich	9.781,47.212,9.83,47.263	10	5
 r76721	Sankt Anton im Montafon	10	Vorarlberg, Österreich	9.855,47.103,9.893,47.128	11	5
 r76753	Saint-Savin	10	Auvergne-Rhône-Alpes, France	5.266,45.599,5.377,45.658	11	7
 r76775	Savasse	10	Auvergne-Rhône-Alpes, France	4.74,44.572,4.814,44.64	11	6
-r76825	Sankt Anton am Arlberg	10	Tirol, Österreich	10.123,46.982,10.325,47.166	14	0
+r76825	Sankt Anton am Arlberg	10	Tirol, Österreich	10.123,46.982,10.325,47.166	14	6
 r7692498	Sainte-Lucie-des-Laurentides	10	Québec, Canada	-74.267,46.061,-74.112,46.25	11	0
 r76925	Saulce-sur-Rhône	10	Auvergne-Rhône-Alpes, France	4.763,44.671,4.815,44.739	11	6
 r7692507	Sainte-Agathe-des-Monts	9	Québec, Canada	-74.408,46,-74.201,46.159	13	0
@@ -16361,7 +16361,7 @@ r7711545	Saint-Narcisse	10	Québec, Canada	-72.614,46.517,-72.41,46.646	11	0
 r7711546	Sainte-Geneviève-de-Batiscan	10	Québec, Canada	-72.442,46.485,-72.271,46.598	11	0
 r7711548	Saint-Luc-de-Vincennes	10	Québec, Canada	-72.499,46.445,-72.358,46.535	10	5
 r7711550	Saint-Maurice	10	Québec, Canada	-72.619,46.419,-72.443,46.534	11	7
-r7715629	Sangju-si	8	경상북도, 대한민국	127.796,36.237,128.341,36.657	13	0
+r7715629	Sangju-si	8	경상북도, 대한민국	127.796,36.237,128.341,36.657	13	10
 r7715906	Saint-Tite	9	Québec, Canada	-72.651,46.673,-72.475,46.789	12	7
 r7716091	Saint-Augustin-de-Desmaures	9	Québec, Canada	-71.606,46.702,-71.355,46.803	12	8
 r7716426	Sainte-Brigitte-de-Laval	9	Québec, Canada	-71.271,46.938,-71.086,47.103	11	0
@@ -16437,7 +16437,7 @@ r7820572	Saint-Sébastien	10	Québec, Canada	-73.177,45.097,-73.086,45.206	10	0
 r7820573	Saint-Valentin	10	Québec, Canada	-73.368,45.072,-73.285,45.198	10	0
 r7825606	Sancheong-gun	4	경상남도, 대한민국	127.688,35.22,128.115,35.576	0	0
 r7827679	Sand Hutton	10	England, United Kingdom	-0.983,54.007,-0.901,54.031	9	0
-r7830933	Sacheon-si	8	경상남도, 대한민국	127.879,34.866,128.185,35.159	13	0
+r7830933	Sacheon-si	8	경상남도, 대한민국	127.879,34.866,128.185,35.159	13	10
 r78354	Sankt Sigmund im Sellrain	10	Tirol, Österreich	11.039,47.065,11.171,47.225	11	4
 r7846931	Salton	10	England, United Kingdom	-0.924,54.194,-0.869,54.23	9	0
 r78477	Saint-André-de-Vézines	10	Occitanie, France	3.216,44.118,3.33,44.178	10	4
@@ -16937,7 +16937,7 @@ r8417547	Santa Isabel District	4	Colón, Panamá	-79.585,9.347,-79.082,9.605	10	
 r8419717	Santa Fe District	4	Darién, Panamá	-78.51,8.141,-77.83,8.993	9	0
 r8419829	Santa Cruz	10	Chiriquí, Panamá	-81.965,8.193,-81.884,8.293	8	5
 r8420509	Saerom-dong	6	세종특별자치시, 대한민국	127.239,36.479,127.259,36.491	0	0
-r8421297	San Carlos District	9	Panamá Oeste, Panamá	-80.121,8.408,-79.9,8.649	10	0
+r8421297	San Carlos District	9	Panamá Oeste, Panamá	-80.121,8.408,-79.9,8.649	10	8
 r8421412	Santa Cruz Municipality	8	Madeira, Portugal	-16.896,32.404,-16.463,32.735	13	9
 r8421417	Santana Municipality	4	Madeira, Portugal	-16.971,32.718,-16.84,32.838	13	7
 r8421418	São Vicente Municipality	4	Madeira, Portugal	-17.08,32.746,-16.95,32.83	13	7
@@ -17003,8 +17003,8 @@ r85588	Sarcenas	10	Auvergne-Rhône-Alpes, France	5.738,45.266,5.788,45.299	10	4
 r85609	Saint-Joseph-de-Rivière	10	Auvergne-Rhône-Alpes, France	5.664,45.337,5.724,45.394	10	6
 r85611	Sainte-Croix-aux-Mines	10	Grand Est, France	7.158,48.227,7.256,48.302	11	6
 r85635	Sainte-Marie-aux-Mines	10	Grand Est, France	7.105,48.191,7.232,48.268	14	7
-r85650	Sankt Ulrich am Pillersee	10	Tirol, Österreich	12.528,47.483,12.665,47.566	12	0
-r85659	Sankt Johann in Tirol	9	Tirol, Österreich	12.356,47.464,12.53,47.559	14	0
+r85650	Sankt Ulrich am Pillersee	10	Tirol, Österreich	12.528,47.483,12.665,47.566	12	6
+r85659	Sankt Johann in Tirol	9	Tirol, Österreich	12.356,47.464,12.53,47.559	14	7
 r85660	Sankt Jakob in Haus	6	Tirol, Österreich	12.53,47.483,12.581,47.518	11	0
 r85689	Saint-Jean-de-Soudain	10	Auvergne-Rhône-Alpes, France	5.41,45.554,5.455,45.615	10	6
 r85719	San-Gavino-di-Carbini	10	Corse, France	9.137,41.632,9.322,41.74	11	6
@@ -17030,7 +17030,7 @@ r8648873	Satley	10	England, United Kingdom	-1.881,54.755,-1.787,54.805	8	0
 r8649300	Savkovic	10	Централна Србија, Србија	19.519,44.163,19.605,44.215	9	4
 r8650527	Sacriston	10	England, United Kingdom	-1.667,54.811,-1.609,54.833	12	0
 r86532	Saint-Étienne-de-Montluc	9	Pays de la Loire, France	-1.862,47.226,-1.718,47.313	12	7
-r86538	Salzburg	8	Salzburg, Österreich	12.986,47.751,13.128,47.854	18	0
+r86538	Salzburg	8	Salzburg, Österreich	12.986,47.751,13.128,47.854	18	10
 r86539	Salzburg	3	Österreich	12.076,46.944,13.996,48.041	16	0
 r8655482	Sandalj	10	Централна Србија, Србија	19.797,44.231,19.828,44.258	8	3
 r8664445	Sankovic	10	Централна Србија, Србија	20.038,44.244,20.067,44.274	9	4
@@ -17135,7 +17135,7 @@ r900271	Sayo County	6	兵庫県, 日本	134.253,34.907,134.487,35.153	11	0
 r900959	Saint-Nizier-sous-Charlieu	10	Auvergne-Rhône-Alpes, France	4.089,46.147,4.163,46.178	10	6
 r901571	Saint-Deniscourt	10	Hauts-de-France, France	1.845,49.59,1.883,49.625	9	3
 r901604	Sacey	10	Normandie, France	-1.496,48.472,-1.423,48.523	10	5
-r9020791	Sabang	8	Aceh, Indonesia	95.11,5.772,95.377,6.077	13	0
+r9020791	Sabang	8	Aceh, Indonesia	95.11,5.772,95.377,6.077	13	9
 r902206	Saint-Nabor	10	Grand Est, France	7.401,48.433,7.433,48.45	11	5
 r902259	Sauvigney-lès-Gray	10	Bourgogne-Franche-Comté, France	5.704,47.436,5.757,47.478	9	3
 r90243	Sarreguemines	9	Grand Est, France	7.006,49.08,7.136,49.132	15	8
@@ -17265,12 +17265,12 @@ r921637	Saint-Laurent-du-Cros	10	Provence-Alpes-Côte d'Azur, France	6.089,44.61
 r9217238	Savino Selo	10	Војводина, Србија	19.478,45.468,19.579,45.542	12	6
 r9222350	Salmontail Lake	11	Nova Scotia, Canada	-64.628,44.788,-64.533,44.899	0	0
 r9225190	San Benito	4	Petén, Guatemala	-90.128,16.832,-89.896,16.965	0	0
-r9225205	Santa Ana	9	Petén, Guatemala	-89.887,16.624,-89.429,16.892	10	0
+r9225205	Santa Ana	9	Petén, Guatemala	-89.887,16.624,-89.429,16.892	10	7
 r9226576	Sadler	10	Texas, United States	-96.862,33.666,-96.834,33.696	10	5
 r9227758	Sandong-myeon	9	전남광주통합특별시, 대한민국	127.381,35.272,127.572,35.367	0	0
 r9229912	Salazar	10	Buenos Aires, Argentina	-62.223,-36.336,-62.19,-36.3	10	6
 r92386	Sant'Elpidio a Mare	9	Marche, Italia	13.651,43.193,13.75,43.291	13	8
-r9239259	Santa Catalina la Tinta	9	Alta Verapaz, Guatemala	-89.959,15.161,-89.745,15.339	11	0
+r9239259	Santa Catalina la Tinta	9	Alta Verapaz, Guatemala	-89.959,15.161,-89.745,15.339	11	7
 r9239426	Salmon River	10	Nova Scotia, Canada	-63.259,45.349,-63.212,45.372	0	0
 r9240422	Sande Village	6	臺中市, 臺灣	120.506,24.2,120.539,24.216	0	0
 r9241354	San Francisco de Bellocq	10	Buenos Aires, Argentina	-60.022,-38.697,-60.003,-38.685	9	5
@@ -17468,7 +17468,7 @@ r945320	Saint-Cyr-les-Vignes	10	Auvergne-Rhône-Alpes, France	4.246,45.656,4.336
 r945338	Saint-Martin-Lestra	10	Auvergne-Rhône-Alpes, France	4.34,45.698,4.403,45.755	10	5
 r9454003	Sanhe Village	6	雲林縣, 臺灣	120.392,23.68,120.422,23.708	0	0
 r946103	Salt-en-Donzy	10	Auvergne-Rhône-Alpes, France	4.261,45.718,4.308,45.753	10	5
-r9461298	San Esteban	10	Córdoba, Argentina	-64.544,-30.942,-64.518,-30.903	10	0
+r9461298	San Esteban	10	Córdoba, Argentina	-64.544,-30.942,-64.518,-30.903	10	5
 r946132	Saint-Barthélemy-Lestra	10	Auvergne-Rhône-Alpes, France	4.302,45.7,4.361,45.738	10	5
 r9461330	Salsipuedes	5	Córdoba, Argentina	-64.44,-31.161,-64.264,-31.064	0	0
 r9462679	Sampacho	5	Córdoba, Argentina	-64.738,-33.401,-64.706,-33.37	0	0
@@ -17539,7 +17539,7 @@ r956126	Saint-Sornin-Leulac	10	Nouvelle-Aquitaine, France	1.233,46.164,1.362,46.
 r9562367	San José	11	Jujuy, Argentina	-65.471,-22.138,-65.465,-22.134	7	3
 r9565495	Sansheng Village	6	彰化縣, 臺灣	120.441,23.961,120.466,23.989	0	0
 r9565597	Santa Rosa	3	Guatemala	-90.674,13.795,-90.047,14.505	13	0
-r956675	Saal a.d.Donau	10	Bayern, Deutschland	11.871,48.818,11.988,48.912	12	0
+r956675	Saal a.d.Donau	10	Bayern, Deutschland	11.871,48.818,11.988,48.912	12	7
 r956750	Saxondale	11	England, United Kingdom	-1.005,52.95,-0.969,52.961	9	0
 r9574975	Sanxing Village	6	屏東縣, 臺灣	120.545,22.539,120.559,22.563	0	0
 r957705	Saint-Loup-d'Ordon	10	Bourgogne-Franche-Comté, France	3.099,47.99,3.184,48.031	10	4
@@ -17585,7 +17585,7 @@ r9614756	San Hilario	5	Formosa, Argentina	-58.741,-26.198,-58.354,-25.777	0	0
 r961595	Saint-Aubin-de-Terregatte	10	Normandie, France	-1.333,48.534,-1.249,48.603	10	5
 r961617	Saverne	9	Grand Est, France	7.287,48.72,7.42,48.767	15	8
 r9619795	Savkivka	10	Черкаська область, Україна	32.351,49.7,32.365,49.723	8	5
-r9625362	San Miguel Petapa	9	Departamento de Guatemala, Guatemala	-90.58,14.471,-90.529,14.543	12	0
+r9625362	San Miguel Petapa	9	Departamento de Guatemala, Guatemala	-90.58,14.471,-90.529,14.543	12	7
 r9626656	Sanggye 3·4(sam·sa)-dong	6	서울특별시, 대한민국	127.072,37.662,127.096,37.691	0	0
 r962719	Saint-Jean-de-Crieulon	10	Occitanie, France	3.981,43.948,4.021,43.986	10	4
 r9627789	Sanjiazi Subdistrict	9	辽宁省, 中国	120.591,41.038,120.604,41.045	6	0
@@ -17618,7 +17618,7 @@ r9680764	Saint Stephen Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.40
 r9680765	Saint David Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.275,45.174,-67.117,45.394	8	0
 r9685850	Saumarez Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-65.333,47.353,-64.828,47.587	8	0
 r9686115	Saint Patrick Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.096,45.066,-66.905,45.339	8	0
-r9686812	Salatiga	8	Jawa Tengah, Indonesia	110.469,-7.389,110.535,-7.286	14	0
+r9686812	Salatiga	8	Jawa Tengah, Indonesia	110.469,-7.389,110.535,-7.286	14	10
 r9689946	Saint-Charles Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-65.243,46.61,-64.789,46.764	8	0
 r9689947	Saint James Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.504,45.179,-67.153,45.51	8	0
 r9689960	Saint-Isidore Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-65.207,47.472,-64.949,47.635	8	0
@@ -17733,20 +17733,20 @@ r9998350	Santiago Mariño Municipality	4	Aragua, Venezuela	-67.574,10.185,-67.39
 r9998676	Salamita	6	Kwilu, République démocratique du Congo	17.352,-3.329,17.37,-3.319	0	0
 r9999169	Salongo	6	Kwilu, République démocratique du Congo	17.363,-3.316,17.397,-3.221	0	0
 r9349818	Saint John	8	New Brunswick / Nouveau-Brunswick, Canada	-66.243,45.123,-65.839,45.377	15	9
-r18608405	Sail	5	Riau, Indonesia	101.45,0.502,101.47,0.525	8	0
+r19326808	Saint Andrews	9	New Brunswick / Nouveau-Brunswick, Canada	-67.154,45.04,-67.006,45.211	13	6
 r2440308	Saraj	4	Град Скопје, Северна Македонија	21.15,41.894,21.369,42.111	12	9
-r8400694	Sandy Beach	4	Alberta, Canada	-114.064,53.794,-114.029,53.818	0	0
-r10922888	Sand Creek	10	Wisconsin, United States	-91.789,45.121,-91.666,45.208	9	5
-r12074998	Salem	10	Wisconsin, United States	-92.376,44.598,-92.256,44.689	9	5
 r19326332	Saint-Quentin	9	New Brunswick / Nouveau-Brunswick, Canada	-67.519,47.454,-67.263,47.599	11	0
-r19326808	Saint Andrews	9	New Brunswick / Nouveau-Brunswick, Canada	-67.154,45.04,-67.006,45.211	13	0
-r3640966	Saint Lawrence	6	Wisconsin, United States	-89.103,44.417,-88.981,44.504	8	0
-r7042076	Saxeville	11	Wisconsin, United States	-89.129,44.156,-89.007,44.243	9	0
-r8195769	Sarona	10	Wisconsin, United States	-91.909,45.639,-91.785,45.725	9	5
-r8349930	Sanborn	6	Wisconsin, United States	-90.823,46.414,-90.548,46.731	9	0
 r8350612	Saxon	10	Wisconsin, United States	-90.55,46.414,-90.34,46.59	10	5
 r8359698	Saint Germain	10	Wisconsin, United States	-89.571,45.899,-89.421,45.982	10	0
+r7042076	Saxeville	11	Wisconsin, United States	-89.129,44.156,-89.007,44.243	9	0
+r10922888	Sand Creek	10	Wisconsin, United States	-91.789,45.121,-91.666,45.208	9	5
+r12074998	Salem	10	Wisconsin, United States	-92.376,44.598,-92.256,44.689	9	5
+r8195769	Sarona	10	Wisconsin, United States	-91.909,45.639,-91.785,45.725	9	5
+r9795486	Saint Joseph	10	Wisconsin, United States	-92.803,45.017,-92.619,45.079	9	0
+r8349930	Sanborn	6	Wisconsin, United States	-90.823,46.414,-90.548,46.731	9	0
+r3640966	Saint Lawrence	6	Wisconsin, United States	-89.103,44.417,-88.981,44.504	8	0
 r8366608	Saratoga	6	Wisconsin, United States	-89.912,44.248,-89.725,44.337	8	0
 r9175366	Sand Lake	6	Wisconsin, United States	-91.541,45.766,-91.397,45.889	8	0
 r9209747	Sampson	6	Wisconsin, United States	-91.543,45.205,-91.296,45.292	8	0
-r9795486	Saint Joseph	10	Wisconsin, United States	-92.803,45.017,-92.619,45.079	9	0
+r18608405	Sail	5	Riau, Indonesia	101.45,0.502,101.47,0.525	8	0
+r8400694	Sandy Beach	4	Alberta, Canada	-114.064,53.794,-114.029,53.818	0	0

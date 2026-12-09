@@ -135,8 +135,8 @@ r161679	Ackendorf	10	Sachsen-Anhalt, Deutschland	11.421,52.204,11.469,52.252	9	5
 r16301076	Acheritou	10	Famagusta, Κύπρος - Kıbrıs	33.81,35.062,33.9,35.146	10	0
 r16301079	Achna	10	Famagusta, Κύπρος - Kıbrıs	33.749,35.039,33.823,35.081	11	0
 r16414347	Achego sublocation	6	Kisumu, Kenya	34.955,-0.272,35.009,-0.22	0	0
-r1684610	Acquarossa	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.862,46.416,9.001,46.506	12	0
-r1684829	Aclens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.493,46.559,6.529,46.578	11	0
+r1684610	Acquarossa	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.862,46.416,9.001,46.506	12	6
+r1684829	Aclens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.493,46.559,6.529,46.578	11	5
 r17022983	Achachi	9	استان آذربایجان شرقی, ایران	47.785,37.39,47.8,37.401	10	7
 r1749727	Achkhoy-Martanovsky District	4	Чечня, Россия	45.072,42.833,45.544,43.385	12	0
 r17539357	Acadia First Nation	4	Nova Scotia, Canada	-64.362,44.553,-64.324,44.567	0	0
@@ -245,7 +245,7 @@ r346530	Aceuchal	10	Extremadura, España	-6.547,38.612,-6.428,38.727	11	7
 r346531	Acedera	10	Extremadura, España	-5.672,39.01,-5.514,39.143	11	5
 r346572	A Caniza	10	Galicia, España	-8.396,42.148,-8.214,42.283	12	7
 r347282	A Capela	6	Galicia, España	-8.102,43.403,-7.98,43.48	11	6
-r3473073	Acheral	10	Tucumán, Argentina	-65.517,-27.188,-65.359,-27.081	14	0
+r3473073	Acheral	10	Tucumán, Argentina	-65.517,-27.188,-65.359,-27.081	14	6
 r347404	Acebedo	10	Castilla y León, España	-5.183,42.988,-5.062,43.094	11	4
 r347578	Acered	10	Aragón, España	-1.641,41.119,-1.56,41.201	11	4
 r3488555	Ackerly	10	Texas, United States	-101.722,32.52,-101.708,32.53	10	4
@@ -325,7 +325,7 @@ r5605452	Acambay de Ruíz Castañeda	4	Estado de México, México	-100.077,19.84
 r5605453	Acaponeta	4	Nayarit, México	-105.682,22.255,-104.988,22.666	10	0
 r5605454	Acapulco de Juárez Municipality	4	Guerrero, México	-100.002,16.683,-99.474,17.234	12	11
 r5605455	Acatepec	4	Guerrero, México	-99.185,17,-98.825,17.355	10	0
-r5605456	Acatic	9	Jalisco, México	-103.042,20.663,-102.804,20.874	11	0
+r5605456	Acatic	9	Jalisco, México	-103.042,20.663,-102.804,20.874	11	8
 r5605457	Acatlán de Juárez	4	Jalisco, México	-103.688,20.342,-103.536,20.506	11	0
 r5605458	Acatlán	4	Hidalgo, México	-98.517,20.075,-98.364,20.335	11	0
 r5605459	Acaxochitlán	4	Hidalgo, México	-98.293,20.07,-98.098,20.259	12	0

@@ -318,7 +318,7 @@ r13184373	Ambernath	9	Maharashtra, India	73.161,19.134,73.233,19.24	13	10
 r132172	Amite City	10	Louisiana, United States	-90.534,30.715,-90.495,30.754	13	0
 r132406	Amberre	10	Nouvelle-Aquitaine, France	0.121,46.734,0.191,46.784	10	5
 r13257159	Amboy	10	Illinois, United States	-89.401,41.671,-89.285,41.758	8	6
-r13262351	Ambon	8	Maluku, Indonesia	128.028,-3.794,128.301,-3.573	14	0
+r13262351	Ambon	8	Maluku, Indonesia	128.028,-3.794,128.301,-3.573	14	10
 r13376001	Amman Qasabah District	4	عمان, الأردن	35.869,31.903,35.95,31.993	9	0
 r13376004	Amman Sub-District	5	عمان, الأردن	35.869,31.903,35.95,31.993	0	0
 r13380997	Amuri A	6	Pirkanmaa, Suomi / Finland	23.722,61.499,23.751,61.503	1	0
@@ -417,11 +417,11 @@ r1662267	Amoncourt	10	Bourgogne-Franche-Comté, France	6.04,47.723,6.084,47.749	
 r1663692	Ambloy	10	Centre-Val de Loire, France	0.941,47.683,1,47.735	10	4
 r16770699	Ambler	10	Alaska, United States	-157.938,67.054,-157.774,67.111	12	4
 r16822776	Ambrożew	10	Woj Łódzkie, Polska	19.29,52.017,19.345,52.038	8	5
-r1682364	Amsoldingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.566,46.714,7.609,46.744	11	0
-r1683858	Amden	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.106,47.124,9.238,47.187	12	0
-r1684254	Ammerswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.19,47.358,8.223,47.377	10	0
+r1682364	Amsoldingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.566,46.714,7.609,46.744	11	5
+r1683858	Amden	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.106,47.124,9.238,47.187	12	6
+r1684254	Ammerswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.19,47.358,8.223,47.377	10	5
 r1684498	Amlikon-Bissegg	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.997,47.542,9.076,47.581	10	0
-r1684499	Amriswil	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.247,47.522,9.34,47.568	12	0
+r1684499	Amriswil	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.247,47.522,9.34,47.568	12	8
 r1692900	Ambert	5	Auvergne-Rhône-Alpes, France	3.425,45.338,3.986,45.747	10	0
 r169328	Amherst	10	Nebraska, United States	-99.274,40.833,-99.264,40.842	10	4
 r1707264	Amhara Region	3	Ethiopia	35.256,8.716,40.213,13.778	15	0
@@ -784,7 +784,7 @@ r2682929	Ami	9	茨城県, 日本	140.159,35.968,140.287,36.055	13	9
 r2696547	Amaraji	9	Pernambuco, Brasil	-35.563,-8.456,-35.374,-8.262	11	8
 r2706833	Ambt Delden	11	Overijssel, Nederland	6.592,52.214,6.753,52.309	10	0
 r271110	Amsterdam	8	Noord-Holland, Nederland	4.729,52.278,5.079,52.431	19	11
-r2745047	Amdo County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.711,31.44,93.532,36.237	11	0
+r2745047	Amdo County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.711,31.44,93.532,36.237	11	8
 r2746948	Amnat Charoen Province	3	ประเทศไทย	104.419,15.537,105.06,16.284	13	0
 r2758267	Amskroud	9	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.497,30.414,-9.267,30.558	10	7
 r2770608	Amstetten	10	Baden-Württemberg, Deutschland	9.817,48.538,9.973,48.632	12	7
@@ -909,7 +909,7 @@ r3610523	Amstoria	6	Haryana, India	76.966,28.47,76.979,28.481	0	0
 r362437	Amargosa	9	Bahia, Brasil	-39.801,-13.153,-39.469,-12.913	12	9
 r362468	Amélia Rodrigues	9	Bahia, Brasil	-38.814,-12.513,-38.638,-12.364	11	8
 r362503	América Dourada	9	Bahia, Brasil	-41.701,-11.616,-41.356,-11.183	11	8
-r3625583	Amatitlán	9	Departamento de Guatemala, Guatemala	-90.674,14.39,-90.547,14.53	12	0
+r3625583	Amatitlán	9	Departamento de Guatemala, Guatemala	-90.674,14.39,-90.547,14.53	12	8
 r3645024	Amarillos	10	Loja, Ecuador	-79.713,-3.915,-79.665,-3.853	5	0
 r3650987	Amaluza	9	Loja, Ecuador	-79.444,-4.683,-79.328,-4.477	6	7
 r3666591	Amkāla	10	الصحراء الغربية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-12.573,25.994,-10.824,26.715	11	6
@@ -1208,6 +1208,6 @@ r9695130	Amărăștii de Sus	4	Dolj, România	24.14,43.959,24.264,44.011	9	0
 r9833332	Amărăști	4	Vâlcea, România	24.102,44.73,24.191,44.803	0	0
 r9885856	Amran District	6	محافظة عمران, اليمن	43.727,15.626,43.991,15.749	9	9
 r9886780	Amlishagen	10	Baden-Württemberg, Deutschland	9.933,49.258,9.991,49.273	8	5
-r5634462	Amnicon	6	Wisconsin, United States	-91.931,46.546,-91.742,46.634	9	0
 r8364245	Amberg	10	Wisconsin, United States	-88.058,45.452,-87.793,45.541	10	4
+r5634462	Amnicon	6	Wisconsin, United States	-91.931,46.546,-91.742,46.634	9	0
 r8448895	Amisk	4	Alberta, Canada	-111.066,52.558,-111.049,52.57	9	0

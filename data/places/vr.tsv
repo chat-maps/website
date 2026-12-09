@@ -99,11 +99,11 @@ r1706517	Vratna	10	Централна Србија, Србија	22.233,44.366,2
 r1733971	Vrouwenpolder	10	Zeeland, Nederland	3.566,51.562,3.749,51.65	12	6
 r17368830	Vranilovtsi	10	Габрово, България	25.174,42.87,25.233,42.921	9	0
 r1739526	Vratsa	3	България	23.317,42.994,24.324,43.807	13	0
-r1744603	Vrchteplá	10	Trenčiansky kraj, Slovensko	18.541,49.121,18.578,49.147	9	0
+r1744603	Vrchteplá	10	Trenčiansky kraj, Slovensko	18.541,49.121,18.578,49.147	9	4
 r1771704	Vry	10	Grand Est, France	6.311,49.168,6.409,49.22	10	5
 r17813741	Vrachesh	10	Софийска, България	23.648,42.791,23.85,42.929	10	0
 r17851336	Vradlovtsi	10	Софийска, България	22.908,43.019,22.946,43.051	9	0
-r1791658	Vršatské Podhradie	10	Trenčiansky kraj, Slovensko	18.094,49.044,18.189,49.085	11	0
+r1791658	Vršatské Podhradie	10	Trenčiansky kraj, Slovensko	18.094,49.044,18.189,49.085	11	4
 r18139261	Vrnjak	6	Istarska županija, Hrvatska	13.749,45.424,13.787,45.452	0	0
 r18183861	Vrh Lašići	10	Istarska županija, Hrvatska	13.726,45.313,13.737,45.32	7	3
 r18665561	Vrsno	10	Šibensko-kninska županija, Hrvatska	16.028,43.605,16.083,43.64	8	3
@@ -165,20 +165,20 @@ r21028716	Vrbětice	10	Zlínský kraj, Česko	17.923,49.092,17.975,49.117	10	5
 r21066238	Vratíkov	10	Jihomoravský kraj, Česko	16.697,49.478,16.738,49.508	7	4
 r21174833	Vrchoviny	10	Královéhradecký kraj, Česko	16.11,50.352,16.17,50.38	7	5
 r2145736	Vraignes-lès-Hornoy	10	Hauts-de-France, France	1.885,49.809,1.932,49.837	9	3
-r2183309	Vrícko	10	Žilinský kraj, Slovensko	18.633,48.937,18.745,48.998	10	0
-r2183310	Vrútky	9	Žilinský kraj, Slovensko	18.835,49.106,18.94,49.152	12	0
-r2188006	Vrbovce	10	Trenčiansky kraj, Slovensko	17.418,48.76,17.53,48.847	11	0
+r2183309	Vrícko	10	Žilinský kraj, Slovensko	18.633,48.937,18.745,48.998	10	5
+r2183310	Vrútky	9	Žilinský kraj, Slovensko	18.835,49.106,18.94,49.152	12	7
+r2188006	Vrbovce	10	Trenčiansky kraj, Slovensko	17.418,48.76,17.53,48.847	11	6
 r2190516	Vranje	8	Централна Србија, Србија	21.753,42.4,22.238,42.797	11	9
-r2193416	Vrádište	10	Trnavský kraj, Slovensko	17.172,48.812,17.222,48.844	10	0
-r2204233	Vrbové	9	Trnavský kraj, Slovensko	17.679,48.59,17.739,48.648	12	0
-r2206723	Vrakúň	10	Trnavský kraj, Slovensko	17.551,47.886,17.667,47.967	11	0
-r2210165	Vráble	9	Nitriansky kraj, Slovensko	18.25,48.208,18.359,48.277	12	0
-r2218908	Vrbová nad Váhom	10	Nitriansky kraj, Slovensko	18.029,47.821,18.1,47.898	9	0
+r2193416	Vrádište	10	Trnavský kraj, Slovensko	17.172,48.812,17.222,48.844	10	5
+r2204233	Vrbové	9	Trnavský kraj, Slovensko	17.679,48.59,17.739,48.648	12	7
+r2206723	Vrakúň	10	Trnavský kraj, Slovensko	17.551,47.886,17.667,47.967	11	6
+r2210165	Vráble	9	Nitriansky kraj, Slovensko	18.25,48.208,18.359,48.277	12	7
+r2218908	Vrbová nad Váhom	10	Nitriansky kraj, Slovensko	18.029,47.821,18.1,47.898	9	5
 r2230461	Vresse-sur-Semois	10	Wallonie, België / Belgique / Belgien	4.848,49.786,4.991,49.931	12	6
 r2260187	Vrancea	3	România	26.371,45.371,27.559,46.206	14	0
-r2272543	Vrbovka	10	Banskobystrický kraj, Slovensko	19.352,48.082,19.423,48.115	9	0
-r2275496	Vrbov	10	Prešovský kraj, Slovensko	20.396,49.054,20.491,49.12	11	0
-r2322338	Vranov nad Topľou	9	Prešovský kraj, Slovensko	21.638,48.835,21.724,48.92	13	0
+r2272543	Vrbovka	10	Banskobystrický kraj, Slovensko	19.352,48.082,19.423,48.115	9	5
+r2275496	Vrbov	10	Prešovský kraj, Slovensko	20.396,49.054,20.491,49.12	11	6
+r2322338	Vranov nad Topľou	9	Prešovský kraj, Slovensko	21.638,48.835,21.724,48.92	13	8
 r2386575	Vrbnica	10	Košický kraj, Slovensko	21.858,48.673,21.902,48.698	9	0
 r2613513	Vrigny	10	Grand Est, France	3.89,49.229,3.941,49.249	11	4
 r2675885	Vries	10	Drenthe, Nederland	6.548,53.055,6.601,53.098	11	7
@@ -389,7 +389,7 @@ r8820573	Vrhovine	10	Ličko-senjska županija, Hrvatska	15.323,44.749,15.597,44.
 r8820582	Vrbovsko	4	Primorsko-goranska županija, Hrvatska	14.96,45.277,15.235,45.494	0	7
 r8827892	Vrbanja	4	Vukovarsko-srijemska županija, Hrvatska	18.876,44.901,19.156,45.066	0	6
 r8840753	Vreten	11	Stockholms län, Sverige	18.575,59.258,18.583,59.262	0	0
-r9050011	Vrbovac - Vërboc	10	Rajoni i Gjilanit / Gnjilanski okrug, Kosova / Kosovo	21.373,42.321,21.413,42.338	9	0
+r9050011	Vrbovac - Vërboc	10	Rajoni i Gjilanit / Gnjilanski okrug, Kosova / Kosovo	21.373,42.321,21.413,42.338	9	4
 r935051	Vrécourt	10	Grand Est, France	5.68,48.145,5.732,48.191	10	5
 r935144	Vroville	10	Grand Est, France	6.149,48.273,6.199,48.311	10	4
 r9714873	Vrata	4	Mehedinți, România	22.795,44.133,22.88,44.243	0	0

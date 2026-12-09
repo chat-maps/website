@@ -712,7 +712,7 @@ r12424516	Durbin	11	North Dakota, United States	-97.179,46.804,-97.053,46.891	8	
 r12429697	Dubrovka	10	Кировская область, Россия	51.138,59.22,51.224,59.25	8	0
 r1244041	Duchroth	10	Rheinland-Pfalz, Deutschland	7.718,49.744,7.774,49.802	10	5
 r1246449	Dunzweiler	10	Rheinland-Pfalz, Deutschland	7.291,49.397,7.326,49.428	10	5
-r1248436	Düziçi	9	Osmaniye, Türkiye	36.236,37.17,36.691,37.429	12	0
+r1248436	Düziçi	9	Osmaniye, Türkiye	36.236,37.17,36.691,37.429	12	9
 r1249872	Durrës County	3	Shqipëria	19.391,41.25,19.908,41.606	13	10
 r1249888	Durrës	8	Qarku i Durrësit, Shqipëria	19.409,41.285,19.514,41.377	16	10
 r125022	Durdat-Larequille	6	Auvergne-Rhône-Alpes, France	2.652,46.229,2.741,46.278	10	6
@@ -720,7 +720,7 @@ r1251499	Dushk	6	Qarku i Fierit, Shqipëria	19.643,40.976,19.707,41.067	8	7
 r125159	Duffort	10	Occitanie, France	0.394,43.327,0.448,43.358	10	4
 r12523372	Dukuhngarjo	10	Jawa Timur, Indonesia	112.396,-7.598,112.414,-7.578	5	0
 r125724	Dupo	10	Illinois, United States	-90.238,38.485,-90.186,38.548	11	7
-r12583173	Dungun	8	Terengganu, Malaysia	102.838,4.416,103.691,4.957	12	0
+r12583173	Dungun	8	Terengganu, Malaysia	102.838,4.416,103.691,4.957	12	10
 r12593678	Duda-Epureni	4	Vaslui, România	27.995,46.691,28.196,46.771	9	0
 r1259836	Düngenheim	10	Rheinland-Pfalz, Deutschland	7.139,50.248,7.193,50.281	10	6
 r126016	Dunlap	10	Illinois, United States	-89.703,40.824,-89.649,40.868	11	5
@@ -815,7 +815,7 @@ r13792229	Dukeliai	10	Vilniaus apskritis, Lietuva	25.399,54.58,25.438,54.601	6	3
 r1379852	Duhort-Bachen	10	Nouvelle-Aquitaine, France	-0.362,43.68,-0.275,43.752	10	5
 r13807890	Dusinėnai	10	Vilniaus apskritis, Lietuva	25.266,54.555,25.316,54.581	8	5
 r138430	Dunières	10	Auvergne-Rhône-Alpes, France	4.296,45.182,4.389,45.25	11	6
-r1393953	Düzce	8	Düzce, Türkiye	31.006,40.622,31.407,40.996	14	0
+r1393953	Düzce	8	Düzce, Türkiye	31.006,40.622,31.407,40.996	14	11
 r13943283	Dumbrava	4	Timiș, România	22.07,45.773,22.211,45.872	0	0
 r139604	Durnes	10	Bourgogne-Franche-Comté, France	6.194,47.09,6.253,47.124	10	4
 r139610	Dunkirk	8	Hauts-de-France, France	2.24,50.976,2.447,51.058	17	9
@@ -985,16 +985,16 @@ r16705674	Dudka	10	Woj Mazowieckie, Polska	21.698,51.926,21.738,51.947	8	0
 r167623	Durtal	10	Pays de la Loire, France	-0.318,47.606,-0.173,47.725	12	7
 r16763276	Dusmenys	10	Vilniaus apskritis, Lietuva	24.455,54.424,24.516,54.453	8	4
 r1676349	Duplek	3	Slovenija	15.712,46.469,15.818,46.55	11	0
-r1676651	Dubnica nad Váhom	9	Trenčiansky kraj, Slovensko	18.133,48.913,18.284,48.994	13	0
-r1682111	Dübendorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.583,47.367,8.653,47.409	13	0
-r1682112	Dürnten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.824,47.26,8.891,47.29	11	0
-r1682426	Dürrenroth	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.736,47.061,7.811,47.1	11	0
-r1683310	Düdingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.144,46.809,7.232,46.883	12	0
-r1683496	Dulliken	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.928,47.331,7.965,47.359	11	0
-r1683643	Duggingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.594,47.433,7.626,47.47	10	0
-r1684296	Dürrenäsch	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.13,47.299,8.174,47.333	11	0
-r1684949	Duillier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.213,46.397,6.247,46.422	11	0
-r1684950	Dully	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.279,46.399,6.335,46.438	11	0
+r1676651	Dubnica nad Váhom	9	Trenčiansky kraj, Slovensko	18.133,48.913,18.284,48.994	13	8
+r1682111	Dübendorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.583,47.367,8.653,47.409	13	9
+r1682112	Dürnten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.824,47.26,8.891,47.29	11	7
+r1682426	Dürrenroth	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.736,47.061,7.811,47.1	11	6
+r1683310	Düdingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.144,46.809,7.232,46.883	12	7
+r1683496	Dulliken	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.928,47.331,7.965,47.359	11	7
+r1683643	Duggingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.594,47.433,7.626,47.47	10	6
+r1684296	Dürrenäsch	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.13,47.299,8.174,47.333	11	6
+r1684949	Duillier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.213,46.397,6.247,46.422	11	6
+r1684950	Dully	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.279,46.399,6.335,46.438	11	5
 r16873426	Dubro	10	Brandenburg, Deutschland	13.21,51.736,13.306,51.784	8	4
 r16874273	Dübrichen	10	Brandenburg, Deutschland	13.448,51.651,13.484,51.681	7	0
 r1692123	Dubăsari	3	Moldova	28.991,47.075,29.363,47.415	12	0
@@ -1014,7 +1014,7 @@ r17260300	Dutton	10	Ontario, Canada	-81.514,42.655,-81.489,42.673	10	0
 r17363565	Dubrava Zabočka	10	Krapinsko-zagorska županija, Hrvatska	15.935,46.011,15.961,46.033	8	5
 r17390914	Dushevo	10	Габрово, България	24.994,42.891,25.049,42.981	9	0
 r1744357	Duchesne County	4	Utah, United States	-110.904,39.806,-109.976,40.835	12	8
-r1744649	Ďurďové	10	Trenčiansky kraj, Slovensko	18.483,49.019,18.519,49.047	9	0
+r1744649	Ďurďové	10	Trenčiansky kraj, Slovensko	18.483,49.019,18.519,49.047	9	4
 r1746024	Dukhovnitsky District	4	Саратовская область, Россия	48.055,52.118,48.882,52.683	10	8
 r17470355	Duandian Town	9	湖北省, 中国	114.734,30.51,114.835,30.616	7	0
 r174947	Dunkirk	8	New York, United States	-79.364,42.457,-79.309,42.504	13	8
@@ -1027,7 +1027,7 @@ r17728312	Dukuhrejo	10	Jawa Tengah, Indonesia	109.944,-7.737,109.96,-7.72	6	0
 r177285	Duck	10	North Carolina, United States	-75.777,36.151,-75.733,36.232	12	5
 r17802165	Dushantsi	10	Софийска, България	24.231,42.621,24.347,42.723	10	0
 r17861158	Dutouqiao	9	湖南省, 中国	111.543,27.193,111.614,27.249	7	0
-r1791653	Dulov	10	Trenčiansky kraj, Slovensko	18.227,49.022,18.268,49.06	9	0
+r1791653	Dulov	10	Trenčiansky kraj, Slovensko	18.227,49.022,18.268,49.06	9	5
 r179246	Duino Aurisina / Devin - Nabrežina	6	Friuli-Venezia Giulia, Italia	13.576,45.733,13.721,45.808	13	7
 r17935086	Dudley	6	South Dakota, United States	-98.443,43.585,-98.325,43.673	5	0
 r1793671	Dunstable	10	Massachusetts, United States	-71.557,42.644,-71.446,42.703	11	7
@@ -1037,7 +1037,7 @@ r179831	Dublin	10	North Carolina, United States	-78.731,34.649,-78.713,34.664	10
 r179868	Durham	8	North Carolina, United States	-79.007,35.866,-78.757,36.137	16	10
 r1798738	Dunn County	4	Wisconsin, United States	-92.157,44.684,-91.65,45.21	12	9
 r17988990	Duwei	9	福建省, 中国	118.455,25.384,118.622,25.494	7	0
-r1799062	Dubodiel	10	Trenčiansky kraj, Slovensko	18.037,48.736,18.134,48.78	10	0
+r1799062	Dubodiel	10	Trenčiansky kraj, Slovensko	18.037,48.736,18.134,48.78	10	5
 r1800060	DuPage County	4	Illinois, United States	-88.263,41.685,-87.914,41.994	14	0
 r180079	Dunn	9	North Carolina, United States	-78.653,35.269,-78.576,35.34	13	7
 r18049762	Dubrivka	10	Житомирська область, Україна	27.378,50.328,27.443,50.365	10	6
@@ -1084,7 +1084,7 @@ r18537501	Dunika	10	Dienvidkurzemes novads, Latvija	21.327,56.283,21.342,56.292	
 r18565977	Dutoutang	9	湖南省, 中国	111.856,27.74,111.971,27.863	7	0
 r18571158	Dubrovka	11	Автономна Республіка Крим, Україна	34.319,45.566,34.323,45.569	7	3
 r18576161	Ducheng Town	9	湖北省, 中国	114.834,30.516,114.928,30.609	7	0
-r1859093	Ďurčiná	10	Žilinský kraj, Slovensko	18.637,49.035,18.699,49.075	10	0
+r1859093	Ďurčiná	10	Žilinský kraj, Slovensko	18.637,49.035,18.699,49.075	10	6
 r186225	Durham	10	Oregon, United States	-122.764,45.386,-122.751,45.403	10	6
 r18639651	Dusun Lor	6	Jawa Tengah, Indonesia	110.724,-7.661,110.727,-7.658	0	0
 r18641269	Dubuļi	10	Rēzeknes novads, Latvija	27.601,56.251,27.627,56.264	7	0
@@ -1298,7 +1298,7 @@ r21068414	Dürrweitzschen	10	Sachsen, Deutschland	12.84,51.185,12.892,51.222	8	5
 r21090083	Dusun Taraban	6	Jawa Timur, Indonesia	111.949,-7.142,111.96,-7.132	0	0
 r21090084	Dusun Pelem	6	Jawa Timur, Indonesia	111.946,-7.15,111.952,-7.142	0	0
 r21090473	Dupu	9	湖北省, 中国	114.061,29.969,114.208,30.092	7	0
-r2110257	Dujiangyan City	8	四川省, 中国	103.429,30.749,103.784,31.369	13	0
+r2110257	Dujiangyan City	8	四川省, 中国	103.429,30.749,103.784,31.369	13	10
 r21145806	Dürrwicknitz - Wěteńca	11	Sachsen, Deutschland	14.167,51.243,14.199,51.258	7	3
 r21175586	Dubnice	10	Moravskoslezský kraj, Česko	17.616,50.031,17.661,50.054	0	4
 r21176492	Dunojai	10	Vilniaus apskritis, Lietuva	25.684,54.611,25.71,54.622	5	3
@@ -1308,63 +1308,63 @@ r21288597	Duxchi	10	Qashqadaryo Viloyati, Oʻzbekiston	66.659,39.074,66.683,39.0
 r21444476	Dulolong Barat	10	Nusa Tenggara Timur, Indonesia	124.431,-8.261,124.444,-8.226	0	0
 r21444477	Dulolong	10	Nusa Tenggara Timur, Indonesia	124.436,-8.258,124.471,-8.21	0	0
 r2144482	Dudzele	10	Vlaanderen, België / Belgique / Belgien	3.188,51.244,3.273,51.326	10	0
-r2145240	Dunajov	10	Žilinský kraj, Slovensko	18.775,49.354,18.844,49.384	10	0
+r2145240	Dunajov	10	Žilinský kraj, Slovensko	18.775,49.354,18.844,49.384	10	6
 r214932	Dunakeszi	9	Pest megye, Magyarország	19.099,47.598,19.176,47.674	13	9
 r21534574	Dudu	9	重庆市, 中国	108.052,29.601,108.177,29.688	7	0
 r216165	Dunabogdány	10	Pest megye, Magyarország	18.996,47.729,19.087,47.805	12	7
 r21653566	Dungshên Town	6	甘肃省, 中国	104.401,33.697,104.539,33.797	7	7
-r2169264	Dúbrava	10	Žilinský kraj, Slovensko	19.483,48.94,19.526,49.061	10	0
-r2169464	Dubové	10	Žilinský kraj, Slovensko	18.729,48.812,18.823,48.878	10	0
+r2169264	Dúbrava	10	Žilinský kraj, Slovensko	19.483,48.94,19.526,49.061	10	6
+r2169464	Dubové	10	Žilinský kraj, Slovensko	18.729,48.812,18.823,48.878	10	5
 r21694824	Dutch Creek	6	Iowa, United States	-91.947,41.227,-91.83,41.338	8	0
 r21695263	Dubuque	6	Iowa, United States	-90.78,42.471,-90.695,42.558	7	0
 r21871912	Duanjia	9	陕西省, 中国	109.719,34.837,109.896,34.933	7	0
 r2187211	Duisans	10	Hauts-de-France, France	2.665,50.287,2.731,50.316	11	6
-r2189523	Dubnička	10	Trenčiansky kraj, Slovensko	18.284,48.755,18.325,48.803	9	0
+r2189523	Dubnička	10	Trenčiansky kraj, Slovensko	18.284,48.755,18.325,48.803	9	3
 r2193420	Dubovce	10	Trnavský kraj, Slovensko	17.216,48.746,17.269,48.781	9	0
-r2204238	Dubovany	10	Trnavský kraj, Slovensko	17.681,48.508,17.76,48.556	9	0
-r2204243	Ducové	10	Trnavský kraj, Slovensko	17.851,48.622,17.886,48.639	10	0
-r2206711	Dunajská Streda	9	Trnavský kraj, Slovensko	17.579,47.956,17.694,48.076	14	0
-r2206712	Dunajský Klátov	10	Trnavský kraj, Slovensko	17.669,48.017,17.71,48.045	10	0
+r2204238	Dubovany	10	Trnavský kraj, Slovensko	17.681,48.508,17.76,48.556	9	5
+r2204243	Ducové	10	Trnavský kraj, Slovensko	17.851,48.622,17.886,48.639	10	5
+r2206711	Dunajská Streda	9	Trnavský kraj, Slovensko	17.579,47.956,17.694,48.076	14	8
+r2206712	Dunajský Klátov	10	Trnavský kraj, Slovensko	17.669,48.017,17.71,48.045	10	5
 r2207092	Dubová	10	Bratislavský kraj, Slovensko	17.257,48.343,17.364,48.407	10	0
-r2207322	Dunajská Lužná	10	Bratislavský kraj, Slovensko	17.201,48.045,17.324,48.113	12	0
+r2207322	Dunajská Lužná	10	Bratislavský kraj, Slovensko	17.201,48.045,17.324,48.113	12	7
 r2215548	Duas Barras	9	Rio de Janeiro, Brasil	-42.618,-22.164,-42.346,-21.906	12	8
-r2218550	Dubník	10	Nitriansky kraj, Slovensko	18.272,47.923,18.466,47.979	11	0
-r2218905	Dulovce	10	Nitriansky kraj, Slovensko	18.229,47.86,18.307,47.894	10	0
+r2218550	Dubník	10	Nitriansky kraj, Slovensko	18.272,47.923,18.466,47.979	11	6
+r2218905	Dulovce	10	Nitriansky kraj, Slovensko	18.229,47.86,18.307,47.894	10	6
 r2220782	Duque de Caxias	8	Rio de Janeiro, Brasil	-43.417,-22.81,-43.194,-22.476	14	11
 r222340	Dunaharaszti	9	Pest megye, Magyarország	19.061,47.308,19.15,47.379	12	8
 r222342	Dunavarsány	9	Pest megye, Magyarország	18.997,47.266,19.108,47.317	12	7
 r223460	Düzce	3	Türkiye	30.778,40.622,31.85,41.115	13	0
-r2264983	Dubové	10	Banskobystrický kraj, Slovensko	18.996,48.48,19.072,48.518	9	0
-r2265298	Dúbravica	10	Banskobystrický kraj, Slovensko	19.255,48.665,19.349,48.691	9	0
-r2265518	Dúbravy	10	Banskobystrický kraj, Slovensko	19.318,48.557,19.419,48.621	9	0
+r2264983	Dubové	10	Banskobystrický kraj, Slovensko	18.996,48.48,19.072,48.518	9	4
+r2265298	Dúbravica	10	Banskobystrický kraj, Slovensko	19.255,48.665,19.349,48.691	9	5
+r2265518	Dúbravy	10	Banskobystrický kraj, Slovensko	19.318,48.557,19.419,48.621	9	5
 r2266198	Dudince	9	Banskobystrický kraj, Slovensko	18.857,48.157,18.938,48.18	12	0
 r226750	Dubrovnik-Neretva County	3	Hrvatska	16.487,42.392,18.534,43.177	14	10
-r2272580	Ďurkovce	10	Banskobystrický kraj, Slovensko	19.139,48.13,19.188,48.157	9	0
-r2273708	Ďubákovo	10	Banskobystrický kraj, Slovensko	19.723,48.545,19.784,48.572	9	0
-r2274745	Dubno	10	Banskobystrický kraj, Slovensko	19.983,48.178,20.024,48.211	9	0
-r2274763	Dulovo	10	Banskobystrický kraj, Slovensko	20.164,48.357,20.211,48.389	9	0
-r2274827	Dubovec	10	Banskobystrický kraj, Slovensko	20.114,48.278,20.175,48.309	9	0
-r2275771	Dúbrava	10	Prešovský kraj, Slovensko	20.817,48.97,20.887,49.002	10	0
+r2272580	Ďurkovce	10	Banskobystrický kraj, Slovensko	19.139,48.13,19.188,48.157	9	4
+r2273708	Ďubákovo	10	Banskobystrický kraj, Slovensko	19.723,48.545,19.784,48.572	9	4
+r2274745	Dubno	10	Banskobystrický kraj, Slovensko	19.983,48.178,20.024,48.211	9	4
+r2274763	Dulovo	10	Banskobystrický kraj, Slovensko	20.164,48.357,20.211,48.389	9	4
+r2274827	Dubovec	10	Banskobystrický kraj, Slovensko	20.114,48.278,20.175,48.309	9	5
+r2275771	Dúbrava	10	Prešovský kraj, Slovensko	20.817,48.97,20.887,49.002	10	5
 r2276211	Ďurková	10	Prešovský kraj, Slovensko	20.825,49.225,20.881,49.259	10	0
-r2277121	Dubovica	10	Prešovský kraj, Slovensko	20.899,49.095,20.974,49.151	10	0
-r2277768	Dubinné	10	Prešovský kraj, Slovensko	21.408,49.231,21.46,49.267	9	0
+r2277121	Dubovica	10	Prešovský kraj, Slovensko	20.899,49.095,20.974,49.151	10	6
+r2277768	Dubinné	10	Prešovský kraj, Slovensko	21.408,49.231,21.46,49.267	9	5
 r2283619	Dunton Green	10	England, United Kingdom	0.146,51.289,0.186,51.318	10	0
 r2318282	Dubno	9	Рівненська область, Україна	25.691,50.356,25.789,50.439	14	9
 r2318293	Dunaivtsi	9	Хмельницька область, Україна	26.812,48.872,26.892,48.912	13	8
-r2320241	Dulova Ves	10	Prešovský kraj, Slovensko	21.28,48.929,21.333,48.967	9	0
-r2321185	Duplín	10	Prešovský kraj, Slovensko	21.593,49.223,21.648,49.256	9	0
-r2321596	Dubová	10	Prešovský kraj, Slovensko	21.41,49.338,21.462,49.382	10	0
-r2321619	Dukovce	10	Prešovský kraj, Slovensko	21.374,49.105,21.42,49.131	9	0
-r2322389	Ďurďoš	10	Prešovský kraj, Slovensko	21.504,49.031,21.552,49.075	10	0
-r2324003	Dúbrava	10	Prešovský kraj, Slovensko	22.323,48.862,22.392,48.901	10	0
+r2320241	Dulova Ves	10	Prešovský kraj, Slovensko	21.28,48.929,21.333,48.967	9	5
+r2321185	Duplín	10	Prešovský kraj, Slovensko	21.593,49.223,21.648,49.256	9	5
+r2321596	Dubová	10	Prešovský kraj, Slovensko	21.41,49.338,21.462,49.382	10	4
+r2321619	Dukovce	10	Prešovský kraj, Slovensko	21.374,49.105,21.42,49.131	9	4
+r2322389	Ďurďoš	10	Prešovský kraj, Slovensko	21.504,49.031,21.552,49.075	10	4
+r2324003	Dúbrava	10	Prešovský kraj, Slovensko	22.323,48.862,22.392,48.901	10	4
 r2370220	Duszniki	10	Woj Wielkopolskie, Polska	16.298,52.374,16.601,52.519	10	7
 r2375782	Dunaújvárosi járás	4	Fejér megye, Magyarország	18.661,46.787,18.967,47.24	10	0
 r2376206	Dunakeszi járás	4	Pest megye, Magyarország	19.099,47.564,19.243,47.719	10	0
 r237678	DuPont	9	Washington, United States	-122.687,47.081,-122.621,47.136	12	8
 r237872	Duvall	9	Washington, United States	-121.997,47.72,-121.944,47.751	12	7
-r2384707	Ďurkov	10	Košický kraj, Slovensko	21.414,48.697,21.473,48.728	10	0
-r2384715	Ďurďošík	10	Košický kraj, Slovensko	21.388,48.727,21.421,48.751	9	0
-r2386584	Dúbravka	10	Košický kraj, Slovensko	21.855,48.609,21.902,48.649	10	0
+r2384707	Ďurkov	10	Košický kraj, Slovensko	21.414,48.697,21.473,48.728	10	6
+r2384715	Ďurďošík	10	Košický kraj, Slovensko	21.388,48.727,21.421,48.751	9	5
+r2386584	Dúbravka	10	Košický kraj, Slovensko	21.855,48.609,21.902,48.649	10	5
 r2387198	Dukes County	4	Massachusetts, United States	-70.951,41.251,-70.446,41.521	13	8
 r238752	Dunbar	9	West Virginia, United States	-81.759,38.356,-81.707,38.395	11	7
 r2387524	Duxbury	9	Massachusetts, United States	-70.781,41.987,-70.528,42.097	15	8
@@ -1398,9 +1398,9 @@ r2746685	Duilhac-sous-Peyrepertuse	10	Occitanie, France	2.515,42.843,2.61,42.898
 r2751563	Dushanzi District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.729,44.125,85.112,44.39	11	9
 r2753019	Duolun County	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	115.919,41.775,116.912,42.613	12	10
 r2761934	Dunhua City	8	吉林省, 中国	127.463,42.705,129.212,44.205	13	11
-r2774382	Du'an Yao Autonomous County	8	广西壮族自治区, 中国	107.761,23.794,108.507,24.581	11	0
-r2777415	Dushan	8	贵州省, 中国	107.3,25.211,107.834,26.018	11	0
-r2777416	Duyun	8	贵州省, 中国	107.13,25.854,107.774,26.423	12	0
+r2774382	Du'an Yao Autonomous County	8	广西壮族自治区, 中国	107.761,23.794,108.507,24.581	11	10
+r2777415	Dushan	8	贵州省, 中国	107.3,25.211,107.834,26.018	11	10
+r2777416	Duyun	8	贵州省, 中国	107.13,25.854,107.774,26.423	12	11
 r2778747	Dußlingen	10	Baden-Württemberg, Deutschland	9.01,48.434,9.08,48.486	12	7
 r2792632	Dürnau	10	Baden-Württemberg, Deutschland	9.621,48.623,9.648,48.659	11	6
 r2801318	Dürnau	10	Baden-Württemberg, Deutschland	9.532,48.043,9.579,48.077	10	5
@@ -1448,12 +1448,12 @@ r3166934	Dunaiv	10	Тернопільська область, Україна	25.
 r3166936	Duplyska	10	Тернопільська область, Україна	25.746,48.707,25.792,48.73	8	4
 r3166937	Dukhiv	10	Тернопільська область, Україна	25.686,49.995,25.742,50.019	8	4
 r3167676	Duniv	10	Тернопільська область, Україна	25.884,48.636,25.912,48.654	8	5
-r3190441	Duchang County	8	江西省, 中国	116.027,29.055,116.642,29.638	11	0
+r3190441	Duchang County	8	江西省, 中国	116.027,29.055,116.642,29.638	11	10
 r3205796	Duanzhou District	8	广东省, 中国	112.394,23.04,112.543,23.175	11	0
 r3217453	Dubie	10	Woj Małopolskie, Polska	19.679,50.144,19.71,50.172	9	0
 r3219961	Duodao District	8	湖北省, 中国	112.036,30.753,112.345,31.065	10	0
 r3225605	Dubovoye	10	Липецкая область, Россия	40.03,53.108,40.109,53.142	8	0
-r3231906	Duji District	8	安徽省, 中国	116.796,33.94,117.047,34.25	10	0
+r3231906	Duji District	8	安徽省, 中国	116.796,33.94,117.047,34.25	10	10
 r3245362	Durazno	8	Durazno, Uruguay	-56.556,-33.423,-56.492,-33.334	13	9
 r3281964	Dusti District	4	Вилояти Хатлон, Тоҷикистон	68.291,37.098,68.606,37.898	10	9
 r3301493	Dun'an Village	6	臺北市, 臺灣	121.549,25.033,121.553,25.038	3	0
@@ -1530,7 +1530,7 @@ r3693000	Dugdug	6	Azuay, Ecuador	-78.752,-2.762,-78.699,-2.681	5	0
 r3698635	Dudduye	6	Yobe, Nigeria	10.952,11.746,11.088,11.976	0	0
 r3698636	Dumbari	6	Yobe, Nigeria	10.66,12.384,10.949,12.655	0	0
 r3698637	Dumsai	6	Yobe, Nigeria	10.445,12.834,10.608,12.952	0	0
-r3703242	Dutse	9	Jigawa, Nigeria	9.139,11.557,9.481,12.057	12	0
+r3703242	Dutse	9	Jigawa, Nigeria	9.139,11.557,9.481,12.057	12	8
 r3703330	Dubantu	6	Jigawa, Nigeria	10.021,12.43,10.043,12.45	0	0
 r3703331	Dumadumi Toka	6	Jigawa, Nigeria	9.826,12.027,9.94,12.152	0	0
 r3703332	Dunari	6	Jigawa, Nigeria	9.846,12.581,9.971,12.648	0	0
@@ -1924,9 +1924,9 @@ r6229251	Duchowo	10	Woj Dolnoslaskie, Polska	17.297,51.51,17.333,51.528	8	0
 r6229252	Dunkowa	10	Woj Dolnoslaskie, Polska	17.148,51.524,17.188,51.55	8	0
 r6239257	Dulkaninna	6	South Australia, Australia	138.312,-29.263,139.063,-28.941	8	0
 r6245586	Duvaniste	10	Централна Србија, Србија	19.497,44.729,19.545,44.752	9	5
-r62456	Duisburg	8	Nordrhein-Westfalen, Deutschland	6.626,51.333,6.83,51.56	17	0
+r62456	Duisburg	8	Nordrhein-Westfalen, Deutschland	6.626,51.333,6.83,51.56	17	11
 r6251938	Dubréka	9	Kindia, Guinée	-13.566,9.674,-13.417,9.915	10	0
-r62539	Düsseldorf	8	Nordrhein-Westfalen, Deutschland	6.689,51.124,6.94,51.352	18	0
+r62539	Düsseldorf	8	Nordrhein-Westfalen, Deutschland	6.689,51.124,6.94,51.352	18	11
 r6268489	Dubbo Regional Council	4	New South Wales, Australia	148.36,-33.063,149.303,-31.886	10	0
 r6304143	Dudyńce	10	Woj Podkarpackie, Polska	22.057,49.51,22.091,49.541	9	0
 r6304967	Dusmanic	10	Централна Србија, Србија	21.539,44.569,21.573,44.596	8	4
@@ -2034,7 +2034,7 @@ r7065623	Dunhuang Road District	6	甘肃省, 中国	103.736,36.068,103.771,36.08
 r7073756	Duchny Młode	10	Woj Podlaskie, Polska	22.002,53.01,22.02,53.023	7	0
 r7078390	Dubeczno	10	Woj Lubelskie, Polska	23.412,51.409,23.486,51.497	9	5
 r7147339	Dub	10	Woj Lubelskie, Polska	23.541,50.643,23.602,50.689	9	0
-r7153735	Duvergé	9	Independencia, República Dominicana	-71.709,18.202,-71.463,18.491	10	0
+r7153735	Duvergé	9	Independencia, República Dominicana	-71.709,18.202,-71.463,18.491	10	8
 r7164331	Durant	10	Mississippi, United States	-89.871,33.064,-89.834,33.097	11	6
 r7187099	Dudulajce	10	Централна Србија, Србија	21.691,43.333,21.747,43.384	8	4
 r7199584	Dubrava	11	Централна Србија, Србија	21.628,43.047,21.657,43.067	8	2
@@ -2416,10 +2416,10 @@ r9965480	Dusun II	6	Lampung, Indonesia	105.766,-5.271,105.785,-5.252	0	0
 r9965481	Dusun III	6	Lampung, Indonesia	105.78,-5.267,105.799,-5.248	0	0
 r9965486	Dusun IV	6	Lampung, Indonesia	105.784,-5.252,105.802,-5.235	0	0
 r9983709	Duancun	9	河南省, 中国	111.727,34.888,111.979,35.033	7	0
-r8332101	Durham	8	England, United Kingdom	-1.606,54.736,-1.554,54.793	4	9
-r9441152	Duffield	11	Alberta, Canada	-114.354,53.524,-114.34,53.53	0	3
-r14507627	Dufferin	4	Manitoba, Canada	-98.415,49.443,-97.73,49.621	9	0
-r10923501	Dunn	6	Wisconsin, United States	-91.975,44.684,-91.832,44.815	8	0
-r3640911	Dupont	6	Wisconsin, United States	-88.982,44.59,-88.859,44.68	8	0
 r8364250	Dunbar	10	Wisconsin, United States	-88.241,45.541,-88.057,45.72	10	0
 r8389566	Duchess	4	Alberta, Canada	-111.92,50.725,-111.897,50.74	10	0
+r11307935	Dunn	6	Wisconsin, United States	-89.369,42.931,-89.247,43.02	9	7
+r14507627	Dufferin	4	Manitoba, Canada	-98.415,49.443,-97.73,49.621	9	0
+r3640911	Dupont	6	Wisconsin, United States	-88.982,44.59,-88.859,44.68	8	0
+r8332101	Durham	8	England, United Kingdom	-1.606,54.736,-1.554,54.793	4	9
+r9441152	Duffield	11	Alberta, Canada	-114.354,53.524,-114.34,53.53	0	3

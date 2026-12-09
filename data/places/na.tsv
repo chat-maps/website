@@ -995,7 +995,7 @@ r10505985	Nart Sum	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ �
 r10507711	Naubahini	6	लुम्बिनी प्रदेश, नेपाल	82.814,28.148,83.004,28.362	0	0
 r10516303	Narphu	6	गण्डकी प्रदेश, नेपाल	84.022,28.568,84.445,28.901	0	0
 r10516304	Nashong	6	गण्डकी प्रदेश, नेपाल	84.241,28.445,84.572,28.772	0	0
-r10520475	Năvodari	9	Constanța, România	28.541,44.268,28.695,44.393	12	0
+r10520475	Năvodari	9	Constanța, România	28.541,44.268,28.695,44.393	12	9
 r10523497	Nahe-Glan	6	Rheinland-Pfalz, Deutschland	7.514,49.636,7.764,49.909	10	0
 r10529087	Naukunda	6	बागमती प्रदेश, नेपाल	85.226,27.965,85.397,28.073	0	0
 r10541651	Nădrag	4	Timiș, România	22.087,45.585,22.33,45.701	0	0
@@ -1012,7 +1012,7 @@ r1059420	Nalchik Municipality	4	Кабардино-Балкария, Росси�
 r10594688	Naji	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	123.401,48.094,123.498,48.192	7	0
 r10603740	National Park	11	Tasmania, Australia	146.684,-42.754,146.757,-42.661	8	0
 r10612735	Nanshan Subdistrict	6	四川省, 中国	104.725,31.441,104.769,31.461	6	0
-r10613840	Nanga Pinoh	8	Kalimantan Barat, Indonesia	111.608,-0.516,111.982,-0.142	11	0
+r10613840	Nanga Pinoh	8	Kalimantan Barat, Indonesia	111.608,-0.516,111.982,-0.142	11	9
 r10617484	Nanga Taman	5	Kalimantan Barat, Indonesia	110.553,-0.509,111.095,-0.142	9	0
 r10617485	Nanga Mahap	5	Kalimantan Barat, Indonesia	110.562,-0.709,111.015,-0.337	8	0
 r10617530	Nanga Tayap	5	Kalimantan Barat, Indonesia	110.258,-1.727,110.921,-1.255	8	0
@@ -1085,7 +1085,7 @@ r11092099	Nastashyne	10	Івано-Франківська область, Укр
 r11094057	Najafabad	10	استان فارس, ایران	52.725,31.064,52.732,31.073	7	4
 r11094385	Naberezhne	10	Івано-Франківська область, Україна	24.848,49.24,24.874,49.258	8	3
 r11098382	Nancheng Subdistrict	6	四川省, 中国	105.439,28.879,105.456,28.894	7	0
-r111042	Natschbach-Loipersbach	10	Niederösterreich, Österreich	16.077,47.68,16.146,47.722	10	0
+r111042	Natschbach-Loipersbach	10	Niederösterreich, Österreich	16.077,47.68,16.146,47.722	10	6
 r11118049	Nanhu	10	江苏省, 中国	120.832,31.118,120.867,31.132	0	0
 r11125201	Nart	10	Woj Mazowieckie, Polska	21.732,52.266,21.759,52.28	7	0
 r111443	Nashville	9	Arkansas, United States	-93.882,33.903,-93.825,33.98	12	7
@@ -1369,7 +1369,7 @@ r1292781	Nantouillet	10	Île-de-France, France	2.68,48.987,2.729,49.012	11	4
 r129331	Nantoux	10	Bourgogne-Franche-Comté, France	4.736,47.019,4.779,47.05	10	4
 r12936218	Narvydžiai	10	Klaipėdos apskritis, Lietuva	21.533,56.273,21.62,56.317	7	5
 r12940569	Naomé	10	Wallonie, België / Belgique / Belgien	5.041,49.897,5.12,49.951	9	0
-r12969115	Nagpur City	8	Maharashtra, India	78.995,21.053,79.179,21.231	16	0
+r12969115	Nagpur City	8	Maharashtra, India	78.995,21.053,79.179,21.231	16	12
 r12978597	Nausėdai	10	Klaipėdos apskritis, Lietuva	21.798,56.227,21.832,56.239	7	4
 r12980719	Nasimshahr	9	استان تهران, ایران	51.142,35.542,51.189,35.582	13	10
 r1298100	Nanteuil-sur-Marne	10	Île-de-France, France	3.21,48.972,3.231,48.989	10	5
@@ -1821,7 +1821,7 @@ r16770782	Napaskiak	10	Alaska, United States	-161.796,60.689,-161.737,60.719	10	
 r16792039	Nancha	9	黑龙江省, 中国	129.123,46.985,129.448,47.216	0	0
 r16803284	Nausis	11	Hessen, Deutschland	9.488,50.96,9.539,50.981	7	0
 r1685070	Naz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.687,46.65,6.701,46.668	0	4
-r1685345	Naters	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.884,46.303,8.069,46.469	12	0
+r1685345	Naters	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.884,46.303,8.069,46.469	12	7
 r168647	Navailles-Angos	10	Nouvelle-Aquitaine, France	-0.371,43.385,-0.313,43.445	10	6
 r16869124	Naundorf	10	Brandenburg, Deutschland	13.393,51.717,13.468,51.775	8	0
 r16871088	Nanzhao	9	云南省, 中国	100.228,25.14,100.424,25.291	8	0
@@ -1882,7 +1882,7 @@ r17731550	Nanyang	9	浙江省, 中国	120.381,30.234,120.457,30.3	8	0
 r1774225	Nar Beldesi	10	Nevşehir, Türkiye	34.625,38.636,34.733,38.693	9	0
 r177504	Nags Head	9	North Carolina, United States	-75.67,35.846,-75.563,35.995	13	6
 r17770564	Nai Mueang Subdistrict	6	จังหวัดนครราชสีมา, ประเทศไทย	102.026,14.938,102.138,15.004	0	0
-r17770565	Nakhon Ratchasima City Municipality	8	จังหวัดนครราชสีมา, ประเทศไทย	102.026,14.938,102.138,15.004	15	0
+r17770565	Nakhon Ratchasima City Municipality	8	จังหวัดนครราชสีมา, ประเทศไทย	102.026,14.938,102.138,15.004	15	10
 r17770576	Nai Mueang Subdistrict	6	จังหวัดสุรินทร์, ประเทศไทย	103.472,14.872,103.511,14.911	0	0
 r17770581	Nai Mueang Subdistrict	6	จังหวัดอุบลราชธานี, ประเทศไทย	104.825,15.208,104.893,15.277	0	0
 r17779162	Nasriyet Rizq	10	محافظة البقاع, لبنان	36.042,33.841,36.105,33.873	0	0
@@ -1915,7 +1915,7 @@ r17955487	Namhkam Township	4	ရှမ်းပြည်နယ်, မြန်�
 r17970010	Nahirne	10	Луганська область, Україна	39.444,48.181,39.477,48.187	7	4
 r17970374	Naholno-Tarasivka	9	Луганська область, Україна	39.463,47.981,39.516,48.008	9	6
 r17994744	Nanpu	9	福建省, 中国	118.867,25.16,119.006,25.222	9	0
-r1800166	Nachrodt-Wiblingwerde	10	Nordrhein-Westfalen, Deutschland	7.577,51.276,7.667,51.352	12	0
+r1800166	Nachrodt-Wiblingwerde	10	Nordrhein-Westfalen, Deutschland	7.577,51.276,7.667,51.352	12	7
 r18003941	Namoura	10	محافظة كسروان جبيل, لبنان	35.647,34.045,35.693,34.061	0	0
 r180049	Nabringhen	10	Hauts-de-France, France	1.843,50.731,1.879,50.755	10	4
 r18021749	Nabi Shit	6	محافظة بعلبك الهرمل, لبنان	36.069,33.858,36.138,33.922	13	0
@@ -1925,9 +1925,9 @@ r18057762	Nay	10	استان خراسان رضوی, ایران	58.71,35.27,58.717
 r18081788	Nanshan	9	广东省, 中国	112.78,23.37,112.91,23.576	8	0
 r18110217	Namoly	6	Matsiatra Ambony, Madagasikara / Madagascar	46.836,-22.206,47.046,-22.05	6	0
 r18125050	Nanda	6	Matsiatra Ambony, Madagasikara / Madagascar	47.25,-21.347,47.305,-21.32	0	0
-r1813256	Nazilli	9	Aydın, Türkiye	28.197,37.739,28.53,38.129	13	0
+r1813256	Nazilli	9	Aydın, Türkiye	28.197,37.739,28.53,38.129	13	10
 r181464	Napoleon	9	North Dakota, United States	-99.78,46.493,-99.758,46.516	11	5
-r18156190	Nakhon Si Thammarat City Municipality	8	จังหวัดนครศรีธรรมราช, ประเทศไทย	99.917,8.378,99.982,8.459	14	0
+r18156190	Nakhon Si Thammarat City Municipality	8	จังหวัดนครศรีธรรมราช, ประเทศไทย	99.917,8.378,99.982,8.459	14	10
 r18174540	Nahleh	6	محافظة بعلبك الهرمل, لبنان	36.202,34.013,36.479,34.105	9	0
 r18176230	Nasandratrony	10	Matsiatra Ambony, Madagasikara / Madagascar	46.962,-21.394,47.071,-21.315	0	0
 r181857	Navarre	9	Ohio, United States	-81.531,40.707,-81.496,40.74	11	6
@@ -1949,7 +1949,7 @@ r18320782	Nanfeng	9	海南省, 中国	109.465,19.3,109.658,19.506	7	0
 r18320785	Nada	9	海南省, 中国	109.465,19.461,109.638,19.663	10	0
 r1832204	Navajo County	4	Arizona, United States	-110.751,33.567,-109.827,37.004	14	10
 r1832627	Napetvrebi	10	მცხეთა-მთიანეთი, საქართველო	44.648,41.721,44.678,41.736	9	4
-r1832937	Narman	9	Erzurum, Türkiye	41.623,40.135,42.167,40.469	12	0
+r1832937	Narman	9	Erzurum, Türkiye	41.623,40.135,42.167,40.469	12	8
 r1837710	Navarro County	4	Texas, United States	-96.896,31.796,-96.051,32.329	12	9
 r1838155	Natchitoches Parish	4	Louisiana, United States	-93.442,31.347,-92.719,32.149	13	9
 r18381859	Nansan-ri	10	제주특별자치도, 대한민국	126.814,33.39,126.884,33.426	0	0
@@ -2037,7 +2037,7 @@ r18781180	Nagarawangi	10	Jawa Barat, Indonesia	108.213,-7.339,108.224,-7.331	8	0
 r1879617	Namps-Maisnil	6	Hauts-de-France, France	2.071,49.785,2.171,49.827	10	6
 r188006	Nazareth	9	Pennsylvania, United States	-75.331,40.73,-75.298,40.752	13	7
 r18861712	Nagnajów	6	Woj Podkarpackie, Polska	21.601,50.512,21.668,50.552	0	4
-r188650	Nanty-Glo	10	Pennsylvania, United States	-78.848,40.458,-78.82,40.486	11	0
+r188650	Nanty-Glo	10	Pennsylvania, United States	-78.848,40.458,-78.82,40.486	11	6
 r188922	Narberth	9	Pennsylvania, United States	-75.273,40.001,-75.252,40.013	13	7
 r1889250	Naramowice	6	Woj Wielkopolskie, Polska	16.927,52.429,16.976,52.463	11	0
 r189046	Nanticoke	9	Pennsylvania, United States	-76.025,41.184,-75.976,41.221	12	8
@@ -2065,12 +2065,12 @@ r19060415	Naranjal	6	Antioquia, Colombia	-75.836,6.76,-75.814,6.779	0	0
 r19072258	Năpadova	10	Florești, Moldova	28.575,47.975,28.627,48.035	9	0
 r1908787	Nakhon Nayok Province	3	ประเทศไทย	100.914,13.961,101.505,14.513	13	0
 r1908788	Nakhon Pathom Province	3	ประเทศไทย	99.817,13.649,100.338,14.179	14	0
-r1908789	Nakhon Phanom Province	9	ประเทศไทย	103.982,16.787,104.807,18.024	14	0
+r1908789	Nakhon Phanom Province	9	ประเทศไทย	103.982,16.787,104.807,18.024	14	8
 r1908790	Nakhon Ratchasima Province	3	ประเทศไทย	101.181,14.12,103.013,15.808	15	0
 r1908791	Nakhon Sawan Province	3	ประเทศไทย	99.086,15.066,100.848,16.191	14	0
 r1908792	Nakhon Si Thammarat Province	3	ประเทศไทย	99.234,7.838,100.737,9.326	14	0
 r1908793	Nan Province	3	ประเทศไทย	100.336,18.013,101.357,19.634	14	0
-r1908794	Narathiwat Province	9	ประเทศไทย	101.371,5.733,102.093,6.635	14	0
+r1908794	Narathiwat Province	9	ประเทศไทย	101.371,5.733,102.093,6.635	14	9
 r1909160	Navas del Madroño	10	Extremadura, España	-6.699,39.574,-6.565,39.71	11	6
 r19113753	Nakhleh	10	محافظة الشمال, لبنان	35.811,34.351,35.846,34.387	0	0
 r19120081	Naranjal	11	Antioquia, Colombia	-75.092,7.586,-75.028,7.626	0	0
@@ -2238,8 +2238,8 @@ r19972837	Nanquan	9	山西省, 中国	113.128,39.308,113.327,39.44	7	0
 r19972926	Nanhezhong Town	9	山西省, 中国	113.128,39.387,113.35,39.526	7	0
 r19980549	Nargun Union	6	রংপুর বিভাগ, বাংলাদেশ	88.433,25.95,88.505,26.049	6	0
 r19984161	Nanwang	9	山西省, 中国	112.893,38.338,113.138,38.479	7	0
-r19984698	Nakhon Pathom City Municipality	8	จังหวัดนครปฐม, ประเทศไทย	100.028,13.801,100.101,13.833	13	0
-r19985406	Nakhon Sawan City Municipality	8	จังหวัดนครสวรรค์, ประเทศไทย	100.085,15.668,100.16,15.73	13	0
+r19984698	Nakhon Pathom City Municipality	8	จังหวัดนครปฐม, ประเทศไทย	100.028,13.801,100.101,13.833	13	9
+r19985406	Nakhon Sawan City Municipality	8	จังหวัดนครสวรรค์, ประเทศไทย	100.085,15.668,100.16,15.73	13	9
 r20018058	Nanyanzhu Town	9	山西省, 中国	112.879,37.828,113.115,37.942	7	0
 r20034957	Nansunzhuang	9	河北省, 中国	117.882,39.474,118.047,39.573	7	0
 r20038399	Namo Gajah	6	Sumatera Utara, Indonesia	98.598,3.508,98.61,3.53	7	0
@@ -2367,7 +2367,7 @@ r21534567	Nantianhu	9	重庆市, 中国	107.788,29.55,107.984,29.798	7	0
 r2155864	Narcastet	10	Nouvelle-Aquitaine, France	-0.333,43.224,-0.308,43.259	10	5
 r215946	Nagykovácsi	10	Pest megye, Magyarország	18.835,47.538,18.936,47.596	12	7
 r21599976	Nazarlo	10	ქვემო ქართლი, საქართველო	45.081,41.377,45.166,41.453	9	7
-r2166364	Námestovo	9	Žilinský kraj, Slovensko	19.319,49.382,19.557,49.538	13	0
+r2166364	Námestovo	9	Žilinský kraj, Slovensko	19.319,49.382,19.557,49.538	13	7
 r21664442	Nanhe Town	9	甘肃省, 中国	104.063,34.035,104.312,34.202	7	7
 r21676410	Nanyang Town	9	甘肃省, 中国	104.556,33.889,104.665,34.076	7	7
 r2167755	Nanxin	9	四川省, 中国	103.607,31.418,103.919,31.689	7	0
@@ -2377,26 +2377,26 @@ r21710241	Nabalawag	9	Bangsamoro, Philippines	124.456,7.029,124.592,7.118	10	8
 r2174566	Nagornoye	11	Московская область, Россия	37.587,55.898,37.645,55.924	9	0
 r2181494	Naestved Municipality	4	Region Sjælland, Danmark	11.435,55.115,12.048,55.409	12	0
 r2185769	Nafplio	4	Πελοποννήσου, Ελλάς	22.772,37.429,23.143,37.725	10	0
-r2186309	Nadlice	10	Trenčiansky kraj, Slovensko	18.216,48.609,18.271,48.642	9	0
+r2186309	Nadlice	10	Trenčiansky kraj, Slovensko	18.216,48.609,18.271,48.642	9	5
 r21913204	Nabunturan	9	Davao Region, Philippines	125.901,7.444,126.098,7.662	12	9
 r2193148	Naves	10	Auvergne-Rhône-Alpes, France	3.086,46.162,3.144,46.192	10	4
 r21932881	Nankuanping	9	陕西省, 中国	109.711,33.228,109.956,33.388	7	0
-r2203979	Naháč	10	Trnavský kraj, Slovensko	17.47,48.518,17.557,48.59	10	0
-r2206761	Ňárad	10	Trnavský kraj, Slovensko	17.593,47.811,17.665,47.861	10	0
+r2203979	Naháč	10	Trnavský kraj, Slovensko	17.47,48.518,17.557,48.59	10	5
+r2206761	Ňárad	10	Trnavský kraj, Slovensko	17.593,47.811,17.665,47.861	10	5
 r2213768	Natividade	9	Rio de Janeiro, Brasil	-42.085,-21.156,-41.801,-20.929	11	8
 r2215468	Nachterstedt	9	Sachsen-Anhalt, Deutschland	11.316,51.795,11.389,51.823	11	6
-r2218533	Nána	10	Nitriansky kraj, Slovensko	18.636,47.799,18.725,47.844	10	0
+r2218533	Nána	10	Nitriansky kraj, Slovensko	18.636,47.799,18.725,47.844	10	6
 r2221210	Nanaimo	8	British Columbia, Canada	-124.065,49.097,-123.801,49.252	15	9
 r2221422	Nakusp	9	British Columbia, Canada	-117.833,50.229,-117.681,50.3	12	6
 r2221998	Nanhua District	9	臺南市, 臺灣	120.431,23.002,120.656,23.24	11	7
 r2223534	Nanxi District	9	臺南市, 臺灣	120.457,23.115,120.58,23.239	12	7
 r2249524	Naousa	4	Κεντρικής Μακεδονίας, Ελλάς	21.882,40.502,22.312,40.734	11	0
 r2271572	Natenstedt	10	Niedersachsen, Deutschland	8.492,52.778,8.571,52.819	7	5
-r2274975	Nandraž	10	Banskobystrický kraj, Slovensko	20.156,48.595,20.211,48.64	9	0
+r2274975	Nandraž	10	Banskobystrický kraj, Slovensko	20.156,48.595,20.211,48.64	9	4
 r2295582	National City	8	California, United States	-117.135,32.603,-117.049,32.693	13	9
 r2312606	Nador	10	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.327,36.544,2.415,36.625	10	7
 r2320684	Närpes	9	Österbotten, Suomi / Finland	20.466,62.204,21.791,62.768	13	7
-r2321962	Ňagov	10	Prešovský kraj, Slovensko	21.919,49.236,21.98,49.277	9	0
+r2321962	Ňagov	10	Prešovský kraj, Slovensko	21.919,49.236,21.98,49.277	9	5
 r2337287	Naninne	10	Wallonie, België / Belgique / Belgien	4.905,50.394,4.946,50.435	10	0
 r2341614	Nadodrze	6	Woj Dolnoslaskie, Polska	17.018,51.114,17.046,51.127	11	8
 r2345776	Navarro	9	Buenos Aires, Argentina	-59.29,-35.02,-59.249,-34.984	12	8
@@ -2413,13 +2413,13 @@ r2377098	Nagykanizsai járás	4	Zala megye, Magyarország	16.826,46.291,17.227,4
 r237745	Naches	9	Washington, United States	-120.711,46.714,-120.668,46.74	11	6
 r2379566	Nakhchivan	8	Azərbaycan	45.272,39.121,45.438,39.314	16	0
 r238077	Napavine	10	Washington, United States	-122.923,46.568,-122.881,46.61	11	6
-r2382090	Nálepkovo	10	Košický kraj, Slovensko	20.53,48.781,20.675,48.859	11	0
-r2386586	Nacina Ves	10	Košický kraj, Slovensko	21.792,48.8,21.883,48.837	10	0
+r2382090	Nálepkovo	10	Košický kraj, Slovensko	20.53,48.781,20.675,48.859	11	6
+r2386586	Nacina Ves	10	Košický kraj, Slovensko	21.792,48.8,21.883,48.837	10	6
 r2387087	Nantucket	4	Massachusetts, United States	-70.309,41.239,-69.96,41.392	9	8
 r2388041	Natolin	10	Woj Mazowieckie, Polska	20.603,52.129,20.627,52.147	9	0
 r2403974	Naumburg (Saale)	9	Sachsen-Anhalt, Deutschland	11.648,51.073,11.873,51.202	15	9
 r2407367	Nauendorf	10	Sachsen-Anhalt, Deutschland	11.853,51.582,11.921,51.627	10	6
-r2409175	Namyangju-si	8	경기도, 대한민국	127.08,37.505,127.382,37.78	14	0
+r2409175	Namyangju-si	8	경기도, 대한민국	127.08,37.505,127.382,37.78	14	11
 r242456	Não-Me-Toque	9	Rio Grande do Sul, Brasil	-52.946,-28.556,-52.684,-28.366	13	8
 r2425005	Narre Warren North	6	Victoria, Australia	145.275,-38.006,145.361,-37.962	10	0
 r2425006	Narre Warren East	6	Victoria, Australia	145.319,-37.975,145.388,-37.95	8	0
@@ -2478,10 +2478,10 @@ r2699297	Nantou City	9	南投縣, 臺灣	120.627,23.879,120.735,23.965	13	10
 r2699309	Nanpu Village	6	南投縣, 臺灣	120.709,23.969,120.743,23.987	0	0
 r2706782	Nasielsk	9	Woj Mazowieckie, Polska	20.604,52.499,20.93,52.647	10	8
 r2706907	Nazária	9	Piauí, Brasil	-43.003,-5.562,-42.752,-5.317	10	8
-r2722419	Napo County	8	广西壮族自治区, 中国	105.526,22.917,106.106,23.535	11	0
+r2722419	Napo County	8	广西壮族自治区, 中国	105.526,22.917,106.106,23.535	11	9
 r2724926	Nawada	6	Delhi, India	77.021,28.616,77.056,28.636	0	0
-r2727336	Nanhua County	8	云南省, 中国	100.719,24.726,101.368,25.37	11	0
-r2727739	Nanjian Yi Autonomous County	8	云南省, 中国	100.092,24.665,100.675,25.169	11	0
+r2727336	Nanhua County	8	云南省, 中国	100.719,24.726,101.368,25.37	11	9
+r2727739	Nanjian Yi Autonomous County	8	云南省, 中国	100.092,24.665,100.675,25.169	11	8
 r2734502	Nang County	5	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.418,28.668,93.599,29.489	10	0
 r2743972	Nagarzê County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.065,28.143,91.366,29.311	11	9
 r2744619	Namling County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.783,29.317,89.897,30.315	10	9
@@ -2492,15 +2492,15 @@ r2759370	Nabirat	10	Nouvelle-Aquitaine, France	1.259,44.741,1.323,44.793	11	5
 r275971	Nagele	10	Flevoland, Nederland	5.628,52.608,5.775,52.678	12	6
 r2766190	Nanfen District	8	辽宁省, 中国	123.641,40.948,123.992,41.242	10	0
 r2769899	Nanpiao District	8	辽宁省, 中国	120.449,40.857,121.033,41.218	9	0
-r2774386	Nandan County	8	广西壮族自治区, 中国	107.004,24.696,107.91,25.613	11	0
-r2775778	Nanning	8	广西壮族自治区, 中国	107.325,22.207,109.618,24.035	16	0
+r2774386	Nandan County	8	广西壮族自治区, 中国	107.004,24.696,107.91,25.613	11	9
+r2775778	Nanning	8	广西壮族自治区, 中国	107.325,22.207,109.618,24.035	16	13
 r2778392	Nausnitz	10	Thüringen, Deutschland	11.716,50.937,11.746,50.949	9	3
-r2780069	Nayong	8	贵州省, 中国	104.936,26.512,105.623,27.1	10	0
+r2780069	Nayong	8	贵州省, 中国	104.936,26.512,105.623,27.1	10	10
 r2783470	Nanming	8	贵州省, 中国	106.656,26.45,106.916,26.632	11	0
-r2787655	Nanjiang	8	四川省, 中国	106.441,31.868,107.122,32.74	11	0
-r2787931	Nanbu County	8	四川省, 中国	105.438,31.071,106.381,31.617	11	0
-r2787937	Nanchong	8	四川省, 中国	105.438,30.461,106.961,31.852	13	0
-r2789341	Naxi District	8	四川省, 中国	105.163,28.449,105.623,28.844	10	0
+r2787655	Nanjiang	8	四川省, 中国	106.441,31.868,107.122,32.74	11	10
+r2787931	Nanbu County	8	四川省, 中国	105.438,31.071,106.381,31.617	11	11
+r2787937	Nanchong	8	四川省, 中国	105.438,30.461,106.961,31.852	13	13
+r2789341	Naxi District	8	四川省, 中国	105.163,28.449,105.623,28.844	10	11
 r2791225	Nanxi District	8	四川省, 中国	104.733,28.698,105.092,29.065	11	0
 r2791906	Nattheim	10	Baden-Württemberg, Deutschland	10.201,48.68,10.336,48.756	11	7
 r279387	Naveil	10	Centre-Val de Loire, France	0.984,47.767,1.061,47.809	10	6
@@ -2561,7 +2561,7 @@ r301473	Natuba	10	Paraíba, Brasil	-35.658,-7.662,-35.493,-7.433	11	7
 r3017709	Nazarovka	10	Рязанская область, Россия	41.281,54.298,41.311,54.31	7	0
 r302809	Nazaré do Piauí	9	Piauí, Brasil	-42.944,-7.38,-42.566,-6.774	10	7
 r303587	Nazaré da Mata	9	Pernambuco, Brasil	-35.304,-7.808,-35.149,-7.676	12	8
-r3060562	Nanle County	8	河南省, 中国	115.004,35.976,115.483,36.213	10	0
+r3060562	Nanle County	8	河南省, 中国	115.004,35.976,115.483,36.213	10	9
 r3082673	Nanmen Village	6	臺北市, 臺灣	121.507,25.031,121.514,25.037	2	0
 r3083895	Nara Cercle	4	Nara, Mali	-8.987,14.134,-6.309,15.5	10	0
 r3084673	Naga City	8	Bicol Region, Philippines	123.175,13.602,123.376,13.674	15	10
@@ -2585,7 +2585,7 @@ r315346	Natalândia	10	Minas Gerais, Brasil	-46.589,-16.708,-46.374,-16.372	10	7
 r3155516	Nanduan Village	6	高雄市, 臺灣	120.284,22.617,120.288,22.622	0	0
 r3155975	Naringal	6	Victoria, Australia	142.681,-38.43,142.765,-38.359	0	0
 r3156047	Nangang Village	6	高雄市, 臺灣	120.305,22.634,120.309,22.637	0	0
-r3156149	Nanyue District	8	湖南省, 中国	112.563,27.191,112.777,27.338	10	0
+r3156149	Nanyue District	8	湖南省, 中国	112.563,27.191,112.777,27.338	10	9
 r3167260	Naberezhne	10	Тернопільська область, Україна	25.21,48.846,25.232,48.862	10	4
 r3167261	Nahoriany	10	Тернопільська область, Україна	25.597,48.791,25.651,48.808	9	5
 r3167262	Nahirianka	10	Тернопільська область, Україна	25.68,48.91,25.76,48.943	10	6
@@ -2596,8 +2596,8 @@ r3167266	Naluzhzhia	10	Тернопільська область, Україна
 r3167267	Napadivka	10	Тернопільська область, Україна	26.009,49.87,26.066,49.895	9	6
 r3167269	Nastasiv	10	Тернопільська область, Україна	25.486,49.408,25.529,49.446	10	6
 r3168254	Nazarivka	10	Кіровоградська область, Україна	32.003,48.407,32.031,48.423	8	4
-r3169865	Nanchang	8	江西省, 中国	115.434,28.161,116.561,29.137	15	0
-r3170091	Nanchang County	8	江西省, 中国	115.806,28.273,116.319,28.965	11	0
+r3169865	Nanchang	8	江西省, 中国	115.434,28.161,116.561,29.137	15	13
+r3170091	Nanchang County	8	江西省, 中国	115.806,28.273,116.319,28.965	11	10
 r3171866	Natimuk	10	Victoria, Australia	141.851,-36.798,142.025,-36.654	11	5
 r317315	Nabatieh District	4	محافظة النبطية, لبنان	35.295,33.296,35.551,33.512	12	0
 r3174726	Nanshan Village	6	高雄市, 臺灣	120.279,22.584,120.294,22.601	0	0
@@ -2605,31 +2605,31 @@ r3175108	Narrawong	10	Victoria, Australia	141.661,-38.268,141.746,-38.209	9	4
 r3176482	Nareen	6	Victoria, Australia	141.432,-37.47,141.664,-37.298	0	0
 r3178907	Nangan	9	連江縣, 臺灣	119.909,26.081,119.974,26.175	13	7
 r3180937	Nankang District	8	江西省, 中国	114.486,25.466,114.879,26.241	11	0
-r3182601	Nancheng County	8	江西省, 中国	116.396,27.285,116.959,27.786	13	0
-r3182602	Nanfeng County	8	江西省, 中国	116.148,26.858,116.748,27.355	11	0
+r3182601	Nancheng County	8	江西省, 中国	116.396,27.285,116.959,27.786	13	10
+r3182602	Nanfeng County	8	江西省, 中国	116.148,26.858,116.748,27.355	11	10
 r318309	Nabatieh Governorate	3	لبنان	35.295,33.055,35.838,33.512	14	0
 r3187561	Navilly	10	Bourgogne-Franche-Comté, France	5.117,46.904,5.175,46.945	10	5
 r318807	Nashua	8	New Hampshire, United States	-71.561,42.7,-71.432,42.806	15	9
 r3189929	Nazeing	11	England, United Kingdom	-0.014,51.714,0.079,51.754	11	7
 r3200122	Natolin	10	Woj Mazowieckie, Polska	21.202,51.402,21.234,51.41	8	0
-r3202589	Nan County	8	湖南省, 中国	112.181,29.047,112.743,29.527	11	0
-r3203986	Nanxiong City	8	广东省, 中国	113.925,24.95,114.745,25.422	12	0
-r3206301	Nanping City	8	福建省, 中国	116.998,26.247,119.271,28.321	14	0
-r3206843	Nanzhao County	8	河南省, 中国	111.908,33.198,112.852,33.723	11	0
-r3206852	Nanyang	8	河南省, 中国	110.976,32.271,113.809,33.802	14	0
+r3202589	Nan County	8	湖南省, 中国	112.181,29.047,112.743,29.527	11	10
+r3203986	Nanxiong City	8	广东省, 中国	113.925,24.95,114.745,25.422	12	9
+r3206301	Nanping City	8	福建省, 中国	116.998,26.247,119.271,28.321	14	12
+r3206843	Nanzhao County	8	河南省, 中国	111.908,33.198,112.852,33.723	11	10
+r3206852	Nanyang	8	河南省, 中国	110.976,32.271,113.809,33.802	14	12
 r3207708	Nanhe Village	6	高雄市, 臺灣	120.331,22.593,120.336,22.597	0	0
 r3207709	Nancheng Village	6	高雄市, 臺灣	120.333,22.583,120.353,22.596	0	0
 r3208270	Nanxing Village	6	高雄市, 臺灣	120.359,22.621,120.362,22.624	0	0
-r3216585	Nanzhang County	8	湖北省, 中国	111.402,31.231,112.152,32.017	11	0
+r3216585	Nanzhang County	8	湖北省, 中国	111.402,31.231,112.152,32.017	11	10
 r3217762	Nawojowa Góra	10	Woj Małopolskie, Polska	19.643,50.101,19.691,50.132	10	0
 r3217917	Nadaillac	10	Nouvelle-Aquitaine, France	1.358,44.998,1.448,45.066	10	5
-r3225833	Nan'an City	8	福建省, 中国	118.13,24.538,118.591,25.313	13	0
+r3225833	Nan'an City	8	福建省, 中国	118.13,24.538,118.591,25.313	13	10
 r3227056	Nanyi	9	江西省, 中国	115.294,29.389,115.442,29.568	7	0
 r3227090	Nanyang	9	江西省, 中国	115.47,29.67,115.592,29.757	0	0
 r3227707	Nara	8	奈良県, 日本	135.713,34.558,136.071,34.758	16	11
 r3228098	Nailhac	10	Nouvelle-Aquitaine, France	1.128,45.193,1.185,45.257	11	4
-r3231585	Nanqiao District	8	安徽省, 中国	117.832,32.088,118.504,32.61	10	0
-r3242116	Nanjing County	8	福建省, 中国	117.01,24.437,117.606,24.995	12	0
+r3231585	Nanqiao District	8	安徽省, 中国	117.832,32.088,118.504,32.61	10	10
+r3242116	Nanjing County	8	福建省, 中国	117.01,24.437,117.606,24.995	12	9
 r3243690	Naussannes	10	Nouvelle-Aquitaine, France	0.687,44.726,0.749,44.768	10	4
 r3246446	Natuvu	10	Northern, Viti	179.152,-16.746,179.154,-16.744	0	0
 r3257607	Nawowo	11	Eastern, Viti	178.808,-17.626,178.81,-17.624	0	0
@@ -2637,11 +2637,11 @@ r3257762	Naigani Village	10	Central, Viti	178.67,-17.585,178.672,-17.583	0	0
 r3258067	Nanteuil-sur-Aisne	10	Grand Est, France	4.274,49.484,4.321,49.519	10	4
 r3258284	Nadarzyce	10	Woj Wielkopolskie, Polska	17.604,52.29,17.637,52.308	8	0
 r3258729	Nagornaya	10	Красноярский край, Россия	95.424,55.667,95.442,55.68	5	4
-r3262031	Nanling County	8	安徽省, 中国	117.962,30.641,118.508,31.179	11	0
-r3283309	Nan'ao County	8	广东省, 中国	116.898,22.965,117.532,23.525	12	0
+r3262031	Nanling County	8	安徽省, 中国	117.962,30.641,118.508,31.179	11	10
+r3283309	Nan'ao County	8	广东省, 中国	116.898,22.965,117.532,23.525	12	9
 r3286897	Nankai District	8	天津市, 中国	117.104,39.059,117.189,39.151	11	11
 r3287345	Nansha District	8	广东省, 中国	113.291,22.561,113.747,22.912	13	11
-r3290703	Nangong City	8	河北省, 中国	115.149,37.09,115.759,37.447	11	0
+r3290703	Nangong City	8	河北省, 中国	115.149,37.09,115.759,37.447	11	10
 r3295830	Narama	10	Woj Małopolskie, Polska	19.914,50.173,19.945,50.195	10	0
 r3323488	Nagel-Séez-Mesnil	10	Normandie, France	0.911,48.907,0.973,48.943	10	5
 r3333100	Nanzhuang	9	苗栗縣, 臺灣	120.948,24.492,121.083,24.647	12	8
@@ -3097,7 +3097,7 @@ r4147360	Narragansett	9	Rhode Island, United States	-71.522,41.354,-71.418,41.50
 r4150268	Nassenerfurth	10	Hessen, Deutschland	9.239,51.013,9.287,51.04	8	0
 r4174040	Natori	8	宮城県, 日本	140.784,38.045,141.263,38.219	13	9
 r4176658	Namie	9	福島県, 日本	140.684,37.419,141.295,37.615	14	0
-r4183338	Naré	10	Santa Fe, Argentina	-60.592,-31.069,-60.319,-30.88	8	0
+r4183338	Naré	10	Santa Fe, Argentina	-60.592,-31.069,-60.319,-30.88	8	5
 r41861	Nazzano	10	Lazio, Italia	12.561,42.198,12.622,42.248	12	6
 r41864	Navelli	10	Abruzzo, Italia	13.691,42.194,13.8,42.278	12	5
 r418692	Nanteuil-la-Forêt	10	Grand Est, France	3.888,49.103,3.957,49.158	10	4
@@ -3108,7 +3108,7 @@ r4202193	NanChang	6	江西省, 中国	115.943,28.589,116.319,28.81	9	0
 r4202209	Nanchang Economic and Technological Development Zone	6	江西省, 中国	115.748,28.698,116.014,28.943	9	0
 r4205144	Nanjian Village	6	臺中市, 臺灣	120.539,24.253,120.563,24.263	0	0
 r4208576	Naro-Fominsk	9	Московская область, Россия	36.675,55.359,36.778,55.424	14	9
-r4208621	Ñanducita	10	Santa Fe, Argentina	-61.229,-30.471,-61.042,-30.263	8	0
+r4208621	Ñanducita	10	Santa Fe, Argentina	-61.229,-30.471,-61.042,-30.263	8	4
 r4216468	Nakajima	10	福島県, 日本	140.336,37.117,140.405,37.179	11	7
 r4217147	Nasushiobara	8	栃木県, 日本	139.733,36.837,140.141,37.155	14	10
 r4217166	Nasu County	6	栃木県, 日本	139.931,36.673,140.292,37.149	0	0
@@ -3157,7 +3157,7 @@ r441474	Načeradec	10	Středočeský kraj, Česko	14.859,49.543,14.993,49.631	10
 r442152	Náměšť nad Oslavou	9	Kraj Vysočina, Česko	16.123,49.173,16.22,49.242	12	7
 r442168	Nárameč	10	Kraj Vysočina, Česko	15.946,49.249,15.996,49.288	9	5
 r442192	Naloučany	5	Kraj Vysočina, Česko	16.112,49.224,16.162,49.255	9	4
-r4430899	Nantong	8	江苏省, 中国	120.197,31.686,121.958,32.715	15	0
+r4430899	Nantong	8	江苏省, 中国	120.197,31.686,121.958,32.715	15	13
 r444540	Nauheim	10	Hessen, Deutschland	8.422,49.929,8.528,49.977	12	0
 r4453661	Nałęczów	10	Woj Świętokrzyskie, Polska	20.37,51.235,20.384,51.247	9	4
 r4453959	Nagaoka	8	新潟県, 日本	138.529,37.176,139.124,37.727	15	10
@@ -3168,7 +3168,7 @@ r4484783	Nahualá	4	Sololá, Guatemala	-91.507,14.595,-91.215,14.874	11	9
 r4490274	Nassau	10	Baden-Württemberg, Deutschland	9.861,49.511,9.928,49.556	8	0
 r450082	Nastätten	9	Rheinland-Pfalz, Deutschland	7.707,50.101,7.951,50.273	10	7
 r4516243	Nakauonuma County	6	新潟県, 日本	138.566,36.845,138.717,37.065	11	0
-r4523341	Nangchen County	8	青海省, 中国	95.36,31.602,97.117,32.761	12	0
+r4523341	Nangchen County	8	青海省, 中国	95.36,31.602,97.117,32.761	12	9
 r4523830	Naunheim	10	Hessen, Deutschland	8.505,50.573,8.548,50.625	9	7
 r4525387	Navashino	9	Нижегородская область, Россия	42.155,55.5,42.226,55.566	12	8
 r453721	Naumburg	9	Hessen, Deutschland	9.116,51.17,9.244,51.287	12	7
@@ -3249,10 +3249,10 @@ r5387527	Nagodów	10	Woj Łódzkie, Polska	19.362,52.183,19.384,52.202	7	0
 r5399255	Nazaré Municipality	4	Leiria, Portugal	-9.115,39.511,-8.971,39.65	16	8
 r5399795	Nashville	10	Pennsylvania, United States	-76.855,39.897,-76.849,39.901	0	0
 r5399825	Naviundu	6	Haut-Katanga, République démocratique du Congo	27.515,-11.743,27.601,-11.645	0	0
-r540068	Nassau	9	Rheinland-Pfalz, Deutschland	7.771,50.287,7.837,50.348	14	0
+r540068	Nassau	9	Rheinland-Pfalz, Deutschland	7.771,50.287,7.837,50.348	14	7
 r5427462	Nadrzecze	10	Woj Lubelskie, Polska	22.678,50.585,22.716,50.611	8	4
 r543128	Naunheim	10	Rheinland-Pfalz, Deutschland	7.273,50.24,7.343,50.268	10	5
-r5453650	Nampo	8	조선민주주의인민공화국	124.77,38.501,125.636,39.042	14	0
+r5453650	Nampo	8	조선민주주의인민공화국	124.77,38.501,125.636,39.042	14	11
 r5457706	Nachsholim	10	מחוז חיפה, ישראל	34.917,32.611,34.926,32.618	12	0
 r5460063	Nauryzbay District	4	Алматы, Қазақстан	76.77,43.121,76.905,43.238	11	0
 r54737	Narbonne	9	Occitanie, France	2.882,43.061,3.185,43.238	16	9
@@ -3273,7 +3273,7 @@ r5606076	Nacozari de García	4	Sonora, México	-109.795,30.223,-109.12,30.737	9	
 r5606077	Nadadores	4	Coahuila, México	-101.998,26.973,-101.521,27.49	9	0
 r5606078	Nahuatzen	4	Michoacán, México	-101.994,19.549,-101.789,19.751	10	0
 r5606079	Namiquipa	4	Chihuahua, México	-107.637,28.753,-106.482,29.573	10	0
-r5606080	Naucalpan de Juárez	8	Estado de México, México	-99.414,19.412,-99.207,19.537	14	0
+r5606080	Naucalpan de Juárez	8	Estado de México, México	-99.414,19.412,-99.207,19.537	14	11
 r5606081	Nava Municipality	4	Coahuila, México	-100.839,28.333,-100.397,28.651	10	9
 r5606082	Navojoa Municipality	4	Sonora, México	-109.826,26.624,-109.064,27.431	11	10
 r5606083	Navolato	4	Sinaloa, México	-108.08,24.436,-107.453,25.033	10	0
@@ -3295,7 +3295,7 @@ r5668298	Nanqu Subdistrict	6	广东省, 中国	113.292,22.407,113.38,22.506	10	0
 r5668299	Nantou	9	广东省, 中国	113.262,22.683,113.322,22.742	10	0
 r5673955	Nanhe County	8	河北省, 中国	114.585,36.907,114.902,37.105	10	0
 r5674028	Naditychi	10	Львівська область, Україна	23.965,49.463,23.975,49.476	8	5
-r5679062	Nanpi County	8	河北省, 中国	116.542,37.832,117.04,38.184	11	0
+r5679062	Nanpi County	8	河北省, 中国	116.542,37.832,117.04,38.184	11	9
 r5694691	Nadzów	10	Woj Małopolskie, Polska	20.301,50.248,20.34,50.278	8	0
 r5713325	Navió e Vitorino dos Piães	6	Viana do Castelo, Portugal	-8.649,41.659,-8.589,41.702	8	6
 r5714999	Nanwai Subdistrict	6	江西省, 中国	114.91,25.843,114.937,25.866	7	0
@@ -3386,7 +3386,7 @@ r6034667	Narrabarba	11	New South Wales, Australia	149.682,-37.267,149.863,-37.17
 r6036505	Nadgee	6	New South Wales, Australia	149.708,-37.505,149.978,-37.231	0	0
 r6037733	Nanchital de Lázaro Cárdenas del Río Municipality	4	Veracruz, México	-94.424,18.033,-94.345,18.098	11	0
 r6037734	Naolinco	4	Veracruz, México	-96.917,19.563,-96.75,19.715	10	0
-r6037735	Naranjal	10	Veracruz, México	-96.98,18.771,-96.924,18.825	10	0
+r6037735	Naranjal	10	Veracruz, México	-96.98,18.771,-96.924,18.825	10	7
 r6037736	Naupan	4	Puebla, México	-98.155,20.17,-98.05,20.306	10	0
 r6037737	Nautla	4	Veracruz, México	-96.913,20.002,-96.681,20.244	9	0
 r6037738	Nauzontla	4	Puebla, México	-97.617,19.925,-97.564,19.999	9	0
@@ -3588,7 +3588,7 @@ r7147749	Natchez	9	Mississippi, United States	-91.429,31.5,-91.343,31.589	15	8
 r7174631	Naassen	9	ولاية بن عروس, تونس	10.224,36.683,10.251,36.711	0	0
 r7211385	Nakrivanj	10	Централна Србија, Србија	21.921,42.79,21.978,42.9	8	5
 r7212295	Naświty	6	Woj Warmińsko-Mazurskie, Polska	19.782,53.869,19.842,53.902	7	0
-r7216569	Nazareno	10	Salta, Argentina	-65.341,-22.597,-64.734,-22.352	10	0
+r7216569	Nazareno	10	Salta, Argentina	-65.341,-22.597,-64.734,-22.352	10	5
 r7218527	Navasiolki	11	Мінская вобласць, Беларусь	28.668,54.107,28.695,54.134	5	4
 r722220	Nagahama	8	滋賀県, 日本	136.092,35.339,136.363,35.704	14	10
 r7224646	Nasuskovica	10	Централна Србија, Србија	22.538,42.943,22.59,42.977	8	3
@@ -3676,7 +3676,7 @@ r7506187	Navasady	11	Віцебская вобласць, Беларусь	29.12
 r7506434	Navasiellie	10	Віцебская вобласць, Беларусь	27.473,55.383,27.49,55.395	6	5
 r7506969	Naviki	11	Віцебская вобласць, Беларусь	29.493,55.144,29.511,55.151	5	0
 r7507362	Navasiolki	11	Гродзенская вобласць, Беларусь	23.99,53.353,23.997,53.359	7	0
-r7508587	Nadur	10	Malta	14.277,36.034,14.318,36.066	12	0
+r7508587	Nadur	10	Malta	14.277,36.034,14.318,36.066	12	7
 r7509052	Naviki	11	Гродзенская вобласць, Беларусь	24.318,53.25,24.324,53.253	6	0
 r7509102	Navasady	11	Гродзенская вобласць, Беларусь	24.214,53.322,24.234,53.34	6	0
 r7509105	Navasiolki	11	Гродзенская вобласць, Беларусь	24.229,53.306,24.245,53.311	5	0
@@ -3686,7 +3686,7 @@ r7509593	Naviki	11	Гродзенская вобласць, Беларусь	24.
 r7509598	Navasady	11	Гродзенская вобласць, Беларусь	24.936,54.094,24.94,54.099	6	0
 r7509600	Narkuny	11	Гродзенская вобласць, Беларусь	24.74,53.916,24.747,53.919	5	0
 r7509621	Navasady	11	Гродзенская вобласць, Беларусь	25.378,54.163,25.385,54.166	6	0
-r7510595	Naxxar	9	Malta	14.419,35.905,14.464,35.955	12	0
+r7510595	Naxxar	9	Malta	14.419,35.905,14.464,35.955	12	8
 r7511477	Navasiolki	11	Гродзенская вобласць, Беларусь	23.639,53.853,23.647,53.858	7	0
 r7511586	Navasady	11	Гродзенская вобласць, Беларусь	23.67,53.795,23.682,53.798	6	0
 r7511735	Navasiolki	10	Гродзенская вобласць, Беларусь	23.849,53.521,23.869,53.527	6	5
@@ -3796,8 +3796,8 @@ r7604232	Nangang	9	安徽省, 中国	116.911,31.203,117.044,31.44	7	0
 r76093	Nassiet	10	Nouvelle-Aquitaine, France	-0.715,43.582,-0.658,43.616	10	5
 r7617796	Nanjiang Subdistrict	6	广西壮族自治区, 中国	110.095,22.536,110.254,22.632	7	0
 r7621296	Nasutów	10	Woj Lubelskie, Polska	22.5,51.335,22.571,51.383	10	0
-r7621810	Namwon-si	8	전북특별자치도, 대한민국	127.184,35.303,127.673,35.559	13	0
-r7624183	Naju-si	8	전남광주통합특별시, 대한민국	126.513,34.868,126.899,35.115	13	0
+r7621810	Namwon-si	8	전북특별자치도, 대한민국	127.184,35.303,127.673,35.559	13	9
+r7624183	Naju-si	8	전남광주통합특별시, 대한민국	126.513,34.868,126.899,35.115	13	10
 r7629090	Nakawa	6	Central Region, Uganda	32.586,0.282,32.668,0.406	9	0
 r7631037	Natalin	10	Woj Lubelskie, Polska	22.466,51.284,22.501,51.309	9	0
 r7671015	Nancun Subdistrict	6	山西省, 中国	111.748,37.228,111.792,37.266	0	0
@@ -3843,7 +3843,7 @@ r8127814	Nam-gu	4	울산광역시, 대한민국	129.237,35.441,129.397,35.557	11
 r8138895	Namchondorim-dong	6	인천광역시, 대한민국	126.696,37.409,126.741,37.448	8	0
 r8152075	Naujieji Gižai	10	Marijampolės apskritis, Lietuva	23.232,54.593,23.25,54.613	5	1
 r8165146	Naisiai	10	Šiaulių apskritis, Lietuva	23.495,56.007,23.536,56.033	9	5
-r8181947	Nangang	9	安徽省, 中国	117.056,31.852,117.135,31.924	7	0
+r8181947	Nangang	9	安徽省, 中国	117.056,31.852,117.135,31.924	7	8
 r8185130	Naujienėlė	10	Marijampolės apskritis, Lietuva	23.238,54.611,23.25,54.619	5	1
 r8185811	Naujienėlė	10	Marijampolės apskritis, Lietuva	23.182,54.367,23.219,54.389	6	3
 r8189840	Naudžiai	10	Marijampolės apskritis, Lietuva	23.209,54.649,23.229,54.664	6	2
@@ -4149,11 +4149,11 @@ r9975345	Nanguan Subdistrict	6	河南省, 中国	112.455,34.668,112.494,34.681	7
 r9977851	Nanchanglu Subdistrict	6	河南省, 中国	112.375,34.644,112.401,34.659	7	0
 r9980096	Nanshi Village	6	屏東縣, 臺灣	120.625,22.308,120.786,22.368	0	0
 r9983710	Nancun	9	河南省, 中国	111.8,34.981,111.981,35.084	6	0
-r8400458	Nakamun Park	4	Alberta, Canada	-114.225,53.878,-114.2,53.885	8	0
-r12019770	Naples	6	Wisconsin, United States	-91.65,44.509,-91.529,44.597	8	0
 r4204106	Nanton	9	Alberta, Canada	-113.797,50.339,-113.756,50.357	12	0
 r6624701	Navarino	11	Wisconsin, United States	-88.606,44.59,-88.484,44.678	9	5
 r8360696	Nashville	10	Wisconsin, United States	-89.047,45.378,-88.799,45.552	9	6
-r9187173	Namakagon	6	Wisconsin, United States	-91.176,46.155,-90.924,46.243	8	0
 r9668496	Nasewaupee	6	Wisconsin, United States	-87.52,44.762,-87.392,44.937	9	0
+r12019770	Naples	6	Wisconsin, United States	-91.65,44.509,-91.529,44.597	8	0
+r9187173	Namakagon	6	Wisconsin, United States	-91.176,46.155,-90.924,46.243	8	0
+r8400458	Nakamun Park	4	Alberta, Canada	-114.225,53.878,-114.2,53.885	8	0
 r9042844	Nagog Woods	6	Massachusetts, United States	-71.432,42.515,-71.421,42.523	0	0

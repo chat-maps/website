@@ -92,8 +92,8 @@ r13064595	Mbeuleukhé	9	Région de Louga, Sénégal	-15.367,15.628,-15.325,15.66
 r13251398	Mbazzarah Al Khadra	6	أبو ظبي, الإمارات العربية المتحدة	55.719,24.054,55.76,24.14	0	0
 r14285983	Mbovote	6	Nord-Kivu, République démocratique du Congo	29.316,0.073,29.332,0.082	0	0
 r14591036	Mbunya	6	Ituri, République démocratique du Congo	30.202,1.501,30.275,1.588	9	0
-r14698374	Mbale City	10	Eastern Region, Uganda	34.108,1.031,34.255,1.175	12	0
-r14723588	Mbarara City	8	Western Region, Uganda	30.526,-0.766,30.82,-0.48	13	0
+r14698374	Mbale City	8	Eastern Region, Uganda	34.108,1.031,34.255,1.175	12	9
+r14723588	Mbarara City	8	Western Region, Uganda	30.526,-0.766,30.82,-0.48	13	10
 r15954860	Mbita	4	Homa Bay, Kenya	33.941,-0.648,34.439,-0.346	0	0
 r1600771	Mbeya Region	3	Tanzania	32.894,-9.719,34.969,-6.867	12	0
 r1600806	Mbozi	4	Songwe, Tanzania	32.502,-9.353,33.267,-8.594	10	0
@@ -130,7 +130,7 @@ r2750698	Mbéré	4	Adamaoua, Cameroun	13.286,6,15.234,7.224	10	0
 r2750792	Mbam-et-Inoubou	4	Centre, Cameroun	10.378,4.212,11.416,5.236	11	0
 r2750793	Mbam-et-Kim	4	Centre, Cameroun	11.063,4.347,13.072,6.263	10	0
 r3127988	Mburucuyá Department	4	Corrientes, Argentina	-58.439,-28.206,-57.923,-27.812	9	0
-r3154031	Mburucuyá	10	Corrientes, Argentina	-58.439,-28.206,-57.923,-27.812	11	0
+r3154031	Mburucuyá	10	Corrientes, Argentina	-58.439,-28.206,-57.923,-27.812	11	7
 r3498063	Mbarara	4	Western Region, Uganda	30.438,-0.63,30.779,-0.206	10	0
 r3498160	Mbale	4	Eastern Region, Uganda	34.081,0.829,34.338,1.124	10	0
 r3715376	Mbo	4	Akwa Ibom, Nigeria	8.15,4.565,8.351,4.734	10	0

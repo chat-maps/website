@@ -401,7 +401,7 @@ r127171	Genilac	10	Auvergne-Rhône-Alpes, France	4.548,45.517,4.602,45.561	11	7
 r12726352	Geležiniai	10	Marijampolės apskritis, Lietuva	23.421,54.595,23.453,54.604	5	0
 r12730554	Gedžiūnėliai	10	Utenos apskritis, Lietuva	26.314,55.442,26.335,55.454	7	0
 r1273547	Geluveld	10	Vlaanderen, België / Belgique / Belgien	2.959,50.819,3.022,50.849	10	6
-r1273958	Gemlik	9	Bursa, Türkiye	28.985,40.312,29.395,40.58	13	0
+r1273958	Gemlik	9	Bursa, Türkiye	28.985,40.312,29.395,40.58	13	9
 r1274078	Geluwe	10	Vlaanderen, België / Belgique / Belgien	3.025,50.8,3.107,50.854	11	7
 r1274173	Geruge	10	Bourgogne-Franche-Comté, France	5.519,46.606,5.541,46.642	9	4
 r127468	Georgetown	10	Indiana, United States	-85.995,38.275,-85.936,38.308	11	6
@@ -428,7 +428,7 @@ r12999668	Getsovo	10	Разград, България	26.423,43.504,26.513,43.58
 r130012	Geneseo	10	Kansas, United States	-98.164,38.511,-98.146,38.522	11	4
 r130112	Gem	11	Kansas, United States	-100.907,39.423,-100.888,39.431	10	3
 r130157	Geuda Springs	10	Kansas, United States	-97.158,37.103,-97.144,37.117	10	0
-r13015710	Geita Town	8	Geita, Tanzania	32.019,-3.04,32.584,-2.735	11	0
+r13015710	Geita Town	8	Geita, Tanzania	32.019,-3.04,32.584,-2.735	11	11
 r13023759	Gentan	10	Jawa Tengah, Indonesia	110.827,-7.801,110.85,-7.767	0	0
 r13038417	Gerdašiai	10	Alytaus apskritis, Lietuva	23.839,53.943,23.908,53.971	8	3
 r130631	Georgetown	8	Kentucky, United States	-84.606,38.177,-84.504,38.278	13	9
@@ -446,9 +446,9 @@ r13290130	Gedebage	5	Jawa Barat, Indonesia	107.679,-6.97,107.717,-6.936	10	0
 r13290183	Gegerkalong	6	Jawa Barat, Indonesia	107.576,-6.88,107.598,-6.859	9	0
 r13290226	Gempolsari	6	Jawa Barat, Indonesia	107.545,-6.938,107.561,-6.926	9	0
 r13295659	Geshi	9	山东省, 中国	116.843,35.727,117.021,35.865	7	0
-r1332265	Gernrode	9	Sachsen-Anhalt, Deutschland	11.054,51.664,11.164,51.746	12	0
+r1332265	Gernrode	9	Sachsen-Anhalt, Deutschland	11.054,51.664,11.164,51.746	12	7
 r1334096	Gerswalde	10	Brandenburg, Deutschland	13.566,53.001,13.913,53.231	11	6
-r1335056	Gemerek	9	Sivas, Türkiye	35.839,39.054,36.417,39.524	12	0
+r1335056	Gemerek	9	Sivas, Türkiye	35.839,39.054,36.417,39.524	12	8
 r13371859	Gengcheng	9	安徽省, 中国	118.091,30.168,118.19,30.272	7	0
 r13388236	Geylegkha Kuenzangling	6	དབང་འདུས་ཕོ་བྲང་རྫོང་ཁག་, འབྲུག་ཡུལ།	89.978,27.518,89.999,27.533	0	0
 r1339786	Germéfontaine	10	Bourgogne-Franche-Comté, France	6.453,47.208,6.52,47.243	10	4
@@ -580,7 +580,7 @@ r149669	Germond-Rouvre	6	Nouvelle-Aquitaine, France	-0.445,46.422,-0.39,46.489	1
 r149900	Gévezé	10	Bretagne, France	-1.836,48.168,-1.748,48.247	11	7
 r14996356	Gerovasa	6	Limassol, Κύπρος - Kıbrıs	32.719,34.803,32.751,34.825	0	0
 r14996357	Gerasa	6	Limassol, Κύπρος - Kıbrıs	32.978,34.782,33.022,34.827	9	0
-r15022746	Geri	9	Nicosia, Κύπρος - Kıbrıs	33.388,35.075,33.463,35.134	10	0
+r15022746	Geri	9	Nicosia, Κύπρος - Kıbrıs	33.388,35.075,33.463,35.134	10	7
 r15022770	Gerakies	6	Nicosia, Κύπρος - Kıbrıs	32.76,34.976,32.816,35.053	9	3
 r150580	Gennes-sur-Seiche	10	Bretagne, France	-1.164,47.967,-1.091,48.034	10	5
 r15062827	Getazat	10	Արարատի մարզ, Հայաստան	44.552,40.028,44.715,40.097	9	6
@@ -626,7 +626,7 @@ r161435	Gémil	10	Occitanie, France	1.58,43.729,1.613,43.748	10	5
 r16145445	Gerber	10	California, United States	-122.161,40.052,-122.139,40.068	10	0
 r161536	Germigney	10	Bourgogne-Franche-Comté, France	5.488,47.354,5.575,47.389	9	4
 r16166461	Geomuldae-ri	10	경기도, 대한민국	126.59,37.663,126.609,37.674	0	0
-r161781	Genhe City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.179,50.408,122.881,52.515	13	0
+r161781	Genhe City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.179,50.408,122.881,52.515	13	9
 r16182553	Geghakert	10	Արմավիրի մարզ, Հայաստան	44.226,40.153,44.261,40.204	10	6
 r16183704	Geghadir	10	Կոտայքի մարզ, Հայաստան	44.623,40.135,44.711,40.171	10	5
 r16190079	Getamej	10	Կոտայքի մարզ, Հայաստան	44.567,40.263,44.602,40.29	10	5
@@ -679,7 +679,7 @@ r16685123	Geniai	11	Panevėžio apskritis, Lietuva	25.006,56.274,25.019,56.279	4
 r16685124	Geniai	10	Vilniaus apskritis, Lietuva	24.833,54.807,24.845,54.812	4	1
 r16685127	Geniai	10	Alytaus apskritis, Lietuva	24.006,54.138,24.039,54.162	7	2
 r16685130	Geniai	10	Alytaus apskritis, Lietuva	23.931,54.445,23.97,54.484	7	4
-r1668902	Gediz	9	Kütahya, Türkiye	29.181,38.79,29.77,39.183	8	0
+r1668902	Gediz	9	Kütahya, Türkiye	29.181,38.79,29.77,39.183	8	9
 r16690949	Genghe	9	广东省, 中国	112.385,22.645,112.65,22.924	8	0
 r16693536	Geniai	10	Tauragės apskritis, Lietuva	21.992,55.169,22.037,55.185	5	3
 r16693537	Geniai	10	Tauragės apskritis, Lietuva	22.16,55.339,22.232,55.359	6	2
@@ -689,20 +689,20 @@ r16782166	Gerner	11	Ростовская область, Россия	40.156,49.
 r167992	Geldern	9	Nordrhein-Westfalen, Deutschland	6.201,51.467,6.421,51.577	14	9
 r16803395	Gesonso division	6	Kisii, Kenya	34.69,-0.705,34.759,-0.641	0	0
 r16806851	Gezinci	10	Osječko-baranjska županija, Hrvatska	17.921,45.757,17.928,45.763	8	2
-r1682127	Geroldswil	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.402,47.41,8.423,47.43	11	0
-r1682451	Gerzensee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.521,46.829,7.562,46.867	11	0
+r1682127	Geroldswil	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.402,47.41,8.423,47.43	11	7
+r1682451	Gerzensee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.521,46.829,7.562,46.867	11	6
 r16825268	Gerblingerode	10	Niedersachsen, Deutschland	10.244,51.484,10.278,51.5	9	6
-r1682838	Geuensee	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.088,47.19,8.143,47.216	10	0
-r1683075	Gersau	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.465,46.976,8.562,47.028	13	0
-r1683507	Gempen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.641,47.465,7.682,47.497	11	0
-r1683508	Gerlafingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.559,47.162,7.587,47.178	11	0
-r1683649	Gelterkinden	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.837,47.434,7.883,47.479	12	0
+r1682838	Geuensee	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.088,47.19,8.143,47.216	10	6
+r1683075	Gersau	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.465,46.976,8.562,47.028	13	6
+r1683507	Gempen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.641,47.465,7.682,47.497	11	5
+r1683508	Gerlafingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.559,47.162,7.587,47.178	11	7
+r1683649	Gelterkinden	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.837,47.434,7.883,47.479	12	7
 r168371	Gehren	10	Thüringen, Deutschland	10.927,50.616,11.056,50.68	11	0
-r1684315	Gebenstorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.224,47.466,8.27,47.506	11	0
-r1684316	Geltwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.307,47.24,8.351,47.259	10	0
-r1684982	Genolier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.198,46.421,6.242,46.447	13	0
-r1685487	Genthod	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.141,46.252,6.184,46.275	11	0
-r1685488	Geneva	8	Genève, Schweiz / Suisse / Svizzera / Svizra	6.11,46.178,6.176,46.232	18	0
+r1684315	Gebenstorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.224,47.466,8.27,47.506	11	7
+r1684316	Geltwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.307,47.24,8.351,47.259	10	4
+r1684982	Genolier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.198,46.421,6.242,46.447	13	6
+r1685487	Genthod	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.141,46.252,6.184,46.275	11	6
+r1685488	Geneva	8	Genève, Schweiz / Suisse / Svizzera / Svizra	6.11,46.178,6.176,46.232	18	10
 r16868312	Gensungen	10	Hessen, Deutschland	9.415,51.11,9.474,51.157	9	0
 r16874290	Gewissenruh	10	Hessen, Deutschland	9.494,51.624,9.547,51.633	8	0
 r16901270	General Luna	9	Calabarzon, Philippines	122.111,13.616,122.301,13.749	11	8
@@ -746,7 +746,7 @@ r17734665	Gerterode	10	Hessen, Deutschland	9.662,50.921,9.727,50.959	7	0
 r17757991	Gedong	10	Jawa Tengah, Indonesia	109.878,-7.7,109.893,-7.69	0	0
 r17758016	Gesikan	10	Jawa Tengah, Indonesia	109.871,-7.7,109.881,-7.691	0	0
 r17759791	German	10	София-град, България	23.405,42.573,23.458,42.636	11	6
-r1778678	Gevaş	9	Van, Türkiye	42.662,38.198,43.355,38.552	12	0
+r1778678	Gevaş	9	Van, Türkiye	42.662,38.198,43.355,38.552	12	8
 r17795411	Getchell	6	North Dakota, United States	-98.086,46.979,-97.96,47.067	7	0
 r17819126	Getap	10	Վայոց ձորի մարզ, Հայաստան	45.284,39.733,45.325,39.792	10	6
 r17864974	Gersprenz	10	Hessen, Deutschland	8.868,49.719,8.893,49.744	7	0
@@ -757,8 +757,8 @@ r17951626	Geneva	9	Ohio, United States	-81.003,41.779,-80.903,41.868	9	7
 r17954170	Geneva-on-the-Lake	10	Ohio, United States	-80.984,41.847,-80.917,41.865	12	5
 r1795632	Gerede	9	Bolu, Türkiye	32.09,40.541,32.582,40.883	12	9
 r17989501	Germenchik	10	Дагестан, Россия	46.716,43.526,46.743,43.55	9	6
-r1807479	Gerger	9	Adıyaman, Türkiye	38.768,37.822,39.263,38.208	12	0
-r1812965	Germencik	9	Aydın, Türkiye	27.425,37.786,27.702,38.01	12	0
+r1807479	Gerger	9	Adıyaman, Türkiye	38.768,37.822,39.263,38.208	12	8
+r1812965	Germencik	9	Aydın, Türkiye	27.425,37.786,27.702,38.01	12	9
 r1813385	Gennes-Ivergny	10	Hauts-de-France, France	2.027,50.254,2.096,50.292	10	4
 r1815026	Gélannes	10	Grand Est, France	3.64,48.455,3.703,48.495	10	5
 r1815220	Gelibolu	9	Çanakkale, Türkiye	26.36,40.252,27.049,40.757	15	0
@@ -775,7 +775,7 @@ r1827188	Gelendost	9	Isparta, Türkiye	30.832,37.973,31.187,38.218	11	0
 r182952	Germantown	10	Ohio, United States	-84.394,39.615,-84.336,39.652	11	7
 r1832966	George County	4	Mississippi, United States	-88.885,30.734,-88.412,30.998	12	8
 r183349	Gettysburg	10	Ohio, United States	-84.503,40.108,-84.489,40.123	10	5
-r1836192	Genç	9	Bingöl, Türkiye	40.148,38.477,40.993,38.872	12	0
+r1836192	Genç	9	Bingöl, Türkiye	40.148,38.477,40.993,38.872	12	9
 r18367399	Gerokgak	9	Bali, Indonesia	114.432,-8.318,114.886,-8.092	9	0
 r18381809	Geonip-dong	6	제주특별자치도, 대한민국	126.521,33.503,126.56,33.547	0	0
 r18381903	Geumdeung-ri	10	제주특별자치도, 대한민국	126.175,33.339,126.221,33.378	0	0
@@ -881,8 +881,8 @@ r19877494	Genk	9	Vlaanderen, België / Belgique / Belgien	5.384,50.913,5.595,51.
 r19883393	Geddalahalli	6	Karnataka, India	77.562,13.027,77.58,13.047	0	0
 r19910157	Geylang	4	Central Region, Singapore	103.869,1.305,103.907,1.338	14	0
 r19968863	Gedura Union	6	রংপুর বিভাগ, বাংলাদেশ	88.112,25.926,88.201,26	7	0
-r1997910	Gêrzê County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	81.982,31.482,86.324,35.861	11	0
-r1997911	Gegyai County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	80.474,30.503,83.176,33.515	11	0
+r1997910	Gêrzê County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	81.982,31.482,86.324,35.861	11	7
+r1997911	Gegyai County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	80.474,30.503,83.176,33.515	11	7
 r19981146	Gengzhen Town	9	山西省, 中国	113.456,38.644,113.713,38.945	7	0
 r1998730	Gehée	10	Centre-Val de Loire, France	1.447,47.006,1.543,47.07	10	4
 r20022932	Genly	10	Wallonie, België / Belgique / Belgien	3.892,50.372,3.937,50.402	0	0
@@ -971,19 +971,19 @@ r2262347	Gehrden	10	Sachsen-Anhalt, Deutschland	11.937,51.998,11.994,52.026	9	0
 r2263494	Gelendzhik	9	Краснодарский край, Россия	37.967,44.524,38.137,44.619	16	9
 r2263975	General Higinio Morínigo	9	Caazapá, Paraguay / Paraguái	-56.227,-26.156,-55.982,-25.891	9	7
 r2274096	Gembrie	10	Occitanie, France	0.568,42.983,0.584,42.997	10	3
-r2274747	Gemerské Dechtáre	10	Banskobystrický kraj, Slovensko	19.982,48.21,20.062,48.262	9	0
-r2274762	Gemerský Jablonec	10	Banskobystrický kraj, Slovensko	19.956,48.168,20.013,48.219	10	0
+r2274747	Gemerské Dechtáre	10	Banskobystrický kraj, Slovensko	19.982,48.21,20.062,48.262	9	5
+r2274762	Gemerský Jablonec	10	Banskobystrický kraj, Slovensko	19.956,48.168,20.013,48.219	10	5
 r2274770	Gemerček	5	Banskobystrický kraj, Slovensko	19.954,48.312,20.029,48.343	9	0
-r2274812	Gemerské Michalovce	10	Banskobystrický kraj, Slovensko	20.174,48.408,20.237,48.448	9	0
-r2274976	Gemerská Ves	10	Banskobystrický kraj, Slovensko	20.239,48.46,20.31,48.504	9	0
+r2274812	Gemerské Michalovce	10	Banskobystrický kraj, Slovensko	20.174,48.408,20.237,48.448	9	3
+r2274976	Gemerská Ves	10	Banskobystrický kraj, Slovensko	20.239,48.46,20.31,48.504	9	5
 r2274977	Gemerské Teplice	10	Banskobystrický kraj, Slovensko	20.231,48.585,20.316,48.63	9	0
-r2274981	Gemerský Sad	10	Banskobystrický kraj, Slovensko	20.302,48.567,20.356,48.609	9	0
-r2274997	Gemer	10	Banskobystrický kraj, Slovensko	20.292,48.418,20.393,48.48	11	0
-r2275142	Gerlachov	10	Prešovský kraj, Slovensko	20.19,49.078,20.223,49.117	11	0
-r2277807	Gerlachov	10	Prešovský kraj, Slovensko	21.079,49.317,21.139,49.366	10	0
+r2274981	Gemerský Sad	10	Banskobystrický kraj, Slovensko	20.302,48.567,20.356,48.609	9	4
+r2274997	Gemer	10	Banskobystrický kraj, Slovensko	20.292,48.418,20.393,48.48	11	5
+r2275142	Gerlachov	10	Prešovský kraj, Slovensko	20.19,49.078,20.223,49.117	11	5
+r2277807	Gerlachov	10	Prešovský kraj, Slovensko	21.079,49.317,21.139,49.366	10	6
 r2282889	Gesves	10	Wallonie, België / Belgique / Belgien	4.96,50.373,5.145,50.462	12	0
 r2313628	Gembloux	9	Wallonie, België / Belgique / Belgien	4.625,50.496,4.807,50.611	13	8
-r2320200	Geraltov	10	Prešovský kraj, Slovensko	21.215,49.126,21.296,49.163	9	0
+r2320200	Geraltov	10	Prešovský kraj, Slovensko	21.215,49.126,21.296,49.163	9	4
 r233342	Gellainville	10	Centre-Val de Loire, France	1.513,48.39,1.559,48.438	10	5
 r2337282	Gelbressée	10	Wallonie, België / Belgique / Belgien	4.938,50.501,4.974,50.523	9	0
 r2338537	Gerlebogk	10	Sachsen-Anhalt, Deutschland	11.808,51.683,11.847,51.715	9	0
@@ -996,9 +996,9 @@ r2363376	Geer	10	Wallonie, België / Belgique / Belgien	5.14,50.643,5.227,50.698
 r237820	George	10	Washington, United States	-119.869,47.07,-119.849,47.103	12	5
 r2381074	Gemerská Poloma	10	Košický kraj, Slovensko	20.434,48.683,20.555,48.807	10	0
 r2381105	Gemerská Hôrka	10	Košický kraj, Slovensko	20.331,48.517,20.391,48.575	10	0
-r2381116	Gemerská Panica	10	Košický kraj, Slovensko	20.334,48.456,20.424,48.488	9	0
-r2382078	Gelnica	9	Košický kraj, Slovensko	20.876,48.764,20.993,48.883	12	0
-r2384672	Geča	10	Košický kraj, Slovensko	21.278,48.614,21.34,48.636	10	0
+r2381116	Gemerská Panica	10	Košický kraj, Slovensko	20.334,48.456,20.424,48.488	9	5
+r2382078	Gelnica	9	Košický kraj, Slovensko	20.876,48.764,20.993,48.883	12	7
+r2384672	Geča	10	Košický kraj, Slovensko	21.278,48.614,21.34,48.636	10	6
 r2395069	Gerterode	10	Thüringen, Deutschland	10.443,51.369,10.512,51.396	9	0
 r2395786	Gernrode	10	Thüringen, Deutschland	10.365,51.38,10.445,51.402	10	0
 r2395920	Gerbershausen	10	Thüringen, Deutschland	9.956,51.318,10.011,51.354	10	5
@@ -1029,7 +1029,7 @@ r2539352	Gerbéviller	10	Grand Est, France	6.458,48.457,6.563,48.528	11	6
 r2551297	General Francisco Antonio Vasquez	6	Sucre, Venezuela	-63.15,10.557,-63.12,10.588	0	0
 r2570968	Gerchsheim	10	Baden-Württemberg, Deutschland	9.751,49.681,9.814,49.731	9	6
 r2575604	Genestelle	10	Auvergne-Rhône-Alpes, France	4.36,44.699,4.423,44.782	10	4
-r2587476	Geta	9	Åland, Suomi / Finland	19.691,60.314,19.964,60.44	12	0
+r2587476	Geta	9	Åland, Suomi / Finland	19.691,60.314,19.964,60.44	12	5
 r2594608	Geiersberg	6	Bayern, Deutschland	10.428,49.859,10.449,49.867	7	0
 r2603857	Geiersnest Ost	6	Bayern, Deutschland	9.789,50.215,9.934,50.263	8	0
 r2603963	Geiersnest West	6	Bayern, Deutschland	9.773,50.233,9.806,50.252	7	0
@@ -1039,20 +1039,20 @@ r2660239	Germaine	10	Grand Est, France	3.996,49.092,4.06,49.14	11	5
 r2662643	Gélacourt	10	Grand Est, France	6.716,48.459,6.747,48.493	10	4
 r2673221	Gerville	10	Normandie, France	0.313,49.688,0.343,49.708	11	5
 r2676492	General Leonidas Plaza Gutierrez	6	Morona Santiago, Ecuador	-78.68,-3.074,-78.357,-2.92	0	0
-r2679599	Geeuwenbrug	10	Drenthe, Nederland	6.354,52.865,6.373,52.882	9	0
+r2679599	Geeuwenbrug	10	Drenthe, Nederland	6.354,52.865,6.373,52.882	9	5
 r2696496	Gessel	10	Niedersachsen, Deutschland	8.761,52.908,8.822,52.956	8	6
 r2700834	Geerdijk	10	Overijssel, Nederland	6.549,52.471,6.575,52.488	9	5
 r271197	Gelderswoude	11	Zuid-Holland, Nederland	4.51,52.081,4.537,52.103	9	3
 r2714342	Gerstenberg	10	Thüringen, Deutschland	12.416,51.024,12.454,51.043	10	5
 r2714492	Geersdijk	10	Zeeland, Nederland	3.734,51.554,3.782,51.572	10	5
 r2718174	Gendringen	10	Gelderland, Nederland	6.323,51.853,6.391,51.886	11	7
-r2719406	Gejiu City	8	云南省, 中国	102.859,22.992,103.442,23.62	12	0
+r2719406	Gejiu City	8	云南省, 中国	102.859,22.992,103.442,23.62	12	10
 r2720061	Generałów	6	Woj Warmińsko-Mazurskie, Polska	20.466,53.724,20.496,53.745	0	0
 r272321	Genderen	10	Noord-Brabant, Nederland	5.064,51.719,5.118,51.757	10	6
 r2724843	General Mosconi	6	Salta, Argentina	-63.841,-22.611,-63.792,-22.578	0	0
 r2724849	General Ballivián	10	Salta, Argentina	-63.866,-22.942,-63.853,-22.926	9	6
 r2725247	Gemonde	10	Noord-Brabant, Nederland	5.332,51.6,5.395,51.634	10	6
-r2726018	Gengma Dai and Va Autonomous County	8	云南省, 中国	98.801,23.349,99.902,24.03	11	0
+r2726018	Gengma Dai and Va Autonomous County	8	云南省, 中国	98.801,23.349,99.902,24.03	11	9
 r2728249	Gendt	10	Gelderland, Nederland	5.933,51.854,6.002,51.9	12	7
 r2730152	Geldermalsen	9	Gelderland, Nederland	5.24,51.858,5.34,51.897	12	8
 r2730153	Gellicum	10	Gelderland, Nederland	5.135,51.847,5.174,51.883	10	5
@@ -1074,7 +1074,7 @@ r2880107	Geestgottberg	10	Sachsen-Anhalt, Deutschland	11.693,52.931,11.771,52.98
 r2885197	Gerstungen	9	Thüringen, Deutschland	10.019,50.861,10.339,51.013	13	7
 r2885461	Gémonville	10	Grand Est, France	5.855,48.401,5.909,48.438	10	3
 r2890264	Gerstengrund	11	Thüringen, Deutschland	10.032,50.681,10.069,50.711	10	0
-r2906192	General Ramírez	10	Entre Ríos, Argentina	-60.287,-32.233,-60.142,-32.126	10	0
+r2906192	General Ramírez	10	Entre Ríos, Argentina	-60.287,-32.233,-60.142,-32.126	10	7
 r2910723	Geratal	6	Thüringen, Deutschland	10.744,50.676,10.879,50.823	11	7
 r2919650	Geaglum	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.496,54.18,-7.48,54.194	0	0
 r2921357	General Galarza	10	Entre Ríos, Argentina	-59.461,-32.76,-59.342,-32.638	10	0
@@ -1143,7 +1143,7 @@ r339864	Gema	10	Castilla y León, España	-5.664,41.373,-5.59,41.433	11	4
 r340624	Génave	10	Andalucía, España	-2.82,38.399,-2.686,38.484	11	5
 r340988	General Parcenary of Gipuzkoa and Alava	6	Euskadi, España	-2.369,42.895,-2.233,42.98	10	0
 r341110	Gelsa	10	Aragón, España	-0.478,41.38,-0.282,41.474	11	5
-r3413547	General Manuel J. Campos	10	La Pampa, Argentina	-63.701,-37.53,-63.385,-37.259	9	0
+r3413547	General Manuel J. Campos	10	La Pampa, Argentina	-63.701,-37.53,-63.385,-37.259	9	6
 r3418827	Gębarzów-Kolonia	10	Woj Mazowieckie, Polska	21.155,51.321,21.181,51.329	7	0
 r3418888	Gębarzów	10	Woj Mazowieckie, Polska	21.15,51.298,21.213,51.332	7	0
 r3418963	General San Martín	10	La Pampa, Argentina	-64.073,-38.615,-63.499,-37.801	9	0
@@ -1269,7 +1269,7 @@ r405934	General José Ballivián Segurola Province	4	Beni, Bolivia	-67.565,-15.7
 r4059990	General Lagos	10	Santa Fe, Argentina	-60.636,-33.141,-60.505,-33.089	10	0
 r4061491	Geumgok-dong	6	부산광역시, 대한민국	129.004,35.24,129.047,35.277	8	0
 r406175	General Lagos	6	Región de Arica y Parinacota, Chile	-69.826,-18.167,-69.276,-17.498	11	0
-r4062190	General Gelly	10	Santa Fe, Argentina	-60.664,-33.649,-60.457,-33.541	9	0
+r4062190	General Gelly	10	Santa Fe, Argentina	-60.664,-33.649,-60.457,-33.541	9	5
 r4063442	General Lázaro Cárdenas (El Colorado)	10	Querétaro, México	-100.25,20.557,-100.235,20.57	0	7
 r4064527	Geumjeong-gu	4	부산광역시, 대한민국	129.037,35.21,129.145,35.307	12	0
 r4064529	Geumseong-dong	6	부산광역시, 대한민국	129.037,35.228,129.068,35.28	8	0
@@ -1398,7 +1398,7 @@ r5503543	Gemena	6	Haut-Katanga, République démocratique du Congo	27.47,-11.712
 r551304	Genainville	10	Île-de-France, France	1.73,49.09,1.782,49.138	10	5
 r556684	Gellershausen	10	Hessen, Deutschland	8.957,51.109,9.043,51.157	8	0
 r5581989	Gęsia Wólka	10	Woj Lubelskie, Polska	21.972,51.743,22.024,51.786	8	0
-r5605800	Genaro Codina	10	Zacatecas, México	-102.744,22.291,-102.361,22.624	10	0
+r5605800	Genaro Codina	10	Zacatecas, México	-102.744,22.291,-102.361,22.624	10	6
 r5605801	General Bravo	4	Nuevo León, México	-99.215,25.601,-98.581,26.048	10	0
 r5605802	General Canuto A. Neri	4	Guerrero, México	-100.228,18.339,-99.999,18.549	9	0
 r5605803	General Cepeda	4	Coahuila, México	-101.873,25.177,-101.184,25.911	10	0
@@ -1412,7 +1412,7 @@ r5605810	General Simón Bolívar	4	Durango, México	-103.59,24.402,-102.878,25.2
 r5605811	General Terán	4	Nuevo León, México	-99.8,25.041,-99.022,25.5	11	0
 r5605812	General Treviño	4	Nuevo León, México	-99.59,26.094,-99.332,26.329	10	0
 r5605813	General Zaragoza	4	Nuevo León, México	-100.03,23.724,-99.457,24.039	11	0
-r5605814	General Zuazua	9	Nuevo León, México	-100.225,25.831,-100.052,26.019	11	0
+r5605814	General Zuazua	9	Nuevo León, México	-100.225,25.831,-100.052,26.019	11	7
 r5615288	Gedongtengen	5	Daerah Istimewa Yogyakarta, Indonesia	110.355,-7.796,110.366,-7.787	9	0
 r5615308	Gedangsari	10	Daerah Istimewa Yogyakarta, Indonesia	110.542,-7.903,110.659,-7.782	9	0
 r5615356	Gedangrejo	6	Daerah Istimewa Yogyakarta, Indonesia	110.681,-7.971,110.706,-7.936	0	0
@@ -1458,7 +1458,7 @@ r6135557	Georgy	11	Новгородская область, Россия	31.146,
 r615093	Genesee Charter	6	Michigan, United States	-83.695,43.047,-83.577,43.137	10	0
 r6205809	Georges River Council	4	New South Wales, Australia	151.032,-34.008,151.138,-33.939	11	10
 r62522	Gelsenkirchen	8	Nordrhein-Westfalen, Deutschland	6.987,51.481,7.152,51.632	17	10
-r62671	Gera	9	Thüringen, Deutschland	11.998,50.799,12.17,50.977	16	0
+r62671	Gera	9	Thüringen, Deutschland	11.998,50.799,12.17,50.977	16	9
 r6299205	Gerdingen	10	Vlaanderen, België / Belgique / Belgien	5.546,51.107,5.597,51.153	8	0
 r63219	Génissieux	10	Auvergne-Rhône-Alpes, France	5.068,45.064,5.119,45.102	11	6
 r6360150	Gęsice	10	Woj Świętokrzyskie, Polska	21.083,50.733,21.123,50.754	8	4
@@ -1502,10 +1502,10 @@ r71407	Germainville	10	Centre-Val de Loire, France	1.444,48.73,1.502,48.762	10	5
 r71690	Geyssans	10	Auvergne-Rhône-Alpes, France	5.066,45.098,5.114,45.144	10	5
 r7205287	Geglja	10	Централна Србија, Србија	21.66,42.905,21.702,42.935	8	4
 r7228771	General Ballivián	10	Salta, Argentina	-64.331,-23.08,-63.126,-22.713	9	0
-r7230238	General Mosconi	9	Salta, Argentina	-64.288,-22.844,-63.667,-22.273	10	0
+r7230238	General Mosconi	9	Salta, Argentina	-64.288,-22.844,-63.667,-22.273	10	8
 r7243739	Gemmells	6	South Australia, Australia	138.872,-35.202,138.917,-35.151	8	0
 r7247973	General Pizarro	10	Salta, Argentina	-64.285,-24.458,-63.345,-24.113	9	0
-r7268438	General Güemes	9	Salta, Argentina	-65.115,-25.149,-64.64,-24.467	11	0
+r7268438	General Güemes	9	Salta, Argentina	-65.115,-25.149,-64.64,-24.467	11	9
 r7295355	Genčai	10	Klaipėdos apskritis, Lietuva	21.261,55.961,21.324,55.988	7	3
 r7311204	Genčų Medsėdžiai	10	Klaipėdos apskritis, Lietuva	21.32,55.96,21.375,55.977	7	0
 r7386149	Geping	9	江西省, 中国	115.073,27.613,115.165,27.748	7	0
@@ -1531,7 +1531,7 @@ r7756978	Gerlfangen	10	Saarland, Deutschland	6.595,49.374,6.634,49.401	8	0
 r78038	Geneston	10	Pays de la Loire, France	-1.568,47.041,-1.495,47.076	11	7
 r7811628	Gęsia Górka	11	Woj Dolnoslaskie, Polska	17.422,51.225,17.437,51.23	7	0
 r7828117	Geochang-gun	4	경상남도, 대한민국	127.679,35.514,128.095,35.91	13	0
-r7831149	Geoje-si	8	경상남도, 대한민국	128.463,34.701,128.755,35.04	14	0
+r7831149	Geoje-si	8	경상남도, 대한민국	128.463,34.701,128.755,35.04	14	10
 r7853869	Gennes-Val-de-Loire	6	Pays de la Loire, France	-0.375,47.27,-0.096,47.415	11	7
 r78970	Genesee County	4	New York, United States	-78.465,42.863,-77.904,43.133	13	9
 r7914410	Geiswiller-Zœbersdorf	6	Grand Est, France	7.487,48.778,7.541,48.805	9	5
@@ -1560,7 +1560,7 @@ r8305244	General San Martín	10	La Pampa, Argentina	-63.614,-37.988,-63.591,-37.
 r8350713	Genuk	5	Jawa Tengah, Indonesia	110.441,-6.999,110.509,-6.928	10	0
 r8388301	Gertenbach	10	Hessen, Deutschland	9.79,51.369,9.825,51.393	9	0
 r8395498	Geyersdorf	6	Sachsen, Deutschland	13.017,50.566,13.054,50.598	8	0
-r8422793	Germasogeia Municipality	9	Limassol, Κύπρος - Kıbrıs	33.057,34.689,33.107,34.752	11	0
+r8422793	Germasogeia Municipality	9	Limassol, Κύπρος - Kıbrıs	33.057,34.689,33.107,34.752	11	7
 r84340	Geiswasser	10	Grand Est, France	7.582,47.947,7.622,48.001	10	5
 r8439259	Gemeinde Föritztal	6	Thüringen, Deutschland	11.13,50.267,11.284,50.458	11	0
 r8473095	Geoje-myeon	9	경상남도, 대한민국	128.51,34.796,128.631,34.888	8	0
@@ -1643,8 +1643,8 @@ r9744330	Gengliao Village	6	嘉義縣, 臺灣	120.225,23.467,120.249,23.491	7	0
 r9758966	Gehetou	9	河北省, 中国	119.121,40.092,119.425,40.28	7	0
 r9766951	Gengyang Subdistrict	6	河北省, 中国	118.086,39.797,118.15,39.85	7	0
 r9979426	Gengshen Subdistrict	6	河南省, 中国	111.561,33.734,111.635,33.814	8	0
-r2591417	Gevgelija	3	Северна Македонија	22.214,41.117,22.606,41.389	11	0
 r12033795	Geneva	6	Wisconsin, United States	-88.541,42.583,-88.423,42.67	11	0
+r2591417	Gevgelija	3	Северна Македонија	22.214,41.117,22.606,41.389	11	0
 r6459896	Genesee	10	Wisconsin, United States	-88.425,42.93,-88.305,43.018	9	0
 r6627953	Germania	6	Wisconsin, United States	-89.225,44.681,-89.103,44.769	9	0
 r9179245	Georgetown	6	Wisconsin, United States	-90.68,45.552,-90.555,45.682	8	0

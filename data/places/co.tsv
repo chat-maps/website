@@ -361,7 +361,7 @@ r10443595	Commercial	6	Kinshasa, République démocratique du Congo	15.333,-4.39
 r10487782	Constanța	4	Constanța, România	28.509,44.084,28.714,44.273	17	0
 r104970	Couesmes	10	Centre-Val de Loire, France	0.317,47.523,0.404,47.58	10	5
 r10514341	Copșa Mică	4	Sibiu, România	24.199,46.09,24.325,46.146	0	0
-r10515006	Codlea	8	Brașov, România	25.278,45.657,25.529,45.772	12	0
+r10515006	Codlea	8	Brașov, România	25.278,45.657,25.529,45.772	12	8
 r105192	Courcelles-de-Touraine	10	Centre-Val de Loire, France	0.277,47.465,0.398,47.514	10	5
 r10520141	Comana	4	Brașov, România	25.134,45.851,25.404,45.963	10	0
 r10520325	Costinești	4	Constanța, România	28.577,43.921,28.656,43.974	12	0
@@ -876,7 +876,7 @@ r12102187	Courtin Island	6	Prince Edward Island, Canada	-63.804,46.497,-63.729,4
 r12104482	Colonia San Juan	10	Santiago del Estero, Argentina	-63.307,-27.624,-63.295,-27.606	7	3
 r1210705	Collier County	4	Florida, United States	-81.848,25.803,-80.873,26.517	14	11
 r1210733	Columbia County	4	Florida, United States	-82.8,29.826,-82.453,30.598	13	9
-r12110080	Comayagua	8	Comayagua, Honduras	-87.874,14.358,-87.396,14.596	14	0
+r12110080	Comayagua	8	Comayagua, Honduras	-87.874,14.358,-87.396,14.596	14	9
 r12113927	Comayagua	3	Honduras	-88.087,14.047,-87.209,15.057	12	0
 r121242	Cottonwood	10	Idaho, United States	-116.364,46.041,-116.337,46.064	11	6
 r121259	Coeur d'Alene	8	Idaho, United States	-116.853,47.659,-116.731,47.745	16	9
@@ -993,7 +993,7 @@ r126109	Coatsburg	10	Illinois, United States	-91.166,40.029,-91.157,40.037	10	4
 r12624273	Colonia Elía	10	Entre Ríos, Argentina	-58.335,-32.679,-58.308,-32.66	10	6
 r126329	Cowden	10	Illinois, United States	-88.867,39.244,-88.852,39.256	10	5
 r126340	Country Club Hills	9	Illinois, United States	-87.743,41.534,-87.702,41.586	12	8
-r1263747	Çobanlar	9	Afyonkarahisar, Türkiye	30.737,38.641,30.958,38.841	11	0
+r1263747	Çobanlar	9	Afyonkarahisar, Türkiye	30.737,38.641,30.958,38.841	11	8
 r126427	Cournols	10	Auvergne-Rhône-Alpes, France	3,45.623,3.079,45.659	10	4
 r126508	Cozes	10	Nouvelle-Aquitaine, France	-0.877,45.55,-0.78,45.596	11	6
 r126524	Corme-Écluse	10	Nouvelle-Aquitaine, France	-0.894,45.603,-0.825,45.662	10	6
@@ -1089,7 +1089,7 @@ r12982162	Commune de Bargny	9	Région de Dakar, Sénégal	-17.252,14.67,-17.208,
 r12982163	Commune de Sébikhotane	9	Région de Dakar, Sénégal	-17.177,14.718,-17.121,14.771	0	0
 r12982164	Commune de Diamniadio	9	Région de Dakar, Sénégal	-17.239,14.682,-17.132,14.795	12	0
 r12982167	Commune de Rufisque Est	6	Région de Dakar, Sénégal	-17.282,14.697,-17.238,14.738	8	0
-r12982168	Commune de Sangalkam	9	Région de Dakar, Sénégal	-17.288,14.736,-17.178,14.802	10	0
+r12982168	Commune de Sangalkam	9	Région de Dakar, Sénégal	-17.288,14.736,-17.178,14.802	10	7
 r129822	Colwich	10	Kansas, United States	-97.572,37.772,-97.527,37.794	10	6
 r12982295	Communauté rurale de Pékèsse	6	Région de Thiès, Sénégal	-16.502,15.019,-16.283,15.181	6	0
 r12982296	Communauté rurale de Koul	6	Région de Thiès, Sénégal	-16.717,14.942,-16.527,15.137	8	0
@@ -1446,7 +1446,7 @@ r13053917	Communauté rurale de Payar	6	Région de Tambacounda, Sénégal	-14.65
 r13055560	Communauté rurale de Méouane	6	Région de Thiès, Sénégal	-16.84,15.019,-16.606,15.263	7	0
 r13055561	Communauté rurale de Darou Khoudoss	9	Région de Thiès, Sénégal	-17.037,14.981,-16.675,15.454	9	0
 r13055562	Communauté rurale de Taïba Ndiaye	6	Région de Thiès, Sénégal	-16.977,14.965,-16.832,15.089	9	0
-r13055564	Communauté rurale de Pire Goureye	9	Région de Thiès, Sénégal	-16.849,14.899,-16.661,15.077	7	0
+r13055564	Communauté rurale de Pire Goureye	9	Région de Thiès, Sénégal	-16.849,14.899,-16.661,15.077	7	7
 r13055565	Communauté rurale de Chérif Lo	6	Région de Thiès, Sénégal	-16.929,14.86,-16.723,15.004	8	0
 r13055566	Communauté rurale de Notto Gouye Diama	6	Région de Thiès, Sénégal	-17.111,14.925,-16.861,15.031	7	0
 r13055567	Communauté rurale de Mont Rolland	6	Région de Thiès, Sénégal	-17.083,14.823,-16.864,14.935	0	0
@@ -1459,7 +1459,7 @@ r13058980	Commune de Thiès Est	6	Région de Thiès, Sénégal	-16.935,14.77,-16
 r13058984	Communauté rurale de Keur Moussa	6	Région de Thiès, Sénégal	-17.144,14.681,-16.965,14.844	8	0
 r13058986	Communauté rurale de Notto	6	Région de Thiès, Sénégal	-17.047,14.632,-16.758,14.777	8	0
 r13058987	Communauté rurale de Tassette	6	Région de Thiès, Sénégal	-16.971,14.506,-16.734,14.675	9	0
-r13058990	Communauté rurale de Ngoudiane	10	Région de Thiès, Sénégal	-16.778,14.647,-16.682,14.757	8	0
+r13058990	Communauté rurale de Ngoudiane	10	Région de Thiès, Sénégal	-16.778,14.647,-16.682,14.757	8	6
 r13058991	Communauté rurale de Ndiéyène Sirah	6	Région de Thiès, Sénégal	-16.717,14.633,-16.603,14.76	7	0
 r13058992	Communauté rurale de Thiénaba	6	Région de Thiès, Sénégal	-16.835,14.723,-16.704,14.896	7	0
 r13058993	Communauté rurale de Touba Toul	9	Région de Thiès, Sénégal	-16.763,14.75,-16.605,14.929	9	0
@@ -1569,7 +1569,7 @@ r1321032	Córdoba Department	3	Colombia	-76.515,7.357,-74.785,9.449	14	12
 r132208	Converse	10	Louisiana, United States	-93.709,31.764,-93.691,31.795	10	5
 r13248264	Como Park	6	Minnesota, United States	-93.172,44.966,-93.126,44.992	9	0
 r13290063	Coblong	5	Jawa Barat, Indonesia	107.601,-6.9,107.631,-6.862	10	0
-r1331279	Çorum	8	Çorum, Türkiye	34.477,40.259,35.294,40.752	15	0
+r1331279	Çorum	8	Çorum, Türkiye	34.477,40.259,35.294,40.752	15	11
 r1333116	Colmar-Berg	4	Canton Mersch, Lëtzebuerg	6.04,49.789,6.118,49.834	12	0
 r133391	Cottage City	10	Maryland, United States	-76.959,38.931,-76.942,38.945	11	6
 r133392	Colmar Manor	10	Maryland, United States	-76.958,38.918,-76.938,38.938	10	6
@@ -1729,7 +1729,7 @@ r13819014	Comisión de Fomento de Aldea Apeleg	5	Chubut, Argentina	-70.96,-44.77
 r13830503	Coy	11	Arkansas, United States	-91.878,34.534,-91.864,34.547	10	3
 r138330	Corcelles-les-Monts	10	Bourgogne-Franche-Comté, France	4.912,47.278,4.979,47.329	11	5
 r13833806	Cosâmbești	4	Ialomița, România	27.411,44.494,27.502,44.577	0	0
-r13834268	Colelia	10	Ialomița, România	26.968,44.721,27.045,44.824	9	0
+r13834268	Colelia	10	Ialomița, România	26.968,44.721,27.045,44.824	9	6
 r13834269	Cocora	4	Ialomița, România	27.006,44.701,27.111,44.804	0	0
 r13834477	Coșereni	4	Ialomița, România	26.504,44.625,26.608,44.723	0	0
 r13838170	Costeștii din Vale	4	Dâmbovița, România	25.445,44.611,25.531,44.674	0	0
@@ -1968,7 +1968,7 @@ r148284	Cours	10	Nouvelle-Aquitaine, France	-0.448,46.47,-0.374,46.529	10	5
 r148367	Couture-d'Argenson	10	Nouvelle-Aquitaine, France	-0.137,45.97,-0.038,46.025	10	5
 r148477	Coinces	10	Centre-Val de Loire, France	1.686,47.985,1.769,48.043	10	5
 r148482	Courcy-aux-Loges	10	Centre-Val de Loire, France	2.189,48.021,2.248,48.088	10	5
-r14867564	Community of Délı̨nę	9	Northwest Territories, Canada	-123.481,65.18,-123.378,65.233	13	0
+r14867564	Community of Délı̨nę	9	Northwest Territories, Canada	-123.481,65.18,-123.378,65.233	13	5
 r14867613	Coltău	4	Maramureș, România	23.496,47.567,23.56,47.619	0	0
 r14867615	Coaș	4	Maramureș, România	23.555,47.478,23.628,47.555	0	0
 r14867665	Copalnic-Mănăștur	4	Maramureș, România	23.609,47.441,23.78,47.592	0	0
@@ -2232,64 +2232,64 @@ r167621	Cornillé-les-Caves	10	Pays de la Loire, France	-0.337,47.474,-0.274,47.
 r167645	Corzé	10	Pays de la Loire, France	-0.419,47.511,-0.32,47.574	10	6
 r16770609	Cold Bay	10	Alaska, United States	-162.927,55.121,-162.575,55.28	12	3
 r16770710	Coffman Cove	10	Alaska, United States	-132.905,55.981,-132.729,56.041	11	4
-r1682411	Corcelles (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.449,47.278,7.495,47.307	10	0
-r1682412	Corgémont	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.097,47.156,7.166,47.218	11	0
-r1682413	Cormoret	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.015,47.132,7.076,47.198	10	0
-r1682414	Cortébert	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.086,47.145,7.139,47.208	11	0
-r1682415	Court	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.308,47.216,7.421,47.259	11	0
-r1682416	Courtelary	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.026,47.137,7.106,47.21	12	0
-r1683296	Corbières	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.089,46.634,7.147,46.669	10	0
+r1682411	Corcelles (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.449,47.278,7.495,47.307	10	4
+r1682412	Corgémont	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.097,47.156,7.166,47.218	11	6
+r1682413	Cormoret	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.015,47.132,7.076,47.198	10	5
+r1682414	Cortébert	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.086,47.145,7.139,47.208	11	5
+r1682415	Court	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.308,47.216,7.421,47.259	11	6
+r1682416	Courtelary	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.026,47.137,7.106,47.21	12	6
+r1683296	Corbières	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.089,46.634,7.147,46.669	10	6
 r1683297	Corminboeuf	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.065,46.787,7.115,46.816	11	0
 r1683298	Corpataux-Magnedens	6	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.07,46.73,7.114,46.753	9	0
-r1683300	Cottens (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.015,46.743,7.061,46.767	10	0
-r1683301	Courgevaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.09,46.89,7.119,46.92	11	0
+r1683300	Cottens (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.015,46.743,7.061,46.767	10	6
+r1683301	Courgevaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.09,46.89,7.119,46.92	11	6
 r1683302	Courlevon	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.092,46.882,7.13,46.902	10	4
 r1683303	Courtepin	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.107,46.851,7.143,46.878	12	7
 r1684065	Conters im Prättigau	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.76,46.854,9.816,46.911	10	0
-r1684663	Coldrerio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.969,45.847,9.001,45.861	11	0
-r1684664	Collina d'Oro	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.892,45.958,8.939,45.996	12	0
-r1684665	Comano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.947,46.031,8.967,46.049	12	0
+r1684663	Coldrerio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.969,45.847,9.001,45.861	11	6
+r1684664	Collina d'Oro	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.892,45.958,8.939,45.996	12	7
+r1684665	Comano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.947,46.031,8.967,46.049	12	6
 r1684666	Comunanza Cadenazzo/Monteceneri	5	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.033,46.132,9.068,46.15	9	0
 r1684667	Comunanza Capriasca/Lugano	5	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.024,46.092,9.028,46.099	8	0
-r1684910	Coinsins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.223,46.415,6.251,46.434	10	0
-r1684911	Colombier (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.449,46.544,6.489,46.568	10	0
+r1684910	Coinsins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.223,46.415,6.251,46.434	10	5
+r1684911	Colombier (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.449,46.544,6.489,46.568	10	5
 r1684912	Combremont-le-Grand	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.794,46.752,6.849,46.781	9	4
 r1684913	Combremont-le-Petit	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.783,46.734,6.829,46.758	10	5
-r1684914	Commugny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.132,46.312,6.187,46.335	11	0
-r1684915	Concise	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.678,46.828,6.78,46.883	11	0
-r1684917	Coppet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.178,46.301,6.224,46.33	13	0
-r1684918	Corbeyrier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.939,46.336,7.016,46.405	10	0
-r1684919	Corcelles-le-Jorat	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.71,46.581,6.751,46.624	10	0
-r1684920	Corcelles-près-Concise	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.683,46.821,6.742,46.872	10	0
-r1684921	Corcelles-près-Payerne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.943,46.819,6.993,46.869	10	0
+r1684914	Commugny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.132,46.312,6.187,46.335	11	6
+r1684915	Concise	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.678,46.828,6.78,46.883	11	5
+r1684917	Coppet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.178,46.301,6.224,46.33	13	6
+r1684918	Corbeyrier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.939,46.336,7.016,46.405	10	5
+r1684919	Corcelles-le-Jorat	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.71,46.581,6.751,46.624	10	5
+r1684920	Corcelles-près-Concise	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.683,46.821,6.742,46.872	10	4
+r1684921	Corcelles-près-Payerne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.943,46.819,6.993,46.869	10	6
 r1684922	Corcelles-sur-Chavornay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.582,46.69,6.633,46.719	9	5
 r1684923	Correvon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.728,46.709,6.759,46.726	9	4
-r1684924	Corseaux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.798,46.428,6.842,46.474	13	0
-r1684925	Corsier-sur-Vevey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.836,46.467,6.898,46.52	14	0
-r1684926	Cossonay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.482,46.593,6.523,46.632	12	0
-r1684927	Cottens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.443,46.559,6.463,46.589	10	0
+r1684924	Corseaux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.798,46.428,6.842,46.474	13	6
+r1684925	Corsier-sur-Vevey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.836,46.467,6.898,46.52	14	7
+r1684926	Cossonay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.482,46.593,6.523,46.632	12	7
+r1684927	Cottens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.443,46.559,6.463,46.589	10	5
 r1685291	Collombey-Muraz	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.854,46.249,6.962,46.324	12	7
-r1685292	Collonges	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.027,46.159,7.085,46.201	10	0
+r1685292	Collonges	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.027,46.159,7.085,46.201	10	5
 r1685293	Conthey	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.151,46.204,7.331,46.316	12	0
 r1685467	Coffrane	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.801,46.996,6.884,47.025	10	5
 r1685468	Collex-Bossy	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.102,46.261,6.143,46.297	11	6
-r1685469	Collonge-Bellerive	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.173,46.233,6.228,46.273	12	0
-r1685470	Cologny	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.162,46.201,6.202,46.241	14	0
-r1685471	Colombier (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.842,46.956,6.875,46.984	11	0
-r1685472	Confignon	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.075,46.163,6.105,46.192	11	0
-r1685474	Cornaux	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.998,47.021,7.037,47.044	10	0
-r1685475	Corsier (GE)	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.19,46.254,6.25,46.28	12	0
-r1685476	Cortaillod	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.829,46.932,6.871,46.953	11	0
+r1685469	Collonge-Bellerive	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.173,46.233,6.228,46.273	12	7
+r1685470	Cologny	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.162,46.201,6.202,46.241	14	7
+r1685471	Colombier (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.842,46.956,6.875,46.984	11	7
+r1685472	Confignon	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.075,46.163,6.105,46.192	11	7
+r1685474	Cornaux	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.998,47.021,7.037,47.044	10	6
+r1685475	Corsier (GE)	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.19,46.254,6.25,46.28	12	6
+r1685476	Cortaillod	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.829,46.932,6.871,46.953	11	7
 r1685585	Corban	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.457,47.333,7.489,47.371	10	5
-r1685586	Cornol	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.136,47.383,7.187,47.425	10	0
-r1685587	Courchapoix	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.437,47.328,7.468,47.373	10	0
-r1685588	Courchavon	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.023,47.426,7.07,47.45	10	0
+r1685586	Cornol	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.136,47.383,7.187,47.425	10	6
+r1685587	Courchapoix	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.437,47.328,7.468,47.373	10	5
+r1685588	Courchavon	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.023,47.426,7.07,47.45	10	4
 r1685589	Courfaivre	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.256,47.31,7.302,47.351	10	6
-r1685590	Courgenay	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.086,47.369,7.166,47.416	11	0
-r1685591	Courrendlin	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.348,47.306,7.442,47.356	11	0
-r1685592	Courroux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.36,47.331,7.437,47.393	11	0
-r1685593	Courtedoux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7,47.395,7.057,47.431	10	0
-r1685594	Courtételle	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.296,47.306,7.338,47.359	11	0
+r1685590	Courgenay	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.086,47.369,7.166,47.416	11	6
+r1685591	Courrendlin	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.348,47.306,7.442,47.356	11	6
+r1685592	Courroux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.36,47.331,7.437,47.393	11	6
+r1685593	Courtedoux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7,47.395,7.057,47.431	10	5
+r1685594	Courtételle	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.296,47.306,7.338,47.359	11	6
 r16859733	Country Club	11	California, United States	-122.511,37.967,-122.495,37.983	0	0
 r16866124	Courcelles–Saint-Évariste	10	Québec, Canada	-71.107,45.835,-70.857,46.006	9	0
 r168951	Cour-et-Buis	10	Auvergne-Rhône-Alpes, France	4.988,45.415,5.066,45.457	10	5
@@ -2370,7 +2370,7 @@ r176205	Corfu	11	New York, United States	-78.417,42.954,-78.39,42.967	11	5
 r1763195	County Louth	3	Éire / Ireland	-6.695,53.698,-6.103,54.114	15	0
 r1764574	Coupru	10	Hauts-de-France, France	3.244,49.017,3.306,49.043	11	4
 r17677320	Coronel Vidal	10	Buenos Aires, Argentina	-57.743,-37.467,-57.706,-37.438	11	7
-r1771127	Çorlu	9	Tekirdağ, Türkiye	27.613,41.003,28.023,41.226	14	0
+r1771127	Çorlu	9	Tekirdağ, Türkiye	27.613,41.003,28.023,41.226	14	10
 r1771717	Corrobert	10	Grand Est, France	3.572,48.902,3.646,48.945	10	4
 r1772249	Corte	9	Corse, France	8.927,42.203,9.212,42.345	15	7
 r17726701	Condongsari	10	Jawa Tengah, Indonesia	109.963,-7.739,109.982,-7.729	6	0
@@ -2925,7 +2925,7 @@ r1994095	Contamana	9	Loreto, Perú	-75.986,-8.716,-74.499,-7.139	9	8
 r19956331	Colonia Delta	11	San José, Uruguay	-57.023,-34.441,-57.019,-34.437	9	3
 r19958170	Cogreg	10	Jawa Barat, Indonesia	106.671,-6.434,106.705,-6.409	8	0
 r1997152	Courtauly	10	Occitanie, France	2.023,43.023,2.075,43.055	11	3
-r1997908	Coqên County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	84.203,29.682,86.201,31.676	11	0
+r1997908	Coqên County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	84.203,29.682,86.201,31.676	11	7
 r19983843	Comuna 3 Bucarica-Caracolí	6	Santander, Colombia	-73.093,7.065,-73.079,7.072	0	0
 r19983844	Comuna 1 Florida-Casco Antiguo	6	Santander, Colombia	-73.098,7.054,-73.073,7.068	0	0
 r19983845	Comuna 6 Lagos-Bellavista	6	Santander, Colombia	-73.107,7.065,-73.09,7.076	0	0
@@ -3131,7 +3131,7 @@ r237960	Coulee Dam	10	Washington, United States	-118.996,47.96,-118.962,47.979	1
 r238010	Connell	10	Washington, United States	-118.88,46.62,-118.784,46.721	11	7
 r238086	Coupeville	9	Washington, United States	-122.701,48.204,-122.653,48.225	13	6
 r238096	College Place	10	Washington, United States	-118.43,46.027,-118.363,46.06	11	7
-r2381104	Čoltovo	10	Košický kraj, Slovensko	20.336,48.467,20.456,48.508	10	0
+r2381104	Čoltovo	10	Košický kraj, Slovensko	20.336,48.467,20.456,48.508	10	5
 r2385302	Cornacaghan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.393,54.142,-7.37,54.15	0	0
 r2386806	Coburg North	6	Victoria, Australia	144.949,-37.736,144.986,-37.718	10	0
 r2387396	Cohasset	9	Massachusetts, United States	-70.853,42.201,-70.738,42.323	14	7
@@ -3250,7 +3250,7 @@ r2643645	Corfe	10	England, United Kingdom	-3.102,50.948,-3.077,50.983	9	0
 r2644342	Courtémont	10	Grand Est, France	4.736,49.121,4.833,49.153	10	3
 r2648137	Cordoncillo	10	El Oro, Ecuador	-79.658,-3.606,-79.601,-3.506	5	0
 r2648395	Cothelstone	11	England, United Kingdom	-3.178,51.057,-3.136,51.091	9	4
-r2648580	Cotford St Luke	10	England, United Kingdom	-3.206,51.035,-3.175,51.046	10	0
+r2648580	Cotford St Luke	10	England, United Kingdom	-3.206,51.035,-3.175,51.046	10	6
 r2650504	Combe Florey	10	England, United Kingdom	-3.242,51.065,-3.195,51.097	11	0
 r2656626	Cochapata	10	Azuay, Ecuador	-79.157,-3.464,-78.942,-3.317	5	0
 r2656672	Cornwerd	10	Fryslân, Nederland	5.378,53.071,5.415,53.097	9	3
@@ -3321,7 +3321,7 @@ r276821	Corancez	10	Centre-Val de Loire, France	1.495,48.351,1.534,48.385	11	5
 r276842	Coltainville	10	Centre-Val de Loire, France	1.551,48.467,1.635,48.521	10	5
 r277506	Cournonsec	10	Occitanie, France	3.673,43.517,3.732,43.562	11	7
 r2777169	Colberg County	4	Woj Zachodniopomorskie, Polska	15.348,53.873,15.881,54.228	11	9
-r2777833	Congjiang	8	贵州省, 中国	108.238,25.31,109.185,26.041	11	0
+r2777833	Congjiang	8	贵州省, 中国	108.238,25.31,109.185,26.041	11	9
 r2784842	Constance	9	Baden-Württemberg, Deutschland	9.085,47.654,9.218,47.763	17	9
 r278716	Colonche	10	Santa Elena, Ecuador	-80.763,-2.267,-80.342,-1.8	9	0
 r2787497	Conteville-en-Ternois	10	Hauts-de-France, France	2.309,50.424,2.345,50.44	10	3
@@ -3337,7 +3337,7 @@ r2819620	Conscripto Bernardi	10	Entre Ríos, Argentina	-59.188,-31.093,-59.032,-
 r2821534	Colón Department	4	Entre Ríos, Argentina	-58.743,-32.381,-58.037,-31.662	10	0
 r2822039	Conca de Barberà	6	Catalunya, España	0.905,41.305,1.476,41.583	12	0
 r282301	Colimes	9	Guayas, Ecuador	-80.211,-1.608,-79.867,-1.353	10	0
-r2823071	Colonia Ayuí	10	Entre Ríos, Argentina	-58.083,-31.273,-57.977,-31.113	9	0
+r2823071	Colonia Ayuí	10	Entre Ríos, Argentina	-58.083,-31.273,-57.977,-31.113	9	6
 r282522	Coutarnoux	10	Bourgogne-Franche-Comté, France	3.912,47.582,3.977,47.62	10	4
 r282528	Coulangeron	10	Bourgogne-Franche-Comté, France	3.445,47.661,3.495,47.703	10	4
 r282532	Collemiers	10	Bourgogne-Franche-Comté, France	3.178,48.135,3.255,48.174	10	5
@@ -3348,8 +3348,8 @@ r2828137	Comoé Province	4	Cascades, Burkina Faso	-5.126,9.592,-3.673,10.892	10	
 r282818	County Meath	3	Éire / Ireland	-7.344,53.382,-6.213,53.918	15	0
 r2828302	Conat	10	Occitanie, France	2.303,42.597,2.382,42.645	10	3
 r2828625	Coulonvillers	10	Hauts-de-France, France	1.985,50.13,2.05,50.182	10	4
-r2829132	Colliers	9	Newfoundland and Labrador, Canada	-53.304,47.408,-53.165,47.532	9	0
-r2829133	Conception Harbour	9	Newfoundland and Labrador, Canada	-53.297,47.392,-53.148,47.524	10	0
+r2829132	Colliers	9	Newfoundland and Labrador, Canada	-53.304,47.408,-53.165,47.532	9	5
+r2829133	Conception Harbour	9	Newfoundland and Labrador, Canada	-53.297,47.392,-53.148,47.524	10	5
 r2833029	Colinet	4	Newfoundland and Labrador, Canada	-53.572,47.204,-53.529,47.236	9	4
 r283426	County Waterford	3	Éire / Ireland	-8.163,51.938,-6.95,52.364	14	0
 r2834725	Come By Chance	4	Newfoundland and Labrador, Canada	-54.044,47.767,-53.949,47.9	11	4
@@ -3369,7 +3369,7 @@ r2848123	Cook's Harbour	4	Newfoundland and Labrador, Canada	-55.883,51.586,-55.8
 r2848213	Courcelles-sur-Seine	10	Normandie, France	1.336,49.174,1.397,49.196	11	6
 r2850343	Conche	4	Newfoundland and Labrador, Canada	-55.962,50.853,-55.836,50.92	0	4
 r2851129	Coachman's Cove	4	Newfoundland and Labrador, Canada	-56.163,50.038,-56.072,50.101	0	3
-r2851879	Cotonou	8	Littoral, Bénin	2.355,6.337,2.496,6.399	16	0
+r2851879	Cotonou	8	Littoral, Bénin	2.355,6.337,2.496,6.399	16	11
 r2851895	Copargo	4	Donga, Bénin	1.355,9.723,1.753,10.04	10	0
 r285661	Cour-Cheverny	10	Centre-Val de Loire, France	1.416,47.471,1.529,47.54	11	6
 r285663	Cormeray	10	Centre-Val de Loire, France	1.388,47.459,1.425,47.515	10	6
@@ -3385,12 +3385,12 @@ r2862754	Colonia del Sacramento	8	Colonia, Uruguay	-57.889,-34.476,-57.789,-34.4
 r286383	Coulogne	10	Hauts-de-France, France	1.857,50.891,1.924,50.935	11	7
 r286389	Coquelles	10	Hauts-de-France, France	1.782,50.91,1.863,50.946	13	6
 r286436	Convento	10	Manabí, Ecuador	-80.107,-0.356,-79.877,-0.131	0	0
-r2867207	Colón	9	Entre Ríos, Argentina	-58.31,-32.332,-58.104,-32.201	12	0
+r2867207	Colón	9	Entre Ríos, Argentina	-58.31,-32.332,-58.104,-32.201	12	8
 r2868034	Colonia Valdense	9	Colonia, Uruguay	-57.286,-34.36,-57.247,-34.328	11	7
 r2870162	Coughton	10	England, United Kingdom	-1.921,52.225,-1.845,52.256	9	0
 r2871710	Conchillas	10	Colonia, Uruguay	-58.038,-34.168,-58.026,-34.157	11	5
 r287667	Costa Rica	1		-87.094,5.499,-82.551,11.22	19	13
-r2877474	Coleshill CP	9	England, United Kingdom	-1.744,52.466,-1.673,52.522	12	0
+r2877474	Coleshill CP	9	England, United Kingdom	-1.744,52.466,-1.673,52.522	12	7
 r2877825	Coombes	11	England, United Kingdom	-0.343,50.848,-0.291,50.867	9	0
 r2878947	Corley CP	6	England, United Kingdom	-1.594,52.455,-1.53,52.477	9	0
 r2881987	Corregimiento El Carmen	6	Norte de Santander, Colombia	-72.873,8.1,-72.73,8.246	0	0
@@ -3398,7 +3398,7 @@ r2884365	Coulanges-la-Vineuse	10	Bourgogne-Franche-Comté, France	3.557,47.679,3
 r2884995	Corregimiento El Paso	6	Norte de Santander, Colombia	-73.167,8.554,-73.023,8.766	0	0
 r2885030	Corregimiento Orú	6	Norte de Santander, Colombia	-72.967,8.582,-72.906,8.713	0	0
 r2885031	Corregimiento Playa Cotiza	6	Norte de Santander, Colombia	-73.069,8.691,-72.917,8.888	0	0
-r2885032	Corregimiento Filo Gringo	9	Norte de Santander, Colombia	-73.069,8.575,-72.923,8.748	11	0
+r2885032	Corregimiento Filo Gringo	10	Norte de Santander, Colombia	-73.069,8.575,-72.923,8.748	11	0
 r2885793	Compton Dundon	10	England, United Kingdom	-2.773,51.06,-2.706,51.107	10	0
 r288640	Converse County	4	Wyoming, United States	-106.077,42.289,-104.892,43.5	12	8
 r2886601	Courcelles	10	Grand Est, France	6.011,48.356,6.049,48.382	10	3
@@ -3585,7 +3585,7 @@ r3046927	Communauté rurale de Fanaye	6	Région de Saint-Louis, Sénégal	-15.43
 r3046928	Communauté rurale de Fass Ngom	6	Région de Saint-Louis, Sénégal	-16.366,15.851,-16.096,16.028	5	0
 r3046929	Communauté rurale de Gandon	6	Région de Saint-Louis, Sénégal	-16.477,15.833,-16.322,16.141	10	0
 r3046930	Communauté rurale de Madina Diathbé	6	Région de Saint-Louis, Sénégal	-14.404,15.861,-14.027,16.478	5	0
-r3046931	Communauté rurale de Mbane	10	Région de Saint-Louis, Sénégal	-15.834,15.925,-15.4,16.49	8	0
+r3046931	Communauté rurale de Mbane	10	Région de Saint-Louis, Sénégal	-15.834,15.925,-15.4,16.49	8	6
 r3046932	Communauté rurale de Mbolo Birane	10	Région de Saint-Louis, Sénégal	-14.423,15.492,-13.702,16.182	8	0
 r3046933	Communauté rurale de Méry	6	Région de Saint-Louis, Sénégal	-14.177,16.072,-13.952,16.35	7	0
 r3046934	Communauté rurale de Ndiayène Peindao	6	Région de Saint-Louis, Sénégal	-15.141,16.073,-14.87,16.678	0	0
@@ -3613,10 +3613,10 @@ r3114254	Colignan	11	Victoria, Australia	142.266,-34.59,142.424,-34.491	9	0
 r3125710	Coupray	10	Grand Est, France	4.913,47.956,4.973,47.999	10	4
 r3127758	Corrientes	8	Corrientes, Argentina	-58.885,-27.682,-58.626,-27.367	14	0
 r3127986	Concepción Department	4	Corrientes, Argentina	-58.557,-28.852,-57.605,-27.973	9	0
-r3130063	Concepción	10	Corrientes, Argentina	-58.557,-28.852,-57.605,-28.155	11	0
+r3130063	Concepción	10	Corrientes, Argentina	-58.557,-28.852,-57.605,-28.155	11	7
 r3143369	Corinth	10	New York, United States	-73.992,43.181,-73.748,43.279	11	7
 r3143511	Colac East	6	Victoria, Australia	143.605,-38.355,143.629,-38.313	0	0
-r3144222	Colonia Carolina	10	Corrientes, Argentina	-59.199,-29.188,-59.073,-29.066	9	0
+r3144222	Colonia Carolina	10	Corrientes, Argentina	-59.199,-29.188,-59.073,-29.066	9	4
 r3145219	Colac West	6	Victoria, Australia	143.526,-38.347,143.562,-38.318	0	0
 r3145220	Colac	9	Victoria, Australia	143.552,-38.355,143.626,-38.264	13	8
 r3145221	Coragulac	11	Victoria, Australia	143.504,-38.281,143.566,-38.247	0	0
@@ -3640,7 +3640,7 @@ r3148595	Cobstädt/Grabsleben/Großrettbach	6	Thüringen, Deutschland	10.812,50.
 r314867	Coronel Fabriciano	8	Minas Gerais, Brasil	-42.792,-19.537,-42.568,-19.343	13	10
 r314888	Coromandel	9	Minas Gerais, Brasil	-47.435,-18.762,-46.798,-17.925	12	8
 r314901	Conceição do Pará	10	Minas Gerais, Brasil	-44.991,-19.891,-44.773,-19.689	10	7
-r3149491	Colonia Liebig's	10	Corrientes, Argentina	-56.292,-28.021,-55.813,-27.567	11	0
+r3149491	Colonia Liebig's	10	Corrientes, Argentina	-56.292,-28.021,-55.813,-27.567	11	6
 r314979	Conceição dos Ouros	9	Minas Gerais, Brasil	-45.891,-22.509,-45.679,-22.375	11	8
 r314993	Coroaci	9	Minas Gerais, Brasil	-42.458,-18.743,-42.049,-18.512	10	8
 r314994	Conceição do Rio Verde	9	Minas Gerais, Brasil	-45.22,-22.013,-44.975,-21.772	11	8
@@ -3665,13 +3665,13 @@ r315371	Consolação	10	Minas Gerais, Brasil	-45.959,-22.603,-45.871,-22.462	11	
 r315426	Coimbra	10	Minas Gerais, Brasil	-42.888,-20.883,-42.703,-20.803	11	7
 r3156444	Colonia Libertad	10	Corrientes, Argentina	-58.077,-30.107,-57.705,-29.82	8	0
 r3157107	Columbia	6	New York, United States	-75.122,42.866,-74.968,42.987	10	6
-r3158717	Colonia Pando	10	Corrientes, Argentina	-58.664,-28.681,-58.308,-28.305	8	0
+r3158717	Colonia Pando	10	Corrientes, Argentina	-58.664,-28.681,-58.308,-28.305	8	5
 r3158833	Cobleskill	9	New York, United States	-74.526,42.628,-74.368,42.72	12	7
 r3158834	Conesville	10	New York, United States	-74.441,42.356,-74.245,42.439	9	5
 r3160177	Colonie	9	New York, United States	-73.934,42.673,-73.695,42.823	13	9
 r3161204	Copake	10	New York, United States	-73.621,42.07,-73.476,42.181	11	7
 r3162916	Communauté urbaine de Bertoua	8	Est, Cameroun	13.602,4.403,13.74,4.657	12	0
-r3164038	Colonia Carlos Pellegrini	10	Corrientes, Argentina	-57.21,-28.844,-56.712,-28.236	11	0
+r3164038	Colonia Carlos Pellegrini	10	Corrientes, Argentina	-57.21,-28.844,-56.712,-28.236	11	5
 r3164202	Coxsackie	10	New York, United States	-73.95,42.298,-73.781,42.386	13	7
 r3166219	Columbus	11	New York, United States	-75.428,42.642,-75.293,42.744	9	5
 r3166220	Coventry	10	New York, United States	-75.698,42.233,-75.556,42.346	10	6
@@ -3726,7 +3726,7 @@ r3326577	Comisión de Fomento de Paso Aguerre	5	Neuquén, Argentina	-69.963,-39.
 r3326609	Condé-sur-Risle	10	Normandie, France	0.58,49.294,0.646,49.326	10	5
 r332856	Coroatá	9	Maranhão, Brasil	-44.463,-4.495,-43.895,-3.836	12	9
 r332891	Conceição do Lago-Açu	9	Maranhão, Brasil	-45.043,-3.916,-44.607,-3.667	10	8
-r3329043	Comisión de Fomento Sauzal Bonito	10	Neuquén, Argentina	-69.167,-38.681,-68.87,-38.423	8	0
+r3329043	Comisión de Fomento Sauzal Bonito	10	Neuquén, Argentina	-69.167,-38.681,-68.87,-38.423	8	4
 r3329120	Comisión de Fomento de Los Catutos	10	Neuquén, Argentina	-70.3,-38.914,-69.982,-38.782	8	0
 r3329122	Comisión de Fomento de Ramón M. Castro	10	Neuquén, Argentina	-70.02,-39.156,-69.513,-38.789	8	0
 r3329137	Comisión de Fomento de Covunco Abajo	5	Neuquén, Argentina	-69.918,-38.789,-69.462,-38.469	0	0
@@ -3765,10 +3765,10 @@ r334029	Coxim	9	Mato Grosso do Sul, Brasil	-55.306,-18.729,-54.076,-17.704	12	9
 r3340843	Comisión de Fomento de Villa Lago Meliquina	10	Neuquén, Argentina	-71.269,-40.496,-71.156,-40.311	11	0
 r3341548	Comisión de Fomento de Villa del Curi Leuvú	10	Neuquén, Argentina	-70.509,-37.313,-70.334,-37.05	8	0
 r3342130	Courtemanche	10	Hauts-de-France, France	2.523,49.651,2.568,49.676	10	3
-r3343571	Comisión de Fomento de Coyuco-Cochico	10	Neuquén, Argentina	-70.379,-36.697,-70.043,-36.321	8	0
+r3343571	Comisión de Fomento de Coyuco-Cochico	10	Neuquén, Argentina	-70.379,-36.697,-70.043,-36.321	8	4
 r3343621	Comisión de Fomento de Manzano Amargo	5	Neuquén, Argentina	-71.057,-36.877,-70.626,-36.588	0	0
 r3343622	Comisión de Fomento de Varvarco - Invernada Vieja	10	Neuquén, Argentina	-70.788,-36.96,-70.492,-36.596	11	0
-r3343663	Comisión de Fomento de Guañacos	10	Neuquén, Argentina	-71.167,-37.372,-70.684,-37.216	9	0
+r3343663	Comisión de Fomento de Guañacos	10	Neuquén, Argentina	-71.167,-37.372,-70.684,-37.216	9	4
 r3343664	Comisión de Fomento de Villa del Nahueve	5	Neuquén, Argentina	-71.174,-37.194,-70.646,-36.854	0	0
 r3343682	Comisión de Fomento de Villa Traful	10	Neuquén, Argentina	-71.49,-40.702,-71.285,-40.627	13	0
 r334372	County Tipperary	3	Éire / Ireland	-8.48,52.202,-7.372,53.168	15	0
@@ -3870,7 +3870,7 @@ r341751	Comunidad de Vilviestre del Pinar y Palacios de la Sierra	6	Castilla y L
 r341752	Comunidad de Palacios de la Sierra, Vilviestre del Pinar y San Leonardo de Yagüe	6	Castilla y León, España	-3.097,41.876,-3.076,41.884	0	0
 r3417867	Comisión de Fomento de Colonia Santa María	10	La Pampa, Argentina	-64.291,-37.618,-64.063,-37.256	9	0
 r3417868	Comisión de Fomento de Perú	11	La Pampa, Argentina	-64.18,-37.742,-63.951,-37.528	10	0
-r3417896	Comisión de Fomento de Unanué	11	La Pampa, Argentina	-64.521,-37.797,-64.178,-37.381	9	0
+r3417896	Comisión de Fomento de Unanué	11	La Pampa, Argentina	-64.521,-37.797,-64.178,-37.381	9	4
 r3418195	Couture-Saint-Germain	10	Wallonie, België / Belgique / Belgien	4.463,50.647,4.494,50.679	9	0
 r341966	Cordobilla de Lácara	10	Extremadura, España	-6.488,39.107,-6.394,39.176	11	5
 r341997	Corbera d'Ebre	10	Catalunya, España	0.417,41.055,0.536,41.142	12	6
@@ -3883,7 +3883,7 @@ r342041	Comunidad de Cilleruelo de Arriba y Pineda Trasmonte	6	Castilla y León,
 r3420412	Comisión de Fomento de Loventuél	11	La Pampa, Argentina	-65.34,-36.343,-65.155,-36	8	0
 r342043	Comunidad de Barbadillo del Pez y Jaramillo de la Fuente	6	Castilla y León, España	-3.283,42.114,-3.242,42.174	0	0
 r342046	Comunidad de Hontoria del Pinar y Palacios de la Sierra	6	Castilla y León, España	-3.126,41.881,-3.096,41.901	0	0
-r3420651	Comisión de Fomento de Cuchillo Co	10	La Pampa, Argentina	-65.106,-38.517,-64.525,-38.058	10	0
+r3420651	Comisión de Fomento de Cuchillo Co	10	La Pampa, Argentina	-65.106,-38.517,-64.525,-38.058	10	4
 r3420707	Comisión de Fomento de Chacharramendi	10	La Pampa, Argentina	-66,-37.513,-65.41,-36.951	10	0
 r342195	Condado de Treviño	6	Castilla y León, España	-2.868,42.637,-2.518,42.794	13	6
 r342196	Cogollos	10	Castilla y León, España	-3.763,42.16,-3.654,42.227	11	5
@@ -3892,7 +3892,7 @@ r342270	Corcubión	9	Galicia, España	-9.218,42.915,-9.183,42.951	12	6
 r342278	Coirós	6	Galicia, España	-8.197,43.21,-8.075,43.282	11	6
 r3423133	Comisión de Fomento de La Reforma	10	La Pampa, Argentina	-66.505,-37.69,-65.978,-37.051	9	0
 r3423141	Comisión de Fomento de Casa de Piedra	10	La Pampa, Argentina	-67.336,-38.539,-66.641,-38.048	11	0
-r3423142	Comisión de Fomento de Limay Mahuida	11	La Pampa, Argentina	-67.125,-37.507,-65.997,-36.781	9	0
+r3423142	Comisión de Fomento de Limay Mahuida	11	La Pampa, Argentina	-67.125,-37.507,-65.997,-36.781	9	4
 r342375	Comunidad de Villoruebo y Torrelara	6	Castilla y León, España	-3.489,42.198,-3.475,42.211	0	0
 r342377	Comunidad de Barbadillo del Mercado, La Revilla y Ahedo y Pinilla de los Moros	6	Castilla y León, España	-3.363,42.032,-3.275,42.093	0	0
 r342378	Comunidad de Barbadillo del Mercado, La Revilla y Ahedo y Cascajares de la Sierra	6	Castilla y León, España	-3.41,42.043,-3.366,42.07	0	0
@@ -4026,7 +4026,7 @@ r348015	Cortelazor	10	Andalucía, España	-6.669,37.91,-6.581,37.995	11	4
 r348017	Corteconcepción	10	Andalucía, España	-6.537,37.884,-6.441,37.976	11	5
 r348018	Cortegana	10	Andalucía, España	-7.067,37.765,-6.742,37.965	12	7
 r348072	Cóbdar	10	Andalucía, España	-2.241,37.216,-2.135,37.279	11	4
-r3482822	Colalao del Valle	10	Tucumán, Argentina	-66.178,-26.631,-65.929,-26.22	10	0
+r3482822	Colalao del Valle	10	Tucumán, Argentina	-66.178,-26.631,-65.929,-26.22	10	5
 r348319	Corral de Calatrava	10	Castilla-La Mancha, España	-4.253,38.818,-4.02,38.945	11	6
 r348326	Cózar	10	Castilla-La Mancha, España	-3.161,38.629,-3.012,38.702	11	5
 r348381	Cortes y Graena	6	Andalucía, España	-3.266,37.243,-3.201,37.331	10	5
@@ -4038,7 +4038,7 @@ r348858	Corduente	10	Castilla-La Mancha, España	-2.157,40.736,-1.893,40.963	11	
 r348867	Cogolludo	10	Castilla-La Mancha, España	-3.223,40.879,-3.032,41.019	12	5
 r349016	Córdoba	4	Andalucía, España	-5.586,37.184,-4.001,38.729	15	0
 r349055	Community of Madrid	3	España	-4.579,39.885,-3.053,41.166	17	0
-r3490712	Colombres	10	Tucumán, Argentina	-65.133,-26.934,-65.007,-26.854	9	0
+r3490712	Colombres	10	Tucumán, Argentina	-65.133,-26.934,-65.007,-26.854	9	7
 r3491326	Corlaght West	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.788,54.549,-7.775,54.556	0	0
 r3494868	Coffinswell	11	England, United Kingdom	-3.581,50.493,-3.539,50.519	9	0
 r3496461	Corlave	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.771,54.566,-7.731,54.581	0	0
@@ -4144,7 +4144,7 @@ r3726023	Cosanga	10	Napo, Ecuador	-78.178,-0.667,-77.799,-0.51	0	0
 r3728165	Corindhap	11	Victoria, Australia	143.713,-37.897,143.801,-37.833	8	3
 r3728378	Columbe	10	Chimborazo, Ecuador	-78.854,-1.948,-78.667,-1.752	0	0
 r3728392	Compud	10	Chimborazo, Ecuador	-78.951,-2.399,-78.887,-2.309	0	0
-r3731500	Conakry	8	Guinée	-13.84,9.432,-13.474,9.753	16	0
+r3731500	Conakry	8	Guinée	-13.84,9.432,-13.474,9.753	16	12
 r3732554	Comodoro Rivadavia	8	Chubut, Argentina	-67.782,-46,-67.342,-45.717	15	10
 r3736485	Constantino Fernández	10	Tungurahua, Ecuador	-78.668,-1.222,-78.624,-1.154	5	0
 r3745365	Coralwood	6	Haryana, India	76.962,28.409,76.964,28.411	0	0
@@ -4152,7 +4152,7 @@ r3747432	Cotacachi	9	Imbabura, Ecuador	-78.358,0.26,-78.24,0.347	12	0
 r374773	Cours-de-Monségur	10	Nouvelle-Aquitaine, France	0.103,44.627,0.168,44.671	10	4
 r3747779	Cotogchoa	10	Pichincha, Ecuador	-78.48,-0.466,-78.431,-0.356	0	0
 r3748983	Cosmo City	6	Haryana, India	76.98,28.485,76.985,28.492	0	0
-r3759834	Columbia	10	Ohio, United States	-81.973,41.275,-81.877,41.351	11	0
+r3759834	Columbia	10	Ohio, United States	-81.973,41.275,-81.877,41.351	11	7
 r376280	Coutures	10	Nouvelle-Aquitaine, France	0.016,44.639,0.047,44.674	10	3
 r3770541	Commonwealth Games Village	6	Delhi, India	77.268,28.607,77.28,28.62	0	0
 r37776	Cournanel	10	Occitanie, France	2.216,43.016,2.253,43.046	11	5
@@ -4437,7 +4437,7 @@ r4072681	Colonia Delicia	10	Misiones, Argentina	-54.608,-26.243,-54.591,-26.227	
 r4072787	Colonia Victoria	10	Misiones, Argentina	-54.627,-26.335,-54.615,-26.32	9	6
 r407283	Commune Plaisance-du-Sud	5	Département des Nippes, Ayiti	-73.672,18.383,-73.494,18.468	0	0
 r407575	Commune Paillant	5	Département des Nippes, Ayiti	-73.26,18.384,-73.098,18.449	0	0
-r407578	Commune Fonds-des-Nègres	9	Département des Nippes, Ayiti	-73.339,18.352,-73.148,18.42	10	0
+r407578	Commune Fonds-des-Nègres	9	Département des Nippes, Ayiti	-73.339,18.352,-73.148,18.42	10	8
 r4080395	Correa	10	Santa Fe, Argentina	-61.374,-32.993,-61.091,-32.739	10	0
 r4081490	Condeixa-a-Velha e Condeixa-a-Nova	6	Coimbra, Portugal	-8.537,40.072,-8.431,40.129	9	7
 r40818	Conza della Campania	10	Campania, Italia	15.259,40.832,15.357,40.916	12	6
@@ -4474,15 +4474,15 @@ r41328	Colle d'Anchise	10	Molise, Italia	14.497,41.487,14.566,41.542	11	5
 r41331	Conca Casale	10	Molise, Italia	13.973,41.48,14.044,41.522	11	4
 r41335	Colfelice	10	Lazio, Italia	13.577,41.499,13.626,41.571	11	6
 r41353	Colle San Magno	10	Lazio, Italia	13.659,41.512,13.758,41.6	11	5
-r4136858	Cornwall	8	Ontario, Canada	-74.849,44.99,-74.654,45.085	14	0
+r4136858	Cornwall	8	Ontario, Canada	-74.849,44.99,-74.654,45.085	14	9
 r4137031	Cornelio Saavedra Province	4	Potosí, Bolivia	-65.705,-19.718,-64.836,-18.991	10	9
 r4137592	Colcha K	10	Potosí, Bolivia	-68.138,-22.028,-66.287,-19.547	9	7
 r4137628	Cotagaita	6	Potosí, Bolivia	-66.287,-21.15,-65.349,-20.065	7	8
 r413775	Coevorden	4	Drenthe, Nederland	6.576,52.627,6.862,52.879	14	9
 r41381	Colli a Volturno	10	Molise, Italia	14.06,41.553,14.152,41.624	12	6
 r4142127	Colonia Cavour	10	Santa Fe, Argentina	-61.044,-31.431,-60.946,-31.344	9	0
-r4142184	Coronel Fraga	10	Santa Fe, Argentina	-61.991,-31.22,-61.866,-31.137	8	0
-r4142189	Colonia Margarita	10	Santa Fe, Argentina	-61.713,-31.768,-61.598,-31.592	8	0
+r4142184	Coronel Fraga	10	Santa Fe, Argentina	-61.991,-31.22,-61.866,-31.137	8	5
+r4142189	Colonia Margarita	10	Santa Fe, Argentina	-61.713,-31.768,-61.598,-31.592	8	5
 r41440	Cori	9	Lazio, Italia	12.837,41.596,12.987,41.715	13	8
 r41446	Colletorto	10	Molise, Italia	14.933,41.623,15.048,41.683	11	6
 r4147183	Connor	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.222,54.793,-6.197,54.813	0	0
@@ -4491,14 +4491,14 @@ r41533	Collepardo	10	Lazio, Italia	13.357,41.746,13.448,41.799	12	5
 r415673	Condé-sur-Suippe	10	Hauts-de-France, France	3.923,49.398,3.966,49.431	10	5
 r415675	Coucy-lès-Eppes	10	Hauts-de-France, France	3.754,49.543,3.808,49.569	10	5
 r41578	Colonna	10	Lazio, Italia	12.738,41.815,12.772,41.843	12	7
-r4159397	Colonia Bicha	10	Santa Fe, Argentina	-61.889,-30.905,-61.793,-30.802	8	0
-r4159398	Colonia Raquel	10	Santa Fe, Argentina	-61.574,-30.889,-61.438,-30.757	8	0
+r4159397	Colonia Bicha	10	Santa Fe, Argentina	-61.889,-30.905,-61.793,-30.802	8	5
+r4159398	Colonia Raquel	10	Santa Fe, Argentina	-61.574,-30.889,-61.438,-30.757	8	5
 r41595	Collelongo	10	Abruzzo, Italia	13.511,41.844,13.637,41.931	12	6
 r4161458	Coolsythe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.348,54.78,-6.327,54.797	0	0
 r4161485	Coucieiro	10	Braga, Portugal	-8.414,41.663,-8.383,41.693	9	5
 r4162946	Colonia Mauá	5	Santa Fe, Argentina	-61.311,-30.817,-61.21,-30.734	0	0
 r4166613	Colonia Aldao	10	Santa Fe, Argentina	-61.829,-31.029,-61.651,-30.943	9	0
-r4166614	Colonia Cello	10	Santa Fe, Argentina	-61.944,-31.519,-61.795,-31.368	8	0
+r4166614	Colonia Cello	10	Santa Fe, Argentina	-61.944,-31.519,-61.795,-31.368	8	5
 r4167409	Colonia Iturraspe	5	Santa Fe, Argentina	-61.664,-31.558,-61.572,-31.417	0	0
 r4168320	Common	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.696,54.69,-7.687,54.703	0	0
 r41685	Colledimezzo	10	Abruzzo, Italia	14.361,41.969,14.412,42.01	11	5
@@ -4522,10 +4522,10 @@ r4179935	Covas do Barroso	10	Vila Real, Portugal	-7.828,41.578,-7.756,41.658	11	
 r4179954	Codessoso, Curros e Fiães do Tâmega	6	Vila Real, Portugal	-7.734,41.579,-7.656,41.678	7	4
 r41809	Collalto Sabino	10	Lazio, Italia	13.018,42.12,13.094,42.199	12	5
 r41811	Collegiove	10	Lazio, Italia	13.008,42.142,13.056,42.2	11	4
-r4183337	Colonia Esther	11	Santa Fe, Argentina	-60.662,-31.084,-60.54,-31.008	8	0
+r4183337	Colonia Esther	11	Santa Fe, Argentina	-60.662,-31.084,-60.54,-31.008	8	3
 r41844	Colle di Tora	10	Lazio, Italia	12.912,42.171,12.958,42.228	11	5
 r41856	Collepietro	10	Abruzzo, Italia	13.755,42.19,13.812,42.242	11	4
-r4186401	Colonia Dolores	10	Santa Fe, Argentina	-60.352,-30.457,-60.242,-30.363	8	0
+r4186401	Colonia Dolores	10	Santa Fe, Argentina	-60.352,-30.457,-60.242,-30.363	8	5
 r418675	Commeaux	10	Normandie, France	-0.124,48.776,-0.067,48.799	11	4
 r418840	Colombey-les-Deux-Églises	10	Grand Est, France	4.835,48.188,5.013,48.295	15	5
 r41912	Corvara	10	Abruzzo, Italia	13.841,42.257,13.904,42.297	11	4
@@ -4541,11 +4541,11 @@ r4202164	Constantim e Vale de Nogueiras	6	Vila Real, Portugal	-7.718,41.267,-7.6
 r42034	Collecorvino	10	Abruzzo, Italia	13.993,42.433,14.098,42.494	11	7
 r4203940	Covas do Douro	10	Vila Real, Portugal	-7.626,41.156,-7.551,41.205	10	5
 r42043	Colli sul Velino	10	Lazio, Italia	12.743,42.48,12.82,42.513	11	5
-r4204377	Constanza	10	Santa Fe, Argentina	-61.423,-30.748,-61.179,-30.54	8	0
-r4206239	Colonia Bossi	10	Santa Fe, Argentina	-61.844,-30.764,-61.729,-30.583	8	0
+r4204377	Constanza	10	Santa Fe, Argentina	-61.423,-30.748,-61.179,-30.54	8	4
+r4206239	Colonia Bossi	10	Santa Fe, Argentina	-61.844,-30.764,-61.729,-30.583	8	5
 r4206240	Colonia Dos Rosas	11	Santa Fe, Argentina	-61.983,-30.743,-61.814,-30.579	8	0
-r4206241	Colonia Rosa	10	Santa Fe, Argentina	-62.114,-30.402,-61.941,-30.239	7	0
-r4206704	Colonia Ana	11	Santa Fe, Argentina	-62.08,-30.176,-61.848,-30.075	7	0
+r4206241	Colonia Rosa	10	Santa Fe, Argentina	-62.114,-30.402,-61.941,-30.239	7	6
+r4206704	Colonia Ana	11	Santa Fe, Argentina	-62.08,-30.176,-61.848,-30.075	7	4
 r420712	College	6	Pennsylvania, United States	-77.883,40.768,-77.754,40.849	12	0
 r42074	Colledara	10	Abruzzo, Italia	13.645,42.515,13.728,42.591	11	6
 r4208465	Colonia La Clara	5	Santa Fe, Argentina	-61.144,-30.648,-60.991,-30.452	0	0
@@ -4563,7 +4563,7 @@ r42219	Collazzone	10	Umbria, Italia	12.368,42.86,12.479,42.962	12	7
 r4222444	Cookbury	10	England, United Kingdom	-4.329,50.801,-4.255,50.842	8	0
 r422336	Colditz	9	Sachsen, Deutschland	12.675,51.091,12.898,51.182	13	7
 r42259	Cossignano	10	Marche, Italia	13.655,42.962,13.717,43.007	11	5
-r4226341	Comuna de Alejandra	10	Santa Fe, Argentina	-60.177,-30.259,-59.566,-29.589	10	0
+r4226341	Comuna de Alejandra	10	Santa Fe, Argentina	-60.177,-30.259,-59.566,-29.589	10	7
 r4226343	Colonia Durán	5	Santa Fe, Argentina	-60.105,-29.684,-59.776,-29.47	0	0
 r423100	Courcy	10	Normandie, France	-1.42,49.032,-1.364,49.071	10	5
 r42311	Corciano	10	Umbria, Italia	12.243,43.058,12.341,43.197	13	8
@@ -4576,7 +4576,7 @@ r4239028	Comuna 12	6	Ciudad Autónoma de Buenos Aires, Argentina	-58.515,-34.594
 r4239231	Comuna 15	6	Ciudad Autónoma de Buenos Aires, Argentina	-58.503,-34.608,-58.423,-34.572	11	0
 r4240239	Comuna 14	6	Ciudad Autónoma de Buenos Aires, Argentina	-58.449,-34.598,-58.393,-34.551	4	0
 r4240316	Comuna 11	6	Ciudad Autónoma de Buenos Aires, Argentina	-58.529,-34.625,-58.458,-34.581	11	0
-r4242814	Comuna de Golondrina	10	Santa Fe, Argentina	-60.881,-28.637,-59.854,-28.304	8	0
+r4242814	Comuna de Golondrina	10	Santa Fe, Argentina	-60.881,-28.637,-59.854,-28.304	8	5
 r42431	Costacciaro	10	Umbria, Italia	12.647,43.331,12.76,43.399	12	6
 r42434	Colle di Val d'Elsa	9	Toscana, Italia	10.999,43.325,11.175,43.454	14	8
 r42482	Collesalvetti	9	Toscana, Italia	10.339,43.486,10.51,43.635	13	8
@@ -4605,7 +4605,7 @@ r4276248	Coolranny	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.0
 r42765	Coriano	10	Emilia-Romagna, Italia	12.506,43.939,12.643,43.997	13	8
 r4276981	Coolnacoppoge	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.156,55.181,-6.089,55.197	0	0
 r4278675	Coolmaghra	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.322,55.219,-6.293,55.232	0	0
-r4279062	Comuna de El Rabón	10	Santa Fe, Argentina	-59.428,-28.296,-59.086,-28.145	8	0
+r4279062	Comuna de El Rabón	10	Santa Fe, Argentina	-59.428,-28.296,-59.086,-28.145	8	6
 r4279809	Corrymellagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.044,55.142,-6.026,55.156	0	0
 r4282951	Corkey South	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.317,55.03,-6.216,55.069	0	0
 r4283096	Corvally	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.251,55.142,-6.218,55.162	0	0
@@ -4671,9 +4671,9 @@ r4436584	Cortlandville	6	New York, United States	-76.266,42.542,-76.065,42.634	1
 r44395	Cozzo	10	Lombardia, Italia	8.583,45.176,8.651,45.238	11	5
 r4440536	Coole	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.486,55.14,-6.464,55.152	0	0
 r44420	Copiano	10	Lombardia, Italia	9.315,45.181,9.353,45.207	11	6
-r4442688	Comisión Municipal de Arrayanal	10	Jujuy, Argentina	-64.85,-24.2,-64.704,-24.057	7	0
-r4442689	Comisión Municipal de Rodeíto	10	Jujuy, Argentina	-64.873,-24.469,-64.693,-24.198	8	0
-r4442690	Comisión Municipal de Rosario de Río Grande	11	Jujuy, Argentina	-64.998,-24.472,-64.845,-24.265	7	0
+r4442688	Comisión Municipal de Arrayanal	10	Jujuy, Argentina	-64.85,-24.2,-64.704,-24.057	7	5
+r4442689	Comisión Municipal de Rodeíto	10	Jujuy, Argentina	-64.873,-24.469,-64.693,-24.198	8	5
+r4442690	Comisión Municipal de Rosario de Río Grande	11	Jujuy, Argentina	-64.998,-24.472,-64.845,-24.265	7	5
 r44428	Concamarise	10	Veneto, Italia	11.122,45.182,11.164,45.227	10	6
 r44441	Costanzana	10	Piemonte, Italia	8.321,45.196,8.397,45.256	10	5
 r44443	Correzzola	10	Veneto, Italia	12.004,45.194,12.184,45.241	11	7
@@ -4700,9 +4700,9 @@ r4470362	Comapa	4	Jutiapa, Guatemala	-90.014,14.032,-89.842,14.208	0	0
 r4470363	Conguaco	4	Jutiapa, Guatemala	-90.063,13.938,-89.925,14.094	9	8
 r4474999	Corbally	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.628,55.179,-6.614,55.191	0	0
 r4475069	Corrstown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.652,55.194,-6.646,55.198	0	0
-r4476223	Coatepeque	8	Quetzaltenango, Guatemala	-92.139,14.537,-91.803,14.73	12	0
-r4476237	Colomba Costa Cuca	9	Quetzaltenango, Guatemala	-91.837,14.552,-91.669,14.832	11	0
-r4476238	Concepción Chiquirichapa	9	Quetzaltenango, Guatemala	-91.657,14.818,-91.593,14.861	10	0
+r4476223	Coatepeque	8	Quetzaltenango, Guatemala	-92.139,14.537,-91.803,14.73	12	8
+r4476237	Colomba Costa Cuca	9	Quetzaltenango, Guatemala	-91.837,14.552,-91.669,14.832	11	7
+r4476238	Concepción Chiquirichapa	9	Quetzaltenango, Guatemala	-91.657,14.818,-91.593,14.861	10	7
 r447655	Columbia County	4	Georgia, United States	-82.442,33.355,-82.029,33.701	13	10
 r4477540	Coggrey	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.048,54.75,-6.007,54.768	0	0
 r4478050	Comitancillo	4	San Marcos, Guatemala	-91.812,15.022,-91.683,15.196	10	9
@@ -4730,11 +4730,11 @@ r4500786	Comanche	10	La Paz, Bolivia	-68.577,-17.101,-68.345,-16.781	9	7
 r4500832	Collana	10	La Paz, Bolivia	-68.38,-17.024,-68.191,-16.818	9	6
 r4500833	Colquencha	10	La Paz, Bolivia	-68.354,-17.097,-68.129,-16.848	9	7
 r45011	Corbetta	9	Lombardia, Italia	8.899,45.431,8.968,45.487	13	8
-r4502113	Comisión Municipal de Hipólito Yrigoyen	10	Jujuy, Argentina	-65.478,-23.109,-65.187,-22.606	9	0
+r4502113	Comisión Municipal de Hipólito Yrigoyen	10	Jujuy, Argentina	-65.478,-23.109,-65.187,-22.606	9	5
 r4502114	Comisión Municipal de Tres Cruces	10	Jujuy, Argentina	-65.703,-23.103,-65.433,-22.763	9	0
 r4502180	Colquiri	9	La Paz, Bolivia	-67.199,-17.639,-66.816,-17.236	8	8
 r4503297	Cochabamba	8	Cochabamba, Bolivia	-66.278,-17.526,-66.07,-17.278	8	11
-r4503751	Coranzulí	10	Jujuy, Argentina	-67.106,-23.463,-66.097,-22.999	9	0
+r4503751	Coranzulí	10	Jujuy, Argentina	-67.106,-23.463,-66.097,-22.999	9	5
 r45039	Comazzo	10	Lombardia, Italia	9.415,45.423,9.489,45.47	13	6
 r45047	Comezzano-Cizzago	6	Lombardia, Italia	9.919,45.437,9.984,45.493	11	7
 r4505603	Cocapata	10	Cochabamba, Bolivia	-66.922,-17.125,-66.141,-15.674	9	8
@@ -4940,7 +4940,7 @@ r5121544	Corlacky	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.75
 r5125907	Coolagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.089,55.023,-7.072,55.047	0	0
 r5125913	Coolkeenaght	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.076,55.033,-7.065,55.04	0	0
 r5126596	Coshquin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.403,55.007,-7.348,55.039	0	0
-r5126878	Corral De Bustos	9	Córdoba, Argentina	-62.205,-33.296,-62.169,-33.268	12	0
+r5126878	Corral De Bustos	9	Córdoba, Argentina	-62.205,-33.296,-62.169,-33.268	12	8
 r5133533	Coolkeeragh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.266,55.027,-7.236,55.048	0	0
 r5140649	Coolnamonan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.036,54.87,-7.01,54.888	0	0
 r5143639	Coolnacolpagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.105,54.91,-7.076,54.928	0	0
@@ -5104,7 +5104,7 @@ r557591	Courcuire	10	Bourgogne-Franche-Comté, France	5.809,47.327,5.85,47.369	1
 r557841	Courbépine	10	Normandie, France	0.522,49.108,0.597,49.151	10	5
 r5578661	Cowan	10	New South Wales, Australia	151.131,-33.619,151.199,-33.52	10	5
 r5601283	Coonarr	10	Queensland, Australia	152.436,-25.011,152.506,-24.925	7	0
-r5605670	Coacalco de Berriozábal	8	Estado de México, México	-99.129,19.588,-99.072,19.664	13	0
+r5605670	Coacalco de Berriozábal	8	Estado de México, México	-99.129,19.588,-99.072,19.664	13	10
 r5605671	Coahuayana	4	Michoacán, México	-103.739,18.624,-103.507,18.893	11	0
 r5605672	Coahuayutla de José María Izazaga	4	Guerrero, México	-101.907,17.976,-101.335,18.612	10	0
 r5605673	Coalcomán de Vázquez Pallares	4	Michoacán, México	-103.396,18.311,-102.824,19.036	11	0
@@ -5122,7 +5122,7 @@ r5605684	Colón	4	Querétaro, México	-100.272,20.562,-99.928,20.938	10	9
 r5605685	Comala Municipality	4	Colima, México	-103.909,19.278,-103.606,19.513	10	8
 r5605686	Comondú Municipality	4	Baja California Sur, México	-115.768,24.305,-110.69,26.59	12	9
 r5605687	Comonfort	4	Guanajuato, México	-100.993,20.643,-100.616,20.831	10	0
-r5605688	Compostela	9	Nayarit, México	-105.372,20.854,-104.789,21.373	12	0
+r5605688	Compostela	9	Nayarit, México	-105.372,20.854,-104.789,21.373	12	8
 r5605689	Concepción de Buenos Aires	4	Jalisco, México	-103.333,19.878,-103.151,20.08	10	0
 r5605690	Concepción del Oro	4	Zacatecas, México	-101.474,24.087,-100.987,24.813	11	0
 r5605691	Concordia	4	Sinaloa, México	-106.243,23.076,-105.7,23.767	10	0
@@ -5143,7 +5143,7 @@ r5605706	Cotija	4	Michoacán, México	-102.82,19.6,-102.574,19.903	9	0
 r5605707	Coxcatlán	4	San Luis Potosí, México	-98.968,21.467,-98.827,21.563	10	0
 r5605708	Coyame del Sotol	4	Chihuahua, México	-105.91,28.962,-104.537,30.509	10	0
 r5605709	Coyoacán	4	Ciudad de México, México	-99.206,19.297,-99.099,19.36	15	11
-r5605710	Coyotepec	9	Estado de México, México	-99.282,19.75,-99.18,19.823	11	0
+r5605710	Coyotepec	9	Estado de México, México	-99.282,19.75,-99.18,19.823	11	9
 r5605711	Coyuca de Benítez	4	Guerrero, México	-100.312,16.901,-99.806,17.458	10	0
 r5605712	Coyuca de Catalán	4	Guerrero, México	-101.369,17.689,-100.599,18.492	10	0
 r5607059	Cordalba	10	Queensland, Australia	152.186,-25.18,152.229,-25.137	9	5
@@ -5285,7 +5285,7 @@ r5999544	Concepción Buenavista	4	Oaxaca, México	-97.583,17.86,-97.363,18.108	9
 r5999545	Concepción Pápalo	4	Oaxaca, México	-96.949,17.817,-96.697,17.935	8	0
 r5999546	Constancia del Rosario	4	Oaxaca, México	-98.099,17.004,-97.926,17.124	9	0
 r5999547	Contla de Juan Cuamatzi	4	Tlaxcala, México	-98.192,19.296,-98.072,19.344	10	0
-r5999548	Copainalá	9	Chiapas, México	-93.38,17.003,-93.135,17.229	9	0
+r5999548	Copainalá	9	Chiapas, México	-93.38,17.003,-93.135,17.229	9	7
 r5999549	Cosolapa	4	Oaxaca, México	-96.727,18.491,-96.584,18.67	9	0
 r5999550	Cosoltepec	4	Oaxaca, México	-97.867,18.069,-97.726,18.216	9	0
 r6001202	Coaley	10	England, United Kingdom	-2.364,51.691,-2.299,51.742	9	0
@@ -5301,7 +5301,7 @@ r6024046	Cotton	10	England, United Kingdom	-1.932,53.006,-1.863,53.06	8	0
 r6031899	Coolangubra	11	New South Wales, Australia	149.375,-37.079,149.536,-36.929	0	0
 r6037641	Coacoatzintla	4	Veracruz, México	-96.993,19.634,-96.913,19.727	10	0
 r6037642	Coatepec	4	Puebla, México	-97.746,20.025,-97.713,20.084	9	0
-r6037643	Coatepec	9	Veracruz, México	-97.106,19.357,-96.797,19.532	13	0
+r6037643	Coatepec	9	Veracruz, México	-97.106,19.357,-96.797,19.532	13	9
 r6037644	Coatzacoalcos Municipality	4	Veracruz, México	-94.639,18.061,-94.223,18.212	10	10
 r6037645	Coatzingo	4	Puebla, México	-98.247,18.509,-98.083,18.639	10	0
 r6037646	Coetzala	4	Veracruz, México	-96.938,18.755,-96.904,18.795	10	0
@@ -5455,7 +5455,7 @@ r62578	Cologne	8	Nordrhein-Westfalen, Deutschland	6.773,50.83,7.162,51.085	18	12
 r6262404	Corredor	6	Puntarenas, Costa Rica	-83.054,8.483,-82.831,8.734	9	0
 r6265593	Coto Brus Canton	4	Puntarenas, Costa Rica	-83.107,8.69,-82.712,9.089	11	0
 r6270909	Colinas	10	Puntarenas, Costa Rica	-83.564,8.977,-83.362,9.084	8	0
-r62717	Coburg	9	Bayern, Deutschland	10.887,50.222,11.064,50.299	16	0
+r62717	Coburg	9	Bayern, Deutschland	10.887,50.222,11.064,50.299	16	9
 r6282175	Cowleds Landing	6	South Australia, Australia	137.429,-33.18,137.477,-33.122	0	0
 r6282192	Cooyerdoo	6	South Australia, Australia	136.811,-33.186,137.148,-32.814	0	0
 r6287852	Cowell	9	South Australia, Australia	136.671,-33.878,137.018,-33.616	12	6
@@ -5604,13 +5604,13 @@ r7159897	Como	10	Mississippi, United States	-89.951,34.501,-89.922,34.525	11	6
 r7162518	Coahoma	10	Mississippi, United States	-90.526,34.364,-90.518,34.369	10	5
 r7187195	Cokot	10	Централна Србија, Србија	21.787,43.295,21.825,43.314	9	6
 r7204660	Cokotin	11	Централна Србија, Србија	21.477,42.792,21.525,42.823	8	2
-r7213449	Comisión Municipal de El Cóndor	10	Jujuy, Argentina	-65.477,-22.551,-65.227,-22.27	9	0
+r7213449	Comisión Municipal de El Cóndor	10	Jujuy, Argentina	-65.477,-22.551,-65.227,-22.27	9	4
 r7213452	Comisión Municipal de Barrios	10	Jujuy, Argentina	-65.609,-22.373,-65.439,-22.188	8	0
-r7213453	Comisión Municipal de Cangrejillos	10	Jujuy, Argentina	-65.698,-22.557,-65.399,-22.347	8	0
+r7213453	Comisión Municipal de Cangrejillos	10	Jujuy, Argentina	-65.698,-22.557,-65.399,-22.347	8	4
 r722029	Coniston	10	England, United Kingdom	-0.255,53.789,-0.203,53.814	8	5
 r7221573	Colonia Santa Rosa	9	Salta, Argentina	-64.488,-23.485,-64.269,-23.259	10	0
 r7225788	Copmanthorpe	10	England, United Kingdom	-1.17,53.892,-1.113,53.926	10	7
-r7259851	Comisión Municipal de El Potrero	10	Salta, Argentina	-64.993,-26.302,-64.204,-25.513	9	0
+r7259851	Comisión Municipal de El Potrero	10	Salta, Argentina	-64.993,-26.302,-64.204,-25.513	9	5
 r7265735	Colazo	10	Córdoba, Argentina	-63.387,-31.97,-63.379,-31.958	9	6
 r7268129	Commondale	10	England, United Kingdom	-1.037,54.46,-0.952,54.503	9	0
 r7269202	Coromandel East	6	South Australia, Australia	138.621,-35.062,138.683,-35.034	7	0
@@ -5633,7 +5633,7 @@ r73960	Corcy	10	Hauts-de-France, France	3.17,49.24,3.222,49.266	11	4
 r7397626	Corvo Municipality	9	Açores, Portugal	-31.129,39.669,-31.082,39.726	13	5
 r7398	Côtes-d'Armor	4	Bretagne, France	-3.666,48.032,-1.909,49.113	15	11
 r74007	Courmelles	10	Hauts-de-France, France	3.265,49.332,3.333,49.359	11	6
-r7400760	Comendador	8	Elías Piña, República Dominicana	-71.887,18.819,-71.616,19.018	11	0
+r7400760	Comendador	8	Elías Piña, República Dominicana	-71.887,18.819,-71.616,19.018	11	9
 r7414960	Colebrookdale	6	Pennsylvania, United States	-75.684,40.313,-75.607,40.376	9	0
 r7424	Côte-d'Or	4	Bourgogne-Franche-Comté, France	4.065,46.9,5.519,48.031	15	11
 r7426090	Coventry	9	Rhode Island, United States	-71.79,41.656,-71.533,41.73	13	9
@@ -5647,7 +5647,7 @@ r7461531	Concord	6	Ohio, United States	-83.194,40.14,-83.111,40.271	9	0
 r7464	Corrèze	4	Nouvelle-Aquitaine, France	1.227,44.92,2.529,45.765	16	10
 r74762	Corbara	10	Corse, France	8.874,42.6,8.924,42.64	11	5
 r7477076	Collingwood	9	Ontario, Canada	-80.349,44.47,-80.14,44.765	13	8
-r7510576	Cospicua	9	Malta	14.512,35.876,14.53,35.889	13	0
+r7510576	Cospicua	9	Malta	14.512,35.876,14.53,35.889	13	7
 r75258	Cohennoz	10	Auvergne-Rhône-Alpes, France	6.464,45.739,6.524,45.787	10	4
 r7529457	Concepción	10	Esmeraldas, Ecuador	-78.987,0.882,-78.75,1.16	5	0
 r75315	Combloux	10	Auvergne-Rhône-Alpes, France	6.589,45.861,6.683,45.915	13	6
@@ -5909,7 +5909,7 @@ r93194	Copponex	10	Auvergne-Rhône-Alpes, France	6.037,46.029,6.101,46.062	10	6
 r9321273	Cove and Altens	6	Alba / Scotland, United Kingdom	-2.119,57.086,-2.048,57.131	0	0
 r932422	Coignières	10	Île-de-France, France	1.893,48.733,1.943,48.768	12	7
 r9326340	Comandante Luis Piedrabuena	10	Santa Cruz, Argentina	-68.933,-49.997,-68.896,-49.963	11	7
-r9329065	Comisión de Fomento de Lago Posadas	10	Santa Cruz, Argentina	-71.747,-47.569,-71.735,-47.563	10	0
+r9329065	Comisión de Fomento de Lago Posadas	10	Santa Cruz, Argentina	-71.747,-47.569,-71.735,-47.563	10	5
 r9332076	Collonges-et-Premières	6	Bourgogne-Franche-Comté, France	5.255,47.209,5.328,47.251	9	6
 r9334607	Colindale	10	Nova Scotia, Canada	-61.54,46.03,-61.478,46.072	0	0
 r9343653	Colceresa	10	Veneto, Italia	11.586,45.69,11.65,45.753	12	7
@@ -6268,29 +6268,29 @@ r9881426	Cornetu	4	Ilfov, România	25.886,44.325,25.978,44.366	0	0
 r9882382	Copăceni	4	Ilfov, România	26.057,44.244,26.124,44.293	0	0
 r9934697	Communauté rurale de Mérina Dakhar	6	Région de Thiès, Sénégal	-16.62,14.992,-16.444,15.277	7	0
 r9945683	Colma	10	California, United States	-122.471,37.665,-122.432,37.689	14	6
+r6282004	Cold Lake	8	Alberta, Canada	-110.333,54.374,-110.157,54.501	14	8
+r3303764	Cochrane	9	Alberta, Canada	-114.525,51.154,-114.42,51.225	13	8
 r11689175	Cockburn	4	Western Australia, Australia	115.449,-32.181,115.916,-31.987	12	0
-r6282004	Cold Lake	8	Alberta, Canada	-110.333,54.374,-110.157,54.501	14	0
 r162069	Columbia	3	United States	-77.12,38.792,-76.909,38.996	12	0
-r3339705	Coree	6	Australian Capital Territory, Australia	148.81,-35.343,148.977,-35.219	8	0
-r3387680	Cotter River	6	Australian Capital Territory, Australia	148.763,-35.761,148.939,-35.306	7	0
-r9636832	Colchester	4	Nova Scotia, Canada	-64.133,45.029,-62.712,45.773	0	0
-r11940612	Coldwell	4	Manitoba, Canada	-98.341,50.505,-97.736,50.772	8	0
-r14504614	Cornwallis	4	Manitoba, Canada	-100.053,49.709,-99.643,49.887	9	0
+r8460845	Coronation	9	Alberta, Canada	-111.469,52.085,-111.421,52.099	11	5
 r11716757	Cocos (Keeling) Islands	4	Cocos (Keeling) Islands / Pulu Kokos (Keeling), Australia	96.815,-12.211,96.931,-11.821	11	0
-r3291847	Colac Otway	4	Victoria, Australia	143.247,-38.858,143.946,-38.019	10	0
-r3291894	Corangamite	4	Victoria, Australia	142.815,-38.773,143.656,-37.659	10	0
-r11343559	Cottesloe	4	Western Australia, Australia	115.749,-32.016,115.772,-31.982	10	0
-r11565407	Concord	11	Wisconsin, United States	-88.659,43.019,-88.54,43.108	10	6
-r11832653	Cooperstown	11	Wisconsin, United States	-87.888,44.24,-87.766,44.328	10	0
-r12029889	Cold Spring	10	Wisconsin, United States	-88.777,42.843,-88.659,42.915	9	5
-r12045681	Coon	6	Wisconsin, United States	-91.031,43.637,-90.91,43.725	8	0
-r3303764	Cochrane	9	Alberta, Canada	-114.525,51.154,-114.42,51.225	13	0
-r8079508	Corning	6	Wisconsin, United States	-90.047,45.12,-89.755,45.382	8	0
-r8192248	Colburn	10	Wisconsin, United States	-89.718,44.068,-89.598,44.156	8	0
-r8359695	Conover	10	Wisconsin, United States	-89.368,45.982,-89.119,46.113	10	6
-r8363966	Commonwealth	10	Wisconsin, United States	-88.304,45.805,-88.176,45.915	8	5
-r8460845	Coronation	9	Alberta, Canada	-111.469,52.085,-111.421,52.099	11	0
-r9209749	Cooks Valley	6	Wisconsin, United States	-91.652,45.03,-91.529,45.114	8	0
-r9233814	Courtland	6	Wisconsin, United States	-89.128,43.457,-89.006,43.546	8	0
 r8391766	Coutts	4	Alberta, Canada	-111.973,48.998,-111.953,49.009	11	0
 r8394887	Consort	4	Alberta, Canada	-110.791,52.002,-110.762,52.019	11	0
+r11565407	Concord	11	Wisconsin, United States	-88.659,43.019,-88.54,43.108	10	6
+r11832653	Cooperstown	11	Wisconsin, United States	-87.888,44.24,-87.766,44.328	10	0
+r8359695	Conover	10	Wisconsin, United States	-89.368,45.982,-89.119,46.113	10	6
+r11343559	Cottesloe	4	Western Australia, Australia	115.749,-32.016,115.772,-31.982	10	0
+r3291847	Colac Otway	4	Victoria, Australia	143.247,-38.858,143.946,-38.019	10	0
+r3291894	Corangamite	4	Victoria, Australia	142.815,-38.773,143.656,-37.659	10	0
+r12029889	Cold Spring	10	Wisconsin, United States	-88.777,42.843,-88.659,42.915	9	5
+r14504614	Cornwallis	4	Manitoba, Canada	-100.053,49.709,-99.643,49.887	9	0
+r8192248	Colburn	10	Wisconsin, United States	-89.718,44.068,-89.598,44.156	8	0
+r8363966	Commonwealth	10	Wisconsin, United States	-88.304,45.805,-88.176,45.915	8	5
+r12045681	Coon	6	Wisconsin, United States	-91.031,43.637,-90.91,43.725	8	0
+r3339705	Coree	6	Australian Capital Territory, Australia	148.81,-35.343,148.977,-35.219	8	0
+r8079508	Corning	6	Wisconsin, United States	-90.047,45.12,-89.755,45.382	8	0
+r9209749	Cooks Valley	6	Wisconsin, United States	-91.652,45.03,-91.529,45.114	8	0
+r9233814	Courtland	6	Wisconsin, United States	-89.128,43.457,-89.006,43.546	8	0
+r11940612	Coldwell	4	Manitoba, Canada	-98.341,50.505,-97.736,50.772	8	0
+r3387680	Cotter River	6	Australian Capital Territory, Australia	148.763,-35.761,148.939,-35.306	7	0
+r9636832	Colchester	4	Nova Scotia, Canada	-64.133,45.029,-62.712,45.773	0	0

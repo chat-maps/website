@@ -312,7 +312,7 @@ r11689690	Quellington	6	Western Australia, Australia	116.761,-31.832,116.874,-31
 r11690428	Quinninup	10	Western Australia, Australia	116.156,-34.541,116.405,-34.376	9	0
 r11690461	Qualeup	6	Western Australia, Australia	116.72,-33.963,116.926,-33.755	7	0
 r11693255	Queensferry	6	Victoria, Australia	145.497,-38.422,145.506,-38.416	0	0
-r11820846	Qüxü town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.579,29.326,90.88,29.601	9	0
+r11820846	Qüxü town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.579,29.326,90.88,29.601	9	8
 r1182795	Quincerot	10	Bourgogne-Franche-Comté, France	4.14,47.923,4.188,47.96	10	3
 r11836056	Qugana Town	6	甘肃省, 中国	104.48,33.22,104.76,33.522	7	8
 r11837369	Qu'Appelle	9	Saskatchewan, Canada	-103.885,50.528,-103.862,50.557	11	0
@@ -338,7 +338,7 @@ r12230159	Quincy	10	Pennsylvania, United States	-77.642,39.772,-77.461,39.85	9	7
 r12245238	Quanzhuang Subdistrict	6	广东省, 中国	110.379,21.233,110.419,21.264	7	0
 r1227093	Quincampoix-Fleuzy	10	Hauts-de-France, France	1.739,49.727,1.798,49.764	10	5
 r12278652	Quxi Subdistrict	6	广东省, 中国	116.383,23.539,116.463,23.606	8	0
-r12300366	Qusum town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.033,29.023,92.4,29.248	7	0
+r12300366	Qusum town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.033,29.023,92.4,29.248	7	6
 r12303080	Qunub township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	89.106,29.001,89.24,29.119	8	0
 r12309327	Qutang town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	86.925,27.82,87.614,28.464	7	0
 r12309329	Qulho	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	87.218,28.492,87.495,28.722	8	0
@@ -465,7 +465,7 @@ r1675745	Quernheim	10	Niedersachsen, Deutschland	8.382,52.446,8.447,52.517	10	5
 r16770779	Quinhagak	10	Alaska, United States	-161.941,59.736,-161.866,59.765	11	5
 r168059	Quinta Normal	6	Región Metropolitana de Santiago, Chile	-70.722,-33.449,-70.671,-33.408	12	0
 r1683920	Quarten	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.138,47.026,9.304,47.149	12	0
-r1684746	Quinto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.633,46.458,8.785,46.577	12	0
+r1684746	Quinto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.633,46.458,8.785,46.577	12	6
 r17089572	Quartes	10	Wallonie, België / Belgique / Belgien	3.486,50.636,3.534,50.661	0	0
 r17097023	Queen's Cross and Harlaw	6	Alba / Scotland, United Kingdom	-2.163,57.137,-2.112,57.149	0	0
 r17099002	Quince Letras	11	Valle del Cauca, Colombia	-75.87,4.202,-75.84,4.228	0	0
@@ -703,7 +703,7 @@ r21918742	Qushui	9	重庆市, 中国	107.99,30.648,108.083,30.726	7	0
 r2212561	Quissamã	9	Rio de Janeiro, Brasil	-41.718,-22.235,-41.133,-21.987	12	8
 r2217377	Quatis	9	Rio de Janeiro, Brasil	-44.343,-22.486,-44.145,-22.239	11	8
 r2220791	Queimados	8	Rio de Janeiro, Brasil	-43.645,-22.783,-43.512,-22.679	13	10
-r2221865	Quannan County	8	江西省, 中国	114.163,24.565,114.867,25.132	11	0
+r2221865	Quannan County	8	江西省, 中国	114.163,24.565,114.867,25.132	11	9
 r2222267	Quesnel	8	British Columbia, Canada	-122.541,52.939,-122.396,53.034	13	7
 r2247331	Quesnoy-sur-Airaines	10	Hauts-de-France, France	1.96,49.921,2.02,49.976	10	5
 r2256223	Quirós	10	Catamarca, Argentina	-65.12,-28.793,-65.095,-28.78	8	6
@@ -738,11 +738,11 @@ r2665233	Quercamps	10	Hauts-de-France, France	2.026,50.744,2.058,50.759	10	4
 r2666969	Quanzhou	8	福建省, 中国	117.551,24.512,119.043,25.943	16	13
 r2671306	Quevedo	8	Los Ríos, Ecuador	-79.617,-1.1,-79.385,-0.943	13	10
 r2701895	Quenza	10	Corse, France	9.122,41.734,9.309,41.856	12	4
-r2718030	Qujing City	8	云南省, 中国	103.057,24.35,104.826,27.055	13	0
+r2718030	Qujing City	8	云南省, 中国	103.057,24.35,104.826,27.055	13	13
 r2732936	Quilen	10	Hauts-de-France, France	1.914,50.518,1.956,50.54	10	3
 r2745219	Qüxü County	5	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.363,29.241,91.061,29.601	11	0
 r2750068	Queudes	10	Grand Est, France	3.727,48.643,3.792,48.673	10	3
-r2773821	Quanzhou County	8	广西壮族自治区, 中国	110.632,25.493,111.488,26.388	11	0
+r2773821	Quanzhou County	8	广西壮族自治区, 中国	110.632,25.493,111.488,26.388	11	10
 r2778398	Quirla	10	Thüringen, Deutschland	11.744,50.856,11.786,50.885	9	0
 r2787737	Qu County	5	四川省, 中国	106.662,30.638,107.263,31.266	11	0
 r2802480	Quarry Hill	6	Victoria, Australia	144.27,-36.786,144.289,-36.765	9	0
@@ -797,13 +797,13 @@ r3155201	Queensbury	9	New York, United States	-73.764,43.252,-73.595,43.486	12	8
 r3171868	Quantong	6	Victoria, Australia	142.001,-36.781,142.082,-36.722	0	0
 r3203987	Qujiang District	8	广东省, 中国	113.201,24.456,113.973,24.876	11	0
 r3218567	Quanshan District	8	江苏省, 中国	117.063,34.199,117.231,34.356	10	0
-r3231586	Quanjiao County	8	安徽省, 中国	117.811,31.848,118.416,32.242	11	0
+r3231586	Quanjiao County	8	安徽省, 中国	117.811,31.848,118.416,32.242	11	10
 r325834	Queux	11	Centre-Val de Loire, France	1.074,48.213,1.077,48.218	0	0
-r3259358	Queshan County	8	河南省, 中国	113.621,32.448,114.236,32.869	11	0
+r3259358	Queshan County	8	河南省, 中国	113.621,32.448,114.236,32.869	11	10
 r3278466	Qujiang District	8	浙江省, 中国	118.732,28.517,119.113,29.335	10	0
-r3278467	Quzhou	8	浙江省, 中国	118.022,28.241,119.342,29.5	14	0
-r3285997	Quwo County	8	山西省, 中国	111.376,35.553,111.626,35.862	11	0
-r3286952	Qufu City	8	山东省, 中国	116.844,35.448,117.249,35.81	15	0
+r3278467	Quzhou	8	浙江省, 中国	118.022,28.241,119.342,29.5	14	12
+r3285997	Quwo County	8	山西省, 中国	111.376,35.553,111.626,35.862	11	10
+r3286952	Qufu City	8	山东省, 中国	116.844,35.448,117.249,35.81	15	10
 r3297757	Qunying Village	6	臺北市, 臺灣	121.544,25.026,121.547,25.028	3	0
 r3297758	Qunxian Village	6	臺北市, 臺灣	121.543,25.025,121.549,25.028	4	0
 r3310638	Quebracho	9	Paysandú, Uruguay	-57.909,-31.943,-57.884,-31.928	10	6
@@ -827,7 +827,7 @@ r340856	Querol	10	Catalunya, España	1.35,41.371,1.495,41.479	12	5
 r340986	Quel	10	La Rioja, España	-2.075,42.132,-1.997,42.284	13	6
 r3409980	Quemú Quemú	10	La Pampa, Argentina	-63.852,-36.176,-63.385,-35.87	10	0
 r3415805	Quenast	10	Wallonie, België / Belgique / Belgien	4.14,50.651,4.181,50.679	10	0
-r3420401	Quehué	10	La Pampa, Argentina	-65.077,-37.254,-64.342,-36.977	10	0
+r3420401	Quehué	10	La Pampa, Argentina	-65.077,-37.254,-64.342,-36.977	10	5
 r342189	Quirós	6	Asturias / Asturies, España	-6.058,43.029,-5.88,43.275	12	6
 r342249	Quéntar	10	Andalucía, España	-3.482,37.173,-3.339,37.285	12	5
 r3424080	Quintana	11	Salto, Uruguay	-56.396,-31.35,-56.392,-31.347	0	4
@@ -879,7 +879,7 @@ r348978	Quintana del Puente	10	Castilla y León, España	-4.233,42.07,-4.175,42.
 r3496627	Quehue	10	La Pampa, Argentina	-64.523,-37.127,-64.507,-37.119	10	5
 r3513475	Quinton CP	6	England, United Kingdom	-1.768,52.091,-1.716,52.145	10	0
 r3550780	Qutubgarh	10	Delhi, India	76.954,28.795,76.965,28.805	0	0
-r3551443	Quyang County	8	河北省, 中国	114.406,38.473,114.883,38.957	11	0
+r3551443	Quyang County	8	河北省, 中国	114.406,38.473,114.883,38.957	11	10
 r3561845	Qutub Institutional Area	6	Delhi, India	77.177,28.535,77.192,28.544	0	0
 r3575760	Quebrachos Department	4	Santiago del Estero, Argentina	-63.759,-29.816,-62.804,-28.927	9	0
 r3579771	Quittelsdorf	10	Thüringen, Deutschland	11.167,50.672,11.221,50.698	8	0
@@ -964,7 +964,7 @@ r4505697	Quillacollo	8	Cochabamba, Bolivia	-66.461,-17.463,-66.223,-17.045	8	10
 r4509266	Queen's Nympton	6	England, United Kingdom	-3.839,50.978,-3.815,50.999	8	0
 r4511439	Quirusillas	10	Santa Cruz, Bolivia	-64.049,-18.434,-63.819,-18.254	9	6
 r45243	Quassolo	10	Piemonte, Italia	7.806,45.514,7.844,45.535	11	4
-r4525617	Qumarlêb County	8	青海省, 中国	92.974,33.598,97.373,35.673	10	0
+r4525617	Qumarlêb County	8	青海省, 中国	92.974,33.598,97.373,35.673	10	9
 r45269	Quincinetto	10	Piemonte, Italia	7.729,45.535,7.826,45.583	11	5
 r45309	Quinto Vicentino	10	Veneto, Italia	11.61,45.542,11.675,45.596	11	7
 r453386	Quemperven	10	Bretagne, France	-3.361,48.711,-3.311,48.743	10	5
@@ -1009,7 +1009,7 @@ r5606178	Querétaro Municipality	4	Querétaro, México	-100.597,20.524,-100.329,
 r5606179	Quiriego	4	Sonora, México	-109.814,27.297,-108.869,27.886	9	0
 r5606180	Quiroga	4	Michoacán, México	-101.669,19.637,-101.403,19.778	10	0
 r5606181	Quitupan	4	Jalisco, México	-102.988,19.612,-102.73,19.976	9	0
-r5674431	Quzhou County	8	河北省, 中国	114.84,36.576,115.217,36.963	10	0
+r5674431	Quzhou County	8	河北省, 中国	114.84,36.576,115.217,36.963	10	10
 r568650	Quinsaloma	9	Los Ríos, Ecuador	-79.423,-1.335,-79.287,-0.958	0	0
 r5688133	Quebradilla	10	Cartago, Costa Rica	-84.045,9.816,-83.961,9.884	9	0
 r5721090	Quezalguaque Municipality	9	León, Nicaragua	-87.005,12.464,-86.875,12.635	9	7
@@ -1083,7 +1083,7 @@ r6709437	Qulai	9	江西省, 中国	114.815,27.036,114.934,27.108	7	0
 r6907052	Quitzow	10	Brandenburg, Deutschland	11.792,53.084,11.862,53.122	10	4
 r7064534	Quatt Malvern	6	England, United Kingdom	-2.395,52.472,-2.331,52.515	5	0
 r7149473	Quitman	10	Mississippi, United States	-88.742,32.022,-88.694,32.066	11	6
-r7158790	Quisqueya	9	San Pedro de Macorís, República Dominicana	-69.5,18.478,-69.334,18.613	10	0
+r7158790	Quisqueya	9	San Pedro de Macorís, República Dominicana	-69.5,18.478,-69.334,18.613	10	8
 r7400489	Qunfeng	9	湖南省, 中国	113.018,27.71,113.131,27.806	7	0
 r7443054	Quinte West	8	Ontario, Canada	-77.753,43.993,-77.412,44.314	13	9
 r74478	Quintal	10	Auvergne-Rhône-Alpes, France	6.071,45.809,6.111,45.855	11	6
@@ -1159,7 +1159,7 @@ r9831057	Quanxi Subdistrict	6	河北省, 中国	114.439,37.074,114.469,37.121	7	
 r9848177	Quilmes Oeste	8	Buenos Aires, Argentina	-58.339,-34.772,-58.261,-34.723	14	0
 r9869932	Quanzhou Village	6	雲林縣, 臺灣	120.206,23.674,120.228,23.685	0	0
 r9954172	Qudong Subdistrict	6	河南省, 中国	113.883,35.284,113.906,35.31	7	0
+r19389902	Quispamsis	9	New Brunswick / Nouveau-Brunswick, Canada	-66.01,45.392,-65.872,45.505	12	8
 r3290265	Queenscliffe	4	Victoria, Australia	144.601,-38.292,144.702,-38.238	11	0
 r1306765	Queens Municipality	4	Nova Scotia, Canada	-65.398,43.781,-64.51,44.536	10	0
-r19389902	Quispamsis	9	New Brunswick / Nouveau-Brunswick, Canada	-66.01,45.392,-65.872,45.505	12	0
 r9230540	Quincy	6	Wisconsin, United States	-89.973,43.818,-89.837,43.966	9	0

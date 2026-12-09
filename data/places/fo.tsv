@@ -294,7 +294,7 @@ r12629412	Fortin Dragones	10	Salta, Argentina	-63.352,-23.261,-63.334,-23.245	9	
 r12652049	Fossemagné	10	Nouvelle-Aquitaine, France	-0.524,45.928,-0.517,45.932	0	0
 r1266507	Forst (Eifel)	10	Rheinland-Pfalz, Deutschland	7.237,50.212,7.27,50.235	10	5
 r1268146	Fontenille	10	Nouvelle-Aquitaine, France	0.141,45.894,0.201,45.93	10	5
-r1268452	Foça	9	İzmir, Türkiye	26.723,38.578,26.968,38.762	14	0
+r1268452	Foça	9	İzmir, Türkiye	26.723,38.578,26.968,38.762	14	9
 r1269468	Forest-Montiers	10	Hauts-de-France, France	1.697,50.224,1.775,50.26	10	5
 r1269738	Forst (Hunsrück)	10	Rheinland-Pfalz, Deutschland	7.306,50.066,7.339,50.097	10	3
 r126976	Forest City	10	Illinois, United States	-89.842,40.364,-89.822,40.378	10	4
@@ -443,8 +443,8 @@ r14634654	Fosston	10	Saskatchewan, Canada	-103.82,52.188,-103.808,52.201	0	0
 r146518	Foulayronnes	10	Nouvelle-Aquitaine, France	0.599,44.214,0.686,44.298	11	7
 r14660462	Foam Lake	9	Saskatchewan, Canada	-103.563,51.63,-103.516,51.652	0	0
 r14662002	Fortress	6	Etelä-Karjala, Suomi / Finland	28.168,61.061,28.193,61.08	0	0
-r14693932	Fort Portal City	8	Western Region, Uganda	30.166,0.576,30.326,0.7	13	0
-r14743577	Focuri	10	Iași, România	27.128,47.295,27.258,47.389	10	0
+r14693932	Fort Portal City	8	Western Region, Uganda	30.166,0.576,30.326,0.7	13	9
+r14743577	Focuri	10	Iași, România	27.128,47.295,27.258,47.389	10	7
 r14769560	Forăști	4	Suceava, România	26.396,47.308,26.513,47.436	0	0
 r147959	Foulenay	10	Bourgogne-Franche-Comté, France	5.467,46.852,5.507,46.872	9	3
 r148677	Foucherans	10	Bourgogne-Franche-Comté, France	5.41,47.069,5.467,47.103	10	6
@@ -529,13 +529,13 @@ r1671751	Fort Carson	10	Colorado, United States	-104.819,38.716,-104.734,38.767	
 r16770856	Fort Yukon	10	Alaska, United States	-145.318,66.559,-145.178,66.609	13	5
 r16801363	Ford	6	Minnesota, United States	-93.308,46.072,-93.179,46.159	8	0
 r1682442	Forst-Längenbühl	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.517,46.748,7.552,46.775	10	0
-r1684975	Fontaines-sur-Grandson	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.563,46.825,6.64,46.884	10	0
+r1684975	Fontaines-sur-Grandson	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.563,46.825,6.64,46.884	10	4
 r1684976	Fontanezier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.639,46.844,6.664,46.881	9	3
-r1684977	Forel (Lavaux)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.724,46.506,6.803,46.568	11	0
+r1684977	Forel (Lavaux)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.724,46.506,6.803,46.568	11	6
 r1684978	Forel-sur-Lucens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.809,46.716,6.838,46.736	9	4
-r1684979	Founex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.162,46.318,6.232,46.347	11	0
+r1684979	Founex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.162,46.318,6.232,46.347	11	7
 r1685484	Fontainemelon	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.869,47.049,6.896,47.069	10	6
-r1685485	Fontaines (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.846,47.029,6.918,47.092	10	0
+r1685485	Fontaines (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.846,47.029,6.918,47.092	10	5
 r1685600	Fontenais	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.051,47.369,7.097,47.41	11	6
 r16939905	Fortress	6	Daugavpils, Latvija	26.467,55.879,26.51,55.904	0	0
 r169432	Foster	11	Nebraska, United States	-97.67,42.271,-97.66,42.279	9	3
@@ -729,7 +729,7 @@ r2172304	Foix	5	Occitanie, France	1.351,42.573,2.176,43.101	11	0
 r2178008	Fournes-Cabardès	10	Occitanie, France	2.377,43.333,2.445,43.376	10	3
 r2180635	Fons	10	Occitanie, France	4.148,43.894,4.212,43.921	11	6
 r2181768	Formentera	6	Illes Balears, España	1.38,38.64,1.585,38.805	16	8
-r2183279	Folkušová	10	Žilinský kraj, Slovensko	18.932,48.957,18.986,48.985	9	0
+r2183279	Folkušová	10	Žilinský kraj, Slovensko	18.932,48.957,18.986,48.985	9	4
 r21912055	Fo'ai Town	9	甘肃省, 中国	105.23,33.34,105.402,33.475	7	8
 r2216630	Fontibón	6	Bogotá, Distrito Capital, Colombia	-74.177,4.637,-74.103,4.717	12	11
 r2222308	Fort St. James	10	British Columbia, Canada	-124.305,54.439,-124.154,54.497	13	0
@@ -738,7 +738,7 @@ r2249907	Förderstedt	9	Sachsen-Anhalt, Deutschland	11.595,51.857,11.662,51.931	
 r2250335	Fontcouverte	10	Occitanie, France	2.663,43.153,2.719,43.185	11	5
 r2259420	Fontaine-lès-Hermans	10	Hauts-de-France, France	2.316,50.515,2.356,50.539	10	4
 r2264749	Foufflin-Ricametz	10	Hauts-de-France, France	2.369,50.339,2.406,50.359	10	4
-r2276234	Forbasy	10	Prešovský kraj, Slovensko	20.599,49.265,20.624,49.301	9	0
+r2276234	Forbasy	10	Prešovský kraj, Slovensko	20.599,49.265,20.624,49.301	9	5
 r2280930	Fouka	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.724,36.642,2.779,36.681	11	9
 r2282988	Fosses-la-Ville	9	Wallonie, België / Belgique / Belgien	4.584,50.358,4.799,50.428	12	0
 r2294368	Formosa	8	Formosa, Argentina	-58.334,-26.312,-58.104,-26.096	14	10
@@ -782,7 +782,7 @@ r2554070	Fordwich	9	England, United Kingdom	1.113,51.284,1.14,51.299	12	0
 r2564836	Foissac	10	Occitanie, France	1.983,44.48,2.049,44.525	10	5
 r2578297	Fortín de Santa Rosa	10	Canelones, Uruguay	-55.82,-34.78,-55.793,-34.767	9	5
 r2582302	Folkestone	9	England, United Kingdom	1.119,51.072,1.221,51.105	15	9
-r2587475	Föglö	9	Åland, Suomi / Finland	20.128,59.908,20.643,60.142	12	0
+r2587475	Föglö	9	Åland, Suomi / Finland	20.128,59.908,20.643,60.142	12	5
 r2596555	Fourdrinoy	10	Hauts-de-France, France	2.079,49.904,2.133,49.944	10	5
 r2600046	Foce	11	Corse, France	8.99,41.598,9.081,41.65	10	4
 r2602613	Forst Detter-Süd	6	Bayern, Deutschland	9.718,50.193,9.789,50.239	7	0
@@ -854,7 +854,7 @@ r2960370	Folleville	10	Hauts-de-France, France	2.332,49.661,2.378,49.696	10	4
 r2960947	Forcelles-Saint-Gorgon	10	Grand Est, France	6.081,48.444,6.128,48.47	10	4
 r296504	Formosa do Sul	10	Santa Catarina, Brasil	-52.855,-26.686,-52.727,-26.587	10	6
 r296602	Forquilhinha	9	Santa Catarina, Brasil	-49.596,-28.858,-49.407,-28.713	12	8
-r2967707	Foping County	8	陕西省, 中国	107.665,33.258,108.162,33.752	11	0
+r2967707	Foping County	8	陕西省, 中国	107.665,33.258,108.162,33.752	11	7
 r297473	Foz do Iguaçu	8	Paraná, Brasil	-54.62,-25.698,-54.294,-25.211	15	10
 r2975178	Forges-sur-Meuse	10	Grand Est, France	5.241,49.236,5.315,49.285	10	4
 r297688	Formosa do Oeste	10	Paraná, Brasil	-53.472,-24.43,-53.239,-24.162	10	7
@@ -879,7 +879,7 @@ r306471	Fontenois-la-Ville	10	Bourgogne-Franche-Comté, France	6.149,47.918,6.20
 r3096255	Foulness	6	England, United Kingdom	0.832,51.521,1.084,51.658	5	4
 r3097175	Forcey	10	Grand Est, France	5.345,48.14,5.394,48.163	9	3
 r3122076	Fort Kent	9	Maine, United States	-68.698,47.196,-68.446,47.297	14	7
-r3124215	Fogang County	8	广东省, 中国	113.294,23.666,113.796,24.119	11	0
+r3124215	Fogang County	8	广东省, 中国	113.294,23.666,113.796,24.119	11	9
 r31281	Fontenay-le-Fleury	9	Île-de-France, France	2.025,48.803,2.071,48.831	12	8
 r314586	Formoso	10	Minas Gerais, Brasil	-46.565,-15.441,-45.594,-14.704	11	7
 r314662	Fortaleza de Minas	10	Minas Gerais, Brasil	-46.875,-20.976,-46.668,-20.803	10	7
@@ -959,7 +959,7 @@ r344272	Foios	10	Comunitat Valenciana, España	-0.386,39.525,-0.313,39.575	16	7
 r344549	Foz	9	Galicia, España	-7.403,43.52,-7.245,43.645	13	8
 r344553	Folgoso do Courel	10	Galicia, España	-7.297,42.524,-7.034,42.708	12	5
 r345463	Fombuena	10	Aragón, España	-1.224,41.124,-1.155,41.191	10	3
-r3464719	Foshan	8	广东省, 中国	112.385,22.645,113.388,23.576	16	0
+r3464719	Foshan	8	广东省, 中国	112.385,22.645,113.388,23.576	16	13
 r346927	Fortuna	9	Región de Murcia, España	-1.213,38.114,-1.031,38.316	12	8
 r347188	Fórnoles / Fórnols	10	Aragón, España	-0.035,40.85,0.032,40.939	11	3
 r347213	Fortanete	10	Aragón, España	-0.63,40.424,-0.45,40.59	11	4
@@ -1084,7 +1084,7 @@ r423186	Föhrden-Barl	10	Schleswig-Holstein, Deutschland	9.757,53.91,9.834,53.93
 r4234211	Four Score Acre	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.896,54.901,-5.876,54.91	0	0
 r42389	Foiano della Chiana	10	Toscana, Italia	11.773,43.221,11.841,43.305	12	7
 r42401	Fossato di Vico	10	Umbria, Italia	12.703,43.268,12.802,43.341	12	6
-r4242812	Fortín Olmos	10	Santa Fe, Argentina	-61.022,-29.312,-60.158,-28.534	9	0
+r4242812	Fortín Olmos	10	Santa Fe, Argentina	-61.022,-29.312,-60.158,-28.534	9	6
 r42551	Fossombrone	10	Marche, Italia	12.719,43.588,12.885,43.727	13	7
 r4259703	Foriff	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.088,55.052,-6.059,55.065	0	0
 r42609	Forlì-Cesena Province	4	Emilia-Romagna, Italia	11.645,43.74,12.458,44.331	14	0
@@ -1297,7 +1297,7 @@ r7448353	Fontinhas	10	Açores, Portugal	-27.15,38.718,-27.086,38.758	9	6
 r7448360	Fonte do Bastardo	10	Açores, Portugal	-27.115,38.678,-27.065,38.71	9	6
 r74710	Fontenay-Mauvoisin	10	Île-de-France, France	1.631,48.95,1.666,48.97	10	5
 r74820	Fontaine-sous-Jouy	10	Normandie, France	1.238,49.051,1.315,49.082	10	5
-r7508578	Fontana	10	Malta	14.232,36.032,14.24,36.042	11	0
+r7508578	Fontana	10	Malta	14.232,36.032,14.24,36.042	11	5
 r7549298	Fort McMurray	8	Alberta, Canada	-111.511,56.644,-111.207,56.804	15	9
 r75499	Fontenay-le-Comte	9	Pays de la Loire, France	-0.854,46.432,-0.724,46.485	14	8
 r7600498	Formby	9	England, United Kingdom	-3.132,53.528,-3.021,53.589	14	8
@@ -1421,13 +1421,13 @@ r9771711	Folwark	10	Woj Opolskie, Polska	17.913,50.616,17.946,50.637	9	0
 r9797588	Fortín El Patria	5	San Luis, Argentina	-65.603,-34.841,-65.439,-34.707	0	0
 r9798116	Fortuna	5	San Luis, Argentina	-65.466,-35.199,-65.313,-35.064	0	0
 r9938648	Fokino	9	Приморский край, Россия	132.375,42.9,132.528,43.02	13	8
+r8460858	Fox Creek	9	Alberta, Canada	-116.839,54.374,-116.752,54.429	11	6
+r10623855	Forestburg	4	Alberta, Canada	-112.08,52.572,-112.056,52.594	10	0
 r7099027	Forty Mile	4	Alberta, Canada	-111.924,48.997,-110.533,50.071	10	0
-r11892917	Forest	6	Wisconsin, United States	-88.281,43.718,-88.161,43.805	8	0
-r8460858	Fox Creek	9	Alberta, Canada	-116.839,54.374,-116.752,54.429	11	0
+r11947839	Forest	6	Wisconsin, United States	-90.552,43.639,-90.433,43.726	9	0
 r9212840	Foster	6	Wisconsin, United States	-90.922,44.595,-90.801,44.771	8	0
 r9212849	Ford	6	Wisconsin, United States	-90.823,45.119,-90.679,45.206	8	0
 r9227080	Fountain	6	Wisconsin, United States	-90.313,43.819,-90.192,43.895	8	0
 r9233812	Fountain Prairie	6	Wisconsin, United States	-89.126,43.37,-89.004,43.459	8	0
 r9233821	Fort Winnebago	6	Wisconsin, United States	-89.484,43.554,-89.364,43.643	8	0
-r10623855	Forestburg	4	Alberta, Canada	-112.08,52.572,-112.056,52.594	10	0
 r8450693	Foremost	4	Alberta, Canada	-111.463,49.465,-111.435,49.484	0	0

@@ -463,7 +463,7 @@ r10483949	Rapti Sonari	6	लुम्बिनी प्रदेश, नेप�
 r10488180	Rajapur	10	लुम्बिनी प्रदेश, नेपाल	81.06,28.364,81.215,28.498	0	0
 r10488255	Rauschendorf	11	Brandenburg, Deutschland	13.09,53.023,13.148,53.048	8	0
 r10492504	Ramgram	6	लुम्बिनी प्रदेश, नेपाल	83.587,27.47,83.718,27.584	0	0
-r10495792	Rădăuți	8	Suceava, România	25.882,47.818,25.983,47.877	13	0
+r10495792	Rădăuți	8	Suceava, România	25.882,47.818,25.983,47.877	13	8
 r10507331	Rapti	6	लुम्बिनी प्रदेश, नेपाल	82.601,27.818,82.81,27.921	0	0
 r10507333	Rajpur	6	लुम्बिनी प्रदेश, नेपाल	82.064,27.677,82.499,27.976	0	0
 r10513823	Râu de Mori	4	Hunedoara, România	22.657,45.251,22.926,45.556	0	0
@@ -739,7 +739,7 @@ r12400820	Raihorod Rural Hromada	6	Вінницька область, Украї
 r12403974	Ras Tannurah Governorate	4	المنطقة الشرقية, السعودية	49.799,26.627,50.165,26.863	0	9
 r12409106	Rainadevi Chhahara	6	लुम्बिनी प्रदेश, नेपाल	83.231,27.756,83.42,27.959	0	0
 r12409110	Rambha	6	लुम्बिनी प्रदेश, नेपाल	83.631,27.809,83.758,27.928	0	0
-r12409114	Rampur	9	लुम्बिनी प्रदेश, नेपाल	83.753,27.803,84,27.91	10	0
+r12409114	Rampur	9	लुम्बिनी प्रदेश, नेपाल	83.753,27.803,84,27.91	10	9
 r12413338	Rafha	4	منطقة الحدود الشمالية, السعودية	41.876,27.931,45.172,30.48	11	9
 r1241634	Ravengiersburg	10	Rheinland-Pfalz, Deutschland	7.457,49.911,7.539,49.944	10	5
 r1241639	Rayerschied	10	Rheinland-Pfalz, Deutschland	7.57,50.014,7.599,50.035	9	4
@@ -1013,7 +1013,7 @@ r141077	Raymore	9	Missouri, United States	-94.499,38.75,-94.401,38.842	11	8
 r14112483	Radivtsi	10	Хмельницька область, Україна	27.708,49.164,27.735,49.19	9	5
 r14138297	Ratarnica	6	Požeško-slavonska županija, Hrvatska	17.673,45.337,17.716,45.367	0	0
 r1414206	Radzyń Podlaski	9	Woj Lubelskie, Polska	22.584,51.747,22.669,51.807	13	8
-r14153714	Rahmatabad	9	استان فارس, ایران	53.023,29.622,53.039,29.638	9	0
+r14153714	Rahmatabad	9	استان فارس, ایران	53.023,29.622,53.039,29.638	9	6
 r14168105	Radmühl	10	Hessen, Deutschland	9.34,50.385,9.387,50.422	8	0
 r1418033	Ragály	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.481,48.378,20.561,48.421	10	5
 r141828	Ranchal	10	Auvergne-Rhône-Alpes, France	4.362,46.1,4.433,46.15	11	5
@@ -1281,18 +1281,18 @@ r16778811	Radziwiłka	10	Woj Mazowieckie, Polska	20.166,52.323,20.217,52.344	7	3
 r16793488	Ragor	6	四川省, 中国	99.298,32.162,99.551,32.51	7	0
 r16803334	Razbojište	10	Osječko-baranjska županija, Hrvatska	18.225,45.428,18.275,45.459	8	4
 r1681517	Radeče	3	Slovenija	15.066,46.025,15.236,46.094	11	0
-r1682190	Rafz	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.516,47.592,8.575,47.634	12	0
-r1682612	Radelfingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.239,46.97,7.297,47.029	10	0
-r1682907	Rain	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.23,47.118,8.294,47.15	10	0
+r1682190	Rafz	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.516,47.592,8.575,47.634	12	7
+r1682612	Radelfingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.239,46.97,7.297,47.029	10	6
+r1682907	Rain	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.23,47.118,8.294,47.15	10	6
 r16829689	Rajmundów	10	Woj Łódzkie, Polska	19.238,52.367,19.295,52.382	7	0
-r1683691	Ramlinsburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.755,47.441,7.78,47.458	10	0
-r1683692	Ramsen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.791,47.675,8.848,47.738	12	0
+r1683691	Ramlinsburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.755,47.441,7.78,47.458	10	5
+r1683692	Ramsen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.791,47.675,8.848,47.738	12	6
 r1683921	Rapperswil-Jona	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.796,47.208,8.919,47.252	14	8
-r1684549	Raperswilen	11	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.019,47.621,9.075,47.656	10	0
+r1684549	Raperswilen	11	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.019,47.621,9.075,47.656	10	5
 r1685115	Rances	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.452,46.754,6.55,46.776	10	0
-r1685353	Randa	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.689,46.065,7.869,46.126	12	0
+r1685353	Randa	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.689,46.065,7.869,46.126	12	5
 r1685354	Randogne	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.478,46.284,7.52,46.372	11	7
-r1685355	Raron	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.791,46.286,7.859,46.393	13	0
+r1685355	Raron	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.791,46.286,7.859,46.393	13	6
 r1685740	Razkrižje	3	Slovenija	16.237,46.501,16.315,46.539	10	0
 r16874175	Rahnisdorf	10	Brandenburg, Deutschland	13.148,51.671,13.19,51.692	7	0
 r169237	Ralston	9	Nebraska, United States	-96.052,41.191,-96.024,41.212	11	7
@@ -1482,9 +1482,9 @@ r18535200	Rangriz Mahalleh	10	استان مازندران, ایران	52.934,36.
 r18537073	Radopole	10	Rēzeknes novads, Latvija	26.897,56.514,26.909,56.524	7	0
 r18537503	Rāva	10	Dienvidkurzemes novads, Latvija	21.338,56.637,21.35,56.645	6	0
 r18537678	Raubēni	10	Jelgavas novads, Latvija	23.788,56.656,23.82,56.672	7	0
-r1859086	Rajec	9	Žilinský kraj, Slovensko	18.586,49.019,18.744,49.103	12	0
-r1859087	Rajecká Lesná	10	Žilinský kraj, Slovensko	18.595,48.988,18.728,49.066	11	0
-r1859088	Rajecké Teplice	9	Žilinský kraj, Slovensko	18.659,49.102,18.796,49.146	13	0
+r1859086	Rajec	9	Žilinský kraj, Slovensko	18.586,49.019,18.744,49.103	12	7
+r1859087	Rajecká Lesná	10	Žilinský kraj, Slovensko	18.595,48.988,18.728,49.066	11	6
+r1859088	Rajecké Teplice	9	Žilinský kraj, Slovensko	18.659,49.102,18.796,49.146	13	6
 r18608904	Rantatie	6	Uusimaa, Suomi / Finland	25.038,60.414,25.077,60.449	0	0
 r1861828	Ranby	11	England, United Kingdom	-0.179,53.274,-0.129,53.301	8	0
 r18638002	Rakšonys	10	Vilniaus apskritis, Lietuva	25.443,54.984,25.481,55.004	6	3
@@ -1659,7 +1659,7 @@ r1953325	Ranrahirca	10	Ancash, Perú	-77.736,-9.184,-77.648,-9.128	10	6
 r1953327	Rapayán	10	Ancash, Perú	-76.837,-9.367,-76.726,-9.182	9	6
 r1953567	Rajkot	4	Gujarat, India	70.03,21.526,71.509,22.613	12	0
 r19539167	Rạng Đông Commune	9	Tỉnh Ninh Bình, Việt Nam	106.089,19.885,106.205,20.039	0	0
-r195579	Radcliffe on Trent	10	England, United Kingdom	-1.063,52.932,-1.003,52.958	11	0
+r195579	Radcliffe on Trent	10	England, United Kingdom	-1.063,52.932,-1.003,52.958	11	7
 r1955802	Rakovski	4	Пловдив, България	24.812,42.14,25.101,42.341	10	0
 r1958198	Rampur	4	Uttar Pradesh, India	78.858,28.417,79.428,29.169	13	0
 r1959791	Raebareli	4	Uttar Pradesh, India	80.67,25.811,81.618,26.607	13	0
@@ -1708,7 +1708,7 @@ r19845614	Radynia	10	Woj Opolskie, Polska	17.656,50.14,17.691,50.163	8	0
 r19851220	Ransom	10	Minnesota, United States	-95.814,43.5,-95.694,43.587	8	4
 r19852357	Rapidan	10	Minnesota, United States	-94.128,44.022,-94.008,44.109	8	5
 r1986246	Ratnagiri	4	Maharashtra, India	73.028,16.494,73.864,18.072	13	0
-r1986777	Radoľa	10	Žilinský kraj, Slovensko	18.779,49.268,18.824,49.299	10	0
+r1986777	Radoľa	10	Žilinský kraj, Slovensko	18.779,49.268,18.824,49.299	10	6
 r19870260	Raymond	6	Minnesota, United States	-95.14,45.585,-95.016,45.672	8	0
 r19873422	Rawasan	10	Jawa Timur, Indonesia	111.96,-6.803,111.983,-6.784	7	6
 r19880462	Rabbit Lake	6	Minnesota, United States	-93.938,46.504,-93.811,46.585	8	0
@@ -1841,18 +1841,18 @@ r21252389	Ramat HaShofet	10	מחוז הצפון, ישראל	35.092,32.607,35.101
 r21295107	Rabnga	10	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	85.099,28.391,85.302,28.569	0	0
 r2133238	Rakvere	9	Lääne-Viru maakond, Eesti	26.326,59.322,26.398,59.367	14	8
 r2136016	Raša	4	Istarska županija, Hrvatska	14.019,44.945,14.172,45.098	0	0
-r21364301	Raya	9	Sumatera Utara, Indonesia	98.746,2.927,99.021,3.085	10	0
+r21364301	Raya	9	Sumatera Utara, Indonesia	98.746,2.927,99.021,3.085	10	8
 r21364302	Raya Kahean	5	Sumatera Utara, Indonesia	98.824,3.018,99.008,3.218	8	0
 r21390276	Rawang Panca Arga	5	Sumatera Utara, Indonesia	99.608,3.013,99.692,3.128	8	0
 r21390283	Rahuning	5	Sumatera Utara, Indonesia	99.391,2.648,99.624,2.797	8	0
 r21407562	Radomyśl	10	Woj Wielkopolskie, Polska	16.155,51.87,16.244,51.902	8	0
 r21446970	Rachowo	10	Woj Warmińsko-Mazurskie, Polska	19.376,54.015,19.422,54.04	7	4
 r21447182	Raijua	5	Nusa Tenggara Timur, Indonesia	121.27,-10.829,121.635,-10.598	7	0
-r2145247	Radôstka	10	Žilinský kraj, Slovensko	18.893,49.298,18.976,49.342	9	0
-r2145248	Raková	10	Žilinský kraj, Slovensko	18.664,49.409,18.764,49.508	11	0
-r2166356	Rabča	10	Žilinský kraj, Slovensko	19.413,49.462,19.519,49.515	11	0
-r2166357	Rabčice	10	Žilinský kraj, Slovensko	19.475,49.487,19.554,49.543	10	0
-r2169475	Rakša	10	Žilinský kraj, Slovensko	18.87,48.849,18.939,48.897	10	0
+r2145247	Radôstka	10	Žilinský kraj, Slovensko	18.893,49.298,18.976,49.342	9	5
+r2145248	Raková	10	Žilinský kraj, Slovensko	18.664,49.409,18.764,49.508	11	7
+r2166356	Rabča	10	Žilinský kraj, Slovensko	19.413,49.462,19.519,49.515	11	7
+r2166357	Rabčice	10	Žilinský kraj, Slovensko	19.475,49.487,19.554,49.543	10	6
+r2169475	Rakša	10	Žilinský kraj, Slovensko	18.87,48.849,18.939,48.897	10	4
 r21694768	Rawles	6	Iowa, United States	-95.728,40.901,-95.614,40.987	7	0
 r21695087	Raglan	6	Iowa, United States	-96.002,41.689,-95.906,41.777	8	0
 r21699096	Ramsey	6	Iowa, United States	-94.207,43.255,-94.088,43.342	8	0
@@ -1860,26 +1860,26 @@ r2171128	Raihorod	10	Черкаська область, Україна	31.944,49
 r2175689	Raiguer	6	Illes Balears, España	2.667,39.582,3.204,39.893	12	0
 r2179142	Ranis-Ziegenrück	6	Thüringen, Deutschland	11.46,50.573,11.718,50.743	9	0
 r2179210	Ranis	9	Thüringen, Deutschland	11.542,50.643,11.601,50.684	12	6
-r2183289	Rakovo	10	Žilinský kraj, Slovensko	18.872,48.967,18.906,48.998	10	0
-r2183290	Ratkovo	10	Žilinský kraj, Slovensko	19.077,49.13,19.093,49.146	9	0
+r2183289	Rakovo	10	Žilinský kraj, Slovensko	18.872,48.967,18.906,48.998	10	5
+r2183290	Ratkovo	10	Žilinský kraj, Slovensko	19.077,49.13,19.093,49.146	9	4
 r2186934	Ramerberg	10	Bayern, Deutschland	12.118,47.998,12.175,48.033	10	6
 r2186954	Raubling	9	Bayern, Deutschland	12.019,47.739,12.146,47.818	12	8
-r2187781	Radobica	10	Trenčiansky kraj, Slovensko	18.48,48.561,18.553,48.597	9	0
-r2187783	Ráztočno	10	Trenčiansky kraj, Slovensko	18.743,48.735,18.827,48.792	9	0
+r2187781	Radobica	10	Trenčiansky kraj, Slovensko	18.48,48.561,18.553,48.597	9	5
+r2187783	Ráztočno	10	Trenčiansky kraj, Slovensko	18.743,48.735,18.827,48.792	9	6
 r2187916	Ratiševina	10	Opština Herceg Novi, Crna Gora / Црна Гора	18.491,42.463,18.514,42.489	8	4
-r2193418	Radošovce	10	Trnavský kraj, Slovensko	17.233,48.731,17.325,48.811	10	0
-r2193428	Radimov	10	Trnavský kraj, Slovensko	17.049,48.74,17.253,48.779	9	0
+r2193418	Radošovce	10	Trnavský kraj, Slovensko	17.233,48.731,17.325,48.811	10	6
+r2193428	Radimov	10	Trnavský kraj, Slovensko	17.049,48.74,17.253,48.779	9	5
 r2199855	Ranelagh	9	Buenos Aires, Argentina	-58.218,-34.816,-58.18,-34.778	11	8
 r2200301	Ratanakiri	3	ព្រះរាជាណាចក្រ​កម្ពុជា	106.53,13.172,107.631,14.69	13	10
-r2204005	Radošovce	10	Trnavský kraj, Slovensko	17.623,48.486,17.674,48.516	9	0
-r2204230	Rakovice	10	Trnavský kraj, Slovensko	17.674,48.554,17.78,48.587	9	0
-r2204232	Ratnovce	10	Trnavský kraj, Slovensko	17.819,48.538,17.876,48.572	9	0
-r2205356	Ratkovce	10	Trnavský kraj, Slovensko	17.679,48.461,17.746,48.495	9	0
-r2209698	Rajčany	10	Nitriansky kraj, Slovensko	18.206,48.599,18.256,48.63	9	0
-r2209700	Radošina	10	Nitriansky kraj, Slovensko	17.881,48.513,17.978,48.593	11	0
-r2218568	Rastislavice	10	Nitriansky kraj, Slovensko	18.032,48.112,18.112,48.171	10	0
-r2218573	Radava	10	Nitriansky kraj, Slovensko	18.289,48.072,18.332,48.117	10	0
-r2218907	Radvaň nad Dunajom	10	Nitriansky kraj, Slovensko	18.327,47.738,18.392,47.785	11	0
+r2204005	Radošovce	10	Trnavský kraj, Slovensko	17.623,48.486,17.674,48.516	9	5
+r2204230	Rakovice	10	Trnavský kraj, Slovensko	17.674,48.554,17.78,48.587	9	5
+r2204232	Ratnovce	10	Trnavský kraj, Slovensko	17.819,48.538,17.876,48.572	9	5
+r2205356	Ratkovce	10	Trnavský kraj, Slovensko	17.679,48.461,17.746,48.495	9	4
+r2209698	Rajčany	10	Nitriansky kraj, Slovensko	18.206,48.599,18.256,48.63	9	5
+r2209700	Radošina	10	Nitriansky kraj, Slovensko	17.881,48.513,17.978,48.593	11	6
+r2218568	Rastislavice	10	Nitriansky kraj, Slovensko	18.032,48.112,18.112,48.171	10	5
+r2218573	Radava	10	Nitriansky kraj, Slovensko	18.289,48.072,18.332,48.117	10	5
+r2218907	Radvaň nad Dunajom	10	Nitriansky kraj, Slovensko	18.327,47.738,18.392,47.785	11	5
 r2220036	Raulhac	10	Auvergne-Rhône-Alpes, France	2.627,44.869,2.688,44.935	11	4
 r22214	Rasiguères	10	Occitanie, France	2.569,42.746,2.627,42.8	10	4
 r222336	Ráckeve	9	Pest megye, Magyarország	18.872,47.107,19.025,47.225	13	8
@@ -1894,30 +1894,30 @@ r2259448	Raye-sur-Authie	10	Hauts-de-France, France	1.932,50.286,1.98,50.321	10	
 r2259630	Raville-sur-Sânon	10	Grand Est, France	6.493,48.64,6.525,48.663	9	4
 r2261103	Rathlosen	10	Niedersachsen, Deutschland	8.674,52.673,8.788,52.72	7	5
 r2264810	Raguhn	9	Sachsen-Anhalt, Deutschland	12.225,51.692,12.364,51.726	11	0
-r2265953	Ráztoka	10	Banskobystrický kraj, Slovensko	19.382,48.804,19.417,48.854	9	0
-r2273296	Rapovce	10	Banskobystrický kraj, Slovensko	19.655,48.252,19.715,48.289	10	0
-r2273301	Radzovce	10	Banskobystrický kraj, Slovensko	19.79,48.18,19.895,48.234	10	0
-r2273314	Ratka	10	Banskobystrický kraj, Slovensko	19.744,48.225,19.808,48.275	9	0
+r2265953	Ráztoka	10	Banskobystrický kraj, Slovensko	19.382,48.804,19.417,48.854	9	4
+r2273296	Rapovce	10	Banskobystrický kraj, Slovensko	19.655,48.252,19.715,48.289	10	5
+r2273301	Radzovce	10	Banskobystrický kraj, Slovensko	19.79,48.18,19.895,48.234	10	6
+r2273314	Ratka	10	Banskobystrický kraj, Slovensko	19.744,48.225,19.808,48.275	9	5
 r2274751	Rakytník	10	Banskobystrický kraj, Slovensko	20.151,48.382,20.212,48.416	9	0
-r2274754	Radnovce	10	Banskobystrický kraj, Slovensko	20.151,48.327,20.236,48.362	10	0
-r2274783	Ratkovská Suchá	10	Banskobystrický kraj, Slovensko	20.032,48.562,20.088,48.614	9	0
-r2274823	Ratkovská Lehota	10	Banskobystrický kraj, Slovensko	20.072,48.549,20.118,48.576	9	0
-r2274967	Rákoš	10	Banskobystrický kraj, Slovensko	20.116,48.584,20.176,48.623	10	0
-r2274974	Rašice	10	Banskobystrický kraj, Slovensko	20.209,48.444,20.256,48.483	9	0
-r2274987	Ratková	10	Banskobystrický kraj, Slovensko	20.059,48.574,20.121,48.639	10	0
-r2274990	Ratkovské Bystré	10	Banskobystrický kraj, Slovensko	19.997,48.636,20.08,48.697	9	0
-r2275498	Rakúsy	10	Prešovský kraj, Slovensko	20.34,49.18,20.425,49.202	11	0
-r2277139	Ražňany	10	Prešovský kraj, Slovensko	21.043,49.057,21.115,49.109	10	0
-r2277140	Ratvaj	10	Prešovský kraj, Slovensko	21.178,49.105,21.213,49.146	9	0
+r2274754	Radnovce	10	Banskobystrický kraj, Slovensko	20.151,48.327,20.236,48.362	10	5
+r2274783	Ratkovská Suchá	10	Banskobystrický kraj, Slovensko	20.032,48.562,20.088,48.614	9	3
+r2274823	Ratkovská Lehota	10	Banskobystrický kraj, Slovensko	20.072,48.549,20.118,48.576	9	3
+r2274967	Rákoš	10	Banskobystrický kraj, Slovensko	20.116,48.584,20.176,48.623	10	5
+r2274974	Rašice	10	Banskobystrický kraj, Slovensko	20.209,48.444,20.256,48.483	9	4
+r2274987	Ratková	10	Banskobystrický kraj, Slovensko	20.059,48.574,20.121,48.639	10	5
+r2274990	Ratkovské Bystré	10	Banskobystrický kraj, Slovensko	19.997,48.636,20.08,48.697	9	5
+r2275498	Rakúsy	10	Prešovský kraj, Slovensko	20.34,49.18,20.425,49.202	11	6
+r2277139	Ražňany	10	Prešovský kraj, Slovensko	21.043,49.057,21.115,49.109	10	6
+r2277140	Ratvaj	10	Prešovský kraj, Slovensko	21.178,49.105,21.213,49.146	9	4
 r2277385	Rafaela	8	Santa Fe, Argentina	-61.536,-31.29,-61.448,-31.223	14	10
 r2277801	Raslavice	10	Prešovský kraj, Slovensko	21.282,49.117,21.359,49.171	11	0
 r2314252	Rancho Palos Verdes	9	California, United States	-118.486,33.673,-118.301,33.795	14	9
 r2319361	Ramsin	10	Sachsen-Anhalt, Deutschland	12.227,51.595,12.287,51.627	8	6
 r2320198	Radatice	10	Prešovský kraj, Slovensko	21.15,48.902,21.221,48.968	10	0
 r2321589	Rakovčík	10	Prešovský kraj, Slovensko	21.551,49.224,21.594,49.255	9	0
-r2321606	Radoma	10	Prešovský kraj, Slovensko	21.536,49.183,21.599,49.215	9	0
+r2321606	Radoma	10	Prešovský kraj, Slovensko	21.536,49.183,21.599,49.215	9	5
 r2321969	Radvaň nad Laborcom	10	Prešovský kraj, Slovensko	21.872,49.1,21.971,49.149	10	0
-r2322358	Radvanovce	10	Prešovský kraj, Slovensko	21.44,49.038,21.483,49.067	9	0
+r2322358	Radvanovce	10	Prešovský kraj, Slovensko	21.44,49.038,21.483,49.067	9	4
 r2322386	Rafajovce	10	Prešovský kraj, Slovensko	21.721,49.032,21.756,49.057	9	0
 r2354690	Radomsko	9	Woj Łódzkie, Polska	19.364,51.032,19.522,51.11	14	9
 r2376233	Ráckevei járás	4	Pest megye, Magyarország	18.872,47.031,19.169,47.285	10	0
@@ -1925,11 +1925,11 @@ r2377364	Rauma	9	Satakunta, Suomi / Finland	20.773,60.996,22.071,61.285	15	9
 r237961	Raymond	10	Washington, United States	-123.778,46.666,-123.701,46.718	12	6
 r2379756	Ramela	10	Guarda, Portugal	-7.283,40.446,-7.235,40.494	8	4
 r238004	Rainier	10	Washington, United States	-122.703,46.88,-122.671,46.905	11	6
-r2381083	Rakovnica	10	Košický kraj, Slovensko	20.43,48.643,20.473,48.681	9	0
-r2384691	Rákoš	10	Košický kraj, Slovensko	21.405,48.618,21.458,48.66	9	0
-r2384746	Rankovce	10	Košický kraj, Slovensko	21.433,48.79,21.53,48.842	9	0
-r2386264	Rad	10	Košický kraj, Slovensko	21.85,48.42,21.883,48.467	9	0
-r2386588	Rakovec nad Ondavou	10	Košický kraj, Slovensko	21.756,48.746,21.819,48.792	10	0
+r2381083	Rakovnica	10	Košický kraj, Slovensko	20.43,48.643,20.473,48.681	9	5
+r2384691	Rákoš	10	Košický kraj, Slovensko	21.405,48.618,21.458,48.66	9	5
+r2384746	Rankovce	10	Košický kraj, Slovensko	21.433,48.79,21.53,48.842	9	5
+r2386264	Rad	10	Košický kraj, Slovensko	21.85,48.42,21.883,48.467	9	5
+r2386588	Rakovec nad Ondavou	10	Košický kraj, Slovensko	21.756,48.746,21.819,48.792	10	6
 r2388043	Radonie	10	Woj Mazowieckie, Polska	20.64,52.055,20.676,52.077	9	0
 r2388232	Randolph	9	Massachusetts, United States	-71.103,42.136,-71.019,42.207	12	9
 r239869	Ravenswood	9	West Virginia, United States	-81.778,38.935,-81.745,38.969	11	7
@@ -2024,7 +2024,7 @@ r2752723	Raahe	9	Pohjois-Pohjanmaa, Suomi / Finland	23.691,64.312,25.463,64.855	
 r2754881	Rampieux	10	Nouvelle-Aquitaine, France	0.763,44.683,0.841,44.724	10	4
 r2755011	Ras El Oued	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.677,34.27,-4.438,34.409	8	8
 r2755193	Ranghulu District	8	黑龙江省, 中国	124.561,46.404,125.023,47.035	10	0
-r2757096	Raohe County	8	黑龙江省, 中国	133.127,46.506,134.308,47.578	12	0
+r2757096	Raohe County	8	黑龙江省, 中国	133.127,46.506,134.308,47.578	12	10
 r2770489	Rapsécourt	10	Grand Est, France	4.742,49.01,4.83,49.036	9	3
 r2770889	Ramygala	9	Panevėžio apskritis, Lietuva	24.285,55.501,24.315,55.525	11	6
 r2777876	Radgoszcz	10	Woj Małopolskie, Polska	21.052,50.113,21.183,50.263	9	7
@@ -2140,7 +2140,7 @@ r3111920	Radecznica	10	Woj Lubelskie, Polska	22.754,50.594,22.906,50.793	9	7
 r3112548	Rainbow	9	Victoria, Australia	141.706,-36.056,142.203,-35.761	11	5
 r3123523	Radersdorf	10	Bayern, Deutschland	11.139,48.501,11.17,48.526	8	0
 r3146738	Raglan	11	Victoria, Australia	143.226,-37.403,143.4,-37.28	9	0
-r3147850	Ramada Paso	10	Corrientes, Argentina	-58.354,-27.433,-58.246,-27.288	9	0
+r3147850	Ramada Paso	10	Corrientes, Argentina	-58.354,-27.433,-58.246,-27.288	9	5
 r314892	Raul Soares	9	Minas Gerais, Brasil	-42.552,-20.196,-42.16,-19.852	12	8
 r3160791	Radepont	10	Normandie, France	1.285,49.323,1.358,49.38	11	5
 r3160834	Radishchevo	10	Саратовская область, Россия	48.057,50.458,48.094,50.472	7	6
@@ -2162,7 +2162,7 @@ r3221723	Radwanowice	10	Woj Małopolskie, Polska	19.694,50.14,19.728,50.162	9	5
 r3224751	Rączna	10	Woj Małopolskie, Polska	19.721,49.987,19.779,50.023	10	6
 r3237927	Rayet	6	Nouvelle-Aquitaine, France	0.729,44.646,0.791,44.69	10	4
 r3241366	Rapale	10	Corse, France	9.261,42.574,9.322,42.667	10	4
-r3244425	Raoping County	8	广东省, 中国	116.693,23.481,117.222,24.236	13	0
+r3244425	Raoping County	8	广东省, 中国	116.693,23.481,117.222,24.236	13	10
 r3244875	Rapaggio	10	Corse, France	9.375,42.365,9.394,42.389	10	2
 r3258660	Racławice	10	Woj Małopolskie, Polska	19.644,50.183,19.714,50.216	9	0
 r3275035	Raciborowice	10	Woj Małopolskie, Polska	20.024,50.108,20.05,50.142	10	5
@@ -2226,7 +2226,7 @@ r347664	Rágama	10	Castilla y León, España	-5.165,40.954,-5.09,41.039	10	4
 r3485815	Ramenskoye	8	Московская область, Россия	38.171,55.478,38.346,55.609	14	10
 r3485962	Razvilka	9	Московская область, Россия	37.732,55.584,37.775,55.608	11	7
 r34882	Raaba-Grambach	6	Steiermark, Österreich	15.482,46.998,15.549,47.047	11	0
-r3488364	Ranchillos y San Miguel	10	Tucumán, Argentina	-65.146,-27.038,-64.934,-26.898	9	0
+r3488364	Ranchillos y San Miguel	10	Tucumán, Argentina	-65.146,-27.038,-64.934,-26.898	9	7
 r3491675	Raco	5	Tucumán, Argentina	-65.584,-26.801,-65.335,-26.585	0	0
 r3499152	Raszówek	10	Woj Małopolskie, Polska	20.199,50.353,20.223,50.373	7	3
 r349946	Rahnoja küla	11	Pärnu maakond, Eesti	24.917,58.531,25.044,58.573	7	0
@@ -2609,7 +2609,7 @@ r4120784	Ras El Miaad	6	أولاد جلال ⵡⵍⴰⴷ ⵊⴻⵍⴰⵍ, ⵍⵣ
 r41250	Raviscanina	10	Campania, Italia	14.195,41.343,14.284,41.412	11	6
 r4126996	Ravelo	10	Potosí, Bolivia	-65.745,-19,-65.4,-18.511	10	6
 r4137023	Rafael Bustillo Province	4	Potosí, Bolivia	-66.741,-18.773,-66.177,-18.178	10	9
-r4142191	Ramona	10	Santa Fe, Argentina	-61.97,-31.156,-61.844,-31.047	10	0
+r4142191	Ramona	10	Santa Fe, Argentina	-61.97,-31.156,-61.844,-31.047	10	6
 r4143740	Radcliffe	10	Iowa, United States	-93.444,42.31,-93.424,42.325	10	5
 r4145225	Rashkiv	10	Івано-Франківська область, Україна	25.403,48.718,25.436,48.742	9	6
 r4145507	Rakovets	10	Івано-Франківська область, Україна	25.281,48.769,25.319,48.815	9	5
@@ -2619,7 +2619,7 @@ r4167413	Rafaela	5	Santa Fe, Argentina	-61.557,-31.318,-61.419,-31.166	0	10
 r41767	Raiano	10	Abruzzo, Italia	13.76,42.069,13.86,42.137	12	6
 r41826	Rapino	10	Abruzzo, Italia	14.127,42.16,14.206,42.236	11	6
 r418612	Rabenau	6	Hessen, Deutschland	8.828,50.63,8.955,50.709	11	7
-r4186408	Ramayón	10	Santa Fe, Argentina	-60.689,-30.744,-60.458,-30.481	8	0
+r4186408	Ramayón	10	Santa Fe, Argentina	-60.689,-30.744,-60.458,-30.481	8	5
 r4188466	Rathmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.171,54.711,-6.145,54.72	0	0
 r4188659	Rathenraw	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.186,54.714,-6.174,54.722	0	0
 r418884	Racksen	10	Rheinland-Pfalz, Deutschland	7.679,50.726,7.713,50.741	9	4
@@ -2969,7 +2969,7 @@ r5649823	Radziechowy	10	Woj Śląskie, Polska	19.017,49.617,19.162,49.666	11	0
 r5652823	Rabsztyn	10	Woj Małopolskie, Polska	19.578,50.286,19.609,50.32	10	0
 r5659946	Rakitovec	10	Zagrebačka županija, Hrvatska	16.118,45.634,16.187,45.675	9	5
 r56682	Ratingen	9	Nordrhein-Westfalen, Deutschland	6.801,51.265,6.983,51.372	15	9
-r5681102	Raoyang County	8	河北省, 中国	115.554,38.089,115.895,38.372	11	0
+r5681102	Raoyang County	8	河北省, 中国	115.554,38.089,115.895,38.372	11	9
 r570645	Rameshkovsky District	4	Тверская область, Россия	35.747,56.973,36.796,57.546	10	0
 r5712768	Rahaleo	6	Unguja Mjini Magharibi, Tanzania	39.199,-6.166,39.204,-6.163	5	0
 r571553	Rambaud	10	Provence-Alpes-Côte d'Azur, France	6.108,44.524,6.151,44.575	10	5
@@ -2994,7 +2994,7 @@ r5803687	Rabal	10	Bragança, Portugal	-6.791,41.855,-6.715,41.91	9	4
 r5805830	Rail II	6	Haut-Katanga, République démocratique du Congo	27.496,-11.655,27.514,-11.646	0	0
 r5807046	Rawsonville	11	New South Wales, Australia	148.414,-32.195,148.531,-32.113	0	0
 r5816291	Ranchos	10	Buenos Aires, Argentina	-58.34,-35.536,-58.295,-35.504	12	7
-r5817396	Rapperswil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.372,47.032,7.458,47.101	11	0
+r5817396	Rapperswil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.372,47.032,7.458,47.101	11	6
 r5823129	Rankins Springs	10	New South Wales, Australia	145.949,-33.99,146.374,-33.626	10	0
 r5832326	Raczkowa	10	Woj Dolnoslaskie, Polska	16.183,51.126,16.23,51.152	8	4
 r5834460	Rangxi	9	江西省, 中国	116.659,29.866,116.813,29.965	7	0
@@ -3036,7 +3036,7 @@ r6008191	Rammersweier	10	Baden-Württemberg, Deutschland	7.956,48.476,8.002,48.4
 r6018513	Randolph	6	Pennsylvania, United States	-80.025,41.582,-79.873,41.677	9	0
 r6021202	Raiva	9	Aveiro, Portugal	-8.371,41.012,-8.318,41.059	9	6
 r6029467	Racimierz	11	Woj Dolnoslaskie, Polska	16.226,51.13,16.25,51.142	0	0
-r6037761	Rafael Delgado	9	Veracruz, México	-97.141,18.757,-97.047,18.835	10	0
+r6037761	Rafael Delgado	9	Veracruz, México	-97.141,18.757,-97.047,18.835	10	8
 r6037762	Rafael Lara Grajales	4	Puebla, México	-97.838,19.222,-97.79,19.273	11	0
 r6037763	Rafael Lucio	4	Veracruz, México	-97.003,19.578,-96.958,19.621	9	0
 r6041707	Ravine des Chèvres les Hauts	10	La Réunion, France	55.565,-20.913,55.573,-20.907	0	0
@@ -3465,7 +3465,7 @@ r7503676	Rahazina	11	Віцебская вобласць, Беларусь	28.34
 r7506442	Radzyuki	10	Віцебская вобласць, Беларусь	27.475,55.313,27.498,55.333	6	5
 r7509259	Ramany	11	Гродзенская вобласць, Беларусь	25.343,54.029,25.358,54.033	6	0
 r7509467	Radun	9	Гродзенская вобласць, Беларусь	24.979,54.035,25.019,54.059	12	6
-r7510565	Rabat	9	Malta	14.328,35.861,14.417,35.908	14	0
+r7510565	Rabat	9	Malta	14.328,35.861,14.417,35.908	14	8
 r7511742	Radzyavichy	11	Гродзенская вобласць, Беларусь	23.738,53.508,23.747,53.518	6	0
 r7515439	Ramany	11	Гродзенская вобласць, Беларусь	25.806,54.12,25.818,54.124	5	0
 r75177	Rankweil	9	Vorarlberg, Österreich	9.576,47.239,9.688,47.307	13	8
@@ -3747,7 +3747,7 @@ r9806966	Ranqueles	5	San Luis, Argentina	-66.124,-34.717,-65.669,-34.454	0	0
 r9811009	Radomierowice	10	Woj Opolskie, Polska	17.997,50.923,18.066,50.964	9	4
 r9828790	Ramón Peraza	6	Portuguesa, Venezuela	-69.229,9.421,-69.122,9.524	0	0
 r9838338	Ravni Topolovac	10	Војводина, Србија	20.528,45.401,20.629,45.471	10	5
-r9845421	Râmnicu Vâlcea	8	Vâlcea, România	24.26,45.009,24.45,45.14	14	0
+r9845421	Râmnicu Vâlcea	8	Vâlcea, România	24.26,45.009,24.45,45.14	14	9
 r9846493	Râu Sadului	4	Sibiu, România	23.948,45.59,24.088,45.659	0	0
 r9846494	Rășinari	4	Sibiu, România	23.802,45.564,24.101,45.733	0	0
 r9847333	Rackith	10	Sachsen-Anhalt, Deutschland	12.643,51.783,12.738,51.827	9	5
@@ -3766,11 +3766,11 @@ r9982550	Racovița	4	Sibiu, România	24.309,45.581,24.434,45.702	0	0
 r9990848	Rashmeyjan Kalantary	10	استان فارس, ایران	52.852,29.875,52.858,29.882	0	5
 r9990853	Raja-Abad	10	استان فارس, ایران	52.87,29.842,52.882,29.851	0	6
 r9991560	Rahnooyeh	10	استان فارس, ایران	53.014,29.911,53.021,29.918	0	5
+r6655022	Raymond	9	Alberta, Canada	-112.675,49.448,-112.628,49.478	11	0
+r8462168	Rainbow Lake	9	Alberta, Canada	-119.437,58.485,-119.369,58.515	11	0
 r2587610	Rankovce	3	Северна Македонија	22.034,42.11,22.236,42.315	11	0
 r2588938	Radovish	3	Северна Македонија	22.309,41.515,22.662,41.787	11	0
 r6903238	Ranilug / Ranillug	4	Rajoni i Gjilanit / Gnjilanski okrug, Kosova / Kosovo	21.5,42.456,21.683,42.562	10	7
 r8398321	Ranchland No. 66	4	Alberta, Canada	-114.735,49.628,-114,50.31	10	0
 r5695371	Randall	11	Wisconsin, United States	-88.305,42.495,-88.187,42.553	9	7
-r6655022	Raymond	9	Alberta, Canada	-112.675,49.448,-112.628,49.478	11	0
 r6878246	Rantoul	6	Wisconsin, United States	-88.164,44.066,-88.044,44.154	8	0
-r8462168	Rainbow Lake	9	Alberta, Canada	-119.437,58.485,-119.369,58.515	11	0

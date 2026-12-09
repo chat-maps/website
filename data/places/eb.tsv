@@ -60,7 +60,7 @@ r1585661	Ebenau	10	Salzburg, Österreich	13.143,47.753,13.22,47.807	11	6
 r1589521	Ébouleau	10	Hauts-de-France, France	3.851,49.656,3.924,49.701	10	4
 r1605089	Ebersbach-Neugersdorf	6	Sachsen, Deutschland	14.558,50.957,14.633,51.03	12	8
 r16108966	Eburu sublocation	6	Nakuru, Kenya	36.166,-0.664,36.378,-0.48	0	0
-r1682826	Ebikon	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.291,47.063,8.366,47.095	12	0
+r1682826	Ebikon	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.291,47.063,8.366,47.095	12	8
 r1683874	Ebnat-Kappel	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.074,47.186,9.191,47.284	12	0
 r16892779	Eberschütz	10	Hessen, Deutschland	9.32,51.527,9.383,51.559	8	0
 r17177929	Ebenheid	10	Baden-Württemberg, Deutschland	9.344,49.703,9.383,49.727	8	4
@@ -90,7 +90,7 @@ r2689434	Ebina	8	神奈川県, 日本	139.369,35.4,139.436,35.477	14	10
 r2706571	Eberswalde 1	6	Brandenburg, Deutschland	13.777,52.818,13.858,52.846	0	0
 r2706572	Eberswalde 2	6	Brandenburg, Deutschland	13.765,52.823,13.864,52.882	0	0
 r2710998	Ebnat	10	Baden-Württemberg, Deutschland	10.147,48.748,10.217,48.82	10	7
-r2789881	Ebian Yi Autonomous County	8	四川省, 中国	102.905,28.666,103.585,29.333	11	0
+r2789881	Ebian Yi Autonomous County	8	四川省, 中国	102.905,28.666,103.585,29.333	11	9
 r2792717	Ebersbach an der Fils	9	Baden-Württemberg, Deutschland	9.483,48.678,9.574,48.749	12	8
 r2801319	Eberhardzell	10	Baden-Württemberg, Deutschland	9.758,47.951,9.923,48.032	12	0
 r2806038	Ebenheim	10	Thüringen, Deutschland	10.48,50.958,10.534,50.987	9	4
@@ -157,7 +157,7 @@ r918920	Eberschwang	10	Oberösterreich, Österreich	13.512,48.114,13.613,48.184	
 r929913	Ebersberg	9	Bayern, Deutschland	11.919,48.048,12.046,48.124	14	8
 r929914	Ebersberger Forst	6	Bayern, Deutschland	11.933,48.106,12.006,48.16	9	0
 r936944	Eberfing	10	Bayern, Deutschland	11.179,47.761,11.272,47.812	11	6
-r956869	Ebersdorf b.Coburg	10	Bayern, Deutschland	11.03,50.204,11.118,50.267	11	0
+r956869	Ebersdorf b.Coburg	10	Bayern, Deutschland	11.03,50.204,11.118,50.267	11	7
 r962702	Ebershausen	10	Bayern, Deutschland	10.289,48.184,10.352,48.23	10	5
 r973317	Eben im Pongau	10	Salzburg, Österreich	13.345,47.395,13.458,47.462	11	6
 r975283	Ebnath	10	Bayern, Deutschland	11.904,49.924,11.971,49.98	10	6

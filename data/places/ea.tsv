@@ -54,7 +54,7 @@ r1022461	East Beckham	10	England, United Kingdom	1.185,52.906,1.224,52.923	8	3
 r1022467	East Rudham	10	England, United Kingdom	0.667,52.793,0.756,52.859	9	5
 r1022511	East Ruston	10	England, United Kingdom	1.468,52.78,1.521,52.822	9	5
 r1022755	East Winch	10	England, United Kingdom	0.481,52.687,0.576,52.731	9	5
-r10259116	East Bay	10	Michigan, United States	-85.575,44.642,-85.445,44.757	9	0
+r10259116	East Bay	10	Michigan, United States	-85.575,44.642,-85.445,44.757	9	8
 r1028125	Early County	4	Georgia, United States	-85.115,31.073,-84.627,31.519	12	0
 r10354296	East Tebing Tinggi	5	Riau, Indonesia	102.568,0.67,103.069,0.978	7	0
 r10590509	East Ridgley	11	Tasmania, Australia	145.827,-41.18,145.888,-41.124	6	0
@@ -196,7 +196,7 @@ r128881	Earling	10	Iowa, United States	-95.431,41.769,-95.412,41.784	11	5
 r1289005	East Ravendale	11	England, United Kingdom	-0.148,53.467,-0.112,53.49	8	0
 r128932	East Peru	10	Iowa, United States	-93.941,41.222,-93.918,41.233	10	4
 r128933	Earlham	10	Iowa, United States	-94.132,41.487,-94.109,41.503	10	6
-r12893894	Eastmain (Village)	9	Québec, Canada	-78.563,52.089,-77.941,52.314	9	0
+r12893894	Eastmain (Village)	9	Québec, Canada	-78.563,52.089,-77.941,52.314	9	5
 r12893895	Eastmain (Land)	6	Québec, Canada	-78.56,52.197,-77.941,52.247	11	0
 r12925949	East Lucas	6	Iowa, United States	-91.548,41.599,-91.483,41.7	8	0
 r129800	Eastborough	10	Kansas, United States	-97.267,37.679,-97.254,37.69	11	5
@@ -234,7 +234,7 @@ r136979	Eagle Lake	10	Minnesota, United States	-93.909,44.147,-93.869,44.174	10	
 r137166	East Grand Forks	9	Minnesota, United States	-97.056,47.896,-96.977,47.956	12	7
 r137290	Easton	10	Minnesota, United States	-93.913,43.761,-93.887,43.772	10	4
 r13745118	East Camden	10	Arkansas, United States	-92.761,33.6,-92.731,33.615	10	5
-r13777968	East End	10	Cayman Islands, United Kingdom	-81.182,19.292,-81.085,19.355	9	0
+r13777968	East End	10	Cayman Islands, United Kingdom	-81.182,19.292,-81.085,19.355	9	6
 r137837	Eagle Bend	10	Minnesota, United States	-95.048,46.151,-95.021,46.173	10	5
 r13841086	East Village	6	Minnesota, United States	-93.45,44.754,-93.439,44.763	0	0
 r13841093	Eagle Creek	6	Minnesota, United States	-93.443,44.729,-93.439,44.731	0	0
@@ -835,14 +835,14 @@ r963147	Eastampton	9	New Jersey, United States	-74.779,39.977,-74.733,40.03	10	7
 r964655	East Amwell	9	New Jersey, United States	-74.916,40.382,-74.748,40.488	12	7
 r9670886	East Fraserville	10	Nova Scotia, Canada	-64.664,45.384,-64.618,45.418	0	0
 r9674213	East Port Medway	6	Nova Scotia, Canada	-64.58,44.149,-64.556,44.177	0	0
-r2218392	East Kootenay	4	British Columbia, Canada	-116.798,48.999,-114.054,51.334	12	0
-r12242676	Eastern Kings	4	Prince Edward Island, Canada	-62.245,46.355,-61.955,46.49	0	0
-r3309082	East St. Paul	4	Manitoba, Canada	-97.07,49.931,-96.957,50.029	10	0
 r11690247	East Pilbara	4	Western Australia, Australia	118.426,-23.728,129.001,-19.5	12	0
+r2218392	East Kootenay	4	British Columbia, Canada	-116.798,48.999,-114.054,51.334	12	0
 r3359756	East Gippsland	4	Victoria, Australia	147.189,-38.079,149.977,-36.612	11	0
-r10923513	Eau Galle	10	Wisconsin, United States	-92.136,44.684,-91.974,44.772	9	5
 r11689397	East Fremantle	4	Western Australia, Australia	115.758,-32.047,115.776,-32.024	10	0
+r3309082	East St. Paul	4	Manitoba, Canada	-97.07,49.931,-96.957,50.029	10	0
+r10923513	Eau Galle	10	Wisconsin, United States	-92.136,44.684,-91.974,44.772	9	5
+r9209765	Eagle Point	10	Wisconsin, United States	-91.418,44.937,-91.205,45.12	9	7
+r9230538	Easton	10	Wisconsin, United States	-89.878,43.818,-89.717,43.894	9	6
 r12093967	Eaton	6	Wisconsin, United States	-88.044,43.979,-87.922,44.066	8	0
 r3579529	Eau Pleine	6	Wisconsin, United States	-89.845,44.598,-89.637,44.685	8	0
-r5424563	Easton	6	Wisconsin, United States	-89.493,44.943,-89.346,45.032	8	0
-r9209765	Eagle Point	10	Wisconsin, United States	-91.418,44.937,-91.205,45.12	9	7
+r12242676	Eastern Kings	4	Prince Edward Island, Canada	-62.245,46.355,-61.955,46.49	0	0

@@ -147,7 +147,7 @@ r1070945	Prokhladny Municipality	4	Кабардино-Балкария, Росс
 r10709699	Primorskiy	10	Иркутская область, Россия	103.713,53.576,103.739,53.597	8	6
 r1070973	Prebitz	10	Bayern, Deutschland	11.629,49.798,11.739,49.847	11	6
 r1071005	Prüll	6	Bayern, Deutschland	11.415,49.765,11.454,49.78	7	0
-r10713043	Prabumulih	8	Sumatera Selatan, Indonesia	104.095,-3.629,104.349,-3.316	12	0
+r10713043	Prabumulih	8	Sumatera Selatan, Indonesia	104.095,-3.629,104.349,-3.316	12	10
 r10713044	Prabumulih Timur	5	Sumatera Selatan, Indonesia	104.23,-3.481,104.336,-3.384	7	0
 r10713046	Prabumulih Utara	5	Sumatera Selatan, Indonesia	104.207,-3.436,104.245,-3.4	7	0
 r10713047	Prabumulih Selatan	5	Sumatera Selatan, Indonesia	104.178,-3.526,104.278,-3.435	7	0
@@ -581,7 +581,7 @@ r15463452	Prairie Center	6	South Dakota, United States	-98.228,44.893,-98.105,44
 r1547522	Priozersk	9	Ленинградская область, Россия	30.086,60.999,30.21,61.066	15	8
 r1554198	Przechlewo	10	Woj Pomorskie, Polska	17.07,53.716,17.383,53.943	10	7
 r15550836	Prairie Center	6	South Dakota, United States	-96.925,42.823,-96.806,42.91	5	0
-r1557489	Prievidza	9	Trenčiansky kraj, Slovensko	18.578,48.722,18.703,48.799	14	0
+r1557489	Prievidza	9	Trenčiansky kraj, Slovensko	18.578,48.722,18.703,48.799	14	9
 r1561572	Prades	10	Occitanie, France	1.948,43.597,1.996,43.624	10	4
 r1561925	Przywidz	10	Woj Pomorskie, Polska	18.215,54.137,18.453,54.277	10	7
 r1561927	Pruszcz Gdański	6	Woj Pomorskie, Polska	18.47,54.192,18.869,54.347	11	9
@@ -674,7 +674,7 @@ r16058679	Przewodowo-Parcele	10	Woj Mazowieckie, Polska	20.953,52.723,20.99,52.7
 r1605961	Prunay-Cassereau	10	Centre-Val de Loire, France	0.859,47.646,0.965,47.722	10	5
 r16079265	Prybuzhany	10	Львівська область, Україна	24.344,50.121,24.378,50.14	8	5
 r16086432	Przewodowo Poduchowne	10	Woj Mazowieckie, Polska	20.944,52.715,20.962,52.736	8	0
-r16090890	Protección	9	Santa Bárbara, Honduras	-88.681,15.001,-88.547,15.166	9	0
+r16090890	Protección	9	Santa Bárbara, Honduras	-88.681,15.001,-88.547,15.166	9	8
 r161135	Préporché	10	Bourgogne-Franche-Comté, France	3.799,46.911,3.923,46.97	10	4
 r161137	Prémery	10	Bourgogne-Franche-Comté, France	3.254,47.127,3.386,47.209	11	6
 r16127910	Prairie	6	North Dakota, United States	-98.285,46.544,-98.159,46.631	7	0
@@ -720,17 +720,17 @@ r167720	Précilhon	10	Nouvelle-Aquitaine, France	-0.591,43.174,-0.553,43.213	10	
 r16799584	Priory	10	Saint Ann, Jamaica	-77.239,18.431,-77.215,18.447	0	0
 r1682610	Prêles	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.084,47.082,7.143,47.112	11	5
 r16833522	Pruszki	10	Woj Łódzkie, Polska	19.102,52.094,19.146,52.111	7	0
-r1683384	Prévondavaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.788,46.726,6.817,46.738	9	0
-r1683690	Pratteln	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.666,47.497,7.721,47.535	13	0
+r1683384	Prévondavaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.788,46.726,6.817,46.738	9	3
+r1683690	Pratteln	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.666,47.497,7.721,47.535	13	8
 r1685106	Prahins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.721,46.726,6.745,46.748	9	4
-r1685107	Prangins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.236,46.368,6.293,46.416	12	0
-r1685108	Premier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.405,46.698,6.465,46.726	10	0
-r1685109	Prilly	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.595,46.525,6.613,46.552	12	0
+r1685107	Prangins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.236,46.368,6.293,46.416	12	7
+r1685108	Premier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.405,46.698,6.465,46.726	10	4
+r1685109	Prilly	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.595,46.525,6.613,46.552	12	8
 r1685110	Provence	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.63,46.872,6.74,46.936	11	0
-r1685111	Préverenges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.513,46.456,6.545,46.524	11	0
-r1685112	Prévonloup	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.871,46.688,6.894,46.706	10	0
-r1685524	Pregny-Chambésy	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.128,46.224,6.173,46.251	13	0
-r1685525	Presinge	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.234,46.205,6.291,46.227	10	0
+r1685111	Préverenges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.513,46.456,6.545,46.524	11	7
+r1685112	Prévonloup	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.871,46.688,6.894,46.706	10	4
+r1685524	Pregny-Chambésy	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.128,46.224,6.173,46.251	13	7
+r1685525	Presinge	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.234,46.205,6.291,46.227	10	5
 r16861849	Proßmarke	10	Brandenburg, Deutschland	13.464,51.717,13.549,51.762	8	0
 r16874272	Prießen	10	Brandenburg, Deutschland	13.404,51.632,13.457,51.682	7	0
 r1688104	Prudskaya	11	Рязанская область, Россия	39.039,54.221,39.066,54.229	6	0
@@ -786,7 +786,7 @@ r178737	Primarette	10	Auvergne-Rhône-Alpes, France	4.999,45.373,5.065,45.438	10
 r179028	Princeton	10	North Carolina, United States	-78.171,35.457,-78.15,35.473	11	6
 r179128	Precenicco	10	Friuli-Venezia Giulia, Italia	13.027,45.711,13.092,45.803	12	6
 r179155	Pravisdomini	10	Friuli-Venezia Giulia, Italia	12.649,45.791,12.719,45.845	12	7
-r1791656	Pruské	10	Trenčiansky kraj, Slovensko	18.157,49,18.249,49.06	10	0
+r1791656	Pruské	10	Trenčiansky kraj, Slovensko	18.157,49,18.249,49.06	10	6
 r179167	Premariacco	10	Friuli-Venezia Giulia, Italia	13.319,46.006,13.442,46.083	11	7
 r179201	Preone	10	Friuli-Venezia Giulia, Italia	12.848,46.33,12.906,46.404	11	4
 r179215	Pradamano	10	Friuli-Venezia Giulia, Italia	13.267,46.007,13.333,46.066	11	7
@@ -865,7 +865,7 @@ r18548908	Prairie Lake	6	Minnesota, United States	-93.061,46.767,-92.933,46.853	
 r185568	Prainha	9	Pará, Brasil	-54.266,-2.887,-52.967,-0.95	11	9
 r18565007	Presgaux	10	Wallonie, België / Belgique / Belgien	4.407,49.992,4.445,50.039	8	0
 r18570940	Pry	10	Wallonie, België / Belgique / Belgien	4.396,50.237,4.446,50.278	8	0
-r1857555	Predmier	10	Žilinský kraj, Slovensko	18.491,49.169,18.568,49.225	10	0
+r1857555	Predmier	10	Žilinský kraj, Slovensko	18.491,49.169,18.568,49.225	10	6
 r18587233	Pritisians'ke	10	Закарпатська область, Україна	22.905,48.11,22.919,48.118	8	4
 r18611045	Prykordonne	10	Одеська область, Україна	28.994,46.076,29.013,46.097	9	5
 r1863176	Privolzhsky District	4	Астраханская область, Россия	47.91,46.115,48.447,46.513	11	0
@@ -945,7 +945,7 @@ r1907338	Presque Isle County	4	Michigan, United States	-84.252,45.199,-83.381,45
 r19076865	Prepelița	10	Sîngerei, Moldova	28.222,47.558,28.372,47.64	8	7
 r19080869	Pripiceni-Răzeși	10	Rezina, Moldova	28.71,47.662,28.793,47.711	8	0
 r1908808	Prachin Buri Province	3	ประเทศไทย	101.137,13.582,102.126,14.463	14	0
-r1908809	Prachuap Khiri Khan Province	9	ประเทศไทย	99.147,10.955,100.032,12.645	14	0
+r1908809	Prachuap Khiri Khan Province	9	ประเทศไทย	99.147,10.955,100.032,12.645	14	8
 r191210	Providence	8	Rhode Island, United States	-71.473,41.772,-71.374,41.862	17	10
 r1912480	Préaux	10	Centre-Val de Loire, France	1.248,46.996,1.346,47.063	10	4
 r1912973	Priazovskiy	10	Ростовская область, Россия	38.365,47.138,38.383,47.149	8	5
@@ -1106,16 +1106,16 @@ r2137961	Prads-Haute-Bléone	10	Provence-Alpes-Côte d'Azur, France	6.372,44.125
 r21410749	Pran Buri Subdistrict Municpiality	6	จังหวัดประจวบคีรีขันธ์, ประเทศไทย	99.871,12.361,99.936,12.411	0	0
 r21414780	Prachuap Khiri Khan Subdistrict	6	จังหวัดประจวบคีรีขันธ์, ประเทศไทย	99.771,11.783,99.828,11.851	0	0
 r21417210	Prasat Sit Subdistrict Municipality	6	จังหวัดราชบุรี, ประเทศไทย	100.016,13.531,100.045,13.584	0	0
-r2141903	Prečín	10	Trenčiansky kraj, Slovensko	18.488,49.044,18.561,49.11	10	0
-r2141904	Pružina	10	Trenčiansky kraj, Slovensko	18.42,48.956,18.528,49.04	10	0
+r2141903	Prečín	10	Trenčiansky kraj, Slovensko	18.488,49.044,18.561,49.11	10	6
+r2141904	Pružina	10	Trenčiansky kraj, Slovensko	18.42,48.956,18.528,49.04	10	6
 r214342	Pradelle	10	Auvergne-Rhône-Alpes, France	5.256,44.594,5.309,44.645	10	2
-r2149411	Pribiš	10	Žilinský kraj, Slovensko	19.378,49.202,19.439,49.253	9	0
+r2149411	Pribiš	10	Žilinský kraj, Slovensko	19.378,49.202,19.439,49.253	9	5
 r21603121	Prapatanpakis	11	Jawa Tengah, Indonesia	110.702,-7.607,110.707,-7.604	0	0
 r2165256	Pré-Saint-Évroult	10	Centre-Val de Loire, France	1.405,48.167,1.5,48.212	11	4
 r2165265	Pré-Saint-Martin	10	Centre-Val de Loire, France	1.449,48.208,1.494,48.238	9	4
 r2167835	Prudemanche	10	Centre-Val de Loire, France	1.101,48.697,1.174,48.744	9	4
-r2169292	Pribylina	10	Žilinský kraj, Slovensko	19.769,49.084,19.923,49.206	11	0
-r2169293	Prosiek	10	Žilinský kraj, Slovensko	19.47,49.127,19.518,49.199	9	0
+r2169292	Pribylina	10	Žilinský kraj, Slovensko	19.769,49.084,19.923,49.206	11	6
+r2169293	Prosiek	10	Žilinský kraj, Slovensko	19.47,49.127,19.518,49.199	9	4
 r21694676	Prairie	6	Iowa, United States	-92.412,41.423,-92.297,41.51	7	0
 r21694879	Prairie	6	Iowa, United States	-92.294,40.661,-92.179,40.727	8	0
 r21694909	Prairie	6	Iowa, United States	-95.595,40.728,-95.499,40.815	8	0
@@ -1128,24 +1128,24 @@ r21695276	Prairie Springs	6	Iowa, United States	-90.668,42.294,-90.549,42.382	8	
 r21698985	Prairie	6	Iowa, United States	-94.089,42.994,-93.97,43.083	8	0
 r21699023	Preston	6	Iowa, United States	-96.45,42.822,-96.331,42.909	7	0
 r2180145	Pradelles-Cabardès	10	Occitanie, France	2.403,43.38,2.471,43.436	11	4
-r2183288	Príbovce	10	Žilinský kraj, Slovensko	18.874,48.983,18.921,49.017	10	0
+r2183288	Príbovce	10	Žilinský kraj, Slovensko	18.874,48.983,18.921,49.017	10	6
 r21843038	Prairie	6	Missouri, United States	-94.28,38.026,-94.167,38.11	8	0
 r2186932	Prien am Chiemsee	9	Bayern, Deutschland	12.282,47.823,12.375,47.875	14	8
 r2186933	Prutting	10	Bayern, Deutschland	12.139,47.868,12.238,47.912	11	6
-r2187780	Pravenec	10	Trenčiansky kraj, Slovensko	18.64,48.829,18.701,48.872	10	0
-r2188003	Priepasné	10	Trenčiansky kraj, Slovensko	17.55,48.679,17.625,48.715	9	0
-r2189537	Pravotice	10	Trenčiansky kraj, Slovensko	18.273,48.662,18.309,48.693	9	0
-r2189538	Prusy	10	Trenčiansky kraj, Slovensko	18.242,48.738,18.288,48.78	9	0
+r2187780	Pravenec	10	Trenčiansky kraj, Slovensko	18.64,48.829,18.701,48.872	10	6
+r2188003	Priepasné	10	Trenčiansky kraj, Slovensko	17.55,48.679,17.625,48.715	9	5
+r2189537	Pravotice	10	Trenčiansky kraj, Slovensko	18.273,48.662,18.309,48.693	9	4
+r2189538	Prusy	10	Trenčiansky kraj, Slovensko	18.242,48.738,18.288,48.78	9	5
 r2193419	Prietržka	10	Trnavský kraj, Slovensko	17.187,48.795,17.229,48.816	9	0
 r2198922	Preah Vihear	3	ព្រះរាជាណាចក្រ​កម្ពុជា	104.358,13.055,105.899,14.437	13	10
 r2200477	Prey Veng	3	ព្រះរាជាណាចក្រ​កម្ពុជា	105.104,10.86,105.809,11.871	13	0
-r2203807	Prietrž	10	Trnavský kraj, Slovensko	17.423,48.653,17.495,48.723	9	0
-r2203808	Prievaly	10	Trnavský kraj, Slovensko	17.304,48.536,17.383,48.584	10	0
-r2204224	Prašník	10	Trnavský kraj, Slovensko	17.603,48.622,17.717,48.678	10	0
-r2209666	Preseľany	10	Nitriansky kraj, Slovensko	18.04,48.433,18.131,48.468	10	0
-r2209670	Práznovce	10	Nitriansky kraj, Slovensko	18.196,48.488,18.293,48.574	9	0
-r2209674	Prašice	10	Nitriansky kraj, Slovensko	18.035,48.612,18.159,48.701	10	0
-r2218915	Pribeta	10	Nitriansky kraj, Slovensko	18.265,47.857,18.36,47.953	10	0
+r2203807	Prietrž	10	Trnavský kraj, Slovensko	17.423,48.653,17.495,48.723	9	5
+r2203808	Prievaly	10	Trnavský kraj, Slovensko	17.304,48.536,17.383,48.584	10	5
+r2204224	Prašník	10	Trnavský kraj, Slovensko	17.603,48.622,17.717,48.678	10	5
+r2209666	Preseľany	10	Nitriansky kraj, Slovensko	18.04,48.433,18.131,48.468	10	6
+r2209670	Práznovce	10	Nitriansky kraj, Slovensko	18.196,48.488,18.293,48.574	9	5
+r2209674	Prašice	10	Nitriansky kraj, Slovensko	18.035,48.612,18.159,48.701	10	6
+r2218915	Pribeta	10	Nitriansky kraj, Slovensko	18.265,47.857,18.36,47.953	10	6
 r2221797	Princeton	9	British Columbia, Canada	-120.542,49.441,-120.474,49.484	12	6
 r2222314	Prince Rupert	8	British Columbia, Canada	-130.366,54.202,-130.246,54.339	15	8
 r2223089	Profondeville	9	Wallonie, België / Belgique / Belgien	4.741,50.343,4.919,50.411	12	0
@@ -1156,26 +1156,26 @@ r2243544	Prince George	8	British Columbia, Canada	-122.899,53.813,-122.604,54.04
 r2249449	Prespes	4	Δυτικής Μακεδονίας, Ελλάς	20.956,40.604,21.279,40.884	12	6
 r2255762	Pretzien	10	Sachsen-Anhalt, Deutschland	11.796,52.025,11.854,52.056	10	0
 r2256735	Presidente Derqui	9	Buenos Aires, Argentina	-58.874,-34.556,-58.813,-34.462	11	9
-r2257772	Prenčov	10	Banskobystrický kraj, Slovensko	18.871,48.332,18.956,48.401	10	0
-r2261463	Prestavlky	10	Banskobystrický kraj, Slovensko	18.723,48.568,18.795,48.617	9	0
-r2261479	Prochot	10	Banskobystrický kraj, Slovensko	18.645,48.588,18.727,48.64	10	0
+r2257772	Prenčov	10	Banskobystrický kraj, Slovensko	18.871,48.332,18.956,48.401	10	5
+r2261463	Prestavlky	10	Banskobystrický kraj, Slovensko	18.723,48.568,18.795,48.617	9	5
+r2261479	Prochot	10	Banskobystrický kraj, Slovensko	18.645,48.588,18.727,48.64	10	5
 r2263498	Praskoveyevka	10	Краснодарский край, Россия	38.177,44.429,38.238,44.485	11	4
 r226452	Primorje-Gorski Kotar County	3	Hrvatska	14.107,44.441,15.235,45.673	14	10
-r2265339	Priechod	10	Banskobystrický kraj, Slovensko	19.189,48.768,19.252,48.817	9	0
-r2265963	Predajná	10	Banskobystrický kraj, Slovensko	19.449,48.753,19.502,48.847	10	0
-r2272540	Príbelce	10	Banskobystrický kraj, Slovensko	19.229,48.153,19.301,48.248	9	0
-r2272563	Pravica	10	Banskobystrický kraj, Slovensko	19.431,48.297,19.473,48.349	9	0
-r2273338	Praha	10	Banskobystrický kraj, Slovensko	19.472,48.347,19.522,48.394	11	0
-r2273342	Prša	10	Banskobystrický kraj, Slovensko	19.773,48.291,19.809,48.311	9	0
-r2274964	Prihradzany	10	Banskobystrický kraj, Slovensko	20.228,48.569,20.266,48.595	9	0
+r2265339	Priechod	10	Banskobystrický kraj, Slovensko	19.189,48.768,19.252,48.817	9	5
+r2265963	Predajná	10	Banskobystrický kraj, Slovensko	19.449,48.753,19.502,48.847	10	6
+r2272540	Príbelce	10	Banskobystrický kraj, Slovensko	19.229,48.153,19.301,48.248	9	5
+r2272563	Pravica	10	Banskobystrický kraj, Slovensko	19.431,48.297,19.473,48.349	9	3
+r2273338	Praha	10	Banskobystrický kraj, Slovensko	19.472,48.347,19.522,48.394	11	3
+r2273342	Prša	10	Banskobystrický kraj, Slovensko	19.773,48.291,19.809,48.311	9	4
+r2274964	Prihradzany	10	Banskobystrický kraj, Slovensko	20.228,48.569,20.266,48.595	9	3
 r2313444	Prypiat	9	Київська область, Україна	30.028,51.394,30.083,51.416	18	4
-r2320257	Prešov	8	Prešovský kraj, Slovensko	21.157,48.945,21.335,49.047	15	0
-r2320271	Proč	10	Prešovský kraj, Slovensko	21.37,49.087,21.417,49.116	10	0
-r2321618	Príkra	10	Prešovský kraj, Slovensko	21.719,49.347,21.771,49.379	11	0
-r2322356	Prosačov	10	Prešovský kraj, Slovensko	21.525,49.032,21.56,49.08	9	0
+r2320257	Prešov	8	Prešovský kraj, Slovensko	21.157,48.945,21.335,49.047	15	9
+r2320271	Proč	10	Prešovský kraj, Slovensko	21.37,49.087,21.417,49.116	10	5
+r2321618	Príkra	10	Prešovský kraj, Slovensko	21.719,49.347,21.771,49.379	11	2
+r2322356	Prosačov	10	Prešovský kraj, Slovensko	21.525,49.032,21.56,49.08	9	4
 r2322442	Présailles	10	Auvergne-Rhône-Alpes, France	4.007,44.866,4.089,44.917	10	4
-r2322654	Prituľany	10	Prešovský kraj, Slovensko	21.742,49.116,21.789,49.149	10	0
-r2324021	Príslop	10	Prešovský kraj, Slovensko	22.297,49.025,22.339,49.063	9	0
+r2322654	Prituľany	10	Prešovský kraj, Slovensko	21.742,49.116,21.789,49.149	10	3
+r2324021	Príslop	10	Prešovský kraj, Slovensko	22.297,49.025,22.339,49.063	9	3
 r2336763	Przedmieście Oławskie	6	Woj Dolnoslaskie, Polska	17.038,51.085,17.104,51.112	10	8
 r2336784	Préchac	10	Occitanie, France	-0.079,42.985,-0.059,43.001	10	4
 r2338687	Przedmieście Świdnickie	6	Woj Dolnoslaskie, Polska	17.003,51.098,17.04,51.108	10	8
@@ -1184,10 +1184,10 @@ r2346531	Prossotsani	4	Ανατολικής Μακεδονίας και Θράκ
 r2355507	Prahova	3	România	25.453,44.695,26.61,45.523	14	0
 r237652	Prosser	9	Washington, United States	-119.81,46.186,-119.721,46.226	13	7
 r238097	Prescott	10	Washington, United States	-118.321,46.293,-118.304,46.302	10	5
-r2382071	Prakovce	10	Košický kraj, Slovensko	20.84,48.764,20.924,48.86	10	0
+r2382071	Prakovce	10	Košický kraj, Slovensko	20.84,48.764,20.924,48.86	10	7
 r2383983	Preston	6	Victoria, Australia	144.98,-37.756,145.038,-37.728	12	0
-r2386282	Pribeník	10	Košický kraj, Slovensko	21.958,48.376,22.024,48.414	10	0
-r2386786	Priekopa	10	Košický kraj, Slovensko	22.239,48.739,22.346,48.77	10	0
+r2386282	Pribeník	10	Košický kraj, Slovensko	21.958,48.376,22.024,48.414	10	5
+r2386786	Priekopa	10	Košický kraj, Slovensko	22.239,48.739,22.346,48.77	10	4
 r2387634	Provincetown	9	Massachusetts, United States	-70.312,41.962,-70.139,42.134	16	7
 r239899	Princeton	9	West Virginia, United States	-81.123,37.351,-81.068,37.388	13	7
 r240025	Pratt	10	West Virginia, United States	-81.393,38.203,-81.379,38.212	9	5
@@ -1693,7 +1693,7 @@ r41497	Provvidenti	10	Molise, Italia	14.805,41.697,14.844,41.756	11	3
 r415130	Prugny	10	Grand Est, France	3.91,48.23,3.968,48.268	10	5
 r415767	Prowers County	4	Colorado, United States	-102.747,37.643,-102.042,38.269	12	0
 r4161496	Prado (São Miguel)	11	Braga, Portugal	-8.454,41.688,-8.42,41.72	8	5
-r4167412	Presidente Roca	10	Santa Fe, Argentina	-61.718,-31.299,-61.526,-31.138	8	0
+r4167412	Presidente Roca	10	Santa Fe, Argentina	-61.718,-31.299,-61.526,-31.138	8	6
 r4171848	Procklis	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.366,54.798,-6.338,54.812	0	0
 r41739	Prezza	10	Abruzzo, Italia	13.798,42.032,13.893,42.088	11	5
 r41746	Pratola Peligna	9	Abruzzo, Italia	13.85,42.058,13.96,42.136	13	7
@@ -2221,7 +2221,7 @@ r6848754	Prałkowce	10	Woj Podkarpackie, Polska	22.683,49.746,22.737,49.78	9	5
 r6851018	Pribachevo	10	Општина Кочани, Северна Македонија	22.432,41.877,22.466,41.897	0	0
 r6851023	Pripor	11	Општина Кочани, Северна Македонија	22.406,41.93,22.433,41.957	0	0
 r6851030	Preseka	11	Општина Кочани, Северна Македонија	22.448,41.952,22.524,42.025	0	0
-r6854052	Przymiarki	10	Woj Lubelskie, Polska	23.217,51.327,23.251,51.353	7	0
+r6854052	Przymiarki	10	Woj Lubelskie, Polska	23.217,51.327,23.251,51.353	7	3
 r6854782	Prioma	10	Woj Warmińsko-Mazurskie, Polska	20.033,53.24,20.09,53.266	8	0
 r6854791	Przełęk	10	Woj Warmińsko-Mazurskie, Polska	19.968,53.2,20.026,53.243	8	0
 r6855178	Prusy	10	Woj Warmińsko-Mazurskie, Polska	19.966,53.359,20.019,53.378	8	0
@@ -2549,14 +2549,14 @@ r9839125	Priesitz	10	Sachsen-Anhalt, Deutschland	12.798,51.669,12.846,51.716	8	4
 r9839126	Pretzsch (Elbe)	6	Sachsen-Anhalt, Deutschland	12.733,51.67,12.824,51.756	12	0
 r9921842	Prokhladnoye	10	Приморский край, Россия	131.995,43.324,132.047,43.351	9	6
 r9928898	Primalkinskoye	10	Кабардино-Балкария, Россия	43.988,43.738,44.025,43.753	8	7
-r9108032	Prospect	4	South Australia, Australia	138.581,-34.899,138.62,-34.87	10	0
+r388271	Prešov	3	Slovensko	19.884,48.763,22.566,49.461	14	0
+r2593112	Prilep	3	Северна Македонија	21.364,41.069,21.947,41.492	12	0
 r6898227	Prizren	3	Kosova / Kosovo	20.48,41.858,20.986,42.608	12	11
 r6900417	Prishtina	3	Kosova / Kosovo	20.761,42.445,21.553,43.138	12	11
 r2582634	Probishtip	3	Северна Македонија	22.025,41.857,22.361,42.071	11	0
-r2593112	Prilep	3	Северна Македонија	21.364,41.069,21.947,41.492	12	0
-r388271	Prešov	3	Slovensko	19.884,48.763,22.566,49.461	14	0
-r14506621	Prairie Lakes	4	Manitoba, Canada	-99.902,49.222,-99.36,49.533	9	0
-r12966984	Preston	6	Wisconsin, United States	-91.348,44.247,-91.166,44.35	8	0
-r4055791	Primrose	10	Wisconsin, United States	-89.72,42.857,-89.602,42.945	10	5
 r5265892	Presque Isle	11	Wisconsin, United States	-89.805,46.156,-89.555,46.276	10	5
+r4055791	Primrose	10	Wisconsin, United States	-89.72,42.857,-89.602,42.945	10	5
+r9108032	Prospect	4	South Australia, Australia	138.581,-34.899,138.62,-34.87	10	0
+r9230541	Preston	6	Wisconsin, United States	-89.838,43.981,-89.717,44.069	9	0
+r14506621	Prairie Lakes	4	Manitoba, Canada	-99.902,49.222,-99.36,49.533	9	0
 r9201884	Prairie Lake	6	Wisconsin, United States	-91.788,45.293,-91.664,45.379	8	0

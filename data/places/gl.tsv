@@ -79,7 +79,7 @@ r11560379	Glascwm	10	Cymru / Wales, United Kingdom	-3.376,52.136,-3.195,52.235	9
 r11561213	Glasbury	10	Cymru / Wales, United Kingdom	-3.307,52.032,-3.167,52.094	11	0
 r11566021	Glyn Tarell	6	Cymru / Wales, United Kingdom	-3.535,51.846,-3.402,51.955	9	0
 r11624004	Gleidingen	6	Niedersachsen, Deutschland	9.813,52.262,9.874,52.295	10	7
-r11644984	Glinki Rafały	10	Woj Mazowieckie, Polska	21.308,53.013,21.393,53.057	7	0
+r11644984	Glinki Rafały	10	Woj Mazowieckie, Polska	21.308,53.013,21.393,53.057	7	4
 r11644987	Glącka	10	Woj Mazowieckie, Polska	21.357,52.975,21.376,52.989	7	0
 r116579	Gluiras	10	Auvergne-Rhône-Alpes, France	4.469,44.821,4.575,44.87	11	5
 r11674803	Glenmorgan	10	Queensland, Australia	149.408,-27.48,149.839,-27.008	9	2
@@ -324,14 +324,14 @@ r16514379	Glacis	3	Sesel	55.431,-4.593,55.541,-4.483	10	0
 r16528509	Glen Park	6	Indiana, United States	-87.356,41.522,-87.298,41.57	10	8
 r16705535	Glinki	10	Woj Mazowieckie, Polska	21.807,51.859,21.839,51.878	7	0
 r16748890	Glitai	10	Vilniaus apskritis, Lietuva	24.82,54.635,24.847,54.652	6	2
-r1682128	Glattfelden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.456,47.538,8.529,47.581	12	0
+r1682128	Glattfelden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.456,47.538,8.529,47.581	12	7
 r16826369	Glendorado	10	Minnesota, United States	-93.884,45.56,-93.759,45.649	8	5
 r1683140	Glarus Nord	5	Glarus, Schweiz / Suisse / Svizzera / Svizra	8.948,47.039,9.192,47.174	11	8
 r1683141	Glarus Süd	5	Glarus, Schweiz / Suisse / Svizzera / Svizra	8.871,46.796,9.253,47.04	12	0
-r1683142	Glarus	9	Glarus, Schweiz / Suisse / Svizzera / Svizra	8.893,46.967,9.134,47.082	14	0
+r1683142	Glarus	9	Glarus, Schweiz / Suisse / Svizzera / Svizra	8.893,46.967,9.134,47.082	14	7
 r1683325	Gletterens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.896,46.889,6.95,46.935	10	0
 r16841588	Gleichen	10	Hessen, Deutschland	9.302,51.176,9.336,51.198	8	0
-r1684988	Gland	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.253,46.381,6.325,46.44	14	0
+r1684988	Gland	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.253,46.381,6.325,46.44	14	8
 r1685601	Glovelier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.137,47.3,7.222,47.348	11	6
 r1685673	Glarus	3	Schweiz / Suisse / Svizzera / Svizra	8.871,46.796,9.253,47.174	15	0
 r169265	Glenvil	10	Nebraska, United States	-98.261,40.499,-98.25,40.506	10	4
@@ -448,7 +448,7 @@ r2190423	Glostrup Municipality	4	Region Hovedstaden, Danmark	12.368,55.658,12.43
 r2250831	Glöthe	10	Sachsen-Anhalt, Deutschland	11.652,51.872,11.7,51.932	9	0
 r2252787	Glinde	10	Sachsen-Anhalt, Deutschland	11.822,51.987,11.865,52.026	9	0
 r225492	Gladenbach	9	Hessen, Deutschland	8.505,50.73,8.652,50.828	11	8
-r2272589	Glabušovce	10	Banskobystrický kraj, Slovensko	19.433,48.143,19.472,48.165	9	0
+r2272589	Glabušovce	10	Banskobystrický kraj, Slovensko	19.433,48.143,19.472,48.165	9	4
 r2313082	Glendale	8	California, United States	-118.308,34.119,-118.182,34.267	16	10
 r2317894	Glebitzsch	10	Sachsen-Anhalt, Deutschland	12.157,51.569,12.233,51.623	9	0
 r2362473	Glashütte	11	Mecklenburg-Vorpommern, Deutschland	14.219,53.567,14.27,53.593	8	4
@@ -981,13 +981,13 @@ r9847330	Globig-Bleddin	6	Sachsen-Anhalt, Deutschland	12.713,51.768,12.825,51.80
 r9850184	Glina	4	Ilfov, România	26.208,44.33,26.287,44.417	0	0
 r9952775	Glehn	10	Nordrhein-Westfalen, Deutschland	6.546,51.142,6.627,51.183	10	7
 r3331087	Glen Eira	4	Victoria, Australia	144.997,-37.939,145.085,-37.86	11	0
-r9499724	Gleichen	10	Alberta, Canada	-113.066,50.863,-113.044,50.87	0	0
-r14503622	Glenella – Lansdowne	4	Manitoba, Canada	-99.415,50.063,-98.846,50.639	8	0
-r14504872	Glenboro – South Cypress	4	Manitoba, Canada	-99.644,49.532,-99.098,49.798	9	0
+r8450690	Glenwood	10	Alberta, Canada	-113.528,49.36,-113.508,49.371	10	0
+r10624373	Glendon	4	Alberta, Canada	-111.166,54.246,-111.141,54.261	10	0
 r3357380	Glenelg	4	Victoria, Australia	140.966,-38.433,141.919,-37.349	10	0
-r12029815	Glen Haven	10	Wisconsin, United States	-91.093,42.771,-90.939,42.844	9	5
-r12037671	Glenwood	6	Wisconsin, United States	-92.258,45.032,-92.136,45.122	8	5
 r12966680	Glencoe	11	Wisconsin, United States	-91.651,44.215,-91.525,44.335	9	0
 r8330821	Glenmore	11	Wisconsin, United States	-88.009,44.328,-87.887,44.416	9	6
-r10624373	Glendon	4	Alberta, Canada	-111.166,54.246,-111.141,54.261	10	0
-r8450690	Glenwood	10	Alberta, Canada	-113.528,49.36,-113.508,49.371	10	0
+r12029815	Glen Haven	10	Wisconsin, United States	-91.093,42.771,-90.939,42.844	9	5
+r14504872	Glenboro – South Cypress	4	Manitoba, Canada	-99.644,49.532,-99.098,49.798	9	0
+r12037671	Glenwood	6	Wisconsin, United States	-92.258,45.032,-92.136,45.122	8	5
+r14503622	Glenella – Lansdowne	4	Manitoba, Canada	-99.415,50.063,-98.846,50.639	8	0
+r9499724	Gleichen	10	Alberta, Canada	-113.066,50.863,-113.044,50.87	0	0

@@ -1277,7 +1277,7 @@ r119745	Mount Zion	10	Georgia, United States	-85.207,33.609,-85.148,33.67	11	6
 r119751	Monroe	9	Georgia, United States	-83.769,33.756,-83.66,33.839	13	8
 r11976443	Montepuez	4	Cabo Delgado, Moçambique	37.938,-13.484,39.412,-11.765	10	0
 r11976448	Mocimboa da Praia	4	Cabo Delgado, Moçambique	39.791,-11.755,40.653,-11.053	10	0
-r11981794	Moma	9	Nampula, Moçambique	38.844,-16.899,39.527,-15.89	10	0
+r11981794	Moma	9	Nampula, Moçambique	38.844,-16.899,39.527,-15.89	10	11
 r11981795	Mogovolas	4	Nampula, Moçambique	38.793,-16.08,39.82,-15.369	10	0
 r11981798	Monapo	4	Nampula, Moçambique	39.803,-15.227,40.5,-14.389	10	0
 r11981802	Mossuril	10	Nampula, Moçambique	40.222,-15.516,40.839,-14.526	10	0
@@ -1441,7 +1441,7 @@ r124639	Montendre	10	Nouvelle-Aquitaine, France	-0.434,45.251,-0.339,45.321	12	7
 r124640	Montguyon	10	Nouvelle-Aquitaine, France	-0.197,45.175,-0.139,45.239	11	6
 r124662	Montlieu-la-Garde	10	Nouvelle-Aquitaine, France	-0.336,45.194,-0.214,45.264	11	6
 r124677	Montfaucon	10	Occitanie, France	1.511,44.66,1.642,44.715	11	5
-r1247005	Morin Dawa Daur Autonomous Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	123.551,48.08,125.27,49.821	12	0
+r1247005	Morin Dawa Daur Autonomous Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	123.551,48.08,125.27,49.821	12	9
 r12470123	Mosfilieri	11	Nicosia, Κύπρος - Kıbrıs	32.616,35.168,32.636,35.187	9	2
 r124711	Momence	10	Illinois, United States	-87.682,41.15,-87.651,41.177	12	6
 r124735	Mount Prospect	9	Illinois, United States	-87.976,42.021,-87.889,42.102	13	9
@@ -2262,7 +2262,7 @@ r155538	Montrond	10	Bourgogne-Franche-Comté, France	5.806,46.748,5.88,46.823	10
 r155539	Monnet-la-Ville	10	Bourgogne-Franche-Comté, France	5.785,46.711,5.86,46.736	10	5
 r155561	Montigny-sur-l'Ain	10	Bourgogne-Franche-Comté, France	5.763,46.691,5.824,46.72	10	4
 r155563	Mournans-Charbonny	6	Bourgogne-Franche-Comté, France	5.96,46.756,6.021,46.789	9	3
-r1556722	Moravské Lieskové	10	Trenčiansky kraj, Slovensko	17.706,48.79,17.822,48.891	10	0
+r1556722	Moravské Lieskové	10	Trenčiansky kraj, Slovensko	17.706,48.79,17.822,48.891	10	6
 r15570008	Mount Pleasant	6	Kansas, United States	-95.236,39.419,-95.124,39.535	0	0
 r1557209	Mostazal	6	Región del Libertador General Bernardo O'Higgins, Chile	-70.825,-34.042,-70.369,-33.851	11	0
 r15591843	Mojoroto	5	Jawa Timur, Indonesia	111.954,-7.84,112.01,-7.771	10	0
@@ -2487,54 +2487,54 @@ r1681503	Mokronog-Trebelno	3	Slovenija	15.095,45.867,15.23,45.98	11	0
 r16815845	Morse	6	Minnesota, United States	-92.053,47.801,-91.798,47.977	9	0
 r168191	Mont	10	Nouvelle-Aquitaine, France	-0.69,43.398,-0.631,43.452	11	6
 r168202	Mourenx	10	Nouvelle-Aquitaine, France	-0.637,43.359,-0.595,43.389	12	7
-r1682168	Mönchaltorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.697,47.294,8.765,47.336	11	0
+r1682168	Mönchaltorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.697,47.294,8.765,47.336	11	7
 r1682292	Montbéliard	5	Bourgogne-Franche-Comté, France	6.431,47.144,7.062,47.58	11	0
 r168246	Moissieu-sur-Dolon	10	Auvergne-Rhône-Alpes, France	4.965,45.364,5.01,45.414	10	5
 r1682556	Monible	11	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.176,47.267,7.215,47.29	10	3
-r1682557	Mont-Tramelan	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.035,47.199,7.153,47.24	10	0
-r1682558	Moosseedorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.461,46.996,7.51,47.026	11	0
-r1682559	Moutier	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.307,47.248,7.397,47.306	14	0
-r1682561	Mörigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.199,47.075,7.226,47.094	10	0
+r1682557	Mont-Tramelan	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.035,47.199,7.153,47.24	10	4
+r1682558	Moosseedorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.461,46.996,7.51,47.026	11	7
+r1682559	Moutier	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.307,47.248,7.397,47.306	14	7
+r1682561	Mörigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.199,47.075,7.226,47.094	10	5
 r16827662	Moischeid	10	Hessen, Deutschland	9.018,50.955,9.064,50.99	8	0
-r1683091	Morschach	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.601,46.95,8.697,46.996	12	0
+r1683091	Morschach	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.601,46.95,8.697,46.996	12	5
 r1683364	Montagny (FR)	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.956,46.776,7.027,46.833	10	6
-r1683366	Morens (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.889,46.835,6.919,46.854	9	0
-r1683367	Morlon	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.076,46.612,7.104,46.636	10	0
+r1683366	Morens (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.889,46.835,6.919,46.854	9	4
+r1683367	Morlon	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.076,46.612,7.104,46.636	10	5
 r16836733	Mojo	5	Jawa Timur, Indonesia	111.798,-7.963,111.994,-7.848	10	0
-r1683907	Mosnang	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.944,47.298,9.066,47.392	11	0
-r1683909	Mörschwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.402,47.449,9.453,47.485	11	0
-r1684367	Moosleerau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.05,47.255,8.088,47.277	10	0
-r1684373	Möhlin	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.818,47.533,7.898,47.589	12	0
-r1684374	Mönthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.112,47.509,8.159,47.526	10	0
+r1683907	Mosnang	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.944,47.298,9.066,47.392	11	6
+r1683909	Mörschwil	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.402,47.449,9.453,47.485	11	6
+r1684367	Moosleerau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.05,47.255,8.088,47.277	10	5
+r1684373	Möhlin	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.818,47.533,7.898,47.589	12	8
+r1684374	Mönthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.112,47.509,8.159,47.526	10	5
 r1684375	Möriken-Wildegg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.155,47.404,8.212,47.427	12	7
 r1684720	Monteceneri	5	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.864,46.07,8.986,46.147	11	0
-r1684722	Morbio Inferiore	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.01,45.839,9.034,45.858	11	0
-r1684723	Morcote	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.893,45.918,8.932,45.949	13	0
-r1685050	Moiry	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.43,46.638,6.477,46.671	10	0
-r1685051	Mollens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.306,46.561,6.389,46.591	10	0
-r1685052	Molondin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.733,46.741,6.764,46.779	10	0
+r1684722	Morbio Inferiore	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.01,45.839,9.034,45.858	11	7
+r1684723	Morcote	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.893,45.918,8.932,45.949	13	5
+r1685050	Moiry	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.43,46.638,6.477,46.671	10	4
+r1685051	Mollens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.306,46.561,6.389,46.591	10	5
+r1685052	Molondin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.733,46.741,6.764,46.779	10	4
 r1685053	Monnaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.471,46.523,6.488,46.545	9	5
-r1685054	Mont-la-Ville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.346,46.634,6.435,46.672	10	0
-r1685055	Mont-sur-Rolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.324,46.463,6.352,46.491	11	0
-r1685056	Montagny-près-Yverdon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.591,46.781,6.636,46.798	11	0
+r1685054	Mont-la-Ville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.346,46.634,6.435,46.672	10	5
+r1685055	Mont-sur-Rolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.324,46.463,6.352,46.491	11	6
+r1685056	Montagny-près-Yverdon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.591,46.781,6.636,46.798	11	5
 r1685057	Montaubion-Chardonney	6	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.703,46.635,6.725,46.656	9	3
-r1685058	Montcherand	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.494,46.726,6.527,46.743	10	0
-r1685061	Montpreveyres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.706,46.57,6.751,46.594	10	0
-r1685062	Montreux	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.859,46.41,6.992,46.486	16	0
-r1685063	Montricher	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.297,46.58,6.409,46.626	11	0
-r1685064	Morges	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.477,46.456,6.53,46.524	14	0
-r1685065	Morrens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.614,46.579,6.641,46.61	10	0
-r1685066	Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.749,46.648,6.838,46.692	12	0
-r1685338	Mollens (VS)	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.499,46.304,7.58,46.389	12	0
+r1685058	Montcherand	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.494,46.726,6.527,46.743	10	5
+r1685061	Montpreveyres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.706,46.57,6.751,46.594	10	5
+r1685062	Montreux	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.859,46.41,6.992,46.486	16	8
+r1685063	Montricher	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.297,46.58,6.409,46.626	11	5
+r1685064	Morges	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.477,46.456,6.53,46.524	14	8
+r1685065	Morrens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.614,46.579,6.641,46.61	10	5
+r1685066	Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.749,46.648,6.838,46.692	12	7
+r1685338	Mollens (VS)	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.499,46.304,7.58,46.389	12	5
 r1685339	Mont-Noble	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.408,46.162,7.534,46.244	10	0
 r1685340	Montana	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.47,46.279,7.511,46.32	13	6
-r1685341	Monthey	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.803,46.193,6.979,46.3	13	0
+r1685341	Monthey	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.803,46.193,6.979,46.3	13	8
 r1685343	Mörel-Filet	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.027,46.326,8.093,46.373	11	5
 r1685517	Montalchez	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.717,46.892,6.759,46.931	9	4
 r1685518	Montmollin	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.795,46.989,6.856,47.019	10	5
-r1685617	Montfaucon	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.03,47.242,7.109,47.314	11	0
+r1685617	Montfaucon	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.03,47.242,7.109,47.314	11	5
 r1685618	Montsevelier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.487,47.347,7.541,47.372	11	5
-r1685619	Movelier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.298,47.4,7.363,47.422	10	0
+r1685619	Movelier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.298,47.4,7.363,47.422	10	5
 r1685959	Montbard	5	Bourgogne-Franche-Comté, France	4.065,47.232,4.994,48.031	11	0
 r16864127	Möllendorf	10	Brandenburg, Deutschland	13.685,51.669,13.714,51.683	7	0
 r1686640	Montbrison	5	Auvergne-Rhône-Alpes, France	3.688,45.328,4.476,45.886	10	0
@@ -2671,7 +2671,7 @@ r179081	Moggio Udinese	10	Friuli-Venezia Giulia, Italia	13.102,46.365,13.277,46.
 r179085	Mossa	10	Friuli-Venezia Giulia, Italia	13.53,45.92,13.56,45.96	11	6
 r17910069	Moore	6	South Dakota, United States	-98.681,43.257,-98.466,43.373	6	0
 r179115	Moruzzo	10	Friuli-Venezia Giulia, Italia	13.108,46.107,13.178,46.15	11	6
-r1791245	Mojtín	10	Trenčiansky kraj, Slovensko	18.373,48.971,18.438,49.009	10	0
+r1791245	Mojtín	10	Trenčiansky kraj, Slovensko	18.373,48.971,18.438,49.009	10	5
 r179161	Moimacco	10	Friuli-Venezia Giulia, Italia	13.336,46.076,13.406,46.113	11	6
 r179184	Montenars	10	Friuli-Venezia Giulia, Italia	13.153,46.234,13.238,46.285	11	5
 r179186	Morsano al Tagliamento	10	Friuli-Venezia Giulia, Italia	12.897,45.817,12.985,45.897	11	6
@@ -2697,7 +2697,7 @@ r1800579	Montgomery County	4	Illinois, United States	-89.705,38.999,-89.139,39.5
 r1800580	Morgan County	4	Illinois, United States	-90.6,39.519,-89.923,39.876	12	9
 r1800581	Moultrie County	4	Illinois, United States	-88.813,39.447,-88.471,39.792	11	8
 r1800895	Monroe County	4	Illinois, United States	-90.373,38.088,-89.897,38.521	12	9
-r1800999	Motešice	10	Trenčiansky kraj, Slovensko	18.143,48.801,18.214,48.881	10	0
+r1800999	Motešice	10	Trenčiansky kraj, Slovensko	18.143,48.801,18.214,48.881	10	5
 r180110	Mount Pleasant	10	North Carolina, United States	-80.496,35.32,-80.412,35.419	11	6
 r180139	Mount Airy	9	North Carolina, United States	-80.657,36.451,-80.558,36.552	14	8
 r1802229	Montgomery County	4	Indiana, United States	-87.092,39.865,-86.695,40.215	12	9
@@ -2848,7 +2848,7 @@ r18573658	Mount Portal	6	New South Wales, Australia	150.564,-33.852,150.641,-33.
 r185762	Morrow County	4	Ohio, United States	-83.022,40.345,-82.623,40.713	12	9
 r1858163	Montignac-le-Coq	10	Nouvelle-Aquitaine, France	0.193,45.319,0.238,45.365	10	4
 r18589272	Montagne Blanche VCA, West	6	Moka, Mauritius / Maurice	57.631,-20.307,57.668,-20.257	0	0
-r1859940	Mojš	10	Žilinský kraj, Slovensko	18.803,49.195,18.837,49.214	10	0
+r1859940	Mojš	10	Žilinský kraj, Slovensko	18.803,49.195,18.837,49.214	10	5
 r18611368	Moldovanka	10	Одеська область, Україна	30.334,46.644,30.343,46.653	8	4
 r1861741	Moulsford	10	England, United Kingdom	-1.205,51.528,-1.14,51.566	12	0
 r1862802	Moinville-la-Jeulin	10	Centre-Val de Loire, France	1.68,48.359,1.722,48.391	10	4
@@ -3020,7 +3020,7 @@ r19288972	Monos	6	Antioquia, Colombia	-76.256,6.816,-76.223,6.857	0	0
 r19288974	Montañón	6	Antioquia, Colombia	-76.301,6.842,-76.255,6.879	0	0
 r19296833	Monroe	6	Ohio, United States	-83.584,38.673,-83.442,38.762	8	0
 r192990	Mobschatz	6	Sachsen, Deutschland	13.599,51.05,13.66,51.081	9	0
-r19299231	Morozovka	11	Калининградская область, Россия	20.009,54.819,20.02,54.826	7	0
+r19299231	Morozovka	11	Калининградская область, Россия	20.009,54.819,20.02,54.826	7	3
 r1930084	Montjean	10	Pays de la Loire, France	-0.975,47.976,-0.902,48.035	10	6
 r19308186	Monos	6	Antioquia, Colombia	-76.237,6.946,-76.197,6.963	0	0
 r1930972	Morcolla	10	Ayacucho, Perú	-73.99,-14.323,-73.713,-14.012	9	6
@@ -3353,8 +3353,8 @@ r216373	Montfarville	10	Normandie, France	-1.287,49.643,-1.239,49.667	10	5
 r2164171	Mont-de-l'Enclus	6	Wallonie, België / Belgique / Belgien	3.453,50.703,3.548,50.771	11	7
 r21694668	Monroe	6	Iowa, United States	-92.527,41.336,-92.411,41.423	7	0
 r21694679	Monroe	6	Iowa, United States	-93.213,40.582,-93.097,40.638	7	0
-r2169472	Moškovec	10	Žilinský kraj, Slovensko	18.812,48.936,18.838,48.952	9	0
-r2169473	Mošovce	10	Žilinský kraj, Slovensko	18.858,48.834,19.029,48.939	12	0
+r2169472	Moškovec	10	Žilinský kraj, Slovensko	18.812,48.936,18.838,48.952	9	3
+r2169473	Mošovce	10	Žilinský kraj, Slovensko	18.858,48.834,19.029,48.939	12	6
 r21694737	Morgan	11	Iowa, United States	-93.672,40.578,-93.557,40.639	8	0
 r21694795	Montrose	10	Iowa, United States	-91.491,40.465,-91.364,40.553	7	5
 r21694844	Morning Sun	10	Iowa, United States	-91.371,41.073,-91.186,41.133	8	5
@@ -3382,29 +3382,29 @@ r21825054	Mount Pleasant	6	Missouri, United States	-94.406,38.22,-94.292,38.308	
 r21846491	Moxico Leste Province	3	Angola	20.521,-13.443,24.088,-10.579	12	0
 r21875179	More di Fame	11	Puglia, Italia	17.273,40.851,17.29,40.862	0	0
 r21876902	Moba Tibtan Ethnic	9	甘肃省, 中国	104.91,33.198,105.053,33.276	7	7
-r2190409	Modrová	10	Trenčiansky kraj, Slovensko	17.879,48.621,17.959,48.654	9	0
-r2190412	Modrovka	10	Trenčiansky kraj, Slovensko	17.858,48.634,17.898,48.656	9	0
+r2190409	Modrová	10	Trenčiansky kraj, Slovensko	17.879,48.621,17.959,48.654	9	5
+r2190412	Modrovka	10	Trenčiansky kraj, Slovensko	17.858,48.634,17.898,48.656	9	4
 r21913201	Montevista	9	Davao Region, Philippines	125.898,7.639,126.035,7.863	11	9
 r21913203	Monkayo	9	Davao Region, Philippines	125.923,7.725,126.221,7.956	12	9
-r2193432	Mokrý Háj	10	Trnavský kraj, Slovensko	17.228,48.793,17.278,48.821	10	0
+r2193432	Mokrý Háj	10	Trnavský kraj, Slovensko	17.228,48.793,17.278,48.821	10	5
 r2194728	Montfort	10	Nouvelle-Aquitaine, France	-0.903,43.351,-0.833,43.382	10	4
 r2195538	Mostki	10	Woj Podkarpackie, Polska	22.32,50.559,22.426,50.617	8	0
 r2196583	Montreuil-sur-Mer	5	Hauts-de-France, France	1.556,50.275,2.228,50.652	11	10
 r2198382	Morgade	10	Vila Real, Portugal	-7.766,41.718,-7.7,41.769	8	4
 r2200450	Mondulkiri	3	ព្រះរាជាណាចក្រ​កម្ពុជា	106.339,12.061,107.609,13.418	13	9
 r2202144	Mondorff	10	Grand Est, France	6.233,49.493,6.282,49.515	11	5
-r2203811	Moravský Svätý Ján	10	Trnavský kraj, Slovensko	16.934,48.536,17.059,48.603	11	0
-r2204231	Moravany nad Váhom	10	Trnavský kraj, Slovensko	17.849,48.583,17.916,48.618	11	0
+r2203811	Moravský Svätý Ján	10	Trnavský kraj, Slovensko	16.934,48.536,17.059,48.603	11	6
+r2204231	Moravany nad Váhom	10	Trnavský kraj, Slovensko	17.849,48.583,17.916,48.618	11	6
 r2204923	Montirat	10	Occitanie, France	2.407,43.145,2.468,43.196	10	3
-r2205584	Mostová	10	Trnavský kraj, Slovensko	17.611,48.085,17.725,48.163	10	0
-r2207080	Modra	9	Bratislavský kraj, Slovensko	17.242,48.304,17.369,48.404	13	0
+r2205584	Mostová	10	Trnavský kraj, Slovensko	17.611,48.085,17.725,48.163	10	6
+r2207080	Modra	9	Bratislavský kraj, Slovensko	17.242,48.304,17.369,48.404	13	7
 r2207334	Most pri Bratislave	10	Bratislavský kraj, Slovensko	17.227,48.112,17.314,48.179	11	0
-r2210198	Mojmírovce	10	Nitriansky kraj, Slovensko	18.022,48.17,18.114,48.228	11	0
-r2210564	Močenok	10	Nitriansky kraj, Slovensko	17.877,48.176,17.992,48.252	11	0
+r2210198	Mojmírovce	10	Nitriansky kraj, Slovensko	18.022,48.17,18.114,48.228	11	6
+r2210564	Močenok	10	Nitriansky kraj, Slovensko	17.877,48.176,17.992,48.252	11	7
 r2217673	Molini	10	Trentino-Alto Adige/Südtirol, Italia	11.019,45.913,11.024,45.916	2	0
-r2218542	Mojzesovo	10	Nitriansky kraj, Slovensko	18.213,48.122,18.254,48.154	10	0
-r2218889	Modrany	10	Nitriansky kraj, Slovensko	18.311,47.772,18.397,47.86	10	0
-r2218891	Moča	10	Nitriansky kraj, Slovensko	18.374,47.751,18.452,47.802	10	0
+r2218542	Mojzesovo	10	Nitriansky kraj, Slovensko	18.213,48.122,18.254,48.154	10	6
+r2218889	Modrany	10	Nitriansky kraj, Slovensko	18.311,47.772,18.397,47.86	10	6
+r2218891	Moča	10	Nitriansky kraj, Slovensko	18.374,47.751,18.452,47.802	10	6
 r2220322	Monaco	3	Monaco	7.409,43.725,7.44,43.752	15	9
 r2220939	Mouzaki	4	Θεσσαλίας, Ελλάς	21.532,39.312,21.909,39.514	12	0
 r2230105	Montséret	10	Occitanie, France	2.786,43.081,2.835,43.129	12	5
@@ -3421,25 +3421,25 @@ r22531	Mont-Louis	10	Occitanie, France	2.114,42.506,2.125,42.514	13	4
 r2255321	Moussy	10	Grand Est, France	3.908,49.004,3.946,49.026	10	5
 r2256633	Montague	9	Prince Edward Island, Canada	-62.671,46.154,-62.632,46.177	12	0
 r2256634	Morell	10	Prince Edward Island, Canada	-62.733,46.396,-62.681,46.438	10	0
-r2257763	Močiar	10	Banskobystrický kraj, Slovensko	18.906,48.512,18.988,48.567	9	0
+r2257763	Močiar	10	Banskobystrický kraj, Slovensko	18.906,48.512,18.988,48.567	9	4
 r2259120	Monbahus	10	Nouvelle-Aquitaine, France	0.469,44.503,0.576,44.567	10	5
 r2262272	Moritz	10	Sachsen-Anhalt, Deutschland	11.986,51.982,12.06,52.034	9	0
-r2265302	Môlča	10	Banskobystrický kraj, Slovensko	19.195,48.691,19.255,48.73	9	0
-r2265327	Moštenica	10	Banskobystrický kraj, Slovensko	19.248,48.797,19.304,48.86	9	0
-r2265342	Motyčky	10	Banskobystrický kraj, Slovensko	19.153,48.841,19.211,48.886	10	0
+r2265302	Môlča	10	Banskobystrický kraj, Slovensko	19.195,48.691,19.255,48.73	9	5
+r2265327	Moštenica	10	Banskobystrický kraj, Slovensko	19.248,48.797,19.304,48.86	9	4
+r2265342	Motyčky	10	Banskobystrický kraj, Slovensko	19.153,48.841,19.211,48.886	10	4
 r2266349	Mont	10	Occitanie, France	0.421,42.804,0.464,42.84	10	3
 r2271571	Mörsen	6	Niedersachsen, Deutschland	8.591,52.776,8.636,52.808	7	6
 r227231	Monteynard	10	Auvergne-Rhône-Alpes, France	5.679,44.954,5.727,45.004	11	5
-r2272535	Modrý Kameň	9	Banskobystrický kraj, Slovensko	19.282,48.226,19.363,48.284	12	0
-r2274979	Mokrá Lúka	10	Banskobystrický kraj, Slovensko	20.105,48.658,20.178,48.72	9	0
-r2277812	Mokroluh	10	Prešovský kraj, Slovensko	21.188,49.286,21.23,49.326	9	0
+r2272535	Modrý Kameň	9	Banskobystrický kraj, Slovensko	19.282,48.226,19.363,48.284	12	6
+r2274979	Mokrá Lúka	10	Banskobystrický kraj, Slovensko	20.105,48.658,20.178,48.72	9	5
+r2277812	Mokroluh	10	Prešovský kraj, Slovensko	21.188,49.286,21.23,49.326	9	5
 r2312929	Montebello	9	California, United States	-118.144,33.974,-118.073,34.046	14	9
 r2313711	Moudeyres	10	Auvergne-Rhône-Alpes, France	4.082,44.927,4.129,44.976	11	4
 r2317348	Mouhous	10	Nouvelle-Aquitaine, France	-0.27,43.483,-0.238,43.501	10	3
 r2317349	Mont-Disse	10	Nouvelle-Aquitaine, France	-0.164,43.534,-0.133,43.572	10	3
 r2319533	Mojkovac Municipality	3	Crna Gora / Црна Гора	19.327,42.897,19.68,43.071	11	0
-r2320213	Mošurov	10	Prešovský kraj, Slovensko	21.229,49.102,21.269,49.141	9	0
-r2322610	Modra nad Cirochou	10	Prešovský kraj, Slovensko	22.016,48.922,22.073,48.952	9	0
+r2320213	Mošurov	10	Prešovský kraj, Slovensko	21.229,49.102,21.269,49.141	9	4
+r2322610	Modra nad Cirochou	10	Prešovský kraj, Slovensko	22.016,48.922,22.073,48.952	9	6
 r2322788	Monroe	6	Ohio, United States	-82.762,40.122,-82.658,40.201	8	0
 r233031	Montrollet	10	Nouvelle-Aquitaine, France	0.861,45.967,0.937,46.023	10	5
 r233334	Morancez	10	Centre-Val de Loire, France	1.482,48.382,1.529,48.418	10	6
@@ -3466,11 +3466,11 @@ r2383823	Montmorency	6	Victoria, Australia	145.11,-37.732,145.138,-37.709	11	0
 r2383830	Montalegre Municipality	9	Vila Real, Portugal	-8.119,41.587,-7.58,41.927	13	7
 r2383848	Mont Albert	6	Victoria, Australia	145.1,-37.825,145.116,-37.811	11	0
 r2383989	Mont Albert North	6	Victoria, Australia	145.103,-37.813,145.119,-37.793	9	0
-r2384683	Moldava nad Bodvou	9	Košický kraj, Slovensko	20.971,48.56,21.023,48.644	12	0
-r2384750	Mokrance	10	Košický kraj, Slovensko	20.997,48.555,21.048,48.655	10	0
+r2384683	Moldava nad Bodvou	9	Košický kraj, Slovensko	20.971,48.56,21.023,48.644	12	8
+r2384750	Mokrance	10	Košický kraj, Slovensko	20.997,48.555,21.048,48.655	10	6
 r2385555	Moleena	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.272,54.144,-7.263,54.151	0	0
 r238586	Moundsville	9	West Virginia, United States	-80.762,39.905,-80.718,39.94	13	7
-r2386587	Moravany	10	Košický kraj, Slovensko	21.758,48.713,21.831,48.759	10	0
+r2386587	Moravany	10	Košický kraj, Slovensko	21.758,48.713,21.831,48.759	10	6
 r238710	Montgomery	10	West Virginia, United States	-81.349,38.16,-81.308,38.185	11	6
 r2387351	Mönchpfiffel-Nikolausrieth	10	Thüringen, Deutschland	11.332,51.36,11.398,51.39	10	0
 r2388040	Mościska	10	Woj Mazowieckie, Polska	20.612,52.059,20.631,52.073	8	0
@@ -3597,7 +3597,7 @@ r2576782	Montagnac	10	Occitanie, France	4.125,43.919,4.177,43.954	10	4
 r2576786	Moulézan	10	Occitanie, France	4.1,43.905,4.161,43.948	10	5
 r2577722	Monacia-d'Aullène	10	Corse, France	8.907,41.456,9.076,41.572	11	5
 r2578792	Montes	9	Canelones, Uruguay	-55.578,-34.508,-55.551,-34.485	10	6
-r2580604	Mosfellsbær	9	Höfuðborgarsvæðið, Ísland	-21.755,64.072,-21.372,64.22	13	0
+r2580604	Mosfellsbær	9	Höfuðborgarsvæðið, Ísland	-21.755,64.072,-21.372,64.22	13	8
 r2584280	Monks Horton	11	England, United Kingdom	1.005,51.109,1.054,51.133	8	0
 r2584406	Motycz	10	Woj Lubelskie, Polska	22.342,51.227,22.426,51.271	10	0
 r2585493	Montusclat	10	Auvergne-Rhône-Alpes, France	4.07,44.995,4.159,45.025	10	4
@@ -3683,7 +3683,7 @@ r272670	Monagas State	3	Venezuela	-64.019,8.382,-61.994,10.305	14	11
 r2726716	Morangis	10	Grand Est, France	3.851,48.958,3.927,48.992	10	5
 r2726776	Moslins	10	Grand Est, France	3.862,48.941,3.942,48.977	10	4
 r2727323	Morgan	6	Ohio, United States	-84.819,39.305,-84.703,39.392	9	0
-r2727335	Mouding County	8	云南省, 中国	101.299,25.152,101.856,25.672	10	0
+r2727335	Mouding County	8	云南省, 中国	101.299,25.152,101.856,25.672	10	9
 r272737	Monestier-du-Percy	10	Auvergne-Rhône-Alpes, France	5.612,44.754,5.687,44.815	10	4
 r2732100	Modewarre	10	Victoria, Australia	144.081,-38.303,144.163,-38.229	8	0
 r2732101	Moriac	10	Victoria, Australia	144.145,-38.268,144.205,-38.227	10	5
@@ -3704,7 +3704,7 @@ r2750872	Montgenost	10	Grand Est, France	3.57,48.573,3.615,48.623	10	4
 r2750981	Moungo	4	Littoral, Cameroun	9.411,4.065,10.109,5.335	11	0
 r2751403	Momo	4	Northwest, Cameroun	9.59,5.719,10.06,6.281	10	0
 r2751984	Mouzaïa District	4	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.552,36.33,2.775,36.585	9	0
-r2752410	Mori Kazakh Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	89.928,43.483,91.562,45.156	11	0
+r2752410	Mori Kazakh Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	89.928,43.483,91.562,45.156	11	9
 r275258	Mondoubleau	10	Centre-Val de Loire, France	0.876,47.968,0.918,48.01	11	6
 r2753074	Moulay Bousselham ⵎⵓⵍⴰⵢ ⴱⵓⵙⵍⵀⴰⵎ مولاي بو سلهام	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.299,34.819,-6.109,34.944	12	8
 r2753128	Montrem	10	Nouvelle-Aquitaine, France	0.551,45.103,0.612,45.166	10	6
@@ -4022,7 +4022,7 @@ r315379	Morro da Garça	10	Minas Gerais, Brasil	-44.822,-18.736,-44.448,-18.471	
 r315390	Morro do Pilar	10	Minas Gerais, Brasil	-43.537,-19.338,-43.273,-19.099	10	6
 r3155974	Mortlake	9	Victoria, Australia	142.63,-38.156,142.95,-37.961	11	6
 r3156446	Mocoretá	10	Corrientes, Argentina	-58.079,-30.73,-57.807,-30.418	10	0
-r3156447	Monte Caseros	9	Corrientes, Argentina	-58.062,-30.417,-57.559,-29.978	12	0
+r3156447	Monte Caseros	9	Corrientes, Argentina	-58.062,-30.417,-57.559,-29.978	12	8
 r3157121	Morehouse	11	New York, United States	-74.868,43.286,-74.627,43.674	9	3
 r3158051	Mouflaines	10	Normandie, France	1.535,49.233,1.575,49.256	10	4
 r3158848	Morris	11	New York, United States	-75.382,42.493,-75.17,42.578	10	6
@@ -4351,7 +4351,7 @@ r346606	Monterrubio de la Sierra	10	Castilla y León, España	-5.744,40.722,-5.6
 r346607	Monterrubio de Armuña	10	Castilla y León, España	-5.675,41.017,-5.63,41.06	10	6
 r346636	Mozota	10	Aragón, España	-1.078,41.457,-1.032,41.499	10	4
 r3466502	Monte Bello	5	Tucumán, Argentina	-65.974,-27.515,-65.738,-27.357	0	0
-r3466503	Monteagudo	10	Tucumán, Argentina	-65.381,-27.556,-64.956,-27.423	8	0
+r3466503	Monteagudo	10	Tucumán, Argentina	-65.381,-27.556,-64.956,-27.423	8	5
 r346680	Montoliu de Segarra	10	Catalunya, España	1.213,41.567,1.321,41.623	10	4
 r346681	Montferrer i Castellbò	6	Catalunya, España	1.23,42.304,1.442,42.467	11	6
 r346682	Montornès de Segarra	10	Catalunya, España	1.167,41.585,1.253,41.613	10	3
@@ -4771,7 +4771,7 @@ r407433	Mondercange	4	Canton Esch-sur-Alzette, Lëtzebuerg	5.953,49.511,6.062,49
 r407497	Monroe County	4	Michigan, United States	-83.774,41.724,-83.171,42.094	13	0
 r40762	Montella	10	Campania, Italia	14.951,40.773,15.082,40.887	14	7
 r407732	Mondorf-les-Bains	4	Canton Remich, Lëtzebuerg	6.241,49.493,6.324,49.534	14	0
-r4078477	Montes de Oca	10	Santa Fe, Argentina	-61.947,-32.732,-61.62,-32.513	10	0
+r4078477	Montes de Oca	10	Santa Fe, Argentina	-61.947,-32.732,-61.62,-32.513	10	6
 r40789	Montoro	6	Campania, Italia	14.73,40.794,14.845,40.861	12	8
 r4079208	Moshchene	10	Кіровоградська область, Україна	29.976,48.334,30.019,48.36	8	5
 r40795	Monte di Procida	9	Campania, Italia	14.035,40.788,14.067,40.811	13	8
@@ -4929,7 +4929,7 @@ r4203153	Moneynick	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.4
 r42036	Montesilvano	9	Abruzzo, Italia	14.1,42.466,14.186,42.527	14	9
 r4203809	Moura Morta e Vinhós	6	Vila Real, Portugal	-7.884,41.18,-7.821,41.242	8	5
 r4204307	Moylinney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.205,54.7,-6.19,54.71	0	0
-r4204378	Moisés Ville	10	Santa Fe, Argentina	-61.587,-30.776,-61.384,-30.509	12	0
+r4204378	Moisés Ville	10	Santa Fe, Argentina	-61.587,-30.776,-61.384,-30.509	12	6
 r42051	Montereale	10	Abruzzo, Italia	13.157,42.47,13.314,42.587	12	6
 r4206242	Monte Oscuridad	5	Santa Fe, Argentina	-62.131,-30.58,-61.975,-30.376	8	0
 r42063	Morro Reatino	10	Lazio, Italia	12.812,42.493,12.876,42.561	11	5
@@ -4938,7 +4938,7 @@ r42079	Montefino	10	Abruzzo, Italia	13.855,42.539,13.935,42.581	11	5
 r4207986	Morgan	6	Pennsylvania, United States	-80.158,39.904,-80.039,40.01	9	0
 r42085	Montefiascone	9	Lazio, Italia	11.951,42.462,12.095,42.602	14	8
 r42086	Montorio al Vomano	9	Abruzzo, Italia	13.565,42.533,13.714,42.621	12	7
-r4208616	Monigotes	10	Santa Fe, Argentina	-61.71,-30.59,-61.508,-30.425	8	0
+r4208616	Monigotes	10	Santa Fe, Argentina	-61.71,-30.59,-61.508,-30.425	8	5
 r42099	Montefranco	10	Umbria, Italia	12.725,42.582,12.781,42.622	11	6
 r42101	Montecastrilli	10	Umbria, Italia	12.377,42.6,12.544,42.7	11	7
 r4210317	Mountjoy Forest West Division	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.344,54.621,-7.309,54.647	0	0
@@ -5024,7 +5024,7 @@ r42586	Montelupo Fiorentino	9	Toscana, Italia	10.976,43.693,11.068,43.768	13	8
 r42595	Montefelcino	10	Marche, Italia	12.738,43.707,12.885,43.799	11	6
 r42601	Mondolfo	9	Marche, Italia	13.084,43.726,13.172,43.782	13	8
 r4260893	Moneyvart	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.061,55.086,-6.048,55.093	0	0
-r4261245	Montefiore	10	Santa Fe, Argentina	-61.992,-29.784,-61.802,-29.468	8	0
+r4261245	Montefiore	10	Santa Fe, Argentina	-61.992,-29.784,-61.802,-29.468	8	4
 r42621	Montemignaio	10	Toscana, Italia	11.572,43.714,11.637,43.789	11	5
 r42633	Mombaroccio	10	Marche, Italia	12.821,43.777,12.912,43.836	12	6
 r42644	Montelabbate	10	Marche, Italia	12.745,43.802,12.822,43.878	12	7
@@ -5169,7 +5169,7 @@ r43903	Montafia	10	Piemonte, Italia	7.989,44.96,8.041,45.02	11	5
 r439112	Mokrovousy	10	Královéhradecký kraj, Česko	15.655,50.263,15.714,50.284	9	5
 r439138	Modřišice	10	Liberecký kraj, Česko	15.103,50.562,15.14,50.581	9	5
 r439329	Modlany	10	Ústecký kraj, Česko	13.863,50.617,13.926,50.668	10	5
-r439334	Moldava	10	Ústecký kraj, Česko	13.602,50.661,13.728,50.732	11	0
+r439334	Moldava	10	Ústecký kraj, Česko	13.602,50.661,13.728,50.732	11	4
 r43942	Montechiaro d'Asti	10	Piemonte, Italia	8.094,44.986,8.137,45.033	11	6
 r43953	Montebello della Battaglia	10	Lombardia, Italia	9.067,44.975,9.129,45.036	12	6
 r43961	Mornico Losana	10	Lombardia, Italia	9.181,44.991,9.235,45.021	12	5
@@ -5229,7 +5229,7 @@ r44347	Morano sul Po	10	Piemonte, Italia	8.295,45.151,8.411,45.201	11	6
 r4436931	Moycraig Upper	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.428,55.165,-6.397,55.177	0	0
 r4436962	Moycraig Hamilton	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.42,55.15,-6.406,55.166	0	0
 r44391	Motta de' Conti	10	Piemonte, Italia	8.497,45.168,8.581,45.208	11	5
-r4439103	Monterrico	10	Jujuy, Argentina	-65.206,-24.528,-65.072,-24.395	10	0
+r4439103	Monterrico	10	Jujuy, Argentina	-65.206,-24.528,-65.072,-24.395	10	7
 r44398	Monteu da Po	10	Piemonte, Italia	8,45.141,8.037,45.182	11	5
 r444335	Mours	10	Île-de-France, France	2.235,49.124,2.279,49.139	11	6
 r44434	Monselice	9	Veneto, Italia	11.697,45.188,11.817,45.287	14	8
@@ -5947,7 +5947,7 @@ r6227569	Mount Cooper	6	South Australia, Australia	134.711,-33.113,134.821,-32.8
 r6234589	Mokry Bór	10	Woj Świętokrzyskie, Polska	20.409,50.981,20.427,51	7	0
 r6239287	Mount Lyndhurst	6	South Australia, Australia	138.288,-30.305,139.339,-29.719	0	0
 r6240147	Moszyce	10	Woj Dolnoslaskie, Polska	17.453,51.356,17.536,51.386	8	0
-r62410	Mönchengladbach	8	Nordrhein-Westfalen, Deutschland	6.291,51.086,6.537,51.248	17	0
+r62410	Mönchengladbach	8	Nordrhein-Westfalen, Deutschland	6.291,51.086,6.537,51.248	17	10
 r6242746	Mosty	10	Woj Świętokrzyskie, Polska	20.385,50.763,20.425,50.792	8	4
 r6247018	Motpena	6	South Australia, Australia	138.103,-31.327,138.489,-31.047	0	0
 r6249595	Mount Ive	6	South Australia, Australia	135.899,-32.627,136.187,-32.395	0	0
@@ -6290,7 +6290,7 @@ r7276467	Morphett Vale	6	South Australia, Australia	138.505,-35.138,138.549,-35.
 r7281358	Mokra	10	Централна Србија, Србија	22.241,43.162,22.32,43.229	9	4
 r7285670	Mokliste	10	Централна Србија, Србија	22.262,43.224,22.335,43.286	8	4
 r7294250	Mount Barker District Council	4	South Australia, Australia	138.695,-35.243,139.044,-34.895	10	0
-r7300830	Molinos	10	Salta, Argentina	-66.874,-26.019,-66.01,-25.131	11	0
+r7300830	Molinos	10	Salta, Argentina	-66.874,-26.019,-66.01,-25.131	11	5
 r7302460	Mongonmorit	4	Төв ᠲᠥᠪ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	108.06,47.921,109.039,49.125	10	0
 r7302589	Mogod	4	Булган ᠪᠤᠯᠠᠭᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	102.603,47.843,103.261,48.674	9	0
 r7304534	Mörön	4	Хэнтий ᠬᠡᠨᠲᠡᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	109.744,46.984,110.601,47.631	9	0
@@ -6319,7 +6319,7 @@ r7381697	Mount Barker Junction	6	South Australia, Australia	138.861,-35.032,138.
 r7381756	Mount Barker	9	South Australia, Australia	138.825,-35.113,138.907,-35.051	12	8
 r7381778	Molodizhne	10	Одеська область, Україна	30.586,46.257,30.653,46.369	10	6
 r7390957	Monte Cristi	4	Monte Cristi, República Dominicana	-71.865,19.608,-71.481,19.912	13	0
-r7391002	Monción	9	Santiago Rodríguez, República Dominicana	-71.272,19.306,-71.072,19.479	11	0
+r7391002	Monción	9	Santiago Rodríguez, República Dominicana	-71.272,19.306,-71.072,19.479	11	8
 r73951	Montgobert	10	Hauts-de-France, France	3.134,49.261,3.219,49.317	11	4
 r7397632	Mosteiro	10	Açores, Portugal	-31.265,39.401,-31.224,39.429	9	2
 r7403845	Mongmong-Toto-Maite Municipality	3	Guam, United States	144.758,13.46,144.786,13.482	10	0
@@ -6353,7 +6353,7 @@ r7486577	Morris-Turnberry	6	Ontario, Canada	-81.425,43.677,-81.151,43.959	11	7
 r74877	Möggers	10	Vorarlberg, Österreich	9.775,47.541,9.83,47.588	11	5
 r75033	Mousseaux-sur-Seine	10	Île-de-France, France	1.626,49.037,1.683,49.064	10	5
 r7506078	Mokavichy	11	Віцебская вобласць, Беларусь	29.021,54.846,29.033,54.856	4	0
-r7510594	Mosta	9	Malta	14.393,35.897,14.439,35.929	14	0
+r7510594	Mosta	9	Malta	14.393,35.897,14.439,35.929	14	8
 r75181	Mondeville	10	Île-de-France, France	2.396,48.48,2.449,48.505	10	5
 r7540329	Mosteiros	10	Açores, Portugal	-25.84,37.864,-25.79,37.901	11	6
 r7541639	Montecorto	10	Andalucía, España	-5.341,36.771,-5.24,36.873	11	5
@@ -6406,7 +6406,7 @@ r77887	Montbrun-les-Bains	10	Auvergne-Rhône-Alpes, France	5.377,44.137,5.486,44
 r7795108	Moulton	11	England, United Kingdom	-1.668,54.407,-1.574,54.448	9	0
 r77988	Montceau-les-Mines	9	Bourgogne-Franche-Comté, France	4.32,46.652,4.389,46.699	14	8
 r78001	Montchanin	10	Bourgogne-Franche-Comté, France	4.452,46.728,4.499,46.763	12	7
-r7812645	Mokpo-si	8	전남광주통합특별시, 대한민국	126.249,34.739,126.459,34.848	15	0
+r7812645	Mokpo-si	8	전남광주통합특별시, 대한민국	126.249,34.739,126.459,34.848	15	10
 r78134	Montazels	10	Occitanie, France	2.227,42.938,2.26,42.972	11	5
 r7820570	Mont-Saint-Grégoire	10	Québec, Canada	-73.209,45.264,-73.091,45.393	11	0
 r78232	Mollans-sur-Ouvèze	10	Auvergne-Rhône-Alpes, France	5.149,44.212,5.24,44.262	11	6
@@ -6780,36 +6780,36 @@ r9998675	Molende	6	Kwilu, République démocratique du Congo	17.368,-3.332,17.37
 r9998806	Mobutu	6	Kwilu, République démocratique du Congo	17.36,-3.319,17.372,-3.313	0	0
 r1109568	Moncton	8	New Brunswick / Nouveau-Brunswick, Canada	-64.923,46.049,-64.687,46.176	16	9
 r2905535	Monash	4	Victoria, Australia	145.074,-37.94,145.22,-37.853	12	0
-r3329056	Moonee Valley	4	Victoria, Australia	144.846,-37.79,144.94,-37.709	11	0
-r11911862	Mount Clear	6	Australian Capital Territory, Australia	148.887,-35.921,149.096,-35.758	7	0
-r3337649	Molonglo Valley	9	Australian Capital Territory, Australia	149.009,-35.327,149.088,-35.266	10	0
-r11195311	Monarch	10	Alberta, Canada	-113.115,49.8,-113.101,49.807	0	0
-r11195312	Moon River Estates	6	Alberta, Canada	-113.148,49.724,-113.122,49.742	0	0
-r2596099	Mogila	3	Северна Македонија	21.289,41.088,21.598,41.272	11	0
-r2219537	Mount Waddington	4	British Columbia, Canada	-129.096,49.907,-125.211,52.053	11	0
-r11904738	Montcalm	4	Manitoba, Canada	-97.46,49,-97.187,49.355	9	0
-r14470560	Mountain	4	Manitoba, Canada	-101.206,51.711,-100.038,52.841	9	0
-r14489987	Mossey River	4	Manitoba, Canada	-100.298,51.449,-99.713,52.059	8	0
-r11690070	Mount Marshall	4	Western Australia, Australia	117.49,-30.975,118.508,-29.612	9	0
 r3333281	Mornington Peninsula	4	Victoria, Australia	144.651,-38.5,145.262,-38.163	12	0
+r11343560	Mosman Park	4	Western Australia, Australia	115.751,-32.025,115.781,-32.003	11	0
+r2219537	Mount Waddington	4	British Columbia, Canada	-129.096,49.907,-125.211,52.053	11	0
+r3329056	Moonee Valley	4	Victoria, Australia	144.846,-37.79,144.94,-37.709	11	0
+r2596099	Mogila	3	Северна Македонија	21.289,41.088,21.598,41.272	11	0
+r12966619	Montana	11	Wisconsin, United States	-91.71,44.334,-91.529,44.422	10	0
+r4860488	Mountain	10	Wisconsin, United States	-88.559,45.114,-88.309,45.204	10	0
+r3337649	Molonglo Valley	9	Australian Capital Territory, Australia	149.009,-35.327,149.088,-35.266	10	0
 r3339104	Mount Alexander	4	Victoria, Australia	143.83,-37.27,144.545,-36.882	10	0
 r3347615	Moyne	4	Victoria, Australia	141.817,-38.61,143.107,-37.766	10	0
 r3365119	Moira	4	Victoria, Australia	144.83,-36.299,146.246,-35.802	10	0
 r9108168	Mount Remarkable	4	South Australia, Australia	137.904,-33.113,138.44,-32.323	10	0
 r10990400	Montrose	11	Wisconsin, United States	-89.603,42.856,-89.486,42.944	9	6
-r11343560	Mosman Park	4	Western Australia, Australia	115.751,-32.025,115.781,-32.003	11	0
 r11951186	Moscow	11	Wisconsin, United States	-89.956,42.813,-89.838,42.916	9	0
-r12015044	Mount Ida	11	Wisconsin, United States	-90.785,42.945,-90.666,43.032	8	0
 r12093038	Mosel	11	Wisconsin, United States	-87.802,43.805,-87.723,43.893	9	0
 r12901404	Modena	11	Wisconsin, United States	-91.893,44.422,-91.772,44.51	9	4
-r12966619	Montana	11	Wisconsin, United States	-91.71,44.334,-91.529,44.422	10	0
-r4860488	Mountain	10	Wisconsin, United States	-88.559,45.114,-88.309,45.204	10	0
-r4870528	Morris	6	Wisconsin, United States	-89.103,44.768,-88.981,44.856	8	0
 r7047205	Mount Morris	11	Wisconsin, United States	-89.247,44.068,-89.129,44.156	9	0
-r8332327	Moundville	6	Wisconsin, United States	-89.504,43.643,-89.395,43.731	8	0
 r8364459	Morgan	11	Wisconsin, United States	-88.252,44.764,-88.127,44.853	9	0
 r8366579	Morrison	10	Wisconsin, United States	-88.01,44.24,-87.888,44.328	9	0
 r8367122	Monico	10	Wisconsin, United States	-89.243,45.552,-89.047,45.641	9	5
-r9187189	Morse	10	Wisconsin, United States	-90.798,46.241,-90.549,46.415	8	0
+r11690070	Mount Marshall	4	Western Australia, Australia	117.49,-30.975,118.508,-29.612	9	0
+r11904738	Montcalm	4	Manitoba, Canada	-97.46,49,-97.187,49.355	9	0
+r14470560	Mountain	4	Manitoba, Canada	-101.206,51.711,-100.038,52.841	9	0
+r12015044	Mount Ida	11	Wisconsin, United States	-90.785,42.945,-90.666,43.032	8	0
+r9187189	Morse	10	Wisconsin, United States	-90.798,46.241,-90.549,46.415	8	5
+r4870528	Morris	6	Wisconsin, United States	-89.103,44.768,-88.981,44.856	8	0
+r8332327	Moundville	6	Wisconsin, United States	-89.504,43.643,-89.395,43.731	8	0
 r9212819	Molitor	6	Wisconsin, United States	-90.556,45.204,-90.432,45.291	8	0
 r9696250	Montpelier	6	Wisconsin, United States	-87.765,44.414,-87.643,44.502	8	0
+r14489987	Mossey River	4	Manitoba, Canada	-100.298,51.449,-99.713,52.059	8	0
+r11911862	Mount Clear	6	Australian Capital Territory, Australia	148.887,-35.921,149.096,-35.758	7	0
+r11195311	Monarch	10	Alberta, Canada	-113.115,49.8,-113.101,49.807	0	0
+r11195312	Moon River Estates	6	Alberta, Canada	-113.148,49.724,-113.122,49.742	0	0

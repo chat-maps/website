@@ -154,7 +154,7 @@ r103817	Cuvat	10	Auvergne-Rhône-Alpes, France	6.083,45.964,6.131,45.988	10	6
 r10489865	Cuola	9	四川省, 中国	99.316,30.319,99.466,30.383	7	0
 r10492537	Curtea	4	Timiș, România	22.258,45.807,22.401,45.885	0	0
 r10520386	Cumpăna	4	Constanța, România	28.442,44.097,28.597,44.156	11	0
-r10540683	Cugir	9	Alba, România	23.303,45.55,23.563,45.917	12	0
+r10540683	Cugir	9	Alba, România	23.303,45.55,23.563,45.917	12	8
 r10553483	Cunjingou	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.451,41.522,118.836,41.716	0	0
 r10565122	Currie	9	Tasmania, Australia	143.833,-39.946,143.871,-39.899	11	5
 r10578018	Cuckoo	11	Tasmania, Australia	147.534,-41.261,147.664,-41.192	7	0
@@ -273,7 +273,7 @@ r12346179	Cuowa	9	西藏自治区 བོད་རང་སྐྱོང་ལྗ�
 r124074	Cuzion	10	Centre-Val de Loire, France	1.578,46.43,1.646,46.5	10	5
 r12444096	Culcabock and Drakies	6	Alba / Scotland, United Kingdom	-4.209,57.459,-4.19,57.483	0	0
 r12450455	Culloden	6	Alba / Scotland, United Kingdom	-4.17,57.48,-4.12,57.501	0	0
-r1249253	Çukurova	9	Adana, Türkiye	35.007,37.024,35.334,37.17	13	0
+r1249253	Çukurova	9	Adana, Türkiye	35.007,37.024,35.334,37.17	13	11
 r1249887	Cudhi	6	Qarku i Durrësit, Shqipëria	19.749,41.445,19.908,41.606	9	6
 r125167	Cuélas	10	Occitanie, France	0.424,43.337,0.47,43.366	10	4
 r1252285	Cukalat	10	Qarku i Beratit, Shqipëria	19.766,40.677,19.838,40.756	9	6
@@ -337,7 +337,7 @@ r138329	Curzay-sur-Vonne	10	Nouvelle-Aquitaine, France	0.009,46.465,0.077,46.515
 r13894898	Cuijiaji	9	山东省, 中国	119.615,36.545,119.853,36.709	8	9
 r13895661	Cujin	6	四川省, 中国	103.971,30.61,104.016,30.64	0	0
 r1391415	Cuaxomulco	10	Tlaxcala, México	-98.123,19.34,-98.081,19.367	0	6
-r1393949	Cumayeri	9	Düzce, Türkiye	30.8,40.859,31.011,40.97	10	0
+r1393949	Cumayeri	9	Düzce, Türkiye	30.8,40.859,31.011,40.97	10	8
 r139596	Curtafond	10	Auvergne-Rhône-Alpes, France	5.07,46.251,5.14,46.297	10	5
 r13967382	Cunliji	9	山东省, 中国	120.711,37.415,120.869,37.597	8	0
 r13997246	Culter	6	Alba / Scotland, United Kingdom	-2.361,57.076,-2.249,57.136	0	0
@@ -419,21 +419,21 @@ r16533341	Cummings	6	Pennsylvania, United States	-77.473,41.277,-77.237,41.413	9
 r16537788	Cuesmes	10	Wallonie, België / Belgique / Belgien	3.899,50.414,3.947,50.453	11	0
 r1655930	Curanilahue	9	Región del Biobío, Chile	-73.506,-37.689,-72.981,-37.328	12	9
 r16643881	Cuatro Esquinas de Berbeo	11	Cundinamarca, Colombia	-74.32,4.83,-74.291,4.875	0	0
-r1665602	Çüngüş	9	Diyarbakır, Türkiye	39.107,38.105,39.552,38.356	12	0
+r1665602	Çüngüş	9	Diyarbakır, Türkiye	39.107,38.105,39.552,38.356	12	7
 r16671150	Cubia	11	Cundinamarca, Colombia	-74.358,4.682,-74.307,4.731	0	0
 r1667201	Çubuk	9	Ankara, Türkiye	32.805,40.093,33.278,40.547	13	9
 r1668310	Cuyabeno	10	Sucumbíos, Ecuador	-76.015,-0.656,-75.223,-0.094	5	0
 r16711974	Cuijiayu	9	山东省, 中国	118.365,35.762,118.487,35.885	7	0
 r168297	Curacaví	9	Región Metropolitana de Santiago, Chile	-71.277,-33.56,-70.92,-33.198	12	9
-r1683306	Cugy (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.857,46.793,6.911,46.828	10	0
-r1684671	Cugnasco-Gerra	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.877,46.161,8.943,46.234	10	0
-r1684672	Cureglia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.938,46.029,8.95,46.046	10	0
-r1684934	Cuarnens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.412,46.614,6.456,46.65	10	0
-r1684935	Cuarny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.67,46.756,6.711,46.782	10	0
-r1684936	Cudrefin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.959,46.929,7.063,46.987	11	0
-r1684937	Cugy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.629,46.57,6.657,46.595	11	0
+r1683306	Cugy (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.857,46.793,6.911,46.828	10	6
+r1684671	Cugnasco-Gerra	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.877,46.161,8.943,46.234	10	6
+r1684672	Cureglia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.938,46.029,8.95,46.046	10	6
+r1684934	Cuarnens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.412,46.614,6.456,46.65	10	5
+r1684935	Cuarny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.67,46.756,6.711,46.782	10	4
+r1684936	Cudrefin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.959,46.929,7.063,46.987	11	6
+r1684937	Cugy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.629,46.57,6.657,46.595	11	6
 r1684938	Cully	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.721,46.486,6.744,46.515	12	6
-r1684939	Curtilles	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.829,46.681,6.87,46.72	10	0
+r1684939	Curtilles	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.829,46.681,6.87,46.72	10	4
 r168998	Culey-le-Patry	10	Normandie, France	-0.562,48.944,-0.499,48.97	10	5
 r169013	Cussy	10	Normandie, France	-0.781,49.276,-0.742,49.292	10	4
 r169017	Cuverville	10	Normandie, France	-0.275,49.186,-0.246,49.202	11	6
@@ -457,7 +457,7 @@ r17630387	Curug Wetan	10	Banten, Indonesia	106.556,-6.279,106.587,-6.257	9	0
 r17630389	Cukanggalih	10	Banten, Indonesia	106.537,-6.261,106.565,-6.233	8	0
 r17630390	Curug Kulon	10	Banten, Indonesia	106.538,-6.273,106.561,-6.251	8	0
 r1766646	Cubnezais	10	Nouvelle-Aquitaine, France	-0.452,45.059,-0.388,45.09	10	6
-r1776630	Çukurca	9	Hakkâri, Türkiye	43.306,37.193,43.915,37.51	12	0
+r1776630	Çukurca	9	Hakkâri, Türkiye	43.306,37.193,43.915,37.51	12	8
 r1777265	Cuigy-en-Bray	10	Hauts-de-France, France	1.811,49.413,1.863,49.451	10	5
 r17796851	Cuba	11	North Dakota, United States	-97.934,46.804,-97.807,46.891	8	3
 r1801522	Cumberland County	4	Illinois, United States	-88.471,39.171,-88.008,39.379	11	0
@@ -637,10 +637,10 @@ r21846339	Cuando Province	3	Angola	18.668,-18.039,23.434,-14.207	12	0
 r21846340	Cubango Province	3	Angola	16.461,-17.911,20,-13.559	12	0
 r2188949	Cussac	10	Auvergne-Rhône-Alpes, France	2.905,44.954,2.965,45.006	10	4
 r2221709	Cupertino	8	California, United States	-122.091,37.279,-121.996,37.34	16	9
-r2324017	Čukalovce	10	Prešovský kraj, Slovensko	22.127,49.074,22.194,49.115	9	0
+r2324017	Čukalovce	10	Prešovský kraj, Slovensko	22.127,49.074,22.194,49.115	9	4
 r2337954	Cuxton	10	England, United Kingdom	0.414,51.365,0.476,51.394	10	0
 r237999	Cusick	10	Washington, United States	-117.304,48.319,-117.287,48.342	10	4
-r2381111	Čučma	10	Košický kraj, Slovensko	20.533,48.681,20.578,48.744	10	0
+r2381111	Čučma	10	Košický kraj, Slovensko	20.533,48.681,20.578,48.744	10	5
 r2417970	Cumberland County	4	New Jersey, United States	-75.42,39.18,-74.852,39.569	13	10
 r242245	Cudahy	9	Wisconsin, United States	-87.888,42.93,-87.843,42.966	12	8
 r2455519	Curlewis	11	Victoria, Australia	144.485,-38.201,144.553,-38.156	10	0
@@ -683,9 +683,9 @@ r2741775	Cucugnan	10	Occitanie, France	2.573,42.834,2.666,42.885	12	4
 r2761810	Cudworth	11	England, United Kingdom	-2.916,50.875,-2.876,50.907	8	0
 r2782240	Cubières-sur-Cinoble	10	Occitanie, France	2.442,42.838,2.5,42.891	10	3
 r2791220	Cuiping District	8	四川省, 中国	104.409,28.558,104.913,29.211	10	0
-r280991	Çumra	9	Konya, Türkiye	32.412,37.261,33.174,37.802	12	0
+r280991	Çumra	9	Konya, Türkiye	32.412,37.261,33.174,37.802	12	9
 r2826269	Cuckmere Valley	6	England, United Kingdom	0.142,50.751,0.205,50.812	10	0
-r2829376	Cupids	9	Newfoundland and Labrador, Canada	-53.264,47.52,-53.174,47.582	11	0
+r2829376	Cupids	9	Newfoundland and Labrador, Canada	-53.264,47.52,-53.174,47.582	11	5
 r284396	Cultures	10	Occitanie, France	3.368,44.477,3.397,44.503	10	4
 r2862200	Curry Mallet	10	England, United Kingdom	-2.984,50.975,-2.934,51.003	10	0
 r2868120	Cuckfield	10	England, United Kingdom	-0.156,50.992,-0.119,51.019	13	0
@@ -737,7 +737,7 @@ r3078354	Curaco de Vélez	10	Región de Los Lagos, Chile	-73.664,-42.504,-73.481
 r3082113	Cuves	10	Grand Est, France	5.411,48.08,5.452,48.11	10	2
 r3104328	Culgoa	11	Victoria, Australia	143.033,-35.758,143.21,-35.654	9	0
 r3134515	Curuzú Cuatiá Department	4	Corrientes, Argentina	-58.91,-30.43,-57.61,-29.046	10	0
-r3134569	Curuzú Cuatiá	9	Corrientes, Argentina	-58.91,-30.105,-57.61,-29.354	12	0
+r3134569	Curuzú Cuatiá	9	Corrientes, Argentina	-58.91,-30.105,-57.61,-29.354	12	9
 r314758	Curvelo	9	Minas Gerais, Brasil	-44.798,-19.232,-44.074,-18.276	13	9
 r3152217	Curel	10	Grand Est, France	5.123,48.484,5.169,48.514	10	5
 r315290	Cuparaque	10	Minas Gerais, Brasil	-41.237,-19.088,-41.017,-18.891	10	7
@@ -917,7 +917,7 @@ r4196584	Cumberland	6	Pennsylvania, United States	-80.08,39.841,-79.916,39.955	9
 r4197200	Culnafay	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.46,54.81,-6.416,54.822	0	0
 r4203503	Cumieira	9	Vila Real, Portugal	-7.79,41.221,-7.748,41.273	10	6
 r420710	Curtin	6	Pennsylvania, United States	-77.863,41.019,-77.671,41.182	8	0
-r4208611	Curupaity	10	Santa Fe, Argentina	-61.826,-30.484,-61.483,-30.308	8	0
+r4208611	Curupaity	10	Santa Fe, Argentina	-61.826,-30.484,-61.483,-30.308	8	5
 r4213869	Curbridge	10	England, United Kingdom	-1.551,51.762,-1.497,51.802	9	5
 r4225016	Curran	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.816,54.84,-5.796,54.861	0	0
 r422606	Cunene Province	3	Angola	13.135,-17.439,17.401,-15.106	12	0
@@ -959,7 +959,7 @@ r44859	Cuorgnè	9	Piemonte, Italia	7.581,45.379,7.675,45.429	13	7
 r4498098	Culford	11	England, United Kingdom	0.667,52.29,0.739,52.349	9	0
 r44990	Cusago	10	Lombardia, Italia	9.002,45.426,9.055,45.469	12	7
 r4499611	Curva	10	La Paz, Bolivia	-69.212,-15.15,-68.775,-14.763	9	6
-r4508153	Cusi Cusi	10	Jujuy, Argentina	-67.18,-22.814,-66.201,-22.077	10	0
+r4508153	Cusi Cusi	10	Jujuy, Argentina	-67.18,-22.814,-66.201,-22.077	10	4
 r4509404	Culpina	10	Chuquisaca, Bolivia	-65.189,-21.153,-64.16,-20.514	8	8
 r4511272	Cuatro Cañadas	9	Santa Cruz, Bolivia	-62.788,-17.525,-61.569,-17.027	8	8
 r4511360	Cuevo	10	Santa Cruz, Bolivia	-63.709,-20.473,-63.342,-20.181	10	7
@@ -1069,10 +1069,10 @@ r5605718	Cuauhtémoc	4	Zacatecas, México	-102.54,22.335,-102.269,22.586	10	0
 r5605719	Cuauhtémoc Municipality	4	Chihuahua, México	-107.274,28.337,-106.545,29.198	11	10
 r5605720	Cuauhtémoc Municipality	4	Colima, México	-103.691,19.188,-103.486,19.489	10	8
 r5605721	Cuauhtémoc	4	Ciudad de México, México	-99.184,19.4,-99.122,19.466	14	11
-r5605722	Cuautepec de Hinojosa	9	Hidalgo, México	-98.385,19.842,-98.158,20.097	11	0
+r5605722	Cuautepec de Hinojosa	9	Hidalgo, México	-98.385,19.842,-98.158,20.097	11	8
 r5605723	Cuautepec	4	Guerrero, México	-99.088,16.633,-98.826,16.807	10	0
 r5605724	Cuautitlán Izcalli	4	Estado de México, México	-99.291,19.586,-99.175,19.73	11	0
-r5605725	Cuautitlán de García Barragán	9	Jalisco, México	-104.649,19.267,-104.071,19.655	10	0
+r5605725	Cuautitlán de García Barragán	9	Jalisco, México	-104.649,19.267,-104.071,19.655	10	6
 r5605726	Cuautitlán	4	Estado de México, México	-99.2,19.643,-99.118,19.767	13	0
 r5605727	Cuautla Municipality	4	Morelos, México	-99.049,18.739,-98.887,18.891	11	10
 r5605728	Cuautla	4	Jalisco, México	-104.711,20.106,-104.355,20.301	10	0
@@ -1292,5 +1292,5 @@ r9744201	Cungrea	4	Olt, România	24.34,44.626,24.447,44.755	0	0
 r9744213	Curtișoara	4	Olt, România	24.286,44.445,24.421,44.525	0	0
 r9894893	Cuifeng	9	山西省, 中国	111.673,36.742,111.913,36.902	7	0
 r9975343	Cuiyunfeng Subdistrict	6	河南省, 中国	112.434,34.692,112.48,34.743	7	0
-r12890625	Curran	6	Wisconsin, United States	-91.166,44.335,-91.045,44.423	8	0
 r9227086	Cutler	11	Wisconsin, United States	-90.312,43.981,-90.192,44.112	8	4
+r12890625	Curran	6	Wisconsin, United States	-91.166,44.335,-91.045,44.423	8	0

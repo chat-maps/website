@@ -354,15 +354,15 @@ r1649154	Auch	5	Occitanie, France	0.138,43.363,1.203,43.859	10	0
 r16514389	Au Cap	3	Sesel	55.499,-4.735,55.53,-4.688	10	0
 r166988	Aucelon	10	Auvergne-Rhône-Alpes, France	5.289,44.587,5.396,44.645	10	2
 r16816781	Ault	6	Minnesota, United States	-92.048,47.198,-91.792,47.286	8	0
-r1682368	Auswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.802,47.123,7.855,47.148	10	0
+r1682368	Auswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.802,47.123,7.855,47.148	10	5
 r1683268	Autafond	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.062,46.808,7.091,46.825	9	3
-r1683269	Autigny	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.003,46.728,7.057,46.755	10	0
-r1683617	Augst	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.687,47.523,7.734,47.54	12	0
-r1683861	Au (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.619,47.406,9.651,47.444	12	0
-r1684258	Auenstein	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.097,47.411,8.161,47.427	10	0
-r1684259	Auw	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.327,47.199,8.387,47.235	11	0
+r1683269	Autigny	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.003,46.728,7.057,46.755	10	5
+r1683617	Augst	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.687,47.523,7.734,47.54	12	5
+r1683861	Au (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.619,47.406,9.651,47.444	12	7
+r1684258	Auenstein	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.097,47.411,8.161,47.427	10	6
+r1684259	Auw	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.327,47.199,8.387,47.235	11	6
 r1684838	Aubonne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.363,46.475,6.407,46.51	13	6
-r1685269	Ausserberg	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.819,46.307,7.881,46.358	11	0
+r1685269	Ausserberg	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.819,46.307,7.881,46.358	11	5
 r1685446	Auvernier	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.864,46.969,6.895,46.983	11	6
 r1686534	Aubusson	5	Nouvelle-Aquitaine, France	1.873,45.663,2.611,46.428	10	0
 r168851	Auberives-sur-Varèze	10	Auvergne-Rhône-Alpes, France	4.797,45.406,4.836,45.446	10	6
@@ -514,7 +514,7 @@ r2524354	Aubarède	10	Occitanie, France	0.231,43.26,0.269,43.284	10	4
 r2530987	Aunat	10	Occitanie, France	2.076,42.767,2.129,42.814	10	3
 r2534166	Augusta County	4	Virginia, United States	-79.533,37.882,-78.749,38.478	13	9
 r253706	Aunuʻu	10	American Samoa, United States	-170.564,-14.306,-170.539,-14.275	11	0
-r253717	'Au'asi	10	American Samoa, United States	-170.582,-14.282,-170.572,-14.262	9	0
+r253717	'Au'asi	10	American Samoa, United States	-170.582,-14.282,-170.572,-14.262	9	3
 r2549937	Aubas	10	Nouvelle-Aquitaine, France	1.158,45.053,1.241,45.108	11	5
 r2574876	Aubignas	10	Auvergne-Rhône-Alpes, France	4.604,44.558,4.657,44.613	10	5
 r2594176	Auménancourt	10	Grand Est, France	4.036,49.359,4.085,49.406	10	6
@@ -707,7 +707,7 @@ r415487	Aucey-la-Plaine	10	Normandie, France	-1.515,48.509,-1.442,48.545	10	5
 r416061	Auvers	10	Normandie, France	-1.364,49.273,-1.278,49.327	10	5
 r416062	Auxais	10	Normandie, France	-1.332,49.2,-1.277,49.231	10	4
 r4161457	Aughalish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.285,54.772,-6.274,54.782	0	0
-r4162941	Aurelia	10	Santa Fe, Argentina	-61.48,-31.462,-61.347,-31.323	8	0
+r4162941	Aurelia	10	Santa Fe, Argentina	-61.48,-31.462,-61.347,-31.323	8	4
 r4172362	Aughterclooney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.4,54.813,-6.373,54.829	0	0
 r4176630	Aughnahoy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.475,54.846,-6.434,54.863	0	0
 r417911	Aunou-sur-Orne	10	Normandie, France	0.202,48.578,0.275,48.638	10	4
@@ -811,7 +811,7 @@ r6063357	Austral Eden	11	New South Wales, Australia	152.879,-31.044,152.945,-31.
 r6069676	Auburn Vale	11	New South Wales, Australia	150.971,-29.899,151.086,-29.776	0	0
 r6116530	Auburn	10	Michigan, United States	-84.09,43.596,-84.059,43.611	11	6
 r6145661	Auglaize	6	Ohio, United States	-83.994,40.644,-83.88,40.732	9	0
-r62407	Augsburg	8	Bayern, Deutschland	10.763,48.258,10.959,48.459	17	0
+r62407	Augsburg	8	Bayern, Deutschland	10.763,48.258,10.959,48.459	17	10
 r62622	Augsburg (district)	4	Bayern, Deutschland	10.495,48.089,10.987,48.639	13	0
 r6539875	Australia Plains	11	South Australia, Australia	139.095,-34.127,139.231,-34.037	9	0
 r6577791	Aulfingen	10	Baden-Württemberg, Deutschland	8.615,47.871,8.697,47.901	8	0
@@ -915,7 +915,7 @@ r935193	Autreville	10	Grand Est, France	5.831,48.466,5.907,48.507	10	4
 r9361764	Auernheim	10	Baden-Württemberg, Deutschland	10.246,48.716,10.336,48.756	9	0
 r938052	Autigny-la-Tour	10	Grand Est, France	5.746,48.387,5.828,48.441	10	4
 r9388600	Aupaluk (Land)	6	Québec, Canada	-70.202,59.069,-69.348,59.685	7	0
-r9388601	Aupaluk (Village)	9	Québec, Canada	-69.631,59.26,-69.526,59.331	11	0
+r9388601	Aupaluk (Village)	9	Québec, Canada	-69.631,59.26,-69.526,59.331	11	4
 r939355	Aulnois	10	Grand Est, France	5.761,48.247,5.797,48.277	10	4
 r939386	Auzainvilliers	10	Grand Est, France	5.826,48.222,5.886,48.253	10	4
 r9399954	Ausonia	5	Córdoba, Argentina	-63.249,-32.665,-63.24,-32.659	0	0
@@ -938,5 +938,5 @@ r973968	Auerbach	10	Oberösterreich, Österreich	13.067,48.051,13.124,48.095	10	
 r9866194	Aufenau	10	Hessen, Deutschland	9.289,50.238,9.351,50.263	9	0
 r9873788	Aux Écours	11	Auvergne-Rhône-Alpes, France	6.265,45.204,6.268,45.207	0	0
 r11688657	Augusta Margaret River	4	Western Australia, Australia	114.975,-34.376,115.67,-33.805	10	0
+r8363971	Aurora	10	Wisconsin, United States	-88.178,45.713,-88.058,45.845	9	6
 r11619983	Auburn	6	Wisconsin, United States	-88.281,43.543,-88.16,43.63	8	0
-r7047202	Aurora	6	Wisconsin, United States	-89.007,43.983,-88.886,44.069	8	0

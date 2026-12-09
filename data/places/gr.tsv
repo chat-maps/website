@@ -387,7 +387,7 @@ r11678068	Grassdale	6	Queensland, Australia	151.08,-27.458,151.198,-27.376	7	0
 r11688714	Gracetown	10	Western Australia, Australia	114.974,-33.92,115.039,-33.818	11	0
 r11688754	Grimwade	11	Western Australia, Australia	115.984,-33.736,116.091,-33.657	8	0
 r11688757	Greenbushes	9	Western Australia, Australia	115.998,-33.901,116.089,-33.801	11	5
-r1168898	Gronau	9	Niedersachsen, Deutschland	9.732,52.069,9.866,52.12	12	0
+r1168898	Gronau	9	Niedersachsen, Deutschland	9.732,52.069,9.866,52.12	12	7
 r11689123	Greenfields	6	Western Australia, Australia	115.742,-32.544,115.785,-32.508	10	0
 r11689330	Greenmount	6	Western Australia, Australia	116.036,-31.917,116.075,-31.893	10	0
 r11689536	Greenwoods Valley	6	Western Australia, Australia	116.845,-31.56,117.023,-31.427	0	0
@@ -428,7 +428,7 @@ r11716405	Gregory	6	Northern Territory, Australia	129.977,-17.221,131.404,-15.35
 r11716495	Gray	6	Northern Territory, Australia	130.975,-12.497,130.989,-12.484	8	6
 r117185	Grosne	10	Bourgogne-Franche-Comté, France	6.979,47.56,7.009,47.584	10	5
 r117191	Grandvillars	10	Bourgogne-Franche-Comté, France	6.938,47.514,7.013,47.563	11	6
-r11722036	Gracias	8	Lempira, Honduras	-88.777,14.511,-88.495,14.748	12	0
+r11722036	Gracias	8	Lempira, Honduras	-88.777,14.511,-88.495,14.748	12	9
 r117264	Grenade-sur-l'Adour	10	Nouvelle-Aquitaine, France	-0.455,43.765,-0.391,43.816	11	6
 r117468	Groveland	9	Florida, United States	-81.879,28.533,-81.772,28.681	12	8
 r11756012	Grosvenor	6	Nova Scotia, Canada	-61.551,45.595,-61.521,45.613	0	0
@@ -925,7 +925,7 @@ r1419918	Groß Miltzow	10	Mecklenburg-Vorpommern, Deutschland	13.527,53.509,13.6
 r1420557	Gröde	6	Schleswig-Holstein, Deutschland	8.71,54.627,8.772,54.645	13	0
 r1421668	Grevenbicht	10	Limburg, Nederland	5.758,51.029,5.801,51.063	15	6
 r142375	Grézieu-le-Marché	10	Auvergne-Rhône-Alpes, France	4.391,45.637,4.458,45.685	10	5
-r1424150	Grabow-Below	10	Mecklenburg-Vorpommern, Deutschland	12.413,53.25,12.508,53.296	10	0
+r1424150	Grabow-Below	10	Mecklenburg-Vorpommern, Deutschland	12.413,53.25,12.508,53.296	10	4
 r1424157	Groß Kelle	11	Mecklenburg-Vorpommern, Deutschland	12.521,53.39,12.574,53.423	9	4
 r1424306	Groß Dratow	11	Mecklenburg-Vorpommern, Deutschland	12.797,53.463,12.894,53.531	9	5
 r1424315	Groß Gievitz	10	Mecklenburg-Vorpommern, Deutschland	12.725,53.557,12.843,53.612	9	5
@@ -1216,61 +1216,61 @@ r1676372	Grad	3	Slovenija	16.05,46.758,16.14,46.831	11	0
 r16770767	Grayling	10	Alaska, United States	-160.153,62.87,-160.055,62.928	11	4
 r16800851	Greenbush	6	Minnesota, United States	-93.761,45.56,-93.635,45.649	8	0
 r1681533	Grosuplje	3	Slovenija	14.585,45.873,14.754,46.015	11	0
-r1682130	Greifensee	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.665,47.353,8.696,47.379	12	0
-r1682131	Grüningen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.732,47.265,8.794,47.293	12	0
+r1682130	Greifensee	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.665,47.353,8.696,47.379	12	7
+r1682131	Grüningen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.732,47.265,8.794,47.293	12	6
 r16822451	Gradski kotar Grad	6	Dubrovačko-neretvanska županija, Hrvatska	18.106,42.639,18.113,42.643	7	0
 r16822485	Gradski kotar Gruž	6	Dubrovačko-neretvanska županija, Hrvatska	18.079,42.649,18.114,42.672	11	0
 r16823844	Greenwood	6	Minnesota, United States	-92.504,47.801,-92.308,47.976	8	0
-r1682454	Graben	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.706,47.208,7.735,47.229	10	0
-r1682456	Grandval	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.411,47.259,7.446,47.309	10	0
-r1682457	Grindelwald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.937,46.547,8.143,46.693	16	0
-r1682458	Grossaffoltern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.327,47.046,7.388,47.093	11	0
-r1682459	Grosshöchstetten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.595,46.894,7.65,46.92	11	0
+r1682454	Graben	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.706,47.208,7.735,47.229	10	5
+r1682456	Grandval	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.411,47.259,7.446,47.309	10	5
+r1682457	Grindelwald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.937,46.547,8.143,46.693	16	7
+r1682458	Grossaffoltern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.327,47.046,7.388,47.093	11	6
+r1682459	Grosshöchstetten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.595,46.894,7.65,46.92	11	7
 r16828073	Gradski kotar Komolac	10	Dubrovačko-neretvanska županija, Hrvatska	18.11,42.643,18.158,42.684	10	0
-r1682840	Greppen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.4,47.047,8.462,47.066	11	0
-r1682841	Grossdietwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.875,47.147,7.934,47.203	10	0
-r1682846	Grosswangen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.015,47.103,8.094,47.16	11	0
+r1682840	Greppen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.4,47.047,8.462,47.066	11	6
+r1682841	Grossdietwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.875,47.147,7.934,47.203	10	5
+r1682846	Grosswangen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.015,47.103,8.094,47.16	11	6
 r16832110	Grogol	5	Jawa Timur, Indonesia	111.838,-7.802,112.003,-7.71	9	0
-r1683326	Grandvillard	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.067,46.494,7.148,46.559	11	0
-r1683327	Granges (Veveyse)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.811,46.512,6.841,46.544	12	0
-r1683328	Granges-Paccot	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.124,46.812,7.172,46.833	11	0
-r1683329	Grangettes	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.954,46.656,7.002,46.689	10	0
-r1683330	Greng	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.072,46.908,7.099,46.931	10	0
-r1683332	Gruyères	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.982,46.541,7.162,46.604	14	0
-r1683510	Grenchen	9	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.34,47.16,7.432,47.241	14	0
-r1683511	Gretzenbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.968,47.333,8.019,47.367	11	0
-r1683512	Grindel	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.489,47.371,7.521,47.39	10	0
-r1683651	Grellingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.569,47.429,7.609,47.45	11	0
+r1683326	Grandvillard	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.067,46.494,7.148,46.559	11	5
+r1683327	Granges (Veveyse)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.811,46.512,6.841,46.544	12	5
+r1683328	Granges-Paccot	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.124,46.812,7.172,46.833	11	6
+r1683329	Grangettes	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.954,46.656,7.002,46.689	10	4
+r1683330	Greng	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.072,46.908,7.099,46.931	10	4
+r1683332	Gruyères	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.982,46.541,7.162,46.604	14	6
+r1683510	Grenchen	9	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.34,47.16,7.432,47.241	14	8
+r1683511	Gretzenbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.968,47.333,8.019,47.367	11	6
+r1683512	Grindel	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.489,47.371,7.521,47.39	10	5
+r1683651	Grellingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.569,47.429,7.609,47.45	11	6
 r16837303	Gradski kotar Mokošica	10	Dubrovačko-neretvanska županija, Hrvatska	18.08,42.664,18.118,42.687	11	0
-r1683890	Grabs	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.318,47.131,9.477,47.198	13	0
-r1683891	Grub (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.468,47.428,9.525,47.452	11	0
-r1684085	Grono	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.132,46.208,9.253,46.318	12	0
+r1683890	Grabs	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.318,47.131,9.477,47.198	13	7
+r1683891	Grub (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.468,47.428,9.525,47.452	11	5
+r1684085	Grono	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.132,46.208,9.253,46.318	12	6
 r1684086	Grüsch	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.594,46.914,9.743,47.028	11	0
 r16842237	Gradski kotar Montovjerna	6	Dubrovačko-neretvanska županija, Hrvatska	18.075,42.643,18.095,42.654	8	0
 r16842238	Gradski kotar Pile - Kono	6	Dubrovačko-neretvanska županija, Hrvatska	18.094,42.64,18.123,42.663	9	0
 r16842239	Gradski kotar Ploče iza Grada	6	Dubrovačko-neretvanska županija, Hrvatska	18.109,42.621,18.142,42.66	8	0
 r16842240	Gradski kotar Lapad	6	Dubrovačko-neretvanska županija, Hrvatska	18.046,42.646,18.086,42.671	0	0
-r1684319	Gränichen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.071,47.33,8.143,47.378	12	0
+r1684319	Gränichen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.071,47.33,8.143,47.378	12	7
 r16844690	Greenbrae Boardwalk	6	California, United States	-122.514,37.939,-122.503,37.943	0	0
 r16846811	Gregovica	6	Istarska županija, Hrvatska	13.848,44.854,13.869,44.869	0	6
-r1684683	Grancia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.922,45.96,8.932,45.974	10	0
-r1684684	Gravesano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.911,46.038,8.926,46.045	10	0
+r1684683	Grancia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.922,45.96,8.932,45.974	10	5
+r1684684	Gravesano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.911,46.038,8.926,46.045	10	6
 r168489	Grevenbroich	9	Nordrhein-Westfalen, Deutschland	6.519,51.018,6.715,51.154	14	9
-r1684992	Grancy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.442,46.581,6.478,46.609	10	0
-r1684993	Grandcour	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.892,46.854,6.965,46.893	10	0
-r1684994	Grandevent	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.577,46.833,6.617,46.865	9	0
-r1684995	Grandson	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.619,46.794,6.693,46.83	12	0
+r1684992	Grancy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.442,46.581,6.478,46.609	10	5
+r1684993	Grandcour	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.892,46.854,6.965,46.893	10	6
+r1684994	Grandevent	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.577,46.833,6.617,46.865	9	4
+r1684995	Grandson	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.619,46.794,6.693,46.83	12	7
 r1684996	Grandvaux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.712,46.487,6.734,46.519	11	6
 r1684997	Granges-près-Marnand	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.858,46.75,6.911,46.784	11	6
-r1684998	Grens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.176,46.385,6.207,46.408	10	0
+r1684998	Grens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.176,46.385,6.207,46.408	10	5
 r1684999	Gressy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.628,46.739,6.654,46.764	9	4
-r1685000	Gryon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.052,46.266,7.151,46.31	12	0
+r1685000	Gryon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.052,46.266,7.151,46.31	12	6
 r16851028	Grebenau	10	Hessen, Deutschland	9.484,51.181,9.499,51.198	7	0
-r1685311	Grengiols	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.066,46.296,8.206,46.385	11	0
-r1685312	Grimisuat	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.363,46.244,7.403,46.268	11	0
+r1685311	Grengiols	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.066,46.296,8.206,46.385	11	5
+r1685312	Grimisuat	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.363,46.244,7.403,46.268	11	7
 r1685313	Grächen	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.818,46.173,7.874,46.22	12	0
-r1685314	Grône	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.423,46.202,7.533,46.26	11	0
-r1685602	Grandfontaine	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.905,47.371,6.959,47.407	10	0
+r1685314	Grône	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.423,46.202,7.533,46.26	11	6
+r1685602	Grandfontaine	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.905,47.371,6.959,47.407	10	5
 r16864065	Großbahren	10	Brandenburg, Deutschland	13.68,51.7,13.714,51.728	7	0
 r16864078	Großkrausnik	10	Brandenburg, Deutschland	13.603,51.723,13.662,51.747	7	0
 r16865071	Gröbitz	10	Brandenburg, Deutschland	13.684,51.65,13.731,51.671	7	0
@@ -1953,11 +1953,11 @@ r2293560	Greppin	6	Sachsen-Anhalt, Deutschland	12.253,51.633,12.329,51.666	10	0
 r2303956	Grailhen	10	Occitanie, France	0.358,42.81,0.386,42.856	10	2
 r2304789	Grézian	10	Occitanie, France	0.345,42.862,0.362,42.883	10	3
 r2307064	Grimme	10	Sachsen-Anhalt, Deutschland	12.251,52.007,12.378,52.063	9	0
-r2320226	Gregorovce	10	Prešovský kraj, Slovensko	21.165,49.051,21.238,49.088	10	0
-r2321166	Gribov	10	Prešovský kraj, Slovensko	21.696,49.283,21.741,49.319	9	0
+r2320226	Gregorovce	10	Prešovský kraj, Slovensko	21.165,49.051,21.238,49.088	10	5
+r2321166	Gribov	10	Prešovský kraj, Slovensko	21.696,49.283,21.741,49.319	9	4
 r2321453	Grabiszyn-Grabiszynek	6	Woj Dolnoslaskie, Polska	16.963,51.077,16.999,51.102	10	8
 r2321798	Großröhrsdorf	9	Sachsen, Deutschland	13.954,51.118,14.113,51.174	12	7
-r2322601	Gruzovce	10	Prešovský kraj, Slovensko	21.859,48.964,21.89,48.997	9	0
+r2322601	Gruzovce	10	Prešovský kraj, Slovensko	21.859,48.964,21.89,48.997	9	4
 r2327535	Grust	11	Occitanie, France	-0.082,42.87,-0.026,42.911	10	3
 r2344833	Gröbern	10	Sachsen-Anhalt, Deutschland	12.415,51.672,12.475,51.706	10	5
 r2361716	Grünhof	11	Mecklenburg-Vorpommern, Deutschland	14.218,53.547,14.263,53.566	6	4
@@ -2094,7 +2094,7 @@ r2774196	Grabenstetten	10	Baden-Württemberg, Deutschland	9.416,48.499,9.491,48.
 r2774736	Great Packington CP	6	England, United Kingdom	-1.694,52.435,-1.625,52.473	9	0
 r2777167	Gryfice County	4	Woj Zachodniopomorskie, Polska	14.895,53.727,15.486,54.16	12	9
 r2777317	Gręboszów	10	Woj Małopolskie, Polska	20.727,50.208,20.847,50.29	10	7
-r2778370	Graitschen bei Bürgel	10	Thüringen, Deutschland	11.702,50.947,11.74,50.972	10	0
+r2778370	Graitschen bei Bürgel	10	Thüringen, Deutschland	11.702,50.947,11.74,50.972	10	5
 r2778371	Großbockedra	10	Thüringen, Deutschland	11.628,50.835,11.692,50.856	9	0
 r2778372	Großlöbichau	10	Thüringen, Deutschland	11.662,50.911,11.706,50.938	10	5
 r2779242	Grosselfingen	10	Baden-Württemberg, Deutschland	8.849,48.315,8.919,48.364	11	6
@@ -2368,7 +2368,7 @@ r345578	Grado	6	Asturias / Asturies, España	-6.202,43.184,-5.969,43.412	13	7
 r345755	Grisén	10	Aragón, España	-1.181,41.73,-1.142,41.761	10	5
 r345756	Grisel	10	Aragón, España	-1.753,41.846,-1.695,41.89	10	4
 r3459089	Graneros Department	4	Tucumán, Argentina	-65.535,-27.946,-64.974,-27.524	10	0
-r3459091	Graneros	10	Tucumán, Argentina	-65.535,-27.801,-65.319,-27.524	10	0
+r3459091	Graneros	10	Tucumán, Argentina	-65.535,-27.801,-65.319,-27.524	10	6
 r346071	Granyena de les Garrigues	10	Catalunya, España	0.621,41.413,0.691,41.458	10	4
 r346072	Granyena de Segarra	10	Catalunya, España	1.165,41.605,1.26,41.639	10	4
 r346075	Granyanella	10	Catalunya, España	1.185,41.62,1.245,41.687	10	4
@@ -2376,7 +2376,7 @@ r3461694	Grendon CP	6	England, United Kingdom	-1.601,52.577,-1.548,52.623	9	0
 r346608	Granollers	9	Catalunya, España	2.256,41.564,2.304,41.623	15	9
 r346611	Granera	10	Catalunya, España	2.015,41.708,2.112,41.75	11	3
 r346949	Grazalema	10	Andalucía, España	-5.502,36.721,-5.291,36.819	16	6
-r34719	Graz	8	Steiermark, Österreich	15.35,47.012,15.534,47.135	17	0
+r34719	Graz	8	Steiermark, Österreich	15.35,47.012,15.534,47.135	17	11
 r34840	Gratkorn	10	Steiermark, Österreich	15.317,47.112,15.411,47.186	11	7
 r3487850	Greater Hume Shire Council	4	New South Wales, Australia	146.497,-36.065,147.898,-35.448	10	0
 r3488095	Grand Port	3	Mauritius / Maurice	57.52,-20.495,57.781,-20.284	12	0
@@ -2668,7 +2668,7 @@ r4254948	Grzędy	10	Woj Mazowieckie, Polska	20.835,51.999,20.871,52.023	9	5
 r4255590	Grey Forest	11	Texas, United States	-98.692,29.607,-98.677,29.627	10	5
 r4258203	Grochowa	10	Woj Mazowieckie, Polska	20.965,51.993,20.994,52.011	8	4
 r4260245	Great Deer Park	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.98,54.918,-5.961,54.95	0	0
-r4261242	Gregoria Pérez de Denis	10	Santa Fe, Argentina	-61.752,-28.247,-61.375,-27.999	9	0
+r4261242	Gregoria Pérez de Denis	10	Santa Fe, Argentina	-61.752,-28.247,-61.375,-27.999	9	6
 r4261314	Greenaghan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.075,55.027,-6.054,55.043	0	0
 r4272877	Grortnagross Middle	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.106,55.07,-6.099,55.075	0	0
 r4272972	Greenan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.217,55.117,-6.167,55.153	0	0
@@ -2962,7 +2962,7 @@ r5616140	Grzawa	10	Woj Śląskie, Polska	19.027,49.951,19.087,49.972	9	5
 r5617121	Gracze	10	Woj Opolskie, Polska	17.518,50.685,17.581,50.719	10	6
 r5617122	Grodziec Drugi	10	Woj Opolskie, Polska	17.668,50.611,17.703,50.632	7	4
 r5617123	Grodziec	10	Woj Opolskie, Polska	17.671,50.625,17.711,50.646	8	4
-r56198	Grundarfjarðarbær	9	Vesturland, Ísland	-23.485,64.874,-23.013,65.011	8	0
+r56198	Grundarfjarðarbær	9	Vesturland, Ísland	-23.485,64.874,-23.013,65.011	8	5
 r5627391	Groß Klessow	6	Brandenburg, Deutschland	13.925,51.828,13.969,51.852	7	0
 r5638986	Gräbendorf	10	Brandenburg, Deutschland	13.669,52.181,13.779,52.267	9	5
 r5656715	Grabowa	10	Woj Śląskie, Polska	19.439,50.36,19.492,50.412	8	5
@@ -3229,7 +3229,7 @@ r6665279	Gradska	10	Централна Србија, Србија	22.357,42.829,
 r6668810	Great Easton	10	England, United Kingdom	-0.787,52.517,-0.713,52.56	9	0
 r6671172	Great Bowden	10	England, United Kingdom	-0.941,52.484,-0.879,52.517	9	0
 r6676479	Gravette	9	Arkansas, United States	-94.472,36.397,-94.287,36.469	12	7
-r6680417	Gronau	9	Niedersachsen, Deutschland	9.727,52.02,9.888,52.135	12	0
+r6680417	Gronau	9	Niedersachsen, Deutschland	9.727,52.02,9.888,52.135	12	7
 r6689807	Gruia	4	Mehedinți, România	22.589,44.25,22.837,44.344	0	0
 r6702017	Great Glen	10	England, United Kingdom	-1.06,52.549,-1.012,52.597	10	0
 r6713383	Grudki	10	Woj Podlaskie, Polska	23.717,52.607,23.939,52.73	9	0
@@ -3839,34 +3839,34 @@ r9883485	Gruiu	4	Ilfov, România	26.138,44.653,26.309,44.759	0	0
 r9897312	Groß Woltersdorf	10	Brandenburg, Deutschland	12.114,53.06,12.214,53.097	7	0
 r9952237	Greater Strathcona	6	Alberta, Canada	-113.558,53.498,-113.467,53.538	0	0
 r9964952	Groesffordd	10	Cymru / Wales, United Kingdom	-3.849,53.265,-3.847,53.267	0	0
-r11689919	Greater Geraldton	4	Western Australia, Australia	113.588,-29.061,116.26,-27.818	10	0
 r251519	Green Lake	10	Wisconsin, United States	-88.984,43.831,-88.931,43.855	12	6
+r8460867	Grande Cache	9	Alberta, Canada	-119.182,53.847,-119.066,53.905	12	7
+r3639334	Grand Chute	6	Wisconsin, United States	-88.497,44.244,-88.343,44.33	12	8
 r2646730	Greater Geelong	4	Victoria, Australia	144.203,-38.303,144.72,-37.801	12	0
+r6684327	Grimshaw	9	Alberta, Canada	-117.637,56.182,-117.584,56.204	11	0
 r3333235	Greater Dandenong	4	Victoria, Australia	145.13,-38.078,145.252,-37.925	11	10
 r3343791	Greater Bendigo	4	Victoria, Australia	144.026,-37.06,144.854,-36.385	11	0
 r3365116	Greater Shepparton	4	Victoria, Australia	145.032,-36.701,145.799,-36.154	11	0
-r11195262	Gregoire Lake Estates	6	Alberta, Canada	-111.202,56.464,-111.188,56.469	0	0
-r8460867	Grande Cache	9	Alberta, Canada	-119.182,53.847,-119.066,53.905	12	0
-r8460868	Granum	11	Alberta, Canada	-113.524,49.863,-113.496,49.874	10	0
-r11892649	Grassland	4	Manitoba, Canada	-100.85,49.355,-99.901,49.533	9	0
-r19309029	Grand Lake	4	New Brunswick / Nouveau-Brunswick, Canada	-66.253,45.929,-65.59,46.348	10	0
-r2575972	Gradsko	3	Северна Македонија	21.78,41.492,22.081,41.735	11	0
 r6901830	Gračanica / Graçanica	4	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	21.039,42.512,21.266,42.642	11	8
 r8438253	Greenview	4	Alberta, Canada	-120.001,53.802,-115.967,55.681	11	0
-r12101426	Greenmount-Montrose	4	Prince Edward Island, Canada	-64.1,46.842,-63.999,46.909	0	0
-r14487781	Grahamdale	4	Manitoba, Canada	-98.878,50.948,-97.884,51.886	9	0
-r14502538	Grey	4	Manitoba, Canada	-98.415,49.619,-97.732,49.798	9	0
-r8401119	Grandview	4	Alberta, Canada	-114.086,52.984,-114.043,53.001	8	0
-r3395908	Grant	4	South Australia, Australia	140.296,-38.062,140.973,-37.61	10	0
-r10923103	Grant	6	Wisconsin, United States	-91.773,45.03,-91.651,45.121	8	0
-r12093402	Greenbush	10	Wisconsin, United States	-88.161,43.718,-88.041,43.834	9	0
+r2575972	Gradsko	3	Северна Македонија	21.78,41.492,22.081,41.735	11	0
+r8460868	Granum	11	Alberta, Canada	-113.524,49.863,-113.496,49.874	10	5
 r19563275	Grand-Bouctouche	9	New Brunswick / Nouveau-Brunswick, Canada	-64.861,46.379,-64.581,46.604	10	0
-r3639334	Grand Chute	6	Wisconsin, United States	-88.497,44.244,-88.343,44.33	12	8
-r4023528	Green Valley	11	Wisconsin, United States	-88.388,44.765,-88.248,44.855	8	6
-r6684327	Grimshaw	9	Alberta, Canada	-117.637,56.182,-117.584,56.204	11	0
-r8364262	Grover	6	Wisconsin, United States	-87.947,44.99,-87.778,45.145	8	0
+r11689919	Greater Geraldton	4	Western Australia, Australia	113.588,-29.061,116.26,-27.818	10	0
+r19309029	Grand Lake	4	New Brunswick / Nouveau-Brunswick, Canada	-66.253,45.929,-65.59,46.348	10	0
+r3395908	Grant	4	South Australia, Australia	140.296,-38.062,140.973,-37.61	10	0
+r12093402	Greenbush	10	Wisconsin, United States	-88.161,43.718,-88.041,43.834	9	0
 r8366807	Grand Rapids	6	Wisconsin, United States	-89.856,44.337,-89.725,44.426	9	0
 r9187176	Grandview	6	Wisconsin, United States	-91.177,46.242,-90.924,46.415	9	0
+r11262091	Grand Manan	4	New Brunswick / Nouveau-Brunswick, Canada	-66.936,44.549,-66.667,44.819	9	0
+r11892649	Grassland	4	Manitoba, Canada	-100.85,49.355,-99.901,49.533	9	0
+r14487781	Grahamdale	4	Manitoba, Canada	-98.878,50.948,-97.884,51.886	9	0
+r14502538	Grey	4	Manitoba, Canada	-98.415,49.619,-97.732,49.798	9	0
+r4023528	Green Valley	11	Wisconsin, United States	-88.388,44.765,-88.248,44.855	8	6
+r10923103	Grant	6	Wisconsin, United States	-91.773,45.03,-91.651,45.121	8	0
+r8364262	Grover	6	Wisconsin, United States	-87.947,44.99,-87.778,45.145	8	0
 r9207363	Grow	6	Wisconsin, United States	-91.05,45.379,-90.924,45.466	8	0
 r9212867	Green Grove	6	Wisconsin, United States	-90.558,44.857,-90.434,44.944	8	0
-r11262091	Grand Manan	4	New Brunswick / Nouveau-Brunswick, Canada	-66.936,44.549,-66.667,44.819	9	0
+r8401119	Grandview	4	Alberta, Canada	-114.086,52.984,-114.043,53.001	8	0
+r11195262	Gregoire Lake Estates	6	Alberta, Canada	-111.202,56.464,-111.188,56.469	0	0
+r12101426	Greenmount-Montrose	4	Prince Edward Island, Canada	-64.1,46.842,-63.999,46.909	0	0

@@ -85,6 +85,17 @@ SELECT
 FROM raw
 WHERE len(base) > 0 AND list_bool_and([s.dataset = 'OpenStreetMap' FOR s IN base])
 `);
+// A boundary relation often has no population while the town's point does
+// (Municipality of Jasper and Jasper's point share a Wikidata item): keep the
+// point's, before the points are dropped below.
+await run(`
+CREATE OR REPLACE TABLE point_pop AS
+SELECT wikidata, max(population) AS population FROM d
+WHERE rel IS NULL AND node IS NOT NULL AND wikidata IS NOT NULL AND population > 0
+GROUP BY 1`);
+await run(`
+UPDATE d SET population = point_pop.population FROM point_pop
+WHERE d.wikidata = point_pop.wikidata AND d.rel IS NOT NULL AND coalesce(d.population, 0) = 0`);
 // Places with an OSM boundary, plus cities and towns that OSM maps only as a
 // point (London, England is one: its boundary is Greater London, a different
 // Wikidata item).

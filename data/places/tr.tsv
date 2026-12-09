@@ -165,7 +165,7 @@ r10593512	Trowutta	11	Tasmania, Australia	145.028,-41.125,145.211,-40.999	8	0
 r1059446	Trabitz	10	Bayern, Deutschland	11.849,49.738,11.945,49.811	10	6
 r10594914	Trial Harbour	11	Tasmania, Australia	145.152,-41.964,145.219,-41.893	9	0
 r1060420	Trierscheid	10	Rheinland-Pfalz, Deutschland	6.797,50.337,6.833,50.363	9	3
-r106157	Treffen am Ossiacher See	10	Kärnten, Österreich	13.76,46.648,13.959,46.725	11	0
+r106157	Treffen am Ossiacher See	10	Kärnten, Österreich	13.76,46.648,13.959,46.725	11	7
 r10621835	Triabunna	9	Tasmania, Australia	147.83,-42.553,148.012,-42.384	11	5
 r1066606	Tréauville	10	Normandie, France	-1.864,49.519,-1.79,49.557	10	5
 r1070397	Trego County	4	Kansas, United States	-100.154,38.696,-99.592,39.133	11	0
@@ -243,8 +243,8 @@ r11527124	Trefeglwys	10	Cymru / Wales, United Kingdom	-3.741,52.475,-3.467,52.54
 r11540134	Tregynon	11	Cymru / Wales, United Kingdom	-3.427,52.547,-3.277,52.6	9	0
 r11544695	Traian	4	Teleorman, România	24.931,43.724,25.042,43.846	0	0
 r11558254	Treflys	6	Cymru / Wales, United Kingdom	-3.671,52.101,-3.502,52.216	8	0
-r1155945	Triesen	10	Liechtenstein	9.513,47.048,9.603,47.124	13	0
-r1155948	Triesenberg	10	Liechtenstein	9.53,47.078,9.636,47.167	13	0
+r1155945	Triesen	10	Liechtenstein	9.513,47.048,9.603,47.124	13	7
+r1155948	Triesenberg	10	Liechtenstein	9.53,47.078,9.636,47.167	13	6
 r1156151	Treia	10	Schleswig-Holstein, Deutschland	9.281,54.476,9.356,54.554	11	6
 r11566007	Trallong	11	Cymru / Wales, United Kingdom	-3.587,51.919,-3.461,52.063	0	0
 r11571851	Tres Capones	10	Misiones, Argentina	-55.613,-28.01,-55.602,-28.003	9	6
@@ -551,7 +551,7 @@ r15507663	Tribanj	10	Zadarska županija, Hrvatska	15.289,44.315,15.412,44.42	11	
 r15525952	Trubenhausen	10	Hessen, Deutschland	9.806,51.258,9.853,51.28	8	0
 r1553009	Trichy Corporation Limits	6	Tamil Nadu, India	78.631,10.727,78.784,10.881	11	0
 r155449	Tréclun	10	Bourgogne-Franche-Comté, France	5.256,47.175,5.321,47.207	10	5
-r1556715	Trenčianske Bohuslavice	10	Trenčiansky kraj, Slovensko	17.84,48.777,17.879,48.811	10	0
+r1556715	Trenčianske Bohuslavice	10	Trenčiansky kraj, Slovensko	17.84,48.777,17.879,48.811	10	5
 r1558531	Treguaco	10	Región de Ñuble, Chile	-72.869,-36.537,-72.504,-36.328	11	6
 r155956	Trouhans	10	Bourgogne-Franche-Comté, France	5.245,47.13,5.296,47.177	11	5
 r1561928	Trąbki Wielkie	10	Woj Pomorskie, Polska	18.361,54.103,18.636,54.222	10	8
@@ -643,28 +643,28 @@ r1675868	Trzin	3	Slovenija	14.52,46.11,14.583,46.146	10	0
 r1676351	Trnovska vas	3	Slovenija	15.847,46.499,15.929,46.553	10	0
 r1681510	Trbovlje	3	Slovenija	14.98,46.077,15.109,46.197	11	0
 r1681522	Trebnje	3	Slovenija	14.86,45.838,15.108,45.979	11	0
-r1682217	Truttikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.711,47.622,8.748,47.643	10	0
-r1682218	Trüllikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.657,47.625,8.719,47.667	10	0
-r1682687	Trachselwald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.735,46.991,7.819,47.028	11	0
-r1682688	Tramelan	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.044,47.207,7.151,47.248	12	0
-r1682689	Treiten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.147,46.991,7.179,47.021	10	0
+r1682217	Truttikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.711,47.622,8.748,47.643	10	5
+r1682218	Trüllikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.657,47.625,8.719,47.667	10	5
+r1682687	Trachselwald	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.735,46.991,7.819,47.028	11	5
+r1682688	Tramelan	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.044,47.207,7.151,47.248	12	7
+r1682689	Treiten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.147,46.991,7.179,47.021	10	5
 r1682691	Trub	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.837,46.885,7.956,47.011	11	0
-r1682692	Trubschachen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.806,46.884,7.866,46.936	11	0
-r1682924	Triengen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.014,47.21,8.109,47.263	12	0
-r1683412	Treyvaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.11,46.701,7.193,46.741	10	0
-r1683582	Trimbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.856,47.356,7.919,47.385	11	0
-r1683717	Trasadingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.406,47.654,8.449,47.684	10	0
-r1683949	Trogen	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.451,47.386,9.512,47.418	12	0
-r1684191	Trimmis	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.537,46.858,9.655,46.93	11	0
+r1682692	Trubschachen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.806,46.884,7.866,46.936	11	6
+r1682924	Triengen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.014,47.21,8.109,47.263	12	7
+r1683412	Treyvaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.11,46.701,7.193,46.741	10	6
+r1683582	Trimbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.856,47.356,7.919,47.385	11	7
+r1683717	Trasadingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.406,47.654,8.449,47.684	10	5
+r1683949	Trogen	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.451,47.386,9.512,47.418	12	6
+r1684191	Trimmis	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.537,46.858,9.655,46.93	11	6
 r1684192	Trin	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.258,46.804,9.387,46.907	12	0
 r1684193	Trun	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	8.928,46.683,9.034,46.805	12	0
-r1685165	Trey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.908,46.76,6.939,46.787	10	0
-r1685166	Treycovagnes	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.593,46.757,6.621,46.781	10	0
-r1685167	Treytorrens (Payerne)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.789,46.762,6.819,46.786	10	0
-r1685168	Trélex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.171,46.403,6.22,46.438	12	0
+r1685165	Trey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.908,46.76,6.939,46.787	10	4
+r1685166	Treycovagnes	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.593,46.757,6.621,46.781	10	5
+r1685167	Treytorrens (Payerne)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.789,46.762,6.819,46.786	10	4
+r1685168	Trélex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.171,46.403,6.22,46.438	12	6
 r1685383	Trient	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.948,45.981,7.045,46.084	11	0
 r1685384	Troistorrents	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.821,46.199,6.944,46.259	11	0
-r1685535	Troinex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.138,46.147,6.175,46.169	11	0
+r1685535	Troinex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.138,46.147,6.175,46.169	11	6
 r16865150	Trebbus	10	Brandenburg, Deutschland	13.479,51.675,13.54,51.704	8	0
 r16905914	Trattendorf - Dubrawa	10	Brandenburg, Deutschland	14.338,51.521,14.389,51.559	8	0
 r16908617	Trebendorf - Trjebejce	10	Brandenburg, Deutschland	14.504,51.651,14.551,51.692	8	0
@@ -675,7 +675,7 @@ r170096	Treize-Septiers	10	Pays de la Loire, France	-1.29,46.97,-1.164,47.034	11
 r170584	Trenton	8	New Jersey, United States	-74.82,40.184,-74.729,40.248	16	9
 r1706513	Trnjane	10	Централна Србија, Србија	22.31,44.193,22.405,44.252	8	4
 r171048	Truth or Consequences	9	New Mexico, United States	-107.295,33.112,-107.211,33.271	16	7
-r172679	Trier	8	Rheinland-Pfalz, Deutschland	6.552,49.699,6.747,49.857	18	0
+r172679	Trier	8	Rheinland-Pfalz, Deutschland	6.552,49.699,6.747,49.857	18	10
 r1727773	Trīsciems	6	Rīga, Latvija	24.106,57.032,24.162,57.079	9	0
 r17305043	Tribunas Corcega	6	Risaralda, Colombia	-75.691,4.762,-75.685,4.768	0	0
 r173458	Trogues	10	Centre-Val de Loire, France	0.487,47.089,0.538,47.134	10	4
@@ -712,8 +712,8 @@ r17848488	Trubino	10	Московская область, Россия	38.115,55
 r179106	Trasaghis	10	Friuli-Venezia Giulia, Italia	12.953,46.234,13.113,46.34	11	6
 r179126	Tramonti di Sopra	10	Friuli-Venezia Giulia, Italia	12.604,46.238,12.842,46.36	12	4
 r179169	Tricesimo	10	Friuli-Venezia Giulia, Italia	13.159,46.13,13.237,46.191	12	7
-r1791765	Trenčianska Teplá	10	Trenčiansky kraj, Slovensko	18.085,48.902,18.147,48.956	11	0
-r1791766	Trenčianske Teplice	9	Trenčiansky kraj, Slovensko	18.135,48.885,18.197,48.93	13	0
+r1791765	Trenčianska Teplá	10	Trenčiansky kraj, Slovensko	18.085,48.902,18.147,48.956	11	7
+r1791766	Trenčianske Teplice	9	Trenčiansky kraj, Slovensko	18.135,48.885,18.197,48.93	13	7
 r179177	Tramonti di Sotto	10	Friuli-Venezia Giulia, Italia	12.717,46.237,12.922,46.346	11	5
 r179180	Trieste	8	Friuli-Venezia Giulia, Italia	13.668,45.607,13.898,45.747	18	10
 r179192	Trivignano Udinese	10	Friuli-Venezia Giulia, Italia	13.297,45.917,13.376,45.961	11	6
@@ -726,11 +726,11 @@ r17935084	Truro	6	South Dakota, United States	-98.558,43.498,-98.439,43.585	5	0
 r179413	Trans-sur-Erdre	10	Pays de la Loire, France	-1.403,47.452,-1.316,47.519	10	6
 r17970204	Tru Jadida	10	محافظة نینوى, العراق	42.815,36.594,42.824,36.599	0	0
 r1797830	Trempealeau County	4	Wisconsin, United States	-91.613,43.984,-91.152,44.597	12	8
-r1799066	Trenčianske Stankovce	10	Trenčiansky kraj, Slovensko	17.945,48.776,18.046,48.852	10	0
-r1799254	Trenčín	8	Trenčiansky kraj, Slovensko	17.95,48.85,18.165,48.947	16	0
-r1801101	Trenčianska Turná	10	Trenčiansky kraj, Slovensko	17.995,48.782,18.064,48.863	10	0
-r1801102	Trenčianske Jastrabie	10	Trenčiansky kraj, Slovensko	18.04,48.776,18.137,48.809	10	0
-r1801103	Trenčianske Mitice	10	Trenčiansky kraj, Slovensko	18.092,48.792,18.146,48.847	9	0
+r1799066	Trenčianske Stankovce	10	Trenčiansky kraj, Slovensko	17.945,48.776,18.046,48.852	10	6
+r1799254	Trenčín	8	Trenčiansky kraj, Slovensko	17.95,48.85,18.165,48.947	16	9
+r1801101	Trenčianska Turná	10	Trenčiansky kraj, Slovensko	17.995,48.782,18.064,48.863	10	6
+r1801102	Trenčianske Jastrabie	10	Trenčiansky kraj, Slovensko	18.04,48.776,18.137,48.809	10	6
+r1801103	Trenčianske Mitice	10	Trenčiansky kraj, Slovensko	18.092,48.792,18.146,48.847	9	5
 r180237	Tryon	10	North Carolina, United States	-82.252,35.197,-82.225,35.219	13	6
 r1802485	Troissy	10	Grand Est, France	3.673,49.048,3.733,49.099	10	5
 r180280	Troutman	9	North Carolina, United States	-80.917,35.688,-80.872,35.724	12	6
@@ -763,7 +763,7 @@ r184033	Travaillan	10	Provence-Alpes-Côte d'Azur, France	4.872,44.17,4.939,44.2
 r18408429	Trou d’Eau Douce VCA	6	Flacq, Mauritius / Maurice	57.771,-20.262,57.809,-20.202	0	0
 r1840980	Trinity County	4	Texas, United States	-95.435,30.825,-94.843,31.387	12	8
 r18418396	Trongisvágur	10	Føroyar, Danmark	-6.937,61.543,-6.823,61.594	10	5
-r184250	Tryon	9	Oklahoma, United States	-96.974,35.863,-96.956,35.899	10	0
+r184250	Tryon	9	Oklahoma, United States	-96.974,35.863,-96.956,35.899	10	5
 r1846588	Trigg County	4	Kentucky, United States	-88.158,36.635,-87.66,37.002	12	8
 r18469701	Trung Kenh Commune	6	Thành phố Bắc Ninh, Việt Nam	106.248,21.008,106.311,21.081	9	0
 r18473097	Trai Trueng Subdistrict	6	จังหวัดกำแพงเพชร, ประเทศไทย	99.496,16.253,99.602,16.385	0	0
@@ -994,7 +994,7 @@ r198977	Tremonton	9	Utah, United States	-112.24,41.692,-112.123,41.74	12	7
 r19899369	Traverse Heights	6	Michigan, United States	-85.613,44.744,-85.595,44.759	0	0
 r1994135	Trompeteros	6	Loreto, Perú	-76.533,-3.864,-74.608,-2.338	10	8
 r19986976	Trögen	10	Niedersachsen, Deutschland	9.776,51.664,9.83,51.69	8	5
-r20043137	Trang City Municipality	8	จังหวัดตรัง, ประเทศไทย	99.578,7.539,99.639,7.59	12	0
+r20043137	Trang City Municipality	8	จังหวัดตรัง, ประเทศไทย	99.578,7.539,99.639,7.59	12	9
 r20059857	Triumph	9	Demerara-Mahaica, Guyana	-58.083,6.717,-58.053,6.814	10	0
 r20079467	Tranquility Hall	11	Demerara-Mahaica, Guyana	-57.931,6.69,-57.914,6.697	0	0
 r20105701	Trauen	10	Niedersachsen, Deutschland	10.038,52.898,10.163,52.971	10	0
@@ -1056,9 +1056,9 @@ r2145120	Trizay-lès-Bonneval	10	Centre-Val de Loire, France	1.304,48.182,1.363,
 r2147565	Trynek	6	Woj Śląskie, Polska	18.656,50.259,18.714,50.29	10	0
 r21662840	Trzebiesławice	6	Woj Śląskie, Polska	19.226,50.4,19.297,50.448	8	5
 r2166832	Tralonca	10	Corse, France	9.153,42.318,9.239,42.36	10	4
-r2167086	Trstená	9	Žilinský kraj, Slovensko	19.498,49.321,19.664,49.459	13	0
+r2167086	Trstená	9	Žilinský kraj, Slovensko	19.498,49.321,19.664,49.459	13	7
 r21685340	Trebukhivtsi	10	Хмельницька область, Україна	27.395,49.421,27.438,49.437	9	6
-r2169296	Trstené	10	Žilinský kraj, Slovensko	19.608,49.1,19.647,49.131	9	0
+r2169296	Trstené	10	Žilinský kraj, Slovensko	19.608,49.1,19.647,49.131	9	4
 r21694855	Troy	6	Iowa, United States	-94.015,40.983,-93.899,41.07	8	0
 r21694915	Troy	6	Iowa, United States	-92.869,40.986,-92.754,41.075	7	0
 r21694957	Trenton	11	Iowa, United States	-91.719,40.989,-91.602,41.076	7	0
@@ -1066,57 +1066,57 @@ r2171633	Trifylia	4	Πελοποννήσου, Ελλάς	21.538,36.993,21.859,37
 r2174029	Tripoli	4	Πελοποννήσου, Ελλάς	22.15,37.212,22.599,37.841	11	0
 r2177952	Trassanel	10	Occitanie, France	2.429,43.333,2.459,43.362	11	2
 r2179146	Triptis	9	Thüringen, Deutschland	11.763,50.687,11.944,50.799	8	0
-r2183300	Trebostovo	10	Žilinský kraj, Slovensko	18.773,49.012,18.893,49.065	9	0
-r2183301	Trnovo	10	Žilinský kraj, Slovensko	18.778,49.005,18.881,49.056	9	0
-r2189543	Trebichava	10	Trenčiansky kraj, Slovensko	18.28,48.802,18.342,48.849	9	0
+r2183300	Trebostovo	10	Žilinský kraj, Slovensko	18.773,49.012,18.893,49.065	9	5
+r2183301	Trnovo	10	Žilinský kraj, Slovensko	18.778,49.005,18.881,49.056	9	4
+r2189543	Trebichava	10	Trenčiansky kraj, Slovensko	18.28,48.802,18.342,48.849	9	3
 r2190449	Trgoviste	10	Централна Србија, Србија	21.924,42.298,22.317,42.483	12	7
-r2193423	Trnovec	10	Trnavský kraj, Slovensko	17.175,48.782,17.204,48.807	9	0
+r2193423	Trnovec	10	Trnavský kraj, Slovensko	17.175,48.782,17.204,48.807	9	5
 r2204009	Trnava	8	Trnavský kraj, Slovensko	17.487,48.319,17.66,48.428	15	0
-r2204018	Trstín	10	Trnavský kraj, Slovensko	17.426,48.508,17.508,48.574	10	0
-r2204225	Trebatice	10	Trnavský kraj, Slovensko	17.714,48.582,17.779,48.607	10	0
-r2205359	Trakovice	10	Trnavský kraj, Slovensko	17.683,48.419,17.748,48.471	10	0
-r2205578	Trstice	10	Trnavský kraj, Slovensko	17.781,47.988,17.868,48.049	11	0
-r2206718	Trstená na Ostrove	10	Trnavský kraj, Slovensko	17.484,47.904,17.532,47.935	10	0
-r2206720	Trnávka	10	Trnavský kraj, Slovensko	17.381,47.999,17.429,48.034	10	0
-r2206724	Trhová Hradská	10	Trnavský kraj, Slovensko	17.702,47.959,17.817,48.032	10	0
+r2204018	Trstín	10	Trnavský kraj, Slovensko	17.426,48.508,17.508,48.574	10	6
+r2204225	Trebatice	10	Trnavský kraj, Slovensko	17.714,48.582,17.779,48.607	10	6
+r2205359	Trakovice	10	Trnavský kraj, Slovensko	17.683,48.419,17.748,48.471	10	6
+r2205578	Trstice	10	Trnavský kraj, Slovensko	17.781,47.988,17.868,48.049	11	7
+r2206718	Trstená na Ostrove	10	Trnavský kraj, Slovensko	17.484,47.904,17.532,47.935	10	5
+r2206720	Trnávka	10	Trnavský kraj, Slovensko	17.381,47.999,17.429,48.034	10	5
+r2206724	Trhová Hradská	10	Trnavský kraj, Slovensko	17.702,47.959,17.817,48.032	10	6
 r2208036	Troisvaux	10	Hauts-de-France, France	2.32,50.393,2.364,50.431	11	4
-r2210563	Trnovec nad Váhom	10	Nitriansky kraj, Slovensko	17.904,48.096,18.001,48.189	10	0
+r2210563	Trnovec nad Váhom	10	Nitriansky kraj, Slovensko	17.904,48.096,18.001,48.189	10	6
 r2215564	Trajano de Moraes	9	Rio de Janeiro, Brasil	-42.298,-22.307,-41.958,-22.004	11	8
 r2215565	Três Rios	9	Rio de Janeiro, Brasil	-43.259,-22.209,-42.955,-22.031	13	9
-r2218554	Trávnica	10	Nitriansky kraj, Slovensko	18.31,48.114,18.387,48.178	10	0
-r2218888	Trávnik	10	Nitriansky kraj, Slovensko	17.733,47.739,17.833,47.796	10	0
+r2218554	Trávnica	10	Nitriansky kraj, Slovensko	18.31,48.114,18.387,48.178	10	6
+r2218888	Trávnik	10	Nitriansky kraj, Slovensko	17.733,47.739,17.833,47.796	10	5
 r2221425	Trail	8	British Columbia, Canada	-117.759,49.028,-117.611,49.147	13	7
 r223447	Trabzon	3	Türkiye	39.123,40.514,40.508,41.108	14	11
 r2238562	Trikala	4	Θεσσαλίας, Ελλάς	21.539,39.45,21.987,39.769	11	0
 r2242916	Tramezaïgues	10	Occitanie, France	0.206,42.716,0.298,42.804	10	3
 r2252100	Trabitz	10	Sachsen-Anhalt, Deutschland	11.816,51.89,11.845,51.923	9	0
 r2259736	Tramery	10	Grand Est, France	3.782,49.21,3.821,49.235	10	4
-r2261469	Trnavá Hora	10	Banskobystrický kraj, Slovensko	18.923,48.556,18.996,48.632	10	0
+r2261469	Trnavá Hora	10	Banskobystrický kraj, Slovensko	18.923,48.556,18.996,48.632	10	6
 r2263059	Troitsky Administrative Okrug	4	Москва, Россия	36.803,55.142,37.471,55.562	13	0
 r2265051	Tŕnie	10	Banskobystrický kraj, Slovensko	18.999,48.568,19.043,48.642	9	0
-r2266187	Trpín	10	Banskobystrický kraj, Slovensko	19.11,48.265,19.155,48.303	9	0
+r2266187	Trpín	10	Banskobystrický kraj, Slovensko	19.11,48.265,19.155,48.303	9	4
 r2271406	Trottiscliffe	10	England, United Kingdom	0.339,51.306,0.381,51.33	10	0
-r2272564	Trebušovce	10	Banskobystrický kraj, Slovensko	19.169,48.1,19.229,48.134	10	0
-r2273319	Trenč	10	Banskobystrický kraj, Slovensko	19.541,48.205,19.606,48.268	10	0
-r2273346	Trebeľovce	10	Banskobystrický kraj, Slovensko	19.687,48.247,19.765,48.304	10	0
+r2272564	Trebušovce	10	Banskobystrický kraj, Slovensko	19.169,48.1,19.229,48.134	10	4
+r2273319	Trenč	10	Banskobystrický kraj, Slovensko	19.541,48.205,19.606,48.268	10	5
+r2273346	Trebeľovce	10	Banskobystrický kraj, Slovensko	19.687,48.247,19.765,48.304	10	5
 r2273658	Troubat	10	Occitanie, France	0.561,42.965,0.599,42.986	10	3
-r2277775	Tročany	10	Prešovský kraj, Slovensko	21.309,49.171,21.353,49.207	9	0
+r2277775	Tročany	10	Prešovský kraj, Slovensko	21.309,49.171,21.353,49.207	9	4
 r228512	Trébons	10	Occitanie, France	0.082,43.078,0.132,43.113	10	5
 r2295083	Trzebinia	9	Woj Małopolskie, Polska	19.387,50.104,19.589,50.229	10	9
 r2296581	Trøllanes	10	Føroyar, Danmark	-6.817,62.346,-6.77,62.373	10	2
 r2313792	Trondes	10	Grand Est, France	5.732,48.7,5.801,48.749	10	5
-r2320228	Trnkov	10	Prešovský kraj, Slovensko	21.349,49.026,21.373,49.039	9	0
+r2320228	Trnkov	10	Prešovský kraj, Slovensko	21.349,49.026,21.373,49.039	9	4
 r23315	Trouillas	10	Occitanie, France	2.783,42.586,2.865,42.625	11	6
 r233451	Tremblay-les-Villages	10	Centre-Val de Loire, France	1.295,48.543,1.479,48.637	11	6
 r2378284	Troszyn	10	Woj Mazowieckie, Polska	21.626,52.976,21.941,53.115	10	7
 r23790	Tresserre	10	Occitanie, France	2.812,42.535,2.872,42.577	10	6
-r2384716	Trstené pri Hornáde	10	Košický kraj, Slovensko	21.312,48.558,21.396,48.593	10	0
-r2384736	Trebejov	10	Košický kraj, Slovensko	21.191,48.823,21.251,48.859	9	0
-r2384762	Trsťany	10	Košický kraj, Slovensko	21.382,48.746,21.417,48.778	9	0
-r2386298	Trnávka	10	Košický kraj, Slovensko	21.58,48.699,21.628,48.725	9	0
-r2386300	Trebišov	9	Košický kraj, Slovensko	21.663,48.582,21.811,48.676	13	0
-r2386595	Trhovište	10	Košický kraj, Slovensko	21.778,48.676,21.839,48.721	10	0
-r2386617	Trnava pri Laborci	10	Košický kraj, Slovensko	21.904,48.796,21.95,48.86	10	0
+r2384716	Trstené pri Hornáde	10	Košický kraj, Slovensko	21.312,48.558,21.396,48.593	10	6
+r2384736	Trebejov	10	Košický kraj, Slovensko	21.191,48.823,21.251,48.859	9	4
+r2384762	Trsťany	10	Košický kraj, Slovensko	21.382,48.746,21.417,48.778	9	4
+r2386298	Trnávka	10	Košický kraj, Slovensko	21.58,48.699,21.628,48.725	9	4
+r2386300	Trebišov	9	Košický kraj, Slovensko	21.663,48.582,21.811,48.676	13	8
+r2386595	Trhovište	10	Košický kraj, Slovensko	21.778,48.676,21.839,48.721	10	6
+r2386617	Trnava pri Laborci	10	Košický kraj, Slovensko	21.904,48.796,21.95,48.86	10	5
 r238751	Triadelphia	10	West Virginia, United States	-80.643,40.035,-80.606,40.064	11	5
 r2387636	Truro	10	Massachusetts, United States	-70.19,41.943,-69.935,42.127	13	6
 r2388838	Trebra	10	Thüringen, Deutschland	10.957,51.263,10.993,51.311	10	4
@@ -1290,7 +1290,7 @@ r3104333	Tresco	11	Victoria, Australia	143.654,-35.53,143.735,-35.467	8	0
 r3107068	Trawniki	10	Woj Lubelskie, Polska	22.899,51.087,23.069,51.198	10	7
 r3112823	Troisfontaines-la-Ville	10	Grand Est, France	4.947,48.512,5.075,48.583	10	5
 r3120289	Trzydnik Duży	10	Woj Lubelskie, Polska	22.058,50.797,22.266,50.919	9	7
-r3125259	Tres de Abril	10	Corrientes, Argentina	-59.111,-28.476,-58.754,-28.172	8	0
+r3125259	Tres de Abril	10	Corrientes, Argentina	-59.111,-28.476,-58.754,-28.172	8	6
 r31262	Trélazé	9	Pays de la Loire, France	-0.518,47.433,-0.438,47.47	13	8
 r3143516	Trawalla	11	Victoria, Australia	143.425,-37.492,143.574,-37.401	9	0
 r314959	Três Pontas	9	Minas Gerais, Brasil	-45.701,-21.515,-45.273,-21.296	13	9
@@ -1323,7 +1323,7 @@ r3333367	Trąbki	10	Woj Małopolskie, Polska	20.131,49.952,20.18,49.97	10	6
 r3333569	Trucy-sur-Yonne	10	Bourgogne-Franche-Comté, France	3.618,47.614,3.677,47.645	10	4
 r3339161	Trzebieńczyce	10	Woj Małopolskie, Polska	19.439,49.968,19.462,49.988	9	0
 r334044	Três Lagoas	8	Mato Grosso do Sul, Brasil	-52.793,-21.198,-51.568,-19.611	14	10
-r3343572	Tricao Malal	10	Neuquén, Argentina	-70.445,-37.071,-70.286,-37.018	9	0
+r3343572	Tricao Malal	10	Neuquén, Argentina	-70.445,-37.071,-70.286,-37.018	9	6
 r334488	Trindade	8	Goiás, Brasil	-49.696,-16.813,-49.379,-16.489	13	10
 r334490	Trombas	10	Goiás, Brasil	-48.961,-13.637,-48.539,-13.215	10	6
 r334504	Três Ranchos	10	Goiás, Brasil	-47.911,-18.451,-47.61,-18.283	11	6
@@ -1565,7 +1565,7 @@ r410180	Trégastel	10	Bretagne, France	-3.534,48.793,-3.49,48.842	13	6
 r410410	Treubach	10	Oberösterreich, Österreich	13.163,48.165,13.238,48.214	10	0
 r41050	Trevico	10	Campania, Italia	15.209,41.029,15.29,41.077	13	5
 r41075	Triggiano	9	Puglia, Italia	16.899,41.044,16.981,41.095	13	8
-r4111783	Traill	11	Santa Fe, Argentina	-61.777,-32.009,-61.58,-31.852	8	0
+r4111783	Traill	11	Santa Fe, Argentina	-61.777,-32.009,-61.58,-31.852	8	4
 r411303	Trédrez-Locquémeau	10	Bretagne, France	-3.588,48.687,-3.54,48.732	11	6
 r411310	Trébeurden	10	Bretagne, France	-3.61,48.746,-3.521,48.798	13	7
 r41152	Trani	8	Puglia, Italia	16.327,41.161,16.468,41.306	15	9
@@ -1896,7 +1896,7 @@ r6017833	Travassô e Óis da Ribeira	6	Aveiro, Portugal	-8.53,40.568,-8.463,40.6
 r6017835	Trofa, Segadães e Lamas do Vouga	6	Aveiro, Portugal	-8.521,40.594,-8.446,40.649	9	7
 r6020703	Tropeço	10	Aveiro, Portugal	-8.349,40.915,-8.288,40.984	9	6
 r6037854	Tres Valles	4	Veracruz, México	-96.3,18.162,-96.016,18.423	11	0
-r6049959	Trujillo	8	Colón, Honduras	-86.213,15.617,-85.699,16.029	13	0
+r6049959	Trujillo	8	Colón, Honduras	-86.213,15.617,-85.699,16.029	13	8
 r6053156	Triumph	10	Pennsylvania, United States	-79.495,41.625,-79.402,41.737	8	4
 r6058139	Trewilga	11	New South Wales, Australia	148.211,-32.801,148.249,-32.772	8	0
 r6058677	Trawniki	10	Woj Małopolskie, Polska	20.393,50.114,20.42,50.143	7	0
@@ -2307,14 +2307,14 @@ r970139	Tragwein	10	Oberösterreich, Österreich	14.563,48.297,14.642,48.399	11	
 r9742498	Traian	4	Olt, România	24.409,43.976,24.504,44.034	0	0
 r9762338	Triensbach	10	Baden-Württemberg, Deutschland	9.958,49.145,10.022,49.186	7	0
 r9839119	Trebitz	10	Sachsen-Anhalt, Deutschland	12.698,51.728,12.805,51.778	9	6
-r19457969	Tracadie	9	New Brunswick / Nouveau-Brunswick, Canada	-65.353,47.347,-64.781,47.655	10	0
 r388266	Trnava	3	Slovensko	16.934,47.759,17.985,48.878	13	0
 r388267	Trenčín	3	Slovensko	17.353,48.486,18.827,49.32	13	0
-r11879267	Trenton	6	Wisconsin, United States	-88.162,43.367,-88.04,43.455	9	0
-r11984287	Troy	6	Wisconsin, United States	-89.995,43.188,-89.838,43.293	8	0
-r12046128	Trimbelle	10	Wisconsin, United States	-92.62,44.689,-92.497,44.776	8	6
-r9187183	Tripp	6	Wisconsin, United States	-91.428,46.589,-91.303,46.676	8	0
 r9193956	Trego	10	Wisconsin, United States	-91.912,45.871,-91.786,45.971	10	5
-r9194731	Trade Lake	10	Wisconsin, United States	-92.652,45.642,-92.528,45.729	8	5
-r9207365	True	6	Wisconsin, United States	-90.926,45.465,-90.842,45.553	8	0
+r19457969	Tracadie	9	New Brunswick / Nouveau-Brunswick, Canada	-65.353,47.347,-64.781,47.655	10	8
+r12033728	Troy	11	Wisconsin, United States	-88.544,42.756,-88.424,42.843	9	6
+r12074896	Trenton	10	Wisconsin, United States	-92.579,44.567,-92.497,44.689	9	6
 r19317233	Tracy	4	New Brunswick / Nouveau-Brunswick, Canada	-66.73,45.642,-66.641,45.708	9	0
+r12046128	Trimbelle	10	Wisconsin, United States	-92.62,44.689,-92.497,44.776	8	6
+r9194731	Trade Lake	10	Wisconsin, United States	-92.652,45.642,-92.528,45.729	8	5
+r9187183	Tripp	6	Wisconsin, United States	-91.428,46.589,-91.303,46.676	8	0
+r9207365	True	6	Wisconsin, United States	-90.926,45.465,-90.842,45.553	8	0

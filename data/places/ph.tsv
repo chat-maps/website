@@ -440,7 +440,7 @@ r16205487	Phường Tây Nha Trang	6	Tỉnh Khánh Hòa, Việt Nam	109.119,12.2
 r16442348	Phường 1 Bảo Lộc	6	Tỉnh Lâm Đồng, Việt Nam	107.803,11.531,107.894,11.606	10	0
 r16442349	Phường 2 Bảo Lộc	6	Tỉnh Lâm Đồng, Việt Nam	107.638,11.501,107.814,11.666	9	0
 r16442350	Phường 3 Bảo Lộc	6	Tỉnh Lâm Đồng, Việt Nam	107.696,11.438,107.807,11.58	10	0
-r16442351	Phường B'Lao	9	Tỉnh Lâm Đồng, Việt Nam	107.786,11.503,107.884,11.563	10	0
+r16442351	Phường B'Lao	9	Tỉnh Lâm Đồng, Việt Nam	107.786,11.503,107.884,11.563	10	9
 r16642247	Phelawagh Tehsil	6	بلوچستان, پاکستان	69.212,28.926,69.736,29.639	7	0
 r16700635	Phalodi	4	Rajasthan, India	71.807,26.537,73.139,27.62	11	0
 r16946179	Phipps	6	South Dakota, United States	-97.494,44.978,-97.371,45.065	5	0
@@ -472,7 +472,7 @@ r1818425	Phillips County	4	Arkansas, United States	-91.118,34.119,-90.541,34.646
 r18227899	Phường Buôn Hồ	6	Tỉnh Đắk Lắk, Việt Nam	108.212,12.844,108.287,12.948	0	0
 r18227902	Phường Cư Bao	6	Tỉnh Đắk Lắk, Việt Nam	108.188,12.754,108.316,12.866	0	0
 r182443	Philo	10	Ohio, United States	-81.916,39.856,-81.901,39.868	10	5
-r18271854	Phuket City Municipality	8	จังหวัดภูเก็ต, ประเทศไทย	98.372,7.861,98.412,7.908	16	0
+r18271854	Phuket City Municipality	8	จังหวัดภูเก็ต, ประเทศไทย	98.372,7.861,98.412,7.908	16	9
 r1828369	Phlin	10	Grand Est, France	6.262,48.905,6.289,48.93	10	3
 r182949	Phillipsburg	10	Ohio, United States	-84.408,39.899,-84.394,39.908	10	5
 r18305003	Phuong Lieu Ward	6	Thành phố Bắc Ninh, Việt Nam	106.096,21.134,106.154,21.182	10	9
@@ -504,9 +504,9 @@ r1902930	Phú Thọ Province	3	Việt Nam	104.814,20.305,105.857,21.72	15	12
 r1908799	Phang-nga Province	3	ประเทศไทย	97.631,7.888,98.708,9.478	14	0
 r1908800	Phatthalung Province	3	ประเทศไทย	99.733,7.09,100.429,7.906	14	0
 r1908801	Phayao Province	3	ประเทศไทย	99.683,18.806,100.629,19.736	14	0
-r1908802	Phetchabun Province	9	ประเทศไทย	100.633,15.318,101.797,17.178	14	0
+r1908802	Phetchabun Province	9	ประเทศไทย	100.633,15.318,101.797,17.178	14	8
 r1908803	Phetchaburi Province	3	ประเทศไทย	99.099,12.563,100.106,13.343	14	0
-r1908804	Phichit Province	9	ประเทศไทย	99.984,15.919,100.799,16.648	13	0
+r1908804	Phichit Province	9	ประเทศไทย	99.984,15.919,100.799,16.648	13	8
 r1908805	Phitsanulok Province	3	ประเทศไทย	99.853,16.319,101.11,17.743	14	0
 r1908806	Phra Nakhon Si Ayutthaya Province	3	ประเทศไทย	100.213,14.107,100.823,14.679	15	0
 r1908807	Phrae Province	3	ประเทศไทย	99.368,17.688,100.551,18.835	13	0
@@ -747,7 +747,7 @@ r21149336	Phan Thai Norasing Subdistrict	6	จังหวัดสมุทร�
 r21417208	Pho Hak Subdistrict Municipality	6	จังหวัดราชบุรี, ประเทศไทย	99.995,13.603,100.071,13.676	0	0
 r21590230	Phichai Subdistrict Administrative Organization	6	จังหวัดลำปาง, ประเทศไทย	99.512,18.263,99.63,18.378	0	0
 r21590231	Phichai Subdistrict	6	จังหวัดลำปาง, ประเทศไทย	99.511,18.263,99.63,18.378	0	0
-r2199033	Phnom Penh	8	ព្រះរាជាណាចក្រ​កម្ពុជា	104.72,11.42,105.037,11.735	17	0
+r2199033	Phnom Penh	8	ព្រះរាជាណាចក្រ​កម្ពុជា	104.72,11.42,105.037,11.735	17	12
 r239952	Philippi	9	West Virginia, United States	-80.074,39.106,-79.99,39.18	12	6
 r2425548	Pheasant Creek	6	Victoria, Australia	145.267,-37.501,145.315,-37.438	8	0
 r251543	Phillips	9	Wisconsin, United States	-90.434,45.678,-90.38,45.712	11	6

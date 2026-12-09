@@ -128,7 +128,7 @@ r16079638	Eddeh	10	محافظة كسروان جبيل, لبنان	35.649,34.133,
 r16128235	Edendale	6	North Dakota, United States	-97.602,47.324,-97.472,47.412	7	0
 r16218164	Eden	6	Pennsylvania, United States	-76.177,39.887,-76.093,39.952	9	0
 r16660236	Edisto Beach	10	South Carolina, United States	-80.346,32.478,-80.296,32.507	13	5
-r1685598	Ederswiler	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.313,47.415,7.358,47.432	12	0
+r1685598	Ederswiler	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.313,47.415,7.358,47.432	12	4
 r169267	Edgar	9	Nebraska, United States	-97.98,40.358,-97.962,40.38	10	5
 r169275	Eddyville	10	Nebraska, United States	-99.63,41.003,-99.621,41.017	9	3
 r169365	Edison	10	Nebraska, United States	-99.78,40.273,-99.771,40.283	9	4
@@ -140,7 +140,7 @@ r1739810	Edmunds County	4	South Dakota, United States	-99.709,45.244,-98.722,45.
 r1740280	Eddy County	4	North Dakota, United States	-99.297,47.587,-98.502,47.848	11	0
 r1761743	Edogawa	8	東京都, 日本	139.797,35.531,139.919,35.751	15	11
 r17730528	Edelfingen	10	Baden-Württemberg, Deutschland	9.723,49.5,9.785,49.526	9	6
-r1778677	Edremit	9	Van, Türkiye	42.883,38.294,43.528,38.593	12	0
+r1778677	Edremit	9	Van, Türkiye	42.883,38.294,43.528,38.593	12	10
 r17793029	Edna	6	North Dakota, United States	-98.341,47.067,-98.213,47.154	8	0
 r179910	Edenton	9	North Carolina, United States	-76.683,36.01,-76.554,36.092	13	7
 r179999	Eden	9	North Carolina, United States	-79.788,36.47,-79.68,36.534	13	8
@@ -148,7 +148,7 @@ r1801525	Edgar County	4	Illinois, United States	-87.968,39.477,-87.532,39.883	12
 r1801526	Edwards County	4	Illinois, United States	-88.15,38.255,-87.937,38.57	12	0
 r18085972	Eden	6	South Dakota, United States	-99.046,44.108,-98.926,44.197	0	0
 r181384	Edinburg	10	North Dakota, United States	-97.87,48.491,-97.857,48.5	10	4
-r1815033	Edremit	9	Balıkesir, Türkiye	26.649,39.536,27.113,39.787	14	0
+r1815033	Edremit	9	Balıkesir, Türkiye	26.649,39.536,27.113,39.787	14	10
 r181617	Edgeley	10	North Dakota, United States	-98.725,46.35,-98.704,46.37	10	5
 r181678	Edmore	10	North Dakota, United States	-98.46,48.406,-98.449,48.417	10	4
 r18259110	Eden	6	Iowa, United States	-93.232,41.863,-93.116,41.95	7	0
@@ -157,7 +157,7 @@ r1827026	Edwards County	4	Texas, United States	-100.701,29.621,-99.754,30.291	12
 r182825	Edon	10	Ohio, United States	-84.785,41.549,-84.754,41.564	10	5
 r182826	Edgerton	10	Ohio, United States	-84.768,41.436,-84.725,41.463	10	6
 r1832189	Eddy County	4	New Mexico, United States	-104.852,32,-103.723,32.965	12	9
-r1834221	Edirne Merkez	8	Edirne, Türkiye	26.329,41.435,26.83,41.873	17	0
+r1834221	Edirne Merkez	8	Edirne, Türkiye	26.329,41.435,26.83,41.873	17	10
 r184313	Edmond	8	Oklahoma, United States	-97.55,35.609,-97.265,35.726	14	9
 r1846517	Edmonson County	4	Kentucky, United States	-86.469,37.053,-86.049,37.341	12	0
 r1849293	Edlington with Wispington	6	England, United Kingdom	-0.215,53.211,-0.129,53.248	7	0
@@ -358,7 +358,7 @@ r6186450	Edwyn Ralph	11	England, United Kingdom	-2.549,52.205,-2.502,52.229	9	0
 r6243756	Ediacara	6	South Australia, Australia	138.111,-30.871,138.178,-30.765	0	0
 r6333775	Edillilie	10	South Australia, Australia	135.55,-34.477,135.777,-34.343	8	3
 r64465	Edt bei Lambach	10	Oberösterreich, Österreich	13.832,48.083,13.958,48.123	10	0
-r6546946	Edson	9	Alberta, Canada	-116.507,53.561,-116.372,53.599	12	0
+r6546946	Edson	9	Alberta, Canada	-116.507,53.561,-116.372,53.599	12	7
 r6571633	Edgecliff Village	10	Texas, United States	-97.353,32.649,-97.327,32.665	10	6
 r6587468	Edcouch	10	Texas, United States	-97.977,26.287,-97.945,26.301	10	7
 r6595892	Edmonson	10	Texas, United States	-101.909,34.275,-101.883,34.287	9	4
@@ -410,8 +410,8 @@ r957128	Edingley CP	10	England, United Kingdom	-1.051,53.068,-0.975,53.111	8	0
 r957405	Edwinstowe CP	10	England, United Kingdom	-1.117,53.167,-1.024,53.215	12	0
 r962451	Ederheim	10	Bayern, Deutschland	10.42,48.773,10.511,48.819	10	6
 r963130	Edgewater Park	10	New Jersey, United States	-74.933,40.033,-74.889,40.074	11	7
-r9570008	Edmundston	9	New Brunswick / Nouveau-Brunswick, Canada	-68.504,47.305,-68.123,47.505	14	0
-r9175373	Edgewater	10	Wisconsin, United States	-91.541,45.638,-91.418,45.768	8	5
+r9570008	Edmundston	9	New Brunswick / Nouveau-Brunswick, Canada	-68.504,47.305,-68.123,47.505	14	8
+r10621309	Edgerton	4	Alberta, Canada	-110.47,52.751,-110.439,52.767	10	0
 r9209763	Edson	10	Wisconsin, United States	-91.106,44.857,-90.922,44.944	9	6
 r10348978	Edberg	4	Alberta, Canada	-112.791,52.782,-112.782,52.792	9	0
-r10621309	Edgerton	4	Alberta, Canada	-110.47,52.751,-110.439,52.767	10	0
+r9175373	Edgewater	10	Wisconsin, United States	-91.541,45.638,-91.418,45.768	8	5

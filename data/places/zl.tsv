@@ -27,7 +27,7 @@ r17368829	Zlatevtsi	10	Габрово, България	25.224,42.91,25.269,42.9
 r17715162	Zlataritsa	9	Велико Търново, България	25.822,42.98,25.924,43.083	11	0
 r17800812	Zlokuchene	10	Софийска, България	23.54,42.38,23.617,42.422	9	0
 r17802184	Zlatitsa	9	Софийска, България	24.091,42.615,24.208,42.776	12	0
-r1791247	Zliechov	10	Trenčiansky kraj, Slovensko	18.36,48.896,18.508,48.984	10	0
+r1791247	Zliechov	10	Trenčiansky kraj, Slovensko	18.36,48.896,18.508,48.984	10	5
 r18661514	Zlēkas	10	Ventspils novads, Latvija	21.81,57.114,21.858,57.128	9	0
 r18908256	Zlobin	10	Primorsko-goranska županija, Hrvatska	14.647,45.284,14.687,45.314	10	4
 r18992043	Zlogonje	10	Varaždinska županija, Hrvatska	16.015,46.291,16.047,46.326	0	5
@@ -40,18 +40,18 @@ r20776023	Zlámanka	10	Zlínský kraj, Česko	17.365,49.229,17.391,49.251	0	4
 r20950723	Zliv	11	Plzeňský kraj, Česko	12.782,49.816,12.818,49.848	6	3
 r21035135	Zlíč	10	Královéhradecký kraj, Česko	16.055,50.406,16.077,50.43	7	4
 r2114084	Zlatibor Administrative District	4	Централна Србија, Србија	19.221,43.007,20.299,44.169	13	10
-r2189548	Zlatníky	10	Trenčiansky kraj, Slovensko	17.997,48.691,18.144,48.766	10	0
-r2205363	Žlkovce	10	Trnavský kraj, Slovensko	17.685,48.444,17.743,48.481	9	0
-r2206729	Zlaté Klasy	10	Trnavský kraj, Slovensko	17.4,48.105,17.478,48.155	11	0
-r2209892	Zlaté Moravce	9	Nitriansky kraj, Slovensko	18.353,48.347,18.469,48.412	13	0
-r2209894	Zlatno	10	Nitriansky kraj, Slovensko	18.281,48.43,18.332,48.497	10	0
-r2218903	Zlatná na Ostrove	10	Nitriansky kraj, Slovensko	17.905,47.743,18.02,47.813	10	0
-r2273705	Zlatno	10	Banskobystrický kraj, Slovensko	19.811,48.511,19.823,48.524	10	0
-r2277813	Zlaté	10	Prešovský kraj, Slovensko	21.178,49.323,21.241,49.366	10	0
+r2189548	Zlatníky	10	Trenčiansky kraj, Slovensko	17.997,48.691,18.144,48.766	10	5
+r2205363	Žlkovce	10	Trnavský kraj, Slovensko	17.685,48.444,17.743,48.481	9	5
+r2206729	Zlaté Klasy	10	Trnavský kraj, Slovensko	17.4,48.105,17.478,48.155	11	7
+r2209892	Zlaté Moravce	9	Nitriansky kraj, Slovensko	18.353,48.347,18.469,48.412	13	8
+r2209894	Zlatno	10	Nitriansky kraj, Slovensko	18.281,48.43,18.332,48.497	10	4
+r2218903	Zlatná na Ostrove	10	Nitriansky kraj, Slovensko	17.905,47.743,18.02,47.813	10	6
+r2273705	Zlatno	10	Banskobystrický kraj, Slovensko	19.811,48.511,19.823,48.524	10	5
+r2277813	Zlaté	10	Prešovský kraj, Slovensko	21.178,49.323,21.241,49.366	10	5
 r2295550	Zlatoust	8	Челябинская область, Россия	59.549,55.066,59.791,55.232	15	10
-r2320217	Zlatá Baňa	10	Prešovský kraj, Slovensko	21.373,48.911,21.481,48.99	10	0
-r2322375	Zlatník	10	Prešovský kraj, Slovensko	21.503,48.947,21.558,48.977	9	0
-r2384759	Zlatá Idka	10	Košický kraj, Slovensko	20.946,48.727,21.048,48.779	10	0
+r2320217	Zlatá Baňa	10	Prešovský kraj, Slovensko	21.373,48.911,21.481,48.99	10	5
+r2322375	Zlatník	10	Prešovský kraj, Slovensko	21.503,48.947,21.558,48.977	9	3
+r2384759	Zlatá Idka	10	Košický kraj, Slovensko	20.946,48.727,21.048,48.779	10	5
 r2677302	Zlatoustivka	10	Донецька область, Україна	37.307,47.48,37.346,47.499	9	6
 r2933089	Zlynka	10	Кіровоградська область, Україна	31.505,48.463,31.565,48.517	11	7
 r398410	Zlatoust	4	Челябинская область, Россия	59.081,54.613,60.051,55.454	10	10

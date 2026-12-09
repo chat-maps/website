@@ -75,7 +75,7 @@ r10742619	Schönwalde-Siedlung	6	Brandenburg, Deutschland	13.076,52.587,13.166,5
 r107594	Sceaux-sur-Huisne	10	Pays de la Loire, France	0.543,48.078,0.616,48.119	10	5
 r1075997	Schüller	10	Rheinland-Pfalz, Deutschland	6.541,50.322,6.587,50.344	10	5
 r1075998	Scheid	10	Rheinland-Pfalz, Deutschland	6.385,50.351,6.432,50.386	10	4
-r1077553	Schönbrunn i.Steigerwald	10	Bayern, Deutschland	10.619,49.84,10.735,49.891	11	0
+r1077553	Schönbrunn i.Steigerwald	10	Bayern, Deutschland	10.619,49.84,10.735,49.891	11	6
 r1077560	Schlüsselfeld	9	Bayern, Deutschland	10.525,49.721,10.721,49.8	12	7
 r1077566	Scheßlitz	9	Bayern, Deutschland	10.958,49.926,11.126,50.038	12	7
 r10847816	Schmalegg	10	Baden-Württemberg, Deutschland	9.506,47.766,9.579,47.816	9	0
@@ -130,8 +130,8 @@ r1149334	Schaalby	10	Schleswig-Holstein, Deutschland	9.587,54.511,9.687,54.567	1
 r1152670	Schleid	10	Rheinland-Pfalz, Deutschland	6.466,50.046,6.503,50.093	10	5
 r1152693	Scharfbillig	10	Rheinland-Pfalz, Deutschland	6.534,49.914,6.569,49.942	9	3
 r1153312	Scheibenhard	10	Grand Est, France	8.126,48.957,8.164,48.982	11	5
-r1155946	Schellenberg	10	Liechtenstein	9.528,47.224,9.567,47.252	13	0
-r1155952	Schaan	9	Liechtenstein	9.486,47.061,9.625,47.194	15	0
+r1155946	Schellenberg	10	Liechtenstein	9.528,47.224,9.567,47.252	13	6
+r1155952	Schaan	9	Liechtenstein	9.486,47.061,9.625,47.194	15	7
 r1156150	Schafflund	10	Schleswig-Holstein, Deutschland	9.062,54.648,9.305,54.874	9	6
 r1156162	Schuby	10	Schleswig-Holstein, Deutschland	9.406,54.493,9.526,54.541	11	6
 r11584612	Schaumburg	9	Illinois, United States	-88.145,41.988,-88.03,42.067	10	9
@@ -167,7 +167,7 @@ r11824597	Sceptre	10	Saskatchewan, Canada	-109.28,50.859,-109.26,50.871	9	3
 r1182651	Schellerten	9	Niedersachsen, Deutschland	10.013,52.11,10.161,52.236	12	7
 r1183255	Schweringen	10	Niedersachsen, Deutschland	9.114,52.73,9.227,52.771	10	5
 r1184564	Schmelz	9	Saarland, Deutschland	6.785,49.392,6.937,49.502	12	8
-r1184565	Schwalbach	10	Saarland, Deutschland	6.783,49.282,6.883,49.334	12	0
+r1184565	Schwalbach	10	Saarland, Deutschland	6.783,49.282,6.883,49.334	12	8
 r11858546	Scotchtown	10	Nova Scotia, Canada	-60.109,46.229,-60.095,46.243	0	0
 r1186693	Schmalenberg	10	Rheinland-Pfalz, Deutschland	7.697,49.313,7.769,49.345	11	5
 r1186700	Schallodenbach	10	Rheinland-Pfalz, Deutschland	7.684,49.532,7.738,49.563	10	5
@@ -515,55 +515,55 @@ r167439	Schlesen	10	Schleswig-Holstein, Deutschland	10.303,54.293,10.354,54.341	
 r16770757	Scammon Bay	11	Alaska, United States	-165.596,61.836,-165.57,61.849	11	5
 r16799277	Schellbach	10	Hessen, Deutschland	9.441,50.977,9.467,51.007	7	0
 r1682202	Schlatt (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.795,47.454,8.861,47.489	11	0
-r1682203	Schleinikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.376,47.482,8.406,47.526	10	0
-r1682204	Schlieren	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.426,47.38,8.474,47.409	13	0
-r1682205	Schwerzenbach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.642,47.372,8.67,47.394	11	0
-r1682206	Schöfflisdorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.408,47.486,8.433,47.524	11	0
+r1682203	Schleinikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.376,47.482,8.406,47.526	10	5
+r1682204	Schlieren	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.426,47.38,8.474,47.409	13	8
+r1682205	Schwerzenbach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.642,47.372,8.67,47.394	11	7
+r1682206	Schöfflisdorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.408,47.486,8.433,47.524	11	6
 r1682648	Schangnau	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.818,46.786,7.954,46.847	12	0
-r1682649	Schattenhalb	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.116,46.651,8.215,46.723	11	0
-r1682650	Schelten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.528,47.321,7.572,47.345	11	0
-r1682652	Scheuren	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.312,47.123,7.343,47.139	10	0
-r1682654	Schwadernau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.297,47.113,7.345,47.136	10	0
-r1682655	Schwanden bei Brienz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.04,46.75,8.069,46.789	10	0
-r1682656	Schwarzenburg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.302,46.784,7.404,46.865	11	0
-r1682657	Schwarzhäusern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.746,47.246,7.786,47.268	10	0
-r1682659	Schüpfen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.326,47.016,7.433,47.055	11	0
+r1682649	Schattenhalb	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.116,46.651,8.215,46.723	11	5
+r1682650	Schelten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.528,47.321,7.572,47.345	11	3
+r1682652	Scheuren	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.312,47.123,7.343,47.139	10	5
+r1682654	Schwadernau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.297,47.113,7.345,47.136	10	5
+r1682655	Schwanden bei Brienz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.04,46.75,8.069,46.789	10	5
+r1682656	Schwarzenburg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.302,46.784,7.404,46.865	11	7
+r1682657	Schwarzhäusern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.746,47.246,7.786,47.268	10	5
+r1682659	Schüpfen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.326,47.016,7.433,47.055	11	7
 r16827677	Schönau	10	Hessen, Deutschland	9.056,50.959,9.097,50.986	7	0
 r16827690	Schönstein	10	Hessen, Deutschland	9.009,50.967,9.077,50.999	7	0
 r1682916	Schenkon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.108,47.159,8.16,47.197	11	6
-r1682917	Schlierbach	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.096,47.205,8.141,47.245	10	0
-r1682918	Schongau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.241,47.248,8.3,47.287	11	0
-r1682919	Schwarzenberg	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.127,46.963,8.238,47.029	11	0
-r1682920	Schötz	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.931,47.148,8.024,47.184	11	0
-r1682921	Schüpfheim	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.947,46.91,8.071,46.98	11	0
-r1683102	Schattdorf	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.631,46.829,8.715,46.873	11	0
-r1683103	Schwyz	9	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.603,46.985,8.779,47.066	14	0
-r1683104	Schübelbach	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.891,47.111,8.974,47.189	12	0
-r1683397	Schmitten (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.219,46.827,7.283,46.87	11	0
-r1683573	Schnottwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.37,47.092,7.412,47.126	10	0
-r1683574	Schönenwerd	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.994,47.361,8.025,47.386	12	0
-r1683703	Schaffhausen	9	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.541,47.685,8.706,47.753	16	0
-r1683704	Schleitheim	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.45,47.726,8.549,47.776	11	0
-r1683705	Schönenbuch	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.498,47.528,7.516,47.543	11	0
+r1682917	Schlierbach	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.096,47.205,8.141,47.245	10	5
+r1682918	Schongau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.241,47.248,8.3,47.287	11	6
+r1682919	Schwarzenberg	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.127,46.963,8.238,47.029	11	6
+r1682920	Schötz	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.931,47.148,8.024,47.184	11	6
+r1682921	Schüpfheim	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.947,46.91,8.071,46.98	11	7
+r1683102	Schattdorf	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.631,46.829,8.715,46.873	11	7
+r1683103	Schwyz	9	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.603,46.985,8.779,47.066	14	8
+r1683104	Schübelbach	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.891,47.111,8.974,47.189	12	7
+r1683397	Schmitten (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.219,46.827,7.283,46.87	11	7
+r1683573	Schnottwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.37,47.092,7.412,47.126	10	6
+r1683574	Schönenwerd	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.994,47.361,8.025,47.386	12	7
+r1683703	Schaffhausen	9	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.541,47.685,8.706,47.753	16	9
+r1683704	Schleitheim	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.45,47.726,8.549,47.776	11	6
+r1683705	Schönenbuch	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.498,47.528,7.516,47.543	11	6
 r1683932	Schlatt-Haslen	5	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.343,47.342,9.435,47.387	11	0
-r1683933	Schmerikon	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.917,47.216,8.968,47.235	11	0
+r1683933	Schmerikon	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.917,47.216,8.968,47.235	11	7
 r1683934	Schwellbrunn	5	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.191,47.328,9.27,47.374	11	0
-r1683936	Schänis	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.008,47.13,9.123,47.211	11	0
-r1683937	Schönengrund	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.21,47.308,9.255,47.333	11	0
-r1684145	S-chanf	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.864,46.544,10.102,46.696	12	0
-r1684156	Scharans	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.451,46.693,9.513,46.739	11	0
-r1684157	Schiers	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.661,46.947,9.831,47.039	12	0
-r1684159	Schluein	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.205,46.777,9.244,46.809	10	0
-r1684160	Schmitten (GR)	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.653,46.679,9.703,46.73	11	0
-r1684414	Schafisheim	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.121,47.356,8.156,47.396	11	0
-r1684418	Schlossrued	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.061,47.27,8.115,47.305	10	0
-r1684419	Schmiedrued	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.087,47.241,8.131,47.282	10	0
-r1684420	Schneisingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.34,47.51,8.388,47.546	10	0
-r1684421	Schupfart	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.942,47.491,7.984,47.529	10	0
-r1684422	Schwaderloch	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.126,47.576,8.159,47.596	10	0
-r1684423	Schöftland	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.031,47.293,8.085,47.319	11	0
+r1683936	Schänis	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.008,47.13,9.123,47.211	11	7
+r1683937	Schönengrund	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.21,47.308,9.255,47.333	11	5
+r1684145	S-chanf	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.864,46.544,10.102,46.696	12	5
+r1684156	Scharans	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.451,46.693,9.513,46.739	11	5
+r1684157	Schiers	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.661,46.947,9.831,47.039	12	6
+r1684159	Schluein	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.205,46.777,9.244,46.809	10	5
+r1684160	Schmitten (GR)	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.653,46.679,9.703,46.73	11	4
+r1684414	Schafisheim	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.121,47.356,8.156,47.396	11	6
+r1684418	Schlossrued	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.061,47.27,8.115,47.305	10	5
+r1684419	Schmiedrued	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.087,47.241,8.131,47.282	10	6
+r1684420	Schneisingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.34,47.51,8.388,47.546	10	6
+r1684421	Schupfart	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.942,47.491,7.984,47.529	10	5
+r1684422	Schwaderloch	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.126,47.576,8.159,47.596	10	5
+r1684423	Schöftland	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.031,47.293,8.085,47.319	11	7
 r1684555	Schlatt (TG)	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.668,47.641,8.732,47.695	11	0
-r1684556	Schönholzerswilen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.095,47.494,9.165,47.534	10	0
+r1684556	Schönholzerswilen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.095,47.494,9.165,47.534	10	5
 r16861855	Schwarzenberg	10	Hessen, Deutschland	9.548,51.131,9.614,51.172	8	0
 r16865000	Schönewalde	10	Brandenburg, Deutschland	13.566,51.667,13.62,51.696	7	7
 r16869289	Schacksdorf	10	Brandenburg, Deutschland	13.728,51.581,13.771,51.628	8	0
@@ -953,7 +953,7 @@ r3379736	Scipio	6	New York, United States	-76.631,42.753,-76.469,42.841	10	6
 r3390751	Schendelbeke	10	Vlaanderen, België / Belgique / Belgien	3.865,50.784,3.914,50.811	9	0
 r3401818	Schorisse	10	Vlaanderen, België / Belgique / Belgien	3.652,50.77,3.712,50.815	10	0
 r3406875	Schmiedeberg (Erzgebirge)	6	Sachsen, Deutschland	13.635,50.804,13.723,50.849	11	0
-r3411171	Schinznach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.1,47.426,8.165,47.469	10	0
+r3411171	Schinznach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.1,47.426,8.165,47.469	10	6
 r3422798	Schrezheim	10	Baden-Württemberg, Deutschland	10.052,48.939,10.13,48.997	9	0
 r3498309	Scheidingen	6	Nordrhein-Westfalen, Deutschland	7.91,51.581,7.943,51.62	8	0
 r3498310	Schwefe	10	Nordrhein-Westfalen, Deutschland	8.014,51.566,8.049,51.596	8	0
@@ -1068,7 +1068,7 @@ r406436	Schönbach	10	Niederösterreich, Österreich	14.995,48.42,15.124,48.486	
 r40657	Scala	10	Campania, Italia	14.555,40.636,14.612,40.688	13	6
 r4068406	Schönborn	10	Hessen, Deutschland	9.274,50.922,9.305,50.936	7	0
 r40731	Scafati	9	Campania, Italia	14.505,40.734,14.577,40.793	15	9
-r407434	Schifflange	9	Canton Esch-sur-Alzette, Lëtzebuerg	5.993,49.483,6.041,49.524	12	0
+r407434	Schifflange	9	Canton Esch-sur-Alzette, Lëtzebuerg	5.993,49.483,6.041,49.524	12	8
 r407741	Schengen	4	Canton Remich, Lëtzebuerg	6.284,49.459,6.369,49.539	15	0
 r4080253	Ścinawa Mała	10	Woj Opolskie, Polska	17.531,50.394,17.587,50.452	10	5
 r4080254	Ścinawa Nyska	10	Woj Opolskie, Polska	17.499,50.409,17.545,50.438	9	5
@@ -1152,7 +1152,7 @@ r443863	Schöneck/Vogtl.	6	Sachsen, Deutschland	12.246,50.345,12.411,50.431	12	0
 r4445153	Schwabhausen	10	Baden-Württemberg, Deutschland	9.59,49.431,9.629,49.462	8	0
 r4445155	Schweigern	10	Baden-Württemberg, Deutschland	9.637,49.472,9.699,49.509	9	0
 r4445483	Schweindorf	10	Baden-Württemberg, Deutschland	10.368,48.77,10.448,48.812	8	0
-r4447223	Scuol	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.102,46.65,10.444,46.93	14	0
+r4447223	Scuol	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.102,46.65,10.444,46.93	14	7
 r444738	Schkeuditz	9	Sachsen, Deutschland	12.172,51.333,12.355,51.462	13	8
 r44476	Scandolara Ripa d'Oglio	10	Lombardia, Italia	10.13,45.211,10.167,45.243	10	5
 r445991	Schönwölkau	6	Sachsen, Deutschland	12.387,51.471,12.528,51.57	10	6
@@ -1262,7 +1262,7 @@ r5614953	Schura	10	Baden-Württemberg, Deutschland	8.629,48.041,8.669,48.063	0	0
 r56389	Schwabing-West	6	Bayern, Deutschland	11.55,48.155,11.585,48.178	12	0
 r56390	Schwabing-Freimann	6	Bayern, Deutschland	11.579,48.149,11.651,48.229	12	0
 r5654068	Ściborzyce	10	Woj Małopolskie, Polska	19.873,50.266,19.921,50.31	9	0
-r5665630	Schenkendorf-Krummensee	10	Brandenburg, Deutschland	13.566,52.248,13.617,52.29	9	0
+r5665630	Schenkendorf-Krummensee	10	Brandenburg, Deutschland	13.566,52.248,13.617,52.29	9	6
 r569759	Schrevenborn	6	Schleswig-Holstein, Deutschland	10.174,54.297,10.269,54.393	9	0
 r5733437	Scotia	11	New South Wales, Australia	141.001,-33.571,142.226,-32.849	7	0
 r5742405	Scherzheim	10	Baden-Württemberg, Deutschland	7.959,48.693,8.032,48.731	9	0
@@ -1284,10 +1284,10 @@ r6063781	Scotts Head	10	New South Wales, Australia	152.979,-30.754,153.012,-30.6
 r6076714	Scarborough	6	New South Wales, Australia	150.946,-34.273,150.968,-34.262	0	0
 r6093032	Scott	6	Pennsylvania, United States	-75.483,41.898,-75.336,42	8	0
 r6150272	Sceale Bay	11	South Australia, Australia	134.138,-33.2,134.36,-32.964	9	3
-r62534	Schweinfurt	9	Bayern, Deutschland	10.165,50.009,10.276,50.095	16	0
+r62534	Schweinfurt	9	Bayern, Deutschland	10.165,50.009,10.276,50.095	16	9
 r6260030	Ścięgna	10	Woj Świętokrzyskie, Polska	20.684,50.961,20.699,50.967	7	0
 r6267441	Scharenstetten	10	Baden-Württemberg, Deutschland	9.799,48.497,9.882,48.527	9	0
-r62685	Schwerin	8	Mecklenburg-Vorpommern, Deutschland	11.296,53.544,11.506,53.687	17	0
+r62685	Schwerin	8	Mecklenburg-Vorpommern, Deutschland	11.296,53.544,11.506,53.687	17	9
 r62690	Schwarzwald-Baar-Kreis	4	Baden-Württemberg, Deutschland	8.109,47.771,8.663,48.187	13	0
 r6271453	Ściegnia	10	Woj Świętokrzyskie, Polska	20.891,50.967,20.915,50.989	7	0
 r62720	Schwabach	4	Bayern, Deutschland	10.97,49.293,11.087,49.376	14	0
@@ -1513,7 +1513,7 @@ r961935	Schorndorf	10	Bayern, Deutschland	12.549,49.124,12.649,49.207	11	6
 r962086	Schwarzhofen	10	Bayern, Deutschland	12.28,49.347,12.386,49.418	11	6
 r962181	Schwandorf	9	Bayern, Deutschland	11.99,49.248,12.211,49.383	14	8
 r962184	Schwarzenfeld	10	Bayern, Deutschland	12.074,49.334,12.245,49.411	12	0
-r962187	Schwarzach b.Nabburg	10	Bayern, Deutschland	12.149,49.363,12.271,49.424	10	0
+r962187	Schwarzach b.Nabburg	10	Bayern, Deutschland	12.149,49.363,12.271,49.424	10	6
 r962201	Schmidgaden	10	Bayern, Deutschland	12.03,49.404,12.111,49.495	11	6
 r964294	Schalkholz	10	Schleswig-Holstein, Deutschland	9.209,54.225,9.28,54.278	10	5
 r966158	Schwaig bei Nürnberg	6	Bayern, Deutschland	11.18,49.465,11.228,49.489	12	0
@@ -1534,8 +1534,8 @@ r9847336	Schleesen	10	Sachsen-Anhalt, Deutschland	12.425,51.766,12.549,51.81	9	5
 r9887146	Schweben	10	Hessen, Deutschland	9.587,50.39,9.625,50.433	8	5
 r9909076	Schmerfeld	10	Thüringen, Deutschland	10.922,50.743,10.954,50.767	8	0
 r9941818	Schleiden	10	Nordrhein-Westfalen, Deutschland	6.219,50.862,6.263,50.898	8	0
-r11832641	Scott	6	Wisconsin, United States	-88.161,43.542,-88.04,43.631	8	0
+r174500	Scarsdale	9	New York, United States	-73.811,40.956,-73.745,41.022	15	8
+r12037340	Scott	6	Wisconsin, United States	-90.785,43.205,-90.666,43.292	9	0
 r12093493	Schleswig	6	Wisconsin, United States	-88.042,43.892,-87.922,43.979	8	0
 r8079779	Schley	6	Wisconsin, United States	-89.59,45.206,-89.425,45.294	8	0
 r8368799	Schoepke	6	Wisconsin, United States	-89.258,45.464,-89.047,45.554	8	0
-r174500	Scarsdale	9	New York, United States	-73.811,40.956,-73.745,41.022	15	8

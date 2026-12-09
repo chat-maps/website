@@ -111,7 +111,7 @@ r10342817	Interior	6	Michigan, United States	-89.116,46.332,-88.991,46.593	9	0
 r10356617	Inuman	5	Riau, Indonesia	101.763,-0.593,101.837,-0.407	8	0
 r103707	Intramuros	6	Metro Manila, Philippines	120.967,14.583,120.981,14.596	15	7
 r10384748	Inwood	6	Michigan, United States	-86.615,45.896,-86.364,46.246	9	0
-r10514879	Întorsura Buzăului	9	Covasna, România	25.951,45.637,26.067,45.748	12	0
+r10514879	Întorsura Buzăului	9	Covasna, România	25.951,45.637,26.067,45.748	12	7
 r10534558	Însurăței	4	Brăila, România	27.506,44.846,27.713,45.055	0	0
 r10534617	Indrawati	6	बागमती प्रदेश, नेपाल	85.573,27.704,85.691,27.867	0	0
 r10541347	Indrasarowar Rural Municipality	6	बागमती प्रदेश, नेपाल	85.131,27.537,85.263,27.667	0	0
@@ -133,7 +133,7 @@ r11042431	Innenstadt 3	6	Hessen, Deutschland	8.671,50.116,8.706,50.143	9	0
 r11042432	Innenstadt 2	6	Hessen, Deutschland	8.601,50.105,8.679,50.139	9	0
 r11042433	Innenstadt 1	6	Hessen, Deutschland	8.613,50.089,8.696,50.12	10	0
 r11050814	Independencia	6	Falcón, Venezuela	-69.842,10.704,-69.703,10.815	4	0
-r11072756	Ingeniero Huergo	10	Río Negro, Argentina	-67.288,-39.457,-67.184,-38.203	10	0
+r11072756	Ingeniero Huergo	10	Río Negro, Argentina	-67.288,-39.457,-67.184,-38.203	10	7
 r11081232	Independencia	6	Mérida, Venezuela	-71.293,9.073,-71.098,9.316	0	0
 r111159	Inzinzac-Lochrist	10	Bretagne, France	-3.318,47.82,-3.196,47.9	12	7
 r1112556	Ingersoll	6	Michigan, United States	-84.291,43.481,-84.168,43.57	9	0
@@ -212,7 +212,7 @@ r12264758	Indian Stream	6	Maine, United States	-69.88,45.449,-69.757,45.543	0	0
 r12310531	Insiza	4	Matabeleland South, Zimbabwe	28.958,-21.058,29.875,-19.483	9	0
 r12380012	Inaruwa	6	कोशी प्रदेश, नेपाल	87.109,26.538,87.235,26.662	11	0
 r1238838	Inaumont	10	Grand Est, France	4.304,49.548,4.34,49.576	10	4
-r1238922	İnönü	9	Eskişehir, Türkiye	29.988,39.659,30.28,39.863	12	0
+r1238922	İnönü	9	Eskişehir, Türkiye	29.988,39.659,30.28,39.863	12	7
 r1238967	İnhisar	9	Bilecik, Türkiye	30.29,39.974,30.537,40.152	11	0
 r12443693	Inshes and Milton of Leys	6	Alba / Scotland, United Kingdom	-4.209,57.428,-4.15,57.474	0	0
 r12443694	Inverness West	6	Alba / Scotland, United Kingdom	-4.457,57.355,-4.249,57.478	0	0
@@ -277,7 +277,7 @@ r126591	Indian Head Park	10	Illinois, United States	-87.907,41.757,-87.887,41.77
 r126592	Inverness	10	Illinois, United States	-88.141,42.082,-88.068,42.14	11	7
 r126859	Industry	10	Illinois, United States	-90.616,40.322,-90.6,40.337	10	5
 r1268694	Industrialny City District	6	Пермский край, Россия	56.045,57.868,56.23,57.995	10	10
-r1273938	İnegöl	9	Bursa, Türkiye	29.242,39.827,29.798,40.214	13	0
+r1273938	İnegöl	9	Bursa, Türkiye	29.242,39.827,29.798,40.214	13	10
 r127617	Ingalls	10	Indiana, United States	-85.821,39.944,-85.787,39.969	10	6
 r127638	Indian Village	10	Indiana, United States	-86.236,41.712,-86.229,41.716	10	4
 r1286636	Ingersleben	6	Sachsen-Anhalt, Deutschland	11.075,52.185,11.235,52.239	10	0
@@ -354,14 +354,14 @@ r1635715	Indjija	9	Војводина, Србија	19.941,45.001,20.3,45.205	11
 r1651377	Independencia Department	4	Chaco, Argentina	-61.008,-27.059,-60.509,-26.427	9	0
 r16714106	Inzhenerivka	10	Кіровоградська область, Україна	32.467,48.196,32.481,48.204	6	3
 r168060	Independencia	6	Región Metropolitana de Santiago, Chile	-70.682,-33.432,-70.65,-33.399	12	0
-r1682490	Inkwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.647,47.191,7.683,47.213	10	0
+r1682490	Inkwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.647,47.191,7.683,47.213	10	5
 r1682491	Innertkirchen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.125,46.585,8.396,46.788	12	5
-r1682492	Ins	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.041,46.976,7.142,47.029	12	0
-r1682493	Interlaken	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.827,46.665,7.889,46.704	16	0
-r1682882	Inwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.333,47.113,8.405,47.146	11	0
-r1683083	Ingenbohl	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.549,46.982,8.642,47.021	12	0
-r1683084	Innerthal	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.867,47.02,8.976,47.119	11	0
-r1685318	Inden	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.571,46.328,7.625,46.385	10	0
+r1682492	Ins	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.041,46.976,7.142,47.029	12	7
+r1682493	Interlaken	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.827,46.665,7.889,46.704	16	7
+r1682882	Inwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.333,47.113,8.405,47.146	11	6
+r1683083	Ingenbohl	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.549,46.982,8.642,47.021	12	7
+r1683084	Innerthal	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.867,47.02,8.976,47.119	11	4
+r1685318	Inden	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.571,46.328,7.625,46.385	10	3
 r16908098	Ingrandes-le-Fresne-sur-Loire	6	Pays de la Loire, France	-0.968,47.383,-0.896,47.481	11	6
 r169232	Inglewood	10	Nebraska, United States	-96.51,41.412,-96.495,41.419	9	5
 r169502	Inman	10	Nebraska, United States	-98.534,42.377,-98.525,42.387	9	4
@@ -380,13 +380,13 @@ r1773399	Ineuil	10	Centre-Val de Loire, France	2.224,46.74,2.323,46.802	10	4
 r1777912	Inzhavinsky District	4	Тамбовская область, Россия	42.112,52.069,42.942,52.558	10	0
 r1784676	Ingeniero Adolfo Sourdeaux	9	Buenos Aires, Argentina	-58.676,-34.512,-58.646,-34.489	10	8
 r17903522	Independencia	9	Aragua, Venezuela	-67.78,10.468,-67.763,10.492	0	0
-r1797157	İncesu	9	Kayseri, Türkiye	35.045,38.437,35.464,38.836	11	0
+r1797157	İncesu	9	Kayseri, Türkiye	35.045,38.437,35.464,38.836	11	8
 r1797295	Inzer	10	Башкортостан, Россия	57.525,54.199,57.594,54.236	11	7
 r179935	Indian Trail	9	North Carolina, United States	-80.727,35.018,-80.577,35.133	12	8
 r1802000	İnebolu	9	Kastamonu, Türkiye	33.495,41.8,33.932,41.996	13	8
 r18071381	Industriia	10	Луганська область, Україна	38.695,48.207,38.727,48.227	7	5
 r1807446	Indian Lake	10	Texas, United States	-97.509,26.084,-97.498,26.093	9	5
-r1814657	İncirliova	9	Aydın, Türkiye	27.647,37.766,27.856,37.982	11	0
+r1814657	İncirliova	9	Aydın, Türkiye	27.647,37.766,27.856,37.982	11	9
 r181702	Inkster	11	North Dakota, United States	-97.655,48.144,-97.633,48.159	10	3
 r1818413	Independence County	4	Arkansas, United States	-91.871,35.526,-91.198,35.943	12	9
 r18199089	Indralayang	10	Jawa Barat, Indonesia	107.459,-7.519,107.501,-7.452	6	0
@@ -491,12 +491,12 @@ r21694751	Indian Creek	6	Iowa, United States	-95.557,40.987,-95.385,41.073	8	0
 r21694790	Ingraham	6	Iowa, United States	-95.671,41.073,-95.556,41.159	7	0
 r21699081	Independence	6	Iowa, United States	-94.56,43.169,-94.443,43.255	7	0
 r2197246	Infias	10	Braga, Portugal	-8.327,41.388,-8.294,41.406	9	6
-r2217940	Iňa	10	Nitriansky kraj, Slovensko	18.404,48.165,18.441,48.196	9	0
+r2217940	Iňa	10	Nitriansky kraj, Slovensko	18.404,48.165,18.441,48.196	9	4
 r2297419	Incheon	8	대한민국	124.611,36.964,126.794,37.985	17	12
 r2351740	Incourt	10	Hauts-de-France, France	2.138,50.378,2.162,50.395	10	3
 r237661	Index	10	Washington, United States	-121.563,47.817,-121.546,47.826	12	4
-r2386597	Iňačovce	10	Košický kraj, Slovensko	21.988,48.668,22.089,48.711	9	0
-r2386785	Inovce	10	Košický kraj, Slovensko	22.322,48.804,22.386,48.841	10	0
+r2386597	Iňačovce	10	Košický kraj, Slovensko	21.988,48.668,22.089,48.711	9	5
+r2386785	Inovce	10	Košický kraj, Slovensko	22.322,48.804,22.386,48.841	10	4
 r239220	Innsworth	6	England, United Kingdom	-2.227,51.883,-2.192,51.897	10	0
 r2405070	Ingeniero Juan Allan	9	Buenos Aires, Argentina	-58.226,-34.904,-58.18,-34.816	10	8
 r2415688	Inglange	10	Grand Est, France	6.277,49.329,6.325,49.361	11	5
@@ -712,9 +712,9 @@ r4175377	In Guezzam District	4	إن قزام ⵉⵏ ⴳⴻⵣⵣⴰⵎ, ⵍⵣ�
 r4186380	Inishrush	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.553,54.866,-6.521,54.89	9	0
 r418872	Ingelbach	10	Rheinland-Pfalz, Deutschland	7.684,50.672,7.728,50.695	10	5
 r4220051	Inver	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.842,54.839,-5.816,54.851	0	0
-r4242816	Intiyaco	10	Santa Fe, Argentina	-60.689,-28.836,-59.939,-28.472	9	0
+r4242816	Intiyaco	10	Santa Fe, Argentina	-60.689,-28.836,-59.939,-28.472	9	6
 r4277180	Inzhenerne	10	Херсонська область, Україна	32.678,46.7,32.701,46.71	9	6
-r4279066	Ingeniero Chanourdie	10	Santa Fe, Argentina	-59.818,-28.829,-59.484,-28.572	8	0
+r4279066	Ingeniero Chanourdie	10	Santa Fe, Argentina	-59.818,-28.829,-59.484,-28.572	8	6
 r4285616	Inispollan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.078,55.119,-6.068,55.128	0	0
 r4294464	Inshamph	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.276,54.935,-6.262,54.944	0	0
 r43617	Incisa Scapaccino	10	Piemonte, Italia	8.346,44.785,8.428,44.85	11	6
@@ -760,7 +760,7 @@ r4792221	Inshaleen	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.6
 r4797117	Intake	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.508,54.744,-6.466,54.754	0	0
 r4800416	Intake	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.501,54.785,-6.46,54.82	0	0
 r4809669	Inisconagher	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.937,54.955,-6.907,54.97	0	0
-r4835169	Innsbruck	8	Tirol, Österreich	11.302,47.211,11.456,47.36	17	0
+r4835169	Innsbruck	8	Tirol, Österreich	11.302,47.211,11.456,47.36	17	10
 r4869716	Iniscarn	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.748,54.742,-6.695,54.762	0	0
 r5129549	Inriville	10	Córdoba, Argentina	-62.245,-32.951,-62.22,-32.937	10	7
 r5132249	Inčukalns	10	Siguldas novads, Latvija	24.658,57.086,24.71,57.113	10	0
@@ -806,7 +806,7 @@ r6195194	Inverell Shire Council	4	New South Wales, Australia	150.479,-30.241,151
 r6208942	Ingomar	6	South Australia, Australia	134.362,-29.806,135.207,-29.273	0	0
 r6215409	Inčukalna pagasts	6	Siguldas novads, Latvija	24.498,57.058,24.787,57.151	9	7
 r6227577	Inkster	6	South Australia, Australia	134.548,-32.996,134.82,-32.846	0	0
-r62381	Ingolstadt	8	Bayern, Deutschland	11.256,48.684,11.503,48.823	17	0
+r62381	Ingolstadt	8	Bayern, Deutschland	11.256,48.684,11.503,48.823	17	10
 r6312606	Industrialny	10	Краснодарский край, Россия	39.081,45.075,39.145,45.121	10	7
 r6363280	Inovo	10	Централна Србија, Србија	22.43,43.393,22.464,43.437	8	3
 r6409539	Infias	10	Guarda, Portugal	-7.565,40.614,-7.529,40.637	8	4
@@ -905,7 +905,7 @@ r9336626	Ingonish Beach	10	Nova Scotia, Canada	-60.471,46.632,-60.324,46.677	0	0
 r9336627	Ingonish	10	Nova Scotia, Canada	-60.449,46.675,-60.324,46.709	0	0
 r934758	Inning am Holz	10	Bayern, Deutschland	12.041,48.322,12.103,48.366	10	6
 r936739	Ingenried	10	Bayern, Deutschland	10.747,47.786,10.832,47.831	10	5
-r9390720	Inukjuak (Village)	9	Québec, Canada	-78.255,58.427,-78.047,58.513	13	0
+r9390720	Inukjuak (Village)	9	Québec, Canada	-78.255,58.427,-78.047,58.513	13	6
 r941683	Inzell	10	Bayern, Deutschland	12.711,47.733,12.849,47.81	14	7
 r9417927	Industriel	6	Kinshasa, République démocratique du Congo	15.325,-4.382,15.353,-4.325	0	0
 r942847	Inzing	10	Tirol, Österreich	11.121,47.217,11.225,47.282	11	6
@@ -923,5 +923,5 @@ r9695245	Întorsura	4	Dolj, România	23.521,44.074,23.601,44.147	9	0
 r970836	Inzersdorf im Kremstal	10	Oberösterreich, Österreich	14.045,47.887,14.111,47.954	10	6
 r9860444	Industriegebiet	6	Bayern, Deutschland	11.588,49.954,11.628,49.972	0	0
 r112088	Industry	6	California, United States	-118.058,33.99,-117.82,34.064	14	4
-r3365369	Indigo	4	Victoria, Australia	146.175,-36.459,147.197,-35.958	10	0
 r10641714	Innisfree	4	Alberta, Canada	-111.534,53.369,-111.517,53.385	10	0
+r3365369	Indigo	4	Victoria, Australia	146.175,-36.459,147.197,-35.958	10	0

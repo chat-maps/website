@@ -720,7 +720,7 @@ r10713075	Belimbing	5	Sumatera Selatan, Indonesia	103.933,-3.48,104.042,-3.396	7
 r10713077	Benakat	5	Sumatera Selatan, Indonesia	103.591,-3.513,103.893,-3.316	7	0
 r10715594	Berești	4	Galați, România	27.808,46.048,27.917,46.136	11	0
 r10718404	Beba Veche	4	Timiș, România	20.262,46.059,20.427,46.17	0	0
-r10718901	Beiuș	8	Bihor, România	22.308,46.646,22.393,46.712	13	0
+r10718901	Beiuș	8	Bihor, România	22.308,46.646,22.393,46.712	13	8
 r10719502	Bei'an	9	黑龙江省, 中国	126.137,46.385,126.357,46.512	7	8
 r107335	Berkenwoude	10	Zuid-Holland, Nederland	4.675,51.929,4.721,51.984	10	6
 r107336	Bergambacht	10	Zuid-Holland, Nederland	4.717,51.905,4.832,51.973	12	7
@@ -1107,7 +1107,7 @@ r12041005	Bellefontaine	10	Wallonie, België / Belgique / Belgien	5.423,49.619,5
 r12041500	Bethel	10	Prince Edward Island, Canada	-63.003,46.233,-62.947,46.254	0	0
 r1204549	Bever	6	Vlaanderen, België / Belgique / Belgien	3.889,50.689,3.974,50.733	12	0
 r1204718	Beltheim	10	Rheinland-Pfalz, Deutschland	7.422,50.089,7.526,50.138	11	6
-r1204724	Bell (Hunsrück)	10	Rheinland-Pfalz, Deutschland	7.35,50.018,7.443,50.072	11	0
+r1204724	Bell (Hunsrück)	10	Rheinland-Pfalz, Deutschland	7.35,50.018,7.443,50.072	11	6
 r120552	Beaumont	10	Nouvelle-Aquitaine, France	1.765,45.397,1.816,45.448	10	4
 r120554	Beynat	10	Nouvelle-Aquitaine, France	1.669,45.105,1.779,45.163	11	6
 r120555	Beyssac	10	Nouvelle-Aquitaine, France	1.391,45.332,1.454,45.406	11	5
@@ -1209,7 +1209,7 @@ r123721	Bergonne	10	Auvergne-Rhône-Alpes, France	3.201,45.494,3.233,45.527	10	5
 r123733	Besse-et-Saint-Anastaise	6	Auvergne-Rhône-Alpes, France	2.823,45.455,2.998,45.542	13	6
 r12374411	Berangas Timur	10	Kalimantan Selatan, Indonesia	114.572,-3.28,114.601,-3.264	7	0
 r123848	Beaulieu	10	Centre-Val de Loire, France	1.273,46.371,1.323,46.405	10	3
-r1238933	Beylikova	9	Eskişehir, Türkiye	31.112,39.526,31.415,39.961	11	0
+r1238933	Beylikova	9	Eskişehir, Türkiye	31.112,39.526,31.415,39.961	11	7
 r12390598	Beiniūnai	10	Kauno apskritis, Lietuva	23.602,54.972,23.63,54.991	5	2
 r12390599	Beržynė	10	Šiaulių apskritis, Lietuva	23.219,55.879,23.239,55.89	6	2
 r12394204	Bethanchok	6	बागमती प्रदेश, नेपाल	85.407,27.444,85.587,27.567	0	0
@@ -1218,7 +1218,7 @@ r123996	Beaumont	10	Auvergne-Rhône-Alpes, France	4.141,44.514,4.201,44.573	11	4
 r1240406	Bernau im Schwarzwald	6	Baden-Württemberg, Deutschland	7.998,47.758,8.097,47.844	12	6
 r1240444	Bézu-la-Forêt	10	Normandie, France	1.601,49.375,1.647,49.416	10	4
 r1240609	Berre-les-Alpes	10	Provence-Alpes-Côte d'Azur, France	7.305,43.81,7.357,43.858	11	6
-r1240901	Belen	9	Hatay, Türkiye	36.036,36.324,36.302,36.562	12	0
+r1240901	Belen	9	Hatay, Türkiye	36.036,36.324,36.302,36.562	12	8
 r124143	Berche	10	Bourgogne-Franche-Comté, France	6.736,47.452,6.759,47.48	10	5
 r1241478	Benzweiler	10	Rheinland-Pfalz, Deutschland	7.593,50.012,7.622,50.037	9	4
 r1241629	Belgweiler	10	Rheinland-Pfalz, Deutschland	7.482,49.935,7.516,49.956	9	4
@@ -1267,7 +1267,7 @@ r1250595	Belsh	9	Qarku i Elbasanit, Shqipëria	19.837,40.938,19.956,41.023	12	7
 r1250670	Bechhofen	10	Rheinland-Pfalz, Deutschland	7.391,49.333,7.439,49.368	11	6
 r12509260	Bethlehem	6	Ohio, United States	-81.995,40.303,-81.896,40.378	8	0
 r12509267	Bedford	6	Ohio, United States	-82.1,40.232,-81.995,40.307	8	0
-r1250954	Beyşehir	9	Konya, Türkiye	31.272,37.38,32.008,38.005	13	0
+r1250954	Beyşehir	9	Konya, Türkiye	31.272,37.38,32.008,38.005	13	9
 r125120	Belloc-Saint-Clamens	10	Occitanie, France	0.409,43.44,0.467,43.472	10	4
 r12512550	Berislavci	10	Opština Zeta, Crna Gora / Црна Гора	19.198,42.265,19.233,42.316	9	5
 r1251514	Beauchamps	10	Hauts-de-France, France	1.496,49.999,1.546,50.034	11	5
@@ -1442,7 +1442,7 @@ r13028393	Beekhuizen	4	Paramaribo, Suriname	-55.195,5.796,-55.158,5.815	0	0
 r130349	Benham	10	Kentucky, United States	-82.968,36.957,-82.936,36.971	11	5
 r130359	Beechwood Village	10	Kentucky, United States	-85.635,38.251,-85.622,38.26	10	6
 r13038221	Bekwai Municipal District	4	Ashanti Region, Ghana	-1.786,6.324,-1.423,6.548	9	0
-r130420	Bellewood	8	Kentucky, United States	-85.663,38.258,-85.656,38.264	9	0
+r130420	Bellewood	8	Kentucky, United States	-85.663,38.258,-85.656,38.264	9	4
 r130422	Bellemeade	10	Kentucky, United States	-85.598,38.247,-85.585,38.256	10	5
 r130480	Bellefonte	10	Kentucky, United States	-82.7,38.489,-82.678,38.504	10	5
 r130504	Bellevue	9	Kentucky, United States	-84.49,39.092,-84.463,39.111	11	7
@@ -1688,7 +1688,7 @@ r13968182	Beima	9	山东省, 中国	120.317,37.514,120.447,37.648	8	0
 r1397326	Beaumont	10	Grand Est, France	5.774,48.835,5.81,48.862	10	3
 r139830	Beurizot	10	Bourgogne-Franche-Comté, France	4.46,47.331,4.531,47.378	10	4
 r139878	Bellefontaine Neighbors	9	Missouri, United States	-90.251,38.724,-90.203,38.772	11	8
-r139879	Bellerive	10	Missouri, United States	-90.319,38.707,-90.306,38.719	10	0
+r139879	Bellerive	10	Missouri, United States	-90.319,38.707,-90.306,38.719	10	4
 r139880	Bel-Nor	10	Missouri, United States	-90.326,38.693,-90.309,38.71	11	6
 r139881	Bel-Ridge	10	Missouri, United States	-90.337,38.705,-90.318,38.722	10	6
 r139885	Berkeley	10	Missouri, United States	-90.354,38.72,-90.31,38.774	12	7
@@ -1708,7 +1708,7 @@ r14057263	Beiping	9	重庆市, 中国	108.694,31.923,108.896,32.048	8	0
 r14060998	Bermbach	10	Hessen, Deutschland	8.295,50.221,8.338,50.243	9	6
 r1406980	Behrendorf	10	Schleswig-Holstein, Deutschland	9.193,54.541,9.263,54.587	10	5
 r140703	Bertrand	10	Missouri, United States	-89.464,36.905,-89.436,36.914	10	5
-r14073667	Beldir	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.252,37.599,75.643,38.012	8	0
+r14073667	Beldir	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.252,37.599,75.643,38.012	8	8
 r1407864	Bergholz	10	Mecklenburg-Vorpommern, Deutschland	14.111,53.422,14.225,53.466	10	5
 r1407959	Belton and Manthorpe	6	England, United Kingdom	-0.658,52.926,-0.56,52.958	8	0
 r1408191	Betchton	6	England, United Kingdom	-2.357,53.105,-2.292,53.145	10	0
@@ -1807,7 +1807,7 @@ r1450161	Beddes	10	Centre-Val de Loire, France	2.181,46.583,2.253,46.633	10	4
 r1450283	Beltrum	10	Gelderland, Nederland	6.511,52.025,6.607,52.099	11	6
 r1450560	Berghem	10	Noord-Brabant, Nederland	5.553,51.731,5.606,51.799	11	8
 r14509732	Bekasi Jaya	10	Jawa Barat, Indonesia	107.001,-6.247,107.031,-6.222	0	0
-r14509733	Bekasi	8	Jawa Barat, Indonesia	106.898,-6.399,107.042,-6.172	15	0
+r14509733	Bekasi	8	Jawa Barat, Indonesia	106.898,-6.399,107.042,-6.172	15	12
 r1451168	Bergharen	10	Gelderland, Nederland	5.623,51.837,5.685,51.867	10	6
 r1451499	Bengerstorf	10	Mecklenburg-Vorpommern, Deutschland	10.784,53.39,10.907,53.452	10	0
 r1451509	Besitz	10	Mecklenburg-Vorpommern, Deutschland	10.814,53.321,10.918,53.382	10	5
@@ -1987,7 +1987,7 @@ r15507679	Bēnes pagasts	6	Dobeles novads, Latvija	22.985,56.399,23.169,56.526	9
 r15537297	Beshariq District	9	Farg'ona Viloyati, Oʻzbekiston	70.328,40.177,70.753,40.575	10	0
 r15543650	Bervytsia	10	Київська область, Україна	31.17,50.628,31.206,50.661	8	4
 r15550903	Bethel	6	South Dakota, United States	-97.161,42.909,-97.042,42.996	5	0
-r1556716	Beckov	10	Trenčiansky kraj, Slovensko	17.845,48.756,17.969,48.814	11	0
+r1556716	Beckov	10	Trenčiansky kraj, Slovensko	17.845,48.756,17.969,48.814	11	6
 r15570005	Benton	6	Kansas, United States	-95.46,39.42,-95.346,39.566	0	0
 r15571117	Beau Vallon VCA	6	Grand Port, Mauritius / Maurice	57.683,-20.446,57.736,-20.409	0	0
 r15575915	Berqayel	10	محافظة عكار, لبنان	36.004,34.47,36.043,34.51	0	0
@@ -2098,7 +2098,7 @@ r16193663	Begaj	10	Rajoni i Mitrovicës / Kosovskomitrovački okrug, Kosova / Ko
 r16196014	Beringin Raya	10	Bengkulu, Indonesia	102.256,-3.769,102.273,-3.747	7	0
 r16196017	Bentiring Permai	10	Bengkulu, Indonesia	102.279,-3.782,102.31,-3.749	7	0
 r16196018	Bentiring	10	Bengkulu, Indonesia	102.298,-3.788,102.332,-3.761	7	0
-r16196019	Bengkulu	8	Bengkulu, Indonesia	102.179,-3.982,102.372,-3.74	14	0
+r16196019	Bengkulu	8	Bengkulu, Indonesia	102.179,-3.982,102.372,-3.74	14	11
 r16196020	Bengkulu Tengah	4	Bengkulu, Indonesia	102.199,-3.866,102.62,-3.476	11	0
 r16196025	Bengkulu Selatan	4	Bengkulu, Indonesia	102.801,-4.559,103.291,-4.159	11	0
 r16196030	Bengkulu Utara	4	Bengkulu, Indonesia	101.032,-5.514,102.417,-2.729	11	0
@@ -2192,64 +2192,64 @@ r16806961	Beržininkai	10	Vilniaus apskritis, Lietuva	25.601,54.664,25.633,54.71
 r16807922	Beaver Bay	6	Minnesota, United States	-91.41,47.176,-91.152,47.542	9	0
 r16809371	Beržininkai	10	Šiaulių apskritis, Lietuva	23.627,56.21,23.665,56.237	7	4
 r16815043	Beishan	9	湖南省, 中国	112.973,28.353,113.129,28.526	9	0
-r1682088	Benken (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.634,47.64,8.672,47.667	10	0
-r1682089	Berg am Irchel	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.568,47.547,8.617,47.574	10	0
+r1682088	Benken (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.634,47.64,8.672,47.667	10	5
+r1682089	Berg am Irchel	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.568,47.547,8.617,47.574	10	5
 r168209	Bésingrand	10	Nouvelle-Aquitaine, France	-0.581,43.366,-0.556,43.384	10	4
 r16821822	Bereznehuvate	11	Кіровоградська область, Україна	32.328,48.098,32.334,48.106	7	2
 r16822223	Bear Head Lake	6	Minnesota, United States	-92.184,47.714,-92.051,47.801	7	0
 r1682291	Besançon	5	Bourgogne-Franche-Comté, France	5.699,46.934,6.501,47.522	11	0
-r1682372	Beatenberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.748,46.68,7.855,46.76	13	0
-r1682373	Bellmund	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.223,47.09,7.268,47.114	12	0
+r1682372	Beatenberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.748,46.68,7.855,46.76	13	6
+r1682373	Bellmund	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.223,47.09,7.268,47.114	12	6
 r1682374	Belp	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.478,46.852,7.546,46.925	12	0
-r1682376	Belprahon	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.39,47.279,7.421,47.302	11	0
-r1682377	Berken	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.692,47.218,7.717,47.232	10	0
-r1682378	Bern	8	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.294,46.919,7.496,46.99	18	0
-r1682379	Bettenhausen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.692,47.158,7.726,47.182	10	0
+r1682376	Belprahon	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.39,47.279,7.421,47.302	11	4
+r1682377	Berken	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.692,47.218,7.717,47.232	10	3
+r1682378	Bern	8	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.294,46.919,7.496,46.99	18	10
+r1682379	Bettenhausen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.692,47.158,7.726,47.182	10	5
 r168240	Bellegarde-Poussieu	10	Auvergne-Rhône-Alpes, France	4.927,45.341,4.973,45.41	10	6
 r1682402	Bévilard	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.274,47.212,7.297,47.254	11	6
 r16827235	Berlin	10	Alabama, United States	-86.764,34.171,-86.733,34.202	9	5
-r1682818	Beromünster	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.133,47.157,8.235,47.259	12	0
-r1683061	Beckenried	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.429,46.905,8.527,46.984	12	0
+r1682818	Beromünster	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.133,47.157,8.235,47.259	12	6
+r1683061	Beckenried	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.429,46.905,8.527,46.984	12	7
 r1683274	Belfaux	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.074,46.813,7.12,46.849	11	7
-r1683479	Beinwil (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.537,47.329,7.644,47.379	11	0
-r1683480	Bellach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.476,47.196,7.516,47.224	11	0
-r1683481	Bettlach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.389,47.179,7.45,47.232	11	0
+r1683479	Beinwil (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.537,47.329,7.644,47.379	11	4
+r1683480	Bellach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.476,47.196,7.516,47.224	11	7
+r1683481	Bettlach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.389,47.179,7.45,47.232	11	7
 r1683620	Beggingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.509,47.747,8.57,47.785	10	0
-r1683621	Bennwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.767,47.377,7.798,47.413	10	0
-r1683623	Bettingen	10	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.652,47.562,7.69,47.581	12	0
+r1683621	Bennwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.767,47.377,7.798,47.413	10	5
+r1683623	Bettingen	10	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.652,47.562,7.69,47.581	12	6
 r16838206	Beržininkai	10	Utenos apskritis, Lietuva	26.36,55.523,26.391,55.543	7	2
-r1683864	Benken (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.957,47.172,9.036,47.213	11	0
-r1683865	Berg (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.37,47.475,9.425,47.498	10	0
-r1683866	Berneck	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.588,47.413,9.63,47.439	12	0
+r1683864	Benken (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.957,47.172,9.036,47.213	11	6
+r1683865	Berg (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.37,47.475,9.425,47.498	10	6
+r1683866	Berneck	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.588,47.413,9.63,47.439	12	7
 r1684044	Bergün Filisur	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.646,46.55,9.888,46.701	11	0
-r1684045	Bever	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.693,46.505,9.934,46.575	12	0
-r1684263	Beinwil (Freiamt)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.314,47.208,8.374,47.246	11	0
-r1684264	Beinwil am See	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.192,47.247,8.223,47.282	11	0
-r1684265	Bellikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.332,47.375,8.364,47.406	11	0
+r1684045	Bever	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.693,46.505,9.934,46.575	12	5
+r1684263	Beinwil (Freiamt)	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.314,47.208,8.374,47.246	11	5
+r1684264	Beinwil am See	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.192,47.247,8.223,47.282	11	6
+r1684265	Bellikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.332,47.375,8.364,47.406	11	6
 r1684266	Benzenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.351,47.237,8.379,47.256	10	5
-r1684267	Bergdietikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.358,47.371,8.401,47.404	11	0
+r1684267	Bergdietikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.358,47.371,8.401,47.404	11	6
 r1684268	Berikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.358,47.341,8.409,47.365	11	0
-r1684269	Besenbüren	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.335,47.303,8.355,47.322	10	0
-r1684270	Bettwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.255,47.272,8.299,47.3	10	0
-r1684502	Berg (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.138,47.558,9.204,47.607	11	0
-r1684503	Berlingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.004,47.655,9.044,47.675	11	0
-r1684504	Bettwiesen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.992,47.488,9.042,47.508	10	0
-r1684622	Bedano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.904,46.045,8.93,46.065	10	0
-r1684624	Bedretto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.382,46.451,8.559,46.539	11	0
-r1684625	Bellinzona	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.917,46.121,9.16,46.297	15	0
+r1684269	Besenbüren	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.335,47.303,8.355,47.322	10	5
+r1684270	Bettwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.255,47.272,8.299,47.3	10	5
+r1684502	Berg (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.138,47.558,9.204,47.607	11	7
+r1684503	Berlingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.004,47.655,9.044,47.675	11	5
+r1684504	Bettwiesen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.992,47.488,9.042,47.508	10	6
+r1684622	Bedano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.904,46.045,8.93,46.065	10	6
+r1684624	Bedretto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.382,46.451,8.559,46.539	11	4
+r1684625	Bellinzona	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.917,46.121,9.16,46.297	15	9
 r168465	Bedburg	9	Nordrhein-Westfalen, Deutschland	6.453,50.969,6.66,51.059	13	8
 r168469	Bergheim	9	Nordrhein-Westfalen, Deutschland	6.564,50.916,6.767,51.022	14	9
 r1684815	Beaune	5	Bourgogne-Franche-Comté, France	4.107,46.9,5.401,47.322	11	0
-r1684845	Begnins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.237,46.432,6.268,46.461	12	0
-r1684847	Belmont	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.671,46.513,6.711,46.539	11	0
-r1684848	Belmont-sur-Yverdon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.612,46.713,6.637,46.763	10	0
-r1684849	Bercher	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.691,46.675,6.72,46.709	11	0
-r1684850	Berolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.291,46.548,6.358,46.587	10	0
-r1684851	Bettens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.558,46.612,6.59,46.635	10	0
-r1684852	Bex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.97,46.199,7.197,46.305	13	0
-r1685273	Bellwald	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.134,46.407,8.18,46.476	12	0
+r1684845	Begnins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.237,46.432,6.268,46.461	12	6
+r1684847	Belmont	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.671,46.513,6.711,46.539	11	7
+r1684848	Belmont-sur-Yverdon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.612,46.713,6.637,46.763	10	5
+r1684849	Bercher	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.691,46.675,6.72,46.709	11	6
+r1684850	Berolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.291,46.548,6.358,46.587	10	4
+r1684851	Bettens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.558,46.612,6.59,46.635	10	5
+r1684852	Bex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.97,46.199,7.197,46.305	13	7
+r1685273	Bellwald	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.134,46.407,8.18,46.476	12	5
 r1685450	Bellevue	5	Genève, Schweiz / Suisse / Svizzera / Svizra	6.12,46.242,6.177,46.272	12	0
-r1685451	Bernex	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.038,46.149,6.094,46.211	12	0
+r1685451	Bernex	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.038,46.149,6.094,46.211	12	7
 r1685452	Bevaix	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.772,46.915,6.84,46.95	11	7
 r16863319	Beuern	10	Hessen, Deutschland	9.446,51.094,9.512,51.132	7	0
 r1686344	Bern	3	Schweiz / Suisse / Svizzera / Svizra	6.861,46.326,8.455,47.345	16	0
@@ -2358,7 +2358,7 @@ r17495571	Beinoriškės	11	Vilniaus apskritis, Lietuva	25.248,54.914,25.261,54.9
 r17505671	Beciro	6	Jawa Timur, Indonesia	112.635,-7.42,112.644,-7.407	0	0
 r17505680	Becirongengor	10	Jawa Timur, Indonesia	112.635,-7.421,112.65,-7.407	7	0
 r17518341	Beloon	6	New South Wales, Australia	150.266,-34.258,150.506,-34.083	0	0
-r1751837	Beytüşşebap	9	Şırnak, Türkiye	42.63,37.389,43.499,37.77	12	0
+r1751837	Beytüşşebap	9	Şırnak, Türkiye	42.63,37.389,43.499,37.77	12	8
 r17527190	Bern	6	Ohio, United States	-81.947,39.362,-81.845,39.454	8	0
 r17538829	Bear River 6	6	Nova Scotia, Canada	-65.638,44.531,-65.6,44.566	0	0
 r17538830	Bear River First Nation	4	Nova Scotia, Canada	-65.638,44.531,-65.6,44.566	0	0
@@ -2452,7 +2452,7 @@ r179012	Belhaven	9	North Carolina, United States	-76.644,35.529,-76.606,35.555	1
 r179023	Benson	9	North Carolina, United States	-78.568,35.362,-78.504,35.427	12	7
 r17902400	Beglatoy	10	Чечня, Россия	45.813,43.174,45.846,43.21	9	7
 r17902570	Beidou	9	云南省, 中国	99.419,25.436,99.798,25.748	7	0
-r179054	Belville	10	North Carolina, United States	-78.08,34.183,-77.976,34.238	10	0
+r179054	Belville	10	North Carolina, United States	-78.08,34.183,-77.976,34.238	10	5
 r1792372	Beaucamps-le-Jeune	10	Hauts-de-France, France	1.752,49.797,1.79,49.835	10	4
 r1792373	Beaucamps-le-Vieux	10	Hauts-de-France, France	1.757,49.83,1.799,49.857	11	6
 r1792374	Bettembos	10	Hauts-de-France, France	1.865,49.79,1.901,49.816	10	4
@@ -2513,7 +2513,7 @@ r18174529	Beit Shama	10	محافظة بعلبك الهرمل, لبنان	36.004,
 r1817474	Bersenbrück	9	Niedersachsen, Deutschland	7.886,52.518,8,52.619	13	7
 r1818400	Benton County	4	Arkansas, United States	-94.618,36.099,-93.815,36.5	13	10
 r18185325	Benedict	6	South Dakota, United States	-97.971,44.024,-97.851,44.112	5	0
-r1819082	Bergama	9	İzmir, Türkiye	26.887,38.851,27.48,39.385	14	0
+r1819082	Bergama	9	İzmir, Türkiye	26.887,38.851,27.48,39.385	14	10
 r1819474	Belm	9	Niedersachsen, Deutschland	8.094,52.282,8.208,52.379	12	8
 r18194877	Belowla Island	4	New South Wales, Australia	150.389,-35.555,150.392,-35.553	0	0
 r18195697	Beaver	6	Iowa, United States	-94.473,41.504,-94.357,41.623	7	0
@@ -2545,7 +2545,7 @@ r182468	Bettsville	10	Ohio, United States	-83.24,41.238,-83.228,41.251	9	5
 r182496	Beach City	10	Ohio, United States	-81.588,40.648,-81.57,40.66	11	5
 r182497	Bexley	9	Ohio, United States	-82.95,39.947,-82.923,39.982	14	8
 r182508	Berkey	10	Ohio, United States	-83.873,41.694,-83.811,41.722	10	4
-r1825239	Besni	9	Adıyaman, Türkiye	37.578,37.422,38.174,37.791	13	0
+r1825239	Besni	9	Adıyaman, Türkiye	37.578,37.422,38.174,37.791	13	9
 r18253431	Bessarabske	9	Одеська область, Україна	29.126,46.164,29.167,46.209	12	7
 r18257966	Beaver	6	Iowa, United States	-94.165,41.95,-94.048,42.035	8	0
 r18259597	Bereslavka	10	Волгоградская область, Россия	44.032,48.601,44.087,48.636	9	7
@@ -2671,7 +2671,7 @@ r18570935	Berzée	10	Wallonie, België / Belgique / Belgien	4.366,50.276,4.42,50
 r1857489	Béville-le-Comte	10	Centre-Val de Loire, France	1.664,48.415,1.742,48.461	10	6
 r18585834	Beesem	10	Niedersachsen, Deutschland	10.996,52.91,11.029,52.936	7	0
 r185879	Bettancourt-la-Ferrée	10	Grand Est, France	4.943,48.645,4.996,48.671	10	6
-r1861126	Belá	10	Žilinský kraj, Slovensko	18.92,49.182,19.033,49.281	10	0
+r1861126	Belá	10	Žilinský kraj, Slovensko	18.92,49.182,19.033,49.281	10	7
 r18616129	Berumerfehn	6	Niedersachsen, Deutschland	7.301,53.502,7.443,53.579	0	0
 r1861824	Benniworth	10	England, United Kingdom	-0.223,53.298,-0.147,53.334	9	0
 r1862799	Beauvilliers	10	Centre-Val de Loire, France	1.602,48.276,1.71,48.323	10	5
@@ -2706,7 +2706,7 @@ r187413	Bethel Park	9	Pennsylvania, United States	-80.074,40.288,-79.998,40.359	
 r18747640	Bębnikąt	10	Woj Wielkopolskie, Polska	16.774,52.717,16.792,52.724	8	0
 r1874870	Bey-sur-Seille	10	Grand Est, France	6.313,48.778,6.358,48.814	10	4
 r1875138	Beckford	10	England, United Kingdom	-2.06,52.004,-2.005,52.049	10	0
-r1875139	Belbroughton CP	10	England, United Kingdom	-2.138,52.357,-2.038,52.407	10	0
+r1875139	Belbroughton CP	10	England, United Kingdom	-2.138,52.357,-2.038,52.407	10	6
 r1875140	Bentley Pauncefoot CP	6	England, United Kingdom	-2.047,52.278,-1.976,52.32	5	0
 r1875141	Beoley CP	11	England, United Kingdom	-1.926,52.311,-1.865,52.363	9	0
 r1875142	Berrow	10	England, United Kingdom	-2.353,51.995,-2.276,52.03	8	0
@@ -2983,7 +2983,7 @@ r1991622	Beed District	4	Maharashtra, India	74.808,18.542,76.734,19.442	13	0
 r19919645	Beiwang Town	9	山西省, 中国	111.789,35.962,112.084,36.106	8	0
 r19921113	Bettincourt	10	Wallonie, België / Belgique / Belgien	5.227,50.706,5.257,50.727	0	0
 r19930512	Beidong	9	山西省, 中国	111.437,35.553,111.615,35.652	8	0
-r1993132	Bernolákovo	10	Bratislavský kraj, Slovensko	17.254,48.163,17.349,48.23	13	0
+r1993132	Bernolákovo	10	Bratislavský kraj, Slovensko	17.254,48.163,17.349,48.23	13	7
 r1993208	Bermuda	2	United Kingdom	-64.887,32.248,-64.647,32.391	18	9
 r1994092	Belén	6	Loreto, Perú	-73.391,-4.106,-73.055,-3.599	10	9
 r1994211	Bédeille	10	Occitanie, France	1.069,43.068,1.127,43.098	10	3
@@ -3149,7 +3149,7 @@ r20961935	Berkarar	9	Ahal welaýaty, Türkmenistan	59.136,37.639,59.165,37.659	7
 r20977671	Bennett	9	Colorado, United States	-104.48,39.695,-104.378,39.767	12	6
 r20990480	Beckwitz	10	Sachsen, Deutschland	12.954,51.48,13.022,51.522	8	0
 r21003906	Bezděkov	10	Kraj Vysočina, Česko	16.162,49.292,16.188,49.309	0	3
-r2100680	Beihai	8	广西壮族自治区, 中国	108.849,20.904,109.772,21.921	14	0
+r2100680	Beihai	8	广西壮族自治区, 中国	108.849,20.904,109.772,21.921	14	12
 r21008244	Beztahov	10	Středočeský kraj, Česko	14.578,49.621,14.625,49.65	7	4
 r2101016	Bethmale	10	Occitanie, France	1.042,42.798,1.115,42.894	11	3
 r21019016	Berrenrath	10	Nordrhein-Westfalen, Deutschland	6.779,50.855,6.846,50.89	9	7
@@ -3219,20 +3219,20 @@ r21400957	Beihuicun	10	河北省, 中国	117.739,39.828,117.766,39.845	0	0
 r21400964	Beiyangzhuangcun	10	河北省, 中国	117.762,39.798,117.779,39.813	0	0
 r21400970	Beifangjiapucun	10	河北省, 中国	117.731,39.804,117.748,39.814	0	0
 r21401691	Belogorsk	9	Amur, Россия	128.319,50.818,128.572,50.942	14	9
-r2140179	Beluša	10	Trenčiansky kraj, Slovensko	18.284,48.987,18.404,49.104	12	0
+r2140179	Beluša	10	Trenčiansky kraj, Slovensko	18.284,48.987,18.404,49.104	12	7
 r214494	Bembridge	10	England, United Kingdom	-1.143,50.665,-1.063,50.703	12	0
 r2144985	Beauvezer	10	Provence-Alpes-Côte d'Azur, France	6.545,44.119,6.664,44.171	11	5
 r21456363	Beizhai Town	9	甘肃省, 中国	104.25,35.172,104.399,35.332	7	8
 r2148493	Bedous	10	Nouvelle-Aquitaine, France	-0.615,42.984,-0.565,43.03	12	5
 r2155874	Beugny	10	Hauts-de-France, France	2.913,50.102,2.955,50.134	11	5
 r21634620	Bekum-Kali	11	Чечня, Россия	45.697,42.855,45.714,42.865	7	0
-r2166342	Beňadovo	10	Žilinský kraj, Slovensko	19.321,49.421,19.391,49.447	10	0
+r2166342	Beňadovo	10	Žilinský kraj, Slovensko	19.321,49.421,19.391,49.447	10	5
 r2166829	Belœil	10	Wallonie, België / Belgique / Belgien	3.609,50.481,3.761,50.582	12	0
 r2166830	Bernissart	10	Wallonie, België / Belgique / Belgien	3.615,50.442,3.754,50.515	12	0
 r2167656	Bellocq	10	Nouvelle-Aquitaine, France	-0.949,43.492,-0.888,43.535	11	5
 r2167929	Beauche	10	Centre-Val de Loire, France	0.946,48.654,1.017,48.703	10	4
-r2168192	Bešeňová	10	Žilinský kraj, Slovensko	19.422,49.095,19.461,49.133	12	0
-r2169257	Beňadiková	10	Žilinský kraj, Slovensko	19.659,49.066,19.711,49.096	10	0
+r2168192	Bešeňová	10	Žilinský kraj, Slovensko	19.422,49.095,19.461,49.133	12	5
+r2169257	Beňadiková	10	Žilinský kraj, Slovensko	19.659,49.066,19.711,49.096	10	5
 r21694673	Benton	6	Iowa, United States	-95.889,40.644,-95.766,40.815	8	0
 r21694839	Benton	6	Iowa, United States	-93.328,40.898,-93.212,40.986	8	0
 r21694917	Benton	6	Iowa, United States	-92.411,41.162,-92.296,41.271	7	0
@@ -3255,8 +3255,8 @@ r2171392	Beaumetz-lès-Cambrai	10	Hauts-de-France, France	2.954,50.103,3.01,50.1
 r2175827	Beni Ziki	6	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.473,36.534,4.541,36.586	10	7
 r2181871	Beringe	10	Limburg, Nederland	5.901,51.311,5.963,51.35	10	6
 r2182257	Benthuizen	10	Zuid-Holland, Nederland	4.53,52.059,4.607,52.12	11	7
-r2183273	Benice	10	Žilinský kraj, Slovensko	18.845,48.983,18.88,49.006	9	0
-r2183319	Belá-Dulice	10	Žilinský kraj, Slovensko	18.939,48.926,19.139,49.031	10	0
+r2183273	Benice	10	Žilinský kraj, Slovensko	18.845,48.983,18.88,49.006	9	4
+r2183319	Belá-Dulice	10	Žilinský kraj, Slovensko	18.939,48.926,19.139,49.031	10	6
 r2184872	Belcastel-et-Buc	11	Occitanie, France	2.316,43.007,2.389,43.044	10	3
 r2186914	Bernau am Chiemsee	10	Bayern, Deutschland	12.311,47.779,12.435,47.837	13	0
 r21871920	Benediktiškės	10	Vilniaus apskritis, Lietuva	25.46,54.565,25.492,54.585	6	1
@@ -3265,12 +3265,12 @@ r2194867	Bellenaves	10	Auvergne-Rhône-Alpes, France	3.021,46.174,3.118,46.244	1
 r2196135	Beyrie-en-Béarn	10	Nouvelle-Aquitaine, France	-0.479,43.361,-0.449,43.384	10	4
 r2198461	Berazategui	8	Buenos Aires, Argentina	-58.267,-34.801,-58.157,-34.736	13	10
 r2200823	Beyren-lès-Sierck	10	Grand Est, France	6.265,49.452,6.334,49.488	10	5
-r2206746	Bellova Ves	10	Trnavský kraj, Slovensko	17.493,48.065,17.536,48.109	9	0
-r2209713	Belince	10	Nitriansky kraj, Slovensko	18.064,48.458,18.122,48.467	9	0
-r2209898	Beladice	10	Nitriansky kraj, Slovensko	18.244,48.311,18.325,48.378	10	0
-r2217950	Beša	10	Nitriansky kraj, Slovensko	18.375,48.136,18.432,48.165	10	0
-r2218564	Belá	10	Nitriansky kraj, Slovensko	18.555,47.812,18.609,47.845	10	0
-r2218577	Bešeňov	10	Nitriansky kraj, Slovensko	18.232,48.025,18.311,48.063	10	0
+r2206746	Bellova Ves	10	Trnavský kraj, Slovensko	17.493,48.065,17.536,48.109	9	4
+r2209713	Belince	10	Nitriansky kraj, Slovensko	18.064,48.458,18.122,48.467	9	4
+r2209898	Beladice	10	Nitriansky kraj, Slovensko	18.244,48.311,18.325,48.378	10	6
+r2217950	Beša	10	Nitriansky kraj, Slovensko	18.375,48.136,18.432,48.165	10	5
+r2218564	Belá	10	Nitriansky kraj, Slovensko	18.555,47.812,18.609,47.845	10	5
+r2218577	Bešeňov	10	Nitriansky kraj, Slovensko	18.232,48.025,18.311,48.063	10	6
 r2220781	Belford Roxo	8	Rio de Janeiro, Brasil	-43.434,-22.778,-43.32,-22.685	14	11
 r22266	Békés	3	Magyarország	20.408,46.243,21.689,47.232	13	0
 r222946	Beyneu District	4	Маңғыстау облысы, Қазақстан	52.698,44.453,56.744,46.52	11	0
@@ -3280,26 +3280,26 @@ r2245362	Bean	10	England, United Kingdom	0.264,51.413,0.301,51.435	10	0
 r2251076	Beauraing	9	Wallonie, België / Belgique / Belgien	4.819,50.018,5.081,50.165	13	7
 r2251894	Będzin County	4	Woj Śląskie, Polska	18.958,50.258,19.414,50.536	12	10
 r2252234	Bellevesvre	10	Bourgogne-Franche-Comté, France	5.342,46.827,5.385,46.869	10	4
-r2257764	Beluj	10	Banskobystrický kraj, Slovensko	18.856,48.31,18.928,48.399	9	0
+r2257764	Beluj	10	Banskobystrický kraj, Slovensko	18.856,48.31,18.928,48.399	9	4
 r2259106	Beaugas	10	Nouvelle-Aquitaine, France	0.56,44.49,0.677,44.533	10	5
 r2259331	Beauvois	10	Hauts-de-France, France	2.217,50.365,2.251,50.383	11	4
 r2265371	Beit El	10	מועצה אזורית מטה בנימין, الضفة الغربية	35.218,31.935,35.238,31.948	13	7
-r2265967	Beňuš	10	Banskobystrický kraj, Slovensko	19.68,48.795,19.789,48.882	10	0
+r2265967	Beňuš	10	Banskobystrický kraj, Slovensko	19.68,48.795,19.789,48.882	10	6
 r2268853	Belén	9	Catamarca, Argentina	-67.044,-27.719,-67.017,-27.625	12	8
 r2269019	Bertren	10	Occitanie, France	0.609,42.988,0.628,43.011	10	4
-r2273292	Belina	10	Banskobystrický kraj, Slovensko	19.832,48.219,19.869,48.254	10	0
-r2274733	Belín	10	Banskobystrický kraj, Slovensko	20.091,48.33,20.13,48.356	9	0
-r2275759	Beharovce	10	Prešovský kraj, Slovensko	20.806,48.999,20.834,49.015	9	0
-r2277764	Beloveža	10	Prešovský kraj, Slovensko	21.335,49.284,21.389,49.325	10	0
-r2277808	Becherov	10	Prešovský kraj, Slovensko	21.266,49.407,21.355,49.461	10	0
+r2273292	Belina	10	Banskobystrický kraj, Slovensko	19.832,48.219,19.869,48.254	10	5
+r2274733	Belín	10	Banskobystrický kraj, Slovensko	20.091,48.33,20.13,48.356	9	4
+r2275759	Beharovce	10	Prešovský kraj, Slovensko	20.806,48.999,20.834,49.015	9	4
+r2277764	Beloveža	10	Prešovský kraj, Slovensko	21.335,49.284,21.389,49.325	10	5
+r2277808	Becherov	10	Prešovský kraj, Slovensko	21.266,49.407,21.355,49.461	10	4
 r228335	Beaumont-de-Lomagne	10	Occitanie, France	0.951,43.839,1.078,43.929	13	7
 r2283560	Bennington	6	Ohio, United States	-82.658,40.191,-82.555,40.273	8	0
 r2319359	Berane Municipality	3	Crna Gora / Црна Гора	19.636,42.695,20.048,42.968	12	0
-r2320243	Bertotovce	10	Prešovský kraj, Slovensko	20.991,49.008,21.046,49.038	9	0
-r2321607	Beňadikovce	10	Prešovský kraj, Slovensko	21.51,49.213,21.59,49.247	9	0
-r2321631	Belejovce	10	Prešovský kraj, Slovensko	21.528,49.363,21.556,49.386	9	0
-r2322349	Benkovce	10	Prešovský kraj, Slovensko	21.684,48.923,21.734,48.96	9	0
-r2324008	Belá nad Cirochou	10	Prešovský kraj, Slovensko	22.067,48.935,22.144,49.002	11	0
+r2320243	Bertotovce	10	Prešovský kraj, Slovensko	20.991,49.008,21.046,49.038	9	5
+r2321607	Beňadikovce	10	Prešovský kraj, Slovensko	21.51,49.213,21.59,49.247	9	4
+r2321631	Belejovce	10	Prešovský kraj, Slovensko	21.528,49.363,21.556,49.386	9	2
+r2322349	Benkovce	10	Prešovský kraj, Slovensko	21.684,48.923,21.734,48.96	9	5
+r2324008	Belá nad Cirochou	10	Prešovský kraj, Slovensko	22.067,48.935,22.144,49.002	11	7
 r2327959	Betpouey	10	Occitanie, France	0.028,42.83,0.1,42.89	10	3
 r2333173	Beaucens	10	Occitanie, France	-0.077,42.92,0.114,42.99	11	5
 r233379	Berchères-les-Pierres	10	Centre-Val de Loire, France	1.524,48.346,1.595,48.405	10	5
@@ -3325,17 +3325,17 @@ r2376056	Bélapátfalvai járás	4	Heves megye, Magyarország	20.229,47.993,20.5
 r237650	Benton City	9	Washington, United States	-119.505,46.243,-119.454,46.287	11	7
 r237802	Bebra	9	Hessen, Deutschland	9.705,50.917,9.92,51.042	14	0
 r237868	Bellevue	8	Washington, United States	-122.223,47.535,-122.087,47.661	16	10
-r2381124	Betliar	10	Košický kraj, Slovensko	20.478,48.685,20.576,48.763	12	0
-r2382012	Betlanovce	10	Košický kraj, Slovensko	20.296,48.934,20.404,48.992	10	0
+r2381124	Betliar	10	Košický kraj, Slovensko	20.478,48.685,20.576,48.763	12	5
+r2382012	Betlanovce	10	Košický kraj, Slovensko	20.296,48.934,20.404,48.992	10	5
 r2382166	Bellfield	6	Victoria, Australia	145.031,-37.757,145.046,-37.749	10	0
-r2384696	Beniakovce	10	Košický kraj, Slovensko	21.3,48.749,21.325,48.781	9	0
-r2384784	Belža	10	Košický kraj, Slovensko	21.252,48.572,21.291,48.598	9	0
+r2384696	Beniakovce	10	Košický kraj, Slovensko	21.3,48.749,21.325,48.781	9	5
+r2384784	Belža	10	Košický kraj, Slovensko	21.252,48.572,21.291,48.598	9	5
 r238589	Benwood	10	West Virginia, United States	-80.742,39.994,-80.72,40.033	10	6
 r238657	Bethlehem	10	West Virginia, United States	-80.714,40.029,-80.667,40.063	10	6
-r2386572	Beša	10	Košický kraj, Slovensko	21.917,48.503,21.979,48.558	9	0
+r2386572	Beša	10	Košický kraj, Slovensko	21.917,48.503,21.979,48.558	9	5
 r238669	Belle	10	West Virginia, United States	-81.559,38.223,-81.525,38.249	13	6
-r2386756	Bežovce	10	Košický kraj, Slovensko	22.073,48.613,22.186,48.682	10	0
-r2386768	Beňatina	10	Košický kraj, Slovensko	22.276,48.78,22.388,48.82	10	0
+r2386756	Bežovce	10	Košický kraj, Slovensko	22.073,48.613,22.186,48.682	10	5
+r2386768	Beňatina	10	Košický kraj, Slovensko	22.276,48.78,22.388,48.82	10	4
 r238713	Beverly	9	West Virginia, United States	-79.882,38.836,-79.841,38.873	10	5
 r2388708	Bendeleben	10	Thüringen, Deutschland	10.911,51.354,11.031,51.397	10	0
 r2389085	Bellstedt	10	Thüringen, Deutschland	10.773,51.262,10.812,51.287	9	4
@@ -3545,17 +3545,17 @@ r2751685	Beleymas	10	Nouvelle-Aquitaine, France	0.459,44.961,0.535,45.013	10	4
 r2751964	Bethon	10	Grand Est, France	3.569,48.581,3.648,48.64	10	4
 r2753077	Beni Malek ⴱⵏⵉ ⵎⴰⵍⴽ بني مالك	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.172,34.61,-5.855,34.808	8	8
 r2753536	Beercrocombe	11	England, United Kingdom	-2.985,50.962,-2.948,50.984	8	0
-r2754655	Beringen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.542,47.667,8.608,47.733	11	0
-r2754975	Bei'an City	8	黑龙江省, 中国	126.278,47.585,127.888,48.537	12	0
+r2754655	Beringen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.542,47.667,8.608,47.733	11	7
+r2754975	Bei'an City	8	黑龙江省, 中国	126.278,47.585,127.888,48.537	12	10
 r2755264	Beausale, Haseley, Honiley and Wroxall	6	England, United Kingdom	-1.694,52.303,-1.607,52.366	7	0
 r2755367	Beilin District	8	黑龙江省, 中国	126.419,46.321,127.367,47.169	11	0
-r2766187	Benxi Manchu Autonomous County	8	辽宁省, 中国	123.577,40.814,124.762,41.566	10	0
+r2766187	Benxi Manchu Autonomous County	8	辽宁省, 中国	123.577,40.814,124.762,41.566	10	10
 r2766193	Benxi City	8	辽宁省, 中国	123.577,40.814,125.785,41.566	13	12
 r2767801	Bettancourt-la-Longue	10	Grand Est, France	4.86,48.815,4.904,48.853	10	3
-r2769823	Beipiao City	8	辽宁省, 中国	120.261,41.393,121.296,42.278	11	0
-r2770972	Beizhen City	8	辽宁省, 中国	121.568,41.321,122.202,41.804	12	0
+r2769823	Beipiao City	8	辽宁省, 中国	120.261,41.393,121.296,42.278	11	10
+r2770972	Beizhen City	8	辽宁省, 中国	121.568,41.321,122.202,41.804	12	10
 r2773267	Beuvardes	10	Hauts-de-France, France	3.458,49.101,3.519,49.155	11	5
-r2776348	Beiliu City	8	广西壮族自治区, 中国	110.128,22.143,110.785,22.921	11	0
+r2776348	Beiliu City	8	广西壮族自治区, 中国	110.128,22.143,110.785,22.921	11	10
 r2780630	Berbiguières	10	Nouvelle-Aquitaine, France	1.021,44.813,1.062,44.857	11	4
 r2782897	Ben Allel	10	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.083,36.266,2.256,36.434	9	7
 r2785325	Beni Bouattab	10	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.539,35.916,1.721,36.064	9	6
@@ -3767,7 +3767,7 @@ r3110758	Beulah	10	Victoria, Australia	142.185,-36.028,142.604,-35.801	10	4
 r3117520	Berezovo	10	Саратовская область, Россия	48.448,51.919,48.489,51.933	7	6
 r3123963	Beihu District	8	湖南省, 中国	112.694,25.435,113.078,25.881	10	0
 r3125242	Bella Vista Department	4	Corrientes, Argentina	-59.145,-28.823,-58.66,-28.172	9	0
-r3125258	Bella Vista	9	Corrientes, Argentina	-59.145,-28.823,-58.66,-28.383	11	0
+r3125258	Bella Vista	9	Corrientes, Argentina	-59.145,-28.823,-58.66,-28.383	11	8
 r3138579	Beeac	9	Victoria, Australia	143.567,-38.24,143.762,-38.117	10	4
 r3138580	Berringa	11	Victoria, Australia	143.627,-37.804,143.727,-37.738	9	0
 r3146733	Beaufort	9	Victoria, Australia	143.229,-37.496,143.44,-37.385	12	6
@@ -3824,8 +3824,8 @@ r3256761	Bernâtre	10	Hauts-de-France, France	2.08,50.181,2.115,50.208	10	3
 r3256799	Będkowice	10	Woj Małopolskie, Polska	19.721,50.158,19.774,50.185	9	0
 r3256815	Bębło	10	Woj Małopolskie, Polska	19.763,50.169,19.813,50.197	10	6
 r3262179	Beregovoe	10	Автономна Республіка Крим, Україна	33.613,44.894,33.63,44.905	9	5
-r3262327	Bengshan District	8	安徽省, 中国	117.292,32.819,117.415,32.953	10	0
-r3262334	Bengbu	8	安徽省, 中国	116.725,32.716,118.076,33.502	14	0
+r3262327	Bengshan District	8	安徽省, 中国	117.292,32.819,117.415,32.953	10	11
+r3262334	Bengbu	8	安徽省, 中国	116.725,32.716,118.076,33.502	14	13
 r3263293	Bethel	10	New York, United States	-74.944,41.604,-74.739,41.775	14	7
 r3271583	Bertoncourt	10	Grand Est, France	4.379,49.519,4.42,49.557	11	4
 r3276955	Belval-Bois-des-Dames	10	Grand Est, France	5.008,49.46,5.085,49.505	10	2
@@ -3948,7 +3948,7 @@ r340830	Bezas	10	Aragón, España	-1.366,40.277,-1.304,40.363	10	3
 r340831	Berge	10	Aragón, España	-0.487,40.819,-0.332,40.878	10	4
 r341056	Belmonte de San José / Bellmunt de Mesquí	10	Aragón, España	-0.11,40.848,-0.027,40.92	11	4
 r341057	Bello	10	Aragón, España	-1.59,40.865,-1.453,40.964	11	4
-r3411183	Bettmeralp	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.992,46.369,8.106,46.478	13	0
+r3411183	Bettmeralp	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.992,46.369,8.106,46.478	13	5
 r341148	Benidorm	9	Comunitat Valenciana, España	-0.187,38.501,-0.067,38.61	17	9
 r341179	Benacazón	10	Andalucía, España	-6.256,37.293,-6.176,37.382	11	7
 r341198	Bermellar	10	Castilla y León, España	-6.707,40.969,-6.614,41.029	11	4
@@ -4460,7 +4460,7 @@ r4070139	Beni Maouche District	4	بجاية Béjaïa ⴲⴳⴰⵢⴻⵝ, ⵍⵣ�
 r40733	Belchidda/Berchidda	10	Sardigna/Sardegna, Italia	9.088,40.691,9.317,40.854	13	6
 r407519	Berrien County	4	Michigan, United States	-86.825,41.76,-86.223,42.243	13	10
 r4075418	Besleneyevskaya	10	Краснодарский край, Россия	40.682,44.215,40.752,44.252	9	6
-r4077402	Berabevú	10	Santa Fe, Argentina	-61.993,-33.376,-61.758,-33.211	10	0
+r4077402	Berabevú	10	Santa Fe, Argentina	-61.993,-33.376,-61.758,-33.211	10	6
 r407896	Bettembourg	4	Canton Esch-sur-Alzette, Lëtzebuerg	6.039,49.494,6.128,49.552	12	0
 r407950	Bertrange	4	Canton Luxembourg, Lëtzebuerg	5.998,49.582,6.082,49.629	12	0
 r4080749	Berolzheim	10	Baden-Württemberg, Deutschland	9.506,49.438,9.571,49.489	8	5
@@ -4560,7 +4560,7 @@ r4271601	Beaghs	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.226,
 r4273152	Beni Amrane	6	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.489,36.63,3.663,36.691	11	8
 r4274705	Ben Choud	6	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.872,36.83,3.943,36.874	10	7
 r4277214	Bethioua District	4	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.363,35.653,-0.114,35.832	9	0
-r4279060	Berna	10	Santa Fe, Argentina	-60.04,-29.308,-59.786,-29.157	8	0
+r4279060	Berna	10	Santa Fe, Argentina	-60.04,-29.308,-59.786,-29.157	8	5
 r4279598	Beaford	10	England, United Kingdom	-4.115,50.902,-4.013,50.937	9	0
 r42881	Bellaria-Igea Marina	9	Emilia-Romagna, Italia	12.428,44.108,12.504,44.162	14	8
 r4288559	Bettmaringen	10	Baden-Württemberg, Deutschland	8.318,47.735,8.397,47.772	9	0
@@ -5334,7 +5334,7 @@ r6666558	Beni Snous	6	تلمسان ⵜⵍⵎⵙⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ ا�
 r6667206	Bela	11	Централна Србија, Србија	22.707,43.227,22.761,43.264	8	1
 r6668168	Beniane	10	معسكر Mascara ⵎⵄⴻⵙⴽⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.155,35.011,0.304,35.156	9	7
 r6674817	Belkheir	9	قالمة ⴳⴰⵍⵎⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.378,36.354,7.526,36.533	9	8
-r6677171	Beaumont	9	Alberta, Canada	-113.464,53.331,-113.391,53.381	13	0
+r6677171	Beaumont	9	Alberta, Canada	-113.464,53.331,-113.391,53.381	13	8
 r6682055	Beni Haoua	4	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.396,36.397,1.692,36.556	9	0
 r6683056	Bethany	10	South Australia, Australia	138.963,-34.567,139.008,-34.528	9	0
 r6708433	Behla	10	Baden-Württemberg, Deutschland	8.496,47.881,8.539,47.908	0	0
@@ -6040,7 +6040,7 @@ r9646857	Beidi Subdistrict	6	辽宁省, 中国	123.742,41.296,123.771,41.309	7	0
 r964945	Beaudéduit	10	Hauts-de-France, France	2.035,49.666,2.091,49.694	10	4
 r964946	Beauvoir	10	Hauts-de-France, France	2.301,49.587,2.357,49.629	10	4
 r965019	Beratzhausen	10	Bayern, Deutschland	11.746,49.07,11.897,49.175	12	7
-r9664753	Bechet	9	Dolj, România	23.91,43.745,23.985,43.809	11	0
+r9664753	Bechet	9	Dolj, România	23.91,43.745,23.985,43.809	11	7
 r9674199	Beech Hill	6	Nova Scotia, Canada	-64.347,44.556,-64.326,44.569	0	0
 r967757	Beetzsee	10	Brandenburg, Deutschland	12.508,52.447,12.597,52.51	11	6
 r967759	Beetzseeheide	6	Brandenburg, Deutschland	12.562,52.445,12.677,52.54	10	0
@@ -6111,27 +6111,27 @@ r9999403	Belitang Mulya	5	Sumatera Selatan, Indonesia	104.672,-4.084,104.785,-4.
 r9999407	Belitang Madang Raya	5	Sumatera Selatan, Indonesia	104.544,-4.13,104.694,-4.003	8	0
 r9999411	Belitang	5	Sumatera Selatan, Indonesia	104.597,-4.212,104.688,-4.092	11	0
 r9999412	Belitang Jaya	5	Sumatera Selatan, Indonesia	104.621,-4.262,104.75,-4.122	7	0
-r11311129	Belmont	4	Western Australia, Australia	115.897,-31.989,115.987,-31.92	11	0
 r3337654	Belconnen	9	Australian Capital Territory, Australia	148.961,-35.28,149.125,-35.169	12	0
+r6626707	Beiseker	10	Alberta, Canada	-113.557,51.371,-113.521,51.389	11	0
+r11311129	Belmont	4	Western Australia, Australia	115.897,-31.989,115.987,-31.92	11	0
+r19438316	Belledune	4	New Brunswick / Nouveau-Brunswick, Canada	-66.116,47.801,-65.785,47.947	11	0
 r2583831	Berovo	3	Северна Македонија	22.637,41.518,23.013,41.821	11	0
-r12079690	Bedeque and Area	4	Prince Edward Island, Canada	-63.728,46.33,-63.692,46.346	0	0
-r19563274	Beausoleil	4	New Brunswick / Nouveau-Brunswick, Canada	-64.845,46.227,-64.484,46.447	9	0
-r8406920	Betula Beach	4	Alberta, Canada	-114.69,53.542,-114.678,53.544	8	0
-r12026145	Bear Bluff	6	Wisconsin, United States	-90.437,44.155,-90.312,44.292	8	0
 r12029814	Beetown	10	Wisconsin, United States	-90.942,42.77,-90.781,42.858	10	5
-r12080059	Bergen	6	Wisconsin, United States	-91.273,43.594,-91.148,43.726	9	0
-r12966521	Belvidere	6	Wisconsin, United States	-91.923,44.201,-91.773,44.335	8	0
 r19445991	Belle-Baie	4	New Brunswick / Nouveau-Brunswick, Canada	-65.946,47.634,-65.639,47.899	10	0
 r19516831	Beaurivage	4	New Brunswick / Nouveau-Brunswick, Canada	-65.249,46.61,-64.84,46.776	10	0
-r3650852	Belle Plaine	11	Wisconsin, United States	-88.736,44.678,-88.605,44.768	8	6
-r4012180	Berry	6	Wisconsin, United States	-89.72,43.117,-89.6,43.206	9	0
-r5424611	Bevent	10	Wisconsin, United States	-89.491,44.681,-89.346,44.773	9	0
-r6099226	Bern	6	Wisconsin, United States	-90.198,45.033,-90.079,45.121	8	0
-r7099325	Beaver Brook	11	Wisconsin, United States	-91.909,45.724,-91.785,45.815	8	5
 r8364246	Beecher	11	Wisconsin, United States	-88.058,45.538,-87.777,45.599	9	0
-r8364265	Beaver	11	Wisconsin, United States	-88.189,45.108,-87.945,45.198	8	0
-r9187161	Bell	6	Wisconsin, United States	-91.177,46.717,-91.051,46.884	8	0
-r9187162	Bennett	10	Wisconsin, United States	-91.967,46.403,-91.716,46.489	8	5
+r5424611	Bevent	10	Wisconsin, United States	-89.491,44.681,-89.346,44.773	9	0
+r12080059	Bergen	6	Wisconsin, United States	-91.273,43.594,-91.148,43.726	9	0
+r4012180	Berry	6	Wisconsin, United States	-89.72,43.117,-89.6,43.206	9	0
 r9201910	Bear Lake	6	Wisconsin, United States	-91.91,45.553,-91.786,45.639	9	0
-r19438316	Belledune	4	New Brunswick / Nouveau-Brunswick, Canada	-66.116,47.801,-65.785,47.947	11	0
-r6626707	Beiseker	10	Alberta, Canada	-113.557,51.371,-113.521,51.389	11	0
+r19563274	Beausoleil	4	New Brunswick / Nouveau-Brunswick, Canada	-64.845,46.227,-64.484,46.447	9	0
+r3650852	Belle Plaine	11	Wisconsin, United States	-88.736,44.678,-88.605,44.768	8	6
+r7099325	Beaver Brook	11	Wisconsin, United States	-91.909,45.724,-91.785,45.815	8	5
+r8364265	Beaver	11	Wisconsin, United States	-88.189,45.108,-87.945,45.198	8	0
+r9187162	Bennett	10	Wisconsin, United States	-91.967,46.403,-91.716,46.489	8	5
+r12026145	Bear Bluff	6	Wisconsin, United States	-90.437,44.155,-90.312,44.292	8	0
+r12966521	Belvidere	6	Wisconsin, United States	-91.923,44.201,-91.773,44.335	8	0
+r6099226	Bern	6	Wisconsin, United States	-90.198,45.033,-90.079,45.121	8	0
+r9187161	Bell	6	Wisconsin, United States	-91.177,46.717,-91.051,46.884	8	0
+r8406920	Betula Beach	4	Alberta, Canada	-114.69,53.542,-114.678,53.544	8	0
+r12079690	Bedeque and Area	4	Prince Edward Island, Canada	-63.728,46.33,-63.692,46.346	0	0

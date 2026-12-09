@@ -2074,7 +2074,7 @@ r10579219	Manzutun	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ �
 r10589436	Málaga-Costa del Sol	6	Andalucía, España	-4.588,36.636,-4.26,36.894	10	0
 r10591607	Mangui	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.608,51.88,122.785,52.515	9	8
 r105922	Maria Saal	10	Kärnten, Österreich	14.281,46.66,14.405,46.726	12	6
-r105923	Magdalensberg	10	Kärnten, Österreich	14.364,46.64,14.471,46.734	12	0
+r105923	Magdalensberg	10	Kärnten, Österreich	14.364,46.64,14.471,46.734	12	4
 r105925	Maria Rain	10	Kärnten, Österreich	14.264,46.545,14.37,46.59	11	5
 r1059261	Malokarachayevsky District	4	Карачаево-Черкесия, Россия	42.197,43.437,42.681,44.038	11	0
 r105931	Maria Wörth	10	Kärnten, Österreich	14.101,46.593,14.244,46.63	13	4
@@ -2234,7 +2234,7 @@ r1103165	Magny-le-Désert	10	Normandie, France	-0.362,48.53,-0.282,48.607	10	6
 r11033020	Maumee	9	Ohio, United States	-83.723,41.537,-83.606,41.594	13	8
 r11033454	Ma'arrat an-Nu'man District	4	محافظة إدلب, سوريا	36.396,35.417,37.216,35.75	10	0
 r11033458	Ma'arrat an-Nu'man Subdistrict	5	محافظة إدلب, سوريا	36.599,35.543,36.919,35.75	9	0
-r11033468	Ma'arat Masrin Subdistrict	9	محافظة إدلب, سوريا	36.534,35.968,36.775,36.144	10	0
+r11033468	Ma'arat Masrin Subdistrict	9	محافظة إدلب, سوريا	36.534,35.968,36.775,36.144	10	8
 r11039280	Ma'batli Subdistrict	5	محافظة حلب, سوريا	36.654,36.495,36.868,36.664	0	0
 r11039289	Mare' Subdistrict	5	محافظة حلب, سوريا	37.152,36.34,37.3,36.543	0	0
 r11039301	Manbij Subdistrict	5	محافظة حلب, سوريا	37.734,36.386,38.279,36.672	0	0
@@ -2380,7 +2380,7 @@ r11258523	Marudi	4	Upper Takutu-Upper Essequibo, Guyana	-59.76,1.737,-59.181,2.2
 r11259237	Makouria River	4	Upper Demerara-Berbice, Guyana	-58.607,5.788,-58.388,6.483	0	0
 r11259967	Mabura Hills	4	Upper Demerara-Berbice, Guyana	-58.737,4.849,-58.234,5.474	0	0
 r11262437	Mawddwy	6	Cymru / Wales, United Kingdom	-3.794,52.669,-3.584,52.799	9	0
-r11262637	Mabaruma Township - Mabaruma Compound - Broomes Estat District	8	Barima-Waini, Guyana	-59.797,8.201,-59.766,8.255	11	0
+r11262637	Mabaruma Township - Mabaruma Compound - Broomes Estat District	8	Barima-Waini, Guyana	-59.797,8.201,-59.766,8.255	11	6
 r11262641	Mabaruma Settlement - Barimanobo District	6	Barima-Waini, Guyana	-59.775,8.184,-59.741,8.265	0	0
 r11264560	Maentwrog	10	Cymru / Wales, United Kingdom	-4.044,52.904,-3.829,52.966	11	0
 r11268397	Madurai	8	Tamil Nadu, India	78.016,9.825,78.203,9.993	16	12
@@ -2441,7 +2441,7 @@ r11491050	Manapla	9	Negros Island Region, Philippines	123.041,10.82,123.182,11.0
 r1149275	Maasbüll	10	Schleswig-Holstein, Deutschland	9.502,54.768,9.563,54.798	10	5
 r114940	Mauerbach	10	Niederösterreich, Österreich	16.127,48.223,16.208,48.284	11	6
 r11495466	Marboe	6	North Dakota, United States	-97.354,45.935,-97.228,46.01	7	0
-r11505035	Matola	8	Maputo, Moçambique	32.401,-25.994,32.586,-25.694	13	0
+r11505035	Matola	8	Maputo, Moçambique	32.401,-25.994,32.586,-25.694	13	11
 r115114	Mari El Republic	3	Россия	45.624,55.829,50.203,57.343	16	11
 r115118	Margerie-Chantagret	10	Auvergne-Rhône-Alpes, France	4.018,45.513,4.08,45.54	10	5
 r11520096	Maescar	6	Cymru / Wales, United Kingdom	-3.673,51.838,-3.507,52.06	8	0
@@ -2458,7 +2458,7 @@ r1154624	Martinpuich	10	Hauts-de-France, France	2.742,50.038,2.796,50.064	10	4
 r11549162	Mayor Buratovich	10	Buenos Aires, Argentina	-62.628,-39.274,-62.593,-39.246	11	7
 r11552323	Macea	4	Arad, România	21.253,46.346,21.387,46.454	0	0
 r11552334	Mădăras	4	Bihor, România	21.601,46.808,21.85,46.893	0	0
-r1155951	Mauren	10	Liechtenstein	9.529,47.195,9.585,47.232	12	0
+r1155951	Mauren	10	Liechtenstein	9.529,47.195,9.585,47.232	12	7
 r11561059	Majidiyeh Hasbaiya	6	محافظة النبطية, لبنان	35.631,33.274,35.69,33.306	0	0
 r11569464	Mártires	6	Misiones, Argentina	-55.381,-27.426,-55.371,-27.418	0	0
 r11570923	Mazraat Ez-Zalloutiyeh	10	محافظة الجنوب, لبنان	35.237,33.101,35.276,33.119	8	0
@@ -2852,7 +2852,7 @@ r12139148	Marianów Kołacki	10	Woj Łódzkie, Polska	19.748,51.835,19.765,51.86
 r12139564	Mariposa No. 350	4	Saskatchewan, Canada	-109.145,51.881,-108.768,52.144	8	0
 r121412	Marsing	10	Idaho, United States	-116.821,43.542,-116.798,43.555	11	6
 r1214238	Mauchamps	10	Île-de-France, France	2.187,48.514,2.208,48.543	10	5
-r121457	Malad City	9	Idaho, United States	-112.268,42.173,-112.235,42.206	12	0
+r121457	Malad City	9	Idaho, United States	-112.268,42.173,-112.235,42.206	12	6
 r121473	Marquette Heights	10	Illinois, United States	-89.62,40.611,-89.589,40.63	10	6
 r12148864	Maximeville	10	Prince Edward Island, Canada	-64.161,46.414,-64.109,46.458	0	0
 r12152096	Magdalenka	10	Woj Łódzkie, Polska	19.791,51.566,19.812,51.58	7	3
@@ -2982,7 +2982,7 @@ r12337021	Matukai	10	Vilniaus apskritis, Lietuva	26.207,55.184,26.231,55.203	6	1
 r12338718	Margyang township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	89.753,29.53,90.226,29.98	8	0
 r12338751	Mamba township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.028,29.915,92.625,30.32	8	0
 r12339457	Mairi	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	94.505,29.443,94.75,29.61	7	0
-r12339458	Mainling	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	94.081,29.104,94.456,29.318	7	0
+r12339458	Mainling	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	94.081,29.104,94.456,29.318	7	7
 r12341913	Mahuangliang	9	陕西省, 中国	109.822,38.321,110.153,38.583	7	0
 r123444	Markham	9	Illinois, United States	-87.72,41.583,-87.65,41.622	12	8
 r123445	Maywood	9	Illinois, United States	-87.863,41.864,-87.825,41.899	13	8
@@ -3011,7 +3011,7 @@ r12373914	Matinicus Isle Plantation	10	Maine, United States	-69.025,43.732,-68.7
 r123790	Malguénac	10	Bretagne, France	-3.122,48.036,-2.996,48.098	11	6
 r12379739	Mahalaxmi	6	कोशी प्रदेश, नेपाल	87.247,27.078,87.407,27.19	0	0
 r123843	Marcilhac-sur-Célé	10	Occitanie, France	1.744,44.51,1.816,44.587	11	4
-r1238923	Mahmudiye	9	Eskişehir, Türkiye	30.763,39.351,31.171,39.652	7	0
+r1238923	Mahmudiye	9	Eskişehir, Türkiye	30.763,39.351,31.171,39.652	7	7
 r123921	Mayrinhac-Lentour	10	Occitanie, France	1.771,44.792,1.841,44.836	10	5
 r12393268	Madi	6	बागमती प्रदेश, नेपाल	84.254,27.356,84.54,27.515	0	0
 r12393600	Manthali	6	बागमती प्रदेश, नेपाल	85.979,27.315,86.163,27.503	10	0
@@ -3372,10 +3372,10 @@ r13030345	Mačiūkiai	10	Telšių apskritis, Lietuva	21.81,56.091,21.849,56.112	
 r130307	Mably	10	Auvergne-Rhône-Alpes, France	4.026,46.053,4.106,46.13	11	7
 r13034693	Madina Wandifa	9	Région de Sédhiou, Sénégal	-15.665,13.043,-15.628,13.073	8	0
 r13035434	Marsassoum	9	Région de Sédhiou, Sénégal	-15.989,12.823,-15.971,12.848	9	0
-r130380	Maryhill Estates	8	Kentucky, United States	-85.656,38.264,-85.65,38.269	10	0
+r130380	Maryhill Estates	8	Kentucky, United States	-85.656,38.264,-85.65,38.269	10	4
 r13038212	Mampong Municipal District	4	Ashanti Region, Ghana	-1.592,6.919,-1.251,7.322	10	0
 r13039517	Margininkai	10	Kauno apskritis, Lietuva	24.013,54.76,24.061,54.781	6	3
-r130397	Manor Creek	8	Kentucky, United States	-85.591,38.296,-85.584,38.301	10	0
+r130397	Manor Creek	8	Kentucky, United States	-85.591,38.296,-85.584,38.301	10	4
 r1304244	Magny-le-Hongre	10	Île-de-France, France	2.798,48.854,2.836,48.881	12	7
 r13046995	Makaryev	9	Костромская область, Россия	43.757,57.854,43.827,57.908	12	7
 r13047859	Mārupes novads	3	Latvija	23.494,56.801,24.082,56.989	12	9
@@ -3956,7 +3956,7 @@ r14308628	Markuševec Turopoljski	10	Zagrebačka županija, Hrvatska	15.949,45.6
 r1431094	Mayrègne	10	Occitanie, France	0.524,42.834,0.554,42.865	10	2
 r14314921	Marbach	10	Hessen, Deutschland	9.697,50.606,9.739,50.633	9	0
 r14314924	Margretenhaun	10	Hessen, Deutschland	9.738,50.545,9.795,50.578	8	0
-r14315479	Mataram	8	Nusa Tenggara Barat, Indonesia	116.069,-8.627,116.17,-8.551	14	0
+r14315479	Mataram	8	Nusa Tenggara Barat, Indonesia	116.069,-8.627,116.17,-8.551	14	11
 r14320072	Madruga	9	Mayabeque, Cuba	-81.881,22.901,-81.841,22.92	10	8
 r1432023	Makkoshotyka	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.485,48.342,21.54,48.399	11	5
 r14320846	Mabwe	6	Nord-Kivu, République démocratique du Congo	29.299,0.1,29.306,0.11	0	0
@@ -4076,7 +4076,7 @@ r14712797	Marquis	10	Saskatchewan, Canada	-105.725,50.615,-105.713,50.622	0	0
 r14713613	Malo	5	Jawa Timur, Indonesia	111.651,-7.167,111.781,-7.065	0	0
 r147177	Martin-Église	10	Normandie, France	1.095,49.891,1.161,49.93	11	6
 r14720831	Malchivtsi	10	Вінницька область, Україна	27.761,48.986,27.787,49.009	8	5
-r14723415	Masaka City	8	Central Region, Uganda	31.583,-0.457,31.874,-0.23	12	0
+r14723415	Masaka City	8	Central Region, Uganda	31.583,-0.457,31.874,-0.23	12	10
 r14724473	Malerkotla	4	Punjab, India	75.652,30.382,76.089,30.692	12	0
 r14724948	Manito	9	Bicol Region, Philippines	123.796,13.039,123.953,13.189	11	8
 r14726515	Maji	9	安徽省, 中国	115.558,33.325,115.678,33.401	7	0
@@ -4141,7 +4141,7 @@ r14905731	Manokwari	4	Papua Barat, Indonesia	133.33,-1.242,134.185,-0.713	11	0
 r14905732	Manokwari Selatan	4	Papua Barat, Indonesia	133.652,-1.853,134.279,-1.197	10	0
 r14907244	Matanao	9	Davao Region, Philippines	125.079,6.536,125.294,6.801	11	9
 r14907246	Magsaysay	9	Davao Region, Philippines	125.052,6.672,125.198,6.869	10	9
-r14907638	Manado	8	Sulawesi Utara, Indonesia	124.682,1.428,124.934,1.649	15	0
+r14907638	Manado	8	Sulawesi Utara, Indonesia	124.682,1.428,124.934,1.649	15	11
 r14909619	Mandalle	10	Sulawesi Selatan, Indonesia	119.376,-5.302,119.395,-5.287	0	0
 r14910842	Mama Balako	6	Équateur, République démocratique du Congo	18.239,0.005,18.263,0.036	0	0
 r149115	Marsainvilliers	10	Centre-Val de Loire, France	2.242,48.196,2.305,48.229	10	4
@@ -4414,7 +4414,7 @@ r15999044	Mashan Town	9	黑龙江省, 中国	130.391,45.052,130.681,45.382	7	0
 r1600013	Makallé	10	Chaco, Argentina	-59.42,-27.37,-59.037,-26.901	10	0
 r16005178	Maaniyeh	6	محافظة جبل لبنان, لبنان	35.432,33.621,35.452,33.639	0	0
 r1600768	Makete	4	Njombe, Tanzania	33.812,-9.71,34.484,-8.84	10	0
-r1600792	Masasi	9	Mtwara, Tanzania	38.265,-11.176,39.376,-10.349	10	0
+r1600792	Masasi	9	Mtwara, Tanzania	38.265,-11.176,39.376,-10.349	10	9
 r1600793	Manyoni	4	Singida, Tanzania	34.43,-6.927,35.357,-5.279	10	0
 r1600853	Magu	4	Mwanza, Tanzania	33.012,-2.839,33.791,-2.383	10	0
 r16010710	Mandalajaya	10	Jawa Barat, Indonesia	108.139,-7.796,108.214,-7.764	7	0
@@ -4796,54 +4796,54 @@ r16813326	Margiai	10	Klaipėdos apskritis, Lietuva	21.374,55.627,21.401,55.648	6
 r16817557	Margiai	10	Panevėžio apskritis, Lietuva	24.451,55.849,24.546,55.874	6	1
 r16818659	Marion Lake	6	Minnesota, United States	-92.048,47.111,-91.922,47.198	7	0
 r16820712	Maiaky	9	Одеська область, Україна	30.261,46.395,30.292,46.435	13	7
-r1682162	Marthalen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.593,47.595,8.668,47.644	11	0
-r1682163	Maschwanden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.414,47.223,8.448,47.248	10	0
-r1682164	Maur	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.621,47.308,8.698,47.362	12	0
-r1682167	Männedorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.678,47.246,8.715,47.273	13	0
+r1682162	Marthalen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.593,47.595,8.668,47.644	11	6
+r1682163	Maschwanden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.414,47.223,8.448,47.248	10	5
+r1682164	Maur	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.621,47.308,8.698,47.362	12	7
+r1682167	Männedorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.678,47.246,8.715,47.273	13	8
 r16821818	Malokoneve	11	Кіровоградська область, Україна	32.329,48.093,32.333,48.097	7	3
-r1682545	Madiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.746,47.13,7.846,47.187	11	0
+r1682545	Madiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.746,47.13,7.846,47.187	11	6
 r1682546	Malleray	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.248,47.211,7.286,47.266	11	6
-r1682547	Matten bei Interlaken	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.835,46.659,7.905,46.685	11	0
-r1682548	Mattstetten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.505,47.002,7.537,47.039	10	0
+r1682547	Matten bei Interlaken	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.835,46.659,7.905,46.685	11	7
+r1682548	Mattstetten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.505,47.002,7.537,47.039	10	5
 r168259	Maipú	6	Región Metropolitana de Santiago, Chile	-70.93,-33.572,-70.718,-33.458	13	0
-r1682893	Malters	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.129,47.011,8.248,47.071	12	0
-r1682895	Mauensee	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.035,47.157,8.094,47.191	11	0
-r1683358	Marly	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.121,46.763,7.181,46.791	12	0
-r1683359	Marsens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7,46.648,7.099,46.674	11	0
-r1683360	Massonnens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.961,46.684,6.994,46.71	10	0
-r1683361	Matran	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.069,46.774,7.108,46.795	10	0
-r1683548	Matzendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.606,47.281,7.651,47.335	10	0
-r1683675	Maisprach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.832,47.506,7.863,47.535	11	0
-r1683905	Marbach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.555,47.368,9.603,47.401	11	0
-r1684109	Madulain	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.899,46.475,10.025,46.628	11	0
-r1684110	Maienfeld	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.51,46.969,9.637,47.065	14	0
-r1684112	Malans	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.553,46.969,9.61,47.017	11	0
-r1684114	Masein	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.409,46.678,9.436,46.714	10	0
+r1682893	Malters	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.129,47.011,8.248,47.071	12	7
+r1682895	Mauensee	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.035,47.157,8.094,47.191	11	5
+r1683358	Marly	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.121,46.763,7.181,46.791	12	7
+r1683359	Marsens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7,46.648,7.099,46.674	11	6
+r1683360	Massonnens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.961,46.684,6.994,46.71	10	5
+r1683361	Matran	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.069,46.774,7.108,46.795	10	6
+r1683548	Matzendorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.606,47.281,7.651,47.335	10	6
+r1683675	Maisprach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.832,47.506,7.863,47.535	11	5
+r1683905	Marbach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.555,47.368,9.603,47.401	11	6
+r1684109	Madulain	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.899,46.475,10.025,46.628	11	4
+r1684110	Maienfeld	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.51,46.969,9.637,47.065	14	6
+r1684112	Malans	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.553,46.969,9.61,47.017	11	6
+r1684114	Masein	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.409,46.678,9.436,46.714	10	5
 r1684115	Mastrils	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.498,46.944,9.55,46.977	10	5
 r16841699	Maden	10	Hessen, Deutschland	9.359,51.153,9.414,51.18	9	0
-r1684356	Magden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.783,47.497,7.835,47.54	11	0
-r1684358	Mandach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.17,47.538,8.208,47.565	11	0
-r1684372	Mägenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.216,47.402,8.251,47.426	11	0
-r1684541	Mammern	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.895,47.628,8.95,47.655	11	0
-r1684542	Matzingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.908,47.507,8.948,47.553	11	0
-r1684543	Märstetten	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.048,47.572,9.111,47.605	11	0
-r1684703	Maggia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.569,46.204,8.776,46.325	11	0
-r1684704	Magliaso	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.879,45.973,8.902,45.989	11	0
-r1684707	Manno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.907,46.02,8.929,46.04	11	0
-r1684709	Massagno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.935,46.008,8.951,46.017	11	0
+r1684356	Magden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.783,47.497,7.835,47.54	11	7
+r1684358	Mandach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.17,47.538,8.208,47.565	11	5
+r1684372	Mägenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.216,47.402,8.251,47.426	11	6
+r1684541	Mammern	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.895,47.628,8.95,47.655	11	5
+r1684542	Matzingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.908,47.507,8.948,47.553	11	6
+r1684543	Märstetten	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.048,47.572,9.111,47.605	11	6
+r1684703	Maggia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.569,46.204,8.776,46.325	11	6
+r1684704	Magliaso	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.879,45.973,8.902,45.989	11	6
+r1684707	Manno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.907,46.02,8.929,46.04	11	6
+r1684709	Massagno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.935,46.008,8.951,46.017	11	7
 r16849766	Magnolia Springs	10	Alabama, United States	-87.785,30.39,-87.767,30.411	11	5
 r16849816	Marin City	11	California, United States	-122.52,37.857,-122.498,37.879	0	0
 r16850190	Margiai	10	Panevėžio apskritis, Lietuva	24.421,55.863,24.484,55.885	5	0
 r1685040	Maracon	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.862,46.542,6.902,46.571	10	0
-r1685041	Marchissy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.197,46.477,6.267,46.526	10	0
+r1685041	Marchissy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.197,46.477,6.267,46.526	10	5
 r1685042	Marnand	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.888,46.75,6.917,46.775	9	4
 r1685043	Martherenges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.749,46.656,6.762,46.669	9	3
-r1685044	Mathod	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.544,46.744,6.592,46.776	10	0
-r1685045	Mauborget	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.587,46.848,6.628,46.887	10	0
-r1685046	Mauraz	11	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.408,46.599,6.426,46.607	10	0
-r1685332	Martigny	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.028,46.073,7.157,46.141	15	0
+r1685044	Mathod	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.544,46.744,6.592,46.776	10	5
+r1685045	Mauborget	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.587,46.848,6.628,46.887	10	4
+r1685046	Mauraz	11	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.408,46.599,6.426,46.607	10	3
+r1685332	Martigny	9	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.028,46.073,7.157,46.141	15	8
 r1685333	Martigny-Combe	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.985,46.023,7.076,46.112	11	0
-r1685335	Massongex	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.952,46.207,7.003,46.257	11	0
+r1685335	Massongex	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.952,46.207,7.003,46.257	11	6
 r16857985	Mariantów	10	Woj Wielkopolskie, Polska	18.46,52.078,18.491,52.1	8	0
 r16862841	Maqsudlu	10	استان آذربایجان شرقی, ایران	47.017,38.263,47.03,38.27	9	0
 r1686370	Marseille	5	Provence-Alpes-Côte d'Azur, France	5.229,43.157,5.763,43.443	12	0
@@ -4993,7 +4993,7 @@ r17443937	Machikine	10	Meru, Kenya	37.595,-0.105,37.64,-0.08	0	0
 r1744411	Mazanovsky District	4	Amur, Россия	128.207,51.052,131.496,53.367	10	0
 r174448	Matinecock	11	New York, United States	-73.605,40.845,-73.559,40.879	11	5
 r174451	Malverne	9	New York, United States	-73.686,40.667,-73.658,40.683	12	7
-r1744600	Malé Lednice	10	Trenčiansky kraj, Slovensko	18.538,49.02,18.603,49.089	9	0
+r1744600	Malé Lednice	10	Trenčiansky kraj, Slovensko	18.538,49.02,18.603,49.089	9	5
 r1746033	Marksovsky District	4	Саратовская область, Россия	46.409,51.405,47.819,51.972	10	9
 r1748539	Mariupol	8	Донецька область, Україна	37.466,47.028,37.755,47.229	17	11
 r17489524	Makhin	10	Ростовская область, Россия	39.945,47.202,39.976,47.233	7	0
@@ -5069,7 +5069,7 @@ r1770683	Mâron	10	Centre-Val de Loire, France	1.811,46.77,1.92,46.828	10	5
 r177079	Madison	9	North Carolina, United States	-80.005,36.37,-79.94,36.405	11	6
 r17708250	Malyye Pustynki	11	Псковская область, Россия	28.867,57.427,28.877,57.434	5	0
 r1770849	Martínez	9	Buenos Aires, Argentina	-58.543,-34.513,-58.479,-34.475	12	9
-r1771121	Malkara	9	Tekirdağ, Türkiye	26.693,40.723,27.209,41.123	13	0
+r1771121	Malkara	9	Tekirdağ, Türkiye	26.693,40.723,27.209,41.123	13	9
 r1771122	Marmaraereğlisi	9	Tekirdağ, Türkiye	27.729,40.961,28.013,41.119	13	0
 r1771733	Marthille	10	Grand Est, France	6.533,48.908,6.586,48.953	11	4
 r17720067	Maodu	9	湖南省, 中国	110.185,27.345,110.292,27.438	7	0
@@ -5348,9 +5348,9 @@ r18296288	Malechy	10	Woj Mazowieckie, Polska	20.967,52.844,21.033,52.861	7	0
 r182967	Macksburg	10	Ohio, United States	-81.461,39.627,-81.452,39.636	9	4
 r182968	Marietta	9	Ohio, United States	-81.497,39.398,-81.402,39.459	14	8
 r18303335	Mamón (Cacique Manaure)	6	Falcón, Venezuela	-68.544,11.015,-68.5,11.068	0	0
-r1830509	Maden	9	Elâzığ, Türkiye	39.345,38.24,39.824,38.599	12	0
+r1830509	Maden	9	Elâzığ, Türkiye	39.345,38.24,39.824,38.599	12	8
 r18310045	Malvoisin	10	Wallonie, België / Belgique / Belgien	4.947,50.009,4.991,50.03	8	0
-r1831012	Malazgirt	9	Muş, Türkiye	42.179,38.906,42.713,39.538	14	0
+r1831012	Malazgirt	9	Muş, Türkiye	42.179,38.906,42.713,39.538	14	9
 r1831015	Märkischer Kreis	4	Nordrhein-Westfalen, Deutschland	7.417,51.069,7.951,51.478	14	0
 r183142	Marshallville	10	Ohio, United States	-81.741,40.892,-81.724,40.906	11	5
 r183150	Magnetic Springs	10	Ohio, United States	-83.27,40.348,-83.258,40.359	10	4
@@ -5536,10 +5536,10 @@ r18569942	Makinen	11	Minnesota, United States	-92.557,47.284,-92.303,47.459	9	0
 r185716	Mauperthuis	10	Île-de-France, France	3.029,48.759,3.049,48.782	11	5
 r18573659	Massif Ridge	6	New South Wales, Australia	150.462,-33.9,150.613,-33.806	0	0
 r18574777	Marley	6	New South Wales, Australia	151.086,-34.132,151.152,-34.091	0	0
-r1857553	Maršová-Rašov	10	Žilinský kraj, Slovensko	18.488,49.155,18.565,49.191	9	0
+r1857553	Maršová-Rašov	10	Žilinský kraj, Slovensko	18.488,49.155,18.565,49.191	9	5
 r185761	Marion County	4	Ohio, United States	-83.42,40.434,-82.858,40.705	12	9
 r1858749	Magaramkentsky District	4	Дагестан, Россия	47.82,41.423,48.593,41.914	12	0
-r1859085	Malá Čierna	10	Žilinský kraj, Slovensko	18.581,49.092,18.613,49.122	9	0
+r1859085	Malá Čierna	10	Žilinský kraj, Slovensko	18.581,49.092,18.613,49.122	9	5
 r18593165	Madun	10	江苏省, 中国	119.012,34.454,119.052,34.488	0	0
 r1859515	Magnivray	10	Bourgogne-Franche-Comté, France	6.443,47.771,6.484,47.793	11	4
 r18607970	Maantiekylä	11	Uusimaa, Suomi / Finland	25,60.333,25.049,60.371	0	0
@@ -5565,7 +5565,7 @@ r18661510	Mazvirbi	10	Talsu novads, Latvija	22.562,57.062,22.577,57.069	5	0
 r18667624	Mabi	9	福建省, 中国	119.586,26.357,119.669,26.446	9	0
 r18669671	Masoniv	10	Сумська область, Україна	33.694,50.565,33.709,50.576	7	3
 r186714	Maywood Park	10	Oregon, United States	-122.568,45.546,-122.558,45.557	11	5
-r1867188	Macau	8	中国	113.528,22.077,113.63,22.217	19	0
+r1867188	Macau	8	中国	113.528,22.077,113.63,22.217	19	11
 r18675216	Mäntylä	6	Pohjois-Pohjanmaa, Suomi / Finland	25.483,64.976,25.51,64.986	8	0
 r18675380	Maikkula	6	Pohjois-Pohjanmaa, Suomi / Finland	25.548,64.972,25.617,64.993	9	0
 r18675383	Madekoski	6	Pohjois-Pohjanmaa, Suomi / Finland	25.631,64.935,25.72,64.966	8	0
@@ -6284,7 +6284,7 @@ r20009726	Mathildedal	6	Varsinais-Suomi, Suomi / Finland	22.888,60.209,22.951,60
 r20010688	Maipocun	10	河北省, 中国	117.772,39.905,117.789,39.963	0	0
 r20012145	Mae Pu Subdistrict Municipality	6	จังหวัดลำปาง, ประเทศไทย	99.064,17.48,99.181,17.572	0	0
 r20031716	Madras Hulu	6	Sumatera Utara, Indonesia	98.668,3.575,98.677,3.584	8	0
-r20032243	Mae Sot City municipality	8	จังหวัดตาก, ประเทศไทย	98.547,16.689,98.601,16.735	13	0
+r20032243	Mae Sot City municipality	8	จังหวัดตาก, ประเทศไทย	98.547,16.689,98.601,16.735	13	9
 r20036509	Mäntynummi	6	Uusimaa, Suomi / Finland	24.118,60.267,24.137,60.275	0	0
 r20037746	Mawang	9	陕西省, 中国	108.663,34.173,108.745,34.235	7	0
 r20038401	Mangga	6	Sumatera Utara, Indonesia	98.626,3.505,98.65,3.534	8	0
@@ -6496,7 +6496,7 @@ r20974168	Mae Phrik Subdistrict	9	จังหวัดลำปาง, ปร�
 r20978514	Mae Tuen Subdistrict Municipality	6	จังหวัดลำพูน, ประเทศไทย	98.777,17.964,98.99,18.046	0	0
 r2098177	Marsilly	10	Grand Est, France	6.288,49.085,6.324,49.104	10	5
 r2099390	Mariagerfjord Municipality	4	Region Nordjylland, Danmark	9.528,56.55,10.351,56.861	11	9
-r2099452	Majiang	8	贵州省, 中国	107.308,26.283,107.847,26.584	10	0
+r2099452	Majiang	8	贵州省, 中国	107.308,26.283,107.847,26.584	10	9
 r21000303	Malá Černoc	10	Ústecký kraj, Česko	13.521,50.189,13.567,50.225	7	4
 r21003976	Maříž	11	Jihočeský kraj, Česko	15.287,48.976,15.337,49.001	0	1
 r21004093	Maršovice	10	Kraj Vysočina, Česko	16.059,49.577,16.094,49.596	0	4
@@ -6617,7 +6617,7 @@ r21443553	Maibara	8	滋賀県, 日本	136.21,35.274,136.444,35.56	14	9
 r21446176	Map Ta Phut City Municipality	6	จังหวัดระยอง, ประเทศไทย	101.086,12.628,101.223,12.814	0	0
 r2144820	Majastres	10	Provence-Alpes-Côte d'Azur, France	6.232,43.858,6.323,43.929	12	1
 r21451869	Majiaji Town	9	甘肃省, 中国	103.782,35.054,103.917,35.166	7	8
-r2145245	Makov	10	Žilinský kraj, Slovensko	18.323,49.313,18.503,49.399	11	0
+r2145245	Makov	10	Žilinský kraj, Slovensko	18.323,49.313,18.503,49.399	11	6
 r21455153	Mala Yurivka	10	Луганська область, Україна	38.944,48.375,38.964,48.387	7	4
 r2146238	Mascaraàs-Haron	10	Nouvelle-Aquitaine, France	-0.241,43.524,-0.198,43.559	10	4
 r21465857	Mahe Town	9	甘肃省, 中国	104.518,35.279,104.679,35.386	7	7
@@ -6626,7 +6626,7 @@ r2148074	Mazaugues	10	Provence-Alpes-Côte d'Azur, France	5.818,43.315,5.962,43.
 r21482041	Maquan	9	甘肃省, 中国	104.353,34.647,104.544,34.785	7	7
 r214838	Makat District	4	Атырау облысы, Қазақстан	52.323,47.016,53.8,47.751	10	8
 r214839	Makhambet District	4	Атырау облысы, Қазақстан	50.622,46.831,52.666,48.19	11	0
-r2149407	Malatiná	10	Žilinský kraj, Slovensko	19.409,49.168,19.486,49.222	10	0
+r2149407	Malatiná	10	Žilinský kraj, Slovensko	19.409,49.168,19.486,49.222	10	5
 r21494595	Mazichuan Town	9	甘肃省, 中国	103.892,34.126,104.167,34.326	7	7
 r21530610	Madiant al Nahda	9	محافظة مسقط, عمان	58.358,23.335,58.493,23.482	0	0
 r215331	Machault	10	Île-de-France, France	2.815,48.424,2.884,48.483	10	5
@@ -6644,12 +6644,12 @@ r21663177	Makovskoye	10	Автономна Республіка Крим, Укр
 r2166483	Maciejów	6	Woj Śląskie, Polska	18.731,50.298,18.766,50.33	9	0
 r2166485	Makoszowy	6	Woj Śląskie, Polska	18.736,50.246,18.798,50.279	10	0
 r21681147	Mamampang	10	Sulawesi Selatan, Indonesia	119.947,-5.227,119.976,-5.184	5	0
-r2168207	Martinček	10	Žilinský kraj, Slovensko	19.321,49.085,19.344,49.122	9	0
+r2168207	Martinček	10	Žilinský kraj, Slovensko	19.321,49.085,19.344,49.122	9	5
 r2169285	Malatíny	10	Žilinský kraj, Slovensko	19.448,49.041,19.472,49.091	9	0
-r2169286	Malužiná	10	Žilinský kraj, Slovensko	19.758,48.904,19.882,48.999	9	0
-r2169287	Malé Borové	10	Žilinský kraj, Slovensko	19.522,49.21,19.563,49.242	10	0
+r2169286	Malužiná	10	Žilinský kraj, Slovensko	19.758,48.904,19.882,48.999	9	4
+r2169287	Malé Borové	10	Žilinský kraj, Slovensko	19.522,49.21,19.563,49.242	10	4
 r21694707	Madison	6	Iowa, United States	-91.442,40.573,-91.256,40.669	8	0
-r2169471	Malý Čepčín	10	Žilinský kraj, Slovensko	18.815,48.892,18.846,48.913	9	0
+r2169471	Malý Čepčín	10	Žilinský kraj, Slovensko	18.815,48.892,18.846,48.913	9	5
 r21694712	Magnolia	10	Iowa, United States	-95.906,41.661,-95.79,41.777	7	4
 r21694720	Marshall	6	Iowa, United States	-91.371,41.132,-91.255,41.205	8	0
 r21694769	Marshall	6	Iowa, United States	-94.7,40.727,-94.586,40.813	7	0
@@ -6697,16 +6697,16 @@ r21798420	Man Au Village-tract	6	ရှမ်းပြည်နယ်, မြန
 r2181703	Maarheeze	10	Noord-Brabant, Nederland	5.583,51.297,5.672,51.354	12	7
 r2181877	Maasbree	10	Limburg, Nederland	5.958,51.331,6.102,51.396	12	7
 r21826263	Mayuan Town	9	甘肃省, 中国	105.414,34.003,105.603,34.114	7	8
-r2183317	Martin	9	Žilinský kraj, Slovensko	18.807,49.034,18.965,49.127	14	0
+r2183317	Martin	9	Žilinský kraj, Slovensko	18.807,49.034,18.965,49.127	14	9
 r21855953	Mansurovo	10	Башкортостан, Россия	59.518,54.477,59.534,54.489	8	5
 r21862001	Maru	10	Nusa Tenggara Timur, Indonesia	124.346,-8.32,124.374,-8.297	6	0
-r2186307	Malé Kršteňany	10	Trenčiansky kraj, Slovensko	18.398,48.631,18.466,48.66	9	0
-r2186308	Malé Uherce	10	Trenčiansky kraj, Slovensko	18.383,48.597,18.424,48.634	9	0
+r2186307	Malé Kršteňany	10	Trenčiansky kraj, Slovensko	18.398,48.631,18.466,48.66	9	5
+r2186308	Malé Uherce	10	Trenčiansky kraj, Slovensko	18.383,48.597,18.424,48.634	9	5
 r2187394	Malevizi	4	Κρήτης, Ελλάς	24.875,35.187,25.101,35.432	11	0
-r2187769	Malinová	10	Trenčiansky kraj, Slovensko	18.545,48.838,18.627,48.876	10	0
-r2187770	Malá Čausa	10	Trenčiansky kraj, Slovensko	18.668,48.783,18.754,48.832	9	0
-r2189529	Malá Hradná	10	Trenčiansky kraj, Slovensko	18.132,48.742,18.184,48.776	9	0
-r2189530	Malé Hoste	10	Trenčiansky kraj, Slovensko	18.105,48.684,18.165,48.72	9	0
+r2187769	Malinová	10	Trenčiansky kraj, Slovensko	18.545,48.838,18.627,48.876	10	5
+r2187770	Malá Čausa	10	Trenčiansky kraj, Slovensko	18.668,48.783,18.754,48.832	9	5
+r2189529	Malá Hradná	10	Trenčiansky kraj, Slovensko	18.132,48.742,18.184,48.776	9	5
+r2189530	Malé Hoste	10	Trenčiansky kraj, Slovensko	18.105,48.684,18.165,48.72	9	5
 r21896642	Maying Town	9	甘肃省, 中国	104.774,33.535,104.98,33.7	7	8
 r21896643	Majie Town	9	甘肃省, 中国	104.864,33.41,105.006,33.598	7	8
 r21910631	Maping	9	陕西省, 中国	109.996,34.139,110.142,34.31	7	0
@@ -6721,40 +6721,40 @@ r2194958	Matagalpa Department	3	Nicaragua	-86.301,12.534,-85.071,13.346	12	11
 r2195537	Majdan Golczański	10	Woj Podkarpackie, Polska	22.327,50.544,22.392,50.577	8	5
 r2198487	Mamre	10	Western Cape, South Africa	18.46,-33.521,18.485,-33.504	10	7
 r2200668	Malling	10	Grand Est, France	6.286,49.399,6.331,49.431	10	5
-r2203976	Malženice	10	Trnavský kraj, Slovensko	17.633,48.422,17.69,48.477	11	0
-r2203983	Majcichov	10	Trnavský kraj, Slovensko	17.583,48.265,17.658,48.317	10	0
-r2205346	Madunice	10	Trnavský kraj, Slovensko	17.763,48.446,17.804,48.52	10	0
-r2205574	Matúškovo	10	Trnavský kraj, Slovensko	17.721,48.142,17.789,48.184	10	0
-r2205581	Malá Mača	10	Trnavský kraj, Slovensko	17.615,48.214,17.673,48.245	9	0
+r2203976	Malženice	10	Trnavský kraj, Slovensko	17.633,48.422,17.69,48.477	11	6
+r2203983	Majcichov	10	Trnavský kraj, Slovensko	17.583,48.265,17.658,48.317	10	6
+r2205346	Madunice	10	Trnavský kraj, Slovensko	17.763,48.446,17.804,48.52	10	6
+r2205574	Matúškovo	10	Trnavský kraj, Slovensko	17.721,48.142,17.789,48.184	10	6
+r2205581	Malá Mača	10	Trnavský kraj, Slovensko	17.615,48.214,17.673,48.245	9	5
 r2206032	Mas-des-Cours	10	Occitanie, France	2.406,43.113,2.446,43.147	10	2
-r2206709	Mad	10	Trnavský kraj, Slovensko	17.631,47.935,17.707,47.961	10	0
-r2206713	Malé Dvorníky	10	Trnavský kraj, Slovensko	17.633,47.999,17.685,48.042	10	0
-r2206734	Macov	10	Trnavský kraj, Slovensko	17.416,48.013,17.448,48.034	9	0
+r2206709	Mad	10	Trnavský kraj, Slovensko	17.631,47.935,17.707,47.961	10	5
+r2206713	Malé Dvorníky	10	Trnavský kraj, Slovensko	17.633,47.999,17.685,48.042	10	6
+r2206734	Macov	10	Trnavský kraj, Slovensko	17.416,48.013,17.448,48.034	9	4
 r2206952	Malacky	9	Bratislavský kraj, Slovensko	16.978,48.398,17.059,48.479	13	0
-r2206957	Marianka	10	Bratislavský kraj, Slovensko	17.044,48.236,17.083,48.255	12	0
-r2206959	Malé Leváre	10	Bratislavský kraj, Slovensko	16.913,48.476,16.99,48.53	10	0
+r2206957	Marianka	10	Bratislavský kraj, Slovensko	17.044,48.236,17.083,48.255	12	6
+r2206959	Malé Leváre	10	Bratislavský kraj, Slovensko	16.913,48.476,16.99,48.53	10	6
 r2207332	Malinovo	10	Bratislavský kraj, Slovensko	17.281,48.118,17.334,48.179	11	0
 r2208741	Madic	10	Auvergne-Rhône-Alpes, France	2.438,45.357,2.481,45.388	10	4
-r2209707	Malé Ripňany	10	Nitriansky kraj, Slovensko	17.942,48.465,18.007,48.492	9	0
-r2209893	Malé Vozokany	10	Nitriansky kraj, Slovensko	18.379,48.289,18.437,48.326	9	0
-r2209899	Machulince	10	Nitriansky kraj, Slovensko	18.419,48.398,18.493,48.438	9	0
-r2209919	Mankovce	10	Nitriansky kraj, Slovensko	18.314,48.407,18.342,48.436	9	0
+r2209707	Malé Ripňany	10	Nitriansky kraj, Slovensko	17.942,48.465,18.007,48.492	9	5
+r2209893	Malé Vozokany	10	Nitriansky kraj, Slovensko	18.379,48.289,18.437,48.326	9	4
+r2209899	Machulince	10	Nitriansky kraj, Slovensko	18.419,48.398,18.493,48.438	9	6
+r2209919	Mankovce	10	Nitriansky kraj, Slovensko	18.314,48.407,18.342,48.436	9	5
 r2209921	Martin nad Žitavou	10	Nitriansky kraj, Slovensko	18.342,48.377,18.368,48.407	9	0
-r2210148	Malé Zálužie	10	Nitriansky kraj, Slovensko	17.95,48.424,18.008,48.447	9	0
-r2210150	Malé Chyndice	10	Nitriansky kraj, Slovensko	18.254,48.285,18.31,48.323	9	0
-r2210153	Malý Cetín	10	Nitriansky kraj, Slovensko	18.158,48.23,18.199,48.259	9	0
-r2210159	Malý Lapáš	10	Nitriansky kraj, Slovensko	18.151,48.296,18.195,48.317	9	0
+r2210148	Malé Zálužie	10	Nitriansky kraj, Slovensko	17.95,48.424,18.008,48.447	9	4
+r2210150	Malé Chyndice	10	Nitriansky kraj, Slovensko	18.254,48.285,18.31,48.323	9	5
+r2210153	Malý Cetín	10	Nitriansky kraj, Slovensko	18.158,48.23,18.199,48.259	9	5
+r2210159	Malý Lapáš	10	Nitriansky kraj, Slovensko	18.151,48.296,18.195,48.317	9	5
 r2212560	Macaé	8	Rio de Janeiro, Brasil	-42.264,-22.439,-41.685,-22.126	14	10
 r2215271	Mantoudi - Limni - Aghia Anna	4	Στερεάς Ελλάδας, Ελλάς	23.197,38.676,23.725,38.96	11	0
 r2215551	Macuco	10	Rio de Janeiro, Brasil	-42.318,-22.092,-42.219,-21.973	11	7
-r2217923	Malé Kozmálovce	10	Nitriansky kraj, Slovensko	18.474,48.257,18.531,48.297	9	0
-r2217927	Malé Ludince	10	Nitriansky kraj, Slovensko	18.678,47.97,18.727,47.997	9	0
-r2217931	Málaš	10	Nitriansky kraj, Slovensko	18.464,48.029,18.551,48.081	9	0
-r2218536	Malá nad Hronom	10	Nitriansky kraj, Slovensko	18.661,47.835,18.702,47.873	9	0
-r2218540	Malé Kosihy	10	Nitriansky kraj, Slovensko	18.714,47.913,18.774,47.938	9	0
-r2218551	Maňa	10	Nitriansky kraj, Slovensko	18.249,48.119,18.331,48.183	10	0
-r2218902	Martovce	10	Nitriansky kraj, Slovensko	18.061,47.838,18.149,47.887	10	0
-r2218904	Marcelová	10	Nitriansky kraj, Slovensko	18.232,47.747,18.348,47.837	11	0
+r2217923	Malé Kozmálovce	10	Nitriansky kraj, Slovensko	18.474,48.257,18.531,48.297	9	5
+r2217927	Malé Ludince	10	Nitriansky kraj, Slovensko	18.678,47.97,18.727,47.997	9	4
+r2217931	Málaš	10	Nitriansky kraj, Slovensko	18.464,48.029,18.551,48.081	9	5
+r2218536	Malá nad Hronom	10	Nitriansky kraj, Slovensko	18.661,47.835,18.702,47.873	9	5
+r2218540	Malé Kosihy	10	Nitriansky kraj, Slovensko	18.714,47.913,18.774,47.938	9	5
+r2218551	Maňa	10	Nitriansky kraj, Slovensko	18.249,48.119,18.331,48.183	10	6
+r2218902	Martovce	10	Nitriansky kraj, Slovensko	18.061,47.838,18.149,47.887	10	5
+r2218904	Marcelová	10	Nitriansky kraj, Slovensko	18.232,47.747,18.348,47.837	11	7
 r2219089	Mangaratiba	9	Rio de Janeiro, Brasil	-44.193,-23.102,-43.793,-22.842	14	9
 r2220786	Magé	8	Rio de Janeiro, Brasil	-43.225,-22.728,-43.01,-22.484	13	10
 r2220787	Maricá	8	Rio de Janeiro, Brasil	-43.025,-23.025,-42.634,-22.841	14	10
@@ -6773,51 +6773,51 @@ r2238418	Margerides	10	Nouvelle-Aquitaine, France	2.386,45.432,2.45,45.478	10	4
 r224320	Marchéville	10	Centre-Val de Loire, France	1.2,48.339,1.28,48.381	10	5
 r224321	Magny	10	Centre-Val de Loire, France	1.23,48.325,1.303,48.37	10	5
 r225494	Marburg	9	Hessen, Deutschland	8.627,50.738,8.858,50.859	16	9
-r2257543	Malá Lehota	10	Banskobystrický kraj, Slovensko	18.481,48.474,18.603,48.53	10	0
+r2257543	Malá Lehota	10	Banskobystrický kraj, Slovensko	18.481,48.474,18.603,48.53	10	5
 r226100	Markt Allhau	10	Burgenland, Österreich	16.058,47.268,16.149,47.34	11	6
 r2263440	Marke	11	Sachsen-Anhalt, Deutschland	12.23,51.716,12.275,51.744	9	0
 r2263942	Maciel	9	Caazapá, Paraguay / Paraguái	-56.7,-26.32,-56.368,-26.117	9	0
 r2264693	Malay	10	Bourgogne-Franche-Comté, France	4.655,46.547,4.716,46.589	10	4
-r2265303	Malachov	10	Banskobystrický kraj, Slovensko	19.02,48.701,19.11,48.723	10	0
+r2265303	Malachov	10	Banskobystrický kraj, Slovensko	19.02,48.701,19.11,48.723	10	5
 r2266782	Madou District	9	臺南市, 臺灣	120.192,23.131,120.291,23.232	13	9
 r2268219	Mauléon-Barousse	10	Occitanie, France	0.557,42.928,0.606,42.971	11	4
 r2272361	Mary Ann	6	Ohio, United States	-82.375,40.098,-82.282,40.173	8	0
-r2272537	Malá Čalomija	10	Banskobystrický kraj, Slovensko	19.202,48.062,19.249,48.106	9	0
-r2272541	Malý Krtíš	10	Banskobystrický kraj, Slovensko	19.332,48.178,19.402,48.202	9	0
-r2272551	Malé Zlievce	10	Banskobystrický kraj, Slovensko	19.417,48.16,19.477,48.208	9	0
-r2272567	Malé Straciny	10	Banskobystrický kraj, Slovensko	19.386,48.187,19.441,48.223	9	0
+r2272537	Malá Čalomija	10	Banskobystrický kraj, Slovensko	19.202,48.062,19.249,48.106	9	4
+r2272541	Malý Krtíš	10	Banskobystrický kraj, Slovensko	19.332,48.178,19.402,48.202	9	5
+r2272551	Malé Zlievce	10	Banskobystrický kraj, Slovensko	19.417,48.16,19.477,48.208	9	4
+r2272567	Malé Straciny	10	Banskobystrický kraj, Slovensko	19.386,48.187,19.441,48.223	9	4
 r2272698	Madison	6	Ohio, United States	-82.382,40.026,-82.285,40.103	8	0
-r2273344	Mašková	10	Banskobystrický kraj, Slovensko	19.53,48.298,19.585,48.344	9	0
-r2273697	Málinec	10	Banskobystrický kraj, Slovensko	19.626,48.482,19.741,48.597	10	0
-r2274755	Martinová	10	Banskobystrický kraj, Slovensko	20.161,48.29,20.188,48.317	9	0
+r2273344	Mašková	10	Banskobystrický kraj, Slovensko	19.53,48.298,19.585,48.344	9	4
+r2273697	Málinec	10	Banskobystrický kraj, Slovensko	19.626,48.482,19.741,48.597	10	6
+r2274755	Martinová	10	Banskobystrický kraj, Slovensko	20.161,48.29,20.188,48.317	9	4
 r2275003	Magnezitovce	10	Banskobystrický kraj, Slovensko	20.211,48.656,20.276,48.706	9	0
-r2275503	Matiašovce	10	Prešovský kraj, Slovensko	20.317,49.328,20.398,49.368	10	0
-r2275505	Malá Franková	10	Prešovský kraj, Slovensko	20.267,49.285,20.322,49.324	10	0
-r2275513	Malý Slavkov	10	Prešovský kraj, Slovensko	20.33,49.13,20.395,49.167	10	0
-r2275523	Majere	10	Prešovský kraj, Slovensko	20.37,49.388,20.387,49.408	10	0
-r2276212	Malý Lipník	10	Prešovský kraj, Slovensko	20.745,49.312,20.816,49.362	10	0
-r2276236	Matysová	10	Prešovský kraj, Slovensko	20.725,49.307,20.784,49.348	10	0
+r2275503	Matiašovce	10	Prešovský kraj, Slovensko	20.317,49.328,20.398,49.368	10	5
+r2275505	Malá Franková	10	Prešovský kraj, Slovensko	20.267,49.285,20.322,49.324	10	4
+r2275513	Malý Slavkov	10	Prešovský kraj, Slovensko	20.33,49.13,20.395,49.167	10	5
+r2275523	Majere	10	Prešovský kraj, Slovensko	20.37,49.388,20.387,49.408	10	3
+r2276212	Malý Lipník	10	Prešovský kraj, Slovensko	20.745,49.312,20.816,49.362	10	5
+r2276236	Matysová	10	Prešovský kraj, Slovensko	20.725,49.307,20.784,49.348	10	3
 r2277564	Mar'inskoye	10	Костромская область, Россия	40.706,57.475,40.723,57.482	0	0
 r2277602	Marčana	10	Istarska županija, Hrvatska	13.885,44.892,14.077,45.037	11	0
-r2277772	Malcov	10	Prešovský kraj, Slovensko	21.007,49.262,21.085,49.344	11	0
-r2277837	Marhaň	10	Prešovský kraj, Slovensko	21.427,49.156,21.483,49.196	10	0
+r2277772	Malcov	10	Prešovský kraj, Slovensko	21.007,49.262,21.085,49.344	11	6
+r2277837	Marhaň	10	Prešovský kraj, Slovensko	21.427,49.156,21.483,49.196	10	5
 r2284209	Mandaluyong	8	Metro Manila, Philippines	121.017,14.567,121.06,14.602	14	11
 r228426	Mansencôme	10	Occitanie, France	0.308,43.865,0.355,43.884	10	3
 r228431	Maignaut-Tauzia	10	Occitanie, France	0.372,43.867,0.426,43.908	10	4
 r229575	Mannersdorf an der Rabnitz	10	Burgenland, Österreich	16.439,47.389,16.591,47.465	11	5
-r2297665	Mariehamn	9	Åland, Suomi / Finland	19.913,60.047,19.973,60.129	16	0
+r2297665	Mariehamn	9	Åland, Suomi / Finland	19.913,60.047,19.973,60.129	16	8
 r229958	Markazi Province	3	ایران	48.95,33.384,51.055,35.571	15	0
 r2307310	Mandeure	10	Bourgogne-Franche-Comté, France	6.786,47.405,6.839,47.458	12	7
 r2317589	Manhattan Beach	9	California, United States	-118.476,33.861,-118.379,33.906	15	9
-r2320195	Malý Šariš	10	Prešovský kraj, Slovensko	21.152,48.995,21.205,49.037	10	0
-r2320273	Malý Slivník	10	Prešovský kraj, Slovensko	21.248,49.109,21.278,49.128	9	0
-r2321195	Makovce	10	Prešovský kraj, Slovensko	21.727,49.246,21.77,49.266	9	0
-r2321212	Malá Poľana	10	Prešovský kraj, Slovensko	21.788,49.261,21.869,49.295	9	0
-r2321600	Matovce	10	Prešovský kraj, Slovensko	21.517,49.131,21.55,49.16	9	0
-r2322346	Matiaška	10	Prešovský kraj, Slovensko	21.558,49.051,21.612,49.101	9	0
-r2322367	Malá Domaša	10	Prešovský kraj, Slovensko	21.698,48.954,21.728,48.999	9	0
-r2322378	Majerovce	10	Prešovský kraj, Slovensko	21.7,48.879,21.738,48.905	9	0
-r2322632	Maškovce	10	Prešovský kraj, Slovensko	21.969,49.004,22.014,49.043	9	0
+r2320195	Malý Šariš	10	Prešovský kraj, Slovensko	21.152,48.995,21.205,49.037	10	6
+r2320273	Malý Slivník	10	Prešovský kraj, Slovensko	21.248,49.109,21.278,49.128	9	5
+r2321195	Makovce	10	Prešovský kraj, Slovensko	21.727,49.246,21.77,49.266	9	4
+r2321212	Malá Poľana	10	Prešovský kraj, Slovensko	21.788,49.261,21.869,49.295	9	4
+r2321600	Matovce	10	Prešovský kraj, Slovensko	21.517,49.131,21.55,49.16	9	4
+r2322346	Matiaška	10	Prešovský kraj, Slovensko	21.558,49.051,21.612,49.101	9	4
+r2322367	Malá Domaša	10	Prešovský kraj, Slovensko	21.698,48.954,21.728,48.999	9	5
+r2322378	Majerovce	10	Prešovský kraj, Slovensko	21.7,48.879,21.738,48.905	9	5
+r2322632	Maškovce	10	Prešovský kraj, Slovensko	21.969,49.004,22.014,49.043	9	3
 r2322712	Martinlaakso	6	Uusimaa, Suomi / Finland	24.827,60.27,24.872,60.293	0	0
 r2330994	Mazzola	10	Corse, France	9.305,42.284,9.344,42.329	10	2
 r2337285	Malonne	10	Wallonie, België / Belgique / Belgien	4.783,50.414,4.832,50.456	11	7
@@ -6846,25 +6846,25 @@ r237850	Mansfield	10	Washington, United States	-119.645,47.808,-119.632,47.816	1
 r237876	Maple Valley	9	Washington, United States	-122.066,47.34,-121.998,47.397	13	8
 r237883	Marcus	10	Washington, United States	-118.073,48.662,-118.05,48.666	10	4
 r2379747	Macleod	6	Victoria, Australia	145.055,-37.733,145.096,-37.708	11	0
-r2381128	Markuška	10	Košický kraj, Slovensko	20.287,48.71,20.334,48.746	9	0
+r2381128	Markuška	10	Košický kraj, Slovensko	20.287,48.71,20.334,48.746	9	4
 r2381627	Masku	9	Varsinais-Suomi, Suomi / Finland	21.777,60.48,22.415,60.737	13	0
-r2382010	Markušovce	10	Košický kraj, Slovensko	20.566,48.872,20.669,48.931	11	0
+r2382010	Markušovce	10	Košický kraj, Slovensko	20.566,48.872,20.669,48.931	11	7
 r2382011	Matejovce nad Hornádom	10	Košický kraj, Slovensko	20.663,48.894,20.69,48.922	10	0
-r2382077	Margecany	10	Košický kraj, Slovensko	20.968,48.875,21.066,48.928	11	0
+r2382077	Margecany	10	Košický kraj, Slovensko	20.968,48.875,21.066,48.928	11	6
 r2384073	Marmeleiro	10	Guarda, Portugal	-7.138,40.441,-7.053,40.499	8	4
-r2384681	Malá Lodina	10	Košický kraj, Slovensko	21.04,48.832,21.155,48.906	9	0
-r2384712	Malá Ida	10	Košický kraj, Slovensko	21.148,48.655,21.183,48.702	10	0
-r2386254	Malý Horeš	10	Košický kraj, Slovensko	21.848,48.373,21.971,48.426	9	0
-r2386276	Malá Tŕňa	10	Košický kraj, Slovensko	21.645,48.433,21.72,48.465	10	0
-r2386304	Malý Kamenec	10	Košický kraj, Slovensko	21.765,48.338,21.813,48.364	9	0
-r2386309	Malé Ozorovce	10	Košický kraj, Slovensko	21.543,48.66,21.659,48.72	9	0
-r2386312	Malé Trakany	10	Košický kraj, Slovensko	22.085,48.385,22.155,48.425	10	0
+r2384681	Malá Lodina	10	Košický kraj, Slovensko	21.04,48.832,21.155,48.906	9	4
+r2384712	Malá Ida	10	Košický kraj, Slovensko	21.148,48.655,21.183,48.702	10	6
+r2386254	Malý Horeš	10	Košický kraj, Slovensko	21.848,48.373,21.971,48.426	9	6
+r2386276	Malá Tŕňa	10	Košický kraj, Slovensko	21.645,48.433,21.72,48.465	10	5
+r2386304	Malý Kamenec	10	Košický kraj, Slovensko	21.765,48.338,21.813,48.364	9	5
+r2386309	Malé Ozorovce	10	Košický kraj, Slovensko	21.543,48.66,21.659,48.72	9	5
+r2386312	Malé Trakany	10	Košický kraj, Slovensko	22.085,48.385,22.155,48.425	10	6
 r238649	Madison	9	West Virginia, United States	-81.838,38.04,-81.749,38.084	11	6
 r238654	Mabscott	10	West Virginia, United States	-81.226,37.758,-81.201,37.777	10	6
-r2386555	Malé Raškovce	10	Košický kraj, Slovensko	21.869,48.565,21.95,48.59	9	0
-r2386571	Maťovské Vojkovce	10	Košický kraj, Slovensko	22.108,48.55,22.166,48.597	10	0
-r2386581	Markovce	10	Košický kraj, Slovensko	21.811,48.579,21.879,48.613	9	0
-r2386583	Malčice	10	Košický kraj, Slovensko	21.798,48.532,21.876,48.595	10	0
+r2386555	Malé Raškovce	10	Košický kraj, Slovensko	21.869,48.565,21.95,48.59	9	4
+r2386571	Maťovské Vojkovce	10	Košický kraj, Slovensko	22.108,48.55,22.166,48.597	10	5
+r2386581	Markovce	10	Košický kraj, Slovensko	21.811,48.579,21.879,48.613	9	5
+r2386583	Malčice	10	Košický kraj, Slovensko	21.798,48.532,21.876,48.595	10	6
 r238693	Man	10	West Virginia, United States	-81.938,37.728,-81.863,37.782	11	5
 r2387528	Marion	10	Massachusetts, United States	-70.803,41.63,-70.677,41.763	12	7
 r2387529	Marshfield	9	Massachusetts, United States	-70.788,42.057,-70.572,42.165	13	8
@@ -7122,7 +7122,7 @@ r2678332	Marfaux	10	Grand Est, France	3.879,49.149,3.928,49.187	10	4
 r2678596	Malschwitz - Malešecy	10	Sachsen, Deutschland	14.465,51.196,14.636,51.362	11	7
 r2679924	Matsudo	8	千葉県, 日本	139.879,35.747,140.001,35.85	15	11
 r2682592	Maple Grove	6	Michigan, United States	-84.051,43.132,-83.929,43.22	9	0
-r2689018	Maoming City	8	广东省, 中国	110.321,21.374,111.678,22.707	14	0
+r2689018	Maoming City	8	广东省, 中国	110.321,21.374,111.678,22.707	14	12
 r2689432	Matsuda	9	神奈川県, 日本	139.099,35.337,139.163,35.446	13	8
 r2689437	Manazuru	9	神奈川県, 日本	139.103,35.09,139.386,35.194	14	7
 r2690110	Masparraute	10	Nouvelle-Aquitaine, France	-1.108,43.373,-1.065,43.416	10	4
@@ -7149,13 +7149,13 @@ r2712023	Majdan Stary	6	Woj Lubelskie, Polska	23.292,51.127,23.321,51.147	0	0
 r2712024	Marynin	10	Woj Lubelskie, Polska	23.221,51.074,23.247,51.096	7	0
 r2715421	Makowczyce	10	Woj Opolskie, Polska	18.365,50.72,18.396,50.741	8	0
 r271632	Marchenoir	10	Centre-Val de Loire, France	1.387,47.814,1.442,47.854	11	5
-r2717274	Mangshi	8	云南省, 中国	98.02,24.083,98.727,24.663	15	0
+r2717274	Mangshi	8	云南省, 中国	98.02,24.083,98.727,24.663	15	11
 r2718628	Malong District	8	云南省, 中国	103.255,25.141,103.738,25.611	11	0
 r2720677	Mark	10	England, United Kingdom	-2.935,51.196,-2.858,51.25	10	0
 r2722541	Mancy	10	Grand Est, France	3.918,48.971,3.956,48.995	10	4
 r2722737	Maren-Kessel	10	Noord-Brabant, Nederland	5.354,51.751,5.424,51.807	10	6
-r2723222	Maguan County	8	云南省, 中国	103.882,22.685,104.66,23.24	11	0
-r2723223	Malipo County	8	云南省, 中国	104.54,22.818,105.307,23.55	12	0
+r2723222	Maguan County	8	云南省, 中国	103.882,22.685,104.66,23.24	11	9
+r2723223	Malipo County	8	云南省, 中国	104.54,22.818,105.307,23.55	12	9
 r2725308	Mamony	10	Иркутская область, Россия	104.095,52.288,104.205,52.366	10	6
 r2725321	Mariahout	10	Noord-Brabant, Nederland	5.533,51.517,5.614,51.563	11	6
 r2725496	Malden	10	Gelderland, Nederland	5.814,51.769,5.893,51.81	12	8
@@ -7181,13 +7181,13 @@ r2743489	Maisons	10	Occitanie, France	2.602,42.91,2.68,42.948	10	3
 r274363	Mazeuil	10	Nouvelle-Aquitaine, France	0.054,46.767,0.123,46.818	10	4
 r274369	Maslives	10	Centre-Val de Loire, France	1.461,47.611,1.512,47.654	10	5
 r2744197	Maransin	10	Nouvelle-Aquitaine, France	-0.307,45.04,-0.213,45.109	10	6
-r2745217	Maizhokunggar County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	91.551,29.519,92.625,30.32	11	0
+r2745217	Maizhokunggar County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	91.551,29.519,92.625,30.32	11	8
 r2746073	Majdan	6	Woj Lubelskie, Polska	23.274,50.733,23.306,50.747	7	0
 r2746204	Marigny	10	Grand Est, France	3.816,48.638,3.877,48.68	10	4
 r2746451	Marsangis	10	Grand Est, France	3.827,48.598,3.872,48.628	10	3
 r2746968	Mappleborough Green CP	6	England, United Kingdom	-1.898,52.279,-1.842,52.316	8	0
-r2748426	Makit County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.453,38.375,79.385,39.501	11	0
-r2748427	Maralbexi County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.35,38.784,79.862,40.258	11	0
+r2748426	Makit County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.453,38.375,79.385,39.501	11	10
+r2748427	Maralbexi County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.35,38.784,79.862,40.258	11	11
 r2750413	Mayo-Danay	4	Extrême-Nord, Cameroun	14.786,9.933,15.689,11.087	11	0
 r2750414	Mayo-Kani	4	Extrême-Nord, Cameroun	14.042,9.935,14.984,10.657	10	0
 r2750415	Mayo-Sava	4	Extrême-Nord, Cameroun	13.875,10.78,14.501,11.427	10	0
@@ -7196,7 +7196,7 @@ r2750665	Mayo-Louti	4	Nord, Cameroun	13.247,9.566,14.226,10.259	10	0
 r2750666	Mayo-Rey	4	Nord, Cameroun	13.005,7.015,15.591,9.372	10	0
 r2750697	Mayo-Banyo	4	Adamaoua, Cameroun	11.183,5.975,12.209,7.257	10	0
 r2751432	Manyu	4	Southwest, Cameroun	8.832,5.285,9.915,6.531	10	0
-r2752409	Manas County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.577,43.402,86.707,45.332	11	0
+r2752409	Manas County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.577,43.402,86.707,45.332	11	9
 r2752609	Massac	10	Occitanie, France	2.518,42.902,2.595,42.933	10	2
 r275292	Marboué	10	Centre-Val de Loire, France	1.255,48.097,1.356,48.152	10	6
 r2752962	Malloussa ملوسة	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.731,35.673,-5.563,35.79	10	8
@@ -7213,7 +7213,7 @@ r2764549	Mairy-sur-Marne	10	Grand Est, France	4.348,48.838,4.442,48.894	10	5
 r2772008	Maison-Roland	10	Hauts-de-France, France	2.002,50.116,2.044,50.141	10	3
 r277348	Marsillargues	10	Occitanie, France	4.076,43.585,4.195,43.69	12	7
 r2774579	Maxstoke CP	6	England, United Kingdom	-1.697,52.469,-1.627,52.506	9	0
-r2775766	Mashan County	8	广西壮族自治区, 中国	107.712,23.402,108.501,24.035	11	0
+r2775766	Mashan County	8	广西壮族自治区, 中国	107.712,23.402,108.501,24.035	11	9
 r2776119	Mazeyrolles	10	Nouvelle-Aquitaine, France	0.939,44.632,1.053,44.713	10	4
 r2776280	Marnac	10	Nouvelle-Aquitaine, France	1.003,44.814,1.055,44.852	10	4
 r2783888	Markdorf	9	Baden-Württemberg, Deutschland	9.309,47.677,9.465,47.757	13	8
@@ -7222,7 +7222,7 @@ r278708	Manglaralto	10	Santa Elena, Ecuador	-80.802,-1.982,-80.573,-1.669	10	0
 r2787498	Maisoncelle	10	Hauts-de-France, France	2.13,50.437,2.169,50.462	11	4
 r2788834	Majdan Leśniowski	10	Woj Lubelskie, Polska	23.504,50.969,23.54,51.011	8	0
 r278946	Mazangé	10	Centre-Val de Loire, France	0.909,47.805,0.989,47.876	10	5
-r2789886	Mabian Yi Autonomous County	8	四川省, 中国	103.229,28.423,103.827,29.071	11	0
+r2789886	Mabian Yi Autonomous County	8	四川省, 中国	103.229,28.423,103.827,29.071	11	9
 r2792082	Marcenat	10	Auvergne-Rhône-Alpes, France	3.367,46.21,3.425,46.27	10	5
 r2793191	Maleck	10	Baden-Württemberg, Deutschland	7.87,48.121,7.903,48.138	8	5
 r2793889	Marcenat	10	Auvergne-Rhône-Alpes, France	2.765,45.277,2.949,45.347	11	5
@@ -7268,7 +7268,7 @@ r2837711	Masparrito	11	Barinas, Venezuela	-70.42,8.933,-70.275,9.059	5	0
 r283813	Marvejols	9	Occitanie, France	3.257,44.526,3.319,44.584	13	7
 r2845202	Materi	4	Atakora, Bénin	0.8,10.549,1.269,11.094	10	0
 r2845282	Massey Drive	9	Newfoundland and Labrador, Canada	-57.912,48.926,-57.877,48.943	0	6
-r2848470	Malanville	8	Alibori, Bénin	2.939,11.312,3.609,12.002	11	0
+r2848470	Malanville	8	Alibori, Bénin	2.939,11.312,3.609,12.002	11	10
 r2850320	Main Brook	4	Newfoundland and Labrador, Canada	-56.043,51.136,-55.933,51.203	0	4
 r2853218	Mayfield and Five Ashes	6	England, United Kingdom	0.209,50.979,0.354,51.056	11	0
 r2853864	Matyazo	6	Western Province, Rwanda	29.58,-1.808,29.665,-1.722	4	0
@@ -7284,7 +7284,7 @@ r2861991	Mancetter CP	10	England, United Kingdom	-1.572,52.543,-1.503,52.574	10	
 r2862886	Mars-sous-Bourcq	10	Grand Est, France	4.618,49.387,4.665,49.411	9	3
 r2869619	Malczyce	10	Woj Dolnoslaskie, Polska	16.442,51.111,16.56,51.231	9	7
 r2870058	Malo Crnice	10	Централна Србија, Србија	21.211,44.453,21.513,44.644	10	7
-r2871398	María Grande	10	Entre Ríos, Argentina	-59.964,-31.71,-59.813,-31.626	11	0
+r2871398	María Grande	10	Entre Ríos, Argentina	-59.964,-31.71,-59.813,-31.626	11	7
 r287188	Macouba	10	Martinique, France	-61.168,14.816,-61.125,14.879	11	6
 r2872126	Małomice	9	Woj Lubuskie, Polska	15.39,51.471,15.6,51.647	9	7
 r287413	Mas-Saint-Chély	10	Occitanie, France	3.344,44.271,3.476,44.358	10	4
@@ -7297,7 +7297,7 @@ r2881873	Mayate	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أس
 r288602	Mauchen	10	Baden-Württemberg, Deutschland	7.584,47.754,7.617,47.775	8	0
 r2889966	Marston Magna	10	England, United Kingdom	-2.598,50.979,-2.551,51.01	9	0
 r2893712	Mariampol	10	Woj Mazowieckie, Polska	20.462,52.04,20.474,52.049	8	0
-r2894690	Maciá	10	Entre Ríos, Argentina	-59.457,-32.237,-59.331,-32.134	11	0
+r2894690	Maciá	10	Entre Ríos, Argentina	-59.457,-32.237,-59.331,-32.134	11	7
 r2897153	Maceira	10	Lisboa, Portugal	-9.36,39.166,-9.307,39.195	10	0
 r2897242	Marcilly-lès-Buxy	10	Bourgogne-Franche-Comté, France	4.542,46.696,4.633,46.753	10	5
 r2897416	Małogoszcz	9	Woj Świętokrzyskie, Polska	20.119,50.708,20.356,50.866	10	8
@@ -7523,7 +7523,7 @@ r306482	Mailleroncourt-Saint-Pancras	10	Bourgogne-Franche-Comté, France	6.109,4
 r3067457	Marple	9	Pennsylvania, United States	-75.414,39.93,-75.333,39.998	11	8
 r307326	Marxen	10	Niedersachsen, Deutschland	9.976,53.28,10.056,53.334	10	6
 r3074293	Mazraa	6	محافظة بيروت, لبنان	35.494,33.862,35.52,33.887	3	0
-r3074576	Mayang Miao Autonomous County	8	湖南省, 中国	109.414,27.538,110.092,28.034	11	0
+r3074576	Mayang Miao Autonomous County	8	湖南省, 中国	109.414,27.538,110.092,28.034	11	10
 r3077041	Maidstone	6	Vermont, United States	-71.7,44.569,-71.535,44.721	10	4
 r3077082	Marshfield	10	Vermont, United States	-72.44,44.246,-72.27,44.384	10	6
 r3080651	Maisoncelles	10	Grand Est, France	5.516,48.122,5.557,48.146	9	3
@@ -7565,7 +7565,7 @@ r3138529	Maban	4	Upper Nile, South Sudan	32.96,9.511,34,10.706	9	0
 r3138585	Mannibadar	6	Victoria, Australia	143.441,-37.834,143.588,-37.714	0	0
 r3143382	Malta	9	New York, United States	-73.837,42.921,-73.725,43.044	12	8
 r3143383	Mayfield	10	New York, United States	-74.322,43.028,-74.2,43.221	10	7
-r3144166	Macheng	8	湖北省, 中国	114.676,30.869,115.469,31.608	12	0
+r3144166	Macheng	8	湖北省, 中国	114.676,30.869,115.469,31.608	12	10
 r3146530	Małkinia Górna	9	Woj Mazowieckie, Polska	21.912,52.622,22.135,52.78	11	8
 r314734	Machacalis	10	Minas Gerais, Brasil	-40.807,-17.213,-40.614,-16.958	10	7
 r314753	Machado	9	Minas Gerais, Brasil	-46.116,-21.823,-45.692,-21.531	12	9
@@ -7596,7 +7596,7 @@ r315286	Mato Verde	9	Minas Gerais, Brasil	-43.042,-15.61,-42.745,-15.305	11	8
 r315312	Matias Cardoso	10	Minas Gerais, Brasil	-44.02,-15.113,-43.494,-14.561	11	7
 r315329	Matipó	9	Minas Gerais, Brasil	-42.416,-20.404,-42.197,-20.202	11	8
 r315437	Matutina	10	Minas Gerais, Brasil	-46.114,-19.29,-45.837,-19.078	10	7
-r3155276	Mariano I. Loza	10	Corrientes, Argentina	-58.358,-29.482,-58.025,-29.222	9	0
+r3155276	Mariano I. Loza	10	Corrientes, Argentina	-58.358,-29.482,-58.025,-29.222	9	6
 r3157120	Manheim	10	New York, United States	-74.863,42.999,-74.74,43.119	10	6
 r3158721	Mantilla	10	Corrientes, Argentina	-58.756,-28.952,-58.52,-28.646	10	0
 r3158844	Maryland	10	New York, United States	-74.968,42.463,-74.773,42.609	11	6
@@ -7701,13 +7701,13 @@ r3259396	Malandry	10	Grand Est, France	5.154,49.562,5.216,49.587	10	3
 r3259413	María Albina	11	Treinta y Tres, Uruguay	-54.686,-33.394,-54.673,-33.386	8	3
 r3259627	Marly-sur-Arroux	10	Bourgogne-Franche-Comté, France	4.087,46.597,4.179,46.646	10	4
 r3259879	Mamakating	6	New York, United States	-74.621,41.498,-74.364,41.697	10	8
-r3260816	Ma'anshan	8	安徽省, 中国	117.895,31.292,118.882,32.061	13	0
+r3260816	Ma'anshan	8	安徽省, 中国	117.895,31.292,118.882,32.061	13	12
 r3262478	Maszyce	10	Woj Małopolskie, Polska	19.838,50.173,19.877,50.185	9	4
 r326257	Marechal Thaumaturgo	9	Acre, Brasil	-73.204,-9.507,-72.028,-8.672	11	8
 r326262	Mâncio Lima	9	Acre, Brasil	-73.983,-7.793,-72.784,-7.113	11	8
 r326271	Manoel Urbano	9	Acre, Brasil	-70.617,-10.425,-68.921,-8.366	11	8
 r3263316	Maubert-Fontaine	10	Grand Est, France	4.404,49.858,4.472,49.908	10	6
-r3263971	Mawei District	8	福建省, 中国	119.372,25.979,119.685,26.161	12	0
+r3263971	Mawei District	8	福建省, 中国	119.372,25.979,119.685,26.161	12	10
 r3264246	Manuel B. Gonnet	9	Buenos Aires, Argentina	-58.048,-34.9,-57.999,-34.872	11	8
 r3267159	Matton-et-Clémency	10	Grand Est, France	5.18,49.652,5.282,49.697	10	5
 r3274930	Marby	10	Grand Est, France	4.411,49.813,4.445,49.858	11	3
@@ -8688,7 +8688,7 @@ r3711767	Mazoji B	6	Katsina, Nigeria	8.172,12.959,8.25,13.029	0	0
 r3713346	Marynka	10	Woj Łódzkie, Polska	18.562,51.341,18.587,51.357	6	0
 r3713966	Manglapuri	6	Delhi, India	77.086,28.588,77.089,28.59	0	0
 r3715230	Maksudabad	6	Delhi, India	76.984,28.615,76.986,28.617	0	0
-r3716090	Markurdi	8	Benue, Nigeria	8.37,7.588,8.666,7.887	13	0
+r3716090	Markurdi	8	Benue, Nigeria	8.37,7.588,8.666,7.887	13	11
 r3718216	Manambaro	6	Anosy, Madagasikara / Madagascar	46.692,-25.088,46.942,-24.854	0	8
 r3718314	Macuma	10	Morona Santiago, Ecuador	-77.828,-2.323,-77.428,-1.973	0	0
 r3718398	Magama	4	Niger, Nigeria	4.53,9.824,5.358,10.775	9	0
@@ -8822,8 +8822,8 @@ r3823412	Makak	9	Centre, Cameroun	10.817,3.379,11.258,3.768	10	0
 r3823423	Matomb	9	Centre, Cameroun	10.932,3.711,11.247,3.956	9	0
 r3823802	Madolenihmw	6	Pohnpei, Micronesia	158.23,6.581,158.569,6.985	10	0
 r382413	Manhagen	10	Schleswig-Holstein, Deutschland	10.89,54.172,10.947,54.209	10	5
-r382435	Malente	9	Schleswig-Holstein, Deutschland	10.483,54.133,10.676,54.235	14	0
-r3825987	Majuro	8	Ṃajeḷ	171.028,7.053,171.384,7.221	16	0
+r382435	Malente	9	Schleswig-Holstein, Deutschland	10.483,54.133,10.676,54.235	14	8
+r3825987	Majuro	8	Ṃajeḷ	171.028,7.053,171.384,7.221	16	8
 r3825988	Maloelap	3	Ṃajeḷ	170.834,8.486,171.236,8.906	11	0
 r3827385	Magalinshchina	10	Смоленская область, Россия	32.088,54.816,32.115,54.835	8	5
 r3830197	Maio	3	Cabo Verde	-23.234,15.117,-23.088,15.338	10	0
@@ -9122,7 +9122,7 @@ r410522	Massenbachhausen	10	Baden-Württemberg, Deutschland	9.01,49.165,9.057,49
 r41053	Macerata Campania	9	Campania, Italia	14.242,41.037,14.299,41.069	12	8
 r4105361	Macierzysz	10	Woj Mazowieckie, Polska	20.836,52.216,20.875,52.236	10	6
 r411043	Marchémoret	10	Île-de-France, France	2.715,49.042,2.787,49.063	10	5
-r4110864	María Susana	10	Santa Fe, Argentina	-62.172,-32.346,-61.779,-32.16	10	0
+r4110864	María Susana	10	Santa Fe, Argentina	-62.172,-32.346,-61.779,-32.16	10	7
 r4111818	Marienburger Höhe/Galgenberg	6	Niedersachsen, Deutschland	9.962,52.125,9.995,52.15	0	0
 r411413	Marlhes	10	Auvergne-Rhône-Alpes, France	4.349,45.255,4.438,45.329	11	6
 r4114439	Mar	10	Braga, Portugal	-8.803,41.568,-8.772,41.581	9	6
@@ -9147,7 +9147,7 @@ r41382	Macchia d'Isernia	10	Molise, Italia	14.146,41.544,14.196,41.62	12	6
 r41388	Macchia Valfortore	10	Molise, Italia	14.85,41.559,14.953,41.622	11	5
 r4140174	Mardorf	10	Hessen, Deutschland	8.901,50.726,8.953,50.784	9	6
 r41413	Matrice	10	Molise, Italia	14.688,41.588,14.748,41.667	11	6
-r4142190	María Juana	10	Santa Fe, Argentina	-61.816,-31.731,-61.686,-31.62	10	0
+r4142190	María Juana	10	Santa Fe, Argentina	-61.816,-31.731,-61.686,-31.62	10	7
 r4145146	Massillon	11	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.938,46.24,6.941,46.243	0	0
 r4146269	Makarove	11	Миколаївська область, Україна	31.886,47.866,31.891,47.872	7	2
 r4146270	Mariupol	10	Кіровоградська область, Україна	31.886,47.884,31.909,47.898	8	4
@@ -9188,7 +9188,7 @@ r418204	Marolles	10	Grand Est, France	4.602,48.709,4.642,48.731	10	5
 r41837	Mazzano Romano	10	Lazio, Italia	12.369,42.134,12.421,42.256	12	6
 r418407	Maxdorf	10	Rheinland-Pfalz, Deutschland	8.239,49.447,8.32,49.503	9	7
 r41859	Marcetelli	10	Lazio, Italia	13.019,42.198,13.069,42.246	12	3
-r4186406	Marcelino Escalada	10	Santa Fe, Argentina	-60.538,-30.755,-60.331,-30.493	8	0
+r4186406	Marcelino Escalada	10	Santa Fe, Argentina	-60.538,-30.755,-60.331,-30.493	8	6
 r418889	Mammelzen	10	Rheinland-Pfalz, Deutschland	7.651,50.691,7.699,50.718	10	6
 r418967	Marcy-sous-Marle	10	Hauts-de-France, France	3.717,49.732,3.753,49.765	10	4
 r4190263	Maghereagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.294,54.734,-6.263,54.754	0	0
@@ -9234,7 +9234,7 @@ r42380	Matelica	10	Marche, Italia	12.953,43.207,13.089,43.336	13	7
 r42394	Macerata	9	Marche, Italia	13.378,43.251,13.535,43.36	15	9
 r4239771	Marianów	10	Woj Mazowieckie, Polska	20.545,52.264,20.577,52.278	9	0
 r42408	Marciano della Chiana	10	Toscana, Italia	11.756,43.285,11.839,43.348	12	7
-r4241925	Margarita	10	Santa Fe, Argentina	-60.397,-29.936,-59.873,-29.605	11	0
+r4241925	Margarita	10	Santa Fe, Argentina	-60.397,-29.936,-59.873,-29.605	11	7
 r42464	Maiolati Spontini	10	Marche, Italia	13.074,43.463,13.175,43.534	11	7
 r4247300	Maddykeel Lower	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.582,55.006,-6.564,55.011	0	0
 r4249498	Martensville	8	Saskatchewan, Canada	-106.694,52.268,-106.62,52.311	12	8
@@ -9412,7 +9412,7 @@ r4437446	Magheraboy Lower	6	Northern Ireland / Tuaisceart Éireann, United Kingd
 r4438184	Markendorf	10	Brandenburg, Deutschland	13.134,51.978,13.233,52.026	8	5
 r44387	Mariana Mantovana	10	Lombardia, Italia	10.459,45.159,10.517,45.212	11	5
 r444326	Marienhausen	10	Rheinland-Pfalz, Deutschland	7.67,50.55,7.711,50.6	10	5
-r4443638	Machang	9	Kelantan, Malaysia	102.105,5.628,102.431,5.914	11	0
+r4443638	Machang	9	Kelantan, Malaysia	102.105,5.628,102.431,5.914	11	10
 r44451	Magherno	10	Lombardia, Italia	9.31,45.204,9.349,45.233	11	6
 r44481	Marmirolo	10	Lombardia, Italia	10.7,45.193,10.797,45.319	12	7
 r44501	Marzano	10	Lombardia, Italia	9.259,45.229,9.316,45.266	11	6
@@ -9446,7 +9446,7 @@ r4469317	Masagua	4	Escuintla, Guatemala	-90.907,13.965,-90.707,14.242	10	0
 r44707	Madignano	10	Lombardia, Italia	9.692,45.316,9.748,45.357	10	6
 r4470711	Mägerkingen	10	Baden-Württemberg, Deutschland	9.2,48.267,9.271,48.307	5	0
 r44714	Manerbio	9	Lombardia, Italia	10.101,45.313,10.182,45.391	13	8
-r4473023	Mazatenango	8	Suchitepéquez, Guatemala	-91.557,14.417,-91.468,14.598	12	0
+r4473023	Mazatenango	8	Suchitepéquez, Guatemala	-91.557,14.417,-91.468,14.598	12	8
 r447325	Madagascar	1		43.187,-25.606,50.486,-11.953	19	0
 r4474340	Mansoura	10	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.33,35.985,4.581,36.215	11	8
 r4475188	Magheramenagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.657,55.195,-6.651,55.198	0	0
@@ -9460,7 +9460,7 @@ r448130	Masburg	10	Rheinland-Pfalz, Deutschland	7.075,50.216,7.134,50.251	10	6
 r4481360	Maidan	10	Львівська область, Україна	23.268,49.136,23.291,49.169	10	5
 r4481387	Malinovka Vtoraya	11	Марий Эл, Россия	46.161,56.169,46.169,56.172	6	0
 r4481388	Malinovka Pervaya	11	Марий Эл, Россия	46.144,56.173,46.152,56.18	7	0
-r4484386	Maimará	10	Jujuy, Argentina	-65.515,-23.723,-65.368,-23.573	12	0
+r4484386	Maimará	10	Jujuy, Argentina	-65.515,-23.723,-65.368,-23.573	12	7
 r44872	Margherita di Savoia	9	Puglia, Italia	16.024,41.332,16.208,41.426	14	8
 r4490159	Mataquescuintla	4	Jalapa, Guatemala	-90.295,14.472,-90.108,14.669	11	9
 r4492657	Makenny	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.63,54.434,-7.592,54.458	0	0
@@ -9919,7 +9919,7 @@ r5581944	Marondera	4	Mashonaland East, Zimbabwe	30.991,-18.606,31.863,-17.905	9	
 r55871	Masnières	10	Hauts-de-France, France	3.168,50.085,3.235,50.125	11	6
 r5587103	Mąkołowiec	6	Woj Śląskie, Polska	18.965,50.136,19.005,50.168	8	0
 r55874	Marcoing	10	Hauts-de-France, France	3.136,50.081,3.214,50.143	11	6
-r5596171	Mazowe	10	Mashonaland Central, Zimbabwe	30.611,-17.742,31.285,-16.788	9	0
+r5596171	Mazowe	10	Mashonaland Central, Zimbabwe	30.611,-17.742,31.285,-16.788	9	7
 r5597900	Marcinowice	10	Woj Dolnoslaskie, Polska	16.3,51.052,16.347,51.076	8	0
 r5598638	Mazyr	8	Гомельская вобласць, Беларусь	29.17,52.008,29.322,52.098	15	10
 r5601426	Mala Volosianka	10	Львівська область, Україна	23.004,49.229,23.028,49.246	8	5
@@ -10151,7 +10151,7 @@ r5893119	Malaya Zapadenka	11	Ростовская область, Россия	4
 r5893548	Malakhovskiy	11	Ростовская область, Россия	41.71,49.129,41.751,49.15	6	0
 r5900303	Mawgan-in-Pydar	6	England, United Kingdom	-5.046,50.433,-4.95,50.48	6	0
 r59013	Maidford	10	England, United Kingdom	-1.129,52.152,-1.091,52.186	8	0
-r5901300	Majibacoa	9	Las Tunas, Cuba	-76.97,20.688,-76.682,21.024	9	0
+r5901300	Majibacoa	9	Las Tunas, Cuba	-76.97,20.688,-76.682,21.024	9	7
 r5901301	Manati	9	Las Tunas, Cuba	-77.141,21.063,-76.813,21.458	10	0
 r5903795	Marczów	10	Woj Dolnoslaskie, Polska	15.612,51.024,15.678,51.065	9	0
 r5904277	Mayarí	9	Holguín, Cuba	-75.936,20.401,-75.449,20.796	12	0
@@ -10204,7 +10204,7 @@ r5994352	Mankivka	10	Вінницька область, Україна	29.089,48
 r5994667	Makowica	10	Woj Małopolskie, Polska	20.387,49.757,20.41,49.78	8	0
 r5996479	Magway	3	မြန်မာ	93.846,18.832,95.859,22.772	13	0
 r5996480	Mandalay	3	မြန်မာ	94.83,20.193,96.896,23.684	13	0
-r5996521	Mandalay City	8	မန္တလေးတိုင်း, မြန်မာ	95.984,21.772,96.366,22.167	16	0
+r5996521	Mandalay City	8	မန္တလေးတိုင်း, မြန်မာ	95.984,21.772,96.366,22.167	16	12
 r5996694	Mabein Township	4	ရှမ်းပြည်နယ်, မြန်မာ	96.165,23.244,97.338,24.159	9	0
 r5996695	Machanbaw Township	4	ကချင်ပြည်နယ်, မြန်မာ	97.373,26.733,98.168,27.757	9	0
 r5996696	Madaya Township	4	မန္တလေးတိုင်း, မြန်မာ	95.979,22.008,96.379,22.403	9	0
@@ -10256,7 +10256,7 @@ r6036128	Maszkowice	10	Woj Małopolskie, Polska	20.449,49.529,20.493,49.569	11	0
 r6037722	Magdalena	4	Veracruz, México	-97.075,18.748,-97.022,18.79	9	0
 r6037723	Maltrata	4	Veracruz, México	-97.327,18.763,-97.211,18.924	11	0
 r6037724	Manlio Fabio Altamirano	4	Veracruz, México	-96.448,18.974,-96.256,19.199	10	0
-r6037725	Mariano Escobedo	9	Veracruz, México	-97.255,18.871,-97.098,18.981	12	0
+r6037725	Mariano Escobedo	9	Veracruz, México	-97.255,18.871,-97.098,18.981	12	7
 r6054875	Makowice	10	Woj Dolnoslaskie, Polska	16.479,50.786,16.523,50.817	9	0
 r6055184	Majdan Sitaniecki	10	Woj Lubelskie, Polska	23.216,50.82,23.296,50.872	8	0
 r6057533	Majkowice	10	Woj Małopolskie, Polska	20.466,50.156,20.486,50.177	8	0
@@ -10387,18 +10387,18 @@ r6239406	Marree Station	6	South Australia, Australia	137.957,-29.744,138.173,-29
 r6239678	Mažonai	10	Tauragės apskritis, Lietuva	22.274,55.296,22.328,55.33	8	5
 r6245463	Macvanski Pricinovic	10	Централна Србија, Србија	19.587,44.803,19.699,44.878	9	6
 r6245464	Małogoskie	10	Woj Świętokrzyskie, Polska	20.368,50.907,20.4,50.923	7	4
-r62481	Magdeburg	8	Sachsen-Anhalt, Deutschland	11.517,52.024,11.764,52.228	17	0
+r62481	Magdeburg	8	Sachsen-Anhalt, Deutschland	11.517,52.024,11.764,52.228	17	10
 r6252445	Malerzów	10	Woj Dolnoslaskie, Polska	17.315,51.353,17.355,51.373	8	0
 r62542	Main-Tauber-Kreis	4	Baden-Württemberg, Deutschland	9.296,49.352,10.162,49.791	13	0
 r6258617	Malmesbury	9	Western Cape, South Africa	18.691,-33.485,18.758,-33.431	12	9
 r6258921	Marstow	11	England, United Kingdom	-2.669,51.868,-2.628,51.907	8	0
-r62630	Mainz	8	Rheinland-Pfalz, Deutschland	8.143,49.895,8.343,50.035	17	0
+r62630	Mainz	8	Rheinland-Pfalz, Deutschland	8.143,49.895,8.343,50.035	17	10
 r6263316	Masłów Drugi	10	Woj Świętokrzyskie, Polska	20.702,50.909,20.759,50.946	8	6
 r6263390	Masłów Pierwszy	10	Woj Świętokrzyskie, Polska	20.701,50.886,20.763,50.924	10	6
 r6264263	Mąchocice Kapitulne	10	Woj Świętokrzyskie, Polska	20.749,50.876,20.808,50.914	10	6
 r6264264	Mąchocice-Scholasteria	10	Woj Świętokrzyskie, Polska	20.762,50.907,20.802,50.921	8	5
 r62681	Mansfeld-Südharz	4	Sachsen-Anhalt, Deutschland	10.883,51.339,11.781,51.73	13	0
-r62691	Mannheim	8	Baden-Württemberg, Deutschland	8.414,49.41,8.59,49.59	17	0
+r62691	Mannheim	8	Baden-Württemberg, Deutschland	8.414,49.41,8.59,49.59	17	10
 r62694	Main-Kinzig-Kreis	4	Hessen, Deutschland	8.78,50.067,9.749,50.464	14	0
 r6270283	Majur	10	Централна Србија, Србија	19.61,44.742,19.68,44.803	11	7
 r6290182	Mangalo	6	South Australia, Australia	136.497,-33.616,136.671,-33.328	0	0
@@ -10613,13 +10613,13 @@ r6567661	Markova	9	Иркутская область, Россия	104.168,52.18
 r6571653	Malone	10	Texas, United States	-96.902,31.91,-96.887,31.924	10	4
 r6571654	Mansfield	9	Texas, United States	-97.187,32.512,-97.047,32.616	14	9
 r6571655	Maypearl	10	Texas, United States	-97.041,32.281,-96.944,32.343	11	5
-r6572774	Mazar-i-Sharif	8	ولایت بلخ, افغانستان	67.069,36.674,67.189,36.749	16	0
+r6572774	Mazar-i-Sharif	8	ولایت بلخ, افغانستان	67.069,36.674,67.189,36.749	16	10
 r6573034	Marmul	4	ولایت بلخ, افغانستان	67.178,36.486,67.515,36.791	9	0
 r6575443	Mardyan	4	ولایت جوزجان / جوزجان ولایتی, افغانستان	66.13,36.855,66.511,37.199	9	0
 r6576061	Mar Azul	10	Buenos Aires, Argentina	-57.051,-37.353,-57.025,-37.334	12	6
 r6576062	Mar de las Pampas	10	Buenos Aires, Argentina	-57.039,-37.336,-57.014,-37.314	12	6
 r6576275	Manzherok	10	Республика Алтай, Россия	85.762,51.813,85.791,51.837	12	6
-r6578388	Maymana	8	ولایت فاریاب / فاریاب ولایتی, افغانستان	64.703,35.864,64.862,36.03	13	0
+r6578388	Maymana	8	ولایت فاریاب / فاریاب ولایتی, افغانستان	64.703,35.864,64.862,36.03	13	9
 r6581112	Marianów	10	Woj Świętokrzyskie, Polska	21.211,50.692,21.247,50.719	7	4
 r6584436	Mariscal Estigarribia	9	Boquerón, Paraguay / Paraguái	-62.641,-23.876,-59.869,-20.089	12	0
 r6584718	Marlin	9	Texas, United States	-96.916,31.284,-96.874,31.328	13	7
@@ -10638,7 +10638,7 @@ r6597297	Mayskiy	9	Белгородская область, Россия	36.407,
 r659743	Mainhausen	6	Hessen, Deutschland	8.969,49.988,9.051,50.044	12	7
 r6597665	MacDonald Park	6	South Australia, Australia	138.624,-34.682,138.655,-34.655	8	0
 r659837	Malsch	10	Baden-Württemberg, Deutschland	8.288,48.831,8.415,48.931	14	8
-r6599336	Malé	8	ދިވެހިރާއްޖެ	73.455,4.168,73.552,4.241	17	0
+r6599336	Malé	8	ދިވެހިރާއްޖެ	73.455,4.168,73.552,4.241	17	10
 r6599423	Malé Atoll	3	ދިވެހިރާއްޖެ	73.345,3.82,73.719,4.965	13	0
 r6599809	Mallala	9	South Australia, Australia	138.437,-34.5,138.57,-34.39	10	5
 r6599893	Mata Khan	4	پکتيکا ولايت, افغانستان	68.777,33.161,68.987,33.417	9	0
@@ -10687,7 +10687,7 @@ r6649750	Mala Reka	10	Централна Србија, Србија	21.924,42.34
 r6649812	Margance	10	Централна Србија, Србија	21.999,42.399,22.033,42.427	8	2
 r6651483	Marion Bay	10	South Australia, Australia	136.911,-35.252,137.163,-35.092	11	4
 r6654169	Madjare	6	Централна Србија, Србија	21.591,42.358,21.621,42.384	9	4
-r6655125	Magrath	9	Alberta, Canada	-112.886,49.399,-112.841,49.432	11	0
+r6655125	Magrath	9	Alberta, Canada	-112.886,49.399,-112.841,49.432	11	6
 r6656060	Mali Trnovac	10	Централна Србија, Србија	21.685,42.481,21.723,42.516	9	4
 r6656775	Market Bosworth	9	England, United Kingdom	-1.444,52.602,-1.385,52.641	13	0
 r6656807	Markfield	10	England, United Kingdom	-1.322,52.666,-1.254,52.715	11	0
@@ -11149,7 +11149,7 @@ r7442180	Madoc	6	Ontario, Canada	-77.63,44.479,-77.382,44.69	10	6
 r7442584	Mascishcha	11	Гомельская вобласць, Беларусь	31.009,52.547,31.02,52.556	7	4
 r7443053	Marmora and Lake	6	Ontario, Canada	-77.888,44.436,-77.555,44.814	10	7
 r7445763	Malinie	10	Woj Lubelskie, Polska	22.627,50.74,22.677,50.773	8	0
-r7446156	Matan	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.587,40.513,80.826,40.658	12	0
+r7446156	Matan	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.587,40.513,80.826,40.658	12	11
 r7446573	Malinawka	10	Гомельская вобласць, Беларусь	30.448,52.016,30.473,52.029	7	5
 r7448034	Majdan	10	Woj Lubelskie, Polska	22.291,50.711,22.343,50.738	8	0
 r7448107	Maliniec	10	Woj Lubelskie, Polska	22.142,50.662,22.225,50.749	9	0
@@ -11181,9 +11181,9 @@ r7503631	Mascishcha	11	Віцебская вобласць, Беларусь	28.
 r7505890	Malaya Vyadren	10	Віцебская вобласць, Беларусь	29.298,54.913,29.31,54.926	5	4
 r7507121	Mascishcha	11	Віцебская вобласць, Беларусь	29.276,55.35,29.287,55.354	4	0
 r7507294	Malaya Berestovitsa	10	Гродзенская вобласць, Беларусь	23.919,53.281,23.951,53.295	10	6
-r7510571	Marsaxlokk	10	Malta	14.527,35.819,14.573,35.85	15	0
-r7510572	Marsaskala	9	Malta	14.545,35.844,14.576,35.878	13	0
-r7510579	Marsa	10	Malta	14.481,35.865,14.506,35.888	12	0
+r7510571	Marsaxlokk	10	Malta	14.527,35.819,14.573,35.85	15	7
+r7510572	Marsaskala	9	Malta	14.545,35.844,14.576,35.878	13	8
+r7510579	Marsa	10	Malta	14.481,35.865,14.506,35.888	12	7
 r7511524	Marianówka	10	Woj Lubelskie, Polska	22.318,51.042,22.341,51.051	8	0
 r7515367	Majdan Starowiejski	10	Woj Lubelskie, Polska	22.473,50.932,22.504,50.952	8	0
 r75186	Mäder	10	Vorarlberg, Österreich	9.596,47.337,9.636,47.362	11	7
@@ -11864,7 +11864,7 @@ r9467382	Macuo Village	6	彰化縣, 臺灣	120.483,23.924,120.508,23.946	0	0
 r946739	Mapperley	10	England, United Kingdom	-1.386,52.973,-1.33,52.991	8	0
 r9472344	Mazlauki	10	Jelgavas novads, Latvija	23.85,56.516,23.854,56.525	7	0
 r9472575	Mallikjuaq Territorial Park	4	ᓄᓇᕗᑦ Nunavut, Canada	-76.684,64.213,-76.547,64.271	0	0
-r9477660	Marcos Juárez	9	Córdoba, Argentina	-62.167,-32.738,-62.043,-32.658	13	0
+r9477660	Marcos Juárez	9	Córdoba, Argentina	-62.167,-32.738,-62.043,-32.658	13	8
 r9477719	Manfredi	5	Córdoba, Argentina	-63.754,-31.85,-63.739,-31.839	0	0
 r9478448	Maicuo Village	6	彰化縣, 臺灣	120.386,24.004,120.416,24.029	0	0
 r947851	Matlock Bath CP	10	England, United Kingdom	-1.575,53.11,-1.555,53.133	13	0
@@ -11895,7 +11895,7 @@ r9553153	Mali Haiky	10	Рівненська область, Україна	25.29
 r956084	Malopurginsky District	4	Удмуртия, Россия	52.546,56.359,53.445,56.735	10	9
 r956643	Mainburg	9	Bayern, Deutschland	11.692,48.6,11.828,48.693	13	8
 r957054	Malgersdorf	10	Bayern, Deutschland	12.714,48.503,12.773,48.548	10	6
-r957065	Massing	10	Bayern, Deutschland	12.565,48.359,12.663,48.441	12	0
+r957065	Massing	10	Bayern, Deutschland	12.565,48.359,12.663,48.441	12	7
 r957132	Maplebeck CP	10	England, United Kingdom	-0.965,53.127,-0.915,53.153	9	0
 r957388	Marnham	6	England, United Kingdom	-0.868,53.209,-0.776,53.234	9	0
 r958119	Malching	10	Bayern, Deutschland	13.121,48.294,13.226,48.357	10	6
@@ -11944,7 +11944,7 @@ r9657096	Mali Kanivtsi	10	Черкаська область, Україна	32.3
 r9659457	Maokuishan Subdistrict	9	辽宁省, 中国	124.324,40.097,124.357,40.118	7	0
 r9670720	Maqiaozi Subdistrict	6	辽宁省, 中国	121.72,39.024,121.806,39.083	8	0
 r9674657	Malan Subdistrict	6	辽宁省, 中国	121.532,38.904,121.568,38.931	8	0
-r9676370	Madiun	8	Jawa Timur, Indonesia	111.499,-7.665,111.566,-7.595	14	0
+r9676370	Madiun	8	Jawa Timur, Indonesia	111.499,-7.665,111.566,-7.595	14	10
 r9676371	Madiun	4	Jawa Timur, Indonesia	111.45,-7.814,111.847,-7.41	12	0
 r9676652	Magetan	4	Jawa Timur, Indonesia	111.182,-7.8,111.513,-7.508	12	0
 r9683876	Machias Seal Island	6	New Brunswick / Nouveau-Brunswick, Canada	-67.103,44.5,-67.099,44.505	13	0
@@ -12053,43 +12053,43 @@ r9998807	Mampuya	6	Kwilu, République démocratique du Congo	17.371,-3.321,17.38
 r9999406	Madang Suku I	5	Sumatera Selatan, Indonesia	104.399,-4.042,104.645,-3.886	8	0
 r9999408	Madang Suku II	5	Sumatera Selatan, Indonesia	104.413,-4.126,104.566,-3.984	8	0
 r9999410	Madang Suku III	5	Sumatera Selatan, Indonesia	104.307,-4.199,104.478,-3.997	8	0
-r9999416	Martapura	8	Sumatera Selatan, Indonesia	104.225,-4.394,104.421,-4.212	10	0
+r9999416	Martapura	8	Sumatera Selatan, Indonesia	104.225,-4.394,104.421,-4.212	10	9
 r9999559	Malebo	6	Kwilu, République démocratique du Congo	17.388,-3.442,17.52,-3.32	0	0
+r349055	Madrid	3	España	-4.579,39.885,-3.053,41.166	17	0
+r5265901	Manitowish Waters	11	Wisconsin, United States	-89.929,46.069,-89.804,46.156	12	5
+r6605061	Mayerthorpe	9	Alberta, Canada	-115.155,53.941,-115.118,53.962	12	6
+r2615675	Mavrovo and Rostusha	3	Северна Македонија	20.514,41.49,20.901,41.799	12	0
+r8429114	Manning	9	Alberta, Canada	-117.641,56.908,-117.611,56.937	11	6
+r3336043	Majura	6	Australian Capital Territory, Australia	149.151,-35.342,149.264,-35.206	11	0
+r10607081	Mannville	4	Alberta, Canada	-111.187,53.33,-111.169,53.345	11	0
+r1332165	Mališevo	4	Rajoni i Prizrenit / Prizrenski okrug, Kosova / Kosovo	20.56,42.397,20.886,42.608	11	9
 r2405038	Manningham	4	Victoria, Australia	145.067,-37.812,145.294,-37.702	11	0
+r3327683	Macedon Ranges	4	Victoria, Australia	144.31,-37.568,144.921,-37.099	11	0
 r3330965	Maribyrnong	4	Victoria, Australia	144.839,-37.827,144.917,-37.756	11	0
 r3333992	Maroondah	4	Victoria, Australia	145.213,-37.844,145.319,-37.762	11	10
 r9102764	Marion	4	South Australia, Australia	138.483,-35.094,138.576,-34.958	11	0
-r349055	Madrid	3	España	-4.579,39.885,-3.053,41.166	17	0
-r3336043	Majura	6	Australian Capital Territory, Australia	149.151,-35.342,149.264,-35.206	11	0
-r9399295	Manola	11	Alberta, Canada	-114.238,54.097,-114.232,54.1	0	0
-r1332165	Mališevo	4	Rajoni i Prizrenit / Prizrenski okrug, Kosova / Kosovo	20.56,42.397,20.886,42.608	11	9
 r2583425	Makedonska Kamenica	3	Северна Македонија	22.452,41.956,22.661,42.156	11	0
 r2608091	Makedonski Brod	3	Северна Македонија	21.011,41.435,21.397,41.87	11	0
-r2615675	Mavrovo and Rostusha	3	Северна Македонија	20.514,41.49,20.901,41.799	12	0
-r12089761	Malpeque Bay	4	Prince Edward Island, Canada	-63.762,46.457,-63.554,46.572	0	0
-r14502360	Macdonald	4	Manitoba, Canada	-97.733,49.532,-97.162,49.814	9	0
-r3327683	Macedon Ranges	4	Victoria, Australia	144.31,-37.568,144.921,-37.099	11	0
-r8401085	Ma-Me-O Beach	4	Alberta, Canada	-113.978,52.966,-113.954,52.982	0	0
-r11889834	Magnolia	10	Wisconsin, United States	-89.369,42.672,-89.249,42.758	9	5
-r12037339	Marietta	6	Wisconsin, United States	-90.906,43.105,-90.667,43.206	9	0
-r12046141	Martell	10	Wisconsin, United States	-92.497,44.775,-92.375,44.862	8	6
-r12079051	Manchester	6	Wisconsin, United States	-90.893,44.158,-90.672,44.254	8	0
-r12109401	Maple Grove	11	Wisconsin, United States	-88.044,44.153,-87.924,44.241	9	0
-r12109485	Manitowoc Rapids	6	Wisconsin, United States	-87.802,44.066,-87.681,44.154	9	0
-r3639134	Maple Creek	6	Wisconsin, United States	-88.737,44.416,-88.636,44.503	8	0
-r3640871	Matteson	6	Wisconsin, United States	-88.737,44.59,-88.605,44.679	8	0
-r3991041	Mackford	6	Wisconsin, United States	-89.007,43.633,-88.885,43.721	8	0
-r5265901	Manitowish Waters	11	Wisconsin, United States	-89.929,46.069,-89.804,46.156	12	5
-r5298454	Maple Valley	6	Wisconsin, United States	-88.366,44.94,-88.243,45.028	8	0
-r5424624	Marathon	6	Wisconsin, United States	-89.845,44.858,-89.727,44.944	10	0
-r6605061	Mayerthorpe	9	Alberta, Canada	-115.155,53.941,-115.118,53.962	12	0
 r6722123	Maple	10	Wisconsin, United States	-91.742,46.546,-91.657,46.662	10	5
-r7122059	Maxville	11	Wisconsin, United States	-92.048,44.51,-91.893,44.597	8	4
-r8195639	Madge	10	Wisconsin, United States	-91.785,45.724,-91.662,45.814	8	5
-r8429114	Manning	9	Alberta, Canada	-117.641,56.908,-117.611,56.937	11	0
+r5424624	Marathon	6	Wisconsin, United States	-89.845,44.858,-89.727,44.944	10	0
+r12109401	Maple Grove	11	Wisconsin, United States	-88.044,44.153,-87.924,44.241	9	0
+r11889834	Magnolia	10	Wisconsin, United States	-89.369,42.672,-89.249,42.758	9	5
+r3990248	Manchester	10	Wisconsin, United States	-89.127,43.632,-89.006,43.72	9	0
+r12037339	Marietta	6	Wisconsin, United States	-90.906,43.105,-90.667,43.206	9	0
+r12109485	Manitowoc Rapids	6	Wisconsin, United States	-87.802,44.066,-87.681,44.154	9	0
 r9187185	Marengo	6	Wisconsin, United States	-90.925,46.242,-90.798,46.414	9	0
+r14502360	Macdonald	4	Manitoba, Canada	-97.733,49.532,-97.162,49.814	9	0
+r7122059	Maxville	11	Wisconsin, United States	-92.048,44.51,-91.893,44.597	8	4
+r12046141	Martell	10	Wisconsin, United States	-92.497,44.775,-92.375,44.862	8	6
+r8195639	Madge	10	Wisconsin, United States	-91.785,45.724,-91.662,45.814	8	5
 r9201909	Maple Plain	10	Wisconsin, United States	-92.155,45.553,-92.031,45.64	8	0
 r9212844	Maplehurst	10	Wisconsin, United States	-90.679,45.031,-90.557,45.119	8	5
 r9233819	Marcellon	10	Wisconsin, United States	-89.365,43.555,-89.245,43.643	8	6
-r10607081	Mannville	4	Alberta, Canada	-111.187,53.33,-111.169,53.345	11	0
+r3639134	Maple Creek	6	Wisconsin, United States	-88.737,44.416,-88.636,44.503	8	0
+r3640871	Matteson	6	Wisconsin, United States	-88.737,44.59,-88.605,44.679	8	0
+r3991041	Mackford	6	Wisconsin, United States	-89.007,43.633,-88.885,43.721	8	0
+r5298454	Maple Valley	6	Wisconsin, United States	-88.366,44.94,-88.243,45.028	8	0
+r9399295	Manola	11	Alberta, Canada	-114.238,54.097,-114.232,54.1	0	0
+r12089761	Malpeque Bay	4	Prince Edward Island, Canada	-63.762,46.457,-63.554,46.572	0	0
 r6601344	Marwayne	4	Alberta, Canada	-110.338,53.504,-110.319,53.526	0	0
+r8401085	Ma-Me-O Beach	4	Alberta, Canada	-113.978,52.966,-113.954,52.982	0	0

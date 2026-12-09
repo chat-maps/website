@@ -1208,13 +1208,13 @@ r1555189	Nowa Karczma	10	Woj Pomorskie, Polska	18.09,54.071,18.333,54.199	10	7
 r15553000	Nová skalka	11	Liberecký kraj, Česko	14.596,50.57,14.602,50.572	0	0
 r15554117	Nooken District	4	Жалал-Абад облусу, Кыргызстан	72.146,40.953,72.939,41.51	11	0
 r155551	Nozeroy	10	Bourgogne-Franche-Comté, France	6.017,46.748,6.064,46.782	12	5
-r1556714	Nová Bošáca	10	Trenčiansky kraj, Slovensko	17.746,48.85,17.846,48.928	10	0
-r1556717	Nové Mesto nad Váhom	9	Trenčiansky kraj, Slovensko	17.774,48.719,17.87,48.792	13	0
+r1556714	Nová Bošáca	10	Trenčiansky kraj, Slovensko	17.746,48.85,17.846,48.928	10	6
+r1556717	Nové Mesto nad Váhom	9	Trenčiansky kraj, Slovensko	17.774,48.719,17.87,48.792	13	8
 r15570396	Nookat District	4	Ош облусу, Кыргызстан	71.965,39.775,73.162,40.429	12	0
 r15571726	Nokyang-dong	6	경기도, 대한민국	127.008,37.752,127.051,37.769	0	0
 r155780	Nordwalde	10	Nordrhein-Westfalen, Deutschland	7.427,52.063,7.55,52.144	14	7
 r15581947	Normanci	10	Osječko-baranjska županija, Hrvatska	18.333,45.521,18.371,45.575	9	4
-r1558829	Nová Ves nad Váhom	10	Trenčiansky kraj, Slovensko	17.852,48.718,17.956,48.739	9	0
+r1558829	Nová Ves nad Váhom	10	Trenčiansky kraj, Slovensko	17.852,48.718,17.956,48.739	9	5
 r1561164	Nowy Dwór Gdański	9	Woj Pomorskie, Polska	18.951,54.116,19.327,54.277	10	8
 r156305	Noirmoutier-en-l'Île	10	Pays de la Loire, France	-2.362,46.989,-2.217,47.044	13	7
 r156334	Notre-Dame-de-Monts	10	Pays de la Loire, France	-2.147,46.818,-2.059,46.862	12	6
@@ -1368,7 +1368,7 @@ r16752088	Novi Bezdan	10	Osječko-baranjska županija, Hrvatska	18.449,45.72,18.
 r1675786	Nova Gorica	3	Slovenija	13.609,45.834,13.868,46.108	12	0
 r16758044	Novo Nevesinje	10	Osječko-baranjska županija, Hrvatska	18.382,45.711,18.431,45.749	9	3
 r16761929	Nowy Puznów	10	Woj Mazowieckie, Polska	21.627,51.916,21.664,51.939	8	0
-r1676652	Nová Dubnica	9	Trenčiansky kraj, Slovensko	18.127,48.912,18.221,48.949	12	0
+r1676652	Nová Dubnica	9	Trenčiansky kraj, Slovensko	18.127,48.912,18.221,48.949	12	8
 r16770701	Noorvik	10	Alaska, United States	-161.064,66.819,-161.014,66.841	12	5
 r16770734	Nondalton	10	Alaska, United States	-154.891,59.938,-154.809,59.996	10	4
 r16770751	Nome	9	Alaska, United States	-165.514,64.465,-165.322,64.56	16	7
@@ -1379,15 +1379,15 @@ r16785191	Nowa Wieś	10	Woj Mazowieckie, Polska	20.113,52.333,20.164,52.355	7	2
 r16807898	Nova Gradiška	9	Brodsko-posavska županija, Hrvatska	17.341,45.226,17.405,45.282	13	7
 r168203	Noguères	10	Nouvelle-Aquitaine, France	-0.619,43.36,-0.586,43.384	10	4
 r16823835	Northeast St Louis	6	Minnesota, United States	-92.568,47.802,-91.917,48.366	9	0
-r1682582	Nods	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.023,47.088,7.153,47.158	11	0
-r1682902	Nottwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.102,47.108,8.178,47.153	11	0
+r1682582	Nods	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.023,47.088,7.153,47.158	11	5
+r1682902	Nottwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.102,47.108,8.178,47.153	11	7
 r16829690	Notasulga	10	Alabama, United States	-85.704,32.531,-85.635,32.589	11	5
 r16829835	Norman	6	Minnesota, United States	-92.804,46.245,-92.678,46.332	8	0
 r16832962	Nowe Borsuki	10	Woj Mazowieckie, Polska	21.119,52.644,21.178,52.681	7	0
-r1684729	Novazzano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.956,45.832,9.004,45.858	11	0
+r1684729	Novazzano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.956,45.832,9.004,45.858	11	6
 r16847769	North	6	Indiana, United States	-87.526,41.5,-87.393,41.71	10	0
-r1685072	Novalles	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.579,46.825,6.605,46.841	9	0
-r1685073	Noville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.822,46.36,6.927,46.427	11	0
+r1685072	Novalles	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.579,46.825,6.605,46.841	9	4
+r1685073	Noville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.822,46.36,6.927,46.427	11	5
 r1685395	Noble-Contrée	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.512,46.293,7.56,46.325	11	0
 r16855199	North Johns	11	Alabama, United States	-87.106,33.364,-87.095,33.371	10	4
 r1685734	Novo mesto	3	Slovenija	15.093,45.685,15.316,45.877	11	0
@@ -1721,7 +1721,7 @@ r19059253	Novyi	10	Луганська область, Україна	38.58,48.48
 r19060173	Nos Kalik	10	Šibensko-kninska županija, Hrvatska	15.974,43.802,16.013,43.844	10	1
 r19068423	Nohavá	6	Antioquia, Colombia	-75.796,6.962,-75.764,6.987	0	0
 r190870	Notre-Dame-de-l'Osier	10	Auvergne-Rhône-Alpes, France	5.384,45.223,5.438,45.254	11	5
-r1908795	Nong Khai Province	9	ประเทศไทย	102.055,17.594,103.413,18.305	14	0
+r1908795	Nong Khai Province	9	ประเทศไทย	102.055,17.594,103.413,18.305	14	9
 r1908796	Nonthaburi Province	3	ประเทศไทย	100.263,13.789,100.568,14.141	15	0
 r19111379	Novozybkov	9	Брянская область, Россия	31.875,52.494,31.994,52.58	13	9
 r19118034	Novosiolovca	10	Taraclia, Moldova	28.534,45.882,28.627,45.934	9	6
@@ -1976,11 +1976,11 @@ r21301144	Nong Chom Subdistrict Municipality	6	จังหวัดเชีย
 r2133870	Northland	3	New Zealand	172.635,-36.394,174.783,-34.393	14	10
 r21428485	Novo-Dorozhnyy	10	Калининградская область, Россия	20.467,54.646,20.51,54.662	0	0
 r2143821	Nohant-Vic	10	Centre-Val de Loire, France	1.925,46.613,1.999,46.688	13	5
-r2145260	Nová Bystrica	10	Žilinský kraj, Slovensko	18.968,49.298,19.161,49.418	10	0
+r2145260	Nová Bystrica	10	Žilinský kraj, Slovensko	18.968,49.298,19.161,49.418	10	6
 r21458806	Noen Phra Town Municipality	6	จังหวัดระยอง, ประเทศไทย	101.193,12.665,101.265,12.704	0	0
 r215760	North Kazakhstan Region	3	Қазақстан	65.964,52.207,74.034,55.443	15	11
 r2162450	North District	6	臺南市, 臺灣	120.173,22.997,120.233,23.023	12	10
-r2166351	Novoť	10	Žilinský kraj, Slovensko	19.185,49.407,19.318,49.484	11	0
+r2166351	Novoť	10	Žilinský kraj, Slovensko	19.185,49.407,19.318,49.484	11	7
 r21668816	Noha	10	Puglia, Italia	18.158,40.148,18.172,40.159	10	7
 r21694746	Nodaway	6	Iowa, United States	-94.929,40.813,-94.815,40.901	7	0
 r21694953	Nodaway	11	Iowa, United States	-94.928,40.9,-94.815,40.987	8	3
@@ -1994,26 +1994,26 @@ r2173668	Nottonville	10	Centre-Val de Loire, France	1.475,48.1,1.571,48.152	10	4
 r2174025	North Kynouria	4	Πελοποννήσου, Ελλάς	22.435,37.212,22.828,37.523	11	0
 r2177174	Novyy Oskol	9	Белгородская область, Россия	37.841,50.73,37.921,50.798	12	8
 r2178137	Nordfyn Municipality	4	Region Syddanmark, Danmark	9.98,55.405,10.562,55.647	11	8
-r2183287	Nolčovo	10	Žilinský kraj, Slovensko	19.055,49.053,19.123,49.114	9	0
+r2183287	Nolčovo	10	Žilinský kraj, Slovensko	19.055,49.053,19.123,49.114	9	4
 r21842431	Nowe Dolno	10	Woj Warmińsko-Mazurskie, Polska	19.42,54.006,19.475,54.065	7	5
-r2187774	Nováky	9	Trenčiansky kraj, Slovensko	18.51,48.686,18.592,48.742	12	0
-r2190407	Nová Lehota	10	Trenčiansky kraj, Slovensko	17.962,48.621,18.023,48.689	11	0
+r2187774	Nováky	9	Trenčiansky kraj, Slovensko	18.51,48.686,18.592,48.742	12	7
+r2190407	Nová Lehota	10	Trenčiansky kraj, Slovensko	17.962,48.621,18.023,48.689	11	4
 r2190520	Northern Bahr el Ghazal	3	South Sudan	26.136,7.892,28.036,9.901	12	0
 r2190576	Nové Mesto	5	Bratislavský kraj, Slovensko	17.064,48.156,17.189,48.228	12	0
 r2195034	North Caribbean Coast	3	Nicaragua	-85.51,13.021,-82.747,15.03	13	11
 r2196171	Nousty	10	Nouvelle-Aquitaine, France	-0.239,43.241,-0.196,43.286	11	6
 r2201473	Nogent-le-Rotrou	5	Centre-Val de Loire, France	0.756,48.098,1.204,48.561	10	9
-r2206739	Nový Život	10	Trnavský kraj, Slovensko	17.428,48.087,17.547,48.144	11	0
+r2206739	Nový Život	10	Trnavský kraj, Slovensko	17.428,48.087,17.547,48.144	11	6
 r2207335	Nová Dedinka	10	Bratislavský kraj, Slovensko	17.336,48.162,17.378,48.207	11	0
-r2207336	Nový Svet	10	Bratislavský kraj, Slovensko	17.467,48.2,17.521,48.232	10	0
-r2209719	Norovce	10	Nitriansky kraj, Slovensko	18.151,48.619,18.199,48.647	9	0
-r2210142	Nová Ves nad Žitavou	10	Nitriansky kraj, Slovensko	18.29,48.269,18.359,48.301	10	0
-r2210151	Nové Sady	10	Nitriansky kraj, Slovensko	17.92,48.392,18.009,48.448	10	0
+r2207336	Nový Svet	10	Bratislavský kraj, Slovensko	17.467,48.2,17.521,48.232	10	3
+r2209719	Norovce	10	Nitriansky kraj, Slovensko	18.151,48.619,18.199,48.647	9	5
+r2210142	Nová Ves nad Žitavou	10	Nitriansky kraj, Slovensko	18.29,48.269,18.359,48.301	10	6
+r2210151	Nové Sady	10	Nitriansky kraj, Slovensko	17.92,48.392,18.009,48.448	10	6
 r2210258	Novogorodovo	11	Московская область, Россия	37.584,55.332,37.6,55.337	7	2
-r2217979	Nový Tekov	10	Nitriansky kraj, Slovensko	18.444,48.209,18.54,48.274	10	0
-r2217997	Nová Dedina	10	Nitriansky kraj, Slovensko	18.614,48.245,18.683,48.327	10	0
-r2218535	Nová Vieska	10	Nitriansky kraj, Slovensko	18.415,47.843,18.495,47.893	10	0
-r2218539	Nové Zámky	9	Nitriansky kraj, Slovensko	18.07,47.944,18.238,48.046	14	0
+r2217979	Nový Tekov	10	Nitriansky kraj, Slovensko	18.444,48.209,18.54,48.274	10	5
+r2217997	Nová Dedina	10	Nitriansky kraj, Slovensko	18.614,48.245,18.683,48.327	10	6
+r2218535	Nová Vieska	10	Nitriansky kraj, Slovensko	18.415,47.843,18.495,47.893	10	5
+r2218539	Nové Zámky	9	Nitriansky kraj, Slovensko	18.07,47.944,18.238,48.046	14	9
 r2219688	North Coast Regional District	4	British Columbia, Canada	-133.199,51.926,-129.222,54.74	11	0
 r2219984	Northern Rockies Regional Municipality	4	British Columbia, Canada	-127.818,58,-120.001,60.002	12	0
 r2221057	North Saanich	9	British Columbia, Canada	-123.493,48.612,-123.392,48.702	11	8
@@ -2024,26 +2024,26 @@ r2235941	North Tzoumerka	4	Ηπείρου, Ελλάς	20.918,39.393,21.203,39.68
 r224045	North Carolina	3	United States	-84.322,33.843,-75.461,36.588	18	14
 r2241785	Novaya Ladoga	9	Ленинградская область, Россия	32.259,60.083,32.331,60.125	13	7
 r225444	North Khorasan Province	3	ایران	55.869,36.568,58.419,38.285	15	0
-r2257545	Nová Baňa	9	Banskobystrický kraj, Slovensko	18.539,48.398,18.681,48.492	12	0
+r2257545	Nová Baňa	9	Banskobystrický kraj, Slovensko	18.539,48.398,18.681,48.492	12	7
 r2261102	Nordsulingen	6	Niedersachsen, Deutschland	8.778,52.686,8.856,52.73	7	6
 r2263058	Novomoskovsky Administrative Okrug	4	Москва, Россия	37.087,55.436,37.611,55.664	13	0
 r2265849	Noyellette	10	Hauts-de-France, France	2.58,50.287,2.602,50.308	11	4
 r226967	Notre-Dame-de-Mésage	10	Auvergne-Rhône-Alpes, France	5.736,45.05,5.766,45.085	10	6
 r227225	Notre-Dame-de-Commiers	10	Auvergne-Rhône-Alpes, France	5.686,44.996,5.729,45.024	10	5
-r2272559	Nová Ves	10	Banskobystrický kraj, Slovensko	19.34,48.159,19.409,48.187	9	0
-r2273312	Nové Hony	10	Banskobystrický kraj, Slovensko	19.78,48.348,19.865,48.393	9	0
-r2274722	Nová Bašta	10	Banskobystrický kraj, Slovensko	19.883,48.16,19.994,48.196	10	0
-r2275153	Nová Lesná	10	Prešovský kraj, Slovensko	20.247,49.114,20.284,49.141	11	0
-r2276203	Nová Ľubovňa	10	Prešovský kraj, Slovensko	20.647,49.248,20.73,49.288	10	0
+r2272559	Nová Ves	10	Banskobystrický kraj, Slovensko	19.34,48.159,19.409,48.187	9	5
+r2273312	Nové Hony	10	Banskobystrický kraj, Slovensko	19.78,48.348,19.865,48.393	9	4
+r2274722	Nová Bašta	10	Banskobystrický kraj, Slovensko	19.883,48.16,19.994,48.196	10	5
+r2275153	Nová Lesná	10	Prešovský kraj, Slovensko	20.247,49.114,20.284,49.141	11	6
+r2276203	Nová Ľubovňa	10	Prešovský kraj, Slovensko	20.647,49.248,20.73,49.288	10	6
 r229582	Nogent-sur-Eure	10	Centre-Val de Loire, France	1.35,48.371,1.424,48.408	10	5
 r2300975	Northwood	10	England, United Kingdom	-1.338,50.727,-1.283,50.752	9	0
 r2304454	North Gyeongsang	3	대한민국	127.796,35.566,130.94,37.549	15	0
 r2312830	Norwalk	8	California, United States	-118.112,33.88,-118.042,33.933	14	10
 r2313658	Notre-Dame-d'Épine	10	Normandie, France	0.584,49.189,0.611,49.202	10	3
 r2316594	Northern Territory	3	Australia	129,-25.999,137.999,-10.906	17	10
-r2321623	Nová Polianka	10	Prešovský kraj, Slovensko	21.601,49.276,21.637,49.305	9	0
+r2321623	Nová Polianka	10	Prešovský kraj, Slovensko	21.601,49.276,21.637,49.305	9	3
 r2322352	Nová Kelča	10	Prešovský kraj, Slovensko	21.666,49.04,21.728,49.087	10	0
-r2323996	Nová Sedlica	10	Prešovský kraj, Slovensko	22.482,49.02,22.566,49.095	11	0
+r2323996	Nová Sedlica	10	Prešovský kraj, Slovensko	22.482,49.02,22.566,49.095	11	4
 r2327258	North Chungcheong	3	대한민국	127.276,36.012,128.652,37.258	15	0
 r2336903	Nowy Dwór	6	Woj Dolnoslaskie, Polska	16.935,51.109,16.97,51.121	10	8
 r2358161	Nordweil	10	Baden-Württemberg, Deutschland	7.8,48.182,7.839,48.204	9	0
@@ -2056,10 +2056,10 @@ r237882	Northport	10	Washington, United States	-117.794,48.909,-117.767,48.922	1
 r2379144	Nousiainen	9	Varsinais-Suomi, Suomi / Finland	21.924,60.564,22.415,60.747	12	7
 r238067	North Bonneville	10	Washington, United States	-122.003,45.626,-121.914,45.657	11	6
 r238276	Nonvilliers-Grandhoux	10	Centre-Val de Loire, France	1.091,48.307,1.192,48.372	10	5
-r2384687	Nováčany	10	Košický kraj, Slovensko	21.036,48.668,21.097,48.723	9	0
-r2384770	Nová Polhora	10	Košický kraj, Slovensko	21.301,48.823,21.333,48.837	10	0
-r2384781	Nový Salaš	10	Košický kraj, Slovensko	21.461,48.583,21.518,48.623	9	0
-r2386272	Novosad	10	Košický kraj, Slovensko	21.708,48.506,21.778,48.565	10	0
+r2384687	Nováčany	10	Košický kraj, Slovensko	21.036,48.668,21.097,48.723	9	5
+r2384770	Nová Polhora	10	Košický kraj, Slovensko	21.301,48.823,21.333,48.837	10	5
+r2384781	Nový Salaš	10	Košický kraj, Slovensko	21.461,48.583,21.518,48.623	9	4
+r2386272	Novosad	10	Košický kraj, Slovensko	21.708,48.506,21.778,48.565	10	6
 r2386279	Nový Ruskov	10	Košický kraj, Slovensko	21.649,48.626,21.694,48.688	10	0
 r238634	North Hills	6	West Virginia, United States	-81.518,39.306,-81.502,39.322	9	5
 r238715	Northfork	10	West Virginia, United States	-81.443,37.413,-81.417,37.43	11	5
@@ -2185,7 +2185,7 @@ r270334	North-East District	3	Botswana	27.215,-21.568,28.013,-20.468	11	0
 r2706436	Nowe Miasto	9	Woj Mazowieckie, Polska	20.561,52.579,20.731,52.726	10	7
 r2709115	Nova Iguaçu	8	Rio de Janeiro, Brasil	-43.674,-22.865,-43.364,-22.526	14	11
 r2709650	Nowe Karmonki	10	Woj Opolskie, Polska	18.527,50.888,18.607,50.928	8	0
-r2712250	Noordeinde Gld	10	Gelderland, Nederland	5.849,52.491,5.901,52.522	9	0
+r2712250	Noordeinde Gld	10	Gelderland, Nederland	5.849,52.491,5.901,52.522	9	4
 r2713019	Noordgouwe	10	Zeeland, Nederland	3.918,51.663,3.965,51.707	10	5
 r2713020	Noordwelle	10	Zeeland, Nederland	3.765,51.702,3.821,51.743	10	4
 r2713133	Nowe Skalmierzyce	9	Woj Wielkopolskie, Polska	17.882,51.651,18.122,51.786	11	8
@@ -2251,7 +2251,7 @@ r2871995	Norton Lindsey	10	England, United Kingdom	-1.677,52.256,-1.644,52.285	9
 r2872868	Nova Varos	9	Централна Србија, Србија	19.633,43.343,20.063,43.638	10	8
 r2873327	Norton sub Hamdon	10	England, United Kingdom	-2.772,50.927,-2.723,50.949	9	0
 r2875269	Nohèdes	10	Occitanie, France	2.201,42.596,2.308,42.655	10	3
-r2886365	Nogoyá	9	Entre Ríos, Argentina	-59.88,-32.449,-59.761,-32.322	13	0
+r2886365	Nogoyá	9	Entre Ríos, Argentina	-59.88,-32.449,-59.761,-32.322	13	9
 r288760	Nordausques	10	Hauts-de-France, France	2.059,50.803,2.108,50.828	11	6
 r288761	Nort-Leulinghem	10	Hauts-de-France, France	2.07,50.786,2.108,50.806	10	4
 r2891731	Novoalekseyevskiy	10	Адыгея, Россия	40.361,44.925,40.375,44.935	8	5
@@ -2797,7 +2797,7 @@ r3774678	Northern State	3	السودان	25,16.517,32.667,22	13	0
 r3776661	North Abaco	3	The Bahamas	-77.958,26.656,-77.221,27.05	10	0
 r3776662	North Andros	3	The Bahamas	-78.527,24.435,-77.728,25.332	11	0
 r3776663	North Eleuthera	3	The Bahamas	-76.877,25.31,-76.6,25.561	13	0
-r377752	Noumea	8	Nouvelle-Calédonie, France	166.386,-22.313,166.504,-22.217	16	0
+r377752	Noumea	8	Nouvelle-Calédonie, France	166.386,-22.313,166.504,-22.217	16	9
 r3781418	North Hamgyong	3	조선민주주의인민공화국	128.801,40.573,130.445,43.009	14	12
 r3783594	Nowa Wieś	10	Woj Mazowieckie, Polska	21.574,51.149,21.594,51.162	7	0
 r3791329	Novozavidovskiy	10	Тверская область, Россия	36.411,56.535,36.458,56.572	10	7
@@ -4022,7 +4022,7 @@ r7566210	Nowy Dwór	10	Woj Lubelskie, Polska	22.658,50.863,22.703,50.888	7	0
 r7570624	Notre-Dame-de-la-Salette	10	Québec, Canada	-75.641,45.704,-75.488,45.845	10	0
 r7572124	Notre-Dame-de-Bonsecours	6	Québec, Canada	-74.99,45.642,-74.735,45.861	10	0
 r7572128	Notre-Dame-de-la-Paix	10	Québec, Canada	-75.038,45.722,-74.884,45.868	10	0
-r7580853	Nonsan-si	8	충청남도, 대한민국	126.984,36.063,127.334,36.339	13	0
+r7580853	Nonsan-si	8	충청남도, 대한민국	126.984,36.063,127.334,36.339	13	10
 r7583346	Novae Syalo	11	Магілёўская вобласць, Беларусь	29.058,53.541,29.069,53.552	5	0
 r7585310	North Turton	6	England, United Kingdom	-2.532,53.617,-2.363,53.696	8	0
 r7585758	Novaye Zhyzzyo	11	Магілёўская вобласць, Беларусь	31.262,53.265,31.267,53.272	5	0
@@ -4112,7 +4112,7 @@ r7927005	Notre-Dame-de-Stanbridge	10	Québec, Canada	-73.091,45.148,-72.991,45.2
 r7932211	Notre-Dame-du-Bon-Conseil (village)	10	Québec, Canada	-72.372,45.987,-72.33,46.012	10	0
 r7932212	Notre-Dame-du-Bon-Conseil (paroisse)	6	Québec, Canada	-72.437,45.926,-72.284,46.059	9	0
 r79380	Novalaise	10	Auvergne-Rhône-Alpes, France	5.728,45.558,5.807,45.615	11	6
-r7940954	Novoselytsia, Vinnytsya Raion	10	Вінницька область, Україна	28.167,49.372,28.194,49.392	9	0
+r7940954	Novoselytsia, Vinnytsya Raion	10	Вінницька область, Україна	28.167,49.372,28.194,49.392	9	4
 r7953110	North Hatley	10	Québec, Canada	-71.996,45.263,-71.965,45.282	12	0
 r79666	Noisy-sur-École	10	Île-de-France, France	2.447,48.342,2.575,48.405	12	6
 r7967962	Novosilky-Oparski	10	Львівська область, Україна	23.823,49.537,23.864,49.562	8	5
@@ -4391,25 +4391,25 @@ r9855324	Novo-Khamidiye	10	Кабардино-Балкария, Россия	44.
 r9857161	Novi Kozarci	10	Војводина, Србија	20.574,45.703,20.663,45.806	11	6
 r9907311	Nösberts-Weidmoos	10	Hessen, Deutschland	9.358,50.504,9.396,50.531	8	4
 r9942858	Noia	9	Galicia, España	-9.065,42.595,-8.765,42.91	10	9
-r8413835	Northern Lights	4	Alberta, Canada	-120.001,56.247,-116.917,58.077	10	0
 r1332177	Novo Brdo / Novobërdë	4	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	21.319,42.462,21.553,42.646	13	7
-r14503618	Norfolk Treherne	4	Manitoba, Canada	-98.78,49.532,-98.414,49.799	8	0
-r14503620	North Norfolk	4	Manitoba, Canada	-99.111,49.798,-98.551,50.064	8	0
+r2589373	Novo Selo	3	Северна Македонија	22.791,41.335,22.98,41.531	12	0
+r2218289	North Okanagan	4	British Columbia, Canada	-119.765,49.812,-118.163,50.937	11	0
+r2598190	Novaci	3	Северна Македонија	21.43,40.866,21.914,41.172	11	0
+r12030396	Norway	6	Wisconsin, United States	-88.19,42.757,-88.07,42.843	10	0
+r7489201	Northern Bruce Peninsula	6	Ontario, Canada	-81.794,44.855,-81.036,45.362	10	7
+r3348880	Northern Grampians	4	Victoria, Australia	142.235,-37.294,143.511,-36.405	10	0
+r8413835	Northern Lights	4	Alberta, Canada	-120.001,56.247,-116.917,58.077	10	0
+r9107444	Norwood Payneham and St Peters	4	South Australia, Australia	138.613,-34.933,138.658,-34.883	10	0
+r12890565	Northfield	10	Wisconsin, United States	-91.166,44.422,-91.044,44.51	9	5
+r12033734	North Shore	4	Prince Edward Island, Canada	-63.184,46.332,-62.991,46.442	9	0
 r14504873	North Cypress-Langford	4	Manitoba, Canada	-99.661,49.754,-99.098,50.241	9	0
 r19516832	Nouvelle-Arcadie	4	New Brunswick / Nouveau-Brunswick, Canada	-65.63,46.529,-65.145,46.875	9	0
-r2589373	Novo Selo	3	Северна Македонија	22.791,41.335,22.98,41.531	12	0
-r2598190	Novaci	3	Северна Македонија	21.43,40.866,21.914,41.172	11	0
-r7489201	Northern Bruce Peninsula	6	Ontario, Canada	-81.794,44.855,-81.036,45.362	10	7
-r2218289	North Okanagan	4	British Columbia, Canada	-119.765,49.812,-118.163,50.937	11	0
-r12033734	North Shore	4	Prince Edward Island, Canada	-63.184,46.332,-62.991,46.442	9	0
-r3348880	Northern Grampians	4	Victoria, Australia	142.235,-37.294,143.511,-36.405	10	0
+r5424588	Norrie	11	Wisconsin, United States	-89.347,44.856,-89.223,44.943	8	5
+r12021078	North Bend	10	Wisconsin, United States	-91.152,44.071,-91.057,44.159	8	5
+r12013947	North Lancaster	6	Wisconsin, United States	-90.785,42.857,-90.665,42.945	8	0
+r3666829	Norwood	6	Wisconsin, United States	-89.103,45.029,-88.982,45.118	8	0
+r8368845	Nokomis	6	Wisconsin, United States	-89.796,45.556,-89.672,45.645	8	0
+r14503618	Norfolk Treherne	4	Manitoba, Canada	-98.78,49.532,-98.414,49.799	8	0
+r14503620	North Norfolk	4	Manitoba, Canada	-99.111,49.798,-98.551,50.064	8	0
 r8401097	Norris Beach	4	Alberta, Canada	-114.026,52.967,-114.013,52.975	8	0
 r8403188	Norglenwold	4	Alberta, Canada	-114.151,52.314,-114.109,52.335	0	0
-r9107444	Norwood Payneham and St Peters	4	South Australia, Australia	138.613,-34.933,138.658,-34.883	10	0
-r12013947	North Lancaster	6	Wisconsin, United States	-90.785,42.857,-90.665,42.945	8	0
-r12021078	North Bend	10	Wisconsin, United States	-91.152,44.071,-91.057,44.159	8	5
-r12030396	Norway	6	Wisconsin, United States	-88.19,42.757,-88.07,42.843	10	0
-r12890565	Northfield	10	Wisconsin, United States	-91.166,44.422,-91.044,44.51	9	5
-r3666829	Norwood	6	Wisconsin, United States	-89.103,45.029,-88.982,45.118	8	0
-r5424588	Norrie	11	Wisconsin, United States	-89.347,44.856,-89.223,44.943	8	5
-r8368845	Nokomis	6	Wisconsin, United States	-89.796,45.556,-89.672,45.645	8	0

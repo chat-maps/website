@@ -2224,7 +2224,7 @@ r11867843	Chahriv	10	Івано-Франківська область, Укра�
 r11877951	Chengguan	9	甘肃省, 中国	105.695,35.492,105.779,35.547	7	10
 r11877952	Chengqu Subdistrict	9	甘肃省, 中国	105.719,35.518,105.748,35.537	7	10
 r11878410	Chernelytsia Settlement Hromada	6	Івано-Франківська область, Україна	25.321,48.734,25.536,48.872	8	0
-r11880381	Chengguan	9	甘肃省, 中国	107.285,35.285,107.427,35.395	7	0
+r11880381	Chengguan	9	甘肃省, 中国	107.285,35.285,107.427,35.395	7	9
 r118819	Châtelard	10	Nouvelle-Aquitaine, France	2.453,45.953,2.48,45.976	10	2
 r11883183	Chynadiyovo Settlement Hromada	6	Закарпатська область, Україна	22.774,48.423,22.956,48.623	8	0
 r11889803	Chernyk	10	Івано-Франківська область, Україна	24.343,48.484,24.409,48.528	9	6
@@ -2698,7 +2698,7 @@ r13265802	Chernokaptsi	10	Търговище, България	26.503,43.047,26.
 r13265830	Cherni Briag	10	Търговище, България	26.059,43.105,26.106,43.165	8	0
 r13265859	Cherkovna	10	Търговище, България	26.55,43.114,26.601,43.172	9	0
 r13266133	Chisasibi (Land)	6	Québec, Canada	-79.09,53.527,-78.516,53.847	13	0
-r13266134	Chisasibi (Village)	9	Québec, Canada	-79.115,53.53,-78.159,53.905	10	0
+r13266134	Chisasibi (Village)	9	Québec, Canada	-79.115,53.53,-78.159,53.905	10	7
 r1327492	Cherepovets	4	Вологодская область, Россия	37.678,59.066,38.045,59.183	0	10
 r13276264	Chongam District	6	함경북도, 조선민주주의인민공화국	129.729,41.789,130.265,42.295	8	10
 r13294116	Chaoquan	9	山东省, 中国	116.79,36.196,116.891,36.289	8	0
@@ -3353,7 +3353,7 @@ r1614473	Chbaita Mokhtar	6	الطارف ⵟⵟⴰⵔⴼ, ⵍⵣⵣⴰⵢⴻⵔ �
 r1615226	Chefia	6	الطارف ⵟⵟⴰⵔⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.015,36.588,8.198,36.755	9	7
 r161541	Champvans	10	Bourgogne-Franche-Comté, France	5.563,47.381,5.616,47.412	9	4
 r1616091	Cheurfa	6	عنابة ⵄⵏⵏⴰⴱⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.509,36.656,7.638,36.788	9	7
-r16161140	Choluteca	8	Choluteca, Honduras	-87.375,12.988,-87.039,13.522	13	0
+r16161140	Choluteca	8	Choluteca, Honduras	-87.375,12.988,-87.039,13.522	13	9
 r1616147	Chetaibi	6	عنابة ⵄⵏⵏⴰⴱⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.285,36.939,7.51,37.085	11	7
 r1616567	Chassey-lès-Scey	10	Bourgogne-Franche-Comté, France	5.967,47.633,6.003,47.655	9	4
 r1616627	Chaux-lès-Port	10	Bourgogne-Franche-Comté, France	6.029,47.702,6.062,47.731	9	4
@@ -3510,63 +3510,63 @@ r16804254	Changzheng	10	黑龙江省, 中国	128.928,47.765,128.95,47.786	0	0
 r16813306	Chehel Hesar	10	استان خراسان شمالی, ایران	57.403,37.035,57.423,37.047	7	0
 r16815041	Chunhua	9	湖南省, 中国	113.213,28.214,113.334,28.404	8	0
 r168167	Chanas	10	Auvergne-Rhône-Alpes, France	4.805,45.3,4.861,45.338	11	6
-r1682408	Champoz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.281,47.249,7.341,47.27	11	0
+r1682408	Champoz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.281,47.249,7.341,47.27	11	4
 r1682409	Châtelat	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.168,47.255,7.201,47.284	9	4
 r16829135	Changxugongma	9	四川省, 中国	98.739,32.735,99.057,33.184	7	0
 r16829136	Changxuganma	9	四川省, 中国	98.934,32.681,99.267,33.089	7	0
 r1683139	Cham	5	Zug, Schweiz / Suisse / Svizzera / Svizra	8.415,47.167,8.48,47.234	14	8
-r1683286	Charmey	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.14,46.527,7.287,46.666	12	0
+r1683286	Charmey	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.14,46.527,7.287,46.666	12	6
 r1683288	Cheyres-Châbles	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.742,46.789,6.829,46.856	9	0
 r1683289	Châbles FR	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.768,46.808,6.829,46.856	10	5
-r1683290	Châtel-Saint-Denis	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.883,46.475,7.005,46.564	13	0
-r1683291	Châtel-sur-Montsalvens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.116,46.608,7.138,46.63	10	0
-r1683292	Châtillon (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.82,46.824,6.842,46.836	10	0
-r1683293	Châtonnaye	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.908,46.733,6.962,46.767	10	0
-r1683294	Chénens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.978,46.731,7.013,46.754	10	0
+r1683290	Châtel-Saint-Denis	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.883,46.475,7.005,46.564	13	7
+r1683291	Châtel-sur-Montsalvens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.116,46.608,7.138,46.63	10	5
+r1683292	Châtillon (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.82,46.824,6.842,46.836	10	5
+r1683293	Châtonnaye	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.908,46.733,6.962,46.767	10	5
+r1683294	Chénens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.978,46.731,7.013,46.754	10	5
 r1683295	Chésopelloz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.065,46.798,7.09,46.814	9	4
-r1684063	Chur	9	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.454,46.759,9.641,46.904	16	0
-r1684064	Churwalden	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.491,46.75,9.596,46.835	12	0
-r1684659	Chiasso	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.993,45.818,9.038,45.84	14	0
+r1684063	Chur	9	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.454,46.759,9.641,46.904	16	9
+r1684064	Churwalden	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.491,46.75,9.596,46.835	12	6
+r1684659	Chiasso	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.993,45.818,9.038,45.84	14	7
 r16846880	Changling	9	湖南省, 中国	113.307,29.522,113.427,29.59	7	0
 r16848025	Chruścinek	10	Woj Łódzkie, Polska	19.268,52.283,19.301,52.304	7	0
-r1684882	Chamblon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.585,46.767,6.616,46.786	10	0
-r1684883	Champagne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.638,46.825,6.669,46.847	11	0
-r1684884	Champtauroz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.772,46.748,6.799,46.772	10	0
+r1684882	Chamblon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.585,46.767,6.616,46.786	10	5
+r1684883	Champagne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.638,46.825,6.669,46.847	11	6
+r1684884	Champtauroz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.772,46.748,6.799,46.772	10	4
 r1684885	Champvent	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.534,46.767,6.596,46.804	10	0
 r1684886	Chanéaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.731,46.722,6.76,46.736	9	4
 r1684887	Chapelle-sur-Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.709,46.659,6.756,46.682	10	5
-r1684888	Chardonne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.783,46.432,6.843,46.512	11	0
-r1684889	Chavannes-de-Bogis	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.137,46.331,6.169,46.352	11	0
-r1684890	Chavannes-des-Bois	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.125,46.305,6.148,46.325	10	0
-r1684891	Chavannes-le-Chêne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.763,46.767,6.798,46.793	10	0
-r1684892	Chavannes-le-Veyron	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.43,46.598,6.461,46.619	10	0
-r1684893	Chavannes-près-Renens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.566,46.521,6.589,46.538	12	0
+r1684888	Chardonne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.783,46.432,6.843,46.512	11	6
+r1684889	Chavannes-de-Bogis	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.137,46.331,6.169,46.352	11	6
+r1684890	Chavannes-des-Bois	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.125,46.305,6.148,46.325	10	5
+r1684891	Chavannes-le-Chêne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.763,46.767,6.798,46.793	10	4
+r1684892	Chavannes-le-Veyron	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.43,46.598,6.461,46.619	10	4
+r1684893	Chavannes-près-Renens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.566,46.521,6.589,46.538	12	7
 r1684894	Chavannes-sur-Moudon	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.797,46.647,6.846,46.675	9	0
 r1684895	Chavornay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.539,46.682,6.633,46.742	11	0
 r1684896	Chesalles-sur-Moudon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.825,46.667,6.847,46.683	11	4
 r1684897	Chesalles-sur-Oron	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.841,46.564,6.866,46.584	0	4
-r1684898	Cheseaux-Noréaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.654,46.773,6.723,46.821	10	0
-r1684899	Cheseaux-sur-Lausanne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.575,46.572,6.617,46.597	11	0
-r1684900	Chessel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.882,46.341,6.911,46.365	10	0
-r1684901	Chevilly	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.454,46.63,6.495,46.656	10	0
-r1684902	Chevroux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.866,46.879,6.93,46.925	10	0
-r1684903	Chexbres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.763,46.475,6.791,46.494	11	0
-r1684904	Chigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.47,46.509,6.487,46.522	10	0
+r1684898	Cheseaux-Noréaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.654,46.773,6.723,46.821	10	5
+r1684899	Cheseaux-sur-Lausanne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.575,46.572,6.617,46.597	11	6
+r1684900	Chessel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.882,46.341,6.911,46.365	10	5
+r1684901	Chevilly	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.454,46.63,6.495,46.656	10	4
+r1684902	Chevroux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.866,46.879,6.93,46.925	10	5
+r1684903	Chexbres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.763,46.475,6.791,46.494	11	6
+r1684904	Chigny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.47,46.509,6.487,46.522	10	5
 r1684905	Château-d'Oex	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.015,46.375,7.21,46.532	14	0
 r1684906	Châtillens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.79,46.551,6.819,46.573	0	5
-r1684907	Chéserex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.099,46.386,6.187,46.435	11	0
-r1684908	Chêne-Pâquier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.76,46.756,6.782,46.776	10	0
-r1685285	Chalais	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.48,46.216,7.566,46.277	11	0
-r1685286	Chamoson	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.13,46.177,7.268,46.246	11	0
-r1685287	Champéry	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.79,46.129,6.91,46.19	13	0
-r1685289	Chermignon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.459,46.272,7.499,46.31	12	0
-r1685290	Chippis	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.529,46.264,7.557,46.284	11	0
+r1684907	Chéserex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.099,46.386,6.187,46.435	11	6
+r1684908	Chêne-Pâquier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.76,46.756,6.782,46.776	10	4
+r1685285	Chalais	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.48,46.216,7.566,46.277	11	7
+r1685286	Chamoson	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.13,46.177,7.268,46.246	11	7
+r1685287	Champéry	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.79,46.129,6.91,46.19	13	6
+r1685289	Chermignon	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.459,46.272,7.499,46.31	12	6
+r1685290	Chippis	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.529,46.264,7.557,46.284	11	6
 r1685462	Chancy	5	Genève, Schweiz / Suisse / Svizzera / Svizra	5.956,46.129,6.006,46.164	12	0
-r1685463	Choulex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.202,46.21,6.243,46.237	11	0
+r1685463	Choulex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.202,46.21,6.243,46.237	11	6
 r1685464	Chézard-Saint-Martin	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.902,47.049,6.954,47.113	10	6
-r1685465	Chêne-Bougeries	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.167,46.176,6.202,46.208	13	0
-r1685466	Chêne-Bourg	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.185,46.19,6.205,46.209	12	0
-r1685582	Châtillon (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.332,47.305,7.357,47.339	10	0
+r1685465	Chêne-Bougeries	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.167,46.176,6.202,46.208	13	8
+r1685466	Chêne-Bourg	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.185,46.19,6.205,46.209	12	7
+r1685582	Châtillon (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.332,47.305,7.357,47.339	10	5
 r1685906	Charleville-sous-Bois	10	Grand Est, France	6.378,49.164,6.434,49.222	10	4
 r16862698	Changshui Subdistrict	9	云南省, 中国	102.854,25.038,102.971,25.169	8	0
 r16870654	Chaqi	9	湖南省, 中国	112.646,29.303,112.726,29.418	7	0
@@ -3741,12 +3741,12 @@ r17935465	Chapliivka	11	Луганська область, Україна	38.551
 r17942238	Cheraw	10	Colorado, United States	-103.516,38.105,-103.507,38.114	10	4
 r1795844	Chippewa County	4	Minnesota, United States	-96.042,44.751,-95.246,45.153	12	0
 r1795845	Chisago County	4	Minnesota, United States	-93.142,45.296,-92.646,45.731	12	9
-r1796214	Chocholná-Velčice	10	Trenčiansky kraj, Slovensko	17.842,48.847,17.963,48.928	10	0
+r1796214	Chocholná-Velčice	10	Trenčiansky kraj, Slovensko	17.842,48.847,17.963,48.928	10	6
 r17964224	Chlya	10	Хабаровский край, Россия	140.183,53.539,140.223,53.546	9	4
 r1796694	Chalabre	10	Occitanie, France	1.982,42.956,2.055,43.007	12	6
 r179737	Cherryville	9	North Carolina, United States	-81.414,35.362,-81.337,35.405	12	7
 r17974706	Cherokee Ridge	10	Alabama, United States	-86.574,34.416,-86.54,34.429	0	0
-r179759	Chimney Rock	10	North Carolina, United States	-82.277,35.434,-82.229,35.468	13	0
+r179759	Chimney Rock	10	North Carolina, United States	-82.277,35.434,-82.229,35.468	13	4
 r17976138	Cherok To'kun	10	Pulau Pinang, Malaysia	100.481,5.337,100.499,5.353	10	0
 r1797723	Chastellux-sur-Cure	10	Bourgogne-Franche-Comté, France	3.86,47.364,3.91,47.411	10	4
 r17978126	Chocho Mayo	11	Antioquia, Colombia	-75.316,6.188,-75.289,6.219	0	0
@@ -3778,7 +3778,7 @@ r18147860	Chery	6	South Dakota, United States	-98.69,44.11,-98.571,44.197	6	0
 r18149836	Chino Valley	9	Arizona, United States	-112.506,34.702,-112.303,34.865	12	8
 r1815039	Champfleury	10	Grand Est, France	4.004,49.184,4.035,49.212	10	5
 r1815240	Chenicourt	10	Grand Est, France	6.261,48.849,6.3,48.869	11	4
-r18158228	Chiang Rai City Municipality	8	จังหวัดเชียงราย, ประเทศไทย	99.783,19.868,99.875,19.948	15	0
+r18158228	Chiang Rai City Municipality	8	จังหวัดเชียงราย, ประเทศไทย	99.783,19.868,99.875,19.948	15	9
 r181681	Churchs Ferry	11	North Dakota, United States	-99.2,48.263,-99.189,48.275	10	3
 r18169208	Chaykino	10	Калининградская область, Россия	21.319,54.345,21.325,54.35	7	2
 r18173740	Chernyshevka	10	Калининградская область, Россия	21.886,54.372,21.896,54.378	0	0
@@ -3801,7 +3801,7 @@ r18259876	Changying	9	北京市, 中国	116.567,39.915,116.625,39.939	10	0
 r182627	Chippewa Lake	10	Ohio, United States	-81.912,41.067,-81.898,41.077	11	5
 r18262806	Chervlyonoye	10	Волгоградская область, Россия	44.349,48.426,44.389,48.448	9	6
 r18263021	Chapurniki	10	Волгоградская область, Россия	44.486,48.431,44.52,48.46	8	6
-r18271830	Chiang Mai City Municipality	8	จังหวัดเชียงใหม่, ประเทศไทย	98.943,18.757,99.03,18.844	17	0
+r18271830	Chiang Mai City Municipality	8	จังหวัดเชียงใหม่, ประเทศไทย	98.943,18.757,99.03,18.844	17	10
 r182727	Cherry Fork	11	Ohio, United States	-83.618,38.882,-83.609,38.891	9	4
 r182739	Chilo	10	Ohio, United States	-84.145,38.788,-84.13,38.799	9	3
 r182800	Chillicothe	8	Ohio, United States	-83.054,39.313,-82.945,39.374	14	8
@@ -4573,7 +4573,7 @@ r20828267	Chořelice	10	Olomoucký kraj, Česko	17.069,49.669,17.091,49.697	7	4
 r20828840	Chayuan	10	江西省, 中国	116.506,28.388,116.558,28.438	0	0
 r2084825	Chasteaux	10	Nouvelle-Aquitaine, France	1.421,45.053,1.502,45.115	10	5
 r2089604	Châtenoy-le-Royal	10	Bourgogne-Franche-Comté, France	4.781,46.76,4.834,46.818	11	7
-r2089846	Chengkou County	8	重庆市, 中国	108.256,31.625,109.279,32.204	11	0
+r2089846	Chengkou County	8	重庆市, 中国	108.256,31.625,109.279,32.204	11	9
 r2095789	Chimbay	4	Qaraqalpaqstan Respublikası, Oʻzbekiston	59.467,42.797,59.972,43.339	10	0
 r20965326	Chinga ward	6	Nyeri, Kenya	36.81,-0.611,36.977,-0.564	0	0
 r20965383	Chepsiro/kiptoror ward	6	Trans Nzoia, Kenya	35.235,0.889,35.363,1.036	0	0
@@ -4636,7 +4636,7 @@ r21261738	Changma Town	9	甘肃省, 中国	96.484,39.689,97.203,40.076	8	6
 r21261741	Chijin Town	9	甘肃省, 中国	97.132,39.668,97.657,40.252	7	7
 r21268836	Cham Pa Wai Subdistrict Administrative Organisation	6	จังหวัดพะเยา, ประเทศไทย	99.917,18.895,100.027,19.16	0	0
 r21274280	Chalovani	10	იმერეთი, საქართველო	43.485,42.169,43.52,42.191	8	5
-r2127478	Chongzuo City	8	广西壮族自治区, 中国	106.557,21.595,108.111,23.357	13	0
+r2127478	Chongzuo City	8	广西壮族自治区, 中国	106.557,21.595,108.111,23.357	13	12
 r2127962	Chizhovo	11	Московская область, Россия	38.063,55.954,38.067,55.959	8	0
 r21288269	Charnali	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.604,41.554,41.636,41.584	8	6
 r21288593	Chaesan-ri	10	충청남도, 대한민국	127.003,36.146,127.021,36.156	0	0
@@ -4675,7 +4675,7 @@ r214715	Chimaltenango	3	Guatemala	-91.129,14.369,-90.619,14.938	12	0
 r21472202	Chengxi	9	重庆市, 中国	107.223,30.147,107.364,30.253	8	0
 r2147711	Châtelet	9	Wallonie, België / Belgique / Belgien	4.483,50.368,4.563,50.444	12	9
 r2148076	Châteauroux	5	Centre-Val de Loire, France	1.045,46.393,1.933,47.262	10	0
-r2149399	Chlebnice	10	Žilinský kraj, Slovensko	19.438,49.197,19.529,49.251	10	0
+r2149399	Chlebnice	10	Žilinský kraj, Slovensko	19.438,49.197,19.529,49.251	10	6
 r21494600	Chabu Town	9	甘肃省, 中国	104.03,34.353,104.204,34.536	7	8
 r21499585	Chaiky	10	Київська область, Україна	30.769,49.532,30.795,49.552	9	5
 r21530059	Chidê	10	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	80.801,30.195,81.209,30.378	0	0
@@ -4686,7 +4686,7 @@ r21639882	Chaisubani	10	აჭარის ავტონომიური რ
 r2164672	Chernivtsi	9	Вінницька область, Україна	28.079,48.536,28.158,48.559	11	6
 r21653570	Chêngän Town	6	甘肃省, 中国	104.278,33.689,104.447,33.856	8	8
 r21664446	Chengguan Town	6	甘肃省, 中国	104.298,33.938,104.46,34.08	7	9
-r2168239	Chiemsee	10	Bayern, Deutschland	12.384,47.854,12.429,47.876	12	0
+r2168239	Chiemsee	10	Bayern, Deutschland	12.384,47.854,12.429,47.876	12	4
 r21694799	Charleston	11	Iowa, United States	-91.603,40.553,-91.487,40.639	8	0
 r21694859	Chariton	6	Iowa, United States	-92.984,40.827,-92.868,40.898	8	0
 r21694991	Chequest	6	Iowa, United States	-92.18,40.725,-92.063,40.814	7	0
@@ -4706,23 +4706,23 @@ r21825055	Charlotte	6	Missouri, United States	-94.541,38.201,-94.403,38.311	8	0
 r21843874	Chenyuan Town	9	甘肃省, 中国	105.568,33.745,105.717,33.838	7	7
 r21843876	Chengguan Town	6	甘肃省, 中国	105.68,33.686,105.824,33.816	7	9
 r21860061	Chengguan Town	6	甘肃省, 中国	106.041,33.748,106.125,33.908	7	9
-r2186300	Chynorany	10	Trenčiansky kraj, Slovensko	18.244,48.593,18.316,48.635	10	0
+r2186300	Chynorany	10	Trenčiansky kraj, Slovensko	18.244,48.593,18.316,48.635	10	6
 r21871959	Chaoyi	9	陕西省, 中国	109.997,34.729,110.145,34.845	8	0
 r2187320	Chania	4	Κρήτης, Ελλάς	23.91,35.33,24.202,35.602	11	0
 r2187397	Chersonissos	4	Κρήτης, Ελλάς	25.184,35.201,25.512,35.467	14	0
-r2187753	Chvojnica	10	Trenčiansky kraj, Slovensko	18.507,48.864,18.576,48.897	10	0
-r2187798	Chrenovec-Brusno	10	Trenčiansky kraj, Slovensko	18.701,48.745,18.778,48.818	9	0
-r2187993	Chvojnica	10	Trenčiansky kraj, Slovensko	17.353,48.771,17.444,48.829	9	0
+r2187753	Chvojnica	10	Trenčiansky kraj, Slovensko	18.507,48.864,18.576,48.897	10	4
+r2187798	Chrenovec-Brusno	10	Trenčiansky kraj, Slovensko	18.701,48.745,18.778,48.818	9	6
+r2187993	Chvojnica	10	Trenčiansky kraj, Slovensko	17.353,48.771,17.444,48.829	9	5
 r21894012	Chenzhuang	9	陕西省, 中国	109.514,34.824,109.663,34.916	7	0
 r21894029	Chunlin	9	陕西省, 中国	109.617,34.922,109.74,35.061	7	0
-r2189520	Chudá Lehota	10	Trenčiansky kraj, Slovensko	18.184,48.631,18.215,48.655	9	0
+r2189520	Chudá Lehota	10	Trenčiansky kraj, Slovensko	18.184,48.631,18.215,48.655	9	4
 r21896636	Chiba	9	甘肃省, 中国	104.703,33.598,104.835,33.661	7	7
 r21896647	Chengguan Town	6	甘肃省, 中国	104.877,33.377,104.947,33.441	7	9
 r21910616	Chengguan	9	陕西省, 中国	110.091,33.982,110.257,34.173	8	0
 r21915862	Changba Town	9	甘肃省, 中国	105.382,33.329,105.51,33.5	7	8
 r21915866	Chengguan Town	6	甘肃省, 中国	105.5,33.296,105.649,33.408	7	9
 r21918629	Chengguan Town	6	甘肃省, 中国	104.59,32.894,104.758,33.035	7	9
-r2193429	Chropov	10	Trnavský kraj, Slovensko	17.301,48.761,17.399,48.819	9	0
+r2193429	Chropov	10	Trnavský kraj, Slovensko	17.301,48.761,17.399,48.819	9	5
 r2194866	Chontales Department	3	Nicaragua	-85.674,11.367,-84.526,12.625	12	10
 r2194868	Chirat-l'Église	10	Auvergne-Rhône-Alpes, France	2.995,46.226,3.074,46.274	10	4
 r2194907	Chinandega Department	3	Nicaragua	-87.692,12.4,-86.661,13.313	12	11
@@ -4734,14 +4734,14 @@ r2201453	Chartres	5	Centre-Val de Loire, France	1.069,48.127,1.995,48.634	11	10
 r2202524	Challand-Saint-Anselme	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.704,45.691,7.814,45.741	11	5
 r2202525	Chamois	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.604,45.823,7.685,45.859	14	4
 r2202526	Châtillon	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.586,45.701,7.665,45.817	13	7
-r2204222	Chtelnica	10	Trnavský kraj, Slovensko	17.557,48.528,17.658,48.637	11	0
-r2207321	Chorvátsky Grob	10	Bratislavský kraj, Slovensko	17.219,48.201,17.325,48.242	12	0
+r2204222	Chtelnica	10	Trnavský kraj, Slovensko	17.557,48.528,17.658,48.637	11	6
+r2207321	Chorvátsky Grob	10	Bratislavský kraj, Slovensko	17.219,48.201,17.325,48.242	12	6
 r2207883	Champeaux-sur-Sarthe	10	Normandie, France	0.418,48.552,0.473,48.597	10	4
-r2209665	Chrabrany	10	Nitriansky kraj, Slovensko	18.116,48.5,18.163,48.542	9	0
-r2209918	Choča	10	Nitriansky kraj, Slovensko	18.305,48.341,18.341,48.366	9	0
+r2209665	Chrabrany	10	Nitriansky kraj, Slovensko	18.116,48.5,18.163,48.542	9	5
+r2209918	Choča	10	Nitriansky kraj, Slovensko	18.305,48.341,18.341,48.366	9	5
 r2215273	Chalkida	4	Στερεάς Ελλάδας, Ελλάς	23.269,38.349,23.799,38.554	11	0
-r2218558	Chľaba	10	Nitriansky kraj, Slovensko	18.777,47.816,18.856,47.858	11	0
-r2218886	Chotín	10	Nitriansky kraj, Slovensko	18.184,47.781,18.272,47.839	11	0
+r2218558	Chľaba	10	Nitriansky kraj, Slovensko	18.777,47.816,18.856,47.858	11	5
+r2218886	Chotín	10	Nitriansky kraj, Slovensko	18.184,47.781,18.272,47.839	11	6
 r2221183	Chilliwack	8	British Columbia, Canada	-122.126,49.046,-121.778,49.226	15	9
 r2221842	Chase	10	British Columbia, Canada	-119.709,50.806,-119.673,50.966	11	6
 r2222358	Chetwynd	9	British Columbia, Canada	-122.264,55.568,-121.291,55.75	12	6
@@ -4759,14 +4759,14 @@ r2263374	Chystiakove	9	Донецька область, Україна	38.54,47.
 r226708	Château-Bernard	10	Auvergne-Rhône-Alpes, France	5.527,44.961,5.604,45.005	11	4
 r226966	Champ-sur-Drac	10	Auvergne-Rhône-Alpes, France	5.703,45.049,5.746,45.091	11	7
 r227017	Chuisnes	10	Centre-Val de Loire, France	1.14,48.416,1.237,48.457	10	6
-r2272584	Chrastince	10	Banskobystrický kraj, Slovensko	19.21,48.081,19.264,48.108	9	0
-r2272596	Chrťany	10	Banskobystrický kraj, Slovensko	19.432,48.271,19.484,48.32	9	0
-r2274780	Chrámec	10	Banskobystrický kraj, Slovensko	20.143,48.25,20.2,48.294	9	0
-r2274806	Chanava	10	Banskobystrický kraj, Slovensko	20.256,48.304,20.33,48.361	10	0
-r2274965	Chyžné	10	Banskobystrický kraj, Slovensko	20.171,48.655,20.235,48.724	10	0
-r2274972	Chvalová	10	Banskobystrický kraj, Slovensko	20.145,48.493,20.186,48.534	9	0
-r2276242	Chmeľnica	10	Prešovský kraj, Slovensko	20.712,49.251,20.757,49.32	11	0
-r2277773	Chmeľová	10	Prešovský kraj, Slovensko	21.266,49.386,21.336,49.421	10	0
+r2272584	Chrastince	10	Banskobystrický kraj, Slovensko	19.21,48.081,19.264,48.108	9	4
+r2272596	Chrťany	10	Banskobystrický kraj, Slovensko	19.432,48.271,19.484,48.32	9	4
+r2274780	Chrámec	10	Banskobystrický kraj, Slovensko	20.143,48.25,20.2,48.294	9	5
+r2274806	Chanava	10	Banskobystrický kraj, Slovensko	20.256,48.304,20.33,48.361	10	5
+r2274965	Chyžné	10	Banskobystrický kraj, Slovensko	20.171,48.655,20.235,48.724	10	5
+r2274972	Chvalová	10	Banskobystrický kraj, Slovensko	20.145,48.493,20.186,48.534	9	4
+r2276242	Chmeľnica	10	Prešovský kraj, Slovensko	20.712,49.251,20.757,49.32	11	5
+r2277773	Chmeľová	10	Prešovský kraj, Slovensko	21.266,49.386,21.336,49.421	10	5
 r227994	Chauffours	10	Centre-Val de Loire, France	1.315,48.378,1.362,48.41	10	4
 r2280540	Chamical	9	La Rioja, Argentina	-66.33,-30.384,-66.302,-30.343	11	8
 r2283602	Chevening	10	England, United Kingdom	0.115,51.224,0.169,51.316	3	0
@@ -4778,15 +4778,15 @@ r2301245	Chiddingstone	11	England, United Kingdom	0.118,51.139,0.181,51.229	12	0
 r2312620	Cherchell	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.136,36.514,2.357,36.635	14	9
 r2312649	Chalna-1	10	Карелия, Россия	34.156,61.905,34.172,61.913	9	0
 r2313456	Chornobyl	9	Київська область, Україна	30.196,51.261,30.244,51.29	18	5
-r2320190	Chmeľovec	10	Prešovský kraj, Slovensko	21.359,49.059,21.388,49.116	9	0
-r2320215	Chmeľov	10	Prešovský kraj, Slovensko	21.409,49.043,21.465,49.089	10	0
-r2320230	Chminianske Jakubovany	10	Prešovský kraj, Slovensko	20.967,48.972,21.037,49.013	10	0
-r2320246	Chminianska Nová Ves	10	Prešovský kraj, Slovensko	21.038,49,21.102,49.041	10	0
-r2320270	Chmiňany	10	Prešovský kraj, Slovensko	21.022,48.985,21.11,49.013	9	0
+r2320190	Chmeľovec	10	Prešovský kraj, Slovensko	21.359,49.059,21.388,49.116	9	5
+r2320215	Chmeľov	10	Prešovský kraj, Slovensko	21.409,49.043,21.465,49.089	10	5
+r2320230	Chminianske Jakubovany	10	Prešovský kraj, Slovensko	20.967,48.972,21.037,49.013	10	6
+r2320246	Chminianska Nová Ves	10	Prešovský kraj, Slovensko	21.038,49,21.102,49.041	10	6
+r2320270	Chmiňany	10	Prešovský kraj, Slovensko	21.022,48.985,21.11,49.013	9	5
 r2320767	Chornobaivka	10	Херсонська область, Україна	32.529,46.681,32.568,46.709	12	7
-r2321211	Chotča	10	Prešovský kraj, Slovensko	21.665,49.222,21.733,49.26	9	0
+r2321211	Chotča	10	Prešovský kraj, Slovensko	21.665,49.222,21.733,49.26	9	5
 r2322423	Chaudeyrolles	10	Auvergne-Rhône-Alpes, France	4.166,44.914,4.224,44.976	11	4
-r2322650	Chlmec	10	Prešovský kraj, Slovensko	21.916,48.87,21.964,48.898	9	0
+r2322650	Chlmec	10	Prešovský kraj, Slovensko	21.916,48.87,21.964,48.898	9	5
 r2327849	Chrzanów County	4	Woj Małopolskie, Polska	19.259,50.012,19.629,50.229	12	10
 r2328878	Chyhyryn	9	Черкаська область, Україна	32.599,49.055,32.702,49.099	14	8
 r2333076	Chèze	10	Occitanie, France	-0.049,42.903,0.011,42.937	10	3
@@ -4810,14 +4810,14 @@ r237993	Cheney	9	Washington, United States	-117.612,47.465,-117.549,47.514	13	8
 r238098	Chabrac	10	Nouvelle-Aquitaine, France	0.707,45.894,0.785,45.953	10	5
 r238155	Chabanais	10	Nouvelle-Aquitaine, France	0.673,45.84,0.742,45.892	12	6
 r238169	Chirac	10	Nouvelle-Aquitaine, France	0.633,45.879,0.741,45.952	11	5
-r2381986	Chrasť nad Hornádom	10	Košický kraj, Slovensko	20.677,48.894,20.721,48.94	9	0
+r2381986	Chrasť nad Hornádom	10	Košický kraj, Slovensko	20.677,48.894,20.721,48.94	9	5
 r2382879	Chlebnia	10	Woj Mazowieckie, Polska	20.563,52.12,20.614,52.142	10	0
 r2382880	Chrzanów Duży	10	Woj Mazowieckie, Polska	20.612,52.12,20.639,52.13	8	0
-r2384721	Chrastné	10	Košický kraj, Slovensko	21.343,48.783,21.376,48.809	9	0
-r2384737	Chorváty	10	Košický kraj, Slovensko	20.855,48.551,20.886,48.572	9	0
+r2384721	Chrastné	10	Košický kraj, Slovensko	21.343,48.783,21.376,48.809	9	5
+r2384737	Chorváty	10	Košický kraj, Slovensko	20.855,48.551,20.886,48.572	9	3
 r238662	Chester	9	West Virginia, United States	-80.582,40.604,-80.547,40.625	11	6
 r238668	Chesapeake	10	West Virginia, United States	-81.551,38.212,-81.522,38.236	10	6
-r2386758	Choňkovce	10	Košický kraj, Slovensko	22.213,48.763,22.284,48.837	9	0
+r2386758	Choňkovce	10	Košický kraj, Slovensko	22.213,48.763,22.284,48.837	9	5
 r2387200	Chilmark	10	Massachusetts, United States	-70.899,41.199,-70.647,41.429	13	6
 r2387627	Chatham	9	Massachusetts, United States	-70.081,41.492,-69.86,41.728	13	7
 r2388026	Chrzanów Mały	10	Woj Mazowieckie, Polska	20.622,52.128,20.646,52.146	9	0
@@ -4876,7 +4876,7 @@ r2504948	Charlottesville	8	Virginia, United States	-78.524,38.01,-78.446,38.071	
 r2505634	Cheorwon-gun	4	강원특별자치도, 대한민국	127.096,38.09,127.888,38.349	0	0
 r2509453	Chetnayevo	11	Марий Эл, Россия	46.6,56.256,46.615,56.27	6	0
 r251445	Chilton	9	Wisconsin, United States	-88.183,44,-88.133,44.045	11	7
-r2517796	Chuncheon-si	8	강원특별자치도, 대한민국	127.506,37.676,128.03,38.085	15	0
+r2517796	Chuncheon-si	8	강원특별자치도, 대한민국	127.506,37.676,128.03,38.085	15	10
 r251781	Chetek	10	Wisconsin, United States	-91.675,45.3,-91.623,45.33	11	6
 r2517960	Chorrerón	6	Anzoátegui, Venezuela	-64.603,10.182,-64.537,10.249	4	0
 r251826	Chaseburg	10	Wisconsin, United States	-91.109,43.648,-91.091,43.663	10	4
@@ -4907,8 +4907,8 @@ r2534171	Charlotte County	4	Virginia, United States	-78.904,36.698,-78.443,37.24
 r2534172	Chesterfield County	4	Virginia, United States	-77.878,37.217,-77.244,37.562	14	11
 r2536259	Choiseul	3	Solomon Islands	156.385,-7.541,157.884,-6.59	11	8
 r253783	Chalan Pago	11	Guam, United States	144.759,13.416,144.796,13.447	10	0
-r2538331	Chungju-si	8	충청북도, 대한민국	127.651,36.797,128.134,37.215	14	0
-r2541043	Cheongju-si	8	충청북도, 대한민국	127.276,36.407,127.77,36.78	15	0
+r2538331	Chungju-si	8	충청북도, 대한민국	127.651,36.797,128.134,37.215	14	10
+r2541043	Cheongju-si	8	충청북도, 대한민국	127.276,36.407,127.77,36.78	15	11
 r2552862	Chigiri	9	Amur, Россия	127.468,50.306,127.539,50.356	11	7
 r2552916	Chervone Zarichchia	10	Київська область, Україна	31.736,50.309,31.743,50.322	7	4
 r255299	Charlotte Amalie	8	United States Virgin Islands, United States	-64.984,18.324,-64.91,18.349	15	8
@@ -5030,7 +5030,7 @@ r269390	Chillán Viejo	9	Región de Ñuble, Chile	-72.361,-36.748,-72.058,-36.61
 r269547	Chauffecourt	10	Grand Est, France	6.14,48.326,6.171,48.341	10	3
 r2696427	Chodzież County	4	Woj Wielkopolskie, Polska	16.732,52.816,17.299,53.09	11	9
 r269659	Chichilianne	10	Auvergne-Rhône-Alpes, France	5.458,44.767,5.613,44.85	12	4
-r2696776	Chongxin County	8	甘肃省, 中国	106.815,35.028,107.216,35.407	10	0
+r2696776	Chongxin County	8	甘肃省, 中国	106.815,35.028,107.216,35.407	10	9
 r2697234	Chunri	9	屏東縣, 臺灣	120.616,22.341,120.79,22.471	11	7
 r2697235	Cheng County	8	甘肃省, 中国	105.391,33.535,105.958,34.045	10	10
 r2698742	Chéraute	10	Nouvelle-Aquitaine, France	-0.878,43.199,-0.773,43.262	11	6
@@ -5052,11 +5052,11 @@ r2718274	Chodzież	9	Woj Wielkopolskie, Polska	16.885,52.965,16.946,53.025	14	8
 r2721169	Chapel Allerton	10	England, United Kingdom	-2.885,51.238,-2.832,51.26	8	0
 r2722562	Cheddar	10	England, United Kingdom	-2.839,51.236,-2.71,51.309	14	0
 r2722582	Chavot-Courcourt	10	Grand Est, France	3.896,48.983,3.941,49.01	10	5
-r2723531	Chengjiang	8	云南省, 中国	102.785,24.486,103.076,24.924	12	0
+r2723531	Chengjiang	8	云南省, 中国	102.785,24.486,103.076,24.924	12	8
 r2723827	Chenggong District	8	云南省, 中国	102.709,24.701,102.999,24.993	12	0
-r2725432	Changning County	8	云南省, 中国	99.265,24.229,100.046,25.207	11	0
+r2725432	Changning County	8	云南省, 中国	99.265,24.229,100.046,25.207	11	9
 r2725503	Charny-sur-Meuse	10	Grand Est, France	5.314,49.181,5.371,49.224	10	5
-r2727332	Chuxiong City	8	云南省, 中国	100.881,24.485,101.814,25.312	12	0
+r2727332	Chuxiong City	8	云南省, 中国	100.881,24.485,101.814,25.312	12	11
 r2727342	Chuxiong	4	云南省, 中国	100.719,24.224,102.483,26.502	13	0
 r2728580	Chaltrait	10	Grand Est, France	3.867,48.922,3.918,48.948	10	3
 r273263	Chouppes	10	Nouvelle-Aquitaine, France	0.102,46.779,0.254,46.834	10	5
@@ -5076,12 +5076,12 @@ r2743974	Chongye County	8	西藏自治区 བོད་རང་སྐྱོང�
 r2743975	Chusum County	5	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	91.956,28.627,92.473,29.263	10	8
 r2745212	Chengguan District	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	91.012,29.512,91.301,29.803	16	0
 r2746075	Challerange	10	Grand Est, France	4.713,49.286,4.775,49.331	10	5
-r2748338	Chira County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.056,35.306,82.177,39.485	11	0
+r2748338	Chira County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.056,35.306,82.177,39.485	11	10
 r2748950	Charsznica	10	Woj Małopolskie, Polska	19.836,50.355,20.002,50.457	10	7
 r2750064	Chichey	10	Grand Est, France	3.726,48.67,3.779,48.701	10	4
-r2751494	Chapchal Xibe Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.615,43.294,81.719,43.943	12	0
+r2751494	Chapchal Xibe Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.615,43.294,81.719,43.943	12	10
 r2751975	Chantemerle	10	Grand Est, France	3.604,48.595,3.667,48.641	10	3
-r2752405	Changji City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.415,43.096,87.589,45.33	12	0
+r2752405	Changji City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.415,43.096,87.589,45.33	12	11
 r2752412	Changji	4	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.577,43.096,91.562,45.487	13	12
 r2752623	Chard Town	9	England, United Kingdom	-2.979,50.861,-2.924,50.893	13	0
 r2753065	Chouafaa ⵛⵡⴰⴼⵄⴰ الشوافعة	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.272,34.868,-6.074,35.018	8	8
@@ -5103,7 +5103,7 @@ r2763992	Changchun City	8	吉林省, 中国	124.009,43.16,127.087,45.251	16	13
 r2764046	Changyi District	8	吉林省, 中国	125.994,43.831,126.598,44.191	10	11
 r2764047	Chuanying District	8	吉林省, 中国	126.017,43.703,126.561,43.985	10	11
 r2764628	Changhai County	8	辽宁省, 中国	122.28,38.93,123.222,39.307	12	9
-r2767508	Changtu County	8	辽宁省, 中国	123.541,42.549,124.436,43.489	11	0
+r2767508	Changtu County	8	辽宁省, 中国	123.541,42.549,124.436,43.489	11	10
 r2767676	Charmont	10	Grand Est, France	4.822,48.839,4.924,48.895	10	4
 r276899	Chaudon	10	Centre-Val de Loire, France	1.47,48.63,1.521,48.682	11	6
 r276905	Chartres	9	Centre-Val de Loire, France	1.46,48.427,1.55,48.469	16	9
@@ -5111,12 +5111,12 @@ r276910	Charonville	10	Centre-Val de Loire, France	1.288,48.259,1.341,48.3	10	4
 r276918	Champhol	10	Centre-Val de Loire, France	1.492,48.455,1.534,48.481	11	7
 r276926	Challet	10	Centre-Val de Loire, France	1.4,48.536,1.455,48.57	10	5
 r2769675	Châlons-en-Champagne	5	Grand Est, France	4.073,48.686,5.04,49.297	10	10
-r2769824	Chaoyang County	8	辽宁省, 中国	119.876,40.92,120.785,41.908	10	0
+r2769824	Chaoyang County	8	辽宁省, 中国	119.876,40.92,120.785,41.908	10	9
 r2769829	Chaoyang City	8	辽宁省, 中国	118.84,40.597,121.296,42.395	13	12
 r2774730	Chwalęcice	10	Woj Lubuskie, Polska	15.171,52.761,15.218,52.783	9	5
 r2775569	Château-Thierry	5	Hauts-de-France, France	3.072,48.837,3.753,49.267	11	0
-r2777414	Changshun	8	贵州省, 中国	106.207,25.65,106.638,26.291	10	0
-r2778808	Chishui	8	贵州省, 中国	105.606,28.263,106.269,28.764	12	0
+r2777414	Changshun	8	贵州省, 中国	106.207,25.65,106.638,26.291	10	9
+r2778808	Chishui	8	贵州省, 中国	105.606,28.263,106.269,28.764	12	10
 r2781486	Chailey	10	England, United Kingdom	-0.064,50.919,0.018,51.003	10	0
 r2781536	Châtelus	10	Auvergne-Rhône-Alpes, France	3.702,46.182,3.742,46.223	10	4
 r2784608	Changjiang Li Autonomous County	8	海南省, 中国	108.641,18.879,109.29,19.526	11	10
@@ -5128,9 +5128,9 @@ r2787601	Chaotian District	8	四川省, 中国	105.623,32.482,106.297,32.866	10	
 r2788706	Chuanshan District	8	四川省, 中国	105.388,30.321,105.765,30.658	10	0
 r278882	Choue	10	Centre-Val de Loire, France	0.865,47.955,1.004,48.028	10	5
 r278886	Cherves-Châtelars	10	Nouvelle-Aquitaine, France	0.496,45.778,0.605,45.837	10	5
-r2790418	Chiayi	8	臺灣	120.389,23.44,120.509,23.518	15	0
-r2791219	Changning County	8	四川省, 中国	104.725,28.248,105.072,28.728	10	0
-r2791680	Chongzhou City	8	四川省, 中国	103.119,30.5,103.822,30.882	12	0
+r2790418	Chiayi	8	臺灣	120.389,23.44,120.509,23.518	15	10
+r2791219	Changning County	8	四川省, 中国	104.725,28.248,105.072,28.728	10	10
+r2791680	Chongzhou City	8	四川省, 中国	103.119,30.5,103.822,30.882	12	10
 r2793902	Champagny-sous-Uxelles	10	Bourgogne-Franche-Comté, France	4.728,46.567,4.772,46.593	9	3
 r2793921	Chassey-le-Camp	10	Bourgogne-Franche-Comté, France	4.682,46.864,4.723,46.906	10	5
 r279525	Chevinay	10	Auvergne-Rhône-Alpes, France	4.571,45.755,4.626,45.798	10	5
@@ -5141,7 +5141,7 @@ r2804677	Chemilli	10	Normandie, France	0.426,48.34,0.479,48.384	10	4
 r280471	Chissay-en-Touraine	10	Centre-Val de Loire, France	1.104,47.331,1.169,47.384	11	6
 r280474	Châteauvieux	10	Centre-Val de Loire, France	1.303,47.186,1.422,47.251	11	5
 r280493	Châtres-sur-Cher	10	Centre-Val de Loire, France	1.876,47.255,1.976,47.337	11	6
-r2805344	Chajarí	9	Entre Ríos, Argentina	-58.068,-30.835,-57.879,-30.636	12	0
+r2805344	Chajarí	9	Entre Ríos, Argentina	-58.068,-30.835,-57.879,-30.636	12	9
 r280544	Chaumont-sur-Tharonne	10	Centre-Val de Loire, France	1.848,47.563,1.995,47.68	11	6
 r280547	Chaon	10	Centre-Val de Loire, France	2.093,47.579,2.241,47.641	10	5
 r2805677	Charroux	10	Auvergne-Rhône-Alpes, France	3.134,46.161,3.191,46.202	13	5
@@ -5259,7 +5259,7 @@ r2962547	Chazelles-sur-Albe	10	Grand Est, France	6.756,48.575,6.783,48.599	10	3
 r2963025	Chełmsko Śląskie	10	Woj Dolnoslaskie, Polska	16.044,50.64,16.11,50.685	12	6
 r296342	Chanco	9	Región del Maule, Chile	-72.639,-35.881,-72.323,-35.541	12	7
 r2963455	Chassey-Beaupré	10	Grand Est, France	5.403,48.423,5.471,48.467	10	3
-r2963917	Changzhi City	8	山西省, 中国	111.975,35.823,113.735,37.125	14	0
+r2963917	Changzhi City	8	山西省, 中国	111.975,35.823,113.735,37.125	14	13
 r2963947	Chirmont	10	Hauts-de-France, France	2.35,49.698,2.392,49.731	10	4
 r296501	Chapecó	8	Santa Catarina, Brasil	-52.84,-27.284,-52.481,-26.938	15	10
 r2965033	Chalaines	10	Grand Est, France	5.676,48.575,5.719,48.617	10	4
@@ -5272,7 +5272,7 @@ r2967971	Champneuville	10	Grand Est, France	5.288,49.221,5.376,49.255	10	4
 r2970201	Champougny	10	Grand Est, France	5.674,48.525,5.729,48.562	10	3
 r2972565	Chauvency-Saint-Hubert	10	Grand Est, France	5.272,49.518,5.325,49.559	10	4
 r2972692	Chauvency-le-Château	10	Grand Est, France	5.275,49.503,5.337,49.554	10	4
-r2972711	Chaling County	8	湖南省, 中国	113.35,26.507,113.921,27.126	11	0
+r2972711	Chaling County	8	湖南省, 中国	113.35,26.507,113.921,27.126	11	10
 r2974976	Chmielnik	10	Woj Podkarpackie, Polska	22.073,49.935,22.23,50.01	10	7
 r2975376	Chang'an District	8	河北省, 中国	114.477,38.035,114.701,38.131	11	0
 r297697	Chopinzinho	9	Paraná, Brasil	-52.725,-25.944,-52.21,-25.644	12	8
@@ -5283,16 +5283,16 @@ r2979382	Chaumont-devant-Damvillers	10	Grand Est, France	5.406,49.298,5.462,49.3
 r2980948	Chauffourt	10	Grand Est, France	5.408,47.954,5.465,47.988	10	4
 r2982751	Chaumont-sur-Aire	10	Grand Est, France	5.234,48.905,5.308,48.942	10	4
 r298356	Charqueada	9	São Paulo, Brasil	-47.831,-22.606,-47.665,-22.442	11	8
-r2983911	Changyang Tujia Autonomous County	8	湖北省, 中国	110.348,30.2,111.341,30.776	11	0
+r2983911	Changyang Tujia Autonomous County	8	湖北省, 中国	110.348,30.2,111.341,30.776	11	9
 r2984717	Chonville-Malaumont	6	Grand Est, France	5.445,48.727,5.529,48.792	10	4
 r298493	Chavantes	9	São Paulo, Brasil	-49.819,-23.148,-49.665,-22.935	11	8
 r2988894	Changping District	8	北京市, 中国	115.838,40.035,116.5,40.391	13	12
 r2988933	Chaoyang District	8	北京市, 中国	116.345,39.809,116.639,40.11	15	13
-r2989028	Chengde County	8	河北省, 中国	117.494,40.57,118.556,41.466	11	0
+r2989028	Chengde County	8	河北省, 中国	117.494,40.57,118.556,41.466	11	9
 r298945	Chichery	10	Bourgogne-Franche-Comté, France	3.486,47.89,3.533,47.919	10	5
 r2989543	Chauvoncourt	10	Grand Est, France	5.448,48.878,5.539,48.91	10	5
-r2989561	Chengde	8	河北省, 中国	115.904,40.19,119.243,42.618	14	0
-r2989649	Changli County	8	河北省, 中国	118.77,39.363,119.578,39.803	11	0
+r2989561	Chengde	8	河北省, 中国	115.904,40.19,119.243,42.618	14	13
+r2989649	Changli County	8	河北省, 中国	118.77,39.363,119.578,39.803	11	10
 r298986	Charmoy	10	Bourgogne-Franche-Comté, France	3.475,47.922,3.514,47.963	10	6
 r2989929	Châtillon-sous-les-Côtes	10	Grand Est, France	5.475,49.121,5.551,49.157	10	4
 r298999	Cheny	10	Bourgogne-Franche-Comté, France	3.504,47.926,3.565,47.963	11	6
@@ -5333,7 +5333,7 @@ r302580	Chorozinho	9	Ceará, Brasil	-38.57,-4.409,-38.36,-4.219	11	8
 r30261	Charix	10	Auvergne-Rhône-Alpes, France	5.641,46.157,5.714,46.221	11	4
 r3028007	Chilhac	10	Auvergne-Rhône-Alpes, France	3.42,45.143,3.454,45.172	11	4
 r3028385	Charraix	10	Auvergne-Rhône-Alpes, France	3.537,45,3.586,45.046	10	3
-r3028611	Chengcheng County	8	陕西省, 中国	109.681,34.926,110.095,35.449	10	0
+r3028611	Chengcheng County	8	陕西省, 中国	109.681,34.926,110.095,35.449	10	10
 r3030086	Chazelles	10	Auvergne-Rhône-Alpes, France	3.476,45.007,3.504,45.039	10	3
 r303200	Chichée	10	Bourgogne-Franche-Comté, France	3.802,47.75,3.874,47.811	10	4
 r303207	Chitry	10	Bourgogne-Franche-Comté, France	3.663,47.749,3.734,47.792	11	5
@@ -5366,9 +5366,9 @@ r3072845	Chadds Ford	10	Pennsylvania, United States	-75.602,39.837,-75.535,39.90
 r3072992	Chiloé Province	4	Región de Los Lagos, Chile	-74.834,-43.678,-73.054,-41.767	13	0
 r3073352	Chanoy	10	Grand Est, France	5.27,47.911,5.301,47.927	10	4
 r3074325	Changcheng Subdistrict	9	辽宁省, 中国	121.284,38.88,121.358,38.955	7	0
-r3074571	Chenxi County	8	湖南省, 中国	109.907,27.584,110.53,28.218	11	0
+r3074571	Chenxi County	8	湖南省, 中国	109.907,27.584,110.53,28.218	11	10
 r3075341	Champigneulles-en-Bassigny	10	Grand Est, France	5.6,48.114,5.662,48.139	9	3
-r3075369	Chengbu Miao Autonomous County	8	湖南省, 中国	109.96,25.961,110.618,26.709	11	0
+r3075369	Chengbu Miao Autonomous County	8	湖南省, 中国	109.96,25.961,110.618,26.709	11	10
 r3075392	Chaumont-la-Ville	10	Grand Est, France	5.592,48.129,5.685,48.158	10	4
 r3076208	Chonchi	9	Región de Los Lagos, Chile	-74.314,-42.884,-73.591,-42.486	11	7
 r3077258	Changqing Subdistrict	6	湖北省, 中国	114.045,30.607,114.159,30.656	7	0
@@ -5377,7 +5377,7 @@ r3084888	Cha'anling	9	湖北省, 中国	113.745,29.58,113.871,29.719	8	0
 r3084890	Chibi	9	湖北省, 中国	113.565,29.763,113.695,29.921	8	0
 r3084891	Chimagang Subdistrict	9	湖北省, 中国	113.791,29.709,113.996,29.811	7	0
 r3084893	Chebu	9	湖北省, 中国	113.645,29.686,113.822,29.833	7	0
-r3084896	Chibi	8	湖北省, 中国	113.532,29.472,114.233,29.985	13	0
+r3084896	Chibi	8	湖北省, 中国	113.532,29.472,114.233,29.985	13	10
 r3088851	Chekeyevo	11	Марий Эл, Россия	46.468,56.245,46.477,56.255	0	0
 r3088972	Cheltenham	9	Pennsylvania, United States	-75.188,40.046,-75.087,40.111	13	9
 r3090309	Charmes-la-Grande	10	Grand Est, France	4.966,48.355,5.027,48.404	10	4
@@ -5393,15 +5393,15 @@ r3100282	Charlton	9	Victoria, Australia	143.205,-36.357,143.453,-36.203	11	6
 r3106626	Chari-Baguirmi	3	Tchad تشاد	15.026,9.826,17.535,12.432	12	11
 r3115795	Chishmy	9	Башкортостан, Россия	55.333,54.565,55.45,54.62	12	8
 r3120172	Chrzanów	10	Woj Lubelskie, Polska	22.538,50.713,22.677,50.84	10	6
-r3123920	Chenzhou	8	湖南省, 中国	112.224,24.894,114.232,26.841	14	0
-r3125919	Chun'an County	8	浙江省, 中国	118.34,29.189,119.343,30.037	12	0
+r3123920	Chenzhou	8	湖南省, 中国	112.224,24.894,114.232,26.841	14	13
+r3125919	Chun'an County	8	浙江省, 中国	118.34,29.189,119.343,30.037	12	10
 r3126665	Chodel	10	Woj Lubelskie, Polska	22.053,51.044,22.236,51.157	9	7
 r31339	Chaville	9	Île-de-France, France	2.176,48.797,2.206,48.821	13	8
 r3143366	Charleston	6	New York, United States	-74.419,42.776,-74.255,42.863	10	6
 r3143367	Charlton	11	New York, United States	-74.097,42.897,-73.921,42.994	10	7
-r3144717	Changting County	8	福建省, 中国	116,25.31,116.671,26.036	12	0
+r3144717	Changting County	8	福建省, 中国	116,25.31,116.671,26.036	12	10
 r3145218	Chepstowe	6	Victoria, Australia	143.435,-37.637,143.54,-37.556	0	0
-r3149734	Changxing County	8	浙江省, 中国	119.548,30.721,120.104,31.183	12	0
+r3149734	Changxing County	8	浙江省, 中国	119.548,30.721,120.104,31.183	12	10
 r315058	Chácara	10	Minas Gerais, Brasil	-43.295,-21.77,-43.133,-21.609	10	6
 r315101	Chalé	9	Minas Gerais, Brasil	-41.75,-20.105,-41.548,-19.942	10	7
 r315181	Chapada do Norte	9	Minas Gerais, Brasil	-42.681,-17.366,-42.096,-16.947	10	8
@@ -5416,19 +5416,19 @@ r3156004	Changsheng Village	6	高雄市, 臺灣	120.295,22.622,120.301,22.627	0	
 r3156005	Changxing Village	6	高雄市, 臺灣	120.295,22.629,120.299,22.632	0	0
 r3156055	Chenggong Village	6	高雄市, 臺灣	120.305,22.631,120.308,22.634	0	0
 r3156072	Changyi Village	6	高雄市, 臺灣	120.298,22.632,120.3,22.634	0	0
-r3156143	Changning	8	湖南省, 中国	112.135,26.104,112.688,26.605	11	0
+r3156143	Changning	8	湖南省, 中国	112.135,26.104,112.688,26.605	11	10
 r3156234	Château-sur-Epte	10	Normandie, France	1.634,49.188,1.677,49.215	11	5
 r3158120	Chauvincourt-Provemont	6	Normandie, France	1.609,49.261,1.682,49.299	10	5
 r3158705	Chavarría	10	Corrientes, Argentina	-58.709,-29.048,-58.317,-28.755	9	0
 r3158832	Cherry Valley	10	New York, United States	-74.806,42.75,-74.649,42.86	12	6
 r3160367	Chatham	9	New York, United States	-73.652,42.357,-73.52,42.492	13	7
-r3161246	Changde	8	湖南省, 中国	110.487,28.409,112.302,30.128	14	0
+r3161246	Changde	8	湖南省, 中国	110.487,28.409,112.302,30.128	14	13
 r3162098	Chengbei Village	6	高雄市, 臺灣	120.297,22.612,120.3,22.616	0	0
 r3162099	Chengdong Village	6	高雄市, 臺灣	120.301,22.613,120.304,22.617	0	0
 r3162100	Chengxi Village	6	高雄市, 臺灣	120.299,22.613,120.302,22.616	0	0
 r3162558	Chengchang Village	6	高雄市, 臺灣	120.254,22.695,120.285,22.72	0	0
 r3163135	Champenard	10	Normandie, France	1.312,49.098,1.343,49.115	10	4
-r3164669	Chizhou	8	安徽省, 中国	116.644,29.565,118.13,30.846	13	0
+r3164669	Chizhou	8	安徽省, 中国	116.644,29.565,118.13,30.846	13	12
 r3167628	Chabarivka	10	Тернопільська область, Україна	26.103,49.066,26.167,49.088	9	6
 r3167629	Chahari	10	Тернопільська область, Україна	25.962,49.098,25.984,49.11	9	4
 r3167630	Chahari-Zbarazki	10	Тернопільська область, Україна	25.897,49.596,25.95,49.626	9	4
@@ -5455,15 +5455,15 @@ r3173484	Chengxing Village	6	高雄市, 臺灣	120.304,22.613,120.31,22.616	0	0
 r3173485	Chengfeng Village	6	高雄市, 臺灣	120.307,22.611,120.312,22.616	0	0
 r317641	Chantonnay	10	Pays de la Loire, France	-1.128,46.622,-0.962,46.717	12	7
 r3176744	Chishan Village	6	高雄市, 臺灣	120.34,22.67,120.354,22.684	0	0
-r3180933	Chongyi County	8	江西省, 中国	113.909,25.4,114.623,25.907	10	0
+r3180933	Chongyi County	8	江西省, 中国	113.909,25.4,114.623,25.907	10	9
 r3181001	Chignall	6	England, United Kingdom	0.396,51.752,0.451,51.793	8	5
-r3182594	Chongren County	8	江西省, 中国	115.821,27.421,116.275,27.94	11	0
+r3182594	Chongren County	8	江西省, 中国	115.821,27.421,116.275,27.94	11	10
 r3188370	Chigwell	9	England, United Kingdom	0.048,51.604,0.129,51.653	13	8
 r3190444	Chaisang District	8	江西省, 中国	115.615,29.348,116.258,29.853	11	0
 r3202429	Chantraines	10	Grand Est, France	5.215,48.199,5.276,48.238	10	4
 r3202515	Chambroncourt	10	Grand Est, France	5.371,48.329,5.426,48.372	9	3
 r3202703	Changsha County	8	湖南省, 中国	112.973,28.034,113.506,28.664	12	0
-r3202711	Changsha	8	湖南省, 中国	111.891,27.851,114.256,28.664	16	0
+r3202711	Changsha	8	湖南省, 中国	111.891,27.851,114.256,28.664	16	13
 r3202960	Chalvraines	10	Grand Est, France	5.455,48.205,5.559,48.257	10	4
 r3203044	Chinów	10	Woj Mazowieckie, Polska	21.406,51.597,21.499,51.65	8	0
 r3206887	Champigny-sous-Varennes	10	Grand Est, France	5.6,47.855,5.655,47.888	10	4
@@ -5473,12 +5473,12 @@ r3208240	Chengzhi Village	6	高雄市, 臺灣	120.365,22.606,120.38,22.622	0	0
 r3208242	Chengyi Village	6	高雄市, 臺灣	120.356,22.607,120.369,22.618	0	0
 r3208273	Chenggong Village	6	高雄市, 臺灣	120.357,22.622,120.36,22.626	0	0
 r3209308	Chézeaux	10	Grand Est, France	5.63,47.857,5.727,47.896	9	3
-r3210405	Chongyang County	8	湖北省, 中国	113.724,29.203,114.35,29.68	10	0
+r3210405	Chongyang County	8	湖北省, 中国	113.724,29.203,114.35,29.68	10	10
 r3210935	Chaumont	5	Grand Est, France	4.658,47.866,5.731,48.392	10	0
 r3216333	Chalagnac	10	Nouvelle-Aquitaine, France	0.645,45.07,0.719,45.115	10	5
 r3216887	Chassignelles	10	Bourgogne-Franche-Comté, France	4.169,47.741,4.225,47.806	10	4
 r3219164	Charleval	10	Normandie, France	1.364,49.351,1.423,49.406	11	6
-r3221007	Changwu County	8	陕西省, 中国	107.648,34.994,107.967,35.313	10	0
+r3221007	Changwu County	8	陕西省, 中国	107.648,34.994,107.967,35.313	10	9
 r3221008	Chunhua County	5	陕西省, 中国	108.308,34.715,108.824,35.042	10	0
 r3224244	Chalais	10	Nouvelle-Aquitaine, France	0.908,45.475,0.968,45.533	10	5
 r3224831	Chernoushevo	11	Ленинградская область, Россия	32.006,60.061,32.027,60.063	7	0
@@ -5488,17 +5488,17 @@ r3226060	Cherveix-Cubas	10	Nouvelle-Aquitaine, France	1.082,45.265,1.151,45.313	
 r3226089	Chang'an District	8	陕西省, 中国	108.637,33.793,109.227,34.3	12	0
 r3227766	Chamizo	10	Florida, Uruguay	-55.922,-34.248,-55.913,-34.238	9	5
 r3231385	Chardonnay	10	Bourgogne-Franche-Comté, France	4.823,46.498,4.875,46.521	12	4
-r3231588	Chuzhou	8	安徽省, 中国	117.154,31.848,119.224,33.22	13	0
+r3231588	Chuzhou	8	安徽省, 中国	117.154,31.848,119.224,33.22	13	13
 r3236015	Chervone	11	Тернопільська область, Україна	24.882,49.37,24.919,49.386	8	3
-r3237000	Changyuan City	8	河南省, 中国	114.481,34.979,115.012,35.393	11	0
-r3237067	Chengqu District	8	山西省, 中国	112.75,35.426,112.919,35.59	10	0
+r3237000	Changyuan City	8	河南省, 中国	114.481,34.979,115.012,35.393	11	11
+r3237067	Chengqu District	8	山西省, 中国	112.75,35.426,112.919,35.59	10	11
 r3238668	Chourgnac	10	Nouvelle-Aquitaine, France	1.037,45.217,1.071,45.25	10	3
 r3240274	Châtres	10	Nouvelle-Aquitaine, France	1.169,45.163,1.223,45.209	10	4
 r3242111	Changtai District	8	福建省, 中国	117.597,24.565,117.961,24.899	11	0
 r324318	Champtocé-sur-Loire	10	Pays de la Loire, France	-0.925,47.394,-0.818,47.463	12	6
 r3244424	Chao'an District	8	广东省, 中国	116.364,23.428,116.788,24.009	12	0
-r3244431	Chaozhou	8	广东省, 中国	116.364,23.428,117.19,24.236	15	0
-r3246478	Chanhe Hui District	8	河南省, 中国	112.464,34.671,112.643,34.764	11	0
+r3244431	Chaozhou	8	广东省, 中国	116.364,23.428,117.19,24.236	15	12
+r3246478	Chanhe Hui District	8	河南省, 中国	112.464,34.671,112.643,34.764	11	11
 r3247344	Chester	9	New York, United States	-74.334,41.272,-74.227,41.383	12	8
 r3253060	Châtel-Censoir	10	Bourgogne-Franche-Comté, France	3.593,47.495,3.674,47.558	11	5
 r3254445	Chappel	10	England, United Kingdom	0.729,51.905,0.778,51.927	10	5
@@ -5513,20 +5513,20 @@ r3275013	Cheveuges	10	Grand Est, France	4.856,49.637,4.918,49.679	10	5
 r3276843	Chengxiang District	8	福建省, 中国	118.818,25.222,119.047,25.591	10	0
 r3277302	Chappes	10	Grand Est, France	4.25,49.592,4.316,49.631	10	3
 r3277794	Chilly	10	Grand Est, France	4.452,49.825,4.49,49.859	10	4
-r3278461	Changshan County	8	浙江省, 中国	118.252,28.77,118.759,29.217	11	0
+r3278461	Changshan County	8	浙江省, 中国	118.252,28.77,118.759,29.217	11	9
 r3280151	Champlin	10	Grand Est, France	4.297,49.817,4.356,49.852	10	3
 r3282606	Chengqu	8	广东省, 中国	115.21,22.211,115.796,22.915	11	0
 r3283303	Chaonan District	8	广东省, 中国	116.24,22.833,116.807,23.305	11	0
 r3283304	Chaoyang District	8	广东省, 中国	116.312,22.834,116.934,23.516	13	0
 r3283305	Chenghai District	8	广东省, 中国	116.698,22.965,117.166,23.648	13	0
-r3283881	Changge City	8	河南省, 中国	113.57,34.144,114.136,34.339	12	0
-r3284910	Chengwu County	8	山东省, 中国	115.727,34.807,116.177,35.161	10	0
-r3285000	Chengqu District	8	山西省, 中国	113.51,37.811,113.859,37.963	9	0
+r3283881	Changge City	8	河南省, 中国	113.57,34.144,114.136,34.339	12	10
+r3284910	Chengwu County	8	山东省, 中国	115.727,34.807,116.177,35.161	10	10
+r3285000	Chengqu District	8	山西省, 中国	113.51,37.811,113.859,37.963	9	10
 r3285254	Champcerie	10	Normandie, France	-0.254,48.781,-0.204,48.817	10	4
 r3287107	Chalandry-Elaire	10	Grand Est, France	4.732,49.695,4.782,49.723	10	5
 r3287660	Chacras de Dolores	9	Soriano, Uruguay	-58.24,-33.594,-58.176,-33.514	8	6
 r3288065	Champigneulle	10	Grand Est, France	4.904,49.335,4.959,49.366	11	3
-r3288957	Changfeng County	8	安徽省, 中国	116.972,31.928,117.44,32.542	11	0
+r3288957	Changfeng County	8	安徽省, 中国	116.972,31.928,117.44,32.542	11	10
 r3288958	Chaohu City	8	安徽省, 中国	117.424,31.27,117.969,32.003	12	11
 r3288978	Chesnois-Auboncourt	10	Grand Est, France	4.541,49.548,4.586,49.577	10	4
 r3289163	Chatel-Chéhéry	10	Grand Est, France	4.906,49.26,5.002,49.301	11	4
@@ -5668,8 +5668,8 @@ r346585	Chozas de Abajo	10	Castilla y León, España	-5.77,42.443,-5.538,42.541	
 r3467323	Chicligasta Department	4	Tucumán, Argentina	-66.141,-27.436,-65.461,-27.054	10	0
 r346745	Chañe	10	Castilla y León, España	-4.484,41.31,-4.367,41.371	11	5
 r34679	Chevilly-Larue	9	Île-de-France, France	2.333,48.756,2.369,48.779	13	8
-r3468759	Changle County	8	山东省, 中国	118.714,36.286,119.174,36.763	11	0
-r3468760	Changyi City	8	山东省, 中国	119.211,36.447,119.619,37.36	11	0
+r3468759	Changle County	8	山东省, 中国	118.714,36.286,119.174,36.763	11	10
+r3468760	Changyi City	8	山东省, 中国	119.211,36.447,119.619,37.36	11	10
 r346951	Chiclana de la Frontera	9	Andalucía, España	-6.217,36.331,-5.994,36.472	15	9
 r346952	Chipiona	9	Andalucía, España	-6.444,36.689,-6.37,36.762	14	8
 r346961	Checa	10	Castilla-La Mancha, España	-1.891,40.398,-1.736,40.627	12	4
@@ -5689,7 +5689,7 @@ r348228	Chillón	10	Castilla-La Mancha, España	-4.968,38.681,-4.756,38.893	11	6
 r348393	Chauchina	10	Andalucía, España	-3.81,37.137,-3.753,37.21	12	7
 r3487899	Cherkizovo	9	Московская область, Россия	37.769,55.95,37.813,55.991	11	7
 r348918	Cheste	10	Comunitat Valenciana, España	-0.795,39.471,-0.589,39.556	13	7
-r3492623	Choromoro	10	Tucumán, Argentina	-65.725,-26.555,-65.067,-26.344	9	0
+r3492623	Choromoro	10	Tucumán, Argentina	-65.725,-26.555,-65.067,-26.344	9	5
 r3492818	Chudleigh	9	England, United Kingdom	-3.629,50.585,-3.545,50.646	11	0
 r3494337	Chacharramendi	10	La Pampa, Argentina	-65.656,-37.335,-65.643,-37.328	10	5
 r3505018	Cheyenne Wells	10	Colorado, United States	-102.368,38.813,-102.336,38.827	12	5
@@ -6009,7 +6009,7 @@ r3883068	Chang 2(i)-dong	6	서울특별시, 대한민국	127.031,37.637,127.043,
 r3883069	Chang 3(sam)-dong	6	서울특별시, 대한민국	127.037,37.631,127.047,37.644	0	0
 r3883070	Chang 4(sa)-dong	6	서울특별시, 대한민국	127.045,37.641,127.056,37.662	0	0
 r3883071	Chang 5(o)-dong	6	서울특별시, 대한민국	127.036,37.651,127.049,37.662	0	0
-r3883180	Chicheng County	8	河北省, 中国	115.423,40.511,116.46,41.388	11	0
+r3883180	Chicheng County	8	河北省, 中国	115.423,40.511,116.46,41.388	11	9
 r3883990	Cheongunhyoja-dong	6	서울특별시, 대한민국	126.957,37.576,126.98,37.594	10	0
 r3883998	Changsin 3(sam)-dong	6	서울특별시, 대한민국	127.011,37.575,127.015,37.582	3	0
 r3883999	Changsin 2(i)-dong	6	서울특별시, 대한민국	127.008,37.572,127.013,37.58	2	0
@@ -6135,7 +6135,7 @@ r4051871	Chalton	11	England, United Kingdom	-0.515,51.905,-0.479,51.945	10	0
 r4051978	Chalgrave	6	England, United Kingdom	-0.578,51.913,-0.512,51.944	9	0
 r4052279	Chomodoi township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.907,27.475,89.116,27.686	7	0
 r40550	Cherèmule/Cheremule	10	Sardigna/Sardegna, Italia	8.62,40.469,8.754,40.516	12	5
-r4056297	Chimanimani	9	Manicaland, Zimbabwe	32.345,-20.114,33.063,-19.375	11	0
+r4056297	Chimanimani	9	Manicaland, Zimbabwe	32.345,-20.114,33.063,-19.375	11	6
 r4056298	Chipinge	4	Manicaland, Zimbabwe	32.136,-21.329,32.876,-19.907	10	0
 r4056553	Chorente, Góios, Courel, Pedra Furada e Gueral	6	Braga, Portugal	-8.672,41.437,-8.586,41.482	9	6
 r4063409	Chichimequillas	10	Querétaro, México	-100.343,20.761,-100.328,20.769	0	7
@@ -6147,8 +6147,8 @@ r4069657	Chellata	10	بجاية Béjaïa ⴲⴳⴰⵢⴻⵝ, ⵍⵣⵣⴰⵢⴻ�
 r4069955	Chañar Ladeado	5	Santa Fe, Argentina	-62.131,-33.418,-61.879,-33.182	0	0
 r4075643	Chetuk	11	Адыгея, Россия	39.127,44.871,39.157,44.912	9	4
 r4076180	Chapuy	10	Santa Fe, Argentina	-61.86,-33.873,-61.646,-33.723	9	0
-r4076181	Chovet	10	Santa Fe, Argentina	-61.8,-33.673,-61.531,-33.43	10	0
-r4077385	Chabás	10	Santa Fe, Argentina	-61.534,-33.369,-61.209,-33.151	11	0
+r4076181	Chovet	10	Santa Fe, Argentina	-61.8,-33.673,-61.531,-33.43	10	6
+r4077385	Chabás	10	Santa Fe, Argentina	-61.534,-33.369,-61.209,-33.151	11	7
 r4078481	Cherry	6	Pennsylvania, United States	-79.981,41.027,-79.88,41.101	9	0
 r4085174	Chippubetsu	9	北海道, 日本	141.895,43.745,142.011,43.814	12	6
 r4085680	Chuvakino	11	Марий Эл, Россия	46.229,56.167,46.248,56.173	6	0
@@ -6442,7 +6442,7 @@ r4463370	Cheniguel	10	قصر البخاري ⵇⵚⴻⵔ ⵍⴱⵓⵅⴰⵔⵉ, 
 r4470270	Chiquimulilla	4	Santa Rosa, Guatemala	-90.473,13.795,-90.242,14.189	11	0
 r4473027	Chicacao	9	Suchitepéquez, Guatemala	-91.425,14.328,-91.262,14.643	10	0
 r44734	Chieve	10	Lombardia, Italia	9.596,45.322,9.631,45.352	11	6
-r4476165	Champerico	9	Retalhuleu, Guatemala	-92.049,14.227,-91.777,14.436	11	0
+r4476165	Champerico	9	Retalhuleu, Guatemala	-92.049,14.227,-91.777,14.436	11	7
 r44768	Chialamberto	10	Piemonte, Italia	7.296,45.342,7.392,45.414	12	5
 r448022	Chircăiești	10	Căușeni, Moldova	29.454,46.678,29.559,46.771	9	7
 r4483186	Chulmleigh	9	England, United Kingdom	-3.909,50.901,-3.776,50.955	11	0
@@ -6462,7 +6462,7 @@ r450066	Christinenthal	10	Schleswig-Holstein, Deutschland	9.518,54.043,9.556,54.
 r4500785	Charaña	10	La Paz, Bolivia	-69.468,-18.021,-68.768,-17.303	10	6
 r4502215	Chacarilla	10	La Paz, Bolivia	-68.291,-17.668,-68.015,-17.419	9	6
 r4502808	Chapare Province	4	Cochabamba, Bolivia	-66.333,-17.508,-64.722,-15.789	12	11
-r4505711	Chindu County	8	青海省, 中国	96.143,32.906,97.758,34.783	10	0
+r4505711	Chindu County	8	青海省, 中国	96.143,32.906,97.758,34.783	10	9
 r4505885	Chimoré	9	Cochabamba, Bolivia	-65.23,-17.2,-64.639,-15.944	8	8
 r4510177	Chiquitos Province	4	Santa Cruz, Bolivia	-62.816,-18.67,-58.961,-17.009	11	9
 r4511359	Charagua	10	Santa Cruz, Bolivia	-63.482,-20.463,-58.87,-18.017	11	9
@@ -6495,7 +6495,7 @@ r4554671	Chongyi Village	10	新竹縣, 臺灣	120.931,24.852,120.963,24.874	0	6
 r4555304	Chumatlán	4	Veracruz, México	-97.612,20.193,-97.562,20.246	9	0
 r4557213	Chelmondiston	10	England, United Kingdom	1.185,51.979,1.245,52.004	11	0
 r45580	Chiuduno	10	Lombardia, Italia	9.831,45.635,9.873,45.667	11	7
-r4558075	Chisec	9	Alta Verapaz, Guatemala	-90.508,15.704,-89.945,16.074	11	0
+r4558075	Chisec	9	Alta Verapaz, Guatemala	-90.508,15.704,-89.945,16.074	11	7
 r45612	Champdepraz	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.539,45.631,7.674,45.706	11	5
 r45622	Chignolo d'Isola	10	Lombardia, Italia	9.512,45.649,9.545,45.68	12	7
 r4567404	Chita	8	愛知県, 日本	136.738,34.922,136.919,35.018	13	9
@@ -6672,14 +6672,14 @@ r5605636	Chapa de Mota	4	Estado de México, México	-99.671,19.733,-99.421,19.90
 r5605637	Chapala	4	Jalisco, México	-103.422,20.153,-103.023,20.407	13	0
 r5605638	Chapantongo	4	Hidalgo, México	-99.592,20.15,-99.337,20.339	10	0
 r5605639	Chapulhuacán	4	Hidalgo, México	-99.044,21.039,-98.825,21.213	10	0
-r5605640	Chapultepec	9	Estado de México, México	-99.58,19.185,-99.513,19.223	11	0
+r5605640	Chapultepec	9	Estado de México, México	-99.58,19.185,-99.513,19.223	11	7
 r5605641	Charapan	4	Michoacán, México	-102.306,19.581,-102.146,19.814	9	0
 r5605642	Charcas	4	San Luis Potosí, México	-101.447,22.957,-100.823,23.585	11	0
 r5605643	Charo	4	Michoacán, México	-101.1,19.541,-100.913,19.797	10	0
 r5605644	Chavinda	4	Michoacán, México	-102.524,19.979,-102.372,20.116	9	0
 r5605645	Cherán	4	Michoacán, México	-102.129,19.645,-101.875,19.834	12	0
-r5605646	Chiautla	9	Estado de México, México	-98.911,19.536,-98.862,19.605	10	0
-r5605647	Chicoloapan	9	Estado de México, México	-98.939,19.357,-98.799,19.436	11	0
+r5605646	Chiautla	9	Estado de México, México	-98.911,19.536,-98.862,19.605	10	7
+r5605647	Chicoloapan	9	Estado de México, México	-98.939,19.357,-98.799,19.436	11	10
 r5605648	Chiconcuac	4	Estado de México, México	-98.911,19.519,-98.87,19.571	12	0
 r5605649	Chihuahua Municipality	4	Chihuahua, México	-106.622,28.096,-105.703,29.785	11	11
 r5605650	Chilapa de Álvarez	4	Guerrero, México	-99.286,17.296,-98.888,17.685	10	0
@@ -6691,7 +6691,7 @@ r5605655	Chimaltitán	4	Jalisco, México	-103.886,21.555,-103.508,21.927	10	0
 r5605656	China	4	Nuevo León, México	-99.461,25.067,-98.422,25.916	11	0
 r5605657	Chinicuila	4	Michoacán, México	-103.579,18.502,-103.242,18.991	10	0
 r5605658	Chiquilistlán	4	Jalisco, México	-103.988,19.958,-103.746,20.202	10	0
-r5605659	Choix	9	Sinaloa, México	-108.664,26.284,-107.956,27.042	11	0
+r5605659	Choix	9	Sinaloa, México	-108.664,26.284,-107.956,27.042	11	8
 r5605660	Chucándiro	4	Michoacán, México	-101.442,19.818,-101.287,19.972	9	0
 r5605661	Churintzio	4	Michoacán, México	-102.17,20.045,-101.967,20.235	10	0
 r5605662	Churumuco	4	Michoacán, México	-101.88,18.487,-101.43,18.955	10	0
@@ -6724,7 +6724,7 @@ r5665802	Changping	9	广东省, 中国	113.942,22.917,114.093,23.034	12	0
 r5669965	Charmouth	10	England, United Kingdom	-2.921,50.732,-2.889,50.744	12	0
 r5670633	Chongchuan District	8	江苏省, 中国	120.731,31.785,121.08,32.145	11	0
 r5672344	Chideock	6	England, United Kingdom	-2.846,50.717,-2.799,50.748	11	0
-r5674419	Cheng'an County	8	河北省, 中国	114.482,36.291,114.886,36.506	10	0
+r5674419	Cheng'an County	8	河北省, 中国	114.482,36.291,114.886,36.506	10	10
 r5675848	Chiping County	8	山东省, 中国	115.895,36.388,116.411,36.767	11	0
 r5675897	Chickasaw	10	Alabama, United States	-88.101,30.753,-88.048,30.792	11	7
 r5676874	Changqing District	8	山东省, 中国	116.514,36.243,117.075,36.699	11	0
@@ -6732,7 +6732,7 @@ r5682142	Cheselbourne	10	England, United Kingdom	-2.386,50.785,-2.304,50.824	9	0
 r56837	Château-l'Abbaye	10	Hauts-de-France, France	3.452,50.472,3.493,50.498	10	5
 r5684035	Chengbei District	8	青海省, 中国	101.555,36.561,101.874,36.758	10	0
 r5684036	Chengdong District	8	青海省, 中国	101.775,36.528,101.912,36.654	10	0
-r5684037	Chengxi District	8	青海省, 中国	101.624,36.589,101.78,36.655	10	0
+r5684037	Chengxi District	8	青海省, 中国	101.624,36.589,101.78,36.655	10	11
 r5684038	Chengzhong District	8	青海省, 中国	101.615,36.473,101.801,36.633	10	0
 r568889	Cheverny	10	Centre-Val de Loire, France	1.41,47.447,1.506,47.514	12	5
 r5692260	Chenjiaba Subdistrict	8	重庆市, 中国	108.39,30.767,108.514,30.885	7	12
@@ -6755,7 +6755,7 @@ r5729881	Chengmen Subdistrict	9	江西省, 中国	115.788,29.606,115.865,29.699	
 r5731485	Changfu	9	江西省, 中国	115.252,27.87,115.404,27.954	7	0
 r5738363	Christinenhöhe	11	Rheinland-Pfalz, Deutschland	7.348,50.503,7.349,50.504	0	0
 r5740681	Chiriquí	3	Panamá	-83.052,7.465,-81.511,8.922	14	0
-r574444	Chesterfield	9	Michigan, United States	-82.859,42.63,-82.729,42.721	12	0
+r574444	Chesterfield	9	Michigan, United States	-82.859,42.63,-82.729,42.721	12	9
 r5748414	Chinaz District	4	Toshkent Viloyati, Oʻzbekiston	68.64,40.899,68.975,41.135	10	0
 r5756895	Champdor-Corcelles	6	Auvergne-Rhône-Alpes, France	5.546,46.002,5.63,46.073	10	5
 r5759459	Changzhou	9	江西省, 中国	116.736,28.993,116.841,29.066	7	0
@@ -6848,7 +6848,7 @@ r5999531	Chiapilla	4	Chiapas, México	-92.785,16.513,-92.677,16.603	9	0
 r5999532	Chiautempan	4	Tlaxcala, México	-98.219,19.25,-98.044,19.329	9	0
 r5999533	Chicoasén	4	Chiapas, México	-93.185,16.935,-93.041,17.055	9	0
 r5999534	Chicomuselo	4	Chiapas, México	-92.616,15.638,-92.183,15.949	9	0
-r5999535	Chilón	9	Chiapas, México	-92.402,16.937,-91.648,17.277	10	0
+r5999535	Chilón	9	Chiapas, México	-92.402,16.937,-91.648,17.277	10	7
 r5999536	Chiquihuitlán de Benito Juárez	4	Oaxaca, México	-96.78,17.958,-96.709,18.021	8	0
 r6004471	Chalacea	11	Córdoba, Argentina	-63.565,-30.766,-63.554,-30.758	9	4
 r6005592	Chenggong Village	6	苗栗縣, 臺灣	120.904,24.693,120.913,24.699	0	0
@@ -6886,7 +6886,7 @@ r6052163	Chinnock	11	New South Wales, Australia	149.897,-36.72,149.965,-36.671	0
 r6053065	Chefchaouen ⴰⵛⵛⴰⵡⵏ شفشاون	5	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.308,35.148,-5.254,35.196	16	0
 r6054926	Chomęciska Duże	10	Woj Lubelskie, Polska	23.144,50.78,23.224,50.817	8	0
 r6054942	Chomęciska Małe	10	Woj Lubelskie, Polska	23.176,50.792,23.229,50.824	8	0
-r6055183	Choloma	9	Cortés, Honduras	-88.093,15.535,-87.771,15.76	12	0
+r6055183	Choloma	9	Cortés, Honduras	-88.093,15.535,-87.771,15.76	12	10
 r6055215	Chwałków	10	Woj Dolnoslaskie, Polska	16.665,50.884,16.698,50.91	9	0
 r60581	Chatuzange-le-Goubet	10	Auvergne-Rhône-Alpes, France	5.054,44.973,5.141,45.041	11	7
 r6058460	Cherry Grove	10	Pennsylvania, United States	-79.211,41.626,-79.089,41.736	8	4
@@ -6968,7 +6968,7 @@ r6240137	Chełstów	10	Woj Dolnoslaskie, Polska	17.479,51.314,17.549,51.348	8	0
 r6240138	Chełstówek	10	Woj Dolnoslaskie, Polska	17.474,51.336,17.533,51.362	8	0
 r6242958	Chmielowice	10	Woj Świętokrzyskie, Polska	20.518,50.697,20.579,50.719	8	4
 r6248722	Chełmce	10	Woj Świętokrzyskie, Polska	20.452,50.916,20.524,50.946	9	6
-r62594	Chemnitz	8	Sachsen, Deutschland	12.728,50.741,13.054,50.904	17	0
+r62594	Chemnitz	8	Sachsen, Deutschland	12.728,50.741,13.054,50.904	17	10
 r6259967	Chrusty	10	Woj Świętokrzyskie, Polska	20.663,50.953,20.699,50.98	9	0
 r6271502	Chánguena	10	Puntarenas, Costa Rica	-83.327,8.775,-83.065,8.999	8	0
 r6282050	Chirripó	6	Cartago, Costa Rica	-83.638,9.484,-83.316,9.982	8	0
@@ -7376,7 +7376,7 @@ r7211761	Chudzów	6	Woj Dolnoslaskie, Polska	16.578,50.551,16.589,50.555	5	0
 r7212566	Chuanjiang	9	江苏省, 中国	121.004,31.895,121.082,32.01	7	0
 r7219919	Chevet	6	England, United Kingdom	-1.496,53.622,-1.459,53.64	8	0
 r722068	Charmont	10	Île-de-France, France	1.767,49.129,1.813,49.148	10	3
-r7224484	Changwon-si	8	경상남도, 대한민국	128.348,35.033,128.843,35.394	15	0
+r7224484	Changwon-si	8	경상남도, 대한민국	128.348,35.033,128.843,35.394	15	12
 r7231401	Christophersen	10	Santa Fe, Argentina	-62.029,-34.188,-62.02,-34.178	9	5
 r7247822	Cherepashyntsi	10	Вінницька область, Україна	28.577,49.526,28.635,49.551	10	6
 r72526	Chernivtsi Oblast	3	Україна	24.908,47.725,27.53,48.676	15	0
@@ -7900,7 +7900,7 @@ r9389921	Chibar Town	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپ
 r9392717	Chaoyangqu Subdistrict	6	黑龙江省, 中国	125.971,46.046,126.02,46.075	7	9
 r939378	Châtenois	10	Grand Est, France	5.781,48.289,5.869,48.335	11	6
 r9404211	Chenggong Village	6	彰化縣, 臺灣	120.538,24.066,120.543,24.072	0	0
-r9405820	Chazón	10	Córdoba, Argentina	-63.283,-33.09,-63.264,-33.056	9	0
+r9405820	Chazón	10	Córdoba, Argentina	-63.283,-33.09,-63.264,-33.056	9	6
 r9405821	Charras	5	Córdoba, Argentina	-64.059,-33.038,-64.036,-33.013	0	0
 r9405825	Chaján	5	Córdoba, Argentina	-65.017,-33.561,-64.996,-33.545	0	0
 r9406557	Chilibroste	5	Córdoba, Argentina	-62.526,-32.341,-62.487,-32.326	0	0
@@ -8134,22 +8134,22 @@ r9996853	Chezhan Subdistrict	6	河南省, 中国	112.495,32.993,112.521,33.009	7
 r9996953	Chah Milck	10	استان فارس, ایران	52.552,30.196,52.555,30.198	0	4
 r9999210	Chongde Village	6	花蓮縣, 臺灣	121.559,24.125,121.693,24.275	3	0
 r9999255	Changliang Village	10	花蓮縣, 臺灣	121.269,23.261,121.332,23.305	0	0
-r5161513	Charlemont	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.688,54.441,-6.666,54.453	0	0
-r9108013	Charles Sturt	4	South Australia, Australia	138.473,-34.951,138.588,-34.85	11	0
 r2433521	Chair	4	Град Скопје, Северна Македонија	21.427,41.999,21.451,42.023	12	0
 r2460854	Chucher-Sandevo	3	Северна Македонија	21.302,42.043,21.523,42.249	12	7
 r2576148	Chashka	3	Северна Македонија	21.37,41.446,21.818,41.768	12	0
-r2581719	Cheshinovo-Obleshevo	3	Северна Македонија	22.204,41.804,22.408,41.946	11	0
-r11689924	Chapman Valley	4	Western Australia, Australia	114.56,-28.727,115.496,-27.818	9	0
+r9108013	Charles Sturt	4	South Australia, Australia	138.473,-34.951,138.588,-34.85	11	0
 r11716751	Christmas Island	3	Christmas Island, Australia	105.533,-10.571,105.713,-10.412	11	0
+r2581719	Cheshinovo-Obleshevo	3	Северна Македонија	22.204,41.804,22.408,41.946	11	0
+r8392495	Champion	10	Alberta, Canada	-113.155,50.231,-113.143,50.246	10	5
+r10616471	Chauvin	4	Alberta, Canada	-110.155,52.686,-110.131,52.701	10	0
+r8364458	Chase	10	Wisconsin, United States	-88.252,44.672,-88.131,44.767	9	0
+r9212820	Chelsea	10	Wisconsin, United States	-90.433,45.204,-90.292,45.295	9	5
 r11555781	Christiana	6	Wisconsin, United States	-89.132,42.934,-89.012,43.024	9	0
 r12901407	Chimney Rock	6	Wisconsin, United States	-91.529,44.422,-91.408,44.509	9	0
+r8405314	Chippewa	6	Wisconsin, United States	-90.926,45.981,-90.488,46.071	9	0
+r11689924	Chapman Valley	4	Western Australia, Australia	114.56,-28.727,115.496,-27.818	9	0
 r19563276	Champdoré	4	New Brunswick / Nouveau-Brunswick, Canada	-65.171,46.256,-64.662,46.495	9	0
 r6878299	Charlestown	6	Wisconsin, United States	-88.151,43.979,-88.042,44.066	8	0
 r7099266	Chicog	6	Wisconsin, United States	-92.051,45.984,-91.861,46.071	8	0
-r8364458	Chase	10	Wisconsin, United States	-88.252,44.672,-88.131,44.767	9	0
-r8405314	Chippewa	6	Wisconsin, United States	-90.926,45.981,-90.488,46.071	9	0
-r9212820	Chelsea	10	Wisconsin, United States	-90.433,45.204,-90.292,45.295	9	5
 r9249053	Chester	6	Wisconsin, United States	-88.766,43.546,-88.644,43.633	8	0
-r10616471	Chauvin	4	Alberta, Canada	-110.155,52.686,-110.131,52.701	10	0
-r8392495	Champion	10	Alberta, Canada	-113.155,50.231,-113.143,50.246	10	0
+r5161513	Charlemont	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.688,54.441,-6.666,54.453	0	0

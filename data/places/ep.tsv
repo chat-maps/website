@@ -59,9 +59,9 @@ r16551740	Epterode	10	Hessen, Deutschland	9.776,51.237,9.816,51.259	8	0
 r1668383	Épinal	5	Grand Est, France	6.128,47.814,7.016,48.473	11	0
 r1682428	Epsach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.204,47.06,7.238,47.081	10	0
 r1683499	Eppenberg-Wöschnau	11	Solothurn, Schweiz / Suisse / Svizzera / Svizra	8.017,47.367,8.031,47.393	10	5
-r1683645	Eptingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.789,47.362,7.844,47.397	11	0
-r1684959	Épalinges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.647,46.538,6.687,46.567	12	0
-r1684960	Ependes (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.578,46.732,6.623,46.76	10	0
+r1683645	Eptingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.789,47.362,7.844,47.397	11	5
+r1684959	Épalinges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.647,46.538,6.687,46.567	12	7
+r1684960	Ependes (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.578,46.732,6.623,46.76	10	5
 r1684961	Epesses	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.741,46.487,6.756,46.508	11	5
 r171968	Épaney	10	Normandie, France	-0.189,48.928,-0.132,48.966	10	5
 r171971	Épinay-sur-Odon	10	Normandie, France	-0.654,49.053,-0.59,49.091	10	5
@@ -126,7 +126,7 @@ r3479498	Eppegem	10	Vlaanderen, België / Belgique / Belgien	4.413,50.947,4.478,
 r353129	Epra küla	11	Viljandi maakond, Eesti	25.408,58.484,25.493,58.524	8	0
 r365492	Epsom	10	New Hampshire, United States	-71.416,43.163,-71.261,43.268	10	7
 r3715355	Éprave	10	Wallonie, België / Belgique / Belgien	5.143,50.125,5.201,50.176	9	0
-r3718189	Epe	8	Lagos, Nigeria	3.619,6.367,4.351,6.684	12	0
+r3718189	Epe	8	Lagos, Nigeria	3.619,6.367,4.351,6.684	12	10
 r393359	Eppstein	10	Hessen, Deutschland	8.318,50.129,8.414,50.203	14	0
 r398217	Épiais-lès-Louvres	10	Île-de-France, France	2.525,49.022,2.57,49.042	10	4
 r40233	Episcopia	10	Basilicata, Italia	16.061,40.049,16.139,40.105	11	6

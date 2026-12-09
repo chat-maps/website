@@ -190,7 +190,7 @@ r10567938	A Baixa Limia	6	Galicia, España	-8.217,41.808,-7.876,42.084	10	0
 r10590137	Abbotsham	11	Tasmania, Australia	146.162,-41.231,146.2,-41.192	7	0
 r1059324	Abazinsky District	4	Карачаево-Черкесия, Россия	41.747,43.953,42.048,44.301	12	0
 r10627316	Abels Bay	11	Tasmania, Australia	147.091,-43.245,147.12,-43.214	8	0
-r10631068	Abrud	9	Alba, România	22.992,46.229,23.113,46.304	13	0
+r10631068	Abrud	9	Alba, România	22.992,46.229,23.113,46.304	13	7
 r106743	Absdorf	10	Niederösterreich, Österreich	15.951,48.358,15.999,48.428	11	5
 r106753	Aboncourt	10	Grand Est, France	6.331,49.239,6.381,49.269	10	5
 r1078516	Ábrahámhegy	10	Veszprém megye, Magyarország	17.546,46.778,17.604,46.843	11	5
@@ -355,7 +355,7 @@ r16562663	Abbottabad Tehsil	6	خیبر پختونخوا, پاکستان	73.016,3
 r16720415	Abhar City	9	استان زنجان, ایران	49.185,36.123,49.282,36.178	0	0
 r16739154	Abyek City	9	استان قزوین, ایران	50.506,36.025,50.553,36.054	0	9
 r168195	Abidos	10	Nouvelle-Aquitaine, France	-0.647,43.381,-0.607,43.407	10	4
-r1684253	Abtwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.338,47.157,8.368,47.186	11	0
+r1684253	Abtwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.338,47.157,8.368,47.186	11	6
 r1690636	Abatsky District	4	Тюменская область, Россия	69.868,55.878,71.27,56.645	10	8
 r1695736	Ababkovo	10	Нижегородская область, Россия	43.142,56.015,43.173,56.034	9	0
 r169616	Abie	10	Nebraska, United States	-96.953,41.331,-96.946,41.337	10	4
@@ -435,19 +435,19 @@ r2103721	Abbécourt	10	Hauts-de-France, France	3.157,49.583,3.208,49.616	11	5
 r21239563	Abirim	10	מחוז הצפון, ישראל	35.284,33.036,35.293,33.042	11	0
 r21243363	Abu Issa Arab Village	10	מחוז המרכז, ישראל	34.901,32.394,34.903,32.396	0	4
 r2168517	Abakan	8	Республика Хакасия, Россия	91.284,53.608,91.57,53.753	16	10
-r2169482	Abramová	10	Žilinský kraj, Slovensko	18.727,48.917,18.826,48.953	10	0
+r2169482	Abramová	10	Žilinský kraj, Slovensko	18.727,48.917,18.826,48.953	10	4
 r21748447	Abdulino	9	Оренбургская область, Россия	53.603,53.63,53.749,53.721	12	8
 r2205561	Abrahám	10	Trnavský kraj, Slovensko	17.583,48.222,17.672,48.27	10	0
 r2221182	Abbotsford	8	British Columbia, Canada	-122.463,49.002,-122.073,49.172	15	10
 r224134	Abzac	10	Nouvelle-Aquitaine, France	0.675,46.06,0.76,46.14	11	5
 r2263967	Abaí	9	Caazapá, Paraguay / Paraguái	-56.027,-26.181,-55.399,-25.524	10	0
 r2271568	Abbenhausen	10	Niedersachsen, Deutschland	8.555,52.803,8.681,52.851	7	5
-r2273331	Ábelová	10	Banskobystrický kraj, Slovensko	19.364,48.367,19.468,48.489	11	0
-r2274775	Abovce	10	Banskobystrický kraj, Slovensko	20.314,48.29,20.374,48.332	10	0
+r2273331	Ábelová	10	Banskobystrický kraj, Slovensko	19.364,48.367,19.468,48.489	11	4
+r2274775	Abovce	10	Banskobystrický kraj, Slovensko	20.314,48.29,20.374,48.332	10	5
 r2275504	Abrahámovce	10	Prešovský kraj, Slovensko	20.416,49.032,20.484,49.056	10	0
 r2277825	Abrahámovce	10	Prešovský kraj, Slovensko	21.321,49.149,21.364,49.18	10	0
 r2294350	Abra Pampa	10	Jujuy, Argentina	-65.705,-22.74,-65.685,-22.711	11	7
-r2320222	Abranovce	10	Prešovský kraj, Slovensko	21.324,48.921,21.384,48.954	10	0
+r2320222	Abranovce	10	Prešovský kraj, Slovensko	21.324,48.921,21.384,48.954	10	5
 r2344980	Abaza	4	Республика Хакасия, Россия	90.033,52.577,90.215,52.694	0	8
 r2345376	Abdera	4	Ανατολικής Μακεδονίας και Θράκης, Ελλάς	24.871,40.925,25.159,41.162	11	0
 r238017	Aberdeen	9	Washington, United States	-123.861,46.944,-123.681,47.021	15	8
@@ -642,9 +642,9 @@ r44679	Abbadia Cerreto	10	Lombardia, Italia	9.571,45.299,9.616,45.341	11	4
 r44739	Abano Terme	9	Veneto, Italia	11.757,45.331,11.837,45.384	15	8
 r44773	Abbiategrasso	9	Lombardia, Italia	8.841,45.319,8.963,45.422	14	9
 r4479763	Abu Dhabi	8	أبو ظبي, الإمارات العربية المتحدة	54.297,24.281,54.766,24.602	18	11
-r4492231	Abdón Castro Tolay	10	Jujuy, Argentina	-66.198,-23.677,-65.796,-22.999	9	0
+r4492231	Abdón Castro Tolay	10	Jujuy, Argentina	-66.198,-23.677,-65.796,-22.999	9	4
 r4492232	Abra Pampa	10	Jujuy, Argentina	-66.591,-23.134,-65.508,-22.557	11	0
-r4492233	Abralaite	10	Jujuy, Argentina	-65.906,-23.416,-65.688,-22.935	8	0
+r4492233	Abralaite	10	Jujuy, Argentina	-65.906,-23.416,-65.688,-22.935	8	3
 r4496894	Abel Iturralde Province	4	La Paz, Bolivia	-69.067,-14.597,-66.918,-11.848	10	8
 r4640191	Abedim	10	Viana do Castelo, Portugal	-8.536,41.966,-8.49,41.994	8	4
 r46425	Abbadia Lariana	10	Lombardia, Italia	9.315,45.875,9.398,45.918	12	6
@@ -784,5 +784,5 @@ r9893210	Abs District	6	محافظة حجة, اليمن	42.812,15.806,43.288,16.
 r9944442	A Barbanza	6	Galicia, España	-9.091,42.463,-8.725,42.746	12	9
 r9991561	Abbas-Abad	10	استان فارس, ایران	53.03,29.897,53.037,29.902	0	5
 r9996843	Ab-Anar	10	استان فارس, ایران	53.036,29.986,53.042,29.991	0	5
-r12139761	Abram-Village	4	Prince Edward Island, Canada	-64.093,46.448,-64.059,46.463	0	0
 r8364456	Abrams	10	Wisconsin, United States	-88.131,44.749,-88.016,44.85	10	0
+r12139761	Abram-Village	4	Prince Edward Island, Canada	-64.093,46.448,-64.059,46.463	0	0

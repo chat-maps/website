@@ -307,7 +307,7 @@ r10579205	Ke'erqin	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ �
 r10585674	Kelso	11	Tasmania, Australia	146.75,-41.124,146.799,-41.078	9	0
 r10587035	Ke'erlun	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	115.52,47.681,116.86,48.636	7	0
 r10592093	Keyihe	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.861,49.691,123.059,50.787	7	0
-r105929	Keutschach am See	10	Kärnten, Österreich	14.122,46.563,14.25,46.611	11	0
+r105929	Keutschach am See	10	Kärnten, Österreich	14.122,46.563,14.25,46.611	11	5
 r10597614	Kentish	4	Tasmania, Australia	145.853,-41.685,146.503,-41.242	9	0
 r10617337	Ketapang	4	Kalimantan Barat, Indonesia	109.808,-3.068,111.342,-0.324	13	0
 r10617508	Kepulauan Karimata	5	Kalimantan Barat, Indonesia	108.677,-1.745,109.389,-1.182	8	0
@@ -570,7 +570,7 @@ r12619356	Kemantren	10	Jawa Timur, Indonesia	112.408,-7.458,112.419,-7.441	0	0
 r126216	Kell	10	Illinois, United States	-88.913,38.484,-88.894,38.499	9	4
 r12637506	Kenton	11	Oklahoma, United States	-102.967,36.9,-102.958,36.906	12	2
 r126713	Keensburg	10	Illinois, United States	-87.873,38.346,-87.864,38.356	9	4
-r1269520	Kemalpaşa	9	İzmir, Türkiye	27.321,38.288,27.717,38.56	13	0
+r1269520	Kemalpaşa	9	İzmir, Türkiye	27.321,38.288,27.717,38.56	13	10
 r126960	Keenes	11	Illinois, United States	-88.644,38.335,-88.639,38.342	9	3
 r12704030	Kettering	9	England, United Kingdom	-0.754,52.372,-0.657,52.422	15	9
 r127044	Keyesport	11	Illinois, United States	-89.286,38.735,-89.262,38.76	10	0
@@ -584,7 +584,7 @@ r127498	Kendallville	9	Indiana, United States	-85.303,41.42,-85.197,41.476	12	8
 r12752856	Kelurahan Reo	6	Nusa Tenggara Timur, Indonesia	120.485,-8.314,120.495,-8.294	0	0
 r127569	Kewanna	10	Indiana, United States	-86.422,41.012,-86.405,41.024	10	5
 r127649	Kempton	10	Indiana, United States	-86.233,40.282,-86.226,40.293	10	5
-r1277696	Keşan	9	Edirne, Türkiye	26.329,40.592,26.81,41.058	13	0
+r1277696	Keşan	9	Edirne, Türkiye	26.329,40.592,26.81,41.058	13	9
 r1280046	Kemer	9	Burdur, Türkiye	29.971,37.236,30.187,37.48	10	0
 r1280996	Kéked	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.313,48.529,21.397,48.562	10	4
 r12811237	Kertadalė	10	Utenos apskritis, Lietuva	25.526,55.096,25.552,55.109	5	1
@@ -609,7 +609,7 @@ r129127	Keokuk	9	Iowa, United States	-91.438,40.378,-91.372,40.442	13	7
 r129165	Kellerton	10	Iowa, United States	-94.058,40.703,-94.044,40.718	10	4
 r12942227	Kerviai	10	Klaipėdos apskritis, Lietuva	21.774,56.315,21.826,56.362	6	3
 r12953492	Keyanabad	10	استان فارس, ایران	52.46,29.54,52.473,29.562	10	7
-r1296154	Keelung	8	臺灣	121.627,25.052,122.109,25.633	15	0
+r1296154	Keelung	8	臺灣	121.627,25.052,122.109,25.633	15	11
 r129807	Kechi	6	Kansas, United States	-97.326,37.781,-97.245,37.883	10	6
 r12989852	Kernai	10	Klaipėdos apskritis, Lietuva	21.455,56.204,21.533,56.23	6	3
 r12999866	Keur Madiabel	9	Région de Kaolack, Sénégal	-16.069,13.837,-16.048,13.858	9	0
@@ -840,14 +840,14 @@ r167982	Kevelaer	9	Nordrhein-Westfalen, Deutschland	6.157,51.527,6.378,51.653	14
 r168002	Kerken	6	Nordrhein-Westfalen, Deutschland	6.314,51.406,6.474,51.491	12	8
 r16804702	Kerrick	6	Minnesota, United States	-92.679,46.331,-92.553,46.418	8	0
 r16820777	Kepaliai	10	Šiaulių apskritis, Lietuva	23.648,56.196,23.693,56.239	7	5
-r1682505	Kehrsatz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.449,46.898,7.487,46.926	12	0
-r1682506	Kernenried	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.536,47.054,7.566,47.08	10	0
+r1682505	Kehrsatz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.449,46.898,7.487,46.926	12	7
+r1682506	Kernenried	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.536,47.054,7.566,47.08	10	5
 r16827697	Kellyton	11	Alabama, United States	-86.044,32.965,-86.026,32.987	10	4
 r16829836	Kettle River	6	Minnesota, United States	-92.928,46.245,-92.803,46.332	8	0
-r1683086	Kerns	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.232,46.753,8.369,46.934	12	0
-r1683341	Kerzers	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.16,46.964,7.236,46.997	13	0
-r16834481	Kepung	9	Jawa Timur, Indonesia	112.214,-7.93,112.326,-7.758	9	0
-r1683533	Kestenholz	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.734,47.257,7.776,47.297	11	0
+r1683086	Kerns	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.232,46.753,8.369,46.934	12	7
+r1683341	Kerzers	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.16,46.964,7.236,46.997	13	7
+r16834481	Kepung	9	Jawa Timur, Indonesia	112.214,-7.93,112.326,-7.758	9	9
+r1683533	Kestenholz	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.734,47.257,7.776,47.297	11	6
 r16842453	Kešinci	10	Osječko-baranjska županija, Hrvatska	18.521,45.322,18.628,45.382	9	5
 r1684534	Kemmental	11	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.099,47.583,9.184,47.636	11	0
 r1684535	Kesswil	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.298,47.573,9.332,47.601	12	0
@@ -898,8 +898,8 @@ r17491528	Kernstadt Soltau	6	Niedersachsen, Deutschland	9.787,52.971,9.883,53.00
 r175029	Kenmore	9	New York, United States	-78.889,42.959,-78.853,42.973	12	8
 r17515088	Kechuang	6	四川省, 中国	104.008,30.528,104.055,30.566	0	0
 r17518724	Kedumba	6	New South Wales, Australia	150.329,-33.95,150.477,-33.765	0	0
-r1754245	Kemah	9	Erzincan, Türkiye	38.651,39.321,39.438,39.864	13	0
-r1754246	Kemaliye	9	Erzincan, Türkiye	38.291,39.009,38.943,39.4	13	0
+r1754245	Kemah	9	Erzincan, Türkiye	38.651,39.321,39.438,39.864	13	7
+r1754246	Kemaliye	9	Erzincan, Türkiye	38.291,39.009,38.943,39.4	13	7
 r17630379	Kelapa Dua	10	Banten, Indonesia	106.597,-6.247,106.627,-6.22	9	0
 r17642898	Kebonsari	10	Jawa Timur, Indonesia	112.058,-6.906,112.069,-6.899	6	7
 r17664027	Kernod	11	Bretagne, France	-3.498,47.8,-3.495,47.801	0	0
@@ -928,7 +928,7 @@ r17851289	Kejiyuan	6	广东省, 中国	113.937,22.543,113.949,22.556	0	0
 r1790342	Keokuk County	4	Iowa, United States	-92.412,41.162,-91.944,41.511	11	0
 r17926412	Kertaharja	10	Jawa Barat, Indonesia	108.383,-7.323,108.414,-7.279	7	0
 r17935300	Kervasdoue	11	Bretagne, France	-4.33,48.583,-4.326,48.587	0	0
-r1795267	Kendari	8	Sulawesi Tenggara, Indonesia	122.434,-4.087,122.651,-3.901	14	0
+r1795267	Kendari	8	Sulawesi Tenggara, Indonesia	122.434,-4.087,122.651,-3.901	14	10
 r179769	Kenansville	10	North Carolina, United States	-78.015,34.944,-77.945,34.975	11	5
 r17985296	Kefsn	10	محافظة نینوى, العراق	43.483,36.812,43.486,36.813	0	0
 r179889	Kelford	10	North Carolina, United States	-77.232,36.175,-77.216,36.187	10	4
@@ -951,7 +951,7 @@ r18199136	Kertamukti	10	Jawa Barat, Indonesia	107.666,-7.559,107.704,-7.521	0	0
 r18205363	Kellogg	10	Iowa, United States	-93,41.688,-92.863,41.776	8	5
 r18205379	Kertasari	10	Jawa Barat, Indonesia	108.05,-7.743,108.099,-7.687	0	0
 r18205831	Kertajadi	10	Jawa Barat, Indonesia	107.277,-7.498,107.373,-7.438	7	0
-r1820708	Kepsut	9	Balıkesir, Türkiye	28.052,39.509,28.563,39.865	11	0
+r1820708	Kepsut	9	Balıkesir, Türkiye	28.052,39.509,28.563,39.865	11	8
 r18208987	Kertamukti	10	Jawa Barat, Indonesia	107.038,-7.451,107.071,-7.427	0	0
 r18208988	Kertasari	10	Jawa Barat, Indonesia	107.047,-7.439,107.088,-7.392	0	0
 r182150	Kettering	9	Ohio, United States	-84.215,39.655,-84.1,39.737	13	9
@@ -961,12 +961,12 @@ r1827126	Kerr County	4	Texas, United States	-99.758,29.781,-98.918,30.291	13	9
 r182714	Kettlersville	10	Ohio, United States	-84.269,40.431,-84.25,40.446	9	4
 r1827191	Keçiborlu	9	Isparta, Türkiye	30.122,37.771,30.375,38.054	11	0
 r1828381	Kenedy County	4	Texas, United States	-97.986,26.598,-97.289,27.284	13	0
-r1830508	Keban	9	Elâzığ, Türkiye	38.514,38.64,38.918,38.901	12	0
+r1830508	Keban	9	Elâzığ, Türkiye	38.514,38.64,38.918,38.901	12	7
 r18330278	Keshka	10	پارێزگای ھەولێر, العراق	44.362,36.258,44.365,36.26	0	0
 r1833630	Kemper County	4	Mississippi, United States	-88.915,32.577,-88.348,32.929	12	0
 r183379	Kelleys Island	10	Ohio, United States	-82.737,41.583,-82.671,41.626	13	4
-r1835701	Kelkit	9	Gümüşhane, Türkiye	39.097,39.836,39.817,40.294	13	0
-r1835989	Keşap	9	Giresun, Türkiye	38.449,40.694,38.645,40.973	11	0
+r1835701	Kelkit	9	Gümüşhane, Türkiye	39.097,39.836,39.817,40.294	13	9
+r1835989	Keşap	9	Giresun, Türkiye	38.449,40.694,38.645,40.973	11	8
 r18404650	Kep Quarter	8	ខេត្តកែប, ព្រះរាជាណាចក្រ​កម្ពុជា	104.296,10.353,104.35,10.533	0	9
 r184153	Ketchum	10	Oklahoma, United States	-95.061,36.521,-95.008,36.532	10	4
 r184254	Kendrick	9	Oklahoma, United States	-96.778,35.782,-96.771,35.788	9	0
@@ -1262,15 +1262,15 @@ r2181875	Kessel	10	Limburg, Nederland	5.987,51.266,6.109,51.32	12	7
 r2181962	Kelpen-Oler	10	Limburg, Nederland	5.795,51.2,5.865,51.242	10	6
 r21888398	Kepulauan Pongok	5	Kepulauan Bangka Belitung, Indonesia	107.012,-2.912,107.095,-2.819	7	0
 r2200024	Kep	3	ព្រះរាជាណាចក្រ​កម្ពុជា	104.265,10.393,104.426,10.591	13	9
-r2217968	Keť	10	Nitriansky kraj, Slovensko	18.547,47.937,18.619,47.998	10	0
+r2217968	Keť	10	Nitriansky kraj, Slovensko	18.547,47.937,18.619,47.998	10	5
 r2221186	Kent	6	British Columbia, Canada	-121.968,49.205,-121.604,49.36	11	0
 r2221794	Kelowna	8	British Columbia, Canada	-119.589,49.773,-119.32,50.025	16	10
-r2274820	Kesovce	10	Banskobystrický kraj, Slovensko	20.341,48.364,20.421,48.42	9	0
-r2275508	Kežmarok	9	Prešovský kraj, Slovensko	20.38,49.119,20.502,49.172	14	0
+r2274820	Kesovce	10	Banskobystrický kraj, Slovensko	20.341,48.364,20.421,48.42	9	4
+r2275508	Kežmarok	9	Prešovský kraj, Slovensko	20.38,49.119,20.502,49.172	14	8
 r2280848	Kemsing	10	England, United Kingdom	0.203,51.296,0.268,51.322	11	0
 r229593	Kerman Province	3	ایران	54.37,26.445,59.726,31.957	15	13
-r2320256	Kendice	10	Prešovský kraj, Slovensko	21.218,48.912,21.258,48.956	10	0
-r2321651	Kečkovce	10	Prešovský kraj, Slovensko	21.49,49.365,21.539,49.43	10	0
+r2320256	Kendice	10	Prešovský kraj, Slovensko	21.218,48.912,21.258,48.956	10	6
+r2321651	Kečkovce	10	Prešovský kraj, Slovensko	21.49,49.365,21.539,49.43	10	4
 r2334807	Keratsini-Drapetsona	4	Αττικής, Ελλάς	23.593,37.939,23.636,37.994	11	9
 r237353	Kenmore	9	Washington, United States	-122.271,47.726,-122.219,47.777	12	8
 r2374286	Kecskeméti járás	4	Bács-Kiskun megye, Magyarország	19.319,46.683,19.941,47.121	10	0
@@ -1280,10 +1280,10 @@ r237699	Kelso	9	Washington, United States	-122.924,46.083,-122.857,46.166	13	8
 r2377058	Keszthelyi járás	4	Zala megye, Magyarország	17.022,46.635,17.419,46.922	10	0
 r237875	Kent	8	Washington, United States	-122.309,47.344,-121.996,47.441	14	10
 r237884	Kettle Falls	10	Washington, United States	-118.078,48.596,-118.046,48.614	12	6
-r2381126	Kečovo	10	Košický kraj, Slovensko	20.456,48.464,20.508,48.516	10	0
-r2384697	Kechnec	10	Košický kraj, Slovensko	21.213,48.53,21.321,48.557	11	0
-r2384704	Kecerovce	10	Košický kraj, Slovensko	21.37,48.807,21.444,48.845	11	0
-r2384774	Kecerovský Lipovec	10	Košický kraj, Slovensko	21.418,48.832,21.502,48.87	9	0
+r2381126	Kečovo	10	Košický kraj, Slovensko	20.456,48.464,20.508,48.516	10	5
+r2384697	Kechnec	10	Košický kraj, Slovensko	21.213,48.53,21.321,48.557	11	6
+r2384704	Kecerovce	10	Košický kraj, Slovensko	21.37,48.807,21.444,48.845	11	6
+r2384774	Kecerovský Lipovec	10	Košický kraj, Slovensko	21.418,48.832,21.502,48.87	9	4
 r2385517	Keelaghy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.284,54.139,-7.27,54.148	0	0
 r238714	Keystone	10	West Virginia, United States	-81.454,37.411,-81.438,37.422	12	5
 r238750	Kenova	9	West Virginia, United States	-82.597,38.381,-82.565,38.422	12	7
@@ -1366,7 +1366,7 @@ r2915502	Kennington	10	England, United Kingdom	-1.277,51.704,-1.233,51.728	10	0
 r2921627	Keelpark Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.672,54.237,-7.661,54.247	0	0
 r2925203	Keenaghan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.701,54.221,-7.685,54.229	0	0
 r2944682	Keynsham	9	England, United Kingdom	-2.535,51.39,-2.461,51.435	13	0
-r2945789	Kétou	8	Plateau, Bénin	2.417,7.164,2.796,7.66	11	0
+r2945789	Kétou	8	Plateau, Bénin	2.417,7.164,2.796,7.66	11	10
 r2952521	Kelston	10	England, United Kingdom	-2.451,51.39,-2.399,51.415	10	0
 r2954782	Kémo	3	Ködörösêse tî Bêafrîka / République centrafricaine	18.605,4.938,20.005,6.544	11	0
 r296002	Kesseldorf	10	Grand Est, France	8.037,48.867,8.083,48.901	10	5
@@ -1376,7 +1376,7 @@ r2979006	Kętrzyn	6	Woj Warmińsko-Mazurskie, Polska	21.247,53.959,21.565,54.143
 r2979011	Kętrzyn	9	Woj Warmińsko-Mazurskie, Polska	21.345,54.061,21.405,54.103	15	8
 r2981014	Kemnath (VGem)	6	Bayern, Deutschland	11.839,49.8,12.023,49.893	7	0
 r2991037	Keljo	6	Keski-Suomi, Suomi / Finland	25.705,62.21,25.725,62.226	9	0
-r3008561	Kelan County	8	山西省, 中国	111.205,38.487,111.876,38.976	11	0
+r3008561	Kelan County	8	山西省, 中国	111.205,38.487,111.876,38.976	11	9
 r301889	Kedichem	10	Utrecht, Nederland	5.022,51.857,5.076,51.892	11	6
 r304209	Keinusaari	6	Kanta-Häme, Suomi / Finland	24.464,60.991,24.494,61.007	8	0
 r304232	Keskusta 1	6	Kanta-Häme, Suomi / Finland	24.447,60.995,24.465,61.009	8	0
@@ -1399,7 +1399,7 @@ r3244744	Kent	9	New York, United States	-73.837,41.428,-73.648,41.518	11	8
 r3278464	Kecheng District	8	浙江省, 中国	118.681,28.809,118.952,29.193	10	0
 r3280436	Kentisbeare	10	England, United Kingdom	-3.364,50.846,-3.276,50.888	9	0
 r3292558	Kelvedon	10	England, United Kingdom	0.633,51.819,0.721,51.859	11	7
-r331029	Kerpen (Eifel)	10	Rheinland-Pfalz, Deutschland	6.681,50.29,6.755,50.335	11	0
+r331029	Kerpen (Eifel)	10	Rheinland-Pfalz, Deutschland	6.681,50.29,6.755,50.335	11	5
 r3313834	Kępa	10	Woj Małopolskie, Polska	20.109,50.213,20.138,50.23	8	0
 r3314801	Keldenich	6	Nordrhein-Westfalen, Deutschland	6.936,50.798,6.991,50.824	8	0
 r3316525	Keqiao District	8	浙江省, 中国	120.282,29.701,120.784,30.299	13	0
@@ -1521,7 +1521,7 @@ r3815144	Keningar	10	Jawa Tengah, Indonesia	110.369,-7.545,110.399,-7.534	7	0
 r3815269	Kecamatan Kopang	5	Nusa Tenggara Barat, Indonesia	116.302,-8.697,116.388,-8.536	0	0
 r3818807	Kétté	9	Est, Cameroun	14.241,4.542,14.748,4.991	9	0
 r3818825	Kentzou	9	Est, Cameroun	14.78,4.092,15.121,4.477	0	0
-r382427	Kellenhusen	10	Schleswig-Holstein, Deutschland	11.019,54.176,11.083,54.215	13	0
+r382427	Kellenhusen	10	Schleswig-Holstein, Deutschland	11.019,54.176,11.083,54.215	13	6
 r3832519	Keche Kuzhba	11	Республика Коми, Россия	53.664,61.763,53.707,61.772	6	4
 r3834642	Kerchomya	10	Республика Коми, Россия	53.85,61.453,53.972,61.497	9	5
 r3837576	Kékem	9	Ouest, Cameroun	9.991,5.098,10.148,5.257	10	0
@@ -1835,7 +1835,7 @@ r6587594	Kermit	9	Texas, United States	-103.108,31.838,-103.076,31.87	12	7
 r6603620	Kennard	10	Texas, United States	-95.212,31.336,-95.171,31.369	10	5
 r6612458	Kedu	9	贵州省, 中国	106.781,25.625,106.926,25.773	8	0
 r6629996	Kępina	10	Woj Mazowieckie, Polska	20.857,51.841,20.894,51.851	8	0
-r6663537	Kemaman District	8	Terengganu, Malaysia	102.891,3.881,103.492,4.598	12	0
+r6663537	Kemaman District	8	Terengganu, Malaysia	102.891,3.881,103.492,4.598	12	11
 r6666128	Keyham	10	England, United Kingdom	-1.017,52.636,-0.987,52.663	8	0
 r6675134	Kensett	10	Arkansas, United States	-91.689,35.224,-91.655,35.249	11	6
 r6679200	Kersbrook	9	South Australia, Australia	138.812,-34.808,138.926,-34.68	9	5
@@ -1918,7 +1918,7 @@ r7309641	Kettlewell with Starbotton	6	England, United Kingdom	-2.117,54.124,-1.9
 r7310062	Kelso	6	Indiana, United States	-85.012,39.207,-84.929,39.307	8	0
 r7368991	Kellerhof	11	Bayern, Deutschland	12.293,49.242,12.296,49.243	0	0
 r7491653	Kępa-Wolica	6	Woj Podkarpackie, Polska	21.366,50.013,21.425,50.054	0	7
-r7508579	Kerċem	10	Malta	14.193,36.031,14.234,36.056	11	0
+r7508579	Kerċem	10	Malta	14.193,36.031,14.234,36.056	11	6
 r7534545	Ketan	9	安徽省, 中国	117.076,31.161,117.231,31.288	8	0
 r7540520	Kearney	10	Ontario, Canada	-79.301,45.47,-78.93,45.769	11	5
 r75581	Kensington	10	New Hampshire, United States	-70.983,42.898,-70.917,42.961	10	6
@@ -2063,7 +2063,7 @@ r935861	Kent County	4	Maryland, United States	-76.276,39.009,-75.756,39.383	13	8
 r938662	Ketchenerovsky District	4	Калмыкия, Россия	44.262,46.745,45.803,47.58	10	0
 r9394693	Kerbersdorf	10	Hessen, Deutschland	9.375,50.326,9.407,50.346	8	0
 r9399232	Kengcuo Village	6	彰化縣, 臺灣	120.475,23.849,120.482,23.859	0	0
-r941079	Kellmünz a.d.Iller	10	Bayern, Deutschland	10.108,48.108,10.158,48.148	11	0
+r941079	Kellmünz a.d.Iller	10	Bayern, Deutschland	10.108,48.108,10.158,48.148	11	6
 r943197	Kematen in Tirol	10	Tirol, Österreich	11.261,47.242,11.309,47.267	11	6
 r9441836	Kendi Village	6	雲林縣, 臺灣	120.37,23.716,120.422,23.747	0	0
 r946565	Kedleston	11	England, United Kingdom	-1.571,52.952,-1.518,52.97	10	0
@@ -2084,7 +2084,7 @@ r960962	Kerkhove	10	Vlaanderen, België / Belgique / Belgien	3.482,50.787,3.523,
 r9671264	Kecuo Village	6	雲林縣, 臺灣	120.334,23.619,120.357,23.634	0	0
 r9672471	Kel’makovo	11	Марий Эл, Россия	48.02,56.689,48.028,56.694	7	0
 r9676374	Kediri Regency	4	Jawa Timur, Indonesia	111.797,-8.012,112.422,-7.593	13	0
-r9676375	Kediri City	8	Jawa Timur, Indonesia	111.954,-7.876,112.082,-7.771	14	0
+r9676375	Kediri City	8	Jawa Timur, Indonesia	111.954,-7.876,112.082,-7.771	14	10
 r9678191	Kecamatan Ngemplak	5	Jawa Tengah, Indonesia	110.711,-7.534,110.816,-7.481	0	0
 r9686485	Kent Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.724,46.453,-66.872,46.772	8	0
 r9686810	Kendal	4	Jawa Tengah, Indonesia	109.923,-7.202,110.399,-6.836	13	0
@@ -2101,8 +2101,8 @@ r9921050	Kelzenberg	10	Nordrhein-Westfalen, Deutschland	6.467,51.108,6.534,51.15
 r9965487	Kebon Damar	10	Lampung, Indonesia	105.766,-5.279,105.802,-5.235	6	0
 r9974308	Kejiyuan Subdistrict	6	河南省, 中国	112.357,34.54,112.435,34.614	0	0
 r9990846	Kenareh	10	استان فارس, ایران	52.857,29.905,52.87,29.92	9	7
-r9384608	Keephills	11	Alberta, Canada	-114.357,53.44,-114.346,53.449	0	3
 r14467396	Kelsey	4	Manitoba, Canada	-101.751,53.584,-101.036,54.617	9	0
 r9045367	Kent	4	Western Australia, Australia	117.907,-33.805,119.433,-33.274	9	0
 r9187174	Kelly	6	Wisconsin, United States	-91.051,46.414,-90.924,46.502	8	0
 r9187179	Keystone	6	Wisconsin, United States	-91.304,46.502,-91.053,46.546	8	0
+r9384608	Keephills	11	Alberta, Canada	-114.357,53.44,-114.346,53.449	0	3

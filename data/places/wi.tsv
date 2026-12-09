@@ -97,7 +97,7 @@ r10263041	Wilson	6	Michigan, United States	-85.099,45.118,-84.978,45.206	8	0
 r1027980	Wilkinson County	4	Georgia, United States	-83.407,32.584,-82.945,33.009	12	7
 r102967	Wildendürnbach	10	Niederösterreich, Österreich	16.435,48.725,16.574,48.811	10	5
 r10308229	Winsor	6	Michigan, United States	-83.359,43.756,-83.238,43.845	9	0
-r10308241	Wisner	11	Michigan, United States	-83.699,43.565,-83.583,43.653	9	0
+r10308241	Wisner	11	Michigan, United States	-83.699,43.565,-83.583,43.653	9	5
 r10308252	Wilmot	6	Michigan, United States	-84.734,45.201,-84.61,45.289	8	0
 r10308279	Wilson	6	Michigan, United States	-83.708,44.945,-83.511,45.076	9	0
 r10308295	Wilber	10	Michigan, United States	-83.645,44.337,-83.401,44.425	8	5
@@ -131,7 +131,7 @@ r107810	Wilfersdorf	10	Niederösterreich, Österreich	16.602,48.561,16.704,48.63
 r1080445	Wiesenttal	6	Bayern, Deutschland	11.198,49.778,11.311,49.875	11	0
 r1080472	Wiesenthau	10	Bayern, Deutschland	11.119,49.695,11.162,49.724	10	6
 r10827559	Winnambool	11	Victoria, Australia	142.693,-34.999,142.842,-34.922	7	0
-r1085817	Winkel (Eifel)	10	Rheinland-Pfalz, Deutschland	6.929,50.133,6.976,50.159	10	0
+r1085817	Winkel (Eifel)	10	Rheinland-Pfalz, Deutschland	6.929,50.133,6.976,50.159	10	4
 r109140	Wimpassing an der Leitha	10	Burgenland, Österreich	16.419,47.893,16.466,47.934	10	0
 r10926154	Winterkasten	10	Hessen, Deutschland	8.77,49.693,8.807,49.738	9	0
 r10926155	Winkel	10	Hessen, Deutschland	8.754,49.688,8.778,49.707	8	0
@@ -142,7 +142,7 @@ r11031720	Wick	10	Cymru / Wales, United Kingdom	-3.594,51.425,-3.534,51.455	10	0
 r110320	Wilsonville	10	Alabama, United States	-86.536,33.191,-86.457,33.284	10	6
 r110356	Wiesmath	10	Niederösterreich, Österreich	16.242,47.565,16.344,47.649	11	6
 r110446	Winzendorf-Muthmannsdorf	6	Niederösterreich, Österreich	16.08,47.797,16.144,47.853	11	0
-r110451	Wiener Neustadt	9	Niederösterreich, Österreich	16.147,47.743,16.286,47.872	15	0
+r110451	Wiener Neustadt	9	Niederösterreich, Österreich	16.147,47.743,16.286,47.872	15	9
 r11051812	Wierzbówiec	10	Woj Mazowieckie, Polska	20.403,52.677,20.438,52.697	7	0
 r11052089	Wilton	9	Connecticut, United States	-73.502,41.154,-73.38,41.265	14	8
 r11052519	Winchester	6	Connecticut, United States	-73.171,41.873,-73.034,41.966	11	0
@@ -369,7 +369,7 @@ r124838	Winchester	9	Illinois, United States	-90.469,39.621,-90.443,39.641	11	6
 r124851	Winslow	10	Illinois, United States	-89.803,42.486,-89.789,42.501	10	5
 r1250497	Winden	10	Rheinland-Pfalz, Deutschland	8.101,49.085,8.141,49.103	13	6
 r1250675	Wiesbach	10	Rheinland-Pfalz, Deutschland	7.435,49.326,7.482,49.351	10	5
-r1250996	Winterbach (Pfalz)	10	Rheinland-Pfalz, Deutschland	7.436,49.285,7.494,49.321	10	0
+r1250996	Winterbach (Pfalz)	10	Rheinland-Pfalz, Deutschland	7.436,49.285,7.494,49.321	10	5
 r1251075	Wilgartswiesen	10	Rheinland-Pfalz, Deutschland	7.751,49.197,7.909,49.334	11	6
 r12530509	Wierciny	10	Woj Pomorskie, Polska	19.164,54.116,19.258,54.176	8	4
 r1253876	Winterborn	10	Rheinland-Pfalz, Deutschland	7.826,49.732,7.88,49.766	10	4
@@ -388,7 +388,7 @@ r125793	Wilmington	10	Illinois, United States	-88.236,41.273,-88.076,41.376	12	7
 r1258374	Wintrich	10	Rheinland-Pfalz, Deutschland	6.946,49.827,7.033,49.901	11	5
 r1258633	Willwerscheid	10	Rheinland-Pfalz, Deutschland	6.919,50.028,6.947,50.047	9	3
 r12588612	Wiyu	10	Jawa Timur, Indonesia	112.503,-7.656,112.517,-7.628	6	0
-r125902	Windsor	10	Illinois, United States	-90.451,41.195,-90.437,41.207	10	0
+r125902	Windsor	10	Illinois, United States	-90.451,41.195,-90.437,41.207	10	5
 r125930	Witt	10	Illinois, United States	-89.359,39.245,-89.335,39.265	10	5
 r1259303	Wirfus	10	Rheinland-Pfalz, Deutschland	7.189,50.188,7.231,50.216	10	4
 r12598166	Windurejo	10	Jawa Timur, Indonesia	112.516,-7.578,112.534,-7.56	6	0
@@ -497,7 +497,7 @@ r13563206	Willsboro	10	New York, United States	-73.498,44.31,-73.293,44.483	11	6
 r13566412	Wilmington	10	New York, United States	-73.953,44.298,-73.746,44.443	11	6
 r1357411	Wilnis	10	Utrecht, Nederland	4.843,52.161,4.946,52.212	11	7
 r1357531	Wiltz	4	Canton Wiltz, Lëtzebuerg	5.878,49.935,5.98,50.032	13	0
-r1357539	Winseler	10	Canton Wiltz, Lëtzebuerg	5.807,49.936,5.923,50	10	0
+r1357539	Winseler	10	Canton Wiltz, Lëtzebuerg	5.807,49.936,5.923,50	10	4
 r13578503	Wilmot	10	Arkansas, United States	-91.59,33.048,-91.563,33.071	10	5
 r13578524	Wilmar	10	Arkansas, United States	-91.943,33.617,-91.912,33.635	10	5
 r13583322	Wilna	6	New York, United States	-75.697,43.965,-75.485,44.153	10	7
@@ -682,7 +682,7 @@ r16174363	Wiga ward	6	Migori, Kenya	34.271,-1.107,34.385,-0.999	0	0
 r16184894	Williamsfield	11	Ohio, United States	-80.62,41.498,-80.519,41.571	8	6
 r16197179	Windsor	10	Ohio, United States	-81.003,41.501,-80.904,41.572	9	6
 r162076	Wirdum	10	Fryslân, Nederland	5.764,53.125,5.841,53.169	10	6
-r162188	Wijckel	10	Fryslân, Nederland	5.588,52.869,5.653,52.92	10	0
+r162188	Wijckel	10	Fryslân, Nederland	5.588,52.869,5.653,52.92	10	5
 r1625915	Winwick	10	England, United Kingdom	-0.413,52.399,-0.349,52.424	9	0
 r1626055	Wistow	10	England, United Kingdom	-0.144,52.396,-0.069,52.433	9	0
 r1626368	Willmersdorf	6	Brandenburg, Deutschland	14.366,51.784,14.412,51.822	9	5
@@ -717,44 +717,44 @@ r16804488	Wilma	6	Minnesota, United States	-92.553,46.07,-92.425,46.157	8	0
 r16804733	Windemere	6	Minnesota, United States	-92.804,46.331,-92.678,46.418	8	0
 r16809085	Winchester	9	California, United States	-117.137,33.627,-117.015,33.729	12	0
 r16821206	Wichte	10	Hessen, Deutschland	9.559,51.023,9.614,51.062	8	0
-r1682239	Wil (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.478,47.587,8.544,47.632	11	0
-r1682240	Wila	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.829,47.391,8.906,47.432	11	0
-r1682241	Wildberg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.803,47.396,8.856,47.441	11	0
-r1682242	Winkel	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.537,47.465,8.58,47.512	11	0
+r1682239	Wil (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.478,47.587,8.544,47.632	11	6
+r1682240	Wila	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.829,47.391,8.906,47.432	11	6
+r1682241	Wildberg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.803,47.396,8.856,47.441	11	6
+r1682242	Winkel	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.537,47.465,8.58,47.512	11	7
 r1682243	Winterthur	8	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.657,47.45,8.81,47.548	16	0
 r16826495	Winterscheid	11	Hessen, Deutschland	9.022,50.917,9.057,50.938	10	0
-r1682720	Wichtrach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.555,46.825,7.609,46.863	11	0
-r1682721	Wiedlisbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.623,47.234,7.694,47.26	11	0
-r1682722	Wiggiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.46,47.024,7.483,47.037	10	0
-r1682723	Wilderswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.831,46.612,7.905,46.675	12	0
-r1682724	Wiler bei Utzenstorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.543,47.141,7.573,47.165	10	0
-r1682725	Wileroltigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.222,46.96,7.257,46.983	10	0
-r1682726	Willadingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.605,47.137,7.625,47.157	10	0
-r1682727	Wimmis	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.607,46.633,7.683,46.691	12	0
-r1682931	Wikon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.949,47.254,8.014,47.282	11	0
-r1682932	Willisau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.921,47.044,8.038,47.15	12	0
+r1682720	Wichtrach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.555,46.825,7.609,46.863	11	7
+r1682721	Wiedlisbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.623,47.234,7.694,47.26	11	6
+r1682722	Wiggiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.46,47.024,7.483,47.037	10	3
+r1682723	Wilderswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.831,46.612,7.905,46.675	12	6
+r1682724	Wiler bei Utzenstorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.543,47.141,7.573,47.165	10	6
+r1682725	Wileroltigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.222,46.96,7.257,46.983	10	5
+r1682726	Willadingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.605,47.137,7.625,47.157	10	4
+r1682727	Wimmis	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.607,46.633,7.683,46.691	12	6
+r1682931	Wikon	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.949,47.254,8.014,47.282	11	6
+r1682932	Willisau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.921,47.044,8.038,47.15	12	7
 r16832348	Wichdorf	10	Hessen, Deutschland	9.273,51.212,9.316,51.237	8	0
 r16832727	Williams	6	Minnesota, United States	-93.305,46.159,-93.178,46.246	8	0
-r1683588	Winznau	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.896,47.357,7.942,47.382	10	0
-r1683589	Wisen (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.869,47.383,7.91,47.407	10	0
-r1683590	Witterswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.514,47.478,7.537,47.497	10	0
+r1683588	Winznau	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.896,47.357,7.942,47.382	10	6
+r1683589	Wisen (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.869,47.383,7.91,47.407	10	5
+r1683590	Witterswil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.514,47.478,7.537,47.497	10	6
 r16836813	Wieszczyce	10	Woj Łódzkie, Polska	19.361,52.303,19.392,52.318	7	4
 r16836866	Wiktoryn	10	Woj Mazowieckie, Polska	21.208,52.588,21.233,52.606	7	0
-r1683721	Wilchingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.421,47.638,8.535,47.688	11	0
-r1683722	Wintersingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.806,47.482,7.846,47.515	10	0
-r1683723	Wittinsburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.828,47.418,7.852,47.442	10	0
-r1683964	Widnau	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.622,47.389,9.652,47.417	12	0
-r1683965	Wil (SG)	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.004,47.446,9.098,47.496	14	0
+r1683721	Wilchingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.421,47.638,8.535,47.688	11	6
+r1683722	Wintersingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.806,47.482,7.846,47.515	10	5
+r1683723	Wittinsburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.828,47.418,7.852,47.442	10	5
+r1683964	Widnau	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.622,47.389,9.652,47.417	12	7
+r1683965	Wil (SG)	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.004,47.446,9.098,47.496	14	8
 r1683966	Wildhaus-Alt St. Johann	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.219,47.145,9.402,47.25	11	0
-r1683967	Wittenbach	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.351,47.442,9.412,47.496	11	0
+r1683967	Wittenbach	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.351,47.442,9.412,47.496	11	8
 r1684459	Widen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.344,47.36,8.369,47.383	11	0
-r1684460	Wiliberg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.005,47.261,8.029,47.271	10	0
-r1684461	Windisch	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.2,47.46,8.24,47.492	12	0
-r1684463	Wittnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.94,47.455,7.996,47.494	10	0
-r1684570	Wigoltingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.007,47.575,9.103,47.625	11	0
-r1684571	Wilen (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.02,47.435,9.044,47.458	11	0
+r1684460	Wiliberg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.005,47.261,8.029,47.271	10	4
+r1684461	Windisch	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.2,47.46,8.24,47.492	12	7
+r1684463	Wittnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.94,47.455,7.996,47.494	10	6
+r1684570	Wigoltingen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.007,47.575,9.103,47.625	11	6
+r1684571	Wilen (TG)	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.02,47.435,9.044,47.458	11	6
 r16849811	Winfield	9	Indiana, United States	-87.297,41.333,-87.219,41.435	8	7
-r1685404	Wiler (Lötschen)	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.744,46.377,7.83,46.44	11	0
+r1685404	Wiler (Lötschen)	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.744,46.377,7.83,46.44	11	5
 r16864570	Wilton	10	Alabama, United States	-86.89,33.074,-86.869,33.09	10	5
 r16868711	Wildenau	10	Brandenburg, Deutschland	13.254,51.775,13.319,51.798	8	4
 r16868712	Wiepersdorf	10	Brandenburg, Deutschland	13.275,51.783,13.357,51.831	7	4
@@ -801,7 +801,7 @@ r17692629	Wittenberg	6	South Dakota, United States	-97.758,43.256,-97.638,43.413
 r17705150	Winong Lor	10	Jawa Tengah, Indonesia	109.958,-7.676,109.974,-7.658	0	0
 r17705154	Winong Kidul	10	Jawa Tengah, Indonesia	109.948,-7.683,109.968,-7.669	0	0
 r17707490	Willingshain	10	Hessen, Deutschland	9.495,50.861,9.539,50.89	7	0
-r177402	Wilsons Mills	9	North Carolina, United States	-78.382,35.565,-78.327,35.601	10	0
+r177402	Wilsons Mills	9	North Carolina, United States	-78.382,35.565,-78.327,35.601	10	6
 r17758007	Winong	10	Jawa Tengah, Indonesia	109.946,-7.676,109.958,-7.654	0	0
 r178176	Wizernes	10	Hauts-de-France, France	2.199,50.701,2.254,50.727	11	7
 r17831608	Wikrowo	10	Woj Warmińsko-Mazurskie, Polska	19.295,54.124,19.328,54.157	8	0
@@ -1171,16 +1171,16 @@ r270629	Winnebago County	4	Wisconsin, United States	-88.887,43.892,-88.403,44.24
 r2709653	Wichrów	10	Woj Opolskie, Polska	18.585,50.92,18.63,50.956	8	0
 r2713055	Wilp	10	Gelderland, Nederland	6.047,52.189,6.191,52.246	11	6
 r2714307	Winterswijk	9	Gelderland, Nederland	6.656,51.947,6.782,51.993	13	8
-r2714318	Winterswijk Brinkheurne	11	Gelderland, Nederland	6.729,51.94,6.779,51.966	8	0
-r2714323	Winterswijk Henxel	11	Gelderland, Nederland	6.731,51.968,6.783,51.993	8	0
-r2714347	Winterswijk Huppel	11	Gelderland, Nederland	6.723,51.985,6.799,52.026	8	0
-r2714399	Winterswijk Ratum	11	Gelderland, Nederland	6.774,51.959,6.833,52.004	9	0
+r2714318	Winterswijk Brinkheurne	11	Gelderland, Nederland	6.729,51.94,6.779,51.966	8	4
+r2714323	Winterswijk Henxel	11	Gelderland, Nederland	6.731,51.968,6.783,51.993	8	4
+r2714347	Winterswijk Huppel	11	Gelderland, Nederland	6.723,51.985,6.799,52.026	8	5
+r2714399	Winterswijk Ratum	11	Gelderland, Nederland	6.774,51.959,6.833,52.004	9	5
 r2714497	Wissenkerke	10	Zeeland, Nederland	3.729,51.568,3.807,51.602	11	6
-r2714514	Winterswijk Kotten	10	Gelderland, Nederland	6.745,51.913,6.799,51.963	10	0
-r2714604	Winterswijk Woold	10	Gelderland, Nederland	6.658,51.896,6.755,51.959	9	0
-r2714661	Winterswijk Miste	10	Gelderland, Nederland	6.632,51.926,6.698,51.957	9	0
+r2714514	Winterswijk Kotten	10	Gelderland, Nederland	6.745,51.913,6.799,51.963	10	5
+r2714604	Winterswijk Woold	10	Gelderland, Nederland	6.658,51.896,6.755,51.959	9	5
+r2714661	Winterswijk Miste	10	Gelderland, Nederland	6.632,51.926,6.698,51.957	9	5
 r2714676	Winterswijk Corle	6	Gelderland, Nederland	6.629,51.945,6.684,51.992	9	0
-r2714788	Winterswijk Meddo	10	Gelderland, Nederland	6.653,51.988,6.756,52.04	10	0
+r2714788	Winterswijk Meddo	10	Gelderland, Nederland	6.653,51.988,6.756,52.04	10	6
 r2717092	Wieluń County	4	Woj Łódzkie, Polska	18.347,51.054,18.913,51.411	11	9
 r2717093	Wieruszów County	4	Woj Łódzkie, Polska	18.075,51.134,18.563,51.454	11	9
 r2721229	Wijnbergen	11	Gelderland, Nederland	6.273,51.92,6.307,51.944	8	0
@@ -1349,7 +1349,7 @@ r3387851	Wise Creek No. 77	4	Saskatchewan, Canada	-108.038,49.524,-107.63,49.786
 r3392895	Widworthy	11	England, United Kingdom	-3.135,50.765,-3.092,50.801	8	0
 r3403418	Willmandingen	10	Baden-Württemberg, Deutschland	9.117,48.366,9.198,48.405	4	0
 r3410628	Winifreda	10	La Pampa, Argentina	-64.837,-36.401,-64.165,-36.081	11	0
-r3411226	Wiesendangen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.767,47.51,8.874,47.554	12	0
+r3411226	Wiesendangen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.767,47.51,8.874,47.554	12	7
 r3412214	Wilton	9	England, United Kingdom	-1.894,51.056,-1.842,51.1	12	0
 r3420282	Wilczna	10	Woj Mazowieckie, Polska	21.191,51.26,21.219,51.279	7	0
 r3424148	Winzerla	6	Thüringen, Deutschland	11.552,50.874,11.594,50.905	10	0
@@ -1416,7 +1416,7 @@ r3705268	Wiktorów	10	Woj Łódzkie, Polska	18.461,51.275,18.484,51.298	8	4
 r3709824	Wingeel	6	Victoria, Australia	143.752,-38.133,143.858,-38.022	8	0
 r3713384	Wielgie	10	Woj Łódzkie, Polska	18.665,51.312,18.734,51.359	8	0
 r374136	Wittenhagen	10	Mecklenburg-Vorpommern, Deutschland	12.891,54.152,13.117,54.214	10	6
-r374259	Wieck a. Darß	10	Mecklenburg-Vorpommern, Deutschland	12.561,54.384,12.647,54.437	12	0
+r374259	Wieck a. Darß	10	Mecklenburg-Vorpommern, Deutschland	12.561,54.384,12.647,54.437	12	5
 r3743204	Winchfield	10	England, United Kingdom	-0.931,51.263,-0.869,51.293	9	0
 r374687	Wintzenheim-Kochersberg	10	Grand Est, France	7.485,48.652,7.526,48.663	10	5
 r374717	Willgottheim	10	Grand Est, France	7.479,48.66,7.55,48.69	10	6
@@ -1858,13 +1858,13 @@ r6234731	Wiązowa	10	Woj Świętokrzyskie, Polska	20.373,50.981,20.393,50.99	6	0
 r6234910	Wielebnów	10	Woj Świętokrzyskie, Polska	20.248,50.945,20.284,50.963	7	5
 r62425	Wittenberg	4	Sachsen-Anhalt, Deutschland	12.252,51.611,13.187,52.045	13	0
 r6243721	Wierna Rzeka	10	Woj Świętokrzyskie, Polska	20.307,50.862,20.33,50.867	9	0
-r62444	Wilhelmshaven	9	Niedersachsen, Deutschland	7.994,53.502,8.171,53.638	16	0
+r62444	Wilhelmshaven	9	Niedersachsen, Deutschland	7.994,53.502,8.171,53.638	16	9
 r6244654	Wincentów	10	Woj Świętokrzyskie, Polska	20.405,50.869,20.454,50.896	8	5
 r6247002	Witchelina	6	South Australia, Australia	137.642,-30.592,138.267,-29.734	6	0
 r6247034	Wintabatinyana	6	South Australia, Australia	137.976,-31.567,138.281,-31.323	0	0
 r6248409	Widoma	10	Woj Świętokrzyskie, Polska	20.451,50.965,20.466,50.975	6	0
 r6249445	Wirraminna	9	South Australia, Australia	136.022,-31.576,136.629,-30.876	0	0
-r62496	Wiesbaden	8	Hessen, Deutschland	8.111,49.993,8.386,50.152	17	0
+r62496	Wiesbaden	8	Hessen, Deutschland	8.111,49.993,8.386,50.152	17	10
 r6249724	Wilcherry	6	South Australia, Australia	136.426,-32.95,136.507,-32.855	0	0
 r6252503	Wielowieś	10	Woj Dolnoslaskie, Polska	17.647,51.278,17.701,51.323	0	0
 r6252504	Wioska	10	Woj Dolnoslaskie, Polska	17.69,51.321,17.752,51.358	8	0
@@ -2373,16 +2373,16 @@ r9721709	Winów	6	Woj Opolskie, Polska	17.898,50.629,17.933,50.643	0	0
 r9804247	Wippingen	10	Baden-Württemberg, Deutschland	9.832,48.406,9.884,48.451	9	0
 r9866189	Wittgenborn	10	Hessen, Deutschland	9.251,50.278,9.287,50.295	9	0
 r9909133	Wipfra	10	Thüringen, Deutschland	10.946,50.728,10.98,50.772	8	0
-r9438958	Winfield	11	Alberta, Canada	-114.435,52.962,-114.413,52.969	0	0
-r8404920	Willow Creek No. 26	4	Alberta, Canada	-114.208,49.404,-113.034,50.412	10	0
 r1363856	Windsor and West Hants Municipality	4	Nova Scotia, Canada	-64.439,44.761,-63.879,45.238	10	0
-r11947574	Willow	6	Wisconsin, United States	-90.311,43.38,-90.192,43.467	9	0
+r8404920	Willow Creek No. 26	4	Alberta, Canada	-114.208,49.404,-113.034,50.412	10	0
+r8366870	Wien	11	Wisconsin, United States	-90.079,44.858,-89.964,44.945	9	0
 r11954686	Wiota	10	Wisconsin, United States	-90.046,42.596,-89.837,42.683	9	5
-r11977570	Winfield	6	Wisconsin, United States	-90.074,43.555,-89.955,43.642	8	0
+r4829236	Winchester	10	Wisconsin, United States	-88.766,44.155,-88.644,44.244	9	5
+r11947574	Willow	6	Wisconsin, United States	-90.311,43.38,-90.192,43.467	9	0
 r11980865	Willow Springs	6	Wisconsin, United States	-90.191,42.697,-90.073,42.815	9	0
 r12013998	Wingville	6	Wisconsin, United States	-90.547,42.944,-90.428,43.032	9	0
-r4829236	Winchester	10	Wisconsin, United States	-88.766,44.155,-88.644,44.244	9	5
-r8366870	Wien	11	Wisconsin, United States	-90.079,44.858,-89.964,44.945	9	0
+r11977570	Winfield	6	Wisconsin, United States	-90.074,43.555,-89.955,43.642	8	0
 r9207361	Willard	6	Wisconsin, United States	-91.176,45.292,-91.049,45.379	8	0
 r9207373	Wilkinson	6	Wisconsin, United States	-91.541,45.465,-91.419,45.552	8	0
+r9438958	Winfield	11	Alberta, Canada	-114.435,52.962,-114.413,52.969	0	0
 r6601315	Willingdon	6	Alberta, Canada	-112.131,53.824,-112.109,53.831	0	0

@@ -414,7 +414,7 @@ r10422465	Denhy	10	Черкаська область, Україна	32.134,49.5
 r104370	Desingy	10	Auvergne-Rhône-Alpes, France	5.85,45.977,5.924,46.027	10	5
 r104435	Détrier	10	Auvergne-Rhône-Alpes, France	6.089,45.432,6.111,45.462	10	5
 r10473663	Debaotu	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	114.048,41.952,114.37,42.189	7	0
-r10494275	Deva	8	Hunedoara, România	22.847,45.801,22.975,45.91	14	0
+r10494275	Deva	8	Hunedoara, România	22.847,45.801,22.975,45.91	14	9
 r1050574	Dedenbach	10	Rheinland-Pfalz, Deutschland	7.108,50.462,7.209,50.491	10	0
 r10513821	Densuș	4	Hunedoara, România	22.582,45.515,22.857,45.615	0	0
 r10517530	Desa Grugu	6	Jawa Tengah, Indonesia	108.894,-7.667,108.926,-7.635	0	0
@@ -434,7 +434,7 @@ r10593519	Detention	11	Tasmania, Australia	145.446,-40.888,145.459,-40.871	7	0
 r10598716	Deloraine	9	Tasmania, Australia	146.582,-41.599,146.729,-41.467	12	6
 r10603742	Derwent Valley	4	Tasmania, Australia	145.833,-43.119,147.229,-42.489	11	0
 r10604244	Deddington	11	Tasmania, Australia	147.335,-41.699,147.647,-41.506	9	0
-r10617544	Delta Pawan	8	Kalimantan Barat, Indonesia	109.908,-1.864,110.014,-1.772	10	0
+r10617544	Delta Pawan	8	Kalimantan Barat, Indonesia	109.908,-1.864,110.014,-1.772	10	9
 r10622020	Dedai	5	Kalimantan Barat, Indonesia	111.535,-0.2,111.89,0.132	7	0
 r10622273	Derwent Bridge	11	Tasmania, Australia	146.14,-42.179,146.338,-42.079	10	0
 r10622276	Dee	11	Tasmania, Australia	146.519,-42.334,146.666,-42.183	7	0
@@ -608,7 +608,7 @@ r12087953	Deokgeok-myeon	9	경상북도, 대한민국	128.161,35.752,128.27,35.8
 r12094120	Dekaling_Tshochhen Chiwogs	6	ལྷུན་རྩེ་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.18,27.426,91.294,27.514	0	0
 r12105741	Dekiling_Tsenkhar	6	བཀྲ་ཤིས་སྒང་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.674,27.359,91.705,27.383	0	0
 r1210695	DeSoto County	4	Florida, United States	-82.058,27.032,-81.562,27.341	13	9
-r1211495	Derince	9	Kocaeli, Türkiye	29.79,40.743,29.942,41.021	12	0
+r1211495	Derince	9	Kocaeli, Türkiye	29.79,40.743,29.942,41.021	12	10
 r1212060	Destelbergen	9	Vlaanderen, België / Belgique / Belgien	3.756,50.993,3.844,51.082	12	0
 r12126644	Derby	10	Prince Edward Island, Canada	-64.21,46.584,-64.121,46.651	0	0
 r121278	Declo	10	Idaho, United States	-113.638,42.515,-113.621,42.525	11	5
@@ -675,11 +675,11 @@ r124803	Deer Creek	10	Illinois, United States	-89.342,40.623,-89.323,40.638	10	6
 r124856	De Land	10	Illinois, United States	-88.65,40.115,-88.631,40.127	10	5
 r1249554	Derjan	10	Qarku i Dibrës, Shqipëria	20.032,41.651,20.191,41.759	9	6
 r1250690	Dellfeld	10	Rheinland-Pfalz, Deutschland	7.458,49.22,7.508,49.262	10	6
-r1250966	Derbent	9	Konya, Türkiye	31.854,37.894,32.129,38.094	11	0
-r1250970	Derebucak	9	Konya, Türkiye	31.362,37.245,31.754,37.52	11	0
+r1250966	Derbent	9	Konya, Türkiye	31.854,37.894,32.129,38.094	11	7
+r1250970	Derebucak	9	Konya, Türkiye	31.362,37.245,31.754,37.52	11	7
 r1250983	Demangevelle	10	Bourgogne-Franche-Comté, France	6.005,47.91,6.077,47.95	10	4
 r12511669	Dębina	10	Woj Pomorskie, Polska	19.016,54.091,19.059,54.136	8	4
-r1251197	Delice	9	Kırıkkale, Türkiye	33.833,39.724,34.208,40.198	8	0
+r1251197	Delice	9	Kırıkkale, Türkiye	33.833,39.724,34.208,40.198	8	8
 r1251509	Dërmenas	10	Qarku i Fierit, Shqipëria	19.314,40.649,19.541,40.784	9	7
 r1252773	Dernbach	10	Rheinland-Pfalz, Deutschland	7.975,49.235,8.024,49.267	10	5
 r125365	Deycimont	10	Grand Est, France	6.621,48.157,6.664,48.192	10	4
@@ -834,7 +834,7 @@ r13477975	Dezak	10	استان سیستان و بلوچستان, ایران	62.34
 r134921	DeWitt	9	Michigan, United States	-84.597,42.82,-84.558,42.853	11	7
 r13494135	DeKalb	9	Illinois, United States	-88.829,41.892,-88.715,41.98	8	9
 r13507549	Delian	10	Софийска, България	22.982,42.752,23.026,42.781	9	0
-r135098	DeTour Village	10	Michigan, United States	-83.93,45.955,-83.897,46.019	11	0
+r135098	DeTour Village	10	Michigan, United States	-83.93,45.955,-83.897,46.019	11	5
 r135132	Dexter	10	Michigan, United States	-83.9,42.32,-83.859,42.347	12	7
 r135189	Deckerville	10	Michigan, United States	-82.755,43.519,-82.729,43.534	10	5
 r13526968	Dechhen-Pelri	6	གསར་སྤང་རྫོང་ཁག་, འབྲུག་ཡུལ།	90.447,26.908,90.471,26.945	0	0
@@ -1101,23 +1101,23 @@ r16778373	Desa	6	Jawa Barat, Indonesia	108.308,-7.265,108.314,-7.25	0	0
 r16778389	Desa	6	Jawa Barat, Indonesia	108.302,-7.292,108.311,-7.279	0	0
 r16788139	Derkul	10	Ростовская область, Россия	39.802,48.82,39.813,48.827	6	0
 r16804504	Dell Grove	6	Minnesota, United States	-93.055,46.071,-92.908,46.159	8	0
-r1682418	Deisswil bei Münchenbuchsee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.439,47.03,7.467,47.047	10	0
+r1682418	Deisswil bei Münchenbuchsee	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.439,47.03,7.467,47.047	10	3
 r16825277	Desingerode	10	Niedersachsen, Deutschland	10.15,51.505,10.21,51.536	8	5
 r16831542	Densberg	10	Hessen, Deutschland	9.055,50.972,9.151,51.03	9	0
 r1683307	Delley-Portalban	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.907,46.895,6.988,46.953	11	6
-r1683493	Deitingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.587,47.205,7.649,47.23	11	0
-r1683494	Derendingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.575,47.174,7.606,47.213	11	0
+r1683493	Deitingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.587,47.205,7.649,47.23	11	6
+r1683494	Derendingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.575,47.174,7.606,47.213	11	7
 r16836502	Deute	10	Hessen, Deutschland	9.395,51.167,9.431,51.188	8	0
 r16836854	Dębiny	10	Woj Mazowieckie, Polska	21.229,52.569,21.252,52.603	8	0
-r1683872	Degersheim	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.142,47.348,9.222,47.41	11	0
-r1684291	Densbüren	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.028,47.432,8.092,47.467	10	0
-r1684941	Denens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.436,46.508,6.469,46.527	10	0
+r1683872	Degersheim	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.142,47.348,9.222,47.41	11	7
+r1684291	Densbüren	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.028,47.432,8.092,47.467	10	5
+r1684941	Denens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.436,46.508,6.469,46.527	10	5
 r1684942	Denezy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.771,46.708,6.806,46.736	9	4
-r1684943	Denges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.53,46.514,6.548,46.532	10	0
-r1684951	Démoret	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.741,46.732,6.776,46.763	10	0
+r1684943	Denges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.53,46.514,6.548,46.532	10	6
+r1684951	Démoret	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.741,46.732,6.776,46.763	10	4
 r16849747	Detroit	10	Alabama, United States	-88.184,34.02,-88.155,34.038	10	4
-r1685596	Delémont	9	Jura, Schweiz / Suisse / Svizzera / Svizra	7.29,47.347,7.369,47.396	14	0
-r1685597	Develier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.246,47.346,7.314,47.38	10	0
+r1685596	Delémont	9	Jura, Schweiz / Suisse / Svizzera / Svizra	7.29,47.347,7.369,47.396	14	8
+r1685597	Develier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.246,47.346,7.314,47.38	10	6
 r16887184	Deisel	10	Hessen, Deutschland	9.365,51.579,9.434,51.614	9	0
 r169024	Démouville	10	Normandie, France	-0.278,49.162,-0.243,49.189	11	6
 r169031	Deux-Jumeaux	10	Normandie, France	-0.986,49.345,-0.949,49.366	10	3
@@ -1199,7 +1199,7 @@ r17935355	Derkulove	10	Луганська область, Україна	39.583,
 r17950353	Dersatun	10	محافظة نینوى, العراق	42.983,36.675,42.988,36.677	0	0
 r17951413	Denmark	6	Ohio, United States	-80.713,41.714,-80.622,41.79	9	0
 r1797346	DeKalb County	4	Indiana, United States	-85.194,41.264,-84.804,41.53	12	9
-r1798542	Develi	9	Kayseri, Türkiye	35.211,38.005,36.021,38.546	12	0
+r1798542	Develi	9	Kayseri, Türkiye	35.211,38.005,36.021,38.546	12	9
 r17985536	Derkhdre	10	محافظة نینوى, العراق	43.368,36.818,43.372,36.823	0	0
 r17999489	Deir Al Qamar	10	محافظة جبل لبنان, لبنان	35.53,33.685,35.586,33.711	13	8
 r1800059	DeKalb County	4	Illinois, United States	-88.942,41.628,-88.588,42.154	13	10
@@ -1223,7 +1223,7 @@ r18199121	Depok	10	Jawa Barat, Indonesia	107.647,-7.481,107.671,-7.443	0	0
 r18199197	Desa Kolot	10	Jawa Barat, Indonesia	107.886,-7.264,107.9,-7.242	0	0
 r18200710	Deir El Ahmar	9	محافظة بعلبك الهرمل, لبنان	36.054,34.076,36.171,34.163	12	0
 r18205351	Des Moines	6	Iowa, United States	-93.329,41.508,-93.178,41.608	8	0
-r1821131	Demirci	9	Manisa, Türkiye	28.415,38.735,28.961,39.168	12	0
+r1821131	Demirci	9	Manisa, Türkiye	28.415,38.735,28.961,39.168	12	9
 r1822205	Dewey County	4	Oklahoma, United States	-99.382,35.812,-98.632,36.165	11	0
 r182229	Deer Park	10	Ohio, United States	-84.409,39.196,-84.385,39.212	11	7
 r18232418	Desa Cawang	10	Bengkulu, Indonesia	102.51,-3.927,102.579,-3.875	5	0
@@ -1247,7 +1247,7 @@ r18325969	Dębiny	10	Woj Mazowieckie, Polska	20.982,53.052,21.026,53.068	9	3
 r183313	Delphos	9	Ohio, United States	-84.37,40.826,-84.31,40.883	12	7
 r18353764	Del Norte	10	Santiago del Estero, Argentina	-64.014,-26.925,-63.889,-26.832	0	0
 r1835617	Demirköy	9	Kırklareli, Türkiye	27.482,41.737,28.057,42.007	12	0
-r1835982	Dereli	9	Giresun, Türkiye	38.16,40.453,38.577,40.812	11	0
+r1835982	Dereli	9	Giresun, Türkiye	38.16,40.453,38.577,40.812	11	8
 r1837111	Deschutes County	4	Oregon, United States	-122.003,43.611,-119.897,44.393	13	10
 r18372098	De Smet	9	South Dakota, United States	-97.612,44.296,-97.451,44.441	5	6
 r18373249	Deir ez-Zor	8	محافظة دير الزور, سوريا	40.078,35.301,40.195,35.363	15	10
@@ -1611,30 +1611,30 @@ r21699085	Denmark	6	Iowa, United States	-94.56,43.255,-94.443,43.342	8	0
 r21701954	Deryneia	6	Κύπρος - Kıbrıs	33.882,35.072,33.917,35.117	0	0
 r21824313	Deer Creek	6	Missouri, United States	-94.401,38.393,-94.286,38.473	8	0
 r21825052	Deepwater	6	Missouri, United States	-94.185,38.215,-94.072,38.304	8	0
-r2189555	Dežerice	10	Trenčiansky kraj, Slovensko	18.175,48.748,18.24,48.804	10	0
+r2189555	Dežerice	10	Trenčiansky kraj, Slovensko	18.175,48.748,18.24,48.804	10	5
 r2194745	Denguin	10	Nouvelle-Aquitaine, France	-0.528,43.348,-0.469,43.4	12	6
-r2204007	Dechtice	10	Trnavský kraj, Slovensko	17.533,48.523,17.614,48.576	11	0
+r2204007	Dechtice	10	Trnavský kraj, Slovensko	17.533,48.523,17.614,48.576	11	6
 r2208776	Devín	5	Bratislavský kraj, Slovensko	16.975,48.148,17.046,48.193	13	0
-r2217915	Devičany	10	Nitriansky kraj, Slovensko	18.635,48.282,18.736,48.36	9	0
-r2217925	Demandice	10	Nitriansky kraj, Slovensko	18.746,48.095,18.828,48.152	10	0
-r2218527	Dedinka	10	Nitriansky kraj, Slovensko	18.375,48.035,18.447,48.095	10	0
-r2218901	Dedina Mládeže	10	Nitriansky kraj, Slovensko	17.962,47.93,18.019,47.973	10	0
+r2217915	Devičany	10	Nitriansky kraj, Slovensko	18.635,48.282,18.736,48.36	9	5
+r2217925	Demandice	10	Nitriansky kraj, Slovensko	18.746,48.095,18.828,48.152	10	6
+r2218527	Dedinka	10	Nitriansky kraj, Slovensko	18.375,48.035,18.447,48.095	10	5
+r2218901	Dedina Mládeže	10	Nitriansky kraj, Slovensko	17.962,47.93,18.019,47.973	10	5
 r222343	Délegyháza	10	Pest megye, Magyarország	19.03,47.208,19.119,47.274	11	7
 r223169	Denizli	3	Türkiye	28.569,36.847,30.083,38.474	14	12
 r2242980	De Moeren	11	Vlaanderen, België / Belgique / Belgien	2.566,51.014,2.622,51.059	11	4
 r2248760	Deerlijk	10	Vlaanderen, België / Belgique / Belgien	3.325,50.811,3.394,50.867	12	8
 r2249034	Deskati	4	Δυτικής Μακεδονίας, Ελλάς	21.535,39.846,21.919,40.109	11	7
-r2257773	Dekýš	10	Banskobystrický kraj, Slovensko	18.776,48.371,18.856,48.419	9	0
+r2257773	Dekýš	10	Banskobystrický kraj, Slovensko	18.776,48.371,18.856,48.419	9	4
 r2259400	Denier	10	Hauts-de-France, France	2.433,50.281,2.459,50.304	10	3
 r2262074	Deetz	10	Sachsen-Anhalt, Deutschland	12.138,52.036,12.216,52.082	10	0
-r2265508	Detva	9	Banskobystrický kraj, Slovensko	19.366,48.482,19.47,48.628	12	0
-r2265509	Detvianska Huta	10	Banskobystrický kraj, Slovensko	19.562,48.536,19.636,48.599	10	0
-r2266222	Devičie	10	Banskobystrický kraj, Slovensko	18.99,48.284,19.055,48.344	9	0
+r2265508	Detva	9	Banskobystrický kraj, Slovensko	19.366,48.482,19.47,48.628	12	8
+r2265509	Detvianska Huta	10	Banskobystrický kraj, Slovensko	19.562,48.536,19.636,48.599	10	5
+r2266222	Devičie	10	Banskobystrický kraj, Slovensko	18.99,48.284,19.055,48.344	9	4
 r2296283	Del Mar	8	California, United States	-117.273,32.937,-117.255,32.98	14	7
 r2306370	Dedham	9	Massachusetts, United States	-71.232,42.209,-71.131,42.28	13	8
-r2320201	Demjata	10	Prešovský kraj, Slovensko	21.286,49.095,21.35,49.132	10	0
+r2320201	Demjata	10	Prešovský kraj, Slovensko	21.286,49.095,21.35,49.132	10	6
 r2322382	Detrík	10	Prešovský kraj, Slovensko	21.6,49.023,21.652,49.065	9	0
-r2322605	Dedačov	10	Prešovský kraj, Slovensko	21.961,49.019,22.005,49.049	9	0
+r2322605	Dedačov	10	Prešovský kraj, Slovensko	21.961,49.019,22.005,49.049	9	4
 r2348447	Delta	4	Κεντρικής Μακεδονίας, Ελλάς	22.611,40.497,22.89,40.729	12	0
 r2359148	Depil	10	Føroyar, Danmark	-6.568,62.268,-6.516,62.312	9	1
 r2371860	Detling	10	England, United Kingdom	0.555,51.281,0.607,51.334	10	0
@@ -1645,9 +1645,9 @@ r2376990	Devecseri járás	4	Veszprém megye, Magyarország	17.195,47.03,17.535,
 r2378947	Derryelvin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.368,54.138,-7.353,54.146	0	0
 r2379000	Derrykerrib	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.394,54.12,-7.36,54.144	0	0
 r237991	Deer Park	9	Washington, United States	-117.488,47.94,-117.391,47.989	11	7
-r2381079	Dedinky	10	Košický kraj, Slovensko	20.354,48.848,20.415,48.877	11	0
+r2381079	Dedinky	10	Košický kraj, Slovensko	20.354,48.848,20.415,48.877	11	4
 r2382101	Deliatyn	9	Івано-Франківська область, Україна	24.548,48.492,24.662,48.563	12	7
-r2384694	Debraď	10	Košický kraj, Slovensko	20.915,48.631,21.036,48.672	10	0
+r2384694	Debraď	10	Košický kraj, Slovensko	20.915,48.631,21.036,48.672	10	5
 r2387628	Dennis	9	Massachusetts, United States	-70.26,41.585,-70.102,41.812	12	8
 r2395041	Deuna	10	Thüringen, Deutschland	10.449,51.34,10.519,51.383	10	0
 r2398482	Dębniki	6	Woj Małopolskie, Polska	19.792,49.971,19.942,50.054	11	0
@@ -1709,12 +1709,12 @@ r2649906	Deuchelried	10	Baden-Württemberg, Deutschland	9.818,47.674,9.898,47.72
 r2655984	Deinum	10	Fryslân, Nederland	5.686,53.184,5.745,53.201	10	5
 r2658433	Dedgum	10	Fryslân, Nederland	5.483,53.014,5.511,53.03	9	3
 r2660317	Delfstrahuizen	10	Fryslân, Nederland	5.793,52.863,5.883,52.903	10	5
-r2666980	Dehua County	8	福建省, 中国	117.932,25.399,118.548,25.943	12	0
+r2666980	Dehua County	8	福建省, 中国	117.932,25.399,118.548,25.943	12	10
 r2667098	Dębno	10	Woj Małopolskie, Polska	20.642,49.881,20.793,50.007	10	8
 r2673406	Deseado	4	Santa Cruz, Argentina	-69.734,-48.583,-65.718,-46	11	10
 r2675800	De Punt	10	Drenthe, Nederland	6.59,53.092,6.637,53.13	11	4
 r2676221	De Groeve	10	Drenthe, Nederland	6.699,53.104,6.744,53.12	9	5
-r2680758	de Wijk	10	Drenthe, Nederland	6.266,52.654,6.364,52.684	11	0
+r2680758	de Wijk	10	Drenthe, Nederland	6.266,52.654,6.364,52.684	11	6
 r2693243	Devon North	10	Victoria, Australia	146.536,-38.593,146.692,-38.478	0	0
 r2694566	Dęblin	9	Woj Lubelskie, Polska	21.814,51.529,21.935,51.605	14	8
 r2695556	De Bult	11	Overijssel, Nederland	6.097,52.792,6.136,52.821	9	0
@@ -1751,14 +1751,14 @@ r2732597	Deans Marsh	10	Victoria, Australia	143.855,-38.458,143.944,-38.355	9	4
 r2734865	Dêngqên County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	94.645,30.958,96.376,32.532	11	9
 r2741754	Dennevy	10	Bourgogne-Franche-Comté, France	4.616,46.849,4.666,46.883	10	4
 r2744989	Dernacueillette	10	Occitanie, France	2.569,42.913,2.624,42.945	11	3
-r2752806	Dengkou County	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.142,40.171,107.168,40.954	10	0
+r2752806	Dengkou County	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.142,40.171,107.168,40.954	10	9
 r276161	Deshaies	9	Guadeloupe, France	-61.81,16.268,-61.757,16.382	14	7
 r2763987	Dehui City	8	吉林省, 中国	125.244,44.034,126.408,44.885	11	11
-r2769640	Dengta City	8	辽宁省, 中国	122.907,41.231,123.667,41.615	11	0
+r2769640	Dengta City	8	辽宁省, 中国	122.907,41.231,123.667,41.615	11	10
 r2772181	Deggingen	10	Baden-Württemberg, Deutschland	9.687,48.563,9.752,48.639	12	7
-r2773975	Debao County	8	广西壮族自治区, 中国	106.148,23.019,106.995,23.677	11	0
+r2773975	Debao County	8	广西壮族自治区, 中国	106.148,23.019,106.995,23.677	11	9
 r2774074	Dettingen an der Erms	10	Baden-Württemberg, Deutschland	9.317,48.504,9.403,48.549	12	7
-r2778214	Dejiang	8	贵州省, 中国	107.775,28.012,108.422,28.634	10	0
+r2778214	Dejiang	8	贵州省, 中国	107.775,28.012,108.422,28.634	10	10
 r2778909	Dettenhausen	10	Baden-Württemberg, Deutschland	9.078,48.579,9.132,48.623	12	7
 r2781622	Deilingen	10	Baden-Württemberg, Deutschland	8.751,48.151,8.828,48.185	11	0
 r2783887	Deggenhausertal	6	Baden-Württemberg, Deutschland	9.336,47.735,9.464,47.838	12	7
@@ -1766,7 +1766,7 @@ r2785523	Dêgê County	8	四川省, 中国	98.208,31.404,99.656,32.732	12	9
 r2785524	Dêrong County	8	四川省, 中国	99.103,28.154,99.574,29.194	10	8
 r2785880	Dettighofen	10	Baden-Württemberg, Deutschland	8.445,47.614,8.541,47.65	11	6
 r2786738	Dechang County	8	四川省, 中国	101.896,27.069,102.471,27.582	11	10
-r2787561	Deyang	8	四川省, 中国	103.793,30.527,105.172,31.7	13	0
+r2787561	Deyang	8	四川省, 中国	103.793,30.527,105.172,31.7	13	13
 r2791816	Debdou	9	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.048,33.97,-3.033,33.998	12	7
 r2792784	Deizisau	10	Baden-Württemberg, Deutschland	9.359,48.7,9.412,48.72	12	7
 r2793020	Denkendorf	10	Baden-Württemberg, Deutschland	9.287,48.667,9.372,48.713	12	8
@@ -1847,7 +1847,7 @@ r302834	Demerval Lobão	9	Piauí, Brasil	-42.749,-5.467,-42.599,-5.247	10	8
 r303140	Deutsch Jahrndorf	10	Burgenland, Österreich	17.054,47.971,17.161,48.031	11	5
 r303143	Deurne	4	Noord-Brabant, Nederland	5.717,51.353,5.931,51.504	13	9
 r303835	Delmiro Gouveia	8	Alagoas, Brasil	-38.238,-9.549,-37.872,-9.25	12	9
-r3046285	Dexing	8	江西省, 中国	117.381,28.641,118.105,29.295	11	0
+r3046285	Dexing	8	江西省, 中国	117.381,28.641,118.105,29.295	11	9
 r3046983	de Dagana Department	4	Région de Saint-Louis, Sénégal	-16.477,15.925,-15.333,16.591	10	0
 r3046984	de Podor Department	4	Région de Saint-Louis, Sénégal	-15.439,15.492,-13.702,16.692	10	0
 r3046985	de Saint-Louis Department	4	Région de Saint-Louis, Sénégal	-16.528,15.832,-16.096,16.141	10	0
@@ -1870,7 +1870,7 @@ r314899	Descoberto	10	Minas Gerais, Brasil	-43.064,-21.526,-42.876,-21.366	10	7
 r314926	Delta	9	Minas Gerais, Brasil	-47.863,-19.996,-47.75,-19.865	11	8
 r314956	Desterro de Entre Rios	10	Minas Gerais, Brasil	-44.422,-20.757,-44.128,-20.515	10	7
 r314960	Desterro do Melo	10	Minas Gerais, Brasil	-43.608,-21.204,-43.417,-21.065	10	6
-r3149735	Deqing County	8	浙江省, 中国	119.757,30.428,120.339,30.698	12	0
+r3149735	Deqing County	8	浙江省, 中国	119.757,30.428,120.339,30.698	12	10
 r3154158	Deren Village	6	高雄市, 臺灣	120.307,22.639,120.311,22.642	0	0
 r3154159	Debei Village	6	高雄市, 臺灣	120.292,22.638,120.296,22.642	0	0
 r3154160	Dezhi Village	6	高雄市, 臺灣	120.307,22.642,120.312,22.645	0	0
@@ -1890,10 +1890,10 @@ r3169194	DeRuyter	10	New York, United States	-75.899,42.724,-75.803,42.829	10	6
 r3170343	Denkingen	10	Baden-Württemberg, Deutschland	9.27,47.858,9.347,47.913	8	0
 r3173411	Dechang Village	6	高雄市, 臺灣	120.318,22.579,120.321,22.582	0	0
 r3174055	Denning	11	New York, United States	-74.67,41.86,-74.338,42.032	10	5
-r3190440	De'an County	8	江西省, 中国	115.377,29.268,115.816,29.545	11	0
-r3205794	Deqing County	8	广东省, 中国	111.529,23.073,112.266,23.511	11	0
+r3190440	De'an County	8	江西省, 中国	115.377,29.268,115.816,29.545	11	9
+r3205794	Deqing County	8	广东省, 中国	111.529,23.073,112.266,23.511	11	9
 r3206278	Deisendorf	10	Baden-Württemberg, Deutschland	9.204,47.755,9.234,47.785	8	5
-r3206841	Dengzhou City	8	河南省, 中国	111.635,32.378,112.343,32.999	13	0
+r3206841	Dengzhou City	8	河南省, 中国	111.635,32.378,112.343,32.999	13	11
 r3214824	Dévillac	10	Nouvelle-Aquitaine, France	0.785,44.587,0.829,44.627	10	4
 r3217437	Dębnik	10	Woj Małopolskie, Polska	19.657,50.161,19.685,50.174	9	0
 r324269	Delft	8	Zuid-Holland, Nederland	4.32,51.966,4.408,52.033	16	10
@@ -1903,7 +1903,7 @@ r3258024	Deville	10	Grand Est, France	4.673,49.859,4.715,49.892	11	6
 r3262850	Delaware	6	New York, United States	-75.105,41.714,-74.922,41.803	10	6
 r3279197	Dechmia	10	البويرة Bouira ⵜⵓⴱⵉⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.478,36.066,3.67,36.207	9	7
 r3280690	Devashtich District	4	Вилояти Суғд, Тоҷикистон	68.789,39.412,69.36,40.134	11	0
-r3283763	Dengfeng	8	河南省, 中国	112.714,34.263,113.324,34.595	14	0
+r3283763	Dengfeng	8	河南省, 中国	112.714,34.263,113.324,34.595	14	10
 r3291167	Demeshkove	10	Кіровоградська область, Україна	32.471,48.457,32.498,48.48	7	4
 r3297752	De'an Village	6	臺北市, 臺灣	121.546,25.033,121.549,25.038	4	0
 r3301392	Delhi	10	New York, United States	-75.04,42.199,-74.792,42.35	13	7
@@ -1958,10 +1958,10 @@ r347902	Deleitosa	10	Extremadura, España	-5.752,39.574,-5.566,39.718	11	5
 r3479238	Devyatiny	10	Вологодская область, Россия	36.743,60.914,36.797,60.926	0	6
 r3479239	Depo	10	Вологодская область, Россия	36.825,60.907,36.867,60.925	8	6
 r3485814	Dergayevo	10	Московская область, Россия	38.237,55.577,38.275,55.592	8	6
-r3485982	Dezhou	8	山东省, 中国	115.755,36.408,117.6,38.011	13	0
+r3485982	Dezhou	8	山东省, 中国	115.755,36.408,117.6,38.011	13	13
 r3486264	Dedenevo	9	Московская область, Россия	37.487,56.224,37.533,56.259	11	7
 r3486462	derevnya Dorokhovo	11	Московская область, Россия	39.071,55.56,39.112,55.573	7	4
-r3490639	Delfín Gallo	10	Tucumán, Argentina	-65.127,-26.875,-64.993,-26.823	9	0
+r3490639	Delfín Gallo	10	Tucumán, Argentina	-65.127,-26.875,-64.993,-26.823	9	7
 r3491327	Derrybrick	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.764,54.546,-7.748,54.552	0	0
 r3492183	Delhi Cantonment	8	Delhi, India	77.078,28.538,77.169,28.632	0	0
 r3496462	Derrynashesk	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.753,54.579,-7.738,54.586	0	0
@@ -2035,7 +2035,7 @@ r3651803	Demker	10	Sachsen-Anhalt, Deutschland	11.836,52.486,11.894,52.533	9	5
 r3653106	Deyi Village	6	桃園市, 臺灣	121.229,24.955,121.234,24.959	0	0
 r3653447	Dettingen am Albuch	10	Baden-Württemberg, Deutschland	10.083,48.572,10.178,48.616	9	0
 r3661999	Defence Colony	6	Delhi, India	77.226,28.566,77.238,28.578	0	0
-r3663389	Defne	9	Hatay, Türkiye	36.031,36.059,36.171,36.257	12	0
+r3663389	Defne	9	Hatay, Türkiye	36.031,36.059,36.171,36.257	12	10
 r3669574	Deerfield	6	New York, United States	-75.227,43.115,-75.069,43.249	10	7
 r3676601	De'An Village	6	新北市, 臺灣	121.488,24.945,121.511,24.971	0	0
 r3678577	Dehe Village	6	新北市, 臺灣	121.517,25,121.521,25.004	0	0
@@ -2268,7 +2268,7 @@ r4501138	Derrykillultagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdo
 r45019	Desenzano del Garda	9	Lombardia, Italia	10.502,45.397,10.627,45.508	15	8
 r4505771	Derryaghy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.052,54.531,-6.018,54.548	0	0
 r4514963	Denham	10	England, United Kingdom	0.554,52.216,0.589,52.248	8	0
-r4515965	Devon	9	Alberta, Canada	-113.757,53.338,-113.684,53.372	12	0
+r4515965	Devon	9	Alberta, Canada	-113.757,53.338,-113.684,53.372	12	7
 r4519639	Delkenheim	10	Hessen, Deutschland	8.309,50.025,8.381,50.054	10	7
 r4521520	Derrydrumult	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.222,54.478,-6.2,54.489	0	0
 r4525100	Depden	10	England, United Kingdom	0.577,52.161,0.624,52.193	8	0
@@ -2485,7 +2485,7 @@ r534183	Dentlein am Forst	10	Bayern, Deutschland	10.381,49.106,10.461,49.176	11	
 r5342590	Derryvore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.444,54.444,-6.43,54.456	0	0
 r5344596	Dębina	10	Woj Mazowieckie, Polska	20.696,52.382,20.724,52.411	9	0
 r5345536	Dębinki	10	Woj Mazowieckie, Polska	20.702,52.538,20.757,52.56	7	0
-r535125	Dernbach (Westerwald)	10	Rheinland-Pfalz, Deutschland	7.733,50.43,7.821,50.467	12	0
+r535125	Dernbach (Westerwald)	10	Rheinland-Pfalz, Deutschland	7.733,50.43,7.821,50.467	12	6
 r5363258	Delaware	6	Pennsylvania, United States	-75.025,41.178,-74.839,41.286	9	0
 r537402	Deutschhof	11	Rheinland-Pfalz, Deutschland	8.459,49.342,8.463,49.343	0	0
 r53825	Denain	9	Hauts-de-France, France	3.36,50.311,3.424,50.347	14	8
@@ -2606,7 +2606,7 @@ r5676309	de Sangha Department	5	Centre-Est, Burkina Faso	0.007,11.081,0.211,11.3
 r5676310	de Soudougui Department	5	Centre-Est, Burkina Faso	0.144,11.024,0.59,11.694	9	9
 r5676311	de Yargatenga Department	5	Centre-Est, Burkina Faso	-0.112,11.111,0.046,11.341	8	9
 r5676312	de Yondé Department	5	Centre-Est, Burkina Faso	0.079,11.277,0.355,11.623	8	8
-r5679926	Decheng District	8	山东省, 中国	116.218,37.266,116.598,37.581	10	0
+r5679926	Decheng District	8	山东省, 中国	116.218,37.266,116.598,37.581	10	12
 r5681933	Dewlish	10	England, United Kingdom	-2.364,50.763,-2.294,50.798	9	0
 r5687138	de Thyou Department	5	Centre-Ouest, Burkina Faso	-2.353,11.879,-2.143,12.031	8	9
 r5705221	de Dassa Department	5	Centre-Ouest, Burkina Faso	-2.849,12.322,-2.629,12.51	8	8
@@ -2780,7 +2780,7 @@ r6203017	de Dolo Department	5	Sud-Ouest, Burkina Faso	-3.485,10.816,-3.365,11.00
 r6203019	de Tiankoura Department	5	Sud-Ouest, Burkina Faso	-3.418,10.601,-3.054,10.838	8	8
 r6205921	Dębno	10	Woj Dolnoslaskie, Polska	16.856,51.536,16.936,51.581	8	0
 r6208158	Dębnica	10	Woj Dolnoslaskie, Polska	16.911,51.379,16.943,51.408	7	4
-r62414	Delmenhorst	9	Niedersachsen, Deutschland	8.579,52.987,8.712,53.109	15	0
+r62414	Delmenhorst	9	Niedersachsen, Deutschland	8.579,52.987,8.712,53.109	15	9
 r6247894	Desamparados	9	San José, Costa Rica	-84.081,9.884,-84.061,9.909	11	9
 r62526	Dessau-Roßlau	4	Sachsen-Anhalt, Deutschland	12.11,51.733,12.352,51.971	15	9
 r6274463	Dewsall	10	England, United Kingdom	-2.773,51.989,-2.738,52.007	8	0
@@ -3292,7 +3292,7 @@ r9203492	Deronje	10	Војводина, Србија	19.106,45.421,19.282,45.488
 r9206120	Despotovo	10	Војводина, Србија	19.478,45.419,19.578,45.485	11	6
 r9216401	Desa Burujul Jaya	6	Jawa Barat, Indonesia	108.119,-7.484,108.154,-7.45	0	0
 r9218529	Delaps Cove	10	Nova Scotia, Canada	-65.728,44.703,-65.6,44.783	0	0
-r9218922	Derecik	9	Hakkâri, Türkiye	44.185,36.963,44.623,37.22	12	0
+r9218922	Derecik	9	Hakkâri, Türkiye	44.185,36.963,44.623,37.22	12	7
 r9219104	Deep Brook	10	Nova Scotia, Canada	-65.722,44.608,-65.626,44.673	0	0
 r9222341	Dempseys Corner	10	Nova Scotia, Canada	-64.878,45.028,-64.816,45.07	0	0
 r9226772	Dehua Village	6	臺中市, 臺灣	120.611,24.36,120.63,24.379	0	0
@@ -3421,26 +3421,26 @@ r9964134	Degao Village	6	臺東縣, 臺灣	121.163,23.058,121.201,23.123	0	0
 r9973892	Deluku Village	6	南投縣, 臺灣	121.169,24.068,121.328,24.142	9	0
 r9990841	Deh-Bid	10	استان فارس, ایران	52.797,29.913,52.804,29.92	0	6
 r9990861	Deh-Chasht	10	استان فارس, ایران	52.955,29.787,52.961,29.792	0	4
-r14867564	Délı̨nę	9	Northwest Territories, Canada	-123.481,65.18,-123.378,65.233	13	0
-r6611506	Dewberry	11	Alberta, Canada	-110.539,53.583,-110.516,53.591	10	0
-r11892647	Deloraine – Winchester	4	Manitoba, Canada	-100.579,48.999,-100.287,49.355	9	0
+r14867564	Délı̨nę	9	Northwest Territories, Canada	-123.481,65.18,-123.378,65.233	13	5
+r2605591	Debar	3	Северна Македонија	20.453,41.408,20.73,41.582	12	0
 r1332170	Deçan / Dečani	4	Rajoni i Gjakovës / Đakovički okrug, Kosova / Kosovo	20.073,42.467,20.456,42.658	11	9
 r2577810	Demir Kapija	3	Северна Македонија	22.102,41.29,22.371,41.498	11	0
 r2583474	Delchevo	3	Северна Македонија	22.617,41.802,22.902,42.073	11	0
 r2598353	Demir Hisar/Murgashevo	3	Северна Македонија	20.954,41.125,21.298,41.394	11	0
 r2603059	Debarca	3	Северна Македонија	20.683,41.16,21.018,41.443	11	0
-r2605591	Debar	3	Северна Македонија	20.453,41.408,20.73,41.582	12	0
-r11940277	De Salaberry	4	Manitoba, Canada	-97.188,49.266,-96.781,49.535	9	0
+r6611506	Dewberry	11	Alberta, Canada	-110.539,53.583,-110.516,53.591	10	4
+r6948872	Delta	11	Wisconsin, United States	-91.427,46.415,-91.177,46.503	10	4
 r11690291	Derby-West Kimberley	4	Western Australia, Australia	122.996,-19.502,127.563,-15.509	10	0
+r6632211	Delburne	4	Alberta, Canada	-113.245,52.186,-113.207,52.201	10	0
+r9230536	Dell Prairie	10	Wisconsin, United States	-89.843,43.641,-89.699,43.731	9	6
+r9233829	Dekorra	10	Wisconsin, United States	-89.595,43.381,-89.363,43.468	9	6
 r11565321	Decatur	6	Wisconsin, United States	-89.486,42.596,-89.367,42.684	9	0
 r11977571	Dellona	6	Wisconsin, United States	-89.955,43.554,-89.837,43.641	9	0
 r11977574	Delton	6	Wisconsin, United States	-89.838,43.511,-89.718,43.641	9	0
+r11892647	Deloraine – Winchester	4	Manitoba, Canada	-100.579,48.999,-100.287,49.355	9	0
+r11940277	De Salaberry	4	Manitoba, Canada	-97.188,49.266,-96.781,49.535	9	0
 r3579405	Dewey	6	Wisconsin, United States	-89.671,44.599,-89.49,44.686	8	0
 r3638014	Deer Creek	6	Wisconsin, United States	-88.737,44.502,-88.615,44.591	8	0
-r6948872	Delta	11	Wisconsin, United States	-91.427,46.415,-91.177,46.503	10	4
 r9209751	Delmar	6	Wisconsin, United States	-91.111,44.944,-90.922,45.031	8	0
 r9212877	Dewhurst	6	Wisconsin, United States	-90.802,44.422,-90.68,44.51	8	0
 r9215802	Dexter	6	Wisconsin, United States	-90.199,44.337,-90.08,44.424	8	0
-r9230536	Dell Prairie	10	Wisconsin, United States	-89.843,43.641,-89.699,43.731	9	6
-r9233829	Dekorra	10	Wisconsin, United States	-89.595,43.381,-89.363,43.468	9	6
-r6632211	Delburne	4	Alberta, Canada	-113.245,52.186,-113.207,52.201	10	0

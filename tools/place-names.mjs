@@ -25,7 +25,7 @@ export function shortName(name) {
  * Extra index lines for places listed under a long administrative name, each
  * the same place under its short name. Skipped when another place in the same
  * region already has that name (Region of Waterloo stays out of "Waterloo",
- * Ontario, where the city is).
+ * Ontario, where the city is). Lines come out best known first.
  * @param {string[]} lines  index lines, see js/core/places.js
  * @returns {string[]}
  */
@@ -33,7 +33,10 @@ export function shortNameLines(lines) {
   const rows = lines.map((l) => l.split("\t"));
   const taken = new Set(rows.map(([, name, , context]) => `${normalize(name)}|${context}`));
   const out = [];
-  for (const row of rows) {
+  // When two places share a short name (Town of Barrhead, County of Barrhead),
+  // the better known one gets it, then the smaller kind.
+  const order = [...rows].sort((a, b) => b[5] - a[5] || b[2] - a[2]);
+  for (const row of order) {
     const short = shortName(row[1]);
     if (!short) continue;
     const k = `${normalize(short)}|${row[3]}`;

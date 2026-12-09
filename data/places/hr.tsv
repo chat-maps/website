@@ -79,14 +79,14 @@ r17010371	Hrastin	10	Osječko-baranjska županija, Hrvatska	18.564,45.4,18.616,4
 r17011309	Hrastovac	10	Osječko-baranjska županija, Hrvatska	18.524,45.435,18.535,45.448	8	4
 r17935333	Hrekivka	10	Луганська область, Україна	37.904,49.238,37.925,49.253	11	3
 r17974118	Hrybuvakha	10	Луганська область, Україна	39.311,47.976,39.341,47.99	7	5
-r1799439	Hrabovka	10	Trenčiansky kraj, Slovensko	17.974,48.923,18.063,48.951	9	0
+r1799439	Hrabovka	10	Trenčiansky kraj, Slovensko	17.974,48.923,18.063,48.951	9	5
 r18071380	Hrushove	9	Луганська область, Україна	38.794,48.239,38.825,48.255	9	5
 r18102173	Hrud	10	Житомирська область, Україна	27.391,50.563,27.428,50.578	8	5
 r18231583	Hrajel	10	محافظة كسروان جبيل, لبنان	35.782,34.009,35.826,34.048	9	0
 r18236476	Hryhorivka	10	Вінницька область, Україна	27.907,48.413,27.952,48.436	8	5
 r18328889	Hrebinka	9	Полтавська область, Україна	32.407,50.102,32.475,50.147	12	8
 r18459599	Hršćevani	10	Splitsko-dalmatinska županija, Hrvatska	17.183,43.404,17.2,43.42	8	5
-r1859290	Hričovské Podhradie	10	Žilinský kraj, Slovensko	18.605,49.207,18.632,49.226	9	0
+r1859290	Hričovské Podhradie	10	Žilinský kraj, Slovensko	18.605,49.207,18.632,49.226	9	5
 r18899991	Hrib	10	Primorsko-goranska županija, Hrvatska	14.655,45.494,14.704,45.526	0	4
 r18903924	Hrvatsko	10	Primorsko-goranska županija, Hrvatska	14.695,45.489,14.718,45.535	9	3
 r18908255	Hreljin	10	Primorsko-goranska županija, Hrvatska	14.578,45.255,14.669,45.35	11	6
@@ -141,56 +141,56 @@ r21030229	Hranice IX-Uhřínov	10	Olomoucký kraj, Česko	17.627,49.574,17.675,4
 r21063199	Hradiště	10	Moravskoslezský kraj, Česko	18.498,49.718,18.546,49.757	9	5
 r21066237	Hrádkov	10	Jihomoravský kraj, Česko	16.686,49.474,16.715,49.497	7	4
 r21067476	Hřiště	10	Kraj Vysočina, Česko	15.763,49.572,15.794,49.603	8	3
-r2166365	Hruštín	10	Žilinský kraj, Slovensko	19.239,49.279,19.367,49.363	10	0
-r2186301	Hradište	10	Trenčiansky kraj, Slovensko	18.339,48.672,18.388,48.705	10	0
-r2187995	Hrašné	10	Trenčiansky kraj, Slovensko	17.641,48.739,17.701,48.765	9	0
-r2190410	Hrachovište	10	Trenčiansky kraj, Slovensko	17.701,48.69,17.754,48.729	9	0
-r2190414	Hrádok	10	Trenčiansky kraj, Slovensko	17.866,48.673,17.997,48.715	10	0
-r2203818	Hradište pod Vrátnom	10	Trnavský kraj, Slovensko	17.458,48.582,17.533,48.668	10	0
-r2203974	Hrnčiarovce nad Parnou	10	Trnavský kraj, Slovensko	17.514,48.311,17.593,48.364	10	0
-r2207324	Hrubá Borša	10	Bratislavský kraj, Slovensko	17.456,48.166,17.507,48.189	10	0
+r2166365	Hruštín	10	Žilinský kraj, Slovensko	19.239,49.279,19.367,49.363	10	7
+r2186301	Hradište	10	Trenčiansky kraj, Slovensko	18.339,48.672,18.388,48.705	10	6
+r2187995	Hrašné	10	Trenčiansky kraj, Slovensko	17.641,48.739,17.701,48.765	9	5
+r2190410	Hrachovište	10	Trenčiansky kraj, Slovensko	17.701,48.69,17.754,48.729	9	5
+r2190414	Hrádok	10	Trenčiansky kraj, Slovensko	17.866,48.673,17.997,48.715	10	5
+r2203818	Hradište pod Vrátnom	10	Trnavský kraj, Slovensko	17.458,48.582,17.533,48.668	10	5
+r2203974	Hrnčiarovce nad Parnou	10	Trnavský kraj, Slovensko	17.514,48.311,17.593,48.364	10	6
+r2207324	Hrubá Borša	10	Bratislavský kraj, Slovensko	17.456,48.166,17.507,48.189	10	5
 r2207325	Hrubý Šúr	10	Bratislavský kraj, Slovensko	17.385,48.152,17.427,48.189	10	0
-r2209671	Hrušovany	10	Nitriansky kraj, Slovensko	18.053,48.428,18.118,48.448	10	0
-r2210141	Hruboňovo	10	Nitriansky kraj, Slovensko	18,48.43,18.059,48.465	9	0
-r2217935	Hronské Kosihy	10	Nitriansky kraj, Slovensko	18.556,48.255,18.617,48.278	9	0
-r2217967	Hrkovce	10	Nitriansky kraj, Slovensko	18.878,48.072,18.928,48.104	10	0
-r2217975	Hronské Kľačany	10	Nitriansky kraj, Slovensko	18.552,48.221,18.603,48.255	10	0
+r2209671	Hrušovany	10	Nitriansky kraj, Slovensko	18.053,48.428,18.118,48.448	10	6
+r2210141	Hruboňovo	10	Nitriansky kraj, Slovensko	18,48.43,18.059,48.465	9	5
+r2217935	Hronské Kosihy	10	Nitriansky kraj, Slovensko	18.556,48.255,18.617,48.278	9	5
+r2217967	Hrkovce	10	Nitriansky kraj, Slovensko	18.878,48.072,18.928,48.104	10	4
+r2217975	Hronské Kľačany	10	Nitriansky kraj, Slovensko	18.552,48.221,18.603,48.255	10	6
 r2217980	Hronovce	10	Nitriansky kraj, Slovensko	18.588,47.977,18.691,48.034	10	0
-r2257537	Hrabičov	10	Banskobystrický kraj, Slovensko	18.645,48.517,18.704,48.572	9	0
-r2257549	Hronský Beňadik	10	Banskobystrický kraj, Slovensko	18.524,48.31,18.597,48.371	12	0
-r2261461	Hronská Dúbrava	10	Banskobystrický kraj, Slovensko	18.977,48.57,19.013,48.6	10	0
-r2265033	Hronská Breznica	10	Banskobystrický kraj, Slovensko	18.973,48.532,19.028,48.574	9	0
-r2265331	Hronsek	10	Banskobystrický kraj, Slovensko	19.149,48.639,19.201,48.67	11	0
-r2265343	Hrochoť	10	Banskobystrický kraj, Slovensko	19.279,48.636,19.481,48.687	10	0
-r2265511	Hriňová	9	Banskobystrický kraj, Slovensko	19.443,48.55,19.647,48.661	12	0
-r2265952	Hronec	10	Banskobystrický kraj, Slovensko	19.463,48.674,19.59,48.806	10	0
-r2272554	Hrušov	10	Banskobystrický kraj, Slovensko	19.05,48.138,19.124,48.199	11	0
-r2273689	Hrnčiarske Zalužany	10	Banskobystrický kraj, Slovensko	19.835,48.393,19.886,48.424	10	0
-r2273703	Hrnčiarska Ves	10	Banskobystrický kraj, Slovensko	19.81,48.391,19.888,48.484	10	0
-r2273704	Hradište	10	Banskobystrický kraj, Slovensko	19.692,48.468,19.739,48.544	9	0
-r2274726	Hrušovo	10	Banskobystrický kraj, Slovensko	20.015,48.48,20.075,48.548	9	0
-r2274818	Hrachovo	10	Banskobystrický kraj, Slovensko	19.89,48.438,19.966,48.481	10	0
-r2274963	Hrlica	10	Banskobystrický kraj, Slovensko	20.021,48.617,20.072,48.64	10	0
-r2275152	Hranovnica	10	Prešovský kraj, Slovensko	20.243,48.937,20.332,49.012	10	0
-r2275522	Hradisko	10	Prešovský kraj, Slovensko	20.509,49.047,20.549,49.069	10	0
-r2276222	Hraničné	10	Prešovský kraj, Slovensko	20.675,49.366,20.72,49.399	10	0
-r2276227	Hromoš	10	Prešovský kraj, Slovensko	20.766,49.227,20.843,49.267	10	0
-r2277786	Hrabovec	10	Prešovský kraj, Slovensko	21.359,49.255,21.405,49.292	9	0
+r2257537	Hrabičov	10	Banskobystrický kraj, Slovensko	18.645,48.517,18.704,48.572	9	5
+r2257549	Hronský Beňadik	10	Banskobystrický kraj, Slovensko	18.524,48.31,18.597,48.371	12	6
+r2261461	Hronská Dúbrava	10	Banskobystrický kraj, Slovensko	18.977,48.57,19.013,48.6	10	5
+r2265033	Hronská Breznica	10	Banskobystrický kraj, Slovensko	18.973,48.532,19.028,48.574	9	4
+r2265331	Hronsek	10	Banskobystrický kraj, Slovensko	19.149,48.639,19.201,48.67	11	5
+r2265343	Hrochoť	10	Banskobystrický kraj, Slovensko	19.279,48.636,19.481,48.687	10	6
+r2265511	Hriňová	9	Banskobystrický kraj, Slovensko	19.443,48.55,19.647,48.661	12	7
+r2265952	Hronec	10	Banskobystrický kraj, Slovensko	19.463,48.674,19.59,48.806	10	6
+r2272554	Hrušov	10	Banskobystrický kraj, Slovensko	19.05,48.138,19.124,48.199	11	5
+r2273689	Hrnčiarske Zalužany	10	Banskobystrický kraj, Slovensko	19.835,48.393,19.886,48.424	10	5
+r2273703	Hrnčiarska Ves	10	Banskobystrický kraj, Slovensko	19.81,48.391,19.888,48.484	10	5
+r2273704	Hradište	10	Banskobystrický kraj, Slovensko	19.692,48.468,19.739,48.544	9	4
+r2274726	Hrušovo	10	Banskobystrický kraj, Slovensko	20.015,48.48,20.075,48.548	9	4
+r2274818	Hrachovo	10	Banskobystrický kraj, Slovensko	19.89,48.438,19.966,48.481	10	5
+r2274963	Hrlica	10	Banskobystrický kraj, Slovensko	20.021,48.617,20.072,48.64	10	3
+r2275152	Hranovnica	10	Prešovský kraj, Slovensko	20.243,48.937,20.332,49.012	10	6
+r2275522	Hradisko	10	Prešovský kraj, Slovensko	20.509,49.047,20.549,49.069	10	4
+r2276222	Hraničné	10	Prešovský kraj, Slovensko	20.675,49.366,20.72,49.399	10	4
+r2276227	Hromoš	10	Prešovský kraj, Slovensko	20.766,49.227,20.843,49.267	10	5
+r2277786	Hrabovec	10	Prešovský kraj, Slovensko	21.359,49.255,21.405,49.292	9	5
 r2277794	Hrabské	10	Prešovský kraj, Slovensko	21.049,49.317,21.099,49.366	10	0
 r2319666	Hryhorivshchyna	10	Чернігівська область, Україна	32.813,50.532,32.84,50.537	7	3
-r2320232	Hrabkov	10	Prešovský kraj, Slovensko	20.986,48.926,21.055,48.977	10	0
-r2321592	Hrabovčík	10	Prešovský kraj, Slovensko	21.528,49.265,21.576,49.298	9	0
-r2322634	Hrubov	10	Prešovský kraj, Slovensko	21.845,49.07,21.903,49.12	9	0
-r2322638	Hrabovec nad Laborcom	10	Prešovský kraj, Slovensko	21.894,49.066,21.953,49.113	9	0
+r2320232	Hrabkov	10	Prešovský kraj, Slovensko	20.986,48.926,21.055,48.977	10	5
+r2321592	Hrabovčík	10	Prešovský kraj, Slovensko	21.528,49.265,21.576,49.298	9	5
+r2322634	Hrubov	10	Prešovský kraj, Slovensko	21.845,49.07,21.903,49.12	9	5
+r2322638	Hrabovec nad Laborcom	10	Prešovský kraj, Slovensko	21.894,49.066,21.953,49.113	9	5
 r2322775	Hryhorivka	11	Київська область, Україна	31.684,50.224,31.693,50.233	7	1
-r2324001	Hrabová Roztoka	10	Prešovský kraj, Slovensko	22.252,48.866,22.324,48.89	9	0
-r2381073	Hrhov	10	Košický kraj, Slovensko	20.701,48.564,20.812,48.625	10	0
-r2381092	Hrušov	10	Košický kraj, Slovensko	20.575,48.557,20.663,48.609	10	0
-r2381988	Hrabušice	10	Košický kraj, Slovensko	20.304,48.911,20.435,49.004	11	0
-r2382088	Hrišovce	10	Košický kraj, Slovensko	20.885,48.935,20.935,48.965	10	0
-r2384777	Hrašovík	10	Košický kraj, Slovensko	21.311,48.736,21.337,48.754	9	0
-r2386270	Hrčeľ	10	Košický kraj, Slovensko	21.673,48.494,21.716,48.543	9	0
-r2386294	Hriadky	10	Košický kraj, Slovensko	21.693,48.69,21.724,48.711	9	0
+r2324001	Hrabová Roztoka	10	Prešovský kraj, Slovensko	22.252,48.866,22.324,48.89	9	3
+r2381073	Hrhov	10	Košický kraj, Slovensko	20.701,48.564,20.812,48.625	10	6
+r2381092	Hrušov	10	Košický kraj, Slovensko	20.575,48.557,20.663,48.609	10	5
+r2381988	Hrabušice	10	Košický kraj, Slovensko	20.304,48.911,20.435,49.004	11	6
+r2382088	Hrišovce	10	Košický kraj, Slovensko	20.885,48.935,20.935,48.965	10	4
+r2384777	Hrašovík	10	Košický kraj, Slovensko	21.311,48.736,21.337,48.754	9	4
+r2386270	Hrčeľ	10	Košický kraj, Slovensko	21.673,48.494,21.716,48.543	9	5
+r2386294	Hriadky	10	Košický kraj, Slovensko	21.693,48.69,21.724,48.711	9	5
 r2386328	Hraň	10	Košický kraj, Slovensko	21.746,48.521,21.828,48.57	10	0
 r2690016	Hryshkivtsi	10	Житомирська область, Україна	28.56,49.921,28.625,49.947	10	7
 r2690107	Hrubieszów	6	Woj Lubelskie, Polska	23.782,50.688,24.073,50.942	10	7

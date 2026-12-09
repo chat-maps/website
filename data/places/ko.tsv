@@ -902,7 +902,7 @@ r12479304	Kochubeivka rural hromada	6	Херсонська область, Ук�
 r1248296	Koplik	9	Qarku i Shkodrës, Shqipëria	19.396,42.186,19.454,42.241	12	7
 r1248541	Kolsh	10	Qarku i Kukësit, Shqipëria	20.319,42.04,20.411,42.103	9	6
 r1248934	Kolsh	6	Qarku i Lezhës, Shqipëria	19.645,41.735,19.725,41.823	8	7
-r1249252	Kozan	9	Adana, Türkiye	35.461,37.233,36.207,37.807	14	0
+r1249252	Kozan	9	Adana, Türkiye	35.461,37.233,36.207,37.807	14	10
 r12492524	Koniecwałd	10	Woj Pomorskie, Polska	18.996,53.939,19.061,53.974	9	5
 r12492525	Koślinka	10	Woj Pomorskie, Polska	19.051,53.945,19.095,53.986	8	4
 r1249547	Komsi	10	Qarku i Dibrës, Shqipëria	19.834,41.524,20.033,41.651	9	7
@@ -956,7 +956,7 @@ r12675556	Korovino	10	Архангельская область, Россия	38
 r1267867	Körner	10	Thüringen, Deutschland	10.542,51.191,10.636,51.271	11	0
 r12687164	Kolokwa	6	Nord-Kivu, République démocratique du Congo	29.458,0.504,29.46,0.506	0	0
 r12687555	Korbashovskie Vyselki	11	Рязанская область, Россия	40.45,53.928,40.457,53.933	0	0
-r1269255	Konak	9	İzmir, Türkiye	27.069,38.393,27.19,38.451	13	0
+r1269255	Konak	9	İzmir, Türkiye	27.069,38.393,27.19,38.451	13	11
 r1269847	Koekelare	10	Vlaanderen, België / Belgique / Belgien	2.899,51.042,3.015,51.134	12	7
 r12700260	Kornati	6	Šibensko-kninska županija, Hrvatska	15.207,43.674,15.559,43.947	8	2
 r12709182	Kolanjski Gajac	10	Zadarska županija, Hrvatska	14.897,44.523,14.908,44.533	8	2
@@ -1083,7 +1083,7 @@ r13517795	Kożuszki-Parcel	10	Woj Mazowieckie, Polska	20.281,52.208,20.338,52.24
 r13527127	Koenchhogling	6	གསར་སྤང་རྫོང་ཁག་, འབྲུག་ཡུལ།	90.285,26.856,90.317,26.882	0	0
 r13530175	Koch	4	Unity, South Sudan	29.274,8.287,30.324,8.917	8	0
 r13539909	Kościesze	10	Woj Mazowieckie, Polska	20.78,52.701,20.831,52.722	8	0
-r1354018	Kocaköy	9	Diyarbakır, Türkiye	40.404,38.153,40.661,38.344	11	0
+r1354018	Kocaköy	9	Diyarbakır, Türkiye	40.404,38.153,40.661,38.344	11	8
 r1354360	Kockengen	10	Utrecht, Nederland	4.91,52.122,4.995,52.186	11	7
 r13548016	Kompa	6	དར་དཀར་ན་རྫོང་ཁག་, འབྲུག་ཡུལ།	90.024,27.056,90.055,27.107	0	0
 r13550922	Kowalewice Włościańskie	10	Woj Mazowieckie, Polska	20.803,52.648,20.841,52.668	8	0
@@ -1248,12 +1248,12 @@ r1475475	Kolham	10	Groningen, Nederland	6.716,53.168,6.775,53.207	10	6
 r1475612	Kornhorn	10	Groningen, Nederland	6.229,53.169,6.264,53.189	10	5
 r1483312	Kóny	10	Győr-Moson-Sopron megye, Magyarország	17.321,47.603,17.415,47.661	11	6
 r1487782	Koksijde	9	Vlaanderen, België / Belgique / Belgien	2.602,51.081,2.757,51.149	13	0
-r14907636	Kotamobagu	8	Sulawesi Utara, Indonesia	124.252,0.648,124.38,0.775	12	0
+r14907636	Kotamobagu	8	Sulawesi Utara, Indonesia	124.252,0.648,124.38,0.775	12	10
 r14910162	Konawe Kepulauan	4	Sulawesi Tenggara, Indonesia	122.937,-4.261,123.26,-3.978	11	0
 r1491335	Kópháza	10	Győr-Moson-Sopron megye, Magyarország	16.618,47.623,16.682,47.655	11	6
 r1492640	Kosa	11	Пермский край, Россия	54.868,58.034,54.887,58.043	5	1
 r1493779	Kölesd	10	Tolna megye, Magyarország	18.551,46.469,18.634,46.58	10	6
-r1493876	Koyulhisar	9	Sivas, Türkiye	37.539,40.112,38.198,40.527	12	0
+r1493876	Koyulhisar	9	Sivas, Türkiye	37.539,40.112,38.198,40.527	12	8
 r149823	Koewacht	10	Zeeland, Nederland	3.916,51.212,4.006,51.263	11	6
 r14982309	Komarovo	10	Чечня, Россия	45.029,43.514,45.06,43.527	8	0
 r14982586	Koili	6	Paphos, Κύπρος - Kıbrıs	32.411,34.848,32.484,34.886	10	5
@@ -1297,7 +1297,7 @@ r1555427	Kosakowo	10	Woj Pomorskie, Polska	18.409,54.557,18.628,54.677	11	8
 r15576908	Koçkor district	4	Нарын облусу, Кыргызстан	74.683,41.735,76.657,42.455	11	0
 r15577639	Kotormo	6	Нарын облусу, Кыргызстан	75.949,41.419,75.982,41.432	0	0
 r15581655	Koška	10	Osječko-baranjska županija, Hrvatska	18.237,45.514,18.35,45.593	10	6
-r1558830	Kočovce	10	Trenčiansky kraj, Slovensko	17.845,48.732,17.937,48.765	10	0
+r1558830	Kočovce	10	Trenčiansky kraj, Slovensko	17.845,48.732,17.937,48.765	10	6
 r15591846	Kota	5	Jawa Timur, Indonesia	111.998,-7.859,112.038,-7.79	9	0
 r15594335	Kosshy C.A.	4	Ақмола облысы, Қазақстан	71.149,50.915,71.401,51.052	7	0
 r15603118	Kokdala District	4	Qashqadaryo Viloyati, Oʻzbekiston	65.793,38.85,66.515,39.419	10	0
@@ -1490,7 +1490,7 @@ r16414354	Kochieng sublocation	6	Kisumu, Kenya	34.823,-0.167,34.906,-0.12	0	0
 r16431074	Kohat Division	4	خیبر پختونخوا, پاکستان	69.856,32.8,72.006,34.048	11	0
 r1645644	Konyshyovsky District	4	Курская область, Россия	34.921,51.729,35.624,52.083	10	0
 r1645645	Korenevsky District	4	Курская область, Россия	34.724,51.169,35.25,51.571	10	0
-r1647147	Korgun	9	Çankırı, Türkiye	33.306,40.556,33.601,40.826	10	0
+r1647147	Korgun	9	Çankırı, Türkiye	33.306,40.556,33.601,40.826	10	7
 r16495127	Komptendorf - Górjenow	10	Brandenburg, Deutschland	14.447,51.669,14.498,51.702	8	0
 r16495130	Koppatz	6	Brandenburg, Deutschland	14.404,51.685,14.443,51.705	7	0
 r16498846	Komishan	10	استان مازندران, ایران	53.349,36.664,53.358,36.673	8	0
@@ -1536,14 +1536,14 @@ r1681499	Kozje	3	Slovenija	15.454,45.996,15.656,46.134	10	0
 r16821792	Koneve	11	Кіровоградська область, Україна	32.34,48.089,32.347,48.094	6	2
 r16822684	Kosiorów	10	Woj Łódzkie, Polska	19.279,52.041,19.295,52.05	7	0
 r16822686	Kosin	10	Woj Łódzkie, Polska	19.31,52.037,19.337,52.05	7	0
-r1682513	Konolfingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.577,46.863,7.643,46.91	12	0
-r1682514	Koppigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,47.122,7.626,47.153	12	0
-r1682518	Köniz	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.331,46.86,7.471,46.937	13	0
+r1682513	Konolfingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.577,46.863,7.643,46.91	12	7
+r1682514	Koppigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,47.122,7.626,47.153	12	6
+r1682518	Köniz	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.331,46.86,7.471,46.937	13	9
 r16826047	Konnefeld	10	Hessen, Deutschland	9.61,51.029,9.644,51.053	7	0
 r16833524	Koryta	10	Woj Łódzkie, Polska	19.149,52.116,19.164,52.135	8	0
 r16842501	Koritna	10	Osječko-baranjska županija, Hrvatska	18.5,45.373,18.602,45.436	9	5
-r1684343	Koblenz	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.221,47.595,8.264,47.615	12	0
-r1684344	Kölliken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8,47.31,8.046,47.35	12	0
+r1684343	Koblenz	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.221,47.595,8.264,47.615	12	6
+r1684344	Kölliken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8,47.31,8.046,47.35	12	7
 r168487	Korschenbroich	9	Nordrhein-Westfalen, Deutschland	6.48,51.14,6.627,51.231	13	9
 r1685726	Kostanjevica na Krki	3	Slovenija	15.366,45.791,15.479,45.892	10	0
 r1685728	Kočevje	3	Slovenija	14.697,45.486,15.112,45.776	12	0
@@ -1554,7 +1554,7 @@ r16877224	Kölsa	10	Brandenburg, Deutschland	13.185,51.552,13.239,51.616	8	5
 r1688100	Kozlovka	11	Рязанская область, Россия	39.003,54.236,39.024,54.259	6	0
 r16883406	Koßdorf	10	Brandenburg, Deutschland	13.187,51.48,13.268,51.558	9	0
 r16893266	Kosilenzien	10	Brandenburg, Deutschland	13.301,51.436,13.365,51.468	9	0
-r1690324	Košice	8	Košický kraj, Slovensko	21.12,48.57,21.358,48.825	17	0
+r1690324	Košice	8	Košický kraj, Slovensko	21.12,48.57,21.358,48.825	17	10
 r16904371	Kopytów-Majątek	10	Woj Mazowieckie, Polska	20.653,52.194,20.674,52.207	0	0
 r16904408	Kostebrau	10	Brandenburg, Deutschland	13.785,51.495,13.873,51.554	9	0
 r16907237	Königstädten	6	Hessen, Deutschland	8.41,49.939,8.465,49.98	10	0
@@ -1617,7 +1617,7 @@ r17414522	Kortela	6	Satakunta, Suomi / Finland	21.412,61.078,21.544,61.11	0	0
 r17418675	Kolla	10	Satakunta, Suomi / Finland	21.604,61.065,21.719,61.134	8	0
 r17419902	Korenevo Village	10	Курская область, Россия	34.896,51.376,34.944,51.412	8	0
 r17421589	Kondratovka	10	Курская область, Россия	35.436,50.988,35.468,51.01	8	0
-r1744531	Kostolec	10	Trenčiansky kraj, Slovensko	18.511,49.117,18.551,49.143	9	0
+r1744531	Kostolec	10	Trenčiansky kraj, Slovensko	18.511,49.117,18.551,49.143	9	4
 r17451324	Komogllavë	10	Rajoni i Ferizajt / Uroševački okrug, Kosova / Kosovo	21.199,42.313,21.257,42.363	0	0
 r17482146	Kostrovo	10	Московская область, Россия	36.679,55.881,36.73,55.898	9	6
 r17518483	Kowmung	6	New South Wales, Australia	150.128,-34.119,150.367,-33.845	0	0
@@ -1665,8 +1665,8 @@ r1788811	Komsomolsk-on-Amur	4	Хабаровский край, Россия	136.
 r1789229	Kokrajhar	4	Assam, India	89.83,26.113,90.436,26.868	13	0
 r1790343	Kossuth County	4	Iowa, United States	-94.444,42.908,-93.97,43.5	13	8
 r17906530	Kopanka Pierwsza	10	Woj Warmińsko-Mazurskie, Polska	19.217,54.112,19.26,54.137	7	0
-r1791244	Košecké Podhradie	10	Trenčiansky kraj, Slovensko	18.276,48.925,18.378,49.007	10	0
-r1791605	Košeca	10	Trenčiansky kraj, Slovensko	18.239,48.978,18.342,49.03	10	0
+r1791244	Košecké Podhradie	10	Trenčiansky kraj, Slovensko	18.276,48.925,18.378,49.007	10	6
+r1791605	Košeca	10	Trenčiansky kraj, Slovensko	18.239,48.978,18.342,49.03	10	6
 r17926541	Kota Kidul	6	Jawa Barat, Indonesia	108.351,-7.33,108.359,-7.326	0	0
 r17935423	Korzhove	10	Луганська область, Україна	38.351,49.363,38.386,49.392	7	5
 r1793749	Korenevo	9	Курская область, Россия	34.868,51.393,34.926,51.428	12	7
@@ -1674,9 +1674,9 @@ r17941881	Kolymskoye	10	Республика Саха (Якутия), Росси
 r17951276	Kourovka	10	Свердловская область, Россия	59.568,56.993,59.603,57.019	10	4
 r17952662	Kojohovo	10	Шығыс Қазақстан облысы, Қазақстан	82.283,50.191,82.328,50.236	8	5
 r1796050	Koochiching County	4	Minnesota, United States	-94.432,47.846,-93.081,48.712	12	0
-r1797400	Kocasinan	9	Kayseri, Türkiye	34.96,38.721,35.748,39.066	11	0
+r1797400	Kocasinan	9	Kayseri, Türkiye	34.96,38.721,35.748,39.066	11	11
 r17978097	Kondriuche	10	Луганська область, Україна	39.617,48.025,39.634,48.036	9	4
-r1799063	Kostolná-Záriečie	10	Trenčiansky kraj, Slovensko	17.95,48.867,17.989,48.891	11	0
+r1799063	Kostolná-Záriečie	10	Trenčiansky kraj, Slovensko	17.95,48.867,17.989,48.891	11	5
 r18009846	Komisarivka	10	Луганська область, Україна	39.496,48.462,39.509,48.475	8	4
 r1802082	Kosciusko County	4	Indiana, United States	-86.078,41.039,-85.652,41.437	13	9
 r18052123	Kobtsi	10	Київська область, Україна	30.285,50.211,30.307,50.224	8	4
@@ -1687,14 +1687,14 @@ r18089447	Kórnica	10	Woj Opolskie, Polska	17.872,50.373,17.945,50.421	9	5
 r18099118	Koseniv	10	Житомирська область, Україна	27.223,50.534,27.249,50.56	8	5
 r18101585	Kongo Soweto sublocation	6	Nairobi, Kenya	36.894,-1.199,36.917,-1.182	0	0
 r18108077	Komorno	10	Woj Opolskie, Polska	18.051,50.343,18.096,50.376	9	0
-r1812966	Koçarlı	9	Aydın, Türkiye	27.509,37.49,27.862,37.811	12	0
-r1813052	Köşk	9	Aydın, Türkiye	27.985,37.803,28.141,38.039	11	0
+r1812966	Koçarlı	9	Aydın, Türkiye	27.509,37.49,27.862,37.811	12	8
+r1813052	Köşk	9	Aydın, Türkiye	27.985,37.803,28.141,38.039	11	8
 r18169047	Kostromino	10	Калининградская область, Россия	21.23,54.434,21.255,54.455	8	4
 r18173076	Kochkino	10	Калининградская область, Россия	21.465,54.346,21.485,54.357	0	3
 r18182724	Kota Kulon	10	Jawa Barat, Indonesia	107.902,-7.239,107.917,-7.22	0	0
 r18182725	Kota Wetan	10	Jawa Barat, Indonesia	107.909,-7.234,107.925,-7.197	6	0
 r1819983	Kolding Municipality	4	Region Syddanmark, Danmark	9.215,55.309,9.693,55.63	12	0
-r1821042	Köprübaşı	9	Manisa, Türkiye	28.176,38.649,28.601,38.881	11	0
+r1821042	Köprübaşı	9	Manisa, Türkiye	28.176,38.649,28.601,38.881	11	8
 r18229866	Kostarevo	10	Волгоградская область, Россия	44.936,50.055,44.986,50.073	8	6
 r1825492	Kolka	10	Talsu novads, Latvija	22.577,57.727,22.599,57.755	12	5
 r18256311	Kozlov	10	Волгоградская область, Россия	42.662,49.708,42.689,49.724	7	4
@@ -1703,18 +1703,18 @@ r18281284	Komyshuvakha	9	Запорізька область, Україна	35.
 r18285888	Komsomolskoye	10	Северная Осетия — Алания, Россия	44.278,43.364,44.302,43.382	8	0
 r18290832	Koshkent	10	Дагестан, Россия	48.031,41.737,48.056,41.744	8	5
 r18290997	Kokadoy	10	Чечня, Россия	45.561,42.747,45.603,42.759	8	0
-r1829599	Kovancılar	9	Elâzığ, Türkiye	39.472,38.638,40.264,38.884	12	0
+r1829599	Kovancılar	9	Elâzığ, Türkiye	39.472,38.638,40.264,38.884	12	9
 r18296281	Konarzewo Bolesty	6	Woj Mazowieckie, Polska	20.862,52.861,20.885,52.871	0	0
 r18297289	Kolpin	10	Brandenburg, Deutschland	13.943,52.266,14.005,52.307	8	0
-r1831011	Korkut	9	Muş, Türkiye	41.694,38.635,42.132,38.905	8	0
+r1831011	Korkut	9	Muş, Türkiye	41.694,38.635,42.132,38.905	8	8
 r18322136	Kocin	10	Woj Lubuskie, Polska	15.41,51.634,15.462,51.669	8	0
 r18324205	Kosharyntsi	10	Вінницька область, Україна	27.776,48.909,27.81,48.926	8	5
-r1832469	Köprüköy	9	Erzurum, Türkiye	41.655,39.683,42.076,40.162	11	0
+r1832469	Köprüköy	9	Erzurum, Türkiye	41.655,39.683,42.076,40.162	11	8
 r18328892	Kobeliaky	9	Полтавська область, Україна	34.145,49.127,34.244,49.167	13	8
 r18339426	Kore Subdistrict	5	پارێزگای ھەولێر, العراق	44.14,36.335,44.357,36.509	0	0
 r1834226	Kofçaz	9	Kırklareli, Türkiye	26.965,41.858,27.329,42.105	11	0
 r18356008	Koznitsa	10	Бургас, България	27.641,42.861,27.707,42.89	9	2
-r1835702	Köse	9	Gümüşhane, Türkiye	39.461,40.097,39.861,40.308	11	0
+r1835702	Köse	9	Gümüşhane, Türkiye	39.461,40.097,39.861,40.308	11	7
 r18365241	Kotawo	10	Sulawesi Tenggara, Indonesia	122.931,-4.696,123.024,-4.519	0	0
 r18367401	Kolašin	9	Opština Kolašin, Crna Gora / Црна Гора	19.51,42.813,19.533,42.829	14	6
 r18371067	Koepisino	10	Sulawesi Tenggara, Indonesia	123.05,-4.847,123.115,-4.795	0	0
@@ -1765,10 +1765,10 @@ r185388	Kohfidisch	10	Burgenland, Österreich	16.318,47.135,16.413,47.19	11	5
 r18543031	Kotamäki	6	Keski-Suomi, Suomi / Finland	25.514,62.005,25.561,62.032	0	0
 r1855920	Kokkola	8	Keski-Pohjanmaa, Suomi / Finland	22.288,63.499,24.493,64.179	15	0
 r1855924	Korsholm	9	Österbotten, Suomi / Finland	20.306,62.894,22.059,63.631	13	8
-r1857551	Kolárovice	10	Žilinský kraj, Slovensko	18.483,49.255,18.562,49.346	10	0
-r1857552	Kotešová	10	Žilinský kraj, Slovensko	18.568,49.223,18.642,49.285	10	0
-r1859081	Konská	10	Žilinský kraj, Slovensko	18.656,49.095,18.697,49.126	10	0
-r1861129	Kotrčiná Lúčka	10	Žilinský kraj, Slovensko	18.827,49.232,18.857,49.263	9	0
+r1857551	Kolárovice	10	Žilinský kraj, Slovensko	18.483,49.255,18.562,49.346	10	6
+r1857552	Kotešová	10	Žilinský kraj, Slovensko	18.568,49.223,18.642,49.285	10	6
+r1859081	Konská	10	Žilinský kraj, Slovensko	18.656,49.095,18.697,49.126	10	6
+r1861129	Kotrčiná Lúčka	10	Žilinský kraj, Slovensko	18.827,49.232,18.857,49.263	9	5
 r18613732	Kokoszkowy	10	Woj Pomorskie, Polska	18.506,53.982,18.567,54.027	10	6
 r18639233	Konstantinova	10	Krāslavas novads, Latvija	27.429,56.055,27.444,56.064	7	0
 r18649516	Koalou/Kourou	10	Est, Burkina Faso	0.93,11.024,0.938,11.036	11	0
@@ -2025,7 +2025,7 @@ r20256855	Kosowo	10	Woj Pomorskie, Polska	18.217,54.356,18.28,54.391	9	5
 r2027974	Kohima	4	Nagaland, India	93.895,25.518,94.283,25.915	11	0
 r20280858	Koskö	10	Österbotten, Suomi / Finland	21.666,63.172,21.769,63.234	7	0
 r20280859	Köklot	10	Österbotten, Suomi / Finland	21.523,63.222,21.864,63.48	0	0
-r20281769	Kokdala City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.951,43.908,81.034,43.976	12	0
+r20281769	Kokdala City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.951,43.908,81.034,43.976	12	9
 r20283149	Kotometsä	10	Satakunta, Suomi / Finland	21.805,61.562,21.822,61.574	0	0
 r2029068	Kolasib	4	Mizoram, India	92.528,23.858,92.9,24.523	10	0
 r20294145	Konde	6	Kinshasa, République démocratique du Congo	15.278,-4.402,15.287,-4.392	0	0
@@ -2103,7 +2103,7 @@ r21390286	Kota Kisaran Barat	5	Sumatera Utara, Indonesia	99.568,2.952,99.631,3.0
 r21400732	Koutiala Region	3	Mali	-6.275,11.799,-4.365,12.911	10	0
 r21444463	Kopidil	10	Nusa Tenggara Timur, Indonesia	124.543,-8.202,124.569,-8.148	0	0
 r21447187	Kolorae	10	Nusa Tenggara Timur, Indonesia	121.27,-10.829,121.561,-10.604	5	0
-r2145243	Korňa	10	Žilinský kraj, Slovensko	18.496,49.395,18.596,49.449	11	0
+r2145243	Korňa	10	Žilinský kraj, Slovensko	18.496,49.395,18.596,49.449	11	6
 r2148477	Kopernik	6	Woj Śląskie, Polska	18.644,50.312,18.671,50.332	9	0
 r21499581	Kostrynska Roztoka	10	Закарпатська область, Україна	22.614,48.938,22.634,48.949	8	5
 r21505356	Kocê Town	6	甘肃省, 中国	101.914,34.536,102.348,34.879	7	7
@@ -2113,9 +2113,9 @@ r21650414	Kokhi	10	აჭარის ავტონომიური რე�
 r21650418	Kobuleti	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.856,41.775,41.902,41.817	9	6
 r2166482	Kończyce	6	Woj Śląskie, Polska	18.776,50.262,18.801,50.281	9	0
 r21672952	Kontea	6	Famagusta, Κύπρος - Kıbrıs	33.712,35.068,33.717,35.074	0	0
-r2168196	Komjatná	10	Žilinský kraj, Slovensko	19.209,49.12,19.275,49.165	10	0
+r2168196	Komjatná	10	Žilinský kraj, Slovensko	19.209,49.12,19.275,49.165	10	6
 r2168247	Kolbermoor	9	Bayern, Deutschland	12.002,47.816,12.084,47.871	15	8
-r2169273	Konská	10	Žilinský kraj, Slovensko	19.698,49.11,19.756,49.174	9	0
+r2169273	Konská	10	Žilinský kraj, Slovensko	19.698,49.11,19.756,49.174	9	4
 r2170118	Kongxi	6	四川省, 中国	105.245,32.528,105.361,32.66	6	0
 r2171124	Kopiichana	10	Черкаська область, Україна	31.952,49.05,31.965,49.068	7	3
 r21776003	Korystova	10	Хмельницька область, Україна	26.238,49.532,26.266,49.546	8	6
@@ -2124,42 +2124,42 @@ r2178855	Koysug	10	Ростовская область, Россия	39.657,47.1
 r2179174	Kospoda	10	Thüringen, Deutschland	11.716,50.696,11.758,50.728	10	0
 r2181876	Koningslust	10	Limburg, Nederland	5.969,51.344,6.02,51.373	9	6
 r2182260	Koudekerk aan den Rijn	10	Zuid-Holland, Nederland	4.56,52.128,4.629,52.159	11	7
-r2183282	Košťany nad Turcom	10	Žilinský kraj, Slovensko	18.882,49.005,18.93,49.043	10	0
+r2183282	Košťany nad Turcom	10	Žilinský kraj, Slovensko	18.882,49.005,18.93,49.043	10	6
 r2186085	Konimex District	4	Navoiy Viloyati, Oʻzbekiston	63.474,40.184,65.805,41.354	10	0
-r2186303	Kolačno	10	Trenčiansky kraj, Slovensko	18.376,48.553,18.451,48.611	9	0
+r2186303	Kolačno	10	Trenčiansky kraj, Slovensko	18.376,48.553,18.451,48.611	9	5
 r21864267	Könegümmez	10	Ahal welaýaty, Türkmenistan	56.95,38.373,56.969,38.394	0	6
-r2187762	Kocurany	10	Trenčiansky kraj, Slovensko	18.529,48.745,18.554,48.786	9	0
-r2187763	Kostolná Ves	10	Trenčiansky kraj, Slovensko	18.48,48.791,18.518,48.82	9	0
-r2187764	Koš	10	Trenčiansky kraj, Slovensko	18.554,48.71,18.619,48.763	10	0
-r2187997	Kostolné	10	Trenčiansky kraj, Slovensko	17.645,48.714,17.716,48.751	10	0
-r2187998	Košariská	10	Trenčiansky kraj, Slovensko	17.567,48.642,17.653,48.684	11	0
+r2187762	Kocurany	10	Trenčiansky kraj, Slovensko	18.529,48.745,18.554,48.786	9	5
+r2187763	Kostolná Ves	10	Trenčiansky kraj, Slovensko	18.48,48.791,18.518,48.82	9	5
+r2187764	Koš	10	Trenčiansky kraj, Slovensko	18.554,48.71,18.619,48.763	10	6
+r2187997	Kostolné	10	Trenčiansky kraj, Slovensko	17.645,48.714,17.716,48.751	10	5
+r2187998	Košariská	10	Trenčiansky kraj, Slovensko	17.567,48.642,17.653,48.684	11	5
 r21912	Kornelimünster/Walheim	6	Nordrhein-Westfalen, Deutschland	6.121,50.662,6.218,50.74	10	0
 r21915581	Kolontayevo	10	Московская область, Россия	38.25,55.781,38.273,55.8	8	5
 r21918613	Koutouba	9	甘肃省, 中国	104.807,32.841,105.121,33.024	7	7
-r2193421	Kopčany	10	Trnavský kraj, Slovensko	17.05,48.743,17.153,48.817	11	0
-r2193426	Koválovec	10	Trnavský kraj, Slovensko	17.283,48.78,17.366,48.813	9	0
+r2193421	Kopčany	10	Trnavský kraj, Slovensko	17.05,48.743,17.153,48.817	11	6
+r2193426	Koválovec	10	Trnavský kraj, Slovensko	17.283,48.78,17.366,48.813	9	4
 r2194955	Kostroma	4	Костромская область, Россия	40.744,57.707,41.058,57.886	0	0
 r2198464	Koryo	9	奈良県, 日本	135.72,34.527,135.77,34.578	12	9
 r2199066	Koh Kong	3	ព្រះរាជាណាចក្រ​កម្ពុជា	102.776,10.801,104.065,12.116	13	10
-r2203816	Koválov	10	Trnavský kraj, Slovensko	17.254,48.683,17.305,48.735	9	0
-r2204003	Košolná	10	Trnavský kraj, Slovensko	17.432,48.412,17.489,48.45	9	0
-r2204219	Kočín-Lančár	10	Trnavský kraj, Slovensko	17.603,48.577,17.68,48.638	9	0
-r2205351	Koplotovce	10	Trnavský kraj, Slovensko	17.798,48.469,17.839,48.501	9	0
-r2205575	Košúty	10	Trnavský kraj, Slovensko	17.616,48.15,17.698,48.2	10	0
-r2206754	Kostolné Kračany	10	Trnavský kraj, Slovensko	17.547,47.94,17.6,47.999	10	0
+r2203816	Koválov	10	Trnavský kraj, Slovensko	17.254,48.683,17.305,48.735	9	5
+r2204003	Košolná	10	Trnavský kraj, Slovensko	17.432,48.412,17.489,48.45	9	5
+r2204219	Kočín-Lančár	10	Trnavský kraj, Slovensko	17.603,48.577,17.68,48.638	9	5
+r2205351	Koplotovce	10	Trnavský kraj, Slovensko	17.798,48.469,17.839,48.501	9	5
+r2205575	Košúty	10	Trnavský kraj, Slovensko	17.616,48.15,17.698,48.2	10	6
+r2206754	Kostolné Kračany	10	Trnavský kraj, Slovensko	17.547,47.94,17.6,47.999	10	6
 r2206958	Kostolište	10	Bratislavský kraj, Slovensko	16.954,48.414,17.012,48.475	10	0
 r2207346	Kostolná pri Dunaji	10	Bratislavský kraj, Slovensko	17.422,48.152,17.483,48.192	10	0
-r2209696	Kovarce	10	Nitriansky kraj, Slovensko	18.129,48.454,18.25,48.513	10	0
-r2209699	Koniarovce	10	Nitriansky kraj, Slovensko	18.051,48.421,18.114,48.438	9	0
-r2209908	Kostoľany pod Tribečom	10	Nitriansky kraj, Slovensko	18.19,48.401,18.274,48.465	10	0
-r2210178	Kolíňany	10	Nitriansky kraj, Slovensko	18.182,48.337,18.26,48.371	10	0
+r2209696	Kovarce	10	Nitriansky kraj, Slovensko	18.129,48.454,18.25,48.513	10	6
+r2209699	Koniarovce	10	Nitriansky kraj, Slovensko	18.051,48.421,18.114,48.438	9	5
+r2209908	Kostoľany pod Tribečom	10	Nitriansky kraj, Slovensko	18.19,48.401,18.274,48.465	10	5
+r2210178	Kolíňany	10	Nitriansky kraj, Slovensko	18.182,48.337,18.26,48.371	10	6
 r2213863	Kovsha	10	Тульская область, Россия	36.972,54.488,36.979,54.492	0	0
-r2217945	Kozárovce	10	Nitriansky kraj, Slovensko	18.461,48.279,18.542,48.336	10	0
-r2218520	Komoča	10	Nitriansky kraj, Slovensko	18.011,47.942,18.073,47.985	10	0
-r2218522	Komjatice	10	Nitriansky kraj, Slovensko	18.094,48.121,18.216,48.175	11	0
-r2218525	Kolta	10	Nitriansky kraj, Slovensko	18.37,47.989,18.468,48.054	10	0
-r2218890	Kolárovo	9	Nitriansky kraj, Slovensko	17.871,47.857,18.08,47.986	13	0
-r2218900	Komárno	9	Nitriansky kraj, Slovensko	17.996,47.74,18.215,47.849	15	0
+r2217945	Kozárovce	10	Nitriansky kraj, Slovensko	18.461,48.279,18.542,48.336	10	6
+r2218520	Komoča	10	Nitriansky kraj, Slovensko	18.011,47.942,18.073,47.985	10	5
+r2218522	Komjatice	10	Nitriansky kraj, Slovensko	18.094,48.121,18.216,48.175	11	7
+r2218525	Kolta	10	Nitriansky kraj, Slovensko	18.37,47.989,18.468,48.054	10	6
+r2218890	Kolárovo	9	Nitriansky kraj, Slovensko	17.871,47.857,18.08,47.986	13	8
+r2218900	Komárno	9	Nitriansky kraj, Slovensko	17.996,47.74,18.215,47.849	15	9
 r22252	Komárom-Esztergom	3	Magyarország	17.871,47.333,18.942,47.823	13	0
 r223133	Konya	3	Türkiye	31.238,36.733,34.462,39.307	14	0
 r223473	Kocaeli	8	Türkiye	29.334,40.524,30.368,41.218	15	12
@@ -2167,46 +2167,46 @@ r2235946	Konitsa	4	Ηπείρου, Ελλάς	20.55,39.955,21.085,40.377	10	7
 r2239750	Kortrijk	5	Vlaanderen, België / Belgique / Belgien	3.081,50.71,3.523,50.911	11	0
 r2244768	Koltushi	9	Ленинградская область, Россия	30.612,59.924,30.669,59.939	0	8
 r2249486	Kozani	4	Δυτικής Μακεδονίας, Ελλάς	21.594,40.091,22.155,40.489	11	9
-r2257766	Kozelník	10	Banskobystrický kraj, Slovensko	18.98,48.492,19.015,48.544	9	0
-r2261474	Kosorín	10	Banskobystrický kraj, Slovensko	18.781,48.64,18.825,48.709	9	0
-r2261481	Kopernica	10	Banskobystrický kraj, Slovensko	18.84,48.649,18.894,48.713	10	0
+r2257766	Kozelník	10	Banskobystrický kraj, Slovensko	18.98,48.492,19.015,48.544	9	4
+r2261474	Kosorín	10	Banskobystrický kraj, Slovensko	18.781,48.64,18.825,48.709	9	5
+r2261481	Kopernica	10	Banskobystrický kraj, Slovensko	18.84,48.649,18.894,48.713	10	5
 r226209	Koprivnica-Križevci County	3	Hrvatska	16.341,45.881,17.306,46.355	13	10
-r2265052	Kováčová	10	Banskobystrický kraj, Slovensko	19.057,48.589,19.112,48.624	10	0
-r2265332	Kordíky	10	Banskobystrický kraj, Slovensko	19.004,48.754,19.058,48.795	9	0
-r2265510	Korytárky	10	Banskobystrický kraj, Slovensko	19.444,48.531,19.509,48.564	10	0
-r2266216	Kozí Vrbovok	10	Banskobystrický kraj, Slovensko	19.092,48.279,19.136,48.31	9	0
-r2272542	Koláre	10	Banskobystrický kraj, Slovensko	19.223,48.054,19.262,48.083	9	0
-r2272560	Kováčovce	10	Banskobystrický kraj, Slovensko	19.434,48.083,19.495,48.13	10	0
-r2272578	Kosihovce	10	Banskobystrický kraj, Slovensko	19.184,48.15,19.232,48.248	9	0
-r2272586	Kosihy nad Ipľom	10	Banskobystrický kraj, Slovensko	19.158,48.061,19.189,48.103	9	0
-r2273335	Kotmanová	10	Banskobystrický kraj, Slovensko	19.562,48.46,19.612,48.537	9	0
-r2273692	Kokava nad Rimavicou	10	Banskobystrický kraj, Slovensko	19.672,48.525,19.883,48.64	11	0
-r2274743	Kociha	10	Banskobystrický kraj, Slovensko	19.882,48.464,19.954,48.498	9	0
-r2274753	Konrádovce	10	Banskobystrický kraj, Slovensko	19.88,48.286,19.93,48.317	9	0
-r2275752	Korytné	10	Prešovský kraj, Slovensko	20.83,49.003,20.884,49.025	9	0
-r2276218	Kolačkov	10	Prešovský kraj, Slovensko	20.605,49.205,20.662,49.28	11	0
-r2277758	Komárov	10	Prešovský kraj, Slovensko	21.327,49.26,21.369,49.298	10	0
-r2277759	Kožany	10	Prešovský kraj, Slovensko	21.479,49.202,21.521,49.225	9	0
-r2277761	Kobyly	10	Prešovský kraj, Slovensko	21.27,49.2,21.337,49.24	9	0
-r2277766	Kochanovce	10	Prešovský kraj, Slovensko	21.347,49.174,21.403,49.203	9	0
-r2277770	Koprivnica	10	Prešovský kraj, Slovensko	21.364,49.14,21.448,49.184	9	0
+r2265052	Kováčová	10	Banskobystrický kraj, Slovensko	19.057,48.589,19.112,48.624	10	6
+r2265332	Kordíky	10	Banskobystrický kraj, Slovensko	19.004,48.754,19.058,48.795	9	4
+r2265510	Korytárky	10	Banskobystrický kraj, Slovensko	19.444,48.531,19.509,48.564	10	6
+r2266216	Kozí Vrbovok	10	Banskobystrický kraj, Slovensko	19.092,48.279,19.136,48.31	9	4
+r2272542	Koláre	10	Banskobystrický kraj, Slovensko	19.223,48.054,19.262,48.083	9	4
+r2272560	Kováčovce	10	Banskobystrický kraj, Slovensko	19.434,48.083,19.495,48.13	10	5
+r2272578	Kosihovce	10	Banskobystrický kraj, Slovensko	19.184,48.15,19.232,48.248	9	5
+r2272586	Kosihy nad Ipľom	10	Banskobystrický kraj, Slovensko	19.158,48.061,19.189,48.103	9	5
+r2273335	Kotmanová	10	Banskobystrický kraj, Slovensko	19.562,48.46,19.612,48.537	9	5
+r2273692	Kokava nad Rimavicou	10	Banskobystrický kraj, Slovensko	19.672,48.525,19.883,48.64	11	6
+r2274743	Kociha	10	Banskobystrický kraj, Slovensko	19.882,48.464,19.954,48.498	9	4
+r2274753	Konrádovce	10	Banskobystrický kraj, Slovensko	19.88,48.286,19.93,48.317	9	4
+r2275752	Korytné	10	Prešovský kraj, Slovensko	20.83,49.003,20.884,49.025	9	4
+r2276218	Kolačkov	10	Prešovský kraj, Slovensko	20.605,49.205,20.662,49.28	11	6
+r2277758	Komárov	10	Prešovský kraj, Slovensko	21.327,49.26,21.369,49.298	10	5
+r2277759	Kožany	10	Prešovský kraj, Slovensko	21.479,49.202,21.521,49.225	9	4
+r2277761	Kobyly	10	Prešovský kraj, Slovensko	21.27,49.2,21.337,49.24	9	5
+r2277766	Kochanovce	10	Prešovský kraj, Slovensko	21.347,49.174,21.403,49.203	9	4
+r2277770	Koprivnica	10	Prešovský kraj, Slovensko	21.364,49.14,21.448,49.184	9	5
 r2280931	Kolea	6	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.741,36.595,2.833,36.66	12	9
 r2296668	Korosten	9	Житомирська область, Україна	28.555,50.913,28.699,51.009	15	9
 r2319531	Kolašin Municipality	3	Crna Gora / Црна Гора	19.196,42.644,19.69,42.939	11	0
 r2319532	Kotor Municipality	3	Crna Gora / Црна Гора	18.544,42.267,18.822,42.635	12	8
-r2320224	Kojatice	10	Prešovský kraj, Slovensko	21.106,48.965,21.157,49.008	9	0
-r2320225	Kokošovce	10	Prešovský kraj, Slovensko	21.312,48.94,21.388,48.974	10	0
+r2320224	Kojatice	10	Prešovský kraj, Slovensko	21.106,48.965,21.157,49.008	9	6
+r2320225	Kokošovce	10	Prešovský kraj, Slovensko	21.312,48.94,21.388,48.974	10	5
 r2321174	Korunková	10	Prešovský kraj, Slovensko	21.718,49.182,21.789,49.216	9	0
-r2321180	Kolbovce	10	Prešovský kraj, Slovensko	21.71,49.152,21.765,49.191	9	0
-r2321207	Kožuchovce	10	Prešovský kraj, Slovensko	21.682,49.31,21.726,49.34	9	0
-r2321601	Kobylnice	10	Prešovský kraj, Slovensko	21.53,49.074,21.57,49.122	10	0
-r2321614	Korejovce	10	Prešovský kraj, Slovensko	21.621,49.37,21.66,49.393	9	0
-r2322396	Komárany	10	Prešovský kraj, Slovensko	21.616,48.911,21.658,48.937	9	0
-r2322602	Koškovce	10	Prešovský kraj, Slovensko	21.904,49.037,21.991,49.075	10	0
-r2322603	Kochanovce	10	Prešovský kraj, Slovensko	21.932,48.942,21.975,48.968	9	0
-r2322621	Košarovce	10	Prešovský kraj, Slovensko	21.75,49.021,21.789,49.064	9	0
-r2324022	Kolbasov	10	Prešovský kraj, Slovensko	22.342,48.984,22.412,49.035	11	0
-r2324023	Kolonica	10	Prešovský kraj, Slovensko	22.214,48.917,22.294,48.979	10	0
+r2321180	Kolbovce	10	Prešovský kraj, Slovensko	21.71,49.152,21.765,49.191	9	4
+r2321207	Kožuchovce	10	Prešovský kraj, Slovensko	21.682,49.31,21.726,49.34	9	3
+r2321601	Kobylnice	10	Prešovský kraj, Slovensko	21.53,49.074,21.57,49.122	10	3
+r2321614	Korejovce	10	Prešovský kraj, Slovensko	21.621,49.37,21.66,49.393	9	3
+r2322396	Komárany	10	Prešovský kraj, Slovensko	21.616,48.911,21.658,48.937	9	5
+r2322602	Koškovce	10	Prešovský kraj, Slovensko	21.904,49.037,21.991,49.075	10	5
+r2322603	Kochanovce	10	Prešovský kraj, Slovensko	21.932,48.942,21.975,48.968	9	5
+r2322621	Košarovce	10	Prešovský kraj, Slovensko	21.75,49.021,21.789,49.064	9	5
+r2324022	Kolbasov	10	Prešovský kraj, Slovensko	22.342,48.984,22.412,49.035	11	3
+r2324023	Kolonica	10	Prešovský kraj, Slovensko	22.214,48.917,22.294,48.979	10	5
 r2326184	Kotkatjärvi	10	Карелия, Россия	33.167,61.245,33.231,61.29	9	0
 r2338685	Kowale	6	Woj Dolnoslaskie, Polska	17.078,51.114,17.131,51.145	9	6
 r2345169	Komotini	4	Ανατολικής Μακεδονίας και Θράκης, Ελλάς	25.123,40.922,25.613,41.319	10	0
@@ -2216,29 +2216,29 @@ r2355589	Kocherbach	10	Hessen, Deutschland	8.804,49.589,8.845,49.607	8	0
 r2355938	Kokoshkino	9	Москва, Россия	37.15,55.589,37.193,55.613	11	8
 r2362421	Korsnäs	9	Österbotten, Suomi / Finland	20.3,62.656,21.413,62.94	12	6
 r2374169	Komlói járás	4	Baranya megye, Magyarország	18.086,46.135,18.422,46.371	10	0
-r2375169	Kökar	9	Åland, Suomi / Finland	20.814,59.77,21.264,60.043	13	0
+r2375169	Kökar	9	Åland, Suomi / Finland	20.814,59.77,21.264,60.043	13	4
 r2375257	Koolkerke	10	Vlaanderen, België / Belgique / Belgien	3.231,51.227,3.266,51.251	10	0
 r2376107	Komáromi járás	4	Komárom-Esztergom megye, Magyarország	17.888,47.576,18.295,47.757	10	0
 r2376748	Körmendi járás	4	Vas megye, Magyarország	16.292,46.714,16.745,47.128	10	0
 r2376755	Kőszegi járás	4	Vas megye, Magyarország	16.434,47.283,16.826,47.447	10	0
-r2381097	Koceľovce	10	Košický kraj, Slovensko	20.316,48.698,20.368,48.737	9	0
-r2381129	Kobeliarovo	10	Košický kraj, Slovensko	20.339,48.727,20.393,48.775	10	0
-r2381131	Kováčová	10	Košický kraj, Slovensko	20.678,48.607,20.728,48.681	9	0
+r2381097	Koceľovce	10	Košický kraj, Slovensko	20.316,48.698,20.368,48.737	9	4
+r2381129	Kobeliarovo	10	Košický kraj, Slovensko	20.339,48.727,20.393,48.775	10	5
+r2381131	Kováčová	10	Košický kraj, Slovensko	20.678,48.607,20.728,48.681	9	3
 r2381442	Kolonia Biskupska	10	Woj Opolskie, Polska	18.471,50.91,18.492,50.924	8	0
-r2381994	Kolinovce	10	Košický kraj, Slovensko	20.831,48.912,20.869,48.939	9	0
-r2382089	Kojšov	10	Košický kraj, Slovensko	20.951,48.77,21.049,48.841	11	0
+r2381994	Kolinovce	10	Košický kraj, Slovensko	20.831,48.912,20.869,48.939	9	5
+r2382089	Kojšov	10	Košický kraj, Slovensko	20.951,48.77,21.049,48.841	11	5
 r2382883	Kozery	10	Woj Mazowieckie, Polska	20.567,52.09,20.609,52.117	8	0
-r2384685	Košická Belá	10	Košický kraj, Slovensko	21.053,48.771,21.15,48.855	10	0
-r2384686	Košické Oľšany	10	Košický kraj, Slovensko	21.321,48.717,21.388,48.743	10	0
-r2384711	Kokšov-Bakša	10	Košický kraj, Slovensko	21.308,48.632,21.338,48.653	10	0
-r2384761	Komárovce	10	Košický kraj, Slovensko	21.088,48.553,21.131,48.59	9	0
-r2384776	Kostoľany nad Hornádom	10	Košický kraj, Slovensko	21.203,48.771,21.254,48.804	10	0
-r2384783	Košická Polianka	10	Košický kraj, Slovensko	21.329,48.681,21.384,48.706	9	0
-r2384789	Košický Klečenov	10	Košický kraj, Slovensko	21.493,48.712,21.552,48.767	9	0
-r2386284	Kožuchov	10	Košický kraj, Slovensko	21.684,48.552,21.745,48.574	9	0
-r2386787	Koňuš	10	Košický kraj, Slovensko	22.24,48.754,22.365,48.795	9	0
-r2386792	Kolibabovce	10	Košický kraj, Slovensko	22.231,48.706,22.267,48.727	9	0
-r2386801	Koromľa	10	Košický kraj, Slovensko	22.24,48.695,22.35,48.751	10	0
+r2384685	Košická Belá	10	Košický kraj, Slovensko	21.053,48.771,21.15,48.855	10	5
+r2384686	Košické Oľšany	10	Košický kraj, Slovensko	21.321,48.717,21.388,48.743	10	6
+r2384711	Kokšov-Bakša	10	Košický kraj, Slovensko	21.308,48.632,21.338,48.653	10	6
+r2384761	Komárovce	10	Košický kraj, Slovensko	21.088,48.553,21.131,48.59	9	5
+r2384776	Kostoľany nad Hornádom	10	Košický kraj, Slovensko	21.203,48.771,21.254,48.804	10	6
+r2384783	Košická Polianka	10	Košický kraj, Slovensko	21.329,48.681,21.384,48.706	9	5
+r2384789	Košický Klečenov	10	Košický kraj, Slovensko	21.493,48.712,21.552,48.767	9	4
+r2386284	Kožuchov	10	Košický kraj, Slovensko	21.684,48.552,21.745,48.574	9	4
+r2386787	Koňuš	10	Košický kraj, Slovensko	22.24,48.754,22.365,48.795	9	5
+r2386792	Kolibabovce	10	Košický kraj, Slovensko	22.231,48.706,22.267,48.727	9	4
+r2386801	Koromľa	10	Košický kraj, Slovensko	22.24,48.695,22.35,48.751	10	5
 r2388031	Kozerki	10	Woj Mazowieckie, Polska	20.568,52.074,20.605,52.097	10	0
 r2388032	Kozery Nowe	10	Woj Mazowieckie, Polska	20.555,52.097,20.586,52.118	8	0
 r2395744	Kochłowice	6	Woj Śląskie, Polska	18.873,50.228,18.956,50.276	11	0
@@ -2277,8 +2277,8 @@ r253446	Koudum	10	Fryslân, Nederland	5.422,52.894,5.495,52.946	11	6
 r2548430	Kobyakovo	11	Московская область, Россия	36.995,55.589,37.014,55.599	8	0
 r2548534	Kolchugino	9	Владимирская область, Россия	39.323,56.273,39.417,56.331	13	9
 r2569178	Kohylne	10	Волинська область, Україна	24.41,50.844,24.436,50.864	8	5
-r2573629	Komarovsky	9	Оренбургская область, Россия	59.851,51.023,59.876,51.035	11	0
-r2580603	Kopavogur	9	Höfuðborgarsvæðið, Ísland	-21.948,63.969,-21.504,64.118	15	0
+r2573629	Komarovsky	9	Оренбургская область, Россия	59.851,51.023,59.876,51.035	11	7
+r2580603	Kopavogur	9	Höfuðborgarsvæðið, Ísland	-21.948,63.969,-21.504,64.118	15	9
 r2587474	Köllnholz	6	Bayern, Deutschland	10.845,50.276,10.863,50.287	7	0
 r2605284	Kodiak Island Borough	4	Alaska, United States	-156.809,55.757,-151.789,58.971	13	0
 r2610633	Koya Chiefdom	5	North Western Province, Sierra Leone	-13.138,8.26,-12.602,8.6	0	0
@@ -2351,7 +2351,7 @@ r2732171	Kosorowice	10	Woj Opolskie, Polska	17.977,50.555,18.066,50.613	9	5
 r2741418	Kochanowice	10	Woj Śląskie, Polska	18.629,50.675,18.834,50.772	9	7
 r2741419	Koszęcin	10	Woj Śląskie, Polska	18.715,50.542,18.952,50.693	10	8
 r2742869	Kormoran	6	Woj Warmińsko-Mazurskie, Polska	20.488,53.763,20.509,53.775	0	0
-r2747283	Korla City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.195,41.239,86.514,42.269	14	0
+r2747283	Korla City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.195,41.239,86.514,42.269	14	11
 r2748957	Kozłów	10	Woj Małopolskie, Polska	19.892,50.428,20.114,50.521	9	7
 r2751584	Kozelshchyna	9	Полтавська область, Україна	33.818,49.198,33.875,49.231	11	7
 r2754880	Kottmar	6	Sachsen, Deutschland	14.594,50.964,14.717,51.074	11	0
@@ -2366,7 +2366,7 @@ r2796175	Kohlberg	10	Baden-Württemberg, Deutschland	9.311,48.55,9.352,48.572	11
 r2800201	Kowloon City District	3	Hong Kong SAR, 中国	114.173,22.294,114.219,22.349	14	0
 r2808133	Königseggwald	10	Baden-Württemberg, Deutschland	9.392,47.91,9.453,47.942	11	5
 r2810700	Koło	6	Woj Wielkopolskie, Polska	18.484,52.153,18.759,52.298	10	7
-r281080	Kozakli	9	Nevşehir, Türkiye	34.581,39.036,35.016,39.384	12	0
+r281080	Kozakli	9	Nevşehir, Türkiye	34.581,39.036,35.016,39.384	12	7
 r2812015	Komprachcice	10	Woj Opolskie, Polska	17.736,50.582,17.877,50.67	10	7
 r2813387	Korfantów	9	Woj Opolskie, Polska	17.456,50.394,17.763,50.576	10	7
 r2813894	Koziarnia	10	Woj Podkarpackie, Polska	22.3,50.368,22.339,50.412	8	5
@@ -2393,7 +2393,7 @@ r2831151	Konopiska	10	Woj Śląskie, Polska	18.913,50.663,19.074,50.772	10	8
 r2831162	Koniecpol	9	Woj Śląskie, Polska	19.587,50.713,19.832,50.866	10	7
 r2832462	Koziegłowy	9	Woj Śląskie, Polska	19.073,50.508,19.298,50.651	10	8
 r2843647	Königsmark	10	Sachsen-Anhalt, Deutschland	11.793,52.778,11.927,52.841	9	5
-r2845843	Kouandé	8	Atakora, Bénin	1.389,9.951,2.039,10.913	10	0
+r2845843	Kouandé	8	Atakora, Bénin	1.389,9.951,2.039,10.913	10	10
 r2846688	Kolsko	10	Woj Lubuskie, Polska	15.843,51.902,16.012,52.039	10	7
 r2846891	Kouffo Department	3	Bénin	1.559,6.715,2.096,7.53	11	0
 r2847345	Kotowice	10	Woj Dolnoslaskie, Polska	16.89,51.21,16.942,51.238	8	5
@@ -3211,7 +3211,7 @@ r4093432	Kotowice	10	Woj Mazowieckie, Polska	20.663,52.147,20.695,52.165	8	4
 r4093598	Kokoszki	10	Woj Wielkopolskie, Polska	17.404,52.34,17.428,52.355	7	0
 r4094487	Korbeek-Lo	10	Vlaanderen, België / Belgique / Belgien	4.739,50.848,4.775,50.876	10	0
 r4098695	Kolshorn	10	Niedersachsen, Deutschland	9.907,52.401,9.979,52.431	8	0
-r4099138	Königshütte	10	Sachsen-Anhalt, Deutschland	10.722,51.712,10.806,51.758	11	0
+r4099138	Königshütte	10	Sachsen-Anhalt, Deutschland	10.722,51.712,10.806,51.758	11	5
 r4100753	Komorów	10	Woj Mazowieckie, Polska	20.803,52.115,20.854,52.158	13	7
 r4100754	Komorów-Wieś	11	Woj Mazowieckie, Polska	20.816,52.115,20.854,52.152	8	0
 r4100755	Kostowiec	10	Woj Mazowieckie, Polska	20.729,52.056,20.745,52.065	8	0
@@ -3768,7 +3768,7 @@ r6249077	Kostomłoty Drugie	10	Woj Świętokrzyskie, Polska	20.514,50.916,20.613
 r6249078	Kostomłoty Pierwsze	10	Woj Świętokrzyskie, Polska	20.515,50.883,20.63,50.942	9	6
 r6249578	Kolendo	6	South Australia, Australia	135.892,-32.554,136.386,-32.111	0	0
 r6249828	Koongawa	6	South Australia, Australia	135.724,-33.331,136.001,-33.055	0	0
-r62512	Koblenz	8	Rheinland-Pfalz, Deutschland	7.478,50.283,7.696,50.41	17	0
+r62512	Koblenz	8	Rheinland-Pfalz, Deutschland	7.478,50.283,7.696,50.41	17	10
 r6252499	Komorów	10	Woj Dolnoslaskie, Polska	17.655,51.315,17.719,51.352	0	0
 r6256588	Kootaberra	6	South Australia, Australia	137.304,-32.191,137.705,-31.837	0	0
 r6256601	Kopanie	10	Woj Opolskie, Polska	17.603,50.804,17.665,50.826	8	4
@@ -4347,7 +4347,7 @@ r7262344	Korb	10	Baden-Württemberg, Deutschland	9.374,49.333,9.418,49.366	8	0
 r7273475	Koprivstica	11	Централна Србија, Србија	22.59,43.226,22.649,43.251	8	2
 r7281246	Kozja	11	Централна Србија, Србија	22.31,43.297,22.385,43.34	8	2
 r7285549	Kosmovac	10	Централна Србија, Србија	22.172,43.155,22.259,43.208	9	3
-r7286415	Kovpyn Stavok	10	Львівська область, Україна	25.052,50.063,25.086,50.08	8	0
+r7286415	Kovpyn Stavok	10	Львівська область, Україна	25.052,50.063,25.086,50.08	8	4
 r7286644	Kosarshchyna	10	Львівська область, Україна	25.086,50.044,25.106,50.054	8	3
 r7289805	Koniushkiv	10	Львівська область, Україна	25.103,50.131,25.135,50.149	8	5
 r7289869	Koritnjak	6	Централна Србија, Србија	21.998,43.277,22.034,43.292	9	1
@@ -4580,7 +4580,7 @@ r8864040	Korolivka	10	Івано-Франківська область, Укра
 r8922304	Kota Baharu	5	Aceh, Indonesia	97.667,2.349,97.9,2.532	8	0
 r8930391	Kota Jantho	5	Aceh, Indonesia	95.52,5.052,95.84,5.323	10	0
 r8931170	Kota Sigli	5	Aceh, Indonesia	95.932,5.365,95.981,5.41	10	0
-r8931957	Kota Kuala Simpang	9	Aceh, Indonesia	98.054,4.275,98.073,4.297	11	0
+r8931957	Kota Kuala Simpang	9	Aceh, Indonesia	98.054,4.275,98.073,4.297	11	8
 r8932297	Kota Bahagia	5	Aceh, Indonesia	97.414,2.948,97.643,3.114	7	0
 r900329	Kobe	8	兵庫県, 日本	134.91,34.532,135.33,34.891	17	12
 r9008063	Kota Baru	6	Aceh, Indonesia	95.34,5.56,95.346,5.573	6	0
@@ -4630,7 +4630,7 @@ r9448047	Kozlovo	11	Иркутская область, Россия	105.45,54.20
 r9450481	Kopylova	11	Иркутская область, Россия	106.067,53.352,106.089,53.375	7	4
 r9453678	Kouba	10	محافظة الشمال, لبنان	35.655,34.267,35.678,34.274	0	0
 r952191	Konkovo District	6	Москва, Россия	37.499,55.624,37.564,55.657	12	0
-r9526430	Kondagaon	9	Chhattisgarh, India	81.292,19.222,82.066,20.196	11	0
+r9526430	Kondagaon	9	Chhattisgarh, India	81.292,19.222,82.066,20.196	11	7
 r9570556	Kopanino	10	Woj Kujawsko-Pomorskie, Polska	18.719,52.967,18.767,53.001	8	0
 r958100	Kößlarn	10	Bayern, Deutschland	13.08,48.341,13.167,48.399	11	6
 r959176	Kollnburg	10	Bayern, Deutschland	12.805,48.991,12.95,49.077	11	6
@@ -4647,10 +4647,10 @@ r964625	Köfering	10	Bayern, Deutschland	12.151,48.925,12.21,48.95	11	6
 r9659709	Kolbasna	6	Unitățile administrativ-teritoriale din stînga Nistrului, Moldova	29.16,47.714,29.276,47.821	12	6
 r966721	Kortenaken	10	Vlaanderen, België / Belgique / Belgien	4.969,50.846,5.092,50.933	12	0
 r9673625	Kovrai	10	Черкаська область, Україна	32.409,49.471,32.433,49.488	8	4
-r9674151	Kota Malang	8	Jawa Timur, Indonesia	112.57,-8.052,112.694,-7.911	15	0
+r9674151	Kota Malang	8	Jawa Timur, Indonesia	112.57,-8.052,112.694,-7.911	15	11
 r9674153	Kota Batu	8	Jawa Timur, Indonesia	112.474,-7.941,112.595,-7.724	14	0
 r9674161	Kota Probolinggo	8	Jawa Timur, Indonesia	113.164,-7.826,113.242,-7.722	13	0
-r9686811	Kota Magelang	8	Jawa Tengah, Indonesia	110.202,-7.508,110.238,-7.438	14	0
+r9686811	Kota Magelang	8	Jawa Tengah, Indonesia	110.202,-7.508,110.238,-7.438	14	10
 r968896	Konnersreuth	10	Bayern, Deutschland	12.187,49.977,12.268,50.038	12	6
 r968979	Kolyshleysky District	4	Пензенская область, Россия	44.118,52.461,44.889,52.992	10	0
 r969798	Königswiesen	10	Oberösterreich, Österreich	14.769,48.337,14.935,48.465	11	6
@@ -4678,15 +4678,15 @@ r9991570	Kore-e	10	استان فارس, ایران	53.093,29.84,53.104,29.853	0	
 r9992385	Kozache	10	Черкаська область, Україна	32.244,49.979,32.277,49.986	7	4
 r9992626	Kovtunivka	10	Черкаська область, Україна	32.263,50.008,32.275,50.022	7	4
 r9996957	Kondazi	10	استان فارس, ایران	52.694,30.251,52.701,30.255	0	5
-r3336039	Kowen	6	Australian Capital Territory, Australia	149.238,-35.351,149.399,-35.258	9	2
+r388272	Košice	3	Slovensko	20.181,48.333,22.388,49.02	14	0
+r2218291	Kootenay Boundary	4	British Columbia, Canada	-119.377,49,-117.466,49.829	11	0
 r388214	Košice IV	4	Košický kraj, Slovensko	21.211,48.642,21.358,48.727	11	0
-r388215	Košice III	4	Košický kraj, Slovensko	21.266,48.712,21.33,48.786	10	0
 r388216	Košice II	4	Košický kraj, Slovensko	21.121,48.57,21.249,48.733	11	0
 r388220	Košice I	4	Košický kraj, Slovensko	21.12,48.715,21.3,48.825	11	0
 r2454874	Kochani	3	Северна Македонија	22.254,41.861,22.55,42.126	11	0
 r2589262	Konche	3	Северна Македонија	22.266,41.43,22.522,41.611	11	0
-r2218291	Kootenay Boundary	4	British Columbia, Canada	-119.377,49,-117.466,49.829	11	0
-r388272	Košice	3	Slovensko	20.181,48.333,22.388,49.02	14	0
 r12029888	Koshkonong	6	Wisconsin, United States	-88.971,42.843,-88.777,42.95	10	0
+r388215	Košice III	4	Košický kraj, Slovensko	21.266,48.712,21.33,48.786	10	0
 r12078877	Komensky	6	Wisconsin, United States	-90.806,44.335,-90.558,44.422	9	0
 r13052855	Kossuth	6	Wisconsin, United States	-87.802,44.153,-87.661,44.24	9	0
+r3336039	Kowen	6	Australian Capital Territory, Australia	149.238,-35.351,149.399,-35.258	9	2

@@ -168,7 +168,7 @@ r103255	Bresson	10	Auvergne-Rhône-Alpes, France	5.734,45.123,5.766,45.144	11	5
 r10334264	Brbot	11	Opština Bar, Crna Gora / Црна Гора	19.132,42.094,19.142,42.111	0	0
 r10342775	Breitung	6	Michigan, United States	-88.134,45.757,-87.942,45.943	9	0
 r10342781	Breen	6	Michigan, United States	-87.867,45.899,-87.617,46.073	9	0
-r10367676	Brașov	8	Brașov, România	25.504,45.5,25.689,45.752	17	0
+r10367676	Brașov	8	Brașov, România	25.504,45.5,25.689,45.752	17	10
 r103772	Breitenstein	10	Niederösterreich, Österreich	15.741,47.632,15.876,47.672	11	5
 r10384727	Brampton	10	Michigan, United States	-87.119,45.869,-86.979,45.942	9	6
 r10405865	Bruce	6	Michigan, United States	-84.385,46.231,-84.18,46.42	9	0
@@ -219,7 +219,7 @@ r10694392	Braniștea	4	Dâmbovița, România	25.533,44.661,25.63,44.704	0	0
 r10697338	Breaza	4	Prahova, România	25.596,45.136,25.698,45.233	0	0
 r1070333	Brown County	4	Kansas, United States	-95.789,39.653,-95.34,40	12	0
 r10706969	Brovarky	10	Черкаська область, Україна	31.783,49.911,31.799,49.921	8	5
-r10718851	Brad	8	Hunedoara, România	22.713,46.078,22.873,46.217	13	0
+r10718851	Brad	8	Hunedoara, România	22.713,46.078,22.873,46.217	13	8
 r107253	Brand-Nagelberg	6	Niederösterreich, Österreich	14.967,48.804,15.04,48.898	10	0
 r107447	Brette-les-Pins	10	Pays de la Loire, France	0.291,47.891,0.364,47.932	10	6
 r107466	Briosne-lès-Sables	10	Pays de la Loire, France	0.37,48.147,0.414,48.2	10	5
@@ -411,8 +411,8 @@ r11688678	Broadwater	6	Western Australia, Australia	115.265,-33.671,115.303,-33.
 r11688748	Brookhampton	6	Western Australia, Australia	115.841,-33.689,115.953,-33.575	8	0
 r11688760	Bridgetown	9	Western Australia, Australia	116.091,-33.99,116.166,-33.92	12	6
 r11688789	Brazier	6	Western Australia, Australia	115.764,-33.818,115.871,-33.694	7	0
-r11688818	Brunswick	9	Western Australia, Australia	115.748,-33.274,115.946,-33.168	10	0
-r11688884	Broomehill Village	9	Western Australia, Australia	117.621,-33.867,117.656,-33.832	10	0
+r11688818	Brunswick	9	Western Australia, Australia	115.748,-33.274,115.946,-33.168	10	5
+r11688884	Broomehill Village	9	Western Australia, Australia	117.621,-33.867,117.656,-33.832	10	4
 r11688885	Broomehill East	6	Western Australia, Australia	117.607,-33.997,117.911,-33.769	7	0
 r11688887	Broomehill West	6	Western Australia, Australia	117.317,-33.993,117.663,-33.769	7	0
 r11689045	Bruce Rock	9	Western Australia, Australia	117.925,-32.024,118.378,-31.696	10	5
@@ -899,7 +899,7 @@ r1392130	Brietlingen	10	Niedersachsen, Deutschland	10.399,53.308,10.508,53.364	1
 r139276	Brouckerque	10	Hauts-de-France, France	2.257,50.932,2.319,50.976	11	6
 r1393025	Bray-sur-Seine	10	Île-de-France, France	3.229,48.404,3.262,48.427	12	6
 r1394723	Brancolino	10	Trentino-Alto Adige/Südtirol, Italia	11.019,45.9,11.023,45.904	8	0
-r13954500	Brestovăț	10	Timiș, România	21.611,45.814,21.776,45.99	8	0
+r13954500	Brestovăț	10	Timiș, România	21.611,45.814,21.776,45.99	8	4
 r1395759	Bramley	10	England, United Kingdom	-1.099,51.298,-1.029,51.346	11	0
 r139676	Bray-Dunes	10	Hauts-de-France, France	2.494,51.06,2.559,51.089	14	7
 r139793	Brianny	10	Bourgogne-Franche-Comté, France	4.348,47.4,4.399,47.426	10	4
@@ -1262,7 +1262,7 @@ r1675784	Brda	3	Slovenija	13.476,45.965,13.632,46.068	12	0
 r1675853	Brezovica	3	Slovenija	14.364,45.859,14.491,46.037	11	0
 r1675894	Braslovče	3	Slovenija	14.966,46.227,15.091,46.334	10	0
 r167632	Briollay	10	Pays de la Loire, France	-0.534,47.549,-0.457,47.603	11	6
-r1676529	Brvnište	10	Trenčiansky kraj, Slovensko	18.396,49.198,18.451,49.229	10	0
+r1676529	Brvnište	10	Trenčiansky kraj, Slovensko	18.396,49.198,18.451,49.229	10	6
 r167669	Brézins	10	Auvergne-Rhône-Alpes, France	5.285,45.329,5.327,45.367	11	6
 r16770752	Brevig Mission	10	Alaska, United States	-166.533,65.327,-166.464,65.351	12	5
 r16785915	Brusivka	10	Кіровоградська область, Україна	32.427,48.097,32.469,48.116	10	5
@@ -1270,38 +1270,38 @@ r16800754	Bradbury	6	Minnesota, United States	-93.81,45.982,-93.684,46.07	8	0
 r16804660	Bruno	6	Minnesota, United States	-92.679,46.244,-92.553,46.332	8	0
 r16805315	Bremen	6	Minnesota, United States	-93.054,46.245,-92.927,46.332	9	0
 r16810555	Branjina	10	Osječko-baranjska županija, Hrvatska	18.656,45.8,18.723,45.855	9	4
-r1682094	Brütten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.651,47.46,8.7,47.49	11	0
-r1682389	Bremgarten bei Bern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.423,46.968,7.449,46.988	11	0
-r1682390	Brenzikofen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.604,46.807,7.631,46.822	11	0
-r1682391	Brienz (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.97,46.671,8.092,46.79	13	0
-r1682393	Brienzwiler	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.053,46.691,8.126,46.774	11	0
-r1682394	Brügg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.254,47.116,7.303,47.141	11	0
-r1682395	Brüttelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.123,47.006,7.175,47.042	10	0
+r1682094	Brütten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.651,47.46,8.7,47.49	11	6
+r1682389	Bremgarten bei Bern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.423,46.968,7.449,46.988	11	7
+r1682390	Brenzikofen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.604,46.807,7.631,46.822	11	5
+r1682391	Brienz (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.97,46.671,8.092,46.79	13	7
+r1682393	Brienzwiler	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.053,46.691,8.126,46.774	11	5
+r1682394	Brügg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.254,47.116,7.303,47.141	11	7
+r1682395	Brüttelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.123,47.006,7.175,47.042	10	5
 r16825272	Brochthausen	10	Niedersachsen, Deutschland	10.336,51.537,10.372,51.56	8	5
 r16825274	Breitenberg	10	Niedersachsen, Deutschland	10.27,51.528,10.307,51.56	8	5
 r16825818	Breitung	6	Minnesota, United States	-92.309,47.801,-92.158,47.888	8	0
 r16827383	Brilliant	10	Alabama, United States	-87.833,33.968,-87.732,34.085	10	5
-r1683278	Broc	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.091,46.585,7.154,46.615	12	0
-r1683279	Brünisried	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.264,46.746,7.292,46.769	10	0
-r1683487	Breitenbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.525,47.395,7.588,47.415	11	0
-r1683630	Bretzwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.633,47.38,7.671,47.41	10	0
-r1683631	Brislach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.513,47.412,7.581,47.444	10	0
+r1683278	Broc	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.091,46.585,7.154,46.615	12	6
+r1683279	Brünisried	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.264,46.746,7.292,46.769	10	5
+r1683487	Breitenbach	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.525,47.395,7.588,47.415	11	7
+r1683630	Bretzwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.633,47.38,7.671,47.41	10	5
+r1683631	Brislach	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.513,47.412,7.581,47.444	10	6
 r1684049	Bregaglia	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.456,46.286,9.785,46.437	13	6
-r1684050	Breil/Brigels	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	8.957,46.734,9.14,46.875	13	0
-r1684052	Brusio	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.044,46.217,10.177,46.301	12	0
-r1684280	Brittnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.892,47.236,7.962,47.276	11	0
-r1684281	Brugg	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.135,47.442,8.237,47.508	14	0
-r1684282	Brunegg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.208,47.413,8.237,47.429	11	0
-r1684510	Braunau	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.041,47.487,9.097,47.521	10	0
+r1684050	Breil/Brigels	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	8.957,46.734,9.14,46.875	13	6
+r1684052	Brusio	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.044,46.217,10.177,46.301	12	6
+r1684280	Brittnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.892,47.236,7.962,47.276	11	7
+r1684281	Brugg	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.135,47.442,8.237,47.508	14	8
+r1684282	Brunegg	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.208,47.413,8.237,47.429	11	5
+r1684510	Braunau	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.041,47.487,9.097,47.521	10	5
 r1684634	Breggia	5	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.014,45.852,9.089,45.928	11	6
-r1684636	Brione sopra Minusio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.791,46.181,8.838,46.209	11	0
-r1684637	Brissago	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.648,46.097,8.742,46.151	13	0
-r1684638	Brusino Arsizio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.914,45.909,8.957,45.944	11	0
+r1684636	Brione sopra Minusio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.791,46.181,8.838,46.209	11	5
+r1684637	Brissago	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.648,46.097,8.742,46.151	13	6
+r1684638	Brusino Arsizio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.914,45.909,8.957,45.944	11	5
 r168481	Brühl	9	Nordrhein-Westfalen, Deutschland	6.833,50.785,6.944,50.851	15	9
-r1684866	Bremblens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.502,46.539,6.535,46.561	10	0
+r1684866	Bremblens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.502,46.539,6.535,46.561	10	5
 r1684867	Brenles	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.842,46.655,6.872,46.681	9	4
-r1684868	Bretigny-sur-Morrens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.633,46.59,6.66,46.616	10	0
-r1684869	Bretonnières	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.45,46.701,6.489,46.728	10	0
+r1684868	Bretigny-sur-Morrens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.633,46.59,6.66,46.616	10	5
+r1684869	Bretonnières	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.45,46.701,6.489,46.728	10	4
 r16851091	Brookside	10	Alabama, United States	-86.936,33.604,-86.869,33.658	11	6
 r1685283	Brig-Glis	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.91,46.255,8.031,46.323	16	0
 r1685456	Brot-Dessous	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.736,46.949,6.784,46.975	9	4
@@ -1529,7 +1529,7 @@ r185663	Breves	8	Pará, Brasil	-51.217,-1.806,-49.93,-0.507	12	10
 r185672	Breu Branco	9	Pará, Brasil	-49.661,-4.102,-48.924,-3.413	11	9
 r18571126	Brzyskorzystewko	10	Woj Kujawsko-Pomorskie, Polska	17.663,52.879,17.707,52.9	9	0
 r18573201	Brzyskorzystew	10	Woj Kujawsko-Pomorskie, Polska	17.61,52.883,17.682,52.922	9	0
-r1859284	Brezany	10	Žilinský kraj, Slovensko	18.645,49.178,18.681,49.198	9	0
+r1859284	Brezany	10	Žilinský kraj, Slovensko	18.645,49.178,18.681,49.198	9	5
 r18610532	Brest	10	Плевен, България	24.504,43.593,24.637,43.712	10	0
 r1861648	Britwell Salome	11	England, United Kingdom	-1.049,51.616,-0.996,51.649	10	0
 r1863808	Brightwell Baldwin	11	England, United Kingdom	-1.081,51.625,-1.037,51.661	12	0
@@ -1896,9 +1896,9 @@ r215982	Braunfels	9	Hessen, Deutschland	8.312,50.456,8.454,50.548	14	8
 r2160319	Braine-le-Comte	9	Wallonie, België / Belgique / Belgien	4.027,50.565,4.254,50.669	13	0
 r216218	Braine-l'Alleud	9	Wallonie, België / Belgique / Belgien	4.3,50.626,4.412,50.734	14	0
 r2162969	Brunehaut	6	Wallonie, België / Belgique / Belgien	3.321,50.491,3.471,50.567	11	7
-r2166344	Breza	10	Žilinský kraj, Slovensko	19.326,49.367,19.407,49.429	10	0
-r2167076	Brezovica	10	Žilinský kraj, Slovensko	19.632,49.29,19.714,49.353	10	0
-r2169462	Brieštie	10	Žilinský kraj, Slovensko	18.693,48.901,18.746,48.94	9	0
+r2166344	Breza	10	Žilinský kraj, Slovensko	19.326,49.367,19.407,49.429	10	6
+r2167076	Brezovica	10	Žilinský kraj, Slovensko	19.632,49.29,19.714,49.353	10	6
+r2169462	Brieštie	10	Žilinský kraj, Slovensko	18.693,48.901,18.746,48.94	9	4
 r21694828	Brighton	6	Iowa, United States	-91.831,41.162,-91.745,41.249	8	0
 r21695119	Brookfield	6	Iowa, United States	-90.782,41.945,-90.665,42.033	8	0
 r21695127	Brown	6	Iowa, United States	-91.482,42.035,-91.365,42.122	8	0
@@ -1912,23 +1912,23 @@ r2180582	Bruley	10	Grand Est, France	5.812,48.7,5.887,48.729	11	5
 r2185278	Bratislava-Podunajské Biskupce	5	Bratislavský kraj, Slovensko	17.144,48.054,17.285,48.144	11	0
 r2185279	Bratislava-Ružinov	5	Bratislavský kraj, Slovensko	17.117,48.095,17.237,48.192	12	0
 r2185281	Bratislava-Vrakuňa	5	Bratislavský kraj, Slovensko	17.18,48.135,17.239,48.169	11	0
-r2186299	Brodzany	10	Trenčiansky kraj, Slovensko	18.312,48.578,18.393,48.622	10	0
+r2186299	Brodzany	10	Trenčiansky kraj, Slovensko	18.312,48.578,18.393,48.622	10	5
 r21865322	Bridgeview	4	Nova Scotia, Canada	-63.661,44.666,-63.651,44.674	0	0
 r2186915	Brannenburg	10	Bayern, Deutschland	12.009,47.699,12.133,47.76	13	7
 r2186916	Breitbrunn am Chiemsee	10	Bayern, Deutschland	12.348,47.871,12.412,47.908	12	0
-r2187990	Brestovec	10	Trenčiansky kraj, Slovensko	17.518,48.77,17.578,48.832	10	0
-r2187991	Brezová pod Bradlom	9	Trenčiansky kraj, Slovensko	17.501,48.627,17.612,48.717	12	0
+r2187990	Brestovec	10	Trenčiansky kraj, Slovensko	17.518,48.77,17.578,48.832	10	5
+r2187991	Brezová pod Bradlom	9	Trenčiansky kraj, Slovensko	17.501,48.627,17.612,48.717	12	7
 r21890409	Brusenky	10	Чернівецька область, Україна	25.511,48.256,25.56,48.306	8	6
-r2189519	Brezolupy	10	Trenčiansky kraj, Slovensko	18.28,48.69,18.338,48.713	9	0
-r2190417	Brunovce	10	Trenčiansky kraj, Slovensko	17.821,48.668,17.878,48.688	10	0
+r2189519	Brezolupy	10	Trenčiansky kraj, Slovensko	18.28,48.69,18.338,48.713	9	5
+r2190417	Brunovce	10	Trenčiansky kraj, Slovensko	17.821,48.668,17.878,48.688	10	5
 r2190577	Bratislava-Rača	5	Bratislavský kraj, Slovensko	17.107,48.187,17.187,48.244	12	0
 r2190578	Bratislava-Vajnory	5	Bratislavský kraj, Slovensko	17.154,48.189,17.232,48.245	11	0
 r2190662	Bruckmühl	9	Bayern, Deutschland	11.877,47.842,11.982,47.943	12	8
 r21908	Brand	6	Nordrhein-Westfalen, Deutschland	6.138,50.731,6.204,50.777	11	0
 r2192190	Brøndby Municipality	4	Region Hovedstaden, Danmark	12.363,55.607,12.46,55.672	13	0
-r2193433	Brodské	10	Trnavský kraj, Slovensko	16.978,48.671,17.065,48.719	11	0
+r2193433	Brodské	10	Trnavský kraj, Slovensko	16.978,48.671,17.065,48.719	11	6
 r2202523	Brusson	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.671,45.716,7.824,45.8	13	5
-r2204002	Brestovany	10	Trnavský kraj, Slovensko	17.636,48.368,17.724,48.407	10	0
+r2204002	Brestovany	10	Trnavský kraj, Slovensko	17.636,48.368,17.724,48.407	10	6
 r2208031	Brias	10	Hauts-de-France, France	2.356,50.394,2.416,50.425	10	4
 r2208772	Bratislava-Dúbravka	5	Bratislavský kraj, Slovensko	17.005,48.169,17.064,48.204	12	0
 r2208774	Bratislava-Jarovce	5	Bratislavský kraj, Slovensko	17.067,48.027,17.158,48.095	12	0
@@ -1938,13 +1938,13 @@ r2208778	Bratislava-Rusovce	5	Bratislavský kraj, Slovensko	17.076,48.02,17.187,
 r2208779	Bratislava-Devínska Nová Ves	5	Bratislavský kraj, Slovensko	16.946,48.186,17.032,48.263	12	0
 r2208780	Bratislava-Čunovo	5	Bratislavský kraj, Slovensko	17.144,48.007,17.242,48.054	12	0
 r2208781	Bratislava-Petržalka	5	Bratislavský kraj, Slovensko	17.057,48.081,17.146,48.142	14	0
-r2210202	Branč	10	Nitriansky kraj, Slovensko	18.111,48.193,18.175,48.238	10	0
+r2210202	Branč	10	Nitriansky kraj, Slovensko	18.111,48.193,18.175,48.238	10	6
 r2215575	Broût-Vernet	10	Auvergne-Rhône-Alpes, France	3.239,46.164,3.347,46.235	11	6
 r2217998	Brhlovce	10	Nitriansky kraj, Slovensko	18.706,48.201,18.768,48.239	11	0
 r2218306	Brusyanskiy	9	Тульская область, Россия	38.079,53.985,38.105,54.007	8	7
-r2218519	Bruty	10	Nitriansky kraj, Slovensko	18.538,47.88,18.602,47.947	10	0
-r2218571	Branovo	10	Nitriansky kraj, Slovensko	18.279,48.001,18.33,48.042	10	0
-r2218879	Brestovec	10	Nitriansky kraj, Slovensko	17.798,47.854,17.875,47.903	10	0
+r2218519	Bruty	10	Nitriansky kraj, Slovensko	18.538,47.88,18.602,47.947	10	5
+r2218571	Branovo	10	Nitriansky kraj, Slovensko	18.279,48.001,18.33,48.042	10	5
+r2218879	Brestovec	10	Nitriansky kraj, Slovensko	17.798,47.854,17.875,47.903	10	5
 r2226787	Brignoles	5	Provence-Alpes-Côte d'Azur, France	5.656,43.231,6.437,43.803	12	0
 r222861	Brod-Posavina County	3	Hrvatska	17.074,45.044,18.575,45.392	13	10
 r2239546	Brugge	5	Vlaanderen, België / Belgique / Belgien	3.04,51.014,3.411,51.373	11	0
@@ -1954,36 +1954,36 @@ r2250286	Brumby	10	Sachsen-Anhalt, Deutschland	11.671,51.868,11.744,51.914	10	0
 r225042	Brillac	10	Nouvelle-Aquitaine, France	0.703,46.031,0.828,46.112	11	5
 r2252759	Breitenhagen	10	Sachsen-Anhalt, Deutschland	11.912,51.897,11.973,51.952	9	0
 r225485	Breidenbach	10	Hessen, Deutschland	8.355,50.84,8.507,50.909	11	7
-r2257546	Brehy	10	Banskobystrický kraj, Slovensko	18.636,48.373,18.703,48.425	10	0
-r2265041	Breziny	10	Banskobystrický kraj, Slovensko	19.07,48.494,19.108,48.535	9	0
-r2265299	Brusno	10	Banskobystrický kraj, Slovensko	19.318,48.756,19.46,48.898	11	0
-r2265956	Brezno	9	Banskobystrický kraj, Slovensko	19.593,48.742,19.798,48.936	14	0
+r2257546	Brehy	10	Banskobystrický kraj, Slovensko	18.636,48.373,18.703,48.425	10	6
+r2265041	Breziny	10	Banskobystrický kraj, Slovensko	19.07,48.494,19.108,48.535	9	5
+r2265299	Brusno	10	Banskobystrický kraj, Slovensko	19.318,48.756,19.46,48.898	11	6
+r2265956	Brezno	9	Banskobystrický kraj, Slovensko	19.593,48.742,19.798,48.936	14	8
 r2265966	Braväcovo	10	Banskobystrický kraj, Slovensko	19.708,48.821,19.796,48.888	11	0
-r2272534	Brusník	10	Banskobystrický kraj, Slovensko	19.396,48.283,19.439,48.322	9	0
-r2273707	Breznička	10	Banskobystrický kraj, Slovensko	19.706,48.398,19.76,48.433	9	0
+r2272534	Brusník	10	Banskobystrický kraj, Slovensko	19.396,48.283,19.439,48.322	9	3
+r2273707	Breznička	10	Banskobystrický kraj, Slovensko	19.706,48.398,19.76,48.433	9	5
 r2274126	Bramevaque	10	Occitanie, France	0.532,42.969,0.579,42.985	10	2
-r2275772	Brutovce	10	Prešovský kraj, Slovensko	20.762,49.068,20.83,49.114	10	0
-r2277116	Brezovička	10	Prešovský kraj, Slovensko	20.79,49.099,20.878,49.136	10	0
-r2277119	Brezovica	10	Prešovský kraj, Slovensko	20.792,49.111,20.879,49.165	11	0
-r2277785	Brezov	10	Prešovský kraj, Slovensko	21.482,49.126,21.537,49.159	9	0
-r2277832	Brezovka	10	Prešovský kraj, Slovensko	21.399,49.263,21.433,49.283	9	0
+r2275772	Brutovce	10	Prešovský kraj, Slovensko	20.762,49.068,20.83,49.114	10	4
+r2277116	Brezovička	10	Prešovský kraj, Slovensko	20.79,49.099,20.878,49.136	10	5
+r2277119	Brezovica	10	Prešovský kraj, Slovensko	20.792,49.111,20.879,49.165	11	6
+r2277785	Brezov	10	Prešovský kraj, Slovensko	21.482,49.126,21.537,49.159	9	5
+r2277832	Brezovka	10	Prešovský kraj, Slovensko	21.399,49.263,21.433,49.283	9	4
 r228634	Brockworth	10	England, United Kingdom	-2.18,51.823,-2.139,51.866	13	0
 r2295037	Brasted	10	England, United Kingdom	0.081,51.222,0.121,51.299	10	0
 r2306361	Brookline	9	Massachusetts, United States	-71.179,42.295,-71.106,42.352	16	9
 r2311422	Brigach	10	Baden-Württemberg, Deutschland	8.274,48.1,8.378,48.14	9	5
 r2317847	Brehna	9	Sachsen-Anhalt, Deutschland	12.165,51.531,12.244,51.585	12	6
 r2319686	Brochów	6	Woj Dolnoslaskie, Polska	17.064,51.046,17.094,51.082	11	7
-r2320207	Bretejovce	10	Prešovský kraj, Slovensko	21.255,48.817,21.304,48.845	9	0
+r2320207	Bretejovce	10	Prešovský kraj, Slovensko	21.255,48.817,21.304,48.845	9	5
 r2320235	Brežany	10	Prešovský kraj, Slovensko	21.096,48.967,21.124,48.991	10	0
 r2320237	Brestov	10	Prešovský kraj, Slovensko	21.321,48.855,21.378,48.891	10	0
-r2321169	Breznička	10	Prešovský kraj, Slovensko	21.685,49.214,21.731,49.238	9	0
-r2321200	Breznica	10	Prešovský kraj, Slovensko	21.642,49.132,21.699,49.18	10	0
-r2321206	Brusnica	10	Prešovský kraj, Slovensko	21.675,49.123,21.743,49.175	9	0
+r2321169	Breznička	10	Prešovský kraj, Slovensko	21.685,49.214,21.731,49.238	9	4
+r2321200	Breznica	10	Prešovský kraj, Slovensko	21.642,49.132,21.699,49.18	10	5
+r2321206	Brusnica	10	Prešovský kraj, Slovensko	21.675,49.123,21.743,49.175	9	5
 r2321963	Brestov nad Laborcom	10	Prešovský kraj, Slovensko	21.93,49.099,21.97,49.125	9	0
-r2322609	Brestov	10	Prešovský kraj, Slovensko	21.875,48.948,21.912,49	9	0
-r2322648	Brekov	10	Prešovský kraj, Slovensko	21.811,48.887,21.868,48.92	10	0
+r2322609	Brestov	10	Prešovský kraj, Slovensko	21.875,48.948,21.912,49	9	5
+r2322648	Brekov	10	Prešovský kraj, Slovensko	21.811,48.887,21.868,48.92	10	6
 r23237	Brouilla	10	Occitanie, France	2.867,42.556,2.918,42.596	11	6
-r2324018	Brezovec	10	Prešovský kraj, Slovensko	22.379,48.928,22.407,48.954	10	0
+r2324018	Brezovec	10	Prešovský kraj, Slovensko	22.379,48.928,22.407,48.954	10	3
 r233077	Brigueuil	10	Nouvelle-Aquitaine, France	0.807,45.918,0.947,45.983	11	6
 r2355512	Brăila	3	România	27.066,44.75,28.197,45.492	13	0
 r2363375	Braives	10	Wallonie, België / Belgique / Belgien	5.081,50.571,5.21,50.649	11	7
@@ -1995,13 +1995,13 @@ r2375650	Brändö	9	Åland, Suomi / Finland	20.491,60.211,21.125,60.655	12	0
 r237848	Bridgeport	10	Washington, United States	-119.69,47.996,-119.647,48.019	11	6
 r237959	Brewster	10	Washington, United States	-119.793,48.089,-119.711,48.115	12	6
 r2380421	Bratsk	8	Иркутская область, Россия	101.353,56.018,102.003,56.342	15	10
-r2381081	Brdárka	10	Košický kraj, Slovensko	20.323,48.743,20.357,48.778	11	0
-r2381115	Bretka	10	Košický kraj, Slovensko	20.306,48.474,20.368,48.512	9	0
-r2381122	Brzotín	10	Košický kraj, Slovensko	20.449,48.599,20.544,48.656	10	0
+r2381081	Brdárka	10	Košický kraj, Slovensko	20.323,48.743,20.357,48.778	11	3
+r2381115	Bretka	10	Košický kraj, Slovensko	20.306,48.474,20.368,48.512	9	5
+r2381122	Brzotín	10	Košický kraj, Slovensko	20.449,48.599,20.544,48.656	10	6
 r2383834	Briar Hill	6	Victoria, Australia	145.111,-37.712,145.133,-37.7	10	0
-r2386285	Brezina	10	Košický kraj, Slovensko	21.512,48.535,21.604,48.569	10	0
-r2386321	Brehov	10	Košický kraj, Slovensko	21.789,48.467,21.827,48.509	10	0
-r2386602	Bracovce	10	Košický kraj, Slovensko	21.794,48.622,21.862,48.656	9	0
+r2386285	Brezina	10	Košický kraj, Slovensko	21.512,48.535,21.604,48.569	10	5
+r2386321	Brehov	10	Košický kraj, Slovensko	21.789,48.467,21.827,48.509	10	5
+r2386602	Bracovce	10	Košický kraj, Slovensko	21.794,48.622,21.862,48.656	9	5
 r2387555	Bretleben	10	Thüringen, Deutschland	11.206,51.315,11.26,51.351	9	5
 r2387626	Brewster	9	Massachusetts, United States	-70.15,41.706,-69.992,41.836	12	8
 r2388233	Braintree	9	Massachusetts, United States	-71.049,42.168,-70.96,42.238	15	9
@@ -2204,7 +2204,7 @@ r2816414	Bray	10	Normandie, France	0.816,49.092,0.857,49.116	10	5
 r2816522	Brenna	10	Woj Śląskie, Polska	18.809,49.652,18.997,49.798	10	8
 r2818241	Brüheim	10	Thüringen, Deutschland	10.553,50.993,10.616,51.023	9	0
 r2823104	Brojce	10	Woj Zachodniopomorskie, Polska	15.263,53.91,15.466,54.041	10	7
-r2829374	Brigus	9	Newfoundland and Labrador, Canada	-53.26,47.515,-53.173,47.571	11	0
+r2829374	Brigus	9	Newfoundland and Labrador, Canada	-53.26,47.515,-53.173,47.571	11	5
 r2830099	Bryant's Cove	4	Newfoundland and Labrador, Canada	-53.216,47.66,-53.162,47.7	9	0
 r2834528	Brisbane	9	California, United States	-122.427,37.672,-122.252,37.708	13	7
 r2841187	Braize	10	Auvergne-Rhône-Alpes, France	2.62,46.632,2.709,46.692	10	4
@@ -2426,7 +2426,7 @@ r339800	Brahojos de Medina	10	Castilla y León, España	-5.084,41.18,-5.004,41.2
 r340834	Bronchales	10	Aragón, España	-1.638,40.478,-1.51,40.589	12	5
 r340883	Briñas	10	La Rioja, España	-2.845,42.593,-2.819,42.615	12	4
 r3410643	Bradford on Avon	9	England, United Kingdom	-2.275,51.328,-2.227,51.363	14	0
-r3411166	Bremgarten	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.301,47.32,8.364,47.372	13	0
+r3411166	Bremgarten	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.301,47.32,8.364,47.372	13	7
 r341171	Brenes	9	Andalucía, España	-5.925,37.528,-5.834,37.58	12	8
 r3412574	Briesen	6	Brandenburg, Deutschland	14.191,52.276,14.327,52.366	0	0
 r341304	Brihuega	10	Castilla-La Mancha, España	-2.988,40.618,-2.718,40.87	14	6
@@ -3385,7 +3385,7 @@ r6227740	Brzezina	10	Woj Dolnoslaskie, Polska	17.259,51.609,17.302,51.631	7	0
 r6229249	Brzezina Sułowska	10	Woj Dolnoslaskie, Polska	17.11,51.518,17.155,51.558	8	0
 r6231428	Brzostowo	10	Woj Dolnoslaskie, Polska	17.383,51.419,17.449,51.457	8	0
 r6245024	Brynica	10	Woj Świętokrzyskie, Polska	20.463,50.89,20.525,50.92	8	5
-r62470	Brandenburg an der Havel	9	Brandenburg, Deutschland	12.361,52.312,12.726,52.542	16	0
+r62470	Brandenburg an der Havel	9	Brandenburg, Deutschland	12.361,52.312,12.726,52.542	16	9
 r62504	Brandenburg	3	Deutschland	11.266,51.359,14.766,53.559	18	12
 r62531	Brunswick	8	Niedersachsen, Deutschland	10.412,52.187,10.643,52.358	17	10
 r62559	Bremen	8	Bremen, Deutschland	8.482,53.011,8.991,53.598	18	11
@@ -3394,7 +3394,7 @@ r6256600	Brzezina	10	Woj Opolskie, Polska	17.394,50.87,17.454,50.91	9	5
 r6256981	Brzezinka	10	Woj Dolnoslaskie, Polska	17.428,51.262,17.504,51.314	10	0
 r6258835	Bridstow	11	England, United Kingdom	-2.638,51.897,-2.589,51.942	10	0
 r6264685	Brzezinki	10	Woj Świętokrzyskie, Polska	20.75,50.915,20.797,50.95	9	5
-r62658	Bremerhaven	8	Bremen, Deutschland	8.492,53.471,8.659,53.61	16	0
+r62658	Bremerhaven	8	Bremen, Deutschland	8.492,53.471,8.659,53.61	16	10
 r6268649	Brunka	6	Puntarenas, Costa Rica	-83.428,9.104,-83.33,9.353	8	0
 r6270326	Brockhampton	11	England, United Kingdom	-2.627,51.955,-2.571,51.997	9	0
 r6271057	Breinton	11	England, United Kingdom	-2.801,52.045,-2.738,52.076	8	0
@@ -3725,7 +3725,7 @@ r7247218	Bronisze	11	Woj Warmińsko-Mazurskie, Polska	22.406,54.264,22.457,54.28
 r7247388	Bratmilovce	10	Централна Србија, Србија	21.971,42.991,22.014,43.014	9	7
 r7251319	Brestovac	10	Централна Србија, Србија	21.862,43.132,21.915,43.171	10	6
 r7251408	Brejanovce	10	Централна Србија, Србија	21.929,43.087,21.947,43.11	8	4
-r72615	Brest	8	Брэсцкая вобласць, Беларусь	23.565,52.024,23.854,52.151	17	0
+r72615	Brest	8	Брэсцкая вобласць, Беларусь	23.565,52.024,23.854,52.151	17	11
 r7262354	Brombach	10	Baden-Württemberg, Deutschland	8.852,49.464,8.901,49.506	9	5
 r7278930	Brompton	10	England, United Kingdom	-0.596,54.193,-0.537,54.297	10	0
 r7281831	Broxa-cum-Troutsdale	6	England, United Kingdom	-0.604,54.276,-0.53,54.327	7	0
@@ -3781,7 +3781,7 @@ r7492369	Bryli	11	Віцебская вобласць, Беларусь	30.543,5
 r75046	Breuil-Bois-Robert	10	Île-de-France, France	1.698,48.925,1.727,48.964	10	5
 r7505986	Brazdzeckaya Slabada	11	Віцебская вобласць, Беларусь	29.116,54.878,29.123,54.89	5	0
 r75073	Bregenz	9	Vorarlberg, Österreich	9.664,47.48,9.808,47.534	16	8
-r7509955	Brăila	8	Brăila, România	27.909,45.231,28.023,45.313	15	0
+r7509955	Brăila	8	Brăila, România	27.909,45.231,28.023,45.313	15	10
 r75139	Brumath	9	Grand Est, France	7.672,48.686,7.757,48.753	13	8
 r7521951	Brietzke	10	Sachsen-Anhalt, Deutschland	11.98,52.086,12.044,52.111	8	4
 r7529673	Bradzets	10	Мінская вобласць, Беларусь	28.979,53.679,29.011,53.693	7	4
@@ -4173,29 +4173,29 @@ r9851408	Brady	6	Ohio, United States	-84.459,41.514,-84.381,41.617	8	0
 r9877725	Brănești	4	Ilfov, România	26.303,44.411,26.458,44.509	0	0
 r9909297	Branchewinda	10	Thüringen, Deutschland	10.954,50.777,11.004,50.794	8	0
 r9928912	Broich	10	Nordrhein-Westfalen, Deutschland	6.316,50.938,6.367,50.962	9	6
-r3327554	Brimbank	4	Victoria, Australia	144.744,-37.823,144.888,-37.663	11	0
+r388265	Bratislava	3	Slovensko	16.833,48.007,17.529,48.654	14	0
 r388210	Bratislava V	4	Bratislavský kraj, Slovensko	17.057,48.007,17.242,48.142	12	0
 r388234	Bratislava I	4	Bratislavský kraj, Slovensko	17.072,48.136,17.132,48.175	12	0
 r388239	Bratislava II	4	Bratislavský kraj, Slovensko	17.117,48.054,17.285,48.192	12	0
-r388242	Bratislava III	4	Bratislavský kraj, Slovensko	17.064,48.156,17.232,48.245	11	0
 r388245	Bratislava IV	4	Bratislavský kraj, Slovensko	16.946,48.14,17.137,48.265	12	0
-r10382149	Bruce	11	Alberta, Canada	-112.043,53.171,-112.03,53.178	0	3
-r11892648	Brenda – Waskada	4	Manitoba, Canada	-100.85,48.999,-100.556,49.355	9	0
 r2615505	Brvenica	3	Северна Македонија	20.944,41.792,21.191,41.984	12	0
-r388265	Bratislava	3	Slovensko	16.833,48.007,17.529,48.654	14	0
-r11940268	Brokenhead	4	Manitoba, Canada	-96.716,49.973,-96.352,50.283	9	0
-r11688847	Bridgetown-Greenbushes	4	Western Australia, Australia	115.946,-34.202,116.504,-33.781	9	0
-r11688886	Broomehill-Tambellup	4	Western Australia, Australia	117.317,-34.258,117.989,-33.769	9	0
-r11891799	Brigham	6	Wisconsin, United States	-89.956,42.915,-89.838,43.075	8	0
-r12030312	Bradford	6	Wisconsin, United States	-88.894,42.58,-88.776,42.67	8	0
+r3327554	Brimbank	4	Victoria, Australia	144.744,-37.823,144.888,-37.663	11	0
+r388242	Bratislava III	4	Bratislavský kraj, Slovensko	17.064,48.156,17.232,48.245	11	0
+r8401068	Breton	4	Alberta, Canada	-114.484,53.105,-114.465,53.12	11	0
+r6876580	Brothertown	11	Wisconsin, United States	-88.328,43.938,-88.151,44.001	10	0
+r5011985	Breed	11	Wisconsin, United States	-88.486,45.028,-88.362,45.117	9	0
 r12041407	Bridgeport	10	Wisconsin, United States	-91.175,42.988,-91.001,43.047	9	5
 r12078991	Brockway	10	Wisconsin, United States	-90.873,44.248,-90.68,44.335	9	6
-r5011985	Breed	11	Wisconsin, United States	-88.486,45.028,-88.362,45.117	9	0
-r5012535	Brazeau	6	Wisconsin, United States	-88.313,45.024,-88.119,45.202	8	0
 r5695351	Brighton	10	Wisconsin, United States	-88.189,42.583,-88.07,42.67	9	0
-r6876580	Brothertown	11	Wisconsin, United States	-88.328,43.938,-88.151,44.001	10	0
-r8075868	Browning	6	Wisconsin, United States	-90.292,45.12,-90.167,45.209	8	0
 r8366924	Bradley	10	Wisconsin, United States	-89.796,45.381,-89.672,45.556	9	0
-r9212838	Bridge Creek	6	Wisconsin, United States	-91.166,44.597,-90.921,44.771	8	0
 r9212876	Brunswick	10	Wisconsin, United States	-91.65,44.683,-91.529,44.786	9	6
-r8401068	Breton	4	Alberta, Canada	-114.484,53.105,-114.465,53.12	11	0
+r11688847	Bridgetown-Greenbushes	4	Western Australia, Australia	115.946,-34.202,116.504,-33.781	9	0
+r11688886	Broomehill-Tambellup	4	Western Australia, Australia	117.317,-34.258,117.989,-33.769	9	0
+r11892648	Brenda – Waskada	4	Manitoba, Canada	-100.85,48.999,-100.556,49.355	9	0
+r11940268	Brokenhead	4	Manitoba, Canada	-96.716,49.973,-96.352,50.283	9	0
+r11891799	Brigham	6	Wisconsin, United States	-89.956,42.915,-89.838,43.075	8	0
+r12030312	Bradford	6	Wisconsin, United States	-88.894,42.58,-88.776,42.67	8	0
+r5012535	Brazeau	6	Wisconsin, United States	-88.313,45.024,-88.119,45.202	8	0
+r8075868	Browning	6	Wisconsin, United States	-90.292,45.12,-90.167,45.209	8	0
+r9212838	Bridge Creek	6	Wisconsin, United States	-91.166,44.597,-90.921,44.771	8	0
+r10382149	Bruce	11	Alberta, Canada	-112.043,53.171,-112.03,53.178	0	3

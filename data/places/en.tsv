@@ -81,7 +81,7 @@ r11234320	Enfield - New Doe Park	4	East Berbice-Corentyne, Guyana	-57.563,6.078,
 r1124262	Endingen am Kaiserstuhl	9	Baden-Württemberg, Deutschland	7.639,48.108,7.729,48.159	13	7
 r1136604	Engelbostel	6	Niedersachsen, Deutschland	9.629,52.429,9.678,52.497	11	0
 r114467	Ennis	9	Texas, United States	-96.76,32.262,-96.447,32.434	13	8
-r114791	Enzersfeld im Weinviertel	10	Niederösterreich, Österreich	16.391,48.339,16.444,48.381	10	0
+r114791	Enzersfeld im Weinviertel	10	Niederösterreich, Österreich	16.391,48.339,16.444,48.381	10	6
 r115124	Ennery	10	Grand Est, France	6.187,49.214,6.263,49.24	11	6
 r115129	Enchenberg	10	Grand Est, France	7.292,48.996,7.361,49.039	11	6
 r1152687	Enzen	10	Rheinland-Pfalz, Deutschland	6.356,49.912,6.381,49.93	9	3
@@ -150,7 +150,7 @@ r14607988	Enniskerry	10	County Wicklow, Éire / Ireland	-6.198,53.186,-6.159,53.
 r14628490	Englefeld	10	Saskatchewan, Canada	-104.661,52.157,-104.649,52.166	0	0
 r14665303	Endeavour	10	Saskatchewan, Canada	-102.665,52.156,-102.649,52.166	9	0
 r1466960	Entraunes	10	Provence-Alpes-Côte d'Azur, France	6.698,44.164,6.828,44.281	11	4
-r14723820	Entebbe City	8	Central Region, Uganda	32.212,-0.153,32.619,0.242	15	0
+r14723820	Entebbe City	8	Central Region, Uganda	32.212,-0.153,32.619,0.242	15	9
 r147441	Enger	9	Nordrhein-Westfalen, Deutschland	8.498,52.101,8.617,52.172	13	8
 r14752066	Enrekang	9	Sulawesi Selatan, Indonesia	119.686,-3.826,120.1,-3.239	12	10
 r148518	Entraigues-sur-la-Sorgue	10	Provence-Alpes-Côte d'Azur, France	4.907,43.967,4.963,44.025	12	7
@@ -180,11 +180,11 @@ r16301095	Enkomi	10	Famagusta, Κύπρος - Kıbrıs	33.861,35.136,33.915,35.1
 r1650218	Enego	10	Veneto, Italia	11.559,45.889,11.727,45.968	13	6
 r16514377	English River	3	Sesel	55.448,-4.629,55.473,-4.603	10	0
 r16706196	Energía	11	Buenos Aires, Argentina	-59.356,-38.56,-59.339,-38.556	9	3
-r1682830	Entlebuch	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.01,46.893,8.165,47.035	12	0
-r1683067	Engelberg	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.361,46.763,8.507,46.875	15	0
-r1683068	Ennetbürgen	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.374,46.972,8.469,47.017	12	0
-r1683069	Ennetmoos	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.288,46.924,8.349,46.969	11	0
-r1684304	Ennetbaden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.31,47.473,8.342,47.487	11	0
+r1682830	Entlebuch	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.01,46.893,8.165,47.035	12	7
+r1683067	Engelberg	10	Obwalden, Schweiz / Suisse / Svizzera / Svizra	8.361,46.763,8.507,46.875	15	7
+r1683068	Ennetbürgen	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.374,46.972,8.469,47.017	12	7
+r1683069	Ennetmoos	10	Nidwalden, Schweiz / Suisse / Svizzera / Svizra	8.288,46.924,8.349,46.969	11	6
+r1684304	Ennetbaden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.31,47.473,8.342,47.487	11	7
 r1685481	Enges	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.987,47.051,7.036,47.095	10	4
 r1685482	Engollon	11	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.913,47.031,6.936,47.054	9	3
 r169305	Endicott	10	Nebraska, United States	-97.105,40.074,-97.085,40.088	9	4
@@ -309,11 +309,11 @@ r297558	Enéas Marques	10	Paraná, Brasil	-53.243,-25.989,-53.069,-25.776	10	7
 r297612	Entre Rios do Oeste	10	Paraná, Brasil	-54.333,-24.756,-54.095,-24.659	11	7
 r297766	Engenheiro Beltrão	9	Paraná, Brasil	-52.446,-23.889,-52.111,-23.635	11	8
 r298117	Engenheiro Coelho	9	São Paulo, Brasil	-47.253,-22.527,-47.082,-22.431	12	8
-r2984068	Enshi	8	湖北省, 中国	109.094,29.839,109.981,30.667	13	0
+r2984068	Enshi	8	湖北省, 中国	109.094,29.839,109.981,30.667	13	11
 r2984075	Enshi	4	湖北省, 中国	108.362,29.117,110.639,31.399	13	0
 r3000331	Engente	10	Grand Est, France	4.75,48.264,4.783,48.294	10	2
 r301139	Encanto	10	Rio Grande do Norte, Brasil	-38.367,-6.202,-38.249,-6.067	10	7
-r3032046	Enping	8	广东省, 中国	111.998,21.917,112.524,22.495	13	0
+r3032046	Enping	8	广东省, 中国	111.998,21.917,112.524,22.495	13	10
 r308557	Enköpings kommun	4	Uppsala län, Sverige	16.727,59.383,17.542,59.885	12	9
 r3095540	Enfonvelle	10	Grand Est, France	5.838,47.9,5.891,47.946	10	3
 r3117273	Enkolovo	10	Ленинградская область, Россия	30.421,60.102,30.439,60.114	9	5
@@ -328,7 +328,7 @@ r332488	Envira	9	Amazonas, Brasil	-71.089,-8.061,-69.472,-7.173	11	8
 r3387823	Enterprise No. 142	4	Saskatchewan, Canada	-110.005,50.135,-109.691,50.572	9	0
 r339544	Entrala	10	Castilla y León, España	-5.779,41.413,-5.742,41.462	10	4
 r340430	Encinas de Esgueva	10	Castilla y León, España	-4.123,41.718,-4.041,41.8	12	4
-r3411173	Endingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.263,47.511,8.322,47.554	12	0
+r3411173	Endingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.263,47.511,8.322,47.554	12	6
 r341885	Encío	10	Castilla y León, España	-3.159,42.658,-3.056,42.703	10	3
 r3421054	Enfield No. 194	4	Saskatchewan, Canada	-106.974,50.572,-106.42,50.834	8	0
 r342615	Enix	10	Andalucía, España	-2.692,36.817,-2.525,36.922	12	5
@@ -508,7 +508,7 @@ r9321790	Englishtown	10	Nova Scotia, Canada	-60.587,46.224,-60.462,46.332	0	0
 r9366998	Ename	10	Vlaanderen, België / Belgique / Belgien	3.616,50.845,3.645,50.863	11	0
 r941604	Engelsberg	10	Bayern, Deutschland	12.465,48.095,12.576,48.164	11	6
 r945058	Enzersdorf an der Fischa	10	Niederösterreich, Österreich	16.556,48.025,16.692,48.098	11	6
-r9495948	Enterprise	11	Northwest Territories, Canada	-116.351,60.429,-116.007,60.642	11	0
+r9495948	Enterprise	11	Northwest Territories, Canada	-116.351,60.429,-116.007,60.642	11	3
 r966156	Engelthal	10	Bayern, Deutschland	11.359,49.454,11.452,49.493	11	6
 r966169	Engelthaler Forst	6	Bayern, Deutschland	11.358,49.453,11.399,49.468	7	0
 r9884784	Encarnacion	8	Itapúa, Paraguay / Paraguái	-56.02,-27.422,-55.796,-27.135	15	10

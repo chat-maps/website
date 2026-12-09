@@ -32,7 +32,7 @@ r10514255	Ocna Sibiului	4	Sibiu, România	23.926,45.844,24.114,45.925	0	0
 r10556071	O Condado	6	Galicia, España	-8.588,42.053,-8.35,42.3	10	0
 r10559532	Ocotepeque	8	Ocotepeque, Honduras	-89.356,14.365,-89.109,14.486	11	0
 r10567937	O Carballiño	9	Galicia, España	-8.366,42.335,-7.889,42.579	10	8
-r10631056	Ocna Mureș	9	Alba, România	23.741,46.33,23.923,46.457	12	0
+r10631056	Ocna Mureș	9	Alba, România	23.741,46.33,23.923,46.457	12	8
 r1075389	Ochyorsky District	4	Пермский край, Россия	54.086,57.717,55.09,58.072	10	8
 r1078509	Öcs	10	Veszprém megye, Magyarország	17.575,46.985,17.629,47.034	10	4
 r108843	Octeville-sur-Mer	10	Normandie, France	0.078,49.53,0.169,49.589	12	7
@@ -94,7 +94,7 @@ r16191318	Occidente	6	Cundinamarca, Colombia	-74.366,4.813,-74.35,4.83	0	0
 r163052	Ochsenfurt	9	Bayern, Deutschland	9.978,49.592,10.115,49.725	14	8
 r16541849	Ochodne	10	Woj Mazowieckie, Polska	21.819,51.733,21.848,51.757	7	0
 r16706198	Ochandio	11	Buenos Aires, Argentina	-59.802,-38.366,-59.785,-38.353	8	3
-r1682598	Ochlenberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.701,47.113,7.758,47.168	10	0
+r1682598	Ochlenberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.701,47.113,7.758,47.168	10	5
 r169624	Octavia	10	Nebraska, United States	-97.064,41.343,-97.056,41.352	9	4
 r169748	Oconto	10	Nebraska, United States	-99.769,41.136,-99.757,41.145	10	4
 r170378	Oceanport	10	New Jersey, United States	-74.051,40.299,-73.996,40.334	11	7
@@ -138,7 +138,7 @@ r1953188	Ocros Province	4	Ancash, Perú	-77.745,-10.787,-77.158,-10.253	10	7
 r1953301	Ocros	9	Ancash, Perú	-77.47,-10.538,-77.257,-10.256	10	6
 r1973527	Ocalli	10	Amazonas, Perú	-78.309,-6.272,-78.099,-6.137	9	7
 r1973528	Ocumal	6	Amazonas, Perú	-78.327,-6.459,-78.042,-6.25	9	7
-r1986774	Ochodnica	10	Žilinský kraj, Slovensko	18.732,49.335,18.808,49.389	10	0
+r1986774	Ochodnica	10	Žilinský kraj, Slovensko	18.732,49.335,18.808,49.389	10	6
 r20134056	Ocquier	10	Wallonie, België / Belgique / Belgien	5.379,50.379,5.429,50.414	9	0
 r20272356	Ochon-ri	10	경기도, 대한민국	127.273,36.952,127.299,36.968	0	0
 r20274931	Ocheon-ri	10	경기도, 대한민국	127.347,37.23,127.363,37.256	0	0
@@ -147,12 +147,12 @@ r206587	Occoquan	10	Virginia, United States	-77.267,38.678,-77.254,38.688	12	6
 r214784	Ócsa	9	Pest megye, Magyarország	19.188,47.23,19.332,47.342	12	7
 r2162147	Ocana	10	Corse, France	8.854,41.926,8.953,41.983	10	5
 r21699106	Ocheyedan	6	Iowa, United States	-95.624,43.343,-95.505,43.433	7	0
-r2190416	Očkov	10	Trenčiansky kraj, Slovensko	17.729,48.64,17.784,48.67	10	0
-r2265044	Očová	10	Banskobystrický kraj, Slovensko	19.232,48.548,19.495,48.67	11	0
+r2190416	Očkov	10	Trenčiansky kraj, Slovensko	17.729,48.64,17.784,48.67	10	5
+r2265044	Očová	10	Banskobystrický kraj, Slovensko	19.232,48.548,19.495,48.67	11	6
 r2305280	Oceanside	8	California, United States	-117.44,33.133,-117.238,33.3	15	10
 r2348492	Occey	10	Grand Est, France	5.238,47.577,5.306,47.628	9	4
 r237420	Ocean Shores	10	Washington, United States	-124.185,46.922,-124.103,47.018	13	7
-r2381088	Ochtiná	10	Košický kraj, Slovensko	20.275,48.657,20.347,48.705	10	0
+r2381088	Ochtiná	10	Košický kraj, Slovensko	20.275,48.657,20.347,48.705	10	5
 r239897	Oceana	10	West Virginia, United States	-81.655,37.682,-81.613,37.703	11	6
 r2455521	Ocean Grove	9	Victoria, Australia	144.497,-38.284,144.58,-38.233	11	8
 r2461593	Ocumare	8	Miranda, Venezuela	-66.896,9.998,-66.652,10.154	11	0
@@ -247,7 +247,7 @@ r5729423	Ocotal Municipality	8	Nueva Segovia, Nicaragua	-86.552,13.584,-86.449,1
 r575230	Ócsárd	10	Baranya megye, Magyarország	18.132,45.918,18.185,45.962	9	5
 r59005	Ocnița	3	Moldova	27.217,48.215,27.881,48.492	12	0
 r5999648	Ocosingo Municipality	4	Chiapas, México	-92.353,16.074,-90.654,17.24	12	10
-r5999649	Ocotepec	9	Chiapas, México	-93.226,17.182,-93.123,17.267	8	0
+r5999649	Ocotepec	9	Chiapas, México	-93.226,17.182,-93.123,17.267	8	7
 r5999650	Ocotlán de Morelos	4	Oaxaca, México	-96.825,16.692,-96.601,16.877	11	0
 r5999651	Ocozocoautla de Espinosa	4	Chiapas, México	-93.866,16.429,-93.187,17.157	10	0
 r6037743	Ocotepec	4	Puebla, México	-97.732,19.499,-97.62,19.603	9	0

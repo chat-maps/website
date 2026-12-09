@@ -980,7 +980,7 @@ r12080059	Town of Bergen	6	Wisconsin, United States	-91.273,43.594,-91.148,43.72
 r12080060	Town of Hamburg	6	Wisconsin, United States	-91.151,43.637,-91.03,43.725	8	0
 r12083063	Town of Greenfield	6	Wisconsin, United States	-91.131,43.725,-91.031,43.812	8	0
 r12083064	Town of Shelby	10	Wisconsin, United States	-91.258,43.725,-91.13,43.812	9	7
-r12083098	Town of Medary	10	Wisconsin, United States	-91.225,43.812,-91.15,43.899	8	0
+r12083098	Town of Medary	10	Wisconsin, United States	-91.225,43.812,-91.15,43.899	8	6
 r12085404	Town of Barre	6	Wisconsin, United States	-91.15,43.812,-91.031,43.863	8	0
 r1208541	Torcy	10	Hauts-de-France, France	2.004,50.468,2.04,50.505	10	4
 r1208545	Tortequesne	10	Hauts-de-France, France	3,50.282,3.056,50.304	10	5
@@ -1074,7 +1074,7 @@ r12461668	Tongtaijie Subdistrict	6	湖南省, 中国	112.961,28.199,112.972,28.2
 r12462199	Tocuz	10	Căușeni, Moldova	29.236,46.48,29.351,46.571	9	0
 r124715	Toledo	10	Illinois, United States	-88.265,39.262,-88.227,39.284	11	6
 r124726	Tolono	10	Illinois, United States	-88.275,39.967,-88.247,40.018	11	7
-r1248430	Toprakkale	9	Osmaniye, Türkiye	36.055,37,36.182,37.129	11	0
+r1248430	Toprakkale	9	Osmaniye, Türkiye	36.055,37,36.182,37.129	11	8
 r1248552	Topojan	10	Qarku i Kukësit, Shqipëria	20.47,41.894,20.578,42.035	10	6
 r1249551	Tomin	10	Qarku i Dibrës, Shqipëria	20.318,41.639,20.515,41.735	9	7
 r12497618	Tobek Godang	6	Riau, Indonesia	101.394,0.464,101.419,0.482	8	0
@@ -1294,7 +1294,7 @@ r148000	Toussieux	10	Auvergne-Rhône-Alpes, France	4.813,45.949,4.845,45.973	10	
 r148748	Tournoisis	10	Centre-Val de Loire, France	1.584,47.979,1.653,48.026	10	5
 r14879588	Touline	10	محافظة النبطية, لبنان	35.425,33.241,35.454,33.268	9	0
 r14884840	Toddotoa	10	Sulawesi Selatan, Indonesia	119.459,-5.27,119.483,-5.242	6	0
-r14907637	Tomohon	8	Sulawesi Utara, Indonesia	124.731,1.243,124.91,1.405	13	0
+r14907637	Tomohon	8	Sulawesi Utara, Indonesia	124.731,1.243,124.91,1.405	13	10
 r1491784	Tournans	10	Bourgogne-Franche-Comté, France	6.281,47.382,6.342,47.421	10	4
 r14918699	Tombolopao	5	Sulawesi Selatan, Indonesia	119.844,-5.317,120.031,-5.089	0	0
 r1493130	Tournemire	10	Auvergne-Rhône-Alpes, France	2.454,45.042,2.529,45.072	12	4
@@ -1314,7 +1314,7 @@ r153923	Tournes	10	Grand Est, France	4.616,49.78,4.657,49.819	11	6
 r1539378	Touffreville-sur-Eu	10	Normandie, France	1.299,49.976,1.343,50.007	10	4
 r15395319	Toikut	10	Волинська область, Україна	24.814,51.381,24.837,51.402	9	5
 r15401017	Torbeqan	10	استان خراسان رضوی, ایران	58.506,35.212,58.515,35.217	8	6
-r1543125	Tokyo	8	日本	138.943,24.225,153.986,35.898	19	0
+r1543125	Tokyo	8	日本	138.943,24.225,153.986,35.898	19	14
 r1547533	Tosno	9	Ленинградская область, Россия	30.812,59.523,30.919,59.572	13	9
 r154827	Tourtenay	10	Nouvelle-Aquitaine, France	-0.138,47.032,-0.09,47.065	9	4
 r1550551	Toutencourt	10	Hauts-de-France, France	2.433,50.022,2.509,50.067	10	5
@@ -1412,13 +1412,13 @@ r16719414	Toyabo I	6	Ituri, République démocratique du Congo	30.233,1.535,30.2
 r1675778	Tolmin	3	Slovenija	13.619,46.005,14.009,46.283	12	0
 r16761395	Torjanci	10	Osječko-baranjska županija, Hrvatska	18.329,45.698,18.425,45.773	9	4
 r16770797	Toksook Bay	10	Alaska, United States	-165.277,60.424,-165.008,60.574	11	5
-r1682686	Toffen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.481,46.843,7.507,46.88	11	0
+r1682686	Toffen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.481,46.843,7.507,46.88	11	6
 r16828175	Toxey	11	Alabama, United States	-88.317,31.903,-88.295,31.918	10	4
-r1683411	Torny	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.929,46.751,6.98,46.79	10	0
+r1683411	Torny	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.929,46.751,6.98,46.79	10	5
 r1684563	Tobel-Tägerschen	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.008,47.496,9.076,47.525	10	0
-r1684764	Torricella-Taverne	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.877,46.056,8.938,46.082	11	0
-r1685164	Tolochenaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.468,46.454,6.519,46.511	14	0
-r1685387	Törbel	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.792,46.218,7.868,46.271	11	0
+r1684764	Torricella-Taverne	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.877,46.056,8.938,46.082	11	6
+r1685164	Tolochenaz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.468,46.454,6.519,46.511	14	6
+r1685387	Törbel	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.792,46.218,7.868,46.271	11	5
 r1686775	Toruń County	4	Woj Kujawsko-Pomorskie, Polska	18.145,52.83,19.095,53.263	12	10
 r16890069	Town Creek	10	Alabama, United States	-87.423,34.641,-87.389,34.692	11	6
 r16926847	Topolnica	10	Woj Mazowieckie, Polska	21.208,52.651,21.235,52.667	8	0
@@ -1492,12 +1492,12 @@ r179274	Torreano	10	Friuli-Venezia Giulia, Italia	13.368,46.103,13.461,46.206	11
 r17946809	Toul	10	محافظة النبطية, لبنان	35.434,33.381,35.461,33.4	10	0
 r1795721	Todd County	4	Minnesota, United States	-95.156,45.773,-94.643,46.369	12	8
 r17957793	Torom	10	Хабаровский край, Россия	135.808,54.529,135.816,54.54	8	3
-r1798307	Tomarza	9	Kayseri, Türkiye	35.54,38.214,36.214,38.611	12	0
+r1798307	Tomarza	9	Kayseri, Türkiye	35.54,38.214,36.214,38.611	12	8
 r1800742	Tochigi Prefecture	3	日本	139.327,36.2,140.292,37.155	16	0
 r180096	Tobaccoville	11	North Carolina, United States	-80.41,36.189,-80.311,36.263	11	0
 r18015791	Touayteh	10	محافظة البقاع, لبنان	35.812,33.821,35.864,33.893	0	0
 r18030000	Topola	10	Woj Wielkopolskie, Polska	17.34,53.254,17.395,53.292	8	4
-r1804178	Tokat	8	Tokat, Türkiye	36.327,39.94,36.906,40.558	15	0
+r1804178	Tokat	8	Tokat, Türkiye	36.327,39.94,36.906,40.558	15	10
 r18051051	Tomskoye	10	Томская область, Россия	85.581,56.831,85.657,56.853	9	6
 r18052162	Torrey Lake	6	South Dakota, United States	-98.913,43.499,-98.794,43.586	5	0
 r1809156	Townsend	9	Massachusetts, United States	-71.776,42.612,-71.651,42.708	12	7
@@ -1520,11 +1520,11 @@ r18318	Toulouges	10	Occitanie, France	2.796,42.655,2.851,42.69	12	7
 r1832213	Torrance County	4	New Mexico, United States	-106.471,34.26,-105.29,35.042	12	8
 r18322137	Tomaszowo	10	Woj Lubuskie, Polska	15.381,51.614,15.435,51.635	9	0
 r18324304	Tokmaganbetov	10	Қызылорда облысы, Қазақстан	65.041,45.031,65.208,45.071	0	0
-r1832941	Tortum	9	Erzurum, Türkiye	41.135,40.157,41.75,40.579	12	0
+r1832941	Tortum	9	Erzurum, Türkiye	41.135,40.157,41.75,40.579	12	8
 r183400	Tontogany	10	Ohio, United States	-83.747,41.415,-83.737,41.427	10	5
 r183442	Toronto	9	Ohio, United States	-80.631,40.435,-80.596,40.483	12	7
 r18355251	Tomoahi	10	Sulawesi Tenggara, Indonesia	123.17,-4.729,123.212,-4.705	5	0
-r1835646	Torul	9	Gümüşhane, Türkiye	38.981,40.293,39.573,40.69	12	0
+r1835646	Torul	9	Gümüşhane, Türkiye	38.981,40.293,39.573,40.69	12	8
 r18358489	Tomoahi	10	Sulawesi Tenggara, Indonesia	122.999,-4.479,123.109,-4.434	0	0
 r18358490	Torombia	10	Sulawesi Tenggara, Indonesia	122.996,-4.459,123.071,-4.411	0	0
 r183747	Torchefelon	10	Auvergne-Rhône-Alpes, France	5.371,45.5,5.425,45.535	10	5
@@ -1637,16 +1637,16 @@ r19316798	Town of Oromocto	9	New Brunswick / Nouveau-Brunswick, Canada	-66.594,4
 r19316858	Tocaima	6	Antioquia, Colombia	-75.144,6.34,-75.107,6.384	0	0
 r19326332	Town of Saint-Quentin	9	New Brunswick / Nouveau-Brunswick, Canada	-67.519,47.454,-67.263,47.599	11	0
 r19326333	Town of Vallée-des-Rivières	4	New Brunswick / Nouveau-Brunswick, Canada	-68.101,47.091,-67.661,47.394	9	0
-r19326808	Town of Saint Andrews	9	New Brunswick / Nouveau-Brunswick, Canada	-67.154,45.04,-67.006,45.211	13	0
+r19326808	Town of Saint Andrews	9	New Brunswick / Nouveau-Brunswick, Canada	-67.154,45.04,-67.006,45.211	13	6
 r19333583	Town of Hartland	9	New Brunswick / Nouveau-Brunswick, Canada	-67.632,46.199,-67.138,46.44	11	0
 r19336862	Togong Sagu	10	Sulawesi Tengah, Indonesia	123.139,-2.237,123.452,-2.06	6	6
-r19343092	Town of Woodstock	9	New Brunswick / Nouveau-Brunswick, Canada	-67.782,46.002,-67.321,46.292	13	0
+r19343092	Town of Woodstock	9	New Brunswick / Nouveau-Brunswick, Canada	-67.782,46.002,-67.321,46.292	13	7
 r19353999	Toleza	4	Southern Region, Malawi	34.967,-14.943,35.033,-14.847	0	0
 r1937072	Toruń	8	Woj Kujawsko-Pomorskie, Polska	18.461,52.963,18.742,53.066	17	10
 r19373211	Topol pri Medvodah	10	Medvode, Slovenija	14.365,46.083,14.405,46.109	9	4
-r19380788	Town of Sussex	9	New Brunswick / Nouveau-Brunswick, Canada	-65.542,45.688,-65.45,45.735	12	0
+r19380788	Town of Sussex	9	New Brunswick / Nouveau-Brunswick, Canada	-65.542,45.688,-65.45,45.735	12	7
 r19389901	Town of Grand Bay-Westfield	4	New Brunswick / Nouveau-Brunswick, Canada	-66.327,45.284,-66.162,45.438	11	0
-r19389902	Town of Quispamsis	9	New Brunswick / Nouveau-Brunswick, Canada	-66.01,45.392,-65.872,45.505	12	0
+r19389902	Town of Quispamsis	9	New Brunswick / Nouveau-Brunswick, Canada	-66.01,45.392,-65.872,45.505	12	8
 r19399178	Town of Hampton	9	New Brunswick / Nouveau-Brunswick, Canada	-65.91,45.399,-65.641,45.609	11	0
 r19430442	Town of Heron Bay	4	New Brunswick / Nouveau-Brunswick, Canada	-66.549,47.917,-66.086,48.08	10	0
 r19438172	Tomaš	10	Bjelovarsko-bilogorska županija, Hrvatska	16.892,45.872,16.933,45.912	9	4
@@ -1662,7 +1662,7 @@ r19455685	Township 2	6	Nebraska, United States	-96.204,41.437,-95.993,41.55	0	0
 r19455686	Township 5	6	Nebraska, United States	-96.445,41.546,-96.081,41.684	0	0
 r19455687	Township 6	6	Nebraska, United States	-96.444,41.48,-96.148,41.611	0	0
 r19455688	Township 7	6	Nebraska, United States	-96.406,41.393,-96.117,41.48	0	0
-r19457970	Town of Caraquet	9	New Brunswick / Nouveau-Brunswick, Canada	-65.046,47.621,-64.714,47.846	12	0
+r19457970	Town of Caraquet	9	New Brunswick / Nouveau-Brunswick, Canada	-65.046,47.621,-64.714,47.846	12	7
 r19475571	Toranj	10	Požeško-slavonska županija, Hrvatska	17.077,45.464,17.142,45.495	8	3
 r19476010	Toranj	10	Požeško-slavonska županija, Hrvatska	17.579,45.394,17.617,45.428	8	4
 r1947834	Topolovgrad	4	Хасково, България	26.128,41.876,26.584,42.208	10	0
@@ -1805,14 +1805,14 @@ r2194821	Tongnan District	8	重庆市, 中国	105.533,29.79,106.017,30.439	12	0
 r2197063	Tortezais	10	Auvergne-Rhône-Alpes, France	2.839,46.411,2.91,46.474	10	4
 r2198397	Tourém	10	Vila Real, Portugal	-7.921,41.859,-7.884,41.927	11	4
 r2198998	Tournai-Mouscron	5	Wallonie, België / Belgique / Belgien	2.842,50.487,3.714,50.811	11	0
-r2205569	Tomášikovo	10	Trnavský kraj, Slovensko	17.657,48.024,17.793,48.103	10	0
-r2205579	Topoľnica	10	Trnavský kraj, Slovensko	17.744,48.148,17.821,48.189	10	0
-r2206763	Topoľníky	10	Trnavský kraj, Slovensko	17.738,47.931,17.878,48	11	0
-r2207340	Tomášov	10	Bratislavský kraj, Slovensko	17.301,48.118,17.391,48.175	11	0
-r2209704	Topoľčany	9	Nitriansky kraj, Slovensko	18.137,48.536,18.216,48.625	14	0
-r2209727	Tovarníky	10	Nitriansky kraj, Slovensko	18.122,48.558,18.17,48.587	10	0
-r2209916	Topoľčianky	10	Nitriansky kraj, Slovensko	18.365,48.398,18.427,48.504	11	0
-r2218884	Tôň	10	Nitriansky kraj, Slovensko	17.796,47.779,17.856,47.824	10	0
+r2205569	Tomášikovo	10	Trnavský kraj, Slovensko	17.657,48.024,17.793,48.103	10	6
+r2205579	Topoľnica	10	Trnavský kraj, Slovensko	17.744,48.148,17.821,48.189	10	5
+r2206763	Topoľníky	10	Trnavský kraj, Slovensko	17.738,47.931,17.878,48	11	6
+r2207340	Tomášov	10	Bratislavský kraj, Slovensko	17.301,48.118,17.391,48.175	11	6
+r2209704	Topoľčany	9	Nitriansky kraj, Slovensko	18.137,48.536,18.216,48.625	14	8
+r2209727	Tovarníky	10	Nitriansky kraj, Slovensko	18.122,48.558,18.17,48.587	10	6
+r2209916	Topoľčianky	10	Nitriansky kraj, Slovensko	18.365,48.398,18.427,48.504	11	6
+r2218884	Tôň	10	Nitriansky kraj, Slovensko	17.796,47.779,17.856,47.824	10	5
 r2221212	Tofino	9	British Columbia, Canada	-125.927,49.094,-125.844,49.167	14	6
 r222331	Tököl	9	Pest megye, Magyarország	18.917,47.275,19.018,47.365	12	8
 r22239	Tolna	3	Magyarország	18.002,46.108,19.007,46.86	13	0
@@ -1826,19 +1826,19 @@ r2256619	Town of Borden-Carleton	4	Prince Edward Island, Canada	-63.729,46.235,-
 r2256638	Town of Souris	4	Prince Edward Island, Canada	-62.278,46.335,-62.232,46.366	0	0
 r2256639	Town of Stratford	4	Prince Edward Island, Canada	-63.145,46.188,-63.033,46.25	0	0
 r2263384	Tornau vor der Heide	10	Sachsen-Anhalt, Deutschland	12.165,51.711,12.2,51.733	9	0
-r2273307	Točnica	10	Banskobystrický kraj, Slovensko	19.619,48.382,19.679,48.433	9	0
-r2273316	Tomášovce	10	Banskobystrický kraj, Slovensko	19.59,48.347,19.65,48.396	10	0
-r2274792	Tomášovce	10	Banskobystrický kraj, Slovensko	20.114,48.373,20.168,48.402	9	0
-r2274980	Tornaľa	9	Banskobystrický kraj, Slovensko	20.274,48.398,20.47,48.474	13	0
-r2275518	Toporec	10	Prešovský kraj, Slovensko	20.427,49.246,20.516,49.322	11	0
-r2275763	Torysky	10	Prešovský kraj, Slovensko	20.649,49.078,20.711,49.139	10	0
-r2277152	Torysa	10	Prešovský kraj, Slovensko	20.847,49.136,20.909,49.174	10	0
+r2273307	Točnica	10	Banskobystrický kraj, Slovensko	19.619,48.382,19.679,48.433	9	5
+r2273316	Tomášovce	10	Banskobystrický kraj, Slovensko	19.59,48.347,19.65,48.396	10	6
+r2274792	Tomášovce	10	Banskobystrický kraj, Slovensko	20.114,48.373,20.168,48.402	9	4
+r2274980	Tornaľa	9	Banskobystrický kraj, Slovensko	20.274,48.398,20.47,48.474	13	7
+r2275518	Toporec	10	Prešovský kraj, Slovensko	20.427,49.246,20.516,49.322	11	6
+r2275763	Torysky	10	Prešovský kraj, Slovensko	20.649,49.078,20.711,49.139	10	5
+r2277152	Torysa	10	Prešovský kraj, Slovensko	20.847,49.136,20.909,49.174	10	6
 r2314273	Torrance	8	California, United States	-118.484,33.78,-118.308,33.887	16	10
-r2321197	Tokajík	10	Prešovský kraj, Slovensko	21.68,49.089,21.725,49.133	10	0
-r2322339	Tovarné	10	Prešovský kraj, Slovensko	21.741,48.899,21.782,48.942	10	0
-r2322402	Tovarnianska Polianka	10	Prešovský kraj, Slovensko	21.751,48.881,21.789,48.909	9	0
-r2322599	Topoľovka	10	Prešovský kraj, Slovensko	21.778,48.907,21.829,48.945	10	0
-r2324009	Topoľa	10	Prešovský kraj, Slovensko	22.325,49.013,22.399,49.088	10	0
+r2321197	Tokajík	10	Prešovský kraj, Slovensko	21.68,49.089,21.725,49.133	10	4
+r2322339	Tovarné	10	Prešovský kraj, Slovensko	21.741,48.899,21.782,48.942	10	6
+r2322402	Tovarnianska Polianka	10	Prešovský kraj, Slovensko	21.751,48.881,21.789,48.909	9	4
+r2322599	Topoľovka	10	Prešovský kraj, Slovensko	21.778,48.907,21.829,48.945	10	5
+r2324009	Topoľa	10	Prešovský kraj, Slovensko	22.325,49.013,22.399,49.088	10	4
 r233490	Toury	10	Centre-Val de Loire, France	1.906,48.168,1.979,48.223	12	6
 r2345380	Topeiros	4	Ανατολικής Μακεδονίας και Θράκης, Ελλάς	24.669,40.846,24.925,41.169	11	0
 r2353117	Tovil	6	England, United Kingdom	0.497,51.247,0.523,51.267	9	0
@@ -1930,12 +1930,12 @@ r2713078	Tomaszów Lubelski County	4	Woj Lubelskie, Polska	23.048,50.252,23.994,
 r2713366	Tonden	11	Gelderland, Nederland	6.077,52.125,6.171,52.146	9	5
 r2723341	Toruń	8	Woj Kujawsko-Pomorskie, Polska	18.461,52.963,18.742,53.066	17	10
 r2723386	Torquay	9	Victoria, Australia	144.28,-38.344,144.379,-38.282	13	8
-r2723536	Tonghai County	8	云南省, 中国	102.508,23.913,102.887,24.247	11	0
+r2723536	Tonghai County	8	云南省, 中国	102.508,23.913,102.887,24.247	11	9
 r2723605	Tolkamer	10	Gelderland, Nederland	6.054,51.848,6.126,51.882	12	6
 r274205	Tomsk municipal region	4	Томская область, Россия	84.027,55.981,86.268,57.312	11	9
-r2747195	Toksun County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.26,41.359,89.239,43.33	11	0
+r2747195	Toksun County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.26,41.359,89.239,43.33	11	10
 r2748933	Toksu County	5	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	81.057,40.941,82.704,41.744	10	0
-r2751617	Toli County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.558,44.975,85.377,46.387	11	0
+r2751617	Toli County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.558,44.975,85.377,46.387	11	8
 r2753408	Tongliao City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.235,42.24,123.715,45.681	14	12
 r2755607	Tonghe County	8	黑龙江省, 中国	128.148,45.874,129.427,46.624	11	10
 r2757283	Toney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.421,54.253,-7.414,54.259	0	0
@@ -1943,16 +1943,16 @@ r2758648	Tongjiang City	8	黑龙江省, 中国	132.308,47.421,134.115,48.304	12	
 r275972	Tollebeek	10	Flevoland, Nederland	5.528,52.642,5.729,52.702	11	6
 r2762268	Tomakivka	9	Дніпропетровська область, Україна	34.71,47.787,34.783,47.831	12	7
 r2762953	Tonghua County	8	吉林省, 中国	125.285,41.329,126.42,42.122	10	10
-r2762954	Tonghua City	8	吉林省, 中国	125.257,40.862,126.744,43.018	14	0
+r2762954	Tonghua City	8	吉林省, 中国	125.257,40.862,126.744,43.018	14	11
 r2763246	Togny-aux-Bœufs	10	Grand Est, France	4.385,48.826,4.462,48.865	10	4
 r27633	Toussus-le-Noble	10	Île-de-France, France	2.098,48.737,2.14,48.758	12	6
 r2763324	Tomice	10	Woj Małopolskie, Polska	19.445,49.892,19.589,49.958	9	7
 r2763761	Tongyu County	5	吉林省, 中国	122.035,44.232,123.52,45.274	10	10
 r2768365	Topylo	10	Кіровоградська область, Україна	32.358,48.728,32.39,48.739	8	4
 r2776085	Tokarnia	10	Woj Małopolskie, Polska	19.772,49.704,19.961,49.774	10	7
-r2778223	Tongren	8	贵州省, 中国	107.75,27.126,109.47,29.095	13	0
-r2778862	Tongzi	8	贵州省, 中国	106.438,27.954,107.273,28.901	11	0
-r2787657	Tongjiang	8	四川省, 中国	106.984,31.655,107.759,32.541	10	0
+r2778223	Tongren	8	贵州省, 中国	107.75,27.126,109.47,29.095	13	13
+r2778862	Tongzi	8	贵州省, 中国	106.438,27.954,107.273,28.901	11	10
+r2787657	Tongjiang	8	四川省, 中国	106.984,31.655,107.759,32.541	10	10
 r2787738	Tongchuan District	8	四川省, 中国	107.158,31.162,107.632,31.558	10	0
 r279192	Tourville-sur-Odon	10	Normandie, France	-0.51,49.126,-0.487,49.15	10	6
 r2794735	Toolleen	6	Victoria, Australia	144.598,-36.794,144.752,-36.635	10	0
@@ -2022,13 +2022,13 @@ r2995553	Toubian Village	6	臺中市, 臺灣	120.748,24.116,120.823,24.169	0	0
 r3008431	Tongham	10	England, United Kingdom	-0.748,51.221,-0.696,51.238	10	0
 r3009719	Tocqueville-en-Caux	10	Normandie, France	0.883,49.776,0.939,49.79	10	4
 r301161	Touros	9	Rio Grande do Norte, Brasil	-35.832,-5.466,-35.384,-5.119	12	9
-r3028620	Tongguan County	8	陕西省, 中国	110.159,34.393,110.424,34.648	11	0
+r3028620	Tongguan County	8	陕西省, 中国	110.159,34.393,110.424,34.648	11	9
 r303727	Toritama	9	Pernambuco, Brasil	-36.1,-8.022,-36.008,-7.979	12	9
 r303880	Tomar do Geru	9	Sergipe, Brasil	-37.982,-11.483,-37.761,-11.269	11	8
 r303899	Tobias Barreto	9	Sergipe, Brasil	-38.187,-11.348,-37.793,-10.815	12	9
 r3044651	Touquettes	10	Normandie, France	0.384,48.773,0.453,48.815	10	3
 r3069277	Tornay	10	Grand Est, France	5.571,47.672,5.62,47.71	10	2
-r3074577	Tongdao Dong Autonomous County	8	湖南省, 中国	109.435,25.868,110.01,26.481	11	0
+r3074577	Tongdao Dong Autonomous County	8	湖南省, 中国	109.435,25.868,110.01,26.481	11	9
 r3077734	Tongling	8	安徽省, 中国	116.911,30.421,118.157,31.142	13	12
 r3079413	Tombouctou Cercle	4	Taoudénit, Mali	-6.572,16.602,-0.021,25.001	11	0
 r3085050	Tominian Cercle	4	San, Mali	-4.826,12.701,-3.955,13.944	9	0
@@ -2050,30 +2050,30 @@ r3167568	Tovstoluh	10	Тернопільська область, Україна	
 r3167569	Toky	10	Тернопільська область, Україна	26.182,49.609,26.249,49.684	10	6
 r3167570	Torske	10	Тернопільська область, Україна	25.654,48.749,25.711,48.773	9	5
 r3173162	Toolondo	11	Victoria, Australia	141.771,-37.075,141.99,-36.957	8	0
-r3182918	Tonggu County	8	江西省, 中国	114.081,28.38,114.731,28.833	11	0
+r3182918	Tonggu County	8	江西省, 中国	114.081,28.38,114.731,28.833	11	9
 r3200666	Tornovoye	10	Самарская область, Россия	49.938,53.271,49.967,53.28	7	0
-r3206846	Tongbai County	8	河南省, 中国	112.998,32.271,113.809,32.712	11	0
+r3206846	Tongbai County	8	河南省, 中国	112.998,32.271,113.809,32.712	11	10
 r3210092	Tourtrès	10	Nouvelle-Aquitaine, France	0.392,44.49,0.442,44.529	10	4
 r3210407	Tongcheng County	8	湖北省, 中国	113.6,29.032,114.072,29.398	11	11
-r3210408	Tongshan County	8	湖北省, 中国	114.24,29.324,114.968,29.847	11	0
+r3210408	Tongshan County	8	湖北省, 中国	114.24,29.324,114.968,29.847	11	10
 r3218569	Tongshan District	8	江苏省, 中国	116.807,34.022,117.698,34.817	11	0
-r3220381	Tongcheng City	8	安徽省, 中国	116.682,30.682,117.236,31.271	12	0
-r3221182	Tonglu County	8	浙江省, 中国	119.175,29.592,119.97,30.091	12	0
-r3226142	Tongchuan	8	陕西省, 中国	108.583,34.809,109.494,35.582	12	0
+r3220381	Tongcheng City	8	安徽省, 中国	116.682,30.682,117.236,31.271	12	10
+r3221182	Tonglu County	8	浙江省, 中国	119.175,29.592,119.97,30.091	12	10
+r3226142	Tongchuan	8	陕西省, 中国	108.583,34.809,109.494,35.582	12	11
 r3226649	Tomisław	10	Woj Dolnoslaskie, Polska	15.296,51.258,15.433,51.317	9	0
 r3226877	Tomino	10	Corse, France	9.421,42.935,9.469,42.957	10	4
 r3227810	Tourtoirac	10	Nouvelle-Aquitaine, France	1,45.242,1.096,45.303	12	5
 r3235943	Tourliac	10	Nouvelle-Aquitaine, France	0.785,44.668,0.832,44.702	9	4
 r324211	Toronto	8	Ontario, Canada	-79.639,43.58,-79.113,43.855	19	12
 r3243086	Tong'an District	8	福建省, 中国	117.908,24.566,118.26,24.907	13	0
-r3247239	Town of St. George	9	Bermuda, United Kingdom	-64.688,32.378,-64.667,32.391	14	0
+r3247239	Town of St. George	9	Bermuda, United Kingdom	-64.688,32.378,-64.667,32.391	14	6
 r324726	Torfou	10	Île-de-France, France	2.217,48.521,2.25,48.541	10	4
 r3253735	Totsukawa	10	奈良県, 日本	135.551,33.859,135.916,34.153	14	7
 r3256362	Tournavaux	10	Grand Est, France	4.77,49.867,4.796,49.882	11	4
 r3257463	Tomaszowice	10	Woj Małopolskie, Polska	19.823,50.128,19.858,50.146	10	0
 r3257610	Toki	10	Eastern, Viti	178.822,-17.649,178.824,-17.646	0	0
 r3258826	Toges	10	Grand Est, France	4.764,49.416,4.806,49.435	11	3
-r3262055	Tongguan District	8	安徽省, 中国	117.74,30.879,117.912,31.023	10	0
+r3262055	Tongguan District	8	安徽省, 中国	117.74,30.879,117.912,31.023	10	11
 r3265957	Tolosa	9	Buenos Aires, Argentina	-58.007,-34.923,-57.953,-34.877	11	9
 r3279594	Tobias Fornier	9	Western Visayas, Philippines	121.777,10.462,122.023,10.611	11	9
 r3281931	Tojikobod District	4	Ноҳияҳои тобеи ҷумҳурӣ, Тоҷикистон	70.619,38.966,71.223,39.179	10	9
@@ -2084,7 +2084,7 @@ r3300774	Toppesfield	10	England, United Kingdom	0.487,51.968,0.567,52.023	9	5
 r3301501	Tonghua Village	6	臺北市, 臺灣	121.554,25.029,121.558,25.033	3	0
 r3301502	Tong'an Village	6	臺北市, 臺灣	121.551,25.028,121.554,25.033	4	0
 r3301986	Tompkins	6	New York, United States	-75.353,42,-75.112,42.234	10	6
-r3303764	Town of Cochrane	9	Alberta, Canada	-114.525,51.154,-114.42,51.225	13	0
+r3303764	Town of Cochrane	9	Alberta, Canada	-114.525,51.154,-114.42,51.225	13	8
 r3307289	Town/Village of Harrison	9	New York, United States	-73.754,40.959,-73.685,41.08	14	8
 r3316004	Tournai-sur-Dive	10	Normandie, France	0.021,48.782,0.074,48.838	10	4
 r3324586	Torbes Municipality	4	Táchira, Venezuela	-72.248,7.614,-72.068,7.705	10	9
@@ -2145,7 +2145,7 @@ r3411067	Tong'an Village	6	高雄市, 臺灣	120.262,22.742,120.274,22.755	0	0
 r341234	Tollos	10	Comunitat Valenciana, España	-0.287,38.745,-0.196,38.779	11	3
 r341235	Tormos	10	Comunitat Valenciana, España	-0.097,38.794,-0.036,38.816	10	5
 r341237	Torrevieja	9	Comunitat Valenciana, España	-0.762,37.941,-0.647,38.049	16	10
-r3412382	Tomás M. de Anchorena	10	La Pampa, Argentina	-63.61,-36.989,-63.385,-36.686	9	0
+r3412382	Tomás M. de Anchorena	10	La Pampa, Argentina	-63.61,-36.989,-63.385,-36.686	9	5
 r341310	Torrefeta i Florejacs	6	Catalunya, España	1.166,41.701,1.335,41.923	11	5
 r341368	Torres del Carrizal	10	Castilla y León, España	-5.728,41.593,-5.644,41.671	11	5
 r341371	Torregamones	10	Castilla y León, España	-6.268,41.458,-6.156,41.52	11	4
@@ -2694,7 +2694,7 @@ r40726	Torre Annunziata	9	Campania, Italia	14.426,40.729,14.48,40.767	15	9
 r4073996	Toyokoro	9	北海道, 日本	143.328,42.453,143.888,42.894	12	7
 r40755	Torre del Greco	9	Campania, Italia	14.356,40.751,14.434,40.821	15	9
 r4077564	Todenhausen	10	Hessen, Deutschland	9.249,50.963,9.314,50.992	7	0
-r4078412	Tortugas	10	Santa Fe, Argentina	-61.858,-33.015,-61.647,-32.694	8	0
+r4078412	Tortugas	10	Santa Fe, Argentina	-61.858,-33.015,-61.647,-32.694	8	6
 r4079489	Totoras	9	Santa Fe, Argentina	-61.385,-32.709,-61.087,-32.432	11	8
 r4085269	Tobetsu	9	北海道, 日本	141.398,43.161,141.728,43.585	13	8
 r4085725	Tomakomai	8	北海道, 日本	141.339,42.402,141.83,42.788	15	10
@@ -2750,7 +2750,7 @@ r41831	Torino di Sangro	10	Abruzzo, Italia	14.513,42.153,14.606,42.236	12	6
 r4183371	Town of Olds	4	Alberta, Canada	-114.144,51.766,-114.072,51.81	12	0
 r4184087	Topyla	10	Дніпропетровська область, Україна	34.704,47.751,34.745,47.801	8	6
 r41853	Toffia	10	Lazio, Italia	12.729,42.183,12.791,42.225	12	6
-r4186539	Town of Crossfield	9	Alberta, Canada	-114.06,51.402,-114.013,51.446	11	0
+r4186539	Town of Crossfield	9	Alberta, Canada	-114.06,51.402,-114.013,51.446	11	7
 r41885	Torrita Tiberina	10	Lazio, Italia	12.603,42.202,12.642,42.255	12	6
 r41891	Torricella in Sabina	10	Lazio, Italia	12.837,42.227,12.917,42.329	11	6
 r41899	Torre de' Passeri	10	Abruzzo, Italia	13.918,42.238,13.949,42.269	11	6
@@ -2785,11 +2785,11 @@ r42363	Torre San Patrizio	10	Marche, Italia	13.591,43.169,13.65,43.205	11	6
 r4239792	Towarzystwo Czarnów	10	Woj Mazowieckie, Polska	20.538,52.244,20.554,52.252	7	0
 r4240149	Tormosin	10	Волгоградская область, Россия	42.662,48.159,42.717,48.185	9	6
 r4240175	Toberdowney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.962,54.771,-5.941,54.78	0	0
-r4242821	Toba	10	Santa Fe, Argentina	-60.39,-29.367,-60.011,-29.007	7	0
+r4242821	Toba	10	Santa Fe, Argentina	-60.39,-29.367,-60.011,-29.007	7	6
 r4248270	Town Parks	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.955,54.962,-5.943,54.971	0	0
 r4261249	Tostado	9	Santa Fe, Argentina	-61.949,-29.636,-60.99,-28.949	12	8
 r4264805	Toberwine	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.104,55.017,-6.093,55.023	0	0
-r4274144	Tolitoli	8	Sulawesi Tengah, Indonesia	120.137,0.585,121.183,1.374	12	0
+r4274144	Tolitoli	8	Sulawesi Tengah, Indonesia	120.137,0.585,121.183,1.374	12	9
 r4274828	Torhiv	10	Львівська область, Україна	24.956,49.678,24.969,49.688	8	4
 r4275167	Tonduff Mountain	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.489,55.242,-6.475,55.252	0	0
 r4275168	Tonduff	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.488,55.228,-6.472,55.242	0	0
@@ -2864,7 +2864,7 @@ r4478821	Tongde County	8	青海省, 中国	100.134,34.642,101.147,35.644	10	9
 r4479807	Town of Baraboo	6	Wisconsin, United States	-89.837,43.409,-89.719,43.511	9	0
 r4482991	Town of Dane	6	Wisconsin, United States	-89.601,43.206,-89.481,43.294	9	5
 r4484417	Town of Seneca	6	Wisconsin, United States	-89.169,43.907,-88.996,43.983	8	0
-r4484757	Totonicapán Municipality	8	Totonicapán, Guatemala	-91.438,14.823,-91.175,14.961	12	0
+r4484757	Totonicapán Municipality	8	Totonicapán, Guatemala	-91.438,14.823,-91.175,14.961	12	7
 r44899	Torre Canavese	10	Piemonte, Italia	7.731,45.385,7.781,45.413	11	5
 r4493742	Tomás Barrón Province	4	Oruro, Bolivia	-67.549,-17.735,-67.307,-17.502	9	8
 r4494747	Toledo	10	Oruro, Bolivia	-67.662,-18.737,-67.223,-17.791	6	7
@@ -2916,14 +2916,14 @@ r4567484	Toyoyama	9	愛知県, 日本	136.902,35.236,136.932,35.265	13	8
 r4567487	Toyokawa	8	愛知県, 日本	137.256,34.778,137.461,34.91	14	10
 r4567509	Toyota	8	愛知県, 日本	137.04,34.991,137.581,35.291	16	11
 r4567511	Toyoake	8	愛知県, 日本	136.972,35.027,137.043,35.095	13	9
-r4568292	Tongxu County	8	河南省, 中国	114.302,34.26,114.645,34.592	10	0
+r4568292	Tongxu County	8	河南省, 中国	114.302,34.26,114.645,34.592	10	9
 r45778	Torrebelvicino	10	Veneto, Italia	11.259,45.69,11.335,45.755	11	7
 r45800	Torre de' Roveri	10	Lombardia, Italia	9.756,45.693,9.8,45.709	11	6
 r45849	Torre Boldone	10	Lombardia, Italia	9.687,45.708,9.72,45.737	11	7
 r4586684	Tollymore Park	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.981,54.21,-5.92,54.228	0	0
 r4589864	Tollumgrange Lower	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.613,54.281,-5.604,54.293	0	0
 r4589865	Tollumgrange Upper	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.626,54.282,-5.613,54.293	0	0
-r4590513	Tongxiang	8	浙江省, 中国	120.291,30.472,120.664,30.797	13	0
+r4590513	Tongxiang	8	浙江省, 中国	120.291,30.472,120.664,30.797	13	11
 r4601405	Town Parks of Donaghadee	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.56,54.632,-5.528,54.656	0	0
 r46063	Torre de' Busi	6	Lombardia, Italia	9.45,45.761,9.519,45.796	11	6
 r4606810	Town of Stettler	4	Alberta, Canada	-112.764,52.303,-112.68,52.339	0	0
@@ -3079,10 +3079,10 @@ r5634460	Town of Lakeside	6	Wisconsin, United States	-91.932,46.619,-91.742,46.7
 r5634461	Town of Parkland	10	Wisconsin, United States	-92.056,46.576,-91.931,46.663	9	6
 r5634462	Town of Amnicon	6	Wisconsin, United States	-91.931,46.546,-91.742,46.634	9	0
 r5634467	Town of Superior	10	Wisconsin, United States	-92.292,46.503,-92.056,46.68	9	0
-r5634474	Town of Oakland	11	Wisconsin, United States	-92.057,46.417,-91.925,46.576	9	0
+r5634474	Town of Oakland	10	Wisconsin, United States	-92.057,46.417,-91.925,46.576	9	0
 r5634475	Town of Summit	6	Wisconsin, United States	-92.293,46.331,-92.05,46.533	8	0
 r5657078	Toro Amarillo	6	Alajuela, Costa Rica	-84.352,10.169,-84.227,10.277	9	0
-r5663232	Toutunhe	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.219,43.621,87.548,44.055	10	0
+r5663232	Toutunhe	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.219,43.621,87.548,44.055	10	11
 r5668305	Torch Hi-tech Industrial Development Zone Subdistrict	6	广东省, 中国	113.408,22.493,113.568,22.582	11	0
 r5670639	Tongzhou District	8	江苏省, 中国	120.623,31.862,122.179,32.311	11	0
 r5674646	Towton	10	England, United Kingdom	-1.287,53.84,-1.247,53.859	11	0
@@ -3160,7 +3160,7 @@ r6037852	Totoltepec de Guerrero	4	Puebla, México	-97.911,18.185,-97.775,18.381	
 r6037853	Totutla	4	Veracruz, México	-96.986,19.175,-96.803,19.29	10	0
 r6038842	Town of Beloit	6	Wisconsin, United States	-89.13,42.496,-89.011,42.585	10	0
 r6038843	Town of Turtle	10	Wisconsin, United States	-89.013,42.494,-88.894,42.584	10	6
-r6042392	Tocoa	9	Colón, Honduras	-86.142,15.394,-85.785,15.771	12	0
+r6042392	Tocoa	9	Colón, Honduras	-86.142,15.394,-85.785,15.771	12	9
 r6052996	Toothdale	11	New South Wales, Australia	149.71,-36.806,149.792,-36.755	0	0
 r6054661	Topólcza	10	Woj Lubelskie, Polska	22.877,50.642,22.954,50.669	8	0
 r6055729	Town of Fort Macleod	4	Alberta, Canada	-113.434,49.699,-113.366,49.743	14	0
@@ -3263,7 +3263,7 @@ r6543455	Tothill Belt	6	South Australia, Australia	138.909,-34.05,138.965,-33.96
 r6543466	Tothill Creek	6	South Australia, Australia	138.903,-34.124,138.963,-34.039	7	0
 r6545452	Tousnina	10	تيارت Tiaret ⵜⵢⴰⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.186,35.001,1.441,35.185	9	8
 r6546085	Tornada e Salir do Porto	6	Leiria, Portugal	-9.177,39.421,-9.118,39.51	8	7
-r6546333	Town of Hinton	9	Alberta, Canada	-117.654,53.352,-117.502,53.44	13	0
+r6546333	Town of Hinton	9	Alberta, Canada	-117.654,53.352,-117.502,53.44	13	7
 r6549250	Tocha	9	Coimbra, Portugal	-8.846,40.291,-8.72,40.389	11	7
 r6554958	torghabeh shandiz County	4	استان خراسان رضوی, ایران	59.067,36.104,59.596,36.508	11	0
 r6554962	Torbat-e-jam County	4	استان خراسان رضوی, ایران	60.017,34.903,61.192,35.74	11	0
@@ -3280,22 +3280,22 @@ r6586828	Todd Mission	10	Texas, United States	-95.846,30.251,-95.815,30.27	12	4
 r6587926	Tomaszów	10	Woj Świętokrzyskie, Polska	21.373,50.802,21.401,50.811	7	0
 r6590069	Tokari	10	Сумська область, Україна	34.463,50.653,34.491,50.671	9	5
 r6592439	Topolina	10	Woj Mazowieckie, Polska	20.849,52.466,20.887,52.486	9	0
-r6593819	Town of Valleyview	9	Alberta, Canada	-117.296,55.047,-117.255,55.083	12	0
+r6593819	Town of Valleyview	9	Alberta, Canada	-117.296,55.047,-117.255,55.083	12	6
 r6596901	Town of Claresholm	4	Alberta, Canada	-113.607,49.997,-113.561,50.056	12	0
-r6597325	Town of Bonnyville	9	Alberta, Canada	-110.805,54.253,-110.693,54.283	12	0
-r6597354	Town of St. Paul	9	Alberta, Canada	-111.329,53.977,-111.255,54.006	12	0
+r6597325	Town of Bonnyville	9	Alberta, Canada	-110.805,54.253,-110.693,54.283	12	7
+r6597354	Town of St. Paul	9	Alberta, Canada	-111.329,53.977,-111.255,54.006	12	7
 r6597427	Town of Lamont	4	Alberta, Canada	-112.802,53.738,-112.752,53.774	11	0
 r6597503	Town of Bruderheim	4	Alberta, Canada	-112.951,53.782,-112.914,53.818	0	0
-r6597535	Town of Mundare	9	Alberta, Canada	-112.361,53.578,-112.324,53.6	11	0
+r6597535	Town of Mundare	9	Alberta, Canada	-112.361,53.578,-112.324,53.6	11	5
 r6598524	Town of Elk Point	4	Alberta, Canada	-110.921,53.889,-110.877,53.911	11	0
 r6598542	Town of Two Hills	4	Alberta, Canada	-111.766,53.701,-111.728,53.722	11	0
 r6598804	Town of Smoky Lake	4	Alberta, Canada	-112.495,54.093,-112.451,54.122	11	0
 r6599030	Town of Sexsmith	4	Alberta, Canada	-118.808,55.323,-118.757,55.367	11	0
 r6599288	Town of Redwater	4	Alberta, Canada	-113.162,53.934,-113.075,53.971	0	0
 r6600819	Town of Vermilion	4	Alberta, Canada	-110.895,53.343,-110.805,53.366	12	0
-r6605061	Town of Mayerthorpe	9	Alberta, Canada	-115.155,53.941,-115.118,53.962	12	0
-r6605402	Town of Barrhead	9	Alberta, Canada	-114.427,54.109,-114.389,54.145	12	0
-r6605861	Town of Westlock	9	Alberta, Canada	-113.888,54.145,-113.801,54.167	12	0
+r6605061	Town of Mayerthorpe	9	Alberta, Canada	-115.155,53.941,-115.118,53.962	12	6
+r6605402	Town of Barrhead	9	Alberta, Canada	-114.427,54.109,-114.389,54.145	12	7
+r6605861	Town of Westlock	9	Alberta, Canada	-113.888,54.145,-113.801,54.167	12	7
 r6607983	Town of Bashaw	4	Alberta, Canada	-112.981,52.576,-112.955,52.594	11	0
 r6611350	Town of Cardston	4	Alberta, Canada	-113.34,49.18,-113.286,49.208	13	0
 r6611910	Town of Oyen	9	Alberta, Canada	-110.497,51.329,-110.462,51.359	11	0
@@ -3305,7 +3305,7 @@ r6624700	Town of Lessor	6	Wisconsin, United States	-88.489,44.588,-88.363,44.678
 r6624701	Town of Navarino	11	Wisconsin, United States	-88.606,44.59,-88.484,44.678	9	5
 r6625696	Tomczyce	10	Woj Mazowieckie, Polska	20.666,51.614,20.709,51.646	8	0
 r6626547	Town of Hartland	6	Wisconsin, United States	-88.487,44.675,-88.363,44.767	8	0
-r6626709	Town of Irricana	9	Alberta, Canada	-113.615,51.314,-113.592,51.336	11	0
+r6626709	Town of Irricana	9	Alberta, Canada	-113.615,51.314,-113.592,51.336	11	6
 r6626795	Town of Waukechon	6	Wisconsin, United States	-88.608,44.678,-88.484,44.767	8	0
 r6627787	Town of Richmond	6	Wisconsin, United States	-88.736,44.768,-88.61,44.857	8	0
 r6627885	Town of Washington	6	Wisconsin, United States	-88.528,44.765,-88.365,44.855	8	0
@@ -3334,7 +3334,7 @@ r6667183	Topli Do	10	Централна Србија, Србија	22.621,43.311
 r6684327	Town of Grimshaw	9	Alberta, Canada	-117.637,56.182,-117.584,56.204	11	0
 r6684711	Town of Fairview	4	Alberta, Canada	-118.418,56.051,-118.353,56.087	12	0
 r6690157	Towitta	11	South Australia, Australia	139.213,-34.557,139.27,-34.484	8	2
-r6691370	Town of Athabasca	9	Alberta, Canada	-113.321,54.69,-113.234,54.741	13	0
+r6691370	Town of Athabasca	9	Alberta, Canada	-113.321,54.69,-113.234,54.741	13	6
 r6707995	Topolovikj	11	Општина Кратово, Северна Македонија	22.056,42.067,22.103,42.096	0	0
 r6722123	Town of Maple	10	Wisconsin, United States	-91.742,46.546,-91.657,46.662	10	5
 r6725253	Town of Cloverland	10	Wisconsin, United States	-91.742,46.661,-91.552,46.757	8	4
@@ -3469,7 +3469,7 @@ r7255786	Torrens Vale	6	South Australia, Australia	138.343,-35.551,138.433,-35.4
 r7261645	Tomsk	8	Томская область, Россия	84.828,56.379,85.15,56.571	16	11
 r7285551	Toponica	11	Централна Србија, Србија	22.155,43.183,22.239,43.251	8	2
 r7297917	Tögrög	4	Өвөрхангай ᠥᠪᠦᠷ ᠬᠠᠩᠭ᠋ᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	102.747,44.82,103.795,45.715	9	0
-r7303622	Tolar Grande	10	Salta, Argentina	-68.568,-25.241,-66.983,-24.037	11	0
+r7303622	Tolar Grande	10	Salta, Argentina	-68.568,-25.241,-66.983,-24.037	11	4
 r7304784	Tonkhil	4	Говь-Алтай ᠭᠣᠪᠢ ᠠᠯᠲᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	93.099,44.956,94.438,46.635	9	0
 r7304785	Tögrög	4	Говь-Алтай ᠭᠣᠪᠢ ᠠᠯᠲᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	94.213,45.258,95.434,46.202	9	0
 r7304906	Tosontsengel	4	Завхан ᠵᠠᠪᠬᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	97.776,47.921,98.705,49.018	11	0
@@ -3511,7 +3511,7 @@ r7666653	Torquay	10	Saskatchewan, Canada	-103.498,49.136,-103.476,49.145	9	0
 r7671869	Tockwith	10	England, United Kingdom	-1.363,53.948,-1.268,53.988	10	0
 r7700088	Tobgyai township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	89.346,29.334,89.61,29.639	8	0
 r77086	Tösens	10	Tirol, Österreich	10.578,46.95,10.704,47.034	10	5
-r7727465	Tokmok City	8	Чүй облусу, Кыргызстан	75.228,42.775,75.361,42.861	14	0
+r7727465	Tokmok City	8	Чүй облусу, Кыргызстан	75.228,42.775,75.361,42.861	14	9
 r77300	Tobadill	10	Tirol, Österreich	10.487,47.087,10.553,47.13	11	5
 r7750734	Tolhuin Department	4	Tierra del Fuego, Argentina	-68.609,-54.748,-65.978,-54.189	10	0
 r7754467	Tolikara	4	Papua Pegunungan, Indonesia	138.016,-3.792,138.764,-3.107	11	0
@@ -3550,7 +3550,7 @@ r812219	Toyosato	9	滋賀県, 日本	136.213,35.176,136.257,35.219	12	7
 r8141870	Tornow	11	Brandenburg, Deutschland	12.473,52.947,12.523,52.975	8	0
 r8166417	Town of Eden	6	Wisconsin, United States	-88.402,43.63,-88.28,43.718	8	0
 r8189527	Tourville	10	Québec, Canada	-70.148,47.006,-69.833,47.231	9	0
-r8192243	Town of Lincoln	11	Wisconsin, United States	-89.718,43.894,-89.597,43.982	8	0
+r8192243	Town of Lincoln	10	Wisconsin, United States	-89.718,43.894,-89.597,43.982	8	0
 r8192244	Town of Richfield	6	Wisconsin, United States	-89.718,43.982,-89.598,44.069	8	0
 r8192248	Town of Colburn	10	Wisconsin, United States	-89.718,44.068,-89.598,44.156	8	0
 r8192255	Town of Leola	6	Wisconsin, United States	-89.718,44.156,-89.598,44.247	8	0
@@ -3594,7 +3594,7 @@ r8349812	Town of Bayfield	6	Wisconsin, United States	-91.051,46.774,-90.784,47.0
 r8349930	Town of Sanborn	6	Wisconsin, United States	-90.823,46.414,-90.548,46.731	9	0
 r8350612	Town of Saxon	10	Wisconsin, United States	-90.55,46.414,-90.34,46.59	10	5
 r8350622	Town of Gurney	10	Wisconsin, United States	-90.55,46.413,-90.445,46.544	9	4
-r8350742	Town of Lac du Flambeau	10	Wisconsin, United States	-90.045,45.897,-89.756,46.07	11	0
+r8350742	Town of Lac du Flambeau	10	Wisconsin, United States	-90.045,45.897,-89.756,46.07	11	7
 r8350820	Town of Anderson	6	Wisconsin, United States	-90.552,46.241,-90.382,46.414	9	0
 r8352344	Town of Knight	6	Wisconsin, United States	-90.426,46.154,-90.299,46.414	8	0
 r8353658	Town of Sherman	6	Wisconsin, United States	-90.302,45.981,-89.928,46.113	9	0
@@ -3614,7 +3614,7 @@ r8360651	Town of Crandon	6	Wisconsin, United States	-89.047,45.55,-88.923,45.638
 r8360693	Town of Blackwell	10	Wisconsin, United States	-88.676,45.507,-88.426,45.622	9	5
 r8360695	Town of Freedom	10	Wisconsin, United States	-88.803,45.378,-88.675,45.465	10	0
 r8360696	Town of Nashville	10	Wisconsin, United States	-89.047,45.378,-88.799,45.552	9	6
-r8360697	Town of Lincoln	11	Wisconsin, United States	-88.923,45.465,-88.799,45.637	8	0
+r8360697	Town of Lincoln	10	Wisconsin, United States	-88.923,45.465,-88.799,45.637	8	0
 r8360698	Town of Armstrong Creek	10	Wisconsin, United States	-88.584,45.621,-88.425,45.723	9	5
 r8360699	Town of Argonne	10	Wisconsin, United States	-88.925,45.623,-88.799,45.896	9	5
 r8360700	Town of Popple River	10	Wisconsin, United States	-88.801,45.766,-88.675,45.896	8	3
@@ -3726,25 +3726,25 @@ r8411367	Tolé	9	Chiriquí, Panamá	-81.764,8.162,-81.656,8.278	9	7
 r8411575	Topliqan	10	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	21.099,42.468,21.135,42.512	0	0
 r8419694	Togston	11	England, United Kingdom	-1.617,55.3,-1.553,55.322	7	0
 r8428325	Town of High Prairie	9	Alberta, Canada	-116.527,55.426,-116.45,55.448	12	0
-r8429114	Town of Manning	9	Alberta, Canada	-117.641,56.908,-117.611,56.937	11	0
+r8429114	Town of Manning	9	Alberta, Canada	-117.641,56.908,-117.611,56.937	11	6
 r8436142	Tonosí District	4	Los Santos, Panamá	-80.736,7.229,-80.207,7.562	10	0
 r8452489	Town of Canmore	4	Alberta, Canada	-115.432,51.001,-115.224,51.134	0	0
-r8460844	Town of Castor	9	Alberta, Canada	-111.921,52.209,-111.894,52.227	11	0
-r8460845	Town of Coronation	9	Alberta, Canada	-111.469,52.085,-111.421,52.099	11	0
+r8460844	Town of Castor	9	Alberta, Canada	-111.921,52.209,-111.894,52.227	11	5
+r8460845	Town of Coronation	9	Alberta, Canada	-111.469,52.085,-111.421,52.099	11	5
 r8460849	Town of Daysland	4	Alberta, Canada	-112.278,52.858,-112.254,52.876	10	0
 r8460855	Town of Falher	9	Alberta, Canada	-117.211,55.723,-117.183,55.742	11	0
-r8460858	Town of Fox Creek	9	Alberta, Canada	-116.839,54.374,-116.752,54.429	11	0
-r8460881	Town of Hardisty	9	Alberta, Canada	-111.334,52.655,-111.293,52.687	11	0
-r8460882	Town of High Level	9	Alberta, Canada	-117.199,58.486,-117.084,58.646	13	0
+r8460858	Town of Fox Creek	9	Alberta, Canada	-116.839,54.374,-116.752,54.429	11	6
+r8460881	Town of Hardisty	9	Alberta, Canada	-111.334,52.655,-111.293,52.687	11	5
+r8460882	Town of High Level	9	Alberta, Canada	-117.199,58.486,-117.084,58.646	13	7
 r8462160	Town of McLennan	9	Alberta, Canada	-116.924,55.701,-116.885,55.718	10	0
 r8462168	Town of Rainbow Lake	9	Alberta, Canada	-119.437,58.485,-119.369,58.515	11	0
 r8462445	Town of Vauxhall	4	Alberta, Canada	-112.12,50.062,-112.097,50.077	11	0
-r8462510	Town of Swan Hills	9	Alberta, Canada	-115.438,54.691,-115.362,54.742	11	0
+r8462510	Town of Swan Hills	9	Alberta, Canada	-115.438,54.691,-115.362,54.742	11	6
 r8462861	Town of Provost	4	Alberta, Canada	-110.289,52.343,-110.233,52.365	11	0
 r8462864	Town of Sedgewick	4	Alberta, Canada	-111.709,52.767,-111.676,52.785	10	0
-r8462874	Town of Slave Lake	9	Alberta, Canada	-114.81,55.25,-114.733,55.302	13	0
+r8462874	Town of Slave Lake	9	Alberta, Canada	-114.81,55.25,-114.733,55.302	13	7
 r8462876	Town of Spirit River	4	Alberta, Canada	-118.853,55.774,-118.815,55.789	11	0
-r8462877	Town of Stavely	9	Alberta, Canada	-113.65,50.15,-113.63,50.172	11	0
+r8462877	Town of Stavely	9	Alberta, Canada	-113.65,50.15,-113.63,50.172	11	5
 r8462880	Town of Sundre	4	Alberta, Canada	-114.675,51.78,-114.592,51.824	12	0
 r8464200	Tolar	10	Texas, United States	-97.931,32.381,-97.91,32.398	11	5
 r8473254	Toco	11	Texas, United States	-95.654,33.65,-95.645,33.657	10	3
@@ -3842,7 +3842,7 @@ r9179252	Town of Knox	6	Wisconsin, United States	-90.167,45.481,-90.043,45.599	8
 r9179253	Town of Hackett	6	Wisconsin, United States	-90.431,45.549,-90.043,45.644	8	0
 r9179254	Town of Prentice	6	Wisconsin, United States	-90.431,45.467,-90.166,45.597	8	0
 r9179255	Town of Kennan	6	Wisconsin, United States	-90.68,45.377,-90.555,45.553	8	0
-r9179256	Town of Worcester	10	Wisconsin, United States	-90.43,45.608,-90.167,45.817	8	0
+r9179256	Town of Worcester	10	Wisconsin, United States	-90.43,45.608,-90.167,45.817	8	6
 r9187158	Town of Gingles	6	Wisconsin, United States	-90.928,46.502,-90.738,46.588	9	0
 r9187159	Town of Port Wing	10	Wisconsin, United States	-91.427,46.675,-91.259,46.83	9	5
 r9187160	Town of Clover	6	Wisconsin, United States	-91.302,46.675,-91.174,46.886	9	0
@@ -3864,15 +3864,15 @@ r9187177	Town of Barnes	6	Wisconsin, United States	-91.552,46.157,-91.426,46.461
 r9187178	Town of Pilsen	6	Wisconsin, United States	-91.304,46.545,-91.054,46.59	8	0
 r9187179	Town of Keystone	6	Wisconsin, United States	-91.304,46.502,-91.053,46.546	8	0
 r9187180	Town of Eileen	6	Wisconsin, United States	-91.055,46.502,-90.927,46.589	8	0
-r9187181	Town of Lincoln	11	Wisconsin, United States	-91.051,46.327,-90.924,46.414	8	0
+r9187181	Town of Lincoln	10	Wisconsin, United States	-91.051,46.327,-90.924,46.414	8	0
 r9187182	Town of Washburn	6	Wisconsin, United States	-91.304,46.63,-90.926,46.718	8	0
 r9187183	Town of Tripp	6	Wisconsin, United States	-91.428,46.589,-91.303,46.676	8	0
 r9187184	Town of Bayview	6	Wisconsin, United States	-91.052,46.688,-90.852,46.775	8	0
 r9187185	Town of Marengo	6	Wisconsin, United States	-90.925,46.242,-90.798,46.414	9	0
 r9187186	Town of Ashland	6	Wisconsin, United States	-90.798,46.328,-90.674,46.458	9	0
-r9187187	Town of White River	10	Wisconsin, United States	-90.925,46.414,-90.737,46.502	8	0
+r9187187	Town of White River	10	Wisconsin, United States	-90.925,46.414,-90.737,46.502	8	5
 r9187188	Town of Barksdale	11	Wisconsin, United States	-91.304,46.587,-90.914,46.659	9	0
-r9187189	Town of Morse	10	Wisconsin, United States	-90.798,46.241,-90.549,46.415	8	0
+r9187189	Town of Morse	10	Wisconsin, United States	-90.798,46.241,-90.549,46.415	8	5
 r9187190	Town of Solon Springs	6	Wisconsin, United States	-91.967,46.302,-91.675,46.417	8	0
 r9187246	Touhu Village	6	桃園市, 臺灣	121.105,24.898,121.127,24.913	0	0
 r9187651	Toushe Village	6	南投縣, 臺灣	120.876,23.812,120.914,23.849	0	0
@@ -3908,7 +3908,7 @@ r9194740	Town of Blaine	11	Wisconsin, United States	-92.316,46.07,-92.05,46.158	
 r9194741	Town of Jackson	6	Wisconsin, United States	-92.285,45.901,-92.156,45.984	8	0
 r9194742	Town of Siren	6	Wisconsin, United States	-92.407,45.726,-92.283,45.817	9	0
 r9194743	Town of Daniels	6	Wisconsin, United States	-92.528,45.727,-92.406,45.817	9	0
-r9194744	Town of Lincoln	11	Wisconsin, United States	-92.528,45.815,-92.406,45.903	8	0
+r9194744	Town of Lincoln	10	Wisconsin, United States	-92.528,45.815,-92.406,45.903	8	0
 r9194745	Town of Webb Lake	10	Wisconsin, United States	-92.175,45.984,-92.05,46.071	9	5
 r9195112	Town of Lunenburg	4	Nova Scotia, Canada	-64.335,44.363,-64.298,44.387	0	0
 r9201873	Town of Lorain	6	Wisconsin, United States	-92.284,45.64,-92.154,45.726	8	0
@@ -4082,7 +4082,7 @@ r9212881	Town of Clear Creek	6	Wisconsin, United States	-91.408,44.596,-91.286,4
 r9212882	Town of Otter Creek	6	Wisconsin, United States	-91.286,44.597,-91.165,44.684	8	0
 r9212883	Town of Hendren	6	Wisconsin, United States	-90.801,44.684,-90.679,44.771	8	0
 r9215795	Town of Cranmoor	6	Wisconsin, United States	-90.081,44.292,-89.945,44.394	8	0
-r9215796	Town of Lincoln	11	Wisconsin, United States	-90.316,44.598,-90.198,44.685	8	0
+r9215796	Town of Lincoln	10	Wisconsin, United States	-90.316,44.598,-90.198,44.685	8	0
 r9215797	Town of Arpin	6	Wisconsin, United States	-90.08,44.512,-89.964,44.598	8	0
 r9215798	Town of Sherry	10	Wisconsin, United States	-89.965,44.512,-89.845,44.599	9	5
 r9215799	Town of Rock	6	Wisconsin, United States	-90.316,44.512,-90.198,44.599	9	0
@@ -4252,7 +4252,7 @@ r9642963	Totma	9	Вологодская область, Россия	42.722,59.9
 r9653289	Toulun Village	6	屏東縣, 臺灣	120.525,22.59,120.54,22.602	0	0
 r9659464	Toudaoqiao Subdistrict	6	辽宁省, 中国	124.381,40.115,124.399,40.131	6	0
 r9659592	Tongxing	9	辽宁省, 中国	124.14,40.07,124.34,40.193	7	0
-r9661735	Town of Rothesay	9	New Brunswick / Nouveau-Brunswick, Canada	-66.066,45.338,-65.9,45.419	11	0
+r9661735	Town of Rothesay	9	New Brunswick / Nouveau-Brunswick, Canada	-66.066,45.338,-65.9,45.419	11	8
 r9668469	Town of Liberty Grove	6	Wisconsin, United States	-87.273,45.127,-86.25,45.444	9	0
 r9668495	Town of Clay Banks	6	Wisconsin, United States	-87.398,44.675,-86.739,44.763	9	0
 r9668496	Town of Nasewaupee	6	Wisconsin, United States	-87.52,44.762,-87.392,44.937	9	0
@@ -4287,6 +4287,6 @@ r9856864	Toba	10	Војводина, Србија	20.531,45.659,20.613,45.709	10
 r9933954	Tongcheng	9	山西省, 中国	111.115,35.292,111.294,35.442	8	0
 r9945441	Tou'ersan Subdistrict	6	河南省, 中国	114.354,36.09,114.359,36.101	7	0
 r9964686	Tomești	4	Iași, România	27.638,47.074,27.763,47.142	10	0
-r19343090	Tobique Valley	4	New Brunswick / Nouveau-Brunswick, Canada	-67.56,46.702,-67.098,47.249	9	0
-r9108033	Town of Walkerville	4	South Australia, Australia	138.597,-34.91,138.635,-34.879	10	0
 r3682186	Townsend	10	Wisconsin, United States	-88.679,45.276,-88.554,45.379	10	0
+r9108033	Town of Walkerville	4	South Australia, Australia	138.597,-34.91,138.635,-34.879	10	0
+r19343090	Tobique Valley	4	New Brunswick / Nouveau-Brunswick, Canada	-67.56,46.702,-67.098,47.249	9	0

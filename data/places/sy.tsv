@@ -70,7 +70,7 @@ r16334940	Sygkrasi	10	Famagusta, Κύπρος - Kıbrıs	33.83,35.262,33.872,35.
 r16356121	Syokimau-Mulolongo ward	6	Machakos, Kenya	36.907,-1.413,36.965,-1.32	0	0
 r1638701	Sylva	9	Пермский край, Россия	56.688,58.014,56.799,58.049	10	7
 r1644068	Sywell	10	England, United Kingdom	-0.818,52.278,-0.776,52.324	10	0
-r1685159	Syens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.765,46.631,6.79,46.658	10	0
+r1685159	Syens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.765,46.631,6.79,46.658	10	4
 r169314	Syracuse	9	Nebraska, United States	-96.198,40.651,-96.172,40.683	10	6
 r1704306	Sysmä	9	Päijät-Häme, Suomi / Finland	25.437,61.311,26.188,61.718	13	7
 r1724257	Syasstroy	6	Ленинградская область, Россия	31.389,60.039,32.658,60.948	8	8
@@ -255,6 +255,6 @@ r956109	Syumsinsky District	4	Удмуртия, Россия	51.124,56.862,51.91
 r956147	Syrgenstein	6	Bayern, Deutschland	10.254,48.634,10.329,48.686	11	7
 r956973	Syerston	10	England, United Kingdom	-0.91,53.006,-0.865,53.037	8	0
 r9607798	Sychowo	10	Woj Pomorskie, Polska	18.133,54.538,18.162,54.556	8	4
-r11048228	Sylvester	6	Wisconsin, United States	-89.603,42.595,-89.485,42.683	8	0
-r11947580	Sylvan	10	Wisconsin, United States	-90.669,43.379,-90.549,43.467	9	5
 r3976308	Sylvan Lake	9	Alberta, Canada	-114.122,52.282,-114.049,52.327	13	0
+r11947580	Sylvan	10	Wisconsin, United States	-90.669,43.379,-90.549,43.467	9	5
+r11048228	Sylvester	6	Wisconsin, United States	-89.603,42.595,-89.485,42.683	8	0

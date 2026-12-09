@@ -173,7 +173,7 @@ r12225086	Agdao District	6	Davao Region, Philippines	125.615,7.077,125.65,7.103	
 r124388	Agonges	10	Auvergne-Rhône-Alpes, France	3.093,46.596,3.205,46.652	11	4
 r12474106	Agios Theodoros Tilliria	11	Nicosia, Κύπρος - Kıbrıs	32.61,35.116,32.654,35.195	9	0
 r126423	Agy	10	Normandie, France	-0.804,49.228,-0.755,49.246	11	4
-r1280041	Ağlasun	9	Burdur, Türkiye	30.467,37.546,30.769,37.7	11	0
+r1280041	Ağlasun	9	Burdur, Türkiye	30.467,37.546,30.769,37.7	11	7
 r12904677	Agotime Ziope District	4	Volta Region, Ghana	0.584,6.312,0.791,6.634	9	0
 r129664	Agra	10	Kansas, United States	-99.126,39.756,-99.114,39.766	10	4
 r12967530	Aghcheh Hesar	10	استان البرز, ایران	50.729,35.835,50.739,35.843	8	6
@@ -291,8 +291,8 @@ r16390856	Ageng'a Nanguba ward	6	Busia, Kenya	34.002,0.183,34.117,0.279	0	0
 r1660993	Agronomovca	10	Ungheni, Moldova	27.848,47.331,27.916,47.414	8	0
 r1668376	Aguas Negras	10	Sucumbíos, Ecuador	-76.34,-0.215,-75.936,-0.024	0	0
 r168174	Agnin	10	Auvergne-Rhône-Alpes, France	4.842,45.317,4.878,45.352	11	6
-r1684611	Agno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.886,45.986,8.912,46.015	12	0
-r1684830	Agiez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.485,46.704,6.526,46.729	10	0
+r1684611	Agno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.886,45.986,8.912,46.015	12	7
+r1684830	Agiez	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.485,46.704,6.526,46.729	10	4
 r1685264	Agarn	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.643,46.239,7.686,46.305	10	0
 r17033328	Aguada San Roque	10	Neuquén, Argentina	-68.927,-38.002,-68.919,-37.992	9	4
 r17092684	Agdere District	3	Azərbaycan	46.285,39.968,47.014,40.438	12	0
@@ -314,11 +314,11 @@ r18140589	Agua de Salud	10	Ngäbe-Buglé, Panamá	-81.475,8.467,-81.39,8.571	7	0
 r18168561	Agaryshevo	10	Псковская область, Россия	28.216,56.635,28.233,56.65	6	0
 r18209001	Agrabinta	5	Jawa Barat, Indonesia	106.776,-7.445,107.001,-7.317	0	0
 r1823602	Agra	10	Cēsu novads, Latvija	25.266,57.286,25.283,57.294	6	0
-r1830505	Ağın	9	Elâzığ, Türkiye	38.528,38.843,38.792,39.042	11	0
+r1830505	Ağın	9	Elâzığ, Türkiye	38.528,38.843,38.792,39.042	11	6
 r18305892	Agua Blanca	9	Portuguesa, Venezuela	-69.127,9.652,-69.092,9.669	0	0
 r1833461	Água Doce do Norte	9	Espírito Santo, Brasil	-41.182,-18.693,-40.898,-18.343	11	8
 r1835596	Agnicourt-et-Séchelles	10	Hauts-de-France, France	3.931,49.692,3.997,49.741	10	4
-r1837704	Ağrı Merkez	8	Ağrı, Türkiye	42.856,39.558,43.427,40.002	14	0
+r1837704	Ağrı Merkez	8	Ağrı, Türkiye	42.856,39.558,43.427,40.002	14	10
 r18396589	Aghaiani	10	შიდა ქართლი, საქართველო	44.533,41.904,44.556,41.923	10	6
 r18401216	Agimont	10	Wallonie, België / Belgique / Belgien	4.752,50.148,4.826,50.179	10	0
 r184259	Agra	11	Oklahoma, United States	-96.877,35.891,-96.863,35.899	10	5
@@ -524,7 +524,7 @@ r345124	Agaete	9	Canarias, España	-15.749,28.029,-15.651,28.118	13	7
 r345127	Agüimes	9	Canarias, España	-15.545,27.842,-15.381,27.954	13	9
 r345818	Aguadulce	10	Andalucía, España	-5.008,37.228,-4.95,37.268	12	6
 r346138	Aguilar de Bureba	10	Castilla y León, España	-3.354,42.572,-3.312,42.612	10	3
-r3462294	Aguilares	9	Tucumán, Argentina	-65.67,-27.493,-65.555,-27.401	11	0
+r3462294	Aguilares	9	Tucumán, Argentina	-65.67,-27.493,-65.555,-27.401	11	9
 r346269	A Guarda	9	Galicia, España	-8.888,41.864,-8.828,41.942	13	7
 r346270	Agolada	10	Galicia, España	-8.133,42.7,-7.935,42.855	11	6
 r346699	Ágreda	10	Castilla y León, España	-1.992,41.767,-1.825,41.966	14	6
@@ -655,7 +655,7 @@ r4308698	Aghrunniaght	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-
 r43590	Agliano Terme	10	Piemonte, Italia	8.22,44.765,8.276,44.811	12	6
 r43891	Agazzano	10	Emilia-Romagna, Italia	9.456,44.929,9.548,45.013	12	6
 r44341	Agna	10	Veneto, Italia	11.926,45.147,12.022,45.203	12	7
-r4439101	Aguas Calientes	10	Jujuy, Argentina	-65.003,-24.6,-64.883,-24.533	9	0
+r4439101	Aguas Calientes	10	Jujuy, Argentina	-65.003,-24.6,-64.883,-24.533	9	7
 r4452760	Aghancrossy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.466,55.122,-6.456,55.128	0	0
 r445842	Agathenburg	10	Niedersachsen, Deutschland	9.497,53.544,9.575,53.577	11	6
 r4468222	Aguas Buenas	3	Puerto Rico, United States	-66.191,18.198,-66.066,18.303	12	0

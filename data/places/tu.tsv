@@ -465,7 +465,7 @@ r12378705	Tumbewa	6	कोशी प्रदेश, नेपाल	87.492,26.9
 r12396133	Tumelina	10	Utenos apskritis, Lietuva	26.278,55.504,26.312,55.521	6	2
 r12406964	Turbiv Settlement Hromada	6	Вінницька область, Україна	28.619,49.227,28.965,49.441	8	0
 r12413340	Turayf	4	منطقة الحدود الشمالية, السعودية	37.961,30.858,40.15,32.154	13	9
-r12413344	Tubarjal	8	منطقة الجوف, السعودية	37.457,29.004,39.232,30.944	12	0
+r12413344	Tubarjal	8	منطقة الجوف, السعودية	37.457,29.004,39.232,30.944	12	9
 r12418558	Tumelina	10	Utenos apskritis, Lietuva	26.478,55.596,26.51,55.61	7	2
 r1242134	Tuningen	10	Baden-Württemberg, Deutschland	8.577,48.008,8.644,48.049	11	6
 r12429522	Turubah	4	منطقة مكة المكرمة, السعودية	41.149,20.572,42.043,21.861	10	9
@@ -475,11 +475,11 @@ r12469300	Tuanzhou	9	湖南省, 中国	112.751,29.321,112.838,29.449	7	0
 r12487156	Tulice	10	Woj Pomorskie, Polska	19.207,53.882,19.278,53.918	8	0
 r12487599	Turza Wielka	10	Woj Mazowieckie, Polska	20.196,53.084,20.269,53.12	8	0
 r12487735	Turza Mała	10	Woj Mazowieckie, Polska	20.202,53.1,20.292,53.137	9	0
-r1249258	Tufanbeyli	9	Adana, Türkiye	35.99,38.054,36.41,38.405	12	0
+r1249258	Tufanbeyli	9	Adana, Türkiye	35.99,38.054,36.41,38.405	12	8
 r12502062	Tulice Małe	11	Woj Pomorskie, Polska	19.215,53.904,19.223,53.91	6	0
 r1250569	Tunjë	10	Qarku i Elbasanit, Shqipëria	20.009,40.77,20.174,40.875	8	6
 r12509265	Tuscarawas	6	Ohio, United States	-81.894,40.227,-81.81,40.302	8	0
-r1250959	Tuzlukçu	9	Konya, Türkiye	31.481,38.341,31.833,38.653	11	0
+r1250959	Tuzlukçu	9	Konya, Türkiye	31.481,38.341,31.833,38.653	11	7
 r1251328	Tuzluca	9	Iğdır, Türkiye	43.284,39.771,43.809,40.132	12	0
 r12529985	Tuja	10	Woj Pomorskie, Polska	19.036,54.153,19.109,54.201	8	4
 r12545308	Tulucești	4	Galați, România	27.964,45.539,28.112,45.64	10	0
@@ -646,7 +646,7 @@ r16447312	Tunggakjati	10	Jawa Barat, Indonesia	107.269,-6.261,107.297,-6.221	9	0
 r16459109	Tumasonys	10	Panevėžio apskritis, Lietuva	25.778,56.028,25.825,56.057	6	2
 r16464120	Tumasonys	10	Panevėžio apskritis, Lietuva	25.146,55.755,25.167,55.774	5	2
 r16467271	Tuscarora	6	Pennsylvania, United States	-77.337,40.455,-77.141,40.561	8	0
-r16472987	Tuscarora	10	Pennsylvania, United States	-77.662,40.351,-77.5,40.514	9	0
+r16472987	Tuscarora	10	Pennsylvania, United States	-77.662,40.351,-77.5,40.514	9	6
 r16473968	Turbett	6	Pennsylvania, United States	-77.429,40.465,-77.318,40.535	8	0
 r16485869	Turbot	6	Pennsylvania, United States	-76.861,41.006,-76.749,41.062	8	0
 r16494669	Turnow - Turnow	10	Brandenburg, Deutschland	14.334,51.853,14.419,51.934	8	0
@@ -657,9 +657,9 @@ r166322	Tuzaguet	10	Occitanie, France	0.419,43.067,0.466,43.099	10	5
 r16716997	Tūrğyzba	10	Атырау облысы, Қазақстан	53.778,46.973,53.888,47.015	8	7
 r16733322	Tūryş	10	Маңғыстау облысы, Қазақстан	56.092,45.406,56.425,45.518	8	5
 r1676365	Turnišče	3	Slovenija	16.263,46.583,16.37,46.647	10	0
-r1682219	Turbenthal	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.83,47.401,8.933,47.464	11	0
-r1683116	Tuggen	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.905,47.183,8.974,47.218	11	0
-r1683950	Tübach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.443,47.471,9.466,47.492	10	0
+r1682219	Turbenthal	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.83,47.401,8.933,47.464	11	7
+r1683116	Tuggen	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.905,47.183,8.974,47.218	11	7
+r1683950	Tübach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.443,47.471,9.466,47.492	10	6
 r1684197	Tujetsch	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	8.651,46.571,8.807,46.745	13	0
 r16905846	Türkendorf	6	Brandenburg, Deutschland	14.421,51.573,14.471,51.605	8	0
 r1696896	Turriers	10	Provence-Alpes-Côte d'Azur, France	6.117,44.372,6.202,44.415	11	5
@@ -694,7 +694,7 @@ r17720079	Tuokou	9	湖南省, 中国	109.533,27.039,109.698,27.164	7	0
 r17758004	Turus	10	Jawa Tengah, Indonesia	109.932,-7.652,109.953,-7.622	0	0
 r1778550	Tuşba	9	Van, Türkiye	42.906,38.506,43.653,38.941	11	10
 r17803405	Tushan	9	重庆市, 中国	106.583,29.548,106.618,29.619	8	0
-r1780622	Tutak	9	Ağrı, Türkiye	42.42,39.303,42.955,39.691	12	0
+r1780622	Tutak	9	Ağrı, Türkiye	42.42,39.303,42.955,39.691	12	8
 r17851327	Tuden	10	Софийска, България	22.97,42.983,23.016,43.035	9	0
 r17872013	Turtay Agricultural Field	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.968,39.175,76.058,39.25	6	0
 r17889196	Tuah Karya	6	Riau, Indonesia	101.368,0.438,101.388,0.464	9	0
@@ -703,14 +703,14 @@ r17889200	Tuah Madani District	5	Riau, Indonesia	101.332,0.426,101.431,0.496	9	0
 r17891254	Tumlin-Zacisze	11	Woj Świętokrzyskie, Polska	20.592,50.967,20.602,50.973	7	0
 r178962	Turkey	10	North Carolina, United States	-78.192,34.988,-78.174,35.003	11	4
 r179144	Turriaco	10	Friuli-Venezia Giulia, Italia	13.426,45.808,13.463,45.835	11	6
-r1791657	Tuchyňa	10	Trenčiansky kraj, Slovensko	18.185,49.027,18.239,49.059	9	0
+r1791657	Tuchyňa	10	Trenčiansky kraj, Slovensko	18.185,49.027,18.239,49.059	9	5
 r1793064	Tumba	6	Northern Province, Rwanda	29.919,-1.747,29.982,-1.668	6	0
 r17949013	Tumul	10	Республика Саха (Якутия), Россия	130.656,62.182,130.7,62.204	8	5
 r17969579	Turbivka	10	Житомирська область, Україна	29.569,50.156,29.613,50.172	8	5
 r17985295	Tusb	10	محافظة نینوى, العراق	43.469,36.81,43.473,36.812	0	0
 r17988649	Tunguska	10	Иркутская область, Россия	102.774,52.638,102.8,52.657	8	5
 r18004582	Tütəpeştə	10	Lənkəran rayonu, Azərbaycan	48.826,38.686,48.86,38.698	0	0
-r1804179	Turhal	9	Tokat, Türkiye	35.826,40.201,36.448,40.593	12	0
+r1804179	Turhal	9	Tokat, Türkiye	35.826,40.201,36.448,40.593	12	9
 r181456	Tuttle	11	North Dakota, United States	-99.999,47.141,-99.988,47.148	9	3
 r181493	Turtle Lake	10	North Dakota, United States	-100.901,47.516,-100.881,47.531	11	5
 r18154015	Tu Gwai	6	Ngäbe-Buglé, Panamá	-82.424,8.887,-82.207,9.148	7	7
@@ -718,9 +718,9 @@ r18186004	Tulelake	10	California, United States	-121.481,41.948,-121.465,41.961	
 r18186747	Tuci	9	浙江省, 中国	121.891,29.523,122.156,29.668	7	0
 r18205647	Turgoyak	10	Челябинская область, Россия	60.107,55.136,60.14,55.181	10	6
 r1822245	Tulsa	4	Oklahoma, United States	-96.298,35.856,-95.762,36.424	13	0
-r1822902	Turgutlu	9	Manisa, Türkiye	27.613,38.305,27.914,38.641	13	0
+r1822902	Turgutlu	9	Manisa, Türkiye	27.613,38.305,27.914,38.641	13	10
 r182341	Tuscarawas	10	Ohio, United States	-81.412,40.378,-81.39,40.405	10	5
-r1825241	Tut	9	Adıyaman, Türkiye	37.829,37.717,38.074,37.899	11	0
+r1825241	Tut	9	Adıyaman, Türkiye	37.829,37.717,38.074,37.899	11	8
 r18259904	Tuanjiehu	6	北京市, 中国	116.455,39.921,116.472,39.932	8	0
 r1829181	Tunica County	4	Mississippi, United States	-90.589,34.427,-90.198,34.892	12	0
 r1829330	Tunceli Merkez	4	Tunceli, Türkiye	39.31,38.9,39.787,39.372	14	9
@@ -755,7 +755,7 @@ r18555854	Tugu	10	Jawa Timur, Indonesia	112.129,-7.649,112.146,-7.629	7	0
 r185562	Tucuruí	8	Pará, Brasil	-50.131,-4.082,-49.596,-3.513	12	9
 r185594	Tucumã	9	Pará, Brasil	-51.744,-7.055,-51.075,-6.575	12	9
 r18565249	Tuofeng	9	江苏省, 中国	118.782,34.498,118.912,34.636	7	9
-r1859945	Turie	10	Žilinský kraj, Slovensko	18.719,49.1,18.829,49.172	10	0
+r1859945	Turie	10	Žilinský kraj, Slovensko	18.719,49.1,18.829,49.172	10	6
 r18608902	Tuomala	6	Uusimaa, Suomi / Finland	25.061,60.419,25.154,60.462	0	0
 r18641278	Tutāni	10	Ludzas novads, Latvija	27.625,56.538,27.642,56.544	7	0
 r18641343	Tūja	10	Limbažu novads, Latvija	24.38,57.48,24.412,57.502	10	0
@@ -954,55 +954,55 @@ r21282320	Turkana East	4	Turkana, Kenya	35.615,0.911,36.725,2.808	0	0
 r21285333	Turkwel ward	6	Turkana, Kenya	34.999,2.732,35.636,3.65	0	0
 r21290701	Turtle Creek	6	Ohio, United States	-84.298,40.271,-84.207,40.38	8	0
 r21355256	Tuban Akbar	6	Jawa Timur, Indonesia	112.025,-6.895,112.035,-6.887	0	0
-r21360793	Tulungagung	8	Jawa Timur, Indonesia	111.854,-8.111,111.954,-8.033	10	0
+r21360793	Tulungagung	8	Jawa Timur, Indonesia	111.854,-8.111,111.954,-8.033	10	9
 r21360984	Tuqiao Town	9	甘肃省, 中国	103.133,35.607,103.202,35.679	7	8
 r21368507	Tuqiao	9	吉林省, 中国	126.812,44.517,127.044,44.804	7	0
 r21434145	Tuanjie Town	9	甘肃省, 中国	104.533,35.367,104.679,35.511	7	7
-r2145257	Turzovka	9	Žilinský kraj, Slovensko	18.575,49.349,18.644,49.462	12	0
+r2145257	Turzovka	9	Žilinský kraj, Slovensko	18.575,49.349,18.644,49.462	12	7
 r21454061	Tulita Dene First Nation	4	Northwest Territories, Canada	-130.033,62.111,-122.802,65.927	8	0
 r215739	Turkistan Region	3	Қазақстан	65.999,40.569,70.943,46.001	15	12
 r21663197	Tucznawa-Bugaj-Sikorka	6	Woj Śląskie, Polska	19.278,50.362,19.333,50.398	0	6
 r2167762	Tumen	9	四川省, 中国	104.024,31.691,104.11,31.829	7	0
-r2168210	Turík	10	Žilinský kraj, Slovensko	19.345,49.093,19.4,49.143	10	0
+r2168210	Turík	10	Žilinský kraj, Slovensko	19.345,49.093,19.4,49.143	10	4
 r2168439	Tucheng	9	四川省, 中国	104.022,32.313,104.294,32.478	7	0
-r2169483	Turček	10	Žilinský kraj, Slovensko	18.868,48.741,19.017,48.807	11	0
-r2169485	Turčianske Teplice	9	Žilinský kraj, Slovensko	18.809,48.817,18.929,48.9	13	0
+r2169483	Turček	10	Žilinský kraj, Slovensko	18.868,48.741,19.017,48.807	11	5
+r2169485	Turčianske Teplice	9	Žilinský kraj, Slovensko	18.809,48.817,18.929,48.9	13	7
 r21710240	Tugunan	9	Bangsamoro, Philippines	124.53,6.995,124.662,7.095	10	8
 r2177266	Tuvalu	1		176.059,-10.792,179.871,-5.644	18	8
 r21789671	Tujing	9	重庆市, 中国	108.057,30.363,108.145,30.5	7	0
-r2183302	Turany	9	Žilinský kraj, Slovensko	18.986,49.101,19.088,49.194	11	0
-r2183303	Turčianska Štiavnička	10	Žilinský kraj, Slovensko	18.989,49.057,19.061,49.107	10	0
+r2183302	Turany	9	Žilinský kraj, Slovensko	18.986,49.101,19.088,49.194	11	7
+r2183303	Turčianska Štiavnička	10	Žilinský kraj, Slovensko	18.989,49.057,19.061,49.107	10	5
 r2183304	Turčianske Jaseno	10	Žilinský kraj, Slovensko	18.972,48.985,19.111,49.035	10	0
-r2183305	Turčianske Kľačany	10	Žilinský kraj, Slovensko	18.93,49.111,18.974,49.159	9	0
+r2183305	Turčianske Kľačany	10	Žilinský kraj, Slovensko	18.93,49.111,18.974,49.159	9	5
 r2183306	Turčiansky Peter	10	Žilinský kraj, Slovensko	18.825,49.025,18.902,49.046	9	0
-r2183307	Turčiansky Ďur	10	Žilinský kraj, Slovensko	18.834,48.945,18.855,48.955	9	0
-r2186313	Turčianky	10	Trenčiansky kraj, Slovensko	18.312,48.569,18.343,48.594	9	0
+r2183307	Turčiansky Ďur	10	Žilinský kraj, Slovensko	18.834,48.945,18.855,48.955	9	4
+r2186313	Turčianky	10	Trenčiansky kraj, Slovensko	18.312,48.569,18.343,48.594	9	4
 r2186944	Tuntenhausen	10	Bayern, Deutschland	11.927,47.891,12.092,47.995	12	7
-r2187787	Tužina	10	Trenčiansky kraj, Slovensko	18.523,48.874,18.636,48.971	10	0
+r2187787	Tužina	10	Trenčiansky kraj, Slovensko	18.523,48.874,18.636,48.971	10	6
 r21917337	Tumen	9	陕西省, 中国	110.237,33.368,110.383,33.545	7	0
 r2207341	Tureň	10	Bratislavský kraj, Slovensko	17.373,48.165,17.41,48.2	10	0
 r2216689	Tunjuelito	6	Bogotá, Distrito Capital, Colombia	-74.157,4.544,-74.121,4.596	11	10
-r2217926	Tupá	10	Nitriansky kraj, Slovensko	18.878,48.102,18.941,48.144	10	0
-r2217943	Turá	10	Nitriansky kraj, Slovensko	18.551,48.122,18.601,48.166	9	0
+r2217926	Tupá	10	Nitriansky kraj, Slovensko	18.878,48.102,18.941,48.144	10	5
+r2217943	Turá	10	Nitriansky kraj, Slovensko	18.551,48.122,18.601,48.166	9	4
 r222955	Tüpqarağan District	4	Маңғыстау облысы, Қазақстан	50.222,43.725,52.135,45.399	11	0
 r223026	Turkmenistan	1		52.45,35.129,66.707,42.8	19	13
 r223537	Tunceli	8	Türkiye	38.732,38.763,40.404,39.615	14	9
 r2261131	Turiia	10	Кіровоградська область, Україна	31.604,48.839,31.66,48.907	9	6
-r2265025	Turová	10	Banskobystrický kraj, Slovensko	19.035,48.591,19.089,48.619	9	0
+r2265025	Turová	10	Banskobystrický kraj, Slovensko	19.035,48.591,19.089,48.619	9	5
 r2265338	Turecká	5	Banskobystrický kraj, Slovensko	19.054,48.839,19.104,48.878	10	0
-r2273327	Tuhár	10	Banskobystrický kraj, Slovensko	19.43,48.397,19.553,48.46	9	0
-r2274986	Turčok	10	Banskobystrický kraj, Slovensko	20.112,48.616,20.172,48.662	9	0
-r2320233	Tulčík	10	Prešovský kraj, Slovensko	21.276,49.059,21.356,49.114	10	0
-r2320236	Tuhrina	10	Prešovský kraj, Slovensko	21.373,48.872,21.432,48.926	9	0
-r2321213	Turany nad Ondavou	10	Prešovský kraj, Slovensko	21.638,49.065,21.69,49.113	11	0
-r2322618	Turcovce	10	Prešovský kraj, Slovensko	21.83,49.039,21.879,49.078	9	0
+r2273327	Tuhár	10	Banskobystrický kraj, Slovensko	19.43,48.397,19.553,48.46	9	5
+r2274986	Turčok	10	Banskobystrický kraj, Slovensko	20.112,48.616,20.172,48.662	9	4
+r2320233	Tulčík	10	Prešovský kraj, Slovensko	21.276,49.059,21.356,49.114	10	6
+r2320236	Tuhrina	10	Prešovský kraj, Slovensko	21.373,48.872,21.432,48.926	9	5
+r2321213	Turany nad Ondavou	10	Prešovský kraj, Slovensko	21.638,49.065,21.69,49.113	11	5
+r2322618	Turcovce	10	Prešovský kraj, Slovensko	21.83,49.039,21.879,49.078	9	5
 r2367044	Tulcea	3	România	27.995,44.616,29.768,45.467	13	0
 r237384	Tukwila	9	Washington, United States	-122.318,47.43,-122.24,47.532	13	8
 r238001	Tumwater	9	Washington, United States	-122.971,46.94,-122.862,47.029	13	8
-r2384676	Turnianska Nová Ves	10	Košický kraj, Slovensko	20.873,48.553,20.916,48.595	10	0
-r2384692	Turňa nad Bodvou	10	Košický kraj, Slovensko	20.845,48.577,20.923,48.668	11	0
-r2386552	Tušická Nová Ves	10	Košický kraj, Slovensko	21.728,48.706,21.779,48.728	9	0
-r2386580	Tušice	10	Košický kraj, Slovensko	21.715,48.716,21.772,48.742	9	0
+r2384676	Turnianska Nová Ves	10	Košický kraj, Slovensko	20.873,48.553,20.916,48.595	10	5
+r2384692	Turňa nad Bodvou	10	Košický kraj, Slovensko	20.845,48.577,20.923,48.668	11	7
+r2386552	Tušická Nová Ves	10	Košický kraj, Slovensko	21.728,48.706,21.779,48.728	9	5
+r2386580	Tušice	10	Košický kraj, Slovensko	21.715,48.716,21.772,48.742	9	5
 r240007	Tunnelton	10	West Virginia, United States	-79.755,39.387,-79.739,39.399	10	5
 r2402464	Tullamarine	6	Victoria, Australia	144.847,-37.724,144.891,-37.682	12	0
 r241325	Turgon	10	Nouvelle-Aquitaine, France	0.383,45.937,0.437,45.969	10	3
@@ -1053,7 +1053,7 @@ r2726644	Tuitjenhorn	10	Noord-Holland, Nederland	4.734,52.729,4.783,52.75	11	7
 r2730309	Tuil	10	Gelderland, Nederland	5.202,51.814,5.25,51.85	10	5
 r2738920	Tuchan	10	Occitanie, France	2.663,42.872,2.811,42.951	12	5
 r2747197	Turpan	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.26,41.197,91.917,43.631	15	11
-r2748778	Tumxuk City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.054,37.136,79.605,40.097	12	0
+r2748778	Tumxuk City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.054,37.136,79.605,40.097	12	10
 r2752847	Tumed Left Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.777,40.423,111.807,40.928	11	11
 r2752953	Tumed Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.307,40.246,111.122,40.851	11	10
 r2753440	Tuquan County	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.731,45.175,122.174,46.089	10	10
@@ -1095,7 +1095,7 @@ r2981847	Tully	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.596,5
 r2982776	Tuscumbia	9	Alabama, United States	-87.752,34.68,-87.66,34.746	13	7
 r298299	Tuiuti	9	São Paulo, Brasil	-46.761,-22.895,-46.622,-22.767	11	7
 r298528	Turiúba	10	São Paulo, Brasil	-50.182,-21.001,-50.023,-20.873	10	6
-r2992495	Tunxi District	8	安徽省, 中国	118.187,29.657,118.402,29.838	14	0
+r2992495	Tunxi District	8	安徽省, 中国	118.187,29.657,118.402,29.838	14	10
 r2993822	Tupungato Department	4	Mendoza, Argentina	-69.77,-33.547,-68.799,-33.003	10	0
 r3000606	Tunuyán Department	4	Mendoza, Argentina	-69.904,-33.883,-68.997,-33.358	10	0
 r3008014	Turretot	10	Normandie, France	0.216,49.596,0.265,49.623	10	6
@@ -1112,7 +1112,7 @@ r3101640	Tupik	11	Рязанская область, Россия	42.383,54.918,
 r3118665	Turobin	9	Woj Lubelskie, Polska	22.578,50.755,22.898,50.884	10	7
 r3123870	Tukhumbay	10	Toshkent, Oʻzbekiston	69.486,41.195,69.509,41.223	0	0
 r3138499	Tulchyn	9	Вінницька область, Україна	28.817,48.658,28.883,48.691	14	8
-r3144167	Tuanfeng County	8	湖北省, 中国	114.786,30.561,115.23,30.899	11	0
+r3144167	Tuanfeng County	8	湖北省, 中国	114.786,30.561,115.23,30.899	11	9
 r314923	Turvolândia	10	Minas Gerais, Brasil	-45.875,-21.971,-45.711,-21.789	10	7
 r314924	Turmalina	9	Minas Gerais, Brasil	-43.084,-17.5,-42.558,-17.018	11	8
 r314933	Tupaciguara	9	Minas Gerais, Brasil	-49.054,-18.838,-48.498,-18.306	12	8
@@ -1476,7 +1476,7 @@ r4458410	Turnavedog	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.
 r4462990	Turnagrove	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.371,55.069,-6.345,55.088	0	0
 r4466786	Tullaghgore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.557,55.098,-6.518,55.114	0	0
 r4466961	Tullycapple	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.564,55.115,-6.543,55.123	0	0
-r4473251	Tumbaya	10	Jujuy, Argentina	-65.649,-23.897,-65.351,-23.703	10	0
+r4473251	Tumbaya	10	Jujuy, Argentina	-65.649,-23.897,-65.351,-23.703	10	5
 r4473284	Tuddenham	10	England, United Kingdom	0.534,52.279,0.573,52.335	9	0
 r4482220	Turco	10	Oruro, Bolivia	-69.074,-18.626,-68.01,-18.018	9	7
 r44880	Turin	4	Piemonte, Italia	6.627,44.714,8.152,45.602	14	0

@@ -313,7 +313,7 @@ r10311603	Połczyno	10	Woj Pomorskie, Polska	18.332,54.689,18.393,54.735	9	5
 r10319916	Porter	6	Pennsylvania, United States	-78.154,40.487,-78.026,40.613	8	0
 r10321308	Pobrđe	11	Opština Bar, Crna Gora / Црна Гора	19.047,42.139,19.055,42.146	0	0
 r10327007	Portage	6	Pennsylvania, United States	-78.204,41.517,-78.057,41.651	8	0
-r1032811	Port Erin	10	Isle of Man, United Kingdom	-4.78,54.08,-4.745,54.101	13	0
+r1032811	Port Erin	10	Isle of Man, United Kingdom	-4.78,54.08,-4.745,54.101	13	7
 r10330064	Polje	10	Opština Bar, Crna Gora / Црна Гора	19.083,42.069,19.118,42.091	9	6
 r10330229	Polje-dio	6	Opština Bar, Crna Gora / Црна Гора	19.083,42.069,19.118,42.091	0	0
 r10330771	Podložnice	6	Zagrebačka županija, Hrvatska	15.72,45.789,15.76,45.805	0	0
@@ -338,11 +338,11 @@ r10560198	Poletayevo	10	Челябинская область, Россия	61.0
 r10576698	Porumbești	4	Satu Mare, România	22.92,47.939,23.002,48.019	9	0
 r10586166	Port Sorell	9	Tasmania, Australia	146.507,-41.192,146.569,-41.15	10	7
 r10593509	Port Latta	11	Tasmania, Australia	145.371,-40.865,145.399,-40.85	10	0
-r105936	Pörtschach am Wörther See	9	Kärnten, Österreich	14.115,46.615,14.19,46.654	13	0
+r105936	Pörtschach am Wörther See	9	Kärnten, Österreich	14.115,46.615,14.19,46.654	13	6
 r1060417	Pomster	10	Rheinland-Pfalz, Deutschland	6.828,50.327,6.869,50.37	10	4
 r10604243	Poatina	10	Tasmania, Australia	146.855,-41.825,146.995,-41.776	10	0
 r10604258	Powranna	11	Tasmania, Australia	147.221,-41.72,147.315,-41.651	8	0
-r10617336	Pontianak	8	Kalimantan Barat, Indonesia	109.274,-0.098,109.385,0.038	15	0
+r10617336	Pontianak	8	Kalimantan Barat, Indonesia	109.274,-0.098,109.385,0.038	15	11
 r10617570	Pontianak Timur	5	Kalimantan Barat, Indonesia	109.344,-0.063,109.385,-0.02	9	0
 r10617571	Pontianak Tenggara	5	Kalimantan Barat, Indonesia	109.322,-0.098,109.369,-0.041	9	0
 r10617572	Pontianak Selatan	5	Kalimantan Barat, Indonesia	109.304,-0.088,109.355,-0.026	9	0
@@ -560,7 +560,7 @@ r11886169	Podilsk Raion	4	Одеська область, Україна	28.833,4
 r11889826	Postoiata	10	Івано-Франківська область, Україна	24.466,48.552,24.499,48.585	7	5
 r11889895	Polianytsia	10	Івано-Франківська область, Україна	24.356,48.331,24.506,48.391	12	5
 r11889896	Polianytsia Rural Hromada	6	Івано-Франківська область, Україна	24.115,48.227,24.571,48.534	9	0
-r11890385	Ponoka	9	Alberta, Canada	-113.649,52.652,-113.556,52.693	12	0
+r11890385	Ponoka	9	Alberta, Canada	-113.649,52.652,-113.556,52.693	12	7
 r1189544	Pont-de-Buis-lès-Quimerch	10	Bretagne, France	-4.159,48.237,-4.063,48.311	12	7
 r11915939	Poblacion	6	Calabarzon, Philippines	120.927,14.309,120.946,14.343	0	0
 r11917848	Pohjois-Tapiola	6	Uusimaa, Suomi / Finland	24.775,60.18,24.81,60.199	0	0
@@ -666,7 +666,7 @@ r123779	Pontgibaud	10	Auvergne-Rhône-Alpes, France	2.834,45.809,2.873,45.844	12
 r123870	Pontcirq	10	Occitanie, France	1.243,44.523,1.285,44.571	10	4
 r12389685	Pokhariya	6	मधेश प्रदेश, नेपाल	84.723,27.038,84.795,27.117	0	0
 r12394217	Podlipki	6	Woj Małopolskie, Polska	19.405,49.992,19.44,50.008	0	0
-r1240867	Polateli	9	Kilis, Türkiye	36.992,36.782,37.279,36.907	10	0
+r1240867	Polateli	9	Kilis, Türkiye	36.992,36.782,37.279,36.907	10	7
 r124128	Pontivy	9	Bretagne, France	-3.02,48.032,-2.919,48.101	14	8
 r1241821	Pochepsky District	4	Брянская область, Россия	33.075,52.653,33.851,53.195	10	0
 r1241894	Pogarsky District	4	Брянская область, Россия	32.905,52.287,33.513,52.756	10	0
@@ -684,7 +684,7 @@ r124765	Pocahontas	10	Illinois, United States	-89.553,38.818,-89.529,38.829	12	5
 r124785	Pouy-de-Touges	10	Occitanie, France	1.016,43.318,1.087,43.355	10	5
 r1248287	Postribë	6	Qarku i Shkodrës, Shqipëria	19.528,42.069,19.746,42.199	10	7
 r124907	Pouydraguin	10	Occitanie, France	0.007,43.643,0.064,43.675	10	4
-r1249256	Pozantı	9	Adana, Türkiye	34.77,37.292,35.112,37.695	12	0
+r1249256	Pozantı	9	Adana, Türkiye	34.77,37.292,35.112,37.695	12	8
 r124938	Poëzat	10	Auvergne-Rhône-Alpes, France	3.212,46.067,3.242,46.084	10	4
 r12498374	Polaszki	10	Woj Pomorskie, Polska	19.052,53.845,19.085,53.867	8	4
 r12498377	Postolin	10	Woj Pomorskie, Polska	19.018,53.86,19.12,53.895	10	5
@@ -1179,7 +1179,7 @@ r15525757	Ponghoz Community of villages	6	Вилояти Суғд, Тоҷики�
 r1553326	Pommerieux	10	Pays de la Loire, France	-0.948,47.804,-0.852,47.86	10	5
 r155490	Poursay-Garnaud	10	Nouvelle-Aquitaine, France	-0.474,45.939,-0.428,45.961	9	4
 r155550	Pont-du-Navoy	10	Bourgogne-Franche-Comté, France	5.756,46.714,5.838,46.746	10	4
-r1556712	Považany	10	Trenčiansky kraj, Slovensko	17.823,48.694,17.873,48.726	10	0
+r1556712	Považany	10	Trenčiansky kraj, Slovensko	17.823,48.694,17.873,48.726	10	6
 r1558832	Portezuelo	10	Región de Ñuble, Chile	-72.628,-36.641,-72.353,-36.435	11	6
 r155959	Pont	10	Bourgogne-Franche-Comté, France	5.305,47.169,5.341,47.195	10	4
 r1561101	Poperinge	9	Vlaanderen, België / Belgique / Belgien	2.599,50.795,2.803,50.937	13	8
@@ -1372,7 +1372,7 @@ r1649023	Port-Sainte-Foy-et-Ponchapt	10	Nouvelle-Aquitaine, France	0.173,44.82,0
 r1650904	Posina	10	Veneto, Italia	11.189,45.769,11.322,45.833	12	5
 r16514382	Port Glaud	3	Sesel	55.36,-4.687,55.451,-4.625	10	0
 r16514391	Pointe La Rue	3	Sesel	55.506,-4.685,55.536,-4.663	10	0
-r1651534	Posof	9	Ardahan, Türkiye	42.512,41.376,43.008,41.6	13	0
+r1651534	Posof	9	Ardahan, Türkiye	42.512,41.376,43.008,41.6	13	7
 r1651605	Pove del Grappa	10	Veneto, Italia	11.714,45.785,11.767,45.875	11	6
 r16522087	Portorož / Portorose (naselje)	6	Piran / Pirano, Slovenija	13.569,45.507,13.603,45.528	0	0
 r16533439	Porter	6	Pennsylvania, United States	-77.316,41.17,-77.242,41.247	8	0
@@ -1421,22 +1421,22 @@ r16810689	Popovac	10	Osječko-baranjska županija, Hrvatska	18.62,45.776,18.702,
 r16819654	Pomarzanki	10	Woj Mazowieckie, Polska	19.291,52.369,19.324,52.383	8	0
 r16822793	Podgórzyce	10	Woj Łódzkie, Polska	19.267,52.05,19.319,52.07	7	0
 r1682293	Pontarlier	5	Bourgogne-Franche-Comté, France	5.981,46.554,6.826,47.285	10	0
-r1682607	Pohlern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.489,46.701,7.548,46.735	10	0
+r1682607	Pohlern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.489,46.701,7.548,46.735	10	4
 r1682608	Pontenet	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.246,47.234,7.27,47.264	9	4
-r1682609	Port	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.243,47.107,7.28,47.124	11	0
+r1682609	Port	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.243,47.107,7.28,47.124	11	7
 r1683380	Pont-en-Ogoz	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.044,46.665,7.109,46.711	10	0
-r1683381	Pont-la-Ville	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.094,46.685,7.128,46.721	10	0
-r1684131	Pontresina	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.87,46.366,10.054,46.512	14	0
+r1683381	Pont-la-Ville	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.094,46.685,7.128,46.721	10	5
+r1684131	Pontresina	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.87,46.366,10.054,46.512	14	6
 r1684132	Poschiavo	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.956,46.244,10.167,46.443	14	0
-r1684738	Pollegio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.927,46.356,8.966,46.389	11	0
-r1684739	Ponte Capriasca	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.933,46.056,9.079,46.135	11	0
-r1684741	Porza	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.939,46.02,8.966,46.033	12	0
-r1685102	Poliez-Pittet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.671,46.606,6.707,46.638	10	0
+r1684738	Pollegio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.927,46.356,8.966,46.389	11	5
+r1684739	Ponte Capriasca	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.933,46.056,9.079,46.135	11	6
+r1684741	Porza	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.939,46.02,8.966,46.033	12	6
+r1685102	Poliez-Pittet	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.671,46.606,6.707,46.638	10	5
 r1685103	Poliez-le-Grand	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.649,46.623,6.695,46.654	10	5
-r1685104	Pompaples	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.495,46.662,6.55,46.691	11	0
-r1685105	Pomy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.65,46.743,6.689,46.773	10	0
+r1685104	Pompaples	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.495,46.662,6.55,46.691	11	5
+r1685105	Pomy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.65,46.743,6.689,46.773	10	5
 r1685352	Port-Valais	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.822,46.349,6.887,46.398	11	0
-r1685622	Porrentruy	9	Jura, Schweiz / Suisse / Svizzera / Svizra	7.024,47.4,7.107,47.441	14	0
+r1685622	Porrentruy	9	Jura, Schweiz / Suisse / Svizzera / Svizra	7.024,47.4,7.107,47.441	14	7
 r1685738	Podlehnik	3	Slovenija	15.815,46.275,15.914,46.355	10	0
 r1685739	Podčetrtek	3	Slovenija	15.525,46.065,15.638,46.207	11	0
 r16859771	Point San Pedro	11	California, United States	-122.468,37.98,-122.447,37.991	0	0
@@ -1488,9 +1488,9 @@ r1742105	Power County	4	Idaho, United States	-113.244,42.327,-112.38,43.111	12	0
 r17421586	Popovka	11	Белгородская область, Россия	35.341,50.952,35.36,50.958	9	3
 r17435982	Pomppunen	6	Satakunta, Suomi / Finland	21.551,61.133,21.578,61.148	0	0
 r174423	Port Washington North	10	New York, United States	-73.708,40.834,-73.69,40.851	11	6
-r1744454	Považská Bystrica	9	Trenčiansky kraj, Slovensko	18.376,49.054,18.545,49.189	13	0
-r1744601	Počarová	10	Trenčiansky kraj, Slovensko	18.496,49.059,18.533,49.072	9	0
-r1744642	Podskalie	10	Trenčiansky kraj, Slovensko	18.443,49.036,18.493,49.063	9	0
+r1744454	Považská Bystrica	9	Trenčiansky kraj, Slovensko	18.376,49.054,18.545,49.189	13	9
+r1744601	Počarová	10	Trenčiansky kraj, Slovensko	18.496,49.059,18.533,49.072	9	4
+r1744642	Podskalie	10	Trenčiansky kraj, Slovensko	18.443,49.036,18.493,49.063	9	4
 r17450593	Portland	6	South Dakota, United States	-96.761,44.89,-96.639,44.977	5	0
 r174869	Port Chester	9	New York, United States	-73.68,40.984,-73.655,41.025	13	9
 r17492187	Polianetske	10	Одеська область, Україна	30.108,48.054,30.163,48.085	8	6
@@ -1654,8 +1654,8 @@ r185654	Porto de Moz	9	Pará, Brasil	-53.384,-2.83,-51.848,-1.504	11	9
 r185678	Ponta de Pedras	9	Pará, Brasil	-49.544,-1.551,-48.608,-0.669	11	8
 r18573478	Portage	6	Minnesota, United States	-92.715,48.064,-92.453,48.238	0	0
 r18582348	Podolianske	11	Хмельницька область, Україна	27.57,49.248,27.581,49.256	7	3
-r1859295	Podhorie	10	Žilinský kraj, Slovensko	18.609,49.162,18.662,49.186	10	0
-r1859941	Porúbka	10	Žilinský kraj, Slovensko	18.703,49.141,18.745,49.162	9	0
+r1859295	Podhorie	10	Žilinský kraj, Slovensko	18.609,49.162,18.662,49.186	10	5
+r1859941	Porúbka	10	Žilinský kraj, Slovensko	18.703,49.141,18.745,49.162	9	5
 r18617265	Pondok	11	Jawa Tengah, Indonesia	110.739,-7.655,110.743,-7.653	0	0
 r1861858	Pol	11	Galicia, España	-7.43,43.072,-7.233,43.213	12	6
 r18628616	Pormestarinluoto	6	Satakunta, Suomi / Finland	21.769,61.496,21.795,61.517	9	0
@@ -1961,7 +1961,7 @@ r198265	Porquéricourt	10	Hauts-de-France, France	2.929,49.589,2.981,49.607	10	5
 r19839056	Post	6	Iowa, United States	-91.606,43.082,-91.489,43.168	8	0
 r19845612	Pomorzowice	10	Woj Opolskie, Polska	17.737,50.274,17.799,50.307	9	0
 r19845613	Pomorzowiczki	10	Woj Opolskie, Polska	17.725,50.256,17.758,50.282	8	0
-r1986775	Povina	10	Žilinský kraj, Slovensko	18.797,49.29,18.904,49.33	9	0
+r1986775	Povina	10	Žilinský kraj, Slovensko	18.797,49.29,18.904,49.33	9	6
 r19872535	Potou	9	山西省, 中国	110.628,36.747,110.827,36.943	7	0
 r19876369	Polski Izvor	6	Бургас, България	27.26,42.441,27.333,42.497	10	5
 r19883060	Poucet	10	Wallonie, België / Belgique / Belgien	5.096,50.668,5.131,50.689	0	0
@@ -2106,17 +2106,17 @@ r2145976	Pouligny-Saint-Martin	10	Centre-Val de Loire, France	1.971,46.495,2.046
 r2146178	Portet	10	Nouvelle-Aquitaine, France	-0.21,43.556,-0.161,43.597	10	4
 r2148158	Pourrières	10	Provence-Alpes-Côte d'Azur, France	5.699,43.42,5.786,43.554	12	7
 r2148432	Politechnika	6	Woj Śląskie, Polska	18.668,50.285,18.701,50.296	8	0
-r2149410	Pokryváč	10	Žilinský kraj, Slovensko	19.38,49.187,19.414,49.207	9	0
+r2149410	Pokryváč	10	Žilinský kraj, Slovensko	19.38,49.187,19.414,49.207	9	4
 r21507	Pornichet	9	Pays de la Loire, France	-2.358,47.237,-2.287,47.283	14	8
 r216159	Pomáz	9	Pest megye, Magyarország	18.912,47.62,19.07,47.708	13	8
 r216163	Pócsmegyer	10	Pest megye, Magyarország	19.089,47.689,19.133,47.741	11	6
 r2164993	Poggiolo	10	Corse, France	8.874,42.141,8.923,42.182	10	4
 r2165259	Poinville	10	Centre-Val de Loire, France	1.874,48.158,1.924,48.193	9	4
 r2166676	Poupry	10	Centre-Val de Loire, France	1.803,48.079,1.866,48.122	10	3
-r2167081	Podbiel	10	Žilinský kraj, Slovensko	19.42,49.27,19.537,49.335	11	0
+r2167081	Podbiel	10	Žilinský kraj, Slovensko	19.42,49.27,19.537,49.335	11	6
 r2167358	Potou	9	四川省, 中国	102.691,31.197,103.225,31.469	8	0
-r2168208	Potok	10	Žilinský kraj, Slovensko	19.445,49.105,19.461,49.126	9	0
-r2169291	Podtureň	10	Žilinský kraj, Slovensko	19.684,49.034,19.722,49.067	9	0
+r2168208	Potok	10	Žilinský kraj, Slovensko	19.445,49.105,19.461,49.126	9	4
+r2169291	Podtureň	10	Žilinský kraj, Slovensko	19.684,49.034,19.722,49.067	9	5
 r21694862	Polk	6	Iowa, United States	-92.18,41.076,-92.063,41.163	7	0
 r21694873	Poe	6	Iowa, United States	-94.243,40.639,-94.129,40.725	8	0
 r21694985	Polk	6	Iowa, United States	-92.64,40.987,-92.524,41.075	7	0
@@ -2133,38 +2133,38 @@ r21781780	Podbelsk	10	Самарская область, Россия	51.786,53.
 r2179207	Pörmitz	10	Thüringen, Deutschland	11.783,50.603,11.829,50.632	9	0
 r2179208	Pößneck	9	Thüringen, Deutschland	11.538,50.676,11.634,50.733	14	8
 r2180423	Pourrain	10	Bourgogne-Franche-Comté, France	3.374,47.742,3.459,47.796	11	6
-r2183318	Podhradie	10	Žilinský kraj, Slovensko	19.038,49.047,19.115,49.107	9	0
-r2187777	Podhradie	10	Trenčiansky kraj, Slovensko	18.612,48.634,18.676,48.694	10	0
-r2187778	Poluvsie	10	Trenčiansky kraj, Slovensko	18.623,48.839,18.644,48.857	10	0
-r2187779	Poruba	10	Trenčiansky kraj, Slovensko	18.527,48.82,18.606,48.868	10	0
+r2183318	Podhradie	10	Žilinský kraj, Slovensko	19.038,49.047,19.115,49.107	9	5
+r2187777	Podhradie	10	Trenčiansky kraj, Slovensko	18.612,48.634,18.676,48.694	10	5
+r2187778	Poluvsie	10	Trenčiansky kraj, Slovensko	18.623,48.839,18.644,48.857	10	5
+r2187779	Poruba	10	Trenčiansky kraj, Slovensko	18.527,48.82,18.606,48.868	10	6
 r2187914	Podi	10	Opština Herceg Novi, Crna Gora / Црна Гора	18.53,42.456,18.564,42.479	9	6
-r2188000	Podkylava	10	Trenčiansky kraj, Slovensko	17.62,48.665,17.681,48.696	9	0
-r2188001	Polianka	10	Trenčiansky kraj, Slovensko	17.556,48.699,17.612,48.738	9	0
-r2188002	Poriadie	10	Trenčiansky kraj, Slovensko	17.585,48.757,17.633,48.797	9	0
+r2188000	Podkylava	10	Trenčiansky kraj, Slovensko	17.62,48.665,17.681,48.696	9	4
+r2188001	Polianka	10	Trenčiansky kraj, Slovensko	17.556,48.699,17.612,48.738	9	5
+r2188002	Poriadie	10	Trenčiansky kraj, Slovensko	17.585,48.757,17.633,48.797	9	5
 r21888399	Pongok	10	Kepulauan Bangka Belitung, Indonesia	107.019,-2.912,107.095,-2.819	6	0
 r21890516	Pocha	10	Архангельская область, Россия	38.16,62.187,38.186,62.203	0	5
-r2189535	Pochabany	10	Trenčiansky kraj, Slovensko	18.12,48.679,18.179,48.711	9	0
-r2189536	Podlužany	10	Trenčiansky kraj, Slovensko	18.23,48.745,18.282,48.807	9	0
-r2190406	Podolie	10	Trenčiansky kraj, Slovensko	17.714,48.645,17.807,48.691	10	0
-r2190411	Pobedim	10	Trenčiansky kraj, Slovensko	17.781,48.637,17.831,48.675	10	0
-r2190415	Potvorice	10	Trenčiansky kraj, Slovensko	17.826,48.684,17.881,48.696	9	0
+r2189535	Pochabany	10	Trenčiansky kraj, Slovensko	18.12,48.679,18.179,48.711	9	4
+r2189536	Podlužany	10	Trenčiansky kraj, Slovensko	18.23,48.745,18.282,48.807	9	5
+r2190406	Podolie	10	Trenčiansky kraj, Slovensko	17.714,48.645,17.807,48.691	10	6
+r2190411	Pobedim	10	Trenčiansky kraj, Slovensko	17.781,48.637,17.831,48.675	10	6
+r2190415	Potvorice	10	Trenčiansky kraj, Slovensko	17.826,48.684,17.881,48.696	9	5
 r2193424	Popudinské Močidľany	10	Trnavský kraj, Slovensko	17.19,48.761,17.25,48.803	10	0
 r2196975	Pollinkhove	10	Vlaanderen, België / Belgique / Belgien	2.696,50.95,2.79,50.995	9	5
-r2203806	Podbranč	10	Trnavský kraj, Slovensko	17.426,48.705,17.493,48.752	10	0
-r2206738	Povoda	10	Trnavský kraj, Slovensko	17.612,47.954,17.665,47.983	9	0
-r2206741	Potônske Lúky	10	Trnavský kraj, Slovensko	17.556,48.073,17.611,48.1	9	0
-r2209687	Podhradie	10	Nitriansky kraj, Slovensko	17.991,48.634,18.088,48.714	9	0
-r2210200	Poľný Kesov	10	Nitriansky kraj, Slovensko	18.013,48.141,18.082,48.183	11	0
-r2210201	Podhorany	10	Nitriansky kraj, Slovensko	18.084,48.346,18.153,48.397	10	0
-r2210203	Pohranice	10	Nitriansky kraj, Slovensko	18.149,48.31,18.21,48.356	10	0
+r2203806	Podbranč	10	Trnavský kraj, Slovensko	17.426,48.705,17.493,48.752	10	5
+r2206738	Povoda	10	Trnavský kraj, Slovensko	17.612,47.954,17.665,47.983	9	5
+r2206741	Potônske Lúky	10	Trnavský kraj, Slovensko	17.556,48.073,17.611,48.1	9	4
+r2209687	Podhradie	10	Nitriansky kraj, Slovensko	17.991,48.634,18.088,48.714	9	4
+r2210200	Poľný Kesov	10	Nitriansky kraj, Slovensko	18.013,48.141,18.082,48.183	11	5
+r2210201	Podhorany	10	Nitriansky kraj, Slovensko	18.084,48.346,18.153,48.397	10	6
+r2210203	Pohranice	10	Nitriansky kraj, Slovensko	18.149,48.31,18.21,48.356	10	6
 r2213688	Porciúncula	9	Rio de Janeiro, Brasil	-42.151,-21.029,-41.775,-20.763	12	8
 r2217376	Porto Real	9	Rio de Janeiro, Brasil	-44.373,-22.494,-44.274,-22.398	12	8
 r2217924	Podlužany	10	Nitriansky kraj, Slovensko	18.592,48.234,18.651,48.262	9	0
-r2217930	Pohronský Ruskov	10	Nitriansky kraj, Slovensko	18.607,47.962,18.683,47.989	10	0
+r2217930	Pohronský Ruskov	10	Nitriansky kraj, Slovensko	18.607,47.962,18.683,47.989	10	6
 r2218245	Poddębice County	4	Woj Łódzkie, Polska	18.651,51.72,19.191,52.076	11	9
 r2218359	Polminhac	10	Auvergne-Rhône-Alpes, France	2.538,44.917,2.625,44.993	11	6
-r2218549	Podhájska	10	Nitriansky kraj, Slovensko	18.312,48.081,18.373,48.12	11	0
-r2218552	Pozba	10	Nitriansky kraj, Slovensko	18.36,48.093,18.409,48.138	10	0
+r2218549	Podhájska	10	Nitriansky kraj, Slovensko	18.312,48.081,18.373,48.12	11	6
+r2218552	Pozba	10	Nitriansky kraj, Slovensko	18.36,48.093,18.409,48.138	10	5
 r2220761	Pouzols-Minervois	10	Occitanie, France	2.786,43.272,2.845,43.3	12	5
 r2221142	Port Coquitlam	8	British Columbia, Canada	-122.807,49.213,-122.698,49.289	14	9
 r2221211	Port Alberni	8	British Columbia, Canada	-124.853,49.211,-124.761,49.275	14	8
@@ -2172,39 +2172,39 @@ r2221303	Port Hardy	9	British Columbia, Canada	-127.524,50.593,-127.324,50.734	1
 r2221304	Port McNeill	9	British Columbia, Canada	-127.17,50.572,-127.044,50.616	12	6
 r2222312	Port Clements	10	British Columbia, Canada	-132.337,53.601,-132.14,53.713	11	4
 r2222313	Port Edward	10	British Columbia, Canada	-130.305,54.147,-129.949,54.262	11	5
-r2226186	Podvysoká	10	Žilinský kraj, Slovensko	18.635,49.393,18.686,49.42	9	0
+r2226186	Podvysoká	10	Žilinský kraj, Slovensko	18.635,49.393,18.686,49.42	9	6
 r222870	Požega-Slavonia County	3	Hrvatska	16.928,45.182,18.115,45.58	13	9
 r2235948	Pogoni	4	Ηπείρου, Ελλάς	20.312,39.756,20.715,40.083	12	7
 r224461	Podlachia Voivodeship	3	Polska	21.593,52.28,23.946,54.41	16	12
 r2253438	Pömmelte	10	Sachsen-Anhalt, Deutschland	11.778,51.976,11.847,52.018	12	0
-r2257761	Podhorie	10	Banskobystrický kraj, Slovensko	18.879,48.487,18.982,48.537	9	0
-r2257767	Počúvadlo	10	Banskobystrický kraj, Slovensko	18.809,48.346,18.869,48.408	10	0
+r2257761	Podhorie	10	Banskobystrický kraj, Slovensko	18.879,48.487,18.982,48.537	9	5
+r2257767	Počúvadlo	10	Banskobystrický kraj, Slovensko	18.809,48.346,18.869,48.408	10	4
 r2262037	Polenzko	10	Sachsen-Anhalt, Deutschland	12.213,51.988,12.33,52.027	9	0
-r2265032	Podzámčok	10	Banskobystrický kraj, Slovensko	19.094,48.494,19.144,48.533	9	0
-r2265311	Podkonice	10	Banskobystrický kraj, Slovensko	19.21,48.781,19.296,48.861	10	0
-r2265313	Poniky	10	Banskobystrický kraj, Slovensko	19.242,48.667,19.442,48.744	11	0
-r2265330	Pohronský Bukovec	10	Banskobystrický kraj, Slovensko	19.36,48.804,19.403,48.885	10	0
-r2265336	Povrazník	10	Banskobystrický kraj, Slovensko	19.355,48.696,19.395,48.728	9	0
-r2265516	Podkriváň	10	Banskobystrický kraj, Slovensko	19.422,48.482,19.569,48.558	9	0
-r2265948	Pohorelá	10	Banskobystrický kraj, Slovensko	19.979,48.805,20.09,48.905	11	0
-r2265955	Podbrezová	10	Banskobystrický kraj, Slovensko	19.483,48.762,19.562,48.835	12	0
-r2265962	Polomka	10	Banskobystrický kraj, Slovensko	19.777,48.772,19.939,48.916	11	0
-r2265964	Pohronská Polhora	10	Banskobystrický kraj, Slovensko	19.781,48.708,19.888,48.791	10	0
-r2272556	Pôtor	10	Banskobystrický kraj, Slovensko	19.383,48.212,19.484,48.259	10	0
-r2273298	Polichno	10	Banskobystrický kraj, Slovensko	19.457,48.386,19.527,48.424	10	0
-r2273337	Podrečany	10	Banskobystrický kraj, Slovensko	19.555,48.383,19.626,48.417	9	0
-r2273706	Poltár	9	Banskobystrický kraj, Slovensko	19.738,48.387,19.827,48.464	12	0
-r2274787	Poproč	10	Banskobystrický kraj, Slovensko	20.007,48.568,20.042,48.604	9	0
-r2274825	Potok	10	Banskobystrický kraj, Slovensko	20.026,48.542,20.076,48.575	9	0
-r2274966	Polina	10	Banskobystrický kraj, Slovensko	20.188,48.477,20.25,48.511	9	0
-r2275137	Poprad	9	Prešovský kraj, Slovensko	20.219,49.011,20.375,49.107	15	0
+r2265032	Podzámčok	10	Banskobystrický kraj, Slovensko	19.094,48.494,19.144,48.533	9	5
+r2265311	Podkonice	10	Banskobystrický kraj, Slovensko	19.21,48.781,19.296,48.861	10	5
+r2265313	Poniky	10	Banskobystrický kraj, Slovensko	19.242,48.667,19.442,48.744	11	6
+r2265330	Pohronský Bukovec	10	Banskobystrický kraj, Slovensko	19.36,48.804,19.403,48.885	10	3
+r2265336	Povrazník	10	Banskobystrický kraj, Slovensko	19.355,48.696,19.395,48.728	9	4
+r2265516	Podkriváň	10	Banskobystrický kraj, Slovensko	19.422,48.482,19.569,48.558	9	5
+r2265948	Pohorelá	10	Banskobystrický kraj, Slovensko	19.979,48.805,20.09,48.905	11	6
+r2265955	Podbrezová	10	Banskobystrický kraj, Slovensko	19.483,48.762,19.562,48.835	12	7
+r2265962	Polomka	10	Banskobystrický kraj, Slovensko	19.777,48.772,19.939,48.916	11	6
+r2265964	Pohronská Polhora	10	Banskobystrický kraj, Slovensko	19.781,48.708,19.888,48.791	10	6
+r2272556	Pôtor	10	Banskobystrický kraj, Slovensko	19.383,48.212,19.484,48.259	10	5
+r2273298	Polichno	10	Banskobystrický kraj, Slovensko	19.457,48.386,19.527,48.424	10	4
+r2273337	Podrečany	10	Banskobystrický kraj, Slovensko	19.555,48.383,19.626,48.417	9	5
+r2273706	Poltár	9	Banskobystrický kraj, Slovensko	19.738,48.387,19.827,48.464	12	7
+r2274787	Poproč	10	Banskobystrický kraj, Slovensko	20.007,48.568,20.042,48.604	9	2
+r2274825	Potok	10	Banskobystrický kraj, Slovensko	20.026,48.542,20.076,48.575	9	3
+r2274966	Polina	10	Banskobystrický kraj, Slovensko	20.188,48.477,20.25,48.511	9	4
+r2275137	Poprad	9	Prešovský kraj, Slovensko	20.219,49.011,20.375,49.107	15	9
 r2275533	Podhorany	10	Prešovský kraj, Slovensko	20.446,49.225,20.502,49.266	10	0
-r2275743	Poľanovce	10	Prešovský kraj, Slovensko	20.825,49.016,20.885,49.053	9	0
-r2275755	Pongrácovce	10	Prešovský kraj, Slovensko	20.814,49.013,20.835,49.046	9	0
-r2276220	Podolínec	9	Prešovský kraj, Slovensko	20.491,49.225,20.588,49.335	12	0
-r2277137	Poloma	10	Prešovský kraj, Slovensko	20.778,49.158,20.851,49.184	10	0
-r2277776	Poliakovce	10	Prešovský kraj, Slovensko	21.374,49.236,21.422,49.271	9	0
-r2277783	Porúbka	10	Prešovský kraj, Slovensko	21.411,49.185,21.44,49.21	9	0
+r2275743	Poľanovce	10	Prešovský kraj, Slovensko	20.825,49.016,20.885,49.053	9	4
+r2275755	Pongrácovce	10	Prešovský kraj, Slovensko	20.814,49.013,20.835,49.046	9	4
+r2276220	Podolínec	9	Prešovský kraj, Slovensko	20.491,49.225,20.588,49.335	12	7
+r2277137	Poloma	10	Prešovský kraj, Slovensko	20.778,49.158,20.851,49.184	10	5
+r2277776	Poliakovce	10	Prešovský kraj, Slovensko	21.374,49.236,21.422,49.271	9	5
+r2277783	Porúbka	10	Prešovský kraj, Slovensko	21.411,49.185,21.44,49.21	9	4
 r2294383	Posadas	8	Misiones, Argentina	-56.021,-27.464,-55.862,-27.342	14	10
 r2296284	Poway	8	California, United States	-117.084,32.927,-116.94,33.066	15	9
 r2306964	Pouilloux	10	Bourgogne-Franche-Comté, France	4.322,46.576,4.389,46.627	10	5
@@ -2215,11 +2215,11 @@ r2318980	Powstańców Śląskich	6	Woj Dolnoslaskie, Polska	17.006,51.084,17.033
 r2319360	Podgorica Capital City	3	Crna Gora / Црна Гора	18.962,42.335,19.665,42.713	12	0
 r2319609	Pouch	10	Sachsen-Anhalt, Deutschland	12.356,51.582,12.463,51.659	11	6
 r2320194	Podhorany	10	Prešovský kraj, Slovensko	21.334,49.062,21.366,49.114	10	0
-r2320247	Podhradík	10	Prešovský kraj, Slovensko	21.335,48.983,21.414,49.014	9	0
-r2321198	Potoky	10	Prešovský kraj, Slovensko	21.618,49.248,21.647,49.281	9	0
-r2321203	Potôčky	10	Prešovský kraj, Slovensko	21.704,49.195,21.734,49.217	9	0
-r2322357	Poša	10	Prešovský kraj, Slovensko	21.727,48.822,21.798,48.845	10	0
-r2322627	Porúbka	10	Prešovský kraj, Slovensko	21.944,48.846,21.973,48.874	9	0
+r2320247	Podhradík	10	Prešovský kraj, Slovensko	21.335,48.983,21.414,49.014	9	5
+r2321198	Potoky	10	Prešovský kraj, Slovensko	21.618,49.248,21.647,49.281	9	3
+r2321203	Potôčky	10	Prešovský kraj, Slovensko	21.704,49.195,21.734,49.217	9	3
+r2322357	Poša	10	Prešovský kraj, Slovensko	21.727,48.822,21.798,48.845	10	5
+r2322627	Porúbka	10	Prešovský kraj, Slovensko	21.944,48.846,21.973,48.874	9	4
 r23324	Ponteilla	10	Occitanie, France	2.79,42.616,2.867,42.653	11	6
 r2339136	Polanowice-Poświętne-Ligota	6	Woj Dolnoslaskie, Polska	17.014,51.15,17.065,51.174	8	7
 r2342259	Poultney	10	Vermont, United States	-73.249,43.462,-73.116,43.588	11	6
@@ -2233,22 +2233,22 @@ r237845	Poulsbo	9	Washington, United States	-122.676,47.716,-122.609,47.777	14	8
 r237888	Pomeroy	10	Washington, United States	-117.628,46.466,-117.564,46.482	12	6
 r237889	Port Townsend	9	Washington, United States	-122.816,48.098,-122.747,48.146	14	8
 r2379143	Pöytyä	6	Varsinais-Suomi, Suomi / Finland	22.16,60.627,22.942,60.951	13	0
-r2382017	Poráč	10	Košický kraj, Slovensko	20.683,48.849,20.758,48.905	10	0
-r2384764	Poproč	10	Košický kraj, Slovensko	20.944,48.692,21.016,48.773	11	0
+r2382017	Poráč	10	Košický kraj, Slovensko	20.683,48.849,20.758,48.905	10	6
+r2384764	Poproč	10	Košický kraj, Slovensko	20.944,48.692,21.016,48.773	11	6
 r2384980	Pokotylivka	9	Харківська область, Україна	36.145,49.905,36.205,49.924	11	7
-r2386287	Poľany	10	Košický kraj, Slovensko	21.957,48.444,22.012,48.512	9	0
+r2386287	Poľany	10	Košický kraj, Slovensko	21.957,48.444,22.012,48.512	9	5
 r238640	Poca	10	West Virginia, United States	-81.825,38.435,-81.802,38.487	11	5
-r2386560	Poruba pod Vihorlatom	10	Košický kraj, Slovensko	22.11,48.807,22.166,48.894	9	0
-r2386614	Pozdišovce	10	Košický kraj, Slovensko	21.814,48.708,21.878,48.769	10	0
-r2386772	Podhoroď	10	Košický kraj, Slovensko	22.254,48.804,22.332,48.85	10	0
-r2386781	Porúbka	10	Košický kraj, Slovensko	22.246,48.722,22.343,48.756	9	0
-r2386798	Porostov	10	Košický kraj, Slovensko	22.138,48.687,22.2,48.711	9	0
+r2386560	Poruba pod Vihorlatom	10	Košický kraj, Slovensko	22.11,48.807,22.166,48.894	9	5
+r2386614	Pozdišovce	10	Košický kraj, Slovensko	21.814,48.708,21.878,48.769	10	6
+r2386772	Podhoroď	10	Košický kraj, Slovensko	22.254,48.804,22.332,48.85	10	5
+r2386781	Porúbka	10	Košický kraj, Slovensko	22.246,48.722,22.343,48.756	9	5
+r2386798	Porostov	10	Košický kraj, Slovensko	22.138,48.687,22.2,48.711	9	4
 r2387015	Polanka Wielka	10	Woj Małopolskie, Polska	19.257,49.959,19.355,50.003	10	7
 r2389638	Pouillon	10	Grand Est, France	3.928,49.304,3.961,49.323	10	5
 r239965	Point Pleasant	9	West Virginia, United States	-82.147,38.823,-82.112,38.882	14	7
 r2406440	Poznań County	4	Woj Wielkopolskie, Polska	16.453,52.152,17.398,52.68	13	11
 r2409096	Pochinki	9	Нижегородская область, Россия	44.814,54.678,44.894,54.731	12	8
-r2409178	Pocheon-si	8	경기도, 대한민국	127.09,37.747,127.447,38.188	13	0
+r2409178	Pocheon-si	8	경기도, 대한민국	127.09,37.747,127.447,38.188	13	10
 r2409352	Polleben	10	Sachsen-Anhalt, Deutschland	11.551,51.556,11.636,51.602	9	0
 r2413381	Pönitz	10	Schleswig-Holstein, Deutschland	10.611,54.026,10.705,54.056	10	0
 r2416958	Policzna	10	Woj Mazowieckie, Polska	21.55,51.378,21.788,51.501	9	7
@@ -2464,7 +2464,7 @@ r2930743	Pobyłkowo Małe	10	Woj Mazowieckie, Polska	21.019,52.534,21.06,52.576	
 r2931148	Ponteils-et-Brésis	10	Occitanie, France	3.9,44.376,4.02,44.43	11	5
 r2934284	Popivka	10	Сумська область, Україна	35.416,50.484,35.467,50.514	10	6
 r2945128	Podgórzyn	10	Woj Dolnoslaskie, Polska	15.62,50.755,15.798,50.873	10	7
-r2945790	Pobè	8	Plateau, Bénin	2.605,6.925,2.773,7.189	11	0
+r2945790	Pobè	8	Plateau, Bénin	2.605,6.925,2.773,7.189	11	10
 r2945791	Porto Novo	4	Ouémé, Bénin	2.58,6.449,2.67,6.535	3	0
 r2946614	Pont-sur-Yonne	10	Bourgogne-Franche-Comté, France	3.155,48.255,3.222,48.306	12	7
 r295480	Portugal	1		-31.269,30.032,-6.189,42.154	20	14
@@ -2545,7 +2545,7 @@ r303858	Porto Calvo	9	Alagoas, Brasil	-35.566,-9.148,-35.301,-8.92	12	8
 r303889	Porto da Folha	9	Sergipe, Brasil	-37.666,-10.062,-37.226,-9.748	12	8
 r303918	Poço Redondo	9	Sergipe, Brasil	-37.913,-10.037,-37.467,-9.658	12	9
 r303934	Poço Verde	9	Sergipe, Brasil	-38.245,-10.943,-37.969,-10.701	11	8
-r3046781	Poyang County	8	江西省, 中国	116.395,28.766,117.088,29.702	11	0
+r3046781	Poyang County	8	江西省, 中国	116.395,28.766,117.088,29.702	11	10
 r3047134	Poursiugues-Boucoue	10	Nouvelle-Aquitaine, France	-0.401,43.537,-0.349,43.569	10	4
 r3050159	Pocopson	10	Pennsylvania, United States	-75.698,39.883,-75.623,39.935	11	7
 r305225	Polaincourt-et-Clairefontaine	10	Bourgogne-Franche-Comté, France	6.029,47.838,6.105,47.9	10	5
@@ -2985,12 +2985,12 @@ r3671493	Povenets	10	Карелия, Россия	34.804,62.837,34.842,62.861	12
 r3671494	Posolok pri 3 shlyuze BBK	11	Карелия, Россия	34.84,62.857,34.844,62.863	5	0
 r3690802	Potzehne	10	Sachsen-Anhalt, Deutschland	11.244,52.423,11.396,52.469	8	4
 r3691082	Poręby	10	Woj Łódzkie, Polska	18.435,51.136,18.447,51.145	7	0
-r3698579	Potiskum	8	Yobe, Nigeria	11.017,11.57,11.249,11.764	12	0
+r3698579	Potiskum	8	Yobe, Nigeria	11.017,11.57,11.249,11.764	12	10
 r3699028	Poręby	10	Woj Łódzkie, Polska	18.389,51.241,18.413,51.252	6	0
 r37194	Pornainen	9	Uusimaa, Suomi / Finland	25.204,60.401,25.51,60.554	13	7
 r37197	Porvoo	8	Uusimaa, Suomi / Finland	25.329,59.928,26.271,60.551	15	9
 r3720449	Polumiane	10	Кіровоградська область, Україна	32.144,48.11,32.173,48.132	7	4
-r3720765	Port-Harcourt	8	Rivers, Nigeria	6.94,4.713,7.078,4.824	15	0
+r3720765	Port-Harcourt	8	Rivers, Nigeria	6.94,4.713,7.078,4.824	15	12
 r3722480	Polchi	6	Bauchi, Nigeria	9.378,10.033,9.506,10.154	0	0
 r3725784	Pompeya	6	Orellana, Ecuador	-76.738,-0.462,-76.601,-0.37	5	0
 r373436	Polk County	4	Arkansas, United States	-94.47,34.19,-93.931,34.729	12	8
@@ -3006,12 +3006,12 @@ r3774379	Poaló	10	Cotopaxi, Ecuador	-78.795,-0.924,-78.64,-0.853	0	0
 r3777658	Podkońce	10	Woj Mazowieckie, Polska	21.321,51.125,21.361,51.144	8	0
 r378260	Poya	4	Nouvelle-Calédonie, France	164.984,-21.503,165.401,-21.147	11	0
 r3783864	Poręba	10	Woj Mazowieckie, Polska	21.639,51.126,21.667,51.139	7	0
-r378427	Poindimié	9	Nouvelle-Calédonie, France	164.981,-21.037,165.416,-20.825	11	0
+r378427	Poindimié	9	Nouvelle-Calédonie, France	164.981,-21.037,165.416,-20.825	11	8
 r3784788	Potoczek	10	Woj Świętokrzyskie, Polska	21.66,50.992,21.708,51.024	8	4
 r378668	Ponérihouen	4	Nouvelle-Calédonie, France	165.142,-21.218,165.522,-21.003	10	0
-r378669	Pouembout	9	Nouvelle-Calédonie, France	164.829,-21.358,165.16,-21.02	10	0
+r378669	Pouembout	9	Nouvelle-Calédonie, France	164.829,-21.358,165.16,-21.02	10	8
 r378676	Pouébo	4	Nouvelle-Calédonie, France	164.407,-20.538,164.776,-20.261	10	0
-r378678	Poum	9	Nouvelle-Calédonie, France	163.789,-20.433,164.347,-19.973	11	0
+r378678	Poum	9	Nouvelle-Calédonie, France	163.789,-20.433,164.347,-19.973	11	7
 r378684	Poulx	10	Occitanie, France	4.397,43.896,4.447,43.933	12	7
 r3793576	Port MacDonnell	9	South Australia, Australia	140.629,-38.062,140.769,-38.015	11	5
 r3799893	Podgórze	10	Woj Świętokrzyskie, Polska	21.551,50.963,21.612,50.98	7	0
@@ -3046,7 +3046,7 @@ r3864705	Poquoson	9	Virginia, United States	-76.413,37.1,-76.294,37.171	13	8
 r387039	Pòtoprens	5	Département de l'Ouest, Ayiti	-72.371,18.497,-72.296,18.566	0	11
 r387053	Pont-Melvez	10	Bretagne, France	-3.327,48.451,-3.24,48.499	10	5
 r387306	Pörnbach	10	Bayern, Deutschland	11.426,48.582,11.509,48.644	11	6
-r387318	Port-au-Prince Arrondissement	8	Département de l'Ouest, Ayiti	-72.57,18.34,-72.159,18.631	17	0
+r387318	Port-au-Prince Arrondissement	8	Département de l'Ouest, Ayiti	-72.57,18.34,-72.159,18.631	17	12
 r3875455	Poederlee	10	Vlaanderen, België / Belgique / Belgien	4.798,51.207,4.879,51.24	9	0
 r3884706	Police Lines	6	Delhi, India	77.195,28.695,77.204,28.702	0	0
 r3889848	Pölstal	6	Steiermark, Österreich	14.241,47.22,14.556,47.439	10	0
@@ -3238,7 +3238,7 @@ r42540	Ponsacco	9	Toscana, Italia	10.601,43.59,10.668,43.646	12	8
 r42541	Pontedera	9	Toscana, Italia	10.57,43.61,10.707,43.681	15	8
 r42565	Poppi	10	Toscana, Italia	11.693,43.668,11.914,43.829	14	7
 r4261068	Ponikła	10	Woj Łódzkie, Polska	20.303,51.535,20.328,51.563	8	0
-r4261246	Pozo Borrado	10	Santa Fe, Argentina	-61.871,-29.097,-60.948,-28.784	9	0
+r4261246	Pozo Borrado	10	Santa Fe, Argentina	-61.871,-29.097,-60.948,-28.784	9	6
 r42622	Pontassieve	9	Toscana, Italia	11.34,43.768,11.531,43.885	13	8
 r42649	Ponte Buggianese	9	Toscana, Italia	10.726,43.799,10.816,43.861	12	7
 r42653	Poggio a Caiano	9	Toscana, Italia	11.025,43.8,11.063,43.831	13	7
@@ -3804,7 +3804,7 @@ r6094342	Podole-Górowa	10	Woj Małopolskie, Polska	20.756,49.734,20.828,49.77	9
 r6096389	Posadowa Mogilska	10	Woj Małopolskie, Polska	20.833,49.629,20.873,49.667	8	0
 r6099589	Pogorzeliska	10	Woj Dolnoslaskie, Polska	15.893,51.437,15.944,51.478	8	4
 r6102360	Poulton	10	England, United Kingdom	-1.87,51.691,-1.834,51.739	9	0
-r6104486	Pokhara	8	गण्डकी प्रदेश, नेपाल	83.799,28.078,84.147,28.341	15	0
+r6104486	Pokhara	8	गण्डकी प्रदेश, नेपाल	83.799,28.078,84.147,28.341	15	11
 r6105203	Polichty	10	Woj Małopolskie, Polska	20.879,49.807,20.924,49.827	8	0
 r6110007	Poręba Radlna	10	Woj Małopolskie, Polska	20.981,49.936,21.023,49.97	9	0
 r6111249	Pogórska Wola	10	Woj Małopolskie, Polska	21.11,49.992,21.193,50.047	10	6
@@ -3839,7 +3839,7 @@ r6229658	Pontprennau	6	Cymru / Wales, United Kingdom	-3.159,51.527,-3.119,51.555
 r6231441	Police	10	Woj Dolnoslaskie, Polska	17.361,51.437,17.387,51.46	8	0
 r6234137	Podewsie	10	Woj Świętokrzyskie, Polska	20.333,50.958,20.357,50.975	7	4
 r62353	Potsdam-Mittelmark	4	Brandenburg, Deutschland	12.216,51.979,13.312,52.557	13	0
-r62369	Potsdam	8	Brandenburg, Deutschland	12.887,52.342,13.168,52.515	17	0
+r62369	Potsdam	8	Brandenburg, Deutschland	12.887,52.342,13.168,52.515	17	10
 r6241847	Podpolichno	10	Woj Świętokrzyskie, Polska	20.356,50.814,20.399,50.845	8	3
 r6241848	Polichno	10	Woj Świętokrzyskie, Polska	20.38,50.805,20.431,50.833	9	4
 r6242977	Podzamcze	10	Woj Świętokrzyskie, Polska	20.446,50.771,20.473,50.787	9	5
@@ -4312,7 +4312,7 @@ r7144663	Pogranicze	10	Woj Lubelskie, Polska	23.693,51.092,23.719,51.117	8	0
 r7147127	Port Gibson	10	Mississippi, United States	-90.996,31.943,-90.97,31.975	13	6
 r7147205	Poddąbrowa	10	Woj Lubelskie, Polska	23.53,50.687,23.568,50.71	7	0
 r7151792	Poplarville	10	Mississippi, United States	-89.557,30.819,-89.512,30.86	12	6
-r7153745	Postrer Río	9	Independencia, República Dominicana	-71.711,18.488,-71.574,18.669	9	0
+r7153745	Postrer Río	9	Independencia, República Dominicana	-71.711,18.488,-71.574,18.669	9	8
 r7156890	Pontotoc	9	Mississippi, United States	-89.037,34.222,-88.969,34.292	12	7
 r7169351	Potoczek	10	Woj Lubelskie, Polska	23.176,50.581,23.212,50.61	8	0
 r7171838	Potok-Senderki	10	Woj Lubelskie, Polska	23.054,50.529,23.086,50.548	8	0
@@ -4335,11 +4335,11 @@ r7267474	Popovka	10	Воронежская область, Россия	39.588,5
 r7268493	Port Noarlunga South	6	South Australia, Australia	138.464,-35.178,138.489,-35.152	8	0
 r7268502	Port Noarlunga	6	South Australia, Australia	138.466,-35.165,138.49,-35.142	11	0
 r7290300	Ponykovytsia	10	Львівська область, Україна	25.01,50.039,25.075,50.063	9	6
-r7309774	Pozo de Piedra	10	Catamarca, Argentina	-67.333,-27.633,-67.021,-27.426	8	0
+r7309774	Pozo de Piedra	10	Catamarca, Argentina	-67.333,-27.633,-67.021,-27.426	8	6
 r7329978	Pomán	10	Catamarca, Argentina	-67.03,-28.825,-66.041,-28.085	10	0
 r7360201	Poularies	10	Québec, Canada	-79.101,48.588,-78.862,48.705	10	0
-r7363418	Point Fortin	9	Trinidad and Tobago	-61.708,10.141,-61.633,10.207	12	0
-r7363637	Port of Spain	8	Trinidad and Tobago	-61.548,10.635,-61.494,10.681	16	0
+r7363418	Point Fortin	9	Trinidad and Tobago	-61.708,10.141,-61.633,10.207	12	8
+r7363637	Port of Spain	8	Trinidad and Tobago	-61.548,10.635,-61.494,10.681	16	9
 r7378824	Ponykva	10	Львівська область, Україна	25.116,49.97,25.165,49.994	10	5
 r7382445	Polk	6	Ohio, United States	-82.858,40.711,-82.727,40.756	8	0
 r7397635	Ponta Delgada	10	Açores, Portugal	-31.257,39.481,-31.176,39.525	10	4
@@ -4695,7 +4695,7 @@ r9343578	Pomona	10	Río Negro, Argentina	-65.614,-39.488,-65.605,-39.478	10	6
 r935037	Pompierre	10	Grand Est, France	5.649,48.251,5.704,48.306	10	4
 r936945	Polling	10	Bayern, Deutschland	11.063,47.772,11.19,47.85	12	7
 r937321	Povorinsky District	4	Воронежская область, Россия	41.802,51.136,42.947,51.437	10	0
-r9377821	Pokok Sena	9	Kedah, Malaysia	100.453,6.073,100.642,6.259	11	0
+r9377821	Pokok Sena	9	Kedah, Malaysia	100.453,6.073,100.642,6.259	11	9
 r9387163	Porteña	5	Córdoba, Argentina	-62.116,-31.035,-61.95,-30.923	0	0
 r93873	Pornic	9	Pays de la Loire, France	-2.178,47.067,-1.936,47.193	15	8
 r939597	Poilly-sur-Tholon	10	Bourgogne-Franche-Comté, France	3.369,47.82,3.435,47.883	10	5
@@ -4760,15 +4760,15 @@ r9964526	Poienarii Burchii	4	Prahova, România	25.908,44.695,26.076,44.785	0	0
 r9982552	Porumbacu de Jos	4	Sibiu, România	24.407,45.579,24.576,45.813	0	0
 r9982642	Poiana Sibiului	4	Sibiu, România	23.687,45.779,23.772,45.833	0	0
 r2404889	Port Phillip	4	Victoria, Australia	144.912,-37.892,145.011,-37.826	12	0
-r9108064	Port Adelaide Enfield	4	South Australia, Australia	138.473,-34.89,138.669,-34.762	11	0
 r1332182	Podujeva / Podujevo	4	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	20.967,42.758,21.437,43.138	11	9
-r6282044	Point Alison	4	Alberta, Canada	-114.493,53.548,-114.479,53.556	0	0
-r8401120	Poplar Bay	4	Alberta, Canada	-114.125,52.996,-114.085,53.022	8	0
-r11889844	Porter	6	Wisconsin, United States	-89.25,42.758,-89.131,42.847	8	0
-r12041319	Portland	11	Wisconsin, United States	-90.911,43.725,-90.791,43.813	8	0
+r9108064	Port Adelaide Enfield	4	South Australia, Australia	138.473,-34.89,138.669,-34.762	11	0
 r3666841	Polar	11	Wisconsin, United States	-89.054,45.118,-88.907,45.205	9	5
+r9249074	Portland	11	Wisconsin, United States	-89.009,43.198,-88.891,43.285	9	0
+r8364260	Porterfield	10	Wisconsin, United States	-87.823,45.106,-87.662,45.25	9	0
+r9187159	Port Wing	10	Wisconsin, United States	-91.427,46.675,-91.259,46.83	9	5
 r5544053	Polk	6	Wisconsin, United States	-88.3,43.281,-88.181,43.37	9	0
 r6880811	Poygan	6	Wisconsin, United States	-88.886,44.069,-88.765,44.156	9	0
 r8360700	Popple River	10	Wisconsin, United States	-88.801,45.766,-88.675,45.896	8	3
-r8364260	Porterfield	10	Wisconsin, United States	-87.823,45.106,-87.662,45.25	9	0
-r9187159	Port Wing	10	Wisconsin, United States	-91.427,46.675,-91.259,46.83	9	5
+r11889844	Porter	6	Wisconsin, United States	-89.25,42.758,-89.131,42.847	8	0
+r8401120	Poplar Bay	4	Alberta, Canada	-114.125,52.996,-114.085,53.022	8	0
+r6282044	Point Alison	4	Alberta, Canada	-114.493,53.548,-114.479,53.556	0	0

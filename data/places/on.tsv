@@ -46,7 +46,7 @@ r10342812	Ontonagon	9	Michigan, United States	-89.49,46.679,-89.059,46.994	9	6
 r10505671	Onggon Ul Sum	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	113.791,42.331,114.595,42.758	7	0
 r1061142	Onchan	3	Isle of Man, United Kingdom	-4.513,54.166,-4.421,54.231	9	0
 r10709704	Ongosor	11	Иркутская область, Россия	104.231,53.385,104.268,53.396	6	4
-r10715752	Onești	8	Bacău, România	26.715,46.221,26.873,46.299	14	0
+r10715752	Onești	8	Bacău, România	26.715,46.221,26.873,46.299	14	9
 r107299	Oña Canton	4	Azuay, Ecuador	-79.277,-3.628,-79.041,-3.364	10	0
 r109235	Onnion	10	Auvergne-Rhône-Alpes, France	6.454,46.164,6.55,46.207	11	6
 r11066252	Ontario	8	California, United States	-117.683,33.975,-117.524,34.093	15	10
@@ -109,7 +109,7 @@ r15833717	Ondić	10	Ličko-senjska županija, Hrvatska	15.742,44.446,15.892,44.5
 r16166460	Onisan-ri	10	경기도, 대한민국	126.604,37.656,126.623,37.671	0	0
 r16362188	Ongata Rongai ward	6	Kajiado, Kenya	36.726,-1.423,36.807,-1.385	0	0
 r16800020	Onamia	6	Minnesota, United States	-93.684,45.982,-93.558,46.069	8	0
-r1685078	Onnens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.672,46.817,6.711,46.87	11	0
+r1685078	Onnens (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.672,46.817,6.711,46.87	11	5
 r1685520	Onex	5	Genève, Schweiz / Suisse / Svizzera / Svizra	6.087,46.174,6.113,46.197	12	0
 r169263	Ong	10	Nebraska, United States	-97.849,40.394,-97.834,40.403	10	3
 r169503	O'Neill	9	Nebraska, United States	-98.666,42.445,-98.626,42.479	12	7
@@ -162,14 +162,14 @@ r2075749	Onega	9	Архангельская область, Россия	37.973,
 r21019120	Ondřejov	10	Moravskoslezský kraj, Česko	17.259,49.896,17.315,49.927	0	4
 r21034987	Ondřejovice	10	Olomoucký kraj, Česko	17.273,50.229,17.367,50.283	0	4
 r2138043	Onlay	10	Bourgogne-Franche-Comté, France	3.861,46.94,3.932,46.992	10	4
-r2169474	Ondrašová	10	Žilinský kraj, Slovensko	18.751,48.939,18.814,48.967	9	0
+r2169474	Ondrašová	10	Žilinský kraj, Slovensko	18.751,48.939,18.814,48.967	9	3
 r21695271	Oneida	11	Iowa, United States	-91.372,42.47,-91.252,42.558	8	0
 r2214226	Onhaye	10	Wallonie, België / Belgique / Belgien	4.736,50.215,4.894,50.311	12	6
-r2217962	Ondrejovce	10	Nitriansky kraj, Slovensko	18.474,48.111,18.569,48.155	9	0
-r2277831	Ondavka	10	Prešovský kraj, Slovensko	21.317,49.43,21.353,49.451	10	0
+r2217962	Ondrejovce	10	Nitriansky kraj, Slovensko	18.474,48.111,18.569,48.155	9	5
+r2277831	Ondavka	10	Prešovský kraj, Slovensko	21.317,49.43,21.353,49.451	10	2
 r2317169	Oncativo	9	Córdoba, Argentina	-63.699,-31.933,-63.665,-31.903	11	8
-r2320263	Ondrašovce	10	Prešovský kraj, Slovensko	21.064,48.971,21.101,48.994	9	0
-r2322353	Ondavské Matiašovce	10	Prešovský kraj, Slovensko	21.724,48.92,21.771,48.961	9	0
+r2320263	Ondrašovce	10	Prešovský kraj, Slovensko	21.064,48.971,21.101,48.994	9	3
+r2322353	Ondavské Matiašovce	10	Prešovský kraj, Slovensko	21.724,48.92,21.771,48.961	9	5
 r2433878	Once de Septiembre	10	Buenos Aires, Argentina	-58.626,-34.57,-58.613,-34.563	9	7
 r2505209	Ongjin-gun	4	인천광역시, 대한민국	124.611,36.964,126.538,37.985	12	0
 r251415	Onalaska	9	Wisconsin, United States	-91.25,43.861,-91.15,43.924	13	8
@@ -185,7 +185,7 @@ r2679916	Onjuku	9	千葉県, 日本	140.303,35.02,140.603,35.224	13	7
 r2695544	Onna	10	Overijssel, Nederland	6.132,52.765,6.177,52.784	9	4
 r270661	Oneida County	4	Wisconsin, United States	-90.045,45.464,-89.047,45.901	12	9
 r274111	Onstwedde	10	Groningen, Nederland	6.967,52.981,7.1,53.067	11	6
-r2748935	Onsu County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.465,40.861,81.498,42.367	11	0
+r2748935	Onsu County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.465,40.861,81.498,42.367	11	10
 r2753360	Ongniud Banner	5	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.826,42.465,120.772,43.426	11	11
 r2815586	Onolzheim	10	Baden-Württemberg, Deutschland	9.982,49.095,10.06,49.13	8	0
 r298477	Onda Verde	10	São Paulo, Brasil	-49.364,-20.684,-49.13,-20.536	11	7

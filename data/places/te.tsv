@@ -340,7 +340,7 @@ r10354282	Tebing Tinggi	5	Riau, Indonesia	102.648,0.945,102.828,1.03	8	0
 r10359381	Teluk Meranti	5	Riau, Indonesia	102.233,0.057,103.207,0.719	9	0
 r10359802	Tempuling	5	Riau, Indonesia	102.781,-0.541,103.066,-0.245	8	0
 r10359972	Tembilahan Hulu	5	Riau, Indonesia	103.002,-0.466,103.156,-0.295	8	0
-r10360096	Tembilahan	8	Riau, Indonesia	103.108,-0.432,103.246,-0.267	12	0
+r10360096	Tembilahan	8	Riau, Indonesia	103.108,-0.432,103.246,-0.267	12	10
 r10360516	Teluk Belengkong	5	Riau, Indonesia	103.149,0.212,103.522,0.409	8	0
 r10376362	Tenggorong	6	Nusa Tenggara Barat, Indonesia	116.303,-8.319,116.319,-8.288	0	0
 r10430846	Tedreküla	6	Tartu maakond, Eesti	27.128,58.667,27.165,58.69	7	0
@@ -371,7 +371,7 @@ r10622011	Tempunak	5	Kalimantan Barat, Indonesia	111.222,-0.422,111.432,0.177	7	
 r10624605	Teșcureni	10	Ungheni, Moldova	27.895,47.383,27.985,47.434	8	0
 r10624833	Tea Tree	11	Tasmania, Australia	147.289,-42.745,147.393,-42.617	8	0
 r10625017	Tengah	10	Kalimantan Barat, Indonesia	109.326,-0.029,109.343,-0.018	7	0
-r10631055	Teiuș	9	Alba, România	23.649,46.177,23.797,46.245	12	0
+r10631055	Teiuș	9	Alba, România	23.649,46.177,23.797,46.245	12	7
 r1065962	Terek District	4	Кабардино-Балкария, Россия	44.068,43.348,44.475,43.731	11	0
 r10664228	Teschendorf	10	Brandenburg, Deutschland	13.138,52.804,13.216,52.874	9	0
 r1067724	Teurthéville-Bocage	10	Normandie, France	-1.444,49.565,-1.348,49.616	10	5
@@ -596,7 +596,7 @@ r13256614	Terondol	10	Banten, Indonesia	106.177,-6.107,106.19,-6.093	7	0
 r13256637	Teritih	10	Banten, Indonesia	106.204,-6.12,106.229,-6.092	0	0
 r13256649	Tegalsari	10	Banten, Indonesia	106.201,-6.164,106.225,-6.15	6	0
 r13256657	Terumbu	10	Banten, Indonesia	106.188,-6.089,106.22,-6.051	7	0
-r13263676	Ternate	8	Maluku Utara, Indonesia	126.127,0.433,127.44,1.352	14	0
+r13263676	Ternate	8	Maluku Utara, Indonesia	126.127,0.433,127.44,1.352	14	10
 r13292273	Temryuk	9	Краснодарский край, Россия	37.326,45.198,37.527,45.341	14	9
 r133340	Termes-d'Armagnac	10	Occitanie, France	-0.039,43.653,0.013,43.698	10	4
 r133344	Terraube	10	Occitanie, France	0.502,43.876,0.597,43.925	10	5
@@ -696,7 +696,7 @@ r1491333	Ternate	9	Calabarzon, Philippines	120.57,14.227,120.744,14.347	12	8
 r1493091	Tengelic	10	Tolna megye, Magyarország	18.609,46.476,18.777,46.576	12	6
 r14940950	Tebo	4	Jambi, Indonesia	101.815,-1.9,102.824,-0.876	11	0
 r14954915	Teluk Wondama	4	Papua Barat, Indonesia	134.008,-3.499,134.715,-1.766	11	0
-r14954916	Teluk Bintuni	9	Papua Barat, Indonesia	132.598,-3.129,134.36,-1.241	12	0
+r14954916	Teluk Bintuni	9	Papua Barat, Indonesia	132.598,-3.129,134.36,-1.241	12	8
 r149821	Terneuzen	9	Zeeland, Nederland	3.691,51.278,3.942,51.398	12	8
 r1501377	Tevel	10	Tolna megye, Magyarország	18.422,46.383,18.499,46.467	11	6
 r15014173	Terval	6	Pays de la Loire, France	-0.77,46.605,-0.614,46.688	11	6
@@ -723,7 +723,7 @@ r155878	Ternant	10	Nouvelle-Aquitaine, France	-0.588,45.936,-0.53,45.956	10	5
 r15658167	Tejen District	4	Ahal welaýaty, Türkmenistan	59.527,37.265,60.886,40.001	10	0
 r15678433	Temovec	10	Krapinsko-zagorska županija, Hrvatska	15.88,46.042,15.895,46.065	0	4
 r1571053	Tende	10	Provence-Alpes-Côte d'Azur, France	7.423,44.03,7.677,44.164	14	6
-r15738334	Teupasenti	9	El Paraíso, Honduras	-86.831,14.142,-86.445,14.423	10	0
+r15738334	Teupasenti	9	El Paraíso, Honduras	-86.831,14.142,-86.445,14.423	10	9
 r15744250	Tesorero	10	Yaracuy, Venezuela	-68.65,10.575,-68.603,10.606	0	0
 r15744270	Tesorero del Este	11	Yaracuy, Venezuela	-68.66,10.526,-68.644,10.547	0	0
 r15744271	Tesorero del Medio	11	Yaracuy, Venezuela	-68.679,10.521,-68.653,10.54	0	0
@@ -778,17 +778,17 @@ r16522111	Terik ward	6	Nandi, Kenya	34.74,-0.032,34.888,0.057	0	0
 r16533176	Termal’nyy	10	Камчатский край, Россия	158.203,52.925,158.253,52.953	9	6
 r16711440	Tegısjol	10	Батыс Қазақстан облысы, Қазақстан	50.449,50.493,50.657,50.63	6	4
 r16770559	Teller	10	Alaska, United States	-166.395,65.246,-166.293,65.269	12	4
-r1682680	Teuffenthal (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.697,46.747,7.732,46.782	11	0
-r1683410	Tentlingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.185,46.753,7.223,46.779	10	0
-r1683711	Tecknau	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.875,47.427,7.908,47.459	10	0
-r1683712	Tenniken	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.787,47.422,7.832,47.444	10	0
-r1683947	Teufen (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.34,47.377,9.436,47.408	12	0
-r1684436	Tegerfelden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.263,47.545,8.309,47.576	10	0
-r1684437	Teufenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.11,47.319,8.148,47.335	11	0
-r1684763	Tenero-Contra	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.825,46.159,8.86,46.2	12	0
-r1685382	Termen	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.002,46.3,8.103,46.346	11	0
+r1682680	Teuffenthal (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.697,46.747,7.732,46.782	11	4
+r1683410	Tentlingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.185,46.753,7.223,46.779	10	6
+r1683711	Tecknau	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.875,47.427,7.908,47.459	10	5
+r1683712	Tenniken	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.787,47.422,7.832,47.444	10	5
+r1683947	Teufen (AR)	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.34,47.377,9.436,47.408	12	7
+r1684436	Tegerfelden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.263,47.545,8.309,47.576	10	6
+r1684437	Teufenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.11,47.319,8.148,47.335	11	6
+r1684763	Tenero-Contra	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.825,46.159,8.86,46.2	12	6
+r1685382	Termen	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.002,46.3,8.103,46.346	11	6
 r1686229	Ten'gushevo	10	Мордовия, Россия	42.686,54.752,42.741,54.787	10	7
-r1687970	Tepebaşı	9	Eskişehir, Türkiye	30.208,39.629,30.972,40.025	12	0
+r1687970	Tepebaşı	9	Eskişehir, Türkiye	30.208,39.629,30.972,40.025	12	11
 r16905916	Terpe	6	Brandenburg, Deutschland	14.277,51.52,14.335,51.55	8	0
 r169243	Terrytown	10	Nebraska, United States	-103.686,41.841,-103.661,41.852	10	6
 r169518	Tecumseh	9	Nebraska, United States	-96.203,40.361,-96.173,40.382	11	6
@@ -812,7 +812,7 @@ r17400045	Tetritskaro	9	ქვემო ქართლი, საქართ�
 r1740650	Teton County	4	Montana, United States	-113.015,47.5,-111.409,48.133	11	0
 r17491683	Tetendorf	10	Niedersachsen, Deutschland	9.813,52.95,9.88,52.978	7	0
 r17531877	Tengjia	9	山东省, 中国	122.277,37.004,122.404,37.133	8	0
-r1754249	Tercan	9	Erzincan, Türkiye	40.015,39.511,40.756,39.935	12	0
+r1754249	Tercan	9	Erzincan, Türkiye	40.015,39.511,40.756,39.935	12	8
 r1760245	Terengulsky District	4	Ульяновская область, Россия	47.912,53.422,48.536,54.108	10	8
 r1767300	Temuco	8	Región de la Araucanía, Chile	-72.825,-38.782,-72.47,-38.549	15	10
 r1767428	Teodoro Schmidt	9	Región de la Araucanía, Chile	-73.33,-39.252,-72.872,-38.889	11	6
@@ -849,7 +849,7 @@ r18285856	Terema	10	Челябинская область, Россия	61.119,5
 r18292544	Tetiiv	9	Київська область, Україна	29.635,49.338,29.754,49.401	13	8
 r18318222	Terón Colorado	6	Guárico, Venezuela	-67.807,9.844,-67.794,9.858	0	0
 r18319417	Teplivka	10	Полтавська область, Україна	32.118,50.233,32.19,50.27	9	6
-r1832940	Tekman	9	Erzurum, Türkiye	41.081,39.353,41.842,39.858	12	0
+r1832940	Tekman	9	Erzurum, Türkiye	41.081,39.353,41.842,39.858	12	8
 r18346304	Tempelfelde	10	Brandenburg, Deutschland	13.665,52.694,13.759,52.734	9	0
 r18359991	Tejakula	9	Bali, Indonesia	115.25,-8.186,115.457,-8.086	10	0
 r1836620	Terrebonne Parish	4	Louisiana, United States	-91.339,29.045,-90.388,29.778	13	10
@@ -858,7 +858,7 @@ r1837372	Terme	9	Samsun, Türkiye	36.788,40.934,37.17,41.354	11	9
 r1838161	Tensas Parish	4	Louisiana, United States	-91.58,31.732,-91.03,32.25	13	0
 r1838338	Tewksbury	9	Massachusetts, United States	-71.296,42.565,-71.165,42.658	13	8
 r183984	Tecumseh	9	Oklahoma, United States	-96.966,35.232,-96.895,35.301	11	7
-r1840932	Termal	9	Yalova, Türkiye	29.132,40.537,29.217,40.657	11	0
+r1840932	Termal	9	Yalova, Türkiye	29.132,40.537,29.217,40.657	11	7
 r184146	Texanna	11	Oklahoma, United States	-95.578,35.284,-95.425,35.435	9	0
 r184174	Terlton	11	Oklahoma, United States	-96.495,36.18,-96.485,36.193	10	3
 r1844199	Templeton	10	Massachusetts, United States	-72.139,42.496,-72.001,42.627	11	7
@@ -883,8 +883,8 @@ r18555984	Tesselate Hill	6	New South Wales, Australia	150.46,-33.461,150.55,-33.
 r185597	Terra Santa	9	Pará, Brasil	-56.75,-2.182,-56.089,-1.631	11	8
 r185637	Terra Alta	9	Pará, Brasil	-47.943,-1.065,-47.769,-0.922	11	8
 r1856674	Teillots	10	Nouvelle-Aquitaine, France	1.188,45.24,1.242,45.282	10	3
-r1859944	Teplička nad Váhom	10	Žilinský kraj, Slovensko	18.766,49.207,18.831,49.249	11	0
-r1861135	Terchová	10	Žilinský kraj, Slovensko	18.992,49.187,19.123,49.313	13	0
+r1859944	Teplička nad Váhom	10	Žilinský kraj, Slovensko	18.766,49.207,18.831,49.249	11	7
+r1861135	Terchová	10	Žilinský kraj, Slovensko	18.992,49.187,19.123,49.313	13	7
 r18627972	Teljä	6	Satakunta, Suomi / Finland	21.784,61.486,21.793,61.491	7	0
 r18636244	Tenayan Raya District	5	Riau, Indonesia	101.467,0.482,101.605,0.598	10	0
 r1863898	Tetsworth	10	England, United Kingdom	-1.032,51.698,-0.975,51.736	10	0
@@ -947,7 +947,7 @@ r19377072	Tebo Ilir	5	Jambi, Indonesia	102.591,-1.757,102.824,-1.408	8	0
 r19378109	Tebo Ulu	5	Jambi, Indonesia	102.157,-1.417,102.406,-1.171	8	0
 r19378111	Tebo Tengah	5	Jambi, Indonesia	102.289,-1.596,102.591,-1.373	8	0
 r19378112	Tengah Ilir	5	Jambi, Indonesia	102.555,-1.573,102.802,-1.172	7	0
-r19386029	Tetelpan	10	Ciudad de México, México	-99.241,19.338,-99.21,19.347	10	0
+r19386029	Tetelpan	10	Ciudad de México, México	-99.241,19.338,-99.21,19.347	10	8
 r19398051	Tebing Tinggi	5	Jambi, Indonesia	102.997,-1.143,103.244,-0.883	9	0
 r194080	Tega Cay	9	South Carolina, United States	-81.041,35.018,-80.985,35.058	12	8
 r19414301	Tegalrejo	6	Jawa Tengah, Indonesia	110.69,-7.677,110.699,-7.674	0	0
@@ -1034,7 +1034,7 @@ r20332514	Tegalan	11	Jawa Tengah, Indonesia	110.695,-7.656,110.697,-7.654	0	0
 r20378498	Tegalrejo	10	Jawa Timur, Indonesia	112.194,-7.074,112.219,-7.055	6	6
 r20384854	Tegalsari	10	Jawa Timur, Indonesia	112.183,-7.084,112.201,-7.039	6	6
 r20434178	Teresew	10	Woj Łódzkie, Polska	19.798,52.234,19.834,52.253	7	0
-r2044153	Teng County	8	广西壮族自治区, 中国	110.35,23.043,111.191,24.053	12	0
+r2044153	Teng County	8	广西壮族自治区, 中国	110.35,23.043,111.191,24.053	12	10
 r20447235	Tembuku	9	Bali, Indonesia	115.36,-8.484,115.416,-8.352	9	0
 r20447260	Tegallalang	9	Bali, Indonesia	115.253,-8.505,115.331,-8.328	11	0
 r20447267	Tegal Kertha	10	Bali, Indonesia	115.192,-8.665,115.202,-8.651	8	0
@@ -1103,34 +1103,34 @@ r21695275	Tete Des Morts	6	Iowa, United States	-90.549,42.294,-90.416,42.382	8	0
 r2173920	Terminiers	10	Centre-Val de Loire, France	1.667,48.064,1.8,48.121	11	5
 r2179223	Tegau	10	Thüringen, Deutschland	11.843,50.633,11.891,50.664	10	0
 r21798674	Tengqiao	6	海南省, 中国	109.661,18.339,109.807,18.529	0	0
-r2187786	Temeš	10	Trenčiansky kraj, Slovensko	18.455,48.856,18.497,48.879	9	0
+r2187786	Temeš	10	Trenčiansky kraj, Slovensko	18.455,48.856,18.497,48.879	9	4
 r21909390	Tegalsari	11	Jawa Tengah, Indonesia	110.638,-7.73,110.64,-7.728	0	0
 r2197207	Teleghma	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.239,35.975,6.417,36.174	11	9
-r2205342	Tepličky	10	Trnavský kraj, Slovensko	17.837,48.449,17.874,48.492	9	0
-r2205345	Tekolďany	10	Trnavský kraj, Slovensko	17.885,48.476,17.933,48.505	9	0
-r2209706	Tesáre	10	Nitriansky kraj, Slovensko	18.026,48.582,18.108,48.639	9	0
-r2209920	Tesárske Mlyňany	10	Nitriansky kraj, Slovensko	18.322,48.32,18.396,48.371	10	0
-r2209923	Tekovské Nemce	10	Nitriansky kraj, Slovensko	18.515,48.332,18.576,48.418	10	0
-r2210154	Telince	10	Nitriansky kraj, Slovensko	18.352,48.211,18.389,48.25	9	0
+r2205342	Tepličky	10	Trnavský kraj, Slovensko	17.837,48.449,17.874,48.492	9	4
+r2205345	Tekolďany	10	Trnavský kraj, Slovensko	17.885,48.476,17.933,48.505	9	4
+r2209706	Tesáre	10	Nitriansky kraj, Slovensko	18.026,48.582,18.108,48.639	9	5
+r2209920	Tesárske Mlyňany	10	Nitriansky kraj, Slovensko	18.322,48.32,18.396,48.371	10	6
+r2209923	Tekovské Nemce	10	Nitriansky kraj, Slovensko	18.515,48.332,18.576,48.418	10	6
+r2210154	Telince	10	Nitriansky kraj, Slovensko	18.352,48.211,18.389,48.25	9	5
 r2210559	Tešedíkovo	10	Nitriansky kraj, Slovensko	17.803,48.054,17.886,48.12	11	0
 r2216632	Teusaquillo	6	Bogotá, Distrito Capital, Colombia	-74.11,4.615,-74.065,4.666	12	10
-r2217914	Tekovský Hrádok	10	Nitriansky kraj, Slovensko	18.518,48.149,18.573,48.181	9	0
-r2217921	Tekovské Lužany	10	Nitriansky kraj, Slovensko	18.459,48.044,18.592,48.129	11	0
-r2217952	Tehla	10	Nitriansky kraj, Slovensko	18.344,48.166,18.422,48.223	10	0
+r2217914	Tekovský Hrádok	10	Nitriansky kraj, Slovensko	18.518,48.149,18.573,48.181	9	5
+r2217921	Tekovské Lužany	10	Nitriansky kraj, Slovensko	18.459,48.044,18.592,48.129	11	6
+r2217952	Tehla	10	Nitriansky kraj, Slovensko	18.344,48.166,18.422,48.223	10	5
 r2219098	Teresópolis	8	Rio de Janeiro, Brasil	-43.046,-22.471,-42.711,-22.124	14	10
 r2222315	Terrace	8	British Columbia, Canada	-128.662,54.425,-128.513,54.543	14	8
 r223470	Tekirdağ	3	Türkiye	26.693,40.538,28.155,41.616	14	12
 r2236722	Telkwa	10	British Columbia, Canada	-127.082,54.659,-127.034,54.711	10	0
 r2246179	Tempi	4	Θεσσαλίας, Ελλάς	22.396,39.663,22.725,40	11	0
 r2254248	Terrai Bainen	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.081,36.497,6.21,36.603	9	8
-r2257544	Tekovská Breznica	10	Banskobystrický kraj, Slovensko	18.575,48.344,18.681,48.405	10	0
-r2265943	Telgárt	10	Banskobystrický kraj, Slovensko	20.148,48.789,20.267,48.908	13	0
-r2266185	Terany	10	Banskobystrický kraj, Slovensko	18.868,48.166,18.929,48.206	9	0
+r2257544	Tekovská Breznica	10	Banskobystrický kraj, Slovensko	18.575,48.344,18.681,48.405	10	6
+r2265943	Telgárt	10	Banskobystrický kraj, Slovensko	20.148,48.789,20.267,48.908	13	6
+r2266185	Terany	10	Banskobystrický kraj, Slovensko	18.868,48.166,18.929,48.206	9	5
 r2271182	Termas de Río Hondo	9	Santiago del Estero, Argentina	-64.884,-27.519,-64.839,-27.476	12	8
-r2274744	Teplý Vrch	10	Banskobystrický kraj, Slovensko	20.074,48.46,20.128,48.487	10	0
+r2274744	Teplý Vrch	10	Banskobystrický kraj, Slovensko	20.074,48.46,20.128,48.487	10	4
 r2310258	Telscombe	10	England, United Kingdom	-0.039,50.791,0.004,50.82	11	0
-r2320193	Terňa	10	Prešovský kraj, Slovensko	21.163,49.073,21.26,49.185	10	0
-r2320255	Teriakovce	10	Prešovský kraj, Slovensko	21.291,48.985,21.336,48.998	10	0
+r2320193	Terňa	10	Prešovský kraj, Slovensko	21.163,49.073,21.26,49.185	10	6
+r2320255	Teriakovce	10	Prešovský kraj, Slovensko	21.291,48.985,21.336,48.998	10	5
 r2353077	Teston	10	England, United Kingdom	0.429,51.249,0.453,51.27	9	0
 r2364122	Teuva	9	Etelä-Pohjanmaa, Suomi / Finland	21.512,62.362,22.111,62.643	13	7
 r2366986	Teleorman	3	România	24.594,43.619,25.714,44.518	13	0
@@ -1138,7 +1138,7 @@ r2371417	Ternant-les-Eaux	10	Auvergne-Rhône-Alpes, France	3.11,45.472,3.147,45.
 r2376010	Téti járás	4	Győr-Moson-Sopron megye, Magyarország	17.356,47.423,17.643,47.626	9	0
 r237721	Tekoa	10	Washington, United States	-117.097,47.211,-117.04,47.238	11	5
 r238002	Tenino	10	Washington, United States	-122.895,46.843,-122.826,46.864	11	6
-r2381995	Teplička	10	Košický kraj, Slovensko	20.559,48.87,20.606,48.919	10	0
+r2381995	Teplička	10	Košický kraj, Slovensko	20.559,48.87,20.606,48.919	10	6
 r2382158	Templestowe Lower	6	Victoria, Australia	145.093,-37.78,145.131,-37.749	10	0
 r2385435	Teer	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.309,54.127,-7.296,54.134	0	0
 r2393877	Teistungen	10	Thüringen, Deutschland	10.16,51.437,10.3,51.488	12	0
@@ -1195,9 +1195,9 @@ r2716705	Terborg	10	Gelderland, Nederland	6.304,51.909,6.408,51.943	11	7
 r272203	Ter Idzard	10	Fryslân, Nederland	6.002,52.893,6.063,52.934	9	4
 r2722739	Teeffelen	11	Noord-Brabant, Nederland	5.482,51.787,5.515,51.803	9	4
 r2724292	Ternivka	10	Донецька область, Україна	38.121,47.37,38.134,47.38	7	3
-r2727145	Tengchong City	8	云南省, 中国	98.089,24.626,98.774,25.86	14	0
+r2727145	Tengchong City	8	云南省, 中国	98.089,24.626,98.774,25.86	14	10
 r274189	Teguldetsky District	4	Томская область, Россия	87.003,56.688,89.379,58.242	10	7
-r2751495	Tekes County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	81.317,42.376,82.651,43.423	12	0
+r2751495	Tekes County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	81.317,42.376,82.651,43.423	12	10
 r2752941	Termes	10	Occitanie, France	2.535,42.98,2.6,43.031	11	3
 r2758289	Temsia	9	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.452,30.312,-9.354,30.388	10	9
 r2759083	Terroles	10	Occitanie, France	2.324,42.978,2.362,43.008	10	2
@@ -1446,11 +1446,11 @@ r396486	Tehama County	4	California, United States	-123.066,39.797,-121.342,40.44
 r39736	Teulada	10	Sardigna/Sardegna, Italia	8.605,38.864,8.843,39.055	13	6
 r3981946	Tecamachalco	4	Puebla, México	-97.804,18.769,-97.642,18.958	12	0
 r3984935	Teysin	11	Хабаровский край, Россия	136.413,50.014,136.45,50.028	9	5
-r3986368	Tepeaca	9	Puebla, México	-97.972,18.907,-97.801,19.129	11	0
+r3986368	Tepeaca	9	Puebla, México	-97.972,18.907,-97.801,19.129	11	8
 r398753	Teulat	10	Occitanie, France	1.688,43.617,1.733,43.657	10	5
 r3988535	Tepatlaxco de Hidalgo	4	Puebla, México	-98.038,19.06,-97.954,19.231	10	0
 r39940	Terravecchia	10	Calabria, Italia	16.914,39.437,17.002,39.485	11	5
-r3994889	Tecali de Herrera	9	Puebla, México	-98.075,18.807,-97.892,18.99	11	0
+r3994889	Tecali de Herrera	9	Puebla, México	-98.075,18.807,-97.892,18.99	11	7
 r4000678	Tepexi de Rodríguez	4	Puebla, México	-98.05,18.33,-97.842,18.618	9	0
 r4000791	Tepeyahualco de Cuauhtémoc	4	Puebla, México	-97.889,18.784,-97.843,18.836	9	0
 r40012	Tertenia	10	Sardigna/Sardegna, Italia	9.522,39.626,9.677,39.742	12	7
@@ -1707,15 +1707,15 @@ r5589236	Terrenos del Lote 24 "Cazones, Migueles, Caristay, Aguacate y Sombreret
 r5589237	Terrenos del Lote 10 "Polutla, Taracuán, Poza Verde y Tenixtepec"	6	Veracruz, México	-97.279,20.496,-97.131,20.673	0	0
 r5589238	Terrenos del Lote 25 "Santa Águeda"	6	Veracruz, México	-97.335,20.533,-97.285,20.582	0	0
 r5589239	Terrenos del Lote 17 "Úrsula, Carrizal y Volador"	6	Veracruz, México	-97.297,20.52,-97.181,20.743	0	0
-r5606440	Tecalitlán	9	Jalisco, México	-103.396,18.926,-102.991,19.553	10	0
+r5606440	Tecalitlán	9	Jalisco, México	-103.396,18.926,-102.991,19.553	10	8
 r5606441	Tecate Municipality	4	Baja California, México	-116.702,32.236,-115.874,32.636	12	10
 r5606442	Techaluta de Montenegro	4	Jalisco, México	-103.645,20.039,-103.516,20.149	10	0
 r5606443	Tecoanapa	4	Guerrero, México	-99.474,16.781,-99.143,17.16	10	0
 r5606444	Tecolotlán	4	Jalisco, México	-104.207,20.082,-103.83,20.469	11	0
 r5606445	Tecomán Municipality	4	Colima, México	-114.76,18.339,-103.62,19.121	10	10
 r5606446	Tecozautla	4	Hidalgo, México	-99.835,20.42,-99.449,20.659	11	0
-r5606447	Tecuala	9	Nayarit, México	-105.76,22.124,-105.254,22.572	10	0
-r5606448	Tecámac	9	Estado de México, México	-99.063,19.614,-98.916,19.809	13	0
+r5606447	Tecuala	9	Nayarit, México	-105.76,22.124,-105.254,22.572	10	8
+r5606448	Tecámac	9	Estado de México, México	-99.063,19.614,-98.916,19.809	13	8
 r5606449	Tejupilco	4	Estado de México, México	-100.539,18.759,-99.991,19.022	11	0
 r5606450	Teloloapan	4	Guerrero, México	-100.101,18.167,-99.614,18.607	10	0
 r5606451	Temamatla	4	Estado de México, México	-98.925,19.155,-98.843,19.229	10	0
@@ -1737,7 +1737,7 @@ r5606466	Teoloyucan	4	Estado de México, México	-99.217,19.72,-99.138,19.796	12
 r5606467	Teotihuacán	4	Estado de México, México	-98.938,19.631,-98.807,19.755	12	0
 r5606468	Tepache	4	Sonora, México	-109.737,29.315,-109.334,29.656	9	0
 r5606469	Tepalcatepec	4	Michoacán, México	-103.045,18.913,-102.663,19.245	10	0
-r5606470	Tepalcingo	9	Morelos, México	-99.017,18.457,-98.759,18.682	11	0
+r5606470	Tepalcingo	9	Morelos, México	-99.017,18.457,-98.759,18.682	11	8
 r5606471	Tepatitlán de Morelos Municipality	8	Jalisco, México	-102.943,20.592,-102.483,21.043	11	10
 r5606472	Tepeapulco	4	Hidalgo, México	-98.608,19.692,-98.379,19.92	12	0
 r5606473	Tepechitlán	4	Zacatecas, México	-103.556,21.501,-103.158,21.728	9	0
@@ -1759,7 +1759,7 @@ r5606488	Tequixquiac	4	Estado de México, México	-99.228,19.823,-99.059,19.964	
 r5606489	Tetecala	9	Morelos, México	-99.468,18.628,-99.355,18.748	11	0
 r5606490	Tetela del Volcán	4	Morelos, México	-98.775,18.821,-98.633,19.016	9	0
 r5606491	Tetepango	4	Hidalgo, México	-99.193,20.063,-99.104,20.155	10	0
-r5606492	Tetipac	9	Guerrero, México	-99.786,18.58,-99.536,18.737	9	0
+r5606492	Tetipac	9	Guerrero, México	-99.786,18.58,-99.536,18.737	9	5
 r5606493	Teuchitlán	4	Jalisco, México	-103.916,20.575,-103.736,20.786	11	0
 r5606494	Texcaltitlán	4	Estado de México, México	-100.013,18.862,-99.854,19.02	11	0
 r5606495	Texcalyacac	4	Estado de México, México	-99.537,19.088,-99.48,19.159	10	0
@@ -2129,7 +2129,7 @@ r7305285	Tes	4	Увс ᠤᠪᠰᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤ�
 r7340177	Teplychne	10	Луганська область, Україна	39.211,48.574,39.248,48.592	8	6
 r7375494	Terebezhi	10	Львівська область, Україна	25.038,49.946,25.051,49.951	8	3
 r7383489	Texas	6	Ohio, United States	-83.113,40.907,-83.074,40.994	8	0
-r7386647	Tenares	9	Hermanas Mirabal, República Dominicana	-70.379,19.334,-70.248,19.562	11	0
+r7386647	Tenares	9	Hermanas Mirabal, República Dominicana	-70.379,19.334,-70.248,19.562	11	8
 r74047	Terny-Sorny	10	Hauts-de-France, France	3.344,49.436,3.391,49.463	10	5
 r7410	Territoire-de-Belfort	4	Bourgogne-Franche-Comté, France	6.756,47.433,7.143,47.825	15	10
 r7428094	Teodorówka-Kolonia	10	Woj Lubelskie, Polska	22.734,50.673,22.779,50.687	7	0
@@ -2251,7 +2251,7 @@ r966778	Tellingstedt	10	Schleswig-Holstein, Deutschland	9.183,54.189,9.34,54.246
 r9678924	Temmenhausen	10	Baden-Württemberg, Deutschland	9.798,48.474,9.885,48.505	8	0
 r9686817	Tegal	4	Jawa Tengah, Indonesia	108.951,-7.268,109.351,-6.844	12	0
 r9686823	Temanggung	4	Jawa Tengah, Indonesia	109.933,-7.402,110.33,-7.078	13	0
-r9686828	Tegal	8	Jawa Tengah, Indonesia	109.075,-6.9,109.162,-6.839	13	0
+r9686828	Tegal	8	Jawa Tengah, Indonesia	109.075,-6.9,109.162,-6.839	13	10
 r9695121	Teasc	4	Dolj, România	23.825,44.123,23.942,44.214	9	0
 r9695134	Teslui	4	Dolj, România	24.076,44.159,24.23,44.249	10	0
 r9697792	Terpezița	4	Dolj, România	23.384,44.252,23.589,44.327	9	0
@@ -2261,8 +2261,8 @@ r9760863	Tengfeilu Subdistrict	6	河北省, 中国	119.406,39.902,119.526,39.954
 r9833329	Tetoiu	4	Vâlcea, România	23.883,44.7,23.957,44.844	0	0
 r9928496	Terekskoye	10	Кабардино-Балкария, Россия	44.285,43.661,44.308,43.681	8	6
 r9997296	Teluk Gelam	5	Sumatera Selatan, Indonesia	104.711,-3.735,104.844,-3.458	8	0
-r9107506	Tea Tree Gully	4	South Australia, Australia	138.66,-34.869,138.78,-34.734	11	0
-r11911716	Tennent	6	Australian Capital Territory, Australia	148.868,-35.644,149.111,-35.507	8	0
-r2615128	Tearce	3	Северна Македонија	20.928,42.026,21.137,42.167	11	0
 r2615182	Tetovo	3	Северна Македонија	20.748,41.962,21.054,42.129	13	0
+r9107506	Tea Tree Gully	4	South Australia, Australia	138.66,-34.869,138.78,-34.734	11	0
+r2615128	Tearce	3	Северна Македонија	20.928,42.026,21.137,42.167	11	0
 r5424561	Texas	6	Wisconsin, United States	-89.65,45.003,-89.492,45.12	9	0
+r11911716	Tennent	6	Australian Capital Territory, Australia	148.868,-35.644,149.111,-35.507	8	0

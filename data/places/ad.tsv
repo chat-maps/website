@@ -204,7 +204,7 @@ r12139136	Adamów	10	Woj Łódzkie, Polska	19.676,51.761,19.721,51.781	8	0
 r12199129	Addison	10	Maine, United States	-67.779,44.387,-67.633,44.645	10	6
 r12226920	Adamstown	6	Maine, United States	-70.948,44.91,-70.805,45.014	0	0
 r12423664	Ad Diriyah	4	منطقة الرياض, السعودية	46.079,24.696,46.633,25.037	12	9
-r12423665	Ad Dilam	9	منطقة الرياض, السعودية	46.53,23.452,47.237,24.353	11	0
+r12423665	Ad Dilam	9	منطقة الرياض, السعودية	46.53,23.452,47.237,24.353	11	9
 r12423680	Ad Duwadimi	8	منطقة الرياض, السعودية	43.101,23.672,45.211,25.601	12	10
 r12424517	Addison	6	North Dakota, United States	-97.179,46.717,-97.052,46.804	8	0
 r12429531	Adam	4	منطقة مكة المكرمة, السعودية	40.591,20.138,41.083,20.701	11	0
@@ -291,10 +291,10 @@ r167216	Adana	3	Türkiye	34.77,36.539,36.41,38.405	14	12
 r16772705	Adamowa Góra	10	Woj Mazowieckie, Polska	20.188,52.253,20.221,52.276	8	4
 r16792800	Adams	6	Illinois, United States	-88.818,41.543,-88.71,41.631	9	0
 r16806960	Adomaičiai	10	Vilniaus apskritis, Lietuva	25.611,54.659,25.651,54.683	7	3
-r1682077	Adliswil	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.503,47.286,8.541,47.33	13	0
-r1682357	Adelboden	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.489,46.412,7.628,46.527	14	0
+r1682077	Adliswil	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.503,47.286,8.541,47.33	13	8
+r1682357	Adelboden	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.489,46.412,7.628,46.527	14	7
 r16827608	Adomaičiai	10	Telšių apskritis, Lietuva	22.213,55.757,22.238,55.772	6	1
-r1682811	Adligenswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.34,47.057,8.395,47.087	13	0
+r1682811	Adligenswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.34,47.057,8.395,47.087	13	7
 r16835182	Adomaičiai	10	Vilniaus apskritis, Lietuva	25.406,54.968,25.423,54.988	6	2
 r16846055	Adomaičiai	10	Šiaulių apskritis, Lietuva	22.689,55.533,22.736,55.557	6	3
 r16859780	Adelshausen	10	Hessen, Deutschland	9.533,51.089,9.604,51.115	8	5
@@ -304,7 +304,7 @@ r16948741	Adomiškės	10	Marijampolės apskritis, Lietuva	23.376,54.581,23.394,5
 r16950982	Adamów	10	Woj Łódzkie, Polska	19.736,51.139,19.794,51.164	7	0
 r17004017	Adomiškės	10	Vilniaus apskritis, Lietuva	24.811,54.237,24.869,54.257	6	2
 r17036210	Adukiškis	11	Panevėžio apskritis, Lietuva	25.235,55.759,25.252,55.768	5	1
-r1707699	Addis Ababa	8	Ethiopia	38.64,8.833,38.908,9.099	18	0
+r1707699	Addis Ababa	8	Ethiopia	38.64,8.833,38.908,9.099	18	13
 r17154846	Adzkhyda	10	აფხაზეთის ავტონომიური რესპუბლიკა - Аԥснытәи Автономтә Республика, საქართველო	41.673,42.826,41.695,42.842	5	0
 r1720069	Adan Yabal District	4	Shabeellaha Dhexe شبيلي الوسطى, Soomaaliya الصومال	46.06,3.155,47.036,3.89	10	0
 r1720091	Adado District	4	Galgaduud جلجدود, Soomaaliya الصومال	46.511,5.752,47.6,6.531	9	0
@@ -318,7 +318,7 @@ r17491294	Adamivka	10	Вінницька область, Україна	29.496,4
 r1760124	Adachi	8	東京都, 日本	139.736,35.739,139.859,35.817	15	11
 r1789348	Adams County	4	Iowa, United States	-94.928,40.899,-94.47,41.159	12	0
 r1789526	Adair County	4	Iowa, United States	-94.701,41.157,-94.241,41.504	12	0
-r1796213	Adamovské Kochanovce	10	Trenčiansky kraj, Slovensko	17.874,48.836,17.955,48.891	10	0
+r1796213	Adamovské Kochanovce	10	Trenčiansky kraj, Slovensko	17.874,48.836,17.955,48.891	10	5
 r1796300	Adelheidsdorf	10	Niedersachsen, Deutschland	9.965,52.532,10.096,52.592	11	6
 r1797289	Adams County	4	Indiana, United States	-85.074,40.568,-84.802,40.923	12	9
 r1800715	Adams County	4	Illinois, United States	-91.513,39.757,-90.91,40.2	12	9
@@ -333,11 +333,11 @@ r18226330	Adams	6	South Dakota, United States	-97.611,44.022,-97.49,44.11	7	0
 r18231341	Adonis	6	محافظة كسروان جبيل, لبنان	35.708,34.075,35.742,34.088	0	0
 r182450	Adamsville	10	Ohio, United States	-81.884,40.066,-81.881,40.072	10	4
 r182523	Ada	9	Ohio, United States	-83.844,40.754,-83.804,40.78	12	7
-r1825792	Adıyaman	8	Adıyaman, Türkiye	37.966,37.41,38.508,38.013	14	0
+r1825792	Adıyaman	8	Adıyaman, Türkiye	37.966,37.41,38.508,38.013	14	11
 r18272993	Adams	6	Missouri, United States	-94.32,39.833,-94.205,39.936	8	0
 r182918	Adena	11	Ohio, United States	-80.891,40.211,-80.866,40.225	10	0
 r1833609	Adams County	4	Mississippi, United States	-91.655,31.191,-91.154,31.75	12	8
-r1836190	Adaklı	9	Bingöl, Türkiye	40.347,39.073,40.746,39.395	11	0
+r1836190	Adaklı	9	Bingöl, Türkiye	40.347,39.073,40.746,39.395	11	7
 r1836395	Adilcevaz	9	Bitlis, Türkiye	42.582,38.624,43.201,39.024	12	8
 r1839543	Adams	9	Massachusetts, United States	-73.174,42.594,-73.063,42.66	12	7
 r1846495	Adair County	4	Kentucky, United States	-85.527,36.925,-85.043,37.312	12	8
@@ -396,7 +396,7 @@ r21694913	Adams	6	Iowa, United States	-92.64,40.899,-92.524,40.987	8	0
 r21695299	Adams	6	Iowa, United States	-91.598,42.296,-91.48,42.384	8	0
 r223141	Adıyaman	3	Türkiye	37.433,37.41,39.263,38.21	14	0
 r2260188	Adervielle-Pouchergues	10	Occitanie, France	0.376,42.763,0.411,42.829	10	4
-r2322606	Adidovce	10	Prešovský kraj, Slovensko	22.01,48.998,22.115,49.046	10	0
+r2322606	Adidovce	10	Prešovský kraj, Slovensko	22.01,48.998,22.115,49.046	10	4
 r2328817	Addington	10	England, United Kingdom	0.345,51.297,0.39,51.312	9	0
 r2333262	Adast	10	Occitanie, France	-0.085,42.968,-0.069,42.984	11	4
 r2387277	Adão	10	Guarda, Portugal	-7.223,40.423,-7.101,40.479	9	4
@@ -479,7 +479,7 @@ r3706971	Adabka	6	Zamfara, Nigeria	5.508,11.661,5.723,11.973	0	0
 r3707955	Adai	6	Kebbi, Nigeria	5.417,11.028,5.6,11.252	0	0
 r3710349	Adakawa	6	Kano, Nigeria	8.51,12.005,8.514,12.015	0	0
 r3716078	Ado	10	Benue, Nigeria	7.805,6.532,8.231,7.029	10	0
-r3717155	Ado-Ekiti	8	Ekiti, Nigeria	5.106,7.537,5.399,7.674	12	0
+r3717155	Ado-Ekiti	8	Ekiti, Nigeria	5.106,7.537,5.399,7.674	12	11
 r3717972	Adavi	4	Kogi, Nigeria	6.126,7.497,6.71,7.87	9	0
 r3718466	Ado Odo/Ota	4	Ogun, Nigeria	2.879,6.498,3.289,6.752	11	0
 r3720358	Adamawa State	3	Nigeria	11.342,7.354,13.73,10.949	14	0

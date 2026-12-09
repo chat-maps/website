@@ -143,7 +143,7 @@ r109333	Hirm	10	Burgenland, Österreich	16.439,47.779,16.467,47.804	10	0
 r11022821	Hirbnafsah Subdistrict	5	محافظة حماة, سوريا	36.423,34.901,36.729,35.067	0	0
 r11047513	Hirwaun	10	Cymru / Wales, United Kingdom	-3.58,51.716,-3.417,51.83	11	7
 r11059961	Hit District	4	محافظة الأنبار, العراق	42.036,33.272,43.442,34.5	10	10
-r11059968	Hit Central Subdistrict	8	محافظة الأنبار, العراق	42.678,33.583,42.878,33.716	12	0
+r11059968	Hit Central Subdistrict	8	محافظة الأنبار, العراق	42.678,33.583,42.878,33.716	12	9
 r11063418	Hibhib Subdistrict	9	محافظة ديالى, العراق	44.385,33.576,44.559,33.805	12	0
 r11073219	Hilario Luna y Luna	6	Lara, Venezuela	-69.902,9.389,-69.618,9.654	4	0
 r11077991	Hiran Subdistrict	5	پارێزگای ھەولێر, العراق	44.353,36.247,44.556,36.433	7	0
@@ -398,15 +398,15 @@ r16736386	Highland	6	Illinois, United States	-88.587,41.108,-88.471,41.196	8	0
 r1674406	Higham Ferrers	9	England, United Kingdom	-0.611,52.286,-0.548,52.326	11	7
 r16801337	Hillman	6	Minnesota, United States	-93.432,45.981,-93.306,46.072	8	0
 r16801407	Hinckley	6	Minnesota, United States	-93.055,45.981,-92.93,46.071	8	0
-r1682138	Hinwil	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.804,47.279,8.91,47.327	13	0
-r1682140	Hittnau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.802,47.344,8.857,47.388	11	0
-r1682480	Hilterfingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.638,46.734,7.678,46.752	11	0
-r1682481	Hindelbank	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.525,47.022,7.584,47.058	11	0
+r1682138	Hinwil	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.804,47.279,8.91,47.327	13	8
+r1682140	Hittnau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.802,47.344,8.857,47.388	11	7
+r1682480	Hilterfingen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.638,46.734,7.678,46.752	11	7
+r1682481	Hindelbank	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.525,47.022,7.584,47.058	11	6
 r16825273	Hilkerode	10	Niedersachsen, Deutschland	10.277,51.543,10.347,51.569	9	5
-r1682859	Hildisrieden	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.202,47.132,8.253,47.161	10	0
-r1682865	Hitzkirch	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.217,47.185,8.318,47.255	11	0
-r1683522	Himmelried	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.567,47.411,7.618,47.437	10	0
-r1684328	Hirschthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.043,47.31,8.088,47.326	10	0
+r1682859	Hildisrieden	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.202,47.132,8.253,47.161	10	6
+r1682865	Hitzkirch	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.217,47.185,8.318,47.255	11	6
+r1683522	Himmelried	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.567,47.411,7.618,47.437	10	5
+r1684328	Hirschthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.043,47.31,8.088,47.326	10	6
 r16856389	Hillsboro	10	Alabama, United States	-87.2,34.629,-87.168,34.649	10	5
 r16863863	Hilgershausen	10	Hessen, Deutschland	9.439,51.09,9.499,51.112	8	0
 r16869146	Hillmersdorf	10	Brandenburg, Deutschland	13.456,51.7,13.517,51.725	8	0
@@ -430,7 +430,7 @@ r1740629	Hill County	4	Montana, United States	-110.756,48.131,-109.462,49	12	8
 r17417497	Hidewood	6	South Dakota, United States	-96.885,44.631,-96.763,44.718	5	0
 r17419667	Hiuaz	10	Атырау облысы, Қазақстан	49.039,46.592,49.084,46.621	8	6
 r17435815	Hiq	10	استان اردبیل, ایران	47.576,38.378,47.587,38.385	8	6
-r1747582	Hilvan	9	Şanlıurfa, Türkiye	38.572,37.387,39.288,37.701	12	0
+r1747582	Hilvan	9	Şanlıurfa, Türkiye	38.572,37.387,39.288,37.701	12	9
 r175461	Highland Falls	10	New York, United States	-73.987,41.345,-73.96,41.379	12	7
 r175560	Hillburn	10	New York, United States	-74.195,41.111,-74.146,41.137	10	5
 r175918	Hijuelas	9	Región de Valparaíso, Chile	-71.18,-32.99,-71.001,-32.735	11	7
@@ -460,7 +460,7 @@ r18205365	Hickory Grove	6	Iowa, United States	-92.883,41.776,-92.766,41.862	8	0
 r182080	Highland Hills	10	Ohio, United States	-81.536,41.439,-81.498,41.465	10	5
 r182115	Highland Heights	9	Ohio, United States	-81.489,41.531,-81.447,41.57	11	7
 r1821294	Hitzacker (Elbe)	9	Niedersachsen, Deutschland	10.9,53.113,11.098,53.203	14	7
-r1824832	Hisarcık	9	Kütahya, Türkiye	29.063,39.125,29.416,39.288	10	0
+r1824832	Hisarcık	9	Kütahya, Türkiye	29.063,39.125,29.416,39.288	10	8
 r182489	Hills and Dales	10	Ohio, United States	-81.449,40.823,-81.439,40.834	10	4
 r182503	Hilliard	9	Ohio, United States	-83.214,40,-83.097,40.069	12	9
 r18257976	Highland	6	Iowa, United States	-94.513,42.123,-94.397,42.209	7	0
@@ -606,14 +606,14 @@ r21699069	High Lake	6	Iowa, United States	-94.797,43.255,-94.679,43.342	8	0
 r2179169	Hirschberg	9	Thüringen, Deutschland	11.749,50.39,11.876,50.447	12	0
 r2190536	Hillerød Municipality	4	Region Hovedstaden, Danmark	12.08,55.845,12.395,56.003	12	0
 r2221053	Highlands	10	British Columbia, Canada	-123.551,48.475,-123.456,48.56	10	6
-r2265323	Hiadeľ	10	Banskobystrický kraj, Slovensko	19.291,48.791,19.332,48.877	9	0
+r2265323	Hiadeľ	10	Banskobystrický kraj, Slovensko	19.291,48.791,19.332,48.877	9	5
 r2266121	Higham	10	England, United Kingdom	0.437,51.398,0.491,51.463	12	0
 r227178	Hiesse	10	Nouvelle-Aquitaine, France	0.536,46.017,0.627,46.081	10	4
 r2306478	Hirvas	10	Карелия, Россия	33.662,62.457,33.704,62.484	11	0
 r2335792	Hildenborough	10	England, United Kingdom	0.201,51.199,0.282,51.245	10	0
 r2338353	High Halstow	10	England, United Kingdom	0.527,51.433,0.588,51.503	9	0
 r2349430	Hilsprich	10	Grand Est, France	6.875,48.987,6.943,49.024	10	5
-r2382003	Hincovce	10	Košický kraj, Slovensko	20.694,48.942,20.741,48.982	9	0
+r2382003	Hincovce	10	Košický kraj, Slovensko	20.694,48.942,20.741,48.982	9	4
 r2387525	Hingham	9	Massachusetts, United States	-70.934,42.158,-70.827,42.275	14	8
 r239929	Hillsboro	10	West Virginia, United States	-80.222,38.13,-80.205,38.141	12	4
 r240083	Hinton	9	West Virginia, United States	-80.899,37.638,-80.859,37.709	12	6
@@ -1126,13 +1126,13 @@ r966986	Hirschbach	10	Niederösterreich, Österreich	15.089,48.734,15.146,48.761
 r969930	Hirschbach im Mühlkreis	10	Oberösterreich, Österreich	14.37,48.455,14.456,48.529	10	0
 r9714851	Hinova	4	Mehedinți, România	22.699,44.485,22.831,44.607	0	0
 r9907778	High-Tech Area	6	山西省, 中国	113.561,37.844,113.683,37.887	0	0
-r3345532	Hindmarsh	4	Victoria, Australia	141.227,-36.567,142.239,-35.498	10	0
-r12015926	Hickory Grove	10	Wisconsin, United States	-90.666,43.031,-90.547,43.119	8	5
-r6546333	Hinton	9	Alberta, Canada	-117.654,53.352,-117.502,53.44	13	0
-r8360650	Hiles	10	Wisconsin, United States	-89.047,45.637,-88.923,45.982	8	5
+r6546333	Hinton	9	Alberta, Canada	-117.654,53.352,-117.502,53.44	13	7
+r8460882	High Level	9	Alberta, Canada	-117.199,58.486,-117.084,58.646	13	7
 r8428325	High Prairie	9	Alberta, Canada	-116.527,55.426,-116.45,55.448	12	0
-r8460882	High Level	9	Alberta, Canada	-117.199,58.486,-117.084,58.646	13	0
-r9179240	Hill	6	Wisconsin, United States	-90.291,45.381,-90.166,45.468	9	0
-r9212875	Hixon	6	Wisconsin, United States	-90.679,44.944,-90.557,45.031	8	0
-r10626725	Hines Creek	4	Alberta, Canada	-118.62,56.237,-118.583,56.255	10	0
 r8450691	Hill Spring	10	Alberta, Canada	-113.632,49.291,-113.615,49.299	10	0
+r10626725	Hines Creek	4	Alberta, Canada	-118.62,56.237,-118.583,56.255	10	0
+r3345532	Hindmarsh	4	Victoria, Australia	141.227,-36.567,142.239,-35.498	10	0
+r9179240	Hill	6	Wisconsin, United States	-90.291,45.381,-90.166,45.468	9	0
+r12015926	Hickory Grove	10	Wisconsin, United States	-90.666,43.031,-90.547,43.119	8	5
+r8360650	Hiles	10	Wisconsin, United States	-89.047,45.637,-88.923,45.982	8	5
+r9212875	Hixon	6	Wisconsin, United States	-90.679,44.944,-90.557,45.031	8	0

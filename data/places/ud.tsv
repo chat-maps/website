@@ -55,9 +55,9 @@ r14778261	Udești	4	Suceava, România	26.33,47.532,26.521,47.61	0	0
 r1503220	Udvari	10	Tolna megye, Magyarország	18.495,46.563,18.571,46.631	10	4
 r15834963	Udbina	10	Ličko-senjska županija, Hrvatska	15.743,44.516,15.827,44.572	0	5
 r15858782	Udovičići	10	Splitsko-dalmatinska županija, Hrvatska	16.713,43.645,16.756,43.681	8	5
-r1682925	Udligenswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.377,47.071,8.421,47.111	10	0
+r1682925	Udligenswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.377,47.071,8.421,47.111	10	6
 r17056962	Uderz	10	Woj Mazowieckie, Polska	20.031,52.346,20.075,52.362	8	0
-r17770644	Udon Thani City Municipality	8	จังหวัดอุดรธานี, ประเทศไทย	102.752,17.355,102.826,17.435	14	0
+r17770644	Udon Thani City Municipality	8	จังหวัดอุดรธานี, ประเทศไทย	102.752,17.355,102.826,17.435	14	10
 r179272	Udine	8	Friuli-Venezia Giulia, Italia	13.184,46.002,13.294,46.117	17	9
 r179295	Udine	4	Friuli-Venezia Giulia, Italia	12.493,45.643,13.717,46.648	11	0
 r18381983	Udo	9	제주특별자치도, 대한민국	126.927,33.476,126.988,33.54	8	0
@@ -73,10 +73,10 @@ r2020529	Udupi	4	Karnataka, India	74.583,13.071,75.206,13.982	13	0
 r20750222	Údolí, Nadlesí, Dvory	10	Karlovarský kraj, Česko	12.726,50.141,12.841,50.196	0	0
 r21030101	Údolí u Nových Hradů	10	Jihočeský kraj, Česko	14.743,48.773,14.795,48.839	0	0
 r21218603	Údavy	10	Kraj Vysočina, Česko	15.806,49.725,15.844,49.753	7	4
-r2141905	Udiča	10	Trenčiansky kraj, Slovensko	18.356,49.139,18.444,49.214	10	0
+r2141905	Udiča	10	Trenčiansky kraj, Slovensko	18.356,49.139,18.444,49.214	10	6
 r21694714	Udell	11	Iowa, United States	-92.754,40.769,-92.639,40.835	8	2
-r2276217	Údol	10	Prešovský kraj, Slovensko	20.778,49.276,20.843,49.316	10	0
-r2322598	Udavské	10	Prešovský kraj, Slovensko	21.927,48.957,21.999,48.996	10	0
+r2276217	Údol	10	Prešovský kraj, Slovensko	20.778,49.276,20.843,49.316	10	5
+r2322598	Udavské	10	Prešovský kraj, Slovensko	21.927,48.957,21.999,48.996	10	6
 r2411319	Udestedt	10	Thüringen, Deutschland	11.088,51.033,11.17,51.076	10	0
 r2713345	Uddel	10	Gelderland, Nederland	5.726,52.194,5.88,52.273	12	6
 r2832756	Udimore	10	England, United Kingdom	0.636,50.927,0.725,50.957	9	0
@@ -116,7 +116,7 @@ r4589462	Udayapur	4	कोशी प्रदेश, नेपाल	86.155,26.6
 r4783535	Ūdrande	10	Ventspils novads, Latvija	21.619,57.275,21.657,57.289	6	4
 r546149	Udomelsky District	4	Тверская область, Россия	34.365,57.666,35.524,58.246	11	0
 r5462731	Udskoye	10	Хабаровский край, Россия	134.396,54.503,134.433,54.525	10	5
-r5661723	Ud District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.604,39.435,106.779,39.632	10	0
+r5661723	Ud District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.604,39.435,106.779,39.632	10	10
 r575270	Udvar	10	Baranya megye, Magyarország	18.638,45.889,18.665,45.923	10	4
 r6055290	Udrycze-Kolonia	10	Woj Lubelskie, Polska	23.251,50.779,23.296,50.794	7	0
 r6055291	Udrycze-Koniec	10	Woj Lubelskie, Polska	23.227,50.78,23.282,50.823	8	0

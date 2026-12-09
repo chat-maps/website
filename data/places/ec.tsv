@@ -104,14 +104,14 @@ r16607299	Écaussinnes-Lalaing	10	Wallonie, België / Belgique / Belgien	4.171,5
 r16607300	Écaussinnes-d'Enghien	10	Wallonie, België / Belgique / Belgien	4.123,50.545,4.213,50.597	9	0
 r167631	Écouflant	10	Pays de la Loire, France	-0.549,47.489,-0.489,47.559	11	7
 r1679959	Échourgnac	10	Nouvelle-Aquitaine, France	0.179,45.094,0.275,45.173	11	5
-r1683311	Echarlens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.022,46.628,7.099,46.661	10	0
-r1684952	Echallens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.613,46.625,6.661,46.651	12	0
-r1684953	Echandens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.522,46.529,6.553,46.552	11	0
+r1683311	Echarlens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.022,46.628,7.099,46.661	10	5
+r1684952	Echallens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.613,46.625,6.661,46.651	12	7
+r1684953	Echandens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.522,46.529,6.553,46.552	11	6
 r1684954	Échichens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.481,46.521,6.507,46.542	11	6
 r1684955	Eclagnens	11	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.583,46.638,6.604,46.661	9	0
-r1684956	Eclépens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.519,46.638,6.57,46.666	11	0
+r1684956	Eclépens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.519,46.638,6.57,46.666	11	5
 r1684957	Ecoteaux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.846,46.531,6.868,46.565	10	5
-r1684958	Ecublens	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.542,46.514,6.584,46.544	12	0
+r1684958	Ecublens	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.542,46.514,6.584,46.544	12	8
 r1734929	Éclusier-Vaux	10	Hauts-de-France, France	2.772,49.932,2.807,49.969	10	3
 r1736897	Écuras	10	Nouvelle-Aquitaine, France	0.527,45.653,0.605,45.713	10	5
 r1742162	Écromagny	10	Bourgogne-Franche-Comté, France	6.546,47.776,6.588,47.81	10	4
@@ -150,7 +150,7 @@ r2517601	Echuca Village	6	Victoria, Australia	144.777,-36.182,144.857,-36.102	0	
 r2517602	Echuca	9	Victoria, Australia	144.673,-36.249,144.85,-36.061	13	8
 r252608	Écully	9	Auvergne-Rhône-Alpes, France	4.752,45.764,4.795,45.801	13	8
 r2528879	Ector County	4	Texas, United States	-102.799,31.651,-102.287,32.087	13	10
-r2587484	Eckerö	9	Åland, Suomi / Finland	19.419,60.143,19.678,60.378	13	0
+r2587484	Eckerö	9	Åland, Suomi / Finland	19.419,60.143,19.678,60.378	13	5
 r2614074	Écollemont	11	Grand Est, France	4.722,48.607,4.759,48.623	9	3
 r2614624	Écriennes	10	Grand Est, France	4.661,48.68,4.71,48.705	9	4
 r2621228	Ecilda Paullier	9	San José, Uruguay	-57.065,-34.368,-57.039,-34.345	10	7
@@ -220,7 +220,7 @@ r5605754	Ecatepec de Morelos Municipality	8	Estado de México, México	-99.119,1
 r5605755	Ecatzingo	4	Estado de México, México	-98.799,18.935,-98.666,19.001	10	0
 r5605756	Ecuandureo	4	Michoacán, México	-102.377,20.077,-102.133,20.245	10	0
 r56159	Écaillon	10	Hauts-de-France, France	3.203,50.33,3.233,50.364	11	6
-r569741	Echternach	9	Canton Echternach, Lëtzebuerg	6.366,49.769,6.471,49.833	14	0
+r569741	Echternach	9	Canton Echternach, Lëtzebuerg	6.366,49.769,6.471,49.833	14	7
 r5812134	Écouves	6	Normandie, France	0.055,48.479,0.157,48.542	10	6
 r60459	Échevis	10	Auvergne-Rhône-Alpes, France	5.352,45.005,5.417,45.047	10	3
 r6059011	Eccleston	11	New South Wales, Australia	151.435,-32.303,151.533,-32.21	0	0
@@ -248,6 +248,6 @@ r9242184	Economy	10	Nova Scotia, Canada	-63.96,45.338,-63.861,45.489	0	0
 r925331	Écurey-en-Verdunois	10	Grand Est, France	5.308,49.343,5.378,49.367	10	4
 r9288520	Ecum Secum	10	Nova Scotia, Canada	-62.21,44.971,-62.166,44.998	0	4
 r9288523	Ecum Secum	10	Nova Scotia, Canada	-62.176,44.88,-62.051,44.997	0	0
-r933872	Eching am Ammersee	10	Bayern, Deutschland	11.094,48.064,11.138,48.097	11	0
+r933872	Eching am Ammersee	10	Bayern, Deutschland	11.094,48.064,11.138,48.097	11	6
 r9394648	Eckardroth	10	Hessen, Deutschland	9.359,50.316,9.383,50.339	8	0
 r9853226	Ecka	10	Војводина, Србија	20.412,45.298,20.526,45.347	11	7

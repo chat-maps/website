@@ -229,10 +229,10 @@ r16637062	Ziarat Tehsil	6	بلوچستان, پاکستان	67.217,30.274,67.817,
 r16739156	Ziaran City	9	استان قزوین, ایران	50.516,36.109,50.54,36.13	0	0
 r1675609	Žirovnica	3	Slovenija	14.118,46.369,14.238,46.444	11	0
 r1681531	Žiri	3	Slovenija	14.028,46.003,14.186,46.085	11	0
-r1682736	Zielebach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.554,47.147,7.586,47.168	10	0
-r1683725	Ziefen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.674,47.413,7.724,47.447	10	0
+r1682736	Zielebach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.554,47.147,7.586,47.168	10	5
+r1683725	Ziefen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.674,47.413,7.724,47.447	10	6
 r1684211	Zillis-Reischen	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.432,46.603,9.505,46.694	11	0
-r1684212	Zizers	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.544,46.919,9.607,46.969	12	0
+r1684212	Zizers	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.544,46.919,9.607,46.969	12	7
 r1684575	Zihlschlacht-Sitterdorf	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.234,47.496,9.317,47.532	10	0
 r16871093	Zijin	9	云南省, 中国	99.975,25.359,100.139,25.537	7	0
 r16879707	Zinsdorf	10	Brandenburg, Deutschland	13.316,51.538,13.346,51.581	7	0
@@ -251,7 +251,7 @@ r17878381	Zieleń	10	Woj Kujawsko-Pomorskie, Polska	18.917,53.184,18.974,53.23	8
 r17914279	Zimmern	10	Baden-Württemberg, Deutschland	9.769,49.582,9.815,49.621	8	0
 r17948745	Zighrine	10	محافظة جبل لبنان, لبنان	35.702,33.916,35.727,33.93	0	0
 r17985594	Zire	10	محافظة نینوى, العراق	43.374,36.871,43.375,36.872	0	0
-r1804180	Zile	9	Tokat, Türkiye	35.44,40.059,36.119,40.449	13	0
+r1804180	Zile	9	Tokat, Türkiye	35.44,40.059,36.119,40.449	13	9
 r18068357	Zipaquirá ciudad	6	Cundinamarca, Colombia	-74.014,5.009,-73.954,5.043	0	0
 r18075833	Zirka	10	Житомирська область, Україна	27.337,50.344,27.354,50.353	7	4
 r18088815	Zielina	10	Woj Opolskie, Polska	17.779,50.417,17.804,50.45	10	5
@@ -270,7 +270,7 @@ r18510686	Zimenqiao	9	湖南省, 中国	112.149,27.477,112.335,27.622	8	0
 r18515683	Ziras	10	Ventspils novads, Latvija	21.566,57.165,21.583,57.176	8	0
 r18582359	Žingiai	11	Vilniaus apskritis, Lietuva	25.582,55.012,25.593,55.016	6	1
 r18582360	Žingiai	10	Vilniaus apskritis, Lietuva	25.56,54.997,25.589,55.013	5	1
-r1859537	Žilina	8	Žilinský kraj, Slovensko	18.662,49.163,18.836,49.278	16	0
+r1859537	Žilina	8	Žilinský kraj, Slovensko	18.662,49.163,18.836,49.278	16	9
 r18660308	Ziedoņi	10	Bauskas novads, Latvija	24.093,56.407,24.113,56.417	7	0
 r18661300	Ziemeļblāzma	10	Limbažu novads, Latvija	24.407,57.326,24.441,57.35	7	0
 r18690632	Zintsi	10	Полтавська область, Україна	34.609,49.534,34.63,49.544	8	5
@@ -311,23 +311,23 @@ r2108632	Ziguan District	6	高雄市, 臺灣	120.243,22.718,120.276,22.771	12	9
 r21243476	Zippori	10	מחוז הצפון, ישראל	35.271,32.739,35.286,32.754	11	0
 r2132418	Zielona Góra	8	Woj Lubuskie, Polska	15.406,51.82,15.652,52.035	16	10
 r21658856	Zielona-Pogoria	6	Woj Śląskie, Polska	19.155,50.33,19.24,50.398	0	7
-r2169304	Žiar	10	Žilinský kraj, Slovensko	19.652,49.111,19.751,49.2	10	0
+r2169304	Žiar	10	Žilinský kraj, Slovensko	19.652,49.111,19.751,49.2	10	5
 r21714941	Žitniškės	10	Vilniaus apskritis, Lietuva	25.679,54.798,25.701,54.806	6	2
 r2179231	Ziegenrück	9	Thüringen, Deutschland	11.633,50.59,11.683,50.63	12	5
-r2189554	Žitná-Radiša	10	Trenčiansky kraj, Slovensko	18.316,48.755,18.387,48.806	9	0
+r2189554	Žitná-Radiša	10	Trenčiansky kraj, Slovensko	18.316,48.755,18.387,48.806	9	5
 r21918739	Zizhao	9	重庆市, 中国	107.904,30.485,107.991,30.567	7	0
-r2209897	Žikava	10	Nitriansky kraj, Slovensko	18.347,48.424,18.408,48.501	9	0
+r2209897	Žikava	10	Nitriansky kraj, Slovensko	18.347,48.424,18.408,48.501	9	5
 r2209917	Žitavany	10	Nitriansky kraj, Slovensko	18.404,48.371,18.501,48.409	10	0
-r2210174	Žitavce	10	Nitriansky kraj, Slovensko	18.29,48.177,18.346,48.21	9	0
-r2210177	Žirany	10	Nitriansky kraj, Slovensko	18.138,48.357,18.226,48.4	10	0
-r2210560	Žihárec	10	Nitriansky kraj, Slovensko	17.855,48.034,17.925,48.09	10	0
+r2210174	Žitavce	10	Nitriansky kraj, Slovensko	18.29,48.177,18.346,48.21	9	5
+r2210177	Žirany	10	Nitriansky kraj, Slovensko	18.138,48.357,18.226,48.4	10	6
+r2210560	Žihárec	10	Nitriansky kraj, Slovensko	17.855,48.034,17.925,48.09	10	6
 r2225506	Ziros	4	Ηπείρου, Ελλάς	20.713,39.13,20.992,39.407	10	8
 r2235943	Zitsa	4	Ηπείρου, Ελλάς	20.478,39.538,20.838,39.842	10	8
-r2261483	Žiar nad Hronom	9	Banskobystrický kraj, Slovensko	18.815,48.536,18.935,48.616	13	0
+r2261483	Žiar nad Hronom	9	Banskobystrický kraj, Slovensko	18.815,48.536,18.935,48.616	13	8
 r2266190	Žibritov	5	Banskobystrický kraj, Slovensko	18.942,48.37,19.003,48.411	10	0
-r2274757	Žíp	10	Banskobystrický kraj, Slovensko	20.154,48.346,20.228,48.374	9	0
-r2274996	Žiar	10	Banskobystrický kraj, Slovensko	20.245,48.418,20.289,48.44	9	0
-r2320205	Žipov	10	Prešovský kraj, Slovensko	21.051,48.951,21.103,48.977	9	0
+r2274757	Žíp	10	Banskobystrický kraj, Slovensko	20.154,48.346,20.228,48.374	9	4
+r2274996	Žiar	10	Banskobystrický kraj, Slovensko	20.245,48.418,20.289,48.44	9	4
+r2320205	Žipov	10	Prešovský kraj, Slovensko	21.051,48.951,21.103,48.977	9	4
 r2338543	Zickeritz	11	Sachsen-Anhalt, Deutschland	11.693,51.629,11.756,51.654	8	0
 r2377047	Zirci járás	4	Veszprém megye, Magyarország	17.706,47.178,18.066,47.39	10	0
 r237794	Zillah	10	Washington, United States	-120.314,46.395,-120.243,46.426	11	7
@@ -344,16 +344,16 @@ r2688588	Zīlāni	10	Jēkabpils novads, Latvija	25.923,56.508,25.957,56.521	8	0
 r2693951	Zi City	8	甘肃省, 中国	102.795,34.586,103.402,35.289	11	10
 r2713027	Zierikzee	9	Zeeland, Nederland	3.771,51.594,3.974,51.68	14	8
 r271745	Zijderveld	10	Utrecht, Nederland	5.101,51.933,5.155,51.959	10	5
-r2719052	Zigui County	8	湖北省, 中国	110.319,30.639,110.994,31.189	12	0
-r2773825	Ziyuan County	8	广西壮族自治区, 中国	110.278,25.767,110.92,26.337	10	0
+r2719052	Zigui County	8	湖北省, 中国	110.319,30.639,110.994,31.189	12	10
+r2773825	Ziyuan County	8	广西壮族自治区, 中国	110.278,25.767,110.92,26.337	10	9
 r2778458	Zimmern	10	Thüringen, Deutschland	11.6,50.989,11.658,51.02	10	4
 r2778494	Ziegelheim	10	Thüringen, Deutschland	12.517,50.9,12.595,50.944	10	5
 r2781605	Zimmern unter der Burg	10	Baden-Württemberg, Deutschland	8.702,48.207,8.739,48.232	10	5
-r2782277	Ziyun Miao and Buyei Autonomous County	8	贵州省, 中国	105.923,25.357,106.485,26.043	10	0
-r2787462	Zitong County	8	四川省, 中国	104.956,31.432,105.459,31.912	11	0
-r2788724	Ziyang	8	四川省, 中国	104.433,29.677,105.75,30.633	12	0
-r2789480	Zizhong County	8	四川省, 中国	104.45,29.571,105.123,30.042	11	0
-r2791218	Zigong	8	四川省, 中国	104.049,28.926,105.269,29.641	14	0
+r2782277	Ziyun Miao and Buyei Autonomous County	8	贵州省, 中国	105.923,25.357,106.485,26.043	10	9
+r2787462	Zitong County	8	四川省, 中国	104.956,31.432,105.459,31.912	11	9
+r2788724	Ziyang	8	四川省, 中国	104.433,29.677,105.75,30.633	12	12
+r2789480	Zizhong County	8	四川省, 中国	104.45,29.571,105.123,30.042	11	10
+r2791218	Zigong	8	四川省, 中国	104.049,28.926,105.269,29.641	14	12
 r2791318	Ziliujin District	8	四川省, 中国	104.61,29.199,104.809,29.373	10	0
 r2813780	Zirara	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.801,34.159,-5.701,34.279	8	8
 r2815290	Zigliara	10	Corse, France	8.957,41.809,9.01,41.863	10	4
@@ -364,18 +364,18 @@ r2909649	Ziguinchor Region	3	Sénégal	-16.792,12.34,-15.889,13.169	12	0
 r2943883	Ziemetshausen	10	Bayern, Deutschland	10.496,48.198,10.6,48.324	7	6
 r2957948	Ziębice	9	Woj Dolnoslaskie, Polska	16.911,50.463,17.165,50.701	10	8
 r2996299	Zizenhausen	10	Baden-Württemberg, Deutschland	8.989,47.867,9.012,47.887	9	0
-r2996865	Ziyang County	8	陕西省, 中国	108.097,32.132,108.712,32.801	10	0
+r2996865	Ziyang County	8	陕西省, 中国	108.097,32.132,108.712,32.801	10	9
 r3000169	Zizhu Village	6	高雄市, 臺灣	120.283,22.671,120.291,22.679	8	0
-r3016352	Zizhou County	8	陕西省, 中国	109.488,37.257,110.134,37.805	10	0
-r3020000	Zichang	8	陕西省, 中国	109.21,36.997,110.036,37.5	11	0
+r3016352	Zizhou County	8	陕西省, 中国	109.488,37.257,110.134,37.805	10	9
+r3020000	Zichang	8	陕西省, 中国	109.21,36.997,110.036,37.5	11	10
 r3087811	Ziqiang Village	6	高雄市, 臺灣	120.263,22.656,120.285,22.674	0	0
 r3112043	Ziyang Subdistrict	6	湖北省, 中国	114.277,30.512,114.31,30.539	7	0
 r3120613	Zillbach	10	Thüringen, Deutschland	10.265,50.683,10.33,50.719	9	0
-r3123971	Zixing	8	湖南省, 中国	113.103,25.565,113.733,26.287	11	0
-r3182604	Zixi County	8	江西省, 中国	116.777,27.478,117.301,27.914	10	0
+r3123971	Zixing	8	湖南省, 中国	113.103,25.565,113.733,26.287	11	10
+r3182604	Zixi County	8	江西省, 中国	116.777,27.478,117.301,27.914	10	9
 r3202592	Ziyang District	8	湖南省, 中国	112.087,28.579,112.617,28.815	10	0
 r3218807	Zinder Region	3	Niger	7.354,12.807,12.003,17.494	12	0
-r3241969	Zijin County	8	广东省, 中国	114.627,23.167,115.493,23.781	11	0
+r3241969	Zijin County	8	广东省, 中国	114.627,23.167,115.493,23.781	11	10
 r3283328	Zima	9	Иркутская область, Россия	101.99,53.853,102.107,53.962	13	8
 r3283789	Ziegelhausen	6	Baden-Württemberg, Deutschland	8.725,49.401,8.794,49.46	0	0
 r3344408	Zieleniec	10	Woj Mazowieckie, Polska	21.205,51.575,21.246,51.595	7	0

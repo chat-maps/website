@@ -761,7 +761,7 @@ r1022518	Gayton	10	England, United Kingdom	0.532,52.722,0.636,52.766	10	6
 r1022671	Garvestone	10	England, United Kingdom	0.946,52.603,1.026,52.646	5	5
 r1022717	Gateley	11	England, United Kingdom	0.88,52.773,0.931,52.803	9	3
 r10228702	Ganges	10	Michigan, United States	-86.245,42.506,-86.13,42.594	10	6
-r10259115	Garfield	10	Michigan, United States	-85.697,44.686,-85.575,44.776	10	0
+r10259115	Garfield	10	Michigan, United States	-85.697,44.686,-85.575,44.776	10	8
 r10259192	Garfield	6	Michigan, United States	-85.213,44.51,-84.85,44.598	8	0
 r1026156	Gádoros	10	Békés megye, Magyarország	20.569,46.616,20.639,46.731	11	7
 r1027093	Gailhan	10	Occitanie, France	4.011,43.828,4.051,43.865	10	4
@@ -792,7 +792,7 @@ r10472479	Gadhi	6	कोशी प्रदेश, नेपाल	87.146,26.499
 r10475787	Gattahalli	10	Karnataka, India	77.686,12.861,77.706,12.884	0	0
 r10482533	Gahail Sum	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.514,45.609,118.995,46.713	0	0
 r10486283	Gallin	11	Sachsen-Anhalt, Deutschland	12.747,51.819,12.783,51.85	0	4
-r10487103	Galați	8	Galați, România	27.943,45.391,28.209,45.61	16	0
+r10487103	Galați	8	Galați, România	27.943,45.391,28.209,45.61	16	10
 r10489605	Gandaki Province	3	नेपाल	82.875,27.438,85.198,29.331	14	0
 r104932	Gaillard	9	Auvergne-Rhône-Alpes, France	6.186,46.174,6.224,46.194	13	8
 r1050568	Galenberg	10	Rheinland-Pfalz, Deutschland	7.18,50.429,7.203,50.447	10	0
@@ -822,7 +822,7 @@ r10595693	Gaotaizi	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ �
 r10610785	Gaochuan	9	四川省, 中国	104.091,31.56,104.244,31.736	8	0
 r106145	Gars am Kamp	9	Niederösterreich, Österreich	15.577,48.561,15.737,48.631	13	6
 r10621701	Galing	5	Kalimantan Barat, Indonesia	109.274,1.458,109.532,1.742	9	0
-r10623980	Gadsby	11	Alberta, Canada	-112.362,52.294,-112.338,52.298	9	0
+r10623980	Gadsby	11	Alberta, Canada	-112.362,52.294,-112.338,52.298	9	3
 r106242	Gänserndorf	9	Niederösterreich, Österreich	16.657,48.28,16.753,48.377	13	8
 r10627318	Garden Island Creek	11	Tasmania, Australia	147.132,-43.27,147.226,-43.182	8	0
 r10627325	Gardners Bay	11	Tasmania, Australia	147.092,-43.198,147.195,-43.153	8	0
@@ -902,7 +902,7 @@ r114939	Gablitz	10	Niederösterreich, Österreich	16.091,48.21,16.185,48.26	12	7
 r1150429	Garfield County	4	Washington, United States	-117.863,45.998,-117.229,46.703	12	0
 r115370	Gainesville	9	Texas, United States	-97.212,33.578,-97.078,33.709	13	8
 r11544653	Găujani	4	Giurgiu, România	25.651,43.686,25.76,43.813	0	0
-r1155947	Gamprin	10	Liechtenstein	9.492,47.187,9.565,47.233	13	0
+r1155947	Gamprin	10	Liechtenstein	9.492,47.187,9.565,47.233	13	6
 r11570836	Garuhapé	10	Misiones, Argentina	-54.983,-26.837,-54.938,-26.808	10	7
 r11579150	Gavelton	10	Nova Scotia, Canada	-65.963,43.894,-65.898,43.925	0	0
 r115847	Galgan	10	Occitanie, France	2.143,44.471,2.219,44.537	11	5
@@ -1068,7 +1068,7 @@ r126666	Galatia	10	Illinois, United States	-88.628,37.831,-88.602,37.852	10	5
 r126845	Galena	9	Illinois, United States	-90.458,42.395,-90.4,42.446	14	7
 r126877	Gardner	10	Illinois, United States	-88.34,41.175,-88.283,41.215	11	6
 r12689315	Galichnyy	10	Хабаровский край, Россия	137.192,50.698,137.221,50.734	7	5
-r1269251	Gaziemir	9	İzmir, Türkiye	27.077,38.274,27.227,38.363	12	0
+r1269251	Gaziemir	9	İzmir, Türkiye	27.077,38.274,27.227,38.363	12	10
 r1270518	Gabarnac	10	Nouvelle-Aquitaine, France	-0.287,44.607,-0.236,44.628	10	5
 r127073	Gays	10	Illinois, United States	-88.504,39.453,-88.488,39.462	11	4
 r127145	Gaudonville	10	Occitanie, France	0.814,43.873,0.875,43.896	11	4
@@ -1384,7 +1384,7 @@ r14879054	Galații Bistriței	4	Bistrița-Năsăud, România	24.341,46.925,24.50
 r14889367	Gaviezes pagasts	6	Dienvidkurzemes novads, Latvija	21.207,56.41,21.444,56.544	9	5
 r149078	Gaubertin	10	Centre-Val de Loire, France	2.396,48.111,2.46,48.14	10	4
 r14922638	García Gómez	11	Chocó, Colombia	-77.416,4.146,-77.409,4.147	0	0
-r14925429	Garut	8	Jawa Barat, Indonesia	107.42,-7.74,108.136,-6.946	13	0
+r14925429	Garut	8	Jawa Barat, Indonesia	107.42,-7.74,108.136,-6.946	13	11
 r14937304	Gapcheon-myeon	9	강원특별자치도, 대한민국	128.011,37.506,128.195,37.653	8	0
 r14959909	Gamboa	6	Praia, Cabo Verde	-23.512,14.907,-23.509,14.916	0	0
 r14986098	Gammul-myeon	9	충청북도, 대한민국	127.84,36.8,127.93,36.881	7	0
@@ -1405,7 +1405,7 @@ r15507677	Gaiķu pagasts	6	Saldus novads, Latvija	22.445,56.732,22.647,56.855	9	
 r15550901	Garfield	6	South Dakota, United States	-96.925,42.91,-96.805,42.997	5	0
 r15575876	Gangnae-myeon	9	충청북도, 대한민국	127.32,36.562,127.407,36.647	9	0
 r15578835	Gaoqiao	9	江苏省, 中国	119.548,32.19,119.703,32.283	7	0
-r15591313	Gampengrejo	9	Jawa Timur, Indonesia	112.002,-7.801,112.058,-7.732	10	0
+r15591313	Gampengrejo	9	Jawa Timur, Indonesia	112.002,-7.801,112.058,-7.732	10	9
 r1560526	Galveston County	4	Texas, United States	-95.233,29.084,-94.371,29.598	14	0
 r15614705	Gazgan City	4	Navoiy Viloyati, Oʻzbekiston	65.452,40.562,65.507,40.605	10	0
 r15640221	Garasha QFY	6	Jizzax Viloyati, Oʻzbekiston	66.861,40.235,67.023,40.486	0	0
@@ -1536,17 +1536,17 @@ r16770650	Galena	10	Alaska, United States	-157.004,64.715,-156.728,64.77	12	5
 r16815183	Gašinci	10	Osječko-baranjska županija, Hrvatska	18.183,45.302,18.34,45.376	9	5
 r16818737	Gaoqiao	9	湖南省, 中国	113.267,28.417,113.427,28.536	8	0
 r1682447	Gadmen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.273,46.633,8.455,46.774	11	4
-r1682448	Gals	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.033,47.018,7.091,47.052	11	0
-r1682449	Gampelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.025,46.98,7.084,47.021	11	0
-r1683074	Galgenen	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.847,47.144,8.9,47.192	11	0
+r1682448	Gals	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.033,47.018,7.091,47.052	11	5
+r1682449	Gampelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.025,46.98,7.084,47.021	11	5
+r1683074	Galgenen	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.847,47.144,8.9,47.192	11	7
 r16833523	Garbalin	10	Woj Łódzkie, Polska	19.157,52.1,19.182,52.119	8	0
-r1683653	Gächlingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.48,47.696,8.524,47.741	10	0
-r1683881	Gais	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.427,47.346,9.508,47.393	12	0
-r1683882	Gaiserwald	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.296,47.414,9.364,47.455	11	0
-r1683883	Gams	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.388,47.193,9.487,47.236	11	0
-r1684314	Gansingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.11,47.523,8.159,47.555	10	0
-r1684523	Gachnang	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.828,47.53,8.881,47.569	12	0
-r1684677	Gambarogno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.742,46.075,8.94,46.16	12	0
+r1683653	Gächlingen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.48,47.696,8.524,47.741	10	6
+r1683881	Gais	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.427,47.346,9.508,47.393	12	6
+r1683882	Gaiserwald	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.296,47.414,9.364,47.455	11	7
+r1683883	Gams	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.388,47.193,9.487,47.236	11	6
+r1684314	Gansingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.11,47.523,8.159,47.555	10	6
+r1684523	Gachnang	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.828,47.53,8.881,47.569	12	6
+r1684677	Gambarogno	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.742,46.075,8.94,46.16	12	7
 r1685309	Gampel-Bratsch	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.697,46.306,7.758,46.368	10	0
 r1686356	Gap	5	Provence-Alpes-Côte d'Azur, France	5.418,44.186,6.684,44.875	11	0
 r16908583	Gahry	6	Brandenburg, Deutschland	14.541,51.665,14.588,51.692	7	0
@@ -1595,7 +1595,7 @@ r1729805	Gahini	6	Eastern Province, Rwanda	30.468,-1.877,30.627,-1.732	9	0
 r1730280	Gasange	6	Eastern Province, Rwanda	30.275,-1.86,30.335,-1.746	7	0
 r1730302	Gatsibo	6	Eastern Province, Rwanda	30.197,-1.652,30.297,-1.557	7	0
 r1733964	Gapinge	10	Zeeland, Nederland	3.61,51.525,3.645,51.566	10	5
-r17349208	Gaborone	8	Botswana	25.771,-24.816,26.012,-24.513	16	0
+r17349208	Gaborone	8	Botswana	25.771,-24.816,26.012,-24.513	16	10
 r17352606	Galkiškės	10	Vilniaus apskritis, Lietuva	25.671,54.716,25.685,54.725	5	1
 r17363266	Gabrovo	8	Габрово, България	25.161,42.734,25.439,42.92	14	9
 r17366285	Garvan	10	Габрово, България	25.218,42.872,25.263,42.899	8	0
@@ -1825,7 +1825,7 @@ r18965867	Galesburg	6	North Dakota, United States	-97.452,47.239,-97.324,47.325	
 r18965891	Garfield	6	North Dakota, United States	-97.473,47.585,-97.346,47.672	7	0
 r18966788	Gavrilovca	10	Sîngerei, Moldova	28.254,47.641,28.262,47.649	0	0
 r18967117	Găureni	10	Ialoveni, Moldova	28.828,46.824,28.849,46.836	8	0
-r18968004	Găleștii Noi	10	Strășeni, Moldova	28.49,47.203,28.499,47.213	7	0
+r18968004	Găleștii Noi	10	Strășeni, Moldova	28.49,47.203,28.499,47.213	7	6
 r18968026	Găureni	10	Nisporeni, Moldova	28.081,47.19,28.097,47.209	8	0
 r18968808	Gačeša Selo	6	Karlovačka županija, Hrvatska	15.72,45.354,15.747,45.377	0	0
 r18970998	Gabus	5	Jawa Tengah, Indonesia	110.971,-6.847,111.076,-6.767	9	0
@@ -1855,7 +1855,7 @@ r192083	Gayle Mill	11	South Carolina, United States	-81.25,34.694,-81.23,34.711	
 r19209780	Gangnam-dong	6	강원특별자치도, 대한민국	127.675,37.835,127.724,37.877	0	0
 r19212023	Garfield	6	South Dakota, United States	-96.862,45.326,-96.74,45.413	5	0
 r19212352	Gabajeva Greda	10	Koprivničko-križevačka županija, Hrvatska	16.984,46.137,17.052,46.177	8	4
-r192168	Garden City	10	South Carolina, United States	-79.03,33.569,-78.972,33.621	11	0
+r192168	Garden City	10	South Carolina, United States	-79.03,33.569,-78.972,33.621	11	8
 r19225643	Gaoban	9	四川省, 中国	104.591,30.608,104.693,30.744	7	0
 r19229735	Ganxi	9	四川省, 中国	103.309,30.228,103.389,30.285	7	0
 r19237970	Ganga ward	6	Tharaka-Nithi, Kenya	37.658,-0.28,37.785,-0.231	0	0
@@ -2075,7 +2075,7 @@ r21653413	Ganakhleba	10	აჭარის ავტონომიური რ
 r2167353	Ganbao	9	四川省, 中国	103.095,31.443,103.251,31.574	7	0
 r21676401	Ganjiangtou	9	甘肃省, 中国	104.479,33.864,104.625,33.957	7	7
 r2168422	Gaocun	9	四川省, 中国	104.643,32.348,104.799,32.563	8	0
-r2169265	Galovany	10	Žilinský kraj, Slovensko	19.499,49.063,19.555,49.107	9	0
+r2169265	Galovany	10	Žilinský kraj, Slovensko	19.499,49.063,19.555,49.107	9	4
 r21694732	Garden Grove	10	Iowa, United States	-93.672,40.812,-93.557,40.899	8	4
 r21694752	Garfield	6	Iowa, United States	-95.385,40.987,-95.27,41.073	7	0
 r21694777	Garfield	6	Iowa, United States	-92.756,41.249,-92.641,41.335	7	0
@@ -2099,17 +2099,17 @@ r21912062	Ganquan Town	9	甘肃省, 中国	105.082,33.398,105.249,33.476	7	7
 r21932843	Gaobadian	9	陕西省, 中国	109.964,33.417,110.14,33.701	7	0
 r21937475	Galsiškiai	10	Panevėžio apskritis, Lietuva	25.31,55.777,25.341,55.799	5	1
 r2200642	Gavisse	10	Grand Est, France	6.269,49.422,6.304,49.452	10	5
-r2205555	Gáň	10	Trnavský kraj, Slovensko	17.694,48.219,17.75,48.247	10	0
-r2205572	Galanta	9	Trnavský kraj, Slovensko	17.679,48.16,17.791,48.236	13	0
-r2206719	Gabčíkovo	9	Trnavský kraj, Slovensko	17.526,47.821,17.655,47.921	12	0
+r2205555	Gáň	10	Trnavský kraj, Slovensko	17.694,48.219,17.75,48.247	10	5
+r2205572	Galanta	9	Trnavský kraj, Slovensko	17.679,48.16,17.791,48.236	13	8
+r2206719	Gabčíkovo	9	Trnavský kraj, Slovensko	17.526,47.821,17.655,47.921	12	7
 r2206973	Gajary	10	Bratislavský kraj, Slovensko	16.849,48.424,16.99,48.5	11	0
 r2215506	Gatersleben	10	Sachsen-Anhalt, Deutschland	11.242,51.794,11.352,51.836	11	0
 r223139	Gaziantep	3	Türkiye	36.443,36.704,38.085,37.537	14	0
 r2260192	Galați	3	România	27.227,45.391,28.209,46.163	13	0
 r2262030	Garitz	10	Sachsen-Anhalt, Deutschland	12.214,51.966,12.281,51.997	0	0
 r2274092	Gaudent	10	Occitanie, France	0.541,42.991,0.576,43.004	10	3
-r2275150	Gánovce	10	Prešovský kraj, Slovensko	20.29,49.009,20.34,49.047	11	0
-r2277804	Gaboltov	10	Prešovský kraj, Slovensko	21.102,49.349,21.169,49.392	10	0
+r2275150	Gánovce	10	Prešovský kraj, Slovensko	20.29,49.009,20.34,49.047	11	6
+r2277804	Gaboltov	10	Prešovský kraj, Slovensko	21.102,49.349,21.169,49.392	10	5
 r2308426	Gangwon State	3	대한민국	127.096,37.028,129.365,38.615	16	0
 r2317584	Gardena	8	California, United States	-118.327,33.866,-118.291,33.917	14	9
 r2321926	Gajowice	6	Woj Dolnoslaskie, Polska	16.994,51.088,17.015,51.104	10	8
@@ -2154,14 +2154,14 @@ r2528701	Gaston County	4	North Carolina, United States	-81.456,35.149,-80.923,35
 r253025	Gaubitsch	10	Niederösterreich, Österreich	16.346,48.631,16.406,48.695	10	5
 r2530992	Galinagues	10	Occitanie, France	2.034,42.788,2.062,42.82	10	3
 r2531512	Garindein	10	Nouvelle-Aquitaine, France	-0.956,43.201,-0.895,43.241	10	5
-r2537817	Gangneung-si	8	강원특별자치도, 대한민국	128.58,37.503,129.075,37.919	15	0
+r2537817	Gangneung-si	8	강원특별자치도, 대한민국	128.58,37.503,129.075,37.919	15	10
 r2538440	Galan	10	Occitanie, France	0.376,43.198,0.43,43.248	11	5
 r253860	Garapan	8	Northern Mariana Islands, United States	145.715,15.194,145.724,15.218	13	7
 r253954	Garland	8	Texas, United States	-96.706,32.83,-96.53,32.986	15	10
 r254339	Gajoubert	11	Nouvelle-Aquitaine, France	0.808,46.078,0.872,46.134	10	4
 r2546036	Gaussan	10	Occitanie, France	0.45,43.211,0.506,43.235	10	3
 r2552337	Garkalne	10	Ropažu novads, Latvija	24.39,57.033,24.452,57.061	10	6
-r2556726	Garðabær	9	Höfuðborgarsvæðið, Ísland	-22.044,64.009,-21.799,64.12	14	0
+r2556726	Garðabær	9	Höfuðborgarsvæðið, Ísland	-22.044,64.009,-21.799,64.12	14	8
 r2582855	Gapsted	11	Victoria, Australia	146.634,-36.551,146.765,-36.456	7	0
 r2585469	Garbatka-Letnisko	10	Woj Mazowieckie, Polska	21.537,51.444,21.762,51.53	9	7
 r2593739	Gardeja	10	Woj Pomorskie, Polska	18.874,53.578,19.203,53.712	10	7
@@ -2185,7 +2185,7 @@ r2671314	Ganzeville	10	Normandie, France	0.387,49.721,0.423,49.742	10	5
 r2690437	Garéoult	10	Provence-Alpes-Côte d'Azur, France	6.015,43.314,6.071,43.366	12	7
 r2694458	Garwolin County	4	Woj Mazowieckie, Polska	21.276,51.612,21.957,52.041	12	10
 r2697025	Gaoual	9	Boké, Guinée	-13.219,11.737,-13.19,11.777	10	0
-r2697470	Gangu County	8	甘肃省, 中国	104.975,34.52,105.525,35.052	11	0
+r2697470	Gangu County	8	甘肃省, 中国	104.975,34.52,105.525,35.052	11	10
 r2699540	Gavaudun	10	Nouvelle-Aquitaine, France	0.847,44.534,0.93,44.599	11	4
 r2701702	Gaolan County	8	甘肃省, 中国	103.449,36.087,104.229,36.874	10	10
 r2706353	Ganzhou District	8	甘肃省, 中国	100.097,38.544,100.867,39.404	11	11
@@ -2205,7 +2205,7 @@ r2755125	Gannan County	5	黑龙江省, 中国	122.901,47.586,124.468,48.535	11	0
 r2755738	Gaudiempré	10	Hauts-de-France, France	2.501,50.16,2.55,50.196	10	4
 r2758623	Galdamane	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.038,34.018,-3.817,34.273	0	8
 r2764566	Ganjingzi District	8	辽宁省, 中国	121.275,38.572,121.758,39.152	12	12
-r2771991	Gaizhou City	8	辽宁省, 中国	121.944,39.919,122.892,40.565	12	0
+r2771991	Gaizhou City	8	辽宁省, 中国	121.944,39.919,122.892,40.565	12	10
 r2773795	Gammertingen	9	Baden-Württemberg, Deutschland	9.183,48.22,9.351,48.289	12	7
 r2774211	Gangkou District	8	广西壮族自治区, 中国	108.325,21.456,108.608,21.75	10	0
 r2776270	Gangbei District	8	广西壮族自治区, 中国	109.434,23.035,109.866,23.432	10	0
@@ -2216,7 +2216,7 @@ r278620	Gävle kommun	4	Gävleborgs län, Sverige	16.773,60.259,17.559,61.074	12
 r2786739	Ganluo County	8	四川省, 中国	102.459,28.641,103.03,29.305	11	10
 r2787928	Gaoping District	8	四川省, 中国	106.047,30.57,106.484,30.975	10	0
 r2789079	Gauern	10	Thüringen, Deutschland	12.182,50.778,12.221,50.798	9	4
-r2791221	Gao County	8	四川省, 中国	104.353,28.191,104.817,28.74	11	0
+r2791221	Gao County	8	四川省, 中国	104.353,28.191,104.817,28.74	11	10
 r2792628	Gammelshausen	10	Baden-Württemberg, Deutschland	9.641,48.623,9.662,48.654	10	6
 r2804778	Galametz	10	Hauts-de-France, France	2.11,50.314,2.152,50.337	11	4
 r2806999	Garrotxa	6	Catalunya, España	2.332,42.012,2.779,42.334	13	0
@@ -2276,7 +2276,7 @@ r3009882	Gayon	10	Nouvelle-Aquitaine, France	-0.18,43.472,-0.152,43.498	11	3
 r301110	Galinhos	10	Rio Grande do Norte, Brasil	-36.31,-5.289,-36.099,-5.077	11	6
 r301261	Gado Bravo	10	Paraíba, Brasil	-35.885,-7.666,-35.711,-7.46	10	7
 r3019717	Gawłuszowice	10	Woj Podkarpackie, Polska	21.339,50.366,21.456,50.441	9	6
-r3019991	Ganquan County	8	陕西省, 中国	108.759,36.117,109.571,36.627	10	0
+r3019991	Ganquan County	8	陕西省, 中国	108.759,36.117,109.571,36.627	10	9
 r3020461	Garlède-Mondebat	10	Nouvelle-Aquitaine, France	-0.355,43.49,-0.314,43.54	10	4
 r302077	Garderen	10	Gelderland, Nederland	5.658,52.204,5.743,52.243	12	6
 r303628	Garanhuns	8	Pernambuco, Brasil	-36.637,-9.089,-36.366,-8.783	15	10
@@ -2303,7 +2303,7 @@ r3154063	Gangxi Village	6	高雄市, 臺灣	120.299,22.637,120.304,22.64	0	0
 r3155529	Gangdou Village	6	高雄市, 臺灣	120.279,22.621,120.282,22.625	0	0
 r3158106	Gamaches-en-Vexin	10	Normandie, France	1.587,49.252,1.646,49.282	10	4
 r3161428	Gallatin	6	New York, United States	-73.795,41.995,-73.642,42.101	10	6
-r3164514	Garruchos	10	Corrientes, Argentina	-55.849,-28.234,-55.62,-27.953	9	0
+r3164514	Garruchos	10	Corrientes, Argentina	-55.849,-28.234,-55.62,-27.953	9	5
 r3171978	Gangkou Village	6	高雄市, 臺灣	120.317,22.552,120.334,22.57	0	0
 r3171979	Gangzheng Village	6	高雄市, 臺灣	120.333,22.559,120.336,22.564	0	0
 r3171980	Gaosong Village	6	高雄市, 臺灣	120.371,22.569,120.386,22.58	0	0
@@ -2317,11 +2317,11 @@ r3176437	Ganghuacun Subdistrict	6	湖北省, 中国	114.366,30.616,114.391,30.62
 r3176745	Gaonan Village	6	高雄市, 臺灣	120.315,22.675,120.329,22.706	8	0
 r3177683	Gardiner	10	New York, United States	-74.309,41.641,-74.083,41.752	13	7
 r3178974	Galleywood	10	England, United Kingdom	0.451,51.683,0.526,51.71	10	7
-r3180602	Gaozhou City	8	广东省, 中国	110.613,21.71,111.379,22.313	12	0
-r3180745	Ganzhou	8	江西省, 中国	113.909,24.489,116.634,27.147	14	0
+r3180602	Gaozhou City	8	广东省, 中国	110.613,21.71,111.379,22.313	12	11
+r3180745	Ganzhou	8	江西省, 中国	113.909,24.489,116.634,27.147	14	12
 r3180935	Ganxian District	8	江西省, 中国	114.705,25.433,115.362,26.276	11	0
 r318185	Gallizien	10	Kärnten, Österreich	14.45,46.502,14.564,46.599	12	4
-r3182915	Gao'an	8	江西省, 中国	115.004,28.047,115.583,28.646	11	0
+r3182915	Gao'an	8	江西省, 中国	115.004,28.047,115.583,28.646	11	10
 r3195716	Garupá	9	Misiones, Argentina	-55.957,-27.692,-55.784,-27.407	11	0
 r3200602	Garbatka Długa	10	Woj Mazowieckie, Polska	21.626,51.472,21.686,51.501	8	0
 r3200612	Garbatka Nowa	10	Woj Mazowieckie, Polska	21.637,51.47,21.663,51.482	7	0
@@ -2336,7 +2336,7 @@ r3219445	Gaya	4	Dosso, Niger	3.173,11.694,3.838,12.941	9	11
 r3224371	Gaojia	9	江西省, 中国	117.286,28.944,117.463,29.047	0	0
 r3226090	Gaoling District	8	陕西省, 中国	108.95,34.421,109.172,34.598	11	0
 r3227080	Gaofeng	9	江西省, 中国	115.469,29.604,115.616,29.694	7	0
-r3237068	Gaoping City	8	山西省, 中国	112.712,35.65,113.156,35.987	12	0
+r3237068	Gaoping City	8	山西省, 中国	112.712,35.65,113.156,35.987	12	10
 r3237304	Gavrenikha	11	Марий Эл, Россия	46.509,56.285,46.516,56.29	6	2
 r3254651	Gabillou	10	Nouvelle-Aquitaine, France	1.013,45.184,1.05,45.226	10	3
 r3258107	Gapennes	10	Hauts-de-France, France	1.921,50.153,1.977,50.203	10	4
@@ -2446,8 +2446,8 @@ r346474	Gallipienzo / Galipentzu	10	Navarra / Nafarroa, España	-1.455,42.407,-1
 r346477	Garralda	10	Navarra / Nafarroa, España	-1.335,42.924,-1.274,42.995	11	4
 r346478	Garínoain	10	Navarra / Nafarroa, España	-1.706,42.581,-1.616,42.607	11	5
 r346614	Gaià	10	Catalunya, España	1.88,41.898,1.975,41.967	11	4
-r3468496	Gaoqing County	8	山东省, 中国	117.544,37.062,118.076,37.282	11	0
-r3468762	Gaomi City	8	山东省, 中国	119.435,36.143,120.01,36.69	12	0
+r3468496	Gaoqing County	8	山东省, 中国	117.544,37.062,118.076,37.282	11	9
+r3468762	Gaomi City	8	山东省, 中国	119.435,36.143,120.01,36.69	12	10
 r346885	Gaztelu	10	Euskadi, España	-2.057,43.067,-1.972,43.132	13	4
 r3469479	Gastona y Belicha	5	Tucumán, Argentina	-65.524,-27.384,-65.461,-27.289	0	0
 r3472413	Gaiman	5	Chubut, Argentina	-65.629,-43.355,-65.397,-43.25	0	0
@@ -2835,7 +2835,7 @@ r4062536	Galindo	6	Querétaro, México	-100.11,20.377,-100.091,20.403	0	0
 r406649	Gamvik	4	Finnmark, Norge	27.351,70.399,28.547,71.131	12	6
 r4068474	Gamman 1(il)-dong	6	부산광역시, 대한민국	129.065,35.104,129.09,35.122	4	0
 r4068475	Gamman 2(i)-dong	6	부산광역시, 대한민국	129.077,35.118,129.091,35.125	0	0
-r407865	Garnich	10	Canton Capellen, Lëtzebuerg	5.893,49.591,5.972,49.642	11	0
+r407865	Garnich	10	Canton Capellen, Lëtzebuerg	5.893,49.591,5.972,49.642	11	6
 r4087921	Ganping Village	6	新北市, 臺灣	121.811,25.102,121.839,25.112	0	0
 r4090418	Gálvez	9	Santa Fe, Argentina	-61.378,-32.119,-61.081,-31.973	12	8
 r4093595	Gąsiorowo	10	Woj Wielkopolskie, Polska	17.424,52.333,17.454,52.35	7	0
@@ -2859,7 +2859,7 @@ r4131182	Garry Upper	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6
 r4131216	Garry Lower	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.524,55.093,-6.489,55.108	0	0
 r4134675	Gangtong Village	6	基隆市, 臺灣	121.743,25.13,121.749,25.137	0	0
 r41351	Gambatesa	10	Molise, Italia	14.852,41.46,14.956,41.565	12	6
-r4142187	Garibaldi	10	Santa Fe, Argentina	-61.924,-31.712,-61.794,-31.601	8	0
+r4142187	Garibaldi	10	Santa Fe, Argentina	-61.924,-31.712,-61.794,-31.601	8	2
 r41444	Gallinaro	10	Lazio, Italia	13.765,41.636,13.833,41.687	11	6
 r4146168	Gahetl گعيتل	10	محافظة نینوى, العراق	43.575,36.142,43.582,36.148	0	0
 r41481	Gavignano	10	Lazio, Italia	13.038,41.684,13.099,41.731	12	6
@@ -2886,7 +2886,7 @@ r4222916	Gayevka	10	Ростовская область, Россия	38.615,47.
 r4224334	Gálvez	9	Santa Fe, Argentina	-61.244,-32.048,-61.191,-32.015	12	8
 r42385	Gagliole	10	Marche, Italia	13.038,43.216,13.107,43.284	11	5
 r4239760	Gawartowa Wola	10	Woj Mazowieckie, Polska	20.479,52.232,20.524,52.253	8	4
-r4242813	Garabato	10	Santa Fe, Argentina	-60.501,-29.073,-59.962,-28.743	8	0
+r4242813	Garabato	10	Santa Fe, Argentina	-60.501,-29.073,-59.962,-28.743	8	6
 r42447	Gaiole in Chianti	10	Toscana, Italia	11.354,43.355,11.552,43.513	13	6
 r42471	Gambassi Terme	10	Toscana, Italia	10.851,43.451,11.034,43.593	12	7
 r4250438	Gartford	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.019,54.977,-6.003,54.983	0	0
@@ -3095,11 +3095,11 @@ r5615751	Garongan	10	Daerah Istimewa Yogyakarta, Indonesia	110.106,-7.94,110.146
 r5616968	Gal’tsovo	11	Рязанская область, Россия	39.815,53.974,39.823,53.979	6	0
 r5665167	Gaobu Town	9	广东省, 中国	113.688,23.062,113.773,23.133	10	0
 r5668293	Gangkou	9	广东省, 中国	113.329,22.559,113.468,22.649	10	0
-r5669508	Gaoyou	8	江苏省, 中国	119.18,32.586,119.827,33.106	12	0
+r5669508	Gaoyou	8	江苏省, 中国	119.18,32.586,119.827,33.106	12	10
 r5670545	Gaogang District	8	江苏省, 中国	119.824,32.148,120.086,32.475	10	0
 r5672713	Gallun	10	Brandenburg, Deutschland	13.531,52.225,13.595,52.257	9	5
-r5674884	Gaoyang County	8	河北省, 中国	115.615,38.508,115.97,38.782	12	0
-r5675851	Gaotang County	8	山东省, 中国	116.005,36.646,116.466,37.031	11	0
+r5674884	Gaoyang County	8	河北省, 中国	115.615,38.508,115.97,38.782	12	9
+r5675851	Gaotang County	8	山东省, 中国	116.005,36.646,116.466,37.031	11	10
 r5676438	Gangcheng District	8	山东省, 中国	117.683,35.992,117.973,36.288	11	10
 r5680975	Gačioniai	10	Šiaulių apskritis, Lietuva	23.981,55.871,24.019,55.898	6	4
 r5690413	Gaosuntang Subdistrict	6	重庆市, 中国	108.365,30.799,108.391,30.817	7	0
@@ -3213,7 +3213,7 @@ r6435875	Gardna Wielka	10	Woj Pomorskie, Polska	17.059,54.618,17.193,54.696	10	5
 r6436456	Gardna Mała	10	Woj Pomorskie, Polska	17.141,54.605,17.185,54.636	9	0
 r6437126	Gać	10	Woj Pomorskie, Polska	17.437,54.668,17.543,54.715	9	3
 r6437491	Garvão	10	Beja, Portugal	-8.393,37.671,-8.303,37.755	10	5
-r6437622	Gafanhoeira (São Pedro)	10	Évora, Portugal	-8.144,38.684,-8.027,38.788	9	0
+r6437622	Gafanhoeira (São Pedro)	10	Évora, Portugal	-8.144,38.684,-8.027,38.788	9	5
 r6438560	Gartatowice	10	Woj Świętokrzyskie, Polska	20.594,50.568,20.631,50.591	8	0
 r6440205	Gáfete	10	Portalegre, Portugal	-7.761,39.358,-7.629,39.439	10	5
 r6440259	Gavião e Atalaia	6	Portalegre, Portugal	-8.009,39.418,-7.83,39.495	8	6
@@ -3524,7 +3524,7 @@ r9045948	Gangkou	9	江西省, 中国	117.266,28.119,117.431,28.249	7	0
 r9049104	Gangbian	9	江西省, 中国	117.651,28.43,117.741,28.503	8	0
 r9064405	Gakovo	10	Војводина, Србија	19.026,45.837,19.144,45.946	11	6
 r907232	Gaggenau	9	Baden-Württemberg, Deutschland	8.285,48.769,8.417,48.863	14	8
-r9090328	Gananoque	9	Ontario, Canada	-76.186,44.316,-76.145,44.347	13	0
+r9090328	Gananoque	9	Ontario, Canada	-76.186,44.316,-76.145,44.347	13	7
 r9094337	Gaochang Subdistrict	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	89.111,42.942,89.199,43	7	0
 r909950	Gaillon-sur-Montcient	10	Île-de-France, France	1.882,49.012,1.914,49.048	10	5
 r9107740	Gavray-sur-Sienne	6	Normandie, France	-1.394,48.847,-1.255,48.934	10	6
@@ -3572,7 +3572,7 @@ r9323323	Gaoqiao	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتو
 r932494	Gauting	9	Bayern, Deutschland	11.276,48.028,11.42,48.101	14	8
 r9334644	Gairloch Mountain	6	Nova Scotia, Canada	-61.031,46.098,-60.96,46.164	0	0
 r933752	Galluis	10	Île-de-France, France	1.767,48.782,1.812,48.814	11	6
-r9341674	Gaigirgordub District	9	Guna Yala, Panamá	-79.279,8.556,-77.364,9.567	12	0
+r9341674	Gaigirgordub District	9	Guna Yala, Panamá	-79.279,8.556,-77.364,9.567	12	5
 r9342867	Gaotie Subdistrict	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	87.475,43.807,87.528,43.85	6	0
 r9343302	Gaiman	10	Chubut, Argentina	-65.515,-43.306,-65.479,-43.279	13	7
 r9343504	Gardinovci	10	Војводина, Србија	20.089,45.178,20.183,45.247	10	6
@@ -3682,9 +3682,9 @@ r9926476	Gangkou Village	6	花蓮縣, 臺灣	121.465,23.461,121.515,23.527	0	0
 r9941891	Gaozhuang	9	河南省, 中国	114.4,35.987,114.527,36.069	8	0
 r9947943	Gaoshi Village	6	屏東縣, 臺灣	120.811,22.103,120.888,22.171	0	0
 r9996956	Gale Zan	10	استان فارس, ایران	52.598,30.202,52.607,30.207	0	5
-r9401803	Gainford	11	Alberta, Canada	-114.8,53.583,-114.776,53.594	9	0
 r2433366	Gazi Baba	4	Град Скопје, Северна Македонија	21.446,41.93,21.59,42.126	12	0
+r9401803	Gainford	11	Alberta, Canada	-114.8,53.583,-114.776,53.594	9	0
+r8369102	Gardner	6	Wisconsin, United States	-87.762,44.762,-87.514,45.008	9	0
 r12002225	Garfield	6	Wisconsin, United States	-91.166,44.51,-91.044,44.597	8	0
 r12890564	Garden Valley	6	Wisconsin, United States	-91.045,44.422,-90.923,44.51	8	0
 r12966908	Gale	6	Wisconsin, United States	-91.396,44.054,-91.152,44.179	8	0
-r8369102	Gardner	6	Wisconsin, United States	-87.762,44.762,-87.514,45.008	9	0

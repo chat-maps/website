@@ -100,7 +100,7 @@ r10488806	Kraatz	11	Brandenburg, Deutschland	13.168,52.953,13.241,52.995	8	0
 r10508287	Krishnanagar	6	लुम्बिनी प्रदेश, नेपाल	82.735,27.496,82.898,27.573	0	0
 r10550694	Krewelin	10	Brandenburg, Deutschland	13.364,52.923,13.405,52.97	3	0
 r10579319	Kreuzbruch	11	Brandenburg, Deutschland	13.351,52.796,13.523,52.862	3	0
-r105933	Krumpendorf am Wörthersee	10	Kärnten, Österreich	14.181,46.613,14.243,46.655	12	0
+r105933	Krumpendorf am Wörthersee	10	Kärnten, Österreich	14.181,46.613,14.243,46.655	12	6
 r10669888	Krynychky	10	Харківська область, Україна	35.97,49.75,35.977,49.771	8	4
 r107290	Kreuzstetten	6	Niederösterreich, Österreich	16.427,48.462,16.528,48.514	10	0
 r107295	Kreuttal	6	Niederösterreich, Österreich	16.408,48.426,16.507,48.476	10	0
@@ -119,7 +119,7 @@ r1100038	Krutikhinsky District	4	Алтайский край, Россия	80.49
 r1100148	Krasnoshchyokovsky District	4	Алтайский край, Россия	82.467,51.112,83.385,51.943	10	0
 r11007103	Krachio Subdistrict Administrative Organization	6	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.657,14.404,100.724,14.443	0	0
 r11007104	Krachio Subdistrict	6	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.657,14.404,100.724,14.443	0	0
-r110347	Krumbach	10	Niederösterreich, Österreich	16.143,47.464,16.242,47.557	11	0
+r110347	Krumbach	10	Niederösterreich, Österreich	16.143,47.464,16.242,47.557	11	6
 r11041921	Krasnyy May	11	Белгородская область, Россия	36.936,50.629,36.942,50.634	6	1
 r11085637	Krylos	10	Івано-Франківська область, Україна	24.667,49.07,24.709,49.107	11	6
 r11091094	Kraszew	10	Woj Łódzkie, Polska	19.641,51.707,19.67,51.724	8	5
@@ -293,7 +293,7 @@ r1303471	Kremitzaue	6	Brandenburg, Deutschland	13.27,51.679,13.352,51.739	9	0
 r13047973	Krāslavas novads	3	Latvija	26.928,55.783,28.096,56.262	12	8
 r13053970	Kruopiai	9	Šiaulių apskritis, Lietuva	22.987,56.225,23.034,56.254	9	5
 r13060974	Kruopiai	10	Kauno apskritis, Lietuva	23.905,55.199,23.935,55.206	7	0
-r130944	Krems an der Donau	9	Niederösterreich, Österreich	15.525,48.368,15.729,48.451	15	0
+r130944	Krems an der Donau	9	Niederösterreich, Österreich	15.525,48.368,15.729,48.451	15	8
 r1310104	Kremmen	9	Brandenburg, Deutschland	12.825,52.695,13.203,52.897	13	7
 r1311119	Kreba-Neudorf - Chrjebja-Nowa Wjes	10	Sachsen, Deutschland	14.645,51.311,14.763,51.375	10	5
 r1311127	Krauschwitz - Krušwica	10	Sachsen, Deutschland	14.679,51.412,14.974,51.535	12	7
@@ -558,14 +558,14 @@ r16801374	Kroschel	11	Minnesota, United States	-93.18,46.071,-93.054,46.159	8	4
 r16807129	Krčenik	10	Osječko-baranjska županija, Hrvatska	17.923,45.717,18,45.766	9	4
 r16812295	Krndija	10	Osječko-baranjska županija, Hrvatska	18.293,45.429,18.405,45.466	10	3
 r16819222	Kryzhanivka	10	Вінницька область, Україна	28.418,49.702,28.429,49.715	8	3
-r1682515	Krattigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.715,46.632,7.765,46.666	11	0
-r1682516	Krauchthal	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.529,46.977,7.6,47.041	11	0
-r1682517	Kriechenwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.188,46.897,7.235,46.928	10	0
-r1682888	Kriens	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.211,46.986,8.305,47.047	13	0
+r1682515	Krattigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.715,46.632,7.765,46.666	11	6
+r1682516	Krauchthal	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.529,46.977,7.6,47.041	11	6
+r1682517	Kriechenwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.188,46.897,7.235,46.928	10	5
+r1682888	Kriens	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.211,46.986,8.305,47.047	13	8
 r16833138	Kruczy Borek	10	Woj Mazowieckie, Polska	21.116,52.618,21.151,52.635	8	0
-r1683536	Kriegstetten	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.586,47.162,7.637,47.192	11	0
+r1683536	Kriegstetten	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.586,47.162,7.637,47.192	11	6
 r1684536	Kradolf-Schönenberg	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.15,47.495,9.215,47.538	11	0
-r1684537	Kreuzlingen	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.14,47.621,9.206,47.66	14	0
+r1684537	Kreuzlingen	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.14,47.621,9.206,47.66	14	8
 r1685729	Krško	3	Slovenija	15.334,45.821,15.57,46.072	11	0
 r16869423	Krąpiel	10	Woj Zachodniopomorskie, Polska	15.125,53.272,15.262,53.316	9	5
 r16874343	Krzyżyk Iłowski	10	Woj Mazowieckie, Polska	20.018,52.32,20.036,52.332	7	0
@@ -618,9 +618,9 @@ r17814091	Kraevo	10	Софийска, България	23.566,42.96,23.645,42.99
 r17817565	Krasang Subdistrict	6	จังหวัดบุรีรัมย์, ประเทศไทย	102.98,14.952,103.07,14.989	0	0
 r17888913	Krimūnu pagasts	6	Dobeles novads, Latvija	23.289,56.492,23.489,56.624	9	5
 r1789538	Kraukļi	10	Madonas novads, Latvija	26.305,56.996,26.321,57.005	7	0
-r1791654	Krivoklát	10	Trenčiansky kraj, Slovensko	18.094,49.033,18.173,49.068	10	0
+r1791654	Krivoklát	10	Trenčiansky kraj, Slovensko	18.094,49.033,18.173,49.068	10	4
 r17954030	Krestyakh	10	Республика Саха (Якутия), Россия	116.154,62.242,116.188,62.269	9	5
-r1799064	Krivosúd-Bodovka	10	Trenčiansky kraj, Slovensko	17.921,48.794,17.967,48.831	9	0
+r1799064	Krivosúd-Bodovka	10	Trenčiansky kraj, Slovensko	17.921,48.794,17.967,48.831	9	5
 r18003694	Krężce	10	Woj Łódzkie, Polska	20.058,51.915,20.099,51.949	8	0
 r18005998	Krasnyi Yar	11	Луганська область, Україна	39.473,48.293,39.484,48.302	9	3
 r18006001	Krasne	10	Луганська область, Україна	39.487,48.364,39.515,48.381	9	5
@@ -686,7 +686,7 @@ r18537497	Krote	10	Dienvidkurzemes novads, Latvija	21.536,56.538,21.554,56.549	7
 r1855921	Kronoby	9	Österbotten, Suomi / Finland	22.83,63.38,23.744,63.792	12	6
 r18586082	Kremlin	10	Niedersachsen, Deutschland	11.031,52.946,11.064,52.957	7	0
 r18608781	Kreta	10	Плевен, България	24.639,43.569,24.704,43.625	9	0
-r1861130	Krasňany	10	Žilinský kraj, Slovensko	18.879,49.171,18.994,49.224	10	0
+r1861130	Krasňany	10	Žilinský kraj, Slovensko	18.879,49.171,18.994,49.224	10	6
 r18613743	Krąg	10	Woj Pomorskie, Polska	18.401,53.966,18.481,54.024	9	5
 r18626814	Kreiviai	11	Vilniaus apskritis, Lietuva	25.532,55.01,25.544,55.025	6	0
 r1863174	Krasnoyarsky District	4	Астраханская область, Россия	47.815,46.413,48.996,47.551	11	0
@@ -880,83 +880,83 @@ r21293219	Krutoye	10	Орловская область, Россия	37.478,52.4
 r21355350	Krajan	6	Jawa Timur, Indonesia	112.031,-6.895,112.043,-6.88	0	0
 r2136014	Kršan	10	Istarska županija, Hrvatska	14.084,45.116,14.229,45.277	11	0
 r21384537	Krzewsk	10	Woj Warmińsko-Mazurskie, Polska	19.404,54.049,19.443,54.082	8	5
-r2145244	Krásno nad Kysucou	9	Žilinský kraj, Slovensko	18.786,49.358,18.896,49.419	11	0
+r2145244	Krásno nad Kysucou	9	Žilinský kraj, Slovensko	18.786,49.358,18.896,49.419	11	7
 r21458328	Krężna	10	Woj Łódzkie, Polska	19.548,51.354,19.603,51.376	7	0
-r2149404	Kraľovany	10	Žilinský kraj, Slovensko	19.078,49.137,19.147,49.192	11	0
-r2149405	Krivá	10	Žilinský kraj, Slovensko	19.46,49.236,19.558,49.295	10	0
+r2149404	Kraľovany	10	Žilinský kraj, Slovensko	19.078,49.137,19.147,49.192	11	5
+r2149405	Krivá	10	Žilinský kraj, Slovensko	19.46,49.236,19.558,49.295	10	5
 r21605738	Krasnodonskiy	10	Волгоградская область, Россия	44.054,49.179,44.096,49.205	8	5
-r2166346	Krušetnica	10	Žilinský kraj, Slovensko	19.302,49.359,19.363,49.43	10	0
+r2166346	Krušetnica	10	Žilinský kraj, Slovensko	19.302,49.359,19.363,49.43	10	5
 r2169274	Kráľova Lehota	10	Žilinský kraj, Slovensko	19.766,48.98,19.854,49.028	11	0
 r2179175	Krölpa	10	Thüringen, Deutschland	11.46,50.619,11.567,50.743	11	7
-r2183283	Krpeľany	10	Žilinský kraj, Slovensko	19.076,49.092,19.144,49.15	10	0
-r2186304	Krásno	10	Trenčiansky kraj, Slovensko	18.296,48.587,18.333,48.608	9	0
-r2187999	Krajné	10	Trenčiansky kraj, Slovensko	17.62,48.673,17.72,48.735	10	0
+r2183283	Krpeľany	10	Žilinský kraj, Slovensko	19.076,49.092,19.144,49.15	10	6
+r2186304	Krásno	10	Trenčiansky kraj, Slovensko	18.296,48.587,18.333,48.608	9	5
+r2187999	Krajné	10	Trenčiansky kraj, Slovensko	17.62,48.673,17.72,48.735	10	6
 r21889215	Kruhel	10	Волинська область, Україна	24.503,51.258,24.527,51.266	7	4
 r21889302	Krasnodubia	11	Волинська область, Україна	24.5,51.251,24.506,51.253	7	2
-r2189527	Krásna Ves	10	Trenčiansky kraj, Slovensko	18.211,48.817,18.258,48.88	9	0
+r2189527	Krásna Ves	10	Trenčiansky kraj, Slovensko	18.211,48.817,18.258,48.88	9	5
 r2200456	Kratie	3	ព្រះរាជាណាចក្រ​កម្ពុជា	105.587,11.949,106.802,13.407	13	0
-r2204019	Križovany nad Dudváhom	10	Trnavský kraj, Slovensko	17.632,48.304,17.694,48.348	10	0
-r2204236	Krakovany	10	Trnavský kraj, Slovensko	17.72,48.599,17.783,48.643	10	0
-r2205570	Kráľov Brod	10	Trnavský kraj, Slovensko	17.764,48.02,17.884,48.077	10	0
-r2206732	Kráľovičove Kračany	10	Trnavský kraj, Slovensko	17.521,47.943,17.574,48.011	10	0
+r2204019	Križovany nad Dudváhom	10	Trnavský kraj, Slovensko	17.632,48.304,17.694,48.348	10	6
+r2204236	Krakovany	10	Trnavský kraj, Slovensko	17.72,48.599,17.783,48.643	10	6
+r2205570	Kráľov Brod	10	Trnavský kraj, Slovensko	17.764,48.02,17.884,48.077	10	6
+r2206732	Kráľovičove Kračany	10	Trnavský kraj, Slovensko	17.521,47.943,17.574,48.011	10	6
 r2207331	Kráľová pri Senci	10	Bratislavský kraj, Slovensko	17.401,48.171,17.529,48.212	10	0
-r2209692	Krtovce	10	Nitriansky kraj, Slovensko	17.991,48.524,18.024,48.553	9	0
-r2209701	Krnča	10	Nitriansky kraj, Slovensko	18.229,48.494,18.313,48.557	9	0
-r2209708	Krušovce	10	Nitriansky kraj, Slovensko	18.176,48.57,18.24,48.616	10	0
-r2210554	Kráľová nad Váhom	10	Nitriansky kraj, Slovensko	17.801,48.151,17.859,48.201	10	0
+r2209692	Krtovce	10	Nitriansky kraj, Slovensko	17.991,48.524,18.024,48.553	9	4
+r2209701	Krnča	10	Nitriansky kraj, Slovensko	18.229,48.494,18.313,48.557	9	6
+r2209708	Krušovce	10	Nitriansky kraj, Slovensko	18.176,48.57,18.24,48.616	10	6
+r2210554	Kráľová nad Váhom	10	Nitriansky kraj, Slovensko	17.801,48.151,17.859,48.201	10	6
 r2214390	Krabozavodskoye	10	Шикотан	146.744,43.816,146.761,43.84	12	6
-r2217964	Krškany	10	Nitriansky kraj, Slovensko	18.636,48.196,18.711,48.246	9	0
-r2218916	Kravany nad Dunajom	10	Nitriansky kraj, Slovensko	18.44,47.753,18.512,47.796	10	0
+r2217964	Krškany	10	Nitriansky kraj, Slovensko	18.636,48.196,18.711,48.246	9	5
+r2218916	Kravany nad Dunajom	10	Nitriansky kraj, Slovensko	18.44,47.753,18.512,47.796	10	5
 r2241300	Krombeke	10	Vlaanderen, België / Belgique / Belgien	2.652,50.882,2.702,50.927	9	5
-r2261471	Krahule	10	Banskobystrický kraj, Slovensko	18.921,48.714,18.996,48.75	12	0
-r2261477	Kremnické Bane	10	Banskobystrický kraj, Slovensko	18.881,48.721,18.924,48.761	11	0
-r2261485	Kremnica	9	Banskobystrický kraj, Slovensko	18.885,48.674,19.033,48.749	14	0
+r2261471	Krahule	10	Banskobystrický kraj, Slovensko	18.921,48.714,18.996,48.75	12	4
+r2261477	Kremnické Bane	10	Banskobystrický kraj, Slovensko	18.881,48.721,18.924,48.761	11	4
+r2261485	Kremnica	9	Banskobystrický kraj, Slovensko	18.885,48.674,19.033,48.749	14	7
 r226223	Krapina-Zagorje County	3	Hrvatska	15.596,45.902,16.258,46.279	13	10
-r2265295	Králiky	10	Banskobystrický kraj, Slovensko	19.011,48.726,19.046,48.742	10	0
-r2265507	Kriváň	10	Banskobystrický kraj, Slovensko	19.418,48.514,19.474,48.545	10	0
-r2266191	Kráľovce-Krnišov	10	Banskobystrický kraj, Slovensko	18.937,48.315,19.008,48.383	9	0
+r2265295	Králiky	10	Banskobystrický kraj, Slovensko	19.011,48.726,19.046,48.742	10	5
+r2265507	Kriváň	10	Banskobystrický kraj, Slovensko	19.418,48.514,19.474,48.545	10	6
+r2266191	Kráľovce-Krnišov	10	Banskobystrický kraj, Slovensko	18.937,48.315,19.008,48.383	9	4
 r2266215	Krupina	9	Banskobystrický kraj, Slovensko	18.983,48.315,19.128,48.441	12	0
-r2273691	Krná	10	Banskobystrický kraj, Slovensko	19.714,48.499,19.769,48.548	9	0
-r2274772	Kružno	10	Banskobystrický kraj, Slovensko	19.915,48.395,19.955,48.433	9	0
-r2274786	Kraskovo	10	Banskobystrický kraj, Slovensko	19.959,48.484,20.004,48.518	10	0
-r2274804	Krokava	10	Banskobystrický kraj, Slovensko	19.984,48.617,20.037,48.663	10	0
-r2274815	Kráľ	10	Banskobystrický kraj, Slovensko	20.319,48.316,20.387,48.377	10	0
-r2275157	Kravany	10	Prešovský kraj, Slovensko	20.166,48.913,20.217,49.018	10	0
-r2275507	Krížová Ves	10	Prešovský kraj, Slovensko	20.468,49.168,20.523,49.216	10	0
-r2276244	Kremná	10	Prešovský kraj, Slovensko	20.681,49.345,20.719,49.369	9	0
-r2277133	Krásna Lúka	10	Prešovský kraj, Slovensko	20.783,49.179,20.843,49.224	11	0
-r2277136	Krivany	10	Prešovský kraj, Slovensko	20.873,49.152,20.94,49.228	11	0
-r2277752	Kružlov	10	Prešovský kraj, Slovensko	21.097,49.283,21.157,49.321	10	0
-r2277800	Kríže	10	Prešovský kraj, Slovensko	21.118,49.196,21.175,49.257	9	0
-r2277822	Krivé	10	Prešovský kraj, Slovensko	21.131,49.28,21.172,49.306	10	0
+r2273691	Krná	10	Banskobystrický kraj, Slovensko	19.714,48.499,19.769,48.548	9	3
+r2274772	Kružno	10	Banskobystrický kraj, Slovensko	19.915,48.395,19.955,48.433	9	5
+r2274786	Kraskovo	10	Banskobystrický kraj, Slovensko	19.959,48.484,20.004,48.518	10	4
+r2274804	Krokava	10	Banskobystrický kraj, Slovensko	19.984,48.617,20.037,48.663	10	3
+r2274815	Kráľ	10	Banskobystrický kraj, Slovensko	20.319,48.316,20.387,48.377	10	5
+r2275157	Kravany	10	Prešovský kraj, Slovensko	20.166,48.913,20.217,49.018	10	5
+r2275507	Krížová Ves	10	Prešovský kraj, Slovensko	20.468,49.168,20.523,49.216	10	6
+r2276244	Kremná	10	Prešovský kraj, Slovensko	20.681,49.345,20.719,49.369	9	4
+r2277133	Krásna Lúka	10	Prešovský kraj, Slovensko	20.783,49.179,20.843,49.224	11	5
+r2277136	Krivany	10	Prešovský kraj, Slovensko	20.873,49.152,20.94,49.228	11	6
+r2277752	Kružlov	10	Prešovský kraj, Slovensko	21.097,49.283,21.157,49.321	10	5
+r2277800	Kríže	10	Prešovský kraj, Slovensko	21.118,49.196,21.175,49.257	9	3
+r2277822	Krivé	10	Prešovský kraj, Slovensko	21.131,49.28,21.172,49.306	10	4
 r2319809	Krzyki-Partynice	6	Woj Dolnoslaskie, Polska	16.982,51.049,17.018,51.081	9	8
-r2320265	Krížovany	10	Prešovský kraj, Slovensko	21.016,48.959,21.069,48.999	9	0
+r2320265	Krížovany	10	Prešovský kraj, Slovensko	21.016,48.959,21.069,48.999	9	5
 r2320579	Kremenchuk	8	Полтавська область, Україна	33.373,48.997,33.511,49.189	16	10
-r2321163	Krušinec	10	Prešovský kraj, Slovensko	21.646,49.226,21.67,49.248	9	0
-r2321168	Kručov	10	Prešovský kraj, Slovensko	21.576,49.1,21.633,49.137	9	0
+r2321163	Krušinec	10	Prešovský kraj, Slovensko	21.646,49.226,21.67,49.248	9	4
+r2321168	Kručov	10	Prešovský kraj, Slovensko	21.576,49.1,21.633,49.137	9	4
 r2321172	Krišľovce	10	Prešovský kraj, Slovensko	21.707,49.125,21.744,49.147	9	0
-r2321591	Kružlová	10	Prešovský kraj, Slovensko	21.551,49.349,21.603,49.378	10	0
-r2321616	Krajná Bystrá	10	Prešovský kraj, Slovensko	21.652,49.371,21.692,49.416	10	0
-r2321632	Krajné Čierno	10	Prešovský kraj, Slovensko	21.642,49.328,21.704,49.358	9	0
-r2321637	Kračúnovce	10	Prešovský kraj, Slovensko	21.444,49.077,21.505,49.105	10	0
-r2321638	Krajná Porúbka	10	Prešovský kraj, Slovensko	21.635,49.403,21.666,49.431	9	0
-r2321653	Krajná Poľana	10	Prešovský kraj, Slovensko	21.671,49.352,21.701,49.375	10	0
-r2321961	Krásny Brod	10	Prešovský kraj, Slovensko	21.868,49.22,21.937,49.263	10	0
+r2321591	Kružlová	10	Prešovský kraj, Slovensko	21.551,49.349,21.603,49.378	10	5
+r2321616	Krajná Bystrá	10	Prešovský kraj, Slovensko	21.652,49.371,21.692,49.416	10	5
+r2321632	Krajné Čierno	10	Prešovský kraj, Slovensko	21.642,49.328,21.704,49.358	9	3
+r2321637	Kračúnovce	10	Prešovský kraj, Slovensko	21.444,49.077,21.505,49.105	10	6
+r2321638	Krajná Porúbka	10	Prešovský kraj, Slovensko	21.635,49.403,21.666,49.431	9	3
+r2321653	Krajná Poľana	10	Prešovský kraj, Slovensko	21.671,49.352,21.701,49.375	10	4
+r2321961	Krásny Brod	10	Prešovský kraj, Slovensko	21.868,49.22,21.937,49.263	10	5
 r2346217	Krina	10	Sachsen-Anhalt, Deutschland	12.457,51.631,12.536,51.671	9	5
 r2355609	Kreidach	10	Hessen, Deutschland	8.786,49.544,8.811,49.576	8	0
 r2362666	Krykhivtsi	10	Івано-Франківська область, Україна	24.642,48.888,24.687,48.916	11	7
 r2365311	Kristinestad	9	Österbotten, Suomi / Finland	20.728,61.922,21.766,62.424	14	7
-r2381076	Kružná	10	Košický kraj, Slovensko	20.435,48.625,20.489,48.651	9	0
-r2381109	Krásnohorská Dlhá Lúka	10	Košický kraj, Slovensko	20.536,48.598,20.608,48.643	10	0
-r2381127	Krásnohorské Podhradie	10	Košický kraj, Slovensko	20.56,48.632,20.646,48.693	11	0
-r2382014	Krompachy	9	Košický kraj, Slovensko	20.83,48.875,20.921,48.93	12	0
-r2384673	Kráľovce	10	Košický kraj, Slovensko	21.307,48.793,21.371,48.817	9	0
-r2386278	Kravany	10	Košický kraj, Slovensko	21.616,48.748,21.66,48.78	9	0
-r2386330	Kráľovský Chlmec	9	Košický kraj, Slovensko	21.933,48.398,22.033,48.453	13	0
-r2386601	Krásnovce	10	Košický kraj, Slovensko	21.874,48.707,21.911,48.733	9	0
+r2381076	Kružná	10	Košický kraj, Slovensko	20.435,48.625,20.489,48.651	9	5
+r2381109	Krásnohorská Dlhá Lúka	10	Košický kraj, Slovensko	20.536,48.598,20.608,48.643	10	5
+r2381127	Krásnohorské Podhradie	10	Košický kraj, Slovensko	20.56,48.632,20.646,48.693	11	6
+r2382014	Krompachy	9	Košický kraj, Slovensko	20.83,48.875,20.921,48.93	12	7
+r2384673	Kráľovce	10	Košický kraj, Slovensko	21.307,48.793,21.371,48.817	9	6
+r2386278	Kravany	10	Košický kraj, Slovensko	21.616,48.748,21.66,48.78	9	5
+r2386330	Kráľovský Chlmec	9	Košický kraj, Slovensko	21.933,48.398,22.033,48.453	13	7
+r2386601	Krásnovce	10	Košický kraj, Slovensko	21.874,48.707,21.911,48.733	9	5
 r2386607	Krišovská Liesková	10	Košický kraj, Slovensko	21.985,48.56,22.06,48.614	9	0
-r2386763	Kristy	10	Košický kraj, Slovensko	22.154,48.662,22.202,48.706	9	0
-r2386769	Krčava	10	Košický kraj, Slovensko	22.226,48.665,22.279,48.703	10	0
+r2386763	Kristy	10	Košický kraj, Slovensko	22.154,48.662,22.202,48.706	9	4
+r2386769	Krčava	10	Košický kraj, Slovensko	22.226,48.665,22.279,48.703	10	5
 r2388033	Kraśnicza Wola	10	Woj Mazowieckie, Polska	20.537,52.112,20.589,52.131	8	0
 r2400597	Kraja	10	Thüringen, Deutschland	10.5,51.435,10.539,51.464	9	0
 r240229	Krylatskoye District	6	Москва, Россия	37.365,55.745,37.465,55.777	12	0
@@ -1729,7 +1729,7 @@ r62706	Kreis Warendorf	4	Nordrhein-Westfalen, Deutschland	7.611,51.658,8.32,52.1
 r62730	Kreis Bergstraße	4	Hessen, Deutschland	8.355,49.395,8.952,49.755	13	0
 r62733	Kreis Segeberg	4	Schleswig-Holstein, Deutschland	9.752,53.648,10.564,54.108	13	0
 r6274538	Krasnoselovka	10	Воронежская область, Россия	40.823,50.151,40.87,50.201	0	6
-r62748	Krefeld	8	Nordrhein-Westfalen, Deutschland	6.478,51.286,6.706,51.405	16	0
+r62748	Krefeld	8	Nordrhein-Westfalen, Deutschland	6.478,51.286,6.706,51.405	16	10
 r62767	Kreis Heinsberg	4	Nordrhein-Westfalen, Deutschland	5.866,50.898,6.477,51.19	13	0
 r62770	Kreis Recklinghausen	4	Nordrhein-Westfalen, Deutschland	6.894,51.52,7.465,51.821	14	0
 r62779	Kreis Coesfeld	4	Nordrhein-Westfalen, Deutschland	7.052,51.665,7.737,52.062	13	0
@@ -2264,7 +2264,7 @@ r935952	Kreuth	10	Bayern, Deutschland	11.598,47.581,11.855,47.701	13	7
 r9368790	Krasnyi Krym	10	Ростовская область, Россия	39.615,47.294,39.659,47.347	10	6
 r939340	Krün	10	Bayern, Deutschland	11.158,47.442,11.296,47.547	13	6
 r939688	Krasnozyorsky District	4	Новосибирская область, Россия	78.452,53.631,79.949,54.359	10	0
-r941066	Kraiburg	10	Bayern, Deutschland	12.391,48.144,12.498,48.211	12	0
+r941066	Kraiburg	10	Bayern, Deutschland	12.391,48.144,12.498,48.211	12	7
 r9427718	Kruglikovo	11	Хабаровский край, Россия	135.081,48.11,135.101,48.126	0	3
 r9427719	Kruglikovo	10	Хабаровский край, Россия	135.112,48.092,135.137,48.121	7	5
 r9450480	Krasnoyar	10	Иркутская область, Россия	105.909,53.938,105.94,53.96	6	5
@@ -2300,7 +2300,7 @@ r9850407	Kressenbach	10	Hessen, Deutschland	9.448,50.356,9.484,50.395	7	0
 r9854861	Krüa	6	Ngäbe-Buglé, Panamá	-81.618,8.426,-81.493,8.629	7	6
 r9976265	Kribbe	11	Brandenburg, Deutschland	11.784,53.175,11.845,53.228	7	0
 r9995125	Kriachky	10	Київська область, Україна	30.281,50.207,30.3,50.216	9	3
+r2596098	Krushevo	3	Северна Македонија	21.12,41.227,21.341,41.474	12	0
 r2587448	Kratovo	3	Северна Македонија	21.929,42.004,22.388,42.188	11	0
 r2587615	Kriva Palanka	3	Северна Македонија	22.133,42.114,22.518,42.374	11	0
 r2596009	Krivogashtani	3	Северна Македонија	21.304,41.251,21.441,41.397	11	0
-r2596098	Krushevo	3	Северна Македонија	21.12,41.227,21.341,41.474	12	0

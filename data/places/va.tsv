@@ -214,7 +214,7 @@ r104177	Val-de-la-Haye	10	Normandie, France	0.97,49.363,1.011,49.414	10	5
 r104179	Vanzy	10	Auvergne-Rhône-Alpes, France	5.854,46.018,5.896,46.058	10	5
 r104843	Vallorcine	10	Auvergne-Rhône-Alpes, France	6.845,45.988,6.963,46.066	12	5
 r10487104	Vădeni	4	Brăila, România	27.834,45.285,28.031,45.42	0	0
-r10495797	Vatra Dornei	8	Suceava, România	25.244,47.299,25.419,47.428	13	0
+r10495797	Vatra Dornei	8	Suceava, România	25.244,47.299,25.419,47.428	13	8
 r104975	Vaulnaveys-le-Haut	10	Auvergne-Rhône-Alpes, France	5.795,45.092,5.877,45.14	11	7
 r104982	Vaulnaveys-le-Bas	10	Auvergne-Rhône-Alpes, France	5.777,45.083,5.848,45.117	10	6
 r10514342	Valea Viilor	4	Sibiu, România	24.249,46.027,24.388,46.107	0	0
@@ -330,7 +330,7 @@ r11485018	Vărădia	4	Caraș-Severin, România	21.447,45.028,21.594,45.158	10	0
 r1149716	Valle-di-Campoloro	10	Corse, France	9.479,42.324,9.543,42.343	10	5
 r11497419	Văleni	4	Dâmbovița, România	25.139,45.111,25.2,45.216	0	0
 r11545851	Varvarco	10	Neuquén, Argentina	-70.681,-36.855,-70.674,-36.844	11	4
-r1155956	Vaduz	9	Liechtenstein	9.495,47.087,9.612,47.194	17	0
+r1155956	Vaduz	9	Liechtenstein	9.495,47.087,9.612,47.194	17	7
 r115803	Valzergues	10	Occitanie, France	2.198,44.492,2.241,44.523	10	4
 r11587299	Vanduzi	4	Manica, Moçambique	33.069,-19.26,33.842,-18.537	9	0
 r1159499	Varnavinsky District	4	Нижегородская область, Россия	44.323,57.195,45.442,57.829	10	0
@@ -451,7 +451,7 @@ r1245617	Varennes	10	Centre-Val de Loire, France	0.887,47.047,0.943,47.1	10	4
 r124646	Vanzac	10	Nouvelle-Aquitaine, France	-0.325,45.339,-0.277,45.372	10	4
 r124675	Varaire	10	Occitanie, France	1.686,44.34,1.764,44.405	10	5
 r124723	Valmeyer	10	Illinois, United States	-90.324,38.29,-90.261,38.321	11	6
-r1248278	Vau-Dejës	9	Qarku i Shkodrës, Shqipëria	19.589,41.964,19.757,42.084	12	0
+r1248278	Vau-Dejës	9	Qarku i Shkodrës, Shqipëria	19.589,41.964,19.757,42.084	12	7
 r12497499	Vaitkūnai	10	Utenos apskritis, Lietuva	25.391,55.494,25.425,55.508	5	1
 r1250122	Vaqarr	10	Qarku i Tiranës, Shqipëria	19.679,41.25,19.831,41.332	9	7
 r1251172	Vannes-le-Châtel	10	Grand Est, France	5.759,48.539,5.811,48.609	10	5
@@ -700,7 +700,7 @@ r14312580	Vadenrod	10	Hessen, Deutschland	9.249,50.641,9.308,50.681	8	0
 r1431470	Vandières	10	Grand Est, France	5.955,48.942,6.064,48.975	10	5
 r1432026	Vágáshuta	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.532,48.411,21.555,48.433	10	3
 r1432108	Vámosújfalu	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.418,48.227,21.509,48.274	10	5
-r1432660	Vahlberg	10	Niedersachsen, Deutschland	10.649,52.094,10.756,52.151	10	0
+r1432660	Vahlberg	10	Niedersachsen, Deutschland	10.649,52.094,10.756,52.151	10	5
 r1433852	Valthermond	10	Drenthe, Nederland	6.89,52.838,7.025,52.93	11	7
 r1433853	Valthe	10	Drenthe, Nederland	6.866,52.82,6.919,52.865	10	6
 r1437135	Varna	3	България	27.066,42.826,28.07,43.6	13	0
@@ -930,24 +930,24 @@ r16759401	Varliai	10	Vilniaus apskritis, Lietuva	24.46,54.441,24.498,54.466	6	2
 r16763274	Varliai	10	Panevėžio apskritis, Lietuva	25.523,55.852,25.57,55.866	5	2
 r16770793	Valdez	9	Alaska, United States	-146.73,61.023,-145.844,61.254	14	7
 r1682705	Vauffelin	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.252,47.167,7.324,47.204	10	5
-r1683416	Vallon	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.939,46.865,6.969,46.901	10	0
-r1683417	Vaulruz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.955,46.574,7.022,46.641	11	0
+r1683416	Vallon	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.939,46.865,6.969,46.901	10	5
+r1683417	Vaulruz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.955,46.574,7.022,46.641	11	6
 r1684200	Val Müstair	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	10.238,46.531,10.492,46.691	12	6
-r1684202	Vals	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.017,46.494,9.243,46.682	13	0
+r1684202	Vals	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.017,46.494,9.243,46.682	13	5
 r1684203	Vaz/Obervaz	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.489,46.674,9.603,46.771	13	6
-r1684765	Vacallo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.023,45.839,9.052,45.856	11	0
-r1685170	Valeyres-sous-Montagny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.583,46.795,6.621,46.807	10	0
-r1685171	Valeyres-sous-Rances	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.503,46.738,6.579,46.758	10	0
-r1685172	Valeyres-sous-Ursins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.641,46.732,6.667,46.757	9	0
-r1685174	Vallorbe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.307,46.684,6.44,46.732	13	0
+r1684765	Vacallo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	9.023,45.839,9.052,45.856	11	7
+r1685170	Valeyres-sous-Montagny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.583,46.795,6.621,46.807	10	5
+r1685171	Valeyres-sous-Rances	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.503,46.738,6.579,46.758	10	5
+r1685172	Valeyres-sous-Ursins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.641,46.732,6.667,46.757	9	4
+r1685174	Vallorbe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.307,46.684,6.44,46.732	13	7
 r1685175	Vaugondry	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.629,46.838,6.64,46.859	0	3
-r1685176	Vaulion	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.349,46.665,6.431,46.707	10	0
-r1685177	Vaux-sur-Morges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.448,46.529,6.475,46.546	10	0
+r1685176	Vaulion	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.349,46.665,6.431,46.707	10	5
+r1685177	Vaux-sur-Morges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.448,46.529,6.475,46.546	10	4
 r1685271	Val de Bagnes	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.093,45.896,7.488,46.124	12	0
-r1685390	Val-d'Illiez	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.807,46.155,6.948,46.219	11	0
-r1685391	Varen	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.559,46.309,7.627,46.37	11	0
+r1685390	Val-d'Illiez	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.807,46.155,6.948,46.219	11	6
+r1685391	Varen	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.559,46.309,7.627,46.37	11	5
 r1685536	Val-de-Travers	5	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.469,46.859,6.751,46.977	12	0
-r1685538	Vandœuvres	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.188,46.207,6.22,46.233	12	0
+r1685538	Vandœuvres	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.188,46.207,6.22,46.233	12	6
 r1686699	Valais/Wallis	3	Schweiz / Suisse / Svizzera / Svizra	6.771,45.858,8.479,46.654	17	0
 r1687222	Valence	5	Auvergne-Rhône-Alpes, France	4.799,44.772,5.237,45.344	11	0
 r16915447	Val-de-Cognac	6	Nouvelle-Aquitaine, France	-0.463,45.71,-0.284,45.787	10	7
@@ -1045,7 +1045,7 @@ r18281288	Vasylivka	9	Запорізька область, Україна	35.232
 r18281525	Vasylkivka	9	Дніпропетровська область, Україна	35.983,48.168,36.078,48.241	13	8
 r1828598	Vaire-sous-Corbie	10	Hauts-de-France, France	2.527,49.871,2.565,49.923	10	4
 r18290167	Vazuk	10	Кировская область, Россия	48.49,59.675,48.521,59.691	7	0
-r1831014	Varto	9	Muş, Türkiye	41.131,39.026,41.885,39.372	13	0
+r1831014	Varto	9	Muş, Türkiye	41.131,39.026,41.885,39.372	13	8
 r1832214	Valencia County	4	New Mexico, United States	-107.204,34.437,-106.412,34.961	12	9
 r18337719	Vazirabad	10	استان ایلام, ایران	47.363,33.166,47.37,33.171	7	0
 r183413	Vanlue	10	Ohio, United States	-83.489,40.97,-83.475,40.98	10	5
@@ -1102,7 +1102,7 @@ r1855926	Vaasa	8	Österbotten, Suomi / Finland	21.028,62.959,22.242,63.179	16	0
 r18561601	Vaucelles	10	Wallonie, België / Belgique / Belgien	4.719,50.102,4.753,50.126	8	0
 r185781	Vallila	6	Uusimaa, Suomi / Finland	24.936,60.189,24.965,60.201	12	0
 r18608905	Vaunukangas	6	Uusimaa, Suomi / Finland	24.883,60.401,25.006,60.47	0	0
-r1861136	Varín	10	Žilinský kraj, Slovensko	18.839,49.172,18.937,49.241	11	0
+r1861136	Varín	10	Žilinský kraj, Slovensko	18.839,49.172,18.937,49.241	11	7
 r18612419	Vasilevka	11	Рязанская область, Россия	40.236,53.732,40.25,53.737	6	0
 r18626454	Vartsikhe	10	იმერეთი, საქართველო	42.704,42.119,42.729,42.152	10	6
 r1863890	Valverde de la Vera	10	Extremadura, España	-5.524,40.057,-5.46,40.205	12	5
@@ -1361,11 +1361,11 @@ r2144449	Val-de-Chalvagne	10	Provence-Alpes-Côte d'Azur, France	6.716,43.872,6.
 r2148005	Valle del Almanzora	6	Andalucía, España	-2.668,37.209,-1.998,37.558	11	0
 r215693	Valcanville	10	Normandie, France	-1.349,49.635,-1.281,49.663	10	5
 r21599975	Vakhtangisi	10	ქვემო ქართლი, საქართველო	45.1,41.358,45.165,41.422	9	6
-r2166359	Vasiľov	10	Žilinský kraj, Slovensko	19.346,49.328,19.424,49.369	9	0
-r2166360	Vavrečka	10	Žilinský kraj, Slovensko	19.452,49.359,19.504,49.397	10	0
-r2168211	Valaská Dubová	10	Žilinský kraj, Slovensko	19.265,49.119,19.345,49.153	10	0
-r2169297	Vavrišovo	10	Žilinský kraj, Slovensko	19.737,49.057,19.794,49.095	10	0
-r2169298	Važec	10	Žilinský kraj, Slovensko	19.934,49.012,20.038,49.118	11	0
+r2166359	Vasiľov	10	Žilinský kraj, Slovensko	19.346,49.328,19.424,49.369	9	5
+r2166360	Vavrečka	10	Žilinský kraj, Slovensko	19.452,49.359,19.504,49.397	10	6
+r2168211	Valaská Dubová	10	Žilinský kraj, Slovensko	19.265,49.119,19.345,49.153	10	5
+r2169297	Vavrišovo	10	Žilinský kraj, Slovensko	19.737,49.057,19.794,49.095	10	5
+r2169298	Važec	10	Žilinský kraj, Slovensko	19.934,49.012,20.038,49.118	11	6
 r21694780	Van Buren	6	Iowa, United States	-92.297,41.336,-92.181,41.424	7	0
 r21694783	Van Buren	6	Iowa, United States	-91.718,40.544,-91.601,40.639	8	0
 r21694951	Valley	6	Iowa, United States	-95.042,40.813,-94.928,40.901	8	0
@@ -1377,14 +1377,14 @@ r21775981	Vankarem	11	Чукотский автономный округ, Рос
 r2178740	Vabres	10	Auvergne-Rhône-Alpes, France	3.16,45.014,3.231,45.06	10	4
 r2178752	Valjouze	10	Auvergne-Rhône-Alpes, France	3.047,45.152,3.072,45.175	10	2
 r2179568	Val-de-Bride	10	Grand Est, France	6.654,48.801,6.72,48.852	10	5
-r2183308	Valča	10	Žilinský kraj, Slovensko	18.737,48.989,18.871,49.062	10	0
+r2183308	Valča	10	Žilinský kraj, Slovensko	18.737,48.989,18.871,49.062	10	6
 r2187129	Vallensbæk Municipality	4	Region Hovedstaden, Danmark	12.341,55.61,12.405,55.656	11	0
 r21871932	Vaganovo	10	Кемеровская область, Россия	85.143,54.674,85.183,54.711	8	6
-r2187788	Valaská Belá	10	Trenčiansky kraj, Slovensko	18.324,48.849,18.529,48.94	11	0
-r2190403	Vaďovce	10	Trenčiansky kraj, Slovensko	17.7,48.723,17.759,48.77	10	0
+r2187788	Valaská Belá	10	Trenčiansky kraj, Slovensko	18.324,48.849,18.529,48.94	11	6
+r2190403	Vaďovce	10	Trenčiansky kraj, Slovensko	17.7,48.723,17.759,48.77	10	5
 r2196336	Valmestroff	10	Grand Est, France	6.24,49.349,6.28,49.367	11	5
 r2202531	Valtournenche	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.549,45.846,7.735,45.977	13	6
-r2205573	Váhovce	10	Trnavský kraj, Slovensko	17.753,48.213,17.812,48.262	10	0
+r2205573	Váhovce	10	Trnavský kraj, Slovensko	17.753,48.213,17.812,48.262	10	6
 r2209360	Valongo de Milhais	10	Vila Real, Portugal	-7.498,41.413,-7.391,41.46	9	4
 r2213689	Varre-Sai	9	Rio de Janeiro, Brasil	-41.918,-20.988,-41.736,-20.8	12	8
 r2215084	Valigny	10	Auvergne-Rhône-Alpes, France	2.775,46.695,2.868,46.736	10	5
@@ -1398,20 +1398,20 @@ r2248587	Valkeakoski	9	Pirkanmaa, Suomi / Finland	23.798,61.102,24.297,61.344	14
 r2256753	Vaslui	3	România	27.188,46.003,28.261,46.992	13	0
 r2261289	Vâlcea	3	România	23.576,44.49,24.541,45.591	13	0
 r226210	Varaždin County	3	Hrvatska	15.874,46.011,16.774,46.405	13	10
-r2265945	Vaľkovňa	10	Banskobystrický kraj, Slovensko	19.987,48.79,20.099,48.843	10	0
-r2265957	Valaská	10	Banskobystrický kraj, Slovensko	19.479,48.654,19.626,48.844	10	0
+r2265945	Vaľkovňa	10	Banskobystrický kraj, Slovensko	19.987,48.79,20.099,48.843	10	5
+r2265957	Valaská	10	Banskobystrický kraj, Slovensko	19.479,48.654,19.626,48.844	10	7
 r226903	Varces-Allières-et-Risset	11	Auvergne-Rhône-Alpes, France	5.615,45.066,5.725,45.111	13	7
-r2274723	Valice	10	Banskobystrický kraj, Slovensko	20.19,48.438,20.226,48.476	9	0
-r2277781	Vaniškovce	10	Prešovský kraj, Slovensko	21.276,49.152,21.314,49.18	9	0
-r2277790	Varadka	10	Prešovský kraj, Slovensko	21.359,49.403,21.409,49.435	9	0
+r2274723	Valice	10	Banskobystrický kraj, Slovensko	20.19,48.438,20.226,48.476	9	5
+r2277781	Vaniškovce	10	Prešovský kraj, Slovensko	21.276,49.152,21.314,49.18	9	5
+r2277790	Varadka	10	Prešovský kraj, Slovensko	21.359,49.403,21.409,49.435	9	4
 r2307315	Valdahon	10	Bourgogne-Franche-Comté, France	6.29,47.131,6.376,47.198	12	7
-r2320278	Varhaňovce	10	Prešovský kraj, Slovensko	21.335,48.837,21.384,48.878	9	0
-r2321189	Varechovce	10	Prešovský kraj, Slovensko	21.767,49.207,21.825,49.243	9	0
-r2321599	Valkovce	10	Prešovský kraj, Slovensko	21.497,49.153,21.547,49.18	9	0
-r2321628	Vagrinec	10	Prešovský kraj, Slovensko	21.611,49.297,21.658,49.325	9	0
-r2321647	Vápeník	10	Prešovský kraj, Slovensko	21.524,49.382,21.555,49.409	9	0
-r2321965	Valentovce	10	Prešovský kraj, Slovensko	21.943,49.173,21.972,49.19	9	0
-r2322373	Vavrinec	10	Prešovský kraj, Slovensko	21.581,49.033,21.622,49.069	9	0
+r2320278	Varhaňovce	10	Prešovský kraj, Slovensko	21.335,48.837,21.384,48.878	9	6
+r2321189	Varechovce	10	Prešovský kraj, Slovensko	21.767,49.207,21.825,49.243	9	4
+r2321599	Valkovce	10	Prešovský kraj, Slovensko	21.497,49.153,21.547,49.18	9	4
+r2321628	Vagrinec	10	Prešovský kraj, Slovensko	21.611,49.297,21.658,49.325	9	4
+r2321647	Vápeník	10	Prešovský kraj, Slovensko	21.524,49.382,21.555,49.409	9	3
+r2321965	Valentovce	10	Prešovský kraj, Slovensko	21.943,49.173,21.972,49.19	9	3
+r2322373	Vavrinec	10	Prešovský kraj, Slovensko	21.581,49.033,21.622,49.069	9	3
 r2322594	Valaškovce (vojenský obvod)	10	Prešovský kraj, Slovensko	21.96,48.839,22.192,48.955	11	0
 r2335193	Vantaanlaakso	6	Uusimaa, Suomi / Finland	24.854,60.273,24.888,60.296	0	0
 r2343136	Vale de Estrela	10	Guarda, Portugal	-7.33,40.466,-7.278,40.517	9	5
@@ -1423,8 +1423,8 @@ r2376382	Vásárosnaményi járás	4	Szabolcs-Szatmár-Bereg megye, Magyarorszá
 r2376929	Vasvári járás	4	Vas megye, Magyarország	16.699,46.925,17.021,47.147	10	0
 r2377013	Várpalotai járás	4	Veszprém megye, Magyarország	17.979,47.075,18.235,47.303	9	0
 r238082	Vader	10	Washington, United States	-122.966,46.395,-122.945,46.413	11	5
-r2384733	Vajkovce	10	Košický kraj, Slovensko	21.311,48.777,21.347,48.797	10	0
-r2384769	Valaliky	10	Košický kraj, Slovensko	21.261,48.622,21.316,48.651	11	0
+r2384733	Vajkovce	10	Košický kraj, Slovensko	21.311,48.777,21.347,48.797	10	5
+r2384769	Valaliky	10	Košický kraj, Slovensko	21.261,48.622,21.316,48.651	11	7
 r239993	Valley Grove	10	West Virginia, United States	-80.587,40.08,-80.548,40.104	10	5
 r2409013	Valky	9	Харківська область, Україна	35.584,49.82,35.652,49.856	12	8
 r2409707	Varena	9	Alytaus apskritis, Lietuva	24.543,54.202,24.612,54.244	13	7
@@ -1465,7 +1465,7 @@ r2573109	Valvignères	10	Auvergne-Rhône-Alpes, France	4.503,44.472,4.604,44.537
 r2573515	Varennes	10	Bourgogne-Franche-Comté, France	3.764,47.893,3.805,47.935	10	5
 r2573532	Vaumort	10	Bourgogne-Franche-Comté, France	3.41,48.109,3.472,48.165	11	5
 r2586845	Vandières	10	Grand Est, France	3.692,49.093,3.755,49.133	10	4
-r2587480	Vårdö	9	Åland, Suomi / Finland	20.219,60.101,20.637,60.466	12	0
+r2587480	Vårdö	9	Åland, Suomi / Finland	20.219,60.101,20.637,60.466	12	5
 r2607581	Valcheta	5	Río Negro, Argentina	-66.191,-40.722,-65.811,-40.503	0	0
 r2607794	Val-de-Vesle	10	Grand Est, France	4.18,49.142,4.275,49.224	10	5
 r2611410	Van Dyksbaai	10	Western Cape, South Africa	19.337,-34.623,19.371,-34.607	8	0
@@ -2438,7 +2438,7 @@ r44814	Vaiano Cremasco	10	Lombardia, Italia	9.572,45.356,9.613,45.388	11	7
 r448544	Vaalermoor	10	Schleswig-Holstein, Deutschland	9.302,53.965,9.375,53.994	9	4
 r448608	Vaale	10	Schleswig-Holstein, Deutschland	9.285,53.983,9.413,54.013	10	6
 r44883	Vauda Canavese	10	Piemonte, Italia	7.586,45.255,7.665,45.306	11	6
-r4490185	Valle Grande	10	Jujuy, Argentina	-65.082,-23.574,-64.841,-23.448	9	0
+r4490185	Valle Grande	10	Jujuy, Argentina	-65.082,-23.574,-64.841,-23.448	9	5
 r44916	Val Liona	6	Veneto, Italia	11.437,45.354,11.506,45.446	11	6
 r45029	Vailate	10	Lombardia, Italia	9.577,45.439,9.625,45.476	11	7
 r4505814	Vacas	10	Cochabamba, Bolivia	-65.682,-17.708,-65.436,-17.491	9	5
@@ -2574,10 +2574,10 @@ r558333	Van Buren Charter	9	Michigan, United States	-83.544,42.174,-83.423,42.26
 r5598662	Vasilyevichy	9	Гомельская вобласць, Беларусь	29.797,52.22,29.851,52.274	11	6
 r5606580	Valle Hermoso Municipality	4	Tamaulipas, México	-97.979,25.504,-97.736,26.061	10	9
 r5606581	Valle de Bravo	4	Estado de México, México	-100.264,19.079,-99.959,19.291	11	0
-r5606582	Valle de Chalco Solidaridad	8	Estado de México, México	-98.977,19.225,-98.911,19.34	12	0
+r5606582	Valle de Chalco Solidaridad	8	Estado de México, México	-98.977,19.225,-98.911,19.34	12	11
 r5606583	Valle de Guadalupe	4	Jalisco, México	-102.825,20.942,-102.525,21.143	11	0
 r5606584	Valle de Juárez	4	Jalisco, México	-103.023,19.633,-102.909,19.997	10	0
-r5606585	Valle de Santiago	9	Guanajuato, México	-101.46,20.246,-101.079,20.547	12	0
+r5606585	Valle de Santiago	9	Guanajuato, México	-101.46,20.246,-101.079,20.547	12	9
 r5606586	Valle de Zaragoza	4	Chihuahua, México	-106.222,27.225,-105.399,27.735	10	0
 r5606587	Vallecillo	4	Nuevo León, México	-100.101,26.363,-99.678,26.914	10	0
 r5606588	Valparaíso	4	Zacatecas, México	-104.354,22.167,-103.192,23.164	9	0
@@ -2823,7 +2823,7 @@ r7505992	Varki	11	Віцебская вобласць, Беларусь	29.127,5
 r7506072	Vaskawshchyna	11	Віцебская вобласць, Беларусь	29.036,54.923,29.043,54.926	5	0
 r7506558	Vasyuki	10	Віцебская вобласць, Беларусь	27.318,55.316,27.349,55.325	5	4
 r7507359	Varany	11	Гродзенская вобласць, Беларусь	23.947,53.121,23.964,53.127	6	4
-r7510580	Valletta	8	Malta	14.506,35.893,14.521,35.904	17	0
+r7510580	Valletta	8	Malta	14.506,35.893,14.521,35.904	17	7
 r7515441	Vasilevichy	11	Гродзенская вобласць, Беларусь	25.793,54.059,25.804,54.063	5	0
 r7520612	Varteliai	10	Marijampolės apskritis, Lietuva	22.956,54.384,23.021,54.41	5	1
 r7522391	Vasilevichy	11	Гродзенская вобласць, Беларусь	25.548,53.774,25.561,53.784	5	0
@@ -3009,7 +3009,7 @@ r9697793	Vârvoru de Jos	4	Dolj, România	23.487,44.173,23.675,44.289	9	0
 r9709241	Vaškiai	10	Klaipėdos apskritis, Lietuva	21.24,55.598,21.259,55.607	6	4
 r9713203	Vaganovo	10	Ленинградская область, Россия	30.987,60.055,31.051,60.095	10	6
 r9714855	Vânjuleț	4	Mehedinți, România	22.727,44.388,22.84,44.468	0	0
-r9714861	Vânju Mare	9	Mehedinți, România	22.814,44.351,22.971,44.482	11	0
+r9714861	Vânju Mare	9	Mehedinți, România	22.814,44.351,22.971,44.482	11	7
 r9714869	Vânători	4	Mehedinți, România	22.823,44.223,22.981,44.286	0	0
 r972051	Val-des-Prés	10	Provence-Alpes-Côte d'Azur, France	6.597,44.893,6.717,44.987	11	5
 r9729708	Văgiulești	4	Gorj, România	23.045,44.679,23.175,44.763	9	0
@@ -3027,13 +3027,13 @@ r9833342	Valea Mare	4	Vâlcea, România	23.956,44.63,24.085,44.732	0	0
 r9850709	Van Wyck	10	South Carolina, United States	-80.865,34.838,-80.819,34.865	10	0
 r9883786	Valea Nucarilor	4	Tulcea, România	28.809,44.912,28.988,45.107	10	0
 r9907517	Vaitshain	11	Hessen, Deutschland	9.343,50.496,9.37,50.517	7	3
-r9964676	Valea Lupului	10	Iași, România	27.466,47.172,27.53,47.223	11	0
+r9964676	Valea Lupului	10	Iași, România	27.466,47.172,27.53,47.223	11	7
 r9990845	Vali-Asr Community	10	استان فارس, ایران	52.887,29.918,52.896,29.927	0	6
+r6593819	Valleyview	9	Alberta, Canada	-117.296,55.047,-117.255,55.083	12	6
 r2589047	Vasilevo	3	Северна Македонија	22.508,41.461,22.768,41.647	11	0
 r2590953	Valandovo	3	Северна Македонија	22.334,41.216,22.78,41.459	11	0
-r8400948	Val Quentin	4	Alberta, Canada	-114.394,53.666,-114.37,53.676	8	0
 r19326333	Vallée-des-Rivières	4	New Brunswick / Nouveau-Brunswick, Canada	-68.101,47.091,-67.661,47.394	9	0
-r3639230	Vandenbroek	6	Wisconsin, United States	-88.343,44.294,-88.252,44.329	8	0
-r6593819	Valleyview	9	Alberta, Canada	-117.296,55.047,-117.255,55.083	12	0
-r9201906	Vance Creek	6	Wisconsin, United States	-92.157,45.209,-92.034,45.295	8	0
 r19380786	Valley Waters	4	New Brunswick / Nouveau-Brunswick, Canada	-66.104,45.523,-65.582,45.815	9	0
+r3639230	Vandenbroek	6	Wisconsin, United States	-88.343,44.294,-88.252,44.329	8	0
+r9201906	Vance Creek	6	Wisconsin, United States	-92.157,45.209,-92.034,45.295	8	0
+r8400948	Val Quentin	4	Alberta, Canada	-114.394,53.666,-114.37,53.676	8	0

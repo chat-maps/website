@@ -74,7 +74,7 @@ r16761502	Vyshniakivka	10	Житомирська область, Україна	
 r16769742	Vyshnivka	10	Кіровоградська область, Україна	32.324,48.168,32.342,48.184	6	3
 r1694037	Vyazemsky District	4	Смоленская область, Россия	33.682,54.852,34.923,55.541	11	0
 r17407042	Vyazovka	11	Ростовская область, Россия	39.979,48.42,39.995,48.426	6	0
-r1744980	Vydrná	10	Trenčiansky kraj, Slovensko	18.236,49.188,18.29,49.239	10	0
+r1744980	Vydrná	10	Trenčiansky kraj, Slovensko	18.236,49.188,18.29,49.239	10	5
 r17512515	Vyžulionys	11	Vilniaus apskritis, Lietuva	25.275,54.922,25.31,54.949	8	3
 r17631615	Vyhnanka	11	Вінницька область, Україна	28.809,48.858,28.824,48.864	8	3
 r17934144	Vyyezzhiy Log	10	Красноярский край, Россия	93.914,54.966,93.948,54.98	9	5
@@ -100,61 +100,61 @@ r21000609	Vysočany	10	Královéhradecký kraj, Česko	15.481,50.203,15.507,50.2
 r21013719	Výhoda	11	Moravskoslezský kraj, Česko	18.43,49.853,18.453,49.876	0	0
 r21032359	Výškovice	10	Moravskoslezský kraj, Česko	17.96,49.801,18,49.824	7	4
 r2108756	Vynnyky	9	Львівська область, Україна	24.097,49.799,24.16,49.832	13	8
-r2145253	Vysoká nad Kysucou	10	Žilinský kraj, Slovensko	18.449,49.347,18.588,49.436	10	0
+r2145253	Vysoká nad Kysucou	10	Žilinský kraj, Slovensko	18.449,49.347,18.588,49.436	10	6
 r21472096	Vyshcha Dubechnia	10	Київська область, Україна	30.63,50.712,30.677,50.744	10	5
-r2149415	Vyšný Kubín	10	Žilinský kraj, Slovensko	19.292,49.15,19.358,49.198	11	0
+r2149415	Vyšný Kubín	10	Žilinský kraj, Slovensko	19.292,49.15,19.358,49.198	11	5
 r2164680	Vyla-Yaruzki	10	Вінницька область, Україна	28.022,48.435,28.057,48.455	8	5
-r2169301	Vyšná Boca	10	Žilinský kraj, Slovensko	19.69,48.897,19.798,48.94	10	0
-r2169302	Východná	10	Žilinský kraj, Slovensko	19.824,48.905,20.06,49.163	11	0
-r2189546	Vysočany	10	Trenčiansky kraj, Slovensko	18.307,48.674,18.344,48.694	9	0
-r2206727	Vydrany	10	Trnavský kraj, Slovensko	17.576,48.011,17.67,48.087	12	0
+r2169301	Vyšná Boca	10	Žilinský kraj, Slovensko	19.69,48.897,19.798,48.94	10	3
+r2169302	Východná	10	Žilinský kraj, Slovensko	19.824,48.905,20.06,49.163	11	6
+r2189546	Vysočany	10	Trenčiansky kraj, Slovensko	18.307,48.674,18.344,48.694	9	4
+r2206727	Vydrany	10	Trnavský kraj, Slovensko	17.576,48.011,17.67,48.087	12	6
 r2206971	Vysoká pri Morave	10	Bratislavský kraj, Slovensko	16.842,48.271,16.945,48.375	11	0
-r2210187	Výčapy-Opatovce	10	Nitriansky kraj, Slovensko	18.042,48.395,18.113,48.436	10	0
-r2217985	Vyšné nad Hronom	10	Nitriansky kraj, Slovensko	18.564,48.149,18.612,48.185	9	0
-r2217988	Vyškovce nad Ipľom	10	Nitriansky kraj, Slovensko	18.821,48.047,18.887,48.102	10	0
+r2210187	Výčapy-Opatovce	10	Nitriansky kraj, Slovensko	18.042,48.395,18.113,48.436	10	6
+r2217985	Vyšné nad Hronom	10	Nitriansky kraj, Slovensko	18.564,48.149,18.612,48.185	9	4
+r2217988	Vyškovce nad Ipľom	10	Nitriansky kraj, Slovensko	18.821,48.047,18.887,48.102	10	5
 r2244708	Vysotsk	9	Ленинградская область, Россия	28.562,60.619,28.584,60.638	13	6
-r2257759	Vysoká	10	Banskobystrický kraj, Slovensko	18.751,48.39,18.842,48.438	9	0
-r2261458	Vyhne	10	Banskobystrický kraj, Slovensko	18.755,48.477,18.835,48.524	11	0
-r2274771	Vyšný Skálnik	10	Banskobystrický kraj, Slovensko	19.949,48.456,19.979,48.491	9	0
-r2274828	Vyšné Valice	10	Banskobystrický kraj, Slovensko	20.155,48.437,20.21,48.495	9	0
-r2275146	Vysoké Tatry	9	Prešovský kraj, Slovensko	19.884,49.08,20.385,49.286	14	0
-r2275160	Vydrník	10	Prešovský kraj, Slovensko	20.393,48.985,20.427,49.016	10	0
-r2275526	Výborná	10	Prešovský kraj, Slovensko	20.362,49.215,20.41,49.27	10	0
-r2275767	Vyšný Slavkov	10	Prešovský kraj, Slovensko	20.838,49.043,20.903,49.088	11	0
-r2275773	Vyšné Repaše	10	Prešovský kraj, Slovensko	20.659,49.047,20.717,49.087	10	0
-r2276243	Vyšné Ružbachy	10	Prešovský kraj, Slovensko	20.509,49.291,20.587,49.341	12	0
-r2277134	Vysoká	10	Prešovský kraj, Slovensko	20.872,49.101,20.907,49.138	9	0
-r2277767	Vyšný Tvarožec	10	Prešovský kraj, Slovensko	21.167,49.374,21.22,49.405	9	0
-r2277802	Vyšný Kručov	10	Prešovský kraj, Slovensko	21.419,49.146,21.459,49.177	9	0
-r2277818	Vyšná Voľa	10	Prešovský kraj, Slovensko	21.338,49.231,21.393,49.265	9	0
-r2277828	Vyšná Polianka	10	Prešovský kraj, Slovensko	21.335,49.413,21.377,49.444	9	0
-r2320219	Vyšná Šebastová	10	Prešovský kraj, Slovensko	21.302,48.996,21.36,49.039	10	0
-r2321165	Vyškovce	10	Prešovský kraj, Slovensko	21.644,49.239,21.693,49.268	9	0
-r2321171	Vyšný Hrabovec	10	Prešovský kraj, Slovensko	21.67,49.074,21.719,49.104	9	0
-r2321188	Vyšná Olšava	10	Prešovský kraj, Slovensko	21.569,49.137,21.633,49.183	9	0
-r2321593	Vyšný Komárnik	10	Prešovský kraj, Slovensko	21.685,49.391,21.729,49.419	10	0
-r2321612	Vyšná Jedľová	10	Prešovský kraj, Slovensko	21.527,49.336,21.56,49.368	9	0
-r2321617	Vyšný Mirošov	10	Prešovský kraj, Slovensko	21.415,49.37,21.478,49.416	9	0
-r2321620	Vyšný Orlík	10	Prešovský kraj, Slovensko	21.459,49.322,21.528,49.374	10	0
-r2321630	Vyšná Pisaná	10	Prešovský kraj, Slovensko	21.573,49.389,21.63,49.437	9	0
-r2321957	Výrava	10	Prešovský kraj, Slovensko	21.968,49.167,22.035,49.242	10	0
-r2322360	Vyšný Žipov	10	Prešovský kraj, Slovensko	21.575,48.954,21.617,48.997	9	0
-r2322368	Vyšný Kazimír	10	Prešovský kraj, Slovensko	21.658,48.922,21.71,48.961	9	0
-r2322617	Vyšný Hrušov	10	Prešovský kraj, Slovensko	21.981,48.982,22.05,49.03	9	0
-r2322642	Vyšná Jablonka	10	Prešovský kraj, Slovensko	22.075,49.137,22.154,49.204	10	0
-r2322646	Vyšné Ladičkovce	10	Prešovský kraj, Slovensko	21.869,49.028,21.925,49.083	9	0
-r2322653	Vyšná Sitnica	10	Prešovský kraj, Slovensko	21.747,49.086,21.811,49.119	9	0
-r2381112	Vyšná Slaná	10	Košický kraj, Slovensko	20.295,48.767,20.368,48.811	9	0
-r2384708	Vyšný Klátov	10	Košický kraj, Slovensko	21.045,48.736,21.147,48.786	9	0
-r2384720	Vyšná Kamenica	10	Košický kraj, Slovensko	21.467,48.77,21.542,48.802	9	0
-r2384726	Vyšná Myšľa	10	Košický kraj, Slovensko	21.372,48.602,21.411,48.653	9	0
-r2384740	Vyšná Hutka	10	Košický kraj, Slovensko	21.339,48.669,21.38,48.688	9	0
-r2384752	Vyšný Čaj	10	Košický kraj, Slovensko	21.374,48.672,21.412,48.7	9	0
-r2384775	Vyšný Medzev	10	Košický kraj, Slovensko	20.841,48.693,20.938,48.779	10	0
-r2386616	Vysoká nad Uhom	10	Košický kraj, Slovensko	22.067,48.605,22.129,48.658	10	0
-r2386755	Vyšná Rybnica	10	Košický kraj, Slovensko	22.162,48.803,22.259,48.93	9	0
-r2386767	Vyšné Nemecké	10	Košický kraj, Slovensko	22.241,48.633,22.286,48.675	12	0
-r2386779	Vyšné Remety	10	Košický kraj, Slovensko	22.141,48.805,22.177,48.845	9	0
+r2257759	Vysoká	10	Banskobystrický kraj, Slovensko	18.751,48.39,18.842,48.438	9	4
+r2261458	Vyhne	10	Banskobystrický kraj, Slovensko	18.755,48.477,18.835,48.524	11	6
+r2274771	Vyšný Skálnik	10	Banskobystrický kraj, Slovensko	19.949,48.456,19.979,48.491	9	4
+r2274828	Vyšné Valice	10	Banskobystrický kraj, Slovensko	20.155,48.437,20.21,48.495	9	5
+r2275146	Vysoké Tatry	9	Prešovský kraj, Slovensko	19.884,49.08,20.385,49.286	14	7
+r2275160	Vydrník	10	Prešovský kraj, Slovensko	20.393,48.985,20.427,49.016	10	6
+r2275526	Výborná	10	Prešovský kraj, Slovensko	20.362,49.215,20.41,49.27	10	5
+r2275767	Vyšný Slavkov	10	Prešovský kraj, Slovensko	20.838,49.043,20.903,49.088	11	5
+r2275773	Vyšné Repaše	10	Prešovský kraj, Slovensko	20.659,49.047,20.717,49.087	10	4
+r2276243	Vyšné Ružbachy	10	Prešovský kraj, Slovensko	20.509,49.291,20.587,49.341	12	6
+r2277134	Vysoká	10	Prešovský kraj, Slovensko	20.872,49.101,20.907,49.138	9	4
+r2277767	Vyšný Tvarožec	10	Prešovský kraj, Slovensko	21.167,49.374,21.22,49.405	9	4
+r2277802	Vyšný Kručov	10	Prešovský kraj, Slovensko	21.419,49.146,21.459,49.177	9	4
+r2277818	Vyšná Voľa	10	Prešovský kraj, Slovensko	21.338,49.231,21.393,49.265	9	5
+r2277828	Vyšná Polianka	10	Prešovský kraj, Slovensko	21.335,49.413,21.377,49.444	9	4
+r2320219	Vyšná Šebastová	10	Prešovský kraj, Slovensko	21.302,48.996,21.36,49.039	10	6
+r2321165	Vyškovce	10	Prešovský kraj, Slovensko	21.644,49.239,21.693,49.268	9	4
+r2321171	Vyšný Hrabovec	10	Prešovský kraj, Slovensko	21.67,49.074,21.719,49.104	9	4
+r2321188	Vyšná Olšava	10	Prešovský kraj, Slovensko	21.569,49.137,21.633,49.183	9	5
+r2321593	Vyšný Komárnik	10	Prešovský kraj, Slovensko	21.685,49.391,21.729,49.419	10	3
+r2321612	Vyšná Jedľová	10	Prešovský kraj, Slovensko	21.527,49.336,21.56,49.368	9	4
+r2321617	Vyšný Mirošov	10	Prešovský kraj, Slovensko	21.415,49.37,21.478,49.416	9	5
+r2321620	Vyšný Orlík	10	Prešovský kraj, Slovensko	21.459,49.322,21.528,49.374	10	5
+r2321630	Vyšná Pisaná	10	Prešovský kraj, Slovensko	21.573,49.389,21.63,49.437	9	3
+r2321957	Výrava	10	Prešovský kraj, Slovensko	21.968,49.167,22.035,49.242	10	4
+r2322360	Vyšný Žipov	10	Prešovský kraj, Slovensko	21.575,48.954,21.617,48.997	9	6
+r2322368	Vyšný Kazimír	10	Prešovský kraj, Slovensko	21.658,48.922,21.71,48.961	9	4
+r2322617	Vyšný Hrušov	10	Prešovský kraj, Slovensko	21.981,48.982,22.05,49.03	9	5
+r2322642	Vyšná Jablonka	10	Prešovský kraj, Slovensko	22.075,49.137,22.154,49.204	10	3
+r2322646	Vyšné Ladičkovce	10	Prešovský kraj, Slovensko	21.869,49.028,21.925,49.083	9	4
+r2322653	Vyšná Sitnica	10	Prešovský kraj, Slovensko	21.747,49.086,21.811,49.119	9	5
+r2381112	Vyšná Slaná	10	Košický kraj, Slovensko	20.295,48.767,20.368,48.811	9	5
+r2384708	Vyšný Klátov	10	Košický kraj, Slovensko	21.045,48.736,21.147,48.786	9	5
+r2384720	Vyšná Kamenica	10	Košický kraj, Slovensko	21.467,48.77,21.542,48.802	9	4
+r2384726	Vyšná Myšľa	10	Košický kraj, Slovensko	21.372,48.602,21.411,48.653	9	5
+r2384740	Vyšná Hutka	10	Košický kraj, Slovensko	21.339,48.669,21.38,48.688	9	5
+r2384752	Vyšný Čaj	10	Košický kraj, Slovensko	21.374,48.672,21.412,48.7	9	4
+r2384775	Vyšný Medzev	10	Košický kraj, Slovensko	20.841,48.693,20.938,48.779	10	5
+r2386616	Vysoká nad Uhom	10	Košický kraj, Slovensko	22.067,48.605,22.129,48.658	10	5
+r2386755	Vyšná Rybnica	10	Košický kraj, Slovensko	22.162,48.803,22.259,48.93	9	5
+r2386767	Vyšné Nemecké	10	Košický kraj, Slovensko	22.241,48.633,22.286,48.675	12	4
+r2386779	Vyšné Remety	10	Košický kraj, Slovensko	22.141,48.805,22.177,48.845	9	5
 r2548455	Vysokovo	11	Московская область, Россия	37.742,55.955,37.752,55.966	7	4
 r2614178	Vyshneve	9	Київська область, Україна	30.331,50.377,30.423,50.4	14	9
 r2622172	Vyezdnoe	9	Нижегородская область, Россия	43.758,55.352,43.813,55.395	10	7

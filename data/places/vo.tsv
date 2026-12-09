@@ -209,7 +209,7 @@ r1392134	Vögelsen	10	Niedersachsen, Deutschland	10.306,53.261,10.366,53.307	11	
 r1392624	Volmerange-les-Mines	10	Grand Est, France	6.033,49.428,6.101,49.466	11	6
 r13960736	Vodice	9	Šibensko-kninska županija, Hrvatska	15.735,43.75,15.811,43.832	14	7
 r140027	Vonnas	10	Auvergne-Rhône-Alpes, France	4.958,46.184,5.031,46.243	12	7
-r1408060	Vogelsang-Warsin	10	Mecklenburg-Vorpommern, Deutschland	14.109,53.688,14.233,53.752	10	0
+r1408060	Vogelsang-Warsin	10	Mecklenburg-Vorpommern, Deutschland	14.109,53.688,14.233,53.752	10	5
 r1411105	Vondelingenplaat	6	Zuid-Holland, Nederland	4.32,51.872,4.386,51.9	9	0
 r14124371	Voinashivka	10	Вінницька область, Україна	27.71,49.039,27.733,49.056	8	5
 r1416730	Vollstedt	10	Schleswig-Holstein, Deutschland	9.018,54.616,9.079,54.641	10	4
@@ -307,11 +307,11 @@ r16758614	Volodymyrivka	10	Кіровоградська область, Укра
 r1676310	Vojnik	3	Slovenija	15.235,46.261,15.379,46.367	10	0
 r16764773	Voroncovo	11	Рязанская область, Россия	40.451,55.264,40.466,55.273	6	2
 r16810087	Voloshky	10	Кіровоградська область, Україна	32.354,48.132,32.362,48.143	6	2
-r1682226	Volken	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.613,47.565,8.65,47.587	10	0
-r1682227	Volketswil	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.651,47.374,8.733,47.416	12	0
-r1683119	Vorderthal	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.842,47.1,8.944,47.151	10	0
-r1684454	Vordemwald	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.867,47.244,7.919,47.296	11	0
-r1685401	Vouvry	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.775,46.316,6.932,46.36	11	0
+r1682226	Volken	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.613,47.565,8.65,47.587	10	5
+r1682227	Volketswil	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.651,47.374,8.733,47.416	12	8
+r1683119	Vorderthal	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.842,47.1,8.944,47.151	10	5
+r1684454	Vordemwald	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.867,47.244,7.919,47.296	11	6
+r1685401	Vouvry	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.775,46.316,6.932,46.36	11	7
 r1698934	Volgorechensk	9	Костромская область, Россия	41.097,57.384,41.207,57.474	12	8
 r170104	Vouvant	10	Pays de la Loire, France	-0.808,46.526,-0.715,46.585	13	5
 r17023124	Vovchok	10	Чернігівська область, Україна	31.019,51.143,31.073,51.169	9	5
@@ -483,28 +483,28 @@ r2190047	Vogtareuth	10	Bayern, Deutschland	12.132,47.893,12.234,47.975	11	0
 r2192928	Vodable	10	Auvergne-Rhône-Alpes, France	3.09,45.484,3.166,45.531	10	4
 r2201391	Volstroff	10	Grand Est, France	6.219,49.276,6.28,49.322	10	6
 r2204008	Voderady	10	Trnavský kraj, Slovensko	17.528,48.255,17.595,48.31	11	0
-r2205562	Vozokany	10	Trnavský kraj, Slovensko	17.669,48.074,17.732,48.117	10	0
-r2206766	Vojka nad Dunajom	10	Trnavský kraj, Slovensko	17.373,47.934,17.427,47.983	10	0
-r2209672	Vozokany	10	Nitriansky kraj, Slovensko	17.971,48.546,18.011,48.596	9	0
-r2209901	Volkovce	10	Nitriansky kraj, Slovensko	18.433,48.315,18.494,48.376	9	0
+r2205562	Vozokany	10	Trnavský kraj, Slovensko	17.669,48.074,17.732,48.117	10	6
+r2206766	Vojka nad Dunajom	10	Trnavský kraj, Slovensko	17.373,47.934,17.427,47.983	10	5
+r2209672	Vozokany	10	Nitriansky kraj, Slovensko	17.971,48.546,18.011,48.596	9	5
+r2209901	Volkovce	10	Nitriansky kraj, Slovensko	18.433,48.315,18.494,48.376	9	6
 r2217382	Volta Redonda	8	Rio de Janeiro, Brasil	-44.156,-22.641,-44.003,-22.406	14	10
-r2242283	Volos	8	Θεσσαλίας, Ελλάς	22.671,39.229,23.105,39.463	16	0
+r2242283	Volos	8	Θεσσαλίας, Ελλάς	22.671,39.229,23.105,39.463	16	9
 r2249484	Voio	4	Δυτικής Μακεδονίας, Ελλάς	21.064,40.145,21.696,40.456	11	8
-r2257541	Voznica	10	Banskobystrický kraj, Slovensko	18.675,48.411,18.767,48.47	9	0
-r2275524	Vojňany	10	Prešovský kraj, Slovensko	20.424,49.239,20.464,49.277	9	0
+r2257541	Voznica	10	Banskobystrický kraj, Slovensko	18.675,48.411,18.767,48.47	9	5
+r2275524	Vojňany	10	Prešovský kraj, Slovensko	20.424,49.239,20.464,49.277	9	4
 r2277588	Volodino	11	Костромская область, Россия	40.688,57.498,40.698,57.501	0	0
 r2277597	Vodnjan	9	Istarska županija, Hrvatska	13.735,44.9,13.925,45.022	13	7
 r2313646	Voutezac	10	Nouvelle-Aquitaine, France	1.411,45.259,1.475,45.323	11	6
-r2321167	Vojtovce	10	Prešovský kraj, Slovensko	21.681,49.193,21.718,49.221	9	0
-r2321958	Volica	10	Prešovský kraj, Slovensko	21.899,49.14,21.937,49.177	10	0
+r2321167	Vojtovce	10	Prešovský kraj, Slovensko	21.681,49.193,21.718,49.221	9	4
+r2321958	Volica	10	Prešovský kraj, Slovensko	21.899,49.14,21.937,49.177	10	5
 r2348446	Volvi	4	Κεντρικής Μακεδονίας, Ελλάς	23.185,40.568,23.765,40.843	12	0
 r2362665	Vovchynets	10	Івано-Франківська область, Україна	24.723,48.932,24.774,48.977	11	6
-r2381984	Vojkovce	10	Košický kraj, Slovensko	20.85,48.939,20.899,48.975	9	0
-r2386255	Vojka	10	Košický kraj, Slovensko	21.89,48.434,21.94,48.475	9	0
-r2386310	Vojčice	10	Košický kraj, Slovensko	21.68,48.655,21.775,48.707	10	0
-r2386578	Vojany	10	Košický kraj, Slovensko	21.962,48.545,22.021,48.597	10	0
-r2386589	Voľa	10	Košický kraj, Slovensko	21.829,48.824,21.859,48.857	9	0
-r2386800	Vojnatina	10	Košický kraj, Slovensko	22.214,48.713,22.258,48.76	9	0
+r2381984	Vojkovce	10	Košický kraj, Slovensko	20.85,48.939,20.899,48.975	9	5
+r2386255	Vojka	10	Košický kraj, Slovensko	21.89,48.434,21.94,48.475	9	5
+r2386310	Vojčice	10	Košický kraj, Slovensko	21.68,48.655,21.775,48.707	10	6
+r2386578	Vojany	10	Košický kraj, Slovensko	21.962,48.545,22.021,48.597	10	5
+r2386589	Voľa	10	Košický kraj, Slovensko	21.829,48.824,21.859,48.857	9	4
+r2386800	Vojnatina	10	Košický kraj, Slovensko	22.214,48.713,22.258,48.76	9	4
 r2387278	Voigtstedt	10	Thüringen, Deutschland	11.271,51.372,11.348,51.41	10	0
 r2395768	Vollenborn	10	Thüringen, Deutschland	10.493,51.358,10.522,51.378	9	4
 r2409354	Volkstedt	10	Sachsen-Anhalt, Deutschland	11.52,51.547,11.592,51.584	9	0
@@ -851,7 +851,7 @@ r445285	Vostochnoye Degunino District	6	Москва, Россия	37.543,55.854
 r446078	Voykovsky District	6	Москва, Россия	37.472,55.815,37.522,55.841	11	0
 r44641	Volta Mantovana	10	Lombardia, Italia	10.61,45.28,10.724,45.354	12	7
 r44698	Vo'	10	Veneto, Italia	11.612,45.3,11.699,45.356	12	7
-r4473252	Volcán	10	Jujuy, Argentina	-65.604,-24.03,-65.199,-23.793	11	0
+r4473252	Volcán	10	Jujuy, Argentina	-65.604,-24.03,-65.199,-23.793	11	6
 r4548614	Vorontsove	10	Сумська область, Україна	33.454,51.669,33.462,51.69	7	3
 r45559	Vobarno	10	Lombardia, Italia	10.439,45.624,10.554,45.727	12	7
 r4570117	Vogjani	10	Општина Кривогаштани, Северна Македонија	21.329,41.275,21.362,41.306	0	0
@@ -906,7 +906,7 @@ r5658915	Voort	10	Vlaanderen, België / Belgique / Belgien	5.296,50.783,5.326,50
 r575275	Vokány	10	Baranya megye, Magyarország	18.306,45.887,18.37,45.954	10	5
 r5808030	Volgodonsk	8	Ростовская область, Россия	42.028,47.463,42.391,47.619	15	10
 r5810509	Vockenhausen	10	Hessen, Deutschland	8.365,50.139,8.394,50.161	9	0
-r58640	Voerde (Niederrhein)	9	Nordrhein-Westfalen, Deutschland	6.587,51.563,6.722,51.637	13	0
+r58640	Voerde (Niederrhein)	9	Nordrhein-Westfalen, Deutschland	6.587,51.563,6.722,51.637	13	9
 r5943119	Voykovo	10	Ростовская область, Россия	39.837,48.698,39.86,48.715	6	5
 r5951318	Vodopadnyy	10	Ростовская область, Россия	39.812,47.294,39.843,47.309	8	5
 r5961821	Vorobiivka	10	Вінницька область, Україна	28.666,48.908,28.693,48.932	9	5

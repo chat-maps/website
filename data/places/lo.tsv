@@ -626,7 +626,7 @@ r1022624	Longham	11	England, United Kingdom	0.846,52.692,0.886,52.719	8	4
 r1022663	Long Stratton	9	England, United Kingdom	1.219,52.459,1.257,52.515	11	7
 r10247553	Logan	6	Michigan, United States	-86.159,43.815,-86.038,43.903	9	0
 r10249349	Lopatyn	10	Вінницька область, Україна	28.751,49.56,28.776,49.576	8	4
-r10259120	Long Lake	10	Michigan, United States	-85.817,44.687,-85.694,44.776	10	0
+r10259120	Long Lake	10	Michigan, United States	-85.817,44.687,-85.694,44.776	10	7
 r1026178	Lőkösháza	10	Békés megye, Magyarország	21.185,46.403,21.318,46.472	11	6
 r1028453	Lohrsdorf	10	Rheinland-Pfalz, Deutschland	7.171,50.545,7.204,50.569	8	5
 r10308276	Long Rapids	10	Michigan, United States	-83.762,45.074,-83.633,45.205	9	5
@@ -718,7 +718,7 @@ r108990	Louvetot	10	Normandie, France	0.689,49.561,0.755,49.588	11	5
 r10901341	Lomas de San Marcelino	6	Santa Ana, El Salvador	-89.653,13.812,-89.591,13.853	0	0
 r109132	Loretto	10	Burgenland, Österreich	16.506,47.895,16.53,47.919	11	0
 r109248	Los Ríos Province	3	Ecuador	-79.878,-2.133,-79.082,-0.539	13	0
-r109315	Loipersbach im Burgenland	10	Burgenland, Österreich	16.446,47.681,16.498,47.726	10	0
+r109315	Loipersbach im Burgenland	10	Burgenland, Österreich	16.446,47.681,16.498,47.726	10	6
 r109461	Lomas de Sargentillo Canton	4	Guayas, Ecuador	-80.123,-1.91,-80.048,-1.759	10	0
 r10963142	Los Ralos	10	Tucumán, Argentina	-65.011,-26.893,-64.987,-26.878	9	7
 r10973901	Los Baldíos	6	Comunidad de Madrid, España	-4.035,40.749,-3.996,40.789	0	0
@@ -1314,7 +1314,7 @@ r150083	Louzy	10	Nouvelle-Aquitaine, France	-0.217,46.985,-0.149,47.046	10	6
 r15022741	Louroukina	10	Nicosia, Κύπρος - Kıbrıs	33.445,34.985,33.519,35.061	12	0
 r150397	Logny-lès-Aubenton	10	Hauts-de-France, France	4.199,49.8,4.25,49.864	10	3
 r15079984	Los Caleños	6	Valle del Cauca, Colombia	-76.161,3.332,-76.085,3.388	0	0
-r1516677	Loo Gld	10	Gelderland, Nederland	5.966,51.912,6.006,51.943	10	0
+r1516677	Loo Gld	10	Gelderland, Nederland	5.966,51.912,6.006,51.943	10	6
 r1516704	Loenen aan de Vecht	10	Utrecht, Nederland	5.002,52.196,5.037,52.259	12	7
 r1516706	Loenersloot	10	Utrecht, Nederland	4.98,52.204,5.007,52.232	10	5
 r152508	Lons-le-Saunier	9	Bourgogne-Franche-Comté, France	5.532,46.656,5.582,46.695	15	8
@@ -1385,7 +1385,7 @@ r16054985	Lower Cherek	10	Кабардино-Балкария, Россия	43.8
 r1606373	Loughgare	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.309,54.222,-7.283,54.229	0	0
 r16085069	Lovrečica	10	Istarska županija, Hrvatska	13.532,45.372,13.557,45.393	10	4
 r1610646	Lode	10	England, United Kingdom	0.21,52.229,0.274,52.282	10	0
-r16108405	Lodhran Tehsil	8	پنجاب, پاکستان	71.355,29.372,71.798,29.814	9	0
+r16108405	Lodhran Tehsil	8	پنجاب, پاکستان	71.355,29.372,71.798,29.814	9	10
 r16109973	Lower Kadiang'a	6	Kisumu, Kenya	34.758,-0.318,34.799,-0.288	0	0
 r16113474	Longquan	9	吉林省, 中国	126.505,42.339,126.742,42.51	7	0
 r16125054	Lovell	6	North Dakota, United States	-98.176,45.936,-98.008,46.023	6	0
@@ -1479,21 +1479,21 @@ r16770798	Lower Kalskag	10	Alaska, United States	-160.378,61.505,-160.333,61.527
 r16785917	Lozuvatka	10	Кіровоградська область, Україна	32.361,48.149,32.385,48.166	8	5
 r16821942	Los Chihuidos	10	Neuquén, Argentina	-69.486,-38.245,-69.478,-38.24	8	4
 r1682538	Lotzwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.762,47.173,7.82,47.201	11	0
-r1682539	Loveresse	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.228,47.216,7.252,47.26	10	0
+r1682539	Loveresse	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.228,47.216,7.252,47.26	10	5
 r168268	Lo Prado	6	Región Metropolitana de Santiago, Chile	-70.741,-33.459,-70.706,-33.436	11	0
-r1683541	Lohn-Ammannsegg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.51,47.161,7.545,47.188	10	0
+r1683541	Lohn-Ammannsegg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.51,47.161,7.545,47.188	10	6
 r1683542	Lommiswil	5	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.451,47.214,7.489,47.244	10	0
-r1683543	Lostorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.893,47.371,7.971,47.408	11	0
-r1683671	Lohn (SH)	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.652,47.743,8.689,47.77	10	0
-r1683674	Löhningen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.525,47.689,8.566,47.721	10	0
-r1684104	Lostallo	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.159,46.266,9.285,46.341	11	0
-r1684540	Lommis	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.968,47.502,9.016,47.536	10	0
-r1684697	Locarno	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.749,46.142,8.92,46.197	15	0
-r1684699	Losone	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.713,46.156,8.776,46.182	12	0
+r1683543	Lostorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.893,47.371,7.971,47.408	11	7
+r1683671	Lohn (SH)	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.652,47.743,8.689,47.77	10	5
+r1683674	Löhningen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.525,47.689,8.566,47.721	10	6
+r1684104	Lostallo	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.159,46.266,9.285,46.341	11	5
+r1684540	Lommis	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.968,47.502,9.016,47.536	10	5
+r1684697	Locarno	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.749,46.142,8.92,46.197	15	8
+r1684699	Losone	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.713,46.156,8.776,46.182	12	7
 r1684777	Lons-le-Saunier	5	Bourgogne-Franche-Comté, France	5.299,46.264,6.207,46.912	11	0
-r1685031	Lonay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.504,46.517,6.534,46.542	11	0
-r1685032	Longirod	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.22,46.48,6.289,46.53	10	0
-r1685033	Lovatens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.853,46.676,6.881,46.705	10	0
+r1685031	Lonay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.504,46.517,6.534,46.542	11	6
+r1685032	Longirod	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.22,46.48,6.289,46.53	10	5
+r1685033	Lovatens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.853,46.676,6.881,46.705	10	4
 r16856339	Lobenhausen	11	Hessen, Deutschland	9.499,51.156,9.536,51.173	7	0
 r16867147	Longkaikou Town	9	云南省, 中国	100.242,26.179,100.495,26.566	7	0
 r16867283	Lohre	10	Hessen, Deutschland	9.375,51.108,9.406,51.136	7	0
@@ -1504,7 +1504,7 @@ r16874198	Löhsten	10	Brandenburg, Deutschland	13.12,51.598,13.174,51.638	7	0
 r16918942	Lonjoboko	10	Sulawesi Selatan, Indonesia	119.695,-5.28,119.769,-5.236	6	0
 r1692038	Lokomotivny	9	Челябинская область, Россия	60.55,53.004,60.628,53.055	11	7
 r1692520	Logofteni	10	Fălești, Moldova	27.532,47.593,27.653,47.65	7	0
-r169318	Lorton	10	Nebraska, United States	-96.026,40.596,-96.022,40.599	9	0
+r169318	Lorton	10	Nebraska, United States	-96.026,40.596,-96.022,40.599	9	3
 r169345	Louisville	9	Nebraska, United States	-96.169,40.988,-96.151,41.011	10	6
 r169668	Loomis	10	Nebraska, United States	-99.514,40.474,-99.501,40.484	9	5
 r169739	Long Pine	10	Nebraska, United States	-99.712,42.525,-99.696,42.543	10	5
@@ -1536,7 +1536,7 @@ r17236416	Longtan	9	四川省, 中国	104.528,29.253,104.617,29.344	7	0
 r17261231	Longmen	9	湖南省, 中国	113.95,28.729,114.149,28.91	7	0
 r17269364	Longfu	9	湖南省, 中国	113.45,28.36,113.657,28.488	8	0
 r173123	Lohmar	9	Nordrhein-Westfalen, Deutschland	7.191,50.812,7.307,50.929	13	8
-r17349209	Lobatse	9	Botswana	25.648,-25.255,25.713,-25.173	12	0
+r17349209	Lobatse	9	Botswana	25.648,-25.255,25.713,-25.173	12	8
 r17350192	Lonsi	6	Satakunta, Suomi / Finland	21.471,61.119,21.491,61.128	0	0
 r17352611	Lokinė	10	Vilniaus apskritis, Lietuva	25.647,54.749,25.652,54.757	5	0
 r17355027	Longtang	9	湖南省, 中国	112.952,26.389,113.045,26.511	7	0
@@ -1905,8 +1905,8 @@ r19847764	Longdong	6	河北省, 中国	118.151,39.664,118.198,39.689	8	0
 r19851213	Lorain	6	Minnesota, United States	-95.574,43.587,-95.454,43.675	8	0
 r1986197	Lobitos	10	Piura, Perú	-81.305,-4.505,-81.041,-4.308	10	6
 r1986198	Los Órganos	9	Piura, Perú	-81.202,-4.227,-80.909,-4.128	10	8
-r1986771	Lodno	10	Žilinský kraj, Slovensko	18.845,49.319,18.896,49.347	9	0
-r1986772	Lopušné Pažite	10	Žilinský kraj, Slovensko	18.815,49.267,18.851,49.29	9	0
+r1986771	Lodno	10	Žilinský kraj, Slovensko	18.845,49.319,18.896,49.347	9	5
+r1986772	Lopušné Pažite	10	Žilinský kraj, Slovensko	18.815,49.267,18.851,49.29	9	5
 r19871950	Loushan	9	山西省, 中国	110.482,36.515,110.686,36.685	7	0
 r19875464	Longquan Town	9	山西省, 中国	110.911,36.639,111.067,36.774	7	0
 r19879833	Long Lake	6	Minnesota, United States	-94.189,46.243,-94.062,46.331	8	0
@@ -2054,8 +2054,8 @@ r215329	Locmaria	10	Bretagne, France	-3.16,47.278,-3.056,47.325	12	5
 r21534570	Longhe	9	重庆市, 中国	107.894,29.757,108.079,29.918	7	0
 r2162165	Lovran	4	Primorsko-goranska županija, Hrvatska	14.197,45.26,14.282,45.304	0	0
 r2162524	Longqi District	9	臺南市, 臺灣	120.347,22.905,120.435,23.009	12	7
-r2166347	Lokca	10	Žilinský kraj, Slovensko	19.371,49.326,19.464,49.426	10	0
-r2166348	Lomná	10	Žilinský kraj, Slovensko	19.238,49.317,19.329,49.377	10	0
+r2166347	Lokca	10	Žilinský kraj, Slovensko	19.371,49.326,19.464,49.426	10	6
+r2166348	Lomná	10	Žilinský kraj, Slovensko	19.238,49.317,19.329,49.377	10	5
 r2166916	Longxi	6	四川省, 中国	103.471,31.543,103.646,31.718	8	0
 r2168428	Long'an	9	四川省, 中国	104.43,32.327,104.618,32.507	7	0
 r21694701	Lotts Creek	6	Iowa, United States	-94.243,40.572,-94.129,40.639	7	0
@@ -2091,17 +2091,17 @@ r21916137	Longsheng	9	重庆市, 中国	107.536,30.74,107.626,30.823	7	0
 r21916416	Longmen	9	重庆市, 中国	107.635,30.749,107.752,30.832	7	0
 r21917317	Longjuzhai	9	陕西省, 中国	110.223,33.539,110.488,33.849	8	0
 r2192576	Loreto	9	Caraga, Philippines	125.375,7.945,125.891,8.258	11	9
-r2193431	Lopašov	10	Trnavský kraj, Slovensko	17.303,48.74,17.346,48.771	9	0
+r2193431	Lopašov	10	Trnavský kraj, Slovensko	17.303,48.74,17.346,48.771	9	4
 r2196524	Loubaresse	10	Auvergne-Rhône-Alpes, France	4.024,44.575,4.087,44.609	11	3
-r2203981	Lošonec	10	Trnavský kraj, Slovensko	17.302,48.456,17.428,48.507	10	0
+r2203981	Lošonec	10	Trnavský kraj, Slovensko	17.302,48.456,17.428,48.507	10	5
 r2206841	Loisuari	6	Карелия, Россия	34.41,61.825,34.42,61.827	3	0
 r2206955	Lozorno	10	Bratislavský kraj, Slovensko	17.003,48.277,17.165,48.365	11	0
-r2209896	Lovce	10	Nitriansky kraj, Slovensko	18.337,48.426,18.373,48.494	9	0
+r2209896	Lovce	10	Nitriansky kraj, Slovensko	18.337,48.426,18.373,48.494	9	5
 r2213559	Louroux-Bourbonnais	10	Auvergne-Rhône-Alpes, France	2.768,46.507,2.897,46.564	10	4
 r2216631	Los Mártires	6	Bogotá, Distrito Capital, Colombia	-74.107,4.592,-74.073,4.625	11	9
-r2217910	Lontov	10	Nitriansky kraj, Slovensko	18.741,48.026,18.818,48.072	10	0
-r2217918	Lok	10	Nitriansky kraj, Slovensko	18.435,48.156,18.509,48.2	10	0
-r2221864	Longnan	8	江西省, 中国	114.382,24.489,114.988,25.019	11	0
+r2217910	Lontov	10	Nitriansky kraj, Slovensko	18.741,48.026,18.818,48.072	10	5
+r2217918	Lok	10	Nitriansky kraj, Slovensko	18.435,48.156,18.509,48.2	10	6
+r2221864	Longnan	8	江西省, 中国	114.382,24.489,114.988,25.019	11	10
 r222338	Lórév	10	Pest megye, Magyarország	18.879,47.096,18.928,47.134	11	4
 r2223600	Lozovaya	11	Тульская область, Россия	36.894,54.49,36.901,54.495	5	0
 r2242103	Loisail	10	Normandie, France	0.568,48.489,0.6,48.52	10	4
@@ -2116,20 +2116,20 @@ r2249960	Löderburg	10	Sachsen-Anhalt, Deutschland	11.495,51.864,11.598,51.914	9
 r2250837	Löbnitz	10	Sachsen-Anhalt, Deutschland	11.623,51.854,11.693,51.879	0	0
 r2253391	Lödderitz	10	Sachsen-Anhalt, Deutschland	11.894,51.867,12.02,51.91	9	0
 r225498	Lohra	10	Hessen, Deutschland	8.54,50.674,8.67,50.763	11	7
-r2261468	Lovča	10	Banskobystrický kraj, Slovensko	18.783,48.548,18.835,48.595	10	0
-r2261473	Lovčica-Trubín	10	Banskobystrický kraj, Slovensko	18.714,48.589,18.821,48.656	10	0
+r2261468	Lovča	10	Banskobystrický kraj, Slovensko	18.783,48.548,18.835,48.595	10	5
+r2261473	Lovčica-Trubín	10	Banskobystrický kraj, Slovensko	18.714,48.589,18.821,48.656	10	6
 r2262625	Los Varelas	10	Catamarca, Argentina	-65.874,-27.936,-65.865,-27.926	0	5
 r2265351	Löberitz	10	Sachsen-Anhalt, Deutschland	12.127,51.638,12.211,51.687	0	0
-r2265938	Lom nad Rimavicou	10	Banskobystrický kraj, Slovensko	19.637,48.619,19.748,48.661	11	0
+r2265938	Lom nad Rimavicou	10	Banskobystrický kraj, Slovensko	19.637,48.619,19.748,48.661	11	4
 r2266346	Loudervielle	10	Occitanie, France	0.412,42.789,0.464,42.819	10	3
 r2266826	Loreley	6	Rheinland-Pfalz, Deutschland	7.578,50.066,7.854,50.292	11	0
 r2268862	Londres	10	Catamarca, Argentina	-67.162,-27.734,-67.107,-27.706	12	6
 r2269653	Loures-Barousse	10	Occitanie, France	0.592,43.017,0.616,43.035	11	5
 r2270429	Los Altos	10	Catamarca, Argentina	-65.511,-28.054,-65.486,-28.039	9	7
 r2271167	Loreto	9	Santiago del Estero, Argentina	-64.196,-28.317,-64.164,-28.288	11	8
-r2273305	Lovinobaňa	10	Banskobystrický kraj, Slovensko	19.555,48.404,19.632,48.47	10	0
-r2276221	Lomnička	10	Prešovský kraj, Slovensko	20.552,49.192,20.638,49.268	11	0
-r2277819	Lopúchov	10	Prešovský kraj, Slovensko	21.35,49.113,21.393,49.148	9	0
+r2273305	Lovinobaňa	10	Banskobystrický kraj, Slovensko	19.555,48.404,19.632,48.47	10	6
+r2276221	Lomnička	10	Prešovský kraj, Slovensko	20.552,49.192,20.638,49.268	11	6
+r2277819	Lopúchov	10	Prešovský kraj, Slovensko	21.35,49.113,21.393,49.148	9	5
 r2280221	Los cauchos parte baja	6	Tolima, Colombia	-75.239,4.314,-75.193,4.355	0	0
 r228147	Lockenhaus	10	Burgenland, Österreich	16.349,47.344,16.464,47.441	12	6
 r2284424	Los Reartes	10	Córdoba, Argentina	-64.596,-31.927,-64.559,-31.901	11	6
@@ -2139,7 +2139,7 @@ r2302277	Lortet	10	Occitanie, France	0.362,43.026,0.391,43.05	10	4
 r2312997	Löbnitz an der Linde	10	Sachsen-Anhalt, Deutschland	11.866,51.727,11.91,51.751	0	0
 r2317588	Lomita	9	California, United States	-118.329,33.775,-118.306,33.808	13	8
 r231954	Los Vilos	9	Región de Coquimbo, Chile	-71.559,-32.203,-70.966,-31.675	12	8
-r2321204	Lomné	10	Prešovský kraj, Slovensko	21.599,49.091,21.65,49.127	9	0
+r2321204	Lomné	10	Prešovský kraj, Slovensko	21.599,49.091,21.65,49.127	9	4
 r2327083	Lodève	9	Occitanie, France	3.252,43.694,3.342,43.764	14	7
 r2337284	Loyers	10	Wallonie, België / Belgique / Belgien	4.914,50.442,4.97,50.474	9	0
 r2337633	Loissin	10	Mecklenburg-Vorpommern, Deutschland	13.476,54.095,13.559,54.131	11	5
@@ -2151,7 +2151,7 @@ r237592	Longview	9	Washington, United States	-123.039,46.101,-122.892,46.184	14	
 r237962	Long Beach	9	Washington, United States	-124.066,46.339,-124.047,46.373	12	6
 r2382153	Lower Plenty	6	Victoria, Australia	145.098,-37.755,145.138,-37.721	11	0
 r2385027	Loimaa	9	Varsinais-Suomi, Suomi / Finland	22.569,60.699,23.293,61.101	13	8
-r2386554	Ložín	10	Košický kraj, Slovensko	21.796,48.645,21.856,48.677	9	0
+r2386554	Ložín	10	Košický kraj, Slovensko	21.796,48.645,21.856,48.677	9	5
 r238690	Logan	9	West Virginia, United States	-81.999,37.842,-81.969,37.864	13	6
 r239219	Longford	10	England, United Kingdom	-2.262,51.876,-2.22,51.892	10	0
 r2400114	Lontzen	10	Wallonie, België / Belgique / Belgien	5.955,50.65,6.073,50.704	12	7
@@ -2225,22 +2225,22 @@ r2701704	Longxi County	8	甘肃省, 中国	104.314,34.84,104.908,35.399	12	11
 r271164	Lorges	10	Centre-Val de Loire, France	1.462,47.788,1.534,47.847	10	5
 r2713288	Loenen	10	Gelderland, Nederland	5.946,52.073,6.078,52.154	11	6
 r2714191	Lochem	9	Gelderland, Nederland	6.323,52.124,6.494,52.202	12	8
-r2717273	Longchuan County	8	云南省, 中国	97.658,24.138,98.286,24.666	11	0
+r2717273	Longchuan County	8	云南省, 中国	97.658,24.138,98.286,24.666	11	9
 r2721302	Loerbeek	10	Gelderland, Nederland	6.179,51.908,6.23,51.941	9	5
 r2722678	Lomm	10	Limburg, Nederland	6.154,51.436,6.224,51.475	11	6
 r2722768	Loon op Zand	10	Noord-Brabant, Nederland	5.023,51.606,5.106,51.653	10	7
 r2723633	Lobith	10	Gelderland, Nederland	6.103,51.857,6.145,51.88	12	6
 r2725271	Loosbroek	10	Noord-Brabant, Nederland	5.486,51.66,5.539,51.69	10	5
 r2726890	Loosdrecht	6	Noord-Holland, Nederland	5.021,52.181,5.146,52.229	13	0
-r2727142	Longling County	8	云南省, 中国	98.415,24.125,99.187,24.851	11	0
+r2727142	Longling County	8	云南省, 中国	98.415,24.125,99.187,24.851	11	9
 r2727143	Longyang District	8	云南省, 中国	98.724,24.777,99.498,25.642	11	0
-r2728510	Loo Gld	10	Gelderland, Nederland	5.961,51.928,5.973,51.939	10	0
+r2728510	Loo Gld	10	Gelderland, Nederland	5.961,51.928,5.973,51.939	10	6
 r2730532	Loisy-en-Brie	10	Grand Est, France	3.85,48.864,3.94,48.927	10	4
 r2732599	Lorne	9	Victoria, Australia	143.825,-38.579,144.012,-38.467	12	6
 r274135	Lormaye	10	Centre-Val de Loire, France	1.534,48.628,1.552,48.65	10	5
 r2741822	Los Arrayanes	10	Río Negro, Uruguay	-58.043,-33.24,-58.02,-33.222	0	5
 r2743767	Los Mellizos	10	Río Negro, Uruguay	-57.166,-32.525,-57.156,-32.518	0	4
-r2748335	Lop County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.889,36.508,81.52,39.484	12	0
+r2748335	Lop County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.889,36.508,81.52,39.484	12	10
 r274988	Los Ríos	3	Chile	-73.725,-40.681,-71.593,-39.287	14	11
 r274991	Los Lagos Region	3	Chile	-74.834,-44.066,-71.581,-40.237	14	11
 r2750412	Logone-et-Chari	4	Extrême-Nord, Cameroun	14.083,10.999,15.144,13.083	11	0
@@ -2258,11 +2258,11 @@ r2764051	Longtan District	8	吉林省, 中国	126.408,43.809,126.855,44.305	10	1
 r2764067	Longshan District	8	吉林省, 中国	125.046,42.813,125.334,43.034	10	11
 r2769827	Longcheng District	8	辽宁省, 中国	120.062,41.383,120.469,41.755	10	0
 r2769898	Longgang District	8	辽宁省, 中国	120.737,40.654,121.036,40.831	10	0
-r2773819	Longsheng	8	广西壮族自治区, 中国	109.718,25.481,110.355,26.199	12	0
-r2773868	Longzhou County	8	广西壮族自治区, 中国	106.557,22.147,107.212,22.745	12	0
-r2773979	Longlin Various Nationalities Autonomous County	8	广西壮族自治区, 中国	104.82,24.372,105.69,24.999	11	0
-r2775765	Long'an County	8	广西壮族自治区, 中国	107.325,22.846,108.087,23.352	10	0
-r2777420	Longli	8	贵州省, 中国	106.757,26.172,107.251,26.827	10	0
+r2773819	Longsheng	8	广西壮族自治区, 中国	109.718,25.481,110.355,26.199	12	9
+r2773868	Longzhou County	8	广西壮族自治区, 中国	106.557,22.147,107.212,22.745	12	9
+r2773979	Longlin Various Nationalities Autonomous County	8	广西壮族自治区, 中国	104.82,24.372,105.69,24.999	11	9
+r2775765	Long'an County	8	广西壮族自治区, 中国	107.325,22.846,108.087,23.352	10	9
+r2777420	Longli	8	贵州省, 中国	106.757,26.172,107.251,26.827	10	10
 r2778386	Löberschütz	10	Thüringen, Deutschland	11.682,50.955,11.728,50.975	9	4
 r2778482	Löbichau	10	Thüringen, Deutschland	12.208,50.867,12.283,50.914	11	6
 r2778483	Lödla	10	Thüringen, Deutschland	12.358,50.99,12.411,51.011	10	0
@@ -2270,8 +2270,8 @@ r2783363	Longshan Village	6	桃園市, 臺灣	121.26,24.973,121.27,24.99	0	0
 r2783423	Longshou Village	6	桃園市, 臺灣	121.268,24.978,121.274,24.991	0	0
 r2787952	Lörrach	9	Baden-Württemberg, Deutschland	7.634,47.592,7.729,47.677	15	9
 r2788067	Lonsee	10	Baden-Württemberg, Deutschland	9.833,48.507,9.969,48.586	12	7
-r2789339	Longmatan District	8	四川省, 中国	105.325,28.871,105.564,29.07	10	0
-r2789477	Longchang City	8	四川省, 中国	105.032,29.189,105.44,29.543	11	0
+r2789339	Longmatan District	8	四川省, 中国	105.325,28.871,105.564,29.07	10	11
+r2789477	Longchang City	8	四川省, 中国	105.032,29.189,105.44,29.543	11	10
 r279149	Longueville	10	Normandie, France	-0.975,49.311,-0.933,49.354	10	4
 r2791742	Longquanyi District	8	四川省, 中国	104.139,30.464,104.453,30.722	12	0
 r2792259	Louveigné	10	Wallonie, België / Belgique / Belgien	5.671,50.496,5.763,50.554	10	0
@@ -2290,7 +2290,7 @@ r2822955	Los Cardales	10	Buenos Aires, Argentina	-59.003,-34.342,-58.968,-34.316
 r2823057	Loualidia	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.059,32.609,-8.886,32.806	13	8
 r2824265	Loudaya الوداية	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.409,31.553,-8.198,31.738	9	9
 r282575	Los Lojas	6	Guayas, Ecuador	-79.985,-2.033,-79.794,-1.906	0	0
-r2826091	Los Charrúas	10	Entre Ríos, Argentina	-58.25,-31.304,-58.143,-31.14	10	0
+r2826091	Los Charrúas	10	Entre Ríos, Argentina	-58.25,-31.304,-58.143,-31.14	10	7
 r2834305	Long Harbour - Mount Arlington Heights	4	Newfoundland and Labrador, Canada	-53.87,47.416,-53.714,47.481	0	4
 r2837412	Lord's Cove	4	Newfoundland and Labrador, Canada	-55.701,46.851,-55.604,46.92	0	4
 r284002	Lobsann	10	Grand Est, France	7.822,48.952,7.858,48.974	10	5
@@ -2320,7 +2320,7 @@ r2916661	Lobanivka	10	Донецька область, Україна	38.355,48.
 r2929184	Lower Beeding	10	England, United Kingdom	-0.294,51.005,-0.211,51.075	4	0
 r2933084	Lostanges	10	Nouvelle-Aquitaine, France	1.744,45.042,1.801,45.094	10	4
 r2935180	Louignac	10	Nouvelle-Aquitaine, France	1.228,45.188,1.311,45.243	10	4
-r2946427	Lokossa	8	Mono, Bénin	1.575,6.585,1.916,6.782	12	0
+r2946427	Lokossa	8	Mono, Bénin	1.575,6.585,1.916,6.782	12	10
 r294958	Locquirec	10	Bretagne, France	-3.703,48.666,-3.639,48.697	13	6
 r2951299	Lor	10	Hauts-de-France, France	4.031,49.508,4.078,49.553	10	4
 r2955204	Loupeigne	10	Hauts-de-France, France	3.5,49.225,3.55,49.262	11	3
@@ -2333,7 +2333,7 @@ r296523	Lontras	9	Santa Catarina, Brasil	-49.592,-27.301,-49.44,-27.079	11	8
 r2965337	Long Ashton	10	England, United Kingdom	-2.701,51.407,-2.626,51.46	11	0
 r2965514	Louppy-sur-Loison	10	Grand Est, France	5.299,49.413,5.379,49.465	10	4
 r2966074	Louvrechy	10	Hauts-de-France, France	2.366,49.718,2.423,49.744	10	4
-r2972165	Longshan County	8	湖南省, 中国	109.225,28.772,109.826,29.637	11	0
+r2972165	Longshan County	8	湖南省, 中国	109.225,28.772,109.826,29.637	11	10
 r297555	Lobato	10	Paraná, Brasil	-52.103,-23.081,-51.892,-22.876	10	7
 r297756	Londrina	8	Paraná, Brasil	-51.321,-23.78,-50.876,-23.172	15	11
 r297775	Loanda	9	Paraná, Brasil	-53.284,-23.106,-52.869,-22.836	11	8
@@ -2346,7 +2346,7 @@ r2982375	Louppy-le-Château	10	Grand Est, France	5.023,48.838,5.124,48.896	10	4
 r2982884	Lohmen/Stadt Wehlen	6	Sachsen, Deutschland	13.95,50.944,14.08,51.009	7	0
 r298354	Lourdes	10	São Paulo, Brasil	-50.303,-21.008,-50.167,-20.888	11	6
 r298497	Louveira	9	São Paulo, Brasil	-46.999,-23.121,-46.866,-23.045	13	9
-r2989031	Longhua County	8	河北省, 中国	116.792,41.144,118.309,41.836	10	0
+r2989031	Longhua County	8	河北省, 中国	116.792,41.144,118.309,41.836	10	9
 r2989644	Loxwood	10	England, United Kingdom	-0.539,51.037,-0.476,51.094	11	0
 r2991086	Longeaux	10	Grand Est, France	5.306,48.624,5.349,48.657	10	4
 r2991779	Longchamps-sur-Aire	10	Grand Est, France	5.268,48.886,5.352,48.94	9	4
@@ -2364,10 +2364,10 @@ r3013594	Longepierre	10	Bourgogne-Franche-Comté, France	5.165,46.91,5.234,46.95
 r301365	Logradouro	10	Paraíba, Brasil	-35.454,-6.63,-35.405,-6.487	10	7
 r3019384	Longueville-sur-Scie	10	Normandie, France	1.089,49.783,1.127,49.805	11	5
 r3020257	Longroy	10	Normandie, France	1.516,49.966,1.562,49.996	10	5
-r3022867	Loufan County	8	山西省, 中国	111.509,37.847,112.047,38.23	11	0
+r3022867	Loufan County	8	山西省, 中国	111.509,37.847,112.047,38.23	11	9
 r30305	Lorient	9	Bretagne, France	-3.41,47.724,-3.348,47.775	16	9
 r304218	Loimalahti	6	Kanta-Häme, Suomi / Finland	24.359,60.951,24.418,60.989	0	0
-r3048914	Long County	8	陕西省, 中国	106.438,34.586,107.133,35.107	11	0
+r3048914	Long County	8	陕西省, 中国	106.438,34.586,107.133,35.107	11	9
 r3049307	Lower Pottsgrove	6	Pennsylvania, United States	-75.629,40.223,-75.56,40.281	9	0
 r3050158	Londonderry	6	Pennsylvania, United States	-75.92,39.842,-75.836,39.907	9	0
 r305375	Londonderry	9	New Hampshire, United States	-71.451,42.799,-71.333,42.947	13	8
@@ -2379,12 +2379,12 @@ r3067311	Lower Merion	6	Pennsylvania, United States	-75.349,39.977,-75.206,40.07
 r3068732	Longfu Village	6	臺北市, 臺灣	121.512,25.03,121.519,25.035	8	0
 r3068910	Louvemont	10	Grand Est, France	4.851,48.518,4.936,48.572	10	5
 r3070607	Louxing District	8	湖南省, 中国	111.86,27.543,112.186,27.976	10	0
-r3070610	Loudi	8	湖南省, 中国	110.765,27.207,112.518,28.239	13	0
+r3070610	Loudi	8	湖南省, 中国	110.765,27.207,112.518,28.239	13	13
 r3072996	Lower Chichester	6	Pennsylvania, United States	-75.455,39.813,-75.414,39.831	9	0
 r3074326	Longtou Subdistrict	9	辽宁省, 中国	121.271,38.793,121.345,38.891	7	0
 r3074327	Longwangtang Subdistrict	9	辽宁省, 中国	121.345,38.811,121.473,38.902	8	0
 r3074774	Lower Providence	6	Pennsylvania, United States	-75.472,40.103,-75.376,40.2	10	0
-r3075372	Longhui County	8	湖南省, 中国	110.624,26.997,111.231,27.665	11	0
+r3075372	Longhui County	8	湖南省, 中国	110.624,26.997,111.231,27.665	11	10
 r3079198	Lockwood South	10	Victoria, Australia	144.109,-36.933,144.183,-36.824	8	4
 r3079199	Lockwood	6	Victoria, Australia	144.119,-36.845,144.22,-36.784	9	0
 r3079690	Lower Gwynedd	6	Pennsylvania, United States	-75.279,40.157,-75.195,40.219	11	0
@@ -2401,9 +2401,9 @@ r309860	Loffenau	10	Baden-Württemberg, Deutschland	8.372,48.744,8.434,48.804	12
 r310397	Löptin	10	Schleswig-Holstein, Deutschland	10.2,54.162,10.248,54.209	9	4
 r3107908	Lower Salford	6	Pennsylvania, United States	-75.445,40.226,-75.338,40.302	10	0
 r3115056	Lower Frederick	6	Pennsylvania, United States	-75.519,40.25,-75.454,40.314	9	0
-r3139057	Lomas de Vallejos	10	Corrientes, Argentina	-58.304,-27.909,-57.839,-27.531	9	0
+r3139057	Lomas de Vallejos	10	Corrientes, Argentina	-58.304,-27.909,-57.839,-27.531	9	5
 r31445	Louveciennes	10	Île-de-France, France	2.093,48.841,2.134,48.878	14	7
-r3144724	Longyan City	8	福建省, 中国	115.847,24.374,117.745,26.036	14	0
+r3144724	Longyan City	8	福建省, 中国	115.847,24.374,117.745,26.036	14	12
 r314772	Lontra	10	Minas Gerais, Brasil	-44.372,-15.939,-44.17,-15.744	10	7
 r3149504	Loreto	10	Corrientes, Argentina	-57.525,-27.904,-56.944,-27.466	10	0
 r3157119	Long Lake	11	New York, United States	-74.854,43.731,-74.256,44.12	12	5
@@ -2425,7 +2425,7 @@ r3188377	Loughton	9	England, United Kingdom	0.025,51.631,0.102,51.677	13	8
 r3190614	Loreto	10	Misiones, Argentina	-55.591,-27.449,-55.443,-27.28	9	0
 r319271	Löffingen	9	Baden-Württemberg, Deutschland	8.268,47.839,8.44,47.944	12	7
 r3207720	Longcheng Village	6	高雄市, 臺灣	120.326,22.595,120.331,22.601	0	0
-r3209909	Longmen County	8	广东省, 中国	113.808,23.335,114.417,23.963	12	0
+r3209909	Longmen County	8	广东省, 中国	113.808,23.335,114.417,23.963	12	9
 r3210795	Los Helechos	10	Misiones, Argentina	-55.141,-27.634,-54.971,-27.501	9	0
 r3218248	Logone Occidental	3	Tchad تشاد	15.263,8.26,16.619,9.248	11	11
 r3218249	Logone Oriental	3	Tchad تشاد	15.223,7.441,17.282,9.153	11	11
@@ -2435,22 +2435,22 @@ r3223178	Lougratte	10	Nouvelle-Aquitaine, France	0.587,44.567,0.659,44.619	11	5
 r3231372	Lovendegem	10	Vlaanderen, België / Belgique / Belgien	3.586,51.076,3.653,51.139	11	0
 r3241301	Los Talas	11	Maldonado, Uruguay	-54.496,-34.096,-54.488,-34.09	7	3
 r3241443	Lolme	10	Nouvelle-Aquitaine, France	0.822,44.692,0.867,44.729	10	4
-r3241967	Longchuan County	8	广东省, 中国	115.053,23.849,115.588,24.796	12	0
+r3241967	Longchuan County	8	广东省, 中国	115.053,23.849,115.588,24.796	12	10
 r3242114	Longhai District	8	福建省, 中国	117.489,23.961,118.481,24.594	12	0
 r3242115	Longwen District	8	福建省, 中国	117.664,24.481,117.813,24.609	10	0
 r324298	Löhnberg	10	Hessen, Deutschland	8.205,50.501,8.324,50.586	12	7
 r3247790	Longuevillette	10	Hauts-de-France, France	2.259,50.122,2.295,50.14	10	3
 r3251101	Loxbeare	10	England, United Kingdom	-3.586,50.91,-3.525,50.942	8	0
 r325201	Louresse-Rochemenier	10	Pays de la Loire, France	-0.357,47.209,-0.268,47.29	11	5
-r3262331	Longzihu District	8	安徽省, 中国	117.356,32.84,117.525,32.984	10	0
+r3262331	Longzihu District	8	安徽省, 中国	117.356,32.84,117.525,32.984	10	10
 r3266050	Lobenstein	6	Thüringen, Deutschland	11.598,50.42,11.697,50.465	0	0
 r3266722	Los Hornos	9	Buenos Aires, Argentina	-58.035,-35.112,-57.851,-34.939	11	9
-r3278465	Longyou County	8	浙江省, 中国	119.029,28.736,119.342,29.298	12	0
+r3278465	Longyou County	8	浙江省, 中国	119.029,28.736,119.342,29.298	12	10
 r3280599	Logny-Bogny	10	Grand Est, France	4.359,49.755,4.414,49.793	10	4
 r3283308	Longhu District	8	广东省, 中国	116.694,22.953,117.088,23.475	11	0
 r3286375	Lonny	10	Grand Est, France	4.566,49.801,4.601,49.829	10	5
-r3289204	Longquan	8	浙江省, 中国	118.711,27.74,119.422,28.336	12	0
-r3289415	Longwan District	8	浙江省, 中国	120.703,27.752,120.941,28.001	11	0
+r3289204	Longquan	8	浙江省, 中国	118.711,27.74,119.422,28.336	12	9
+r3289415	Longwan District	8	浙江省, 中国	120.703,27.752,120.941,28.001	11	11
 r3291344	Longpo Village	6	臺北市, 臺灣	121.531,25.022,121.535,25.026	3	0
 r3291345	Long'an Village	6	臺北市, 臺灣	121.53,25.026,121.535,25.031	4	0
 r3291346	Longquan Village	6	臺北市, 臺灣	121.528,25.023,121.532,25.027	3	0
@@ -2474,7 +2474,7 @@ r3333152	Lohrhaupten	10	Hessen, Deutschland	9.442,50.091,9.531,50.169	10	0
 r33352	Longpont-sur-Orge	10	Île-de-France, France	2.273,48.617,2.299,48.66	12	7
 r3337496	Los Salias Municipality	4	Miranda, Venezuela	-66.997,10.345,-66.89,10.425	10	9
 r334303	Locronan	10	Bretagne, France	-4.24,48.079,-4.18,48.112	14	5
-r3343666	Los Miches	10	Neuquén, Argentina	-71.144,-37.225,-70.71,-37.035	8	0
+r3343666	Los Miches	10	Neuquén, Argentina	-71.144,-37.225,-70.71,-37.035	8	5
 r3349077	Longueval	10	Hauts-de-France, France	2.777,50.006,2.826,50.051	11	4
 r3357430	Louhans-Châteaurenaud	5	Bourgogne-Franche-Comté, France	4.909,46.446,5.465,46.99	10	0
 r3357549	Longavesnes	10	Hauts-de-France, France	3.045,49.96,3.079,49.985	10	3
@@ -2580,7 +2580,7 @@ r347593	Los Santos de la Humosa	10	Comunidad de Madrid, España	-3.309,40.484,-3
 r347730	Los Marines	10	Andalucía, España	-6.648,37.886,-6.588,37.923	10	5
 r347762	Los Blázquez	10	Andalucía, España	-5.523,38.366,-5.376,38.5	11	5
 r3477813	Los Gómez	5	Tucumán, Argentina	-65.269,-27.378,-65.136,-27.252	0	0
-r3477814	Los Puestos	10	Tucumán, Argentina	-65.157,-27.494,-64.851,-27.151	8	0
+r3477814	Los Puestos	10	Tucumán, Argentina	-65.157,-27.494,-64.851,-27.151	8	4
 r347986	Los Villares	10	Andalucía, España	-3.893,37.634,-3.775,37.739	12	7
 r348102	Lobios	6	Galicia, España	-8.215,41.808,-7.98,42.001	11	6
 r348323	Los Cortijos	10	Castilla-La Mancha, España	-4.136,39.273,-3.958,39.365	11	5
@@ -2737,7 +2737,7 @@ r3715980	Longshan Village	6	新北市, 臺灣	121.794,25.11,121.813,25.126	0	0
 r3715981	Longchuan Village	6	新北市, 臺灣	121.798,25.107,121.805,25.111	0	0
 r3715982	Longzhen Village	6	新北市, 臺灣	121.807,25.108,121.815,25.113	0	0
 r3716089	Logo	4	Benue, Nigeria	9.02,7.441,9.453,7.887	9	0
-r3717983	Lokoja	9	Kogi, Nigeria	6.113,7.73,6.792,8.739	13	0
+r3717983	Lokoja	9	Kogi, Nigeria	6.113,7.73,6.792,8.739	13	9
 r3718252	Logroño	9	Morona Santiago, Ecuador	-78.254,-2.668,-78.183,-2.548	9	0
 r3718917	Longmen Village	6	新北市, 臺灣	121.908,25.02,121.947,25.041	8	0
 r3721387	Logumane	6	Borno, Nigeria	13.94,12.134,14.123,12.34	0	0
@@ -2841,7 +2841,7 @@ r40593	Lodè	10	Sardigna/Sardegna, Italia	9.493,40.516,9.639,40.671	11	6
 r4059665	Loreto	10	Beni, Bolivia	-65.238,-15.824,-64.48,-14.957	9	7
 r4060874	Loshausen	10	Hessen, Deutschland	9.231,50.873,9.297,50.898	8	0
 r406643	Loppa	4	Finnmark, Norge	21.175,70.039,22.604,70.393	12	5
-r4069957	Los Quirquinchos	10	Santa Fe, Argentina	-61.806,-33.427,-61.607,-33.207	10	0
+r4069957	Los Quirquinchos	10	Santa Fe, Argentina	-61.806,-33.427,-61.607,-33.207	10	6
 r40761	Locorotondo	9	Puglia, Italia	17.278,40.736,17.4,40.811	15	8
 r4077386	Los Molinos	10	Santa Fe, Argentina	-61.451,-33.137,-61.258,-32.997	10	0
 r40785	Loiri-Poltu Santu Paolu/Loiri Porto San Paolo	10	Sardigna/Sardegna, Italia	9.403,40.786,9.664,40.885	12	7
@@ -2859,7 +2859,7 @@ r41019	Locusantu/Luogosanto	10	Sardigna/Sardegna, Italia	9.107,41.001,9.3,41.135
 r4103977	Lot	10	Vlaanderen, België / Belgique / Belgien	4.257,50.749,4.302,50.781	10	0
 r410483	Löwenstein	9	Baden-Württemberg, Deutschland	9.336,49.058,9.453,49.12	12	6
 r4106867	Longworth	10	England, United Kingdom	-1.459,51.676,-1.402,51.713	10	0
-r4110863	Los Cardos	10	Santa Fe, Argentina	-61.748,-32.383,-61.472,-32.252	9	0
+r4110863	Los Cardos	10	Santa Fe, Argentina	-61.748,-32.383,-61.472,-32.252	9	6
 r4112279	Longos	10	Braga, Portugal	-8.392,41.51,-8.347,41.538	9	6
 r4112282	Lordelo	9	Braga, Portugal	-8.396,41.362,-8.355,41.383	9	7
 r411353	Lohuec	10	Bretagne, France	-3.58,48.443,-3.479,48.482	10	4
@@ -2899,18 +2899,18 @@ r422918	Lossatal	6	Sachsen, Deutschland	12.725,51.332,12.943,51.455	11	7
 r4230999	Lowtown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.899,54.822,-5.88,54.832	0	0
 r42346	Loro Piceno	10	Marche, Italia	13.377,43.128,13.462,43.207	11	6
 r4235436	Loughduff	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.956,54.878,-5.913,54.889	0	0
-r4242819	Los Amores	10	Santa Fe, Argentina	-60.645,-28.252,-59.79,-28	9	0
+r4242819	Los Amores	10	Santa Fe, Argentina	-60.645,-28.252,-59.79,-28	9	6
 r42457	Loreto	9	Marche, Italia	13.579,43.417,13.659,43.456	15	8
 r4250157	Losyny	11	Львівська область, Україна	23.494,50.2,23.497,50.205	7	2
 r4250463	Longtown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.987,55.006,-5.977,55.011	0	0
 r42514	Loro Ciuffenna	10	Toscana, Italia	11.571,43.537,11.737,43.667	13	7
 r4260308	Longfield	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.995,54.941,-5.979,54.946	0	0
-r4261244	Logroño	10	Santa Fe, Argentina	-61.966,-29.618,-61.443,-29.269	9	0
+r4261244	Logroño	10	Santa Fe, Argentina	-61.966,-29.618,-61.443,-29.269	9	5
 r4261289	Loughloughan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.168,54.899,-6.147,54.941	0	0
 r4261913	Loughconnelly	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.15,54.903,-6.128,54.954	0	0
 r4261973	Longmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.135,54.918,-6.09,54.973	0	0
 r42656	Londa	10	Toscana, Italia	11.525,43.808,11.671,43.897	12	6
-r4271460	Los Laureles	10	Santa Fe, Argentina	-59.803,-29.487,-59.574,-29.272	8	0
+r4271460	Los Laureles	10	Santa Fe, Argentina	-59.803,-29.487,-59.574,-29.272	8	6
 r4274381	Los Banos	9	California, United States	-120.893,37.042,-120.787,37.093	13	9
 r4276242	Loughan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.062,55.169,-6.047,55.177	0	0
 r42824	Longiano	10	Emilia-Romagna, Italia	12.31,44.053,12.374,44.111	12	7
@@ -3188,10 +3188,10 @@ r56203	Loffre	10	Hauts-de-France, France	3.158,50.345,3.186,50.363	10	5
 r5626268	Lomaloma	10	Eastern, Viti	-178.99,-17.298,-178.985,-17.287	0	0
 r5630059	Loivo	10	Viana do Castelo, Portugal	-8.762,41.921,-8.707,41.935	8	5
 r5646600	Lomami	3	République démocratique du Congo	23.016,-7.995,26.278,-4.814	12	0
-r5654313	Longkou City	8	山东省, 中国	119.994,37.457,120.746,37.965	12	0
+r5654313	Longkou City	8	山东省, 中国	119.994,37.457,120.746,37.965	12	10
 r5664102	Longgang District	8	广东省, 中国	114.046,21.821,114.797,22.816	13	13
 r5664193	Longhua District	8	广东省, 中国	113.961,22.584,114.108,22.775	13	12
-r5673954	Longyao County	8	河北省, 中国	114.556,37.21,115.014,37.55	11	0
+r5673954	Longyao County	8	河北省, 中国	114.556,37.21,115.014,37.55	11	10
 r5690840	Loughries	10	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.647,54.578,-5.638,54.581	0	0
 r5692261	Longdu Subdistrict	6	重庆市, 中国	108.364,30.701,108.424,30.778	7	0
 r569723	Lonrai	10	Normandie, France	0.013,48.44,0.063,48.467	10	6
@@ -3428,7 +3428,7 @@ r7118641	Louata	10	ولاية بنزرت, تونس	9.661,37.169,9.787,37.26	0	0
 r71267	Löningen	9	Niedersachsen, Deutschland	7.635,52.677,7.888,52.814	13	8
 r7128794	Los Guaduales 2	6	Putumayo, Colombia	-76.649,1.114,-76.63,1.171	0	0
 r7150170	Lortes	10	ولاية قفصة, تونس	8.771,34.117,8.955,34.388	0	0
-r7151462	Los Ríos	9	Baoruco, República Dominicana	-71.633,18.475,-71.512,18.654	10	0
+r7151462	Los Ríos	9	Baoruco, República Dominicana	-71.633,18.475,-71.512,18.654	10	8
 r7152388	Loftus	9	England, United Kingdom	-0.928,54.488,-0.788,54.58	11	0
 r7152439	Lockwood	6	England, United Kingdom	-1.02,54.488,-0.894,54.563	8	0
 r7154015	Louisville	9	Mississippi, United States	-89.088,33.091,-89.022,33.153	12	7
@@ -3443,7 +3443,7 @@ r7290390	Lothersdale	10	England, United Kingdom	-2.113,53.888,-2.033,53.924	11	0
 r7309771	Londres	10	Catamarca, Argentina	-67.362,-28.052,-66.829,-27.611	12	0
 r7310028	Logan	11	Indiana, United States	-84.93,39.219,-84.866,39.307	8	6
 r7314779	Long Preston	10	England, United Kingdom	-2.288,54.005,-2.214,54.053	10	0
-r7317913	Los Varela	10	Catamarca, Argentina	-66.096,-28.046,-65.766,-27.617	8	0
+r7317913	Los Varela	10	Catamarca, Argentina	-66.096,-28.046,-65.766,-27.617	8	5
 r7320745	Los Altos	10	Catamarca, Argentina	-65.585,-28.239,-65.282,-27.829	9	0
 r7345556	Longtang	9	广东省, 中国	112.994,23.495,113.167,23.657	8	0
 r7366401	Los Hidalgos Municipality	9	Puerto Plata, República Dominicana	-71.081,19.684,-70.947,19.808	10	8
@@ -3453,7 +3453,7 @@ r7381475	Longhushan	9	江西省, 中国	116.921,28.035,117.041,28.135	7	0
 r73858	Long Wittenham	10	England, United Kingdom	-1.235,51.618,-1.177,51.659	10	0
 r7390359	Longwood	10	South Australia, Australia	138.707,-35.049,138.734,-35.036	0	3
 r7390913	Loma de Cabrera	4	Dajabón, República Dominicana	-71.699,19.332,-71.504,19.533	12	0
-r7394816	Los Cacaos	9	San Cristóbal, República Dominicana	-70.382,18.494,-70.231,18.726	9	0
+r7394816	Los Cacaos	9	San Cristóbal, República Dominicana	-70.382,18.494,-70.231,18.726	9	8
 r73962	Longpont	10	Hauts-de-France, France	3.189,49.261,3.251,49.31	11	4
 r73970	Louâtre	10	Hauts-de-France, France	3.213,49.235,3.271,49.278	10	4
 r7397628	Lomba	10	Açores, Portugal	-31.209,39.396,-31.147,39.438	9	4
@@ -3818,17 +3818,17 @@ r9965291	Longxiang Subdistrict	9	河南省, 中国	113.084,35.239,113.211,35.355
 r9972978	Lockstädt	11	Brandenburg, Deutschland	11.981,53.187,12.05,53.22	7	0
 r9974311	Longmen Subdistrict	6	河南省, 中国	112.433,34.567,112.506,34.606	8	0
 r9974312	Longmenshiku Subdistrict	6	河南省, 中国	112.421,34.506,112.521,34.586	7	0
+r10641959	Longview	10	Alberta, Canada	-114.243,50.523,-114.225,50.537	11	4
+r2572593	Lozovo	3	Северна Македонија	21.822,41.656,22.026,41.856	11	0
+r8392513	Lomond	10	Alberta, Canada	-112.651,50.339,-112.634,50.354	10	4
+r10623857	Lougheed	4	Alberta, Canada	-111.552,52.741,-111.528,52.756	10	0
+r3344106	Loddon	4	Victoria, Australia	143.315,-36.902,144.344,-35.906	10	0
+r8195758	Long Lake	6	Wisconsin, United States	-91.786,45.639,-91.662,45.756	9	0
 r11947904	Louise	4	Manitoba, Canada	-99.09,49,-98.672,49.355	9	0
 r14499996	Lorne	4	Manitoba, Canada	-99.089,49.325,-98.409,49.54	9	0
-r2572593	Lozovo	3	Северна Македонија	21.822,41.656,22.026,41.856	11	0
-r12106468	Lot 11 and Area	4	Prince Edward Island, Canada	-64.08,46.601,-63.868,46.754	0	0
-r3344106	Loddon	4	Victoria, Australia	143.315,-36.902,144.344,-35.906	10	0
 r6704840	Loxton Waikerie	4	South Australia, Australia	139.601,-35.02,140.965,-33.944	9	0
 r9110112	Lower Eyre Peninsula	4	South Australia, Australia	134.784,-35.069,136.375,-33.938	9	0
-r6579635	Long Lake	11	Wisconsin, United States	-88.676,45.81,-88.551,45.896	8	3
-r9201873	Lorain	6	Wisconsin, United States	-92.284,45.64,-92.154,45.726	8	0
-r9212873	Longwood	10	Wisconsin, United States	-90.679,44.857,-90.557,44.945	8	5
 r9233825	Lowville	11	Wisconsin, United States	-89.364,43.368,-89.244,43.457	8	0
-r10623857	Lougheed	4	Alberta, Canada	-111.552,52.741,-111.528,52.756	10	0
-r10641959	Longview	10	Alberta, Canada	-114.243,50.523,-114.225,50.537	11	0
-r8392513	Lomond	10	Alberta, Canada	-112.651,50.339,-112.634,50.354	10	0
+r9212873	Longwood	10	Wisconsin, United States	-90.679,44.857,-90.557,44.945	8	5
+r9201873	Lorain	6	Wisconsin, United States	-92.284,45.64,-92.154,45.726	8	0
+r12106468	Lot 11 and Area	4	Prince Edward Island, Canada	-64.08,46.601,-63.868,46.754	0	0

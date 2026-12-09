@@ -719,8 +719,8 @@ r104331	Castres-Gironde	10	Nouvelle-Aquitaine, France	-0.48,44.669,-0.433,44.705
 r104344	Cabanac-et-Villagrains	10	Nouvelle-Aquitaine, France	-0.616,44.546,-0.466,44.632	11	6
 r10487264	Cazasu	4	Brăila, România	27.835,45.241,27.923,45.3	0	0
 r10494272	Călan	4	Hunedoara, România	22.906,45.68,23.131,45.796	0	0
-r10495790	Cajvana	9	Suceava, România	25.943,47.684,26.046,47.746	11	0
-r10495796	Câmpulung Moldovenesc	8	Suceava, România	25.492,47.404,25.685,47.583	13	0
+r10495790	Cajvana	9	Suceava, România	25.943,47.684,26.046,47.746	11	7
+r10495796	Câmpulung Moldovenesc	8	Suceava, România	25.492,47.404,25.685,47.583	13	8
 r1050410	Cassagnas	10	Occitanie, France	3.677,44.241,3.781,44.32	11	4
 r10506091	Caimushan	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	116.197,42.185,116.903,42.613	7	0
 r10519439	Cape Negro Island	6	Nova Scotia, Canada	-65.394,43.497,-65.333,43.539	0	0
@@ -760,12 +760,12 @@ r10628620	Călugăr	10	Fălești, Moldova	27.632,47.501,27.733,47.57	8	0
 r10628803	Cajba	10	Glodeni, Moldova	27.387,47.696,27.458,47.797	8	0
 r10628804	Camenca	10	Glodeni, Moldova	27.311,47.776,27.426,47.849	8	0
 r10629199	Cainari	9	Căușeni, Moldova	29.003,46.642,29.129,46.715	11	7
-r10631080	Câmpeni	9	Alba, România	22.988,46.329,23.123,46.502	12	0
-r10631155	Câmpia Turzii	8	Cluj, România	23.838,46.512,23.92,46.571	13	0
+r10631080	Câmpeni	9	Alba, România	22.988,46.329,23.123,46.502	12	7
+r10631155	Câmpia Turzii	8	Cluj, România	23.838,46.512,23.92,46.571	13	8
 r10643278	Caransebeș	4	Caraș-Severin, România	22.122,45.367,22.28,45.477	5	0
 r106444	Candes-Saint-Martin	10	Centre-Val de Loire, France	0.053,47.188,0.096,47.216	13	4
 r10647998	Čaglin	10	Požeško-slavonska županija, Hrvatska	17.915,45.266,18.115,45.424	10	6
-r10664180	Câmpulung	8	Argeș, România	24.995,45.208,25.101,45.305	14	0
+r10664180	Câmpulung	8	Argeș, România	24.995,45.208,25.101,45.305	14	9
 r1067262	Carantilly	10	Normandie, France	-1.275,49.041,-1.225,49.091	10	5
 r106741	Castelnau-Pégayrols	10	Occitanie, France	2.846,44.105,3.015,44.186	11	5
 r10697530	Călărași	4	Călărași, România	27.269,44.128,27.403,44.317	4	0
@@ -1536,7 +1536,7 @@ r133768	Casties-Labrande	10	Occitanie, France	0.962,43.312,1.023,43.341	10	4
 r133769	Castelnau-Picampeau	10	Occitanie, France	0.985,43.29,1.043,43.326	10	4
 r13383760	Çakıllı	10	Kırklareli, Türkiye	27.84,41.482,27.957,41.583	9	0
 r13399768	Castle Heights	10	Saint Philip, Barbados	-59.438,13.13,-59.435,13.135	0	0
-r1340567	Çağlayancerit	9	Kahramanmaraş, Türkiye	37.146,37.638,37.513,37.92	11	0
+r1340567	Çağlayancerit	9	Kahramanmaraş, Türkiye	37.146,37.638,37.513,37.92	11	8
 r13416949	Caapucú	9	Paraguarí, Paraguay / Paraguái	-57.193,-26.243,-57.168,-26.223	11	0
 r134207	Calcatoggio	6	Corse, France	8.655,42.004,8.806,42.057	11	5
 r134256	Campsas	10	Occitanie, France	1.293,43.87,1.365,43.908	11	6
@@ -1634,7 +1634,7 @@ r137076	Cambridge	9	Minnesota, United States	-93.271,45.518,-93.188,45.591	12	7
 r1370821	Campolongo	11	Trentino-Alto Adige/Südtirol, Italia	11.057,45.886,11.064,45.888	0	0
 r1373046	Castricum	9	Noord-Holland, Nederland	4.583,52.527,4.698,52.591	11	8
 r1373420	Cabris	10	Provence-Alpes-Côte d'Azur, France	6.86,43.646,6.896,43.674	12	6
-r13739907	Catacamas	9	Olancho, Honduras	-86.002,14.046,-85.022,15.083	12	0
+r13739907	Catacamas	9	Olancho, Honduras	-86.002,14.046,-85.022,15.083	12	10
 r137402	Caledonia	10	Minnesota, United States	-91.522,43.623,-91.482,43.645	11	6
 r13743601	Campamento	9	Olancho, Honduras	-86.752,14.373,-86.544,14.597	10	0
 r1374454	Cachen	10	Nouvelle-Aquitaine, France	-0.476,44.051,-0.356,44.122	10	4
@@ -1647,11 +1647,11 @@ r1376151	Cassen	10	Nouvelle-Aquitaine, France	-0.887,43.741,-0.848,43.774	10	5
 r13761613	Casa	10	Arkansas, United States	-93.054,35.017,-93.036,35.033	10	4
 r1376247	Caupenne	10	Nouvelle-Aquitaine, France	-0.778,43.656,-0.729,43.72	10	5
 r13763489	Cale	11	Arkansas, United States	-93.252,33.616,-93.223,33.635	9	3
-r13775535	Caridad	9	Valle, Honduras	-87.746,13.784,-87.643,13.852	9	0
+r13775535	Caridad	9	Valle, Honduras	-87.746,13.784,-87.643,13.852	9	7
 r1377781	Casette	11	Trentino-Alto Adige/Südtirol, Italia	11.016,45.88,11.019,45.882	0	3
 r137789	Canton	10	Minnesota, United States	-91.944,43.522,-91.92,43.537	10	5
 r137807	Cass Lake	10	Minnesota, United States	-94.618,47.367,-94.57,47.388	12	5
-r13783202	Cane	9	La Paz, Honduras	-87.754,14.257,-87.624,14.31	9	0
+r13783202	Cane	9	La Paz, Honduras	-87.754,14.257,-87.624,14.31	9	7
 r13798920	Călinești	4	Teleorman, România	25.134,44.065,25.284,44.161	0	0
 r13799795	Călugăreni	4	Giurgiu, România	25.9,44.066,26.084,44.228	0	0
 r13803919	Căscioarele	4	Călărași, România	26.418,44.11,26.507,44.161	0	0
@@ -1939,7 +1939,7 @@ r1552441	Castaignos-Souslens	10	Nouvelle-Aquitaine, France	-0.666,43.569,-0.626,
 r1552702	Casalino	10	Piemonte, Italia	8.485,45.341,8.567,45.427	11	6
 r1552824	Camiguin	4	Northern Mindanao, Philippines	124.633,9.079,124.806,9.258	14	9
 r155468	Castelginest	9	Occitanie, France	1.408,43.682,1.461,43.714	12	8
-r1556721	Čachtice	10	Trenčiansky kraj, Slovensko	17.735,48.671,17.835,48.771	13	0
+r1556721	Čachtice	10	Trenčiansky kraj, Slovensko	17.735,48.671,17.835,48.771	13	7
 r15571033	Camp Carol VCA	6	Grand Port, Mauritius / Maurice	57.663,-20.476,57.7,-20.436	0	0
 r15585452	Camiling	9	Central Luzon, Philippines	120.317,15.618,120.493,15.754	12	9
 r15585456	Capas	9	Central Luzon, Philippines	120.246,15.245,120.618,15.426	13	10
@@ -2057,7 +2057,7 @@ r1646580	Cahors	5	Occitanie, France	0.981,44.203,1.912,44.607	10	0
 r16466200	Carroll	6	Pennsylvania, United States	-77.225,40.284,-77.116,40.402	8	0
 r1646841	Calais	5	Hauts-de-France, France	1.693,50.737,2.204,51.009	11	10
 r1646843	Castelsarrasin	5	Occitanie, France	0.738,43.783,1.304,44.394	10	0
-r1647154	Çankırı	8	Çankırı, Türkiye	33.486,40.319,34.126,40.809	14	0
+r1647154	Çankırı	8	Çankırı, Türkiye	33.486,40.319,34.126,40.809	14	10
 r1647417	Castres	5	Occitanie, France	1.65,43.383,2.937,43.847	10	0
 r16487057	Caowei	9	湖南省, 中国	112.33,28.961,112.511,29.112	8	0
 r1650898	Caltrano	10	Veneto, Italia	11.436,45.761,11.503,45.822	11	6
@@ -2096,20 +2096,20 @@ r16787560	Caßdorf	10	Hessen, Deutschland	9.334,51.011,9.39,51.036	8	0
 r168004	Casteide-Doat	10	Nouvelle-Aquitaine, France	-0.034,43.36,0.009,43.396	10	4
 r168227	Casteide-Cami	10	Nouvelle-Aquitaine, France	-0.55,43.41,-0.504,43.442	10	4
 r1684042	Calanca	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.064,46.284,9.162,46.345	11	4
-r1684055	Cama	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.163,46.229,9.25,46.292	11	0
-r1684056	Castaneda	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.112,46.25,9.152,46.277	11	0
+r1684055	Cama	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.163,46.229,9.25,46.292	11	5
+r1684056	Castaneda	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.112,46.25,9.152,46.277	11	4
 r1684061	Cazis Municipality	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.356,46.704,9.446,46.771	11	6
-r1684639	Cademario	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.881,46.007,8.905,46.037	11	0
-r1684640	Cadempino	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.927,46.029,8.941,46.039	11	0
-r1684641	Cadenazzo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.919,46.131,8.98,46.164	11	0
-r1684646	Campo (Vallemaggia)	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.428,46.245,8.574,46.306	11	0
-r1684647	Canobbio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.96,46.027,8.973,46.047	12	0
-r1684648	Capriasca	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.933,46.046,9.052,46.131	12	0
-r1684651	Caslano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.863,45.957,8.897,45.982	12	0
-r1684652	Castel San Pietro	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.982,45.851,9.043,45.929	12	0
+r1684639	Cademario	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.881,46.007,8.905,46.037	11	5
+r1684640	Cadempino	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.927,46.029,8.941,46.039	11	6
+r1684641	Cadenazzo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.919,46.131,8.98,46.164	11	6
+r1684646	Campo (Vallemaggia)	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.428,46.245,8.574,46.306	11	3
+r1684647	Canobbio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.96,46.027,8.973,46.047	12	6
+r1684648	Capriasca	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.933,46.046,9.052,46.131	12	7
+r1684651	Caslano	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.863,45.957,8.897,45.982	12	7
+r1684652	Castel San Pietro	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.982,45.851,9.043,45.929	12	6
 r16847768	Calumet	6	Indiana, United States	-87.433,41.522,-87.222,41.65	10	0
 r1684879	Carrouge	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.75,46.585,6.796,46.619	11	6
-r1685459	Carouge	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.128,46.168,6.155,46.191	13	0
+r1685459	Carouge	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.128,46.168,6.155,46.191	13	8
 r1685460	Cartigny	5	Genève, Schweiz / Suisse / Svizzera / Svizra	6.011,46.164,6.052,46.186	11	0
 r168595	Çaro	10	Nouvelle-Aquitaine, France	-1.241,43.136,-1.205,43.162	11	4
 r16863234	Cardona	9	Calabarzon, Philippines	121.213,14.312,121.285,14.501	12	9
@@ -2197,7 +2197,7 @@ r17527194	Carthage	6	Ohio, United States	-81.961,39.184,-81.837,39.278	8	0
 r17533492	Carlisle	10	Minnesota, United States	-96.28,46.282,-96.155,46.37	8	4
 r17542338	Cape Breton Highlands National Park	4	Nova Scotia, Canada	-60.969,46.598,-60.628,46.834	0	0
 r17542340	Cape Breton Highlands National Park	4	Nova Scotia, Canada	-60.713,46.596,-60.311,46.865	0	0
-r1754250	Çayırlı	9	Erzincan, Türkiye	39.559,39.67,40.3,40.022	11	0
+r1754250	Çayırlı	9	Erzincan, Türkiye	39.559,39.67,40.3,40.022	11	7
 r17544807	Cangma	9	山东省, 中国	119.72,35.704,119.851,35.809	8	9
 r17566413	Caoyun Town	9	江苏省, 中国	119.111,33.287,119.258,33.473	7	0
 r17578113	Calinan	9	Davao Region, Philippines	125.288,7.037,125.531,7.354	10	10
@@ -2231,8 +2231,8 @@ r1774230	Çat Beldesi	10	Nevşehir, Türkiye	34.58,38.636,34.691,38.729	0	0
 r17747588	Caoke	9	四川省, 中国	101.944,29.281,102.173,29.479	7	0
 r17780773	Caoping	9	湖南省, 中国	111.59,28.793,111.705,28.898	7	0
 r17780776	Caijiagang	9	湖南省, 中国	111.544,29.163,111.726,29.296	7	0
-r1778679	Çatak	9	Van, Türkiye	42.742,37.735,43.439,38.264	11	0
-r1779035	Çaldıran	9	Van, Türkiye	43.735,38.884,44.226,39.371	12	0
+r1778679	Çatak	9	Van, Türkiye	42.742,37.735,43.439,38.264	11	8
+r1779035	Çaldıran	9	Van, Türkiye	43.735,38.884,44.226,39.371	12	9
 r17796544	Cabanatuan	8	Central Luzon, Philippines	120.879,15.435,121.094,15.565	14	10
 r17806031	California Park	6	California, United States	-122.515,37.952,-122.509,37.961	0	0
 r1780794	Casanova	10	Corse, France	9.118,42.239,9.182,42.279	10	5
@@ -2297,7 +2297,7 @@ r1804296	Cambridge	10	Kentucky, United States	-85.62,38.219,-85.614,38.224	10	4
 r18058387	Caojing	9	上海市, 中国	121.347,30.752,121.458,30.846	9	0
 r1806052	Çaybaşı	9	Ordu, Türkiye	36.95,40.887,37.127,41.063	11	0
 r1806516	Casteren	10	Noord-Brabant, Nederland	5.223,51.384,5.258,51.427	9	6
-r1806690	Çamoluk	9	Giresun, Türkiye	38.515,40.046,38.964,40.245	11	0
+r1806690	Çamoluk	9	Giresun, Türkiye	38.515,40.046,38.964,40.245	11	7
 r1809554	Carson County	4	Texas, United States	-101.623,35.182,-101.086,35.625	12	0
 r18095640	Camp Robin	10	Matsiatra Ambony, Madagasikara / Madagascar	47.075,-20.957,47.2,-20.862	8	0
 r1810728	Castro County	4	Texas, United States	-102.526,34.313,-101.998,34.748	11	0
@@ -2313,7 +2313,7 @@ r181527	Canton City	11	North Dakota, United States	-97.671,48.684,-97.664,48.691
 r181533	Carpio	10	North Dakota, United States	-101.724,48.437,-101.707,48.449	10	4
 r18154806	Calistoga	9	California, United States	-122.604,38.567,-122.555,38.598	13	7
 r181549	Casselton	10	North Dakota, United States	-97.232,46.875,-97.189,46.912	11	6
-r1816280	Çanakkale Merkez	8	Çanakkale, Türkiye	26.166,39.912,26.84,40.237	16	0
+r1816280	Çanakkale Merkez	8	Çanakkale, Türkiye	26.166,39.912,26.84,40.237	16	10
 r181656	Calvin	11	North Dakota, United States	-98.943,48.848,-98.934,48.856	9	2
 r181657	Calio	11	North Dakota, United States	-98.97,48.602,-98.906,48.646	10	2
 r1816958	Çan	9	Çanakkale, Türkiye	26.795,39.81,27.233,40.161	12	0
@@ -2365,7 +2365,7 @@ r1830383	Çaycuma	9	Zonguldak, Türkiye	31.969,41.335,32.295,41.595	12	9
 r18306275	Camachina	10	Falcón, Venezuela	-68.639,11.16,-68.617,11.175	0	0
 r18316	Canohès	10	Occitanie, France	2.799,42.638,2.86,42.664	12	7
 r1832181	Catron County	4	New Mexico, United States	-109.047,33.199,-107.711,34.581	12	0
-r1832479	Çat	9	Erzurum, Türkiye	40.574,39.408,41.272,39.77	12	0
+r1832479	Çat	9	Erzurum, Türkiye	40.574,39.408,41.272,39.77	12	8
 r18328	Cabestany	9	Occitanie, France	2.918,42.665,2.984,42.695	12	8
 r18330328	Campo Gallo	5	Santiago del Estero, Argentina	-62.861,-26.599,-62.83,-26.569	0	0
 r183321	Carey	10	Ohio, United States	-83.406,40.938,-83.355,40.961	11	7
@@ -2375,7 +2375,7 @@ r1833613	Calhoun County	4	Mississippi, United States	-89.51,33.722,-89.138,34.16
 r1833614	Carroll County	4	Mississippi, United States	-90.175,33.214,-89.645,33.677	12	0
 r183376	Castalia	10	Ohio, United States	-82.818,41.393,-82.796,41.408	10	5
 r18350	Canet-en-Roussillon	9	Occitanie, France	2.962,42.638,3.043,42.723	14	8
-r1835993	Çanakçı	9	Giresun, Türkiye	38.964,40.776,39.15,40.949	7	0
+r1835993	Çanakçı	9	Giresun, Türkiye	38.964,40.776,39.15,40.949	7	7
 r18372956	California	11	Bahia, Brasil	-45.923,-14.56,-45.864,-14.517	0	0
 r1837365	Canik	9	Samsun, Türkiye	36.201,41.068,36.397,41.28	12	9
 r1837374	Çarşamba	9	Samsun, Türkiye	36.397,40.93,36.87,41.381	13	10
@@ -2743,7 +2743,7 @@ r194146	Camden	9	South Carolina, United States	-80.658,34.216,-80.537,34.3	13	7
 r194176	Carlisle	10	South Carolina, United States	-81.481,34.58,-81.451,34.601	10	5
 r19425476	Causeway Coast and Glens District	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.166,54.82,-5.977,55.313	12	0
 r19428625	Các Sơn Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.665,19.476,105.769,19.577	0	0
-r19430445	Campbellton Regional Community	9	New Brunswick / Nouveau-Brunswick, Canada	-66.834,47.87,-66.542,48.042	13	0
+r19430445	Campbellton Regional Community	9	New Brunswick / Nouveau-Brunswick, Canada	-66.834,47.87,-66.542,48.042	13	7
 r19442124	Čazma	9	Bjelovarsko-bilogorska županija, Hrvatska	16.585,45.732,16.642,45.765	12	6
 r1944661	Cajatambo Province	4	Lima, Perú	-77.345,-10.698,-76.8,-10.274	11	8
 r1944663	Canta Province	4	Lima, Perú	-77.035,-11.756,-76.371,-11.313	11	10
@@ -2903,7 +2903,7 @@ r19907757	Camp 5	6	Minnesota, United States	-92.836,48.151,-92.714,48.238	8	0
 r19915052	Callenelle	10	Wallonie, België / Belgique / Belgien	3.499,50.524,3.538,50.543	0	0
 r19920585	Cambron-Saint-Vincent	10	Wallonie, België / Belgique / Belgien	3.896,50.575,3.972,50.598	0	0
 r1992792	Castillonnès	10	Nouvelle-Aquitaine, France	0.58,44.596,0.63,44.674	11	6
-r1993177	Čataj	10	Bratislavský kraj, Slovensko	17.449,48.242,17.514,48.29	10	0
+r1993177	Čataj	10	Bratislavský kraj, Slovensko	17.449,48.242,17.514,48.29	10	6
 r1994093	Cahuapanas	6	Loreto, Perú	-77.268,-5.746,-76.398,-4.833	9	8
 r1994094	Capelo	6	Loreto, Perú	-74.307,-5.606,-73.961,-5.15	9	6
 r19957680	Caringin	9	Jawa Barat, Indonesia	106.813,-6.786,106.938,-6.672	10	0
@@ -2936,7 +2936,7 @@ r2016122	Cazalrenoux	10	Occitanie, France	1.912,43.169,1.985,43.21	10	3
 r20175495	Caiyu	9	北京市, 中国	116.591,39.587,116.721,39.688	9	0
 r2018645	Camon	10	Occitanie, France	1.934,42.997,1.986,43.038	12	4
 r20193819	Caijiagang	6	重庆市, 中国	106.437,29.688,106.534,29.771	0	0
-r2021225	Calafat	8	Dolj, România	22.841,43.864,23.102,44.035	13	0
+r2021225	Calafat	8	Dolj, România	22.841,43.864,23.102,44.035	13	8
 r2023228	Caussou	10	Occitanie, France	1.793,42.751,1.853,42.798	10	3
 r20234194	Cannei	9	福建省, 中国	118.184,25.036,118.293,25.15	8	0
 r2023976	Carroll County	4	New Hampshire, United States	-71.565,43.482,-70.951,44.285	13	9
@@ -2965,7 +2965,7 @@ r20393391	Caño Seco	6	Antioquia, Colombia	-74.711,6.212,-74.626,6.269	0	0
 r20393392	Canteras	6	Antioquia, Colombia	-74.703,6.26,-74.665,6.294	0	0
 r20395255	Çagyl	10	Balkan welaýaty, Türkmenistan	55.371,40.777,55.39,40.79	6	5
 r20400933	Campo Alegre	11	Antioquia, Colombia	-75.001,5.739,-74.927,5.798	0	0
-r2044150	Cangwu County	8	广西壮族自治区, 中国	110.849,23.431,111.661,24.172	11	0
+r2044150	Cangwu County	8	广西壮族自治区, 中国	110.849,23.431,111.661,24.172	11	8
 r20447402	Cau Belayu	10	Bali, Indonesia	115.195,-8.489,115.213,-8.444	7	0
 r20447403	Candikuning	10	Bali, Indonesia	115.128,-8.306,115.19,-8.243	9	0
 r20447615	Candikusuma	10	Bali, Indonesia	114.504,-8.312,114.55,-8.284	7	0
@@ -3051,7 +3051,7 @@ r21386276	Cass	6	Indiana, United States	-87.016,39.429,-86.94,39.474	8	0
 r21400915	Caotan	9	甘肃省, 中国	103.554,35.183,103.696,35.261	7	8
 r2144688	Caudebronde	10	Occitanie, France	2.28,43.367,2.318,43.406	11	4
 r2144748	Castellet-lès-Sausses	10	Provence-Alpes-Côte d'Azur, France	6.687,43.97,6.801,44.119	10	4
-r2145259	Čadca	9	Žilinský kraj, Slovensko	18.713,49.381,18.883,49.502	13	0
+r2145259	Čadca	9	Žilinský kraj, Slovensko	18.713,49.381,18.883,49.502	13	8
 r21461073	Caizi Town	9	甘肃省, 中国	104.321,34.891,104.602,35.036	7	8
 r2146141	Caudecoste	10	Nouvelle-Aquitaine, France	0.714,44.093,0.776,44.153	10	6
 r214672	Cambronne-lès-Ribécourt	10	Hauts-de-France, France	2.881,49.484,2.926,49.529	10	6
@@ -3084,9 +3084,9 @@ r21713817	Caoping	9	甘肃省, 中国	104.73,33.635,104.91,33.737	7	7
 r21717804	Carmen	9	Soccsksargen, Philippines	124.632,7.122,124.884,7.502	11	9
 r2174658	Cantley Village	9	Nova Scotia, Canada	-60.252,46.113,-60.24,46.121	0	5
 r2185366	Cayman Islands	2	United Kingdom	-81.42,19.263,-79.723,19.752	18	9
-r2187791	Čavoj	10	Trenčiansky kraj, Slovensko	18.448,48.868,18.526,48.919	10	0
+r2187791	Čavoj	10	Trenčiansky kraj, Slovensko	18.448,48.868,18.526,48.919	10	5
 r21894262	Caocun	9	陕西省, 中国	109.077,34.867,109.245,35.002	7	0
-r2190418	Častkovce	10	Trenčiansky kraj, Slovensko	17.72,48.668,17.821,48.701	10	0
+r2190418	Častkovce	10	Trenčiansky kraj, Slovensko	17.72,48.668,17.821,48.701	10	6
 r2190539	Carresse-Cassaber	10	Nouvelle-Aquitaine, France	-1.032,43.469,-0.97,43.506	11	5
 r21917350	Caichuan	9	陕西省, 中国	110.214,33.778,110.382,33.951	7	0
 r2194003	Cancon	10	Nouvelle-Aquitaine, France	0.582,44.519,0.669,44.575	11	6
@@ -3095,16 +3095,16 @@ r2197241	Caldas de Vizela (São Miguel e São João)	6	Braga, Portugal	-8.328,41
 r2198367	Cabril	10	Vila Real, Portugal	-8.119,41.688,-7.982,41.824	10	5
 r2202594	Capriati a Volturno	10	Campania, Italia	14.081,41.458,14.176,41.508	11	6
 r2203535	Caunette-sur-Lauquet	11	Occitanie, France	2.388,43.019,2.456,43.037	10	2
-r2203821	Častkov	10	Trnavský kraj, Slovensko	17.323,48.731,17.387,48.778	9	0
-r2203822	Čáry	10	Trnavský kraj, Slovensko	17.045,48.646,17.115,48.688	10	0
+r2203821	Častkov	10	Trnavský kraj, Slovensko	17.323,48.731,17.387,48.778	9	5
+r2203822	Čáry	10	Trnavský kraj, Slovensko	17.045,48.646,17.115,48.688	10	6
 r2204157	Capital Department	4	Mendoza, Argentina	-69.09,-32.905,-68.817,-32.862	10	0
-r2206715	Čakany	10	Trnavský kraj, Slovensko	17.34,48.098,17.403,48.134	10	0
+r2206715	Čakany	10	Trnavský kraj, Slovensko	17.34,48.098,17.403,48.134	10	5
 r2207090	Častá	10	Bratislavský kraj, Slovensko	17.25,48.372,17.389,48.438	11	0
 r2209353	Candedo	10	Vila Real, Portugal	-7.412,41.324,-7.314,41.397	9	5
-r2209904	Čaradice	10	Nitriansky kraj, Slovensko	18.481,48.331,18.531,48.413	9	0
-r2210184	Čakajovce	10	Nitriansky kraj, Slovensko	18.021,48.358,18.067,48.392	10	0
-r2210195	Cabaj-Čápor	10	Nitriansky kraj, Slovensko	17.971,48.185,18.082,48.278	11	0
-r2210199	Čab	10	Nitriansky kraj, Slovensko	17.965,48.384,18.02,48.415	9	0
+r2209904	Čaradice	10	Nitriansky kraj, Slovensko	18.481,48.331,18.531,48.413	9	5
+r2210184	Čakajovce	10	Nitriansky kraj, Slovensko	18.021,48.358,18.067,48.392	10	6
+r2210195	Cabaj-Čápor	10	Nitriansky kraj, Slovensko	17.971,48.185,18.082,48.278	11	7
+r2210199	Čab	10	Nitriansky kraj, Slovensko	17.965,48.384,18.02,48.415	9	5
 r2211795	Campos dos Goytacazes	8	Rio de Janeiro, Brasil	-41.888,-22.104,-40.975,-21.196	15	11
 r2211796	Cardoso Moreira	9	Rio de Janeiro, Brasil	-41.657,-21.675,-41.36,-21.399	11	8
 r2212558	Carapebus	9	Rio de Janeiro, Brasil	-41.771,-22.3,-41.538,-22.108	12	8
@@ -3113,11 +3113,11 @@ r2215542	Cambuci	9	Rio de Janeiro, Brasil	-42.12,-21.64,-41.71,-21.327	12	8
 r2215543	Cantagalo	9	Rio de Janeiro, Brasil	-42.509,-22.038,-42.167,-21.697	12	8
 r2215544	Carmo	9	Rio de Janeiro, Brasil	-42.699,-22,-42.43,-21.785	12	8
 r2217554	Capital Regional District	4	British Columbia, Canada	-124.503,48.309,-123.044,49.014	12	0
-r2217928	Čata	10	Nitriansky kraj, Slovensko	18.603,47.939,18.689,47.972	10	0
-r2217929	Čaka	10	Nitriansky kraj, Slovensko	18.44,48.021,18.518,48.056	10	0
-r2217990	Čajkov	10	Nitriansky kraj, Slovensko	18.576,48.277,18.653,48.354	10	0
+r2217928	Čata	10	Nitriansky kraj, Slovensko	18.603,47.939,18.689,47.972	10	6
+r2217929	Čaka	10	Nitriansky kraj, Slovensko	18.44,48.021,18.518,48.056	10	5
+r2217990	Čajkov	10	Nitriansky kraj, Slovensko	18.576,48.277,18.653,48.354	10	6
 r2218434	Cariboo Regional District	4	British Columbia, Canada	-126.65,50.876,-120.139,53.542	12	0
-r2218898	Čalovec	10	Nitriansky kraj, Slovensko	17.913,47.801,18.013,47.89	10	0
+r2218898	Čalovec	10	Nitriansky kraj, Slovensko	17.913,47.801,18.013,47.89	10	6
 r2219086	Cachoeiras de Macacu	9	Rio de Janeiro, Brasil	-42.923,-22.687,-42.55,-22.355	13	9
 r2221299	Campbell River	8	British Columbia, Canada	-125.492,49.902,-125.194,50.119	14	9
 r2221416	Canal Flats	10	British Columbia, Canada	-115.855,50.137,-115.785,50.194	11	5
@@ -3132,13 +3132,13 @@ r2239857	Castelnau-d'Aude	10	Occitanie, France	2.657,43.217,2.699,43.252	10	5
 r224108	Cannes-Écluse	10	Île-de-France, France	2.963,48.337,3.015,48.385	12	6
 r225950	Cabasse	10	Provence-Alpes-Côte d'Azur, France	6.165,43.394,6.296,43.461	11	6
 r2260231	Carticasi	10	Corse, France	9.27,42.334,9.34,42.363	10	2
-r2266208	Čabradský Vrbovok	10	Banskobystrický kraj, Slovensko	19.042,48.211,19.136,48.277	10	0
+r2266208	Čabradský Vrbovok	10	Banskobystrický kraj, Slovensko	19.042,48.211,19.136,48.277	10	4
 r2266360	Cazaux-Fréchet-Anéran-Camors	6	Occitanie, France	0.409,42.824,0.469,42.862	10	3
 r2266821	Cazaux-Debat	10	Occitanie, France	0.371,42.879,0.394,42.895	10	2
 r2268226	Cazarilh	10	Occitanie, France	0.573,42.934,0.606,42.964	10	3
-r2273320	Čakanovce	10	Banskobystrický kraj, Slovensko	19.751,48.193,19.823,48.23	9	0
-r2273343	Čamovce	10	Banskobystrický kraj, Slovensko	19.861,48.206,19.911,48.258	9	0
-r2274803	Cakov	10	Banskobystrický kraj, Slovensko	20.191,48.319,20.242,48.348	9	0
+r2273320	Čakanovce	10	Banskobystrický kraj, Slovensko	19.751,48.193,19.823,48.23	9	5
+r2273343	Čamovce	10	Banskobystrický kraj, Slovensko	19.861,48.206,19.911,48.258	9	5
+r2274803	Cakov	10	Banskobystrický kraj, Slovensko	20.191,48.319,20.242,48.348	9	4
 r2280909	Cafayate	9	Salta, Argentina	-66,-26.082,-65.958,-26.055	13	8
 r2284097	Capilla del Monte	9	Córdoba, Argentina	-64.551,-30.889,-64.498,-30.843	13	8
 r228432	Caillavet	10	Occitanie, France	0.306,43.682,0.381,43.732	10	4
@@ -3150,10 +3150,10 @@ r2304712	Cadéac	10	Occitanie, France	0.306,42.881,0.364,42.907	10	4
 r2305279	Carlsbad	8	California, United States	-117.41,33.06,-117.216,33.183	15	10
 r2306368	Cadeilhan-Trachère	6	Occitanie, France	0.265,42.801,0.318,42.822	10	3
 r2321967	Čabiny	10	Prešovský kraj, Slovensko	21.854,49.147,21.966,49.224	10	0
-r2321975	Čabalovce	10	Prešovský kraj, Slovensko	21.933,49.199,22.007,49.259	10	0
+r2321975	Čabalovce	10	Prešovský kraj, Slovensko	21.933,49.199,22.007,49.259	10	5
 r2322107	Campan	10	Occitanie, France	0.139,42.87,0.314,43.028	13	6
-r2322362	Cabov	10	Prešovský kraj, Slovensko	21.582,48.774,21.659,48.815	9	0
-r2322365	Čaklov	10	Prešovský kraj, Slovensko	21.584,48.88,21.648,48.916	10	0
+r2322362	Cabov	10	Prešovský kraj, Slovensko	21.582,48.774,21.659,48.815	9	5
+r2322365	Čaklov	10	Prešovský kraj, Slovensko	21.584,48.88,21.648,48.916	10	6
 r2322407	Came	10	Nouvelle-Aquitaine, France	-1.133,43.441,-1.056,43.523	11	6
 r2361363	Casteljaloux	10	Nouvelle-Aquitaine, France	0.039,44.273,0.139,44.347	13	7
 r2364157	Caselow	10	Mecklenburg-Vorpommern, Deutschland	14.111,53.437,14.147,53.466	7	3
@@ -3168,8 +3168,8 @@ r2377311	Castelnaud-la-Chapelle	6	Nouvelle-Aquitaine, France	1.09,44.765,1.169,4
 r237805	Cashmere	10	Washington, United States	-120.489,47.507,-120.447,47.525	12	6
 r237871	Carnation	9	Washington, United States	-121.926,47.626,-121.864,47.653	12	6
 r2383547	Canale-di-Verde	10	Corse, France	9.444,42.241,9.555,42.285	10	4
-r2384695	Čakanovce	10	Košický kraj, Slovensko	21.402,48.756,21.47,48.794	10	0
-r2384725	Čaňa	10	Košický kraj, Slovensko	21.279,48.592,21.348,48.626	11	0
+r2384695	Čakanovce	10	Košický kraj, Slovensko	21.402,48.756,21.47,48.794	10	5
+r2384725	Čaňa	10	Košický kraj, Slovensko	21.279,48.592,21.348,48.626	11	7
 r238633	Carpendale	10	West Virginia, United States	-78.802,39.614,-78.775,39.641	9	5
 r2387482	Cagayan de Oro	8	Northern Mindanao, Philippines	124.447,8.252,124.797,8.629	15	11
 r2389799	Canton	9	Massachusetts, United States	-71.178,42.138,-71.067,42.228	14	8
@@ -3179,7 +3179,7 @@ r2395805	Carver	9	Massachusetts, United States	-70.83,41.8,-70.681,41.948	12	8
 r2397445	Carnegie	6	Victoria, Australia	145.045,-37.906,145.067,-37.881	11	0
 r2398443	Caulfield South	6	Victoria, Australia	145.012,-37.903,145.038,-37.886	11	0
 r239867	Cameron	10	West Virginia, United States	-80.585,39.822,-80.551,39.836	10	6
-r239894	Camden-on-Gauley	10	West Virginia, United States	-80.606,38.364,-80.588,38.372	10	0
+r239894	Camden-on-Gauley	10	West Virginia, United States	-80.606,38.364,-80.588,38.372	10	4
 r2398981	Castanheira	10	Guarda, Portugal	-7.101,40.535,-7.033,40.598	9	4
 r239998	Cairo	10	West Virginia, United States	-81.162,39.201,-81.145,39.212	10	4
 r240022	Capon Bridge	10	West Virginia, United States	-78.443,39.292,-78.425,39.31	11	4
@@ -3420,7 +3420,7 @@ r2763753	Cassaignes	10	Occitanie, France	2.273,42.94,2.315,42.957	10	3
 r2773995	Cambes	10	Nouvelle-Aquitaine, France	0.247,44.577,0.303,44.621	10	4
 r2775563	Camps-sur-l'Agly	10	Occitanie, France	2.379,42.837,2.456,42.895	10	3
 r2786726	Caaschwitz	10	Thüringen, Deutschland	11.957,50.937,12.011,50.957	10	5
-r2787600	Cangxi County	8	四川省, 中国	105.726,31.617,106.47,32.16	11	0
+r2787600	Cangxi County	8	四川省, 中国	105.726,31.617,106.47,32.16	11	10
 r279867	Capesterre-de-Marie-Galante	9	Guadeloupe, France	-61.264,15.871,-61.195,15.965	11	7
 r2804754	Canillo	3	Andorra	1.562,42.544,1.787,42.63	13	0
 r2806471	Castetbon	10	Nouvelle-Aquitaine, France	-0.833,43.375,-0.751,43.418	10	4
@@ -3438,7 +3438,7 @@ r282276	Cascol	10	Manabí, Ecuador	-80.549,-1.952,-80.354,-1.599	0	0
 r2822967	Carrère	10	Nouvelle-Aquitaine, France	-0.295,43.46,-0.262,43.499	10	4
 r2829047	Camber	10	England, United Kingdom	0.747,50.922,0.868,50.958	11	0
 r2830100	Carbonear	4	Newfoundland and Labrador, Canada	-53.273,47.713,-53.177,47.749	12	0
-r2832328	Cape Broyle	9	Newfoundland and Labrador, Canada	-52.968,47.07,-52.906,47.115	10	0
+r2832328	Cape Broyle	9	Newfoundland and Labrador, Canada	-52.968,47.07,-52.906,47.115	10	5
 r2836244	Casa de Piedra	10	Catamarca, Argentina	-65.536,-29.608,-65.511,-29.6	8	4
 r283690	Castell	10	Bayern, Deutschland	10.324,49.714,10.436,49.762	12	5
 r2837710	Calderas	9	Barinas, Venezuela	-70.579,8.78,-70.341,9.026	5	0
@@ -3855,9 +3855,9 @@ r326290	Caroebe	9	Roraima, Brasil	-59.821,0.263,-58.886,1.627	11	8
 r326293	Caracaraí	9	Roraima, Brasil	-62.736,-1.402,-59.421,2.026	12	8
 r3263349	Callicoon	6	New York, United States	-75.017,41.769,-74.846,41.909	12	6
 r3263485	Carignan	10	Grand Est, France	5.137,49.616,5.211,49.661	12	6
-r3263964	Cangshan District	8	福建省, 中国	119.217,25.961,119.438,26.108	11	0
+r3263964	Cangshan District	8	福建省, 中国	119.217,25.961,119.438,26.108	11	12
 r3283850	Catarman	9	Northern Mindanao, Philippines	124.497,8.988,124.72,9.267	10	8
-r3284909	Cao County	8	山东省, 中国	115.124,34.557,115.874,35.057	12	0
+r3284909	Cao County	8	山东省, 中国	115.124,34.557,115.874,35.057	12	11
 r3286173	Cañada Nieto	10	Soriano, Uruguay	-58.116,-33.702,-58.103,-33.696	9	5
 r3287306	Cardona	9	Soriano, Uruguay	-57.382,-33.879,-57.355,-33.86	11	7
 r3289047	Cadeleigh	10	England, United Kingdom	-3.575,50.852,-3.516,50.886	9	0
@@ -4158,7 +4158,7 @@ r342004	Capçanes	10	Catalunya, España	0.768,41.066,0.843,41.123	11	5
 r342005	Caseres	10	Catalunya, España	0.217,41.007,0.342,41.075	12	4
 r342006	Castellvell del Camp	10	Catalunya, España	1.076,41.172,1.109,41.204	11	6
 r342034	Catoira	10	Galicia, España	-8.747,42.626,-8.666,42.69	12	7
-r3420400	Carro Quemado	10	La Pampa, Argentina	-65.635,-36.979,-64.958,-36.338	9	0
+r3420400	Carro Quemado	10	La Pampa, Argentina	-65.635,-36.979,-64.958,-36.338	9	5
 r342062	Cariño	9	Galicia, España	-7.955,43.683,-7.85,43.774	13	7
 r342145	Cascajares de Bureba	10	Castilla y León, España	-3.255,42.657,-3.216,42.694	10	2
 r342156	Cardeñuela Riopico	10	Castilla y León, España	-3.571,42.346,-3.523,42.386	10	4
@@ -4279,7 +4279,7 @@ r344311	Camprovín	10	La Rioja, España	-2.772,42.33,-2.675,42.379	12	4
 r3443239	Cañuelas	9	Buenos Aires, Argentina	-58.776,-35.074,-58.726,-35.018	12	9
 r3443270	Casbas	10	Buenos Aires, Argentina	-62.529,-36.783,-62.488,-36.735	11	7
 r344336	Cambil	10	Andalucía, España	-3.63,37.603,-3.467,37.743	12	6
-r3443418	Cangzhou	8	河北省, 中国	115.699,37.475,118.016,38.874	14	0
+r3443418	Cangzhou	8	河北省, 中国	115.699,37.475,118.016,38.874	14	13
 r344375	Castellví de Rosanes	10	Catalunya, España	1.877,41.429,1.952,41.466	11	6
 r344376	Castellví de la Marca	6	Catalunya, España	1.559,41.309,1.648,41.363	12	6
 r344377	Castellterçol	10	Catalunya, España	2.044,41.713,2.142,41.785	12	6
@@ -4472,7 +4472,7 @@ r347382	Cachorrilla	10	Extremadura, España	-6.737,39.855,-6.623,39.936	11	3
 r347383	Cabezuela del Valle	10	Extremadura, España	-5.885,40.155,-5.734,40.249	12	6
 r347384	Cabezabellosa	10	Extremadura, España	-6.037,40.085,-5.956,40.17	11	4
 r347390	Cabañas del Castillo	10	Extremadura, España	-5.592,39.443,-5.423,39.611	11	5
-r3474150	Capitán Cáceres	10	Tucumán, Argentina	-65.778,-27.202,-65.591,-27.063	8	0
+r3474150	Capitán Cáceres	10	Tucumán, Argentina	-65.778,-27.202,-65.591,-27.063	8	5
 r347435	Cádiar	10	Andalucía, España	-3.206,36.878,-3.108,36.974	12	6
 r347436	Cacín	10	Andalucía, España	-3.965,37.02,-3.872,37.156	11	5
 r347437	Calicasas	10	Andalucía, España	-3.647,37.263,-3.606,37.303	11	5
@@ -4946,7 +4946,7 @@ r40596	Calciano	10	Basilicata, Italia	16.106,40.544,16.251,40.623	11	5
 r40599	Capri	10	Campania, Italia	14.218,40.54,14.266,40.561	14	7
 r4059988	Carmen del Sauce	10	Santa Fe, Argentina	-60.835,-33.295,-60.717,-33.171	9	0
 r406185	Camarones	11	Región de Arica y Parinacota, Chile	-70.351,-19.229,-69.046,-18.698	11	3
-r4062188	Cañada Rica	10	Santa Fe, Argentina	-60.766,-33.593,-60.538,-33.454	9	0
+r4062188	Cañada Rica	10	Santa Fe, Argentina	-60.766,-33.593,-60.538,-33.454	9	5
 r40634	Campagna	9	Campania, Italia	15.044,40.592,15.222,40.733	14	8
 r4063573	Cadereyta de Montes	9	Querétaro, México	-99.839,20.676,-99.804,20.708	0	8
 r40679	Carzeghe/Cargeghe	10	Sardigna/Sardegna, Italia	8.609,40.653,8.676,40.703	13	5
@@ -4955,8 +4955,8 @@ r4068747	Catedral	9	San José, Costa Rica	-84.081,9.915,-84.062,9.934	10	8
 r4068775	Carmen	10	San José, Costa Rica	-84.079,9.932,-84.061,9.941	11	7
 r40689	Castellammare di Stabia	9	Campania, Italia	14.442,40.665,14.502,40.742	16	9
 r40695	Carovigno	9	Puglia, Italia	17.619,40.644,17.81,40.769	13	8
-r4069953	Cafferata	10	Santa Fe, Argentina	-62.237,-33.571,-61.928,-33.398	0	0
-r4069954	Cañada del Ucle	10	Santa Fe, Argentina	-61.767,-33.493,-61.531,-33.287	9	0
+r4069953	Cafferata	10	Santa Fe, Argentina	-62.237,-33.571,-61.928,-33.398	0	6
+r4069954	Cañada del Ucle	10	Santa Fe, Argentina	-61.767,-33.493,-61.531,-33.287	9	5
 r40701	Cancellara	10	Basilicata, Italia	15.873,40.694,15.978,40.761	11	6
 r40704	Casola di Napoli	10	Campania, Italia	14.517,40.69,14.561,40.706	11	7
 r40723	Castiglione del Genovesi	10	Campania, Italia	14.82,40.706,14.862,40.753	12	6
@@ -4966,7 +4966,7 @@ r4072894	Campton and Chicksands	6	England, United Kingdom	-0.404,52.016,-0.337,5
 r4072985	Casablanca	8	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.751,33.493,-7.457,33.641	18	13
 r4074855	Carreras	10	Santa Fe, Argentina	-61.449,-33.72,-61.243,-33.532	9	0
 r40756	Castel San Giorgio	9	Campania, Italia	14.653,40.765,14.718,40.798	12	8
-r4076179	Carmen	10	Santa Fe, Argentina	-61.905,-33.789,-61.675,-33.54	9	0
+r4076179	Carmen	10	Santa Fe, Argentina	-61.905,-33.789,-61.675,-33.54	9	6
 r40764	Calvanico	10	Campania, Italia	14.81,40.754,14.874,40.801	11	6
 r40770	Caposele	10	Campania, Italia	15.161,40.79,15.296,40.846	12	7
 r40774	Castelgrande	10	Basilicata, Italia	15.38,40.764,15.488,40.831	12	5
@@ -5024,13 +5024,13 @@ r41077	Casagiove	9	Campania, Italia	14.288,41.063,14.322,41.109	12	8
 r41094	Capua	9	Campania, Italia	14.122,41.088,14.319,41.149	16	8
 r41096	Candela	10	Puglia, Italia	15.466,41.088,15.683,41.212	13	6
 r41098	Campoli del Monte Taburno	10	Campania, Italia	14.639,41.09,14.68,41.138	11	6
-r4110856	Castelar	10	Santa Fe, Argentina	-62.239,-31.733,-62.023,-31.62	8	0
+r4110856	Castelar	10	Santa Fe, Argentina	-62.239,-31.733,-62.023,-31.62	8	5
 r41109	Castelpoto	10	Campania, Italia	14.672,41.103,14.726,41.154	12	6
 r41110	Castel Morrone	10	Campania, Italia	14.307,41.104,14.397,41.152	12	7
 r41117	Cautano	10	Campania, Italia	14.563,41.13,14.669,41.167	11	6
-r4111779	Carlos Pellegrini	10	Santa Fe, Argentina	-61.971,-32.144,-61.662,-31.954	11	0
-r4111780	Casas	10	Santa Fe, Argentina	-61.702,-32.194,-61.46,-32.078	9	0
-r4111781	Cañada Rosquín	10	Santa Fe, Argentina	-61.683,-32.112,-61.477,-31.919	11	0
+r4111779	Carlos Pellegrini	10	Santa Fe, Argentina	-61.971,-32.144,-61.662,-31.954	11	7
+r4111780	Casas	10	Santa Fe, Argentina	-61.702,-32.194,-61.46,-32.078	9	5
+r4111781	Cañada Rosquín	10	Santa Fe, Argentina	-61.683,-32.112,-61.477,-31.919	11	7
 r41121	Canosa di Puglia	9	Puglia, Italia	15.87,41.109,16.145,41.276	14	8
 r41123	Castel Campagnano	10	Campania, Italia	14.403,41.135,14.468,41.193	11	6
 r41125	Castel di Sasso	10	Campania, Italia	14.263,41.143,14.328,41.22	11	6
@@ -5051,8 +5051,8 @@ r41197	Castelfranco in Miscano	10	Campania, Italia	15.055,41.253,15.149,41.332	1
 r4119824	Candioti	10	Santa Fe, Argentina	-60.812,-31.439,-60.714,-31.346	9	0
 r41205	Castelluccio dei Sauri	10	Puglia, Italia	15.417,41.263,15.565,41.345	12	6
 r41212	Caianello	10	Campania, Italia	14.033,41.286,14.122,41.321	12	6
-r4121994	Cabal	11	Santa Fe, Argentina	-60.845,-31.146,-60.666,-31.061	8	0
-r4121995	Campo Andino	10	Santa Fe, Argentina	-60.635,-31.369,-60.451,-31.188	9	0
+r4121994	Cabal	11	Santa Fe, Argentina	-60.845,-31.146,-60.666,-31.061	8	4
+r4121995	Campo Andino	10	Santa Fe, Argentina	-60.635,-31.369,-60.451,-31.188	9	5
 r41229	Castelforte	10	Lazio, Italia	13.815,41.28,13.895,41.339	12	7
 r4123740	Caripuyo	10	Potosí, Bolivia	-66.773,-18.278,-66.406,-18.073	9	5
 r41245	Carapelle	10	Puglia, Italia	15.622,41.328,15.787,41.396	12	7
@@ -5134,7 +5134,7 @@ r41673	Castel Madama	10	Lazio, Italia	12.824,41.943,12.925,41.991	12	7
 r41676	Carpineto Sinello	10	Abruzzo, Italia	14.455,41.955,14.539,42.039	11	5
 r41681	Camerata Nuova	10	Lazio, Italia	13.089,41.954,13.234,42.027	12	5
 r4168319	Carracoghan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.723,54.683,-7.699,54.7	0	0
-r4168727	Castellanos	10	Santa Fe, Argentina	-61.793,-31.212,-61.686,-31.106	9	0
+r4168727	Castellanos	10	Santa Fe, Argentina	-61.793,-31.212,-61.686,-31.106	9	5
 r4168827	Campo do Gerês	10	Braga, Portugal	-8.222,41.737,-8.045,41.821	10	4
 r4168828	Carvalheira	10	Braga, Portugal	-8.27,41.732,-8.204,41.765	9	4
 r4169366	Caires	10	Braga, Portugal	-8.376,41.634,-8.336,41.66	10	5
@@ -5147,7 +5147,7 @@ r4172171	Caniçada e Soengas	6	Braga, Portugal	-8.222,41.632,-8.157,41.665	8	5
 r4172331	Carnearney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.388,54.837,-6.368,54.852	0	0
 r4172332	Carmacmoin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.374,54.837,-6.359,54.852	0	0
 r41725	Campo di Giove	10	Abruzzo, Italia	14.005,41.944,14.099,42.035	13	5
-r4172709	Cayastá	10	Santa Fe, Argentina	-60.479,-31.334,-59.979,-31.116	11	0
+r4172709	Cayastá	10	Santa Fe, Argentina	-60.479,-31.334,-59.979,-31.116	11	7
 r41736	Casalanguida	10	Abruzzo, Italia	14.482,42.02,14.542,42.079	11	5
 r417391	Camden County	4	Georgia, United States	-81.937,30.709,-81.404,31.17	13	9
 r41749	Castelvecchio Subequo	10	Abruzzo, Italia	13.689,42.062,13.764,42.153	12	5
@@ -5238,7 +5238,7 @@ r42067	Castilenti	10	Abruzzo, Italia	13.901,42.506,13.991,42.559	11	6
 r42068	Campotosto	10	Abruzzo, Italia	13.298,42.508,13.427,42.591	12	5
 r42071	Castel Castagna	10	Abruzzo, Italia	13.695,42.522,13.767,42.566	11	5
 r4208156	Caonan Village	6	臺中市, 臺灣	120.501,24.227,120.536,24.259	8	0
-r4208464	Capivara	10	Santa Fe, Argentina	-61.52,-30.616,-61.108,-30.344	8	0
+r4208464	Capivara	10	Santa Fe, Argentina	-61.52,-30.616,-61.108,-30.344	8	5
 r4210054	Carnspindle	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.759,54.82,-5.735,54.835	0	0
 r4210099	Carterton	9	England, United Kingdom	-1.609,51.746,-1.58,51.776	12	0
 r42110	Castellalto	10	Abruzzo, Italia	13.798,42.619,13.876,42.705	11	7
@@ -5295,7 +5295,7 @@ r42409	Castiglion Fiorentino	9	Toscana, Italia	11.833,43.258,12.046,43.385	14	8
 r42412	Castelnuovo Berardenga	10	Toscana, Italia	11.304,43.295,11.6,43.429	13	7
 r4241923	Calchaquí	9	Santa Fe, Argentina	-60.835,-30.165,-59.992,-29.701	11	8
 r4242224	Cassington	10	England, United Kingdom	-1.367,51.777,-1.322,51.821	9	0
-r4242811	Cañada Ombú	10	Santa Fe, Argentina	-60.836,-28.406,-59.79,-28.099	9	0
+r4242811	Cañada Ombú	10	Santa Fe, Argentina	-60.836,-28.406,-59.79,-28.099	9	5
 r42432	Castellina Marittima	10	Toscana, Italia	10.49,43.362,10.611,43.433	12	6
 r42442	Castellina in Chianti	10	Toscana, Italia	11.205,43.388,11.324,43.546	13	6
 r42454	Cantiano	10	Marche, Italia	12.543,43.417,12.715,43.518	12	6
@@ -5657,7 +5657,7 @@ r44719	Carpenedolo	9	Lombardia, Italia	10.397,45.32,10.471,45.383	12	8
 r44724	Calvignasco	11	Lombardia, Italia	9.014,45.317,9.036,45.335	11	6
 r44727	Carpiano	10	Lombardia, Italia	9.237,45.324,9.309,45.368	12	7
 r4473225	Cavenham	10	England, United Kingdom	0.563,52.278,0.603,52.332	9	0
-r4473247	Calilegua	10	Jujuy, Argentina	-64.92,-23.843,-64.571,-23.597	10	0
+r4473247	Calilegua	10	Jujuy, Argentina	-64.92,-23.843,-64.571,-23.597	10	7
 r4473289	Caimancito	10	Jujuy, Argentina	-64.893,-23.778,-64.531,-23.518	9	0
 r44740	Castiglione delle Stiviere	9	Lombardia, Italia	10.45,45.329,10.543,45.419	14	8
 r44742	Campolongo Maggiore	9	Veneto, Italia	12.012,45.312,12.126,45.358	13	8
@@ -5684,7 +5684,7 @@ r4485399	Camrose County	4	Alberta, Canada	-113.184,52.489,-112.319,53.294	10	0
 r44855	Caravino	10	Piemonte, Italia	7.914,45.377,7.994,45.42	12	5
 r44888	Casalvolone	10	Piemonte, Italia	8.429,45.378,8.508,45.419	10	5
 r44901	Campagnola Cremasca	10	Lombardia, Italia	9.657,45.387,9.685,45.417	10	5
-r4490181	Caspalá	10	Jujuy, Argentina	-65.179,-23.448,-64.967,-23.195	11	0
+r4490181	Caspalá	10	Jujuy, Argentina	-65.179,-23.448,-64.967,-23.195	11	4
 r44912	Cavaglià	10	Piemonte, Italia	8.057,45.376,8.171,45.424	11	7
 r44914	Caldiero	10	Veneto, Italia	11.138,45.387,11.211,45.419	12	7
 r44923	Casaletto Vaprio	10	Lombardia, Italia	9.618,45.398,9.666,45.423	10	6
@@ -5723,7 +5723,7 @@ r4503056	Carrasco Province	4	Cochabamba, Bolivia	-65.552,-18.042,-64.243,-15.944
 r4503060	Campero Province	4	Cochabamba, Bolivia	-65.355,-18.682,-64.28,-17.867	10	9
 r4503225	Capinota Province	4	Cochabamba, Bolivia	-66.394,-17.952,-66.107,-17.468	10	8
 r45035	Cazzano di Tramigna	10	Veneto, Italia	11.194,45.435,11.23,45.517	12	6
-r4503750	Catua	10	Jujuy, Argentina	-67.213,-24.068,-66.757,-23.361	10	0
+r4503750	Catua	10	Jujuy, Argentina	-67.213,-24.068,-66.757,-23.361	10	5
 r45048	Cadoneghe	10	Veneto, Italia	11.893,45.437,11.953,45.485	12	8
 r45051	Castelnuovo Nigra	10	Piemonte, Italia	7.636,45.409,7.72,45.505	11	5
 r4505765	Capinota	9	Cochabamba, Bolivia	-66.352,-17.952,-66.107,-17.596	8	8
@@ -5954,7 +5954,7 @@ r4649707	Carrowreagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5
 r46513	Castelveccana	10	Lombardia, Italia	8.617,45.922,8.715,45.966	12	6
 r4651581	Carsonstown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.816,54.442,-5.778,54.476	0	0
 r46522	Cassano Valcuvia	10	Lombardia, Italia	8.742,45.92,8.78,45.943	10	5
-r4653167	Cabecera Municipal San Luis	9	Tolima, Colombia	-75.102,4.127,-75.091,4.141	11	0
+r4653167	Cabecera Municipal San Luis	9	Tolima, Colombia	-75.102,4.127,-75.091,4.141	11	8
 r4653259	Cañada	6	Tolima, Colombia	-75.203,4.021,-75.147,4.066	0	0
 r4653585	Cabecera Municipal	6	Antioquia, Colombia	-75.826,5.588,-75.811,5.604	0	0
 r4653586	Caramanta	6	Antioquia, Colombia	-75.882,5.596,-75.845,5.622	0	0
@@ -6336,7 +6336,7 @@ r5605612	Cananea	4	Sonora, México	-110.54,30.716,-109.862,31.257	10	0
 r5605613	Canatlán	4	Durango, México	-105.501,24.214,-104.446,24.845	11	0
 r5605614	Candela	4	Coahuila, México	-101.113,26.546,-100.534,27.111	10	0
 r5605615	Canelas	4	Durango, México	-106.711,24.948,-106.123,25.197	10	0
-r5605616	Capulhuac	9	Estado de México, México	-99.484,19.184,-99.429,19.25	11	0
+r5605616	Capulhuac	9	Estado de México, México	-99.484,19.184,-99.429,19.25	11	8
 r5605617	Carbó	4	Sonora, México	-111.446,29.448,-110.652,30.031	9	0
 r5605618	Cardonal	4	Hidalgo, México	-99.18,20.416,-98.928,20.776	11	0
 r5605619	Carichí	4	Chihuahua, México	-107.459,27.411,-106.688,28.188	9	0
@@ -6852,7 +6852,7 @@ r7233363	Casali del Manco	6	Calabria, Italia	16.284,39.236,16.617,39.383	12	7
 r7255401	Cape Jervis	10	South Australia, Australia	138.093,-35.644,138.173,-35.546	11	5
 r7261441	Carrickalinga	6	South Australia, Australia	138.318,-35.446,138.375,-35.403	10	5
 r7262518	Cayton	10	England, United Kingdom	-0.409,54.21,-0.35,54.248	10	0
-r7268437	Campo Santo	10	Salta, Argentina	-65.302,-24.801,-64.974,-24.59	9	0
+r7268437	Campo Santo	10	Salta, Argentina	-65.302,-24.801,-64.974,-24.59	9	7
 r7272981	Caojiawan Town	9	陕西省, 中国	106.547,34.707,106.771,34.996	7	0
 r7279045	Caserío Las Cruces	11	Santa Ana, El Salvador	-89.486,14.165,-89.441,14.223	0	0
 r7279046	Caserío Llano del Guajoyo	11	Santa Ana, El Salvador	-89.471,14.211,-89.468,14.218	0	0
@@ -6861,7 +6861,7 @@ r7283967	Cafayate	5	Salta, Argentina	-66.209,-26.353,-65.616,-25.867	10	0
 r7289755	Capljinac	10	Централна Србија, Србија	21.8,43.233,21.856,43.262	8	5
 r7292044	Camurlija	10	Централна Србија, Србија	21.829,43.35,21.853,43.394	9	5
 r7292215	Cagrovac	10	Централна Србија, Србија	22.033,43.187,22.107,43.217	8	3
-r7292845	Campo Quijano	10	Salta, Argentina	-66.194,-24.991,-65.515,-23.975	11	0
+r7292845	Campo Quijano	10	Salta, Argentina	-66.194,-24.991,-65.515,-23.975	11	7
 r7293209	Carleton	6	England, United Kingdom	-2.088,53.915,-2.021,53.96	4	0
 r7293608	Caserío El Rodeo	11	Santa Ana, El Salvador	-89.553,14.409,-89.547,14.416	0	0
 r7293609	Caserío La Cañada	11	Santa Ana, El Salvador	-89.574,14.392,-89.541,14.417	0	0
@@ -6881,11 +6881,11 @@ r7378339	Castambul	6	South Australia, Australia	138.743,-34.879,138.786,-34.863	
 r7379462	Caserío El Angeleño	11	Santa Ana, El Salvador	-89.56,14.208,-89.558,14.21	0	0
 r7381	Cantal	4	Auvergne-Rhône-Alpes, France	2.063,44.616,3.371,45.484	15	10
 r7381691	Carey Gully	10	South Australia, Australia	138.745,-34.984,138.792,-34.947	8	0
-r7386285	Castillo	9	Duarte, República Dominicana	-70.112,19.176,-69.955,19.304	10	0
+r7386285	Castillo	9	Duarte, República Dominicana	-70.112,19.176,-69.955,19.304	10	8
 r7387341	Candelária	10	Açores, Portugal	-28.542,38.441,-28.4,38.503	9	5
 r73918	Cabannes	10	Provence-Alpes-Côte d'Azur, France	4.921,43.835,4.997,43.884	11	7
 r73936	Cavaillon	9	Provence-Alpes-Côte d'Azur, France	4.974,43.806,5.093,43.891	14	8
-r7394815	Cambita Garabitos	9	San Cristóbal, República Dominicana	-70.323,18.389,-70.15,18.552	10	0
+r7394815	Cambita Garabitos	9	San Cristóbal, República Dominicana	-70.323,18.389,-70.15,18.552	10	9
 r7394817	Calheta de Nesquim	10	Açores, Portugal	-28.129,38.4,-28.062,38.443	9	5
 r7397627	Caveira	10	Açores, Portugal	-31.18,39.424,-31.137,39.439	9	3
 r74264	Carry-le-Rouet	10	Provence-Alpes-Côte d'Azur, France	5.131,43.326,5.186,43.366	14	7
@@ -7112,7 +7112,7 @@ r9024763	Čačinci	10	Virovitičko-podravska županija, Hrvatska	17.641,45.499,1
 r904188	Casco	11	Michigan, United States	-82.734,42.721,-82.611,42.814	10	7
 r9045868	Caoxi	9	江西省, 中国	117.217,28.614,117.399,28.788	7	0
 r90737	Caluire-et-Cuire	9	Auvergne-Rhône-Alpes, France	4.819,45.779,4.879,45.818	14	9
-r9075819	Cazadores Correntinos	10	Corrientes, Argentina	-58.577,-30.43,-58.022,-29.851	8	0
+r9075819	Cazadores Correntinos	10	Corrientes, Argentina	-58.577,-30.43,-58.022,-29.851	8	5
 r90769	Camblanes-et-Meynac	10	Nouvelle-Aquitaine, France	-0.511,44.749,-0.436,44.779	11	6
 r9089989	Carnoy-Mametz	6	Hauts-de-France, France	2.723,49.974,2.775,50.025	9	4
 r9092913	Campbelltown	6	South Australia, Australia	138.647,-34.889,138.674,-34.872	10	0
@@ -7239,7 +7239,7 @@ r9446970	Castro Barros	10	La Rioja, Argentina	-65.731,-30.585,-65.721,-30.578	8	
 r9448444	Cavanagarvan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.389,54.327,-7.381,54.333	0	0
 r9454008	Canadian Forces Station Alert	10	ᓄᓇᕗᑦ Nunavut, Canada	-62.542,82.489,-62.139,82.529	0	0
 r947829	Callow CP	11	England, United Kingdom	-1.629,53.056,-1.575,53.077	8	0
-r947831	Carsington CP	10	England, United Kingdom	-1.654,53.061,-1.62,53.093	10	0
+r947831	Carsington CP	10	England, United Kingdom	-1.654,53.061,-1.62,53.093	10	4
 r947960	Castleton	10	England, United Kingdom	-1.818,53.317,-1.759,53.364	14	0
 r948019	Calver CP	10	England, United Kingdom	-1.667,53.257,-1.629,53.281	10	0
 r948205	Calke CP	11	England, United Kingdom	-1.469,52.787,-1.441,52.806	9	0
@@ -7307,7 +7307,7 @@ r9762548	Caohu Village	6	彰化縣, 臺灣	120.37,23.923,120.39,23.965	0	0
 r9767769	Calma	10	Војводина, Србија	19.445,45.045,19.578,45.092	10	6
 r9769496	Cagar Alam Pananjung Pangandaran	6	Jawa Barat, Indonesia	108.648,-7.731,108.678,-7.705	0	0
 r9775646	Capital Chabasquén	6	Portuguesa, Venezuela	-70.017,9.358,-69.827,9.569	0	0
-r9797584	Carpintería	10	San Luis, Argentina	-65.09,-32.434,-64.919,-32.378	11	0
+r9797584	Carpintería	10	San Luis, Argentina	-65.09,-32.434,-64.919,-32.378	11	6
 r9797596	Candelaria	5	San Luis, Argentina	-65.905,-32.129,-65.745,-31.994	0	0
 r9814405	Cailiao Village	6	彰化縣, 臺灣	120.302,23.86,120.325,23.877	0	0
 r9815362	Cangyanshan	9	河北省, 中国	113.956,37.804,114.207,37.886	8	0
@@ -7337,36 +7337,36 @@ r9929400	Caserío El Conacaste	11	La Libertad, El Salvador	-89.423,13.51,-89.418
 r9978889	Caopu Village	6	屏東縣, 臺灣	120.747,22.216,120.836,22.279	8	0
 r9982553	Cârțișoara	4	Sibiu, România	24.549,45.582,24.644,45.763	0	0
 r9982554	Cârța	4	Sibiu, România	24.52,45.756,24.601,45.837	0	0
-r11689373	Canning	4	Western Australia, Australia	115.861,-32.115,115.979,-31.984	11	0
+r19457970	Caraquet	9	New Brunswick / Nouveau-Brunswick, Canada	-65.046,47.621,-64.714,47.846	12	7
 r3333276	Casey	4	Victoria, Australia	145.215,-38.243,145.431,-37.942	12	0
 r6217271	Canada Bay Council	4	New South Wales, Australia	151.078,-33.874,151.165,-33.823	12	9
+r9187175	Cable	10	Wisconsin, United States	-91.427,46.157,-91.175,46.243	11	5
 r14708964	Carapeguá	9	Paraguarí, Paraguay / Paraguái	-57.468,-25.864,-57.137,-25.628	11	0
-r19333582	Carleton North	4	New Brunswick / Nouveau-Brunswick, Canada	-67.788,46.26,-67.029,46.66	9	0
-r3339545	Canberra Central	6	Australian Capital Territory, Australia	149.07,-35.348,149.193,-35.226	10	0
-r9395392	Calahoo	11	Alberta, Canada	-113.971,53.705,-113.935,53.716	0	4
-r9405482	Carbondale	11	Alberta, Canada	-113.533,53.741,-113.521,53.748	0	3
-r9426438	Carvel	6	Alberta, Canada	-114.221,53.53,-114.209,53.532	0	0
-r14502362	Cartier	4	Manitoba, Canada	-97.95,49.798,-97.448,50.054	9	0
-r19326805	Campobello Island	4	New Brunswick / Nouveau-Brunswick, Canada	-66.982,44.794,-66.86,44.988	8	0
-r3347273	Campaspe	4	Victoria, Australia	144.259,-36.763,145.158,-35.884	10	0
-r8400246	Castle Island	4	Alberta, Canada	-114.344,53.707,-114.331,53.711	0	0
-r11014206	Cadiz	6	Wisconsin, United States	-89.838,42.505,-89.719,42.596	9	0
+r8460844	Castor	9	Alberta, Canada	-111.921,52.209,-111.894,52.227	11	5
 r11689232	Cambridge	4	Western Australia, Australia	115.753,-31.963,115.844,-31.908	11	0
+r11689373	Canning	4	Western Australia, Australia	115.861,-32.115,115.979,-31.984	11	0
+r12109450	Cato	11	Wisconsin, United States	-87.924,44.066,-87.802,44.153	10	0
+r8392478	Carmangay	10	Alberta, Canada	-113.122,50.121,-113.104,50.135	10	4
+r3339545	Canberra Central	6	Australian Capital Territory, Australia	149.07,-35.348,149.193,-35.226	10	0
+r3347273	Campaspe	4	Victoria, Australia	144.259,-36.763,145.158,-35.884	10	0
+r11014206	Cadiz	6	Wisconsin, United States	-89.838,42.505,-89.719,42.596	9	0
 r11893721	Calumet	6	Wisconsin, United States	-88.359,43.877,-88.162,43.938	9	0
 r12015108	Castle Rock	6	Wisconsin, United States	-90.547,43.031,-90.429,43.119	9	0
 r12020347	Canton	6	Wisconsin, United States	-91.893,44.51,-91.772,44.597	9	0
-r12037669	Cady	6	Wisconsin, United States	-92.258,44.858,-92.135,44.945	8	5
-r12109450	Cato	11	Wisconsin, United States	-87.924,44.066,-87.802,44.153	10	0
-r19457970	Caraquet	9	New Brunswick / Nouveau-Brunswick, Canada	-65.046,47.621,-64.714,47.846	12	0
 r3579417	Carson	6	Wisconsin, United States	-89.845,44.511,-89.606,44.599	9	0
+r9696252	Carlton	6	Wisconsin, United States	-87.644,44.327,-87.508,44.415	9	0
+r14502362	Cartier	4	Manitoba, Canada	-97.95,49.798,-97.448,50.054	9	0
+r19333582	Carleton North	4	New Brunswick / Nouveau-Brunswick, Canada	-67.788,46.26,-67.029,46.66	9	0
+r12037669	Cady	6	Wisconsin, United States	-92.258,44.858,-92.135,44.945	8	5
 r8353737	Carey	6	Wisconsin, United States	-90.301,46.24,-90.175,46.441	8	0
 r8360702	Caswell	6	Wisconsin, United States	-88.8,45.636,-88.583,45.723	8	0
-r8460844	Castor	9	Alberta, Canada	-111.921,52.209,-111.894,52.227	11	0
 r9165875	Cassian	6	Wisconsin, United States	-89.796,45.645,-89.548,45.733	8	0
-r9187175	Cable	10	Wisconsin, United States	-91.427,46.157,-91.175,46.243	11	5
 r9193954	Casey	6	Wisconsin, United States	-92.034,45.899,-91.91,45.984	8	0
 r9212848	Cassel	6	Wisconsin, United States	-89.964,44.858,-89.845,44.944	8	0
 r9215800	Cary	6	Wisconsin, United States	-90.316,44.424,-90.197,44.513	8	0
 r9249065	Calamus	6	Wisconsin, United States	-89.006,43.372,-88.884,43.459	8	0
-r9696252	Carlton	6	Wisconsin, United States	-87.644,44.327,-87.508,44.415	9	0
-r8392478	Carmangay	10	Alberta, Canada	-113.122,50.121,-113.104,50.135	10	0
+r19326805	Campobello Island	4	New Brunswick / Nouveau-Brunswick, Canada	-66.982,44.794,-66.86,44.988	8	0
+r9395392	Calahoo	11	Alberta, Canada	-113.971,53.705,-113.935,53.716	0	4
+r9405482	Carbondale	11	Alberta, Canada	-113.533,53.741,-113.521,53.748	0	3
+r9426438	Carvel	6	Alberta, Canada	-114.221,53.53,-114.209,53.532	0	0
+r8400246	Castle Island	4	Alberta, Canada	-114.344,53.707,-114.331,53.711	0	0

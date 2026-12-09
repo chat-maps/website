@@ -251,9 +251,9 @@ r1647150	Atkaracalar	9	Çankırı, Türkiye	32.993,40.726,33.183,40.942	10	0
 r1657497	Atascosa County	4	Texas, United States	-98.805,28.613,-98.099,29.25	12	9
 r16711436	Atameken	10	Батыс Қазақстан облысы, Қазақстан	51.595,49.357,51.772,49.432	7	5
 r16770705	Atqasuk	10	Alaska, United States	-157.534,70.43,-157.254,70.545	12	4
-r1682367	Attiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,47.234,7.632,47.275	10	0
-r1683059	Attinghausen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.464,46.773,8.635,46.878	12	0
-r1683266	Attalens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.83,46.493,6.882,46.54	11	0
+r1682367	Attiswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,47.234,7.632,47.275	10	6
+r1683059	Attinghausen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.464,46.773,8.635,46.878	12	6
+r1683266	Attalens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.83,46.493,6.882,46.54	11	6
 r169498	Atkinson	9	Nebraska, United States	-98.991,42.522,-98.961,42.545	10	6
 r169671	Atlanta	10	Nebraska, United States	-99.479,40.365,-99.467,40.372	10	4
 r170330	Atlantic City	8	New Jersey, United States	-74.502,39.336,-74.403,39.418	17	9
@@ -405,7 +405,7 @@ r344541	Ataquines	10	Castilla y León, España	-4.843,41.156,-4.702,41.219	12	5
 r345507	A Teixeira	10	Galicia, España	-7.51,42.328,-7.431,42.408	11	5
 r345632	Atienza	10	Castilla-La Mancha, España	-2.968,41.054,-2.782,41.274	13	5
 r345633	Atanzón	10	Castilla-La Mancha, España	-3.049,40.623,-2.984,40.697	10	3
-r3466499	Atahona	10	Tucumán, Argentina	-65.429,-27.448,-65.21,-27.338	8	0
+r3466499	Atahona	10	Tucumán, Argentina	-65.429,-27.448,-65.21,-27.338	8	5
 r347267	Atetz	6	Navarra / Nafarroa, España	-1.752,42.908,-1.672,42.98	11	4
 r348919	Atapuerca	10	Castilla y León, España	-3.56,42.346,-3.383,42.407	13	4
 r3496643	Ataliva Roca	10	La Pampa, Argentina	-64.296,-37.039,-64.273,-37.021	10	5
@@ -460,7 +460,7 @@ r41404	Atina	10	Lazio, Italia	13.751,41.59,13.84,41.654	13	7
 r4149567	Athabryanmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.857,54.639,-7.808,54.652	0	0
 r41590	Ateleta	10	Abruzzo, Italia	14.107,41.841,14.23,41.904	12	6
 r4161482	Atiães	10	Braga, Portugal	-8.51,41.618,-8.479,41.641	9	5
-r4167407	Ataliva	10	Santa Fe, Argentina	-61.501,-31.074,-61.363,-30.918	10	0
+r4167407	Ataliva	10	Santa Fe, Argentina	-61.501,-31.074,-61.363,-30.918	10	6
 r41709	Atessa	9	Abruzzo, Italia	14.358,41.985,14.554,42.162	13	8
 r4193247	Atei	10	Vila Real, Portugal	-7.944,41.416,-7.886,41.492	9	6
 r42055	Attigliano	10	Umbria, Italia	12.266,42.488,12.315,42.542	12	6
@@ -547,7 +547,7 @@ r6824826	Ateny	10	Woj Podlaskie, Polska	22.926,53.95,23.128,54.025	10	3
 r6951222	Atsimo-Andrefana	3	Madagasikara / Madagascar	43.22,-25.29,45.795,-20.908	11	0
 r6951283	Atsimo-Atsinanana	3	Madagasikara / Madagascar	46.394,-24.297,47.892,-22.133	11	0
 r7434060	Athens	10	Ontario, Canada	-76.033,44.525,-75.851,44.7	11	6
-r7510551	Attard	9	Malta	14.409,35.881,14.458,35.902	13	0
+r7510551	Attard	9	Malta	14.409,35.881,14.458,35.902	13	8
 r7657831	Atikokan	9	Ontario, Canada	-91.753,48.672,-91.49,48.846	13	6
 r7714899	Ateptsevo	10	Московская область, Россия	36.739,55.317,36.767,55.339	9	7
 r77896	Athée-sur-Cher	10	Centre-Val de Loire, France	0.844,47.28,0.947,47.348	11	6
@@ -599,7 +599,7 @@ r9890038	At Taffah District	6	محافظة البيضاء, اليمن	45.135,13.
 r9890583	At Tawilah District	6	محافظة المحويت, اليمن	43.647,15.332,43.851,15.571	9	9
 r9894387	At Tuhayat District	6	محافظة الحديدة, اليمن	42.477,13.838,43.304,14.278	9	9
 r9965707	Atherton	9	California, United States	-122.234,37.424,-122.168,37.477	15	7
-r10710371	Attawapiskat ᐊᑕᐗᐱᐢᑲᑐᐎ ᐃᓂᓂᐧᐊᐠ	9	Ontario, Canada	-82.446,52.919,-82.416,52.932	0	6
-r6691370	Athabasca	9	Alberta, Canada	-113.321,54.69,-113.234,54.741	13	0
+r6691370	Athabasca	9	Alberta, Canada	-113.321,54.69,-113.234,54.741	13	6
 r8364251	Athelstane	11	Wisconsin, United States	-88.304,45.369,-88.056,45.548	9	0
 r9207366	Atlanta	6	Wisconsin, United States	-91.419,45.465,-91.223,45.552	8	0
+r10710371	Attawapiskat ᐊᑕᐗᐱᐢᑲᑐᐎ ᐃᓂᓂᐧᐊᐠ	9	Ontario, Canada	-82.446,52.919,-82.416,52.932	0	6

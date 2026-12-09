@@ -683,7 +683,7 @@ r1210721	Levy County	4	Florida, United States	-83.165,28.993,-82.403,29.591	13	9
 r1210725	Lee County	4	Florida, United States	-82.274,26.316,-81.562,26.79	15	11
 r1210736	Leon County	4	Florida, United States	-84.715,30.273,-83.977,30.685	14	10
 r12107501	Lee	6	Ohio, United States	-80.995,39.597,-80.871,39.689	8	0
-r12108944	Lejamaní	9	Comayagua, Honduras	-87.736,14.339,-87.649,14.386	9	0
+r12108944	Lejamaní	9	Comayagua, Honduras	-87.736,14.339,-87.649,14.386	9	7
 r12109773	Lemphang	6	བཀྲ་ཤིས་སྒང་རྫོང་ཁག་, འབྲུག་ཡུལ།	91.639,27.384,91.667,27.418	0	0
 r12126114	Léguillac-de-l'Auche	10	Nouvelle-Aquitaine, France	0.515,45.168,0.594,45.209	10	5
 r121282	Lewiston	8	Idaho, United States	-117.047,46.362,-116.911,46.437	14	9
@@ -874,7 +874,7 @@ r128740	Lester	10	Iowa, United States	-96.35,43.433,-96.313,43.448	10	4
 r128772	Leland	10	Iowa, United States	-93.647,43.321,-93.624,43.342	10	4
 r128948	Lenox	10	Iowa, United States	-94.575,40.866,-94.546,40.903	11	6
 r1289788	Lenzen (Elbe)	9	Brandenburg, Deutschland	11.337,53.047,11.624,53.174	13	6
-r1289793	Legde/Quitzöbel	10	Brandenburg, Deutschland	11.915,52.876,12.047,52.944	10	0
+r1289793	Legde/Quitzöbel	10	Brandenburg, Deutschland	11.915,52.876,12.047,52.944	10	5
 r1289801	Lenzen-Elbtalaue	6	Brandenburg, Deutschland	11.266,53.002,11.727,53.174	9	0
 r1289803	Lenzerwische	10	Brandenburg, Deutschland	11.266,53.054,11.421,53.122	10	5
 r129027	Lewis	10	Iowa, United States	-95.094,41.303,-95.075,41.31	10	5
@@ -904,7 +904,7 @@ r130191	Lenexa	8	Kansas, United States	-94.909,38.915,-94.705,38.993	13	9
 r130218	Lewis	10	Kansas, United States	-99.26,37.932,-99.25,37.942	10	5
 r13022574	Lengking	10	Jawa Tengah, Indonesia	110.806,-7.743,110.832,-7.726	6	0
 r130250	Leavenworth	8	Kansas, United States	-94.965,39.231,-94.881,39.392	14	9
-r13025491	Lelydorp	9	Wanica, Suriname	-55.359,5.655,-55.168,5.76	12	0
+r13025491	Lelydorp	9	Wanica, Suriname	-55.359,5.655,-55.168,5.76	12	8
 r1303814	Lebusa	10	Brandenburg, Deutschland	13.345,51.756,13.463,51.82	10	5
 r13043645	Lemithou	6	Limassol, Κύπρος - Kıbrıs	32.786,34.934,32.824,34.963	10	0
 r130544	Les Lilas	9	Île-de-France, France	2.411,48.873,2.431,48.891	14	8
@@ -1492,55 +1492,55 @@ r167868	Le Louroux	10	Centre-Val de Loire, France	0.707,47.13,0.828,47.184	10	5
 r16800518	Lewis	6	Minnesota, United States	-93.559,45.981,-93.432,46.068	8	0
 r1681544	Lenart	3	Slovenija	15.75,46.494,15.87,46.614	11	0
 r168178	Le Péage-de-Roussillon	10	Auvergne-Rhône-Alpes, France	4.755,45.354,4.809,45.391	12	7
-r1682530	Leissigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.745,46.622,7.809,46.66	11	0
-r1682531	Lengnau (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.338,47.161,7.392,47.207	12	0
-r1682532	Lenk	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.374,46.365,7.555,46.497	13	0
+r1682530	Leissigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.745,46.622,7.809,46.66	11	6
+r1682531	Lengnau (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.338,47.161,7.392,47.207	12	7
+r1682532	Lenk	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.374,46.365,7.555,46.497	13	6
 r1682533	Leuzigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.441,47.151,7.497,47.191	10	0
-r1683349	Le Châtelard	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.968,46.658,7.022,46.69	10	0
+r1683349	Le Châtelard	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.968,46.658,7.022,46.69	10	5
 r1683350	Le Flon	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.841,46.581,6.907,46.626	10	0
 r1683351	Le Glèbe	6	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.004,46.684,7.053,46.731	9	0
-r1683352	Le Mouret	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.149,46.701,7.22,46.76	11	0
-r1683353	Le Pâquier (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.033,46.576,7.069,46.611	10	0
+r1683352	Le Mouret	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.149,46.701,7.22,46.76	11	7
+r1683353	Le Pâquier (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.033,46.576,7.069,46.611	10	5
 r1683354	Les Montets	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.831,46.784,6.882,46.836	10	0
 r16837057	Lebedivka	10	Київська область, Україна	30.533,50.698,30.553,50.732	11	6
-r1684348	Leibstadt	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.156,47.571,8.199,47.605	11	0
-r1684349	Leimbach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.158,47.268,8.182,47.281	10	0
-r1684350	Lengnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.289,47.506,8.355,47.547	12	0
-r1684351	Lenzburg	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.145,47.363,8.204,47.409	13	0
-r1684352	Leuggern	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.175,47.558,8.241,47.616	12	0
-r1684353	Leutwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.157,47.294,8.191,47.319	10	0
+r1684348	Leibstadt	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.156,47.571,8.199,47.605	11	6
+r1684349	Leimbach	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.158,47.268,8.182,47.281	10	5
+r1684350	Lengnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.289,47.506,8.355,47.547	12	6
+r1684351	Lenzburg	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.145,47.363,8.204,47.409	13	8
+r1684352	Leuggern	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.175,47.558,8.241,47.616	12	6
+r1684353	Leutwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.157,47.294,8.191,47.319	10	5
 r1684539	Lengwil	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.173,47.592,9.223,47.633	10	0
-r1685021	Le Chenit	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.11,46.523,6.299,46.645	12	0
-r1685022	Le Lieu	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.219,46.626,6.337,46.699	11	0
-r1685023	Le Mont-sur-Lausanne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.616,46.539,6.661,46.579	12	0
-r1685024	Le Vaud	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.201,46.461,6.249,46.499	10	0
-r1685025	Les Clées	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.43,46.72,6.504,46.746	10	0
+r1685021	Le Chenit	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.11,46.523,6.299,46.645	12	7
+r1685022	Le Lieu	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.219,46.626,6.337,46.699	11	5
+r1685023	Le Mont-sur-Lausanne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.616,46.539,6.661,46.579	12	7
+r1685024	Le Vaud	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.201,46.461,6.249,46.499	10	6
+r1685025	Les Clées	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.43,46.72,6.504,46.746	10	4
 r1685026	Les Cullayes	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.743,46.563,6.769,46.58	9	5
 r1685027	Les Tavernes	11	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.794,46.544,6.824,46.561	9	4
 r1685028	Les Thioleyres	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.804,46.526,6.824,46.551	0	4
 r1685029	Leysin	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.977,46.321,7.041,46.385	14	0
-r1685326	Lens	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.428,46.259,7.49,46.346	13	0
+r1685326	Lens	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.428,46.259,7.49,46.346	13	7
 r1685327	Les Agettes	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.345,46.178,7.381,46.217	10	5
-r1685328	Leuk	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.581,46.247,7.712,46.379	13	0
-r1685329	Leukerbad	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.529,46.352,7.708,46.445	14	0
+r1685328	Leuk	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.581,46.247,7.712,46.379	13	7
+r1685329	Leukerbad	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.529,46.352,7.708,46.445	14	6
 r1685330	Leytron	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.088,46.176,7.224,46.237	11	0
-r1685503	Le Cerneux-Péquignot	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.591,46.982,6.73,47.039	10	0
-r1685504	Le Grand-Saconnex	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.101,46.222,6.136,46.251	12	0
-r1685505	Le Landeron	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.025,47.043,7.088,47.084	12	0
-r1685506	Le Locle	9	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.692,47.023,6.787,47.092	14	0
-r1685507	Le Pâquier (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.961,47.089,7.026,47.124	11	0
+r1685503	Le Cerneux-Péquignot	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.591,46.982,6.73,47.039	10	4
+r1685504	Le Grand-Saconnex	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.101,46.222,6.136,46.251	12	8
+r1685505	Le Landeron	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.025,47.043,7.088,47.084	12	7
+r1685506	Le Locle	9	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.692,47.023,6.787,47.092	14	8
+r1685507	Le Pâquier (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.961,47.089,7.026,47.124	11	4
 r1685508	Les Brenets	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.692,47.052,6.763,47.092	11	6
 r1685509	Les Geneveys-sur-Coffrane	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.809,47.004,6.869,47.035	10	6
 r1685510	Les Hauts-Geneveys	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.827,47.039,6.887,47.067	10	5
-r1685511	Les Planchettes	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.735,47.088,6.804,47.127	10	0
-r1685512	Les Ponts-de-Martel	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.663,46.967,6.781,47.028	11	0
+r1685511	Les Planchettes	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.735,47.088,6.804,47.127	10	4
+r1685512	Les Ponts-de-Martel	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.663,46.967,6.781,47.028	11	6
 r1685513	Les Verrières	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.433,46.876,6.514,46.956	11	0
-r1685607	Le Bémont (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7,47.24,7.066,47.284	10	0
-r1685608	Le Noirmont	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.89,47.185,6.983,47.238	12	0
-r1685609	Les Bois	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.841,47.15,6.945,47.206	11	0
-r1685610	Les Breuleux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.973,47.189,7.047,47.235	12	0
-r1685611	Les Enfers	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.989,47.281,7.075,47.3	10	0
-r1685613	Les Genevez (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.079,47.237,7.156,47.27	10	0
+r1685607	Le Bémont (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7,47.24,7.066,47.284	10	4
+r1685608	Le Noirmont	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.89,47.185,6.983,47.238	12	6
+r1685609	Les Bois	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.841,47.15,6.945,47.206	11	6
+r1685610	Les Breuleux	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.973,47.189,7.047,47.235	12	6
+r1685611	Les Enfers	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.989,47.281,7.075,47.3	10	4
+r1685613	Les Genevez (JU)	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.079,47.237,7.156,47.27	10	5
 r1685960	Le Val-de-Guéblange	10	Grand Est, France	6.917,48.955,7.002,49.003	10	5
 r168637	Ledeuix	10	Nouvelle-Aquitaine, France	-0.645,43.204,-0.58,43.262	10	6
 r16871554	Leighton	10	Alabama, United States	-87.547,34.677,-87.511,34.706	11	5
@@ -1591,8 +1591,8 @@ r1740633	Lewis and Clark County	4	Montana, United States	-113.166,46.415,-111.49
 r1742096	Lemhi County	4	Idaho, United States	-114.82,44.23,-112.812,45.706	12	0
 r1742097	Lewis County	4	Idaho, United States	-116.714,45.991,-116.012,46.469	11	0
 r1744607	Les Fessey	10	Bourgogne-Franche-Comté, France	6.499,47.796,6.535,47.828	9	4
-r1744852	Lednické Rovne	10	Trenčiansky kraj, Slovensko	18.261,49.052,18.316,49.103	11	0
-r1744975	Lednica	10	Trenčiansky kraj, Slovensko	18.149,49.086,18.247,49.143	10	0
+r1744852	Lednické Rovne	10	Trenčiansky kraj, Slovensko	18.261,49.052,18.316,49.103	11	7
+r1744975	Lednica	10	Trenčiansky kraj, Slovensko	18.149,49.086,18.247,49.143	10	6
 r1745967	Le Pavillon-Sainte-Julie	10	Grand Est, France	3.852,48.326,3.939,48.4	10	4
 r1746562	Les Rivières-Henruel	10	Grand Est, France	4.485,48.633,4.575,48.676	9	4
 r1746792	Le Poinçonnet	10	Centre-Val de Loire, France	1.668,46.707,1.783,46.802	11	7
@@ -2024,7 +2024,7 @@ r2003829	Le Roux	10	Auvergne-Rhône-Alpes, France	4.111,44.696,4.171,44.743	10	3
 r2003898	Les Ollières-sur-Eyrieux	10	Auvergne-Rhône-Alpes, France	4.598,44.785,4.643,44.829	11	6
 r2004178	Les Grandes-Ventes	10	Normandie, France	1.185,49.737,1.283,49.806	11	6
 r20057856	Le Ressouvenir	11	Demerara-Mahaica, Guyana	-58.1,6.721,-58.072,6.82	0	0
-r2007901	Lehe	10	Niedersachsen, Deutschland	7.308,52.981,7.392,53.02	10	0
+r2007901	Lehe	10	Niedersachsen, Deutschland	7.308,52.981,7.392,53.02	10	5
 r20082638	Le Bon Pere	6	Demerara-Mahaica, Guyana	-57.934,6.611,-57.894,6.625	0	0
 r2010489	Les Salles-de-Castillon	10	Nouvelle-Aquitaine, France	-0.023,44.895,0.034,44.929	10	5
 r20127554	Leaf Lake	6	Minnesota, United States	-95.532,46.369,-95.407,46.456	8	0
@@ -2088,7 +2088,7 @@ r2090518	Lettergreen	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7
 r2093234	Lesotho	1		27.011,-30.678,29.456,-28.571	18	12
 r20952312	Levonice	11	Ústecký kraj, Česko	13.659,50.329,13.682,50.353	7	3
 r2095264	Le Touquet-Paris-Plage	9	Hauts-de-France, France	1.576,50.484,1.635,50.54	15	7
-r2096017	Leiyang	8	湖南省, 中国	112.623,26.117,113.226,26.71	12	0
+r2096017	Leiyang	8	湖南省, 中国	112.623,26.117,113.226,26.71	12	11
 r2098224	Legacurry	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.216,54.244,-7.207,54.249	0	0
 r21007673	Ležnice	10	Karlovarský kraj, Česko	12.819,50.124,12.871,50.145	0	0
 r21019114	Lezník	10	Pardubický kraj, Česko	16.246,49.739,16.309,49.761	8	4
@@ -2141,7 +2141,7 @@ r2147003	Léchelle	10	Hauts-de-France, France	2.962,50.042,2.994,50.067	10	3
 r2147147	Lestelle-Bétharram	10	Nouvelle-Aquitaine, France	-0.234,43.104,-0.191,43.146	12	5
 r214778	Le Morne-Rouge	10	Martinique, France	-61.159,14.731,-61.085,14.808	12	7
 r2147787	Le Blanc	5	Centre-Val de Loire, France	0.867,46.347,1.561,46.945	10	0
-r2149406	Leštiny	10	Žilinský kraj, Slovensko	19.337,49.171,19.385,49.209	10	0
+r2149406	Leštiny	10	Žilinský kraj, Slovensko	19.337,49.171,19.385,49.209	10	4
 r2152858	Lendsiedel	10	Baden-Württemberg, Deutschland	9.917,49.168,9.994,49.232	8	0
 r215326	Le Palais	10	Bretagne, France	-3.211,47.315,-3.122,47.366	13	6
 r215332	Le Châtelet-en-Brie	10	Île-de-France, France	2.759,48.478,2.845,48.525	11	7
@@ -2172,20 +2172,20 @@ r2180240	Leuc	10	Occitanie, France	2.312,43.122,2.367,43.158	11	5
 r2180490	Lens	10	Wallonie, België / Belgique / Belgien	3.827,50.539,3.979,50.617	12	7
 r2181225	Lejre Municipality	4	Region Sjælland, Danmark	11.779,55.527,12.074,55.746	11	0
 r2181752	Leveroy	10	Limburg, Nederland	5.799,51.241,5.856,51.273	9	6
-r2183284	Ležiachov	10	Žilinský kraj, Slovensko	18.82,48.971,18.878,48.991	9	0
+r2183284	Ležiachov	10	Žilinský kraj, Slovensko	18.82,48.971,18.878,48.991	9	4
 r21844271	Leghva	10	აჭარის ავტონომიური რესპუბლიკა, საქართველო	41.893,41.847,41.956,41.885	9	6
-r2187767	Lehota pod Vtáčnikom	10	Trenčiansky kraj, Slovensko	18.563,48.633,18.685,48.721	11	0
+r2187767	Lehota pod Vtáčnikom	10	Trenčiansky kraj, Slovensko	18.563,48.633,18.685,48.721	11	7
 r21888393	Lepar Pongok	5	Kepulauan Bangka Belitung, Indonesia	106.666,-3.04,106.91,-2.833	8	0
-r2193414	Letničie	10	Trnavský kraj, Slovensko	17.04,48.685,17.202,48.766	9	0
+r2193414	Letničie	10	Trnavský kraj, Slovensko	17.04,48.685,17.202,48.766	9	5
 r21935203	Ledninkas	10	Utenos apskritis, Lietuva	25.398,55.441,25.4,55.443	4	0
 r2194905	León Department	3	Nicaragua	-87.119,11.991,-86.273,13.128	12	11
-r2205349	Leopoldov	9	Trnavský kraj, Slovensko	17.742,48.434,17.79,48.456	12	0
-r2206749	Lehnice	10	Trnavský kraj, Slovensko	17.414,48.018,17.51,48.088	11	0
+r2205349	Leopoldov	9	Trnavský kraj, Slovensko	17.742,48.434,17.79,48.456	12	7
+r2206749	Lehnice	10	Trnavský kraj, Slovensko	17.414,48.018,17.51,48.088	11	6
 r2207370	Leugny	10	Bourgogne-Franche-Comté, France	3.343,47.665,3.409,47.706	10	5
-r2210160	Lehota	10	Nitriansky kraj, Slovensko	17.967,48.286,18.009,48.341	10	0
+r2210160	Lehota	10	Nitriansky kraj, Slovensko	17.967,48.286,18.009,48.341	10	6
 r2215438	Le Mayet-d'École	10	Auvergne-Rhône-Alpes, France	3.219,46.15,3.261,46.182	10	4
-r2217953	Levice	9	Nitriansky kraj, Slovensko	18.561,48.17,18.738,48.264	14	0
-r2218517	Leľa	10	Nitriansky kraj, Slovensko	18.751,47.834,18.799,47.878	10	0
+r2217953	Levice	9	Nitriansky kraj, Slovensko	18.561,48.17,18.738,48.264	14	9
+r2218517	Leľa	10	Nitriansky kraj, Slovensko	18.751,47.834,18.799,47.878	10	5
 r22223	Lesquerde	10	Occitanie, France	2.483,42.779,2.594,42.807	10	4
 r223029	Lebap Province	3	Türkmenistan	60.249,36.851,66.707,41.291	13	12
 r223524	Le Cannet-des-Maures	10	Provence-Alpes-Côte d'Azur, France	6.303,43.297,6.437,43.442	12	7
@@ -2201,28 +2201,28 @@ r224815	Le Thoronet	10	Provence-Alpes-Côte d'Azur, France	6.209,43.422,6.372,43
 r225037	Le Luc	6	Provence-Alpes-Côte d'Azur, France	6.255,43.337,6.366,43.435	13	8
 r2257662	Lesnoy	9	Московская область, Россия	37.915,56.054,37.946,56.09	11	7
 r2259920	Leps	10	Sachsen-Anhalt, Deutschland	11.955,51.9,12.081,51.946	9	0
-r2261478	Lehôtka pod Brehmi	10	Banskobystrický kraj, Slovensko	18.801,48.536,18.854,48.559	9	0
-r2265034	Lešť (vojenský obvod)	10	Banskobystrický kraj, Slovensko	19.169,48.282,19.378,48.444	12	0
+r2261478	Lehôtka pod Brehmi	10	Banskobystrický kraj, Slovensko	18.801,48.536,18.854,48.559	9	5
+r2265034	Lešť (vojenský obvod)	10	Banskobystrický kraj, Slovensko	19.169,48.282,19.378,48.444	12	3
 r227237	Le Gua	10	Auvergne-Rhône-Alpes, France	5.576,44.98,5.657,45.047	11	6
-r2272581	Lesenice	10	Banskobystrický kraj, Slovensko	19.218,48.096,19.265,48.13	9	0
-r2273300	Lentvora	10	Banskobystrický kraj, Slovensko	19.43,48.343,19.485,48.401	9	0
-r2273315	Lehôtka	10	Banskobystrický kraj, Slovensko	19.513,48.319,19.57,48.355	9	0
-r2274785	Lenka	10	Banskobystrický kraj, Slovensko	20.326,48.373,20.37,48.403	10	0
-r2274802	Lehota nad Rimavicou	10	Banskobystrický kraj, Slovensko	19.824,48.492,19.918,48.571	9	0
-r2274810	Lenartovce	10	Banskobystrický kraj, Slovensko	20.287,48.285,20.336,48.318	10	0
-r2274984	Levkuška	10	Banskobystrický kraj, Slovensko	20.245,48.442,20.299,48.464	9	0
-r2275001	Leváre	10	Banskobystrický kraj, Slovensko	20.234,48.495,20.287,48.527	9	0
-r2275514	Lendak	10	Prešovský kraj, Slovensko	20.316,49.224,20.379,49.284	12	0
-r2275534	Lechnica	10	Prešovský kraj, Slovensko	20.383,49.346,20.452,49.398	10	0
-r2275758	Levoča	9	Prešovský kraj, Slovensko	20.512,48.971,20.674,49.155	14	0
-r2276232	Lesnica	10	Prešovský kraj, Slovensko	20.429,49.382,20.511,49.418	11	0
+r2272581	Lesenice	10	Banskobystrický kraj, Slovensko	19.218,48.096,19.265,48.13	9	5
+r2273300	Lentvora	10	Banskobystrický kraj, Slovensko	19.43,48.343,19.485,48.401	9	3
+r2273315	Lehôtka	10	Banskobystrický kraj, Slovensko	19.513,48.319,19.57,48.355	9	5
+r2274785	Lenka	10	Banskobystrický kraj, Slovensko	20.326,48.373,20.37,48.403	10	4
+r2274802	Lehota nad Rimavicou	10	Banskobystrický kraj, Slovensko	19.824,48.492,19.918,48.571	9	4
+r2274810	Lenartovce	10	Banskobystrický kraj, Slovensko	20.287,48.285,20.336,48.318	10	5
+r2274984	Levkuška	10	Banskobystrický kraj, Slovensko	20.245,48.442,20.299,48.464	9	4
+r2275001	Leváre	10	Banskobystrický kraj, Slovensko	20.234,48.495,20.287,48.527	9	4
+r2275514	Lendak	10	Prešovský kraj, Slovensko	20.316,49.224,20.379,49.284	12	7
+r2275534	Lechnica	10	Prešovský kraj, Slovensko	20.383,49.346,20.452,49.398	10	4
+r2275758	Levoča	9	Prešovský kraj, Slovensko	20.512,48.971,20.674,49.155	14	8
+r2276232	Lesnica	10	Prešovský kraj, Slovensko	20.429,49.382,20.511,49.418	11	5
 r2276241	Legnava	10	Prešovský kraj, Slovensko	20.838,49.313,20.882,49.348	10	0
-r2277810	Lenartov	10	Prešovský kraj, Slovensko	20.986,49.274,21.037,49.338	10	0
+r2277810	Lenartov	10	Prešovský kraj, Slovensko	20.986,49.274,21.037,49.338	10	6
 r2294586	Lemon Grove	8	California, United States	-117.064,32.715,-117.014,32.75	13	8
 r2301290	Leigh	10	England, United Kingdom	0.168,51.171,0.251,51.234	10	0
 r2313708	Les Estables	10	Auvergne-Rhône-Alpes, France	4.081,44.873,4.191,44.942	12	5
-r2320229	Lesíček	10	Prešovský kraj, Slovensko	21.372,48.909,21.42,48.941	9	0
-r2320277	Lemešany	10	Prešovský kraj, Slovensko	21.242,48.823,21.297,48.861	10	0
+r2320229	Lesíček	10	Prešovský kraj, Slovensko	21.372,48.909,21.42,48.941	9	5
+r2320277	Lemešany	10	Prešovský kraj, Slovensko	21.242,48.823,21.297,48.861	10	6
 r2326878	Le Cros	10	Occitanie, France	3.34,43.848,3.395,43.917	10	3
 r2327040	Le Caylar	10	Occitanie, France	3.277,43.846,3.344,43.897	12	5
 r2327041	Les Rives	10	Occitanie, France	3.234,43.814,3.292,43.898	11	4
@@ -2237,14 +2237,14 @@ r2376835	Lenham	10	England, United Kingdom	0.667,51.208,0.777,51.258	3	0
 r2377063	Lenti járás	4	Zala megye, Magyarország	16.363,46.492,16.749,46.819	10	0
 r2377090	Letenyei járás	4	Zala megye, Magyarország	16.556,46.361,16.887,46.634	10	0
 r237799	Leavenworth	9	Washington, United States	-120.679,47.575,-120.641,47.608	15	6
-r2382007	Letanovce	10	Košický kraj, Slovensko	20.391,48.907,20.479,48.999	10	0
+r2382007	Letanovce	10	Košický kraj, Slovensko	20.391,48.907,20.479,48.999	10	6
 r238274	Les Châtelliers-Notre-Dame	10	Centre-Val de Loire, France	1.183,48.328,1.235,48.366	10	4
 r238275	Les Corvées-les-Yys	10	Centre-Val de Loire, France	1.092,48.345,1.204,48.388	10	5
 r2386044	Le Chambon	10	Auvergne-Rhône-Alpes, France	4.268,44.813,4.332,44.849	11	3
-r2386260	Leles	10	Košický kraj, Slovensko	21.997,48.435,22.087,48.516	11	0
+r2386260	Leles	10	Košický kraj, Slovensko	21.997,48.435,22.087,48.516	11	6
 r238636	Lewisburg	9	West Virginia, United States	-80.462,37.791,-80.411,37.835	13	7
-r2386563	Lesné	10	Košický kraj, Slovensko	21.8,48.782,21.845,48.806	9	0
-r2386770	Lekárovce	10	Košický kraj, Slovensko	22.125,48.574,22.184,48.628	11	0
+r2386563	Lesné	10	Košický kraj, Slovensko	21.8,48.782,21.845,48.806	9	5
+r2386770	Lekárovce	10	Košický kraj, Slovensko	22.125,48.574,22.184,48.628	11	6
 r239133	Les Abymes	9	Guadeloupe, France	-61.597,16.223,-61.437,16.354	14	9
 r2393608	Leinefelde-Worbis	6	Thüringen, Deutschland	10.22,51.338,10.423,51.49	13	8
 r239512	Lésignac-Durand	10	Nouvelle-Aquitaine, France	0.591,45.789,0.694,45.842	10	4
@@ -2308,7 +2308,7 @@ r2573151	Les Assions	10	Auvergne-Rhône-Alpes, France	4.142,44.408,4.235,44.441	
 r2573526	Les Sièges	10	Bourgogne-Franche-Comté, France	3.497,48.146,3.575,48.2	10	5
 r2574527	Lentillères	10	Auvergne-Rhône-Alpes, France	4.259,44.591,4.331,44.623	10	4
 r2575348	Leżajsk	6	Woj Podkarpackie, Polska	22.233,50.164,22.609,50.343	10	8
-r2587481	Lemland	9	Åland, Suomi / Finland	19.895,59.836,20.236,60.113	12	0
+r2587481	Lemland	9	Åland, Suomi / Finland	19.895,59.836,20.236,60.113	12	6
 r2589238	Le Meix-Tiercelin	10	Grand Est, France	4.382,48.619,4.498,48.66	10	4
 r2590928	Leneva	6	Victoria, Australia	146.785,-36.26,146.932,-36.15	0	0
 r2596591	Le Mesge	10	Hauts-de-France, France	2.009,49.925,2.086,49.954	10	4
@@ -2396,11 +2396,11 @@ r276625	Le Noyer	10	Provence-Alpes-Côte d'Azur, France	5.965,44.664,6.033,44.73
 r2768133	Les Cluses	10	Occitanie, France	2.824,42.464,2.863,42.506	10	4
 r27694	Le Plessis-Robinson	9	Île-de-France, France	2.236,48.773,2.282,48.79	14	8
 r2770886	Le Chemin	10	Grand Est, France	4.96,48.98,4.996,49.018	10	3
-r2773977	Leye County	8	广西壮族自治区, 中国	106.14,24.55,106.848,25.102	10	0
+r2773977	Leye County	8	广西壮族自治区, 中国	106.14,24.55,106.848,25.102	10	9
 r2774775	Le Vieil-Dampierre	10	Grand Est, France	4.861,48.965,4.976,48.995	9	4
 r2774886	Le Châtelier	10	Grand Est, France	4.89,48.922,4.957,48.963	10	3
 r277558	Le Plessis-Patte-d'Oie	10	Hauts-de-France, France	3.055,49.67,3.08,49.696	10	4
-r2777839	Leishan	8	贵州省, 中国	107.919,26.034,108.333,26.567	11	0
+r2777839	Leishan	8	贵州省, 中国	107.919,26.034,108.333,26.567	11	9
 r2778384	Lehesten	10	Thüringen, Deutschland	11.547,50.966,11.635,51	10	5
 r278311	Le Port	8	La Réunion, France	55.277,-20.969,55.33,-20.923	13	9
 r278344	Les Trois-Bassins	3	La Réunion, France	55.253,-21.136,55.423,-21.092	11	7
@@ -2409,11 +2409,11 @@ r2786741	Leibo County	8	四川省, 中国	103.17,27.824,103.875,28.618	11	10
 r2787564	Lées-Athas	6	Nouvelle-Aquitaine, France	-0.741,42.937,-0.61,43.005	10	4
 r2787565	Lescun	10	Nouvelle-Aquitaine, France	-0.737,42.871,-0.61,42.962	13	4
 r278809	Le Cloître-Saint-Thégonnec	10	Bretagne, France	-3.834,48.424,-3.75,48.49	11	5
-r2788722	Lezhi County	8	四川省, 中国	104.781,30.043,105.266,30.633	11	0
+r2788722	Lezhi County	8	四川省, 中国	104.781,30.043,105.266,30.633	11	10
 r2788832	Leśniowice Kolonia	6	Woj Lubelskie, Polska	23.452,50.959,23.495,50.982	0	0
 r2788833	Leśniowice	6	Woj Lubelskie, Polska	23.476,50.98,23.517,51.013	0	0
 r278901	Le Temple	10	Centre-Val de Loire, France	0.9,47.902,0.96,47.957	10	4
-r2789892	Leshan	8	四川省, 中国	102.905,28.423,104.251,29.931	14	0
+r2789892	Leshan	8	四川省, 中国	102.905,28.423,104.251,29.931	14	12
 r279374	Les Essarts	10	Centre-Val de Loire, France	0.699,47.719,0.731,47.745	10	3
 r279381	Les Roches-l'Évêque	10	Centre-Val de Loire, France	0.872,47.772,0.899,47.795	10	4
 r2795564	Lenningen	6	Baden-Württemberg, Deutschland	9.436,48.512,9.583,48.585	12	7
@@ -2588,7 +2588,7 @@ r3045917	Legnickie Pole	10	Woj Dolnoslaskie, Polska	16.152,51.099,16.328,51.196	
 r3048471	Le Bouchet-Saint-Nicolas	10	Auvergne-Rhône-Alpes, France	3.75,44.859,3.825,44.912	11	4
 r3069084	Lecey	10	Grand Est, France	5.403,47.847,5.47,47.875	9	4
 r3070105	Le Pailly	10	Grand Est, France	5.389,47.771,5.441,47.803	10	4
-r3070605	Lengshuijiang	8	湖南省, 中国	111.315,27.524,111.608,27.84	11	0
+r3070605	Lengshuijiang	8	湖南省, 中国	111.315,27.524,111.608,27.84	11	10
 r3070731	Le Puy-en-Velay	5	Auvergne-Rhône-Alpes, France	3.617,44.744,4.314,45.392	11	0
 r3075877	Lemington	11	Vermont, United States	-71.664,44.824,-71.495,44.954	10	0
 r3076756	Lewis	6	Vermont, United States	-71.834,44.8,-71.664,44.931	9	0
@@ -2606,7 +2606,7 @@ r310383	Lehmkuhlen	10	Schleswig-Holstein, Deutschland	10.289,54.188,10.409,54.26
 r310386	Lebrade	10	Schleswig-Holstein, Deutschland	10.391,54.181,10.474,54.242	10	5
 r3114123	Leliaky	10	Вінницька область, Україна	28.115,49.063,28.141,49.074	8	5
 r3117848	Lethbridge	9	Victoria, Australia	144.014,-38.003,144.167,-37.898	10	5
-r3124098	Lechang City	8	广东省, 中国	112.847,24.961,113.579,25.52	12	0
+r3124098	Lechang City	8	广东省, 中国	112.847,24.961,113.579,25.52	12	10
 r31254	Le Plessis-Grammoire	10	Pays de la Loire, France	-0.46,47.472,-0.413,47.516	10	6
 r31255	Les Ponts-de-Cé	9	Pays de la Loire, France	-0.554,47.403,-0.468,47.451	13	8
 r31346	Les Clayes-sous-Bois	9	Île-de-France, France	1.967,48.799,2,48.835	12	8
@@ -2631,7 +2631,7 @@ r317239	Le Tampon	9	La Réunion, France	55.48,-21.317,55.661,-21.134	14	9
 r3173529	Leandro N. Alem Department	4	Misiones, Argentina	-55.662,-27.785,-55.166,-27.458	10	0
 r317630	Lenzkirch	10	Baden-Württemberg, Deutschland	8.108,47.833,8.28,47.905	12	7
 r318184	Les Magnils-Reigniers	10	Pays de la Loire, France	-1.243,46.426,-1.184,46.491	10	6
-r3182598	Le'an County	8	江西省, 中国	115.587,26.969,116.074,27.751	11	0
+r3182598	Le'an County	8	江西省, 中国	115.587,26.969,116.074,27.751	11	10
 r3187131	Leffonds	10	Grand Est, France	5.086,47.943,5.207,48.015	10	5
 r3187762	Les Bordes	10	Bourgogne-Franche-Comté, France	5.025,46.892,5.061,46.909	10	3
 r3189147	Leschères-sur-le-Blaiseron	10	Grand Est, France	4.98,48.312,5.077,48.352	9	3
@@ -2644,7 +2644,7 @@ r3219086	Les Hogues	10	Normandie, France	1.38,49.406,1.446,49.442	10	5
 r3219241	Les Guerreaux	10	Bourgogne-Franche-Comté, France	3.881,46.512,3.955,46.564	10	4
 r3220592	Lékoumou Department	3	Congo	12.603,-4.052,14.343,-2.083	11	9
 r3221921	Les Andelys	5	Normandie, France	0.957,48.917,1.803,49.463	11	10
-r3224296	Leping	8	江西省, 中国	116.952,28.722,117.556,29.216	11	0
+r3224296	Leping	8	江西省, 中国	116.952,28.722,117.556,29.216	11	10
 r3225382	Legang	9	江西省, 中国	116.952,28.865,117.12,29.007	7	0
 r3227058	Leyuan	9	江西省, 中国	115.141,29.479,115.382,29.576	7	0
 r3234202	Lento	10	Corse, France	9.222,42.495,9.306,42.557	10	4
@@ -2797,7 +2797,7 @@ r346543	les Borges del Camp	10	Catalunya, España	0.996,41.151,1.038,41.198	11	6
 r3465825	Leidi Village	6	高雄市, 臺灣	120.237,22.76,120.258,22.773	0	0
 r346870	l'Espluga Calba	10	Catalunya, España	0.971,41.466,1.048,41.516	11	5
 r346901	les Alqueries / Alquerías del Niño Perdido	10	Comunitat Valenciana, España	-0.169,39.866,-0.096,39.907	12	7
-r3471259	León Rouges y Santa Rosa - Los Rojo	10	Tucumán, Argentina	-65.601,-27.261,-65.409,-27.169	8	0
+r3471259	León Rouges y Santa Rosa - Los Rojo	10	Tucumán, Argentina	-65.601,-27.261,-65.409,-27.169	8	7
 r347295	Lezaun	10	Navarra / Nafarroa, España	-2.038,42.758,-1.975,42.821	11	4
 r347296	Lesaka	10	Navarra / Nafarroa, España	-1.796,43.219,-1.669,43.295	13	6
 r347297	Lerín	10	Navarra / Nafarroa, España	-2.04,42.429,-1.884,42.531	12	6
@@ -2810,7 +2810,7 @@ r347765	l'Escala	9	Catalunya, España	3.09,42.098,3.177,42.156	14	8
 r3479802	Leefdaal	10	Vlaanderen, België / Belgique / Belgien	4.546,50.818,4.633,50.866	11	0
 r3481000	Leamington Hastings CP	10	England, United Kingdom	-1.361,52.271,-1.286,52.314	9	0
 r348160	l'Énova	10	Comunitat Valenciana, España	-0.489,39.026,-0.437,39.067	11	5
-r3484516	Leizhou City	8	广东省, 中国	109.406,20.156,111.677,21.182	12	0
+r3484516	Leizhou City	8	广东省, 中国	109.406,20.156,111.677,21.182	12	10
 r3488060	Legazpi	8	Bicol Region, Philippines	123.686,12.987,123.864,13.256	14	10
 r348896	Lezama	10	Euskadi, España	-2.864,43.25,-2.801,43.303	12	6
 r349010	León Province	4	Castilla y León, España	-7.077,42.029,-4.732,43.238	15	0
@@ -3126,7 +3126,7 @@ r41564	Lesina	10	Puglia, Italia	15.232,41.805,15.609,41.925	12	7
 r4156586	Lenagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.281,54.756,-6.245,54.775	0	0
 r41585	Lecce nei Marsi	10	Abruzzo, Italia	13.622,41.834,13.756,41.956	12	6
 r416183	Les Thuiles	10	Provence-Alpes-Côte d'Azur, France	6.527,44.337,6.589,44.446	10	5
-r4162945	Lehmann	10	Santa Fe, Argentina	-61.58,-31.203,-61.286,-31.052	10	0
+r4162945	Lehmann	10	Santa Fe, Argentina	-61.58,-31.203,-61.286,-31.052	10	6
 r4163076	Lethbridge	8	Alberta, Canada	-112.936,49.619,-112.757,49.756	15	9
 r416475	Leubsdorf	10	Sachsen, Deutschland	13.097,50.769,13.214,50.834	11	7
 r4168321	Legatonegan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.691,54.689,-7.66,54.703	0	0
@@ -3356,7 +3356,7 @@ r4851062	Leck	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.875,55
 r4868350	Lenamore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.863,54.941,-6.819,54.964	0	0
 r4869732	Lecumpher	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.691,54.743,-6.663,54.754	0	0
 r4873431	Leeke	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.98,54.982,-6.926,54.992	0	0
-r49950	Lebring-Sankt Margarethen	10	Steiermark, Österreich	15.511,46.828,15.561,46.872	11	0
+r49950	Lebring-Sankt Margarethen	10	Steiermark, Österreich	15.511,46.828,15.561,46.872	11	6
 r49984	Leoben	9	Steiermark, Österreich	15.027,47.28,15.232,47.425	15	8
 r5011694	Leiria	3	Portugal	-9.517,39.212,-8.108,40.09	13	11
 r5133976	Levaya Rossosh'	10	Воронежская область, Россия	39.389,51.309,39.423,51.362	9	0
@@ -3603,9 +3603,9 @@ r6231439	Lędzina	10	Woj Dolnoslaskie, Polska	17.386,51.404,17.43,51.422	7	0
 r6239431	Leigh Creek Station	6	South Australia, Australia	138.359,-30.591,138.697,-30.27	0	0
 r6239644	Leigh Creek	9	South Australia, Australia	138.316,-30.636,138.446,-30.566	11	3
 r6243757	Lesica	10	Woj Świętokrzyskie, Polska	20.327,50.852,20.384,50.895	8	4
-r62449	Leverkusen	8	Nordrhein-Westfalen, Deutschland	6.898,51.011,7.116,51.097	16	0
+r62449	Leverkusen	8	Nordrhein-Westfalen, Deutschland	6.898,51.011,7.116,51.097	16	10
 r6259039	Lekomin	10	Woj Świętokrzyskie, Polska	20.691,50.96,20.746,50.976	8	0
-r62649	Leipzig	8	Sachsen, Deutschland	12.237,51.238,12.542,51.448	18	0
+r62649	Leipzig	8	Sachsen, Deutschland	12.237,51.238,12.542,51.448	18	11
 r6271432	Leśna-Stara Wieś	10	Woj Świętokrzyskie, Polska	20.901,50.946,20.937,50.978	8	0
 r6279751	Leszczyny	10	Woj Świętokrzyskie, Polska	20.734,50.863,20.794,50.888	9	5
 r6298174	Legua	6	San José, Costa Rica	-84.225,9.617,-84.091,9.754	8	0
@@ -4206,15 +4206,15 @@ r9964679	Lețcani	4	Iași, România	27.351,47.135,27.453,47.257	10	0
 r9997294	Lempuing	5	Sumatera Selatan, Indonesia	104.849,-3.999,105.049,-3.798	9	0
 r9997298	Lempuing Jaya	5	Sumatera Selatan, Indonesia	104.797,-3.803,105.036,-3.587	8	0
 r9999256	Lehe Village	6	花蓮縣, 臺灣	121.328,23.279,121.39,23.332	0	0
-r11890372	Leduc	8	Alberta, Canada	-113.61,53.236,-113.488,53.309	13	0
-r12041398	Leon	10	Wisconsin, United States	-90.911,43.813,-90.79,43.899	9	6
-r3643091	Lebanon	6	Wisconsin, United States	-88.86,44.416,-88.737,44.503	8	0
-r6624700	Lessor	6	Wisconsin, United States	-88.489,44.588,-88.363,44.678	8	0
-r8192255	Leola	6	Wisconsin, United States	-89.718,44.156,-89.598,44.247	8	0
+r11890372	Leduc	8	Alberta, Canada	-113.61,53.236,-113.488,53.309	13	8
 r8330852	Ledgeview	6	Wisconsin, United States	-88.09,44.398,-87.887,44.445	10	7
-r9175368	Lenroot	6	Wisconsin, United States	-91.552,46.04,-91.301,46.158	8	0
+r3643193	Lebanon	11	Wisconsin, United States	-88.656,43.196,-88.536,43.285	9	6
+r9233827	Leeds	11	Wisconsin, United States	-89.363,43.281,-89.245,43.369	9	0
+r12041398	Leon	10	Wisconsin, United States	-90.911,43.813,-90.79,43.899	9	6
+r9249055	Leroy	6	Wisconsin, United States	-88.645,43.544,-88.521,43.633	9	0
 r9212859	Levis	11	Wisconsin, United States	-90.68,44.422,-90.558,44.509	8	0
 r9227091	Lemonweir	10	Wisconsin, United States	-90.072,43.731,-89.955,43.862	8	6
 r9233816	Lewiston	10	Wisconsin, United States	-89.66,43.534,-89.484,43.643	8	6
-r9233827	Leeds	11	Wisconsin, United States	-89.363,43.281,-89.245,43.369	9	0
-r9249055	Leroy	6	Wisconsin, United States	-88.645,43.544,-88.521,43.633	9	0
+r6624700	Lessor	6	Wisconsin, United States	-88.489,44.588,-88.363,44.678	8	0
+r8192255	Leola	6	Wisconsin, United States	-89.718,44.156,-89.598,44.247	8	0
+r9175368	Lenroot	6	Wisconsin, United States	-91.552,46.04,-91.301,46.158	8	0

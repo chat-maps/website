@@ -366,7 +366,7 @@ r17808565	Drenovo	10	Софийска, България	23.151,42.936,23.217,42.
 r17808566	Dramsha	10	Софийска, България	23.162,42.906,23.232,42.952	10	0
 r1787108	Drugeac	10	Auvergne-Rhône-Alpes, France	2.347,45.134,2.423,45.186	10	5
 r179243	Drenchia	6	Friuli-Venezia Giulia, Italia	13.602,46.157,13.667,46.192	11	3
-r1796216	Drietoma	10	Trenčiansky kraj, Slovensko	17.885,48.879,17.984,48.976	10	0
+r1796216	Drietoma	10	Trenčiansky kraj, Slovensko	17.885,48.879,17.984,48.976	10	6
 r17969587	Druzhne	10	Луганська область, Україна	39.746,48.386,39.773,48.407	8	5
 r179898	Drexel	10	North Carolina, United States	-81.63,35.746,-81.583,35.773	10	6
 r1805428	Dracut	9	Massachusetts, United States	-71.379,42.649,-71.238,42.736	12	8
@@ -553,35 +553,35 @@ r21694989	Drakesville	10	Iowa, United States	-92.524,40.769,-92.453,40.828	7	4
 r21698982	Dresden	6	Iowa, United States	-92.318,42.907,-92.199,42.994	8	0
 r2179157	Dreba	10	Thüringen, Deutschland	11.727,50.629,11.798,50.679	10	4
 r2179158	Dreitzsch	10	Thüringen, Deutschland	11.776,50.734,11.827,50.763	9	0
-r2183278	Dražkovce	10	Žilinský kraj, Slovensko	18.937,49.032,18.965,49.066	10	0
+r2183278	Dražkovce	10	Žilinský kraj, Slovensko	18.937,49.032,18.965,49.066	10	6
 r2192257	Dragør Municipality	4	Region Hovedstaden, Danmark	12.555,55.536,12.712,55.609	12	0
 r2201280	Dreux	5	Centre-Val de Loire, France	0.809,48.502,1.651,48.941	11	10
-r2204228	Drahovce	10	Trnavský kraj, Slovensko	17.746,48.496,17.828,48.555	10	0
+r2204228	Drahovce	10	Trnavský kraj, Slovensko	17.746,48.496,17.828,48.555	10	6
 r2205417	Drohndorf	10	Sachsen-Anhalt, Deutschland	11.514,51.704,11.584,51.729	9	0
-r2217942	Drženice	10	Nitriansky kraj, Slovensko	18.667,48.248,18.724,48.3	9	0
+r2217942	Drženice	10	Nitriansky kraj, Slovensko	18.667,48.248,18.724,48.3	9	5
 r2226788	Draguignan	5	Provence-Alpes-Côte d'Azur, France	6.116,43.15,6.933,43.809	11	0
 r2251001	Dresva	11	Костромская область, Россия	40.79,57.482,40.797,57.49	0	0
-r2265940	Drábsko	10	Banskobystrický kraj, Slovensko	19.651,48.645,19.695,48.673	10	0
-r2266195	Drážovce	10	Banskobystrický kraj, Slovensko	18.864,48.234,18.931,48.263	9	0
-r2266206	Drienovo	10	Banskobystrický kraj, Slovensko	19.016,48.189,19.085,48.248	9	0
-r2274727	Dražice	10	Banskobystrický kraj, Slovensko	20.017,48.417,20.101,48.446	9	0
-r2274761	Drienčany	10	Banskobystrický kraj, Slovensko	20.043,48.464,20.088,48.508	10	0
-r2274790	Drňa	10	Banskobystrický kraj, Slovensko	20.09,48.228,20.152,48.274	9	0
-r2274978	Držkovce	10	Banskobystrický kraj, Slovensko	20.199,48.512,20.269,48.577	9	0
-r2275768	Dravce	10	Prešovský kraj, Slovensko	20.473,49.002,20.524,49.053	10	0
-r2277150	Drienica	10	Prešovský kraj, Slovensko	21.097,49.115,21.142,49.165	10	0
-r2320258	Drienov	10	Prešovský kraj, Slovensko	21.25,48.85,21.316,48.907	10	0
-r2320269	Drienovská Nová Ves	10	Prešovský kraj, Slovensko	21.215,48.887,21.255,48.92	9	0
+r2265940	Drábsko	10	Banskobystrický kraj, Slovensko	19.651,48.645,19.695,48.673	10	4
+r2266195	Drážovce	10	Banskobystrický kraj, Slovensko	18.864,48.234,18.931,48.263	9	4
+r2266206	Drienovo	10	Banskobystrický kraj, Slovensko	19.016,48.189,19.085,48.248	9	4
+r2274727	Dražice	10	Banskobystrický kraj, Slovensko	20.017,48.417,20.101,48.446	9	4
+r2274761	Drienčany	10	Banskobystrický kraj, Slovensko	20.043,48.464,20.088,48.508	10	4
+r2274790	Drňa	10	Banskobystrický kraj, Slovensko	20.09,48.228,20.152,48.274	9	4
+r2274978	Držkovce	10	Banskobystrický kraj, Slovensko	20.199,48.512,20.269,48.577	9	5
+r2275768	Dravce	10	Prešovský kraj, Slovensko	20.473,49.002,20.524,49.053	10	5
+r2277150	Drienica	10	Prešovský kraj, Slovensko	21.097,49.115,21.142,49.165	10	5
+r2320258	Drienov	10	Prešovský kraj, Slovensko	21.25,48.85,21.316,48.907	10	6
+r2320269	Drienovská Nová Ves	10	Prešovský kraj, Slovensko	21.215,48.887,21.255,48.92	9	5
 r2346528	Drama	4	Ανατολικής Μακεδονίας και Θράκης, Ελλάς	24.046,41.057,24.408,41.574	11	0
 r2379193	Drumcrin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.352,54.132,-7.342,54.138	0	0
-r2381080	Drnava	10	Košický kraj, Slovensko	20.623,48.614,20.699,48.689	10	0
+r2381080	Drnava	10	Košický kraj, Slovensko	20.623,48.614,20.699,48.689	10	5
 r2383992	Druzhba	10	Донецька область, Україна	37.898,48.402,37.936,48.422	9	6
-r2384699	Drienovec	10	Košický kraj, Slovensko	20.905,48.586,20.981,48.652	10	0
-r2384703	Družstevná pri Hornáde	10	Košický kraj, Slovensko	21.231,48.78,21.276,48.829	10	0
+r2384699	Drienovec	10	Košický kraj, Slovensko	20.905,48.586,20.981,48.652	10	6
+r2384703	Družstevná pri Hornáde	10	Košický kraj, Slovensko	21.231,48.78,21.276,48.829	10	6
 r2385330	Drumboghanagh Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.35,54.116,-7.335,54.127	0	0
 r2385391	Drummully	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.331,54.122,-7.316,54.13	0	0
 r2385426	Drumgramph	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.324,54.127,-7.312,54.135	0	0
-r2386553	Drahňov	10	Košický kraj, Slovensko	21.939,48.556,21.995,48.619	10	0
+r2386553	Drahňov	10	Košický kraj, Slovensko	21.939,48.556,21.995,48.619	10	6
 r238904	Draßmarkt	10	Burgenland, Österreich	16.32,47.466,16.453,47.531	10	5
 r2402723	Druskininkai	9	Alytaus apskritis, Lietuva	23.934,53.976,24.039,54.033	15	8
 r2404191	Droyssig	10	Sachsen-Anhalt, Deutschland	11.948,51.013,12.051,51.059	11	6
@@ -1616,7 +1616,7 @@ r6437982	Drugovo	10	Општина Кичево, Северна Македони
 r6439762	Drogomin	6	Woj Dolnoslaskie, Polska	15.982,51.542,16.003,51.554	5	0
 r6444384	Drumleckney	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.161,54.889,-6.15,54.894	0	0
 r6451269	Drummiller	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.353,54.344,-6.337,54.354	0	0
-r6478144	Drayton Valley	9	Alberta, Canada	-115.013,53.178,-114.928,53.25	12	0
+r6478144	Drayton Valley	9	Alberta, Canada	-115.013,53.178,-114.928,53.25	12	7
 r6478658	Draslajca	10	Општина Струга, Северна Македонија	20.671,41.205,20.722,41.225	9	5
 r6481674	Drenok	10	Општина Струга, Северна Македонија	20.546,41.38,20.586,41.412	0	0
 r6485673	Drmeni	10	Општина Ресен, Северна Македонија	20.976,41.013,21.008,41.049	0	0
@@ -1821,17 +1821,17 @@ r959174	Drachselsried	10	Bayern, Deutschland	12.964,49.066,13.091,49.142	11	6
 r9642795	Drăgotești	4	Dolj, România	24.018,44.211,24.15,44.308	9	0
 r9690621	Drummond Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.743,46.947,-67.291,47.567	0	0
 r9695120	Drănic	4	Dolj, România	23.777,44.007,23.901,44.128	10	0
-r9711987	Drobeta-Turnu Severin	8	Mehedinți, România	22.469,44.614,22.702,44.733	15	0
+r9711987	Drobeta-Turnu Severin	8	Mehedinți, România	22.469,44.614,22.702,44.733	15	9
 r9729710	Drăgotești	4	Gorj, România	23.095,44.767,23.194,44.852	9	0
 r9729756	Drăguțești	4	Gorj, România	23.16,44.911,23.315,45.005	10	0
 r9742478	Drăghiceni	4	Olt, România	24.215,44.108,24.301,44.17	0	0
 r9742519	Drăgănești-Olt	9	Olt, România	24.467,44.123,24.615,44.225	11	0
-r9744249	Drăgășani	8	Vâlcea, România	24.201,44.608,24.316,44.693	12	0
+r9744249	Drăgășani	8	Vâlcea, România	24.201,44.608,24.316,44.693	12	8
 r9815059	Dragovci	10	Brodsko-posavska županija, Hrvatska	17.667,45.196,17.716,45.233	8	5
 r9833327	Drăgoești	4	Vâlcea, România	24.271,44.769,24.332,44.852	0	0
 r9881430	Dragomirești-Vale	4	Ilfov, România	25.896,44.439,25.969,44.516	0	0
 r9980667	Drabove-Bariatynske	10	Черкаська область, Україна	32.271,49.93,32.319,49.969	9	6
 r1332168	Drenas / Glogovac	9	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	20.761,42.51,20.986,42.724	13	9
 r1332198	Dragash / Dragaš	4	Rajoni i Prizrenit / Prizrenski okrug, Kosova / Kosovo	20.555,41.858,20.794,42.151	11	9
-r9175372	Draper	10	Wisconsin, United States	-90.926,45.811,-90.677,45.982	8	4
 r9212878	Drammen	6	Wisconsin, United States	-91.65,44.596,-91.529,44.684	9	0
+r9175372	Draper	10	Wisconsin, United States	-90.926,45.811,-90.677,45.982	8	4

@@ -598,7 +598,7 @@ r124353	Rocamadour	10	Occitanie, France	1.559,44.781,1.694,44.859	16	5
 r1243815	Rombo	4	Kilimanjaro, Tanzania	37.251,-3.407,37.712,-2.855	11	0
 r1243986	Roth	10	Rheinland-Pfalz, Deutschland	7.793,49.938,7.807,49.949	10	4
 r1244230	Roxheim	10	Rheinland-Pfalz, Deutschland	7.771,49.851,7.826,49.878	10	6
-r1244321	Rötsweiler-Nockenthal	10	Rheinland-Pfalz, Deutschland	7.233,49.703,7.277,49.719	10	0
+r1244321	Rötsweiler-Nockenthal	10	Rheinland-Pfalz, Deutschland	7.233,49.703,7.277,49.719	10	5
 r1245058	Rohrbach	10	Rheinland-Pfalz, Deutschland	7.246,49.574,7.278,49.594	10	4
 r1245171	Rödelhausen	10	Rheinland-Pfalz, Deutschland	7.317,49.975,7.345,50.004	9	4
 r1245192	Rödern	10	Rheinland-Pfalz, Deutschland	7.429,49.937,7.463,49.956	9	4
@@ -615,7 +615,7 @@ r125080	Ronnet	10	Auvergne-Rhône-Alpes, France	2.666,46.175,2.733,46.234	10	4
 r1251471	Roskovec	9	Qarku i Fierit, Shqipëria	19.657,40.723,19.727,40.776	11	7
 r1252283	Roshnik	10	Qarku i Beratit, Shqipëria	20.011,40.659,20.175,40.778	11	6
 r1252489	Roschbach	10	Rheinland-Pfalz, Deutschland	7.972,49.242,8.14,49.294	10	5
-r1252795	Rohrbach	10	Rheinland-Pfalz, Deutschland	8.116,49.126,8.169,49.156	11	0
+r1252795	Rohrbach	10	Rheinland-Pfalz, Deutschland	8.116,49.126,8.169,49.156	11	6
 r1253409	Roppeviller	10	Grand Est, France	7.481,49.055,7.559,49.117	11	3
 r1253988	Rockenhausen	9	Rheinland-Pfalz, Deutschland	7.759,49.601,7.944,49.658	13	7
 r125441	Roselle	9	Illinois, United States	-88.125,41.96,-88.047,42.001	12	8
@@ -980,7 +980,7 @@ r14571663	Roscommon	9	County Roscommon, Éire / Ireland	-8.233,53.608,-8.161,53.
 r14574366	Roscrea	9	County Tipperary, Éire / Ireland	-7.822,52.935,-7.768,52.971	12	0
 r1458354	Röjtökmuzsaj	10	Győr-Moson-Sopron megye, Magyarország	16.81,47.515,16.887,47.583	11	5
 r145919	Rougemont	10	Bourgogne-Franche-Comté, France	4.226,47.641,4.301,47.686	10	4
-r1460227	Rosche	10	Niedersachsen, Deutschland	10.719,52.952,10.893,53.044	11	0
+r1460227	Rosche	10	Niedersachsen, Deutschland	10.719,52.952,10.893,53.044	11	3
 r1460230	Römstedt	10	Niedersachsen, Deutschland	10.615,53.066,10.695,53.131	10	0
 r14605140	Rosscarbery	10	County Cork, Éire / Ireland	-9.042,51.57,-9.013,51.585	12	0
 r14605662	Rockcorry	10	County Monaghan, Éire / Ireland	-7.024,54.113,-7.005,54.123	9	4
@@ -1196,55 +1196,55 @@ r16785210	Rokicina	10	Woj Mazowieckie, Polska	20.112,52.315,20.182,52.34	7	3
 r16803137	Rokocina	10	Woj Mazowieckie, Polska	20.115,52.326,20.132,52.341	7	0
 r168182	Roussillon	10	Auvergne-Rhône-Alpes, France	4.787,45.356,4.84,45.408	12	7
 r1682197	Rorbas	5	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.551,47.518,8.588,47.551	11	0
-r1682622	Roches (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.341,47.292,7.422,47.315	11	0
-r1682623	Roggwil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.79,47.216,7.839,47.254	11	0
-r1682624	Rohrbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.791,47.122,7.828,47.142	11	0
-r1682625	Rohrbachgraben	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.786,47.096,7.825,47.13	10	0
-r1682626	Romont (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.303,47.179,7.352,47.218	11	0
-r1682631	Röthenbach im Emmental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.708,46.801,7.825,46.89	11	0
-r1682910	Roggliswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.857,47.2,7.907,47.229	10	0
-r1682911	Romoos	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.948,46.97,8.058,47.036	11	0
-r1682912	Root	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.356,47.097,8.42,47.141	11	0
-r1682913	Rothenburg	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.23,47.085,8.311,47.124	12	0
-r1682915	Römerswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.22,47.141,8.287,47.212	11	0
-r1683098	Rothenthurm	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.649,47.056,8.712,47.137	11	0
+r1682622	Roches (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.341,47.292,7.422,47.315	11	4
+r1682623	Roggwil (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.79,47.216,7.839,47.254	11	7
+r1682624	Rohrbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.791,47.122,7.828,47.142	11	6
+r1682625	Rohrbachgraben	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.786,47.096,7.825,47.13	10	5
+r1682626	Romont (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.303,47.179,7.352,47.218	11	4
+r1682631	Röthenbach im Emmental	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.708,46.801,7.825,46.89	11	6
+r1682910	Roggliswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.857,47.2,7.907,47.229	10	5
+r1682911	Romoos	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.948,46.97,8.058,47.036	11	5
+r1682912	Root	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.356,47.097,8.42,47.141	11	7
+r1682913	Rothenburg	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.23,47.085,8.311,47.124	12	7
+r1682915	Römerswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.22,47.141,8.287,47.212	11	6
+r1683098	Rothenthurm	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.649,47.056,8.712,47.137	11	6
 r16831887	Roßlau (Elbe)	6	Sachsen-Anhalt, Deutschland	12.199,51.858,12.321,51.971	12	8
-r1683389	Romont	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.892,46.674,6.96,46.724	13	0
-r1683390	Rossens (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.084,46.708,7.115,46.741	10	0
-r1683570	Rodersdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.421,47.471,7.471,47.498	11	0
+r1683389	Romont	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.892,46.674,6.96,46.724	13	7
+r1683390	Rossens (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.084,46.708,7.115,46.741	10	6
+r1683570	Rodersdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.421,47.471,7.471,47.498	11	6
 r16836309	Ronggui	9	广东省, 中国	113.205,22.728,113.36,22.806	11	0
-r1683697	Roggenburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.325,47.414,7.383,47.442	11	0
-r1683698	Rothenfluh	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.89,47.451,7.947,47.485	10	0
+r1683697	Roggenburg	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.325,47.414,7.383,47.442	11	4
+r1683698	Rothenfluh	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.89,47.451,7.947,47.485	10	5
 r16836983	Rodzone	10	Woj Kujawsko-Pomorskie, Polska	19.139,53.134,19.185,53.153	7	0
-r1683699	Röschenz	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.438,47.413,7.485,47.451	11	0
-r1683927	Rorschach	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.479,47.47,9.511,47.481	14	0
-r1683928	Rorschacherberg	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.478,47.451,9.533,47.481	11	0
-r1684139	Rongellen	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.426,46.666,9.454,46.681	10	0
-r1684140	Rossa	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.071,46.339,9.175,46.452	11	0
-r1684141	Rothenbrunnen	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.407,46.761,9.435,46.796	11	0
-r1684142	Roveredo GR	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.088,46.169,9.202,46.251	12	0
+r1683699	Röschenz	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.438,47.413,7.485,47.451	11	6
+r1683927	Rorschach	9	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.479,47.47,9.511,47.481	14	8
+r1683928	Rorschacherberg	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.478,47.451,9.533,47.481	11	7
+r1684139	Rongellen	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.426,46.666,9.454,46.681	10	3
+r1684140	Rossa	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.071,46.339,9.175,46.452	11	4
+r1684141	Rothenbrunnen	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.407,46.761,9.435,46.796	11	4
+r1684142	Roveredo GR	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.088,46.169,9.202,46.251	12	6
 r168415	Roquebrune-sur-Argens	9	Provence-Alpes-Côte d'Azur, France	6.585,43.339,6.72,43.517	14	8
-r1684406	Rothrist	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.852,47.28,7.928,47.316	13	0
-r1684407	Rottenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.35,47.301,8.382,47.329	10	0
+r1684406	Rothrist	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.852,47.28,7.928,47.316	13	7
+r1684407	Rottenschwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.35,47.301,8.382,47.329	10	5
 r1684551	Roggwil (TG)	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.365,47.475,9.42,47.528	11	0
-r1684552	Romanshorn	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.326,47.55,9.386,47.581	13	0
-r1684748	Ronco sopra Ascona	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.696,46.122,8.753,46.157	13	0
+r1684552	Romanshorn	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.326,47.55,9.386,47.581	13	8
+r1684748	Ronco sopra Ascona	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.696,46.122,8.753,46.157	13	5
 r168488	Rommerskirchen	10	Nordrhein-Westfalen, Deutschland	6.626,51.015,6.762,51.111	13	8
 r16849787	Ross	6	Indiana, United States	-87.394,41.435,-87.22,41.523	10	0
-r1685121	Roche (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.903,46.347,6.952,46.371	11	0
-r1685122	Rolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.318,46.406,6.367,46.468	13	0
-r1685123	Romainmôtier-Envy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.426,46.662,6.485,46.703	12	0
+r1685121	Roche (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.903,46.347,6.952,46.371	11	6
+r1685122	Rolle	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.318,46.406,6.367,46.468	13	7
+r1685123	Romainmôtier-Envy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.426,46.662,6.485,46.703	12	5
 r1685124	Romairon	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.605,46.846,6.649,46.892	9	3
-r1685125	Romanel-sur-Lausanne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.595,46.549,6.62,46.57	11	0
-r1685126	Romanel-sur-Morges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.498,46.548,6.527,46.563	10	0
-r1685127	Ropraz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.736,46.585,6.767,46.631	10	0
-r1685128	Rossenges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.767,46.648,6.782,46.66	9	0
+r1685125	Romanel-sur-Lausanne	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.595,46.549,6.62,46.57	11	7
+r1685126	Romanel-sur-Morges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.498,46.548,6.527,46.563	10	5
+r1685127	Ropraz	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.736,46.585,6.767,46.631	10	5
+r1685128	Rossenges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.767,46.648,6.782,46.66	9	3
 r1685129	Rossinière	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.018,46.437,7.107,46.489	12	0
-r1685130	Rougemont	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.165,46.439,7.249,46.554	12	0
-r1685131	Rovray	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.747,46.776,6.787,46.803	9	0
+r1685130	Rougemont	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.165,46.439,7.249,46.554	12	5
+r1685131	Rovray	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.747,46.776,6.787,46.803	9	4
 r1685527	Rochefort	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.762,46.962,6.848,47.014	11	6
 r1685624	Rocourt	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.947,47.37,6.974,47.406	9	4
-r1685625	Rossemaison	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.333,47.336,7.355,47.352	10	0
+r1685625	Rossemaison	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.333,47.336,7.355,47.352	10	5
 r1685741	Rogatec	3	Slovenija	15.673,46.207,15.802,46.268	10	0
 r1685742	Rogaška Slatina	3	Slovenija	15.557,46.186,15.732,46.29	11	0
 r16858679	Röhrenfurth	10	Hessen, Deutschland	9.531,51.144,9.576,51.17	8	0
@@ -1338,7 +1338,7 @@ r179207	Ronchi dei Legionari	9	Friuli-Venezia Giulia, Italia	13.469,45.809,13.55
 r179222	Romans d'Isonzo	10	Friuli-Venezia Giulia, Italia	13.396,45.871,13.47,45.915	11	7
 r179270	Roveredo in Piano	10	Friuli-Venezia Giulia, Italia	12.579,45.976,12.634,46.042	11	7
 r179364	Roquetoire	10	Hauts-de-France, France	2.3,50.649,2.373,50.688	11	6
-r179380	Rottenburg a. d. Laaber	9	Bayern, Deutschland	11.947,48.668,12.133,48.773	14	0
+r179380	Rottenburg a. d. Laaber	9	Bayern, Deutschland	11.947,48.668,12.133,48.773	14	7
 r1796055	Roseau County	4	Minnesota, United States	-96.406,48.539,-95.09,49	12	8
 r179718	Robbinsville	9	North Carolina, United States	-83.813,35.315,-83.795,35.33	13	5
 r179771	Rose Hill	10	North Carolina, United States	-78.038,34.814,-77.995,34.846	11	6
@@ -1369,7 +1369,7 @@ r18107643	Rovanjska	10	Zadarska županija, Hrvatska	15.522,44.228,15.593,44.3	11
 r1813618	Rocquigny	10	Hauts-de-France, France	2.908,50.043,2.94,50.068	10	4
 r181453	Robinson	11	North Dakota, United States	-99.787,47.139,-99.774,47.145	9	3
 r181469	Ross	11	North Dakota, United States	-102.554,48.309,-102.537,48.316	10	3
-r181477	Rocklake	11	North Dakota, United States	-99.252,48.786,-99.238,48.794	9	0
+r181477	Rocklake	11	North Dakota, United States	-99.252,48.786,-99.238,48.794	9	2
 r181578	Rogers	11	North Dakota, United States	-98.214,47.067,-98.192,47.081	9	3
 r181686	Rolla	9	North Dakota, United States	-99.636,48.834,-99.601,48.872	11	6
 r181687	Rolette	10	North Dakota, United States	-99.853,48.654,-99.831,48.668	10	5
@@ -1457,7 +1457,7 @@ r18570936	Rognée	10	Wallonie, België / Belgique / Belgien	4.358,50.253,4.406,5
 r18571709	Rosée	10	Wallonie, België / Belgique / Belgien	4.642,50.209,4.726,50.245	9	0
 r18572020	Roly	10	Wallonie, België / Belgique / Belgien	4.49,50.111,4.585,50.153	9	0
 r18572025	Romedenne	10	Wallonie, België / Belgique / Belgien	4.634,50.145,4.729,50.179	9	0
-r1859528	Rosina	10	Žilinský kraj, Slovensko	18.748,49.158,18.792,49.201	10	0
+r1859528	Rosina	10	Žilinský kraj, Slovensko	18.748,49.158,18.792,49.201	10	6
 r18609148	Roinila	6	Uusimaa, Suomi / Finland	25.097,60.5,25.152,60.535	0	0
 r18613738	Rokocin	10	Woj Pomorskie, Polska	18.441,53.928,18.495,53.959	9	0
 r1861723	Roches-sur-Marne	10	Grand Est, France	4.971,48.589,5.043,48.614	10	5
@@ -1765,9 +1765,9 @@ r2186947	Rotter Forst Süd	6	Bayern, Deutschland	12.071,47.935,12.101,47.959	7	0
 r2198133	Romariz	10	Aveiro, Portugal	-8.478,40.924,-8.427,40.964	10	6
 r2200824	Rodemack	10	Grand Est, France	6.213,49.436,6.279,49.485	12	6
 r2202428	Royaucourt-et-Chailvet	10	Hauts-de-France, France	3.525,49.499,3.553,49.525	11	4
-r2203802	Rovensko	10	Trnavský kraj, Slovensko	17.349,48.699,17.396,48.737	9	0
-r2203809	Rohov	10	Trnavský kraj, Slovensko	17.319,48.721,17.357,48.742	9	0
-r2206728	Rohovce	10	Trnavský kraj, Slovensko	17.383,47.947,17.447,48.005	10	0
+r2203802	Rovensko	10	Trnavský kraj, Slovensko	17.349,48.699,17.396,48.737	9	5
+r2203809	Rohov	10	Trnavský kraj, Slovensko	17.319,48.721,17.357,48.742	9	5
+r2206728	Rohovce	10	Trnavský kraj, Slovensko	17.383,47.947,17.447,48.005	10	6
 r2206967	Rohožník	10	Bratislavský kraj, Slovensko	17.131,48.398,17.259,48.481	11	0
 r2207338	Rovinka	10	Bratislavský kraj, Slovensko	17.207,48.083,17.273,48.112	11	0
 r2216393	Roshchino	9	Ленинградская область, Россия	29.55,60.231,29.673,60.29	13	8
@@ -1778,11 +1778,11 @@ r2243094	Roquecourbe-Minervois	10	Occitanie, France	2.635,43.198,2.666,43.226	10
 r2247784	Roksem	10	Vlaanderen, België / Belgique / Belgien	3.003,51.151,3.053,51.182	9	0
 r2252998	Rochefort	9	Wallonie, België / Belgique / Belgien	5.055,50.093,5.284,50.238	13	8
 r2255932	Rosey	10	Bourgogne-Franche-Comté, France	4.693,46.73,4.745,46.752	10	4
-r2273694	Rovňany	10	Banskobystrický kraj, Slovensko	19.704,48.432,19.759,48.474	9	0
-r2274748	Rovné	10	Banskobystrický kraj, Slovensko	19.992,48.572,20.065,48.626	9	0
-r2277154	Rožkovany	10	Prešovský kraj, Slovensko	20.949,49.097,21.008,49.157	10	0
+r2273694	Rovňany	10	Banskobystrický kraj, Slovensko	19.704,48.432,19.759,48.474	9	4
+r2274748	Rovné	10	Banskobystrický kraj, Slovensko	19.992,48.572,20.065,48.626	9	4
+r2277154	Rožkovany	10	Prešovský kraj, Slovensko	20.949,49.097,21.008,49.157	10	6
 r2277596	Rovinj	9	Istarska županija, Hrvatska	13.607,45.016,13.734,45.135	16	8
-r2277778	Rokytov	10	Prešovský kraj, Slovensko	21.173,49.298,21.205,49.333	9	0
+r2277778	Rokytov	10	Prešovský kraj, Slovensko	21.173,49.298,21.205,49.333	9	5
 r2282383	Rochessauve	10	Auvergne-Rhône-Alpes, France	4.561,44.658,4.652,44.698	10	5
 r2296715	Rookley	10	England, United Kingdom	-1.299,50.637,-1.262,50.664	9	0
 r2296886	Roslavl	9	Смоленская область, Россия	32.772,53.908,32.922,53.982	14	9
@@ -1793,13 +1793,13 @@ r2317566	Rödgen	10	Sachsen-Anhalt, Deutschland	12.179,51.634,12.212,51.665	8	0
 r2317936	Rožaje Municipality	3	Crna Gora / Црна Гора	20.023,42.745,20.353,42.989	12	0
 r2319383	Roitzsch	10	Sachsen-Anhalt, Deutschland	12.213,51.559,12.315,51.601	10	6
 r231978	Roßbach (Wied)	10	Rheinland-Pfalz, Deutschland	7.384,50.56,7.431,50.589	11	6
-r2320267	Rokycany	10	Prešovský kraj, Slovensko	21.115,48.946,21.163,48.977	10	0
-r2321641	Rovné	10	Prešovský kraj, Slovensko	21.488,49.262,21.548,49.305	9	0
-r2321642	Roztoky	10	Prešovský kraj, Slovensko	21.467,49.37,21.505,49.429	9	0
-r2321953	Roškovce	10	Prešovský kraj, Slovensko	21.824,49.216,21.873,49.273	9	0
-r2321956	Rokytovce	10	Prešovský kraj, Slovensko	21.85,49.252,21.895,49.291	9	0
-r2322600	Rohožník	10	Prešovský kraj, Slovensko	21.746,49.103,21.773,49.128	9	0
-r2322607	Rovné	10	Prešovský kraj, Slovensko	21.991,48.959,22.05,48.989	9	0
+r2320267	Rokycany	10	Prešovský kraj, Slovensko	21.115,48.946,21.163,48.977	10	5
+r2321641	Rovné	10	Prešovský kraj, Slovensko	21.488,49.262,21.548,49.305	9	5
+r2321642	Roztoky	10	Prešovský kraj, Slovensko	21.467,49.37,21.505,49.429	9	5
+r2321953	Roškovce	10	Prešovský kraj, Slovensko	21.824,49.216,21.873,49.273	9	4
+r2321956	Rokytovce	10	Prešovský kraj, Slovensko	21.85,49.252,21.895,49.291	9	4
+r2322600	Rohožník	10	Prešovský kraj, Slovensko	21.746,49.103,21.773,49.128	9	2
+r2322607	Rovné	10	Prešovský kraj, Slovensko	21.991,48.959,22.05,48.989	9	5
 r2322655	Rokytov pri Humennom	10	Prešovský kraj, Slovensko	21.959,49.081,22.049,49.139	9	0
 r2324453	Rostov	9	Ярославская область, Россия	39.359,57.166,39.494,57.237	16	8
 r2340853	Roßleben	6	Thüringen, Deutschland	11.338,51.279,11.476,51.345	12	0
@@ -1820,12 +1820,12 @@ r237852	Rock Island	10	Washington, United States	-120.149,47.367,-120.126,47.38	
 r2379515	Rowley	10	Massachusetts, United States	-70.976,42.681,-70.722,42.767	12	7
 r237970	Rockford	10	Washington, United States	-117.143,47.441,-117.121,47.457	10	5
 r238087	Roslyn	10	Washington, United States	-121.006,47.207,-120.98,47.233	13	5
-r2381089	Rozložná	10	Košický kraj, Slovensko	20.296,48.599,20.363,48.637	9	0
-r2381094	Roštár	10	Košický kraj, Slovensko	20.325,48.682,20.399,48.708	9	0
-r2381101	Rožňavské Bystré	10	Košický kraj, Slovensko	20.421,48.652,20.473,48.689	9	0
-r2381110	Rochovce	10	Košický kraj, Slovensko	20.264,48.682,20.318,48.719	9	0
-r2381123	Rožňava	9	Košický kraj, Slovensko	20.48,48.638,20.637,48.75	13	0
-r2384742	Rozhanovce	10	Košický kraj, Slovensko	21.315,48.733,21.389,48.791	11	0
+r2381089	Rozložná	10	Košický kraj, Slovensko	20.296,48.599,20.363,48.637	9	4
+r2381094	Roštár	10	Košický kraj, Slovensko	20.325,48.682,20.399,48.708	9	5
+r2381101	Rožňavské Bystré	10	Košický kraj, Slovensko	20.421,48.652,20.473,48.689	9	5
+r2381110	Rochovce	10	Košický kraj, Slovensko	20.264,48.682,20.318,48.719	9	5
+r2381123	Rožňava	9	Košický kraj, Slovensko	20.48,48.638,20.637,48.75	13	8
+r2384742	Rozhanovce	10	Košický kraj, Slovensko	21.315,48.733,21.389,48.791	11	6
 r2388620	Rottleben	10	Thüringen, Deutschland	11.022,51.343,11.071,51.383	10	5
 r2389089	Rockstedt	10	Thüringen, Deutschland	10.743,51.27,10.782,51.296	10	4
 r238957	Rotenburg an der Fulda	9	Hessen, Deutschland	9.655,50.949,9.806,51.084	14	0
@@ -1873,7 +1873,7 @@ r2518775	Roodeschool	10	Groningen, Nederland	6.749,53.404,6.814,53.426	10	6
 r251916	Rosendale	10	Wisconsin, United States	-88.685,43.8,-88.66,43.816	10	6
 r252230	Rohrbach an der Ilm	9	Bayern, Deutschland	11.49,48.584,11.585,48.647	13	7
 r252245	Rock Springs	8	Wyoming, United States	-109.291,41.56,-109.042,41.648	14	8
-r252250	Rolling Hills	9	Wyoming, United States	-105.853,42.889,-105.829,42.917	10	0
+r252250	Rolling Hills	9	Wyoming, United States	-105.853,42.889,-105.829,42.917	10	5
 r2522684	Rogalyovo	10	Новосибирская область, Россия	81.575,54.336,81.614,54.358	7	5
 r252312	Rock River	10	Wyoming, United States	-106.006,41.715,-105.943,41.756	11	4
 r252703	Rock Valley	9	Iowa, United States	-96.32,43.189,-96.251,43.218	12	7
@@ -1947,16 +1947,16 @@ r274301	Roches	10	Centre-Val de Loire, France	1.428,47.776,1.482,47.814	9	3
 r2746932	Rouffiac-des-Corbières	10	Occitanie, France	2.526,42.865,2.594,42.911	10	3
 r2756568	Rouina	9	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.767,36.186,1.889,36.273	10	8
 r2774200	Römerstein	6	Baden-Württemberg, Deutschland	9.472,48.47,9.593,48.54	12	7
-r2774465	Rong'an County	8	广西壮族自治区, 中国	109.215,24.75,109.78,25.578	10	0
-r2774466	Rongshui Miao Autonomous County	8	广西壮族自治区, 中国	108.584,24.82,109.466,25.734	11	0
-r2776347	Rong County	8	广西壮族自治区, 中国	110.25,22.462,110.895,23.131	11	0
+r2774465	Rong'an County	8	广西壮族自治区, 中国	109.215,24.75,109.78,25.578	10	10
+r2774466	Rongshui Miao Autonomous County	8	广西壮族自治区, 中国	108.584,24.82,109.466,25.734	11	10
+r2776347	Rong County	8	广西壮族自治区, 中国	110.25,22.462,110.895,23.131	11	10
 r2776846	Różanki	10	Woj Lubuskie, Polska	15.282,52.768,15.391,52.851	10	6
-r2777841	Rongjiang	8	贵州省, 中国	108.077,25.615,108.732,26.46	11	0
+r2777841	Rongjiang	8	贵州省, 中国	108.077,25.615,108.732,26.46	11	10
 r2778912	Rottenburg am Neckar	9	Baden-Württemberg, Deutschland	8.756,48.397,9.016,48.542	14	9
 r2779392	Rosenfeld	9	Baden-Württemberg, Deutschland	8.649,48.23,8.767,48.345	12	7
 r2788113	Rosario de Colana	10	Catamarca, Argentina	-66.166,-28.367,-66.154,-28.358	8	5
 r2789114	Ronneburg	9	Thüringen, Deutschland	12.136,50.829,12.222,50.881	12	7
-r2791316	Rong County	8	四川省, 中国	104.049,29.194,104.578,29.641	11	0
+r2791316	Rong County	8	四川省, 中国	104.049,29.194,104.578,29.641	11	10
 r2792260	Rouvreux	10	Wallonie, België / Belgique / Belgien	5.631,50.476,5.705,50.502	0	0
 r279279	Roissard	10	Auvergne-Rhône-Alpes, France	5.593,44.859,5.674,44.906	11	5
 r2793133	Rotterdam	9	New York, United States	-74.087,42.753,-73.907,42.897	12	8
@@ -2677,7 +2677,7 @@ r42122	Roseto degli Abruzzi	9	Abruzzo, Italia	13.92,42.631,14.039,42.74	14	8
 r42125	Rocca Santa Maria	10	Abruzzo, Italia	13.377,42.643,13.579,42.723	11	5
 r42145	Roccalbegna	10	Toscana, Italia	11.357,42.697,11.583,42.841	12	5
 r42175	Roccafluvione	10	Marche, Italia	13.374,42.793,13.5,42.897	11	6
-r421916	Rosenheim	10	Rheinland-Pfalz, Deutschland	7.835,50.702,7.873,50.728	11	0
+r421916	Rosenheim	10	Rheinland-Pfalz, Deutschland	7.835,50.702,7.873,50.728	11	5
 r42235	Roccastrada	10	Toscana, Italia	11.011,42.894,11.271,43.092	12	7
 r4223620	Rollright	6	England, United Kingdom	-1.6,51.961,-1.494,51.997	8	0
 r42242	Rotella	10	Marche, Italia	13.513,42.921,13.586,42.99	11	5
@@ -2984,7 +2984,7 @@ r4787737	Rozhny	10	Київська область, Україна	30.702,50.628
 r4818231	Rossmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.757,54.673,-6.738,54.686	0	0
 r4818910	Roshure	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.662,54.757,-6.642,54.77	0	0
 r4819636	Rosgarran	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.643,54.773,-6.625,54.784	0	0
-r4820132	Rongcheng County	8	河北省, 中国	115.758,38.952,116.069,39.142	11	0
+r4820132	Rongcheng County	8	河北省, 中国	115.758,38.952,116.069,39.142	11	10
 r4836272	Rocktown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.601,54.807,-6.553,54.826	0	0
 r4847936	Roztropice	10	Woj Śląskie, Polska	18.833,49.829,18.876,49.854	9	5
 r4853407	Ronga	10	Марий Эл, Россия	48.503,56.699,48.535,56.711	8	6
@@ -3000,7 +3000,7 @@ r5141751	Rodaki	10	Woj Małopolskie, Polska	19.487,50.378,19.55,50.42	9	5
 r5146920	Robbah District	4	الوادي ⵍⵡⴰⴷ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.687,32.622,7.387,33.342	8	0
 r5191992	Rowan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.82,54.221,-6.8,54.246	0	0
 r5202037	Roughan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.7,54.278,-6.682,54.295	0	0
-r5229886	Rohrbach-Berg	9	Oberösterreich, Österreich	13.956,48.535,14.037,48.621	11	0
+r5229886	Rohrbach-Berg	9	Oberösterreich, Österreich	13.956,48.535,14.037,48.621	11	7
 r5240855	Roughan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.538,54.437,-6.521,54.45	0	0
 r5249782	Rosales	10	Córdoba, Argentina	-63.16,-34.178,-63.145,-34.169	9	5
 r5274871	Rocks	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.552,54.333,-6.547,54.34	0	0
@@ -3197,7 +3197,7 @@ r6214742	Ropocice	10	Woj Świętokrzyskie, Polska	19.875,50.772,19.914,50.793	7	
 r6227518	Rogienice	10	Woj Świętokrzyskie, Polska	20.013,50.76,20.065,50.782	8	0
 r6234788	Roath	6	Cymru / Wales, United Kingdom	-3.177,51.483,-3.154,51.504	10	0
 r6235695	Roxby Downs	9	South Australia, Australia	136.843,-30.624,137.072,-30.466	12	7
-r62405	Rostock	8	Mecklenburg-Vorpommern, Deutschland	11.998,54.051,12.295,54.244	17	0
+r62405	Rostock	8	Mecklenburg-Vorpommern, Deutschland	11.998,54.051,12.295,54.244	17	10
 r62431	Roth	4	Bayern, Deutschland	10.837,48.998,11.427,49.393	13	0
 r6246614	Rosario	10	San José, Costa Rica	-84.109,9.761,-84.065,9.834	9	0
 r6314810	Roanda	10	Централна Србија, Србија	21.355,44.144,21.409,44.208	9	5
@@ -3253,7 +3253,7 @@ r6537648	Roknia	6	قالمة ⴳⴰⵍⵎⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائ
 r6539650	Rocky Plain	6	South Australia, Australia	139.125,-34.06,139.187,-33.972	6	0
 r6539866	Robertstown	10	South Australia, Australia	139.012,-34.057,139.144,-33.903	9	4
 r6545134	Roliça	10	Leiria, Portugal	-9.207,39.269,-9.141,39.338	9	6
-r6548048	Rożki	10	Woj Świętokrzyskie, Polska	21.609,50.704,21.653,50.725	8	0
+r6548048	Rożki	10	Woj Świętokrzyskie, Polska	21.609,50.704,21.653,50.725	8	5
 r6550208	Roseworthy	10	South Australia, Australia	138.724,-34.559,138.78,-34.508	10	5
 r6552258	Rogacz	10	Woj Świętokrzyskie, Polska	21.477,50.631,21.495,50.646	8	4
 r6555039	Robat Karim County	4	استان تهران, ایران	50.884,35.402,51.224,35.575	11	0
@@ -3729,7 +3729,7 @@ r952395	Rockwall	9	Texas, United States	-96.495,32.857,-96.344,32.982	14	9
 r953495	Rouvres	10	Île-de-France, France	2.703,49.051,2.735,49.081	10	6
 r9561044	Ross River	9	Yukon, Canada	-132.508,61.941,-132.393,62.003	11	5
 r9561737	Robat Karim	9	استان تهران, ایران	51.035,35.454,51.131,35.504	13	10
-r956646	Rohr i.NB	10	Bayern, Deutschland	11.907,48.724,12.041,48.827	12	0
+r956646	Rohr i.NB	10	Bayern, Deutschland	11.907,48.724,12.041,48.827	12	7
 r956805	Rödental	9	Bayern, Deutschland	10.986,50.26,11.099,50.366	12	8
 r9570240	Romanivka	10	Житомирська область, Україна	28.471,49.884,28.549,49.897	9	5
 r957027	Rolleston CP	10	England, United Kingdom	-0.915,53.043,-0.854,53.077	9	0
@@ -3777,25 +3777,25 @@ r9909301	Roda	10	Thüringen, Deutschland	10.985,50.773,11.029,50.792	7	0
 r9920911	Rosperwenda	10	Sachsen-Anhalt, Deutschland	11.013,51.461,11.045,51.488	8	0
 r9957938	Rongjialu Subdistrict	6	河南省, 中国	113.883,35.307,113.905,35.318	7	0
 r9991564	Roozian	10	استان فارس, ایران	53.092,29.911,53.1,29.917	0	5
-r14490285	Roblin	4	Manitoba, Canada	-101.571,51.125,-100.883,51.622	9	0
+r9661735	Rothesay	9	New Brunswick / Nouveau-Brunswick, Canada	-66.066,45.338,-65.9,45.419	11	8
 r2577488	Rosoman	3	Северна Македонија	21.81,41.437,22.001,41.563	11	0
-r14496219	Rosedale	4	Manitoba, Canada	-99.69,50.24,-99.4,50.64	9	0
+r8366609	Rome	11	Wisconsin, United States	-89.926,44.155,-89.717,44.249	10	0
 r3309568	Rosser	4	Manitoba, Canada	-97.735,49.917,-97.184,50.064	10	0
 r3309569	Rockwood	4	Manitoba, Canada	-97.46,50.064,-97.113,50.507	10	0
-r9384630	Ross Haven	4	Alberta, Canada	-114.415,53.73,-114.398,53.737	8	0
-r9402586	Rochon Sands	4	Alberta, Canada	-112.886,52.449,-112.872,52.462	0	0
-r10923482	Rock Creek	6	Wisconsin, United States	-91.772,44.684,-91.65,44.781	8	0
-r11947577	Rockbridge	10	Wisconsin, United States	-90.43,43.38,-90.31,43.467	8	5
-r12030288	Rock	6	Wisconsin, United States	-89.13,42.584,-89.011,42.672	9	0
-r12074994	Rock Elm	10	Wisconsin, United States	-92.257,44.684,-92.135,44.772	9	5
-r3643119	Royalton	11	Wisconsin, United States	-88.981,44.33,-88.86,44.417	8	0
-r3666830	Rolling	6	Wisconsin, United States	-89.224,45.029,-89.102,45.119	8	0
 r4016829	Roxbury	11	Wisconsin, United States	-89.72,43.206,-89.601,43.293	9	6
-r7041929	Rose	6	Wisconsin, United States	-89.365,44.156,-89.247,44.244	8	0
-r8360701	Ross	11	Wisconsin, United States	-88.8,45.68,-88.676,45.781	8	0
-r8366192	Rock Falls	6	Wisconsin, United States	-89.806,45.224,-89.672,45.381	8	0
-r8366609	Rome	11	Wisconsin, United States	-89.926,44.155,-89.717,44.249	10	0
+r12074994	Rock Elm	10	Wisconsin, United States	-92.257,44.684,-92.135,44.772	9	5
+r12030288	Rock	6	Wisconsin, United States	-89.13,42.584,-89.011,42.672	9	0
 r9175365	Round Lake	6	Wisconsin, United States	-91.385,45.981,-90.924,46.07	9	0
+r14490285	Roblin	4	Manitoba, Canada	-101.571,51.125,-100.883,51.622	9	0
+r14496219	Rosedale	4	Manitoba, Canada	-99.69,50.24,-99.4,50.64	9	0
+r3643119	Royalton	11	Wisconsin, United States	-88.981,44.33,-88.86,44.417	8	0
+r8360701	Ross	11	Wisconsin, United States	-88.8,45.68,-88.676,45.781	8	0
+r11947577	Rockbridge	10	Wisconsin, United States	-90.43,43.38,-90.31,43.467	8	5
+r10923482	Rock Creek	6	Wisconsin, United States	-91.772,44.684,-91.65,44.781	8	0
+r3666830	Rolling	6	Wisconsin, United States	-89.224,45.029,-89.102,45.119	8	0
+r7041929	Rose	6	Wisconsin, United States	-89.365,44.156,-89.247,44.244	8	0
+r8366192	Rock Falls	6	Wisconsin, United States	-89.806,45.224,-89.672,45.381	8	0
 r9194211	Roosevelt	6	Wisconsin, United States	-92.155,45.64,-92.031,45.725	8	0
-r9661735	Rothesay	9	New Brunswick / Nouveau-Brunswick, Canada	-66.066,45.338,-65.9,45.419	11	0
+r9384630	Ross Haven	4	Alberta, Canada	-114.415,53.73,-114.398,53.737	8	0
 r21244012	Rosemary	4	Alberta, Canada	-112.094,50.753,-112.082,50.76	0	0
+r9402586	Rochon Sands	4	Alberta, Canada	-112.886,52.449,-112.872,52.462	0	0

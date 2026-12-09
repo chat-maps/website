@@ -125,7 +125,7 @@ r111300	Fréterive	10	Auvergne-Rhône-Alpes, France	6.177,45.573,6.24,45.612	10	
 r11134918	Frauenhagen	10	Brandenburg, Deutschland	14.005,53.062,14.077,53.107	8	0
 r11144687	Francisco Ochoa	6	Zulia, Venezuela	-71.651,10.574,-71.569,10.596	5	0
 r11144693	Francisco Eugenio Bustamante	6	Zulia, Venezuela	-71.734,10.59,-71.658,10.675	10	0
-r11145713	Fray Luis Beltrán	10	Río Negro, Argentina	-65.896,-39.381,-65.702,-39.25	11	0
+r11145713	Fray Luis Beltrán	10	Río Negro, Argentina	-65.896,-39.381,-65.702,-39.25	11	7
 r111531	Frontenex	10	Auvergne-Rhône-Alpes, France	6.297,45.623,6.327,45.643	11	6
 r111574	Franklin	10	Arkansas, United States	-91.796,36.145,-91.739,36.188	10	4
 r11184337	Fredersdorf	11	Brandenburg, Deutschland	14.001,53.16,14.055,53.187	7	0
@@ -139,7 +139,7 @@ r112443	Fresno	8	California, United States	-119.934,36.662,-119.651,36.909	17	11
 r112557	Fruita	9	Colorado, United States	-108.778,39.124,-108.682,39.181	13	8
 r113089	Froville	10	Grand Est, France	6.338,48.454,6.387,48.482	10	4
 r113119	Fresnois-la-Montagne	10	Grand Est, France	5.621,49.478,5.676,49.52	10	5
-r113212	Fruitvale	10	Colorado, United States	-108.497,39.078,-108.458,39.108	10	0
+r113212	Fruitvale	10	Colorado, United States	-108.497,39.078,-108.458,39.108	10	7
 r113646	Fresquiennes	10	Normandie, France	0.976,49.545,1.054,49.583	10	6
 r11370839	Fraurombach	10	Hessen, Deutschland	9.595,50.659,9.65,50.687	8	4
 r1141695	Friedolsheim	10	Grand Est, France	7.468,48.696,7.503,48.716	10	4
@@ -546,20 +546,20 @@ r167109	Francueil	10	Centre-Val de Loire, France	1.045,47.289,1.108,47.329	10	6
 r1671733	Frontenaud	10	Bourgogne-Franche-Comté, France	5.261,46.526,5.333,46.575	10	5
 r1675312	Freistatt	10	Niedersachsen, Deutschland	8.617,52.618,8.668,52.686	11	0
 r16807230	Freudenthal	10	Hessen, Deutschland	9.314,51.014,9.34,51.04	8	0
-r1682125	Freienstein-Teufen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.521,8.612,47.563	11	0
-r1682444	Frauenkappelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.305,46.94,7.372,46.967	10	0
-r1682445	Freimettigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.615,46.855,7.646,46.873	11	0
-r1682446	Frutigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.539,46.499,7.693,46.619	13	0
+r1682125	Freienstein-Teufen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.521,8.612,47.563	11	6
+r1682444	Frauenkappelen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.305,46.94,7.372,46.967	10	6
+r1682445	Freimettigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.615,46.855,7.646,46.873	11	5
+r1682446	Frutigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.539,46.499,7.693,46.619	13	7
 r16829662	Franklin	11	Alabama, United States	-85.847,32.414,-85.745,32.48	10	5
-r1683073	Freienbach	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.721,47.173,8.816,47.223	13	0
-r1683318	Fribourg - Freiburg	9	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.136,46.785,7.184,46.822	16	0
-r1683319	Fräschels	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.187,46.989,7.226,47.007	11	0
-r1683647	Frenkendorf	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.665,47.485,7.723,47.519	11	0
-r1684310	Freienwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.29,47.486,8.338,47.51	10	0
-r1684311	Frick	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.978,47.488,8.046,47.528	12	0
-r1684522	Frauenfeld	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.838,47.527,8.946,47.587	14	0
+r1683073	Freienbach	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.721,47.173,8.816,47.223	13	6
+r1683318	Fribourg - Freiburg	9	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.136,46.785,7.184,46.822	16	9
+r1683319	Fräschels	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.187,46.989,7.226,47.007	11	5
+r1683647	Frenkendorf	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.665,47.485,7.723,47.519	11	7
+r1684310	Freienwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.29,47.486,8.338,47.51	10	6
+r1684311	Frick	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.978,47.488,8.046,47.528	12	7
+r1684522	Frauenfeld	9	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.838,47.527,8.946,47.587	14	8
 r168477	Frechen	9	Nordrhein-Westfalen, Deutschland	6.72,50.876,6.855,50.95	14	9
-r1684980	Froideville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.666,46.581,6.712,46.612	11	0
+r1684980	Froideville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.666,46.581,6.712,46.612	11	6
 r1685486	Fresens	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.738,46.881,6.759,46.896	9	4
 r16864098	Friedersdorf (bei Brenitz)	6	Brandenburg, Deutschland	13.553,51.674,13.593,51.709	0	0
 r16865179	Frankena	10	Brandenburg, Deutschland	13.561,51.64,13.623,51.676	8	0
@@ -589,7 +589,7 @@ r17206448	Frasnes-lez-Buissenal	10	Wallonie, België / Belgique / Belgien	3.584,
 r172204	Frénouville	10	Normandie, France	-0.272,49.117,-0.221,49.146	10	6
 r172205	Fresney-le-Puceux	10	Normandie, France	-0.385,49.049,-0.304,49.081	10	5
 r172206	Fresney-le-Vieux	10	Normandie, France	-0.403,48.997,-0.371,49.014	10	4
-r17349212	Francistown	8	Botswana	27.486,-21.223,27.565,-21.076	13	0
+r17349212	Francistown	8	Botswana	27.486,-21.223,27.565,-21.076	13	10
 r1735127	Frise	10	Hauts-de-France, France	2.791,49.924,2.832,49.963	10	4
 r173582	Francillon-sur-Roubion	10	Auvergne-Rhône-Alpes, France	5.044,44.599,5.102,44.636	10	4
 r1742089	Franklin County	4	Idaho, United States	-112.126,41.998,-111.508,42.431	12	0
@@ -833,11 +833,11 @@ r2246449	Frangy-en-Bresse	10	Bourgogne-Franche-Comté, France	5.278,46.687,5.397
 r225499	Fronhausen	10	Hessen, Deutschland	8.645,50.679,8.768,50.725	11	7
 r2272824	Franklin	6	Ohio, United States	-82.389,39.954,-82.289,40.03	8	0
 r2273913	Fresnoy	10	Hauts-de-France, France	2.123,50.362,2.152,50.384	10	3
-r2277779	Frička	10	Prešovský kraj, Slovensko	21.047,49.388,21.097,49.425	10	0
-r2277796	Fričkovce	10	Prešovský kraj, Slovensko	21.178,49.172,21.248,49.197	10	0
+r2277779	Frička	10	Prešovský kraj, Slovensko	21.047,49.388,21.097,49.425	10	4
+r2277796	Fričkovce	10	Prešovský kraj, Slovensko	21.178,49.172,21.248,49.197	10	5
 r2280543	Fréchet-Aure	10	Occitanie, France	0.364,42.918,0.403,42.941	9	2
 r2313822	Frémestroff	10	Grand Est, France	6.755,49.005,6.807,49.027	10	4
-r2320272	Fričovce	10	Prešovský kraj, Slovensko	20.925,48.996,20.994,49.034	10	0
+r2320272	Fričovce	10	Prešovský kraj, Slovensko	20.925,48.996,20.994,49.034	10	6
 r2320406	Friedersdorf	10	Sachsen-Anhalt, Deutschland	12.334,51.635,12.385,51.664	10	6
 r2322446	Framecourt	10	Hauts-de-France, France	2.293,50.313,2.317,50.334	10	4
 r2338404	Frindsbury Extra	6	England, United Kingdom	0.475,51.386,0.538,51.434	8	0
@@ -1060,7 +1060,7 @@ r340846	Fresno de la Polvorosa	10	Castilla y León, España	-5.787,42.073,-5.757
 r340939	Fresnedillas de la Oliva	10	Comunidad de Madrid, España	-4.218,40.437,-4.141,40.51	12	6
 r340940	Fresno de Torote	10	Comunidad de Madrid, España	-3.444,40.571,-3.371,40.646	12	6
 r341113	Fréscano	10	Aragón, España	-1.503,41.863,-1.408,41.903	10	4
-r3411722	Fraubrunnen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.461,47.059,7.567,47.123	11	0
+r3411722	Fraubrunnen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.461,47.059,7.567,47.123	11	6
 r3412620	French Polynesia	2	France	-154.725,-27.65,-134.453,-7.898	18	10
 r341530	Fraga	9	Aragón, España	-0.026,41.35,0.448,41.602	14	8
 r341688	Fregenal de la Sierra	9	Extremadura, España	-6.718,38.096,-6.425,38.31	13	7
@@ -1266,7 +1266,7 @@ r443586	Frankenau	10	Hessen, Deutschland	8.836,51.056,8.994,51.157	12	0
 r443587	Frankenberg, Hesse	9	Hessen, Deutschland	8.66,51.018,8.926,51.125	14	8
 r4436588	Freetown	6	New York, United States	-76.084,42.485,-75.967,42.561	9	5
 r4438183	Fröhden	10	Brandenburg, Deutschland	13.112,51.955,13.212,51.983	8	4
-r4445969	Fray Luis Beltrán	10	Río Negro, Argentina	-65.773,-39.325,-65.746,-39.304	11	0
+r4445969	Fray Luis Beltrán	10	Río Negro, Argentina	-65.773,-39.325,-65.746,-39.304	11	7
 r445499	Friesenried	10	Bayern, Deutschland	10.479,47.845,10.572,47.896	11	6
 r44562	Front	10	Piemonte, Italia	7.627,45.254,7.702,45.298	11	6
 r445844	Fredenbeck	9	Niedersachsen, Deutschland	9.329,53.481,9.442,53.571	11	7
@@ -1420,8 +1420,8 @@ r6189024	Frome Downs	6	South Australia, Australia	139.73,-31.38,140.499,-29.774	
 r62001	Franklin County	4	Vermont, United States	-73.259,44.633,-72.533,45.017	12	0
 r62400	Frankfurt	8	Hessen, Deutschland	8.473,50.015,8.8,50.227	19	11
 r6246525	Frailes	10	San José, Costa Rica	-84.108,9.74,-84.03,9.769	9	0
-r62523	Frankfurt (Oder)	9	Brandenburg, Deutschland	14.395,52.253,14.601,52.398	16	0
-r62573	Frankenthal (Pfalz)	9	Rheinland-Pfalz, Deutschland	8.309,49.485,8.423,49.583	14	0
+r62523	Frankfurt (Oder)	9	Brandenburg, Deutschland	14.395,52.253,14.601,52.398	16	9
+r62573	Frankenthal (Pfalz)	9	Rheinland-Pfalz, Deutschland	8.309,49.485,8.423,49.583	14	9
 r62768	Freiburg im Breisgau	8	Baden-Württemberg, Deutschland	7.662,47.904,7.931,48.071	18	10
 r62870	Frelinghien	10	Hauts-de-France, France	2.923,50.679,2.982,50.73	11	6
 r6292526	Frederica	10	Delaware, United States	-75.487,38.995,-75.444,39.02	11	6
@@ -1600,7 +1600,7 @@ r935838	Freudenstadt	9	Baden-Württemberg, Deutschland	8.275,48.42,8.491,48.561	
 r936632	Fréville	10	Grand Est, France	5.601,48.309,5.646,48.34	10	4
 r936973	Frederick County	4	Maryland, United States	-77.677,39.22,-77.107,39.72	14	0
 r937914	Frebécourt	10	Grand Est, France	5.644,48.364,5.707,48.401	10	5
-r9384682	Freyre	10	Córdoba, Argentina	-62.118,-31.182,-62.078,-31.149	11	0
+r9384682	Freyre	10	Córdoba, Argentina	-62.118,-31.182,-62.078,-31.149	11	7
 r939487	Frestedt	10	Schleswig-Holstein, Deutschland	9.153,54.006,9.205,54.056	10	5
 r93959	Frossay	10	Pays de la Loire, France	-2.006,47.201,-1.863,47.298	11	7
 r939939	Frénois	10	Grand Est, France	6.105,48.172,6.141,48.199	10	3
@@ -1621,7 +1621,7 @@ r9593849	Franck	10	Santa Fe, Argentina	-60.951,-31.599,-60.929,-31.564	11	7
 r959897	Frontenhausen	10	Bayern, Deutschland	12.482,48.479,12.57,48.561	13	7
 r961160	Franklin	9	New Jersey, United States	-74.637,40.374,-74.459,40.555	12	9
 r961376	Freehold	9	New Jersey, United States	-74.407,40.168,-74.223,40.295	13	9
-r9624941	Fraijanes	9	Departamento de Guatemala, Guatemala	-90.491,14.364,-90.391,14.545	11	0
+r9624941	Fraijanes	9	Departamento de Guatemala, Guatemala	-90.491,14.364,-90.391,14.545	11	7
 r962608	Fremdingen	10	Bayern, Deutschland	10.402,48.94,10.538,49.012	11	6
 r964651	Franklin	10	New Jersey, United States	-74.99,40.503,-74.878,40.632	10	6
 r9670887	Fraserville	6	Nova Scotia, Canada	-64.702,45.366,-64.654,45.414	0	0
@@ -1629,13 +1629,13 @@ r969358	Froidmont-Cohartille	10	Hauts-de-France, France	3.689,49.664,3.75,49.695
 r975240	Friedenfels	10	Bayern, Deutschland	12.057,49.868,12.138,49.912	11	6
 r9845357	Frâncești	4	Vâlcea, România	24.066,44.976,24.236,45.064	0	0
 r9941815	Freialdenhoven	10	Nordrhein-Westfalen, Deutschland	6.222,50.912,6.274,50.94	9	0
-r3776653	Freeport	8	The Bahamas	-78.783,26.491,-78.366,26.722	14	0
 r9657385	Fredericton	8	New Brunswick / Nouveau-Brunswick, Canada	-66.787,45.847,-66.512,46.05	15	9
+r3776653	Freeport	8	The Bahamas	-78.783,26.491,-78.366,26.722	14	9
 r2219774	Fraser-Fort George	4	British Columbia, Canada	-124.031,52.149,-118.194,55.992	11	0
-r9108354	Franklin Harbour	4	South Australia, Australia	136.671,-33.878,137.39,-33.326	9	0
 r11977716	Freedom	10	Wisconsin, United States	-89.954,43.38,-89.837,43.468	10	0
+r9671076	Fredericton Junction	10	New Brunswick / Nouveau-Brunswick, Canada	-66.659,45.631,-66.569,45.689	9	5
+r9108354	Franklin Harbour	4	South Australia, Australia	136.671,-33.878,137.39,-33.326	9	0
 r12045417	Freeman	11	Wisconsin, United States	-91.215,43.321,-90.961,43.424	8	0
 r5424604	Franzen	6	Wisconsin, United States	-89.346,44.681,-89.224,44.77	8	0
 r7099084	Frog Creek	6	Wisconsin, United States	-91.798,46.07,-91.551,46.158	8	0
 r7101288	Frankfort	6	Wisconsin, United States	-92.135,44.51,-92.003,44.612	8	0
-r9671076	Fredericton Junction	10	New Brunswick / Nouveau-Brunswick, Canada	-66.659,45.631,-66.569,45.689	9	0

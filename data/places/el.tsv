@@ -600,7 +600,7 @@ r12282729	Elgiszewo	10	Woj Kujawsko-Pomorskie, Polska	18.811,53.06,19.002,53.116
 r12317053	Ellerslie-Bideford	10	Prince Edward Island, Canada	-63.998,46.583,-63.892,46.624	8	0
 r123418	Elmwood Park	9	Illinois, United States	-87.826,41.909,-87.806,41.938	12	8
 r12350513	Ellisville	9	Mississippi, United States	-89.248,31.554,-89.166,31.636	12	7
-r1240869	Elbeyli	9	Kilis, Türkiye	37.318,36.632,37.569,36.817	10	0
+r1240869	Elbeyli	9	Kilis, Türkiye	37.318,36.632,37.569,36.817	10	7
 r1241479	Ellern (Hunsrück)	10	Rheinland-Pfalz, Deutschland	7.621,49.954,7.67,50.003	10	5
 r12423383	Eldred	6	North Dakota, United States	-97.556,46.716,-97.43,46.804	8	0
 r1244289	Ellenberg	11	Rheinland-Pfalz, Deutschland	7.126,49.655,7.157,49.671	9	3
@@ -944,9 +944,9 @@ r16683168	El Abra	11	Cundinamarca, Colombia	-74.122,4.795,-74.104,4.818	0	0
 r16770744	Elim	10	Alaska, United States	-162.316,64.601,-162.23,64.629	11	5
 r16799707	Ellingshausen	10	Hessen, Deutschland	9.484,50.94,9.564,50.984	7	0
 r16816500	El Charquiadero	11	Catamarca, Argentina	-66.001,-27.434,-65.991,-27.423	0	0
-r1682115	Elgg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.819,47.446,8.898,47.513	12	0
-r1682116	Ellikon an der Thur	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.802,47.552,8.851,47.573	10	0
-r1682117	Elsau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.779,47.485,8.831,47.519	11	0
+r1682115	Elgg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.819,47.446,8.898,47.513	12	7
+r1682116	Ellikon an der Thur	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.802,47.552,8.851,47.573	10	6
+r1682117	Elsau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.779,47.485,8.831,47.519	11	7
 r16831557	Elnrode-Strang	10	Hessen, Deutschland	9.144,50.954,9.181,50.975	8	0
 r168468	Elsdorf	9	Nordrhein-Westfalen, Deutschland	6.479,50.891,6.655,50.976	13	0
 r16851097	Ellenberg	10	Hessen, Deutschland	9.45,51.175,9.478,51.199	8	0
@@ -1045,7 +1045,7 @@ r17746006	Elin Pelin	9	Софийска, България	23.554,42.623,23.632,4
 r177698	Eltendorf	10	Burgenland, Österreich	16.187,46.981,16.245,47.048	10	5
 r17774125	Ellsbury	6	North Dakota, United States	-97.834,47.153,-97.706,47.241	7	0
 r17783596	Ellinger	10	Texas, United States	-96.713,29.83,-96.697,29.844	10	4
-r1780207	Eleşkirt	9	Ağrı, Türkiye	42.279,39.675,42.944,39.981	13	0
+r1780207	Eleşkirt	9	Ağrı, Türkiye	42.279,39.675,42.944,39.981	13	9
 r17819847	Elenov dol	10	Софийска, България	23.473,43,23.539,43.056	8	0
 r17920855	Ela	6	Illinois, United States	-88.122,42.154,-88.004,42.241	9	0
 r179638	Elektrostal	8	Московская область, Россия	38.374,55.749,38.53,55.826	15	10
@@ -1085,7 +1085,7 @@ r1826773	Elstal	10	Brandenburg, Deutschland	12.971,52.517,13.019,52.55	11	7
 r182721	Elida	10	Ohio, United States	-84.217,40.776,-84.185,40.795	10	6
 r182762	Eldorado	10	Ohio, United States	-84.68,39.898,-84.67,39.909	10	5
 r18303401	El Caimán	10	Falcón, Venezuela	-68.638,11.007,-68.621,11.03	0	0
-r1830507	Elâzığ	8	Elâzığ, Türkiye	38.88,38.435,39.745,38.895	15	0
+r1830507	Elâzığ	8	Elâzığ, Türkiye	38.88,38.435,39.745,38.895	15	11
 r18308188	El Chorro	5	Formosa, Argentina	-62.342,-23.495,-61.951,-22.477	0	0
 r183373	Elmore	10	Ohio, United States	-83.313,41.455,-83.273,41.487	11	0
 r18353768	El Ombú	11	Río Negro, Uruguay	-57.486,-32.877,-57.447,-32.834	9	3
@@ -1334,7 +1334,7 @@ r19120096	El Toro	11	Antioquia, Colombia	-75.201,7.8,-75.164,7.89	0	0
 r19120103	El Tigre	10	Antioquia, Colombia	-75.224,7.581,-75.19,7.615	0	0
 r19120106	El Calvario	11	Antioquia, Colombia	-75.258,7.54,-75.204,7.569	0	0
 r19120111	El Deseo	11	Antioquia, Colombia	-75.272,7.681,-75.203,7.757	0	0
-r191203	El Bosque	11	Región Metropolitana de Santiago, Chile	-70.701,-33.585,-70.653,-33.539	12	0
+r191203	El Bosque	11	Región Metropolitana de Santiago, Chile	-70.701,-33.585,-70.653,-33.539	12	2
 r19135952	El Naranjo	10	Antioquia, Colombia	-75.922,6.647,-75.862,6.729	0	0
 r19139616	El Puerto	6	Antioquia, Colombia	-75.914,6.759,-75.887,6.803	0	0
 r19139620	El Ciento	6	Antioquia, Colombia	-75.936,6.806,-75.912,6.829	0	0
@@ -1646,7 +1646,7 @@ r2196246	El Mechira	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائ�
 r2201424	Elpersheim	10	Baden-Württemberg, Deutschland	9.851,49.451,9.896,49.492	8	0
 r2221419	Elkford	9	British Columbia, Canada	-114.96,49.96,-114.795,50.234	12	6
 r223443	Elazığ	3	Türkiye	38.357,38.24,40.352,39.191	14	0
-r2246176	Elassona	9	Θεσσαλίας, Ελλάς	21.864,39.651,22.496,40.197	13	0
+r2246176	Elassona	9	Θεσσαλίας, Ελλάς	21.864,39.651,22.496,40.197	13	7
 r2247557	Ellingshausen	10	Thüringen, Deutschland	10.434,50.541,10.487,50.567	10	0
 r2255631	El Rodeo	10	Catamarca, Argentina	-65.883,-28.229,-65.867,-28.202	10	6
 r2256886	El Portezuelo	10	Catamarca, Argentina	-65.651,-28.473,-65.632,-28.462	9	5
@@ -1727,7 +1727,7 @@ r2635874	Elektrėnai	9	Vilniaus apskritis, Lietuva	24.627,54.716,24.715,54.792	1
 r2646005	Elyrlyrkha	11	აფხაზეთის ავტონომიური რესპუბლიკა - Аԥснытәи Автономтә Республика, საქართველო	41.473,42.691,41.49,42.702	0	0
 r2646006	Elyr	11	აფხაზეთის ავტონომიური რესპუბლიკა - Аԥснытәи Автономтә Республика, საქართველო	41.49,42.693,41.504,42.698	0	5
 r2648585	El Goaltal	6	Carchi, Ecuador	-78.22,0.683,-78.057,0.861	0	0
-r2648604	El Angel	9	Carchi, Ecuador	-78.055,0.571,-77.88,0.739	10	0
+r2648604	El Angel	9	Carchi, Ecuador	-78.055,0.571,-77.88,0.739	10	7
 r2651814	Ellinbank	6	Victoria, Australia	145.887,-38.279,145.972,-38.227	0	0
 r2653224	El Retiro	10	El Oro, Ecuador	-80.036,-3.436,-79.884,-3.302	5	0
 r2653235	El Corozo	9	Monagas, Venezuela	-63.401,9.625,-63.32,9.726	8	7
@@ -2098,15 +2098,15 @@ r348141	els Alamús	10	Catalunya, España	0.72,41.58,0.817,41.633	11	5
 r348163	El Cuervo	10	Aragón, España	-1.388,40.129,-1.317,40.185	11	3
 r348196	El Puente del Arzobispo	10	Castilla-La Mancha, España	-5.184,39.798,-5.165,39.807	12	6
 r348217	El Tiemblo	10	Castilla y León, España	-4.553,40.34,-4.422,40.438	13	7
-r3482823	El Mollar	10	Tucumán, Argentina	-65.89,-27.101,-65.623,-26.828	10	0
-r3486000	El Manantial	9	Tucumán, Argentina	-65.38,-26.86,-65.268,-26.82	9	0
+r3482823	El Mollar	10	Tucumán, Argentina	-65.89,-27.101,-65.623,-26.828	10	6
+r3486000	El Manantial	9	Tucumán, Argentina	-65.38,-26.86,-65.268,-26.82	9	8
 r3488361	El Bracho y El Cavilar	10	Tucumán, Argentina	-65.187,-27.026,-65.113,-26.921	9	0
 r3488362	El Naranjito	5	Tucumán, Argentina	-65.145,-27.029,-65.002,-26.957	0	0
 r348860	El Cañavate	10	Castilla-La Mancha, España	-2.368,39.508,-2.287,39.574	11	4
 r348874	El Almendro	10	Andalucía, España	-7.502,37.5,-7.167,37.62	11	5
 r348934	El Tornadizo	10	Castilla y León, España	-5.902,40.516,-5.853,40.568	10	3
-r3491672	El Cadillal	10	Tucumán, Argentina	-65.28,-26.657,-65.163,-26.522	11	0
-r3491889	El Chañar	10	Tucumán, Argentina	-65.13,-26.807,-64.874,-26.714	9	0
+r3491672	El Cadillal	10	Tucumán, Argentina	-65.28,-26.657,-65.163,-26.522	11	5
+r3491889	El Chañar	10	Tucumán, Argentina	-65.13,-26.807,-64.874,-26.714	9	6
 r3491890	El Naranjo y El Sunchal	10	Tucumán, Argentina	-65.192,-26.729,-64.976,-26.481	8	0
 r3491891	El Puestito	5	Tucumán, Argentina	-64.883,-26.492,-64.638,-26.223	0	0
 r3491892	El Timbó	5	Tucumán, Argentina	-65.192,-26.757,-65.054,-26.567	0	0
@@ -2215,10 +2215,10 @@ r4063572	El Palmar	10	Querétaro, México	-99.722,20.686,-99.685,20.705	0	6
 r4067937	El Kseur	9	بجاية Béjaïa ⴲⴳⴰⵢⴻⵝ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.763,36.651,4.918,36.787	11	8
 r4067957	El Kseur District	4	بجاية Béjaïa ⴲⴳⴰⵢⴻⵝ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.72,36.631,4.95,36.881	9	0
 r4069165	Elk	6	Pennsylvania, United States	-79.528,41.206,-79.439,41.336	8	0
-r4076182	Elortondo	10	Santa Fe, Argentina	-61.764,-33.945,-61.4,-33.577	10	0
+r4076182	Elortondo	10	Santa Fe, Argentina	-61.764,-33.945,-61.4,-33.577	10	7
 r408592	Eltville am Rhein	9	Hessen, Deutschland	8.003,50.005,8.158,50.095	14	8
 r409681	Elburg	4	Gelderland, Nederland	5.756,52.358,5.924,52.473	13	8
-r4099136	Elbingerode	9	Sachsen-Anhalt, Deutschland	10.687,51.736,10.863,51.796	12	0
+r4099136	Elbingerode	9	Sachsen-Anhalt, Deutschland	10.687,51.736,10.863,51.796	12	7
 r410474	Ellhofen	10	Baden-Württemberg, Deutschland	9.306,49.125,9.376,49.166	11	7
 r4108140	Elingen	10	Vlaanderen, België / Belgique / Belgien	4.156,50.769,4.192,50.79	8	0
 r410881	Elverum	4	Innlandet, Norge	11.299,60.741,12.161,61.204	13	8
@@ -2252,7 +2252,7 @@ r4265820	Elginy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.205,
 r4267290	El Ançor	10	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.975,35.631,-0.822,35.728	10	8
 r4267830	El Kerma	9	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.624,35.523,-0.525,35.659	10	8
 r4270378	El Braya	10	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.55,35.575,-0.413,35.644	9	7
-r4279061	El Arazá	10	Santa Fe, Argentina	-60.116,-29.193,-59.862,-29.047	8	0
+r4279061	El Arazá	10	Santa Fe, Argentina	-60.116,-29.193,-59.862,-29.047	8	5
 r4279063	El Sombrerito	5	Santa Fe, Argentina	-59.51,-28.718,-59.078,-28.56	0	0
 r4318197	El Oued	6	الوادي ⵍⵡⴰⴷ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.785,33.278,6.932,33.427	13	10
 r43288	Elva	10	Piemonte, Italia	7.021,44.514,7.128,44.569	12	3
@@ -2262,7 +2262,7 @@ r443302	Elmshorn	9	Schleswig-Holstein, Deutschland	9.622,53.726,9.721,53.781	14	
 r443360	Ellerhoop	10	Schleswig-Holstein, Deutschland	9.742,53.707,9.82,53.746	11	6
 r443703	Ellerbek	10	Schleswig-Holstein, Deutschland	9.849,53.635,9.907,53.677	11	7
 r4437507	El Khroub	6	قسنطينة ⵇⵙⵏⵟⵉⵏⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.526,36.146,6.782,36.417	12	10
-r4439102	El Carmen	9	Jujuy, Argentina	-65.368,-24.502,-65.193,-24.314	11	0
+r4439102	El Carmen	9	Jujuy, Argentina	-65.368,-24.502,-65.193,-24.314	11	8
 r443951	Elmshorn-Land	6	Schleswig-Holstein, Deutschland	9.486,53.669,9.766,53.834	9	0
 r444397	Ellefeld	10	Sachsen, Deutschland	12.371,50.466,12.411,50.497	11	6
 r4445860	El Bolsón	9	Río Negro, Argentina	-71.55,-41.992,-71.5,-41.896	13	8
@@ -2270,7 +2270,7 @@ r4445870	El Hoyo	10	Chubut, Argentina	-71.53,-42.074,-71.513,-42.056	6	7
 r4445880	El Maitén	10	Chubut, Argentina	-71.181,-42.064,-71.153,-42.038	11	7
 r4453816	El Fuerte	5	Jujuy, Argentina	-64.548,-24.508,-64.358,-24.173	8	0
 r4453817	El Piquete	5	Jujuy, Argentina	-64.718,-24.232,-64.438,-23.838	8	0
-r4453818	El Talar	10	Jujuy, Argentina	-64.447,-23.654,-64.156,-23.517	9	0
+r4453818	El Talar	10	Jujuy, Argentina	-64.447,-23.654,-64.156,-23.517	9	7
 r445853	Ellgau	10	Bayern, Deutschland	10.842,48.586,10.887,48.639	10	6
 r4463187	El Azizia District	4	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.366,36.276,3.591,36.458	8	0
 r446591	Elsterberg	9	Sachsen, Deutschland	12.109,50.58,12.224,50.642	12	7
@@ -2295,7 +2295,7 @@ r4494201	El Belala	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣ
 r4494716	El Choro	11	Oruro, Bolivia	-67.37,-18.506,-67.04,-17.934	8	6
 r449792	Eldenburg Lübz	6	Mecklenburg-Vorpommern, Deutschland	11.813,53.271,12.2,53.547	9	0
 r4499832	El Alto	8	La Paz, Bolivia	-68.32,-16.667,-68.108,-16.263	9	11
-r4500822	El Aguilar	10	Jujuy, Argentina	-65.745,-23.413,-65.535,-23.037	10	0
+r4500822	El Aguilar	10	Jujuy, Argentina	-65.745,-23.413,-65.535,-23.037	10	7
 r4505708	Elbersdorf	10	Hessen, Deutschland	9.633,51.117,9.668,51.142	8	0
 r4507932	El Villar	10	Chuquisaca, Bolivia	-64.445,-19.89,-64.148,-19.504	8	7
 r4509728	El Puente	10	Tarija, Bolivia	-65.25,-21.617,-64.826,-20.946	6	8
@@ -2416,7 +2416,7 @@ r5605768	El Naranjo	4	San Luis Potosí, México	-99.544,22.146,-99.206,22.749	11
 r5605769	El Oro	4	Estado de México, México	-100.149,19.731,-99.982,19.86	11	0
 r5605770	El Oro	4	Durango, México	-105.573,25.161,-104.702,26.113	9	0
 r5605771	El Plateado de Joaquín Amaro	4	Zacatecas, México	-103.173,21.865,-102.91,22.143	10	0
-r5605772	El Salto	9	Jalisco, México	-103.333,20.493,-103.169,20.585	10	0
+r5605772	El Salto	9	Jalisco, México	-103.333,20.493,-103.169,20.585	10	8
 r5605773	El Salvador	4	Zacatecas, México	-101.08,24.281,-100.742,24.591	10	0
 r5605774	El Tule	4	Chihuahua, México	-106.536,26.868,-106.12,27.165	9	0
 r5605775	Elota	4	Sinaloa, México	-107.165,23.774,-106.605,24.287	12	0
@@ -2459,12 +2459,12 @@ r5999555	El Barrio de la Soledad	4	Oaxaca, México	-95.175,16.705,-94.886,16.898
 r5999556	El Bosque	4	Chiapas, México	-92.826,16.954,-92.646,17.096	9	0
 r5999557	El Carmen Tequexquitla	4	Tlaxcala, México	-97.72,19.286,-97.625,19.396	10	0
 r5999558	El Espinal	4	Oaxaca, México	-95.101,16.402,-94.969,16.524	10	0
-r5999559	El Porvenir	10	Chiapas, México	-92.341,15.39,-92.204,15.468	9	0
+r5999559	El Porvenir	10	Chiapas, México	-92.341,15.39,-92.204,15.468	9	6
 r5999560	Eloxochitlán de Flores Magón	4	Oaxaca, México	-96.902,18.152,-96.841,18.243	10	0
 r6002788	Ellerslie	11	New South Wales, Australia	147.843,-35.365,147.984,-35.251	0	0
 r6016298	Elmstone Hardwicke	10	England, United Kingdom	-2.161,51.928,-2.11,51.967	8	0
 r6037666	Eloxochitlán	4	Puebla, México	-96.996,18.451,-96.842,18.554	10	0
-r6051857	El Porvenir	9	Atlántida, Honduras	-87.02,15.547,-86.847,15.777	10	0
+r6051857	El Porvenir	9	Atlántida, Honduras	-87.02,15.547,-86.847,15.777	10	8
 r6053099	Eldred	6	Pennsylvania, United States	-79.613,41.704,-79.493,41.791	8	0
 r6059013	Elderslie	11	New South Wales, Australia	151.317,-32.613,151.376,-32.552	0	0
 r6059014	Elizabeth Beach	10	New South Wales, Australia	152.525,-32.337,152.552,-32.327	8	4
@@ -2680,12 +2680,12 @@ r7198247	El Marja	10	ولاية الكاف, تونس	9.024,35.998,9.123,36.069	0
 r721995	Elstronwick	11	England, United Kingdom	-0.178,53.751,-0.1,53.789	8	0
 r722035	Ellerby	6	England, United Kingdom	-0.275,53.805,-0.207,53.847	8	0
 r7235131	Elvington	10	England, United Kingdom	-0.988,53.901,-0.922,53.934	10	6
-r7235885	El Quebrachal	10	Salta, Argentina	-64.078,-25.71,-63.074,-25.094	10	0
-r7256290	El Galpón	10	Salta, Argentina	-64.8,-25.753,-63.919,-25.108	10	0
+r7235885	El Quebrachal	10	Salta, Argentina	-64.078,-25.71,-63.074,-25.094	10	7
+r7256290	El Galpón	10	Salta, Argentina	-64.8,-25.753,-63.919,-25.108	10	7
 r7259531	El Tala	10	Salta, Argentina	-65.376,-26.19,-65.157,-25.86	10	0
 r7259532	El Jardín	5	Salta, Argentina	-65.564,-26.11,-65.348,-25.931	6	0
 r7265793	Ellerby	11	England, United Kingdom	-0.793,54.507,-0.745,54.532	9	0
-r7268436	El Bordo	10	Salta, Argentina	-65.28,-24.669,-65.075,-24.467	9	0
+r7268436	El Bordo	10	Salta, Argentina	-65.28,-24.669,-65.075,-24.467	9	7
 r7276767	El Kfour	10	محافظة كسروان جبيل, لبنان	35.675,34.02,35.702,34.048	0	0
 r7286293	El Carril	9	Salta, Argentina	-65.574,-25.227,-65.258,-25.02	10	0
 r7293229	Elslack	10	England, United Kingdom	-2.134,53.921,-2.075,53.952	9	0
@@ -2695,7 +2695,7 @@ r7328756	El Rastreador	11	Córdoba, Argentina	-63.545,-33.666,-63.535,-33.663	7	
 r7353743	Elstorf	10	Niedersachsen, Deutschland	9.726,53.4,9.798,53.441	10	0
 r7367620	El Rosario	10	Alajuela, Costa Rica	-84.412,10.018,-84.356,10.072	8	7
 r7371835	El General	6	San José, Costa Rica	-83.674,9.271,-83.534,9.434	9	0
-r7386633	El Factor	9	María Trinidad Sánchez, República Dominicana	-70.022,19.233,-69.842,19.356	9	0
+r7386633	El Factor	9	María Trinidad Sánchez, República Dominicana	-70.022,19.233,-69.842,19.356	9	8
 r7400878	El Seibo	4	El Seibo, República Dominicana	-69.328,18.526,-68.805,18.956	0	0
 r7429499	Elizówka	10	Woj Lubelskie, Polska	22.706,50.833,22.747,50.859	7	0
 r7434056	Elizabethtown-Kitley	10	Ontario, Canada	-76.11,44.504,-75.636,44.862	11	7
@@ -2854,17 +2854,17 @@ r9690613	Eldon Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.349,47.362
 r9757509	Electoral Area A	6	British Columbia, Canada	-123.308,49.183,-122.526,49.57	0	0
 r9829957	Elm	10	Hessen, Deutschland	9.532,50.348,9.609,50.387	9	0
 r9853100	Elemir	10	Војводина, Србија	20.202,45.38,20.356,45.485	11	7
-r9878355	El trapiche	10	San Luis, Argentina	-66.072,-33.138,-66.046,-33.08	11	0
+r9878355	El trapiche	10	San Luis, Argentina	-66.072,-33.138,-66.046,-33.08	11	7
 r9908406	Eliao Village	6	雲林縣, 臺灣	120.157,23.564,120.181,23.585	0	0
 r9918538	Elisenvaara	10	Карелия, Россия	29.75,61.399,29.773,61.419	11	5
-r14496085	Elton	4	Manitoba, Canada	-100.073,49.887,-99.66,50.064	9	0
-r14499338	Ellice – Archie	4	Manitoba, Canada	-101.477,50.064,-101.149,50.594	9	0
+r3666902	Elcho	10	Wisconsin, United States	-89.304,45.379,-89.043,45.469	10	6
+r8403850	Elnora	10	Alberta, Canada	-113.209,51.989,-113.195,52.005	10	4
 r11620874	Eldorado	11	Wisconsin, United States	-88.645,43.807,-88.524,43.895	9	0
 r11959735	Elk Grove	11	Wisconsin, United States	-90.426,42.638,-90.308,42.727	9	0
-r12011737	Ellenboro	10	Wisconsin, United States	-90.665,42.769,-90.545,42.857	8	5
 r12074993	El Paso	10	Wisconsin, United States	-92.376,44.685,-92.257,44.775	9	5
-r3639107	Ellington	6	Wisconsin, United States	-88.616,44.33,-88.496,44.416	8	0
-r3666902	Elcho	10	Wisconsin, United States	-89.304,45.379,-89.043,45.469	10	6
-r9179242	Elk	6	Wisconsin, United States	-90.678,45.636,-90.406,45.725	8	0
 r9249069	Elba	6	Wisconsin, United States	-89.009,43.285,-88.891,43.372	9	0
-r8403850	Elnora	10	Alberta, Canada	-113.209,51.989,-113.195,52.005	10	0
+r14496085	Elton	4	Manitoba, Canada	-100.073,49.887,-99.66,50.064	9	0
+r14499338	Ellice – Archie	4	Manitoba, Canada	-101.477,50.064,-101.149,50.594	9	0
+r12011737	Ellenboro	10	Wisconsin, United States	-90.665,42.769,-90.545,42.857	8	5
+r3639107	Ellington	6	Wisconsin, United States	-88.616,44.33,-88.496,44.416	8	0
+r9179242	Elk	6	Wisconsin, United States	-90.678,45.636,-90.406,45.725	8	0

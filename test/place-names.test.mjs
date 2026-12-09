@@ -23,3 +23,11 @@ test("shortNameLines adds the short name unless that region already has a place 
   // Running it again over its own output adds nothing.
   assert.deepEqual(shortNameLines([...lines, ...shortNameLines(lines)]), []);
 });
+
+test("shortNameLines gives a shared short name to the better known place", () => {
+  const line = (osm, name, kind, q) => [osm, name, kind, "Alberta, Canada", "0,0,1,1", q, 0].join("\t");
+  const lines = [line("r1", "County of Barrhead", 4, 10), line("r2", "Town of Barrhead", 9, 12)];
+  for (const order of [lines, [...lines].reverse()]) {
+    assert.deepEqual(shortNameLines(order).map((l) => l.split("\t")[0]), ["r2"]);
+  }
+});

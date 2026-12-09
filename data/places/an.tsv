@@ -458,7 +458,7 @@ r11052059	Andora/Fairhope	6	California, United States	-117.994,33.889,-117.99,33
 r110587	Andernos-les-Bains	9	Nouvelle-Aquitaine, France	-1.124,44.722,-1.041,44.783	13	8
 r11059524	Andover	10	Connecticut, United States	-72.423,41.697,-72.329,41.767	11	7
 r11059973	Anah District	4	محافظة الأنبار, العراق	41.097,33.558,42.197,34.531	10	8
-r11059974	Anah Central Subdistrict	9	محافظة الأنبار, العراق	41.097,33.558,42.197,34.531	12	0
+r11059974	Anah Central Subdistrict	9	محافظة الأنبار, العراق	41.097,33.558,42.197,34.531	12	8
 r11073208	Antonio Díaz	6	Lara, Venezuela	-70.051,9.896,-69.84,10.087	5	0
 r11073216	Anzoátegui	9	Lara, Venezuela	-69.951,9.545,-69.83,9.681	5	0
 r11081213	Antonio Pinto Salinas	6	Mérida, Venezuela	-71.725,8.264,-71.57,8.554	10	0
@@ -548,7 +548,7 @@ r118065	Andelnans	10	Bourgogne-Franche-Comté, France	6.839,47.592,6.887,47.611	
 r118080	Anzême	10	Nouvelle-Aquitaine, France	1.805,46.228,1.901,46.291	11	5
 r11840908	Antler No. 61	4	Saskatchewan, Canada	-102.007,49.53,-101.418,49.71	8	0
 r11855646	Antanavas	10	Vilniaus apskritis, Lietuva	25.096,54.868,25.117,54.884	6	1
-r11890356	Andrew	10	Alberta, Canada	-112.347,53.875,-112.325,53.884	10	0
+r11890356	Andrew	10	Alberta, Canada	-112.347,53.875,-112.325,53.884	10	5
 r119721	Andersonville	10	Georgia, United States	-84.156,32.187,-84.134,32.207	12	5
 r11976433	Ancuabe	4	Cabo Delgado, Moçambique	39.322,-13.301,40.227,-12.586	10	0
 r11981792	Angoche	4	Nampula, Moçambique	39.405,-16.478,40.145,-15.715	10	0
@@ -601,7 +601,7 @@ r12353974	Antasan Kecil Timur	10	Kalimantan Selatan, Indonesia	114.591,-3.309,11
 r123723	Antoingt	10	Auvergne-Rhône-Alpes, France	3.149,45.488,3.214,45.523	10	5
 r1240078	Anceaumeville	10	Normandie, France	1.039,49.556,1.085,49.583	11	5
 r12406848	An Nabhaniyah	4	منطقة القصيم, السعودية	41.813,25.079,43.25,25.989	11	9
-r1240898	Antakya	9	Hatay, Türkiye	35.923,36.162,36.4,36.414	17	0
+r1240898	Antakya	9	Hatay, Türkiye	35.923,36.162,36.4,36.414	17	11
 r12432748	Antoniort	6	Niedersachsen, Deutschland	7.948,52.665,7.969,52.677	0	0
 r12433576	Antežeriai	10	Kauno apskritis, Lietuva	23.597,55.403,23.628,55.417	7	3
 r12436482	An Nimas	4	منطقة عسير, السعودية	41.955,18.997,42.542,19.532	12	9
@@ -830,7 +830,7 @@ r154331	Angles	10	Pays de la Loire, France	-1.455,46.353,-1.354,46.422	12	6
 r154335	Antigny	10	Pays de la Loire, France	-0.802,46.575,-0.714,46.653	10	6
 r154611	Annepont	10	Nouvelle-Aquitaine, France	-0.633,45.826,-0.581,45.863	10	5
 r15463544	Antelope	6	South Dakota, United States	-98.221,44.632,-98.099,44.719	5	0
-r15534510	Andijan City	8	Andijon Viloyati, Oʻzbekiston	72.28,40.695,72.445,40.83	15	0
+r15534510	Andijan City	8	Andijon Viloyati, Oʻzbekiston	72.28,40.695,72.445,40.83	15	11
 r15534511	Andijan District	4	Andijon Viloyati, Oʻzbekiston	72.277,40.675,72.569,40.905	10	0
 r155492	Antezant-la-Chapelle	6	Nouvelle-Aquitaine, France	-0.511,45.965,-0.448,46.032	10	5
 r155531	Andelot-en-Montagne	10	Bourgogne-Franche-Comté, France	5.902,46.835,5.954,46.886	11	5
@@ -917,10 +917,10 @@ r16815039	Ansha	9	湖南省, 中国	113.048,28.283,113.204,28.476	9	0
 r168171	Anjou	10	Auvergne-Rhône-Alpes, France	4.867,45.331,4.897,45.368	12	6
 r1682083	Andelfingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.64,47.563,8.734,47.608	12	0
 r168244	Anhaux	10	Nouvelle-Aquitaine, France	-1.337,43.113,-1.268,43.176	10	5
-r1683057	Andermatt	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.547,46.564,8.682,46.677	15	0
-r1683613	Anwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.923,47.441,7.959,47.464	10	0
+r1683057	Andermatt	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.547,46.564,8.682,46.677	15	6
+r1683613	Anwil	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.923,47.441,7.959,47.464	10	5
 r1683859	Andwil (SG)	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.26,47.427,9.304,47.455	10	0
-r1684038	Andeer	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.334,46.542,9.501,46.624	12	0
+r1684038	Andeer	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.334,46.542,9.501,46.624	12	5
 r1685266	Anniviers	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.515,46.027,7.716,46.28	12	0
 r1685445	Anières	5	Genève, Schweiz / Suisse / Svizzera / Svizra	6.195,46.261,6.25,46.299	11	0
 r16904341	Annahütte	10	Brandenburg, Deutschland	13.847,51.552,13.916,51.578	10	0
@@ -1155,7 +1155,7 @@ r18515704	Andumi	10	Talsu novads, Latvija	22.677,57.153,22.7,57.162	5	0
 r185288	Anadarko	9	Oklahoma, United States	-98.279,35.035,-98.214,35.094	13	7
 r1853318	Anaa	6	Polynésie Française, France	-145.609,-17.5,-145.388,-17.324	9	0
 r18537671	Āne	10	Jelgavas novads, Latvija	23.798,56.638,23.828,56.652	9	0
-r18539431	Aniak city	10	Alaska, United States	-159.608,61.563,-159.487,61.599	12	0
+r18539431	Aniak city	10	Alaska, United States	-159.608,61.563,-159.487,61.599	12	5
 r18544334	Ankai	9	福建省, 中国	119.788,26.32,119.9,26.428	8	0
 r185572	Anapu	9	Pará, Brasil	-51.809,-5.151,-50.847,-2.744	11	9
 r185578	Anajás	9	Pará, Brasil	-50.534,-1.271,-49.467,-0.313	11	8
@@ -1438,7 +1438,7 @@ r21916420	Ansheng	9	重庆市, 中国	107.682,30.679,107.771,30.737	8	0
 r2212852	Anmore	10	British Columbia, Canada	-122.893,49.299,-122.823,49.383	12	6
 r2216654	Antonio Nariño	6	Bogotá, Distrito Capital, Colombia	-74.132,4.576,-74.085,4.598	11	10
 r2217370	Angra dos Reis	8	Rio de Janeiro, Brasil	-44.64,-23.228,-44.091,-22.838	14	10
-r2218534	Andovce	10	Nitriansky kraj, Slovensko	18.043,47.971,18.137,48.013	10	0
+r2218534	Andovce	10	Nitriansky kraj, Slovensko	18.043,47.971,18.137,48.013	10	6
 r2222077	Anding District	9	臺南市, 臺灣	120.187,23.067,120.269,23.135	11	8
 r223132	Antalya	3	Türkiye	29.263,36.093,32.626,37.457	15	12
 r223422	Ankara	3	Türkiye	30.834,38.673,33.873,40.756	15	13
@@ -1449,7 +1449,7 @@ r2268232	Andalgala	9	Catamarca, Argentina	-66.343,-27.624,-66.295,-27.56	11	8
 r2269991	Anla	10	Occitanie, France	0.577,42.997,0.61,43.013	11	3
 r2273732	Antichan	10	Occitanie, France	0.576,42.983,0.59,43	10	3
 r2277637	Antugnac	10	Occitanie, France	2.192,42.944,2.243,42.981	11	4
-r2277816	Andrejová	10	Prešovský kraj, Slovensko	21.309,49.319,21.364,49.357	9	0
+r2277816	Andrejová	10	Prešovský kraj, Slovensko	21.309,49.319,21.364,49.357	9	5
 r2283775	Annaburg	9	Sachsen-Anhalt, Deutschland	12.83,51.637,13.187,51.781	12	7
 r2305700	Andenne	9	Wallonie, België / Belgique / Belgien	4.962,50.447,5.164,50.532	13	8
 r2306123	Antofagasta de la Sierra	10	Catamarca, Argentina	-67.412,-26.073,-67.396,-26.057	12	5
@@ -1471,9 +1471,9 @@ r240101	Anawalt	10	West Virginia, United States	-81.451,37.326,-81.431,37.347	10
 r2402486	An der Poststraße	6	Sachsen-Anhalt, Deutschland	11.451,51.113,11.666,51.198	11	0
 r2402523	An der Finne	6	Sachsen-Anhalt, Deutschland	11.365,51.097,11.741,51.297	10	0
 r2408188	Anstey	10	England, United Kingdom	-1.214,52.66,-1.171,52.686	11	0
-r2409159	Ansan	8	경기도, 대한민국	126.38,37.088,126.94,37.377	15	0
-r2409160	Anseong-si	8	경기도, 대한민국	127.102,36.894,127.517,37.156	14	0
-r2409161	Anyang-si	8	경기도, 대한민국	126.87,37.357,126.983,37.45	14	0
+r2409159	Ansan	8	경기도, 대한민국	126.38,37.088,126.94,37.377	15	11
+r2409160	Anseong-si	8	경기도, 대한민국	127.102,36.894,127.517,37.156	14	10
+r2409161	Anyang-si	8	경기도, 대한민국	126.87,37.357,126.983,37.45	14	11
 r240932	Antofagasta Region	3	Chile	-70.737,-26.061,-66.991,-20.934	14	11
 r2411239	Andisleben	10	Thüringen, Deutschland	10.887,51.072,10.954,51.099	10	0
 r241367	Antigny	10	Nouvelle-Aquitaine, France	0.778,46.505,0.908,46.564	10	5
@@ -1516,7 +1516,7 @@ r2642058	Anaara	11	აფხაზეთის ავტონომიური
 r2642940	Aniołki	6	Woj Pomorskie, Polska	18.614,54.354,18.644,54.375	11	0
 r2644323	Andresito	10	Flores, Uruguay	-57.135,-33.171,-57.126,-33.162	10	4
 r2648708	Antonio José Holguín	10	Cotopaxi, Ecuador	-78.609,-1.115,-78.589,-1.076	0	0
-r2666979	Anxi County	8	福建省, 中国	117.551,24.849,118.293,25.426	13	0
+r2666979	Anxi County	8	福建省, 中国	117.551,24.849,118.293,25.426	13	10
 r2668069	Antonio Sotomayor	10	Los Ríos, Ecuador	-79.864,-1.739,-79.726,-1.597	0	0
 r2673187	Anderson	6	Ohio, United States	-84.424,39.022,-84.301,39.152	11	0
 r2673889	Ancretteville-sur-Mer	10	Normandie, France	0.49,49.78,0.518,49.798	10	4
@@ -1530,7 +1530,7 @@ r2696098	Andrushivka	9	Житомирська область, Україна	28.
 r2699339	Antagnac	10	Nouvelle-Aquitaine, France	-0.029,44.339,0.025,44.373	10	4
 r2699370	Anzex	10	Nouvelle-Aquitaine, France	0.142,44.25,0.199,44.319	10	5
 r2702679	Anning District	8	甘肃省, 中国	103.55,36.078,103.859,36.354	10	0
-r2723594	Anning City	8	云南省, 中国	102.168,24.518,102.622,25.104	12	0
+r2723594	Anning City	8	云南省, 中国	102.168,24.518,102.622,25.104	12	10
 r272394	Antoigné	10	Pays de la Loire, France	-0.179,47.054,-0.097,47.104	10	5
 r2725991	Andriivka	10	Донецька область, Україна	38.127,47.823,38.131,47.83	7	5
 r2726548	Anna Paulowna	9	Noord-Holland, Nederland	4.759,52.833,4.91,52.889	14	7
@@ -1539,18 +1539,18 @@ r2728470	Angeren	10	Gelderland, Nederland	5.924,51.893,5.998,51.924	11	6
 r2732096	Anglesea	9	Victoria, Australia	144.087,-38.437,144.234,-38.321	12	7
 r2752881	Anjra أنجرة	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.617,35.623,-5.459,35.759	10	8
 r2755121	Ang'angxi District	8	黑龙江省, 中国	123.666,46.99,124.189,47.291	10	0
-r2755366	Anda City	8	黑龙江省, 中国	124.87,46.015,125.912,47.011	11	0
+r2755366	Anda City	8	黑龙江省, 中国	124.87,46.015,125.912,47.011	11	10
 r2756044	Angluzelles-et-Courcelles	6	Grand Est, France	3.873,48.64,3.953,48.689	10	4
 r2761933	Antu County	8	吉林省, 中国	127.803,42.007,129.183,43.401	12	10
 r2765489	Andrychów	9	Woj Małopolskie, Polska	19.286,49.762,19.446,49.884	10	9
 r2769683	Anshan City	8	辽宁省, 中国	122.187,39.999,123.762,41.568	14	13
 r277230	Antran	10	Nouvelle-Aquitaine, France	0.468,46.846,0.566,46.917	10	6
-r2781283	Anlong	8	贵州省, 中国	104.996,24.911,105.655,25.389	11	0
-r2782250	Anshun	8	贵州省, 中国	105.248,25.357,106.565,26.628	13	0
+r2781283	Anlong	8	贵州省, 中国	104.996,24.911,105.655,25.389	11	10
+r2782250	Anshun	8	贵州省, 中国	105.248,25.357,106.565,26.628	13	11
 r278235	Antogny-le-Tillac	10	Centre-Val de Loire, France	0.505,46.955,0.602,46.984	10	5
 r2787456	Anzhou District	8	四川省, 中国	104.091,31.372,104.637,31.792	11	11
 r2788705	Anju District	8	四川省, 中国	105.071,30.176,105.732,30.587	10	0
-r2788720	Anyue County	8	四川省, 中国	104.967,29.677,105.75,30.314	11	0
+r2788720	Anyue County	8	四川省, 中国	104.967,29.677,105.75,30.314	11	11
 r279158	Anconcito	10	Santa Elena, Ecuador	-80.916,-2.339,-80.856,-2.29	9	0
 r2793215	Annobón Province	3	Guinea Ecuatorial	5.617,-1.474,5.658,-1.4	14	0
 r2804231	Andelat	10	Auvergne-Rhône-Alpes, France	3.009,45.036,3.101,45.095	10	5
@@ -1582,7 +1582,7 @@ r2922322	Anastasovo	10	Чувашия, Россия	46.237,55.172,46.262,55.196	
 r2924811	Andrespol	10	Woj Łódzkie, Polska	19.598,51.686,19.711,51.757	10	8
 r2940029	Antoniew-Lubocha	10	Woj Łódzkie, Polska	19.084,51.891,19.111,51.9	5	0
 r2940114	Antoniów	10	Woj Dolnoslaskie, Polska	15.485,50.889,15.509,50.916	10	0
-r2950508	Anfu County	8	江西省, 中国	114.016,27.07,114.795,27.611	11	0
+r2950508	Anfu County	8	江西省, 中国	114.016,27.07,114.795,27.611	11	10
 r2952443	Annois	10	Hauts-de-France, France	3.16,49.686,3.192,49.742	11	5
 r2955050	Anjouan	3	Comores Komori جزر القمر	44.198,-12.385,44.541,-12.068	15	0
 r2957820	Anthelupt	10	Grand Est, France	6.395,48.576,6.439,48.626	10	5
@@ -1608,7 +1608,7 @@ r298408	Angatuba	9	São Paulo, Brasil	-48.655,-23.632,-48.189,-23.26	12	8
 r298420	Anhembi	10	São Paulo, Brasil	-48.311,-22.998,-48.014,-22.595	11	7
 r2989319	Anci District	8	河北省, 中国	116.591,39.142,116.887,39.548	11	11
 r2992100	Ancemont	10	Grand Est, France	5.346,49.033,5.416,49.094	10	5
-r2996866	Ankang	8	陕西省, 中国	108.017,31.707,110.201,33.843	13	0
+r2996866	Ankang	8	陕西省, 中国	108.017,31.707,110.201,33.843	13	11
 r3007932	Anglesqueville-l'Esneval	10	Normandie, France	0.218,49.617,0.251,49.647	10	5
 r3007981	Anglesqueville-la-Bras-Long	10	Normandie, France	0.769,49.766,0.796,49.793	10	4
 r3008713	Anvéville	10	Normandie, France	0.73,49.689,0.773,49.712	10	4
@@ -1634,10 +1634,10 @@ r3082650	Annonville	10	Grand Est, France	5.251,48.374,5.291,48.399	10	2
 r3087977	Andainville	10	Hauts-de-France, France	1.76,49.872,1.811,49.91	11	4
 r3109646	Anapskaya	9	Краснодарский край, Россия	37.363,44.88,37.42,44.912	10	8
 r3120285	Annopol	9	Woj Lubelskie, Polska	21.812,50.774,21.976,50.982	10	7
-r3123962	Anren County	8	湖南省, 中国	113.09,26.282,113.614,26.841	10	0
+r3123962	Anren County	8	湖南省, 中国	113.09,26.282,113.614,26.841	10	10
 r3145174	Annoux	10	Bourgogne-Franche-Comté, France	4.032,47.605,4.072,47.648	11	3
 r3146527	Andrzejewo	10	Woj Mazowieckie, Polska	22.036,52.777,22.309,52.886	9	7
-r3149729	Anji County	8	浙江省, 中国	119.232,30.376,119.885,30.875	13	0
+r3149729	Anji County	8	浙江省, 中国	119.232,30.376,119.885,30.875	13	10
 r315087	Andradas	9	Minas Gerais, Brasil	-46.724,-22.189,-46.427,-21.926	12	9
 r315163	Antônio Carlos	9	Minas Gerais, Brasil	-43.891,-21.586,-43.631,-21.27	11	8
 r315168	Angelândia	10	Minas Gerais, Brasil	-42.376,-17.789,-42.212,-17.595	11	7
@@ -1655,7 +1655,7 @@ r3154153	Antai Village	6	高雄市, 臺灣	120.3,22.648,120.304,22.653	0	0
 r3154154	Ansheng Village	6	高雄市, 臺灣	120.309,22.645,120.315,22.65	0	0
 r3154155	Anbang Village	6	高雄市, 臺灣	120.292,22.645,120.303,22.649	0	0
 r3157884	Annéville-la-Prairie	10	Grand Est, France	5.068,48.18,5.107,48.213	9	3
-r3161350	Anxiang County	8	湖南省, 中国	111.982,29.123,112.298,29.771	11	0
+r3161350	Anxiang County	8	湖南省, 中国	111.982,29.123,112.298,29.771	11	10
 r3161402	Ancram	10	New York, United States	-73.654,41.978,-73.497,42.088	11	6
 r3162165	Anxiang Village	6	高雄市, 臺灣	120.317,22.63,120.322,22.634	0	0
 r3166644	Anhelivka	10	Тернопільська область, Україна	25.812,49.543,25.835,49.553	9	5
@@ -1664,20 +1664,20 @@ r3166646	Andruha	10	Тернопільська область, Україна	25
 r3166647	Andrushivka	10	Тернопільська область, Україна	26.146,50.218,26.186,50.235	9	5
 r3166648	Antoniv	10	Тернопільська область, Україна	25.671,48.871,25.694,48.884	8	5
 r3166649	Antonivtsi	11	Тернопільська область, Україна	25.915,50.203,25.938,50.222	9	2
-r3170059	Anyi County	8	江西省, 中国	115.434,28.584,115.759,29.019	11	0
+r3170059	Anyi County	8	江西省, 中国	115.434,28.584,115.759,29.019	11	9
 r3174727	Anshun Village	6	高雄市, 臺灣	120.299,22.569,120.305,22.575	0	0
-r3180932	Anyuan County	8	江西省, 中国	115.153,24.872,115.635,25.627	10	0
+r3180932	Anyuan County	8	江西省, 中国	115.153,24.872,115.635,25.627	10	9
 r3189979	Anyuan District	8	江西省, 中国	113.764,27.541,113.992,27.726	10	0
 r3194881	Andilly-en-Bassigny	10	Grand Est, France	5.5,47.908,5.545,47.948	10	4
 r3199690	Antoniówka	10	Woj Mazowieckie, Polska	21.25,51.427,21.298,51.441	9	5
 r3200390	Anielin	10	Woj Mazowieckie, Polska	21.537,51.444,21.564,51.469	8	0
-r3202587	Anhua County	8	湖南省, 中国	110.719,27.98,111.982,28.643	11	0
+r3202587	Anhua County	8	湖南省, 中国	110.719,27.98,111.982,28.643	11	10
 r3204230	Analanjirofo	3	Madagasikara / Madagascar	48.681,-17.778,50.022,-16.256	11	0
 r3209155	Andelot-Blancheville	10	Grand Est, France	5.197,48.208,5.365,48.265	11	5
 r3209298	Anrosey	10	Grand Est, France	5.628,47.825,5.687,47.869	10	4
 r3210925	Ancy-le-Libre	10	Bourgogne-Franche-Comté, France	4.103,47.777,4.194,47.83	10	4
-r3216399	Anlu City	8	湖北省, 中国	113.311,31.061,113.947,31.467	11	0
-r3220387	Anqing	8	安徽省, 中国	115.756,29.784,117.247,31.271	14	0
+r3216399	Anlu City	8	湖北省, 中国	113.311,31.061,113.947,31.467	11	10
+r3220387	Anqing	8	安徽省, 中国	115.756,29.784,117.247,31.271	14	13
 r3222883	Ando	9	奈良県, 日本	135.74,34.589,135.769,34.619	12	7
 r3225945	Anlhiac	10	Nouvelle-Aquitaine, France	1.092,45.296,1.147,45.352	10	4
 r3258733	Antheny	10	Grand Est, France	4.276,49.824,4.342,49.86	11	4
@@ -1686,7 +1686,7 @@ r3266750	Ángel Etcheverry	10	Buenos Aires, Argentina	-58.145,-35.235,-57.916,-3
 r3271899	Angecourt	10	Grand Est, France	4.956,49.618,4.992,49.648	11	5
 r3272544	Anchamps	10	Grand Est, France	4.645,49.908,4.679,49.933	11	4
 r3279590	Anini-y	9	Western Visayas, Philippines	121.775,10.271,122.143,10.486	11	8
-r3285986	Anze County	8	山西省, 中国	111.999,35.889,112.568,36.506	10	0
+r3285986	Anze County	8	山西省, 中国	111.999,35.889,112.568,36.506	10	8
 r3301156	Andes	10	New York, United States	-74.902,42.017,-74.67,42.24	11	6
 r3313864	Angeltürn	11	Baden-Württemberg, Deutschland	9.575,49.473,9.609,49.489	8	4
 r332474	Anori	9	Amazonas, Brasil	-63.008,-4.696,-61.37,-3.629	10	8
@@ -1832,7 +1832,7 @@ r3555920	Anyshchyne	10	Харківська область, Україна	37.51
 r3556008	Andriivka	10	Харківська область, Україна	37.502,49.937,37.517,49.949	9	4
 r3556771	Ansina	9	Tacuarembó, Uruguay	-55.473,-31.885,-55.452,-31.872	10	6
 r3557814	Andrusivka	10	Харківська область, Україна	35.318,49.773,35.326,49.788	7	3
-r3560109	Anguo City	8	河北省, 中国	115.173,38.232,115.497,38.554	11	0
+r3560109	Anguo City	8	河北省, 中国	115.173,38.232,115.497,38.554	11	10
 r3562186	Annaka	8	群馬県, 日本	138.648,36.276,138.954,36.416	13	9
 r3570683	Andrews Ganj	6	Delhi, India	77.224,28.562,77.232,28.567	0	0
 r3570857	Anand Lok	6	Delhi, India	77.217,28.556,77.222,28.559	0	0
@@ -1912,7 +1912,7 @@ r3742467	Angourie	10	New South Wales, Australia	153.342,-29.486,153.369,-29.452	
 r3744610	Anielin	10	Woj Łódzkie, Polska	18.852,51.314,18.868,51.334	8	0
 r3744807	Andrade Marín	10	Imbabura, Ecuador	-78.223,0.26,-78.18,0.334	0	0
 r3745433	Antriksh Heights	6	Haryana, India	76.963,28.402,76.966,28.405	0	0
-r374549	Antigua Guatemala	8	Sacatepéquez, Guatemala	-90.781,14.466,-90.683,14.612	16	0
+r374549	Antigua Guatemala	8	Sacatepéquez, Guatemala	-90.781,14.466,-90.683,14.612	16	7
 r3755099	Ansals Heights	6	Haryana, India	76.918,28.414,76.921,28.416	0	0
 r3761697	Anhe Village	6	臺南市, 臺灣	120.214,23.025,120.227,23.044	0	0
 r3761698	Anfu Village	6	臺南市, 臺灣	120.193,23.02,120.199,23.029	0	0
@@ -2007,7 +2007,7 @@ r4174015	Antime e Silvares (São Clemente)	6	Braga, Portugal	-8.184,41.415,-8.15
 r417462	Anthenay	10	Grand Est, France	3.71,49.126,3.764,49.157	10	3
 r4178753	Annaghalough	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.603,54.565,-7.588,54.575	0	0
 r418326	Antrifttal	6	Hessen, Deutschland	9.144,50.76,9.243,50.837	10	6
-r4183335	Angeloni	11	Santa Fe, Argentina	-60.853,-30.942,-60.605,-30.744	8	0
+r4183335	Angeloni	11	Santa Fe, Argentina	-60.853,-30.942,-60.605,-30.744	8	4
 r4193762	Anelhe	10	Vila Real, Portugal	-7.603,41.658,-7.558,41.715	9	5
 r419550	Andeville	10	Hauts-de-France, France	2.151,49.243,2.183,49.273	11	7
 r419572	Angicourt	10	Hauts-de-France, France	2.483,49.3,2.521,49.33	10	6
@@ -2045,7 +2045,7 @@ r44056	Andezeno	10	Piemonte, Italia	7.846,45.021,7.891,45.053	11	6
 r441207	Anenská Studánka	10	Pardubický kraj, Česko	16.528,49.819,16.569,49.863	10	4
 r4420903	Anding District	8	甘肃省, 中国	104.212,35.298,105.019,36.045	10	11
 r44288	Anguillara Veneta	10	Veneto, Italia	11.834,45.128,11.969,45.169	12	7
-r4433277	Anyang	8	河南省, 中国	113.628,35.205,114.982,36.367	15	0
+r4433277	Anyang	8	河南省, 中国	113.628,35.205,114.982,36.367	15	12
 r4437131	Anticur	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.398,54.988,-6.358,55.009	0	0
 r44464	Angiari	10	Veneto, Italia	11.236,45.204,11.297,45.245	11	6
 r444701	Anhausen	10	Rheinland-Pfalz, Deutschland	7.512,50.484,7.573,50.522	12	6
@@ -2055,7 +2055,7 @@ r4461163	Anyuysk	10	Чукотский автономный округ, Росс
 r4463077	Antoniów	10	Woj Łódzkie, Polska	20.164,51.208,20.183,51.221	7	0
 r446726	Andouillé	10	Pays de la Loire, France	-0.864,48.148,-0.718,48.205	11	6
 r4468537	Añasco	3	Puerto Rico, United States	-67.226,18.243,-67.038,18.324	13	0
-r4485471	Anyang County	8	河南省, 中国	114.399,35.987,114.76,36.202	11	0
+r4485471	Anyang County	8	河南省, 中国	114.399,35.987,114.76,36.202	11	10
 r4487487	Angistri	4	Αττικής, Ελλάς	23.235,37.673,23.39,37.726	9	6
 r4495077	Antequera (Bolivar)	6	Oruro, Bolivia	-66.932,-18.661,-66.694,-18.41	6	7
 r4500357	Ancoraimes	10	La Paz, Bolivia	-68.997,-15.954,-68.765,-15.755	9	8
@@ -2111,7 +2111,7 @@ r4771099	Annaghanoon	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6
 r4800047	Anamizu	9	石川県, 日本	136.788,37.165,137.216,37.306	13	7
 r4819406	Annagh and Moneysterlin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.696,54.771,-6.666,54.789	0	0
 r4820091	Annaghmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.572,54.757,-6.537,54.774	0	0
-r4820114	Anxin County	8	河北省, 中国	115.636,38.702,116.119,39.038	11	0
+r4820114	Anxin County	8	河北省, 中国	115.636,38.702,116.119,39.038	11	11
 r4825716	Andriivka	10	Чернігівська область, Україна	30.991,51.382,31.062,51.42	9	5
 r5161505	Antonawka	11	Магілёўская вобласць, Беларусь	32.016,53.44,32.028,53.452	4	0
 r5161518	Annaghmacmanus	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.678,54.441,-6.672,54.444	0	0
@@ -2206,7 +2206,7 @@ r5552577	Ansty	10	England, United Kingdom	-2.098,51.017,-2.047,51.046	9	0
 r5554746	Annopol	10	Woj Lubelskie, Polska	23.893,50.892,23.908,50.92	8	4
 r5559852	Anosy	3	Madagasikara / Madagascar	45.2,-25.207,47.415,-22.674	12	0
 r55943	Anneux	10	Hauts-de-France, France	3.101,50.143,3.145,50.168	11	4
-r5605509	Angamacutiro	9	Michoacán, México	-101.82,20.037,-101.631,20.244	10	0
+r5605509	Angamacutiro	9	Michoacán, México	-101.82,20.037,-101.631,20.244	10	7
 r5605510	Angangueo	4	Michoacán, México	-100.355,19.586,-100.247,19.67	9	0
 r5605511	Angostura	4	Sinaloa, México	-108.387,24.794,-107.895,25.433	10	0
 r5605512	Antiguo Morelos	4	Tamaulipas, México	-99.21,22.371,-98.91,22.767	9	0
@@ -2219,7 +2219,7 @@ r5631395	Âncora	10	Viana do Castelo, Portugal	-8.875,41.781,-8.834,41.808	10	6
 r5641570	Anderson	11	England, United Kingdom	-2.183,50.768,-2.157,50.805	8	0
 r5677453	Anusin	10	Woj Łódzkie, Polska	19.31,52.142,19.335,52.174	7	0
 r5680024	Anhausen	10	Baden-Württemberg, Deutschland	9.498,48.28,9.558,48.322	1	0
-r5681098	Anping County	8	河北省, 中国	115.316,38.081,115.682,38.362	11	0
+r5681098	Anping County	8	河北省, 中国	115.316,38.081,115.682,38.362	11	10
 r570641	Andreapolsky District	4	Тверская область, Россия	31.39,56.421,32.942,57.131	11	0
 r5713272	Anais	10	Viana do Castelo, Portugal	-8.552,41.679,-8.514,41.723	9	6
 r5714251	Anha	9	Viana do Castelo, Portugal	-8.827,41.648,-8.774,41.677	10	6
@@ -2306,7 +2306,7 @@ r6554895	Andika County	4	استان خوزستان, ایران	49.236,31.99,49.8
 r6554896	Andimeshk County	4	استان خوزستان, ایران	47.901,32.277,48.782,32.997	12	0
 r6555125	Anbarabad County	4	استان کرمان, ایران	57.768,28.137,58.547,28.752	11	9
 r6556579	Anguran District	6	استان زنجان, ایران	47.277,36.377,47.745,36.747	7	0
-r6576324	Andkhoy	9	ولایت فاریاب / فاریاب ولایتی, افغانستان	65.085,36.726,65.45,36.979	12	0
+r6576324	Andkhoy	9	ولایت فاریاب / فاریاب ولایتی, افغانستان	65.085,36.726,65.45,36.979	12	8
 r6585505	Andarab	4	ولایت بغلان, افغانستان	68.937,35.393,69.389,35.852	11	0
 r6587702	Andrews	6	South Australia, Australia	138.595,-33.659,138.697,-33.567	8	0
 r6589342	Anama	6	South Australia, Australia	138.543,-33.719,138.591,-33.659	7	0
@@ -2378,12 +2378,12 @@ r7152329	Antoniówka	10	Woj Lubelskie, Polska	23.451,50.639,23.495,50.682	8	0
 r7243248	Angas Plains	6	South Australia, Australia	138.915,-35.366,139.025,-35.303	0	0
 r7271500	Andrekivske	11	Чернівецька область, Україна	25.091,47.798,25.124,47.808	8	4
 r7295113	Ankštakiai	10	Klaipėdos apskritis, Lietuva	21.199,55.915,21.243,55.939	6	4
-r7295437	Angastaco	10	Salta, Argentina	-66.805,-26.417,-65.98,-25.291	10	0
-r7295439	Animaná	10	Salta, Argentina	-66.16,-26.05,-65.795,-25.862	10	0
+r7295437	Angastaco	10	Salta, Argentina	-66.805,-26.417,-65.98,-25.291	10	5
+r7295439	Animaná	10	Salta, Argentina	-66.16,-26.05,-65.795,-25.862	10	6
 r7305147	Antofagasta de la Sierra	5	Catamarca, Argentina	-68.59,-26.926,-66.519,-25.169	11	0
-r7314622	Andalgalá	9	Catamarca, Argentina	-66.771,-27.868,-66.047,-27.095	11	0
+r7314622	Andalgalá	9	Catamarca, Argentina	-66.771,-27.868,-66.047,-27.095	11	8
 r7322344	Antelias	9	محافظة جبل لبنان, لبنان	35.579,33.905,35.612,33.923	10	0
-r7327978	Ancasti	10	Catamarca, Argentina	-65.684,-29.606,-65.272,-28.57	9	0
+r7327978	Ancasti	10	Catamarca, Argentina	-65.684,-29.606,-65.272,-28.57	9	5
 r73869	Ansouis	10	Provence-Alpes-Côte d'Azur, France	5.424,43.714,5.513,43.753	12	6
 r7418312	Antonivka	10	Одеська область, Україна	29.601,47.536,29.628,47.555	8	5
 r7430165	Antoniówka	10	Woj Lubelskie, Polska	22.877,50.945,22.938,50.973	8	0
@@ -2435,7 +2435,7 @@ r7657222	Antonówka	10	Woj Lubelskie, Polska	22.07,51.084,22.096,51.105	8	3
 r7688858	Andryszów	11	Woj Dolnoslaskie, Polska	15.413,51.334,15.42,51.336	0	0
 r7698242	Anyi Subdistrict	6	山西省, 中国	110.994,35.022,111.136,35.122	8	0
 r77167	Antisanti	10	Corse, France	9.315,42.12,9.458,42.194	10	5
-r7721487	Andong-si	8	경상북도, 대한민국	128.429,36.295,129.001,36.823	15	0
+r7721487	Andong-si	8	경상북도, 대한민국	128.429,36.295,129.001,36.823	15	10
 r7734508	Anticosti Island	6	Québec, Canada	-64.56,49.044,-61.643,49.968	12	0
 r7741742	Anosilava	11	Itasy, Madagasikara / Madagascar	46.685,-19.166,46.736,-19.129	0	0
 r7741746	Antsahalavabe	10	Itasy, Madagasikara / Madagascar	46.667,-19.225,46.742,-19.179	0	0
@@ -2598,9 +2598,9 @@ r9962911	Anyangcheng Subdistrict	9	河南省, 中国	113.293,35.263,113.399,35.3
 r9963380	Anderson	9	California, United States	-122.326,40.419,-122.254,40.473	12	8
 r9974300	Anle	6	河南省, 中国	112.431,34.63,112.509,34.671	0	0
 r9991556	Anjireh	10	استان فارس, ایران	52.993,29.952,52.999,29.958	0	5
+r9209769	Anson	10	Wisconsin, United States	-91.356,44.945,-91.207,45.094	9	6
+r8350820	Anderson	6	Wisconsin, United States	-90.552,46.241,-90.382,46.414	9	0
+r4023521	Angelica	11	Wisconsin, United States	-88.365,44.673,-88.243,44.767	8	6
+r12041506	Angelo	10	Wisconsin, United States	-90.792,43.899,-90.67,43.986	8	6
 r9374938	Antler Lake	11	Alberta, Canada	-112.988,53.483,-112.964,53.505	0	5
 r11998264	Annandale-Little Pond-Howe Bay	4	Prince Edward Island, Canada	-62.462,46.244,-62.35,46.328	0	0
-r12041506	Angelo	10	Wisconsin, United States	-90.792,43.899,-90.67,43.986	8	6
-r4023521	Angelica	11	Wisconsin, United States	-88.365,44.673,-88.243,44.767	8	6
-r8350820	Anderson	6	Wisconsin, United States	-90.552,46.241,-90.382,46.414	9	0
-r9209769	Anson	10	Wisconsin, United States	-91.356,44.945,-91.207,45.094	9	6

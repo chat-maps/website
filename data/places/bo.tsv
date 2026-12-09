@@ -619,7 +619,7 @@ r10709701	Borokhal	11	Иркутская область, Россия	103.986,53
 r10712942	Bötzow	6	Brandenburg, Deutschland	13.095,52.607,13.173,52.669	10	6
 r107412	Bouër	10	Pays de la Loire, France	0.596,48.057,0.679,48.099	9	5
 r107428	Bourg-le-Roi	10	Pays de la Loire, France	0.129,48.341,0.139,48.35	11	5
-r10744437	Borșa	9	Maramureș, România	24.604,47.567,25.056,47.731	13	0
+r10744437	Borșa	9	Maramureș, România	24.604,47.567,25.056,47.731	13	8
 r10745868	Bowang	9	安徽省, 中国	118.744,31.425,118.882,31.633	8	0
 r107508	Bousse	10	Pays de la Loire, France	-0.09,47.738,-0.04,47.79	10	5
 r107509	Boëssé-le-Sec	10	Pays de la Loire, France	0.519,48.113,0.588,48.152	9	5
@@ -684,7 +684,7 @@ r11110852	Borowa	10	Woj Łódzkie, Polska	19.694,51.672,19.765,51.734	9	0
 r1111091	Borne	10	Auvergne-Rhône-Alpes, France	3.774,45.079,3.811,45.11	10	5
 r11114153	Boysun District	4	Surxondaryo Viloyati, Oʻzbekiston	66.658,37.755,67.519,38.583	10	0
 r11123486	Bolivia	9	Trujillo, Venezuela	-70.44,9.507,-70.29,9.66	0	0
-r11123510	Boconó	8	Trujillo, Venezuela	-70.386,9.108,-70.19,9.321	12	0
+r11123510	Boconó	8	Trujillo, Venezuela	-70.386,9.108,-70.19,9.321	12	10
 r11126452	Boraure	9	Yaracuy, Venezuela	-68.804,10.187,-68.672,10.285	0	0
 r11126499	Bobovica	10	Zagrebačka županija, Hrvatska	15.707,45.82,15.733,45.836	8	4
 r11126519	Bolívar Municipality	4	Yaracuy, Venezuela	-69.08,10.275,-68.713,10.594	10	8
@@ -1109,7 +1109,7 @@ r1249728	Bor	9	Niğde, Türkiye	33.976,37.68,34.888,38.066	12	0
 r1249734	Bockenheim an der Weinstraße	10	Rheinland-Pfalz, Deutschland	8.139,49.591,8.223,49.629	12	6
 r1249952	Bobenheim am Berg	10	Rheinland-Pfalz, Deutschland	8.02,49.461,8.168,49.531	12	5
 r12500067	Boręty	10	Woj Pomorskie, Polska	18.828,54.12,18.897,54.156	9	4
-r1250955	Bozkır	9	Konya, Türkiye	32.018,36.982,32.611,37.366	12	0
+r1250955	Bozkır	9	Konya, Türkiye	32.018,36.982,32.611,37.366	12	8
 r1251120	Bobenthal	10	Rheinland-Pfalz, Deutschland	7.817,49.033,7.912,49.096	10	5
 r1251151	Bottenbach	10	Rheinland-Pfalz, Deutschland	7.482,49.174,7.531,49.201	10	5
 r12512625	Botun	10	Opština Zeta, Crna Gora / Црна Гора	19.187,42.373,19.237,42.395	11	5
@@ -1148,7 +1148,7 @@ r12629611	Borovo	9	Русе, България	25.764,43.446,25.873,43.519	11	0
 r12629643	Bozhichen	10	Русе, България	25.908,43.679,25.982,43.729	9	0
 r12629777	Bojurovo	10	Разград, България	26.405,43.861,26.469,43.903	8	0
 r1263620	Bouillancourt-en-Séry	10	Hauts-de-France, France	1.585,49.935,1.675,49.983	10	5
-r1263749	Bolvadin	9	Afyonkarahisar, Türkiye	30.869,38.64,31.398,38.934	12	0
+r1263749	Bolvadin	9	Afyonkarahisar, Türkiye	30.869,38.64,31.398,38.934	12	9
 r12643819	Bozhurets	10	Добрич, България	28.245,43.412,28.337,43.465	10	0
 r12643875	Bojanovo	10	Добрич, България	28.465,43.601,28.512,43.637	8	0
 r126439	Boussières	10	Bourgogne-Franche-Comté, France	5.883,47.137,5.92,47.163	10	6
@@ -1158,7 +1158,7 @@ r126516	Boutenac-Touvent	6	Nouvelle-Aquitaine, France	-0.778,45.486,-0.746,45.51
 r126549	Bouzel	10	Auvergne-Rhône-Alpes, France	3.304,45.766,3.332,45.799	10	5
 r1266344	Bourg-Saint-Bernard	10	Occitanie, France	1.665,43.583,1.741,43.631	10	6
 r12680001	Božava	10	Zadarska županija, Hrvatska	14.886,44.126,14.914,44.153	10	4
-r1269252	Bornova	9	İzmir, Türkiye	27.175,38.364,27.354,38.573	13	0
+r1269252	Bornova	9	İzmir, Türkiye	27.175,38.364,27.354,38.573	13	11
 r1269449	Bondigoux	10	Occitanie, France	1.519,43.822,1.572,43.868	10	5
 r1269845	Bovekerke	10	Vlaanderen, België / Belgique / Belgien	2.941,51.042,2.986,51.07	9	5
 r1270445	Böhne	10	Brandenburg, Deutschland	12.253,52.547,12.33,52.585	9	0
@@ -1195,7 +1195,7 @@ r12859147	Bokšić	10	Osječko-baranjska županija, Hrvatska	18.001,45.568,18.06
 r12859148	Bokšić Lug	10	Osječko-baranjska županija, Hrvatska	18.029,45.606,18.088,45.635	8	4
 r12860798	Bole District	4	Savannah Region, Ghana	-2.78,8.146,-1.746,9.237	9	0
 r1287528	Bonby	10	England, United Kingdom	-0.531,53.602,-0.44,53.645	8	0
-r12893646	Bogotá, Distrito Capital	8	Colombia	-74.451,3.73,-73.986,4.837	18	0
+r12893646	Bogotá, Distrito Capital	8	Colombia	-74.451,3.73,-73.986,4.837	18	13
 r12893774	Bovigny	10	Wallonie, België / Belgique / Belgien	5.868,50.189,5.985,50.27	9	0
 r129122	Boyden	10	Iowa, United States	-96.02,43.184,-95.99,43.194	10	5
 r12915029	Bolman	10	Osječko-baranjska županija, Hrvatska	18.469,45.638,18.549,45.749	10	5
@@ -1613,7 +1613,7 @@ r14739569	Boțești	4	Vaslui, România	27.845,46.717,27.947,46.844	9	0
 r1474267	Börger	10	Niedersachsen, Deutschland	7.439,52.887,7.602,52.96	11	0
 r14743205	Boghicea	4	Neamț, România	27.038,47.028,27.157,47.092	0	0
 r14743356	Botești	4	Neamț, România	26.691,47.032,26.808,47.098	0	0
-r14745927	Bogor	8	Jawa Barat, Indonesia	106.735,-6.681,106.849,-6.514	15	0
+r14745927	Bogor	8	Jawa Barat, Indonesia	106.735,-6.681,106.849,-6.514	15	12
 r14751783	Bone	4	Sulawesi Selatan, Indonesia	119.696,-5.141,120.458,-4.219	13	11
 r147560	Boigny-sur-Bionne	10	Centre-Val de Loire, France	1.992,47.918,2.046,47.949	11	6
 r14761715	Bojonegoro	5	Jawa Timur, Indonesia	111.853,-7.185,111.933,-7.132	0	0
@@ -1632,7 +1632,7 @@ r14783928	Bocsig	4	Arad, România	21.888,46.373,22.063,46.467	0	0
 r14786151	Botiz	4	Satu Mare, România	22.901,47.804,22.994,47.872	0	0
 r14786192	Bogdand	4	Satu Mare, România	22.812,47.352,23.004,47.491	0	0
 r147862	Boisset	10	Occitanie, France	2.646,43.376,2.724,43.432	10	3
-r14786201	Boianu Mare	10	Bihor, România	22.451,47.346,22.577,47.427	8	0
+r14786201	Boianu Mare	10	Bihor, România	22.451,47.346,22.577,47.427	8	5
 r147896	Bois-de-Gand	10	Bourgogne-Franche-Comté, France	5.483,46.817,5.521,46.835	9	3
 r1479223	Boussan	10	Occitanie, France	0.837,43.219,0.904,43.264	10	4
 r147946	Bonnefontaine	10	Bourgogne-Franche-Comté, France	5.72,46.713,5.787,46.756	10	4
@@ -1681,7 +1681,7 @@ r149117	Bouzonville-aux-Bois	10	Centre-Val de Loire, France	2.222,48.09,2.267,48
 r14916099	Bontoramba	10	Sulawesi Selatan, Indonesia	119.382,-5.415,119.401,-5.386	0	0
 r14917013	Bontosunggu	10	Sulawesi Selatan, Indonesia	119.374,-5.424,119.397,-5.402	0	0
 r1491791	Bobitz	10	Mecklenburg-Vorpommern, Deutschland	11.287,53.76,11.431,53.852	11	6
-r14921093	Bontang	8	Kalimantan Timur, Indonesia	117.388,0.022,117.565,0.206	13	0
+r14921093	Bontang	8	Kalimantan Timur, Indonesia	117.388,0.022,117.565,0.206	13	10
 r149269	Bourg-Saint-Christophe	10	Auvergne-Rhône-Alpes, France	5.112,45.865,5.167,45.903	11	6
 r1492764	Börcs	10	Győr-Moson-Sopron megye, Magyarország	17.468,47.673,17.531,47.711	10	6
 r1493765	Bogyiszló	10	Tolna megye, Magyarország	18.76,46.331,18.898,46.447	11	6
@@ -1738,7 +1738,7 @@ r1552706	Borgo Vercelli	10	Piemonte, Italia	8.421,45.335,8.5,45.384	11	6
 r15534185	Bo'ston Distric	4	Andijon Viloyati, Oʻzbekiston	71.808,40.606,72.014,40.779	10	0
 r15543649	Bobryk	10	Київська область, Україна	31.044,50.641,31.128,50.687	10	6
 r155544	Bourg-de-Sirod	10	Bourgogne-Franche-Comté, France	5.943,46.712,5.971,46.748	10	3
-r1556713	Bošáca	10	Trenčiansky kraj, Slovensko	17.797,48.803,17.867,48.898	10	0
+r1556713	Bošáca	10	Trenčiansky kraj, Slovensko	17.797,48.803,17.867,48.898	10	6
 r15571105	Bois des Amourettes VCA	6	Grand Port, Mauritius / Maurice	57.723,-20.374,57.756,-20.332	0	0
 r155902	Bords	10	Nouvelle-Aquitaine, France	-0.826,45.88,-0.739,45.912	11	6
 r155930	Bonnencontre	10	Bourgogne-Franche-Comté, France	5.114,47.061,5.185,47.113	10	5
@@ -1798,7 +1798,7 @@ r16050794	Bomet East	4	Bomet, Kenya	35.337,-0.975,35.549,-0.724	0	0
 r16050795	Bomet Central	4	Bomet, Kenya	35.198,-0.821,35.435,-0.646	0	0
 r16053279	Boby	10	Woj Mazowieckie, Polska	21.099,52.774,21.142,52.802	8	0
 r16059004	Boukoki 3	6	Niamey, Niger	2.112,13.526,2.118,13.535	5	0
-r1606199	Bozkurt	9	Denizli, Türkiye	29.434,37.652,29.723,37.976	11	0
+r1606199	Bozkurt	9	Denizli, Türkiye	29.434,37.652,29.723,37.976	11	8
 r1607798	Borough Fen	6	England, United Kingdom	-0.243,52.634,-0.152,52.667	8	0
 r16086444	Borza-Strumiany	10	Woj Mazowieckie, Polska	20.863,52.745,20.91,52.768	7	0
 r1610007	Bottisham	10	England, United Kingdom	0.234,52.191,0.322,52.24	10	0
@@ -1910,50 +1910,50 @@ r16798509	Borgholm	6	Minnesota, United States	-93.64,45.734,-93.514,45.822	8	0
 r16803407	Borowa Wieś	6	Woj Śląskie, Polska	18.794,50.21,18.843,50.248	0	0
 r1681540	Borovnica	3	Slovenija	14.334,45.857,14.421,45.965	10	0
 r168170	Bougé-Chambalud	10	Auvergne-Rhône-Alpes, France	4.858,45.297,4.938,45.341	11	6
-r1682092	Bonstetten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.44,47.297,8.492,47.335	11	0
-r1682093	Boppelsen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.389,47.458,8.421,47.482	11	0
+r1682092	Bonstetten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.44,47.297,8.492,47.335	11	7
+r1682093	Boppelsen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.389,47.458,8.421,47.482	11	6
 r16822685	Bogdańczew	10	Woj Łódzkie, Polska	19.285,52.033,19.319,52.05	7	0
-r16822778	Boczki	10	Woj Łódzkie, Polska	19.298,51.996,19.333,52.021	7	0
-r1682386	Bolligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.476,46.961,7.55,47.004	11	0
-r1682387	Boltigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.28,46.539,7.435,46.656	14	0
-r1682388	Bowil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.672,46.862,7.732,46.912	10	0
-r1682403	Bönigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.879,46.656,7.965,46.699	11	0
+r16822778	Boczki	10	Woj Łódzkie, Polska	19.298,51.996,19.333,52.021	7	4
+r1682386	Bolligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.476,46.961,7.55,47.004	11	7
+r1682387	Boltigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.28,46.539,7.435,46.656	14	6
+r1682388	Bowil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.672,46.862,7.732,46.912	10	6
+r1682403	Bönigen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.879,46.656,7.965,46.699	11	6
 r16831571	Bönpo	9	四川省, 中国	98.517,32.71,98.839,33.056	7	0
 r1683265	Bois-d’Amont	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.096,46.737,7.168,46.771	10	0
-r1683276	Bossonnens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.832,46.517,6.862,46.542	10	0
-r1683277	Botterens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.099,46.609,7.135,46.636	10	0
-r1683282	Bösingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.201,46.863,7.281,46.904	11	0
+r1683276	Bossonnens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.832,46.517,6.862,46.542	10	6
+r1683277	Botterens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.099,46.609,7.135,46.636	10	5
+r1683282	Bösingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.201,46.863,7.281,46.904	11	7
 r16832961	Borsuki-Kolonia	10	Woj Mazowieckie, Polska	21.103,52.635,21.136,52.658	8	0
 r16834514	Bon Air	11	Alabama, United States	-86.345,33.255,-86.32,33.27	10	4
-r1683485	Bolken	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.646,47.185,7.675,47.202	10	0
-r1683486	Boningen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.841,47.288,7.881,47.314	11	0
-r1683629	Bottmingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.559,47.511,7.59,47.531	12	0
-r1683638	Böckten	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.825,47.457,7.844,47.478	10	0
-r1684047	Bonaduz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.331,46.779,9.416,46.825	12	0
+r1683485	Bolken	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.646,47.185,7.675,47.202	10	5
+r1683486	Boningen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.841,47.288,7.881,47.314	11	5
+r1683629	Bottmingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.559,47.511,7.59,47.531	12	7
+r1683638	Böckten	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.825,47.457,7.844,47.478	10	5
+r1684047	Bonaduz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.331,46.779,9.416,46.825	12	6
 r168426	Bornheim	9	Nordrhein-Westfalen, Deutschland	6.859,50.719,7.067,50.805	14	9
-r1684276	Boniswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.171,47.298,8.206,47.323	10	0
-r1684277	Boswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.284,47.275,8.341,47.329	11	0
-r1684278	Bottenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.979,47.27,8.02,47.297	10	0
-r1684287	Böttstein	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.205,47.542,8.254,47.582	11	0
-r1684509	Bottighofen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.198,47.622,9.221,47.645	11	0
-r1684633	Bosco/Gurin	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.439,46.299,8.526,46.344	13	0
-r1684857	Bofflens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.478,46.685,6.512,46.717	10	0
-r1684858	Bogis-Bossey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.158,46.344,6.195,46.366	10	0
-r1684859	Bonvillars	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.648,46.814,6.7,46.877	10	0
-r1684860	Borex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.167,46.371,6.193,46.39	11	0
-r1684861	Bottens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.642,46.599,6.689,46.631	10	0
-r1684862	Bougy-Villars	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.333,46.474,6.363,46.495	10	0
-r1684863	Boulens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.703,46.665,6.735,46.696	10	0
-r1684864	Bournens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.548,46.598,6.581,46.62	10	0
-r1684865	Boussens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.573,46.592,6.597,46.616	10	0
-r1685281	Bourg-Saint-Pierre	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.138,45.859,7.301,45.974	12	0
-r1685282	Bovernier	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.051,46.025,7.109,46.089	10	0
+r1684276	Boniswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.171,47.298,8.206,47.323	10	6
+r1684277	Boswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.284,47.275,8.341,47.329	11	6
+r1684278	Bottenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.979,47.27,8.02,47.297	10	5
+r1684287	Böttstein	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.205,47.542,8.254,47.582	11	7
+r1684509	Bottighofen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.198,47.622,9.221,47.645	11	6
+r1684633	Bosco/Gurin	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.439,46.299,8.526,46.344	13	3
+r1684857	Bofflens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.478,46.685,6.512,46.717	10	4
+r1684858	Bogis-Bossey	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.158,46.344,6.195,46.366	10	5
+r1684859	Bonvillars	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.648,46.814,6.7,46.877	10	5
+r1684860	Borex	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.167,46.371,6.193,46.39	11	5
+r1684861	Bottens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.642,46.599,6.689,46.631	10	5
+r1684862	Bougy-Villars	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.333,46.474,6.363,46.495	10	5
+r1684863	Boulens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.703,46.665,6.735,46.696	10	5
+r1684864	Bournens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.548,46.598,6.581,46.62	10	5
+r1684865	Boussens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.573,46.592,6.597,46.616	10	5
+r1685281	Bourg-Saint-Pierre	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.138,45.859,7.301,45.974	12	4
+r1685282	Bovernier	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.051,46.025,7.109,46.089	10	5
 r1685454	Boudevilliers	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.817,47.016,6.91,47.046	10	5
 r1685455	Boudry	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.739,46.939,6.874,46.971	12	0
 r1685458	Bôle	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.821,46.959,6.851,46.978	11	6
-r1685574	Boncourt	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.983,47.466,7.037,47.504	12	0
-r1685576	Bourrignon	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.223,47.377,7.298,47.411	10	0
-r1685577	Boécourt	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.191,47.34,7.252,47.384	10	0
+r1685574	Boncourt	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.983,47.466,7.037,47.504	12	6
+r1685576	Bourrignon	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.223,47.377,7.298,47.411	10	4
+r1685577	Boécourt	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.191,47.34,7.252,47.384	10	5
 r16868155	Böddiger	10	Hessen, Deutschland	9.397,51.141,9.439,51.164	8	0
 r16873452	Borken	10	Brandenburg, Deutschland	13.186,51.72,13.23,51.752	7	0
 r16879053	Bomsdorf	10	Brandenburg, Deutschland	13.272,51.604,13.302,51.62	7	0
@@ -2026,9 +2026,9 @@ r17419669	Bökeihan	10	Атырау облысы, Қазақстан	48.751,46.5
 r1742078	Box Elder County	4	Utah, United States	-114.041,40.998,-111.873,42.002	13	9
 r1742086	Boise County	4	Idaho, United States	-116.28,43.586,-114.967,44.352	12	0
 r1742707	Boughton	10	England, United Kingdom	-0.926,52.274,-0.872,52.295	10	0
-r1744599	Bodiná	10	Trenčiansky kraj, Slovensko	18.54,49.094,18.591,49.125	9	0
+r1744599	Bodiná	10	Trenčiansky kraj, Slovensko	18.54,49.094,18.591,49.125	9	5
 r17472610	Bofsheim	10	Baden-Württemberg, Deutschland	9.386,49.45,9.442,49.487	4	5
-r1747578	Bozova	9	Şanlıurfa, Türkiye	38.034,37.075,38.712,37.49	11	0
+r1747578	Bozova	9	Şanlıurfa, Türkiye	38.034,37.075,38.712,37.49	11	9
 r1748970	Bogoroditsky District	4	Тульская область, Россия	37.862,53.569,38.604,53.864	10	0
 r17511930	Bourjein	10	محافظة جبل لبنان, لبنان	35.465,33.64,35.495,33.663	0	0
 r175138	Boortmeerbeek	9	Vlaanderen, België / Belgique / Belgien	4.512,50.958,4.613,51.003	12	0
@@ -2090,9 +2090,9 @@ r17903523	Boca de Yaracuy	6	Falcón, Venezuela	-68.254,10.582,-68.239,10.599	0	0
 r179055	Boiling Spring Lakes	10	North Carolina, United States	-78.13,33.982,-78.012,34.098	11	7
 r179056	Bolivia	10	North Carolina, United States	-78.154,34.061,-78.14,34.078	12	4
 r1791154	Bongaigaon	4	Assam, India	90.389,26.165,90.862,26.532	12	0
-r1791680	Bohunice	10	Trenčiansky kraj, Slovensko	18.159,49.002,18.213,49.05	9	0
-r1791681	Bolešov	10	Trenčiansky kraj, Slovensko	18.092,48.974,18.172,49.038	10	0
-r1791682	Borčice	10	Trenčiansky kraj, Slovensko	18.106,48.97,18.153,49.013	9	0
+r1791680	Bohunice	10	Trenčiansky kraj, Slovensko	18.159,49.002,18.213,49.05	9	5
+r1791681	Bolešov	10	Trenčiansky kraj, Slovensko	18.092,48.974,18.172,49.038	10	6
+r1791682	Borčice	10	Trenčiansky kraj, Slovensko	18.106,48.97,18.153,49.013	9	5
 r179188	Bordano	10	Friuli-Venezia Giulia, Italia	13.07,46.301,13.125,46.354	12	5
 r17942239	Boone	10	Colorado, United States	-104.266,38.245,-104.251,38.255	11	4
 r1795630	Bolu	8	Bolu, Türkiye	31.276,40.527,31.993,40.946	15	10
@@ -2107,7 +2107,7 @@ r1799705	Boone County	4	Illinois, United States	-88.941,42.152,-88.706,42.495	12
 r17997864	Bolderājas apkaime	6	Rīga, Latvija	23.933,56.965,24.092,57.067	0	0
 r17998548	Bokove	11	Луганська область, Україна	39.425,48.231,39.432,48.235	7	3
 r180034	Bournonville	10	Hauts-de-France, France	1.81,50.677,1.873,50.717	11	4
-r1800996	Bobot	10	Trenčiansky kraj, Slovensko	18.17,48.791,18.23,48.873	10	0
+r1800996	Bobot	10	Trenčiansky kraj, Slovensko	18.17,48.791,18.23,48.873	10	5
 r1801076	Bourguignon-sous-Coucy	10	Hauts-de-France, France	3.139,49.532,3.176,49.552	10	4
 r1801515	Bond County	4	Illinois, United States	-89.639,38.741,-89.25,39.028	12	8
 r1801989	Bozkurt	9	Kastamonu, Türkiye	33.911,41.756,34.171,41.981	11	0
@@ -2125,13 +2125,13 @@ r18101833	Borysivka	10	Житомирська область, Україна	27.
 r1812315	Borden County	4	Texas, United States	-101.691,32.524,-101.173,32.964	13	0
 r1812953	Boone County	4	Indiana, United States	-86.696,39.922,-86.241,40.181	12	9
 r18130725	Boneti	11	Ajdovščina, Slovenija	13.882,45.885,13.885,45.886	0	0
-r1813255	Bozdoğan	9	Aydın, Türkiye	28.168,37.469,28.614,37.843	12	0
+r1813255	Bozdoğan	9	Aydın, Türkiye	28.168,37.469,28.614,37.843	12	9
 r1813306	Botanica Sector	6	Chișinău, Moldova	28.839,46.92,28.972,47.011	11	0
 r181400	Bowdon	10	North Dakota, United States	-99.714,47.465,-99.703,47.472	10	4
 r181401	Bowman	9	North Dakota, United States	-103.432,46.175,-103.38,46.193	11	6
 r18146677	Borshchivka	10	Рівненська область, Україна	26.518,50.86,26.551,50.869	9	5
 r181512	Bottineau	10	North Dakota, United States	-100.462,48.816,-100.424,48.835	12	6
-r1815262	Bozcaada	9	Çanakkale, Türkiye	25.962,39.787,26.096,39.94	11	0
+r1815262	Bozcaada	9	Çanakkale, Türkiye	25.962,39.787,26.096,39.94	11	6
 r181643	Bowbells	9	North Dakota, United States	-102.256,48.796,-102.236,48.811	11	4
 r18183659	Bottle and Glass Rocks	4	New South Wales, Australia	151.27,-33.848,151.271,-33.847	0	0
 r1818401	Boone County	4	Arkansas, United States	-93.301,36.114,-92.854,36.498	13	9
@@ -2388,7 +2388,7 @@ r19308032	Bobrowniki	10	Woj Łódzkie, Polska	18.74,51.092,18.811,51.135	8	4
 r1931067	Bohmte	9	Niedersachsen, Deutschland	8.177,52.327,8.392,52.5	12	8
 r19314339	Borki	10	Woj Łódzkie, Polska	18.826,51.198,18.847,51.217	7	3
 r19334462	Bontosi	10	Sulawesi Tengah, Indonesia	123.249,-1.814,123.293,-1.761	5	6
-r19336861	Bone-Bone	10	Sulawesi Tengah, Indonesia	123.085,-1.899,123.19,-1.783	5	0
+r19336861	Bone-Bone	10	Sulawesi Tengah, Indonesia	123.085,-1.899,123.19,-1.783	5	5
 r19338343	Bolshakovo	9	Калининградская область, Россия	21.605,54.865,21.677,54.895	11	6
 r19348637	Bogumiłowice	10	Woj Łódzkie, Polska	19.104,51.179,19.148,51.203	8	5
 r1934961	Boryspil	9	Київська область, Україна	30.899,50.318,31.008,50.414	14	9
@@ -2430,7 +2430,7 @@ r19543902	Bougou	10	Savanes, Côte d’Ivoire	-6.006,10.11,-5.74,10.416	8	8
 r19560070	Bobrynka	10	Кіровоградська область, Україна	31.982,47.987,32.024,48.007	8	5
 r19563994	Bó Sinh Commune	6	Tỉnh Sơn La, Việt Nam	103.423,21.163,103.562,21.355	0	0
 r19591112	Bougousso	10	Denguélé, Côte d’Ivoire	-7.923,9.143,-7.658,9.395	0	0
-r19596699	Bor-Öndör sum	9	Хэнтий ᠬᠡᠨᠲᠡᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	109.162,46.142,110.011,46.661	11	0
+r19596699	Bor-Öndör sum	9	Хэнтий ᠬᠡᠨᠲᠡᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	109.162,46.142,110.011,46.661	11	7
 r19599999	Bolesławice	10	Woj Zachodniopomorskie, Polska	14.641,53.549,14.74,53.607	8	0
 r19605330	Borzysławiec	10	Woj Zachodniopomorskie, Polska	14.693,53.508,14.737,53.529	9	3
 r19622781	Bohdanivka	11	Луганська область, Україна	38.723,48.601,38.731,48.609	8	3
@@ -2658,14 +2658,14 @@ r216256	Bois-le-Roi	10	Île-de-France, France	2.669,48.459,2.749,48.488	12	7
 r2162807	Bonneval	10	Centre-Val de Loire, France	1.334,48.143,1.435,48.215	13	7
 r21637125	Bontotiro	5	Sulawesi Selatan, Indonesia	120.327,-5.508,120.451,-5.43	8	0
 r21637126	Bontobahari	5	Sulawesi Selatan, Indonesia	120.318,-5.682,120.48,-5.471	9	0
-r2166343	Bobrov	10	Žilinský kraj, Slovensko	19.517,49.412,19.597,49.49	10	0
+r2166343	Bobrov	10	Žilinský kraj, Slovensko	19.517,49.412,19.597,49.49	10	6
 r21681150	Bolaromang	10	Sulawesi Selatan, Indonesia	119.958,-5.283,119.995,-5.232	5	0
-r2169258	Bobrovec	10	Žilinský kraj, Slovensko	19.559,49.103,19.687,49.226	10	0
-r2169259	Bobrovník	10	Žilinský kraj, Slovensko	19.456,49.104,19.505,49.137	10	0
-r2169261	Bobrovček	10	Žilinský kraj, Slovensko	19.586,49.132,19.615,49.155	9	0
-r2169461	Borcová	10	Žilinský kraj, Slovensko	18.836,48.918,18.862,48.934	9	0
+r2169258	Bobrovec	10	Žilinský kraj, Slovensko	19.559,49.103,19.687,49.226	10	6
+r2169259	Bobrovník	10	Žilinský kraj, Slovensko	19.456,49.104,19.505,49.137	10	4
+r2169261	Bobrovček	10	Žilinský kraj, Slovensko	19.586,49.132,19.615,49.155	9	4
+r2169461	Borcová	10	Žilinský kraj, Slovensko	18.836,48.918,18.862,48.934	9	4
 r21694699	Boyer	6	Iowa, United States	-95.79,41.689,-95.673,41.777	7	0
-r2169481	Bodorová	10	Žilinský kraj, Slovensko	18.834,48.896,18.875,48.925	9	0
+r2169481	Bodorová	10	Žilinský kraj, Slovensko	18.834,48.896,18.875,48.925	9	4
 r21694919	Bonaparte	10	Iowa, United States	-91.834,40.667,-91.718,40.726	7	5
 r21695325	Boulder	6	Iowa, United States	-91.48,42.209,-91.363,42.296	8	0
 r21698926	Booth	6	Iowa, United States	-94.914,42.909,-94.797,42.996	7	0
@@ -2682,9 +2682,9 @@ r2180216	Bouilhonnac	10	Occitanie, France	2.427,43.217,2.466,43.249	10	4
 r2180598	Bouvron	10	Grand Est, France	5.859,48.72,5.908,48.757	10	4
 r2180609	Boucq	10	Grand Est, France	5.714,48.724,5.792,48.791	10	5
 r2183827	Bojanów	10	Woj Podkarpackie, Polska	21.852,50.362,22.087,50.528	10	7
-r2186321	Bošany	10	Trenčiansky kraj, Slovensko	18.214,48.551,18.281,48.599	11	0
-r2187799	Bojnice	9	Trenčiansky kraj, Slovensko	18.539,48.767,18.625,48.817	14	0
-r2189518	Borčany	10	Trenčiansky kraj, Slovensko	18.204,48.652,18.241,48.672	9	0
+r2186321	Bošany	10	Trenčiansky kraj, Slovensko	18.214,48.551,18.281,48.599	11	7
+r2187799	Bojnice	9	Trenčiansky kraj, Slovensko	18.539,48.767,18.625,48.817	14	7
+r2189518	Borčany	10	Trenčiansky kraj, Slovensko	18.204,48.652,18.241,48.672	9	4
 r2189768	Bouhatem	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.979,36.247,6.118,36.382	9	8
 r2190386	Bosilegrad	9	Централна Србија, Србија	22.208,42.311,22.559,42.612	11	7
 r2194320	Boulogne-sur-Mer	5	Hauts-de-France, France	1.561,50.58,1.985,50.916	11	10
@@ -2693,24 +2693,24 @@ r2196133	Bougarber	10	Nouvelle-Aquitaine, France	-0.504,43.37,-0.442,43.412	10	5
 r2196512	Borne	10	Auvergne-Rhône-Alpes, France	3.991,44.57,4.098,44.653	11	3
 r2201396	Bousse	10	Grand Est, France	6.18,49.259,6.23,49.292	11	7
 r2202174	Boëcé	10	Normandie, France	0.439,48.506,0.468,48.524	10	4
-r2203824	Borský Svätý Jur	10	Trnavský kraj, Slovensko	16.977,48.558,17.126,48.638	10	0
-r2203825	Borský Mikuláš	10	Trnavský kraj, Slovensko	17.172,48.587,17.31,48.663	11	0
-r2203973	Borová	10	Trnavský kraj, Slovensko	17.411,48.37,17.461,48.405	9	0
-r2203980	Boleráz	10	Trnavský kraj, Slovensko	17.438,48.437,17.541,48.493	11	0
-r2203993	Bohdanovce nad Trnavou	10	Trnavský kraj, Slovensko	17.518,48.406,17.58,48.461	10	0
-r2204220	Borovce	10	Trnavský kraj, Slovensko	17.692,48.562,17.769,48.598	10	0
-r2205361	Bojničky	10	Trnavský kraj, Slovensko	17.776,48.372,17.829,48.409	10	0
-r2206708	Boheľov	10	Trnavský kraj, Slovensko	17.676,47.884,17.719,47.932	9	0
-r2206772	Bodíky	10	Trnavský kraj, Slovensko	17.413,47.879,17.504,47.95	10	0
+r2203824	Borský Svätý Jur	10	Trnavský kraj, Slovensko	16.977,48.558,17.126,48.638	10	6
+r2203825	Borský Mikuláš	10	Trnavský kraj, Slovensko	17.172,48.587,17.31,48.663	11	7
+r2203973	Borová	10	Trnavský kraj, Slovensko	17.411,48.37,17.461,48.405	9	5
+r2203980	Boleráz	10	Trnavský kraj, Slovensko	17.438,48.437,17.541,48.493	11	6
+r2203993	Bohdanovce nad Trnavou	10	Trnavský kraj, Slovensko	17.518,48.406,17.58,48.461	10	6
+r2204220	Borovce	10	Trnavský kraj, Slovensko	17.692,48.562,17.769,48.598	10	5
+r2205361	Bojničky	10	Trnavský kraj, Slovensko	17.776,48.372,17.829,48.409	10	6
+r2206708	Boheľov	10	Trnavský kraj, Slovensko	17.676,47.884,17.719,47.932	9	5
+r2206772	Bodíky	10	Trnavský kraj, Slovensko	17.413,47.879,17.504,47.95	10	4
 r2206976	Borinka	10	Bratislavský kraj, Slovensko	16.95,48.244,17.163,48.282	11	0
 r2207345	Boldog	10	Bratislavský kraj, Slovensko	17.411,48.222,17.454,48.249	10	0
-r2209693	Bojná	10	Nitriansky kraj, Slovensko	17.979,48.558,18.088,48.638	11	0
+r2209693	Bojná	10	Nitriansky kraj, Slovensko	17.979,48.558,18.088,48.638	11	6
 r2213687	Bom Jesus do Itabapoana	9	Rio de Janeiro, Brasil	-41.851,-21.317,-41.47,-20.864	12	9
 r2215540	Bom Jardim	9	Rio de Janeiro, Brasil	-42.522,-22.304,-42.233,-22.108	12	8
-r2217936	Bory	10	Nitriansky kraj, Slovensko	18.728,48.171,18.772,48.211	9	0
-r2217957	Bohunice	10	Nitriansky kraj, Slovensko	18.728,48.32,18.788,48.378	9	0
-r2218885	Bodza	10	Nitriansky kraj, Slovensko	17.821,47.824,17.901,47.879	10	0
-r2218887	Bodzianske Lúky	10	Nitriansky kraj, Slovensko	17.879,47.872,17.925,47.906	9	0
+r2217936	Bory	10	Nitriansky kraj, Slovensko	18.728,48.171,18.772,48.211	9	4
+r2217957	Bohunice	10	Nitriansky kraj, Slovensko	18.728,48.32,18.788,48.378	9	4
+r2218885	Bodza	10	Nitriansky kraj, Slovensko	17.821,47.824,17.901,47.879	10	5
+r2218887	Bodzianske Lúky	10	Nitriansky kraj, Slovensko	17.879,47.872,17.925,47.906	9	4
 r2222157	Boyarka	9	Київська область, Україна	30.248,50.297,30.363,50.357	14	9
 r2226932	Boutenac	10	Occitanie, France	2.761,43.123,2.838,43.171	11	5
 r22271	Borsod-Abaúj-Zemplén	3	Magyarország	20.052,47.643,22.129,48.585	14	0
@@ -2727,10 +2727,10 @@ r2261218	Bornum	10	Sachsen-Anhalt, Deutschland	12.176,51.958,12.23,52	9	0
 r2266641	Bordères-Louron	10	Occitanie, France	0.371,42.852,0.473,42.885	10	4
 r2269155	Bolivar State	3	Venezuela	-67.442,3.61,-60.242,8.459	15	12
 r2272888	Bowling Green	6	Ohio, United States	-82.391,39.913,-82.232,39.958	8	0
-r2273334	Boľkovce	10	Banskobystrický kraj, Slovensko	19.709,48.319,19.775,48.354	10	0
-r2274813	Bottovo	10	Banskobystrický kraj, Slovensko	20.112,48.303,20.177,48.338	10	0
-r2277123	Bodovce	10	Prešovský kraj, Slovensko	21.151,49.095,21.2,49.166	9	0
-r2277763	Bogliarka	10	Prešovský kraj, Slovensko	21.11,49.253,21.168,49.291	9	0
+r2273334	Boľkovce	10	Banskobystrický kraj, Slovensko	19.709,48.319,19.775,48.354	10	5
+r2274813	Bottovo	10	Banskobystrický kraj, Slovensko	20.112,48.303,20.177,48.338	10	4
+r2277123	Bodovce	10	Prešovský kraj, Slovensko	21.151,49.095,21.2,49.166	9	5
+r2277763	Bogliarka	10	Prešovský kraj, Slovensko	21.11,49.253,21.168,49.291	9	4
 r2279065	Borough Green	10	England, United Kingdom	0.294,51.282,0.319,51.299	10	0
 r2280250	Bouriège	10	Occitanie, France	2.13,42.972,2.185,43.015	10	4
 r2289004	Bobbau	6	Sachsen-Anhalt, Deutschland	12.218,51.68,12.298,51.705	10	0
@@ -2758,12 +2758,12 @@ r2381086	Bohúňovo	10	Košický kraj, Slovensko	20.358,48.5,20.419,48.524	9	0
 r2381119	Bôrka	10	Košický kraj, Slovensko	20.738,48.618,20.832,48.67	10	0
 r2384008	Box Hill	6	Victoria, Australia	145.113,-37.83,145.139,-37.813	13	0
 r2384011	Box Hill North	6	Victoria, Australia	145.116,-37.815,145.143,-37.795	10	0
-r2384710	Bohdanovce	10	Košický kraj, Slovensko	21.378,48.643,21.43,48.666	10	0
-r2384731	Boliarov	10	Košický kraj, Slovensko	21.388,48.791,21.481,48.83	9	0
-r2384765	Bočiar	10	Košický kraj, Slovensko	21.231,48.585,21.241,48.599	9	0
-r2386266	Boľ	10	Košický kraj, Slovensko	21.92,48.447,21.973,48.504	9	0
-r2386268	Borša	10	Košický kraj, Slovensko	21.68,48.37,21.726,48.42	12	0
-r2386317	Boťany	10	Košický kraj, Slovensko	22.055,48.426,22.134,48.479	10	0
+r2384710	Bohdanovce	10	Košický kraj, Slovensko	21.378,48.643,21.43,48.666	10	5
+r2384731	Boliarov	10	Košický kraj, Slovensko	21.388,48.791,21.481,48.83	9	5
+r2384765	Bočiar	10	Košický kraj, Slovensko	21.231,48.585,21.241,48.599	9	4
+r2386266	Boľ	10	Košický kraj, Slovensko	21.92,48.447,21.973,48.504	9	5
+r2386268	Borša	10	Košický kraj, Slovensko	21.68,48.37,21.726,48.42	12	6
+r2386317	Boťany	10	Košický kraj, Slovensko	22.055,48.426,22.134,48.479	10	6
 r238641	Bolivar	10	West Virginia, United States	-77.765,39.318,-77.744,39.332	11	6
 r2387422	Borxleben	10	Thüringen, Deutschland	11.199,51.389,11.248,51.413	9	4
 r2387625	Bourne	9	Massachusetts, United States	-70.691,41.646,-70.444,41.825	13	8
@@ -2946,7 +2946,7 @@ r2741724	Bouzeron	10	Bourgogne-Franche-Comté, France	4.712,46.877,4.743,46.905	
 r2743442	Bözberg	5	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.106,47.46,8.183,47.512	11	0
 r2747675	Bouchy-Saint-Genest	10	Grand Est, France	3.44,48.634,3.54,48.676	10	4
 r2750739	Boumba-et-Ngoko	4	Est, Cameroun	14.321,1.652,16.191,4.022	10	0
-r2751052	Bole City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.658,44.346,82.658,45.386	12	0
+r2751052	Bole City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.658,44.346,82.658,45.386	12	10
 r2751398	Boyo	4	Northwest, Cameroun	10.069,6.1,10.57,6.715	10	0
 r2754009	Boured بورد	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.148,34.657,-3.945,34.833	10	7
 r2754606	Bochnia	6	Woj Małopolskie, Polska	20.3,49.881,20.534,50.104	10	8
@@ -2956,7 +2956,7 @@ r2755031	Bouarouss	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, 
 r2755088	Bouchabel	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.158,34.332,-4.963,34.453	8	8
 r2755263	Bouisse	10	Occitanie, France	2.386,42.957,2.466,43.023	11	4
 r2755994	Bochnia	9	Woj Małopolskie, Polska	20.386,49.938,20.473,50.012	14	8
-r2757079	Boli County	8	黑龙江省, 中国	130.096,45.586,131.017,46.12	11	0
+r2757079	Boli County	8	黑龙江省, 中国	130.096,45.586,131.017,46.12	11	10
 r2758637	Bouchfaa	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.392,34.039,-4.17,34.143	8	8
 r2758654	Bouhlou	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.458,34.11,-4.309,34.196	8	7
 r2762966	Bourached	10	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.836,36.117,1.987,36.241	10	8
@@ -2969,7 +2969,7 @@ r2772180	Böhmenkirch	10	Baden-Württemberg, Deutschland	9.851,48.64,9.995,48.73
 r2773119	Boguszów-Gorce	9	Woj Dolnoslaskie, Polska	16.155,50.72,16.256,50.79	13	8
 r2773994	Bourgougnague	10	Nouvelle-Aquitaine, France	0.393,44.599,0.444,44.645	10	4
 r2776224	Boston	9	England, United Kingdom	-0.06,52.956,0.003,53.002	15	0
-r2776349	Bobai County	8	广西壮族自治区, 中国	109.54,21.63,110.286,22.474	11	0
+r2776349	Bobai County	8	广西壮族自治区, 中国	109.54,21.63,110.286,22.474	11	11
 r2777316	Bolesław	10	Woj Małopolskie, Polska	20.828,50.237,20.932,50.307	9	6
 r2778357	Bobeck	10	Thüringen, Deutschland	11.765,50.885,11.823,50.912	10	5
 r2778358	Bollberg	10	Thüringen, Deutschland	11.771,50.87,11.816,50.888	9	0
@@ -3080,7 +3080,7 @@ r2936848	Bobrów	10	Woj Dolnoslaskie, Polska	15.815,50.853,15.873,50.888	9	0
 r2941141	Bonnefond	10	Nouvelle-Aquitaine, France	1.921,45.482,2.042,45.567	10	4
 r2945118	Borowice	10	Woj Dolnoslaskie, Polska	15.667,50.755,15.717,50.803	10	0
 r2945936	Bonou	4	Ouémé, Bénin	2.386,6.776,2.587,6.998	9	0
-r2946029	Bohicon	8	Zou, Bénin	2.031,7.109,2.217,7.258	11	0
+r2946029	Bohicon	8	Zou, Bénin	2.031,7.109,2.217,7.258	11	10
 r2946421	Bopa	9	Mono, Bénin	1.829,6.489,2.037,6.782	10	0
 r2947961	Bourguignon-sous-Montbavin	10	Hauts-de-France, France	3.524,49.516,3.554,49.54	10	4
 r2950752	Bourg-des-Maisons	10	Nouvelle-Aquitaine, France	0.41,45.321,0.461,45.353	10	3
@@ -3238,7 +3238,7 @@ r315425	Bonfim	9	Minas Gerais, Brasil	-44.332,-20.424,-44.114,-20.217	11	7
 r3155194	Bolton	9	New York, United States	-73.751,43.475,-73.519,43.676	10	6
 r3155989	Boxiao Village	6	高雄市, 臺灣	120.29,22.621,120.295,22.623	0	0
 r3156104	Bois-Jérôme-Saint-Ouen	10	Normandie, France	1.51,49.083,1.58,49.125	10	5
-r3157194	Bonpland	10	Corrientes, Argentina	-57.656,-30.179,-57.299,-29.704	10	0
+r3157194	Bonpland	10	Corrientes, Argentina	-57.656,-30.179,-57.299,-29.704	10	6
 r3158902	Bobenheim	6	Rheinland-Pfalz, Deutschland	8.333,49.58,8.405,49.609	0	0
 r3159826	Bouchevilliers	10	Normandie, France	1.691,49.385,1.74,49.411	10	3
 r3160688	Bourg-Beaudouin	10	Normandie, France	1.285,49.368,1.326,49.396	10	5
@@ -3271,7 +3271,7 @@ r3200391	Bogucin	10	Woj Mazowieckie, Polska	21.545,51.484,21.606,51.525	8	0
 r3203947	Borek	10	Woj Mazowieckie, Polska	21.792,51.499,21.851,51.536	8	0
 r3205847	Boguszówka	10	Woj Mazowieckie, Polska	21.812,51.443,21.859,51.458	8	4
 r3206277	Bonndorf	10	Baden-Württemberg, Deutschland	9.065,47.803,9.115,47.859	9	5
-r3209907	Boluo County	8	广东省, 中国	113.839,23.05,114.694,23.71	13	0
+r3209907	Boluo County	8	广东省, 中国	113.839,23.05,114.694,23.71	13	11
 r3209937	Bourdons-sur-Rognon	10	Grand Est, France	5.282,48.129,5.404,48.215	10	4
 r3211745	Borrèze	10	Nouvelle-Aquitaine, France	1.345,44.937,1.437,45.007	10	5
 r3211826	Bobrek	10	Woj Małopolskie, Polska	19.23,50.046,19.292,50.1	10	6
@@ -3286,10 +3286,10 @@ r3228959	Bo District	4	Southern Province, Sierra Leone	-12.148,7.499,-11.346,8.4
 r3230607	Bournel	10	Nouvelle-Aquitaine, France	0.649,44.609,0.716,44.654	10	4
 r3230900	Bombali District	4	Northern Province, Sierra Leone	-12.389,8.662,-11.763,9.533	11	0
 r3235665	Boisse	10	Nouvelle-Aquitaine, France	0.622,44.688,0.69,44.738	10	4
-r3237557	Bo'ai County	8	河南省, 中国	112.944,35.036,113.172,35.363	11	0
+r3237557	Bo'ai County	8	河南省, 中国	112.944,35.036,113.172,35.363	11	10
 r3240203	Bouzic	10	Nouvelle-Aquitaine, France	1.194,44.694,1.257,44.75	10	4
 r3245738	Bouillac	10	Nouvelle-Aquitaine, France	0.899,44.743,0.943,44.79	10	4
-r3245950	Bozhou	8	安徽省, 中国	115.54,32.856,116.824,34.083	13	0
+r3245950	Bozhou	8	安徽省, 中国	115.54,32.856,116.824,34.083	13	12
 r3246438	Boufflers	10	Hauts-de-France, France	1.994,50.247,2.045,50.271	10	4
 r3248514	Boisbergues	10	Hauts-de-France, France	2.201,50.144,2.245,50.165	10	3
 r324889	Bois-Herpin	10	Île-de-France, France	2.222,48.361,2.259,48.389	10	3
@@ -3297,7 +3297,7 @@ r3250185	Bourniquel	10	Nouvelle-Aquitaine, France	0.745,44.793,0.795,44.827	10	3
 r3257884	Boxted	10	England, United Kingdom	0.883,51.926,0.94,51.976	10	6
 r3258638	Bossus-lès-Rumigny	10	Grand Est, France	4.229,49.825,4.282,49.857	10	3
 r325975	Boigneville	10	Île-de-France, France	2.328,48.308,2.403,48.348	11	5
-r3260810	Bowang District	8	安徽省, 中国	118.575,31.425,118.882,31.685	10	0
+r3260810	Bowang District	8	安徽省, 中国	118.575,31.425,118.882,31.685	10	10
 r326286	Boa Vista	8	Roraima, Brasil	-61.001,2.429,-60.287,3.606	15	11
 r326289	Bonfim	9	Roraima, Brasil	-60.568,2,-59.72,3.585	12	8
 r3271811	Boleń	10	Woj Małopolskie, Polska	19.968,50.128,19.99,50.14	9	5
@@ -3506,7 +3506,7 @@ r3559979	Borove	10	Харківська область, Україна	36.347,49
 r3560017	Bobrivka	10	Харківська область, Україна	36.385,50.045,36.413,50.052	9	3
 r3560033	Borshchova	10	Харківська область, Україна	36.405,50.151,36.441,50.169	10	5
 r3560053	Borysivka	10	Харківська область, Україна	36.55,50.274,36.568,50.281	10	5
-r3560110	Boye County	8	河北省, 中国	115.309,38.314,115.646,38.582	10	0
+r3560110	Boye County	8	河北省, 中国	115.309,38.314,115.646,38.582	10	9
 r3560172	Bobstadt	10	Baden-Württemberg, Deutschland	9.644,49.442,9.706,49.477	8	0
 r3560473	Bojańczyce	10	Woj Małopolskie, Polska	20.209,49.815,20.235,49.829	8	0
 r3562314	Bornsdorf	10	Brandenburg, Deutschland	13.647,51.757,13.722,51.799	9	0
@@ -4166,7 +4166,7 @@ r4574179	Bór	10	Woj Małopolskie, Polska	20.049,49.425,20.066,49.445	8	0
 r45785	Borgosesia	9	Piemonte, Italia	8.18,45.694,8.32,45.777	13	8
 r4580993	Bootown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.557,54.52,-5.55,54.53	0	0
 r45854	Borgo di Terzo	10	Lombardia, Italia	9.854,45.715,9.899,45.736	11	6
-r4595845	Botou City	8	河北省, 中国	116.036,37.91,116.754,38.222	11	0
+r4595845	Botou City	8	河北省, 中国	116.036,37.91,116.754,38.222	11	10
 r4596008	Boxford	10	England, United Kingdom	0.834,52.011,0.882,52.035	3	0
 r4596333	Bogtown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.788,55.153,-6.773,55.169	0	0
 r4600326	Bomere Heath and District	6	England, United Kingdom	-2.855,52.719,-2.716,52.795	8	0
@@ -4355,7 +4355,7 @@ r5615360	Bohol	10	Daerah Istimewa Yogyakarta, Indonesia	110.73,-8.146,110.758,-8
 r5615560	Bokoharjo	10	Daerah Istimewa Yogyakarta, Indonesia	110.469,-7.789,110.496,-7.74	8	0
 r5615647	Bojong	10	Daerah Istimewa Yogyakarta, Indonesia	110.116,-7.925,110.148,-7.903	7	0
 r5615738	Botodayakan	10	Daerah Istimewa Yogyakarta, Indonesia	110.697,-8.144,110.737,-8.088	7	0
-r56180	Bolungarvíkurkaupstaður	9	Vestfirðir, Ísland	-23.543,66.077,-23.144,66.198	12	0
+r56180	Bolungarvíkurkaupstaður	9	Vestfirðir, Ísland	-23.543,66.077,-23.144,66.198	12	5
 r56236	Boursies	10	Hauts-de-France, France	3.016,50.129,3.074,50.16	11	5
 r5624369	Boblitz - Bobolce	10	Brandenburg, Deutschland	13.968,51.832,14.041,51.86	9	0
 r562774	Boissy-l'Aillerie	10	Île-de-France, France	2.016,49.063,2.047,49.102	11	6
@@ -4370,7 +4370,7 @@ r5659795	Bommershoven	10	Vlaanderen, België / Belgique / Belgien	5.361,50.769,5
 r5659796	Borgloon	9	Vlaanderen, België / Belgique / Belgien	5.304,50.779,5.381,50.822	13	8
 r5670453	Botany Bay	6	New South Wales, Australia	151.135,-34.016,151.249,-33.947	0	0
 r5674660	Bolton Percy	10	England, United Kingdom	-1.234,53.85,-1.168,53.887	10	0
-r5678250	Boxing	8	山东省, 中国	118.038,36.962,118.382,37.385	11	0
+r5678250	Boxing	8	山东省, 中国	118.038,36.962,118.382,37.385	11	10
 r5683646	Böckweiler	10	Saarland, Deutschland	7.262,49.173,7.323,49.206	8	0
 r5684131	Bol'shaya Doroga	10	Тамбовская область, Россия	40.63,53.376,40.69,53.421	7	0
 r5690417	Bolshoye Pseushkho	11	Краснодарский край, Россия	39.334,44.073,39.352,44.081	9	4
@@ -4471,7 +4471,7 @@ r5986837	Bogaczów	6	Woj Dolnoslaskie, Polska	16.061,51.068,16.07,51.074	8	0
 r59949	Bousbecque	10	Hauts-de-France, France	3.056,50.748,3.1,50.781	11	7
 r5996579	Bogale Township	4	ဧရာဝတီတိုင်းဒေသကြီး, မြန်မာ	95.09,15.772,95.639,16.485	0	0
 r5996580	Bokpyin Township	4	တနင်္သာရီတိုင်း, မြန်မာ	97.88,10.559,99.326,11.881	9	0
-r5999516	Bochil	9	Chiapas, México	-93.094,16.904,-92.814,17.141	9	0
+r5999516	Bochil	9	Chiapas, México	-93.094,16.904,-92.814,17.141	9	8
 r6002522	Bombowlee	11	New South Wales, Australia	148.215,-35.306,148.271,-35.219	0	0
 r6004423	Boddington	11	England, United Kingdom	-2.185,51.9,-2.125,51.94	9	0
 r6004644	Bolków-Zdrój	11	Woj Dolnoslaskie, Polska	16.067,50.925,16.074,50.927	8	0
@@ -4624,11 +4624,11 @@ r6241888	Bolmin	10	Woj Świętokrzyskie, Polska	20.305,50.78,20.386,50.851	9	6
 r6243371	Bolechowice	10	Woj Świętokrzyskie, Polska	20.497,50.796,20.537,50.821	8	5
 r6248932	Bosworth	6	South Australia, Australia	137.371,-31.185,137.712,-30.612	0	0
 r6249832	Bobrza	10	Woj Świętokrzyskie, Polska	20.508,50.957,20.532,50.982	9	5
-r62508	Bonn	8	Nordrhein-Westfalen, Deutschland	7.023,50.633,7.211,50.774	18	0
+r62508	Bonn	8	Nordrhein-Westfalen, Deutschland	7.023,50.633,7.211,50.774	18	11
 r6256979	Boguszyce	10	Woj Dolnoslaskie, Polska	17.367,51.219,17.423,51.269	9	6
 r6256980	Bogusławice	10	Woj Dolnoslaskie, Polska	17.437,51.198,17.469,51.214	8	0
 r6260015	Borowa Góra	10	Woj Świętokrzyskie, Polska	20.672,50.987,20.683,50.995	7	4
-r62634	Bottrop	8	Nordrhein-Westfalen, Deutschland	6.833,51.497,6.999,51.645	15	0
+r62634	Bottrop	8	Nordrhein-Westfalen, Deutschland	6.833,51.497,6.999,51.645	15	10
 r62644	Bochum	8	Nordrhein-Westfalen, Deutschland	7.102,51.411,7.349,51.531	16	11
 r6271398	Boruca	10	Puntarenas, Costa Rica	-83.39,8.94,-83.256,9.089	8	0
 r6273710	Bogosavac	10	Централна Србија, Србија	19.559,44.701,19.619,44.745	9	6
@@ -5012,7 +5012,7 @@ r7155577	Booneville	9	Mississippi, United States	-88.623,34.615,-88.516,34.706	1
 r7155987	Bohechío	4	San Juan, República Dominicana	-71.121,18.749,-70.89,19.07	10	0
 r7162873	Boyle	10	Mississippi, United States	-90.736,33.696,-90.714,33.719	10	5
 r7164940	Bou Deryes	10	ولاية القصرين, تونس	8.401,35.198,8.553,35.304	0	0
-r7164952	Bouchebka	10	ولاية القصرين, تونس	8.392,35.02,8.524,35.199	9	0
+r7164952	Bouchebka	10	ولاية القصرين, تونس	8.392,35.02,8.524,35.199	9	9
 r7164992	Bou Laaba	10	ولاية القصرين, تونس	8.7,35.16,8.802,35.282	0	0
 r7165959	Bolshoy Oyosh	10	Новосибирская область, Россия	82.693,55.282,82.738,55.295	7	5
 r7169359	Boża Wola	10	Woj Lubelskie, Polska	23.282,50.596,23.314,50.623	8	5
@@ -5141,7 +5141,7 @@ r76018	Boucau	10	Nouvelle-Aquitaine, France	-1.502,43.512,-1.461,43.54	12	7
 r7604228	Bolin	10	安徽省, 中国	116.825,31.438,116.951,31.542	7	0
 r76089	Bonnegarde	10	Nouvelle-Aquitaine, France	-0.734,43.541,-0.688,43.587	10	4
 r76151	Bordezac	10	Occitanie, France	4.059,44.297,4.109,44.335	11	5
-r7618926	Boryeong-si	8	충청남도, 대한민국	125.958,36.171,126.739,36.528	13	0
+r7618926	Boryeong-si	8	충청남도, 대한민국	125.958,36.171,126.739,36.528	13	10
 r76192	Bourdalat	10	Nouvelle-Aquitaine, France	-0.25,43.807,-0.188,43.858	10	4
 r7620918	Boduszyn	10	Woj Lubelskie, Polska	22.634,51.315,22.652,51.337	8	0
 r76211	Bourideys	10	Nouvelle-Aquitaine, France	-0.528,44.323,-0.426,44.4	10	3
@@ -5237,7 +5237,7 @@ r8100776	Bodeok-dong	6	경상북도, 대한민국	129.242,35.792,129.378,35.906	
 r8104649	Bodenky	10	Київська область, Україна	30.717,50.824,30.74,50.847	9	5
 r812180	Bodolz	10	Bayern, Deutschland	9.644,47.56,9.674,47.586	11	0
 r8155054	Bongsari	6	Jawa Tengah, Indonesia	110.389,-6.999,110.399,-6.988	8	0
-r8162762	Borujen city	9	استان چهارمحال و بختیاری, ایران	51.262,31.948,51.31,32.001	13	0
+r8162762	Borujen city	9	استان چهارمحال و بختیاری, ایران	51.262,31.948,51.31,32.001	13	9
 r8192436	Bonorejo	6	Daerah Istimewa Yogyakarta, Indonesia	110.24,-7.908,110.246,-7.899	0	0
 r8194677	Bork	11	Brandenburg, Deutschland	12.407,53.005,12.459,53.048	8	0
 r8195009	Bolton-le-Sands	10	England, United Kingdom	-2.859,54.089,-2.769,54.124	11	0
@@ -5497,17 +5497,17 @@ r9982548	Boița	4	Sibiu, România	24.077,45.509,24.285,45.656	0	0
 r9984179	Bondongola	6	Bas-Uele, République démocratique du Congo	22.879,2.456,23.418,3.033	0	0
 r9991557	Bozmian	10	استان فارس, ایران	53.011,29.949,53.019,29.954	0	5
 r9999563	Bosembo	6	Kwilu, République démocratique du Congo	17.384,-3.337,17.392,-3.319	0	0
+r6597325	Bonnyville	9	Alberta, Canada	-110.805,54.253,-110.693,54.283	12	7
 r2404473	Boroondara	4	Victoria, Australia	144.999,-37.876,145.107,-37.777	12	0
-r11911812	Booth	6	Australian Capital Territory, Australia	148.96,-35.853,149.109,-35.592	8	0
-r11892240	Boissevain – Morton	4	Manitoba, Canada	-100.308,48.999,-99.885,49.355	9	0
+r5265902	Boulder Junction	10	Wisconsin, United States	-89.805,45.982,-89.555,46.17	11	6
+r8427881	Boyle	4	Alberta, Canada	-112.829,54.573,-112.784,54.605	11	0
 r2589323	Bosilovo	3	Северна Македонија	22.691,41.391,22.877,41.572	11	0
 r2591418	Bogdanci	3	Северна Македонија	22.51,41.127,22.671,41.259	11	0
 r2615507	Bogovinje	3	Северна Македонија	20.755,41.884,20.985,42.009	11	0
-r8438163	Bonnyville	4	Alberta, Canada	-111.456,53.822,-110.005,55.547	10	0
-r8427879	Bondiss	10	Alberta, Canada	-112.713,54.595,-112.677,54.609	8	0
-r8438248	Bonnyville Beach	4	Alberta, Canada	-110.877,54.224,-110.863,54.234	8	0
-r3639106	Bovina	6	Wisconsin, United States	-88.616,44.416,-88.493,44.502	8	0
-r5265902	Boulder Junction	10	Wisconsin, United States	-89.805,45.982,-89.555,46.17	11	6
 r9201898	Bone Lake	6	Wisconsin, United States	-92.407,45.554,-92.284,45.64	10	0
+r11892240	Boissevain – Morton	4	Manitoba, Canada	-100.308,48.999,-99.885,49.355	9	0
 r19430444	Bois-Joli	4	New Brunswick / Nouveau-Brunswick, Canada	-66.598,47.92,-66.37,48.036	9	0
-r8427881	Boyle	4	Alberta, Canada	-112.829,54.573,-112.784,54.605	11	0
+r8427879	Bondiss	10	Alberta, Canada	-112.713,54.595,-112.677,54.609	8	4
+r11911812	Booth	6	Australian Capital Territory, Australia	148.96,-35.853,149.109,-35.592	8	0
+r3639106	Bovina	6	Wisconsin, United States	-88.616,44.416,-88.493,44.502	8	0
+r8438248	Bonnyville Beach	4	Alberta, Canada	-110.877,54.224,-110.863,54.234	8	0

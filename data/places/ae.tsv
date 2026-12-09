@@ -11,22 +11,22 @@ r1169356	Aerzen	9	Niedersachsen, Deutschland	9.154,51.996,9.337,52.123	12	8
 r12989628	Aéré Lao	9	Région de Saint-Louis, Sénégal	-14.338,16.379,-14.307,16.41	8	0
 r14703126	Aeropuerto	6	Norte de Santander, Colombia	-72.526,7.916,-72.505,7.951	0	0
 r16667045	Aetna	6	Indiana, United States	-87.298,41.587,-87.266,41.601	9	7
-r1682078	Aesch (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.412,47.324,8.455,47.347	11	0
-r1682079	Aeugst am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.471,47.257,8.511,47.293	11	0
-r1682358	Aefligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.535,47.087,7.563,47.11	11	0
-r1682359	Aegerten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.272,47.109,7.299,47.127	11	0
+r1682078	Aesch (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.412,47.324,8.455,47.347	11	6
+r1682079	Aeugst am Albis	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.471,47.257,8.511,47.293	11	6
+r1682358	Aefligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.535,47.087,7.563,47.11	11	6
+r1682359	Aegerten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.272,47.109,7.299,47.127	11	6
 r1682360	Aeschi bei Spiez	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.669,46.584,7.818,46.668	11	0
-r1682812	Aesch (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.222,47.245,8.265,47.274	10	0
-r1683473	Aedermannsdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.548,47.28,7.619,47.334	10	0
-r1683474	Aeschi (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.646,47.153,7.701,47.187	11	0
-r1683611	Aesch	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.559,47.461,7.609,47.488	12	0
+r1682812	Aesch (LU)	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.222,47.245,8.265,47.274	10	6
+r1683473	Aedermannsdorf	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.548,47.28,7.619,47.334	10	5
+r1683474	Aeschi (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.646,47.153,7.701,47.187	11	6
+r1683611	Aesch	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.559,47.461,7.609,47.488	12	8
 r18381936	Aewol-ri	10	제주특별자치도, 대한민국	126.291,33.446,126.337,33.485	0	0
 r18381980	Aewol	9	제주특별자치도, 대한민국	126.284,33.341,126.53,33.505	11	0
 r18395500	Aengmu-ri	10	전남광주통합특별시, 대한민국	126.186,34.437,126.216,34.466	0	0
 r19896948	Aek Bilah	5	Sumatera Utara, Indonesia	99.364,1.88,99.596,2.125	9	0
 r19932862	Aeng Towa	10	Sulawesi Selatan, Indonesia	119.385,-5.229,119.399,-5.215	6	0
 r19932865	Aeng Batu-Batu	11	Sulawesi Selatan, Indonesia	119.381,-5.242,119.393,-5.227	0	0
-r21390273	Aek Ledong	10	Sumatera Utara, Indonesia	99.554,2.573,99.715,2.659	9	0
+r21390273	Aek Ledong	10	Sumatera Utara, Indonesia	99.554,2.573,99.715,2.659	9	8
 r21390284	Aek Songsongan	5	Sumatera Utara, Indonesia	99.284,2.548,99.574,2.695	9	0
 r21390287	Aek Kuasan	5	Sumatera Utara, Indonesia	99.548,2.614,99.813,2.738	9	0
 r21391669	Aek Natas	5	Sumatera Utara, Indonesia	99.388,2.088,99.836,2.487	8	0
@@ -44,5 +44,5 @@ r446079	Aeroport District	6	Москва, Россия	37.511,55.785,37.574,55.8
 r448016	Aebtissinwisch	10	Schleswig-Holstein, Deutschland	9.263,53.963,9.301,53.98	10	3
 r4487486	Aegina	4	Αττικής, Ελλάς	23.237,37.612,23.565,37.826	10	8
 r7803330	Aeropuerto	6	Risaralda, Colombia	-75.751,4.809,-75.73,4.818	0	0
-r9499472	Aetna	11	Alberta, Canada	-113.246,49.126,-113.235,49.136	0	4
 r2432325	Aerodrom	4	Град Скопје, Северна Македонија	21.441,41.941,21.562,41.995	12	0
+r9499472	Aetna	11	Alberta, Canada	-113.246,49.126,-113.235,49.136	0	4

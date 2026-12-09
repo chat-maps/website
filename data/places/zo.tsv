@@ -144,9 +144,9 @@ r16347298	Zone III	6	وفاقی دارالحکومت اسلام آباد, پاک
 r16347299	Zone IV	6	وفاقی دارالحکومت اسلام آباد, پاکستان	73.088,33.582,73.375,33.799	0	0
 r16347300	Zone V	6	وفاقی دارالحکومت اسلام آباد, پاکستان	73.077,33.485,73.301,33.633	0	0
 r1646089	Zolotukhinsky District	4	Курская область, Россия	36.05,51.857,36.73,52.221	10	0
-r1682246	Zollikon	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.564,47.33,8.627,47.354	13	0
-r1682737	Zollikofen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.432,46.981,7.474,47.009	12	0
-r1684473	Zofingen	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.929,47.274,8,47.308	14	0
+r1682246	Zollikon	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.564,47.33,8.627,47.354	13	8
+r1682737	Zollikofen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.432,46.981,7.474,47.009	12	8
+r1684473	Zofingen	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	7.929,47.274,8,47.308	14	8
 r16893371	Zobersdorf	10	Brandenburg, Deutschland	13.356,51.481,13.414,51.51	8	4
 r1709500	Zolotievca	10	Anenii Noi, Moldova	29.129,46.708,29.231,46.795	8	5
 r1726821	Zolitūde	6	Rīga, Latvija	23.983,56.932,24.027,56.951	11	0
@@ -218,7 +218,7 @@ r2206953	Zohor	10	Bratislavský kraj, Slovensko	16.937,48.286,17.01,48.344	11	0
 r223459	Zonguldak	3	Türkiye	31.281,41.004,32.295,41.595	13	11
 r2242985	Zoutenaaie	11	Vlaanderen, België / Belgique / Belgien	2.738,51.043,2.773,51.059	9	2
 r224379	Zouafques	10	Hauts-de-France, France	2.033,50.812,2.076,50.834	11	5
-r2272568	Zombor	10	Banskobystrický kraj, Slovensko	19.432,48.128,19.474,48.149	10	0
+r2272568	Zombor	10	Banskobystrický kraj, Slovensko	19.432,48.128,19.474,48.149	10	4
 r2344186	Zolotoe	10	Автономна Республіка Крим, Україна	36.072,45.416,36.083,45.432	8	4
 r2414718	Żory	8	Woj Śląskie, Polska	18.601,49.996,18.776,50.082	14	9
 r2414719	Żory	8	Woj Śląskie, Polska	18.601,49.996,18.776,50.082	14	9
@@ -259,8 +259,8 @@ r3167013	Zolota Sloboda	10	Тернопільська область, Украї
 r3167014	Zolotyi Potik	9	Тернопільська область, Україна	25.316,48.892,25.36,48.92	11	6
 r3167015	Zolotnyky	10	Тернопільська область, Україна	25.348,49.28,25.414,49.304	10	6
 r3167016	Zolochivka	10	Тернопільська область, Україна	25.17,49.552,25.215,49.574	8	5
-r3220386	Zongyang County	8	安徽省, 中国	117.074,30.631,117.588,31.093	11	0
-r3286960	Zoucheng City	8	山东省, 中国	116.741,35.151,117.475,35.509	12	0
+r3220386	Zongyang County	8	安徽省, 中国	117.074,30.631,117.588,31.093	11	10
+r3286960	Zoucheng City	8	山东省, 中国	116.741,35.151,117.475,35.509	12	11
 r3315185	Zofipole	10	Woj Małopolskie, Polska	20.219,50.076,20.247,50.094	8	0
 r3353589	Zoevka	10	Хабаровский край, Россия	135.11,48.018,135.145,48.071	7	4
 r3396274	Zonnegem	10	Vlaanderen, België / Belgique / Belgien	3.897,50.919,3.931,50.941	8	0
@@ -319,7 +319,7 @@ r4249477	Zolochivka	10	Львівська область, Україна	24.919,
 r43037	Zocca	10	Emilia-Romagna, Italia	10.925,44.296,11.05,44.43	14	7
 r43064	Zoagli	10	Liguria, Italia	9.242,44.329,9.289,44.362	13	6
 r43186	Zola Predosa	9	Emilia-Romagna, Italia	11.169,44.457,11.257,44.533	13	8
-r4434114	Zouping City	8	山东省, 中国	117.311,36.69,117.956,37.146	11	0
+r4434114	Zouping City	8	山东省, 中国	117.311,36.69,117.956,37.146	11	10
 r444099	Zoetermeer	8	Zuid-Holland, Nederland	4.415,52.031,4.558,52.093	14	10
 r444347	Zoeterwoude	4	Zuid-Holland, Nederland	4.471,52.081,4.551,52.147	12	7
 r4489766	Zorg	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.409,35.729,7.605,35.897	9	6

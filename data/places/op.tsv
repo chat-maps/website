@@ -51,9 +51,9 @@ r16133198	Oprtalj	10	Istarska županija, Hrvatska	13.795,45.363,13.848,45.386	12
 r1635752	Opatów	10	Woj Śląskie, Polska	18.741,50.896,18.918,50.997	9	7
 r1639501	Opovo	9	Војводина, Србија	20.409,44.989,20.607,45.185	10	7
 r1676312	Oplotnica	3	Slovenija	15.397,46.353,15.496,46.425	10	0
-r1682184	Opfikon	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.416,8.594,47.442	13	0
-r1682600	Oppligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,46.801,7.607,46.832	11	0
-r1685079	Oppens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.676,46.704,6.71,46.729	9	0
+r1682184	Opfikon	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.416,8.594,47.442	13	8
+r1682600	Oppligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,46.801,7.607,46.832	11	5
+r1685079	Oppens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.676,46.704,6.71,46.729	9	4
 r16888949	Oppelhain	10	Brandenburg, Deutschland	13.569,51.541,13.635,51.566	8	0
 r17016834	Opol	9	Northern Mindanao, Philippines	124.4,8.316,124.613,8.576	11	9
 r17092810	Opprebais	10	Wallonie, België / Belgique / Belgien	4.732,50.654,4.813,50.694	0	0
@@ -86,16 +86,16 @@ r20815443	Opatovice	10	Kraj Vysočina, Česko	15.346,49.693,15.384,49.71	6	3
 r20999390	Opatovice	10	Jihomoravský kraj, Česko	16.916,49.283,16.97,49.316	8	5
 r2162164	Opatija	9	Primorsko-goranska županija, Hrvatska	14.182,45.274,14.338,45.393	15	8
 r2179141	Oppurg	10	Thüringen, Deutschland	11.543,50.643,11.754,50.763	8	6
-r2187775	Opatovce nad Nitrou	10	Trenčiansky kraj, Slovensko	18.537,48.735,18.588,48.781	9	0
-r2203990	Opoj	10	Trnavský kraj, Slovensko	17.613,48.29,17.661,48.323	10	0
-r2209720	Oponice	10	Nitriansky kraj, Slovensko	18.117,48.438,18.195,48.48	11	0
-r2219802	Opatovce	10	Trenčiansky kraj, Slovensko	17.958,48.855,17.994,48.872	9	0
+r2187775	Opatovce nad Nitrou	10	Trenčiansky kraj, Slovensko	18.537,48.735,18.588,48.781	9	6
+r2203990	Opoj	10	Trnavský kraj, Slovensko	17.613,48.29,17.661,48.323	10	5
+r2209720	Oponice	10	Nitriansky kraj, Slovensko	18.117,48.438,18.195,48.48	11	5
+r2219802	Opatovce	10	Trenčiansky kraj, Slovensko	17.958,48.855,17.994,48.872	9	5
 r224460	Opole Voivodeship	3	Polska	16.908,49.972,18.695,51.195	15	11
-r2272570	Opatovská Nová Ves	10	Banskobystrický kraj, Slovensko	19.228,48.103,19.299,48.135	9	0
-r2272574	Opava	10	Banskobystrický kraj, Slovensko	19.151,48.183,19.193,48.241	9	0
+r2272570	Opatovská Nová Ves	10	Banskobystrický kraj, Slovensko	19.228,48.103,19.299,48.135	9	5
+r2272574	Opava	10	Banskobystrický kraj, Slovensko	19.151,48.183,19.193,48.241	9	4
 r2321417	Oporów	6	Woj Dolnoslaskie, Polska	16.928,51.065,16.982,51.094	10	7
-r2384748	Opátka	10	Košický kraj, Slovensko	21.016,48.758,21.066,48.822	9	0
-r2384779	Opiná	10	Košický kraj, Slovensko	21.395,48.84,21.485,48.894	9	0
+r2384748	Opátka	10	Košický kraj, Slovensko	21.016,48.758,21.066,48.822	9	3
+r2384779	Opiná	10	Košický kraj, Slovensko	21.395,48.84,21.485,48.894	9	4
 r2388042	Opypy	10	Woj Mazowieckie, Polska	20.655,52.074,20.693,52.103	10	0
 r2407634	Oppin	10	Sachsen-Anhalt, Deutschland	11.99,51.526,12.065,51.576	10	6
 r252255	Opal	10	Wyoming, United States	-110.332,41.764,-110.316,41.772	10	3

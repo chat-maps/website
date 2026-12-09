@@ -113,9 +113,9 @@ r15967498	Otok Nartski	10	Zagrebačka županija, Hrvatska	16.158,45.759,16.175,4
 r16154065	Othaya	4	Nyeri, Kenya	36.651,-0.627,37.003,-0.412	0	0
 r16277190	Ottendorf	10	Baden-Württemberg, Deutschland	9.702,49.009,9.764,49.046	0	0
 r1640138	Otago	3	New Zealand	168.116,-46.639,171.147,-43.955	15	10
-r1682186	Otelfingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.366,47.45,8.419,47.482	11	0
-r1682187	Ottenbach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.389,47.268,8.429,47.294	11	0
-r1684397	Othmarsingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.198,47.391,8.235,47.415	11	0
+r1682186	Otelfingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.366,47.45,8.419,47.482	11	6
+r1682187	Ottenbach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.389,47.268,8.429,47.294	11	6
+r1684397	Othmarsingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.198,47.391,8.235,47.415	11	6
 r169316	Otoe	10	Nebraska, United States	-96.125,40.72,-96.116,40.728	10	4
 r17087731	Ottenstein	10	Nordrhein-Westfalen, Deutschland	6.875,52.058,6.942,52.109	11	7
 r17092533	Ötlingen	10	Baden-Württemberg, Deutschland	7.617,47.612,7.646,47.63	10	0
@@ -187,9 +187,9 @@ r2168250	Ottobrunn	9	Bayern, Deutschland	11.643,48.051,11.695,48.076	14	8
 r21694927	Otter Creek	6	Iowa, United States	-93.558,41.073,-93.442,41.161	8	0
 r21695154	Otter Creek	6	Iowa, United States	-91.717,42.124,-91.597,42.21	8	0
 r21695288	Otter Creek	11	Iowa, United States	-90.782,42.207,-90.664,42.295	8	0
-r2189533	Otrhánky	10	Trenčiansky kraj, Slovensko	18.18,48.677,18.22,48.706	9	0
+r2189533	Otrhánky	10	Trenčiansky kraj, Slovensko	18.18,48.677,18.22,48.706	9	5
 r222516	Ottignies-Louvain-la-Neuve	9	Wallonie, België / Belgique / Belgien	4.492,50.649,4.648,50.696	13	8
-r2274995	Otročok	10	Banskobystrický kraj, Slovensko	20.236,48.437,20.296,48.457	9	0
+r2274995	Otročok	10	Banskobystrický kraj, Slovensko	20.236,48.437,20.296,48.457	9	4
 r2279628	Otjozondjupa	3	Namibia	15.572,-22.379,20.999,-18.748	12	0
 r2280898	Otford	10	England, United Kingdom	0.162,51.296,0.22,51.326	12	0
 r2367103	Otham	10	England, United Kingdom	0.557,51.24,0.589,51.264	9	0
@@ -393,7 +393,7 @@ r962643	Otting	10	Bayern, Deutschland	10.761,48.859,10.835,48.901	11	5
 r963772	Otsuchi	9	岩手県, 日本	141.702,39.342,142,39.529	14	8
 r966161	Ottensoos	10	Bayern, Deutschland	11.316,49.479,11.373,49.522	11	6
 r9845362	Oteșani	4	Vâlcea, România	23.984,45.016,24.089,45.096	0	0
-r9849458	Otopeni	9	Ilfov, România	26.027,44.524,26.123,44.594	13	0
-r10922995	Otter Creek	6	Wisconsin, United States	-91.895,45.031,-91.773,45.121	8	0
+r9849458	Otopeni	9	Ilfov, România	26.027,44.524,26.123,44.594	13	7
 r12026673	Ottawa	11	Wisconsin, United States	-88.542,42.93,-88.423,43.019	9	7
 r9233824	Otsego	10	Wisconsin, United States	-89.245,43.369,-89.125,43.457	9	5
+r10922995	Otter Creek	6	Wisconsin, United States	-91.895,45.031,-91.773,45.121	8	0

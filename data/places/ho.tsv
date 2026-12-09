@@ -505,7 +505,7 @@ r10488148	Holt Gol Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤ
 r1050565	Hohenleimbach	10	Rheinland-Pfalz, Deutschland	7.038,50.392,7.095,50.437	10	5
 r10506028	Hongqi Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	114.853,41.85,115.297,42.118	7	0
 r10506523	Hongshanzi	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.064,42.531,117.57,43.119	7	0
-r105115	Hornstein	10	Burgenland, Österreich	16.383,47.857,16.528,47.911	11	0
+r105115	Hornstein	10	Burgenland, Österreich	16.383,47.857,16.528,47.911	11	6
 r105139	Hohenruppersdorf	10	Niederösterreich, Österreich	16.637,48.422,16.745,48.481	10	5
 r10513995	Hoghilag	4	Sibiu, România	24.558,46.142,24.677,46.281	0	0
 r10515004	Holbav	4	Brașov, România	25.311,45.649,25.405,45.711	0	0
@@ -839,7 +839,7 @@ r1251033	Höhfröschen	10	Rheinland-Pfalz, Deutschland	7.531,49.236,7.577,49.254
 r1251036	Höheischweiler	10	Rheinland-Pfalz, Deutschland	7.527,49.218,7.569,49.24	10	5
 r1251044	Höheinöd	10	Rheinland-Pfalz, Deutschland	7.57,49.266,7.638,49.308	10	6
 r1252588	Hoçisht	10	Qarku i Korçës, Shqipëria	20.833,40.566,20.965,40.666	9	7
-r1252805	Hochstadt (Pfalz)	10	Rheinland-Pfalz, Deutschland	8.186,49.209,8.239,49.26	11	0
+r1252805	Hochstadt (Pfalz)	10	Rheinland-Pfalz, Deutschland	8.186,49.209,8.239,49.26	11	6
 r12531415	Holiaky	10	Черкаська область, Україна	31.197,49.525,31.234,49.55	8	4
 r1254710	Höringen	10	Rheinland-Pfalz, Deutschland	7.763,49.532,7.82,49.58	10	5
 r1255523	Horë-Vranisht	6	Qarku i Vlorës, Shqipëria	19.6,40.125,19.894,40.269	10	6
@@ -1183,7 +1183,7 @@ r155639	Hopsten	10	Nordrhein-Westfalen, Deutschland	7.539,52.34,7.714,52.475	12	
 r155642	Hörstel	9	Nordrhein-Westfalen, Deutschland	7.458,52.207,7.681,52.371	13	8
 r15572155	Howon 1(il)-dong	6	경기도, 대한민국	127.015,37.692,127.052,37.725	0	0
 r155783	Horstmar	9	Nordrhein-Westfalen, Deutschland	7.242,52.057,7.357,52.143	12	7
-r1558828	Hôrka nad Váhom	10	Trenčiansky kraj, Slovensko	17.864,48.699,18.006,48.725	9	0
+r1558828	Hôrka nad Váhom	10	Trenčiansky kraj, Slovensko	17.864,48.699,18.006,48.725	9	5
 r15590756	Hopewell	10	Pennsylvania, United States	-77.559,40.133,-77.55,40.141	10	0
 r15682961	Hojambaz District	4	Lebap welaýaty, Türkmenistan	64.11,37.96,65.48,38.847	9	0
 r15709900	Hongsheng	9	黑龙江省, 中国	132.561,46.752,132.96,47.071	7	0
@@ -1274,28 +1274,28 @@ r16770755	Hooper Bay	10	Alaska, United States	-166.168,61.492,-166.064,61.546	12
 r16770764	Holy Cross	10	Alaska, United States	-159.924,62.138,-159.716,62.235	11	4
 r16776669	Hombergshausen	11	Hessen, Deutschland	9.424,51.057,9.449,51.08	8	0
 r16783056	Holzhausen	10	Hessen, Deutschland	9.413,51.008,9.456,51.037	8	0
-r1682141	Hochfelden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.49,47.512,8.526,47.544	10	0
-r1682143	Hombrechtikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.73,47.234,8.805,47.27	12	0
-r1682144	Horgen	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.535,47.199,8.633,47.273	13	0
-r1682146	Höri	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.481,47.495,8.523,47.521	11	0
-r1682482	Hofstetten bei Brienz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.066,46.741,8.102,46.789	11	0
-r1682483	Homberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.655,46.761,7.704,46.789	10	0
+r1682141	Hochfelden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.49,47.512,8.526,47.544	10	6
+r1682143	Hombrechtikon	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.73,47.234,8.805,47.27	12	7
+r1682144	Horgen	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.535,47.199,8.633,47.273	13	8
+r1682146	Höri	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.481,47.495,8.523,47.521	11	6
+r1682482	Hofstetten bei Brienz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.066,46.741,8.102,46.789	11	5
+r1682483	Homberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.655,46.761,7.704,46.789	10	5
 r1682484	Horrenbach-Buchen	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.694,46.75,7.843,46.79	10	0
-r1682487	Höchstetten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.622,47.133,7.645,47.154	10	0
+r1682487	Höchstetten	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.622,47.133,7.645,47.154	10	4
 r1682488	Höfen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.541,46.707,7.602,46.735	10	5
-r1682868	Hochdorf	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.266,47.136,8.315,47.194	12	0
-r1682874	Hohenrain	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.263,47.153,8.358,47.223	11	0
-r1682879	Horw	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.258,46.989,8.369,47.037	12	0
-r1683081	Hospental	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.502,46.573,8.615,46.639	12	0
-r1683523	Hochwald	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.615,47.438,7.671,47.47	11	0
-r1683524	Hofstetten-Flüh	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.487,47.459,7.531,47.489	11	0
-r1683525	Holderbank (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.723,47.318,7.789,47.344	10	0
-r1683526	Horriwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.611,47.171,7.646,47.19	10	0
-r1683659	Hölstein	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.758,47.409,7.791,47.445	11	0
-r1684329	Holderbank	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.162,47.421,8.185,47.443	11	0
-r1684330	Holziken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.022,47.308,8.045,47.331	10	0
-r1684529	Hohentannen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.207,47.495,9.246,47.535	10	0
-r1684530	Homburg	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.929,47.609,9.038,47.655	11	0
+r1682868	Hochdorf	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.266,47.136,8.315,47.194	12	7
+r1682874	Hohenrain	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.263,47.153,8.358,47.223	11	6
+r1682879	Horw	9	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.258,46.989,8.369,47.037	12	8
+r1683081	Hospental	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.502,46.573,8.615,46.639	12	4
+r1683523	Hochwald	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.615,47.438,7.671,47.47	11	6
+r1683524	Hofstetten-Flüh	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.487,47.459,7.531,47.489	11	6
+r1683525	Holderbank (SO)	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.723,47.318,7.789,47.344	10	5
+r1683526	Horriwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.611,47.171,7.646,47.19	10	5
+r1683659	Hölstein	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.758,47.409,7.791,47.445	11	6
+r1684329	Holderbank	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.162,47.421,8.185,47.443	11	6
+r1684330	Holziken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.022,47.308,8.045,47.331	10	6
+r1684529	Hohentannen	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.207,47.495,9.246,47.535	10	5
+r1684530	Homburg	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.929,47.609,9.038,47.655	11	6
 r1684531	Horn	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.448,47.484,9.477,47.501	11	0
 r16849257	Holtendorf	10	Sachsen, Deutschland	14.887,51.138,14.929,51.165	7	0
 r16895509	Hospital ward	6	Nairobi, Kenya	36.839,-1.264,36.859,-1.258	0	0
@@ -1318,7 +1318,7 @@ r17024480	Hongxing Township	4	ရှမ်းပြည်နယ်, မြန်
 r170476	Hopatcong	9	New Jersey, United States	-74.698,40.91,-74.614,40.999	12	8
 r170631	Ho-Ho-Kus	10	New Jersey, United States	-74.12,40.99,-74.077,41.009	14	7
 r170708	Hoboken	9	New Jersey, United States	-74.044,40.73,-74.014,40.759	16	9
-r1707104	Horná Mariková	10	Trenčiansky kraj, Slovensko	18.247,49.218,18.357,49.315	10	0
+r1707104	Horná Mariková	10	Trenčiansky kraj, Slovensko	18.247,49.218,18.357,49.315	10	5
 r170949	Hopewell	10	New Jersey, United States	-74.777,40.381,-74.751,40.397	12	6
 r171212	Hobbs	8	New Mexico, United States	-103.231,32.668,-103.095,32.787	14	9
 r171221	House	11	New Mexico, United States	-103.92,34.633,-103.883,34.68	10	3
@@ -1342,9 +1342,9 @@ r1742739	Holcot	10	England, United Kingdom	-0.861,52.304,-0.811,52.332	8	0
 r1742740	Holdenby	10	England, United Kingdom	-1.009,52.287,-0.96,52.32	9	0
 r1742741	Hollowell	10	England, United Kingdom	-1.01,52.318,-0.967,52.353	9	0
 r17439909	Hochhausen	10	Baden-Württemberg, Deutschland	9.598,49.642,9.651,49.684	9	0
-r1744641	Horný Lieskov	10	Trenčiansky kraj, Slovensko	18.397,49.052,18.45,49.078	9	0
-r1744851	Horovce	10	Trenčiansky kraj, Slovensko	18.238,49.033,18.284,49.066	10	0
-r1744971	Horná Breznica	10	Trenčiansky kraj, Slovensko	18.225,49.096,18.274,49.15	9	0
+r1744641	Horný Lieskov	10	Trenčiansky kraj, Slovensko	18.397,49.052,18.45,49.078	9	5
+r1744851	Horovce	10	Trenčiansky kraj, Slovensko	18.238,49.033,18.284,49.066	10	5
+r1744971	Horná Breznica	10	Trenčiansky kraj, Slovensko	18.225,49.096,18.274,49.15	9	5
 r1746433	Horyniec-Zdrój	10	Woj Podkarpackie, Polska	23.252,50.144,23.548,50.308	10	7
 r17491440	Hötzingen	10	Niedersachsen, Deutschland	9.943,52.979,10.03,53.046	8	0
 r17512273	Houmine Et Tahta	10	محافظة النبطية, لبنان	35.406,33.468,35.455,33.489	0	0
@@ -1385,8 +1385,8 @@ r17882776	Houqiao	9	江苏省, 中国	120.468,31.546,120.556,31.64	8	0
 r17884479	Hopkins Village	10	Stann Creek, Belize	-88.291,16.808,-88.253,16.88	0	0
 r179003	Hot Springs	9	North Carolina, United States	-82.858,35.875,-82.799,35.917	12	5
 r17902740	Hongyan	9	云南省, 中国	100.32,25.377,100.481,25.536	0	0
-r1791604	Horná Poruba	10	Trenčiansky kraj, Slovensko	18.274,48.923,18.335,48.975	10	0
-r1791763	Horné Srnie	10	Trenčiansky kraj, Slovensko	18.013,48.98,18.119,49.069	10	0
+r1791604	Horná Poruba	10	Trenčiansky kraj, Slovensko	18.274,48.923,18.335,48.975	10	6
+r1791763	Horné Srnie	10	Trenčiansky kraj, Slovensko	18.013,48.98,18.119,49.069	10	6
 r17926023	Hong'an	9	四川省, 中国	104.25,30.649,104.358,30.722	7	0
 r1792815	Houston County	4	Minnesota, United States	-91.731,43.5,-91.217,43.847	12	8
 r17928335	Hongshan	9	福建省, 中国	118.701,24.712,118.783,24.765	7	0
@@ -1396,7 +1396,7 @@ r1793274	Hofstett-Emerbuch	10	Baden-Württemberg, Deutschland	9.882,48.57,9.939,
 r17935650	Hot Sulphur Springs	10	Colorado, United States	-106.113,40.068,-106.091,40.084	12	5
 r179420	Hohenthann	10	Bayern, Deutschland	12.008,48.609,12.174,48.708	11	7
 r17942227	Holly	10	Colorado, United States	-102.133,38.048,-102.119,38.064	11	5
-r1796217	Horná Súča	10	Trenčiansky kraj, Slovensko	17.901,48.937,18.021,49.028	10	0
+r1796217	Horná Súča	10	Trenčiansky kraj, Slovensko	17.901,48.937,18.021,49.028	10	7
 r1797685	Hohne	10	Niedersachsen, Deutschland	10.294,52.546,10.417,52.629	11	6
 r1797853	Höfer	10	Niedersachsen, Deutschland	10.165,52.657,10.288,52.703	10	6
 r179840	Hope Mills	9	North Carolina, United States	-78.994,34.929,-78.901,35.01	12	8
@@ -1405,7 +1405,7 @@ r17994747	Houlong	9	福建省, 中国	118.908,25.138,119.005,25.181	8	0
 r179961	Hoffman	10	North Carolina, United States	-79.571,35.013,-79.53,35.05	10	5
 r179981	Hohenwalde	10	Brandenburg, Deutschland	14.395,52.266,14.462,52.31	9	0
 r180072	Holly Springs	9	North Carolina, United States	-78.911,35.597,-78.768,35.692	13	8
-r1800998	Horňany	10	Trenčiansky kraj, Slovensko	18.179,48.768,18.224,48.798	9	0
+r1800998	Horňany	10	Trenčiansky kraj, Slovensko	18.179,48.768,18.224,48.798	9	5
 r180200	Hobgood	10	North Carolina, United States	-77.407,36.019,-77.379,36.037	10	5
 r180210	Holly Ridge	9	North Carolina, United States	-77.572,34.471,-77.482,34.533	13	6
 r1804297	Houston Acres	10	Kentucky, United States	-85.617,38.211,-85.611,38.219	10	5
@@ -1448,7 +1448,7 @@ r18310054	Houdremont	10	Wallonie, België / Belgique / Belgien	4.882,49.917,4.97
 r18311874	Hongqi	9	海南省, 中国	110.45,19.737,110.57,19.891	7	0
 r18321206	Hohensaaten	10	Brandenburg, Deutschland	14.057,52.864,14.162,52.903	10	5
 r18321522	Honnay	10	Wallonie, België / Belgique / Belgien	5.017,50.05,5.065,50.126	8	5
-r1832453	Horasan	9	Erzurum, Türkiye	41.866,39.826,42.561,40.313	12	0
+r1832453	Horasan	9	Erzurum, Türkiye	41.866,39.826,42.561,40.313	12	9
 r183346	Hollansburg	10	Ohio, United States	-84.798,39.994,-84.789,40.003	10	4
 r1833624	Holmes County	4	Mississippi, United States	-90.432,32.88,-89.749,33.375	13	8
 r183388	Hoytville	10	Ohio, United States	-83.794,41.183,-83.775,41.197	9	4
@@ -1480,7 +1480,7 @@ r1847630	Houston County	4	Tennessee, United States	-87.981,36.178,-87.514,36.368
 r184806	Hollis	9	Oklahoma, United States	-99.934,34.676,-99.902,34.711	11	6
 r184877	Homs Governorate	3	سوريا	36.105,33.552,40.162,35.391	14	0
 r1848780	Houston County	4	Alabama, United States	-85.713,30.997,-84.999,31.315	12	10
-r18488950	Hoima City	8	Western Region, Uganda	31.267,1.357,31.437,1.515	12	0
+r18488950	Hoima City	8	Western Region, Uganda	31.267,1.357,31.437,1.515	12	10
 r1849265	Horsington	10	England, United Kingdom	-0.285,53.174,-0.172,53.217	9	0
 r1849294	Horncastle	9	England, United Kingdom	-0.138,53.188,-0.095,53.222	12	0
 r184949	Hoot Owl	11	Oklahoma, United States	-95.124,36.358,-95.119,36.362	11	0
@@ -1495,8 +1495,8 @@ r18537622	Honkaluoto	6	Satakunta, Suomi / Finland	21.786,61.43,21.85,61.455	7	0
 r1854635	Holguín	3	Cuba	-76.732,20.384,-74.714,21.248	13	0
 r18570720	Hongzhuang	9	江苏省, 中国	118.506,34.428,118.609,34.538	7	8
 r1857491	Houville-la-Branche	10	Centre-Val de Loire, France	1.605,48.416,1.671,48.474	10	5
-r1859289	Horný Hričov	10	Žilinský kraj, Slovensko	18.636,49.242,18.692,49.262	10	0
-r1859291	Hôrky	10	Žilinský kraj, Slovensko	18.678,49.199,18.705,49.216	9	0
+r1859289	Horný Hričov	10	Žilinský kraj, Slovensko	18.636,49.242,18.692,49.262	10	5
+r1859291	Hôrky	10	Žilinský kraj, Slovensko	18.678,49.199,18.705,49.216	9	5
 r18639184	Holoskiv	10	Хмельницька область, Україна	27.327,49.374,27.358,49.397	9	6
 r18647353	Horodyshche	10	Хмельницька область, Україна	27.629,49.244,27.668,49.278	8	5
 r1865799	Holliston	9	Massachusetts, United States	-71.503,42.157,-71.38,42.238	12	8
@@ -1689,7 +1689,7 @@ r19835914	Houston	6	Minnesota, United States	-91.656,43.746,-91.491,43.847	8	0
 r19836098	Holt	6	Minnesota, United States	-91.97,43.674,-91.85,43.76	8	0
 r19862735	Hongshi Town	9	吉林省, 中国	125.523,41.88,125.749,42.053	7	0
 r198661	Hooper	10	Utah, United States	-112.493,41.077,-112.081,41.213	11	7
-r1986768	Horný Vadičov	10	Žilinský kraj, Slovensko	18.85,49.248,18.931,49.301	10	0
+r1986768	Horný Vadičov	10	Žilinský kraj, Slovensko	18.85,49.248,18.931,49.301	10	6
 r19869787	Holding	6	Minnesota, United States	-94.513,45.673,-94.387,45.775	8	0
 r19872605	Holland	6	Minnesota, United States	-95.249,44.891,-95.125,44.979	8	0
 r19874916	Hove	10	Vlaanderen, België / Belgique / Belgien	4.458,51.13,4.51,51.163	11	0
@@ -1835,11 +1835,11 @@ r21400967	Hongdingfucun	10	河北省, 中国	117.751,39.797,117.768,39.812	0	0
 r21443402	Hongye	6	安徽省, 中国	117.377,32.921,117.404,32.941	0	0
 r2145734	Hornoy-le-Bourg	10	Hauts-de-France, France	1.821,49.789,1.987,49.892	11	6
 r21465852	Hongwei	9	甘肃省, 中国	104.731,35.237,104.878,35.399	7	7
-r2149401	Horná Lehota	10	Žilinský kraj, Slovensko	19.379,49.222,19.442,49.3	10	0
+r2149401	Horná Lehota	10	Žilinský kraj, Slovensko	19.379,49.222,19.442,49.3	10	5
 r21587013	Holubivske	10	Луганська область, Україна	38.597,48.668,38.697,48.699	8	6
 r215972	Hohenahr	6	Hessen, Deutschland	8.414,50.624,8.568,50.703	11	7
 r2168244	Hohenbrunn	10	Bayern, Deutschland	11.667,48.029,11.754,48.071	12	7
-r2169465	Horná Štubňa	10	Žilinský kraj, Slovensko	18.847,48.779,18.991,48.837	11	0
+r2169465	Horná Štubňa	10	Žilinský kraj, Slovensko	18.847,48.779,18.991,48.837	11	6
 r21694687	Howard	6	Iowa, United States	-93.328,40.581,-93.212,40.638	7	0
 r21694727	Holt	11	Iowa, United States	-94.815,40.813,-94.7,40.9	8	0
 r21695200	Honey Creek	6	Iowa, United States	-91.49,42.557,-91.369,42.645	8	0
@@ -1856,43 +1856,43 @@ r21798669	Hongtangwan	6	海南省, 中国	109.224,18.201,109.447,18.386	0	0
 r2181932	Holbæk Municipality	4	Region Sjælland, Danmark	11.351,55.509,11.858,55.809	12	0
 r2181959	Horn	10	Limburg, Nederland	5.893,51.201,5.971,51.226	12	7
 r21825056	Homer	6	Missouri, United States	-94.613,38.198,-94.513,38.313	8	0
-r2183280	Horný Kalník	10	Žilinský kraj, Slovensko	18.952,49.021,18.979,49.038	9	0
+r2183280	Horný Kalník	10	Žilinský kraj, Slovensko	18.952,49.021,18.979,49.038	9	4
 r21843042	Howard	6	Missouri, United States	-94.614,38.057,-94.497,38.118	8	0
 r21847890	Hongchuan Town	9	甘肃省, 中国	105.858,33.703,105.944,33.791	7	7
 r2186927	Höslwang	10	Bayern, Deutschland	12.286,47.923,12.351,47.971	11	6
-r2187757	Horná Ves	10	Trenčiansky kraj, Slovensko	18.465,48.567,18.602,48.621	10	0
-r2187758	Horné Vestenice	10	Trenčiansky kraj, Slovensko	18.398,48.702,18.444,48.746	9	0
-r2189526	Horné Naštice	10	Trenčiansky kraj, Slovensko	18.274,48.722,18.321,48.764	9	0
-r2190404	Horná Streda	10	Trenčiansky kraj, Slovensko	17.823,48.632,17.877,48.675	10	0
-r2193413	Holíč	9	Trnavský kraj, Slovensko	17.105,48.757,17.192,48.845	12	0
-r2203975	Horná Krupá	10	Trnavský kraj, Slovensko	17.5,48.502,17.549,48.545	9	0
-r2203977	Horné Orešany	10	Trnavský kraj, Slovensko	17.315,48.442,17.474,48.486	10	0
-r2203984	Horné Dubové	10	Trnavský kraj, Slovensko	17.54,48.499,17.585,48.538	9	0
-r2205341	Horné Trhovište	10	Trnavský kraj, Slovensko	17.845,48.446,17.907,48.493	9	0
-r2205357	Horné Otrokovce	10	Trnavský kraj, Slovensko	17.856,48.47,17.909,48.508	9	0
-r2205364	Horné Zelenice	10	Trnavský kraj, Slovensko	17.725,48.377,17.777,48.407	9	0
-r2205547	Hoste	10	Trnavský kraj, Slovensko	17.617,48.251,17.668,48.269	9	0
-r2205559	Horné Saliby	10	Trnavský kraj, Slovensko	17.695,48.072,17.787,48.152	11	0
-r2206710	Horný Bar	10	Trnavský kraj, Slovensko	17.43,47.922,17.489,47.968	10	0
-r2206714	Horné Mýto	10	Trnavský kraj, Slovensko	17.71,47.988,17.768,48.041	10	0
-r2206721	Holice	10	Trnavský kraj, Slovensko	17.446,47.944,17.518,48.026	10	0
-r2206735	Horná Potôň	10	Trnavský kraj, Slovensko	17.472,48.018,17.623,48.112	10	0
-r2209703	Horné Chlebany	10	Nitriansky kraj, Slovensko	18.192,48.591,18.244,48.623	9	0
-r2209711	Horné Štitáre	10	Nitriansky kraj, Slovensko	18.032,48.51,18.079,48.537	9	0
-r2209714	Horné Obdokovce	10	Nitriansky kraj, Slovensko	17.989,48.478,18.1,48.523	10	0
-r2209891	Hostie	10	Nitriansky kraj, Slovensko	18.417,48.431,18.489,48.522	10	0
-r2209922	Hosťovce	10	Nitriansky kraj, Slovensko	18.317,48.405,18.378,48.495	9	0
-r2210156	Hosťová	10	Nitriansky kraj, Slovensko	18.188,48.321,18.232,48.347	9	0
-r2210163	Horné Lefantovce	10	Nitriansky kraj, Slovensko	18.116,48.4,18.195,48.448	10	0
-r2210553	Horná Kráľová	10	Nitriansky kraj, Slovensko	17.869,48.209,17.976,48.273	10	0
-r2217966	Horné Turovce	10	Nitriansky kraj, Slovensko	18.923,48.107,18.997,48.146	9	0
-r2217971	Horný Pial	10	Nitriansky kraj, Slovensko	18.427,48.144,18.477,48.173	9	0
-r2217983	Hontianska Vrbica	10	Nitriansky kraj, Slovensko	18.664,48.117,18.759,48.167	9	0
-r2217986	Hokovce	10	Nitriansky kraj, Slovensko	18.807,48.139,18.886,48.178	10	0
-r2217987	Horná Seč	10	Nitriansky kraj, Slovensko	18.527,48.183,18.568,48.223	9	0
-r2217989	Hontianske Trsťany	10	Nitriansky kraj, Slovensko	18.766,48.187,18.832,48.247	9	0
-r2217996	Horné Semerovce	10	Nitriansky kraj, Slovensko	18.818,48.112,18.892,48.147	10	0
-r2218914	Holiare	10	Nitriansky kraj, Slovensko	17.791,47.806,17.837,47.857	9	0
+r2187757	Horná Ves	10	Trenčiansky kraj, Slovensko	18.465,48.567,18.602,48.621	10	6
+r2187758	Horné Vestenice	10	Trenčiansky kraj, Slovensko	18.398,48.702,18.444,48.746	9	5
+r2189526	Horné Naštice	10	Trenčiansky kraj, Slovensko	18.274,48.722,18.321,48.764	9	5
+r2190404	Horná Streda	10	Trenčiansky kraj, Slovensko	17.823,48.632,17.877,48.675	10	6
+r2193413	Holíč	9	Trnavský kraj, Slovensko	17.105,48.757,17.192,48.845	12	8
+r2203975	Horná Krupá	10	Trnavský kraj, Slovensko	17.5,48.502,17.549,48.545	9	5
+r2203977	Horné Orešany	10	Trnavský kraj, Slovensko	17.315,48.442,17.474,48.486	10	6
+r2203984	Horné Dubové	10	Trnavský kraj, Slovensko	17.54,48.499,17.585,48.538	9	5
+r2205341	Horné Trhovište	10	Trnavský kraj, Slovensko	17.845,48.446,17.907,48.493	9	5
+r2205357	Horné Otrokovce	10	Trnavský kraj, Slovensko	17.856,48.47,17.909,48.508	9	5
+r2205364	Horné Zelenice	10	Trnavský kraj, Slovensko	17.725,48.377,17.777,48.407	9	5
+r2205547	Hoste	10	Trnavský kraj, Slovensko	17.617,48.251,17.668,48.269	9	5
+r2205559	Horné Saliby	10	Trnavský kraj, Slovensko	17.695,48.072,17.787,48.152	11	7
+r2206710	Horný Bar	10	Trnavský kraj, Slovensko	17.43,47.922,17.489,47.968	10	6
+r2206714	Horné Mýto	10	Trnavský kraj, Slovensko	17.71,47.988,17.768,48.041	10	5
+r2206721	Holice	10	Trnavský kraj, Slovensko	17.446,47.944,17.518,48.026	10	6
+r2206735	Horná Potôň	10	Trnavský kraj, Slovensko	17.472,48.018,17.623,48.112	10	6
+r2209703	Horné Chlebany	10	Nitriansky kraj, Slovensko	18.192,48.591,18.244,48.623	9	5
+r2209711	Horné Štitáre	10	Nitriansky kraj, Slovensko	18.032,48.51,18.079,48.537	9	5
+r2209714	Horné Obdokovce	10	Nitriansky kraj, Slovensko	17.989,48.478,18.1,48.523	10	6
+r2209891	Hostie	10	Nitriansky kraj, Slovensko	18.417,48.431,18.489,48.522	10	6
+r2209922	Hosťovce	10	Nitriansky kraj, Slovensko	18.317,48.405,18.378,48.495	9	5
+r2210156	Hosťová	10	Nitriansky kraj, Slovensko	18.188,48.321,18.232,48.347	9	5
+r2210163	Horné Lefantovce	10	Nitriansky kraj, Slovensko	18.116,48.4,18.195,48.448	10	5
+r2210553	Horná Kráľová	10	Nitriansky kraj, Slovensko	17.869,48.209,17.976,48.273	10	6
+r2217966	Horné Turovce	10	Nitriansky kraj, Slovensko	18.923,48.107,18.997,48.146	9	5
+r2217971	Horný Pial	10	Nitriansky kraj, Slovensko	18.427,48.144,18.477,48.173	9	4
+r2217983	Hontianska Vrbica	10	Nitriansky kraj, Slovensko	18.664,48.117,18.759,48.167	9	5
+r2217986	Hokovce	10	Nitriansky kraj, Slovensko	18.807,48.139,18.886,48.178	10	5
+r2217987	Horná Seč	10	Nitriansky kraj, Slovensko	18.527,48.183,18.568,48.223	9	5
+r2217989	Hontianske Trsťany	10	Nitriansky kraj, Slovensko	18.766,48.187,18.832,48.247	9	5
+r2217996	Horné Semerovce	10	Nitriansky kraj, Slovensko	18.818,48.112,18.892,48.147	10	5
+r2218914	Holiare	10	Nitriansky kraj, Slovensko	17.791,47.806,17.837,47.857	9	5
 r2221185	Hope	9	British Columbia, Canada	-121.576,49.348,-121.357,49.43	14	7
 r2239345	Hoogstade	10	Vlaanderen, België / Belgique / Belgien	2.682,50.949,2.721,50.992	9	5
 r2241152	Hollebeke	10	Vlaanderen, België / Belgique / Belgien	2.918,50.794,2.963,50.822	10	5
@@ -1901,40 +1901,40 @@ r2244065	Horton Kirby and South Darenth	6	England, United Kingdom	0.228,51.37,0.
 r2247172	Hoeke	10	Vlaanderen, België / Belgique / Belgien	3.306,51.279,3.35,51.308	10	4
 r2247635	Houtave	10	Vlaanderen, België / Belgique / Belgien	3.079,51.213,3.136,51.265	9	0
 r2249934	Hohenerxleben	10	Sachsen-Anhalt, Deutschland	11.608,51.826,11.669,51.862	9	0
-r2257547	Horné Hámre	10	Banskobystrický kraj, Slovensko	18.606,48.473,18.693,48.526	9	0
-r2257554	Hodruša-Hámre	10	Banskobystrický kraj, Slovensko	18.718,48.42,18.876,48.484	12	0
+r2257547	Horné Hámre	10	Banskobystrický kraj, Slovensko	18.606,48.473,18.693,48.526	9	5
+r2257554	Hodruša-Hámre	10	Banskobystrický kraj, Slovensko	18.718,48.42,18.876,48.484	12	6
 r2260638	Hohenlepte	10	Sachsen-Anhalt, Deutschland	11.951,51.917,12.027,51.97	9	0
 r2261105	Houyet	10	Wallonie, België / Belgique / Belgien	4.853,50.132,5.12,50.251	12	7
 r2261465	Horná Ždaňa	10	Banskobystrický kraj, Slovensko	18.686,48.553,18.776,48.597	9	0
-r2261490	Horná Ves	10	Banskobystrický kraj, Slovensko	18.89,48.662,18.924,48.687	9	0
-r2265312	Horné Pršany	10	Banskobystrický kraj, Slovensko	19.046,48.692,19.096,48.708	9	0
-r2265328	Horná Mičiná	10	Banskobystrický kraj, Slovensko	19.166,48.678,19.235,48.725	10	0
-r2265520	Horný Tisovník	10	Banskobystrický kraj, Slovensko	19.298,48.382,19.395,48.467	9	0
-r2265944	Horná Lehota	10	Banskobystrický kraj, Slovensko	19.524,48.822,19.64,48.944	10	0
+r2261490	Horná Ves	10	Banskobystrický kraj, Slovensko	18.89,48.662,18.924,48.687	9	5
+r2265312	Horné Pršany	10	Banskobystrický kraj, Slovensko	19.046,48.692,19.096,48.708	9	5
+r2265328	Horná Mičiná	10	Banskobystrický kraj, Slovensko	19.166,48.678,19.235,48.725	10	5
+r2265520	Horný Tisovník	10	Banskobystrický kraj, Slovensko	19.298,48.382,19.395,48.467	9	4
+r2265944	Horná Lehota	10	Banskobystrický kraj, Slovensko	19.524,48.822,19.64,48.944	10	5
 r2266189	Hontianske Nemce	10	Banskobystrický kraj, Slovensko	18.925,48.262,19.031,48.337	11	0
-r2266196	Horné Mladonice	10	Banskobystrický kraj, Slovensko	19.136,48.328,19.185,48.382	9	0
+r2266196	Horné Mladonice	10	Banskobystrický kraj, Slovensko	19.136,48.328,19.185,48.382	9	4
 r2266209	Hontianske Moravce	10	Banskobystrický kraj, Slovensko	18.798,48.165,18.88,48.219	10	0
-r2266217	Hontianske Tesáre	10	Banskobystrický kraj, Slovensko	18.882,48.177,18.976,48.257	10	0
-r2266223	Horný Badín	10	Banskobystrický kraj, Slovensko	19.05,48.271,19.111,48.297	9	0
+r2266217	Hontianske Tesáre	10	Banskobystrický kraj, Slovensko	18.882,48.177,18.976,48.257	10	5
+r2266223	Horný Badín	10	Banskobystrický kraj, Slovensko	19.05,48.271,19.111,48.297	9	4
 r2266627	Holzweißig	10	Sachsen-Anhalt, Deutschland	12.28,51.582,12.394,51.617	10	6
-r2272557	Horné Plachtince	10	Banskobystrický kraj, Slovensko	19.227,48.23,19.288,48.273	10	0
-r2272571	Horná Strehová	10	Banskobystrický kraj, Slovensko	19.412,48.263,19.467,48.3	9	0
-r2272592	Horné Strháre	10	Banskobystrický kraj, Slovensko	19.291,48.249,19.388,48.293	9	0
+r2272557	Horné Plachtince	10	Banskobystrický kraj, Slovensko	19.227,48.23,19.288,48.273	10	4
+r2272571	Horná Strehová	10	Banskobystrický kraj, Slovensko	19.412,48.263,19.467,48.3	9	4
+r2272592	Horné Strháre	10	Banskobystrický kraj, Slovensko	19.291,48.249,19.388,48.293	9	4
 r2272823	Hopewell	6	Ohio, United States	-82.295,39.95,-82.195,40.025	8	0
-r2273326	Holiša	10	Banskobystrický kraj, Slovensko	19.719,48.297,19.77,48.332	9	0
-r2274724	Hostice	10	Banskobystrický kraj, Slovensko	20.041,48.204,20.134,48.268	10	0
-r2274774	Hodejovec	10	Banskobystrický kraj, Slovensko	19.968,48.247,20.04,48.296	9	0
-r2274789	Hodejov	10	Banskobystrický kraj, Slovensko	19.928,48.282,20.022,48.327	10	0
-r2274809	Horné Zahorany	10	Banskobystrický kraj, Slovensko	19.979,48.454,20.013,48.494	9	0
-r2274826	Hostišovce	10	Banskobystrický kraj, Slovensko	20.096,48.481,20.157,48.52	9	0
-r2275141	Hozelec	10	Prešovský kraj, Slovensko	20.319,49.008,20.372,49.052	10	0
-r2275161	Hôrka	10	Prešovský kraj, Slovensko	20.359,49.005,20.416,49.048	10	0
-r2275516	Holumnica	10	Prešovský kraj, Slovensko	20.495,49.188,20.621,49.25	10	0
+r2273326	Holiša	10	Banskobystrický kraj, Slovensko	19.719,48.297,19.77,48.332	9	5
+r2274724	Hostice	10	Banskobystrický kraj, Slovensko	20.041,48.204,20.134,48.268	10	5
+r2274774	Hodejovec	10	Banskobystrický kraj, Slovensko	19.968,48.247,20.04,48.296	9	4
+r2274789	Hodejov	10	Banskobystrický kraj, Slovensko	19.928,48.282,20.022,48.327	10	6
+r2274809	Horné Zahorany	10	Banskobystrický kraj, Slovensko	19.979,48.454,20.013,48.494	9	4
+r2274826	Hostišovce	10	Banskobystrický kraj, Slovensko	20.096,48.481,20.157,48.52	9	4
+r2275141	Hozelec	10	Prešovský kraj, Slovensko	20.319,49.008,20.372,49.052	10	5
+r2275161	Hôrka	10	Prešovský kraj, Slovensko	20.359,49.005,20.416,49.048	10	6
+r2275516	Holumnica	10	Prešovský kraj, Slovensko	20.495,49.188,20.621,49.25	10	5
 r228511	Horgues	10	Occitanie, France	0.066,43.174,0.096,43.201	10	6
 r2298163	Hollywood Park	10	Texas, United States	-98.502,29.587,-98.471,29.609	10	7
 r2320611	Holovanivsk	9	Кіровоградська область, Україна	30.412,48.359,30.48,48.407	12	7
-r2322336	Holčíkovce	10	Prešovský kraj, Slovensko	21.697,48.995,21.752,49.044	9	0
-r2324011	Hostovice	10	Prešovský kraj, Slovensko	22.103,49.093,22.234,49.17	10	0
+r2322336	Holčíkovce	10	Prešovský kraj, Slovensko	21.697,48.995,21.752,49.044	9	5
+r2324011	Hostovice	10	Prešovský kraj, Slovensko	22.103,49.093,22.234,49.17	10	5
 r2338273	Hoo St. Werburgh	10	England, United Kingdom	0.517,51.399,0.652,51.446	11	0
 r2349431	Hoste	10	Grand Est, France	6.825,49.043,6.908,49.073	10	5
 r2362401	Holzelfingen	10	Baden-Württemberg, Deutschland	9.262,48.404,9.316,48.443	9	0
@@ -1942,11 +1942,11 @@ r237429	Hoquiam	9	Washington, United States	-123.951,46.952,-123.852,47.022	12	7
 r2374648	Hochstädten	10	Hessen, Deutschland	8.638,49.704,8.674,49.729	9	5
 r2374823	Hódmezővásárhelyi járás	4	Csongrád-Csanád megye, Magyarország	20.143,46.295,20.615,46.57	10	0
 r2374863	Hollingbourne	10	England, United Kingdom	0.598,51.249,0.681,51.292	10	5
-r2381102	Honce	10	Košický kraj, Slovensko	20.388,48.653,20.431,48.692	9	0
-r2384723	Hodkovce	10	Košický kraj, Slovensko	21.08,48.656,21.107,48.706	9	0
-r2384727	Hosťovce	10	Košický kraj, Slovensko	20.835,48.566,20.876,48.591	10	0
-r2386609	Horovce	10	Košický kraj, Slovensko	21.731,48.643,21.796,48.722	9	0
-r2386793	Horňa	10	Košický kraj, Slovensko	22.178,48.749,22.226,48.777	9	0
+r2381102	Honce	10	Košický kraj, Slovensko	20.388,48.653,20.431,48.692	9	5
+r2384723	Hodkovce	10	Košický kraj, Slovensko	21.08,48.656,21.107,48.706	9	4
+r2384727	Hosťovce	10	Košický kraj, Slovensko	20.835,48.566,20.876,48.591	10	4
+r2386609	Horovce	10	Košický kraj, Slovensko	21.731,48.643,21.796,48.722	9	5
+r2386793	Horňa	10	Košický kraj, Slovensko	22.178,48.749,22.226,48.777	9	5
 r2389088	Holzsußra	10	Thüringen, Deutschland	10.641,51.277,10.719,51.303	9	5
 r2389793	Holbrook	9	Massachusetts, United States	-71.035,42.119,-70.976,42.169	11	8
 r2394776	Hora	10	Київська область, Україна	30.831,50.356,30.882,50.38	11	7
@@ -2012,35 +2012,35 @@ r2688911	Houston	8	Texas, United States	-95.91,29.547,-95.012,30.11	18	12
 r2690020	Horodło	10	Woj Lubelskie, Polska	23.875,50.833,24.146,51.003	10	7
 r270072	Hovsgel	3	Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	96.875,48.235,102.785,52.149	14	0
 r2702218	Houeillès	10	Nouvelle-Aquitaine, France	-0.039,44.15,0.13,44.228	11	5
-r2702680	Honggu	8	甘肃省, 中国	102.828,36.133,103.37,36.47	10	0
+r2702680	Honggu	8	甘肃省, 中国	102.828,36.133,103.37,36.47	10	10
 r2702983	Holford	10	England, United Kingdom	-3.236,51.13,-3.158,51.179	10	4
 r270614	Hocking County	4	Ohio, United States	-82.749,39.361,-82.159,39.662	12	8
-r2709806	Honghu City	8	湖北省, 中国	113.123,29.643,114.085,30.205	12	0
+r2709806	Honghu City	8	湖北省, 中国	113.123,29.643,114.085,30.205	12	10
 r2713203	Hoog Soeren	10	Gelderland, Nederland	5.813,52.188,5.904,52.234	11	5
 r2713280	Hoenderloo	10	Gelderland, Nederland	5.861,52.099,5.955,52.153	12	6
 r2714648	Hoofdplaat	10	Zeeland, Nederland	3.591,51.352,3.694,51.403	11	5
 r2716696	Hoedekenskerke	10	Zeeland, Nederland	3.881,51.403,3.963,51.445	10	5
 r2716716	Hoogerheide	10	Noord-Brabant, Nederland	4.293,51.414,4.365,51.467	12	7
 r2718183	Hooge Mierde	10	Noord-Brabant, Nederland	5.071,51.361,5.156,51.422	10	6
-r2719408	Honghe County	8	云南省, 中国	101.822,23.088,102.615,23.431	11	0
+r2719408	Honghe County	8	云南省, 中国	101.822,23.088,102.615,23.431	11	9
 r2721503	Horodyshche	9	Черкаська область, Україна	31.386,49.25,31.508,49.326	13	8
 r2723404	Honghe	4	云南省, 中国	101.798,22.443,104.279,24.768	13	0
 r2723533	Hongta District	8	云南省, 中国	102.288,24.144,102.696,24.542	11	0
 r2728547	Horssen	10	Gelderland, Nederland	5.577,51.836,5.643,51.869	10	6
 r2729430	Horodysko	10	Woj Lubelskie, Polska	23.39,50.943,23.46,50.984	8	0
 r2738329	Hockley Heath	10	England, United Kingdom	-1.804,52.348,-1.772,52.38	10	0
-r2747282	Hoxud County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.614,41.415,88.352,42.799	11	0
-r2748331	Hotan City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.832,36.918,80.453,37.839	15	0
+r2747282	Hoxud County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.614,41.415,88.352,42.799	11	9
+r2748331	Hotan City	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	79.832,36.918,80.453,37.839	15	11
 r2748332	Hotan County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	78.797,34.967,80.58,38.085	12	11
 r2748339	Hotan Prefecture	4	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.398,34.332,84.984,39.623	14	12
 r275085	Hohenroda	6	Hessen, Deutschland	9.887,50.767,9.978,50.861	11	6
-r2751614	Hoboksar Mongol Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.684,45.328,87.338,47.118	11	0
+r2751614	Hoboksar Mongol Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.684,45.328,87.338,47.118	11	8
 r2752851	Hohhot City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	110.511,39.587,112.305,41.381	16	13
 r2753356	Hongshan District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.844,42.032,119.184,42.344	10	0
 r2753400	Holingol City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.308,45.396,119.865,45.681	11	10
 r2753401	Horqin District	5	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.676,43.361,123.005,43.951	11	0
 r2753402	Horqin Left Rear Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.585,42.668,123.715,43.696	11	11
-r2753403	Horqin Left Middle Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.138,43.544,123.533,44.507	11	0
+r2753403	Horqin Left Middle Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.138,43.544,123.533,44.507	11	9
 r2753437	Horqin Right Front Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.858,45.815,122.814,47.03	11	10
 r2753438	Horqin Right Middle Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.703,44.256,122.29,46.224	11	10
 r2755015	Horton	10	England, United Kingdom	-2.979,50.921,-2.933,50.94	9	0
@@ -2053,7 +2053,7 @@ r2785346	Hongyuan County	8	四川省, 中国	101.852,31.853,103.345,33.322	12	9
 r2786235	Hohentengen am Hochrhein	10	Baden-Württemberg, Deutschland	8.346,47.566,8.495,47.607	12	7
 r2788136	Hohenstadt	10	Baden-Württemberg, Deutschland	9.633,48.517,9.697,48.554	11	5
 r2789618	Holzkirch	10	Baden-Württemberg, Deutschland	9.97,48.511,10.044,48.542	11	4
-r2789922	Hongya County	8	四川省, 中国	102.847,29.403,103.532,30.008	10	0
+r2789922	Hongya County	8	四川省, 中国	102.847,29.403,103.532,30.008	10	10
 r2792736	Hochdorf	10	Baden-Württemberg, Deutschland	9.441,48.679,9.494,48.708	11	7
 r2793194	Holzmaden	10	Baden-Württemberg, Deutschland	9.504,48.629,9.556,48.647	12	6
 r2801320	Hochdorf	10	Baden-Württemberg, Deutschland	9.75,47.991,9.835,48.059	11	6
@@ -2124,7 +2124,7 @@ r306358	Hollenstedt	10	Niedersachsen, Deutschland	9.669,53.329,9.735,53.396	12	7
 r3067768	Hongrong Village	6	高雄市, 臺灣	120.297,22.708,120.308,22.718	0	0
 r3067769	Hongyi Village	6	高雄市, 臺灣	120.295,22.695,120.324,22.72	0	0
 r3069102	Honstetten	10	Baden-Württemberg, Deutschland	8.846,47.874,8.921,47.916	1	5
-r3074573	Hongjiang	8	湖南省, 中国	109.533,26.993,110.523,27.479	11	0
+r3074573	Hongjiang	8	湖南省, 中国	109.533,26.993,110.523,27.479	11	10
 r3078422	Holland	11	Vermont, United States	-72.066,44.931,-71.899,45.008	10	5
 r3080399	Hongshan District	8	湖北省, 中国	114.167,30.381,114.636,30.696	11	0
 r3081072	Hoffenheim	10	Baden-Württemberg, Deutschland	8.803,49.255,8.868,49.295	15	0
@@ -2135,7 +2135,7 @@ r3094236	Hockley	10	England, United Kingdom	0.617,51.593,0.67,51.621	11	7
 r3100752	Holubyne	10	Закарпатська область, Україна	22.955,48.56,22.989,48.59	10	6
 r310390	Honigsee	10	Schleswig-Holstein, Deutschland	10.146,54.214,10.209,54.259	10	5
 r3110761	Hopetoun	9	Victoria, Australia	142.132,-35.835,142.601,-35.562	11	5
-r3144163	Hong'an County	8	湖北省, 中国	114.397,30.93,114.828,31.588	12	0
+r3144163	Hong'an County	8	湖北省, 中国	114.397,30.93,114.828,31.588	12	10
 r3145501	Holzhausen	10	Thüringen, Deutschland	10.845,50.838,10.907,50.865	9	0
 r3153864	Hohensachsen	10	Baden-Württemberg, Deutschland	8.645,49.514,8.704,49.53	9	0
 r3155197	Horicon	6	New York, United States	-73.814,43.624,-73.629,43.784	10	6
@@ -2185,8 +2185,8 @@ r3237003	Hongqi District	8	河南省, 中国	113.865,35.203,114.094,35.348	10	11
 r3237760	Hockworthy	10	England, United Kingdom	-3.419,50.957,-3.349,50.987	8	0
 r3239915	Holendra	10	Тернопільська область, Україна	25.096,49.26,25.116,49.267	8	4
 r3281187	Houldizy	10	Grand Est, France	4.653,49.799,4.692,49.826	10	5
-r3285992	Hongtong County	8	山西省, 中国	111.341,36.092,111.895,36.542	12	0
-r3285993	Houma City	8	山西省, 中国	111.261,35.536,111.454,35.707	11	0
+r3285992	Hongtong County	8	山西省, 中国	111.341,36.092,111.895,36.542	12	10
+r3285993	Houma City	8	山西省, 中国	111.261,35.536,111.454,35.707	11	10
 r3286893	Hongqiao District	8	天津市, 中国	117.093,39.14,117.188,39.191	11	11
 r3294902	Höchst	10	Hessen, Deutschland	8.913,50.254,8.965,50.282	9	0
 r330700	Hollis	10	New Hampshire, United States	-71.642,42.703,-71.525,42.804	12	7
@@ -2853,7 +2853,7 @@ r556627	Hohn	10	Schleswig-Holstein, Deutschland	9.393,54.269,9.584,54.337	11	6
 r5569402	Höpfigheim	10	Baden-Württemberg, Deutschland	9.215,48.973,9.268,48.996	9	0
 r55826	Hordain	10	Hauts-de-France, France	3.305,50.248,3.354,50.274	12	6
 r55858	Honnecourt-sur-Escaut	10	Hauts-de-France, France	3.166,50.011,3.245,50.058	11	5
-r5605851	Hostotipaquillo	9	Jalisco, México	-104.243,20.936,-103.856,21.205	10	0
+r5605851	Hostotipaquillo	9	Jalisco, México	-104.243,20.936,-103.856,21.205	10	7
 r56084	Hörgársveit	4	Norðurland eystra, Ísland	-18.894,65.364,-18.129,65.883	10	0
 r5608507	Horton	10	Queensland, Australia	152.309,-25.248,152.355,-25.208	8	0
 r5614793	Horton	10	England, United Kingdom	-1.988,50.849,-1.881,50.882	10	0
@@ -2955,7 +2955,7 @@ r62394	Hohenlohekreis	4	Baden-Württemberg, Deutschland	9.343,49.096,9.86,49.431
 r62402	Hochsauerlandkreis	4	Nordrhein-Westfalen, Deutschland	7.864,51.093,8.971,51.549	14	0
 r6256424	How Caple	10	England, United Kingdom	-2.598,51.963,-2.552,51.984	9	0
 r62566	Hochtaunuskreis	4	Hessen, Deutschland	8.315,50.156,8.712,50.415	13	0
-r62589	Hof	9	Bayern, Deutschland	11.807,50.267,11.972,50.355	15	0
+r62589	Hof	9	Bayern, Deutschland	11.807,50.267,11.972,50.355	15	9
 r6281021	Holme Lacy	10	England, United Kingdom	-2.692,51.99,-2.62,52.031	11	0
 r6291545	Houston	10	Delaware, United States	-75.511,38.914,-75.496,38.921	10	5
 r6293909	Hohlovo	11	Владимирская область, Россия	40.747,56.201,40.762,56.207	7	1
@@ -3031,7 +3031,7 @@ r6810899	Hołny Mejera	10	Woj Podlaskie, Polska	23.459,54.138,23.488,54.159	9	0
 r6810911	Hołny Wolmera	10	Woj Podlaskie, Polska	23.442,54.103,23.499,54.135	9	0
 r6817764	Honaïne District	4	تلمسان ⵜⵍⵎⵙⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.726,35.108,-1.473,35.238	8	0
 r6836380	Holbrook	9	Arizona, United States	-110.219,34.866,-110.128,34.947	13	7
-r6838237	Hongtou Village	10	臺東縣, 臺灣	121.526,22.001,121.588,22.051	8	0
+r6838237	Hongtou Village	10	臺東縣, 臺灣	121.526,22.001,121.588,22.051	8	6
 r6838421	Hochfelden	10	Grand Est, France	7.529,48.724,7.593,48.773	12	7
 r6838553	Hoefingen	10	Baden-Württemberg, Deutschland	8.975,48.804,9.045,48.834	10	0
 r6839231	Holiki	10	Woj Podlaskie, Polska	23.318,53.51,23.356,53.533	8	0
@@ -3090,7 +3090,7 @@ r7144865	Hostynne-Kolonia	10	Woj Lubelskie, Polska	23.644,50.717,23.714,50.759	8
 r7147111	Horyszów-Kolonia	11	Woj Lubelskie, Polska	23.565,50.756,23.589,50.773	7	0
 r7147213	Horyszów	10	Woj Lubelskie, Polska	23.575,50.737,23.659,50.775	9	5
 r7153780	Hôtel Dieu	6	محافظة بيروت, لبنان	35.513,33.879,35.523,33.884	0	0
-r7155960	Hondo Valle	9	Elías Piña, República Dominicana	-71.789,18.662,-71.623,18.76	10	0
+r7155960	Hondo Valle	9	Elías Piña, República Dominicana	-71.789,18.662,-71.623,18.76	10	8
 r7156874	Houston	10	Mississippi, United States	-89.043,33.878,-88.972,33.929	12	7
 r7157624	Holly Springs	9	Mississippi, United States	-89.495,34.739,-89.412,34.801	13	7
 r7163771	Hollandale	10	Mississippi, United States	-90.87,33.157,-90.837,33.191	11	6
@@ -3356,7 +3356,7 @@ r9471965	Hongwei	9	黑龙江省, 中国	131.352,45.781,131.925,46.222	7	0
 r947833	Hopton CP	11	England, United Kingdom	-1.64,53.069,-1.597,53.111	10	0
 r947834	Hognaston CP	10	England, United Kingdom	-1.674,53.031,-1.628,53.065	9	0
 r948001	Hope	10	England, United Kingdom	-1.807,53.335,-1.725,53.394	11	0
-r948107	Hollington CP	10	England, United Kingdom	-1.676,52.94,-1.642,52.964	9	0
+r948107	Hollington CP	10	England, United Kingdom	-1.676,52.94,-1.642,52.964	9	4
 r9482427	Horpmaal	10	Vlaanderen, België / Belgique / Belgien	5.316,50.738,5.354,50.769	8	0
 r9495222	Hongqi Subdistrict	6	吉林省, 中国	126.409,41.932,126.434,41.945	7	0
 r9502908	Houtan Village	6	嘉義縣, 臺灣	120.339,23.443,120.351,23.468	8	0
@@ -3443,14 +3443,14 @@ r9964680	Horlești	4	Iași, România	27.324,47.05,27.458,47.149	10	0
 r9964687	Holboca	4	Iași, România	27.61,47.129,27.745,47.234	10	0
 r9976048	Hongshan Subdistrict	6	河南省, 中国	112.331,34.685,112.391,34.735	7	0
 r2432415	Hobsons Bay	4	Victoria, Australia	144.751,-37.9,144.919,-37.814	11	0
+r8430107	Holden	4	Alberta, Canada	-112.246,53.223,-112.221,53.237	10	0
 r9102763	Holdfast Bay	4	South Australia, Australia	138.506,-35.042,138.538,-34.963	10	0
-r9450555	Horseshoe Bay	4	Alberta, Canada	-111.378,54.115,-111.359,54.129	8	0
-r11891859	Holland	6	Wisconsin, United States	-87.921,43.543,-87.741,43.631	9	0
 r11984288	Honey Creek	10	Wisconsin, United States	-89.994,43.293,-89.837,43.38	9	0
+r11891859	Holland	6	Wisconsin, United States	-87.921,43.543,-87.741,43.631	9	0
 r3639118	Hortonia	6	Wisconsin, United States	-88.739,44.316,-88.615,44.38	8	0
 r5012134	How	6	Wisconsin, United States	-88.488,44.941,-88.365,45.03	8	0
 r8363967	Homestead	6	Wisconsin, United States	-88.366,45.718,-88.178,45.809	8	0
 r9212832	Holton	6	Wisconsin, United States	-90.317,44.946,-90.198,45.034	8	0
 r9212843	Holway	6	Wisconsin, United States	-90.557,45.031,-90.433,45.119	8	0
 r9212858	Hoard	6	Wisconsin, United States	-90.557,44.944,-90.433,45.031	8	0
-r8430107	Holden	4	Alberta, Canada	-112.246,53.223,-112.221,53.237	10	0
+r9450555	Horseshoe Bay	4	Alberta, Canada	-111.378,54.115,-111.359,54.129	8	0

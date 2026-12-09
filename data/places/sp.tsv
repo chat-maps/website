@@ -306,10 +306,10 @@ r16473951	Spruce Hill	10	Pennsylvania, United States	-77.538,40.421,-77.404,40.5
 r16486577	Spring	6	Pennsylvania, United States	-77.321,40.699,-77.172,40.833	8	0
 r16551615	Sp. Škofije (naselje)	6	Koper / Capodistria, Slovenija	13.767,45.558,13.799,45.583	0	0
 r16769079	Spokoinaya	10	Краснодарский край, Россия	41.346,44.233,41.438,44.285	9	7
-r1682672	Spiez	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.623,46.66,7.725,46.722	14	0
-r1683111	Spiringen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.698,46.84,8.958,46.92	11	0
-r1683940	Speicher	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.425,47.39,9.463,47.435	11	0
-r1684429	Spreitenbach	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.341,47.401,8.392,47.435	13	0
+r1682672	Spiez	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.623,46.66,7.725,46.722	14	8
+r1683111	Spiringen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.698,46.84,8.958,46.92	11	5
+r1683940	Speicher	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.425,47.39,9.463,47.435	11	7
+r1684429	Spreitenbach	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.341,47.401,8.392,47.435	13	8
 r169291	Spalding	10	Nebraska, United States	-98.368,41.683,-98.355,41.694	10	5
 r16939870	Spicers Cove	6	Nova Scotia, Canada	-64.908,45.427,-64.873,45.453	0	0
 r169542	Spencer	10	Nebraska, United States	-98.709,42.865,-98.692,42.882	10	5
@@ -375,7 +375,7 @@ r184941	Spavinaw	10	Oklahoma, United States	-95.057,36.384,-95.043,36.411	12	5
 r18510318	Spāre	10	Cēsu novads, Latvija	25.22,57.19,25.236,57.197	7	0
 r185109	Springer	10	Oklahoma, United States	-97.161,34.26,-97.073,34.333	10	5
 r18511056	Spunģēni	10	Jēkabpils novads, Latvija	25.806,56.537,25.829,56.544	0	0
-r185283	Sperry	9	Oklahoma, United States	-96.002,36.277,-95.964,36.307	10	0
+r185283	Sperry	9	Oklahoma, United States	-96.002,36.277,-95.964,36.307	10	6
 r18661286	Sproģi	10	Aizkraukles novads, Latvija	25.162,56.267,25.189,56.279	7	0
 r186721	Springfield	8	Oregon, United States	-123.05,44.024,-122.879,44.095	14	9
 r186815	Spray	10	Oregon, United States	-119.798,44.825,-119.79,44.837	11	4
@@ -490,32 +490,32 @@ r21699129	Spirit Lake	6	Iowa, United States	-95.151,43.43,-95.032,43.501	0	0
 r21710245	Special Geographic Area	4	Bangsamoro, Philippines	124.339,6.947,124.914,7.383	12	10
 r2179053	Sparta	4	Πελοποννήσου, Ελλάς	22.221,36.854,22.654,37.336	11	0
 r21825051	Spruce	6	Missouri, United States	-94.182,38.302,-94.068,38.391	8	0
-r2204004	Špačince	10	Trnavský kraj, Slovensko	17.564,48.412,17.643,48.477	10	0
+r2204004	Špačince	10	Trnavský kraj, Slovensko	17.564,48.412,17.643,48.477	10	6
 r2219742	Sparneck	10	Bayern, Deutschland	11.807,50.131,11.911,50.213	7	6
 r2221424	Sparwood	9	British Columbia, Canada	-114.917,49.631,-114.659,49.966	12	7
 r2221845	Spallumcheen	6	British Columbia, Canada	-119.331,50.34,-119.081,50.554	10	0
-r2265310	Špania Dolina	10	Banskobystrický kraj, Slovensko	19.096,48.78,19.162,48.826	12	0
+r2265310	Špania Dolina	10	Banskobystrický kraj, Slovensko	19.096,48.78,19.162,48.826	12	4
 r2266429	Spören	10	Sachsen-Anhalt, Deutschland	12.086,51.587,12.159,51.616	8	4
 r226749	Split-Dalmatia County	3	Hrvatska	15.727,42.391,17.451,43.974	14	11
-r2274788	Španie Pole	10	Banskobystrický kraj, Slovensko	20.107,48.504,20.158,48.544	9	0
-r2275145	Spišský Štiavnik	10	Prešovský kraj, Slovensko	20.308,48.952,20.397,49.009	10	0
-r2275147	Spišské Bystré	10	Prešovský kraj, Slovensko	20.194,48.919,20.285,49.017	10	0
-r2275148	Spišská Teplica	10	Prešovský kraj, Slovensko	20.149,49.012,20.279,49.06	10	0
-r2275500	Spišská Stará Ves	9	Prešovský kraj, Slovensko	20.317,49.355,20.395,49.405	12	0
-r2275502	Spišské Hanušovce	10	Prešovský kraj, Slovensko	20.315,49.301,20.386,49.341	10	0
-r2275506	Spišská Belá	9	Prešovský kraj, Slovensko	20.352,49.166,20.491,49.227	12	0
-r2275742	Spišský Hrhov	10	Prešovský kraj, Slovensko	20.615,48.977,20.666,49.029	11	0
-r2275746	Spišské Podhradie	9	Prešovský kraj, Slovensko	20.691,48.966,20.792,49.063	13	0
-r2275750	Spišský Štvrtok	10	Prešovský kraj, Slovensko	20.438,48.968,20.51,49.037	12	0
+r2274788	Španie Pole	10	Banskobystrický kraj, Slovensko	20.107,48.504,20.158,48.544	9	3
+r2275145	Spišský Štiavnik	10	Prešovský kraj, Slovensko	20.308,48.952,20.397,49.009	10	6
+r2275147	Spišské Bystré	10	Prešovský kraj, Slovensko	20.194,48.919,20.285,49.017	10	6
+r2275148	Spišská Teplica	10	Prešovský kraj, Slovensko	20.149,49.012,20.279,49.06	10	6
+r2275500	Spišská Stará Ves	9	Prešovský kraj, Slovensko	20.317,49.355,20.395,49.405	12	6
+r2275502	Spišské Hanušovce	10	Prešovský kraj, Slovensko	20.315,49.301,20.386,49.341	10	5
+r2275506	Spišská Belá	9	Prešovský kraj, Slovensko	20.352,49.166,20.491,49.227	12	7
+r2275742	Spišský Hrhov	10	Prešovský kraj, Slovensko	20.615,48.977,20.666,49.029	11	6
+r2275746	Spišské Podhradie	9	Prešovský kraj, Slovensko	20.691,48.966,20.792,49.063	13	7
+r2275750	Spišský Štvrtok	10	Prešovský kraj, Slovensko	20.438,48.968,20.51,49.037	12	6
 r237598	Spokane Valley	9	Washington, United States	-117.347,47.6,-117.143,47.71	13	10
 r237599	Spokane	8	Washington, United States	-117.604,47.587,-117.304,47.759	17	10
 r237881	Springdale	10	Washington, United States	-117.758,48.048,-117.736,48.078	10	4
 r237969	Spangle	10	Washington, United States	-117.388,47.423,-117.374,47.434	11	4
 r238019	Sprague	10	Washington, United States	-117.986,47.293,-117.962,47.307	11	5
-r2381990	Spišské Tomášovce	10	Košický kraj, Slovensko	20.425,48.924,20.491,48.977	10	0
-r2382009	Spišská Nová Ves	9	Košický kraj, Slovensko	20.424,48.857,20.603,48.971	14	0
-r2382013	Spišské Vlachy	9	Košický kraj, Slovensko	20.754,48.89,20.853,48.971	11	0
-r2382016	Spišský Hrušov	10	Košický kraj, Slovensko	20.669,48.926,20.732,48.978	10	0
+r2381990	Spišské Tomášovce	10	Košický kraj, Slovensko	20.425,48.924,20.491,48.977	10	6
+r2382009	Spišská Nová Ves	9	Košický kraj, Slovensko	20.424,48.857,20.603,48.971	14	9
+r2382013	Spišské Vlachy	9	Košický kraj, Slovensko	20.754,48.89,20.853,48.971	11	7
+r2382016	Spišský Hrušov	10	Košický kraj, Slovensko	20.669,48.926,20.732,48.978	10	6
 r239877	Spencer	9	West Virginia, United States	-81.378,38.792,-81.334,38.816	12	6
 r2403516	Springvale	6	Victoria, Australia	145.137,-37.964,145.187,-37.925	12	0
 r2403548	Springvale South	6	Victoria, Australia	145.13,-37.984,145.162,-37.96	9	0
@@ -725,7 +725,7 @@ r6076720	Spring Hill	6	New South Wales, Australia	150.859,-34.467,150.88,-34.44	
 r6078444	Spytków	10	Woj Dolnoslaskie, Polska	14.989,51.02,15.024,51.04	8	0
 r6105469	Springwater	6	Ontario, Canada	-79.985,44.339,-79.643,44.648	11	8
 r6142405	Sprowa	10	Woj Świętokrzyskie, Polska	19.844,50.578,19.929,50.622	9	0
-r62352	Speyer	9	Rheinland-Pfalz, Deutschland	8.377,49.283,8.492,49.376	16	0
+r62352	Speyer	9	Rheinland-Pfalz, Deutschland	8.377,49.283,8.492,49.376	16	9
 r6257001	Spalice	10	Woj Dolnoslaskie, Polska	17.403,51.198,17.446,51.233	9	6
 r62683	Spree-Neiße - Sprjewja-Nysa	4	Brandenburg, Deutschland	14.073,51.505,14.766,52.058	13	0
 r6362934	Special Capital Region of Jakarta	8	Indonesia	106.39,-6.374,106.974,-5.204	19	14
@@ -835,21 +835,21 @@ r9741022	Spengiai	10	Klaipėdos apskritis, Lietuva	21.249,55.616,21.275,55.631	6
 r9742487	Sprâncenata	4	Olt, România	24.562,44.007,24.72,44.095	0	0
 r9744198	Spineni	4	Olt, România	24.481,44.657,24.609,44.773	0	0
 r9851415	Springfield	6	Ohio, United States	-84.459,41.427,-84.342,41.514	8	0
-r4166910	Spruce Grove	8	Alberta, Canada	-113.961,53.512,-113.849,53.57	13	0
-r10373200	Springbrook	11	Alberta, Canada	-113.885,52.172,-113.865,52.182	0	6
-r8430142	Spirit River No. 133	4	Alberta, Canada	-118.94,55.636,-118.466,55.898	9	0
+r4166910	Spruce Grove	8	Alberta, Canada	-113.961,53.512,-113.849,53.57	13	9
 r11940267	Springfield	4	Manitoba, Canada	-97.027,49.796,-96.361,50.063	11	0
+r8416093	Spring Lake	10	Alberta, Canada	-114.15,53.51,-114.125,53.527	10	5
 r10923468	Spring Brook	6	Wisconsin, United States	-91.834,44.734,-91.65,44.857	10	0
 r11565320	Spring Grove	11	Wisconsin, United States	-89.485,42.5,-89.366,42.597	9	0
-r11600505	Springvale	6	Wisconsin, United States	-88.766,43.72,-88.644,43.808	8	0
 r12033745	Spring Prairie	11	Wisconsin, United States	-88.426,42.669,-88.306,42.756	9	6
-r12037670	Springfield	6	Wisconsin, United States	-92.258,44.945,-92.135,45.032	8	0
-r12074942	Spring Lake	11	Wisconsin, United States	-92.258,44.771,-92.136,44.858	8	0
-r7041966	Springwater	6	Wisconsin, United States	-89.247,44.156,-89.128,44.244	8	0
-r8364450	Spruce	11	Wisconsin, United States	-88.245,44.937,-88.121,45.026	8	0
+r9193951	Springbrook	11	Wisconsin, United States	-91.788,45.899,-91.661,45.984	9	5
+r4014903	Springfield	10	Wisconsin, United States	-89.601,43.118,-89.481,43.207	9	6
 r8365018	Springdale	6	Wisconsin, United States	-89.721,42.944,-89.602,43.032	9	6
 r9175367	Spider Lake	6	Wisconsin, United States	-91.302,46.068,-90.925,46.158	9	0
-r9179251	Spirit	10	Wisconsin, United States	-90.167,45.381,-90.042,45.483	8	5
-r9193951	Springbrook	11	Wisconsin, United States	-91.788,45.899,-91.661,45.984	9	5
 r9230531	Springville	6	Wisconsin, United States	-89.909,43.731,-89.717,43.819	9	0
-r8416093	Spring Lake	10	Alberta, Canada	-114.15,53.51,-114.125,53.527	10	0
+r8430142	Spirit River No. 133	4	Alberta, Canada	-118.94,55.636,-118.466,55.898	9	0
+r12074942	Spring Lake	11	Wisconsin, United States	-92.258,44.771,-92.136,44.858	8	0
+r8364450	Spruce	11	Wisconsin, United States	-88.245,44.937,-88.121,45.026	8	0
+r9179251	Spirit	10	Wisconsin, United States	-90.167,45.381,-90.042,45.483	8	5
+r11600505	Springvale	6	Wisconsin, United States	-88.766,43.72,-88.644,43.808	8	0
+r7041966	Springwater	6	Wisconsin, United States	-89.247,44.156,-89.128,44.244	8	0
+r10373200	Springbrook	11	Alberta, Canada	-113.885,52.172,-113.865,52.182	0	6

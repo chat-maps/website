@@ -463,18 +463,18 @@ r16741517	Črnkovci	10	Osječko-baranjska županija, Hrvatska	18.278,45.688,18.3
 r1674649	Cranford	6	England, United Kingdom	-0.663,52.364,-0.614,52.42	9	0
 r1675624	Črna na Koroškem	3	Slovenija	14.675,46.417,14.966,46.512	10	0
 r16801399	Crosby	6	Minnesota, United States	-92.775,45.903,-92.461,45.984	8	0
-r1682417	Crémines	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.431,47.263,7.478,47.309	11	0
+r1682417	Crémines	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.431,47.263,7.478,47.309	11	5
 r16829364	Crab Lake	6	Minnesota, United States	-92.186,47.886,-92.052,47.974	7	0
-r1683304	Cressier (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.113,46.884,7.161,46.909	11	0
-r1683305	Crésuz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.131,46.612,7.153,46.63	10	0
+r1683304	Cressier (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.113,46.884,7.161,46.909	11	5
+r1683305	Crésuz	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.131,46.612,7.153,46.63	10	5
 r1684928	Crans (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.18,46.344,6.253,46.374	12	0
-r1684929	Crassier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.157,46.362,6.18,46.389	11	0
+r1684929	Crassier	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.157,46.362,6.18,46.389	11	6
 r1684930	Cremin	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.83,46.715,6.852,46.733	9	3
-r1684931	Crissier	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.563,46.539,6.592,46.585	12	0
-r1684932	Cronay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.676,46.739,6.725,46.776	10	0
-r1684933	Croy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.462,46.67,6.5,46.698	10	0
-r1685477	Cressier (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.991,47.035,7.053,47.068	11	0
-r1685746	Črenšovci	10	Slovenija	16.238,46.524,16.345,46.599	10	0
+r1684931	Crissier	9	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.563,46.539,6.592,46.585	12	7
+r1684932	Cronay	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.676,46.739,6.725,46.776	10	5
+r1684933	Croy	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.462,46.67,6.5,46.698	10	5
+r1685477	Cressier (NE)	10	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	6.991,47.035,7.053,47.068	11	6
+r1685746	Črenšovci	10	Slovenija	16.238,46.524,16.345,46.599	10	6
 r1685747	Črnomelj	3	Slovenija	15.053,45.421,15.386,45.629	11	0
 r168991	Cricqueville-en-Auge	10	Normandie, France	-0.094,49.222,-0.054,49.252	10	4
 r168992	Cristot	10	Normandie, France	-0.595,49.185,-0.553,49.206	10	4
@@ -684,7 +684,7 @@ r214885	Croatia	1		13.49,42.391,19.447,46.555	20	13
 r216282	Crowmarsh	6	England, United Kingdom	-1.129,51.565,-1.07,51.608	8	0
 r21694722	Crocker	6	Iowa, United States	-93.654,41.692,-93.567,41.761	8	0
 r21694753	Crawford	6	Iowa, United States	-91.601,41.162,-91.486,41.251	8	0
-r2169480	Čremošné	10	Žilinský kraj, Slovensko	18.885,48.806,19.003,48.853	10	0
+r2169480	Čremošné	10	Žilinský kraj, Slovensko	18.885,48.806,19.003,48.853	10	3
 r21695164	Crocker	11	Iowa, United States	-93.698,41.688,-93.581,41.777	0	0
 r21699014	Cresco	6	Iowa, United States	-94.325,42.995,-94.207,43.083	8	0
 r21699031	Crystal	6	Iowa, United States	-93.852,43.169,-93.734,43.256	8	0
@@ -757,7 +757,7 @@ r2856722	Crowhurst	10	England, United Kingdom	0.464,50.862,0.529,50.899	10	0
 r2858870	Crow Head	4	Newfoundland and Labrador, Canada	-54.827,49.653,-54.776,49.701	0	4
 r2860203	Crna Trava	10	Централна Србија, Србија	22.179,42.748,22.518,42.949	11	6
 r2865782	Crawley Down	6	England, United Kingdom	-0.151,51.097,-0.053,51.143	5	0
-r2882579	Crespo	9	Entre Ríos, Argentina	-60.366,-32.083,-60.252,-31.968	12	0
+r2882579	Crespo	9	Entre Ríos, Argentina	-60.366,-32.083,-60.252,-31.968	12	8
 r288362	Crœttwiller	10	Grand Est, France	8.027,48.92,8.05,48.943	10	4
 r2885547	Crézilles	10	Grand Est, France	5.858,48.566,5.922,48.597	10	4
 r2886386	Cressanges	10	Auvergne-Rhône-Alpes, France	3.11,46.414,3.223,46.485	11	5
@@ -823,7 +823,7 @@ r3138583	Cressy	10	Victoria, Australia	143.578,-38.107,143.752,-37.972	10	4
 r315089	Cristais	9	Minas Gerais, Brasil	-45.736,-20.94,-45.39,-20.684	11	8
 r315096	Crisólita	10	Minas Gerais, Brasil	-41.208,-17.38,-40.742,-17.108	10	7
 r315264	Cruzília	9	Minas Gerais, Brasil	-44.896,-21.91,-44.676,-21.586	11	8
-r3153107	Cruz de los Milagros	10	Corrientes, Argentina	-59.167,-28.929,-58.988,-28.768	8	0
+r3153107	Cruz de los Milagros	10	Corrientes, Argentina	-59.167,-28.929,-58.988,-28.768	8	4
 r315370	Cristália	10	Minas Gerais, Brasil	-43.005,-16.876,-42.601,-16.544	10	7
 r315391	Cristiano Otoni	10	Minas Gerais, Brasil	-43.898,-20.895,-43.731,-20.773	11	7
 r315399	Cristina	9	Minas Gerais, Brasil	-45.394,-22.311,-45.164,-22.113	12	8
@@ -964,7 +964,7 @@ r40611	Crispiano	9	Puglia, Italia	17.15,40.551,17.418,40.654	12	8
 r4067302	Cranfield	10	England, United Kingdom	-0.658,52.05,-0.578,52.111	12	0
 r40941	Crispano	9	Campania, Italia	14.279,40.944,14.297,40.971	12	8
 r4103596	Creixomil	10	Braga, Portugal	-8.329,41.429,-8.298,41.447	10	7
-r4110858	Crispi	10	Santa Fe, Argentina	-62.096,-31.935,-61.93,-31.674	8	0
+r4110858	Crispi	10	Santa Fe, Argentina	-62.096,-31.935,-61.93,-31.674	8	5
 r4131949	Cranberry	9	Pennsylvania, United States	-80.153,40.674,-80.056,40.745	13	9
 r4136029	Crespos e Pousada	6	Braga, Portugal	-8.375,41.585,-8.335,41.617	8	6
 r4141294	Cromkill	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.288,54.818,-6.258,54.838	0	0
@@ -1514,7 +1514,7 @@ r957175	Cromwell CP	10	England, United Kingdom	-0.843,53.134,-0.787,53.161	10	0
 r957390	Crosey-le-Petit	10	Bourgogne-Franche-Comté, France	6.462,47.327,6.508,47.358	9	4
 r960995	Crac'h	10	Bretagne, France	-3.037,47.598,-2.953,47.671	12	7
 r961158	Cranbury	9	New Jersey, United States	-74.568,40.277,-74.476,40.339	13	7
-r9624263	Craiova	8	Dolj, România	23.708,44.268,23.906,44.379	16	0
+r9624263	Craiova	8	Dolj, România	23.708,44.268,23.906,44.379	16	10
 r965762	Cressonsacq	10	Hauts-de-France, France	2.541,49.431,2.6,49.463	10	5
 r965765	Crèvecœur-le-Petit	10	Hauts-de-France, France	2.487,49.558,2.516,49.588	10	4
 r969359	Crécy-sur-Serre	10	Hauts-de-France, France	3.579,49.663,3.659,49.723	11	6
@@ -1531,11 +1531,11 @@ r9846495	Cristian	4	Sibiu, România	23.84,45.601,24.078,45.812	0	0
 r9864401	Crna Bara	10	Војводина, Србија	20.224,45.923,20.339,46.012	10	4
 r9883787	Crișan	4	Tulcea, România	29.222,44.946,29.51,45.253	11	0
 r9907516	Crainfeld	10	Hessen, Deutschland	9.33,50.463,9.389,50.504	8	5
-r8401118	Crystal Springs	4	Alberta, Canada	-114.05,52.971,-114.023,52.989	8	0
+r4186539	Crossfield	9	Alberta, Canada	-114.06,51.402,-114.013,51.446	11	7
+r10616955	Cremona	4	Alberta, Canada	-114.501,51.534,-114.471,51.548	11	0
 r12966682	Cross	6	Wisconsin, United States	-91.712,44.127,-91.559,44.247	8	0
-r4186539	Crossfield	9	Alberta, Canada	-114.06,51.402,-114.013,51.446	11	0
 r8195267	Crystal	6	Wisconsin, United States	-91.786,45.813,-91.661,45.9	8	0
 r8228948	Crystal Lake	6	Wisconsin, United States	-89.365,43.894,-89.247,43.983	8	0
 r8368866	Crescent	6	Wisconsin, United States	-89.549,45.555,-89.427,45.645	8	0
 r9215795	Cranmoor	6	Wisconsin, United States	-90.081,44.292,-89.945,44.394	8	0
-r10616955	Cremona	4	Alberta, Canada	-114.501,51.534,-114.471,51.548	11	0
+r8401118	Crystal Springs	4	Alberta, Canada	-114.05,52.971,-114.023,52.989	8	0

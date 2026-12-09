@@ -70,7 +70,7 @@ r11689635	Iluka	6	Western Australia, Australia	115.718,-31.744,115.738,-31.727	1
 r11691331	Illabarook	6	Victoria, Australia	143.614,-37.854,143.69,-37.796	0	0
 r11691665	Illawarra	6	Victoria, Australia	142.654,-37.095,142.737,-37.04	0	0
 r11716670	Ilparpa	10	Northern Territory, Australia	133.787,-23.765,133.87,-23.725	8	5
-r1187146	Illingen	10	Saarland, Deutschland	6.994,49.349,7.124,49.416	12	0
+r1187146	Illingen	10	Saarland, Deutschland	6.994,49.349,7.124,49.416	12	8
 r119530	Ila	10	Georgia, United States	-83.303,34.165,-83.283,34.182	10	5
 r11981801	Ilha de Moçambique	4	Nampula, Moçambique	40.508,-15.123,40.788,-14.986	5	0
 r11982976	Ilha Likoma	4	Northern Region, Malawi	34.709,-12.1,34.759,-12.031	12	0
@@ -83,7 +83,7 @@ r122586	Illinois	3	United States	-91.513,36.97,-87.02,42.508	18	14
 r12310541	Ilova	10	Sisačko-moslavačka županija, Hrvatska	16.772,45.426,16.862,45.475	0	5
 r12343448	Illintsi Urban Hromada	6	Вінницька область, Україна	29.025,48.956,29.415,49.239	9	0
 r12363813	Iliomar	4	Lautém, Timor-Leste	126.727,-8.76,126.955,-8.571	9	0
-r1250973	Ilgın	9	Konya, Türkiye	31.668,37.97,32.145,38.596	12	0
+r1250973	Ilgın	9	Konya, Türkiye	31.668,37.97,32.145,38.596	12	9
 r1252725	Ilbesheim bei Landau in der Pfalz	10	Rheinland-Pfalz, Deutschland	7.974,49.17,8.071,49.192	11	6
 r1254061	Ilbesheim	10	Rheinland-Pfalz, Deutschland	8.037,49.68,8.106,49.7	10	5
 r1259835	Illerich	10	Rheinland-Pfalz, Deutschland	7.144,50.182,7.197,50.22	10	5
@@ -95,7 +95,7 @@ r13015760	Ilala Municipal	4	Dar es Salaam, Tanzania	39.022,-7.094,39.301,-6.793	
 r13265788	Ilino	10	Търговище, България	26.294,43.05,26.355,43.104	8	0
 r1332614	Ilberstedt	10	Sachsen-Anhalt, Deutschland	11.64,51.772,11.697,51.835	10	0
 r13477247	Ilia Blaskovo	10	Шумен, България	27.015,43.186,27.075,43.247	9	5
-r1352970	Ilsenburg	9	Sachsen-Anhalt, Deutschland	10.576,51.79,10.757,51.888	13	0
+r1352970	Ilsenburg	9	Sachsen-Anhalt, Deutschland	10.576,51.79,10.757,51.888	13	7
 r1354538	Ilpendam	10	Noord-Holland, Nederland	4.947,52.448,4.994,52.484	11	6
 r1358782	Il’inskoye	11	Московская область, Россия	37.711,55.34,37.757,55.357	6	0
 r13590538	Iljik-dong	6	경기도, 대한민국	126.869,37.409,126.897,37.432	8	0
@@ -130,7 +130,7 @@ r1506774	Iloilo	4	Western Visayas, Philippines	122.012,10.467,123.36,11.639	15	1
 r1516686	Ilonse	10	Provence-Alpes-Côte d'Azur, France	7.047,43.992,7.132,44.072	11	4
 r153851	Illy	10	Grand Est, France	4.943,49.724,5.014,49.792	10	5
 r1552186	Ilocos Region	3	Philippines	119.75,15.618,120.971,18.651	14	13
-r1557317	Ilava	9	Trenčiansky kraj, Slovensko	18.193,48.933,18.285,49.013	12	0
+r1557317	Ilava	9	Trenčiansky kraj, Slovensko	18.193,48.933,18.285,49.013	12	7
 r157793	Illois	10	Normandie, France	1.606,49.729,1.699,49.764	10	5
 r1591199	Illapel	8	Región de Coquimbo, Chile	-71.397,-31.901,-70.528,-31.279	12	8
 r15998119	Illeret ward	6	Marsabit, Kenya	36.17,3.594,36.728,4.455	0	0
@@ -143,11 +143,11 @@ r16375544	Ilpolosat sublocation	6	Kajiado, Kenya	36.933,-1.809,37.125,-1.616	0	0
 r1647151	Ilgaz	9	Çankırı, Türkiye	33.381,40.791,33.864,41.097	12	0
 r16496591	Ildamat ward	6	Narok, Kenya	35.885,-1.395,36.15,-0.841	0	0
 r165440	Ilmenau	9	Thüringen, Deutschland	10.818,50.561,11.067,50.749	15	9
-r1683082	Illgau	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.693,46.984,8.776,47.011	11	0
+r1683082	Illgau	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.693,46.984,8.776,47.011	11	5
 r1692519	Ilenuța	10	Fălești, Moldova	27.671,47.625,27.75,47.682	8	0
 r17349645	Ile Perseverance 2	3	Sesel	55.46,-4.609,55.47,-4.598	0	0
 r17349646	Ile Perseverance 1	3	Sesel	55.463,-4.614,55.471,-4.604	0	0
-r1754244	İliç	9	Erzincan, Türkiye	38.281,39.276,38.906,39.781	12	0
+r1754244	İliç	9	Erzincan, Türkiye	38.281,39.276,38.906,39.781	12	7
 r17560661	Ilakatra	6	Fitovinany, Madagasikara / Madagascar	47.582,-22.436,47.732,-22.281	0	0
 r175865	Ilion	9	New York, United States	-75.059,42.997,-75.018,43.024	12	7
 r17682685	Iliatsminda	10	კახეთი, საქართველო	45.831,41.563,45.849,41.576	8	5
@@ -214,14 +214,14 @@ r2170761	Iloula Oumalou	6	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣ�
 r2178172	Ilida	4	Δυτικής Ελλάδας, Ελλάς	21.259,37.728,21.664,37.919	11	0
 r2196921	Illange	10	Grand Est, France	6.153,49.316,6.215,49.343	11	6
 r224322	Illiers-Combray	10	Centre-Val de Loire, France	1.146,48.271,1.28,48.333	13	7
-r2257770	Ilija	10	Banskobystrický kraj, Slovensko	18.864,48.392,18.93,48.428	10	0
+r2257770	Ilija	10	Banskobystrický kraj, Slovensko	18.864,48.392,18.93,48.428	10	5
 r2269241	Ilmajoki	9	Etelä-Pohjanmaa, Suomi / Finland	22.15,62.597,22.878,62.876	13	8
 r2270000	Ilheu	10	Occitanie, France	0.586,42.988,0.611,43.004	10	3
 r229766	Ilam Province	3	ایران	45.693,32.049,48.036,34.038	15	0
 r2301550	Ilhet	10	Occitanie, France	0.378,42.942,0.43,42.986	10	4
 r2366996	Ilfov	3	România	25.824,44.234,26.458,44.769	14	0
 r237964	Ilwaco	10	Washington, United States	-124.068,46.297,-123.995,46.322	12	5
-r2381992	Iliašovce	10	Košický kraj, Slovensko	20.482,48.968,20.565,49.02	10	0
+r2381992	Iliašovce	10	Košický kraj, Slovensko	20.482,48.968,20.565,49.02	10	5
 r2400319	Ilfeld	10	Thüringen, Deutschland	10.726,51.564,10.894,51.649	11	6
 r242587	Ilópolis	10	Rio Grande do Sul, Brasil	-52.23,-28.983,-52.067,-28.878	10	7
 r2521758	Ilomantsi	9	Pohjois-Karjala, Suomi / Finland	30.359,62.385,31.587,63.195	14	7

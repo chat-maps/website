@@ -174,7 +174,7 @@ r1706631	Slobozia	10	Ștefan Vodă, Moldova	29.672,46.46,29.793,46.533	9	6
 r17069258	Šlavinka	11	Utenos apskritis, Lietuva	25.686,55.136,25.699,55.151	4	0
 r17369080	Slaveikovo	10	Габрово, България	25.316,42.979,25.406,43.008	9	0
 r1739540	Sliven	3	България	25.808,42.245,26.715,43.039	13	0
-r1744644	Slopná	10	Trenčiansky kraj, Slovensko	18.384,49.021,18.428,49.061	9	0
+r1744644	Slopná	10	Trenčiansky kraj, Slovensko	18.384,49.021,18.428,49.061	9	5
 r174499	Sleepy Hollow	9	New York, United States	-73.874,41.08,-73.844,41.111	16	7
 r1748976	Slavny	10	Тульская область, Россия	36.459,53.506,36.57,53.565	11	0
 r175030	Sloan	10	New York, United States	-78.799,42.884,-78.784,42.901	10	7
@@ -184,7 +184,7 @@ r17642930	Slomer	10	Велико Търново, България	25.238,43.339,
 r17717858	Sliesoriškės	10	Vilniaus apskritis, Lietuva	25.513,54.878,25.536,54.892	5	2
 r17743458	Slivovitsa	10	Велико Търново, България	25.969,43.059,26.058,43.115	9	0
 r17780581	Slivnitsa	9	Софийска, България	23.008,42.814,23.09,42.912	12	7
-r1791685	Slavnica	10	Trenčiansky kraj, Slovensko	18.121,48.989,18.197,49.042	10	0
+r1791685	Slavnica	10	Trenčiansky kraj, Slovensko	18.121,48.989,18.197,49.042	10	5
 r17951277	Sloboda	10	Свердловская область, Россия	59.531,57.007,59.575,57.036	10	5
 r18025381	Slavonski Šamac	10	Brodsko-posavska županija, Hrvatska	18.466,45.044,18.541,45.077	10	5
 r18281529	Slovianoserbsk	9	Луганська область, Україна	38.96,48.678,38.999,48.718	12	7
@@ -269,43 +269,43 @@ r21004087	Slavkovice	10	Kraj Vysočina, Česko	16.007,49.537,16.048,49.568	9	5
 r21016772	Slabce a Malé Slabce	10	Středočeský kraj, Česko	13.695,49.965,13.734,50.013	0	0
 r21066278	Slatinka	10	Jihomoravský kraj, Česko	16.556,49.569,16.58,49.586	0	3
 r21263722	Slanotran	10	Видин, България	22.968,44.014,23.038,44.073	9	5
-r2169478	Slovenské Pravno	10	Žilinský kraj, Slovensko	18.721,48.892,18.81,48.937	10	0
+r2169478	Slovenské Pravno	10	Žilinský kraj, Slovensko	18.721,48.892,18.81,48.937	10	5
 r2181847	Slagelse Municipality	4	Region Sjælland, Danmark	10.945,55.14,11.522,55.51	12	0
-r2183293	Slovany	10	Žilinský kraj, Slovensko	18.738,48.96,18.878,49.023	9	0
+r2183293	Slovany	10	Žilinský kraj, Slovensko	18.738,48.96,18.878,49.023	9	5
 r2185308	Slyudyanka	9	Иркутская область, Россия	103.648,51.633,103.736,51.701	13	8
 r218657	Slovenia	1		13.375,45.421,16.597,46.877	20	12
-r2189560	Slatina nad Bebravou	10	Trenčiansky kraj, Slovensko	18.239,48.815,18.305,48.863	9	0
+r2189560	Slatina nad Bebravou	10	Trenčiansky kraj, Slovensko	18.239,48.815,18.305,48.863	9	5
 r2204017	Slovenská Nová Ves	10	Trnavský kraj, Slovensko	17.506,48.27,17.556,48.312	10	0
-r2205549	Sládkovičovo	9	Trnavský kraj, Slovensko	17.564,48.178,17.689,48.229	12	0
-r2207085	Slovenský Grob	10	Bratislavský kraj, Slovensko	17.257,48.237,17.337,48.265	11	0
-r2209895	Slepčany	10	Nitriansky kraj, Slovensko	18.302,48.292,18.363,48.324	9	0
+r2205549	Sládkovičovo	9	Trnavský kraj, Slovensko	17.564,48.178,17.689,48.229	12	7
+r2207085	Slovenský Grob	10	Bratislavský kraj, Slovensko	17.257,48.237,17.337,48.265	11	7
+r2209895	Slepčany	10	Nitriansky kraj, Slovensko	18.302,48.292,18.363,48.324	9	5
 r2209900	Sľažany	10	Nitriansky kraj, Slovensko	18.292,48.363,18.357,48.412	10	0
-r2217944	Slatina	10	Nitriansky kraj, Slovensko	18.879,48.132,18.932,48.162	10	0
-r2220715	Slatinka nad Bebravou	10	Trenčiansky kraj, Slovensko	18.232,48.841,18.29,48.887	9	0
-r2261462	Slaská	10	Banskobystrický kraj, Slovensko	18.802,48.651,18.853,48.722	9	0
-r2265026	Sliač	9	Banskobystrický kraj, Slovensko	19.026,48.594,19.224,48.667	12	0
-r2265334	Slovenská Ľupča	10	Banskobystrický kraj, Slovensko	19.222,48.732,19.327,48.797	11	0
-r2265512	Slatinské Lazy	10	Banskobystrický kraj, Slovensko	19.279,48.486,19.325,48.52	9	0
-r2272545	Slovenské Kľačany	10	Banskobystrický kraj, Slovensko	19.4,48.247,19.462,48.285	10	0
-r2272546	Slovenské Ďarmoty	10	Banskobystrický kraj, Slovensko	19.253,48.073,19.326,48.106	10	0
-r2274784	Slizké	10	Banskobystrický kraj, Slovensko	20.056,48.501,20.11,48.541	9	0
-r2275512	Slovenská Ves	10	Prešovský kraj, Slovensko	20.363,49.213,20.447,49.29	10	0
-r2322371	Slovenská Kajňa	10	Prešovský kraj, Slovensko	21.663,48.956,21.72,48.993	9	0
-r2322623	Slovenská Volová	10	Prešovský kraj, Slovensko	21.821,48.962,21.88,49.002	9	0
-r2322635	Slovenské Krivé	10	Prešovský kraj, Slovensko	21.996,49.055,22.034,49.087	9	0
-r2381082	Slavec	10	Košický kraj, Slovensko	20.426,48.556,20.5,48.607	10	0
-r2381113	Slavošovce	10	Košický kraj, Slovensko	20.237,48.693,20.311,48.758	10	0
-r2381120	Slavoška	10	Košický kraj, Slovensko	20.324,48.719,20.351,48.75	9	0
-r2382006	Slatvina	10	Košický kraj, Slovensko	20.834,48.951,20.873,48.976	9	0
+r2217944	Slatina	10	Nitriansky kraj, Slovensko	18.879,48.132,18.932,48.162	10	5
+r2220715	Slatinka nad Bebravou	10	Trenčiansky kraj, Slovensko	18.232,48.841,18.29,48.887	9	4
+r2261462	Slaská	10	Banskobystrický kraj, Slovensko	18.802,48.651,18.853,48.722	9	5
+r2265026	Sliač	9	Banskobystrický kraj, Slovensko	19.026,48.594,19.224,48.667	12	7
+r2265334	Slovenská Ľupča	10	Banskobystrický kraj, Slovensko	19.222,48.732,19.327,48.797	11	7
+r2265512	Slatinské Lazy	10	Banskobystrický kraj, Slovensko	19.279,48.486,19.325,48.52	9	5
+r2272545	Slovenské Kľačany	10	Banskobystrický kraj, Slovensko	19.4,48.247,19.462,48.285	10	4
+r2272546	Slovenské Ďarmoty	10	Banskobystrický kraj, Slovensko	19.253,48.073,19.326,48.106	10	5
+r2274784	Slizké	10	Banskobystrický kraj, Slovensko	20.056,48.501,20.11,48.541	9	4
+r2275512	Slovenská Ves	10	Prešovský kraj, Slovensko	20.363,49.213,20.447,49.29	10	6
+r2322371	Slovenská Kajňa	10	Prešovský kraj, Slovensko	21.663,48.956,21.72,48.993	9	5
+r2322623	Slovenská Volová	10	Prešovský kraj, Slovensko	21.821,48.962,21.88,49.002	9	5
+r2322635	Slovenské Krivé	10	Prešovský kraj, Slovensko	21.996,49.055,22.034,49.087	9	4
+r2381082	Slavec	10	Košický kraj, Slovensko	20.426,48.556,20.5,48.607	10	5
+r2381113	Slavošovce	10	Košický kraj, Slovensko	20.237,48.693,20.311,48.758	10	6
+r2381120	Slavoška	10	Košický kraj, Slovensko	20.324,48.719,20.351,48.75	9	4
+r2382006	Slatvina	10	Košický kraj, Slovensko	20.834,48.951,20.873,48.976	9	4
 r2382018	Slovinky	10	Košický kraj, Slovensko	20.721,48.833,20.884,48.897	10	0
-r2384674	Slančík	10	Košický kraj, Slovensko	21.477,48.647,21.512,48.672	9	0
-r2384698	Slanec	10	Košický kraj, Slovensko	21.437,48.599,21.514,48.67	10	0
-r2384732	Slanské Nové Mesto	10	Košický kraj, Slovensko	21.483,48.607,21.579,48.705	9	0
-r2384773	Slanská Huta	10	Košický kraj, Slovensko	21.452,48.544,21.54,48.61	9	0
-r2386289	Slovenské Nové Mesto	10	Košický kraj, Slovensko	21.646,48.389,21.711,48.442	11	0
-r2386308	Slivník	10	Košický kraj, Slovensko	21.514,48.584,21.589,48.615	9	0
-r2386542	Sliepkovce	10	Košický kraj, Slovensko	21.918,48.637,21.962,48.678	10	0
-r2386544	Slavkovce	10	Košický kraj, Slovensko	21.875,48.596,21.944,48.621	9	0
+r2384674	Slančík	10	Košický kraj, Slovensko	21.477,48.647,21.512,48.672	9	4
+r2384698	Slanec	10	Košický kraj, Slovensko	21.437,48.599,21.514,48.67	10	6
+r2384732	Slanské Nové Mesto	10	Košický kraj, Slovensko	21.483,48.607,21.579,48.705	9	5
+r2384773	Slanská Huta	10	Košický kraj, Slovensko	21.452,48.544,21.54,48.61	9	4
+r2386289	Slovenské Nové Mesto	10	Košický kraj, Slovensko	21.646,48.389,21.711,48.442	11	6
+r2386308	Slivník	10	Košický kraj, Slovensko	21.514,48.584,21.589,48.615	9	5
+r2386542	Sliepkovce	10	Košický kraj, Slovensko	21.918,48.637,21.962,48.678	10	5
+r2386544	Slavkovce	10	Košický kraj, Slovensko	21.875,48.596,21.944,48.621	9	5
 r2403390	Slavutych	9	Київська область, Україна	30.586,51.509,30.789,51.553	16	8
 r251091	Slinger	9	Wisconsin, United States	-88.326,43.301,-88.225,43.364	11	7
 r2552942	Sladkiy	10	Краснодарский край, Россия	41.024,44.454,41.053,44.482	8	6
@@ -730,4 +730,4 @@ r9744226	Slătioara	4	Olt, România	24.296,44.378,24.364,44.436	0	0
 r9744252	Slatina	8	Olt, România	24.321,44.39,24.433,44.478	14	0
 r9787107	Slankamenacki Vinogradi	10	Војводина, Србија	20.167,45.146,20.193,45.159	10	4
 r9845365	Slătioara	4	Vâlcea, România	23.812,45.087,23.948,45.167	0	0
-r8462874	Slave Lake	9	Alberta, Canada	-114.81,55.25,-114.733,55.302	13	0
+r8462874	Slave Lake	9	Alberta, Canada	-114.81,55.25,-114.733,55.302	13	7

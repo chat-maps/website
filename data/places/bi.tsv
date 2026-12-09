@@ -607,7 +607,7 @@ r12379588	Biliūnai	10	Kauno apskritis, Lietuva	23.725,54.977,23.788,55.03	7	3
 r123846	Biollet	10	Auvergne-Rhône-Alpes, France	2.655,45.952,2.734,46.023	11	5
 r12389468	Birgunj	6	मधेश प्रदेश, नेपाल	84.81,26.984,84.964,27.233	13	10
 r12389592	Bindabasini	6	मधेश प्रदेश, नेपाल	84.759,26.996,84.819,27.078	0	0
-r1238969	Bilecik	8	Bilecik, Türkiye	29.721,39.993,30.16,40.314	14	0
+r1238969	Bilecik	8	Bilecik, Türkiye	29.721,39.993,30.16,40.314	14	9
 r1241643	Biebern	10	Rheinland-Pfalz, Deutschland	7.423,49.982,7.459,50.013	10	5
 r1242207	Bignicourt	10	Grand Est, France	4.405,49.364,4.438,49.416	10	3
 r12429798	Biljurashi	9	منطقة الباحة, السعودية	41.503,19.698,41.979,20.3	12	9
@@ -716,7 +716,7 @@ r13251332	Bilghaylam Island	6	أبو ظبي, الإمارات العربية ا�
 r13251488	Bilji'an	6	أبو ظبي, الإمارات العربية المتحدة	53.713,23.676,53.924,23.974	0	0
 r13257449	Bilyn	10	Закарпатська область, Україна	24.245,48.097,24.271,48.128	9	6
 r13263886	Bima	4	Nusa Tenggara Barat, Indonesia	117.735,-8.886,119.335,-8.08	12	0
-r13263887	Bima	8	Nusa Tenggara Barat, Indonesia	118.698,-8.532,118.896,-8.34	13	0
+r13263887	Bima	8	Nusa Tenggara Barat, Indonesia	118.698,-8.532,118.896,-8.34	13	10
 r13265910	Bistra	10	Търговище, България	26.538,43.308,26.6,43.348	9	0
 r132823	Bingham	9	Maine, United States	-69.898,44.978,-69.75,45.083	11	5
 r13285832	Bilozerske urban hromada	6	Донецька область, Україна	37.026,48.517,37.183,48.609	9	0
@@ -743,7 +743,7 @@ r13512411	Bieliūnai	10	Utenos apskritis, Lietuva	25.935,55.784,25.962,55.801	5	
 r13514013	Bieliny	10	Woj Mazowieckie, Polska	20.318,52.31,20.341,52.323	7	0
 r13518050	Bielice	10	Woj Mazowieckie, Polska	20.263,52.17,20.301,52.191	9	0
 r135240	Big Bay	10	Michigan, United States	-87.734,46.792,-87.653,46.843	11	4
-r1357023	Bismil	9	Diyarbakır, Türkiye	40.462,37.619,41.092,38.072	12	0
+r1357023	Bismil	9	Diyarbakır, Türkiye	40.462,37.619,41.092,38.072	12	9
 r13573521	Bielany	10	Woj Mazowieckie, Polska	20.876,52.663,20.925,52.688	7	0
 r13579401	Biloong Poongthra	6	བསམ་རྩེ་རྫོང་ཁག་, འབྲུག་ཡུལ།	89.237,27.014,89.329,27.088	0	0
 r135856	Bierne	10	Hauts-de-France, France	2.376,50.946,2.431,50.998	11	6
@@ -865,7 +865,7 @@ r14867887	Birchiș	4	Arad, România	22.086,45.902,22.306,46.014	0	0
 r148698	Biarne	10	Bourgogne-Franche-Comté, France	5.429,47.13,5.477,47.16	10	5
 r14884835	Biringala	10	Sulawesi Selatan, Indonesia	119.384,-5.283,119.409,-5.267	5	0
 r1490272	Birac	10	Nouvelle-Aquitaine, France	-0.09,45.543,-0.022,45.583	10	5
-r14907635	Bitung	8	Sulawesi Utara, Indonesia	125.032,1.387,125.296,1.604	13	0
+r14907635	Bitung	8	Sulawesi Utara, Indonesia	125.032,1.387,125.296,1.604	13	10
 r149309	Bissey-la-Côte	10	Bourgogne-Franche-Comté, France	4.676,47.875,4.735,47.961	10	4
 r14972916	Biringbulu	5	Sulawesi Selatan, Indonesia	119.624,-5.57,119.816,-5.396	0	0
 r149829	Biervliet	10	Zeeland, Nederland	3.644,51.315,3.741,51.364	11	6
@@ -879,7 +879,7 @@ r150547	Billiers	10	Bretagne, France	-2.506,47.512,-2.454,47.538	11	6
 r1506424	Biliran	4	Eastern Visayas, Philippines	124.256,11.457,124.617,11.816	13	10
 r15079101	Bickenrode	6	Thüringen, Deutschland	10.299,51.23,10.375,51.285	0	0
 r15093753	Biernatów	10	Woj Lubuskie, Polska	15.635,51.472,15.664,51.49	7	0
-r1513785	Binz	10	Mecklenburg-Vorpommern, Deutschland	13.524,54.367,13.676,54.478	14	0
+r1513785	Binz	10	Mecklenburg-Vorpommern, Deutschland	13.524,54.367,13.676,54.478	14	7
 r1516728	Biest-Houtakker	10	Noord-Brabant, Nederland	5.131,51.492,5.18,51.524	9	5
 r1520120	Bim	10	Пермский край, Россия	56.299,57.422,56.362,57.448	8	5
 r152688	Biron	10	Nouvelle-Aquitaine, France	-0.52,45.555,-0.451,45.581	10	4
@@ -972,33 +972,33 @@ r16784994	Bieliny	10	Woj Mazowieckie, Polska	20.14,52.345,20.179,52.358	7	3
 r16803206	Bieniew	10	Woj Mazowieckie, Polska	20.108,52.358,20.132,52.387	7	0
 r16804776	Birch Creek	6	Minnesota, United States	-93.055,46.332,-92.927,46.419	8	0
 r16816277	Birch Lake (Unorganized Territory)	6	Minnesota, United States	-92.055,47.715,-91.798,47.803	9	0
-r1682091	Birmensdorf (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.404,47.335,8.475,47.369	12	0
+r1682091	Birmensdorf (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.404,47.335,8.475,47.369	12	7
 r16820983	Binsförth	10	Hessen, Deutschland	9.541,51.051,9.589,51.08	8	0
-r1682380	Biel/Bienne	8	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.201,47.122,7.313,47.177	16	0
-r1682382	Biglen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.612,46.916,7.641,46.94	11	0
+r1682380	Biel/Bienne	8	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.201,47.122,7.313,47.177	16	9
+r1682382	Biglen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.612,46.916,7.641,46.94	11	6
 r1683275	Billens-Hennens	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.863,46.673,6.909,46.7	10	0
-r1683482	Biberist	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.51,47.16,7.578,47.202	12	0
-r1683484	Biezwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.405,47.098,7.437,47.123	10	0
+r1683482	Biberist	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.51,47.16,7.578,47.202	12	7
+r1683484	Biezwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.405,47.098,7.437,47.123	10	5
 r16835267	Biar	10	استان کردستان, ایران	46.943,34.816,46.946,34.819	0	0
-r1683624	Biel-Benken	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.498,47.497,7.537,47.521	11	0
-r1683625	Binningen	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.548,47.527,7.587,47.546	13	0
-r1683626	Birsfelden	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.618,47.541,7.646,47.562	13	0
-r1684271	Biberstein	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.067,47.41,8.104,47.429	11	0
-r1684272	Birmenstorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.227,47.43,8.281,47.473	11	0
-r1684273	Birr	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.188,47.422,8.234,47.442	11	0
-r1684274	Birrhard	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.229,47.424,8.258,47.449	10	0
-r1684275	Birrwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.179,47.279,8.217,47.309	10	0
+r1683624	Biel-Benken	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.498,47.497,7.537,47.521	11	7
+r1683625	Binningen	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.548,47.527,7.587,47.546	13	8
+r1683626	Birsfelden	9	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.618,47.541,7.646,47.562	13	8
+r1684271	Biberstein	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.067,47.41,8.104,47.429	11	6
+r1684272	Birmenstorf	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.227,47.43,8.281,47.473	11	6
+r1684273	Birr	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.188,47.422,8.234,47.442	11	7
+r1684274	Birrhard	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.229,47.424,8.258,47.449	10	5
+r1684275	Birrwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.179,47.279,8.217,47.309	10	5
 r1684505	Bichelsee-Balterswil	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.894,47.428,8.953,47.474	11	6
 r1684506	Birwinken	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.187,47.556,9.246,47.595	10	0
-r1684507	Bischofszell	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.177,47.479,9.26,47.515	12	0
-r1684627	Biasca	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.951,46.326,9.096,46.401	13	0
-r1684628	Bioggio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.87,45.997,8.928,46.039	12	0
-r1684629	Biss'one	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.952,45.936,8.978,45.965	12	0
-r1684853	Bioley-Magnoux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.697,46.715,6.733,46.739	10	0
-r1684855	Bière	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.265,46.516,6.373,46.581	12	0
-r1685275	Binn	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.155,46.306,8.319,46.41	11	0
-r1685277	Bister	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.055,46.329,8.099,46.369	10	0
-r1685278	Bitsch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.996,46.33,8.027,46.376	11	0
+r1684507	Bischofszell	10	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.177,47.479,9.26,47.515	12	7
+r1684627	Biasca	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.951,46.326,9.096,46.401	13	7
+r1684628	Bioggio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.87,45.997,8.928,46.039	12	6
+r1684629	Biss'one	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.952,45.936,8.978,45.965	12	5
+r1684853	Bioley-Magnoux	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.697,46.715,6.733,46.739	10	4
+r1684855	Bière	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.265,46.516,6.373,46.581	12	6
+r1685275	Binn	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.155,46.306,8.319,46.41	11	4
+r1685277	Bister	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	8.055,46.329,8.099,46.369	10	2
+r1685278	Bitsch	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.996,46.33,8.027,46.376	11	5
 r1685453	Bielersee (NE)	5	Neuchâtel, Schweiz / Suisse / Svizzera / Svizra	7.072,47.052,7.088,47.06	0	0
 r1685718	Bistrica ob Sotli	3	Slovenija	15.598,46.03,15.722,46.088	10	0
 r16863987	Birkwalde	10	Brandenburg, Deutschland	13.708,51.683,13.767,51.701	6	0
@@ -1025,7 +1025,7 @@ r1739791	Big Stone County	4	Minnesota, United States	-96.836,45.178,-96.103,45.5
 r1742076	Bingham County	4	Idaho, United States	-113.008,42.863,-111.586,43.627	12	9
 r17467759	Bibaj	10	Rajoni i Ferizajt / Uroševački okrug, Kosova / Kosovo	21.182,42.365,21.216,42.391	8	0
 r17472202	Bijarabin	10	استان گیلان, ایران	48.824,38.425,48.84,38.434	8	0
-r1747577	Birecik	9	Şanlıurfa, Türkiye	37.863,36.83,38.352,37.266	13	0
+r1747577	Birecik	9	Şanlıurfa, Türkiye	37.863,36.83,38.352,37.266	13	9
 r1748183	Bieszczady County	4	Woj Podkarpackie, Polska	22.395,49.002,22.894,49.671	12	8
 r17493035	Biliaivka	9	Одеська область, Україна	30.17,46.437,30.257,46.508	12	8
 r174933	Binghamton	8	New York, United States	-75.95,42.072,-75.857,42.132	15	9
@@ -1074,14 +1074,14 @@ r181648	Bismarck	8	North Dakota, United States	-100.846,46.751,-100.689,46.881	1
 r18183661	Billong-Olo-Lah / Clark Island	4	New South Wales, Australia	151.24,-33.863,151.242,-33.862	0	0
 r18183925	Binakarya	10	Jawa Barat, Indonesia	107.958,-7.156,107.976,-7.137	7	0
 r1819445	Bissendorf	9	Niedersachsen, Deutschland	8.122,52.203,8.327,52.321	13	8
-r1820741	Bigadiç	9	Balıkesir, Türkiye	27.955,39.323,28.644,39.572	12	0
+r1820741	Bigadiç	9	Balıkesir, Türkiye	27.955,39.323,28.644,39.572	12	9
 r18290463	Birliki	10	ქვემო ქართლი, საქართველო	45.06,41.485,45.072,41.498	8	4
 r18328399	Birezhi	10	پارێزگای ھەولێر, العراق	44.266,36.356,44.269,36.36	0	0
 r18335554	Birkenhöhe	10	Brandenburg, Deutschland	13.573,52.642,13.599,52.657	8	5
 r18335555	Birkholzaue	10	Brandenburg, Deutschland	13.599,52.627,13.613,52.641	8	0
 r18335556	Birkholz	10	Brandenburg, Deutschland	13.564,52.609,13.604,52.644	9	0
 r18358491	Bira	10	Sulawesi Tenggara, Indonesia	122.989,-4.425,123.013,-4.393	0	0
-r1836191	Bingöl Merkez	8	Bingöl, Türkiye	40.18,38.713,40.852,39.15	14	0
+r1836191	Bingöl Merkez	8	Bingöl, Türkiye	40.18,38.713,40.852,39.15	14	10
 r1836397	Bitlis	8	Bitlis, Türkiye	41.798,38.158,42.421,38.503	14	9
 r1837465	Billinghay	10	England, United Kingdom	-0.317,53.059,-0.213,53.101	10	0
 r1838143	Bienville Parish	4	Louisiana, United States	-93.429,32.147,-92.773,32.585	14	0
@@ -1114,7 +1114,7 @@ r18556494	Birrabang	6	New South Wales, Australia	150.304,-33.613,150.379,-33.52	
 r18572153	Biesme	10	Wallonie, België / Belgique / Belgien	4.582,50.288,4.641,50.368	9	0
 r18572156	Biesmerée	10	Wallonie, België / Belgique / Belgien	4.64,50.272,4.708,50.31	8	0
 r18582334	Bieliškės	10	Vilniaus apskritis, Lietuva	25.575,54.995,25.594,55.006	7	2
-r1859283	Bitarová	10	Žilinský kraj, Slovensko	18.655,49.196,18.687,49.221	10	0
+r1859283	Bitarová	10	Žilinský kraj, Slovensko	18.655,49.196,18.687,49.221	10	5
 r18660192	Bigauņciems	10	Tukuma novads, Latvija	23.506,56.977,23.552,56.994	8	0
 r18695434	Białożewin	10	Woj Kujawsko-Pomorskie, Polska	17.764,52.814,17.826,52.85	8	0
 r18695821	Bila	10	Чернівецька область, Україна	25.873,48.313,25.904,48.323	8	5
@@ -1338,12 +1338,12 @@ r21757450	Birky	10	Львівська область, Україна	23.903,49.9
 r2187903	Bijela	9	Opština Herceg Novi, Crna Gora / Црна Гора	18.62,42.443,18.663,42.467	12	7
 r21916134	Bishan	9	重庆市, 中国	107.42,30.693,107.496,30.794	7	0
 r21918628	Bikou Town	9	甘肃省, 中国	105.091,32.596,105.319,32.808	8	8
-r2203827	Bílkove Humence	10	Trnavský kraj, Slovensko	17.216,48.581,17.267,48.599	9	0
+r2203827	Bílkove Humence	10	Trnavský kraj, Slovensko	17.216,48.581,17.267,48.599	9	4
 r2204010	Biely Kostol	10	Trnavský kraj, Slovensko	17.514,48.354,17.543,48.376	10	0
-r2204016	Bíňovce	10	Trnavský kraj, Slovensko	17.473,48.48,17.521,48.514	9	0
-r2209694	Biskupová	10	Nitriansky kraj, Slovensko	17.962,48.456,18.005,48.47	9	0
-r2217960	Bielovce	10	Nitriansky kraj, Slovensko	18.735,47.975,18.808,48.014	9	0
-r2218575	Bíňa	10	Nitriansky kraj, Slovensko	18.593,47.898,18.703,47.951	11	0
+r2204016	Bíňovce	10	Trnavský kraj, Slovensko	17.473,48.48,17.521,48.514	9	5
+r2209694	Biskupová	10	Nitriansky kraj, Slovensko	17.962,48.456,18.005,48.47	9	4
+r2217960	Bielovce	10	Nitriansky kraj, Slovensko	18.735,47.975,18.808,48.014	9	4
+r2218575	Bíňa	10	Nitriansky kraj, Slovensko	18.593,47.898,18.703,47.951	11	6
 r2220866	Bize-Minervois	10	Occitanie, France	2.843,43.29,2.895,43.383	12	6
 r223420	Bilecik	3	Türkiye	29.721,39.66,30.664,40.551	14	0
 r2234387	Bièvre	10	Wallonie, België / Belgique / Belgien	4.931,49.843,5.12,50.016	12	7
@@ -1353,8 +1353,8 @@ r2252113	Biere	10	Sachsen-Anhalt, Deutschland	11.603,51.937,11.707,51.998	11	6
 r225480	Biedenkopf	9	Hessen, Deutschland	8.419,50.864,8.636,50.97	13	8
 r2259402	Bias	10	Sachsen-Anhalt, Deutschland	12.062,51.901,12.119,51.942	0	0
 r226114	Bienville	10	Hauts-de-France, France	2.803,49.435,2.846,49.46	10	5
-r2273293	Biskupice	10	Banskobystrický kraj, Slovensko	19.8,48.227,19.851,48.264	10	0
-r2275756	Bijacovce	10	Prešovský kraj, Slovensko	20.777,49.004,20.846,49.083	10	0
+r2273293	Biskupice	10	Banskobystrický kraj, Slovensko	19.8,48.227,19.851,48.264	10	6
+r2275756	Bijacovce	10	Prešovský kraj, Slovensko	20.777,49.004,20.846,49.083	10	5
 r229786	Bidarray	10	Nouvelle-Aquitaine, France	-1.413,43.232,-1.295,43.304	12	5
 r2319527	Bijelo Polje Municipality	3	Crna Gora / Црна Гора	19.424,42.912,20.074,43.244	12	9
 r2319654	Bieńkowice	6	Woj Dolnoslaskie, Polska	17.087,51.045,17.107,51.059	9	5
@@ -1363,8 +1363,8 @@ r2336794	Biskupin-Sępolno-Dąbie-Bartoszowice	6	Woj Dolnoslaskie, Polska	17.067
 r2374877	Bicknor	11	England, United Kingdom	0.655,51.285,0.68,51.31	8	0
 r2375779	Bicskei járás	4	Fejér megye, Magyarország	18.311,47.306,18.791,47.577	10	0
 r237966	Bingen	10	Washington, United States	-121.482,45.706,-121.451,45.723	11	5
-r2384767	Bidovce	10	Košický kraj, Slovensko	21.414,48.723,21.462,48.762	10	0
-r2386299	Biel	10	Košický kraj, Slovensko	22.038,48.381,22.077,48.43	10	0
+r2384767	Bidovce	10	Košický kraj, Slovensko	21.414,48.723,21.462,48.762	10	6
+r2386299	Biel	10	Košický kraj, Slovensko	22.038,48.381,22.077,48.43	10	6
 r2388468	Bilzingsleben	10	Thüringen, Deutschland	11.03,51.268,11.108,51.323	11	0
 r2396225	Bielszowice	6	Woj Śląskie, Polska	18.796,50.257,18.858,50.284	0	0
 r2396427	Bile	9	Луганська область, Україна	39.002,48.473,39.073,48.513	10	7
@@ -1419,7 +1419,7 @@ r2644496	Bickenhall	11	England, United Kingdom	-3.039,50.951,-3.004,50.977	8	0
 r2646035	Bidzgur	11	აფხაზეთის ავტონომიური რესპუბლიკა - Аԥснытәи Автономтә Республика, საქართველო	41.694,43.101,41.697,43.104	7	3
 r2647126	Birbouche	6	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.433,36.049,2.535,36.174	9	7
 r2647604	Bieżanów-Prokocim	6	Woj Małopolskie, Polska	19.973,49.999,20.073,50.035	11	0
-r2650873	Bishop's Lydeard	10	England, United Kingdom	-3.22,51.034,-3.14,51.109	11	0
+r2650873	Bishop's Lydeard	10	England, United Kingdom	-3.22,51.034,-3.14,51.109	11	7
 r2651178	Bieńczyce	6	Woj Małopolskie, Polska	20.003,50.076,20.056,50.096	10	0
 r2655799	Bitgum	10	Fryslân, Nederland	5.666,53.221,5.702,53.246	10	5
 r2655816	Bitgummole	10	Fryslân, Nederland	5.692,53.225,5.744,53.249	10	5
@@ -1446,7 +1446,7 @@ r2714714	Biruaca	9	Apure, Venezuela	-67.892,7.672,-67.427,7.985	4	9
 r2721325	Bingelrade	10	Limburg, Nederland	5.913,50.96,5.956,50.983	10	5
 r2724757	Bihlafingen	10	Baden-Württemberg, Deutschland	9.94,48.241,9.991,48.27	0	0
 r2726163	Bielany	6	Woj Mazowieckie, Polska	22.076,52.288,22.368,52.385	10	7
-r2727733	Binchuan County	8	云南省, 中国	100.278,25.549,100.965,26.201	11	0
+r2727733	Binchuan County	8	云南省, 中国	100.278,25.549,100.965,26.201	11	9
 r273272	Bissert	10	Grand Est, France	7.001,48.935,7.033,48.958	10	4
 r2732956	Bimont	10	Hauts-de-France, France	1.885,50.52,1.933,50.555	10	4
 r2739991	Bihorel	10	Normandie, France	1.106,49.45,1.151,49.477	12	7
@@ -1457,11 +1457,11 @@ r2754737	Biskupice	10	Woj Małopolskie, Polska	20.09,49.921,20.2,50	10	8
 r2755363	Biron	10	Nouvelle-Aquitaine, France	0.843,44.597,0.908,44.649	12	4
 r2755758	Bin County	8	黑龙江省, 中国	126.93,45.517,128.322,46.039	11	11
 r2771635	Biville-la-Baignarde	10	Normandie, France	1.026,49.706,1.068,49.738	10	5
-r2775761	Binyang County	8	广西壮族自治区, 中国	108.534,22.906,109.256,23.449	12	0
+r2775761	Binyang County	8	广西壮族自治区, 中国	108.534,22.906,109.256,23.449	12	10
 r2778213	Bijiang	8	贵州省, 中国	108.926,27.545,109.47,27.876	11	0
 r2779025	Bisingen	10	Baden-Württemberg, Deutschland	8.872,48.276,8.981,48.345	13	7
 r2779377	Bitz	10	Baden-Württemberg, Deutschland	9.069,48.222,9.119,48.257	12	7
-r2780074	Bijie	8	贵州省, 中国	103.6,26.363,106.723,27.779	13	0
+r2780074	Bijie	8	贵州省, 中国	103.6,26.363,106.723,27.779	13	13
 r2793216	Bioko Norte	3	Guinea Ecuatorial	8.611,3.506,8.938,3.788	12	0
 r2793217	Bioko Sur	3	Guinea Ecuatorial	8.414,3.208,8.843,3.647	11	0
 r2793924	Bilka	10	Сумська область, Україна	34.884,50.511,34.928,50.548	9	6
@@ -1484,7 +1484,7 @@ r2818331	Bienstädt	10	Thüringen, Deutschland	10.805,51.001,10.863,51.037	10	0
 r2820936	Bizdad	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.406,31.217,-9.264,31.348	0	7
 r2825741	Birenbach	10	Baden-Württemberg, Deutschland	9.649,48.739,9.674,48.761	10	6
 r2828733	Bieruń	9	Woj Śląskie, Polska	19.054,50.056,19.234,50.113	13	8
-r2830025	Bishop's Cove	9	Newfoundland and Labrador, Canada	-53.252,47.62,-53.207,47.643	9	0
+r2830025	Bishop's Cove	9	Newfoundland and Labrador, Canada	-53.252,47.62,-53.207,47.643	9	4
 r2832936	Biougra	9	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.388,30.194,-9.354,30.232	12	9
 r283565	Biebelried	10	Bayern, Deutschland	10.04,49.718,10.112,49.781	11	6
 r2835854	Bigoudine	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.327,30.6,-9.14,30.811	8	7
@@ -1604,7 +1604,7 @@ r3208271	Biding Village	6	高雄市, 臺灣	120.369,22.626,120.383,22.638	0	0
 r3211498	Bigorno	10	Corse, France	9.287,42.502,9.322,42.552	10	3
 r3218842	Bilma	4	Agadez, Niger	10.973,17.06,15.997,23.517	11	8
 r3219398	Birni N'Konni	4	Tahoua, Niger	4.445,13.715,5.742,14.263	10	11
-r3221006	Binzhou Municipality	8	陕西省, 中国	107.813,34.842,108.351,35.282	11	0
+r3221006	Binzhou Municipality	8	陕西省, 中国	107.813,34.842,108.351,35.282	11	10
 r3221179	Binjiang District	8	浙江省, 中国	120.118,30.139,120.232,30.239	12	11
 r3231366	Bissy-la-Mâconnaise	10	Bourgogne-Franche-Comté, France	4.758,46.474,4.799,46.5	10	4
 r3251648	Biała	10	Woj Małopolskie, Polska	20.911,50.034,20.931,50.051	9	0
@@ -1612,7 +1612,7 @@ r3252215	Birch	10	England, United Kingdom	0.764,51.825,0.852,51.864	9	5
 r3257001	Biały Kościół	10	Woj Małopolskie, Polska	19.81,50.162,19.85,50.187	10	5
 r3258254	Bièvres	10	Grand Est, France	5.252,49.542,5.312,49.57	10	3
 r3258281	Bierzglinek	10	Woj Wielkopolskie, Polska	17.56,52.291,17.617,52.318	9	0
-r3259356	Biyang County	8	河南省, 中国	113.089,32.569,113.65,33.165	11	0
+r3259356	Biyang County	8	河南省, 中国	113.089,32.569,113.65,33.165	11	10
 r3271809	Biermes	10	Grand Est, France	4.354,49.461,4.408,49.493	10	4
 r3272128	Bibice	10	Woj Małopolskie, Polska	19.94,50.108,19.969,50.154	11	6
 r3286887	Binhai New Area	8	天津市, 中国	117.129,38.555,118.059,39.333	14	12
@@ -1678,7 +1678,7 @@ r346212	Bienvenida	10	Extremadura, España	-6.303,38.26,-6.128,38.373	11	6
 r346691	Bicorp	10	Comunitat Valenciana, España	-0.92,39.025,-0.761,39.171	12	5
 r347141	Bidania-Goiatz	10	Euskadi, España	-2.199,43.098,-2.137,43.168	13	5
 r3473022	Bird Island	4	Dependencias Federales, Venezuela	-63.701,15.593,-63.555,15.745	13	0
-r3473562	Binhai County	8	江苏省, 中国	119.631,33.805,120.865,34.757	11	0
+r3473562	Binhai County	8	江苏省, 中国	119.631,33.805,120.865,34.757	11	10
 r3475117	Biskupice	10	Woj Małopolskie, Polska	19.966,50.331,20.005,50.362	8	5
 r347546	Binissalem	10	Illes Balears, España	2.812,39.655,2.905,39.716	13	7
 r347608	Biure	10	Catalunya, España	2.872,42.326,2.942,42.356	11	4
@@ -1732,7 +1732,7 @@ r3608231	Bilmanka	10	Запорізька область, Україна	36.626,
 r3619620	Binmore Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.819,54.447,-7.81,54.452	0	0
 r362448	Biritinga	9	Bahia, Brasil	-38.889,-11.773,-38.674,-11.365	11	8
 r3636015	Bihe Village	6	新北市, 臺灣	121.486,24.994,121.496,25.005	0	0
-r364166	Bilaspur	9	Himachal Pradesh, India	76.392,31.209,76.928,31.596	12	0
+r364166	Bilaspur	9	Himachal Pradesh, India	76.392,31.209,76.928,31.596	12	7
 r3643296	Bismark	6	Sachsen-Anhalt, Deutschland	11.443,52.605,11.603,52.706	0	0
 r3646659	Bielany	10	Woj Mazowieckie, Polska	21.416,51.183,21.45,51.196	7	0
 r3647685	Bianzhou Village	6	桃園市, 臺灣	121.294,25.02,121.325,25.033	8	0
@@ -1756,7 +1756,7 @@ r3703239	Biriniwa	4	Jigawa, Nigeria	9.764,12.624,10.364,13.028	9	0
 r3703240	Birnin Kudu	9	Jigawa, Nigeria	9.194,11.236,9.666,11.733	11	0
 r3703295	Birnin Kudu	9	Jigawa, Nigeria	9.383,11.39,9.568,11.487	11	0
 r3703296	Birniwa	6	Jigawa, Nigeria	10.173,12.753,10.278,12.852	0	0
-r3705267	Biała-Parcela	10	Woj Łódzkie, Polska	18.44,51.263,18.477,51.285	8	0
+r3705267	Biała-Parcela	10	Woj Łódzkie, Polska	18.44,51.263,18.477,51.285	8	5
 r3706959	Birnin Magaji-Kiyaw	4	Zamfara, Nigeria	6.656,12.267,7.065,12.673	9	0
 r3706979	Bilbis	6	Zamfara, Nigeria	6.867,11.785,7.074,11.946	0	0
 r3706980	Bindin	6	Zamfara, Nigeria	6.244,11.545,6.461,11.81	0	0
@@ -1773,7 +1773,7 @@ r3707412	Binji	10	Sokoto, Nigeria	4.88,13.19,4.967,13.236	0	10
 r3707413	Binjin Muza	10	Sokoto, Nigeria	4.775,12.733,5.029,12.893	0	0
 r3707414	Birjingo	10	Sokoto, Nigeria	5.689,13.346,5.909,13.507	0	0
 r3707415	Birniruwa	6	Sokoto, Nigeria	5.034,12.835,5.103,12.934	0	0
-r3707939	Birnin Kebbi	9	Kebbi, Nigeria	4.053,12.325,4.475,12.625	12	0
+r3707939	Birnin Kebbi	9	Kebbi, Nigeria	4.053,12.325,4.475,12.625	12	10
 r3707985	Birnin Tudu Gudale	6	Kebbi, Nigeria	4.637,12.854,4.74,12.944	0	0
 r3707986	Birnin Tudu	10	Kebbi, Nigeria	4.94,11.488,5.147,11.647	0	0
 r3707987	Birnin Yauri	6	Kebbi, Nigeria	4.747,10.688,5.109,10.883	0	0
@@ -2002,7 +2002,7 @@ r441936	Bílá Hlína	10	Středočeský kraj, Česko	14.88,50.508,14.935,50.542	
 r442027	Biskoupky	5	Jihomoravský kraj, Česko	16.244,49.091,16.294,49.117	10	4
 r442028	Bílovice nad Svitavou	10	Jihomoravský kraj, Česko	16.618,49.234,16.693,49.287	11	7
 r4432659	Bir Chouhada	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.154,35.83,6.334,35.972	10	7
-r4434116	Binzhou	8	山东省, 中国	117.257,36.69,118.618,38.318	13	0
+r4434116	Binzhou	8	山东省, 中国	117.257,36.69,118.618,38.318	13	13
 r443925	Biebesheim am Rhein	10	Hessen, Deutschland	8.413,49.766,8.504,49.804	12	0
 r444152	Bilsen	10	Schleswig-Holstein, Deutschland	9.858,53.747,9.902,53.782	10	5
 r4447561	Bittelbronn	10	Baden-Württemberg, Deutschland	8.733,48.368,8.788,48.4	8	0
@@ -2125,7 +2125,7 @@ r5663472	Bincombe	11	England, United Kingdom	-2.478,50.646,-2.415,50.682	9	0
 r5672129	Binhu District	8	江苏省, 中国	120.037,31.295,120.357,31.597	11	0
 r5674740	Bilbrough	11	England, United Kingdom	-1.227,53.899,-1.171,53.926	9	5
 r5678249	Bincheng District	8	山东省, 中国	117.783,37.203,118.17,37.61	10	0
-r5683639	Bierbach	10	Saarland, Deutschland	7.261,49.257,7.304,49.299	10	0
+r5683639	Bierbach	10	Saarland, Deutschland	7.261,49.257,7.304,49.299	10	6
 r5683640	Biesingen	10	Saarland, Deutschland	7.194,49.21,7.224,49.237	9	6
 r5685591	Bishop's Caundle	10	England, United Kingdom	-2.454,50.907,-2.411,50.926	9	0
 r571129	Bischwiller	9	Grand Est, France	7.826,48.731,7.901,48.786	13	8
@@ -2237,7 +2237,7 @@ r6159391	Bizorędki	10	Woj Świętokrzyskie, Polska	20.325,50.739,20.384,50.788	
 r6161356	Białcz	10	Woj Wielkopolskie, Polska	16.168,52.61,16.205,52.636	8	0
 r6161412	Białokosz	10	Woj Wielkopolskie, Polska	16.204,52.551,16.26,52.598	8	4
 r6161413	Białokoszyce	10	Woj Wielkopolskie, Polska	16.231,52.547,16.261,52.56	7	0
-r6172198	Birgu	9	Malta	14.517,35.88,14.531,35.893	14	0
+r6172198	Birgu	9	Malta	14.517,35.88,14.531,35.893	14	6
 r6179832	Birkwitz-Pratzschwitz	6	Sachsen, Deutschland	13.882,50.961,13.924,50.992	7	0
 r6182708	Billeroo West	6	South Australia, Australia	139.867,-31.496,140.258,-31.325	0	0
 r6186872	Bindarrah	6	South Australia, Australia	140.566,-32.221,140.758,-31.975	0	0
@@ -2512,8 +2512,8 @@ r7480948	Biograd na Moru	9	Zadarska županija, Hrvatska	15.429,43.912,15.512,44	
 r7483211	Bierazino	10	Віцебская вобласць, Беларусь	28.179,54.895,28.2,54.917	8	5
 r7507785	Binhe Subdistrict	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	109.756,39.581,109.889,39.609	7	0
 r75104	Bizau	10	Vorarlberg, Österreich	9.902,47.342,10.026,47.387	11	6
-r7510570	Birżebbuġa	9	Malta	14.5,35.806,14.55,35.844	13	0
-r7510585	Birkirkara	9	Malta	14.452,35.887,14.478,35.905	14	0
+r7510570	Birżebbuġa	9	Malta	14.5,35.806,14.55,35.844	13	7
+r7510585	Birkirkara	9	Malta	14.452,35.887,14.478,35.905	14	8
 r75113	Bildstein	10	Vorarlberg, Österreich	9.755,47.443,9.824,47.476	11	5
 r7558608	Billings	6	Ontario, Canada	-82.35,45.768,-82.114,46.062	9	5
 r75639	Billième	10	Auvergne-Rhône-Alpes, France	5.794,45.703,5.837,45.733	10	4
@@ -2723,7 +2723,7 @@ r950658	Biryulyovo Zapadnoye District	6	Москва, Россия	37.613,55.572
 r9511529	Binhe Subdistrict	6	吉林省, 中国	126.944,44.377,126.996,44.439	7	0
 r9518958	Bitou Village	6	雲林縣, 臺灣	120.453,23.771,120.486,23.783	0	0
 r952285	Bietlenheim	10	Grand Est, France	7.771,48.71,7.792,48.733	10	4
-r9524142	Bijapur	9	Chhattisgarh, India	80.244,18.136,81.231,19.402	12	0
+r9524142	Bijapur	9	Chhattisgarh, India	80.244,18.136,81.231,19.402	12	7
 r9529208	Binjiang Subdistrict	6	吉林省, 中国	124.763,45.126,124.862,45.165	7	0
 r9529939	Bigand	10	Santa Fe, Argentina	-61.193,-33.389,-61.169,-33.364	11	7
 r9535739	Bibi Sakineh RD	6	استان تهران, ایران	50.708,35.628,50.919,35.722	8	0
@@ -2757,12 +2757,12 @@ r9980752	Bilousivka	10	Черкаська область, Україна	32.336,
 r9994922	Binhe Subdistrict	6	河南省, 中国	112.774,32.633,112.842,32.723	7	0
 r9996968	Bidgol	10	استان فارس, ایران	52.624,30.166,52.636,30.174	0	6
 r2598354	Bitola	3	Северна Македонија	21.068,40.859,21.514,41.227	13	0
+r4629129	Bittern Lake	4	Alberta, Canada	-113.076,52.989,-113.028,53.018	10	0
 r8434457	Bighorn	4	Alberta, Canada	-115.576,51.009,-114.676,51.708	10	0
+r9230533	Big Flats	10	Wisconsin, United States	-89.878,44.068,-89.717,44.156	9	5
 r14487720	Bifrost – Riverton	4	Manitoba, Canada	-97.463,50.817,-96.843,51.304	9	0
-r8400437	Birch Cove	4	Alberta, Canada	-114.374,53.954,-114.362,53.958	8	0
-r8403143	Birchcliff	4	Alberta, Canada	-114.143,52.343,-114.097,52.37	8	0
 r8366574	Birch	11	Wisconsin, United States	-89.673,45.294,-89.548,45.381	8	0
 r9209753	Birch Creek	6	Wisconsin, United States	-91.316,45.205,-91.123,45.292	8	0
-r9230533	Big Flats	10	Wisconsin, United States	-89.878,44.068,-89.717,44.156	9	5
-r4629129	Bittern Lake	4	Alberta, Canada	-113.076,52.989,-113.028,53.018	10	0
+r8400437	Birch Cove	4	Alberta, Canada	-114.374,53.954,-114.362,53.958	8	0
+r8403143	Birchcliff	4	Alberta, Canada	-114.143,52.343,-114.097,52.37	8	0
 r9404958	Big Valley	4	Alberta, Canada	-112.767,52.027,-112.743,52.041	0	0

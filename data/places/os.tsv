@@ -84,7 +84,7 @@ r11845264	Oswego	6	Illinois, United States	-88.419,41.634,-88.259,41.725	9	9
 r11938269	Osage	10	Saskatchewan, Canada	-103.587,49.953,-103.576,49.96	8	0
 r12013879	Ostrowo	10	Woj Pomorskie, Polska	18.214,54.807,18.289,54.836	11	5
 r12041066	Osiv	11	Житомирська область, Україна	29.43,50.621,29.442,50.629	8	3
-r12048218	OS Hahnenklee-Bockswiese	10	Niedersachsen, Deutschland	10.316,51.844,10.364,51.87	13	0
+r12048218	OS Hahnenklee-Bockswiese	10	Niedersachsen, Deutschland	10.316,51.844,10.364,51.87	13	5
 r120959	Osny	9	Île-de-France, France	2.028,49.047,2.096,49.087	12	8
 r12118296	Osęczyzna	10	Woj Mazowieckie, Polska	21.585,52.302,21.635,52.32	8	0
 r12126096	Ostrówki	10	Woj Wielkopolskie, Polska	16.88,52.894,16.951,52.938	8	0
@@ -106,7 +106,7 @@ r1238963	Osmaneli	9	Bilecik, Türkiye	29.798,40.28,30.22,40.551	12	0
 r12427670	Ostrów	10	Woj Lubelskie, Polska	22.421,51.46,22.454,51.483	0	0
 r12444284	Oshtorinan Town	9	استان لرستان, ایران	48.634,34.008,48.652,34.026	10	7
 r12457805	Ostrytsia Rural Hromada	6	Чернівецька область, Україна	25.989,48.122,26.22,48.275	8	0
-r1248433	Osmaniye	8	Osmaniye, Türkiye	36.035,36.93,36.502,37.265	14	0
+r1248433	Osmaniye	8	Osmaniye, Türkiye	36.035,36.93,36.502,37.265	14	10
 r1249535	Ostren	6	Qarku i Dibrës, Shqipëria	20.302,41.365,20.52,41.499	9	6
 r1250619	Ostankinsky District	6	Москва, Россия	37.58,55.797,37.65,55.859	12	0
 r12541446	Osłonka	10	Woj Pomorskie, Polska	19.186,54.254,19.245,54.277	8	3
@@ -119,7 +119,7 @@ r1259146	Osann-Monzel	10	Rheinland-Pfalz, Deutschland	6.887,49.899,6.981,49.943	
 r12629618	Ostritsa	10	Русе, България	25.941,43.499,26.017,43.575	9	0
 r12685362	Ošljak	10	Zadarska županija, Hrvatska	15.206,44.072,15.214,44.079	10	3
 r127365	Osgood	10	Indiana, United States	-85.302,39.118,-85.282,39.14	10	6
-r1273954	Osmangazi	9	Bursa, Türkiye	28.92,39.98,29.26,40.362	13	0
+r1273954	Osmangazi	9	Bursa, Türkiye	28.92,39.98,29.26,40.362	13	11
 r127450	Ossian	10	Indiana, United States	-85.18,40.864,-85.152,40.89	10	7
 r127644	Osceola	10	Indiana, United States	-86.094,41.654,-86.061,41.675	11	6
 r128313	Oskaloosa	9	Iowa, United States	-92.679,41.26,-92.588,41.321	13	8
@@ -153,7 +153,7 @@ r13265866	Osen	10	Търговище, България	26.689,43.229,26.729,43.2
 r13265879	Ostrets	10	Търговище, България	26.706,43.251,26.765,43.286	9	0
 r13265927	Osikovo	10	Търговище, България	25.943,43.363,26.032,43.408	9	0
 r1329406	Osternienburger Land	6	Sachsen-Anhalt, Deutschland	11.847,51.74,12.147,51.882	11	7
-r1331195	Osmancık	9	Çorum, Türkiye	34.443,40.837,35.102,41.257	12	0
+r1331195	Osmancık	9	Çorum, Türkiye	34.443,40.837,35.102,41.257	12	9
 r13389554	Osmonmäki	6	Pirkanmaa, Suomi / Finland	23.774,61.504,23.784,61.507	0	0
 r13430748	Osvaldo Magnasco	10	Entre Ríos, Argentina	-58.063,-31.321,-58.047,-31.305	8	5
 r13477068	Osmar	10	Шумен, България	26.797,43.182,26.865,43.26	10	0
@@ -247,8 +247,8 @@ r16803277	Ostrošinci	10	Osječko-baranjska županija, Hrvatska	18.159,45.419,18
 r16819221	Osychna	10	Вінницька область, Україна	28.426,49.707,28.453,49.721	8	4
 r16819652	Osiny	10	Woj Mazowieckie, Polska	19.344,52.341,19.387,52.372	7	0
 r168197	Os-Marsillon	10	Nouvelle-Aquitaine, France	-0.642,43.374,-0.586,43.401	10	5
-r1682185	Ossingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.687,47.588,8.755,47.635	11	0
-r1682603	Ostermundigen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.477,46.94,7.513,46.972	13	0
+r1682185	Ossingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.687,47.588,8.755,47.635	11	6
+r1682603	Ostermundigen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.477,46.94,7.513,46.972	13	8
 r1685736	Osilnica	3	Slovenija	14.685,45.501,14.795,45.601	11	0
 r16868811	Osteroda	10	Brandenburg, Deutschland	13.276,51.654,13.334,51.699	7	0
 r16893430	Oschätzchen	10	Brandenburg, Deutschland	13.35,51.458,13.411,51.486	8	0
@@ -374,35 +374,35 @@ r21236255	Oscar II Land	6	Svalbard, Norge	10.794,78.074,15.3,79.045	10	0
 r21241898	Oshrat	10	מחוז הצפון, ישראל	35.153,32.969,35.162,32.975	10	0
 r21416460	Ostersode	10	Niedersachsen, Deutschland	8.947,53.3,8.999,53.338	7	0
 r2141759	Osse-en-Aspe	10	Nouvelle-Aquitaine, France	-0.736,42.978,-0.602,43.049	11	5
-r2145246	Oščadnica	10	Žilinský kraj, Slovensko	18.833,49.403,18.989,49.481	12	0
+r2145246	Oščadnica	10	Žilinský kraj, Slovensko	18.833,49.403,18.989,49.481	12	7
 r2147265	Ostropa	6	Woj Śląskie, Polska	18.566,50.259,18.617,50.298	10	0
-r2149409	Osádka	10	Žilinský kraj, Slovensko	19.377,49.173,19.415,49.192	9	0
+r2149409	Osádka	10	Žilinský kraj, Slovensko	19.377,49.173,19.415,49.192	9	4
 r21694840	Osceola	6	Iowa, United States	-93.789,40.987,-93.673,41.075	8	0
 r2181755	Ospel	10	Limburg, Nederland	5.76,51.285,5.878,51.347	10	7
 r21843040	Osage	6	Missouri, United States	-94.5,38.052,-94.278,38.171	8	0
 r2186318	Ostratice	10	Trenčiansky kraj, Slovensko	18.258,48.628,18.325,48.667	10	0
-r2187776	Oslany	10	Trenčiansky kraj, Slovensko	18.439,48.584,18.599,48.648	10	0
-r2203812	Osuské	10	Trnavský kraj, Slovensko	17.429,48.617,17.478,48.661	9	0
-r2204242	Ostrov	10	Trnavský kraj, Slovensko	17.725,48.612,17.789,48.651	10	0
+r2187776	Oslany	10	Trenčiansky kraj, Slovensko	18.439,48.584,18.599,48.648	10	6
+r2203812	Osuské	10	Trnavský kraj, Slovensko	17.429,48.617,17.478,48.661	9	5
+r2204242	Ostrov	10	Trnavský kraj, Slovensko	17.725,48.612,17.789,48.651	10	6
 r2220876	Ostroh	9	Рівненська область, Україна	26.479,50.306,26.55,50.35	14	8
 r222646	Osijek-Baranja County	3	Hrvatska	17.884,45.204,19.102,45.922	14	10
 r2239593	Ostend	5	Vlaanderen, België / Belgique / Belgien	2.746,51.055,3.115,51.315	11	0
-r2257542	Ostrý Grúň	10	Banskobystrický kraj, Slovensko	18.6,48.546,18.702,48.615	12	0
-r2265049	Ostrá Lúka	10	Banskobystrický kraj, Slovensko	19.011,48.516,19.094,48.566	10	0
-r2265946	Osrblie	10	Banskobystrický kraj, Slovensko	19.472,48.707,19.549,48.778	11	0
-r2275510	Osturňa	10	Prešovský kraj, Slovensko	20.182,49.282,20.282,49.352	12	0
-r2277148	Ostrovany	10	Prešovský kraj, Slovensko	21.084,49.045,21.139,49.069	10	0
-r2277755	Osikov	10	Prešovský kraj, Slovensko	21.2,49.15,21.286,49.188	9	0
+r2257542	Ostrý Grúň	10	Banskobystrický kraj, Slovensko	18.6,48.546,18.702,48.615	12	5
+r2265049	Ostrá Lúka	10	Banskobystrický kraj, Slovensko	19.011,48.516,19.094,48.566	10	4
+r2265946	Osrblie	10	Banskobystrický kraj, Slovensko	19.472,48.707,19.549,48.778	11	5
+r2275510	Osturňa	10	Prešovský kraj, Slovensko	20.182,49.282,20.282,49.352	12	5
+r2277148	Ostrovany	10	Prešovský kraj, Slovensko	21.084,49.045,21.139,49.069	10	6
+r2277755	Osikov	10	Prešovský kraj, Slovensko	21.2,49.15,21.286,49.188	9	5
 r2279623	Oshana	3	Namibia	15.279,-19.331,16.039,-17.672	12	0
 r2279627	Oshikoto	3	Namibia	15.84,-19.533,18.202,-17.689	11	0
-r2324016	Osadné	10	Prešovský kraj, Slovensko	22.127,49.128,22.236,49.189	10	0
+r2324016	Osadné	10	Prešovský kraj, Slovensko	22.127,49.128,22.236,49.189	10	4
 r2341615	Osobowice-Rędzin	6	Woj Dolnoslaskie, Polska	16.918,51.131,17.006,51.202	8	6
 r2351743	Ostreville	10	Hauts-de-France, France	2.379,50.384,2.419,50.404	10	4
 r2357656	Ossen	10	Occitanie, France	-0.106,43.047,-0.055,43.086	10	4
-r2386784	Ostrov	10	Košický kraj, Slovensko	22.131,48.699,22.202,48.74	9	0
+r2386784	Ostrov	10	Košický kraj, Slovensko	22.131,48.699,22.202,48.74	9	4
 r2404086	Osterfeld	9	Sachsen-Anhalt, Deutschland	11.867,51.026,11.971,51.1	12	6
 r2407503	Ostrau	10	Sachsen-Anhalt, Deutschland	11.973,51.597,12.051,51.647	10	6
-r2409176	Osan-si	8	경기도, 대한민국	126.995,37.125,127.104,37.2	13	0
+r2409176	Osan-si	8	경기도, 대한민국	126.995,37.125,127.104,37.2	13	10
 r2409406	Osterhausen	10	Sachsen-Anhalt, Deutschland	11.477,51.413,11.546,51.481	10	6
 r2410099	Ostramondra	10	Thüringen, Deutschland	11.301,51.175,11.374,51.241	10	5
 r2419753	Östliches Ringgebiet	6	Niedersachsen, Deutschland	10.532,52.257,10.579,52.278	10	8
@@ -564,7 +564,7 @@ r3716965	Oshimili South	4	Delta, Nigeria	6.565,5.992,6.767,6.266	10	0
 r3718198	Oshodi/Isolo	4	Lagos, Nigeria	3.284,6.483,3.352,6.59	11	0
 r3718631	Ose	4	Ondo, Nigeria	5.544,6.704,5.95,7.396	9	0
 r3718720	Osun State	3	Nigeria	4.053,6.981,5.058,8.096	14	0
-r3718750	Osogbo	8	Osun, Nigeria	4.525,7.714,4.608,7.805	13	0
+r3718750	Osogbo	8	Osun, Nigeria	4.525,7.714,4.608,7.805	13	10
 r3724598	Osintsovo	11	Пермский край, Россия	57.429,56.973,57.447,56.984	5	4
 r3776297	Osinki	10	Woj Mazowieckie, Polska	21.414,51.168,21.44,51.184	7	0
 r3784909	Ostrów	10	Woj Świętokrzyskie, Polska	21.782,51.041,21.826,51.072	8	0
@@ -603,7 +603,7 @@ r403732	Osterburken	9	Baden-Württemberg, Deutschland	9.34,49.401,9.478,49.487	1
 r404141	Osterøy	4	Vestland, Norge	5.317,60.425,5.723,60.716	12	7
 r405317	Osen	4	Trøndelag, Norge	10.236,64.163,10.927,64.429	11	5
 r40578	Osidde/Osidda	10	Sardigna/Sardegna, Italia	9.182,40.501,9.286,40.54	11	4
-r406091	Oslo	8	Norge	10.489,59.809,10.951,60.135	18	0
+r406091	Oslo	8	Norge	10.489,59.809,10.951,60.135	18	12
 r40648	Ossi	10	Sardigna/Sardegna, Italia	8.552,40.605,8.644,40.701	12	7
 r40666	Ostuni	9	Puglia, Italia	17.365,40.642,17.677,40.818	15	8
 r40682	Oscheri/Oschiri	10	Sardigna/Sardegna, Italia	9.002,40.646,9.231,40.833	12	6
@@ -758,7 +758,7 @@ r5947269	Osiek	10	Woj Dolnoslaskie, Polska	16.504,50.991,16.563,51.026	9	5
 r5994599	Osiębórz	11	Woj Dolnoslaskie, Polska	16.194,50.998,16.199,51.001	0	0
 r5994816	Ostapivka	10	Чернігівська область, Україна	32.298,51.415,32.36,51.438	8	4
 r5999652	Ostuacán	4	Chiapas, México	-93.554,17.296,-93.249,17.598	9	0
-r5999653	Osumacinta	10	Chiapas, México	-93.15,16.837,-93.02,16.956	9	0
+r5999653	Osumacinta	10	Chiapas, México	-93.15,16.837,-93.02,16.956	9	6
 r6021989	Ossela	10	Aveiro, Portugal	-8.451,40.8,-8.398,40.864	9	6
 r6043224	Ostrów	10	Woj Małopolskie, Polska	20.339,50.216,20.399,50.245	9	0
 r6055829	Osła	10	Woj Dolnoslaskie, Polska	15.723,51.284,15.795,51.344	10	5

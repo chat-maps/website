@@ -133,14 +133,14 @@ r16412867	Urbanización Los Gavilanes	10	Carabobo, Venezuela	-68.208,10.533,-68.
 r166733	Urrugne	10	Nouvelle-Aquitaine, France	-1.768,43.307,-1.635,43.395	13	8
 r166909	Urcuit	10	Nouvelle-Aquitaine, France	-1.381,43.463,-1.316,43.503	11	6
 r1674993	Uruzgan Province	3	افغانستان	65.168,32.272,67.027,33.328	13	0
-r1682224	Urdorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.4,47.365,8.448,47.396	12	0
-r1682701	Ursenbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.734,47.108,7.792,47.149	10	0
+r1682224	Urdorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.4,47.365,8.448,47.396	12	8
+r1682701	Ursenbach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.734,47.108,7.792,47.149	10	5
 r1682702	Urtenen-Schönbühl	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.47,47,7.526,47.039	11	7
 r16832399	Ureki	9	გურია, საქართველო	41.755,41.969,41.807,42.024	13	6
 r1683415	Ursy	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.799,46.601,6.881,46.663	11	7
-r1683952	Urnäsch	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.206,47.257,9.317,47.348	12	0
-r1684199	Urmein	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.379,46.662,9.417,46.703	10	0
-r1685169	Ursins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.656,46.721,6.683,46.746	10	0
+r1683952	Urnäsch	10	Appenzell Ausserrhoden, Schweiz / Suisse / Svizzera / Svizra	9.206,47.257,9.317,47.348	12	6
+r1684199	Urmein	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.379,46.662,9.417,46.703	10	4
+r1685169	Ursins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.656,46.721,6.683,46.746	10	4
 r168584	Urepel	10	Nouvelle-Aquitaine, France	-1.457,43.031,-1.365,43.093	12	4
 r16920262	Urbanización Mil Palmeras	10	Comunitat Valenciana, España	-0.765,37.882,-0.752,37.891	11	0
 r1693971	Uri	3	Schweiz / Suisse / Svizzera / Svizra	8.397,46.528,8.958,46.993	15	0
@@ -191,7 +191,7 @@ r2145181	Urciers	10	Centre-Val de Loire, France	2.112,46.502,2.183,46.557	10	4
 r215941	Üröm	10	Pest megye, Magyarország	18.993,47.583,19.035,47.616	12	7
 r21694912	Urbana	6	Iowa, United States	-92.754,40.898,-92.639,40.987	7	0
 r2202429	Urcel	10	Hauts-de-France, France	3.538,49.477,3.577,49.51	11	5
-r2209721	Urmince	10	Nitriansky kraj, Slovensko	18.072,48.514,18.13,48.56	10	0
+r2209721	Urmince	10	Nitriansky kraj, Slovensko	18.072,48.514,18.13,48.56	10	6
 r2387806	Urjala	9	Pirkanmaa, Suomi / Finland	23.227,60.94,23.879,61.24	13	7
 r2388045	Urszulin	10	Woj Mazowieckie, Polska	20.709,52.071,20.735,52.09	9	0
 r2399486	Urbach	10	Thüringen, Deutschland	10.868,51.46,10.973,51.528	10	6
@@ -207,8 +207,8 @@ r2675168	Urzuf	10	Донецька область, Україна	37.078,46.893,
 r2679929	Urayasu	8	千葉県, 日本	139.858,35.521,139.986,35.673	15	10
 r2752472	Ürümqi	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.794,42.922,88.972,45.001	17	13
 r2752809	Urad Front Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	108.173,40.469,109.898,41.263	11	10
-r2752810	Urad Middle Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	107.276,41.143,109.69,42.461	11	0
-r2752811	Urad Rear Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	105.213,40.689,107.613,42.408	10	0
+r2752810	Urad Middle Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	107.276,41.143,109.69,42.461	11	9
+r2752811	Urad Rear Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	105.213,40.689,107.613,42.408	10	9
 r2764712	Urdos	10	Nouvelle-Aquitaine, France	-0.568,42.778,-0.499,42.885	12	3
 r2792588	Urszulin	10	Woj Lubelskie, Polska	23.056,51.327,23.292,51.468	10	7
 r280568	Urville	10	Normandie, France	-0.326,49.016,-0.268,49.038	10	5
@@ -225,7 +225,7 @@ r287072	Uruguay	1		-58.495,-35.029,-53.076,-30.085	19	13
 r2882834	Urmiya	10	Краснодарский край, Россия	40.851,44.843,40.87,44.863	11	5
 r2889821	Urnshausen	10	Thüringen, Deutschland	10.144,50.717,10.222,50.757	9	0
 r2903171	Urleben	10	Thüringen, Deutschland	10.75,51.137,10.792,51.173	9	5
-r2922093	Urdinarrain	10	Entre Ríos, Argentina	-58.94,-32.733,-58.819,-32.64	12	0
+r2922093	Urdinarrain	10	Entre Ríos, Argentina	-58.94,-32.733,-58.819,-32.64	12	7
 r295078	Urk	9	Flevoland, Nederland	5.361,52.635,5.655,52.765	15	8
 r2958283	Uruffe	10	Grand Est, France	5.713,48.546,5.772,48.591	11	5
 r296623	Urubici	9	Santa Catarina, Brasil	-49.853,-28.23,-49.299,-27.898	14	8
@@ -431,7 +431,7 @@ r6776101	Urzejowice	10	Woj Podkarpackie, Polska	22.427,50.001,22.493,50.033	10	6
 r6831916	Urowo	10	Woj Warmińsko-Mazurskie, Polska	19.648,53.71,19.731,53.753	8	4
 r6893928	Urvich	10	Општина Боговиње, Северна Македонија	20.788,41.93,20.91,41.992	0	0
 r7042080	Urban agglomeration of Longueuil	4	Québec, Canada	-73.531,45.413,-73.293,45.657	12	0
-r7221572	Urundel	10	Salta, Argentina	-64.907,-23.641,-64.328,-23.321	9	0
+r7221572	Urundel	10	Salta, Argentina	-64.907,-23.641,-64.328,-23.321	9	6
 r7304901	Urgamal	4	Завхан ᠵᠠᠪᠬᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	93.668,48.099,94.727,48.789	10	0
 r74284	Ur	10	Occitanie, France	1.916,42.444,1.96,42.474	12	5
 r7430847	Urzelina (São Mateus)	10	Açores, Portugal	-28.163,38.637,-28.092,38.681	10	5

@@ -547,7 +547,7 @@ r12299279	Kireshi	10	Закарпатська область, Україна	23.
 r122997	Kincaid	10	Illinois, United States	-89.439,39.578,-89.4,39.594	10	6
 r12374840	Kiselyovka	11	Калининградская область, Россия	21.018,54.482,21.029,54.485	0	0
 r12394676	Kirtipur Municipality	6	बागमती प्रदेश, नेपाल	85.248,27.644,85.299,27.692	0	0
-r1240868	Kilis	8	Kilis, Türkiye	36.714,36.634,37.369,36.88	14	0
+r1240868	Kilis	8	Kilis, Türkiye	36.714,36.634,37.369,36.88	14	10
 r1241475	Kisselbach	10	Rheinland-Pfalz, Deutschland	7.585,50.037,7.637,50.072	10	5
 r12423055	Kinyon	6	North Dakota, United States	-97.07,47.152,-96.942,47.239	7	0
 r1243793	Kiteto	4	Manyara, Tanzania	36.247,-5.953,37.388,-4.439	10	0
@@ -1056,18 +1056,18 @@ r16763278	Kirmėliškės	10	Alytaus apskritis, Lietuva	23.856,54.449,23.872,54.4
 r16763279	Kirmėliškės	10	Kauno apskritis, Lietuva	23.858,54.455,23.879,54.468	5	1
 r16770700	Kiana	10	Alaska, United States	-160.448,66.968,-160.419,66.976	11	5
 r16770702	Kivalina	10	Alaska, United States	-164.583,67.709,-164.46,67.754	13	5
-r1682152	Kilchberg (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.534,47.31,8.556,47.335	14	0
-r1682508	Kiesen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.568,46.797,7.594,46.83	11	0
-r1682509	Kirchberg (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.562,47.065,7.641,47.106	11	0
-r1682510	Kirchdorf (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.504,46.791,7.566,46.857	10	0
-r1682512	Kirchlindach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.389,46.97,7.442,47.021	11	0
+r1682152	Kilchberg (ZH)	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.534,47.31,8.556,47.335	14	7
+r1682508	Kiesen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.568,46.797,7.594,46.83	11	5
+r1682509	Kirchberg (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.562,47.065,7.641,47.106	11	7
+r1682510	Kirchdorf (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.504,46.791,7.566,46.857	10	6
+r1682512	Kirchlindach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.389,46.97,7.442,47.021	11	6
 r16833097	Kirchberg	10	Hessen, Deutschland	9.264,51.185,9.319,51.219	9	0
-r1683534	Kienberg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.947,47.422,7.987,47.463	11	0
-r1683661	Kilchberg (BL)	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.888,47.418,7.911,47.436	10	0
+r1683534	Kienberg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.947,47.422,7.987,47.463	11	5
+r1683661	Kilchberg (BL)	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.888,47.418,7.911,47.436	10	4
 r1683900	Kirchberg (SG)	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	8.971,47.375,9.083,47.444	11	0
-r1684340	Killwangen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.329,47.418,8.36,47.437	11	0
-r1684341	Kirchleerau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.055,47.264,8.091,47.29	10	0
-r1685321	Kippel	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.736,46.371,7.803,46.428	10	0
+r1684340	Killwangen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.329,47.418,8.36,47.437	11	6
+r1684341	Kirchleerau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.055,47.264,8.091,47.29	10	5
+r1685321	Kippel	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.736,46.371,7.803,46.428	10	5
 r168557	Kierspe	9	Nordrhein-Westfalen, Deutschland	7.495,51.1,7.671,51.191	13	8
 r16861876	Kirchhof	10	Hessen, Deutschland	9.582,51.129,9.638,51.153	8	0
 r16869420	Kiczarowo	10	Woj Zachodniopomorskie, Polska	15.081,53.347,15.138,53.391	8	4
@@ -1178,7 +1178,7 @@ r18327155	Kijewice	10	Woj Mazowieckie, Polska	20.813,53.044,20.851,53.071	8	3
 r183319	Kirby	10	Ohio, United States	-83.421,40.808,-83.416,40.818	9	4
 r18338953	Kidyuga	10	Архангельская область, Россия	44.936,61.445,44.976,61.461	0	5
 r18355628	Kialasur	10	აფხაზეთის ავტონომიური რესპუბლიკა - Аԥснытәи Автономтә Республика, საქართველო	41.051,42.972,41.089,42.992	0	0
-r1836194	Kiğı	9	Bingöl, Türkiye	40.116,39.13,40.464,39.425	12	0
+r1836194	Kiğı	9	Bingöl, Türkiye	40.116,39.13,40.464,39.425	12	7
 r1836409	Kimry	9	Тверская область, Россия	37.235,56.802,37.418,56.913	14	9
 r1836505	Kirkby la Thorpe	10	England, United Kingdom	-0.396,52.975,-0.335,53.007	8	0
 r1836572	Kienberg	11	Brandenburg, Deutschland	12.839,52.648,12.916,52.685	4	0
@@ -1448,7 +1448,7 @@ r2251079	Kilkis	4	Κεντρικής Μακεδονίας, Ελλάς	22.645,40.
 r225495	Kirchhain	9	Hessen, Deutschland	8.828,50.784,9.005,50.895	13	8
 r2266938	Kittilä	9	Lappi, Suomi / Finland	24.093,67.151,26.008,68.395	14	6
 r2270668	Kihniö	9	Pirkanmaa, Suomi / Finland	22.994,62.083,23.424,62.334	12	6
-r2272536	Kiarov	10	Banskobystrický kraj, Slovensko	19.389,48.089,19.444,48.136	9	0
+r2272536	Kiarov	10	Banskobystrický kraj, Slovensko	19.389,48.089,19.444,48.136	9	5
 r2294495	Kirchworbis	10	Thüringen, Deutschland	10.367,51.395,10.419,51.419	10	0
 r2296578	Kirkja	10	Føroyar, Danmark	-6.335,62.316,-6.288,62.355	10	2
 r2329420	Kings Hill	10	England, United Kingdom	0.387,51.264,0.431,51.284	11	0
@@ -1513,7 +1513,7 @@ r2631802	Killypaddy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.
 r2633130	Killyrover	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.514,54.276,-7.496,54.283	0	0
 r2633458	Kinmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.513,54.236,-7.485,54.254	0	0
 r2637258	Kirchheimbolanden	9	Rheinland-Pfalz, Deutschland	7.889,49.602,8.122,49.756	10	7
-r2638488	Kingston St. Mary	10	England, United Kingdom	-3.164,51.032,-3.081,51.073	9	0
+r2638488	Kingston St. Mary	10	England, United Kingdom	-3.164,51.032,-3.081,51.073	9	5
 r2643775	Kikół	9	Woj Kujawsko-Pomorskie, Polska	19.01,52.874,19.215,52.971	11	7
 r2644789	Kiyú - Ordeig	10	San José, Uruguay	-56.77,-34.708,-56.692,-34.69	0	5
 r2649042	Kinnum	11	Fryslân, Nederland	5.269,53.371,5.284,53.378	9	3
@@ -1525,7 +1525,7 @@ r2679921	Kisarazu	8	千葉県, 日本	139.806,35.313,140.13,35.521	14	10
 r2682897	Kitaibaraki	8	茨城県, 日本	140.565,36.699,141.031,36.945	13	9
 r2682939	Kitasoma County	6	茨城県, 日本	140.125,35.843,140.218,35.889	12	0
 r2689435	Kiyokawa	10	神奈川県, 日本	139.163,35.447,139.299,35.543	13	7
-r27021	Kiel	8	Schleswig-Holstein, Deutschland	10.033,54.251,10.219,54.433	17	0
+r27021	Kiel	8	Schleswig-Holstein, Deutschland	10.033,54.251,10.219,54.433	17	10
 r2702537	Kilve	10	England, United Kingdom	-3.232,51.155,-3.201,51.197	10	5
 r2707220	Kizlyar	9	Дагестан, Россия	46.659,43.813,46.759,43.879	14	9
 r2710679	Kizilsu	4	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	73.5,37.651,78.89,41.412	14	11
@@ -2563,7 +2563,7 @@ r6417753	Kijany	10	Woj Świętokrzyskie, Polska	20.602,50.201,20.644,50.218	7	0
 r6431003	Kinchil	9	Yucatán, México	-89.965,20.902,-89.937,20.927	9	7
 r6437985	Kichevo	8	Општина Кичево, Северна Македонија	20.918,41.478,20.995,41.541	14	8
 r6445146	Kirkby in Ashfield Urban District	6	England, United Kingdom	-1.326,53.075,-1.164,53.171	0	0
-r6450373	Kingston on Murray	10	South Australia, Australia	140.246,-34.274,140.395,-34.155	10	0
+r6450373	Kingston on Murray	10	South Australia, Australia	140.246,-34.274,140.395,-34.155	10	3
 r6486882	Kishava	10	Општина Битола, Северна Македонија	21.242,40.859,21.342,40.902	10	0
 r6488673	Kików	10	Woj Świętokrzyskie, Polska	20.841,50.393,20.896,50.421	9	0
 r6489978	Kisoro	4	Western Region, Uganda	29.573,-1.389,29.821,-1.008	11	0
@@ -2814,7 +2814,7 @@ r9384582	Kilimani	6	Kinshasa, République démocratique du Congo	15.267,-4.345,1
 r9389391	Kivu	6	Kinshasa, République démocratique du Congo	15.411,-4.404,15.415,-4.398	0	0
 r9389404	Kimbangu	6	Kinshasa, République démocratique du Congo	15.377,-4.382,15.388,-4.369	0	0
 r939894	Kirovo-Chepetsk	8	Кировская область, Россия	49.923,58.495,50.292,58.622	14	9
-r940709	Kirchdorf	10	Bayern, Deutschland	12.131,48.165,12.219,48.219	10	0
+r940709	Kirchdorf	10	Bayern, Deutschland	12.131,48.165,12.219,48.219	10	6
 r941637	Kienberg	10	Bayern, Deutschland	12.417,48.014,12.518,48.066	11	6
 r941672	Kirchanschöring	10	Bayern, Deutschland	12.754,47.922,12.876,47.975	12	7
 r942117	Kirchweidach	10	Bayern, Deutschland	12.613,48.065,12.681,48.138	11	6
@@ -2841,7 +2841,7 @@ r957323	Kilvington	11	England, United Kingdom	-0.823,52.967,-0.797,52.986	8	0
 r957398	Kirton CP	10	England, United Kingdom	-0.98,53.2,-0.939,53.222	8	0
 r958105	Kirchham	10	Bayern, Deutschland	13.206,48.325,13.297,48.367	11	6
 r958257	Kirchhaslach	10	Bayern, Deutschland	10.274,48.11,10.363,48.198	10	6
-r959157	Kirchberg i.Wald	10	Bayern, Deutschland	13.117,48.857,13.252,48.937	11	0
+r959157	Kirchberg i.Wald	10	Bayern, Deutschland	13.117,48.857,13.252,48.937	11	7
 r959167	Kirchdorf im Wald	10	Bayern, Deutschland	13.215,48.872,13.296,48.96	10	6
 r959655	Kirchroth	10	Bayern, Deutschland	12.438,48.911,12.57,48.992	11	7
 r962615	Kirnberg an der Mank	11	Niederösterreich, Österreich	15.251,48.053,15.355,48.101	10	5
@@ -2861,14 +2861,14 @@ r9885650	Kitaf wa Al Boqe'e district	10	محافظة صعدة, اليمن	43.904
 r9928918	Kirchberg	10	Nordrhein-Westfalen, Deutschland	6.315,50.884,6.375,50.904	9	6
 r9993496	Kipshek	10	Кабардино-Балкария, Россия	43.598,43.639,43.669,43.655	9	7
 r9999562	Kimvuka	6	Kwilu, République démocratique du Congo	17.379,-3.387,17.407,-3.33	0	0
-r1708283	Kigali	8	Rwanda	29.98,-2.08,30.28,-1.78	16	0
-r14506622	Killarney-Turtle Mountain	4	Manitoba, Canada	-99.902,48.999,-99.471,49.404	9	0
+r1708283	Kigali	8	Rwanda	29.98,-2.08,30.28,-1.78	16	12
+r2219740	Kitimat-Stikine	4	British Columbia, Canada	-133.07,52.261,-126.638,59	12	0
 r2432321	Kisela Voda	4	Град Скопје, Северна Македонија	21.426,41.911,21.553,41.989	12	0
 r2606600	Kichevo	3	Северна Македонија	20.688,41.324,21.137,41.676	12	0
-r2219740	Kitimat-Stikine	4	British Columbia, Canada	-133.07,52.261,-126.638,59	12	0
-r12038136	Kickapoo	6	Wisconsin, United States	-90.829,43.422,-90.668,43.495	9	0
+r10641773	Kitscoty	4	Alberta, Canada	-110.347,53.334,-110.323,53.348	10	0
 r6205843	Kinnickinnic	10	Wisconsin, United States	-92.619,44.862,-92.497,44.949	9	6
 r8353922	Kimball	10	Wisconsin, United States	-90.344,46.414,-90.187,46.554	9	5
+r12038136	Kickapoo	6	Wisconsin, United States	-90.829,43.422,-90.668,43.495	9	0
+r14506622	Killarney-Turtle Mountain	4	Manitoba, Canada	-99.902,48.999,-99.471,49.404	9	0
 r8366925	King	6	Wisconsin, United States	-89.672,45.467,-89.548,45.556	8	0
 r9227090	Kildare	6	Wisconsin, United States	-89.955,43.684,-89.828,43.785	8	0
-r10641773	Kitscoty	4	Alberta, Canada	-110.347,53.334,-110.323,53.348	10	0

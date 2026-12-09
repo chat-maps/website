@@ -213,7 +213,7 @@ r13047557	Jenu	9	Jawa Timur, Indonesia	111.89,-6.887,112.05,-6.76	9	9
 r13047868	Jēkabpils novads	3	Latvija	25.29,56.052,26.625,56.665	12	9
 r13047878	Jelgavas novads	3	Latvija	23.392,56.321,24.123,56.896	11	9
 r13048681	Jēkabpils	8	Jēkabpils novads, Latvija	25.822,56.466,25.934,56.532	14	8
-r13048684	Jelgava	8	Latvija	23.623,56.597,23.8,56.692	15	0
+r13048684	Jelgava	8	Latvija	23.623,56.597,23.8,56.692	15	9
 r130653	Jeffersonville	10	Kentucky, United States	-83.87,37.935,-83.774,38.006	11	6
 r130691	Jeffersontown	9	Kentucky, United States	-85.606,38.173,-85.529,38.246	12	8
 r13101847	Jērcēni	10	Valmieras novads, Latvija	25.64,57.681,25.67,57.695	7	0
@@ -291,7 +291,7 @@ r15459497	Jelenie	10	Woj Wielkopolskie, Polska	18.204,51.455,18.301,51.501	8	0
 r15463400	Jefferson	6	South Dakota, United States	-98.555,44.982,-98.35,45.072	6	0
 r15587294	Jeti-Ögüz District	4	Ысык-Көл облусу, Кыргызстан	77.268,41.182,79.488,42.58	12	0
 r15614053	Jefferson	6	Ohio, United States	-83.945,39.246,-83.834,39.322	8	0
-r15700622	Jesús de Otoro	9	Intibucá, Honduras	-88.136,14.423,-87.896,14.663	10	0
+r15700622	Jesús de Otoro	9	Intibucá, Honduras	-88.136,14.423,-87.896,14.663	10	8
 r157438	Jeuxey	10	Grand Est, France	6.47,48.179,6.514,48.228	10	5
 r15744258	Jefferson	6	South Dakota, United States	-96.889,44.022,-96.769,44.11	6	0
 r15812046	Jezerane	10	Ličko-senjska županija, Hrvatska	15.144,45.036,15.248,45.113	10	4
@@ -323,9 +323,9 @@ r16537786	Jemappes	10	Wallonie, België / Belgique / Belgien	3.87,50.44,3.93,50.
 r1675607	Jesenice	3	Slovenija	13.987,46.399,14.153,46.493	11	0
 r1675621	Jezersko	3	Slovenija	14.401,46.346,14.565,46.427	12	0
 r16757739	Jehserig - Jazorki	10	Brandenburg, Deutschland	14.219,51.608,14.304,51.652	7	0
-r1682499	Jens	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.251,47.084,7.291,47.109	10	0
+r1682499	Jens	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.251,47.084,7.291,47.109	10	5
 r1684092	Jenaz	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.67,46.862,9.734,46.954	11	0
-r1684093	Jenins	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.542,46.986,9.629,47.03	11	0
+r1684093	Jenins	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.542,46.986,9.629,47.03	11	5
 r16868725	Jesnigk	6	Brandenburg, Deutschland	13.243,51.712,13.337,51.766	0	0
 r16908584	Jethe	6	Brandenburg, Deutschland	14.529,51.676,14.597,51.714	7	0
 r16909096	Jerischke	10	Brandenburg, Deutschland	14.677,51.582,14.766,51.656	9	0
@@ -568,27 +568,27 @@ r21695189	Jefferson	6	Iowa, United States	-92.397,42.642,-92.318,42.73	8	0
 r21695319	Jefferson	6	Iowa, United States	-92.065,42.297,-91.948,42.385	8	0
 r21698930	Jefferson	6	Iowa, United States	-91.231,42.732,-91.031,42.849	8	0
 r21716036	Jeongyeon-ri	10	강원특별자치도, 대한민국	127.312,38.285,127.367,38.329	0	0
-r2186302	Ješkova Ves	10	Trenčiansky kraj, Slovensko	18.329,48.501,18.374,48.563	9	0
-r2205571	Jelka	10	Trnavský kraj, Slovensko	17.467,48.106,17.572,48.177	11	0
-r2209906	Jedľové Kostoľany	10	Nitriansky kraj, Slovensko	18.469,48.447,18.547,48.51	10	0
-r2210183	Jelenec	10	Nitriansky kraj, Slovensko	18.166,48.35,18.268,48.431	11	0
-r2210188	Jelšovce	10	Nitriansky kraj, Slovensko	18.035,48.365,18.091,48.407	10	0
+r2186302	Ješkova Ves	10	Trenčiansky kraj, Slovensko	18.329,48.501,18.374,48.563	9	5
+r2205571	Jelka	10	Trnavský kraj, Slovensko	17.467,48.106,17.572,48.177	11	7
+r2209906	Jedľové Kostoľany	10	Nitriansky kraj, Slovensko	18.469,48.447,18.547,48.51	10	5
+r2210183	Jelenec	10	Nitriansky kraj, Slovensko	18.166,48.35,18.268,48.431	11	6
+r2210188	Jelšovce	10	Nitriansky kraj, Slovensko	18.035,48.365,18.091,48.407	10	5
 r2215420	Jenzat	10	Auvergne-Rhône-Alpes, France	3.168,46.143,3.233,46.178	11	5
-r2217912	Jesenské	10	Nitriansky kraj, Slovensko	18.391,48.152,18.431,48.176	9	0
+r2217912	Jesenské	10	Nitriansky kraj, Slovensko	18.391,48.152,18.431,48.176	9	3
 r2263542	Jeßnitz (Anhalt)	9	Sachsen-Anhalt, Deutschland	12.277,51.657,12.39,51.697	11	0
-r2273299	Jelšovec	10	Banskobystrický kraj, Slovensko	19.563,48.272,19.623,48.304	9	0
-r2274721	Jesenské	10	Banskobystrický kraj, Slovensko	20.027,48.26,20.114,48.324	11	0
-r2274791	Jestice	10	Banskobystrický kraj, Slovensko	20.032,48.195,20.095,48.227	9	0
-r2274993	Jelšava	9	Banskobystrický kraj, Slovensko	20.172,48.594,20.302,48.682	12	0
-r2275501	Jezersko	10	Prešovský kraj, Slovensko	20.315,49.276,20.36,49.309	10	0
+r2273299	Jelšovec	10	Banskobystrický kraj, Slovensko	19.563,48.272,19.623,48.304	9	4
+r2274721	Jesenské	10	Banskobystrický kraj, Slovensko	20.027,48.26,20.114,48.324	11	6
+r2274791	Jestice	10	Banskobystrický kraj, Slovensko	20.032,48.195,20.095,48.227	9	4
+r2274993	Jelšava	9	Banskobystrický kraj, Slovensko	20.172,48.594,20.302,48.682	12	6
+r2275501	Jezersko	10	Prešovský kraj, Slovensko	20.315,49.276,20.36,49.309	10	4
 r2276846	Jézeau	10	Occitanie, France	0.365,42.892,0.461,42.923	10	4
-r2277829	Jedlinka	10	Prešovský kraj, Slovensko	21.342,49.388,21.385,49.415	9	0
+r2277829	Jedlinka	10	Prešovský kraj, Slovensko	21.342,49.388,21.385,49.415	9	3
 r2282985	Jemeppe-sur-Sambre	9	Wallonie, België / Belgique / Belgien	4.621,50.421,4.733,50.513	12	8
 r2322876	Jersey	10	Ohio, United States	-82.767,40.046,-82.663,40.126	9	6
 r2336901	Jerzmanowo-Jarnołtów-Strachowice-Osiniec	6	Woj Dolnoslaskie, Polska	16.83,51.092,16.925,51.138	9	6
 r2355168	Jeonbuk-do	3	대한민국	125.967,35.299,127.911,36.157	15	0
 r2357330	Jervis Bay Territory	3	Australia	150.592,-35.201,150.772,-35.112	15	4
-r2386761	Jenkovce	10	Košický kraj, Slovensko	22.175,48.631,22.236,48.683	9	0
+r2386761	Jenkovce	10	Košický kraj, Slovensko	22.175,48.631,22.236,48.683	9	5
 r2398560	Jeju	3	대한민국	126.143,33.113,126.971,34.011	16	0
 r2416881	Jędrzejów County	4	Woj Świętokrzyskie, Polska	19.788,50.447,20.585,50.866	11	9
 r2432231	Jerada Province	4	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.677,33.64,-1.648,34.58	11	10
@@ -597,7 +597,7 @@ r251617	Jefferson	9	Wisconsin, United States	-88.835,42.984,-88.776,43.028	12	7
 r2528212	Jezero	4	Република Српска / Republika Srpska, Bosna i Hercegovina / Босна и Херцеговина	17.107,44.245,17.245,44.42	0	0
 r2529084	Jeongseon-gun	4	강원특별자치도, 대한민국	128.506,37.147,128.99,37.593	0	0
 r2531880	Jeżowe	10	Woj Podkarpackie, Polska	21.967,50.303,22.274,50.416	10	8
-r2538334	Jecheon-si	8	충청북도, 대한민국	127.922,36.812,128.333,37.258	13	0
+r2538334	Jecheon-si	8	충청북도, 대한민국	127.922,36.812,128.333,37.258	13	10
 r2539139	Jeungpyeong-gun	4	충청북도, 대한민국	127.537,36.701,127.665,36.86	12	0
 r2547630	Jeleń	6	Woj Śląskie, Polska	19.221,50.117,19.287,50.187	0	0
 r2589359	Jeleniewo	10	Woj Podlaskie, Polska	22.784,54.156,23,54.274	10	6
@@ -616,7 +616,7 @@ r2693827	Jeleśnia	10	Woj Śląskie, Polska	19.214,49.531,19.481,49.695	10	8
 r2709644	Jemielno	10	Woj Dolnoslaskie, Polska	16.385,51.499,16.645,51.628	10	6
 r2710725	Jednorożec	10	Woj Mazowieckie, Polska	20.899,53.059,21.214,53.261	10	7
 r2727434	Jemielnica	10	Woj Opolskie, Polska	18.311,50.497,18.483,50.64	10	7
-r2752335	Jeminay County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.533,47.024,87.05,47.952	11	0
+r2752335	Jeminay County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.533,47.024,87.05,47.952	11	9
 r2755267	Jevoncourt	10	Grand Est, France	6.146,48.406,6.179,48.424	10	4
 r2778379	Jenalöbnitz	10	Thüringen, Deutschland	11.665,50.934,11.707,50.958	9	4
 r2785957	Jestetten	10	Baden-Württemberg, Deutschland	8.527,47.626,8.629,47.673	13	7
@@ -663,7 +663,7 @@ r3374040	Jenaprießnitz / Wogau	6	Thüringen, Deutschland	11.632,50.904,11.671,5
 r3380306	Jedlanka	10	Woj Mazowieckie, Polska	21.069,51.52,21.116,51.556	9	6
 r3380549	Jeziorno	10	Woj Mazowieckie, Polska	21.13,51.575,21.169,51.589	8	0
 r340491	Jérica	10	Comunitat Valenciana, España	-0.692,39.836,-0.502,39.953	12	6
-r3411472	Jegenstorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.441,47.035,7.54,47.079	12	0
+r3411472	Jegenstorf	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.441,47.035,7.54,47.079	12	7
 r341284	Jete	10	Andalucía, España	-3.691,36.772,-3.64,36.827	11	5
 r341285	Jérez del Marquesado	10	Andalucía, España	-3.258,37.09,-3.111,37.235	12	5
 r341350	Jerez de los Caballeros	9	Extremadura, España	-6.989,38.174,-6.601,38.481	14	7
@@ -842,7 +842,7 @@ r548579	Jevenstedt	10	Schleswig-Holstein, Deutschland	9.614,54.188,9.754,54.264	
 r5500371	Jelezïn district	4	Павлодар облысы, Қазақстан	74.976,53.313,77.086,54.458	11	0
 r5513216	Jezqazğan	8	Ұлытау облысы, Қазақстан	67.309,47.239,68.922,48.709	14	0
 r55163	Jeumont	9	Hauts-de-France, France	4.079,50.266,4.126,50.314	13	8
-r5523589	Jeju	8	제주특별자치도, 대한민국	126.143,33.273,126.971,34.011	15	0
+r5523589	Jeju	8	제주특별자치도, 대한민국	126.143,33.273,126.971,34.011	15	11
 r5605412	Jedlina	10	Woj Śląskie, Polska	19.128,50.036,19.166,50.057	10	5
 r5605919	Jerez	4	Zacatecas, México	-103.25,22.496,-102.758,22.924	10	0
 r5605920	Jerécuaro	4	Guanajuato, México	-100.687,19.982,-100.354,20.387	11	0
@@ -907,7 +907,7 @@ r62477	Jerichower Land	4	Sachsen-Anhalt, Deutschland	11.687,52,12.331,52.575	13	
 r6256986	Jenkowice	10	Woj Dolnoslaskie, Polska	17.297,51.215,17.356,51.248	8	0
 r6257107	Jemielna	10	Woj Dolnoslaskie, Polska	17.549,51.199,17.594,51.232	8	4
 r6261569	Jęgrzna	10	Woj Świętokrzyskie, Polska	20.75,50.95,20.797,50.987	7	5
-r62693	Jena	8	Thüringen, Deutschland	11.499,50.856,11.673,50.989	17	0
+r62693	Jena	8	Thüringen, Deutschland	11.499,50.856,11.673,50.989	17	10
 r6319202	Jelovac	10	Централна Србија, Србија	21.569,44.006,21.799,44.098	8	4
 r6322295	Jezero	10	Централна Србија, Србија	21.469,44.024,21.565,44.063	9	4
 r6344406	Jeleniów	10	Woj Świętokrzyskie, Polska	21.08,50.812,21.142,50.862	9	5
@@ -1011,8 +1011,8 @@ r7480954	Jezero	10	Централна Србија, Србија	19.827,43.132,1
 r7492453	Jelina	11	Віцебская вобласць, Беларусь	30.377,54.544,30.389,54.551	5	0
 r7541906	Jersikas pagasts	6	Līvānu novads, Latvija	26.16,56.181,26.333,56.364	8	5
 r7597205	Jettenburg	10	Baden-Württemberg, Deutschland	9.115,48.49,9.154,48.512	9	6
-r7619919	Jeonju-si	8	전북특별자치도, 대한민국	126.998,35.729,127.234,35.901	15	0
-r7621808	Jeongeup-si	8	전북특별자치도, 대한민국	126.716,35.461,127.117,35.759	13	0
+r7619919	Jeonju-si	8	전북특별자치도, 대한민국	126.998,35.729,127.234,35.901	15	11
+r7621808	Jeongeup-si	8	전북특별자치도, 대한민국	126.716,35.461,127.117,35.759	13	10
 r7629548	Jezierce	10	Woj Pomorskie, Polska	18.336,53.977,18.384,54.003	7	4
 r7657228	Jeżów	10	Woj Lubelskie, Polska	22.139,51.102,22.167,51.136	8	0
 r7690668	Jeondong-myeon	9	세종특별자치시, 대한민국	127.2,36.616,127.308,36.697	8	0
@@ -1099,5 +1099,5 @@ r9851370	Jefferson	6	Ohio, United States	-84.574,41.514,-84.459,41.618	8	0
 r9990842	Jevenjan	10	استان فارس, ایران	52.811,29.925,52.814,29.927	0	4
 r9990844	Jelian	10	استان فارس, ایران	52.862,29.949,52.869,29.954	0	5
 r9997300	Jejawi	5	Sumatera Selatan, Indonesia	104.792,-3.268,104.97,-3.093	8	0
-r5335846	Jerrabomberra	6	Australian Capital Territory, Australia	149.119,-35.402,149.233,-35.33	9	0
 r2608570	Jegunovce	3	Северна Македонија	21.028,41.994,21.217,42.207	12	0
+r5335846	Jerrabomberra	6	Australian Capital Territory, Australia	149.119,-35.402,149.233,-35.33	9	0

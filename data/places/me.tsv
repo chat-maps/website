@@ -535,7 +535,7 @@ r10477011	Meiguiying	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ
 r10483163	Mellekh	6	सुदूरपश्चिम प्रदेश, नेपाल	81.23,29.209,81.414,29.325	0	0
 r10485986	Meltendorf	10	Sachsen-Anhalt, Deutschland	12.855,51.838,12.887,51.861	3	0
 r10513972	Merghindeal	4	Sibiu, România	24.664,45.935,24.803,46.03	0	0
-r10514434	Mediaș	8	Sibiu, România	24.306,46.067,24.4,46.205	14	0
+r10514434	Mediaș	8	Sibiu, România	24.306,46.067,24.4,46.205	14	9
 r105175	Meillerie	10	Auvergne-Rhône-Alpes, France	6.706,46.392,6.757,46.408	11	4
 r10519370	Membruggen	10	Vlaanderen, België / Belgique / Belgien	5.514,50.806,5.56,50.824	8	0
 r105275	Mérignac	9	Nouvelle-Aquitaine, France	-0.757,44.8,-0.607,44.863	14	9
@@ -565,7 +565,7 @@ r10621262	Mempawah Hulu	5	Kalimantan Barat, Indonesia	109.152,0.485,109.484,0.77
 r10621264	Menyuke	5	Kalimantan Barat, Indonesia	109.53,0.46,109.819,0.746	7	0
 r10621266	Meranti	5	Kalimantan Barat, Indonesia	109.657,0.625,109.931,0.857	7	0
 r10621270	Menjalin	5	Kalimantan Barat, Indonesia	109.205,0.365,109.466,0.618	8	0
-r10621291	Mempawah Hilir	8	Kalimantan Barat, Indonesia	108.741,0.313,109.128,0.524	10	0
+r10621291	Mempawah Hilir	8	Kalimantan Barat, Indonesia	108.741,0.313,109.128,0.524	10	9
 r10621292	Mempawah Timur	5	Kalimantan Barat, Indonesia	108.955,0.294,109.138,0.427	7	0
 r10621750	Meliau	5	Kalimantan Barat, Indonesia	110.169,-0.449,110.63,0.031	8	0
 r10622106	Mentebah	5	Kalimantan Barat, Indonesia	112.703,0.385,113.082,0.669	7	0
@@ -606,7 +606,7 @@ r109619	Mézières-sur-Ponthouin	10	Pays de la Loire, France	0.255,48.173,0.332,
 r10991991	Menai Bridge	9	Cymru / Wales, United Kingdom	-4.197,53.22,-4.153,53.246	13	0
 r10996620	Mechell	6	Cymru / Wales, United Kingdom	-4.502,53.361,-4.392,53.414	8	0
 r11007411	Mesuji	4	Lampung, Indonesia	105.05,-4.227,105.76,-3.724	12	0
-r11007423	Metro	8	Lampung, Indonesia	105.262,-5.179,105.359,-5.055	13	0
+r11007423	Metro	8	Lampung, Indonesia	105.262,-5.179,105.359,-5.055	13	10
 r11017351	Mezeireb Subdistrict	5	محافظة درعا, سوريا	35.934,32.647,36.105,32.793	0	0
 r11019766	Merthyr Vale	10	Cymru / Wales, United Kingdom	-3.367,51.669,-3.313,51.703	11	0
 r11026387	Meadow Lake No. 588	4	Saskatchewan, Canada	-109.055,53.628,-107.344,54.675	8	0
@@ -638,7 +638,7 @@ r11128672	Meterize	6	Šibensko-kninska županija, Hrvatska	15.884,43.747,15.898,
 r11130348	Meslin-l'Évêque	10	Wallonie, België / Belgique / Belgien	3.813,50.626,3.869,50.674	9	0
 r11131186	Merimetsa	6	Harju maakond, Eesti	24.68,59.429,24.706,59.444	9	0
 r111316	Mesnac	10	Nouvelle-Aquitaine, France	-0.367,45.762,-0.32,45.788	10	5
-r1113659	Mertzig	10	Canton Diekirch, Lëtzebuerg	5.97,49.817,6.042,49.857	11	0
+r1113659	Mertzig	10	Canton Diekirch, Lëtzebuerg	5.97,49.817,6.042,49.857	11	6
 r111366	Mérignac	10	Nouvelle-Aquitaine, France	-0.114,45.671,-0.025,45.716	10	5
 r1113752	Merlscheid	11	Rheinland-Pfalz, Deutschland	6.343,50.114,6.38,50.133	9	3
 r1113897	Ménil	10	Pays de la Loire, France	-0.734,47.734,-0.639,47.809	10	5
@@ -659,7 +659,7 @@ r112418	Mead	9	Colorado, United States	-105.017,40.175,-104.931,40.278	11	7
 r112767	Mézin	10	Nouvelle-Aquitaine, France	0.215,44.019,0.318,44.095	11	6
 r11290321	Meishan	9	江苏省, 中国	118.594,31.885,118.723,31.96	8	0
 r1129045	Mertzwiller	10	Grand Est, France	7.667,48.85,7.708,48.892	12	7
-r11295774	Melfort	9	Saskatchewan, Canada	-104.64,52.834,-104.568,52.878	12	0
+r11295774	Melfort	9	Saskatchewan, Canada	-104.64,52.834,-104.568,52.878	12	7
 r1130382	Mélykút	9	Bács-Kiskun megye, Magyarország	19.318,46.164,19.497,46.29	12	7
 r113047	Messein	10	Grand Est, France	6.118,48.6,6.174,48.625	11	6
 r1130720	MetroWest	10	Florida, United States	-81.507,28.497,-81.459,28.534	0	0
@@ -918,7 +918,7 @@ r1248685	Mettenheim	10	Rheinland-Pfalz, Deutschland	8.287,49.732,8.356,49.749	11
 r1249559	Melan	10	Qarku i Dibrës, Shqipëria	20.408,41.627,20.53,41.723	9	7
 r1249736	Mertesheim	10	Rheinland-Pfalz, Deutschland	8.123,49.564,8.147,49.582	10	5
 r1249975	Meckenheim	10	Rheinland-Pfalz, Deutschland	8.199,49.378,8.273,49.421	11	7
-r1250958	Meram	9	Konya, Türkiye	31.973,37.45,32.635,37.95	12	0
+r1250958	Meram	9	Konya, Türkiye	31.973,37.45,32.635,37.95	12	11
 r1251060	Merzalben	10	Rheinland-Pfalz, Deutschland	7.685,49.223,7.831,49.273	11	6
 r1251254	Méneslies	10	Hauts-de-France, France	1.475,50.047,1.512,50.07	10	4
 r125348	Ménéac	10	Bretagne, France	-2.535,48.075,-2.374,48.174	11	6
@@ -963,12 +963,12 @@ r126529	Meursac	10	Nouvelle-Aquitaine, France	-0.875,45.627,-0.764,45.679	11	6
 r1265382	Mérona	10	Bourgogne-Franche-Comté, France	5.623,46.542,5.648,46.57	10	1
 r1265395	Menétrux-en-Joux	10	Bourgogne-Franche-Comté, France	5.812,46.609,5.863,46.641	10	3
 r126818	Medora	10	Illinois, United States	-90.147,39.167,-90.134,39.182	10	5
-r1268484	Menemen	9	İzmir, Türkiye	26.816,38.506,27.25,38.745	13	0
+r1268484	Menemen	9	İzmir, Türkiye	26.816,38.506,27.25,38.745	13	10
 r1268683	Mesplède	10	Nouvelle-Aquitaine, France	-0.676,43.475,-0.628,43.515	10	5
 r1269196	Menderes	9	İzmir, Türkiye	26.944,37.98,27.314,38.319	13	10
 r126943	Meredosia	10	Illinois, United States	-90.57,39.824,-90.544,39.841	11	5
 r127127	Melk	9	Niederösterreich, Österreich	15.286,48.182,15.384,48.242	15	7
-r1271534	Mendhausen	10	Thüringen, Deutschland	10.451,50.365,10.506,50.408	9	0
+r1271534	Mendhausen	10	Thüringen, Deutschland	10.451,50.365,10.506,50.408	9	4
 r12719598	Mengomeyén	10	Wele-Nzas, Guinea Ecuatorial	10.903,1.546,11.147,1.783	11	0
 r127200	Merrillville	8	Indiana, United States	-87.394,41.435,-87.22,41.523	13	9
 r127229	Meridian Hills	10	Indiana, United States	-86.165,39.873,-86.141,39.902	11	6
@@ -1092,7 +1092,7 @@ r13290144	Mekarmulya	10	Jawa Barat, Indonesia	107.693,-6.937,107.707,-6.924	8	7
 r13290153	Mengger	6	Jawa Barat, Indonesia	107.62,-6.966,107.638,-6.952	9	0
 r13290205	Mekarwangi	6	Jawa Barat, Indonesia	107.598,-6.962,107.611,-6.949	9	8
 r1329869	Méricourt-l'Abbé	10	Hauts-de-France, France	2.524,49.934,2.589,49.962	10	5
-r1331283	Mecitözü	9	Çorum, Türkiye	35.083,40.313,35.531,40.698	11	0
+r1331283	Mecitözü	9	Çorum, Türkiye	35.083,40.313,35.531,40.698	11	8
 r13327856	Merkos	6	Kanta-Häme, Suomi / Finland	24.73,60.719,24.739,60.727	0	0
 r13328228	Metsäkorpi	6	Kanta-Häme, Suomi / Finland	24.82,60.749,24.84,60.756	0	0
 r1333112	Mersch	4	Canton Mersch, Lëtzebuerg	6.037,49.693,6.159,49.791	12	0
@@ -1407,7 +1407,7 @@ r16030282	Mekarjadi	10	Jawa Barat, Indonesia	108.325,-7.322,108.347,-7.301	7	0
 r16033613	Meiriškės	10	Vilniaus apskritis, Lietuva	25.433,54.8,25.448,54.807	6	0
 r16034766	Meiriškės	10	Utenos apskritis, Lietuva	26.08,55.806,26.11,55.83	5	0
 r16034767	Meiriškės	10	Vilniaus apskritis, Lietuva	24.857,54.717,24.885,54.727	5	1
-r1606211	Merkezefendi	9	Denizli, Türkiye	28.878,37.689,29.134,37.927	11	0
+r1606211	Merkezefendi	9	Denizli, Türkiye	28.878,37.689,29.134,37.927	11	11
 r160913	Mézières-en-Gâtinais	10	Centre-Val de Loire, France	2.453,47.999,2.506,48.047	10	4
 r16113473	Mengjiang	6	吉林省, 中国	126.515,42.167,126.94,42.532	7	0
 r16117092	Mezhdurechenskiy	10	Краснодарский край, Россия	39.608,46.088,39.694,46.107	7	5
@@ -1491,46 +1491,46 @@ r16792808	Meriden	11	Illinois, United States	-89.052,41.54,-88.937,41.628	8	5
 r16799803	Medukšta	10	Alytaus apskritis, Lietuva	24.086,54.427,24.11,54.44	7	4
 r16804252	Meixi	9	黑龙江省, 中国	128.808,47.364,129.868,48.068	7	0
 r16809147	Menifee	8	California, United States	-117.258,33.622,-117.119,33.758	14	10
-r1682165	Meilen	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.61,47.261,8.684,47.301	13	0
-r1682166	Mettmenstetten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.432,47.218,8.501,47.268	12	0
+r1682165	Meilen	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.61,47.261,8.684,47.301	13	8
+r1682166	Mettmenstetten	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.432,47.218,8.501,47.268	12	7
 r16824681	Mėdginai	10	Šiaulių apskritis, Lietuva	23.664,56.179,23.733,56.211	6	3
-r1682549	Meienried	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.334,47.131,7.348,47.143	10	0
-r1682550	Meikirch	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.313,46.985,7.412,47.022	11	0
-r1682551	Meinisberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.328,47.152,7.378,47.171	10	0
-r1682552	Meiringen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.074,46.655,8.222,46.77	14	0
-r1682553	Melchnau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.829,47.154,7.883,47.201	11	0
-r1682554	Merzligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.236,47.075,7.269,47.096	10	0
-r1682896	Meggen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.344,47.02,8.412,47.068	12	0
-r1682897	Meierskappel	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.415,47.1,8.494,47.131	11	0
-r1682898	Menznau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.966,47.025,8.084,47.108	11	0
-r1683144	Menzingen	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.554,47.148,8.666,47.205	13	0
+r1682549	Meienried	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.334,47.131,7.348,47.143	10	3
+r1682550	Meikirch	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.313,46.985,7.412,47.022	11	6
+r1682551	Meinisberg	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.328,47.152,7.378,47.171	10	6
+r1682552	Meiringen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	8.074,46.655,8.222,46.77	14	7
+r1682553	Melchnau	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.829,47.154,7.883,47.201	11	6
+r1682554	Merzligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.236,47.075,7.269,47.096	10	5
+r1682896	Meggen	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.344,47.02,8.412,47.068	12	7
+r1682897	Meierskappel	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.415,47.1,8.494,47.131	11	6
+r1682898	Menznau	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.966,47.025,8.084,47.108	11	6
+r1683144	Menzingen	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.554,47.148,8.666,47.205	13	7
 r16833026	Metze	10	Hessen, Deutschland	9.312,51.194,9.354,51.227	8	0
-r1683362	Meyriez	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.088,46.919,7.112,46.938	11	0
-r1683372	Mézières (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.908,46.665,6.965,46.708	10	0
-r1683549	Meltingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.568,47.367,7.615,47.395	10	0
-r1683550	Messen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.411,47.074,7.475,47.121	11	0
+r1683362	Meyriez	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.088,46.919,7.112,46.938	11	5
+r1683372	Mézières (FR)	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.908,46.665,6.965,46.708	10	5
+r1683549	Meltingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.568,47.367,7.615,47.395	10	5
+r1683550	Messen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.411,47.074,7.475,47.121	11	6
 r1683551	Metzerlen-Mariastein	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.445,47.449,7.495,47.482	11	5
-r1683676	Merishausen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.566,47.738,8.639,47.784	10	0
-r1683906	Mels	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.236,46.927,9.485,47.081	12	0
+r1683676	Merishausen	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.566,47.738,8.639,47.784	10	5
+r1683906	Mels	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.236,46.927,9.485,47.081	12	7
 r1684117	Medel (Lucmagn)	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	8.75,46.563,8.969,46.692	11	0
-r1684118	Mesocco	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.079,46.36,9.284,46.523	12	0
-r1684359	Meisterschwanden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.206,47.278,8.238,47.315	11	0
-r1684360	Mellikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.334,47.553,8.362,47.571	10	0
-r1684362	Mellingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.254,47.406,8.292,47.435	12	0
-r1684363	Menziken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.156,47.222,8.208,47.25	12	0
+r1684118	Mesocco	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.079,46.36,9.284,46.523	12	6
+r1684359	Meisterschwanden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.206,47.278,8.238,47.315	11	6
+r1684360	Mellikon	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.334,47.553,8.362,47.571	10	4
+r1684362	Mellingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.254,47.406,8.292,47.435	12	7
+r1684363	Menziken	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.156,47.222,8.208,47.25	12	7
 r1684365	Merenschwand	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.351,47.237,8.411,47.286	11	0
 r1684366	Mettauertal	5	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.097,47.53,8.181,47.585	10	0
-r1684711	Melide	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.932,45.937,8.963,45.978	12	0
-r1684713	Mergoscia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.79,46.196,8.858,46.231	11	0
-r1684715	Mezzovico-Vira	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.864,46.082,8.944,46.111	10	0
-r1685047	Mex (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.547,46.566,6.576,46.586	11	0
-r1685069	Mézières (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.749,46.574,6.779,46.601	11	0
-r1685336	Mex (VS)	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.945,46.167,7.003,46.207	10	0
-r1685515	Meinier	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.213,46.226,6.257,46.257	11	0
-r1685516	Meyrin	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.046,46.217,6.112,46.247	14	0
+r1684711	Melide	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.932,45.937,8.963,45.978	12	6
+r1684713	Mergoscia	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.79,46.196,8.858,46.231	11	4
+r1684715	Mezzovico-Vira	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.864,46.082,8.944,46.111	10	6
+r1685047	Mex (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.547,46.566,6.576,46.586	11	5
+r1685069	Mézières (VD)	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.749,46.574,6.779,46.601	11	6
+r1685336	Mex (VS)	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	6.945,46.167,7.003,46.207	10	4
+r1685515	Meinier	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.213,46.226,6.257,46.257	11	6
+r1685516	Meyrin	9	Genève, Schweiz / Suisse / Svizzera / Svizra	6.046,46.217,6.112,46.247	14	8
 r168556	Meinerzhagen	9	Nordrhein-Westfalen, Deutschland	7.597,51.069,7.839,51.159	13	8
 r1685615	Mervelier	5	Jura, Schweiz / Suisse / Svizzera / Svizra	7.486,47.323,7.552,47.354	10	0
-r1685616	Mettembert	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.298,47.393,7.36,47.401	10	0
+r1685616	Mettembert	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.298,47.393,7.36,47.401	10	4
 r1685733	Metlika	3	Slovenija	15.206,45.571,15.407,45.727	10	0
 r16863233	Melgershausen	10	Hessen, Deutschland	9.471,51.128,9.538,51.163	8	0
 r16865789	Memphis	11	Alabama, United States	-88.309,33.132,-88.291,33.14	10	2
@@ -1551,7 +1551,7 @@ r170009	Mesquite	8	Nevada, United States	-114.238,36.735,-114.05,36.843	14	8
 r17044400	Mercier	6	South Dakota, United States	-98.722,45.417,-98.598,45.505	5	0
 r170462	Mendham	9	New Jersey, United States	-74.625,40.744,-74.571,40.794	12	7
 r170641	Mendive	10	Nouvelle-Aquitaine, France	-1.146,43.029,-1.03,43.14	10	4
-r170701	Merchantville	10	New Jersey, United States	-75.065,39.946,-75.035,39.957	11	0
+r170701	Merchantville	10	New Jersey, United States	-75.065,39.946,-75.035,39.957	11	7
 r17074601	Metsadzor community	4	Արագածոտնի մարզ, Հայաստան	44.024,40.358,44.141,40.399	0	0
 r17080334	Melles	10	Wallonie, België / Belgique / Belgien	3.457,50.638,3.491,50.657	0	0
 r1709088	Meknès Prefecture	4	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.883,33.743,-5.196,34.258	11	11
@@ -1588,7 +1588,7 @@ r1740293	Mercer County	4	North Dakota, United States	-102.208,46.981,-101.257,47
 r1740637	Meagher County	4	Montana, United States	-111.658,46.184,-110.273,47.088	11	0
 r17413165	Mefedivka	10	Сумська область, Україна	33.506,52.239,33.539,52.259	8	5
 r17432358	Megino-Aldan	10	Республика Саха (Якутия), Россия	134.586,62.681,134.649,62.711	9	5
-r1744978	Mestečko	10	Trenčiansky kraj, Slovensko	18.235,49.155,18.277,49.192	9	0
+r1744978	Mestečko	10	Trenčiansky kraj, Slovensko	18.235,49.155,18.277,49.192	9	5
 r1746477	Medyka	10	Woj Podkarpackie, Polska	22.834,49.736,22.988,49.867	10	7
 r17483459	Mexico City	8	Ciudad de México, México	-99.315,19.242,-98.975,19.58	19	13
 r17493871	Meinern	10	Niedersachsen, Deutschland	9.742,52.94,9.817,52.982	7	0
@@ -1637,10 +1637,10 @@ r17941838	Meynypilgyno	10	Чукотский автономный округ, Р
 r17942251	Merino	10	Colorado, United States	-103.358,40.48,-103.349,40.489	10	4
 r1795634	Mengen	9	Bolu, Türkiye	31.758,40.814,32.391,41.098	12	8
 r1795790	Meeker County	4	Minnesota, United States	-94.763,44.892,-94.256,45.327	11	8
-r1796219	Melčice-Lieskové	10	Trenčiansky kraj, Slovensko	17.849,48.826,17.947,48.899	10	0
+r1796219	Melčice-Lieskové	10	Trenčiansky kraj, Slovensko	17.849,48.826,17.947,48.899	10	6
 r17968798	Meshchovsk	9	Калужская область, Россия	35.25,54.298,35.318,54.333	12	7
 r17970008	Medvezhanka	10	Луганська область, Україна	39.504,48.151,39.538,48.192	8	6
-r1797146	Melikgazi	9	Kayseri, Türkiye	35.312,38.523,35.824,38.925	12	0
+r1797146	Melikgazi	9	Kayseri, Türkiye	35.312,38.523,35.824,38.925	12	11
 r17974770	Mechetka	10	Луганська область, Україна	39.334,48.167,39.357,48.187	7	5
 r17975159	Médine Camp de Masque VCA, East	6	Flacq, Mauritius / Maurice	57.633,-20.257,57.666,-20.233	0	0
 r17982988	Meskety	10	Чечня, Россия	46.342,43.146,46.372,43.181	9	0
@@ -1653,7 +1653,7 @@ r180037	Menneville	10	Hauts-de-France, France	1.839,50.656,1.878,50.689	10	5
 r1800578	Menard County	4	Illinois, United States	-89.995,39.902,-89.578,40.161	12	0
 r18010028	Metalist	10	Луганська область, Україна	39.268,48.612,39.293,48.631	11	6
 r1804064	Merry-Sec	10	Bourgogne-Franche-Comté, France	3.455,47.634,3.512,47.693	10	4
-r1806483	Mesudiye	9	Ordu, Türkiye	37.553,40.331,38.024,40.733	12	0
+r1806483	Mesudiye	9	Ordu, Türkiye	37.553,40.331,38.024,40.733	12	8
 r180712	Mesquer	10	Pays de la Loire, France	-2.506,47.376,-2.434,47.422	12	6
 r18072820	Meiqiao	9	湖南省, 中国	112.454,27.559,112.612,27.708	8	0
 r1808583	Menslage	10	Niedersachsen, Deutschland	7.688,52.631,7.929,52.709	11	6
@@ -1671,7 +1671,7 @@ r18193731	Mekarsari	10	Jawa Barat, Indonesia	107.985,-7.073,107.999,-7.043	0	0
 r18193778	Mekarraya	10	Jawa Barat, Indonesia	108.028,-7.116,108.044,-7.058	5	0
 r18194957	Mekarmulya	6	Jawa Barat, Indonesia	108.082,-7.095,108.098,-7.068	0	0
 r18194975	Mekarasih	10	Jawa Barat, Indonesia	108.078,-7.038,108.119,-7.012	0	0
-r181976	Mentor-on-the-Lake	8	Ohio, United States	-81.389,41.704,-81.349,41.728	11	0
+r181976	Mentor-on-the-Lake	8	Ohio, United States	-81.389,41.704,-81.349,41.728	11	7
 r181987	Mentor	9	Ohio, United States	-81.391,41.64,-81.291,41.759	13	9
 r18199045	Mekarjaya	10	Jawa Barat, Indonesia	107.708,-7.254,107.781,-7.223	0	0
 r18199072	Mekarmulya	10	Jawa Barat, Indonesia	107.482,-7.324,107.506,-7.273	0	0
@@ -2004,7 +2004,7 @@ r20364422	Media Luna	6	Antioquia, Colombia	-75.901,5.608,-75.879,5.629	0	0
 r20383211	Media Luna	6	Antioquia, Colombia	-75.953,5.755,-75.938,5.776	0	0
 r20383213	Mercedes	6	Antioquia, Colombia	-75.973,5.768,-75.958,5.782	0	0
 r20412684	Mętlew	10	Woj Łódzkie, Polska	19.255,52.031,19.291,52.051	7	0
-r2044152	Mengshan County	8	广西壮族自治区, 中国	110.321,23.859,110.766,24.407	11	0
+r2044152	Mengshan County	8	广西壮族自治区, 中国	110.321,23.859,110.766,24.407	11	9
 r2044327	Mewegen	10	Mecklenburg-Vorpommern, Deutschland	14.232,53.507,14.294,53.538	8	4
 r20447246	Mendoyo	9	Bali, Indonesia	114.654,-8.416,114.834,-8.201	8	0
 r20447251	Mengwi	9	Bali, Indonesia	115.099,-8.654,115.21,-8.443	11	0
@@ -2098,7 +2098,7 @@ r2143294	Meunet-sur-Vatan	10	Centre-Val de Loire, France	1.829,47.07,1.887,47.11
 r2145020	Méailles	10	Provence-Alpes-Côte d'Azur, France	6.589,44.008,6.706,44.079	11	4
 r214599	Mélicocq	10	Hauts-de-France, France	2.825,49.479,2.88,49.503	10	5
 r21470289	Meijiegang	10	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	89.444,33.525,90.007,34.185	0	0
-r2149408	Medzibrodie nad Oravou	10	Žilinský kraj, Slovensko	19.326,49.225,19.391,49.253	9	0
+r2149408	Medzibrodie nad Oravou	10	Žilinský kraj, Slovensko	19.326,49.225,19.391,49.253	9	5
 r21494603	Meichuan Town	9	甘肃省, 中国	104.001,34.499,104.213,34.646	8	9
 r21525473	Mengding	9	云南省, 中国	98.801,23.381,99.333,23.739	9	0
 r21583571	Meicheng	6	安徽省, 中国	117.673,29.835,117.727,29.874	0	0
@@ -2116,10 +2116,10 @@ r2187911	Meljine	10	Opština Herceg Novi, Crna Gora / Црна Гора	18.55,42
 r21894196	Meijiaping	9	陕西省, 中国	108.962,34.815,109.027,34.895	7	0
 r21894258	Meiyuan	9	陕西省, 中国	109.294,34.893,109.402,35.05	7	0
 r2192927	Meilhaud	10	Auvergne-Rhône-Alpes, France	3.15,45.531,3.181,45.556	10	5
-r2205343	Merašice	10	Trnavský kraj, Slovensko	17.923,48.449,17.965,48.48	10	0
+r2205343	Merašice	10	Trnavský kraj, Slovensko	17.923,48.449,17.965,48.48	10	5
 r2205418	Mehringen	10	Sachsen-Anhalt, Deutschland	11.473,51.708,11.563,51.746	9	0
-r2206725	Medveďov	10	Trnavský kraj, Slovensko	17.647,47.774,17.694,47.819	10	0
-r2210155	Melek	10	Nitriansky kraj, Slovensko	18.297,48.187,18.358,48.216	10	0
+r2206725	Medveďov	10	Trnavský kraj, Slovensko	17.647,47.774,17.694,47.819	10	5
+r2210155	Melek	10	Nitriansky kraj, Slovensko	18.297,48.187,18.358,48.216	10	5
 r2218280	Metro Vancouver Regional District	4	British Columbia, Canada	-123.43,49.002,-122.408,49.57	15	12
 r2219090	Mendes	9	Rio de Janeiro, Brasil	-43.798,-22.606,-43.688,-22.455	12	8
 r2219471	Mettet	9	Wallonie, België / Belgique / Belgien	4.582,50.261,4.768,50.38	12	0
@@ -2133,24 +2133,24 @@ r224183	Međimurje County	3	Hrvatska	16.241,46.287,16.858,46.555	14	10
 r2242101	Ménil-la-Tour	10	Grand Est, France	5.82,48.75,5.875,48.799	10	5
 r2244287	Meulebeke	10	Vlaanderen, België / Belgique / Belgien	3.229,50.919,3.353,50.978	12	8
 r2247636	Meetkerke	10	Vlaanderen, België / Belgique / Belgien	3.13,51.216,3.179,51.255	9	0
-r2265340	Medzibrod	10	Banskobystrický kraj, Slovensko	19.319,48.763,19.384,48.847	10	0
+r2265340	Medzibrod	10	Banskobystrický kraj, Slovensko	19.319,48.763,19.384,48.847	10	6
 r2265874	Meopham	10	England, United Kingdom	0.331,51.325,0.393,51.395	13	0
-r2266219	Medovarce	10	Banskobystrický kraj, Slovensko	18.969,48.216,19.037,48.256	9	0
+r2266219	Medovarce	10	Banskobystrický kraj, Slovensko	18.969,48.216,19.037,48.256	9	4
 r2266593	Mesvres	10	Bourgogne-Franche-Comté, France	4.213,46.842,4.289,46.909	10	5
-r2275138	Mengusovce	10	Prešovský kraj, Slovensko	20.092,49.064,20.164,49.093	10	0
+r2275138	Mengusovce	10	Prešovský kraj, Slovensko	20.092,49.064,20.164,49.093	10	5
 r2277603	Medulin	10	Istarska županija, Hrvatska	13.841,44.758,13.966,44.858	14	0
 r2307768	Mercurey	10	Bourgogne-Franche-Comté, France	4.681,46.817,4.776,46.859	12	6
 r2308455	Merad	9	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.262,36.412,2.481,36.522	10	8
 r2308962	Mellecey	10	Bourgogne-Franche-Comté, France	4.716,46.788,4.805,46.827	10	6
 r2316687	Menaceur	10	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.106,36.415,2.326,36.586	11	8
 r2318317	Melitopol	8	Запорізька область, Україна	35.293,46.791,35.434,46.89	16	10
-r2320242	Medzany	10	Prešovský kraj, Slovensko	21.123,49.029,21.176,49.059	9	0
+r2320242	Medzany	10	Prešovský kraj, Slovensko	21.123,49.029,21.176,49.059	9	5
 r2320421	Messelmoun	9	تيبازة Tipaza ⵜⵉⵒⴰⵣⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.788,36.41,2.06,36.568	10	7
-r2321602	Mestisko	10	Prešovský kraj, Slovensko	21.547,49.232,21.61,49.282	9	0
+r2321602	Mestisko	10	Prešovský kraj, Slovensko	21.547,49.232,21.61,49.282	9	5
 r2321611	Medvedie	10	Prešovský kraj, Slovensko	21.62,49.388,21.664,49.415	9	0
-r2321954	Medzilaborce	9	Prešovský kraj, Slovensko	21.857,49.257,21.998,49.338	13	0
-r2322345	Merník	10	Prešovský kraj, Slovensko	21.613,48.93,21.665,48.971	9	0
-r2322351	Medzianky	10	Prešovský kraj, Slovensko	21.458,49.029,21.501,49.054	9	0
+r2321954	Medzilaborce	9	Prešovský kraj, Slovensko	21.857,49.257,21.998,49.338	13	7
+r2322345	Merník	10	Prešovský kraj, Slovensko	21.613,48.93,21.665,48.971	9	5
+r2322351	Medzianky	10	Prešovský kraj, Slovensko	21.458,49.029,21.501,49.054	9	4
 r2325054	Methana	10	Αττικής, Ελλάς	23.384,37.575,23.401,37.588	13	6
 r2328882	Mereworth	10	England, United Kingdom	0.337,51.245,0.398,51.279	10	0
 r2347279	Messancy	10	Wallonie, België / Belgique / Belgien	5.729,49.572,5.88,49.66	12	7
@@ -2169,8 +2169,8 @@ r2379915	Merschweiller	10	Grand Est, France	6.389,49.447,6.441,49.477	10	4
 r237996	Metaline Falls	10	Washington, United States	-117.377,48.856,-117.364,48.866	13	4
 r237997	Metaline	10	Washington, United States	-117.394,48.845,-117.382,48.859	11	4
 r238008	Mesa	10	Washington, United States	-119.017,46.562,-118.986,46.584	10	5
-r2381077	Meliata	10	Košický kraj, Slovensko	20.298,48.494,20.366,48.538	9	0
-r2384689	Medzev	9	Košický kraj, Slovensko	20.83,48.668,20.939,48.754	12	0
+r2381077	Meliata	10	Košický kraj, Slovensko	20.298,48.494,20.366,48.538	9	4
+r2384689	Medzev	9	Košický kraj, Slovensko	20.83,48.668,20.939,48.754	12	7
 r2389637	Merfy	10	Grand Est, France	3.931,49.274,3.979,49.314	11	5
 r2396284	Mernda	6	Victoria, Australia	145.051,-37.617,145.119,-37.567	12	8
 r2398951	Meadow Heights	6	Victoria, Australia	144.906,-37.664,144.932,-37.638	10	0
@@ -2251,7 +2251,7 @@ r2600146	Mela	10	Corse, France	9.082,41.659,9.102,41.706	10	2
 r2601531	Memmingerberg	10	Bayern, Deutschland	10.187,47.922,10.292,48.044	8	0
 r2604815	Melbury Abbas	10	England, United Kingdom	-2.22,50.968,-2.122,50.991	9	0
 r2612449	Meerlieu	6	Victoria, Australia	147.329,-38.109,147.468,-37.917	0	0
-r2614838	Melchor de Mencos	9	Petén, Guatemala	-89.46,16.673,-89.15,17.816	12	0
+r2614838	Melchor de Mencos	9	Petén, Guatemala	-89.46,16.673,-89.15,17.816	12	8
 r2623104	Ménil-Froger	10	Normandie, France	0.249,48.717,0.285,48.749	9	3
 r2630311	Merlaut	10	Grand Est, France	4.641,48.748,4.677,48.775	10	4
 r2637993	Ménil-Erreux	10	Normandie, France	0.149,48.482,0.22,48.527	9	4
@@ -2271,9 +2271,9 @@ r2712429	Melissant	10	Zuid-Holland, Nederland	3.997,51.752,4.116,51.796	10	6
 r2715427	Menghai County	8	云南省, 中国	99.943,21.466,100.684,22.465	12	11
 r2715428	Mengla County	8	云南省, 中国	101.09,21.142,101.844,22.407	12	10
 r2715701	Meriden	10	England, United Kingdom	-1.677,52.426,-1.593,52.464	13	0
-r2716241	Menglian Dai, Lahu and Va Autonomous County	8	云南省, 中国	99.156,22.094,99.763,22.534	11	0
+r2716241	Menglian Dai, Lahu and Va Autonomous County	8	云南省, 中国	99.156,22.094,99.763,22.534	11	9
 r2718475	Megchelen	10	Gelderland, Nederland	6.349,51.827,6.409,51.866	10	6
-r2719414	Mengzi City	8	云南省, 中国	103.21,23.018,103.818,23.575	13	0
+r2719414	Mengzi City	8	云南省, 中国	103.21,23.018,103.818,23.575	13	11
 r271971	Mens	10	Auvergne-Rhône-Alpes, France	5.691,44.784,5.817,44.84	13	6
 r2721282	Mechelen	10	Limburg, Nederland	5.883,50.771,5.958,50.807	11	6
 r2721327	Merkelbeek	10	Limburg, Nederland	5.918,50.949,5.966,50.965	10	6
@@ -2308,12 +2308,12 @@ r2777400	Mędrzechów	10	Woj Małopolskie, Polska	20.907,50.243,21.029,50.316	9	
 r2778387	Mertendorf	10	Thüringen, Deutschland	11.77,50.978,11.806,51.002	9	0
 r2778388	Meusebach	10	Thüringen, Deutschland	11.705,50.797,11.751,50.831	10	3
 r2778484	Mehna	10	Thüringen, Deutschland	12.288,50.954,12.333,50.976	9	5
-r2778860	Meitan	8	贵州省, 中国	107.261,27.349,107.682,28.2	11	0
+r2778860	Meitan	8	贵州省, 中国	107.261,27.349,107.682,28.2	11	10
 r2779379	Meßstetten	9	Baden-Württemberg, Deutschland	8.845,48.119,9.011,48.223	13	8
 r2780991	Mekhatria	10	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.892,36.278,2.018,36.432	9	8
 r2784048	Meersburg	9	Baden-Württemberg, Deutschland	9.237,47.682,9.312,47.73	14	7
 r2786742	Meigu County	8	四川省, 中国	102.87,28.031,103.336,28.833	10	10
-r2789926	Meishan	8	四川省, 中国	102.847,29.403,104.501,30.364	13	0
+r2789926	Meishan	8	四川省, 中国	102.847,29.403,104.501,30.364	13	12
 r2790019	Medvenka	9	Курская область, Россия	36.087,51.405,36.154,51.43	10	7
 r2794597	Meishan	9	嘉義縣, 臺灣	120.515,23.498,120.747,23.597	12	8
 r279689	Meslay	10	Centre-Val de Loire, France	1.088,47.797,1.132,47.83	10	4
@@ -2330,7 +2330,7 @@ r2806003	Metternich	10	Nordrhein-Westfalen, Deutschland	6.857,50.724,6.916,50.75
 r2806047	Metebach	10	Thüringen, Deutschland	10.555,50.96,10.633,50.978	9	0
 r2806600	Meckenbeuren	9	Baden-Württemberg, Deutschland	9.513,47.655,9.628,47.737	12	8
 r2810566	Meillard	10	Auvergne-Rhône-Alpes, France	3.184,46.358,3.267,46.42	10	4
-r2813628	Mengyin County	8	山东省, 中国	117.743,35.446,118.245,36.031	11	0
+r2813628	Mengyin County	8	山东省, 中国	117.743,35.446,118.245,36.031	11	10
 r281815	Membrillal	10	Manabí, Ecuador	-80.728,-1.279,-80.622,-1.184	0	0
 r2820954	Meskala	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.46,31.344,-9.283,31.423	0	7
 r2821028	Mejji	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.419,31.494,-9.279,31.625	0	7
@@ -2357,7 +2357,7 @@ r2884852	Melaab	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ در�
 r2884948	Mezguita مزكيطة	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.434,30.668,-6.311,30.702	0	7
 r2885999	Mesti	6	Guelmim-Oued Noun ⵜⴰⵙⴳⴰ-ⵡⴰⴷ ⵏⵓⵏ كلميم وادي نون, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-10.291,29.178,-10.075,29.363	9	6
 r288762	Mentque-Nortbécourt	10	Hauts-de-France, France	2.059,50.751,2.134,50.793	10	5
-r2888450	Mendrisio	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.92,45.842,9.017,45.92	14	0
+r2888450	Mendrisio	9	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.92,45.842,9.017,45.92	14	8
 r2893288	Meillers	10	Auvergne-Rhône-Alpes, France	3.062,46.483,3.156,46.552	10	4
 r2909868	Meiningen	9	Thüringen, Deutschland	10.264,50.461,10.469,50.65	0	8
 r2911017	Melnykove	11	Луганська область, Україна	39.029,48.152,39.038,48.158	6	2
@@ -2415,7 +2415,7 @@ r3019969	Melleville	10	Normandie, France	1.448,49.944,1.502,49.98	10	4
 r302503	Meruoca	9	Ceará, Brasil	-40.522,-3.645,-40.362,-3.495	11	8
 r303804	Messias	9	Alagoas, Brasil	-35.877,-9.417,-35.769,-9.264	10	8
 r3044796	Méallet	10	Auvergne-Rhône-Alpes, France	2.387,45.227,2.448,45.298	10	4
-r3048835	Mei County	8	陕西省, 中国	107.645,33.976,108.033,34.323	11	0
+r3048835	Mei County	10	陕西省, 中国	107.645,33.976,108.033,34.323	11	9
 r305524	Merrimack	9	New Hampshire, United States	-71.578,42.791,-71.453,42.911	13	8
 r3058769	Menet	10	Auvergne-Rhône-Alpes, France	2.532,45.265,2.625,45.327	11	5
 r3061635	Mercœur	10	Auvergne-Rhône-Alpes, France	3.261,45.151,3.365,45.222	11	4
@@ -2447,7 +2447,7 @@ r314935	Mesquita	10	Minas Gerais, Brasil	-42.697,-19.383,-42.513,-19.117	11	7
 r315367	Medina	9	Minas Gerais, Brasil	-41.723,-16.579,-41.277,-16.047	12	8
 r315381	Mendes Pimentel	10	Minas Gerais, Brasil	-41.49,-18.715,-41.247,-18.495	10	7
 r315402	Medeiros	10	Minas Gerais, Brasil	-46.635,-20.185,-46.112,-19.858	10	7
-r3155277	Mercedes	9	Corrientes, Argentina	-58.356,-29.744,-57.165,-28.501	12	0
+r3155277	Mercedes	9	Corrientes, Argentina	-58.356,-29.744,-57.165,-28.501	12	9
 r3157872	Mepunga East	6	Victoria, Australia	142.678,-38.47,142.746,-38.418	0	0
 r3159290	Meures	10	Grand Est, France	5.034,48.173,5.085,48.213	9	4
 r3159819	Mesnil-sous-Vienne	10	Normandie, France	1.64,49.368,1.695,49.403	10	4
@@ -2474,12 +2474,12 @@ r3230455	Meyrals	10	Nouvelle-Aquitaine, France	1.026,44.879,1.107,44.933	11	5
 r3231219	Méracq	10	Nouvelle-Aquitaine, France	-0.409,43.489,-0.355,43.531	10	4
 r3231449	Mendoza Chico	10	Florida, Uruguay	-56.222,-34.248,-56.213,-34.234	9	5
 r3233739	Meixian District	8	广东省, 中国	115.778,23.914,116.554,24.805	13	0
-r3233743	Meizhou	8	广东省, 中国	115.312,23.376,116.935,24.941	14	0
-r3237558	Mengzhou City	8	河南省, 中国	112.563,34.813,112.924,35.042	11	0
+r3233743	Meizhou	8	广东省, 中国	115.312,23.376,116.935,24.941	14	13
+r3237558	Mengzhou City	8	河南省, 中国	112.563,34.813,112.924,35.042	11	10
 r3241974	Meijiang District	8	广东省, 中国	115.99,24.113,116.338,24.436	11	0
 r324297	Mengerskirchen	10	Hessen, Deutschland	8.11,50.519,8.239,50.6	12	7
 r324299	Merenberg	10	Hessen, Deutschland	8.156,50.48,8.234,50.544	12	0
-r3245948	Mengcheng County	8	安徽省, 中国	116.259,32.932,116.824,33.485	11	0
+r3245948	Mengcheng County	8	安徽省, 中国	116.259,32.932,116.824,33.485	11	10
 r3246484	Mengjin District	8	河南省, 中国	112.208,34.718,112.809,34.963	11	0
 r3247848	Messing-cum-Inworth	6	England, United Kingdom	0.709,51.817,0.778,51.854	8	5
 r3255817	Mezhumoshye	11	Ленинградская область, Россия	32.289,60.028,32.294,60.031	6	0
@@ -3168,14 +3168,14 @@ r5606020	Melchor Ocampo	4	Estado de México, México	-99.16,19.69,-99.106,19.726
 r5606021	Melchor Ocampo	4	Nuevo León, México	-99.606,25.993,-99.396,26.1	10	0
 r5606022	Melchor Ocampo	4	Zacatecas, México	-102.463,24.675,-101.583,25.125	9	0
 r5606023	Meoqui	4	Chihuahua, México	-105.657,28.236,-105.311,28.48	11	0
-r5606024	Metepec	9	Estado de México, México	-99.647,19.216,-99.513,19.287	13	0
+r5606024	Metepec	9	Estado de México, México	-99.647,19.216,-99.513,19.287	13	8
 r5606025	Metepec	4	Hidalgo, México	-98.427,20.188,-98.26,20.329	10	0
 r5606026	Metlatónoc	4	Guerrero, México	-98.62,16.881,-98.218,17.367	10	0
 r5606027	Metztitlán	4	Hidalgo, México	-98.965,20.388,-98.657,20.741	11	0
 r5606028	Mexicali Municipality	4	Baja California, México	-115.882,31.363,-114.65,32.719	12	12
 r5606029	Mexicaltzingo	4	Estado de México, México	-99.611,19.196,-99.553,19.223	10	0
 r5606030	Mexquitic de Carmona	4	San Luis Potosí, México	-101.371,22.073,-100.965,22.437	11	0
-r5606031	Mexticacán	9	Jalisco, México	-102.864,21.169,-102.645,21.387	11	0
+r5606031	Mexticacán	9	Jalisco, México	-102.864,21.169,-102.645,21.387	11	7
 r5606032	Mezquital del Oro	4	Zacatecas, México	-103.474,21.042,-103.228,21.346	10	0
 r5606033	Mezquital	4	Durango, México	-105.072,22.345,-104.08,23.769	10	0
 r5606035	Mezquitic	4	Jalisco, México	-104.373,21.889,-103.559,22.574	11	0
@@ -3190,7 +3190,7 @@ r5640086	Mercedes	6	Heredia, Costa Rica	-84.149,9.996,-84.117,10.016	9	0
 r5652583	Mercedes	10	Alajuela, Costa Rica	-84.434,9.975,-84.364,9.999	8	0
 r5655584	Meineringhausen	10	Hessen, Deutschland	8.915,51.232,8.967,51.272	8	0
 r5674789	Meltham	9	England, United Kingdom	-1.907,53.564,-1.813,53.615	11	0
-r5679061	Mengcun Hui Autonomous County	8	河北省, 中国	117.009,37.939,117.346,38.241	11	0
+r5679061	Mengcun Hui Autonomous County	8	河北省, 中国	117.009,37.939,117.346,38.241	11	9
 r5682178	Melcombe Horsey	6	England, United Kingdom	-2.379,50.807,-2.322,50.847	9	0
 r5706825	Melbury Osmond	10	England, United Kingdom	-2.631,50.859,-2.59,50.885	10	0
 r5712217	Mercedes	10	Limón, Costa Rica	-83.73,10.04,-83.58,10.237	8	0
@@ -3290,7 +3290,7 @@ r6105442	Meszna Opacka	10	Woj Małopolskie, Polska	20.974,49.881,21.04,49.897	8	
 r6135526	Medvezhya Golova	11	Новгородская область, Россия	31.197,58.413,31.226,58.432	7	2
 r6154234	Meanguera del Golfo	9	Meanguera del Golfo, El Salvador	-87.702,13.174,-87.694,13.186	11	0
 r6181240	Melnica	10	Општина Прилеп, Северна Македонија	21.752,41.157,21.8,41.204	9	0
-r6181422	Mellieħa	10	Malta	14.319,35.931,14.408,35.998	14	0
+r6181422	Mellieħa	10	Malta	14.319,35.931,14.408,35.998	14	8
 r6185087	Merty Merty	6	South Australia, Australia	140.026,-28.83,140.803,-28.272	9	0
 r6203368	Mękarzów	10	Woj Świętokrzyskie, Polska	19.858,50.661,19.937,50.694	8	4
 r6215414	Meža Miers	10	Siguldas novads, Latvija	24.556,57.065,24.62,57.084	7	0
@@ -3489,7 +3489,7 @@ r7227077	Mezgraja	11	Централна Србија, Србија	22.272,42.993
 r7244843	Meszno	10	Woj Warmińsko-Mazurskie, Polska	22.478,54.295,22.496,54.306	7	0
 r7251002	Mekis	10	Централна Србија, Србија	21.774,43.213,21.811,43.266	9	5
 r7251328	Medja	10	Централна Србија, Србија	21.791,43.082,21.864,43.126	9	5
-r7256289	Metán	9	Salta, Argentina	-65.187,-25.672,-64.769,-25.319	12	0
+r7256289	Metán	9	Salta, Argentina	-65.187,-25.672,-64.769,-25.319	12	9
 r7288277	Merdzelat	10	Централна Србија, Србија	22.069,43.412,22.111,43.438	8	3
 r7289821	Medosevac	10	Централна Србија, Србија	21.842,43.317,21.872,43.352	10	6
 r7296892	Meadows	10	South Australia, Australia	138.714,-35.214,138.796,-35.133	10	6
@@ -3805,18 +3805,18 @@ r9996856	Meixi Subdistrict	6	河南省, 中国	112.516,32.993,112.531,33.007	7	0
 r9997292	Mesuji Raya	5	Sumatera Selatan, Indonesia	104.964,-3.882,105.259,-3.637	8	0
 r9997293	Mesuji Makmur	5	Sumatera Selatan, Indonesia	104.743,-4.267,105.066,-3.998	8	0
 r9997295	Mesuji	5	Sumatera Selatan, Indonesia	104.981,-4.17,105.309,-3.728	9	0
+r8484616	Medan	8	Sumatera Utara, Indonesia	98.593,3.48,98.747,3.801	16	12
+r19638929	Memramcook	10	New Brunswick / Nouveau-Brunswick, Canada	-64.703,45.866,-64.486,46.077	12	0
 r3327767	Merri-bek	4	Victoria, Australia	144.886,-37.78,144.989,-37.691	12	0
-r8484616	Medan	8	Sumatera Utara, Indonesia	98.593,3.48,98.747,3.801	16	0
-r8427880	Mewatha Beach	10	Alberta, Canada	-112.753,54.602,-112.727,54.616	8	0
+r8353666	Mercer	10	Wisconsin, United States	-90.305,46.053,-89.929,46.243	11	6
+r9175370	Meteor	10	Wisconsin, United States	-91.42,45.638,-91.296,45.726	10	4
 r10990565	Medina	6	Wisconsin, United States	-89.13,43.108,-89.009,43.198	9	6
-r12083098	Medary	10	Wisconsin, United States	-91.225,43.812,-91.15,43.899	8	0
 r8229045	Mecan	11	Wisconsin, United States	-89.247,43.764,-89.168,43.895	8	0
 r8234451	Metomen	11	Wisconsin, United States	-88.886,43.72,-88.765,43.808	8	0
-r8353666	Mercer	10	Wisconsin, United States	-90.305,46.053,-89.929,46.243	11	6
-r8367131	Menominee	6	Wisconsin, United States	-88.982,44.855,-88.484,45.118	7	0
+r12083098	Medary	10	Wisconsin, United States	-91.225,43.812,-91.15,43.899	8	6
+r8427880	Mewatha Beach	10	Alberta, Canada	-112.753,54.602,-112.727,54.616	8	3
 r9175369	Meadowbrook	6	Wisconsin, United States	-91.175,45.639,-91.049,45.726	8	0
-r9175370	Meteor	10	Wisconsin, United States	-91.42,45.638,-91.296,45.726	10	4
 r9194734	Meenon	6	Wisconsin, United States	-92.406,45.816,-92.283,45.903	8	0
 r9212831	Mead	6	Wisconsin, United States	-90.801,44.771,-90.679,44.857	8	0
 r9212871	Mentor	6	Wisconsin, United States	-90.923,44.51,-90.801,44.596	8	0
-r19638929	Memramcook	10	New Brunswick / Nouveau-Brunswick, Canada	-64.703,45.866,-64.486,46.077	12	0
+r8367131	Menominee	6	Wisconsin, United States	-88.982,44.855,-88.484,45.118	7	0

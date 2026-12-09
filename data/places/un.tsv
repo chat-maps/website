@@ -232,19 +232,19 @@ r16691168	Unterweiler	10	Baden-Württemberg, Deutschland	9.951,48.316,9.991,48.3
 r16701140	Unin	10	Woj Mazowieckie, Polska	21.669,51.877,21.72,51.925	9	5
 r16761931	Unin-Kolonia	10	Woj Mazowieckie, Polska	21.655,51.887,21.686,51.922	8	0
 r16770604	Unalaska	8	Alaska, United States	-166.775,53.805,-166.371,54.059	16	7
-r1682222	Unterengstringen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.407,47.4,8.462,47.421	11	0
+r1682222	Unterengstringen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.407,47.4,8.462,47.421	11	7
 r1682699	Unterlangenegg	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.675,46.787,7.727,46.813	11	0
-r1682700	Unterseen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.801,46.667,7.881,46.724	13	0
-r1683117	Unteriberg	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.761,47.003,8.889,47.08	12	0
-r1683118	Unterschächen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.705,46.807,8.859,46.922	11	0
-r1683149	Unterägeri	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.542,47.084,8.622,47.153	12	0
-r1683584	Unterramsern	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.469,47.112,7.492,47.126	9	0
-r1683951	Untereggen	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.428,47.44,9.483,47.466	10	0
-r1684198	Untervaz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.467,46.894,9.558,46.948	11	0
-r1684446	Unterentfelden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.023,47.36,8.059,47.377	11	0
-r1684447	Unterkulm	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.082,47.302,8.132,47.339	11	0
-r1684448	Unterlunkhofen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.35,47.309,8.412,47.337	10	0
-r1684449	Untersiggenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.233,47.488,8.28,47.519	11	0
+r1682700	Unterseen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.801,46.667,7.881,46.724	13	7
+r1683117	Unteriberg	10	Schwyz, Schweiz / Suisse / Svizzera / Svizra	8.761,47.003,8.889,47.08	12	6
+r1683118	Unterschächen	10	Uri, Schweiz / Suisse / Svizzera / Svizra	8.705,46.807,8.859,46.922	11	5
+r1683149	Unterägeri	10	Zug, Schweiz / Suisse / Svizzera / Svizra	8.542,47.084,8.622,47.153	12	7
+r1683584	Unterramsern	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.469,47.112,7.492,47.126	9	4
+r1683951	Untereggen	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.428,47.44,9.483,47.466	10	5
+r1684198	Untervaz	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.467,46.894,9.558,46.948	11	6
+r1684446	Unterentfelden	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.023,47.36,8.059,47.377	11	7
+r1684447	Unterkulm	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.082,47.302,8.132,47.339	11	6
+r1684448	Unterlunkhofen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.35,47.309,8.412,47.337	10	6
+r1684449	Untersiggenthal	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.233,47.488,8.28,47.519	11	7
 r16849767	Unincorporated Tiburon	6	California, United States	-122.479,37.876,-122.438,37.904	0	0
 r1685388	Unterbäch	5	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.74,46.219,7.809,46.302	11	0
 r1685632	Undervelier	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.175,47.285,7.269,47.318	10	4
@@ -278,7 +278,7 @@ r1800900	Union County	4	Illinois, United States	-89.522,37.33,-89.041,37.601	12	
 r1800961	Union County	4	Kentucky, United States	-88.16,37.47,-87.735,37.902	12	8
 r1802282	Union County	4	Indiana, United States	-85.036,39.523,-84.814,39.729	11	0
 r1804770	Unnao	4	Uttar Pradesh, India	80.044,26.104,81.05,27.031	13	0
-r1806116	Ünye	9	Ordu, Türkiye	37.018,40.873,37.442,41.148	13	0
+r1806116	Ünye	9	Ordu, Türkiye	37.018,40.873,37.442,41.148	13	10
 r181494	Underwood	10	North Dakota, United States	-101.153,47.445,-101.125,47.471	10	5
 r18179343	Unincorporated Queensland	4	Queensland, Australia	153.395,-27.35,153.408,-27.327	0	0
 r18179631	Unincorporated Botany Bay Area	4	New South Wales, Australia	151.161,-34.001,151.232,-33.949	0	0
@@ -432,10 +432,10 @@ r21698941	Union	6	Iowa, United States	-91.845,42.906,-91.725,42.994	8	0
 r21699056	Union	6	Iowa, United States	-94.325,43.083,-94.206,43.169	8	0
 r2185386	United States Minor Outlying Islands	2	United States	-177.398,-0.38,166.657,28.219	16	0
 r2190519	Unity	3	South Sudan	28.671,7.067,30.762,9.802	12	0
-r2193427	Unín	10	Trnavský kraj, Slovensko	17.046,48.705,17.269,48.768	10	0
+r2193427	Unín	10	Trnavský kraj, Slovensko	17.046,48.705,17.269,48.768	10	6
 r2247019	Unseburg	10	Sachsen-Anhalt, Deutschland	11.495,51.906,11.57,51.964	10	0
 r2247390	Untermaßfeld	10	Thüringen, Deutschland	10.38,50.504,10.434,50.543	10	0
-r2266201	Uňatín	10	Banskobystrický kraj, Slovensko	19.002,48.238,19.076,48.316	9	0
+r2266201	Uňatín	10	Banskobystrický kraj, Slovensko	19.002,48.238,19.076,48.316	9	4
 r2273534	Union	6	Ohio, United States	-82.582,39.925,-82.459,40.042	8	0
 r2354698	Unter-Schönmattenwag	10	Hessen, Deutschland	8.817,49.491,8.912,49.54	9	6
 r2363049	Undingen	10	Baden-Württemberg, Deutschland	9.142,48.371,9.249,48.406	12	7

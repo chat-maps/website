@@ -100,7 +100,7 @@ r13766511	Lykhachivka	11	Рівненська область, Україна	25.
 r137795	Lyle	10	Minnesota, United States	-92.95,43.5,-92.93,43.514	10	5
 r1419308	Lyamtsino	11	Московская область, Россия	37.876,55.378,37.89,55.389	9	4
 r1433120	Lymm	10	England, United Kingdom	-2.516,53.355,-2.425,53.396	12	8
-r14426855	Lynn Lake	9	Manitoba, Canada	-101.333,56.682,-100.8,56.967	12	0
+r14426855	Lynn Lake	9	Manitoba, Canada	-101.333,56.682,-100.8,56.967	12	5
 r14682773	Lykoshino	10	Тверская область, Россия	33.697,58.088,33.74,58.114	10	0
 r14981715	Lysos	6	Paphos, Κύπρος - Kıbrıs	32.48,34.969,32.676,35.067	10	0
 r14987778	Lyons	10	South Dakota, United States	-96.891,43.674,-96.771,43.761	7	5
@@ -131,8 +131,8 @@ r16555070	Lycoming	6	Pennsylvania, United States	-77.169,41.269,-77.052,41.343	9
 r1663048	Lyon	5	Auvergne-Rhône-Alpes, France	4.348,45.454,5.16,45.939	12	0
 r166455	Lyon County	4	Nevada, United States	-119.713,38.414,-118.755,39.741	13	9
 r16686419	Lynn Ranch	6	California, United States	-118.913,34.185,-118.89,34.207	0	0
-r1682540	Lyss	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.289,47.055,7.351,47.11	12	0
-r1682541	Lyssach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.553,47.054,7.603,47.082	11	0
+r1682540	Lyss	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.289,47.055,7.351,47.11	12	8
+r1682541	Lyssach	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.553,47.054,7.603,47.082	11	6
 r169539	Lynch	10	Nebraska, United States	-98.479,42.823,-98.455,42.84	11	4
 r169717	Lyons	9	Nebraska, United States	-96.482,41.93,-96.463,41.944	10	5
 r169785	Lyman	10	Nebraska, United States	-104.048,41.913,-104.025,41.922	10	5
@@ -142,7 +142,7 @@ r1739832	Lyman County	4	South Dakota, United States	-100.367,43.5,-99.282,44.219
 r17419901	Lyubimovka	10	Курская область, Россия	35.003,51.293,35.066,51.323	9	0
 r174452	Lynbrook	9	New York, United States	-73.69,40.643,-73.656,40.671	13	8
 r17449665	Lysynychi	10	Львівська область, Україна	24.096,49.827,24.152,49.851	10	6
-r1744976	Lysá pod Makytou	10	Trenčiansky kraj, Slovensko	18.13,49.161,18.21,49.258	10	0
+r1744976	Lysá pod Makytou	10	Trenčiansky kraj, Slovensko	18.13,49.161,18.21,49.258	10	6
 r1746032	Lysogorsky District	4	Саратовская область, Россия	44.529,51.085,45.44,51.71	10	8
 r17555667	Lyubino-Malorossy	10	Омская область, Россия	72.927,55.194,73.035,55.225	8	6
 r17585838	Lymany	10	Миколаївська область, Україна	31.461,46.686,31.483,46.706	9	5
@@ -166,7 +166,7 @@ r184002	Lyuberetsky District	4	Московская область, Россия
 r184111	Lytkarino	9	Московская область, Россия	37.868,55.549,37.974,55.607	13	9
 r1846550	Lyon County	4	Kentucky, United States	-88.24,36.867,-87.877,37.18	11	0
 r18543026	Lyubenovo	10	Плевен, България	24.887,43.588,24.97,43.636	8	4
-r1861131	Lysica	10	Žilinský kraj, Slovensko	18.88,49.23,18.963,49.279	10	0
+r1861131	Lysica	10	Žilinský kraj, Slovensko	18.88,49.23,18.963,49.279	10	5
 r186352	Lyons	10	Oregon, United States	-122.621,44.766,-122.584,44.789	10	6
 r1879609	Lysva	9	Пермский край, Россия	57.643,57.953,57.977,58.134	13	9
 r188485	Lyons	10	Pennsylvania, United States	-75.77,40.475,-75.751,40.486	10	5
@@ -407,7 +407,7 @@ r9522813	Lyodovo	11	Московская область, Россия	37.979,55.
 r9584779	Lykhove	10	Харківська область, Україна	35.732,49.653,35.76,49.671	7	4
 r9672311	Lykholity	10	Черкаська область, Україна	32.377,49.546,32.401,49.575	8	5
 r9859310	Lytovezh Rural Hromada	6	Волинська область, Україна	24.062,50.572,24.334,50.699	8	0
-r11889440	Lyndon	6	Wisconsin, United States	-88.041,43.631,-87.921,43.718	8	0
 r12033794	Lyons	10	Wisconsin, United States	-88.424,42.582,-88.306,42.669	9	7
-r8368826	Lynne	6	Wisconsin, United States	-90.044,45.555,-89.92,45.732	8	0
 r9212839	Lynn	10	Wisconsin, United States	-90.436,44.51,-90.316,44.599	9	5
+r9227074	Lyndon	10	Wisconsin, United States	-89.955,43.641,-89.785,43.714	8	6
+r8368826	Lynne	6	Wisconsin, United States	-90.044,45.555,-89.92,45.732	8	0

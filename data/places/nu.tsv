@@ -196,7 +196,7 @@ r131393	Nuits-Saint-Georges	9	Bourgogne-Franche-Comté, France	4.903,47.115,4.97
 r13162952	Nummenkylä	6	Uusimaa, Suomi / Finland	25.07,60.497,25.106,60.514	0	0
 r13387824	Nurmi	6	Pirkanmaa, Suomi / Finland	23.893,61.529,24.003,61.555	8	0
 r13404214	Nubarashen	4	Երևան, Հայաստան	44.503,40.066,44.615,40.138	11	0
-r1340568	Nurhak	9	Kahramanmaraş, Türkiye	37.233,37.841,37.625,38.113	12	0
+r1340568	Nurhak	9	Kahramanmaraş, Türkiye	37.233,37.841,37.625,38.113	12	8
 r13488310	Nusaniwe	10	Maluku, Indonesia	128.151,-3.716,128.16,-3.705	0	0
 r13527028	Nubgang	6	གསར་སྤང་རྫོང་ཁག་, འབྲུག་ཡུལ།	90.31,26.878,90.357,26.955	0	0
 r13703332	Nukunonu	10	Tokelau, New Zealand	-172.073,-9.434,-171.562,-8.9	13	0
@@ -239,11 +239,11 @@ r16770629	Nulato	10	Alaska, United States	-158.361,64.643,-158.032,64.744	11	4
 r16770704	Nuiqsut	10	Alaska, United States	-151.053,70.192,-150.926,70.235	12	5
 r16770750	Nunam Iqua	10	Alaska, United States	-164.967,62.48,-164.833,62.542	10	4
 r16770784	Nunapitchuk	10	Alaska, United States	-162.491,60.848,-162.432,60.906	10	5
-r1682174	Nürensdorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.624,47.435,8.679,47.479	11	0
-r1683375	Nuvilly	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.812,46.773,6.852,46.8	9	0
+r1682174	Nürensdorf	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.624,47.435,8.679,47.479	11	7
+r1683375	Nuvilly	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	6.812,46.773,6.852,46.8	9	5
 r1683558	Nuglar-St. Pantaleon	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.667,47.453,7.71,47.486	11	0
-r1683559	Nunningen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.585,47.368,7.642,47.416	11	0
-r1683683	Nusshof	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.785,47.484,7.811,47.499	10	0
+r1683559	Nunningen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.585,47.368,7.642,47.416	11	6
+r1683683	Nusshof	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.785,47.484,7.811,47.499	10	4
 r1692099	Nusaybin	9	Mardin, Türkiye	40.973,37.062,41.68,37.341	15	10
 r1698352	Nueva Loja	9	Sucumbíos, Ecuador	-77.042,-0.018,-76.769,0.277	12	9
 r170772	Nutley	9	New Jersey, United States	-74.184,40.806,-74.13,40.838	13	8
@@ -256,7 +256,7 @@ r173876	Nümbrecht	9	Nordrhein-Westfalen, Deutschland	7.46,50.851,7.621,50.941	1
 r17538861	Nugariškės	10	Vilniaus apskritis, Lietuva	25.268,54.943,25.295,54.958	5	1
 r1768732	Nueva Imperial	9	Región de la Araucanía, Chile	-73.127,-38.913,-72.799,-38.495	12	8
 r17901725	Nuodeng	9	云南省, 中国	99.195,25.831,99.471,26.054	8	0
-r1808095	Nurdağı	9	Gaziantep, Türkiye	36.665,37.024,37.043,37.333	12	0
+r1808095	Nurdağı	9	Gaziantep, Türkiye	36.665,37.024,37.043,37.333	12	9
 r1810265	Nully	10	Grand Est, France	4.779,48.339,4.849,48.401	10	4
 r1828400	Nueces County	4	Texas, United States	-97.942,27.558,-97.045,27.996	13	11
 r18297338	Nurly zaman	10	Ahal welaýaty, Türkmenistan	58.235,38.089,58.252,38.103	0	0
@@ -362,10 +362,10 @@ r2982886	Nünchritz	10	Sachsen, Deutschland	13.349,51.226,13.458,51.345	7	7
 r298328	Nuporanga	10	São Paulo, Brasil	-47.831,-20.82,-47.613,-20.578	11	7
 r3010046	Nullemont	10	Normandie, France	1.626,49.754,1.671,49.787	10	4
 r3094352	Nurzec-Stacja	10	Woj Podlaskie, Polska	22.954,52.385,23.314,52.514	10	7
-r3139058	Nuestra Señora del Rosario de Caá Catí	10	Corrientes, Argentina	-57.926,-27.99,-57.464,-27.488	12	0
+r3139058	Nuestra Señora del Rosario de Caá Catí	10	Corrientes, Argentina	-57.926,-27.99,-57.464,-27.488	12	7
 r3146531	Nur	10	Woj Mazowieckie, Polska	22.209,52.61,22.474,52.748	10	6
 r3155977	Nullawarre	11	Victoria, Australia	142.692,-38.534,142.851,-38.431	8	3
-r3158720	Nueve de Julio	10	Corrientes, Argentina	-58.99,-28.925,-58.723,-28.761	10	0
+r3158720	Nueve de Julio	10	Corrientes, Argentina	-58.99,-28.925,-58.723,-28.761	10	6
 r3281949	Nurobod District	4	Ноҳияҳои тобеи ҷумҳурӣ, Тоҷикистон	69.691,38.653,70.582,39.003	11	9
 r3306466	Nuzhenaly	11	Марий Эл, Россия	46.455,56.192,46.468,56.195	7	0
 r3333687	Nuevo Paysandú	9	Paysandú, Uruguay	-58.099,-32.295,-58.035,-32.232	9	8
@@ -465,7 +465,7 @@ r43049	Nucetto	10	Piemonte, Italia	8.035,44.323,8.076,44.358	11	5
 r437127	Nučice	5	Středočeský kraj, Česko	14.862,49.949,14.907,49.969	9	5
 r437914	Nupaky	5	Středočeský kraj, Česko	14.59,49.977,14.616,50.003	10	5
 r442484	Nučice	10	Středočeský kraj, Česko	14.176,50,14.25,50.032	10	6
-r4469379	Nueva Concepción	9	Escuintla, Guatemala	-91.436,13.948,-91.171,14.307	10	0
+r4469379	Nueva Concepción	9	Escuintla, Guatemala	-91.436,13.948,-91.171,14.307	10	8
 r4470271	Nueva Santa Rosa	4	Santa Rosa, Guatemala	-90.351,14.299,-90.194,14.452	11	0
 r4476168	Nuevo San Carlos	4	Retalhuleu, Guatemala	-91.729,14.54,-91.654,14.716	0	0
 r4478058	Nuevo Progreso	4	San Marcos, Guatemala	-92.009,14.713,-91.796,14.915	10	0
@@ -529,7 +529,7 @@ r6081650	Nuku Hiva	4	Polynésie Française, France	-140.723,-8.966,-140.006,-7.8
 r6195665	Nullarbor	11	South Australia, Australia	129.002,-31.688,132.105,-30.457	11	0
 r6217644	Nunjikompita	6	South Australia, Australia	134.219,-32.377,134.513,-32.087	4	0
 r62744	Nürnberger Land	4	Bayern, Deutschland	11.128,49.302,11.602,49.716	13	0
-r62780	Nuremberg	8	Bayern, Deutschland	10.989,49.331,11.283,49.541	18	0
+r62780	Nuremberg	8	Bayern, Deutschland	10.989,49.331,11.283,49.541	18	11
 r63625	Nußdorf ob der Traisen	10	Niederösterreich, Österreich	15.654,48.327,15.731,48.371	10	5
 r6393406	Numão	10	Guarda, Portugal	-7.309,41.066,-7.244,41.145	10	4
 r6452168	Nurme küla	6	Pärnu maakond, Eesti	23.747,58.635,23.828,58.681	7	0
@@ -542,7 +542,7 @@ r6610529	Nurom	6	South Australia, Australia	138.05,-33.354,138.139,-33.292	6	0
 r6613494	Nueva Esperanza	9	Canindeyú, Paraguay / Paraguái	-55.028,-24.726,-54.318,-24.447	10	6
 r6780349	Nurzec-Kolonia	10	Woj Podlaskie, Polska	23.156,52.456,23.186,52.481	7	0
 r6780519	Nurzec	10	Woj Podlaskie, Polska	23.163,52.457,23.208,52.493	9	0
-r6780541	Nurczyk	10	Woj Podlaskie, Polska	23.118,52.455,23.161,52.483	8	0
+r6780541	Nurczyk	10	Woj Podlaskie, Polska	23.118,52.455,23.161,52.483	8	4
 r6900544	Nurzec	10	Woj Podlaskie, Polska	23.107,52.596,23.181,52.642	8	0
 r6958481	Nußdorf	10	Baden-Württemberg, Deutschland	9.183,47.745,9.216,47.764	10	6
 r6994991	Nuevo Progreso	9	Tamaulipas, México	-97.965,26.041,-97.94,26.062	12	8

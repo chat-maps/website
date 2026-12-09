@@ -97,7 +97,7 @@ r1029025	Ormes	10	Normandie, France	0.92,49.034,0.991,49.08	10	5
 r10325304	Orahovo	10	Opština Bar, Crna Gora / Црна Гора	19.052,42.238,19.087,42.253	8	3
 r10478439	Orgon Tal Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	112.35,42.981,113.391,43.673	7	0
 r10491789	Orchard Park	10	New York, United States	-78.798,42.696,-78.697,42.811	14	8
-r10494276	Orăștie	8	Hunedoara, România	23.15,45.796,23.27,45.891	13	0
+r10494276	Orăștie	8	Hunedoara, România	23.15,45.796,23.27,45.891	13	8
 r10519800	Ormeniș	4	Brașov, România	25.46,45.983,25.582,46.036	0	0
 r10541106	Orăștioara de Sus	4	Hunedoara, România	23.09,45.551,23.428,45.754	0	0
 r10550145	Ôrôiin Som	9	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.919,42.833,120.423,43.027	7	0
@@ -276,7 +276,7 @@ r13376099	Orjan Sub-District	5	عجلون, الأردن	35.671,32.358,35.818,32.
 r1340513	Ordonnac	10	Nouvelle-Aquitaine, France	-0.885,45.295,-0.791,45.322	10	5
 r13431148	Oriahovo	10	Хасково, България	26.111,41.886,26.194,41.951	9	7
 r13446026	Orłowo	10	Woj Mazowieckie, Polska	21.351,52.785,21.4,52.804	8	0
-r134551	Orchard Lake Village	8	Michigan, United States	-83.402,42.569,-83.349,42.609	12	0
+r134551	Orchard Lake Village	8	Michigan, United States	-83.402,42.569,-83.349,42.609	12	6
 r1347476	Ornon	10	Auvergne-Rhône-Alpes, France	5.92,45.014,6,45.065	11	4
 r13477370	Oreshak	10	Варна, България	27.885,43.266,27.954,43.334	10	0
 r13489766	Orlovets	10	Велико Търново, България	25.692,43.329,25.784,43.388	9	0
@@ -309,7 +309,7 @@ r137420	Orr	11	Minnesota, United States	-92.841,48.044,-92.81,48.072	11	4
 r137426	Orcival	10	Auvergne-Rhône-Alpes, France	2.811,45.613,2.878,45.709	12	4
 r137440	Orono	10	Minnesota, United States	-93.646,44.919,-93.522,45.001	11	7
 r1374604	Orthoux-Sérignac-Quilhan	10	Occitanie, France	4.007,43.857,4.071,43.911	10	5
-r13759448	Orica	9	Francisco Morazán, Honduras	-87.038,14.638,-86.829,15.001	10	0
+r13759448	Orica	9	Francisco Morazán, Honduras	-87.038,14.638,-86.829,15.001	10	8
 r13795855	Oroklini	9	Larnaca, Κύπρος - Kıbrıs	33.639,34.956,33.678,35.019	11	7
 r13798921	Orbeasca	4	Teleorman, România	25.249,44.039,25.434,44.187	0	0
 r1382464	Or Yehuda	9	מחוז תל אביב, ישראל	34.827,32.017,34.876,32.045	13	0
@@ -373,7 +373,7 @@ r1531772	Ormes	10	Bourgogne-Franche-Comté, France	4.943,46.611,4.991,46.656	10	
 r153473	Origny-en-Thiérache	10	Hauts-de-France, France	3.983,49.858,4.043,49.911	11	6
 r15354412	Orta-Stal	10	Дагестан, Россия	48.156,41.687,48.189,41.716	9	6
 r153766	Ortoncourt	10	Grand Est, France	6.495,48.355,6.528,48.382	11	3
-r15525760	Oriyon Community of villages	10	Вилояти Суғд, Тоҷикистон	70.63,40.655,70.797,40.758	8	0
+r15525760	Oriyon Community of villages	10	Вилояти Суғд, Тоҷикистон	70.63,40.655,70.797,40.758	8	6
 r15581948	Ordanja	10	Osječko-baranjska županija, Hrvatska	18.251,45.511,18.314,45.537	8	4
 r15657290	Orehova Gorica	10	Krapinsko-zagorska županija, Hrvatska	16.017,45.981,16.026,45.996	7	3
 r15786854	Ornice	10	Ličko-senjska županija, Hrvatska	15.403,44.482,15.432,44.506	8	1
@@ -401,7 +401,7 @@ r1608752	Orton Longueville	6	England, United Kingdom	-0.311,52.538,-0.263,52.572
 r161533	Orleix	10	Occitanie, France	0.099,43.259,0.135,43.293	10	6
 r16167682	Orocuina	9	Choluteca, Honduras	-87.217,13.409,-87.07,13.565	9	0
 r1616777	Ormoiche	10	Bourgogne-Franche-Comté, France	6.28,47.801,6.323,47.829	11	3
-r161773	Oroqen Autonomous Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.73,48.824,125.327,51.48	12	0
+r161773	Oroqen Autonomous Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.73,48.824,125.327,51.48	12	9
 r16197175	Orwell	10	Ohio, United States	-80.905,41.501,-80.81,41.571	8	6
 r16248988	Oropolí	9	El Paraíso, Honduras	-86.936,13.748,-86.757,13.883	9	0
 r162634	Ordizan	10	Occitanie, France	0.117,43.094,0.16,43.119	10	5
@@ -425,22 +425,22 @@ r16666734	Oriente	10	Buenos Aires, Argentina	-60.632,-38.76,-60.589,-38.725	10	6
 r16706193	Orense	10	Buenos Aires, Argentina	-59.808,-38.704,-59.763,-38.671	11	6
 r167704	Orthez	9	Nouvelle-Aquitaine, France	-0.839,43.456,-0.716,43.533	14	8
 r16776156	Ormotsi	10	შიდა ქართლი, საქართველო	43.944,41.853,43.959,41.863	7	3
-r1682601	Orpund	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.283,47.131,7.326,47.153	11	0
-r1682602	Orvin	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.145,47.13,7.253,47.176	11	0
-r1683688	Ormalingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.859,47.45,7.9,47.493	10	0
+r1682601	Orpund	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.283,47.131,7.326,47.153	11	6
+r1682602	Orvin	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.145,47.13,7.253,47.176	11	6
+r1683688	Ormalingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.859,47.45,7.9,47.493	10	6
 r16837363	Orrville	11	Alabama, United States	-87.254,32.299,-87.237,32.314	11	4
 r16846354	Oro Grande	11	California, United States	-117.362,34.574,-117.323,34.675	10	0
-r1684731	Origlio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.934,46.042,8.958,46.06	11	0
-r1684732	Orselina	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.787,46.174,8.807,46.197	11	0
-r1685080	Orbe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.52,46.698,6.582,46.748	13	0
-r1685081	Orges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.564,46.801,6.598,46.824	10	0
+r1684731	Origlio	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.934,46.042,8.958,46.06	11	6
+r1684732	Orselina	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.787,46.174,8.807,46.197	11	5
+r1685080	Orbe	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.52,46.698,6.582,46.748	13	7
+r1685081	Orges	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.564,46.801,6.598,46.824	10	4
 r1685082	Ormont-Dessous	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.012,46.323,7.138,46.426	11	6
 r1685083	Ormont-Dessus	5	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.092,46.303,7.23,46.383	11	6
-r1685084	Orny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.515,46.658,6.56,46.685	10	0
+r1685084	Orny	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.515,46.658,6.56,46.685	10	5
 r1685085	Oron-la-Ville	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.812,46.557,6.838,46.586	11	6
 r1685086	Oron-le-Châtel	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.832,46.565,6.849,46.58	0	4
-r1685087	Orzens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.665,46.711,6.703,46.741	9	0
-r1685351	Orsières	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.008,45.858,7.201,46.06	12	0
+r1685087	Orzens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.665,46.711,6.703,46.741	9	4
+r1685351	Orsières	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.008,45.858,7.201,46.06	12	6
 r1685735	Ormož	3	Slovenija	16.017,46.378,16.271,46.501	11	0
 r1692172	Orhei	3	Moldova	28.497,47.179,29.119,47.622	12	0
 r169381	Ord	9	Nebraska, United States	-98.948,41.593,-98.906,41.62	11	6
@@ -622,15 +622,15 @@ r2141205	Orsennes	10	Centre-Val de Loire, France	1.653,46.42,1.749,46.547	10	5
 r2143674	Ornontowice	10	Woj Śląskie, Polska	18.72,50.157,18.783,50.207	10	7
 r2143714	Orzesze	9	Woj Śląskie, Polska	18.722,50.054,18.867,50.163	12	8
 r214566	Orçay	10	Centre-Val de Loire, France	2.094,47.279,2.158,47.334	10	4
-r2149418	Oravská Poruba	10	Žilinský kraj, Slovensko	19.229,49.162,19.294,49.211	10	0
-r2149420	Oravský Podzámok	10	Žilinský kraj, Slovensko	19.292,49.239,19.392,49.309	12	0
+r2149418	Oravská Poruba	10	Žilinský kraj, Slovensko	19.229,49.162,19.294,49.211	10	5
+r2149420	Oravský Podzámok	10	Žilinský kraj, Slovensko	19.292,49.239,19.392,49.309	12	6
 r2164375	Orto	10	Corse, France	8.919,42.171,9.006,42.224	10	3
 r2165054	Orgères-en-Beauce	10	Centre-Val de Loire, France	1.651,48.116,1.722,48.16	10	5
 r2166352	Oravská Jasenica	10	Žilinský kraj, Slovensko	19.366,49.379,19.457,49.454	10	0
-r2166353	Oravská Lesná	10	Žilinský kraj, Slovensko	19.111,49.317,19.279,49.41	11	0
-r2166354	Oravská Polhora	10	Žilinský kraj, Slovensko	19.362,49.499,19.53,49.614	11	0
-r2166355	Oravské Veselé	10	Žilinský kraj, Slovensko	19.31,49.438,19.429,49.531	10	0
-r2167080	Oravský Biely Potok	10	Žilinský kraj, Slovensko	19.529,49.241,19.589,49.302	10	0
+r2166353	Oravská Lesná	10	Žilinský kraj, Slovensko	19.111,49.317,19.279,49.41	11	7
+r2166354	Oravská Polhora	10	Žilinský kraj, Slovensko	19.362,49.499,19.53,49.614	11	7
+r2166355	Oravské Veselé	10	Žilinský kraj, Slovensko	19.31,49.438,19.429,49.531	10	6
+r2167080	Oravský Biely Potok	10	Žilinský kraj, Slovensko	19.529,49.241,19.589,49.302	10	5
 r21694671	Oregon	6	Iowa, United States	-91.601,41.25,-91.485,41.338	8	0
 r21694684	Orono	6	Iowa, United States	-91.37,41.336,-91.286,41.424	8	0
 r21694908	Orange	6	Iowa, United States	-90.675,41.755,-90.588,41.858	8	0
@@ -642,18 +642,18 @@ r21710112	Ortabatumi	10	აჭარის ავტონომიური რ
 r2173371	Ormoy	10	Centre-Val de Loire, France	1.443,48.604,1.501,48.641	10	4
 r2187434	Oropedion Lasithiou	4	Κρήτης, Ελλάς	25.399,35.088,25.578,35.229	10	0
 r2193422	Oreské	10	Trnavský kraj, Slovensko	17.289,48.735,17.324,48.755	9	0
-r2206751	Orechová Potôň	10	Trnavský kraj, Slovensko	17.498,48.004,17.67,48.094	11	0
-r2209689	Orešany	10	Nitriansky kraj, Slovensko	17.872,48.493,17.941,48.519	9	0
+r2206751	Orechová Potôň	10	Trnavský kraj, Slovensko	17.498,48.004,17.67,48.094	11	6
+r2209689	Orešany	10	Nitriansky kraj, Slovensko	17.872,48.493,17.941,48.519	9	4
 r2225345	Ornaisons	10	Occitanie, France	2.812,43.149,2.863,43.198	11	6
 r223450	Ordu	3	Türkiye	36.681,40.331,38.16,41.149	14	0
 r2242091	Orin	10	Nouvelle-Aquitaine, France	-0.695,43.208,-0.657,43.243	10	4
-r2257551	Orovnica	10	Banskobystrický kraj, Slovensko	18.563,48.362,18.621,48.415	9	0
-r2265322	Oravce	10	Banskobystrický kraj, Slovensko	19.24,48.673,19.277,48.707	9	0
+r2257551	Orovnica	10	Banskobystrický kraj, Slovensko	18.563,48.362,18.621,48.415	9	5
+r2265322	Oravce	10	Banskobystrický kraj, Slovensko	19.24,48.673,19.277,48.707	9	4
 r227220	Oradour-Fanais	10	Nouvelle-Aquitaine, France	0.729,46.084,0.834,46.141	10	5
-r2274742	Orávka	10	Banskobystrický kraj, Slovensko	20.173,48.294,20.215,48.332	9	0
+r2274742	Orávka	10	Banskobystrický kraj, Slovensko	20.173,48.294,20.215,48.332	9	4
 r2275744	Ordzovany	10	Prešovský kraj, Slovensko	20.766,49.016,20.827,49.077	9	0
-r2276228	Orlov	10	Prešovský kraj, Slovensko	20.831,49.271,20.924,49.325	10	0
-r2277820	Ortuťová	10	Prešovský kraj, Slovensko	21.435,49.259,21.487,49.288	9	0
+r2276228	Orlov	10	Prešovský kraj, Slovensko	20.831,49.271,20.924,49.325	10	5
+r2277820	Ortuťová	10	Prešovský kraj, Slovensko	21.435,49.259,21.487,49.288	9	4
 r227993	Orrouer	10	Centre-Val de Loire, France	1.243,48.382,1.32,48.428	10	4
 r2331000	Orwell	10	Vermont, United States	-73.393,43.753,-73.206,43.858	10	6
 r2345114	Orestiada	4	Ανατολικής Μακεδονίας και Θράκης, Ελλάς	26.06,41.428,26.614,41.749	13	0
@@ -663,8 +663,8 @@ r2374452	Orosházi járás	4	Békés megye, Magyarország	20.549,46.351,20.917,4
 r2376110	Oroszlányi járás	4	Komárom-Esztergom megye, Magyarország	18.118,47.399,18.382,47.596	10	0
 r237684	Orting	10	Washington, United States	-122.235,47.074,-122.19,47.122	12	7
 r237951	Oroville	9	Washington, United States	-119.447,48.924,-119.407,48.969	12	6
-r2386557	Oreské	10	Košický kraj, Slovensko	21.892,48.831,21.948,48.885	9	0
-r2386782	Orechová	10	Košický kraj, Slovensko	22.201,48.699,22.257,48.718	9	0
+r2386557	Oreské	10	Košický kraj, Slovensko	21.892,48.831,21.948,48.885	9	5
+r2386782	Orechová	10	Košický kraj, Slovensko	22.201,48.699,22.257,48.718	9	4
 r2387633	Orleans	9	Massachusetts, United States	-70.146,41.716,-69.86,41.84	12	7
 r2396272	Orzegów	6	Woj Śląskie, Polska	18.864,50.316,18.896,50.33	0	0
 r2398635	Ormond	6	Victoria, Australia	145.026,-37.91,145.055,-37.897	10	0
@@ -698,7 +698,7 @@ r271465	Orgnac-l'Aven	10	Auvergne-Rhône-Alpes, France	4.39,44.283,4.453,44.336	
 r271514	Oris-en-Rattier	10	Auvergne-Rhône-Alpes, France	5.855,44.907,5.92,44.959	10	4
 r2739280	Orbais-l'Abbaye	10	Grand Est, France	3.662,48.924,3.737,48.973	11	5
 r2746023	Orzeszkowej-Reymonta	6	Woj Lubelskie, Polska	23.24,50.721,23.252,50.74	7	0
-r2751565	Orku District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.938,44.516,86.022,46.212	11	0
+r2751565	Orku District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.938,44.516,86.022,46.212	11	8
 r2752781	Ordos City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.478,37.617,111.457,40.871	15	12
 r2804638	Orville	10	Hauts-de-France, France	2.395,50.1,2.447,50.155	10	5
 r2804758	Ordino	3	Andorra	1.468,42.546,1.607,42.656	13	0
@@ -706,7 +706,7 @@ r2805908	Oranit	10	الضفة الغربية	34.985,32.117,35.009,32.141	13	7
 r2806514	Orriule	10	Nouvelle-Aquitaine, France	-0.876,43.392,-0.825,43.424	10	4
 r2806515	Orion	10	Nouvelle-Aquitaine, France	-0.898,43.404,-0.832,43.433	10	4
 r2829089	Oran District	4	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.73,35.645,-0.551,35.77	9	0
-r2880026	Oro Verde	10	Entre Ríos, Argentina	-60.586,-31.856,-60.456,-31.792	10	0
+r2880026	Oro Verde	10	Entre Ríos, Argentina	-60.586,-31.856,-60.456,-31.792	10	7
 r290048	Orsa kommun	4	Dalarnas län, Sverige	14.304,61.05,15.093,61.595	11	7
 r2902368	Oriental	6	Región de Murcia, España	-1.213,38.114,-0.968,38.346	9	0
 r2912375	Oreilla	10	Occitanie, France	2.189,42.548,2.266,42.61	11	2
@@ -1269,9 +1269,9 @@ r9814550	Oresac	10	Војводина, Србија	21.226,44.931,21.299,44.969	
 r9833328	Orlești	4	Vâlcea, România	24.179,44.76,24.278,44.831	0	0
 r9842644	Orlovat	10	Војводина, Србија	20.515,45.203,20.615,45.321	11	6
 r9982644	Orlat	4	Sibiu, România	23.756,45.632,24.006,45.782	0	0
-r1332196	Orahovac	4	Rajoni i Gjakovës / Đakovički okrug, Kosova / Kosovo	20.505,42.296,20.734,42.524	10	9
-r6808108	Orroroo Carrieton	4	South Australia, Australia	138.439,-32.943,138.89,-32.12	9	0
 r19316798	Oromocto	9	New Brunswick / Nouveau-Brunswick, Canada	-66.594,45.811,-66.429,45.901	12	0
 r8347785	Orion	10	Wisconsin, United States	-90.43,43.2,-90.311,43.293	10	5
+r1332196	Orahovac	4	Rajoni i Gjakovës / Đakovički okrug, Kosova / Kosovo	20.505,42.296,20.734,42.524	10	9
+r6808108	Orroroo Carrieton	4	South Australia, Australia	138.439,-32.943,138.89,-32.12	9	0
 r8400200	Orienta	6	Wisconsin, United States	-91.552,46.675,-91.303,46.782	8	0
 r9227083	Orange	6	Wisconsin, United States	-90.313,43.894,-90.192,43.981	8	0

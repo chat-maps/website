@@ -308,13 +308,13 @@ r10308045	Falkenhagen	10	Brandenburg, Deutschland	12.176,53.192,12.24,53.231	9	4
 r10308225	Fairhaven	6	Michigan, United States	-83.496,43.754,-83.357,43.885	9	0
 r10320358	Fanshan	9	浙江省, 中国	120.339,27.292,120.492,27.429	8	8
 r10342774	Faithorn	10	Michigan, United States	-87.846,45.594,-87.635,45.723	8	4
-r10367442	Făgăraș	8	Brașov, România	24.931,45.79,25.019,45.894	14	0
+r10367442	Făgăraș	8	Brașov, România	24.931,45.79,25.019,45.894	14	8
 r103807	Faverges-de-la-Tour	10	Auvergne-Rhône-Alpes, France	5.483,45.584,5.541,45.606	10	6
 r10384757	Fairbanks	6	Michigan, United States	-86.784,45.477,-86.582,45.784	10	0
 r10419545	Fakphokthum	6	कोशी प्रदेश, नेपाल	87.677,26.911,87.817,27.022	0	0
 r10460945	Faruj	6	استان خراسان شمالی, ایران	58.2,37.213,58.241,37.244	12	8
 r10492536	Făget	4	Timiș, România	22.069,45.763,22.292,45.943	0	0
-r10495795	Fălticeni	8	Suceava, România	26.266,47.429,26.352,47.496	13	0
+r10495795	Fălticeni	8	Suceava, România	26.266,47.429,26.352,47.496	13	8
 r10534629	Făurei	4	Brăila, România	27.223,45.075,27.319,45.136	0	0
 r10541652	Fârdea	4	Timiș, România	22.108,45.673,22.302,45.794	0	0
 r10577617	Falmouth	11	Tasmania, Australia	148.205,-41.553,148.286,-41.485	9	0
@@ -534,7 +534,7 @@ r13291760	Fangcun	9	山东省, 中国	117.105,35.883,117.261,36.055	7	0
 r13295742	Fangcheng	9	山东省, 中国	117.534,35.633,117.685,35.758	7	0
 r13304689	Fangshan	9	山东省, 中国	117.018,35.533,117.215,35.631	8	9
 r1332920	Falkenberg-Höhe	6	Brandenburg, Deutschland	13.729,52.666,14.007,52.833	9	0
-r1332949	Falkenberg	10	Brandenburg, Deutschland	13.855,52.737,14.007,52.833	11	0
+r1332949	Falkenberg	10	Brandenburg, Deutschland	13.855,52.737,14.007,52.833	11	6
 r1332950	Falkenhagen (Mark)	10	Brandenburg, Deutschland	14.271,52.403,14.378,52.457	11	5
 r133362	Fairmount Heights	10	Maryland, United States	-76.923,38.896,-76.91,38.906	10	6
 r13376039	Faisaliah Sub-District	5	مادبا, الأردن	35.634,31.722,35.784,31.798	6	0
@@ -621,7 +621,7 @@ r1463804	Farndon	10	England, United Kingdom	-2.902,53.06,-2.843,53.105	11	0
 r147336	Faramans	10	Auvergne-Rhône-Alpes, France	5.097,45.887,5.155,45.931	10	5
 r14739055	Faraoani	10	Bacău, România	26.81,46.408,26.965,46.453	10	0
 r147392	Fay-de-Bretagne	10	Pays de la Loire, France	-1.882,47.333,-1.732,47.443	11	7
-r14743564	Fântânele	10	Iași, România	27.122,47.375,27.229,47.444	10	0
+r14743564	Fântânele	10	Iași, România	27.122,47.375,27.229,47.444	10	6
 r14746569	Fărău	4	Alba, România	23.944,46.29,24.15,46.385	10	0
 r14769555	Fântâna Mare	4	Suceava, România	26.254,47.374,26.359,47.443	0	0
 r14772859	Făurei	4	Neamț, România	26.668,46.873,26.782,46.973	0	0
@@ -710,16 +710,16 @@ r167681	Faramans	10	Auvergne-Rhône-Alpes, France	5.123,45.369,5.187,45.404	10	6
 r16770791	Fairbanks	8	Alaska, United States	-147.821,64.78,-147.524,64.878	17	9
 r16807232	Fall Lake	6	Minnesota, United States	-91.801,47.802,-91.026,48.206	9	0
 r16816676	Fairbanks	11	Minnesota, United States	-92.048,47.285,-91.792,47.373	8	3
-r1682126	Fällanden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.615,47.357,8.657,47.383	12	0
+r1682126	Fällanden	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.615,47.357,8.657,47.383	12	7
 r1682438	Fahrni	5	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.621,46.783,7.68,46.809	10	0
-r1682439	Farnern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.58,47.261,7.635,47.28	10	0
+r1682439	Farnern	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.58,47.261,7.635,47.28	10	4
 r16824733	Faunsdale	11	Alabama, United States	-87.599,32.453,-87.587,32.462	10	3
 r16827059	Fairfield	9	Alabama, United States	-86.942,33.452,-86.904,33.501	12	8
 r1683315	Farvagny	6	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.038,46.706,7.091,46.752	10	0
 r1684074	Falera	5	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.165,46.793,9.249,46.872	12	0
-r1684306	Fahrwangen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.217,47.261,8.259,47.307	11	0
-r1684675	Faido	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.706,46.378,8.929,46.525	12	0
-r1684970	Faoug	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.054,46.894,7.093,46.925	11	0
+r1684306	Fahrwangen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.217,47.261,8.259,47.307	11	6
+r1684675	Faido	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.706,46.378,8.929,46.525	12	6
+r1684970	Faoug	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	7.054,46.894,7.093,46.925	11	5
 r1685599	Fahy	10	Jura, Schweiz / Suisse / Svizzera / Svizra	6.938,47.403,6.979,47.436	10	5
 r169266	Fairfield	9	Nebraska, United States	-98.115,40.425,-98.089,40.438	10	5
 r169276	Farnam	10	Nebraska, United States	-100.223,40.7,-100.204,40.715	10	4
@@ -818,7 +818,7 @@ r18371098	Falmignoul	10	Wallonie, België / Belgique / Belgien	4.854,50.181,4.90
 r18371099	Falmagne	10	Wallonie, België / Belgique / Belgien	4.872,50.18,4.937,50.217	8	0
 r1837639	Falls County	4	Texas, United States	-97.278,30.986,-96.596,31.522	12	8
 r1837665	Fayette County	4	Texas, United States	-97.318,29.628,-96.569,30.165	12	8
-r1839059	Fatsa	9	Ordu, Türkiye	37.292,40.857,37.678,41.077	13	0
+r1839059	Fatsa	9	Ordu, Türkiye	37.292,40.857,37.678,41.077	13	10
 r18401210	Falaën	10	Wallonie, België / Belgique / Belgien	4.753,50.267,4.839,50.311	10	0
 r184087	Fairview	9	Oklahoma, United States	-98.498,36.238,-98.45,36.297	12	6
 r184169	Fairland	10	Oklahoma, United States	-94.868,36.739,-94.819,36.762	10	6
@@ -837,7 +837,7 @@ r18565250	Fangshan	9	江苏省, 中国	118.783,34.357,118.949,34.51	7	9
 r185656	Faro	10	Pará, Brasil	-58.898,-2.213,-56.581,-0.006	11	7
 r18569939	Fayal	6	Minnesota, United States	-92.558,47.372,-92.43,47.462	0	0
 r18572021	Fagnolle	10	Wallonie, België / Belgique / Belgien	4.527,50.091,4.592,50.128	10	4
-r1859078	Fačkov	10	Žilinský kraj, Slovensko	18.532,48.956,18.651,49.028	10	0
+r1859078	Fačkov	10	Žilinský kraj, Slovensko	18.532,48.956,18.651,49.028	10	5
 r186483	Falls City	10	Oregon, United States	-123.451,44.857,-123.424,44.875	11	6
 r186713	Fairview	9	Oregon, United States	-122.46,45.527,-122.417,45.567	12	8
 r1872062	Faldingworth CP	10	England, United Kingdom	-0.455,53.34,-0.383,53.366	9	0
@@ -1006,11 +1006,11 @@ r2181377	Faxe Municipality	4	Region Sjælland, Danmark	11.832,55.134,12.285,55.4
 r2185374	Falkland Islands	2	United Kingdom	-61.458,-52.919,-57.717,-50.997	20	6
 r21872009	Fanjia	9	陕西省, 中国	110.126,34.831,110.273,34.996	7	0
 r21932871	Faguan	9	陕西省, 中国	110.005,33.238,110.185,33.367	7	0
-r2217939	Farná	10	Nitriansky kraj, Slovensko	18.454,47.979,18.558,48.046	10	0
+r2217939	Farná	10	Nitriansky kraj, Slovensko	18.454,47.979,18.558,48.046	10	6
 r2235539	Fay-sur-Lignon	10	Auvergne-Rhône-Alpes, France	4.183,44.963,4.238,45.005	11	5
 r2238563	Farkadona	4	Θεσσαλίας, Ελλάς	21.861,39.493,22.226,39.733	11	0
 r2244079	Fawkham	10	England, United Kingdom	0.255,51.354,0.3,51.398	10	0
-r2246181	Farsala	9	Θεσσαλίας, Ελλάς	22.213,39.13,22.669,39.425	14	0
+r2246181	Farsala	9	Θεσσαλίας, Ελλάς	22.213,39.13,22.669,39.425	14	7
 r2252924	Fallsbury	6	Ohio, United States	-82.282,40.168,-82.183,40.24	8	0
 r2269792	Falcon State	3	Venezuela	-71.281,10.293,-68.206,12.197	14	11
 r2273400	Farningham	10	England, United Kingdom	0.191,51.351,0.256,51.398	10	0
@@ -1020,7 +1020,7 @@ r2365413	Faimes	10	Wallonie, België / Belgique / Belgien	5.192,50.616,5.287,50.
 r237554	Fairwood	10	Washington, United States	-117.454,47.754,-117.378,47.785	10	7
 r237734	Farmington	10	Washington, United States	-117.053,47.083,-117.04,47.098	10	4
 r237973	Fairfield	10	Washington, United States	-117.185,47.376,-117.164,47.393	10	5
-r2386592	Falkušovce	10	Košický kraj, Slovensko	21.798,48.609,21.863,48.643	9	0
+r2386592	Falkušovce	10	Košický kraj, Slovensko	21.798,48.609,21.863,48.643	9	5
 r2387630	Falmouth	9	Massachusetts, United States	-70.761,41.489,-70.498,41.66	14	9
 r2393909	Fawkner	6	Victoria, Australia	144.956,-37.72,144.983,-37.689	11	0
 r2396245	Fairhaven	9	Massachusetts, United States	-70.919,41.578,-70.816,41.681	13	8
@@ -1094,9 +1094,9 @@ r2755108	Fangshan	9	屏東縣, 臺灣	120.606,22.142,120.718,22.357	12	7
 r2755759	Fangzheng County	5	黑龙江省, 中国	128.228,45.547,129.558,46.159	11	10
 r2756213	Faux-Fresnay	6	Grand Est, France	3.9,48.626,4.002,48.686	10	5
 r2756287	Faraday	11	Victoria, Australia	144.267,-37.085,144.33,-37.021	9	0
-r2769595	Faku County	8	辽宁省, 中国	122.74,42.136,123.754,42.655	11	0
+r2769595	Faku County	8	辽宁省, 中国	122.74,42.136,123.754,42.655	11	11
 r2774210	Fangcheng District	8	广西壮族自治区, 中国	107.481,21.253,108.527,22.004	11	0
-r2774214	Fangchenggang City	8	广西壮族自治区, 中国	107.481,21.503,108.582,22.375	14	0
+r2774214	Fangchenggang City	8	广西壮族自治区, 中国	107.481,21.503,108.582,22.375	14	11
 r2774557	Farincourt	10	Grand Est, France	5.668,47.681,5.695,47.713	9	3
 r2776705	Falbogi Borowe	10	Woj Mazowieckie, Polska	20.639,52.503,20.658,52.51	7	0
 r2790444	Fanlu	9	嘉義縣, 臺灣	120.495,23.34,120.683,23.498	11	8
@@ -1133,14 +1133,14 @@ r2998415	Fay-lès-Marcilly	10	Grand Est, France	3.584,48.388,3.63,48.42	9	3
 r30014	Fahrenzhausen	10	Bayern, Deutschland	11.504,48.327,11.625,48.394	11	7
 r3004545	Faliraki	10	Νοτίου Αιγαίου, Ελλάς	28.183,36.324,28.217,36.363	14	6
 r3008436	Fallencourt	10	Normandie, France	1.522,49.844,1.609,49.891	10	4
-r3008558	Fanshi County	8	山西省, 中国	113.151,38.963,113.962,39.439	11	0
+r3008558	Fanshi County	8	山西省, 中国	113.151,38.963,113.962,39.439	11	9
 r300963	Falu kommun	4	Dalarnas län, Sverige	15.215,60.452,16.386,61.054	12	9
 r3011843	Farnham	9	England, United Kingdom	-0.849,51.175,-0.742,51.245	14	0
 r301266	Fagundes	9	Paraíba, Brasil	-35.839,-7.482,-35.703,-7.318	11	8
 r3012942	Faetano	10	San Marino	12.47,43.915,12.517,43.948	12	6
 r302472	Farias Brito	9	Ceará, Brasil	-39.681,-7.044,-39.395,-6.768	11	8
 r302813	Fartura do Piauí	9	Piauí, Brasil	-42.963,-9.622,-42.603,-9.339	10	7
-r3060559	Fanxian County	8	河南省, 中国	115.334,35.626,115.729,35.926	11	0
+r3060559	Fanxian County	8	河南省, 中国	115.334,35.626,115.729,35.926	11	9
 r3074720	Fayl-Billot	10	Grand Est, France	5.518,47.758,5.682,47.83	11	6
 r3112492	Fays	10	Grand Est, France	5.012,48.465,5.064,48.49	10	3
 r315060	Fama	10	Minas Gerais, Brasil	-45.869,-21.533,-45.764,-21.394	10	6
@@ -1150,16 +1150,16 @@ r3167599	Fashchivka	10	Тернопільська область, Україна
 r3187241	Faverolles	10	Grand Est, France	5.192,47.923,5.254,47.989	10	3
 r3189873	Fangcheng	9	山东省, 中国	118.11,35.18,118.249,35.357	7	0
 r3195715	Fachinal	5	Misiones, Argentina	-55.89,-27.757,-55.613,-27.568	9	0
-r3206790	Fang County	8	湖北省, 中国	110.043,31.562,111.252,32.51	12	0
-r3206842	Fangcheng County	8	河南省, 中国	112.628,33.064,113.401,33.616	11	0
+r3206790	Fang County	8	湖北省, 中国	110.043,31.562,111.252,32.51	12	10
+r3206842	Fangcheng County	8	河南省, 中国	112.628,33.064,113.401,33.616	11	10
 r3216582	Fancheng District	8	湖北省, 中国	111.745,32.021,112.17,32.255	12	0
 r3227052	Fan	9	江西省, 中国	115.486,29.494,115.671,29.619	7	0
 r3228254	Faurilles	10	Nouvelle-Aquitaine, France	0.668,44.691,0.705,44.714	9	3
 r3233490	Faia	10	Guarda, Portugal	-7.33,40.546,-7.276,40.581	8	4
 r3233732	Famalicão	10	Guarda, Portugal	-7.414,40.412,-7.35,40.459	10	5
 r3259893	Fallsburg	10	New York, United States	-74.705,41.647,-74.49,41.824	12	8
-r3262028	Fanchang District	8	安徽省, 中国	117.979,30.962,118.365,31.208	11	0
-r3263814	Fangshan County	8	山西省, 中国	111.052,37.616,111.574,38.173	10	0
+r3262028	Fanchang District	8	安徽省, 中国	117.979,30.962,118.365,31.208	11	10
+r3263814	Fangshan County	8	山西省, 中国	111.052,37.616,111.574,38.173	10	9
 r3281936	Faizobod District	4	Ноҳияҳои тобеи ҷумҳурӣ, Тоҷикистон	69.107,38.321,69.619,38.702	11	9
 r3281966	Farkhor District	4	Вилояти Хатлон, Тоҷикистон	69.095,37.192,69.558,37.778	11	10
 r3285434	Faux	10	Grand Est, France	4.489,49.528,4.524,49.547	10	3
@@ -1785,10 +1785,10 @@ r9948457	Fangliao Village	6	屏東縣, 臺灣	120.584,22.363,120.607,22.373	0	0
 r9969572	Faxiang Village	6	南投縣, 臺灣	121.097,24.086,121.227,24.225	8	0
 r9977207	Fazhi Village	6	南投縣, 臺灣	121.012,23.809,121.154,23.93	9	0
 r9996845	Farooq	9	استان فارس, ایران	53.034,29.953,53.057,29.973	0	7
-r9386823	Fallis	11	Alberta, Canada	-114.653,53.568,-114.63,53.578	0	3
-r8413825	Fairview No. 136	4	Alberta, Canada	-118.931,55.9,-118,56.16	9	0
-r11625327	Farmington	6	Wisconsin, United States	-88.162,43.454,-88.04,43.543	10	0
-r11959669	Fayette	11	Wisconsin, United States	-90.074,42.726,-89.956,42.814	8	5
-r4475868	Fairfield	11	Wisconsin, United States	-89.758,43.496,-89.6,43.57	9	0
-r4870804	Fairbanks	6	Wisconsin, United States	-89.103,44.68,-88.982,44.768	8	0
 r8460855	Falher	9	Alberta, Canada	-117.211,55.723,-117.183,55.742	11	0
+r11625327	Farmington	6	Wisconsin, United States	-88.162,43.454,-88.04,43.543	10	0
+r4475868	Fairfield	11	Wisconsin, United States	-89.758,43.496,-89.6,43.57	9	0
+r8413825	Fairview No. 136	4	Alberta, Canada	-118.931,55.9,-118,56.16	9	0
+r11959669	Fayette	11	Wisconsin, United States	-90.074,42.726,-89.956,42.814	8	5
+r4870804	Fairbanks	6	Wisconsin, United States	-89.103,44.68,-88.982,44.768	8	0
+r9386823	Fallis	11	Alberta, Canada	-114.653,53.568,-114.63,53.578	0	3

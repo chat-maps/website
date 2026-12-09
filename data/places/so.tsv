@@ -797,7 +797,7 @@ r1236429	Soursac	10	Nouvelle-Aquitaine, France	2.139,45.221,2.262,45.311	11	5
 r123658	Solférino	10	Nouvelle-Aquitaine, France	-0.98,44.043,-0.834,44.188	12	5
 r12378721	Sobolivka Rural Hromada	6	Вінницька область, Україна	29.384,48.488,29.651,48.688	8	0
 r123816	Soulomès	10	Occitanie, France	1.549,44.614,1.624,44.645	10	4
-r1238966	Söğüt	9	Bilecik, Türkiye	30.045,39.841,30.365,40.158	15	0
+r1238966	Söğüt	9	Bilecik, Türkiye	30.045,39.841,30.365,40.158	15	8
 r1244209	Sommerloch	10	Rheinland-Pfalz, Deutschland	7.729,49.873,7.773,49.884	11	5
 r124422	Soucirac	10	Occitanie, France	1.473,44.686,1.534,44.729	10	4
 r1244317	Sonnenberg-Winnenberg	10	Rheinland-Pfalz, Deutschland	7.261,49.666,7.292,49.688	10	5
@@ -1106,16 +1106,16 @@ r1483318	Sopronnémeti	10	Győr-Moson-Sopron megye, Magyarország	17.178,47.523,
 r14867873	Șoimi	4	Bihor, România	22.061,46.596,22.208,46.716	0	0
 r14871178	Someș-Odorhei	4	Sălaj, România	23.132,47.283,23.301,47.384	0	0
 r14905625	Southwest Papua	3	Indonesia	129.3,-2.284,133.494,1.081	14	11
-r14905729	Sorong	8	Papua Barat Daya, Indonesia	131.185,-0.952,131.397,-0.781	14	0
+r14905729	Sorong	8	Papua Barat Daya, Indonesia	131.185,-0.952,131.397,-0.781	14	10
 r1491393	Sopron	9	Győr-Moson-Sopron megye, Magyarország	16.422,47.628,16.749,47.759	16	9
 r14954675	Solok Selatan	4	Sumatera Barat, Indonesia	100.888,-1.724,101.666,-1.006	11	0
 r14954682	Solok	4	Sumatera Barat, Indonesia	100.426,-1.329,101.263,-0.532	12	0
-r14954683	Solok	8	Sumatera Barat, Indonesia	100.541,-0.819,100.685,-0.741	12	0
+r14954683	Solok	8	Sumatera Barat, Indonesia	100.541,-0.819,100.685,-0.741	12	9
 r14954913	Sorong	4	Papua Barat Daya, Indonesia	130.649,-1.755,132.237,-0.727	11	0
 r14954914	Sorong Selatan	4	Papua Barat Daya, Indonesia	131.779,-2.284,132.696,-1.002	11	0
 r14981422	Solodniki	10	Астраханская область, Россия	45.257,48.392,45.293,48.412	9	6
 r14986033	Souskiou	6	Paphos, Κύπρος - Kıbrıs	32.577,34.716,32.638,34.758	9	0
-r14996330	Souni-Zanakia	10	Limassol, Κύπρος - Kıbrıs	32.848,34.705,32.919,34.756	10	0
+r14996330	Souni-Zanakia	10	Limassol, Κύπρος - Kıbrıs	32.848,34.705,32.919,34.756	10	5
 r1504631	Sorsogon	4	Bicol Region, Philippines	123.483,12.524,124.198,13.122	13	11
 r1506605	Southern Leyte	4	Eastern Visayas, Philippines	124.754,9.895,125.298,10.605	13	11
 r15068525	Solingalpa	10	Matagalpa, Nicaragua	-85.954,12.897,-85.946,12.906	0	0
@@ -1141,7 +1141,7 @@ r15532599	Sonderriet	10	Baden-Württemberg, Deutschland	9.407,49.702,9.466,49.73
 r15543642	Sotnyts'ke	10	Київська область, Україна	30.935,50.471,30.97,50.494	8	3
 r15554851	Songcun	9	山西省, 中国	112.666,36.762,112.8,36.906	8	0
 r15593600	South Newton	6	Pennsylvania, United States	-77.447,40.003,-77.353,40.119	8	0
-r1561856	Sorgun	9	Yozgat, Türkiye	34.998,39.502,35.615,40.1	12	0
+r1561856	Sorgun	9	Yozgat, Türkiye	34.998,39.502,35.615,40.1	12	9
 r15620306	South Middleton	6	Pennsylvania, United States	-77.243,40.037,-77.08,40.2	9	0
 r15637844	Sonderbuch	10	Baden-Württemberg, Deutschland	9.787,48.403,9.848,48.428	8	0
 r156999	Sonthofen	9	Bayern, Deutschland	10.259,47.46,10.374,47.552	15	8
@@ -1196,7 +1196,7 @@ r16109139	Songjianghe	9	吉林省, 中国	127.387,42.146,127.712,42.273	9	0
 r16117863	Songshu	9	吉林省, 中国	126.979,41.983,127.226,42.169	7	0
 r16118040	somghan	10	استان کهگیلویه و بویر احمد, ایران	50.602,30.781,50.611,30.788	0	0
 r161253	Soulac-sur-Mer	10	Nouvelle-Aquitaine, France	-1.155,45.464,-1.048,45.525	14	6
-r1612669	Söke	9	Aydın, Türkiye	27.018,37.501,27.665,37.848	13	0
+r1612669	Söke	9	Aydın, Türkiye	27.018,37.501,27.665,37.848	13	10
 r16128826	South Valley	6	North Dakota, United States	-100.146,48.543,-100.015,48.632	7	0
 r1612961	Sotteville-sur-Mer	10	Normandie, France	0.801,49.853,0.854,49.889	11	5
 r1613200	South Darley	6	England, United Kingdom	-1.632,53.131,-1.572,53.16	7	0
@@ -1275,24 +1275,24 @@ r16800021	South Harbor	6	Minnesota, United States	-93.684,46.068,-93.556,46.141	
 r16806955	Sodybos	10	Vilniaus apskritis, Lietuva	25.661,54.7,25.673,54.709	6	2
 r1681537	Sodražica	3	Slovenija	14.546,45.714,14.683,45.796	10	0
 r168172	Sonnay	10	Auvergne-Rhône-Alpes, France	4.887,45.338,4.945,45.375	10	6
-r1682667	Sonceboz-Sombeval	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.154,47.166,7.207,47.216	11	0
-r1682668	Sonvilier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.916,47.109,6.987,47.18	11	0
+r1682667	Sonceboz-Sombeval	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.154,47.166,7.207,47.216	11	6
+r1682668	Sonvilier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	6.916,47.109,6.987,47.18	11	6
 r1682669	Sornetan	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.196,47.256,7.235,47.29	10	4
-r1682670	Sorvilier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.291,47.215,7.327,47.252	10	0
+r1682670	Sorvilier	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.291,47.215,7.327,47.252	10	4
 r1682671	Souboz	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.23,47.259,7.295,47.288	10	4
 r16827894	South Ethiopia Regional State	3	Ethiopia	35.737,4.439,38.44,7.192	13	0
-r1683401	Sorens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.012,46.66,7.077,46.686	10	0
-r1683577	Solothurn	9	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.509,47.196,7.552,47.22	15	0
-r1684171	Soazza	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.156,46.314,9.3,46.386	11	0
+r1683401	Sorens	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.012,46.66,7.077,46.686	10	5
+r1683577	Solothurn	9	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.509,47.196,7.552,47.22	15	8
+r1684171	Soazza	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.156,46.314,9.3,46.386	11	5
 r1684558	Sommeri	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.264,47.559,9.3,47.582	10	0
 r16846881	Songyanghu	9	湖南省, 中国	113.147,29.431,113.255,29.516	7	0
 r16847440	Solec	10	Woj Mazowieckie, Polska	19.353,52.426,19.398,52.451	9	0
-r1684760	Sorengo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.927,45.994,8.943,46.007	14	0
+r1684760	Sorengo	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.927,45.994,8.943,46.007	14	6
 r1685154	Sottens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.715,46.639,6.762,46.663	10	4
 r1685533	Soral	5	Genève, Schweiz / Suisse / Svizzera / Svizra	6.024,46.134,6.075,46.16	11	0
-r1685629	Soubey	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.008,47.293,7.081,47.328	11	0
+r1685629	Soubey	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.008,47.293,7.081,47.328	11	4
 r1685630	Soulce	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.242,47.284,7.338,47.315	10	4
-r1685631	Soyhières	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.348,47.387,7.415,47.415	11	0
+r1685631	Soyhières	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.348,47.387,7.415,47.415	11	5
 r16869425	Sorno	10	Brandenburg, Deutschland	13.629,51.551,13.702,51.59	8	0
 r16886070	Songpa-ri	10	함경남도, 조선민주주의인민공화국	128.793,40.506,128.886,40.581	0	0
 r16893379	Sowno	10	Woj Zachodniopomorskie, Polska	14.87,53.396,14.932,53.44	9	5
@@ -1366,7 +1366,7 @@ r17560687	Sorombo	6	Fitovinany, Madagasikara / Madagascar	47.79,-22.2,47.965,-22
 r17560781	Soavina	10	Vatovavy, Madagasikara / Madagascar	48.114,-20.516,48.392,-20.212	0	0
 r17569522	Soleymaniyeh	10	استان کرمان, ایران	55.68,29.374,55.688,29.383	0	5
 r175877	South Dayton	10	New York, United States	-79.061,42.355,-79.041,42.37	10	5
-r1758899	Soma	9	Manisa, Türkiye	27.4,39.015,27.804,39.407	12	0
+r1758899	Soma	9	Manisa, Türkiye	27.4,39.015,27.804,39.407	12	10
 r17599865	South El Monte	9	California, United States	-118.07,34.033,-118.026,34.065	12	8
 r176101	Sodus Point	10	New York, United States	-77.014,43.251,-76.97,43.275	11	5
 r1762954	Sokolove	10	Дніпропетровська область, Україна	35.296,48.522,35.324,48.542	9	5
@@ -1401,7 +1401,7 @@ r17961009	South Mhwer	10	محافظة نینوى, العراق	42.961,36.556,42.
 r179689	Southport	9	North Carolina, United States	-78.046,33.916,-77.993,33.988	14	6
 r17995317	Soultane Yaaqoub	10	محافظة البقاع, لبنان	35.829,33.633,35.87,33.677	11	0
 r180010	Southern Pines	9	North Carolina, United States	-79.448,35.13,-79.363,35.255	13	8
-r1801100	Soblahov	10	Trenčiansky kraj, Slovensko	18.05,48.837,18.138,48.884	11	0
+r1801100	Soblahov	10	Trenčiansky kraj, Slovensko	18.05,48.837,18.138,48.884	11	6
 r18063816	Soniachne	10	Луганська область, Україна	38.924,48.334,38.926,48.335	7	2
 r180838	Solnechnogorsky District	4	Московская область, Россия	36.709,55.912,37.305,56.365	11	0
 r1809016	Soltau	9	Niedersachsen, Deutschland	9.66,52.928,10.03,53.079	15	8
@@ -1410,7 +1410,7 @@ r181308	Sorgues	9	Provence-Alpes-Côte d'Azur, France	4.796,43.982,4.915,44.05	1
 r181504	Souris	11	North Dakota, United States	-100.687,48.908,-100.678,48.912	10	3
 r181529	Solen	11	North Dakota, United States	-100.804,46.383,-100.787,46.391	10	3
 r18154990	Solvang	10	California, United States	-120.155,34.559,-120.12,34.611	15	7
-r18156185	Songkhla City Municipality	8	จังหวัดสงขลา, ประเทศไทย	100.575,7.17,100.62,7.234	14	0
+r18156185	Songkhla City Municipality	8	จังหวัดสงขลา, ประเทศไทย	100.575,7.17,100.62,7.234	14	9
 r181691	South Heart	10	North Dakota, United States	-103.014,46.858,-102.978,46.876	10	4
 r18176225	Soaindrana	10	Matsiatra Ambony, Madagasikara / Madagascar	46.982,-21.533,47.07,-21.463	7	0
 r18176229	Soatanàna	10	Matsiatra Ambony, Madagasikara / Madagascar	46.892,-21.432,46.968,-21.352	9	0
@@ -1443,7 +1443,7 @@ r1832801	Southaven	8	Mississippi, United States	-90.079,34.903,-89.919,34.995	14
 r183322	South Lebanon	10	Ohio, United States	-84.254,39.322,-84.148,39.387	11	7
 r183404	South Webster	10	Ohio, United States	-82.741,38.808,-82.712,38.826	11	5
 r18340954	Sonbol	10	استان خراسان رضوی, ایران	58.197,35.123,58.198,35.124	7	2
-r1836195	Solhan	9	Bingöl, Türkiye	40.811,38.674,41.264,39.099	12	0
+r1836195	Solhan	9	Bingöl, Türkiye	40.811,38.674,41.264,39.099	12	9
 r1836506	South Kyme	10	England, United Kingdom	-0.284,53.005,-0.202,53.053	9	0
 r18365237	Soloy Agung	10	Sulawesi Tenggara, Indonesia	122.979,-4.749,123.023,-4.687	0	0
 r18368034	Sosnovka	10	Самарская область, Россия	51.792,53.805,51.814,53.83	7	0
@@ -1868,7 +1868,7 @@ r2180143	Solrød Municipality	4	Region Sjælland, Danmark	12.094,55.508,12.255,5
 r2180484	Soignies	9	Wallonie, België / Belgique / Belgien	3.952,50.5,4.131,50.634	13	8
 r2181704	Soerendonk	10	Noord-Brabant, Nederland	5.532,51.288,5.605,51.326	10	6
 r2181974	Sorø Municipality	4	Region Sjælland, Danmark	11.319,55.363,11.711,55.591	11	0
-r2183294	Socovce	10	Žilinský kraj, Slovensko	18.851,48.936,18.894,48.957	9	0
+r2183294	Socovce	10	Žilinský kraj, Slovensko	18.851,48.936,18.894,48.957	9	4
 r21847881	Songping	9	甘肃省, 中国	105.798,33.557,105.958,33.717	7	7
 r21862043	Sosnovka	11	Мурманская область, Россия	40.574,66.505,40.588,66.513	10	2
 r2186941	Soyen	10	Bayern, Deutschland	12.164,48.068,12.273,48.143	11	6
@@ -1877,13 +1877,13 @@ r21937092	Sobolevo	10	Камчатский край, Россия	155.9,54.261,1
 r2195081	South Caribbean Coast	3	Nicaragua	-85.199,11.043,-82.972,13.311	13	11
 r2198396	Solveira	10	Vila Real, Portugal	-7.695,41.819,-7.653,41.859	8	4
 r2199856	Sourigues	9	Buenos Aires, Argentina	-58.239,-34.813,-58.2,-34.79	9	8
-r2203800	Sobotište	10	Trnavský kraj, Slovensko	17.377,48.703,17.477,48.788	11	0
-r2204234	Sokolovce	10	Trnavský kraj, Slovensko	17.82,48.519,17.866,48.548	10	0
-r2205557	Šoporňa	10	Trnavský kraj, Slovensko	17.786,48.183,17.882,48.273	11	0
-r2206968	Sološnica	10	Bratislavský kraj, Slovensko	17.186,48.414,17.295,48.505	10	0
-r2209691	Solčianky	10	Nitriansky kraj, Slovensko	18.179,48.614,18.213,48.633	9	0
-r2209697	Solčany	10	Nitriansky kraj, Slovensko	18.18,48.481,18.275,48.555	10	0
-r2218894	Sokolce	10	Nitriansky kraj, Slovensko	17.805,47.842,17.917,47.919	10	0
+r2203800	Sobotište	10	Trnavský kraj, Slovensko	17.377,48.703,17.477,48.788	11	6
+r2204234	Sokolovce	10	Trnavský kraj, Slovensko	17.82,48.519,17.866,48.548	10	6
+r2205557	Šoporňa	10	Trnavský kraj, Slovensko	17.786,48.183,17.882,48.273	11	7
+r2206968	Sološnica	10	Bratislavský kraj, Slovensko	17.186,48.414,17.295,48.505	10	6
+r2209691	Solčianky	10	Nitriansky kraj, Slovensko	18.179,48.614,18.213,48.633	9	4
+r2209697	Solčany	10	Nitriansky kraj, Slovensko	18.18,48.481,18.275,48.555	10	6
+r2218894	Sokolce	10	Nitriansky kraj, Slovensko	17.805,47.842,17.917,47.919	10	6
 r2220941	Sofades	4	Θεσσαλίας, Ελλάς	21.907,39.024,22.254,39.45	11	0
 r2221061	Sooke	9	British Columbia, Canada	-123.785,48.336,-123.596,48.474	13	8
 r22225	Somogy	3	Magyarország	16.875,45.848,18.213,46.997	14	0
@@ -1894,16 +1894,16 @@ r2242285	South Pilio	4	Θεσσαλίας, Ελλάς	23.046,39.084,23.351,39.38
 r2245354	Southfleet	10	England, United Kingdom	0.287,51.397,0.335,51.432	9	0
 r2255291	Somme-Leuze	10	Wallonie, België / Belgique / Belgien	5.214,50.239,5.403,50.388	12	7
 r2267681	Sost	10	Occitanie, France	0.523,42.86,0.592,42.939	10	3
-r2273700	Šoltýska	10	Banskobystrický kraj, Slovensko	19.728,48.562,19.768,48.592	9	0
+r2273700	Šoltýska	10	Banskobystrický kraj, Slovensko	19.728,48.562,19.768,48.592	9	4
 r2296285	Solana Beach	8	California, United States	-117.279,32.979,-117.237,33.007	13	8
 r2306969	Soubès	10	Occitanie, France	3.323,43.759,3.377,43.805	11	5
 r2307330	Sombreffe	10	Wallonie, België / Belgique / Belgien	4.557,50.484,4.645,50.57	11	7
 r2316596	South Australia	3	Australia	129.002,-38.062,141.003,-25.996	17	12
 r2319418	Soksu	10	Карелия, Россия	35.037,61.453,35.058,61.462	11	6
 r2321179	Soľník	10	Prešovský kraj, Slovensko	21.729,49.199,21.77,49.226	9	0
-r2321622	Soboš	10	Prešovský kraj, Slovensko	21.543,49.13,21.589,49.161	9	0
-r2322394	Soľ	10	Prešovský kraj, Slovensko	21.57,48.901,21.631,48.944	10	0
-r2322611	Sopkovce	10	Prešovský kraj, Slovensko	21.855,48.994,21.894,49.036	9	0
+r2321622	Soboš	10	Prešovský kraj, Slovensko	21.543,49.13,21.589,49.161	9	4
+r2322394	Soľ	10	Prešovský kraj, Slovensko	21.57,48.901,21.631,48.944	10	6
+r2322611	Sopkovce	10	Prešovský kraj, Slovensko	21.855,48.994,21.894,49.036	9	4
 r2327259	South Chungcheong	3	대한민국	125.541,35.978,127.659,37.065	15	0
 r2333109	Sokolivshchyna	11	Київська область, Україна	31.709,50.276,31.719,50.286	7	2
 r233536	Sours	10	Centre-Val de Loire, France	1.548,48.377,1.647,48.448	11	6
@@ -1914,17 +1914,17 @@ r2371052	Sommecaise	10	Bourgogne-Franche-Comté, France	3.189,47.815,3.252,47.86
 r237266	South Prairie	10	Washington, United States	-122.103,47.134,-122.086,47.141	10	5
 r2372935	Soignies	5	Wallonie, België / Belgique / Belgien	3.952,50.463,4.336,50.669	11	0
 r237456	South Cle Elum	10	Washington, United States	-120.962,47.181,-120.942,47.192	10	5
-r2375652	Sottunga	9	Åland, Suomi / Finland	20.537,59.998,20.928,60.189	13	0
+r2375652	Sottunga	9	Åland, Suomi / Finland	20.537,59.998,20.928,60.189	13	4
 r237596	South Bend	10	Washington, United States	-123.828,46.659,-123.767,46.689	12	6
 r2376007	Soproni járás	4	Győr-Moson-Sopron megye, Magyarország	16.422,47.395,17.008,47.76	11	0
 r237811	Soap Lake	10	Washington, United States	-119.507,47.376,-119.474,47.403	12	6
 r2379562	Sovetskii	9	Ленинградская область, Россия	28.655,60.524,28.718,60.553	12	7
-r2384693	Sokoľ	10	Košický kraj, Slovensko	21.154,48.798,21.239,48.837	10	0
-r2384757	Sokoľany	10	Košický kraj, Slovensko	21.211,48.596,21.254,48.637	10	0
-r2386275	Somotor	10	Košický kraj, Slovensko	21.783,48.385,21.859,48.429	10	0
+r2384693	Sokoľ	10	Košický kraj, Slovensko	21.154,48.798,21.239,48.837	10	5
+r2384757	Sokoľany	10	Košický kraj, Slovensko	21.211,48.596,21.254,48.637	10	6
+r2386275	Somotor	10	Košický kraj, Slovensko	21.783,48.385,21.859,48.429	10	6
 r2386333	Soľnička	10	Košický kraj, Slovensko	21.949,48.458,21.975,48.506	9	0
 r238653	Sophia	10	West Virginia, United States	-81.267,37.701,-81.231,37.741	11	6
-r2386794	Sobrance	9	Košický kraj, Slovensko	22.156,48.723,22.205,48.77	12	0
+r2386794	Sobrance	9	Košický kraj, Slovensko	22.156,48.723,22.205,48.77	12	7
 r2388615	South Kalimantan	3	Indonesia	114.346,-4.937,117.561,-1.313	15	13
 r2388667	South Sulawesi	3	Indonesia	117.039,-7.589,122.092,-1.891	15	13
 r2388668	Southeast Sulawesi	3	Indonesia	120.866,-6.903,124.611,-2.773	14	12
@@ -1964,7 +1964,7 @@ r251560	Somerset	10	Wisconsin, United States	-92.696,45.109,-92.647,45.145	11	6
 r2516080	Soublette	6	Guárico, Venezuela	-66.167,9.833,-65.96,9.977	6	0
 r251731	Solon Springs	10	Wisconsin, United States	-91.841,46.331,-91.801,46.362	10	5
 r2517328	Sovietsky rayon	6	Приморский край, Россия	131.895,43.137,132.238,43.319	9	9
-r2517798	Sokcho-si	8	강원특별자치도, 대한민국	128.421,38.119,128.615,38.231	15	0
+r2517798	Sokcho-si	8	강원특별자치도, 대한민국	128.421,38.119,128.615,38.231	15	9
 r251908	South Wayne	10	Wisconsin, United States	-89.887,42.561,-89.863,42.573	9	5
 r2522198	Sonkajärvi	9	Pohjois-Savo, Suomi / Finland	27.119,63.502,28.168,63.998	13	7
 r2522430	Southern Governorate	3	البحرين	50.453,25.572,50.822,26.187	13	0
@@ -2008,7 +2008,7 @@ r2705938	Sokołów County	4	Woj Mazowieckie, Polska	21.974,52.288,22.565,52.703	
 r2706407	Sońsk	10	Woj Mazowieckie, Polska	20.598,52.699,20.841,52.834	10	7
 r2706566	Sochocin	9	Woj Mazowieckie, Polska	20.371,52.61,20.614,52.739	9	7
 r2708235	Sommerfelde	10	Brandenburg, Deutschland	13.848,52.82,13.884,52.858	8	0
-r2709812	Songzi City	8	湖北省, 中国	111.239,29.889,112.047,30.372	11	0
+r2709812	Songzi City	8	湖北省, 中国	111.239,29.889,112.047,30.372	11	10
 r271148	Soumont	10	Occitanie, France	3.328,43.699,3.372,43.748	10	4
 r2712482	Sommelsdijk	10	Zuid-Holland, Nederland	4.108,51.726,4.181,51.807	11	7
 r2713139	Sośnie	10	Woj Wielkopolskie, Polska	17.512,51.399,17.801,51.556	10	7
@@ -2016,7 +2016,7 @@ r2718710	Sozonivka	10	Кіровоградська область, Україн�
 r272196	Sonnega	10	Fryslân, Nederland	5.95,52.846,5.998,52.882	8	4
 r2723593	Sorcy-Saint-Martin	10	Grand Est, France	5.592,48.694,5.726,48.746	10	6
 r2723628	Soulières	10	Grand Est, France	3.903,48.892,3.959,48.915	10	4
-r2723831	Songming County	8	云南省, 中国	102.902,25.082,103.318,25.455	11	0
+r2723831	Songming County	8	云南省, 中国	102.902,25.082,103.318,25.455	11	9
 r2725669	Sogny-en-l'Angle	10	Grand Est, France	4.779,48.804,4.831,48.832	9	3
 r2740306	Sokolivske	10	Кіровоградська область, Україна	32.18,48.468,32.223,48.487	10	6
 r2741603	Sollacaro	6	Corse, France	8.824,41.716,8.928,41.769	11	5
@@ -2027,8 +2027,8 @@ r2745992	Southwest	3	Burkina Faso	-4,9.41,-2.606,11.364	11	11
 r2750833	South	3	Cameroun	9.817,2.143,13.68,3.683	12	0
 r2750875	Southwest	3	Cameroun	8.499,3.908,10.102,6.531	13	0
 r2752875	Souk Kdim سوق اقديم	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.589,35.56,-5.459,35.652	8	7
-r2753024	Sonid Left Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	111.409,42.758,115.182,45.096	11	0
-r2753025	Sonid Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	111.156,41.931,114.264,43.673	12	0
+r2753024	Sonid Left Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	111.409,42.758,115.182,45.096	11	8
+r2753025	Sonid Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	111.156,41.931,114.264,43.673	12	9
 r2753068	Souk Tlet el Gharb ⵙⵓⵇ ⵜⵍⴰⵜ ⵍⵖⴰⵔⴱ سوق ثلاثاء الغرب	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.292,34.576,-6.041,34.732	9	8
 r2753078	Souk el Arbaa du Gharb ⵙⵓⵇ ⵍⴰⵔⴱⵄⴰ ⵏ ⵍⵖⴰⵔⴱ سوق الأربعاء الغرب	9	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.028,34.646,-5.966,34.705	12	9
 r2753361	Songshan District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	117.786,42.029,119.642,42.72	10	11
@@ -2045,7 +2045,7 @@ r2771927	Sougraigne	10	Occitanie, France	2.313,42.889,2.415,42.925	11	4
 r2772602	Sonnenbühl	10	Baden-Württemberg, Deutschland	9.117,48.333,9.25,48.431	12	0
 r2773201	Soveria	10	Corse, France	9.091,42.324,9.193,42.371	10	4
 r2775144	Sokolikhin	11	Краснодарский край, Россия	40.942,44.644,40.957,44.653	7	4
-r2778218	Songtao Miao Autonomous County	8	贵州省, 中国	108.599,27.83,109.394,28.503	11	0
+r2778218	Songtao Miao Autonomous County	8	贵州省, 中国	108.599,27.83,109.394,28.503	11	10
 r2782348	Soulatgé	10	Occitanie, France	2.466,42.846,2.533,42.908	10	4
 r2785348	Songpan County	8	四川省, 中国	102.646,32.113,104.256,33.154	13	9
 r2787926	Sourzac	10	Nouvelle-Aquitaine, France	0.365,45.024,0.465,45.076	10	6
@@ -2216,7 +2216,7 @@ r3191048	Soncourt-sur-Marne	10	Grand Est, France	5.035,48.234,5.135,48.264	10	5
 r3200234	Sommerécourt	10	Grand Est, France	5.627,48.205,5.676,48.242	9	3
 r3202329	South Tibet	3	India	91.562,26.855,97.395,29.375	15	0
 r3203788	Sołacz	6	Woj Wielkopolskie, Polska	16.858,52.414,16.923,52.441	0	0
-r3206297	Songxi County	8	福建省, 中国	118.552,27.399,118.913,27.85	11	0
+r3206297	Songxi County	8	福建省, 中国	118.552,27.399,118.913,27.85	11	9
 r3207286	Soyers	10	Grand Est, France	5.671,47.846,5.724,47.886	10	3
 r3220685	Soulaures	10	Nouvelle-Aquitaine, France	0.893,44.622,0.944,44.659	10	3
 r3222337	South Province	3	Nouvelle-Calédonie, France	165.111,-22.761,167.593,-21.343	12	10
@@ -2226,7 +2226,7 @@ r3232600	Sovetskaya Gavan'	9	Хабаровский край, Россия	140.1
 r3238059	Sorio	10	Corse, France	9.207,42.56,9.283,42.597	10	4
 r3239146	Soni	10	奈良県, 日本	136.068,34.473,136.172,34.561	12	6
 r3244686	Southeast	6	New York, United States	-73.66,41.355,-73.536,41.451	11	8
-r3246486	Song County	8	河南省, 中国	111.704,33.564,112.371,34.347	11	0
+r3246486	Song County	8	河南省, 中国	111.704,33.564,112.371,34.347	11	10
 r3247287	Sofia Region	3	Madagasikara / Madagascar	47.04,-16.69,49.479,-13.874	11	0
 r325723	Soulaines-sur-Aubance	10	Pays de la Loire, France	-0.545,47.334,-0.499,47.389	10	6
 r3264452	Sobiesęki	10	Woj Małopolskie, Polska	19.846,50.234,19.875,50.263	8	0
@@ -2235,7 +2235,7 @@ r3277023	Son	10	Grand Est, France	4.245,49.56,4.296,49.598	10	3
 r3280709	Sommauthe	10	Grand Est, France	4.955,49.482,5.019,49.524	11	4
 r3286309	Sormonne	10	Grand Est, France	4.548,49.793,4.582,49.824	11	5
 r3288992	Sorcy-Bauthémont	10	Grand Est, France	4.508,49.521,4.563,49.561	10	4
-r3289205	Songyang County	8	浙江省, 中国	119.165,28.242,119.735,28.608	12	0
+r3289205	Songyang County	8	浙江省, 中国	119.165,28.242,119.735,28.608	12	9
 r3292109	Sodus	10	New York, United States	-77.137,43.161,-76.963,43.289	11	7
 r3293722	Songjiang District	8	上海市, 中国	121.02,30.897,121.368,31.163	13	12
 r3303641	Sour El Ghozlane	6	البويرة Bouira ⵜⵓⴱⵉⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.601,36.076,3.79,36.264	12	9
@@ -2343,7 +2343,7 @@ r346798	Sorvilán	10	Andalucía, España	-3.3,36.748,-3.232,36.83	11	5
 r347349	Solsona	9	Catalunya, España	1.484,41.968,1.551,42.021	13	7
 r347356	Soriguera	11	Catalunya, España	1.025,42.329,1.26,42.442	11	5
 r347357	Sort	9	Catalunya, España	1.016,42.37,1.193,42.531	13	6
-r3474153	Soldado Maldonado	10	Tucumán, Argentina	-65.781,-27.179,-65.557,-26.951	8	0
+r3474153	Soldado Maldonado	10	Tucumán, Argentina	-65.781,-27.179,-65.557,-26.951	8	5
 r3474388	Sosnovy Bor	10	Красноярский край, Россия	90.55,56.618,90.569,56.624	7	4
 r3476701	Sofiivka	10	Луганська область, Україна	38.546,48.364,38.586,48.378	8	5
 r347836	Sopeira	10	Aragón, España	0.667,42.282,0.771,42.395	11	3
@@ -2570,7 +2570,7 @@ r3830077	Sosnogorsk	9	Республика Коми, Россия	53.84,63.557,5
 r3830116	Souhane	10	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.181,36.483,3.306,36.571	10	4
 r3830778	South Tabiteuea	6	Gilbert Islands, Kiribati	174.729,-1.903,175.586,-0.767	8	0
 r3830782	South Tarawa	6	Gilbert Islands, Kiribati	172.851,1.159,173.582,1.587	15	9
-r3831369	Southam CP	9	England, United Kingdom	-1.415,52.229,-1.346,52.269	12	0
+r3831369	Southam CP	9	England, United Kingdom	-1.415,52.229,-1.346,52.269	12	7
 r3833436	Sofino	11	Смоленская область, Россия	31.872,54.7,31.893,54.713	6	2
 r383518	Sovetsky District	4	Кировская область, Россия	48.602,57.082,49.397,57.878	10	8
 r3851570	Soccsksargen	3	Philippines	124.016,5.555,125.558,7.655	14	13
@@ -2710,7 +2710,7 @@ r42007	Soriano nel Cimino	10	Lazio, Italia	12.184,42.387,12.31,42.493	13	7
 r4203945	Souto Maior	10	Vila Real, Portugal	-7.608,41.272,-7.56,41.307	8	5
 r4204371	Solnechnyy	9	Хабаровский край, Россия	136.596,50.716,136.735,50.745	12	8
 r420674	Soupir	10	Hauts-de-France, France	3.572,49.391,3.625,49.43	11	4
-r4208466	Soledad	10	Santa Fe, Argentina	-61.026,-30.808,-60.688,-30.494	9	0
+r4208466	Soledad	10	Santa Fe, Argentina	-61.026,-30.808,-60.688,-30.494	9	6
 r42120	Sorano	10	Toscana, Italia	11.579,42.615,11.82,42.78	14	6
 r4222922	Sofiyevka	10	Ростовская область, Россия	38.715,47.24,38.725,47.246	6	0
 r42359	Sovicille	10	Toscana, Italia	11.129,43.147,11.304,43.326	12	7
@@ -3031,7 +3031,7 @@ r6037800	Soteapan	4	Veracruz, México	-95.032,18.051,-94.795,18.406	10	0
 r6044143	South Pambula	10	New South Wales, Australia	149.824,-36.958,149.87,-36.936	0	5
 r6044334	South Wolumla	11	New South Wales, Australia	149.701,-36.916,149.83,-36.798	0	0
 r6049181	Sokołowsko	10	Woj Dolnoslaskie, Polska	16.219,50.667,16.277,50.7	14	5
-r6049958	Sonaguera	9	Colón, Honduras	-86.408,15.531,-86.097,15.729	10	0
+r6049958	Sonaguera	9	Colón, Honduras	-86.408,15.531,-86.097,15.729	10	9
 r6050937	Somaky	10	Волинська область, Україна	24.306,51.307,24.356,51.328	8	4
 r6054542	Sobolivka	10	Вінницька область, Україна	28.638,49.324,28.66,49.341	9	5
 r6054727	Sochy	10	Woj Lubelskie, Polska	22.933,50.569,22.997,50.61	10	5
@@ -3082,7 +3082,7 @@ r6257000	Sokołowice	10	Woj Dolnoslaskie, Polska	17.417,51.225,17.501,51.271	9	6
 r6257114	Solniki Małe	10	Woj Dolnoslaskie, Polska	17.506,51.133,17.546,51.165	8	0
 r6257115	Solniki Wielkie	10	Woj Dolnoslaskie, Polska	17.455,51.141,17.508,51.174	9	5
 r6259301	Solotvyn	10	Волинська область, Україна	24.871,51.009,24.892,51.019	7	4
-r62699	Solingen	8	Nordrhein-Westfalen, Deutschland	6.951,51.114,7.174,51.22	16	0
+r62699	Solingen	8	Nordrhein-Westfalen, Deutschland	6.951,51.114,7.174,51.22	16	10
 r6316849	Solinka	10	Woj Podkarpackie, Polska	22.222,49.136,22.366,49.197	9	2
 r6334678	Sojang-dong	6	평양시, 조선민주주의인민공화국	125.728,39.033,125.743,39.042	0	0
 r6334679	Sokam-dong	6	평양시, 조선민주주의인민공화국	125.739,39.031,125.746,39.038	0	0
@@ -3626,15 +3626,15 @@ r9918089	Songbei Village	6	雲林縣, 臺灣	120.217,23.518,120.247,23.528	0	0
 r9918090	Songzhong Village	6	雲林縣, 臺灣	120.228,23.505,120.247,23.518	0	0
 r9918091	Songxi Village	6	雲林縣, 臺灣	120.214,23.504,120.229,23.519	0	0
 r9990858	Soltan-e-Velayat	10	استان فارس, ایران	52.98,29.849,52.991,29.864	0	6
-r11334981	South Perth	4	Western Australia, Australia	115.845,-32.033,115.9,-31.964	11	0
-r14504612	Souris – Glenwood	4	Manitoba, Canada	-100.463,49.533,-100.051,49.71	9	0
-r2460481	Sopishte	3	Северна Македонија	21.215,41.731,21.464,41.966	11	0
 r1319978	Southern Denmark	3	Danmark	8.074,54.722,10.956,55.957	14	0
+r11334981	South Perth	4	Western Australia, Australia	115.845,-32.033,115.9,-31.964	11	0
 r3335917	South Gippsland	4	Victoria, Australia	145.606,-39.137,146.528,-38.261	11	0
+r2460481	Sopishte	3	Северна Македонија	21.215,41.731,21.464,41.966	11	0
 r3349959	Southern Grampians	4	Victoria, Australia	141.432,-37.973,142.619,-37.087	10	0
-r8427812	South Baptiste	4	Alberta, Canada	-113.575,54.722,-113.547,54.733	8	0
-r9400589	South View	10	Alberta, Canada	-114.674,53.65,-114.653,53.653	0	0
+r14504612	Souris – Glenwood	4	Manitoba, Canada	-100.463,49.533,-100.051,49.71	9	0
+r19363024	Southern Victoria	4	New Brunswick / Nouveau-Brunswick, Canada	-67.79,46.691,-67.65,46.822	9	0
 r12013946	South Lancaster	6	Wisconsin, United States	-90.784,42.77,-90.662,42.858	8	0
 r8366191	Somo	6	Wisconsin, United States	-90.043,45.468,-89.919,45.555	8	0
 r9207360	South Fork	6	Wisconsin, United States	-90.803,45.552,-90.679,45.639	8	0
-r19363024	Southern Victoria	4	New Brunswick / Nouveau-Brunswick, Canada	-67.79,46.691,-67.65,46.822	9	0
+r8427812	South Baptiste	4	Alberta, Canada	-113.575,54.722,-113.547,54.733	8	0
+r9400589	South View	10	Alberta, Canada	-114.674,53.65,-114.653,53.653	0	0

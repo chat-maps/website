@@ -239,7 +239,7 @@ r3628932	Irmino	9	Луганська область, Україна	38.545,48.56
 r3705425	Irene	6	Haryana, India	77.016,28.384,77.018,28.387	0	0
 r3717167	Irepodun/Ifelodun	4	Ekiti, Nigeria	5.1,7.623,5.417,7.79	10	0
 r3718099	Irepodun	4	Kwara, Nigeria	4.747,8.017,5.182,8.37	10	0
-r3718626	Irele	9	Ondo, Nigeria	4.828,6.292,5.162,6.719	9	0
+r3718626	Irele	9	Ondo, Nigeria	4.828,6.292,5.162,6.719	9	10
 r3718740	Irepodun	4	Osun, Nigeria	4.443,7.821,4.544,7.969	9	0
 r3718741	Irewole	4	Osun, Nigeria	4.122,7.335,4.332,7.516	9	0
 r3720569	Irepo	4	Oyo, Nigeria	3.682,8.876,4.21,9.188	9	0
@@ -261,7 +261,7 @@ r4188905	Irishtown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.1
 r4279557	Irragh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.118,55.12,-6.093,55.143	0	0
 r4285909	Irdjen	6	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.109,36.634,4.172,36.702	10	8
 r4292594	Irishomerbane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.294,54.999,-6.233,55.009	0	0
-r4430610	Iruya	10	Salta, Argentina	-65.351,-23.048,-64.732,-22.465	13	0
+r4430610	Iruya	10	Salta, Argentina	-65.351,-23.048,-64.732,-22.465	13	7
 r445510	Irsee	10	Bayern, Deutschland	10.528,47.885,10.602,47.93	12	6
 r4460336	Irenów	10	Woj Łódzkie, Polska	20.035,51.291,20.073,51.31	7	0
 r446198	Irvillac	10	Bretagne, France	-4.253,48.339,-4.143,48.397	11	6
@@ -326,6 +326,6 @@ r946744	Ironville CP	6	England, United Kingdom	-1.362,53.048,-1.336,53.069	10	0
 r956627	Irancy	10	Bourgogne-Franche-Comté, France	3.644,47.699,3.76,47.725	12	4
 r959670	Irlbach	6	Bayern, Deutschland	12.713,48.818,12.77,48.886	11	0
 r9644910	Irkliiv	10	Черкаська область, Україна	32.309,49.509,32.353,49.537	11	6
-r12935212	Irving	10	Wisconsin, United States	-91.033,44.158,-90.872,44.255	9	5
-r6626709	Irricana	9	Alberta, Canada	-113.615,51.314,-113.592,51.336	11	0
+r6626709	Irricana	9	Alberta, Canada	-113.615,51.314,-113.592,51.336	11	6
 r10641749	Irma	4	Alberta, Canada	-111.24,52.909,-111.213,52.919	10	0
+r12935212	Irving	10	Wisconsin, United States	-91.033,44.158,-90.872,44.255	9	5

@@ -31,7 +31,7 @@ r10093480	Odessa	6	Michigan, United States	-85.194,42.77,-85.074,42.857	8	0
 r10556070	O Deza	6	Galicia, España	-8.37,42.534,-7.861,42.86	11	0
 r10578167	Odaisseh	10	محافظة النبطية, لبنان	35.526,33.233,35.552,33.264	12	0
 r10715447	Odobești	9	Vrancea, România	27.037,45.712,27.203,45.791	11	0
-r10748530	Odorheiu Secuiesc	8	Harghita, România	25.259,46.278,25.418,46.352	14	0
+r10748530	Odorheiu Secuiesc	8	Harghita, România	25.259,46.278,25.418,46.352	14	8
 r110145	Odenville	10	Alabama, United States	-86.482,33.629,-86.363,33.771	11	7
 r11155986	Odynetske	11	Харківська область, Україна	36.589,48.724,36.595,48.73	7	3
 r1125925	Odenas	10	Auvergne-Rhône-Alpes, France	4.616,46.077,4.668,46.11	10	5
@@ -39,7 +39,7 @@ r11883402	Odesa Raion	4	Одеська область, Україна	29.876,46.
 r11938300	Odessa	10	Saskatchewan, Canada	-103.793,50.28,-103.776,50.288	10	0
 r119504	Odum	11	Georgia, United States	-82.041,31.651,-82.012,31.68	10	5
 r12253313	Odra Sisačka	10	Sisačko-moslavačka županija, Hrvatska	16.33,45.495,16.354,45.522	9	5
-r1238924	Odunpazarı	9	Eskişehir, Türkiye	30.213,39.442,30.885,39.823	12	0
+r1238924	Odunpazarı	9	Eskişehir, Türkiye	30.213,39.442,30.885,39.823	12	11
 r1244163	Odernheim am Glan	10	Rheinland-Pfalz, Deutschland	7.682,49.741,7.752,49.783	11	6
 r1246771	Odenbach	10	Rheinland-Pfalz, Deutschland	7.621,49.659,7.672,49.702	10	5
 r1253901	Odrie	6	Qarku i Gjirokastrës, Shqipëria	20.079,40.148,20.186,40.222	8	5
@@ -120,7 +120,7 @@ r2180212	Odsherred Municipality	4	Region Sjælland, Danmark	11.277,55.733,11.792
 r2200402	Oddar Meanchey	3	ព្រះរាជាណាចក្រ​កម្ពុជា	103.032,13.877,104.509,14.44	13	10
 r2336480	Odessa	8	Texas, United States	-102.442,31.797,-102.248,31.963	16	10
 r238022	Odessa	10	Washington, United States	-118.701,47.327,-118.671,47.34	11	5
-r2382004	Odorín	10	Košický kraj, Slovensko	20.6,48.914,20.668,48.948	10	0
+r2382004	Odorín	10	Košický kraj, Slovensko	20.6,48.914,20.668,48.948	10	5
 r2382884	Odrano-Wola	10	Woj Mazowieckie, Polska	20.615,52.074,20.65,52.097	9	5
 r2528242	Odžak	4	Federacija Bosne i Hercegovine, Bosna i Hercegovina / Босна и Херцеговина	18.197,44.993,18.469,45.139	10	8
 r2533408	Odoyev	9	Тульская область, Россия	36.661,53.912,36.712,53.954	13	7

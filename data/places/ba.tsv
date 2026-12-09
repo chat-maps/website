@@ -2301,10 +2301,10 @@ r10627560	Barnes Bay	11	Tasmania, Australia	147.358,-43.124,147.369,-43.117	8	0
 r10628802	Balatina	10	Glodeni, Moldova	27.251,47.641,27.432,47.752	8	0
 r10629202	Baimaclia	10	Căușeni, Moldova	29.033,46.579,29.138,46.65	8	0
 r106308	Ballaison	10	Auvergne-Rhône-Alpes, France	6.317,46.269,6.385,46.312	11	6
-r10631079	Baia de Arieș	9	Alba, România	23.236,46.322,23.35,46.436	11	0
+r10631079	Baia de Arieș	9	Alba, România	23.236,46.322,23.35,46.436	11	7
 r10643226	Băile Herculane	4	Caraș-Severin, România	22.384,44.831,22.516,44.973	0	0
 r10657270	Baekseok-eup	9	경기도, 대한민국	126.928,37.746,127.024,37.829	8	8
-r10660353	Batam	8	Kepulauan Riau, Indonesia	103.651,0.463,104.371,1.205	16	0
+r10660353	Batam	8	Kepulauan Riau, Indonesia	103.651,0.463,104.371,1.205	16	12
 r10663896	Baita Subdistrict	6	四川省, 中国	106.089,30.769,106.151,30.821	7	0
 r1066456	Bachem	6	Rheinland-Pfalz, Deutschland	7.099,50.497,7.123,50.542	8	0
 r10672428	Baihua	9	黑龙江省, 中国	123.758,50.164,124.436,50.551	7	7
@@ -2332,9 +2332,9 @@ r10707082	Baohetai	9	黑龙江省, 中国	125.342,45.431,125.549,45.62	7	8
 r10707487	Bayanchagan	9	黑龙江省, 中国	123.817,46.198,124.231,46.478	7	8
 r1070946	Baksan Municipality	4	Кабардино-Балкария, Россия	43.432,43.592,43.645,43.783	9	0
 r1070989	Bad Berneck im Fichtelgebirge	9	Bayern, Deutschland	11.601,50.018,11.754,50.089	13	7
-r10715611	Bârlad	8	Vaslui, România	27.641,46.194,27.703,46.272	14	0
-r10715726	Bacău	8	Bacău, România	26.863,46.506,26.955,46.622	15	0
-r10715890	Baraolt	9	Covasna, România	25.451,45.987,25.689,46.132	12	0
+r10715611	Bârlad	8	Vaslui, România	27.641,46.194,27.703,46.272	14	9
+r10715726	Bacău	8	Bacău, România	26.863,46.506,26.955,46.622	15	10
+r10715890	Baraolt	9	Covasna, România	25.451,45.987,25.689,46.132	12	7
 r10715929	Băile Tușnad	4	Harghita, România	25.85,46.121,25.874,46.16	0	0
 r10719102	Baoshan	9	黑龙江省, 中国	126.798,46.441,127.033,46.607	7	8
 r10719231	Baixiang	9	黑龙江省, 中国	126.303,47.146,126.532,47.289	7	8
@@ -2470,7 +2470,7 @@ r11007066	Bang Na Subdistrict	6	จังหวัดพระนครศรี
 r11007069	Ban Mai Subdistrict	10	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.489,14.527,100.521,14.564	0	0
 r11007080	Ban Rom Subdistrict Administrative Organization	10	จังหวัดพระนครศรีอยุธยา, ประเทศไทย	100.659,14.558,100.716,14.603	0	0
 r11007212	Bandar Tasik Kesuma	6	Selangor, Malaysia	101.853,2.898,101.888,2.919	9	0
-r11007414	Bandar Lampung	8	Lampung, Indonesia	105.178,-5.517,105.35,-5.327	14	0
+r11007414	Bandar Lampung	8	Lampung, Indonesia	105.178,-5.517,105.35,-5.327	14	11
 r11008966	Bahman Soghad District	5	استان فارس, ایران	51.832,30.783,52.629,31.395	8	0
 r11010855	Basha Miao Village	10	贵州省, 中国	108.857,25.718,108.868,25.728	0	0
 r11011999	Babella Subdistrict	5	محافظة ريف دمشق, سوريا	36.256,33.377,36.425,33.49	0	0
@@ -2529,9 +2529,9 @@ r11066028	Bamu Subdistrict	5	پارێزگای سلێمانی, العراق	45.75
 r11066665	Bawakhoshen Subdistrict	5	پارێزگای سلێمانی, العراق	45.561,35.077,45.675,35.217	0	0
 r11068334	Baglan Bay	6	Cymru / Wales, United Kingdom	-3.872,51.602,-3.81,51.624	10	0
 r11069936	Bardarash District	4	محافظة نینوى, العراق	43.434,36.165,43.907,36.677	9	10
-r11069937	Ba'adri Subdistrict	9	محافظة نینوى, العراق	43.175,36.65,43.335,36.798	10	0
+r11069937	Ba'adri Subdistrict	9	محافظة نینوى, العراق	43.175,36.65,43.335,36.798	10	8
 r11071713	Batten	10	Hessen, Deutschland	9.98,50.537,10.041,50.562	8	0
-r11073332	Bartella Subdistrict	9	محافظة نینوى, العراق	43.309,36.291,43.504,36.392	11	0
+r11073332	Bartella Subdistrict	9	محافظة نینوى, العراق	43.309,36.291,43.504,36.392	11	9
 r11073336	Bashiqa Subdistrict	9	محافظة نینوى, العراق	43.179,36.326,43.542,36.573	12	0
 r11074347	Bardarash Central Subdistrict	5	محافظة نینوى, العراق	43.505,36.463,43.663,36.558	0	0
 r11074664	Batil Subdistrict	5	پارێزگای دھۆک, العراق	42.378,36.816,42.836,37.091	0	0
@@ -2707,13 +2707,13 @@ r11507762	Bang Sue Subdistrict	6	กรุงเทพมหานคร, ปร
 r11511245	Bahía Kino	6	Sonora, México	-112.032,28.814,-111.923,28.868	0	0
 r11516534	Baohe	6	四川省, 中国	104.119,30.619,104.163,30.666	0	0
 r11516537	Bailianchi	6	四川省, 中国	104.086,30.716,104.163,30.753	0	0
-r11520343	Băneasa	10	Constanța, România	27.63,43.964,27.777,44.127	11	0
+r11520343	Băneasa	10	Constanța, România	27.63,43.964,27.777,44.127	11	7
 r1152127	Baudrecourt	10	Grand Est, France	6.439,48.948,6.479,48.974	10	4
 r1152135	Bacourt	10	Grand Est, France	6.385,48.915,6.424,48.944	11	4
 r1152671	Baustert	10	Rheinland-Pfalz, Deutschland	6.368,49.969,6.41,49.997	10	5
 r11539211	Bang Chan Subdistrict	6	กรุงเทพมหานคร, ประเทศไทย	100.671,13.815,100.73,13.865	0	0
 r11546739	Baltiysk	9	Калининградская область, Россия	19.842,54.596,19.965,54.711	15	9
-r1155953	Balzers	10	Liechtenstein	9.472,47.049,9.635,47.165	14	0
+r1155953	Balzers	10	Liechtenstein	9.472,47.049,9.635,47.165	14	7
 r1156767	Baronville	10	Grand Est, France	6.596,48.923,6.639,48.952	11	5
 r115829	Baraqueville	10	Occitanie, France	2.396,44.23,2.51,44.335	12	7
 r11583052	Bas-Warneton	6	Wallonie, België / Belgique / Belgien	2.935,50.75,2.997,50.774	9	0
@@ -3185,12 +3185,12 @@ r124449	Bagnols-en-Forêt	10	Provence-Alpes-Côte d'Azur, France	6.64,43.508,6.7
 r1244735	Banvou	10	Normandie, France	-0.583,48.644,-0.524,48.688	11	5
 r1245782	Badenheim	10	Rheinland-Pfalz, Deutschland	7.953,49.83,7.995,49.855	10	5
 r1246462	Barum	10	Niedersachsen, Deutschland	10.476,53.016,10.58,53.07	10	5
-r1246478	Baykan	9	Siirt, Türkiye	41.607,38.025,41.944,38.262	11	0
+r1246478	Baykan	9	Siirt, Türkiye	41.607,38.025,41.944,38.262	11	8
 r12468495	Bajorai	10	Utenos apskritis, Lietuva	25.54,55.652,25.586,55.665	5	1
 r12472889	Balasu	9	陕西省, 中国	109.151,38.154,109.443,38.415	7	0
 r1248268	Bashkia Malësi e Madhe	4	Qarku i Shkodrës, Shqipëria	19.281,42.104,19.788,42.661	11	8
 r1248286	Bashkia Pukë	4	Qarku i Shkodrës, Shqipëria	19.718,41.871,20.09,42.149	10	8
-r1248429	Bahçe	9	Osmaniye, Türkiye	36.421,37.146,36.724,37.292	12	0
+r1248429	Bahçe	9	Osmaniye, Türkiye	36.421,37.146,36.724,37.292	12	8
 r1248542	Bajram Curri	9	Qarku i Kukësit, Shqipëria	20.064,42.347,20.094,42.366	5	7
 r1248555	Bashkia Kukës	9	Qarku i Kukësit, Shqipëria	20.13,41.815,20.627,42.182	14	9
 r124877	Bartlett	9	Illinois, United States	-88.269,41.941,-88.149,42.015	12	9
@@ -3201,7 +3201,7 @@ r12492578	Baxiangshan	9	广东省, 中国	115.846,23.622,116.034,23.818	9	0
 r1249536	Bashkia Dibër	4	Qarku i Dibrës, Shqipëria	20.146,41.552,20.574,41.907	12	9
 r1249540	Bashkia Bulqizë	9	Qarku i Dibrës, Shqipëria	20.109,41.337,20.561,41.623	13	8
 r1249545	Baz	10	Qarku i Dibrës, Shqipëria	19.824,41.6,19.996,41.684	9	6
-r1249676	Battenberg (Pfalz)	10	Rheinland-Pfalz, Deutschland	8.096,49.507,8.148,49.539	11	0
+r1249676	Battenberg (Pfalz)	10	Rheinland-Pfalz, Deutschland	8.096,49.507,8.148,49.539	11	5
 r12498376	Barlewice	10	Woj Pomorskie, Polska	19.044,53.883,19.116,53.937	8	5
 r1249871	Bashkia Durrës	8	Qarku i Durrësit, Shqipëria	19.391,41.25,19.625,41.588	16	10
 r1249877	Bashkia Krujë	9	Qarku i Durrësit, Shqipëria	19.565,41.399,19.908,41.606	15	9
@@ -3300,7 +3300,7 @@ r12629627	Batin	10	Русе, България	25.621,43.622,25.719,43.689	11	0
 r12630005	Barcice	10	Woj Pomorskie, Polska	18.908,53.853,18.947,53.882	8	5
 r12634660	Baidi	9	安徽省, 中国	118.312,30.121,118.432,30.233	8	0
 r12634665	Banshu	9	安徽省, 中国	118.438,30.212,118.597,30.316	7	0
-r1263745	Bayat	9	Afyonkarahisar, Türkiye	30.785,38.815,31.022,39.203	11	0
+r1263745	Bayat	9	Afyonkarahisar, Türkiye	30.785,38.815,31.022,39.203	11	7
 r1263748	Başmakçı	9	Afyonkarahisar, Türkiye	29.887,37.777,30.159,37.996	11	0
 r1263915	Balen	9	Vlaanderen, België / Belgique / Belgien	5.089,51.116,5.262,51.211	12	0
 r12639317	Bališkiai	10	Marijampolės apskritis, Lietuva	23.211,54.95,23.248,54.963	4	2
@@ -3312,7 +3312,7 @@ r126519	Barzan	10	Nouvelle-Aquitaine, France	-0.893,45.513,-0.846,45.547	11	5
 r12657774	Barney	6	North Dakota, United States	-97.011,46.196,-96.885,46.282	7	0
 r12661491	Barrie	10	North Dakota, United States	-97.157,46.543,-97.031,46.63	7	4
 r12672214	Bałdowo	10	Woj Pomorskie, Polska	18.77,54.038,18.817,54.073	9	5
-r1268481	Bayraklı	9	İzmir, Türkiye	27.112,38.447,27.203,38.526	12	0
+r1268481	Bayraklı	9	İzmir, Türkiye	27.112,38.447,27.203,38.526	12	11
 r126865	Bardolph	10	Illinois, United States	-90.58,40.488,-90.552,40.503	9	4
 r12686835	Bašiškė	10	Utenos apskritis, Lietuva	26.318,55.281,26.336,55.292	5	0
 r12686839	Bambalai	10	Šiaulių apskritis, Lietuva	23.008,56.294,23.063,56.326	6	1
@@ -3461,7 +3461,7 @@ r13014037	Bang Phriang Subdistrict Administrative Organization	6	จังหว
 r13014038	Bang Phriang Subdistrict	6	จังหวัดสมุทรปราการ, ประเทศไทย	100.77,13.515,100.847,13.579	0	0
 r13014039	Bang Bo Subdistrict Administrative Organization	6	จังหวัดสมุทรปราการ, ประเทศไทย	100.832,13.546,100.898,13.667	0	0
 r13014041	Bang Bo Subdistrict	9	จังหวัดสมุทรปราการ, ประเทศไทย	100.832,13.546,100.898,13.667	0	0
-r13015693	Bariadi Town	8	Simiyu, Tanzania	33.834,-2.998,34.139,-2.54	11	0
+r13015693	Bariadi Town	8	Simiyu, Tanzania	33.834,-2.998,34.139,-2.54	11	10
 r13015695	Babati Municipal	4	Manyara, Tanzania	35.608,-4.357,35.847,-4.074	8	0
 r13015752	Bahi	4	Dodoma, Tanzania	35.165,-6.734,35.97,-5.605	10	0
 r13016249	Ballenhausen	10	Niedersachsen, Deutschland	9.935,51.436,9.999,51.464	8	5
@@ -3601,7 +3601,7 @@ r13265876	Baba Tonka	10	Търговище, България	26.133,43.215,26.20
 r1327705	Bad Schmiedeberg	9	Sachsen-Anhalt, Deutschland	12.608,51.611,12.846,51.778	13	7
 r13283032	Balosha	6	Гродзенская вобласць, Беларусь	25.86,54.904,25.861,54.904	0	0
 r1328907	Bad Liebenwerda	9	Brandenburg, Deutschland	13.248,51.425,13.555,51.558	13	7
-r13290062	Bandung City	8	Jawa Barat, Indonesia	107.545,-6.97,107.74,-6.837	16	0
+r13290062	Bandung City	8	Jawa Barat, Indonesia	107.545,-6.97,107.74,-6.837	16	12
 r13290077	Babakansari	6	Jawa Barat, Indonesia	107.644,-6.93,107.659,-6.917	8	9
 r13290078	Babakan Surabaya	6	Jawa Barat, Indonesia	107.643,-6.92,107.655,-6.907	8	8
 r13290091	Babakan Penghulu	6	Jawa Barat, Indonesia	107.68,-6.944,107.7,-6.929	7	7
@@ -3921,7 +3921,7 @@ r142161	Baneins	10	Auvergne-Rhône-Alpes, France	4.88,46.094,4.929,46.129	11	5
 r14220148	Balyntsi	10	Івано-Франківська область, Україна	25.275,48.537,25.313,48.556	9	6
 r1422747	Balesta	10	Occitanie, France	0.54,43.189,0.589,43.217	10	4
 r1422771	Babberich	10	Gelderland, Nederland	6.092,51.892,6.168,51.92	11	6
-r1423097	Bartın	8	Bartın, Türkiye	32.095,41.303,32.868,41.789	14	0
+r1423097	Bartın	8	Bartın, Türkiye	32.095,41.303,32.868,41.789	14	10
 r14231008	Baihe	9	河南省, 中国	111.799,33.564,112.088,33.734	7	0
 r1423332	Barger-Compascuum	10	Drenthe, Nederland	7.002,52.723,7.069,52.78	10	6
 r14241247	Baitu	9	河南省, 中国	111.335,33.971,111.483,34.134	7	0
@@ -3960,7 +3960,7 @@ r1435407	Bakel	10	Noord-Brabant, Nederland	5.674,51.484,5.768,51.532	11	7
 r14361744	Banwol-dong	6	경기도, 대한민국	127.044,37.212,127.076,37.24	9	0
 r14369692	Barok	10	Вінницька область, Україна	27.674,48.841,27.691,48.86	8	4
 r14376814	Bandar Baru Bangi	9	Selangor, Malaysia	101.732,2.926,101.792,2.982	12	0
-r1437797	Baabe	10	Mecklenburg-Vorpommern, Deutschland	13.683,54.345,13.728,54.365	12	0
+r1437797	Baabe	10	Mecklenburg-Vorpommern, Deutschland	13.683,54.345,13.728,54.365	12	5
 r1438157	Barvikha	10	Московская область, Россия	37.256,55.733,37.297,55.751	12	5
 r14387141	Barrancas del Orinoco	8	Monagas, Venezuela	-62.27,8.653,-62.182,8.764	11	0
 r1440208	Barnton	10	England, United Kingdom	-2.568,53.26,-2.535,53.283	10	0
@@ -4176,7 +4176,7 @@ r14867834	Batăr	4	Bihor, România	21.679,46.654,21.895,46.768	0	0
 r14867888	Bata	4	Arad, România	21.965,45.949,22.121,46.051	0	0
 r14871144	Bănișor	4	Sălaj, România	22.781,47.077,22.878,47.137	0	0
 r14871180	Băbeni	4	Sălaj, România	23.313,47.258,23.472,47.331	0	0
-r14871212	Bălan	10	Sălaj, România	23.203,47.094,23.37,47.216	10	0
+r14871212	Bălan	10	Sălaj, România	23.203,47.094,23.37,47.216	10	6
 r148733	Baverans	10	Bourgogne-Franche-Comté, France	5.523,47.094,5.549,47.12	10	5
 r14873722	Bauang	9	Ilocos Region, Philippines	120.164,16.427,120.401,16.577	12	9
 r148762	Baccon	10	Centre-Val de Loire, France	1.579,47.85,1.669,47.914	10	5
@@ -4190,10 +4190,10 @@ r14907974	Baron Gallero	6	Boyacá, Colombia	-73.417,5.448,-73.399,5.494	0	0
 r149080	Barville-en-Gâtinais	10	Centre-Val de Loire, France	2.377,48.089,2.425,48.134	10	4
 r1490846	Baie-des-Chaloupes	6	Québec, Canada	-74.947,46.349,-74.345,46.851	9	0
 r149085	Batilly-en-Gâtinais	10	Centre-Val de Loire, France	2.341,48.069,2.398,48.099	10	5
-r14910173	Baubau	8	Sulawesi Tenggara, Indonesia	122.556,-5.538,122.77,-5.308	13	0
+r14910173	Baubau	8	Sulawesi Tenggara, Indonesia	122.556,-5.538,122.77,-5.308	13	10
 r14911223	Barembeng	10	Sulawesi Selatan, Indonesia	119.402,-5.372,119.427,-5.339	6	0
 r14915945	Bategulung	10	Sulawesi Selatan, Indonesia	119.432,-5.384,119.457,-5.368	5	0
-r14921096	Balikpapan	8	Kalimantan Timur, Indonesia	116.729,-1.282,117.023,-1.013	15	0
+r14921096	Balikpapan	8	Kalimantan Timur, Indonesia	116.729,-1.282,117.023,-1.013	15	11
 r14921240	Bangsan-myeon	9	강원특별자치도, 대한민국	127.852,38.165,128.019,38.331	8	0
 r14925430	Banjar	4	Jawa Barat, Indonesia	108.47,-7.445,108.665,-7.332	13	0
 r1492690	Baranovka	11	Пермский край, Россия	56.308,57.268,56.311,57.27	6	1
@@ -4236,7 +4236,7 @@ r152917	Ballans	10	Nouvelle-Aquitaine, France	-0.248,45.787,-0.199,45.824	10	4
 r1530801	Bahnerhaus	11	Niedersachsen, Deutschland	10.548,53.005,10.549,53.006	0	0
 r15310592	Bagac	9	Central Luzon, Philippines	120.236,14.407,120.48,14.667	12	8
 r15310970	Bala Jaddeh	10	استان گلستان, ایران	54.167,36.755,54.182,36.767	8	6
-r15327824	Baladiyah Surman	8	ⵍⵉⴱⵢⴰ ليبيا Libya	12.086,32.108,12.609,32.8	11	0
+r15327824	Baladiyah Surman	8	ⵍⵉⴱⵢⴰ ليبيا Libya	12.086,32.108,12.609,32.8	11	10
 r15340171	Baiyang	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.26,45.617,84.814,47.063	11	0
 r15343536	Baghramyan	10	Արմավիրի մարզ, Հայաստան	44.349,40.169,44.378,40.231	10	6
 r153518	Bad Sassendorf	10	Nordrhein-Westfalen, Deutschland	8.123,51.52,8.245,51.646	13	8
@@ -4273,11 +4273,11 @@ r15571127	Bananes VCA	6	Grand Port, Mauritius / Maurice	57.573,-20.38,57.612,-20
 r15571165	Bambous Virieux VCA	6	Grand Port, Mauritius / Maurice	57.723,-20.353,57.766,-20.319	0	0
 r15573702	Bakay-Ata District	4	Талас облусу, Кыргызстан	71.622,42.058,72.347,42.66	10	0
 r15574051	Bazian district	4	پارێزگای سلێمانی, العراق	44.964,35.45,45.321,35.711	0	9
-r1557455	Bánovce nad Bebravou	9	Trenčiansky kraj, Slovensko	18.199,48.697,18.294,48.753	13	0
+r1557455	Bánovce nad Bebravou	9	Trenčiansky kraj, Slovensko	18.199,48.697,18.294,48.753	13	8
 r15577640	Batysh	6	Нарын облусу, Кыргызстан	75.875,41.423,75.952,41.439	0	0
 r15580660	Bais	8	Negros Island Region, Philippines	122.88,9.531,123.245,9.652	12	9
 r15585455	Bamban	9	Central Luzon, Philippines	120.347,15.162,120.626,15.33	13	9
-r15586036	Balykchy	8	Ысык-Көл облусу, Кыргызстан	76.012,42.339,76.252,42.488	13	0
+r15586036	Balykchy	8	Ысык-Көл облусу, Кыргызстан	76.012,42.339,76.252,42.488	13	9
 r15591635	Barsa	6	محافظة الشمال, لبنان	35.814,34.373,35.843,34.397	9	0
 r1559536	Bairols	10	Provence-Alpes-Côte d'Azur, France	7.093,43.957,7.142,44.014	11	4
 r156041	Bagnot	10	Bourgogne-Franche-Comté, France	5.035,47.024,5.105,47.075	10	4
@@ -4328,7 +4328,7 @@ r158710	Baarn	9	Utrecht, Nederland	5.216,52.168,5.336,52.233	5	8
 r158767	Balaiseaux	10	Bourgogne-Franche-Comté, France	5.436,46.949,5.483,46.985	10	4
 r158790	Bans	10	Bourgogne-Franche-Comté, France	5.562,46.965,5.598,46.996	10	4
 r1588116	Barver	10	Niedersachsen, Deutschland	8.531,52.585,8.647,52.637	10	6
-r1588165	Balya	9	Balıkesir, Türkiye	27.331,39.616,27.834,39.964	12	0
+r1588165	Balya	9	Balıkesir, Türkiye	27.331,39.616,27.834,39.964	12	8
 r1589515	Balakhna	9	Нижегородская область, Россия	43.477,56.436,43.674,56.554	13	9
 r1589608	Bassigney	10	Bourgogne-Franche-Comté, France	6.167,47.807,6.202,47.84	11	4
 r15897250	Babino Polje	10	Dubrovačko-neretvanska županija, Hrvatska	17.485,42.714,17.602,42.769	11	4
@@ -4352,7 +4352,7 @@ r15953165	Barbići	10	Istarska županija, Hrvatska	14.045,45.081,14.064,45.095	8
 r15961055	Bazhai	9	云南省, 中国	103.906,22.905,104.132,23.153	7	0
 r15968496	Barbat	10	Primorsko-goranska županija, Hrvatska	14.769,44.685,14.869,44.758	10	6
 r15968497	Banjol	10	Primorsko-goranska županija, Hrvatska	14.76,44.745,14.824,44.777	10	0
-r1596962	Bayburt	8	Bayburt, Türkiye	39.802,39.994,40.708,40.556	14	0
+r1596962	Bayburt	8	Bayburt, Türkiye	39.802,39.994,40.708,40.556	14	9
 r15969726	Bahati	4	Nakuru, Kenya	36.055,-0.338,36.245,-0.117	0	0
 r15971409	Bau	4	Sarawak, Malaysia	109.929,1.195,110.282,1.573	0	0
 r15974489	Bartići	10	Istarska županija, Hrvatska	14.087,45.029,14.137,45.064	8	3
@@ -4396,9 +4396,9 @@ r16084779	Baguio District	10	Davao Region, Philippines	125.218,7.093,125.448,7.2
 r16084918	Bašanija	10	Istarska županija, Hrvatska	13.49,45.48,13.51,45.492	10	4
 r16085068	Babići - Babici	6	Istarska županija, Hrvatska	13.541,45.372,13.599,45.405	0	0
 r160906	Baziège	10	Occitanie, France	1.591,43.435,1.667,43.488	11	7
-r16092581	Baghestan-e Sofla village	10	استان خراسان جنوبی, ایران	58.254,34.068,58.268,34.081	7	0
+r16092581	Baghestan-e Sofla village	10	استان خراسان جنوبی, ایران	58.254,34.068,58.268,34.081	7	5
 r1609550	Bataysk	8	Ростовская область, Россия	39.667,47.04,39.819,47.175	14	10
-r1609673	Banaz	9	Uşak, Türkiye	29.478,38.556,30.024,38.948	12	0
+r1609673	Banaz	9	Uşak, Türkiye	29.478,38.556,30.024,38.948	12	9
 r1609815	Bafing Region	4	Woroba, Côte d’Ivoire	-8.244,7.841,-7.058,9.075	11	0
 r16101598	Badaogou	9	吉林省, 中国	127.206,41.455,127.474,41.58	9	0
 r16101600	Baoquanshan	9	吉林省, 中国	127.311,41.457,127.82,41.624	7	0
@@ -4432,7 +4432,7 @@ r1618476	Bazer Sakra	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.597,36.0
 r16190081	Balahovit	10	Կոտայքի մարզ, Հայաստան	44.593,40.235,44.618,40.279	10	7
 r16192251	Bagamanoc	9	Bicol Region, Philippines	124.209,13.91,124.464,14.079	10	8
 r16192342	Baghcheq	10	استان خراسان شمالی, ایران	57.299,37.547,57.308,37.566	8	0
-r16192964	Balaraja	9	Banten, Indonesia	106.401,-6.238,106.473,-6.162	11	0
+r16192964	Balaraja	9	Banten, Indonesia	106.401,-6.238,106.473,-6.162	11	10
 r16193535	Bandari sublocation	6	Kisumu, Kenya	34.72,-0.101,34.766,-0.076	0	0
 r16193539	Bar B sublocation	6	Kisumu, Kenya	34.666,-0.068,34.695,-0.012	0	0
 r16193540	Bar A sublocation	6	Kisumu, Kenya	34.685,-0.062,34.709,-0.016	0	0
@@ -4443,7 +4443,7 @@ r16213367	Bagaran	10	Արմավիրի մարզ, Հայաստան	43.656,40.135,4
 r1621596	Balnot-la-Grange	10	Grand Est, France	4.155,47.963,4.244,48.013	10	4
 r16219787	Balincë	10	Rajoni i Mitrovicës / Kosovskomitrovački okrug, Kosova / Kosovo	20.877,42.795,20.904,42.821	7	0
 r162199	Balk	10	Fryslân, Nederland	5.563,52.886,5.621,52.92	12	7
-r162200	Bakhuizen	10	Fryslân, Nederland	5.426,52.86,5.477,52.875	10	0
+r162200	Bakhuizen	10	Fryslân, Nederland	5.426,52.86,5.477,52.875	10	6
 r16234266	Banissa ward	6	Mandera, Kenya	40.257,3.719,40.471,4.132	0	0
 r162356	Bad Arolsen	9	Hessen, Deutschland	8.918,51.268,9.129,51.448	14	0
 r16235878	Baru Ilir	10	Kalimantan Timur, Indonesia	116.816,-1.242,116.832,-1.23	8	0
@@ -4484,7 +4484,7 @@ r163200	Babeau-Bouldoux	6	Occitanie, France	2.855,43.414,2.929,43.464	10	4
 r16322591	Baraton sublocation	6	Nandi, Kenya	35.044,0.206,35.126,0.283	0	0
 r163247	Bad Laasphe	9	Nordrhein-Westfalen, Deutschland	8.239,50.861,8.465,50.987	13	8
 r1632941	Balsham	10	England, United Kingdom	0.232,52.114,0.343,52.164	10	6
-r1633109	Bartlow	10	England, United Kingdom	0.305,52.074,0.336,52.094	10	0
+r1633109	Bartlow	10	England, United Kingdom	0.305,52.074,0.336,52.094	10	4
 r1633193	Babraham	10	England, United Kingdom	0.172,52.121,0.232,52.16	10	4
 r163355	Balaruc-le-Vieux	10	Occitanie, France	3.666,43.45,3.727,43.479	11	6
 r16338250	Baltistan Division	4	گلگت بلتستان, پاکستان	74.743,34.514,77.12,36.128	11	0
@@ -4577,7 +4577,7 @@ r166354	Bazus-Neste	10	Occitanie, France	0.376,43.019,0.399,43.042	10	3
 r16640189	Babriškės	10	Vilniaus apskritis, Lietuva	24.915,54.61,24.932,54.616	6	4
 r16645543	Babriškės	10	Alytaus apskritis, Lietuva	24.479,54.301,24.536,54.336	9	2
 r1664896	Bagneaux	10	Bourgogne-Franche-Comté, France	3.562,48.226,3.624,48.277	10	4
-r1665230	Bağlar	9	Diyarbakır, Türkiye	39.809,37.717,40.259,37.936	11	0
+r1665230	Bağlar	9	Diyarbakır, Türkiye	39.809,37.717,40.259,37.936	11	10
 r16663967	Babo Kot Tehsil	6	بلوچستان, پاکستان	67.742,28.213,67.979,28.624	7	0
 r16667010	Basima Tehsil	6	بلوچستان, پاکستان	65.079,27.627,65.981,28.36	5	0
 r16671155	Barroblanco	11	Cundinamarca, Colombia	-74.319,4.629,-74.286,4.713	0	0
@@ -4626,46 +4626,46 @@ r167857	Babruysk	8	Магілёўская вобласць, Беларусь	29.
 r16786540	Baijin	9	吉林省, 中国	129.256,42.397,129.545,42.617	7	0
 r16802089	Barry	6	Minnesota, United States	-92.93,45.982,-92.804,46.071	9	0
 r16813327	Bariūnai	10	Šiaulių apskritis, Lietuva	23.633,56.232,23.693,56.267	7	5
-r16814394	Badas	9	Jawa Timur, Indonesia	112.169,-7.765,112.241,-7.687	10	0
+r16814394	Badas	9	Jawa Timur, Indonesia	112.169,-7.765,112.241,-7.687	10	9
 r16816648	Bassett	11	Minnesota, United States	-92.054,47.371,-91.789,47.63	8	3
-r1682084	Bachenbülach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.522,47.487,8.569,47.515	11	0
-r1682085	Bachs	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.401,47.511,8.461,47.546	11	0
-r1682086	Bassersdorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.603,47.42,8.661,47.46	13	0
-r1682087	Bauma	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.838,47.347,8.944,47.402	12	0
-r1682099	Bäretswil	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.821,47.315,8.916,47.366	12	0
-r1682370	Bannwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.708,47.226,7.759,47.25	11	0
-r1682371	Bargen (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.208,47.019,7.269,47.051	11	0
-r1682400	Bäriswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.516,47.004,7.543,47.028	10	0
-r1682401	Bätterkinden	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.505,47.106,7.559,47.168	11	0
-r1682817	Ballwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.309,47.13,8.362,47.161	11	0
-r1683138	Baar	9	Zug, Schweiz / Suisse / Svizzera / Svizra	8.496,47.151,8.578,47.223	14	0
+r1682084	Bachenbülach	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.522,47.487,8.569,47.515	11	7
+r1682085	Bachs	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.401,47.511,8.461,47.546	11	5
+r1682086	Bassersdorf	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.603,47.42,8.661,47.46	13	8
+r1682087	Bauma	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.838,47.347,8.944,47.402	12	7
+r1682099	Bäretswil	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.821,47.315,8.916,47.366	12	7
+r1682370	Bannwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.708,47.226,7.759,47.25	11	5
+r1682371	Bargen (BE)	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.208,47.019,7.269,47.051	11	6
+r1682400	Bäriswil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.516,47.004,7.543,47.028	10	6
+r1682401	Bätterkinden	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.505,47.106,7.559,47.168	11	7
+r1682817	Ballwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.309,47.13,8.362,47.161	11	6
+r1683138	Baar	9	Zug, Schweiz / Suisse / Svizzera / Svizra	8.496,47.151,8.578,47.223	14	8
 r16831482	Baicheng Economic Development Zone	6	吉林省, 中国	122.738,45.502,122.976,45.654	0	0
 r16832178	Banyakan	5	Jawa Timur, Indonesia	111.813,-7.823,112.024,-7.75	9	0
 r1683271	Barberêche	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.111,46.837,7.188,46.884	10	5
 r1683272	Bas-Intyamon	5	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.034,46.534,7.167,46.591	11	6
 r1683273	Bas-Vully	6	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.08,46.941,7.151,46.985	10	0
-r1683477	Balm bei Günsberg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.519,47.246,7.569,47.274	10	0
-r1683478	Balsthal	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.67,47.289,7.745,47.337	12	0
-r1683489	Bärschwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.436,47.37,7.497,47.404	11	0
-r1683490	Bättwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.498,47.483,7.519,47.503	10	0
+r1683477	Balm bei Günsberg	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.519,47.246,7.569,47.274	10	4
+r1683478	Balsthal	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.67,47.289,7.745,47.337	12	7
+r1683489	Bärschwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.436,47.37,7.497,47.404	11	5
+r1683490	Bättwil	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.498,47.483,7.519,47.503	10	6
 r16835639	Banafsh Tappeh	10	استان گلستان, ایران	53.911,36.701,53.919,36.71	7	0
-r1683618	Bargen (SH)	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.562,47.78,8.622,47.808	11	0
-r1683619	Basel	8	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.555,47.519,7.634,47.59	18	0
-r1683862	Bad Ragaz	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.398,46.961,9.546,47.034	14	0
+r1683618	Bargen (SH)	10	Schaffhausen, Schweiz / Suisse / Svizzera / Svizra	8.562,47.78,8.622,47.808	11	4
+r1683619	Basel	8	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.555,47.519,7.634,47.59	18	10
+r1683862	Bad Ragaz	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.398,46.961,9.546,47.034	14	7
 r1683863	Balgach	10	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.583,47.379,9.627,47.414	11	7
-r1684261	Baden	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.247,47.433,8.319,47.497	15	0
+r1684261	Baden	9	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.247,47.433,8.319,47.497	15	8
 r1684501	Basadingen-Schlattingen	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	8.72,47.639,8.799,47.68	10	0
-r1684621	Balerna	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.994,45.832,9.022,45.854	12	0
+r1684621	Balerna	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.994,45.832,9.022,45.854	12	7
 r16847439	Baby Dolne	10	Woj Mazowieckie, Polska	19.353,52.415,19.381,52.431	7	0
-r1684840	Ballaigues	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.385,46.719,6.436,46.753	11	0
-r1684841	Ballens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.353,46.538,6.403,46.573	10	0
-r1684842	Bassins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.152,46.444,6.248,46.531	11	0
-r1684843	Baulmes	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.435,46.767,6.552,46.81	11	0
-r1684844	Bavois	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.549,46.66,6.588,46.699	11	0
+r1684840	Ballaigues	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.385,46.719,6.436,46.753	11	6
+r1684841	Ballens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.353,46.538,6.403,46.573	10	5
+r1684842	Bassins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.152,46.444,6.248,46.531	11	6
+r1684843	Baulmes	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.435,46.767,6.552,46.81	11	5
+r1684844	Bavois	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.549,46.66,6.588,46.699	11	5
 r16849867	Baizhu	9	广东省, 中国	112.25,22.874,112.377,23.024	8	0
-r1685272	Baltschieder	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.841,46.302,7.914,46.419	10	0
+r1685272	Baltschieder	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.841,46.302,7.914,46.419	10	6
 r168532	Balve	9	Nordrhein-Westfalen, Deutschland	7.773,51.29,7.934,51.398	13	8
-r1685449	Bardonnex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.092,46.14,6.147,46.159	11	0
+r1685449	Bardonnex	10	Genève, Schweiz / Suisse / Svizzera / Svizra	6.092,46.14,6.147,46.159	11	6
 r1685570	Basse-Allaine	5	Jura, Schweiz / Suisse / Svizzera / Svizra	7,47.444,7.075,47.498	10	0
 r1685571	Bassecourt	10	Jura, Schweiz / Suisse / Svizzera / Svizra	7.203,47.311,7.272,47.365	11	7
 r16859665	Bayside Acres	11	California, United States	-122.488,37.974,-122.474,37.984	0	0
@@ -4814,7 +4814,7 @@ r17560814	Barfabad	10	استان کرمانشاه, ایران	46.528,34.082,46.5
 r17563389	Barranco Adentro	10	Bocas del Toro, Panamá	-82.778,9.509,-82.688,9.553	0	7
 r17564139	Bangmé	9	四川省, 中国	100.146,30.652,100.339,30.895	7	0
 r17566411	Baimahu	9	江苏省, 中国	119.079,33.294,119.156,33.466	0	0
-r17577738	Barrow	9	England, United Kingdom	-3.305,54.04,-3.124,54.162	15	0
+r17577738	Barrow	9	England, United Kingdom	-3.305,54.04,-3.124,54.162	15	9
 r1758487	Bayons	10	Provence-Alpes-Côte d'Azur, France	6.089,44.266,6.277,44.382	11	4
 r175851	Baldwinsville	9	New York, United States	-76.354,43.134,-76.307,43.182	12	7
 r17594379	Baronėliai II	11	Vilniaus apskritis, Lietuva	25.324,55.003,25.343,55.011	6	2
@@ -4872,7 +4872,7 @@ r17759044	Bankya	9	София-град, България	23.092,42.666,23.17,42.
 r177605	Batetsky District	4	Новгородская область, Россия	29.947,58.394,31.057,58.87	10	7
 r1777415	Babice	10	Woj Małopolskie, Polska	19.146,50.045,19.236,50.068	10	0
 r17774618	Baldwin	6	North Dakota, United States	-97.961,47.153,-97.833,47.241	8	0
-r1778014	Başkale	9	Van, Türkiye	43.712,37.72,44.513,38.385	12	0
+r1778014	Başkale	9	Van, Türkiye	43.712,37.72,44.513,38.385	12	9
 r17780554	Barlozhnitsa	10	Софийска, България	22.917,42.836,22.971,42.861	9	0
 r17784707	Baumbach	10	Hessen, Deutschland	9.646,51.007,9.692,51.035	9	0
 r1778676	Bahçesaray	9	Van, Türkiye	42.664,37.956,42.953,38.232	12	8
@@ -4990,7 +4990,7 @@ r18204191	Banjarsari	10	Jawa Barat, Indonesia	107.826,-7.246,107.852,-7.229	0	0
 r18204195	Bayongbong	9	Jawa Barat, Indonesia	107.808,-7.323,107.879,-7.229	10	0
 r18206635	Bantsuri	10	მცხეთა-მთიანეთი, საქართველო	44.685,42.323,44.701,42.336	6	0
 r182076	Bay Village	9	Ohio, United States	-81.969,41.477,-81.874,41.511	13	8
-r1820912	Bandırma	9	Balıkesir, Türkiye	27.622,40.101,28.236,40.4	14	0
+r1820912	Bandırma	9	Balıkesir, Türkiye	27.622,40.101,28.236,40.4	14	10
 r18215795	Babići	10	Istarska županija, Hrvatska	13.687,45.307,13.697,45.312	8	3
 r18219197	Bacukiki	5	Sulawesi Selatan, Indonesia	119.633,-4.08,119.721,-3.978	8	0
 r18219198	Bacukiki Barat	5	Sulawesi Selatan, Indonesia	119.617,-4.074,119.65,-4.016	8	0
@@ -5003,7 +5003,7 @@ r182564	Bailey Lakes	10	Ohio, United States	-82.364,40.944,-82.349,40.954	9	5
 r18259106	Bangor	11	Iowa, United States	-93.118,42.122,-93.038,42.209	8	0
 r18264344	Badger	10	Iowa, United States	-94.227,42.558,-94.09,42.645	8	5
 r18264456	Basakin	10	Волгоградская область, Россия	42.256,48.152,42.292,48.183	7	5
-r1826542	Battalgazi	9	Malatya, Türkiye	38.278,38.128,38.74,38.508	12	0
+r1826542	Battalgazi	9	Malatya, Türkiye	38.278,38.128,38.74,38.508	12	10
 r1827102	Baylor County	4	Texas, United States	-99.475,33.398,-98.953,33.834	12	0
 r182801	Bainbridge	10	Ohio, United States	-83.276,39.218,-83.258,39.233	11	6
 r18281345	Bashtanka	9	Миколаївська область, Україна	32.405,47.384,32.476,47.427	13	8
@@ -5013,7 +5013,7 @@ r182890	Baltimore	10	Ohio, United States	-82.642,39.832,-82.588,39.864	11	6
 r18295520	Bartniki	10	Woj Mazowieckie, Polska	20.89,53.035,20.952,53.069	8	5
 r182962	Batesville	11	Ohio, United States	-81.287,39.91,-81.274,39.921	9	3
 r18296263	Baraniec	10	Woj Mazowieckie, Polska	20.971,52.775,21.001,52.791	7	0
-r1830506	Baskil	9	Elâzığ, Türkiye	38.357,38.394,38.977,38.754	11	0
+r1830506	Baskil	9	Elâzığ, Türkiye	38.357,38.394,38.977,38.754	11	8
 r18308163	Bagimont	10	Wallonie, België / Belgique / Belgien	4.866,49.817,4.89,49.845	8	0
 r18310022	Bao Zhen	9	上海市, 中国	121.578,31.508,121.703,31.59	9	0
 r18312264	Balaoan	9	Ilocos Region, Philippines	120.183,16.757,120.451,16.859	11	9
@@ -5943,7 +5943,7 @@ r21037966	Báhoň	10	Bratislavský kraj, Slovensko	17.432,48.299,17.457,48.318	1
 r21050652	Bazar	6	Woj Mazowieckie, Polska	21.108,52.851,21.129,52.872	8	0
 r21052506	Bade Village	6	高雄市, 臺灣	120.329,22.676,120.34,22.693	0	0
 r2105364	Ballywillin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.335,54.18,-7.315,54.19	0	0
-r2105525	Bamako	8	Mali	-8.074,12.511,-7.901,12.714	17	0
+r2105525	Bamako	8	Mali	-8.074,12.511,-7.901,12.714	17	12
 r21056957	Baiqoñyr	10	Ұлытау облысы, Қазақстан	65.332,47.818,66.051,48.444	10	5
 r21066104	Babice	10	Zlínský kraj, Česko	17.777,49.444,17.8,49.467	0	4
 r21066236	Bačov	10	Jihomoravský kraj, Česko	16.632,49.518,16.651,49.538	0	3
@@ -6039,7 +6039,7 @@ r2162207	Baudinard-sur-Verdon	10	Provence-Alpes-Côte d'Azur, France	6.095,43.68
 r2162208	Bauduen	10	Provence-Alpes-Côte d'Azur, France	6.14,43.674,6.271,43.766	12	5
 r216374	Barfleur	10	Normandie, France	-1.274,49.664,-1.257,49.673	14	5
 r2163837	Bardos	10	Nouvelle-Aquitaine, France	-1.275,43.436,-1.165,43.511	12	6
-r2166341	Babín	10	Žilinský kraj, Slovensko	19.328,49.294,19.425,49.353	10	0
+r2166341	Babín	10	Žilinský kraj, Slovensko	19.328,49.294,19.425,49.353	10	6
 r21664441	Bali Town	9	甘肃省, 中国	104.271,34.264,104.442,34.383	7	7
 r2167746	Baixi	9	四川省, 中国	103.499,31.828,103.638,31.945	7	0
 r2167850	Baigneaux	10	Centre-Val de Loire, France	1.786,48.108,1.854,48.146	10	4
@@ -6088,26 +6088,26 @@ r2196335	Basse-Ham	10	Grand Est, France	6.204,49.355,6.272,49.394	11	6
 r2200390	Bantey Meanchey	3	ព្រះរាជាណាចក្រ​កម្ពុជា	102.334,13.358,103.443,14.25	14	11
 r2203582	Barletta-Andria-Trani Province	4	Puglia, Italia	15.87,40.898,16.542,41.442	14	0
 r2203661	Badens	10	Occitanie, France	2.487,43.2,2.528,43.246	11	5
-r2204223	Bašovce	10	Trnavský kraj, Slovensko	17.787,48.621,17.828,48.64	9	0
-r2204239	Banka	10	Trnavský kraj, Slovensko	17.829,48.564,17.892,48.593	10	0
-r2206733	Báč	10	Trnavský kraj, Slovensko	17.36,47.994,17.394,48.022	10	0
-r2206743	Baloň	10	Trnavský kraj, Slovensko	17.618,47.814,17.688,47.87	10	0
-r2206756	Baka	10	Trnavský kraj, Slovensko	17.474,47.865,17.556,47.921	11	0
+r2204223	Bašovce	10	Trnavský kraj, Slovensko	17.787,48.621,17.828,48.64	9	5
+r2204239	Banka	10	Trnavský kraj, Slovensko	17.829,48.564,17.892,48.593	10	6
+r2206733	Báč	10	Trnavský kraj, Slovensko	17.36,47.994,17.394,48.022	10	5
+r2206743	Baloň	10	Trnavský kraj, Slovensko	17.618,47.814,17.688,47.87	10	5
+r2206756	Baka	10	Trnavský kraj, Slovensko	17.474,47.865,17.556,47.921	11	6
 r2207083	Báhoň	10	Bratislavský kraj, Slovensko	17.394,48.286,17.46,48.325	11	0
-r2210140	Bádice	10	Nitriansky kraj, Slovensko	18.101,48.389,18.168,48.406	9	0
-r2210146	Babindol	10	Nitriansky kraj, Slovensko	18.213,48.275,18.255,48.301	10	0
-r2210157	Báb	10	Nitriansky kraj, Slovensko	17.833,48.274,17.916,48.325	10	0
+r2210140	Bádice	10	Nitriansky kraj, Slovensko	18.101,48.389,18.168,48.406	9	5
+r2210146	Babindol	10	Nitriansky kraj, Slovensko	18.213,48.275,18.255,48.301	10	5
+r2210157	Báb	10	Nitriansky kraj, Slovensko	17.833,48.274,17.916,48.325	10	6
 r2214882	Barrios Unidos	6	Bogotá, Distrito Capital, Colombia	-74.093,4.65,-74.057,4.69	12	10
 r2217371	Barra Mansa	8	Rio de Janeiro, Brasil	-44.347,-22.673,-44.006,-22.297	13	10
 r2217372	Barra do Piraí	9	Rio de Janeiro, Brasil	-44.085,-22.554,-43.749,-22.294	13	9
 r2217655	Bauska	9	Bauskas novads, Latvija	24.157,56.391,24.244,56.424	13	7
-r2217909	Bajka	10	Nitriansky kraj, Slovensko	18.471,48.144,18.537,48.164	10	0
-r2217922	Bátovce	10	Nitriansky kraj, Slovensko	18.699,48.261,18.845,48.314	10	0
-r2218518	Bánov	10	Nitriansky kraj, Slovensko	18.135,48.028,18.248,48.067	11	0
-r2218529	Bajtava	10	Nitriansky kraj, Slovensko	18.706,47.833,18.783,47.872	10	0
-r2218567	Bardoňovo	10	Nitriansky kraj, Slovensko	18.377,48.081,18.462,48.142	10	0
-r2218910	Bajč	10	Nitriansky kraj, Slovensko	18.167,47.891,18.277,47.961	10	0
-r2218912	Bátorove Kosihy	10	Nitriansky kraj, Slovensko	18.332,47.796,18.479,47.878	11	0
+r2217909	Bajka	10	Nitriansky kraj, Slovensko	18.471,48.144,18.537,48.164	10	5
+r2217922	Bátovce	10	Nitriansky kraj, Slovensko	18.699,48.261,18.845,48.314	10	6
+r2218518	Bánov	10	Nitriansky kraj, Slovensko	18.135,48.028,18.248,48.067	11	7
+r2218529	Bajtava	10	Nitriansky kraj, Slovensko	18.706,47.833,18.783,47.872	10	5
+r2218567	Bardoňovo	10	Nitriansky kraj, Slovensko	18.377,48.081,18.462,48.142	10	5
+r2218910	Bajč	10	Nitriansky kraj, Slovensko	18.167,47.891,18.277,47.961	10	6
+r2218912	Bátorove Kosihy	10	Nitriansky kraj, Slovensko	18.332,47.796,18.479,47.878	11	7
 r2222262	Barriere	10	British Columbia, Canada	-120.152,51.137,-120.097,51.206	11	0
 r22234	Baranya	3	Magyarország	17.625,45.737,18.869,46.417	14	0
 r22260	Bács-Kiskun	3	Magyarország	18.733,45.905,20.16,47.134	14	0
@@ -6120,43 +6120,43 @@ r2242392	Bazoches-sur-Hoëne	10	Normandie, France	0.426,48.524,0.503,48.578	10	5
 r2248681	Bacău	3	România	25.973,46.017,27.51,46.829	13	0
 r225491	Bad Endbach	6	Hessen, Deutschland	8.434,50.722,8.525,50.816	12	7
 r2256056	Balcosna	10	Catamarca, Argentina	-65.732,-27.892,-65.721,-27.871	9	4
-r2257760	Baďan	10	Banskobystrický kraj, Slovensko	18.824,48.305,18.885,48.358	9	0
-r2257762	Banská Belá	10	Banskobystrický kraj, Slovensko	18.913,48.461,19.001,48.509	10	0
+r2257760	Baďan	10	Banskobystrický kraj, Slovensko	18.824,48.305,18.885,48.358	9	4
+r2257762	Banská Belá	10	Banskobystrický kraj, Slovensko	18.913,48.461,19.001,48.509	10	6
 r2257765	Banská Štiavnica	9	Banskobystrický kraj, Slovensko	18.814,48.397,18.964,48.512	15	0
-r2257768	Banský Studenec	10	Banskobystrický kraj, Slovensko	18.927,48.424,19.013,48.483	10	0
+r2257768	Banský Studenec	10	Banskobystrický kraj, Slovensko	18.927,48.424,19.013,48.483	10	5
 r2259321	Bailleul-lès-Pernes	10	Hauts-de-France, France	2.362,50.499,2.399,50.52	10	5
 r2261472	Bartošova Lehôtka	10	Banskobystrický kraj, Slovensko	18.885,48.634,18.94,48.668	10	0
-r2265043	Babiná	10	Banskobystrický kraj, Slovensko	18.994,48.411,19.113,48.457	10	0
-r2265045	Bacúrov	10	Banskobystrický kraj, Slovensko	19.007,48.501,19.079,48.532	9	0
-r2265296	Banská Bystrica	8	Banskobystrický kraj, Slovensko	18.996,48.674,19.266,48.804	15	0
-r2265305	Badín	10	Banskobystrický kraj, Slovensko	19.007,48.629,19.154,48.717	11	0
-r2265329	Baláže	10	Banskobystrický kraj, Slovensko	19.157,48.805,19.223,48.852	10	0
-r2265939	Bacúch	10	Banskobystrický kraj, Slovensko	19.74,48.787,19.847,48.906	10	0
+r2265043	Babiná	10	Banskobystrický kraj, Slovensko	18.994,48.411,19.113,48.457	10	5
+r2265045	Bacúrov	10	Banskobystrický kraj, Slovensko	19.007,48.501,19.079,48.532	9	4
+r2265296	Banská Bystrica	8	Banskobystrický kraj, Slovensko	18.996,48.674,19.266,48.804	15	9
+r2265305	Badín	10	Banskobystrický kraj, Slovensko	19.007,48.629,19.154,48.717	11	6
+r2265329	Baláže	10	Banskobystrický kraj, Slovensko	19.157,48.805,19.223,48.852	10	4
+r2265939	Bacúch	10	Banskobystrický kraj, Slovensko	19.74,48.787,19.847,48.906	10	6
 r2266925	Bareilles	10	Occitanie, France	0.384,42.859,0.479,42.913	11	3
 r2268166	Bagayevskaya	9	Ростовская область, Россия	40.324,47.296,40.417,47.339	11	8
-r2272576	Balog nad Ipľom	10	Banskobystrický kraj, Slovensko	19.097,48.066,19.154,48.098	10	0
-r2272585	Bátorová	10	Banskobystrický kraj, Slovensko	19.225,48.122,19.313,48.149	9	0
-r2274738	Barca	10	Banskobystrický kraj, Slovensko	20.208,48.339,20.261,48.39	10	0
-r2274767	Bátka	10	Banskobystrický kraj, Slovensko	20.121,48.347,20.2,48.39	10	0
-r2274779	Babinec	10	Banskobystrický kraj, Slovensko	19.99,48.503,20.021,48.547	9	0
-r2275133	Batizovce	10	Prešovský kraj, Slovensko	20.137,49.062,20.222,49.1	11	0
-r2275745	Baldovce	10	Prešovský kraj, Slovensko	20.703,48.982,20.726,49.002	9	0
-r2277113	Bajerovce	10	Prešovský kraj, Slovensko	20.749,49.184,20.833,49.232	10	0
+r2272576	Balog nad Ipľom	10	Banskobystrický kraj, Slovensko	19.097,48.066,19.154,48.098	10	5
+r2272585	Bátorová	10	Banskobystrický kraj, Slovensko	19.225,48.122,19.313,48.149	9	5
+r2274738	Barca	10	Banskobystrický kraj, Slovensko	20.208,48.339,20.261,48.39	10	5
+r2274767	Bátka	10	Banskobystrický kraj, Slovensko	20.121,48.347,20.2,48.39	10	5
+r2274779	Babinec	10	Banskobystrický kraj, Slovensko	19.99,48.503,20.021,48.547	9	3
+r2275133	Batizovce	10	Prešovský kraj, Slovensko	20.137,49.062,20.222,49.1	11	6
+r2275745	Baldovce	10	Prešovský kraj, Slovensko	20.703,48.982,20.726,49.002	9	4
+r2277113	Bajerovce	10	Prešovský kraj, Slovensko	20.749,49.184,20.833,49.232	10	4
 r2277598	Bale	4	Istarska županija, Hrvatska	13.704,44.986,13.858,45.094	0	0
 r2277599	Barban	10	Istarska županija, Hrvatska	13.923,45.003,14.047,45.155	12	0
-r2277824	Bardejov	9	Prešovský kraj, Slovensko	21.216,49.25,21.345,49.36	15	0
-r2277834	Bartošovce	10	Prešovský kraj, Slovensko	21.246,49.177,21.298,49.228	9	0
+r2277824	Bardejov	9	Prešovský kraj, Slovensko	21.216,49.25,21.345,49.36	15	9
+r2277834	Bartošovce	10	Prešovský kraj, Slovensko	21.246,49.177,21.298,49.228	9	5
 r2294308	Barnstable County	4	Massachusetts, United States	-70.687,41.515,-69.929,42.083	14	10
 r229832	Banca	10	Nouvelle-Aquitaine, France	-1.427,43.028,-1.332,43.156	11	5
 r2304708	Barrancoueu	10	Occitanie, France	0.307,42.901,0.344,42.919	10	3
 r2307203	Baume-les-Dames	10	Bourgogne-Franche-Comté, France	6.277,47.327,6.408,47.372	13	7
 r2312682	Bazus-Aure	10	Occitanie, France	0.327,42.85,0.359,42.864	10	4
 r2319526	Bar Municipality	3	Crna Gora / Црна Гора	18.937,41.964,19.385,42.309	12	0
-r2320244	Bajerov	10	Prešovský kraj, Slovensko	21.09,48.937,21.135,48.972	9	0
-r2321177	Baňa	10	Prešovský kraj, Slovensko	21.595,49.209,21.623,49.225	9	0
-r2322390	Babie	10	Prešovský kraj, Slovensko	21.456,49.054,21.526,49.08	10	0
-r2322399	Banské	10	Prešovský kraj, Slovensko	21.52,48.787,21.598,48.857	10	0
-r2322620	Baškovce	10	Prešovský kraj, Slovensko	21.815,49.018,21.871,49.044	9	0
+r2320244	Bajerov	10	Prešovský kraj, Slovensko	21.09,48.937,21.135,48.972	9	5
+r2321177	Baňa	10	Prešovský kraj, Slovensko	21.595,49.209,21.623,49.225	9	4
+r2322390	Babie	10	Prešovský kraj, Slovensko	21.456,49.054,21.526,49.08	10	4
+r2322399	Banské	10	Prešovský kraj, Slovensko	21.52,48.787,21.598,48.857	10	6
+r2322620	Baškovce	10	Prešovský kraj, Slovensko	21.815,49.018,21.871,49.044	9	5
 r23234	Banyuls-dels-Aspres	10	Occitanie, France	2.839,42.547,2.891,42.584	11	6
 r2326596	Babice	10	Woj Małopolskie, Polska	19.359,50.023,19.518,50.104	10	7
 r2327992	Barèges	10	Occitanie, France	0.047,42.828,0.174,42.908	13	4
@@ -6178,15 +6178,15 @@ r2376334	Baktalórántházai járás	4	Szabolcs-Szatmár-Bereg megye, Magyarorsz
 r2376975	Balatonalmádi járás	4	Veszprém megye, Magyarország	17.901,46.953,18.262,47.123	10	0
 r2376985	Balatonfüredi járás	4	Veszprém megye, Magyarország	17.623,46.812,18.032,47.021	10	0
 r238183	Bay Center	11	Washington, United States	-123.961,46.619,-123.948,46.637	10	4
-r2384675	Baška	10	Košický kraj, Slovensko	21.162,48.695,21.2,48.724	10	0
-r2384734	Bačkovík	10	Košický kraj, Slovensko	21.419,48.772,21.45,48.797	9	0
+r2384675	Baška	10	Košický kraj, Slovensko	21.162,48.695,21.2,48.724	10	5
+r2384734	Bačkovík	10	Košický kraj, Slovensko	21.419,48.772,21.45,48.797	9	5
 r2384979	Babai	9	Харківська область, Україна	36.173,49.877,36.213,49.913	11	7
-r2386271	Bačka	10	Košický kraj, Slovensko	22.02,48.425,22.087,48.477	10	0
-r2386303	Bačkov	10	Košický kraj, Slovensko	21.545,48.723,21.662,48.794	10	0
+r2386271	Bačka	10	Košický kraj, Slovensko	22.02,48.425,22.087,48.477	10	5
+r2386303	Bačkov	10	Košický kraj, Slovensko	21.545,48.723,21.662,48.794	10	5
 r2386314	Bara	10	Košický kraj, Slovensko	21.707,48.409,21.749,48.439	10	0
-r2386543	Bánovce nad Ondavou	10	Košický kraj, Slovensko	21.781,48.642,21.851,48.698	10	0
-r2386562	Bajany	10	Košický kraj, Slovensko	22.094,48.58,22.131,48.609	10	0
-r2386780	Baškovce	10	Košický kraj, Slovensko	22.176,48.773,22.222,48.8	9	0
+r2386543	Bánovce nad Ondavou	10	Košický kraj, Slovensko	21.781,48.642,21.851,48.698	10	5
+r2386562	Bajany	10	Košický kraj, Slovensko	22.094,48.58,22.131,48.609	10	5
+r2386780	Baškovce	10	Košický kraj, Slovensko	22.176,48.773,22.222,48.8	9	4
 r2386819	Bartninkai	9	Marijampolės apskritis, Lietuva	23.006,54.487,23.079,54.511	10	5
 r2387623	Bassenge	10	Wallonie, België / Belgique / Belgien	5.519,50.73,5.687,50.808	12	7
 r2387624	Barnstable	9	Massachusetts, United States	-70.468,41.549,-70.26,41.793	14	9
@@ -6413,7 +6413,7 @@ r2723380	Barrabool	6	Victoria, Australia	144.193,-38.197,144.262,-38.135	9	0
 r272517	Babyloniënbroek	10	Noord-Brabant, Nederland	4.99,51.738,5.054,51.771	11	5
 r2725478	Barcus	10	Nouvelle-Aquitaine, France	-0.849,43.118,-0.746,43.249	11	5
 r272700	Baie-Mahault	9	Guadeloupe, France	-61.649,16.212,-61.542,16.287	13	8
-r2727146	Baoshan	8	云南省, 中国	98.089,24.125,100.046,25.86	13	0
+r2727146	Baoshan	8	云南省, 中国	98.089,24.125,100.046,25.86	13	12
 r2732064	Baye	10	Grand Est, France	3.713,48.832,3.8,48.887	11	5
 r2732596	Barwon Downs	10	Victoria, Australia	143.73,-38.584,143.855,-38.432	8	3
 r2734503	Bayi District	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	93.449,29.363,95.29,30.25	11	9
@@ -6428,22 +6428,22 @@ r2745048	Baqên County	8	西藏自治区 བོད་རང་སྐྱོང་
 r2745361	Banbar County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	93.593,30.489,95.347,31.439	10	9
 r2746953	Barker	11	Colonia, Uruguay	-57.465,-34.264,-57.456,-34.257	9	4
 r2747064	Baingoin County	8	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.999,29.939,91.277,32.244	11	9
-r2747164	Barköl Kazakh Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	91.284,43.371,94.766,45.099	12	0
+r2747164	Barköl Kazakh Autonomous County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	91.284,43.371,94.766,45.099	12	8
 r2747242	Bayingolin	4	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.467,35.641,93.82,43.568	14	12
 r2747281	Bagrax County	5	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.33,41.559,87.434,42.233	10	0
-r2748930	Baicheng County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.627,41.409,83.041,42.648	11	0
+r2748930	Baicheng County	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.627,41.409,83.041,42.648	11	10
 r2750324	Barbonne-Fayel	10	Grand Est, France	3.636,48.633,3.741,48.676	10	5
 r275075	Bad Hersfeld	9	Hessen, Deutschland	9.613,50.814,9.829,50.909	15	8
 r2751044	Baudement	10	Grand Est, France	3.745,48.562,3.799,48.599	10	3
 r2751222	Bamboutos	4	Ouest, Cameroun	10.079,5.503,10.564,5.834	10	0
-r2751562	Baijiantan District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.943,45.412,85.6,45.825	10	0
+r2751562	Baijiantan District	8	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.943,45.412,85.6,45.825	10	9
 r275257	Baillou	10	Centre-Val de Loire, France	0.819,47.954,0.888,48.01	11	4
 r2752813	Bayannur City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	105.213,40.171,109.898,42.461	13	12
 r2752950	Bayan Obo Mining District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	109.819,41.645,110.07,41.916	13	8
 r2752954	Baotou City	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	109.262,40.246,111.436,42.736	15	12
 r2753138	Bahiret el Bibane	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.915,34.592,-4.81,34.665	8	7
 r2753353	Bairin Left Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.734,43.616,119.808,44.782	12	10
-r2753354	Bairin Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.188,43.214,120.082,44.467	11	0
+r2753354	Bairin Right Banner	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.188,43.214,120.082,44.467	11	9
 r2755122	Baiquan County	5	黑龙江省, 中国	125.499,47.298,126.553,47.882	11	0
 r2755757	Bayan County	9	黑龙江省, 中国	126.757,45.906,127.702,46.672	11	11
 r2757094	Baoqing County	5	黑龙江省, 中国	131.239,45.814,133.491,46.892	11	11
@@ -6453,7 +6453,7 @@ r275964	Bant	10	Flevoland, Nederland	5.696,52.745,5.82,52.809	11	6
 r276112	Ballrechten-Dottingen	6	Baden-Württemberg, Deutschland	7.67,47.847,7.729,47.868	11	6
 r2761881	Barkers Creek	6	Victoria, Australia	144.195,-37.058,144.273,-36.986	8	0
 r2762626	Baishan City	8	吉林省, 中国	126.114,41.361,128.312,42.841	13	11
-r2763763	Baicheng City	8	吉林省, 中国	121.636,44.232,124.366,46.303	13	0
+r2763763	Baicheng City	8	吉林省, 中国	121.636,44.232,124.366,46.303	13	12
 r276582	Ballum	10	Fryslân, Nederland	5.66,53.342,5.732,53.481	11	5
 r2770753	Bayonne	5	Nouvelle-Aquitaine, France	-1.791,43.008,-0.897,43.547	13	0
 r2772178	Bad Ditzenbach	10	Baden-Württemberg, Deutschland	9.654,48.55,9.731,48.638	12	7
@@ -6462,9 +6462,9 @@ r2772998	Bagneux	10	Grand Est, France	5.847,48.54,5.904,48.574	10	4
 r2772999	Barisey-au-Plain	10	Grand Est, France	5.825,48.504,5.876,48.544	10	5
 r2773000	Battigny	10	Grand Est, France	5.957,48.429,6.011,48.456	11	4
 r2773252	Baudrières	10	Bourgogne-Franche-Comté, France	4.961,46.635,5.037,46.698	10	5
-r2773986	Baise	8	广西壮族自治区, 中国	104.448,22.856,107.883,25.102	13	0
+r2773986	Baise	8	广西壮族自治区, 中国	104.448,22.856,107.883,25.102	13	12
 r2774073	Bad Urach	9	Baden-Württemberg, Deutschland	9.345,48.436,9.488,48.534	15	8
-r2774379	Bama Yao Autonomous County	8	广西壮族自治区, 中国	106.856,23.833,107.544,24.401	12	0
+r2774379	Bama Yao Autonomous County	8	广西壮族自治区, 中国	106.856,23.833,107.544,24.401	12	9
 r2779376	Balingen	9	Baden-Württemberg, Deutschland	8.768,48.214,8.947,48.326	14	9
 r2783466	Baiyun	8	贵州省, 中国	106.537,26.639,106.82,26.825	10	0
 r2783510	Banqiao District	6	新北市, 臺灣	121.424,24.972,121.489,25.04	14	11
@@ -6473,10 +6473,10 @@ r2784607	Baoting Li and Miao Autonomous County	8	海南省, 中国	109.399,18.38
 r2785344	Barkam	8	四川省, 中国	101.281,31.59,102.673,32.408	12	9
 r2785519	Baiyü County	8	四川省, 中国	98.601,30.384,99.944,31.649	11	9
 r2787654	Bazhou	8	四川省, 中国	106.615,31.505,107.117,32.061	10	11
-r2787658	Bazhong	8	四川省, 中国	106.359,31.25,107.759,32.74	13	0
+r2787658	Bazhong	8	四川省, 中国	106.359,31.25,107.759,32.74	13	12
 r2787775	Bad Säckingen	9	Baden-Württemberg, Deutschland	7.907,47.544,8.014,47.592	14	8
 r278944	Baillif	9	Guadeloupe, France	-61.751,16.01,-61.681,16.09	11	7
-r2789723	Baoxing County	8	四川省, 中国	102.412,30.153,103.035,30.941	11	0
+r2789723	Baoxing County	8	四川省, 中国	102.412,30.153,103.035,30.941	11	8
 r278979	Basse-Terre	9	Guadeloupe, France	-61.746,15.986,-61.712,16.013	14	7
 r2791016	Ballendorf	10	Baden-Württemberg, Deutschland	10.054,48.541,10.11,48.587	11	5
 r2792054	Bartholomä	10	Baden-Württemberg, Deutschland	9.908,48.725,10.01,48.762	12	6
@@ -6568,7 +6568,7 @@ r2886133	Barton St. David	10	England, United Kingdom	-2.674,51.078,-2.639,51.102
 r288756	Bayenghem-lès-Éperlecques	10	Hauts-de-France, France	2.1,50.789,2.136,50.819	10	6
 r2895974	Ballyrobin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.439,55.097,-6.42,55.114	0	0
 r2896949	Barlinek	9	Woj Zachodniopomorskie, Polska	15.019,52.863,15.333,53.085	10	8
-r2901064	Basavilbaso	10	Entre Ríos, Argentina	-58.931,-32.412,-58.819,-32.308	11	0
+r2901064	Basavilbaso	10	Entre Ríos, Argentina	-58.931,-32.412,-58.819,-32.308	11	7
 r2902365	Bajo Guadalentín	6	Región de Murcia, España	-1.672,37.517,-1.208,37.942	10	0
 r2902811	Ballhausen	10	Thüringen, Deutschland	10.864,51.133,10.918,51.183	10	0
 r2903073	Bardo	9	Woj Dolnoslaskie, Polska	16.674,50.456,16.828,50.572	10	7
@@ -6626,7 +6626,7 @@ r296776	Bandeirante	10	Santa Catarina, Brasil	-53.744,-26.848,-53.574,-26.684	10
 r2970191	Banie Mazurskie	10	Woj Warmińsko-Mazurskie, Polska	21.938,54.17,22.161,54.337	10	7
 r2970217	Barciany	10	Woj Warmińsko-Mazurskie, Polska	21.162,54.116,21.448,54.335	10	7
 r2971329	Bazeilles-sur-Othain	10	Grand Est, France	5.401,49.482,5.454,49.519	10	4
-r2972160	Baojing County	8	湖南省, 中国	109.176,28.401,109.83,28.916	10	0
+r2972160	Baojing County	8	湖南省, 中国	109.176,28.401,109.83,28.916	10	9
 r2972502	Badonvilliers-Gérauvilliers	10	Grand Est, France	5.533,48.517,5.623,48.569	10	4
 r297472	Bandeirantes	9	Paraná, Brasil	-50.477,-23.275,-50.209,-23.031	12	8
 r297575	Barbosa Ferraz	9	Paraná, Brasil	-52.228,-24.235,-51.889,-23.911	11	8
@@ -6656,14 +6656,14 @@ r298315	Bauru	8	São Paulo, Brasil	-49.291,-22.417,-48.934,-22.061	15	11
 r2983446	Baunach (VGem)	6	Bayern, Deutschland	10.741,49.958,10.881,50.052	8	0
 r298357	Barra Bonita	9	São Paulo, Brasil	-48.646,-22.548,-48.448,-22.412	13	9
 r298368	Barra do Turvo	10	São Paulo, Brasil	-48.601,-25.099,-48.21,-24.652	12	7
-r2983956	Badong County	8	湖北省, 中国	110.089,30.228,110.536,31.399	11	0
+r2983956	Badong County	8	湖北省, 中国	110.089,30.228,110.536,31.399	11	9
 r298423	Bastos	9	São Paulo, Brasil	-50.866,-22.014,-50.665,-21.877	12	8
 r298465	Balbinos	10	São Paulo, Brasil	-49.389,-21.952,-49.266,-21.837	10	7
 r2984824	Bad Birnbach (VGem)	6	Bayern, Deutschland	12.986,48.377,13.175,48.492	8	0
 r2984905	Bad Brückenau (VGem)	6	Bayern, Deutschland	9.75,50.219,9.934,50.339	8	0
 r298502	Bariri	9	São Paulo, Brasil	-48.867,-22.192,-48.602,-21.929	12	8
 r2985135	Bärenstein	10	Sachsen, Deutschland	13.01,50.452,13.084,50.566	7	6
-r2989320	Bazhou City	8	河北省, 中国	116.257,38.983,116.92,39.219	11	0
+r2989320	Bazhou City	8	河北省, 中国	116.257,38.983,116.92,39.219	11	10
 r298944	Bassou	10	Bourgogne-Franche-Comté, France	3.49,47.911,3.526,47.938	11	5
 r2989597	Barczewo	9	Woj Warmińsko-Mazurskie, Polska	20.526,53.75,20.899,53.94	10	8
 r2990162	Bazincourt-sur-Saulx	10	Grand Est, France	5.12,48.655,5.162,48.719	10	4
@@ -6672,14 +6672,14 @@ r2994755	Bagneux-la-Fosse	10	Grand Est, France	4.241,47.979,4.35,48.018	10	4
 r2996108	Barbuise	10	Grand Est, France	3.524,48.528,3.598,48.573	10	5
 r2996521	Bar-le-Duc	5	Grand Est, France	4.888,48.471,5.431,49.074	10	0
 r2996569	Bayel	10	Grand Est, France	4.733,48.168,4.857,48.222	11	5
-r2996857	Baihe County	8	陕西省, 中国	109.632,32.545,110.201,32.916	10	0
+r2996857	Baihe County	8	陕西省, 中国	109.632,32.545,110.201,32.916	10	9
 r2997949	Barlavington	11	England, United Kingdom	-0.641,50.926,-0.602,50.959	9	0
 r2999791	Bar-sur-Seine	10	Grand Est, France	4.326,48.08,4.431,48.149	12	6
 r3000207	Baroville	10	Grand Est, France	4.7,48.158,4.791,48.206	10	4
 r300033	Baloži	9	Ķekavas novads, Latvija	24.1,56.855,24.16,56.885	11	7
 r3001265	Bavelincourt	10	Hauts-de-France, France	2.404,49.982,2.491,50.019	10	3
 r300489	Bannay	10	Centre-Val de Loire, France	2.834,47.352,2.92,47.411	10	5
-r3008555	Baode County	8	山西省, 中国	110.939,38.659,111.334,39.112	10	0
+r3008555	Baode County	8	山西省, 中国	110.939,38.659,111.334,39.112	10	10
 r3008912	Bar-sur-Aube	5	Grand Est, France	4.356,48.086,4.865,48.555	10	0
 r3009887	Baboszewo	10	Woj Mazowieckie, Polska	20.149,52.635,20.395,52.788	10	7
 r301130	Barcelona	10	Rio Grande do Norte, Brasil	-36.032,-6.069,-35.833,-5.893	11	7
@@ -6713,7 +6713,7 @@ r302724	Barreiras do Piauí	9	Piauí, Brasil	-46.028,-10.371,-45.377,-9.68	10	7
 r302756	Barro Duro	9	Piauí, Brasil	-42.577,-5.894,-42.441,-5.725	10	7
 r302767	Barras	8	Piauí, Brasil	-42.647,-4.383,-41.997,-3.927	12	9
 r302841	Baixa Grande do Ribeiro	9	Piauí, Brasil	-45.564,-9.243,-44.816,-7.788	11	8
-r3028610	Baishui County	8	陕西省, 中国	109.277,35.061,109.765,35.451	10	0
+r3028610	Baishui County	8	陕西省, 中国	109.277,35.061,109.765,35.451	10	9
 r3028956	Barges	10	Auvergne-Rhône-Alpes, France	3.859,44.82,3.919,44.846	10	4
 r3030236	Bakhchysarai	9	Автономна Республіка Крим, Україна	33.833,44.734,33.916,44.769	15	8
 r3030275	Bazarçıq	10	Автономна Республіка Крим, Україна	33.937,44.83,33.968,44.838	0	0
@@ -6725,7 +6725,7 @@ r303796	Barra de São Miguel	10	Alagoas, Brasil	-36.027,-9.856,-35.855,-9.766	12
 r303799	Barra de Santo Antônio	9	Alagoas, Brasil	-35.691,-9.443,-35.472,-9.314	11	8
 r303819	Batalha	9	Alagoas, Brasil	-37.22,-9.816,-36.994,-9.601	11	8
 r303886	Barra dos Coqueiros	9	Sergipe, Brasil	-37.044,-10.957,-36.853,-10.738	12	9
-r3048442	Baoji	8	陕西省, 中国	106.309,33.578,108.05,35.107	14	0
+r3048442	Baoji	8	陕西省, 中国	106.309,33.578,108.05,35.107	14	12
 r3058797	Bachórz	10	Woj Podkarpackie, Polska	22.236,49.822,22.309,49.865	10	6
 r3059132	Balneário Rincão	9	Santa Catarina, Brasil	-49.33,-28.883,-49.188,-28.771	11	8
 r3061892	Batetsky	10	Новгородская область, Россия	30.275,58.637,30.321,58.661	10	6
@@ -6833,8 +6833,8 @@ r3200568	Bąkowiec	10	Woj Mazowieckie, Polska	21.673,51.485,21.762,51.519	9	5
 r3206276	Bambergen	10	Baden-Württemberg, Deutschland	9.183,47.776,9.227,47.808	0	5
 r3207707	Bao'an Village	6	高雄市, 臺灣	120.342,22.591,120.355,22.601	0	0
 r3212272	Balaki	10	Labé, Guinée	-12.164,11.947,-11.365,12.453	8	0
-r3214211	Banjul	9	Gambia	-16.597,13.42,-16.535,13.472	16	0
-r3216581	Baokang County	8	湖北省, 中国	110.758,31.357,111.539,32.11	10	0
+r3214211	Banjul	9	Gambia	-16.597,13.42,-16.535,13.472	16	8
+r3216581	Baokang County	8	湖北省, 中国	110.758,31.357,111.539,32.11	10	9
 r3220809	Bahu	9	山东省, 中国	118.499,35.161,118.654,35.275	7	0
 r3222934	Balice	10	Woj Małopolskie, Polska	19.764,50.062,19.832,50.105	11	6
 r3226087	Baqiao District	8	陕西省, 中国	108.991,34.168,109.273,34.462	11	0
@@ -6860,8 +6860,8 @@ r3248271	Barly	10	Hauts-de-France, France	2.241,50.183,2.307,50.229	10	4
 r3256193	Balham	10	Grand Est, France	4.14,49.483,4.165,49.5	10	4
 r3258139	Barby	10	Grand Est, France	4.281,49.506,4.348,49.545	10	5
 r3258819	Ballay	10	Grand Est, France	4.706,49.408,4.806,49.438	11	4
-r3259439	Baofeng County	8	河南省, 中国	112.713,33.781,113.299,34.029	11	0
-r3262704	Bagongshan District	8	安徽省, 中国	116.767,32.599,116.876,32.713	10	0
+r3259439	Baofeng County	8	河南省, 中国	112.713,33.781,113.299,34.029	11	10
+r3262704	Bagongshan District	8	安徽省, 中国	116.767,32.599,116.876,32.713	10	10
 r3266530	Barbarka	10	Woj Małopolskie, Polska	19.869,50.252,19.906,50.278	8	0
 r3266584	Banogne-Recouvrance	10	Grand Est, France	4.088,49.545,4.178,49.597	10	4
 r3271754	Batowice	10	Woj Małopolskie, Polska	20.005,50.104,20.032,50.118	10	5
@@ -6873,7 +6873,7 @@ r3281963	Baljuvon District	4	Вилояти Хатлон, Тоҷикистон	6
 r3283776	Bahnstadt	6	Baden-Württemberg, Deutschland	8.642,49.396,8.68,49.411	0	0
 r3285253	Bazoches-au-Houlme	10	Normandie, France	-0.323,48.8,-0.212,48.854	10	5
 r3286885	Baodi District	8	天津市, 中国	117.141,39.345,117.7,39.834	11	11
-r3288956	Baohe District	8	安徽省, 中国	117.228,31.639,117.426,31.865	11	0
+r3288956	Baohe District	8	安徽省, 中国	117.228,31.639,117.426,31.865	11	11
 r3289156	Baâlons	10	Grand Est, France	4.622,49.581,4.705,49.62	10	4
 r3293822	Barville	10	Normandie, France	0.467,49.147,0.502,49.165	10	3
 r3302861	Bahía Blanca	8	Buenos Aires, Argentina	-62.353,-38.765,-62.16,-38.633	15	10
@@ -6930,7 +6930,7 @@ r336856	Barra do Ouro	10	Tocantins, Brasil	-47.745,-7.992,-47.424,-7.433	10	7
 r3379406	Batas Desa Badrain	6	Nusa Tenggara Barat, Indonesia	116.162,-8.625,116.178,-8.607	0	0
 r3379458	Baishu Village	6	高雄市, 臺灣	120.296,22.753,120.306,22.765	8	0
 r3382266	Bayan-Ölgii	3	Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	87.735,46.542,91.927,50.001	14	0
-r3383329	Baixiang County	8	河北省, 中国	114.596,37.405,114.785,37.622	10	0
+r3383329	Baixiang County	8	河北省, 中国	114.596,37.405,114.785,37.622	10	9
 r3386400	Bassevelde	10	Vlaanderen, België / Belgique / Belgien	3.613,51.205,3.72,51.255	10	6
 r3388425	Baardegem	10	Vlaanderen, België / Belgique / Belgien	4.12,50.939,4.163,50.973	10	6
 r338875	Bad Homburg vor der Höhe	9	Hessen, Deutschland	8.496,50.2,8.712,50.275	16	9
@@ -7116,7 +7116,7 @@ r3489770	Barchlin	10	Woj Wielkopolskie, Polska	16.389,52,16.435,52.043	8	5
 r348981	Balearic Islands	3	España	1.157,38.64,4.328,40.095	2	0
 r348994	Badajoz	4	Extremadura, España	-7.336,37.941,-4.648,39.451	15	0
 r349035	Barcelona Province	4	Catalunya, España	1.36,41.193,2.778,42.323	16	13
-r3490711	Banda del Río Salí	9	Tucumán, Argentina	-65.201,-26.902,-65.12,-26.831	11	0
+r3490711	Banda del Río Salí	9	Tucumán, Argentina	-65.201,-26.902,-65.12,-26.831	11	9
 r3491324	Bannagh Beg	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.783,54.533,-7.749,54.549	0	0
 r3491325	Bannagh More	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.756,54.538,-7.737,54.549	0	0
 r3491971	Backwood	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.821,54.549,-7.811,54.554	0	0
@@ -7147,7 +7147,7 @@ r3531085	Barwałd Dolny	10	Woj Małopolskie, Polska	19.555,49.848,19.601,49.894	
 r3540219	Bakkarwala	6	Delhi, India	77.016,28.665,77.021,28.669	0	0
 r3540292	Baranove	10	Харківська область, Україна	37.427,49.603,37.451,49.612	8	3
 r3541555	Bariloche Department	4	Río Negro, Argentina	-71.912,-41.992,-71.112,-41.017	11	0
-r3544925	Bamako	8	Bamako, Mali	-8.074,12.511,-7.901,12.714	17	0
+r3544925	Bamako	8	Bamako, Mali	-8.074,12.511,-7.901,12.714	17	12
 r3546053	Babaky	10	Харківська область, Україна	35.353,50.234,35.385,50.25	8	2
 r3546150	Bairak	10	Харківська область, Україна	35.657,50.017,35.673,50.025	7	3
 r3546174	Balabanivka	10	Харківська область, Україна	35.696,50.061,35.707,50.067	8	5
@@ -7254,7 +7254,7 @@ r3668474	Baihe Village	6	新北市, 臺灣	121.534,24.974,121.539,24.979	0	0
 r3668569	Baofu Village	6	新北市, 臺灣	121.545,24.965,121.559,24.987	0	0
 r3668581	Bairen Village	6	新北市, 臺灣	121.534,24.972,121.537,24.976	0	0
 r3668582	Baifu Village	6	新北市, 臺灣	121.533,24.97,121.536,24.973	0	0
-r367045	Bad Münder am Deister	9	Niedersachsen, Deutschland	9.325,52.131,9.516,52.274	13	0
+r367045	Bad Münder am Deister	9	Niedersachsen, Deutschland	9.325,52.131,9.516,52.274	13	8
 r3670951	Baler	9	Central Luzon, Philippines	121.495,15.699,121.642,15.823	13	9
 r367107	Baltasinsky District	4	Татарстан, Россия	49.917,56.235,50.572,56.678	11	0
 r3678016	Bañado de Medina	10	Cerro Largo, Uruguay	-54.355,-32.406,-54.345,-32.398	6	4
@@ -7308,7 +7308,7 @@ r3707407	Bargaja	6	Sokoto, Nigeria	6.403,13.134,6.483,13.26	0	0
 r3707408	Barkeji-Nabaguda	6	Sokoto, Nigeria	4.749,12.316,4.933,12.475	0	0
 r3707409	Basansan	10	Sokoto, Nigeria	5.293,13.078,5.371,13.118	0	0
 r3707410	Bashire-Maikada	6	Sokoto, Nigeria	4.608,12.254,4.768,12.366	0	0
-r3707938	Bagudo	9	Kebbi, Nigeria	3.476,10.894,4.467,11.694	9	0
+r3707938	Bagudo	9	Kebbi, Nigeria	3.476,10.894,4.467,11.694	9	7
 r3707969	Bachaka	6	Kebbi, Nigeria	4.129,13.071,4.503,13.245	0	0
 r3707970	Bagaye Mera	6	Kebbi, Nigeria	4.544,12.821,4.658,12.972	0	0
 r3707971	Bagudo Tuga	6	Kebbi, Nigeria	4.121,11.334,4.318,11.448	0	0
@@ -7394,7 +7394,7 @@ r3721223	Banowa	11	Borno, Nigeria	12.995,13.02,13.478,13.401	0	0
 r3721224	Bargu	6	Borno, Nigeria	11.835,10.059,11.987,10.183	0	0
 r3721225	Barwati	6	Borno, Nigeria	13.735,12.912,13.862,13.029	0	0
 r3722233	Bauchi State	3	Nigeria	8.749,9.498,11.023,12.521	14	0
-r3722235	Bauchi	9	Bauchi, Nigeria	9.61,9.895,10.278,10.612	13	0
+r3722235	Bauchi	9	Bauchi, Nigeria	9.61,9.895,10.278,10.612	13	10
 r3722266	Baba	11	Bauchi, Nigeria	10.344,10.267,10.412,10.397	0	0
 r3722267	Badagari	6	Bauchi, Nigeria	9.625,9.518,9.71,9.627	0	0
 r3722268	Badara	10	Bauchi, Nigeria	10.264,10.271,10.368,10.374	0	0
@@ -7639,7 +7639,7 @@ r3960464	Ballaghmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7
 r3965101	Bartniki	10	Woj Kujawsko-Pomorskie, Polska	19.328,53.266,19.351,53.274	7	0
 r39657	Badolato	10	Calabria, Italia	16.428,38.55,16.573,38.594	12	6
 r3966517	Baião Municipality	9	Porto, Portugal	-8.115,41.09,-7.876,41.249	13	8
-r3969100	Bartensleben	10	Sachsen-Anhalt, Deutschland	11.099,52.22,11.168,52.275	9	0
+r3969100	Bartensleben	10	Sachsen-Anhalt, Deutschland	11.099,52.22,11.168,52.275	9	5
 r397010	Bassemberg	10	Grand Est, France	7.263,48.329,7.293,48.341	11	4
 r3971374	Barneberg	10	Sachsen-Anhalt, Deutschland	11.052,52.11,11.127,52.138	9	5
 r3972270	Batycze	10	Woj Podkarpackie, Polska	22.722,49.849,22.766,49.867	8	0
@@ -7748,7 +7748,7 @@ r41360	Baranello	10	Molise, Italia	14.526,41.502,14.613,41.557	11	6
 r4138161	Ballymontenagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.361,54.823,-6.336,54.834	0	0
 r4141293	Ballycowan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.261,54.821,-6.232,54.836	0	0
 r4141917	Ballymuckvea	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.272,54.792,-6.24,54.812	0	0
-r4142183	Bauer y Sigel	10	Santa Fe, Argentina	-62.025,-31.328,-61.882,-31.201	8	0
+r4142183	Bauer y Sigel	10	Santa Fe, Argentina	-62.025,-31.328,-61.882,-31.201	8	5
 r414250	Bad Kleinkirchheim	10	Kärnten, Österreich	13.741,46.782,13.846,46.923	14	6
 r41474	Bagnoli del Trigno	10	Molise, Italia	14.425,41.665,14.522,41.734	12	5
 r414829	Bad Soden am Taunus	9	Hessen, Deutschland	8.452,50.129,8.518,50.174	14	8
@@ -9251,13 +9251,13 @@ r5605574	Bacanora	4	Sonora, México	-109.577,28.542,-109.225,29.187	10	0
 r5605575	Bacerac	4	Sonora, México	-109.226,30.04,-108.542,30.468	9	0
 r5605576	Bachíniva	4	Chihuahua, México	-107.458,28.625,-107.107,29.081	10	0
 r5605577	Bacoachi	4	Sonora, México	-110.244,30.462,-109.74,30.899	9	0
-r5605578	Badiraguato	9	Sinaloa, México	-107.793,25.067,-106.965,26.143	13	0
+r5605578	Badiraguato	9	Sinaloa, México	-107.793,25.067,-106.965,26.143	13	7
 r5605580	Bahía de Banderas	4	Nayarit, México	-105.589,20.67,-104.957,20.986	12	0
 r5605581	Balleza	4	Chihuahua, México	-106.921,26.191,-106.078,27.209	11	0
 r5605582	Banámichi	4	Sonora, México	-110.542,29.94,-110.013,30.186	9	0
 r5605583	Batopilas	4	Chihuahua, México	-108.038,26.588,-107.346,27.268	10	0
 r5605584	Bavispe	4	Sonora, México	-109.313,30.404,-108.657,30.888	10	0
-r5605585	Baviácora	9	Sonora, México	-110.326,29.432,-109.951,29.797	9	0
+r5605585	Baviácora	9	Sonora, México	-110.326,29.432,-109.951,29.797	9	6
 r5605600	Bácum	4	Sonora, México	-110.315,27.102,-110.006,28.217	10	0
 r5615235	Banaran	10	Daerah Istimewa Yogyakarta, Indonesia	110.185,-7.983,110.233,-7.953	8	0
 r5615246	Banjarsari	10	Daerah Istimewa Yogyakarta, Indonesia	110.139,-7.72,110.195,-7.677	8	0
@@ -9296,13 +9296,13 @@ r5638803	Baghdad	8	محافظة بغداد, العراق	44.185,33.18,44.57,33.4
 r5642661	Bayuquan District	8	辽宁省, 中国	122.037,40.149,122.351,40.365	11	11
 r5643202	Bąków	10	Woj Śląskie, Polska	18.68,49.88,18.756,49.907	10	0
 r5644976	Babyna	10	Львівська область, Україна	23.26,49.554,23.287,49.573	9	6
-r5651666	Baoshan District	8	黑龙江省, 中国	131.282,46.267,131.76,46.624	9	0
+r5651666	Baoshan District	8	黑龙江省, 中国	131.282,46.267,131.76,46.624	9	9
 r5653850	Barva	9	Heredia, Costa Rica	-84.13,10.015,-84.116,10.026	9	7
 r5657722	Bailu	9	江西省, 中国	115.96,29.446,116.137,29.54	8	0
 r5658576	Baita District	8	辽宁省, 中国	123.133,41.227,123.231,41.292	10	0
 r5664101	Bao'an District	8	广东省, 中国	113.681,22.52,113.974,22.864	13	13
 r5668287	Banfu	9	广东省, 中国	113.25,22.332,113.386,22.441	9	0
-r5669507	Baoying County	8	江苏省, 中国	119.143,33.019,119.718,33.417	11	0
+r5669507	Baoying County	8	江苏省, 中国	119.143,33.019,119.718,33.417	11	10
 r5670515	Barrantes	6	Heredia, Costa Rica	-84.164,10.008,-84.143,10.021	8	0
 r5670537	Barva Canton	4	Heredia, Costa Rica	-84.146,10.01,-84.085,10.137	11	0
 r5671332	Basile (chefferie)	6	Sud-Kivu, République démocratique du Congo	28.183,-3.359,28.682,-2.782	0	0
@@ -9411,7 +9411,7 @@ r5961441	Bacalar Municipality	4	Quintana Roo, México	-89.149,18.626,-87.549,19.
 r5961442	Balancán Municipality	4	Tabasco, México	-91.713,17.421,-90.987,18.171	11	9
 r5969329	Bachatsky	9	Кемеровская область, Россия	86.051,54.27,86.13,54.294	12	8
 r5973829	Banderaló	10	Buenos Aires, Argentina	-63.386,-35.027,-63.365,-35.003	10	6
-r5978331	Banda Aceh	8	Aceh, Indonesia	95.275,5.516,95.378,5.607	15	0
+r5978331	Banda Aceh	8	Aceh, Indonesia	95.275,5.516,95.378,5.607	15	10
 r5978332	Baiturrahman	5	Aceh, Indonesia	95.308,5.531,95.329,5.561	8	0
 r5978333	Banda Raya	5	Aceh, Indonesia	95.3,5.516,95.33,5.54	8	0
 r5994625	Bałażówka	10	Woj Małopolskie, Polska	20.359,49.747,20.374,49.759	8	0
@@ -9537,8 +9537,8 @@ r6148920	Barranca	10	Puntarenas, Costa Rica	-84.763,9.961,-84.662,10.042	9	9
 r6150269	Baird Bay	11	South Australia, Australia	134.339,-33.182,134.392,-33.113	9	0
 r6151222	Baitz	10	Brandenburg, Deutschland	12.632,52.154,12.694,52.22	9	4
 r6156048	Bagaces Canton	4	Guanacaste, Costa Rica	-85.434,10.25,-85.061,10.776	10	0
-r6166148	Baling	9	Kedah, Malaysia	100.603,5.393,101.124,6.051	12	0
-r6166149	Bandar Baharu	9	Kedah, Malaysia	100.492,5.076,100.738,5.337	11	0
+r6166148	Baling	9	Kedah, Malaysia	100.603,5.393,101.124,6.051	12	10
+r6166149	Bandar Baharu	9	Kedah, Malaysia	100.492,5.076,100.738,5.337	11	9
 r6168644	Ballina Shire Council	4	New South Wales, Australia	153.363,-29.001,153.609,-28.704	10	0
 r6179007	Baryatino	10	Калужская область, Россия	34.485,54.29,34.567,54.352	10	6
 r6185647	Batangas City	8	Calabarzon, Philippines	120.986,13.474,121.191,13.849	14	11
@@ -9560,15 +9560,15 @@ r6225379	Barika district	4	بريكة ⴱⴰⵔⵉⴽⴰ, ⵍⵣⵣⴰⵢⴻⵔ 
 r6229246	Baranowice	10	Woj Dolnoslaskie, Polska	17.065,51.557,17.099,51.573	8	0
 r6229247	Bartniki	10	Woj Dolnoslaskie, Polska	17.512,51.543,17.576,51.577	8	0
 r6233936	Barycz	10	Woj Świętokrzyskie, Polska	20.213,50.945,20.226,50.953	6	0
-r62340	Baden-Baden	9	Baden-Württemberg, Deutschland	8.108,48.667,8.321,48.848	17	0
+r62340	Baden-Baden	9	Baden-Württemberg, Deutschland	8.108,48.667,8.321,48.848	17	9
 r62384	Bautzen - Budyšin	4	Sachsen, Deutschland	13.76,51.019,14.702,51.545	13	0
 r6243804	Bąków	10	Woj Dolnoslaskie, Polska	17.546,51.399,17.569,51.417	7	0
 r6252440	Bartków	10	Woj Dolnoslaskie, Polska	17.29,51.305,17.369,51.357	8	0
-r62525	Bamberg	9	Bayern, Deutschland	10.827,49.843,10.961,49.929	17	0
+r62525	Bamberg	9	Bayern, Deutschland	10.827,49.843,10.961,49.929	17	9
 r62553	Barnim	4	Brandenburg, Deutschland	13.392,52.546,14.156,53.059	13	0
 r6260003	Bartków	10	Woj Świętokrzyskie, Polska	20.64,50.971,20.651,50.989	9	5
 r62611	Baden-Württemberg	3	Deutschland	7.512,47.532,10.496,49.791	18	14
-r62640	Bayreuth	9	Bayern, Deutschland	11.475,49.888,11.673,49.977	16	0
+r62640	Bayreuth	9	Bayern, Deutschland	11.475,49.888,11.673,49.977	16	9
 r6264684	Barcza	10	Woj Świętokrzyskie, Polska	20.757,50.936,20.777,50.95	8	5
 r6274335	Bago Bantay	6	Metro Manila, Philippines	121.019,14.655,121.037,14.666	0	0
 r6275134	Ballingham	10	England, United Kingdom	-2.65,51.969,-2.6,51.992	9	0
@@ -9807,7 +9807,7 @@ r6669186	Ballast Head	6	South Australia, Australia	137.705,-35.782,137.804,-35.7
 r6669334	Baudin Beach	11	South Australia, Australia	137.857,-35.794,137.876,-35.773	8	3
 r6675642	Baijie	9	四川省, 中国	105.427,28.614,105.579,28.732	7	0
 r6678717	Barossa Goldfields	6	South Australia, Australia	138.787,-34.671,138.843,-34.639	9	0
-r6689723	Băilești	8	Dolj, România	23.215,43.942,23.404,44.076	12	0
+r6689723	Băilești	8	Dolj, România	23.215,43.942,23.404,44.076	12	8
 r6694954	Bakara	11	South Australia, Australia	139.759,-34.741,139.879,-34.607	8	0
 r6694959	Bakara Well	6	South Australia, Australia	139.759,-34.615,139.935,-34.527	0	0
 r6703191	Bangham	6	South Australia, Australia	140.791,-36.669,140.969,-36.485	8	0
@@ -10012,8 +10012,8 @@ r7134894	Balta	10	ولاية جندوبة, تونس	8.926,36.682,8.978,36.726	0	
 r7143175	Barringun	6	New South Wales, Australia	145.704,-29.02,145.721,-28.999	0	0
 r7144647	Barbarówka	10	Woj Lubelskie, Polska	23.732,51.122,23.764,51.136	8	0
 r7149442	Bay Springs	10	Mississippi, United States	-89.322,31.947,-89.23,32.02	11	6
-r7151468	Barahona	8	Barahona, República Dominicana	-71.212,18.115,-71.055,18.258	13	0
-r7152104	Bay St. Louis	9	Mississippi, United States	-89.435,30.239,-89.306,30.366	13	0
+r7151468	Barahona	8	Barahona, República Dominicana	-71.212,18.115,-71.055,18.258	13	10
+r7152104	Bay St. Louis	9	Mississippi, United States	-89.435,30.239,-89.306,30.366	13	7
 r7155868	Baldwyn	10	Mississippi, United States	-88.668,34.47,-88.608,34.539	11	7
 r7158006	Barchaczów	10	Woj Lubelskie, Polska	23.354,50.667,23.416,50.691	8	5
 r7158986	Batesville	9	Mississippi, United States	-90.02,34.278,-89.851,34.358	12	7
@@ -10087,7 +10087,7 @@ r7304697	Bayandun	4	Дорнод ᠳᠣᠷᠤᠨᠠᠳᠤ, Монгол улс �
 r7304698	Bayan-Uul	4	Дорнод ᠳᠣᠷᠤᠨᠠᠳᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	111.997,48.646,113.323,49.523	10	0
 r7304754	Bayantsagaan	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.328,44.781,99.636,45.798	10	0
 r7304755	Bayanlig	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.099,43.813,101.808,44.961	9	0
-r7304756	Bayankhongor	8	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.575,46.124,100.761,46.241	12	0
+r7304756	Bayankhongor	8	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.575,46.124,100.761,46.241	12	8
 r7304757	Bayangovi	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	99.623,43.964,100.624,45.085	9	0
 r7304758	Bayanbulag	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	97.633,46.518,98.491,47.188	10	0
 r7304759	Bayan-Ovoo	4	Баянхонгор ᠪᠠᠶᠠᠨ ᠬᠣᠩᠭᠣᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	99.813,45.746,100.75,46.571	10	0
@@ -10100,11 +10100,11 @@ r7305012	Bayannuur	4	Баян-Өлгий ᠪᠠᠶ᠋ᠠᠨ ᠥᠯᠦᠭᠡᠢ, 
 r7305297	Baruunturuun	4	Увс ᠤᠪᠰᠤ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	94.168,49.514,95.506,50.055	0	0
 r7305548	Bayanzurkh	4	Хөвсгөл ᠬᠥᠪᠰᠦᠭᠦᠯ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.067,49.936,99.299,50.55	10	0
 r7306868	Baco	6	Chiriquí, Panamá	-82.826,8.312,-82.702,8.439	8	7
-r7307122	Baruun-Urt	8	Сүхбаатар ᠰᠦᠬᠡ ᠪᠠᠭᠠᠲᠤᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	113.23,46.652,113.33,46.712	12	0
+r7307122	Baruun-Urt	8	Сүхбаатар ᠰᠦᠬᠡ ᠪᠠᠭᠠᠲᠤᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	113.23,46.652,113.33,46.712	12	8
 r7311000	Barden	10	England, United Kingdom	-1.996,53.993,-1.851,54.046	9	0
 r7311915	Barkeliai	10	Klaipėdos apskritis, Lietuva	21.285,56,21.323,56.023	7	3
 r7314792	Bank Newton	11	England, United Kingdom	-2.19,53.958,-2.123,53.99	8	3
-r7322726	Bangui	8	Ködörösêse tî Bêafrîka / République centrafricaine	18.524,4.324,18.644,4.433	16	0
+r7322726	Bangui	8	Ködörösêse tî Bêafrîka / République centrafricaine	18.524,4.324,18.644,4.433	16	11
 r73267	Bastelicaccia	10	Corse, France	8.802,41.904,8.872,41.962	11	7
 r73444	Bastia	9	Corse, France	9.39,42.661,9.458,42.711	15	9
 r7345873	Balaka	4	Southern Region, Malawi	34.814,-15.328,35.301,-14.739	10	0
@@ -10119,15 +10119,15 @@ r7381478	Baitian	10	江西省, 中国	117.177,28.455,117.319,28.58	0	0
 r7381689	Balhannah	10	South Australia, Australia	138.781,-35.032,138.879,-34.955	10	6
 r7385301	Bandeiras	10	Açores, Portugal	-28.495,38.469,-28.4,38.561	10	5
 r7391381	Balka	11	Одеська область, Україна	30.654,46.379,30.657,46.385	8	2
-r7394782	Baní	8	Peravia, República Dominicana	-70.588,18.194,-70.226,18.509	13	0
+r7394782	Baní	8	Peravia, República Dominicana	-70.588,18.194,-70.226,18.509	13	10
 r73993	Barbentane	10	Provence-Alpes-Côte d'Azur, France	4.709,43.858,4.793,43.925	12	7
 r7400311	Baiguan	9	湖南省, 中国	113.204,27.747,113.357,27.882	7	0
-r7400827	Bánica	9	Elías Piña, República Dominicana	-71.809,18.942,-71.503,19.094	11	0
+r7400827	Bánica	9	Elías Piña, República Dominicana	-71.809,18.942,-71.503,19.094	11	8
 r74027	Bagneux	10	Hauts-de-France, France	3.266,49.451,3.289,49.469	10	3
 r7403849	Barrigada Municipality	10	Guam, United States	144.78,13.455,144.835,13.502	12	0
 r7405637	Baota Subdistrict	6	湖南省, 中国	112.906,27.822,112.954,27.868	7	0
 r7405644	Bantang Subdistrict	6	湖南省, 中国	112.956,27.835,113.009,27.876	7	0
-r7405667	Bayaguana	9	Monte Plata, República Dominicana	-69.746,18.639,-69.365,18.992	11	0
+r7405667	Bayaguana	9	Monte Plata, República Dominicana	-69.746,18.639,-69.365,18.992	11	9
 r7415	Bas-Rhin	4	Grand Est, France	6.941,48.12,8.233,49.078	15	12
 r7423324	Baogong Subdistrict	6	安徽省, 中国	117.28,31.834,117.302,31.865	7	0
 r7425007	Bailong Town	9	安徽省, 中国	117.338,32.034,117.503,32.273	7	0
@@ -10261,7 +10261,7 @@ r7507361	Baryski	11	Гродзенская вобласць, Беларусь	24
 r7509270	Bayary	11	Гродзенская вобласць, Беларусь	25.296,54.163,25.315,54.171	7	4
 r7509446	Bayary	11	Гродзенская вобласць, Беларусь	25.239,54.041,25.244,54.044	6	0
 r7509959	Bajevica	10	Централна Србија, Србија	20.437,43.085,20.485,43.11	8	5
-r7510550	Balzan	10	Malta	14.446,35.893,14.457,35.902	12	0
+r7510550	Balzan	10	Malta	14.446,35.893,14.457,35.902	12	7
 r7511501	Baranava	10	Гродзенская вобласць, Беларусь	23.905,53.515,23.936,53.523	6	5
 r7511543	Bandary	11	Гродзенская вобласць, Беларусь	24.287,53.667,24.296,53.674	6	0
 r7511561	Bayary	11	Гродзенская вобласць, Беларусь	23.983,53.714,23.989,53.72	6	0
@@ -10581,7 +10581,7 @@ r8423175	Bamburgh	10	England, United Kingdom	-1.765,55.573,-1.675,55.62	14	0
 r8434066	Bamianshan	9	湖南省, 中国	113.515,25.836,113.68,25.979	8	0
 r8437549	Baitsi District	4	Ubenide, Naoero	166.926,-0.524,166.941,-0.506	11	5
 r84414	Balgau	10	Grand Est, France	7.484,47.919,7.583,47.941	11	5
-r8452792	Banff	9	Alberta, Canada	-115.591,51.161,-115.545,51.193	16	0
+r8452792	Banff	9	Alberta, Canada	-115.591,51.161,-115.545,51.193	16	7
 r8465492	Baijia	9	湖南省, 中国	113.172,27.997,113.297,28.079	9	0
 r8467992	Balerno	9	Alba / Scotland, United Kingdom	-3.42,55.819,-3.274,55.896	12	7
 r8483355	Batu Bara	4	Sumatera Utara, Indonesia	99.207,3.015,99.759,3.433	12	0
@@ -10688,7 +10688,7 @@ r88857	Bad Schallerbach	10	Oberösterreich, Österreich	13.886,48.219,13.937,48.
 r8889973	Bakersfield	10	Vermont, United States	-72.861,44.728,-72.678,44.839	10	6
 r88950	Barnave	10	Auvergne-Rhône-Alpes, France	5.331,44.639,5.418,44.679	10	4
 r8898133	Barre Town	11	Vermont, United States	-72.56,44.129,-72.419,44.241	11	0
-r8907075	Bagrax	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.602,41.928,86.721,42.045	7	0
+r8907075	Bagrax	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.602,41.928,86.721,42.045	7	8
 r8907108	Bagrax	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.33,41.559,87.434,42.22	7	0
 r8921219	Babah Rot	5	Aceh, Indonesia	96.584,3.737,96.841,4.094	8	0
 r8922257	Badar	5	Aceh, Indonesia	97.758,3.51,97.872,3.687	7	0
@@ -10794,7 +10794,7 @@ r9223941	Baikeng Village	6	澎湖縣, 臺灣	119.651,23.59,119.666,23.599	3	0
 r9223946	Balakleia	10	Черкаська область, Україна	31.683,49.18,31.781,49.249	10	7
 r9225497	Bailey	10	Texas, United States	-96.169,33.427,-96.161,33.44	10	4
 r9226130	Bărbătești	4	Vâlcea, România	24.07,45.115,24.141,45.242	0	0
-r92277	Bangkok	8	ประเทศไทย	100.328,13.494,100.939,13.955	19	0
+r92277	Bangkok	8	ประเทศไทย	100.328,13.494,100.939,13.955	19	13
 r9230008	Barr Settlement	10	Nova Scotia, Canada	-63.65,45.116,-63.583,45.156	0	0
 r9231884	Bad Ems-Nassau	6	Rheinland-Pfalz, Deutschland	7.645,50.239,7.905,50.402	11	0
 r9232298	Bayswater	10	Nova Scotia, Canada	-64.097,44.476,-64.039,44.525	0	0
@@ -10813,7 +10813,7 @@ r9249915	Bakhtyn	10	Харківська область, Україна	37.517,4
 r9254481	Barronsfield	10	Nova Scotia, Canada	-64.412,45.71,-64.324,45.771	0	0
 r9260752	Barneys River Station	10	Nova Scotia, Canada	-62.295,45.571,-62.236,45.631	0	0
 r9261384	Baddeck	10	Nova Scotia, Canada	-60.812,46.066,-60.732,46.111	13	0
-r9265624	Badroud	9	استان اصفهان, ایران	51.976,33.68,52.018,33.697	12	0
+r9265624	Badroud	9	استان اصفهان, ایران	51.976,33.68,52.018,33.697	12	8
 r9265764	Baccaro	10	Nova Scotia, Canada	-65.494,43.472,-65.464,43.484	0	0
 r9267408	Banglin Village	6	金門縣, 臺灣	118.323,24.413,118.361,24.441	8	0
 r9274291	Banstead	9	England, United Kingdom	-0.234,51.312,-0.186,51.333	13	0
@@ -11088,7 +11088,7 @@ r9823104	Balazher	10	Закарпатська область, Україна	22.
 r9825207	Banatski Karlovac	9	Војводина, Србија	20.922,44.937,21.058,45.095	12	7
 r9831767	Banatska Dubica	10	Војводина, Србија	20.768,45.208,20.863,45.278	10	4
 r9833319	Băbeni	9	Vâlcea, România	24.166,44.92,24.281,44.993	11	0
-r9833345	Bălcești	9	Vâlcea, România	23.88,44.528,23.997,44.707	11	0
+r9833345	Bălcești	9	Vâlcea, România	23.88,44.528,23.997,44.707	11	7
 r9833431	Bai'an	9	河北省, 中国	113.752,36.996,113.904,37.157	7	0
 r9838035	Bajak	10	Bengkulu, Indonesia	102.258,-3.791,102.264,-3.781	7	0
 r9838290	Banatsko Visnjicevo	10	Војводина, Србија	20.652,45.431,20.707,45.462	10	4
@@ -11134,20 +11134,20 @@ r9992536	Basoko	6	Kwilu, République démocratique du Congo	17.363,-3.363,17.558
 r9996149	Baihe Subdistrict	6	河南省, 中国	112.562,32.943,112.681,33.036	7	0
 r9996852	Bailixi Subdistrict	6	河南省, 中国	112.472,32.979,112.526,33.042	7	0
 r9996971	Bani-Yakeh	10	استان فارس, ایران	52.697,30.088,52.71,30.096	0	5
+r9683226	Bathurst	8	New Brunswick / Nouveau-Brunswick, Canada	-65.827,47.532,-65.533,47.692	14	8
+r388270	Banská Bystrica	3	Slovensko	18.479,48.054,20.47,48.947	14	0
+r6605402	Barrhead	9	Alberta, Canada	-114.427,54.109,-114.389,54.145	12	7
+r8369086	Baileys Harbor	10	Wisconsin, United States	-87.214,45.01,-86.43,45.128	11	4
 r2403625	Banyule	4	Victoria, Australia	145.028,-37.785,145.144,-37.683	11	0
 r3333042	Bayside	4	Victoria, Australia	144.98,-37.997,145.055,-37.883	11	0
-r9683226	Bathurst	8	New Brunswick / Nouveau-Brunswick, Canada	-65.827,47.532,-65.533,47.692	14	0
-r8404797	Barrhead	4	Alberta, Canada	-115.202,53.854,-114.051,54.502	10	0
-r388270	Banská Bystrica	3	Slovensko	18.479,48.054,20.47,48.947	14	0
+r9187177	Barnes	6	Wisconsin, United States	-91.552,46.157,-91.426,46.461	10	0
+r10609501	Bawlf	4	Alberta, Canada	-112.479,52.916,-112.459,52.923	10	0
+r9187188	Barksdale	11	Wisconsin, United States	-91.304,46.587,-90.914,46.659	9	0
+r9193950	Barronett	11	Wisconsin, United States	-92.031,45.639,-91.909,45.725	9	0
 r11879149	Barton	6	Wisconsin, United States	-88.282,43.427,-88.161,43.485	9	6
+r9175362	Bass Lake	6	Wisconsin, United States	-91.542,45.872,-91.357,45.983	9	0
+r10608816	Barnwell	4	Alberta, Canada	-112.274,49.75,-112.251,49.768	9	0
+r9193949	Bashaw	11	Wisconsin, United States	-92.032,45.725,-91.908,45.815	8	0
 r12085404	Barre	6	Wisconsin, United States	-91.15,43.812,-91.031,43.863	8	0
 r4869857	Bartelme	6	Wisconsin, United States	-88.981,44.856,-88.859,44.943	8	0
-r8369086	Baileys Harbor	10	Wisconsin, United States	-87.214,45.01,-86.43,45.128	11	4
-r9175362	Bass Lake	6	Wisconsin, United States	-91.542,45.872,-91.357,45.983	9	0
-r9187177	Barnes	6	Wisconsin, United States	-91.552,46.157,-91.426,46.461	10	0
 r9187184	Bayview	6	Wisconsin, United States	-91.052,46.688,-90.852,46.775	8	0
-r9187188	Barksdale	11	Wisconsin, United States	-91.304,46.587,-90.914,46.659	9	0
-r9193949	Bashaw	11	Wisconsin, United States	-92.032,45.725,-91.908,45.815	8	0
-r9193950	Barronett	11	Wisconsin, United States	-92.031,45.639,-91.909,45.725	9	0
-r10608816	Barnwell	4	Alberta, Canada	-112.274,49.75,-112.251,49.768	9	0
-r10609501	Bawlf	4	Alberta, Canada	-112.479,52.916,-112.459,52.923	10	0
