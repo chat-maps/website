@@ -108,3 +108,9 @@ test("level choices: areas to shade by are tracts or dissemination areas, never 
   assert.deepEqual(census.sourceChoices(ctLayer)[0].choices.map((c) => c.value), ["da", "ct"]);
   assert.deepEqual(census.sourceChoices({ source: { plugin: "census", level: "points", year: 2021 } }), []);
 });
+
+test("census money: rounded before the unit is picked ($999,990 is $1M, not $1,000k)", () => {
+  const f = censusFields([{ name: "dwelling_value", kind: "median", label: "median dwelling value ($)" }]).dwelling_value;
+  assert.equal(f.format(999990), "$1M");
+  assert.equal(f.format(62400), "$62.4k");
+});

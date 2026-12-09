@@ -47,13 +47,20 @@
 //   sourceName(source)        a source as words, for a layer's label ("census tract"); "" where it goes without saying
 //   resolveSource(source)     the source to use for one asked for, with a
 //                 note when it differs ({ source, note }): a level not out yet
+//   describe(source)          where a layer's features come from, for notes
+//                 ("from a Google Sheet"); else its plugin and options
+//   sourceIn(text)            the source a chat message gives, or null: a
+//                 link to a Google Sheet ({ plugin, id, gid })
+//   labelFor(source, { fetch })  a promise of a new layer's label (the
+//                 sheet's title); rejects with what to tell the person
 //
 // A layer from a plugin has `source: { plugin, ...options }` (options are
 // the plugin's: strings, numbers or booleans) and no tags. Only that plugin
 // applies to it; after features, everything runs as for OSM layers.
 //
-// ctx: { bbox, layer, signal, osm(bbox, rules), heightAt(point, zoom) }:
-// osm queries the GOB with js/core/rules.js rules; heightAt may be missing (tests).
+// ctx: { bbox, layer, signal, osm(bbox, rules), addresses(bbox, numbers), heightAt(point, zoom) }:
+// osm queries the GOB with js/core/rules.js rules; addresses, for features with
+// any of those house numbers; heightAt may be missing (tests).
 //
 // A field:
 //   label         its row's name in popups, and its sort's
@@ -92,8 +99,9 @@ import { heatTop, pointOf } from "../core/heat.js";
 import pistes from "./pistes/index.js";
 import lifts from "./lifts/index.js";
 import census from "./census/index.js";
+import sheet from "./sheet/index.js";
 
-export const PLUGINS = [transit, pistes, lifts, census];
+export const PLUGINS = [transit, pistes, lifts, census, sheet];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
@@ -113,6 +121,8 @@ export const virtualKeys = (layer) => pluginsFor(layer).flatMap((p) => Object.ke
 
 /** Where a plugin layer's features come from: "from the census plugin (level da, year 2021)". */
 export function describeSource({ plugin, ...opts }) {
+  const own = pluginById(plugin)?.describe?.({ plugin, ...opts });
+  if (own) return own;
   const o = Object.entries(opts).map(([k, v]) => `${k} ${v}`).join(", ");
   return `from the ${plugin} plugin${o ? ` (${o})` : ""}`;
 }
@@ -243,6 +253,12 @@ export function restyleForSource(layer, oldSource) {
 
 /** A source as words ("census tract"), from its plugin's sourceName. */
 export const sourceName = (source) => PLUGINS.find((x) => x.id === source?.plugin)?.sourceName?.(source) || "";
+
+/** The layer source a chat message gives (a sheet's link), or null. */
+export const sourceIn = (text) => PLUGINS.map((p) => p.sourceIn?.(text)).find(Boolean) || null;
+
+/** A promise of the label for a new layer from `source` (its plugin's labelFor), else of null. */
+export const labelFor = async (source, o) => (await PLUGINS.find((x) => x.id === source?.plugin)?.labelFor?.(source, o)) || null;
 
 export function sourceFor(plugin, asked = {}) {
   const p = PLUGINS.find((x) => x.id === plugin);

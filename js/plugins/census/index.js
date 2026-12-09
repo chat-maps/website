@@ -40,7 +40,8 @@ const fgb = () => (reader ??= import("../../vendor/flatgeobuf-geojson.min.js").t
 const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 const round1 = (x) => Math.round(x * 10) / 10;
 // "$62k", "$1.2M"; plain numbers to 3 digits.
-const dollars = (v) => (Math.abs(v) >= 1e6 ? `$${DIGITS.format(v / 1e6)}M` : Math.abs(v) >= 1e4 ? `$${DIGITS.format(v / 1e3)}k` : `$${DIGITS.format(v)}`);
+// (Rounded before the unit is picked: $999,990 is "$1M", not "$1,000k".)
+const dollars = (v) => { const r = Number(v.toPrecision(3)); return Math.abs(r) >= 1e6 ? `$${DIGITS.format(r / 1e6)}M` : Math.abs(r) >= 1e4 ? `$${DIGITS.format(r / 1e3)}k` : `$${DIGITS.format(r)}`; };
 // "median household income (2020, $)" → "median household income (2020)": the unit shows in the number.
 const plainLabel = (label) => label.replace(/,\s*(\$|%)\)/, ")").replace(/\s*\((\$|%)\)/, "");
 

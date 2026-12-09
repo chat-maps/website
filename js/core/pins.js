@@ -37,12 +37,30 @@ export function houseNumbers(value) {
   return out;
 }
 
+/**
+ * The house number and street of an address as a list writes it (a
+ * spreadsheet's Address column), or null: a unit before it is left out
+ * ("#15 675 Superior St", "106 770 Central Spur Rd", "PH1 103 Gorge Rd E",
+ * "B 2235 Shelbourne", "4-1105 Esquimalt Rd"), as is what follows a comma
+ * (", Victoria BC") and a second number ("515/517 Wilson St" → 515).
+ */
+export function listingAddress(text) {
+  const parts = String(text ?? "").replace(/\s+/g, " ").split(",").map((x) => x.trim());
+  for (const part of parts) {
+    const s = part.replace(/^(?:(?:#|unit|suite|apt\.?|apartment|ph|th)\s*[\w-]*\s+|[a-z]\s+(?=\d)|\w*\d\w*\s*[-–]\s*(?=\d)|\d+[a-z]?\s+(?=\d+[a-z]?\s)(?!\d+(?:st|nd|rd|th)\b))/i, "");
+    // (A street may start with a number: "5th Ave".)
+    const m = /^(\d+[a-z]?)(?:\s*\/\s*\d+[a-z]?|\s+1\/2)?\s+((?:[^\d]|\d+(?:st|nd|rd|th)\b).*)$/i.exec(s);
+    if (m && /\p{L}{2}/u.test(m[2])) return { number: m[1].toLowerCase(), street: m[2] };
+  }
+  return null;
+}
+
 // Street names, compared without case, accents, dots or their usual
 // abbreviations ("Fort St." = "fort street").
 const SHORT = {
   street: "st", avenue: "ave", av: "ave", road: "rd", drive: "dr", boulevard: "blvd", crescent: "cres", court: "ct",
   place: "pl", lane: "ln", terrace: "terr", highway: "hwy", parkway: "pkwy", circle: "cir", square: "sq", trail: "trl",
-  saint: "st", north: "n", south: "s", east: "e", west: "w",
+  saint: "st", north: "n", south: "s", east: "e", west: "w", crt: "ct", heights: "hts",
 };
 export const streetKey = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "")
   .split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => SHORT[w] || w).join(" ")} `;

@@ -8,6 +8,7 @@ import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPins } from "./pins.js";
+import { sourceIn, labelFor } from "../plugins/index.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -26,17 +27,19 @@ import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPi
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.
  */
 export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress }) {
-  const spotted = await spotPlaces(text, { near, fetch });
+  // A link to data a plugin reads (a Google Sheet) is a layer of it, whatever else the message says (below).
+  const given = sourceIn(text);
+  const spotted = given ? [] : await spotPlaces(text, { near, fetch });
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   // "pin 35 Dekay St" is an address to pin, and "pin kaufman lofts" a name
   // to pin, whatever else their words could be.
-  const address = parseAddress(text);
-  const pinWanted = pinNameIn(text);
-  let parsed = address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
+  const address = given ? null : parseAddress(text);
+  const pinWanted = given ? null : pinNameIn(text);
+  let parsed = given || address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
   // "move the map to chatel", "go to guelph and waterloo", "map of paris":
   // the area, wherever those places are (spotting alone takes only nearby
   // or well-known ones).
-  const moveTo = !address?.explicit && !pinWanted && MOVE_TO.exec(text.trim());
+  const moveTo = !given && !address?.explicit && !pinWanted && MOVE_TO.exec(text.trim());
   // ("map of …" may be of things, "a map of cafes": only if not otherwise read.)
   if (moveTo && (!/^\W*(?:a\s+|the\s+)?map\s+of\b/i.test(text) || !parsed?.actions.length)) parsed = { area: moveTo[1].split(/\s+(?:and|&)\s+|\s*;\s*/i).filter(Boolean), actions: [] };
   // A layer needs a name lookup's tags, not the features it found.
@@ -82,10 +85,10 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   }
   // Pins to remove ("remove pin 2", "remove 35 dekay"): when it says "pin",
   // or names a pin and isn't otherwise removing a layer.
-  const unpin = pinRemoval(text, spec.pins);
+  const unpin = given ? null : pinRemoval(text, spec.pins);
   if (unpin && (unpin.explicit || !parsed?.actions.some((a) => a.op === "remove"))) parsed = { area: [], actions: [{ op: "unpin", ...unpin }] };
   // A new name for a pin ("rename 96 blucher to Brenden's house").
-  const rename = pinRename(text, spec.pins);
+  const rename = given ? null : pinRename(text, spec.pins);
   if (rename && (rename.explicit || !parsed)) parsed = { area: [], actions: [{ op: "relabel", ...rename }] };
   // An address to pin ("pin 35 Dekay St"): with a pin verb, always; else
   // when nothing else read the message ("35 dekay"). A town after a comma
@@ -113,6 +116,17 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
     else if (choices.length) pinChoices = choices;
     else pinNote = `couldn't find “${pinWanted}” in the area`;
   }
+  // A link to data a plugin reads: a layer of it, named after it (the
+  // sheet's title). Read now, so a sheet that can't be opened is said here.
+  let sourceNote = null;
+  if (given) {
+    parsed = { area: [], actions: [] };
+    try {
+      parsed.actions.push({ op: "add", source: given, what: (await labelFor(given, { fetch })) || given.plugin });
+    } catch (err) {
+      sourceNote = err.message;
+    }
+  }
   const reply = parsed || { area: [], actions: [] };
   const placesBefore = spec.places;
   const changes = applyActions(catalog, spec, reply, text);
@@ -135,6 +149,7 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   changes.missingPlaces = missingPlaces; // (after the lookup above, which sets it)
   if (notFound) changes.notes.push(`nothing called “${notFound}” in the area`);
   if (pinNote) changes.notes.push(pinNote);
+  if (sourceNote) changes.notes.push(sourceNote);
   if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${pinWanted || `${address.number} ${address.street}`}”: which one?${pinChoices.length > 8 ? " (the first 8)" : ""}`);
   pinChoices = pinChoices.slice(0, 8);
   return { reply, changes, pinChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };

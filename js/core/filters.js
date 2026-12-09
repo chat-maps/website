@@ -64,8 +64,11 @@ const FILTERS = {
   containers: (level) => (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
   // Tags matching rules (js/core/rules.js), for plugins' own queries (js/plugins/).
   rules: (rules) => matchRules(rules),
-  // House number `number` ("35", "12b").
-  address: (number) => (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number),
+  // House number `number` ("35", "12b"), or any of a list of them.
+  address: (number) => {
+    const want = new Set([].concat(number));
+    return (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).some((n) => want.has(n));
+  },
   // What's here: the boundaries worth knowing (regions down to
   // neighbourhoods), and everything else that says what it is.
   hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 6 && interesting(tags),

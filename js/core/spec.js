@@ -261,13 +261,13 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     if (note) ch.notes.push(note);
     const l = pluginLayer(source, { label: figureLabel(a.what, source) }, spec.layers.flatMap(coloursShown));
     const same = spec.layers.find((x) => layerKey(x) === layerKey(l));
-    if (same) return figure({ layer: same.id, field: a.colorBy, what: a.what });
+    if (same) return a.colorBy ? figure({ layer: same.id, field: a.colorBy, what: a.what }) : ch.notes.push(`${same.id} already shows ${same.label}, so didn't add it again`);
     // (Kept by a heatmap, which draws its own field, for when it's shown as areas.)
-    l.style.colorBy = a.colorBy;
+    if (a.colorBy) l.style.colorBy = a.colorBy;
     spec.layers.push(l);
     touched.add(l.id);
     ch.refetch.add(l.id);
-    ch.notes.push(`added ${l.id}: ${describeLayer(l)}, ${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${a.colorBy}`}`);
+    ch.notes.push(`added ${l.id}: ${describeLayer(l)}${l.style.heat ? `, a heatmap of ${l.style.heat}` : a.colorBy ? `, coloured by ${a.colorBy}` : ""}`);
   };
   // Colour a source plugin's layer by another of its figures, or show it at another level.
   const figure = (a) => {
