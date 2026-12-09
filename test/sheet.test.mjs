@@ -97,6 +97,13 @@ test("sheet: rows with lat and lng columns are placed there", async () => {
   assert.equal(missed.length, 0);
 });
 
+test("sheet: coordinates where a row has them, its address where it doesn't", async () => {
+  const t = await tableOf([["Address", "Latitude", "Longitude"], ["1 Nowhere St", 48.4, -123.3], ["675 Elm St", "", ""], ["2 Nowhere St", "48.5", "-123.4"], ["3 Nowhere St", 148, -123]]);
+  const { features, missed } = placeRows(t, FOUND);
+  assert.deepEqual(features.map((f) => [f.properties.name, f.geometry.coordinates]), [["1 Nowhere St", [-123.3, 48.4]], ["675 Elm St", [-123.36, 48.42]], ["2 Nowhere St", [-123.4, 48.5]]]);
+  assert.deepEqual(missed.map((m) => m.address), ["3 Nowhere St"], "a latitude past 90 isn't one: looked up by address");
+});
+
 test("sheet: its columns as fields: numbers to colour by, categories, and the rest in popups with links", async () => {
   const fields = sheetFields(await tableOf());
   const by = (h) => Object.values(fields).find((f) => f.label === h);
@@ -170,6 +177,7 @@ test("sheet: the layer's features, fields, popup, panel lines and credit", async
   const missed = summaryLines(layer, { features: r.features }, fields)[1].items.map((x) => x.text);
   assert.equal(missed.length, 3);
   assert.ok(missed.every((t) => /^row \d+.*: .+/.test(t)), missed.join(" | "));
+  assert.equal(summaryLines(layer, { features: r.features }, fields)[1].help, "unmapped-rows", "links to its help page entry");
   // Found in the area's box but outside its outline: said, not drawn.
   r.features[2].properties._outside = true;
   assert.equal(summaryLines(layer, { features: r.features }, fields)[0].text, "2 of 6 rows on the map · 1 just outside the area");

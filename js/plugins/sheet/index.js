@@ -181,6 +181,15 @@ export function sheetFields(table) {
 // What became of each sheet's rows, the last time its layer was drawn: key -> { total, missed: [{ row, address, why }] }.
 const placed = new Map();
 
+// A row's [lng, lat] from its Latitude and Longitude columns (numbers, or
+// text that is one), or null: then it's placed by its address.
+const coord = (cell) => (typeof cell?.v === "number" ? cell.v : /^\s*-?\d+(?:\.\d+)?\s*$/.test(text(cell)) ? Number(text(cell)) : NaN);
+function coordsOf(table, cells) {
+  if (table.lat < 0 || table.lng < 0) return null;
+  const lat = coord(cells[table.lat]), lng = coord(cells[table.lng]);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lng, lat] : null;
+}
+
 /** A table's rows as features: those placed (by lat/lng, or found by address among `found`), and those not. */
 export function placeRows(table, found = [], src = "") {
   const byNumber = new Map();
@@ -189,7 +198,8 @@ export function placeRows(table, found = [], src = "") {
   for (const { row, cells } of table.records) {
     const address = table.address >= 0 ? text(cells[table.address]).replace(/\s+/g, " ") : "";
     let at = null;
-    if (table.lat >= 0 && table.lng >= 0 && Number.isFinite(cells[table.lat]?.v) && Number.isFinite(cells[table.lng]?.v)) at = [cells[table.lng].v, cells[table.lat].v];
+    const ll = coordsOf(table, cells);
+    if (ll) at = ll;
     else {
       const a = listingAddress(address);
       if (!a) { missed.push({ row, address, why: address ? "not an address" : "no address" }); continue; }
@@ -222,8 +232,8 @@ export default {
   },
   async features({ bbox, layer, signal, addresses }) {
     const { table } = await loadSheet(layer.source, { signal });
-    const located = table.lat >= 0 && table.lng >= 0;
-    const numbers = located ? [] : [...new Set(table.records.map((x) => listingAddress(text(x.cells[table.address]))?.number).filter(Boolean))];
+    // Addresses to look up: those of rows without coordinates of their own.
+    const numbers = [...new Set(table.records.filter((x) => !coordsOf(table, x.cells)).map((x) => listingAddress(text(x.cells[table.address]))?.number).filter(Boolean))];
     const found = numbers.length && addresses ? await addresses(bbox, numbers) : [];
     const { features, missed } = placeRows(table, found, keyOf(layer.source));
     placed.set(keyOf(layer.source), { total: table.records.length, found: features.length, missed });
@@ -242,7 +252,7 @@ export default {
     if (r.missed.length) {
       const names = r.missed.map((m) => m.address || `row ${m.row}`);
       lines.push({ text: `Not placed (${r.missed.length}): ${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""}`, why: "rows whose addresses couldn't be found; open to list them all",
-        items: r.missed.map((m) => ({ text: `row ${m.row}${m.address ? `, ${m.address}` : ""}: ${m.why}` })) });
+        items: r.missed.map((m) => ({ text: `row ${m.row}${m.address ? `, ${m.address}` : ""}: ${m.why}` })), help: "unmapped-rows" });
     }
     return lines;
   },
