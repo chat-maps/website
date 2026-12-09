@@ -14,6 +14,9 @@
 //   description: One line for the list of posts and the feed.
 //   ---
 //
+// The date may carry a time, "2026-12-07T23:00" (UTC), to order posts of one
+// day; pages show the day only.
+//
 // An optional blog/intro.md goes at the top of the list of posts.
 //
 //   node tools/blog.mjs          write the pages
@@ -64,7 +67,7 @@ export function readPost(file, src) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error(`${file}: name it with lower-case letters, digits and hyphens (it's the post's address)`);
   const { meta, body } = frontMatter(src);
   if (!meta.title) throw new Error(`${file}: no title (add "title: …" to the front matter)`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date || "")) throw new Error(`${file}: no date, or not YYYY-MM-DD (add "date: 2026-12-09" to the front matter)`);
+  if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(meta.date || "")) throw new Error(`${file}: no date, or not YYYY-MM-DD or YYYY-MM-DDTHH:MM (add "date: 2026-12-09" to the front matter)`);
   return { slug, title: meta.title, date: meta.date, description: meta.description || "", draft: /^(true|yes)$/i.test(meta.draft || ""), html: markdown(body) };
 }
 
@@ -132,7 +135,7 @@ export function build(posts, intro = "") {
       source: `blog/posts/${p.file || p.slug + ".md"}`,
       body: `<article>
 <h1>${inline(p.title)}</h1>
-<p class="date"><time datetime="${p.date}">${p.date}</time></p>
+<p class="date"><time datetime="${p.date.slice(0, 10)}">${p.date.slice(0, 10)}</time></p>
 ${p.html}
 </article>
 <hr />
@@ -140,7 +143,7 @@ ${p.html}
     });
   }
   const list = shown.length
-    ? `<ul class="posts">\n${shown.map((p) => `<li><a href="/blog/${p.slug}">${inline(p.title)}</a> <span class="date"><time datetime="${p.date}">${p.date}</time></span>${p.description ? `<p>${inline(p.description)}</p>` : ""}</li>`).join("\n")}\n</ul>`
+    ? `<ul class="posts">\n${shown.map((p) => `<li><a href="/blog/${p.slug}">${inline(p.title)}</a> <span class="date"><time datetime="${p.date.slice(0, 10)}">${p.date.slice(0, 10)}</time></span>${p.description ? `<p>${inline(p.description)}</p>` : ""}</li>`).join("\n")}\n</ul>`
     : `<p>No posts yet.</p>`;
   files["blog.html"] = page({
     title: "Blog · Chat Maps",
@@ -149,7 +152,8 @@ ${p.html}
     source: "blog/posts/",
     body: `<h1>Blog</h1>\n${intro ? markdown(intro) + "\n" : ""}${list}`,
   });
-  const updated = shown.length ? shown[0].date : "2026-12-09";
+  const stamp = (date) => (date.includes("T") ? `${date}:00Z` : `${date}T00:00:00Z`);
+  const updated = stamp(shown.length ? shown[0].date : "2026-12-09");
   files["blog/feed.xml"] = `<?xml version="1.0" encoding="utf-8"?>
 <!-- ${GENERATED}. -->
 <feed xmlns="http://www.w3.org/2005/Atom">
@@ -157,13 +161,13 @@ ${p.html}
   <link href="${SITE}/blog" />
   <link rel="self" href="${SITE}/blog/feed.xml" />
   <id>${SITE}/blog</id>
-  <updated>${updated}T00:00:00Z</updated>
+  <updated>${updated}</updated>
   <author><name>Chat Maps</name></author>
 ${shown.map((p) => `  <entry>
     <title>${esc(p.title)}</title>
     <link href="${SITE}/blog/${p.slug}" />
     <id>${SITE}/blog/${p.slug}</id>
-    <updated>${p.date}T00:00:00Z</updated>
+    <updated>${stamp(p.date)}</updated>
 ${p.description ? `    <summary>${esc(p.description)}</summary>\n` : ""}    <content type="html">${esc(p.html)}</content>
   </entry>`).join("\n")}
 </feed>
@@ -176,7 +180,7 @@ export const LATEST = 3;
 export function withLatest(home, posts) {
   const shown = posts.filter((p) => !p.draft).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug)).slice(0, LATEST);
   const list = shown.length
-    ? `<ul class="posts">\n${shown.map((p) => `<li><a href="/blog/${p.slug}">${inline(p.title)}</a> <span class="date"><time datetime="${p.date}">${p.date}</time></span>${p.description ? `<p>${inline(p.description)}</p>` : ""}</li>`).join("\n")}\n</ul>\n`
+    ? `<ul class="posts">\n${shown.map((p) => `<li><a href="/blog/${p.slug}">${inline(p.title)}</a> <span class="date"><time datetime="${p.date.slice(0, 10)}">${p.date.slice(0, 10)}</time></span>${p.description ? `<p>${inline(p.description)}</p>` : ""}</li>`).join("\n")}\n</ul>\n`
     : `<p>No posts yet.</p>\n`;
   return home.replace(/(<!-- latest posts:[^>]*-->\n)[\s\S]*?(\s*<!-- \/latest posts -->)/, (_, a, b) => a + list.replace(/^/gm, "    ").replace(/^    $/gm, "") + b.replace(/^\n/, ""));
 }

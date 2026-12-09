@@ -40,6 +40,11 @@ test("build: newest first, drafts left out, feed", () => {
   assert.match(files["blog/feed.xml"], /<updated>2026-12-01T00:00:00Z<\/updated>/);
   assert.match(files["blog/feed.xml"], /<content type="html">&lt;p&gt;new&lt;\/p&gt;<\/content>/);
   assert.throws(() => build([post("a", "2026-01-01"), post("a", "2026-01-02")]), /two posts/);
+  // A time orders posts of one day; pages show the day.
+  const late = build([post("aaa", "2026-12-07"), post("zzz", "2026-12-07T23:00")]);
+  assert.ok(late["blog.html"].indexOf("/blog/zzz") < late["blog.html"].indexOf("/blog/aaa"));
+  assert.match(late["blog/zzz.html"], /<time datetime="2026-12-07">2026-12-07<\/time>/);
+  assert.match(late["blog/feed.xml"], /<updated>2026-12-07T23:00:00Z<\/updated>/);
 });
 
 test("plan: writes new pages and removes the pages of deleted posts", () => {
