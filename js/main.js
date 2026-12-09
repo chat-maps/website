@@ -810,8 +810,10 @@ const heatables = (l) => (layerKind(state.data.get(l.id)) === "point" ? (state.f
 // A plugin's summary line; one with items (the sheet's rows not placed) opens
 // to list them all.
 function summaryLine(x) {
-  if (!x.items?.length) return el("div", { class: "lb-plugin", title: x.why || "" }, x.text);
-  return el("details", { class: "lb-plugin" }, el("summary", { title: x.why || "" }, x.text),
+  // A help page entry (help.html#…) about it.
+  const help = x.help ? [" · ", el("a", { class: "lb-help", href: `help.html#${x.help}`, target: "_blank", rel: "noopener", onclick: (e) => e.stopPropagation() }, "help")] : [];
+  if (!x.items?.length) return el("div", { class: "lb-plugin", title: x.why || "" }, x.text, ...help);
+  return el("details", { class: "lb-plugin" }, el("summary", { title: x.why || "" }, x.text, ...help),
     el("ul", { class: "lb-items" }, x.items.map((it) => el("li", { title: it.why || "" }, it.text))));
 }
 

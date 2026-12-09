@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat Maps help</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png" />
+  <style>
+    body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #fafaf9; }
+    main { max-width: 680px; margin: 0 auto; padding: 28px 20px 56px; }
+    header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    header a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 700; }
+    header .nav { margin-left: auto; color: #2563eb; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+    h1 { font-size: 28px; line-height: 1.2; margin: 24px 0 8px; }
+    h2 { font-size: 19px; margin: 32px 0 6px; }
+    p, li { margin: 6px 0; }
+    ul { padding-left: 22px; }
+    a { color: #2563eb; }
+      h2 { scroll-margin-top: 16px; }
+    h2 a.anchor { color: #9ca3af; text-decoration: none; margin-left: 6px; font-weight: 400; visibility: hidden; }
+    h2:hover a.anchor, h2:target a.anchor { visibility: visible; }
+    h2:target { background: #fef9c3; margin-left: -8px; padding-left: 8px; border-radius: 4px; }
+    code { font-size: 14px; background: #f1f1ef; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><a href="./"><img src="img/logo.svg" alt="" width="28" height="28" />Chat Maps</a><a class="nav" href="about.html">About</a></header>
+
+    <h1>Help</h1>
+    <p>If your issue isn't addressed here, please email <a href="mailto:cldellow@gmail.com">cldellow@gmail.com</a>.</p>
+
+    <!-- Each entry: an h2 with a stable id (the app links to help#<id>); don't rename ids. -->
+
+    <h2 id="unmapped-rows">My spreadsheet / CSV / JSON file has unmapped entries<a class="anchor" href="#unmapped-rows" aria-label="Link to this answer">#</a></h2>
+    <p>Ensure your map area includes the cities where the entries are.</p>
+    <p>If street-address level matching doesn't work (for example, when OSM is missing some data), you can add <code>Latitude</code> and <code>Longitude</code> columns to explicitly specify a location. They will be used when present. <code>Lat</code> and <code>Lon</code> (or <code>Lng</code>) will also work.</p>
+
+  </main>
+</body>
+</html>
