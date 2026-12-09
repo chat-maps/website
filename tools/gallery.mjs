@@ -23,7 +23,7 @@ export const EXAMPLES = [
   "renters and owners as dots in Toronto",
   "parks and schools in Guelph, ON",
   "ski lifts and runs in Whistler, BC",
-  "frequent transit in Kitchener, ON",
+  "frequent transit in Kitchener and Waterloo, ON",
 ];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

@@ -257,3 +257,15 @@ test("an add for what the map already shows is skipped", () => {
   assert.ok(ch.placesChanged);
   assert.match(ch.notes.join("\n"), /L\d+ already shows Parks/);
 });
+
+test("a concept's colour hint: parks in green, unless a layer is green already or a colour is said", async () => {
+  const { resolveColor, DEFAULT_COLORS } = await import("../js/core/colors.js");
+  const green = resolveColor("green");
+  const parks = (used, color) => featureToLayer(catalog, { phrase: "parks", osm: "leisure=park", color }, used).style.color;
+  assert.equal(parks([]), green);
+  assert.equal(parks([DEFAULT_COLORS[0]]), green);
+  assert.equal(parks([green]), DEFAULT_COLORS[0]);
+  assert.equal(parks([], "purple"), resolveColor("purple"));
+  // Without a hint: the next default colour, as before.
+  assert.equal(featureToLayer(catalog, { phrase: "schools", osm: "amenity=school" }, []).style.color, DEFAULT_COLORS[0]);
+});

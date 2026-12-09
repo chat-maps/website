@@ -23,7 +23,7 @@ const out = [];
 const seen = new Set();
 
 for (const c of curated) {
-  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1, ...(c.over ? { over: c.over } : {}), ...(c.not ? { not: c.not } : {}), ...(c.all ? { all: c.all } : {}) });
+  out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1, ...(c.over ? { over: c.over } : {}), ...(c.not ? { not: c.not } : {}), ...(c.all ? { all: c.all } : {}), ...(c.color ? { color: c.color } : {}) });
   seen.add(JSON.stringify(c.tags));
 }
 

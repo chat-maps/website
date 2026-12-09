@@ -80,6 +80,14 @@ export function nextColor(used) {
   return DEFAULT_COLORS.find((c) => !taken.has(c.toLowerCase())) || DEFAULT_COLORS[used.length % DEFAULT_COLORS.length];
 }
 
+// A concept's own colour (parks in green: tools/curated.json "color"), when no
+// layer shows it yet; else null.
+export function hintedColor(concept, used) {
+  const c = resolveColor(concept?.color);
+  if (!c || !Array.isArray(used)) return null;
+  return used.some((u) => String(u).toLowerCase() === c) ? null : c;
+}
+
 // `used`: the colours of the map's layers, so a new one gets another (or a position).
 export function featureToLayer(catalog, feature, used) {
   const r = resolveFeature(catalog, feature.phrase || "", feature.osm || "", feature.concept);
@@ -101,7 +109,7 @@ export function featureToLayer(catalog, feature, used) {
     // { sure, reasons }; dropped once the user picks or accepts a concept.
     match: r.match,
     style: {
-      color: resolveColor(feature.color) || nextColor(used),
+      color: resolveColor(feature.color) || hintedColor(catalog.byId?.get(r.conceptId), used) || nextColor(used),
       width: 2,
       dash: isBoundary,
       fill: !isBoundary,
