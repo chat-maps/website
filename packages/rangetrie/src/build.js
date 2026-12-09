@@ -52,9 +52,10 @@ export function build(rows, { meta = {}, blockBytes = 16384, keep = 50 } = {}) {
       // Path compression: the child's prefix runs on as far as all its keys
       // agree, so a long shared stretch is one step, not one per character.
       const next = commonPrefix(recs[k].key, recs[end - 1].key);
-      children.push({ label: next.slice(prefix.length), ...node(k, end, next, level + 1) });
+      children.push({ label: next.slice(prefix.length), rows: end - k, ...node(k, end, next, level + 1) });
       k = end;
     }
+    children.sort((a, b) => b.rows - a.rows); // stable: ties stay in key order
     const best = recs.slice(mid, hi).sort(byRank).slice(0, keep);
     const own = recs.slice(lo, mid).concat(best).sort(byRank);
     return { bytes: block(prefix, own, children, false), children };

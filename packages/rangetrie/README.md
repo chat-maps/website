@@ -95,6 +95,7 @@ Metadata: UTF-8 JSON at offset 24:
 
 Blocks follow, breadth first, starting with the root (prefix ""). So a block's
 children are contiguous, and the top of the tree is near the start of the file.
+Siblings go busiest first, so the first read covers the common first letters.
 
 Block:
 
@@ -108,7 +109,7 @@ Body, once inflated:
 
 ```
 uint  child count
-      per child:
+      per child, the builder puts the children with the most rows first:
 uint    label length, then the label's UTF-8 bytes: what the child adds to
         the prefix, one or more characters; no two children's labels start
         with the same character

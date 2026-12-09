@@ -190,3 +190,12 @@ test("matches a brute-force search when keys share long stretches", async () => 
     else assert.deepEqual(records.filter((r) => r.key.startsWith(q)).map((r) => r.score).slice(0, 4), under.slice(0, 4).map((r) => r.score), q);
   }
 });
+
+test("a block's busiest children come first, so the first read covers them", async () => {
+  const list = [["apple", 1], ["aardvark", 1]];
+  for (let i = 0; i < 50; i++) list.push([`zebra ${i}`, i]);
+  const index = await open("x", server(build(rows(list), { blockBytes: 128, keep: 2 })));
+  const [first, second] = [...index.root.children.values()];
+  assert.equal(first.label, "zebra");
+  assert.ok(first.offset < second.offset);
+});
