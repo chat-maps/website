@@ -21,7 +21,11 @@ test("spotThings finds the things a message names, without stop words or stray s
   assert.deepEqual(spot("where are the parks?"), ["parks: leisure=park"]);
   // Synonyms count only for several words; colours and verbs aren't things.
   assert.deepEqual(spot("where can i put the green dots"), []);
-  assert.deepEqual(spot("plot the grocery stores"), ["grocery stores: shop=supermarket"]);
+  assert.deepEqual(spot("plot the grocery stores"), ["grocery stores: shop=supermarket|greengrocer|health_food"]);
+  // Groceries are supermarkets, greengrocers and health food stores (#7); each on its own is just that.
+  assert.deepEqual(spot("groceries"), ["groceries: shop=supermarket|greengrocer|health_food"]);
+  assert.deepEqual(spot("supermarkets"), ["supermarkets: shop=supermarket"]);
+  assert.deepEqual(spot("greengrocers"), ["greengrocers: shop=greengrocer"]);
   assert.deepEqual(spot("thanks!"), []);
 });
 
