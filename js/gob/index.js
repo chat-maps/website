@@ -304,7 +304,11 @@ class Gob {
 // geometry. Area relations (multipolygons, boundaries) need every member to
 // close their rings, so they may fetch tiles outside the query. Linear
 // relations (routes) use only tiles already loaded and are clipped to them.
-async function relationGeometry(tip, rel, getTile) {
+// An area's rings are its outer and inner members only: a boundary's
+// "subarea" members (a city's neighbourhoods), "label" and "admin_centre"
+// aren't its edge.
+const AREA_ROLES = new Set(["outer", "inner", ""]);
+export async function relationGeometry(tip, rel, getTile) {
   const outer = [];
   const inner = [];
   const lines = [];
@@ -323,6 +327,7 @@ async function relationGeometry(tip, rel, getTile) {
       return;
     }
     for (const m of rel.members) {
+      if (asArea && !AREA_ROLES.has(m.role || "")) continue;
       let member;
       let mtip = tip;
       if (m.local !== undefined) {

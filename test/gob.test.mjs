@@ -332,3 +332,22 @@ test("httpSource: a replaced file raises GobChangedError", async () => {
   lm = "Tue, 08 Dec 2026 02:50:00 GMT";
   await assert.rejects(src.read(0, 4), GobChangedError);
 });
+
+test("relationGeometry: an area's rings are its outer and inner members, not its subareas", async () => {
+  const { relationGeometry } = await import("../js/gob/index.js");
+  const { WAY, NODE } = await import("../js/gob/tile.js");
+  const sq = (x0, y0, s) => new Float64Array([x0, y0, x0 + s, y0, x0 + s, y0 + s, x0, y0 + s, x0, y0]);
+  // A city (one square), with a neighbourhood (a square overlapping its edge) as a subarea, and a label node.
+  const hood = { type: 2, id: 2, members: [{ local: 2, role: "outer" }] };
+  const features = [
+    { type: WAY, coords: sq(0, 0, 1000) },
+    { type: NODE, x: 500, y: 500 },
+    { type: WAY, coords: sq(800, 800, 400) },
+    hood,
+  ];
+  const city = { id: 1, area: true, members: [{ local: 0, role: "outer" }, { local: 1, role: "label" }, { local: 3, role: "subarea" }] };
+  const { geometry, incomplete } = await relationGeometry(0, city, async () => ({ features }));
+  assert.equal(incomplete, 0);
+  assert.equal(geometry.type, "Polygon", "one ring: the city's own");
+  assert.equal(geometry.coordinates.length, 1);
+});
