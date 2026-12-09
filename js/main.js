@@ -347,7 +347,7 @@ function renderMap() {
       map.addLayer({
         id: `u:${l.id}:heat`, type: "heatmap", source: src, filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
         layout: { visibility: vis },
-        paint: { "heatmap-weight": ["coalesce", ["get", "_w"], 0], "heatmap-radius": heatRadius(lat), "heatmap-intensity": heatIntensity(top), "heatmap-color": heatColor(), "heatmap-opacity": HEAT_OPACITY },
+        paint: { "heatmap-weight": ["coalesce", ["get", "_w"], 0], "heatmap-radius": heatRadius(lat), "heatmap-intensity": heatIntensity(top, lat), "heatmap-color": heatColor(), "heatmap-opacity": HEAT_OPACITY },
       }, labelsBefore);
       continue;
     }

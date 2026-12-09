@@ -2,29 +2,33 @@
 // so many per km² at every zoom; its legend, saved maps and PNG half.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heatRadius, heatIntensity, heatTop, niceCeil, HEAT_RADIUS_M } from "../js/core/heat.js";
+import { heatRadius, heatIntensity, heatTop, niceCeil, groundRadius, HEAT_RADIUS_M, MIN_PX } from "../js/core/heat.js";
 import { legendSubRows, drawOrder, buildSVG, swatchSVG } from "../js/core/svg.js";
 import { fitFields, applyStyleFields } from "../js/plugins/index.js";
 import { fromDoc, toDoc } from "../js/core/mapdoc.js";
 import { pluginLayer } from "../js/core/spec.js";
 
-test("the radius is the same on the ground at every zoom: twice the pixels a zoom in", () => {
-  const [, , , z0, px0, z22, px22] = heatRadius(0);
-  assert.equal(z0, 0);
-  assert.equal(z22, 22);
-  assert.ok(Math.abs(px22 / px0 - 2 ** 22) < 1e-3 * 2 ** 22);
-  // At zoom 15 at the equator a pixel is ~2.39 m (256-px tiles; MapLibre's 512 at zoom z-1).
-  const at15 = px0 * 2 ** 15;
-  assert.ok(Math.abs(at15 - HEAT_RADIUS_M / ((40075016.686 / (512 * 2 ** 15)))) < 1e-6);
-  // Further north, more pixels for the same metres.
-  assert.ok(heatRadius(48.4)[4] > px0 * 1.4);
+// A MapLibre interpolate expression's value at an integer zoom stop.
+const at = (expr, z) => expr[expr.indexOf(z, 3) + 1];
+
+test("the radius is the same on the ground when zoomed in (twice the pixels a zoom in); never under MIN_PX zoomed out", () => {
+  const r = heatRadius(48.4);
+  assert.ok(Math.abs(at(r, 15) / at(r, 14) - 2) < 1e-9);
+  // At zoom 14, 48.4° N: 400 m is 400 / (40075016.686 × cos 48.4° / (512 × 2^14)) px.
+  assert.ok(Math.abs(at(r, 14) - 400 / ((40075016.686 * Math.cos((48.4 * Math.PI) / 180)) / (512 * 2 ** 14))) < 1e-6);
+  // A whole city at zoom 10: 400 m would be ~7 px, specks; it's MIN_PX, wider on the ground.
+  assert.equal(at(r, 10), MIN_PX);
+  assert.ok(groundRadius(48.4, 10) > HEAT_RADIUS_M);
+  assert.equal(groundRadius(48.4, 15), HEAT_RADIUS_M);
 });
 
-test("the intensity makes the top density 1 (the top colour)", () => {
-  // One even sheet of `d` people per km²: each km² of kernel adds up to d × kernel area; times
+test("the intensity makes the top density 1 (the top colour) at every zoom, the kernel wider or not", () => {
+  // One even sheet of `d` people per km² adds up to d × the kernel's area (km²); times
   // MapLibre's GAUSS × intensity, it's d / top.
-  const r = HEAT_RADIUS_M / 1000, area = (Math.PI * r * r) / 4.5;
-  assert.ok(Math.abs(0.3989422804014327 * area * 5000 * heatIntensity(5000) - 1) < 1e-9);
+  for (const z of [8, 10, 12, 15, 18]) {
+    const rKm = groundRadius(43.7, z) / 1000, area = (Math.PI * rKm * rKm) / 4.5;
+    assert.ok(Math.abs(0.3989422804014327 * area * 5000 * at(heatIntensity(5000, 43.7), z) - 1) < 1e-9);
+  }
 });
 
 test("the top: nice numbers; a sheet of people reads at about its density", () => {
