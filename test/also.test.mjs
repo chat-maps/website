@@ -20,11 +20,17 @@ const layerFor = (text) => {
 
 test("groceries take in markets; bike lanes take in painted lanes on roads", () => {
   const g = layerFor("groceries");
-  assert.deepEqual(g.also, [{ amenity: "marketplace" }]);
+  assert.deepEqual(g.also[0], { amenity: "marketplace" });
   const m = layerFilter(g);
   assert.ok(m({ shop: "supermarket" }, "node"));
   assert.ok(m({ amenity: "marketplace", name: "Moss Street Market" }, "way"));
   assert.ok(!m({ shop: "convenience" }, "node"));
+  // Convenience stores of grocer brands (tools/brands/grocery-brands.mjs): Châtel's.
+  assert.ok(m({ shop: "convenience", name: "Sherpa", "brand:wikidata": "Q3481967" }, "node"));
+  assert.ok(m({ shop: "convenience", name: "Casino Shop", "brand:wikidata": "Q89029601" }, "node"));
+  assert.ok(!m({ shop: "convenience", name: "7-Eleven", "brand:wikidata": "Q259340" }, "node"));
+  assert.ok(!m({ shop: "convenience", name: "Circle K", "brand:wikidata": "Q3268010" }, "node"));
+  assert.ok(!m({ amenity: "fuel", "brand:wikidata": "Q3481967" }, "node"), "only its shops");
   assert.ok(!m({ amenity: "cafe" }, "node"));
 
   const b = layerFor("bike lanes");
@@ -51,13 +57,13 @@ test("`not` applies to the other patterns too", () => {
 test("said, told apart, saved and reloaded", () => {
   const g = layerFor("groceries");
   assert.match(describeLayer(g), /shop=supermarket\|greengrocer\|health_food or amenity=marketplace/);
-  assert.match(describeQuery(g), /, or amenity=marketplace/);
+  assert.match(describeQuery(g), /, or amenity=marketplace; shop=convenience brand:wikidata=Q\d+\|Q\d+\|Q\d+\|… \(\d+ values\)/);
   assert.equal(formatTags({ shop: "supermarket" }, 3, null, [{ amenity: "marketplace" }]), "shop=supermarket or amenity=marketplace");
   assert.notEqual(layerKey(g), layerKey({ tags: g.tags }), "not the same layer as one without markets");
   const spec = emptySpec();
   spec.layers.push(g);
   const back = fromDoc(JSON.parse(JSON.stringify(toDoc(spec))));
-  assert.deepEqual(back.layers[0].also, [{ amenity: "marketplace" }]);
+  assert.deepEqual(back.layers[0].also, g.also);
   // A broken pattern isn't loaded.
   const doc = toDoc(spec);
   doc.layers[0].also = [{ amenity: "marketplace" }, "junk", {}, { shop: 3 }];
@@ -69,7 +75,7 @@ test("another concept or custom tags drop them; choosing groceries again brings 
   setConcept(catalog, g, "shop/supermarket");
   assert.equal(g.also, undefined);
   setConcept(catalog, g, "x/groceries");
-  assert.deepEqual(g.also, [{ amenity: "marketplace" }]);
+  assert.deepEqual(g.also[0], { amenity: "marketplace" });
   setCustomTags(g, { shop: "bakery" });
   assert.equal(g.also, undefined);
 });
