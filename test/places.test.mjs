@@ -201,3 +201,10 @@ test("index: places named 'Municipality of …' are found by their short name (J
   assert.equal((await top("municipality of jasper")).osm, "r6282024");
   assert.ok(!(await searchPlaces("waterloo", { fetch: real, limit: 50 })).some((p) => p.osm === "r2062151"));
 });
+
+test("index: Estonian villages, whose boundary is \"<name> küla\", are found by their name", async () => {
+  const hit = await top("sagadi");
+  assert.equal(hit?.name, "Sagadi");
+  assert.equal(hit.context, "Estonia");
+  assert.equal((await top("sagadi küla"))?.osm, hit.osm);
+});
