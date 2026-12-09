@@ -1042,6 +1042,17 @@ function offerPins(choices, text) {
   postChoices([box]);
 }
 
+// Colour a layer by a field, picked from buttons: undo-able.
+function restyleTo(l, key, what) {
+  const before = structuredClone(state.spec);
+  l.style.colorBy = key;
+  l.style.routeColors = false;
+  state.history = [...state.history.slice(-29), { spec: before, text: what }];
+  logEvent("app", `${l.id}: colour by ${key}`);
+  renderMap();
+  renderPanel();
+}
+
 // Buttons for the fields a filter's words could mean ("price under 1.1M":
 // which price?): one sets that layer's filters.
 function offerFilters(choices, text) {
@@ -1051,6 +1062,7 @@ function offerFilters(choices, text) {
       const l = state.spec.layers.find((x) => x.id === c.layer);
       if (!l) return;
       say("sys", `• ${l.id}: ${c.what}`);
+      if (c.colorBy) return restyleTo(l, c.colorBy, `${text} → ${c.label}`);
       setWhere(l, c.where, `${text} → ${c.label}`);
     } }, c.label))));
   postChoices([box]);
@@ -2161,7 +2173,7 @@ function renderLegend() {
     for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id), map.getZoom())) {
       const sw = el("span", { class: "swatch" });
       // (A note, "1 dot = 10 households": no swatch.)
-      if (!c.note) sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(subRowKind(swatchKind(l), l.style), { ...l.style, color: c.color, width: c.width })}</svg>`;
+      if (!c.note) sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(subRowKind(swatchKind(l)), { ...l.style, color: c.color, width: c.width })}</svg>`;
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }

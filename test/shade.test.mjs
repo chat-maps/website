@@ -26,7 +26,7 @@ test("legend: a shaded swatch is filled strongly; an area layer's classes get ar
   assert.match(swatchSVG("area", style({ shade: true })), new RegExp(`<rect[^>]*fill-opacity="${SHADE_OPACITY}"`));
   assert.equal(subRowKind("area"), "area");
   assert.equal(subRowKind("line"), "line");
-  assert.equal(subRowKind("point"), "line");
+  assert.equal(subRowKind("point"), "point", "a point layer's classes as dots, as it's drawn");
 });
 
 test("shaded areas too small to see get no dot: they're part of the patchwork, in their figure's colour", () => {

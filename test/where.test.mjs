@@ -182,3 +182,20 @@ test("filterRequest: not other messages", () => {
     assert.equal(ask(t), null, t);
   assert.equal(filterRequest("only 3+ beds", [parks]), null, "no layer with fields");
 });
+
+// ---- colour by a field, asked for in the chat ----
+import { colorRequest } from "../js/core/where.js";
+
+test("colorRequest: a field to colour by, named after 'by'; several that fit are a choice; only fields that colour", () => {
+  const COLOURS = HOUSE.map((f) => (f.type === "number" || f.classes ? { ...f, colorBy: f.label } : f));
+  const layers = [parks, { layer: { id: "L2", label: "Victoria houses" }, fields: COLOURS }];
+  assert.deepEqual(colorRequest("color houses by beds", layers), { layer: "L2", field: "sheet.c16", what: "Beds" });
+  assert.deepEqual(colorRequest("shade them by starting price", layers), { layer: "L2", field: "sheet.c7", what: "Starting price" });
+  assert.deepEqual(colorRequest("colour by building type", layers).field, "sheet.c11");
+  const r = colorRequest("color houses by price", layers);
+  assert.deepEqual(r.choices.map((c) => c.label), ["Price (current or sold)", "Starting price", "Assessed price 2026", "List price %age over assessed price"]);
+  assert.deepEqual(r.choices[1], { layer: "L2", colorBy: "sheet.c7", what: "coloured by Starting price", label: "Starting price" });
+  assert.equal(colorRequest("colour by notes", layers), null, "a field that doesn't colour");
+  assert.equal(colorRequest("show houses by the sea", layers), null, "no colour asked for");
+  assert.equal(colorRequest("color houses by price", [parks]), null);
+});

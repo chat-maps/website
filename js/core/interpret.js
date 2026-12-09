@@ -9,7 +9,7 @@ import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPins } from "./pins.js";
 import { sourceIn, labelFor, dotsIn } from "../plugins/index.js";
-import { filterRequest } from "./where.js";
+import { filterRequest, colorRequest } from "./where.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -28,7 +28,8 @@ import { filterRequest } from "./where.js";
  * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[], filterChoices: object[],
  *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.
- *   filterChoices: filters its words could mean, one per field ({ layer, where, what, label }), to offer.
+ *   filterChoices: filters its words could mean, one per field ({ layer, where, what, label }), or
+ *   fields to colour by ({ layer, colorBy, what, label }), to offer.
  */
 export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress, fields }) {
   // A link to data a plugin reads (a Google Sheet) is a layer of it, whatever else the message says (below).
@@ -147,6 +148,13 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
       sourceNote = err.message;
     }
   }
+  // Not understood otherwise: colour by a layer's field by its label ("colour houses by price": a sheet's column).
+  let colorChoices = [];
+  if (!parsed && fields) {
+    const c = colorRequest(text, spec.layers.map((layer) => ({ layer, fields: fields(layer) || [] })), spec.recent || []);
+    if (c?.choices) { parsed = { area: [], actions: [] }; colorChoices = c.choices; }
+    else if (c) parsed = { area: [], actions: [{ op: "colorBy", layer: c.layer, field: c.field, what: c.what, keepLabel: true }] };
+  }
   const reply = parsed || { area: [], actions: [] };
   const placesBefore = spec.places;
   const changes = applyActions(catalog, spec, reply, text);
@@ -172,7 +180,8 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   if (sourceNote) changes.notes.push(sourceNote);
   if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${pinWanted || `${address.number} ${address.street}`}”: which one?${pinChoices.length > 8 ? " (the first 8)" : ""}`);
   pinChoices = pinChoices.slice(0, 8);
-  return { reply, changes, pinChoices, filterChoices: [], by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };
+  if (colorChoices.length) changes.notes.push(`“${text.trim()}”: which of these?`);
+  return { reply, changes, pinChoices, filterChoices: colorChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };
 }
 
 /**

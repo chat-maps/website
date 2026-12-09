@@ -286,7 +286,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     // Another level: the one said; else where the figure is best shown
     // (density: a heatmap); else, from a heatmap, where figures are shown.
     const { plugin, ...current } = l.source;
-    const asked = a.source || a.prefer || (l.style.heat && a.field ? sourceFor(plugin).source : null);
+    // (Dots coloured by a figure: the figure's usual areas, as from a heatmap.)
+    const asked = a.source || a.prefer || ((l.style.heat || l.style.dots) && a.field ? sourceFor(plugin).source : null);
     if (asked) {
       const { plugin: _, ...want } = asked;
       const { source, note } = sourceFor(plugin, { ...current, ...want });
@@ -300,9 +301,10 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     }
     const field = a.field || l.style.colorBy;
     l.style.colorBy = field;
-    l.label = figureLabel(a.what || l.label.replace(/ by .*$/, ""), l.source);
+    // (Named for its figure, a census layer; not a layer named otherwise, a sheet: keepLabel.)
+    if (!a.keepLabel) l.label = figureLabel(a.what || l.label.replace(/ by .*$/, ""), l.source);
     touched.add(l.id);
-    ch.notes.push(`${l.id}: ${l.style.dots ? describeSource(l.source) : `${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${field}`}, ${describeSource(l.source)}`}`);
+    ch.notes.push(`${l.id}: ${l.style.dots ? describeSource(l.source) : `${l.style.heat ? `a heatmap of ${l.style.heat}` : `coloured by ${a.what || field}`}, ${describeSource(l.source)}`}`);
   };
   const add = (a) => {
     if (a.source) return addFigure(a);

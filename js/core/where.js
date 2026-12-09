@@ -167,7 +167,7 @@ const VAGUE = new Set(["yes", "no", "y", "n", "true", "false", "none", "other", 
  * field whose words are among another's matched doesn't count: "date sold"
  * is Date sold, not Date listed). Several with the same words are a choice.
  */
-function fieldsNamed(clause, fields) {
+export function fieldsNamed(clause, fields) {
   const said = new Set(wordsOf(clause));
   const hits = fields.map((f) => ({ f, got: labelWords(f.label).filter((w) => said.has(w)) })).filter((h) => h.got.length);
   const best = Math.max(0, ...hits.map((h) => h.got.length));
@@ -292,6 +292,34 @@ export function filterRequest(text, layers, recent = []) {
     }
     if (!base.length) return null;
     return build();
+  }
+  return null;
+}
+
+// ---- colour by a field, asked for in the chat ----
+// "colour houses by price", "shade them by beds": a layer's field it may be
+// coloured by (a sheet's column, a plugin's figure), its label's words in
+// the message after "by". Words that fit several are a choice.
+const COLOUR_BY = /\b(?:colou?r(?:ed|s)?|shade[ds]?|tint(?:ed)?)\b[\s\S]*?\bby\s+(.+?)[\s.!?]*$/i;
+
+/**
+ * @param {string} text
+ * @param {{layer: object, fields: object[]}[]} layers  the map's layers with their resolved fields (newest last)
+ * @param {string[]} [recent]  the ids of the layers the last message changed, preferred
+ * @returns {null | {layer: string, field: string, what: string} | {choices: {layer: string, colorBy: string, what: string, label: string}[], ask: string}}
+ */
+export function colorRequest(text, layers, recent = []) {
+  const m = COLOUR_BY.exec(String(text));
+  if (!m) return null;
+  const withFields = layers.filter((x) => x.fields?.some((f) => f.colorBy && f.label));
+  if (!withFields.length) return null;
+  const said = new Set(wordsOf(text));
+  const named = withFields.filter((x) => labelWords(x.layer.label || "").some((w) => said.has(w)));
+  const order = [...(named.length ? named : withFields)].sort((a, b) => recent.includes(b.layer.id) - recent.includes(a.layer.id));
+  for (const { layer, fields } of order) {
+    const fs = fieldsNamed(m[1], fields.filter((f) => f.colorBy && f.label));
+    if (fs.length === 1) return { layer: layer.id, field: fs[0].key, what: fs[0].label };
+    if (fs.length > 1) return { choices: fs.map((f) => ({ layer: layer.id, colorBy: f.key, what: `coloured by ${f.label}`, label: f.label })), ask: "which of these?" };
   }
   return null;
 }

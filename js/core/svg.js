@@ -88,8 +88,8 @@ export const fillOpacity = (style) => (style?.shade ? SHADE_OPACITY : AREA_OPACI
 const under = (l) => !!(l.style?.shade || l.style?.heat);
 export const drawOrder = (layers) => [...layers.filter(under), ...layers.filter((l) => !under(l))];
 
-/** The kind of swatch for a layer's legend rows under it: areas for an area layer, dots for dots, else lines. */
-export const subRowKind = (kind, style = {}) => (kind === "area" ? "area" : kind === "point" && style.dots ? "point" : "line");
+/** The kind of swatch for a layer's legend rows under it: its own kind (a point layer's classes as dots: a sheet's rows by price). */
+export const subRowKind = (kind) => (kind === "area" || kind === "point" ? kind : "line");
 
 /** The colours a layer's swatch shows: its features' own (up to three, commonest
  * first), or for a field whose classes are in order, its first three there;
@@ -181,7 +181,7 @@ function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at
   for (const l of layers.filter((l) => l.style.visible)) {
     const kind = layerKind(l.geojson, dots.get(l.id)) || "area";
     rows.push({ label: l.label, swatch: swatchSVG(kind, l.style, swatchColors(l.style, l.geojson, l.fields)), x: 0 });
-    for (const c of legendSubRows(l.style, l.geojson, l.fields, zoom)) rows.push({ label: c.label, swatch: c.note ? "" : swatchSVG(subRowKind(kind, l.style), { ...l.style, color: c.color, width: c.width }), x: 14 });
+    for (const c of legendSubRows(l.style, l.geojson, l.fields, zoom)) rows.push({ label: c.label, swatch: c.note ? "" : swatchSVG(subRowKind(kind), { ...l.style, color: c.color, width: c.width }), x: 14 });
   }
   pins.forEach((p, i) => rows.push({ label: pinName(p, i), x: 0,
     swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));

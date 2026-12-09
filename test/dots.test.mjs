@@ -109,8 +109,7 @@ test("a dots layer: small dots in its groups' colours, a legend saying what a do
   const circles = (zoom) => (svg(zoom).match(/<circle[^>]*r="1\.6"/g) || []).length;
   assert.equal(circles(12), 2);
   assert.equal(circles(15), 3);
-  assert.equal(subRowKind("point", l.style), "point", "the groups' swatches are dots, not lines");
-  assert.equal(subRowKind("point", {}), "line");
+  assert.equal(subRowKind("point"), "point", "the groups' swatches are dots, not lines");
   assert.doesNotMatch(swatchSVG("point", { ...l.style, color: "#2563eb" }), /stroke/);
   assert.deepEqual(swatchColors(l.style, fc, fields), ["#2563eb", "#f97316"]);
   assert.equal(perDotText(DOT_SETS.age, 1), "1 dot = 1 person");
@@ -170,4 +169,19 @@ test("a dots layer's panel: how many of each group, quickly; its tens of thousan
   assert.ok(performance.now() - t < 200, `${Math.round(performance.now() - t)} ms`);
   assert.deepEqual(s.items, []);
   assert.deepEqual(s.categories.map((c) => [c.label, c.n]), [["0–14", 9200], ["15–34", 11500], ["35–64", 9200], ["65 and over", 11500]], "those in the area");
+});
+
+test("chat: a figure for a dots layer colours areas by it (the dots' set left behind); its note is readable", async () => {
+  const fetch = async () => new Response("", { status: 404 });
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "age groups as dots", fetch });
+  const out = await interpret({ catalog, spec, text: "median income", fetch });
+  const l = spec.layers[0];
+  assert.equal(spec.layers.length, 1);
+  assert.equal(l.source.level, "da");
+  assert.equal(l.source.set, undefined);
+  assert.equal(l.style.dots, false);
+  assert.equal(l.style.colorBy, "census.hh_income_median");
+  assert.doesNotMatch(out.changes.notes.join(" "), /census plugin|level da/);
+  assert.match(out.changes.notes.join(" "), /by dissemination area \(Statistics Canada, 2021 Census\)/);
 });

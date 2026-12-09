@@ -356,7 +356,7 @@ export default {
   ],
   // For a layer's label ("renters by census tract"); dissemination areas, the usual, go without saying.
   // For the chat's note: "dots of renters and owners, by dissemination area (Statistics Canada, 2021 Census)".
-  describe: (s) => (s.level === "dots" ? `dots of ${DOT_SETS[s.set]?.label || s.set}, by dissemination area (Statistics Canada, ${s.year || 2021} Census)` : null),
+  describe: (s) => (s.level === "dots" ? `dots of ${DOT_SETS[s.set]?.label || s.set}, by dissemination area (Statistics Canada, ${s.year || 2021} Census)` : `by ${LEVELS[s.level] || s.level} (Statistics Canada, ${s.year || 2021} Census)`),
   sourceName: (s) => (s.level === "da" || s.level === "dots" ? "" : LEVELS[s.level] || ""),
   // "renters and owners as dots": a dots layer of that set.
   dotsIn(text) {
@@ -375,7 +375,9 @@ export default {
       if (!files || files[fileFor(source.year ?? 2021, "da")]) return { source };
       return { source: { year: source.year, plugin: source.plugin, level: "ct" }, note: "by census tract: dots need dissemination areas, which aren't published yet" };
     }
-    const source = asked.level === "db" ? { ...asked, level: "points" } : asked;
+    // (A dots set is only for dots.)
+    const { set: _set, ...areas } = asked;
+    const source = areas.level === "db" ? { ...areas, level: "points" } : areas;
     const files = known.get(source.year ?? 2021)?.files;
     // (Before its manifest is read, every level is taken to be out, as they all are for 2021.)
     const has = (l) => LEVELS[l] && (files ? files[fileFor(source.year ?? 2021, l)] : true);

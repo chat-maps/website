@@ -217,3 +217,19 @@ test("a filter on a layer's fields: just that, with the layer filtered again; se
   assert.equal(spec.layers[0].where, undefined);
   assert.deepEqual(off.changes.notes, ["L1: every filter off"]);
 });
+
+test("colour by a sheet's column, by its header ('color houses by beds'); 'price', several columns: a choice", async () => {
+  const spec = emptySpec();
+  spec.layers.push({ id: "L1", label: "Victoria houses", source: { plugin: "sheet", id: "x" }, tags: {}, style: { colorBy: "" } });
+  const FIELDS = [{ key: "sheet.c16", label: "Beds", type: "number", colorBy: "Beds" }, { key: "sheet.c6", label: "Price", type: "number", colorBy: "Price" },
+    { key: "sheet.c7", label: "Starting price", type: "number", colorBy: "Starting price" }, { key: "sheet.c25", label: "Notes" }];
+  const fields = (l) => (l.id === "L1" ? FIELDS : []);
+  const out = await interpret({ catalog, spec, text: "color houses by beds", fetch: noPlaces, fields });
+  assert.equal(out.by, "parser");
+  assert.equal(spec.layers[0].style.colorBy, "sheet.c16");
+  assert.match(out.changes.notes[0], /^L1: coloured by Beds/);
+  assert.equal(spec.layers[0].label, "Victoria houses", "still named for its sheet");
+  const two = await interpret({ catalog, spec, text: "shade houses by price", fetch: noPlaces, fields });
+  assert.deepEqual(two.filterChoices.map((c) => c.label), ["Price", "Starting price"]);
+  assert.equal(spec.layers[0].style.colorBy, "sheet.c16", "nothing changes until one is picked");
+});
