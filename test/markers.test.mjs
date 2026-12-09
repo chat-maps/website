@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { smallAreaMarkers, markerSize } from "../js/markers.js";
-import { buildSVG } from "../js/svg.js";
+import { smallAreaMarkers, markerSize } from "../js/core/markers.js";
+import { buildSVG } from "../js/core/svg.js";
 
 const sq = (x, y, d, id) => ({ type: "Feature", properties: { "@type": "way", "@id": id }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
 

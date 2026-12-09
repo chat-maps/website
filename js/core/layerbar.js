@@ -1,12 +1,12 @@
 // A layer's panel (right of the map, like the pins): what's on it, in sum
 // (how many, how long, by difficulty or frequency), and a row per thing,
 // to find one and see it on the map. A thing is what hover treats as one:
-// a run in pieces is one row (js/joined.js), a bus route's two directions
+// a run in pieces is one row (js/core/joined.js), a bus route's two directions
 // are one row. Unnamed things are counted, not listed (a layer of benches).
 
 import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
 import { titleOf, summarize } from "./featureinfo.js";
-import { fieldByKey, classOf } from "./plugins/index.js";
+import { fieldByKey, classOf } from "../plugins/index.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");
@@ -75,7 +75,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   }
   const order = colorField ? colorField.classes.map((c) => c.value) : [];
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
-  // How many of each, for fields that say so (base lifts: js/plugins/lifts.js).
+  // How many of each, for fields that say so (base lifts: js/plugins/lifts/index.js).
   const breakdowns = classFields.filter((f) => f.breakdown && f !== colorField).map((f) => {
     const counts = f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => i.values[f.key] === c.value).length }));
     return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };

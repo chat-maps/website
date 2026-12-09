@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { zoomFactor, byZoom, ZOOM_REF } from "../js/zoom.js";
-import { buildSVG } from "../js/svg.js";
+import { zoomFactor, byZoom, ZOOM_REF } from "../js/core/zoom.js";
+import { buildSVG } from "../js/core/svg.js";
 
 test("sizes by zoom: as set at neighbourhood zoom, half at 10, double at 16, within limits", () => {
   assert.equal(zoomFactor(ZOOM_REF), 1);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { labelPoints, labelGeoJSON, polygonLabelPoint, labelColor } from "../js/labels.js";
-import { buildSVG } from "../js/svg.js";
+import { labelPoints, labelGeoJSON, polygonLabelPoint, labelColor } from "../js/core/labels.js";
+import { buildSVG } from "../js/core/svg.js";
 
 const f = (name, geometry) => ({ type: "Feature", properties: name ? { name } : {}, geometry });
 const box = ([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n], [w, s]];
@@ -46,9 +46,9 @@ test("one label per named feature; unnamed ones are skipped", () => {
 });
 
 test("in a layer of lines with areas (ski runs), the areas are a backdrop: no label, dot or outline", async () => {
-  const { backdropAreas } = await import("../js/labels.js");
-  const { smallAreaMarkers } = await import("../js/markers.js");
-  const { buildSVG } = await import("../js/svg.js");
+  const { backdropAreas } = await import("../js/core/labels.js");
+  const { smallAreaMarkers } = await import("../js/core/markers.js");
+  const { buildSVG } = await import("../js/core/svg.js");
   const run = f("L'Aity", { type: "LineString", coordinates: [[0.1, 0.1], [0.2, 0.2]] });
   const area = f("L'Aity", { type: "Polygon", coordinates: [box([0.1, 0.1, 0.1001, 0.1001])] });
   const runs = { type: "FeatureCollection", features: [run, area] };

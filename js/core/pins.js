@@ -8,7 +8,7 @@ export const PIN_COLOR = "#111827"; // Tailwind gray-900: unlike any layer colou
 
 // "pin 35 Dekay St", "add 1234 Fort Street, Victoria", "35 dekay".
 // With a pin verb it is an address for sure; otherwise only if nothing else
-// reads the message (see js/interpret.js).
+// reads the message (see js/core/interpret.js).
 const PIN_VERB = String.raw`pin|mark|(?:drop|put|add|place)\s+an?\s+pin\s+(?:at|on|for)`;
 const ADDRESS = new RegExp(String.raw`^(?:(${PIN_VERB})|add|show|find|where\s+is)?\s*(\d+[a-z]?)\s+([^\d,][^,]*?)\s*(?:,\s*(.+?))?\s*[.?!]?$`, "i");
 
@@ -286,7 +286,7 @@ export function placeScore(f) {
  * Places to pin whose name starts as typed, at the start of the name or of
  * one of its words ("huro" → Huron Natural Area), the likeliest first
  * (placeScore). One choice per place (namedPins), at most `limit`.
- * @param {object[]} features  named features in the area (js/data.js namedFeatures)
+ * @param {object[]} features  named features in the area (js/core/data.js namedFeatures)
  * @param {string} typed  what follows "pin "
  * @returns {{label: string, lng: number, lat: number, offer: string}[]}
  */

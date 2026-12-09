@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TAILWIND, DEFAULT_COLORS, resolveColor, colorName } from "../js/colors.js";
+import { TAILWIND, DEFAULT_COLORS, resolveColor, colorName } from "../js/core/colors.js";
 
 test("the Tailwind table: 22 hues of 11 shades", () => {
   assert.equal(Object.keys(TAILWIND).length, 22);

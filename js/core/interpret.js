@@ -18,9 +18,9 @@ import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPi
  * @param {number[]} [o.near]  [lon, lat] to prefer nearby places (the map centre)
  * @param {Function} [o.fetch]  for the place index
  * @param {(name: string, spec: object|null) => Promise<object|null>} [o.lookup]  finds features by
- *   name in the area (js/data.js findNamed), for a message read as "show <a name>"
+ *   name in the area (js/core/data.js findNamed), for a message read as "show <a name>"
  * @param {(number: string, bbox: number[]|null) => Promise<object[]>} [o.findAddress]  features with
- *   that house number in the box (null: the area; js/data.js findAddress), to pin an address
+ *   that house number in the box (null: the area; js/core/data.js findAddress), to pin an address
  * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[],
  *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.

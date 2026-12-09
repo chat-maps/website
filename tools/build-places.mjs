@@ -6,14 +6,14 @@
 //
 // Downloads ~130 MB (QRank) and reads ~1 GB of Overture columns over HTTP.
 // Output: one file per 2-letter name prefix plus index.json, see
-// js/places.js for the format. ODbL, from © OpenStreetMap contributors via
+// js/core/places.js for the format. ODbL, from © OpenStreetMap contributors via
 // Overture Maps Foundation; QRank is CC0.
 
 import { DuckDBInstance } from "@duckdb/node-api";
 import { mkdirSync, rmSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { nameKey, KINDS } from "../js/places.js";
+import { nameKey, KINDS } from "../js/core/places.js";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {

@@ -1,13 +1,13 @@
 // The GOB reader (js/gob/) in a worker, so decoding tiles doesn't freeze
-// the page. js/data.js sends { id, op, ... } and gets back { id, result },
+// the page. js/core/data.js sends { id, op, ... } and gets back { id, result },
 // { id, error } or, while a query runs, { id, progress }.
 //   open {fresh}   -> the archive's info (fresh: after a newer build went live)
 //   tileCount {bbox} -> how many tiles the box needs
 //   query {q}      -> a FeatureCollection with stats; q.filter names the test
-//                     (js/filters.js makeFilter); with q.area, only what's in it
+//                     (js/core/filters.js makeFilter); with q.area, only what's in it
 //   cancel         -> stop query `id`
 
-import { openGob, DEFAULT_GOB_URL, GobChangedError } from "./gob/index.js";
+import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { makeFilter } from "./filters.js";
 import { keepInArea } from "./area.js";

@@ -1,17 +1,17 @@
-// Tests for js/interpret.js: a message through to the changed map. Run: npm test
+// Tests for js/core/interpret.js: a message through to the changed map. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/catalog.js";
-import { emptySpec } from "../js/spec.js";
-import { interpret } from "../js/interpret.js";
-import { layerFilter } from "../js/data.js";
-import { describeLayer, applyActions } from "../js/spec.js";
+import { prepareCatalog } from "../js/core/catalog.js";
+import { emptySpec } from "../js/core/spec.js";
+import { interpret } from "../js/core/interpret.js";
+import { layerFilter } from "../js/core/data.js";
+import { describeLayer, applyActions } from "../js/core/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const noPlaces = async () => new Response("", { status: 404 });
 
-// Names in the area, as js/data.js findNamed would find them.
+// Names in the area, as js/core/data.js findNamed would find them.
 const NAMED = { walmart: { tags: { shop: "supermarket", brand: "Walmart" }, types: "nwr", count: 3 } };
 const chat = async (text) => {
   const asked = [];

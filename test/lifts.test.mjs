@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isArrival, distanceTo, arrivalsAtEnds, isBase, ARRIVAL_RULES } from "../js/lifts.js";
+import { isArrival, distanceTo, arrivalsAtEnds, isBase, ARRIVAL_RULES } from "../js/plugins/lifts/ends.js";
 import { enrichLayer, fieldsFor } from "../js/plugins/index.js";
-import { layerSummary, sortItems } from "../js/layerbar.js";
-import { summarize } from "../js/featureinfo.js";
-import { makeFilter } from "../js/filters.js";
+import { layerSummary, sortItems } from "../js/core/layerbar.js";
+import { summarize } from "../js/core/featureinfo.js";
+import { makeFilter } from "../js/core/filters.js";
 
 // Near Châtel: 0.001° of latitude is about 110 m.
 const lift = (id, name, coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, name, aerialway: "chair_lift" }, geometry: { type: "LineString", coordinates: coords } });
@@ -19,7 +19,7 @@ test("ways of arriving: public car parks, bus stops, stations; not private car p
   assert.ok(isArrival({ public_transport: "platform", bus: "yes" }));
   assert.ok(isArrival({ railway: "halt" }));
   assert.ok(!isArrival({ amenity: "restaurant" }));
-  // The same rules, as data, built in the worker (js/filters.js "rules").
+  // The same rules, as data, built in the worker (js/core/filters.js "rules").
   const inWorker = makeFilter(["rules", structuredClone(ARRIVAL_RULES)]);
   assert.ok(inWorker({ highway: "bus_stop" }, "node"));
   assert.ok(inWorker({ amenity: "parking", access: "customers" }, "way"));

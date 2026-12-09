@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/measure.js";
-import { joinPieces } from "../js/joined.js";
-import { summarize } from "../js/featureinfo.js";
+import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/core/measure.js";
+import { joinPieces } from "../js/core/joined.js";
+import { summarize } from "../js/core/featureinfo.js";
 
 const near = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) / b < tol, `${a} ≉ ${b}`);
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cacheStore } from "../js/tilestore.js";
+import { cacheStore } from "../js/core/tilestore.js";
 
 // Minimal Cache Storage: one cache, keyed by URL.
 function fakeCaches() {

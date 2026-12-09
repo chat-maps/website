@@ -3,7 +3,7 @@
 import { labelPoints, labelColor, ownColor, backdropAreas } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
-import { fieldByKey, classesPresent, ownColoured, pluginCredits } from "./plugins/index.js";
+import { fieldByKey, classesPresent, ownColoured, pluginCredits } from "../plugins/index.js";
 import { arrowsAlong } from "./direction.js";
 import { zoomFactor, ARROWS_FROM } from "./zoom.js";
 
@@ -62,7 +62,7 @@ function geomPaths(g, P) {
 const escXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
 /** What a layer mostly draws: "point", "line" or "area" (null: nothing loaded).
- * `dots`: how many of its areas are drawn as dots, too small to see (js/markers.js). */
+ * `dots`: how many of its areas are drawn as dots, too small to see (js/core/markers.js). */
 export function layerKind(fc, dots = 0) {
   const n = { point: 0, line: 0, area: 0 };
   for (const f of fc?.features || []) {
@@ -176,10 +176,10 @@ export function legendSize({ title, subtitle = "", layers, pins = [] }) {
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
 export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", terrain = false, zoom = null, only = null }) {
-  // Sizes for the map's zoom, as on screen (js/zoom.js); none given: as the layers say.
+  // Sizes for the map's zoom, as on screen (js/core/zoom.js); none given: as the layers say.
   const scale = zoom === null ? 1 : zoomFactor(zoom);
   const P = makeProjector(bounds, width, height);
-  // Parts of lines outside the area (_outside, see js/area.js) are drawn thin and grey.
+  // Parts of lines outside the area (_outside, see js/core/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
   const layers = all.map((l) => ({ ...l, geojson: part(l, false), outside: part(l, true) }));
   const parts = [
@@ -195,7 +195,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     const { color, dash, fill } = l.style;
     const w = Math.round(l.style.width * scale * 100) / 100;
     let area = "", line = "", pts = [];
-    // (Not what plugins hide: a run's route where its pieces draw it, js/pistes.js. Its name still labels.)
+    // (Not what plugins hide: a run's route where its pieces draw it, js/plugins/pistes/runs.js. Its name still labels.)
     const drawn = l.geojson.features.filter((f) => !f.properties?._hidden);
     const own = ownColoured(l.style); // features in their own colours: a field's class (_c), or OSM's
     for (const f of drawn) {
@@ -203,7 +203,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       const c = own ? ownColor(f.properties) : "";
       area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, c]));
     }
-    // Areas too small to see, as dots like the points (js/markers.js).
+    // Areas too small to see, as dots like the points (js/core/markers.js).
     // (Not for areas with neither fill nor border: just their labels.)
     const marks = !fill && l.style.outline === false ? [] : smallAreaMarkers(l.geojson, P, markerSize(l.style.width)).features;
     dots.set(l.id, marks.length);
@@ -212,7 +212,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
     const beyond = l.outside.features.filter((f) => !f.properties?._hidden).map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
-    // Areas behind lines (ski runs' areas, js/labels.js): filled only, if at all.
+    // Areas behind lines (ski runs' areas, js/core/labels.js): filled only, if at all.
     const backdrop = backdropAreas(l.geojson);
     const noBorder = backdrop || l.style.outline === false;
     const outline = (c) => (noBorder ? `stroke="none"` : `stroke="${c}" stroke-width="${w}"${da}`);
@@ -237,7 +237,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         if (d) parts.push(`<path d="${d}" stroke="${c}" stroke-width="${sw}"${da}/>`);
       }
     } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
-    // Which way each line goes (js/direction.js), as on the map: a chevron every 70px.
+    // Which way each line goes (js/core/direction.js), as on the map: a chevron every 70px.
     if (l.style.arrows && (zoom === null || zoom >= ARROWS_FROM)) {
       const k = Math.max(0.6, w / 3);
       const chevron = [[-5.5, -7], [5.5, 0], [-5.5, 7], [-2, 0]].map(([x, y]) => `${Math.round(x * k * 10) / 10},${Math.round(y * k * 10) / 10}`).join(" ");

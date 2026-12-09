@@ -210,7 +210,7 @@ const NOT_THINGS = new Set(["red", "orange", "yellow", "green", "blue", "purple"
  * The things a message seems to name, found by the app alone: runs of words
  * that are exactly a concept's name or one of its terms ("bus routes",
  * "grocery stores"). A single word counts only as a concept's own name.
- * Used by the parser (js/parse.js).
+ * Used by the parser (js/core/parse.js).
  * @returns {{i: number, n: number, words: string, concept: object}[]} in the order named; i and n: which words (split as here)
  */
 export function spotThings(catalog, text) {

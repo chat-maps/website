@@ -36,7 +36,7 @@ const segKey = (a, b) => {
  * A run mapped twice, as its pieces (ways, each with its difficulty) and as
  * a route over them (a name, often no difficulty): the route, where the
  * pieces draw all of it, gets _hidden, and isn't drawn (its line would hide
- * theirs, in the wrong colour). It still names them (_partOf, js/joined.js).
+ * theirs, in the wrong colour). It still names them (_partOf, js/core/joined.js).
  */
 export function markCoveredRoutes(features) {
   const drawn = new Set();

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { direction, directedLayer, markDirections, arrowsAlong } from "../js/direction.js";
-import { buildSVG } from "../js/svg.js";
-import { prepareCatalog } from "../js/catalog.js";
-import { emptySpec, applyActions } from "../js/spec.js";
-import { parseRequest } from "../js/parse.js";
+import { direction, directedLayer, markDirections, arrowsAlong } from "../js/core/direction.js";
+import { buildSVG } from "../js/core/svg.js";
+import { prepareCatalog } from "../js/core/catalog.js";
+import { emptySpec, applyActions } from "../js/core/spec.js";
+import { parseRequest } from "../js/core/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 

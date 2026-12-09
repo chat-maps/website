@@ -1,33 +1,33 @@
-import { loadCatalog, resolveFeature } from "./catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./pins.js";
-import { summarize, summaryHTML, hitTest } from "./featureinfo.js";
-import { searchPlaces, findPlaces, describePlace } from "./places.js";
-import { interpret } from "./interpret.js";
-import { isUndo, isAllOfThem } from "./parse.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./area.js";
-import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./labels.js";
-import { sideBySide } from "./bundle.js";
-import { joinPieces } from "./joined.js";
-import { markDirections } from "./direction.js";
-import { measure } from "./measure.js";
-import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./elevation.js";
-import { steepShare, shading, STEEP_SHARE } from "./relief.js";
-import { byZoom, zoomFactor, ARROWS_FROM } from "./zoom.js";
-import { smallAreaMarkers, markerSize } from "./markers.js";
-import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
-import { formatTags } from "./catalog.js";
-import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
-import { openMapStore, migrateLegacy, changedAgo } from "./mapstore.js";
-import { newId, isId } from "./ids.js";
-import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./svg.js";
+import { loadCatalog, resolveFeature } from "./core/catalog.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
+import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
+import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
+import { interpret } from "./core/interpret.js";
+import { isUndo, isAllOfThem } from "./core/parse.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
+import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./core/labels.js";
+import { sideBySide } from "./core/bundle.js";
+import { joinPieces } from "./core/joined.js";
+import { markDirections } from "./core/direction.js";
+import { measure } from "./core/measure.js";
+import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
+import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
+import { byZoom, zoomFactor, ARROWS_FROM } from "./core/zoom.js";
+import { smallAreaMarkers, markerSize } from "./core/markers.js";
+import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./core/spec.js";
+import { formatTags } from "./core/catalog.js";
+import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
+import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
+import { newId, isId } from "./core/ids.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./core/svg.js";
 import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits } from "./plugins/index.js";
-import { createProgress } from "./progress.js";
-import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
-import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
-import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
-import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./expand.js";
-import { formatLength, formatArea } from "./measure.js";
+import { createProgress } from "./core/progress.js";
+import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
+import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
+import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
+import { formatLength, formatArea } from "./core/measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -55,13 +55,13 @@ const state = {
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
   fields: new Map(), // layer id -> the facts its plugins add (js/plugins/), as resolved for its area
-  mapId: null, // the open map's id (js/ids.js); in the address as #m=… once it's saved
+  mapId: null, // the open map's id (js/core/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (from the legend)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
   sideTab: "layer", // that panel's tab: "layer" or "pins"
 };
 
-// ---------- your maps (js/mapstore.js) ----------
+// ---------- your maps (js/core/mapstore.js) ----------
 // Every map is kept in this browser as you work, under its id. A map is
 // kept once there's something to keep: a layer, a pin or something said.
 // Saves are debounced; a view or log alone doesn't count as a change.
@@ -259,7 +259,7 @@ map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 // Full attribution where there is room; MapLibre folds it into an "i" when
 // the map is under 640px wide. The basemap's credits come from its style;
 // added to them, the feeds whose timetables the drawn routes use, each
-// linked to its page (js/transit.js feedPage). Remade when those change.
+// linked to its page (js/plugins/transit/gtfs.js feedPage). Remade when those change.
 let attribution = null;
 let creditsShown = null;
 let terrainUsed = false; // a height profile has been shown: credit Mapterhorn
@@ -315,7 +315,7 @@ function renderMap() {
     const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
     // Coloured by a plugin's field (js/plugins/): each feature's colour, width and order.
     applyStyleFields(raw, l.style, state.fields.get(l.id));
-    // Routes in their own colours share streets side by side (js/bundle.js).
+    // Routes in their own colours share streets side by side (js/core/bundle.js).
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     const data = bundled ? bundledSource(raw) : raw;
     if (map.getSource(src)) map.getSource(src).setData(data);
@@ -328,15 +328,15 @@ function renderMap() {
     const ranked = colorBy && fieldByKey(colorBy, state.fields.get(l.id))?.order === "classes";
     const sortKey = ranked ? { "line-sort-key": ["coalesce", ["get", "_rank"], 0] } : {};
     const widened = !!colorBy && raw.features.some((f) => f.properties._widen !== undefined);
-    // Sizes follow the zoom (js/zoom.js): f is the factor at a zoom.
+    // Sizes follow the zoom (js/core/zoom.js): f is the factor at a zoom.
     const lineWidthAt = (f) => (widened ? ["*", ["coalesce", ["get", "_widen"], 1], width * f] : width * f);
     const offset = bundled ? { "line-offset": byZoom((f) => ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f]) } : {};
     const vis = visible ? "visible" : "none";
-    // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
-    // (Nor a run's route where its pieces draw it: js/pistes.js markCoveredRoutes.)
+    // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
+    // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
     const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
-    // Areas behind lines (ski runs' areas): filled only (js/labels.js backdropAreas).
+    // Areas behind lines (ski runs' areas): filled only (js/core/labels.js backdropAreas).
     const backdrop = backdropAreas(raw);
     // No border (l.style.outline false): areas filled only, if at all; with
     // neither, just their labels (and no dots for the small ones).
@@ -363,7 +363,7 @@ function renderMap() {
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": lineColor, "line-width": byZoom((f) => (widened ? ["+", lineWidthAt(f), 2.5] : width * f + 2.5)), ...offset },
     });
-    // Which way it goes (js/direction.js): lifts up, runs down, rivers, one-way roads.
+    // Which way it goes (js/core/direction.js): lifts up, runs down, rivers, one-way roads.
     if (l.style.arrows) {
       map.addLayer({
         id: `u:${l.id}:arrows`, type: "symbol", source: src, minzoom: ARROWS_FROM,
@@ -377,7 +377,7 @@ function renderMap() {
       layout: { visibility: vis },
       paint: { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
-    // Areas too small to see at this zoom, as dots like the points (js/markers.js).
+    // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
     const mdata = markerSource(raw, width);
     if (map.getSource(mk)) map.getSource(mk).setData(mdata);
@@ -523,7 +523,7 @@ function tagsHTML(f, pinned) {
 // the other lines, to follow it through the network.
 function highlight(f) {
   const target = f && f.layer.id.endsWith(":line") && f.properties["@id"] !== undefined ? f : null;
-  // A piece of a line split in OSM: every piece (js/joined.js).
+  // A piece of a line split in OSM: every piece (js/core/joined.js).
   const joined = target?.properties._joined;
   const key = target ? `${target.layer.id} ${joined || `${target.properties["@type"]} ${target.properties["@id"]}`}` : null;
   if (key === highlighted) return;
@@ -598,7 +598,7 @@ function laterFacts(l, changes) {
   renderPanel();
 }
 
-// ---------- heights (js/elevation.js) ----------
+// ---------- heights (js/core/elevation.js) ----------
 // A clicked line's popup gets its height profile: a lift's rise, a run's
 // drop, else its climb and descent, and a chart. Tiles are fetched then.
 let sampler = null;
@@ -623,7 +623,7 @@ function lineToMeasure(f, lid) {
   return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways };
 }
 
-// Lifts go up, runs down (js/direction.js): their profiles drawn that way,
+// Lifts go up, runs down (js/core/direction.js): their profiles drawn that way,
 // whichever way their pieces were joined. Else null: either way.
 const goesUp = (p) => (p.aerialway ? true : p["piste:type"] ? false : null);
 function orient(pr, p) {
@@ -676,7 +676,7 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- pins ----------
-// Places marked by hand (js/pins.js): numbered dots over everything, with
+// Places marked by hand (js/core/pins.js): numbered dots over everything, with
 // their labels. Hover one for its note; click it to edit or delete it.
 const PIN_LAYERS = ["pins:dot", "pins:n", "pins:label"];
 mapReady.then(() => {
@@ -712,7 +712,7 @@ function showPin(i) {
 
 // Right of the map: the layer picked on the legend (its panel), and the
 // pins while there are any, a tab each. On phones, the layer's panel goes
-// under the legend in the sheet, and the pins in their own tab (js/sheet.js).
+// under the legend in the sheet, and the pins in their own tab (js/core/sheet.js).
 function renderSide() {
   const pins = state.spec.pins || [];
   if (state.inspecting && !state.spec.layers.some((l) => l.id === state.inspecting)) state.inspecting = null;
@@ -742,7 +742,7 @@ function renderSide() {
 matchMedia("(max-width: 760px)").addEventListener("change", () => renderSide());
 const inspect = (id) => { state.inspecting = id; state.sideTab = "layer"; renderSide(); };
 
-// ---------- a layer's panel (js/layerbar.js) ----------
+// ---------- a layer's panel (js/core/layerbar.js) ----------
 // What's on the layer, in sum, and a row per thing: hover one to light it
 // up on the map, click it to go there and open its popup.
 const listView = { sort: null, filter: "", inView: false, layer: null };
@@ -1146,7 +1146,7 @@ function bundledSource(fc) {
 }
 
 // Label features, per loaded layer and map view: areas are labelled in the
-// part of them the map shows (js/labels.js), so labels move as you pan and zoom.
+// part of them the map shows (js/core/labels.js), so labels move as you pan and zoom.
 const labelCache = new WeakMap();
 const mapView = () => {
   const b = map.getBounds();
@@ -1275,7 +1275,7 @@ function areaGeometry() {
   return places.length ? places.map((p) => state.outlines.get(p.osm) || boxPolygon(p.bbox)) : null;
 }
 
-// ---------- hillshading (js/relief.js) ----------
+// ---------- hillshading (js/core/relief.js) ----------
 // On or off as the map says (spec.hillshade), else by how hilly the area is:
 // its share of steep ground, worked out once for each area box.
 function areaKey() {
@@ -1343,7 +1343,7 @@ const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 function renderArea() {
   const spec = state.spec;
   const area = areaGeometry();
-  // Its edge: one outline round places that overlap (js/area.js areaOutline).
+  // Its edge: one outline round places that overlap (js/core/area.js areaOutline).
   const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: areaOutline(area) }] : [] };
   // A scrim over everything outside the area: what's there (the rest of a
   // route, the next town) stays visible but recedes.
@@ -1491,7 +1491,7 @@ async function fetchLayers(ids, { suggest = false } = {}) {
       const { geojson: all, stats, fields, later } = await fetchLayer(l, spec.bbox, { onProgress, heightAt });
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
-      // More facts once drawn (base lifts from heights: js/plugins/lifts.js).
+      // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
       later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
@@ -1547,7 +1547,7 @@ async function onSend() {
   $("#input").value = "";
   say("user", text);
   try {
-    // The parser (js/parse.js) reads the message into actions; applyActions
+    // The parser (js/core/parse.js) reads the message into actions; applyActions
     // carries them out.
     if (isUndo(text)) return await undo();
     // "all of them" after "did you mean" buttons: every one.
@@ -1657,7 +1657,7 @@ async function addConcept(cs, text) {
   }
 }
 
-// ---------- places to show cut things whole (js/expand.js) ----------
+// ---------- places to show cut things whole (js/core/expand.js) ----------
 // A layer whose runs or routes the area's outline cuts: the ski areas, or
 // neighbouring places, that would show them whole, offered in the chat.
 // Hover one (or tick it, on a phone) to see on the map what it adds.
@@ -2373,7 +2373,7 @@ async function boot() {
   await migrateLegacy(store, { area: describeArea });
   const restored = await openStartMap();
   if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
-  setupSheet(map); // phones: the panel as a sheet over the map (js/sheet.js)
+  setupSheet(map); // phones: the panel as a sheet over the map (js/core/sheet.js)
   map.on("moveend", () => {
     refreshLabels();
     renderLegend(); // swatches: areas may have become dots, or shapes again

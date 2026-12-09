@@ -1,6 +1,6 @@
 // Hillshading: whether an area is hilly enough to shade by default. The
 // shading itself is MapLibre's hillshade layer over Mapterhorn's terrain
-// tiles (js/elevation.js), the ones the height profiles read.
+// tiles (js/core/elevation.js), the ones the height profiles read.
 
 /** A slope steeper than this (rise over run) counts as steep. */
 export const STEEP = 0.1;

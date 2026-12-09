@@ -1,11 +1,11 @@
-// Tests for pins (js/pins.js) and pinning by address in the chat. Run: npm test
+// Tests for pins (js/core/pins.js) and pinning by address in the chat. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/pins.js";
-import { prepareCatalog } from "../js/catalog.js";
-import { emptySpec, featureToLayer } from "../js/spec.js";
-import { interpret } from "../js/interpret.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/core/pins.js";
+import { prepareCatalog } from "../js/core/catalog.js";
+import { emptySpec, featureToLayer } from "../js/core/spec.js";
+import { interpret } from "../js/core/interpret.js";
 
 test("addresses in messages", () => {
   assert.deepEqual(parseAddress("35 Dekay"), { number: "35", street: "Dekay", place: null, explicit: false });

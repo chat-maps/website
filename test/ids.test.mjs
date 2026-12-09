@@ -1,7 +1,7 @@
-// Tests for js/ids.js. Run: npm test
+// Tests for js/core/ids.js. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newId, isId, toUuid, idTime } from "../js/ids.js";
+import { newId, isId, toUuid, idTime } from "../js/core/ids.js";
 
 test("ids are 26 lowercase base32 characters and valid UUIDv7s", () => {
   const id = newId();

@@ -1,5 +1,5 @@
 // Plugins: code in this repo that adds facts to a layer's features after
-// the GOB query for the layer returns them (js/data.js fetchLayer). Timetable
+// the GOB query for the layer returns them (js/core/data.js fetchLayer). Timetable
 // frequencies, ski run difficulties and base lifts are plugins.
 //
 // A plugin is an object:
@@ -16,7 +16,7 @@
 //                 enriching, not tested in the worker ("interval": "<=15")
 //
 // ctx: { bbox, layer, signal, osm(bbox, rules), heightAt(point, zoom) }:
-// osm queries the GOB with js/rules.js rules; heightAt may be missing (tests).
+// osm queries the GOB with js/core/rules.js rules; heightAt may be missing (tests).
 //
 // A field:
 //   label         its row's name in popups, and its sort's
@@ -35,9 +35,9 @@
 //   counts        "majority": a thing in pieces takes its pieces' commonest
 //                 value by length, the missing value counting only alone
 
-import transit from "./transit.js";
-import pistes from "./pistes.js";
-import lifts from "./lifts.js";
+import transit from "./transit/index.js";
+import pistes from "./pistes/index.js";
+import lifts from "./lifts/index.js";
 
 export const PLUGINS = [transit, pistes, lifts];
 const byId = new Map(PLUGINS.map((p) => [p.id, p]));

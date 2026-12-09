@@ -1,5 +1,5 @@
 // Tag rules as data, so a test can be sent to the worker that reads the map
-// data (js/filters.js "rules") and built there: a feature matches if any rule
+// data (js/core/filters.js "rules") and built there: a feature matches if any rule
 // matches it, and a rule matches if each of its keys does:
 //   "value"            the tag is that value
 //   ["a", "b"]         the tag is one of them

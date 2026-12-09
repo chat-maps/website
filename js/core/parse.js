@@ -1,8 +1,8 @@
 // A rule-based reader for short map requests ("parks and schools in Guelph",
 // "make the bus routes thicker", "remove the schools"). It turns a message
-// into an {area, actions} reply for applyActions (js/spec.js), or returns null
+// into an {area, actions} reply for applyActions (js/core/spec.js), or returns null
 // when any word of it is unaccounted for: the app then says so and suggests
-// what its words might mean (js/interpret.js).
+// what its words might mean (js/core/interpret.js).
 // Instant and predictable, but only for the kinds of requests it knows.
 
 import { spotThings, tokenize, stem, formatTags, GENERIC, search } from "./catalog.js";
@@ -36,7 +36,7 @@ const FILL_OFF = set("no without none remove hide off clear delete drop");
 const UNFILLED = set("unfilled hollow");
 // Areas' outlines on or off ("no border"); "outlines only": no fill.
 const BORDER = set("border borders outline outlines outlined edge edges");
-// The map's hillshading (js/relief.js): "hillshading", "shaded relief",
+// The map's hillshading (js/core/relief.js): "hillshading", "shaded relief",
 // "show the terrain"; off with FILL_OFF's words ("no hillshading").
 const TERRAIN = set("hillshading hillshade hillshaded relief terrain topo topographic topography");
 // Bigger or smaller: label text with "labels" ("make the ward labels bigger"), else lines and dots.
@@ -167,7 +167,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   };
   const free = (i, n) => [...Array(n).keys()].every((k) => i + k < words.length && !kind[i + k]);
 
-  // Places, as spotted by the app (js/places.js).
+  // Places, as spotted by the app (js/core/places.js).
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   const placeHits = [];
   for (const p of places) {

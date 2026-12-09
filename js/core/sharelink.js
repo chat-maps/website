@@ -1,5 +1,5 @@
 // Share links: the whole map in the URL, after the # (so it never reaches
-// the server): #map=1.<data>, where <data> is the saved map (js/mapdoc.js)
+// the server): #map=1.<data>, where <data> is the saved map (js/core/mapdoc.js)
 // as JSON, compressed (raw DEFLATE, the browser's CompressionStream) and
 // base64url-encoded. "1." names how the link is packed, apart from the
 // map's own version inside, so the packing can change without breaking

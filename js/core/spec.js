@@ -1,9 +1,9 @@
 // The "map spec" is the single source of truth: the area + an ordered list of layers,
-// each with an OSM tag query and a style. The parser (js/parse.js) proposes
+// each with an OSM tag query and a style. The parser (js/core/parse.js) proposes
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
-import { defaultStyleFor, fieldPalette } from "./plugins/index.js";
+import { defaultStyleFor, fieldPalette } from "../plugins/index.js";
 import { directedLayer } from "./direction.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
@@ -113,7 +113,7 @@ function ownStyle(tags, color) {
   return { routeColors: tags?.type === "route", colorBy: "", ...defaultStyleFor({ tags }) };
 }
 
-// A layer for features found by name (js/data.js findNamed), not a catalog concept.
+// A layer for features found by name (js/core/data.js findNamed), not a catalog concept.
 // Labelled as OSM spells it: the brand ("McDonald's"), or the one name found.
 export function namedLayer(name, { tags, types }, color, used) {
   const label = tags.brand || (typeof tags.name === "string" ? tags.name : name);
@@ -215,7 +215,7 @@ const WIDTH_TO = {
 };
 
 /**
- * Carry out a reply (js/parse.js) on the spec: { area, actions }.
+ * Carry out a reply (js/core/parse.js) on the spec: { area, actions }.
  * `request` is the user's message, used as a check on the reply: an "add" sent
  * as a replace, labels nobody asked for.
  * @returns {{ placesChanged: boolean, refetch: Set<string>, notes: string[] }}
@@ -377,7 +377,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         break;
       }
       case "frequency": {
-        // Shade routes by how often they run (js/transit.js).
+        // Shade routes by how often they run (js/plugins/transit/gtfs.js).
         const l = styled(a);
         if (l && l.tags.type !== "route") ch.notes.push(`${l.id} isn't a routes layer, so it can't be shaded by frequency`);
         else if (l && (l.style.colorBy === "transit.freq") !== a.on) {
@@ -399,7 +399,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         break;
       }
       case "pin": {
-        // A place marked by hand (js/pins.js): numbered in order.
+        // A place marked by hand (js/core/pins.js): numbered in order.
         const pins = (spec.pins ||= []);
         const dup = pins.findIndex((p) => p.lng === a.pin.lng && p.lat === a.pin.lat);
         if (dup >= 0) ch.notes.push(`pin ${dup + 1} is already there`);

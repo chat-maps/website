@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, boxArea } from "../js/expand.js";
+import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, boxArea } from "../js/core/expand.js";
 
 const box = ([w, s, e, n]) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 const place = (osm, name, b) => ({ osm, name, bbox: b, area: boxArea(b), geometry: box(b) });

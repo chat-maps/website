@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { steepShare, shading, STEEP_SHARE } from "../js/relief.js";
+import { steepShare, shading, STEEP_SHARE } from "../js/core/relief.js";
 
 const box = [0, 0, 0.1, 0.1];
 const m = (deg) => deg * 111000; // about, for slopes on made-up ground

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fieldsFor } from "../js/plugins/index.js";
-import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/featureinfo.js";
-import { prepareCatalog } from "../js/catalog.js";
+import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/core/featureinfo.js";
+import { prepareCatalog } from "../js/core/catalog.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -32,7 +32,7 @@ test("summary rows: the useful tags first; all tags kept", () => {
   assert.match(s.rows[2][1], /href="https:\/\/www.bean.ca\/".*>bean.ca</);
   assert.equal(s.tags.length, 6); // no _freq, no @type/@id
   assert.deepEqual(s.osm, { type: "node", id: 5 });
-  // Timetable rows come from the transit plugin's facts (js/plugins/transit.js).
+  // Timetable rows come from the transit plugin's facts (js/plugins/transit/index.js).
   const fields = fieldsFor({ tags: { type: "route" } });
   // A night bus: no waits to show; times past midnight as clock times.
   const night = summarize({ type: "route", "_transit.every": "peak – · midday – · evening –", "_transit.weekdays": "24:00–26:10" }, { fields });
@@ -69,7 +69,7 @@ test("what's under a click: points, then lines, then the smallest area", () => {
   assert.ok(interesting({ name: "x" }) && !interesting({ source: "survey", type: "multipolygon" }));
 });
 
-import { withoutExcluded } from "../js/spec.js";
+import { withoutExcluded } from "../js/core/spec.js";
 test("layers leave out the features they exclude, and can bring them back", () => {
   const fc = { type: "FeatureCollection", features: [1, 2, 3].map((id) => ({ properties: { "@type": "way", "@id": id } })) };
   const less = withoutExcluded(fc, [{ ref: "way/2", name: "BC Ale Trail" }]);
@@ -78,7 +78,7 @@ test("layers leave out the features they exclude, and can bring them back", () =
   assert.equal(withoutExcluded(less, [{ ref: "way/1" }]).features.length, 2);
 });
 
-import { namedLayer } from "../js/spec.js";
+import { namedLayer } from "../js/core/spec.js";
 test("layers found by name are labelled as OSM spells them", () => {
   assert.equal(namedLayer("mcdonalds", { tags: { amenity: "fast_food", brand: "McDonald's" }, types: "nwr" }, "", []).label, "McDonald's");
   assert.equal(namedLayer("victoria park", { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr" }, "", []).label, "Victoria Park");

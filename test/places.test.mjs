@@ -1,10 +1,10 @@
-// Tests for js/places.js: unit tests on a tiny fake index, plus checks
+// Tests for js/core/places.js: unit tests on a tiny fake index, plus checks
 // against the committed index in data/places/.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { normalize, nameKey, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/places.js";
+import { normalize, nameKey, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
 
 const line = (osm, name, kind, context, bbox, q, p) => [osm, name, kind, context, bbox.join(","), q, p].join("\t");
 const FAKE = {

@@ -3,12 +3,12 @@
 // The rest you reach on skis or by other lifts. (At Châtel every lift was
 // within 175 m of a car park, or more than 500 m from one.)
 
-import { matchRules } from "./rules.js";
+import { matchRules } from "../../core/rules.js";
 
 /** How near (m) the bottom station has to be to a way of arriving. */
 export const ARRIVAL_RADIUS = 200;
 
-/** Ways of arriving without skis: car parks anyone may use, bus stops, stations (js/rules.js). */
+/** Ways of arriving without skis: car parks anyone may use, bus stops, stations (js/core/rules.js). */
 export const ARRIVAL_RULES = [
   { amenity: "parking", access: { not: ["private", "no"] } },
   { highway: "bus_stop" },

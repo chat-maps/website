@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { matchRoute, freqClass } from "../js/transit.js";
-import { layerFilter } from "../js/data.js";
+import { matchRoute, freqClass } from "../js/plugins/transit/gtfs.js";
+import { layerFilter } from "../js/core/data.js";
 import { enrichLayer, fieldByKey, classesPresent, pluginCredits, virtualKeys } from "../js/plugins/index.js";
 import { splitCSV, wait, parseCSV, feedList } from "../tools/build-transit.mjs";
-import { prepareCatalog } from "../js/catalog.js";
-import { emptySpec, applyActions, withoutExcluded, routeStops, isStopLayer } from "../js/spec.js";
-import { parseRequest } from "../js/parse.js";
+import { prepareCatalog } from "../js/core/catalog.js";
+import { emptySpec, applyActions, withoutExcluded, routeStops, isStopLayer } from "../js/core/spec.js";
+import { parseRequest } from "../js/core/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -18,7 +18,7 @@ const vic = { id: "vic", name: "Victoria", networks: ["Victoria Regional Transit
 const feeds = [grt, ion, vic];
 const route = (ref, network, more = {}) => ({ type: "route", route: "bus", ref, network, ...more });
 
-// The feeds served as the app fetches them (js/transit.js loadTransit), for the transit plugin.
+// The feeds served as the app fetches them (js/plugins/transit/gtfs.js loadTransit), for the transit plugin.
 let served = feeds;
 globalThis.fetch = async (url) => {
   const u = String(url);
@@ -179,7 +179,7 @@ test("the feeds to build: the catalogue's active ones in the countries asked for
 });
 
 test("the feeds behind the routes shown are credited, on the map and in SVG exports", async () => {
-  const { buildSVG } = await import("../js/svg.js");
+  const { buildSVG } = await import("../js/core/svg.js");
   const route = (from, licence) => ({ type: "Feature", properties: { type: "route", ...(from && { "_transit.from": from, "_transit.source": licence }) }, geometry: { type: "LineString", coordinates: [[0, 0], [0.5, 0.5]] } });
   const layer = (visible, features) => ({ id: "L", label: "routes", style: { color: "#dc2626", width: 2, visible, labels: false }, geojson: { type: "FeatureCollection", features } });
   const layers = [
@@ -197,7 +197,7 @@ test("the feeds behind the routes shown are credited, on the map and in SVG expo
 });
 
 test("a route's timetable links its feed's Mobility Database page, not the agency's licence URL (which breaks)", async () => {
-  const { feedPage } = await import("../js/transit.js");
+  const { feedPage } = await import("../js/plugins/transit/gtfs.js");
   const feed = { id: "mdb-3150", name: "Grand River Transit", networks: ["GRT"], license: "https://www.regionofwaterloo.ca/en/regionalGovernment/GRT_GTFSdata.asp", routes: [{ ref: "7", waits: { peak: 10, midday: 10, evening: 15, saturday: 15, sunday: 15 } }] };
   assert.equal(feedPage(feed), "https://mobilitydatabase.org/feeds/gtfs/mdb-3150");
   assert.equal(feedPage({ ...feed, id: "hand" }), feed.license);

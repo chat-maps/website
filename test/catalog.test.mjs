@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog, resolveFeature, parseTagGuess, formatTags, spotThings } from "../js/catalog.js";
-import { applyActions, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/spec.js";
+import { prepareCatalog, resolveFeature, parseTagGuess, formatTags, spotThings } from "../js/core/catalog.js";
+import { applyActions, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/core/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 

@@ -160,8 +160,8 @@ export function summarize(props, { catalog, fields = [] } = {}) {
     }
     if (label === "route") pluginRows("top");
   }
-  // Measured from the shape (js/measure.js). A line OSM has in pieces
-  // (js/joined.js): the whole's length; the tags are this piece's.
+  // Measured from the shape (js/core/measure.js). A line OSM has in pieces
+  // (js/core/joined.js): the whole's length; the tags are this piece's.
   if (props._partOf) rows.push(["part of", esc(props._partOf), "the runs (or lines) with names this stretch joins up, in OpenStreetMap"]);
   const PIECES = "ways (and the route holding them) with this name that meet, highlighted together; the tags below are this piece's";
   if (props._pieces > 1 && props._wholeLength) rows.push(["length", `${formatLength(props._wholeLength)} · ${props._pieces} pieces in OpenStreetMap`, `measured from the shapes in OpenStreetMap, of the whole: its route, else its pieces together. Pieces: ${PIECES}`]);

@@ -1,4 +1,4 @@
-// The saved map: what a map is, written down to last. Your maps (js/mapstore.js)
+// The saved map: what a map is, written down to last. Your maps (js/core/mapstore.js)
 // and, later, shared and stored maps use it, so a map saved today still
 // opens after the app changes.
 //
@@ -18,7 +18,7 @@
 //   shows today's data.
 
 import { emptySpec, syncCounter } from "./spec.js";
-import { fieldByKey } from "./plugins/index.js";
+import { fieldByKey } from "../plugins/index.js";
 
 export const DOC_VERSION = 2;
 
@@ -72,8 +72,8 @@ export function toDoc(spec) {
       concept: l.conceptId || undefined,
       about: l.conceptName || undefined,
     })),
-    // Places marked by hand (js/pins.js), in order: their numbers.
-    // Hillshading, only when chosen (else it follows the area: js/relief.js).
+    // Places marked by hand (js/core/pins.js), in order: their numbers.
+    // Hillshading, only when chosen (else it follows the area: js/core/relief.js).
     hillshade: typeof spec.hillshade === "boolean" ? spec.hillshade : undefined,
     pins: spec.pins?.length ? spec.pins.map((p) => ({ lng: p.lng, lat: p.lat, label: p.label || undefined, note: p.note || undefined })) : undefined,
   };

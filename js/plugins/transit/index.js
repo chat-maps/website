@@ -1,10 +1,10 @@
-// How often transit routes run, from GTFS timetables (js/transit.js):
+// How often transit routes run, from GTFS timetables (js/plugins/transit/gtfs.js):
 // each route's midday wait and its frequency class, the timetable rows of
 // its popup, and the feeds to credit. "Frequent" layers keep to a wait
 // (their tag interval=<=15, tested here, not in the worker).
 
-import { FREQ_CLASSES, loadTransit, matchRoute, freqClass, feedPage } from "../transit.js";
-import { esc, link } from "../featureinfo.js";
+import { FREQ_CLASSES, loadTransit, matchRoute, freqClass, feedPage } from "./gtfs.js";
+import { esc, link } from "../../core/featureinfo.js";
 
 const GTFS = "from GTFS timetables, not OpenStreetMap";
 const fmt = (x) => (x === null ? "–" : `${x} min`);

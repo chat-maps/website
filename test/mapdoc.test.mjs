@@ -1,10 +1,10 @@
-// Saved maps (js/mapdoc.js): every document version in test/fixtures/maps/
+// Saved maps (js/core/mapdoc.js): every document version in test/fixtures/maps/
 // must keep opening. When DOC_VERSION goes up, keep the old fixtures and add
 // one for the new version.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { toDoc, fromDoc, DOC_VERSION } from "../js/mapdoc.js";
+import { toDoc, fromDoc, DOC_VERSION } from "../js/core/mapdoc.js";
 
 const dir = new URL("./fixtures/maps/", import.meta.url);
 const fixtures = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f, JSON.parse(readFileSync(new URL(f, dir), "utf8"))]);

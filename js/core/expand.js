@@ -52,7 +52,7 @@ function pointsAlong(line, step = 150, edge = 40) {
 
 /**
  * The layer's things cut by the outline: a thing (a run in pieces, as
- * js/joined.js joins them, or a way, or a route) whose parts reach outside
+ * js/core/joined.js joins them, or a way, or a route) whose parts reach outside
  * the area, with points along those parts.
  * @returns {Map<string, { features: GeoJSON.Feature[], points: number[][] }>}
  */

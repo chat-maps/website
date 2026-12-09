@@ -1,9 +1,9 @@
 // Ski runs by difficulty (piste:difficulty), in the colours resorts mark
-// them with, which differ by region (js/pistes.js). A run mapped twice, as
+// them with, which differ by region (js/plugins/pistes/runs.js). A run mapped twice, as
 // its pieces and as a route over them, has the route hidden where the
 // pieces draw it.
 
-import { DIFFICULTIES, LABELS, palette, inEurope, NO_DIFFICULTY_COLOR, PISTE_COLORS, markCoveredRoutes } from "../pistes.js";
+import { DIFFICULTIES, LABELS, palette, inEurope, NO_DIFFICULTY_COLOR, PISTE_COLORS, markCoveredRoutes } from "./runs.js";
 
 const centre = (b) => (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : null);
 

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldsFor } from "../js/plugins/index.js";
-import { layerSummary, sortItems, bboxOf, pointOn } from "../js/layerbar.js";
-import { joinPieces } from "../js/joined.js";
-import { measure } from "../js/measure.js";
-import { titleOf } from "../js/featureinfo.js";
+import { layerSummary, sortItems, bboxOf, pointOn } from "../js/core/layerbar.js";
+import { joinPieces } from "../js/core/joined.js";
+import { measure } from "../js/core/measure.js";
+import { titleOf } from "../js/core/featureinfo.js";
 
 const line = (id, props, coords, type = "way") => ({ type: "Feature", properties: { "@type": type, "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
 const point = (id, props, c) => ({ type: "Feature", properties: { "@type": "node", "@id": id, ...props }, geometry: { type: "Point", coordinates: c } });
@@ -75,14 +75,14 @@ test("bbox and a point on a feature", () => {
 });
 
 test("sorting by name skips a leading article: the, a, an, la, le, les, des, l'", async () => {
-  const { sortName } = await import("../js/layerbar.js");
+  const { sortName } = await import("../js/core/layerbar.js");
   const items = ["Les Combes", "L'Écureuil", "La Belette", "The Commons", "Barbossine", "Leiche", "Lac Vert", "Des Moines"].map((name) => ({ name }));
   assert.deepEqual(sortItems(items, "name").map((i) => i.name), ["Barbossine", "La Belette", "Les Combes", "The Commons", "L'Écureuil", "Lac Vert", "Leiche", "Des Moines"]);
   assert.equal(sortName("La"), "La"); // a name that's only an article stays
 });
 
 test("in view: any of it inside the box, the parts outside the area not counted", async () => {
-  const { inBox } = await import("../js/layerbar.js");
+  const { inBox } = await import("../js/core/layerbar.js");
   const it = { features: [line(1, {}, [[0, 0], [1, 1]]), line(1, { _outside: true }, [[1, 1], [5, 5]])] };
   assert.equal(inBox(it, [0.5, 0.5, 2, 2]), true);
   assert.equal(inBox({ ...it }, [3, 3, 6, 6]), false);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, areaOutline, splitLine, insideOnly } from "../js/area.js";
+import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, areaOutline, splitLine, insideOnly } from "../js/core/area.js";
 
 const f = (geometry) => ({ type: "Feature", properties: {}, geometry });
 // The area: a 10×10 square with a 2×2 hole in the middle.

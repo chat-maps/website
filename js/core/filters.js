@@ -1,9 +1,9 @@
 // Feature tests for GOB queries, named so they can be built where the reader
-// runs: in a worker (js/gobworker.js), or on the page where there are no
+// runs: in a worker (js/core/gobworker.js), or on the page where there are no
 // workers (tests). A query names its test: ["layer", layer, virtualKeys],
 // ["named"], ["address", "35"]… (makeFilter).
 
-import { matchTags } from "./gob/index.js";
+import { matchTags } from "../gob/index.js";
 import { houseNumbers } from "./pins.js";
 import { interesting } from "./featureinfo.js";
 import { matchRules } from "./rules.js";
@@ -49,7 +49,7 @@ const FILTERS = {
   layer: layerFilter,
   // One relation by id (a place's outline).
   relation: (id) => (_tags, type, fid) => type === "relation" && fid === id,
-  // Named, or branded, `name` as whole words (js/data.js findNamed).
+  // Named, or branded, `name` as whole words (js/core/data.js findNamed).
   name: (name) => {
     const want = norm(name);
     const says = (v) => typeof v === "string" && norm(v).includes(want);
@@ -59,12 +59,12 @@ const FILTERS = {
   // transit platforms), creeks or rail lines, nor relations that group
   // others (routes, boundaries).
   named: () => (t, type) => (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !(t.boundary && !["protected_area", "national_park"].includes(t.boundary)) && !["platform", "stop_position"].includes(t.public_transport) && !(type !== "node" && (t.waterway || t.railway)) && !(type === "relation" && GROUPS.has(t.type)) && !(type === "relation" && ["route", "boundary"].includes(t.type)),
-  // Places that could take in what a layer has cut (js/expand.js): ski
+  // Places that could take in what a layer has cut (js/core/expand.js): ski
   // areas, or boundaries of one admin level.
   containers: (kind, level) => kind === "winter_sports"
     ? (tags) => tags.landuse === "winter_sports"
     : (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
-  // Tags matching rules (js/rules.js), for plugins' own queries (js/plugins/).
+  // Tags matching rules (js/core/rules.js), for plugins' own queries (js/plugins/).
   rules: (rules) => matchRules(rules),
   // House number `number` ("35", "12b").
   address: (number) => (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number),

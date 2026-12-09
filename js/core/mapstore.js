@@ -1,5 +1,5 @@
-// Your maps, kept in this browser. Each map has an id (js/ids.js) and two
-// records: the map itself (its document, js/mapdoc.js, plus title, area,
+// Your maps, kept in this browser. Each map has an id (js/core/ids.js) and two
+// records: the map itself (its document, js/core/mapdoc.js, plus title, area,
 // view, times and a revision) and its talk (the chat and session log). They
 // are apart so the map can one day be uploaded without the chat.
 //

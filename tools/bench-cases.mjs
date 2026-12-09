@@ -19,7 +19,7 @@
 //        message that isn't understood).
 
 // Layers are given as [label, OSM tags]; they get ids L1, L2… and the app's
-// default colours in order: L1 red, L2 blue, L3 green (js/colors.js).
+// default colours in order: L1 red, L2 blue, L3 green (js/core/colors.js).
 export const STARTS = {
   city: { places: ["Kitchener"], layers: [] },
   view: { places: [], layers: [] },

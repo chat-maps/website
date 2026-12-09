@@ -1,14 +1,14 @@
 // Map spec layer -> features. The app's only bridge to the data source:
 // it uses the GOB reader (js/gob/) through its public interface alone.
 //
-// The reader runs in a worker (js/gobworker.js): decoding a day's first
+// The reader runs in a worker (js/core/gobworker.js): decoding a day's first
 // tiles takes seconds, which would freeze the page. Queries name their test
-// (js/filters.js) rather than pass a function, and get back only what
+// (js/core/filters.js) rather than pass a function, and get back only what
 // matches. Where there are no workers (tests), it runs here.
 
-import { openGob, DEFAULT_GOB_URL, GobChangedError } from "./gob/index.js";
+import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
-import { enrichLayer, virtualKeys } from "./plugins/index.js";
+import { enrichLayer, virtualKeys } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 
@@ -20,7 +20,7 @@ let reopen = false; // a newer nightly build went live: open it
 // Open the archive once and keep it until a newer nightly build replaces it.
 // Stored data from older builds is deleted then. The result: { info,
 // tileCount(bbox), query({ bbox, filter: [name, ...args], area, onProgress,
-// signal, maxExtraTiles }) }; with `area` (js/area.js), only the features
+// signal, maxExtraTiles }) }; with `area` (js/core/area.js), only the features
 // in it come back.
 export function getGob() {
   gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
@@ -168,7 +168,7 @@ export async function findNamed(name, bbox, { area = null, signal } = {}) {
   // A brand they all share: by brand, so every one of its places shows.
   const brands = new Set(group.map((f) => f.properties.brand));
   const [brand] = brands;
-  // `features`: every match, of any kind (to pin one: js/pins.js namedPins).
+  // `features`: every match, of any kind (to pin one: js/core/pins.js namedPins).
   if (brands.size === 1 && says(brand)) return { tags: { ...JSON.parse(key), brand }, types, count: group.length, features: hits };
   const names = [...new Set(group.map((f) => f.properties.name).filter(Boolean))].sort();
   return { tags: { ...JSON.parse(key), name: names.length === 1 ? names[0] : names }, types, count: group.length, features: hits };
@@ -187,7 +187,7 @@ export async function namedFeatures(bbox, { area = null, signal } = {}) {
   return (await query({ bbox, filter: ["named"], area, signal, maxExtraTiles: 0 })).features;
 }
 
-/** Features in the box with house number `number` ("35", "12b"), to find an address (js/pins.js). */
+/** Features in the box with house number `number` ("35", "12b"), to find an address (js/core/pins.js). */
 export async function findAddress(number, bbox, { area = null, signal } = {}) {
   await checkSize(bbox, "This area");
   return (await query({ bbox, filter: ["address", number], area, signal })).features;
@@ -211,7 +211,7 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt } =
 /**
  * The ski areas (kind "winter_sports") or admin boundaries of `level`
  * (kind "admin") at a point, with whole outlines, for places to offer
- * (js/expand.js). Big outlines need many tiles beyond the point's.
+ * (js/core/expand.js). Big outlines need many tiles beyond the point's.
  */
 export async function containersAt([x, y], kind, level, { signal } = {}) {
   const r = 1e-4;

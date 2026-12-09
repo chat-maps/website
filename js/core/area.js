@@ -2,7 +2,7 @@
 // Pure functions, no DOM. An area is a list of GeoJSON (Multi)Polygon
 // geometries; the map view is one rectangle.
 
-import polygonClipping from "./vendor/polygon-clipping.js";
+import polygonClipping from "../vendor/polygon-clipping.js";
 
 /** A [w, s, e, n] box as a Polygon. */
 export function boxPolygon([w, s, e, n]) {

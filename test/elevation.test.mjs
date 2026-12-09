@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeTerrarium, createSampler, samplePoints, climbAndDescent, profile, profileSVG, MAX_LENGTH } from "../js/elevation.js";
+import { decodeTerrarium, createSampler, samplePoints, climbAndDescent, profile, profileSVG, MAX_LENGTH } from "../js/core/elevation.js";
 
 test("terrarium pixels decode to metres", () => {
   // 1520.5 m: 1520.5 + 32768 = 34288.5 = 133×256 + 240 + 128/256

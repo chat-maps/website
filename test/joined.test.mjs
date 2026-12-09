@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { joinPieces } from "../js/joined.js";
-import { summarize } from "../js/featureinfo.js";
+import { joinPieces } from "../js/core/joined.js";
+import { summarize } from "../js/core/featureinfo.js";
 
 const way = (id, props, ...coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
 

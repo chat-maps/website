@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-// A stand-in for js/gobworker.js: the first query finds the archive replaced
+// A stand-in for js/core/gobworker.js: the first query finds the archive replaced
 // by a newer nightly build; after an open with fresh: true, queries work.
 const seen = [];
 globalThis.Worker = class {
@@ -19,7 +19,7 @@ globalThis.Worker = class {
 };
 
 test("a newer nightly build going live mid-session: queries other than layers (an outline here) reopen the archive and try again", async () => {
-  const { fetchOutline } = await import("../js/data.js");
+  const { fetchOutline } = await import("../js/core/data.js");
   const g = await fetchOutline({ osm: "r104981", bbox: [6.77, 46.2, 6.87, 46.29] });
   assert.equal(g?.type, "Polygon");
   assert.deepEqual(seen, ["open", "tileCount", "query", "open fresh", "query"]);

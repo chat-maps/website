@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog, parseTagGuess } from "../js/catalog.js";
-import { emptySpec, featureToLayer, syncCounter, applyActions } from "../js/spec.js";
-import { parseRequest, isUndo } from "../js/parse.js";
+import { prepareCatalog, parseTagGuess } from "../js/core/catalog.js";
+import { emptySpec, featureToLayer, syncCounter, applyActions } from "../js/core/spec.js";
+import { parseRequest, isUndo } from "../js/core/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -140,7 +140,7 @@ test("terms that merely contain such a word still count", () => {
 });
 
 test("route layers start in each route's own colour; asking for one colour turns that off", async () => {
-  const { applyActions } = await import("../js/spec.js");
+  const { applyActions } = await import("../js/core/spec.js");
   const spec = emptySpec();
   applyActions(catalog, spec, parseRequest(catalog, spec, "show bus routes"), "");
   assert.equal(spec.layers[0].style.routeColors, true);
@@ -157,7 +157,7 @@ test("one word of a longer catalog term isn't enough: 'hospitals' are hospitals,
 });
 
 test("suggestions for a message not understood come from its words, minus asking words and colours", async () => {
-  const { suggest } = await import("../js/interpret.js");
+  const { suggest } = await import("../js/core/interpret.js");
   assert.deepEqual(suggest(catalog, "show sushi places").map((c) => c.name), ["Sushi Fast Food", "Sushi Restaurant"]);
   assert.ok(!suggest(catalog, "highlight the hospitals in red").some((c) => /buoy/i.test(c.name)));
   assert.deepEqual(suggest(catalog, "please"), []);
@@ -174,7 +174,7 @@ test("catalog entries that differ in one tag's value read as one thing: sushi pl
 });
 
 test("a removal not understood offers the map's layers to remove, not things to add", async () => {
-  const { suggest } = await import("../js/interpret.js");
+  const { suggest } = await import("../js/core/interpret.js");
   const spec = emptySpec();
   applyActions(catalog, spec, parseRequest(catalog, spec, "show parks and swimming pools and schools"), "");
   const ids = Object.fromEntries(spec.layers.map((l) => [l.conceptName, l.id]));
@@ -212,7 +212,7 @@ test("starting over clears the layers and pins, keeping the area, and undo can b
 });
 
 test("“all of them” after suggestion buttons means every one", async () => {
-  const { isAllOfThem } = await import("../js/parse.js");
+  const { isAllOfThem } = await import("../js/core/parse.js");
   for (const t of ["all of them", "All", "both", "all of those", "add all of them", "every one", "everything please", "the lot"]) assert.ok(isAllOfThem(t), t);
   for (const t of ["all parks", "remove all pins", "all bus routes", "them"]) assert.ok(!isAllOfThem(t), t);
 });
@@ -290,7 +290,7 @@ test("dashed and solid lines, for a layer on the map or a new one", () => {
 });
 
 test("a change not understood to a layer on the map offers its settings, not concepts to add", async () => {
-  const { suggest } = await import("../js/interpret.js");
+  const { suggest } = await import("../js/core/interpret.js");
   const spec = emptySpec();
   for (const t of ["add ski lifts", "add transit"]) applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
   const [lifts, transit] = spec.layers;

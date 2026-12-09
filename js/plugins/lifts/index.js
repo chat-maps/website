@@ -1,9 +1,9 @@
-// Base lifts and mid-mountain ones (js/lifts.js): whether a car park, bus
+// Base lifts and mid-mountain ones (js/plugins/lifts/ends.js): whether a car park, bus
 // stop or station is by a lift's bottom station. At first the bottom is
 // taken to be the line's first point (OpenStreetMap draws lifts uphill);
 // once the layer is drawn, heights say which end is lower.
 
-import { ARRIVAL_RULES, ARRIVAL_RADIUS, arrivalsAtEnds, isBase, liftEnds } from "../lifts.js";
+import { ARRIVAL_RULES, ARRIVAL_RADIUS, arrivalsAtEnds, isBase, liftEnds } from "./ends.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const WHY = "a car park, bus stop or station by its bottom station";
