@@ -6,7 +6,7 @@ import { formatLength, formatArea } from "./measure.js";
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
-const humanize = (v) => { const s = String(v).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
+export const humanize = (v) => { const s = String(v).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 /**
  * The catalog concept that best names a feature: the one whose tags it has
@@ -50,15 +50,19 @@ function kindName(catalog, p) {
   return p[k] === "yes" ? humanize(k) : humanize(p[k]);
 }
 
-/** The feature's title: "7 · King" for routes; else its name, brand or ref. */
+/**
+ * The feature's title: "7 · King" for routes; else its name, brand or ref.
+ * A name a plugin gave it (_name: a ski run's, even down a road) comes first.
+ */
 export function titleOf(p) {
+  if (typeof p._name === "string") return p._name;
   const { name, ref } = p;
   if (ref && name) {
-    if ((p.type !== "route" && !p.highway) || p["piste:type"]) return name; // (a ski run down a road: the run)
+    if (p.type !== "route" && !p.highway) return name;
     const inName = new RegExp(`(^|[^\\p{L}\\p{N}])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}\\p{N}]|$)`, "iu").test(name);
     return inName ? name : `${ref} · ${name}`;
   }
-  return name || p["piste:name"] || p.brand || ref || p["addr:housename"] || (p["addr:housenumber"] && p["addr:street"] ? `${p["addr:housenumber"]} ${p["addr:street"]}` : null) || p.operator || null;
+  return name || p.brand || ref || p["addr:housename"] || (p["addr:housenumber"] && p["addr:street"] ? `${p["addr:housenumber"]} ${p["addr:street"]}` : null) || p.operator || null;
 }
 
 const yesNo = (v) => (v === "yes" ? "yes" : v === "no" ? "no" : v);
@@ -71,14 +75,6 @@ const wikiLink = (v) => {
 // Only tags the feature has show; what the layer is defined by doesn't.
 const ROWS = [
   ["route", (p) => (p.from || p.to ? esc([p.from, ...(p.via ? p.via.split(";") : []), p.to].filter(Boolean).map((s) => s.trim()).join(" → ")) : null)],
-  // Lifts (aerialway:*) and ski runs (piste:*).
-  ["duration", (p) => { const d = p["aerialway:duration"]; return d && esc(/^\d+([.,]\d+)?$/.test(d) ? `${Number(d.replace(",", "."))} min` : d); }], // ("5,50": a decimal comma)
-  ["capacity", (p) => { const c = p["aerialway:capacity"]; return c && esc(/^\d+$/.test(c) ? `${Number(c).toLocaleString("en")} people an hour` : c); }],
-  ["seats", (p) => { const o = p["aerialway:occupancy"]; return o && esc(`${o} ${{ chair_lift: "per chair", gondola: "per cabin", cable_car: "per cabin", mixed_lift: "per chair or cabin" }[p.aerialway] || "each"}`); }],
-  ["vertical", (p) => { const d = p["aerialway:difference"]; return d && esc(/^\d+(\.\d+)?$/.test(d) ? `${d} m` : d); }],
-  ["comfort", (p) => { const c = [p["aerialway:bubble"] === "yes" && "bubble", p["aerialway:heating"] === "yes" && "heated seats", p["aerialway:detachable"] === "yes" && "detachable"].filter(Boolean); return c.length && esc(c.join(", ")); }],
-  ["difficulty", (p) => p["piste:difficulty"] && esc(humanize(p["piste:difficulty"]))],
-  ["grooming", (p) => { const g = p["piste:grooming"]; return g && esc({ classic: "groomed", mogul: "moguls", backcountry: "not groomed" }[g] || humanize(g)); }],
   ["network", (p) => p.network && esc(p.network)],
   ["operator", (p, t) => p.operator && p.operator !== t && esc(p.operator)],
   ["brand", (p, t) => p.brand && p.brand !== t && esc(p.brand)],
@@ -120,13 +116,6 @@ const DERIVED = {
   "speed limit": "maxspeed",
   cycleway: (p) => !p.cycleway && "cycleway:both, cycleway:right or cycleway:left",
   level: "isced:level",
-  duration: "aerialway:duration",
-  capacity: "aerialway:capacity",
-  seats: "aerialway:occupancy",
-  vertical: "aerialway:difference: how far it climbs",
-  comfort: "aerialway:bubble, aerialway:heating, aerialway:detachable",
-  difficulty: "piste:difficulty",
-  grooming: "piste:grooming",
 };
 
 /**
@@ -138,7 +127,7 @@ const DERIVED = {
 export function summarize(props, { catalog, fields = [] } = {}) {
   const { "@type": type, "@id": id, ...rest } = props;
   const p = Object.fromEntries(Object.entries(rest).filter(([k]) => !k.startsWith("_") && !k.startsWith("@")));
-  const title = titleOf(p);
+  const title = titleOf(props._name ? { ...p, _name: props._name } : p);
   const kind = kindName(catalog, p);
   const rows = [];
   // Plugins' facts (js/plugins/): a row each where shown, after the route
@@ -146,8 +135,8 @@ export function summarize(props, { catalog, fields = [] } = {}) {
   const pluginRows = (where) => {
     for (const f of fields) {
       if (f.popup !== where) continue;
-      const v = props[f.prop];
-      if (v === undefined) continue;
+      const v = f.value ? f.value(props) : props[f.prop];
+      if (v === undefined || v === null || v === "") continue;
       const html = f.format ? f.format(v, props) : (() => { const c = f.classes?.find((c) => c.value === v); return c ? esc(c.text || c.label) : esc(v); })();
       if (html) rows.push(f.why ? [f.label, html, f.why] : [f.label, html]);
     }

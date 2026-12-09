@@ -59,11 +59,9 @@ const FILTERS = {
   // transit platforms), creeks or rail lines, nor relations that group
   // others (routes, boundaries).
   named: () => (t, type) => (typeof t.name === "string" || typeof t.brand === "string") && !t.highway && !(t.boundary && !["protected_area", "national_park"].includes(t.boundary)) && !["platform", "stop_position"].includes(t.public_transport) && !(type !== "node" && (t.waterway || t.railway)) && !(type === "relation" && GROUPS.has(t.type)) && !(type === "relation" && ["route", "boundary"].includes(t.type)),
-  // Places that could take in what a layer has cut (js/core/expand.js): ski
-  // areas, or boundaries of one admin level.
-  containers: (kind, level) => kind === "winter_sports"
-    ? (tags) => tags.landuse === "winter_sports"
-    : (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
+  // Places that could take in what a layer has cut (js/core/expand.js):
+  // boundaries of one admin level. (A plugin's own kind, ski areas: "rules".)
+  containers: (level) => (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
   // Tags matching rules (js/core/rules.js), for plugins' own queries (js/plugins/).
   rules: (rules) => matchRules(rules),
   // House number `number` ("35", "12b").

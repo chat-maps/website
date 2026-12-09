@@ -14,6 +14,17 @@
 //   defaultStyle  style for a new layer of this kind (when no colour is said)
 //   virtualTags   { key: field }: a layer tag compared with the field after
 //                 enriching, not tested in the worker ("interval": "<=15")
+//   slope         "up" or "down": its layers' things go one way, up or down
+//                 hill, as OpenStreetMap draws them (lifts up, runs down):
+//                 arrows along each way, elevation profiles drawn that way,
+//                 and each thing's rise or drop in the layer's panel
+//   places        { kind, label, rules }: what to offer when the area's
+//                 outline cuts its things (ski areas: landuse=winter_sports),
+//                 instead of neighbouring places
+//   nameOf(props) a thing's name where OpenStreetMap may keep it elsewhere
+//                 (a run's piste:name); its title and label
+//   joinBy(props) pieces with one name are one thing only where this agrees
+//                 (a run's difficulty: two runs may share a name)
 //
 // ctx: { bbox, layer, signal, osm(bbox, rules), heightAt(point, zoom) }:
 // osm queries the GOB with js/core/rules.js rules; heightAt may be missing (tests).
@@ -23,6 +34,7 @@
 //   why           where it comes from (popup row tooltip)
 //   popup         "top" (after the route row), "end", or false: not shown
 //   format(v, props)          the popup value's HTML (else its class's text)
+//   value(props)  read from the feature's own tags rather than kept by enrich
 //   classes       [{ value, label, color?, widen?, text?, badge?, badgeWhy? }]:
 //                 a few values, for colours, legend, breakdowns, sorting
 //   missing       the class value for features without one
@@ -80,6 +92,14 @@ export function fieldPalette(key) {
   return f ? f.colors || (f.classes || []).map((c) => c.color).filter(Boolean) : [];
 }
 
+/** Which way a layer's things go ("up", "down"), or null: either way. */
+export const slopeOf = (layer) => pluginsFor(layer).map((p) => p.slope).find(Boolean) || null;
+
+/** What to offer when the area cuts a layer's things: { kind, label, rules }, or null. */
+export const placesFor = (layer) => pluginsFor(layer).map((p) => p.places).find(Boolean) || null;
+/** A kind of place to offer, by its kind ("winter_sports"). */
+export const placesOfKind = (kind) => PLUGINS.map((p) => p.places).find((x) => x?.kind === kind) || null;
+
 /** The style a new layer gets from its plugins. */
 export const defaultStyleFor = (layer) => Object.assign({}, ...pluginsFor(layer).map((p) => p.defaultStyle || {}));
 
@@ -96,6 +116,13 @@ export async function enrichLayer(features, layer, ctx) {
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
     Object.assign(stats, r.stats || {});
     if (r.later) later.push(r.later.then((m) => [p.id, m]));
+  }
+  // Names and joins: kept as _name and _join (js/core/labels.js, js/core/joined.js).
+  for (const p of ps) for (const f of features) {
+    const n = p.nameOf?.(f.properties);
+    if (typeof n === "string" && n.trim()) f.properties._name = n.trim();
+    const j = p.joinBy?.(f.properties);
+    if (j !== undefined && j !== null) f.properties._join = j;
   }
   let kept = features;
   for (const p of ps) {

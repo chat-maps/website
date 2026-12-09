@@ -1,8 +1,8 @@
 // Lines OSM splits into pieces (a ski run, a street, a trail in several
 // ways): pieces of a layer with the same name that share a point are one
 // thing, so hovering one highlights them all, with the route relation that
-// holds them, if it's on the layer too. Ski runs also need the same
-// difficulty (two runs may share a name).
+// holds them, if it's on the layer too. Where a plugin says what else must
+// agree (_join: a run's difficulty, as two runs may share a name), so must that.
 
 import { labelText } from "./labels.js";
 
@@ -17,8 +17,8 @@ const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type =
  * aren't joined with each other (a bus route's two directions stay apart).
  * @param {GeoJSON.FeatureCollection} fc
  */
-// Same name, and the same difficulty where both have one (a run's relation has none).
-const sameRun = (p, q) => labelText(p) === labelText(q) && (!p["piste:difficulty"] || !q["piste:difficulty"] || p["piste:difficulty"] === q["piste:difficulty"]);
+// Same name, and the same _join where both have one (a run's relation has none).
+const sameRun = (p, q) => labelText(p) === labelText(q) && (p._join == null || q._join == null || p._join === q._join);
 
 export function joinPieces(fc) {
   const feats = (fc?.features || []).filter((f) => lineParts(f.geometry) && labelText(f.properties));
@@ -35,7 +35,7 @@ export function joinPieces(fc) {
     if (!isRelation(f)) return;
     for (const l of lineParts(f.geometry)) for (const p of l) onRelation.set(`${labelText(f.properties)}\u0000${pt(p)}`, i);
   });
-  const seen = new Map(); // name, difficulty, and a point or the way -> first feature
+  const seen = new Map(); // name, _join, and a point or the way -> first feature
   feats.forEach((f, i) => {
     const name = labelText(f.properties);
     const ends = [...new Set(lineParts(f.geometry).flat().map(pt))]; // every point: pieces may meet mid-way
@@ -44,7 +44,7 @@ export function joinPieces(fc) {
       if (j === undefined) seen.set(`r\u0000${ref(f)}`, i); else union(i, j);
       return;
     }
-    const key = `${name}\u0000${f.properties["piste:difficulty"] || ""}`;
+    const key = `${name}\u0000${f.properties._join ?? ""}`;
     for (const k of [ref(f), ...ends]) {
       const j = seen.get(`${key}\u0000${k}`);
       if (j === undefined) seen.set(`${key}\u0000${k}`, i);

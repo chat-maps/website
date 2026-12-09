@@ -1,25 +1,29 @@
-// Which way a line goes, where OSM says: lifts are drawn bottom to top, ski
-// runs downhill, waterways as they flow, and one-way roads the way traffic
-// goes (oneway=-1: against the way's direction). For direction arrows.
+// Which way a line goes, where OSM says: waterways as they flow, and one-way
+// roads the way traffic goes (oneway=-1: against the way's direction). On a
+// layer a plugin gives a slope (js/plugins/: lifts up, runs down), every way
+// goes the way it's drawn. For direction arrows.
+
+import { slopeOf } from "../plugins/index.js";
 
 const ONEWAY = new Set(["yes", "true", "1"]);
 
 /** 1: the way's own direction; -1: against it; 0: no direction. */
 export function direction(props) {
   if (!props) return 0;
-  if (props.aerialway || props["piste:type"] || props.waterway) return 1;
+  if (props.waterway) return 1;
   if (ONEWAY.has(props.oneway)) return 1;
   if (props.oneway === "-1" || props.oneway === "reverse") return -1;
   return 0;
 }
 
-/** Layers of things that go one way (lifts, runs, waterways) start with arrows. */
-export const directedLayer = (tags) => Boolean(tags && (tags.aerialway || tags["piste:type"] || tags.waterway || tags.oneway));
+/** Layers of things that go one way (waterways, a plugin's lifts and runs) start with arrows. */
+export const directedLayer = (tags) => Boolean(tags && (tags.waterway || tags.oneway || slopeOf({ tags })));
 
-/** Marks the features that go one way with _dir (1 or -1), for drawing arrows. */
-export function markDirections(fc) {
+/** Marks the features that go one way with _dir (1 or -1), for drawing arrows; `layer`: theirs. */
+export function markDirections(fc, layer) {
+  const sloped = Boolean(layer && slopeOf(layer));
   for (const f of fc?.features || []) {
-    const d = direction(f.properties);
+    const d = sloped && f.properties ? 1 : direction(f.properties);
     if (d) f.properties._dir = d;
     else if (f.properties) delete f.properties._dir;
   }

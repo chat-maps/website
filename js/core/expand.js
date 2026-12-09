@@ -8,6 +8,7 @@
 // bus) never counts, so nothing snowballs.
 
 import { inArea } from "./area.js";
+import { placesFor } from "../plugins/index.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const groupsOf = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
@@ -17,13 +18,15 @@ const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type =
 export const MIN_COMPLETED = 3;
 
 /**
- * What to offer for a layer: "winter_sports" (ski areas) for ski runs and
- * lifts, "admin" (neighbouring places) for routes, or null: layers of plain
- * ways (streets, bike lanes) would poke out one block all along the edge.
+ * What to offer for a layer: the kind of place its plugins say ("winter_sports",
+ * ski areas, for runs and lifts: js/plugins/), "admin" (neighbouring places) for
+ * routes, or null: layers of plain ways (streets, bike lanes) would poke out
+ * one block all along the edge.
  */
 export function offerKind(layer) {
   const t = layer?.tags || {};
-  if (t["piste:type"] !== undefined || t.aerialway !== undefined) return "winter_sports";
+  const own = layer && placesFor(layer);
+  if (own) return own.kind;
   if (t.type === "route") return "admin";
   return null;
 }

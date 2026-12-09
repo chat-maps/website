@@ -5,6 +5,7 @@ import { layerSummary, sortItems, bboxOf, pointOn } from "../js/core/layerbar.js
 import { joinPieces } from "../js/core/joined.js";
 import { measure } from "../js/core/measure.js";
 import { titleOf } from "../js/core/featureinfo.js";
+import { throughPlugins, SKI_RUNS, LIFTS } from "./plugins.helper.mjs";
 
 const line = (id, props, coords, type = "way") => ({ type: "Feature", properties: { "@type": type, "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
 const point = (id, props, c) => ({ type: "Feature", properties: { "@type": "node", "@id": id, ...props }, geometry: { type: "Point", coordinates: c } });
@@ -41,18 +42,21 @@ test("a bus route's two directions are one row", () => {
   assert.deepEqual(s.items.map((i) => i.name).sort(), ["7 · King", "8 · Fairway"]);
 });
 
-test("a row's facts: an address and opening hours, a lift's capacity", () => {
+test("a row's facts: an address and opening hours, a lift's capacity", async () => {
   const s = layerSummary(fc(
     point(1, { name: "Library", "addr:housenumber": "85", "addr:street": "Queen St", opening_hours: "Mo-Fr 10:00-20:00", website: "https://example.org" }, [0, 0]),
-    line(2, { name: "Super Châtel", aerialway: "gondola", "aerialway:capacity": "2400", "aerialway:duration": "6" }, [[0, 0], [0, 0.01]]),
   ));
-  const by = Object.fromEntries(s.items.map((i) => [i.name, i.facts]));
-  assert.deepEqual(by.Library, ["85 Queen St", "Mo-Fr 10:00-20:00"]);
-  assert.deepEqual(by["Super Châtel"], ["2,400 people an hour", "6 min"]);
+  assert.deepEqual(Object.fromEntries(s.items.map((i) => [i.name, i.facts])).Library, ["85 Queen St", "Mo-Fr 10:00-20:00"]);
+  // A lift's, from its plugin's rows (js/plugins/lifts/).
+  const lift = line(2, { name: "Super Châtel", aerialway: "gondola", "aerialway:capacity": "2400", "aerialway:duration": "6" }, [[0, 0], [0, 0.01]]);
+  const { fields } = await throughPlugins([lift], LIFTS);
+  assert.deepEqual(layerSummary(fc(lift), {}, { fields }).items[0].facts, ["2,400 people an hour", "6 min"]);
 });
 
-test("a ski run down a road is titled by the run, not the road's ref", () => {
-  assert.equal(titleOf({ name: "La Belette", ref: "D 228A", highway: "tertiary", "piste:type": "downhill" }), "La Belette");
+test("a ski run down a road is titled by the run, not the road's ref", async () => {
+  const run = { type: "Feature", properties: { name: "La Belette", ref: "D 228A", highway: "tertiary", "piste:type": "downhill" }, geometry: null };
+  await throughPlugins([run], SKI_RUNS);
+  assert.equal(titleOf(run.properties), "La Belette");
   assert.equal(titleOf({ name: "King Street", ref: "8", highway: "primary" }), "8 · King Street");
 });
 

@@ -8,7 +8,7 @@
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
-import { enrichLayer, virtualKeys } from "../plugins/index.js";
+import { enrichLayer, virtualKeys, placesOfKind } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 
@@ -209,13 +209,13 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt } =
 }
 
 /**
- * The ski areas (kind "winter_sports") or admin boundaries of `level`
- * (kind "admin") at a point, with whole outlines, for places to offer
+ * The admin boundaries of `level` (kind "admin"), or a plugin's kind of
+ * place (js/plugins/: "winter_sports", ski areas), at a point, with whole outlines, for places to offer
  * (js/core/expand.js). Big outlines need many tiles beyond the point's.
  */
 export async function containersAt([x, y], kind, level, { signal } = {}) {
   const r = 1e-4;
-  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: ["containers", kind, level], maxExtraTiles: 64, signal });
+  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: kind === "admin" ? ["containers", level] : ["rules", placesOfKind(kind).rules], maxExtraTiles: 64, signal });
   return fc.features.filter((f) => !f.properties["@incomplete"] && /Polygon/.test(f.geometry?.type || ""));
 }
 

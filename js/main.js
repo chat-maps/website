@@ -21,7 +21,7 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./core/svg.js";
-import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits } from "./plugins/index.js";
+import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
@@ -623,11 +623,12 @@ function lineToMeasure(f, lid) {
   return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways };
 }
 
-// Lifts go up, runs down (js/core/direction.js): their profiles drawn that way,
-// whichever way their pieces were joined. Else null: either way.
-const goesUp = (p) => (p.aerialway ? true : p["piste:type"] ? false : null);
-function orient(pr, p) {
-  const up = goesUp(p);
+// A layer whose plugin gives it a slope (js/plugins/: lifts up, runs down):
+// its profiles drawn that way, whichever way their pieces were joined. Else
+// null: either way.
+const goesUp = (layer) => { const s = slopeOf(layer); return s ? s === "up" : null; };
+function orient(pr, layer) {
+  const up = goesUp(layer);
   if (!pr || up === null || (pr.end > pr.start) === up) return pr;
   return { ...pr, d: pr.d.map((d) => pr.length - d).reverse(), h: [...pr.h].reverse(), start: pr.end, end: pr.start, climb: pr.descent, descent: pr.climb };
 }
@@ -650,10 +651,10 @@ async function showProfile(f, layer) {
   el.before(box);
   if (lineToMeasure(f, layer.id).line.length < 2) return box.remove();
   const p = f.properties;
-  const pr = orient(await profileOf(f, layer.id), p);
+  const pr = orient(await profileOf(f, layer.id), layer);
   if (!box.isConnected) return;
   if (!pr) { box.textContent = "no heights for this one"; return; }
-  const up = goesUp(p);
+  const up = goesUp(layer);
   const m = (v) => `${Math.round(v).toLocaleString("en")} m`;
   // Top to bottom: pieces joined end to end may not run one way (a run's
   // two branches meeting), so not its first point to its last.
@@ -750,8 +751,8 @@ const summaries = new WeakMap(); // the layer's data -> its summary
 const heights = new Map(); // a thing (its layer and key) -> { rise (+) or drop (-), min, max } in m, once measured; null: none
 let heightsFor = null; // the layer whose heights are being measured
 
-// Lifts and runs: how far each goes up or down, in the list.
-const hasHeights = (l) => l.tags["piste:type"] !== undefined || l.tags.aerialway !== undefined;
+// Layers with a slope (lifts, runs): how far each goes up or down, in the list.
+const hasHeights = (l) => slopeOf(l) !== null;
 
 function summaryOf(l) {
   const fc = state.data.get(l.id);
@@ -795,7 +796,7 @@ function renderLayerInfo(l) {
       ])));
   }
   const sorts = [["size", s.length ? "longest" : "largest"], ["name", "name"]];
-  if (hasHeights(l)) sorts.push(["height", l.tags.aerialway !== undefined ? "biggest rise" : "biggest drop"]);
+  if (hasHeights(l)) sorts.push(["height", goesUp(l) ? "biggest rise" : "biggest drop"]);
   const fields = state.fields.get(l.id) || [];
   for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);
   if (s.categories.length > 1) sorts.push(["category", fieldByKey(l.style.colorBy, fields)?.label || "colour"]);
@@ -819,7 +820,7 @@ function renderLayerRows(l, s) {
   const b = map.getBounds();
   const view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   const shown = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && (!listView.inView || inBox(it, view)));
-  const up = l.tags.aerialway !== undefined;
+  const up = goesUp(l) === true;
   const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
   const lowOf = (it) => heights.get(riseKey(l, it))?.min ?? null;
   const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
@@ -862,7 +863,7 @@ async function measureHeights(l, s) {
     if (!/LineString/.test(it.rep.geometry?.type || "")) { heights.set(k, null); continue; }
     const pr = await profileOf(it.rep, l.id);
     // Top to bottom (see showProfile).
-    heights.set(k, pr ? { rise: (goesUp(it.rep.properties) ? 1 : -1) * (pr.max - pr.min), min: pr.min, max: pr.max } : null);
+    heights.set(k, pr ? { rise: (goesUp(l) ? 1 : -1) * (pr.max - pr.min), min: pr.min, max: pr.max } : null);
     if (pr && !terrainUsed) { terrainUsed = true; setCredits(); }
     const cell = $(`#layerinfo .lb-list li[data-key="${CSS.escape(it.key)}"] .h`);
     if (cell) cell.replaceChildren(...riseText(l, it));
@@ -1441,7 +1442,7 @@ function setupAreaSearch() {
 function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
-  const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only))));
+  const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only)), l));
   state.data.set(l.id, fc);
   state.status.set(l.id, `${insideOnly(fc).features.length} features`);
 }
@@ -1722,7 +1723,7 @@ function offerPlaces(l, things, cands, at) {
     onmouseleave: () => live() && previewPlaces(l, things, chosen()),
   },
   el("input", { type: "checkbox", checked: picked.has(c.osm), onchange: (e) => { e.target.checked ? picked.add(c.osm) : picked.delete(c.osm); update(); previewPlaces(l, things, chosen()); } }),
-  el("span", {}, el("strong", {}, c.name), c.kind === "winter_sports" ? " (ski area)" : "", `: shows ${what(c.completes.length)} whole`)));
+  el("span", {}, el("strong", {}, c.name), placesOfKind(c.kind) ? ` (${placesOfKind(c.kind).label})` : "", `: shows ${what(c.completes.length)} whole`)));
   const live = () => !box.classList.contains("retired") && !box.classList.contains("done");
   const box = el("div", { class: "msg sys choicebox", onmouseenter: () => live() && previewPlaces(l, things, chosen()), onmouseleave: () => previewPlaces(null) },
     `${things.size} ${noun} continue past the area's edge. Add ${cands.length > 1 ? "places" : "a place"} to show them whole?`,
@@ -1745,7 +1746,7 @@ async function addPlaces(cands) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);
   for (const c of cands) state.outlines.set(c.osm, c.geometry);
-  const places = [...state.spec.places, ...cands.map((c) => ({ osm: c.osm, name: c.name, context: c.kind === "winter_sports" ? "ski area" : "", bbox: c.bbox }))];
+  const places = [...state.spec.places, ...cands.map((c) => ({ osm: c.osm, name: c.name, context: placesOfKind(c.kind)?.label || "", bbox: c.bbox }))];
   state.history = [...state.history.slice(-29), { spec: before, text: `add ${cands.map((c) => c.name).join(", ")}` }];
   say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
   await setPlaces(places);

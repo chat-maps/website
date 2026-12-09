@@ -7,7 +7,7 @@
 export const labelText = (props) => {
   if (!props) return "";
   if (props.type === "route" && typeof props.ref === "string" && props.ref.trim()) return props.ref.trim();
-  const name = typeof props.name === "string" ? props.name : props["piste:name"]; // ski runs may only have a piste name
+  const name = typeof props.name === "string" ? props.name : props._name; // (or a plugin's name for it: a run's piste:name)
   return typeof name === "string" ? name.trim() : "";
 };
 

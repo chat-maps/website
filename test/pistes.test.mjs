@@ -10,6 +10,7 @@ import { buildSVG, legendSize } from "../js/core/svg.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, applyActions } from "../js/core/spec.js";
 import { parseRequest } from "../js/core/parse.js";
+import { throughPlugins, SKI_RUNS } from "./plugins.helper.mjs";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const CHATEL = [6.84, 46.27];
@@ -57,10 +58,13 @@ test("a run area is drawn in its difficulty's colour", async () => {
   assert.ok(svg.includes('fill="#dc2626"'));
 });
 
-test("runs named only by piste:name are labelled and titled with it", () => {
-  assert.equal(labelText({ "piste:name": "Le Lac" }), "Le Lac");
-  assert.equal(labelText({ name: "Real", "piste:name": "Other" }), "Real");
-  assert.equal(titleOf({ "piste:name": "Le Lac", "piste:type": "downhill" }), "Le Lac");
+test("runs named only by piste:name are labelled and titled with it", async () => {
+  const run = (p) => ({ type: "Feature", properties: { "piste:type": "downhill", ...p }, geometry: null });
+  const [lac, real] = (await throughPlugins([run({ "piste:name": "Le Lac" }), run({ name: "Real", "piste:name": "Other" })], SKI_RUNS)).features;
+  assert.equal(labelText(lac.properties), "Le Lac");
+  assert.equal(labelText(real.properties), "Real");
+  assert.equal(titleOf(lac.properties), "Le Lac");
+  assert.equal(labelText({ "piste:name": "Le Lac" }), ""); // (not on a ski runs layer: no plugin names it)
 });
 
 test("a ski runs layer starts in difficulty colours, like routes in theirs", () => {

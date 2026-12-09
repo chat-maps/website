@@ -4,6 +4,8 @@
 // once the layer is drawn, heights say which end is lower.
 
 import { ARRIVAL_RULES, ARRIVAL_RADIUS, arrivalsAtEnds, isBase, liftEnds } from "./ends.js";
+import { SKI_AREAS } from "../skiareas.js";
+import { esc } from "../../core/featureinfo.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const WHY = "a car park, bus stop or station by its bottom station";
@@ -12,7 +14,21 @@ export default {
   id: "lifts",
   name: "Base lifts",
   appliesTo: (layer) => layer.tags?.aerialway !== undefined,
+  slope: "up",
+  places: SKI_AREAS,
   fields: {
+    // From the lift's own aerialway:* tags, at the top of its popup.
+    duration: { label: "duration", why: "aerialway:duration", popup: "top", value: (p) => p["aerialway:duration"],
+      format: (d) => esc(/^\d+([.,]\d+)?$/.test(d) ? `${Number(d.replace(",", "."))} min` : d) }, // ("5,50": a decimal comma)
+    capacity: { label: "capacity", why: "aerialway:capacity", popup: "top", value: (p) => p["aerialway:capacity"],
+      format: (c) => esc(/^\d+$/.test(c) ? `${Number(c).toLocaleString("en")} people an hour` : c) },
+    seats: { label: "seats", why: "aerialway:occupancy", popup: "top", value: (p) => p["aerialway:occupancy"],
+      format: (o, p) => esc(`${o} ${{ chair_lift: "per chair", gondola: "per cabin", cable_car: "per cabin", mixed_lift: "per chair or cabin" }[p.aerialway] || "each"}`) },
+    vertical: { label: "vertical", why: "aerialway:difference: how far it climbs", popup: "top", value: (p) => p["aerialway:difference"],
+      format: (d) => esc(/^\d+(\.\d+)?$/.test(d) ? `${d} m` : d) },
+    comfort: { label: "comfort", why: "aerialway:bubble, aerialway:heating, aerialway:detachable", popup: "top",
+      value: (p) => [p["aerialway:bubble"] === "yes" && "bubble", p["aerialway:heating"] === "yes" && "heated seats", p["aerialway:detachable"] === "yes" && "detachable"].filter(Boolean).join(", "),
+      format: esc },
     base: {
       label: "starts",
       why: `whether OpenStreetMap has a car park, bus stop or station within ${ARRIVAL_RADIUS} m of its bottom station`,

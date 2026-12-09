@@ -10,14 +10,18 @@ import { parseRequest } from "../js/core/parse.js";
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
 test("which way a line goes, where OSM says", () => {
-  assert.equal(direction({ aerialway: "chair_lift" }), 1); // drawn bottom to top
-  assert.equal(direction({ "piste:type": "downhill" }), 1); // drawn downhill
   assert.equal(direction({ waterway: "river" }), 1);
   assert.equal(direction({ highway: "primary", oneway: "yes" }), 1);
   assert.equal(direction({ highway: "primary", oneway: "-1" }), -1);
   assert.equal(direction({ highway: "primary", oneway: "no" }), 0);
   assert.equal(direction({ highway: "primary" }), 0);
   assert.equal(direction({ type: "route", route: "bus" }), 0);
+  // Lifts and runs: their plugins' slope, on their layers; they're drawn the way they go.
+  assert.equal(direction({ aerialway: "chair_lift" }), 0);
+  const one = (props, tags) => markDirections({ features: [{ properties: { ...props } }] }, { tags }).features[0].properties._dir;
+  assert.equal(one({ aerialway: "chair_lift" }, { aerialway: "*" }), 1); // drawn bottom to top
+  assert.equal(one({ "piste:type": "downhill" }, { "piste:type": "downhill" }), 1); // drawn downhill
+  assert.equal(one({ aerialway: "chair_lift" }, { highway: "*" }), undefined);
 });
 
 test("lift, run and waterway layers start with arrows; parks and bus routes don't", () => {
@@ -35,10 +39,10 @@ test("arrows every spacing along a line, pointing the way it goes", () => {
 });
 
 test("the picture has the arrows, only on lines that go one way, only when on", () => {
-  const fc = markDirections({ type: "FeatureCollection", features: [
-    { type: "Feature", properties: { aerialway: "chair_lift" }, geometry: { type: "LineString", coordinates: [[0.1, 0.5], [0.9, 0.5]] } },
-    { type: "Feature", properties: { highway: "primary" }, geometry: { type: "LineString", coordinates: [[0.1, 0.2], [0.9, 0.2]] } },
-  ] });
+  // A lift on a lifts layer; a road (no oneway) on a roads layer.
+  const lift = markDirections({ features: [{ type: "Feature", properties: { aerialway: "chair_lift" }, geometry: { type: "LineString", coordinates: [[0.1, 0.5], [0.9, 0.5]] } }] }, { tags: { aerialway: "*" } });
+  const road = markDirections({ features: [{ type: "Feature", properties: { highway: "primary" }, geometry: { type: "LineString", coordinates: [[0.1, 0.2], [0.9, 0.2]] } }] }, { tags: { highway: "*" } });
+  const fc = { type: "FeatureCollection", features: [...lift.features, ...road.features] };
   const layer = (arrows) => ({ id: "L1", label: "x", geojson: fc, style: { color: "#dc2626", width: 2, dash: false, fill: false, visible: true, labels: false, arrows } });
   const args = { title: "t", bounds: [0, 0, 1, 1], width: 500, height: 500 };
   const svg = buildSVG({ ...args, layers: [layer(true)] });
