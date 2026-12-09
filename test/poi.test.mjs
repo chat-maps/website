@@ -101,3 +101,32 @@ test("a breakdown's entry picks out the things it counts", async () => {
   assert.equal(pick("other").length, other.n, "other lists as many as it counts");
   for (const c of b.counts) assert.equal(pick(c.label).length, c.n, `${c.label}: as many as counted`);
 });
+
+test("picks add up within a breakdown: Chinese or Indian", async () => {
+  const { picksTest, pickedText } = await import("../js/core/layerbar.js");
+  const { s } = await panel({ tags: { amenity: "restaurant" } }, [
+    place({ name: "Golden Wok", amenity: "restaurant", cuisine: "chinese" }),
+    place({ name: "Tandoori Hut", amenity: "restaurant", cuisine: "indian" }),
+    place({ name: "Fusion", amenity: "restaurant", cuisine: "indian;chinese" }),
+    place({ name: "Trattoria", amenity: "restaurant", cuisine: "italian" }),
+  ]);
+  const picks = [{ key: "poi.cuisine", label: "Chinese" }, { key: "poi.cuisine", label: "Indian" }];
+  assert.deepEqual(s.items.filter(picksTest(s, picks)).map((i) => i.name).sort(), ["Fusion", "Golden Wok", "Tandoori Hut"]);
+  assert.deepEqual(s.items.filter(picksTest(s, [])).length, 4, "none picked: all");
+  assert.equal(pickedText(picks), "Chinese or Indian");
+  assert.equal(pickedText([...picks, { key: "poi.cuisine", label: "Thai" }, { key: "x", label: "Patio" }]), "Chinese, Indian or Thai; Patio");
+});
+
+test("picks from two breakdowns: both must hold", async () => {
+  const { picksTest } = await import("../js/core/layerbar.js");
+  const s = {
+    categories: [],
+    breakdowns: [
+      { key: "a", counts: [{ label: "Italian", match: { value: "italian" } }, { label: "Thai", match: { value: "thai" } }] },
+      { key: "b", counts: [{ label: "Patio", match: { value: true } }] },
+    ],
+  };
+  const items = [{ name: "1", values: { a: ["italian"], b: true } }, { name: "2", values: { a: ["italian"] } }, { name: "3", values: { a: ["thai"], b: true } }];
+  const t = picksTest(s, [{ key: "a", label: "Italian" }, { key: "a", label: "Thai" }, { key: "b", label: "Patio" }]);
+  assert.deepEqual(items.filter(t).map((i) => i.name), ["1", "3"]);
+});

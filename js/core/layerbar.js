@@ -228,6 +228,30 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
   return [...items].sort(cmp || byField || name);
 }
 
+// "Chinese or Indian", "Italian; Patio": those picked from a layer's breakdowns (js/main.js), in words.
+export function pickedText(picks) {
+  const by = new Map();
+  for (const p of picks) by.set(p.key, [...(by.get(p.key) || []), p.label]);
+  return [...by.values()].map((ls) => (ls.length > 2 ? `${ls.slice(0, -1).join(", ")} or ${ls.at(-1)}` : ls.join(" or "))).join("; ");
+}
+
+// Whether a thing is among those picked: any of each breakdown's picks, for every breakdown picked from.
+export function picksTest(s, picks) {
+  const by = new Map();
+  for (const p of picks) { const t = pickTest(s, p); if (t) by.set(p.key, [...(by.get(p.key) || []), t]); }
+  return (it) => [...by.values()].every((ts) => ts.some((t) => t(it)));
+}
+
+// The test for a breakdown's or colour's entry, picked ({ key, label }), in this summary: (item) => boolean; null if it has none such.
+export function pickTest(s, pick) {
+  if (pick.key === "category") {
+    const c = s.categories.find((x) => x.label === pick.label);
+    return c ? (it) => it.category?.id === c.id : null;
+  }
+  const c = s.breakdowns.find((b) => b.key === pick.key)?.counts.find((x) => x.label === pick.label);
+  return c?.match ? (it) => inCount(it, pick.key, c.match) : null;
+}
+
 /** Whether a thing is in view: any of it (inside the area) in the box [w, s, e, n]. */
 export function inBox(item, [w, s, e, n]) {
   const inside = item.features.filter((f) => !f.properties._outside);
