@@ -82,3 +82,15 @@ test("sharrows: shared lanes, on either side of the road or both", () => {
   assert.ok(!m({ highway: "residential", cycleway: "lane" }, "way"), "a painted lane isn't a sharrow");
   assert.equal(layerFor("shared lanes").conceptId, "x/sharrows");
 });
+
+test("coffee shops take in fast-food coffee chains (Dunkin': cuisine=donut;coffee_shop)", () => {
+  const l = layerFor("coffee shops");
+  assert.equal(l.conceptId, "x/cafes");
+  const m = layerFilter(l);
+  assert.ok(m({ amenity: "cafe", brand: "Starbucks" }, "node"));
+  assert.ok(m({ amenity: "fast_food", brand: "Dunkin'", cuisine: "donut;coffee_shop" }, "node"));
+  assert.ok(m({ amenity: "fast_food", cuisine: "coffee_shop" }, "node"));
+  assert.ok(!m({ amenity: "fast_food", brand: "McDonald's", cuisine: "burger" }, "node"));
+  assert.ok(!m({ amenity: "fast_food", cuisine: "coffee_shop_supplies" }, "node"), "a whole item of the list");
+  assert.ok(!m({ amenity: "restaurant", cuisine: "coffee_shop" }, "node"));
+});
