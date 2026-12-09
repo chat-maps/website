@@ -6,7 +6,7 @@ description: "A motivating example: make exporting GIS layers more user friendly
 
 *A motivating example: make exporting GIS layers more user friendly.*
 
-[OpenStreetMap](https://www.openstreetmap.org/#map=12/48.4536/-123.3667&layers=Y) is incredibly cool. An army of volunteers has built a database covering all sorts of things, free for you to use and adapt.
+[OpenStreetMap](https://www.openstreetmap.org/) is incredibly cool. An army of volunteers has built a database covering all sorts of things, free for you to use and adapt.
 
 One challenge is... well... it's kind of hard to use.
 
@@ -30,6 +30,6 @@ relation["type"="route"]["route"="bus"]({{bbox}});
 out geom;
 ```
 
-What if you could instead use a map, navigate to Lexington, KY and just ask `show transite routes`, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?
+What if you could instead use a map, navigate to Lexington, KY and just ask `show transit routes`, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?
 
 ![Chat Maps showing Lexington's transit network: 63 bus routes, each in its own colour](/img/blog/lexington-transit-network.webp)

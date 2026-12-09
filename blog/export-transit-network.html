@@ -19,7 +19,7 @@
 <h1>Use case: export transit network</h1>
 <p class="date"><time datetime="2026-12-08">2026-12-08</time></p>
 <p><em>A motivating example: make exporting GIS layers more user friendly.</em></p>
-<p><a href="https://www.openstreetmap.org/#map=12/48.4536/-123.3667&amp;layers=Y">OpenStreetMap</a> is incredibly cool. An army of volunteers has built a database covering all sorts of things, free for you to use and adapt.</p>
+<p><a href="https://www.openstreetmap.org/">OpenStreetMap</a> is incredibly cool. An army of volunteers has built a database covering all sorts of things, free for you to use and adapt.</p>
 <p>One challenge is... well... it&#39;s kind of hard to use.</p>
 <p>First, you need to understand the schema. OSM uses a tagging system of key/value pairs. Want to describe a Catholic church? Ah, that&#39;s <code>amenity=</code><a href="https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dplace_of_worship"><code>place_of_worship</code></a>, <code>religion=</code><a href="https://wiki.openstreetmap.org/wiki/Tag:religion%3Dchristian"><code>christian</code></a> and <code>denomination=</code><a href="https://wiki.openstreetmap.org/wiki/Tag:denomination%3Dcatholic"><code>catholic</code></a>.</p>
 <p>Then, you need to understand how to query the database. PBFs? Overpass QL?</p>
@@ -32,7 +32,7 @@
 relation[&quot;type&quot;=&quot;route&quot;][&quot;route&quot;=&quot;bus&quot;]({{bbox}});
 out geom;
 </code></pre>
-<p>What if you could instead use a map, navigate to Lexington, KY and just ask <code>show transite routes</code>, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?</p>
+<p>What if you could instead use a map, navigate to Lexington, KY and just ask <code>show transit routes</code>, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?</p>
 <p><img src="/img/blog/lexington-transit-network.webp" alt="Chat Maps showing Lexington&#39;s transit network: 63 bus routes, each in its own colour"></p>
 </article>
 <hr />
