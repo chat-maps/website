@@ -241,7 +241,8 @@ export default {
       why: "rows placed by their addresses, found among OpenStreetMap's addresses in the map's area" + (filtered ? `; ${filtered} left out by the layer's filters` : "") + (outside ? `; ${outside} found in its box but outside its outline aren't drawn` : "") }];
     if (r.missed.length) {
       const names = r.missed.map((m) => m.address || `row ${m.row}`);
-      lines.push({ text: `Not placed (${r.missed.length}): ${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""}`, why: r.missed.map((m) => `row ${m.row}${m.address ? ` (${m.address})` : ""}: ${m.why}`).join("\n") });
+      lines.push({ text: `Not placed (${r.missed.length}): ${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""}`, why: "rows whose addresses couldn't be found; open to list them all",
+        items: r.missed.map((m) => ({ text: `row ${m.row}${m.address ? `, ${m.address}` : ""}: ${m.why}` })) });
     }
     return lines;
   },

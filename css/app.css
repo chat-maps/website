@@ -258,6 +258,9 @@ body.narrow #layerinfo { border-top: 1px solid var(--line); margin-top: 8px; }
 .lb-sum { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
 .lb-big { font-size: 15px; font-weight: 700; }
 .lb-plugin { margin-top: 3px; }
+details.lb-plugin summary { color: inherit; font-size: inherit; }
+.lb-items { margin: 4px 0 0; padding-left: 18px; max-height: 240px; overflow-y: auto; font-size: 12px; color: var(--muted); }
+.lb-items li { margin: 2px 0; overflow-wrap: anywhere; }
 .lb-stack { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 9px 0 6px; }
 .lb-break { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 2px 8px; font-size: 12px; align-items: center; }
 .lb-break .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
