@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { galleryHtml, withGallery, readGallery } from "../tools/gallery.mjs";
+import { galleryHtml, withGallery, readGallery, extentOf } from "../tools/gallery.mjs";
 
 test("the gallery goes between the home page's markers, and reads back", () => {
   const home = "<main>\n    <!-- gallery: written by tools/gallery.mjs -->\n    <p>old</p>\n    <!-- /gallery -->\n</main>";
@@ -13,4 +13,14 @@ test("the gallery goes between the home page's markers, and reads back", () => {
   assert.match(out, /<figcaption><a href="\/map#map=1\.abc_-">“parks &amp; schools in Guelph, ON”<\/a><\/figcaption>/);
   assert.deepEqual(readGallery(out), items);
   assert.equal(withGallery(out, galleryHtml(items)), out);
+});
+
+test("extentOf: the box around every feature's coordinates", () => {
+  const fc = { features: [
+    { geometry: { type: "Point", coordinates: [-84.5, 38.0] } },
+    { geometry: { type: "MultiLineString", coordinates: [[[-84.6, 38.1], [-84.4, 37.9]]] } },
+    { geometry: null },
+  ] };
+  assert.deepEqual(extentOf(fc), [-84.6, 37.9, -84.4, 38.1]);
+  assert.equal(extentOf({ features: [] }), null);
 });

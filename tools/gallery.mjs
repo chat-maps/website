@@ -45,6 +45,34 @@ export function readGallery(home) {
   return [...home.matchAll(/<figure><a href="([^"]+)"><img src="([^"]+)" alt="A map of ([^"]+)"/g)].map((m) => ({ link: m[1].replace(/&amp;/g, "&"), image: m[2], text: m[3].replace(/&amp;/g, "&") }));
 }
 
+// The box around a GeoJSON export's features: [west, south, east, north], or null.
+export function extentOf(fc) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = (c) => {
+    if (typeof c?.[0] === "number") {
+      b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]);
+      b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]);
+    } else for (const x of c || []) walk(x);
+  };
+  for (const f of fc?.features || []) walk(f.geometry?.coordinates);
+  return b[0] <= b[2] ? b : null;
+}
+
+// Keeps the page's map, for fitting the picture to the layers (the app
+// fits it to the place, which may be much bigger: a county, a municipality).
+const keepMap = () => {
+  let lib;
+  Object.defineProperty(window, "maplibregl", {
+    configurable: true,
+    get: () => lib,
+    set(v) {
+      const Map = v.Map;
+      v.Map = class extends Map { constructor(...a) { super(...a); window.__galleryMap = this; } };
+      lib = v;
+    },
+  });
+};
+
 async function make(page, base, text, out) {
   await page.goto(`${base}/map?q=${encodeURIComponent(text)}`);
   // Done: the reply is in, and nothing is loading (for a while: a place's
@@ -53,6 +81,12 @@ async function make(page, base, text, out) {
   await done();
   await page.waitForTimeout(2000);
   await done();
+  // Fit to the layers: their extent, from the map's GeoJSON export.
+  await page.click("#menubtn");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#geojson")]);
+  const box = extentOf(JSON.parse(readFileSync(await download.path(), "utf8")));
+  await page.keyboard.press("Escape");
+  if (box) await page.evaluate((b) => window.__galleryMap.fitBounds(b, { padding: 30, duration: 0 }), box);
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(4000); // tiles and labels settle
   await page.locator("#stage").screenshot({ path: out });
@@ -73,7 +107,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const homeFile = join(root, "index.html");
   const before = readGallery(readFileSync(homeFile, "utf8"));
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1560, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  const context = await browser.newContext({ viewport: { width: 1560, height: 900 }, permissions: ["clipboard-read", "clipboard-write"], acceptDownloads: true });
+  await context.addInitScript(keepMap);
   const items = [];
   for (const [i, text] of EXAMPLES.entries()) {
     const old = before.find((g) => g.text === text);
