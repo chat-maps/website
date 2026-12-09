@@ -10,11 +10,11 @@
 // Overture Maps Foundation; QRank is CC0.
 
 import { DuckDBInstance } from "@duckdb/node-api";
-import { mkdirSync, rmSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { nameKey, KINDS } from "../js/core/places.js";
-import { shortNameLines } from "./place-names.mjs";
+import { KINDS } from "../js/core/places.js";
+import { placeLine, writeShards } from "./place-shards.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -155,40 +155,16 @@ console.log(`${rows.length} places`);
 
 // ---- write shards ----
 
-const round = (x) => Math.round(Number(x) * 1e3) / 1e3;
-const qBucket = (q) => (q ? Math.max(1, Math.floor(Math.log10(Number(q)) * 3)) : 0);
-const pBucket = (p) => (p ? Math.max(1, Math.floor(Math.log10(Number(p)) * 2)) : 0);
-const clean = (s) => String(s).replace(/[\t\n]/g, " ").trim();
-
-const lines = [];
-for (const r of rows) {
-  const name = clean(r.name_en || r.name);
-  // Region and country, enough to tell same-named places apart.
-  const context = (r.hierarchy || []).slice(0, -1).map(clean).reverse().slice(-2).join(", ");
-  const kind = KINDS.indexOf(r.class && KINDS.includes(r.class) ? r.class : r.subtype);
-  const line = [r.osm, name, Math.max(kind, 0), context, [r.w, r.s, r.e, r.n].map(round).join(","), qBucket(r.qrank), pBucket(r.population)].join("\t");
-  lines.push(line);
-}
-
-// "Municipality of Jasper" is also listed as "Jasper".
-const shards = new Map();
-for (const line of [...lines, ...shortNameLines(lines)]) {
-  const key = nameKey(line.split("\t")[1]);
-  if (!key) continue;
-  if (!shards.has(key)) shards.set(key, []);
-  shards.get(key).push(line);
-}
-
-rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
-let bytes = 0;
-const sizes = [];
-for (const [key, lines] of [...shards].sort(([a], [b]) => (a < b ? -1 : 1))) {
-  const text = lines.join("\n") + "\n";
-  writeFileSync(join(outDir, `${key}.tsv`), text);
-  bytes += Buffer.byteLength(text);
-  sizes.push([key, Buffer.byteLength(text)]);
-}
-writeFileSync(join(outDir, "index.json"), JSON.stringify({ release, places: rows.length, shards: shards.size }) + "\n");
-sizes.sort((a, b) => b[1] - a[1]);
-console.log(`${shards.size} shards, ${(bytes / 1e6).toFixed(1)} MB; largest: ${sizes.slice(0, 5).map(([k, b]) => `${k} ${(b / 1e3).toFixed(0)} kB`).join(", ")}`);
+const lines = rows.map((r) =>
+  placeLine({
+    osm: r.osm,
+    name: r.name_en || r.name,
+    // Region and country, enough to tell same-named places apart.
+    context: (r.hierarchy || []).slice(0, -1).map((s) => String(s).replace(/[\t\n]/g, " ").trim()).reverse().slice(-2).join(", "),
+    kind: r.class && KINDS.includes(r.class) ? r.class : r.subtype,
+    bbox: [r.w, r.s, r.e, r.n],
+    qrank: r.qrank,
+    population: r.population,
+  }),
+);
+writeShards(lines, outDir, { release });
