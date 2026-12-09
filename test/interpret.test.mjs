@@ -67,12 +67,14 @@ test("trails: named ones for walkers (Iron Horse, Walter Bean), not sidewalks, c
   const { spec } = await chat("trails");
   const [l] = spec.layers;
   assert.equal(l.conceptName, "Trails");
-  assert.deepEqual(l.tags, { highway: ["path", "footway", "cycleway", "bridleway", "track"] });
+  assert.deepEqual(l.tags, { highway: ["path", "footway", "cycleway", "bridleway", "track", "steps"] });
   const keep = layerFilter(l);
   const way = (tags) => keep(tags, "way", 1);
   assert.ok(way({ highway: "cycleway", name: "Iron Horse Trail", foot: "designated" }));
   assert.ok(way({ highway: "path", name: "Walter Bean Grand River Trail" }));
   assert.ok(way({ highway: "footway", name: "Waterloo Spur Line Trail" }));
+  assert.ok(way({ highway: "steps", name: "Camas Trail" })); // a flight of steps on a trail
+  assert.ok(!way({ highway: "steps" })); // unnamed: a building's stairs
   assert.ok(!way({ highway: "path" })); // unnamed: a path through a park, a shortcut
   assert.ok(!way({ highway: "footway" })); // a walkway to a door, across a plaza
   assert.ok(!way({ highway: "cycleway", name: "Iron Horse Trail" })); // not said to be for walkers
