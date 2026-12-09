@@ -595,9 +595,11 @@ function highlight(f) {
     const [, owner, part] = m;
     const mine = target && owner === base;
     if (part === "line") map.setPaintProperty(id, "line-opacity", fade);
-    else if (part === "fill") map.setPaintProperty(id, "fill-opacity", target ? fillOpacityOf(id) * FADED : fillOpacityOf(id));
+    // Faded from, and put back to, the opacity it was drawn with: read before
+    // it's first faded, never after (else the faded one sticks).
+    else if (part === "fill") map.setPaintProperty(id, "fill-opacity", drawnOpacityOf(id, "fill-opacity") * fade);
     else if ((part === "pt" || part === "mk") && map.getLayer(id).type === "circle") {
-      map.setPaintProperty(id, "circle-opacity", target ? FADED : circleOpacityOf(id));
+      map.setPaintProperty(id, "circle-opacity", drawnOpacityOf(id, "circle-opacity") * fade);
       map.setPaintProperty(id, "circle-stroke-opacity", fade);
     }
     // Lines and areas: the line layer's highlight draws an area's outline too.
@@ -606,11 +608,9 @@ function highlight(f) {
     else if (part === "hlmk") map.setFilter(id, mine && !isPoint && !joined ? ["==", ["get", "_ref"], `${target.properties["@type"]}/${target.properties["@id"]}`] : ["==", ["get", "_ref"], ""]);
   }
 }
-function fillOpacityOf(id) { return opacityOf(id, "fill-opacity", 1); }
-function circleOpacityOf(id) { return opacityOf(id, "circle-opacity", 1); }
-function opacityOf(id, prop, dflt) {
+function drawnOpacityOf(id, prop) {
   const k = `${id} ${prop}`;
-  if (!drawnOpacity.has(k)) drawnOpacity.set(k, map.getPaintProperty(id, prop) ?? dflt);
+  if (!drawnOpacity.has(k)) drawnOpacity.set(k, map.getPaintProperty(id, prop) ?? 1);
   return drawnOpacity.get(k);
 }
 
