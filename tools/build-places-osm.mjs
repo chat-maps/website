@@ -179,7 +179,7 @@ await run(`
 CREATE OR REPLACE TABLE members AS
 SELECT * FROM read_csv('${join(cacheDir, "members.tsv")}', delim = '\\t', header = false,
   columns = {oid: 'BIGINT', wid: 'BIGINT', role: 'VARCHAR'})`);
-await run(`CREATE OR REPLACE TABLE shape AS SELECT oid, any_value(g) AS g FROM f WHERE t = 'relation' GROUP BY 1`);
+await run(`CREATE OR REPLACE TABLE shape AS SELECT oid, first(g ORDER BY ST_Area(g) DESC) AS g FROM f WHERE t = 'relation' GROUP BY 1`);
 
 // Relations the export couldn't draw: their rings don't close, or cross. Draw
 // them from their ways instead: join the lines, close the gaps between
@@ -244,7 +244,7 @@ step(`drew ${drawn[0].n}, closing ${joins.length} gaps`);
 await run(`CREATE OR REPLACE TABLE pts AS SELECT oid, name, name_en, place, population, wikidata, g FROM f WHERE t = 'node'`);
 await run(`
 CREATE OR REPLACE TABLE by_wd AS
-SELECT wikidata, arg_max(oid, list_position(${SETTLEMENTS}, place) IS NOT NULL) AS node
+SELECT wikidata, first(oid ORDER BY list_contains(${SETTLEMENTS}, place) DESC, oid) AS node
 FROM pts WHERE wikidata IS NOT NULL GROUP BY 1`);
 
 // A boundary's place node: its label member, else the node with its Wikidata
@@ -336,15 +336,21 @@ DELETE FROM b WHERE oid IN (
 // level 3 is "France métropolitaine"); provinces below that, like Barcelona's,
 // are too small to name.
 step("finding regions and countries…");
+// Big boundaries are cut into pieces of at most 4096 points first: every place
+// in China is inside China's bounding box, so without pieces each one is tested
+// against all 156,000 points of its outline (7 minutes; 1 with pieces).
 await run(`
 CREATE OR REPLACE TABLE containers AS
-SELECT oid, name, name_en, lvl, g FROM b WHERE boundary = 'administrative' AND (lvl = 2 OR (kind = 'region' AND lvl BETWEEN 3 AND 4))`);
+SELECT oid, name, name_en, lvl,
+  CASE WHEN ST_NPoints(g) > 4096 THEN unnest(ST_Dump(ST_Subdivide(g, 4096))).geom ELSE g END AS g
+FROM b WHERE boundary = 'administrative' AND (lvl = 2 OR (kind = 'region' AND lvl BETWEEN 3 AND 4))`);
 await run(`
 CREATE OR REPLACE TABLE parents AS
 SELECT i.oid,
-  arg_max(coalesce(c.name_en, c.name), c.lvl) FILTER (WHERE c.lvl > 2 AND c.oid <> i.oid) AS region,
-  any_value(coalesce(c.name_en, c.name)) FILTER (WHERE c.lvl = 2 AND c.oid <> i.oid) AS country
-FROM (SELECT oid, ST_PointOnSurface(g) AS pt FROM b) i JOIN containers c ON ST_Contains(c.g, i.pt)
+  first(coalesce(c.name_en, c.name) ORDER BY c.lvl DESC, c.oid) FILTER (WHERE c.lvl > 2 AND c.oid <> i.oid) AS region,
+  -- Disputed areas (Crimea) are inside two countries: take the same one each time.
+  first(coalesce(c.name_en, c.name) ORDER BY c.oid) FILTER (WHERE c.lvl = 2 AND c.oid <> i.oid) AS country
+FROM (SELECT oid, ST_PointOnSurface(g) AS pt FROM b) i JOIN containers c ON ST_Intersects(c.g, i.pt)
 GROUP BY 1`);
 
 // Cities and towns that OSM maps only as a point, unless a place above stands
@@ -360,9 +366,9 @@ WHERE p.place IN ('city', 'town')
 await run(`
 CREATE OR REPLACE TABLE p_parents AS
 SELECT p.oid,
-  arg_max(coalesce(c.name_en, c.name), c.lvl) FILTER (WHERE c.lvl > 2) AS region,
-  any_value(coalesce(c.name_en, c.name)) FILTER (WHERE c.lvl = 2) AS country
-FROM p_only p JOIN containers c ON ST_Contains(c.g, p.g)
+  first(coalesce(c.name_en, c.name) ORDER BY c.lvl DESC, c.oid) FILTER (WHERE c.lvl > 2) AS region,
+  first(coalesce(c.name_en, c.name) ORDER BY c.oid) FILTER (WHERE c.lvl = 2) AS country
+FROM p_only p JOIN containers c ON ST_Intersects(c.g, p.g)
 GROUP BY 1`);
 
 step("joining QRank…");
