@@ -5,7 +5,22 @@
   <link href="https://maps.cldellow.com/blog" />
   <link rel="self" href="https://maps.cldellow.com/blog/feed.xml" />
   <id>https://maps.cldellow.com/blog</id>
-  <updated>2026-12-09T00:00:00Z</updated>
+  <updated>2026-12-06T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
-
+  <entry>
+    <title>Welcome to Chat Maps</title>
+    <link href="https://maps.cldellow.com/blog/welcome-to-chat-maps" />
+    <id>https://maps.cldellow.com/blog/welcome-to-chat-maps</id>
+    <updated>2026-12-06T00:00:00Z</updated>
+    <summary>The motivation for Chat Maps.</summary>
+    <content type="html">&lt;p&gt;&lt;em&gt;The motivation for Chat Maps.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;Zoomed out, my Google Map looks like this:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;/img/blog/google-map-pins.png&quot; alt=&quot;My Google Map, zoomed out: hundreds of pins across North America&quot;&gt;&lt;/p&gt;
+&lt;p&gt;For every pin you see, there are likely dozens hiding underneath it. When I travel, I mark up maps to plan my itinerary. When we relocate--whether for a few months, a few years, or the rest of our lives--we research neighbourhoods in minute detail.&lt;/p&gt;
+&lt;p&gt;Doing this with Google Maps is &lt;em&gt;fine&lt;/em&gt;. But could it be easier?&lt;/p&gt;
+&lt;p&gt;LLMs are having a moment in the 2020s.&lt;/p&gt;
+&lt;p&gt;Chat-based interfaces are all the rage.&lt;/p&gt;
+&lt;p&gt;But what about that classic standby, the ball-of-mud regex chat app? Does it still have a place in today&amp;#39;s modern world?&lt;/p&gt;
+&lt;p&gt;I think so. And thus, Chat Maps was born.&lt;/p&gt;</content>
+  </entry>
 </feed>
