@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scorecard mock-ups</title>
+<!-- Mock-ups only: made-up numbers on a made-up street grid. Not wired to the app. -->
+<style>
+* { box-sizing: border-box; }
+:root { --line: #e3e3e0; --muted: #6b6b68; --accent: #2f6fbf; --bg: #fafaf8; --pin: #111827; --good: #e7f3e9; --goodtext: #1f6b33; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #222; background: #ddd; }
+.mock { width: 1200px; margin: 0 auto 30px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.cap { padding: 12px 16px; background: #222; color: #fff; font-size: 15px; }
+.cap b { color: #ffd76a; }
+.cap span { color: #bbb; font-size: 13px; display: block; margin-top: 2px; }
+.app { display: grid; grid-template-columns: 360px 1fr; height: 640px; }
+.app.wide { grid-template-columns: 760px 1fr; }
+.panel { background: var(--bg); border-right: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.bar .sp { flex: 1; }
+.bar button, .btn { font: inherit; font-weight: 400; border: 1px solid #c8c8c4; border-radius: 6px; background: #fff; padding: 3px 10px; font-size: 13px; }
+.btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 10px 12px 4px; }
+.muted { color: var(--muted); font-size: 12px; }
+.chatline { margin: 8px 12px; padding: 7px 10px; border-radius: 10px; font-size: 13px; }
+.chatline.me { background: var(--accent); color: #fff; margin-left: 60px; }
+.chatline.bot { background: #fff; border: 1px solid var(--line); margin-right: 40px; }
+
+.pin { margin: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.pin.sel { border-color: #9db7e0; box-shadow: 0 0 0 2px rgba(47,111,191,.15); }
+.pin .h { display: flex; align-items: center; gap: 8px; }
+.num { width: 20px; height: 20px; border-radius: 50%; background: var(--pin); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.pin .t { font-weight: 600; }
+.pin .note { font-size: 12px; color: var(--muted); margin: 2px 0 0 28px; }
+.pin .mini { margin: 3px 0 0 28px; font-size: 12px; color: #444; display: flex; gap: 10px; flex-wrap: wrap; }
+.sc { margin: 8px 0 2px 28px; border-top: 1px solid var(--line); padding-top: 6px; }
+.sc .r { display: grid; grid-template-columns: 14px 92px 1fr; gap: 6px; font-size: 12.5px; padding: 3px 4px; border-radius: 4px; align-items: baseline; }
+.sc .r.hover { background: #fff6d6; }
+.sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block; transform: translateY(1px); }
+.sw.ln { height: 4px; border-radius: 2px; transform: translateY(-2px); }
+.sc .k { color: var(--muted); }
+.sc .v b { font-weight: 600; }
+.sc .v .x { color: var(--muted); }
+.edge { font-size: 11px; color: #a15c00; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); background: #f3f3f0; white-space: nowrap; }
+th .sw { margin-right: 4px; }
+th.sorted { color: #222; }
+td .big { font-weight: 600; }
+td .sub { display: block; font-size: 11.5px; color: var(--muted); }
+td.best { background: var(--good); }
+td.best .big { color: var(--goodtext); }
+td.worst .big { color: #9a3b2c; }
+tr.hover td { background: #fffbe8; }
+tr.hover td.best { background: #e2f0df; }
+.tablewrap { padding: 4px 12px; overflow: hidden; }
+.foot { padding: 8px 14px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); margin-top: auto; }
+.chip { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; background: #eef2f8; color: #335; margin-left: 4px; }
+.map { position: relative; background: #f2efe9; overflow: hidden; }
+.legend { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.95); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.legend .ttl { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.legend div { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1: the pin card ============ -->
+<div class="mock" id="m1">
+  <div class="cap"><b>1 · In each pin's card.</b> One line per visible layer; hovering a line draws what it measured to.
+    <span>The layers are the criteria. Hide a layer (👁) and its line goes. The 800 m ring is shown for the selected pin.</span></div>
+  <div class="app">
+    <div class="panel">
+      <div class="bar">Chat Maps <span class="sp"></span><button>Compare 3 pins</button><button>☰</button></div>
+      <div class="label">Pins</div>
+      <div class="pin">
+        <div class="h"><span class="num">1</span><span class="t">1234 Fort St</span></div>
+        <div class="note">$899k · 3 bed</div>
+        <div class="mini"><span>🛒 1.1 km</span><span>🚌 every 15 min</span><span>🚲 60 m</span></div>
+      </div>
+      <div class="pin sel">
+        <div class="h"><span class="num">2</span><span class="t">512 Linden Ave</span></div>
+        <div class="note">$949k · 3 bed · listing ↗</div>
+        <div class="sc">
+          <div class="r hover"><span class="sw" style="background:#2e7d32"></span><span class="k">Groceries</span><span class="v"><b>Thrifty Foods, 450 m</b> <span class="x">~6 min · 3 within 800 m</span></span></div>
+          <div class="r"><span class="sw ln" style="background:#c2185b"></span><span class="k">Bus routes</span><span class="v"><b>4</b> every 10 min, <b>15</b>, <b>27</b> <span class="x">within 400 m</span></span></div>
+          <div class="r"><span class="sw ln" style="background:#1565c0"></span><span class="k">Bike lanes</span><span class="v"><b>Vancouver St, 210 m</b></span></div>
+          <div class="r"><span class="sw" style="background:#7cb342"></span><span class="k">Parks</span><span class="v"><b>Pemberton Park, 320 m</b> <span class="x">2 within 800 m</span></span></div>
+          <div class="r"><span class="sw" style="background:#8e6cc0"></span><span class="k">Median income</span><span class="v"><b>$88k</b> <span class="x">its DA · city median $72k</span></span></div>
+        </div>
+      </div>
+      <div class="pin">
+        <div class="h"><span class="num">3</span><span class="t">88 Moss St</span></div>
+        <div class="note">$1.05M · 4 bed</div>
+        <div class="mini"><span>🛒 300 m</span><span>🚌 every 30 min</span><span>🚲 650 m</span></div>
+      </div>
+      <div class="foot">Distances are straight lines; walks are estimates (~80 m a minute, plus a bit for streets that don't run straight).</div>
+    </div>
+    <div class="map"><svg id="map1" width="840" height="640"></svg>
+      <div class="legend"><div class="ttl">Houses in Fernwood</div>
+        <div><span class="sw" style="background:#2e7d32"></span>Groceries</div>
+        <div><span class="sw ln" style="background:#c2185b"></span>Bus routes</div>
+        <div><span class="sw ln" style="background:#1565c0"></span>Bike lanes</div>
+        <div><span class="sw" style="background:#7cb342"></span>Parks</div>
+        <div><span class="num" style="width:14px;height:14px;font-size:9px">●</span>Pins</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 2: compare ============ -->
+<div class="mock" id="m2">
+  <div class="cap"><b>2 · Compare.</b> The panel widens into a table: pins as rows, layers as columns. Click a header to sort; the best in each column is green.
+    <span>No overall score: the table shows why. Hovering a row highlights its pin on the map.</span></div>
+  <div class="app wide">
+    <div class="panel">
+      <div class="bar">Compare pins <span class="sp"></span><span class="muted" style="font-weight:400">within <select style="font:inherit;font-size:12px"><option>800 m (~10 min)</option></select></span><button>Done</button></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>Pin</th>
+            <th class="sorted"><span class="sw" style="background:#2e7d32"></span>Groceries ▲</th>
+            <th><span class="sw ln" style="background:#c2185b"></span>Bus routes</th>
+            <th><span class="sw ln" style="background:#1565c0"></span>Bike lanes</th>
+            <th><span class="sw" style="background:#7cb342"></span>Parks</th>
+            <th><span class="sw" style="background:#8e6cc0"></span>Median income</th>
+          </tr></thead>
+          <tbody>
+            <tr><td><span class="num">3</span> <b>88 Moss St</b><span class="sub">$1.05M · 4 bed</span></td>
+              <td class="best"><span class="big">300 m</span><span class="sub">Moss St Market · 4 nearby</span></td>
+              <td class="worst"><span class="big">30 min</span><span class="sub">route 3 only</span></td>
+              <td class="worst"><span class="big">650 m</span><span class="sub">Fort St</span></td>
+              <td class="best"><span class="big">in park</span><span class="sub">Beacon Hill</span></td>
+              <td class="best"><span class="big">$104k</span></td></tr>
+            <tr class="hover"><td><span class="num">2</span> <b>512 Linden Ave</b><span class="sub">$949k · 3 bed</span></td>
+              <td><span class="big">450 m</span><span class="sub">Thrifty Foods · 3 nearby</span></td>
+              <td class="best"><span class="big">10 min</span><span class="sub">4, 15, 27</span></td>
+              <td><span class="big">210 m</span><span class="sub">Vancouver St</span></td>
+              <td><span class="big">320 m</span><span class="sub">Pemberton Park</span></td>
+              <td><span class="big">$88k</span></td></tr>
+            <tr><td><span class="num">1</span> <b>1234 Fort St</b><span class="sub">$899k · 3 bed</span></td>
+              <td class="worst"><span class="big">1.1 km</span><span class="sub">Save-On · 0 nearby</span></td>
+              <td><span class="big">15 min</span><span class="sub">14, 11</span></td>
+              <td class="best"><span class="big">60 m</span><span class="sub">Fort St</span></td>
+              <td class="worst"><span class="big">540 m</span><span class="sub">Stadacona Park</span></td>
+              <td class="worst"><span class="big">$61k</span></td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin:10px 2px">Bus routes: how often the most frequent route within 400 m runs (timetable data). Median income: the census area the pin is in.</p>
+        <p class="muted" style="margin:4px 2px"><span class="edge">⚠ Pin 1's nearest grocery may be outside the map's area.</span></p>
+      </div>
+    </div>
+    <div class="map"><svg id="map2" width="440" height="640"></svg></div>
+  </div>
+</div>
+
+<!-- ============ 3: candidates from a layer ============ -->
+<div class="mock" id="m3">
+  <div class="cap"><b>3 · Candidates from a layer, not pins.</b> "compare the hotels by transit and restaurants": the hotels layer becomes the rows.
+    <span>The same for rows of a Google Sheet of listings (#17): its own columns (price, beds) come first, then the scores.</span></div>
+  <div class="app wide">
+    <div class="panel">
+      <div class="chatline me">compare the hotels by transit and restaurants</div>
+      <div class="chatline bot">Comparing 14 hotels against Bus routes and Restaurants. Sorted by transit.</div>
+      <div class="bar" style="border-top:1px solid var(--line)">Compare hotels <span class="chip">14</span><span class="sp"></span><button>Done</button></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>Hotel</th>
+            <th>Stars</th>
+            <th class="sorted"><span class="sw ln" style="background:#c2185b"></span>Bus routes ▲</th>
+            <th><span class="sw" style="background:#ef6c00"></span>Restaurants</th>
+          </tr></thead>
+          <tbody>
+            <tr><td><span class="num" style="background:#5e35b1;border-radius:4px">1</span> <b>Hotel Grand Pacific</b></td><td>★★★★</td><td class="best"><span class="big">5 min</span><span class="sub">6 routes within 400 m</span></td><td class="best"><span class="big">58</span><span class="sub">within 800 m · nearest 40 m</span></td></tr>
+            <tr><td><span class="num" style="background:#5e35b1;border-radius:4px">2</span> <b>Chateau Victoria</b></td><td>★★★</td><td class="best"><span class="big">5 min</span><span class="sub">8 routes</span></td><td><span class="big">41</span><span class="sub">nearest 70 m</span></td></tr>
+            <tr><td><span class="num" style="background:#5e35b1;border-radius:4px">3</span> <b>Ocean Island Inn</b></td><td>—</td><td><span class="big">8 min</span><span class="sub">5 routes</span></td><td class="best"><span class="big">63</span><span class="sub">nearest 20 m</span></td></tr>
+            <tr><td><span class="num" style="background:#5e35b1;border-radius:4px">4</span> <b>Inn at Laurel Point</b></td><td>★★★★</td><td><span class="big">15 min</span><span class="sub">2 routes</span></td><td><span class="big">22</span><span class="sub">nearest 150 m</span></td></tr>
+            <tr><td><span class="num" style="background:#5e35b1;border-radius:4px">5</span> <b>Royal Scot Hotel</b></td><td>★★★</td><td><span class="big">15 min</span><span class="sub">2 routes</span></td><td><span class="big">18</span><span class="sub">nearest 120 m</span></td></tr>
+            <tr><td><span class="num" style="background:#5e35b1;border-radius:4px">6</span> <b>Oak Bay Beach Hotel</b></td><td>★★★★</td><td class="worst"><span class="big">30 min</span><span class="sub">1 route</span></td><td class="worst"><span class="big">6</span><span class="sub">nearest 300 m</span></td></tr>
+            <tr><td colspan="4" class="muted">… 8 more</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="map"><svg id="map3" width="440" height="640"></svg></div>
+  </div>
+</div>
+
+<script>
+// A made-up street grid, drawn the same way for each mock-up's map.
+const NS = "http://www.w3.org/2000/svg";
+function el(svg, tag, a, text) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; svg.appendChild(e); return e; }
+function base(svg, w, h, ox = 0) {
+  el(svg, "rect", { width: w, height: h, fill: "#f2efe9" });
+  el(svg, "rect", { x: 40 - ox, y: 470, width: 260, height: 170, fill: "#cfe5b8" });          // a big park
+  el(svg, "rect", { x: 520 - ox, y: 120, width: 90, height: 70, fill: "#cfe5b8" });
+  el(svg, "rect", { x: 300 - ox, y: 360, width: 70, height: 60, fill: "#cfe5b8" });
+  for (let x = -ox % 70; x < w; x += 70) el(svg, "line", { x1: x, y1: 0, x2: x, y2: h, stroke: "#fff", "stroke-width": 5 });
+  for (let y = 20; y < h; y += 60) el(svg, "line", { x1: 0, y1: y, x2: w, y2: y, stroke: "#fff", "stroke-width": 5 });
+}
+function routes(svg, ox = 0, hi = false) {
+  const R = [["M0 200 L840 200", 5], ["M450 0 L450 640", 4], ["M0 380 L560 380 L560 640", 3], ["M240 0 L240 640", 2.5]];
+  for (const [d, w] of R) el(svg, "path", { d, fill: "none", stroke: "#c2185b", "stroke-width": w, opacity: hi ? 0.95 : 0.75, transform: `translate(${-ox},0)` });
+}
+function bikes(svg, ox = 0) {
+  for (const d of ["M0 140 L840 140", "M380 0 L380 640"]) el(svg, "path", { d, fill: "none", stroke: "#1565c0", "stroke-width": 3, "stroke-dasharray": "8 4", transform: `translate(${-ox},0)` });
+}
+function dots(svg, pts, color, ox = 0, r = 6) { for (const [x, y] of pts) el(svg, "circle", { cx: x - ox, cy: y, r, fill: color, stroke: "#fff", "stroke-width": 1.5 }); }
+function pin(svg, x, y, n, label, sel, left) {
+  if (sel) el(svg, "circle", { cx: x, cy: y, r: 17, fill: "none", stroke: "#2f6fbf", "stroke-width": 3 });
+  el(svg, "circle", { cx: x, cy: y, r: 12, fill: "#111827", stroke: "#fff", "stroke-width": 2 });
+  el(svg, "text", { x, y: y + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#fff" }, n);
+  if (label) { const t = el(svg, "text", { x: left ? x - 22 : x + 18, y: y + 4, "text-anchor": left ? "end" : "start", "font-size": 12.5, "font-weight": 600, fill: "#111827", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, label); }
+}
+const GROC = [[610, 310], [180, 90], [520, 470], [700, 440], [300, 330]];
+
+// 1
+const m1 = document.getElementById("map1");
+base(m1, 840, 640);
+el(m1, "circle", { cx: 470, cy: 300, r: 190, fill: "rgba(47,111,191,.06)", stroke: "#2f6fbf", "stroke-width": 1.5, "stroke-dasharray": "5 5" });
+el(m1, "text", { x: 470, y: 104, "text-anchor": "middle", "font-size": 11, fill: "#2f6fbf" }, "800 m");
+routes(m1); bikes(m1);
+dots(m1, GROC, "#2e7d32");
+el(m1, "line", { x1: 470, y1: 300, x2: 610, y2: 310, stroke: "#111", "stroke-width": 2, "stroke-dasharray": "4 3" });
+el(m1, "circle", { cx: 610, cy: 310, r: 10, fill: "none", stroke: "#111", "stroke-width": 2 });
+el(m1, "text", { x: 540, y: 325, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke" }, "450 m");
+el(m1, "text", { x: 624, y: 314, "font-size": 12, stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, "Thrifty Foods");
+pin(m1, 150, 160, "1", "1234 Fort St");
+pin(m1, 470, 300, "2", "512 Linden Ave", true, true);
+pin(m1, 250, 540, "3", "88 Moss St");
+
+// 2
+const m2 = document.getElementById("map2");
+base(m2, 440, 640, 120); routes(m2, 120); bikes(m2, 120); dots(m2, GROC, "#2e7d32", 120);
+pin(m2, 30, 160, "1"); pin(m2, 350, 300, "2", "", true); pin(m2, 130, 540, "3");
+
+// 3
+const m3 = document.getElementById("map3");
+base(m3, 440, 640, 200); routes(m3, 200, true);
+const REST = []; for (let i = 0; i < 70; i++) { const a = i * 2.4, r = 20 + (i * 37) % 170; REST.push([420 + Math.cos(a) * r * 1.2, 260 + Math.sin(a) * r]); }
+dots(m3, REST, "#ef6c00", 200, 3.5);
+const H = [[440, 230, "1"], [470, 175, "2"], [400, 300, "3"], [330, 420, "4"], [560, 470, "5"], [610, 600, "6"]];
+for (const [x, y, n] of H) { el(m3, "rect", { x: x - 200 - 10, y: y - 10, width: 20, height: 20, rx: 4, fill: "#5e35b1", stroke: "#fff", "stroke-width": 2 }); el(m3, "text", { x: x - 200, y: y + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#fff" }, n); }
+</script>
+</body>
+</html>
