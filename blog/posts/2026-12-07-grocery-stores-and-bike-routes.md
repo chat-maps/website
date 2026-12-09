@@ -6,7 +6,7 @@ description: "A motivating example: plot grocery stores and bike routes to help 
 
 *A motivating example: plot grocery stores and bike routes to help plan a move.*
 
-My wife and I are thinking about moving to Victoria. Our current place is centrally located, near a grocery store.
+My wife and I are thinking about moving to Victoria. Our current Kitchener house is centrally located, near a grocery store.
 
 We want something similar in Victoria.
 

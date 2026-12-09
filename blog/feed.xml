@@ -56,7 +56,7 @@ out geom;
     <updated>2026-12-07T00:00:00Z</updated>
     <summary>A motivating example: plot grocery stores and bike routes to help plan a move.</summary>
     <content type="html">&lt;p&gt;&lt;em&gt;A motivating example: plot grocery stores and bike routes to help plan a move.&lt;/em&gt;&lt;/p&gt;
-&lt;p&gt;My wife and I are thinking about moving to Victoria. Our current place is centrally located, near a grocery store.&lt;/p&gt;
+&lt;p&gt;My wife and I are thinking about moving to Victoria. Our current Kitchener house is centrally located, near a grocery store.&lt;/p&gt;
 &lt;p&gt;We want something similar in Victoria.&lt;/p&gt;
 &lt;p&gt;Conveniently, u/Finn1sher in &lt;a href=&quot;https://www.reddit.com/r/VictoriaBC/&quot;&gt;r/VictoriaBC&lt;/a&gt; made a post that solved exactly this problem: &lt;a href=&quot;https://www.reddit.com/r/VictoriaBC/comments/1s16ehw/a_map_of_grocery_chains_owners_and_bike_routes/&quot;&gt;A map of grocery chains, owners, and bike routes&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Their map was hand-drawn on the &lt;a href=&quot;https://www.openstreetmap.org/#map=12/48.4536/-123.3667&amp;amp;layers=Y&quot;&gt;CyclOSM&lt;/a&gt; layer:&lt;/p&gt;
