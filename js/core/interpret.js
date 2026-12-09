@@ -55,7 +55,9 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   if (dots) {
     const shown = spec.layers.findLast((l) => l.source?.plugin === dots.source.plugin && l.source.level === dots.source.level);
     const action = shown && !/\b(also|add|too|plus|as\s+well)\b/i.test(text) ? { op: "colorBy", layer: shown.id, source: dots.source, field: dots.field, what: dots.what } : { op: "add", source: dots.source, what: dots.what };
-    parsed = { area: parsed?.area || [], actions: [action] };
+    // ("renters and owners" are no layer the parser knows, so it may read
+    // nothing at all: the places spotted are still the area.)
+    parsed = { area: parsed?.area?.length ? parsed.area : spotted.map(label), actions: [action] };
   }
   // "move the map to chatel", "go to guelph and waterloo", "map of paris":
   // the area, wherever those places are (spotting alone takes only nearby

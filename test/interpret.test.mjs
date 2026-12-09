@@ -233,3 +233,37 @@ test("colour by a sheet's column, by its header ('color houses by beds'); 'price
   assert.deepEqual(two.filterChoices.map((c) => c.label), ["Price", "Starting price"]);
   assert.equal(spec.layers[0].style.colorBy, "sheet.c16", "nothing changes until one is picked");
 });
+
+test("bike routes are cycling route relations, not 'bike' and 'routes'", async () => {
+  for (const text of ["bike routes", "cycling routes", "grocery stores and bike routes"]) {
+    const spec = emptySpec();
+    await interpret({ catalog, spec, text, fetch: noPlaces, lookup: async () => null });
+    const bikes = spec.layers.filter((l) => /route/.test(l.label));
+    assert.equal(bikes.length, 1, text);
+    assert.deepEqual(bikes[0].tags, { type: "route", route: "bicycle" }, text);
+  }
+});
+
+test("'drop <place>' takes a place out of the area, and leaves the layers", async () => {
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "parks in Victoria, BC", fetch: places });
+  await interpret({ catalog, spec, text: "add Saanich, BC", fetch: places });
+  assert.deepEqual(spec.places.map((p) => p.name), ["Victoria", "Saanich"]);
+  for (const text of ["drop saanich", "remove Saanich from the area"]) {
+    const s = structuredClone(spec);
+    const out = await interpret({ catalog, spec: s, text, fetch: places });
+    assert.equal(out.by, "parser", text);
+    assert.deepEqual(s.places.map((p) => p.name), ["Victoria"], text);
+    assert.deepEqual(s.layers.map((l) => l.label), ["parks"], text);
+  }
+});
+
+test("'drop west vancouver' drops West Vancouver, not Vancouver", async () => {
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "parks in Vancouver, BC", fetch: places });
+  await interpret({ catalog, spec, text: "add West Vancouver, BC", fetch: places });
+  assert.deepEqual(spec.places.map((p) => p.name), ["Vancouver", "West Vancouver"]);
+  await interpret({ catalog, spec, text: "drop west vancouver", fetch: places });
+  assert.deepEqual(spec.places.map((p) => p.name), ["Vancouver"]);
+  assert.deepEqual(spec.layers.map((l) => l.label), ["parks"]);
+});

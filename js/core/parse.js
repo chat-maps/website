@@ -175,7 +175,12 @@ export function parseRequest(catalog, spec, text, places = []) {
   // Places, as spotted by the app (js/core/places.js).
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   const placeHits = [];
-  for (const p of places) {
+  // The area's own places count as said too ("drop west vancouver"), and
+  // longer names go first: "west vancouver" before "vancouver".
+  // (By name: how one was first typed, "Saanich, BC", needn't be said again.)
+  const current = (spec.places || []).filter((p) => typeof p === "object" && p.name && !places.some((q) => q.osm && q.osm === p.osm)).map(({ said, ...p }) => p);
+  const nameLength = (p) => normalize(p.said || p.name).split(" ").length;
+  for (const p of [...places, ...current].sort((a, b) => nameLength(b) - nameLength(a))) {
     const name = normalize(p.said || p.name).split(" ");
     for (let i = 0; i + name.length <= words.length; i++) {
       if (free(i, name.length) && name.every((w, k) => normalize(words[i + k]) === w)) {
@@ -480,8 +485,11 @@ export function parseRequest(catalog, spec, text, places = []) {
     actions.push({ op: "replace", layer: id(old), what: y.words, osm: formatTags(thingTags(y), Infinity) });
   } else if (removing) {
     if (figLayer && !refs.length) actions.push({ op: "remove", layer: id(figLayer) });
-    else if (!refs.length && !pronoun) return null;
-    else for (const l of targets) actions.push({ op: "remove", layer: id(l) });
+    else if (!refs.length && !pronoun) {
+      // "drop west vancouver": a place of the area, not a layer (below).
+      const inArea = (spec.places || []).some((p) => typeof p === "object" && placeHits.some((h) => h.osm === p.osm));
+      if (!inArea || things.length) return null;
+    } else for (const l of targets) actions.push({ op: "remove", layer: id(l) });
   } else {
     // A weak word next to a layer on the map is likelier about that layer
     // ("make the ski lifts pop", "ski lifts with arrows") than a new thing:
@@ -533,12 +541,19 @@ export function parseRequest(catalog, spec, text, places = []) {
   }
 
   // The area: places named replace the current ones, or join them with
-  // "also", "too", "add".
+  // "also", "too", "add"; "drop west vancouver" takes one of them out (if
+  // another stays).
   let area = [];
   if (placeHits.length) {
     const current = (spec.places || []).filter((p) => typeof p === "object");
-    const keep = has(MORE) && !things.length ? current.filter((p) => !placeHits.some((h) => h.osm === p.osm)) : [];
-    area = [...keep, ...placeHits].map(label);
+    const named = (p) => placeHits.some((h) => h.osm === p.osm);
+    const left = current.filter((p) => !named(p));
+    if (has(REMOVE) && !things.length && current.some(named)) {
+      if (left.length) area = left.map(label);
+    } else {
+      const keep = has(MORE) && !things.length ? left : [];
+      area = [...keep, ...placeHits].map(label);
+    }
   }
   // Named a layer or a thing but asked nothing we understood about it (a
   // place is something: "parks in Saanich" with parks already showing).
