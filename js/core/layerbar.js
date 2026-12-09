@@ -21,6 +21,7 @@ const FACTS = ["route", "every", "address", "hours", "website", "phone", "capaci
 // A field's value as a fact: a ;-list's items in words ("Pizza, Italian").
 const factOf = (f, p) => {
   const v = f.value ? f.value(p) : p[f.prop];
+  if (f.type === "number") return Number.isFinite(v) ? f.shown(v) : "";
   return f.fit ? splitValues(f, v).map(humanize).join(", ") : v === undefined || v === null ? "" : String(v);
 };
 // Whether a thing's value(s) for a field include this class value.
@@ -65,11 +66,17 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
     const area = sumBy(uniqueWays(fs.filter(isArea)), (f) => f.properties._area || 0);
     const rows = summarize(p, { catalog, fields }).rows;
-    const facts = [...fields.filter((f) => f.fact).map((f) => factOf(f, p)), ...FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))].filter(Boolean).slice(0, 2);
+    const facts = [...new Set([...fields.filter((f) => f.fact).map((f) => factOf(f, p)), ...FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
     const category = categoryOf(fs, colorField);
     // Each field's value for it: its representative's, else any piece's.
     const values = {};
+    // A number field's number (for sorting by it: js/plugins/index.js), not its range.
+    for (const f of fields.filter((f) => f.type === "number")) {
+      const v = (fs.find((x) => Number.isFinite(x.properties[f.prop])) || rep).properties[f.prop];
+      if (Number.isFinite(v)) values[f.key] = v;
+    }
     for (const f of classFields) {
+      if (f.type === "number") continue;
       const props = (fs.find((x) => x.properties[f.prop] !== undefined) || rep).properties;
       // A fitted field (js/plugins/index.js): its values as tagged, all of a ;-list's.
       if (f.fit) { values[f.key] = splitValues(f, props[f.prop]); continue; }
@@ -96,7 +103,21 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length }));
     return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };
   }).filter((b) => b.counts.some((c) => c.n));
-  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns };
+  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns, totals: totalsOf(fields, feats) };
+}
+
+// Number fields' totals, for fields that say so (total: "spaces"): over
+// everything drawn, named or not (most bike racks have no name), each thing
+// once: "1,240 spaces · 85 of 120 say how many".
+function totalsOf(fields, feats) {
+  const drawn = uniqueWays(feats.filter((f) => !f.properties._outside && !f.properties._hidden));
+  return fields.filter((f) => f.type === "number" && f.total).map((f) => {
+    const vs = drawn.map((x) => x.properties[f.prop]).filter(Number.isFinite);
+    if (!vs.length) return null;
+    const sum = vs.reduce((a, b) => a + b, 0);
+    const text = `${Math.round(sum).toLocaleString("en")} ${f.total}${vs.length < drawn.length ? ` · ${vs.length.toLocaleString("en")} of ${drawn.length.toLocaleString("en")} say how many` : ""}`;
+    return { key: f.key, text, why: `the ${f.why || f.label} of each, added up; those that don't say aren't counted` };
+  }).filter(Boolean);
 }
 
 const sumBy = (xs, fn) => xs.reduce((m, x) => m + fn(x), 0);
@@ -169,7 +190,7 @@ export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\
  * The items sorted: "name", "size" (longest or largest), "height" (by
  * `heightOf`, biggest first), "category", or "field:<key>" (by a field's
  * classes in order, from `fields`, then by `lowOf`, lowest first: a lift's
- * bottom station).
+ * bottom station; a number field: biggest first, those without one last).
  */
 export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, categories = [], fields = [] } = {}) {
   const name = (a, b) => sortName(a.name).localeCompare(sortName(b.name), undefined, { numeric: true, sensitivity: "base" }) || a.name.localeCompare(b.name);
@@ -182,6 +203,10 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
   }[by];
   const field = !cmp && String(by).startsWith("field:") ? fields.find((f) => f.key === by.slice(6)) : null;
   const first = (v) => (Array.isArray(v) ? v[0] : v);
+  if (field?.type === "number") {
+    const n = (i) => (Number.isFinite(i.values?.[field.key]) ? i.values[field.key] : -Infinity);
+    return [...items].sort((a, b) => n(b) - n(a) || name(a, b));
+  }
   const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), first(a.values?.[field.key])) - rank(field.classes.map((c) => c.value), first(b.values?.[field.key])) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
   return [...items].sort(cmp || byField || name);
 }

@@ -108,6 +108,11 @@
 //   format(v)     the number as plain text, for popups and the legend's
 //                 ranges ("$62k"); else rounded to 3 digits, then unit
 //   unit          after the number when there's no format ("%", " ha")
+//   sort          a sort by it in the layer's panel, biggest first ("most spaces")
+//   total         the panel adds it up over everything drawn, named or not:
+//                 the word after the sum ("spaces": "1,240 spaces · 85 of
+//                 120 say how many")
+//   fact          its number, formatted, is the first fact under a name
 //   bins          how many ranges at most (5)
 //   colors        colours from low to high (else NUMBER_COLORS)
 //   heat          { label: "people per km²" }: a point layer may be drawn as a
@@ -124,9 +129,10 @@ import sheet from "./sheet/index.js";
 import file from "./file/index.js";
 import poi from "./poi/index.js";
 import inside from "./inside/index.js";
+import capacity from "./capacity/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, capacity, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
