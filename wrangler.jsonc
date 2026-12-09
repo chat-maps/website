@@ -1,0 +1,9 @@
+// Cloudflare Workers settings. The site is static files served from the repo
+// root; .assetsignore keeps the tooling out. `previews` (empty: same settings
+// as production) lets branch builds run `npx wrangler preview`.
+{
+  "name": "chat-map",
+  "compatibility_date": "2026-12-09",
+  "assets": { "directory": "." },
+  "previews": {}
+}
