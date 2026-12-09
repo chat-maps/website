@@ -11,3 +11,4 @@ wrangler.jsonc
 .gitignore
 blog/posts/
 blog/intro.md
+worker/

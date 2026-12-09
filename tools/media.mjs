@@ -8,18 +8,19 @@
 // hash is of the file's bytes, so a changed picture gets a new address (no
 // stale caches) and uploading the same one again does nothing.
 //
-// It goes through Cloudflare's API with a token that can edit R2 (Account ·
-// Workers R2 Storage · Edit): in CLOUDFLARE_API_TOKEN, or added to requests to
-// api.cloudflare.com by a proxy (as in a Claude Code cloud environment).
+// It uploads through the site's upload proxy (worker/index.js), which passes
+// the request on to Cloudflare's R2 API, with a token that can edit R2
+// (Account · Workers R2 Storage · Edit): in CLOUDFLARE_API_TOKEN, or added to
+// requests to maps.cldellow.com by a proxy (as in a Claude Code cloud
+// environment). MEDIA_UPLOAD names another address to upload through.
 
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, extname } from "node:path";
 import { execFileSync } from "node:child_process";
 
-export const ACCOUNT = "ce5627cfc65c8b54d40bb91c0ba7298b";
-export const BUCKET = "chat-maps";
 export const PUBLIC = "https://chat-maps-r2.cldellow.com";
+const UPLOAD = process.env.MEDIA_UPLOAD || "https://maps.cldellow.com/upload/";
 const TYPES = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml" };
 
 /** Where a file goes in the bucket: site/<folder>/<name>.<hash>.<ext>. */
@@ -42,8 +43,13 @@ function upload(file, key) {
   const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : [];
   for (let attempt = 0; ; attempt++) {
     const out = curl(["-X", "PUT", ...auth, "-H", `Content-Type: ${TYPES[extname(file).toLowerCase()]}`, "--data-binary", `@${file}`,
-      `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets/${BUCKET}/objects/${key}`]);
-    const res = JSON.parse(out);
+      UPLOAD + key.replace(/^site\//, "")]);
+    let res;
+    try {
+      res = JSON.parse(out);
+    } catch {
+      throw new Error(`${file}: upload failed: ${UPLOAD} answered ${out.slice(0, 200)}`);
+    }
     if (res.success) return;
     if (attempt < 6 && res.errors?.some((e) => e.code === 971 || e.code === 10058)) {
       const wait = 15000 * 2 ** attempt;
