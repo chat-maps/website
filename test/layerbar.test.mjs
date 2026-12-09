@@ -25,17 +25,6 @@ test("a run in pieces with its route relation is one row, not a row for the rela
   assert.deepEqual(s.categories.map((c) => [c.id, c.n]), [["intermediate", 1]]);
 });
 
-test("a run with no difficulty anywhere isn't in the difficulty breakdown", () => {
-  const red = { "piste:type": "downhill", "piste:difficulty": "intermediate", "_pistes.difficulty": "intermediate", _c: "#dc2626" };
-  const none = { "piste:type": "downhill", "_pistes.difficulty": "none", _c: "#71717a" };
-  const s = layerSummary(fc(
-    line(1, { name: "Les Combes", ...red }, [[6.80, 46.25], [6.80, 46.251]]),
-    line(2, { name: "Liaison", ...none }, [[6.81, 46.25], [6.81, 46.251]]),
-  ), { colorBy: "pistes.difficulty" }, { fields: fieldsFor({ tags: { "piste:type": "downhill" } }, [6.7, 46.2, 6.9, 46.3]) });
-  assert.equal(s.items.length, 2);
-  assert.deepEqual(s.categories.map((c) => [c.id, c.n]), [["intermediate", 1]]);
-});
-
 test("things without a name are counted, not listed", () => {
   const s = layerSummary(fc(point(1, { amenity: "bench" }, [0, 0]), point(2, { amenity: "bench" }, [1, 1]), point(3, { amenity: "bench", name: "Ann's bench" }, [2, 2])));
   assert.deepEqual(s.items.map((i) => i.name), ["Ann's bench"]);

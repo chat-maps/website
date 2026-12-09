@@ -101,15 +101,15 @@ function categoryOf(fs, field) {
   return c ? { id: c.value, label: c.label, color: c.color } : null;
 }
 
-// The class most of a thing's length has, among its given values: a run
-// with no difficulty anywhere has none (it isn't counted as "Not given").
+// The class most of a thing's length has; the missing value only if all of it is.
 function majority(fs, field) {
   const by = new Map();
   for (const f of uniqueWays(fs)) {
     const c = classOf(field, f.properties);
-    if (c && c.value !== field.missing) by.set(c, (by.get(c) || 0) + (f.properties._length || 1));
+    if (c) by.set(c, (by.get(c) || 0) + (f.properties._length || 1));
   }
-  return [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c)[0] || null;
+  const ranked = [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  return ranked.find((c) => c.value !== field.missing) || ranked[0] || null;
 }
 
 // A route relation per direction ("7 · King" both ways): one row.
