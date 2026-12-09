@@ -34,12 +34,25 @@ export function keyFor(folder, file, bytes) {
 
 const curl = (args) => execFileSync("curl", ["-sS", ...args], { encoding: "utf8", maxBuffer: 1 << 20 });
 
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Cloudflare's API asks for a pause now and then ("please wait and consider
+// throttling", code 971): wait and try again, longer each time.
 function upload(file, key) {
   const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : [];
-  const out = curl(["-X", "PUT", ...auth, "-H", `Content-Type: ${TYPES[extname(file).toLowerCase()]}`, "--data-binary", `@${file}`,
-    `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets/${BUCKET}/objects/${key}`]);
-  const res = JSON.parse(out);
-  if (!res.success) throw new Error(`${file}: upload failed: ${JSON.stringify(res.errors)}`);
+  for (let attempt = 0; ; attempt++) {
+    const out = curl(["-X", "PUT", ...auth, "-H", `Content-Type: ${TYPES[extname(file).toLowerCase()]}`, "--data-binary", `@${file}`,
+      `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets/${BUCKET}/objects/${key}`]);
+    const res = JSON.parse(out);
+    if (res.success) return;
+    if (attempt < 6 && res.errors?.some((e) => e.code === 971 || e.code === 10058)) {
+      const wait = 15000 * 2 ** attempt;
+      console.error(`${file}: Cloudflare asks to slow down; trying again in ${wait / 1000}s`);
+      sleep(wait);
+      continue;
+    }
+    throw new Error(`${file}: upload failed: ${JSON.stringify(res.errors)}`);
+  }
 }
 
 if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
