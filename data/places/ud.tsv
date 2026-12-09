@@ -1,6 +1,6 @@
 n10224069653	Udaipur	9	Himachal Pradesh, India	76.644,32.708,76.687,32.744	0	5
 n1207068056	Udvada	9	Gujarat, India	72.849,20.465,72.888,20.501	12	0
-n1723290057	Udawalawe	9	Sabaragamuwa Province, Sri Lanka	80.799,6.406,80.835,6.442	11	8
+n1723290057	Udawalawe	9	Sabaragamuwa Province, Sri Lanka	80.799,6.406,80.835,6.442	0	8
 n1977558902	Udhampur	8	Jammu and Kashmir, India	75.112,32.904,75.155,32.94	13	9
 n2185271561	Udugama	9	Southern Province, Sri Lanka	80.321,6.194,80.357,6.23	8	8
 n2306122120	Ududumbara	9	Central Province, Sri Lanka	80.86,7.301,80.896,7.337	0	8
@@ -9,127 +9,182 @@ n245586959	Udumalaipettai	9	Tamil Nadu, India	77.232,10.566,77.268,10.602	13	8
 n245592179	Udhagamandalam	9	Tamil Nadu, India	76.681,11.391,76.725,11.434	16	9
 n245620117	Udupi	8	Karnataka, India	74.721,13.316,74.774,13.367	14	10
 n245644553	Udgir	8	Maharashtra, India	77.095,18.369,77.144,18.415	13	10
-n245711471	Udaipura	9	Madhya Pradesh, India	78.494,23.057,78.533,23.093	10	0
 n245714160	Udaipur	9	Tripura, India	91.472,23.524,91.511,23.56	12	9
 n245752537	Udalguri	9	Assam, India	92.078,26.732,92.118,26.768	11	0
 n245761558	Udaipurwati	9	Rajasthan, India	75.454,27.713,75.495,27.749	11	8
 n2490022643	Udayarpalayam	9	Tamil Nadu, India	79.277,11.166,79.314,11.202	11	0
-n26585398	Uddevalla	9	Västra Götalands län, Sverige	11.904,58.331,11.973,58.367	14	8
+n26585398	Uddevalla	9	Västra Götaland County, Sweden	11.904,58.331,11.973,58.367	14	8
+n301770161	Udachny	9	Sakha Republic, Russia	112.207,66.394,112.297,66.43	13	8
 n3590215205	Udapussellawa	9	Central Province, Sri Lanka	80.886,6.982,80.922,7.018	0	7
-n501431274	Udi	9	Enugu, Nigeria	7.38,6.305,7.416,6.341	0	0
-n501431564	Uduma	9	Enugu, Nigeria	7.59,6.083,7.626,6.119	0	0
-n501493580	Udo	9	Edo, Nigeria	5.338,6.459,5.374,6.495	0	0
-n501494340	Udung Uko	9	Akwa Ibom, Nigeria	8.226,4.742,8.262,4.778	0	0
+n501431274	Udi	9	Enugu State, Nigeria	7.38,6.305,7.416,6.341	0	0
+n501431564	Uduma	9	Enugu State, Nigeria	7.59,6.083,7.626,6.119	0	0
+n501493580	Udo	9	Edo State, Nigeria	5.338,6.459,5.374,6.495	0	0
+n501494340	Udung Uko	9	Akwa Ibom State, Nigeria	8.226,4.742,8.262,4.778	0	0
 n6735360586	Udhwa	9	Jharkhand, India	87.826,24.956,87.866,24.992	10	0
-n8357686563	Udhailiyah	9	المنطقة الشرقية, السعودية	49.28,25.122,49.32,25.158	11	0
-n99001132	Uddingston	9	Alba / Scotland, United Kingdom	-4.114,55.801,-4.05,55.837	12	7
-r10400153	Ūdrīšu pagasts	6	Krāslavas novads, Latvija	26.928,55.868,27.188,55.982	9	5
-r10414308	Udayapurgadhi	6	कोशी प्रदेश, नेपाल	86.447,26.782,86.615,27.048	9	0
-r10544310	Udan Tohoi Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	119.429,42.585,119.857,42.95	7	0
-r10544314	Udiin Hua Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	118.83,42.657,119.463,42.917	7	0
-r1082927	Udorsky District	4	Республика Коми, Россия	45.399,62.176,51.062,64.785	11	8
-r1085794	Üdersdorf	10	Rheinland-Pfalz, Deutschland	6.769,50.119,6.847,50.172	10	6
-r1085812	Udler	10	Rheinland-Pfalz, Deutschland	6.842,50.123,6.891,50.15	10	4
-r11152634	Udón Pérez	6	Zulia, Venezuela	-72.498,8.363,-72.145,8.835	4	0
-r11167008	Udy	10	Харківська область, Україна	36.033,50.371,36.099,50.407	10	6
-r11183641	Udobno-Zelenchukskiy	11	Краснодарский край, Россия	41.702,44.196,41.712,44.217	7	3
-r115134	Udmurtia	3	Россия	51.124,55.851,54.436,58.546	17	12
+n8333158268	Udan Tohoi	9	Inner Mongolia, China	119.629,42.712,119.678,42.748	7	0
+n8333158953	Udiin Hua	9	Inner Mongolia, China	118.979,42.73,119.028,42.766	7	0
+n8357686563	Udhailiyah	9	Eastern Province, Saudi Arabia	49.28,25.122,49.32,25.158	11	0
+n99001132	Uddingston	9	Scotland, United Kingdom	-4.114,55.801,-4.05,55.837	12	7
+r10047027	Udalguri tehsil	4	Assam, India	91.959,26.641,92.248,26.91	0	0
+r10052381	Udarbond	4	Assam, India	92.813,24.808,93.068,25.105	0	0
+r10092496	Udala	4	Odisha, India	86.253,21.432,86.7,21.733	0	0
+r10124023	Udumbanchola	4	Kerala, India	77.041,9.637,77.273,10.083	7	0
+r10222037	Udayagiri Mandal	4	Andhra Pradesh, India	79.178,14.777,79.416,15.1	8	0
+r10267232	Udwant Nagar	4	Bihar, India	84.501,25.427,84.696,25.597	0	0
+r10315408	Udumalaipettai	4	Tamil Nadu, India	77.041,10.23,77.351,10.636	8	0
+r10317012	Udhagamandalam	4	Tamil Nadu, India	76.475,11.326,76.871,11.618	8	0
+r10322677	Udayarpalayam	4	Tamil Nadu, India	79.18,10.997,79.51,11.321	9	0
+r10348481	Udgir	4	Maharashtra, India	76.913,18.277,77.277,18.596	9	0
+r10371815	Udaynarayanpur	4	West Bengal, India	87.921,22.613,88.032,22.782	11	0
+r10376899	Udhampur	4	Jammu and Kashmir, India	74.977,32.786,75.254,33.194	0	0
+r10400153	Ūdrīšu pagasts	6	Latvia	26.928,55.868,27.188,55.982	9	5
+r10414308	Udayapurgadhi	6	Koshi Province, Nepal	86.447,26.782,86.615,27.048	9	0
+r10544310	Udan Tohoi Town	6	Inner Mongolia, China	119.429,42.585,119.857,42.95	0	0
+r10544314	Udiin Hua Town	6	Inner Mongolia, China	118.83,42.657,119.463,42.917	0	0
+r10753376	Udhna Taluka	4	Gujarat, India	72.831,21.135,72.89,21.195	8	0
+r1082927	Udorsky District	4	Komi Republic, Russia	45.399,62.176,51.062,64.785	11	8
+r1085794	Üdersdorf	10	Rhineland-Palatinate, Germany	6.769,50.119,6.847,50.172	10	6
+r1085812	Udler	10	Rhineland-Palatinate, Germany	6.842,50.123,6.891,50.15	10	4
+r11167008	Udy	10	Kharkiv Oblast, Ukraine	36.033,50.371,36.099,50.407	10	6
+r115134	Udmurtia	3	Russia	51.124,55.851,54.436,58.546	17	12
 r11689108	Uduc	6	Western Australia, Australia	115.751,-33.098,115.862,-33.008	9	0
-r12303713	Udetin	10	Sisačko-moslavačka županija, Hrvatska	16.303,45.12,16.333,45.148	7	3
-r1248406	Udenheim	10	Rheinland-Pfalz, Deutschland	8.15,49.852,8.206,49.889	11	6
-r12512738	Udobny	10	Адыгея, Россия	40.146,44.542,40.171,44.561	8	6
-r1252605	Udenisht	10	Qarku i Korçës, Shqipëria	20.571,40.908,20.65,41.092	9	7
-r12896806	Udny	6	Alba / Scotland, United Kingdom	-2.286,57.272,-2.112,57.366	0	0
-r13003357	Udraliai	10	Klaipėdos apskritis, Lietuva	21.535,56.191,21.573,56.206	6	4
+r12100847	Udzorong Gewog	4	Trashigang District, Bhutan	91.375,27.165,91.526,27.293	7	0
+r12303713	Udetin	10	Croatia	16.303,45.12,16.333,45.148	7	3
+r1248406	Udenheim	10	Rhineland-Palatinate, Germany	8.15,49.852,8.206,49.889	11	6
+r12512738	Udobny	10	Republic of Adygea, Russia	40.146,44.542,40.171,44.561	8	6
+r1252605	Udenisht	10	Albania	20.571,40.908,20.65,41.092	9	7
+r129192	Udell	11	Iowa, United States	-92.748,40.776,-92.739,40.785	11	2
+r13003357	Udraliai	10	Klaipėda County, Lithuania	21.535,56.191,21.573,56.206	6	4
 r130169	Udall	10	Kansas, United States	-97.128,37.382,-97.105,37.4	11	5
-r13137433	Uda	4	Argeș, România	24.529,44.809,24.627,44.952	0	0
-r13305053	Udachne settlement hromada	6	Донецька область, Україна	36.809,48.141,37.05,48.374	9	0
-r13376072	Udhruh Sub-District	5	معان, الأردن	35.522,30.273,35.781,30.455	6	0
-r13677963	Uda-Clocociov	4	Teleorman, România	24.662,43.851,24.792,43.944	0	0
-r13863827	Udenborn	10	Hessen, Deutschland	9.287,51.079,9.319,51.098	7	0
-r13967978	Udenhain	10	Hessen, Deutschland	9.305,50.272,9.349,50.332	8	0
-r1411515	Udenhout	10	Noord-Brabant, Nederland	5.098,51.592,5.18,51.641	11	7
-r14306161	Udenhausen	10	Hessen, Deutschland	9.422,50.691,9.479,50.728	7	0
-r1435126	Uden	9	Noord-Brabant, Nederland	5.562,51.623,5.673,51.704	12	9
-r14778261	Udești	4	Suceava, România	26.33,47.532,26.521,47.61	0	0
-r1503220	Udvari	10	Tolna megye, Magyarország	18.495,46.563,18.571,46.631	10	4
-r15834963	Udbina	10	Ličko-senjska županija, Hrvatska	15.743,44.516,15.827,44.572	0	5
-r15858782	Udovičići	10	Splitsko-dalmatinska županija, Hrvatska	16.713,43.645,16.756,43.681	8	5
-r1682925	Udligenswil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	8.377,47.071,8.421,47.111	10	6
-r17056962	Uderz	10	Woj Mazowieckie, Polska	20.031,52.346,20.075,52.362	8	0
-r17770644	Udon Thani City Municipality	8	จังหวัดอุดรธานี, ประเทศไทย	102.752,17.355,102.826,17.435	14	10
-r179272	Udine	8	Friuli-Venezia Giulia, Italia	13.184,46.002,13.294,46.117	17	9
-r179295	Udine	4	Friuli-Venezia Giulia, Italia	12.493,45.643,13.717,46.648	11	0
-r18381983	Udo	9	제주특별자치도, 대한민국	126.927,33.476,126.988,33.54	8	0
-r18953902	Udbinja	10	Karlovačka županija, Hrvatska	15.72,45.425,15.756,45.45	8	3
-r1908831	Udon Thani Province	3	ประเทศไทย	102.016,16.803,103.668,18.086	14	0
+r13085061	Udaynagar Tahsil	4	Madhya Pradesh, India	76.062,22.29,76.473,22.693	0	0
+r13137433	Uda	10	Romania	24.529,44.809,24.627,44.952	7	4
+r13305053	Udachne settlement hromada	5	Donetsk Oblast, Ukraine	36.809,48.141,37.05,48.374	9	0
+r13376072	Udhruh Sub-District	4	Maan, Jordan	35.522,30.273,35.781,30.455	6	0
+r13677963	Uda-Clocociov	10	Romania	24.662,43.851,24.792,43.944	7	6
+r13863827	Udenborn	10	Hesse, Germany	9.287,51.079,9.319,51.098	7	0
+r13967978	Udenhain	10	Hesse, Germany	9.305,50.272,9.349,50.332	8	0
+r1411515	Udenhout	10	North Brabant, Netherlands	5.098,51.592,5.18,51.641	11	7
+r14138121	Udkhed	10	Maharashtra, India	77.828,20.814,77.858,20.852	0	0
+r14142012	Udkhed	10	Maharashtra, India	77.879,21.258,77.905,21.297	0	0
+r14209494	Udapur	11	Maharashtra, India	77.567,21,77.6,21.03	0	0
+r14221295	Udapur	10	Maharashtra, India	78.312,21.409,78.345,21.429	0	0
+r14306161	Udenhausen	10	Hesse, Germany	9.422,50.691,9.479,50.728	7	0
+r1435126	Uden	9	North Brabant, Netherlands	5.562,51.623,5.673,51.704	12	9
+r14778261	Udești	10	Romania	26.33,47.532,26.521,47.61	9	6
+r1503220	Udvari	10	Hungary	18.495,46.563,18.571,46.631	10	4
+r15834963	Udbina	10	Croatia	15.743,44.516,15.827,44.572	0	5
+r15858782	Udovičići	10	Croatia	16.713,43.645,16.756,43.681	8	5
+r16302606	Udya Khedi	10	Madhya Pradesh, India	75.192,23.527,75.219,23.553	0	0
+r16328787	Udpura	10	Madhya Pradesh, India	75.134,24.106,75.166,24.139	0	0
+r16340686	Udalyakhedi	10	Madhya Pradesh, India	75.427,24.26,75.454,24.29	0	0
+r16391705	Udsinga	10	Madhya Pradesh, India	75.399,23.19,75.434,23.214	0	0
+r16445365	Udgawan	10	Madhya Pradesh, India	78.343,25.525,78.395,25.575	0	0
+r16453417	Udiyapura	11	Madhya Pradesh, India	78.2,26.452,78.223,26.464	0	0
+r16457016	Udotgarh	10	Madhya Pradesh, India	78.513,26.707,78.557,26.739	0	0
+r16459940	Udotpura	10	Madhya Pradesh, India	78.744,26.586,78.769,26.619	0	0
+r16472462	Udepura	10	Madhya Pradesh, India	78.829,23.685,78.863,23.723	0	0
+r16474179	Udaipur	10	Madhya Pradesh, India	78.838,23.403,78.857,23.424	0	0
+r16475213	Udaypura	10	Madhya Pradesh, India	79.128,23.708,79.181,23.74	0	0
+r16492975	Udki	10	Madhya Pradesh, India	80.313,24.759,80.327,24.778	0	0
+r16493803	Udla	10	Madhya Pradesh, India	79.868,24.394,79.937,24.451	0	0
+r16499686	Udka	11	Madhya Pradesh, India	81.016,24.74,81.038,24.76	0	0
+r16530465	Udaypur	10	Madhya Pradesh, India	80.077,23.03,80.111,23.078	0	0
+r16554105	Udama	10	Madhya Pradesh, India	77.614,21.46,77.639,21.481	0	0
+r16558188	Udiyapur	10	Madhya Pradesh, India	76.81,21.837,76.85,21.855	0	0
+r16558849	Udaypur	10	Madhya Pradesh, India	76.381,22.203,76.428,22.233	0	0
+r16607530	Udaypura	10	Madhya Pradesh, India	79.672,24.215,79.697,24.25	0	0
+r16609805	Udaipura	10	Madhya Pradesh, India	80.042,23.57,80.09,23.6	0	0
+r16620980	Udka	10	Madhya Pradesh, India	78.506,23.523,78.534,23.554	0	0
+r16620981	Udepur	11	Madhya Pradesh, India	77.681,22.983,77.706,22.998	0	0
+r16620982	Udayagiri	10	Madhya Pradesh, India	78.196,23.039,78.232,23.084	0	0
+r16620984	Udaipura	9	Madhya Pradesh, India	78.486,23.06,78.73,23.19	10	0
+r16625382	Udaipura	10	Madhya Pradesh, India	78.421,22.838,78.439,22.855	0	0
+r16628250	Udaygarh	10	Madhya Pradesh, India	74.575,22.958,74.591,22.973	0	0
+r16637507	Udainagar	10	Madhya Pradesh, India	76.192,22.534,76.224,22.56	0	0
+r16640902	Udali	11	Madhya Pradesh, India	76.344,23.258,76.376,23.279	0	0
+r16642907	Udpura	10	Madhya Pradesh, India	76.936,23.134,76.953,23.15	0	0
+r16642909	Udaipur	10	Madhya Pradesh, India	76.686,22.848,76.707,22.865	0	0
+r1682925	Udligenswil	10	Lucerne, Switzerland	8.377,47.071,8.421,47.111	10	6
+r17056962	Uderz	10	Masovian Voivodeship, Poland	20.031,52.346,20.075,52.362	8	0
+r17770644	Udon Thani City Municipality	8	Udon Thani Province, Thailand	102.752,17.355,102.826,17.435	14	10
+r17770644	Udon Thani	8	Udon Thani Province, Thailand	102.752,17.355,102.826,17.435	14	10
+r179272	Udine	8	Friuli – Venezia Giulia, Italy	13.184,46.002,13.294,46.117	17	9
+r179295	Udine	4	Friuli – Venezia Giulia, Italy	12.493,45.643,13.717,46.648	11	0
+r17954869	Udia	10	Laguna, Philippines	121.512,14.219,121.538,14.243	0	5
+r18381983	Udo	9	Jeju, South Korea	126.927,33.476,126.988,33.54	8	0
+r18953902	Udbinja	10	Croatia	15.72,45.425,15.756,45.45	8	3
+r1908831	Udon Thani Province	3	Thailand	102.016,16.803,103.668,18.086	14	0
 r1944390	Udhampur district	4	Jammu and Kashmir, India	74.977,32.63,75.69,33.194	12	0
 r1950135	Udaipur	4	Rajasthan, India	73,23.803,74.367,25.105	12	0
-r19839669	Udolpho	6	Minnesota, United States	-93.05,43.761,-92.93,43.849	8	0
-r19883369	Uday Nagar	6	Karnataka, India	77.667,12.985,77.677,12.996	0	0
-r20003110	Ūdriņas	10	Valmieras novads, Latvija	25.674,57.615,25.682,57.618	5	0
-r20054049	Udakhali Union	6	রংপুর বিভাগ, বাংলাদেশ	89.561,25.24,89.605,25.311	6	0
+r19651074	Udrión	11	Asturias, Spain	-5.971,43.354,-5.96,43.367	7	4
+r19839669	Udolpho Township	6	Minnesota, United States	-93.05,43.761,-92.93,43.849	8	0
+r19973121	Udaipur	4	Tripura, India	91.374,23.371,91.609,23.731	0	0
+r20003110	Ūdriņas	10	Latvia	25.674,57.615,25.682,57.618	5	0
+r20039354	Üdinghausen-Warringhof	10	Lower Saxony, Germany	8.222,52.212,8.276,52.233	0	0
+r20054049	Udakhali Union	6	Rangpur Division, Bangladesh	89.561,25.24,89.605,25.311	6	0
 r2020529	Udupi	4	Karnataka, India	74.583,13.071,75.206,13.982	13	0
-r20750222	Údolí, Nadlesí, Dvory	10	Karlovarský kraj, Česko	12.726,50.141,12.841,50.196	0	0
-r21030101	Údolí u Nových Hradů	10	Jihočeský kraj, Česko	14.743,48.773,14.795,48.839	0	0
-r21218603	Údavy	10	Kraj Vysočina, Česko	15.806,49.725,15.844,49.753	7	4
-r2141905	Udiča	10	Trenčiansky kraj, Slovensko	18.356,49.139,18.444,49.214	10	6
-r21694714	Udell	11	Iowa, United States	-92.754,40.769,-92.639,40.835	8	2
-r2276217	Údol	10	Prešovský kraj, Slovensko	20.778,49.276,20.843,49.316	10	5
-r2322598	Udavské	10	Prešovský kraj, Slovensko	21.927,48.957,21.999,48.996	10	6
-r2411319	Udestedt	10	Thüringen, Deutschland	11.088,51.033,11.17,51.076	10	0
-r2713345	Uddel	10	Gelderland, Nederland	5.726,52.194,5.88,52.273	12	6
+r20415972	Uddevalla distrikt	6	Västra Götaland County, Sweden	11.868,58.311,12.122,58.391	0	0
+r20750222	Údolí, Nadlesí, Dvory	10	Karlovy Vary Region, Czechia	12.726,50.141,12.841,50.196	0	0
+r21030101	Údolí u Nových Hradů	10	South Bohemian Region, Czechia	14.743,48.773,14.795,48.839	0	0
+r21218603	Údavy	10	Vysočina Region, Czechia	15.806,49.725,15.844,49.753	7	4
+r2141905	Udiča	10	Region of Trenčín, Slovakia	18.356,49.139,18.444,49.214	10	6
+r21694714	Udell Township	6	Iowa, United States	-92.754,40.769,-92.639,40.835	8	0
+r2276217	Údol	10	Region of Prešov, Slovakia	20.778,49.276,20.843,49.316	10	5
+r2322598	Udavské	10	Region of Prešov, Slovakia	21.927,48.957,21.999,48.996	10	6
+r2411319	Udestedt	10	Thuringia, Germany	11.088,51.033,11.17,51.076	10	0
+r2713345	Uddel	10	Gelderland, Netherlands	5.726,52.194,5.88,52.273	12	6
+r2815165	Uder	10	Thuringia, Germany	9.986,51.284,10.131,51.391	11	0
 r2832756	Udimore	10	England, United Kingdom	0.636,50.927,0.725,50.957	9	0
-r2869497	Udanin	10	Woj Dolnoslaskie, Polska	16.332,50.998,16.555,51.118	10	7
-r2920551	Uder	10	Thüringen, Deutschland	9.978,51.277,10.131,51.391	8	0
-r3237059	Uda	8	奈良県, 日本	135.887,34.427,136.107,34.636	13	9
-r3240137	Uda County	6	奈良県, 日本	136.068,34.435,136.23,34.561	0	0
-r3255413	Udimskiy	10	Архангельская область, Россия	45.892,61.125,45.936,61.157	8	6
-r3382017	Udomlya	9	Тверская область, Россия	34.967,57.859,35.051,57.898	14	8
-r341107	Udías	6	Cantabria, España	-4.298,43.318,-4.217,43.358	11	5
-r3433329	Udu	10	Eastern, Viti	-178.947,-18.989,-178.942,-18.983	0	0
-r351712	Udriku küla	11	Lääne-Viru maakond, Eesti	26.035,59.286,26.076,59.312	8	0
-r352371	Uderna küla	11	Tartu maakond, Eesti	26.372,58.165,26.437,58.217	9	0
-r353428	Udeva küla	11	Järva maakond, Eesti	26.003,58.914,26.037,58.947	8	0
-r354246	Uduvere küla	11	Saare maakond, Eesti	22.542,58.327,22.621,58.358	8	0
-r354261	Udria küla	11	Ida-Viru maakond, Eesti	27.876,59.377,27.962,59.407	9	2
-r354729	Udsali küla	11	Võru maakond, Eesti	26.643,57.805,26.688,57.83	7	0
-r355575	Üdruma küla	11	Lääne maakond, Eesti	23.972,58.746,24.11,58.836	8	0
-r355587	Udsali küla	11	Võru maakond, Eesti	26.999,57.723,27.029,57.735	7	0
-r3559933	Udarne	10	Харківська область, Україна	35.827,49.992,35.845,50.001	8	5
-r3603063	Udarnyk	10	Запорізька область, Україна	35.845,47.039,35.879,47.055	8	5
-r3662055	Uday Park	6	Delhi, India	77.218,28.559,77.222,28.562	0	0
-r3715386	Udung Uko	4	Akwa Ibom, Nigeria	8.199,4.719,8.33,4.783	9	0
-r3716968	Udu	4	Delta, Nigeria	5.746,5.409,5.891,5.549	10	0
-r3717227	Udenu	4	Enugu, Nigeria	7.453,6.81,7.692,6.972	10	0
-r3717228	Udi	4	Enugu, Nigeria	7.15,6.196,7.463,6.678	10	0
-r3722520	Udubo Central	6	Bauchi, Nigeria	10.534,11.866,10.807,12.114	0	0
+r3237059	Uda	8	Nara Prefecture, Japan	135.887,34.427,136.107,34.636	13	9
+r3240137	Uda County	4	Nara Prefecture, Japan	136.068,34.435,136.23,34.561	0	0
+r3255413	Udimskiy	10	Arkhangelsk Oblast, Russia	45.892,61.125,45.936,61.157	8	6
+r3382017	Udomlya	9	Tver Oblast, Russia	34.967,57.859,35.051,57.898	14	8
+r341107	Udías	6	Cantabria, Spain	-4.298,43.318,-4.217,43.358	11	5
+r3433329	Udu	10	Eastern, Fiji	-178.947,-18.989,-178.942,-18.983	0	0
+r354261	Udria küla	11	Estonia	27.876,59.377,27.962,59.407	9	2
+r354261	Udria	11	Estonia	27.876,59.377,27.962,59.407	9	2
+r3559933	Udarne	10	Kharkiv Oblast, Ukraine	35.827,49.992,35.845,50.001	8	5
+r3603063	Udarnyk	10	Zaporizhia Oblast, Ukraine	35.845,47.039,35.879,47.055	8	5
+r3715386	Udung Uko	4	Akwa Ibom State, Nigeria	8.199,4.719,8.33,4.783	9	0
+r3716968	Udu	4	Delta State, Nigeria	5.746,5.409,5.891,5.549	10	0
+r3717227	Udenu	4	Enugu State, Nigeria	7.453,6.81,7.692,6.972	10	0
+r3717228	Udi	4	Enugu State, Nigeria	7.15,6.196,7.463,6.678	10	0
+r3722520	Udubo Central	6	Bauchi State, Nigeria	10.534,11.866,10.807,12.114	0	0
 r374966	Udham Singh Nagar	4	Uttarakhand, India	78.719,28.724,80.077,29.371	13	0
-r3821713	Udot-Fonuweisom Municipality	6	Chuuk, Micronesia	151.7,7.369,151.74,7.395	9	0
-r3893714	Udyog Vihar	6	Delhi, India	77.082,28.68,77.095,28.684	0	0
-r3936815	Udachne	9	Донецька область, Україна	36.968,48.234,37.014,48.248	12	6
-r39836	Uda/Uta	10	Sardigna/Sardegna, Italia	8.838,39.148,8.992,39.306	12	7
-r40584	Uddusò/Buddusò	10	Sardigna/Sardegna, Italia	9.175,40.526,9.394,40.688	12	7
-r439645	Údlice	10	Ústecký kraj, Česko	13.437,50.423,13.509,50.462	10	6
-r439865	Údrnice	10	Královéhradecký kraj, Česko	15.24,50.343,15.283,50.388	9	4
-r4589462	Udayapur	4	कोशी प्रदेश, नेपाल	86.155,26.686,87.168,27.18	12	0
-r4783535	Ūdrande	10	Ventspils novads, Latvija	21.619,57.275,21.657,57.289	6	4
-r546149	Udomelsky District	4	Тверская область, Россия	34.365,57.666,35.524,58.246	11	0
-r5462731	Udskoye	10	Хабаровский край, Россия	134.396,54.503,134.433,54.525	10	5
-r5661723	Ud District	8	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	106.604,39.435,106.779,39.632	10	10
-r575270	Udvar	10	Baranya megye, Magyarország	18.638,45.889,18.665,45.923	10	4
-r6055290	Udrycze-Kolonia	10	Woj Lubelskie, Polska	23.251,50.779,23.296,50.794	7	0
-r6055291	Udrycze-Koniec	10	Woj Lubelskie, Polska	23.227,50.78,23.282,50.823	8	0
-r6055292	Udrycze-Wola	10	Woj Lubelskie, Polska	23.268,50.781,23.313,50.823	7	0
-r6384432	Udziców	10	Woj Świętokrzyskie, Polska	21.277,50.93,21.311,50.957	7	4
-r6506278	Udovo	10	Општина Валандово, Северна Македонија	22.423,41.326,22.466,41.365	0	0
-r6583498	Udelnaya	9	Московская область, Россия	38.018,55.621,38.068,55.649	11	8
-r6800465	Udziejek	10	Woj Podlaskie, Polska	22.863,54.239,22.902,54.27	8	0
-r6800650	Udryn	10	Woj Podlaskie, Polska	22.937,54.201,23,54.249	8	0
-r80207	Uderns	10	Tirol, Österreich	11.82,47.298,11.876,47.33	11	6
-r8743160	Udovice	10	Централна Србија, Србија	20.834,44.622,20.885,44.661	9	6
-r8774539	Udupi	6	Northern Region, Uganda	31.119,3.116,31.411,3.356	0	9
-r8778203	Udbina	4	Ličko-senjska županija, Hrvatska	15.521,44.408,15.931,44.737	0	0
-r8845312	Udenhausen	10	Hessen, Deutschland	9.454,51.452,9.503,51.489	8	0
-r935644	Uddevalla kommun	4	Västra Götalands län, Sverige	11.473,58.149,12.155,58.453	12	9
+r3821713	Udot-Fonuweisom Municipality	5	Chuuk, Federated States of Micronesia	151.7,7.369,151.739,7.395	9	0
+r3936815	Udachne	9	Donetsk Oblast, Ukraine	36.968,48.234,37.014,48.248	12	6
+r39836	Uda/Uta	10	Sardinia, Italy	8.838,39.148,8.992,39.306	12	7
+r40584	Uddusò/Buddusò	10	Sardinia, Italy	9.175,40.526,9.394,40.688	12	7
+r4236158	Udupi taluku	4	Karnataka, India	74.691,13.27,74.956,13.437	8	0
+r439645	Údlice	10	Ústí nad Labem Region, Czechia	13.437,50.423,13.509,50.462	10	6
+r439865	Údrnice	10	Hradec Králové Region, Czechia	15.24,50.343,15.283,50.388	9	4
+r4589462	Udayapur	4	Koshi Province, Nepal	86.156,26.686,87.168,27.18	12	0
+r4721873	Udskoye	10	Khabarovsk Krai, Russia	134.383,54.503,134.444,54.533	10	5
+r4783535	Ūdrande	10	Latvia	21.619,57.275,21.657,57.289	6	4
+r5447995	Udorf	10	North Rhine-Westphalia, Germany	8.903,51.409,8.952,51.431	8	4
+r546149	Udomelsky District	4	Tver Oblast, Russia	34.365,57.666,35.524,58.246	11	0
+r5661723	Ud District	8	Inner Mongolia, China	106.604,39.435,106.779,39.632	10	10
+r575270	Udvar	10	Hungary	18.638,45.889,18.665,45.923	10	4
+r5856811	Udanin	10	Lower Silesian Voivodeship, Poland	16.434,51.017,16.489,51.055	10	5
+r6055290	Udrycze-Kolonia	10	Lublin Voivodeship, Poland	23.251,50.779,23.296,50.794	7	0
+r6055291	Udrycze-Koniec	10	Lublin Voivodeship, Poland	23.227,50.78,23.282,50.823	8	0
+r6055292	Udrycze-Wola	10	Lublin Voivodeship, Poland	23.268,50.781,23.313,50.823	7	0
+r6384432	Udziców	10	Holy Cross Voivodeship, Poland	21.277,50.93,21.311,50.957	7	4
+r6506278	Udovo	10	North Macedonia	22.423,41.326,22.466,41.365	0	0
+r6533454	Udalo	10	Occidental Mindoro, Philippines	120.796,13.413,120.888,13.501	0	7
+r6583498	Udelnaya	9	Moscow Oblast, Russia	38.018,55.621,38.068,55.649	11	8
+r6651164	Udelfangen	10	Rhineland-Palatinate, Germany	6.527,49.763,6.568,49.791	8	0
+r6800465	Udziejek	10	Podlachia Voivodeship, Poland	22.863,54.239,22.902,54.27	8	0
+r6800650	Udryn	10	Podlachia Voivodeship, Poland	22.937,54.201,23,54.249	8	0
+r80207	Uderns	10	Tyrol, Austria	11.82,47.298,11.876,47.33	11	6
+r8743160	Udovice	10	Central Serbia, Serbia	20.834,44.622,20.885,44.661	9	6
+r8774539	Udupi	6	Terego, Uganda	31.119,3.116,31.411,3.356	0	9
+r8845312	Udenhausen	10	Hesse, Germany	9.454,51.452,9.503,51.489	8	0
+r935644	Uddevalla kommun	5	Västra Götaland County, Sweden	11.473,58.149,12.155,58.453	12	9
 r9521466	Udalguri	4	Assam, India	91.706,26.475,92.401,26.936	12	0
+r9631074	Udaipurwati Tehsil	4	Rajasthan, India	75.378,27.641,75.732,27.891	0	0
+r9698498	Udaipura Tahsil	4	Madhya Pradesh, India	78.32,22.967,78.617,23.191	3	0
+r9905781	Udaipur (Dharamjaigarh) Tahsil	4	Chhattisgarh, India	82.988,22.055,83.467,22.792	0	0
+r9907811	Udaypur Tahsil	4	Chhattisgarh, India	82.756,22.638,83.125,23.057	0	0
+r9953794	Udhwa	4	Jharkhand, India	87.74,24.858,87.897,24.996	8	0
+r9972677	Udaipur	4	Himachal Pradesh, India	76.373,32.538,77.009,33.257	0	0

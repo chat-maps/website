@@ -1,404 +1,373 @@
-n57091407	Hrastnik	9	Hrastnik, Slovenija	15.056,46.128,15.108,46.164	12	7
+n1688584991	Hrushivka	9	Dnipropetrovsk Oblast, Ukraine	33.986,47.571,34.04,47.607	11	7
+n271183751	Hromtau	9	Aqtöbe Region, Kazakhstan	58.404,50.24,58.461,50.276	12	8
 r10086160	Hrishyamukh	10	Tripura, India	91.453,23.056,91.592,23.279	0	0
-r10332222	Hrastina Samoborska	10	Zagrebačka županija, Hrvatska	15.73,45.799,15.755,45.816	8	5
-r10380128	Hromadske	10	Вінницька область, Україна	27.936,49.372,27.964,49.387	8	5
-r10606143	Hrabych	10	Івано-Франківська область, Україна	24.878,48.727,24.908,48.742	8	5
-r10860153	Hrazdan community	4	Կոտայքի մարզ, Հայաստան	44.646,40.397,44.936,40.591	0	0
-r11085324	Hrynivka	10	Івано-Франківська область, Україна	24.445,48.848,24.489,48.868	8	5
-r11128539	Hramotne	10	Івано-Франківська область, Україна	24.852,47.937,24.904,47.974	9	5
-r11135313	Hryniava	10	Івано-Франківська область, Україна	24.839,47.964,24.907,48.017	10	5
-r11161824	Hryhorivka	10	Харківська область, Україна	36.297,48.742,36.313,48.749	7	4
-r11165071	Hryshkivka	10	Харківська область, Україна	36.151,49.663,36.161,49.667	7	1
-r11300294	Hraiqis	10	محافظة الشمال, لبنان	35.922,34.449,35.941,34.456	0	0
-r11750057	Hrushky	11	Дніпропетровська область, Україна	33.789,48.089,33.809,48.096	6	2
-r11882546	Hrushiv	10	Івано-Франківська область, Україна	25.076,48.478,25.096,48.494	8	4
-r12165913	Hrymailiv Settlement Hromada	6	Тернопільська область, Україна	25.893,49.208,26.26,49.385	9	0
-r12191418	Hrebinka urban hromada	6	Полтавська область, Україна	32.16,49.96,32.66,50.244	0	0
-r12204371	Hryhoro-Bryhadyrivka	10	Полтавська область, Україна	33.856,48.959,33.913,48.973	9	5
-r12204752	Hrynky	10	Полтавська область, Україна	33.012,49.443,33.046,49.473	10	5
-r12246980	Hrvatski Čuntić	10	Sisačko-moslavačka županija, Hrvatska	16.275,45.353,16.295,45.377	9	0
-r12247061	Hrastovica	10	Sisačko-moslavačka županija, Hrvatska	16.244,45.381,16.308,45.416	0	5
-r12256197	Hrvatsko Selo	10	Sisačko-moslavačka županija, Hrvatska	15.98,45.274,16.034,45.317	9	4
-r12262848	Hrastelnica	10	Sisačko-moslavačka županija, Hrvatska	16.408,45.481,16.485,45.532	8	5
-r12300402	Hrvatska Kostajnica	9	Sisačko-moslavačka županija, Hrvatska	16.497,45.212,16.571,45.251	13	6
-r12300458	Hrvatska Dubica	10	Sisačko-moslavačka županija, Hrvatska	16.77,45.185,16.88,45.244	11	6
-r12303715	Hrtić	10	Sisačko-moslavačka županija, Hrvatska	16.347,45.077,16.378,45.101	0	4
-r12314917	Hrvatski Leskovac	10	Grad Zagreb, Hrvatska	15.878,45.737,15.909,45.76	10	6
-r12325811	Hrushovo	10	Закарпатська область, Україна	23.724,47.992,23.802,48.033	10	7
-r12335111	Hrabovo	10	Закарпатська область, Україна	22.746,48.589,22.774,48.608	9	4
-r12412724	Hryhorivka rural hromada	6	Херсонська область, Україна	33.695,46.141,33.974,46.371	8	0
-r12587091	Hrabniak	10	Житомирська область, Україна	28.459,50.502,28.476,50.52	8	4
-r12587092	Hrushky	10	Житомирська область, Україна	28.438,50.485,28.468,50.507	8	5
-r12643901	Hrabrovo	10	Добрич, България	27.983,43.428,28.044,43.479	9	0
-r12716878	Hrebinky Settlement Hromada	6	Київська область, Україна	30.091,49.883,30.384,50.072	9	0
-r12773459	Hrvatska Dubica	10	Sisačko-moslavačka županija, Hrvatska	16.628,45.185,16.88,45.308	11	0
-r12928661	Hryhorivka	10	Черкаська область, Україна	31.391,49.914,31.423,49.934	10	5
-r130921	Hrodna	8	Гродзенская вобласць, Беларусь	23.709,53.599,23.984,53.76	17	11
-r13285836	Hrodivka settlement hromada	6	Донецька область, Україна	37.233,48.197,37.608,48.39	9	0
-r13414577	Hrushkivka	10	Черкаська область, Україна	32.159,49.054,32.231,49.115	9	6
-r13477473	Hrabrovo	10	Варна, България	27.355,43.121,27.417,43.162	9	0
-r13507545	Hrabarsko	10	Софийска, България	23.033,42.777,23.114,42.84	10	5
-r13653579	Hriadky	10	Рівненська область, Україна	25.843,50.298,25.885,50.323	8	5
-r13685610	Hranivka	10	Рівненська область, Україна	25.497,50.244,25.533,50.251	8	5
-r13790627	Hrabivka	10	Житомирська область, Україна	28.434,50.658,28.453,50.667	7	4
-r14112485	Hryshky	10	Хмельницька область, Україна	27.732,49.177,27.77,49.192	8	5
-r14379493	Hrabove	10	Одеська область, Україна	29.02,48.013,29.052,48.041	9	6
-r14431250	Hrozyne	10	Житомирська область, Україна	28.713,50.952,28.736,50.964	9	6
-r14471420	Hrynivtsi	10	Івано-Франківська область, Україна	24.936,48.82,24.978,48.843	9	6
-r14522917	Hrvatski velikani	6	Zagrebačka županija, Hrvatska	16.067,45.714,16.082,45.725	0	0
-r14563462	Hrašće Turopoljsko	10	Grad Zagreb, Hrvatska	15.986,45.716,16.019,45.737	9	6
-r15609698	Hreisheh	10	محافظة الشمال, لبنان	35.736,34.363,35.775,34.383	0	0
-r15644767	Hruševec	10	Krapinsko-zagorska županija, Hrvatska	15.951,45.995,15.987,46.024	8	5
-r15686654	Hršak Breg	10	Krapinsko-zagorska županija, Hrvatska	15.836,46.102,15.856,46.116	0	4
-r15766332	Hrvatsko Polje	10	Ličko-senjska županija, Hrvatska	15.049,44.858,15.158,44.915	9	4
-r15859957	Hrastina	10	Zagrebačka županija, Hrvatska	15.729,45.899,15.749,45.915	0	4
-r15860156	Hrebine	10	Zagrebačka županija, Hrvatska	15.75,45.902,15.782,45.917	0	5
-r15860230	Hruševec Pušćanski	10	Zagrebačka županija, Hrvatska	15.765,45.934,15.794,45.95	0	4
-r15862576	Hruševec Kupljenski	10	Zagrebačka županija, Hrvatska	15.775,45.936,15.812,45.955	8	5
-r15877137	Hrvace	10	Splitsko-dalmatinska županija, Hrvatska	16.57,43.733,16.656,43.782	12	6
-r15904596	Hromec	10	Krapinsko-zagorska županija, Hrvatska	15.775,46.205,15.818,46.262	8	5
-r15914061	Hrašćina	10	Krapinsko-zagorska županija, Hrvatska	16.219,46.105,16.236,46.115	10	4
-r15925426	Hrastje	10	Zagrebačka županija, Hrvatska	16.263,45.971,16.289,45.988	8	4
-r15925654	Hrnjanec	10	Zagrebačka županija, Hrvatska	16.192,45.898,16.213,45.935	8	5
-r15932239	Hruškovica	10	Zagrebačka županija, Hrvatska	16.397,45.934,16.433,45.948	8	3
-r15932385	Hruškovec	10	Zagrebačka županija, Hrvatska	16.327,45.92,16.35,45.936	0	0
-r15952592	Hreljići	10	Istarska županija, Hrvatska	13.979,45.004,14.004,45.037	8	3
-r15952821	Hrboki	10	Istarska županija, Hrvatska	13.994,45.018,14.042,45.045	8	4
-r15955146	Hrebinec	10	Zagrebačka županija, Hrvatska	16.236,45.829,16.285,45.852	0	4
-r15963734	Hrastje Plešivičko	10	Zagrebačka županija, Hrvatska	15.619,45.674,15.638,45.696	7	4
-r15964196	Hrašća	10	Zagrebačka županija, Hrvatska	15.543,45.698,15.573,45.739	8	3
-r15967219	Hrženik	10	Zagrebačka županija, Hrvatska	15.472,45.65,15.501,45.661	0	4
-r15967496	Hrušćica	10	Zagrebačka županija, Hrvatska	16.124,45.771,16.154,45.802	0	4
-r15984992	Hromukha	11	Кіровоградська область, Україна	31.863,48.215,31.886,48.23	6	3
-r16225804	Hromadske	11	Кіровоградська область, Україна	32.121,48.249,32.128,48.254	6	2
-r16551616	Hrvatini / Crevatini (naselje)	6	Koper / Capodistria, Slovenija	13.749,45.575,13.781,45.588	0	0
-r16758605	Hrizne	10	Кіровоградська область, Україна	32.279,48.106,32.294,48.116	6	3
-r1681509	Hrastnik	3	Slovenija	15.058,46.086,15.189,46.184	10	0
-r16997442	Hrkanovci Đakovački	10	Osječko-baranjska županija, Hrvatska	18.136,45.243,18.224,45.288	8	3
-r17010371	Hrastin	10	Osječko-baranjska županija, Hrvatska	18.564,45.4,18.616,45.444	9	4
-r17011309	Hrastovac	10	Osječko-baranjska županija, Hrvatska	18.524,45.435,18.535,45.448	8	4
-r17935333	Hrekivka	10	Луганська область, Україна	37.904,49.238,37.925,49.253	11	3
-r17974118	Hrybuvakha	10	Луганська область, Україна	39.311,47.976,39.341,47.99	7	5
-r1799439	Hrabovka	10	Trenčiansky kraj, Slovensko	17.974,48.923,18.063,48.951	9	5
-r18071380	Hrushove	9	Луганська область, Україна	38.794,48.239,38.825,48.255	9	5
-r18102173	Hrud	10	Житомирська область, Україна	27.391,50.563,27.428,50.578	8	5
-r18231583	Hrajel	10	محافظة كسروان جبيل, لبنان	35.782,34.009,35.826,34.048	9	0
-r18236476	Hryhorivka	10	Вінницька область, Україна	27.907,48.413,27.952,48.436	8	5
-r18328889	Hrebinka	9	Полтавська область, Україна	32.407,50.102,32.475,50.147	12	8
-r18459599	Hršćevani	10	Splitsko-dalmatinska županija, Hrvatska	17.183,43.404,17.2,43.42	8	5
-r1859290	Hričovské Podhradie	10	Žilinský kraj, Slovensko	18.605,49.207,18.632,49.226	9	5
-r18899991	Hrib	10	Primorsko-goranska županija, Hrvatska	14.655,45.494,14.704,45.526	0	4
-r18903924	Hrvatsko	10	Primorsko-goranska županija, Hrvatska	14.695,45.489,14.718,45.535	9	3
-r18908255	Hreljin	10	Primorsko-goranska županija, Hrvatska	14.578,45.255,14.669,45.35	11	6
-r18911980	Hreljin Ogulinski	10	Karlovačka županija, Hrvatska	15.153,45.277,15.23,45.33	9	5
-r18943556	Hrastovica Vivodinska	6	Karlovačka županija, Hrvatska	15.419,45.687,15.435,45.695	0	0
-r18962708	Hrsina	10	Karlovačka županija, Hrvatska	15.223,45.394,15.273,45.421	8	3
-r18963125	Hrvatsko Žarište	10	Karlovačka županija, Hrvatska	15.623,45.305,15.642,45.327	0	3
-r18967315	Hristoforovca	10	Ungheni, Moldova	27.916,47.346,27.926,47.368	0	0
-r18967764	Hrubna Nouă	10	Fălești, Moldova	27.608,47.398,27.624,47.412	7	0
-r18982358	Hribac	10	Primorsko-goranska županija, Hrvatska	14.922,45.405,14.939,45.42	7	2
-r18999057	Hrašćica	10	Varaždinska županija, Hrvatska	16.285,46.314,16.302,46.331	9	6
-r19002688	Hrastovljan	10	Varaždinska županija, Hrvatska	16.522,46.276,16.545,46.312	7	5
-r19002766	Hrženica	10	Varaždinska županija, Hrvatska	16.54,46.283,16.603,46.328	9	5
-r19010090	Hrastovsko	10	Varaždinska županija, Hrvatska	16.563,46.234,16.596,46.26	0	5
-r19013690	Hrastovec Toplički	10	Varaždinska županija, Hrvatska	16.396,46.188,16.415,46.206	0	4
-r19068385	Hristici	10	Soroca, Moldova	28.131,48.104,28.224,48.146	8	0
-r19090918	Hrușova	10	Criuleni, Moldova	28.9,47.089,28.989,47.159	9	0
-r19214934	Hrsovo	10	Koprivničko-križevačka županija, Hrvatska	16.673,45.921,16.703,45.952	0	4
-r19215540	Hrgovec	10	Koprivničko-križevačka županija, Hrvatska	16.469,46.089,16.492,46.103	0	2
-r19252758	Hrechana Hreblia	10	Київська область, Україна	32.05,50.384,32.08,50.398	8	3
-r19380652	Hrushivka	10	Миколаївська область, Україна	30.9,48.019,30.947,48.031	9	6
-r19384777	Hraše	10	Medvode, Slovenija	14.435,46.165,14.46,46.192	8	5
-r19450290	Hrastovac	10	Bjelovarsko-bilogorska županija, Hrvatska	16.975,45.531,17.018,45.57	9	5
-r19480388	Hrnjevac	10	Požeško-slavonska županija, Hrvatska	17.814,45.405,17.839,45.458	0	4
-r19641359	Hrymuche	10	Дніпропетровська область, Україна	34.39,48.353,34.427,48.364	7	5
-r19883359	HRBR Layout	6	Karnataka, India	77.629,13.011,77.642,13.018	0	0
-r1993100	Hrustalnyj	10	Приморский край, Россия	135.038,44.298,135.11,44.372	10	6
-r20206425	Hromove	10	Автономна Республіка Крим, Україна	32.862,45.38,32.889,45.394	8	5
-r20736713	Hradecko	10	Plzeňský kraj, Česko	13.45,49.994,13.52,50.025	7	4
-r20742406	Hruškové Dvory	10	Kraj Vysočina, Česko	15.6,49.405,15.629,49.428	8	4
-r20776015	Hradisko	10	Zlínský kraj, Česko	17.339,49.311,17.364,49.331	0	4
-r20784447	Hradčany	10	Plzeňský kraj, Česko	13.345,49.625,13.356,49.632	0	4
-r20798656	Hradiště	10	Jihočeský kraj, Česko	14.106,49.277,14.142,49.31	0	0
-r20799273	Hrutov	11	Jihočeský kraj, Česko	14.597,49.037,14.628,49.057	6	3
-r20820440	Hroznějovice	10	Jihočeský kraj, Česko	14.449,49.141,14.516,49.173	7	3
-r20952309	Hradiště	11	Ústecký kraj, Česko	13.62,50.321,13.645,50.337	7	3
-r21000666	Hrazená Lhota	10	Středočeský kraj, Česko	14.825,49.698,14.855,49.716	0	3
-r21025633	Hradec	11	Středočeský kraj, Česko	15.009,50.554,15.018,50.558	0	1
-r21028434	Hrádek na Vlárské dráze	10	Zlínský kraj, Česko	17.862,49.057,17.915,49.087	8	5
-r21028733	Hrubšice	10	Jihomoravský kraj, Česko	16.27,49.073,16.311,49.097	8	4
-r21029070	Hrabice, Cejsice, Modlenice	10	Jihočeský kraj, Česko	13.692,49.037,13.781,49.089	0	0
-r21030095	Hrdlořezy	10	Jihočeský kraj, Česko	14.794,48.843,14.884,48.889	7	4
-r21030151	Hrabětice	11	Moravskoslezský kraj, Česko	17.838,49.588,17.897,49.616	0	3
-r21030222	Hranice VII-Slavíč	10	Olomoucký kraj, Česko	17.638,49.523,17.672,49.557	8	4
-r21030223	Hranice V-Rybáře	10	Olomoucký kraj, Česko	17.665,49.525,17.712,49.547	7	3
-r21030224	Hranice IV-Drahotuše	10	Olomoucký kraj, Česko	17.671,49.539,17.725,49.565	10	6
-r21030225	Hranice II-Lhotka	10	Olomoucký kraj, Česko	17.689,49.581,17.715,49.598	7	3
-r21030226	Hranice III-Velká	10	Olomoucký kraj, Česko	17.698,49.559,17.758,49.585	7	5
-r21030227	Hranice VI-Valšovice	10	Olomoucký kraj, Česko	17.7,49.51,17.728,49.533	0	4
-r21030228	Hranice VIII-Středolesí	10	Olomoucký kraj, Česko	17.613,49.59,17.65,49.615	8	3
-r21030229	Hranice IX-Uhřínov	10	Olomoucký kraj, Česko	17.627,49.574,17.675,49.592	7	3
-r21063199	Hradiště	10	Moravskoslezský kraj, Česko	18.498,49.718,18.546,49.757	9	5
-r21066237	Hrádkov	10	Jihomoravský kraj, Česko	16.686,49.474,16.715,49.497	7	4
-r21067476	Hřiště	10	Kraj Vysočina, Česko	15.763,49.572,15.794,49.603	8	3
-r2166365	Hruštín	10	Žilinský kraj, Slovensko	19.239,49.279,19.367,49.363	10	7
-r2186301	Hradište	10	Trenčiansky kraj, Slovensko	18.339,48.672,18.388,48.705	10	6
-r2187995	Hrašné	10	Trenčiansky kraj, Slovensko	17.641,48.739,17.701,48.765	9	5
-r2190410	Hrachovište	10	Trenčiansky kraj, Slovensko	17.701,48.69,17.754,48.729	9	5
-r2190414	Hrádok	10	Trenčiansky kraj, Slovensko	17.866,48.673,17.997,48.715	10	5
-r2203818	Hradište pod Vrátnom	10	Trnavský kraj, Slovensko	17.458,48.582,17.533,48.668	10	5
-r2203974	Hrnčiarovce nad Parnou	10	Trnavský kraj, Slovensko	17.514,48.311,17.593,48.364	10	6
-r2207324	Hrubá Borša	10	Bratislavský kraj, Slovensko	17.456,48.166,17.507,48.189	10	5
-r2207325	Hrubý Šúr	10	Bratislavský kraj, Slovensko	17.385,48.152,17.427,48.189	10	0
-r2209671	Hrušovany	10	Nitriansky kraj, Slovensko	18.053,48.428,18.118,48.448	10	6
-r2210141	Hruboňovo	10	Nitriansky kraj, Slovensko	18,48.43,18.059,48.465	9	5
-r2217935	Hronské Kosihy	10	Nitriansky kraj, Slovensko	18.556,48.255,18.617,48.278	9	5
-r2217967	Hrkovce	10	Nitriansky kraj, Slovensko	18.878,48.072,18.928,48.104	10	4
-r2217975	Hronské Kľačany	10	Nitriansky kraj, Slovensko	18.552,48.221,18.603,48.255	10	6
-r2217980	Hronovce	10	Nitriansky kraj, Slovensko	18.588,47.977,18.691,48.034	10	0
-r2257537	Hrabičov	10	Banskobystrický kraj, Slovensko	18.645,48.517,18.704,48.572	9	5
-r2257549	Hronský Beňadik	10	Banskobystrický kraj, Slovensko	18.524,48.31,18.597,48.371	12	6
-r2261461	Hronská Dúbrava	10	Banskobystrický kraj, Slovensko	18.977,48.57,19.013,48.6	10	5
-r2265033	Hronská Breznica	10	Banskobystrický kraj, Slovensko	18.973,48.532,19.028,48.574	9	4
-r2265331	Hronsek	10	Banskobystrický kraj, Slovensko	19.149,48.639,19.201,48.67	11	5
-r2265343	Hrochoť	10	Banskobystrický kraj, Slovensko	19.279,48.636,19.481,48.687	10	6
-r2265511	Hriňová	9	Banskobystrický kraj, Slovensko	19.443,48.55,19.647,48.661	12	7
-r2265952	Hronec	10	Banskobystrický kraj, Slovensko	19.463,48.674,19.59,48.806	10	6
-r2272554	Hrušov	10	Banskobystrický kraj, Slovensko	19.05,48.138,19.124,48.199	11	5
-r2273689	Hrnčiarske Zalužany	10	Banskobystrický kraj, Slovensko	19.835,48.393,19.886,48.424	10	5
-r2273703	Hrnčiarska Ves	10	Banskobystrický kraj, Slovensko	19.81,48.391,19.888,48.484	10	5
-r2273704	Hradište	10	Banskobystrický kraj, Slovensko	19.692,48.468,19.739,48.544	9	4
-r2274726	Hrušovo	10	Banskobystrický kraj, Slovensko	20.015,48.48,20.075,48.548	9	4
-r2274818	Hrachovo	10	Banskobystrický kraj, Slovensko	19.89,48.438,19.966,48.481	10	5
-r2274963	Hrlica	10	Banskobystrický kraj, Slovensko	20.021,48.617,20.072,48.64	10	3
-r2275152	Hranovnica	10	Prešovský kraj, Slovensko	20.243,48.937,20.332,49.012	10	6
-r2275522	Hradisko	10	Prešovský kraj, Slovensko	20.509,49.047,20.549,49.069	10	4
-r2276222	Hraničné	10	Prešovský kraj, Slovensko	20.675,49.366,20.72,49.399	10	4
-r2276227	Hromoš	10	Prešovský kraj, Slovensko	20.766,49.227,20.843,49.267	10	5
-r2277786	Hrabovec	10	Prešovský kraj, Slovensko	21.359,49.255,21.405,49.292	9	5
-r2277794	Hrabské	10	Prešovský kraj, Slovensko	21.049,49.317,21.099,49.366	10	0
-r2319666	Hryhorivshchyna	10	Чернігівська область, Україна	32.813,50.532,32.84,50.537	7	3
-r2320232	Hrabkov	10	Prešovský kraj, Slovensko	20.986,48.926,21.055,48.977	10	5
-r2321592	Hrabovčík	10	Prešovský kraj, Slovensko	21.528,49.265,21.576,49.298	9	5
-r2322634	Hrubov	10	Prešovský kraj, Slovensko	21.845,49.07,21.903,49.12	9	5
-r2322638	Hrabovec nad Laborcom	10	Prešovský kraj, Slovensko	21.894,49.066,21.953,49.113	9	5
-r2322775	Hryhorivka	11	Київська область, Україна	31.684,50.224,31.693,50.233	7	1
-r2324001	Hrabová Roztoka	10	Prešovský kraj, Slovensko	22.252,48.866,22.324,48.89	9	3
-r2381073	Hrhov	10	Košický kraj, Slovensko	20.701,48.564,20.812,48.625	10	6
-r2381092	Hrušov	10	Košický kraj, Slovensko	20.575,48.557,20.663,48.609	10	5
-r2381988	Hrabušice	10	Košický kraj, Slovensko	20.304,48.911,20.435,49.004	11	6
-r2382088	Hrišovce	10	Košický kraj, Slovensko	20.885,48.935,20.935,48.965	10	4
-r2384777	Hrašovík	10	Košický kraj, Slovensko	21.311,48.736,21.337,48.754	9	4
-r2386270	Hrčeľ	10	Košický kraj, Slovensko	21.673,48.494,21.716,48.543	9	5
-r2386294	Hriadky	10	Košický kraj, Slovensko	21.693,48.69,21.724,48.711	9	5
-r2386328	Hraň	10	Košický kraj, Slovensko	21.746,48.521,21.828,48.57	10	0
-r2690016	Hryshkivtsi	10	Житомирська область, Україна	28.56,49.921,28.625,49.947	10	7
-r2690107	Hrubieszów	6	Woj Lubelskie, Polska	23.782,50.688,24.073,50.942	10	7
-r2690109	Hrubieszów	9	Woj Lubelskie, Polska	23.838,50.765,23.943,50.849	14	8
-r2690987	Hrubieszów County	4	Woj Lubelskie, Polska	23.58,50.412,24.146,51.003	12	9
-r2692992	Hruzke	10	Кіровоградська область, Україна	32.021,48.526,32.087,48.56	9	6
-r2712020	Hruszów	10	Woj Lubelskie, Polska	23.227,51.062,23.271,51.095	8	0
-r2726036	Hryhorivka	10	Донецька область, Україна	38.772,47.851,38.79,47.863	7	4
-r2862190	Hradske	11	Сумська область, Україна	34.936,50.718,34.954,50.726	7	2
-r2864920	Hryhorivka	10	Київська область, Україна	31.642,50.279,31.673,50.292	8	5
-r2958509	Hrebenne	10	Woj Lubelskie, Polska	23.981,50.857,24.033,50.883	9	0
-r3166875	Hrabkivtsi	10	Тернопільська область, Україна	25.103,49.699,25.123,49.712	8	4
-r3166876	Hrabovets	10	Тернопільська область, Україна	25.725,49.441,25.753,49.453	9	5
-r3166877	Hrabivtsi	10	Тернопільська область, Україна	26.03,48.894,26.048,48.905	8	3
-r3166878	Hrada	10	Тернопільська область, Україна	25.526,50.11,25.559,50.131	8	5
-r3166879	Hranitne	10	Тернопільська область, Україна	24.988,49.073,25.045,49.106	8	5
-r3166880	Hrybova	10	Тернопільська область, Україна	26.083,49.861,26.128,49.902	8	5
-r3166881	Hryhoriv	10	Тернопільська область, Україна	25.199,49.088,25.254,49.113	8	5
-r3166882	Hrymailiv	9	Тернопільська область, Україна	25.973,49.312,26.034,49.362	12	6
-r3166883	Hrynky	10	Тернопільська область, Україна	26.111,49.855,26.147,49.871	8	4
-r3166884	Hrynkivtsi	10	Тернопільська область, Україна	25.983,49.926,26.028,49.944	8	4
-r3166885	Hrytsivtsi	10	Тернопільська область, Україна	25.833,49.613,25.862,49.633	8	5
-r3507205	Hruzko-Lomivka	9	Донецька область, Україна	38.095,47.9,38.125,47.927	9	5
-r3513365	Hrechane	10	Дніпропетровська область, Україна	34.476,48.71,34.554,48.764	9	6
-r3540336	Hroza	10	Харківська область, Україна	37.191,49.665,37.221,49.68	10	5
-r3540901	Hrakove	10	Харківська область, Україна	36.789,49.709,36.842,49.726	10	5
-r3543830	Hryhorivka	10	Харківська область, Україна	36.902,48.869,36.928,48.878	9	5
-r3546374	Hresi	10	Харківська область, Україна	35.871,50.316,35.894,50.329	7	3
-r3551699	Hryshivka	10	Харківська область, Україна	35.829,49.111,35.852,49.132	8	5
-r3553332	Hryhorosove	10	Харківська область, Україна	36.153,49.012,36.166,49.016	7	1
-r3553776	Hrianykivka	10	Харківська область, Україна	37.699,49.831,37.721,49.849	9	5
-r3553983	Hryhorivka	10	Харківська область, Україна	37.611,50.045,37.624,50.069	8	5
-r3555504	Hrebinnyky	10	Харківська область, Україна	35.618,49.725,35.635,49.738	7	3
-r3555627	Hryntsiv Rih	10	Харківська область, Україна	35.61,49.912,35.637,49.93	7	4
-r3556153	Hrafske	10	Харківська область, Україна	36.841,50.204,36.878,50.236	11	5
-r3557559	Hryhorivka	10	Харківська область, Україна	35.929,50.066,35.94,50.079	9	5
-r3557622	Hraniv	10	Харківська область, Україна	36.218,50.357,36.233,50.368	10	4
-r3557796	Hryshkove	10	Харківська область, Україна	35.209,49.782,35.227,49.795	6	3
-r3557913	Hryniv Yar	10	Харківська область, Україна	34.981,49.899,34.996,49.912	7	1
-r3558173	Hrushivka	10	Харківська область, Україна	37.451,49.666,37.497,49.684	10	6
-r3560181	Hrushuvakha	10	Харківська область, Україна	36.869,49.104,36.923,49.125	9	5
-r3562650	Hrodivka	9	Донецька область, Україна	37.357,48.249,37.404,48.274	11	6
-r3586146	Hryhorivka	10	Донецька область, Україна	37.846,48.637,37.872,48.647	9	3
-r3586196	Hryhorivka	10	Донецька область, Україна	38.172,48.922,38.198,48.93	9	3
-r3603061	Hrushivka	10	Запорізька область, Україна	35.791,47.04,35.835,47.056	8	5
-r3655010	Hrabiv	10	Івано-Франківська область, Україна	23.982,48.898,24.018,48.914	9	6
-r3655939	Hrynkiv	10	Івано-Франківська область, Україна	24.083,48.67,24.139,48.701	8	5
-r3886130	Hrebinky	9	Київська область, Україна	30.113,49.933,30.216,49.974	12	7
-r3936567	Hryshky	10	Донецька область, Україна	37.981,47.872,38.003,47.884	7	3
-r3937027	Hryhorivka	10	Донецька область, Україна	37.219,48.157,37.238,48.167	8	4
-r3937106	Hryshyne	10	Донецька область, Україна	37.053,48.307,37.11,48.346	13	6
-r3938309	Hruzko-Zorianske	10	Донецька область, Україна	38.066,47.932,38.103,47.958	9	6
-r3939374	Hrozne	11	Донецька область, Україна	38.305,48.291,38.318,48.298	7	3
-r3941036	Hrabske	10	Донецька область, Україна	38.14,47.897,38.172,47.909	7	5
-r3941037	Hryhorivka	10	Донецька область, Україна	38.24,47.864,38.281,47.872	7	4
-r3941236	Hrabove	10	Донецька область, Україна	38.637,48.132,38.66,48.157	13	6
-r3943100	Hrafske	9	Донецька область, Україна	37.409,47.671,37.428,47.679	9	5
-r3943617	Hruzke	10	Донецька область, Україна	37.28,48.542,37.296,48.548	10	4
-r3944011	Hromova Balka	10	Донецька область, Україна	37.072,48.706,37.09,48.722	8	3
-r3946757	Hrushivske	11	Донецька область, Україна	36.709,48.044,36.716,48.047	9	1
-r3946982	Hranitne	10	Донецька область, Україна	37.851,47.448,37.883,47.472	10	7
-r3946983	Hranitne	10	Донецька область, Україна	37.547,47.314,37.559,47.326	8	4
-r3946984	Hrekovo-Oleksandrivka	10	Донецька область, Україна	38.163,47.396,38.187,47.413	8	5
-r3946985	Hryhorivka	10	Донецька область, Україна	37.888,47.404,37.908,47.411	8	4
-r3947036	Hrintal	10	Донецька область, Україна	38.006,47.462,38.05,47.481	9	6
-r3988295	Hrabovets	10	Львівська область, Україна	23.776,49.23,23.822,49.25	9	6
-r4024446	Hryhorivka	11	Кіровоградська область, Україна	32.283,48.805,32.305,48.814	7	0
-r4102536	Hradyzk	9	Полтавська область, Україна	33.091,49.203,33.165,49.259	12	7
-r4143939	Hruzke	10	Кіровоградська область, Україна	31.965,48.028,32.012,48.049	7	4
-r4250150	Hrabovets	10	Львівська область, Україна	23.412,48.877,23.437,48.891	8	3
-r4260414	Hryviatky	10	Волинська область, Україна	24.998,51.241,25.021,51.253	7	4
-r436093	Hradištko	5	Středočeský kraj, Česko	14.898,50.117,14.969,50.172	10	5
-r436123	Hradce	10	Jihočeský kraj, Česko	14.352,48.927,14.372,48.941	9	3
-r436140	Hracholusky	10	Středočeský kraj, Česko	13.746,49.993,13.808,50.02	9	3
-r436212	Hradec	10	Plzeňský kraj, Česko	13.099,49.617,13.146,49.655	10	5
-r436481	Hracholusky	10	Jihočeský kraj, Česko	14.076,49.019,14.153,49.072	9	5
-r436689	Hradištko	10	Středočeský kraj, Česko	14.391,49.846,14.467,49.887	11	6
-r436740	Hradec	5	Kraj Vysočina, Česko	15.28,49.698,15.321,49.726	9	4
-r436787	Hřibiny-Ledská	5	Královéhradecký kraj, Česko	16.16,50.136,16.193,50.173	9	5
-r437053	Hradec-Nová Ves	10	Olomoucký kraj, Česko	17.257,50.274,17.3,50.303	9	5
-r437076	Hradčany-Kobeřice	5	Olomoucký kraj, Česko	17.097,49.35,17.14,49.383	9	5
-r437181	Hrusice	5	Středočeský kraj, Česko	14.719,49.894,14.756,49.929	11	5
-r437224	Hrádek	10	Jihomoravský kraj, Česko	16.244,48.738,16.305,48.821	10	5
-r437226	Hrabětice	5	Jihomoravský kraj, Česko	16.385,48.761,16.45,48.809	10	5
-r437242	Hrušovany nad Jevišovkou	9	Jihomoravský kraj, Česko	16.361,48.799,16.464,48.865	12	7
-r437286	Hrubý Jeseník	10	Středočeský kraj, Česko	15.067,50.236,15.132,50.263	9	5
-r437303	Hrachoviště	10	Jihočeský kraj, Česko	14.749,48.916,14.786,48.939	9	3
-r437344	Hrejkovice	10	Jihočeský kraj, Česko	14.262,49.462,14.317,49.509	9	5
-r437359	Hrazany	5	Jihočeský kraj, Česko	14.299,49.498,14.356,49.533	9	4
-r437417	Hradčovice	5	Zlínský kraj, Česko	17.557,49.039,17.601,49.077	10	6
-r437424	Hříšice	5	Jihočeský kraj, Česko	15.468,49.092,15.56,49.12	9	5
-r437572	Hrdlořezy	10	Středočeský kraj, Česko	14.828,50.44,14.89,50.498	9	5
-r437597	Hrabyně	10	Moravskoslezský kraj, Česko	18.03,49.859,18.087,49.903	10	6
-r437637	Hradec nad Moravicí	9	Moravskoslezský kraj, Česko	17.786,49.818,17.947,49.888	13	7
-r437829	Hrádek	10	Moravskoslezský kraj, Česko	18.706,49.6,18.79,49.625	11	6
-r437831	Hrdějovice	10	Jihočeský kraj, Česko	14.443,49.007,14.498,49.049	10	6
-r437833	Hranice	10	Jihočeský kraj, Česko	14.825,48.818,14.882,48.85	10	4
-r437879	Hrčava	10	Moravskoslezský kraj, Česko	18.819,49.515,18.852,49.535	11	4
-r438079	Hrabišín	10	Olomoucký kraj, Česko	16.992,49.9,17.068,49.934	10	5
-r438150	Hradiště	10	Plzeňský kraj, Česko	13.713,49.403,13.791,49.451	9	4
-r438308	Hradiště	10	Plzeňský kraj, Česko	13.028,49.438,13.073,49.475	9	4
-r438438	Hraničné Petrovice	10	Olomoucký kraj, Česko	17.357,49.717,17.427,49.761	9	4
-r438452	Hrdibořice	10	Olomoucký kraj, Česko	17.204,49.469,17.24,49.493	9	4
-r438575	Hradčany	10	Olomoucký kraj, Česko	17.542,49.436,17.593,49.459	9	4
-r438577	Hranice	9	Olomoucký kraj, Česko	17.613,49.51,17.784,49.615	13	8
-r438581	Hrabůvka	10	Olomoucký kraj, Česko	17.656,49.568,17.705,49.593	9	4
-r438604	Hrubčice	5	Olomoucký kraj, Česko	17.183,49.426,17.226,49.461	9	5
-r438616	Hruška	5	Olomoucký kraj, Česko	17.201,49.338,17.243,49.374	9	4
-r438990	Hrádek nad Nisou	9	Liberecký kraj, Česko	14.793,50.799,14.962,50.877	13	7
-r439071	Hradec Králové	8	Královéhradecký kraj, Česko	15.747,50.16,15.935,50.267	16	9
-r439148	Hrubá Skála	5	Liberecký kraj, Česko	15.175,50.511,15.242,50.553	12	5
-r439214	Hradešice	10	Plzeňský kraj, Česko	13.56,49.301,13.627,49.36	9	5
-r439220	Hrádek	10	Plzeňský kraj, Česko	13.449,49.236,13.557,49.308	10	6
-r439243	Hrádek	10	Královéhradecký kraj, Česko	15.666,50.212,15.707,50.228	10	4
-r439330	Hrobčice	10	Ústecký kraj, Česko	13.751,50.482,13.884,50.558	9	6
-r439331	Hrob	9	Ústecký kraj, Česko	13.665,50.639,13.749,50.685	11	6
-r439363	Hřivice	10	Ústecký kraj, Česko	13.675,50.261,13.756,50.309	9	5
-r439364	Hříškov	10	Ústecký kraj, Česko	13.841,50.258,13.894,50.311	9	5
-r439422	Hraběšice	10	Olomoucký kraj, Česko	17.047,49.957,17.113,49.988	9	4
-r439429	Hrabová	10	Olomoucký kraj, Česko	16.926,49.832,16.98,49.865	9	5
-r439466	Hranice	10	Karlovarský kraj, Česko	12.101,50.255,12.202,50.323	12	6
-r439468	Hroznětín	10	Karlovarský kraj, Česko	12.816,50.282,12.912,50.331	11	6
-r439554	Hřensko	10	Ústecký kraj, Česko	14.216,50.831,14.341,50.895	13	5
-r439588	Hrušovany	10	Ústecký kraj, Česko	13.466,50.374,13.559,50.412	10	5
-r439624	Hrobce	10	Ústecký kraj, Česko	14.178,50.445,14.236,50.477	9	5
-r439737	Hromnice	10	Plzeňský kraj, Česko	13.388,49.823,13.525,49.883	10	6
-r439779	Hradiště	5	Plzeňský kraj, Česko	13.699,49.95,13.733,49.968	9	2
-r439827	Hrádek	9	Plzeňský kraj, Česko	13.628,49.704,13.669,49.731	10	6
-r439946	Hrochův Týnec	10	Pardubický kraj, Česko	15.879,49.941,15.967,49.976	11	6
-r439989	Hroubovice	5	Pardubický kraj, Česko	15.972,49.872,15.996,49.887	10	5
-r440239	Hřibojedy	5	Královéhradecký kraj, Česko	15.814,50.369,15.858,50.403	9	4
-r440343	Hrobice	5	Pardubický kraj, Česko	15.758,50.092,15.806,50.126	9	4
-r440351	Hrušová	10	Pardubický kraj, Česko	16.167,49.898,16.212,49.929	9	4
-r440381	Hrádek	5	Pardubický kraj, Česko	16.328,49.961,16.345,49.974	9	3
-r440463	Hradec nad Svitavou	10	Pardubický kraj, Česko	16.444,49.675,16.521,49.737	10	6
-r440683	Hronov	9	Královéhradecký kraj, Česko	16.123,50.442,16.234,50.516	12	7
-r440750	Hrobice	10	Zlínský kraj, Česko	17.774,49.265,17.806,49.288	9	5
-r440753	Hřivínův Újezd	5	Zlínský kraj, Česko	17.667,49.11,17.711,49.142	10	5
-r440939	Hřebeč	10	Středočeský kraj, Česko	14.144,50.118,14.183,50.149	10	6
-r440941	Hradečno	10	Středočeský kraj, Česko	13.955,50.171,14.014,50.198	9	5
-r440942	Hrdlív	10	Středočeský kraj, Česko	14.058,50.192,14.088,50.205	9	5
-r441109	Hroznová Lhota	10	Jihomoravský kraj, Česko	17.393,48.868,17.437,48.925	10	6
-r441111	Hrubá Vrbka	10	Jihomoravský kraj, Česko	17.417,48.832,17.497,48.887	10	5
-r441295	Hradešín	10	Středočeský kraj, Česko	14.749,50.022,14.802,50.045	9	5
-r441423	Hřiměždice	5	Středočeský kraj, Česko	14.242,49.669,14.308,49.705	10	5
-r441449	Hrušky	10	Jihomoravský kraj, Česko	16.924,48.778,16.993,48.818	11	6
-r441563	Hradčany	10	Středočeský kraj, Česko	15.247,50.148,15.305,50.167	9	4
-r441588	Hradiště	5	Středočeský kraj, Česko	14.83,49.676,14.864,49.693	9	2
-r441598	Hrušky	10	Jihomoravský kraj, Česko	16.819,49.105,16.859,49.134	10	5
-r441797	Hraběšín	5	Středočeský kraj, Česko	15.313,49.833,15.356,49.875	9	4
-r441937	Hrušov	10	Středočeský kraj, Česko	14.818,50.334,14.859,50.357	9	4
-r442064	Hrušovany u Brna	10	Jihomoravský kraj, Česko	16.556,49.02,16.616,49.052	10	7
-r442142	Hrutov	5	Kraj Vysočina, Česko	15.674,49.244,15.698,49.261	9	3
-r442153	Hrotovice	9	Kraj Vysočina, Česko	16.027,49.067,16.094,49.134	11	6
-r442195	Hroznatín	5	Kraj Vysočina, Česko	15.877,49.292,15.922,49.316	11	4
-r442323	Hředle	5	Středočeský kraj, Česko	13.884,49.884,13.955,49.934	10	5
-r442377	Hřebečníky	10	Středočeský kraj, Česko	13.72,49.964,13.792,50.018	9	4
-r442463	Hradec Králové Region	3	Česko	15.104,50.038,16.586,50.78	14	11
-r442504	Hředle	5	Středočeský kraj, Česko	13.724,50.172,13.781,50.206	9	5
-r442536	Hradčany	10	Jihomoravský kraj, Česko	16.421,49.313,16.469,49.336	9	5
-r4601522	Hrytsiv	9	Хмельницька область, Україна	27.194,49.957,27.25,49.986	11	7
-r4615835	Hriada	10	Львівська область, Україна	24.017,49.931,24.056,49.942	10	6
-r4653620	Hrushiv	10	Львівська область, Україна	23.568,49.461,23.639,49.477	10	6
-r4779671	Hromada	10	Житомирська область, Україна	27.738,49.925,27.775,49.957	8	6
-r4844818	Hryshivtsi	10	Вінницька область, Україна	28.329,48.94,28.358,48.959	8	5
-r5190486	Hryzhyntsi	10	Вінницька область, Україна	28.383,49.082,28.413,49.098	8	5
-r5195367	Hranky-Kuty	10	Львівська область, Україна	24.149,49.466,24.176,49.482	8	5
-r5278143	Hruschevka	11	Тульская область, Россия	38.111,53.995,38.118,54.003	0	3
-r541741	Hrpelje-Kozina	3	Slovenija	13.869,45.481,14.132,45.644	12	7
-r5509382	Hriada	10	Львівська область, Україна	24.521,50.19,24.532,50.193	8	4
-r5548574	Hrebaly	11	Гродзенская вобласць, Беларусь	26.083,54.711,26.085,54.712	6	0
-r5851810	Hrabovske	10	Сумська область, Україна	35.442,50.686,35.467,50.718	13	5
-r59273	Hrodna District	4	Гродзенская вобласць, Беларусь	23.512,53.371,24.457,53.97	12	9
-r59275	Hrodna Region	3	Беларусь	23.512,52.744,26.701,54.998	15	12
-r5976283	Hrabovets	10	Вінницька область, Україна	28.976,48.812,28.99,48.824	8	5
-r6051212	Hrabove	10	Волинська область, Україна	24.728,51.395,24.761,51.416	8	5
-r6061930	Hrabove	10	Волинська область, Україна	23.688,51.427,23.711,51.445	9	4
-r6370991	Hrta	10	Централна Србија, Србија	19.591,43.273,19.637,43.33	8	3
-r6785897	Hrebaly	11	Гродзенская вобласць, Беларусь	26.088,54.71,26.089,54.711	6	0
-r6796015	Hruszowice	10	Woj Podkarpackie, Polska	22.956,49.917,23.035,49.949	10	0
-r6826507	Hruskie	10	Woj Podlaskie, Polska	23.208,53.76,23.331,53.802	7	0
-r6856051	Hredków	10	Woj Lubelskie, Polska	23.405,51.23,23.431,51.241	8	0
-r6923912	Hryniewicze Duże	10	Woj Podlaskie, Polska	23.206,52.79,23.25,52.84	8	0
-r6923913	Hryniewicze Małe	10	Woj Podlaskie, Polska	23.207,52.826,23.234,52.855	8	0
-r7029471	Hrebenne	10	Woj Lubelskie, Polska	23.532,50.266,23.656,50.327	11	4
-r7105716	Hryniewicze	10	Woj Podlaskie, Polska	23.117,53.055,23.17,53.085	9	4
-r7140586	Hrabivka	10	Івано-Франківська область, Україна	24.355,48.85,24.401,48.918	9	6
-r7277761	Hranitne	9	Житомирська область, Україна	29.336,50.727,29.372,50.753	10	6
-r7321055	Hryshkivka	10	Черкаська область, Україна	32.114,49.671,32.131,49.684	7	4
-r7343194	Hrybivka	10	Одеська область, Україна	30.546,46.175,30.591,46.216	11	5
-r7434793	Hrymalivka	10	Львівська область, Україна	25.036,50.273,25.061,50.286	8	4
-r7446555	Hramyki	11	Гомельская вобласць, Беларусь	30.486,52.041,30.491,52.045	6	0
-r7465364	Hryŭda	11	Брэсцкая вобласць, Беларусь	25.206,52.826,25.228,52.836	7	4
-r7557136	Hradki	11	Мінская вобласць, Беларусь	28.262,54.112,28.268,54.117	6	0
-r7896844	Hrechanyky	10	Київська область, Україна	31.31,50.069,31.343,50.081	8	3
-r7946381	Hrebelky	10	Київська область, Україна	31.096,50.593,31.114,50.612	8	3
-r7969101	Hrebeniv	10	Львівська область, Україна	23.461,48.949,23.507,48.993	10	5
-r8021415	Hrelivka	10	Вінницька область, Україна	28.017,48.73,28.033,48.738	7	4
-r8031038	Hrytsiv Settlement Hromada	6	Хмельницька область, Україна	27.129,49.882,27.387,50.075	8	0
-r8086444	Hrun	10	Сумська область, Україна	34.566,50.212,34.627,50.259	10	6
-r8113116	Hrymiachka	10	Хмельницька область, Україна	27.056,49.123,27.154,49.158	8	5
-r8426670	Hraščina	4	Krapinsko-zagorska županija, Hrvatska	16.194,46.061,16.258,46.145	0	0
-r8774955	Hrvace	10	Splitsko-dalmatinska županija, Hrvatska	16.479,43.733,16.72,43.902	12	0
-r8778888	Hrvatska Kostajnica	4	Sisačko-moslavačka županija, Hrvatska	16.466,45.212,16.683,45.279	0	6
-r8817618	Hrunamannahreppur	4	Suðurland, Ísland	-20.49,64.055,-18.79,64.811	10	0
-r9336200	Hrybova Rudnia	10	Чернігівська область, Україна	31.072,51.936,31.124,51.964	8	4
-r9419198	Hrushkivtsi	10	Вінницька область, Україна	28.41,49.505,28.447,49.518	8	5
-r9607416	Hryshkivtsi Settlement Hromada	6	Житомирська область, Україна	28.56,49.893,28.823,50.062	8	0
-r9773571	Hrtkovci	10	Војводина, Србија	19.719,44.836,19.845,44.946	12	6
-r9843389	Hrabivtsi	10	Вінницька область, Україна	27.871,48.855,27.91,48.868	8	5
-r9923800	Hrechanivka	10	Черкаська область, Україна	32,50.187,32.031,50.206	8	4
+r10332222	Hrastina Samoborska	10	Croatia	15.73,45.799,15.755,45.816	8	5
+r10606143	Hrabych	10	Ivano-Frankivsk Oblast, Ukraine	24.878,48.727,24.908,48.742	8	5
+r10860153	Hrazdan community	4	Kotayk Province, Armenia	44.646,40.397,44.936,40.591	0	0
+r11085324	Hrynivka	10	Ivano-Frankivsk Oblast, Ukraine	24.445,48.848,24.489,48.868	8	5
+r11128539	Hramotne	10	Ivano-Frankivsk Oblast, Ukraine	24.852,47.937,24.904,47.974	9	5
+r11135313	Hryniava	10	Ivano-Frankivsk Oblast, Ukraine	24.839,47.964,24.907,48.017	10	5
+r11161824	Hryhorivka	10	Kharkiv Oblast, Ukraine	36.297,48.742,36.313,48.749	7	4
+r11300294	Hraiqis	10	North Governorate, Lebanon	35.922,34.449,35.941,34.456	0	0
+r11750057	Hrushky	11	Dnipropetrovsk Oblast, Ukraine	33.789,48.089,33.809,48.096	6	2
+r12165913	Hrymailiv Settlement Hromada	5	Ternopil Oblast, Ukraine	25.893,49.208,26.26,49.385	9	0
+r12191418	Hrebinka urban hromada	5	Poltava Oblast, Ukraine	32.16,49.96,32.66,50.244	0	0
+r12204371	Hryhoro-Bryhadyrivka	10	Poltava Oblast, Ukraine	33.856,48.959,33.913,48.973	9	5
+r12204752	Hrynky	10	Poltava Oblast, Ukraine	33.012,49.443,33.046,49.473	10	5
+r12246980	Hrvatski Čuntić	10	Croatia	16.275,45.353,16.295,45.377	9	0
+r12247061	Hrastovica	10	Croatia	16.244,45.381,16.308,45.416	0	5
+r12256197	Hrvatsko Selo	10	Croatia	15.98,45.274,16.034,45.317	9	4
+r12262848	Hrastelnica	10	Croatia	16.408,45.481,16.485,45.532	8	5
+r12300402	Hrvatska Kostajnica	9	Croatia	16.497,45.212,16.571,45.251	13	6
+r12303715	Hrtić	10	Croatia	16.347,45.077,16.378,45.101	0	4
+r12314917	Hrvatski Leskovac	10	Croatia	15.878,45.737,15.909,45.76	10	6
+r12325811	Hrushovo	10	Zakarpattia Oblast, Ukraine	23.724,47.992,23.802,48.033	10	7
+r12335111	Hrabovo	10	Zakarpattia Oblast, Ukraine	22.746,48.589,22.774,48.608	9	4
+r12412724	Hryhorivka rural hromada	5	Kherson Oblast, Ukraine	33.695,46.141,33.974,46.371	8	0
+r12587091	Hrabniak	10	Zhytomyr Oblast, Ukraine	28.459,50.502,28.476,50.52	8	4
+r12587092	Hrushky	10	Zhytomyr Oblast, Ukraine	28.438,50.485,28.468,50.507	8	5
+r12643901	Hrabrovo	10	Dobrich, Bulgaria	27.983,43.428,28.044,43.479	9	0
+r12716878	Hrebinky Settlement Hromada	5	Kyiv Oblast, Ukraine	30.091,49.883,30.384,50.072	9	0
+r12773459	Hrvatska Dubica	10	Croatia	16.628,45.185,16.88,45.308	11	6
+r12928661	Hryhorivka	10	Cherkasy Oblast, Ukraine	31.391,49.914,31.423,49.934	10	5
+r130921	Hrodna	8	Hrodna Region, Belarus	23.709,53.599,23.984,53.76	17	11
+r13285836	Hrodivka settlement hromada	5	Donetsk Oblast, Ukraine	37.233,48.197,37.608,48.39	9	0
+r13477473	Hrabrovo	10	Varna, Bulgaria	27.355,43.121,27.417,43.162	9	0
+r13507545	Hrabarsko	10	Sofia, Bulgaria	23.033,42.777,23.114,42.84	10	5
+r13653579	Hriadky	10	Rivne Oblast, Ukraine	25.843,50.298,25.885,50.323	8	5
+r13685610	Hranivka	10	Rivne Oblast, Ukraine	25.497,50.244,25.533,50.251	8	5
+r13790627	Hrabivka	10	Zhytomyr Oblast, Ukraine	28.434,50.658,28.453,50.667	7	4
+r14112485	Hryshky	10	Khmelnytskyi Oblast, Ukraine	27.732,49.177,27.77,49.192	8	5
+r14379493	Hrabove	10	Odesa Oblast, Ukraine	29.02,48.013,29.052,48.041	9	6
+r14431250	Hrozyne	10	Zhytomyr Oblast, Ukraine	28.713,50.952,28.736,50.964	9	6
+r14471420	Hrynivtsi	10	Ivano-Frankivsk Oblast, Ukraine	24.936,48.82,24.978,48.843	9	6
+r14563462	Hrašće Turopoljsko	10	Croatia	15.986,45.716,16.019,45.737	9	6
+r14681811	Hrgovi Donji	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.498,44.78,18.538,44.823	9	5
+r15609698	Hreisheh	10	North Governorate, Lebanon	35.736,34.363,35.775,34.383	0	0
+r15644767	Hruševec	10	Croatia	15.951,45.995,15.987,46.024	8	5
+r15686654	Hršak Breg	10	Croatia	15.836,46.102,15.856,46.116	0	4
+r157456	H'raoua	9	Algiers, Algeria	3.287,36.754,3.348,36.786	11	8
+r15766332	Hrvatsko Polje	10	Croatia	15.049,44.858,15.158,44.915	9	4
+r15859957	Hrastina	10	Croatia	15.729,45.899,15.749,45.915	0	4
+r15860156	Hrebine	10	Croatia	15.75,45.902,15.782,45.917	0	5
+r15860230	Hruševec Pušćanski	10	Croatia	15.765,45.934,15.794,45.95	0	4
+r15862576	Hruševec Kupljenski	10	Croatia	15.775,45.936,15.812,45.955	8	5
+r15904596	Hromec	10	Croatia	15.775,46.205,15.818,46.262	8	5
+r15914061	Hrašćina	10	Croatia	16.219,46.105,16.236,46.115	10	4
+r15925426	Hrastje	10	Croatia	16.263,45.971,16.289,45.988	8	4
+r15925654	Hrnjanec	10	Croatia	16.192,45.898,16.213,45.935	8	5
+r15932239	Hruškovica	10	Croatia	16.397,45.934,16.433,45.948	8	3
+r15932385	Hruškovec	10	Croatia	16.327,45.92,16.35,45.936	0	0
+r15952592	Hreljići	10	Croatia	13.979,45.004,14.004,45.037	8	3
+r15952821	Hrboki	10	Croatia	13.994,45.018,14.042,45.045	8	4
+r15955146	Hrebinec	10	Croatia	16.236,45.829,16.285,45.852	0	4
+r15963734	Hrastje Plešivičko	10	Croatia	15.619,45.674,15.638,45.696	7	4
+r15964196	Hrašća	10	Croatia	15.543,45.698,15.573,45.739	8	3
+r15967219	Hrženik	10	Croatia	15.472,45.65,15.501,45.661	0	4
+r15967496	Hrušćica	10	Croatia	16.124,45.771,16.154,45.802	0	4
+r15984992	Hromukha	11	Kirovohrad Oblast, Ukraine	31.863,48.215,31.886,48.23	6	3
+r16225804	Hromadske	11	Kirovohrad Oblast, Ukraine	32.121,48.249,32.128,48.254	6	2
+r16758605	Hrizne	10	Kirovohrad Oblast, Ukraine	32.279,48.106,32.294,48.116	6	3
+r1681509	Hrastnik	9	Slovenia	15.058,46.086,15.189,46.184	12	7
+r16997442	Hrkanovci Đakovački	10	Croatia	18.136,45.243,18.224,45.288	8	3
+r17010371	Hrastin	10	Croatia	18.564,45.4,18.616,45.444	9	4
+r17011309	Hrastovac	10	Croatia	18.524,45.435,18.535,45.448	8	4
+r17935333	Hrekivka	10	Luhansk Oblast, Ukraine	37.904,49.238,37.925,49.253	11	3
+r17974118	Hrybuvakha	10	Luhansk Oblast, Ukraine	39.311,47.976,39.341,47.99	7	5
+r1799439	Hrabovka	10	Region of Trenčín, Slovakia	17.974,48.923,18.063,48.951	9	5
+r18071380	Hrushove	9	Luhansk Oblast, Ukraine	38.794,48.239,38.825,48.255	9	5
+r18102173	Hrud	10	Zhytomyr Oblast, Ukraine	27.391,50.563,27.428,50.578	8	5
+r18231583	Hrajel	10	Keserwan-Jbeil Governorate, Lebanon	35.782,34.009,35.826,34.048	9	0
+r18236476	Hryhorivka	10	Vinnytsia Oblast, Ukraine	27.907,48.413,27.952,48.436	8	5
+r18328889	Hrebinka	9	Poltava Oblast, Ukraine	32.407,50.102,32.475,50.147	12	8
+r18459599	Hršćevani	10	Croatia	17.183,43.404,17.2,43.42	8	5
+r1859290	Hričovské Podhradie	10	Region of Žilina, Slovakia	18.605,49.207,18.632,49.226	9	5
+r1870126	Hrisso	10	Thessaly and Central Greece, Greece	22.418,38.439,22.502,38.519	11	6
+r18899991	Hrib	10	Croatia	14.655,45.494,14.704,45.526	0	4
+r18903924	Hrvatsko	10	Croatia	14.695,45.489,14.718,45.535	9	3
+r18908255	Hreljin	10	Croatia	14.578,45.255,14.669,45.35	11	6
+r18911980	Hreljin Ogulinski	10	Croatia	15.153,45.277,15.23,45.33	9	5
+r18943556	Hrastovica Vivodinska	6	Croatia	15.419,45.687,15.435,45.695	0	0
+r18962708	Hrsina	10	Croatia	15.223,45.394,15.273,45.421	8	3
+r18963125	Hrvatsko Žarište	10	Croatia	15.623,45.305,15.642,45.327	0	3
+r18967087	Hrușova	10	Criuleni District, Moldova	28.93,47.126,28.978,47.143	8	0
+r18967315	Hristoforovca	10	Ungheni District, Moldova	27.916,47.346,27.926,47.368	0	0
+r18967764	Hrubna Nouă	10	Fălești District, Moldova	27.608,47.398,27.624,47.412	7	0
+r18982358	Hribac	10	Croatia	14.922,45.405,14.939,45.42	7	2
+r18999057	Hrašćica	10	Croatia	16.285,46.314,16.302,46.331	9	6
+r19002688	Hrastovljan	10	Croatia	16.522,46.276,16.545,46.312	7	5
+r19002766	Hrženica	10	Croatia	16.54,46.283,16.603,46.328	9	5
+r19010090	Hrastovsko	10	Croatia	16.563,46.234,16.596,46.26	0	5
+r19013690	Hrastovec Toplički	10	Croatia	16.396,46.188,16.415,46.206	0	4
+r19068385	Hristici	10	Soroca District, Moldova	28.131,48.104,28.224,48.146	8	0
+r19214934	Hrsovo	10	Croatia	16.673,45.921,16.703,45.952	0	4
+r19215540	Hrgovec	10	Croatia	16.469,46.089,16.492,46.103	0	2
+r19380652	Hrushivka	10	Mykolaiv Oblast, Ukraine	30.9,48.019,30.947,48.031	9	6
+r19384777	Hraše	10	Slovenia	14.435,46.165,14.46,46.192	8	5
+r19450290	Hrastovac	10	Croatia	16.975,45.531,17.018,45.57	9	5
+r19480388	Hrnjevac	10	Croatia	17.814,45.405,17.839,45.458	0	4
+r19641359	Hrymuche	10	Dnipropetrovsk Oblast, Ukraine	34.39,48.353,34.427,48.364	7	5
+r1993100	Hrustalnyj	10	Primorsky Krai, Russia	135.038,44.298,135.11,44.372	10	6
+r20206425	Hromove	10	Autonomous Republic of Crimea, Russia	32.862,45.38,32.889,45.394	8	5
+r20736713	Hradecko	10	Plzeň Region, Czechia	13.45,49.994,13.52,50.025	7	4
+r20742406	Hruškové Dvory	10	Vysočina Region, Czechia	15.6,49.405,15.629,49.428	8	4
+r20776015	Hradisko	10	Zlín Region, Czechia	17.339,49.311,17.364,49.331	0	4
+r20784447	Hradčany	10	Plzeň Region, Czechia	13.345,49.625,13.356,49.632	7	4
+r20798656	Hradiště	10	South Bohemian Region, Czechia	14.106,49.277,14.142,49.31	0	0
+r20799273	Hrutov	10	South Bohemian Region, Czechia	14.597,49.037,14.628,49.057	6	3
+r20820440	Hroznějovice	10	South Bohemian Region, Czechia	14.449,49.141,14.516,49.173	7	3
+r20952309	Hradiště	10	Ústí nad Labem Region, Czechia	13.62,50.321,13.645,50.337	7	3
+r21000666	Hrazená Lhota	10	Central Bohemian Region, Czechia	14.825,49.698,14.855,49.716	0	3
+r21025633	Hradec	10	Central Bohemian Region, Czechia	15.009,50.554,15.018,50.558	0	1
+r21028434	Hrádek na Vlárské dráze	10	Zlín Region, Czechia	17.862,49.057,17.915,49.087	8	5
+r21028733	Hrubšice	10	South Moravian Region, Czechia	16.27,49.073,16.311,49.097	8	4
+r21029070	Hrabice, Cejsice, Modlenice	10	South Bohemian Region, Czechia	13.692,49.037,13.781,49.089	0	0
+r21030095	Hrdlořezy	10	South Bohemian Region, Czechia	14.794,48.843,14.884,48.889	7	4
+r21030151	Hrabětice	10	Moravian-Silesian Region, Czechia	17.838,49.588,17.897,49.616	0	3
+r21030222	Hranice VII-Slavíč	10	Olomouc Region, Czechia	17.638,49.523,17.672,49.557	0	0
+r21030223	Hranice V-Rybáře	10	Olomouc Region, Czechia	17.665,49.525,17.712,49.547	0	0
+r21030224	Hranice IV-Drahotuše	10	Olomouc Region, Czechia	17.671,49.539,17.725,49.565	0	0
+r21030225	Hranice II-Lhotka	10	Olomouc Region, Czechia	17.689,49.581,17.715,49.598	0	0
+r21030226	Hranice III-Velká	10	Olomouc Region, Czechia	17.698,49.559,17.758,49.585	0	0
+r21030227	Hranice VI-Valšovice	10	Olomouc Region, Czechia	17.7,49.51,17.728,49.533	0	0
+r21030228	Hranice VIII-Středolesí	10	Olomouc Region, Czechia	17.613,49.59,17.65,49.615	0	0
+r21030229	Hranice IX-Uhřínov	10	Olomouc Region, Czechia	17.627,49.574,17.675,49.592	0	0
+r21063199	Hradiště	10	Moravian-Silesian Region, Czechia	18.498,49.718,18.546,49.757	9	5
+r21066237	Hrádkov	10	South Moravian Region, Czechia	16.686,49.474,16.715,49.497	7	4
+r21067476	Hřiště	10	Vysočina Region, Czechia	15.763,49.572,15.794,49.603	8	3
+r21178634	Hrbov	10	Vysočina Region, Czechia	15.725,49.499,15.78,49.524	8	4
+r2166365	Hruštín	10	Region of Žilina, Slovakia	19.239,49.279,19.367,49.363	10	7
+r2186301	Hradište	10	Region of Trenčín, Slovakia	18.339,48.672,18.388,48.705	10	6
+r2187995	Hrašné	10	Region of Trenčín, Slovakia	17.641,48.739,17.701,48.765	9	5
+r2190410	Hrachovište	10	Region of Trenčín, Slovakia	17.701,48.69,17.754,48.729	9	5
+r2190414	Hrádok	10	Region of Trenčín, Slovakia	17.866,48.673,17.997,48.715	10	5
+r2203818	Hradište pod Vrátnom	10	Region of Trnava, Slovakia	17.458,48.582,17.533,48.668	10	5
+r2203974	Hrnčiarovce nad Parnou	10	Region of Trnava, Slovakia	17.514,48.311,17.593,48.364	10	6
+r2207324	Hrubá Borša	10	Region of Bratislava, Slovakia	17.456,48.166,17.507,48.189	10	5
+r2207325	Hrubý Šúr	10	Region of Bratislava, Slovakia	17.385,48.152,17.427,48.189	10	5
+r2209671	Hrušovany	10	Region of Nitra, Slovakia	18.053,48.428,18.118,48.448	10	6
+r2210141	Hruboňovo	10	Region of Nitra, Slovakia	18,48.43,18.059,48.465	9	5
+r2217935	Hronské Kosihy	10	Region of Nitra, Slovakia	18.556,48.255,18.617,48.278	9	5
+r2217967	Hrkovce	10	Region of Nitra, Slovakia	18.878,48.072,18.928,48.104	10	4
+r2217975	Hronské Kľačany	10	Region of Nitra, Slovakia	18.552,48.221,18.603,48.255	10	6
+r2217980	Hronovce	10	Region of Nitra, Slovakia	18.588,47.977,18.691,48.034	10	0
+r2257537	Hrabičov	10	Region of Banská Bystrica, Slovakia	18.645,48.517,18.704,48.572	9	5
+r2257549	Hronský Beňadik	10	Region of Banská Bystrica, Slovakia	18.524,48.31,18.597,48.371	12	6
+r2261461	Hronská Dúbrava	10	Region of Banská Bystrica, Slovakia	18.977,48.57,19.013,48.6	10	5
+r2265033	Hronská Breznica	10	Region of Banská Bystrica, Slovakia	18.973,48.532,19.028,48.574	9	4
+r2265331	Hronsek	10	Region of Banská Bystrica, Slovakia	19.149,48.639,19.201,48.67	11	5
+r2265343	Hrochoť	10	Region of Banská Bystrica, Slovakia	19.279,48.636,19.481,48.687	10	6
+r2265511	Hriňová	9	Region of Banská Bystrica, Slovakia	19.443,48.55,19.647,48.661	12	7
+r2265952	Hronec	10	Region of Banská Bystrica, Slovakia	19.463,48.674,19.59,48.806	10	6
+r2272554	Hrušov	10	Region of Banská Bystrica, Slovakia	19.05,48.138,19.124,48.199	11	5
+r2273689	Hrnčiarske Zalužany	10	Region of Banská Bystrica, Slovakia	19.835,48.393,19.886,48.424	10	5
+r2273703	Hrnčiarska Ves	10	Region of Banská Bystrica, Slovakia	19.81,48.391,19.888,48.484	10	5
+r2273704	Hradište	10	Region of Banská Bystrica, Slovakia	19.692,48.468,19.739,48.544	9	4
+r2274726	Hrušovo	10	Region of Banská Bystrica, Slovakia	20.015,48.48,20.075,48.548	9	4
+r2274818	Hrachovo	10	Region of Banská Bystrica, Slovakia	19.89,48.438,19.966,48.481	10	5
+r2274963	Hrlica	10	Region of Banská Bystrica, Slovakia	20.021,48.617,20.072,48.64	10	3
+r2275152	Hranovnica	10	Region of Prešov, Slovakia	20.243,48.937,20.332,49.012	10	6
+r2275522	Hradisko	10	Region of Prešov, Slovakia	20.509,49.047,20.549,49.069	10	4
+r2276222	Hraničné	10	Region of Prešov, Slovakia	20.675,49.366,20.72,49.399	10	4
+r2276227	Hromoš	10	Region of Prešov, Slovakia	20.766,49.227,20.843,49.267	10	5
+r2277786	Hrabovec	10	Region of Prešov, Slovakia	21.359,49.255,21.405,49.292	9	5
+r2277794	Hrabské	10	Region of Prešov, Slovakia	21.049,49.317,21.099,49.366	10	0
+r2320232	Hrabkov	10	Region of Prešov, Slovakia	20.986,48.926,21.055,48.977	10	5
+r2321592	Hrabovčík	10	Region of Prešov, Slovakia	21.528,49.265,21.576,49.298	9	5
+r2322634	Hrubov	10	Region of Prešov, Slovakia	21.845,49.07,21.903,49.12	9	5
+r2322638	Hrabovec nad Laborcom	10	Region of Prešov, Slovakia	21.894,49.066,21.953,49.113	9	5
+r2324001	Hrabová Roztoka	10	Region of Prešov, Slovakia	22.252,48.866,22.324,48.89	9	3
+r2381073	Hrhov	10	Region of Košice, Slovakia	20.701,48.564,20.812,48.625	10	6
+r2381092	Hrušov	10	Region of Košice, Slovakia	20.575,48.557,20.663,48.609	10	5
+r2381988	Hrabušice	10	Region of Košice, Slovakia	20.304,48.911,20.435,49.004	11	6
+r2382088	Hrišovce	10	Region of Košice, Slovakia	20.885,48.935,20.935,48.965	10	4
+r2384777	Hrašovík	10	Region of Košice, Slovakia	21.311,48.736,21.337,48.754	9	4
+r2386270	Hrčeľ	10	Region of Košice, Slovakia	21.673,48.494,21.716,48.543	9	5
+r2386294	Hriadky	10	Region of Košice, Slovakia	21.693,48.69,21.724,48.711	9	5
+r2386328	Hraň	10	Region of Košice, Slovakia	21.746,48.521,21.828,48.57	10	0
+r2690016	Hryshkivtsi	10	Zhytomyr Oblast, Ukraine	28.56,49.921,28.625,49.947	10	7
+r2690987	Hrubieszów County	4	Lublin Voivodeship, Poland	23.58,50.412,24.146,51.003	12	9
+r2692992	Hruzke	10	Kirovohrad Oblast, Ukraine	32.021,48.526,32.087,48.56	9	6
+r2712020	Hruszów	10	Lublin Voivodeship, Poland	23.227,51.062,23.271,51.095	8	0
+r2726036	Hryhorivka	10	Donetsk Oblast, Ukraine	38.772,47.851,38.79,47.863	7	4
+r2862190	Hradske	11	Sumy Oblast, Ukraine	34.936,50.718,34.954,50.726	7	2
+r2864920	Hryhorivka	10	Kyiv Oblast, Ukraine	31.642,50.279,31.673,50.292	8	5
+r2958509	Hrebenne	10	Lublin Voivodeship, Poland	23.981,50.857,24.033,50.883	9	0
+r3029553	Hrubieszów	9	Lublin Voivodeship, Poland	23.838,50.765,23.943,50.849	14	8
+r3166875	Hrabkivtsi	10	Ternopil Oblast, Ukraine	25.103,49.699,25.123,49.712	8	4
+r3166876	Hrabovets	10	Ternopil Oblast, Ukraine	25.725,49.441,25.753,49.453	9	5
+r3166877	Hrabivtsi	10	Ternopil Oblast, Ukraine	26.03,48.894,26.048,48.905	8	3
+r3166878	Hrada	10	Ternopil Oblast, Ukraine	25.526,50.11,25.559,50.131	8	5
+r3166879	Hranitne	10	Ternopil Oblast, Ukraine	24.988,49.073,25.045,49.106	8	5
+r3166880	Hrybova	10	Ternopil Oblast, Ukraine	26.083,49.861,26.128,49.902	8	5
+r3166881	Hryhoriv	10	Ternopil Oblast, Ukraine	25.199,49.088,25.254,49.113	8	5
+r3166882	Hrymailiv	9	Ternopil Oblast, Ukraine	25.973,49.312,26.034,49.362	12	6
+r3166883	Hrynky	10	Ternopil Oblast, Ukraine	26.111,49.855,26.147,49.871	8	4
+r3166884	Hrynkivtsi	10	Ternopil Oblast, Ukraine	25.983,49.926,26.028,49.944	8	4
+r3166885	Hrytsivtsi	10	Ternopil Oblast, Ukraine	25.833,49.613,25.862,49.633	8	5
+r3507205	Hruzko-Lomivka	9	Donetsk Oblast, Ukraine	38.095,47.9,38.125,47.927	9	5
+r3513365	Hrechane	10	Dnipropetrovsk Oblast, Ukraine	34.476,48.71,34.554,48.764	9	6
+r3540901	Hrakove	10	Kharkiv Oblast, Ukraine	36.789,49.709,36.842,49.726	10	5
+r3553332	Hryhorosove	10	Kharkiv Oblast, Ukraine	36.153,49.012,36.166,49.016	7	1
+r3556153	Hrafske	10	Kharkiv Oblast, Ukraine	36.841,50.204,36.878,50.236	11	5
+r3557622	Hraniv	10	Kharkiv Oblast, Ukraine	36.218,50.357,36.233,50.368	10	4
+r3558173	Hrushivka	10	Kharkiv Oblast, Ukraine	37.451,49.666,37.497,49.684	10	6
+r3560181	Hrushuvakha	10	Kharkiv Oblast, Ukraine	36.869,49.104,36.923,49.125	9	5
+r3562650	Hrodivka	9	Donetsk Oblast, Ukraine	37.357,48.249,37.404,48.274	11	6
+r3586146	Hryhorivka	10	Donetsk Oblast, Ukraine	37.846,48.637,37.872,48.647	9	3
+r3586196	Hryhorivka	10	Donetsk Oblast, Ukraine	38.172,48.922,38.198,48.93	9	3
+r3603061	Hrushivka	10	Zaporizhia Oblast, Ukraine	35.791,47.04,35.835,47.056	8	5
+r3655010	Hrabiv	10	Ivano-Frankivsk Oblast, Ukraine	23.982,48.898,24.018,48.914	9	6
+r3655939	Hrynkiv	10	Ivano-Frankivsk Oblast, Ukraine	24.083,48.67,24.139,48.701	8	5
+r3886130	Hrebinky	9	Kyiv Oblast, Ukraine	30.113,49.933,30.216,49.974	12	7
+r3936567	Hryshky	10	Donetsk Oblast, Ukraine	37.981,47.872,38.003,47.884	7	3
+r3937027	Hryhorivka	10	Donetsk Oblast, Ukraine	37.219,48.157,37.238,48.167	8	4
+r3937106	Hryshyne	10	Donetsk Oblast, Ukraine	37.053,48.307,37.11,48.346	13	6
+r3938309	Hruzko-Zorianske	10	Donetsk Oblast, Ukraine	38.066,47.932,38.103,47.958	9	6
+r3939374	Hrozne	11	Donetsk Oblast, Ukraine	38.305,48.291,38.318,48.298	7	3
+r3941036	Hrabske	10	Donetsk Oblast, Ukraine	38.14,47.897,38.172,47.909	7	5
+r3941037	Hryhorivka	10	Donetsk Oblast, Ukraine	38.24,47.864,38.281,47.872	7	4
+r3941236	Hrabove	10	Donetsk Oblast, Ukraine	38.637,48.133,38.66,48.157	13	6
+r3943100	Hrafske	9	Donetsk Oblast, Ukraine	37.409,47.671,37.428,47.679	9	5
+r3943617	Hruzke	10	Donetsk Oblast, Ukraine	37.28,48.542,37.296,48.548	10	4
+r3944011	Hromova Balka	10	Donetsk Oblast, Ukraine	37.072,48.706,37.09,48.722	8	3
+r3946757	Hrushivske	11	Donetsk Oblast, Ukraine	36.709,48.044,36.716,48.047	9	1
+r3946982	Hranitne	10	Donetsk Oblast, Ukraine	37.851,47.448,37.883,47.472	10	7
+r3946983	Hranitne	10	Donetsk Oblast, Ukraine	37.547,47.314,37.559,47.326	8	4
+r3946984	Hrekovo-Oleksandrivka	10	Donetsk Oblast, Ukraine	38.163,47.396,38.187,47.413	8	5
+r3946985	Hryhorivka	10	Donetsk Oblast, Ukraine	37.888,47.404,37.908,47.411	8	4
+r4024446	Hryhorivka	10	Kirovohrad Oblast, Ukraine	32.283,48.805,32.305,48.814	7	1
+r4102536	Hradyzk	9	Poltava Oblast, Ukraine	33.091,49.203,33.164,49.259	12	7
+r4143939	Hruzke	10	Kirovohrad Oblast, Ukraine	31.965,48.028,32.012,48.049	7	4
+r4250150	Hrabovets	10	Lviv Oblast, Ukraine	23.412,48.877,23.437,48.891	8	3
+r4260414	Hryviatky	10	Volyn Oblast, Ukraine	24.998,51.241,25.021,51.253	7	4
+r436093	Hradištko	10	Central Bohemian Region, Czechia	14.898,50.117,14.969,50.172	10	5
+r436123	Hradce	10	South Bohemian Region, Czechia	14.352,48.927,14.372,48.941	9	3
+r436140	Hracholusky	10	Central Bohemian Region, Czechia	13.746,49.993,13.808,50.02	9	3
+r436212	Hradec	10	Plzeň Region, Czechia	13.099,49.617,13.146,49.655	10	5
+r436481	Hracholusky	10	South Bohemian Region, Czechia	14.076,49.019,14.153,49.072	9	5
+r436689	Hradištko	10	Central Bohemian Region, Czechia	14.391,49.846,14.467,49.887	11	6
+r436740	Hradec	10	Vysočina Region, Czechia	15.28,49.698,15.321,49.726	9	4
+r436787	Hřibiny-Ledská	5	Hradec Králové Region, Czechia	16.16,50.136,16.193,50.173	9	5
+r437053	Hradec-Nová Ves	10	Olomouc Region, Czechia	17.257,50.274,17.3,50.303	9	5
+r437076	Hradčany-Kobeřice	10	Olomouc Region, Czechia	17.097,49.35,17.14,49.383	9	5
+r437181	Hrusice	10	Central Bohemian Region, Czechia	14.719,49.894,14.756,49.929	11	5
+r437224	Hrádek	10	South Moravian Region, Czechia	16.244,48.738,16.305,48.821	10	5
+r437226	Hrabětice	10	South Moravian Region, Czechia	16.385,48.761,16.45,48.809	10	5
+r437242	Hrušovany nad Jevišovkou	9	South Moravian Region, Czechia	16.361,48.799,16.464,48.865	12	7
+r437286	Hrubý Jeseník	10	Central Bohemian Region, Czechia	15.067,50.236,15.132,50.263	9	5
+r437303	Hrachoviště	10	South Bohemian Region, Czechia	14.749,48.916,14.786,48.939	9	3
+r437344	Hrejkovice	10	South Bohemian Region, Czechia	14.262,49.462,14.317,49.509	9	5
+r437359	Hrazany	10	South Bohemian Region, Czechia	14.299,49.498,14.356,49.533	9	4
+r437417	Hradčovice	10	Zlín Region, Czechia	17.557,49.039,17.601,49.077	10	6
+r437424	Hříšice	10	South Bohemian Region, Czechia	15.468,49.092,15.56,49.12	9	5
+r437572	Hrdlořezy	10	Central Bohemian Region, Czechia	14.828,50.44,14.89,50.498	9	5
+r437597	Hrabyně	10	Moravian-Silesian Region, Czechia	18.03,49.859,18.087,49.903	10	6
+r437637	Hradec nad Moravicí	9	Moravian-Silesian Region, Czechia	17.786,49.818,17.947,49.888	13	7
+r437829	Hrádek	10	Moravian-Silesian Region, Czechia	18.706,49.6,18.79,49.625	11	6
+r437831	Hrdějovice	10	South Bohemian Region, Czechia	14.443,49.007,14.498,49.049	10	6
+r437833	Hranice	10	South Bohemian Region, Czechia	14.825,48.818,14.882,48.85	10	4
+r437879	Hrčava	10	Moravian-Silesian Region, Czechia	18.819,49.515,18.852,49.535	11	4
+r438079	Hrabišín	10	Olomouc Region, Czechia	16.992,49.9,17.068,49.934	10	5
+r438150	Hradiště	10	Plzeň Region, Czechia	13.713,49.403,13.791,49.451	9	4
+r438308	Hradiště	10	Plzeň Region, Czechia	13.028,49.438,13.073,49.475	9	4
+r438438	Hraničné Petrovice	10	Olomouc Region, Czechia	17.357,49.717,17.427,49.761	9	4
+r438452	Hrdibořice	10	Olomouc Region, Czechia	17.204,49.469,17.24,49.493	9	4
+r438575	Hradčany	10	Olomouc Region, Czechia	17.542,49.436,17.593,49.459	9	4
+r438577	Hranice	9	Olomouc Region, Czechia	17.613,49.51,17.784,49.615	13	8
+r438581	Hrabůvka	10	Olomouc Region, Czechia	17.656,49.568,17.705,49.593	9	4
+r438604	Hrubčice	10	Olomouc Region, Czechia	17.183,49.426,17.226,49.461	9	5
+r438616	Hruška	10	Olomouc Region, Czechia	17.201,49.338,17.243,49.374	9	4
+r438990	Hrádek nad Nisou	9	Liberec Region, Czechia	14.793,50.799,14.962,50.877	13	7
+r439071	Hradec Králové	8	Hradec Králové Region, Czechia	15.747,50.16,15.935,50.267	16	9
+r439148	Hrubá Skála	10	Liberec Region, Czechia	15.175,50.511,15.242,50.553	12	5
+r439214	Hradešice	10	Plzeň Region, Czechia	13.56,49.301,13.627,49.36	9	5
+r439220	Hrádek	10	Plzeň Region, Czechia	13.449,49.236,13.557,49.308	10	6
+r439243	Hrádek	10	Hradec Králové Region, Czechia	15.666,50.212,15.707,50.228	10	4
+r439330	Hrobčice	10	Ústí nad Labem Region, Czechia	13.751,50.482,13.884,50.558	9	6
+r439331	Hrob	9	Ústí nad Labem Region, Czechia	13.665,50.639,13.749,50.685	11	6
+r439363	Hřivice	10	Ústí nad Labem Region, Czechia	13.675,50.261,13.756,50.309	9	5
+r439364	Hříškov	10	Ústí nad Labem Region, Czechia	13.841,50.258,13.894,50.311	9	5
+r439422	Hraběšice	10	Olomouc Region, Czechia	17.047,49.957,17.113,49.988	9	4
+r439429	Hrabová	10	Olomouc Region, Czechia	16.926,49.832,16.98,49.865	9	5
+r439466	Hranice	9	Karlovy Vary Region, Czechia	12.101,50.255,12.202,50.323	12	6
+r439468	Hroznětín	9	Karlovy Vary Region, Czechia	12.816,50.282,12.912,50.331	11	6
+r439554	Hřensko	10	Ústí nad Labem Region, Czechia	14.216,50.831,14.341,50.895	13	5
+r439588	Hrušovany	10	Ústí nad Labem Region, Czechia	13.466,50.374,13.559,50.412	10	5
+r439624	Hrobce	10	Ústí nad Labem Region, Czechia	14.178,50.445,14.236,50.477	9	5
+r439737	Hromnice	10	Plzeň Region, Czechia	13.388,49.823,13.525,49.883	10	6
+r439779	Hradiště	10	Plzeň Region, Czechia	13.699,49.95,13.733,49.968	9	2
+r439827	Hrádek	9	Plzeň Region, Czechia	13.628,49.704,13.669,49.731	10	6
+r439946	Hrochův Týnec	9	Pardubice Region, Czechia	15.879,49.941,15.967,49.976	11	6
+r439989	Hroubovice	10	Pardubice Region, Czechia	15.972,49.872,15.996,49.887	10	5
+r440239	Hřibojedy	10	Hradec Králové Region, Czechia	15.814,50.369,15.858,50.403	9	4
+r440343	Hrobice	10	Pardubice Region, Czechia	15.758,50.092,15.806,50.126	9	4
+r440351	Hrušová	10	Pardubice Region, Czechia	16.167,49.898,16.212,49.929	9	4
+r440381	Hrádek	10	Pardubice Region, Czechia	16.328,49.961,16.345,49.974	9	3
+r440463	Hradec nad Svitavou	10	Pardubice Region, Czechia	16.444,49.675,16.521,49.737	10	6
+r440683	Hronov	9	Hradec Králové Region, Czechia	16.123,50.442,16.234,50.516	12	7
+r440750	Hrobice	10	Zlín Region, Czechia	17.774,49.265,17.806,49.288	9	5
+r440753	Hřivínův Újezd	10	Zlín Region, Czechia	17.667,49.11,17.711,49.142	10	5
+r440939	Hřebeč	10	Central Bohemian Region, Czechia	14.144,50.118,14.183,50.149	10	6
+r440941	Hradečno	10	Central Bohemian Region, Czechia	13.955,50.171,14.014,50.198	9	5
+r440942	Hrdlív	10	Central Bohemian Region, Czechia	14.058,50.192,14.088,50.205	9	5
+r441109	Hroznová Lhota	10	South Moravian Region, Czechia	17.393,48.868,17.437,48.925	10	6
+r441111	Hrubá Vrbka	10	South Moravian Region, Czechia	17.417,48.832,17.497,48.887	10	5
+r441295	Hradešín	10	Central Bohemian Region, Czechia	14.749,50.022,14.802,50.045	9	5
+r441423	Hřiměždice	10	Central Bohemian Region, Czechia	14.242,49.669,14.308,49.705	10	5
+r441449	Hrušky	10	South Moravian Region, Czechia	16.924,48.778,16.993,48.818	11	6
+r441563	Hradčany	10	Central Bohemian Region, Czechia	15.247,50.148,15.305,50.167	9	4
+r441588	Hradiště	10	Central Bohemian Region, Czechia	14.83,49.676,14.864,49.693	9	2
+r441598	Hrušky	10	South Moravian Region, Czechia	16.819,49.105,16.859,49.134	10	5
+r441797	Hraběšín	10	Central Bohemian Region, Czechia	15.313,49.833,15.356,49.875	9	4
+r441937	Hrušov	10	Central Bohemian Region, Czechia	14.818,50.334,14.859,50.357	9	4
+r442064	Hrušovany u Brna	10	South Moravian Region, Czechia	16.556,49.02,16.616,49.052	10	7
+r442142	Hrutov	10	Vysočina Region, Czechia	15.674,49.244,15.698,49.261	9	3
+r442153	Hrotovice	9	Vysočina Region, Czechia	16.027,49.067,16.094,49.134	11	6
+r442195	Hroznatín	10	Vysočina Region, Czechia	15.877,49.292,15.922,49.316	11	4
+r442323	Hředle	10	Central Bohemian Region, Czechia	13.884,49.884,13.955,49.934	10	5
+r442377	Hřebečníky	10	Central Bohemian Region, Czechia	13.72,49.964,13.792,50.018	9	4
+r442463	Hradec Králové Region	3	Czechia	15.104,50.038,16.586,50.78	14	11
+r442504	Hředle	10	Central Bohemian Region, Czechia	13.724,50.172,13.781,50.206	9	5
+r442536	Hradčany	10	South Moravian Region, Czechia	16.421,49.313,16.469,49.336	9	5
+r4615835	Hriada	10	Lviv Oblast, Ukraine	24.017,49.931,24.056,49.942	10	6
+r4653620	Hrushiv	10	Lviv Oblast, Ukraine	23.568,49.461,23.639,49.477	10	6
+r4779671	Hromada	10	Zhytomyr Oblast, Ukraine	27.738,49.925,27.775,49.957	8	6
+r4844818	Hryshivtsi	10	Vinnytsia Oblast, Ukraine	28.329,48.94,28.358,48.959	8	5
+r5190486	Hryzhyntsi	10	Vinnytsia Oblast, Ukraine	28.383,49.082,28.413,49.098	8	5
+r5195367	Hranky-Kuty	10	Lviv Oblast, Ukraine	24.149,49.466,24.176,49.482	8	5
+r541741	Hrpelje-Kozina	5	Slovenia	13.869,45.481,14.132,45.644	12	7
+r5548574	Hrebaly	11	Hrodna Region, Belarus	26.083,54.711,26.085,54.712	6	0
+r5851810	Hrabovske	10	Sumy Oblast, Ukraine	35.442,50.686,35.467,50.718	13	5
+r59273	Hrodna District	4	Hrodna Region, Belarus	23.512,53.371,24.457,53.97	12	9
+r59275	Hrodna Region	3	Belarus	23.512,52.744,26.701,54.998	15	12
+r5976283	Hrabovets	10	Vinnytsia Oblast, Ukraine	28.976,48.812,28.99,48.824	8	5
+r6051212	Hrabove	10	Volyn Oblast, Ukraine	24.728,51.395,24.761,51.416	8	5
+r6061930	Hrabove	10	Volyn Oblast, Ukraine	23.688,51.427,23.711,51.445	9	4
+r6370991	Hrta	10	Central Serbia, Serbia	19.591,43.273,19.637,43.33	8	3
+r6785897	Hrebaly	11	Hrodna Region, Belarus	26.088,54.71,26.089,54.711	6	0
+r6796015	Hruszowice	10	Subcarpathian Voivodeship, Poland	22.956,49.917,23.035,49.949	10	0
+r6826507	Hruskie	10	Podlachia Voivodeship, Poland	23.208,53.76,23.331,53.802	7	0
+r6856051	Hredków	10	Lublin Voivodeship, Poland	23.405,51.23,23.431,51.241	8	0
+r6923912	Hryniewicze Duże	10	Podlachia Voivodeship, Poland	23.206,52.79,23.25,52.84	8	0
+r6923913	Hryniewicze Małe	10	Podlachia Voivodeship, Poland	23.207,52.826,23.234,52.855	8	0
+r6969260	Hrasno	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.376,43.846,18.381,43.851	0	0
+r7029471	Hrebenne	10	Lublin Voivodeship, Poland	23.532,50.266,23.656,50.327	11	4
+r7105716	Hryniewicze	10	Podlachia Voivodeship, Poland	23.117,53.055,23.17,53.085	9	4
+r7140586	Hrabivka	10	Ivano-Frankivsk Oblast, Ukraine	24.355,48.85,24.401,48.918	9	6
+r7277761	Hranitne	9	Zhytomyr Oblast, Ukraine	29.336,50.727,29.372,50.753	10	6
+r7321055	Hryshkivka	10	Cherkasy Oblast, Ukraine	32.114,49.671,32.131,49.684	7	4
+r7343194	Hrybivka	10	Odesa Oblast, Ukraine	30.546,46.175,30.591,46.216	11	5
+r7434793	Hrymalivka	10	Lviv Oblast, Ukraine	25.036,50.273,25.061,50.286	8	4
+r7946381	Hrebelky	10	Kyiv Oblast, Ukraine	31.096,50.593,31.114,50.612	8	3
+r8021415	Hrelivka	10	Vinnytsia Oblast, Ukraine	28.017,48.73,28.033,48.738	7	4
+r8031038	Hrytsiv Settlement Hromada	5	Khmelnytskyi Oblast, Ukraine	27.129,49.882,27.387,50.075	8	0
+r8086444	Hrun	10	Sumy Oblast, Ukraine	34.566,50.212,34.627,50.259	10	6
+r8113116	Hrymiachka	10	Khmelnytskyi Oblast, Ukraine	27.056,49.123,27.154,49.158	8	5
+r8774955	Hrvace	10	Croatia	16.479,43.733,16.72,43.902	12	6
+r8817618	Hrunamannahreppur	4	Iceland	-20.49,64.055,-18.79,64.811	10	0
+r9084333	Hrazdan	9	Kotayk Province, Armenia	44.7,40.48,44.796,40.562	14	9
+r9336200	Hrybova Rudnia	10	Chernihiv Oblast, Ukraine	31.072,51.936,31.124,51.964	8	4
+r9607416	Hryshkivtsi Settlement Hromada	5	Zhytomyr Oblast, Ukraine	28.56,49.893,28.823,50.062	8	0
+r9773571	Hrtkovci	10	Vojvodina, Serbia	19.719,44.836,19.845,44.946	12	6
+r9923800	Hrechanivka	10	Cherkasy Oblast, Ukraine	32,50.187,32.031,50.206	8	4

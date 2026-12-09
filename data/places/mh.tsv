@@ -1,16 +1,34 @@
 n262721326	Mhole	9	North West, South Africa	24.781,-27.554,24.822,-27.518	0	0
-n3028263336	Mhangura	9	Mashonaland West, Zimbabwe	30.144,-16.912,30.182,-16.876	10	6
-n3373156436	Mhunze	9	Shinyanga, Tanzania	33.792,-3.636,33.829,-3.6	0	0
+n3028263336	Mhangura	9	Mashonaland West Province, Zimbabwe	30.144,-16.912,30.182,-16.876	10	6
+n3373156436	Mhunze	9	Shinyanga Region, Tanzania	33.792,-3.636,33.829,-3.6	0	0
 n6161092843	Mhasvad	9	Maharashtra, India	74.768,17.618,74.806,17.654	0	0
-r1113050	Mhère	10	Bourgogne-Franche-Comté, France	3.826,47.163,3.896,47.226	11	4
-r11609070	Mhaibib	10	محافظة النبطية, لبنان	35.481,33.141,35.521,33.16	10	0
-r1419266	Mheer	10	Limburg, Nederland	5.777,50.767,5.808,50.794	10	5
-r16225272	Mheilib	6	محافظة الجنوب, لبنان	35.222,33.29,35.258,33.323	0	0
-r17410417	Mharbiye	10	محافظة الجنوب, لبنان	35.432,33.523,35.459,33.534	0	0
-r17859618	Mhaydse	6	محافظة جبل لبنان, لبنان	35.687,33.916,35.707,33.928	0	0
-r18384060	Mhaidse	10	محافظة البقاع, لبنان	35.765,33.539,35.826,33.584	0	0
-r18471631	Mhammaliyyah Island	6	أبو ظبي, الإمارات العربية المتحدة	51.893,24.109,51.9,24.12	0	0
-r2428511	M'Hajer أمهاجر	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.546,35.019,-3.44,35.193	9	7
-r2813766	M'Haya	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.334,33.961,-5.196,34.111	10	8
-r2884930	M'Hamid El Ghizlane	10	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.449,29.477,-5.361,30.048	13	7
-r9453591	Mhamra	10	محافظة عكار, لبنان	35.955,34.495,35.981,34.522	0	0
+r10353542	Mhasla Taluka	4	Maharashtra, India	72.998,17.98,73.288,18.248	9	0
+r1113050	Mhère	10	Bourgogne – Franche-Comté, France	3.826,47.163,3.896,47.226	11	4
+r11609070	Mhaibib	10	Nabatieh Governorate, Lebanon	35.481,33.141,35.521,33.16	10	0
+r12722935	Mhandu	10	Mwanza Region, Tanzania	32.94,-2.579,32.983,-2.536	0	0
+r13148396	Mhaswani	10	Maharashtra, India	80.141,21.142,80.161,21.164	0	6
+r14138048	Mhasala	11	Maharashtra, India	77.748,20.835,77.779,20.856	0	0
+r14151555	Mhasona	10	Maharashtra, India	77.506,21.34,77.531,21.378	0	0
+r1419266	Mheer	10	Limburg, Netherlands	5.777,50.767,5.808,50.794	10	5
+r14210216	Mhaispur	10	Maharashtra, India	77.545,20.95,77.573,20.978	0	0
+r14211674	Mhasala	10	Maharashtra, India	77.83,20.752,77.856,20.788	0	0
+r14213915	Mhaispur	11	Maharashtra, India	77.447,20.994,77.479,21.011	0	0
+r14214728	Mhaispur	10	Maharashtra, India	77.191,20.899,77.211,20.93	0	0
+r14235797	Mhaisang	10	Maharashtra, India	77.164,20.812,77.216,20.855	0	0
+r14236274	Mhatodi	10	Maharashtra, India	77.029,20.789,77.066,20.825	0	0
+r14237555	Mhaispur	10	Maharashtra, India	76.983,20.598,77.016,20.629	0	0
+r14270028	Mhaiswadi	10	Maharashtra, India	76.194,20.96,76.232,20.99	0	0
+r14286873	Mhasla Bk	10	Maharashtra, India	75.954,20.324,75.991,20.349	0	0
+r14286888	Mhasla Kh	11	Maharashtra, India	75.98,20.34,76.008,20.367	0	0
+r16225272	Mheilib	6	South Governorate, Lebanon	35.222,33.29,35.258,33.323	0	0
+r17410417	Mharbiye	10	South Governorate, Lebanon	35.432,33.523,35.459,33.534	0	0
+r17859618	Mhaydse	6	Mount Lebanon Governorate, Lebanon	35.687,33.916,35.707,33.928	0	0
+r18384060	Mhaidse	10	Beqaa Governorate, Lebanon	35.765,33.539,35.826,33.584	0	0
+r18471631	Mhammaliyyah Island	6	Abu Dhabi Emirate, United Arab Emirates	51.893,24.109,51.9,24.12	0	0
+r2428511	M'Hajer أمهاجر	10	Oriental, Morocco	-3.546,35.019,-3.44,35.193	9	7
+r2428511	M'Hajer امهاجر	10	Oriental, Morocco	-3.546,35.019,-3.44,35.193	9	7
+r2813766	M'Haya	10	Fez-Meknes, Morocco	-5.334,33.961,-5.196,34.111	10	8
+r2884930	M'Hamid El Ghizlane	10	Drâa-Tafilalet, Morocco	-6.449,29.477,-5.361,30.048	13	7
+r88541	Mhlontlo Local Municipality	6	Eastern Cape, South Africa	28.382,-31.508,29.208,-30.83	10	0
+r9453591	Mhamra	10	Akkar Governorate, Lebanon	35.955,34.495,35.981,34.522	0	0
+r9692117	Mhow Tahsil	4	Madhya Pradesh, India	75.54,22.332,76.055,22.625	0	0

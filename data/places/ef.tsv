@@ -1,46 +1,53 @@
-n240068610	Effretikon	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.66,47.41,8.714,47.446	7	8
-n2460662928	Efoulan	9	Sud, Cameroun	11.006,2.843,11.042,2.879	0	0
-n2505386488	Efzar	9	استان فارس, ایران	52.946,28.329,52.987,28.365	9	6
-n2729607151	Efxinoupoli	9	Θεσσαλίας, Ελλάς	22.713,39.166,22.76,39.202	10	6
-n3974130458	Effium	9	Ebonyi, Nigeria	8.039,6.613,8.075,6.649	9	0
+n140255871	Eforie Sud	9	Romania	28.625,44.01,28.676,44.046	11	7
+n240068610	Effretikon	9	Zurich, Switzerland	8.66,47.41,8.714,47.446	7	8
+n2460662928	Efoulan	9	South, Cameroon	11.006,2.843,11.042,2.879	0	0
+n2505386488	Efzar	9	Fars Province, Iran	52.946,28.329,52.987,28.365	9	6
+n2729607151	Efxinoupoli	9	Thessaly and Central Greece, Greece	22.713,39.166,22.76,39.202	10	6
+n3974130458	Effium	9	Ebonyi State, Nigeria	8.039,6.613,8.075,6.649	9	0
 n443431103	Effiduase	9	Ashanti Region, Ghana	-1.414,6.833,-1.377,6.869	10	0
-n501462908	Effurun	8	Delta, Nigeria	5.76,5.531,5.81,5.58	10	10
-n501513936	Efferaya	9	Cross River, Nigeria	8.714,5.847,8.75,5.883	0	0
+n501462908	Effurun	8	Delta State, Nigeria	5.76,5.531,5.81,5.58	10	10
+n501513936	Efferaya	9	Cross River State, Nigeria	8.714,5.847,8.75,5.883	0	0
 n990130482	Efutu	9	Central Region, Ghana	-1.338,5.184,-1.302,5.22	0	0
-r10520338	Eforie	4	Constanța, România	28.618,44.01,28.663,44.077	12	0
-r1080511	Effeltrich	10	Bayern, Deutschland	11.072,49.646,11.14,49.682	11	6
+r10520338	Eforie	9	Romania	28.618,44.01,28.663,44.077	12	0
+r1080511	Effeltrich	10	Bavaria, Germany	11.072,49.646,11.14,49.682	11	6
 r111747	Effiat	10	Auvergne-Rhône-Alpes, France	3.236,46.012,3.319,46.067	11	6
-r1130296	Efringen-Kirchen	10	Baden-Württemberg, Deutschland	7.512,47.632,7.637,47.708	12	7
-r11311458	Efenechtyd	10	Cymru / Wales, United Kingdom	-3.369,53.064,-3.303,53.116	9	0
-r11319218	Eftimie Murgu	4	Caraș-Severin, România	22.045,44.746,22.209,44.913	0	0
-r11994042	Efrat	9	מועצה אזורית גוש עציון, الضفة الغربية	35.143,31.646,35.202,31.689	14	0
-r1245156	Eflani	9	Karabük, Türkiye	32.768,41.294,33.156,41.588	12	7
+r1130296	Efringen-Kirchen	10	Baden-Württemberg, Germany	7.512,47.632,7.637,47.708	12	7
+r11311458	Efenechtyd	10	Wales, United Kingdom	-3.369,53.064,-3.303,53.116	9	0
+r11319218	Eftimie Murgu	10	Romania	22.045,44.746,22.209,44.913	9	6
+r11994042	Efrat	9	Judea and Samaria	35.143,31.646,35.202,31.689	14	0
+r12200997	Efemçukuru Mahallesi	10	Izmir, Turkey	26.944,38.233,27.03,38.308	9	0
+r1245156	Eflani	9	Karabük, Turkey	32.768,41.294,33.156,41.588	12	7
 r125854	Effingham	9	Illinois, United States	-88.604,39.069,-88.505,39.17	13	8
 r12969844	Effutu Municipal District	4	Central Region, Ghana	-0.674,5.325,-0.549,5.442	9	0
-r12996209	Efreitor Bakalovo	10	Добрич, България	27.589,43.806,27.653,43.855	8	0
+r12996209	Efreitor Bakalovo	10	Dobrich, Bulgaria	27.589,43.806,27.653,43.855	8	0
 r130075	Effingham	10	Kansas, United States	-95.403,39.514,-95.389,39.534	10	5
 r13012939	Effia Kwesimintsim Municipal District	4	Western Region, Ghana	-1.846,4.891,-1.739,5.044	8	0
 r137602	Effie	11	Minnesota, United States	-93.66,47.826,-93.612,47.855	10	3
-r14223220	Effolderbach	10	Hessen, Deutschland	8.987,50.334,9.025,50.354	8	0
+r14223220	Effolderbach	10	Hesse, Germany	8.987,50.334,9.025,50.354	8	0
 r152302	Effry	10	Hauts-de-France, France	3.976,49.907,4,49.931	10	4
-r1603619	Effringen	10	Baden-Württemberg, Deutschland	8.695,48.604,8.734,48.655	3	6
-r16867744	Eforie Nord	9	Constanța, România	28.613,44.053,28.641,44.08	12	7
-r17513062	Effington	6	Minnesota, United States	-95.521,46.108,-95.397,46.195	8	0
+r16001095	Efirli Mahallesi	10	Ordu, Turkey	37.789,40.991,37.831,41.026	8	0
+r16001095	Efirli	10	Ordu, Turkey	37.789,40.991,37.831,41.026	8	0
+r1603619	Effringen	10	Baden-Württemberg, Germany	8.695,48.604,8.734,48.655	3	6
+r16867744	Eforie Nord	9	Romania	28.613,44.053,28.641,44.08	12	7
+r17513062	Effington Township	6	Minnesota, United States	-95.521,46.108,-95.397,46.195	8	0
 r1801527	Effingham County	4	Illinois, United States	-88.807,38.911,-88.361,39.216	12	9
-r1814654	Efeler	9	Aydın, Türkiye	27.747,37.711,28.118,38.015	12	10
-r1826995	Effincourt	10	Grand Est, France	5.232,48.474,5.297,48.511	9	3
+r1814654	Efeler	9	Aydın, Turkey	27.747,37.711,28.118,38.015	12	10
+r1826995	Effincourt	10	Great East, France	5.232,48.474,5.297,48.511	9	3
 r18996642	Efe Gómez	6	Antioquia, Colombia	-74.841,6.443,-74.812,6.495	0	0
-r20133490	Effelsberg	10	Nordrhein-Westfalen, Deutschland	6.818,50.492,6.906,50.542	11	0
+r20133490	Effelsberg	10	North Rhine-Westphalia, Germany	6.818,50.492,6.906,50.542	11	0
 r2023143	Effingham	10	New Hampshire, United States	-71.134,43.678,-70.98,43.801	11	6
-r21018311	Efferen	6	Nordrhein-Westfalen, Deutschland	6.875,50.877,6.92,50.909	10	8
-r2515189	Effelder	10	Thüringen, Deutschland	10.216,51.227,10.29,51.264	10	0
-r2985214	Effeltrich (VGem)	6	Bayern, Deutschland	11.046,49.646,11.14,49.682	7	0
+r2224955	Effrinagh	10	Ireland	-8.001,53.967,-7.979,53.983	9	0
+r2365201	Efkarpia Municipal Unit	6	Macedonia and Thrace, Greece	22.927,40.672,22.985,40.715	7	0
+r2515189	Effelder	10	Thuringia, Germany	10.216,51.227,10.29,51.264	10	0
+r2969307	Effeln	10	North Rhine-Westphalia, Germany	8.335,51.511,8.384,51.549	8	0
+r2985214	Effeltrich (VGem)	6	Bavaria, Germany	11.046,49.646,11.14,49.682	7	0
 r3006900	Effingham	10	England, United Kingdom	-0.424,51.235,-0.387,51.298	11	0
-r3717156	Efon	10	Ekiti, Nigeria	4.864,7.563,4.998,7.8	10	0
-r3828232	Efoulan	10	Sud, Cameroun	10.574,2.936,11.064,3.214	8	0
+r3650167	Effelder	10	Thuringia, Germany	11.061,50.352,11.108,50.399	9	0
+r3717156	Efon	10	Ekiti State, Nigeria	4.864,7.563,4.998,7.8	10	0
+r3828232	Efoulan	10	South, Cameroon	10.574,2.936,11.064,3.214	0	0
 r413939	Effingham County	4	Georgia, United States	-81.548,32.096,-81.12,32.595	12	9
-r4560300	Effernan Glebe	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.512,54.409,-7.486,54.428	0	0
-r6969005	Eft-Hellendorf	6	Saarland, Deutschland	6.43,49.463,6.496,49.501	0	0
-r88590	Eferding	9	Oberösterreich, Österreich	14.006,48.294,14.034,48.321	12	7
-r9287318	Efeng	9	江西省, 中国	114.39,28.066,114.524,28.176	7	0
-r9389400	Efoloko	6	Kinshasa, République démocratique du Congo	15.391,-4.398,15.398,-4.388	0	0
+r5344459	Effin	10	Ireland	-8.641,52.355,-8.604,52.378	0	0
+r8027159	Efendibey Mahallesi	6	Niğde, Turkey	34.679,37.973,34.733,38.019	0	0
+r88590	Eferding	9	Upper Austria, Austria	14.006,48.294,14.034,48.321	12	7
+r9287318	Efeng	9	Jiangxi, China	114.39,28.066,114.524,28.176	7	0
+r9389400	Efoloko	6	Kinshasa, Democratic Republic of the Congo	15.391,-4.398,15.398,-4.388	0	0

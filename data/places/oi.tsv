@@ -1,82 +1,89 @@
-n310819376	Oicha	9	Nord-Kivu, République démocratique du Congo	29.499,0.679,29.535,0.715	0	0
+n1801694073	Oiyl	9	Aqtöbe Region, Kazakhstan	54.635,49.054,54.69,49.091	10	7
+n310819376	Oicha	9	North Kivu, Democratic Republic of the Congo	29.499,0.679,29.535,0.715	0	0
+n4896757024	Oistins	9	Barbados	-59.561,13.045,-59.524,13.081	11	0
 n703168921	Oicatá	9	Boyacá, Colombia	-73.326,5.576,-73.29,5.612	0	6
-n7052852233	Oiba	9	Santander, Colombia	-73.317,6.246,-73.281,6.282	11	8
-n876148251	Oitti	9	Kanta-Häme, Suomi / Finland	24.99,60.769,25.064,60.805	11	6
-r104117	Oissel-sur-Seine	9	Normandie, France	1.024,49.324,1.127,49.367	12	8
+n7052852233	Oiba	9	Santander, Colombia	-73.317,6.246,-73.281,6.282	0	8
+n876148251	Oitti	9	Kanta-Häme, Finland	24.99,60.769,25.064,60.805	11	6
+r104117	Oissel-sur-Seine	9	Normandy, France	1.024,49.324,1.127,49.367	12	8
 r107407	Oizé	10	Pays de la Loire, France	0.077,47.779,0.143,47.832	10	6
 r107496	Oisseau-le-Petit	10	Pays de la Loire, France	0.049,48.33,0.101,48.365	10	5
-r11127448	Õismäe	6	Harju maakond, Eesti	24.602,59.427,24.638,59.448	10	0
 r1125425	Oisseau	10	Pays de la Loire, France	-0.718,48.326,-0.627,48.408	10	6
-r11544685	Oinacu	4	Giurgiu, România	25.984,43.897,26.088,43.992	0	0
+r1125850	Oingt	10	Auvergne-Rhône-Alpes, France	4.574,45.929,4.596,45.971	12	5
+r11544685	Oinacu	10	Romania	25.984,43.897,26.088,43.992	8	6
 r1194102	Oisy-le-Verger	10	Hauts-de-France, France	3.079,50.23,3.15,50.269	11	6
-r1243611	Oigney	10	Bourgogne-Franche-Comté, France	5.823,47.74,5.876,47.772	10	3
+r1243611	Oigney	10	Bourgogne – Franche-Comté, France	5.823,47.74,5.876,47.772	10	3
+r12566104	Oímbra	10	Galicia, Spain	-7.494,41.87,-7.443,41.919	7	5
+r12649860	Oín	11	Galicia, Spain	-8.695,42.745,-8.673,42.773	8	5
 r1268207	Oisemont	10	Hauts-de-France, France	1.735,49.937,1.788,49.973	11	6
-r12940637	Oizy	10	Wallonie, België / Belgique / Belgien	4.977,49.873,5.047,49.909	9	0
-r132050	Oil City	10	Louisiana, United States	-93.986,32.726,-93.962,32.768	11	5
-r1422098	Oirsbeek	10	Limburg, Nederland	5.888,50.94,5.93,50.962	10	7
-r14605686	Oilgate	10	County Wexford, Éire / Ireland	-6.534,52.414,-6.52,52.426	10	5
-r14739074	Oituz	4	Bacău, România	26.368,46.077,26.67,46.239	11	0
-r148068	Oigny	11	Bourgogne-Franche-Comté, France	4.693,47.561,4.761,47.608	10	3
-r1492055	Oirlo	10	Limburg, Nederland	6.001,51.495,6.067,51.527	9	6
+r12940637	Oizy	10	Wallonia, Belgium	4.977,49.873,5.047,49.909	9	0
+r1315459	Oiba	4	Santander, Colombia	-73.372,6.127,-73.201,6.335	11	0
+r132050	Oil City	9	Louisiana, United States	-93.986,32.726,-93.962,32.768	11	5
+r13255882	Oitylos Municipal Unit	6	Peloponnese, Western Greece and the Ionian, Greece	22.331,36.407,22.483,36.749	7	0
+r1344425	Oicatá	4	Boyacá, Colombia	-73.328,5.569,-73.231,5.665	11	0
+r1422098	Oirsbeek	10	Limburg, Netherlands	5.888,50.94,5.93,50.962	10	7
+r14739074	Oituz	10	Romania	26.368,46.077,26.67,46.239	11	7
+r148068	Oigny	11	Bourgogne – Franche-Comté, France	4.693,47.561,4.761,47.608	10	3
+r1492055	Oirlo	10	Limburg, Netherlands	6.001,51.495,6.067,51.527	9	6
 r149652	Oison	10	Centre-Val de Loire, France	1.95,48.113,2.011,48.154	10	4
-r15022725	Oikos	6	Nicosia, Κύπρος - Kıbrıs	32.825,34.995,32.854,35.014	9	0
-r152604	Oisilly	10	Bourgogne-Franche-Comté, France	5.344,47.404,5.383,47.432	10	4
+r15022725	Oikos	6	Cyprus, Cyprus	32.825,34.995,32.854,35.014	0	0
+r150308	Oiron	10	Nouvelle-Aquitaine, France	-0.126,46.889,-0.031,46.973	11	6
+r152604	Oisilly	10	Bourgogne – Franche-Comté, France	5.344,47.404,5.383,47.432	10	4
 r153471	Oisy	10	Hauts-de-France, France	3.612,50.006,3.688,50.039	10	5
-r1576131	Oirschot	9	Noord-Brabant, Nederland	5.224,51.462,5.391,51.553	11	8
-r161132	Oisy	10	Bourgogne-Franche-Comté, France	3.404,47.442,3.488,47.502	11	4
-r171412	Oidtweiler	6	Nordrhein-Westfalen, Deutschland	6.146,50.885,6.204,50.904	9	0
-r17390937	Oian	10	Батыс Қазақстан облысы, Қазақстан	50.23,50.608,50.398,50.712	7	5
-r17449722	Oi	10	Республика Саха (Якутия), Россия	129.161,61.522,129.197,61.571	11	6
-r1761584	Oio Region	3	Guiné-Bissau	-15.757,11.89,-14.846,12.686	12	0
+r1576131	Oirschot	9	North Brabant, Netherlands	5.224,51.462,5.391,51.553	11	8
+r15922449	Ōi	11	Chiba Prefecture, Japan	139.962,35.307,139.982,35.319	0	0
+r161132	Oisy	10	Bourgogne – Franche-Comté, France	3.404,47.442,3.488,47.502	11	4
+r16888938	Oix	11	Catalonia, Spain	2.463,42.251,2.633,42.334	9	3
+r17562815	Oigawa	11	Kanagawa Prefecture, Japan	139.337,35.461,139.352,35.475	0	0
+r1761584	Oio Region	3	Guinea-Bissau	-15.757,11.89,-14.846,12.686	12	0
 r178363	Oignies	9	Hauts-de-France, France	2.965,50.452,3.019,50.475	12	8
-r184338	Oilton	10	Oklahoma, United States	-96.597,36.074,-96.565,36.091	10	6
-r18560900	Oignies-en-Thiérache	10	Wallonie, België / Belgique / Belgien	4.597,49.985,4.694,50.045	10	0
+r184338	Oilton	8	Oklahoma, United States	-96.597,36.074,-96.565,36.091	10	6
+r18560900	Oignies-en-Thiérache	10	Wallonia, Belgium	4.597,49.985,4.694,50.045	10	0
 r1857493	Oinville-sous-Auneau	10	Centre-Val de Loire, France	1.677,48.456,1.742,48.485	10	5
 r187833	Oil City	9	Pennsylvania, United States	-79.733,41.405,-79.673,41.447	13	7
 r1891725	Oinville-Saint-Liphard	10	Centre-Val de Loire, France	1.889,48.211,1.967,48.261	10	4
 r191445	Oizon	10	Centre-Val de Loire, France	2.455,47.385,2.562,47.511	10	5
-r20137043	Oichili ya Mboini	6	Ngazidja القمر الكبرى, Comores Komori جزر القمر	43.318,-11.635,43.405,-11.559	0	0
-r20137057	Oichili ya Djou	6	Ngazidja القمر الكبرى, Comores Komori جزر القمر	43.313,-11.703,43.412,-11.605	0	0
-r2171631	Oichalia	4	Πελοποννήσου, Ελλάς	21.822,37.163,22.1,37.485	11	0
+r20137043	Oichili ya Mboini	6	Grande Comore, Comoros	43.318,-11.635,43.405,-11.559	0	0
+r20137057	Oichili ya Djou	6	Grande Comore, Comoros	43.313,-11.703,43.412,-11.605	0	0
+r20137075	Oichili-Dimani	4	Grande Comore, Comoros	43.313,-11.755,43.45,-11.559	0	0
+r20586483	Oiticica	10	Ceará, Brazil	-41.132,-5.172,-40.918,-5.022	0	4
+r20617901	Oiticica	10	Ceará, Brazil	-40.858,-6.203,-40.689,-6.089	0	6
+r21815326	Oiticica	10	Ceará, Brazil	-38.814,-4.846,-38.685,-4.732	0	0
+r21896323	Oitis	10	Ceará, Brazil	-39.092,-7.312,-39.034,-7.26	0	0
 r2247352	Oissy	10	Hauts-de-France, France	2.036,49.886,2.081,49.917	10	4
-r2689423	Oi	9	神奈川県, 日本	139.136,35.313,139.197,35.359	13	8
-r2689425	Oiso	9	神奈川県, 日本	139.251,35.149,139.363,35.334	13	8
-r2722738	Oijen	10	Noord-Brabant, Nederland	5.478,51.795,5.536,51.831	11	6
-r274487	Oisterwijk	9	Noord-Brabant, Nederland	5.154,51.526,5.278,51.602	12	8
-r299343	Oisterwijk	4	Noord-Brabant, Nederland	5.13,51.507,5.279,51.625	12	9
-r299714	Oirschot	4	Noord-Brabant, Nederland	5.191,51.425,5.391,51.553	13	8
-r331471	Oiapoque	9	Amapá, Brasil	-53.281,1.942,-51.151,4.508	13	8
-r3397457	Oiyl District	4	Ақтөбе облысы, Қазақстан	53.611,48.64,55.471,49.832	10	0
-r340418	O Incio	6	Galicia, España	-7.512,42.608,-7.269,42.725	11	6
-r340955	Oiz	10	Navarra / Nafarroa, España	-1.706,43.058,-1.678,43.12	11	4
-r3415699	Oisquercq	10	Wallonie, België / Belgique / Belgien	4.198,50.652,4.237,50.675	10	6
-r341744	Oia	6	Galicia, España	-8.899,41.96,-8.784,42.104	12	6
-r343935	Oímbra	10	Galicia, España	-7.615,41.829,-7.425,41.919	11	6
-r346463	Oiartzun	9	Euskadi, España	-1.898,43.212,-1.783,43.325	14	8
-r346777	O Irixo	6	Galicia, España	-8.249,42.453,-8.05,42.572	11	6
-r350739	Õisu alevik	10	Viljandi maakond, Eesti	25.535,58.191,25.558,58.206	9	0
-r351072	Oissaare küla	11	Pärnu maakond, Eesti	24.993,58.236,25.061,58.289	7	0
-r351265	Oidrema küla	11	Pärnu maakond, Eesti	23.879,58.55,23.968,58.611	8	0
-r351927	Oiu küla	11	Viljandi maakond, Eesti	25.937,58.394,26.015,58.435	9	0
-r352174	Oisu alevik	10	Järva maakond, Eesti	25.554,58.753,25.573,58.764	9	0
-r354548	Oitme küla	11	Saare maakond, Eesti	22.708,58.554,22.755,58.581	8	0
-r355332	Oina küla	11	Saare maakond, Eesti	23.309,58.563,23.338,58.581	8	0
-r356911	Oita Prefecture	3	日本	130.825,32.714,132.085,33.74	16	12
-r4004862	Oita	8	大分県, 日本	131.419,33.07,132.087,33.412	15	11
-r4107406	Oirase	9	青森県, 日本	141.344,40.581,141.639,40.688	13	8
-r4134828	Oishida	9	山形県, 日本	140.246,38.543,140.404,38.65	12	7
-r418196	Oiry	10	Grand Est, France	4.024,48.978,4.06,49.037	10	5
-r5305850	Oinousses	4	Βόρειου Αιγαίου, Ελλάς	26.183,38.485,26.296,38.545	11	0
-r5325123	Oizumi	9	群馬県, 日本	139.382,36.218,139.437,36.276	13	9
+r2689423	Oi	9	Kanagawa Prefecture, Japan	139.136,35.313,139.197,35.359	13	8
+r2689425	Oiso	9	Kanagawa Prefecture, Japan	139.251,35.149,139.363,35.334	13	8
+r2722738	Oijen	10	North Brabant, Netherlands	5.478,51.795,5.536,51.831	11	6
+r274487	Oisterwijk	9	North Brabant, Netherlands	5.154,51.526,5.278,51.602	12	8
+r2749051	Oiste	10	Lower Saxony, Germany	9.118,52.893,9.184,52.921	7	0
+r278879	Oigny	10	Centre-Val de Loire, France	0.881,48.046,0.945,48.077	9	3
+r331471	Oiapoque	9	Amapá, Brazil	-53.281,1.942,-51.151,4.508	13	8
+r3397457	Oiyl District	4	Aqtöbe Region, Kazakhstan	53.611,48.64,55.471,49.832	10	0
+r340418	O Incio	5	Galicia, Spain	-7.512,42.608,-7.269,42.725	11	6
+r340955	Oiz	10	Navarre, Spain	-1.706,43.058,-1.678,43.12	11	4
+r3415699	Oisquercq	10	Wallonia, Belgium	4.198,50.652,4.237,50.675	10	6
+r341744	Oia	5	Galicia, Spain	-8.899,41.96,-8.784,42.104	12	6
+r346463	Oiartzun	9	Autonomous Community of the Basque Country, Spain	-1.898,43.212,-1.783,43.325	14	8
+r346777	O Irixo	5	Galicia, Spain	-8.249,42.453,-8.05,42.572	11	6
+r352174	Oisu alevik	10	Estonia	25.554,58.753,25.573,58.764	9	0
+r352174	Oisu	10	Estonia	25.554,58.753,25.573,58.764	9	0
+r356911	Oita Prefecture	3	Japan	130.825,32.379,132.276,33.846	16	12
+r4004862	Oita	8	Oita Prefecture, Japan	131.419,33.07,132.087,33.412	15	11
+r4107406	Oirase	9	Aomori Prefecture, Japan	141.344,40.581,141.639,40.688	13	8
+r4134828	Oishida	9	Yamagata Prefecture, Japan	140.246,38.543,140.404,38.65	12	7
+r418196	Oiry	10	Great East, France	4.024,48.978,4.06,49.037	10	5
+r5305850	Oinousses Municipality	6	Aegean, Greece	26.183,38.485,26.296,38.545	11	0
+r5325123	Oizumi	9	Gunma Prefecture, Japan	139.382,36.218,139.437,36.276	13	9
 r53464	Oisy	10	Hauts-de-France, France	3.418,50.341,3.447,50.364	10	5
-r555802	Oinville-sur-Montcient	10	Île-de-France, France	1.83,49.014,1.865,49.036	10	6
+r555802	Oinville-sur-Montcient	10	Ile-de-France, France	1.83,49.014,1.865,49.036	10	6
 r570215	Oisly	10	Centre-Val de Loire, France	1.341,47.378,1.409,47.413	10	5
-r6014573	Oil Creek	6	Pennsylvania, United States	-79.748,41.617,-79.613,41.696	8	0
-r6022043	Oiã	9	Aveiro, Portugal	-8.582,40.509,-8.495,40.564	11	7
+r6014573	Oil Creek Township	6	Pennsylvania, United States	-79.748,41.617,-79.613,41.696	8	0
+r6022043	Oiã	9	Portugal	-8.582,40.509,-8.495,40.564	11	7
 r73956	Oigny-en-Valois	10	Hauts-de-France, France	3.094,49.194,3.163,49.232	10	4
 r7427	Oise	4	Hauts-de-France, France	1.689,49.061,3.166,49.764	15	11
 r7505825	Oil Springs	10	Ontario, Canada	-82.135,42.771,-82.097,42.796	12	5
+r7716377	Oiardo	11	Autonomous Community of the Basque Country, Spain	-2.944,42.976,-2.91,42.999	8	3
 r8539824	Oil Trough	10	Arkansas, United States	-91.467,35.624,-91.456,35.633	10	4
-r8681400	Oil Creek	6	Pennsylvania, United States	-79.659,41.534,-79.57,41.624	8	0
-r909942	Oiselay-et-Grachaux	6	Bourgogne-Franche-Comté, France	5.892,47.398,5.959,47.46	10	5
-r955091	Oissery	10	Île-de-France, France	2.774,49.047,2.859,49.098	11	6
+r8681400	Oil Creek Township	6	Pennsylvania, United States	-79.659,41.534,-79.57,41.624	8	0
+r909942	Oiselay-et-Grachaux	6	Bourgogne – Franche-Comté, France	5.892,47.398,5.959,47.46	10	5
+r955091	Oissery	10	Ile-de-France, France	2.774,49.047,2.859,49.098	11	6
+r2171631	Oichalia	6	Peloponnese, Western Greece and the Ionian, Greece	21.822,37.163,22.1,37.485	11	0

@@ -1,38 +1,43 @@
-n10168883529	Mtunthama	9	Central Region, Malawi	33.661,-13.055,33.698,-13.018	0	0
+n10168883529	Mtunthama	9	Kasungu, Malawi	33.661,-13.054,33.698,-13.018	0	0
 n255620128	Mto wa Mbu	9	Arusha, Tanzania	35.838,-3.395,35.874,-3.359	0	8
-n258162316	Mtwara	8	Mtwara, Tanzania	40.151,-10.311,40.206,-10.257	12	10
-n261979650	Mtinko	9	Singida, Tanzania	34.826,-4.568,34.862,-4.532	8	0
+n258162316	Mtwara	8	Mtwara Region, Tanzania	40.151,-10.311,40.206,-10.257	12	10
+n261979650	Mtinko	9	Singida Region, Tanzania	34.826,-4.568,34.862,-4.532	8	0
 n262712717	Mtubatuba	9	KwaZulu-Natal, South Africa	32.168,-28.434,32.209,-28.398	11	0
 n262722333	Mthatha	8	Eastern Cape, South Africa	28.749,-31.623,28.827,-31.557	14	10
-n4428190844	Mtama	9	Lindi, Tanzania	39.35,-10.32,39.386,-10.284	0	0
+n4428190844	Mtama	9	Lindi Region, Tanzania	39.35,-10.32,39.386,-10.284	0	0
 n44925788	Mtito Andei	9	Makueni, Kenya	38.15,-2.707,38.186,-2.671	10	0
-r10418452	Mtaileb	9	محافظة جبل لبنان, لبنان	35.601,33.916,35.625,33.928	0	0
-r13015694	Mtwara Municipal	4	Mtwara, Tanzania	40.06,-10.383,40.234,-10.254	9	0
-r13091985	Mtain	6	محافظة جبل لبنان, لبنان	35.717,33.877,35.9,33.962	0	0
-r14281872	Mtisdziri	10	ქვემო ქართლი, საქართველო	44.896,41.575,44.933,41.592	9	6
-r1430747	Mtsensky District	4	Орловская область, Россия	36.103,53.031,37.029,53.462	10	0
+r10418452	Mtaileb	9	Mount Lebanon Governorate, Lebanon	35.601,33.916,35.625,33.928	0	0
+r13015694	Mtwara Municipal	4	Mtwara Region, Tanzania	40.06,-10.383,40.234,-10.254	9	0
+r13091985	Mtain	6	Mount Lebanon Governorate, Lebanon	35.717,33.877,35.9,33.962	0	0
+r14281872	Mtisdziri	10	Lower Kartli, Georgia	44.896,41.575,44.933,41.592	9	6
+r1430747	Mtsensky District	4	Oryol Oblast, Russia	36.103,53.031,37.029,53.462	10	0
+r1461478	Mtsensk	9	Oryol Oblast, Russia	36.507,53.251,36.618,53.313	14	9
 r1600798	Mtwara Region	3	Tanzania	38,-11.419,40.445,-10.128	12	0
-r1600810	Mtwara	4	Mtwara, Tanzania	39.689,-10.59,40.445,-10.128	9	0
-r16027817	Mt Elgon	4	Bungoma, Kenya	34.448,0.798,34.801,1.145	0	0
-r16114172	Mtopanga ward	6	Mombasa, Kenya	39.679,-4.015,39.7,-3.973	0	0
-r16175560	Mtepeni ward	6	Kilifi, Kenya	39.687,-3.941,39.813,-3.855	0	0
-r16200141	Mtongwe ward	6	Mombasa, Kenya	39.576,-4.122,39.65,-4.05	0	0
-r17394706	Mtisdziri	10	ქვემო ქართლი, საქართველო	44.163,41.284,44.172,41.293	7	4
-r17401763	Mtayriyeh	10	محافظة الجنوب, لبنان	35.394,33.509,35.409,33.52	0	0
-r17859593	Mtolleh	6	محافظة جبل لبنان, لبنان	35.53,33.603,35.549,33.614	0	0
-r17916468	Mtskheta-Mtianeti	3	საქართველო	44.225,41.691,45.31,42.766	14	0
+r1600810	Mtwara	4	Mtwara Region, Tanzania	39.689,-10.59,40.445,-10.128	9	0
+r16027817	Mt Elgon	4	Bungoma County, Kenya	34.448,0.798,34.801,1.145	0	0
+r16114172	Mtopanga ward	6	Mombasa County, Kenya	39.679,-4.015,39.7,-3.973	0	0
+r16175560	Mtepeni ward	6	Kilifi County, Kenya	39.687,-3.941,39.813,-3.855	0	0
+r16200141	Mtongwe ward	6	Mombasa County, Kenya	39.576,-4.122,39.65,-4.05	0	0
+r17064269	M'Tamba	4	Cabo Delgado Province, Mozambique	39.591,-11.484,40.018,-11.14	0	0
+r17394706	Mtisdziri	10	Lower Kartli, Georgia	44.163,41.284,44.172,41.293	7	4
+r17401763	Mtayriyeh	10	South Governorate, Lebanon	35.394,33.509,35.409,33.52	0	0
+r17859593	Mtolleh	6	Mount Lebanon Governorate, Lebanon	35.53,33.603,35.549,33.614	0	0
 r188058	Mt. Lebanon	9	Pennsylvania, United States	-80.084,40.351,-80.018,40.402	14	8
-r2025550	Mtskheta Municipality	4	მცხეთა-მთიანეთი, საქართველო	44.474,41.691,45.066,41.999	11	9
+r19607476	Mt Hagen District	4	Western Highlands, Papua New Guinea	144.088,-5.932,144.375,-5.758	0	0
+r2000090	Mtskheta-Mtianeti	3	Georgia	44.225,41.691,45.31,42.766	14	9
+r2025550	Mtskheta Municipality	4	Mtskheta-Mtianeti, Georgia	44.474,41.691,45.066,41.999	11	9
 r20965350	Mtito Andei ward	6	Makueni, Kenya	38.069,-2.995,38.521,-2.528	0	0
-r2424558	Mtalssa أمطالسة	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.623,34.707,-3.201,35.032	9	8
-r2563404	M'tioua متيوة	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.688,35.072,-4.468,35.214	9	8
-r2816240	Mtarnagha	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.649,33.772,-4.514,33.946	8	7
-r2823085	M'Tal	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.496,32.449,-8.317,32.565	8	7
-r3344228	Mtsensk	9	Орловская область, Россия	36.507,53.251,36.618,53.313	14	9
-r3366530	M'Tsangamouji	9	Mayotte, France	45.043,-12.778,45.126,-12.732	11	7
-r3366532	Mtsamboro	10	Mayotte, France	45.018,-12.716,45.107,-12.636	11	7
-r6075985	M. Tshia	6	Kasaï-Oriental, République démocratique du Congo	23.638,-6.107,23.646,-6.099	0	0
-r6547245	M'Tarfa	10	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.558,35.569,4.732,35.809	9	7
-r6561887	M'Toussa	6	خنشلة ⵅⴻⵏⵛⵍⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.115,35.502,7.317,35.63	9	7
+r2424558	Mtalssa أمطالسة	6	Oriental, Morocco	-3.623,34.707,-3.201,35.032	9	8
+r2563404	M'tioua متيوة	5	Tangier-Tetouan-Al Hoceima, Morocco	-4.688,35.072,-4.468,35.214	9	8
+r2816240	Mtarnagha	5	Fez-Meknes, Morocco	-4.649,33.772,-4.514,33.946	8	7
+r2823085	M'Tal	10	Casablanca-Settat, Morocco	-8.496,32.449,-8.317,32.565	8	7
+r3366530	M'Tsangamouji	9	France	45.043,-12.778,45.126,-12.732	11	7
+r3366532	M'Tsamboro	10	France	45.018,-12.716,45.107,-12.637	11	7
+r3366532	Mtsamboro	10	France	45.018,-12.716,45.107,-12.637	11	7
+r6075985	M. Tshia	6	Kasaï-Oriental, Democratic Republic of the Congo	23.638,-6.107,23.646,-6.099	0	0
+r610711	Mtubatuba Local Municipality	6	KwaZulu-Natal, South Africa	31.981,-28.52,32.56,-28.04	10	0
+r611178	Mthonjaneni Local Municipality	6	KwaZulu-Natal, South Africa	31.157,-28.778,31.595,-28.374	9	0
+r6547245	M'Tarfa	10	M'Sila, Algeria	4.558,35.569,4.732,35.809	9	7
+r6561887	M'Toussa	6	Khenchela, Algeria	7.115,35.502,7.317,35.63	9	7
 r7510564	Mtarfa	10	Malta	14.39,35.884,14.405,35.896	12	6
-r8374155	Mtskheta	9	მცხეთა-მთიანეთი, საქართველო	44.633,41.802,44.73,41.895	15	7
+r8374155	Mtskheta	9	Mtskheta-Mtianeti, Georgia	44.633,41.802,44.73,41.895	15	7

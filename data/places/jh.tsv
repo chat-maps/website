@@ -2,59 +2,267 @@ n1152544900	Jhansi	8	Uttar Pradesh, India	78.524,25.399,78.636,25.501	15	11
 n1397401437	Jhajjar	9	Haryana, India	76.638,28.589,76.679,28.625	13	9
 n1399049982	Jhunjhunu	8	Rajasthan, India	75.371,28.104,75.427,28.154	14	10
 n1524492260	Jhalrapatan	9	Rajasthan, India	76.154,24.524,76.193,24.56	11	9
-n1623159389	Jhalokathi	8	বরিশাল বিভাগ, বাংলাদেশ	90.179,22.625,90.219,22.661	10	9
-n1627757202	Jhenaidah	8	খুলনা বিভাগ, বাংলাদেশ	89.147,23.521,89.199,23.569	11	10
+n1623159389	Jhalokathi	8	Barishal Division, Bangladesh	90.18,22.625,90.219,22.661	10	9
+n1627757202	Jhenaidah	8	Khulna Division, Bangladesh	89.147,23.521,89.199,23.569	11	10
 n1925144312	Jhalod	9	Gujarat, India	74.136,23.083,74.176,23.119	10	0
-n2173892226	Jhabua	9	Madhya Pradesh, India	74.572,22.752,74.611,22.788	12	0
-n2421521674	Jhabran	9	پنجاب, پاکستان	73.842,31.844,73.884,31.881	0	8
-n2456839115	Jhaudia	9	খুলনা বিভাগ, বাংলাদেশ	89.042,23.755,89.081,23.791	0	0
+n2421521674	Jhabran	9	Punjab, Pakistan	73.842,31.844,73.884,31.881	0	8
+n2456839115	Jhaudia	9	Khulna Division, Bangladesh	89.042,23.755,89.081,23.791	0	0
 n245722601	Jhumri Telaiya	9	Jharkhand, India	85.51,24.417,85.549,24.453	12	6
 n245724484	Jhalawar	9	Rajasthan, India	76.146,24.575,76.187,24.612	13	9
 n245725891	Jhajha	9	Bihar, India	86.358,24.752,86.397,24.788	11	8
 n2480890771	Jharsuguda	9	Odisha, India	84.005,21.847,84.043,21.883	13	9
-n2481961859	Jhenaigati	9	ময়মনসিংহ বিভাগ, বাংলাদেশ	90.047,25.166,90.087,25.203	0	0
-n253748832	Jhawarian	9	پنجاب, پاکستان	72.604,32.338,72.646,32.374	10	9
-n281125675	Jhang	8	پنجاب, پاکستان	72.256,31.226,72.365,31.319	14	11
+n2481961859	Jhenaigati	9	Mymensingh Division, Bangladesh	90.047,25.166,90.087,25.203	0	0
+n253748832	Jhawarian	9	Punjab, Pakistan	72.604,32.338,72.646,32.374	10	9
+n281125675	Jhang	8	Punjab, Pakistan	72.256,31.226,72.365,31.319	14	11
 n316298251	Jhusi	9	Uttar Pradesh, India	81.894,25.41,81.934,25.446	11	0
-n4064838045	Jhudo	9	سندھ, پاکستان	69.277,24.946,69.317,24.982	0	0
+n4064838045	Jhudo	9	Sindh, Pakistan	69.277,24.946,69.317,24.982	0	0
 n4596625662	Jhargram	9	West Bengal, India	86.975,22.436,87.014,22.472	13	0
-n66298767	Jhelum	8	پنجاب, پاکستان	73.682,32.893,73.757,32.956	14	10
+n66298767	Jhelum	8	Punjab, Pakistan	73.682,32.893,73.757,32.956	14	10
 n6836791293	Jhumpura	9	Odisha, India	85.552,21.806,85.591,21.842	9	0
 n6853141465	Jharigan	9	Odisha, India	82.353,19.7,82.391,19.736	0	0
 n6969738086	Jhanjharpur	9	Bihar, India	86.259,26.25,86.299,26.286	12	0
-n7079349884	Jhadol	9	Rajasthan, India	73.46,24.399,73.5,24.435	0	7
-n7562074975	Jhikargacha	9	খুলনা বিভাগ, বাংলাদেশ	89.081,23.084,89.12,23.12	0	0
-n8493317357	Jhimpir	9	سندھ, پاکستان	67.994,25.007,68.034,25.043	0	0
-n881651497	Jhol	9	سندھ, پاکستان	68.869,25.941,68.909,25.977	0	0
+n7562074975	Jhikargacha	9	Khulna Division, Bangladesh	89.081,23.084,89.12,23.12	0	0
+n8493317357	Jhimpir	9	Sindh, Pakistan	67.994,25.007,68.034,25.043	0	0
+n881651497	Jhol	9	Sindh, Pakistan	68.869,25.941,68.909,25.977	0	0
 n9319393547	Jharia	9	Jharkhand, India	86.395,23.723,86.434,23.759	12	7
-n9525370606	Jharda	9	Madhya Pradesh, India	75.705,23.587,75.744,23.623	0	0
-r10418476	Jhapa	6	कोशी प्रदेश, नेपाल	87.811,26.437,87.917,26.59	0	0
-r10507713	Jhimruk	6	लुम्बिनी प्रदेश, नेपाल	82.906,28.099,83.059,28.198	0	0
-r13774126	Jhangi Sayedan	6	وفاقی دارالحکومت اسلام آباد, پاکستان	72.925,33.604,72.956,33.631	9	0
-r15010941	Jheringsfehn	10	Niedersachsen, Deutschland	7.507,53.288,7.56,53.352	10	6
-r16108386	Jhang Tehsil	6	پنجاب, پاکستان	72.101,31.047,72.83,31.763	9	0
-r16365236	Jhando Mari Taluka	6	سندھ, پاکستان	68.61,25.374,68.961,25.713	6	0
-r16383609	Jhudo Taluka	6	سندھ, پاکستان	69.192,24.795,69.467,25.134	5	0
-r16653742	Jhal Jhao Tehsil	6	بلوچستان, پاکستان	65.149,25.457,66.285,27.168	8	0
-r16661385	Jhal Magsi Tehsil	6	بلوچستان, پاکستان	67.315,27.892,67.684,28.539	5	0
-r16662245	Jhat Pat Tehsil	6	بلوچستان, پاکستان	67.98,28.227,68.47,28.621	5	0
+r10015936	Jhansi	4	Uttar Pradesh, India	78.301,25.121,78.822,25.589	0	0
+r10092492	Jharpokharia	4	Odisha, India	86.421,22.135,86.725,22.348	0	0
+r10095925	Jhumpura	4	Odisha, India	85.522,21.808,85.651,21.974	0	0
+r10104747	Jharsuguda	4	Odisha, India	83.944,21.803,84.085,21.953	0	0
+r10105561	Jharbandha	4	Odisha, India	82.636,20.97,83.079,21.193	0	0
+r10116371	Jharigan	4	Odisha, India	82.268,19.566,82.585,19.863	0	0
+r10283122	Jhajha	4	Bihar, India	86.296,24.661,86.586,24.909	0	0
+r10290354	Jhanjharpur	4	Bihar, India	86.179,26.22,86.389,26.354	0	0
+r10370453	Jhalda - I	4	West Bengal, India	85.82,23.22,86.036,23.484	9	0
+r10370454	Jhalda - II	4	West Bengal, India	85.937,23.277,86.134,23.496	9	0
+r10397935	Jhajjar	4	Haryana, India	76.54,28.354,76.825,28.713	0	0
+r10418476	Jhapa	6	Koshi Province, Nepal	87.811,26.437,87.917,26.59	0	0
+r10507713	Jhimruk	6	Lumbini Province, Nepal	82.906,28.099,83.059,28.198	0	0
+r13084928	Jharda Tahsil	4	Madhya Pradesh, India	75.602,23.426,75.883,23.757	7	0
+r13380349	Jhakra	11	Rajasthan, India	73.35,24.307,73.398,24.338	0	4
+r13388423	Jhanjhar Ki Pal	11	Rajasthan, India	73.372,24.39,73.41,24.436	0	6
+r13391816	Jhadol	9	Rajasthan, India	73.469,24.405,73.546,24.426	0	7
+r14159420	Jhingapur	11	Maharashtra, India	77.105,21.219,77.119,21.225	0	0
+r14326725	Jhenaigati Upazila	4	Mymensingh Division, Bangladesh	89.973,25.075,90.138,25.276	10	0
+r14326769	Jhenaidah Sadar Upazila	4	Khulna Division, Bangladesh	88.945,23.427,89.325,23.597	10	0
+r14326906	Jhikargacha Upazila	4	Khulna Division, Bangladesh	88.985,22.933,89.157,23.215	10	0
+r14764860	Jhonthtri Tehsil	4	Rajasthan, India	73.636,23.576,73.853,23.758	0	0
+r15010941	Jheringsfehn	10	Lower Saxony, Germany	7.507,53.288,7.56,53.352	10	6
+r15852847	Jhirikbhita	11	Jharkhand, India	87.523,25.108,87.543,25.117	0	3
+r16108386	Jhang Tehsil	6	Punjab, Pakistan	72.101,31.047,72.83,31.763	9	0
+r16117653	Jhang District	4	Punjab, Pakistan	71.659,30.575,72.83,31.763	12	0
+r16291633	Jhatla	10	Madhya Pradesh, India	74.954,23.712,74.981,23.739	0	0
+r16291721	Jhajha Khedi	10	Madhya Pradesh, India	75.015,23.685,75.042,23.698	0	0
+r16298844	Jhalwa	10	Madhya Pradesh, India	75.118,23.693,75.152,23.723	0	0
+r16304786	Jhabri	10	Jharkhand, India	87.55,24.871,87.574,24.891	0	6
+r16305357	Jhangariya	10	Madhya Pradesh, India	75.471,23.723,75.495,23.742	0	0
+r16305414	Jhar Bardiya	10	Madhya Pradesh, India	75.626,23.695,75.644,23.716	0	0
+r16307779	Jhar Khedi	10	Madhya Pradesh, India	75.197,23.162,75.235,23.177	0	0
+r16307834	Jhar	10	Madhya Pradesh, India	75.207,23.258,75.235,23.297	0	0
+r16328716	Jhawal	10	Madhya Pradesh, India	75.227,23.91,75.261,23.958	0	0
+r16328717	Jhirkan	10	Madhya Pradesh, India	75.196,23.936,75.228,23.959	0	0
+r16328770	Jhakarda	10	Madhya Pradesh, India	75.249,23.944,75.279,23.973	0	0
+r16331431	Jhanyakhedi	10	Madhya Pradesh, India	75.04,24.281,75.07,24.303	0	0
+r16331441	Jharda	10	Madhya Pradesh, India	75.079,24.311,75.133,24.357	0	0
+r16336205	Jhangariya	10	Madhya Pradesh, India	75.288,23.862,75.314,23.888	0	0
+r16336349	Jhatara	10	Madhya Pradesh, India	75.275,24.162,75.316,24.202	0	0
+r16337827	Jhortawali	10	Madhya Pradesh, India	75.686,23.982,75.709,24.011	0	0
+r16340617	Jhiranya	10	Madhya Pradesh, India	75.712,24.377,75.729,24.397	0	0
+r16349440	Jhanjhanwada	10	Madhya Pradesh, India	74.841,24.404,74.869,24.43	0	0
+r16351836	Jhalri	10	Madhya Pradesh, India	75.005,24.465,75.025,24.485	0	0
+r16355666	Jhimir	10	Madhya Pradesh, India	74.959,24.596,75.015,24.672	0	0
+r16361809	Jhinjhar Ka Khera	10	Madhya Pradesh, India	75.313,24.495,75.341,24.515	0	0
+r16365236	Jhando Mari Taluka	6	Sindh, Pakistan	68.61,25.374,68.961,25.713	6	0
+r16365541	Jhantala	10	Madhya Pradesh, India	75.178,24.939,75.21,24.963	0	0
+r16365556	Jhariya Khedi	11	Madhya Pradesh, India	75.27,24.899,75.294,24.924	0	0
+r16369827	Jhimira	10	Madhya Pradesh, India	75.322,23.495,75.355,23.519	0	0
+r16376151	Jhiranya Khacharod	10	Madhya Pradesh, India	75.438,23.372,75.481,23.396	0	0
+r16376177	Jhiranya Unhel	10	Madhya Pradesh, India	75.571,23.387,75.592,23.413	0	0
+r16376214	Jhanjhakhedi	10	Madhya Pradesh, India	75.411,23.492,75.437,23.531	0	0
+r16377710	Jhutawad	10	Madhya Pradesh, India	75.554,23.611,75.593,23.656	0	0
+r16378870	Jhangra	10	Madhya Pradesh, India	75.862,23.457,75.894,23.472	0	0
+r16379815	Jharda	9	Madhya Pradesh, India	75.699,23.587,75.751,23.639	0	0
+r16380045	Jhangri	11	Madhya Pradesh, India	75.822,23.616,75.836,23.639	0	0
+r16382073	Jhalari	10	Madhya Pradesh, India	75.871,23.48,75.918,23.511	0	0
+r16382074	Jhalara	10	Madhya Pradesh, India	75.881,23.51,75.904,23.533	0	0
+r16382099	Jhumki	10	Madhya Pradesh, India	75.965,23.538,76.009,23.574	0	0
+r16383609	Jhudo Taluka	6	Sindh, Pakistan	69.192,24.795,69.467,25.134	5	0
+r16385601	Jhirnyabuzurg	11	Madhya Pradesh, India	76.112,23.334,76.131,23.35	0	0
+r16385610	Jharnawada	11	Madhya Pradesh, India	76.056,23.349,76.087,23.385	0	0
+r16387009	Jhokra	10	Madhya Pradesh, India	75.654,23.305,75.668,23.318	0	0
+r16387032	Jhitarkhedi	10	Madhya Pradesh, India	75.909,23.365,75.938,23.391	0	0
+r16388321	Jhimiya	10	Madhya Pradesh, India	75.674,23.238,75.694,23.261	0	0
+r16388818	Jhiaroliya	10	Madhya Pradesh, India	75.627,23.02,75.665,23.043	0	0
+r16391693	Jhumki	10	Madhya Pradesh, India	75.498,23.172,75.532,23.19	0	0
+r16393132	Jhalana	11	Madhya Pradesh, India	75.397,23.052,75.438,23.071	0	0
+r16395421	Jhosla	11	Madhya Pradesh, India	74.813,23.469,74.829,23.479	0	0
+r16395428	Jhari	11	Madhya Pradesh, India	74.847,23.448,74.855,23.46	0	0
+r16400210	Jhalara	10	Madhya Pradesh, India	75.804,23.848,75.838,23.88	0	0
+r16400228	Jhounta	10	Madhya Pradesh, India	75.944,23.722,75.98,23.757	0	0
+r16405070	Jhakhli	11	Madhya Pradesh, India	76.155,23.971,76.184,23.993	0	0
+r16407912	Jhalara Agar	10	Madhya Pradesh, India	75.962,23.593,76.01,23.63	0	0
+r16410024	Jhikriya Ka Khera	10	Madhya Pradesh, India	76.069,23.698,76.093,23.715	0	0
+r16413410	Jharni	10	Madhya Pradesh, India	76.304,24.187,76.324,24.207	0	0
+r16418263	Jhumka	10	Madhya Pradesh, India	76.924,23.603,76.999,23.643	0	0
+r16420378	Jhiri	10	Madhya Pradesh, India	76.873,24.37,76.904,24.388	0	0
+r16429837	Jhiri	10	Madhya Pradesh, India	76.924,24.796,76.945,24.822	0	0
+r16429838	Jhagar	10	Madhya Pradesh, India	77.115,24.653,77.147,24.717	0	0
+r16435972	Jhitiya	10	Madhya Pradesh, India	77.631,24.409,77.656,24.428	0	0
+r16439151	Jhandi	10	Madhya Pradesh, India	77.709,24.979,77.726,24.995	0	0
+r16441276	Jhaloni	11	Madhya Pradesh, India	78.118,24.921,78.147,24.955	0	0
+r16445632	Jhanda	10	Madhya Pradesh, India	78.13,25.539,78.182,25.566	0	0
+r16446802	Jhonpri	11	Madhya Pradesh, India	77.8,25.649,77.822,25.682	0	0
+r16446804	Jhalwasa	11	Madhya Pradesh, India	77.511,25.372,77.545,25.39	0	0
+r16448691	Jhiri	10	Madhya Pradesh, India	77.457,25.527,77.526,25.578	0	0
+r16448692	Jhalwasa	10	Madhya Pradesh, India	77.469,25.583,77.516,25.619	0	0
+r16449817	Jharer	11	Madhya Pradesh, India	76.845,25.762,76.866,25.791	0	0
+r16452714	Jhundpura	10	Madhya Pradesh, India	77.435,26.314,77.516,26.405	0	0
+r16456355	Jhau	10	Madhya Pradesh, India	78.189,25.763,78.218,25.791	0	0
+r16466461	Jhagar	11	Madhya Pradesh, India	77.57,24.637,77.598,24.665	0	0
+r16469642	Jhagar	11	Madhya Pradesh, India	78.151,24.423,78.173,24.444	0	0
+r16470987	Jhikni	10	Madhya Pradesh, India	78.605,24.065,78.627,24.101	0	0
+r16472182	Jhilla	10	Madhya Pradesh, India	78.304,23.828,78.359,23.907	0	0
+r16472680	Jhamra	11	Madhya Pradesh, India	78.656,23.607,78.682,23.627	0	0
+r16474499	Jhamra	11	Madhya Pradesh, India	79.145,23.217,79.164,23.226	0	0
+r16474500	Jhamara	10	Madhya Pradesh, India	79.179,23.272,79.209,23.297	0	0
+r16475256	Jhagari	10	Madhya Pradesh, India	79.168,23.719,79.23,23.755	0	0
+r16475257	Jhura	10	Madhya Pradesh, India	79.082,23.751,79.096,23.778	0	0
+r16475718	Jharai	11	Madhya Pradesh, India	78.739,24.218,78.75,24.224	0	0
+r16475719	Jhagri	10	Madhya Pradesh, India	78.95,23.968,78.978,23.994	0	0
+r16477663	Jharkua	11	Madhya Pradesh, India	79.754,24.398,79.798,24.463	0	0
+r16479205	Jhikmau	11	Madhya Pradesh, India	79.77,25.051,79.794,25.08	0	0
+r16479571	Jhamtuli	10	Madhya Pradesh, India	79.749,24.686,79.807,24.74	0	0
+r16480088	Jhinna	10	Madhya Pradesh, India	79.856,25.168,79.916,25.21	0	0
+r16489765	Jhinna	10	Madhya Pradesh, India	80.116,24.798,80.139,24.813	0	0
+r16493073	Jhanda	10	Madhya Pradesh, India	80.557,24.872,80.582,24.891	0	0
+r16493074	Jhalai	11	Madhya Pradesh, India	80.171,24.624,80.188,24.636	0	0
+r16493926	Jhanjhar	10	Madhya Pradesh, India	80.261,24.189,80.298,24.229	0	0
+r16495569	Jhonta	10	Madhya Pradesh, India	81.007,24.802,81.022,24.815	0	0
+r16495572	Jhari	10	Madhya Pradesh, India	80.727,24.969,80.773,25.002	0	0
+r16496468	Jhingodar	10	Madhya Pradesh, India	80.499,24.435,80.562,24.487	0	0
+r16499448	Jhali	10	Madhya Pradesh, India	80.647,24.708,80.697,24.768	0	0
+r16499789	Jhand	10	Madhya Pradesh, India	81.088,24.514,81.12,24.544	0	0
+r16499790	Jhanjhar	10	Madhya Pradesh, India	81.024,24.576,81.043,24.61	0	0
+r16500175	Jhiriya	10	Madhya Pradesh, India	80.7,24.437,80.709,24.447	0	0
+r16501109	Jhanjhbari	10	Madhya Pradesh, India	80.867,24.131,80.888,24.172	0	0
+r16501516	Jhinna	10	Madhya Pradesh, India	81.201,24.426,81.228,24.455	0	0
+r16502318	Jhopa	10	Madhya Pradesh, India	81.221,24.29,81.25,24.3	0	0
+r16502320	Jhagaraha	10	Madhya Pradesh, India	81.061,24.199,81.072,24.213	0	0
+r16530282	Jhiriya	10	Madhya Pradesh, India	80.238,22.503,80.258,22.527	0	0
+r16530283	Jhilwani	10	Madhya Pradesh, India	80.124,22.452,80.143,22.478	0	0
+r16535376	Jhalewara	10	Madhya Pradesh, India	79.989,21.724,80.029,21.757	0	0
+r16536878	Jhinjhrai	10	Madhya Pradesh, India	80.211,22.767,80.238,22.78	0	0
+r16537482	Jhiri	10	Madhya Pradesh, India	79.434,22.489,79.469,22.517	0	0
+r16540746	Jhirpani	10	Madhya Pradesh, India	79.042,22.286,79.062,22.308	0	0
+r16540747	Jhilmili	10	Madhya Pradesh, India	79.316,22.262,79.35,22.288	0	0
+r16540749	Jhagraboh	10	Madhya Pradesh, India	79.158,22.264,79.186,22.281	0	0
+r16541086	Jhirpa	10	Madhya Pradesh, India	78.511,22.585,78.534,22.624	0	0
+r16541089	Jhilpipariya	10	Madhya Pradesh, India	78.62,22.292,78.653,22.313	0	0
+r16541577	Jhaunt Kalan	11	Madhya Pradesh, India	78.505,22.302,78.552,22.351	0	0
+r16542080	Jhurre	10	Madhya Pradesh, India	78.909,22.238,78.948,22.265	0	0
+r16542081	Jhanki	10	Madhya Pradesh, India	78.748,22.066,78.767,22.084	0	0
+r16542537	Jhiriya	11	Madhya Pradesh, India	78.95,21.859,78.971,21.894	0	0
+r16542539	Jhanda	10	Madhya Pradesh, India	78.924,22.093,78.952,22.115	0	0
+r16542540	Jhalakui	11	Madhya Pradesh, India	78.724,21.918,78.761,21.939	0	0
+r16542541	Jhirlinga	11	Madhya Pradesh, India	78.936,22.113,78.968,22.145	0	0
+r16542905	Jhilmili	10	Madhya Pradesh, India	79.137,22.02,79.172,22.053	0	0
+r16549558	Jholi	10	Madhya Pradesh, India	78.057,22.23,78.098,22.257	0	0
+r16554277	Jhiri	10	Madhya Pradesh, India	77.663,21.462,77.681,21.475	0	0
+r16558333	Jhirpa	10	Madhya Pradesh, India	77.012,21.776,77.047,21.814	0	0
+r16558334	Jhiranya	10	Madhya Pradesh, India	76.79,21.911,76.82,21.948	0	0
+r16558335	Jhinjri	10	Madhya Pradesh, India	77.14,21.829,77.168,21.845	0	0
+r16558336	Jharikhera	10	Madhya Pradesh, India	76.761,21.595,76.794,21.618	0	0
+r16558337	Jhagariya	10	Madhya Pradesh, India	76.703,22.201,76.738,22.227	0	0
+r16561255	Jhiri	10	Madhya Pradesh, India	76.242,21.38,76.278,21.407	0	0
+r16604746	Jhirniya	11	Madhya Pradesh, India	78.005,23.344,78.025,23.362	0	0
+r16604750	Jhiri	10	Madhya Pradesh, India	77.574,23.867,77.605,23.894	0	0
+r16604751	Jhandwa	10	Madhya Pradesh, India	77.595,24.268,77.619,24.298	0	0
+r16604753	Jharponiya	11	Madhya Pradesh, India	78.252,23.649,78.276,23.667	0	0
+r16604754	Jhagar	11	Madhya Pradesh, India	77.864,24.209,77.896,24.234	0	0
+r16604755	Jhagar	10	Madhya Pradesh, India	77.917,24.153,77.935,24.167	0	0
+r16608211	Jhira	10	Madhya Pradesh, India	79.415,23.966,79.44,23.981	0	0
+r16608216	Jhamra	10	Madhya Pradesh, India	79.21,23.278,79.343,23.337	0	0
+r16608220	Jhagri	10	Madhya Pradesh, India	79.262,23.908,79.281,23.927	0	0
+r16608221	Jhagri	10	Madhya Pradesh, India	79.465,23.903,79.489,23.921	0	0
+r16608222	Jhagar	10	Madhya Pradesh, India	79.218,23.776,79.267,23.824	0	0
+r16614374	Jhingrai	10	Madhya Pradesh, India	80.037,23.437,80.06,23.458	0	0
+r16614376	Jhilmila	10	Madhya Pradesh, India	80.39,23.304,80.41,23.326	0	0
+r16614379	Jhalon	10	Madhya Pradesh, India	79.459,23.106,79.49,23.145	0	0
+r16614381	Jhansi	10	Madhya Pradesh, India	80.074,23.353,80.091,23.369	0	0
+r16614382	Jhansi	10	Madhya Pradesh, India	79.685,23.066,79.709,23.084	0	0
+r16618120	Jhiriya	10	Madhya Pradesh, India	78.632,22.955,78.649,22.983	0	0
+r16618122	Jhiri Kalan	10	Madhya Pradesh, India	79.25,22.962,79.268,23.001	0	0
+r16618124	Jhiri	10	Madhya Pradesh, India	78.874,23.053,78.904,23.063	0	0
+r16618126	Jhikoli	10	Madhya Pradesh, India	78.504,22.992,78.535,23.012	0	0
+r16618128	Jhanjhankhera	10	Madhya Pradesh, India	78.714,22.871,78.737,22.902	0	0
+r16618131	Jhamar	10	Madhya Pradesh, India	79.314,23.07,79.343,23.087	0	0
+r16618132	Jhamar	10	Madhya Pradesh, India	78.713,22.757,78.734,22.772	0	0
+r16618133	Jhamri	10	Madhya Pradesh, India	79.004,22.915,79.029,22.926	0	0
+r16618134	Jhamar	10	Madhya Pradesh, India	79.011,22.92,79.033,22.938	0	0
+r16621711	Jhirpani	10	Madhya Pradesh, India	78.482,23.556,78.507,23.582	0	0
+r16621714	Jhiriya	10	Madhya Pradesh, India	78.357,23.707,78.383,23.717	0	0
+r16621717	Jhamar	11	Madhya Pradesh, India	78.525,23.271,78.557,23.301	0	0
+r16621718	Jhagar	11	Madhya Pradesh, India	77.625,23.141,77.642,23.15	0	0
+r16625872	Jhiriya	11	Madhya Pradesh, India	78.641,22.732,78.658,22.751	0	0
+r16625873	Jhinganpur	11	Madhya Pradesh, India	77.394,22.349,77.414,22.38	0	0
+r16625875	Jhallai	10	Madhya Pradesh, India	77.495,22.559,77.527,22.586	0	0
+r16625877	Jharbira	10	Madhya Pradesh, India	77.523,22.406,77.549,22.452	0	0
+r16625880	Jhaisargond	11	Madhya Pradesh, India	78.064,22.785,78.084,22.81	0	0
+r16625881	Jhagar	11	Madhya Pradesh, India	77.496,22.546,77.516,22.566	0	0
+r16627000	Jhugariya	10	Madhya Pradesh, India	77.037,22.472,77.057,22.482	0	0
+r16627002	Jhirpi	10	Madhya Pradesh, India	77.124,21.991,77.156,22.021	0	0
+r16627004	Jhiri	10	Madhya Pradesh, India	77.175,22.136,77.198,22.165	0	0
+r16627007	Jharpa	10	Madhya Pradesh, India	77.011,22.344,77.053,22.358	0	0
+r16627010	Jhanjhri	10	Madhya Pradesh, India	76.899,22.279,76.92,22.294	0	0
+r16627011	Jhalwan	10	Madhya Pradesh, India	76.92,22.358,76.959,22.391	0	0
+r16628676	Jhabua	9	Madhya Pradesh, India	74.58,22.622,74.756,22.78	12	0
+r16628677	Jharni	11	Madhya Pradesh, India	74.319,23.052,74.355,23.079	0	0
+r16638086	Jhirniya	10	Madhya Pradesh, India	76.715,22.442,76.738,22.469	0	0
+r16638087	Jhikrakhera	10	Madhya Pradesh, India	76.198,22.753,76.225,22.767	0	0
+r16641215	Jhundi	10	Madhya Pradesh, India	76.965,23.404,76.988,23.432	0	0
+r16643419	Jhiri	10	Madhya Pradesh, India	77.169,23.624,77.199,23.669	0	0
+r16643426	Jhalpipli	11	Madhya Pradesh, India	77.321,22.89,77.412,22.963	0	0
+r16643427	Jhalki	10	Madhya Pradesh, India	76.958,22.977,76.995,23.002	0	0
+r16645795	Jhikariya Kalan	11	Madhya Pradesh, India	77.472,23.568,77.5,23.584	0	0
+r16653742	Jhal Jhao Tehsil	6	Balochistan, Pakistan	65.149,25.457,66.285,27.168	8	0
+r16661247	Jhal Magsi District	4	Balochistan, Pakistan	67.159,27.892,67.802,28.853	11	0
+r16661385	Jhal Magsi Tehsil	6	Balochistan, Pakistan	67.315,27.892,67.684,28.539	5	0
+r16662245	Jhat Pat Tehsil	6	Balochistan, Pakistan	67.98,28.227,68.47,28.621	5	0
+r16672855	Jhirniya	10	Madhya Pradesh, India	76.106,21.789,76.16,21.81	0	0
+r16673368	Jhiriya	10	Madhya Pradesh, India	78.773,22.965,78.798,22.974	0	0
+r16675066	Jhundgaon	11	Madhya Pradesh, India	77.154,22.165,77.176,22.189	0	0
+r16675067	Jharpa	10	Madhya Pradesh, India	77.171,22.177,77.211,22.214	0	0
+r16679606	Jhari	10	Madhya Pradesh, India	80.884,24.714,80.911,24.742	0	0
+r16769804	Jhimuli	11	Jharkhand, India	87.53,24.911,87.551,24.936	0	6
+r16833950	Jhiktia	10	Jharkhand, India	87.765,24.858,87.772,24.871	0	7
 r1942946	Jhajjar	4	Haryana, India	76.283,28.354,76.968,28.84	12	0
 r1949106	Jhunjhunu	4	Rajasthan, India	75.024,27.641,76.097,28.519	13	0
 r1950089	Jhalawar	4	Rajasthan, India	75.459,23.756,76.947,24.871	12	0
 r1959122	Jhansi	4	Uttar Pradesh, India	78.301,25.107,79.42,25.953	12	0
 r1960191	Jharkhand	3	India	83.328,21.97,87.963,25.349	17	15
 r1976161	Jhabua	4	Madhya Pradesh, India	74.319,22.529,75.016,23.245	12	0
-r19794148	Jhalai Shalshiri Union	6	রংপুর বিভাগ, বাংলাদেশ	88.465,26.222,88.542,26.279	7	0
+r19794148	Jhalai Shalshiri Union	6	Rangpur Division, Bangladesh	88.465,26.222,88.542,26.279	7	0
 r1984035	Jharsuguda	4	Odisha, India	83.421,21.566,84.388,22.038	12	0
-r3540143	Jharodha Kalan	10	Delhi, India	76.95,28.65,76.955,28.656	0	0
-r3550604	Jhatikra	6	Delhi, India	76.961,28.518,76.966,28.522	0	0
+r21066247	Jhara Wala	10	Punjab, Pakistan	74.329,32.211,74.356,32.229	0	0
+r3540143	Jharodha Kalan	10	Delhi, India	76.95,28.65,76.955,28.656	10	0
 r3555828	Jhuljhuli	10	Delhi, India	76.901,28.535,76.904,28.54	8	0
-r3813239	Jhil Khuranja	6	Delhi, India	77.272,28.654,77.277,28.66	0	0
-r3870006	Jhilmil Indl Area	6	Delhi, India	77.306,28.673,77.321,28.676	0	0
-r3893303	Jharoda Dairy	6	Delhi, India	77.199,28.735,77.202,28.736	0	0
-r4660221	Jhalokathi District	4	বরিশাল বিভাগ, বাংলাদেশ	90.02,22.337,90.384,22.787	12	11
-r7522458	Jhapa	4	कोशी प्रदेश, नेपाल	87.637,26.361,88.19,26.806	13	0
-r8180305	Jhelum Tehsil	6	پنجاب, پاکستان	73.275,32.641,73.784,33.064	9	0
-r9521179	Jhenaidah District	4	খুলনা বিভাগ, বাংলাদেশ	88.696,23.219,89.382,23.769	12	0
+r4660221	Jhalokathi District	4	Barishal Division, Bangladesh	90.02,22.337,90.384,22.787	12	11
+r4681540	Jhalakathi Sadar Subdistrict	4	Barishal Division, Bangladesh	90.096,22.581,90.279,22.787	10	10
+r7522458	Jhapa	4	Koshi Province, Nepal	87.637,26.361,88.19,26.806	13	0
+r8162534	Jhelum District	4	Punjab, Pakistan	72.618,32.408,73.784,33.249	13	0
+r8180305	Jhelum Tehsil	6	Punjab, Pakistan	73.275,32.641,73.784,33.064	9	0
+r9521179	Jhenaidah District	4	Khulna Division, Bangladesh	88.696,23.219,89.382,23.769	12	0
 r9541218	Jhargram	4	West Bengal, India	86.558,21.866,87.258,22.799	13	0
-r9548027	Jhunagachh Chapani Union	6	রংপুর বিভাগ, বাংলাদেশ	89.004,26.08,89.099,26.15	7	0
+r9548027	Jhunagachh Chapani Union	6	Rangpur Division, Bangladesh	89.004,26.08,89.099,26.15	7	0
+r9631057	Jhunjhunun Tehsil	4	Rajasthan, India	75.098,27.941,75.583,28.27	0	0
+r9636372	Jhadol Tehsil	4	Rajasthan, India	73.194,24.002,73.627,24.561	0	0
+r9642630	Jhalrapatan Tehsil	4	Rajasthan, India	76.018,24.403,76.242,24.8	0	0
+r9669617	Jhalod Taluka	4	Gujarat, India	74.05,22.892,74.365,23.19	8	0
+r9670691	Jhagadiya Taluka	4	Gujarat, India	73.06,21.578,73.396,21.936	8	0
+r9694685	Jhabua Tahsil	4	Madhya Pradesh, India	74.426,22.67,74.698,22.93	3	0
+r9695382	Jhiranya Tahsil	4	Madhya Pradesh, India	75.721,21.369,76.171,21.855	3	0
+r9708034	Jhargram	4	West Bengal, India	86.898,22.256,87.258,22.5	9	0
+r9765382	Jharasangam mandal	4	Telangana, India	77.62,17.659,77.803,17.831	6	0
+r9954951	Jharia-Cum-Jorapokhar-Cum-Sindri	4	Jharkhand, India	86.37,23.651,86.443,23.778	8	0
+r9965465	Jhinkpani	4	Jharkhand, India	85.723,22.352,85.874,22.504	0	0
+r9979432	Jhanduta	4	Himachal Pradesh, India	76.451,31.252,76.752,31.486	0	0

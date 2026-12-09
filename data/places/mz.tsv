@@ -1,23 +1,117 @@
-n12001116653	Mzaki مزاكي	8	Ngazidja القمر الكبرى, Comores Komori جزر القمر	43.248,-11.753,43.284,-11.717	8	0
-n262183934	Mzuzu	8	Northern Region, Malawi	33.994,-11.489,34.051,-11.433	12	10
-n262432645	Mzimba	9	Northern Region, Malawi	33.577,-11.917,33.614,-11.881	11	8
-n9976911327	Mzeerʻah	9	أبو ظبي, الإمارات العربية المتحدة	53.76,23.079,53.799,23.115	0	0
-r11295284	Mzraat Kefraya	6	محافظة الشمال, لبنان	35.951,34.439,35.979,34.455	0	0
-r13251501	Mzeerʻah	6	أبو ظبي, الإمارات العربية المتحدة	53.677,22.976,53.946,23.212	0	0
-r17796478	Mzakkeh	6	محافظة جبل لبنان, لبنان	35.633,33.888,35.66,33.904	0	0
-r18038968	Mzaraat El Khreibeh	11	محافظة النبطية, لبنان	35.447,33.467,35.468,33.477	0	0
-r18861795	Mzairaa Baabda	11	محافظة جبل لبنان, لبنان	35.648,33.826,35.66,33.834	0	0
-r2753081	Mzefroune امزفرون	10	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.798,34.788,-5.661,34.917	8	7
-r2821088	Mzilate	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.19,31.638,-9.039,31.799	0	7
-r2821122	Mzoudia	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.82,31.5,-8.366,31.757	9	8
-r2827135	M'Zizel امزيزل	10	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.873,32.052,-4.549,32.29	7	7
-r2830940	M'Zouda	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.646,31.127,-8.458,31.341	0	8
-r2866436	Mzoura	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.063,32.734,-7.825,32.924	8	7
-r2881937	M'Zem Sanhaja	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.188,31.941,-7.053,32.042	9	8
-r4120779	M'Ziraa	6	بسكرة ⵜⵉⴱⴻⵙⴽⴻⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.102,34.692,6.471,35.082	9	7
-r439107	Mžany	10	Královéhradecký kraj, Česko	15.64,50.274,15.69,50.311	9	5
-r5752210	M'zee L. D. Kabila	6	Haut-Katanga, République démocratique du Congo	27.53,-11.699,27.543,-11.677	0	0
-r5911518	Mzamza Janoubia	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.679,32.862,-7.456,33.132	8	8
-r6159445	Mzurowa	10	Woj Świętokrzyskie, Polska	20.297,50.709,20.36,50.752	8	0
-r7165005	Mzara	10	ولاية القصرين, تونس	9.104,35.009,9.22,35.14	0	0
-r7343189	Mzimba	4	Northern Region, Malawi	33.225,-12.73,34.103,-10.961	11	0
+n12001116653	Mzaki مزاكي	8	Grande Comore, Comoros	43.248,-11.753,43.284,-11.717	8	0
+n262183934	Mzuzu	8	Mzimba, Malawi	33.994,-11.489,34.051,-11.433	12	10
+n262432645	Mzimba	9	Mzimba, Malawi	33.577,-11.917,33.614,-11.881	11	8
+n9976911327	Mzeerʻah	9	Abu Dhabi Emirate, United Arab Emirates	53.76,23.079,53.799,23.115	0	0
+r11295284	Mzraat Kefraya	6	North Governorate, Lebanon	35.951,34.439,35.979,34.455	0	0
+r11384151	MZ Bjelimići	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.152,43.468,18.386,43.634	9	0
+r11561797	MZ Butmir	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.309,43.802,18.339,43.829	0	0
+r11564577	MZ Donji Kotorac	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.329,43.804,18.352,43.824	0	0
+r11843068	MZ Ljubic	10	Central Serbia, Serbia	20.339,43.883,20.398,43.92	10	3
+r11843069	MZ Konjevići	10	Central Serbia, Serbia	20.382,43.889,20.407,43.915	9	5
+r13251501	Mzeerʻah	6	Abu Dhabi Emirate, United Arab Emirates	53.677,22.976,53.946,23.212	0	0
+r17796478	Mzakkeh	6	Mount Lebanon Governorate, Lebanon	35.633,33.888,35.66,33.904	0	0
+r18038968	Mzaraat El Khreibeh	11	Nabatieh Governorate, Lebanon	35.447,33.467,35.468,33.477	0	0
+r18861795	Mzairaa Baabda	11	Mount Lebanon Governorate, Lebanon	35.648,33.826,35.66,33.834	0	0
+r19138410	MZ "Dr Mladen Stojanović" Palančište	6	Republika Srpska, Bosnia and Herzegovina	16.689,44.993,16.79,45.068	0	0
+r19138636	MZ Tukovi	6	Republika Srpska, Bosnia and Herzegovina	16.677,44.956,16.709,44.991	0	0
+r19138785	MZ Raškovac	6	Republika Srpska, Bosnia and Herzegovina	16.659,44.974,16.705,45.009	0	0
+r19138786	MZ Kokin grad	6	Republika Srpska, Bosnia and Herzegovina	16.706,44.961,16.727,44.98	0	0
+r20709293	MZ Hubjeri	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.989,43.654,19.017,43.682	0	0
+r20709307	MZ Goražde 3	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.967,43.647,18.996,43.672	0	0
+r20712231	MZ Goražde 4	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.971,43.668,19,43.693	0	0
+r20732616	MZ Goražde 1	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.951,43.637,18.975,43.675	0	0
+r20732799	MZ Goražde 2	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.905,43.654,18.98,43.686	0	0
+r20732832	MZ Vitkovići	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.92,43.611,18.97,43.659	0	0
+r20816286	MZ Zupčići	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.963,43.612,19.017,43.658	0	0
+r20816565	MZ Sadba	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.875,43.591,18.946,43.623	0	0
+r20818097	MZ  Orahovice	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.705,43.644,18.831,43.726	0	0
+r20818141	MZ Faočići	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.763,43.653,18.807,43.7	0	0
+r20818166	MZ Ilovača	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.762,43.617,18.844,43.669	0	0
+r20818169	MZ Osanica	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.838,43.596,18.876,43.64	0	0
+r20818213	MZ Vranići	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.872,43.613,18.931,43.632	0	0
+r20818264	MZ Posestra	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.869,43.619,18.911,43.649	0	0
+r20826333	MZ Mravinjac	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.92,43.619,18.948,43.646	0	0
+r20826513	MZ Rešetnica	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.838,43.619,18.875,43.656	0	0
+r20828369	MZ Bogušići	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.9,43.625,18.938,43.657	0	0
+r20828643	MZ Osječani	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.828,43.679,18.984,43.727	0	0
+r20828739	MZ Kraboriš	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.797,43.664,18.844,43.719	0	0
+r20828754	MZ Berič	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.833,43.646,18.922,43.707	0	0
+r20829131	MZ Jabuka	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.525,43.587,18.737,43.682	0	0
+r20829153	MZ Ustikolina	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.692,43.568,18.866,43.652	0	0
+r20829304	MZ Vražalice	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.864,43.716,18.939,43.773	0	0
+r20829309	MZ Cvilin	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.794,43.569,18.885,43.599	0	0
+r2575283	MZ "Babića bašča"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.434,43.851,18.458,43.86	9	0
+r2575284	MZ "Baščaršija"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.425,43.857,18.434,43.861	0	0
+r2575285	MZ "Bistrik"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.428,43.852,18.436,43.859	0	0
+r2575286	MZ "Hrid-Jarčedoli"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.434,43.846,18.458,43.857	0	0
+r2575287	MZ "Kovači"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.431,43.858,18.442,43.865	7	0
+r2575288	MZ "Logavina"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.425,43.86,18.432,43.869	0	0
+r2575289	MZ "Mahmutovac"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.431,43.844,18.443,43.853	0	0
+r2575290	MZ "Medrese"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.428,43.86,18.439,43.872	0	0
+r2575291	MZ "Toka Džeka"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.425,43.845,18.436,43.854	0	0
+r2575292	MZ "Vratnik"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.437,43.858,18.446,43.867	11	0
+r2575293	MZ "Širokača"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.416,43.826,18.465,43.855	0	0
+r2575992	MZ "Ferhadija"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.422,43.856,18.427,43.861	0	0
+r2575993	MZ "Mjedenica"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.423,43.854,18.429,43.857	0	0
+r2576278	MZ "Mošćanica"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.428,43.847,18.517,43.967	0	0
+r2576279	MZ "Sedrenik"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.426,43.867,18.448,43.885	0	0
+r2576280	MZ "Sumbuluša"	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.434,43.863,18.442,43.871	0	0
+r2753081	Mzefroune امزفرون	10	Tangier-Tetouan-Al Hoceima, Morocco	-5.798,34.788,-5.661,34.917	8	7
+r2821088	Mzilate امزيلات	6	Marrakech-Safi, Morocco	-9.19,31.638,-9.039,31.799	0	7
+r2821122	Mzoudia	10	Marrakech-Safi, Morocco	-8.82,31.5,-8.366,31.757	9	8
+r2821122	Mzoudia المزوضية	10	Marrakech-Safi, Morocco	-8.82,31.5,-8.366,31.757	9	8
+r2827135	M'Zizel امزيزل	6	Drâa-Tafilalet, Morocco	-4.873,32.052,-4.549,32.29	7	7
+r2830940	M'Zouda	10	Marrakech-Safi, Morocco	-8.646,31.127,-8.458,31.341	0	8
+r2866436	Mzoura	10	Casablanca-Settat, Morocco	-8.063,32.734,-7.825,32.924	8	7
+r2881937	M'Zem Sanhaja	10	Marrakech-Safi, Morocco	-7.188,31.941,-7.053,32.042	9	8
+r4120779	M'Ziraa	10	Biskra, Algeria	6.102,34.692,6.471,35.082	9	7
+r439107	Mžany	10	Hradec Králové Region, Czechia	15.64,50.274,15.69,50.311	9	5
+r5736396	MZ Gomjenica	6	Republika Srpska, Bosnia and Herzegovina	16.687,44.937,16.736,44.968	0	0
+r5736397	MZ Gornji Orlovci	6	Republika Srpska, Bosnia and Herzegovina	16.75,44.979,16.786,45.014	0	0
+r5736398	MZ Donji Orlovci	6	Republika Srpska, Bosnia and Herzegovina	16.735,44.941,16.792,44.984	0	0
+r5736399	MZ Orlovača	6	Republika Srpska, Bosnia and Herzegovina	16.712,44.956,16.751,44.979	0	0
+r5736400	MZ Prijedor II	6	Republika Srpska, Bosnia and Herzegovina	16.709,44.975,16.745,44.997	0	0
+r5736401	MZ Prijedor centar	6	Republika Srpska, Bosnia and Herzegovina	16.691,44.973,16.717,44.992	0	0
+r5736402	MZ Čirkin Polje	6	Republika Srpska, Bosnia and Herzegovina	16.726,44.974,16.754,45.004	0	0
+r5736523	MZ Brezičani	6	Republika Srpska, Bosnia and Herzegovina	16.632,44.997,16.701,45.042	0	0
+r5736574	MZ Gornja Dragotinja	6	Republika Srpska, Bosnia and Herzegovina	16.576,45.02,16.65,45.083	0	0
+r5737051	MZ Trnopolje	6	Republika Srpska, Bosnia and Herzegovina	16.768,44.908,16.844,44.96	0	0
+r5738308	MZ Jutrogošta	6	Republika Srpska, Bosnia and Herzegovina	16.643,45.033,16.698,45.085	0	0
+r5738309	MZ Gornji Jelovac	6	Republika Srpska, Bosnia and Herzegovina	16.684,45.044,16.769,45.096	0	0
+r5738322	MZ Božići	6	Republika Srpska, Bosnia and Herzegovina	16.752,44.992,16.831,45.057	0	0
+r5738334	MZ Petrovo	6	Republika Srpska, Bosnia and Herzegovina	16.687,44.907,16.769,44.954	0	0
+r5739688	MZ Rasavci	6	Republika Srpska, Bosnia and Herzegovina	16.629,44.854,16.727,44.911	0	0
+r5740083	MZ Zecovi	6	Republika Srpska, Bosnia and Herzegovina	16.632,44.893,16.696,44.931	0	0
+r5740633	MZ Ljubija	6	Republika Srpska, Bosnia and Herzegovina	16.566,44.863,16.643,44.946	0	0
+r5742090	MZ Gornja Ravska	6	Republika Srpska, Bosnia and Herzegovina	16.492,44.882,16.571,44.921	0	0
+r5742091	MZ Donji Volar	6	Republika Srpska, Bosnia and Herzegovina	16.547,44.96,16.634,45.008	0	0
+r5742092	MZ Miska Glava	6	Republika Srpska, Bosnia and Herzegovina	16.482,44.898,16.579,44.968	0	0
+r5742093	MZ Šurkovac	6	Republika Srpska, Bosnia and Herzegovina	16.538,44.913,16.593,44.979	0	0
+r5742105	MZ Ljeskare i Kalajevo	6	Republika Srpska, Bosnia and Herzegovina	16.59,44.943,16.653,44.977	0	0
+r5742106	MZ Rakovčani	6	Republika Srpska, Bosnia and Herzegovina	16.632,44.958,16.694,44.979	0	0
+r5742107	MZ Rizvanovići	6	Republika Srpska, Bosnia and Herzegovina	16.629,44.968,16.693,44.984	0	0
+r5742108	MZ Cikote	6	Republika Srpska, Bosnia and Herzegovina	16.596,44.979,16.653,45.026	0	0
+r5742112	MZ Bišćani	6	Republika Srpska, Bosnia and Herzegovina	16.633,44.979,16.68,45	0	0
+r5742113	MZ Hambarine	6	Republika Srpska, Bosnia and Herzegovina	16.647,44.936,16.692,44.972	0	0
+r5742114	MZ Čarakovo	6	Republika Srpska, Bosnia and Herzegovina	16.642,44.924,16.696,44.958	0	0
+r5743940	MZ Donja Ljubija	6	Republika Srpska, Bosnia and Herzegovina	16.59,44.925,16.65,44.953	0	0
+r5744406	MZ Busnovi	6	Republika Srpska, Bosnia and Herzegovina	16.732,44.808,16.837,44.892	0	0
+r5744407	MZ Gradina	6	Republika Srpska, Bosnia and Herzegovina	16.878,44.797,16.948,44.88	0	0
+r5744408	MZ Marićka	6	Republika Srpska, Bosnia and Herzegovina	16.796,44.808,16.897,44.908	0	0
+r5744409	MZ Rakelići	6	Republika Srpska, Bosnia and Herzegovina	16.691,44.861,16.816,44.944	0	0
+r5744418	MZ Bistrica	6	Republika Srpska, Bosnia and Herzegovina	16.932,44.904,17.023,45.01	0	0
+r5744419	MZ Kevljani	6	Republika Srpska, Bosnia and Herzegovina	16.841,44.887,16.903,44.941	0	0
+r5744420	MZ Lamovita	6	Republika Srpska, Bosnia and Herzegovina	16.897,44.919,16.982,45.02	0	0
+r5744421	MZ Omarska	6	Republika Srpska, Bosnia and Herzegovina	16.846,44.863,16.96,44.93	0	0
+r5744460	MZ Kozaruša	6	Republika Srpska, Bosnia and Herzegovina	16.78,44.955,16.864,45.057	0	0
+r5744477	MZ Kamičani	6	Republika Srpska, Bosnia and Herzegovina	16.828,44.922,16.956,45.025	0	0
+r5744478	MZ Kozarac	6	Republika Srpska, Bosnia and Herzegovina	16.805,44.944,16.929,45.058	0	0
+r5744486	MZ Gornji Petrov Gaj	6	Republika Srpska, Bosnia and Herzegovina	16.85,44.923,16.885,44.941	0	0
+r5744487	MZ Petrov Gaj	6	Republika Srpska, Bosnia and Herzegovina	16.813,44.892,16.857,44.932	0	0
+r5911518	Mzamza Janoubia	6	Casablanca-Settat, Morocco	-7.679,32.862,-7.456,33.132	8	8
+r5963513	MZ Hreša	6	Republika Srpska, Bosnia and Herzegovina	18.467,43.855,18.547,43.93	0	0
+r5964497	MZ Bulozi	6	Republika Srpska, Bosnia and Herzegovina	18.465,43.835,18.536,43.878	0	0
+r5964498	MZ Vučija Luka	6	Republika Srpska, Bosnia and Herzegovina	18.492,43.899,18.623,44.041	0	0
+r5964499	MZ Trebević	6	Republika Srpska, Bosnia and Herzegovina	18.408,43.798,18.503,43.847	0	0
+r6159445	Mzurowa	10	Holy Cross Voivodeship, Poland	20.297,50.709,20.36,50.752	8	0
+r7343189	Mzimba	3	Malawi	33.225,-12.73,34.103,-10.961	11	0

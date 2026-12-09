@@ -1,672 +1,653 @@
-r1025051	Szegvár	10	Csongrád-Csanád megye, Magyarország	20.139,46.54,20.329,46.616	11	7
-r1025059	Székkutas	10	Csongrád-Csanád megye, Magyarország	20.415,46.441,20.615,46.57	11	6
-r1025065	Szatymaz	10	Csongrád-Csanád megye, Magyarország	19.97,46.3,20.108,46.402	11	7
-r1025074	Szentes	9	Csongrád-Csanád megye, Magyarország	20.17,46.576,20.524,46.812	14	8
-r1025105	Szeged	8	Csongrád-Csanád megye, Magyarország	19.972,46.116,20.309,46.35	16	10
-r1026149	Szabadkígyós	10	Békés megye, Magyarország	21.059,46.556,21.146,46.646	11	6
-r1026158	Szeghalom	9	Békés megye, Magyarország	21.011,46.921,21.355,47.143	12	7
-r1026183	Szarvas	9	Békés megye, Magyarország	20.485,46.773,20.729,46.921	13	8
-r1027752	Szárliget	10	Komárom-Esztergom megye, Magyarország	18.455,47.471,18.544,47.525	11	6
-r1027764	Szákszend	10	Komárom-Esztergom megye, Magyarország	18.118,47.488,18.207,47.596	10	6
-r1027776	Szomor	10	Komárom-Esztergom megye, Magyarország	18.65,47.575,18.722,47.618	11	6
-r1027786	Szomód	10	Komárom-Esztergom megye, Magyarország	18.278,47.662,18.414,47.712	10	6
-r10756032	Szczechów	11	Woj Dolnoslaskie, Polska	15.779,51.001,15.786,51.005	0	0
-r1078431	Szentgál	10	Veszprém megye, Magyarország	17.652,47.057,17.806,47.228	11	6
-r1078476	Szentantalfa	10	Veszprém megye, Magyarország	17.653,46.895,17.703,46.929	11	5
-r1078504	Szőc	10	Veszprém megye, Magyarország	17.49,46.999,17.535,47.035	10	5
-r1078541	Szápár	10	Veszprém megye, Magyarország	18.019,47.299,18.066,47.335	10	5
-r1078544	Szentjakabfa	10	Veszprém megye, Magyarország	17.649,46.928,17.688,46.968	10	4
-r1078545	Szentimrefalva	10	Veszprém megye, Magyarország	17.269,47.04,17.312,47.092	9	4
-r1078600	Szentkirályszabadja	10	Veszprém megye, Magyarország	17.931,47.029,17.996,47.083	12	6
-r1078618	Szentbékkálla	10	Veszprém megye, Magyarország	17.54,46.864,17.595,46.909	11	4
-r1078643	Szigliget	10	Veszprém megye, Magyarország	17.403,46.748,17.47,46.833	12	5
-r10928206	Szembekowo	10	Woj Kujawsko-Pomorskie, Polska	18.831,53.026,18.87,53.061	9	5
-r11125561	Szczytnik	10	Woj Mazowieckie, Polska	21.674,52.227,21.715,52.253	7	0
-r11132079	Szambory	10	Woj Mazowieckie, Polska	21.787,52.252,21.803,52.263	8	0
-r11145599	Szymony	10	Woj Mazowieckie, Polska	21.803,52.183,21.857,52.209	8	0
-r112432	Százhalombatta	9	Pest megye, Magyarország	18.858,47.274,18.951,47.349	13	8
-r1130313	Szentkirály	10	Bács-Kiskun megye, Magyarország	19.828,46.877,20.005,46.998	11	6
-r1130319	Szakmár	10	Bács-Kiskun megye, Magyarország	19.017,46.525,19.194,46.62	10	6
-r1130324	Szalkszentmárton	10	Bács-Kiskun megye, Magyarország	18.949,46.923,19.145,47.005	11	6
-r1130361	Szabadszállás	9	Bács-Kiskun megye, Magyarország	19.129,46.81,19.421,46.951	12	7
-r1130428	Szank	10	Bács-Kiskun megye, Magyarország	19.543,46.525,19.722,46.628	11	6
-r1130429	Szeremle	10	Bács-Kiskun megye, Magyarország	18.811,46.099,18.938,46.166	10	6
-r1131361	Szarvaskend	10	Vas megye, Magyarország	16.667,46.955,16.699,47.015	10	4
-r1131378	Szalafő	10	Vas megye, Magyarország	16.292,46.841,16.388,46.893	11	4
-r1131386	Szakonyfalu	10	Vas megye, Magyarország	16.212,46.887,16.252,46.943	11	5
-r1131453	Szentgotthárd	9	Vas megye, Magyarország	16.23,46.883,16.36,47.014	14	7
-r1131466	Szeleste	10	Vas megye, Magyarország	16.783,47.285,16.853,47.344	10	5
-r1131472	Szemenye	10	Vas megye, Magyarország	16.881,47.078,16.952,47.116	9	5
-r1131479	Szaknyér	10	Vas megye, Magyarország	16.51,46.859,16.534,46.881	10	3
-r1131508	Szőce	10	Vas megye, Magyarország	16.549,46.868,16.615,46.93	10	5
-r1131669	Szentpéterfa	10	Vas megye, Magyarország	16.463,47.054,16.56,47.127	11	5
-r1131673	Szombathely	8	Vas megye, Magyarország	16.528,47.154,16.698,47.283	15	9
-r1132227	Szergény	10	Vas megye, Magyarország	17.215,47.314,17.296,47.357	9	4
-r11586664	Szeligi	10	Woj Mazowieckie, Polska	20.457,51.95,20.475,51.968	7	0
-r11644967	Szczeglin Poduchowny	10	Woj Mazowieckie, Polska	21.199,52.987,21.219,53.009	7	0
-r11688546	Szymanów	11	Woj Mazowieckie, Polska	20.347,52.149,20.413,52.176	11	0
-r11696517	Szymankowszczyzna	10	Woj Mazowieckie, Polska	21.568,52.238,21.601,52.267	9	0
-r11741775	Szujskiego	6	Woj Małopolskie, Polska	20.691,49.604,20.702,49.615	0	0
-r11958229	Szczerbanówka	6	Woj Podkarpackie, Polska	22.211,49.21,22.25,49.246	0	0
-r12014245	Szotland	6	Woj Pomorskie, Polska	18.392,54.762,18.499,54.795	0	0
-r12134143	Szymanowice Duże	10	Woj Mazowieckie, Polska	21.261,51.876,21.311,51.895	7	0
-r12134148	Szymanowice Małe	10	Woj Mazowieckie, Polska	21.281,51.87,21.303,51.886	8	0
-r12136195	Szynczyce	10	Woj Łódzkie, Polska	19.617,51.549,19.651,51.584	8	0
-r12139156	Szymaniszki	10	Woj Łódzkie, Polska	19.773,51.823,19.794,51.83	7	0
-r12239646	Szeroka	6	Woj Śląskie, Polska	18.59,49.97,18.653,50.007	10	0
-r12282552	Szewa	10	Woj Kujawsko-Pomorskie, Polska	18.86,53.081,18.894,53.105	8	0
-r12475842	Szropy	10	Woj Pomorskie, Polska	19.126,53.964,19.191,54	9	5
-r12493639	Sztumskie Pole	10	Woj Pomorskie, Polska	18.974,53.925,19.028,53.946	8	0
-r12497366	Sztumska Wieś	10	Woj Pomorskie, Polska	18.961,53.885,19.058,53.912	10	5
-r12499909	Szymankowo	10	Woj Pomorskie, Polska	18.894,54.049,18.954,54.084	10	5
-r12501162	Szropy-Niziny	10	Woj Pomorskie, Polska	19.145,53.998,19.174,54.018	7	0
-r12508532	Szawałd	10	Woj Pomorskie, Polska	19.089,54.044,19.142,54.096	8	4
-r12518715	Szaleniec	10	Woj Pomorskie, Polska	19.247,54.023,19.282,54.053	8	4
-r12521351	Szlagnowo	10	Woj Pomorskie, Polska	19.216,54.045,19.253,54.065	8	4
-r12568896	Szerzawa	10	Woj Pomorskie, Polska	18.862,54.294,18.871,54.301	7	0
-r12571978	Szczecin	10	Woj Łódzkie, Polska	19.7,51.903,19.732,51.927	9	0
-r12626415	Szadówko	10	Woj Pomorskie, Polska	18.873,53.844,18.889,53.853	7	0
-r12628190	Szałwinek	10	Woj Pomorskie, Polska	18.868,53.84,18.881,53.845	7	0
-r12638366	Szopowo	10	Woj Pomorskie, Polska	19.036,53.789,19.056,53.808	0	0
-r12651796	Szczerbięcin	10	Woj Pomorskie, Polska	18.592,54.106,18.635,54.126	8	4
-r12687613	Szkopówka	6	Woj Mazowieckie, Polska	21.238,52.236,21.264,52.246	0	0
-r12702964	Szygi	10	Woj Mazowieckie, Polska	21.316,52.897,21.365,52.932	7	0
-r12721543	Szreniawa	10	Woj Wielkopolskie, Polska	16.785,52.291,16.809,52.33	11	5
-r1273068	Szolnok	8	Jász-Nagykun-Szolnok megye, Magyarország	20.071,47.097,20.296,47.265	15	9
-r1273072	Szajol	10	Jász-Nagykun-Szolnok megye, Magyarország	20.245,47.121,20.341,47.205	11	7
-r12754113	Sznyfin	10	Woj Wielkopolskie, Polska	16.547,52.279,16.572,52.297	7	0
-r12754114	Szewce	10	Woj Wielkopolskie, Polska	16.468,52.294,16.547,52.335	8	0
-r1311723	Szijártóháza	10	Zala megye, Magyarország	16.424,46.611,16.454,46.652	9	3
-r1311788	Szentgyörgyvölgy	10	Zala megye, Magyarország	16.369,46.695,16.45,46.772	10	5
-r1315861	Szilvágy	10	Zala megye, Magyarország	16.597,46.697,16.672,46.77	9	4
-r1317776	Szinpetri	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.586,48.474,20.637,48.512	10	4
-r1317779	Szalonna	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.695,48.436,20.802,48.485	12	5
-r1317783	Szemere	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.038,48.444,21.125,48.517	10	5
-r1317789	Szászfa	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.91,48.449,20.964,48.496	10	3
-r1317795	Szin	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.603,48.479,20.703,48.529	11	5
-r1317813	Szögliget	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.573,48.495,20.721,48.563	11	5
-r1317816	Szalaszend	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.085,48.359,21.147,48.418	10	6
-r1317817	Szőlősardó	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.61,48.425,20.666,48.471	10	4
-r1317824	Szendrő	9	Borsod-Abaúj-Zemplén megye, Magyarország	20.669,48.343,20.776,48.446	12	7
-r1317833	Szakácsi	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.845,48.362,20.896,48.392	10	4
-r1317837	Szuhogy	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.644,48.351,20.701,48.408	10	6
-r1317839	Szendrőlád	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.706,48.323,20.791,48.374	10	6
-r1319852	Szelevény	10	Jász-Nagykun-Szolnok megye, Magyarország	20.134,46.755,20.251,46.86	11	5
-r1320771	Szepetnek	10	Zala megye, Magyarország	16.856,46.383,16.929,46.448	10	6
-r1320808	Szentpéterfölde	10	Zala megye, Magyarország	16.735,46.593,16.803,46.635	9	4
-r1320814	Szentliszló	10	Zala megye, Magyarország	16.792,46.563,16.833,46.591	9	4
-r1320819	Szentmargitfalva	10	Zala megye, Magyarország	16.655,46.483,16.685,46.503	10	3
-r13213099	Szczepanek	10	Woj Mazowieckie, Polska	21.424,52.364,21.462,52.386	8	0
-r13213157	Szymanówek	10	Woj Mazowieckie, Polska	21.478,52.453,21.5,52.465	8	0
-r13216708	Szamocin	10	Woj Mazowieckie, Polska	21.697,52.39,21.72,52.407	7	0
-r13216758	Szlędaki	10	Woj Mazowieckie, Polska	21.511,52.355,21.548,52.38	7	0
-r1323438	Szászberek	10	Jász-Nagykun-Szolnok megye, Magyarország	20.08,47.271,20.194,47.341	10	5
-r1333866	Szakony	10	Győr-Moson-Sopron megye, Magyarország	16.668,47.409,16.755,47.453	10	5
-r1335907	Szentistván	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.635,47.716,20.812,47.793	11	6
-r1356966	Szentkozmadombja	10	Zala megye, Magyarország	16.742,46.655,16.771,46.688	10	3
-r1358252	Szentpéterúr	10	Zala megye, Magyarország	17.02,46.726,17.063,46.787	10	5
-r1359595	Szentgyörgyvár	10	Zala megye, Magyarország	17.114,46.746,17.15,46.809	10	5
-r1359788	Szalapa	10	Zala megye, Magyarország	17.138,46.975,17.163,47.005	10	4
-r1359846	Szécsisziget	10	Zala megye, Magyarország	16.583,46.558,16.623,46.592	10	4
-r1361450	Székesfehérvár	8	Fejér megye, Magyarország	18.329,47.108,18.554,47.281	16	9
-r1361452	Szabadbattyán	10	Fejér megye, Magyarország	18.278,47.083,18.411,47.148	11	7
-r13635295	Szpondowo	10	Woj Mazowieckie, Polska	20.418,52.629,20.438,52.653	7	0
-r13635464	Szymaki	10	Woj Mazowieckie, Polska	20.341,52.669,20.375,52.699	7	0
-r13635616	Szerominek	10	Woj Mazowieckie, Polska	20.303,52.619,20.354,52.648	8	0
-r13635617	Szeromin	10	Woj Mazowieckie, Polska	20.33,52.638,20.357,52.656	8	0
-r13637393	Szczawin	10	Woj Mazowieckie, Polska	20.674,52.651,20.711,52.669	8	0
-r13643482	Szumlin	10	Woj Mazowieckie, Polska	20.515,52.607,20.562,52.633	8	0
-r13645399	Szczytno	10	Woj Mazowieckie, Polska	20.458,52.551,20.498,52.588	8	0
-r13645400	Szczytniki	10	Woj Mazowieckie, Polska	20.457,52.567,20.478,52.587	8	0
-r1367902	Szenna	10	Somogy megye, Magyarország	17.678,46.222,17.77,46.338	10	5
-r1367913	Szulok	10	Somogy megye, Magyarország	17.51,46.007,17.576,46.098	10	5
-r1367916	Szőkedencs	10	Somogy megye, Magyarország	17.22,46.528,17.289,46.583	10	4
-r1367919	Szorosad	10	Somogy megye, Magyarország	18.014,46.567,18.043,46.615	9	4
-r1367925	Szegerdő	10	Somogy megye, Magyarország	17.264,46.611,17.301,46.636	9	4
-r1367933	Szabás	10	Somogy megye, Magyarország	17.378,46.258,17.478,46.3	9	5
-r1367945	Szabadi	10	Somogy megye, Magyarország	18.014,46.336,18.055,46.389	10	4
-r1367956	Szentgáloskér	10	Somogy megye, Magyarország	17.842,46.482,17.907,46.574	10	5
-r1367962	Szólád	10	Somogy megye, Magyarország	17.818,46.764,17.888,46.813	10	5
-r1367969	Szőlősgyörök	10	Somogy megye, Magyarország	17.639,46.688,17.728,46.733	10	6
-r1367984	Szenyér	10	Somogy megye, Magyarország	17.349,46.433,17.417,46.492	9	4
-r1367986	Szenta	10	Somogy megye, Magyarország	17.133,46.213,17.27,46.328	10	5
-r1368024	Szentborbás	10	Somogy megye, Magyarország	17.637,45.848,17.672,45.888	9	4
-r13680775	Szpęgawsk	10	Woj Pomorskie, Polska	18.558,53.964,18.658,54.034	11	5
-r1368085	Szentbalázs	10	Somogy megye, Magyarország	17.886,46.297,17.936,46.362	9	4
-r1368091	Szilvásszentmárton	10	Somogy megye, Magyarország	17.692,46.243,17.732,46.278	10	4
-r1368096	Szántód	10	Somogy megye, Magyarország	17.878,46.845,17.937,46.888	11	5
-r1370263	Szob	9	Pest megye, Magyarország	18.846,47.803,18.911,47.859	12	6
-r1370285	Szanda	10	Nógrád megye, Magyarország	19.38,47.892,19.462,47.949	11	5
-r1370286	Szente	10	Nógrád megye, Magyarország	19.26,47.948,19.302,47.982	10	4
-r1370290	Szécsénke	10	Nógrád megye, Magyarország	19.307,47.883,19.361,47.923	9	4
-r1370302	Szátok	10	Nógrád megye, Magyarország	19.211,47.943,19.271,47.972	10	5
-r1370322	Szügy	10	Nógrád megye, Magyarország	19.29,48.006,19.361,48.057	10	6
-r1370508	Szalmatercs	10	Nógrád megye, Magyarország	19.607,48.1,19.654,48.148	9	5
-r1370533	Szarvasgede	10	Nógrád megye, Magyarország	19.604,47.806,19.663,47.846	10	5
-r1370534	Szirák	10	Nógrád megye, Magyarország	19.486,47.798,19.56,47.851	10	6
-r1370535	Szécsény	9	Nógrád megye, Magyarország	19.452,48.054,19.591,48.12	13	7
-r1370536	Szécsényfelfalu	10	Nógrád megye, Magyarország	19.549,48.132,19.593,48.173	9	5
-r1372110	Szilaspogony	10	Nógrád megye, Magyarország	19.949,48.089,20.05,48.13	10	5
-r1375511	Sződ	10	Pest megye, Magyarország	19.154,47.686,19.221,47.73	10	7
-r1375512	Sződliget	10	Pest megye, Magyarország	19.126,47.713,19.185,47.742	11	7
-r13790324	Szapsk	10	Woj Mazowieckie, Polska	20.121,52.693,20.164,52.722	7	4
-r13790580	Szczepkowo	10	Woj Mazowieckie, Polska	20.159,52.819,20.2,52.859	7	0
-r1385346	Szentmártonkáta	10	Pest megye, Magyarország	19.637,47.399,19.757,47.488	12	7
-r1385789	Szada	10	Pest megye, Magyarország	19.27,47.602,19.356,47.648	12	7
-r1401467	Szokolya	10	Pest megye, Magyarország	18.914,47.836,19.047,47.944	11	6
-r1405219	Szerep	10	Hajdú-Bihar megye, Magyarország	21.02,47.177,21.166,47.286	11	6
-r14065581	Szczuki	10	Woj Mazowieckie, Polska	20.973,52.912,21.01,52.943	10	6
-r14065583	Szlasy Bure	10	Woj Mazowieckie, Polska	20.996,52.933,21.039,52.945	7	0
-r14065585	Szlasy-Łozino	10	Woj Mazowieckie, Polska	21.003,52.927,21.04,52.94	7	0
-r1415530	Szúcs	10	Heves megye, Magyarország	20.213,48.031,20.257,48.074	9	5
-r1415531	Szentdomonkos	10	Heves megye, Magyarország	20.171,48.054,20.238,48.114	10	5
-r1417279	Szajla	10	Heves megye, Magyarország	20.116,47.948,20.187,47.982	10	5
-r1417370	Szuha	10	Nógrád megye, Magyarország	19.898,47.916,19.941,48.005	10	5
-r1417421	Szurdokpüspöki	10	Nógrád megye, Magyarország	19.656,47.84,19.767,47.889	11	6
-r1417679	Szűcsi	10	Heves megye, Magyarország	19.716,47.758,19.792,47.831	10	6
-r1418037	Szuhafő	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.414,48.391,20.471,48.453	10	3
-r1418111	Szihalom	10	Heves megye, Magyarország	20.438,47.738,20.529,47.817	11	6
-r1418153	Szomolya	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.448,47.855,20.53,47.911	11	6
-r1418234	Szilvásvárad	10	Heves megye, Magyarország	20.36,48.048,20.471,48.137	13	6
-r1418314	Szakáld	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.893,47.915,20.942,47.967	10	5
-r1418519	Szabadegyháza	10	Fejér megye, Magyarország	18.642,47.041,18.749,47.125	10	6
-r1428422	Szuhakálló	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.625,48.258,20.662,48.298	10	5
-r1432104	Szegilong	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.356,48.203,21.418,48.226	10	4
-r1433784	Szerencs	9	Borsod-Abaúj-Zemplén megye, Magyarország	21.18,48.109,21.265,48.209	12	7
-r1433785	Szegi	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.351,48.187,21.439,48.223	10	4
-r1439562	Szentistvánbaksa	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.004,48.209,21.078,48.228	10	4
-r1440732	Szerecseny	10	Győr-Moson-Sopron megye, Magyarország	17.522,47.441,17.589,47.486	10	5
-r1440900	Szirmabesenyő	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.744,48.133,20.841,48.169	11	7
-r1440927	Szikszó	9	Borsod-Abaúj-Zemplén megye, Magyarország	20.881,48.161,20.99,48.221	12	7
-r1443822	Szentpéterszeg	10	Hajdú-Bihar megye, Magyarország	21.582,47.219,21.637,47.305	10	5
-r14442641	Szeligi	10	Woj Mazowieckie, Polska	20.144,52.151,20.165,52.164	7	0
-r14450554	Szczeblotowo	10	Woj Kujawsko-Pomorskie, Polska	18.566,52.645,18.597,52.665	7	0
-r1446111	Szorgalmatos	10	Szabolcs-Szatmár-Bereg megye, Magyarország	21.339,47.961,21.411,47.996	10	5
-r1447649	Szakoly	10	Szabolcs-Szatmár-Bereg megye, Magyarország	21.866,47.726,21.95,47.807	10	6
-r1452109	Székely	10	Szabolcs-Szatmár-Bereg megye, Magyarország	21.891,48.029,21.96,48.074	13	6
-r1452111	Szamoskér	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.4,47.987,22.45,48.027	9	5
-r1452133	Szamosszeg	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.319,47.986,22.407,48.078	10	6
-r1452450	Szatmárcseke	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.541,48.043,22.687,48.104	11	6
-r1452453	Szamossályi	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.58,47.874,22.64,47.925	10	5
-r1452454	Szamosújlak	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.577,47.909,22.619,47.941	9	5
-r1452457	Szamosbecs	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.672,47.846,22.712,47.884	9	4
-r1452472	Szamosangyalos	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.625,47.85,22.679,47.891	9	5
-r1452480	Szamostatárfalva	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.638,47.866,22.683,47.889	9	4
-r1452610	Szabolcsbáka	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.123,48.135,22.198,48.196	10	6
-r1453508	Szabolcs	10	Szabolcs-Szatmár-Bereg megye, Magyarország	21.474,48.159,21.518,48.181	11	5
-r1453532	Szabolcsveresmart	10	Szabolcs-Szatmár-Bereg megye, Magyarország	21.967,48.256,22.062,48.312	10	6
-r1458084	Szabadhídvég	10	Fejér megye, Magyarország	18.198,46.778,18.304,46.867	10	5
-r1480091	Szany	10	Győr-Moson-Sopron megye, Magyarország	17.247,47.429,17.335,47.507	11	6
-r1483303	Szilsárkány	10	Győr-Moson-Sopron megye, Magyarország	17.221,47.513,17.303,47.568	10	5
-r1483320	Szil	10	Győr-Moson-Sopron megye, Magyarország	17.176,47.446,17.271,47.53	11	6
-r1483321	Szárföld	10	Győr-Moson-Sopron megye, Magyarország	17.098,47.558,17.157,47.631	10	6
-r1493766	Szedres	10	Tolna megye, Magyarország	18.646,46.404,18.728,46.512	10	6
-r1501287	Szálka	10	Tolna megye, Magyarország	18.604,46.256,18.665,46.328	11	5
-r1501296	Szekszárd	8	Tolna megye, Magyarország	18.611,46.295,18.852,46.404	14	8
-r1503183	Szakcs	10	Tolna megye, Magyarország	18.063,46.49,18.169,46.583	10	5
-r1503225	Szárazd	10	Tolna megye, Magyarország	18.38,46.552,18.446,46.583	10	4
-r1503227	Szakadát	10	Tolna megye, Magyarország	18.445,46.512,18.5,46.568	9	4
-r1503719	Szakály	10	Tolna megye, Magyarország	18.302,46.475,18.404,46.579	10	6
-r1552758	Sztum County	4	Woj Pomorskie, Polska	18.858,53.775,19.582,54.027	11	9
-r1561168	Sztutowo	10	Woj Pomorskie, Polska	19.138,54.266,19.415,54.434	10	7
-r1582823	Szemud	10	Woj Pomorskie, Polska	18.095,54.408,18.419,54.535	11	8
-r1582854	Sztum	9	Woj Pomorskie, Polska	18.858,53.845,19.139,54.006	10	8
-r15881729	Szulmierz	10	Woj Mazowieckie, Polska	20.606,52.942,20.672,52.98	8	0
-r16053319	Szygówek	10	Woj Mazowieckie, Polska	21.12,52.752,21.144,52.766	8	0
-r1607270	Szatta	10	Vas megye, Magyarország	16.464,46.787,16.507,46.817	10	3
-r1607350	Szár	10	Fejér megye, Magyarország	18.43,47.453,18.565,47.498	11	6
-r1607369	Szendehely	10	Nógrád megye, Magyarország	19.074,47.838,19.18,47.869	11	6
-r1607383	Szentlőrinckáta	10	Pest megye, Magyarország	19.696,47.489,19.791,47.539	10	6
-r1607553	Szarvaskő	10	Heves megye, Magyarország	20.307,47.965,20.359,48.008	11	4
-r16086554	Szyszki	10	Woj Mazowieckie, Polska	20.824,52.715,20.853,52.746	10	0
-r16089345	Szytki	10	Woj Lubelskie, Polska	22.876,51.591,22.989,51.654	7	3
-r16128293	Szpęgawa	10	Woj Pomorskie, Polska	18.716,54.086,18.752,54.106	9	6
-r1635661	Szczejkowice	10	Woj Śląskie, Polska	18.657,50.071,18.707,50.114	10	6
-r1646274	Szombierki	6	Woj Śląskie, Polska	18.874,50.327,18.921,50.349	0	0
-r16778467	Szymanówka	10	Woj Łódzkie, Polska	19.459,52.238,19.492,52.247	6	0
-r17057027	Szarglew	10	Woj Mazowieckie, Polska	20.052,52.316,20.076,52.322	8	0
-r17894218	Szopy	10	Woj Warmińsko-Mazurskie, Polska	19.315,54.105,19.333,54.136	8	3
-r18296262	Szwelice	10	Woj Mazowieckie, Polska	20.989,52.776,21.065,52.815	9	0
-r18296273	Szlasy-Złotki	10	Woj Mazowieckie, Polska	21.009,52.818,21.058,52.838	7	0
-r18326497	Szla	10	Woj Mazowieckie, Polska	20.946,53.065,20.991,53.105	8	5
-r18498824	Szczawa	10	Woj Małopolskie, Polska	20.119,49.543,20.28,49.598	11	0
-r18498825	Szczawa	10	Woj Małopolskie, Polska	20.119,49.543,20.33,49.636	10	6
-r19308031	Szczepany	10	Woj Łódzkie, Polska	18.76,51.063,18.815,51.111	7	0
-r19308035	Szczyty	10	Woj Łódzkie, Polska	18.81,51.129,18.871,51.167	8	5
-r19349113	Szczerbice	10	Woj Śląskie, Polska	18.438,50.088,18.464,50.121	9	0
-r19356250	Szymocice	10	Woj Śląskie, Polska	18.348,50.153,18.394,50.178	9	0
-r19359350	Szczawno	10	Woj Łódzkie, Polska	18.74,51.433,18.804,51.46	8	0
-r19362063	Szonowice	10	Woj Śląskie, Polska	18.132,50.143,18.171,50.169	9	4
-r19405166	Szubin-Wieś	10	Woj Kujawsko-Pomorskie, Polska	17.695,53.008,17.762,53.04	8	0
-r19688408	Szałe	10	Woj Wielkopolskie, Polska	18.128,51.712,18.194,51.732	9	0
-r19785250	Szczyty	10	Woj Opolskie, Polska	18.036,50.162,18.064,50.18	9	0
-r19930479	Szczodrochowo	10	Woj Wielkopolskie, Polska	16.968,51.931,16.999,51.957	7	0
-r20041211	Szulbory	10	Woj Mazowieckie, Polska	20.044,52.593,20.071,52.608	7	0
-r20130310	Szopena-Wielka Skotnica	6	Woj Śląskie, Polska	19.121,50.24,19.134,50.247	0	0
-r2054968	Szamotuły	9	Woj Wielkopolskie, Polska	16.363,52.518,16.741,52.667	10	8
-r2074438	Szczyrk	9	Woj Śląskie, Polska	18.955,49.653,19.062,49.74	14	7
-r21086158	Szosa Turecka	10	Woj Wielkopolskie, Polska	18.116,51.763,18.145,51.787	7	0
-r21196406	Szreniawa	10	Woj Lubuskie, Polska	16.026,51.921,16.081,51.942	8	0
-r2148489	Szobiszowice	6	Woj Śląskie, Polska	18.65,50.3,18.694,50.316	12	0
-r216157	Szigetmonostor	10	Pest megye, Magyarország	19.071,47.589,19.124,47.698	11	6
-r216160	Szentendre	9	Pest megye, Magyarország	18.975,47.626,19.091,47.729	15	8
-r2195539	Szwedy	10	Woj Podkarpackie, Polska	22.196,50.61,22.26,50.625	9	4
-r2195540	Szyperki	10	Woj Podkarpackie, Polska	22.273,50.539,22.332,50.567	8	0
-r222329	Szigetszentmiklós	9	Pest megye, Magyarország	18.992,47.312,19.105,47.405	13	9
-r222332	Szigethalom	9	Pest megye, Magyarország	18.98,47.294,19.035,47.336	12	8
-r222333	Szigetcsép	10	Pest megye, Magyarország	18.917,47.238,18.993,47.285	11	6
-r222334	Szigetújfalu	10	Pest megye, Magyarország	18.906,47.218,18.961,47.262	10	6
-r222335	Szigetszentmárton	10	Pest megye, Magyarország	18.922,47.192,18.975,47.245	11	6
-r222337	Szigetbecse	10	Pest megye, Magyarország	18.913,47.08,19.001,47.14	10	6
-r22268	Szabolcs-Szatmár-Bereg	3	Magyarország	21.079,47.592,22.897,48.426	14	0
-r2341620	Szczepin	6	Woj Dolnoslaskie, Polska	16.984,51.104,17.024,51.131	10	8
-r2374257	Szentlőrinci járás	4	Baranya megye, Magyarország	17.885,45.911,18.135,46.193	10	0
-r2374264	Szigetvári járás	4	Baranya megye, Magyarország	17.625,45.909,17.986,46.234	10	0
-r2374463	Szarvasi járás	4	Békés megye, Magyarország	20.408,46.689,20.888,46.921	10	0
-r2374476	Szeghalmi járás	4	Békés megye, Magyarország	20.946,46.84,21.442,47.232	10	0
-r2374753	Szerencsi járás	4	Borsod-Abaúj-Zemplén megye, Magyarország	20.968,48.002,21.346,48.277	10	0
-r2374761	Szikszói járás	4	Borsod-Abaúj-Zemplén megye, Magyarország	20.859,48.161,21.093,48.526	10	0
-r2374836	Szegedi járás	4	Csongrád-Csanád megye, Magyarország	19.933,46.116,20.377,46.487	11	0
-r2374837	Szentesi járás	4	Csongrád-Csanád megye, Magyarország	20.139,46.506,20.596,46.812	10	0
-r2375878	Székesfehérvári járás	4	Fejér megye, Magyarország	18.169,46.905,18.713,47.362	11	0
-r2376095	Szolnoki járás	4	Jász-Nagykun-Szolnok megye, Magyarország	19.988,46.984,20.521,47.446	10	0
-r2376149	Szécsényi járás	4	Nógrád megye, Magyarország	19.436,47.964,19.677,48.209	10	0
-r2376234	Szentendrei járás	4	Pest megye, Magyarország	18.847,47.589,19.133,47.82	10	0
-r2376238	Szigetszentmiklósi járás	4	Pest megye, Magyarország	18.917,47.208,19.15,47.405	10	0
-r2376240	Szobi járás	4	Pest megye, Magyarország	18.755,47.764,19.087,48.059	10	0
-r2376648	Szekszárdi járás	4	Tolna megye, Magyarország	18.545,46.108,18.922,46.58	10	0
-r2376872	Szentgotthárdi járás	4	Vas megye, Magyarország	16.114,46.854,16.483,47.014	10	0
-r2376926	Szombathelyi járás	4	Vas megye, Magyarország	16.417,47.054,16.881,47.36	10	0
-r2382885	Szczęsne	10	Woj Mazowieckie, Polska	20.637,52.071,20.664,52.09	9	5
-r2415328	Szerokie	10	Woj Lubelskie, Polska	22.464,51.246,22.487,51.255	8	0
-r2420439	Szydłowiec County	4	Woj Mazowieckie, Polska	20.61,51.144,21.075,51.368	11	9
-r2433396	Szczygłowice	6	Woj Śląskie, Polska	18.612,50.174,18.714,50.216	0	0
-r2547631	Szczakowa i Pieczyska	6	Woj Śląskie, Polska	19.262,50.215,19.348,50.259	0	0
-r2589409	Szypliszki	10	Woj Podlaskie, Polska	22.961,54.142,23.16,54.316	10	7
-r2603218	Szczecinek	9	Woj Zachodniopomorskie, Polska	16.609,53.66,16.78,53.745	14	9
-r2611093	Szamotuły County	4	Woj Wielkopolskie, Polska	16.014,52.374,16.741,52.794	11	9
-r2613075	Szczecinek County	4	Woj Zachodniopomorskie, Polska	16.197,53.47,16.982,54.005	11	9
-r2613079	Szczecinek	6	Woj Zachodniopomorskie, Polska	16.501,53.562,16.892,53.909	10	7
-r2634360	Szubin	9	Woj Kujawsko-Pomorskie, Polska	17.563,52.911,17.878,53.114	10	8
-r2667759	Szczurowa	10	Woj Małopolskie, Polska	20.5,50.041,20.764,50.201	10	7
-r2675505	Szczytno County	4	Woj Warmińsko-Mazurskie, Polska	20.589,53.292,21.552,53.791	11	9
-r2688667	Szydłowiec	9	Woj Mazowieckie, Polska	20.723,51.145,20.938,51.343	10	8
-r2689855	Szopienice-Burowiec	6	Woj Śląskie, Polska	19.056,50.251,19.124,50.282	13	8
-r2707985	Szydłowo	10	Woj Mazowieckie, Polska	20.391,53.022,20.597,53.145	9	7
-r2715435	Szemrowice	10	Woj Opolskie, Polska	18.348,50.731,18.402,50.763	9	0
-r2730751	Szarlej	6	Woj Śląskie, Polska	18.919,50.36,18.966,50.376	0	0
-r2776706	Szczypiorno	10	Woj Mazowieckie, Polska	20.651,52.47,20.7,52.504	9	0
-r2777496	Szczucin	9	Woj Małopolskie, Polska	20.992,50.234,21.223,50.355	10	8
-r2826332	Szczytniki	10	Woj Wielkopolskie, Polska	18.235,51.613,18.423,51.754	10	7
-r2834801	Szaflary	10	Woj Małopolskie, Polska	19.92,49.374,20.066,49.461	10	8
-r2834805	Szczawnica	9	Woj Małopolskie, Polska	20.441,49.376,20.617,49.473	10	7
-r2838662	Szczekociny	9	Woj Śląskie, Polska	19.713,50.552,19.922,50.729	10	7
-r2854315	Szamocin	9	Woj Wielkopolskie, Polska	16.998,52.995,17.299,53.09	10	7
-r2857350	Szydłowo	10	Woj Wielkopolskie, Polska	16.391,53.106,16.822,53.299	10	7
-r2864888	Szlichtyngowa	9	Woj Lubuskie, Polska	16.14,51.663,16.369,51.799	9	7
-r2872128	Szprotawa	9	Woj Lubuskie, Polska	15.477,51.446,15.714,51.694	10	8
-r2873415	Szczecin	8	Woj Zachodniopomorskie, Polska	14.444,53.322,14.805,53.538	18	11
-r2881287	Szczaniec	10	Woj Lubuskie, Polska	15.605,52.161,15.782,52.324	9	7
-r2883358	Szerzyny	10	Woj Małopolskie, Polska	21.128,49.776,21.349,49.855	10	7
-r2911933	Szczerców	10	Woj Łódzkie, Polska	19.042,51.236,19.207,51.405	10	7
-r2919501	Szadek	9	Woj Łódzkie, Polska	18.802,51.652,19.108,51.773	9	7
-r2924261	Szczytno	9	Woj Warmińsko-Mazurskie, Polska	20.96,53.547,21.036,53.581	14	8
-r2936088	Szklarska Poręba	9	Woj Dolnoslaskie, Polska	15.366,50.775,15.567,50.853	15	7
-r295875	Szczawin Kościelny	10	Woj Mazowieckie, Polska	19.492,52.287,19.697,52.416	10	7
-r2962610	Szczepanów	10	Woj Dolnoslaskie, Polska	15.916,50.681,15.958,50.709	8	0
-r2963524	Szydłów	9	Woj Świętokrzyskie, Polska	20.874,50.537,21.095,50.675	9	7
-r2965485	Szarocin	10	Woj Dolnoslaskie, Polska	15.897,50.749,15.959,50.778	9	0
-r2991500	Szczytno	6	Woj Warmińsko-Mazurskie, Polska	20.857,53.429,21.209,53.664	10	8
-r2994529	Szreńsk	10	Woj Mazowieckie, Polska	20.036,52.97,20.264,53.089	9	7
-r3019734	Szczytna	9	Woj Dolnoslaskie, Polska	16.32,50.318,16.541,50.481	10	7
-r3045845	Szczawno-Zdrój	9	Woj Dolnoslaskie, Polska	16.19,50.767,16.281,50.823	14	7
-r3061602	Szczodre	10	Woj Dolnoslaskie, Polska	17.16,51.178,17.215,51.22	12	6
-r3086468	Sztabin	10	Woj Podlaskie, Polska	22.87,53.57,23.352,53.856	10	7
-r3088158	Szczuczyn	9	Woj Podlaskie, Polska	22.136,53.51,22.446,53.634	10	7
-r3089412	Szudziałowo	10	Woj Podlaskie, Polska	23.439,53.17,23.769,53.409	10	6
-r3091171	Szumowo	10	Woj Podlaskie, Polska	21.976,52.842,22.218,52.986	9	7
-r3094546	Szepietowo	9	Woj Podlaskie, Polska	22.416,52.768,22.702,52.932	9	7
-r3111925	Szczebrzeszyn	9	Woj Lubelskie, Polska	22.882,50.648,23.126,50.768	10	8
-r3120288	Szastarka	10	Woj Lubelskie, Polska	22.249,50.788,22.42,50.896	9	7
-r3128195	Szczutowo	10	Woj Mazowieckie, Polska	19.445,52.867,19.696,52.99	10	7
-r3136410	Szelków	6	Woj Mazowieckie, Polska	21.048,52.756,21.292,52.876	10	7
-r3146534	Szulborze Wielkie	10	Woj Mazowieckie, Polska	22.179,52.713,22.311,52.804	9	6
-r3222959	Szczyglice	10	Woj Małopolskie, Polska	19.803,50.085,19.828,50.102	9	5
-r3257813	Szyce	10	Woj Małopolskie, Polska	19.842,50.14,19.87,50.154	10	5
-r3258567	Szklary	10	Woj Małopolskie, Polska	19.7,50.161,19.727,50.196	9	5
-r3263919	Szczodrkowice	10	Woj Małopolskie, Polska	19.887,50.182,19.927,50.205	9	5
-r3312967	Szczepanowice	10	Woj Małopolskie, Polska	20.1,50.186,20.127,50.205	8	4
-r3332630	Szczygłów	10	Woj Małopolskie, Polska	20.139,49.969,20.168,49.977	8	0
-r3333712	Szarów	10	Woj Małopolskie, Polska	20.254,49.988,20.291,50.028	10	0
-r3336414	Szczytniki	10	Woj Małopolskie, Polska	20.217,49.959,20.265,49.98	9	0
-r3337626	Szewnica	10	Woj Mazowieckie, Polska	21.549,52.472,21.578,52.501	9	5
-r3373324	Szczytniki	10	Woj Wielkopolskie, Polska	16.993,52.291,17.031,52.313	10	5
-r3414630	Szydłówek	10	Woj Mazowieckie, Polska	20.872,51.216,20.918,51.248	8	5
-r3472331	Szreniawa	10	Woj Małopolskie, Polska	19.854,50.364,19.876,50.395	9	5
-r3473579	Szczepanowice	10	Woj Małopolskie, Polska	20.022,50.293,20.078,50.317	8	5
-r3478613	Szarkówka	10	Woj Małopolskie, Polska	19.898,50.382,19.924,50.4	8	4
-r3571944	Szczyty	10	Woj Mazowieckie, Polska	20.986,51.623,21.038,51.658	8	0
-r3595583	Szczęście	10	Woj Mazowieckie, Polska	21.656,51.357,21.681,51.369	8	4
-r3641194	Szlachecki Las	10	Woj Mazowieckie, Polska	21.75,51.293,21.769,51.312	7	0
-r3667285	Szyszków	10	Woj Opolskie, Polska	18.429,51.013,18.453,51.038	8	0
-r3745075	Szynkielów	10	Woj Łódzkie, Polska	18.706,51.33,18.811,51.387	9	5
-r3783416	Szymanów	10	Woj Mazowieckie, Polska	21.58,51.179,21.619,51.201	8	0
-r3808996	Szerzawy	10	Woj Świętokrzyskie, Polska	21.011,50.939,21.059,50.969	8	0
-r3809615	Szeligi	10	Woj Świętokrzyskie, Polska	21.153,50.936,21.201,50.952	8	0
-r3852562	Szozdy	10	Woj Lubelskie, Polska	22.916,50.573,22.946,50.593	8	4
-r3862267	Szyb Jedłownik	6	Woj Śląskie, Polska	18.426,50.006,18.445,50.018	8	0
-r3910697	Szpetal Górny	10	Woj Kujawsko-Pomorskie, Polska	19.039,52.669,19.142,52.697	10	6
-r3964334	Szczuka	10	Woj Kujawsko-Pomorskie, Polska	19.415,53.199,19.474,53.234	9	0
-r3964430	Szymkowo	10	Woj Kujawsko-Pomorskie, Polska	19.438,53.181,19.487,53.206	7	0
-r3965090	Szabda	10	Woj Kujawsko-Pomorskie, Polska	19.302,53.233,19.371,53.272	9	7
-r3995972	Szlachcin	10	Woj Wielkopolskie, Polska	17.362,52.19,17.399,52.224	9	5
-r3995973	Szlachcin-Huby	10	Woj Wielkopolskie, Polska	17.381,52.194,17.399,52.206	7	0
-r3998606	Szrapki	10	Woj Wielkopolskie, Polska	17.349,52.271,17.368,52.285	8	0
-r4006467	Szypłów	10	Woj Wielkopolskie, Polska	17.385,52.013,17.421,52.05	8	0
-r4041244	Szklana	10	Woj Pomorskie, Polska	17.93,54.303,17.968,54.333	8	5
-r4041245	Szopa	10	Woj Pomorskie, Polska	17.961,54.351,18.015,54.37	9	4
-r404940	Szczecin	8	Woj Zachodniopomorskie, Polska	14.444,53.322,14.805,53.538	18	11
-r4100780	Szamoty	10	Woj Mazowieckie, Polska	20.827,52.059,20.857,52.078	8	0
-r4156644	Szadurczyce	10	Woj Opolskie, Polska	17.526,50.552,17.554,50.572	9	0
-r4200018	Szklary	10	Woj Opolskie, Polska	17.116,50.579,17.232,50.616	9	0
-r4232779	Szeligi	10	Woj Mazowieckie, Polska	20.854,52.224,20.873,52.237	10	0
-r4239790	Szadkówek	10	Woj Mazowieckie, Polska	20.528,52.234,20.546,52.246	7	0
-r4239791	Szymanówek	10	Woj Mazowieckie, Polska	20.526,52.269,20.574,52.289	9	0
-r4249278	Szczytno	10	Woj Mazowieckie, Polska	20.33,52.238,20.377,52.259	8	0
-r4258236	Szczaki	10	Woj Mazowieckie, Polska	20.868,51.999,20.905,52.031	9	5
-r4294093	Szadkowice	10	Woj Łódzkie, Polska	20.162,51.419,20.182,51.431	8	4
-r4308854	Szarki	10	Woj Wielkopolskie, Polska	16.055,52.241,16.112,52.273	8	4
-r4429854	Szymanów	10	Woj Mazowieckie, Polska	21.112,52.036,21.143,52.051	9	5
-r4454506	Szabelnia	10	Woj Świętokrzyskie, Polska	20.444,51.174,20.452,51.18	7	0
-r4512677	Szymbark	10	Woj Małopolskie, Polska	21.047,49.595,21.152,49.647	11	6
-r4550179	Szczawnik	10	Woj Małopolskie, Polska	20.826,49.369,20.881,49.443	10	5
-r4561984	Szlachtowa	10	Woj Małopolskie, Polska	20.503,49.387,20.573,49.467	10	0
-r4572706	Szlembark	10	Woj Małopolskie, Polska	20.197,49.466,20.229,49.501	10	5
-r4604774	Szarbsko	10	Woj Łódzkie, Polska	19.892,51.23,19.947,51.266	8	0
-r4623323	Szreniawa	10	Woj Świętokrzyskie, Polska	20.058,51.065,20.068,51.073	7	0
-r4632106	Szkucin	10	Woj Świętokrzyskie, Polska	20.093,51.073,20.167,51.126	8	4
-r4635362	Szwedy	10	Woj Świętokrzyskie, Polska	20.161,50.999,20.18,51.008	7	0
-r4638154	Szóstaki	10	Woj Świętokrzyskie, Polska	20.244,51.018,20.27,51.035	7	0
-r4647070	Szałas	10	Woj Świętokrzyskie, Polska	20.615,51.028,20.672,51.063	9	5
-r4750009	Szarbia	10	Woj Małopolskie, Polska	20.238,50.121,20.266,50.143	8	0
-r4773808	Szkaradowo	10	Woj Wielkopolskie, Polska	17.106,51.567,17.182,51.604	10	5
-r4773809	Szymonki	10	Woj Wielkopolskie, Polska	17.147,51.618,17.216,51.644	7	0
-r5386652	Szewce Owsiane	10	Woj Łódzkie, Polska	19.505,52.172,19.524,52.188	7	0
-r5386672	Szewce Nadolne	10	Woj Łódzkie, Polska	19.514,52.168,19.55,52.183	7	0
-r5390286	Szewce Nagórne	10	Woj Łódzkie, Polska	19.522,52.18,19.562,52.196	7	0
-r5554694	Szpikołosy	10	Woj Lubelskie, Polska	23.896,50.853,23.943,50.937	8	5
-r5570033	Szybowice	10	Woj Opolskie, Polska	17.452,50.33,17.533,50.37	10	6
-r5570044	Szlachęcin	10	Woj Wielkopolskie, Polska	16.964,52.551,16.989,52.567	8	3
-r5624243	Szydłowiec Śląski	10	Woj Opolskie, Polska	17.588,50.653,17.622,50.686	9	4
-r5722493	Szamów	10	Woj Łódzkie, Polska	19.222,52.151,19.258,52.168	8	0
-r5734114	Szklana	10	Woj Małopolskie, Polska	20.245,50.177,20.265,50.187	7	0
-r5739930	Szczyt	10	Woj Łódzkie, Polska	19.488,52.226,19.503,52.243	7	0
-r575099	Szava	10	Baranya megye, Magyarország	18.14,45.876,18.206,45.926	10	5
-r575101	Szellő	10	Baranya megye, Magyarország	18.437,46.065,18.491,46.09	10	4
-r575108	Szűr	10	Baranya megye, Magyarország	18.554,46.09,18.604,46.142	10	4
-r575115	Szőke	10	Baranya megye, Magyarország	18.169,45.926,18.195,45.985	10	4
-r575129	Székelyszabar	10	Baranya megye, Magyarország	18.573,46.025,18.64,46.066	10	5
-r575130	Szentdénes	10	Baranya megye, Magyarország	17.901,45.983,17.958,46.026	9	5
-r575133	Szászvár	10	Baranya megye, Magyarország	18.341,46.225,18.403,46.3	11	6
-r575142	Szederkény	10	Baranya megye, Magyarország	18.429,45.967,18.478,46.021	10	6
-r575161	Szulimán	10	Baranya megye, Magyarország	17.78,46.11,17.828,46.148	10	4
-r575189	Szebény	10	Baranya megye, Magyarország	18.562,46.095,18.619,46.158	10	4
-r575195	Szabadszentkirály	10	Baranya megye, Magyarország	18.009,45.989,18.075,46.032	10	5
-r575202	Szigetvár	9	Baranya megye, Magyarország	17.767,46.003,17.881,46.102	15	7
-r575229	Szentegát	10	Baranya megye, Magyarország	17.794,45.928,17.867,46.003	10	5
-r575233	Szágy	10	Baranya megye, Magyarország	17.92,46.2,17.965,46.243	10	4
-r575240	Szajk	10	Baranya megye, Magyarország	18.516,45.956,18.571,46.021	10	5
-r575242	Szalánta	10	Baranya megye, Magyarország	18.21,45.922,18.267,45.989	10	6
-r575247	Szentkatalin	10	Baranya megye, Magyarország	18.006,46.145,18.07,46.193	10	3
-r575264	Szörény	10	Baranya megye, Magyarország	17.655,45.96,17.685,45.991	9	3
-r575287	Szentlászló	10	Baranya megye, Magyarország	17.799,46.133,17.86,46.184	11	5
-r575313	Szilágy	10	Baranya megye, Magyarország	18.386,46.083,18.438,46.129	10	4
-r575325	Szilvás	10	Baranya megye, Magyarország	18.188,45.944,18.219,45.984	10	4
-r575336	Szőkéd	10	Baranya megye, Magyarország	18.261,45.946,18.309,45.981	9	5
-r575337	Szalatnak	10	Baranya megye, Magyarország	18.249,46.268,18.299,46.313	10	4
-r575339	Szárász	10	Baranya megye, Magyarország	18.351,46.328,18.391,46.361	10	3
-r575346	Szentlőrinc	9	Baranya megye, Magyarország	17.969,46.012,18.044,46.082	12	7
-r575383	Szaporca	10	Baranya megye, Magyarország	18.081,45.765,18.118,45.823	10	4
-r575386	Szemely	10	Baranya megye, Magyarország	18.311,45.996,18.346,46.047	10	5
-r5771149	Szymanów	10	Woj Dolnoslaskie, Polska	16.443,51.13,16.481,51.148	7	4
-r5791634	Szczudłów	10	Woj Łódzkie, Polska	19.861,52.115,19.895,52.128	7	0
-r5853281	Szczepanów	10	Woj Dolnoslaskie, Polska	16.578,51.176,16.665,51.233	10	6
-r5868225	Szymanów	10	Woj Dolnoslaskie, Polska	16.25,50.88,16.307,50.92	8	0
-r5887615	Szymanowice	10	Woj Dolnoslaskie, Polska	16.06,51.167,16.107,51.181	8	0
-r5933837	Szczawienko	6	Woj Dolnoslaskie, Polska	16.275,50.807,16.323,50.836	10	0
-r5964079	Szczedrzykowice	10	Woj Dolnoslaskie, Polska	16.326,51.209,16.365,51.242	9	0
-r5967274	Szczytniki nad Kaczawą	10	Woj Dolnoslaskie, Polska	16.265,51.264,16.314,51.296	9	4
-r6029658	Szczytniki Małe	10	Woj Dolnoslaskie, Polska	16.243,51.237,16.272,51.253	7	0
-r6029746	Szczedrzykowice-Stacja	11	Woj Dolnoslaskie, Polska	16.336,51.209,16.359,51.222	7	0
-r6029916	Szyk	10	Woj Małopolskie, Polska	20.267,49.775,20.318,49.808	9	0
-r6030606	Szczyrzyc	10	Woj Małopolskie, Polska	20.18,49.776,20.216,49.798	12	6
-r6036201	Szczereż	10	Woj Małopolskie, Polska	20.471,49.546,20.513,49.569	8	5
-r6041976	Szczytniki	10	Woj Małopolskie, Polska	20.27,50.218,20.31,50.247	8	0
-r6042091	Szczytniki-Kolonia	10	Woj Małopolskie, Polska	20.279,50.233,20.317,50.248	7	0
-r6046601	Szopinek	10	Woj Lubelskie, Polska	23.301,50.708,23.332,50.745	8	5
-r6055226	Szczepanów	10	Woj Dolnoslaskie, Polska	16.596,50.882,16.658,50.909	9	5
-r6055835	Szczytnica	10	Woj Dolnoslaskie, Polska	15.692,51.257,15.749,51.303	10	0
-r6057067	Szpitary	10	Woj Małopolskie, Polska	20.353,50.141,20.372,50.158	8	0
-r6075313	Szyszkowa	10	Woj Dolnoslaskie, Polska	15.225,51.041,15.284,51.068	9	0
-r6080354	Szczepanów	10	Woj Małopolskie, Polska	20.631,49.988,20.676,50.017	11	5
-r6098454	Szalowa	10	Woj Małopolskie, Polska	21.002,49.664,21.054,49.701	10	6
-r6099591	Szklary Dolne	10	Woj Dolnoslaskie, Polska	16.019,51.403,16.087,51.442	8	5
-r6099673	Szymocin	10	Woj Dolnoslaskie, Polska	16.218,51.579,16.254,51.62	8	0
-r6099847	Szklarki	10	Woj Dolnoslaskie, Polska	15.728,51.502,15.807,51.538	8	0
-r6100019	Szczyglice	10	Woj Dolnoslaskie, Polska	16.107,51.622,16.139,51.639	8	0
-r6105784	Szklary Górne	10	Woj Dolnoslaskie, Polska	16.071,51.417,16.193,51.472	10	6
-r6105929	Szczepanowice	10	Woj Małopolskie, Polska	20.856,49.912,20.924,49.952	9	6
-r6111617	Szynwałd	10	Woj Małopolskie, Polska	21.084,49.932,21.166,49.997	10	0
-r6122294	Szarwark	10	Woj Małopolskie, Polska	21.013,50.119,21.076,50.16	9	0
-r6132800	Szałas	10	Woj Świętokrzyskie, Polska	19.951,50.566,20.007,50.587	7	4
-r6147169	Szklenice	11	Woj Dolnoslaskie, Polska	15.042,51.286,15.045,51.288	5	0
-r6159444	Szczepanów	10	Woj Świętokrzyskie, Polska	20.343,50.73,20.373,50.744	7	0
-r6203673	Szaszorowice	10	Woj Dolnoslaskie, Polska	16.359,51.646,16.412,51.668	8	0
-r6203717	Szedziec	10	Woj Dolnoslaskie, Polska	16.601,51.637,16.646,51.662	8	4
-r6209544	Szewce	10	Woj Dolnoslaskie, Polska	16.94,51.201,17.014,51.233	10	5
-r6209545	Szymanów	10	Woj Dolnoslaskie, Polska	16.993,51.182,17.032,51.211	9	0
-r6209632	Szczytkowice	10	Woj Dolnoslaskie, Polska	17.062,51.339,17.097,51.376	8	0
-r6243329	Szewce	10	Woj Świętokrzyskie, Polska	20.43,50.819,20.516,50.858	9	5
-r6244045	Szczukowskie Górki	10	Woj Świętokrzyskie, Polska	20.517,50.873,20.548,50.892	9	5
-r6244653	Szczukowice	10	Woj Świętokrzyskie, Polska	20.495,50.859,20.528,50.899	8	5
-r6252502	Szczodrów	10	Woj Dolnoslaskie, Polska	17.534,51.266,17.604,51.313	0	0
-r6287645	Szczepanów	10	Woj Lubuskie, Polska	15.171,51.561,15.217,51.587	0	0
-r6296125	Szczecno	10	Woj Świętokrzyskie, Polska	20.732,50.706,20.867,50.771	9	5
-r6308793	Szczawne	10	Woj Podkarpackie, Polska	22.098,49.367,22.176,49.414	10	5
-r6317996	Szklary	10	Woj Podkarpackie, Polska	21.781,49.459,21.85,49.49	9	4
-r6364058	Szumsko	10	Woj Świętokrzyskie, Polska	21.069,50.681,21.106,50.714	8	4
-r6364059	Szumsko-Kolonia	10	Woj Świętokrzyskie, Polska	21.08,50.671,21.133,50.709	7	0
-r6373275	Szyszczyce	10	Woj Świętokrzyskie, Polska	20.756,50.569,20.804,50.592	7	4
-r6374670	Szukalice	10	Woj Dolnoslaskie, Polska	16.993,50.988,17.012,51.012	8	4
-r6374756	Szczepankowice	10	Woj Dolnoslaskie, Polska	16.916,50.922,16.96,50.95	9	0
-r6387590	Szewna	10	Woj Świętokrzyskie, Polska	21.338,50.894,21.383,50.923	10	6
-r6387591	Szyby	10	Woj Świętokrzyskie, Polska	21.337,50.896,21.355,50.906	8	5
-r6390209	Szwarszowice	10	Woj Świętokrzyskie, Polska	21.273,50.892,21.326,50.91	8	5
-r6405702	Szczawin	10	Woj Dolnoslaskie, Polska	17.034,50.786,17.066,50.812	8	5
-r6405703	Szczodrowice	10	Woj Dolnoslaskie, Polska	17.012,50.73,17.045,50.746	8	0
-r6407705	Szklary	10	Woj Dolnoslaskie, Polska	16.819,50.627,16.872,50.655	10	0
-r6418670	Szalejów Dolny	10	Woj Dolnoslaskie, Polska	16.559,50.407,16.614,50.441	10	0
-r6418671	Szalejów Górny	10	Woj Dolnoslaskie, Polska	16.524,50.408,16.574,50.451	10	0
-r6423217	Szczawina	10	Woj Dolnoslaskie, Polska	16.544,50.321,16.579,50.341	8	0
-r6423218	Szklarka	10	Woj Dolnoslaskie, Polska	16.58,50.32,16.61,50.335	8	0
-r6423219	Szklarnia	10	Woj Dolnoslaskie, Polska	16.681,50.138,16.73,50.176	9	0
-r6423220	Szklary	10	Woj Dolnoslaskie, Polska	16.748,50.241,16.772,50.254	9	0
-r6424995	Szarbia Zwierzyniecka	10	Woj Świętokrzyskie, Polska	20.342,50.313,20.388,50.338	8	0
-r6425747	Szczekarzów	10	Woj Świętokrzyskie, Polska	20.407,50.284,20.438,50.306	7	0
-r6430739	Szczotkowice	10	Woj Świętokrzyskie, Polska	20.327,50.344,20.348,50.36	7	0
-r6430896	Szyszczyce	10	Woj Świętokrzyskie, Polska	20.372,50.392,20.407,50.416	8	0
-r6463657	Szarbków	10	Woj Świętokrzyskie, Polska	20.604,50.534,20.667,50.56	8	0
-r6464165	Szczypiec	10	Woj Świętokrzyskie, Polska	20.566,50.532,20.592,50.552	7	0
-r6476387	Szczytniki	10	Woj Świętokrzyskie, Polska	20.69,50.309,20.733,50.337	8	0
-r6476889	Szczerbaków	10	Woj Świętokrzyskie, Polska	20.688,50.333,20.731,50.353	8	0
-r6481291	Szaniec	10	Woj Świętokrzyskie, Polska	20.657,50.5,20.722,50.546	10	5
-r6482319	Szczaworyż	10	Woj Świętokrzyskie, Polska	20.779,50.439,20.837,50.462	9	4
-r6497406	Szczeglin	10	Woj Świętokrzyskie, Polska	20.985,50.409,21.014,50.424	7	0
-r6500732	Szczytniki	10	Woj Świętokrzyskie, Polska	20.866,50.469,20.909,50.495	7	0
-r6501154	Szklanów	10	Woj Świętokrzyskie, Polska	20.873,50.41,20.92,50.434	7	0
-r6519943	Szczebrzusz	10	Woj Świętokrzyskie, Polska	21.155,50.356,21.185,50.376	7	0
-r6522430	Szczeka	10	Woj Świętokrzyskie, Polska	21.239,50.469,21.315,50.516	8	5
-r6522940	Szwagrów	10	Woj Świętokrzyskie, Polska	21.388,50.446,21.45,50.471	9	0
-r6527049	Sztombergi	10	Woj Świętokrzyskie, Polska	21.194,50.589,21.232,50.615	8	4
-r6529667	Szczeglice	10	Woj Świętokrzyskie, Polska	21.301,50.667,21.35,50.688	8	4
-r6545082	Szewce	10	Woj Świętokrzyskie, Polska	21.616,50.622,21.64,50.641	7	0
-r6552168	Szymanowice Górne	10	Woj Świętokrzyskie, Polska	21.43,50.642,21.447,50.658	7	0
-r6552170	Szymanowice Dolne	10	Woj Świętokrzyskie, Polska	21.416,50.623,21.471,50.644	7	0
-r6554768	Szczytniki	10	Woj Świętokrzyskie, Polska	21.808,50.726,21.843,50.753	7	0
-r6564622	Szymanówka	10	Woj Świętokrzyskie, Polska	21.714,50.879,21.759,50.901	8	4
-r6569145	Szewce	10	Woj Wielkopolskie, Polska	17.078,52.351,17.114,52.37	8	0
-r6575668	Szczodrzykowo	10	Woj Wielkopolskie, Polska	17.09,52.28,17.123,52.306	8	0
-r6587402	Szczucice	10	Woj Świętokrzyskie, Polska	21.391,50.849,21.417,50.862	7	4
-r6611427	Szyszkówka	11	Woj Kujawsko-Pomorskie, Polska	17.949,53.45,17.968,53.46	6	0
-r6630466	Szczęsna	10	Woj Mazowieckie, Polska	20.848,51.884,20.882,51.9	8	0
-r6730353	Sześciwłóki	10	Woj Podlaskie, Polska	22.836,54.311,22.86,54.326	7	0
-r6738303	Szówsko	10	Woj Podkarpackie, Polska	22.676,50.022,22.765,50.073	10	7
-r6760064	Szczytna	10	Woj Podkarpackie, Polska	22.595,50.001,22.623,50.017	8	4
-r6776043	Szostakowo	10	Woj Podlaskie, Polska	23.462,52.754,23.496,52.77	8	4
-r6780650	Szumiłówka	10	Woj Podlaskie, Polska	22.984,52.414,23.008,52.419	7	0
-r6786156	Szostaki	10	Woj Lubelskie, Polska	23.583,51.816,23.63,51.847	8	0
-r6787470	Szerszenie	10	Woj Podlaskie, Polska	22.95,52.394,22.977,52.409	8	0
-r6800473	Szeszupka	10	Woj Podlaskie, Polska	22.816,54.219,22.84,54.232	8	0
-r6800491	Szurpiły	10	Woj Podlaskie, Polska	22.855,54.205,22.906,54.237	10	0
-r6803785	Szury	10	Woj Podlaskie, Polska	22.995,54.2,23.029,54.225	8	0
-r6804414	Szczodruchy	10	Woj Podlaskie, Polska	22.67,54.011,22.7,54.031	7	0
-r6805534	Szkocja	10	Woj Podlaskie, Polska	22.773,53.957,22.813,53.982	9	4
-r6806600	Szołtany	10	Woj Podlaskie, Polska	23.109,54.228,23.159,54.259	8	0
-r6808956	Szlinokiemie	10	Woj Podlaskie, Polska	23.13,54.202,23.192,54.243	8	0
-r6810827	Sztabinki	10	Woj Podlaskie, Polska	23.39,54.109,23.435,54.134	8	0
-r6816989	Szafranki	10	Woj Podlaskie, Polska	22.627,54.143,22.672,54.154	7	0
-r6817802	Szwalewo	6	Woj Warmińsko-Mazurskie, Polska	19.503,53.716,19.569,53.773	0	0
-r6817819	Szczepkowo	11	Woj Warmińsko-Mazurskie, Polska	19.49,53.614,19.531,53.64	0	0
-r6817832	Szymbark	10	Woj Warmińsko-Mazurskie, Polska	19.455,53.629,19.513,53.675	0	0
-r6817834	Szałkowo	10	Woj Warmińsko-Mazurskie, Polska	19.565,53.631,19.606,53.657	9	0
-r6817858	Szeplerzyzna	10	Woj Warmińsko-Mazurskie, Polska	19.491,53.541,19.517,53.554	8	0
-r6824732	Szczepki	10	Woj Podlaskie, Polska	22.943,53.951,22.989,53.964	8	0
-r6824933	Szczeberka	10	Woj Podlaskie, Polska	22.934,53.924,22.957,53.941	7	0
-r6824954	Szczebra	10	Woj Podlaskie, Polska	22.946,53.893,23.018,53.93	9	4
-r6832984	Szczepankowo	10	Woj Warmińsko-Mazurskie, Polska	19.848,53.46,19.911,53.491	8	0
-r6833160	Szymaki	10	Woj Podlaskie, Polska	23.679,53.438,23.707,53.454	8	0
-r6835445	Szyndziel	10	Woj Podlaskie, Polska	23.385,53.423,23.411,53.445	7	4
-r6835951	Szafranki	10	Woj Warmińsko-Mazurskie, Polska	19.938,53.675,19.956,53.693	8	0
-r6835960	Szklarnia	6	Woj Warmińsko-Mazurskie, Polska	20.096,53.702,20.1,53.705	0	0
-r6835969	Szyldak	10	Woj Warmińsko-Mazurskie, Polska	20.04,53.597,20.091,53.639	9	5
-r6836948	Szyszki	10	Woj Podlaskie, Polska	23.529,53.393,23.575,53.412	7	0
-r6837356	Szczupak	10	Woj Lubelskie, Polska	23.115,51.336,23.148,51.354	8	0
-r6839028	Szostaki	10	Woj Podlaskie, Polska	23.421,53.577,23.455,53.6	7	0
-r6839093	Szczerbowo	10	Woj Podlaskie, Polska	23.482,53.549,23.497,53.564	6	0
-r6842872	Szczuki	10	Woj Podlaskie, Polska	23.204,53.499,23.244,53.512	7	0
-r6843401	Szumowo	10	Woj Podlaskie, Polska	23.147,53.446,23.179,53.462	8	0
-r6843495	Szaciłówka	10	Woj Podlaskie, Polska	23.113,53.407,23.16,53.427	8	0
-r6844502	Szczęsnowicze	10	Woj Podlaskie, Polska	23.667,53.334,23.708,53.357	8	0
-r6845541	Szaciły	10	Woj Podlaskie, Polska	23.71,53.153,23.745,53.173	8	0
-r6848571	Szuszalewo	10	Woj Podlaskie, Polska	23.321,53.697,23.391,53.722	8	0
-r6851356	Szaciły	10	Woj Podlaskie, Polska	22.891,53.494,22.916,53.511	7	0
-r6851401	Szpakowo	10	Woj Podlaskie, Polska	22.848,53.429,22.92,53.453	9	0
-r6853868	Szeliga	10	Woj Podkarpackie, Polska	22.492,50.535,22.527,50.56	8	0
-r6856254	Szafranki	10	Woj Podlaskie, Polska	22.662,53.476,22.717,53.495	8	0
-r6856594	Szorce	10	Woj Podlaskie, Polska	22.592,53.254,22.697,53.315	8	0
-r6859790	Szymany-Kolonie	10	Woj Podlaskie, Polska	22.504,53.64,22.541,53.661	7	0
-r6859857	Szymany	10	Woj Podlaskie, Polska	22.486,53.609,22.577,53.654	8	0
-r6862223	Szlasy	10	Woj Podlaskie, Polska	22.409,53.358,22.436,53.372	8	0
-r6862422	Szpica	10	Woj Lubelskie, Polska	22.998,51.254,23.045,51.284	8	0
-r6862466	Szyjki	10	Woj Podlaskie, Polska	22.39,53.356,22.415,53.373	7	0
-r6863755	Szymany	10	Woj Podlaskie, Polska	22.268,53.438,22.297,53.455	7	0
-r6867592	Szkodna	10	Woj Podkarpackie, Polska	21.612,49.972,21.672,50.002	8	0
-r6876412	Szwarcenowo	10	Woj Warmińsko-Mazurskie, Polska	19.376,53.518,19.435,53.569	9	0
-r6879662	Szeląg	10	Woj Warmińsko-Mazurskie, Polska	19.947,53.769,19.952,53.771	0	0
-r6880866	Szafarnia	10	Woj Warmińsko-Mazurskie, Polska	19.427,53.358,19.468,53.375	8	0
-r6891883	Szynkówko	10	Woj Kujawsko-Pomorskie, Polska	19.594,53.164,19.633,53.176	7	0
-r6891889	Szczutowo	10	Woj Kujawsko-Pomorskie, Polska	19.546,53.188,19.607,53.224	8	5
-r6896438	Szablaki	10	Woj Podlaskie, Polska	21.741,53.412,21.796,53.448	8	4
-r6897990	Szklary	10	Woj Podkarpackie, Polska	22.201,49.858,22.267,49.901	9	0
-r6898296	Szczyty-Nowodwory	10	Woj Podlaskie, Polska	23.323,52.725,23.383,52.745	8	0
-r6898297	Szczyty-Dzięciołowo	10	Woj Podlaskie, Polska	23.319,52.74,23.389,52.756	8	0
-r6898615	Szernie	10	Woj Podlaskie, Polska	23.285,52.661,23.317,52.695	8	0
-r6900363	Szramowo	10	Woj Kujawsko-Pomorskie, Polska	19.493,53.315,19.529,53.354	8	0
-r6900545	Szeszyły	10	Woj Podlaskie, Polska	23.131,52.616,23.174,52.635	8	0
-r6900657	Szumki	10	Woj Podlaskie, Polska	23.031,52.693,23.062,52.712	7	0
-r6901233	Szczutków	10	Woj Podkarpackie, Polska	23.061,50.092,23.17,50.125	9	5
-r6907325	Szczepankowo	10	Woj Warmińsko-Mazurskie, Polska	19.991,53.548,20.043,53.581	8	4
-r6907385	Szebnie	10	Woj Podkarpackie, Polska	21.57,49.746,21.617,49.768	10	0
-r6917039	Szmurły	10	Woj Podlaskie, Polska	22.772,52.667,22.828,52.716	9	0
-r6921298	Szpaki	10	Woj Podlaskie, Polska	22.926,52.799,23.019,52.82	9	0
-r6921662	Szczepany	10	Woj Podlaskie, Polska	22.965,52.812,22.997,52.823	7	0
-r6922922	Szklarnia	10	Woj Śląskie, Polska	18.694,50.709,18.737,50.731	0	0
-r6924448	Szastały	10	Woj Podlaskie, Polska	23.063,52.737,23.124,52.758	8	0
-r6933113	Szufnarowa	10	Woj Podkarpackie, Polska	21.584,49.881,21.657,49.924	10	0
-r6944525	Szatki	10	Woj Kujawsko-Pomorskie, Polska	19.002,52.53,19.022,52.545	7	0
-r6964042	Szczepańcowa	10	Woj Podkarpackie, Polska	21.698,49.647,21.733,49.678	9	6
-r6978679	Szymonki	6	Woj Dolnoslaskie, Polska	15.506,51.126,15.529,51.139	0	0
-r6981604	Szwederowo	6	Woj Kujawsko-Pomorskie, Polska	17.979,53.096,18.009,53.121	0	0
-r6986873	Szafranów	10	Woj Podkarpackie, Polska	21.266,50.326,21.325,50.343	7	0
-r6987056	Szydłowiec	10	Woj Podkarpackie, Polska	21.491,50.23,21.611,50.335	9	0
-r7005893	Szymki	10	Woj Podlaskie, Polska	23.818,52.93,23.872,52.99	10	0
-r7024592	Szlasy-Lipno	10	Woj Podlaskie, Polska	22.376,53.054,22.423,53.077	7	0
-r7025178	Szlasy-Łopienite	10	Woj Podlaskie, Polska	22.518,53.058,22.536,53.077	7	0
-r7025179	Szlasy-Mieszki	10	Woj Podlaskie, Polska	22.526,53.059,22.544,53.077	7	0
-r7029623	Szalenik	10	Woj Lubelskie, Polska	23.481,50.364,23.506,50.381	8	0
-r7032744	Szlatyn	10	Woj Lubelskie, Polska	23.636,50.425,23.684,50.449	8	0
-r7034298	Szczepiatyn-Osada	11	Woj Lubelskie, Polska	23.817,50.413,23.862,50.426	6	0
-r7034299	Szczepiatyn	10	Woj Lubelskie, Polska	23.801,50.404,23.88,50.439	8	4
-r7035905	Szczodruchy	10	Woj Podlaskie, Polska	22.339,52.977,22.384,52.992	7	0
-r7037473	Szeligi-Leśnica	10	Woj Podlaskie, Polska	22.272,53.037,22.298,53.06	7	0
-r7037474	Szeligi-Kolonia	10	Woj Podlaskie, Polska	22.287,53.056,22.301,53.065	7	0
-r7051518	Szulborze-Kozy	10	Woj Podlaskie, Polska	22.296,52.74,22.338,52.768	8	0
-r7055193	Szymbory-Jakubowięta	10	Woj Podlaskie, Polska	22.598,52.903,22.628,52.913	7	0
-r7055213	Szymbory-Andrzejowięta	10	Woj Podlaskie, Polska	22.589,52.888,22.623,52.903	8	0
-r7055214	Szymbory-Włodki	10	Woj Podlaskie, Polska	22.594,52.898,22.628,52.91	7	0
-r7057580	Szepietowo-Żaki	10	Woj Podlaskie, Polska	22.48,52.824,22.519,52.874	7	0
-r7057582	Szepietowo-Janówka	10	Woj Podlaskie, Polska	22.498,52.837,22.526,52.878	7	0
-r7057583	Szepietowo-Wawrzyńce	10	Woj Podlaskie, Polska	22.518,52.838,22.56,52.859	8	0
-r7057584	Szepietowo Podleśne	10	Woj Podlaskie, Polska	22.52,52.847,22.53,52.855	7	0
-r7065982	Szarowola	10	Woj Lubelskie, Polska	23.289,50.469,23.389,50.51	9	0
-r7066212	Szalenik-Kolonia	10	Woj Lubelskie, Polska	23.462,50.367,23.49,50.385	7	0
-r7073665	Szabły Młode	10	Woj Podlaskie, Polska	21.876,52.998,21.919,53.022	7	4
-r7073899	Szczepankowo	10	Woj Podlaskie, Polska	21.908,53.098,21.982,53.154	10	5
-r7078398	Szcześniki	10	Woj Lubelskie, Polska	23.359,51.416,23.415,51.481	7	0
-r7079426	Szopowe	10	Woj Lubelskie, Polska	23.059,50.502,23.095,50.534	8	4
-r7082073	Szostaki	10	Woj Lubelskie, Polska	22.887,50.404,22.94,50.44	8	0
-r7082077	Szarajówka	10	Woj Lubelskie, Polska	22.83,50.362,22.866,50.38	8	0
-r7082903	Szablak	10	Woj Podlaskie, Polska	21.923,53.224,22.003,53.247	8	4
-r7083903	Szyszków	10	Woj Lubelskie, Polska	22.48,50.344,22.547,50.376	8	5
-r7087815	Szostaki	10	Woj Podlaskie, Polska	22.428,53.28,22.472,53.293	8	0
-r7090818	Szorcówka	10	Woj Lubelskie, Polska	23.409,50.806,23.441,50.832	8	0
-r7091104	Szystowice	10	Woj Lubelskie, Polska	23.594,50.812,23.641,50.842	8	0
-r7091119	Szczelatyn	10	Woj Lubelskie, Polska	23.49,50.812,23.515,50.829	7	0
-r7091378	Szafranki	10	Woj Podlaskie, Polska	22.608,53.228,22.659,53.249	7	0
-r7097164	Szaciły	10	Woj Podlaskie, Polska	23.029,53.241,23.055,53.257	8	0
-r7105801	Szerenosy	10	Woj Podlaskie, Polska	23.066,52.994,23.124,53.02	8	0
-r7116735	Szychowice	10	Woj Lubelskie, Polska	23.961,50.664,24.013,50.707	10	0
-r7119435	Szychowice Nowe	10	Woj Lubelskie, Polska	23.933,50.657,23.976,50.703	6	0
-r7169350	Szewnia Górna	10	Woj Lubelskie, Polska	23.172,50.603,23.214,50.632	8	4
-r7171684	Szewnia Dolna	10	Woj Lubelskie, Polska	23.113,50.6,23.194,50.65	8	0
-r7173907	Szur	10	Woj Lubelskie, Polska	23.19,50.498,23.244,50.534	8	0
-r7207352	Szwajcarka	6	Woj Dolnoslaskie, Polska	15.868,50.861,15.88,50.867	10	0
-r7212292	Szymonowo	10	Woj Warmińsko-Mazurskie, Polska	19.745,53.816,19.823,53.903	9	0
-r7212312	Szymonówko	6	Woj Warmińsko-Mazurskie, Polska	19.806,53.835,19.816,53.842	8	0
-r7245477	Szyliny	10	Woj Warmińsko-Mazurskie, Polska	22.32,54.306,22.404,54.346	9	0
-r7382530	Szadki	10	Woj Mazowieckie, Polska	20.973,52.504,21.005,52.522	8	0
-r7447716	Szewce	10	Woj Lubelskie, Polska	22.503,50.575,22.552,50.613	7	0
-r7447720	Szklarnia	10	Woj Lubelskie, Polska	22.391,50.641,22.409,50.652	8	0
-r7470927	Szczecyn	10	Woj Lubelskie, Polska	21.961,50.793,22.036,50.838	9	5
-r7515364	Szklarnia	10	Woj Lubelskie, Polska	22.504,50.909,22.541,50.927	7	0
-r7623338	Szałamaje	10	Woj Pomorskie, Polska	18.057,53.837,18.068,53.844	8	0
-r7623340	Szyszkowiec	10	Woj Pomorskie, Polska	18.064,53.836,18.081,53.847	7	0
-r7627135	Szlachta	10	Woj Pomorskie, Polska	18.088,53.758,18.131,53.786	10	6
-r7627174	Szary Kierz	10	Woj Pomorskie, Polska	18.093,53.808,18.099,53.812	5	0
-r7639548	Szczuczki	10	Woj Lubelskie, Polska	22.15,51.195,22.188,51.222	8	0
-r7639549	Szczuczki VI Kolonia	10	Woj Lubelskie, Polska	22.169,51.216,22.205,51.229	7	0
-r7669249	Szczuczki-Kolonia	10	Woj Lubelskie, Polska	22.124,51.197,22.175,51.225	7	0
-r7669864	Szczekarków	10	Woj Lubelskie, Polska	21.848,51.236,21.875,51.253	8	0
-r7669865	Szczekarków-Kolonia	10	Woj Lubelskie, Polska	21.871,51.226,21.911,51.255	7	0
-r7669874	Szkuciska	10	Woj Lubelskie, Polska	21.828,51.232,21.844,51.24	7	0
-r7699548	Szczytów	11	Woj Dolnoslaskie, Polska	16.515,50.703,16.53,50.714	6	0
-r7700627	Szczepów	11	Woj Dolnoslaskie, Polska	15.874,51.668,15.905,51.681	9	0
-r7708892	Szczepków	11	Woj Dolnoslaskie, Polska	16.574,50.259,16.596,50.272	6	0
-r7767443	Szumów	10	Woj Lubelskie, Polska	22.144,51.401,22.203,51.425	8	0
-r7792113	Szklarka	11	Woj Dolnoslaskie, Polska	17.703,51.253,17.712,51.26	0	0
-r7793406	Szczekarków	10	Woj Lubelskie, Polska	22.611,51.476,22.651,51.503	8	5
-r7820058	Szuminka	10	Woj Lubelskie, Polska	23.507,51.568,23.555,51.603	8	0
-r7987246	Szczukwin	10	Woj Łódzkie, Polska	19.503,51.522,19.564,51.569	8	0
-r8656316	Szczedrzyk	10	Woj Opolskie, Polska	18.099,50.67,18.19,50.708	11	6
-r9720847	Szczepanowice - Wójtowa Wieś	6	Woj Opolskie, Polska	17.866,50.635,17.921,50.663	0	0
-r9797813	Szydłów	10	Woj Opolskie, Polska	17.691,50.56,17.798,50.638	9	5
+r1025051	Szegvár	10	Hungary	20.139,46.54,20.329,46.616	11	7
+r1025059	Székkutas	10	Hungary	20.415,46.441,20.615,46.57	11	6
+r1025065	Szatymaz	10	Hungary	19.97,46.3,20.108,46.402	11	7
+r1025074	Szentes	9	Hungary	20.17,46.576,20.524,46.812	14	8
+r1025105	Szeged	8	Hungary	19.972,46.116,20.309,46.35	16	10
+r1026149	Szabadkígyós	10	Hungary	21.059,46.556,21.146,46.646	11	6
+r1026158	Szeghalom	9	Hungary	21.011,46.921,21.355,47.143	12	7
+r1026183	Szarvas	9	Hungary	20.485,46.773,20.729,46.921	13	8
+r1027752	Szárliget	10	Hungary	18.455,47.471,18.544,47.525	11	6
+r1027764	Szákszend	10	Hungary	18.118,47.488,18.207,47.596	10	6
+r1027776	Szomor	10	Hungary	18.65,47.575,18.722,47.618	11	6
+r1027786	Szomód	10	Hungary	18.278,47.662,18.414,47.712	10	6
+r10756032	Szczechów	11	Lower Silesian Voivodeship, Poland	15.779,51.001,15.786,51.005	0	0
+r1078431	Szentgál	10	Hungary	17.652,47.057,17.806,47.228	11	6
+r1078476	Szentantalfa	10	Hungary	17.653,46.895,17.703,46.929	11	5
+r1078504	Szőc	10	Hungary	17.49,46.999,17.535,47.035	10	5
+r1078541	Szápár	10	Hungary	18.019,47.299,18.066,47.335	10	5
+r1078544	Szentjakabfa	10	Hungary	17.649,46.928,17.688,46.968	10	4
+r1078545	Szentimrefalva	10	Hungary	17.269,47.04,17.312,47.092	9	4
+r1078600	Szentkirályszabadja	10	Hungary	17.931,47.029,17.996,47.083	12	6
+r1078618	Szentbékkálla	10	Hungary	17.54,46.864,17.595,46.909	11	4
+r1078643	Szigliget	10	Hungary	17.403,46.748,17.47,46.833	12	5
+r10928206	Szembekowo	10	Kuyavian-Pomeranian Voivodeship, Poland	18.831,53.026,18.87,53.061	9	5
+r11125561	Szczytnik	10	Masovian Voivodeship, Poland	21.674,52.227,21.715,52.253	7	0
+r11132079	Szambory	10	Masovian Voivodeship, Poland	21.787,52.252,21.803,52.263	8	0
+r11132079	Szembory	10	Masovian Voivodeship, Poland	21.787,52.252,21.803,52.263	8	0
+r11145599	Szymony	10	Masovian Voivodeship, Poland	21.803,52.183,21.857,52.209	8	0
+r112432	Százhalombatta	9	Hungary	18.858,47.274,18.951,47.349	13	8
+r1130313	Szentkirály	10	Hungary	19.828,46.877,20.005,46.998	11	6
+r1130319	Szakmár	10	Hungary	19.017,46.525,19.194,46.62	10	6
+r1130324	Szalkszentmárton	10	Hungary	18.949,46.923,19.145,47.005	11	6
+r1130361	Szabadszállás	9	Hungary	19.129,46.81,19.421,46.951	12	7
+r1130428	Szank	10	Hungary	19.543,46.525,19.722,46.628	11	6
+r1130429	Szeremle	10	Hungary	18.811,46.099,18.938,46.166	10	6
+r1131361	Szarvaskend	10	Hungary	16.667,46.955,16.699,47.015	10	4
+r1131378	Szalafő	10	Hungary	16.292,46.841,16.388,46.893	11	4
+r1131386	Szakonyfalu	10	Hungary	16.212,46.887,16.252,46.943	11	5
+r1131453	Szentgotthárd	9	Hungary	16.23,46.883,16.36,47.014	14	7
+r1131466	Szeleste	10	Hungary	16.783,47.285,16.853,47.344	10	5
+r1131472	Szemenye	10	Hungary	16.881,47.078,16.952,47.116	9	5
+r1131479	Szaknyér	10	Hungary	16.51,46.859,16.534,46.881	10	3
+r1131508	Szőce	10	Hungary	16.549,46.868,16.615,46.93	10	5
+r1131669	Szentpéterfa	10	Hungary	16.463,47.054,16.56,47.127	11	5
+r1131673	Szombathely	8	Hungary	16.528,47.154,16.698,47.283	15	9
+r1132227	Szergény	10	Hungary	17.215,47.314,17.296,47.357	9	4
+r11586664	Szeligi	10	Masovian Voivodeship, Poland	20.457,51.95,20.475,51.968	7	0
+r11644967	Szczeglin Poduchowny	10	Masovian Voivodeship, Poland	21.199,52.987,21.219,53.009	7	0
+r11688546	Szymanów	10	Masovian Voivodeship, Poland	20.347,52.149,20.413,52.176	11	0
+r11696517	Szymankowszczyzna	10	Masovian Voivodeship, Poland	21.568,52.238,21.601,52.267	9	0
+r11958229	Szczerbanówka	6	Subcarpathian Voivodeship, Poland	22.211,49.21,22.25,49.246	7	0
+r12134143	Szymanowice Duże	10	Masovian Voivodeship, Poland	21.261,51.876,21.311,51.895	7	0
+r12134148	Szymanowice Małe	10	Masovian Voivodeship, Poland	21.281,51.87,21.303,51.886	8	0
+r12136195	Szynczyce	10	Łódź Voivodeship, Poland	19.617,51.549,19.651,51.584	8	0
+r12139156	Szymaniszki	10	Łódź Voivodeship, Poland	19.773,51.823,19.794,51.83	7	0
+r12282552	Szewa	10	Kuyavian-Pomeranian Voivodeship, Poland	18.86,53.081,18.894,53.105	8	0
+r12475842	Szropy	10	Pomeranian Voivodeship, Poland	19.126,53.964,19.191,54	9	5
+r12493639	Sztumskie Pole	10	Pomeranian Voivodeship, Poland	18.974,53.925,19.028,53.946	8	0
+r12497366	Sztumska Wieś	10	Pomeranian Voivodeship, Poland	18.961,53.885,19.058,53.912	10	5
+r12499909	Szymankowo	10	Pomeranian Voivodeship, Poland	18.894,54.049,18.954,54.084	10	5
+r12501162	Szropy-Niziny	10	Pomeranian Voivodeship, Poland	19.145,53.998,19.174,54.018	7	0
+r12503126	Szpitalna Wieś	11	Pomeranian Voivodeship, Poland	19.092,53.898,19.106,53.902	0	0
+r12508532	Szawałd	10	Pomeranian Voivodeship, Poland	19.089,54.044,19.142,54.096	8	4
+r12518715	Szaleniec	10	Pomeranian Voivodeship, Poland	19.247,54.023,19.282,54.053	8	4
+r12521351	Szlagnowo	10	Pomeranian Voivodeship, Poland	19.216,54.045,19.253,54.065	8	4
+r12561841	Sztutowo	10	Pomeranian Voivodeship, Poland	19.145,54.3,19.214,54.353	13	6
+r12568896	Szerzawa	10	Pomeranian Voivodeship, Poland	18.862,54.294,18.871,54.301	7	0
+r12571978	Szczecin	10	Łódź Voivodeship, Poland	19.7,51.903,19.732,51.927	9	0
+r12626415	Szadówko	10	Pomeranian Voivodeship, Poland	18.873,53.844,18.889,53.853	7	0
+r12628190	Szałwinek	10	Pomeranian Voivodeship, Poland	18.868,53.84,18.881,53.845	7	0
+r12638366	Szopowo	10	Pomeranian Voivodeship, Poland	19.036,53.789,19.056,53.808	0	0
+r12651796	Szczerbięcin	10	Pomeranian Voivodeship, Poland	18.592,54.106,18.635,54.126	8	4
+r12702964	Szygi	10	Masovian Voivodeship, Poland	21.316,52.897,21.365,52.932	7	0
+r12721543	Szreniawa	10	Greater Poland Voivodeship, Poland	16.785,52.291,16.809,52.33	11	5
+r1273068	Szolnok	8	Hungary	20.071,47.097,20.296,47.265	15	9
+r1273072	Szajol	10	Hungary	20.245,47.121,20.341,47.205	11	7
+r12754113	Sznyfin	10	Greater Poland Voivodeship, Poland	16.547,52.279,16.572,52.297	7	0
+r12754114	Szewce	10	Greater Poland Voivodeship, Poland	16.468,52.294,16.547,52.335	8	0
+r1311723	Szijártóháza	10	Hungary	16.424,46.611,16.454,46.652	9	3
+r1311788	Szentgyörgyvölgy	10	Hungary	16.369,46.695,16.45,46.772	10	5
+r1315861	Szilvágy	10	Hungary	16.597,46.697,16.672,46.77	9	4
+r1317776	Szinpetri	10	Hungary	20.586,48.474,20.637,48.512	10	4
+r1317779	Szalonna	10	Hungary	20.695,48.436,20.802,48.485	12	5
+r1317783	Szemere	10	Hungary	21.038,48.444,21.125,48.517	10	5
+r1317789	Szászfa	10	Hungary	20.91,48.449,20.964,48.496	10	3
+r1317795	Szin	10	Hungary	20.603,48.479,20.703,48.529	11	5
+r1317813	Szögliget	10	Hungary	20.573,48.495,20.721,48.563	11	5
+r1317816	Szalaszend	10	Hungary	21.085,48.359,21.147,48.418	10	6
+r1317817	Szőlősardó	10	Hungary	20.61,48.425,20.666,48.471	10	4
+r1317824	Szendrő	9	Hungary	20.669,48.343,20.776,48.446	12	7
+r1317833	Szakácsi	10	Hungary	20.845,48.362,20.896,48.392	10	4
+r1317837	Szuhogy	10	Hungary	20.644,48.351,20.701,48.408	10	6
+r1317839	Szendrőlád	10	Hungary	20.706,48.323,20.791,48.374	10	6
+r1319852	Szelevény	10	Hungary	20.134,46.755,20.251,46.86	11	5
+r1320771	Szepetnek	10	Hungary	16.856,46.383,16.929,46.448	10	6
+r1320808	Szentpéterfölde	10	Hungary	16.735,46.593,16.803,46.635	9	4
+r1320814	Szentliszló	10	Hungary	16.792,46.563,16.833,46.591	9	4
+r1320819	Szentmargitfalva	10	Hungary	16.655,46.483,16.685,46.503	10	3
+r13213099	Szczepanek	10	Masovian Voivodeship, Poland	21.424,52.364,21.462,52.386	8	0
+r13213157	Szymanówek	10	Masovian Voivodeship, Poland	21.478,52.453,21.5,52.465	8	0
+r13216708	Szamocin	10	Masovian Voivodeship, Poland	21.697,52.39,21.72,52.407	7	0
+r13216758	Szlędaki	10	Masovian Voivodeship, Poland	21.511,52.355,21.548,52.38	7	0
+r1323438	Szászberek	10	Hungary	20.08,47.271,20.194,47.341	10	5
+r1333866	Szakony	10	Hungary	16.668,47.409,16.755,47.453	10	5
+r1335907	Szentistván	10	Hungary	20.635,47.716,20.812,47.793	11	6
+r1356966	Szentkozmadombja	10	Hungary	16.742,46.655,16.771,46.688	10	3
+r1358252	Szentpéterúr	10	Hungary	17.02,46.726,17.063,46.787	10	5
+r1359595	Szentgyörgyvár	10	Hungary	17.114,46.746,17.15,46.809	10	5
+r1359788	Szalapa	10	Hungary	17.138,46.975,17.163,47.005	10	4
+r1359846	Szécsisziget	10	Hungary	16.583,46.558,16.623,46.592	10	4
+r1361450	Székesfehérvár	8	Hungary	18.329,47.108,18.554,47.281	16	9
+r1361452	Szabadbattyán	10	Hungary	18.278,47.083,18.411,47.148	11	7
+r13635295	Szpondowo	10	Masovian Voivodeship, Poland	20.418,52.629,20.438,52.653	7	0
+r13635464	Szymaki	10	Masovian Voivodeship, Poland	20.341,52.669,20.375,52.699	7	0
+r13635616	Szerominek	10	Masovian Voivodeship, Poland	20.303,52.619,20.354,52.648	8	0
+r13635617	Szeromin	10	Masovian Voivodeship, Poland	20.33,52.638,20.357,52.656	8	0
+r13637393	Szczawin	10	Masovian Voivodeship, Poland	20.674,52.651,20.711,52.669	8	0
+r13643482	Szumlin	10	Masovian Voivodeship, Poland	20.515,52.607,20.562,52.633	8	0
+r13645399	Szczytno	10	Masovian Voivodeship, Poland	20.458,52.551,20.498,52.588	8	0
+r13645400	Szczytniki	10	Masovian Voivodeship, Poland	20.457,52.567,20.478,52.587	8	0
+r1367902	Szenna	10	Hungary	17.678,46.222,17.77,46.338	10	5
+r1367913	Szulok	10	Hungary	17.51,46.007,17.576,46.098	10	5
+r1367916	Szőkedencs	10	Hungary	17.22,46.528,17.289,46.583	10	4
+r1367919	Szorosad	10	Hungary	18.014,46.567,18.043,46.615	9	4
+r1367925	Szegerdő	10	Hungary	17.264,46.611,17.301,46.636	9	4
+r1367933	Szabás	10	Hungary	17.378,46.258,17.478,46.3	9	5
+r1367945	Szabadi	10	Hungary	18.014,46.336,18.055,46.389	10	4
+r1367956	Szentgáloskér	10	Hungary	17.842,46.482,17.907,46.574	10	5
+r1367962	Szólád	10	Hungary	17.818,46.764,17.888,46.813	10	5
+r1367969	Szőlősgyörök	10	Hungary	17.639,46.688,17.728,46.733	10	6
+r1367984	Szenyér	10	Hungary	17.349,46.433,17.417,46.492	9	4
+r1367986	Szenta	10	Hungary	17.133,46.213,17.27,46.328	10	5
+r1368024	Szentborbás	10	Hungary	17.637,45.848,17.672,45.888	9	4
+r13680775	Szpęgawsk	10	Pomeranian Voivodeship, Poland	18.558,53.964,18.658,54.034	11	5
+r1368085	Szentbalázs	10	Hungary	17.886,46.297,17.936,46.362	9	4
+r1368091	Szilvásszentmárton	10	Hungary	17.692,46.243,17.732,46.278	10	4
+r1368096	Szántód	10	Hungary	17.878,46.845,17.937,46.888	11	5
+r1370263	Szob	9	Hungary	18.846,47.803,18.911,47.859	12	6
+r1370285	Szanda	10	Hungary	19.38,47.892,19.462,47.949	11	5
+r1370286	Szente	10	Hungary	19.26,47.948,19.302,47.982	10	4
+r1370290	Szécsénke	10	Hungary	19.307,47.883,19.361,47.923	9	4
+r1370302	Szátok	10	Hungary	19.211,47.943,19.271,47.972	10	5
+r1370322	Szügy	10	Hungary	19.29,48.006,19.361,48.057	10	6
+r1370508	Szalmatercs	10	Hungary	19.607,48.1,19.654,48.148	9	5
+r1370533	Szarvasgede	10	Hungary	19.604,47.806,19.663,47.846	10	5
+r1370534	Szirák	10	Hungary	19.486,47.798,19.56,47.851	10	6
+r1370535	Szécsény	9	Hungary	19.452,48.054,19.591,48.12	13	7
+r1370536	Szécsényfelfalu	10	Hungary	19.549,48.132,19.593,48.173	9	5
+r1372110	Szilaspogony	10	Hungary	19.949,48.089,20.05,48.13	10	5
+r1375511	Sződ	10	Hungary	19.154,47.686,19.221,47.73	10	7
+r1375512	Sződliget	10	Hungary	19.126,47.713,19.185,47.742	11	7
+r13790324	Szapsk	10	Masovian Voivodeship, Poland	20.121,52.693,20.164,52.722	7	4
+r13790580	Szczepkowo	10	Masovian Voivodeship, Poland	20.159,52.819,20.2,52.859	7	0
+r1385346	Szentmártonkáta	10	Hungary	19.637,47.399,19.757,47.488	12	7
+r1385789	Szada	10	Hungary	19.27,47.602,19.356,47.648	12	7
+r1401467	Szokolya	10	Hungary	18.914,47.836,19.047,47.944	11	6
+r1405219	Szerep	10	Hungary	21.02,47.177,21.166,47.286	11	6
+r14065581	Szczuki	10	Masovian Voivodeship, Poland	20.973,52.912,21.01,52.943	10	6
+r14065583	Szlasy Bure	10	Masovian Voivodeship, Poland	20.996,52.933,21.039,52.945	7	0
+r14065585	Szlasy-Łozino	10	Masovian Voivodeship, Poland	21.003,52.927,21.04,52.94	7	0
+r1415530	Szúcs	10	Hungary	20.213,48.031,20.257,48.074	9	5
+r1415531	Szentdomonkos	10	Hungary	20.171,48.054,20.238,48.114	10	5
+r1417279	Szajla	10	Hungary	20.116,47.948,20.187,47.982	10	5
+r1417370	Szuha	10	Hungary	19.898,47.916,19.941,48.005	10	5
+r1417421	Szurdokpüspöki	10	Hungary	19.656,47.84,19.767,47.889	11	6
+r1417679	Szűcsi	10	Hungary	19.716,47.758,19.792,47.831	10	6
+r1418037	Szuhafő	10	Hungary	20.414,48.391,20.471,48.453	10	3
+r1418111	Szihalom	10	Hungary	20.438,47.738,20.529,47.817	11	6
+r1418153	Szomolya	10	Hungary	20.448,47.855,20.53,47.911	11	6
+r1418234	Szilvásvárad	10	Hungary	20.36,48.048,20.471,48.137	13	6
+r1418314	Szakáld	10	Hungary	20.893,47.915,20.942,47.967	10	5
+r1418519	Szabadegyháza	10	Hungary	18.642,47.041,18.749,47.125	10	6
+r1428422	Szuhakálló	10	Hungary	20.625,48.258,20.662,48.298	10	5
+r1432104	Szegilong	10	Hungary	21.356,48.203,21.418,48.226	10	4
+r1433784	Szerencs	9	Hungary	21.18,48.109,21.265,48.209	12	7
+r1433785	Szegi	10	Hungary	21.351,48.187,21.439,48.223	10	4
+r1439562	Szentistvánbaksa	10	Hungary	21.004,48.209,21.078,48.228	10	4
+r1440732	Szerecseny	10	Hungary	17.522,47.441,17.589,47.486	10	5
+r1440900	Szirmabesenyő	10	Hungary	20.744,48.133,20.841,48.169	11	7
+r1440927	Szikszó	9	Hungary	20.881,48.161,20.99,48.221	12	7
+r1443822	Szentpéterszeg	10	Hungary	21.582,47.219,21.637,47.305	10	5
+r14442641	Szeligi	10	Masovian Voivodeship, Poland	20.144,52.151,20.165,52.164	7	0
+r14450554	Szczeblotowo	10	Kuyavian-Pomeranian Voivodeship, Poland	18.566,52.645,18.597,52.665	7	0
+r1446111	Szorgalmatos	10	Hungary	21.339,47.961,21.411,47.996	10	5
+r1447649	Szakoly	10	Hungary	21.866,47.726,21.95,47.807	10	6
+r1452109	Székely	10	Hungary	21.891,48.029,21.96,48.074	13	6
+r1452111	Szamoskér	10	Hungary	22.4,47.987,22.45,48.027	9	5
+r1452133	Szamosszeg	10	Hungary	22.319,47.986,22.407,48.078	10	6
+r1452450	Szatmárcseke	10	Hungary	22.541,48.043,22.687,48.104	11	6
+r1452453	Szamossályi	10	Hungary	22.58,47.874,22.64,47.925	10	5
+r1452454	Szamosújlak	10	Hungary	22.577,47.909,22.619,47.941	9	5
+r1452457	Szamosbecs	10	Hungary	22.672,47.846,22.712,47.884	9	4
+r1452472	Szamosangyalos	10	Hungary	22.625,47.85,22.679,47.891	9	5
+r1452480	Szamostatárfalva	10	Hungary	22.638,47.866,22.683,47.889	9	4
+r1452610	Szabolcsbáka	10	Hungary	22.123,48.135,22.198,48.196	10	6
+r1453508	Szabolcs	10	Hungary	21.474,48.159,21.518,48.181	11	5
+r1453532	Szabolcsveresmart	10	Hungary	21.967,48.256,22.062,48.312	10	6
+r1458084	Szabadhídvég	10	Hungary	18.198,46.778,18.304,46.867	10	5
+r1480091	Szany	10	Hungary	17.247,47.429,17.335,47.507	11	6
+r1483303	Szilsárkány	10	Hungary	17.221,47.513,17.303,47.568	10	5
+r1483320	Szil	10	Hungary	17.176,47.446,17.271,47.53	11	6
+r1483321	Szárföld	10	Hungary	17.098,47.558,17.157,47.631	10	6
+r1493766	Szedres	10	Hungary	18.646,46.404,18.728,46.512	10	6
+r1501287	Szálka	10	Hungary	18.604,46.256,18.665,46.328	11	5
+r1501296	Szekszárd	8	Hungary	18.611,46.295,18.852,46.404	14	8
+r1503183	Szakcs	10	Hungary	18.063,46.49,18.169,46.583	10	5
+r1503225	Szárazd	10	Hungary	18.38,46.552,18.446,46.583	10	4
+r1503227	Szakadát	10	Hungary	18.445,46.512,18.5,46.568	9	4
+r1503719	Szakály	10	Hungary	18.302,46.475,18.404,46.579	10	6
+r15046498	Szulborze-Koty	10	Masovian Voivodeship, Poland	22.211,52.755,22.251,52.782	7	0
+r15046499	Szulborze Wielkie	10	Masovian Voivodeship, Poland	22.211,52.749,22.263,52.782	9	0
+r1552758	Sztum County	4	Pomeranian Voivodeship, Poland	18.858,53.775,19.582,54.027	11	9
+r15881729	Szulmierz	10	Masovian Voivodeship, Poland	20.606,52.942,20.672,52.98	8	0
+r16053319	Szygówek	10	Masovian Voivodeship, Poland	21.12,52.752,21.144,52.766	8	0
+r1607270	Szatta	10	Hungary	16.464,46.787,16.507,46.817	10	3
+r1607350	Szár	10	Hungary	18.43,47.453,18.565,47.498	11	6
+r1607369	Szendehely	10	Hungary	19.074,47.838,19.18,47.869	11	6
+r1607383	Szentlőrinckáta	10	Hungary	19.696,47.489,19.791,47.539	10	6
+r1607553	Szarvaskő	10	Hungary	20.307,47.965,20.359,48.008	11	4
+r16086552	Szyszki Włościańskie	10	Masovian Voivodeship, Poland	20.834,52.715,20.852,52.742	6	0
+r16086553	Szyszki-Folwark	10	Masovian Voivodeship, Poland	20.824,52.715,20.853,52.746	7	0
+r16086554	Szyszki	10	Masovian Voivodeship, Poland	20.824,52.715,20.853,52.746	10	0
+r16089345	Szytki	10	Lublin Voivodeship, Poland	22.876,51.591,22.989,51.654	7	3
+r16128293	Szpęgawa	10	Pomeranian Voivodeship, Poland	18.716,54.086,18.752,54.106	9	6
+r1635661	Szczejkowice	10	Silesian Voivodeship, Poland	18.657,50.071,18.707,50.114	10	6
+r16778467	Szymanówka	10	Łódź Voivodeship, Poland	19.459,52.238,19.492,52.247	6	0
+r17057027	Szarglew	10	Masovian Voivodeship, Poland	20.052,52.316,20.076,52.322	8	0
+r17894218	Szopy	10	Warmian-Masurian Voivodeship, Poland	19.315,54.105,19.333,54.136	8	3
+r18296262	Szwelice	10	Masovian Voivodeship, Poland	20.989,52.776,21.065,52.815	9	0
+r18296273	Szlasy-Złotki	10	Masovian Voivodeship, Poland	21.009,52.818,21.058,52.838	7	0
+r18326497	Szla	10	Masovian Voivodeship, Poland	20.946,53.065,20.991,53.105	8	5
+r19218421	Szczerców	10	Łódź Voivodeship, Poland	19.059,51.311,19.133,51.345	11	6
+r19308031	Szczepany	10	Łódź Voivodeship, Poland	18.76,51.063,18.815,51.111	7	0
+r19308035	Szczyty	10	Łódź Voivodeship, Poland	18.81,51.129,18.871,51.167	8	5
+r19349113	Szczerbice	10	Silesian Voivodeship, Poland	18.438,50.088,18.464,50.121	9	0
+r19356250	Szymocice	10	Silesian Voivodeship, Poland	18.348,50.153,18.394,50.178	9	0
+r19359350	Szczawno	10	Łódź Voivodeship, Poland	18.74,51.433,18.804,51.46	8	0
+r19362063	Szonowice	10	Silesian Voivodeship, Poland	18.132,50.143,18.171,50.169	9	4
+r19405166	Szubin-Wieś	10	Kuyavian-Pomeranian Voivodeship, Poland	17.695,53.008,17.762,53.04	8	0
+r19688408	Szałe	10	Greater Poland Voivodeship, Poland	18.128,51.712,18.194,51.732	9	0
+r19785250	Szczyty	10	Opole Voivodeship, Poland	18.036,50.162,18.064,50.18	9	0
+r19930479	Szczodrochowo	10	Greater Poland Voivodeship, Poland	16.968,51.931,16.999,51.957	7	0
+r20041211	Szulbory	10	Masovian Voivodeship, Poland	20.044,52.593,20.071,52.608	7	0
+r2074438	Szczyrk	9	Silesian Voivodeship, Poland	18.955,49.653,19.062,49.74	14	7
+r21086158	Szosa Turecka	10	Greater Poland Voivodeship, Poland	18.116,51.763,18.145,51.787	7	0
+r21196406	Szreniawa	10	Lubusz Voivodeship, Poland	16.026,51.921,16.081,51.942	8	0
+r216157	Szigetmonostor	10	Hungary	19.071,47.589,19.124,47.698	11	6
+r216160	Szentendre	9	Hungary	18.975,47.626,19.091,47.729	15	8
+r2195539	Szwedy	10	Subcarpathian Voivodeship, Poland	22.196,50.61,22.26,50.625	9	4
+r2195540	Szyperki	10	Subcarpathian Voivodeship, Poland	22.273,50.539,22.332,50.567	8	0
+r222329	Szigetszentmiklós	9	Hungary	18.992,47.312,19.105,47.405	13	9
+r222332	Szigethalom	9	Hungary	18.98,47.294,19.035,47.336	12	8
+r222333	Szigetcsép	10	Hungary	18.917,47.238,18.993,47.285	11	6
+r222334	Szigetújfalu	10	Hungary	18.906,47.218,18.961,47.262	10	6
+r222335	Szigetszentmárton	10	Hungary	18.922,47.192,18.975,47.245	11	6
+r222337	Szigetbecse	10	Hungary	18.913,47.08,19.001,47.14	10	6
+r22268	Szabolcs-Szatmár-Bereg	4	Hungary	21.079,47.592,22.896,48.426	14	0
+r2374257	Szentlőrinci járás	6	Hungary	17.885,45.911,18.135,46.193	10	0
+r2374264	Szigetvári járás	6	Hungary	17.625,45.909,17.986,46.234	10	0
+r2374463	Szarvasi járás	6	Hungary	20.408,46.689,20.888,46.921	10	0
+r2374476	Szeghalmi járás	6	Hungary	20.946,46.84,21.442,47.232	10	0
+r2374753	Szerencsi járás	6	Hungary	20.968,48.002,21.346,48.277	10	0
+r2374761	Szikszói járás	6	Hungary	20.859,48.161,21.093,48.526	10	0
+r2374836	Szegedi járás	6	Hungary	19.933,46.116,20.377,46.487	11	0
+r2374837	Szentesi járás	6	Hungary	20.139,46.506,20.596,46.812	10	0
+r2375878	Székesfehérvári járás	6	Hungary	18.169,46.905,18.713,47.362	11	0
+r2376095	Szolnoki járás	6	Hungary	19.988,46.984,20.521,47.446	10	0
+r2376149	Szécsényi járás	6	Hungary	19.436,47.964,19.677,48.209	10	0
+r2376234	Szentendrei járás	6	Hungary	18.847,47.589,19.133,47.82	10	0
+r2376238	Szigetszentmiklósi járás	6	Hungary	18.917,47.208,19.15,47.405	10	0
+r2376240	Szobi járás	6	Hungary	18.755,47.764,19.087,48.059	10	0
+r2376648	Szekszárdi járás	6	Hungary	18.545,46.108,18.922,46.58	10	0
+r2376872	Szentgotthárdi járás	6	Hungary	16.114,46.854,16.483,47.014	10	0
+r2376926	Szombathelyi járás	6	Hungary	16.417,47.054,16.881,47.36	10	0
+r2382885	Szczęsne	10	Masovian Voivodeship, Poland	20.637,52.071,20.664,52.09	9	5
+r2415328	Szerokie	10	Lublin Voivodeship, Poland	22.464,51.246,22.487,51.255	8	0
+r2420439	Szydłowiec County	4	Masovian Voivodeship, Poland	20.61,51.144,21.075,51.368	11	9
+r2603070	Sztum	9	Pomeranian Voivodeship, Poland	19.01,53.91,19.062,53.934	13	7
+r2611093	Szamotuły County	4	Greater Poland Voivodeship, Poland	16.014,52.374,16.741,52.794	11	9
+r2613075	Szczecinek County	4	West Pomeranian Voivodeship, Poland	16.197,53.47,16.982,54.005	11	9
+r2613088	Szczecinek	9	West Pomeranian Voivodeship, Poland	16.609,53.66,16.78,53.745	14	9
+r2635023	Szubin	9	Kuyavian-Pomeranian Voivodeship, Poland	17.708,52.994,17.777,53.025	13	7
+r2675505	Szczytno County	4	Warmian-Masurian Voivodeship, Poland	20.589,53.292,21.552,53.791	11	9
+r2715435	Szemrowice	10	Opole Voivodeship, Poland	18.348,50.731,18.402,50.763	9	0
+r2718276	Szamocin	9	Greater Poland Voivodeship, Poland	17.101,53.017,17.144,53.045	12	7
+r2776706	Szczypiorno	10	Masovian Voivodeship, Poland	20.651,52.47,20.7,52.504	9	0
+r2777825	Szczucin	9	Lesser Poland Voivodeship, Poland	21.054,50.296,21.106,50.33	13	7
+r2834804	Szczawnica	9	Lesser Poland Voivodeship, Poland	20.441,49.404,20.554,49.473	15	7
+r2838654	Szczekociny	9	Silesian Voivodeship, Poland	19.797,50.592,19.858,50.651	13	7
+r2864891	Szlichtyngowa	9	Lubusz Voivodeship, Poland	16.225,51.7,16.254,51.716	12	6
+r2872134	Szprotawa	9	Lubusz Voivodeship, Poland	15.477,51.545,15.567,51.577	13	8
+r2919498	Szadek	9	Łódź Voivodeship, Poland	18.939,51.677,19.021,51.729	12	6
+r2936089	Szklarska Poręba	9	Lower Silesian Voivodeship, Poland	15.366,50.775,15.567,50.853	15	7
+r2962610	Szczepanów	10	Lower Silesian Voivodeship, Poland	15.916,50.681,15.958,50.709	8	0
+r2963439	Szydłowiec	9	Masovian Voivodeship, Poland	20.783,51.196,20.893,51.252	14	8
+r2965485	Szarocin	10	Lower Silesian Voivodeship, Poland	15.897,50.749,15.959,50.778	9	0
+r2991448	Szczytno	9	Warmian-Masurian Voivodeship, Poland	20.96,53.547,21.036,53.581	14	8
+r301718	Szamotuły	9	Greater Poland Voivodeship, Poland	16.541,52.588,16.61,52.633	14	8
+r3019744	Szczytna	9	Lower Silesian Voivodeship, Poland	16.379,50.318,16.496,50.481	12	7
+r3045845	Szczawno-Zdrój	9	Lower Silesian Voivodeship, Poland	16.19,50.767,16.281,50.823	14	7
+r3061602	Szczodre	10	Lower Silesian Voivodeship, Poland	17.16,51.178,17.215,51.22	12	6
+r3088161	Szczuczyn	9	Podlachia Voivodeship, Poland	22.247,53.547,22.316,53.586	12	7
+r3094550	Szepietowo	9	Podlachia Voivodeship, Poland	22.513,52.858,22.563,52.877	12	6
+r3111929	Szczebrzeszyn	9	Lublin Voivodeship, Poland	22.883,50.678,23.019,50.725	14	7
+r3222959	Szczyglice	10	Lesser Poland Voivodeship, Poland	19.803,50.085,19.828,50.102	9	5
+r3257813	Szyce	10	Lesser Poland Voivodeship, Poland	19.842,50.14,19.87,50.154	10	5
+r3258567	Szklary	10	Lesser Poland Voivodeship, Poland	19.7,50.161,19.727,50.196	9	5
+r3263919	Szczodrkowice	10	Lesser Poland Voivodeship, Poland	19.887,50.182,19.927,50.205	9	5
+r3312967	Szczepanowice	10	Lesser Poland Voivodeship, Poland	20.1,50.186,20.127,50.205	8	4
+r3332630	Szczygłów	10	Lesser Poland Voivodeship, Poland	20.139,49.969,20.168,49.977	8	0
+r3333712	Szarów	10	Lesser Poland Voivodeship, Poland	20.254,49.988,20.291,50.028	10	0
+r3336414	Szczytniki	10	Lesser Poland Voivodeship, Poland	20.217,49.959,20.265,49.98	9	0
+r3337626	Szewnica	10	Masovian Voivodeship, Poland	21.549,52.472,21.578,52.501	9	5
+r3373324	Szczytniki	10	Greater Poland Voivodeship, Poland	16.993,52.291,17.031,52.313	10	5
+r3414630	Szydłówek	10	Masovian Voivodeship, Poland	20.872,51.216,20.918,51.248	8	5
+r342935	Szczecin	8	West Pomeranian Voivodeship, Poland	14.444,53.322,14.805,53.538	18	11
+r3472331	Szreniawa	10	Lesser Poland Voivodeship, Poland	19.854,50.364,19.876,50.395	9	5
+r3473579	Szczepanowice	10	Lesser Poland Voivodeship, Poland	20.022,50.293,20.078,50.317	8	5
+r3478613	Szarkówka	10	Lesser Poland Voivodeship, Poland	19.898,50.382,19.924,50.4	8	4
+r3525696	Szczaniec	10	Lubusz Voivodeship, Poland	15.644,52.233,15.732,52.293	11	6
+r3571944	Szczyty	10	Masovian Voivodeship, Poland	20.986,51.623,21.038,51.658	8	0
+r3595583	Szczęście	10	Masovian Voivodeship, Poland	21.656,51.357,21.681,51.369	8	4
+r3641194	Szlachecki Las	10	Masovian Voivodeship, Poland	21.75,51.293,21.769,51.312	7	0
+r3667285	Szyszków	10	Opole Voivodeship, Poland	18.429,51.013,18.453,51.038	8	0
+r3745075	Szynkielów	10	Łódź Voivodeship, Poland	18.706,51.33,18.811,51.387	9	5
+r3783416	Szymanów	10	Masovian Voivodeship, Poland	21.58,51.179,21.619,51.201	8	0
+r3808996	Szerzawy	10	Holy Cross Voivodeship, Poland	21.011,50.939,21.059,50.969	8	0
+r3809615	Szeligi	10	Holy Cross Voivodeship, Poland	21.153,50.936,21.201,50.952	8	0
+r3852562	Szozdy	10	Lublin Voivodeship, Poland	22.916,50.573,22.946,50.593	8	4
+r3910697	Szpetal Górny	10	Kuyavian-Pomeranian Voivodeship, Poland	19.039,52.669,19.142,52.697	10	6
+r3964334	Szczuka	10	Kuyavian-Pomeranian Voivodeship, Poland	19.415,53.199,19.474,53.234	9	0
+r3964430	Szymkowo	10	Kuyavian-Pomeranian Voivodeship, Poland	19.438,53.181,19.487,53.206	7	0
+r3965090	Szabda	10	Kuyavian-Pomeranian Voivodeship, Poland	19.302,53.233,19.371,53.272	9	7
+r3995972	Szlachcin	10	Greater Poland Voivodeship, Poland	17.362,52.19,17.399,52.224	9	5
+r3995973	Szlachcin-Huby	10	Greater Poland Voivodeship, Poland	17.381,52.194,17.399,52.206	7	0
+r3998606	Szrapki	10	Greater Poland Voivodeship, Poland	17.349,52.271,17.368,52.285	8	0
+r4006467	Szypłów	10	Greater Poland Voivodeship, Poland	17.385,52.013,17.421,52.05	8	0
+r4041244	Szklana	10	Pomeranian Voivodeship, Poland	17.93,54.303,17.968,54.333	8	5
+r4041245	Szopa	10	Pomeranian Voivodeship, Poland	17.961,54.351,18.015,54.37	9	4
+r4100780	Szamoty	10	Masovian Voivodeship, Poland	20.827,52.059,20.857,52.078	8	0
+r4156644	Szadurczyce	10	Opole Voivodeship, Poland	17.526,50.552,17.554,50.572	9	0
+r4200018	Szklary	10	Opole Voivodeship, Poland	17.116,50.579,17.232,50.616	9	0
+r4232779	Szeligi	10	Masovian Voivodeship, Poland	20.854,52.224,20.873,52.237	10	0
+r4239790	Szadkówek	10	Masovian Voivodeship, Poland	20.528,52.234,20.546,52.246	7	0
+r4239791	Szymanówek	10	Masovian Voivodeship, Poland	20.526,52.269,20.574,52.289	9	0
+r4249278	Szczytno	10	Masovian Voivodeship, Poland	20.33,52.238,20.377,52.259	8	0
+r4258236	Szczaki	10	Masovian Voivodeship, Poland	20.868,51.999,20.905,52.031	9	5
+r4294093	Szadkowice	10	Łódź Voivodeship, Poland	20.162,51.419,20.182,51.431	8	4
+r4308854	Szarki	10	Greater Poland Voivodeship, Poland	16.055,52.241,16.112,52.273	8	4
+r4429854	Szymanów	10	Masovian Voivodeship, Poland	21.112,52.036,21.143,52.051	9	5
+r4454506	Szabelnia	10	Holy Cross Voivodeship, Poland	20.444,51.174,20.452,51.18	7	0
+r4512677	Szymbark	10	Lesser Poland Voivodeship, Poland	21.047,49.595,21.152,49.647	11	6
+r4550179	Szczawnik	10	Lesser Poland Voivodeship, Poland	20.826,49.369,20.881,49.443	10	5
+r4561984	Szlachtowa	10	Lesser Poland Voivodeship, Poland	20.503,49.387,20.573,49.467	10	0
+r4572706	Szlembark	10	Lesser Poland Voivodeship, Poland	20.197,49.466,20.229,49.501	10	5
+r4574288	Szaflary	10	Lesser Poland Voivodeship, Poland	19.999,49.396,20.055,49.447	12	7
+r4604774	Szarbsko	10	Łódź Voivodeship, Poland	19.892,51.23,19.947,51.266	8	0
+r4623323	Szreniawa	10	Holy Cross Voivodeship, Poland	20.058,51.065,20.068,51.073	7	0
+r4632106	Szkucin	10	Holy Cross Voivodeship, Poland	20.093,51.073,20.167,51.126	8	4
+r4635362	Szwedy	10	Holy Cross Voivodeship, Poland	20.161,50.999,20.18,51.008	7	0
+r4638154	Szóstaki	10	Holy Cross Voivodeship, Poland	20.244,51.018,20.27,51.035	7	0
+r4647070	Szałas	10	Holy Cross Voivodeship, Poland	20.615,51.028,20.672,51.063	9	5
+r4750009	Szarbia	10	Lesser Poland Voivodeship, Poland	20.238,50.121,20.266,50.143	8	0
+r4773808	Szkaradowo	10	Greater Poland Voivodeship, Poland	17.106,51.567,17.182,51.604	10	5
+r4773809	Szymonki	10	Greater Poland Voivodeship, Poland	17.147,51.618,17.216,51.644	7	0
+r5119441	Szczawa	10	Lesser Poland Voivodeship, Poland	20.247,49.565,20.322,49.592	11	6
+r5386652	Szewce Owsiane	10	Łódź Voivodeship, Poland	19.505,52.172,19.524,52.188	7	0
+r5386672	Szewce Nadolne	10	Łódź Voivodeship, Poland	19.514,52.168,19.55,52.183	7	0
+r5390286	Szewce Nagórne	10	Łódź Voivodeship, Poland	19.522,52.18,19.562,52.196	7	0
+r5554694	Szpikołosy	10	Lublin Voivodeship, Poland	23.896,50.853,23.943,50.937	8	5
+r5570033	Szybowice	10	Opole Voivodeship, Poland	17.452,50.33,17.533,50.37	10	6
+r5570044	Szlachęcin	10	Greater Poland Voivodeship, Poland	16.964,52.551,16.989,52.567	8	3
+r5624243	Szydłowiec Śląski	10	Opole Voivodeship, Poland	17.588,50.653,17.622,50.686	9	4
+r5722493	Szamów	10	Łódź Voivodeship, Poland	19.222,52.151,19.258,52.168	8	0
+r5734114	Szklana	10	Lesser Poland Voivodeship, Poland	20.245,50.177,20.265,50.187	7	0
+r5739930	Szczyt	10	Łódź Voivodeship, Poland	19.488,52.226,19.503,52.243	7	0
+r575099	Szava	10	Hungary	18.14,45.876,18.206,45.926	10	5
+r575101	Szellő	10	Hungary	18.437,46.065,18.491,46.09	10	4
+r575108	Szűr	10	Hungary	18.554,46.09,18.604,46.142	10	4
+r575115	Szőke	10	Hungary	18.169,45.926,18.195,45.985	10	4
+r575129	Székelyszabar	10	Hungary	18.573,46.025,18.64,46.066	10	5
+r575130	Szentdénes	10	Hungary	17.901,45.983,17.958,46.026	9	5
+r575133	Szászvár	10	Hungary	18.341,46.225,18.403,46.3	11	6
+r575142	Szederkény	10	Hungary	18.429,45.967,18.478,46.021	10	6
+r575161	Szulimán	10	Hungary	17.78,46.11,17.828,46.148	10	4
+r575189	Szebény	10	Hungary	18.562,46.095,18.619,46.158	10	4
+r575195	Szabadszentkirály	10	Hungary	18.009,45.989,18.075,46.032	10	5
+r575202	Szigetvár	9	Hungary	17.767,46.003,17.881,46.102	15	7
+r575229	Szentegát	10	Hungary	17.794,45.928,17.867,46.003	10	5
+r575233	Szágy	10	Hungary	17.92,46.2,17.965,46.243	10	4
+r575240	Szajk	10	Hungary	18.516,45.956,18.571,46.021	10	5
+r575242	Szalánta	10	Hungary	18.21,45.922,18.267,45.989	10	6
+r575247	Szentkatalin	10	Hungary	18.006,46.145,18.07,46.193	10	3
+r575264	Szörény	10	Hungary	17.655,45.96,17.685,45.991	9	3
+r575287	Szentlászló	10	Hungary	17.799,46.133,17.86,46.184	11	5
+r575313	Szilágy	10	Hungary	18.386,46.083,18.438,46.129	10	4
+r575325	Szilvás	10	Hungary	18.188,45.944,18.219,45.984	10	4
+r575336	Szőkéd	10	Hungary	18.261,45.946,18.309,45.981	9	5
+r575337	Szalatnak	10	Hungary	18.249,46.268,18.299,46.313	10	4
+r575339	Szárász	10	Hungary	18.351,46.328,18.391,46.361	10	3
+r575346	Szentlőrinc	9	Hungary	17.969,46.012,18.044,46.082	12	7
+r575383	Szaporca	10	Hungary	18.081,45.765,18.118,45.823	10	4
+r575386	Szemely	10	Hungary	18.311,45.996,18.346,46.047	10	5
+r5771149	Szymanów	10	Lower Silesian Voivodeship, Poland	16.443,51.13,16.481,51.148	7	4
+r5791634	Szczudłów	10	Łódź Voivodeship, Poland	19.861,52.115,19.895,52.128	7	0
+r5853281	Szczepanów	10	Lower Silesian Voivodeship, Poland	16.578,51.176,16.665,51.233	10	6
+r5868225	Szymanów	10	Lower Silesian Voivodeship, Poland	16.25,50.88,16.307,50.92	8	0
+r5887615	Szymanowice	10	Lower Silesian Voivodeship, Poland	16.06,51.167,16.107,51.181	8	0
+r5964079	Szczedrzykowice	10	Lower Silesian Voivodeship, Poland	16.326,51.209,16.365,51.242	9	0
+r5967274	Szczytniki nad Kaczawą	10	Lower Silesian Voivodeship, Poland	16.265,51.264,16.314,51.296	9	4
+r6029658	Szczytniki Małe	10	Lower Silesian Voivodeship, Poland	16.243,51.237,16.272,51.253	7	0
+r6029746	Szczedrzykowice-Stacja	11	Lower Silesian Voivodeship, Poland	16.336,51.209,16.359,51.222	7	0
+r6029916	Szyk	10	Lesser Poland Voivodeship, Poland	20.267,49.775,20.318,49.808	9	0
+r6030606	Szczyrzyc	10	Lesser Poland Voivodeship, Poland	20.18,49.776,20.216,49.798	12	6
+r6036201	Szczereż	10	Lesser Poland Voivodeship, Poland	20.471,49.546,20.513,49.569	8	5
+r6041976	Szczytniki	10	Lesser Poland Voivodeship, Poland	20.27,50.218,20.31,50.247	8	0
+r6042091	Szczytniki-Kolonia	10	Lesser Poland Voivodeship, Poland	20.279,50.233,20.317,50.248	7	0
+r6046601	Szopinek	10	Lublin Voivodeship, Poland	23.301,50.708,23.332,50.745	8	5
+r6055226	Szczepanów	10	Lower Silesian Voivodeship, Poland	16.596,50.882,16.658,50.909	9	5
+r6055835	Szczytnica	10	Lower Silesian Voivodeship, Poland	15.692,51.257,15.749,51.303	10	0
+r6057067	Szpitary	10	Lesser Poland Voivodeship, Poland	20.353,50.141,20.372,50.158	8	0
+r6074215	Szczurowa	10	Lesser Poland Voivodeship, Poland	20.605,50.099,20.693,50.15	11	6
+r6075313	Szyszkowa	10	Lower Silesian Voivodeship, Poland	15.225,51.041,15.284,51.068	9	0
+r6080354	Szczepanów	10	Lesser Poland Voivodeship, Poland	20.631,49.988,20.676,50.017	11	5
+r6098454	Szalowa	10	Lesser Poland Voivodeship, Poland	21.002,49.664,21.054,49.701	10	6
+r6099234	Szerzyny	10	Lesser Poland Voivodeship, Poland	21.212,49.776,21.281,49.836	11	0
+r6099591	Szklary Dolne	10	Lower Silesian Voivodeship, Poland	16.019,51.403,16.087,51.442	8	5
+r6099673	Szymocin	10	Lower Silesian Voivodeship, Poland	16.218,51.579,16.254,51.62	8	0
+r6099847	Szklarki	10	Lower Silesian Voivodeship, Poland	15.728,51.502,15.807,51.538	8	0
+r6100019	Szczyglice	10	Lower Silesian Voivodeship, Poland	16.107,51.622,16.139,51.639	8	0
+r6105784	Szklary Górne	10	Lower Silesian Voivodeship, Poland	16.071,51.417,16.193,51.472	10	6
+r6105929	Szczepanowice	10	Lesser Poland Voivodeship, Poland	20.856,49.912,20.924,49.952	9	6
+r6111617	Szynwałd	10	Lesser Poland Voivodeship, Poland	21.084,49.932,21.166,49.997	10	0
+r6122294	Szarwark	10	Lesser Poland Voivodeship, Poland	21.013,50.119,21.076,50.16	9	0
+r6132800	Szałas	10	Holy Cross Voivodeship, Poland	19.951,50.566,20.007,50.587	7	4
+r6147169	Szklenice	11	Lower Silesian Voivodeship, Poland	15.042,51.286,15.045,51.288	5	0
+r6159444	Szczepanów	10	Holy Cross Voivodeship, Poland	20.343,50.73,20.373,50.744	7	0
+r6203673	Szaszorowice	10	Lower Silesian Voivodeship, Poland	16.359,51.646,16.412,51.668	8	0
+r6203717	Szedziec	10	Lower Silesian Voivodeship, Poland	16.601,51.637,16.646,51.662	8	4
+r6209544	Szewce	10	Lower Silesian Voivodeship, Poland	16.94,51.201,17.014,51.233	10	5
+r6209545	Szymanów	10	Lower Silesian Voivodeship, Poland	16.993,51.182,17.032,51.211	9	0
+r6209632	Szczytkowice	10	Lower Silesian Voivodeship, Poland	17.062,51.339,17.097,51.376	8	0
+r6243329	Szewce	10	Holy Cross Voivodeship, Poland	20.43,50.819,20.516,50.858	9	5
+r6244045	Szczukowskie Górki	10	Holy Cross Voivodeship, Poland	20.517,50.873,20.548,50.892	9	5
+r6244653	Szczukowice	10	Holy Cross Voivodeship, Poland	20.495,50.859,20.528,50.899	8	5
+r6252502	Szczodrów	10	Lower Silesian Voivodeship, Poland	17.534,51.266,17.604,51.313	0	0
+r6287645	Szczepanów	10	Lubusz Voivodeship, Poland	15.171,51.561,15.217,51.587	0	0
+r6296125	Szczecno	10	Holy Cross Voivodeship, Poland	20.732,50.706,20.867,50.771	9	5
+r6308793	Szczawne	10	Subcarpathian Voivodeship, Poland	22.098,49.367,22.176,49.414	10	5
+r6317996	Szklary	10	Subcarpathian Voivodeship, Poland	21.781,49.459,21.85,49.49	9	4
+r6364058	Szumsko	10	Holy Cross Voivodeship, Poland	21.069,50.681,21.106,50.714	8	4
+r6364059	Szumsko-Kolonia	10	Holy Cross Voivodeship, Poland	21.08,50.671,21.133,50.709	7	0
+r6373275	Szyszczyce	10	Holy Cross Voivodeship, Poland	20.756,50.569,20.804,50.592	7	4
+r6374670	Szukalice	10	Lower Silesian Voivodeship, Poland	16.993,50.988,17.012,51.012	8	4
+r6374756	Szczepankowice	10	Lower Silesian Voivodeship, Poland	16.916,50.922,16.96,50.95	9	0
+r6387590	Szewna	10	Holy Cross Voivodeship, Poland	21.338,50.894,21.383,50.923	10	6
+r6387591	Szyby	10	Holy Cross Voivodeship, Poland	21.337,50.896,21.355,50.906	8	5
+r6390209	Szwarszowice	10	Holy Cross Voivodeship, Poland	21.273,50.892,21.326,50.91	8	5
+r6405702	Szczawin	10	Lower Silesian Voivodeship, Poland	17.034,50.786,17.066,50.812	8	5
+r6405703	Szczodrowice	10	Lower Silesian Voivodeship, Poland	17.012,50.73,17.045,50.746	8	0
+r6407705	Szklary	10	Lower Silesian Voivodeship, Poland	16.819,50.627,16.872,50.655	10	0
+r6418670	Szalejów Dolny	10	Lower Silesian Voivodeship, Poland	16.559,50.407,16.614,50.441	10	0
+r6418671	Szalejów Górny	10	Lower Silesian Voivodeship, Poland	16.524,50.408,16.574,50.451	10	0
+r6423217	Szczawina	10	Lower Silesian Voivodeship, Poland	16.544,50.321,16.579,50.341	8	0
+r6423218	Szklarka	10	Lower Silesian Voivodeship, Poland	16.58,50.32,16.61,50.335	8	0
+r6423219	Szklarnia	10	Lower Silesian Voivodeship, Poland	16.681,50.138,16.73,50.176	9	0
+r6423220	Szklary	10	Lower Silesian Voivodeship, Poland	16.748,50.241,16.772,50.254	9	0
+r6424995	Szarbia Zwierzyniecka	10	Holy Cross Voivodeship, Poland	20.342,50.313,20.388,50.338	8	0
+r6425747	Szczekarzów	10	Holy Cross Voivodeship, Poland	20.407,50.284,20.438,50.306	7	0
+r6430739	Szczotkowice	10	Holy Cross Voivodeship, Poland	20.327,50.344,20.348,50.36	7	0
+r6430896	Szyszczyce	10	Holy Cross Voivodeship, Poland	20.372,50.392,20.407,50.416	8	0
+r6463657	Szarbków	10	Holy Cross Voivodeship, Poland	20.604,50.534,20.667,50.56	8	0
+r6464165	Szczypiec	10	Holy Cross Voivodeship, Poland	20.566,50.532,20.592,50.552	7	0
+r6476387	Szczytniki	10	Holy Cross Voivodeship, Poland	20.69,50.309,20.733,50.337	8	0
+r6476889	Szczerbaków	10	Holy Cross Voivodeship, Poland	20.688,50.333,20.731,50.353	8	0
+r6481291	Szaniec	10	Holy Cross Voivodeship, Poland	20.657,50.5,20.722,50.546	10	5
+r6482319	Szczaworyż	10	Holy Cross Voivodeship, Poland	20.779,50.439,20.837,50.462	9	4
+r6497406	Szczeglin	10	Holy Cross Voivodeship, Poland	20.985,50.409,21.014,50.424	7	0
+r6500732	Szczytniki	10	Holy Cross Voivodeship, Poland	20.866,50.469,20.909,50.495	7	0
+r6501154	Szklanów	10	Holy Cross Voivodeship, Poland	20.873,50.41,20.92,50.434	7	0
+r6517268	Szydłów	9	Holy Cross Voivodeship, Poland	20.963,50.578,21.042,50.616	13	5
+r6519943	Szczebrzusz	10	Holy Cross Voivodeship, Poland	21.155,50.356,21.185,50.376	7	0
+r6522430	Szczeka	10	Holy Cross Voivodeship, Poland	21.239,50.469,21.315,50.516	8	5
+r6522940	Szwagrów	10	Holy Cross Voivodeship, Poland	21.388,50.446,21.45,50.471	9	0
+r6527049	Sztombergi	10	Holy Cross Voivodeship, Poland	21.194,50.589,21.232,50.615	8	4
+r6529667	Szczeglice	10	Holy Cross Voivodeship, Poland	21.301,50.667,21.35,50.688	8	4
+r6545082	Szewce	10	Holy Cross Voivodeship, Poland	21.616,50.622,21.64,50.641	7	0
+r6552168	Szymanowice Górne	10	Holy Cross Voivodeship, Poland	21.43,50.642,21.447,50.658	7	0
+r6552170	Szymanowice Dolne	10	Holy Cross Voivodeship, Poland	21.416,50.623,21.471,50.644	7	0
+r6554768	Szczytniki	10	Holy Cross Voivodeship, Poland	21.808,50.726,21.843,50.753	7	0
+r6564622	Szymanówka	10	Holy Cross Voivodeship, Poland	21.714,50.879,21.759,50.901	8	4
+r6569145	Szewce	10	Greater Poland Voivodeship, Poland	17.078,52.351,17.114,52.37	8	0
+r6575668	Szczodrzykowo	10	Greater Poland Voivodeship, Poland	17.09,52.28,17.123,52.306	8	0
+r6587402	Szczucice	10	Holy Cross Voivodeship, Poland	21.391,50.849,21.417,50.862	7	4
+r6611427	Szyszkówka	11	Kuyavian-Pomeranian Voivodeship, Poland	17.949,53.45,17.968,53.46	6	0
+r6630466	Szczęsna	10	Masovian Voivodeship, Poland	20.848,51.884,20.882,51.9	8	0
+r6730353	Sześciwłóki	10	Podlachia Voivodeship, Poland	22.836,54.311,22.86,54.326	7	0
+r6738303	Szówsko	10	Subcarpathian Voivodeship, Poland	22.676,50.022,22.765,50.073	10	7
+r6760064	Szczytna	10	Subcarpathian Voivodeship, Poland	22.595,50.001,22.623,50.017	8	4
+r6776043	Szostakowo	10	Podlachia Voivodeship, Poland	23.462,52.754,23.496,52.77	8	4
+r6780650	Szumiłówka	10	Podlachia Voivodeship, Poland	22.984,52.414,23.008,52.419	7	0
+r6786156	Szostaki	10	Lublin Voivodeship, Poland	23.583,51.816,23.63,51.847	8	0
+r6787470	Szerszenie	10	Podlachia Voivodeship, Poland	22.95,52.394,22.977,52.409	8	0
+r6800473	Szeszupka	10	Podlachia Voivodeship, Poland	22.816,54.219,22.84,54.232	8	0
+r6800491	Szurpiły	10	Podlachia Voivodeship, Poland	22.855,54.205,22.906,54.237	10	0
+r6803114	Szypliszki	10	Podlachia Voivodeship, Poland	23.036,54.236,23.1,54.278	11	4
+r6803785	Szury	10	Podlachia Voivodeship, Poland	22.995,54.2,23.029,54.225	8	0
+r6804414	Szczodruchy	10	Podlachia Voivodeship, Poland	22.67,54.011,22.7,54.031	7	0
+r6805534	Szkocja	10	Podlachia Voivodeship, Poland	22.773,53.957,22.813,53.982	9	4
+r6806600	Szołtany	10	Podlachia Voivodeship, Poland	23.109,54.228,23.159,54.259	8	0
+r6808956	Szlinokiemie	10	Podlachia Voivodeship, Poland	23.13,54.202,23.192,54.243	8	0
+r6810827	Sztabinki	10	Podlachia Voivodeship, Poland	23.39,54.109,23.435,54.134	8	0
+r6816989	Szafranki	10	Podlachia Voivodeship, Poland	22.627,54.143,22.672,54.154	7	0
+r6817802	Szwalewo	6	Warmian-Masurian Voivodeship, Poland	19.503,53.716,19.569,53.773	0	0
+r6817819	Szczepkowo	11	Warmian-Masurian Voivodeship, Poland	19.49,53.614,19.531,53.64	0	0
+r6817832	Szymbark	10	Warmian-Masurian Voivodeship, Poland	19.455,53.629,19.513,53.675	0	0
+r6817834	Szałkowo	10	Warmian-Masurian Voivodeship, Poland	19.565,53.631,19.606,53.657	9	0
+r6817858	Szeplerzyzna	10	Warmian-Masurian Voivodeship, Poland	19.491,53.541,19.517,53.554	8	0
+r6824732	Szczepki	10	Podlachia Voivodeship, Poland	22.943,53.951,22.989,53.964	8	0
+r6824933	Szczeberka	10	Podlachia Voivodeship, Poland	22.934,53.924,22.957,53.941	7	0
+r6824954	Szczebra	10	Podlachia Voivodeship, Poland	22.946,53.893,23.018,53.93	9	4
+r6826893	Sztabin	10	Podlachia Voivodeship, Poland	23.075,53.668,23.131,53.703	11	6
+r6832984	Szczepankowo	10	Warmian-Masurian Voivodeship, Poland	19.848,53.46,19.911,53.491	8	0
+r6833160	Szymaki	10	Podlachia Voivodeship, Poland	23.679,53.438,23.707,53.454	8	0
+r6835445	Szyndziel	10	Podlachia Voivodeship, Poland	23.385,53.423,23.411,53.445	7	4
+r6835951	Szafranki	10	Warmian-Masurian Voivodeship, Poland	19.938,53.675,19.956,53.693	8	0
+r6835960	Szklarnia	6	Warmian-Masurian Voivodeship, Poland	20.096,53.702,20.1,53.705	0	0
+r6835969	Szyldak	10	Warmian-Masurian Voivodeship, Poland	20.04,53.597,20.091,53.639	9	5
+r6836948	Szyszki	10	Podlachia Voivodeship, Poland	23.529,53.393,23.575,53.412	7	0
+r6837356	Szczupak	10	Lublin Voivodeship, Poland	23.115,51.336,23.148,51.354	8	0
+r6839028	Szostaki	10	Podlachia Voivodeship, Poland	23.421,53.577,23.455,53.6	7	0
+r6839093	Szczerbowo	10	Podlachia Voivodeship, Poland	23.482,53.549,23.497,53.564	6	0
+r6842872	Szczuki	10	Podlachia Voivodeship, Poland	23.204,53.499,23.244,53.512	7	0
+r6843401	Szumowo	10	Podlachia Voivodeship, Poland	23.147,53.446,23.179,53.462	8	0
+r6843495	Szaciłówka	10	Podlachia Voivodeship, Poland	23.113,53.407,23.16,53.427	8	0
+r6844502	Szczęsnowicze	10	Podlachia Voivodeship, Poland	23.667,53.334,23.708,53.357	8	0
+r6844616	Szudziałowo	10	Podlachia Voivodeship, Poland	23.628,53.279,23.687,53.313	10	5
+r6845541	Szaciły	10	Podlachia Voivodeship, Poland	23.71,53.153,23.745,53.173	8	0
+r6848571	Szuszalewo	10	Podlachia Voivodeship, Poland	23.321,53.697,23.391,53.722	8	0
+r6851356	Szaciły	10	Podlachia Voivodeship, Poland	22.891,53.494,22.916,53.511	7	0
+r6851401	Szpakowo	10	Podlachia Voivodeship, Poland	22.848,53.429,22.92,53.453	9	0
+r6853868	Szeliga	10	Subcarpathian Voivodeship, Poland	22.492,50.535,22.527,50.56	8	0
+r6855183	Szczupliny	10	Warmian-Masurian Voivodeship, Poland	19.978,53.364,20.034,53.388	9	0
+r6856254	Szafranki	10	Podlachia Voivodeship, Poland	22.662,53.476,22.717,53.495	8	0
+r6856594	Szorce	10	Podlachia Voivodeship, Poland	22.592,53.254,22.697,53.315	8	0
+r6859790	Szymany-Kolonie	10	Podlachia Voivodeship, Poland	22.504,53.64,22.541,53.661	7	0
+r6859857	Szymany	10	Podlachia Voivodeship, Poland	22.486,53.609,22.577,53.654	8	0
+r6862223	Szlasy	10	Podlachia Voivodeship, Poland	22.409,53.358,22.436,53.372	8	0
+r6862422	Szpica	10	Lublin Voivodeship, Poland	22.998,51.254,23.045,51.284	8	0
+r6862466	Szyjki	10	Podlachia Voivodeship, Poland	22.39,53.356,22.415,53.373	7	0
+r6863755	Szymany	10	Podlachia Voivodeship, Poland	22.268,53.438,22.297,53.455	7	0
+r6867592	Szkodna	10	Subcarpathian Voivodeship, Poland	21.612,49.972,21.672,50.002	8	0
+r6876412	Szwarcenowo	10	Warmian-Masurian Voivodeship, Poland	19.376,53.518,19.435,53.569	9	0
+r6879662	Szeląg	10	Warmian-Masurian Voivodeship, Poland	19.947,53.769,19.952,53.771	0	0
+r6880864	Szurowo	11	Warmian-Masurian Voivodeship, Poland	19.516,53.416,19.535,53.426	0	0
+r6880866	Szafarnia	10	Warmian-Masurian Voivodeship, Poland	19.427,53.358,19.468,53.375	8	0
+r6891883	Szynkówko	10	Kuyavian-Pomeranian Voivodeship, Poland	19.594,53.164,19.633,53.176	7	0
+r6891889	Szczutowo	10	Kuyavian-Pomeranian Voivodeship, Poland	19.546,53.188,19.607,53.224	8	5
+r6896438	Szablaki	10	Podlachia Voivodeship, Poland	21.741,53.412,21.796,53.448	8	4
+r6897990	Szklary	10	Subcarpathian Voivodeship, Poland	22.201,49.858,22.267,49.901	9	0
+r6898296	Szczyty-Nowodwory	10	Podlachia Voivodeship, Poland	23.323,52.725,23.383,52.745	8	0
+r6898297	Szczyty-Dzięciołowo	10	Podlachia Voivodeship, Poland	23.319,52.74,23.389,52.756	8	0
+r6898615	Szernie	10	Podlachia Voivodeship, Poland	23.285,52.661,23.317,52.695	8	0
+r6898795	Szerokie	11	Kuyavian-Pomeranian Voivodeship, Poland	19.555,53.291,19.583,53.311	0	0
+r6900363	Szramowo	10	Kuyavian-Pomeranian Voivodeship, Poland	19.493,53.315,19.529,53.354	8	0
+r6900545	Szeszyły	10	Podlachia Voivodeship, Poland	23.131,52.616,23.174,52.635	8	0
+r6900657	Szumki	10	Podlachia Voivodeship, Poland	23.031,52.693,23.062,52.712	7	0
+r6901233	Szczutków	10	Subcarpathian Voivodeship, Poland	23.061,50.092,23.17,50.125	9	5
+r6907325	Szczepankowo	10	Warmian-Masurian Voivodeship, Poland	19.991,53.548,20.043,53.581	8	4
+r6907385	Szebnie	10	Subcarpathian Voivodeship, Poland	21.57,49.746,21.617,49.768	10	0
+r6917039	Szmurły	10	Podlachia Voivodeship, Poland	22.772,52.667,22.828,52.716	9	0
+r6921298	Szpaki	10	Podlachia Voivodeship, Poland	22.926,52.799,23.019,52.82	9	0
+r6921662	Szczepany	10	Podlachia Voivodeship, Poland	22.965,52.812,22.997,52.823	7	0
+r6922922	Szklarnia	10	Silesian Voivodeship, Poland	18.694,50.709,18.737,50.731	0	0
+r6924448	Szastały	10	Podlachia Voivodeship, Poland	23.063,52.737,23.124,52.758	8	0
+r6933113	Szufnarowa	10	Subcarpathian Voivodeship, Poland	21.584,49.881,21.657,49.924	10	0
+r6944525	Szatki	10	Kuyavian-Pomeranian Voivodeship, Poland	19.002,52.53,19.022,52.545	7	0
+r6964042	Szczepańcowa	10	Subcarpathian Voivodeship, Poland	21.698,49.647,21.733,49.678	9	6
+r6978679	Szymonki	6	Lower Silesian Voivodeship, Poland	15.506,51.126,15.529,51.139	7	0
+r6986873	Szafranów	10	Subcarpathian Voivodeship, Poland	21.266,50.326,21.325,50.343	7	0
+r6987056	Szydłowiec	10	Subcarpathian Voivodeship, Poland	21.491,50.23,21.611,50.335	9	0
+r7005893	Szymki	10	Podlachia Voivodeship, Poland	23.818,52.93,23.872,52.99	10	0
+r7024592	Szlasy-Lipno	10	Podlachia Voivodeship, Poland	22.376,53.054,22.423,53.077	7	0
+r7025178	Szlasy-Łopienite	10	Podlachia Voivodeship, Poland	22.518,53.058,22.536,53.077	7	0
+r7025179	Szlasy-Mieszki	10	Podlachia Voivodeship, Poland	22.526,53.059,22.544,53.077	7	0
+r7029623	Szalenik	10	Lublin Voivodeship, Poland	23.481,50.364,23.506,50.381	8	0
+r7032744	Szlatyn	10	Lublin Voivodeship, Poland	23.636,50.425,23.684,50.449	8	0
+r7034298	Szczepiatyn-Osada	11	Lublin Voivodeship, Poland	23.817,50.413,23.862,50.426	6	0
+r7034299	Szczepiatyn	10	Lublin Voivodeship, Poland	23.801,50.404,23.88,50.439	8	4
+r7035905	Szczodruchy	10	Podlachia Voivodeship, Poland	22.339,52.977,22.384,52.992	7	0
+r7036469	Szumowo	10	Podlachia Voivodeship, Poland	22.051,52.892,22.113,52.942	10	6
+r7037473	Szeligi-Leśnica	10	Podlachia Voivodeship, Poland	22.272,53.037,22.298,53.06	7	0
+r7037474	Szeligi-Kolonia	10	Podlachia Voivodeship, Poland	22.287,53.056,22.301,53.065	7	0
+r7051518	Szulborze-Kozy	10	Podlachia Voivodeship, Poland	22.296,52.74,22.338,52.768	8	0
+r7055193	Szymbory-Jakubowięta	10	Podlachia Voivodeship, Poland	22.598,52.903,22.628,52.913	7	0
+r7055213	Szymbory-Andrzejowięta	10	Podlachia Voivodeship, Poland	22.589,52.888,22.623,52.903	8	0
+r7055214	Szymbory-Włodki	10	Podlachia Voivodeship, Poland	22.594,52.898,22.628,52.91	7	0
+r7057580	Szepietowo-Żaki	10	Podlachia Voivodeship, Poland	22.48,52.824,22.519,52.874	7	0
+r7057582	Szepietowo-Janówka	10	Podlachia Voivodeship, Poland	22.498,52.837,22.526,52.878	7	0
+r7057583	Szepietowo-Wawrzyńce	10	Podlachia Voivodeship, Poland	22.518,52.838,22.56,52.859	8	0
+r7057584	Szepietowo Podleśne	10	Podlachia Voivodeship, Poland	22.52,52.847,22.53,52.855	7	0
+r7065982	Szarowola	10	Lublin Voivodeship, Poland	23.289,50.469,23.389,50.51	9	0
+r7066212	Szalenik-Kolonia	10	Lublin Voivodeship, Poland	23.462,50.367,23.49,50.385	7	0
+r7073665	Szabły Młode	10	Podlachia Voivodeship, Poland	21.876,52.998,21.919,53.022	7	4
+r7073899	Szczepankowo	10	Podlachia Voivodeship, Poland	21.908,53.098,21.982,53.154	10	5
+r7078398	Szcześniki	10	Lublin Voivodeship, Poland	23.359,51.416,23.415,51.481	7	0
+r7079426	Szopowe	10	Lublin Voivodeship, Poland	23.059,50.502,23.095,50.534	8	4
+r7082073	Szostaki	10	Lublin Voivodeship, Poland	22.887,50.404,22.94,50.44	8	0
+r7082077	Szarajówka	10	Lublin Voivodeship, Poland	22.83,50.362,22.866,50.38	8	0
+r7082903	Szablak	10	Podlachia Voivodeship, Poland	21.923,53.224,22.003,53.247	8	4
+r7083903	Szyszków	10	Lublin Voivodeship, Poland	22.48,50.344,22.547,50.376	8	5
+r7087815	Szostaki	10	Podlachia Voivodeship, Poland	22.428,53.28,22.472,53.293	8	0
+r7090818	Szorcówka	10	Lublin Voivodeship, Poland	23.409,50.806,23.441,50.832	8	0
+r7091104	Szystowice	10	Lublin Voivodeship, Poland	23.594,50.812,23.641,50.842	8	0
+r7091119	Szczelatyn	10	Lublin Voivodeship, Poland	23.49,50.812,23.515,50.829	7	0
+r7091378	Szafranki	10	Podlachia Voivodeship, Poland	22.608,53.228,22.659,53.249	7	0
+r7097164	Szaciły	10	Podlachia Voivodeship, Poland	23.029,53.241,23.055,53.257	8	0
+r7105801	Szerenosy	10	Podlachia Voivodeship, Poland	23.066,52.994,23.124,53.02	8	0
+r7116735	Szychowice	10	Lublin Voivodeship, Poland	23.961,50.664,24.013,50.707	10	0
+r7119435	Szychowice Nowe	10	Lublin Voivodeship, Poland	23.933,50.657,23.976,50.703	6	0
+r7169350	Szewnia Górna	10	Lublin Voivodeship, Poland	23.172,50.603,23.214,50.632	8	4
+r7171684	Szewnia Dolna	10	Lublin Voivodeship, Poland	23.113,50.6,23.194,50.65	8	0
+r7173907	Szur	10	Lublin Voivodeship, Poland	23.19,50.498,23.244,50.534	8	0
+r7207352	Szwajcarka	6	Lower Silesian Voivodeship, Poland	15.868,50.861,15.88,50.867	10	0
+r7212292	Szymonowo	10	Warmian-Masurian Voivodeship, Poland	19.745,53.816,19.823,53.903	9	0
+r7212312	Szymonówko	6	Warmian-Masurian Voivodeship, Poland	19.806,53.835,19.816,53.842	8	0
+r7245477	Szyliny	10	Warmian-Masurian Voivodeship, Poland	22.32,54.306,22.404,54.346	9	0
+r7382530	Szadki	10	Masovian Voivodeship, Poland	20.973,52.504,21.005,52.522	8	0
+r7447716	Szewce	10	Lublin Voivodeship, Poland	22.503,50.575,22.552,50.613	7	0
+r7447720	Szklarnia	10	Lublin Voivodeship, Poland	22.391,50.641,22.409,50.652	8	0
+r7470927	Szczecyn	10	Lublin Voivodeship, Poland	21.961,50.793,22.036,50.838	9	5
+r7485893	Szastarka	10	Lublin Voivodeship, Poland	22.287,50.846,22.347,50.873	10	0
+r7515364	Szklarnia	10	Lublin Voivodeship, Poland	22.504,50.909,22.541,50.927	7	0
+r7623338	Szałamaje	10	Pomeranian Voivodeship, Poland	18.057,53.837,18.068,53.844	8	0
+r7623340	Szyszkowiec	10	Pomeranian Voivodeship, Poland	18.064,53.836,18.081,53.847	7	0
+r7627135	Szlachta	10	Pomeranian Voivodeship, Poland	18.088,53.758,18.131,53.786	10	6
+r7627174	Szary Kierz	10	Pomeranian Voivodeship, Poland	18.093,53.808,18.099,53.812	5	0
+r7639548	Szczuczki	10	Lublin Voivodeship, Poland	22.15,51.195,22.188,51.222	8	0
+r7639549	Szczuczki VI Kolonia	10	Lublin Voivodeship, Poland	22.169,51.216,22.205,51.229	7	0
+r7669249	Szczuczki-Kolonia	10	Lublin Voivodeship, Poland	22.124,51.197,22.175,51.225	7	0
+r7669864	Szczekarków	10	Lublin Voivodeship, Poland	21.848,51.236,21.875,51.253	8	0
+r7669865	Szczekarków-Kolonia	10	Lublin Voivodeship, Poland	21.871,51.226,21.911,51.255	7	0
+r7669874	Szkuciska	10	Lublin Voivodeship, Poland	21.828,51.232,21.844,51.24	7	0
+r7699548	Szczytów	11	Lower Silesian Voivodeship, Poland	16.515,50.703,16.53,50.714	6	0
+r7700627	Szczepów	11	Lower Silesian Voivodeship, Poland	15.874,51.668,15.905,51.681	9	0
+r7708892	Szczepków	11	Lower Silesian Voivodeship, Poland	16.574,50.259,16.596,50.272	6	0
+r7767443	Szumów	10	Lublin Voivodeship, Poland	22.144,51.401,22.203,51.425	8	0
+r7792113	Szklarka	11	Lower Silesian Voivodeship, Poland	17.703,51.253,17.712,51.26	0	0
+r7793406	Szczekarków	10	Lublin Voivodeship, Poland	22.611,51.476,22.651,51.503	8	5
+r7820058	Szuminka	10	Lublin Voivodeship, Poland	23.507,51.568,23.555,51.603	8	0
+r7987246	Szczukwin	10	Łódź Voivodeship, Poland	19.503,51.522,19.564,51.569	8	0
+r8656316	Szczedrzyk	10	Opole Voivodeship, Poland	18.099,50.67,18.19,50.708	11	6
+r9300457	Szemud	10	Pomeranian Voivodeship, Poland	18.193,54.47,18.263,54.513	11	6
+r9797813	Szydłów	10	Opole Voivodeship, Poland	17.691,50.56,17.798,50.638	9	5

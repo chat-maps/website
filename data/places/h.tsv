@@ -1,14 +1,35 @@
-n26559159	Hørsholm	9	Region Hovedstaden, Danmark	12.468,55.865,12.532,55.901	13	9
-n26559167	Høng	9	Region Sjælland, Danmark	11.261,55.49,11.325,55.526	11	7
-n31264125	Hønefoss	9	Buskerud, Norge	10.219,60.148,10.292,60.184	14	8
-r1831341	Hınıs	9	Erzurum, Türkiye	41.376,39.152,41.98,39.568	13	8
-r215401	Hœdic	10	Bretagne, France	-2.892,47.32,-2.828,47.349	13	4
-r2189104	Høje-Taastrup Municipality	4	Region Hovedstaden, Danmark	12.15,55.605,12.347,55.709	12	9
-r2190811	Hørsholm Municipality	4	Region Hovedstaden, Danmark	12.398,55.852,12.562,55.913	12	0
-r405987	Hægebostad	4	Agder, Norge	7.068,58.282,7.379,58.671	11	6
-r407200	Høylandet	4	Trøndelag, Norge	12.024,64.526,12.733,64.987	11	6
-r409073	Høyanger	4	Vestland, Norge	5.374,60.951,6.411,61.298	12	7
-r6947634	Hłudno	10	Woj Podkarpackie, Polska	22.098,49.762,22.173,49.804	10	0
-r6968948	Hłomcza	10	Woj Podkarpackie, Polska	22.252,49.625,22.295,49.644	9	0
-r75365	Hœrdt	10	Grand Est, France	7.753,48.666,7.818,48.715	12	7
-r8119111	Hæstrup Mejeriby	11	Region Nordjylland, Danmark	9.97,57.413,9.977,57.417	0	3
+n26559159	Hørsholm	9	Capital Region of Denmark, Denmark	12.468,55.865,12.532,55.901	13	9
+n26559167	Høng	9	Region Zealand, Denmark	11.261,55.49,11.325,55.526	11	7
+n31264125	Hønefoss	9	Norway	10.219,60.148,10.292,60.184	14	8
+r12311183	Hızırpaşa Mahallesi	6	Amasya, Turkey	35.809,40.651,35.823,40.66	0	0
+r12919826	Hıdırlar Mahallesi	10	Kocaeli, Turkey	30.261,40.925,30.295,40.951	6	0
+r12919826	Hıdırlar	10	Kocaeli, Turkey	30.261,40.925,30.295,40.951	6	0
+r13081426	Hıdırlar Köyü	10	Central Anatolia Region, Turkey	34.63,38.918,34.67,38.978	7	0
+r13368004	Hıdırca	10	Kırklareli, Turkey	26.869,41.36,26.932,41.414	8	0
+r13819041	Hıdırağa Köyü	6	Edirne, Turkey	26.638,41.707,26.687,41.752	0	0
+r14861421	Hıdırköy Mahallesi	10	Balıkesir, Turkey	27.763,40.265,27.83,40.33	8	4
+r14861421	Hıdır	10	Balıkesir, Turkey	27.763,40.265,27.83,40.33	8	4
+r15258117	Hıdırbeyli Mahallesi	10	Ordu, Turkey	37.431,40.979,37.447,40.995	6	0
+r15340342	Hızarbaşıkumarlı Mahallesi	10	Ordu, Turkey	37.241,41.051,37.285,41.066	6	0
+r15340349	Hızabaşıgünlük Mahallesi	10	Ordu, Turkey	37.174,41.079,37.202,41.098	6	0
+r15796254	Hıra Mahallesi	6	Konya, Turkey	32.49,36.919,32.523,36.947	0	0
+r16282807	Hızırbey Mahallesi	6	Eskişehir, Turkey	31.516,39.434,31.536,39.45	0	0
+r17571596	Hıdırlar Mahallesi	10	Ankara, Turkey	32.61,40.642,32.689,40.749	8	4
+r1773720	Hırkatepesidelik Köyü	10	Central Anatolia Region, Turkey	34.588,38.839,34.647,38.909	8	0
+r1773720	Hırkatepesidelik	10	Central Anatolia Region, Turkey	34.588,38.839,34.647,38.909	8	0
+r1773776	Hızıruşağı Köyü	6	Central Anatolia Region, Turkey	34.623,39.304,34.695,39.372	0	0
+r1831341	Hınıs	9	Erzurum, Turkey	41.376,39.152,41.98,39.568	13	8
+r20664733	Hırkatepe Mahallesi	6	Ankara, Turkey	31.733,40.168,31.817,40.239	0	0
+r215401	Hœdic	10	Brittany, France	-2.892,47.32,-2.828,47.349	13	4
+r2189104	Høje-Taastrup Municipality	6	Capital Region of Denmark, Denmark	12.15,55.605,12.347,55.709	12	9
+r2190811	Hørsholm Municipality	6	Capital Region of Denmark, Denmark	12.398,55.852,12.562,55.913	12	0
+r22150147	Hıdırköy	10	Edirne, Turkey	26.441,40.894,26.493,40.933	8	0
+r22150147	Hıdır	10	Edirne, Turkey	26.441,40.894,26.493,40.933	8	0
+r405987	Hægebostad	5	Norway	7.068,58.282,7.379,58.671	11	6
+r407200	Høylandet	10	Norway	12.024,64.526,12.733,64.987	11	6
+r409073	Høyanger	10	Norway	5.374,60.951,6.411,61.298	12	7
+r69348	Hœnheim	9	Great East, France	7.717,48.617,7.783,48.639	12	8
+r6947634	Hłudno	10	Subcarpathian Voivodeship, Poland	22.098,49.762,22.173,49.804	10	0
+r6968948	Hłomcza	10	Subcarpathian Voivodeship, Poland	22.252,49.625,22.295,49.644	9	0
+r75365	Hœrdt	10	Great East, France	7.753,48.666,7.818,48.715	12	7
+r8119111	Hæstrup Mejeriby	11	North Denmark Region, Denmark	9.97,57.413,9.977,57.417	0	3

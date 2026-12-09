@@ -1,7 +1,7 @@
 // Writes the place index (data/places/) from place rows: one file per
-// 2-letter name prefix plus index.json. Shared by tools/build-places.mjs
-// (Overture) and tools/build-places-osm.mjs (OSM). See js/core/places.js for
-// the line format.
+// 2-letter name prefix plus index.json. Shared by tools/build-places-osm.mjs
+// (OSM, in use) and tools/build-places.mjs (the earlier Overture build). See
+// js/core/places.js for the line format.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

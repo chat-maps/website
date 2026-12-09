@@ -1,6 +1,6 @@
 // Builds the place index in data/places/ from OpenStreetMap alone (plus
-// Wikidata QRank for ranking), replacing the Overture build
-// (tools/build-places.mjs). Issue #1.
+// Wikidata QRank for ranking). It replaced the build from Overture Maps
+// divisions (tools/build-places.mjs, kept for comparison). Issue #1.
 //
 //   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--cache DIR] [--osmium PATH]
 //
@@ -280,7 +280,9 @@ const KIND = `
   CASE
     WHEN r.boundary = 'administrative' AND r.lvl = 2 THEN 'country'
     WHEN x.place IN ('city', 'town', 'village', 'hamlet') THEN x.place
-    WHEN x.place IN ('state', 'province', 'region') THEN 'region'
+    -- place=region is vague (the Region of Waterloo's label node has it): a
+    -- region only at level 4 and above.
+    WHEN x.place IN ('state', 'province') OR (x.place = 'region' AND coalesce(r.lvl, 99) <= 4) THEN 'region'
     WHEN x.place = 'county' THEN 'county'
     WHEN x.place = 'municipality' THEN 'localadmin'
     WHEN r.lvl <= 4 THEN 'region'
@@ -305,6 +307,7 @@ SELECT r.oid, r.lvl, r.boundary, r.wikidata, x.node, x.node_wikidata,
   -- Greater London has London's Wikidata item: call it London.
   CASE WHEN x.same_item AND x.place IN ('city', 'town', 'village', 'hamlet') THEN x.node_name ELSE r.name END AS name,
   CASE WHEN x.same_item AND x.place IN ('city', 'town', 'village', 'hamlet') THEN x.node_name_en ELSE r.name_en END AS name_en,
+  coalesce(r.name_en, r.name) AS own_name,
   ${KIND} AS kind,
   coalesce(r.population, x.node_population) AS population,
   s.g
@@ -392,6 +395,13 @@ SELECT 'n' || p.oid, p.name, p.name_en, p.place, pp.region, pp.country, p.popula
   ST_X(p.g) - r / cos(radians(ST_Y(p.g))), ST_Y(p.g) - r, ST_X(p.g) + r / cos(radians(ST_Y(p.g))), ST_Y(p.g) + r
 FROM (SELECT *, greatest(2, least(25, 0.008 * sqrt(coalesce(population, 0)))) / 111.0 AS r FROM p_only) p
 LEFT JOIN p_parents pp USING (oid) LEFT JOIN q USING (wikidata)`);
+// A boundary named after its town is still found by its own name ("Greater
+// London", "Municipality of Jasper").
+await run(`
+INSERT INTO out
+SELECT o.osm, b.own_name, NULL, o.kind, o.region, o.country, o.population, o.qrank, o.w, o.s, o.e, o.n
+FROM out o JOIN b ON o.osm = 'r' || b.oid
+WHERE b.own_name <> coalesce(b.name_en, b.name)`);
 const rows = await all(`SELECT * FROM out ORDER BY osm`);
 step(`${rows.length} places`);
 

@@ -1,654 +1,629 @@
-r10077139	Łowkowice	10	Woj Opolskie, Polska	17.863,50.425,17.923,50.456	9	5
-r10507852	Łępice	10	Woj Mazowieckie, Polska	21.001,52.639,21.018,52.668	8	0
-r10756067	Łaźniczki	11	Woj Dolnoslaskie, Polska	16.013,51.12,16.016,51.127	0	0
-r10928203	Łążyn	10	Woj Kujawsko-Pomorskie, Polska	18.863,52.985,18.907,53.023	8	0
-r10928205	Łążynek	10	Woj Kujawsko-Pomorskie, Polska	18.849,53.018,18.91,53.041	8	0
-r11125563	Łaziska	10	Woj Mazowieckie, Polska	21.641,52.231,21.677,52.256	8	0
-r11148067	Łukówiec	10	Woj Mazowieckie, Polska	21.823,52.038,21.911,52.063	9	0
-r11151343	Łukówiec	10	Woj Mazowieckie, Polska	21.276,52.03,21.314,52.045	8	5
-r11208882	Łękawica	10	Woj Mazowieckie, Polska	21.635,52.104,21.663,52.135	8	0
-r11295845	Łucznica	10	Woj Mazowieckie, Polska	21.444,51.926,21.546,51.965	9	0
-r11298574	Łukówiec	10	Woj Mazowieckie, Polska	21.616,51.972,21.661,51.994	8	0
-r11343745	Łubienica-Superunki	10	Woj Mazowieckie, Polska	21.067,52.627,21.115,52.649	7	0
-r11343747	Łubienica	10	Woj Mazowieckie, Polska	21.073,52.643,21.111,52.658	8	0
-r11479591	Łączyno	10	Woj Pomorskie, Polska	17.976,54.257,18.022,54.29	9	0
-r11696656	Ładzyń	10	Woj Mazowieckie, Polska	21.515,52.232,21.566,52.255	9	0
-r12025924	Łaznowska Wola	10	Woj Łódzkie, Polska	19.721,51.633,19.771,51.68	9	0
-r12025928	Łaznów	10	Woj Łódzkie, Polska	19.748,51.611,19.817,51.648	9	0
-r12025930	Łaznówek	10	Woj Łódzkie, Polska	19.81,51.636,19.849,51.66	7	0
-r12134106	Łużyce	11	Woj Mazowieckie, Polska	21.263,51.972,21.281,51.988	8	0
-r12141054	Ługi	10	Woj Łódzkie, Polska	19.577,51.836,19.612,51.874	8	0
-r12152092	Łaknarz	10	Woj Łódzkie, Polska	19.787,51.529,19.836,51.543	7	0
-r12475657	Łoza	10	Woj Pomorskie, Polska	19.086,53.988,19.161,54.024	8	0
-r12489185	Łomia	10	Woj Mazowieckie, Polska	20.308,53.097,20.357,53.124	8	0
-r12502070	Łabuń	11	Woj Pomorskie, Polska	19.118,53.964,19.143,53.979	7	0
-r12561599	Łaszka	10	Woj Pomorskie, Polska	19.182,54.29,19.261,54.326	8	4
-r12579752	Łęgowo	10	Woj Pomorskie, Polska	18.597,54.202,18.706,54.244	10	6
-r12652329	Łukocin	10	Woj Pomorskie, Polska	18.653,54.102,18.693,54.126	8	4
-r12721540	Łęczyca	10	Woj Wielkopolskie, Polska	16.855,52.3,16.884,52.32	9	0
-r1286783	Łabiszyn	9	Woj Kujawsko-Pomorskie, Polska	17.779,52.884,18.016,53.043	10	8
-r13198904	Łęka	10	Woj Mazowieckie, Polska	21.402,52.274,21.457,52.292	8	0
-r13213088	Łysobyki	10	Woj Mazowieckie, Polska	21.445,52.398,21.479,52.419	10	0
-r13238008	Ługi	6	Woj Mazowieckie, Polska	21.239,52.087,21.26,52.1	0	0
-r13446028	Łachy Włościańskie	10	Woj Mazowieckie, Polska	21.381,52.79,21.404,52.809	7	0
-r13446034	Łaś	10	Woj Mazowieckie, Polska	21.253,52.833,21.311,52.874	8	0
-r13446037	Łasiewity	10	Woj Mazowieckie, Polska	21.35,52.836,21.382,52.877	7	0
-r13484359	Łęg	10	Woj Wielkopolskie, Polska	17.041,52.081,17.083,52.098	8	3
-r13510847	Łubno	10	Woj Mazowieckie, Polska	20.341,52.021,20.373,52.057	8	0
-r13514173	Łasice	10	Woj Mazowieckie, Polska	20.252,52.342,20.279,52.362	8	0
-r13624294	Łękińsko	10	Woj Łódzkie, Polska	19.322,51.196,19.399,51.24	9	5
-r13624355	Łuszczanowice-Kolonia	10	Woj Łódzkie, Polska	19.271,51.188,19.297,51.211	7	0
-r13624356	Łuszczanowice	10	Woj Łódzkie, Polska	19.296,51.184,19.339,51.213	8	5
-r13630991	Łapino Kartuskie	10	Woj Pomorskie, Polska	18.406,54.273,18.439,54.312	10	0
-r13650950	Łbowo	10	Woj Mazowieckie, Polska	20.429,52.444,20.459,52.461	8	0
-r13751505	Łazęki	10	Woj Mazowieckie, Polska	20.282,52.466,20.321,52.49	7	0
-r13790310	Łempino	10	Woj Mazowieckie, Polska	20.085,52.748,20.117,52.77	7	4
-r13790422	Łempinek	10	Woj Mazowieckie, Polska	20.059,52.749,20.086,52.766	7	0
-r1403468	Łowicz County	4	Woj Łódzkie, Polska	19.514,51.909,20.129,52.311	11	9
-r14035575	Ładzin	10	Woj Zachodniopomorskie, Polska	14.523,53.894,14.603,53.925	9	0
-r14035589	Łuskowo	10	Woj Zachodniopomorskie, Polska	14.631,53.918,14.702,53.956	8	0
-r1403638	Łyszkowice	10	Woj Łódzkie, Polska	19.831,51.909,20.062,52.052	9	7
-r14065599	Łęgi	10	Woj Mazowieckie, Polska	21.073,52.949,21.123,52.972	8	0
-r1411847	Łodygowice	10	Woj Śląskie, Polska	19.109,49.683,19.194,49.768	10	8
-r14336377	Łęcze	10	Woj Warmińsko-Mazurskie, Polska	19.427,54.249,19.497,54.282	9	5
-r14549787	Łochowice	10	Woj Kujawsko-Pomorskie, Polska	17.784,53.123,17.811,53.14	9	0
-r14549788	Łochowo	10	Woj Kujawsko-Pomorskie, Polska	17.809,53.116,17.881,53.142	11	6
-r14646950	Łagiewniki	10	Woj Łódzkie, Polska	18.543,51.46,18.555,51.47	7	0
-r1540658	Łowicz	6	Woj Łódzkie, Polska	19.758,52.033,20.046,52.176	10	7
-r1572383	Łeba	9	Woj Pomorskie, Polska	17.491,54.737,17.672,54.783	15	7
-r1582777	Łódź	8	Woj Łódzkie, Polska	19.321,51.686,19.64,51.86	17	11
-r1582824	Łęczyce	10	Woj Pomorskie, Polska	17.778,54.485,18.088,54.691	10	8
-r16052038	Łachoń	10	Woj Mazowieckie, Polska	20.982,52.661,21.004,52.677	7	0
-r16086448	Łady-Krajęczyno	10	Woj Mazowieckie, Polska	20.922,52.706,20.949,52.727	7	0
-r1646275	Łagiewniki	6	Woj Śląskie, Polska	18.893,50.317,18.947,50.341	0	0
-r16522637	Łozy	10	Woj Lubuskie, Polska	15.248,51.408,15.382,51.509	8	0
-r16701087	Łąki	10	Woj Mazowieckie, Polska	21.733,51.842,21.791,51.875	8	0
-r16705671	Łętów	10	Woj Mazowieckie, Polska	21.699,51.91,21.735,51.931	8	0
-r16705716	Łopacianka	10	Woj Mazowieckie, Polska	21.834,51.943,21.871,51.963	8	0
-r16710226	Łomnica	10	Woj Mazowieckie, Polska	21.845,51.816,21.879,51.841	8	0
-r16803323	Łady	10	Woj Mazowieckie, Polska	20.059,52.361,20.088,52.385	8	0
-r16833010	Łęcino	10	Woj Mazowieckie, Polska	21.114,52.626,21.141,52.637	7	0
-r16837112	Łasieczniki	10	Woj Łódzkie, Polska	20.093,52.067,20.144,52.094	8	0
-r16904370	Łaźniew-Majątek	10	Woj Mazowieckie, Polska	20.653,52.209,20.678,52.228	0	0
-r17035397	Łaziska	10	Woj Mazowieckie, Polska	20.074,52.322,20.102,52.34	7	0
-r17207119	Łagodzin	10	Woj Lubuskie, Polska	15.229,52.671,15.266,52.69	8	5
-r17212020	Łupowo	10	Woj Lubuskie, Polska	15.093,52.682,15.148,52.741	9	5
-r17350648	Łęgajny	10	Woj Warmińsko-Mazurskie, Polska	20.573,53.81,20.658,53.842	10	0
-r17406030	Łojewo	10	Woj Kujawsko-Pomorskie, Polska	18.278,52.724,18.345,52.751	10	0
-r17855407	Łążyn	10	Woj Kujawsko-Pomorskie, Polska	18.378,53.094,18.438,53.147	9	5
-r18296280	Łukowo	10	Woj Mazowieckie, Polska	20.872,52.835,20.924,52.867	8	0
-r18747339	Łukowo	10	Woj Wielkopolskie, Polska	16.832,52.622,16.903,52.656	9	0
-r18894385	Łaziska	10	Woj Mazowieckie, Polska	19.847,52.369,19.894,52.382	7	0
-r19210423	Łukomierz	10	Woj Łódzkie, Polska	18.896,51.21,18.932,51.23	7	0
-r19311350	Łężce	10	Woj Łódzkie, Polska	19.024,51.121,19.082,51.147	7	4
-r19311353	Ładzin	10	Woj Łódzkie, Polska	19.063,51.109,19.105,51.128	7	4
-r19321783	Ławiana	10	Woj Łódzkie, Polska	18.976,51.197,18.993,51.212	7	3
-r19347695	Łęczyska-Markowizna	11	Woj Łódzkie, Polska	19.134,51.21,19.166,51.238	6	2
-r19349108	Łuków Śląski	10	Woj Śląskie, Polska	18.384,50.089,18.414,50.106	9	0
-r19353044	Łańce	10	Woj Śląskie, Polska	18.307,50.069,18.362,50.097	8	5
-r19356249	Łęg	10	Woj Śląskie, Polska	18.23,50.116,18.262,50.156	8	5
-r19362056	Łubowice	10	Woj Śląskie, Polska	18.193,50.154,18.26,50.171	11	0
-r19392740	Łany Wielkie	10	Woj Śląskie, Polska	18.516,50.271,18.573,50.306	9	5
-r19515732	Łutowiec	10	Woj Śląskie, Polska	19.43,50.618,19.47,50.636	9	4
-r19599709	Łaniewo	10	Woj Zachodniopomorskie, Polska	14.74,53.58,14.772,53.594	8	0
-r19630012	Łozienica	10	Woj Zachodniopomorskie, Polska	14.767,53.471,14.856,53.564	10	0
-r19655129	Łęsko	10	Woj Zachodniopomorskie, Polska	14.844,53.457,14.885,53.498	8	1
-r20349132	Łabiszewo	10	Woj Pomorskie, Polska	17.257,54.389,17.336,54.43	8	4
-r20416450	Łętków	10	Woj Łódzkie, Polska	19.358,52.093,19.371,52.112	7	0
-r20612308	Łapalice	10	Woj Pomorskie, Polska	18.103,54.329,18.173,54.359	11	6
-r21196540	Łupice	10	Woj Lubuskie, Polska	16.065,51.94,16.137,51.997	9	5
-r2143699	Łaziska Górne	9	Woj Śląskie, Polska	18.812,50.119,18.894,50.168	13	8
-r2148468	Łabędy	6	Woj Śląskie, Polska	18.584,50.309,18.658,50.368	11	0
-r21663198	Łosień	6	Woj Śląskie, Polska	19.299,50.342,19.369,50.365	9	6
-r21663199	Łęka	6	Woj Śląskie, Polska	19.328,50.352,19.395,50.397	8	5
-r224458	Łódź Voivodeship	3	Polska	18.075,50.843,20.659,52.394	15	12
-r2374559	Łódź-Górna	6	Woj Łódzkie, Polska	19.342,51.686,19.617,51.751	10	10
-r2376927	Łódź-Bałuty	6	Woj Łódzkie, Polska	19.321,51.777,19.568,51.86	12	10
-r2396896	Łódź-Śródmieście	6	Woj Łódzkie, Polska	19.447,51.746,19.503,51.783	10	9
-r2400705	Łódź-Widzew	6	Woj Łódzkie, Polska	19.463,51.708,19.64,51.829	11	10
-r2413177	Łódź-Polesie	6	Woj Łódzkie, Polska	19.335,51.717,19.457,51.793	11	10
-r2413295	Łódź	8	Woj Łódzkie, Polska	19.321,51.686,19.64,51.86	17	11
-r2425743	Łopuszno	9	Woj Świętokrzyskie, Polska	20.092,50.854,20.365,51.01	10	7
-r2428858	Ładzice	10	Woj Łódzkie, Polska	19.205,51.031,19.422,51.122	9	7
-r2429557	Łęczyca County	4	Woj Łódzkie, Polska	18.828,51.997,19.562,52.215	11	9
-r2517728	Łosice County	4	Woj Mazowieckie, Polska	22.562,52.064,23.128,52.384	11	8
-r2581812	Łoje	10	Woj Mazowieckie, Polska	21.7,51.548,21.749,51.569	8	0
-r2589316	Łosewo	10	Woj Mazowieckie, Polska	20.967,52.57,21,52.603	7	0
-r2614211	Łąkowa	6	Woj Kujawsko-Pomorskie, Polska	18.754,53.471,18.785,53.482	0	0
-r2616420	Łasin	9	Woj Kujawsko-Pomorskie, Polska	18.975,53.457,19.22,53.598	9	7
-r2633673	Łysomice	10	Woj Kujawsko-Pomorskie, Polska	18.475,53.043,18.795,53.156	10	8
-r2633688	Łubianka	10	Woj Kujawsko-Pomorskie, Polska	18.409,53.08,18.561,53.202	10	7
-r2644390	Łowicz	9	Woj Łódzkie, Polska	19.901,52.065,19.988,52.137	14	8
-r2656133	Łapanów	10	Woj Małopolskie, Polska	20.232,49.806,20.378,49.919	10	7
-r2658708	Łańcut County	4	Woj Podkarpackie, Polska	22.086,49.926,22.452,50.247	11	9
-r2662789	Łobez County	4	Woj Zachodniopomorskie, Polska	15.145,53.468,15.8,53.878	11	9
-r2665686	Łukowica	10	Woj Małopolskie, Polska	20.375,49.578,20.551,49.673	10	8
-r2665769	Łącko	10	Woj Małopolskie, Polska	20.356,49.465,20.568,49.621	11	8
-r2665919	Łososina Dolna	10	Woj Małopolskie, Polska	20.526,49.679,20.722,49.797	10	8
-r2670362	Łomża	8	Woj Podlaskie, Polska	22.011,53.143,22.107,53.222	15	9
-r2690976	Łopiennik Górny	10	Woj Lubelskie, Polska	22.949,50.99,23.229,51.099	9	7
-r2696345	Łuków County	4	Woj Lubelskie, Polska	21.845,51.637,22.636,52.07	12	10
-r2704647	Łomża County	4	Woj Podlaskie, Polska	21.623,52.979,22.498,53.438	12	9
-r2708851	Łagiewniki	10	Woj Dolnoslaskie, Polska	16.662,50.741,16.904,50.845	10	7
-r2713295	Łęka Opatowska	10	Woj Wielkopolskie, Polska	18.051,51.153,18.18,51.274	9	7
-r2713828	Łąck	10	Woj Mazowieckie, Polska	19.532,52.402,19.721,52.507	10	7
-r2717094	Łask County	4	Woj Łódzkie, Polska	18.803,51.34,19.273,51.778	11	9
-r2776840	Łośno	10	Woj Lubuskie, Polska	15.212,52.804,15.3,52.887	9	0
-r2799895	Łęczna County	4	Woj Lubelskie, Polska	22.665,51.174,23.269,51.435	11	9
-r2811426	Łękawica	10	Woj Śląskie, Polska	19.241,49.71,19.369,49.78	10	7
-r2812019	Łubniany	10	Woj Opolskie, Polska	17.892,50.7,18.147,50.868	9	7
-r2813376	Łambinowice	10	Woj Opolskie, Polska	17.432,50.468,17.659,50.601	9	7
-r2834802	Łapsze Niżne	10	Woj Małopolskie, Polska	20.112,49.338,20.337,49.461	10	7
-r2838660	Łazy	9	Woj Śląskie, Polska	19.25,50.359,19.52,50.486	10	8
-r2848979	Łubowo	10	Woj Wielkopolskie, Polska	17.32,52.44,17.533,52.565	10	7
-r2857354	Łobżenica	9	Woj Wielkopolskie, Polska	17.142,53.21,17.439,53.364	10	7
-r2871831	Łęknica	9	Woj Lubuskie, Polska	14.711,51.518,14.801,51.577	13	6
-r2881289	Łagów	10	Woj Lubuskie, Polska	15.089,52.195,15.408,52.379	10	7
-r2888697	Łużna	10	Woj Małopolskie, Polska	20.99,49.649,21.131,49.745	10	7
-r2892351	Łabowa	10	Woj Małopolskie, Polska	20.763,49.436,20.966,49.549	9	7
-r2908868	Łagów	9	Woj Świętokrzyskie, Polska	20.961,50.698,21.17,50.842	10	7
-r2909996	Łubnice	10	Woj Łódzkie, Polska	18.203,51.134,18.362,51.215	9	7
-r2918352	Łobez	9	Woj Zachodniopomorskie, Polska	15.492,53.558,15.8,53.75	10	8
-r2919500	Łask	9	Woj Łódzkie, Polska	19.008,51.546,19.273,51.689	10	8
-r2920909	Łęki Szlacheckie	10	Woj Łódzkie, Polska	19.667,51.137,19.852,51.265	9	7
-r2922201	Łączna	10	Woj Świętokrzyskie, Polska	20.71,50.935,20.855,51.054	9	7
-r2922476	Łażany	10	Woj Dolnoslaskie, Polska	16.469,50.948,16.509,50.984	9	0
-r2929586	Łęczyca	6	Woj Łódzkie, Polska	19.031,52.001,19.272,52.134	10	7
-r2929588	Łęczyca	9	Woj Łódzkie, Polska	19.174,52.038,19.225,52.071	14	8
-r2929608	Łanięta	10	Woj Łódzkie, Polska	19.207,52.283,19.329,52.394	9	6
-r2937407	Łomnica	10	Woj Dolnoslaskie, Polska	15.763,50.839,15.832,50.893	11	6
-r2959839	Łuszków	10	Woj Lubelskie, Polska	24.076,50.852,24.146,50.889	9	0
-r2963596	Łubnice	10	Woj Świętokrzyskie, Polska	21.086,50.33,21.252,50.465	9	7
-r2966774	Łoniów	10	Woj Świętokrzyskie, Polska	21.411,50.509,21.629,50.626	9	7
-r2975474	Łańcut	6	Woj Podkarpackie, Polska	22.123,49.967,22.384,50.097	10	8
-r2975478	Łańcut	9	Woj Podkarpackie, Polska	22.187,50.041,22.262,50.098	14	8
-r2986609	Łukta	10	Woj Warmińsko-Mazurskie, Polska	19.927,53.713,20.183,53.891	9	7
-r3000837	Łaskarzew	9	Woj Mazowieckie, Polska	21.563,51.759,21.654,51.812	12	7
-r3003208	Łaskarzew	6	Woj Mazowieckie, Polska	21.475,51.743,21.687,51.85	9	7
-r3008372	Łosice	9	Woj Mazowieckie, Polska	22.633,52.152,22.845,52.283	10	8
-r3058805	Łubno	10	Woj Podkarpackie, Polska	22.118,49.781,22.209,49.84	10	0
-r3092527	Łapy	9	Woj Podlaskie, Polska	22.761,52.923,22.963,53.078	10	8
-r3092849	Łomża	6	Woj Podlaskie, Polska	21.911,53.04,22.314,53.25	10	8
-r3094356	Łomża	8	Woj Podlaskie, Polska	22.011,53.143,22.107,53.222	15	9
-r3101245	Łomazy	10	Woj Lubelskie, Polska	22.968,51.82,23.365,51.977	9	7
-r3101310	Łuków	6	Woj Lubelskie, Polska	22.114,51.842,22.58,52.037	10	8
-r3101311	Łuków	9	Woj Lubelskie, Polska	22.327,51.892,22.444,51.959	15	8
-r3107055	Łęczna	9	Woj Lubelskie, Polska	22.768,51.249,22.957,51.351	10	8
-r3108438	Łaszczów	9	Woj Lubelskie, Polska	23.63,50.459,23.813,50.609	9	7
-r3111927	Łabunie	10	Woj Lubelskie, Polska	23.28,50.608,23.434,50.71	9	7
-r3118666	Łukowa	10	Woj Lubelskie, Polska	22.83,50.343,23.118,50.461	10	7
-r3126671	Łaziska	10	Woj Lubelskie, Polska	21.783,51.08,21.928,51.225	9	7
-r3136829	Łyse	10	Woj Mazowieckie, Polska	21.431,53.26,21.735,53.482	10	7
-r3147512	Łochów	9	Woj Mazowieckie, Polska	21.565,52.468,21.855,52.643	10	8
-r3201782	Łuczynów	10	Woj Mazowieckie, Polska	21.485,51.596,21.511,51.62	8	5
-r3203123	Łaszówka	10	Woj Mazowieckie, Polska	21.363,51.607,21.458,51.665	7	0
-r3230587	Ławszowa	10	Woj Dolnoslaskie, Polska	15.337,51.354,15.559,51.466	9	5
-r3246409	Łazy	10	Woj Zachodniopomorskie, Polska	16.131,54.282,16.243,54.324	12	3
-r3251503	Ławica	6	Woj Wielkopolskie, Polska	16.795,52.391,16.87,52.427	0	0
-r3258925	Łazy	10	Woj Małopolskie, Polska	19.72,50.175,19.773,50.199	9	0
-r3311537	Łuczyce	10	Woj Małopolskie, Polska	20.054,50.147,20.1,50.175	10	6
-r3311992	Łososkowice	10	Woj Małopolskie, Polska	20.151,50.174,20.175,50.204	8	0
-r3333115	Łazany	10	Woj Małopolskie, Polska	20.137,49.933,20.186,49.958	9	0
-r3333764	Łysokanie	10	Woj Małopolskie, Polska	20.252,49.978,20.277,49.993	8	0
-r3333883	Łężkowice	10	Woj Małopolskie, Polska	20.274,49.959,20.316,49.972	9	0
-r3337645	Łowiczki	10	Woj Małopolskie, Polska	19.39,49.961,19.415,49.989	8	0
-r3342339	Łęki	10	Woj Małopolskie, Polska	19.195,49.941,19.226,49.971	9	0
-r3344179	Łukawa	10	Woj Mazowieckie, Polska	21.245,51.565,21.281,51.583	8	0
-r3344409	Łukawska Wola	10	Woj Mazowieckie, Polska	21.256,51.573,21.283,51.594	7	0
-r3352105	Łękawica	10	Woj Mazowieckie, Polska	21.28,51.696,21.34,51.727	8	0
-r336313	Łomianki	9	Woj Mazowieckie, Polska	20.802,52.313,20.926,52.379	11	8
-r3423361	Łaziska	10	Woj Mazowieckie, Polska	20.878,51.314,20.952,51.344	9	5
-r3424675	Łączany	10	Woj Mazowieckie, Polska	21.133,51.23,21.182,51.259	8	0
-r3440881	Łazy	10	Woj Mazowieckie, Polska	20.784,51.146,20.822,51.163	8	0
-r3445367	Łępin	10	Woj Mazowieckie, Polska	20.955,51.502,20.981,51.521	7	0
-r3481789	Łazy	10	Woj Małopolskie, Polska	19.99,50.411,20.091,50.442	7	0
-r3522519	Łagówek	10	Woj Lubuskie, Polska	15.297,52.341,15.346,52.378	8	0
-r3525654	Ługów	10	Woj Lubuskie, Polska	15.467,52.259,15.535,52.289	8	4
-r3525819	Łączany	10	Woj Małopolskie, Polska	19.561,49.973,19.605,50.001	10	6
-r3525961	Łąkie	10	Woj Lubuskie, Polska	15.424,52.155,15.493,52.204	9	4
-r3535234	Łękawica	10	Woj Małopolskie, Polska	19.551,49.825,19.615,49.85	9	6
-r3546786	Łyczanka	10	Woj Małopolskie, Polska	19.972,49.907,20.004,49.93	9	0
-r3549894	Łęki	10	Woj Małopolskie, Polska	20.001,49.828,20.039,49.843	8	5
-r3581446	Łukaszów	10	Woj Mazowieckie, Polska	20.763,51.536,20.78,51.543	7	0
-r3589496	Ługowa Wola	10	Woj Mazowieckie, Polska	21.656,51.418,21.672,51.43	7	0
-r3590814	Łuczynów	10	Woj Mazowieckie, Polska	21.65,51.387,21.683,51.407	7	0
-r3595221	Ługi	10	Woj Mazowieckie, Polska	21.679,51.369,21.707,51.386	8	0
-r3639658	Łęg	10	Woj Mazowieckie, Polska	21.438,51.26,21.448,51.267	6	0
-r3641152	Łagów	10	Woj Mazowieckie, Polska	21.728,51.355,21.783,51.404	8	0
-r3641257	Łaguszów	10	Woj Mazowieckie, Polska	21.78,51.351,21.817,51.378	7	0
-r3641258	Ławeczko Nowe	10	Woj Mazowieckie, Polska	21.797,51.341,21.818,51.366	7	0
-r3641351	Ławeczko Stare	10	Woj Mazowieckie, Polska	21.802,51.333,21.846,51.368	7	0
-r3643075	Łęka	10	Woj Lubelskie, Polska	21.895,51.435,21.945,51.471	8	0
-r3646828	Łaziska	10	Woj Mazowieckie, Polska	21.484,51.193,21.547,51.228	8	0
-r3662959	Łaszew	10	Woj Łódzkie, Polska	18.642,51.142,18.687,51.154	8	0
-r3662979	Łaszew Rządowy	10	Woj Łódzkie, Polska	18.641,51.12,18.692,51.144	8	0
-r3665176	Łagiewniki	10	Woj Łódzkie, Polska	18.48,51.257,18.53,51.284	8	0
-r3700729	Łyskornia	10	Woj Łódzkie, Polska	18.368,51.248,18.423,51.278	8	5
-r3761940	Łojków	10	Woj Mazowieckie, Polska	20.676,51.508,20.711,51.523	7	0
-r3789338	Łubowa	10	Woj Świętokrzyskie, Polska	21.71,50.931,21.736,50.946	7	0
-r3812271	Łomno	10	Woj Świętokrzyskie, Polska	21.027,50.899,21.064,50.932	8	5
-r3851454	Łapiguz	10	Woj Lubelskie, Polska	23.266,50.745,23.3,50.768	8	5
-r3854585	Łaziska	10	Woj Śląskie, Polska	18.418,49.922,18.474,49.953	11	6
-r3856981	Łazów	10	Woj Podkarpackie, Polska	22.397,50.331,22.456,50.368	8	4
-r3857025	Łukowa	10	Woj Podkarpackie, Polska	22.363,50.316,22.396,50.337	9	5
-r3887427	Łęgonice Małe	10	Woj Mazowieckie, Polska	20.495,51.591,20.549,51.613	9	4
-r3950045	Łaguszew	10	Woj Łódzkie, Polska	19.942,52.147,19.997,52.167	8	0
-r3965353	Łąka	10	Woj Opolskie, Polska	17.199,50.358,17.241,50.402	8	5
-r4000132	Łękno	10	Woj Wielkopolskie, Polska	17.114,52.133,17.172,52.18	9	0
-r4039489	Łyśniewo Sierakowickie	10	Woj Pomorskie, Polska	17.798,54.34,17.871,54.368	9	5
-r4100790	Łady	10	Woj Mazowieckie, Polska	20.94,52.116,20.964,52.133	8	0
-r4235076	Łomianki Dolne	10	Woj Mazowieckie, Polska	20.878,52.325,20.926,52.369	9	0
-r4239807	Ławy	6	Woj Mazowieckie, Polska	20.641,52.279,20.712,52.328	8	0
-r4239808	Łaźniew	10	Woj Mazowieckie, Polska	20.663,52.217,20.678,52.234	8	4
-r4239809	Łaźniewek	10	Woj Mazowieckie, Polska	20.647,52.226,20.665,52.235	7	0
-r4239810	Łubiec	10	Woj Mazowieckie, Polska	20.572,52.286,20.609,52.305	8	4
-r4249282	Łazy Leśne	10	Woj Mazowieckie, Polska	20.381,52.28,20.432,52.307	8	0
-r4249283	Łazy	10	Woj Mazowieckie, Polska	20.379,52.264,20.414,52.283	11	0
-r4252082	Łazy	10	Woj Mazowieckie, Polska	20.859,52.063,20.906,52.093	11	0
-r4252083	Łoziska	10	Woj Mazowieckie, Polska	20.966,52.069,21.011,52.08	9	6
-r4258243	Łbiska	10	Woj Mazowieckie, Polska	20.996,52.02,21.021,52.029	9	4
-r4265851	Ławki	10	Woj Mazowieckie, Polska	21.062,51.936,21.089,51.953	9	0
-r4265852	Łoś	10	Woj Mazowieckie, Polska	20.937,51.97,21.004,52.001	12	5
-r4268151	Łęg	10	Woj Mazowieckie, Polska	21.17,52.084,21.211,52.108	8	0
-r4429859	Łubna	10	Woj Mazowieckie, Polska	21.114,52.023,21.157,52.04	9	5
-r4432711	Ługówka	10	Woj Mazowieckie, Polska	21.132,51.981,21.159,51.992	7	3
-r4463428	Ławki	10	Woj Łódzkie, Polska	20.063,51.203,20.08,51.213	7	0
-r4512930	Łosie	10	Woj Małopolskie, Polska	21.066,49.554,21.126,49.596	10	5
-r4552472	Łagisza	6	Woj Śląskie, Polska	19.117,50.338,19.19,50.37	0	0
-r4552780	Łomnica-Zdrój	10	Woj Małopolskie, Polska	20.727,49.413,20.808,49.484	11	0
-r4559062	Łosie	10	Woj Małopolskie, Polska	20.873,49.436,20.918,49.477	9	0
-r4559159	Łabowiec	10	Woj Małopolskie, Polska	20.809,49.468,20.854,49.52	8	0
-r4572001	Łapsze Wyżne	10	Woj Małopolskie, Polska	20.153,49.356,20.225,49.408	10	5
-r4572238	Łapszanka	10	Woj Małopolskie, Polska	20.167,49.338,20.219,49.376	10	0
-r4572812	Łopuszna	10	Woj Małopolskie, Polska	20.115,49.458,20.154,49.546	11	6
-r4628600	Łapczyna Wola	10	Woj Świętokrzyskie, Polska	19.89,50.967,19.934,50.996	8	0
-r4631559	Łączany	10	Woj Opolskie, Polska	17.737,51.043,17.784,51.066	8	0
-r4638212	Łysów	10	Woj Świętokrzyskie, Polska	20.307,51.007,20.324,51.019	7	3
-r4728985	Łany	10	Woj Śląskie, Polska	18.403,50.379,18.452,50.407	9	5
-r4728986	Łącza	10	Woj Śląskie, Polska	18.392,50.3,18.451,50.33	9	0
-r4847939	Łazy	10	Woj Śląskie, Polska	18.873,49.812,18.903,49.837	9	0
-r5012213	Łętownia	10	Woj Małopolskie, Polska	19.8,49.675,19.912,49.715	11	0
-r5121238	Łostówka	10	Woj Małopolskie, Polska	20.089,49.658,20.183,49.69	9	0
-r5121406	Łętowe	10	Woj Małopolskie, Polska	20.119,49.628,20.206,49.664	9	0
-r5344616	Łomna	10	Woj Mazowieckie, Polska	20.759,52.366,20.8,52.401	10	0
-r5344617	Łomna-Las	10	Woj Mazowieckie, Polska	20.784,52.358,20.81,52.392	9	0
-r5344618	Łosia Wólka	10	Woj Mazowieckie, Polska	20.7,52.349,20.722,52.382	8	0
-r5386706	Łęki Kościelne	10	Woj Łódzkie, Polska	19.483,52.129,19.531,52.173	9	0
-r5386756	Łęki Górne	10	Woj Łódzkie, Polska	19.473,52.15,19.501,52.174	8	0
-r5403264	Łańcuchów	10	Woj Lubelskie, Polska	22.89,51.24,22.965,51.279	9	0
-r5568190	Łąka Prudnicka	10	Woj Opolskie, Polska	17.494,50.288,17.557,50.337	12	6
-r5580390	Łosiów	10	Woj Opolskie, Polska	17.531,50.768,17.607,50.809	10	6
-r5604835	Łąka	10	Woj Śląskie, Polska	18.871,49.938,18.936,49.973	10	6
-r5647632	Łysina	10	Woj Śląskie, Polska	19.284,49.74,19.313,49.751	9	0
-r5655059	Łobzów	10	Woj Małopolskie, Polska	19.741,50.396,19.81,50.422	9	6
-r5694512	Łaszów	10	Woj Małopolskie, Polska	20.329,50.276,20.362,50.291	8	0
-r5698212	Łętkowice	10	Woj Małopolskie, Polska	20.126,50.246,20.193,50.273	8	6
-r5698213	Łętkowice-Kolonia	10	Woj Małopolskie, Polska	20.175,50.238,20.207,50.272	7	0
-r5723400	Łubno	10	Woj Łódzkie, Polska	19.068,52.171,19.116,52.201	8	0
-r5725097	Łyszkowice	10	Woj Małopolskie, Polska	20.189,50.159,20.219,50.185	8	0
-r5734115	Łaganów	10	Woj Małopolskie, Polska	20.251,50.158,20.291,50.184	8	0
-r5820401	Łączka	10	Woj Śląskie, Polska	18.721,49.769,18.748,49.785	9	4
-r5893076	Łaźniki	10	Woj Dolnoslaskie, Polska	16.012,51.105,16.048,51.133	8	0
-r5900290	Łukaszów	10	Woj Dolnoslaskie, Polska	15.9,51.17,15.957,51.199	8	0
-r5903803	Łupki	10	Woj Dolnoslaskie, Polska	15.609,51.001,15.669,51.032	9	4
-r5929860	Łosice	10	Woj Dolnoslaskie, Polska	17.19,51.207,17.215,51.23	8	4
-r5951732	Łowęcice	10	Woj Dolnoslaskie, Polska	16.712,51.11,16.774,51.129	8	0
-r5975581	Łazarzowice	10	Woj Dolnoslaskie, Polska	16.775,51.41,16.798,51.425	7	0
-r5975582	Łososiowice	10	Woj Dolnoslaskie, Polska	16.615,51.287,16.691,51.311	8	4
-r5981798	Łozina	10	Woj Dolnoslaskie, Polska	17.146,51.216,17.185,51.245	9	5
-r5994906	Łososina Górna	10	Woj Małopolskie, Polska	20.381,49.733,20.438,49.749	9	0
-r6035915	Łazy Brzyńskie	10	Woj Małopolskie, Polska	20.517,49.489,20.547,49.534	8	0
-r6038672	Łazy Biegonickie	10	Woj Małopolskie, Polska	20.667,49.56,20.698,49.578	8	0
-r6049183	Łączna	10	Woj Dolnoslaskie, Polska	16.104,50.651,16.155,50.686	9	0
-r6054722	Łomnica	10	Woj Dolnoslaskie, Polska	16.279,50.659,16.356,50.685	9	0
-r6058345	Łapszów	10	Woj Małopolskie, Polska	20.533,50.175,20.573,50.192	7	0
-r6060820	Łaziska	10	Woj Dolnoslaskie, Polska	15.574,51.219,15.641,51.257	9	5
-r6060821	Łąka	10	Woj Dolnoslaskie, Polska	15.565,51.284,15.593,51.313	8	4
-r6060859	Łapczyca	10	Woj Małopolskie, Polska	20.352,49.937,20.401,49.978	10	0
-r6062782	Łąkta Dolna	10	Woj Małopolskie, Polska	20.377,49.822,20.427,49.851	9	0
-r6075759	Łazy	10	Woj Małopolskie, Polska	20.477,49.954,20.552,49.982	9	0
-r6077805	Łomna	10	Woj Małopolskie, Polska	20.481,49.887,20.523,49.91	8	0
-r6078191	Łąkta Górna	10	Woj Małopolskie, Polska	20.386,49.809,20.462,49.849	9	0
-r6078454	Łagów	10	Woj Dolnoslaskie, Polska	15.027,51.138,15.086,51.172	10	0
-r6078455	Łomnica	10	Woj Dolnoslaskie, Polska	15.001,51.05,15.03,51.067	8	0
-r6079078	Łęki	10	Woj Małopolskie, Polska	20.651,50.007,20.715,50.039	9	5
-r6081364	Łysa Góra	10	Woj Małopolskie, Polska	20.712,49.915,20.76,49.944	10	6
-r6081380	Łoniowa	10	Woj Małopolskie, Polska	20.661,49.898,20.738,49.92	9	0
-r6086599	Łężek	11	Woj Dolnoslaskie, Polska	15.149,51.364,15.157,51.367	5	0
-r6091238	Łyczanka	10	Woj Małopolskie, Polska	20.587,49.712,20.612,49.728	7	0
-r6091949	Łęki	10	Woj Małopolskie, Polska	20.608,49.764,20.635,49.789	8	0
-r6096646	Łęka	10	Woj Małopolskie, Polska	20.767,49.66,20.799,49.684	9	0
-r6096783	Łyczana	10	Woj Małopolskie, Polska	20.796,49.683,20.834,49.71	8	0
-r6099853	Łężce	10	Woj Dolnoslaskie, Polska	15.741,51.526,15.823,51.573	7	0
-r6099960	Łagoszów Wielki	10	Woj Dolnoslaskie, Polska	15.947,51.55,16.01,51.595	8	5
-r6100044	Łagoszów Mały	10	Woj Dolnoslaskie, Polska	15.999,51.609,16.052,51.641	8	4
-r6105315	Łowczów	10	Woj Małopolskie, Polska	20.973,49.903,21.007,49.92	8	0
-r6106019	Łowczówek	10	Woj Małopolskie, Polska	20.944,49.903,20.978,49.938	9	0
-r6106741	Łopoń	10	Woj Małopolskie, Polska	20.755,49.957,20.8,49.981	8	5
-r6106742	Łukanowice	10	Woj Małopolskie, Polska	20.852,49.953,20.883,49.975	8	0
-r6109365	Łęczyca	10	Woj Dolnoslaskie, Polska	16.559,51.512,16.589,51.536	14	0
-r6109476	Łazy	10	Woj Dolnoslaskie, Polska	16.523,51.491,16.57,51.511	12	0
-r6109756	Łętowice	10	Woj Małopolskie, Polska	20.785,49.978,20.865,50.017	9	6
-r6110008	Łękawka	10	Woj Małopolskie, Polska	21.002,49.93,21.056,49.955	9	0
-r6111672	Łękawica	10	Woj Małopolskie, Polska	21.016,49.936,21.09,49.988	10	0
-r6111720	Ładna	10	Woj Małopolskie, Polska	21.051,49.989,21.149,50.027	9	6
-r6113490	Łęka Siedlecka	10	Woj Małopolskie, Polska	20.86,50.073,20.888,50.094	8	0
-r6114782	Łukowa	10	Woj Małopolskie, Polska	20.939,50.078,20.987,50.114	9	6
-r6115859	Łęg Tarnowski	10	Woj Małopolskie, Polska	20.906,50.064,20.959,50.131	10	0
-r6120271	Łęka Szczucińska	10	Woj Małopolskie, Polska	21.078,50.324,21.098,50.339	9	5
-r6120286	Łęka Żabiecka	10	Woj Małopolskie, Polska	21.092,50.321,21.106,50.338	7	0
-r6133030	Łowinia	10	Woj Świętokrzyskie, Polska	20.076,50.591,20.131,50.614	8	4
-r6135131	Łany	10	Woj Świętokrzyskie, Polska	20.162,50.522,20.197,50.545	7	0
-r6143782	Łowin	11	Woj Dolnoslaskie, Polska	15.11,51.004,15.122,51.011	7	0
-r6147122	Łękocin	11	Woj Dolnoslaskie, Polska	15.117,51.179,15.131,51.186	0	0
-r6149621	Łysaków Drugi	10	Woj Świętokrzyskie, Polska	20.298,50.579,20.329,50.608	8	0
-r6149622	Łysaków Kawęczyński	10	Woj Świętokrzyskie, Polska	20.317,50.579,20.344,50.607	7	0
-r6149652	Łysaków pod Lasem	10	Woj Świętokrzyskie, Polska	20.267,50.578,20.311,50.602	8	0
-r6150793	Łączyn	10	Woj Świętokrzyskie, Polska	20.266,50.59,20.313,50.629	8	5
-r6161308	Łężeczki	10	Woj Wielkopolskie, Polska	16.194,52.588,16.237,52.62	9	0
-r6161359	Łężce	10	Woj Wielkopolskie, Polska	16.158,52.574,16.216,52.611	8	4
-r6202753	Ługi	10	Woj Dolnoslaskie, Polska	16.735,51.521,16.8,51.542	0	0
-r6203679	Łękanów	10	Woj Dolnoslaskie, Polska	16.337,51.699,16.447,51.723	8	0
-r6203724	Łagiszyn	10	Woj Dolnoslaskie, Polska	16.468,51.722,16.504,51.744	7	0
-r6205942	Łapczyce	10	Woj Dolnoslaskie, Polska	16.809,51.429,16.873,51.471	8	0
-r6226712	Łachów	10	Woj Świętokrzyskie, Polska	19.861,50.823,19.947,50.854	8	0
-r6229295	Łąki	10	Woj Dolnoslaskie, Polska	17.099,51.488,17.153,51.504	8	0
-r6231446	Łazy Wielkie	10	Woj Dolnoslaskie, Polska	17.249,51.387,17.328,51.46	8	5
-r6240152	Łazisko	10	Woj Dolnoslaskie, Polska	17.489,51.416,17.552,51.457	7	0
-r6242959	Łukowa	10	Woj Świętokrzyskie, Polska	20.503,50.706,20.561,50.739	9	5
-r6243915	Łosień	10	Woj Świętokrzyskie, Polska	20.351,50.895,20.408,50.916	8	4
-r6243922	Łubno	10	Woj Świętokrzyskie, Polska	20.373,50.879,20.41,50.908	7	0
-r6244656	Łaziska	10	Woj Świętokrzyskie, Polska	20.45,50.854,20.47,50.869	7	5
-r6245080	Łosienek	10	Woj Świętokrzyskie, Polska	20.357,50.871,20.404,50.897	8	5
-r6252453	Łuczyna	10	Woj Dolnoslaskie, Polska	17.249,51.285,17.308,51.354	8	5
-r6292138	Łabędziów	10	Woj Świętokrzyskie, Polska	20.626,50.736,20.672,50.76	8	4
-r6310263	Łokieć	6	Woj Podkarpackie, Polska	22.733,49.135,22.767,49.156	9	0
-r6316709	Łopienka	6	Woj Podkarpackie, Polska	22.33,49.236,22.401,49.277	11	0
-r6316710	Ług	6	Woj Podkarpackie, Polska	22.403,49.217,22.45,49.262	9	0
-r6322986	Łęki Dukielskie	10	Woj Podkarpackie, Polska	21.65,49.581,21.693,49.631	9	6
-r6328129	Łobozew Dolny	10	Woj Podkarpackie, Polska	22.466,49.388,22.514,49.429	9	0
-r6328130	Łobozew Górny	10	Woj Podkarpackie, Polska	22.49,49.384,22.552,49.421	9	0
-r6330600	Łodyna	10	Woj Podkarpackie, Polska	22.568,49.446,22.624,49.492	9	0
-r6371242	Ługi	10	Woj Świętokrzyskie, Polska	20.717,50.647,20.746,50.666	7	0
-r6371350	Łagiewniki	10	Woj Świętokrzyskie, Polska	20.787,50.613,20.829,50.639	8	0
-r6372611	Łęg	10	Woj Dolnoslaskie, Polska	17.28,51.018,17.305,51.04	8	0
-r6373713	Łany	10	Woj Dolnoslaskie, Polska	17.149,51.079,17.169,51.097	11	0
-r6374585	Łukaszowice	10	Woj Dolnoslaskie, Polska	17.063,51.004,17.105,51.02	8	4
-r6405937	Łojowice	10	Woj Dolnoslaskie, Polska	17.191,50.716,17.228,50.761	8	5
-r6407278	Łysowody	10	Woj Świętokrzyskie, Polska	21.545,50.897,21.616,50.953	8	0
-r6410843	Łężyce	10	Woj Dolnoslaskie, Polska	16.32,50.419,16.417,50.462	10	0
-r6413119	Łękawa	10	Woj Świętokrzyskie, Polska	20.415,50.208,20.46,50.233	7	0
-r6413487	Łyczaków	10	Woj Świętokrzyskie, Polska	20.485,50.231,20.507,50.247	7	0
-r6418675	Ławica	10	Woj Dolnoslaskie, Polska	16.65,50.461,16.694,50.492	9	5
-r6418676	Łączna	10	Woj Dolnoslaskie, Polska	16.597,50.476,16.657,50.503	9	0
-r6419300	Ławy	10	Woj Świętokrzyskie, Polska	20.642,50.203,20.666,50.217	7	0
-r6433595	Łosino	10	Woj Pomorskie, Polska	16.969,54.4,17.031,54.429	10	0
-r6435748	Łokciowe	10	Woj Pomorskie, Polska	17.245,54.684,17.316,54.72	8	4
-r6477185	Łatanice	10	Woj Świętokrzyskie, Polska	20.68,50.397,20.71,50.426	8	5
-r6481293	Łagiewniki	10	Woj Świętokrzyskie, Polska	20.731,50.472,20.766,50.5	8	0
-r6488118	Łęka	10	Woj Świętokrzyskie, Polska	20.818,50.273,20.855,50.298	8	0
-r6519883	Łyczba	10	Woj Świętokrzyskie, Polska	21.162,50.393,21.193,50.42	8	4
-r6521796	Łęg	10	Woj Świętokrzyskie, Polska	21.292,50.426,21.33,50.444	8	0
-r6522888	Łęg	10	Woj Świętokrzyskie, Polska	21.425,50.487,21.458,50.5	7	0
-r6527384	Łaziska	10	Woj Świętokrzyskie, Polska	21.231,50.59,21.299,50.636	7	4
-r6527447	Łukawica	10	Woj Świętokrzyskie, Polska	21.284,50.596,21.324,50.627	8	4
-r6529329	Łagówka	10	Woj Świętokrzyskie, Polska	21.146,50.688,21.182,50.705	7	3
-r6536114	Łoniów-Kolonia	10	Woj Świętokrzyskie, Polska	21.478,50.542,21.535,50.566	7	0
-r6536558	Łążek	10	Woj Świętokrzyskie, Polska	21.577,50.517,21.604,50.533	7	0
-r6543195	Łukowiec	10	Woj Świętokrzyskie, Polska	21.613,50.56,21.66,50.581	8	0
-r6545603	Łojowice	10	Woj Świętokrzyskie, Polska	21.661,50.665,21.687,50.68	7	4
-r6553297	Łukawa	10	Woj Świętokrzyskie, Polska	21.676,50.736,21.725,50.78	8	5
-r6565840	Ługi	10	Woj Świętokrzyskie, Polska	21.587,50.865,21.614,50.88	7	0
-r6566089	Łukawka	10	Woj Świętokrzyskie, Polska	21.538,50.807,21.568,50.824	7	3
-r6566146	Łopata	10	Woj Świętokrzyskie, Polska	21.583,50.782,21.628,50.809	8	4
-r6566720	Łownica	10	Woj Świętokrzyskie, Polska	21.409,50.697,21.447,50.714	8	4
-r6581630	Łopatno	10	Woj Świętokrzyskie, Polska	21.247,50.685,21.289,50.706	7	4
-r6586753	Łężyce	10	Woj Świętokrzyskie, Polska	21.299,50.8,21.347,50.827	7	0
-r6587641	Łajski	10	Woj Mazowieckie, Polska	20.921,52.416,20.966,52.446	10	6
-r6624314	Łęgonice	10	Woj Mazowieckie, Polska	20.491,51.607,20.546,51.677	9	5
-r6625325	Ługowice	10	Woj Mazowieckie, Polska	20.651,51.615,20.675,51.646	7	4
-r6627786	Łychowska Wola	10	Woj Mazowieckie, Polska	20.984,51.765,21.019,51.788	7	0
-r6627886	Łychów	10	Woj Mazowieckie, Polska	20.955,51.766,20.976,51.792	7	0
-r6632127	Łaszczyn	10	Woj Mazowieckie, Polska	20.639,51.794,20.666,51.808	7	0
-r6634321	Łęczeszyce	10	Woj Mazowieckie, Polska	20.752,51.77,20.822,51.802	9	0
-r6655959	Łowęcin	10	Woj Wielkopolskie, Polska	17.105,52.403,17.154,52.426	9	5
-r6725428	Łazy	10	Woj Podkarpackie, Polska	22.845,49.962,22.91,50.006	9	5
-r6730583	Ługiele	10	Woj Podlaskie, Polska	22.845,54.292,22.895,54.31	7	0
-r6754638	Łozice	10	Woj Podlaskie, Polska	23.564,52.663,23.588,52.675	8	0
-r6757684	Łowce	10	Woj Podkarpackie, Polska	22.685,49.936,22.771,49.965	9	6
-r6776127	Łuszcze	10	Woj Podlaskie, Polska	23.442,52.789,23.46,52.806	7	3
-r6777071	Łosinka	10	Woj Podlaskie, Polska	23.529,52.839,23.584,52.867	9	0
-r6777262	Łopuchówka	10	Woj Podlaskie, Polska	23.481,52.84,23.522,52.87	7	0
-r6778390	Łapajówka	10	Woj Podkarpackie, Polska	22.498,49.984,22.522,50.005	8	0
-r6780725	Łopuszka Mała	10	Woj Podkarpackie, Polska	22.402,49.955,22.433,49.979	9	0
-r6780761	Łopuszka Wielka	10	Woj Podkarpackie, Polska	22.345,49.888,22.422,49.963	10	0
-r6786143	Łęgi	11	Woj Lubelskie, Polska	23.613,51.886,23.638,51.899	0	0
-r6786149	Ług	11	Woj Lubelskie, Polska	23.614,51.929,23.642,51.95	5	0
-r6790518	Łopusze	10	Woj Podlaskie, Polska	22.705,52.495,22.741,52.513	8	0
-r6799592	Łanowicze Małe	10	Woj Podlaskie, Polska	22.709,54.212,22.756,54.229	7	0
-r6799601	Łanowicze Duże	10	Woj Podlaskie, Polska	22.714,54.186,22.752,54.216	7	0
-r6800464	Łopuchowo	10	Woj Podlaskie, Polska	22.818,54.246,22.866,54.267	8	0
-r6801646	Łuczyce	10	Woj Podkarpackie, Polska	22.819,49.736,22.855,49.761	8	0
-r6801657	Łętownia	10	Woj Podkarpackie, Polska	22.678,49.806,22.728,49.835	9	0
-r6803662	Łowocie	10	Woj Podlaskie, Polska	23.111,54.186,23.153,54.203	8	0
-r6810798	Łumbie	10	Woj Podlaskie, Polska	23.308,54.133,23.373,54.161	8	0
-r6815374	Łopuchowo	10	Woj Podlaskie, Polska	23.262,54.088,23.294,54.11	9	0
-r6817813	Ławice	10	Woj Warmińsko-Mazurskie, Polska	19.629,53.57,19.676,53.598	10	0
-r6828744	Łabętnik	10	Woj Podlaskie, Polska	22.736,53.792,22.792,53.82	7	0
-r6832979	Łążyn	10	Woj Warmińsko-Mazurskie, Polska	19.813,53.436,19.887,53.479	8	0
-r6832981	Łążek	10	Woj Warmińsko-Mazurskie, Polska	19.641,53.481,19.663,53.493	7	4
-r6833936	Łowczyki	10	Woj Podlaskie, Polska	23.54,53.489,23.576,53.5	8	0
-r6834125	Łosośna Wielka	10	Woj Podlaskie, Polska	23.584,53.461,23.624,53.495	9	0
-r6839852	Łubianka	10	Woj Podlaskie, Polska	23.197,53.377,23.258,53.41	8	4
-r6843489	Łomy	10	Woj Podlaskie, Polska	23.128,53.379,23.162,53.395	7	0
-r6843491	Łosiniec	10	Woj Podlaskie, Polska	23.16,53.38,23.204,53.393	7	0
-r6844303	Łaźnisko	10	Woj Podlaskie, Polska	23.493,53.29,23.518,53.302	8	0
-r6845228	Łosiniany	10	Woj Podlaskie, Polska	23.842,53.16,23.879,53.196	9	0
-r6845392	Łapicze	10	Woj Podlaskie, Polska	23.777,53.223,23.844,53.247	9	0
-r6848776	Łętownia	10	Woj Podkarpackie, Polska	22.198,50.3,22.307,50.364	10	6
-r6848892	Łozowo	10	Woj Podlaskie, Polska	23.325,53.571,23.434,53.604	8	0
-r6853541	Łupichy	10	Woj Podlaskie, Polska	22.821,53.434,22.855,53.447	7	0
-r6853870	Łazory	10	Woj Podkarpackie, Polska	22.478,50.447,22.587,50.487	9	0
-r6854054	Łowiszów	10	Woj Lubelskie, Polska	23.196,51.439,23.274,51.468	6	0
-r6854071	Łomnica	10	Woj Lubelskie, Polska	23.061,51.418,23.13,51.448	7	0
-r6854765	Łodzinka Górna	10	Woj Podkarpackie, Polska	22.518,49.663,22.585,49.698	8	4
-r6855021	Łomna	11	Woj Podkarpackie, Polska	22.483,49.616,22.537,49.669	9	0
-r6856029	Łukówek	10	Woj Lubelskie, Polska	23.515,51.264,23.593,51.32	8	0
-r6856033	Łowcza-Kolonia	10	Woj Lubelskie, Polska	23.465,51.321,23.495,51.346	7	0
-r6856042	Łowcza	10	Woj Lubelskie, Polska	23.432,51.315,23.471,51.35	8	0
-r6856209	Łogdowo	10	Woj Warmińsko-Mazurskie, Polska	20.117,53.441,20.167,53.465	7	0
-r6856382	Łazy	10	Woj Podlaskie, Polska	22.639,53.451,22.738,53.485	8	0
-r6856476	Łopiennik Nadrzeczny	10	Woj Lubelskie, Polska	23.003,51.021,23.059,51.067	8	0
-r6856479	Łopiennik Dolny-Kolonia	10	Woj Lubelskie, Polska	23.011,51.042,23.084,51.076	7	0
-r6856483	Łopiennik Dolny	10	Woj Lubelskie, Polska	23.033,51.054,23.108,51.079	8	0
-r6856485	Łopiennik Podleśny	10	Woj Lubelskie, Polska	23.047,51.02,23.121,51.069	7	0
-r6859015	Łazarze	10	Woj Podlaskie, Polska	22.581,53.683,22.64,53.706	7	0
-r6859858	Łamane Grądy	10	Woj Podlaskie, Polska	22.558,53.609,22.584,53.647	7	0
-r6860261	Łany	10	Woj Lubelskie, Polska	23.231,50.968,23.258,50.976	7	0
-r6860521	Łojki	10	Woj Podlaskie, Polska	22.474,53.538,22.522,53.562	8	0
-r6860522	Łosewo	10	Woj Podlaskie, Polska	22.434,53.549,22.474,53.576	7	0
-r6860604	Łękowo	10	Woj Podlaskie, Polska	22.443,53.591,22.493,53.613	7	3
-r6862224	Łoje-Gręzko	11	Woj Podlaskie, Polska	22.432,53.362,22.445,53.371	7	0
-r6862225	Łoje-Awissa	10	Woj Podlaskie, Polska	22.405,53.351,22.526,53.398	8	4
-r6862234	Łysołaje	10	Woj Lubelskie, Polska	22.906,51.185,22.971,51.201	9	0
-r6862238	Łysołaje-Kolonia	10	Woj Lubelskie, Polska	22.901,51.174,22.944,51.194	7	0
-r6862790	Łuszczów-Kolonia	10	Woj Lubelskie, Polska	22.768,51.278,22.808,51.303	7	4
-r6863757	Ławsk	10	Woj Podlaskie, Polska	22.251,53.454,22.344,53.504	9	5
-r6863760	Łempice	10	Woj Podlaskie, Polska	22.26,53.49,22.296,53.527	7	0
-r6863900	Łączki Kucharskie	10	Woj Podkarpackie, Polska	21.507,49.992,21.599,50.034	9	0
-r6869057	Łukaszówka	10	Woj Lubelskie, Polska	23.273,50.945,23.298,50.959	8	0
-r6876391	Łąkorz	10	Woj Warmińsko-Mazurskie, Polska	19.307,53.411,19.448,53.465	10	5
-r6876408	Łąkorek	10	Woj Warmińsko-Mazurskie, Polska	19.32,53.405,19.368,53.431	0	0
-r6878691	Łodygowo	10	Woj Warmińsko-Mazurskie, Polska	19.139,53.582,19.218,53.633	8	0
-r6878700	Łęgowo	10	Woj Warmińsko-Mazurskie, Polska	19.248,53.606,19.324,53.657	8	5
-r6880674	Łękobudy	10	Woj Podlaskie, Polska	23.019,53.334,23.061,53.351	7	0
-r6883781	Łęki Dolne	10	Woj Podkarpackie, Polska	21.21,49.951,21.26,50.006	9	0
-r6883782	Łęki Górne	10	Woj Podkarpackie, Polska	21.15,49.944,21.216,49.991	10	0
-r6891960	Łaszewo	10	Woj Kujawsko-Pomorskie, Polska	19.519,53.227,19.561,53.271	8	5
-r6892824	Łosewo	10	Woj Podlaskie, Polska	21.874,53.322,21.914,53.343	8	0
-r6892880	Łagiewniki	10	Woj Wielkopolskie, Polska	17.235,52.528,17.28,52.551	8	0
-r6894273	Łebki Duże	10	Woj Podlaskie, Polska	22.131,53.492,22.183,53.505	7	3
-r6894325	Łebki Małe	10	Woj Podlaskie, Polska	22.139,53.489,22.182,53.498	8	0
-r6894327	Łubiane	10	Woj Podlaskie, Polska	22.202,53.479,22.227,53.494	7	3
-r6895345	Łacha	10	Woj Podlaskie, Polska	21.687,53.439,21.793,53.49	8	5
-r6897830	Łąka	10	Woj Podkarpackie, Polska	22.056,50.063,22.13,50.097	10	6
-r6897831	Łukawiec	10	Woj Podkarpackie, Polska	22.064,50.094,22.176,50.115	10	6
-r6897858	Łowisko	10	Woj Podkarpackie, Polska	22.132,50.278,22.212,50.331	9	0
-r6900346	Ładnówko	10	Woj Kujawsko-Pomorskie, Polska	19.35,53.392,19.365,53.404	7	0
-r6901500	Łukawiec	10	Woj Podkarpackie, Polska	23.054,50.043,23.171,50.105	10	6
-r6904042	Łukawica	10	Woj Podkarpackie, Polska	23.353,50.32,23.436,50.347	8	4
-r6904119	Łówcza	10	Woj Podkarpackie, Polska	23.241,50.27,23.34,50.323	9	0
-r6907331	Łodwigowo	10	Woj Warmińsko-Mazurskie, Polska	20.097,53.458,20.163,53.489	10	5
-r6907352	Łącko	11	Woj Warmińsko-Mazurskie, Polska	20.098,53.505,20.113,53.515	7	0
-r6907381	Łaski	10	Woj Podkarpackie, Polska	21.487,49.703,21.522,49.722	8	0
-r6910215	Łubienko	10	Woj Podkarpackie, Polska	21.542,49.642,21.589,49.661	8	0
-r6910216	Łubno-Opace	10	Woj Podkarpackie, Polska	21.568,49.657,21.587,49.692	8	0
-r6910217	Łubno Szlacheckie	10	Woj Podkarpackie, Polska	21.55,49.653,21.585,49.692	8	0
-r6910218	Łajsce	10	Woj Podkarpackie, Polska	21.52,49.654,21.555,49.687	8	0
-r6915017	Łazy Dębowieckie	10	Woj Podkarpackie, Polska	21.406,49.669,21.445,49.707	8	5
-r6921377	Łężyny	10	Woj Podkarpackie, Polska	21.503,49.638,21.546,49.669	9	0
-r6921422	Łapcie	10	Woj Podlaskie, Polska	23.044,52.873,23.071,52.894	7	0
-r6921423	Łyse	10	Woj Podlaskie, Polska	23.097,52.903,23.125,52.914	8	0
-r6921535	Łuczaje	10	Woj Podlaskie, Polska	22.996,52.864,23.016,52.882	7	0
-r6921678	Łubice	10	Woj Podlaskie, Polska	22.961,52.853,22.99,52.864	7	0
-r6923698	Łoknica	10	Woj Podlaskie, Polska	23.321,52.779,23.372,52.808	8	0
-r6923794	Łopatki	10	Woj Kujawsko-Pomorskie, Polska	18.976,53.312,19.065,53.352	9	0
-r6924465	Łubin Rudołty	10	Woj Podlaskie, Polska	22.98,52.764,23.034,52.78	8	0
-r6924466	Łubin Kościelny	10	Woj Podlaskie, Polska	22.974,52.746,23.028,52.769	9	0
-r6924661	Łutynowo	10	Woj Warmińsko-Mazurskie, Polska	20.325,53.547,20.378,53.571	8	4
-r6924673	Łutynówko	10	Woj Warmińsko-Mazurskie, Polska	20.303,53.554,20.34,53.578	8	0
-r6924698	Łęciny	10	Woj Warmińsko-Mazurskie, Polska	20.234,53.617,20.273,53.652	8	0
-r6926705	Łysa Góra	10	Woj Podkarpackie, Polska	21.547,49.55,21.596,49.594	9	0
-r6933532	Łetownia	6	Woj Podkarpackie, Polska	21.763,49.885,21.8,49.909	8	0
-r6948086	Łukawica	10	Woj Podkarpackie, Polska	22.322,49.49,22.356,49.512	9	0
-r6948451	Łączki	10	Woj Podkarpackie, Polska	22.327,49.443,22.352,49.463	8	0
-r6954577	Łubne	6	Woj Podkarpackie, Polska	22.23,49.275,22.279,49.301	8	0
-r6964151	Łężany	10	Woj Podkarpackie, Polska	21.783,49.643,21.821,49.66	9	6
-r6964274	Łazy	10	Woj Podkarpackie, Polska	21.891,49.581,21.916,49.598	8	0
-r6968950	Łodzina	10	Woj Podkarpackie, Polska	22.251,49.641,22.298,49.664	9	0
-r6972159	Łukowe	10	Woj Podkarpackie, Polska	22.183,49.402,22.276,49.445	9	0
-r6986368	Łąki	10	Woj Mazowieckie, Polska	21.098,52.425,21.145,52.451	8	0
-r6986875	Łysaków	10	Woj Podkarpackie, Polska	21.258,50.328,21.323,50.371	8	0
-r6989014	Łosie	10	Woj Mazowieckie, Polska	21.149,52.451,21.203,52.475	9	0
-r6989390	Łysakówek	10	Woj Podkarpackie, Polska	21.281,50.35,21.321,50.386	8	0
-r6991783	Ławnica	10	Woj Podkarpackie, Polska	21.467,50.326,21.503,50.36	8	0
-r6994069	Łączki Brzeskie	10	Woj Podkarpackie, Polska	21.356,50.165,21.416,50.224	9	0
-r7003080	Łódź	10	Woj Wielkopolskie, Polska	16.71,52.24,16.757,52.267	10	4
-r7003179	Łęgnowo-Wieś	6	Woj Kujawsko-Pomorskie, Polska	18.111,53.078,18.154,53.124	0	0
-r7003184	Łęgnowo	6	Woj Kujawsko-Pomorskie, Polska	18.084,53.052,18.138,53.117	0	0
-r7006613	Łążek	10	Woj Podkarpackie, Polska	21.952,50.731,22.089,50.791	8	0
-r7006614	Łysaków	10	Woj Podkarpackie, Polska	22.117,50.744,22.206,50.768	8	0
-r7006615	Łysaków-Kolonia	10	Woj Podkarpackie, Polska	22.104,50.706,22.195,50.758	8	0
-r7009787	Łążek Chwałowski	10	Woj Podkarpackie, Polska	21.952,50.764,21.981,50.775	8	0
-r7009884	Łużany	10	Woj Podlaskie, Polska	23.805,53.134,23.859,53.163	8	0
-r7029477	Łazowa	10	Woj Lubelskie, Polska	23.424,50.318,23.506,50.36	8	0
-r7032743	Łubcze	10	Woj Lubelskie, Polska	23.617,50.446,23.682,50.464	8	5
-r7034504	Łykoszyn	10	Woj Lubelskie, Polska	23.81,50.544,23.861,50.588	9	0
-r7034509	Łachowce	10	Woj Lubelskie, Polska	23.841,50.476,23.88,50.499	8	4
-r7035953	Łętowo-Dąb	10	Woj Podlaskie, Polska	22.319,53.002,22.357,53.025	8	0
-r7035996	Łubnice-Krusze	10	Woj Podlaskie, Polska	22.292,53.039,22.309,53.063	7	6
-r7036441	Łętownica	10	Woj Podlaskie, Polska	22.154,52.854,22.21,52.883	8	0
-r7037472	Łady-Borowe	10	Woj Podlaskie, Polska	22.235,53.05,22.287,53.067	8	0
-r7037475	Łady Polne	10	Woj Podlaskie, Polska	22.266,53.059,22.289,53.067	7	0
-r7041300	Łosie-Dołęgi	10	Woj Podlaskie, Polska	22.276,52.916,22.308,52.935	7	0
-r7041968	Łaś-Toczyłowo	10	Woj Podlaskie, Polska	22.562,53.172,22.626,53.212	8	0
-r7045572	Łempice	10	Woj Podlaskie, Polska	22.641,52.672,22.697,52.701	8	0
-r7046318	Łuniewo Małe	10	Woj Podlaskie, Polska	22.444,52.732,22.495,52.76	8	0
-r7046319	Łuniewo Wielkie	10	Woj Podlaskie, Polska	22.45,52.746,22.487,52.771	8	0
-r7046884	Łaszczów-Kolonia	10	Woj Lubelskie, Polska	23.676,50.516,23.704,50.539	7	0
-r7058445	Łopienie-Szelągi	10	Woj Podlaskie, Polska	22.686,52.881,22.755,52.895	7	0
-r7058446	Łopienie-Zyski	10	Woj Podlaskie, Polska	22.685,52.867,22.76,52.888	7	0
-r7058447	Łopienie-Jeże	10	Woj Podlaskie, Polska	22.685,52.856,22.757,52.881	7	0
-r7065992	Łaszczówka-Kolonia	10	Woj Lubelskie, Polska	23.403,50.412,23.444,50.433	8	0
-r7065993	Łaszczówka	10	Woj Lubelskie, Polska	23.426,50.411,23.47,50.455	9	0
-r7066392	Łosiniec	10	Woj Lubelskie, Polska	23.267,50.39,23.344,50.459	10	0
-r7066481	Łuszczacz	10	Woj Lubelskie, Polska	23.224,50.461,23.269,50.491	9	0
-r7066482	Łasochy	10	Woj Lubelskie, Polska	23.246,50.454,23.272,50.473	8	0
-r7066609	Łęki Strzyżowskie	10	Woj Podkarpackie, Polska	21.629,49.791,21.69,49.844	9	6
-r7070640	Łączki Jagiellońskie	10	Woj Podkarpackie, Polska	21.665,49.776,21.716,49.797	9	5
-r7074345	Łubia	10	Woj Podlaskie, Polska	21.806,53.087,21.85,53.139	7	0
-r7074377	Łuby-Kurki	10	Woj Podlaskie, Polska	21.844,53.131,21.879,53.169	9	0
-r7074378	Łuby-Kiertany	10	Woj Podlaskie, Polska	21.854,53.124,21.885,53.164	7	0
-r7082224	Łuszczów-Kolonia	10	Woj Lubelskie, Polska	23.743,50.861,23.779,50.882	7	0
-r7082245	Łuszczów	10	Woj Lubelskie, Polska	23.717,50.867,23.757,50.883	8	0
-r7083458	Łochtynowo	10	Woj Podlaskie, Polska	22.013,53.143,22.041,53.154	7	0
-r7090836	Łaziska	10	Woj Lubelskie, Polska	23.345,50.793,23.403,50.827	9	0
-r7091376	Łaziuki	10	Woj Podlaskie, Polska	22.715,53.212,22.75,53.246	7	0
-r7091410	Łazy Duże	10	Woj Podlaskie, Polska	22.643,53.206,22.666,53.225	7	0
-r7091412	Łazy Małe	10	Woj Podlaskie, Polska	22.654,53.212,22.7,53.234	7	0
-r7091490	Łopuchowo	10	Woj Podlaskie, Polska	22.651,53.155,22.711,53.186	9	0
-r7093629	Łukawica	10	Woj Podlaskie, Polska	22.821,52.859,22.87,52.886	8	0
-r7094765	Łapy-Korczaki	10	Woj Podlaskie, Polska	22.852,52.955,22.894,52.97	7	0
-r7094766	Łapy-Kołpaki	10	Woj Podlaskie, Polska	22.853,52.966,22.879,52.974	7	0
-r7094767	Łapy-Pluśniaki	10	Woj Podlaskie, Polska	22.876,52.958,22.905,52.968	7	0
-r7094768	Łapy-Dębowina	10	Woj Podlaskie, Polska	22.873,52.962,22.927,52.977	8	0
-r7094769	Łapy-Szołajdy	10	Woj Podlaskie, Polska	22.87,52.974,22.924,52.983	7	0
-r7094770	Łapy-Łynki	10	Woj Podlaskie, Polska	22.845,52.972,22.875,52.979	7	0
-r7094975	Łupianka Stara	10	Woj Podlaskie, Polska	22.818,53.016,22.928,53.055	9	5
-r7094976	Łupianka Nowa	10	Woj Podlaskie, Polska	22.79,53.018,22.851,53.039	7	0
-r7095411	Łyski	10	Woj Podlaskie, Polska	23.02,53.138,23.048,53.162	9	5
-r7096083	Łapczyn	10	Woj Podlaskie, Polska	23.149,53.329,23.184,53.346	7	0
-r7098116	Łaźnie	10	Woj Podlaskie, Polska	23.458,53.221,23.489,53.243	8	0
-r7101675	Łukiany	10	Woj Podlaskie, Polska	23.365,53.082,23.394,53.104	7	0
-r7101904	Łubniki	10	Woj Podlaskie, Polska	23.253,53.039,23.282,53.068	8	0
-r7111916	Łętownia	11	Woj Podkarpackie, Polska	22.245,50.357,22.269,50.369	6	0
-r7119428	Łasków	10	Woj Lubelskie, Polska	23.91,50.619,23.972,50.647	11	0
-r7144857	Łysa Góra	10	Woj Lubelskie, Polska	23.747,50.709,23.796,50.732	8	0
-r7144864	Łotów	10	Woj Lubelskie, Polska	23.651,50.716,23.683,50.737	8	0
-r7158003	Łabuńki Pierwsze	10	Woj Lubelskie, Polska	23.312,50.671,23.376,50.702	9	0
-r7158004	Łabuńki Drugie	10	Woj Lubelskie, Polska	23.322,50.69,23.366,50.71	8	0
-r7158009	Łabunie-Reforma	10	Woj Lubelskie, Polska	23.33,50.608,23.403,50.635	7	0
-r7239848	Łysogóra	6	Woj Warmińsko-Mazurskie, Polska	22.721,54.331,22.753,54.34	8	0
-r7244598	Łoje	10	Woj Warmińsko-Mazurskie, Polska	22.542,54.26,22.62,54.284	8	0
-r7245727	Łobody	10	Woj Warmińsko-Mazurskie, Polska	22.176,54.307,22.211,54.327	7	0
-r7318953	Łąki	6	Woj Dolnoslaskie, Polska	17.144,51.491,17.147,51.493	5	0
-r7382539	Łacha	6	Woj Mazowieckie, Polska	21.08,52.519,21.122,52.553	9	0
-r7445764	Łada	10	Woj Lubelskie, Polska	22.598,50.713,22.656,50.748	9	5
-r7447723	Łążek Garncarski	10	Woj Lubelskie, Polska	22.257,50.62,22.282,50.642	8	0
-r7447733	Łążek Ordynacki	10	Woj Lubelskie, Polska	22.233,50.617,22.34,50.696	9	0
-r7470934	Łany	10	Woj Lubelskie, Polska	21.938,50.828,21.987,50.855	8	0
-r7473178	Łychów Szlachecki	10	Woj Lubelskie, Polska	22.122,50.814,22.193,50.838	8	0
-r7473179	Łychów Gościeradowski	10	Woj Lubelskie, Polska	22.121,50.797,22.18,50.832	8	0
-r7566461	Łosień	10	Woj Lubelskie, Polska	22.652,50.914,22.72,50.937	7	0
-r7569984	Łęczyca	10	Woj Lubelskie, Polska	22.471,51.008,22.517,51.019	7	0
-r7594844	Łopiennik	10	Woj Lubelskie, Polska	22.216,51.036,22.266,51.062	9	0
-r7597373	Łączki-Pawłówek	10	Woj Lubelskie, Polska	22.278,51.11,22.317,51.13	7	0
-r7600428	Łączki	6	Woj Lubelskie, Polska	22.775,50.984,22.795,51	6	0
-r7616833	Łuszczów Drugi	10	Woj Lubelskie, Polska	22.707,51.264,22.785,51.304	8	0
-r7616834	Łuszczów Pierwszy	10	Woj Lubelskie, Polska	22.705,51.282,22.765,51.316	9	5
-r7616838	Łysaków	10	Woj Lubelskie, Polska	22.639,51.277,22.676,51.312	8	0
-r7619556	Łążek	10	Woj Pomorskie, Polska	18.262,53.884,18.286,53.898	8	0
-r7620917	Łagiewniki	10	Woj Lubelskie, Polska	22.602,51.293,22.623,51.31	8	0
-r7623293	Łąg-Kolonia	10	Woj Pomorskie, Polska	17.997,53.796,18.063,53.844	8	0
-r7623294	Łąg	10	Woj Pomorskie, Polska	18.053,53.82,18.085,53.841	10	6
-r7624913	Łubna	10	Woj Pomorskie, Polska	17.96,53.805,18.018,53.825	8	4
-r7633192	Ługów	10	Woj Lubelskie, Polska	22.288,51.304,22.345,51.334	8	0
-r7634037	Łukowo	10	Woj Pomorskie, Polska	17.879,53.748,17.951,53.774	8	4
-r7639550	Łubki-Szlachta	10	Woj Lubelskie, Polska	22.129,51.215,22.181,51.236	7	0
-r7639551	Łubki-Kolonia	10	Woj Lubelskie, Polska	22.129,51.226,22.178,51.243	7	0
-r7639552	Łubki	10	Woj Lubelskie, Polska	22.152,51.227,22.197,51.262	8	0
-r7649720	Łopoczno	10	Woj Lubelskie, Polska	21.809,51.059,21.846,51.073	8	0
-r7704605	Łapiguz	11	Woj Dolnoslaskie, Polska	15.671,50.911,15.685,50.918	0	0
-r7741188	Łopatki	10	Woj Lubelskie, Polska	22.123,51.311,22.172,51.337	8	0
-r7741192	Łąki	10	Woj Lubelskie, Polska	22.161,51.254,22.185,51.287	8	0
-r7745434	Łopatki-Kolonia	10	Woj Lubelskie, Polska	22.106,51.313,22.133,51.324	7	0
-r7759536	Łopuchowo	10	Woj Wielkopolskie, Polska	17.074,52.602,17.133,52.64	9	5
-r7759539	Łoskoń Stary	10	Woj Wielkopolskie, Polska	17.041,52.646,17.068,52.666	8	0
-r7759761	Łazek	11	Woj Dolnoslaskie, Polska	16.256,51.358,16.277,51.364	7	0
-r7767144	Łany	10	Woj Lubelskie, Polska	22.226,51.366,22.262,51.398	8	0
-r7767444	Łąkoć	10	Woj Lubelskie, Polska	22.207,51.425,22.253,51.453	8	0
-r7776136	Łysa Góra	10	Woj Lubelskie, Polska	22.113,51.503,22.147,51.523	7	3
-r7776148	Łukawka	10	Woj Lubelskie, Polska	22.214,51.51,22.267,51.533	8	4
-r7776149	Łukawica	10	Woj Lubelskie, Polska	22.224,51.532,22.255,51.564	8	4
-r7793326	Łucka	10	Woj Lubelskie, Polska	22.607,51.429,22.641,51.45	9	0
-r7793327	Łucka-Kolonia	10	Woj Lubelskie, Polska	22.591,51.41,22.671,51.45	8	0
-r7815681	Łukówiec	10	Woj Lubelskie, Polska	22.47,51.576,22.533,51.601	8	0
-r7876249	Łaziec	11	Woj Dolnoslaskie, Polska	17.273,51.482,17.277,51.484	0	0
-r9083724	Ługowiny	10	Woj Wielkopolskie, Polska	17.231,52.333,17.269,52.344	8	0
-r9232045	Łężyce	10	Woj Pomorskie, Polska	18.327,54.493,18.405,54.545	10	5
-r9238492	Łęczyn	10	Woj Pomorskie, Polska	17.932,54.599,18.025,54.628	8	0
-r9238632	Łówcz Górny	10	Woj Pomorskie, Polska	17.953,54.493,18.007,54.531	8	0
-r9264341	Łubka	10	Woj Lubelskie, Polska	22.709,51.62,22.726,51.654	8	0
-r9300401	Łebieńska Huta	10	Woj Pomorskie, Polska	18.149,54.418,18.208,54.461	8	0
-r9300416	Łebno	10	Woj Pomorskie, Polska	18.11,54.436,18.179,54.491	9	5
+r10077139	Łowkowice	10	Opole Voivodeship, Poland	17.863,50.425,17.923,50.456	9	5
+r10507852	Łępice	10	Masovian Voivodeship, Poland	21.001,52.639,21.018,52.668	8	0
+r10756067	Łaźniczki	11	Lower Silesian Voivodeship, Poland	16.013,51.12,16.016,51.127	0	0
+r10928203	Łążyn	10	Kuyavian-Pomeranian Voivodeship, Poland	18.863,52.985,18.907,53.023	8	0
+r10928205	Łążynek	10	Kuyavian-Pomeranian Voivodeship, Poland	18.849,53.018,18.91,53.041	8	0
+r11125563	Łaziska	10	Masovian Voivodeship, Poland	21.641,52.231,21.677,52.256	8	0
+r11148067	Łukówiec	10	Masovian Voivodeship, Poland	21.823,52.038,21.911,52.063	9	0
+r11151343	Łukówiec	10	Masovian Voivodeship, Poland	21.276,52.03,21.314,52.045	8	5
+r11208882	Łękawica	10	Masovian Voivodeship, Poland	21.635,52.104,21.663,52.135	8	0
+r11295845	Łucznica	10	Masovian Voivodeship, Poland	21.444,51.926,21.546,51.965	9	0
+r11298574	Łukówiec	10	Masovian Voivodeship, Poland	21.616,51.972,21.661,51.994	8	0
+r11343745	Łubienica-Superunki	10	Masovian Voivodeship, Poland	21.067,52.627,21.115,52.649	7	0
+r11343747	Łubienica	10	Masovian Voivodeship, Poland	21.073,52.643,21.111,52.658	8	0
+r11479590	Łączyński Młyn	11	Pomeranian Voivodeship, Poland	18.001,54.271,18.013,54.281	7	0
+r11479591	Łączyno	10	Pomeranian Voivodeship, Poland	17.976,54.257,18.022,54.29	9	0
+r11696656	Ładzyń	10	Masovian Voivodeship, Poland	21.515,52.232,21.566,52.255	9	0
+r12025924	Łaznowska Wola	10	Łódź Voivodeship, Poland	19.721,51.633,19.771,51.68	9	0
+r12025928	Łaznów	10	Łódź Voivodeship, Poland	19.748,51.611,19.817,51.648	9	0
+r12025930	Łaznówek	10	Łódź Voivodeship, Poland	19.81,51.636,19.849,51.66	7	0
+r12134106	Łużyce	11	Masovian Voivodeship, Poland	21.263,51.972,21.281,51.988	8	0
+r12141054	Ługi	10	Łódź Voivodeship, Poland	19.577,51.836,19.612,51.874	8	0
+r12152092	Łaknarz	10	Łódź Voivodeship, Poland	19.787,51.529,19.836,51.543	7	0
+r12475657	Łoza	10	Pomeranian Voivodeship, Poland	19.086,53.988,19.161,54.024	8	0
+r12489185	Łomia	10	Masovian Voivodeship, Poland	20.308,53.097,20.357,53.124	8	0
+r12502070	Łabuń	11	Pomeranian Voivodeship, Poland	19.118,53.964,19.143,53.979	7	0
+r12561599	Łaszka	10	Pomeranian Voivodeship, Poland	19.182,54.29,19.261,54.326	8	4
+r12579752	Łęgowo	10	Pomeranian Voivodeship, Poland	18.597,54.202,18.706,54.244	10	6
+r12652329	Łukocin	10	Pomeranian Voivodeship, Poland	18.653,54.102,18.693,54.126	8	4
+r12721540	Łęczyca	10	Greater Poland Voivodeship, Poland	16.855,52.3,16.884,52.32	9	0
+r13198904	Łęka	10	Masovian Voivodeship, Poland	21.402,52.274,21.457,52.292	8	0
+r13213088	Łysobyki	10	Masovian Voivodeship, Poland	21.445,52.398,21.479,52.419	10	0
+r13446028	Łachy Włościańskie	10	Masovian Voivodeship, Poland	21.381,52.79,21.404,52.809	7	0
+r13446034	Łaś	10	Masovian Voivodeship, Poland	21.253,52.833,21.311,52.874	8	0
+r13446037	Łasiewity	10	Masovian Voivodeship, Poland	21.35,52.836,21.382,52.877	7	0
+r13484359	Łęg	10	Greater Poland Voivodeship, Poland	17.041,52.081,17.083,52.098	8	3
+r13510847	Łubno	10	Masovian Voivodeship, Poland	20.341,52.021,20.373,52.057	8	0
+r13514173	Łasice	10	Masovian Voivodeship, Poland	20.252,52.342,20.279,52.362	8	0
+r13624294	Łękińsko	10	Łódź Voivodeship, Poland	19.322,51.196,19.399,51.24	9	5
+r13624355	Łuszczanowice-Kolonia	10	Łódź Voivodeship, Poland	19.271,51.188,19.297,51.211	7	0
+r13624356	Łuszczanowice	10	Łódź Voivodeship, Poland	19.296,51.184,19.339,51.213	8	5
+r13630991	Łapino Kartuskie	10	Pomeranian Voivodeship, Poland	18.406,54.273,18.439,54.312	10	0
+r13650950	Łbowo	10	Masovian Voivodeship, Poland	20.429,52.444,20.459,52.461	8	0
+r13751505	Łazęki	10	Masovian Voivodeship, Poland	20.282,52.466,20.321,52.49	7	0
+r13790310	Łempino	10	Masovian Voivodeship, Poland	20.085,52.748,20.117,52.77	7	4
+r13790422	Łempinek	10	Masovian Voivodeship, Poland	20.059,52.749,20.086,52.766	7	0
+r1403468	Łowicz County	4	Łódź Voivodeship, Poland	19.514,51.909,20.129,52.311	11	9
+r14035575	Ładzin	10	West Pomeranian Voivodeship, Poland	14.523,53.894,14.603,53.925	9	0
+r14035589	Łuskowo	10	West Pomeranian Voivodeship, Poland	14.631,53.918,14.702,53.956	8	0
+r14065599	Łęgi	10	Masovian Voivodeship, Poland	21.073,52.949,21.123,52.972	8	0
+r1423551	Łapy	9	Podlachia Voivodeship, Poland	22.832,52.971,22.922,53.017	13	8
+r14336377	Łęcze	10	Warmian-Masurian Voivodeship, Poland	19.427,54.249,19.497,54.282	9	5
+r14549787	Łochowice	10	Kuyavian-Pomeranian Voivodeship, Poland	17.784,53.123,17.811,53.14	9	0
+r14549788	Łochowo	10	Kuyavian-Pomeranian Voivodeship, Poland	17.809,53.116,17.881,53.142	11	6
+r14646950	Łagiewniki	10	Łódź Voivodeship, Poland	18.543,51.46,18.555,51.47	7	0
+r1582777	Łódź	8	Łódź Voivodeship, Poland	19.321,51.686,19.64,51.86	17	11
+r16052038	Łachoń	10	Masovian Voivodeship, Poland	20.982,52.661,21.004,52.677	7	0
+r16086448	Łady-Krajęczyno	10	Masovian Voivodeship, Poland	20.922,52.706,20.949,52.727	7	0
+r16522637	Łozy	10	Lubusz Voivodeship, Poland	15.248,51.408,15.382,51.509	8	0
+r16701084	Łąki-Kolonia	11	Masovian Voivodeship, Poland	21.733,51.844,21.762,51.865	0	0
+r16701087	Łąki	10	Masovian Voivodeship, Poland	21.733,51.842,21.791,51.875	8	0
+r16705671	Łętów	10	Masovian Voivodeship, Poland	21.699,51.91,21.735,51.931	8	0
+r16705716	Łopacianka	10	Masovian Voivodeship, Poland	21.834,51.943,21.871,51.963	8	0
+r16710226	Łomnica	10	Masovian Voivodeship, Poland	21.845,51.816,21.879,51.841	8	0
+r16803323	Łady	10	Masovian Voivodeship, Poland	20.059,52.361,20.088,52.384	8	0
+r16833010	Łęcino	10	Masovian Voivodeship, Poland	21.114,52.626,21.141,52.637	7	0
+r16837112	Łasieczniki	10	Łódź Voivodeship, Poland	20.093,52.067,20.144,52.094	8	0
+r16904370	Łaźniew-Majątek	10	Masovian Voivodeship, Poland	20.653,52.209,20.678,52.228	0	0
+r16950978	Łęki Szlacheckie	10	Łódź Voivodeship, Poland	19.796,51.172,19.82,51.201	9	5
+r17035397	Łaziska	10	Masovian Voivodeship, Poland	20.074,52.322,20.102,52.34	7	0
+r17207119	Łagodzin	10	Lubusz Voivodeship, Poland	15.229,52.671,15.266,52.69	8	5
+r17212020	Łupowo	10	Lubusz Voivodeship, Poland	15.093,52.682,15.148,52.741	9	5
+r17350648	Łęgajny	10	Warmian-Masurian Voivodeship, Poland	20.573,53.81,20.658,53.842	10	0
+r17406030	Łojewo	10	Kuyavian-Pomeranian Voivodeship, Poland	18.278,52.724,18.345,52.751	10	0
+r17479504	Łazy II	11	Masovian Voivodeship, Poland	20.875,52.063,20.906,52.08	0	0
+r17855407	Łążyn	10	Kuyavian-Pomeranian Voivodeship, Poland	18.378,53.094,18.438,53.147	9	5
+r17857152	Łubianka	10	Kuyavian-Pomeranian Voivodeship, Poland	18.455,53.105,18.503,53.152	10	5
+r18296280	Łukowo	10	Masovian Voivodeship, Poland	20.872,52.835,20.924,52.867	8	0
+r18747339	Łukowo	10	Greater Poland Voivodeship, Poland	16.832,52.622,16.903,52.656	9	0
+r18804949	Łąki	10	Masovian Voivodeship, Poland	20.618,52.177,20.651,52.193	7	0
+r18894385	Łaziska	10	Masovian Voivodeship, Poland	19.847,52.369,19.894,52.382	7	0
+r19210423	Łukomierz	10	Łódź Voivodeship, Poland	18.896,51.21,18.932,51.23	7	0
+r19311350	Łężce	10	Łódź Voivodeship, Poland	19.024,51.121,19.082,51.147	7	4
+r19311353	Ładzin	10	Łódź Voivodeship, Poland	19.063,51.109,19.105,51.128	7	4
+r19321783	Ławiana	10	Łódź Voivodeship, Poland	18.976,51.197,18.993,51.212	7	3
+r19347695	Łęczyska-Markowizna	11	Łódź Voivodeship, Poland	19.134,51.21,19.166,51.238	6	2
+r19349108	Łuków Śląski	10	Silesian Voivodeship, Poland	18.384,50.089,18.414,50.106	9	0
+r19353044	Łańce	10	Silesian Voivodeship, Poland	18.307,50.069,18.362,50.097	8	5
+r19356249	Łęg	10	Silesian Voivodeship, Poland	18.23,50.116,18.262,50.156	8	5
+r19362056	Łubowice	10	Silesian Voivodeship, Poland	18.193,50.154,18.26,50.171	11	0
+r19392740	Łany Wielkie	10	Silesian Voivodeship, Poland	18.516,50.271,18.573,50.306	9	5
+r19515732	Łutowiec	10	Silesian Voivodeship, Poland	19.43,50.618,19.47,50.636	9	4
+r19599709	Łaniewo	10	West Pomeranian Voivodeship, Poland	14.74,53.58,14.772,53.594	8	0
+r19630012	Łozienica	10	West Pomeranian Voivodeship, Poland	14.767,53.471,14.856,53.564	10	0
+r19655129	Łęsko	10	West Pomeranian Voivodeship, Poland	14.844,53.457,14.885,53.498	8	1
+r20349132	Łabiszewo	10	Pomeranian Voivodeship, Poland	17.257,54.389,17.336,54.43	8	4
+r20416450	Łętków	10	Łódź Voivodeship, Poland	19.358,52.093,19.371,52.112	7	0
+r20612308	Łapalice	10	Pomeranian Voivodeship, Poland	18.103,54.329,18.173,54.359	11	6
+r21196540	Łupice	10	Lubusz Voivodeship, Poland	16.065,51.94,16.137,51.997	9	5
+r2143699	Łaziska Górne	9	Silesian Voivodeship, Poland	18.812,50.119,18.894,50.168	13	8
+r224458	Łódź Voivodeship	3	Poland	18.075,50.843,20.659,52.394	15	12
+r2429557	Łęczyca County	4	Łódź Voivodeship, Poland	18.828,51.997,19.562,52.215	11	9
+r2517728	Łosice County	4	Masovian Voivodeship, Poland	22.562,52.064,23.128,52.384	11	8
+r2581812	Łoje	10	Masovian Voivodeship, Poland	21.7,51.548,21.749,51.569	8	0
+r2589316	Łosewo	10	Masovian Voivodeship, Poland	20.967,52.57,21,52.603	7	0
+r2616421	Łasin	9	Kuyavian-Pomeranian Voivodeship, Poland	19.06,53.503,19.138,53.533	12	6
+r2644391	Łowicz	9	Łódź Voivodeship, Poland	19.901,52.065,19.988,52.137	14	8
+r2658708	Łańcut County	4	Subcarpathian Voivodeship, Poland	22.086,49.926,22.452,50.247	11	9
+r2662789	Łobez County	4	West Pomeranian Voivodeship, Poland	15.145,53.468,15.8,53.878	11	9
+r2691017	Łaszczów	9	Lublin Voivodeship, Poland	23.693,50.516,23.745,50.543	12	6
+r2696345	Łuków County	4	Lublin Voivodeship, Poland	21.845,51.637,22.636,52.07	12	10
+r2704647	Łomża County	4	Podlachia Voivodeship, Poland	21.623,52.979,22.498,53.438	12	9
+r2717094	Łask County	4	Łódź Voivodeship, Poland	18.803,51.34,19.273,51.778	11	9
+r2718414	Łobżenica	9	Greater Poland Voivodeship, Poland	17.239,53.247,17.267,53.286	12	6
+r2776840	Łośno	10	Lubusz Voivodeship, Poland	15.212,52.804,15.3,52.887	9	0
+r2799895	Łęczna County	4	Lublin Voivodeship, Poland	22.665,51.174,23.269,51.435	11	9
+r2838656	Łazy	9	Silesian Voivodeship, Poland	19.362,50.408,19.422,50.443	12	7
+r2871835	Łęknica	9	Lubusz Voivodeship, Poland	14.711,51.518,14.801,51.577	13	6
+r2919499	Łask	9	Łódź Voivodeship, Poland	19.097,51.581,19.219,51.623	14	8
+r2922476	Łażany	10	Lower Silesian Voivodeship, Poland	16.469,50.948,16.509,50.984	9	0
+r2929588	Łęczyca	9	Łódź Voivodeship, Poland	19.174,52.038,19.225,52.071	14	8
+r2937407	Łomnica	10	Lower Silesian Voivodeship, Poland	15.763,50.839,15.832,50.893	11	6
+r2959839	Łuszków	10	Lublin Voivodeship, Poland	24.076,50.852,24.146,50.889	9	0
+r2975478	Łańcut	9	Subcarpathian Voivodeship, Poland	22.187,50.041,22.262,50.098	14	8
+r2986340	Łeba	9	Pomeranian Voivodeship, Poland	17.491,54.737,17.672,54.783	15	7
+r3000890	Łaskarzew	9	Masovian Voivodeship, Poland	21.563,51.759,21.654,51.812	12	7
+r3008347	Łosice	9	Masovian Voivodeship, Poland	22.675,52.165,22.765,52.227	13	7
+r3049780	Łobez	9	West Pomeranian Voivodeship, Poland	15.579,53.612,15.653,53.66	13	7
+r3058805	Łubno	10	Subcarpathian Voivodeship, Poland	22.118,49.781,22.209,49.84	10	0
+r3093887	Łabiszyn	9	Kuyavian-Pomeranian Voivodeship, Poland	17.9,52.938,17.931,52.966	12	7
+r3094356	Łomża	8	Podlachia Voivodeship, Poland	22.011,53.143,22.107,53.222	15	9
+r3101313	Łuków	9	Lublin Voivodeship, Poland	22.327,51.892,22.444,51.959	15	8
+r3107056	Łęczna	9	Lublin Voivodeship, Poland	22.828,51.277,22.942,51.328	13	8
+r3147510	Łochów	9	Masovian Voivodeship, Poland	21.667,52.505,21.766,52.545	13	7
+r3201782	Łuczynów	10	Masovian Voivodeship, Poland	21.485,51.596,21.511,51.62	8	5
+r3203123	Łaszówka	10	Masovian Voivodeship, Poland	21.363,51.607,21.458,51.665	7	0
+r3230587	Ławszowa	10	Lower Silesian Voivodeship, Poland	15.337,51.354,15.559,51.466	9	5
+r3246409	Łazy	10	West Pomeranian Voivodeship, Poland	16.131,54.282,16.243,54.324	12	3
+r3258925	Łazy	10	Lesser Poland Voivodeship, Poland	19.72,50.175,19.773,50.199	9	0
+r3311537	Łuczyce	10	Lesser Poland Voivodeship, Poland	20.054,50.147,20.1,50.175	10	6
+r3311992	Łososkowice	10	Lesser Poland Voivodeship, Poland	20.151,50.174,20.175,50.204	8	0
+r3333115	Łazany	10	Lesser Poland Voivodeship, Poland	20.137,49.933,20.186,49.958	9	0
+r3333764	Łysokanie	10	Lesser Poland Voivodeship, Poland	20.252,49.978,20.277,49.993	8	0
+r3333883	Łężkowice	10	Lesser Poland Voivodeship, Poland	20.274,49.959,20.316,49.972	9	0
+r3337645	Łowiczki	10	Lesser Poland Voivodeship, Poland	19.39,49.961,19.415,49.989	8	0
+r3342339	Łęki	10	Lesser Poland Voivodeship, Poland	19.195,49.941,19.226,49.971	9	0
+r3344179	Łukawa	10	Masovian Voivodeship, Poland	21.245,51.565,21.281,51.583	8	0
+r3344409	Łukawska Wola	10	Masovian Voivodeship, Poland	21.256,51.573,21.283,51.594	7	0
+r3352105	Łękawica	10	Masovian Voivodeship, Poland	21.28,51.696,21.34,51.727	8	0
+r336312	Łomianki	9	Masovian Voivodeship, Poland	20.865,52.313,20.922,52.353	13	8
+r3423361	Łaziska	10	Masovian Voivodeship, Poland	20.878,51.314,20.952,51.344	9	5
+r3424675	Łączany	10	Masovian Voivodeship, Poland	21.133,51.23,21.182,51.259	8	0
+r3440881	Łazy	10	Masovian Voivodeship, Poland	20.784,51.146,20.822,51.163	8	0
+r3445367	Łępin	10	Masovian Voivodeship, Poland	20.955,51.502,20.981,51.521	7	0
+r3481789	Łazy	10	Lesser Poland Voivodeship, Poland	19.99,50.411,20.091,50.442	7	0
+r3520595	Łagów	10	Lubusz Voivodeship, Poland	15.235,52.297,15.343,52.375	13	6
+r3522519	Łagówek	10	Lubusz Voivodeship, Poland	15.297,52.341,15.346,52.378	8	0
+r3525654	Ługów	10	Lubusz Voivodeship, Poland	15.467,52.259,15.535,52.289	8	4
+r3525819	Łączany	10	Lesser Poland Voivodeship, Poland	19.561,49.973,19.605,50.001	10	6
+r3525961	Łąkie	10	Lubusz Voivodeship, Poland	15.424,52.155,15.493,52.204	9	4
+r3535234	Łękawica	10	Lesser Poland Voivodeship, Poland	19.551,49.825,19.615,49.85	9	6
+r3546786	Łyczanka	10	Lesser Poland Voivodeship, Poland	19.972,49.907,20.004,49.93	9	0
+r3549894	Łęki	10	Lesser Poland Voivodeship, Poland	20.001,49.828,20.039,49.843	8	5
+r3581446	Łukaszów	10	Masovian Voivodeship, Poland	20.763,51.536,20.78,51.543	7	0
+r3589496	Ługowa Wola	10	Masovian Voivodeship, Poland	21.656,51.418,21.672,51.43	7	0
+r3590814	Łuczynów	10	Masovian Voivodeship, Poland	21.65,51.387,21.683,51.407	7	0
+r3595221	Ługi	10	Masovian Voivodeship, Poland	21.679,51.369,21.707,51.386	8	0
+r3639658	Łęg	10	Masovian Voivodeship, Poland	21.438,51.26,21.448,51.267	6	0
+r3641152	Łagów	10	Masovian Voivodeship, Poland	21.728,51.355,21.783,51.404	8	0
+r3641257	Łaguszów	10	Masovian Voivodeship, Poland	21.78,51.351,21.817,51.378	7	0
+r3641258	Ławeczko Nowe	10	Masovian Voivodeship, Poland	21.797,51.341,21.818,51.366	7	0
+r3641351	Ławeczko Stare	10	Masovian Voivodeship, Poland	21.802,51.333,21.846,51.368	7	0
+r3643075	Łęka	10	Lublin Voivodeship, Poland	21.895,51.435,21.945,51.471	8	0
+r3646828	Łaziska	10	Masovian Voivodeship, Poland	21.484,51.193,21.547,51.228	8	0
+r3662959	Łaszew	10	Łódź Voivodeship, Poland	18.642,51.142,18.687,51.154	8	0
+r3662979	Łaszew Rządowy	10	Łódź Voivodeship, Poland	18.641,51.12,18.692,51.144	8	0
+r3665176	Łagiewniki	10	Łódź Voivodeship, Poland	18.48,51.257,18.53,51.284	8	0
+r3700729	Łyskornia	10	Łódź Voivodeship, Poland	18.368,51.248,18.423,51.278	8	5
+r3761940	Łojków	10	Masovian Voivodeship, Poland	20.676,51.508,20.711,51.523	7	0
+r3789338	Łubowa	10	Holy Cross Voivodeship, Poland	21.71,50.931,21.736,50.946	7	0
+r3812271	Łomno	10	Holy Cross Voivodeship, Poland	21.027,50.899,21.064,50.932	8	5
+r3851454	Łapiguz	10	Lublin Voivodeship, Poland	23.266,50.745,23.3,50.768	8	5
+r3854585	Łaziska	10	Silesian Voivodeship, Poland	18.418,49.922,18.474,49.953	11	6
+r3856981	Łazów	10	Subcarpathian Voivodeship, Poland	22.397,50.331,22.456,50.368	8	4
+r3857025	Łukowa	10	Subcarpathian Voivodeship, Poland	22.363,50.316,22.396,50.337	9	5
+r3887427	Łęgonice Małe	10	Masovian Voivodeship, Poland	20.495,51.591,20.549,51.613	9	4
+r3950045	Łaguszew	10	Łódź Voivodeship, Poland	19.942,52.147,19.997,52.167	8	0
+r3965353	Łąka	10	Opole Voivodeship, Poland	17.199,50.358,17.241,50.402	8	5
+r3997106	Łodygowice	10	Silesian Voivodeship, Poland	19.109,49.706,19.173,49.768	12	7
+r4000132	Łękno	10	Greater Poland Voivodeship, Poland	17.114,52.133,17.172,52.18	9	0
+r4010696	Łaszew	10	Greater Poland Voivodeship, Poland	17.764,51.857,17.784,51.869	7	0
+r4039489	Łyśniewo Sierakowickie	10	Pomeranian Voivodeship, Poland	17.798,54.34,17.871,54.368	9	5
+r4100790	Łady	10	Masovian Voivodeship, Poland	20.94,52.116,20.964,52.133	8	0
+r4156646	Łambinowice	10	Opole Voivodeship, Poland	17.533,50.524,17.607,50.596	12	6
+r4235076	Łomianki Dolne	10	Masovian Voivodeship, Poland	20.878,52.325,20.926,52.369	9	0
+r4239807	Ławy	6	Masovian Voivodeship, Poland	20.641,52.279,20.712,52.328	8	0
+r4239808	Łaźniew	10	Masovian Voivodeship, Poland	20.663,52.217,20.678,52.234	8	4
+r4239809	Łaźniewek	10	Masovian Voivodeship, Poland	20.647,52.226,20.665,52.235	7	0
+r4239810	Łubiec	10	Masovian Voivodeship, Poland	20.572,52.286,20.609,52.305	8	4
+r4249282	Łazy Leśne	10	Masovian Voivodeship, Poland	20.381,52.28,20.432,52.307	8	0
+r4249283	Łazy	10	Masovian Voivodeship, Poland	20.379,52.264,20.414,52.283	11	0
+r4252082	Łazy	10	Masovian Voivodeship, Poland	20.859,52.063,20.906,52.093	11	0
+r4252083	Łoziska	10	Masovian Voivodeship, Poland	20.966,52.069,21.011,52.08	9	6
+r4258243	Łbiska	10	Masovian Voivodeship, Poland	20.996,52.02,21.021,52.029	9	4
+r4265851	Ławki	10	Masovian Voivodeship, Poland	21.062,51.936,21.089,51.953	9	0
+r4265852	Łoś	10	Masovian Voivodeship, Poland	20.937,51.97,21.004,52.001	12	5
+r4268151	Łęg	10	Masovian Voivodeship, Poland	21.17,52.084,21.211,52.108	8	0
+r4429859	Łubna	10	Masovian Voivodeship, Poland	21.114,52.023,21.157,52.04	9	5
+r4432711	Ługówka	10	Masovian Voivodeship, Poland	21.132,51.981,21.159,51.992	7	3
+r4463428	Ławki	10	Łódź Voivodeship, Poland	20.063,51.203,20.08,51.213	7	0
+r4512930	Łosie	10	Lesser Poland Voivodeship, Poland	21.066,49.554,21.126,49.596	10	5
+r4552780	Łomnica-Zdrój	10	Lesser Poland Voivodeship, Poland	20.727,49.413,20.808,49.484	11	0
+r4559062	Łosie	10	Lesser Poland Voivodeship, Poland	20.873,49.436,20.918,49.477	9	0
+r4559159	Łabowiec	10	Lesser Poland Voivodeship, Poland	20.809,49.468,20.854,49.52	8	0
+r4559177	Łabowa	10	Lesser Poland Voivodeship, Poland	20.834,49.504,20.889,49.549	10	6
+r4572000	Łapsze Niżne	10	Lesser Poland Voivodeship, Poland	20.208,49.346,20.264,49.418	11	0
+r4572001	Łapsze Wyżne	10	Lesser Poland Voivodeship, Poland	20.153,49.356,20.225,49.408	10	5
+r4572238	Łapszanka	10	Lesser Poland Voivodeship, Poland	20.167,49.338,20.219,49.376	10	0
+r4572812	Łopuszna	10	Lesser Poland Voivodeship, Poland	20.115,49.458,20.154,49.546	11	6
+r4628600	Łapczyna Wola	10	Holy Cross Voivodeship, Poland	19.89,50.967,19.934,50.996	8	0
+r4631559	Łączany	10	Opole Voivodeship, Poland	17.737,51.043,17.784,51.066	8	0
+r4638212	Łysów	10	Holy Cross Voivodeship, Poland	20.307,51.007,20.324,51.019	7	3
+r4728985	Łany	10	Silesian Voivodeship, Poland	18.403,50.379,18.452,50.407	9	5
+r4728986	Łącza	10	Silesian Voivodeship, Poland	18.392,50.3,18.451,50.33	9	0
+r4753581	Łapanów	10	Lesser Poland Voivodeship, Poland	20.255,49.854,20.302,49.875	11	0
+r4847939	Łazy	10	Silesian Voivodeship, Poland	18.873,49.812,18.903,49.837	9	0
+r5012213	Łętownia	10	Lesser Poland Voivodeship, Poland	19.8,49.675,19.912,49.715	11	0
+r5121238	Łostówka	10	Lesser Poland Voivodeship, Poland	20.089,49.658,20.183,49.69	9	0
+r5121406	Łętowe	10	Lesser Poland Voivodeship, Poland	20.119,49.628,20.206,49.664	9	0
+r5344616	Łomna	10	Masovian Voivodeship, Poland	20.759,52.366,20.8,52.401	10	0
+r5344617	Łomna-Las	10	Masovian Voivodeship, Poland	20.784,52.358,20.81,52.392	9	0
+r5344618	Łosia Wólka	10	Masovian Voivodeship, Poland	20.7,52.349,20.722,52.382	8	0
+r5386706	Łęki Kościelne	10	Łódź Voivodeship, Poland	19.483,52.129,19.531,52.173	9	0
+r5386756	Łęki Górne	10	Łódź Voivodeship, Poland	19.473,52.15,19.501,52.174	8	0
+r5403264	Łańcuchów	10	Lublin Voivodeship, Poland	22.89,51.24,22.965,51.279	9	0
+r5410715	Łąck	10	Masovian Voivodeship, Poland	19.554,52.435,19.668,52.503	11	6
+r5568190	Łąka Prudnicka	10	Opole Voivodeship, Poland	17.494,50.288,17.557,50.337	12	6
+r5580390	Łosiów	10	Opole Voivodeship, Poland	17.531,50.768,17.607,50.809	10	6
+r5604835	Łąka	10	Silesian Voivodeship, Poland	18.871,49.938,18.936,49.973	10	6
+r5647632	Łysina	10	Silesian Voivodeship, Poland	19.284,49.74,19.313,49.751	9	0
+r5647633	Łękawica	10	Silesian Voivodeship, Poland	19.241,49.71,19.295,49.737	10	0
+r5655059	Łobzów	10	Lesser Poland Voivodeship, Poland	19.741,50.396,19.81,50.422	9	6
+r5694512	Łaszów	10	Lesser Poland Voivodeship, Poland	20.329,50.276,20.362,50.291	8	0
+r5698212	Łętkowice	10	Lesser Poland Voivodeship, Poland	20.126,50.246,20.193,50.273	8	6
+r5698213	Łętkowice-Kolonia	10	Lesser Poland Voivodeship, Poland	20.175,50.239,20.207,50.272	7	0
+r5723400	Łubno	10	Łódź Voivodeship, Poland	19.068,52.171,19.116,52.201	8	0
+r5725097	Łyszkowice	10	Lesser Poland Voivodeship, Poland	20.189,50.159,20.219,50.185	8	0
+r5734115	Łaganów	10	Lesser Poland Voivodeship, Poland	20.251,50.158,20.291,50.184	8	0
+r5820401	Łączka	10	Silesian Voivodeship, Poland	18.721,49.769,18.748,49.785	9	4
+r5893076	Łaźniki	10	Lower Silesian Voivodeship, Poland	16.012,51.105,16.048,51.133	8	0
+r5900290	Łukaszów	10	Lower Silesian Voivodeship, Poland	15.9,51.17,15.957,51.199	8	0
+r5903803	Łupki	10	Lower Silesian Voivodeship, Poland	15.609,51.001,15.669,51.032	9	4
+r5929860	Łosice	10	Lower Silesian Voivodeship, Poland	17.19,51.207,17.215,51.23	8	4
+r5951732	Łowęcice	10	Lower Silesian Voivodeship, Poland	16.712,51.11,16.774,51.129	8	0
+r5975581	Łazarzowice	10	Lower Silesian Voivodeship, Poland	16.775,51.41,16.798,51.425	7	0
+r5975582	Łososiowice	10	Lower Silesian Voivodeship, Poland	16.615,51.287,16.691,51.311	8	4
+r5981798	Łozina	10	Lower Silesian Voivodeship, Poland	17.146,51.216,17.185,51.245	9	5
+r5994906	Łososina Górna	10	Lesser Poland Voivodeship, Poland	20.381,49.733,20.438,49.749	9	0
+r6033481	Łukowica	10	Lesser Poland Voivodeship, Poland	20.456,49.59,20.515,49.63	10	6
+r6034955	Łącko	10	Lesser Poland Voivodeship, Poland	20.418,49.533,20.473,49.586	12	0
+r6035915	Łazy Brzyńskie	10	Lesser Poland Voivodeship, Poland	20.517,49.489,20.547,49.534	8	0
+r6038672	Łazy Biegonickie	10	Lesser Poland Voivodeship, Poland	20.667,49.56,20.698,49.578	8	0
+r6049183	Łączna	10	Lower Silesian Voivodeship, Poland	16.104,50.651,16.155,50.686	9	0
+r6054722	Łomnica	10	Lower Silesian Voivodeship, Poland	16.279,50.659,16.356,50.685	9	0
+r6058345	Łapszów	10	Lesser Poland Voivodeship, Poland	20.533,50.175,20.573,50.192	7	0
+r6060820	Łaziska	10	Lower Silesian Voivodeship, Poland	15.574,51.219,15.641,51.257	9	5
+r6060821	Łąka	10	Lower Silesian Voivodeship, Poland	15.565,51.284,15.593,51.313	8	4
+r6060859	Łapczyca	10	Lesser Poland Voivodeship, Poland	20.352,49.937,20.401,49.978	10	0
+r6062782	Łąkta Dolna	10	Lesser Poland Voivodeship, Poland	20.377,49.822,20.427,49.851	9	0
+r6075759	Łazy	10	Lesser Poland Voivodeship, Poland	20.477,49.954,20.552,49.982	9	0
+r6077805	Łomna	10	Lesser Poland Voivodeship, Poland	20.481,49.887,20.523,49.91	8	0
+r6078191	Łąkta Górna	10	Lesser Poland Voivodeship, Poland	20.386,49.809,20.462,49.849	9	0
+r6078454	Łagów	10	Lower Silesian Voivodeship, Poland	15.027,51.138,15.086,51.172	10	0
+r6078455	Łomnica	10	Lower Silesian Voivodeship, Poland	15.001,51.051,15.03,51.067	8	0
+r6079078	Łęki	10	Lesser Poland Voivodeship, Poland	20.651,50.007,20.715,50.039	9	5
+r6081364	Łysa Góra	10	Lesser Poland Voivodeship, Poland	20.712,49.915,20.76,49.944	10	6
+r6081380	Łoniowa	10	Lesser Poland Voivodeship, Poland	20.661,49.898,20.738,49.92	9	0
+r6086599	Łężek	11	Lower Silesian Voivodeship, Poland	15.149,51.364,15.157,51.367	5	0
+r6091238	Łyczanka	10	Lesser Poland Voivodeship, Poland	20.587,49.712,20.612,49.728	7	0
+r6091810	Łososina Dolna	10	Lesser Poland Voivodeship, Poland	20.59,49.727,20.644,49.766	11	0
+r6091949	Łęki	10	Lesser Poland Voivodeship, Poland	20.608,49.764,20.635,49.789	8	0
+r6096646	Łęka	10	Lesser Poland Voivodeship, Poland	20.767,49.66,20.799,49.684	9	0
+r6096783	Łyczana	10	Lesser Poland Voivodeship, Poland	20.796,49.683,20.834,49.71	8	0
+r6098422	Łużna	10	Lesser Poland Voivodeship, Poland	21.004,49.69,21.091,49.737	10	0
+r6099853	Łężce	10	Lower Silesian Voivodeship, Poland	15.741,51.526,15.823,51.573	7	0
+r6099960	Łagoszów Wielki	10	Lower Silesian Voivodeship, Poland	15.947,51.55,16.01,51.595	8	5
+r6100044	Łagoszów Mały	10	Lower Silesian Voivodeship, Poland	15.999,51.609,16.052,51.641	8	4
+r6105315	Łowczów	10	Lesser Poland Voivodeship, Poland	20.973,49.903,21.007,49.92	8	0
+r6106019	Łowczówek	10	Lesser Poland Voivodeship, Poland	20.944,49.903,20.978,49.938	9	0
+r6106741	Łopoń	10	Lesser Poland Voivodeship, Poland	20.755,49.957,20.8,49.981	8	5
+r6106742	Łukanowice	10	Lesser Poland Voivodeship, Poland	20.852,49.953,20.883,49.975	8	0
+r6109756	Łętowice	10	Lesser Poland Voivodeship, Poland	20.785,49.978,20.865,50.017	9	6
+r6110008	Łękawka	10	Lesser Poland Voivodeship, Poland	21.002,49.93,21.056,49.955	9	0
+r6111672	Łękawica	10	Lesser Poland Voivodeship, Poland	21.016,49.936,21.09,49.988	10	0
+r6111720	Ładna	10	Lesser Poland Voivodeship, Poland	21.051,49.989,21.149,50.027	9	6
+r6113490	Łęka Siedlecka	10	Lesser Poland Voivodeship, Poland	20.86,50.073,20.888,50.094	8	0
+r6114782	Łukowa	10	Lesser Poland Voivodeship, Poland	20.939,50.078,20.987,50.114	9	6
+r6115859	Łęg Tarnowski	10	Lesser Poland Voivodeship, Poland	20.906,50.064,20.959,50.131	10	0
+r6120271	Łęka Szczucińska	10	Lesser Poland Voivodeship, Poland	21.078,50.324,21.098,50.339	9	5
+r6120286	Łęka Żabiecka	10	Lesser Poland Voivodeship, Poland	21.092,50.321,21.106,50.338	7	0
+r6133030	Łowinia	10	Holy Cross Voivodeship, Poland	20.076,50.591,20.131,50.614	8	4
+r6135131	Łany	10	Holy Cross Voivodeship, Poland	20.162,50.522,20.197,50.545	7	0
+r6143782	Łowin	11	Lower Silesian Voivodeship, Poland	15.11,51.004,15.122,51.011	7	0
+r6147122	Łękocin	11	Lower Silesian Voivodeship, Poland	15.117,51.179,15.131,51.186	0	0
+r6149621	Łysaków Drugi	10	Holy Cross Voivodeship, Poland	20.298,50.579,20.329,50.608	8	0
+r6149622	Łysaków Kawęczyński	10	Holy Cross Voivodeship, Poland	20.317,50.579,20.344,50.607	7	0
+r6149652	Łysaków pod Lasem	10	Holy Cross Voivodeship, Poland	20.267,50.578,20.311,50.602	8	0
+r6150793	Łączyn	10	Holy Cross Voivodeship, Poland	20.266,50.59,20.313,50.629	8	5
+r6161308	Łężeczki	10	Greater Poland Voivodeship, Poland	16.194,52.588,16.237,52.62	9	0
+r6161359	Łężce	10	Greater Poland Voivodeship, Poland	16.158,52.574,16.216,52.611	8	4
+r6202753	Ługi	10	Lower Silesian Voivodeship, Poland	16.735,51.521,16.8,51.542	0	0
+r6203679	Łękanów	10	Lower Silesian Voivodeship, Poland	16.337,51.699,16.447,51.723	8	0
+r6203724	Łagiszyn	10	Lower Silesian Voivodeship, Poland	16.468,51.722,16.504,51.744	7	0
+r6205942	Łapczyce	10	Lower Silesian Voivodeship, Poland	16.809,51.429,16.873,51.471	8	0
+r6226712	Łachów	10	Holy Cross Voivodeship, Poland	19.861,50.824,19.947,50.854	8	0
+r6229295	Łąki	10	Lower Silesian Voivodeship, Poland	17.099,51.488,17.153,51.504	8	0
+r6231446	Łazy Wielkie	10	Lower Silesian Voivodeship, Poland	17.249,51.387,17.328,51.46	8	5
+r6234138	Łopuszno	9	Holy Cross Voivodeship, Poland	20.23,50.931,20.273,50.961	11	6
+r6240152	Łazisko	10	Lower Silesian Voivodeship, Poland	17.489,51.416,17.552,51.457	7	0
+r6242959	Łukowa	10	Holy Cross Voivodeship, Poland	20.503,50.706,20.561,50.739	9	5
+r6243915	Łosień	10	Holy Cross Voivodeship, Poland	20.351,50.895,20.408,50.916	8	4
+r6243922	Łubno	10	Holy Cross Voivodeship, Poland	20.373,50.879,20.41,50.908	7	0
+r6244656	Łaziska	10	Holy Cross Voivodeship, Poland	20.45,50.854,20.47,50.869	7	5
+r6245080	Łosienek	10	Holy Cross Voivodeship, Poland	20.357,50.871,20.404,50.897	8	5
+r6252453	Łuczyna	10	Lower Silesian Voivodeship, Poland	17.249,51.285,17.308,51.354	8	5
+r6261661	Łączna	10	Holy Cross Voivodeship, Poland	20.761,50.988,20.81,51.007	10	5
+r6292138	Łabędziów	10	Holy Cross Voivodeship, Poland	20.626,50.736,20.672,50.76	8	4
+r6310263	Łokieć	6	Subcarpathian Voivodeship, Poland	22.733,49.135,22.767,49.156	9	0
+r6316709	Łopienka	6	Subcarpathian Voivodeship, Poland	22.33,49.236,22.401,49.277	11	0
+r6316710	Ług	6	Subcarpathian Voivodeship, Poland	22.403,49.217,22.45,49.262	9	0
+r6322986	Łęki Dukielskie	10	Subcarpathian Voivodeship, Poland	21.65,49.581,21.693,49.631	9	6
+r6328129	Łobozew Dolny	10	Subcarpathian Voivodeship, Poland	22.466,49.388,22.514,49.429	9	0
+r6328130	Łobozew Górny	10	Subcarpathian Voivodeship, Poland	22.49,49.384,22.552,49.421	9	0
+r6330600	Łodyna	10	Subcarpathian Voivodeship, Poland	22.568,49.446,22.624,49.492	9	0
+r6359815	Łagów	9	Holy Cross Voivodeship, Poland	21.048,50.764,21.119,50.791	12	6
+r6371242	Ługi	10	Holy Cross Voivodeship, Poland	20.717,50.647,20.746,50.666	7	0
+r6371350	Łagiewniki	10	Holy Cross Voivodeship, Poland	20.787,50.613,20.829,50.639	8	0
+r6372611	Łęg	10	Lower Silesian Voivodeship, Poland	17.28,51.018,17.305,51.04	8	0
+r6373713	Łany	10	Lower Silesian Voivodeship, Poland	17.149,51.079,17.169,51.097	11	0
+r6374585	Łukaszowice	10	Lower Silesian Voivodeship, Poland	17.063,51.004,17.105,51.02	8	4
+r6405937	Łojowice	10	Lower Silesian Voivodeship, Poland	17.191,50.716,17.228,50.761	8	5
+r6406011	Łagiewniki	10	Lower Silesian Voivodeship, Poland	16.798,50.77,16.895,50.807	11	6
+r6407278	Łysowody	10	Holy Cross Voivodeship, Poland	21.545,50.897,21.616,50.953	8	0
+r6410843	Łężyce	10	Lower Silesian Voivodeship, Poland	16.32,50.419,16.417,50.462	10	0
+r6413119	Łękawa	10	Holy Cross Voivodeship, Poland	20.415,50.208,20.46,50.233	7	0
+r6413487	Łyczaków	10	Holy Cross Voivodeship, Poland	20.485,50.231,20.507,50.247	7	0
+r6418675	Ławica	10	Lower Silesian Voivodeship, Poland	16.65,50.461,16.694,50.492	9	5
+r6418676	Łączna	10	Lower Silesian Voivodeship, Poland	16.597,50.476,16.657,50.503	9	0
+r6419300	Ławy	10	Holy Cross Voivodeship, Poland	20.642,50.203,20.666,50.217	7	0
+r6433595	Łosino	10	Pomeranian Voivodeship, Poland	16.969,54.4,17.031,54.429	10	0
+r6435748	Łokciowe	10	Pomeranian Voivodeship, Poland	17.245,54.684,17.316,54.72	8	4
+r6477185	Łatanice	10	Holy Cross Voivodeship, Poland	20.68,50.397,20.71,50.426	8	5
+r6481293	Łagiewniki	10	Holy Cross Voivodeship, Poland	20.731,50.472,20.766,50.5	8	0
+r6488118	Łęka	10	Holy Cross Voivodeship, Poland	20.818,50.273,20.855,50.298	8	0
+r6519862	Łubnice	10	Holy Cross Voivodeship, Poland	21.12,50.391,21.18,50.442	9	0
+r6519883	Łyczba	10	Holy Cross Voivodeship, Poland	21.162,50.393,21.193,50.42	8	4
+r6521796	Łęg	10	Holy Cross Voivodeship, Poland	21.292,50.426,21.33,50.444	8	0
+r6522888	Łęg	10	Holy Cross Voivodeship, Poland	21.425,50.487,21.458,50.5	7	0
+r6527384	Łaziska	10	Holy Cross Voivodeship, Poland	21.231,50.59,21.299,50.636	7	4
+r6527447	Łukawica	10	Holy Cross Voivodeship, Poland	21.284,50.596,21.324,50.627	8	4
+r6529329	Łagówka	10	Holy Cross Voivodeship, Poland	21.146,50.688,21.182,50.705	7	3
+r6536114	Łoniów-Kolonia	10	Holy Cross Voivodeship, Poland	21.478,50.542,21.535,50.566	7	0
+r6536120	Łoniów	10	Holy Cross Voivodeship, Poland	21.513,50.555,21.543,50.578	10	5
+r6536558	Łążek	10	Holy Cross Voivodeship, Poland	21.577,50.517,21.604,50.533	7	0
+r6543195	Łukowiec	10	Holy Cross Voivodeship, Poland	21.613,50.56,21.66,50.581	8	0
+r6545603	Łojowice	10	Holy Cross Voivodeship, Poland	21.661,50.665,21.687,50.68	7	4
+r6553297	Łukawa	10	Holy Cross Voivodeship, Poland	21.676,50.736,21.725,50.78	8	5
+r6565840	Ługi	10	Holy Cross Voivodeship, Poland	21.587,50.865,21.614,50.88	7	0
+r6566089	Łukawka	10	Holy Cross Voivodeship, Poland	21.538,50.807,21.568,50.824	7	3
+r6566146	Łopata	10	Holy Cross Voivodeship, Poland	21.583,50.782,21.628,50.809	8	4
+r6566720	Łownica	10	Holy Cross Voivodeship, Poland	21.409,50.697,21.447,50.714	8	4
+r6581630	Łopatno	10	Holy Cross Voivodeship, Poland	21.247,50.685,21.289,50.706	7	4
+r6586753	Łężyce	10	Holy Cross Voivodeship, Poland	21.299,50.8,21.347,50.827	7	0
+r6587641	Łajski	10	Masovian Voivodeship, Poland	20.921,52.416,20.966,52.446	10	6
+r6624314	Łęgonice	10	Masovian Voivodeship, Poland	20.491,51.607,20.546,51.677	9	5
+r6625325	Ługowice	10	Masovian Voivodeship, Poland	20.651,51.615,20.675,51.646	7	4
+r6627786	Łychowska Wola	10	Masovian Voivodeship, Poland	20.984,51.765,21.019,51.788	7	0
+r6627886	Łychów	10	Masovian Voivodeship, Poland	20.955,51.766,20.976,51.792	7	0
+r6632127	Łaszczyn	10	Masovian Voivodeship, Poland	20.639,51.794,20.666,51.808	7	0
+r6634321	Łęczeszyce	10	Masovian Voivodeship, Poland	20.752,51.77,20.822,51.802	9	0
+r6655959	Łowęcin	10	Greater Poland Voivodeship, Poland	17.105,52.403,17.154,52.426	9	5
+r6689681	Łanięta	10	Łódź Voivodeship, Poland	19.257,52.346,19.302,52.375	9	5
+r6725428	Łazy	10	Subcarpathian Voivodeship, Poland	22.845,49.962,22.91,50.006	9	5
+r6730583	Ługiele	10	Podlachia Voivodeship, Poland	22.845,54.292,22.895,54.31	7	0
+r6754638	Łozice	10	Podlachia Voivodeship, Poland	23.564,52.663,23.588,52.675	8	0
+r6757684	Łowce	10	Subcarpathian Voivodeship, Poland	22.685,49.936,22.771,49.965	9	6
+r6776127	Łuszcze	10	Podlachia Voivodeship, Poland	23.442,52.789,23.46,52.806	7	3
+r6777071	Łosinka	10	Podlachia Voivodeship, Poland	23.529,52.839,23.584,52.867	9	0
+r6777262	Łopuchówka	10	Podlachia Voivodeship, Poland	23.481,52.84,23.522,52.87	7	0
+r6778390	Łapajówka	10	Subcarpathian Voivodeship, Poland	22.498,49.984,22.522,50.005	8	0
+r6780725	Łopuszka Mała	10	Subcarpathian Voivodeship, Poland	22.402,49.955,22.433,49.979	9	0
+r6780761	Łopuszka Wielka	10	Subcarpathian Voivodeship, Poland	22.345,49.888,22.422,49.963	10	0
+r6786143	Łęgi	11	Lublin Voivodeship, Poland	23.613,51.886,23.638,51.899	0	0
+r6786149	Ług	11	Lublin Voivodeship, Poland	23.614,51.929,23.642,51.95	5	0
+r6790518	Łopusze	10	Podlachia Voivodeship, Poland	22.705,52.495,22.741,52.513	8	0
+r6799592	Łanowicze Małe	10	Podlachia Voivodeship, Poland	22.709,54.212,22.756,54.229	7	0
+r6799601	Łanowicze Duże	10	Podlachia Voivodeship, Poland	22.714,54.186,22.752,54.216	7	0
+r6800464	Łopuchowo	10	Podlachia Voivodeship, Poland	22.818,54.246,22.866,54.267	8	0
+r6801646	Łuczyce	10	Subcarpathian Voivodeship, Poland	22.819,49.736,22.855,49.761	8	0
+r6801657	Łętownia	10	Subcarpathian Voivodeship, Poland	22.678,49.806,22.728,49.835	9	0
+r6803662	Łowocie	10	Podlachia Voivodeship, Poland	23.111,54.186,23.153,54.203	8	0
+r6810798	Łumbie	10	Podlachia Voivodeship, Poland	23.308,54.133,23.373,54.161	8	0
+r6815374	Łopuchowo	10	Podlachia Voivodeship, Poland	23.262,54.088,23.294,54.11	9	0
+r6817813	Ławice	10	Warmian-Masurian Voivodeship, Poland	19.629,53.57,19.676,53.598	10	0
+r6828744	Łabętnik	10	Podlachia Voivodeship, Poland	22.736,53.792,22.792,53.82	7	0
+r6832979	Łążyn	10	Warmian-Masurian Voivodeship, Poland	19.813,53.436,19.887,53.479	8	0
+r6832981	Łążek	10	Warmian-Masurian Voivodeship, Poland	19.641,53.481,19.663,53.493	7	4
+r6833936	Łowczyki	10	Podlachia Voivodeship, Poland	23.54,53.489,23.576,53.5	8	0
+r6834125	Łosośna Wielka	10	Podlachia Voivodeship, Poland	23.584,53.461,23.624,53.495	9	0
+r6839852	Łubianka	10	Podlachia Voivodeship, Poland	23.197,53.377,23.258,53.41	8	4
+r6843489	Łomy	10	Podlachia Voivodeship, Poland	23.128,53.379,23.162,53.395	7	0
+r6843491	Łosiniec	10	Podlachia Voivodeship, Poland	23.16,53.38,23.204,53.393	7	0
+r6844303	Łaźnisko	10	Podlachia Voivodeship, Poland	23.493,53.29,23.518,53.302	8	0
+r6845228	Łosiniany	10	Podlachia Voivodeship, Poland	23.842,53.16,23.879,53.196	9	0
+r6845392	Łapicze	10	Podlachia Voivodeship, Poland	23.777,53.223,23.844,53.247	9	0
+r6848776	Łętownia	10	Subcarpathian Voivodeship, Poland	22.198,50.3,22.307,50.364	10	6
+r6848892	Łozowo	10	Podlachia Voivodeship, Poland	23.325,53.571,23.434,53.604	8	0
+r6853541	Łupichy	10	Podlachia Voivodeship, Poland	22.821,53.434,22.855,53.447	7	0
+r6853870	Łazory	10	Subcarpathian Voivodeship, Poland	22.478,50.447,22.587,50.487	9	0
+r6854054	Łowiszów	10	Lublin Voivodeship, Poland	23.196,51.439,23.274,51.468	6	0
+r6854071	Łomnica	10	Lublin Voivodeship, Poland	23.061,51.418,23.13,51.448	7	0
+r6854765	Łodzinka Górna	10	Subcarpathian Voivodeship, Poland	22.518,49.663,22.585,49.698	8	4
+r6855021	Łomna	11	Subcarpathian Voivodeship, Poland	22.483,49.616,22.537,49.669	9	0
+r6856029	Łukówek	10	Lublin Voivodeship, Poland	23.515,51.264,23.593,51.32	8	0
+r6856033	Łowcza-Kolonia	10	Lublin Voivodeship, Poland	23.465,51.321,23.495,51.346	7	0
+r6856042	Łowcza	10	Lublin Voivodeship, Poland	23.432,51.315,23.471,51.35	8	0
+r6856209	Łogdowo	10	Warmian-Masurian Voivodeship, Poland	20.117,53.441,20.167,53.465	7	0
+r6856382	Łazy	10	Podlachia Voivodeship, Poland	22.639,53.451,22.738,53.485	8	0
+r6856476	Łopiennik Nadrzeczny	10	Lublin Voivodeship, Poland	23.003,51.021,23.059,51.067	8	0
+r6856477	Łopiennik Górny	10	Lublin Voivodeship, Poland	22.951,51.017,23.038,51.067	10	5
+r6856479	Łopiennik Dolny-Kolonia	10	Lublin Voivodeship, Poland	23.011,51.042,23.084,51.076	7	0
+r6856483	Łopiennik Dolny	10	Lublin Voivodeship, Poland	23.033,51.054,23.108,51.079	8	0
+r6856485	Łopiennik Podleśny	10	Lublin Voivodeship, Poland	23.047,51.02,23.121,51.069	7	0
+r6859015	Łazarze	10	Podlachia Voivodeship, Poland	22.581,53.683,22.64,53.706	7	0
+r6859858	Łamane Grądy	10	Podlachia Voivodeship, Poland	22.558,53.609,22.584,53.647	7	0
+r6860261	Łany	10	Lublin Voivodeship, Poland	23.231,50.968,23.258,50.976	7	0
+r6860521	Łojki	10	Podlachia Voivodeship, Poland	22.474,53.538,22.522,53.562	8	0
+r6860522	Łosewo	10	Podlachia Voivodeship, Poland	22.434,53.549,22.474,53.576	7	0
+r6860604	Łękowo	10	Podlachia Voivodeship, Poland	22.443,53.591,22.493,53.613	7	3
+r6862224	Łoje-Gręzko	11	Podlachia Voivodeship, Poland	22.432,53.362,22.445,53.371	7	0
+r6862225	Łoje-Awissa	10	Podlachia Voivodeship, Poland	22.405,53.351,22.526,53.398	8	4
+r6862234	Łysołaje	10	Lublin Voivodeship, Poland	22.906,51.185,22.971,51.201	9	0
+r6862238	Łysołaje-Kolonia	10	Lublin Voivodeship, Poland	22.901,51.174,22.944,51.194	7	0
+r6862790	Łuszczów-Kolonia	10	Lublin Voivodeship, Poland	22.768,51.278,22.808,51.303	7	4
+r6863757	Ławsk	10	Podlachia Voivodeship, Poland	22.251,53.454,22.344,53.504	9	5
+r6863760	Łempice	10	Podlachia Voivodeship, Poland	22.26,53.49,22.296,53.527	7	0
+r6863900	Łączki Kucharskie	10	Subcarpathian Voivodeship, Poland	21.507,49.992,21.599,50.034	9	0
+r6869057	Łukaszówka	10	Lublin Voivodeship, Poland	23.273,50.945,23.298,50.959	8	0
+r6875954	Łąki Bratiańskie	10	Warmian-Masurian Voivodeship, Poland	19.583,53.442,19.607,53.45	8	0
+r6876391	Łąkorz	10	Warmian-Masurian Voivodeship, Poland	19.307,53.411,19.448,53.465	10	5
+r6876408	Łąkorek	10	Warmian-Masurian Voivodeship, Poland	19.32,53.405,19.368,53.431	0	0
+r6878691	Łodygowo	10	Warmian-Masurian Voivodeship, Poland	19.139,53.582,19.218,53.633	8	0
+r6878700	Łęgowo	10	Warmian-Masurian Voivodeship, Poland	19.248,53.606,19.324,53.657	8	5
+r6879673	Łukta	10	Warmian-Masurian Voivodeship, Poland	20.04,53.79,20.114,53.813	11	6
+r6880674	Łękobudy	10	Podlachia Voivodeship, Poland	23.019,53.334,23.061,53.351	7	0
+r6883781	Łęki Dolne	10	Subcarpathian Voivodeship, Poland	21.21,49.951,21.26,50.006	9	0
+r6883782	Łęki Górne	10	Subcarpathian Voivodeship, Poland	21.15,49.944,21.216,49.991	10	0
+r6891960	Łaszewo	10	Kuyavian-Pomeranian Voivodeship, Poland	19.519,53.227,19.561,53.271	8	5
+r6892009	Łomazy	10	Lublin Voivodeship, Poland	23.093,51.87,23.21,51.942	11	6
+r6892824	Łosewo	10	Podlachia Voivodeship, Poland	21.874,53.322,21.914,53.343	8	0
+r6892880	Łagiewniki	10	Greater Poland Voivodeship, Poland	17.235,52.528,17.28,52.551	8	0
+r6894273	Łebki Duże	10	Podlachia Voivodeship, Poland	22.131,53.492,22.183,53.505	7	3
+r6894325	Łebki Małe	10	Podlachia Voivodeship, Poland	22.139,53.489,22.182,53.498	8	0
+r6894327	Łubiane	10	Podlachia Voivodeship, Poland	22.202,53.479,22.227,53.494	7	3
+r6895345	Łacha	10	Podlachia Voivodeship, Poland	21.687,53.439,21.793,53.49	8	5
+r6897830	Łąka	10	Subcarpathian Voivodeship, Poland	22.056,50.063,22.13,50.097	10	6
+r6897831	Łukawiec	10	Subcarpathian Voivodeship, Poland	22.064,50.094,22.176,50.115	10	6
+r6897858	Łowisko	10	Subcarpathian Voivodeship, Poland	22.132,50.278,22.212,50.331	9	0
+r6898812	Łyse	10	Masovian Voivodeship, Poland	21.512,53.337,21.616,53.388	11	6
+r6900346	Ładnówko	10	Kuyavian-Pomeranian Voivodeship, Poland	19.35,53.392,19.365,53.404	7	0
+r6901500	Łukawiec	10	Subcarpathian Voivodeship, Poland	23.054,50.043,23.171,50.105	10	6
+r6904042	Łukawica	10	Subcarpathian Voivodeship, Poland	23.353,50.32,23.436,50.347	8	4
+r6904119	Łówcza	10	Subcarpathian Voivodeship, Poland	23.241,50.27,23.34,50.323	9	0
+r6907331	Łodwigowo	10	Warmian-Masurian Voivodeship, Poland	20.097,53.458,20.163,53.489	10	5
+r6907352	Łącko	11	Warmian-Masurian Voivodeship, Poland	20.098,53.505,20.113,53.515	7	0
+r6907381	Łaski	10	Subcarpathian Voivodeship, Poland	21.487,49.703,21.522,49.722	8	0
+r6910215	Łubienko	10	Subcarpathian Voivodeship, Poland	21.542,49.642,21.589,49.661	8	0
+r6910216	Łubno-Opace	10	Subcarpathian Voivodeship, Poland	21.568,49.657,21.587,49.692	8	0
+r6910217	Łubno Szlacheckie	10	Subcarpathian Voivodeship, Poland	21.55,49.653,21.585,49.692	8	0
+r6910218	Łajsce	10	Subcarpathian Voivodeship, Poland	21.52,49.654,21.555,49.687	8	0
+r6915017	Łazy Dębowieckie	10	Subcarpathian Voivodeship, Poland	21.406,49.669,21.445,49.707	8	5
+r6921377	Łężyny	10	Subcarpathian Voivodeship, Poland	21.503,49.638,21.546,49.669	9	0
+r6921422	Łapcie	10	Podlachia Voivodeship, Poland	23.044,52.873,23.071,52.894	7	0
+r6921423	Łyse	10	Podlachia Voivodeship, Poland	23.097,52.903,23.125,52.914	8	0
+r6921535	Łuczaje	10	Podlachia Voivodeship, Poland	22.996,52.864,23.016,52.882	7	0
+r6921678	Łubice	10	Podlachia Voivodeship, Poland	22.961,52.853,22.99,52.864	7	0
+r6923698	Łoknica	10	Podlachia Voivodeship, Poland	23.321,52.779,23.372,52.808	8	0
+r6923794	Łopatki	10	Kuyavian-Pomeranian Voivodeship, Poland	18.976,53.312,19.065,53.352	9	0
+r6924465	Łubin Rudołty	10	Podlachia Voivodeship, Poland	22.98,52.764,23.034,52.78	8	0
+r6924466	Łubin Kościelny	10	Podlachia Voivodeship, Poland	22.974,52.746,23.028,52.769	9	0
+r6924661	Łutynowo	10	Warmian-Masurian Voivodeship, Poland	20.325,53.547,20.378,53.571	8	4
+r6924673	Łutynówko	10	Warmian-Masurian Voivodeship, Poland	20.303,53.554,20.34,53.578	8	0
+r6924698	Łęciny	10	Warmian-Masurian Voivodeship, Poland	20.234,53.617,20.273,53.652	8	0
+r6926705	Łysa Góra	10	Subcarpathian Voivodeship, Poland	21.547,49.55,21.596,49.594	9	0
+r6933532	Łetownia	6	Subcarpathian Voivodeship, Poland	21.763,49.885,21.8,49.909	8	0
+r6948086	Łukawica	10	Subcarpathian Voivodeship, Poland	22.322,49.49,22.356,49.512	9	0
+r6948451	Łączki	10	Subcarpathian Voivodeship, Poland	22.327,49.443,22.352,49.463	8	0
+r6954577	Łubne	6	Subcarpathian Voivodeship, Poland	22.23,49.275,22.279,49.301	8	0
+r6964151	Łężany	10	Subcarpathian Voivodeship, Poland	21.783,49.643,21.821,49.66	9	6
+r6964274	Łazy	10	Subcarpathian Voivodeship, Poland	21.891,49.581,21.916,49.598	8	0
+r6968950	Łodzina	10	Subcarpathian Voivodeship, Poland	22.251,49.641,22.298,49.664	9	0
+r6972159	Łukowe	10	Subcarpathian Voivodeship, Poland	22.183,49.402,22.276,49.445	9	0
+r6986368	Łąki	10	Masovian Voivodeship, Poland	21.098,52.425,21.145,52.451	8	0
+r6986875	Łysaków	10	Subcarpathian Voivodeship, Poland	21.258,50.328,21.323,50.371	8	0
+r6989014	Łosie	10	Masovian Voivodeship, Poland	21.149,52.451,21.203,52.475	9	0
+r6989390	Łysakówek	10	Subcarpathian Voivodeship, Poland	21.281,50.35,21.321,50.386	8	0
+r6991783	Ławnica	10	Subcarpathian Voivodeship, Poland	21.467,50.326,21.503,50.36	8	0
+r6994069	Łączki Brzeskie	10	Subcarpathian Voivodeship, Poland	21.356,50.165,21.416,50.224	9	0
+r7003080	Łódź	10	Greater Poland Voivodeship, Poland	16.71,52.24,16.757,52.267	10	4
+r7006613	Łążek	10	Subcarpathian Voivodeship, Poland	21.952,50.731,22.089,50.791	8	0
+r7006614	Łysaków	10	Subcarpathian Voivodeship, Poland	22.117,50.744,22.206,50.768	8	0
+r7006615	Łysaków-Kolonia	10	Subcarpathian Voivodeship, Poland	22.104,50.706,22.195,50.758	8	0
+r7009787	Łążek Chwałowski	10	Subcarpathian Voivodeship, Poland	21.952,50.764,21.981,50.775	8	0
+r7009884	Łużany	10	Podlachia Voivodeship, Poland	23.805,53.134,23.859,53.163	8	0
+r7029477	Łazowa	10	Lublin Voivodeship, Poland	23.424,50.318,23.506,50.36	8	0
+r7032743	Łubcze	10	Lublin Voivodeship, Poland	23.617,50.446,23.682,50.464	8	5
+r7034504	Łykoszyn	10	Lublin Voivodeship, Poland	23.81,50.544,23.861,50.588	9	0
+r7034509	Łachowce	10	Lublin Voivodeship, Poland	23.841,50.476,23.88,50.499	8	4
+r7035953	Łętowo-Dąb	10	Podlachia Voivodeship, Poland	22.319,53.002,22.357,53.025	8	0
+r7035996	Łubnice-Krusze	10	Podlachia Voivodeship, Poland	22.292,53.039,22.309,53.063	7	6
+r7036441	Łętownica	10	Podlachia Voivodeship, Poland	22.154,52.855,22.21,52.883	8	0
+r7037472	Łady-Borowe	10	Podlachia Voivodeship, Poland	22.235,53.05,22.287,53.067	8	0
+r7037475	Łady Polne	10	Podlachia Voivodeship, Poland	22.266,53.059,22.289,53.067	7	0
+r7041300	Łosie-Dołęgi	10	Podlachia Voivodeship, Poland	22.276,52.916,22.308,52.935	7	0
+r7041968	Łaś-Toczyłowo	10	Podlachia Voivodeship, Poland	22.562,53.172,22.626,53.212	8	0
+r7045572	Łempice	10	Podlachia Voivodeship, Poland	22.641,52.672,22.697,52.701	8	0
+r7046318	Łuniewo Małe	10	Podlachia Voivodeship, Poland	22.444,52.732,22.495,52.76	8	0
+r7046319	Łuniewo Wielkie	10	Podlachia Voivodeship, Poland	22.45,52.746,22.487,52.771	8	0
+r7046884	Łaszczów-Kolonia	10	Lublin Voivodeship, Poland	23.676,50.516,23.704,50.539	7	0
+r7058445	Łopienie-Zyski	10	Podlachia Voivodeship, Poland	22.686,52.881,22.755,52.895	7	0
+r7058445	Łopienie-Szelągi	10	Podlachia Voivodeship, Poland	22.686,52.881,22.755,52.895	7	0
+r7058447	Łopienie-Jeże	10	Podlachia Voivodeship, Poland	22.685,52.856,22.757,52.881	7	0
+r7065992	Łaszczówka-Kolonia	10	Lublin Voivodeship, Poland	23.403,50.412,23.444,50.433	8	0
+r7065993	Łaszczówka	10	Lublin Voivodeship, Poland	23.426,50.411,23.47,50.455	9	0
+r7066392	Łosiniec	10	Lublin Voivodeship, Poland	23.267,50.39,23.344,50.459	10	0
+r7066481	Łuszczacz	10	Lublin Voivodeship, Poland	23.224,50.461,23.269,50.491	9	0
+r7066482	Łasochy	10	Lublin Voivodeship, Poland	23.246,50.454,23.272,50.473	8	0
+r7066609	Łęki Strzyżowskie	10	Subcarpathian Voivodeship, Poland	21.629,49.791,21.69,49.844	9	6
+r7070640	Łączki Jagiellońskie	10	Subcarpathian Voivodeship, Poland	21.665,49.776,21.716,49.797	9	5
+r7074345	Łubia	10	Podlachia Voivodeship, Poland	21.806,53.087,21.85,53.139	7	0
+r7074377	Łuby-Kurki	10	Podlachia Voivodeship, Poland	21.844,53.131,21.879,53.169	9	0
+r7074378	Łuby-Kiertany	10	Podlachia Voivodeship, Poland	21.854,53.124,21.885,53.164	7	0
+r7082075	Łukowa	10	Lublin Voivodeship, Poland	22.886,50.35,22.987,50.399	11	6
+r7082224	Łuszczów-Kolonia	10	Lublin Voivodeship, Poland	23.743,50.861,23.779,50.882	7	0
+r7082245	Łuszczów	10	Lublin Voivodeship, Poland	23.717,50.867,23.757,50.883	8	0
+r7083458	Łochtynowo	10	Podlachia Voivodeship, Poland	22.013,53.143,22.041,53.154	7	0
+r7090836	Łaziska	10	Lublin Voivodeship, Poland	23.345,50.793,23.403,50.827	9	0
+r7091376	Łaziuki	10	Podlachia Voivodeship, Poland	22.715,53.212,22.75,53.246	7	0
+r7091410	Łazy Duże	10	Podlachia Voivodeship, Poland	22.643,53.206,22.666,53.225	7	0
+r7091412	Łazy Małe	10	Podlachia Voivodeship, Poland	22.654,53.212,22.7,53.234	7	0
+r7091490	Łopuchowo	10	Podlachia Voivodeship, Poland	22.651,53.155,22.711,53.186	9	0
+r7093629	Łukawica	10	Podlachia Voivodeship, Poland	22.821,52.859,22.87,52.886	8	0
+r7094765	Łapy-Korczaki	10	Podlachia Voivodeship, Poland	22.852,52.955,22.894,52.97	7	0
+r7094766	Łapy-Kołpaki	10	Podlachia Voivodeship, Poland	22.853,52.966,22.879,52.974	7	0
+r7094767	Łapy-Pluśniaki	10	Podlachia Voivodeship, Poland	22.876,52.958,22.905,52.968	7	0
+r7094768	Łapy-Dębowina	10	Podlachia Voivodeship, Poland	22.873,52.962,22.927,52.977	8	0
+r7094769	Łapy-Szołajdy	10	Podlachia Voivodeship, Poland	22.87,52.974,22.924,52.983	7	0
+r7094770	Łapy-Łynki	10	Podlachia Voivodeship, Poland	22.845,52.972,22.875,52.979	7	0
+r7094975	Łupianka Stara	10	Podlachia Voivodeship, Poland	22.818,53.016,22.928,53.055	9	5
+r7094976	Łupianka Nowa	10	Podlachia Voivodeship, Poland	22.79,53.018,22.851,53.039	7	0
+r7095411	Łyski	10	Podlachia Voivodeship, Poland	23.02,53.138,23.048,53.162	9	5
+r7096083	Łapczyn	10	Podlachia Voivodeship, Poland	23.149,53.329,23.184,53.346	7	0
+r7098116	Łaźnie	10	Podlachia Voivodeship, Poland	23.458,53.221,23.489,53.243	8	0
+r7101675	Łukiany	10	Podlachia Voivodeship, Poland	23.365,53.082,23.394,53.104	7	0
+r7101904	Łubniki	10	Podlachia Voivodeship, Poland	23.253,53.039,23.282,53.068	8	0
+r7111916	Łętownia	11	Subcarpathian Voivodeship, Poland	22.245,50.357,22.269,50.369	6	0
+r7119428	Łasków	10	Lublin Voivodeship, Poland	23.91,50.619,23.972,50.647	11	0
+r7144857	Łysa Góra	10	Lublin Voivodeship, Poland	23.747,50.709,23.796,50.732	8	0
+r7144864	Łotów	10	Lublin Voivodeship, Poland	23.651,50.716,23.683,50.737	8	0
+r7158003	Łabuńki Pierwsze	10	Lublin Voivodeship, Poland	23.312,50.671,23.376,50.702	9	0
+r7158004	Łabuńki Drugie	10	Lublin Voivodeship, Poland	23.322,50.69,23.366,50.71	8	0
+r7158008	Łabunie	10	Lublin Voivodeship, Poland	23.336,50.623,23.417,50.674	10	6
+r7158009	Łabunie-Reforma	10	Lublin Voivodeship, Poland	23.33,50.608,23.403,50.635	7	0
+r7239848	Łysogóra	6	Warmian-Masurian Voivodeship, Poland	22.721,54.331,22.753,54.34	8	0
+r7244598	Łoje	10	Warmian-Masurian Voivodeship, Poland	22.542,54.26,22.62,54.284	8	0
+r7245727	Łobody	10	Warmian-Masurian Voivodeship, Poland	22.176,54.307,22.211,54.327	7	0
+r7318953	Łąki	6	Lower Silesian Voivodeship, Poland	17.144,51.491,17.147,51.493	5	0
+r7382539	Łacha	10	Masovian Voivodeship, Poland	21.08,52.519,21.122,52.553	9	0
+r7445764	Łada	10	Lublin Voivodeship, Poland	22.598,50.713,22.656,50.748	9	5
+r7447723	Łążek Garncarski	10	Lublin Voivodeship, Poland	22.257,50.62,22.282,50.642	8	0
+r7447733	Łążek Ordynacki	10	Lublin Voivodeship, Poland	22.233,50.617,22.34,50.696	9	0
+r7470934	Łany	10	Lublin Voivodeship, Poland	21.938,50.828,21.987,50.855	8	0
+r7473178	Łychów Szlachecki	10	Lublin Voivodeship, Poland	22.122,50.814,22.193,50.838	8	0
+r7473179	Łychów Gościeradowski	10	Lublin Voivodeship, Poland	22.121,50.797,22.18,50.832	8	0
+r7566461	Łosień	10	Lublin Voivodeship, Poland	22.652,50.914,22.72,50.937	7	0
+r7569984	Łęczyca	10	Lublin Voivodeship, Poland	22.471,51.008,22.517,51.019	7	0
+r7594844	Łopiennik	10	Lublin Voivodeship, Poland	22.216,51.036,22.266,51.062	9	0
+r7597373	Łączki-Pawłówek	10	Lublin Voivodeship, Poland	22.278,51.11,22.317,51.13	7	0
+r7600428	Łączki	6	Lublin Voivodeship, Poland	22.775,50.984,22.795,51	6	0
+r7616833	Łuszczów Drugi	10	Lublin Voivodeship, Poland	22.707,51.264,22.785,51.304	8	0
+r7616834	Łuszczów Pierwszy	10	Lublin Voivodeship, Poland	22.705,51.282,22.765,51.316	9	5
+r7616838	Łysaków	10	Lublin Voivodeship, Poland	22.639,51.277,22.676,51.312	8	0
+r7619556	Łążek	10	Pomeranian Voivodeship, Poland	18.262,53.884,18.286,53.898	8	0
+r7620917	Łagiewniki	10	Lublin Voivodeship, Poland	22.602,51.293,22.623,51.31	8	0
+r7623293	Łąg-Kolonia	10	Pomeranian Voivodeship, Poland	17.997,53.796,18.063,53.844	8	0
+r7623294	Łąg	10	Pomeranian Voivodeship, Poland	18.053,53.82,18.085,53.841	10	6
+r7624913	Łubna	10	Pomeranian Voivodeship, Poland	17.96,53.805,18.018,53.825	8	4
+r7633192	Ługów	10	Lublin Voivodeship, Poland	22.288,51.304,22.345,51.334	8	0
+r7634037	Łukowo	10	Pomeranian Voivodeship, Poland	17.879,53.748,17.951,53.774	8	4
+r7639550	Łubki-Szlachta	10	Lublin Voivodeship, Poland	22.129,51.215,22.181,51.236	7	0
+r7639551	Łubki-Kolonia	10	Lublin Voivodeship, Poland	22.129,51.226,22.178,51.243	7	0
+r7639552	Łubki	10	Lublin Voivodeship, Poland	22.152,51.227,22.197,51.262	8	0
+r7649720	Łopoczno	10	Lublin Voivodeship, Poland	21.809,51.059,21.846,51.073	8	0
+r7659775	Łaziska	10	Lublin Voivodeship, Poland	21.846,51.128,21.906,51.175	9	0
+r7704605	Łapiguz	11	Lower Silesian Voivodeship, Poland	15.671,50.911,15.685,50.918	0	0
+r7741188	Łopatki	10	Lublin Voivodeship, Poland	22.123,51.311,22.172,51.337	8	0
+r7741192	Łąki	10	Lublin Voivodeship, Poland	22.161,51.254,22.185,51.287	8	0
+r7745434	Łopatki-Kolonia	10	Lublin Voivodeship, Poland	22.106,51.313,22.133,51.324	7	0
+r7759536	Łopuchowo	10	Greater Poland Voivodeship, Poland	17.074,52.602,17.133,52.64	9	5
+r7759539	Łoskoń Stary	10	Greater Poland Voivodeship, Poland	17.041,52.646,17.068,52.666	8	0
+r7759761	Łazek	11	Lower Silesian Voivodeship, Poland	16.256,51.358,16.277,51.364	7	0
+r7767144	Łany	10	Lublin Voivodeship, Poland	22.226,51.366,22.262,51.398	8	0
+r7767444	Łąkoć	10	Lublin Voivodeship, Poland	22.207,51.425,22.253,51.453	8	0
+r7776136	Łysa Góra	10	Lublin Voivodeship, Poland	22.113,51.503,22.147,51.523	7	3
+r7776148	Łukawka	10	Lublin Voivodeship, Poland	22.214,51.51,22.267,51.533	8	4
+r7776149	Łukawica	10	Lublin Voivodeship, Poland	22.224,51.532,22.255,51.564	8	4
+r7793326	Łucka	10	Lublin Voivodeship, Poland	22.607,51.429,22.641,51.45	9	0
+r7793327	Łucka-Kolonia	10	Lublin Voivodeship, Poland	22.591,51.41,22.671,51.45	8	0
+r7815681	Łukówiec	10	Lublin Voivodeship, Poland	22.47,51.576,22.533,51.601	8	0
+r7876249	Łaziec	11	Lower Silesian Voivodeship, Poland	17.273,51.482,17.277,51.484	0	0
+r9083724	Ługowiny	10	Greater Poland Voivodeship, Poland	17.231,52.333,17.269,52.344	8	0
+r9232045	Łężyce	10	Pomeranian Voivodeship, Poland	18.327,54.493,18.405,54.545	10	5
+r9238492	Łęczyn	10	Pomeranian Voivodeship, Poland	17.932,54.599,18.025,54.628	8	0
+r9238632	Łówcz Górny	10	Pomeranian Voivodeship, Poland	17.953,54.493,18.007,54.531	8	0
+r9264341	Łubka	10	Lublin Voivodeship, Poland	22.709,51.62,22.726,51.654	8	0
+r9279707	Łęczyce	10	Pomeranian Voivodeship, Poland	17.821,54.577,17.879,54.612	10	6
+r9300401	Łebieńska Huta	10	Pomeranian Voivodeship, Poland	18.149,54.418,18.208,54.461	8	0
+r9300416	Łebno	10	Pomeranian Voivodeship, Poland	18.11,54.436,18.179,54.491	9	5
 r9495976	Łutsel K'e	10	Northwest Territories, Canada	-110.747,62.4,-110.65,62.424	11	4
+r9752595	Łubniany	10	Opole Voivodeship, Poland	17.969,50.765,18.043,50.802	10	6

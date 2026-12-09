@@ -117,12 +117,21 @@ test("index: a place with its region abbreviated (Victoria, BC)", async () => {
   }
 });
 
-test("index: point-only cities are included (London, England)", async () => {
+test("index: a boundary with a city's Wikidata item takes its name (Greater London is London)", async () => {
   const london = await top("london", [-0.1, 51.5]);
-  assert.match(london.osm, /^n/);
+  assert.equal(london.osm, "r175342");
+  assert.equal(london.name, "London");
   assert.equal(london.context, "England, United Kingdom");
-  const [w, s, e, n] = london.bbox;
-  assert.ok(w < -0.1 && e > -0.1 && s < 51.5 && n > 51.5);
+  // Still found by its own name.
+  assert.equal((await top("greater london")).osm, "r175342");
+});
+
+test("index: point-only cities are included (Copenhagen)", async () => {
+  const cph = await top("copenhagen", [12.57, 55.68]);
+  assert.match(cph.osm, /^n/);
+  assert.equal(cph.context, "Capital Region of Denmark, Denmark");
+  const [w, s, e, n] = cph.bbox;
+  assert.ok(w < 12.57 && e > 12.57 && s < 55.68 && n > 55.68);
 });
 
 const KW_CENTRE = [-80.48, 43.43];

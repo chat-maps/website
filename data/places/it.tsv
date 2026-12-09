@@ -1,348 +1,494 @@
-n10972065863	Itigidi	9	Cross River, Nigeria	8.003,5.874,8.04,5.91	0	0
-n11327649700	Itaipava	9	Rio de Janeiro, Brasil	-43.162,-22.431,-43.123,-22.395	11	0
-n1150928047	Itang	9	ጋምቤላ ሕዝቦች ክልል Gambela جامبلا, Ethiopia	34.25,8.179,34.286,8.215	9	0
-n1150977986	Itiya	9	ኦሮሚያ ክልል Oromia أوروميا, Ethiopia	39.215,8.115,39.252,8.151	9	0
+n10972065863	Itigidi	9	Cross River State, Nigeria	8.003,5.874,8.04,5.91	0	0
+n1150928047	Itang	9	Gambela Region, Ethiopia	34.25,8.179,34.286,8.215	9	0
+n1150977986	Itiya	9	Oromia Region, Ethiopia	39.215,8.115,39.252,8.151	9	0
 n12638756480	ITC Dan	9	Nagaland, India	95.104,26.267,95.144,26.303	0	0
-n13428743487	Itaipuaçú	9	Rio de Janeiro, Brasil	-42.983,-22.962,-42.944,-22.926	0	0
-n135528581	Itea	9	Στερεάς Ελλάδας, Ελλάς	22.401,38.415,22.447,38.451	13	7
-n1876686933	Ittoqqortoormiit	9	Kalaallit Nunaat, Danmark	-22.016,70.468,-21.908,70.504	15	0
-n198495260	Itogon	9	Cordillera Administrative Region, Philippines	120.658,16.342,120.696,16.378	11	9
-n2046843969	Itarsi	9	Madhya Pradesh, India	77.743,22.594,77.782,22.631	0	8
-n2083909806	Ito	9	Ennedi Est إنيدي الشرقية, Tchad تشاد	22.451,16.306,22.489,16.342	0	0
+n13428743487	Itaipuaçú	9	Rio de Janeiro, Brazil	-42.983,-22.962,-42.944,-22.926	0	0
+n135528581	Itea	9	Thessaly and Central Greece, Greece	22.401,38.415,22.447,38.451	13	7
+n1465090325	Iturbe	9	Guairá, Paraguay	-56.507,-26.076,-56.467,-26.04	10	0
+n1466702286	Itacurubí del Rosario	9	San Pedro, Paraguay	-56.845,-24.554,-56.805,-24.518	10	8
+n1788539887	Itapé	9	Guairá, Paraguay	-56.635,-25.87,-56.595,-25.834	10	0
+n1876686933	Ittoqqortoormiit	9	Greenland	-22.016,70.468,-21.908,70.504	15	0
+n198495260	Itogon	9	Benguet, Philippines	120.659,16.342,120.697,16.378	11	9
+n2083909806	Ito	9	East Ennedi, Chad	22.451,16.306,22.489,16.342	0	0
+n2094085354	Iten	9	Elgeyo-Marakwet County, Kenya	35.492,0.655,35.528,0.691	0	9
 n2100158946	Itawa	9	Rajasthan, India	76.359,25.521,76.399,25.557	0	8
-n2161893578	Iturbide	9	Nuevo León, México	-99.925,24.708,-99.885,24.744	0	6
-n245756095	Itanagar	8	藏南, India	93.603,27.08,93.644,27.116	14	7
-n2481972072	Itna	9	ঢাকা বিভাগ, বাংলাদেশ	91.077,24.509,91.117,24.545	0	0
-n258309920	Itigi	9	Singida, Tanzania	34.48,-5.72,34.517,-5.684	9	0
-n298454189	Iturbide	9	Campeche, México	-89.622,19.56,-89.583,19.596	0	7
+n2161893578	Iturbide	9	Nuevo León, Mexico	-99.925,24.708,-99.885,24.744	0	6
+n245756095	Itanagar	8	Arunachal Pradesh, India	93.603,27.08,93.644,27.116	14	7
+n2481972072	Itna	9	Dhaka Division, Bangladesh	91.077,24.509,91.117,24.545	0	0
+n258309920	Itigi	9	Singida Region, Tanzania	34.48,-5.72,34.517,-5.684	9	0
+n2687991387	Itapúa Poty	9	Itapúa, Paraguay	-55.54,-26.649,-55.5,-26.613	0	0
+n2729949191	Itacurubí de la Cordillera	9	Cordillera Department, Paraguay	-56.868,-25.481,-56.828,-25.445	10	0
+n298454189	Iturbide	9	Campeche, Mexico	-89.622,19.56,-89.583,19.596	0	7
 n3126633143	Itaba	9	Gitega, Burundi	30.009,-3.634,30.045,-3.598	8	9
-n332569650	Itsa	9	الفيوم, مصر	30.78,29.222,30.821,29.259	10	0
-n416644229	Itaporã	9	Bahia, Brasil	-39.172,-12.642,-39.135,-12.606	0	8
-n416645058	Itabatã	9	Bahia, Brasil	-39.881,-18.02,-39.843,-17.984	10	8
-n443806481	Ituango	9	Antioquia, Colombia	-75.782,7.154,-75.746,7.19	12	8
+n332569650	Itsa	9	Faiyum, Egypt	30.78,29.222,30.821,29.259	10	0
 n4853152892	Itezhi-Tezhi	9	Southern Province, Zambia	26,-15.762,26.037,-15.726	0	0
-n501447786	Ita Egbe	9	Ogun, Nigeria	2.814,6.629,2.851,6.665	0	8
-n501522857	Itu	9	Akwa Ibom, Nigeria	7.96,5.183,7.996,5.219	0	0
-n501523785	Ita-Ogbolu	9	Ondo, Nigeria	5.229,7.35,5.265,7.386	0	0
+n501447786	Ita Egbe	9	Ogun State, Nigeria	2.814,6.629,2.851,6.665	0	8
+n501522857	Itu	9	Akwa Ibom State, Nigeria	7.96,5.183,7.996,5.219	0	0
+n501523785	Ita-Ogbolu	9	Ondo State, Nigeria	5.229,7.35,5.265,7.386	0	0
 n5624671350	Ithaca	9	Mahaica-Berbice, Guyana	-57.561,6.21,-57.524,6.246	0	0
-n703177218	Itagüí	9	Antioquia, Colombia	-75.645,6.137,-75.574,6.208	13	10
-n965847968	Itaga	9	Tabora, Tanzania	32.715,-4.918,32.751,-4.882	0	0
+n768601971	Itay el-Barud	9	Lake, Egypt	30.644,30.869,30.686,30.905	0	0
+n965847968	Itaga	9	Tabora Region, Tanzania	32.715,-4.918,32.751,-4.882	0	0
+r10027780	Itwa	4	Uttar Pradesh, India	82.472,27.189,82.912,27.423	0	0
+r10061215	Itanagar EAC	4	Arunachal Pradesh, India	93.493,27.019,93.688,27.184	0	0
+r10109376	Itamati	4	Odisha, India	85.111,20.077,85.254,20.197	0	0
 r1022338	Itteringham	10	England, United Kingdom	1.151,52.815,1.22,52.853	9	4
+r10267829	Itarhi	4	Bihar, India	83.902,25.365,84.12,25.517	0	0
+r10362592	Itahar	4	West Bengal, India	88.034,25.245,88.27,25.578	11	0
 r10663957	Itezhi-Tezhi District	4	Southern Province, Zambia	25.214,-16.569,27.28,-15.283	9	0
-r10762972	Itäharju	6	Varsinais-Suomi, Suomi / Finland	22.293,60.44,22.331,60.455	9	0
-r1104553	Ittre	10	Wallonie, België / Belgique / Belgien	4.197,50.613,4.324,50.679	12	7
-r11179952	Iturrietako partzuergoa	6	Euskadi, España	-2.365,42.769,-2.305,42.814	5	0
+r10893050	Itgaon	10	Maharashtra, India	79.635,20.983,79.661,21.001	0	5
+r10938260	Itan	10	Maharashtra, India	79.743,20.731,79.782,20.784	0	6
+r10980994	Itgaon	10	Maharashtra, India	79.628,20.821,79.655,20.847	0	6
+r11038707	Itanema	11	Santa Catarina, Brazil	-49.392,-28.436,-49.381,-28.425	0	0
+r1104553	Ittre	10	Wallonia, Belgium	4.197,50.613,4.324,50.679	12	7
+r11179952	Iturrietako partzuergoa	6	Autonomous Community of the Basque Country, Spain	-2.365,42.769,-2.305,42.814	5	0
 r11259942	Ituni	9	Upper Demerara-Berbice, Guyana	-58.262,5.362,-57.833,5.627	9	0
 r114475	Italy	10	Texas, United States	-96.908,32.163,-96.862,32.207	12	6
+r11621000	Itapuã	10	Rio Grande do Sul, Brazil	-51.069,-30.292,-50.999,-30.23	0	0
+r11947575	Ithaca	10	Wisconsin, United States	-90.311,43.293,-90.192,43.381	9	5
 r11961538	Ituna	9	Saskatchewan, Canada	-103.508,51.162,-103.481,51.174	10	0
 r11961539	Ituna Bon Accord No. 246	4	Saskatchewan, Canada	-103.705,51.122,-103.27,51.387	8	0
-r12096449	Itä-Hakkila	6	Uusimaa, Suomi / Finland	25.093,60.284,25.129,60.298	0	0
-r12379916	Itahari	6	कोशी प्रदेश, नेपाल	87.203,26.61,87.328,26.737	13	0
+r12199768	İTOB Organize Sanayi Bölgesi	6	Izmir, Turkey	27.195,38.18,27.214,38.208	0	0
+r12379916	Itahari	8	Koshi Province, Nepal	87.203,26.61,87.328,26.737	13	0
 r125476	Itasca	10	Illinois, United States	-88.051,41.956,-87.985,41.993	12	7
-r12740174	I Terzi	11	Lazio, Italia	12.197,42.017,12.2,42.022	0	0
-r13015704	Itigi	4	Singida, Tanzania	33.487,-7.537,34.913,-5.405	9	0
+r12740174	I Terzi	11	Lazio, Italy	12.197,42.017,12.2,42.022	0	0
+r13015704	Itigi	4	Singida Region, Tanzania	33.487,-7.537,34.913,-5.405	9	0
 r13015734	Itilima	4	Simiyu, Tanzania	33.652,-3.107,35.195,-2.674	9	0
+r1316179	Ituango	9	Antioquia, Colombia	-76.381,7.045,-75.445,7.597	12	8
+r13319873	Itanos Municipal Unit	6	Region of Crete, Greece	26.131,35.054,26.353,35.317	10	0
 r13405138	Italaque	10	La Paz, Bolivia	-69.047,-15.481,-69.04,-15.475	8	5
-r135157	Ithaca	10	Michigan, United States	-84.627,43.27,-84.568,43.306	11	6
+r1343279	Itagüí	9	Antioquia, Colombia	-75.646,6.154,-75.581,6.199	13	10
+r135157	Ithaca	8	Michigan, United States	-84.627,43.27,-84.568,43.306	11	6
+r13577255	Itakheda	10	Maharashtra, India	80,20.763,80.032,20.779	0	6
 r13578505	Itta Bena	10	Mississippi, United States	-90.34,33.488,-90.315,33.512	14	6
-r14186141	Itești	4	Bacău, România	26.805,46.614,26.911,46.696	0	0
-r14910841	Ituri	6	Équateur, République démocratique du Congo	18.238,0.033,18.25,0.046	0	0
-r1513432	Itbayat	9	Cagayan Valley, Philippines	121.639,20.553,122.102,21.257	13	6
-r152790	Itzehoe	9	Schleswig-Holstein, Deutschland	9.47,53.901,9.579,53.964	15	0
+r13804234	Itzalle / Izal	11	Navarre, Spain	-1.164,42.784,-1.103,42.831	9	3
+r13804234	Itzalle	11	Navarre, Spain	-1.164,42.784,-1.103,42.831	9	3
+r14186141	Itești	10	Romania	26.805,46.614,26.911,46.696	7	5
+r14213778	Itki	10	Maharashtra, India	77.278,20.984,77.32,21.011	0	0
+r14221902	Ittamgaon	10	Maharashtra, India	78.15,21.332,78.179,21.362	0	0
+r14262449	Itkhed	11	Maharashtra, India	76.595,20.915,76.614,20.929	0	0
+r14341703	Itna Upazila	4	Dhaka Division, Bangladesh	90.939,24.455,91.235,24.643	10	0
+r14411859	Itaipuaçu	10	Rio de Janeiro, Brazil	-43.025,-22.977,-42.89,-22.905	11	9
+r14451164	Itaipava	9	Rio de Janeiro, Brazil	-43.218,-22.44,-43.021,-22.326	11	8
+r14591253	Itajara	10	Rio de Janeiro, Brazil	-42.097,-21.356,-41.964,-21.223	0	5
+r14602650	Itacurussá	10	Rio de Janeiro, Brazil	-44.012,-23.102,-43.793,-22.882	0	7
+r14628355	Itambi	10	Rio de Janeiro, Brazil	-42.96,-22.741,-42.95,-22.725	0	0
+r1513432	Itbayat	9	Batanes, Philippines	121.639,20.553,122.102,21.257	13	6
+r152790	Itzehoe	9	Schleswig-Holstein, Germany	9.47,53.901,9.579,53.964	15	9
 r153016	Itancourt	10	Hauts-de-France, France	3.323,49.789,3.377,49.817	11	5
-r1563943	Itzac	10	Occitanie, France	1.81,44.031,1.886,44.076	10	4
-r16076905	Itikka	6	Etelä-Pohjanmaa, Suomi / Finland	22.818,62.794,22.835,62.803	8	0
+r1563943	Itzac	10	Occitania, France	1.81,44.031,1.886,44.076	10	4
+r15863559	Itapicuru	9	Bahia, Brazil	-38.445,-11.465,-38.026,-11.012	0	8
+r16307841	Itawa Khurd	10	Madhya Pradesh, India	75.136,23.301,75.164,23.33	0	0
+r16310111	Itawa Kalan	10	Madhya Pradesh, India	75.097,23.274,75.132,23.299	0	0
+r16326459	Itayali	10	Madhya Pradesh, India	75.105,24.071,75.126,24.099	0	0
+r16376139	Itawa	10	Madhya Pradesh, India	75.592,23.35,75.626,23.369	0	0
+r16378745	Itawa	10	Madhya Pradesh, India	75.71,23.43,75.76,23.468	0	0
+r16384628	Itawa	10	Madhya Pradesh, India	76.022,23.389,76.049,23.415	0	0
+r16392953	Itawa	11	Madhya Pradesh, India	75.389,23.126,75.43,23.157	0	0
+r16411901	Itawa	10	Madhya Pradesh, India	76.613,23.541,76.657,23.575	0	0
+r16446810	Itma	11	Madhya Pradesh, India	77.565,25.407,77.592,25.435	0	0
+r16451691	Itwai	10	Madhya Pradesh, India	77.314,26.1,77.351,26.13	0	0
+r16452723	Itwa	11	Madhya Pradesh, India	77.426,26.274,77.452,26.285	0	0
+r16456358	Itma	10	Madhya Pradesh, India	78.042,25.865,78.085,25.929	0	0
+r16462239	Itonda	10	Madhya Pradesh, India	78.803,26.056,78.83,26.074	0	0
+r16468665	Itawali	10	Madhya Pradesh, India	77.884,26.295,77.92,26.328	0	0
 r1647001	Itín	10	Chaco, Argentina	-61.329,-27.493,-61.32,-27.481	8	5
+r16470519	Itaiya	11	Madhya Pradesh, India	78.123,24.075,78.141,24.094	0	0
+r16470999	Itwa	10	Madhya Pradesh, India	78.561,24.248,78.593,24.29	0	0
+r16480091	Itwan	10	Madhya Pradesh, India	79.917,25.207,79.957,25.227	0	0
+r16493084	Itwan Khas	10	Madhya Pradesh, India	80.345,24.772,80.402,24.801	0	0
+r16493513	Itori	10	Madhya Pradesh, India	80.033,24.362,80.066,24.383	0	0
+r16499452	Itma	10	Madhya Pradesh, India	80.813,24.668,80.939,24.731	0	0
+r16499796	Itaur	10	Madhya Pradesh, India	81.029,24.669,81.05,24.692	0	0
+r16501116	Itma	10	Madhya Pradesh, India	80.708,24.173,80.734,24.202	0	0
+r16501521	Itma	10	Madhya Pradesh, India	81.11,24.374,81.135,24.401	0	0
+r16506369	Itauri	10	Madhya Pradesh, India	81.478,25.003,81.516,25.026	0	0
+r16530290	Itka	10	Madhya Pradesh, India	80.106,22.399,80.138,22.426	0	0
+r16546281	Itava	10	Madhya Pradesh, India	78.349,21.612,78.399,21.638	0	0
+r16553444	Itawa	10	Madhya Pradesh, India	78.063,21.523,78.139,21.578	0	0
+r16558348	Itwa	10	Madhya Pradesh, India	76.884,21.898,76.928,21.917	0	0
+r16559078	Itwa	10	Madhya Pradesh, India	76.533,21.669,76.571,21.702	0	0
+r16559542	Itariya	10	Madhya Pradesh, India	76.097,21.561,76.15,21.596	0	0
+r16608260	Itwa	11	Madhya Pradesh, India	79.653,24.042,79.673,24.06	0	0
+r16608262	Itwanhiralal	10	Madhya Pradesh, India	79.548,24.03,79.573,24.042	0	0
+r16621761	Itaya Kalan	10	Madhya Pradesh, India	77.523,23.039,77.544,23.06	0	0
+r16625897	Itua	11	Madhya Pradesh, India	78.433,22.826,78.447,22.842	0	0
+r16625898	Itarsi	9	Madhya Pradesh, India	77.748,22.589,77.806,22.636	0	8
+r16643461	Itwar	10	Madhya Pradesh, India	77.87,22.892,77.883,22.905	0	0
+r16643462	Itawa Khurd	10	Madhya Pradesh, India	77.018,22.783,77.052,22.82	0	0
+r16643463	Itawa Kalan	10	Madhya Pradesh, India	77.115,22.631,77.156,22.673	0	0
+r16643465	Itarsi	10	Madhya Pradesh, India	77.114,22.619,77.148,22.653	0	0
+r16643466	Itarsi	10	Madhya Pradesh, India	77.481,22.699,77.498,22.734	0	0
+r16673172	Itwa	10	Madhya Pradesh, India	76.386,21.652,76.409,21.693	0	0
+r16678084	Itma	10	Madhya Pradesh, India	80.727,24.553,80.765,24.565	0	0
 r166907	Itxassou	10	Nouvelle-Aquitaine, France	-1.446,43.267,-1.363,43.353	13	6
-r16701720	Itibo ward	6	Nyamira, Kenya	34.975,-0.598,35.033,-0.53	0	0
-r1682496	Ittigen	9	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.453,46.967,7.492,46.999	12	8
-r16826533	Itzenhain	11	Hessen, Deutschland	9.053,50.913,9.076,50.938	7	0
-r1683660	Itingen	10	Basel-Landschaft, Schweiz / Suisse / Svizzera / Svizra	7.775,47.449,7.798,47.478	11	6
+r16701720	Itibo ward	6	Nyamira County, Kenya	34.975,-0.598,35.033,-0.53	0	0
+r1682496	Ittigen	9	Bern, Switzerland	7.453,46.967,7.492,46.999	12	8
+r16826533	Itzenhain	11	Hesse, Germany	9.053,50.913,9.076,50.938	7	0
+r1683660	Itingen	10	Basel-Landschaft, Switzerland	7.775,47.449,7.798,47.478	11	6
 r168628	Iteuil	10	Nouvelle-Aquitaine, France	0.252,46.454,0.329,46.508	11	6
 r169567	Ithaca	10	Nebraska, United States	-96.545,41.155,-96.532,41.163	9	4
-r17433664	Ittenhausen	10	Baden-Württemberg, Deutschland	9.307,48.185,9.351,48.233	0	0
-r1749732	Itum-Kalinsky District	4	Чечня, Россия	45.085,42.522,45.806,42.844	11	0
-r174979	Ithaca	8	New York, United States	-76.527,42.418,-76.47,42.467	16	9
-r1760078	Itabashi	8	東京都, 日本	139.625,35.736,139.723,35.801	15	11
+r17227906	Itepela	4	Niassa Province, Mozambique	35.481,-13.971,36.069,-13.555	0	0
+r17417732	Ittagalapura	10	Karnataka, India	77.535,13.161,77.557,13.175	0	0
+r17433664	Ittenhausen	10	Baden-Württemberg, Germany	9.307,48.185,9.351,48.233	0	0
+r1749732	Itum-Kalinsky District	4	Chechnya, Russia	45.085,42.522,45.806,42.844	11	0
+r17567310	Itinga	11	Santa Catarina, Brazil	-48.759,-26.668,-48.708,-26.623	0	0
+r1760078	Itabashi	8	Japan	139.625,35.736,139.723,35.801	15	11
+r1776014	Itzelberg	10	Baden-Württemberg, Germany	10.12,48.724,10.154,48.747	9	0
 r1796049	Itasca County	4	Minnesota, United States	-94.42,47.027,-93.056,47.899	12	9
-r18051050	Itatka	10	Томская область, Россия	85.568,56.804,85.633,56.842	9	6
-r18136123	Itsangana II	6	Matsiatra Ambony, Madagasikara / Madagascar	47.231,-21.359,47.259,-21.324	0	0
-r18136124	Itsangana I	6	Matsiatra Ambony, Madagasikara / Madagascar	47.212,-21.346,47.236,-21.323	0	0
-r1817806	Itterbeck	10	Niedersachsen, Deutschland	6.699,52.468,6.852,52.558	11	6
-r1826751	Itapemirim	9	Espírito Santo, Brasil	-41.12,-21.11,-40.758,-20.866	12	9
-r183345	Ithaca	11	Ohio, United States	-84.555,39.936,-84.551,39.939	9	4
+r18051050	Itatka	10	Tomsk Oblast, Russia	85.568,56.804,85.633,56.842	9	6
+r18151314	Itagyala	10	Karnataka, India	77.505,18.233,77.531,18.264	0	0
+r1817806	Itterbeck	10	Lower Saxony, Germany	6.699,52.468,6.852,52.558	11	6
+r1826751	Itapemirim	9	Espírito Santo, Brazil	-41.12,-21.11,-40.758,-20.866	12	9
+r183345	Ithaca	10	Ohio, United States	-84.555,39.936,-84.552,39.939	9	4
 r1833627	Itawamba County	4	Mississippi, United States	-88.545,34.087,-88.156,34.465	13	8
-r1842144	Itaguaçu	9	Espírito Santo, Brasil	-40.997,-19.889,-40.756,-19.559	11	8
-r1842157	Itarana	9	Espírito Santo, Brasil	-40.971,-20.075,-40.774,-19.835	11	8
-r18471877	Itsari	10	Дагестан, Россия	47.58,41.996,47.585,41.998	9	1
-r185601	Itupiranga	9	Pará, Brasil	-50.516,-5.467,-49.311,-4.687	11	9
-r185625	Itaituba	8	Pará, Brasil	-57.861,-8.406,-55.024,-3.659	13	10
-r18629652	Itätulli	6	Satakunta, Suomi / Finland	21.798,61.48,21.816,61.489	9	0
-r18735119	Itäranta	6	Kymenlaakso, Suomi / Finland	26.96,60.493,26.998,60.522	0	0
-r1874329	Ite	10	Tacna, Perú	-71.139,-17.977,-70.716,-17.647	10	6
-r18798986	Itivand District	5	استان لرستان, ایران	47.423,33.869,47.971,34.246	8	0
-r1919876	Ituata	10	Puno, Perú	-70.325,-14.098,-69.85,-13.616	9	7
-r192818	Ituri	3	République démocratique du Congo	27.43,0.52,31.306,3.683	14	0
-r19637292	Itakumari Union	6	রংপুর বিভাগ, বাংলাদেশ	89.347,25.673,89.428,25.738	6	0
-r19688956	Itakhola Union	6	রংপুর বিভাগ, বাংলাদেশ	88.845,25.898,88.911,25.962	7	0
-r19883381	Ittamadu	6	Karnataka, India	77.538,12.918,77.544,12.929	0	0
-r20137061	Itsah	6	Ngazidja القمر الكبرى, Comores Komori جزر القمر	43.436,-11.94,43.518,-11.802	0	0
-r20314856	Ithiru ward	6	Murang`a, Kenya	36.945,-0.912,37.037,-0.85	0	0
-r20314996	Ithanga ward	6	Murang`a, Kenya	37.294,-1.049,37.421,-0.923	0	0
-r20731905	Itaurú	11	Ceará, Brasil	-40.702,-4.76,-40.642,-4.722	0	0
-r2103185	Iturup	1		146.859,44.424,148.894,45.557	17	0
-r21156905	Itampolo	10	Atsimo-Andrefana, Madagasikara / Madagascar	43.663,-24.842,44.353,-24.152	9	0
-r2181961	Ittervoort	10	Limburg, Nederland	5.808,51.159,5.853,51.188	10	6
-r2211896	Ithaca	4	Ιονίων Νήσων, Ελλάς	20.615,38.282,21.12,38.568	10	0
-r2213765	Italva	9	Rio de Janeiro, Brasil	-41.781,-21.596,-41.551,-21.317	12	8
-r2213766	Itaperuna	8	Rio de Janeiro, Brasil	-42.196,-21.402,-41.585,-21.03	13	10
-r2215550	Itaocara	9	Rio de Janeiro, Brasil	-42.237,-21.861,-41.937,-21.597	11	8
-r2217373	Itatiaia	9	Rio de Janeiro, Brasil	-44.663,-22.566,-44.479,-22.32	13	8
-r2219088	Itaguaí	8	Rio de Janeiro, Brasil	-43.94,-23.064,-43.667,-22.692	14	10
-r2220784	Itaboraí	8	Rio de Janeiro, Brasil	-43.033,-22.877,-42.733,-22.635	13	10
-r242315	Itati	10	Rio Grande do Sul, Brasil	-50.252,-29.602,-50.075,-29.322	10	6
-r242331	Itapuca	10	Rio Grande do Sul, Brasil	-52.33,-28.829,-52.059,-28.679	10	6
-r242425	Itaqui	9	Rio Grande do Sul, Brasil	-56.779,-29.427,-55.477,-28.848	12	9
-r242462	Itatiba do Sul	10	Rio Grande do Sul, Brasil	-52.54,-27.495,-52.419,-27.216	10	7
-r242653	Itacurubi	10	Rio Grande do Sul, Brasil	-55.551,-28.982,-54.96,-28.649	10	6
-r242662	Itaara	10	Rio Grande do Sul, Brasil	-53.856,-29.66,-53.687,-29.462	10	7
+r18471877	Itsari	10	Dagestan, Russia	47.58,41.996,47.585,41.998	9	1
+r1848651	Itaquari	10	Espírito Santo, Brazil	-40.522,-20.4,-40.354,-20.3	0	0
+r185601	Itupiranga	9	Pará, Brazil	-50.516,-5.467,-49.311,-4.687	11	9
+r185625	Itaituba	8	Pará, Brazil	-57.861,-8.406,-55.024,-3.659	13	10
+r1874329	Ite	10	Tacna, Peru	-71.139,-17.977,-70.716,-17.647	10	6
+r18762117	Itaiúba	10	São Paulo, Brazil	-49.883,-20.721,-49.877,-20.717	0	0
+r18798986	Itivand District	4	Lorestan Province, Iran	47.423,33.869,47.971,34.246	8	0
+r1887734	Itaoca	10	Espírito Santo, Brazil	-41.185,-20.803,-41.099,-20.695	0	0
+r1894820	Itaipava	10	Espírito Santo, Brazil	-40.836,-20.944,-40.758,-20.866	0	0
+r1894821	Itapecoá	10	Espírito Santo, Brazil	-41.057,-20.96,-40.942,-20.869	0	0
+r1901210	Itaici	10	Espírito Santo, Brazil	-41.605,-20.576,-41.472,-20.427	0	0
+r1910718	Itaguaçu	9	Espírito Santo, Brazil	-40.997,-19.892,-40.771,-19.702	0	8
+r1910719	Itaimbé	10	Espírito Santo, Brazil	-40.939,-19.692,-40.805,-19.559	0	0
+r1910720	Itaçu	10	Espírito Santo, Brazil	-40.838,-19.784,-40.756,-19.58	0	0
+r1919876	Ituata	10	Puno, Peru	-70.325,-14.098,-69.85,-13.616	9	7
+r1920433	Itapina	10	Espírito Santo, Brazil	-40.883,-19.619,-40.709,-19.398	0	0
+r1921244	Itauninhas	10	Espírito Santo, Brazil	-40.209,-18.618,-39.942,-18.444	7	0
+r192818	Ituri	3	Democratic Republic of the Congo	27.43,0.52,31.306,3.683	14	0
+r19637292	Itakumari Union	6	Rangpur Division, Bangladesh	89.347,25.673,89.428,25.738	6	0
+r1968080	Itaúnas	10	Espírito Santo, Brazil	-39.959,-18.427,-39.664,-18.179	12	6
+r19688956	Itakhola Union	6	Rangpur Division, Bangladesh	88.845,25.898,88.911,25.962	7	0
+r1975354	Itamira	10	Espírito Santo, Brazil	-40.619,-18.413,-40.423,-18.188	0	0
+r1976676	Itabaiana	10	Espírito Santo, Brazil	-40.625,-18.023,-40.369,-17.892	0	0
+r19815966	Itasca	11	Wisconsin, United States	-92.042,46.662,-91.932,46.711	0	0
+r1982202	Itaperuna	10	Espírito Santo, Brazil	-40.785,-18.803,-40.682,-18.678	0	0
+r20137061	Itsah	6	Grande Comore, Comoros	43.436,-11.94,43.518,-11.802	0	0
+r20137076	Itsandra-Hamanvou	4	Grande Comore, Comoros	43.259,-11.714,43.351,-11.507	0	0
+r20314856	Ithiru ward	6	Murang'a County, Kenya	36.945,-0.912,37.037,-0.85	0	0
+r20314996	Ithanga ward	6	Murang'a County, Kenya	37.294,-1.049,37.421,-0.923	0	0
+r20576201	Italva	9	Rio de Janeiro, Brazil	-41.781,-21.596,-41.551,-21.317	0	8
+r20603124	Itapebussu	10	Ceará, Brazil	-38.961,-4.092,-38.893,-3.945	0	7
+r20657941	Itamotinga	10	Bahia, Brazil	-40.277,-9.512,-39.861,-9.055	0	8
+r20658152	Itatiaia do Alto Bonito	10	Bahia, Brazil	-39.925,-11.504,-39.756,-11.316	0	7
+r20660746	Itaguaçu da Bahia	9	Bahia, Brazil	-42.539,-11.29,-41.822,-10.186	0	8
+r20731905	Itaurú	11	Ceará, Brazil	-40.702,-4.76,-40.642,-4.722	0	0
+r21156905	Itampolo	10	Atsimo-Andrefana, Madagascar	43.663,-24.842,44.353,-24.152	9	0
+r21401828	Itzenbüttel	10	Lower Saxony, Germany	9.907,53.303,9.948,53.333	7	0
+r21674093	Itapeim	10	Ceará, Brazil	-38.304,-4.458,-37.982,-4.344	0	0
+r21692251	Itacima	10	Ceará, Brazil	-38.791,-4.166,-38.712,-4.091	0	0
+r21720786	Itagi	9	Bahia, Brazil	-40.113,-14.289,-39.935,-14.048	0	8
+r21726043	Itaguá	10	Ceará, Brazil	-40.384,-7.027,-40.239,-6.891	0	0
+r2181961	Ittervoort	10	Limburg, Netherlands	5.808,51.159,5.853,51.188	10	6
+r21916985	Itans	10	Ceará, Brazil	-38.926,-4.74,-38.782,-4.584	0	0
+r21918274	Itacolomy	11	Ceará, Brazil	-39.576,-3.653,-39.539,-3.614	0	0
+r21988144	Itaipaba	10	Ceará, Brazil	-38.619,-4.222,-38.52,-4.128	0	0
+r22053224	Itamaracá	10	Ceará, Brazil	-40.416,-3.902,-40.344,-3.799	0	0
+r2211896	Ithaca Municipality	6	Peloponnese, Western Greece and the Ionian, Greece	20.615,38.282,21.12,38.568	10	0
+r2213766	Itaperuna	8	Rio de Janeiro, Brazil	-42.196,-21.402,-41.585,-21.03	13	10
+r2215550	Itaocara	9	Rio de Janeiro, Brazil	-42.237,-21.861,-41.937,-21.597	11	8
+r22172330	Itaporanga	10	Rondônia, Brazil	-61.373,-11.636,-61.072,-11.497	0	0
+r2217373	Itatiaia	9	Rio de Janeiro, Brazil	-44.663,-22.566,-44.479,-22.32	13	8
+r22182137	Itarana	9	Espírito Santo, Brazil	-40.971,-20.075,-40.774,-19.835	0	8
+r2219088	Itaguaí	8	Rio de Janeiro, Brazil	-43.94,-23.064,-43.667,-22.692	14	10
+r2220784	Itaboraí	8	Rio de Janeiro, Brazil	-43.033,-22.877,-42.733,-22.635	13	10
+r22228455	Itapeaçu	10	Amazonas, Brazil	-58.145,-3.058,-57.885,-2.787	0	0
+r22334547	Ittenberg	11	Baden-Württemberg, Germany	9.48,48.971,9.524,48.994	7	0
+r22335932	Itainópolis	9	Piauí, Brazil	-41.644,-7.552,-41.31,-7.26	0	8
+r22335993	Itaueira	9	Piauí, Brazil	-43.507,-7.734,-42.798,-7.222	0	8
+r242425	Itaqui	9	Rio Grande do Sul, Brazil	-56.779,-29.427,-55.477,-28.848	12	9
 r2547591	Ituzaingó	8	Buenos Aires, Argentina	-58.718,-34.686,-58.654,-34.628	13	10
-r255395	It Heidenskip	10	Fryslân, Nederland	5.453,52.916,5.565,52.979	10	5
+r255395	It Heidenskip	10	Frisia, Netherlands	5.453,52.916,5.565,52.979	10	5
 r2622406	Ituzaingó	10	San José, Uruguay	-56.432,-34.425,-56.42,-34.416	9	5
-r2656525	Itens	10	Fryslân, Nederland	5.628,53.095,5.666,53.113	9	4
-r2682916	Itako	8	茨城県, 日本	140.485,35.903,140.624,36.012	14	8
-r276239	Itter	10	Tirol, Österreich	12.114,47.456,12.193,47.491	12	6
-r2782270	Ittendorf	10	Baden-Württemberg, Deutschland	9.309,47.677,9.387,47.719	9	5
-r2826589	Itzer	10	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.158,32.851,-4.941,33.083	10	8
+r2656525	Itens	10	Frisia, Netherlands	5.628,53.095,5.666,53.113	9	4
+r2682916	Itako	8	Ibaraki Prefecture, Japan	140.485,35.903,140.624,36.012	14	8
+r276239	Itter	10	Tyrol, Austria	12.114,47.456,12.193,47.491	12	6
+r2782270	Ittendorf	10	Baden-Württemberg, Germany	9.309,47.677,9.387,47.719	9	5
+r2826589	Itzer	10	Drâa-Tafilalet, Morocco	-5.158,32.851,-4.941,33.083	10	8
 r2953251	Itchingfield	10	England, United Kingdom	-0.417,51.021,-0.362,51.066	9	0
-r296511	Itapiranga	9	Santa Catarina, Brasil	-53.837,-27.221,-53.548,-27.004	12	8
-r296604	Ituporanga	9	Santa Catarina, Brasil	-49.694,-27.585,-49.381,-27.305	12	8
-r296608	Itapema	9	Santa Catarina, Brasil	-48.69,-27.151,-48.584,-27.048	14	9
-r296613	Itaiópolis	9	Santa Catarina, Brasil	-50.128,-26.786,-49.654,-26.231	12	8
-r296635	Itá	10	Santa Catarina, Brasil	-52.442,-27.32,-52.19,-27.179	12	7
-r296666	Itajaí	8	Santa Catarina, Brasil	-48.869,-27.096,-48.621,-26.838	14	10
-r296679	Itapoá	9	Santa Catarina, Brasil	-48.745,-26.206,-48.568,-25.956	13	8
-r297524	Itambé	10	Paraná, Brasil	-52.119,-23.818,-51.92,-23.612	11	7
-r297532	Itaúna do Sul	10	Paraná, Brasil	-52.966,-22.782,-52.816,-22.678	10	7
-r297538	Itambaracá	10	Paraná, Brasil	-50.542,-23.069,-50.335,-22.907	10	7
-r297621	Itaguajé	10	Paraná, Brasil	-52.033,-22.803,-51.901,-22.54	10	7
-r297632	Itaperuçu	9	Paraná, Brasil	-49.606,-25.263,-49.321,-24.959	11	8
-r297777	Itapejara d'Oeste	9	Paraná, Brasil	-52.966,-26.111,-52.723,-25.856	11	8
-r297858	Itaipulândia	9	Paraná, Brasil	-54.474,-25.248,-54.193,-25.034	11	8
-r297896	Itararé	9	São Paulo, Brasil	-49.526,-24.318,-49.121,-23.885	12	9
-r297965	Itatiba	8	São Paulo, Brasil	-46.927,-23.107,-46.67,-22.922	13	10
-r298034	Itapeva	9	São Paulo, Brasil	-49.2,-24.199,-48.549,-23.594	13	9
-r298071	Itaquaquecetuba	8	São Paulo, Brasil	-46.399,-23.512,-46.27,-23.416	14	11
-r298073	Itariri	9	São Paulo, Brasil	-47.247,-24.376,-47.022,-24.195	12	8
-r298121	Itirapina	9	São Paulo, Brasil	-47.959,-22.456,-47.711,-22.127	12	8
-r298152	Itatinga	9	São Paulo, Brasil	-48.778,-23.34,-48.428,-22.941	12	8
-r298195	Itapirapuã Paulista	10	São Paulo, Brasil	-49.319,-24.703,-49.123,-24.41	10	7
-r298206	Itajobi	9	São Paulo, Brasil	-49.234,-21.491,-48.9,-21.242	11	8
-r298216	Itu	8	São Paulo, Brasil	-47.439,-23.44,-47.116,-23.154	14	10
-r298224	Itaí	9	São Paulo, Brasil	-49.224,-23.721,-48.825,-23.248	12	8
-r298225	Itaju	10	São Paulo, Brasil	-48.908,-22.024,-48.679,-21.888	10	7
-r298289	Itapetininga	8	São Paulo, Brasil	-48.409,-23.861,-47.807,-23.408	13	10
-r298296	Itirapuã	10	São Paulo, Brasil	-47.253,-20.732,-47.096,-20.566	10	7
-r298298	Itanhaem	8	São Paulo, Brasil	-46.984,-24.253,-46.644,-23.938	13	10
-r298311	Itapecerica da Serra	8	São Paulo, Brasil	-46.938,-23.805,-46.769,-23.668	13	10
-r298331	Itupeva	9	São Paulo, Brasil	-47.147,-23.242,-46.995,-23.048	13	9
-r298353	Itapevi	8	São Paulo, Brasil	-47.031,-23.604,-46.907,-23.498	13	10
-r298372	Itaoca	10	São Paulo, Brasil	-48.949,-24.676,-48.731,-24.552	11	7
-r298384	Itapura	10	São Paulo, Brasil	-51.575,-20.69,-51.342,-20.465	11	7
-r298419	Itapuí	9	São Paulo, Brasil	-48.772,-22.32,-48.63,-22.18	11	8
-r298429	Ituverava	9	São Paulo, Brasil	-48.04,-20.481,-47.615,-20.155	12	9
-r298430	Itápolis	9	São Paulo, Brasil	-49.001,-21.716,-48.574,-21.37	12	9
-r298448	Itaberá	9	São Paulo, Brasil	-49.342,-24.125,-48.948,-23.686	11	8
-r298454	Itapira	9	São Paulo, Brasil	-46.884,-22.586,-46.617,-22.286	13	9
-r298471	Itaporanga	9	São Paulo, Brasil	-49.576,-23.806,-49.301,-23.494	11	8
-r298500	Itobi	10	São Paulo, Brasil	-47.011,-21.82,-46.843,-21.696	11	7
-r301158	Itaú	10	Rio Grande do Norte, Brasil	-38.014,-5.904,-37.856,-5.697	11	7
-r301171	Itajá	10	Rio Grande do Norte, Brasil	-36.895,-5.764,-36.703,-5.603	10	7
-r301278	Itatuba	9	Paraíba, Brasil	-35.756,-7.478,-35.534,-7.33	10	8
-r301332	Itaporanga	9	Paraíba, Brasil	-38.323,-7.397,-38.052,-7.16	11	8
-r301420	Itabaiana	9	Paraíba, Brasil	-35.434,-7.443,-35.271,-7.252	12	8
-r301468	Itapororoca	9	Paraíba, Brasil	-35.349,-6.872,-35.163,-6.751	11	8
-r302459	Itaitinga	9	Ceará, Brasil	-38.613,-4.123,-38.502,-3.859	12	9
-r302490	Itapiúna	9	Ceará, Brasil	-39.13,-4.741,-38.766,-4.46	10	8
-r302517	Itarema	9	Ceará, Brasil	-39.997,-3.274,-39.707,-2.866	11	9
-r302522	Itatira	9	Ceará, Brasil	-39.772,-4.75,-39.371,-4.465	10	8
-r302579	Itapipoca	8	Ceará, Brasil	-39.787,-3.655,-39.379,-3.079	13	10
-r302616	Itaiçaba	10	Ceará, Brasil	-37.956,-4.764,-37.616,-4.66	10	7
-r302632	Itapajé	9	Ceará, Brasil	-39.708,-3.861,-39.415,-3.612	12	9
-r302735	Itaueira	9	Piauí, Brasil	-43.507,-7.734,-42.798,-7.222	10	8
-r302796	Itainópolis	9	Piauí, Brasil	-41.644,-7.552,-41.31,-7.26	10	8
-r303576	Itambé	9	Pernambuco, Brasil	-35.335,-7.546,-34.985,-7.375	11	9
-r303619	Itacuruba	10	Pernambuco, Brasil	-38.857,-8.919,-38.62,-8.62	11	7
-r303660	Itapetim	9	Pernambuco, Brasil	-37.283,-7.497,-36.984,-7.273	11	8
-r303661	Itaquitinga	9	Pernambuco, Brasil	-35.122,-7.744,-34.924,-7.617	10	8
-r303677	Itapissuma	9	Pernambuco, Brasil	-34.943,-7.808,-34.862,-7.682	11	8
-r303756	Itaíba	9	Pernambuco, Brasil	-37.52,-9.24,-37.099,-8.798	11	8
-r303882	Itaporanga d'Ajuda	9	Sergipe, Brasil	-37.503,-11.29,-37.155,-10.826	11	9
-r303888	Itabaiana	8	Sergipe, Brasil	-37.53,-10.831,-37.32,-10.566	13	10
-r303914	Itabaianinha	9	Sergipe, Brasil	-37.936,-11.411,-37.662,-11.131	12	9
-r303921	Itabi	10	Sergipe, Brasil	-37.233,-10.175,-37.062,-10.026	10	7
-r3126745	Itatí Department	4	Corrientes, Argentina	-58.362,-27.444,-57.742,-27.261	9	0
-r3127987	Ituzaingó Department	4	Corrientes, Argentina	-57.691,-28.6,-55.813,-27.306	10	0
+r296511	Itapiranga	9	Santa Catarina, Brazil	-53.837,-27.221,-53.548,-27.004	12	8
+r296604	Ituporanga	9	Santa Catarina, Brazil	-49.693,-27.585,-49.381,-27.305	12	8
+r296608	Itapema	9	Santa Catarina, Brazil	-48.69,-27.151,-48.584,-27.048	14	9
+r296613	Itaiópolis	9	Santa Catarina, Brazil	-50.128,-26.786,-49.654,-26.231	12	8
+r296635	Itá	10	Santa Catarina, Brazil	-52.442,-27.32,-52.19,-27.179	12	7
+r296666	Itajaí	8	Santa Catarina, Brazil	-48.869,-27.096,-48.621,-26.838	14	10
+r296679	Itapoá	9	Santa Catarina, Brazil	-48.745,-26.206,-48.568,-25.956	13	8
+r297524	Itambé	10	Paraná, Brazil	-52.119,-23.818,-51.92,-23.612	11	7
+r297532	Itaúna do Sul	10	Paraná, Brazil	-52.966,-22.782,-52.816,-22.678	10	7
+r297538	Itambaracá	10	Paraná, Brazil	-50.542,-23.069,-50.335,-22.907	10	7
+r297621	Itaguajé	10	Paraná, Brazil	-52.033,-22.803,-51.901,-22.54	10	7
+r297632	Itaperuçu	9	Paraná, Brazil	-49.606,-25.263,-49.321,-24.959	11	8
+r297777	Itapejara d'Oeste	9	Paraná, Brazil	-52.966,-26.111,-52.723,-25.856	11	8
+r297858	Itaipulândia	9	Paraná, Brazil	-54.474,-25.248,-54.193,-25.034	11	8
+r297896	Itararé	9	São Paulo, Brazil	-49.526,-24.318,-49.121,-23.885	12	9
+r297965	Itatiba	8	São Paulo, Brazil	-46.927,-23.107,-46.67,-22.922	13	10
+r298034	Itapeva	9	São Paulo, Brazil	-49.2,-24.199,-48.549,-23.594	13	9
+r298071	Itaquaquecetuba	8	São Paulo, Brazil	-46.399,-23.512,-46.27,-23.416	14	11
+r298073	Itariri	9	São Paulo, Brazil	-47.247,-24.376,-47.022,-24.195	12	8
+r298152	Itatinga	9	São Paulo, Brazil	-48.778,-23.34,-48.428,-22.941	12	8
+r298216	Itu	8	São Paulo, Brazil	-47.439,-23.44,-47.116,-23.154	14	10
+r298224	Itaí	9	São Paulo, Brazil	-49.224,-23.721,-48.825,-23.248	12	8
+r298289	Itapetininga	8	São Paulo, Brazil	-48.409,-23.861,-47.807,-23.408	13	10
+r298298	Itanhaem	8	São Paulo, Brazil	-46.984,-24.253,-46.644,-23.938	13	10
+r298298	Itanhaém	8	São Paulo, Brazil	-46.984,-24.253,-46.644,-23.938	13	10
+r298311	Itapecerica da Serra	8	São Paulo, Brazil	-46.938,-23.805,-46.769,-23.668	13	10
+r298331	Itupeva	9	São Paulo, Brazil	-47.147,-23.242,-46.995,-23.048	13	9
+r298353	Itapevi	8	São Paulo, Brazil	-47.031,-23.604,-46.907,-23.498	13	10
+r298372	Itaoca	10	São Paulo, Brazil	-48.949,-24.676,-48.731,-24.552	11	7
+r298429	Ituverava	9	São Paulo, Brazil	-48.04,-20.481,-47.615,-20.155	12	9
+r298430	Itápolis	9	São Paulo, Brazil	-49.001,-21.716,-48.574,-21.37	12	9
+r298454	Itapira	9	São Paulo, Brazil	-46.884,-22.586,-46.617,-22.286	13	9
+r301332	Itaporanga	9	Paraíba, Brazil	-38.323,-7.397,-38.052,-7.16	11	8
+r301420	Itabaiana	9	Paraíba, Brazil	-35.434,-7.443,-35.271,-7.252	12	8
+r301468	Itapororoca	9	Paraíba, Brazil	-35.349,-6.872,-35.163,-6.751	11	8
+r3019190	Itabôa	10	São Paulo, Brazil	-48.954,-24.347,-48.829,-24.226	0	0
+r3019191	Itaoca de Cima	11	São Paulo, Brazil	-49.056,-24.312,-48.94,-24.209	0	0
+r3019531	Itaqueri da Serra	10	São Paulo, Brazil	-47.959,-22.443,-47.839,-22.274	10	0
+r302459	Itaitinga	9	Ceará, Brazil	-38.613,-4.123,-38.502,-3.859	12	9
+r302490	Itapiúna	9	Ceará, Brazil	-39.13,-4.741,-38.766,-4.46	10	8
+r302517	Itarema	9	Ceará, Brazil	-39.997,-3.274,-39.707,-2.866	11	9
+r302522	Itatira	9	Ceará, Brazil	-39.772,-4.75,-39.371,-4.465	10	8
+r302579	Itapipoca	8	Ceará, Brazil	-39.787,-3.655,-39.379,-3.079	13	10
+r302616	Itaiçaba	10	Ceará, Brazil	-37.956,-4.764,-37.616,-4.66	10	7
+r302632	Itapajé	9	Ceará, Brazil	-39.708,-3.861,-39.415,-3.612	12	9
+r303576	Itambé	9	Pernambuco, Brazil	-35.335,-7.546,-34.985,-7.375	11	9
+r303661	Itaquitinga	9	Pernambuco, Brazil	-35.122,-7.744,-34.924,-7.617	10	8
+r303677	Itapissuma	9	Pernambuco, Brazil	-34.943,-7.808,-34.862,-7.682	11	8
+r303756	Itaíba	9	Pernambuco, Brazil	-37.52,-9.24,-37.099,-8.798	11	8
+r303882	Itaporanga d'Ajuda	9	Sergipe, Brazil	-37.503,-11.29,-37.155,-10.826	11	9
+r303888	Itabaiana	8	Sergipe, Brazil	-37.53,-10.831,-37.32,-10.566	13	10
+r303914	Itabaianinha	9	Sergipe, Brazil	-37.936,-11.411,-37.662,-11.131	12	9
+r3115614	Itaipu de Araxá	10	Minas Gerais, Brazil	-47.214,-19.614,-47.185,-19.578	0	0
 r3139056	Itá Ibaté	10	Corrientes, Argentina	-57.535,-27.683,-57.224,-27.415	10	7
-r314650	Itabira	8	Minas Gerais, Brasil	-43.543,-19.79,-43.055,-19.419	13	10
-r314686	Itabirinha	9	Minas Gerais, Brasil	-41.319,-18.66,-41.159,-18.441	11	8
-r314728	Itutinga	10	Minas Gerais, Brasil	-44.821,-21.479,-44.598,-21.204	10	7
-r314729	Iturama	9	Minas Gerais, Brasil	-50.692,-19.878,-50.084,-19.552	12	9
-r314763	Itueta	10	Minas Gerais, Brasil	-41.295,-19.496,-40.908,-19.251	11	7
+r314650	Itabira	8	Minas Gerais, Brazil	-43.543,-19.79,-43.055,-19.419	13	10
+r314686	Itabirinha	9	Minas Gerais, Brazil	-41.319,-18.66,-41.159,-18.441	11	8
+r314728	Itutinga	10	Minas Gerais, Brazil	-44.821,-21.479,-44.598,-21.204	10	7
+r314729	Iturama	9	Minas Gerais, Brazil	-50.692,-19.878,-50.084,-19.552	12	9
+r314763	Itueta	10	Minas Gerais, Brazil	-41.295,-19.496,-40.908,-19.251	11	7
 r3147849	Itatí	10	Corrientes, Argentina	-58.362,-27.444,-57.742,-27.261	11	7
-r314791	Ituiutaba	8	Minas Gerais, Brasil	-49.872,-19.361,-49.181,-18.609	13	10
-r314802	Itumirim	10	Minas Gerais, Brasil	-44.907,-21.395,-44.75,-21.168	10	7
-r314819	Itacarambi	9	Minas Gerais, Brasil	-44.487,-15.508,-43.925,-14.907	11	8
-r314833	Itaipé	9	Minas Gerais, Brasil	-41.768,-17.602,-41.565,-17.233	11	8
-r314846	Itaguara	9	Minas Gerais, Brasil	-44.66,-20.486,-44.407,-20.255	13	8
-r314895	Itajubá	9	Minas Gerais, Brasil	-45.531,-22.54,-45.261,-22.339	13	9
-r314925	Itacambira	10	Minas Gerais, Brasil	-43.568,-17.18,-43.12,-16.642	10	7
-r314944	Itabirito	9	Minas Gerais, Brasil	-43.976,-20.394,-43.615,-20.125	12	9
+r314791	Ituiutaba	8	Minas Gerais, Brazil	-49.872,-19.361,-49.181,-18.609	13	10
+r314802	Itumirim	10	Minas Gerais, Brazil	-44.907,-21.395,-44.75,-21.168	10	7
+r314819	Itacarambi	9	Minas Gerais, Brazil	-44.487,-15.508,-43.925,-14.907	11	8
+r314833	Itaipé	9	Minas Gerais, Brazil	-41.768,-17.602,-41.565,-17.233	11	8
+r314846	Itaguara	9	Minas Gerais, Brazil	-44.66,-20.486,-44.407,-20.255	13	8
+r314925	Itacambira	10	Minas Gerais, Brazil	-43.568,-17.18,-43.12,-16.642	10	7
+r314944	Itabirito	9	Minas Gerais, Brazil	-43.976,-20.394,-43.615,-20.125	12	9
 r3149442	Ituzaingó	9	Corrientes, Argentina	-57.691,-28.6,-56.024,-27.306	12	8
-r315000	Itamonte	9	Minas Gerais, Brasil	-44.898,-22.394,-44.598,-22.185	12	8
-r315037	Itambé do Mato Dentro	10	Minas Gerais, Brasil	-43.521,-19.511,-43.193,-19.31	11	6
-r315047	Itamogi	9	Minas Gerais, Brasil	-47.148,-21.155,-46.936,-20.998	10	8
-r315067	Itanhomi	9	Minas Gerais, Brasil	-42.007,-19.274,-41.634,-19.022	11	8
-r315092	Itanhandu	9	Minas Gerais, Brasil	-45.019,-22.406,-44.804,-22.252	11	8
-r315118	Itamarandiba	9	Minas Gerais, Brasil	-43.158,-18.153,-42.586,-17.542	12	9
-r315139	Itamarati de Minas	10	Minas Gerais, Brasil	-42.913,-21.485,-42.778,-21.369	10	7
-r315201	Itambacuri	9	Minas Gerais, Brasil	-42.092,-18.459,-41.567,-17.895	13	8
-r315272	Itaúna	9	Minas Gerais, Brasil	-44.718,-20.224,-44.445,-19.936	13	9
-r315280	Itaú de Minas	9	Minas Gerais, Brasil	-46.849,-20.841,-46.695,-20.629	12	8
-r315337	Itinga	9	Minas Gerais, Brasil	-42.105,-16.865,-41.604,-16.339	11	8
-r315361	Itaverava	10	Minas Gerais, Brasil	-43.711,-20.772,-43.492,-20.584	11	7
-r315382	Itapagipe	9	Minas Gerais, Brasil	-49.752,-19.985,-49.14,-19.526	11	8
-r315385	Itaobim	9	Minas Gerais, Brasil	-41.681,-16.729,-41.355,-16.425	12	8
-r315407	Itatiaiuçu	9	Minas Gerais, Brasil	-44.574,-20.293,-44.338,-20.12	11	8
-r315432	Itapeva	9	Minas Gerais, Brasil	-46.308,-22.807,-46.124,-22.608	12	8
-r315439	Itapecerica	9	Minas Gerais, Brasil	-45.322,-20.651,-44.883,-20.259	12	8
-r3221174	Itacaruaré	10	Misiones, Argentina	-55.371,-27.933,-55.2,-27.733	9	0
-r324172	Itteville	10	Île-de-France, France	2.308,48.49,2.372,48.539	11	7
-r3255636	Ito County	6	和歌山県, 日本	135.444,34.097,135.73,34.363	12	0
-r325893	Itapuã do Oeste	10	Rondônia, Brasil	-63.534,-9.48,-62.628,-8.784	10	7
-r331468	Itaubal	10	Amapá, Brasil	-50.945,0.209,-50.41,0.77	13	7
-r332516	Itapiranga	9	Amazonas, Brasil	-59.275,-2.849,-57.852,-2.23	11	8
-r332519	Itamarati	9	Amazonas, Brasil	-69.539,-7.405,-66.354,-6.032	11	8
-r332524	Itacoatiara	8	Amazonas, Brasil	-59.5,-3.753,-58.065,-2.517	13	10
-r3326856	Itchen Stoke and Ovington	6	England, United Kingdom	-1.24,51.033,-1.142,51.131	10	0
-r332805	Itaipava do Grajaú	9	Maranhão, Brasil	-46.001,-5.449,-45.281,-4.992	10	8
-r332816	Itapecuru-Mirim	9	Maranhão, Brasil	-44.584,-3.538,-44.039,-3.187	11	9
-r3328261	Itchen Valley	6	England, United Kingdom	-1.298,51.037,-1.205,51.124	9	0
-r332895	Itinga do Maranhão	9	Maranhão, Brasil	-47.701,-4.727,-46.912,-3.605	11	8
-r333641	Itanhangá	10	Mato Grosso, Brasil	-57.145,-12.376,-56.389,-11.913	10	7
-r333656	Itiquira	9	Mato Grosso, Brasil	-55.603,-17.662,-53.68,-16.934	11	8
-r333712	Itaúba	10	Mato Grosso, Brasil	-56.321,-11.405,-54.915,-10.846	11	7
-r333989	Itapora	9	Mato Grosso do Sul, Brasil	-55.105,-22.201,-54.626,-21.805	11	8
-r334041	Itaquiraí	9	Mato Grosso do Sul, Brasil	-54.4,-23.687,-53.823,-23.091	11	8
-r334404	Itajá	10	Goiás, Brasil	-51.723,-19.498,-50.824,-18.782	10	7
-r334418	Itapaci	9	Goiás, Brasil	-49.859,-15.086,-49.409,-14.755	11	8
-r334450	Itaberaí	9	Goiás, Brasil	-50.043,-16.442,-49.638,-15.789	12	9
-r334512	Itapirapuã	10	Goiás, Brasil	-51.121,-16.042,-50.464,-15.436	10	7
-r334535	Itaguari	10	Goiás, Brasil	-49.685,-16.007,-49.541,-15.866	10	7
-r334555	Itapuranga	9	Goiás, Brasil	-50.167,-15.781,-49.692,-15.357	11	8
-r334556	Itaguaru	10	Goiás, Brasil	-49.689,-15.889,-49.535,-15.638	10	7
-r334577	Itarumã	10	Goiás, Brasil	-51.924,-19.314,-50.726,-18.469	10	7
-r334589	Itauçu	10	Goiás, Brasil	-49.757,-16.331,-49.403,-16.103	10	7
-r334603	Itumbiara	8	Goiás, Brasil	-49.979,-18.646,-48.959,-18.104	14	10
-r3359471	Itapoã	9	Distrito Federal, Brasil	-47.79,-15.763,-47.675,-15.713	11	9
-r336743	Itaporã do Tocantins	10	Tocantins, Brasil	-48.92,-8.688,-48.628,-8.19	10	6
-r336785	Itapiratins	10	Tocantins, Brasil	-48.162,-8.674,-47.884,-7.925	9	7
-r336832	Itaguatins	10	Tocantins, Brasil	-47.759,-5.932,-47.437,-5.635	10	7
-r336860	Itacajá	10	Tocantins, Brasil	-48.024,-8.838,-47.251,-8.166	10	7
-r3369416	Itegem	10	Vlaanderen, België / Belgique / Belgien	4.671,51.081,4.776,51.127	10	7
-r339768	Ituero de Azaba	10	Castilla y León, España	-6.725,40.455,-6.626,40.517	10	4
-r340875	Itero del Castillo	10	Castilla y León, España	-4.253,42.256,-4.208,42.315	10	3
-r341282	Ítrabo	10	Andalucía, España	-3.671,36.748,-3.615,36.828	11	6
-r341927	Ituren	10	Navarra / Nafarroa, España	-1.75,43.107,-1.694,43.161	11	5
-r342267	Itero de la Vega	10	Castilla y León, España	-4.315,42.267,-4.246,42.313	12	4
-r343646	Ituero y Lama	10	Castilla y León, España	-4.398,40.763,-4.359,40.828	11	5
-r346179	Iturmendi	10	Navarra / Nafarroa, España	-2.151,42.871,-2.104,42.942	11	5
-r346780	Itsasondo	10	Euskadi, España	-2.207,43.06,-2.156,43.102	13	5
-r362138	Ituaçu	9	Bahia, Brasil	-41.608,-14.091,-41.205,-13.659	11	8
-r362154	Ituberá	9	Bahia, Brasil	-39.318,-13.85,-38.972,-13.65	11	8
-r362203	Itambé	9	Bahia, Brasil	-40.847,-15.32,-40.094,-15.005	12	8
-r362216	Itamari	10	Bahia, Brasil	-39.741,-13.872,-39.595,-13.689	10	7
-r362223	Itamaraju	9	Bahia, Brasil	-40.08,-17.243,-39.437,-16.729	12	9
-r362258	Itatim	9	Bahia, Brasil	-39.856,-12.887,-39.634,-12.548	11	8
-r362265	Itagimirim	10	Bahia, Brasil	-39.937,-16.286,-39.468,-15.968	11	7
-r362283	Itiruçu	9	Bahia, Brasil	-40.235,-13.669,-40.072,-13.337	11	8
-r362307	Itaju do Colônia	10	Bahia, Brasil	-39.913,-15.386,-39.565,-14.934	10	7
-r362308	Itajuípe	9	Bahia, Brasil	-39.533,-14.767,-39.291,-14.548	11	8
-r362320	Itiúba	9	Bahia, Brasil	-40.058,-10.966,-39.625,-10.42	11	9
-r362324	Itaguaçu da Bahia	9	Bahia, Brasil	-42.539,-11.29,-41.822,-10.186	10	8
-r362326	Itororó	9	Bahia, Brasil	-40.141,-15.126,-39.891,-14.951	11	8
-r362360	Itabuna	8	Bahia, Brasil	-39.419,-15.033,-39.19,-14.691	14	10
-r362389	Itaberaba	9	Bahia, Brasil	-40.574,-12.792,-39.925,-12.255	12	9
-r362397	Itapetinga	9	Bahia, Brasil	-40.379,-15.537,-39.766,-15.096	13	9
-r362426	Itabela	9	Bahia, Brasil	-39.698,-16.877,-39.337,-16.459	11	8
-r362431	Itaquara	10	Bahia, Brasil	-40.006,-13.564,-39.772,-13.315	10	7
-r362432	Itagibá	9	Bahia, Brasil	-40.005,-14.386,-39.664,-14.102	11	8
-r362433	Itagi	9	Bahia, Brasil	-40.113,-14.289,-39.935,-14.048	10	8
-r362443	Itaeté	9	Bahia, Brasil	-41.282,-13.3,-40.752,-12.888	11	8
-r362449	Itapitanga	9	Bahia, Brasil	-39.735,-14.562,-39.475,-14.37	12	8
-r362452	Itacaré	9	Bahia, Brasil	-39.334,-14.489,-38.98,-14.217	13	8
-r362480	Itanagra	10	Bahia, Brasil	-38.174,-12.462,-37.913,-12.135	10	7
-r362508	Itaparica	9	Bahia, Brasil	-38.723,-12.94,-38.561,-12.801	12	8
-r362511	Itapé	9	Bahia, Brasil	-39.678,-15.079,-39.355,-14.837	10	8
-r362523	Itanhém	9	Bahia, Brasil	-40.579,-17.284,-40.118,-16.875	11	8
-r362535	Itapebi	10	Bahia, Brasil	-39.951,-16.094,-39.387,-15.742	11	7
-r362950	Itarantim	9	Bahia, Brasil	-40.242,-16.006,-39.843,-15.36	11	8
-r363164	Itapicuru	9	Bahia, Brasil	-38.445,-11.465,-37.974,-10.919	11	9
-r365331	Italy	1		6.627,35.493,18.519,47.092	20	15
-r3715375	Itu	4	Akwa Ibom, Nigeria	7.875,5.041,8.072,5.247	10	0
-r3720571	Itesiwaju	4	Oyo, Nigeria	3.127,8.03,3.763,8.391	9	0
-r3722243	Itas/Gadau	4	Bauchi, Nigeria	9.622,11.672,10.474,12.082	9	0
-r3722388	Itas	10	Bauchi, Nigeria	9.95,11.838,10.02,11.918	0	0
-r3730061	Itakura	9	群馬県, 日本	139.574,36.187,139.67,36.274	12	8
-r3884171	Itaewon 1(il)-dong	6	서울특별시, 대한민국	126.988,37.529,126.998,37.539	3	0
-r3884172	Itaewon 2(i)-dong	6	서울특별시, 대한민국	126.987,37.534,126.998,37.549	3	0
-r389898	Itapúa Department	3	Paraguay / Paraguái	-57.043,-27.606,-54.649,-26.092	13	0
-r39492	Itala	10	Sicilia, Italia	15.401,38.026,15.457,38.075	12	6
+r315000	Itamonte	9	Minas Gerais, Brazil	-44.898,-22.394,-44.598,-22.185	12	8
+r315037	Itambé do Mato Dentro	10	Minas Gerais, Brazil	-43.521,-19.511,-43.193,-19.31	11	6
+r315047	Itamogi	9	Minas Gerais, Brazil	-47.148,-21.155,-46.936,-20.998	10	8
+r315067	Itanhomi	9	Minas Gerais, Brazil	-42.007,-19.274,-41.634,-19.022	11	8
+r315118	Itamarandiba	9	Minas Gerais, Brazil	-43.158,-18.153,-42.586,-17.542	12	9
+r315139	Itamarati de Minas	10	Minas Gerais, Brazil	-42.913,-21.485,-42.778,-21.369	10	7
+r315201	Itambacuri	9	Minas Gerais, Brazil	-42.092,-18.459,-41.567,-17.895	13	8
+r315272	Itaúna	9	Minas Gerais, Brazil	-44.718,-20.224,-44.445,-19.936	13	9
+r315280	Itaú de Minas	9	Minas Gerais, Brazil	-46.849,-20.841,-46.695,-20.629	12	8
+r315337	Itinga	9	Minas Gerais, Brazil	-42.105,-16.865,-41.604,-16.339	11	8
+r315361	Itaverava	10	Minas Gerais, Brazil	-43.711,-20.772,-43.492,-20.584	11	7
+r315382	Itapagipe	9	Minas Gerais, Brazil	-49.752,-19.985,-49.14,-19.526	11	8
+r315385	Itaobim	9	Minas Gerais, Brazil	-41.681,-16.729,-41.355,-16.425	12	8
+r315407	Itatiaiuçu	9	Minas Gerais, Brazil	-44.574,-20.293,-44.338,-20.12	11	8
+r315439	Itapecerica	9	Minas Gerais, Brazil	-45.322,-20.651,-44.883,-20.259	12	8
+r324172	Itteville	10	Ile-de-France, France	2.308,48.49,2.372,48.539	11	7
+r3255636	Ito County	4	Wakayama Prefecture, Japan	135.444,34.097,135.73,34.363	12	0
+r332524	Itacoatiara	8	Amazonas, Brazil	-59.5,-3.753,-58.065,-2.517	13	10
+r332805	Itaipava do Grajaú	9	Maranhão, Brazil	-46.001,-5.449,-45.281,-4.992	10	8
+r332816	Itapecuru-Mirim	9	Maranhão, Brazil	-44.584,-3.538,-44.039,-3.187	11	9
+r332895	Itinga do Maranhão	9	Maranhão, Brazil	-47.701,-4.727,-46.912,-3.605	11	8
+r333641	Itanhangá	10	Mato Grosso, Brazil	-57.145,-12.376,-56.389,-11.913	10	7
+r333656	Itiquira	9	Mato Grosso, Brazil	-55.603,-17.662,-53.68,-16.934	11	8
+r333712	Itaúba	10	Mato Grosso, Brazil	-56.321,-11.405,-54.915,-10.846	11	7
+r333989	Itaporã	9	Mato Grosso do Sul, Brazil	-55.105,-22.201,-54.626,-21.805	11	8
+r333989	Itapora	9	Mato Grosso do Sul, Brazil	-55.105,-22.201,-54.626,-21.805	11	8
+r334041	Itaquiraí	9	Mato Grosso do Sul, Brazil	-54.4,-23.687,-53.823,-23.091	11	8
+r334404	Itajá	10	Goiás, Brazil	-51.723,-19.498,-50.824,-18.782	10	7
+r334418	Itapaci	9	Goiás, Brazil	-49.859,-15.086,-49.409,-14.755	11	8
+r334450	Itaberaí	9	Goiás, Brazil	-50.043,-16.442,-49.638,-15.789	12	9
+r334512	Itapirapuã	10	Goiás, Brazil	-51.121,-16.042,-50.464,-15.436	10	7
+r334535	Itaguari	10	Goiás, Brazil	-49.685,-16.007,-49.541,-15.866	10	7
+r334555	Itapuranga	9	Goiás, Brazil	-50.167,-15.781,-49.692,-15.357	11	8
+r334556	Itaguaru	10	Goiás, Brazil	-49.689,-15.889,-49.535,-15.638	10	7
+r334577	Itarumã	10	Goiás, Brazil	-51.924,-19.314,-50.726,-18.469	10	7
+r334589	Itauçu	10	Goiás, Brazil	-49.757,-16.331,-49.403,-16.103	10	7
+r334603	Itumbiara	8	Goiás, Brazil	-49.979,-18.646,-48.959,-18.104	14	10
+r3359471	Itapoã	9	Federal District, Brazil	-47.792,-15.763,-47.675,-15.713	11	9
+r336743	Itaporã do Tocantins	10	Tocantins, Brazil	-48.92,-8.688,-48.628,-8.19	10	6
+r336785	Itapiratins	10	Tocantins, Brazil	-48.162,-8.674,-47.884,-7.925	9	7
+r336832	Itaguatins	10	Tocantins, Brazil	-47.759,-5.932,-47.437,-5.635	10	7
+r336860	Itacajá	10	Tocantins, Brazil	-48.024,-8.838,-47.251,-8.166	10	7
+r3369416	Itegem	10	Flanders, Belgium	4.671,51.081,4.776,51.127	10	7
+r339768	Ituero de Azaba	10	Castile and León, Spain	-6.725,40.455,-6.626,40.517	10	4
+r340875	Itero del Castillo	10	Castile and León, Spain	-4.253,42.256,-4.208,42.315	10	3
+r341282	Ítrabo	10	Andalusia, Spain	-3.671,36.748,-3.615,36.828	11	6
+r341927	Ituren	10	Navarre, Spain	-1.75,43.107,-1.694,43.161	11	5
+r342267	Itero de la Vega	10	Castile and León, Spain	-4.315,42.267,-4.246,42.313	12	4
+r343646	Ituero y Lama	10	Castile and León, Spain	-4.398,40.763,-4.359,40.828	11	5
+r346179	Iturmendi	10	Navarre, Spain	-2.151,42.871,-2.104,42.942	11	5
+r346780	Itsasondo	10	Autonomous Community of the Basque Country, Spain	-2.207,43.06,-2.156,43.102	13	5
+r357804	Ittersbach	10	Baden-Württemberg, Germany	8.475,48.858,8.527,48.887	10	6
+r362138	Ituaçu	9	Bahia, Brazil	-41.608,-14.091,-41.205,-13.659	11	8
+r362154	Ituberá	9	Bahia, Brazil	-39.318,-13.85,-38.972,-13.65	11	8
+r362203	Itambé	9	Bahia, Brazil	-40.847,-15.32,-40.094,-15.005	12	8
+r362223	Itamaraju	9	Bahia, Brazil	-40.08,-17.243,-39.437,-16.729	12	9
+r362258	Itatim	9	Bahia, Brazil	-39.856,-12.887,-39.634,-12.548	11	8
+r362283	Itiruçu	9	Bahia, Brazil	-40.235,-13.669,-40.072,-13.337	11	8
+r362308	Itajuípe	9	Bahia, Brazil	-39.533,-14.767,-39.291,-14.548	11	8
+r362320	Itiúba	9	Bahia, Brazil	-40.058,-10.966,-39.625,-10.42	11	9
+r362326	Itororó	9	Bahia, Brazil	-40.141,-15.126,-39.891,-14.951	11	8
+r362360	Itabuna	8	Bahia, Brazil	-39.419,-15.033,-39.19,-14.691	14	10
+r362389	Itaberaba	9	Bahia, Brazil	-40.574,-12.792,-39.925,-12.255	12	9
+r362397	Itapetinga	9	Bahia, Brazil	-40.379,-15.537,-39.766,-15.096	13	9
+r362426	Itabela	9	Bahia, Brazil	-39.698,-16.877,-39.337,-16.459	11	8
+r362432	Itagibá	9	Bahia, Brazil	-40.005,-14.386,-39.664,-14.102	11	8
+r362443	Itaeté	9	Bahia, Brazil	-41.282,-13.3,-40.752,-12.888	11	8
+r362452	Itacaré	9	Bahia, Brazil	-39.334,-14.489,-38.98,-14.217	13	8
+r362508	Itaparica	9	Bahia, Brazil	-38.723,-12.94,-38.561,-12.801	12	8
+r362523	Itanhém	9	Bahia, Brazil	-40.579,-17.284,-40.118,-16.875	11	8
+r362950	Itarantim	9	Bahia, Brazil	-40.242,-16.006,-39.843,-15.36	11	8
+r365331	Italy	1		6.627,35.289,18.784,47.092	20	15
+r3710875	Itauguá	9	Central Department, Paraguay	-57.406,-25.461,-57.3,-25.31	12	9
+r3715375	Itu	4	Akwa Ibom State, Nigeria	7.875,5.041,8.072,5.247	10	0
+r3720571	Itesiwaju	4	Oyo State, Nigeria	3.127,8.03,3.763,8.391	9	0
+r3721830	Itanhi	10	Bahia, Brazil	-37.696,-11.706,-37.535,-11.516	0	6
+r3722243	Itas/Gadau	4	Bauchi State, Nigeria	9.622,11.672,10.474,12.082	9	0
+r3722388	Itas	10	Bauchi State, Nigeria	9.95,11.838,10.02,11.918	0	0
+r3730061	Itakura	9	Gunma Prefecture, Japan	139.574,36.187,139.67,36.274	12	8
+r3884171	Itaewon 1(il)-dong	6	South Korea	126.988,37.529,126.998,37.539	3	0
+r3884172	Itaewon 2(i)-dong	6	South Korea	126.987,37.534,126.998,37.549	3	0
+r389898	Itapúa	3	Paraguay	-57.043,-27.606,-54.649,-26.092	13	11
+r39492	Itala	10	Sicily, Italy	15.401,38.026,15.457,38.075	12	6
 r3986732	Itacaruaré	10	Misiones, Argentina	-55.277,-27.879,-55.252,-27.856	9	7
-r3994334	Itsuki	10	熊本県, 日本	130.72,32.342,130.961,32.499	12	6
-r4008327	Itoda	9	福岡県, 日本	130.75,33.639,130.793,33.675	11	7
-r4008328	Itoshima	8	福岡県, 日本	129.933,33.466,130.292,33.726	14	9
-r4012644	Itterbeek	10	Vlaanderen, België / Belgique / Belgien	4.215,50.813,4.255,50.848	10	0
-r4027538	Ituʻau County	4	American Samoa, United States	-170.797,-14.376,-170.652,-14.237	9	0
-r40559	Itireddu/Ittireddu	10	Sardigna/Sardegna, Italia	8.876,40.492,8.941,40.565	12	5
-r4058078	Itano	9	徳島県, 日本	134.413,34.114,134.487,34.193	12	8
-r40589	Ìtiri Cannedu/Ittiri	10	Sardigna/Sardegna, Italia	8.48,40.528,8.641,40.648	13	7
-r4059004	Itano County	6	徳島県, 日本	134.368,34.087,134.729,34.193	12	0
-r408005	Iténez Province	4	Beni, Bolivia	-64.399,-14.297,-61.529,-12.428	10	0
-r410525	Ittlingen	10	Baden-Württemberg, Deutschland	8.886,49.178,8.965,49.213	11	6
-r4107430	Itayanagi	9	青森県, 日本	140.427,40.666,140.536,40.76	12	8
-r41175	Itri	9	Lazio, Italia	13.453,41.238,13.603,41.37	14	8
+r3994334	Itsuki	10	Kumamoto Prefecture, Japan	130.72,32.342,130.961,32.499	12	6
+r4008327	Itoda	9	Fukuoka Prefecture, Japan	130.75,33.639,130.793,33.675	11	7
+r4008328	Itoshima	8	Fukuoka Prefecture, Japan	129.933,33.466,130.292,33.726	14	9
+r4012644	Itterbeek	10	Flanders, Belgium	4.215,50.813,4.255,50.848	10	0
+r4027538	Ituʻau County	6	American Samoa, United States	-170.797,-14.376,-170.652,-14.237	9	0
+r40559	Itireddu/Ittireddu	10	Sardinia, Italy	8.876,40.492,8.941,40.565	12	5
+r4058078	Itano	9	Tokushima Prefecture, Japan	134.413,34.114,134.487,34.193	12	8
+r40589	Ìtiri Cannedu/Ittiri	10	Sardinia, Italy	8.48,40.528,8.641,40.648	13	7
+r4059004	Itano County	4	Tokushima Prefecture, Japan	134.368,34.087,134.729,34.193	12	0
+r4078167	Itaiacoca	10	Paraná, Brazil	-50.165,-25.299,-49.68,-24.989	0	0
+r408005	Iténez	4	Beni, Bolivia	-64.399,-14.297,-61.529,-12.428	10	0
+r410525	Ittlingen	10	Baden-Württemberg, Germany	8.886,49.178,8.965,49.213	11	6
+r4107430	Itayanagi	9	Aomori Prefecture, Japan	140.427,40.666,140.536,40.76	12	8
+r4111100	Itaum	10	Mato Grosso do Sul, Brazil	-55.52,-22.247,-55.144,-21.879	0	0
+r41175	Itri	9	Lazio, Italy	13.453,41.238,13.603,41.37	14	8
 r4126537	Ituzaingó	11	Santa Fe, Argentina	-61.234,-30.887,-61.052,-30.747	8	3
-r4160752	Itzum-Marienburg	6	Niedersachsen, Deutschland	9.962,52.102,10.013,52.136	0	0
-r442744	Itzstedt	10	Schleswig-Holstein, Deutschland	10.023,53.697,10.271,53.871	9	6
-r4516609	Itoigawa	8	新潟県, 日本	137.593,36.766,138.113,37.408	14	9
-r4559181	Itoman	8	沖縄県, 日本	127.407,25.875,127.893,26.183	13	9
-r4674444	Ito	8	静岡県, 日本	139.035,34.785,139.339,35.037	14	9
+r4279988	Itanagé	10	Bahia, Brazil	-42.132,-14.074,-41.94,-13.635	0	7
+r444323	Itzstedt	10	Schleswig-Holstein, Germany	10.136,53.788,10.195,53.819	11	6
+r4502113	Iturbe	10	Jujuy, Argentina	-65.478,-23.109,-65.187,-22.606	9	5
+r4516609	Itoigawa	8	Niigata Prefecture, Japan	137.593,36.766,138.113,37.408	14	9
+r4559181	Itoman	8	Okinawa Prefecture, Japan	127.407,25.875,127.893,26.183	13	9
+r4674444	Ito	8	Shizuoka Prefecture, Japan	139.035,34.785,139.339,35.037	14	9
+r4740415	Itaquaraí	10	Bahia, Brazil	-41.901,-14.143,-41.568,-13.974	0	7
+r4745624	Itachama	10	Bahia, Brazil	-39.801,-13.112,-39.661,-12.976	0	5
+r4745625	Itaibó	10	Bahia, Brazil	-39.841,-13.992,-39.705,-13.807	0	6
+r4745626	Itajuru	10	Bahia, Brazil	-40.048,-14.082,-39.902,-13.943	0	7
+r4766944	Itajaí	10	Bahia, Brazil	-40.298,-15.045,-40.036,-14.863	0	6
+r4774205	Itati	10	Bahia, Brazil	-40.091,-15.065,-39.957,-14.951	0	6
+r5172814	Itererê	10	Minas Gerais, Brazil	-45.483,-22.622,-45.377,-22.526	0	0
+r5185844	Itaci	10	Minas Gerais, Brazil	-46.089,-21.078,-45.887,-20.858	0	0
+r5205441	Itaboca	10	Minas Gerais, Brazil	-44.147,-22.12,-43.936,-21.992	0	0
+r5205477	Ituí	10	Minas Gerais, Brazil	-42.952,-21.593,-42.847,-21.509	0	0
+r5207196	Itapiruçu	10	Minas Gerais, Brazil	-42.392,-21.583,-42.265,-21.441	0	0
 r5223197	Italó	10	Córdoba, Argentina	-63.788,-34.796,-63.776,-34.786	9	6
-r5563839	Ittersdorf	10	Saarland, Deutschland	6.639,49.28,6.692,49.307	9	0
-r5605892	Iturbide	4	Nuevo León, México	-99.996,24.39,-99.71,24.898	11	0
-r5671334	Itombwe (secteur)	6	Sud-Kivu, République démocratique du Congo	28.211,-3.999,28.892,-3.218	0	0
-r5807505	Itengo I	6	Haut-Katanga, République démocratique du Congo	27.515,-11.641,27.522,-11.634	0	0
-r5807506	Itengo II	6	Haut-Katanga, République démocratique du Congo	27.516,-11.639,27.523,-11.628	0	0
-r5837339	Itambo I	6	Haut-Katanga, République démocratique du Congo	27.428,-11.652,27.442,-11.645	0	0
-r5837340	Itambo II	6	Haut-Katanga, République démocratique du Congo	27.426,-11.658,27.441,-11.648	0	0
-r6552048	Itakyry	9	Alto Paraná, Paraguay / Paraguái	-55.35,-25.228,-54.95,-24.485	10	0
+r5225311	Ithaca Regional Unit	4	Peloponnese, Western Greece and the Ionian, Greece	20.586,38.232,21.13,38.595	11	0
+r5231028	Itaubal	10	Amapá, Brazil	-50.945,0.209,-50.41,0.77	0	7
+r5268354	Itabatã	9	Bahia, Brazil	-40.008,-18.175,-39.817,-17.99	10	8
+r5268355	Itupeva	10	Bahia, Brazil	-40.623,-17.495,-40.268,-17.265	0	6
+r5286475	Itaiá	10	Bahia, Brazil	-39.976,-14.98,-39.874,-14.81	0	6
+r5286691	Itatingui	10	Bahia, Brazil	-39.485,-15.261,-39.298,-15.113	0	6
+r5287186	Itamotinga	10	Bahia, Brazil	-39.729,-14.662,-39.551,-14.561	0	6
+r5349641	Itapirapuã Paulista	10	São Paulo, Brazil	-49.319,-24.703,-49.123,-24.41	0	7
+r5349642	Itapura	10	São Paulo, Brazil	-51.575,-20.69,-51.342,-20.465	0	7
+r5349647	Itirapina	9	São Paulo, Brazil	-47.917,-22.456,-47.711,-22.127	0	8
+r5349648	Itirapuã	10	São Paulo, Brazil	-47.253,-20.732,-47.096,-20.566	0	7
+r5349649	Itobi	10	São Paulo, Brazil	-47.011,-21.82,-46.843,-21.696	0	7
+r5563839	Ittersdorf	10	Saarland, Germany	6.639,49.28,6.692,49.307	9	0
+r5605892	Iturbide	4	Nuevo León, Mexico	-99.996,24.39,-99.71,24.898	11	0
+r5635080	Itajubaquara	10	Bahia, Brazil	-42.913,-11.56,-42.533,-11.277	0	6
+r5635421	Itapicuru	11	Bahia, Brazil	-41.971,-11.381,-41.862,-11.228	0	7
+r5671334	Itombwe (secteur)	6	South Kivu, Democratic Republic of the Congo	28.211,-3.999,28.892,-3.218	0	0
+r5683130	Itaberá	9	São Paulo, Brazil	-49.262,-23.999,-48.948,-23.686	0	8
+r5683131	Itajobi	9	São Paulo, Brazil	-49.141,-21.491,-48.9,-21.242	0	8
+r5683132	Itaju	10	São Paulo, Brazil	-48.908,-22.024,-48.679,-21.888	0	7
+r5683136	Itaporanga	9	São Paulo, Brazil	-49.576,-23.806,-49.301,-23.494	0	8
+r5683137	Itapuí	9	São Paulo, Brazil	-48.772,-22.32,-48.63,-22.18	0	8
+r5917077	Itaitu	10	Bahia, Brazil	-40.516,-11.389,-40.395,-11.191	0	6
+r5917078	Itapeipu	10	Bahia, Brazil	-40.419,-11.384,-40.229,-11.18	0	7
+r5917079	Itapura	10	Bahia, Brazil	-40.529,-11.633,-40.372,-11.456	0	6
+r5998864	Itajubatiba	10	Paraíba, Brazil	-37.68,-7.088,-37.514,-6.991	6	5
+r6092335	Itacava	11	Bahia, Brazil	-38.874,-12.338,-38.752,-12.139	0	7
+r6125878	Itamuri	10	Minas Gerais, Brazil	-42.442,-21.065,-42.294,-20.944	0	0
+r6133037	Itauninha	10	Minas Gerais, Brazil	-43.072,-19.531,-42.87,-19.284	7	0
+r6133164	Itapanhoacanga	10	Minas Gerais, Brazil	-43.536,-18.89,-43.292,-18.745	0	0
+r6133232	Itacolomi	10	Minas Gerais, Brazil	-43.684,-19.054,-43.462,-18.922	0	5
+r6141786	Itamira	10	Bahia, Brazil	-38.312,-11.892,-38.153,-11.627	0	7
+r6142183	Itajutiba	10	Minas Gerais, Brazil	-41.933,-19.47,-41.821,-19.369	0	0
+r6152958	Itira	10	Minas Gerais, Brazil	-42.173,-16.926,-41.858,-16.578	0	0
+r6153505	Itapiru	10	Minas Gerais, Brazil	-40.517,-16.689,-40.349,-16.437	0	0
+r6154096	Itamirim	10	Minas Gerais, Brazil	-43.49,-14.94,-42.836,-14.649	0	0
+r6154140	Itamarati	10	Minas Gerais, Brazil	-41.474,-15.641,-41.342,-15.482	0	0
+r6170008	Itabi	10	Sergipe, Brazil	-37.233,-10.175,-37.062,-10.026	0	7
+r6171755	Itaporã	9	Bahia, Brazil	-39.179,-12.648,-39.076,-12.588	0	8
+r6197114	Ituguaçu	10	Pernambuco, Brazil	-36.267,-8.573,-36.104,-8.431	0	0
+r6203003	Itapetim	9	Pernambuco, Brazil	-37.283,-7.454,-37.107,-7.273	0	8
+r6204942	Itacuruba	10	Pernambuco, Brazil	-38.857,-8.919,-38.62,-8.62	0	7
+r6214926	Itatuba	9	Paraíba, Brazil	-35.756,-7.478,-35.534,-7.33	0	8
+r6234385	Itanagra	10	Bahia, Brazil	-38.174,-12.462,-37.913,-12.135	0	7
+r6236923	Itaú	10	Rio Grande do Norte, Brazil	-38.014,-5.904,-37.856,-5.697	0	7
+r6242684	Itajá	10	Rio Grande do Norte, Brazil	-36.895,-5.764,-36.703,-5.603	0	7
+r6251172	Itamarati	9	Amazonas, Brazil	-69.539,-7.405,-66.354,-6.032	0	8
+r6255656	Itapiranga	9	Amazonas, Brazil	-59.275,-2.849,-57.852,-2.23	0	8
+r6417827	Itatupã	10	Pará, Brazil	-51.692,-0.935,-51.093,-0.402	0	0
+r6437364	Itapixuna	10	Pará, Brazil	-46.459,-1.231,-46.333,-0.997	0	5
+r6482508	Itapeva	9	Minas Gerais, Brazil	-46.308,-22.807,-46.124,-22.608	0	8
+r6484501	Itaim	10	Minas Gerais, Brazil	-45.933,-22.475,-45.81,-22.311	0	0
+r6492257	Itajubá	9	Minas Gerais, Brazil	-45.531,-22.54,-45.35,-22.354	0	9
+r6498716	Itanhandu	9	Minas Gerais, Brazil	-45.019,-22.406,-44.804,-22.252	0	8
+r6542813	Itaquara	10	Bahia, Brazil	-40.006,-13.564,-39.772,-13.315	0	7
+r6552048	Itakyry	9	Alto Paraná, Paraguay	-55.35,-25.228,-54.95,-24.485	10	0
 r6571646	Itasca	10	Texas, United States	-97.158,32.147,-97.135,32.167	11	6
-r6601480	Ita District	9	Central, Paraguay / Paraguái	-57.431,-25.64,-57.312,-25.445	12	9
-r6613491	Itanará	9	Canindeyú, Paraguay / Paraguái	-56.027,-23.904,-55.43,-23.524	9	7
-r6951167	Itasy Region	3	Madagasikara / Madagascar	46.163,-19.429,47.498,-18.646	11	0
-r7421027	Itata Province	4	Región de Ñuble, Chile	-72.885,-36.734,-72.278,-36.005	10	0
-r7437213	Ittipaq Avenue Subdistrict	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.886,44.423,84.917,44.434	7	0
-r81743	Ittenheim	10	Grand Est, France	7.581,48.588,7.654,48.614	11	6
-r8681662	Itlay Hisage	5	Papua Pegunungan, Indonesia	139.037,-4.117,139.253,-3.982	0	0
-r901525	Itami	8	兵庫県, 日本	135.37,34.757,135.446,34.816	14	10
-r906265	Itterswiller	10	Grand Est, France	7.414,48.362,7.44,48.373	11	4
-r9137280	Italy	10	New York, United States	-77.367,42.576,-77.243,42.669	10	6
-r9155213	Ithaca	8	New York, United States	-76.573,42.394,-76.446,42.481	11	8
+r6586698	Itagimirim	10	Bahia, Brazil	-39.937,-16.286,-39.468,-15.968	0	7
+r6601480	Itá	9	Central Department, Paraguay	-57.431,-25.64,-57.312,-25.445	12	9
+r6601480	Ita District	9	Central Department, Paraguay	-57.431,-25.64,-57.312,-25.445	12	9
+r6613491	Itanará	9	Canindeyú, Paraguay	-56.027,-23.904,-55.43,-23.524	9	7
+r6616242	Itapebi	10	Bahia, Brazil	-39.749,-16.094,-39.387,-15.742	0	7
+r6618287	Itaju do Colônia	10	Bahia, Brazil	-39.913,-15.386,-39.581,-14.934	0	7
+r6618338	Itapé	9	Bahia, Brazil	-39.678,-15.079,-39.355,-14.837	0	8
+r6618504	Itapitanga	9	Bahia, Brazil	-39.735,-14.562,-39.475,-14.37	0	8
+r6618639	Itamari	10	Bahia, Brazil	-39.741,-13.872,-39.595,-13.689	0	7
+r6951167	Itasy Region	3	Madagascar	46.163,-19.429,47.498,-18.646	11	0
+r6962017	Itaara	10	Rio Grande do Sul, Brazil	-53.856,-29.66,-53.687,-29.462	0	7
+r6962146	Itacurubi	10	Rio Grande do Sul, Brazil	-55.551,-28.982,-54.96,-28.649	0	6
+r7021666	Itati	10	Rio Grande do Sul, Brazil	-50.252,-29.602,-50.075,-29.322	0	6
+r7267606	Itagano	10	Mbeya Region, Tanzania	33.418,-8.885,33.492,-8.831	0	0
+r7269313	Itope	10	Mbeya Region, Tanzania	33.733,-9.581,33.867,-9.528	0	0
+r7309210	Itaúba	10	Rio Grande do Sul, Brazil	-53.248,-29.363,-53.141,-29.262	0	5
+r7325151	Itacolomi	10	Rio Grande do Sul, Brazil	-51.031,-29.911,-50.951,-29.83	0	7
+r7357132	Itaí	10	Rio Grande do Sul, Brazil	-54.025,-28.352,-53.952,-28.283	0	5
+r7391014	Itaó	10	Rio Grande do Sul, Brazil	-56.061,-29.423,-55.477,-29.068	0	5
+r7531780	Itapuca	10	Rio Grande do Sul, Brazil	-52.079,-28.926,-51.989,-28.873	10	5
+r7623615	Itapuã do Oeste	10	Rondônia, Brazil	-63.534,-9.48,-62.628,-8.784	0	7
+r7785609	Itaimbezinho	10	Rio Grande do Sul, Brazil	-50.741,-28.662,-50.506,-28.476	7	5
+r7833980	Itaíba	10	Rio Grande do Sul, Brazil	-53.464,-28.589,-53.241,-28.418	0	5
+r7848458	Itatiba do Sul	10	Rio Grande do Sul, Brazil	-52.515,-27.437,-52.426,-27.309	0	6
+r81743	Ittenheim	10	Great East, France	7.581,48.588,7.654,48.614	11	6
+r8373736	Itegyero	10	Sheema, Uganda	30.314,-0.63,30.324,-0.617	0	0
+r8681662	Itlay Hisage	4	Highland Papua, Indonesia	139.037,-4.117,139.253,-3.982	0	0
+r901525	Itami	8	Hyogo Prefecture, Japan	135.37,34.757,135.446,34.816	14	10
+r906265	Itterswiller	10	Great East, France	7.414,48.362,7.44,48.373	11	4
 r9236297	Italy Cross	10	Nova Scotia, Canada	-64.592,44.198,-64.494,44.282	0	0
-r9384586	Itimbiri	6	Kinshasa, République démocratique du Congo	15.266,-4.34,15.274,-4.335	0	0
-r9433664	Italó	5	Córdoba, Argentina	-63.789,-34.796,-63.777,-34.786	0	0
-r956865	Itzgrund	6	Bayern, Deutschland	10.849,50.088,10.949,50.176	11	6
-r3710875	Itauguá	9	Central, Paraguay / Paraguái	-57.406,-25.461,-57.3,-25.31	12	9
-r11947575	Ithaca	10	Wisconsin, United States	-90.311,43.293,-90.192,43.381	9	5
-r8398451	Itaska Beach	4	Alberta, Canada	-114.087,53.064,-114.075,53.076	8	0
+r9384586	Itimbiri	6	Kinshasa, Democratic Republic of the Congo	15.266,-4.34,15.274,-4.335	0	0
+r956865	Itzgrund	5	Bavaria, Germany	10.849,50.088,10.949,50.176	11	6
+r9691726	Itarsi Tahsil	4	Madhya Pradesh, India	77.635,22.287,77.987,22.683	3	0
+r9876861	Itikyal mandal	4	Telangana, India	77.748,15.981,77.984,16.186	6	0
+r9925170	Itaquá	11	Santa Catarina, Brazil	-49.467,-27.307,-49.416,-27.251	0	0
+r9932682	Itkhori	4	Jharkhand, India	85.056,24.207,85.248,24.356	9	0
+r9961150	Itki	4	Jharkhand, India	85.051,23.24,85.153,23.391	0	0
+r174979	Ithaca	8	New York, United States	-76.527,42.418,-76.47,42.467	16	9
+r9137280	Italy	10	New York, United States	-77.367,42.576,-77.243,42.669	10	6
+r8398451	Itaska Beach	10	Alberta, Canada	-114.087,53.064,-114.075,53.076	8	0

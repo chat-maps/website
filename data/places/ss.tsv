@@ -1,38 +1,15 @@
-n414977276	Ssangbaek-myeon	9	경상남도, 대한민국	128.133,35.437,128.177,35.473	8	0
-n415150851	Ssangchaek-myeon	9	경상남도, 대한민국	128.251,35.583,128.296,35.619	0	0
-r12087951	Ssangrim-myeon	9	경상북도, 대한민국	128.157,35.638,128.299,35.738	7	0
-r14075247	Ssangchi-myeon	9	전북특별자치도, 대한민국	126.928,35.458,127.054,35.556	8	0
-r16888022	SS 10	6	Selangor, Malaysia	101.604,3.079,101.625,3.086	0	0
-r17041291	SS 11	6	Selangor, Malaysia	101.59,3.083,101.608,3.096	0	0
-r17041292	SS 7	6	Selangor, Malaysia	101.587,3.085,101.607,3.109	0	0
-r17044520	SS 8	6	Selangor, Malaysia	101.606,3.083,101.615,3.092	0	0
-r17045721	SS 9A	6	Selangor, Malaysia	101.615,3.085,101.624,3.092	0	0
-r17046669	SS 6	6	Selangor, Malaysia	101.596,3.095,101.604,3.107	0	0
-r17049041	SS 5	6	Selangor, Malaysia	101.6,3.091,101.61,3.107	0	0
-r17049280	SS 4	6	Selangor, Malaysia	101.596,3.106,101.612,3.114	0	0
-r17051416	SS 3	6	Selangor, Malaysia	101.607,3.092,101.615,3.111	0	0
-r17051666	SS 1	6	Selangor, Malaysia	101.615,3.092,101.623,3.11	0	0
-r17065212	SS 9	6	Selangor, Malaysia	101.615,3.084,101.621,3.088	0	0
-r17101075	SS 2	6	Selangor, Malaysia	101.606,3.11,101.628,3.132	0	0
-r17126963	SS 25	6	Selangor, Malaysia	101.593,3.109,101.608,3.116	0	0
-r17128675	SS 24	6	Selangor, Malaysia	101.606,3.112,101.614,3.121	0	0
-r17129962	SS 23	6	Selangor, Malaysia	101.607,3.114,101.617,3.125	0	0
-r17131623	SS 22	6	Selangor, Malaysia	101.614,3.121,101.625,3.133	0	0
-r17131624	SS 22A	6	Selangor, Malaysia	101.611,3.125,101.617,3.133	0	0
-r17132086	SS 20	6	Selangor, Malaysia	101.623,3.131,101.63,3.142	0	0
-r17133500	SS 21	6	Selangor, Malaysia	101.616,3.132,101.625,3.145	0	0
-r17133800	SS 26	6	Selangor, Malaysia	101.602,3.115,101.609,3.123	0	0
-r18395488	Ssangjeong-ri	10	전남광주통합특별시, 대한민국	126.264,34.474,126.27,34.484	0	0
-r18416022	Ssang-un-ri	10	전남광주통합특별시, 대한민국	126.506,35.198,126.527,35.219	0	0
-r20272261	Ssangji-ri	10	경기도, 대한민국	127.272,37.093,127.304,37.134	0	0
-r2508095	Ssangyong-dong	6	충청남도, 대한민국	127.131,36.8,127.134,36.805	0	0
-r2509260	Ssangyong 1-dong	6	충청남도, 대한민국	127.126,36.794,127.135,36.81	3	0
-r2509295	Ssangyong 2-dong	6	충청남도, 대한민국	127.11,36.785,127.128,36.802	0	0
-r2509354	Ssangyong 3-dong	6	충청남도, 대한민국	127.115,36.8,127.131,36.817	2	0
-r3745321	SS City	6	Haryana, India	76.936,28.405,76.944,28.409	0	0
-r3745355	SS City	6	Haryana, India	76.947,28.405,76.955,28.411	0	0
-r3745415	SS City	6	Haryana, India	76.956,28.408,76.965,28.414	0	0
-r3883063	Ssangmun 1(il)-dong	6	서울특별시, 대한민국	127.013,37.647,127.029,37.662	0	0
-r3883064	Ssangmun 2(i)-dong	6	서울특별시, 대한민국	127.033,37.651,127.042,37.662	0	0
-r3883065	Ssangmun 3(sam)-dong	6	서울특별시, 대한민국	127.025,37.643,127.036,37.651	0	0
-r3883066	Ssangmun 4(sa)-dong	6	서울특별시, 대한민국	127.025,37.651,127.035,37.66	0	0
+n414977276	Ssangbaek-myeon	9	South Gyeongsang, South Korea	128.133,35.437,128.177,35.473	8	0
+n415150851	Ssangchaek-myeon	9	South Gyeongsang, South Korea	128.251,35.583,128.296,35.619	0	0
+r12087951	Ssangrim-myeon	9	North Gyeongsang, South Korea	128.157,35.638,128.299,35.738	7	0
+r14075247	Ssangchi-myeon	9	Jeonbuk-do, South Korea	126.928,35.458,127.054,35.556	8	0
+r18395488	Ssangjeong-ri	10	Jeonnam-Gwangju Special Metropolitan City, South Korea	126.264,34.474,126.27,34.484	0	0
+r18416022	Ssang-un-ri	10	Jeonnam-Gwangju Special Metropolitan City, South Korea	126.506,35.198,126.527,35.219	0	0
+r20272261	Ssangji-ri	10	Gyeonggi, South Korea	127.272,37.093,127.304,37.134	0	0
+r2508095	Ssangyong-dong	6	South Chungcheong, South Korea	127.131,36.8,127.134,36.805	0	0
+r2509260	Ssangyong 1-dong	6	South Chungcheong, South Korea	127.126,36.794,127.135,36.81	3	0
+r2509295	Ssangyong 2-dong	6	South Chungcheong, South Korea	127.11,36.785,127.128,36.802	0	0
+r2509354	Ssangyong 3-dong	6	South Chungcheong, South Korea	127.115,36.8,127.131,36.817	2	0
+r3883063	Ssangmun 1(il)-dong	6	South Korea	127.013,37.647,127.029,37.662	0	0
+r3883064	Ssangmun 2(i)-dong	6	South Korea	127.033,37.651,127.042,37.662	0	0
+r3883065	Ssangmun 3(sam)-dong	6	South Korea	127.025,37.643,127.036,37.651	0	0
+r3883066	Ssangmun 4(sa)-dong	6	South Korea	127.025,37.651,127.035,37.66	0	0

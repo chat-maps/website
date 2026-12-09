@@ -1,117 +1,116 @@
-r1025044	Csengele	10	Csongrád-Csanád megye, Magyarország	19.78,46.463,19.938,46.579	11	6
-r1025050	Csanádalberti	10	Csongrád-Csanád megye, Magyarország	20.671,46.295,20.728,46.34	9	5
-r1025084	Csongrád	9	Csongrád-Csanád megye, Magyarország	19.969,46.649,20.222,46.806	13	8
-r1025091	Csanádpalota	9	Csongrád-Csanád megye, Magyarország	20.661,46.145,20.776,46.306	11	6
-r1025119	Csanytelek	10	Csongrád-Csanád megye, Magyarország	20.074,46.557,20.164,46.63	11	6
-r1026137	Csorvás	9	Békés megye, Magyarország	20.708,46.607,20.888,46.697	11	7
-r1026146	Csabacsűd	10	Békés megye, Magyarország	20.563,46.747,20.724,46.841	10	6
-r1026157	Csárdaszállás	10	Békés megye, Magyarország	20.853,46.835,20.977,46.933	10	5
-r1026170	Csabaszabadi	10	Békés megye, Magyarország	20.903,46.557,21,46.631	10	4
-r1026171	Csanádapáca	10	Békés megye, Magyarország	20.827,46.489,20.917,46.575	10	6
-r1027758	Csép	10	Komárom-Esztergom megye, Magyarország	18.036,47.553,18.107,47.604	10	5
-r1027759	Csém	10	Komárom-Esztergom megye, Magyarország	18.056,47.674,18.112,47.696	10	5
-r1027788	Császár	10	Komárom-Esztergom megye, Magyarország	18.088,47.44,18.195,47.58	11	6
-r1027809	Csatka	10	Komárom-Esztergom megye, Magyarország	17.927,47.348,17.998,47.407	11	4
-r1027815	Csolnok	10	Komárom-Esztergom megye, Magyarország	18.671,47.663,18.755,47.714	11	6
-r1078440	Csesznek	10	Veszprém megye, Magyarország	17.821,47.301,17.917,47.362	12	5
-r1078441	Csögle	10	Veszprém megye, Magyarország	17.207,47.202,17.3,47.246	10	5
-r1078461	Csetény	10	Veszprém megye, Magyarország	17.963,47.289,18.035,47.34	11	6
-r1078469	Csót	10	Veszprém megye, Magyarország	17.552,47.343,17.671,47.385	10	5
-r1078580	Csehbánya	10	Veszprém megye, Magyarország	17.642,47.165,17.708,47.208	10	4
-r1078599	Csopak	10	Veszprém megye, Magyarország	17.886,46.927,17.975,47.015	11	6
-r1078605	Csabrendek	10	Veszprém megye, Magyarország	17.248,46.98,17.388,47.064	11	6
-r1078628	Csajág	10	Veszprém megye, Magyarország	18.12,47.02,18.214,47.08	10	5
-r1130331	Csikéria	10	Bács-Kiskun megye, Magyarország	19.451,46.095,19.527,46.171	11	5
-r1130334	Csávoly	10	Bács-Kiskun megye, Magyarország	19.067,46.173,19.166,46.275	11	6
-r1130362	Csengőd	10	Bács-Kiskun megye, Magyarország	19.236,46.687,19.377,46.757	11	6
-r1130380	Csólyospálos	10	Bács-Kiskun megye, Magyarország	19.774,46.373,19.899,46.483	11	6
-r1130413	Csátalja	10	Bács-Kiskun megye, Magyarország	18.917,46.007,19.006,46.086	10	6
-r1130420	Császártöltés	10	Bács-Kiskun megye, Magyarország	19.133,46.368,19.291,46.477	11	6
-r1131330	Csörötnek	10	Vas megye, Magyarország	16.333,46.902,16.398,46.965	10	5
-r1131353	Csepreg	9	Vas megye, Magyarország	16.641,47.342,16.794,47.436	11	7
-r1131371	Csénye	10	Vas megye, Magyarország	16.821,47.215,16.897,47.271	9	5
-r1131398	Csehi	10	Vas megye, Magyarország	16.908,47.024,16.961,47.068	10	4
-r1131425	Csehimindszent	10	Vas megye, Magyarország	16.924,47.034,16.996,47.128	10	5
-r1131428	Csánig	10	Vas megye, Magyarország	17.011,47.426,17.071,47.461	10	5
-r1131454	Csipkerek	10	Vas megye, Magyarország	16.909,47.059,16.975,47.124	10	5
-r1131495	Csákánydoroszló	10	Vas megye, Magyarország	16.445,46.941,16.551,47.004	11	6
-r1132245	Csönge	10	Vas megye, Magyarország	17.016,47.324,17.144,47.374	10	5
+r1025044	Csengele	10	Hungary	19.78,46.463,19.938,46.579	11	6
+r1025050	Csanádalberti	10	Hungary	20.671,46.295,20.728,46.34	9	5
+r1025084	Csongrád	9	Hungary	19.969,46.649,20.222,46.806	13	8
+r1025091	Csanádpalota	9	Hungary	20.661,46.145,20.776,46.306	11	6
+r1025119	Csanytelek	10	Hungary	20.074,46.557,20.164,46.63	11	6
+r1026137	Csorvás	9	Hungary	20.708,46.607,20.888,46.697	11	7
+r1026146	Csabacsűd	10	Hungary	20.563,46.747,20.724,46.841	10	6
+r1026157	Csárdaszállás	10	Hungary	20.853,46.835,20.977,46.933	10	5
+r1026170	Csabaszabadi	10	Hungary	20.903,46.557,21,46.631	10	4
+r1026171	Csanádapáca	10	Hungary	20.827,46.489,20.917,46.575	10	6
+r1027758	Csép	10	Hungary	18.036,47.553,18.107,47.604	10	5
+r1027759	Csém	10	Hungary	18.056,47.674,18.112,47.696	10	5
+r1027788	Császár	10	Hungary	18.088,47.44,18.195,47.58	11	6
+r1027809	Csatka	10	Hungary	17.927,47.348,17.998,47.407	11	4
+r1027815	Csolnok	10	Hungary	18.671,47.663,18.755,47.714	11	6
+r1078440	Csesznek	10	Hungary	17.821,47.301,17.917,47.362	12	5
+r1078441	Csögle	10	Hungary	17.207,47.202,17.3,47.246	10	5
+r1078461	Csetény	10	Hungary	17.963,47.289,18.035,47.34	11	6
+r1078469	Csót	10	Hungary	17.552,47.343,17.671,47.385	10	5
+r1078580	Csehbánya	10	Hungary	17.642,47.165,17.708,47.208	10	4
+r1078599	Csopak	10	Hungary	17.886,46.927,17.975,47.015	11	6
+r1078605	Csabrendek	10	Hungary	17.248,46.98,17.388,47.064	11	6
+r1078628	Csajág	10	Hungary	18.12,47.02,18.214,47.08	10	5
+r1130331	Csikéria	10	Hungary	19.451,46.095,19.527,46.171	11	5
+r1130334	Csávoly	10	Hungary	19.067,46.173,19.166,46.275	11	6
+r1130362	Csengőd	10	Hungary	19.236,46.687,19.377,46.757	11	6
+r1130380	Csólyospálos	10	Hungary	19.774,46.373,19.899,46.483	11	6
+r1130413	Csátalja	10	Hungary	18.917,46.007,19.006,46.086	10	6
+r1130420	Császártöltés	10	Hungary	19.133,46.368,19.291,46.477	11	6
+r1131330	Csörötnek	10	Hungary	16.333,46.902,16.398,46.965	10	5
+r1131353	Csepreg	9	Hungary	16.641,47.342,16.794,47.436	11	7
+r1131371	Csénye	10	Hungary	16.821,47.215,16.897,47.271	9	5
+r1131398	Csehi	10	Hungary	16.908,47.024,16.961,47.068	10	4
+r1131425	Csehimindszent	10	Hungary	16.924,47.034,16.996,47.128	10	5
+r1131428	Csánig	10	Hungary	17.011,47.426,17.071,47.461	10	5
+r1131454	Csipkerek	10	Hungary	16.909,47.059,16.975,47.124	10	5
+r1131495	Csákánydoroszló	10	Hungary	16.445,46.941,16.551,47.004	11	6
+r1132245	Csönge	10	Hungary	17.016,47.324,17.144,47.374	10	5
 r12226873	C Surplus	6	Maine, United States	-70.937,44.668,-70.822,44.76	0	0
-r1283487	Csöde	10	Zala megye, Magyarország	16.502,46.803,16.552,46.842	10	3
-r1314044	Csömödér	10	Zala megye, Magyarország	16.623,46.601,16.66,46.639	10	5
-r1315854	Csonkahegyhát	10	Zala megye, Magyarország	16.682,46.782,16.736,46.812	9	5
-r1315888	Csataszög	10	Jász-Nagykun-Szolnok megye, Magyarország	20.355,47.265,20.402,47.305	9	4
-r1317760	Csobád	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.005,48.253,21.075,48.294	10	5
-r1317770	Csenyéte	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.027,48.408,21.062,48.474	11	5
-r1319857	Csépa	10	Jász-Nagykun-Szolnok megye, Magyarország	20.082,46.762,20.18,46.843	11	6
-r1319860	Cserkeszőlő	10	Jász-Nagykun-Szolnok megye, Magyarország	20.148,46.821,20.244,46.89	12	6
-r1319914	Csemő	10	Pest megye, Magyarország	19.587,47.069,19.776,47.162	11	7
-r1321963	Csákvár	9	Fejér megye, Magyarország	18.384,47.306,18.547,47.449	12	7
-r1321966	Csákberény	10	Fejér megye, Magyarország	18.282,47.31,18.382,47.394	11	6
-r1348113	Csány	10	Heves megye, Magyarország	19.758,47.594,19.875,47.675	11	6
-r1356664	Csévharaszt	10	Pest megye, Magyarország	19.323,47.244,19.473,47.328	11	6
-r1356970	Csertalakos	10	Zala megye, Magyarország	16.687,46.626,16.709,46.651	9	2
-r1358054	Csatár	10	Zala megye, Magyarország	16.855,46.754,16.897,46.791	10	5
-r1359839	Csörnyeföld	10	Zala megye, Magyarország	16.601,46.483,16.674,46.547	11	5
-r1360006	Csapi	10	Zala megye, Magyarország	17.063,46.507,17.105,46.547	10	4
-r1360481	Cserszegtomaj	10	Zala megye, Magyarország	17.197,46.78,17.27,46.821	12	7
-r1361442	Csór	10	Fejér megye, Magyarország	18.217,47.168,18.339,47.238	11	6
-r1367862	Csokonyavisonta	10	Somogy megye, Magyarország	17.386,46.005,17.53,46.125	12	6
-r1367879	Csombárd	10	Somogy megye, Magyarország	17.657,46.441,17.704,46.48	10	4
-r1367935	Cserénfa	10	Somogy megye, Magyarország	17.842,46.273,17.913,46.336	9	4
-r1368009	Csurgó	9	Somogy megye, Magyarország	17.04,46.208,17.16,46.319	12	7
-r1368013	Csoma	10	Somogy megye, Magyarország	18.033,46.338,18.066,46.393	10	5
-r1368065	Csákány	10	Somogy megye, Magyarország	17.223,46.51,17.299,46.548	10	4
-r1368074	Csömend	10	Somogy megye, Magyarország	17.466,46.561,17.504,46.597	9	4
-r1368086	Csurgónagymarton	10	Somogy megye, Magyarország	17.056,46.281,17.107,46.334	9	4
-r1368088	Csököly	10	Somogy megye, Magyarország	17.509,46.266,17.59,46.327	10	5
-r1369092	Csókakő	10	Fejér megye, Magyarország	18.235,47.334,18.29,47.375	11	6
-r1370294	Csesztve	10	Nógrád megye, Magyarország	19.251,47.993,19.315,48.041	10	5
-r1370295	Cserhátsurány	10	Nógrád megye, Magyarország	19.39,47.959,19.453,48.006	10	5
-r1370297	Cserháthaláp	10	Nógrád megye, Magyarország	19.359,47.954,19.403,48.006	10	5
-r1370317	Csitár	10	Nógrád megye, Magyarország	19.384,48.027,19.463,48.067	10	5
-r1370497	Csécse	10	Nógrád megye, Magyarország	19.587,47.833,19.661,47.89	10	5
-r1370532	Cserhátszentiván	10	Nógrád megye, Magyarország	19.545,47.921,19.601,47.975	10	4
-r1373919	Csővár	10	Pest megye, Magyarország	19.273,47.79,19.356,47.833	10	5
-r1374982	Csabdi	10	Fejér megye, Magyarország	18.55,47.514,18.625,47.575	11	6
-r1375470	Csörög	10	Pest megye, Magyarország	19.171,47.721,19.207,47.747	11	6
-r1390432	Csömör	10	Pest megye, Magyarország	19.161,47.533,19.252,47.585	12	8
-r1390627	Csomád	10	Pest megye, Magyarország	19.176,47.637,19.243,47.681	11	6
-r1402811	Csősz	10	Fejér megye, Magyarország	18.365,47.016,18.469,47.067	10	5
-r1413581	Csökmő	10	Hajdú-Bihar megye, Magyarország	21.232,46.995,21.39,47.082	10	6
-r1415302	Csesztreg	10	Zala megye, Magyarország	16.472,46.691,16.549,46.752	10	5
-r1418230	Csernely	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.294,48.119,20.366,48.18	10	5
-r1418305	Csincse	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.737,47.862,20.809,47.901	11	5
-r1418316	Cserépváralja	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.543,47.907,20.605,47.962	10	5
-r1418450	Cserépfalu	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.508,47.919,20.587,48.024	11	5
-r1430595	Csér	10	Győr-Moson-Sopron megye, Magyarország	16.91,47.411,16.945,47.429	10	2
-r1430599	Csáfordjánosfa	10	Győr-Moson-Sopron megye, Magyarország	16.932,47.395,16.97,47.43	10	4
-r1439558	Csobaj	10	Borsod-Abaúj-Zemplén megye, Magyarország	21.266,48.022,21.364,48.073	11	5
-r1440736	Csikvánd	10	Győr-Moson-Sopron megye, Magyarország	17.419,47.449,17.485,47.492	10	5
-r1452432	Csengersima	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.705,47.834,22.778,47.895	10	5
-r1452435	Császló	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.693,47.889,22.752,47.933	9	5
-r1452440	Csegöld	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.619,47.876,22.735,47.916	10	5
-r1452466	Csaholc	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.701,47.972,22.777,48.024	9	5
-r1456939	Csaroda	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.414,48.119,22.511,48.189	10	5
-r1456960	Csenger	9	Szabolcs-Szatmár-Bereg megye, Magyarország	22.596,47.78,22.71,47.86	12	7
-r1456963	Csengerújfalu	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.54,47.772,22.651,47.836	10	5
-r1458356	Csapod	10	Győr-Moson-Sopron megye, Magyarország	16.889,47.491,16.994,47.558	10	5
-r1483313	Csorna	9	Győr-Moson-Sopron megye, Magyarország	17.094,47.564,17.309,47.714	13	7
-r1502212	Csikóstőttős	10	Tolna megye, Magyarország	18.149,46.32,18.203,46.378	10	5
-r1503716	Csibrák	10	Tolna megye, Magyarország	18.318,46.429,18.377,46.476	10	4
-r1607308	Csempeszkopács	10	Vas megye, Magyarország	16.779,47.145,16.832,47.171	10	5
-r1607540	Csokvaomány	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.326,48.15,20.399,48.191	10	5
-r216169	Csobánka	10	Pest megye, Magyarország	18.909,47.611,18.986,47.685	12	7
-r22265	Csongrád-Csanád	3	Magyarország	19.638,46.116,20.776,46.812	14	0
-r2374772	Csongrádi járás	4	Csongrád-Csanád megye, Magyarország	19.969,46.549,20.222,46.806	9	0
-r2375881	Csornai járás	4	Győr-Moson-Sopron megye, Magyarország	17.094,47.429,17.418,47.732	10	0
-r2376274	Csurgói járás	4	Somogy megye, Magyarország	16.875,46.141,17.27,46.433	10	0
-r2376337	Csenger District	4	Szabolcs-Szatmár-Bereg megye, Magyarország	22.446,47.772,22.778,47.921	10	0
-r3900440	CSIR Scientist Apartments	6	Delhi, India	77.259,28.572,77.26,28.573	0	0
-r575146	Csonkamindszent	10	Baranya megye, Magyarország	17.95,46.041,17.98,46.072	9	4
-r575159	Csányoszró	10	Baranya megye, Magyarország	17.878,45.84,17.945,45.92	10	5
-r575174	Cserdi	10	Baranya megye, Magyarország	17.982,46.061,18.014,46.102	10	5
-r575199	Csebény	10	Baranya megye, Magyarország	17.907,46.174,17.943,46.204	9	3
-r575235	Csertő	10	Baranya megye, Magyarország	17.776,46.065,17.829,46.116	10	5
-r575249	Cserkút	10	Baranya megye, Magyarország	18.12,46.046,18.157,46.089	10	5
-r575348	Csarnóta	10	Baranya megye, Magyarország	18.197,45.883,18.237,45.911	9	4
+r1283487	Csöde	10	Hungary	16.502,46.803,16.552,46.842	10	3
+r1314044	Csömödér	10	Hungary	16.623,46.601,16.66,46.639	10	5
+r1315854	Csonkahegyhát	10	Hungary	16.682,46.782,16.736,46.812	9	5
+r1315888	Csataszög	10	Hungary	20.355,47.265,20.402,47.305	9	4
+r1317760	Csobád	10	Hungary	21.005,48.253,21.075,48.294	10	5
+r1317770	Csenyéte	10	Hungary	21.027,48.408,21.062,48.474	11	5
+r1319857	Csépa	10	Hungary	20.082,46.762,20.18,46.843	11	6
+r1319860	Cserkeszőlő	10	Hungary	20.148,46.821,20.244,46.89	12	6
+r1319914	Csemő	10	Hungary	19.587,47.069,19.776,47.162	11	7
+r1321963	Csákvár	9	Hungary	18.384,47.306,18.547,47.449	12	7
+r1321966	Csákberény	10	Hungary	18.282,47.31,18.382,47.394	11	6
+r1348113	Csány	10	Hungary	19.758,47.594,19.875,47.675	11	6
+r1356664	Csévharaszt	10	Hungary	19.323,47.244,19.473,47.328	11	6
+r1356970	Csertalakos	10	Hungary	16.687,46.626,16.709,46.651	9	2
+r1358054	Csatár	10	Hungary	16.855,46.754,16.897,46.791	10	5
+r1359839	Csörnyeföld	10	Hungary	16.601,46.483,16.674,46.547	11	5
+r1360006	Csapi	10	Hungary	17.063,46.507,17.105,46.547	10	4
+r1360481	Cserszegtomaj	10	Hungary	17.197,46.78,17.27,46.821	12	7
+r1361442	Csór	10	Hungary	18.217,47.168,18.339,47.238	11	6
+r1367862	Csokonyavisonta	10	Hungary	17.386,46.005,17.53,46.125	12	6
+r1367879	Csombárd	10	Hungary	17.657,46.441,17.704,46.48	10	4
+r1367935	Cserénfa	10	Hungary	17.842,46.273,17.913,46.336	9	4
+r1368009	Csurgó	9	Hungary	17.04,46.208,17.16,46.319	12	7
+r1368013	Csoma	10	Hungary	18.033,46.338,18.066,46.393	10	5
+r1368065	Csákány	10	Hungary	17.223,46.51,17.299,46.548	10	4
+r1368074	Csömend	10	Hungary	17.466,46.561,17.504,46.597	9	4
+r1368086	Csurgónagymarton	10	Hungary	17.056,46.281,17.107,46.334	9	4
+r1368088	Csököly	10	Hungary	17.509,46.266,17.59,46.327	10	5
+r1369092	Csókakő	10	Hungary	18.235,47.334,18.29,47.375	11	6
+r1370294	Csesztve	10	Hungary	19.251,47.993,19.315,48.041	10	5
+r1370295	Cserhátsurány	10	Hungary	19.39,47.959,19.453,48.006	10	5
+r1370297	Cserháthaláp	10	Hungary	19.359,47.954,19.403,48.006	10	5
+r1370317	Csitár	10	Hungary	19.384,48.027,19.463,48.067	10	5
+r1370497	Csécse	10	Hungary	19.587,47.833,19.661,47.89	10	5
+r1370532	Cserhátszentiván	10	Hungary	19.545,47.921,19.601,47.975	10	4
+r1373919	Csővár	10	Hungary	19.273,47.79,19.356,47.833	10	5
+r1374982	Csabdi	10	Hungary	18.55,47.514,18.625,47.575	11	6
+r1375470	Csörög	10	Hungary	19.171,47.721,19.207,47.747	11	6
+r1390432	Csömör	10	Hungary	19.161,47.533,19.252,47.585	12	8
+r1390627	Csomád	10	Hungary	19.176,47.637,19.243,47.681	11	6
+r1402811	Csősz	10	Hungary	18.365,47.016,18.469,47.067	10	5
+r1413581	Csökmő	10	Hungary	21.232,46.995,21.39,47.082	10	6
+r1415302	Csesztreg	10	Hungary	16.472,46.691,16.549,46.752	10	5
+r1418230	Csernely	10	Hungary	20.294,48.119,20.366,48.18	10	5
+r1418305	Csincse	10	Hungary	20.737,47.862,20.809,47.901	11	5
+r1418316	Cserépváralja	10	Hungary	20.543,47.907,20.605,47.962	10	5
+r1418450	Cserépfalu	10	Hungary	20.508,47.919,20.587,48.024	11	5
+r1430595	Csér	10	Hungary	16.91,47.411,16.945,47.429	10	2
+r1430599	Csáfordjánosfa	10	Hungary	16.932,47.395,16.97,47.43	10	4
+r1439558	Csobaj	10	Hungary	21.266,48.022,21.364,48.073	11	5
+r1440736	Csikvánd	10	Hungary	17.419,47.449,17.485,47.492	10	5
+r1452432	Csengersima	10	Hungary	22.705,47.834,22.778,47.895	10	5
+r1452435	Császló	10	Hungary	22.693,47.889,22.752,47.933	9	5
+r1452440	Csegöld	10	Hungary	22.619,47.876,22.735,47.916	10	5
+r1452466	Csaholc	10	Hungary	22.701,47.972,22.777,48.024	9	5
+r1456939	Csaroda	10	Hungary	22.414,48.119,22.511,48.189	10	5
+r1456960	Csenger	9	Hungary	22.596,47.78,22.71,47.86	12	7
+r1456963	Csengerújfalu	10	Hungary	22.54,47.772,22.651,47.836	10	5
+r1458356	Csapod	10	Hungary	16.889,47.491,16.994,47.558	10	5
+r1483313	Csorna	9	Hungary	17.094,47.564,17.309,47.714	13	7
+r1502212	Csikóstőttős	10	Hungary	18.149,46.32,18.203,46.378	10	5
+r1503716	Csibrák	10	Hungary	18.318,46.429,18.377,46.476	10	4
+r1607308	Csempeszkopács	10	Hungary	16.779,47.145,16.832,47.171	10	5
+r1607540	Csokvaomány	10	Hungary	20.326,48.15,20.399,48.191	10	5
+r216169	Csobánka	10	Hungary	18.909,47.611,18.986,47.685	12	7
+r22265	Csongrád-Csanád	4	Hungary	19.638,46.116,20.776,46.812	14	0
+r2374772	Csongrádi járás	6	Hungary	19.969,46.549,20.222,46.806	9	0
+r2375881	Csornai járás	6	Hungary	17.094,47.429,17.418,47.732	10	0
+r2376274	Csurgói járás	6	Hungary	16.875,46.141,17.27,46.433	10	0
+r2376337	Csenger District	6	Hungary	22.446,47.772,22.778,47.921	10	0
+r575146	Csonkamindszent	10	Hungary	17.95,46.041,17.98,46.072	9	4
+r575159	Csányoszró	10	Hungary	17.878,45.84,17.945,45.92	10	5
+r575174	Cserdi	10	Hungary	17.982,46.061,18.014,46.102	10	5
+r575199	Csebény	10	Hungary	17.907,46.174,17.943,46.204	9	3
+r575235	Csertő	10	Hungary	17.776,46.065,17.829,46.116	10	5
+r575249	Cserkút	10	Hungary	18.12,46.046,18.157,46.089	10	5
+r575348	Csarnóta	10	Hungary	18.197,45.883,18.237,45.911	9	4

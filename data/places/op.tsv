@@ -1,250 +1,652 @@
-n154190906	Opa-locka	9	Florida, United States	-80.27,25.884,-80.23,25.92	0	8
+n1363970465	Ōpunake	9	Taranaki, New Zealand	173.837,-39.473,173.883,-39.437	11	6
 n1994857187	Opanayake	9	Sabaragamuwa Province, Sri Lanka	80.605,6.591,80.641,6.627	0	8
+n251192315	Opua	9	Northland, New Zealand	174.099,-35.331,174.144,-35.295	10	6
+n259003379	Opuwo	9	Kunene Region, Namibia	13.82,-18.073,13.858,-18.037	12	0
 n262721826	Op die Berg	9	Western Cape, South Africa	19.289,-33.038,19.332,-33.002	10	0
-n2774665133	Oppdal	9	Trøndelag, Norge	9.65,62.577,9.729,62.613	0	7
-n297661154	Opicina / Opčine	9	Friuli-Venezia Giulia, Italia	13.763,45.67,13.814,45.706	13	7
-n319094171	Opopeo	9	Michoacán, México	-101.624,19.394,-101.585,19.43	9	8
-n501486662	Opi	9	Enugu, Nigeria	7.416,6.765,7.452,6.802	0	0
-n501506571	Opobo Town	9	Rivers, Nigeria	7.52,4.495,7.556,4.531	12	0
-n703168125	Oporapa	9	Huila, Colombia	-76.013,2.006,-75.977,2.042	10	8
+n27081144	Opochka	9	Pskov Oblast, Russia	28.624,56.694,28.69,56.73	13	8
+n297661154	Opicina / Opčine	9	Friuli – Venezia Giulia, Italy	13.763,45.67,13.814,45.706	13	7
+n319094171	Opopeo	9	Michoacán, Mexico	-101.624,19.394,-101.585,19.43	9	8
+n335978775	Oparino	9	Kirov Oblast, Russia	48.242,59.834,48.314,59.87	11	7
+n438960507	Ōpōtiki	9	Bay of Plenty, New Zealand	177.264,-38.022,177.31,-37.986	12	7
+n501486662	Opi	9	Enugu State, Nigeria	7.416,6.766,7.452,6.802	0	0
+n501506571	Opobo Town	9	Rivers State, Nigeria	7.52,4.495,7.556,4.531	12	0
 n7603870084	Opaskwayak Cree Nation	9	Manitoba, Canada	-101.318,53.819,-101.257,53.855	0	7
 n7777690004	Opatha	9	Southern Province, Sri Lanka	80.394,6.25,80.43,6.286	0	0
-n83196295	Opala	9	Tshopo, République démocratique du Congo	24.212,-0.528,24.248,-0.492	0	0
+n83196295	Opala	9	Tshopo, Democratic Republic of the Congo	24.212,-0.528,24.248,-0.492	0	0
 n9190284391	Opong Valley	9	Western Region, Ghana	-1.865,5.679,-1.829,5.715	0	0
-r10045842	Opoa	6	Polynésie Française, France	-151.412,-16.884,-151.334,-16.811	0	0
-r1025114	Ópusztaszer	10	Csongrád-Csanád megye, Magyarország	19.979,46.447,20.134,46.551	13	6
+r10024603	Općina Omišalj	10	Croatia	14.522,45.148,14.616,45.257	13	6
+r10025163	Općina Malinska-Dubašnica	6	Croatia	14.465,45.076,14.585,45.181	11	6
+r10206061	Općina Mljet	6	Croatia	17.317,42.687,17.754,42.807	11	6
+r1025114	Ópusztaszer	10	Hungary	19.979,46.447,20.134,46.551	13	6
+r10521402	Općina Lastovo	10	Croatia	16.487,42.723,17.147,42.816	11	5
 r10625773	Opossum Bay	10	Tasmania, Australia	147.392,-43.008,147.42,-42.963	9	5
+r10647998	Općina Čaglin	10	Croatia	17.915,45.266,18.115,45.424	10	6
 r107250	Oppède	10	Provence-Alpes-Côte d'Azur, France	5.142,43.798,5.199,43.868	13	6
+r10927510	Opara	10	Maharashtra, India	79.799,20.763,79.824,20.792	0	6
 r110734	Opelika	9	Alabama, United States	-85.473,32.582,-85.268,32.739	13	8
-r11644133	Opheylissem	10	Wallonie, België / Belgique / Belgien	4.926,50.735,4.994,50.75	9	0
-r11676714	Opalton	6	Queensland, Australia	141.456,-23.706,143.254,-22.333	10	0
+r11102712	Općina Sućuraj	10	Croatia	16.969,43.113,17.197,43.151	12	5
+r11112262	Općina Jelsa	10	Croatia	16.587,43.08,16.98,43.199	13	6
+r11153029	Općina Šolta	6	Croatia	16.169,43.325,16.399,43.414	10	0
+r11153625	Općina Okrug	6	Croatia	16.186,43.472,16.297,43.508	0	0
+r11223753	Općina Rogoznica	10	Croatia	15.886,43.487,16.092,43.577	13	6
+r11522968	Općina Bosiljevo	10	Croatia	15.213,45.325,15.385,45.466	11	6
+r11644133	Opheylissem	10	Wallonia, Belgium	4.926,50.735,4.994,50.75	9	0
+r11667441	Općina Stari Mikanovci	10	Croatia	18.506,45.223,18.621,45.318	11	6
 r1197608	Oppy	10	Hauts-de-France, France	2.867,50.336,2.913,50.361	11	5
-r1241650	Oppertshausen	10	Rheinland-Pfalz, Deutschland	7.457,49.941,7.49,49.953	9	4
-r1245834	Oppenheim	9	Rheinland-Pfalz, Deutschland	8.332,49.833,8.385,49.864	14	7
-r1246148	Opglabbeek	10	Vlaanderen, België / Belgique / Belgien	5.518,51.019,5.63,51.064	11	8
-r12462197	Opaci	10	Căușeni, Moldova	29.283,46.504,29.402,46.609	9	0
-r12629741	Opaka	9	Търговище, България	26.091,43.414,26.229,43.485	11	6
-r12701549	Opšrūtai II	10	Marijampolės apskritis, Lietuva	23.58,54.569,23.598,54.575	6	3
+r12091441	Općina Farkaševac	10	Croatia	16.598,45.818,16.714,45.931	10	6
+r12093047	Općina Seget	6	Croatia	16.102,43.501,16.253,43.635	11	7
+r12093375	Općina Marina	10	Croatia	16.002,43.466,16.183,43.617	12	7
+r12095025	Općina Bedenica	10	Croatia	16.208,46.007,16.278,46.072	10	6
+r12104426	Općina Starigrad	6	Croatia	15.289,44.259,15.571,44.42	13	6
+r1216790	Opa-locka	9	Florida, United States	-80.276,25.882,-80.227,25.912	14	8
+r1241650	Oppertshausen	10	Rhineland-Palatinate, Germany	7.457,49.941,7.49,49.953	9	4
+r1245834	Oppenheim	9	Rhineland-Palatinate, Germany	8.332,49.833,8.385,49.864	14	7
+r1246148	Opglabbeek	10	Flanders, Belgium	5.518,51.019,5.63,51.064	11	8
+r12462197	Opaci	10	Căușeni District, Moldova	29.283,46.504,29.402,46.609	9	0
+r12472709	Općina Zrinski Topolovac	10	Croatia	16.72,45.977,16.809,46.064	10	5
+r12531302	O Pindo	11	Galicia, Spain	-9.149,42.857,-9.093,42.915	10	5
+r12534774	Općina Tribunj	10	Croatia	15.7,43.737,15.773,43.837	12	6
+r12555120	O Pereiro	11	Galicia, Spain	-7.083,42.013,-7.031,42.077	8	4
+r12560984	O Pando	11	Galicia, Spain	-6.915,42.866,-6.843,42.902	7	1
+r12565931	O Porto	11	Galicia, Spain	-6.925,42.463,-6.868,42.507	8	3
+r12572971	O Padrón	11	Galicia, Spain	-7.14,43.096,-7.074,43.13	8	3
+r12603267	O Pino	11	Galicia, Spain	-8.366,42.918,-8.303,42.952	7	4
+r12647198	Općina Punat	6	Croatia	14.615,44.938,14.715,45.041	0	6
+r12672385	O Pacio	11	Galicia, Spain	-7.805,42.93,-7.757,42.973	7	3
+r12684583	O Porriño	9	Galicia, Spain	-8.626,42.152,-8.594,42.184	7	7
+r12700045	Općina Murter-Kornati	6	Croatia	15.207,43.674,15.611,43.947	10	6
+r12700351	Općina Tisno	10	Croatia	15.558,43.716,15.771,43.886	12	6
+r12700516	Općina Stankovci	6	Croatia	15.607,43.857,15.782,43.951	0	0
+r12700572	Općina Lišane Ostrovičke	10	Croatia	15.73,43.932,15.848,44.035	11	5
+r12701549	Opšrūtai II	10	Marijampolė County, Lithuania	23.58,54.569,23.598,54.575	6	3
+r12728965	Općina Dobrinj	6	Croatia	14.552,45.088,14.681,45.187	0	6
 r1272918	Oppedette	10	Provence-Alpes-Côte d'Azur, France	5.568,43.915,5.613,43.946	11	3
+r12733121	Općina Vrbnik	10	Croatia	14.593,45.019,14.727,45.123	13	6
+r12733253	Općina Baška	10	Croatia	14.672,44.884,14.839,45.073	13	6
+r12773459	Općina Hrvatska Dubica	10	Croatia	16.628,45.185,16.88,45.308	11	6
 r128145	Optevoz	10	Auvergne-Rhône-Alpes, France	5.307,45.733,5.374,45.771	10	5
-r12910858	Opont	10	Wallonie, België / Belgique / Belgien	5.098,49.921,5.162,49.983	8	0
-r12996296	Opanets	10	Добрич, България	27.747,43.477,27.81,43.504	9	0
-r1300653	Opalchenets	10	Стара Загора, България	25.081,42.179,25.148,42.233	9	0
-r1310861	Oppach	10	Sachsen, Deutschland	14.473,51.044,14.532,51.079	11	6
-r131905	Opelousas	9	Louisiana, United States	-92.119,30.467,-92.057,30.57	14	8
-r13764012	Oppenrod	10	Hessen, Deutschland	8.782,50.568,8.815,50.592	8	0
-r142527	Opheim	10	Montana, United States	-106.414,48.854,-106.403,48.86	11	4
-r1452151	Ópályi	10	Szabolcs-Szatmár-Bereg megye, Magyarország	22.26,47.976,22.375,48.02	11	6
-r14563430	Opas	6	Ituri, République démocratique du Congo	30.207,1.539,30.229,1.568	0	0
-r14650266	Opole	10	Woj Łódzkie, Polska	19.12,51.986,19.182,52.012	8	0
-r1475611	Opende	10	Groningen, Nederland	6.175,53.135,6.238,53.204	11	6
-r15543651	Opanasiv	10	Київська область, Україна	31.087,50.762,31.107,50.774	8	4
+r12889816	Općina Bebrina	10	Croatia	17.778,45.044,17.948,45.147	10	6
+r12889850	Općina Vrpolje	10	Croatia	18.285,45.17,18.452,45.247	11	6
+r12910858	Opont	10	Wallonia, Belgium	5.098,49.921,5.162,49.983	8	0
+r12996296	Opanets	10	Dobrich, Bulgaria	27.747,43.477,27.81,43.504	9	0
+r1309449	Oporapa	9	Huila, Colombia	-76.13,2.001,-75.963,2.13	10	8
+r1310861	Oppach	10	Saxony, Germany	14.473,51.044,14.532,51.079	11	6
+r1317727	Oppendorf	10	North Rhine-Westphalia, Germany	8.444,52.43,8.533,52.499	8	0
+r1317728	Oppenwehe	10	North Rhine-Westphalia, Germany	8.481,52.45,8.568,52.515	9	6
+r131905	Opelousas	8	Louisiana, United States	-92.119,30.467,-92.057,30.57	14	8
+r13764012	Oppenrod	10	Hesse, Germany	8.782,50.568,8.815,50.592	8	0
+r14062999	Općina Ljubešćica	10	Croatia	16.369,46.13,16.492,46.188	10	6
+r14063057	Općina Ivanska	10	Croatia	16.701,45.642,16.91,45.835	10	6
+r142527	Opheim	9	Montana, United States	-106.414,48.854,-106.403,48.86	11	4
+r14293814	Oppershofen	10	Hesse, Germany	8.714,50.402,8.783,50.424	9	0
+r1452151	Ópályi	10	Hungary	22.26,47.976,22.375,48.02	11	6
+r14650266	Opole	10	Łódź Voivodeship, Poland	19.12,51.986,19.182,52.012	8	0
+r1475611	Opende	10	Groningen, Netherlands	6.175,53.135,6.238,53.204	11	6
+r15543651	Opanasiv	10	Kyiv Oblast, Ukraine	31.087,50.762,31.107,50.774	8	4
 r156355	Opio	10	Provence-Alpes-Côte d'Azur, France	6.975,43.642,7.044,43.673	13	6
 r15724502	Opatoro	9	La Paz, Honduras	-87.95,13.894,-87.796,14.184	9	0
-r158293	Opsterland	4	Fryslân, Nederland	5.928,52.964,6.332,53.129	12	8
-r15859958	Oplaznik	6	Zagrebačka županija, Hrvatska	15.725,45.913,15.738,45.925	0	0
-r15865762	Opanci	10	Splitsko-dalmatinska županija, Hrvatska	16.942,43.449,17.028,43.499	9	5
-r15900737	Opuzen	9	Dubrovačko-neretvanska županija, Hrvatska	17.477,43,17.59,43.035	12	6
-r15910946	Opasanjek	10	Krapinsko-zagorska županija, Hrvatska	16.097,46.059,16.121,46.074	0	3
-r15974206	Opatinec	10	Zagrebačka županija, Hrvatska	16.352,45.706,16.378,45.729	7	5
-r16133198	Oprtalj	10	Istarska županija, Hrvatska	13.795,45.363,13.848,45.386	12	3
-r1635752	Opatów	10	Woj Śląskie, Polska	18.741,50.896,18.918,50.997	9	7
-r1639501	Opovo	9	Војводина, Србија	20.409,44.989,20.607,45.185	10	7
-r1676312	Oplotnica	3	Slovenija	15.397,46.353,15.496,46.425	10	0
-r1682184	Opfikon	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.554,47.416,8.594,47.442	13	8
-r1682600	Oppligen	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.584,46.801,7.607,46.832	11	5
-r1685079	Oppens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.676,46.704,6.71,46.729	9	4
-r16888949	Oppelhain	10	Brandenburg, Deutschland	13.569,51.541,13.635,51.566	8	0
-r17016834	Opol	9	Northern Mindanao, Philippines	124.4,8.316,124.613,8.576	11	9
-r17092810	Opprebais	10	Wallonie, België / Belgique / Belgien	4.732,50.654,4.813,50.694	0	0
-r17130269	Opdahl	6	South Dakota, United States	-97.37,44.63,-97.249,44.717	5	0
-r1775907	Oppingen	10	Baden-Württemberg, Deutschland	9.804,48.526,9.849,48.56	8	0
-r17772420	Opitsvet	10	Софийска, България	23.057,42.838,23.122,42.893	10	0
-r17819890	Opletnya	10	Софийска, България	23.421,43.078,23.479,43.137	9	0
-r17846273	Opal Town	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.294,39.144,75.677,39.462	11	0
-r18444331	Opuhliki	10	Псковская область, Россия	30.128,56.085,30.191,56.111	9	0
-r185076	Optima	10	Oklahoma, United States	-101.359,36.754,-101.344,36.775	10	4
-r18744162	Opatovac	10	Vukovarsko-srijemska županija, Hrvatska	19.121,45.233,19.196,45.281	10	4
-r18786913	Opatija	9	Primorsko-goranska županija, Hrvatska	14.29,45.318,14.338,45.361	15	7
-r18786919	Oprić	10	Primorsko-goranska županija, Hrvatska	14.263,45.303,14.279,45.313	8	5
-r18925356	Opatija	10	Zagrebačka županija, Hrvatska	15.972,45.536,16.01,45.584	0	4
-r18966852	Optimistul Gliei	6	Chișinău, Moldova	28.948,46.955,28.95,46.958	0	0
-r19023826	Oporovec	10	Međimurska županija, Hrvatska	16.655,46.306,16.72,46.336	9	5
-r19027145	Oprisavci	10	Brodsko-posavska županija, Hrvatska	18.175,45.131,18.276,45.175	10	5
-r19059909	Opršinac	6	Brodsko-posavska županija, Hrvatska	17.472,45.309,17.509,45.347	0	0
-r19059911	Opatovac	10	Brodsko-posavska županija, Hrvatska	17.409,45.312,17.466,45.348	8	5
-r1933104	Opaka	4	Търговище, България	26.027,43.414,26.238,43.529	10	0
-r19442107	Općevac	10	Bjelovarsko-bilogorska županija, Hrvatska	16.546,45.714,16.577,45.738	8	4
-r1947824	Opan	4	Стара Загора, България	25.603,42.052,25.832,42.299	10	0
-r1955552	Opfingen	10	Baden-Württemberg, Deutschland	7.678,47.989,7.775,48.02	11	0
-r19627298	Opochenskoye	11	Калининградская область, Россия	21.852,54.393,21.869,54.402	0	0
-r1983139	Opalikha	11	Пермский край, Россия	54.541,57.1,54.556,57.12	6	3
-r19845609	Opawica	10	Woj Opolskie, Polska	17.593,50.144,17.631,50.171	10	0
-r20036276	Opatówiec	11	Woj Mazowieckie, Polska	19.938,52.611,19.979,52.624	7	0
-r20189494	Opshkviti	10	იმერეთი, საქართველო	42.582,42.126,42.627,42.166	9	6
-r20815443	Opatovice	10	Kraj Vysočina, Česko	15.346,49.693,15.384,49.71	6	3
-r20999390	Opatovice	10	Jihomoravský kraj, Česko	16.916,49.283,16.97,49.316	8	5
-r2162164	Opatija	9	Primorsko-goranska županija, Hrvatska	14.182,45.274,14.338,45.393	15	8
-r2179141	Oppurg	10	Thüringen, Deutschland	11.543,50.643,11.754,50.763	8	6
-r2187775	Opatovce nad Nitrou	10	Trenčiansky kraj, Slovensko	18.537,48.735,18.588,48.781	9	6
-r2203990	Opoj	10	Trnavský kraj, Slovensko	17.613,48.29,17.661,48.323	10	5
-r2209720	Oponice	10	Nitriansky kraj, Slovensko	18.117,48.438,18.195,48.48	11	5
-r2219802	Opatovce	10	Trenčiansky kraj, Slovensko	17.958,48.855,17.994,48.872	9	5
-r224460	Opole Voivodeship	3	Polska	16.908,49.972,18.695,51.195	15	11
-r2272570	Opatovská Nová Ves	10	Banskobystrický kraj, Slovensko	19.228,48.103,19.299,48.135	9	5
-r2272574	Opava	10	Banskobystrický kraj, Slovensko	19.151,48.183,19.193,48.241	9	4
-r2321417	Oporów	6	Woj Dolnoslaskie, Polska	16.928,51.065,16.982,51.094	10	7
-r2384748	Opátka	10	Košický kraj, Slovensko	21.016,48.758,21.066,48.822	9	3
-r2384779	Opiná	10	Košický kraj, Slovensko	21.395,48.84,21.485,48.894	9	4
-r2388042	Opypy	10	Woj Mazowieckie, Polska	20.655,52.074,20.693,52.103	10	0
-r2407634	Oppin	10	Sachsen-Anhalt, Deutschland	11.99,51.526,12.065,51.576	10	6
-r252255	Opal	10	Wyoming, United States	-110.332,41.764,-110.316,41.772	10	3
-r2596693	Opactwo	10	Woj Mazowieckie, Polska	21.743,51.524,21.784,51.543	9	0
-r2635571	Opatów County	4	Woj Świętokrzyskie, Polska	21.131,50.68,21.836,51.078	11	9
-r2647063	Opeinde	10	Fryslân, Nederland	6.042,53.109,6.086,53.157	10	6
-r2658818	Oppenhuizen	10	Fryslân, Nederland	5.678,52.993,5.723,53.019	10	6
-r2661906	Opole	8	Woj Opolskie, Polska	17.78,50.588,18.033,50.77	16	10
-r2661909	Opole County	4	Woj Opolskie, Polska	17.466,50.502,18.354,50.968	12	10
-r2689631	Opoczno County	4	Woj Łódzkie, Polska	19.855,51.184,20.534,51.601	11	9
-r2690045	Opoczno	9	Woj Łódzkie, Polska	20.172,51.326,20.444,51.506	10	9
-r2692420	Opole Lubelskie County	4	Woj Lubelskie, Polska	21.783,50.949,22.236,51.309	11	9
-r2707621	Opinogóra Górna	10	Woj Mazowieckie, Polska	20.633,52.851,20.852,52.999	9	7
-r2725399	Oploo	10	Noord-Brabant, Nederland	5.787,51.568,5.903,51.619	11	6
-r2726752	Opperdoes	10	Noord-Holland, Nederland	5.062,52.74,5.09,52.77	11	6
-r2730307	Ophemert	10	Gelderland, Nederland	5.322,51.831,5.415,51.863	11	6
-r2730308	Opijnen	10	Gelderland, Nederland	5.288,51.822,5.329,51.839	9	6
-r2730708	Opole	8	Woj Opolskie, Polska	17.78,50.588,18.033,50.77	16	10
-r2762262	Opishnia	9	Полтавська область, Україна	34.577,49.937,34.637,49.986	13	7
-r2803633	Öpfingen	10	Baden-Württemberg, Deutschland	9.779,48.272,9.839,48.309	11	6
-r2815369	Opoul-Périllos	10	Occitanie, France	2.803,42.845,2.918,42.919	12	6
-r2826331	Opatówek	9	Woj Wielkopolskie, Polska	18.128,51.685,18.323,51.804	10	8
-r2852174	Opalenica	9	Woj Wielkopolskie, Polska	16.275,52.248,16.513,52.387	9	8
-r2902598	Oppershausen	10	Thüringen, Deutschland	10.354,51.119,10.473,51.149	10	0
-r2903526	Opatowiec	9	Woj Świętokrzyskie, Polska	20.594,50.201,20.775,50.321	10	7
-r2929606	Oporów	10	Woj Łódzkie, Polska	19.44,52.226,19.616,52.305	9	6
-r2962576	Opawa	10	Woj Dolnoslaskie, Polska	15.863,50.678,15.925,50.717	9	0
-r2966073	Opatów	9	Woj Świętokrzyskie, Polska	21.31,50.735,21.52,50.849	10	8
-r2980072	Oppach-Beiersdorf	6	Sachsen, Deutschland	14.473,51.044,14.561,51.083	7	0
-r302247	Oppenans	10	Bourgogne-Franche-Comté, France	6.37,47.572,6.4,47.601	9	3
-r3126668	Opole Lubelskie	9	Woj Lubelskie, Polska	21.869,51.046,22.11,51.198	10	8
-r3143390	Oppenheim	10	New York, United States	-74.774,43.004,-74.606,43.148	9	6
-r3167314	Oprilivtsi	10	Тернопільська область, Україна	25.643,49.69,25.683,49.705	8	5
-r3201797	Opatkowice	10	Woj Mazowieckie, Polska	21.506,51.6,21.543,51.625	7	0
-r3311603	Opytne	10	Донецька область, Україна	37.711,48.092,37.731,48.1	10	5
-r334111	Opheusden	10	Gelderland, Nederland	5.596,51.92,5.668,51.954	12	7
-r3373431	Opojowice	10	Woj Łódzkie, Polska	18.557,51.247,18.584,51.263	8	0
-r3390749	Ophasselt	10	Vlaanderen, België / Belgique / Belgien	3.859,50.805,3.914,50.837	9	0
-r3395252	Ophain-Bois-Seigneur-Isaac	10	Wallonie, België / Belgique / Belgien	4.3,50.631,4.393,50.682	10	0
-r340769	O Páramo	6	Galicia, España	-7.609,42.794,-7.431,42.876	11	6
-r341663	O Pino	11	Galicia, España	-8.42,42.873,-8.222,43.018	12	7
-r341734	O Porriño	9	Galicia, España	-8.699,42.088,-8.579,42.184	13	8
-r343623	O Pereiro de Aguiar	10	Galicia, España	-7.834,42.289,-7.722,42.41	11	7
-r346203	O Porto do Son	9	Galicia, España	-9.065,42.595,-8.913,42.779	13	7
-r3525694	Opalewo	10	Woj Lubuskie, Polska	15.66,52.205,15.733,52.229	11	4
-r3586250	Opytne	10	Донецька область, Україна	38.014,48.549,38.028,48.558	9	6
-r3642332	Opatkowice	10	Woj Lubelskie, Polska	21.85,51.431,21.895,51.475	8	0
-r3720763	Opobo/Nkoro	4	Rivers, Nigeria	7.423,4.445,7.604,4.574	10	0
-r373618	Opmeer	4	Noord-Holland, Nederland	4.899,52.672,5.011,52.755	12	8
-r373622	Opmeer	10	Noord-Holland, Nederland	4.9,52.691,4.986,52.718	3	6
-r3756410	Optus Corona	6	Haryana, India	76.988,28.449,76.992,28.455	0	0
-r3868495	Oppuurs	10	Vlaanderen, België / Belgique / Belgien	4.219,51.046,4.259,51.078	9	6
-r39593	Oppido Mamertina	10	Calabria, Italia	15.92,38.223,16.043,38.368	13	7
-r3964064	Opdorp	10	Vlaanderen, België / Belgique / Belgien	4.2,51.014,4.241,51.043	10	0
-r3964356	Opalenica	10	Woj Kujawsko-Pomorskie, Polska	19.392,53.185,19.438,53.207	8	0
-r400923	Oppenweiler	10	Baden-Württemberg, Deutschland	9.419,48.964,9.498,49.025	12	7
-r406463	Oppdal	4	Trøndelag, Norge	8.92,62.256,10.098,62.816	13	7
-r40742	Oppido Lucano	10	Basilicata, Italia	15.954,40.739,16.131,40.79	12	7
-r4093604	Opatówko	10	Woj Wielkopolskie, Polska	17.47,52.318,17.504,52.352	8	0
-r4093614	Opieszyn	6	Woj Wielkopolskie, Polska	17.566,52.309,17.591,52.322	0	0
-r4094695	Opvelp	10	Vlaanderen, België / Belgique / Belgien	4.76,50.795,4.819,50.819	9	0
-r4100764	Opacz Mała	10	Woj Mazowieckie, Polska	20.891,52.164,20.914,52.174	9	0
-r4100765	Opacz-Kolonia	10	Woj Mazowieckie, Polska	20.88,52.17,20.919,52.186	10	6
-r41513	Opi	10	Abruzzo, Italia	13.805,41.728,13.903,41.817	14	5
-r4268146	Opacz	10	Woj Mazowieckie, Polska	21.149,52.095,21.18,52.115	9	5
-r428058	Opatov	5	Kraj Vysočina, Česko	15.623,49.194,15.691,49.26	10	5
-r436528	Opočno	9	Královéhradecký kraj, Česko	16.072,50.239,16.135,50.285	12	7
-r436569	Opočno	10	Ústecký kraj, Česko	13.709,50.301,13.75,50.322	10	4
-r436651	Opatov	10	Pardubický kraj, Česko	16.439,49.793,16.542,49.863	10	6
-r436758	Opatov	5	Kraj Vysočina, Česko	15.37,49.416,15.413,49.458	10	4
-r437002	Opava	9	Moravskoslezský kraj, Česko	17.791,49.848,17.996,49.994	15	9
-r437930	Oplany	5	Středočeský kraj, Česko	14.833,49.916,14.884,49.942	9	3
-r438003	Oplocany	5	Olomoucký kraj, Česko	17.239,49.395,17.288,49.423	9	4
-r438113	Oplot	10	Plzeňský kraj, Česko	13.251,49.564,13.293,49.6	9	5
-r438367	Opatovice	10	Olomoucký kraj, Česko	17.715,49.483,17.766,49.52	10	5
-r438369	Oprostovice	10	Olomoucký kraj, Česko	17.605,49.457,17.635,49.485	9	3
-r438768	Opařany	10	Jihočeský kraj, Česko	14.434,49.377,14.551,49.452	10	6
-r440334	Opatovice nad Labem	10	Pardubický kraj, Česko	15.768,50.122,15.818,50.176	11	6
-r440469	Opatovec	5	Pardubický kraj, Česko	16.45,49.789,16.508,49.816	10	5
-r441537	Opolany	10	Středočeský kraj, Česko	15.179,50.107,15.256,50.15	9	5
-r441541	Opočnice	10	Středočeský kraj, Česko	15.23,50.159,15.303,50.196	9	5
-r441841	Opatovice I	5	Středočeský kraj, Česko	15.225,49.829,15.265,49.87	9	4
-r442178	Oponešice	5	Kraj Vysočina, Česko	15.625,49.028,15.672,49.054	9	4
-r442545	Opatovice	10	Jihomoravský kraj, Česko	16.62,49.064,16.665,49.091	10	6
-r445720	Opponitz	10	Niederösterreich, Österreich	14.763,47.838,14.875,47.917	10	5
-r44673	Oppeano	10	Veneto, Italia	11.031,45.273,11.209,45.351	12	8
-r44853	Opera	9	Lombardia, Italia	9.189,45.361,9.23,45.398	13	8
-r4495638	Opory	10	Львівська область, Україна	23.686,49.411,23.709,49.422	10	6
-r452985	Oppenau	9	Baden-Württemberg, Deutschland	8.115,48.415,8.242,48.561	13	7
-r4552353	Opatowice	6	Woj Śląskie, Polska	18.804,50.449,18.838,50.465	0	0
-r4556008	Opaka	10	Львівська область, Україна	23.279,49.257,23.327,49.309	10	6
-r4659782	Oplinter	10	Vlaanderen, België / Belgique / Belgien	4.958,50.81,5.02,50.847	9	0
-r5606122	Opodepe	4	Sonora, México	-111.218,29.819,-110.405,30.253	9	0
-r5624422	Oppen	10	Saarland, Deutschland	6.761,49.446,6.801,49.464	8	0
-r5961524	Opichén	4	Yucatán, México	-89.963,20.464,-89.745,20.635	9	0
-r6041975	Opatkowice	10	Woj Małopolskie, Polska	20.275,50.198,20.315,50.229	8	0
-r6054880	Opoczka	10	Woj Dolnoslaskie, Polska	16.477,50.788,16.51,50.804	8	0
+r158293	Opsterland	6	Frisia, Netherlands	5.928,52.964,6.332,53.129	12	8
+r15859958	Oplaznik	6	Croatia	15.725,45.913,15.738,45.925	0	0
+r15865762	Opanci	10	Croatia	16.942,43.449,17.028,43.499	9	5
+r15900737	Opuzen	9	Croatia	17.477,43,17.59,43.035	12	6
+r15910946	Opasanjek	10	Croatia	16.097,46.059,16.121,46.074	0	3
+r15974206	Opatinec	10	Croatia	16.352,45.706,16.378,45.729	7	5
+r1639501	Opovo Municipality	6	Vojvodina, Serbia	20.409,44.989,20.607,45.185	10	7
+r1676312	Oplotnica	10	Slovenia	15.397,46.353,15.496,46.425	10	6
+r1682184	Opfikon	9	Zurich, Switzerland	8.554,47.416,8.594,47.442	13	8
+r1682600	Oppligen	10	Bern, Switzerland	7.584,46.801,7.607,46.832	11	5
+r1685079	Oppens	10	Vaud, Switzerland	6.676,46.704,6.71,46.729	9	4
+r16888949	Oppelhain	10	Brandenburg, Germany	13.569,51.541,13.635,51.566	8	0
+r17016834	Opol	9	Misamis Oriental, Philippines	124.4,8.316,124.613,8.576	11	9
+r17092810	Opprebais	10	Wallonia, Belgium	4.732,50.654,4.813,50.694	0	0
+r17130269	Opdahl Township	6	South Dakota, United States	-97.37,44.63,-97.249,44.717	5	0
+r1775907	Oppingen	10	Baden-Württemberg, Germany	9.804,48.526,9.849,48.56	8	0
+r17772420	Opitsvet	10	Sofia, Bulgaria	23.057,42.838,23.122,42.893	10	0
+r17819890	Opletnya	10	Sofia, Bulgaria	23.421,43.078,23.479,43.137	9	0
+r17846273	Opal Town	9	Xinjiang, China	75.294,39.144,75.677,39.462	11	0
+r17846273	Opal	9	Xinjiang, China	75.294,39.144,75.677,39.462	11	0
+r17866014	Oppelsbohm	10	Baden-Württemberg, Germany	9.451,48.855,9.491,48.869	8	6
+r18444331	Opuhliki	10	Pskov Oblast, Russia	30.128,56.085,30.191,56.111	9	0
+r185076	Optima	9	Oklahoma, United States	-101.359,36.754,-101.344,36.775	10	4
+r18744162	Opatovac	10	Croatia	19.121,45.233,19.196,45.281	10	4
+r18786919	Oprić	10	Croatia	14.263,45.303,14.279,45.313	8	5
+r18925356	Opatija	10	Croatia	15.972,45.536,16.01,45.584	0	4
+r19023826	Oporovec	10	Croatia	16.655,46.306,16.72,46.336	9	5
+r19059909	Opršinac	6	Croatia	17.472,45.309,17.509,45.347	8	0
+r19059911	Opatovac	10	Croatia	17.409,45.312,17.466,45.348	8	5
+r1933104	Opaka	4	Targovishte, Bulgaria	26.027,43.414,26.238,43.529	10	0
+r19442107	Općevac	10	Croatia	16.546,45.714,16.577,45.738	8	4
+r1947824	Opan	4	Stara Zagora, Bulgaria	25.603,42.052,25.832,42.299	10	0
+r1955552	Opfingen	10	Baden-Württemberg, Germany	7.678,47.989,7.775,48.02	11	0
+r19627298	Opochenskoye	11	Kaliningrad, Russia	21.852,54.393,21.869,54.402	0	0
+r1983139	Opalikha	11	Perm Krai, Russia	54.541,57.1,54.556,57.12	6	3
+r19845609	Opawica	10	Opole Voivodeship, Poland	17.593,50.144,17.631,50.171	10	0
+r19978975	Opperhausen	10	Lower Saxony, Germany	9.958,51.812,10.027,51.842	8	5
+r20033211	Oppershausen	10	Lower Saxony, Germany	10.159,52.58,10.243,52.612	8	0
+r20036275	Opatówiec	11	Masovian Voivodeship, Poland	19.945,52.611,19.979,52.624	0	0
+r20036276	Opatówiec	10	Masovian Voivodeship, Poland	19.938,52.611,19.979,52.624	7	0
+r20189494	Opshkviti	10	Imereti, Georgia	42.582,42.126,42.627,42.166	9	6
+r2052589	Općina Lupoglav	10	Croatia	14.061,45.265,14.215,45.386	11	4
+r20596085	Oppeln	11	Saxony, Germany	14.683,51.134,14.709,51.151	8	3
+r20815443	Opatovice	10	Vysočina Region, Czechia	15.346,49.693,15.384,49.71	6	3
+r20999390	Opatovice	10	South Moravian Region, Czechia	16.916,49.283,16.97,49.316	8	5
+r21015923	Oppitz-Psowje	10	Saxony, Germany	14.382,51.293,14.426,51.324	8	4
+r21174043	Opočínek	10	Pardubice Region, Czechia	15.625,50.02,15.666,50.046	8	4
+r2136014	Općina Kršan	10	Croatia	14.084,45.116,14.229,45.277	11	4
+r2136015	Općina Lanišće	10	Croatia	13.962,45.354,14.206,45.52	11	3
+r2136016	Općina Raša	6	Croatia	14.019,44.945,14.172,45.098	0	0
+r2136017	Općina Sveta Nedelja	6	Croatia	14.016,45.085,14.151,45.189	10	0
+r2162164	Opatija	9	Croatia	14.182,45.274,14.338,45.393	15	8
+r2162165	Općina Lovran	6	Croatia	14.197,45.26,14.282,45.304	0	0
+r2162166	Općina Mošćenička Draga	10	Croatia	14.189,45.154,14.266,45.276	13	5
+r2179202	Oppurg	10	Thuringia, Germany	11.619,50.701,11.691,50.742	10	6
+r2187775	Opatovce nad Nitrou	10	Region of Trenčín, Slovakia	18.537,48.735,18.588,48.781	9	6
+r2203990	Opoj	10	Region of Trnava, Slovakia	17.613,48.29,17.661,48.323	10	5
+r2209720	Oponice	10	Region of Nitra, Slovakia	18.117,48.438,18.195,48.48	11	5
+r2219802	Opatovce	10	Region of Trenčín, Slovakia	17.958,48.855,17.994,48.872	9	5
+r224460	Opole Voivodeship	3	Poland	16.908,49.972,18.695,51.195	15	11
+r2264366	Općina Cerovlje	6	Croatia	13.933,45.234,14.121,45.356	11	6
+r2269940	Općina Gračišće	10	Croatia	13.918,45.13,14.055,45.246	11	5
+r2269941	Općina Pićan	10	Croatia	14.006,45.146,14.106,45.259	11	4
+r2269942	Općina Sveti Petar u Šumi	6	Croatia	13.838,45.162,13.887,45.214	0	0
+r2272570	Opatovská Nová Ves	10	Region of Banská Bystrica, Slovakia	19.228,48.103,19.299,48.135	9	5
+r2272574	Opava	10	Region of Banská Bystrica, Slovakia	19.151,48.183,19.193,48.241	9	4
+r2277598	Općina Bale	6	Croatia	13.704,44.986,13.858,45.094	0	0
+r2277599	Općina Barban	10	Croatia	13.923,45.003,14.047,45.155	12	4
+r2277600	Općina Fažana	10	Croatia	13.791,44.901,13.846,44.959	13	6
+r2277601	Općina Ližnjan	10	Croatia	13.887,44.792,14.004,44.931	12	6
+r2277602	Općina Marčana	10	Croatia	13.885,44.892,14.077,45.037	11	6
+r2277603	Općina Medulin	10	Croatia	13.841,44.758,13.966,44.858	14	6
+r2277605	Općina Svetvinčenat	10	Croatia	13.815,44.992,13.936,45.109	12	4
+r2277607	Općina Žminj	10	Croatia	13.842,45.09,13.991,45.168	12	7
+r2384748	Opátka	10	Region of Košice, Slovakia	21.016,48.758,21.066,48.822	9	3
+r2384779	Opiná	10	Region of Košice, Slovakia	21.395,48.84,21.485,48.894	9	4
+r2388042	Opypy	10	Masovian Voivodeship, Poland	20.655,52.074,20.693,52.103	10	1
+r2407634	Oppin	10	Saxony-Anhalt, Germany	11.99,51.526,12.065,51.575	10	6
+r252255	Opal	9	Wyoming, United States	-110.332,41.764,-110.316,41.772	10	3
+r2528166	Opština Brod	6	Republika Srpska, Bosnia and Herzegovina	17.899,45,18.244,45.152	0	0
+r2596693	Opactwo	10	Masovian Voivodeship, Poland	21.743,51.524,21.784,51.543	9	0
+r2635571	Opatów County	4	Holy Cross Voivodeship, Poland	21.131,50.68,21.836,51.078	11	9
+r2647063	Opeinde	10	Frisia, Netherlands	6.042,53.109,6.086,53.157	10	6
+r2658818	Oppenhuizen	10	Frisia, Netherlands	5.678,52.993,5.723,53.019	10	6
+r2661909	Opole County	4	Opole Voivodeship, Poland	17.466,50.502,18.354,50.968	12	10
+r2689631	Opoczno County	4	Łódź Voivodeship, Poland	19.855,51.184,20.534,51.601	11	9
+r2692420	Opole Lubelskie County	4	Lublin Voivodeship, Poland	21.783,50.949,22.236,51.309	11	9
+r2725399	Oploo	10	North Brabant, Netherlands	5.787,51.568,5.903,51.619	11	6
+r2726752	Opperdoes	10	North Holland, Netherlands	5.062,52.74,5.09,52.77	11	6
+r2730307	Ophemert	10	Gelderland, Netherlands	5.322,51.831,5.415,51.863	11	6
+r2730308	Opijnen	10	Gelderland, Netherlands	5.288,51.822,5.329,51.839	9	6
+r2762262	Opishnia	9	Poltava Oblast, Ukraine	34.577,49.937,34.637,49.986	13	7
+r2793919	Opole Lubelskie	9	Lublin Voivodeship, Poland	21.933,51.125,22.006,51.172	13	7
+r2803633	Öpfingen	10	Baden-Württemberg, Germany	9.779,48.272,9.839,48.309	11	6
+r2814582	Općina Klis	10	Croatia	16.34,43.537,16.57,43.698	13	6
+r2815035	Općina Dugopolje	6	Croatia	16.525,43.529,16.67,43.625	0	7
+r2815038	Općina Lećevica	10	Croatia	16.231,43.579,16.374,43.701	11	4
+r2815369	Opoul-Périllos	10	Occitania, France	2.803,42.845,2.918,42.919	12	6
+r2828515	Općina Prgomet	10	Croatia	16.134,43.555,16.288,43.696	11	4
+r2859429	Opalenica	9	Greater Poland Voivodeship, Poland	16.385,52.298,16.442,52.329	12	7
+r2902598	Oppershausen	10	Thuringia, Germany	10.354,51.119,10.473,51.149	10	0
+r2920981	Opoczno	9	Łódź Voivodeship, Poland	20.22,51.342,20.321,51.413	14	8
+r2962576	Opawa	10	Lower Silesian Voivodeship, Poland	15.863,50.678,15.925,50.717	9	0
+r2966733	Opatów	9	Holy Cross Voivodeship, Poland	21.394,50.786,21.453,50.826	13	7
+r2980072	Oppach-Beiersdorf	6	Saxony, Germany	14.473,51.044,14.561,51.083	7	0
+r302247	Oppenans	10	Bourgogne – Franche-Comté, France	6.37,47.572,6.4,47.601	9	3
+r3167314	Oprilivtsi	10	Ternopil Oblast, Ukraine	25.643,49.69,25.683,49.705	8	5
+r3172807	Opole	8	Opole Voivodeship, Poland	17.78,50.588,18.033,50.77	16	10
+r3201797	Opatkowice	10	Masovian Voivodeship, Poland	21.506,51.6,21.543,51.625	7	0
+r3311603	Opytne	10	Donetsk Oblast, Ukraine	37.711,48.092,37.731,48.1	10	5
+r334111	Opheusden	10	Gelderland, Netherlands	5.596,51.92,5.668,51.954	12	7
+r3373431	Opojowice	10	Łódź Voivodeship, Poland	18.557,51.247,18.584,51.263	8	0
+r3390749	Ophasselt	10	Flanders, Belgium	3.859,50.805,3.914,50.837	9	0
+r3395252	Ophain-Bois-Seigneur-Isaac	10	Wallonia, Belgium	4.3,50.631,4.393,50.682	10	0
+r340769	O Páramo	5	Galicia, Spain	-7.609,42.794,-7.431,42.876	11	6
+r343623	O Pereiro de Aguiar	10	Galicia, Spain	-7.834,42.289,-7.722,42.409	11	7
+r346203	O Porto do Son	9	Galicia, Spain	-9.065,42.595,-8.913,42.779	13	7
+r3491450	Opmünden	11	North Rhine-Westphalia, Germany	8.148,51.552,8.183,51.578	7	0
+r3525694	Opalewo	10	Lubusz Voivodeship, Poland	15.66,52.205,15.733,52.229	11	4
+r3586250	Opytne	10	Donetsk Oblast, Ukraine	38.014,48.549,38.028,48.558	9	6
+r3642332	Opatkowice	10	Lublin Voivodeship, Poland	21.85,51.431,21.895,51.475	8	0
+r3720763	Opobo/Nkoro	4	Rivers State, Nigeria	7.423,4.445,7.604,4.574	10	0
+r373618	Opmeer	10	North Holland, Netherlands	4.899,52.672,5.011,52.755	12	8
+r3868495	Oppuurs	10	Flanders, Belgium	4.219,51.046,4.259,51.078	9	6
+r39593	Oppido Mamertina	10	Calabria, Italy	15.92,38.223,16.043,38.368	13	7
+r3964064	Opdorp	10	Flanders, Belgium	4.2,51.014,4.241,51.043	10	0
+r3964356	Opalenica	10	Kuyavian-Pomeranian Voivodeship, Poland	19.392,53.185,19.438,53.207	8	0
+r400923	Oppenweiler	10	Baden-Württemberg, Germany	9.419,48.964,9.498,49.025	12	7
+r406463	Oppdal	9	Norway	8.92,62.256,10.098,62.816	13	7
+r40742	Oppido Lucano	10	Basilicata, Italy	15.954,40.739,16.131,40.79	12	7
+r4093604	Opatówko	10	Greater Poland Voivodeship, Poland	17.47,52.318,17.504,52.352	8	0
+r4094695	Opvelp	10	Flanders, Belgium	4.76,50.795,4.819,50.819	9	0
+r4100764	Opacz Mała	10	Masovian Voivodeship, Poland	20.891,52.164,20.914,52.174	9	0
+r4100765	Opacz-Kolonia	10	Masovian Voivodeship, Poland	20.88,52.17,20.919,52.186	10	6
+r41513	Opi	10	Abruzzo, Italy	13.805,41.728,13.903,41.817	14	5
+r4268146	Opacz	10	Masovian Voivodeship, Poland	21.149,52.095,21.18,52.115	9	5
+r428058	Opatov	10	Vysočina Region, Czechia	15.623,49.194,15.691,49.26	10	5
+r4308251	Ōpōtiki District	4	Bay of Plenty, New Zealand	177.102,-38.534,178.108,-37.537	10	8
+r436528	Opočno	9	Hradec Králové Region, Czechia	16.072,50.239,16.135,50.285	12	7
+r436569	Opočno	10	Ústí nad Labem Region, Czechia	13.709,50.301,13.75,50.322	10	4
+r436651	Opatov	10	Pardubice Region, Czechia	16.439,49.793,16.542,49.863	10	6
+r436758	Opatov	10	Vysočina Region, Czechia	15.37,49.416,15.413,49.458	10	4
+r437002	Opava	8	Moravian-Silesian Region, Czechia	17.791,49.848,17.996,49.994	15	9
+r437930	Oplany	10	Central Bohemian Region, Czechia	14.833,49.916,14.884,49.942	9	3
+r438003	Oplocany	10	Olomouc Region, Czechia	17.239,49.395,17.288,49.423	9	4
+r438113	Oplot	10	Plzeň Region, Czechia	13.251,49.564,13.293,49.6	9	5
+r438367	Opatovice	10	Olomouc Region, Czechia	17.715,49.483,17.766,49.52	10	5
+r438369	Oprostovice	10	Olomouc Region, Czechia	17.605,49.457,17.635,49.485	9	3
+r438768	Opařany	10	South Bohemian Region, Czechia	14.434,49.377,14.551,49.452	10	6
+r440334	Opatovice nad Labem	10	Pardubice Region, Czechia	15.768,50.122,15.818,50.176	11	6
+r440469	Opatovec	10	Pardubice Region, Czechia	16.45,49.789,16.508,49.816	10	5
+r441537	Opolany	10	Central Bohemian Region, Czechia	15.179,50.107,15.256,50.15	9	5
+r441541	Opočnice	10	Central Bohemian Region, Czechia	15.23,50.159,15.303,50.196	9	5
+r441841	Opatovice I	10	Central Bohemian Region, Czechia	15.225,49.829,15.265,49.87	9	4
+r442178	Oponešice	10	Vysočina Region, Czechia	15.625,49.028,15.672,49.054	9	4
+r442545	Opatovice	10	South Moravian Region, Czechia	16.62,49.064,16.665,49.091	10	6
+r445720	Opponitz	10	Lower Austria, Austria	14.763,47.838,14.875,47.917	10	5
+r44673	Oppeano	10	Veneto, Italy	11.031,45.273,11.209,45.351	12	8
+r44853	Opera	9	Lombardy, Italy	9.189,45.361,9.23,45.398	13	8
+r4495638	Opory	10	Lviv Oblast, Ukraine	23.686,49.411,23.709,49.422	10	6
+r452985	Oppenau	9	Baden-Württemberg, Germany	8.115,48.415,8.242,48.561	13	7
+r4556008	Opaka	10	Lviv Oblast, Ukraine	23.279,49.257,23.327,49.309	10	6
+r4659782	Oplinter	10	Flanders, Belgium	4.958,50.81,5.02,50.847	9	0
+r5390982	Oporów	10	Łódź Voivodeship, Poland	19.533,52.246,19.584,52.282	11	4
+r5419457	Općina Funtana	10	Croatia	13.573,45.166,13.634,45.199	12	5
+r5539939	Općina Poličnik	10	Croatia	15.254,44.128,15.434,44.219	11	6
+r5606122	Opodepe	4	Sonora, Mexico	-111.218,29.819,-110.405,30.253	9	0
+r5624422	Oppen	10	Saarland, Germany	6.761,49.446,6.801,49.464	8	0
+r5961524	Opichén	9	Yucatán, Mexico	-89.963,20.464,-89.745,20.635	9	7
+r6041975	Opatkowice	10	Lesser Poland Voivodeship, Poland	20.275,50.198,20.315,50.229	8	0
+r6054880	Opoczka	10	Lower Silesian Voivodeship, Poland	16.477,50.788,16.51,50.804	8	0
 r6058036	Ophir	6	New South Wales, Australia	149.156,-33.209,149.324,-33.055	0	0
-r6076227	Opolno-Zdrój	10	Woj Dolnoslaskie, Polska	14.911,50.87,14.942,50.9	10	0
-r6145413	Opatkowice Murowane	10	Woj Świętokrzyskie, Polska	20.33,50.562,20.388,50.599	8	0
-r6145757	Opatkowice Drewniane	10	Woj Świętokrzyskie, Polska	20.34,50.546,20.381,50.575	7	0
-r6145765	Opatkowice Cysterskie	10	Woj Świętokrzyskie, Polska	20.348,50.548,20.366,50.557	7	0
-r6145782	Opatkowice Pojałowskie	10	Woj Świętokrzyskie, Polska	20.365,50.546,20.386,50.559	7	0
-r6188066	Opoeteren	10	Vlaanderen, België / Belgique / Belgien	5.607,51.019,5.678,51.088	10	0
-r6294740	Ophoven	10	Vlaanderen, België / Belgique / Belgien	5.738,51.12,5.845,51.145	9	6
-r6299030	Opitter	10	Vlaanderen, België / Belgique / Belgien	5.618,51.103,5.669,51.134	9	0
-r6405519	Opatowice	10	Woj Dolnoslaskie, Polska	17.006,50.867,17.028,50.884	8	0
-r6406025	Opolnica	10	Woj Dolnoslaskie, Polska	16.674,50.477,16.749,50.532	8	0
-r6421112	Opichén	9	Yucatán, México	-89.866,20.544,-89.849,20.56	8	7
-r6426789	Opatkowiczki	10	Woj Świętokrzyskie, Polska	20.468,50.318,20.497,50.347	7	0
-r6431185	Opatkowice	10	Woj Świętokrzyskie, Polska	20.32,50.39,20.357,50.407	7	0
-r6466230	Oprtalj	10	Istarska županija, Hrvatska	13.789,45.347,13.899,45.435	12	5
-r6481972	Openica	10	Општина Охрид, Северна Македонија	20.854,41.17,20.923,41.223	0	0
-r6498378	Optichari	10	Општина Битола, Северна Македонија	21.389,40.976,21.467,41.021	0	0
+r6076227	Opolno-Zdrój	10	Lower Silesian Voivodeship, Poland	14.911,50.87,14.942,50.9	10	0
+r6145413	Opatkowice Murowane	10	Holy Cross Voivodeship, Poland	20.33,50.562,20.388,50.599	8	0
+r6145757	Opatkowice Drewniane	10	Holy Cross Voivodeship, Poland	20.34,50.546,20.381,50.575	7	0
+r6145765	Opatkowice Cysterskie	10	Holy Cross Voivodeship, Poland	20.348,50.548,20.366,50.557	7	0
+r6145782	Opatkowice Pojałowskie	10	Holy Cross Voivodeship, Poland	20.365,50.546,20.386,50.559	7	0
+r6188066	Opoeteren	10	Flanders, Belgium	5.607,51.019,5.678,51.088	10	0
+r6294740	Ophoven	10	Flanders, Belgium	5.738,51.12,5.845,51.145	9	6
+r6299030	Opitter	10	Flanders, Belgium	5.618,51.103,5.669,51.134	9	0
+r6405519	Opatowice	10	Lower Silesian Voivodeship, Poland	17.006,50.867,17.028,50.884	8	0
+r6406025	Opolnica	10	Lower Silesian Voivodeship, Poland	16.674,50.477,16.749,50.532	8	0
+r6418847	Opatowiec	9	Holy Cross Voivodeship, Poland	20.697,50.229,20.737,50.266	13	4
+r6426789	Opatkowiczki	10	Holy Cross Voivodeship, Poland	20.468,50.318,20.497,50.347	7	0
+r6431185	Opatkowice	10	Holy Cross Voivodeship, Poland	20.32,50.39,20.357,50.407	7	0
+r6449282	Općina Kanfanar	6	Croatia	13.724,45.087,13.856,45.163	0	0
+r6449310	Općina Vrsar	10	Croatia	13.581,45.13,13.735,45.178	14	6
+r6466223	Općina Karojba	6	Croatia	13.777,45.258,13.888,45.328	10	0
+r6466224	Općina Sveti Lovreč	10	Croatia	13.697,45.132,13.798,45.198	11	4
+r6466225	Općina Tinjan	10	Croatia	13.77,45.158,13.856,45.263	12	5
+r6466229	Općina Motovun	6	Croatia	13.782,45.299,13.917,45.362	0	0
+r6466230	Općina Oprtalj	10	Croatia	13.789,45.347,13.899,45.435	12	5
+r6466230	Oprtalj	10	Croatia	13.789,45.347,13.899,45.435	12	5
+r6466256	Općina Višnjan	10	Croatia	13.67,45.218,13.801,45.306	12	5
+r6466257	Općina Vižinada	10	Croatia	13.685,45.296,13.789,45.358	12	6
+r6466272	Općina Kaštelir-Labinci	6	Croatia	13.641,45.266,13.714,45.349	11	6
+r6466273	Općina Tar-Vabriga	6	Croatia	13.568,45.267,13.665,45.333	11	6
+r6466287	Općina Brtonigla	6	Croatia	13.54,45.335,13.669,45.394	12	6
+r6466288	Općina Grožnjan	10	Croatia	13.66,45.343,13.815,45.452	14	5
+r6481972	Openica	10	North Macedonia	20.854,41.17,20.923,41.223	0	0
+r6498378	Optichari	10	North Macedonia	21.389,40.976,21.467,41.021	0	0
 r6595928	Opdyke West	10	Texas, United States	-102.307,33.589,-102.295,33.597	9	4
-r6622614	Opożdżew	10	Woj Mazowieckie, Polska	21.067,51.753,21.105,51.782	8	4
-r6647975	Opytnoye	10	Кабардино-Балкария, Россия	44.125,43.628,44.144,43.638	8	5
-r6724101	Opila	10	Општина Ранковце, Северна Македонија	22.107,42.11,22.21,42.169	0	0
-r6775444	Opaka Duża	10	Woj Podlaskie, Polska	23.425,52.532,23.496,52.566	9	3
-r6880854	Opacionka	10	Woj Podkarpackie, Polska	21.435,49.859,21.479,49.877	8	0
-r6898588	Opaleniska	10	Woj Podkarpackie, Polska	22.4,50.136,22.453,50.151	8	0
-r6901231	Opaka	10	Woj Podkarpackie, Polska	23.028,50.099,23.116,50.15	8	0
-r6907388	Opacie	10	Woj Podkarpackie, Polska	21.38,49.754,21.412,49.773	8	0
-r6933195	Oparówka	10	Woj Podkarpackie, Polska	21.684,49.816,21.728,49.849	9	0
-r6959477	Opae	10	Општина Липково, Северна Македонија	21.638,42.152,21.677,42.177	0	6
-r7035913	Opgrimbie	10	Vlaanderen, België / Belgique / Belgien	5.595,50.933,5.703,50.978	9	0
-r721880	Opbrakel	10	Vlaanderen, België / Belgique / Belgien	3.703,50.768,3.766,50.798	9	0
+r6622614	Opożdżew	10	Masovian Voivodeship, Poland	21.067,51.753,21.105,51.782	8	4
+r6647975	Opytnoye	10	Kabardino-Balkaria, Russia	44.125,43.628,44.143,43.638	8	5
+r6724101	Opila	10	North Macedonia	22.107,42.11,22.21,42.169	0	0
+r6775444	Opaka Duża	10	Podlachia Voivodeship, Poland	23.425,52.532,23.496,52.566	9	3
+r6838007	Opatówek	9	Greater Poland Voivodeship, Poland	18.169,51.725,18.243,51.753	12	7
+r6880854	Opacionka	10	Subcarpathian Voivodeship, Poland	21.435,49.859,21.479,49.877	8	0
+r6898588	Opaleniska	10	Subcarpathian Voivodeship, Poland	22.4,50.136,22.453,50.151	8	0
+r6901231	Opaka	10	Subcarpathian Voivodeship, Poland	23.028,50.099,23.116,50.15	8	0
+r6907388	Opacie	10	Subcarpathian Voivodeship, Poland	21.38,49.754,21.412,49.773	8	0
+r6933195	Oparówka	10	Subcarpathian Voivodeship, Poland	21.684,49.816,21.728,49.849	9	0
+r6959477	Opae	10	North Macedonia	21.638,42.152,21.677,42.177	0	6
+r6969059	Općina Privlaka	10	Croatia	15.111,44.237,15.165,44.28	13	6
+r6969309	Općina Bibinje	10	Croatia	15.272,44.051,15.356,44.098	12	7
+r6969558	Općina Sukošan	10	Croatia	15.296,44.016,15.466,44.094	13	6
+r6970726	Općina Zemunik Donji	6	Croatia	15.299,44.082,15.452,44.162	11	0
+r6970772	Općina Galovac	6	Croatia	15.368,44.052,15.437,44.089	11	0
+r6970773	Općina Škabrnja	10	Croatia	15.399,44.059,15.485,44.111	13	6
+r6974446	Općina Ražanac	10	Croatia	15.259,44.21,15.408,44.333	12	6
+r6974557	Općina Posedarje	10	Croatia	15.371,44.164,15.537,44.263	11	6
+r7035913	Opgrimbie	10	Flanders, Belgium	5.595,50.933,5.703,50.978	9	0
+r721880	Opbrakel	10	Flanders, Belgium	3.703,50.768,3.766,50.798	9	0
+r7314479	Općina Lasinja	10	Croatia	15.752,45.431,15.925,45.549	11	5
+r7437725	Općina Kukljica	10	Croatia	15.218,44.007,15.266,44.056	11	5
+r7437726	Općina Kali	10	Croatia	15.172,44.028,15.226,44.073	11	6
+r7437727	Općina Preko	10	Croatia	14.942,44.055,15.214,44.203	12	7
 r7441185	Opp	9	Alabama, United States	-86.314,31.245,-86.211,31.353	12	7
-r7447612	Oparypsy	10	Рівненська область, Україна	25.212,50.118,25.241,50.148	8	5
-r7449738	Opoczka Mała	10	Woj Lubelskie, Polska	21.831,50.863,21.861,50.887	8	0
-r7449739	Opoka Duża	10	Woj Lubelskie, Polska	21.845,50.845,21.892,50.876	8	0
-r7449741	Opoka-Kolonia	10	Woj Lubelskie, Polska	21.859,50.846,21.91,50.878	7	0
-r7471213	Opsa	10	Віцебская вобласць, Беларусь	26.81,55.53,26.837,55.555	10	5
+r7449738	Opoczka Mała	10	Lublin Voivodeship, Poland	21.831,50.863,21.861,50.887	8	0
+r7449739	Opoka Duża	10	Lublin Voivodeship, Poland	21.845,50.845,21.892,50.876	8	0
+r7449741	Opoka-Kolonia	10	Lublin Voivodeship, Poland	21.859,50.846,21.91,50.878	7	0
+r7471213	Opsa	10	Vitsebsk Region, Belarus	26.81,55.53,26.837,55.555	10	5
+r7480946	Općina Pakoštane	10	Croatia	15.455,43.823,15.644,43.982	13	6
+r7480949	Općina Sveti Filip i Jakov	10	Croatia	15.359,43.951,15.476,44.042	12	6
+r7480950	Općina Tkon	10	Croatia	15.386,43.86,15.469,43.939	12	5
+r7480951	Općina Pašman	6	Croatia	15.251,43.905,15.414,44.021	11	6
+r7480952	Općina Sali	10	Croatia	14.804,43.849,15.257,44.189	12	6
+r7480956	Općina Vir	10	Croatia	15.018,44.28,15.14,44.329	13	6
+r7588787	Opasatika Township	10	Ontario, Canada	-83.078,49.449,-82.762,49.58	10	4
 r7588787	Opasatika	10	Ontario, Canada	-83.078,49.449,-82.762,49.58	10	4
-r7769761	Opoka	10	Woj Lubelskie, Polska	22.064,51.409,22.101,51.424	8	0
-r7820028	Opoka	6	Woj Dolnoslaskie, Polska	16.256,50.79,16.269,50.798	0	0
-r8015042	Opornica	10	Централна Србија, Србија	20.869,44.041,20.903,44.069	9	5
-r8017089	Oplanic	10	Централна Србија, Србија	20.663,43.97,20.707,44.01	9	5
-r8052620	Oplanici	10	Централна Србија, Србија	20.658,43.745,20.71,43.793	9	5
-r8077029	Opaljenik	10	Централна Србија, Србија	20.075,43.506,20.173,43.552	9	4
+r7727966	Općina Podstrana	5	Croatia	16.531,43.466,16.59,43.519	13	8
+r7769761	Opoka	10	Lublin Voivodeship, Poland	22.064,51.409,22.101,51.424	8	0
+r7794881	Oplećani	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.256,43.701,17.363,43.755	0	0
+r7902050	Općina Gvozd	6	Croatia	15.766,45.291,15.994,45.504	12	0
+r8015042	Opornica	10	Central Serbia, Serbia	20.869,44.041,20.903,44.069	9	5
+r8017089	Oplanic	10	Central Serbia, Serbia	20.663,43.97,20.707,44.01	9	5
+r8052620	Oplanici	10	Central Serbia, Serbia	20.658,43.745,20.71,43.793	9	5
+r8077029	Opaljenik	10	Central Serbia, Serbia	20.075,43.506,20.173,43.552	9	4
+r8296545	Općina Stupnik	6	Croatia	15.801,45.717,15.885,45.775	10	7
+r8308870	Općina Pušća	6	Croatia	15.738,45.884,15.797,45.95	0	0
+r8308956	Općina Marija Gorica	10	Croatia	15.69,45.887,15.767,45.936	11	4
+r8309099	Općina Žumberak	6	Croatia	15.328,45.687,15.506,45.796	11	5
+r8309200	Općina Krašić	6	Croatia	15.443,45.6,15.561,45.762	0	0
+r8309471	Općina Dubravica	10	Croatia	15.706,45.929,15.775,45.977	10	4
+r8309487	Općina Jakovlje	10	Croatia	15.817,45.92,15.96,45.975	11	6
+r8309513	Općina Bistra	6	Croatia	15.811,45.862,15.957,45.933	11	0
+r8323376	Općina Luka	10	Croatia	15.771,45.939,15.847,45.993	10	5
+r8325172	Općina Križ	10	Croatia	16.437,45.57,16.611,45.714	11	6
+r8341166	Općina Klinča Sela	10	Croatia	15.672,45.598,15.829,45.75	11	6
+r8382470	Općina Stubičke Toplice	10	Croatia	15.894,45.902,16.006,45.986	11	6
+r8382489	Općina Sveti Križ Začretje	10	Croatia	15.864,46.035,15.956,46.119	11	5
+r8382634	Općina Krapinske Toplice	10	Croatia	15.768,46.043,15.876,46.133	11	6
+r8382644	Općina Bedekovčina	10	Croatia	15.934,46.024,16.052,46.115	11	7
+r8382666	Općina Gornja Stubica	10	Croatia	15.991,45.943,16.092,46.042	11	5
+r8383502	Općina Zlatar Bistrica	6	Croatia	16.025,46.038,16.142,46.092	0	0
+r8383580	Općina Konjščina	10	Croatia	16.13,46.019,16.233,46.106	10	6
+r8384254	Općina Erdut	6	Croatia	18.798,45.431,19.102,45.558	0	7
+r8391753	Općina Kraljevec na Sutli	10	Croatia	15.7,45.962,15.79,46.02	10	5
+r8395241	Općina Kumrovec	10	Croatia	15.648,46.058,15.736,46.106	14	4
+r8399265	Općina Desinić	10	Croatia	15.619,46.095,15.746,46.179	11	5
+r8403016	Općina Tuhelj	10	Croatia	15.691,46.052,15.795,46.111	10	4
+r8403096	Općina Veliko Trgovišće	6	Croatia	15.772,45.975,15.86,46.073	0	0
+r8403120	Općina Đurmanec	10	Croatia	15.767,46.172,15.884,46.279	10	7
+r8403137	Općina Petrovsko	10	Croatia	15.787,46.133,15.854,46.191	10	4
+r8426584	Općina Radoboj	10	Croatia	15.888,46.122,15.969,46.198	10	6
+r8426585	Općina Jesenje	6	Croatia	15.855,46.186,15.975,46.238	9	0
+r8426635	Općina Budinšćina	10	Croatia	16.144,46.099,16.253,46.212	10	5
+r8426636	Općina Lobor	10	Croatia	16.009,46.105,16.109,46.197	11	5
+r8426637	Općina Novi Golubovec	10	Croatia	15.963,46.132,16.016,46.2	10	4
+r8426638	Općina Mihovljan	10	Croatia	15.938,46.111,16.014,46.18	10	6
+r8426670	Općina Hraščina	6	Croatia	16.194,46.061,16.258,46.145	0	0
+r8427839	Općina Maruševec	10	Croatia	16.121,46.241,16.24,46.32	10	5
+r8427840	Općina Sračinec	10	Croatia	16.25,46.311,16.328,46.378	10	7
+r8427841	Općina Petrijanec	10	Croatia	16.165,46.307,16.279,46.388	10	6
+r8427889	Općina Sveti Ilija	10	Croatia	16.284,46.21,16.358,46.262	10	5
+r8427891	Općina Vidovec	10	Croatia	16.224,46.243,16.305,46.316	10	5
+r8428001	Općina Rakovec	10	Croatia	16.276,45.889,16.383,45.969	10	4
+r8428003	Općina Breznica	10	Croatia	16.25,46.011,16.351,46.093	10	5
+r8428004	Općina Visoko	10	Croatia	16.286,46.054,16.364,46.12	10	5
+r8428005	Općina Breznički Hum	10	Croatia	16.239,46.081,16.318,46.142	10	5
+r8428064	Općina Brckovljani	10	Croatia	16.236,45.735,16.388,45.878	11	6
+r8428249	Općina Gornji Kneginec	10	Croatia	16.34,46.21,16.404,46.272	10	6
+r8432942	Općina Trnovec Bartolovečki	6	Croatia	16.377,46.27,16.512,46.326	10	0
+r8432955	Općina Martijanec	10	Croatia	16.495,46.183,16.574,46.313	10	7
+r8434151	Općina Mali Bukovec	10	Croatia	16.666,46.224,16.774,46.324	10	5
+r8447840	Općina Hlebine	10	Croatia	16.926,46.131,17.052,46.177	11	6
+r8447841	Općina Koprivnički Bregi	10	Croatia	16.845,46.082,16.956,46.163	10	6
+r8447843	Općina Sveti Ivan Žabno	6	Croatia	16.545,45.918,16.715,46.044	0	0
+r8447844	Općina Kalnik	10	Croatia	16.408,46.098,16.516,46.151	10	5
+r8448015	Općina Kapela	10	Croatia	16.777,45.936,16.915,46.089	10	6
+r8448016	Općina Rovišće	10	Croatia	16.698,45.892,16.82,46.009	10	7
+r8448017	Općina Šandrovac	10	Croatia	16.984,45.833,17.085,45.942	10	6
+r8448018	Općina Veliko Trojstvo	10	Croatia	16.882,45.883,16.997,45.993	11	6
+r8448019	Općina Severin	10	Croatia	16.934,45.818,17.004,45.914	10	5
+r8448020	Općina Nova Rača	10	Croatia	16.856,45.732,17.106,45.858	10	6
+r8448022	Općina Virje	10	Croatia	16.889,45.985,17.044,46.115	11	7
+r8448023	Općina Novigrad Podravski	10	Croatia	16.867,46.04,17.014,46.141	10	6
+r8448024	Općina Molve	10	Croatia	16.992,46.076,17.139,46.164	11	6
+r8448025	Općina Gola	10	Croatia	16.946,46.112,17.186,46.237	11	5
+r8448026	Općina Peteranec	10	Croatia	16.847,46.155,17.021,46.221	10	6
+r8448028	Općina Koprivnički Ivanec	10	Croatia	16.753,46.179,16.851,46.24	10	6
+r8448029	Općina Sokolovac	10	Croatia	16.586,46.035,16.836,46.172	10	5
+r8448032	Općina Gornja Rijeka	10	Croatia	16.344,46.045,16.426,46.145	10	5
+r8448037	Općina Štefanje	10	Croatia	16.68,45.742,16.836,45.858	10	6
+r8462071	Općina Kloštar Ivanić	6	Croatia	16.367,45.716,16.525,45.814	0	0
+r8463465	Općina Dubrava	10	Croatia	16.434,45.774,16.624,45.903	11	7
+r8476954	Općina Matulji	10	Croatia	14.107,45.338,14.344,45.506	13	8
 r8529988	Oppelo	10	Arkansas, United States	-92.803,35.079,-92.748,35.116	10	5
-r8728691	Oparic	10	Централна Србија, Србија	21.081,43.726,21.151,43.773	10	5
-r8796589	Opuzen	4	Dubrovačko-neretvanska županija, Hrvatska	17.464,42.997,17.59,43.035	0	6
-r8797199	Oprisavci	10	Brodsko-posavska županija, Hrvatska	18.146,45.101,18.391,45.175	10	6
-r913906	Opwijk	9	Vlaanderen, België / Belgique / Belgien	4.143,50.932,4.225,50.989	12	0
-r9482424	Opheers	10	Vlaanderen, België / Belgique / Belgien	5.281,50.716,5.317,50.745	7	0
-r957291	Opochetsky District	4	Псковская область, Россия	28.25,56.471,29.359,56.907	11	0
-r959841	Opfenbach	10	Bayern, Deutschland	9.796,47.604,9.875,47.652	11	0
-r9714867	Oprișor	4	Mehedinți, România	22.992,44.243,23.132,44.34	0	0
-r9744188	Optași-Măgura	4	Olt, România	24.604,44.549,24.689,44.612	0	0
-r9744203	Oporelu	4	Olt, România	24.382,44.521,24.489,44.638	0	0
+r8593766	Općina Strahoninec	10	Croatia	16.397,46.339,16.45,46.389	10	6
+r8593771	Općina Gornji Mihaljevec	6	Croatia	16.272,46.403,16.356,46.469	0	0
+r8593780	Općina Nedelišće	10	Croatia	16.3,46.313,16.428,46.42	11	7
+r8593807	Općina Šenkovec	10	Croatia	16.385,46.394,16.433,46.445	10	6
+r8593808	Općina Sveti Juraj na Bregu	11	Croatia	16.335,46.404,16.43,46.466	10	0
+r8728691	Oparic	10	Central Serbia, Serbia	21.081,43.726,21.151,43.773	10	5
+r8744869	Općina Vojnić	10	Croatia	15.628,45.195,15.84,45.417	12	7
+r8744908	Općina Krnjak	10	Croatia	15.498,45.246,15.672,45.388	11	5
+r8747009	Općina Petrijevci	10	Croatia	18.465,45.545,18.621,45.664	11	6
+r8747010	Općina Jagodnjak	10	Croatia	18.469,45.628,18.632,45.749	12	6
+r8747012	Općina Petlovac	10	Croatia	18.329,45.684,18.575,45.804	11	6
+r8756460	Općina Đelekovec	10	Croatia	16.799,46.225,16.899,46.289	10	6
+r8756699	Općina Darda	10	Croatia	18.546,45.573,18.74,45.671	12	7
+r8756808	Općina Rasinja	6	Croatia	16.532,46.134,16.807,46.262	0	0
+r8756976	Općina Goričan	6	Croatia	16.643,46.355,16.742,46.431	0	0
+r8756977	Općina Mala Subotica	10	Croatia	16.498,46.334,16.591,46.421	11	6
+r8756978	Općina Orehovica	10	Croatia	16.464,46.309,16.567,46.354	11	6
+r8756995	Općina Bizovac	10	Croatia	18.364,45.505,18.528,45.608	11	7
+r8759141	Općina Čepin	6	Croatia	18.42,45.438,18.623,45.564	0	7
+r8759142	Općina Podgorač	6	Croatia	18.137,45.419,18.439,45.524	0	6
+r8759143	Općina Koška	10	Croatia	18.171,45.488,18.384,45.593	10	7
+r8766630	Općina Đulovac	10	Croatia	17.207,45.59,17.496,45.73	11	6
+r8766631	Općina Sirač	10	Croatia	17.159,45.508,17.453,45.603	11	6
+r8766633	Općina Dežanovac	10	Croatia	16.956,45.5,17.186,45.611	10	6
+r8766634	Općina Končanica	10	Croatia	17.031,45.585,17.244,45.673	11	6
+r8766636	Općina Velika Trnovitica	10	Croatia	16.889,45.641,17.01,45.752	10	6
+r8766763	Općina Hercegovac	10	Croatia	16.95,45.615,17.071,45.717	11	6
+r8766764	Općina Veliki Grđevac	6	Croatia	16.95,45.687,17.249,45.877	4	6
+r8766765	Općina Berek	10	Croatia	16.72,45.616,16.912,45.759	10	6
+r8766857	Općina Cetingrad	6	Croatia	15.624,45.062,15.797,45.222	12	0
+r8769795	Općina Marijanci	10	Croatia	18.231,45.592,18.319,45.734	10	6
+r8774581	Općina Mrkopalj	10	Croatia	14.764,45.206,14.999,45.358	12	5
+r8774582	Općina Lokve	10	Croatia	14.621,45.34,14.783,45.431	11	5
+r8774585	Općina Fužine	10	Croatia	14.65,45.252,14.791,45.356	12	6
+r8774587	Općina Klana	10	Croatia	14.303,45.385,14.488,45.537	11	6
+r8774588	Općina Viškovo	6	Croatia	14.364,45.358,14.427,45.422	4	8
+r8774589	Općina Čavle	6	Croatia	14.442,45.335,14.621,45.469	11	0
+r8774590	Općina Jelenje	10	Croatia	14.396,45.369,14.553,45.525	11	5
+r8774951	Općina Civljane	6	Croatia	16.353,43.915,16.544,44.03	11	0
+r8774954	Općina Muć	6	Croatia	16.334,43.635,16.578,43.814	11	0
+r8774955	Općina Hrvace	10	Croatia	16.479,43.733,16.72,43.902	12	6
+r8774956	Općina Otok	10	Croatia	16.699,43.645,16.885,43.761	11	6
+r8775086	Općina Dicmo	5	Croatia	16.525,43.582,16.675,43.685	12	6
+r8775201	Općina Zadvarje	10	Croatia	16.877,43.389,16.943,43.446	11	4
+r8775203	Općina Cista Provo	10	Croatia	16.789,43.498,17.029,43.609	11	5
+r8777991	Općina Selca	10	Croatia	16.773,43.266,16.9,43.343	11	5
+r8777992	Općina Pučišća	10	Croatia	16.648,43.269,16.82,43.369	12	6
+r8777993	Općina Bol	10	Croatia	16.584,43.255,16.801,43.286	13	6
+r8777994	Općina Postira	10	Croatia	16.6,43.282,16.682,43.379	12	6
+r8777996	Općina Nerežišća	10	Croatia	16.48,43.262,16.622,43.369	11	5
+r8777997	Općina Milna	10	Croatia	16.408,43.293,16.519,43.354	12	5
+r8777998	Općina Sutivan	10	Croatia	16.428,43.351,16.515,43.393	12	5
+r8778036	Općina Gradac	10	Croatia	17.2,43.084,17.407,43.207	13	6
+r8778037	Općina Podgora	10	Croatia	17.061,43.169,17.226,43.295	13	6
+r8778038	Općina Runovići	6	Croatia	17.16,43.312,17.298,43.411	11	0
+r8778039	Općina Zmijavci	6	Croatia	17.19,43.382,17.244,43.432	0	0
+r8778040	Općina Podbablje	6	Croatia	17.099,43.368,17.204,43.454	10	0
+r8778041	Općina Proložac	6	Croatia	17.071,43.431,17.206,43.537	11	0
+r8778042	Općina Lokvičići	10	Croatia	17.039,43.433,17.115,43.508	10	5
+r8778043	Općina Zagvozd	10	Croatia	16.977,43.293,17.197,43.438	12	5
+r8778044	Općina Tučepi	10	Croatia	17.045,43.255,17.128,43.311	13	6
+r8778046	Općina Baška Voda	10	Croatia	16.94,43.321,17.031,43.389	14	6
+r8778047	Općina Brela	10	Croatia	16.892,43.361,16.972,43.425	13	6
+r8778048	Općina Šestanovac	10	Croatia	16.85,43.382,17.026,43.516	11	5
+r8778049	Općina Lovreć	10	Croatia	16.942,43.412,17.102,43.565	11	5
+r8778202	Općina Lovinac	10	Croatia	15.528,44.271,15.829,44.488	11	4
+r8778203	Općina Udbina	6	Croatia	15.521,44.408,15.931,44.737	0	0
+r8778205	Općina Perušić	6	Croatia	15.064,44.62,15.512,44.81	0	0
+r8778206	Općina Karlobag	10	Croatia	14.983,44.361,15.343,44.648	13	5
+r8778262	Općina Dvor	10	Croatia	16.046,44.996,16.497,45.241	12	6
+r8778887	Općina Donji Kukuruzari	10	Croatia	16.332,45.214,16.519,45.337	10	4
+r8778889	Općina Majur	10	Croatia	16.444,45.241,16.609,45.335	10	5
+r8778892	Općina Jasenovac	6	Croatia	16.764,45.163,17.144,45.376	0	0
+r8778893	Općina Sunja	10	Croatia	16.394,45.245,16.796,45.421	12	6
+r8778894	Općina Lipovljani	10	Croatia	16.744,45.35,16.952,45.451	11	6
+r8779153	Općina Brinje	10	Croatia	15.001,44.95,15.342,45.123	12	6
+r8779269	Općina Netretić	10	Croatia	15.304,45.424,15.489,45.565	10	3
+r8779271	Općina Barilović	10	Croatia	15.391,45.226,15.612,45.456	10	4
+r8779273	Općina Generalski Stol	10	Croatia	15.289,45.314,15.475,45.433	11	5
+r8779365	Općina Kamanje	10	Croatia	15.362,45.597,15.423,45.649	10	5
+r8779366	Općina Žakanje	10	Croatia	15.277,45.534,15.401,45.647	10	4
+r8779367	Općina Ribnik	10	Croatia	15.317,45.507,15.419,45.596	10	4
+r8779538	Općina Donji Lapac	10	Croatia	15.835,44.426,16.141,44.749	13	5
+r8781202	Općina Gornji Bogićevci	10	Croatia	17.192,45.21,17.308,45.301	10	6
+r8781203	Općina Dragalić	10	Croatia	17.228,45.184,17.346,45.295	10	6
+r8781204	Općina Vrbje	10	Croatia	17.294,45.134,17.458,45.23	10	6
+r8781205	Općina Stara Gradiška	10	Croatia	17.118,45.146,17.306,45.233	12	5
+r8781206	Općina Okućani	10	Croatia	17.074,45.194,17.335,45.392	12	6
+r8781207	Općina Cernik	10	Croatia	17.302,45.269,17.509,45.392	11	6
+r8792688	Općina Oriovac	10	Croatia	17.602,45.072,17.813,45.204	12	7
+r8792689	Općina Brodski Stupnik	10	Croatia	17.77,45.132,17.884,45.219	10	6
+r8792690	Općina Sibinj	10	Croatia	17.836,45.131,17.974,45.289	11	7
+r8792691	Općina Podcrkavlje	10	Croatia	17.927,45.188,18.084,45.289	10	6
+r8792692	Općina Bukovlje	10	Croatia	18.04,45.175,18.133,45.26	10	6
+r8792693	Općina Gornja Vrba	10	Croatia	18.052,45.136,18.141,45.18	10	6
+r8792694	Općina Klakar	10	Croatia	18.06,45.077,18.222,45.153	10	6
+r8792696	Općina Nova Kapela	10	Croatia	17.552,45.106,17.716,45.273	11	7
+r8792697	Općina Staro Petrovo Selo	10	Croatia	17.455,45.148,17.609,45.306	11	7
+r8792698	Općina Davor	10	Croatia	17.436,45.108,17.576,45.186	12	6
+r8792699	Općina Rešetari	10	Croatia	17.394,45.211,17.516,45.314	11	7
+r8793069	Općina Punitovci	10	Croatia	18.293,45.406,18.463,45.47	10	6
+r8793106	Općina Gorjani	10	Croatia	18.325,45.367,18.462,45.441	11	6
+r8793107	Općina Vuka	10	Croatia	18.458,45.411,18.557,45.47	10	5
+r8794609	Općina Drenje	10	Croatia	18.144,45.347,18.343,45.452	10	6
+r8796113	Općina Antunovac	10	Croatia	18.601,45.445,18.761,45.521	11	7
+r8796114	Općina Šodolovci	10	Croatia	18.579,45.346,18.811,45.462	11	6
+r8796115	Općina Vladislavci	10	Croatia	18.518,45.4,18.616,45.482	10	6
+r8796116	Općina Semeljci	6	Croatia	18.494,45.295,18.634,45.436	0	7
+r8796117	Općina Viškovci	10	Croatia	18.424,45.306,18.521,45.394	10	6
+r8796118	Općina Satnica Đakovačka	10	Croatia	18.183,45.302,18.415,45.376	10	6
+r8796120	Općina Trnava	10	Croatia	18.136,45.217,18.331,45.309	10	6
+r8796121	Općina Levanjska Varoš	10	Croatia	18.067,45.253,18.267,45.395	10	5
+r8796465	Općina Župa dubrovačka	6	Croatia	18.137,42.599,18.243,42.662	11	0
+r8796466	Općina Konavle	6	Croatia	18.174,42.392,18.534,42.619	13	0
+r8796467	Općina Dubrovačko primorje	6	Croatia	17.648,42.743,17.975,42.926	11	0
+r8796468	Općina Ston	10	Croatia	17.426,42.761,17.774,42.938	14	5
+r8796470	Općina Janjina	10	Croatia	17.37,42.894,17.471,42.972	11	4
+r8796471	Općina Trpanj	10	Croatia	17.122,42.979,17.31,43.025	12	5
+r8796475	Općina Smokvica	10	Croatia	16.831,42.893,16.923,42.966	11	5
+r8796476	Općina Blato	10	Croatia	16.671,42.892,16.851,43.032	12	7
+r8796477	Općina Vela Luka	10	Croatia	16.607,42.915,16.756,42.996	13	7
+r8796590	Općina Slivno	6	Croatia	17.462,42.938,17.616,43.013	11	0
+r8796591	Općina Zažablje	6	Croatia	17.574,42.942,17.712,43.022	10	0
+r8796593	Općina Kula Norinska	10	Croatia	17.504,42.999,17.618,43.133	10	6
+r8796594	Općina Pojezerje	6	Croatia	17.436,43.105,17.545,43.177	0	0
+r8797194	Općina Slavonski Šamac	10	Croatia	18.456,45.044,18.551,45.097	10	6
+r8797195	Općina Gundinci	10	Croatia	18.444,45.123,18.575,45.235	10	6
+r8797196	Općina Sikirevci	10	Croatia	18.402,45.078,18.513,45.138	11	6
+r8797197	Općina Velika Kopanica	10	Croatia	18.307,45.107,18.48,45.215	10	6
+r8797198	Općina Donji Andrijevci	10	Croatia	18.207,45.128,18.331,45.24	11	6
+r8797199	Oprisavci	10	Croatia	18.146,45.101,18.391,45.175	10	6
+r8797199	Općina Oprisavci	10	Croatia	18.146,45.101,18.391,45.175	10	6
+r8797200	Općina Garčin	10	Croatia	18.094,45.134,18.236,45.257	11	7
+r8800008	Općina Polača	10	Croatia	15.478,43.978,15.566,44.043	11	6
+r8800240	Općina Markušica	10	Croatia	18.621,45.317,18.828,45.408	11	6
+r8800241	Općina Tordinci	10	Croatia	18.702,45.347,18.864,45.416	12	6
+r8800242	Općina Negoslavci	10	Croatia	18.969,45.253,19.047,45.302	12	5
+r8800243	Općina Nuštar	10	Croatia	18.818,45.284,18.931,45.362	12	7
+r8800244	Općina Bogdanovci	6	Croatia	18.893,45.226,19.008,45.356	0	6
+r8800245	Općina Tompojevci	10	Croatia	18.994,45.192,19.143,45.29	10	6
+r8800246	Općina Tovarnik	10	Croatia	19.062,45.13,19.195,45.217	12	6
+r8800247	Općina Lovas	10	Croatia	19.121,45.188,19.211,45.281	11	5
+r8800249	Općina Borovo	10	Croatia	18.926,45.386,19.03,45.437	13	7
+r8800251	Općina Trpinja	10	Croatia	18.786,45.336,18.951,45.486	12	7
+r8801753	Općina Brestovac	10	Croatia	17.404,45.281,17.639,45.58	11	6
+r8801754	Općina Velika	10	Croatia	17.513,45.38,17.72,45.523	12	7
+r8801755	Općina Kaptol	10	Croatia	17.682,45.381,17.8,45.503	10	6
+r8801756	Općina Jakšić	10	Croatia	17.707,45.332,17.829,45.401	10	7
+r8804935	Općina Podturen	10	Croatia	16.491,46.435,16.616,46.493	10	6
+r8804936	Općina Dekanovec	10	Croatia	16.566,46.438,16.626,46.468	10	5
+r8804937	Općina Belica	10	Croatia	16.49,46.386,16.58,46.444	11	6
+r8804938	Općina Domašinec	10	Croatia	16.573,46.403,16.686,46.468	10	6
+r8804939	Općina Donji Kraljevec	10	Croatia	16.58,46.355,16.705,46.42	12	6
+r8804941	Općina Sveta Marija	6	Croatia	16.693,46.305,16.764,46.379	0	0
+r8804942	Općina Kotoriba	10	Croatia	16.74,46.338,16.858,46.388	11	7
+r8804943	Općina Donja Dubrava	10	Croatia	16.778,46.287,16.858,46.344	11	6
+r8804944	Općina Donji Vidovec	10	Croatia	16.755,46.302,16.805,46.36	10	6
+r8806166	Općina Selnica	10	Croatia	16.332,46.457,16.43,46.514	10	6
+r8806167	Općina Štrigova	10	Croatia	16.241,46.431,16.348,46.526	12	5
+r8806168	Općina Sveti Martin na Muri	10	Croatia	16.317,46.484,16.396,46.555	12	5
+r8806170	Općina Vratišinec	6	Croatia	16.436,46.444,16.503,46.49	0	0
+r8806305	Općina Drnje	10	Croatia	16.846,46.191,16.975,46.254	10	5
+r8807640	Općina Ernestinovo	10	Croatia	18.638,45.397,18.73,45.479	11	6
+r8811408	Općina Bilje	6	Croatia	18.7,45.542,18.976,45.724	0	7
+r8815115	Općina Ferdinandovac	10	Croatia	17.144,46.007,17.296,46.088	10	6
+r8815116	Općina Novo Virje	10	Croatia	17.067,46.078,17.233,46.127	10	6
+r8820147	Općina Velika Ludina	10	Croatia	16.45,45.51,16.708,45.67	10	5
+r8820185	Općina Magadenovac	10	Croatia	18.013,45.577,18.264,45.683	10	6
+r8820186	Općina Đurđenovac	10	Croatia	17.988,45.516,18.216,45.635	11	7
+r8820566	Općina Ravna Gora	6	Croatia	14.849,45.32,15.014,45.415	12	6
+r8820567	Općina Skrad	6	Croatia	14.856,45.383,14.973,45.471	0	5
+r8820568	Općina Brod Moravice	10	Croatia	14.91,45.425,15.051,45.529	12	5
+r8820569	Općina Tounj	10	Croatia	15.267,45.156,15.453,45.291	11	5
+r8820570	Općina Josipdol	6	Croatia	15.16,45.071,15.414,45.275	11	0
+r8820571	Općina Plaški	10	Croatia	15.243,45.018,15.51,45.153	12	6
+r8820572	Općina Saborsko	10	Croatia	15.356,44.88,15.575,45.054	11	5
+r8820573	Općina Vrhovine	10	Croatia	15.323,44.749,15.597,44.94	11	5
+r8820612	Općina Rakovica	10	Croatia	15.5,44.918,15.786,45.08	12	4
+r8820631	Općina Plitvička Jezera	6	Croatia	15.46,44.683,15.812,44.948	0	0
+r8820790	Općina Primošten	10	Croatia	15.87,43.559,16.057,43.632	14	6
+r8820791	Općina Kistanje	10	Croatia	15.787,43.913,16.044,44.104	13	6
+r8820948	Općina Kijevo	6	Croatia	16.33,43.943,16.442,44.069	0	4
+r8820949	Općina Biskupija	6	Croatia	16.14,43.908,16.336,44.034	11	0
+r8820951	Općina Promina	6	Croatia	15.984,43.895,16.161,44.039	11	0
+r8820952	Općina Ervenik	10	Croatia	15.864,44.007,16.15,44.189	12	4
+r8820976	Općina Ružić	10	Croatia	16.184,43.735,16.439,43.878	11	4
+r8820977	Općina Unešić	10	Croatia	16.061,43.671,16.353,43.797	11	5
+r8824701	Općina Cestica	10	Croatia	16.05,46.329,16.18,46.405	10	5
+r8824702	Općina Vinica	10	Croatia	16.106,46.295,16.197,46.366	11	6
+r8824704	Općina Klenovnik	10	Croatia	16.028,46.244,16.127,46.299	10	5
+r8824705	Općina Bednja	10	Croatia	15.874,46.198,16.02,46.3	11	5
+r8825379	Općina Donja Voća	10	Croatia	16.027,46.269,16.136,46.342	10	6
+r8827891	Općina Drenovci	10	Croatia	18.751,44.85,19.021,45.047	11	7
+r8827892	Općina Vrbanja	6	Croatia	18.876,44.901,19.156,45.066	0	6
+r8827893	Općina Nijemci	10	Croatia	18.872,44.977,19.106,45.215	12	7
+r8827946	Općina Bošnjaci	6	Croatia	18.71,44.992,18.876,45.091	0	6
+r8827948	Općina Stari Jankovci	10	Croatia	18.848,45.176,19.02,45.287	11	7
+r8827950	Općina Jarmina	10	Croatia	18.689,45.308,18.767,45.339	11	6
+r8828242	Općina Andrijaševci	10	Croatia	18.687,45.183,18.773,45.263	11	7
+r8828261	Općina Ivankovo	10	Croatia	18.565,45.194,18.745,45.33	11	7
+r8829078	Općina Štitar	10	Croatia	18.585,45.056,18.678,45.146	10	6
+r8829131	Općina Babina Greda	6	Croatia	18.49,45.067,18.621,45.194	0	6
+r8829251	Općina Gradište	10	Croatia	18.659,45.111,18.812,45.185	11	6
+r8829252	Općina Cerna	10	Croatia	18.566,45.129,18.771,45.219	11	7
+r8829868	Općina Privlaka	6	Croatia	18.763,45.141,18.878,45.238	11	6
+r8843412	Općina Gunja	6	Croatia	18.813,44.852,18.912,44.911	0	6
+r8843446	Općina Gračac	10	Croatia	15.686,44.116,16.221,44.508	13	6
+r8843447	Općina Jasenice	10	Croatia	15.522,44.198,15.734,44.3	12	6
+r8896281	Općina Feričanci	6	Croatia	17.884,45.453,18.034,45.563	0	6
+r8896282	Općina Donja Motičina	10	Croatia	17.906,45.437,18.053,45.526	10	6
+r8896853	Općina Velika Pisanica	10	Croatia	17.002,45.766,17.149,45.904	11	6
+r8898819	Općina Kloštar Podravski	10	Croatia	17.091,45.881,17.212,46.004	10	6
+r8898820	Općina Podravske Sesvete	10	Croatia	17.17,45.98,17.306,46.029	10	6
+r8898821	Općina Kalinovac	10	Croatia	17.086,45.994,17.193,46.057	10	6
+r8918387	Općina Gradina	10	Croatia	17.453,45.823,17.661,45.938	11	6
+r8918388	Općina Lukač	10	Croatia	17.369,45.847,17.52,45.951	10	6
+r8920389	Općina Suhopolje	10	Croatia	17.422,45.668,17.626,45.849	11	7
+r8920475	Općina Špišić Bukovica	10	Croatia	17.193,45.808,17.388,45.948	11	7
+r8923164	Općina Sopje	10	Croatia	17.6,45.733,17.818,45.84	10	6
+r8926114	Općina Nova Bukovica	10	Croatia	17.741,45.622,17.894,45.724	10	6
+r8926115	Općina Čađavica	10	Croatia	17.783,45.679,17.933,45.81	11	6
+r8927861	Općina Pitomača	10	Croatia	17.12,45.847,17.391,45.996	12	7
+r9024757	Općina Crnac	10	Croatia	17.875,45.632,18.017,45.732	10	6
+r9024758	Općina Zdenci	10	Croatia	17.89,45.551,18.068,45.663	10	6
+r9024760	Općina Mikleuš	10	Croatia	17.715,45.589,17.85,45.66	10	6
+r9024763	Općina Čačinci	10	Croatia	17.641,45.499,17.931,45.663	11	6
+r9024764	Općina Voćin	10	Croatia	17.421,45.515,17.742,45.738	12	6
+r9035427	Općina Podravska Moslavina	10	Croatia	17.909,45.717,18.027,45.795	10	5
+r9035428	Općina Viljevo	10	Croatia	17.98,45.668,18.163,45.777	10	6
+r9037885	Općina Kneževi Vinogradi	6	Croatia	18.629,45.666,18.979,45.827	0	7
+r9037886	Općina Čeminac	10	Croatia	18.605,45.648,18.764,45.736	11	6
+r9072034	Općina Kostrena	6	Croatia	14.476,45.277,14.56,45.32	0	7
+r9100303	Općina Draž	6	Croatia	18.641,45.788,18.905,45.922	0	6
+r9100304	Općina Popovac	10	Croatia	18.601,45.776,18.723,45.876	11	6
+r913906	Opwijk	9	Flanders, Belgium	4.143,50.932,4.225,50.989	12	0
+r9482424	Opheers	10	Flanders, Belgium	5.281,50.716,5.317,50.745	7	0
+r957291	Opochetsky District	4	Pskov Oblast, Russia	28.25,56.471,29.359,56.907	11	0
+r959841	Opfenbach	10	Bavaria, Germany	9.796,47.604,9.875,47.652	11	0
+r9649642	Općina Pribislavec	10	Croatia	16.459,46.376,16.512,46.418	10	6
+r9709096	Općina Strizivojna	10	Croatia	18.388,45.204,18.537,45.259	11	6
+r9714867	Oprișor	10	Romania	22.992,44.243,23.132,44.34	8	6
+r9744188	Optași-Măgura	5	Romania	24.604,44.549,24.689,44.612	0	0
+r9744203	Oporelu	10	Romania	24.382,44.521,24.489,44.638	7	5
+r9797738	Opovo	9	Vojvodina, Serbia	20.416,45.023,20.586,45.075	12	7
+r9971874	Općina Vođinci	10	Croatia	18.586,45.237,18.65,45.315	10	6
 r8436343	Opportunity	4	Alberta, Canada	-115.437,54.962,-112.511,57.381	10	0
+r3143390	Oppenheim	10	New York, United States	-74.774,43.004,-74.606,43.148	9	6

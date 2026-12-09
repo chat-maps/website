@@ -1,6 +1,6 @@
 // Place search over the static index in data/places/ (built by
-// tools/build-places.mjs from Overture divisions that came from OpenStreetMap,
-// ranked by Wikidata QRank). No server: each search fetches one small shard.
+// tools/build-places-osm.mjs from OpenStreetMap boundaries and places, ranked
+// by Wikidata QRank). No server: each search fetches one small shard.
 //
 // Shard files hold the places whose name starts with the same two letters
 // (see nameKey), one per line, tab-separated:

@@ -1,63 +1,68 @@
 n11422266576	Ehiamankyene	9	Eastern Region, Ghana	-0.338,6.308,-0.302,6.344	0	0
 n262719983	eHlau-Hlau	9	Mpumalanga, South Africa	31.163,-25.393,31.202,-25.357	0	7
-n3154131441	Ehu	9	江西省, 中国	117.43,29.459,117.472,29.495	7	0
+n3154131441	Ehu	9	Jiangxi, China	117.43,29.459,117.472,29.495	7	0
 n3510259422	Eheliyagoda	9	Sabaragamuwa Province, Sri Lanka	80.244,6.835,80.281,6.871	9	8
-n4507948606	Ehutan	9	山西省, 中国	111.296,38.501,111.342,38.537	7	0
-n501394441	Eha Amufu	9	Enugu, Nigeria	7.75,6.634,7.787,6.67	9	0
-n501454528	Ehor	9	Edo, Nigeria	5.967,6.597,6.003,6.633	0	0
-n5051679201	Ehden	9	محافظة الشمال, لبنان	35.944,34.273,35.987,34.309	12	0
-n7278376917	Ehsaa	9	ትግራይ تجراى, Ethiopia	38.947,14.332,38.985,14.368	0	0
-r1152672	Ehlenz	10	Rheinland-Pfalz, Deutschland	6.445,50.03,6.49,50.062	10	5
-r1246583	Ehweiler	11	Rheinland-Pfalz, Deutschland	7.342,49.514,7.386,49.534	9	4
-r1273174	ehem. Gde. Judenbach	10	Thüringen, Deutschland	11.2,50.336,11.284,50.458	11	6
-r1273175	ehem. Gde. Föritz	10	Thüringen, Deutschland	11.13,50.269,11.262,50.358	9	7
-r1273179	ehem. Gde. Neuhaus-Schierschnitz	10	Thüringen, Deutschland	11.184,50.267,11.27,50.335	10	7
-r1273305	Ehrenberg	10	Thüringen, Deutschland	10.648,50.475,10.674,50.491	9	4
-r1330378	Ehra-Lessien	6	Niedersachsen, Deutschland	10.699,52.543,10.85,52.612	13	0
-r13986139	Ehrenbach	10	Hessen, Deutschland	8.202,50.191,8.241,50.219	8	4
-r14295629	Ehringshausen	10	Hessen, Deutschland	9.085,50.677,9.151,50.731	8	5
-r1461198	Ehrenburg	10	Niedersachsen, Deutschland	8.63,52.684,8.748,52.777	11	6
-r16694268	Ehmej	10	محافظة كسروان جبيل, لبنان	35.761,34.113,35.864,34.15	9	0
-r1675508	Éhuns	10	Bourgogne-Franche-Comté, France	6.27,47.75,6.329,47.782	12	4
-r1684300	Ehrendingen	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.326,47.479,8.363,47.512	11	7
-r17062950	Ehu	9	江苏省, 中国	120.499,31.49,120.601,31.588	8	0
-r172610	Ehrang-Quint	6	Rheinland-Pfalz, Deutschland	6.632,49.78,6.713,49.857	11	0
+n4507948606	Ehutan	9	Shanxi, China	111.296,38.501,111.342,38.537	7	0
+n501394441	Eha Amufu	9	Enugu State, Nigeria	7.75,6.634,7.787,6.67	9	0
+n501454528	Ehor	9	Edo State, Nigeria	5.967,6.597,6.003,6.633	0	0
+n5051679201	Ehden	9	North Governorate, Lebanon	35.944,34.273,35.987,34.309	12	0
+n7278376917	Ehsaa	9	Tigray, Ethiopia	38.947,14.332,38.985,14.368	0	0
+r1028506	Ehlingen	10	Rhineland-Palatinate, Germany	7.187,50.535,7.209,50.551	8	4
+r1152672	Ehlenz	10	Rhineland-Palatinate, Germany	6.445,50.03,6.49,50.062	10	5
+r12342873	Ehlershausen	10	Lower Saxony, Germany	9.961,52.497,10.078,52.541	10	0
+r1246583	Ehweiler	11	Rhineland-Palatinate, Germany	7.342,49.514,7.386,49.534	9	4
+r12724698	Ehringshausen	10	Hesse, Germany	8.35,50.58,8.404,50.626	0	0
+r1273174	ehem. Gde. Judenbach	10	Thuringia, Germany	11.2,50.336,11.284,50.458	11	6
+r1273179	ehem. Gde. Neuhaus-Schierschnitz	10	Thuringia, Germany	11.184,50.267,11.27,50.335	10	7
+r1273305	Ehrenberg	10	Thuringia, Germany	10.648,50.475,10.674,50.491	9	4
+r1330378	Ehra-Lessien	6	Lower Saxony, Germany	10.699,52.543,10.85,52.612	13	0
+r13986139	Ehrenbach	10	Hesse, Germany	8.202,50.191,8.241,50.219	8	4
+r14295629	Ehringshausen	10	Hesse, Germany	9.085,50.677,9.151,50.731	8	5
+r1461198	Ehrenburg	10	Lower Saxony, Germany	8.63,52.684,8.748,52.777	11	6
+r16694268	Ehmej	10	Keserwan-Jbeil Governorate, Lebanon	35.761,34.113,35.864,34.15	9	0
+r1675508	Éhuns	10	Bourgogne – Franche-Comté, France	6.27,47.75,6.329,47.782	12	4
+r1684300	Ehrendingen	10	Aargau, Switzerland	8.326,47.479,8.363,47.512	11	7
+r17165137	Ehner	11	Luxembourg	5.921,49.702,5.955,49.724	8	2
 r187585	Ehrenfeld	10	Pennsylvania, United States	-78.786,40.369,-78.765,40.38	13	4
-r194114	Ehrhardt	10	South Carolina, United States	-81.032,33.084,-80.997,33.113	10	5
-r1946220	Ehrenkirchen	6	Baden-Württemberg, Deutschland	7.702,47.874,7.843,47.954	12	7
-r19651193	Éhein	6	Wallonie, België / Belgique / Belgien	5.423,50.542,5.448,50.565	0	0
-r20064980	Ehmen-Mörse	6	Niedersachsen, Deutschland	10.657,52.371,10.749,52.413	0	0
-r20108870	Ehrhorn	11	Niedersachsen, Deutschland	9.805,53.159,9.935,53.21	0	0
-r21210976	Ehrenberg	11	Sachsen, Deutschland	13.012,51.021,13.051,51.053	7	0
-r215976	Ehringshausen	10	Hessen, Deutschland	8.305,50.58,8.437,50.666	13	0
-r2613797	Ehrenfeld	6	Nordrhein-Westfalen, Deutschland	6.833,50.939,6.942,50.997	11	10
-r2803461	Ehingen (Donau)	9	Baden-Württemberg, Deutschland	9.506,48.203,9.864,48.366	14	8
-r3008180	Ehrstädt	10	Baden-Württemberg, Deutschland	8.95,49.227,9.01,49.253	9	5
-r3498301	Ehningsen	10	Nordrhein-Westfalen, Deutschland	7.974,51.571,7.995,51.592	6	0
-r3505942	Ehringhausen	10	Nordrhein-Westfalen, Deutschland	8.42,51.647,8.466,51.669	9	6
-r350843	Ehmja küla	11	Lääne maakond, Eesti	23.735,58.826,23.828,58.908	8	0
-r350995	Ehavere küla	11	Jõgeva maakond, Eesti	26.612,58.622,26.674,58.66	8	0
-r3717828	Ehime Mbano	4	Imo, Nigeria	7.221,5.609,7.361,5.77	10	0
-r37467	Ehenbichl	10	Tirol, Österreich	10.644,47.437,10.724,47.48	11	5
-r37838	Ehrwald	9	Tirol, Österreich	10.893,47.361,10.991,47.468	13	6
-r3795063	Ehime Prefecture	3	日本	132.014,32.898,133.693,34.3	16	0
-r3818839	Ehrenhausen an der Weinstraße	10	Steiermark, Österreich	15.551,46.68,15.615,46.751	11	0
-r4006841	Ehrenberg	10	Thüringen, Deutschland	12.436,50.922,12.496,50.973	8	0
-r4096809	Ehringen	10	Hessen, Deutschland	9.124,51.356,9.174,51.396	12	0
-r4155934	Ehlen	10	Hessen, Deutschland	9.283,51.297,9.357,51.346	9	6
-r444705	Ehlscheid	10	Rheinland-Pfalz, Deutschland	7.438,50.499,7.479,50.527	10	6
-r445851	Ehingen	10	Bayern, Deutschland	10.764,48.57,10.818,48.608	10	6
-r454871	Ehrenberg (Rhön)	6	Hessen, Deutschland	9.941,50.461,10.043,50.55	11	6
-r534400	Ehingen	10	Bayern, Deutschland	10.483,49.055,10.609,49.133	11	6
-r536588	Ehrenfriedersdorf	9	Sachsen, Deutschland	12.9,50.624,13.003,50.67	12	7
-r540449	Ehr	10	Rheinland-Pfalz, Deutschland	7.773,50.231,7.792,50.246	10	3
-r553602	Ehndorf	10	Schleswig-Holstein, Deutschland	9.813,54.028,9.932,54.07	10	5
-r5810507	Ehlhalten	10	Hessen, Deutschland	8.336,50.158,8.387,50.203	9	0
+r194114	Ehrhardt	9	South Carolina, United States	-81.032,33.084,-80.997,33.113	10	5
+r19424639	Ehlange	10	Luxembourg	5.993,49.54,6.047,49.564	9	5
+r19424765	Ehlerange	10	Luxembourg	5.952,49.51,5.977,49.53	9	5
+r1946220	Ehrenkirchen	5	Baden-Württemberg, Germany	7.702,47.874,7.843,47.954	12	7
+r20108870	Ehrhorn	11	Lower Saxony, Germany	9.805,53.159,9.935,53.21	0	0
+r20169628	Ehlbeck	11	Lower Saxony, Germany	10.094,53.062,10.183,53.11	0	0
+r21210976	Ehrenberg	11	Saxony, Germany	13.012,51.021,13.051,51.053	0	0
+r215976	Ehringshausen	5	Hesse, Germany	8.305,50.58,8.437,50.666	13	0
+r2764034	Ehingen	10	Baden-Württemberg, Germany	8.784,47.816,8.84,47.856	1	0
+r2803461	Ehingen (Donau)	9	Baden-Württemberg, Germany	9.506,48.203,9.864,48.366	14	8
+r3008180	Ehrstädt	10	Baden-Württemberg, Germany	8.95,49.227,9.01,49.253	9	5
+r3498301	Ehningsen	10	North Rhine-Westphalia, Germany	7.974,51.571,7.995,51.592	6	0
+r3505942	Ehringhausen	10	North Rhine-Westphalia, Germany	8.42,51.647,8.466,51.669	9	6
+r3717828	Ehime Mbano	4	Imo State, Nigeria	7.221,5.609,7.361,5.77	10	0
+r37467	Ehenbichl	10	Tyrol, Austria	10.644,47.437,10.724,47.48	11	5
+r37838	Ehrwald	9	Tyrol, Austria	10.893,47.361,10.991,47.468	13	6
+r3795063	Ehime Prefecture	3	Japan	131.88,32.786,133.693,34.32	16	0
+r3818839	Ehrenhausen an der Weinstraße	10	Styria, Austria	15.551,46.68,15.615,46.751	11	0
+r4006841	Ehrenberg	10	Thuringia, Germany	12.436,50.922,12.496,50.973	8	0
+r4096809	Ehringen	10	Hesse, Germany	9.124,51.356,9.174,51.396	12	0
+r4155934	Ehlen	10	Hesse, Germany	9.283,51.297,9.357,51.346	9	6
+r444705	Ehlscheid	10	Rhineland-Palatinate, Germany	7.438,50.499,7.479,50.527	10	6
+r445851	Ehingen	10	Bavaria, Germany	10.764,48.571,10.818,48.608	10	6
+r454871	Ehrenberg (Rhön)	5	Hesse, Germany	9.941,50.461,10.043,50.55	11	6
+r5244732	Ehrenthal	11	Rhineland-Palatinate, Germany	7.662,50.17,7.681,50.178	8	1
+r534400	Ehingen	10	Bavaria, Germany	10.483,49.055,10.609,49.133	11	6
+r536588	Ehrenfriedersdorf	9	Saxony, Germany	12.9,50.624,13.003,50.67	12	7
+r540449	Ehr	10	Rhineland-Palatinate, Germany	7.773,50.231,7.792,50.246	10	3
+r553602	Ehndorf	10	Schleswig-Holstein, Germany	9.813,54.028,9.932,54.07	10	5
+r5810507	Ehlhalten	10	Hesse, Germany	8.336,50.158,8.387,50.203	9	0
+r5886728	Ehrsberg	10	Baden-Württemberg, Germany	7.889,47.733,7.972,47.764	11	5
 r611620	Ehlanzeni District Municipality	4	Mpumalanga, South Africa	29.979,-26,32.034,-23.981	11	0
-r6438451	Ehloec	10	Општина Кичево, Северна Македонија	20.693,41.444,20.794,41.51	0	0
-r722146	Ehningen	10	Baden-Württemberg, Deutschland	8.9,48.637,8.992,48.675	12	7
-r8356462	Ehestetten	10	Baden-Württemberg, Deutschland	9.394,48.296,9.464,48.339	1	0
-r8838752	Ehrsten	10	Hessen, Deutschland	9.32,51.375,9.373,51.405	8	5
-r9052013	Ehu	10	江西省, 中国	117.719,28.229,117.867,28.353	7	0
-r943678	Ehekirchen	10	Bayern, Deutschland	11.022,48.595,11.175,48.675	11	5
-r962607	Ehingen a.Ries	10	Bayern, Deutschland	10.509,48.936,10.581,48.981	10	5
+r6438451	Ehloec	10	North Macedonia	20.693,41.444,20.794,41.51	0	0
+r68467	Ehrenstetten	10	Baden-Württemberg, Germany	7.721,47.875,7.843,47.928	4	0
+r722146	Ehningen	10	Baden-Württemberg, Germany	8.9,48.637,8.992,48.675	12	7
+r8356462	Ehestetten	10	Baden-Württemberg, Germany	9.394,48.296,9.464,48.339	1	0
+r8838752	Ehrsten	10	Hesse, Germany	9.32,51.375,9.373,51.405	8	5
+r9052013	Ehu	9	Jiangxi, China	117.719,28.229,117.867,28.353	7	0
+r9111046	Ehrentrup	10	North Rhine-Westphalia, Germany	8.765,51.97,8.804,52.004	8	6
+r943678	Ehekirchen	10	Bavaria, Germany	11.022,48.595,11.175,48.675	11	5
+r962607	Ehingen a.Ries	10	Bavaria, Germany	10.509,48.936,10.581,48.981	10	5
+r962607	Ehingen am Ries	10	Bavaria, Germany	10.509,48.936,10.581,48.981	10	5

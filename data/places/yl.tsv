@@ -1,28 +1,22 @@
-n13155923526	Ylla	9	Chari-Baguirmi شاري باقرمي, Tchad تشاد	16.705,11.061,16.742,11.097	0	0
-n274718074	Yläne	9	Varsinais-Suomi, Suomi / Finland	22.373,60.862,22.447,60.898	11	0
-n30969869	Ylämylly	9	Pohjois-Karjala, Suomi / Finland	29.512,62.593,29.591,62.629	11	0
-n30969871	Ylihärmä	9	Etelä-Pohjanmaa, Suomi / Finland	22.756,63.126,22.836,63.162	12	0
-n30969873	Ylistaro	9	Etelä-Pohjanmaa, Suomi / Finland	22.485,62.932,22.564,62.968	0	0
-r10764098	Yli-Maaria	6	Varsinais-Suomi, Suomi / Finland	22.293,60.533,22.337,60.566	0	0
-r11192867	Ylikerava	6	Uusimaa, Suomi / Finland	25.107,60.403,25.154,60.443	0	0
-r11931112	Yliopisto	6	Österbotten, Suomi / Finland	21.584,63.099,21.601,63.107	7	0
-r12978594	Ylakiai	9	Klaipėdos apskritis, Lietuva	21.833,56.262,21.87,56.297	10	5
-r12982102	Ylakaičiai	10	Klaipėdos apskritis, Lietuva	21.854,56.251,21.911,56.266	6	2
-r156823	Ylöjärvi	9	Pirkanmaa, Suomi / Finland	23.208,61.516,23.885,62.165	14	9
-r16079782	Ylijoki	10	Etelä-Pohjanmaa, Suomi / Finland	23.011,62.599,23.173,62.687	7	0
-r18734714	Yli-Ii	9	Pohjois-Pohjanmaa, Suomi / Finland	25.614,65.269,25.995,65.52	8	6
-r18738111	Ylikiiminki	9	Pohjois-Pohjanmaa, Suomi / Finland	26.014,64.944,26.417,65.107	8	5
-r19809173	Ylikylä	6	Satakunta, Suomi / Finland	21.632,61.652,21.701,61.687	0	0
-r19992768	Ylhäisi	6	Varsinais-Suomi, Suomi / Finland	23.118,60.36,23.141,60.371	0	0
-r20009729	Yliskylä	10	Varsinais-Suomi, Suomi / Finland	23.025,60.223,23.227,60.32	0	0
-r20009734	Ylikulma	10	Varsinais-Suomi, Suomi / Finland	23.239,60.213,23.295,60.252	0	0
-r20011763	Ylikulma	10	Varsinais-Suomi, Suomi / Finland	23.243,60.509,23.396,60.587	0	0
-r20018578	Ylistaron kirkonkylä	6	Etelä-Pohjanmaa, Suomi / Finland	22.459,62.914,22.579,63.022	7	0
-r20060505	Ylämaa	9	Etelä-Karjala, Suomi / Finland	27.997,60.79,28.018,60.803	0	0
-r20084533	Yli-Kartano	6	Päijät-Häme, Suomi / Finland	25.528,60.979,25.553,60.987	0	0
-r20293275	Ylikylä	10	Etelä-Pohjanmaa, Suomi / Finland	21.671,62.255,21.939,62.394	5	0
-r2525930	Ylivieska	9	Pohjois-Pohjanmaa, Suomi / Finland	24.305,63.942,25.022,64.185	13	8
-r2527262	Ylitornio	9	Lappi, Suomi / Finland	23.643,66.165,25.05,66.766	13	7
-r2572410	Ylipää	10	Etelä-Pohjanmaa, Suomi / Finland	23.76,62.635,23.999,62.763	0	0
-r5453145	Ylästö	6	Uusimaa, Suomi / Finland	24.881,60.268,24.953,60.299	0	0
-r6442888	Ylivieska sub-region	4	Pohjois-Pohjanmaa, Suomi / Finland	23.503,63.649,25.26,64.393	10	0
+n13155923526	Ylla	9	Chari-Baguirmi, Chad	16.705,11.061,16.742,11.097	0	0
+n274718074	Yläne	9	Southwest Finland, Finland	22.373,60.862,22.447,60.898	11	0
+n30969869	Ylämylly	9	North Karelia, Finland	29.512,62.593,29.591,62.629	11	0
+n30969873	Ylistaro	9	South Ostrobothnia, Finland	22.485,62.932,22.564,62.968	0	0
+r12978594	Ylakiai	9	Klaipėda County, Lithuania	21.833,56.262,21.87,56.297	10	5
+r12982102	Ylakaičiai	10	Klaipėda County, Lithuania	21.854,56.251,21.911,56.266	6	2
+r156823	Ylöjärvi	9	Pirkanmaa, Finland	23.208,61.516,23.885,62.165	14	9
+r16079782	Ylijoki	10	South Ostrobothnia, Finland	23.011,62.599,23.173,62.687	7	0
+r18734714	Yli-Ii	9	North Ostrobothnia, Finland	25.614,65.269,25.995,65.52	12	6
+r18738111	Ylikiiminki	9	North Ostrobothnia, Finland	26.014,64.944,26.417,65.107	8	5
+r20009729	Yliskylä	10	Southwest Finland, Finland	23.025,60.223,23.227,60.32	0	0
+r20009734	Ylikulma	10	Southwest Finland, Finland	23.239,60.213,23.295,60.252	0	0
+r20011763	Ylikulma	10	Southwest Finland, Finland	23.243,60.509,23.396,60.587	0	0
+r20060505	Ylämaa	9	South Karelia, Finland	27.997,60.79,28.018,60.803	0	0
+r20291893	Ylihärmä	9	South Ostrobothnia, Finland	22.59,63.038,22.91,63.205	12	0
+r20293275	Ylikylä	10	South Ostrobothnia, Finland	21.671,62.255,21.939,62.394	5	0
+r21672677	Ylikorpilahti	6	Central Ostrobothnia, Finland	23.195,63.743,23.428,63.838	0	0
+r2525930	Ylivieska	9	North Ostrobothnia, Finland	24.305,63.942,25.022,64.185	13	8
+r2527262	Ylitornio	9	Lapland, Finland	23.643,66.165,25.05,66.766	13	7
+r2572410	Ylipää	10	South Ostrobothnia, Finland	23.76,62.635,23.999,62.763	0	0
+r3613433	Ylakių seniūnija	4	Klaipėda County, Lithuania	21.746,56.196,22.018,56.385	8	0
+r6442888	Ylivieska sub-region	6	North Ostrobothnia, Finland	22.779,63.649,25.26,64.484	10	0

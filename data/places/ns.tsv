@@ -1,34 +1,38 @@
-n14206134953	Nsugbe	9	Anambra, Nigeria	6.787,6.205,6.823,6.241	0	0
+n14206134953	Nsugbe	9	Anambra State, Nigeria	6.787,6.205,6.823,6.241	0	0
 n1839943888	Nsuta	9	Western Region, Ghana	-2,5.255,-1.964,5.291	10	0
 n2122494940	Nsawam	9	Eastern Region, Ghana	-0.364,5.796,-0.328,5.832	0	0
 n2201684765	Nsuta	9	Ashanti Region, Ghana	-1.401,6.993,-1.365,7.029	10	0
-n276404163	Nsanje	9	Southern Region, Malawi	35.243,-16.941,35.281,-16.905	10	0
+n276404163	Nsanje	9	Nsanje, Malawi	35.243,-16.941,35.281,-16.905	10	0
 n2800251276	Nsuaem Kyekyewere	9	Central Region, Ghana	-1.176,5.44,-1.14,5.476	0	0
 n3475268772	Nsumia	9	Eastern Region, Ghana	-0.369,5.766,-0.332,5.802	0	0
 n3588408855	Nstinda	9	Eastern Province, Rwanda	30.434,-1.961,30.471,-1.925	0	0
 n434463476	Nsawkaw	9	Bono Region, Ghana	-2.332,7.858,-2.295,7.894	9	0
 n434468041	Nsoatre	9	Bono Region, Ghana	-2.487,7.385,-2.45,7.421	0	0
-n5640987947	Nsambi	9	Équateur, République démocratique du Congo	17.418,-1.416,17.454,-1.38	0	0
+n5640987947	Nsambi	9	Équateur, Democratic Republic of the Congo	17.418,-1.416,17.454,-1.38	0	0
 n6318143548	Nsowaakrom	9	Western North Region, Ghana	-3.152,6.756,-3.116,6.792	0	0
-n7848737690	Nsaru	9	Central Region, Malawi	33.487,-13.904,33.524,-13.868	0	0
+n7848737690	Nsaru	9	Lilongwe, Malawi	33.487,-13.904,33.524,-13.868	0	0
 n8565749877	Nsuaem	9	Western Region, Ghana	-2.046,4.987,-2.01,5.023	0	0
+r10077170	Nsong	4	Nagaland, India	93.448,25.221,93.6,25.368	0	0
+r10542436	Nsiike II (zone)	10	Central Region, Uganda	32.562,0.292,32.564,0.293	0	6
+r10542437	Nsiike I (zone)	10	Central Region, Uganda	32.559,0.292,32.563,0.294	0	6
 r10697169	Nsama District	4	Northern Province, Zambia	29.523,-9.405,30.716,-8.275	9	0
-r12719078	Nsok Nsomo	9	Kié-Ntem, Guinea Ecuatorial	10.858,1.763,11.222,2.128	0	0
-r12719081	Nsork	9	Wele-Nzas, Guinea Ecuatorial	10.923,1,11.333,1.559	8	0
-r12719593	Nsang	9	Kié-Ntem, Guinea Ecuatorial	10.673,1.941,10.963,2.125	0	0
-r13015715	Nsimbo	4	Katavi, Tanzania	30.927,-7.109,31.607,-5.609	9	0
+r12718762	Nsork	4	Wele-Nzas, Equatorial Guinea	10.923,1,11.333,1.559	0	0
+r12718778	Nsok Nsomo	4	Kié-Ntem, Equatorial Guinea	10.858,1.763,11.222,2.128	0	0
+r12719078	Nsok Nsomo	9	Kié-Ntem, Equatorial Guinea	10.858,1.763,11.222,2.128	0	0
+r12719081	Nsork	9	Wele-Nzas, Equatorial Guinea	10.923,1,11.333,1.559	8	0
+r12719593	Nsang	9	Kié-Ntem, Equatorial Guinea	10.673,1.941,10.963,2.125	0	0
+r13015715	Nsimbo	4	Katavi Region, Tanzania	30.927,-7.109,31.607,-5.609	9	0
 r13024986	Nsawam Adoagyire Municipal District	4	Eastern Region, Ghana	-0.428,5.76,-0.264,5.898	10	0
-r15026530	Nshavan	10	Արարատի մարզ, Հայաստան	44.505,40.014,44.545,40.041	9	6
-r19343480	Nsanama	4	Southern Region, Malawi	35.265,-15.119,35.505,-14.955	0	0
-r19883408	N.S Palya	6	Karnataka, India	77.6,12.905,77.615,12.912	0	0
-r3715378	Nsit Atai	4	Akwa Ibom, Nigeria	7.974,4.733,8.089,4.905	9	0
-r3715379	Nsit Ibom	4	Akwa Ibom, Nigeria	7.845,4.794,7.958,5.013	10	0
-r3715380	Nsit Ubium	4	Akwa Ibom, Nigeria	7.882,4.68,8.068,4.84	10	0
-r3717225	Nsukka	8	Enugu, Nigeria	7.21,6.721,7.588,7.004	13	0
-r3822275	Nsem	9	Centre, Cameroun	12.753,4.805,13.043,4.994	8	0
-r389689	Nsele	6	Kinshasa, République démocratique du Congo	15.349,-4.589,15.715,-4.112	11	0
-r5400833	N'sele	6	Haut-Katanga, République démocratique du Congo	27.449,-11.73,27.472,-11.714	0	0
-r6826855	Nsangu	6	Kasaï-Oriental, République démocratique du Congo	23.641,-6.231,23.829,-6.028	0	0
-r7347767	Nsanje	4	Southern Region, Malawi	34.895,-17.13,35.315,-16.31	10	0
-r8432847	Nsola	6	Kinshasa, République démocratique du Congo	15.355,-4.415,15.364,-4.405	0	0
-r9998809	Nsele	6	Kwilu, République démocratique du Congo	17.37,-3.325,17.38,-3.319	0	0
+r15026530	Nshavan	10	Ararat Province, Armenia	44.505,40.014,44.545,40.041	9	6
+r19343480	Nsanama	4	Machinga, Malawi	35.265,-15.119,35.505,-14.955	0	0
+r3715378	Nsit Atai	4	Akwa Ibom State, Nigeria	7.974,4.733,8.089,4.905	9	0
+r3715379	Nsit Ibom	4	Akwa Ibom State, Nigeria	7.846,4.794,7.958,5.013	10	0
+r3715380	Nsit Ubium	4	Akwa Ibom State, Nigeria	7.882,4.68,8.068,4.84	10	0
+r3717225	Nsukka	8	Enugu State, Nigeria	7.21,6.721,7.588,7.004	13	0
+r3822275	Nsem	9	Centre, Cameroon	12.753,4.805,13.043,4.994	8	0
+r389689	Nsele	6	Kinshasa, Democratic Republic of the Congo	15.349,-4.589,15.715,-4.112	11	0
+r6826855	Nsangu	6	Kasaï-Oriental, Democratic Republic of the Congo	23.641,-6.231,23.829,-6.028	0	0
+r7347767	Nsanje	3	Malawi	34.895,-17.13,35.315,-16.31	10	0
+r8315799	Nshororo	10	Isingiro, Uganda	31.01,-1,31.065,-0.964	0	0
+r8372092	Nshozi	10	Mbarara, Uganda	30.441,-0.619,30.462,-0.596	0	0
+r9998809	Nsele	6	Kwilu, Democratic Republic of the Congo	17.37,-3.325,17.38,-3.319	0	0

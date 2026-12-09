@@ -1,19 +1,22 @@
-n10580076735	Upenekang	9	Akwa Ibom, Nigeria	7.958,4.552,7.994,4.588	0	0
+n10580076735	Upenekang	9	Akwa Ibom State, Nigeria	7.958,4.552,7.994,4.588	0	0
 n153458883	Upper Grand Lagoon	9	Florida, United States	-85.765,30.143,-85.723,30.179	10	8
+n158516614	Upper Providence	9	Pennsylvania, United States	-75.446,39.937,-75.399,39.973	10	8
+n178326720	Upper Hutt	8	Wellington, New Zealand	175.046,-41.142,175.094,-41.106	13	9
 n2211333816	Upper Island Cove	9	Newfoundland and Labrador, Canada	-53.236,47.626,-53.183,47.662	0	6
 n2326482748	Upleta	9	Gujarat, India	70.263,21.725,70.301,21.761	11	9
-n25735371	Uppsala	8	Uppsala län, Sverige	17.58,59.829,17.697,59.888	17	10
+n25735371	Uppsala	8	Uppsala County, Sweden	17.58,59.829,17.697,59.888	17	10
 n33364951	Upington	8	Northern Cape, South Africa	21.219,-28.476,21.264,-28.437	13	9
-n338192478	Upernavik	9	Kalaallit Nunaat, Danmark	-56.208,72.767,-56.086,72.803	13	6
-n56449803	Upplands Väsby	9	Stockholms län, Sverige	17.881,59.499,17.952,59.535	13	9
+n338192478	Upernavik	9	Greenland	-56.208,72.767,-56.086,72.803	13	6
+n56449803	Upplands Väsby	9	Stockholm County, Sweden	17.881,59.499,17.952,59.535	13	9
 n587610036	Uppala	9	Kerala, India	74.887,12.667,74.924,12.703	11	0
 n838930934	Uppinangadi	9	Karnataka, India	75.23,12.82,75.267,12.856	11	0
-n921218354	Upyna	9	Tauragės apskritis, Lietuva	22.412,55.43,22.475,55.466	9	5
-r10000780	Upper Kurkuzhin	10	Кабардино-Балкария, Россия	43.248,43.677,43.315,43.713	10	6
+n921218354	Upyna	9	Tauragė County, Lithuania	22.412,55.43,22.475,55.466	9	5
+r10000780	Upper Kurkuzhin	10	Kabardino-Balkaria, Russia	43.248,43.677,43.315,43.713	10	6
+r10153495	Upputuru	10	Andhra Pradesh, India	80.249,15.911,80.318,15.975	8	0
 r1022435	Upper Sheringham	10	England, United Kingdom	1.165,52.92,1.215,52.948	9	4
-r1022452	Upton with Fishley	6	England, United Kingdom	1.512,52.641,1.568,52.684	8	5
 r1022522	Upwell	10	England, United Kingdom	0.192,52.53,0.276,52.61	10	6
-r102303	Upper Austria	3	Österreich	12.749,47.461,14.992,48.773	16	0
+r102303	Upper Austria	3	Austria	12.749,47.461,14.992,48.773	16	0
+r10241252	Uppalaguptam Mandal	4	Andhra Pradesh, India	82.041,16.449,82.145,16.599	8	0
 r1029447	Upson County	4	Georgia, United States	-84.534,32.685,-84.122,33.003	12	8
 r10577600	Upper Scamander	11	Tasmania, Australia	148.127,-41.525,148.249,-41.374	6	0
 r10578036	Upper Esk	11	Tasmania, Australia	147.622,-41.549,147.808,-41.332	7	0
@@ -22,15 +25,14 @@ r10590146	Upper Natone	11	Tasmania, Australia	145.827,-41.29,145.937,-41.171	7	0
 r10590147	Upper Castra	11	Tasmania, Australia	146.07,-41.363,146.186,-41.302	7	0
 r10590497	Upper Stowport	11	Tasmania, Australia	145.874,-41.188,145.925,-41.128	7	0
 r10627356	Upper Woodstock	11	Tasmania, Australia	147.046,-43.101,147.118,-43.063	6	0
-r11017067	Upper Cwmbran	6	Cymru / Wales, United Kingdom	-3.073,51.652,-3.026,51.678	8	0
 r11065548	Upland	9	California, United States	-117.704,34.087,-117.62,34.152	14	9
-r11137614	Upper	6	Ohio, United States	-82.706,38.482,-82.603,38.588	8	0
-r11156003	Uplatne	10	Харківська область, Україна	36.309,48.782,36.333,48.795	9	5
-r11555369	Upigny	10	Wallonie, België / Belgique / Belgien	4.851,50.561,4.884,50.592	8	0
+r11137614	Upper Township	6	Ohio, United States	-82.706,38.482,-82.603,38.588	8	0
+r11156003	Uplatne	10	Kharkiv Oblast, Ukraine	36.309,48.782,36.333,48.795	9	5
+r11277536	Uptloh	10	Lower Saxony, Germany	7.974,52.684,8.033,52.745	4	5
+r11555369	Upigny	10	Wallonia, Belgium	4.851,50.561,4.884,50.592	8	0
 r11674880	Upper Warrego	6	Queensland, Australia	146.712,-25.523,147.955,-24.728	7	0
 r11674941	Upper Dawson	6	Queensland, Australia	148.435,-25.554,148.819,-25.243	7	0
 r11675139	Upper Kandanga	6	Queensland, Australia	152.369,-26.476,152.617,-26.394	7	0
-r11675309	Upper Kedron	6	Queensland, Australia	152.898,-27.435,152.942,-27.404	9	0
 r11675317	Upper Brookfield	11	Queensland, Australia	152.81,-27.503,152.893,-27.443	9	0
 r11675681	Upper Tenthill	6	Queensland, Australia	152.188,-27.688,152.245,-27.627	8	0
 r11675711	Upper Flagstone	6	Queensland, Australia	151.953,-27.655,152.05,-27.608	7	0
@@ -45,11 +47,8 @@ r11677079	Upper Haughton	6	Queensland, Australia	146.924,-19.861,147.225,-19.617
 r11677161	Upper Daradgee	6	Queensland, Australia	145.933,-17.547,145.987,-17.5	6	0
 r11677198	Upper Barron	6	Queensland, Australia	145.448,-17.464,145.588,-17.307	8	0
 r11677355	Upper Daintree	6	Queensland, Australia	145.262,-16.254,145.323,-16.164	7	0
-r11677710	Upper Caboolture	6	Queensland, Australia	152.878,-27.14,152.931,-27.096	9	7
-r11677813	Upper Mount Gravatt	6	Queensland, Australia	153.063,-27.568,153.094,-27.543	10	0
 r11677948	Upper Freestone	6	Queensland, Australia	152.183,-28.166,152.259,-28.081	7	0
 r11678020	Upper Wheatvale	6	Queensland, Australia	151.85,-28.153,151.899,-28.127	6	0
-r11678046	Upper Coomera	6	Queensland, Australia	153.251,-27.918,153.314,-27.838	10	8
 r11688790	Upper Capel	6	Western Australia, Australia	115.732,-33.746,115.87,-33.58	7	0
 r11688855	Upper Warren	6	Western Australia, Australia	116.212,-34.419,116.409,-34.324	7	0
 r11689097	Upper Murray	6	Western Australia, Australia	116.202,-33.03,116.404,-32.948	7	0
@@ -57,147 +56,169 @@ r11691912	Upton Hill	6	Victoria, Australia	145.353,-36.923,145.435,-36.87	0	0
 r11692308	Upper Lurg	6	Victoria, Australia	146.156,-36.63,146.225,-36.542	0	0
 r11692390	Upotipotpon	6	Victoria, Australia	145.731,-36.563,145.823,-36.436	0	0
 r11692460	Upper Ryans Creek	6	Victoria, Australia	146.185,-36.717,146.236,-36.626	0	0
-r1171881	Uppershausen	10	Rheinland-Pfalz, Deutschland	6.302,50.036,6.336,50.056	10	3
-r1187438	Uplengen	6	Niedersachsen, Deutschland	7.666,53.232,7.885,53.376	12	8
+r1171881	Uppershausen	10	Rhineland-Palatinate, Germany	6.302,50.036,6.336,50.056	10	3
+r1187438	Uplengen	5	Lower Saxony, Germany	7.666,53.232,7.885,53.376	12	8
 r11992009	Upton	10	Prince Edward Island, Canada	-62.566,46.316,-62.499,46.363	0	0
-r11995918	Upper Deerfield	6	New Jersey, United States	-75.27,39.432,-75.163,39.559	10	0
-r11998670	Upper Pittsgrove	6	New Jersey, United States	-75.287,39.547,-75.087,39.667	10	0
+r11995918	Upper Deerfield Township	6	New Jersey, United States	-75.27,39.432,-75.163,39.559	10	0
+r11998670	Upper Pittsgrove Township	6	New Jersey, United States	-75.287,39.547,-75.087,39.667	10	0
 r12184680	Upton	10	Maine, United States	-71.039,44.656,-70.932,44.79	10	3
-r12199893	Upen	10	Niedersachsen, Deutschland	10.306,51.995,10.365,52.021	8	0
-r12230657	Upper Cupsuptic	6	Maine, United States	-70.946,45.081,-70.797,45.19	0	0
-r12246971	Upper Molunkus	6	Maine, United States	-68.299,45.716,-68.167,45.759	0	0
+r12199893	Upen	10	Lower Saxony, Germany	10.306,51.995,10.365,52.021	8	0
+r12230657	Upper Cupsuptic Township	6	Maine, United States	-70.946,45.081,-70.797,45.19	0	0
+r12246971	Upper Molunkus Township	6	Maine, United States	-68.299,45.716,-68.167,45.759	0	0
 r12250373	Upper Shin Pond	6	Maine, United States	-68.694,46.035,-68.563,46.125	0	0
-r12250634	Upper Enchanted	6	Maine, United States	-70.262,45.398,-70.108,45.504	0	0
-r12348102	Üpäi township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	98.599,31.251,98.887,31.521	7	0
-r12629775	Uper	10	Разград, България	26.369,43.872,26.461,43.953	9	0
+r12250634	Upper Enchanted Township	6	Maine, United States	-70.262,45.398,-70.108,45.504	0	0
+r12348102	Üpäi township	9	Xizang, China	98.599,31.251,98.887,31.521	7	0
 r1267559	Upaix	10	Provence-Alpes-Côte d'Azur, France	5.848,44.291,5.926,44.351	10	5
 r127581	Upland	10	Indiana, United States	-85.542,40.448,-85.481,40.48	11	7
 r12979606	Upper Denkyira East Municipal District	4	Central Region, Ghana	-1.895,5.681,-1.559,5.99	9	0
 r12979608	Upper Denkyira West District	4	Central Region, Ghana	-2.205,5.917,-1.792,6.299	9	0
 r13024988	Upper West Akim District	4	Eastern Region, Ghana	-0.708,5.722,-0.415,5.892	9	0
 r13024996	Upper Manya Krobo District	4	Eastern Region, Ghana	-0.309,6.21,0.081,6.594	9	0
-r130590	Upton	11	Kentucky, United States	-85.914,37.455,-85.882,37.475	10	0
+r130590	Upton	8	Kentucky, United States	-85.914,37.455,-85.882,37.475	10	0
 r1305964	Upton CP	10	England, United Kingdom	-0.729,53.364,-0.645,53.387	8	0
-r13251469	Upper Yasat Island	6	أبو ظبي, الإمارات العربية المتحدة	51.993,24.206,52.029,24.258	0	0
-r13329658	Upinniemi	10	Uusimaa, Suomi / Finland	24.272,59.951,24.444,60.071	0	0
+r1305964	Upton	10	England, United Kingdom	-0.729,53.364,-0.645,53.387	8	0
+r13251469	Upper Yasat Island	6	Abu Dhabi Emirate, United Arab Emirates	51.993,24.206,52.029,24.258	0	0
+r13329658	Upinniemi	10	Uusimaa, Finland	24.272,59.951,24.444,60.071	0	0
+r13373190	Upla Amda	11	Rajasthan, India	73.3,24.216,73.337,24.238	0	6
+r13373424	Upli Sigari	11	Rajasthan, India	73.396,24.189,73.423,24.235	0	6
 r133735	Upper Marlboro	9	Maryland, United States	-76.778,38.807,-76.734,38.833	14	5
-r13380918	Upper Pispala	6	Pirkanmaa, Suomi / Finland	23.708,61.497,23.722,61.506	8	0
-r13510723	Upesciems	10	Ropažu novads, Latvija	24.309,56.977,24.387,56.999	9	6
-r13647997	Upper Lesken	10	Кабардино-Балкария, Россия	43.732,43.213,43.75,43.222	9	4
-r137696	Upsala	10	Minnesota, United States	-94.587,45.795,-94.545,45.825	10	5
-r1394833	Uplands	6	Cymru / Wales, United Kingdom	-3.982,51.602,-3.954,51.629	0	0
-r1399405	Upper Killay	10	Cymru / Wales, United Kingdom	-4.057,51.591,-4.025,51.621	7	5
+r13385138	Upreta	11	Rajasthan, India	73.351,24.413,73.402,24.455	0	6
+r13426980	Upar Balalong	10	Jharkhand, India	85.593,23.075,85.622,23.099	0	6
+r13426983	Uparganjhari	10	Jharkhand, India	85.594,23.099,85.6,23.103	0	4
+r13510723	Upesciems	10	Latvia	24.309,56.977,24.387,56.999	9	6
+r13647997	Upper Lesken	10	Kabardino-Balkaria, Russia	43.732,43.213,43.75,43.222	9	4
+r137696	Upsala	10	Minnesota, United States	-94.587,45.795,-94.545,45.824	10	5
+r13925246	Upper Chitral District	4	Khyber Pakhtunkhwa, Pakistan	71.758,35.756,73.889,36.912	12	0
+r13927198	Upper Dir District	4	Khyber Pakhtunkhwa, Pakistan	71.531,35.021,72.371,35.787	12	0
+r1399405	Upper Killay	10	Wales, United Kingdom	-4.057,51.591,-4.025,51.621	7	5
 r140049	Uplands Park	10	Missouri, United States	-90.286,38.69,-90.28,38.695	10	5
-r1420391	Uphusum	10	Schleswig-Holstein, Deutschland	8.791,54.834,8.874,54.856	10	5
-r14236718	Upīte	10	Balvu novads, Latvija	27.664,57.022,27.683,57.031	6	0
-r1428548	Uppony	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.413,48.196,20.467,48.236	11	4
-r1444992	Upton-by-Chester	6	England, United Kingdom	-2.908,53.206,-2.859,53.227	11	0
-r1481614	Upahl	10	Mecklenburg-Vorpommern, Deutschland	11.127,53.783,11.316,53.873	11	5
-r14942063	Upfingen	10	Baden-Württemberg, Deutschland	9.36,48.436,9.418,48.482	0	5
-r15416614	Upesgrīva	10	Talsu novads, Latvija	23.002,57.369,23.055,57.393	8	0
-r15416615	Upesgrīva	10	Talsu novads, Latvija	22.989,57.38,23.018,57.389	7	0
+r14152592	Upatkheda	10	Maharashtra, India	77.376,21.273,77.408,21.291	0	0
+r1420391	Uphusum	10	Schleswig-Holstein, Germany	8.791,54.834,8.874,54.856	10	5
+r14213755	Uparai	10	Maharashtra, India	77.489,21.014,77.536,21.034	0	0
+r14236718	Upīte	10	Latvia	27.664,57.022,27.683,57.031	6	0
+r1428548	Uppony	10	Hungary	20.413,48.196,20.467,48.236	11	4
+r14524879	Upata	8	Bolivar State, Venezuela	-62.467,7.96,-62.308,8.056	11	10
+r1481614	Upahl	10	Mecklenburg-Vorpommern, Germany	11.127,53.783,11.316,53.873	11	5
+r14942063	Upfingen	10	Baden-Württemberg, Germany	9.36,48.436,9.418,48.482	0	5
+r15416614	Upesgrīva	10	Latvia	23.002,57.369,23.055,57.393	8	0
+r15416615	Upesgrīva	10	Latvia	22.989,57.38,23.018,57.389	7	0
 r1583923	Upham	10	England, United Kingdom	-1.27,50.959,-1.188,51.008	10	0
 r15881712	Upper Saxondale	10	England, United Kingdom	-1.01,52.94,-0.978,52.952	8	0
-r16076908	Uppa	6	Etelä-Pohjanmaa, Suomi / Finland	22.826,62.773,22.858,62.788	8	0
 r1608493	Upton	10	England, United Kingdom	-0.391,52.576,-0.354,52.61	8	0
-r16109969	Upper Kadiang'a sublocation	6	Kisumu, Kenya	34.866,-0.361,34.912,-0.327	0	0
-r16150786	Upper Kombewa sublocation	6	Kisumu, Kenya	34.493,-0.108,34.542,-0.084	0	0
-r1626003	Upwood and the Raveleys	6	England, United Kingdom	-0.199,52.389,-0.127,52.451	5	0
-r1627543	Upton and Coppingford	6	England, United Kingdom	-0.313,52.383,-0.251,52.417	5	0
-r16329498	Upper Parklands sublocation	6	Nairobi, Kenya	36.786,-1.266,36.813,-1.248	0	0
-r16356112	Upper Kaewa-Iveti ward	6	Machakos, Kenya	37.281,-1.52,37.342,-1.433	0	0
-r16375542	Upper Matasia sublocation	6	Kajiado, Kenya	36.638,-1.464,36.696,-1.399	0	0
+r16233768	Upper Salmonds	11	Barbados	-59.598,13.314,-59.59,13.322	0	0
+r16293622	Uparwada	10	Madhya Pradesh, India	75.028,23.564,75.055,23.619	0	0
+r16302624	Uplai	10	Madhya Pradesh, India	75.141,23.568,75.168,23.598	0	0
+r16355676	Upreda	10	Madhya Pradesh, India	74.926,24.556,74.944,24.578	0	0
+r16356112	Upper Kaewa-Iveti ward	6	Machakos County, Kenya	37.281,-1.52,37.342,-1.433	0	0
 r1638092	Upton	10	England, United Kingdom	-0.971,52.223,-0.936,52.25	9	0
-r16383711	Upper Savannah ward	6	Nairobi, Kenya	36.903,-1.293,36.919,-1.278	0	0
-r16412836	Upper Mifflin	6	Pennsylvania, United States	-77.569,40.149,-77.434,40.237	8	0
-r16412838	Upper Frankford	6	Pennsylvania, United States	-77.421,40.19,-77.323,40.293	8	0
+r16383711	Upper Savannah ward	6	Nairobi County, Kenya	36.903,-1.293,36.919,-1.278	0	0
+r16385735	Upadi	10	Madhya Pradesh, India	76.093,23.073,76.118,23.098	0	0
+r16412836	Upper Mifflin Township	6	Pennsylvania, United States	-77.569,40.149,-77.434,40.237	8	0
+r16412838	Upper Frankford Township	6	Pennsylvania, United States	-77.421,40.19,-77.323,40.293	8	0
+r16420310	Upri	10	Madhya Pradesh, India	77.063,24.346,77.102,24.396	0	0
 r1642999	Upper Heyford	10	England, United Kingdom	-1.044,52.223,-1.006,52.242	8	0
-r16430797	Upper Paxton	6	Pennsylvania, United States	-76.99,40.516,-76.87,40.629	9	0
-r16435880	Upper Kurram Tehsil	6	خیبر پختونخوا, پاکستان	69.856,33.641,70.343,34.048	8	0
-r16441828	Upper Leacock	6	Pennsylvania, United States	-76.252,40.043,-76.104,40.115	9	0
-r1647391	Uporovsky District	4	Тюменская область, Россия	65.651,55.956,67.073,56.491	10	8
-r16478134	Upper Mahanoy	6	Pennsylvania, United States	-76.699,40.667,-76.505,40.738	8	0
-r16481488	Upper Augusta	6	Pennsylvania, United States	-76.847,40.809,-76.69,40.923	8	0
-r16485542	Upper Mohmand Tehsil	6	خیبر پختونخوا, پاکستان	71.132,34.422,71.346,34.73	7	0
-r16502872	Upper Orakzai Tehsil	6	خیبر پختونخوا, پاکستان	70.586,33.565,70.831,33.803	7	0
-r16550688	Upper Fairfield	6	Pennsylvania, United States	-76.92,41.277,-76.817,41.336	8	0
-r16602954	Upper Hunza Tehsil	6	گلگت بلتستان, پاکستان	74.046,36.014,76.062,37.092	0	0
+r16430797	Upper Paxton Township	6	Pennsylvania, United States	-76.99,40.516,-76.87,40.629	9	0
+r16435880	Upper Kurram Tehsil	6	Khyber Pakhtunkhwa, Pakistan	69.856,33.641,70.343,34.048	8	0
+r16441828	Upper Leacock Township	6	Pennsylvania, United States	-76.252,40.043,-76.104,40.115	9	0
+r16463405	Upper South Waziristan District	4	Khyber Pakhtunkhwa, Pakistan	69.526,32.148,70.383,32.769	10	0
+r1647391	Uporovsky District	4	Tyumen Oblast, Russia	65.651,55.956,67.073,56.491	10	8
+r16478134	Upper Mahanoy Township	6	Pennsylvania, United States	-76.699,40.667,-76.505,40.738	8	0
+r16481488	Upper Augusta Township	6	Pennsylvania, United States	-76.847,40.809,-76.69,40.923	8	0
+r16485542	Upper Mohmand Tehsil	6	Khyber Pakhtunkhwa, Pakistan	71.132,34.422,71.346,34.73	7	0
+r16502872	Upper Orakzai Tehsil	6	Khyber Pakhtunkhwa, Pakistan	70.586,33.565,70.831,33.803	7	0
+r16527367	Upper Kohistan District	4	Khyber Pakhtunkhwa, Pakistan	72.719,34.981,73.955,35.884	11	0
+r16550688	Upper Fairfield Township	6	Pennsylvania, United States	-76.92,41.277,-76.817,41.336	8	0
+r16602954	Upper Hunza Tehsil	6	Gilgit-Baltistan, Pakistan	74.046,36.014,76.062,37.092	0	0
+r16637501	Upri	10	Madhya Pradesh, India	76.219,23.197,76.24,23.227	0	0
+r16640893	Upra	11	Madhya Pradesh, India	76.222,23.222,76.249,23.238	0	0
+r16770799	Upper Kalskag	11	Alaska, United States	-160.364,61.527,-160.303,61.556	10	4
 r169277	Upland	10	Nebraska, United States	-98.916,40.314,-98.897,40.325	9	4
 r170667	Upper Saddle River	10	New Jersey, United States	-74.124,41.044,-74.072,41.087	12	7
-r174401	Upper Brookville	10	New York, United States	-73.589,40.817,-73.534,40.872	10	6
-r17443933	Upper Kiongone	10	Meru, Kenya	37.556,-0.144,37.595,-0.117	0	0
-r17443938	Upper Chure	10	Meru, Kenya	37.565,-0.104,37.609,-0.083	0	0
-r17443942	Upper Kithanagari	6	Meru, Kenya	37.561,-0.132,37.662,-0.098	0	0
-r175569	Upper Nyack	10	New York, United States	-73.93,41.098,-73.906,41.136	11	6
-r17947725	Upper Sandank	10	محافظة نینوى, العراق	43.219,36.623,43.224,36.626	0	0
-r17983087	Upper Barbir	10	محافظة نینوى, العراق	43.279,36.782,43.281,36.784	0	0
+r17443933	Upper Kiongone	10	Meru County, Kenya	37.556,-0.144,37.595,-0.117	0	0
+r17443938	Upper Chure	10	Meru County, Kenya	37.565,-0.104,37.609,-0.083	0	0
+r17592	Upper Franconia	4	Bavaria, Germany	10.44,49.587,12.275,50.523	15	0
+r17596	Upper Palatinate	4	Bavaria, Germany	11.186,48.765,13.171,50.061	16	0
+r17999630	Uppinakudru	10	Karnataka, India	74.675,13.649,74.701,13.67	0	0
 r181365	Upham	10	North Dakota, United States	-100.735,48.577,-100.722,48.586	10	4
 r1814672	Upton County	4	Texas, United States	-102.318,31.08,-101.775,31.652	12	0
-r18148129	Upton and North Elmsall	6	England, United Kingdom	-1.338,53.598,-1.228,53.638	0	0
-r181876	Upper Arlington	9	Ohio, United States	-83.104,39.989,-83.043,40.065	13	9
-r183315	Upper Sandusky	9	Ohio, United States	-83.312,40.782,-83.216,40.862	12	7
+r181876	Upper Arlington	8	Ohio, United States	-83.104,39.989,-83.043,40.065	13	9
+r183315	Upper Sandusky	8	Ohio, United States	-83.312,40.782,-83.216,40.862	12	7
 r1839469	Upshur County	4	Texas, United States	-95.153,32.516,-94.672,32.904	12	9
-r18416004	Upyeong-ri	10	전남광주통합특별시, 대한민국	126.532,35.298,126.558,35.314	0	0
-r18435656	Upper Kushaf	10	محافظة نینوى, العراق	43.403,35.995,43.409,35.999	0	0
+r18416004	Upyeong-ri	10	Jeonnam-Gwangju Special Metropolitan City, South Korea	126.532,35.298,126.558,35.314	0	0
 r1844200	Upton	10	Massachusetts, United States	-71.649,42.122,-71.552,42.231	12	7
-r18456791	Upper Dwaizat	10	محافظة نینوى, العراق	43.347,35.944,43.354,35.955	0	0
-r18475445	Upper Shindar	10	محافظة نینوى, العراق	43.425,35.62,43.43,35.625	0	0
-r18494592	Upper Smailaway	10	محافظة نینوى, العراق	43.653,35.983,43.657,35.986	0	0
-r18494642	Upmalas pagasts	6	Preiļu novads, Latvija	26.36,56.168,26.613,56.325	8	5
-r18510298	Upmalas	10	Siguldas novads, Latvija	24.905,56.99,24.919,56.998	6	0
-r18510312	Upespils	10	Ogres novads, Latvija	25.007,56.927,25.015,56.934	7	0
-r18511051	Upenieki	10	Līvānu novads, Latvija	26.201,56.283,26.226,56.307	6	0
-r18537499	Upīškalns	10	Kuldīgas novads, Latvija	21.925,56.94,21.931,56.942	6	0
+r18494642	Upmalas pagasts	6	Latvia	26.36,56.168,26.613,56.325	8	5
+r18510298	Upmalas	10	Latvia	24.905,56.99,24.919,56.998	6	0
+r18510312	Upespils	10	Latvia	25.007,56.927,25.015,56.934	7	0
+r18511051	Upenieki	10	Latvia	26.201,56.283,26.226,56.307	6	0
+r18537499	Upīškalns	10	Latvia	21.925,56.94,21.931,56.942	6	0
 r187422	Upper St. Clair	9	Pennsylvania, United States	-80.118,40.3,-80.05,40.364	12	8
 r1875318	Upper Arley	10	England, United Kingdom	-2.373,52.384,-2.286,52.455	10	0
 r1875319	Upton Snodsbury	10	England, United Kingdom	-2.107,52.168,-2.05,52.203	9	0
 r1875320	Upton Warren	10	England, United Kingdom	-2.152,52.299,-2.085,52.352	9	0
-r1875321	Upton-upon-Severn	9	England, United Kingdom	-2.276,52.042,-2.2,52.084	4	0
+r1875321	Upton-upon-Severn	9	England, United Kingdom	-2.276,52.042,-2.2,52.084	13	0
 r187612	Upland	10	Pennsylvania, United States	-75.391,39.85,-75.366,39.862	11	6
-r187634	Upper Providence	9	Pennsylvania, United States	-75.432,39.9,-75.365,39.963	10	8
-r18802591	Upper Kolemarz	6	استان لرستان, ایران	47.836,34.132,47.839,34.134	7	0
+r187634	Upper Providence Township	6	Pennsylvania, United States	-75.432,39.9,-75.365,39.963	10	0
+r18802591	Upper Kolemarz	6	Lorestan Province, Iran	47.836,34.132,47.839,34.134	7	0
 r1913198	Upshur County	4	West Virginia, United States	-80.41,38.684,-80.044,39.113	12	8
-r192817	Upper Uele	3	République démocratique du Congo	26.87,1.47,30.579,5.21	13	0
-r1931025	Upahuacho	10	Ayacucho, Perú	-73.731,-15.062,-73.374,-14.729	9	6
-r20062799	Uphausen-Eistrup	6	Niedersachsen, Deutschland	8.131,52.219,8.163,52.253	0	0
-r2027358	Upper Subansiri	4	藏南, India	93.066,27.76,94.595,28.756	11	0
-r2027436	Upper Siang district	4	藏南, India	94.273,28.143,95.409,29.318	11	0
+r192817	Upper Uele	3	Democratic Republic of the Congo	26.87,1.47,30.579,5.21	13	0
+r1931025	Upahuacho	10	Ayacucho, Peru	-73.731,-15.062,-73.374,-14.729	9	6
+r19687997	Upper Cape	6	New Brunswick, Canada	-64.081,46.041,-63.863,46.103	0	0
+r19688376	Upper Knoxford	10	New Brunswick, Canada	-67.788,46.513,-67.725,46.592	0	0
+r19689878	Upper Brighton	6	New Brunswick, Canada	-67.554,46.305,-67.515,46.347	0	0
+r19695734	Upper Rexton	6	New Brunswick, Canada	-65.012,46.586,-64.884,46.679	0	0
+r19695751	Upper Blackville	6	New Brunswick, Canada	-65.918,46.609,-65.786,46.717	0	0
+r19754323	Upper Gagetown	6	New Brunswick, Canada	-66.262,45.786,-66.176,45.861	0	0
+r19765572	Upperton	11	New Brunswick, Canada	-65.663,45.466,-65.551,45.55	0	0
+r19787150	Upper Coverdale	6	New Brunswick, Canada	-65.022,46.008,-64.877,46.058	0	0
+r19826500	Upper Kingsclear	11	New Brunswick, Canada	-66.99,45.827,-66.813,45.942	0	0
+r19849754	Upham	6	New Brunswick, Canada	-65.749,45.464,-65.629,45.533	0	0
+r19850868	Upper Golden Grove	11	New Brunswick, Canada	-65.916,45.355,-65.836,45.43	0	0
+r19851211	Upper Loch Lomond	11	New Brunswick, Canada	-65.884,45.346,-65.828,45.387	4	0
+r19862167	Upende	10	Lower Saxony, Germany	7.323,53.493,7.36,53.521	7	0
+r19888586	Upper Letang	11	New Brunswick, Canada	-66.809,45.101,-66.765,45.136	0	0
+r19910123	Upper Paya Lebar	6	Singapore	103.871,1.341,103.885,1.352	0	0
+r19910287	Upper Thomson	6	Singapore	103.819,1.342,103.843,1.368	10	0
+r19917923	Upstedt	10	Lower Saxony, Germany	10.038,52.024,10.076,52.051	8	4
+r19921284	Upper Kent	6	New Brunswick, Canada	-67.724,46.551,-67.681,46.606	8	0
+r19931902	Upper Derby	10	New Brunswick, Canada	-65.797,46.835,-65.684,46.906	0	0
+r19961433	Upsalquitch	6	New Brunswick, Canada	-66.934,47.795,-66.852,47.867	0	0
+r20000800	Upper Dorchester	6	New Brunswick, Canada	-64.55,45.933,-64.512,45.957	0	0
+r20005237	Upper Kintore	6	New Brunswick, Canada	-67.684,46.647,-67.506,46.767	0	0
+r20051035	Upá	11	Matagalpa, Nicaragua	-85.617,12.89,-85.611,12.893	0	0
+r20062543	Uphöfen	11	Lower Saxony, Germany	8.183,52.186,8.233,52.214	0	4
+r2027358	Upper Subansiri	4	Arunachal Pradesh, India	93.066,27.76,94.595,28.756	11	0
+r2027436	Upper Siang district	4	Arunachal Pradesh, India	94.273,28.143,95.409,29.318	11	0
+r20416128	Upig	10	Bulacan, Philippines	120.968,15.014,121.017,15.033	0	6
 r207127	Upton St. Leonards	10	England, United Kingdom	-2.226,51.808,-2.16,51.845	10	0
-r2177382	Upper Empordà	6	Catalunya, España	2.542,42.098,3.322,42.482	13	10
-r2190518	Upper Nile	3	South Sudan	30.756,7.988,34.174,12.236	12	0
+r2104449	Upper Harbour	6	Auckland, New Zealand	174.591,-36.826,174.742,-36.702	0	9
+r2145274	Upper Bavaria	4	Bavaria, Germany	10.716,47.393,13.099,49.088	16	13
+r2177382	Upper Empordà	6	Catalonia, Spain	2.542,42.098,3.322,42.482	13	10
+r2190518	Upper Nile	3	South Sudan	30.756,7.988,34.174,12.236	12	12
 r2420927	Upchurch	10	England, United Kingdom	0.623,51.353,0.697,51.429	10	0
-r2421683	Upper Ferntree Gully	6	Victoria, Australia	145.295,-37.91,145.328,-37.887	13	0
-r2423691	Upwey	6	Victoria, Australia	145.311,-37.921,145.344,-37.889	11	0
-r2424045	Upper Plenty	6	Victoria, Australia	145.019,-37.451,145.101,-37.38	9	0
 r252212	Upton	9	Wyoming, United States	-104.665,44.086,-104.608,44.119	10	6
 r2557219	Upper Hardres	11	England, United Kingdom	1.058,51.189,1.101,51.227	8	0
-r2572865	Upata	8	Bolívar, Venezuela	-63.028,7.563,-62.103,8.36	4	9
-r2589223	Upper Gundowring	6	Victoria, Australia	147.054,-36.579,147.167,-36.454	7	0
-r2621521	Uptar	10	Магаданская область, Россия	150.838,59.871,150.938,59.931	11	6
-r2658602	Upper Banta Chiefdom	5	Southern Province, Sierra Leone	-12.28,7.663,-12.106,7.81	7	0
+r2558864	Upper Hambleton	10	England, United Kingdom	-0.706,52.634,-0.621,52.669	11	0
+r2658602	Upper Banta Chiefdom	4	Southern Province, Sierra Leone, Sierra Leone	-12.28,7.663,-12.106,7.81	7	0
 r2658713	Upton	11	England, United Kingdom	-3.469,51.028,-3.392,51.088	8	0
 r2674447	Upper-Basins	3	Burkina Faso	-5.489,10.67,-2.829,12.108	12	12
-r274192	Upper Ket region	4	Томская область, Россия	83.8,58.013,88.829,59.95	10	8
-r2830027	Upper Island Cove	4	Newfoundland and Labrador, Canada	-53.263,47.63,-53.187,47.667	9	0
+r274192	Upper Ket region	4	Tomsk Oblast, Russia	83.8,58.013,88.829,59.95	10	8
+r2830027	Upper Island Cove	9	Newfoundland and Labrador, Canada	-53.263,47.63,-53.187,47.667	9	0
 r2926734	Upton Noble	10	England, United Kingdom	-2.429,51.141,-2.396,51.165	8	0
 r2932405	Upper Beeding	10	England, United Kingdom	-0.31,50.862,-0.239,50.91	10	0
 r2989792	Upwaltham	11	England, United Kingdom	-0.679,50.888,-0.648,50.929	9	0
-r301214	Upanema	9	Rio Grande do Norte, Brasil	-37.467,-5.752,-37.104,-5.478	10	8
-r3049250	Upper Uwchlan	6	Pennsylvania, United States	-75.745,40.047,-75.656,40.119	10	0
-r305455	Uppsala kommun	4	Uppsala län, Sverige	17.08,59.731,18.473,60.186	13	10
-r3059436	Upper Oxford	6	Pennsylvania, United States	-76.023,39.808,-75.897,39.875	9	0
-r3067078	Upper Merion	6	Pennsylvania, United States	-75.463,40.053,-75.319,40.118	12	0
-r3072936	Upper Chichester	6	Pennsylvania, United States	-75.473,39.821,-75.404,39.866	10	0
-r3074775	Upper Providence	9	Pennsylvania, United States	-75.54,40.119,-75.442,40.225	10	0
-r3079676	Upper Dublin	6	Pennsylvania, United States	-75.233,40.112,-75.133,40.188	11	0
-r3087289	Upper Gwynedd	6	Pennsylvania, United States	-75.33,40.186,-75.245,40.242	10	0
-r3089081	Upper Moreland	6	Pennsylvania, United States	-75.143,40.128,-75.06,40.192	10	0
-r3107913	Upper Salford	6	Pennsylvania, United States	-75.475,40.257,-75.407,40.331	9	0
-r3115066	Upper Frederick	6	Pennsylvania, United States	-75.55,40.271,-75.472,40.351	9	0
-r3115073	Upper Hanover	6	Pennsylvania, United States	-75.569,40.344,-75.446,40.447	9	0
-r3115088	Upper Pottsgrove	6	Pennsylvania, United States	-75.665,40.261,-75.604,40.305	10	0
-r3170209	Uporovka	10	Саратовская область, Россия	44.266,51.772,44.283,51.791	6	0
-r318475	Up Hatherley	6	England, United Kingdom	-2.129,51.878,-2.102,51.892	9	0
+r3049250	Upper Uwchlan Township	6	Pennsylvania, United States	-75.745,40.047,-75.656,40.119	10	0
+r305455	Uppsala kommun	5	Uppsala County, Sweden	17.08,59.731,18.473,60.186	13	10
+r3059436	Upper Oxford Township	6	Pennsylvania, United States	-76.023,39.808,-75.897,39.875	9	0
+r3067078	Upper Merion Township	6	Pennsylvania, United States	-75.463,40.053,-75.319,40.118	12	0
+r3072936	Upper Chichester Township	6	Pennsylvania, United States	-75.473,39.821,-75.404,39.866	10	0
+r3074775	Upper Providence Township	6	Pennsylvania, United States	-75.54,40.119,-75.442,40.225	10	0
+r3079676	Upper Dublin Township	6	Pennsylvania, United States	-75.233,40.112,-75.133,40.188	11	0
+r3087289	Upper Gwynedd Township	6	Pennsylvania, United States	-75.33,40.186,-75.245,40.242	10	0
+r3089081	Upper Moreland Township	6	Pennsylvania, United States	-75.143,40.128,-75.06,40.192	10	0
+r3107913	Upper Salford Township	6	Pennsylvania, United States	-75.475,40.257,-75.407,40.331	9	0
+r3115066	Upper Frederick Township	6	Pennsylvania, United States	-75.55,40.271,-75.472,40.35	9	0
+r3115073	Upper Hanover Township	6	Pennsylvania, United States	-75.569,40.344,-75.446,40.447	9	0
+r3115088	Upper Pottsgrove Township	6	Pennsylvania, United States	-75.665,40.261,-75.604,40.305	10	0
 r3244811	Uplowman	10	England, United Kingdom	-3.433,50.919,-3.377,50.963	9	0
 r3325148	Upton Hellions	11	England, United Kingdom	-3.658,50.798,-3.626,50.826	8	0
 r3327998	Upper East Region	3	Ghana	-1.573,10.274,0.034,11.175	12	0
@@ -208,51 +229,44 @@ r3397672	Uplyme	10	England, United Kingdom	-2.99,50.712,-2.935,50.764	10	0
 r3449594	Uppingham	9	England, United Kingdom	-0.754,52.576,-0.702,52.597	12	0
 r3450168	Upper Saucon	6	Pennsylvania, United States	-75.476,40.488,-75.333,40.581	10	0
 r3490542	Upper Lighthorne	10	England, United Kingdom	-1.498,52.193,-1.475,52.215	9	0
-r3506338	Upper Makefield	9	Pennsylvania, United States	-74.999,40.263,-74.853,40.329	10	7
-r3521477	Upper Southampton	9	Pennsylvania, United States	-75.071,40.146,-74.999,40.198	10	8
-r352837	Upa küla	11	Saare maakond, Eesti	22.516,58.272,22.559,58.303	9	0
-r3550941	Upper and Lower Shuckburgh CP	6	England, United Kingdom	-1.306,52.235,-1.232,52.274	5	0
-r3609013	Uppal SouthEnd	6	Haryana, India	77.043,28.404,77.053,28.414	0	0
-r369474	Upplands-Bro kommun	4	Stockholms län, Sverige	17.465,59.418,17.836,59.65	12	9
+r3506338	Upper Makefield Township	9	Pennsylvania, United States	-74.999,40.263,-74.853,40.329	10	7
+r3521477	Upper Southampton Township	9	Pennsylvania, United States	-75.071,40.146,-74.999,40.198	10	8
+r3561866	Upninkai Eldership	4	Kaunas County, Lithuania	24.35,54.991,24.647,55.164	8	0
+r3568446	Upytės seniūnija	4	Panevėžys County, Lithuania	24.137,55.543,24.317,55.699	7	0
+r3597048	Upynos seniūnija	4	Tauragė County, Lithuania	22.242,55.417,22.509,55.519	8	0
+r3613385	Upyna eldership	4	Telšiai County, Lithuania	22.479,55.859,22.712,55.992	8	0
+r369474	Upplands-Bro kommun	6	Stockholm County, Sweden	17.465,59.418,17.836,59.65	12	9
 r3760861	Upton Grey	10	England, United Kingdom	-1.027,51.19,-0.975,51.248	10	0
 r3796971	Upper Winchendon	10	England, United Kingdom	-0.948,51.804,-0.907,51.832	9	0
 r3897733	Upper Clatford	10	England, United Kingdom	-1.544,51.152,-1.453,51.2	9	0
 r3905411	Upper Darby	6	Pennsylvania, United States	-75.332,39.911,-75.247,39.975	14	9
-r397187	Upplands Väsby kommun	4	Stockholms län, Sverige	17.799,59.457,18.044,59.582	12	9
-r39831	U Pàize/Carloforte	10	Sardigna/Sardegna, Italia	8.207,39.094,8.325,39.195	14	7
+r397187	Upplands Väsby kommun	5	Stockholm County, Sweden	17.799,59.457,18.044,59.582	12	9
+r39831	U Pàize/Carloforte	10	Sardinia, Italy	8.207,39.094,8.325,39.195	14	7
 r4001380	Upper Jloh	4	Grand Kru County, Liberia	-8.573,4.699,-8.39,4.958	5	0
 r4183298	Upper Heyford	10	England, United Kingdom	-1.298,51.922,-1.269,51.943	11	0
-r4261324	Upper Glenariff Mountain East	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.084,55,-6.046,55.034	0	0
-r4264562	Upper Glenariff Mountain West	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.096,54.999,-6.078,55.016	0	0
-r439192	Úpohlavy	10	Ústecký kraj, Česko	14.015,50.446,14.057,50.47	9	4
-r440102	Úpice	9	Královéhradecký kraj, Česko	15.953,50.49,16.049,50.525	11	7
-r4495249	Upper Ballymather	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.089,54.647,-6.064,54.657	0	0
-r4506369	Upper Malone	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.974,54.552,-5.929,54.571	0	0
-r4510157	Upper Ballysillan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.001,54.629,-5.965,54.659	0	0
-r4590693	Upper Kiltinny	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.806,55.07,-6.747,55.088	0	0
+r4184120	Upravna Enota Domžale	6	Slovenia	14.513,46.094,14.903,46.208	0	0
+r4184370	Upravna Enota Grosuplje	6	Slovenia	14.585,45.727,14.842,46.015	0	0
+r4184371	Upravna Enota Kamnik	6	Slovenia	14.501,46.172,14.928,46.368	0	0
+r4184372	Upravna Enota Litija	6	Slovenia	14.712,45.963,15.1,46.136	0	0
+r4184373	Upravna Enota Ljubljana	6	Slovenia	14.188,45.791,14.755,46.206	0	0
+r4184374	Upravna Enota Logatec	6	Slovenia	14.098,45.847,14.302,46.038	0	0
+r4184375	Upravna Enota Vrhnika	6	Slovenia	14.189,45.857,14.421,46.031	0	0
+r4185354	Upravna enota Izola / Unità amministrativa Isola	6	Slovenia	13.539,45.473,13.694,45.622	0	0
+r4185355	Upravna enota Koper / Unità amministrativa Capodistria	6	Slovenia	13.593,45.425,14.002,45.632	0	0
+r4185356	Upravna enota Piran / Unità amministrativa Pirano	6	Slovenia	13.384,45.446,13.712,45.607	0	0
+r4185357	Upravna enota Sežana	6	Slovenia	13.596,45.481,14.132,45.864	0	0
+r4266375	Upper Hutt City	4	Wellington, New Zealand	174.959,-41.226,175.306,-40.949	5	9
+r439192	Úpohlavy	10	Ústí nad Labem Region, Czechia	14.015,50.446,14.057,50.47	9	4
+r440102	Úpice	9	Hradec Králové Region, Czechia	15.953,50.49,16.049,50.525	11	7
 r4600403	Upton Magna	10	England, United Kingdom	-2.713,52.695,-2.635,52.745	9	0
-r4661478	Upper	9	New Jersey, United States	-74.882,39.166,-74.599,39.324	11	8
-r4784330	Upper Doaghs	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.926,55.156,-6.898,55.177	0	0
-r4784353	Upper Middle Doaghs	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.936,55.157,-6.907,55.18	0	0
-r4784448	Upper Drummans	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.934,55.153,-6.908,55.163	0	0
-r4785928	Upper Ballyleighery	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.925,55.113,-6.885,55.128	0	0
-r4828885	Upperland	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.657,54.875,-6.61,54.897	0	0
-r4846532	Upper Corndale	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.959,55.064,-6.95,55.072	0	0
-r4847814	Upper Rusky	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.622,54.653,-6.605,54.665	0	0
-r5297382	Upper or New Deer Park	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.41,54.71,-7.388,54.719	0	0
-r5308159	Upper Drumnaspar	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.179,54.75,-7.164,54.766	0	0
-r5394875	Upper Mullan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.552,54.65,-6.529,54.659	0	0
-r5399826	Upemba	6	Haut-Katanga, République démocratique du Congo	27.45,-11.704,27.472,-11.687	0	0
-r5411295	Upemba	6	Haut-Katanga, République démocratique du Congo	27.459,-11.709,27.463,-11.702	0	0
-r54220	Uppsala County	3	Sverige	16.692,59.383,18.858,60.662	14	11
+r4661478	Upper Township	9	New Jersey, United States	-74.882,39.166,-74.599,39.324	11	8
+r54220	Uppsala County	3	Sweden	16.692,59.383,19.208,60.907	14	11
+r5448692	Upper Chute	10	England, United Kingdom	-1.605,51.268,-1.52,51.306	9	0
 r5455389	Upavon	10	England, United Kingdom	-1.88,51.246,-1.744,51.31	10	0
-r5459720	Upperthird	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.579,54.68,-7.567,54.695	0	0
-r5502950	Upemba	6	Haut-Katanga, République démocratique du Congo	27.484,-11.705,27.49,-11.701	0	0
 r5555499	Upton Scudamore	10	England, United Kingdom	-2.24,51.215,-2.14,51.247	9	0
 r5574496	Upton Lovell	10	England, United Kingdom	-2.088,51.158,-2.042,51.203	9	0
 r5722590	Up Cerne	10	England, United Kingdom	-2.52,50.817,-2.481,50.845	9	0
-r5807511	Upemba	6	Haut-Katanga, République démocratique du Congo	27.514,-11.647,27.52,-11.643	0	0
-r5839827	Upper Horton	9	New South Wales, Australia	150.145,-30.323,150.52,-30.027	8	0
+r5839827	Upper Horton	11	New South Wales, Australia	150.145,-30.323,150.52,-30.027	8	2
 r5987003	Upleadon	10	England, United Kingdom	-2.373,51.92,-2.331,51.955	8	0
 r6044410	Upper Colo	11	New South Wales, Australia	150.655,-33.452,150.778,-33.378	8	0
 r6056451	Upper Macdonald	6	New South Wales, Australia	150.852,-33.3,150.972,-33.209	8	0
@@ -283,7 +297,7 @@ r6070221	Upper Duroby	6	New South Wales, Australia	153.421,-28.272,153.455,-28.2
 r6070222	Upper Eden Creek	6	New South Wales, Australia	152.766,-28.557,152.915,-28.477	0	0
 r6070223	Upper Fine Flower	6	New South Wales, Australia	152.636,-29.373,152.824,-29.18	0	0
 r6070224	Upper Horseshoe Creek	6	New South Wales, Australia	153.057,-28.557,153.155,-28.442	0	0
-r6070225	Upper Main Arm	11	New South Wales, Australia	153.368,-28.51,153.426,-28.472	0	0
+r6070225	Upper Main Arm	11	New South Wales, Australia	153.369,-28.51,153.426,-28.472	0	0
 r6070226	Upper Mongogarie	6	New South Wales, Australia	152.742,-29.014,152.873,-28.916	0	0
 r6070227	Upper Tooloom	6	New South Wales, Australia	152.268,-28.686,152.482,-28.466	0	0
 r6070228	Upper Wilsons Creek	6	New South Wales, Australia	153.361,-28.557,153.405,-28.503	0	0
@@ -291,50 +305,54 @@ r6076744	Upper Kangaroo River	6	New South Wales, Australia	150.547,-34.73,150.64
 r6076746	Upper Kangaroo Valley	6	New South Wales, Australia	150.589,-34.677,150.655,-34.617	0	0
 r6089510	Upper Slaughter	10	England, United Kingdom	-1.814,51.889,-1.741,51.933	12	0
 r6090404	Upper Rissington	10	England, United Kingdom	-1.709,51.869,-1.686,51.886	10	0
+r611110	uPhongolo Local Municipality	6	KwaZulu-Natal, South Africa	31.032,-27.838,32.05,-27.243	10	0
 r6159381	Upper Sapey	10	England, United Kingdom	-2.492,52.253,-2.428,52.286	9	0
 r6175380	Upton Bishop	10	England, United Kingdom	-2.553,51.927,-2.463,51.964	9	0
-r6186848	Upper Hunter Shire Council	4	New South Wales, Australia	149.792,-32.409,151.594,-31.554	10	0
-r6193310	Upala Canton	4	Alajuela, Costa Rica	-85.447,10.671,-84.878,11.066	11	0
-r6257920	Upper Lachlan Shire Council	4	New South Wales, Australia	148.938,-34.95,150.123,-33.888	10	0
-r6357602	Upalinna	6	South Australia, Australia	138.623,-31.682,139.136,-31.437	0	0
-r6440634	Upper Pirkanmaa sub-region	4	Pirkanmaa, Suomi / Finland	23.207,61.716,24.731,62.494	9	0
-r6442847	Upper Savonia	4	Pohjois-Savo, Suomi / Finland	26.071,62.992,28.168,64.037	11	0
-r6573033	Uporny	10	Краснодарский край, Россия	39.952,46.137,40.03,46.149	7	6
-r6682968	Upala	8	Alajuela, Costa Rica	-85.091,10.767,-84.9,10.962	10	8
+r6186848	Upper Hunter Shire Council	5	New South Wales, Australia	149.792,-32.409,151.594,-31.554	10	0
+r6190840	Upatininga	10	Pernambuco, Brazil	-35.259,-7.714,-35.132,-7.625	0	6
+r6193310	Upala	4	Alajuela Province, Costa Rica	-85.447,10.671,-84.878,11.066	11	0
+r6237192	Upanema	9	Rio Grande do Norte, Brazil	-37.467,-5.752,-37.104,-5.478	0	8
+r6257920	Upper Lachlan Shire Council	5	New South Wales, Australia	148.938,-34.95,150.123,-33.888	10	0
+r6440634	Upper Pirkanmaa sub-region	6	Pirkanmaa, Finland	23.207,61.716,24.731,62.494	9	0
+r6442847	Upper Savonia	6	North Savo, Finland	26.071,62.992,28.168,64.037	11	0
+r6682968	Upala	8	Alajuela Province, Costa Rica	-85.091,10.767,-84.9,10.962	10	8
+r6781139	Upperchurch	11	Ireland	-8.089,52.663,-7.988,52.74	0	0
 r7077362	Upton Cressett	11	England, United Kingdom	-2.545,52.512,-2.491,52.539	8	0
 r7108944	Upper Takutu-Upper Essequibo	3	Guyana	-59.993,1.171,-57.949,4.52	12	0
 r7109155	Upper Demerara-Berbice	3	Guyana	-58.907,4.617,-57.631,6.502	11	0
 r7171548	Upper Poppleton	10	England, United Kingdom	-1.193,53.967,-1.133,53.988	11	6
-r7224884	Upper River Division	3	Gambia	-14.549,13.228,-13.798,13.583	11	0
-r7378295	Upper Hermitage	10	South Australia, Australia	138.739,-34.821,138.782,-34.768	8	0
+r7224884	Upper River Division	3	The Gambia	-14.549,13.228,-13.798,13.583	11	0
+r7248065	Upper Shave	10	Central Serbia, Serbia	21.774,43.067,21.831,43.115	9	5
+r7354310	Upamaroti	11	Rio Grande do Sul, Brazil	-55.385,-31.332,-55.033,-30.919	0	5
+r7378295	Upper Hermitage	11	South Australia, Australia	138.739,-34.821,138.782,-34.768	8	0
 r7407	Upper Savoy	4	Auvergne-Rhône-Alpes, France	5.805,45.682,7.044,46.456	16	11
-r76931	Upper Corsica	4	Corse, France	8.574,41.832,9.56,43.028	14	10
+r7668607	Upper Hiraan	10	Leyte, Philippines	124.651,11.236,124.679,11.272	0	5
+r76931	Upper Corsica	4	Corsica, France	8.574,41.832,9.56,43.028	14	10
 r76963	Upton	10	England, United Kingdom	-1.292,51.552,-1.23,51.585	9	5
+r7720341	Upper Sogod	10	Leyte, Philippines	124.689,11.249,124.699,11.258	0	5
+r7796866	Upflamör	10	Baden-Württemberg, Germany	9.367,48.196,9.422,48.227	5	0
 r7830468	Upper Helmsley	11	England, United Kingdom	-0.966,53.994,-0.92,54.01	8	0
-r7932245	Upton	10	Québec, Canada	-72.73,45.597,-72.647,45.726	10	0
+r7932245	Upton	10	Quebec, Canada	-72.73,45.597,-72.647,45.726	10	0
 r8023882	Upsall	11	England, United Kingdom	-1.324,54.252,-1.283,54.287	8	0
-r8066429	Upatel	11	Mecklenburg-Vorpommern, Deutschland	13.433,53.935,13.47,53.957	6	0
+r8066429	Upatel	11	Mecklenburg-Vorpommern, Germany	13.433,53.935,13.47,53.957	6	0
 r8210226	Up Holland	10	England, United Kingdom	-2.782,53.513,-2.704,53.571	12	7
-r8210852	Upninkai	10	Kauno apskritis, Lietuva	24.502,55.076,24.548,55.095	9	5
-r8244117	Upper Rawcliffe-with-Tarnacre	6	England, United Kingdom	-2.873,53.844,-2.789,53.889	8	0
-r8283165	Upper Tulpehocken	6	Pennsylvania, United States	-76.221,40.459,-76.106,40.559	9	0
-r8283166	Upper Bern	6	Pennsylvania, United States	-76.13,40.478,-76.048,40.566	9	0
-r8309917	Upper Allithwaite	6	England, United Kingdom	-2.935,54.211,-2.875,54.268	8	0
-r8337248	Upper Mahantongo	6	Pennsylvania, United States	-76.702,40.651,-76.547,40.707	8	0
+r8210226	Upholland	10	England, United Kingdom	-2.782,53.513,-2.704,53.571	12	7
+r8210852	Upninkai	10	Kaunas County, Lithuania	24.502,55.076,24.548,55.095	9	5
+r8283165	Upper Tulpehocken Township	6	Pennsylvania, United States	-76.221,40.459,-76.106,40.559	9	0
+r8283166	Upper Bern Township	6	Pennsylvania, United States	-76.13,40.478,-76.048,40.566	9	0
+r8337248	Upper Mahantongo Township	6	Pennsylvania, United States	-76.702,40.651,-76.547,40.707	8	0
 r83680	Upie	10	Auvergne-Rhône-Alpes, France	4.946,44.772,5.013,44.821	11	6
-r8405469	Upper Denton	6	England, United Kingdom	-2.625,54.966,-2.573,54.993	9	0
-r8417376	Upper Allen	6	Pennsylvania, United States	-77.021,40.148,-76.922,40.212	9	0
+r8417376	Upper Allen Township	6	Pennsylvania, United States	-77.021,40.148,-76.922,40.212	9	0
 r8518602	Upper Nepa 6	6	British Columbia, Canada	-121.28,50.648,-121.252,50.671	5	0
-r8536169	Upper Burrell	6	Pennsylvania, United States	-79.722,40.506,-79.622,40.589	9	0
-r8592866	Upeslejas	10	Ropažu novads, Latvija	24.36,56.919,24.391,56.935	9	0
+r8536169	Upper Burrell Township	6	Pennsylvania, United States	-79.722,40.506,-79.622,40.589	9	0
+r8592866	Upeslejas	10	Latvia	24.36,56.919,24.391,56.935	9	0
 r8659418	Upper Woods Harbour	10	Nova Scotia, Canada	-65.76,43.545,-65.66,43.605	0	0
-r8693337	Upper Tyrone	6	Pennsylvania, United States	-79.626,40.046,-79.55,40.113	8	0
-r8727805	Upper Turkeyfoot	6	Pennsylvania, United States	-79.363,39.826,-79.205,39.972	9	0
-r8765814	Upper Yoder	6	Pennsylvania, United States	-79.056,40.284,-78.923,40.32	9	0
-r898638	Upgant-Schott	10	Niedersachsen, Deutschland	7.197,53.465,7.32,53.532	12	7
+r8693337	Upper Tyrone Township	6	Pennsylvania, United States	-79.626,40.046,-79.55,40.113	8	0
+r8727805	Upper Turkeyfoot Township	6	Pennsylvania, United States	-79.363,39.826,-79.205,39.972	9	0
+r8765814	Upper Yoder Township	6	Pennsylvania, United States	-79.056,40.284,-78.923,40.32	9	0
+r898638	Upgant-Schott	10	Lower Saxony, Germany	7.197,53.465,7.32,53.532	12	7
+r9086444	Upiłka	10	Pomeranian Voivodeship, Poland	17.309,53.922,17.37,53.954	8	4
 r9119222	Upper Musquodoboit	10	Nova Scotia, Canada	-63.015,45.075,-62.888,45.179	0	0
-r9120840	Upper M G Marg	6	Sikkim, India	88.61,27.321,88.614,27.33	0	0
-r9120845	Upper Sichey	6	Sikkim, India	88.604,27.333,88.614,27.346	0	0
 r9122610	Upper Lakeville	10	Nova Scotia, Canada	-63.03,44.775,-62.947,44.896	0	4
 r9122894	Upper Sackville	9	Nova Scotia, Canada	-63.802,44.794,-63.736,44.865	0	0
 r9130586	Upper Tantallon	10	Nova Scotia, Canada	-63.896,44.664,-63.843,44.742	0	0
@@ -348,8 +366,8 @@ r9205256	Upper Granville	10	Nova Scotia, Canada	-65.394,44.802,-65.305,44.851	0	
 r9205285	Upper Clements	10	Nova Scotia, Canada	-65.629,44.672,-65.522,44.732	0	0
 r9208390	Upper Chelsea	10	Nova Scotia, Canada	-64.797,44.322,-64.74,44.359	0	0
 r9221216	Upper Dyke	10	Nova Scotia, Canada	-64.512,45.109,-64.483,45.137	0	0
-r9221219	Upper Canard	10	Nova Scotia, Canada	-64.487,45.112,-64.444,45.137	0	0
-r9225381	Upper Pereau	10	Nova Scotia, Canada	-64.422,45.185,-64.38,45.206	0	0
+r9221219	Upper Canard	11	Nova Scotia, Canada	-64.487,45.112,-64.444,45.137	0	0
+r9225381	Upper Pereau	11	Nova Scotia, Canada	-64.422,45.185,-64.38,45.206	0	0
 r9229028	Upper Rawdon	10	Nova Scotia, Canada	-63.758,44.95,-63.647,45.106	0	0
 r9229109	Upper Nine Mile River	10	Nova Scotia, Canada	-63.69,45.046,-63.568,45.126	0	0
 r9230006	Upper Kennetcook	10	Nova Scotia, Canada	-63.711,45.135,-63.581,45.235	0	0
@@ -365,7 +383,10 @@ r9244330	Upper North River	10	Nova Scotia, Canada	-63.251,45.471,-63.148,45.53	0
 r9244338	Upper Kemptown	10	Nova Scotia, Canada	-63.141,45.517,-63.046,45.578	0	0
 r9244501	Upper Malagash	10	Nova Scotia, Canada	-63.415,45.756,-63.35,45.795	0	0
 r9253456	Upper Nappan	10	Nova Scotia, Canada	-64.239,45.77,-64.15,45.81	0	0
+r9258623	Upper Fuladu West	4	Central River Division, The Gambia	-14.802,13.325,-14.498,13.566	0	0
+r9260137	Upper Saloum	4	Central River Division, The Gambia	-15.382,13.642,-14.994,13.825	8	0
 r9261088	Upper Stewiacke	10	Nova Scotia, Canada	-63.036,45.17,-62.914,45.251	0	0
+r9264744	Upper Niumi	4	North Bank Division, The Gambia	-16.54,13.303,-16.196,13.532	8	0
 r9265480	Upper Clyde River	10	Nova Scotia, Canada	-65.519,43.868,-65.451,43.95	0	0
 r9270790	Upper Wedgeport	10	Nova Scotia, Canada	-66.024,43.745,-65.967,43.78	0	0
 r9283346	Upper Fox Island	10	Nova Scotia, Canada	-61.187,45.299,-61.107,45.364	0	0
@@ -383,15 +404,23 @@ r9327168	Upper Margaree	11	Nova Scotia, Canada	-61.153,46.199,-61.109,46.224	0	0
 r9334401	Upper Washabuck	10	Nova Scotia, Canada	-60.864,46.006,-60.795,46.066	0	0
 r9334602	Upper Southwest Mabou	10	Nova Scotia, Canada	-61.415,45.949,-61.35,45.989	0	0
 r9338392	Upper River Denys	10	Nova Scotia, Canada	-61.278,45.889,-61.219,45.934	0	0
-r935488	Uppvidinge kommun	4	Kronobergs län, Sverige	15.064,56.83,15.836,57.239	12	7
-r9426017	Upper Macungie	6	Pennsylvania, United States	-75.694,40.518,-75.552,40.622	11	0
-r9426602	Upper Milford	6	Pennsylvania, United States	-75.579,40.448,-75.457,40.547	9	0
-r9530362	Upper Mount Bethel	6	Pennsylvania, United States	-75.243,40.828,-75.051,40.969	9	0
-r9530829	Upper Nazareth	6	Pennsylvania, United States	-75.383,40.714,-75.274,40.758	9	0
+r935488	Uppvidinge kommun	5	Kronoberg County, Sweden	15.064,56.83,15.836,57.239	12	7
+r9426017	Upper Macungie Township	6	Pennsylvania, United States	-75.694,40.518,-75.552,40.622	11	0
+r9426602	Upper Milford Township	6	Pennsylvania, United States	-75.579,40.448,-75.457,40.547	9	0
+r9445715	Uplands Park	6	Nova Scotia, Canada	-63.792,44.691,-63.713,44.752	0	0
+r9530362	Upper Mount Bethel Township	6	Pennsylvania, United States	-75.243,40.828,-75.051,40.969	9	0
+r9530829	Upper Nazareth Township	6	Pennsylvania, United States	-75.383,40.714,-75.274,40.758	9	0
 r956798	Upper Broughton	10	England, United Kingdom	-1.038,52.816,-0.974,52.847	9	0
+r957133	Upton	10	England, United Kingdom	-0.941,53.071,-0.881,53.099	9	0
 r957133	Upton CP	10	England, United Kingdom	-0.941,53.071,-0.881,53.099	9	0
-r961388	Upper Freehold	9	New Jersey, United States	-74.615,40.079,-74.458,40.22	11	7
-r9698233	Upham Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-65.796,45.422,-65.551,45.59	8	0
-r11690051	Upper Gascoyne	4	Western Australia, Australia	114.806,-26.007,117.871,-23.51	9	0
-r19399330	Upper Miramichi	4	New Brunswick / Nouveau-Brunswick, Canada	-66.905,46.294,-66.105,46.807	9	0
+r961388	Upper Freehold Township	9	New Jersey, United States	-74.615,40.079,-74.458,40.22	11	7
+r9653572	Upleta Taluka	4	Gujarat, India	70.03,21.61,70.388,22.005	8	0
+r9698233	Upham Parish	6	New Brunswick, Canada	-65.796,45.422,-65.551,45.59	8	0
+r9822045	Uppal mandal	4	Telangana, India	78.516,17.361,78.593,17.473	7	0
+r9861742	Uppunuthala mandal	4	Telangana, India	78.494,16.427,78.781,16.541	7	0
+r9917268	Üplingen	10	Saxony-Anhalt, Germany	11.122,52.103,11.184,52.125	0	0
+r175569	Upper Nyack	10	New York, United States	-73.93,41.098,-73.906,41.136	11	6
+r174401	Upper Brookville	10	New York, United States	-73.589,40.817,-73.534,40.872	10	6
+r11690051	Upper Gascoyne	5	Western Australia, Australia	114.806,-26.007,117.871,-23.51	9	0
+r19399330	Upper Miramichi	4	New Brunswick, Canada	-66.905,46.294,-66.105,46.807	9	0
 r3666897	Upham	6	Wisconsin, United States	-89.303,45.291,-89.05,45.38	8	0

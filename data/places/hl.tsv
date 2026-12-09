@@ -1,144 +1,136 @@
-n13455822790	Hlaingbwe	8	ကရင်ပြည်နယ်, မြန်မာ	97.796,17.108,97.833,17.144	0	0
-n13461544395	Hlegu	9	ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ	96.201,17.077,96.239,17.113	0	0
+n13455822790	Hlaingbwe	8	Kayin State, Myanmar	97.796,17.108,97.833,17.144	0	0
+n13461544395	Hlegu	9	Yangon, Myanmar	96.201,17.077,96.239,17.113	0	0
 n1469805713	Hluti	9	Shiselweni, Eswatini	31.537,-27.222,31.578,-27.186	9	0
 n262704699	Hlohlolwane (Clocolan)	9	Free State, South Africa	27.545,-28.932,27.586,-28.896	11	0
 n262707033	Hluhluwe	9	KwaZulu-Natal, South Africa	32.249,-28.036,32.29,-27.999	12	0
-n4418230668	Hlotse	9	Leribe District, Lesotho	28.023,-28.889,28.064,-28.853	11	0
+n337505758	Hlukhiv	9	Sumy Oblast, Ukraine	33.88,51.66,33.938,51.696	14	9
+n4418230668	Hlotse	9	Lesotho	28.023,-28.889,28.064,-28.853	11	0
 n908534612	Hlatikulu	9	Shiselweni, Eswatini	31.305,-26.992,31.346,-26.956	9	0
-r10704582	Hladkivshchyna	10	Черкаська область, Україна	31.726,49.76,31.756,49.775	9	6
-r10796259	Hladkivshchyna	10	Черкаська область, Україна	31.683,49.747,31.715,49.763	7	4
-r11075535	Hlybivka	10	Івано-Франківська область, Україна	24.404,48.777,24.463,48.802	8	6
-r1176300	Hlybokaye	9	Віцебская вобласць, Беларусь	27.643,55.115,27.723,55.177	13	8
-r11805990	Hlynky	10	Івано-Франківська область, Україна	24.754,48.646,24.782,48.671	8	4
-r11943245	Hlukhivtsi	11	Вінницька область, Україна	28.675,49.773,28.684,49.776	8	3
-r12037327	Hlybochytsia Rural Hromada	6	Житомирська область, Україна	28.719,50.197,28.958,50.378	8	0
-r12044629	Hladkovychi Rural Hromada	6	Житомирська область, Україна	28.805,51.301,29.098,51.476	8	0
-r12222919	Hlyniany Urban Hromada	6	Львівська область, Україна	24.336,49.707,24.65,49.869	9	0
-r12291787	Hlyboke	10	Закарпатська область, Україна	22.394,48.542,22.439,48.558	9	5
-r12324222	Hlybokyi Potik	10	Закарпатська область, Україна	23.856,48.033,23.924,48.063	10	7
-r12409279	Hlukhivtsi Settlement Hromada	6	Вінницька область, Україна	28.566,49.717,28.97,49.889	8	0
-r12449385	Hlyboka Settlement Hromada	6	Чернівецька область, Україна	25.841,47.978,26.06,48.167	8	0
-r12471860	Hlaingtharya (West)	4	ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ	95.995,16.844,96.079,16.937	8	0
-r12564384	Hlevakha Settlement Hromada	6	Київська область, Україна	30.243,50.166,30.421,50.288	9	0
-r12938351	Hlodosy Rural Hromada	6	Кіровоградська область, Україна	31.214,48.384,31.538,48.559	7	0
-r13004424	Hlushky	10	Черкаська область, Україна	31.266,49.345,31.284,49.362	8	4
-r13685607	Hlyboka Dolyna	10	Рівненська область, Україна	25.28,50.367,25.308,50.38	8	4
-r14104579	Hlynianka	10	Вінницька область, Україна	27.768,49.064,27.789,49.079	8	4
-r1438936	Hlebinki	11	Кировская область, Россия	49.678,58.31,49.686,58.315	5	0
-r14769377	Hlipiceni	4	Botoșani, România	27.054,47.522,27.212,47.657	0	0
-r15904595	Hlevnica	10	Krapinsko-zagorska županija, Hrvatska	15.767,46.194,15.799,46.209	0	4
-r15936419	Hlapa	10	Primorsko-goranska županija, Hrvatska	14.61,45.128,14.633,45.147	8	3
-r15936595	Hlaliyeh	6	محافظة جبل لبنان, لبنان	35.631,33.823,35.649,33.837	0	0
-r16070448	Hlyniany	9	Львівська область, Україна	24.481,49.812,24.527,49.839	12	7
-r16398976	Hlaliyeh Saida	6	محافظة الجنوب, لبنان	35.386,33.559,35.398,33.572	9	0
-r17901687	Hlybochytsia	9	Житомирська область, Україна	28.753,50.268,28.8,50.292	10	6
-r18005999	Hlyboke	11	Луганська область, Україна	39.457,48.309,39.474,48.321	7	3
-r18075832	Hlynianka	10	Житомирська область, Україна	27.367,50.371,27.383,50.379	8	4
-r18328888	Hlobyne	9	Полтавська область, Україна	33.197,49.364,33.32,49.424	12	8
-r1857548	Hlboké nad Váhom	10	Žilinský kraj, Slovensko	18.573,49.186,18.612,49.224	9	5
-r18967687	Hlinaia Mică	10	Edineț, Moldova	27.267,48.25,27.272,48.256	7	0
-r18982386	Hlevci	10	Primorsko-goranska županija, Hrvatska	14.91,45.383,14.952,45.403	8	2
-r19023267	Hlapičina	10	Međimurska županija, Hrvatska	16.382,46.5,16.422,46.54	8	5
-r19034083	Hlina	10	Briceni, Moldova	26.817,48.275,26.906,48.325	8	6
-r19038960	Hlinaia	10	Edineț, Moldova	27.206,48.182,27.313,48.242	9	6
-r19212351	Hlebine	10	Koprivničko-križevačka županija, Hrvatska	16.926,46.131,17.031,46.173	11	6
-r20776369	Hlavňov	10	Královéhradecký kraj, Česko	16.235,50.547,16.269,50.581	0	4
-r20800126	Hlouška	10	Středočeský kraj, Česko	15.27,49.949,15.287,49.96	0	0
-r20951179	Hlinice	10	Jihočeský kraj, Česko	14.697,49.424,14.748,49.45	7	4
-r21004085	Hlinné	10	Kraj Vysočina, Česko	16.015,49.512,16.052,49.543	8	4
-r21030314	Hlinsko pod Hostýnem	10	Zlínský kraj, Česko	17.607,49.365,17.641,49.383	8	5
-r21179595	Hlynsk	10	Рівненська область, Україна	26.105,50.497,26.161,50.558	10	6
-r21499578	Hlushky	10	Київська область, Україна	30.207,49.881,30.24,49.889	9	5
-r2167078	Hladovka	10	Žilinský kraj, Slovensko	19.719,49.315,19.781,49.413	10	5
-r2203819	Hlboké	10	Trnavský kraj, Slovensko	17.282,48.607,17.442,48.669	10	5
-r2205354	Hlohovec	9	Trnavský kraj, Slovensko	17.718,48.368,17.879,48.48	13	8
-r2261476	Hliník nad Hronom	10	Banskobystrický kraj, Slovensko	18.759,48.518,18.831,48.555	10	0
-r2322404	Hlinné	10	Prešovský kraj, Slovensko	21.501,48.934,21.598,48.97	10	6
-r2386799	Hlivištia	10	Košický kraj, Slovensko	22.189,48.787,22.262,48.858	9	5
-r3166831	Hleshchava	10	Тернопільська область, Україна	25.826,49.294,25.894,49.316	9	5
-r3166832	Hlybochok	10	Тернопільська область, Україна	25.89,48.803,25.958,48.853	10	6
-r3166837	Hlynna	10	Тернопільська область, Україна	25.14,49.572,25.199,49.6	9	5
-r3166842	Hlynchuky	11	Тернопільська область, Україна	25.671,49.734,25.678,49.74	8	3
-r3166845	Hlushka	10	Тернопільська область, Україна	25.653,48.732,25.674,48.751	8	4
-r3166846	Hliadky	10	Тернопільська область, Україна	25.462,49.657,25.491,49.673	9	4
-r3166847	Hlibiv	10	Тернопільська область, Україна	25.912,49.331,26.004,49.361	9	5
-r3376231	Hlyboka Balka	10	Кіровоградська область, Україна	32.396,48.688,32.415,48.713	7	4
-r3473954	Hlevakha	9	Київська область, Україна	30.254,50.249,30.346,50.288	12	7
-r3540520	Hlushchenkove	10	Харківська область, Україна	37.773,49.207,37.791,49.22	8	3
-r3557698	Hlyboka Dolyna	10	Харківська область, Україна	36.116,49.715,36.125,49.724	8	3
-r3557847	Hladkivka	10	Харківська область, Україна	35.272,49.886,35.286,49.892	7	2
-r3558304	Hlushkivka	10	Харківська область, Україна	37.673,49.565,37.721,49.604	10	5
-r3560037	Hlyboke	10	Харківська область, Україна	36.416,50.247,36.439,50.265	10	6
-r3560163	Hlazunivka	10	Харківська область, Україна	36.613,49.403,36.636,49.415	8	4
-r3598595	Hlinka	10	Автономна Республіка Крим, Україна	33.526,45.277,33.539,45.288	8	5
-r3806950	Hlynianyi	10	Закарпатська область, Україна	23.634,48.02,23.681,48.038	8	4
-r3939908	Hladosove	10	Донецька область, Україна	38.061,48.426,38.088,48.436	9	4
-r3942839	Hlynka	10	Донецька область, Україна	38.237,47.545,38.254,47.562	8	5
-r3944311	Hlyboka Makatykha	10	Донецька область, Україна	37.545,48.898,37.561,48.904	8	3
-r3946981	Hlyboke	10	Донецька область, Україна	37.387,46.991,37.401,47.002	7	4
-r4145220	Hlushkiv	10	Івано-Франківська область, Україна	25.453,48.598,25.499,48.656	8	6
-r436198	Hlavňovice	10	Plzeňský kraj, Česko	13.333,49.198,13.437,49.263	9	5
-r436539	Hluboká	10	Pardubický kraj, Česko	16.056,49.83,16.108,49.867	9	4
-r437161	Hluboké Mašůvky	5	Jihomoravský kraj, Česko	15.995,48.911,16.05,48.959	10	5
-r437522	Hluk	9	Zlínský kraj, Česko	17.494,48.943,17.568,49.029	11	7
-r437540	Hladké Životice	10	Moravskoslezský kraj, Česko	17.928,49.657,18.023,49.699	10	5
-r437592	Hlučín	9	Moravskoslezský kraj, Česko	18.163,49.856,18.227,49.933	13	8
-r437648	Hlubočec	10	Moravskoslezský kraj, Česko	17.938,49.823,17.993,49.857	9	5
-r437704	Hlavnice	5	Moravskoslezský kraj, Česko	17.694,49.906,17.757,49.939	9	5
-r437728	Hlincová Hora	10	Jihočeský kraj, Česko	14.543,48.974,14.582,48.992	9	5
-r437773	Hlavatce	10	Jihočeský kraj, Česko	14.245,49.056,14.29,49.078	9	4
-r437812	Hluboká nad Vltavou	9	Jihočeský kraj, Česko	14.391,49.008,14.546,49.173	13	7
-r437918	Hlavenec	5	Středočeský kraj, Česko	14.678,50.209,14.746,50.257	10	5
-r438005	Hlinsko	10	Olomoucký kraj, Česko	17.555,49.486,17.623,49.513	10	4
-r438043	Hlupín	5	Jihočeský kraj, Česko	13.771,49.323,13.834,49.342	9	3
-r438140	Hluboké Dvory	10	Jihomoravský kraj, Česko	16.5,49.364,16.537,49.394	9	3
-r438400	Hlohovčice	10	Plzeňský kraj, Česko	13.087,49.51,13.119,49.532	9	4
-r438490	Hlásnice	10	Olomoucký kraj, Česko	17.28,49.743,17.31,49.765	9	4
-r438576	Hlasivo	10	Jihočeský kraj, Česko	14.723,49.476,14.787,49.525	9	4
-r438598	Hluchov	5	Olomoucký kraj, Česko	16.964,49.522,17.013,49.554	9	5
-r438760	Hlavatce	10	Jihočeský kraj, Česko	14.568,49.264,14.656,49.316	9	5
-r438787	Hlušovice	10	Olomoucký kraj, Česko	17.259,49.625,17.298,49.648	9	5
-r438820	Hlubočky	10	Olomoucký kraj, Česko	17.374,49.606,17.452,49.703	11	7
-r438994	Hlavice	10	Liberecký kraj, Česko	14.895,50.615,14.954,50.648	10	4
-r439250	Hlohová	10	Plzeňský kraj, Česko	13.05,49.52,13.104,49.543	9	4
-r439266	Hlušice	5	Královéhradecký kraj, Česko	15.367,50.245,15.43,50.281	9	5
-r439401	Hlinka	10	Moravskoslezský kraj, Česko	17.635,50.263,17.698,50.304	9	4
-r439629	Hlinná	10	Ústecký kraj, Česko	14.076,50.562,14.16,50.596	9	4
-r439751	Hlince	10	Plzeňský kraj, Česko	13.597,49.931,13.662,49.961	9	3
-r439817	Hlohovice	10	Plzeňský kraj, Česko	13.589,49.87,13.688,49.908	9	5
-r439995	Hlinsko	9	Pardubický kraj, Česko	15.849,49.703,15.953,49.791	12	8
-r440327	Hlavečník	5	Pardubický kraj, Česko	15.404,50.054,15.443,50.089	9	4
-r440400	Hladov	10	Kraj Vysočina, Česko	15.599,49.195,15.643,49.224	9	4
-r440751	Hlubočany	5	Jihomoravský kraj, Česko	16.969,49.222,17.021,49.254	10	5
-r441386	Hlubyně	10	Středočeský kraj, Česko	13.899,49.551,13.942,49.579	9	4
-r441414	Hluboš	10	Středočeský kraj, Česko	13.999,49.725,14.052,49.774	10	5
-r441571	Hlohovec	10	Jihomoravský kraj, Česko	16.718,48.762,16.8,48.782	11	6
-r441849	Hlízov	10	Středočeský kraj, Česko	15.267,49.973,15.314,50.004	9	5
-r442056	Hlína	5	Jihomoravský kraj, Česko	16.402,49.101,16.45,49.138	10	4
-r442158	Hluboké	10	Kraj Vysočina, Česko	16.205,49.215,16.238,49.244	9	4
-r442326	Hlásná Třebaň	10	Středočeský kraj, Česko	14.182,49.919,14.235,49.94	10	5
-r4596353	Hlyboka	9	Чернівецька область, Україна	25.892,48.065,25.963,48.106	12	7
-r4640164	Hlynne	11	Львівська область, Україна	23.474,49.447,23.498,49.452	8	3
-r4684326	Hlukhivtsi	9	Вінницька область, Україна	28.692,49.76,28.766,49.782	10	7
-r4733653	Hlybokyi	9	Луганська область, Україна	38.583,48.472,38.59,48.477	10	4
-r4756899	Hlyboch	11	Львівська область, Україна	23.26,49.454,23.268,49.46	7	2
-r5693236	Hlynsk	10	Вінницька область, Україна	28.444,49.56,28.484,49.59	9	6
-r5996612	Hlaing	4	ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ	96.099,16.831,96.141,16.863	10	0
-r5996613	Hlaingbwe Township	4	ကရင်ပြည်နယ်, မြန်မာ	97.603,16.678,98.323,17.846	10	0
-r5996614	Hlaingtharya (East)	4	ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ	96.035,16.823,96.115,16.92	8	0
-r5996615	Hlegu Township	4	ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ	96.028,16.942,96.408,17.641	9	0
-r6044329	Hlukhy	10	Волинська область, Україна	24.452,51.551,24.522,51.607	8	5
-r6158798	Hlybne	10	Сумська область, Україна	35.075,50.824,35.107,50.841	9	5
-r6722643	Hlusk	9	Магілёўская вобласць, Беларусь	28.66,52.877,28.709,52.919	12	7
-r6986221	Hlybochanske	10	Вінницька область, Україна	29.39,48.516,29.402,48.524	7	3
-r70703	Hlybokaye District	4	Віцебская вобласць, Беларусь	27.366,54.999,28.36,55.369	11	9
-r71138	Hlusk District	4	Магілёўская вобласць, Беларусь	28.368,52.675,28.984,53.158	10	8
-r7292974	Hlushyn	10	Львівська область, Україна	25.103,50.024,25.129,50.04	8	4
-r7445617	Hlushkavichy	10	Гомельская вобласць, Беларусь	27.758,51.543,27.797,51.581	10	6
-r7544588	Hlynianets	10	Вінницька область, Україна	28.734,49.068,28.758,49.079	7	4
-r7546579	Hlybačany	11	Мінская вобласць, Беларусь	27.492,54.409,27.508,54.413	5	0
-r8119630	Hlyboke	10	Івано-Франківська область, Україна	24.394,48.814,24.443,48.835	9	6
-r8434479	Hlorakas Community	6	Paphos, Κύπρος - Kıbrıs	32.392,34.784,32.424,34.813	0	0
-r8447840	Hlebine	10	Koprivničko-križevačka županija, Hrvatska	16.926,46.131,17.052,46.177	11	0
-r8750068	Hliuhove	11	Миколаївська область, Україна	31.196,47.531,31.211,47.535	7	1
-r9076030	Hlukhiv Pershyi	10	Житомирська область, Україна	29.159,50.533,29.174,50.551	7	4
+r10704582	Hladkivshchyna	10	Cherkasy Oblast, Ukraine	31.726,49.76,31.756,49.775	9	6
+r10796259	Hladkivshchyna	10	Cherkasy Oblast, Ukraine	31.683,49.747,31.715,49.763	7	4
+r11075535	Hlybivka	10	Ivano-Frankivsk Oblast, Ukraine	24.404,48.777,24.463,48.802	8	6
+r1176300	Hlybokaye	9	Vitsebsk Region, Belarus	27.643,55.115,27.723,55.177	13	8
+r11943245	Hlukhivtsi	11	Vinnytsia Oblast, Ukraine	28.675,49.773,28.684,49.776	8	3
+r12037327	Hlybochytsia Rural Hromada	5	Zhytomyr Oblast, Ukraine	28.719,50.197,28.958,50.378	8	0
+r12044629	Hladkovychi Rural Hromada	5	Zhytomyr Oblast, Ukraine	28.805,51.301,29.098,51.476	8	0
+r12222919	Hlyniany Urban Hromada	5	Lviv Oblast, Ukraine	24.336,49.707,24.65,49.869	9	0
+r12291787	Hlyboke	10	Zakarpattia Oblast, Ukraine	22.394,48.542,22.439,48.558	9	5
+r12324222	Hlybokyi Potik	10	Zakarpattia Oblast, Ukraine	23.856,48.033,23.924,48.063	10	7
+r12409279	Hlukhivtsi Settlement Hromada	5	Vinnytsia Oblast, Ukraine	28.566,49.717,28.97,49.889	8	0
+r12449385	Hlyboka Settlement Hromada	5	Chernivtsi Oblast, Ukraine	25.841,47.978,26.06,48.167	8	0
+r12471860	Hlaingtharya (West)	6	Yangon, Myanmar	95.995,16.844,96.079,16.937	8	0
+r12564384	Hlevakha Settlement Hromada	5	Kyiv Oblast, Ukraine	30.243,50.166,30.421,50.288	9	0
+r12938351	Hlodosy Rural Hromada	5	Kirovohrad Oblast, Ukraine	31.214,48.384,31.538,48.559	7	0
+r13685607	Hlyboka Dolyna	10	Rivne Oblast, Ukraine	25.28,50.367,25.308,50.38	8	4
+r14104579	Hlynianka	10	Vinnytsia Oblast, Ukraine	27.768,49.064,27.789,49.079	8	4
+r14769377	Hlipiceni	10	Romania	27.054,47.522,27.212,47.657	8	6
+r15904595	Hlevnica	10	Croatia	15.767,46.194,15.799,46.209	0	4
+r15936419	Hlapa	10	Croatia	14.61,45.128,14.633,45.147	8	3
+r15936595	Hlaliyeh	6	Mount Lebanon Governorate, Lebanon	35.631,33.823,35.649,33.837	0	0
+r16070448	Hlyniany	9	Lviv Oblast, Ukraine	24.481,49.812,24.527,49.839	12	7
+r16398976	Hlaliyeh Saida	6	South Governorate, Lebanon	35.386,33.559,35.398,33.572	0	0
+r17901687	Hlybochytsia	9	Zhytomyr Oblast, Ukraine	28.753,50.268,28.8,50.292	10	6
+r18005999	Hlyboke	11	Luhansk Oblast, Ukraine	39.457,48.309,39.474,48.321	7	3
+r18075832	Hlynianka	10	Zhytomyr Oblast, Ukraine	27.367,50.371,27.383,50.379	8	4
+r18328888	Hlobyne	9	Poltava Oblast, Ukraine	33.197,49.364,33.32,49.424	12	8
+r1857548	Hlboké nad Váhom	10	Region of Žilina, Slovakia	18.573,49.186,18.612,49.224	9	5
+r18738539	Hlegu District	4	Yangon, Myanmar	96.028,16.942,96.408,17.641	9	0
+r18967687	Hlinaia Mică	10	Edineț District, Moldova	27.267,48.25,27.272,48.256	7	0
+r18982386	Hlevci	10	Croatia	14.91,45.383,14.952,45.403	8	2
+r19023267	Hlapičina	10	Croatia	16.382,46.5,16.422,46.54	8	5
+r19034083	Hlina	10	Briceni District, Moldova	26.817,48.275,26.906,48.325	8	6
+r19038960	Hlinaia	10	Edineț District, Moldova	27.206,48.182,27.313,48.242	9	6
+r20736909	Hluboká	11	Liberec Region, Czechia	15.003,50.709,15.038,50.73	7	2
+r20776369	Hlavňov	10	Hradec Králové Region, Czechia	16.235,50.547,16.269,50.581	0	4
+r20800126	Hlouška	10	Central Bohemian Region, Czechia	15.27,49.949,15.287,49.96	0	0
+r20951179	Hlinice	10	South Bohemian Region, Czechia	14.697,49.424,14.748,49.45	7	4
+r21004085	Hlinné	10	Vysočina Region, Czechia	16.015,49.512,16.052,49.543	8	4
+r21030314	Hlinsko pod Hostýnem	10	Zlín Region, Czechia	17.607,49.365,17.641,49.383	8	5
+r21179595	Hlynsk	10	Rivne Oblast, Ukraine	26.105,50.497,26.161,50.558	10	6
+r2167078	Hladovka	10	Region of Žilina, Slovakia	19.719,49.315,19.781,49.413	10	5
+r2203819	Hlboké	10	Region of Trnava, Slovakia	17.282,48.607,17.442,48.669	10	5
+r2205354	Hlohovec	9	Region of Trnava, Slovakia	17.718,48.368,17.879,48.48	13	8
+r2261476	Hliník nad Hronom	10	Region of Banská Bystrica, Slovakia	18.759,48.518,18.831,48.555	10	0
+r2322404	Hlinné	10	Region of Prešov, Slovakia	21.501,48.934,21.598,48.97	10	6
+r2386799	Hlivištia	10	Region of Košice, Slovakia	22.189,48.787,22.262,48.858	9	5
+r3166831	Hleshchava	10	Ternopil Oblast, Ukraine	25.826,49.294,25.894,49.316	9	5
+r3166832	Hlybochok	10	Ternopil Oblast, Ukraine	25.89,48.803,25.958,48.853	10	6
+r3166837	Hlynna	10	Ternopil Oblast, Ukraine	25.14,49.572,25.199,49.6	9	5
+r3166842	Hlynchuky	11	Ternopil Oblast, Ukraine	25.671,49.734,25.678,49.74	8	3
+r3166845	Hlushka	10	Ternopil Oblast, Ukraine	25.653,48.732,25.674,48.751	8	4
+r3166846	Hliadky	10	Ternopil Oblast, Ukraine	25.462,49.657,25.491,49.673	9	4
+r3166847	Hlibiv	10	Ternopil Oblast, Ukraine	25.912,49.331,26.004,49.361	9	5
+r3376231	Hlyboka Balka	10	Kirovohrad Oblast, Ukraine	32.396,48.688,32.415,48.713	7	4
+r3473954	Hlevakha	9	Kyiv Oblast, Ukraine	30.254,50.249,30.346,50.288	12	7
+r3540520	Hlushchenkove	10	Kharkiv Oblast, Ukraine	37.773,49.207,37.791,49.22	8	3
+r3560037	Hlyboke	10	Kharkiv Oblast, Ukraine	36.416,50.247,36.439,50.265	10	6
+r3598595	Hlinka	10	Autonomous Republic of Crimea, Russia	33.526,45.277,33.539,45.288	8	5
+r3806950	Hlynianyi	10	Zakarpattia Oblast, Ukraine	23.634,48.02,23.681,48.038	8	4
+r3939908	Hladosove	10	Donetsk Oblast, Ukraine	38.061,48.426,38.088,48.436	9	4
+r3942839	Hlynka	10	Donetsk Oblast, Ukraine	38.237,47.545,38.254,47.562	8	5
+r3944311	Hlyboka Makatykha	10	Donetsk Oblast, Ukraine	37.545,48.898,37.561,48.904	8	3
+r3946981	Hlyboke	10	Donetsk Oblast, Ukraine	37.387,46.991,37.401,47.002	7	4
+r4145220	Hlushkiv	10	Ivano-Frankivsk Oblast, Ukraine	25.453,48.598,25.499,48.656	8	6
+r436198	Hlavňovice	10	Plzeň Region, Czechia	13.333,49.198,13.437,49.263	9	5
+r436539	Hluboká	10	Pardubice Region, Czechia	16.056,49.83,16.108,49.867	9	4
+r437161	Hluboké Mašůvky	10	South Moravian Region, Czechia	15.995,48.911,16.05,48.959	10	5
+r437522	Hluk	9	Zlín Region, Czechia	17.494,48.943,17.568,49.029	11	7
+r437540	Hladké Životice	10	Moravian-Silesian Region, Czechia	17.928,49.657,18.023,49.699	10	5
+r437592	Hlučín	9	Moravian-Silesian Region, Czechia	18.163,49.856,18.227,49.933	13	8
+r437648	Hlubočec	10	Moravian-Silesian Region, Czechia	17.938,49.823,17.993,49.857	9	5
+r437704	Hlavnice	10	Moravian-Silesian Region, Czechia	17.694,49.906,17.757,49.939	9	5
+r437728	Hlincová Hora	10	South Bohemian Region, Czechia	14.543,48.974,14.582,48.992	9	5
+r437773	Hlavatce	10	South Bohemian Region, Czechia	14.245,49.056,14.29,49.078	9	4
+r437812	Hluboká nad Vltavou	9	South Bohemian Region, Czechia	14.391,49.008,14.546,49.173	13	7
+r437918	Hlavenec	10	Central Bohemian Region, Czechia	14.678,50.209,14.746,50.257	10	5
+r438005	Hlinsko	10	Olomouc Region, Czechia	17.555,49.486,17.623,49.513	10	4
+r438043	Hlupín	10	South Bohemian Region, Czechia	13.771,49.323,13.834,49.342	9	3
+r438140	Hluboké Dvory	10	South Moravian Region, Czechia	16.5,49.364,16.537,49.394	9	3
+r438400	Hlohovčice	10	Plzeň Region, Czechia	13.087,49.51,13.119,49.532	9	4
+r438490	Hlásnice	10	Olomouc Region, Czechia	17.28,49.743,17.31,49.765	9	4
+r438576	Hlasivo	10	South Bohemian Region, Czechia	14.723,49.476,14.787,49.525	9	4
+r438598	Hluchov	10	Olomouc Region, Czechia	16.964,49.522,17.013,49.554	9	5
+r438760	Hlavatce	10	South Bohemian Region, Czechia	14.568,49.264,14.656,49.316	9	5
+r438787	Hlušovice	10	Olomouc Region, Czechia	17.259,49.625,17.298,49.648	9	5
+r438820	Hlubočky	10	Olomouc Region, Czechia	17.374,49.606,17.452,49.703	11	7
+r438994	Hlavice	10	Liberec Region, Czechia	14.895,50.615,14.954,50.648	10	4
+r439250	Hlohová	10	Plzeň Region, Czechia	13.05,49.52,13.104,49.543	9	4
+r439266	Hlušice	10	Hradec Králové Region, Czechia	15.367,50.245,15.43,50.281	9	5
+r439401	Hlinka	10	Moravian-Silesian Region, Czechia	17.635,50.263,17.698,50.304	9	4
+r439629	Hlinná	10	Ústí nad Labem Region, Czechia	14.076,50.562,14.16,50.596	9	4
+r439751	Hlince	10	Plzeň Region, Czechia	13.597,49.931,13.662,49.961	9	3
+r439817	Hlohovice	10	Plzeň Region, Czechia	13.589,49.87,13.688,49.908	9	5
+r439995	Hlinsko	9	Pardubice Region, Czechia	15.849,49.703,15.953,49.791	12	8
+r440327	Hlavečník	10	Pardubice Region, Czechia	15.404,50.054,15.443,50.089	9	4
+r440400	Hladov	10	Vysočina Region, Czechia	15.599,49.195,15.643,49.224	9	4
+r440751	Hlubočany	10	South Moravian Region, Czechia	16.969,49.222,17.021,49.254	10	5
+r441386	Hlubyně	10	Central Bohemian Region, Czechia	13.899,49.551,13.942,49.579	9	4
+r441414	Hluboš	10	Central Bohemian Region, Czechia	13.999,49.725,14.052,49.774	10	5
+r441571	Hlohovec	10	South Moravian Region, Czechia	16.718,48.762,16.8,48.782	11	6
+r441849	Hlízov	10	Central Bohemian Region, Czechia	15.267,49.973,15.314,50.004	9	5
+r442056	Hlína	10	South Moravian Region, Czechia	16.402,49.101,16.45,49.138	10	4
+r442158	Hluboké	10	Vysočina Region, Czechia	16.205,49.215,16.238,49.244	9	4
+r442326	Hlásná Třebaň	10	Central Bohemian Region, Czechia	14.182,49.919,14.235,49.94	10	5
+r4596353	Hlyboka	9	Chernivtsi Oblast, Ukraine	25.892,48.065,25.963,48.106	12	7
+r4684326	Hlukhivtsi	9	Vinnytsia Oblast, Ukraine	28.692,49.76,28.766,49.782	10	7
+r4733653	Hlybokyi	9	Luhansk Oblast, Ukraine	38.583,48.472,38.59,48.477	10	4
+r5693236	Hlynsk	10	Vinnytsia Oblast, Ukraine	28.444,49.56,28.484,49.59	9	6
+r5996612	Hlaing	6	Yangon, Myanmar	96.099,16.831,96.141,16.863	10	0
+r5996613	Hlaingbwe Township	6	Kayin State, Myanmar	97.603,16.678,98.323,17.846	10	0
+r5996614	Hlaingtharya (East)	6	Yangon, Myanmar	96.035,16.823,96.115,16.92	11	0
+r5996615	Hlegu Township	6	Yangon, Myanmar	96.028,16.942,96.408,17.641	9	0
+r6044329	Hlukhy	10	Volyn Oblast, Ukraine	24.452,51.551,24.522,51.607	8	5
+r610709	Hlabisa Local Municipality	6	KwaZulu-Natal, South Africa	31.698,-28.433,32.208,-27.915	9	0
+r6158798	Hlybne	10	Sumy Oblast, Ukraine	35.075,50.824,35.107,50.841	9	5
+r6722643	Hlusk	9	Mahilyow Region, Belarus	28.66,52.877,28.709,52.919	12	7
+r6986221	Hlybochanske	10	Vinnytsia Oblast, Ukraine	29.39,48.516,29.402,48.524	7	3
+r70703	Hlybokaye District	4	Vitsebsk Region, Belarus	27.366,54.999,28.36,55.369	11	9
+r71138	Hlusk District	4	Mahilyow Region, Belarus	28.368,52.675,28.984,53.158	10	8
+r7292974	Hlushyn	10	Lviv Oblast, Ukraine	25.103,50.024,25.129,50.04	8	4
+r7445617	Hlushkavichy	10	Homyel Region, Belarus	27.758,51.543,27.797,51.581	10	6
+r7544588	Hlynianets	10	Vinnytsia Oblast, Ukraine	28.734,49.068,28.758,49.079	7	4
+r7546579	Hlybačany	11	Minsk Region, Belarus	27.492,54.409,27.508,54.413	5	0
+r8119630	Hlyboke	10	Ivano-Frankivsk Oblast, Ukraine	24.394,48.814,24.443,48.835	9	6
+r8434479	Hlorakas Community	6	Cyprus, Cyprus	32.392,34.784,32.424,34.813	0	0
+r8447840	Hlebine	10	Croatia	16.926,46.131,17.052,46.177	11	6
+r9076030	Hlukhiv Pershyi	10	Zhytomyr Oblast, Ukraine	29.159,50.533,29.174,50.551	7	4

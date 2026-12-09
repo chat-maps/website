@@ -1,1038 +1,1074 @@
-n10108133361	Querque	9	Veraguas, Panamá	-81.408,8.004,-81.372,8.04	0	0
+n10108133361	Querque	9	Veraguas, Panama	-81.408,8.004,-81.372,8.04	0	0
 n1039837051	Quesada	9	Jutiapa, Guatemala	-90.056,14.254,-90.019,14.29	0	6
-n1088289428	Quwaysina	9	محافظة المنوفية, مصر	31.113,30.528,31.155,30.564	0	0
-n10948827160	Quỳnh Nhai	9	Tỉnh Sơn La, Việt Nam	103.605,21.638,103.643,21.674	0	0
-n1122119997	Quesería	9	Colima, México	-103.592,19.369,-103.554,19.405	0	7
-n1197857259	Querendaro	9	Michoacán, México	-100.903,19.792,-100.865,19.828	0	7
-n12152897375	Quang Sơn	9	Tỉnh Thái Nguyên, Việt Nam	105.853,21.681,105.891,21.717	9	0
-n12407555502	Qushtapa	9	پارێزگای ھەولێر, العراق	44.013,35.984,44.058,36.02	7	0
-n12741150357	Quituia	9	Uíge, Angola	15.218,-7.852,15.255,-7.816	0	0
-n13142490063	Quý Lương	9	Tỉnh Thanh Hóa, Việt Nam	105.313,20.313,105.351,20.349	0	0
-n13142490068	Quan Sơn	9	Tỉnh Thanh Hóa, Việt Nam	104.927,20.236,104.966,20.272	0	0
-n13142490069	Quảng Yên	9	Tỉnh Thanh Hóa, Việt Nam	105.735,19.696,105.773,19.732	0	0
-n13142490071	Quảng Ninh	9	Tỉnh Thanh Hóa, Việt Nam	105.789,19.683,105.828,19.719	0	0
-n13142490072	Quảng Ngọc	9	Tỉnh Thanh Hóa, Việt Nam	105.741,19.652,105.779,19.688	0	0
-n13142490074	Quảng Chính	9	Tỉnh Thanh Hóa, Việt Nam	105.775,19.602,105.813,19.638	0	0
-n13142490075	Quang Chiểu	9	Tỉnh Thanh Hóa, Việt Nam	104.437,20.445,104.475,20.481	0	0
-n13142490077	Quảng Bình	9	Tỉnh Thanh Hóa, Việt Nam	105.803,19.647,105.841,19.683	0	0
-n13146976486	Quang Bình	9	Tỉnh Tuyên Quang, Việt Nam	104.561,22.393,104.6,22.429	0	0
-n13146976487	Quảng Bạch	9	Tỉnh Thái Nguyên, Việt Nam	105.562,22.26,105.601,22.296	0	0
-n13146976488	Quản Bạ	9	Tỉnh Tuyên Quang, Việt Nam	104.945,23.003,104.984,23.039	0	0
-n13147598579	Quang Long	9	Tỉnh Cao Bằng, Việt Nam	106.673,22.717,106.712,22.753	0	0
-n13147598589	Quang Trung	9	Tỉnh Cao Bằng, Việt Nam	106.371,22.821,106.41,22.857	0	0
-n13147598591	Quang Hán	9	Tỉnh Cao Bằng, Việt Nam	106.244,22.811,106.283,22.848	0	0
-n13152943395	Quảng Lâm	9	Tỉnh Cao Bằng, Việt Nam	105.362,22.838,105.401,22.874	0	0
-n13155709553	Quỳnh Phụ	9	Tỉnh Hưng Yên, Việt Nam	106.32,20.632,106.358,20.668	0	0
-n13155709555	Quỳnh An	9	Tỉnh Hưng Yên, Việt Nam	106.333,20.595,106.372,20.631	0	0
-n13155709556	Quang Lịch	9	Tỉnh Hưng Yên, Việt Nam	106.396,20.404,106.434,20.44	0	0
-n13155709557	Quang Hưng	9	Tỉnh Hưng Yên, Việt Nam	106.164,20.723,106.202,20.759	0	0
-n1338974760	Qusmuryn	9	Қостанай облысы, Қазақстан	64.586,52.434,64.645,52.47	10	7
-n13415141147	Quzi	9	陕西省, 中国	108.167,34.849,108.211,34.885	7	0
-n13608916272	Quới Sơn	9	Tỉnh Vĩnh Long, Việt Nam	106.388,10.293,106.424,10.329	0	0
-n13715642215	Queens Town	9	Rivers, Nigeria	7.55,4.47,7.587,4.506	0	0
-n13799910533	Quốc Oai	9	Thành phố Hà Nội, Việt Nam	105.621,20.974,105.659,21.01	0	0
-n13967896558	Quất Lưu	9	Tỉnh Phú Thọ, Việt Nam	105.616,21.266,105.655,21.302	0	0
-n14049400101	Quitasueño	9	San Cristóbal, República Dominicana	-70.028,18.417,-69.99,18.453	0	0
-n14058146006	Qutang	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	89.083,27.587,89.124,27.623	0	0
+n1088289428	Quwaysina	9	Monufia Governorate, Egypt	31.113,30.528,31.155,30.564	0	0
+n10948827160	Quỳnh Nhai	9	Sơn La Province, Vietnam	103.605,21.638,103.643,21.674	0	0
+n11019835973	Qūrmanğazy	9	Atyrau Region, Kazakhstan	49.244,46.587,49.296,46.623	12	8
+n1122119997	Quesería	9	Colima, Mexico	-103.592,19.369,-103.554,19.405	0	7
+n11258472062	Quzanlı	9	Azerbaijan	47.137,40.142,47.184,40.178	0	0
+n1197857259	Querendaro	9	Michoacán, Mexico	-100.903,19.792,-100.865,19.828	0	7
+n12407555502	Qushtapa	9	Erbil Governorate, Iraq	44.013,35.984,44.058,36.02	0	0
+n12741150357	Quituia	9	Uíge Province, Angola	15.218,-7.852,15.255,-7.816	0	0
+n1338974760	Qusmuryn	9	Kostanay Region, Kazakhstan	64.586,52.434,64.645,52.47	10	7
+n13415141147	Quzi	9	Shaanxi, China	108.167,34.849,108.211,34.885	7	0
+n13608916272	Quới Sơn	9	Vĩnh Long Province, Vietnam	106.388,10.293,106.424,10.329	0	0
+n13715642215	Queens Town	9	Rivers State, Nigeria	7.55,4.47,7.587,4.506	0	0
+n13799910533	Quốc Oai	9	Vietnam	105.621,20.974,105.659,21.01	0	0
+n13967896558	Quất Lưu	9	Phú Thọ Province, Vietnam	105.616,21.266,105.655,21.302	0	0
+n1404231301	Qudbiga	9	Somaliland, Somalia	46.145,8.912,46.182,8.948	0	0
+n14049400101	Quitasueño	9	San Cristóbal, Dominican Republic	-70.028,18.417,-69.99,18.453	0	0
+n14058146006	Qutang	9	Xizang, China	89.083,27.587,89.124,27.623	0	0
 n141044971	Quincy	9	California, United States	-120.971,39.919,-120.924,39.955	13	0
-n14121350898	Quảng Khê	9	Tỉnh Lâm Đồng, Việt Nam	107.778,11.891,107.815,11.927	0	0
-n14152711463	Que Vo	8	Thành phố Bắc Ninh, Việt Nam	106.115,21.119,106.188,21.187	11	10
-n14226666909	Quỹ Nhất	9	Tỉnh Ninh Bình, Việt Nam	106.133,20.039,106.171,20.075	0	0
-n14245508691	Qukou Farm	9	宁夏回族自治区, 中国	105.831,37.653,105.877,37.689	6	0
-n1425047896	Quatine	9	Sofala, Moçambique	34.46,-20.965,34.499,-20.928	0	0
-n1440998680	Quebo	9	Região de Tombali, Guiné-Bissau	-14.786,11.521,-14.749,11.557	9	0
+n14121350898	Quảng Khê	9	Lâm Đồng Province, Vietnam	107.778,11.891,107.815,11.927	0	0
+n14152711463	Que Vo	8	Vietnam	106.115,21.119,106.188,21.187	11	10
+n14226666909	Quỹ Nhất	9	Ninh Bình Province, Vietnam	106.133,20.039,106.171,20.075	0	0
+n14245508691	Qukou Farm	9	Ningxia, China	105.831,37.653,105.877,37.689	6	0
+n1425047896	Quatine	9	Sofala Province, Mozambique	34.46,-20.965,34.499,-20.928	0	0
+n1440998680	Quebo	9	Tombali Region, Guinea-Bissau	-14.786,11.521,-14.749,11.557	9	0
 n150963564	Quartz Hill	9	California, United States	-118.24,34.627,-118.196,34.663	12	0
-n1548856835	Quchaihe	9	吉林省, 中国	126.136,43.327,126.186,43.363	7	0
-n1577103527	Qujiu	9	广西壮族自治区, 中国	107.553,22.499,107.592,22.535	9	0
-n1614129014	Quyang	9	湖南省, 中国	109.669,26.558,109.709,26.594	8	0
-n1673126593	Quanji	9	青海省, 中国	99.862,37.252,99.907,37.288	7	0
-n1720783769	Qurayyat	8	محافظة مسقط, عمان	58.899,23.247,58.938,23.283	12	9
-n1737990975	Quibocolo	9	Uíge, Angola	15.05,-6.294,15.087,-6.258	8	0
-n1738440071	Quinzala	9	Uíge, Angola	15.3,-6.916,15.336,-6.88	6	0
-n1750839034	Qujiang	9	云南省, 中国	102.772,23.947,102.811,23.983	8	0
-n1785407107	Quelicai	9	Baukau, Timor-Leste	126.586,-8.565,126.622,-8.529	6	0
+n1548856835	Quchaihe	9	Jilin, China	126.136,43.327,126.186,43.363	7	0
+n1577103527	Qujiu	9	Guangxi, China	107.553,22.499,107.592,22.535	9	0
+n1614129014	Quyang	9	Hunan, China	109.669,26.558,109.709,26.594	8	0
+n1673126593	Quanji	9	Qinghai, China	99.862,37.252,99.907,37.288	7	0
+n1737990975	Quibocolo	9	Uíge Province, Angola	15.05,-6.294,15.087,-6.258	8	0
+n1738440071	Quinzala	9	Uíge Province, Angola	15.3,-6.916,15.336,-6.88	6	0
+n1750839034	Qujiang	9	Yunnan, China	102.772,23.947,102.811,23.983	8	0
+n175734291	Queenstown	9	Otago, New Zealand	168.636,-45.05,168.686,-45.014	16	8
+n1785407107	Quelicai	9	Baucau, East Timor	126.586,-8.565,126.622,-8.529	6	0
+n1823386048	Quyquyhó	9	Department of Paraguari, Paraguay	-57.009,-26.25,-56.969,-26.214	11	7
 n1887929310	Quepem	9	Goa, India	74.052,15.196,74.089,15.232	11	0
-n1925838040	Quila	9	Jalisco, México	-104.103,20.337,-104.065,20.373	0	0
-n1928622651	Quaidabad	9	پنجاب, پاکستان	71.859,32.321,71.901,32.357	0	0
+n1925838040	Quila	9	Jalisco, Mexico	-104.103,20.337,-104.065,20.373	0	0
+n1928622651	Quaidabad	9	Punjab, Pakistan	71.859,32.321,71.901,32.357	0	0
 n1944435446	Quebradillas	9	Puerto Rico, United States	-66.957,18.456,-66.919,18.492	0	7
-n1947726366	Quipungo	9	Huíla, Angola	14.514,-14.86,14.584,-14.792	9	10
-n1949376211	Quilengues	9	Huíla, Angola	14.05,-14.099,14.096,-14.054	10	9
 n198415380	Quimilí	9	Santiago del Estero, Argentina	-62.438,-27.663,-62.397,-27.627	11	8
-n198499670	Quirino	9	Ilocos Region, Philippines	120.659,17.119,120.697,17.155	10	7
-n198501133	Quezon	9	Cagayan Valley, Philippines	121.245,16.472,121.283,16.508	10	8
-n198508691	Quirino	9	Cagayan Valley, Philippines	121.718,17.118,121.756,17.154	11	8
-n198509468	Quezon	9	Cagayan Valley, Philippines	121.587,17.294,121.624,17.33	11	8
-n198509554	Quezon	9	Mimaropa, Philippines	117.978,9.22,118.015,9.256	11	9
-n1990593833	Quillabamba	9	Cusco, Perú	-72.712,-12.881,-72.675,-12.845	13	9
-n2130851714	Quibala	9	Cuanza Sul, Angola	14.962,-10.751,14.999,-10.715	11	0
-n2136832353	Quanyuan	9	山东省, 中国	118.413,34.718,118.457,34.754	8	0
-n2188957585	Quilenda	9	Cuanza Sul, Angola	14.317,-10.659,14.354,-10.623	9	0
-n2266539462	Quannei	9	云南省, 中国	100.083,23.615,100.123,23.651	7	0
-n2284328613	Quantai	9	吉林省, 中国	124.846,42.954,124.895,42.99	6	0
-n2288689240	Qujiadian	9	辽宁省, 中国	123.904,43.204,123.953,43.24	7	0
-n2293344435	Quantou	9	辽宁省, 中国	124.147,42.848,124.196,42.884	8	0
-n2378970149	Qumar	9	四川省, 中国	101.158,31.217,101.2,31.253	7	0
-n243645756	Quthing	9	Quthing District, Lesotho	27.682,-30.418,27.723,-30.382	12	0
-n246215983	Quva	9	Farg'ona Viloyati, Oʻzbekiston	72.029,40.493,72.114,40.557	11	10
-n2481178977	Quanling	9	江西省, 中国	116.054,28.358,116.095,28.394	7	0
-n2525779983	Quinapondan	9	Eastern Visayas, Philippines	125.503,11.14,125.54,11.176	10	8
-n2540017199	Quxi	9	福建省, 中国	116.895,25.636,116.935,25.672	7	0
-n259593870	Quelimane	8	Zambézia, Moçambique	36.857,-17.909,36.923,-17.846	13	10
+n198499670	Quirino	9	Ilocos Sur, Philippines	120.658,17.119,120.696,17.155	10	7
+n198501133	Quezon	9	Nueva Vizcaya, Philippines	121.245,16.472,121.283,16.508	10	8
+n198508691	Quirino	9	Isabela, Philippines	121.718,17.118,121.756,17.154	11	8
+n198509468	Quezon	9	Isabela, Philippines	121.587,17.294,121.624,17.33	11	8
+n198509554	Quezon	9	Palawan, Philippines	117.978,9.22,118.015,9.256	11	9
+n1990593833	Quillabamba	9	Cusco, Peru	-72.712,-12.881,-72.675,-12.845	13	9
+n2130851714	Quibala	9	Cuanza Sul Province, Angola	14.962,-10.751,14.999,-10.715	11	0
+n2136832353	Quanyuan	9	Shandong, China	118.413,34.718,118.457,34.754	8	0
+n2188957585	Quilenda	9	Cuanza Sul Province, Angola	14.317,-10.659,14.354,-10.623	9	0
+n2266539462	Quannei	9	Yunnan, China	100.083,23.615,100.123,23.651	7	0
+n2284328613	Quantai	9	Jilin, China	124.846,42.954,124.895,42.99	6	0
+n2288689240	Qujiadian	9	Liaoning, China	123.904,43.204,123.954,43.24	7	0
+n2293344435	Quantou	9	Liaoning, China	124.147,42.848,124.196,42.884	8	0
+n2378970149	Qumar	9	Sichuan, China	101.158,31.217,101.2,31.253	7	0
+n243645756	Quthing	9	Lesotho	27.682,-30.418,27.723,-30.382	12	0
+n246215983	Quva	9	Fergana Region, Uzbekistan	72.029,40.493,72.114,40.557	11	10
+n2503517017	Qubodiyon	9	Khatlon Region, Tajikistan	68.161,37.388,68.206,37.424	12	8
+n2518791938	Queniquea	9	Tachira State, Venezuela	-72.034,7.9,-71.998,7.936	10	0
+n2525779983	Quinapondan	9	Eastern Samar, Philippines	125.503,11.14,125.54,11.176	10	8
+n253716507	Qūlsary	8	Atyrau Region, Kazakhstan	53.986,46.944,54.04,46.981	12	9
+n2540017199	Quxi	9	Fujian, China	116.895,25.636,116.935,25.672	7	0
+n2544864123	Quixaxe	9	Nampula Province, Mozambique	40.097,-15.305,40.134,-15.269	0	0
+n259593870	Quelimane	8	Zambezia Province, Mozambique	36.857,-17.909,36.923,-17.846	13	10
 n262721973	Queensburgh	9	KwaZulu-Natal, South Africa	30.894,-29.882,30.935,-29.846	11	0
-n2645654812	Quanming	9	广西壮族自治区, 中国	107.159,22.903,107.198,22.939	7	0
-n2774468381	Qulan	9	湖南省, 中国	112.174,27.191,112.214,27.227	7	0
-n2887333320	Quanba	9	贵州省, 中国	108.169,28.502,108.21,28.538	7	0
-n2887333321	Quankou	9	贵州省, 中国	108.132,28.539,108.173,28.575	7	0
-n293966486	Quiroga	9	Michoacán, México	-101.543,19.646,-101.505,19.682	11	8
-n2980057995	Quitupan	9	Jalisco, México	-102.896,19.909,-102.857,19.945	0	6
-n2988976966	Quzi	9	甘肃省, 中国	107.492,36.274,107.536,36.31	8	0
-n3054633254	Quebrada de Huto	9	Falcón, Venezuela	-69.399,11.458,-69.362,11.495	0	0
-n320381603	Queijas	9	Lisboa, Portugal	-9.286,38.701,-9.24,38.737	0	0
-n3256703871	Quitapa	9	Lunda Norte, Angola	18.181,-10.319,18.217,-10.283	0	0
-n3271499682	Qua Iboe	9	Akwa Ibom, Nigeria	7.977,4.527,8.013,4.563	0	0
+n2645654812	Quanming	9	Guangxi, China	107.159,22.903,107.198,22.939	7	0
+n2774468381	Qulan	9	Hunan, China	112.174,27.191,112.214,27.227	7	0
+n2887333320	Quanba	9	Guizhou, China	108.169,28.502,108.21,28.538	7	0
+n2887333321	Quankou	9	Guizhou, China	108.132,28.539,108.173,28.575	7	0
+n293966486	Quiroga	9	Michoacán, Mexico	-101.543,19.646,-101.505,19.682	11	8
+n2980057995	Quitupan	9	Jalisco, Mexico	-102.896,19.909,-102.857,19.945	0	6
+n2988976966	Quzi	9	Gansu, China	107.492,36.274,107.536,36.31	8	0
+n300109638	Qughay	9	Namangan Region, Uzbekistan	72.079,41.001,72.127,41.038	0	0
+n3054633254	Quebrada de Huto	9	Falcon State, Venezuela	-69.399,11.458,-69.362,11.495	0	0
+n320381603	Queijas	9	Portugal	-9.286,38.701,-9.24,38.737	0	0
+n3256703871	Quitapa	9	Malanje Province, Angola	18.181,-10.319,18.217,-10.283	0	0
+n3271499682	Qua Iboe	9	Akwa Ibom State, Nigeria	7.977,4.527,8.013,4.563	0	0
 n3292466761	Quezaltepeque	9	Chiquimula, Guatemala	-89.462,14.617,-89.425,14.653	0	0
-n3300493641	Qunke	9	青海省, 中国	101.953,36.026,101.997,36.062	7	0
-n3301201185	Qunjia	9	青海省, 中国	101.667,36.241,101.712,36.277	8	0
-n3302166581	Quli	9	النيل الأزرق Blue Nile, السودان	33.492,11.718,33.529,11.754	0	0
-n3302648934	Qurein	9	القضارف, السودان	34.766,13.511,34.803,13.547	0	0
-n3308159412	Qutan	9	青海省, 中国	102.275,36.335,102.32,36.371	8	0
-n3309917851	Quankou	9	青海省, 中国	101.716,37.334,101.761,37.37	7	0
-n332074802	Qus	9	قنا, مصر	32.743,25.898,32.783,25.934	12	9
-n336174080	Querobabi	9	Sonora, México	-111.048,30.032,-111.006,30.068	0	6
-n3487689654	Quebrada de La Virgen	9	Portuguesa, Venezuela	-69.804,8.938,-69.767,8.974	0	0
-n3492772728	Qubei	9	四川省, 中国	106.939,30.861,106.981,30.897	7	0
-n3494320985	Qunli	9	四川省, 中国	105.951,30.368,105.993,30.404	7	0
-n3494751502	Quejia	9	四川省, 中国	106.13,30.651,106.172,30.687	7	0
-n3575004823	Quíbor	8	Lara, Venezuela	-69.644,9.906,-69.595,9.954	11	10
-n3582390228	Quanhu	9	湖南省, 中国	112.266,26.827,112.306,26.863	7	0
-n3610145615	Quanshui	9	湖南省, 中国	113.624,25.468,113.664,25.504	7	0
-n3692652498	Qu'an	9	陕西省, 中国	108.962,34.604,109.006,34.64	7	0
-n369486914	Quảng Ngãi	8	Tỉnh Quảng Ngãi, Việt Nam	108.785,15.105,108.822,15.141	13	0
-n369487010	Quy Nhon	8	Tỉnh Gia Lai, Việt Nam	109.184,13.736,109.268,13.818	0	11
-n369488199	Quất Lâm	9	Tỉnh Ninh Bình, Việt Nam	106.352,20.185,106.39,20.221	5	0
-n369493611	Quảng Yên	8	Thành phố Quảng Ninh, Việt Nam	106.78,20.918,106.825,20.96	0	9
-n369500331	Quang Nguyen	9	Tỉnh Tuyên Quang, Việt Nam	104.557,22.552,104.596,22.588	0	0
-n369501939	Quảng Phú	9	Tỉnh Đắk Lắk, Việt Nam	108.062,12.799,108.099,12.835	10	0
-n369503619	Quỳnh Côi	9	Tỉnh Hưng Yên, Việt Nam	106.309,20.647,106.347,20.683	8	0
-n369504868	Quli	9	广西壮族自治区, 中国	107.784,22.547,107.823,22.583	8	0
-n369505144	Quảng Uyên	9	Tỉnh Cao Bằng, Việt Nam	106.423,22.675,106.462,22.711	0	0
-n3700579947	Quanfeng	9	江西省, 中国	114.051,29.112,114.092,29.148	7	0
-n3702172118	Qujiawan	9	湖北省, 中国	113.168,29.949,113.21,29.985	8	0
-n3703111339	Quetang	9	湖南省, 中国	111.558,27.307,111.598,27.344	7	0
-n3704902876	Quijá Quieta	9	Peravia, República Dominicana	-70.479,18.214,-70.441,18.25	0	7
-n3810950110	Quanyanling	9	吉林省, 中国	124.349,43.512,124.399,43.548	7	0
-n3856503478	Qujiang	9	湖北省, 中国	109.029,29.582,109.071,29.618	8	0
-n3862896750	Qugar	9	四川省, 中国	100.241,28.092,100.282,28.128	7	0
-n3925300900	Qunying	9	海南省, 中国	109.852,18.567,109.89,18.603	7	0
-n3931677606	Quma	9	重庆市, 中国	108.592,31.118,108.634,31.154	7	0
-n3942274171	Qujie	9	广东省, 中国	110.308,20.469,110.347,20.505	8	0
+n3300493641	Qunke	9	Qinghai, China	101.953,36.026,101.997,36.062	7	0
+n3301201185	Qunjia	9	Qinghai, China	101.667,36.241,101.712,36.277	8	0
+n3302166581	Quli	9	Blue Nile, Sudan	33.492,11.718,33.529,11.754	0	0
+n3302648934	Qurein	9	Al Qadarif State, Sudan	34.766,13.511,34.803,13.547	0	0
+n3308159412	Qutan	9	Qinghai, China	102.275,36.335,102.32,36.371	8	0
+n3309917851	Quankou	9	Qinghai, China	101.716,37.334,101.761,37.37	7	0
+n332074802	Qus	9	Qena, Egypt	32.743,25.898,32.783,25.934	12	9
+n336174080	Querobabi	9	Sonora, Mexico	-111.048,30.032,-111.006,30.068	0	6
+n3487689654	Quebrada de La Virgen	9	Portuguesa State, Venezuela	-69.804,8.938,-69.767,8.974	0	0
+n3492772728	Qubei	9	Sichuan, China	106.939,30.861,106.981,30.897	7	0
+n3494320985	Qunli	9	Sichuan, China	105.951,30.368,105.993,30.404	7	0
+n3494751502	Quejia	9	Sichuan, China	106.13,30.651,106.172,30.687	7	0
+n3575004823	Quíbor	8	Lara State, Venezuela	-69.644,9.906,-69.595,9.954	11	10
+n3582390228	Quanhu	9	Hunan, China	112.266,26.827,112.306,26.863	7	0
+n3610145615	Quanshui	9	Hunan, China	113.624,25.468,113.664,25.504	7	0
+n3692652498	Qu'an	9	Shaanxi, China	108.962,34.604,109.006,34.64	7	0
+n369486914	Quảng Ngãi	8	Quảng Ngãi Province, Vietnam	108.785,15.105,108.822,15.141	13	0
+n369487010	Quy Nhon	8	Gia Lai Province, Vietnam	109.184,13.736,109.269,13.818	0	11
+n369488199	Quất Lâm	9	Ninh Bình Province, Vietnam	106.352,20.185,106.39,20.221	5	0
+n369493611	Quảng Yên	8	Vietnam	106.78,20.918,106.825,20.96	0	9
+n369501939	Quảng Phú	9	Đắk Lắk Province, Vietnam	108.062,12.799,108.099,12.835	10	0
+n369503619	Quỳnh Côi	9	Hưng Yên Province, Vietnam	106.309,20.647,106.347,20.683	8	0
+n369504868	Quli	9	Guangxi, China	107.784,22.547,107.823,22.583	8	0
+n3700579947	Quanfeng	9	Jiangxi, China	114.051,29.112,114.092,29.148	7	0
+n3702172118	Qujiawan	9	Hubei, China	113.168,29.949,113.21,29.985	8	0
+n3703111339	Quetang	9	Hunan, China	111.558,27.307,111.598,27.344	7	0
+n3704902876	Quijá Quieta	9	Peravia, Dominican Republic	-70.479,18.214,-70.441,18.25	0	7
+n3810950110	Quanyanling	9	Jilin, China	124.349,43.512,124.399,43.548	7	0
+n3856503478	Qujiang	9	Hubei, China	109.029,29.582,109.071,29.618	8	0
+n3862896750	Qugar	9	Sichuan, China	100.241,28.092,100.282,28.128	7	0
+n3925300900	Qunying	9	Hainan, China	109.852,18.567,109.89,18.603	7	0
+n3942274171	Qujie	9	Guangdong, China	110.308,20.469,110.347,20.505	8	0
+n401909952	Quistococha	9	Loreto, Peru	-73.344,-3.841,-73.308,-3.805	0	7
 n40817809	Queanbeyan	8	New South Wales, Australia	149.212,-35.37,149.256,-35.334	14	9
-n4304792498	Qunle	9	四川省, 中国	106.58,31.514,106.623,31.55	7	0
-n4340682084	Qushi'an	9	青海省, 中国	100.211,35.308,100.255,35.344	7	0
-n4386680066	Quanzijie	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	89.138,43.77,89.188,43.806	7	0
-n4393648181	Qush Tepah	9	ولایت جوزجان / جوزجان ولایتی, افغانستان	65.366,36.066,65.41,36.102	0	0
-n4394431429	Qurghan	9	ولایت فاریاب / فاریاب ولایتی, افغانستان	65.042,36.901,65.087,36.937	0	0
-n4420281027	Qush Khaane	9	استان خراسان شمالی, ایران	57.699,37.727,57.744,37.764	0	5
-n442155037	Quezaltepeque	9	La Libertad, El Salvador	-89.289,13.816,-89.252,13.852	12	0
-n4435804004	Qumqisar	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.63,38.817,77.677,38.853	7	0
-n443814800	Quibdó	8	Chocó, Colombia	-76.678,5.667,-76.628,5.716	14	10
-n4446265118	Quero	9	Veneto, Italia	11.905,45.903,11.956,45.939	11	6
-n448081705	Quecholac	9	Puebla, México	-97.68,18.939,-97.642,18.975	0	8
-n448082223	Quimixtlán	9	Puebla, México	-97.154,19.236,-97.116,19.272	0	0
-n4539969776	Quyu	9	山西省, 中国	110.601,37.862,110.646,37.898	7	0
-n4566695483	Qushi	9	云南省, 中国	98.584,25.213,98.623,25.249	7	0
-n4570332274	Qurma	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.832,39.207,77.879,39.243	7	0
-n4570578414	Qumbash	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.255,40.891,80.303,40.927	7	0
-n4575068393	Quanxi	9	湖北省, 中国	109.671,32.016,109.714,32.052	7	0
-n4698923725	Quli	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	85.434,41.905,85.483,41.941	0	0
-n4727830567	Quitexe	9	Uíge, Angola	15.023,-7.96,15.06,-7.924	9	0
-n4734833684	Quanzhai	9	河南省, 中国	113.836,33.424,113.88,33.46	8	0
-n4758078476	Quân Chu	9	Tỉnh Thái Nguyên, Việt Nam	105.695,21.466,105.734,21.502	9	0
-n4759772127	Quanjuyong	9	辽宁省, 中国	120.866,41.953,120.914,41.989	7	0
-n4768937934	Quán Lào	9	Tỉnh Thanh Hóa, Việt Nam	105.632,19.953,105.67,19.989	8	0
-n4791139385	Qushui	9	四川省, 中国	106.018,30.659,106.059,30.696	7	0
-n4937563450	Quebrada Seca	9	Barinas, Venezuela	-70.337,8.682,-70.301,8.718	0	0
-n5134812127	Quzhang	9	广西壮族自治区, 中国	109.544,21.834,109.582,21.87	7	0
-n5135662353	Quanshui	9	广西壮族自治区, 中国	109.458,21.891,109.496,21.927	7	0
-n5159589306	Quanxi	9	湖南省, 中国	112.721,26.854,112.761,26.89	7	0
-n5252457326	Quita Calzón	9	Guárico, Venezuela	-66.996,9.429,-66.959,9.465	0	0
-n5257296908	Quyuan	9	湖北省, 中国	110.803,30.914,110.845,30.95	8	0
-n5300913145	Quisiro	9	Zulia, Venezuela	-71.307,10.864,-71.27,10.9	0	0
-n5314686613	Quebrada Arriba	9	Lara, Venezuela	-70.557,10.221,-70.521,10.257	0	0
-n5331124080	Quebrada Honda	9	Falcón, Venezuela	-68.565,11.156,-68.528,11.192	0	0
-n5366016343	Quibaxe	9	Bengo, Angola	14.573,-8.515,14.609,-8.479	9	0
-n5366753218	Quigua	9	Yaracuy, Venezuela	-68.879,10.274,-68.843,10.31	0	0
-n5409718272	Quxing	9	河南省, 中国	114.652,34.811,114.696,34.847	8	0
-n5414531834	Quinta de Santo António	9	Água Grande, São Tomé e Príncipe	6.712,0.307,6.748,0.343	0	0
-n5416552084	Quebrada Seca	9	Aragua, Venezuela	-67.279,10.263,-67.242,10.299	0	0
-n5418423541	Quebrada Seca	9	Miranda, Venezuela	-66.761,10.187,-66.724,10.223	0	0
-n5418461956	Quebrada de Cúa	9	Miranda, Venezuela	-66.916,10.174,-66.88,10.21	0	0
-n5579116457	Qusay`ir	9	محافظة حضرموت, اليمن	50.319,14.92,50.356,14.956	0	7
-n5587175259	Qumo	9	河北省, 中国	114.666,36.821,114.712,36.857	7	0
-n567030702	Qudsaiya	9	محافظة ريف دمشق, سوريا	36.194,33.529,36.237,33.565	11	9
-n567192375	Qurmos	9	محافظة حمص, سوريا	36.432,34.892,36.476,34.928	0	7
-n571210112	Qubtan al-Jabal	9	محافظة حلب, سوريا	36.927,36.246,36.972,36.282	0	7
-n572550801	Quteina	9	محافظة حمص, سوريا	36.607,34.629,36.651,34.665	0	7
-n5784037899	Quebrada Honda	9	Carabobo, Venezuela	-67.938,10.261,-67.901,10.297	0	0
-n5840141063	Quebrada Honda	9	Portuguesa, Venezuela	-69.015,9.576,-68.979,9.612	0	0
-n5881249807	Quanfu	9	四川省, 中国	103.779,29.601,103.821,29.637	7	0
+n4304792498	Qunle	9	Sichuan, China	106.581,31.514,106.623,31.55	7	0
+n4340682084	Qushi'an	9	Qinghai, China	100.211,35.308,100.255,35.344	7	0
+n4386680066	Quanzijie	9	Xinjiang, China	89.138,43.77,89.188,43.806	7	0
+n4393648181	Qush Tepah	9	Jowzjan Province, Afghanistan	65.366,36.066,65.41,36.102	0	0
+n4394431429	Qurghan	9	Faryab Province, Afghanistan	65.042,36.901,65.087,36.937	0	0
+n4420281027	Qush Khaane	9	North Khorasan Province, Iran	57.699,37.728,57.744,37.764	0	5
+n4435804004	Qumqisar	9	Xinjiang, China	77.63,38.817,77.677,38.853	7	0
+n4446265118	Quero	9	Veneto, Italy	11.905,45.903,11.956,45.939	11	6
+n448081705	Quecholac	9	Puebla, Mexico	-97.68,18.939,-97.642,18.975	0	8
+n448082223	Quimixtlán	9	Puebla, Mexico	-97.154,19.236,-97.116,19.272	0	0
+n4539969776	Quyu	9	Shanxi, China	110.601,37.862,110.646,37.898	7	0
+n4563497293	Quilá	9	Sinaloa, Mexico	-107.24,24.406,-107.2,24.442	0	7
+n4566695483	Qushi	9	Yunnan, China	98.584,25.213,98.623,25.249	7	0
+n4570332274	Qurma	9	Xinjiang, China	77.832,39.207,77.879,39.243	7	0
+n4570578414	Qumbash	9	Xinjiang, China	80.255,40.891,80.303,40.927	7	0
+n4575068393	Quanxi	9	Hubei, China	109.671,32.016,109.714,32.052	7	0
+n4698923725	Quli	9	Xinjiang, China	85.434,41.905,85.483,41.941	0	0
+n4727830567	Quitexe	9	Uíge Province, Angola	15.023,-7.96,15.06,-7.924	9	0
+n4734833684	Quanzhai	9	Henan, China	113.836,33.424,113.88,33.46	8	0
+n4759772127	Quanjuyong	9	Liaoning, China	120.866,41.953,120.914,41.989	7	0
+n4768937934	Quán Lào	9	Thanh Hóa Province, Vietnam	105.632,19.953,105.67,19.989	8	0
+n4791139385	Qushui	9	Sichuan, China	106.018,30.659,106.059,30.696	7	0
+n4937563450	Quebrada Seca	9	Barinas State, Venezuela	-70.337,8.682,-70.301,8.718	0	0
+n5134812127	Quzhang	9	Guangxi, China	109.544,21.834,109.582,21.87	7	0
+n5135662353	Quanshui	9	Guangxi, China	109.458,21.891,109.496,21.927	7	0
+n5159589306	Quanxi	9	Hunan, China	112.721,26.854,112.761,26.89	7	0
+n5252457326	Quita Calzón	9	Guarico State, Venezuela	-66.996,9.429,-66.959,9.465	0	0
+n5257296908	Quyuan	9	Hubei, China	110.803,30.914,110.845,30.95	8	0
+n5300913145	Quisiro	9	Zulia State, Venezuela	-71.307,10.864,-71.27,10.9	0	0
+n5314686613	Quebrada Arriba	9	Lara State, Venezuela	-70.557,10.221,-70.521,10.257	0	0
+n5331124080	Quebrada Honda	9	Falcon State, Venezuela	-68.565,11.156,-68.528,11.192	0	0
+n5366016343	Quibaxe	9	Bengo Province, Angola	14.573,-8.515,14.609,-8.479	9	0
+n5366753218	Quigua	9	Yaracuy State, Venezuela	-68.879,10.274,-68.843,10.31	0	0
+n5377255166	Qulut	9	Inner Mongolia, China	121.836,43.13,121.885,43.166	7	0
+n5409718272	Quxing	9	Henan, China	114.652,34.811,114.696,34.847	8	0
+n5414531834	Quinta de Santo António	9	São Tomé and Príncipe	6.712,0.307,6.748,0.343	0	0
+n5416552084	Quebrada Seca	9	Aragua State, Venezuela	-67.279,10.263,-67.242,10.299	0	0
+n5418423541	Quebrada Seca	9	Miranda State, Venezuela	-66.761,10.187,-66.724,10.223	0	0
+n5418461956	Quebrada de Cúa	9	Miranda State, Venezuela	-66.916,10.174,-66.88,10.21	0	0
+n5579116457	Qusay`ir	9	Hadramaut Governorate, Yemen	50.319,14.92,50.356,14.956	0	7
+n5587175259	Qumo	9	Hebei, China	114.666,36.821,114.712,36.857	7	0
+n567030702	Qudsaiya	9	Rif Dimashq Governorate, Syria	36.194,33.529,36.237,33.565	11	9
+n567192375	Qurmos	9	Homs Governorate, Syria	36.432,34.892,36.476,34.928	0	7
+n571210112	Qubtan al-Jabal	9	Aleppo Governorate, Syria	36.927,36.246,36.972,36.282	0	7
+n572550801	Quteina	9	Homs Governorate, Syria	36.607,34.629,36.651,34.665	0	7
+n5784037899	Quebrada Honda	9	Carabobo State, Venezuela	-67.938,10.261,-67.901,10.297	0	0
+n5840141063	Quebrada Honda	9	Portuguesa State, Venezuela	-69.015,9.576,-68.979,9.612	0	0
+n5881249807	Quanfu	9	Sichuan, China	103.779,29.601,103.821,29.637	7	0
 n58950371	Quito	8	Pichincha, Ecuador	-78.63,-0.338,-78.395,-0.102	17	12
-n5916603189	Quebrada de Armo	9	Portuguesa, Venezuela	-69.186,9.593,-69.149,9.629	0	0
-n5923864957	Qujing	9	宁夏回族自治区, 中国	106.024,38.063,106.07,38.099	7	0
-n5931629005	Qukou	9	宁夏回族自治区, 中国	106.594,38.854,106.64,38.891	7	0
-n614929494	Quartier-Morin	9	Département du Nord, Ayiti	-72.177,19.679,-72.139,19.715	10	8
-n6244751670	Qukou	9	重庆市, 中国	108.457,31.121,108.499,31.157	7	0
-n6255606924	Quchi	9	重庆市, 中国	109.725,31.017,109.767,31.053	7	0
-n6271935423	Quetchehueca	9	Sonora, México	-109.97,27.246,-109.929,27.282	0	6
-n6298248887	Qugou	9	河南省, 中国	114.185,36.093,114.23,36.129	7	0
-n6385641269	Qunsheng	9	黑龙江省, 中国	130.123,46.63,130.175,46.666	7	0
-n6575458133	Quisqueya I	9	San Pedro de Macorís, República Dominicana	-69.372,18.5,-69.334,18.536	0	8
-n6652326561	Qucun	9	河南省, 中国	114.99,35.376,115.035,35.412	7	0
-n6718955943	Quanzhang	9	山西省, 中国	111.083,35.644,111.127,35.68	7	0
-n6746098827	Qubai	9	江西省, 中国	114.28,26.805,114.321,26.841	7	0
-n6772316539	Qutun	9	河南省, 中国	112.002,33.022,112.045,33.058	7	0
-n6774584854	Quanqiao	9	河南省, 中国	112.94,33.137,112.983,33.173	7	0
-n6818142936	Quliang	9	河南省, 中国	113.567,34.498,113.611,34.535	8	0
-n6938271339	Quelepa	9	San Miguel, El Salvador	-88.252,13.502,-88.215,13.538	9	0
-n699768563	Quxi	9	浙江省, 中国	120.51,27.971,120.551,28.007	8	0
-n701552410	Quimbele	9	Uíge, Angola	16.197,-6.542,16.233,-6.506	10	0
+n5916603189	Quebrada de Armo	9	Portuguesa State, Venezuela	-69.186,9.593,-69.149,9.629	0	0
+n5923864957	Qujing	9	Ningxia, China	106.024,38.063,106.07,38.099	7	0
+n5931629005	Qukou	9	Ningxia, China	106.594,38.854,106.64,38.891	7	0
+n614929494	Quartier-Morin	9	Département du Nord, Haiti	-72.177,19.679,-72.139,19.715	10	8
+n6255606924	Quchi	9	Chongqing, China	109.725,31.017,109.767,31.053	7	0
+n6271935423	Quetchehueca	9	Sonora, Mexico	-109.97,27.246,-109.929,27.282	0	6
+n6298248887	Qugou	9	Henan, China	114.185,36.093,114.23,36.129	7	0
+n6385641269	Qunsheng	9	Heilongjiang, China	130.123,46.63,130.175,46.666	7	0
+n6427638391	Qubla Ústúrt	9	Republic of Karakalpakstan, Uzbekistan	58.224,44.009,58.274,44.045	9	6
+n6575458133	Quisqueya I	9	San Pedro de Macorís, Dominican Republic	-69.372,18.5,-69.334,18.536	0	8
+n6652326561	Qucun	9	Henan, China	114.99,35.376,115.035,35.412	7	0
+n6718955943	Quanzhang	9	Shanxi, China	111.083,35.644,111.127,35.68	7	0
+n6746098827	Qubai	9	Jiangxi, China	114.28,26.805,114.321,26.841	7	0
+n6772316539	Qutun	9	Henan, China	112.003,33.022,112.045,33.058	7	0
+n6774584854	Quanqiao	9	Henan, China	112.94,33.137,112.983,33.173	7	0
+n6818142936	Quliang	9	Henan, China	113.567,34.498,113.611,34.535	8	0
+n699768563	Quxi	9	Zhejiang, China	120.51,27.971,120.551,28.007	8	0
+n701552410	Quimbele	9	Uíge Province, Angola	16.197,-6.542,16.233,-6.506	10	0
 n703168435	Quimbaya	9	Quindío, Colombia	-75.781,4.604,-75.745,4.64	12	8
 n703168493	Quipile	9	Cundinamarca, Colombia	-74.552,4.726,-74.516,4.762	0	7
 n703168530	Quinchía	9	Risaralda, Colombia	-75.748,5.32,-75.711,5.356	0	8
 n703168577	Quetame	9	Cundinamarca, Colombia	-73.881,4.313,-73.845,4.349	0	7
-n703168842	Quípama	9	Boyacá, Colombia	-74.199,5.505,-74.163,5.541	10	7
-n7189793066	Qunlong	9	四川省, 中国	106.048,31.25,106.09,31.286	7	0
-n7199465190	Quzhou	9	河北省, 中国	114.924,36.757,114.969,36.793	7	0
-n7278322834	Quantou	9	河北省, 中国	115.785,37.847,115.831,37.883	7	0
-n7278330221	Quiha	9	ትግራይ تجراى, Ethiopia	39.528,13.459,39.565,13.495	9	0
-n7361626850	Quyangqiao	9	河北省, 中国	114.456,38.218,114.502,38.254	8	0
-n7417083920	Quinga	9	Nampula, Moçambique	40.206,-15.844,40.244,-15.808	0	0
-n747671403	Qusayba'	9	منطقة القصيم, السعودية	43.616,26.869,43.656,26.905	0	0
-n7554426073	Quan'an	9	四川省, 中国	104.886,29.57,104.927,29.606	7	0
-n7693944002	Quyang	9	广西壮族自治区, 中国	106.298,23.294,106.337,23.33	7	0
-n7730432781	Qurayshah	9	القضارف, السودان	35.908,13.696,35.945,13.732	0	0
-n7817284544	Quanzhou	9	广西壮族自治区, 中国	111.044,25.908,111.084,25.944	8	0
-n7831296971	Quantou	9	河北省, 中国	116,38.845,116.046,38.881	7	0
-n7836423870	Quancun	9	河北省, 中国	116.502,38.546,116.548,38.582	7	0
-n784030801	Qushui	9	云南省, 中国	102.145,22.498,102.184,22.534	8	0
-n7924750446	Qugou	9	河北省, 中国	116.231,39.268,116.277,39.304	8	0
-n81458885	Quetta	8	بلوچستان, پاکستان	66.934,30.124,67.101,30.268	16	12
-n821045217	Qurchbashi	9	استان مرکزی, ایران	49.854,33.657,49.898,33.693	10	6
-n832423725	Qushchi	9	استان آذربایجان غربی, ایران	45.014,37.975,45.06,38.011	11	6
-n849635027	Quiindy	9	Paraguarí, Paraguay / Paraguái	-57.252,-25.994,-57.212,-25.958	10	0
-n8702409908	Quý Lộc	9	Tỉnh Thanh Hóa, Việt Nam	105.54,20.049,105.578,20.085	3	0
-n9053936298	Quebrada de Piedra	9	Mérida, Venezuela	-71.099,9.103,-71.062,9.139	0	0
-n908782088	Quissico	9	Inhambane, Moçambique	34.722,-24.735,34.762,-24.699	10	0
-n9090131567	Quebrada Cayuco	9	Ngäbe-Buglé, Panamá	-82.031,8.802,-81.994,8.838	0	4
-n945761212	Quanjiang	9	江西省, 中国	114.489,26.308,114.529,26.344	8	0
-n9654265916	Quanfang	9	河北省, 中国	114.693,39.327,114.739,39.363	7	0
-n9695471812	Quissaca	9	Uíge, Angola	16.325,-6.944,16.361,-6.907	0	0
-n9813174899	Quanpu	9	山东省, 中国	116.091,35.682,116.136,35.718	7	0
-n9820662739	Quảng Phú	8	Tỉnh Thanh Hóa, Việt Nam	105.815,19.75,105.853,19.786	2	8
+n7189793066	Qunlong	9	Sichuan, China	106.048,31.25,106.09,31.286	7	0
+n7199465190	Quzhou	9	Hebei, China	114.924,36.757,114.969,36.793	7	0
+n7278322834	Quantou	9	Hebei, China	115.785,37.847,115.831,37.883	7	0
+n7278330221	Quiha	9	Tigray, Ethiopia	39.528,13.459,39.565,13.495	9	0
+n7361626850	Quyangqiao	9	Hebei, China	114.456,38.218,114.502,38.254	8	0
+n7417083920	Quinga	9	Nampula Province, Mozambique	40.206,-15.844,40.244,-15.808	0	0
+n747671403	Qusayba'	9	Al-Qassim Province, Saudi Arabia	43.616,26.869,43.656,26.905	0	0
+n7554426073	Quan'an	9	Sichuan, China	104.886,29.57,104.927,29.606	7	0
+n7693944002	Quyang	9	Guangxi, China	106.298,23.294,106.337,23.33	7	0
+n7730432781	Qurayshah	9	Al Qadarif State, Sudan	35.908,13.696,35.945,13.732	0	0
+n7817284544	Quanzhou	9	Guangxi, China	111.044,25.908,111.084,25.944	8	0
+n7831296971	Quantou	9	Hebei, China	116,38.845,116.046,38.881	7	0
+n7836423870	Quancun	9	Hebei, China	116.502,38.546,116.548,38.582	7	0
+n784030801	Qushui	9	Yunnan, China	102.145,22.498,102.184,22.534	8	0
+n7924750446	Qugou	9	Hebei, China	116.231,39.268,116.277,39.304	8	0
+n832423725	Qushchi	9	West Azerbaijan Province, Iran	45.014,37.975,45.06,38.011	11	6
+n849635027	Quiindy	9	Department of Paraguari, Paraguay	-57.252,-25.994,-57.212,-25.958	10	0
+n9053936298	Quebrada de Piedra	9	Merida State, Venezuela	-71.099,9.103,-71.062,9.139	0	0
+n908782088	Quissico	9	Inhambane Province, Mozambique	34.723,-24.735,34.762,-24.699	10	0
+n9090131567	Quebrada Cayuco	9	Ngäbe-Buglé, Panama	-82.031,8.802,-81.994,8.838	0	4
+n945761212	Quanjiang	9	Jiangxi, China	114.489,26.308,114.529,26.344	8	0
+n9654265916	Quanfang	9	Hebei, China	114.693,39.327,114.739,39.363	7	0
+n9695471812	Quissaca	9	Uíge Province, Angola	16.325,-6.944,16.361,-6.907	0	0
+n9813174899	Quanpu	9	Shandong, China	116.091,35.682,116.136,35.718	7	0
 n982912449	Queenstown	9	Pomeroon-Supenaam, Guyana	-58.51,7.177,-58.473,7.213	0	0
-r10013409	Quartier 13	6	Kinshasa, République démocratique du Congo	15.365,-4.427,15.381,-4.415	0	0
-r10014350	Quartier 7	6	Kinshasa, République démocratique du Congo	15.368,-4.406,15.376,-4.396	0	0
-r10014351	Quartier 6	6	Kinshasa, République démocratique du Congo	15.368,-4.418,15.375,-4.405	0	0
-r10014522	Quartier 4	6	Kinshasa, République démocratique du Congo	15.374,-4.414,15.384,-4.406	0	0
-r10014523	Quartier 5	6	Kinshasa, République démocratique du Congo	15.372,-4.418,15.381,-4.407	0	0
-r10014524	Quartier 3	6	Kinshasa, République démocratique du Congo	15.375,-4.407,15.385,-4.4	0	0
-r10014589	Quartier 10	6	Kinshasa, République démocratique du Congo	15.38,-4.416,15.388,-4.407	0	0
-r10014621	Quartier 9	6	Kinshasa, République démocratique du Congo	15.36,-4.424,15.369,-4.405	0	0
-r10020932	Quartier 1	6	Kinshasa, République démocratique du Congo	15.369,-4.398,15.376,-4.389	0	0
-r10020961	Quartier 2	6	Kinshasa, République démocratique du Congo	15.376,-4.401,15.384,-4.394	0	0
-r10021010	Quartier 12	6	Kinshasa, République démocratique du Congo	15.376,-4.398,15.39,-4.391	0	0
-r10021011	Quartier 11	6	Kinshasa, République démocratique du Congo	15.383,-4.407,15.39,-4.397	0	0
-r10021038	Quartier 8	6	Kinshasa, République démocratique du Congo	15.362,-4.406,15.371,-4.387	0	0
-r10024896	Quhuai Subdistrict	6	河南省, 中国	114.614,32.904,114.689,32.973	7	0
-r10151165	Quincy	10	Michigan, United States	-84.942,41.898,-84.825,41.986	8	6
-r10180636	Querbach	10	Baden-Württemberg, Deutschland	7.858,48.581,7.935,48.607	7	0
-r10207284	Qutang	9	江苏省, 中国	120.253,32.437,120.374,32.578	7	0
+r10090773	Quepem	4	Goa, India	73.935,15.041,74.2,15.278	10	0
+r10151165	Quincy Township	6	Michigan, United States	-84.942,41.898,-84.825,41.986	8	0
+r10180636	Querbach	10	Baden-Württemberg, Germany	7.858,48.581,7.935,48.607	7	0
+r10207284	Qutang	9	Jiangsu, China	120.253,32.437,120.374,32.578	7	0
 r1022345	Quidenham	11	England, United Kingdom	0.916,52.434,1.034,52.5	10	5
-r10266709	Qulansiyah wa `Abd al Kuri	6	محافظة أرخبيل سقطرى, اليمن	51.858,11.908,53.769,12.913	10	8
-r1029026	Quittebeuf	10	Normandie, France	0.967,49.089,1.039,49.123	12	5
-r10342784	Quincy	6	Michigan, United States	-88.616,47.128,-88.574,47.171	8	0
-r104061	Quiapo	6	Metro Manila, Philippines	120.981,14.593,120.991,14.604	13	0
-r104237	Quevillon	10	Normandie, France	0.931,49.388,0.987,49.433	11	5
-r10560330	Qulut Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	121.73,42.916,122.132,43.24	7	0
-r10570381	Quiroga	9	Galicia, España	-7.412,42.326,-7.034,42.708	10	6
+r10266709	Qulansiyah wa `Abd al Kuri	4	Socotra Governorate, Yemen	51.858,11.908,53.769,12.913	10	8
+r10271940	Quintana del Castillo	10	Castile and León, Spain	-6.098,42.654,-6.054,42.695	11	2
+r1029026	Quittebeuf	10	Normandy, France	0.967,49.089,1.039,49.123	12	5
+r10307634	Quintana	11	Autonomous Community of the Basque Country, Spain	-2.515,42.647,-2.446,42.698	9	2
+r10342784	Quincy Township	6	Michigan, United States	-88.616,47.128,-88.574,47.171	8	0
+r104237	Quevillon	10	Normandy, France	0.931,49.388,0.987,49.433	11	5
+r10560330	Qulut Town	6	Inner Mongolia, China	121.73,42.916,122.132,43.24	0	0
 r10594917	Queenstown	9	Tasmania, Australia	145.475,-42.17,145.606,-42	13	6
 r10598721	Quamby Brook	11	Tasmania, Australia	146.68,-41.62,146.782,-41.556	7	0
 r10598723	Quamby Bend	11	Tasmania, Australia	146.845,-41.499,146.895,-41.46	6	0
-r1060406	Quiddelbach	10	Rheinland-Pfalz, Deutschland	6.918,50.336,6.955,50.363	10	4
+r1060406	Quiddelbach	10	Rhineland-Palatinate, Germany	6.918,50.336,6.955,50.363	10	4
+r10655332	Quilômetro Quinze	11	Santa Catarina, Brazil	-49.887,-27.348,-49.849,-27.31	0	0
 r106569	Quezon City	8	Metro Manila, Philippines	120.99,14.59,121.134,14.776	17	12
-r1067782	Quinéville	10	Normandie, France	-1.332,49.502,-1.278,49.519	11	4
-r1068067	Quibou	10	Normandie, France	-1.241,49.045,-1.179,49.103	10	5
-r10693001	Qunshan	9	黑龙江省, 中国	127.417,49.19,127.776,49.372	8	6
-r10715556	Qujiang Subdistrict	8	四川省, 中国	106.908,30.804,107.003,30.881	7	11
-r10715557	Qunan Subdistrict	9	四川省, 中国	106.907,30.77,106.963,30.849	7	0
+r1067782	Quinéville	10	Normandy, France	-1.332,49.502,-1.278,49.519	11	4
+r1068067	Quibou	10	Normandy, France	-1.241,49.045,-1.179,49.103	10	5
+r10715556	Qujiang Subdistrict	9	Sichuan, China	106.908,30.804,107.003,30.881	7	0
+r10715556	Qujiang	9	Sichuan, China	106.908,30.804,107.003,30.881	7	0
+r10715557	Qunan	9	Sichuan, China	106.907,30.77,106.963,30.849	7	0
+r10715557	Qunan Subdistrict	9	Sichuan, China	106.907,30.77,106.963,30.849	7	0
 r1073928	Quitman County	4	Georgia, United States	-85.142,31.771,-84.907,31.992	12	0
-r108121	Quilanga Canton	4	Loja, Ecuador	-79.472,-4.457,-79.307,-4.247	9	0
-r10840915	Quail Hill - Open Space	6	California, United States	-117.803,33.642,-117.778,33.663	0	0
-r10840916	Quail Hill	6	California, United States	-117.788,33.637,-117.76,33.658	0	0
-r109257	Quevedo Canton	4	Los Ríos, Ecuador	-79.617,-1.195,-79.369,-0.939	10	0
-r10929580	Qudi	9	山东省, 中国	117.185,37.057,117.353,37.206	8	0
-r11003983	Quintero	10	Apure, Venezuela	-69.91,7.608,-69.586,7.853	4	0
-r11012420	Qudsaiya District	4	محافظة ريف دمشق, سوريا	35.934,33.515,36.27,33.772	10	0
-r11012421	Qudsaiya Subdistrict	5	محافظة ريف دمشق, سوريا	36.146,33.515,36.27,33.624	0	0
-r11012474	Quchan	9	استان خراسان رضوی, ایران	58.476,37.079,58.541,37.123	14	10
-r110719	Quintero	9	Región de Valparaíso, Chile	-71.548,-32.924,-71.388,-32.765	12	8
-r11073229	Quebrada Honda de Guache	6	Lara, Venezuela	-69.612,9.522,-69.365,9.671	4	0
-r110807	Quilpué	8	Región de Valparaíso, Chile	-71.494,-33.246,-70.985,-33.001	13	10
+r108121	Quilanga	4	Loja, Ecuador	-79.472,-4.457,-79.307,-4.247	9	0
+r109257	Quevedo	4	Los Ríos, Ecuador	-79.617,-1.195,-79.369,-0.939	10	0
+r11012420	Qudsaiya District	4	Rif Dimashq Governorate, Syria	35.934,33.515,36.27,33.772	0	0
+r11012421	Qudsaiya Subdistrict	4	Rif Dimashq Governorate, Syria	36.146,33.515,36.27,33.624	0	0
+r11012474	Quchan	8	Razavi Khorasan, Iran	58.476,37.079,58.541,37.123	14	10
+r110719	Quintero	9	Valparaiso Region, Chile	-71.548,-32.924,-71.388,-32.765	12	8
+r110807	Quilpué	8	Valparaiso Region, Chile	-71.494,-33.246,-70.985,-33.001	13	10
 r110824	Queen Creek	9	Arizona, United States	-111.703,33.147,-111.546,33.288	14	9
-r11094072	Quziabad	10	استان فارس, ایران	52.597,31.161,52.609,31.168	6	0
+r11094072	Quziabad	10	Fars Province, Iran	52.597,31.161,52.609,31.168	6	0
 r1111039	Quet-en-Beaumont	10	Auvergne-Rhône-Alpes, France	5.85,44.819,5.9,44.852	10	3
+r11162241	Quilengues	9	Huíla Province, Angola	13.553,-14.517,14.367,-13.805	10	9
+r11162245	Quipungo	9	Huíla Province, Angola	14.134,-15.688,14.934,-14.394	9	10
+r11256346	Quilo-quilo South	10	Batangas, Philippines	121.223,13.846,121.277,13.859	0	7
+r11256347	Quilo-quilo North	10	Batangas, Philippines	121.21,13.852,121.241,13.872	0	6
 r11273312	Queenstown - Fort Ordance - Smythfield	11	East Berbice-Corentyne, Guyana	-57.523,6.244,-57.507,6.261	0	0
-r11275941	Queensferry	10	Cymru / Wales, United Kingdom	-3.03,53.185,-2.969,53.213	11	0
+r11275941	Queensferry	10	Wales, United Kingdom	-3.03,53.185,-2.969,53.213	11	0
 r112793	Quinssaines	10	Auvergne-Rhône-Alpes, France	2.443,46.273,2.538,46.345	10	6
-r11313191	Quebrada de Loro	10	Ngäbe-Buglé, Panamá	-81.945,8.316,-81.9,8.383	7	6
-r113196	Quillota	8	Región de Valparaíso, Chile	-71.453,-32.973,-71.12,-32.83	13	9
-r113240	Quinindé Canton	4	Esmeraldas, Ecuador	-79.832,-0.04,-78.917,0.678	11	0
-r113436	Quero Canton	4	Tungurahua, Ecuador	-78.726,-1.508,-78.538,-1.352	9	0
+r11313191	Quebrada de Loro	10	Ngäbe-Buglé, Panama	-81.945,8.316,-81.9,8.383	7	6
+r113196	Quillota	8	Valparaiso Region, Chile	-71.453,-32.973,-71.12,-32.83	13	9
+r113240	Quinindé	4	Esmeraldas, Ecuador	-79.832,-0.04,-78.917,0.678	11	0
+r113436	Quero	4	Tungurahua, Ecuador	-78.726,-1.508,-78.538,-1.352	9	0
 r1136114	Quincié-en-Beaujolais	10	Auvergne-Rhône-Alpes, France	4.578,46.079,4.65,46.144	11	6
-r11370842	Queck	10	Hessen, Deutschland	9.498,50.694,9.609,50.729	8	5
+r11370842	Queck	10	Hesse, Germany	9.498,50.694,9.609,50.729	8	5
 r113714	Quito Canton	4	Pichincha, Ecuador	-78.948,-0.596,-78.165,0.256	12	0
 r114346	Quevauvillers	10	Hauts-de-France, France	2.05,49.789,2.102,49.838	11	6
-r11502502	Quilquihue	6	Neuquén, Argentina	-71.32,-40.084,-71.285,-40.057	0	0
 r115214	Queen City	10	Texas, United States	-94.178,33.135,-94.131,33.176	11	6
 r11527910	Quemú Quemú	10	La Pampa, Argentina	-63.578,-36.063,-63.552,-36.044	10	7
+r11643819	Quara	11	Emilia-Romagna, Italy	10.494,44.343,10.528,44.368	9	4
 r11675811	Quinalow	10	Queensland, Australia	151.558,-27.189,151.665,-27.088	9	3
 r11676687	Quetta	6	Queensland, Australia	146.755,-23.463,147.295,-22.921	7	0
-r11676703	Quilpie Shire	4	Queensland, Australia	141.704,-27.652,145.463,-24.649	10	0
+r11676703	Quilpie Shire	5	Queensland, Australia	141.704,-27.652,145.463,-24.649	10	0
 r11676704	Quilpie	9	Queensland, Australia	143.443,-27.652,145.182,-25.918	12	5
-r11676776	Queenton	6	Queensland, Australia	146.262,-20.09,146.303,-20.059	8	0
 r11688709	Quindalup	6	Western Australia, Australia	115.072,-33.7,115.166,-33.621	11	0
-r11688718	Quedjinup	6	Western Australia, Australia	115.058,-33.646,115.105,-33.62	7	0
 r11688735	Queenwood	6	Western Australia, Australia	115.868,-33.566,115.95,-33.5	7	0
-r11689091	Quindanning	6	Western Australia, Australia	116.409,-33.086,116.603,-32.963	9	0
-r11689293	Queens Park	6	Western Australia, Australia	115.933,-32.013,115.962,-31.996	10	0
 r11689479	Quairading	9	Western Australia, Australia	117.308,-32.08,117.494,-31.889	11	5
 r11689535	Quelagetting	6	Western Australia, Australia	117.002,-31.539,117.163,-31.38	0	0
-r11689649	Quinns Rocks	6	Western Australia, Australia	115.686,-31.679,115.71,-31.652	10	0
 r11689690	Quellington	6	Western Australia, Australia	116.761,-31.832,116.874,-31.744	0	0
 r11690428	Quinninup	10	Western Australia, Australia	116.156,-34.541,116.405,-34.376	9	0
 r11690461	Qualeup	6	Western Australia, Australia	116.72,-33.963,116.926,-33.755	7	0
-r11693255	Queensferry	6	Victoria, Australia	145.497,-38.422,145.506,-38.416	0	0
-r11820846	Qüxü town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.579,29.326,90.88,29.601	9	8
-r1182795	Quincerot	10	Bourgogne-Franche-Comté, France	4.14,47.923,4.188,47.96	10	3
-r11836056	Qugana Town	6	甘肃省, 中国	104.48,33.22,104.76,33.522	7	8
+r11807291	Quizenga	4	Malanje Province, Angola	15.1,-9.637,15.637,-9.169	0	0
+r11807304	Quitapa	4	Malanje Province, Angola	17.789,-10.723,18.711,-9.668	7	0
+r11820846	Qüxü town	8	Xizang, China	90.579,29.326,90.88,29.601	9	8
+r11820846	Qüxü	8	Xizang, China	90.579,29.326,90.88,29.601	9	8
+r1182795	Quincerot	10	Bourgogne – Franche-Comté, France	4.14,47.923,4.188,47.96	10	3
+r11836056	Qugana Town	9	Gansu, China	104.48,33.22,104.76,33.522	7	8
+r11836056	Qugana	9	Gansu, China	104.48,33.22,104.76,33.522	7	8
 r11837369	Qu'Appelle	9	Saskatchewan, Canada	-103.885,50.528,-103.862,50.557	11	0
 r118464	Quincieux	10	Auvergne-Rhône-Alpes, France	4.734,45.894,4.811,45.939	11	7
-r1184867	Quierschied	10	Saarland, Deutschland	6.992,49.283,7.062,49.351	12	8
-r1185525	Queidersbach	10	Rheinland-Pfalz, Deutschland	7.606,49.357,7.694,49.398	11	6
-r11856782	Qufen Tibetan Ethnic	6	甘肃省, 中国	97.393,38.785,99.18,39.727	7	6
-r11871223	Qubadli District	3	Azərbaycan	46.38,39.132,46.849,39.535	12	0
+r1184867	Quierschied	10	Saarland, Germany	6.992,49.283,7.062,49.351	12	8
+r1185525	Queidersbach	10	Rhineland-Palatinate, Germany	7.606,49.357,7.694,49.398	11	6
+r11856782	Qufen Tibetan Ethnic Township	9	Gansu, China	97.393,38.785,99.18,39.727	7	6
+r11856782	Qufen	9	Gansu, China	97.393,38.785,99.18,39.727	7	6
+r11871223	Qubadli District	4	Azerbaijan	46.38,39.132,46.849,39.535	12	0
+r11909464	Quipile	4	Cundinamarca, Colombia	-74.61,4.622,-74.5,4.8	11	0
 r11922185	Quetrequén	10	La Pampa, Argentina	-64.532,-35.065,-64.513,-35.052	9	5
 r119547	Quitman	9	Georgia, United States	-83.583,30.759,-83.527,30.819	12	7
-r11976436	Quissanga	9	Cabo Delgado, Moçambique	40.004,-12.845,40.625,-12.307	10	0
+r11976436	Quissanga	9	Cabo Delgado Province, Mozambique	40.004,-12.845,40.625,-12.307	10	0
 r1197644	Questrecques	10	Hauts-de-France, France	1.726,50.651,1.772,50.679	10	5
 r1198660	Quéant	10	Hauts-de-France, France	2.956,50.149,3.013,50.195	11	5
 r1198661	Quernes	10	Hauts-de-France, France	2.347,50.594,2.389,50.61	10	5
 r11992232	Quill Lake	10	Saskatchewan, Canada	-104.268,52.067,-104.244,52.075	10	0
-r11998009	Quanshang	9	福建省, 中国	116.832,26.317,117.04,26.49	7	0
-r11998814	Quinton	10	New Jersey, United States	-75.46,39.472,-75.307,39.579	10	6
+r11998009	Quanshang	9	Fujian, China	116.832,26.317,117.04,26.49	7	0
+r11998814	Quinton Township	10	New Jersey, United States	-75.46,39.472,-75.307,39.579	10	6
 r12089662	Quili Malal	11	Neuquén, Argentina	-69.818,-38.328,-69.811,-38.326	9	4
 r120941	Queyssac-les-Vignes	10	Nouvelle-Aquitaine, France	1.741,44.941,1.793,44.984	10	4
-r12119805	Quanxiu	6	福建省, 中国	118.58,24.874,118.614,24.898	7	0
-r1216808	Quincy	9	Florida, United States	-84.621,30.538,-84.548,30.603	13	7
-r12230159	Quincy	10	Pennsylvania, United States	-77.642,39.772,-77.461,39.85	9	7
-r12245238	Quanzhuang Subdistrict	6	广东省, 中国	110.379,21.233,110.419,21.264	7	0
+r1216808	Quincy	10	Florida, United States	-84.621,30.538,-84.548,30.603	13	7
+r12230159	Quincy Township	6	Pennsylvania, United States	-77.642,39.772,-77.461,39.85	9	0
 r1227093	Quincampoix-Fleuzy	10	Hauts-de-France, France	1.739,49.727,1.798,49.764	10	5
-r12278652	Quxi Subdistrict	6	广东省, 中国	116.383,23.539,116.463,23.606	8	0
-r12300366	Qusum town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	92.033,29.023,92.4,29.248	7	6
-r12303080	Qunub township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	89.106,29.001,89.24,29.119	8	0
-r12309327	Qutang town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	86.925,27.82,87.614,28.464	7	0
-r12309329	Qulho	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	87.218,28.492,87.495,28.722	8	0
-r12311244	Qu'og township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	87.204,29.258,87.629,29.662	7	0
-r12311875	Quxar town	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	87.58,28.971,87.707,29.132	8	0
-r12334768	Quping	10	陕西省, 中国	109.513,37.999,109.557,38.023	0	5
-r12348098	Qu'nyido township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	97.691,31.192,98.091,31.611	7	0
+r12300366	Qusum town	8	Xizang, China	92.033,29.023,92.4,29.248	7	6
+r12303080	Qunub	9	Xizang, China	89.106,29.001,89.24,29.119	8	0
+r12303080	Qunub township	9	Xizang, China	89.106,29.001,89.24,29.119	8	0
+r12309327	Qutang town	9	Xizang, China	86.925,27.82,87.614,28.464	7	0
+r12309327	Qutang	9	Xizang, China	86.925,27.82,87.614,28.464	7	0
+r12309329	Qulho	9	Xizang, China	87.218,28.492,87.495,28.722	8	0
+r12311244	Qu'og township	9	Xizang, China	87.204,29.258,87.629,29.662	7	0
+r12311244	Qu'og	9	Xizang, China	87.204,29.258,87.629,29.662	7	0
+r12311875	Quxar	9	Xizang, China	87.58,28.971,87.707,29.132	8	0
+r12311875	Quxar town	9	Xizang, China	87.58,28.971,87.707,29.132	8	0
+r12334768	Quping	10	Shaanxi, China	109.513,37.999,109.557,38.023	0	5
+r12336650	Quipot	10	Batangas, Philippines	121.341,13.732,121.406,13.783	4	6
+r12339482	Qundo	9	Xizang, China	95.468,29.947,95.965,30.573	0	0
+r12348098	Qu'nyido township	9	Xizang, China	97.691,31.192,98.091,31.611	7	0
 r1236015	Quœux-Haut-Maînil	10	Hauts-de-France, France	2.074,50.279,2.14,50.322	10	4
-r12363808	Quelicai	4	Baukau, Timor-Leste	126.459,-8.683,126.64,-8.512	9	0
-r124286	Quistinic	10	Bretagne, France	-3.201,47.879,-3.073,47.945	12	6
-r124617	Quissac-en-Quercy	10	Occitanie, France	1.689,44.588,1.746,44.66	10	4
-r1246489	Quirnbach/Pfalz	10	Rheinland-Pfalz, Deutschland	7.378,49.462,7.438,49.494	10	5
-r12496604	Quappendorf	11	Brandenburg, Deutschland	14.248,52.61,14.296,52.647	8	3
-r1249732	Quirnheim	10	Rheinland-Pfalz, Deutschland	8.112,49.563,8.141,49.597	10	5
+r12363808	Quelicai	4	Baucau, East Timor	126.459,-8.683,126.64,-8.512	9	0
+r124286	Quistinic	10	Brittany, France	-3.201,47.879,-3.073,47.945	12	6
+r124617	Quissac-en-Quercy	10	Occitania, France	1.689,44.588,1.746,44.66	10	4
+r1246489	Quirnbach/Pfalz	10	Rhineland-Palatinate, Germany	7.378,49.462,7.438,49.494	10	5
+r12496604	Quappendorf	11	Brandenburg, Germany	14.248,52.61,14.296,52.647	8	3
+r1249732	Quirnheim	10	Rhineland-Palatinate, Germany	8.112,49.563,8.141,49.597	10	5
 r125039	Queuille	10	Auvergne-Rhône-Alpes, France	2.81,45.951,2.87,45.995	11	4
-r1250563	Qukës	6	Qarku i Elbasanit, Shqipëria	20.393,41.018,20.561,41.16	10	7
+r1250563	Qukës	6	Albania	20.393,41.018,20.561,41.16	10	7
 r1252925	Quthing District	3	Lesotho	27.557,-30.678,28.37,-30.023	11	0
+r125550	Quelneuc	10	Brittany, France	-2.097,47.812,-2.035,47.869	10	0
+r12555093	Quintela do Pando	11	Galicia, Spain	-7.149,42.179,-7.117,42.219	7	2
+r12555109	Quintela de Umoso	11	Galicia, Spain	-7.075,42.127,-7.027,42.153	7	2
+r12555128	Quintela de Hedroso	11	Galicia, Spain	-7.072,42.182,-7.033,42.217	7	2
+r12557762	Quiroga	9	Galicia, Spain	-7.291,42.456,-7.245,42.498	7	6
+r12560934	Quindous	11	Galicia, Spain	-7.02,42.837,-6.979,42.87	8	3
+r12560946	Quintá	11	Galicia, Spain	-7.147,42.776,-7.121,42.801	6	3
+r12560979	Queizán	11	Galicia, Spain	-7.056,42.979,-7.006,43.026	7	3
+r12565979	Quereño	11	Galicia, Spain	-6.87,42.41,-6.814,42.457	8	4
+r12566081	Queizás	11	Galicia, Spain	-7.465,41.907,-7.435,41.928	7	5
+r12566085	Queirugás	11	Galicia, Spain	-7.41,41.946,-7.361,41.977	7	3
+r12578477	Quindimil	11	Galicia, Spain	-7.903,42.881,-7.878,42.906	7	2
+r12603388	Queixeiro	11	Galicia, Spain	-8.093,43.367,-8.009,43.417	7	4
 r126098	Quincy	8	Illinois, United States	-91.428,39.899,-91.316,39.972	14	9
-r126413	Quetteville	10	Normandie, France	0.275,49.319,0.326,49.371	11	5
+r12622049	Queiruga	11	Galicia, Spain	-9.042,42.665,-8.997,42.685	8	5
+r12623373	Quintela de Leirado	10	Galicia, Spain	-8.125,42.133,-8.092,42.158	7	4
+r12632236	Quins	11	Galicia, Spain	-8.267,42.266,-8.159,42.315	8	5
+r126413	Quetteville	10	Normandy, France	0.275,49.319,0.326,49.371	11	5
+r12654466	Quintillán	11	Galicia, Spain	-8.391,42.603,-8.326,42.655	7	4
+r12684059	Quinte	11	Galicia, Spain	-7.527,42.903,-7.504,42.921	7	3
 r128025	Queige	10	Auvergne-Rhône-Alpes, France	6.419,45.68,6.512,45.738	11	5
-r1282260	Quenne	10	Bourgogne-Franche-Comté, France	3.62,47.764,3.692,47.793	10	5
+r1282260	Quenne	10	Bourgogne – Franche-Comté, France	3.62,47.764,3.692,47.793	10	5
 r128782	Quasqueton	10	Iowa, United States	-91.773,42.387,-91.744,42.403	11	5
-r12878486	Qugou	9	安徽省, 中国	116.595,33.95,116.778,34.023	7	0
+r12878486	Qugou	9	Anhui, China	116.595,33.95,116.778,34.023	7	0
+r12891804	Quibuar	10	Pangasinan, Philippines	119.963,16.082,119.997,16.105	0	6
 r129041	Quimby	10	Iowa, United States	-95.652,42.623,-95.633,42.634	10	5
-r12922176	Quanyang	9	安徽省, 中国	115.391,33.052,115.528,33.127	7	0
+r12922176	Quanyang	9	Anhui, China	115.391,33.052,115.528,33.127	7	0
 r129611	Quinter	10	Kansas, United States	-100.245,39.052,-100.223,39.075	11	5
-r12967525	Quheh	10	استان البرز, ایران	50.809,35.837,50.818,35.844	8	0
-r129754	Quingey	10	Bourgogne-Franche-Comté, France	5.854,47.084,5.91,47.14	12	6
+r12967525	Quheh	10	Alborz Province, Iran	50.809,35.837,50.818,35.844	8	0
+r129754	Quingey	10	Bourgogne – Franche-Comté, France	5.854,47.084,5.91,47.139	12	6
 r130066	Quenemo	10	Kansas, United States	-95.533,38.571,-95.52,38.587	10	5
 r130496	Quintenas	10	Auvergne-Rhône-Alpes, France	4.669,45.171,4.735,45.212	11	6
-r13080399	Quebrada de Guaranache	11	Sucre, Venezuela	-64.155,10.3,-64.151,10.303	0	0
-r1311143	Quitzdorf am See - Kwětanecy při jězoru	6	Sachsen, Deutschland	14.671,51.251,14.782,51.348	10	6
+r1306766	Queens County	4	Nova Scotia, Canada	-65.398,43.781,-64.511,44.536	10	8
+r13080399	Quebrada de Guaranache	11	Sucre State, Venezuela	-64.155,10.3,-64.151,10.303	0	0
+r1309473	Quinchía	4	Risaralda, Colombia	-75.781,5.255,-75.648,5.397	11	0
+r1311143	Quitzdorf am See - Kwětanecy při jězoru	6	Saxony, Germany	14.671,51.251,14.782,51.348	10	6
+r13113999	Quilombo Sibaúma	11	Rio Grande do Norte, Brazil	-35.049,-6.282,-35.034,-6.264	0	0
 r131998	Quitman	10	Louisiana, United States	-92.74,32.343,-92.711,32.363	10	4
+r13213220	Quilib	10	Batangas, Philippines	121.193,13.857,121.217,13.87	0	7
 r132343	Quinçay	10	Nouvelle-Aquitaine, France	0.169,46.58,0.262,46.637	10	6
-r13295741	Quangou	9	山东省, 中国	117.6,35.96,117.749,36.056	7	0
-r13307080	Quanlin	9	山东省, 中国	117.455,35.543,117.589,35.689	8	9
-r1331230	Quindío Department	3	Colombia	-75.896,4.075,-75.383,4.721	14	0
+r13260142	Quiriri	11	Santa Catarina, Brazil	-49.026,-26.125,-48.969,-26.064	0	0
+r1331230	Quindío	3	Colombia	-75.896,4.075,-75.383,4.721	14	0
 r1333690	Querrieu	10	Hauts-de-France, France	2.381,49.921,2.442,49.957	10	5
+r1335646	Quetzen	10	North Rhine-Westphalia, Germany	9.002,52.339,9.073,52.365	8	5
 r133616	Queenstown	10	Maryland, United States	-76.185,38.971,-76.131,39.001	11	5
 r133731	Queen Anne	10	Maryland, United States	-75.959,38.917,-75.946,38.923	10	0
-r13376005	Quaismeh District	4	عمان, الأردن	35.859,31.806,36.049,31.943	9	0
-r13376012	Quaismeh Sub-District	5	عمان, الأردن	35.859,31.806,36.049,31.943	0	0
-r13376080	Quairah District	4	العقبة, الأردن	35.153,29.229,35.778,29.977	9	0
-r13476401	Quatre Bornes	8	Plaines Wilhems, Mauritius / Maurice	57.441,-20.306,57.519,-20.24	12	9
-r13476447	Quatre Cocos	10	Flacq, Mauritius / Maurice	57.764,-20.218,57.775,-20.205	0	7
-r13476466	Quartier Militaire	10	Moka, Mauritius / Maurice	57.589,-20.256,57.602,-20.243	10	7
+r13376005	Quaismeh District	4	Amman, Jordan	35.859,31.806,36.049,31.943	9	0
+r13376012	Quaismeh Sub-District	4	Amman, Jordan	35.859,31.806,36.049,31.943	0	0
+r13376080	Quairah District	4	Aqaba, Jordan	35.153,29.229,35.778,29.977	9	0
+r1343138	Quibdó	8	Chocó, Colombia	-77.143,5.619,-76.16,6.346	14	10
+r1344976	Quípama	9	Boyacá, Colombia	-74.315,5.463,-74.129,5.641	10	7
+r13476401	Quatre Bornes	8	Plaines Wilhems, Mauritius	57.441,-20.306,57.519,-20.24	12	9
+r13476447	Quatre Cocos	10	Flacq, Mauritius	57.764,-20.218,57.775,-20.205	0	7
+r13476466	Quartier Militaire	10	Moka, Mauritius	57.589,-20.256,57.602,-20.243	10	7
+r134964	Quincy	10	Michigan, United States	-84.9,41.935,-84.87,41.952	11	6
 r135263	Quinnesec	10	Michigan, United States	-88.018,45.793,-87.98,45.808	10	5
-r135847	Quaëdypre	10	Hauts-de-France, France	2.431,50.911,2.494,50.964	11	6
-r1359106	Quiers	10	Île-de-France, France	2.928,48.595,2.994,48.633	10	5
-r1362005	Quins	10	Occitanie, France	2.317,44.203,2.433,44.264	10	5
-r13640718	Quezon	9	Northern Mindanao, Philippines	125.02,7.583,125.295,7.845	11	10
+r135847	Quaëdypre	10	Hauts-de-France, France	2.431,50.912,2.494,50.964	11	6
+r1359106	Quiers	10	Ile-de-France, France	2.928,48.595,2.994,48.633	10	5
+r1362005	Quins	10	Occitania, France	2.317,44.203,2.433,44.264	10	5
+r13640718	Quezon	9	Bukidnon, Philippines	125.02,7.583,125.295,7.845	11	10
 r13650918	Quitman	10	Arkansas, United States	-92.24,35.356,-92.182,35.401	11	5
 r13672858	Quartier de la Fouillouse	11	Auvergne-Rhône-Alpes, France	4.967,45.684,4.988,45.693	0	0
 r137609	Quamba	11	Minnesota, United States	-93.184,45.908,-93.163,45.923	10	4
-r13776647	Queckborn	10	Hessen, Deutschland	8.903,50.556,8.951,50.592	9	0
-r138304	Quévreville-la-Poterie	10	Normandie, France	1.172,49.336,1.204,49.37	10	6
-r1391861	Quadring CP	6	England, United Kingdom	-0.268,52.862,-0.131,52.898	9	0
+r13776647	Queckborn	10	Hesse, Germany	8.903,50.556,8.951,50.592	9	0
+r138294	Quemigny-Poisot	10	Bourgogne – Franche-Comté, France	4.817,47.22,4.883,47.257	9	4
+r138304	Quévreville-la-Poterie	10	Normandy, France	1.172,49.336,1.204,49.37	10	6
 r140513	Queen City	10	Missouri, United States	-92.573,40.402,-92.559,40.423	10	5
 r140555	Quitman	11	Missouri, United States	-95.08,40.369,-95.074,40.377	11	3
+r14067622	Quintyne	11	Barbados	-59.494,13.184,-59.489,13.187	0	0
 r140740	Queaux	10	Nouvelle-Aquitaine, France	0.583,46.262,0.687,46.358	11	5
-r1415909	Quintillan	10	Occitanie, France	2.667,42.931,2.727,42.985	10	3
+r1412714	Quebradanegra	10	Cundinamarca, Colombia	-74.544,5.059,-74.447,5.154	10	7
+r1415909	Quintillan	10	Occitania, France	2.667,42.931,2.727,42.985	10	3
 r141648	Qulin	10	Missouri, United States	-90.268,36.591,-90.239,36.608	10	5
-r14269499	Qūlynjon	10	Шығыс Қазақстан облысы, Қазақстан	83.327,48.88,83.344,48.892	10	5
-r14270556	Qūiğan	10	Шығыс Қазақстан облысы, Қазақстан	83.488,48.668,83.51,48.681	9	5
-r14295897	Quanhepu	9	河南省, 中国	115.81,32.14,115.934,32.255	8	0
-r14299706	Quotshausen	10	Hessen, Deutschland	8.449,50.848,8.486,50.864	8	0
-r14451004	Quebrada de Oro	6	Veraguas, Panamá	-81.423,7.99,-81.312,8.074	8	0
-r1446641	Querenhorst	10	Niedersachsen, Deutschland	10.941,52.321,10.988,52.348	10	5
-r144975	Québriac	10	Bretagne, France	-1.849,48.333,-1.772,48.383	11	6
-r145836	Quincy-le-Vicomte	10	Bourgogne-Franche-Comté, France	4.212,47.589,4.268,47.646	10	4
-r145895	Quincerot	10	Bourgogne-Franche-Comté, France	4.256,47.604,4.294,47.634	10	3
-r14598195	Quilty	10	County Clare, Éire / Ireland	-9.47,52.811,-9.447,52.819	10	0
+r1421816	Quetame	4	Cundinamarca, Colombia	-73.903,4.255,-73.792,4.407	10	0
+r14270556	Qūiğan	10	East Kazakhstan Region, Kazakhstan	83.488,48.668,83.51,48.681	9	5
+r14295897	Quanhepu	9	Henan, China	115.81,32.14,115.934,32.255	8	0
+r14299706	Quotshausen	10	Hesse, Germany	8.449,50.848,8.486,50.864	8	0
+r14360253	Quiriquire	9	Monagas State, Venezuela	-63.245,9.951,-63.197,10.002	9	0
+r14451004	Quebrada de Oro	6	Veraguas, Panama	-81.423,7.99,-81.312,8.074	8	0
+r1446641	Querenhorst	10	Lower Saxony, Germany	10.941,52.321,10.988,52.348	10	5
+r144975	Québriac	10	Brittany, France	-1.849,48.333,-1.772,48.383	11	6
+r145203	Quily	10	Brittany, France	-2.491,47.875,-2.437,47.9	10	0
+r14564727	Quisulí	10	Nueva Segovia, Nicaragua	-86.427,13.662,-86.422,13.669	0	0
+r14565605	Quilalí	9	Nueva Segovia, Nicaragua	-86.034,13.556,-86.017,13.577	0	7
+r14570023	Quilaca	10	Chinandega, Nicaragua	-87.484,12.823,-87.46,12.835	5	0
+r14570024	Quilaquita	10	Chinandega, Nicaragua	-87.49,12.835,-87.482,12.841	0	0
+r145836	Quincy-le-Vicomte	10	Bourgogne – Franche-Comté, France	4.212,47.589,4.268,47.646	10	4
+r145895	Quincerot	10	Bourgogne – Franche-Comté, France	4.256,47.604,4.294,47.634	10	3
+r14599160	Quatis	9	Rio de Janeiro, Brazil	-44.343,-22.486,-44.203,-22.304	0	8
 r146007	Queyssac	10	Nouvelle-Aquitaine, France	0.501,44.893,0.56,44.933	10	5
 r146008	Quinsac	10	Nouvelle-Aquitaine, France	0.664,45.411,0.742,45.463	10	5
 r14626706	Quinton	10	Saskatchewan, Canada	-104.421,51.38,-104.398,51.387	0	0
-r146342	Quemigny-sur-Seine	10	Bourgogne-Franche-Comté, France	4.617,47.616,4.701,47.683	10	4
-r146581	Questembert	10	Bretagne, France	-2.502,47.616,-2.368,47.712	13	7
-r147958	Quintigny	10	Bourgogne-Franche-Comté, France	5.505,46.724,5.542,46.744	10	4
+r146342	Quemigny-sur-Seine	10	Bourgogne – Franche-Comté, France	4.617,47.616,4.701,47.683	10	4
+r14644429	Quebrada Honda	10	Matagalpa, Nicaragua	-86.03,12.909,-86.016,12.919	0	0
+r14645374	Quibuto	10	Madriz Department, Nicaragua	-86.204,13.488,-86.195,13.496	0	0
+r146581	Questembert	10	Brittany, France	-2.502,47.616,-2.368,47.712	13	7
+r147958	Quintigny	10	Bourgogne – Franche-Comté, France	5.505,46.724,5.542,46.744	10	4
+r14894774	Quissico	4	Inhambane Province, Mozambique	34.578,-24.798,35.106,-24.485	0	0
 r149357	Quilly	10	Pays de la Loire, France	-1.981,47.436,-1.907,47.488	11	6
-r14960703	Quebra Canela	6	Praia, Cabo Verde	-23.521,14.902,-23.515,14.905	0	0
-r14990801	Qūryq	9	Маңғыстау облысы, Қазақстан	51.665,43.163,51.821,43.228	11	7
-r1504500	Quezon	4	Calabarzon, Philippines	121.24,13.162,122.793,15.217	15	12
-r15080542	Quzhd	10	استان خراسان رضوی, ایران	58.454,35.202,58.47,35.218	9	7
-r152625	Quetigny	9	Bourgogne-Franche-Comté, France	5.082,47.305,5.142,47.337	12	7
+r14960703	Quebra Canela	6	Cape Verde	-23.521,14.902,-23.515,14.905	0	0
+r14990801	Qūryq	9	Mangystau Region, Kazakhstan	51.665,43.163,51.821,43.228	11	7
+r14997637	Quebrada Negra	10	Nueva Segovia, Nicaragua	-85.917,13.861,-85.908,13.866	0	0
+r1504500	Quezon	3	Philippines	121.24,13.027,122.864,15.302	15	12
+r15054089	Quilile	10	Matagalpa, Nicaragua	-85.532,13.062,-85.526,13.069	0	0
+r15262258	Queimadinha	11	Paraná, Brazil	-49.389,-25.242,-49.371,-25.226	0	0
+r152625	Quetigny	9	Bourgogne – Franche-Comté, France	5.082,47.305,5.142,47.337	12	7
 r153500	Quierzy	10	Hauts-de-France, France	3.126,49.544,3.168,49.584	13	5
-r15355575	Quartier Militaire VCA	6	Moka, Mauritius / Maurice	57.575,-20.262,57.606,-20.234	0	0
-r153832	Quedlinburg	9	Sachsen-Anhalt, Deutschland	11.054,51.664,11.259,51.846	16	8
-r154437	Quincey	10	Bourgogne-Franche-Comté, France	4.952,47.093,4.992,47.122	10	5
-r15466114	Quch Hesar	10	استان البرز, ایران	50.575,35.943,50.58,35.946	0	0
-r15512577	Quatre Soeurs VCA	6	Grand Port, Mauritius / Maurice	57.756,-20.314,57.781,-20.284	0	0
-r1552661	Quièvrecourt	10	Normandie, France	1.401,49.71,1.434,49.74	10	5
-r15540054	Quva tumani	4	Farg'ona Viloyati, Oʻzbekiston	71.844,40.403,72.237,40.623	10	0
-r15581593	Qushan	9	浙江省, 中国	122.024,30.243,123.279,30.63	8	0
-r15847642	Quinhill	11	Alba / Scotland, United Kingdom	-5.563,55.75,-5.56,55.752	0	0
-r158978	Quint-Fonsegrives	10	Occitanie, France	1.505,43.566,1.57,43.595	11	7
-r1597510	Quillón	9	Región de Ñuble, Chile	-72.658,-36.939,-72.376,-36.678	11	8
+r15355575	Quartier Militaire VCA	6	Moka, Mauritius	57.575,-20.262,57.606,-20.234	0	0
+r153832	Quedlinburg	9	Saxony-Anhalt, Germany	11.054,51.664,11.259,51.846	16	8
+r154437	Quincey	10	Bourgogne – Franche-Comté, France	4.952,47.093,4.992,47.122	10	5
+r15512577	Quatre Soeurs VCA	6	Grand Port, Mauritius	57.756,-20.314,57.781,-20.284	0	0
+r1552661	Quièvrecourt	10	Normandy, France	1.401,49.71,1.434,49.74	10	5
+r15540054	Quva tumani	4	Fergana Region, Uzbekistan	71.844,40.403,72.237,40.623	10	0
+r15581593	Qushan	9	Zhejiang, China	122.024,30.243,123.279,30.63	8	0
+r15847642	Quinhill	11	Scotland, United Kingdom	-5.563,55.75,-5.56,55.752	0	0
+r15863383	Quaregnon	9	Wallonia, Belgium	3.829,50.411,3.885,50.459	12	8
+r158978	Quint-Fonsegrives	10	Occitania, France	1.505,43.566,1.57,43.595	11	7
+r15910299	Queen Hill	11	South Caribbean Coast, Nicaragua	-83.064,12.15,-83.059,12.157	0	0
+r1597510	Quillón	9	Nuble Region, Chile	-72.658,-36.939,-72.376,-36.678	12	8
 r160912	Quiers-sur-Bezonde	10	Centre-Val de Loire, France	2.383,47.961,2.462,48.012	10	6
-r16108411	Quaidabad Tehsil	6	پنجاب, پاکستان	71.721,32.087,72.182,32.538	7	0
-r16109148	Quanyang	9	吉林省, 中国	127.424,42.234,127.889,42.47	7	0
-r1611285	Quitilipi Department	4	Chaco, Argentina	-60.413,-27.097,-60.002,-26.304	9	0
-r1611887	Quiberville-sur-Mer	10	Normandie, France	0.899,49.886,0.938,49.907	12	5
-r161223	Quincey	10	Bourgogne-Franche-Comté, France	6.167,47.561,6.232,47.62	10	6
-r16130385	Quezon	9	Central Luzon, Philippines	120.79,15.516,120.877,15.629	11	9
-r164102	Quilicura	6	Región Metropolitana de Santiago, Chile	-70.804,-33.393,-70.68,-33.318	12	0
-r16411208	Qubo Saeed Khan Taluka	9	سندھ, پاکستان	67.37,27.712,68.008,28.01	8	0
-r16463818	Quzici	9	湖南省, 中国	112.973,28.831,113.154,28.923	7	0
-r16468765	Quwa	6	甘肃省, 中国	103.861,33.805,104.015,33.965	7	7
-r16478740	Quentel	10	Hessen, Deutschland	9.624,51.182,9.675,51.214	8	0
-r1651120	Quimper	5	Bretagne, France	-4.998,47.701,-3.387,48.164	11	0
-r1654502	Quers	10	Bourgogne-Franche-Comté, France	6.407,47.706,6.479,47.749	11	5
-r1656405	Quitilipi	9	Chaco, Argentina	-60.413,-27.097,-60.002,-26.304	11	0
-r1657573	Quitilipi	9	Chaco, Argentina	-60.246,-26.905,-60.181,-26.845	11	8
-r1659035	Quilleco	9	Región del Biobío, Chile	-72.178,-37.586,-71.462,-37.206	11	6
-r1659044	Quilaco	10	Región del Biobío, Chile	-72.159,-38.315,-71.411,-37.647	11	6
-r166278	Querrien	10	Bretagne, France	-3.613,47.914,-3.467,47.994	12	6
-r16635945	Quetta Division	4	بلوچستان, پاکستان	66.229,29.803,67.818,31.312	11	0
-r16636824	Quetta City Tehsil	8	بلوچستان, پاکستان	66.827,30.008,67.243,30.253	6	12
-r16636825	Quetta Saddar Tehsil	6	بلوچستان, پاکستان	66.651,30.013,67.286,30.487	0	0
-r1665550	Quinta de Tilcoco	9	Región del Libertador General Bernardo O'Higgins, Chile	-71.075,-34.406,-70.929,-34.31	11	7
-r16711972	Quanli	9	山东省, 中国	118.725,36.071,118.862,36.206	8	0
-r16711981	Quanzhuang	9	山东省, 中国	118.319,35.861,118.455,35.992	7	0
-r1671213	Quillota Province	4	Región de Valparaíso, Chile	-71.453,-32.99,-71.001,-32.591	11	0
-r1675745	Quernheim	10	Niedersachsen, Deutschland	8.382,52.446,8.447,52.517	10	5
+r16108411	Quaidabad Tehsil	6	Punjab, Pakistan	71.721,32.087,72.182,32.538	7	0
+r16109148	Quanyang	9	Jilin, China	127.424,42.234,127.889,42.47	7	0
+r1611887	Quiberville-sur-Mer	10	Normandy, France	0.899,49.886,0.938,49.907	12	5
+r161223	Quincey	10	Bourgogne – Franche-Comté, France	6.167,47.561,6.232,47.62	10	6
+r16130385	Quezon	9	Nueva Ecija, Philippines	120.79,15.516,120.877,15.629	11	9
+r16411208	Qubo Saeed Khan Taluka	9	Sindh, Pakistan	67.37,27.712,68.008,28.01	8	0
+r16411208	Qubo Saeed Khan	9	Sindh, Pakistan	67.37,27.712,68.008,28.01	8	0
+r16463993	Quissanga	4	Cabo Delgado Province, Mozambique	40.127,-12.478,40.532,-12.307	0	0
+r16468765	Quwa Township	9	Gansu, China	103.861,33.805,104.015,33.965	7	7
+r16468765	Quwa	9	Gansu, China	103.861,33.805,104.015,33.965	7	7
+r16478740	Quentel	10	Hesse, Germany	9.624,51.182,9.675,51.214	8	0
+r16532873	Quitteur	10	Bourgogne – Franche-Comté, France	5.654,47.518,5.694,47.536	1	0
+r1654502	Quers	10	Bourgogne – Franche-Comté, France	6.407,47.706,6.479,47.749	11	5
+r16561722	Quincey	11	Great East, France	3.568,48.454,3.619,48.491	2	0
+r1656405	Quitilipi	9	Chaco, Argentina	-60.413,-27.097,-60.002,-26.304	11	8
+r1659035	Quilleco	9	Biobio Region, Chile	-72.178,-37.586,-71.462,-37.206	11	6
+r1659044	Quilaco	10	Biobio Region, Chile	-72.159,-38.315,-71.411,-37.647	11	6
+r166129	Querré	10	Pays de la Loire, France	-0.637,47.65,-0.589,47.701	9	5
+r166278	Querrien	10	Brittany, France	-3.613,47.914,-3.467,47.994	12	6
+r16634585	Quetta District	4	Balochistan, Pakistan	66.229,29.803,67.286,30.487	12	0
+r16635945	Quetta Division	4	Balochistan, Pakistan	66.229,29.803,67.818,31.312	11	0
+r16636824	Quetta City Tehsil	8	Balochistan, Pakistan	66.827,30.008,67.243,30.253	16	12
+r16636825	Quetta Saddar Tehsil	6	Balochistan, Pakistan	66.651,30.013,67.286,30.487	0	0
+r1665550	Quinta de Tilcoco	9	O'Higgins Region, Chile	-71.075,-34.406,-70.929,-34.31	11	7
+r1675745	Quernheim	10	Lower Saxony, Germany	8.382,52.446,8.447,52.517	10	5
 r16770779	Quinhagak	10	Alaska, United States	-161.941,59.736,-161.866,59.765	11	5
-r168059	Quinta Normal	6	Región Metropolitana de Santiago, Chile	-70.722,-33.449,-70.671,-33.408	12	0
-r1683920	Quarten	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.138,47.026,9.304,47.149	12	0
-r1684746	Quinto	10	Ticino, Schweiz / Suisse / Svizzera / Svizra	8.633,46.458,8.785,46.577	12	6
-r17089572	Quartes	10	Wallonie, België / Belgique / Belgien	3.486,50.636,3.534,50.661	0	0
-r17097023	Queen's Cross and Harlaw	6	Alba / Scotland, United Kingdom	-2.163,57.137,-2.112,57.149	0	0
+r1683920	Quarten	10	St. Gallen, Switzerland	9.138,47.026,9.304,47.149	12	0
+r16847355	Quipot	10	Quezon, Philippines	121.314,13.949,121.327,13.959	0	7
+r1684746	Quinto	10	Ticino, Switzerland	8.633,46.458,8.785,46.577	12	6
+r16866666	Quebrada Honda	11	Chinandega, Nicaragua	-87.217,12.843,-87.206,12.855	0	0
+r16875446	Quebrada Arriba	11	Nueva Segovia, Nicaragua	-86.076,13.798,-86.071,13.81	0	0
+r16916397	Quebrada Seca	11	Río San Juan, Nicaragua	-84.696,11.4,-84.692,11.405	0	0
+r16916405	Quinta Lidia	10	Río San Juan, Nicaragua	-84.745,11.166,-84.741,11.179	0	0
+r16927582	Quebrada de Agua	11	Nueva Segovia, Nicaragua	-85.858,13.596,-85.855,13.6	0	0
+r17056384	Quebrada Honda	11	Madriz Department, Nicaragua	-86.624,13.321,-86.62,13.326	0	5
+r17062422	Quilan	11	Madriz Department, Nicaragua	-86.45,13.564,-86.445,13.567	0	0
+r17064259	Quiterajo	4	Cabo Delgado Province, Mozambique	40.222,-11.973,40.515,-11.673	0	0
+r17089572	Quartes	10	Wallonia, Belgium	3.486,50.636,3.534,50.661	0	0
+r17097794	Quantwick	11	North Rhine-Westphalia, Germany	6.952,52.021,7.044,52.06	0	0
 r17099002	Quince Letras	11	Valle del Cauca, Colombia	-75.87,4.202,-75.84,4.228	0	0
+r17100398	Quebrada de Agua	11	Estelí, Nicaragua	-86.337,12.93,-86.331,12.938	0	0
+r17100412	Quintero	11	León, Nicaragua	-86.442,12.808,-86.432,12.811	0	0
 r171265	Questa	10	New Mexico, United States	-105.624,36.686,-105.565,36.738	12	6
-r17221142	Quevaucamps	10	Wallonie, België / Belgique / Belgien	3.636,50.507,3.715,50.541	9	0
-r17228045	Quezon	9	Calabarzon, Philippines	122.035,13.962,122.237,14.153	11	8
-r17317878	Qutancun	10	广东省, 中国	114.818,23.798,114.87,23.884	0	0
-r17371029	Qūrsai	10	Батыс Қазақстан облысы, Қазақстан	47.793,49.152,47.998,49.297	6	3
+r17145535	Quebrada Honda	10	León, Nicaragua	-86.732,12.718,-86.716,12.732	0	0
+r17192608	Quebrada Arriba	11	Estelí, Nicaragua	-86.489,13.391,-86.483,13.395	0	0
+r17221142	Quevaucamps	10	Wallonia, Belgium	3.636,50.507,3.715,50.541	9	0
+r17228045	Quezon	9	Quezon, Philippines	122.035,13.962,122.237,14.153	11	8
+r17267924	Quebrada Grande	11	Matagalpa, Nicaragua	-86.125,12.805,-86.12,12.808	0	0
+r17267932	Quebrada Honda	11	Matagalpa, Nicaragua	-86.193,12.822,-86.19,12.824	0	0
 r17371219	Quebrada Grande	11	Cundinamarca, Colombia	-74.382,4.598,-74.352,4.626	0	0
-r17483407	Quanyan Town	9	吉林省, 中国	125.495,43.806,125.665,43.934	7	0
-r17483408	Quannongshan Town	9	吉林省, 中国	125.548,43.755,125.748,43.936	7	0
-r175533	Quogue	10	New York, United States	-72.623,40.802,-72.566,40.843	13	6
-r1761585	Quinara Region	3	Guiné-Bissau	-15.614,11.307,-14.824,11.957	11	0
-r17652152	Quanjiaohe	9	湖南省, 中国	112.47,28.402,112.618,28.552	7	0
-r17704919	Quxia	9	江苏省, 中国	120.081,32.078,120.184,32.142	7	0
-r17720071	Qunfeng	9	湖南省, 中国	110.266,27.324,110.371,27.445	7	0
-r1776536	Quinsaloma Canton	4	Los Ríos, Ecuador	-79.423,-1.335,-79.287,-0.958	10	0
-r17900035	Quizandal	6	Carabobo, Venezuela	-67.978,10.466,-67.958,10.488	0	0
+r17412059	Quebrada Tula	11	Ngäbe-Buglé, Panama	-82.132,8.633,-81.979,8.865	8	7
+r17436714	Quebrada Grande	11	Jinotega, Nicaragua	-86.15,13.336,-86.149,13.34	0	0
+r17483407	Quanyan Town	9	Jilin, China	125.495,43.806,125.665,43.934	7	0
+r17483408	Quannongshan Town	9	Jilin, China	125.548,43.755,125.748,43.936	7	0
+r17555076	Quebrada Arriba	11	Chinandega, Nicaragua	-86.913,13.182,-86.901,13.188	0	0
+r1761585	Quinara Region	3	Guinea-Bissau	-15.614,11.307,-14.824,11.957	11	0
+r1761617	Quinhamel	9	Biombo Region, Guinea-Bissau	-15.968,11.734,-15.711,12.017	10	0
+r17652152	Quanjiaohe	9	Hunan, China	112.47,28.402,112.618,28.552	7	0
+r17704919	Quxia	9	Jiangsu, China	120.081,32.078,120.184,32.142	7	0
+r1776536	Quinsaloma	4	Los Ríos, Ecuador	-79.423,-1.335,-79.287,-0.958	10	0
+r17900035	Quizandal	6	Carabobo State, Venezuela	-67.978,10.466,-67.958,10.488	0	0
 r179367	Quiestède	10	Hauts-de-France, France	2.307,50.67,2.353,50.687	10	5
-r1796432	Quarré-les-Tombes	10	Bourgogne-Franche-Comté, France	3.96,47.31,4.077,47.409	12	5
+r1796432	Quarré-les-Tombes	10	Bourgogne – Franche-Comté, France	3.96,47.31,4.077,47.409	12	5
 r180046	Quesques	10	Hauts-de-France, France	1.902,50.685,1.985,50.719	11	5
-r18020921	Quarter 1	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.505,10.596,103.594,10.695	0	0
-r18021001	Quarter 2	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.518,10.619,103.53,10.633	0	0
-r18021002	Quarter 3	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.508,10.555,103.592,10.631	0	0
-r18021003	Quarter 4	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.408,10.602,103.53,10.66	0	0
-r18057774	Quch Palang	10	استان خراسان رضوی, ایران	58.6,35.271,58.61,35.277	8	5
-r18072822	Quantang	9	湖南省, 中国	112.372,27.664,112.501,27.793	8	0
-r1808589	Quakenbrück	9	Niedersachsen, Deutschland	7.903,52.659,8.034,52.697	14	8
+r18005319	Qusour	4	Mubarak al-Kabir Governorate, Kuwait	48.056,29.206,48.091,29.226	0	0
+r18005320	Qurain	4	Mubarak al-Kabir Governorate, Kuwait	48.06,29.192,48.093,29.209	0	0
+r18057302	َQurtuba - Block 4	6	Capital Governorate, Kuwait	47.975,29.309,47.984,29.319	0	0
+r18057303	Qurtuba - Block 5	6	Capital Governorate, Kuwait	47.984,29.31,47.989,29.315	0	0
+r18057304	Qurtuba - Block 3	6	Capital Governorate, Kuwait	47.977,29.304,47.989,29.31	0	0
+r18057305	Qurtuba - Block 2	6	Capital Governorate, Kuwait	47.988,29.305,48,29.315	0	0
+r18057306	Qurtuba - Block 1	6	Capital Governorate, Kuwait	47.983,29.314,47.996,29.321	0	0
+r1808589	Quakenbrück	9	Lower Saxony, Germany	7.903,52.659,8.034,52.697	14	8
 r18100778	Quil Ceda Village	10	Washington, United States	-122.226,48.072,-122.184,48.099	10	0
+r18113789	Qulmat Shayea-Al Manaqeesh	4	Jahra Governorate, Kuwait	47.05,28.907,47.589,29.234	0	0
 r18149837	Quartzsite	9	Arizona, United States	-114.27,33.624,-114.165,33.711	14	9
 r182403	Quincy	10	Ohio, United States	-83.979,40.287,-83.958,40.304	10	5
-r18246479	Qujiang	9	湖南省, 中国	110.862,28.001,111.013,28.116	7	0
-r1825914	Quérigut	10	Occitanie, France	2.043,42.657,2.176,42.713	11	4
+r1825914	Quérigut	10	Occitania, France	2.043,42.657,2.176,42.713	11	4
+r18261034	Quizala	10	Managua, Nicaragua	-86.547,11.829,-86.535,11.844	0	0
 r182902	Quaker City	10	Ohio, United States	-81.305,39.963,-81.291,39.975	10	5
-r18318226	Quebrada Honda (Guárico)	6	Guárico, Venezuela	-67.428,9.975,-67.405,9.991	0	0
+r18308071	Quinto Cuartel	4	San Juan, Argentina	-68.715,-31.664,-68.579,-31.6	7	6
+r18318226	Quebrada Honda (Guárico)	6	Guarico State, Venezuela	-67.428,9.975,-67.405,9.991	0	0
 r1832208	Quay County	4	New Mexico, United States	-104.13,34.605,-103.041,35.74	12	0
-r1833649	Quitman County	4	Mississippi, United States	-90.452,34.076,-90.135,34.511	12	0
-r18374026	Quimilí	5	Santiago del Estero, Argentina	-62.433,-27.662,-62.396,-27.624	0	0
-r18396317	Qushtapa District	4	پارێزگای ھەولێر, العراق	43.869,35.773,44.187,36.105	0	9
-r184165	Quapaw	10	Oklahoma, United States	-94.802,36.94,-94.782,36.962	12	5
-r1842790	Quié	10	Occitanie, France	1.577,42.831,1.601,42.853	10	4
-r184309	Quinton	10	Oklahoma, United States	-95.378,35.113,-95.358,35.135	10	6
-r18444222	Queen Victoria VCA	6	Flacq, Mauritius / Maurice	57.679,-20.256,57.745,-20.205	0	0
-r18528196	Qulanyrkhwa	10	აფხაზეთის ავტონომიური რესპუბლიკა - Аԥснытәи Автономтә Республика, საქართველო	40.653,43.094,40.692,43.109	8	0
-r18570421	Quyang	9	江苏省, 中国	118.638,34.402,118.787,34.489	8	8
-r18742100	Quhe	9	四川省, 中国	105.257,30.758,105.419,30.858	7	0
-r1874334	Quilahuani	10	Tacna, Perú	-70.308,-17.39,-70.218,-17.29	9	5
+r1833649	Quitman County	4	Mississippi, United States	-90.451,34.076,-90.135,34.511	12	0
+r18345889	Quezalguaque	9	León, Nicaragua	-86.91,12.504,-86.899,12.513	0	7
+r18396317	Qushtapa District	4	Erbil Governorate, Iraq	43.869,35.773,44.187,36.105	0	9
+r184165	Quapaw	9	Oklahoma, United States	-94.802,36.94,-94.782,36.962	12	5
+r1842790	Quié	10	Occitania, France	1.577,42.831,1.601,42.853	10	4
+r184309	Quinton	9	Oklahoma, United States	-95.378,35.113,-95.358,35.135	10	6
+r18444222	Queen Victoria VCA	6	Flacq, Mauritius	57.679,-20.256,57.745,-20.205	0	0
+r1847790	Queimado	10	Espírito Santo, Brazil	-40.436,-20.216,-40.343,-20.095	0	0
+r18528196	Qulanyrkhwa	10	Autonomous Republic of Abkhazia, Georgia	40.653,43.094,40.692,43.109	8	0
+r18742100	Quhe	9	Sichuan, China	105.257,30.758,105.419,30.858	7	0
+r1874334	Quilahuani	10	Tacna, Peru	-70.308,-17.39,-70.218,-17.29	9	5
 r1875284	Queenhill	10	England, United Kingdom	-2.239,52.024,-2.195,52.038	8	0
-r1875909	Quinistaquillas	10	Moquegua, Perú	-70.989,-16.778,-70.779,-16.584	9	5
-r1879372	Quicacha	10	Arequipa, Perú	-73.884,-15.799,-73.553,-15.324	9	6
-r1879705	Quilca	10	Arequipa, Perú	-72.622,-16.927,-72.128,-16.459	10	6
-r18819594	Quincy	6	Minnesota, United States	-92.199,44.02,-92.079,44.107	0	0
+r18754652	Quebrada de Agua	11	Managua, Nicaragua	-86.459,11.903,-86.454,11.906	0	0
+r1875909	Quinistaquillas	10	Moquegua, Peru	-70.989,-16.778,-70.779,-16.584	9	5
+r1879372	Quicacha	10	Arequipa, Peru	-73.884,-15.799,-73.553,-15.324	9	6
+r1879705	Quilca	10	Arequipa, Peru	-72.622,-16.927,-72.128,-16.459	10	6
+r18819594	Quincy Township	6	Minnesota, United States	-92.199,44.02,-92.079,44.107	0	0
 r188512	Quakertown	9	Pennsylvania, United States	-75.37,40.426,-75.319,40.452	15	7
-r1887810	Quequeña	10	Arequipa, Perú	-71.497,-16.572,-71.391,-16.517	9	7
-r188814	Quarryville	10	Pennsylvania, United States	-76.175,39.885,-76.148,39.905	12	6
-r1890793	Quảng Ngãi Province	3	Việt Nam	107.335,13.922,109.145,15.433	15	12
+r1887810	Quequeña	10	Arequipa, Peru	-71.497,-16.572,-71.391,-16.517	9	7
+r188814	Quarryville	10	Pennsylvania, United States	-76.175,39.885,-76.149,39.905	12	6
+r1890793	Quảng Ngãi Province	3	Vietnam	107.335,13.922,109.463,15.797	15	12
 r18928280	Quimbayo	6	Antioquia, Colombia	-75.719,6.464,-75.686,6.486	0	0
 r18934148	Quimbayito	6	Antioquia, Colombia	-75.737,6.433,-75.725,6.446	0	0
-r189416	Quiberon	10	Bretagne, France	-3.152,47.457,-3.046,47.505	15	7
+r189416	Quiberon	10	Brittany, France	-3.152,47.457,-3.046,47.505	15	7
 r18949598	Quebradón	6	Antioquia, Colombia	-74.887,6.111,-74.843,6.175	0	0
-r1895135	Quechualla	11	Arequipa, Perú	-73.172,-15.346,-72.959,-15.23	9	4
-r1895630	Quảng Trị Province	3	Việt Nam	105.608,16.302,107.387,18.09	15	12
+r1895135	Quechualla	11	Arequipa, Peru	-73.172,-15.346,-72.959,-15.23	9	4
+r1895630	Quảng Trị Province	3	Vietnam	105.608,16.302,107.692,18.132	15	12
 r18974619	Quebradona Abajo	6	Antioquia, Colombia	-75.158,6.064,-75.147,6.085	0	0
-r18974620	Quebradona Arriba	6	Antioquia, Colombia	-75.151,6.076,-75.139,6.085	0	0
+r18974620	Quebradona Arriba	6	Antioquia, Colombia	-75.15,6.076,-75.139,6.085	0	0
+r18987116	Quebrada Grande	11	Masaya, Nicaragua	-86.176,11.961,-86.173,11.963	0	0
+r18988025	Quebrada Grande Nº 2	11	Masaya, Nicaragua	-86.167,11.96,-86.164,11.964	0	0
 r18995885	Quebradona	6	Antioquia, Colombia	-75.102,6.212,-75.05,6.283	0	0
 r18999214	Quiebra Honda	6	Antioquia, Colombia	-74.952,6.461,-74.922,6.487	0	0
 r19010152	Quitasol	6	Antioquia, Colombia	-74.93,7.771,-74.862,7.812	0	0
 r19010157	Quebradona Arriba	6	Antioquia, Colombia	-75.014,7.687,-74.957,7.743	0	0
 r19010158	Quebradona del Medio	6	Antioquia, Colombia	-74.986,7.693,-74.905,7.784	0	0
 r19011358	Quebrada Seca	6	Antioquia, Colombia	-75.805,6.537,-75.754,6.601	0	0
-r1901147	Querocotillo	10	Cajamarca, Perú	-79.275,-6.329,-78.897,-6.055	10	8
-r1901148	Querocoto	10	Cajamarca, Perú	-79.211,-6.446,-78.957,-6.268	10	7
+r1901147	Querocotillo	10	Cajamarca, Peru	-79.275,-6.329,-78.897,-6.055	10	8
+r1901148	Querocoto	10	Cajamarca, Peru	-79.211,-6.446,-78.957,-6.268	10	7
 r19017082	Quebradona	6	Antioquia, Colombia	-75.104,6.479,-75.076,6.502	0	0
 r19024371	Quebrada Arriba	6	Antioquia, Colombia	-75.384,6.467,-75.346,6.508	0	0
-r1902947	Quang Ninh City	8	Việt Nam	106.439,20.718,108.076,21.664	15	12
-r1904654	Quévy	10	Wallonie, België / Belgique / Belgien	3.861,50.327,4.055,50.409	11	7
+r1902947	Quang Ninh City	8	Vietnam	106.439,20.465,108.209,21.664	15	12
+r1904654	Quévy	10	Wallonia, Belgium	3.861,50.327,4.055,50.409	11	7
 r19078820	Quebraditas	6	Antioquia, Colombia	-75.555,7.127,-75.531,7.146	0	0
 r19116388	Quinteron	6	Antioquia, Colombia	-75.564,7.633,-75.515,7.677	0	0
 r191456	Quantilly	10	Centre-Val de Loire, France	2.425,47.198,2.468,47.264	10	5
 r191464	Quincy	10	Centre-Val de Loire, France	2.117,47.1,2.199,47.158	11	5
-r19168878	Qurum	9	محافظة مسقط, عمان	58.49,23.593,58.512,23.617	0	0
-r1918563	Quilcapuncu	10	Puno, Perú	-69.78,-14.998,-69.5,-14.698	9	7
-r19185897	Quanzhou Taiwanese Investment Zone	9	福建省, 中国	118.632,24.816,118.868,25.02	10	0
-r1919882	Quiaca	10	Puno, Perú	-69.447,-14.624,-69.271,-14.276	9	6
+r19164748	Qurayyat	8	Muscat Governorate, Oman	58.614,22.778,59.248,23.399	12	9
+r19164748	Qurayyat Province	8	Muscat Governorate, Oman	58.614,22.778,59.248,23.399	12	9
+r19168878	Qurum	9	Muscat Governorate, Oman	58.49,23.593,58.512,23.617	0	0
+r1918563	Quilcapuncu	10	Puno, Peru	-69.78,-14.998,-69.5,-14.698	9	7
+r19185897	Quanzhou Taiwanese Investment Zone	9	Fujian, China	118.632,24.816,118.868,25.02	10	0
+r1919882	Quiaca	10	Puno, Peru	-69.447,-14.624,-69.271,-14.276	9	6
+r19201519	Quebrada Honda	11	Jinotega, Nicaragua	-85.932,13.447,-85.926,13.452	0	0
+r19204664	Quebradas	11	Alajuela Province, Costa Rica	-84.458,9.921,-84.444,9.943	0	0
 r19228655	Quebradona	6	Antioquia, Colombia	-75.701,7.278,-75.662,7.314	0	0
 r19228674	Quebradona	6	Antioquia, Colombia	-75.656,7.338,-75.617,7.394	0	0
 r19232766	Quebrada Del Medio	11	Antioquia, Colombia	-75.828,7.212,-75.801,7.264	0	0
 r19232767	Quebradoncita	11	Antioquia, Colombia	-75.809,7.206,-75.783,7.258	0	0
-r1923707	Quispicanchi Province	4	Cusco, Perú	-71.843,-13.967,-70.345,-13.067	11	9
-r19249375	Quảng Ninh Commune	6	Tỉnh Quảng Trị, Việt Nam	106.527,17.345,106.7,17.436	0	0
-r1925274	Quehue	10	Cusco, Perú	-71.569,-14.427,-71.373,-14.293	9	6
-r1925276	Quelloúno	10	Cusco, Perú	-72.77,-12.69,-72.071,-12.325	10	8
-r1925277	Quiquijana	10	Cusco, Perú	-71.645,-13.906,-71.37,-13.699	9	8
-r1925278	Quiñota	10	Cusco, Perú	-72.322,-14.494,-72.09,-14.246	9	7
+r1923707	Quispicanchi	4	Cusco, Peru	-71.843,-13.967,-70.345,-13.067	11	9
+r19249375	Quảng Ninh Commune	4	Quảng Trị Province, Vietnam	106.527,17.345,106.7,17.436	9	0
+r1925274	Quehue	10	Cusco, Peru	-71.569,-14.427,-71.373,-14.293	9	6
+r1925276	Quelloúno	10	Cusco, Peru	-72.77,-12.69,-72.071,-12.325	10	8
+r1925277	Quiquijana	10	Cusco, Peru	-71.645,-13.906,-71.37,-13.699	9	8
+r1925278	Quiñota	10	Cusco, Peru	-72.322,-14.494,-72.09,-14.246	9	7
 r19253972	Quebrada Arriba	6	Antioquia, Colombia	-76.048,6.253,-76.002,6.269	0	0
 r19270341	Quebradona	6	Antioquia, Colombia	-76.089,6.178,-76.03,6.228	0	0
-r19270513	Quảng Trạch Commune	6	Tỉnh Quảng Trị, Việt Nam	106.335,17.764,106.459,17.86	0	0
-r19272121	Quang La Commune	9	Thành phố Quảng Ninh, Việt Nam	106.826,21.013,106.957,21.189	0	7
-r19273445	Quartzau	10	Niedersachsen, Deutschland	10.885,52.928,10.912,52.947	6	0
-r19273755	Quang Duc Commune	9	Thành phố Quảng Ninh, Việt Nam	107.638,21.456,107.772,21.641	0	8
-r19273758	Quang Tan Commune	9	Thành phố Quảng Ninh, Việt Nam	107.468,21.335,107.623,21.499	0	8
-r19283383	Quyết Thắng Commune	9	Thành phố Hải Phòng, Việt Nam	106.486,20.758,106.552,20.808	0	0
+r19270513	Quảng Trạch Commune	4	Quảng Trị Province, Vietnam	106.335,17.764,106.459,17.86	9	0
+r19273445	Quartzau	10	Lower Saxony, Germany	10.885,52.928,10.912,52.947	6	0
+r19283383	Quyết Thắng Commune	9	Vietnam	106.486,20.758,106.552,20.808	0	0
 r19288959	Quiparadó	6	Antioquia, Colombia	-76.407,6.614,-76.287,6.677	0	0
-r19301878	Quang Ha Commune	9	Thành phố Quảng Ninh, Việt Nam	107.668,21.34,107.8,21.511	9	9
-r1930986	Querobamba	9	Ayacucho, Perú	-73.891,-14.117,-73.715,-13.864	8	6
-r1930987	Quinua	10	Ayacucho, Perú	-74.229,-13.132,-74.066,-12.985	9	7
-r19325226	Quảng Điền Commune	6	Thành phố Huế, Việt Nam	107.495,16.516,107.576,16.607	0	0
-r19333757	Quang Bình Commune	9	Tỉnh Tuyên Quang, Việt Nam	104.525,22.353,104.656,22.543	8	0
-r19335113	Quang Minh Commune	6	Thành phố Hà Nội, Việt Nam	105.712,21.168,105.791,21.229	10	9
-r19335581	Quảng Nguyên Commune	9	Tỉnh Tuyên Quang, Việt Nam	104.51,22.528,104.623,22.651	0	0
-r1933626	Querco	10	Huancavelica, Perú	-75.012,-14.035,-74.76,-13.734	9	5
-r1933627	Quishuar	10	Huancavelica, Perú	-74.792,-12.289,-74.739,-12.208	9	5
-r1933628	Quito-Arma	10	Huancavelica, Perú	-75.512,-13.614,-75.296,-13.452	8	5
-r19337511	Quế Sơn Trung Commune	6	Thành phố Đà Nẵng, Việt Nam	108.168,15.654,108.336,15.773	0	0
-r19337512	Quế Sơn Commune	6	Thành phố Đà Nẵng, Việt Nam	108.12,15.619,108.25,15.715	0	0
-r19337513	Quế Phước Commune	6	Thành phố Đà Nẵng, Việt Nam	107.837,15.537,108.1,15.746	0	0
-r19337514	Quảng Phú Ward	6	Thành phố Đà Nẵng, Việt Nam	108.472,15.565,108.557,15.645	10	0
-r19340982	Quản Bạ Commune	9	Tỉnh Tuyên Quang, Việt Nam	104.92,22.94,105.035,23.085	0	0
-r19348193	Quảng Bạch Commune	9	Tỉnh Thái Nguyên, Việt Nam	105.538,22.222,105.663,22.326	0	0
+r1930986	Querobamba	9	Ayacucho, Peru	-73.891,-14.117,-73.715,-13.864	9	6
+r1930987	Quinua	10	Ayacucho, Peru	-74.229,-13.132,-74.066,-12.985	10	7
+r19325226	Quảng Điền Commune	4	Vietnam	107.495,16.516,107.576,16.607	0	0
+r19333757	Quang Bình Commune	9	Tuyên Quang Province, Vietnam	104.525,22.353,104.656,22.543	8	0
+r19335113	Quang Minh Commune	4	Vietnam	105.712,21.168,105.791,21.229	10	9
+r19335581	Quảng Nguyên Commune	9	Tuyên Quang Province, Vietnam	104.51,22.528,104.623,22.651	0	0
+r1933626	Querco	10	Huancavelica, Peru	-75.012,-14.035,-74.76,-13.734	9	5
+r1933627	Quishuar	10	Huancavelica, Peru	-74.792,-12.289,-74.739,-12.208	9	5
+r1933628	Quito-Arma	10	Huancavelica, Peru	-75.512,-13.614,-75.296,-13.452	8	5
+r19337511	Quế Sơn Trung Commune	4	Vietnam	108.168,15.654,108.336,15.773	0	0
+r19337512	Quế Sơn Commune	4	Vietnam	108.12,15.619,108.25,15.715	0	0
+r19337513	Quế Phước Commune	4	Vietnam	107.837,15.537,108.1,15.746	0	0
+r19337514	Quảng Phú Ward	4	Vietnam	108.472,15.565,108.557,15.645	10	0
+r19340982	Quản Bạ Commune	9	Tuyên Quang Province, Vietnam	104.92,22.94,105.035,23.085	0	0
+r19348193	Quảng Bạch Commune	9	Thái Nguyên Province, Vietnam	105.538,22.222,105.663,22.326	0	0
 r19350584	Quintero	11	Antioquia, Colombia	-75.332,6.386,-75.306,6.411	0	0
-r19377767	Que Vo Ward	6	Thành phố Bắc Ninh, Việt Nam	106.146,21.129,106.222,21.186	10	9
+r19377767	Que Vo Ward	4	Vietnam	106.146,21.129,106.222,21.186	10	9
 r19386095	Quirimará Rodeo	6	Antioquia, Colombia	-75.851,6.329,-75.779,6.421	0	0
 r19386096	Quirimará Placitas	6	Antioquia, Colombia	-75.857,6.295,-75.778,6.354	0	0
-r19410226	Quảng Trị Ward	9	Tỉnh Quảng Trị, Việt Nam	107.067,16.628,107.204,16.76	12	8
-r194137	Quinby	10	South Carolina, United States	-79.749,34.214,-79.723,34.243	9	5
-r19428374	Quan Triều Ward	6	Tỉnh Thái Nguyên, Việt Nam	105.764,21.597,105.838,21.668	0	9
-r19428375	Quyết Thắng Ward	8	Tỉnh Thái Nguyên, Việt Nam	105.766,21.547,105.827,21.615	0	8
-r19428620	Quảng Phú Ward	8	Tỉnh Thanh Hóa, Việt Nam	105.756,19.732,105.862,19.795	0	9
-r19435863	Quoc Oai Commune	6	Thành phố Hà Nội, Việt Nam	105.626,20.971,105.677,21.046	0	0
-r1944792	Quilmaná	9	Lima, Perú	-76.447,-13.01,-76.242,-12.725	11	8
-r1944793	Quinches	10	Lima, Perú	-76.203,-12.366,-75.984,-12.248	9	5
-r1944794	Quinocay	6	Lima, Perú	-76.347,-12.423,-76.201,-12.257	9	5
-r19449394	Quang Thiện Commune	9	Tỉnh Ninh Bình, Việt Nam	106.073,20.054,106.137,20.146	0	0
-r19468599	Quỳnh Văn Commune	9	Tỉnh Nghệ An, Việt Nam	105.593,19.161,105.693,19.272	0	0
-r19468600	Quỳnh Thắng Commune	9	Tỉnh Nghệ An, Việt Nam	105.53,19.232,105.654,19.383	0	0
-r19468601	Quỳnh Tam Commune	9	Tỉnh Nghệ An, Việt Nam	105.433,19.136,105.602,19.269	0	0
-r19468602	Quỳnh Sơn Commune	9	Tỉnh Nghệ An, Việt Nam	105.547,19.132,105.651,19.215	0	0
-r19468603	Quỳnh Phú Commune	9	Tỉnh Nghệ An, Việt Nam	105.639,19.081,105.738,19.138	0	0
-r19468604	Quỳnh Mai Ward	8	Tỉnh Nghệ An, Việt Nam	105.666,19.185,105.757,19.26	0	9
-r19468605	Quỳnh Lưu Commune	9	Tỉnh Nghệ An, Việt Nam	105.577,19.098,105.674,19.179	0	0
-r19468606	Quỳnh Anh Commune	9	Tỉnh Nghệ An, Việt Nam	105.661,19.127,105.736,19.193	0	0
-r19468607	Quỳ Hợp Commune	9	Tỉnh Nghệ An, Việt Nam	105.121,19.245,105.252,19.361	0	0
-r19468608	Quỳ Châu Commune	9	Tỉnh Nghệ An, Việt Nam	105.038,19.473,105.284,19.683	0	0
-r19468609	Quế Phong Commune	9	Tỉnh Nghệ An, Việt Nam	104.694,19.533,104.995,19.756	0	0
-r19468610	Quang Đồng Commune	9	Tỉnh Nghệ An, Việt Nam	105.332,18.98,105.441,19.108	0	0
-r19468611	Quảng Châu Commune	9	Tỉnh Nghệ An, Việt Nam	105.512,18.988,105.581,19.05	0	0
-r19468612	Quan Thành Commune	9	Tỉnh Nghệ An, Việt Nam	105.388,18.944,105.481,19.012	0	0
-r1948355	Quilcas	9	Junín, Perú	-75.279,-11.951,-75.073,-11.821	9	7
+r19410226	Quảng Trị Ward	9	Quảng Trị Province, Vietnam	107.067,16.628,107.204,16.76	12	8
+r194137	Quinby	9	South Carolina, United States	-79.749,34.214,-79.723,34.243	9	5
+r19428374	Quan Triều Ward	4	Thái Nguyên Province, Vietnam	105.764,21.597,105.838,21.668	0	9
+r19428375	Quyết Thắng Ward	8	Thái Nguyên Province, Vietnam	105.766,21.547,105.827,21.615	0	8
+r19428620	Quảng Phú Ward	8	Thanh Hóa Province, Vietnam	105.756,19.732,105.862,19.795	2	9
+r19435863	Quoc Oai Commune	4	Vietnam	105.626,20.971,105.677,21.046	0	0
+r1944792	Quilmaná	9	Lima, Peru	-76.447,-13.01,-76.242,-12.725	11	8
+r1944793	Quinches	10	Lima, Peru	-76.203,-12.366,-75.984,-12.248	9	5
+r1944794	Quinocay	6	Lima, Peru	-76.347,-12.423,-76.201,-12.257	9	5
+r19449394	Quang Thiện Commune	9	Ninh Bình Province, Vietnam	106.073,20.054,106.137,20.146	0	0
+r19468599	Quỳnh Văn Commune	9	Nghệ An Province, Vietnam	105.593,19.161,105.693,19.272	0	0
+r19468600	Quỳnh Thắng Commune	9	Nghệ An Province, Vietnam	105.53,19.232,105.654,19.383	0	0
+r19468601	Quỳnh Tam Commune	9	Nghệ An Province, Vietnam	105.433,19.136,105.602,19.269	0	0
+r19468602	Quỳnh Sơn Commune	9	Nghệ An Province, Vietnam	105.547,19.132,105.651,19.215	0	0
+r19468603	Quỳnh Phú Commune	9	Nghệ An Province, Vietnam	105.639,19.081,105.738,19.138	0	0
+r19468604	Quỳnh Mai Ward	8	Nghệ An Province, Vietnam	105.666,19.185,105.757,19.26	0	9
+r19468605	Quỳnh Lưu Commune	9	Nghệ An Province, Vietnam	105.577,19.098,105.674,19.179	0	0
+r19468606	Quỳnh Anh Commune	9	Nghệ An Province, Vietnam	105.661,19.127,105.736,19.193	0	0
+r19468607	Quỳ Hợp Commune	9	Nghệ An Province, Vietnam	105.121,19.245,105.252,19.361	0	0
+r19468608	Quỳ Châu Commune	9	Nghệ An Province, Vietnam	105.039,19.473,105.284,19.683	0	0
+r19468609	Quế Phong Commune	9	Nghệ An Province, Vietnam	104.694,19.533,104.995,19.756	0	0
+r19468610	Quang Đồng Commune	9	Nghệ An Province, Vietnam	105.332,18.98,105.441,19.108	0	0
+r19468611	Quảng Châu Commune	9	Nghệ An Province, Vietnam	105.512,18.988,105.581,19.05	0	0
+r19468612	Quan Thành Commune	9	Nghệ An Province, Vietnam	105.388,18.944,105.481,19.012	0	0
+r1948355	Quilcas	9	Junín, Peru	-75.279,-11.951,-75.073,-11.821	9	7
 r195003	Quinn	11	South Dakota, United States	-102.139,43.98,-102.11,43.995	10	3
-r19514785	Quang Oai Commune	6	Thành phố Hà Nội, Việt Nam	105.375,21.137,105.475,21.219	0	0
-r19514799	Quang Bi Commune	6	Thành phố Hà Nội, Việt Nam	105.646,20.844,105.756,20.899	0	0
-r19521103	Quý Lương Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.285,20.262,105.43,20.421	0	0
-r19521104	Quý Lộc Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.498,20.023,105.613,20.087	0	0
-r19521105	Quảng Yên Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.711,19.676,105.773,19.75	0	0
-r19521106	Quang Trung Ward	8	Tỉnh Thanh Hóa, Việt Nam	105.833,20.053,105.904,20.133	0	0
-r19521107	Quảng Ninh Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.765,19.685,105.852,19.716	0	0
-r19521108	Quảng Ngọc Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.713,19.629,105.782,19.708	0	0
-r19521109	Quảng Chính Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.751,19.594,105.807,19.674	0	0
-r19521110	Quang Chiểu Commune	9	Tỉnh Thanh Hóa, Việt Nam	104.376,20.413,104.536,20.513	0	0
-r19521111	Quảng Bình Commune	9	Tỉnh Thanh Hóa, Việt Nam	105.773,19.645,105.846,19.697	0	0
-r19521112	Quan Sơn Commune	9	Tỉnh Thanh Hóa, Việt Nam	104.831,20.229,105.007,20.329	0	0
-r1953320	Quiches	10	Ancash, Perú	-77.596,-8.47,-77.437,-8.318	9	6
-r1953321	Quillo	10	Ancash, Perú	-78.062,-9.447,-77.805,-9.217	10	8
-r1953322	Quinuabamba	10	Ancash, Perú	-77.439,-8.77,-77.246,-8.643	9	6
-r19539168	Quỳnh Lưu Commune	9	Tỉnh Ninh Bình, Việt Nam	105.768,20.213,105.851,20.266	0	0
-r19539169	Quỹ Nhất Commune	9	Tỉnh Ninh Bình, Việt Nam	106.126,19.993,106.21,20.072	0	0
-r19539170	Quang Hưng Commune	9	Tỉnh Ninh Bình, Việt Nam	106.175,20.207,106.221,20.263	0	0
-r19541864	Quỳnh Phụ Commune	9	Tỉnh Hưng Yên, Việt Nam	106.304,20.616,106.374,20.683	0	0
-r19541865	Quỳnh An Commune	9	Tỉnh Hưng Yên, Việt Nam	106.307,20.589,106.398,20.637	0	0
-r19541866	Quang Lịch Commune	9	Tỉnh Hưng Yên, Việt Nam	106.391,20.393,106.439,20.452	0	0
-r19541867	Quang Hưng Commune	9	Tỉnh Hưng Yên, Việt Nam	106.149,20.71,106.219,20.785	0	0
-r19543034	Quyết Thắng Commune	6	Tỉnh Phú Thọ, Việt Nam	105.304,20.428,105.427,20.52	0	0
-r19543035	Quy Đức Commune	6	Tỉnh Phú Thọ, Việt Nam	104.967,20.813,105.145,20.953	0	0
-r19543036	Quảng Yên Commune	6	Tỉnh Phú Thọ, Việt Nam	105.132,21.473,105.216,21.558	0	0
-r1954557	Queropalca	10	Huánuco, Perú	-76.916,-10.269,-76.782,-10.115	13	5
-r1954558	Quisqui	6	Huánuco, Perú	-76.485,-9.971,-76.317,-9.812	9	7
-r1954559	Quivilla	10	Huánuco, Perú	-76.743,-9.612,-76.609,-9.547	9	5
-r19556682	Quang Sơn Commune	9	Tỉnh Thái Nguyên, Việt Nam	105.823,21.693,105.922,21.777	0	0
-r19563942	Quỳnh Nhai Commune	6	Tỉnh Sơn La, Việt Nam	103.542,21.524,103.813,21.742	0	0
-r19567369	Quân Chu Commune	9	Tỉnh Thái Nguyên, Việt Nam	105.619,21.43,105.738,21.547	0	0
-r19571197	Quảng Lâm Commune	6	Tỉnh Điện Biên, Việt Nam	102.498,21.901,102.712,22.071	0	0
-r19571198	Quài Tở Commune	6	Tỉnh Điện Biên, Việt Nam	103.39,21.426,103.56,21.657	0	0
-r19571528	Quy Mông Commune	6	Tỉnh Lào Cai, Việt Nam	104.686,21.645,104.843,21.804	0	0
-r1968037	Quiruvilca	9	La Libertad, Perú	-78.406,-8.208,-78.117,-7.881	9	8
-r1973533	Quinjalca	10	Amazonas, Perú	-77.749,-6.173,-77.634,-6.026	9	5
-r19739253	Qurama	11	Andijon Viloyati, Oʻzbekiston	72.224,40.997,72.239,41.002	0	0
-r19754696	Quan'an Town	9	广东省, 中国	114.096,25.11,114.33,25.248	7	0
+r19514785	Quang Oai Commune	4	Vietnam	105.375,21.137,105.475,21.219	0	0
+r19514799	Quang Bi Commune	4	Vietnam	105.646,20.844,105.756,20.899	0	0
+r19521103	Quý Lương Commune	9	Thanh Hóa Province, Vietnam	105.285,20.262,105.43,20.421	0	0
+r19521104	Quý Lộc Commune	9	Thanh Hóa Province, Vietnam	105.498,20.023,105.613,20.087	3	0
+r19521105	Quảng Yên Commune	9	Thanh Hóa Province, Vietnam	105.711,19.676,105.773,19.75	0	0
+r19521106	Quang Trung Ward	8	Thanh Hóa Province, Vietnam	105.833,20.053,105.904,20.133	0	0
+r19521107	Quảng Ninh Commune	9	Thanh Hóa Province, Vietnam	105.765,19.685,105.852,19.716	0	0
+r19521108	Quảng Ngọc Commune	9	Thanh Hóa Province, Vietnam	105.713,19.629,105.782,19.708	0	0
+r19521109	Quảng Chính Commune	9	Thanh Hóa Province, Vietnam	105.751,19.594,105.807,19.674	0	0
+r19521110	Quang Chiểu Commune	9	Thanh Hóa Province, Vietnam	104.376,20.413,104.536,20.513	0	0
+r19521111	Quảng Bình Commune	9	Thanh Hóa Province, Vietnam	105.773,19.645,105.846,19.697	0	0
+r19521112	Quan Sơn Commune	9	Thanh Hóa Province, Vietnam	104.831,20.229,105.007,20.329	0	0
+r1953320	Quiches	10	Ancash, Peru	-77.596,-8.47,-77.437,-8.318	9	6
+r1953321	Quillo	10	Ancash, Peru	-78.062,-9.447,-77.805,-9.217	10	8
+r1953322	Quinuabamba	10	Ancash, Peru	-77.439,-8.77,-77.246,-8.643	9	6
+r19539168	Quỳnh Lưu Commune	9	Ninh Bình Province, Vietnam	105.768,20.213,105.851,20.266	0	0
+r19539169	Quỹ Nhất Commune	9	Ninh Bình Province, Vietnam	106.126,19.993,106.21,20.072	9	0
+r19539170	Quang Hưng Commune	9	Ninh Bình Province, Vietnam	106.175,20.207,106.221,20.263	0	0
+r19541864	Quỳnh Phụ Commune	9	Hưng Yên Province, Vietnam	106.304,20.616,106.374,20.683	0	0
+r19541865	Quỳnh An Commune	9	Hưng Yên Province, Vietnam	106.307,20.589,106.398,20.637	0	0
+r19541866	Quang Lịch Commune	9	Hưng Yên Province, Vietnam	106.391,20.393,106.439,20.452	0	0
+r19541867	Quang Hưng Commune	9	Hưng Yên Province, Vietnam	106.149,20.71,106.219,20.785	0	0
+r19543034	Quyết Thắng Commune	4	Phú Thọ Province, Vietnam	105.304,20.428,105.427,20.52	0	0
+r19543035	Quy Đức Commune	4	Phú Thọ Province, Vietnam	104.967,20.813,105.145,20.953	0	0
+r19543036	Quảng Yên Commune	4	Phú Thọ Province, Vietnam	105.132,21.473,105.216,21.558	0	0
+r1954557	Queropalca	10	Huánuco, Peru	-76.916,-10.269,-76.782,-10.115	13	5
+r1954558	Quisqui	6	Huánuco, Peru	-76.485,-9.971,-76.317,-9.812	9	7
+r1954559	Quivilla	10	Huánuco, Peru	-76.743,-9.612,-76.609,-9.547	9	5
+r19556682	Quang Sơn Commune	9	Thái Nguyên Province, Vietnam	105.823,21.693,105.922,21.777	9	0
+r19560614	Quelepa	9	San Miguel, El Salvador	-88.25,13.5,-88.2,13.545	9	0
+r19563942	Quỳnh Nhai Commune	4	Sơn La Province, Vietnam	103.542,21.524,103.813,21.742	0	0
+r19567369	Quân Chu Commune	9	Thái Nguyên Province, Vietnam	105.619,21.43,105.738,21.547	9	0
+r19571197	Quảng Lâm Commune	4	Điện Biên Province, Vietnam	102.498,21.901,102.712,22.071	0	0
+r19571198	Quài Tở Commune	4	Điện Biên Province, Vietnam	103.39,21.426,103.56,21.657	0	0
+r19571528	Quy Mông Commune	4	Lào Cai Province, Vietnam	104.686,21.645,104.843,21.804	0	0
+r19590843	Ques	11	Asturias, Spain	-5.426,43.329,-5.372,43.354	9	4
+r19601071	Quintueles	11	Asturias, Spain	-5.591,43.512,-5.539,43.551	9	5
+r19601072	Quintes	11	Asturias, Spain	-5.561,43.522,-5.528,43.55	10	5
+r19628633	Quinzanas	11	Asturias, Spain	-6.135,43.442,-6.106,43.467	8	3
+r19628841	Quintana	11	Asturias, Spain	-6.342,43.233,-6.274,43.299	8	3
+r1968037	Quiruvilca	9	La Libertad, Peru	-78.406,-8.208,-78.117,-7.881	9	8
+r1969643	Quilômetro 14 do Mutum	10	Espírito Santo, Brazil	-40.972,-19.511,-40.834,-19.352	7	0
+r1973533	Quinjalca	10	Amazonas, Peru	-77.749,-6.173,-77.634,-6.026	9	5
+r19739253	Qurama	11	Andijan Region, Uzbekistan	72.224,40.997,72.239,41.002	0	0
+r19754321	Queenstown	6	New Brunswick, Canada	-66.163,45.657,-66.086,45.705	0	0
+r19754696	Quan'an Town	9	Guangdong, China	114.096,25.11,114.33,25.248	7	0
+r19754696	Quan'an	9	Guangdong, China	114.096,25.11,114.33,25.248	7	0
 r197565	Quesmy	10	Hauts-de-France, France	3.037,49.62,3.07,49.646	10	4
-r198336	Quincampoix	10	Normandie, France	1.118,49.495,1.229,49.54	11	6
-r1986209	Querecotillo	9	Piura, Perú	-80.685,-4.865,-80.509,-4.622	9	8
-r19869993	Qu'e Town	9	山西省, 中国	110.586,36.294,110.758,36.538	7	0
-r19892657	Quting Town	9	山西省, 中国	111.672,36.137,111.895,36.226	8	0
-r19910126	Queenstown	4	Central Region, Singapore	103.75,1.255,103.817,1.319	13	0
-r19927633	Qucun Town	9	山西省, 中国	111.469,35.712,111.59,35.784	8	0
+r19782052	Quickborn	10	Lower Saxony, Germany	11.144,53.093,11.233,53.145	8	0
+r198336	Quincampoix	10	Normandy, France	1.118,49.495,1.229,49.54	11	6
+r19835998	Quebrada Honda	10	Masaya, Nicaragua	-86.062,11.951,-86.053,11.966	0	0
+r1986209	Querecotillo	9	Piura, Peru	-80.685,-4.865,-80.509,-4.622	9	8
+r19869993	Qu'e Town	9	Shanxi, China	110.586,36.294,110.758,36.538	7	0
+r19869993	Qu'e	9	Shanxi, China	110.586,36.294,110.758,36.538	7	0
+r19892180	Quinama	11	Chontales, Nicaragua	-84.937,11.995,-84.932,12	0	0
+r19892657	Quting	9	Shanxi, China	111.672,36.137,111.895,36.226	8	0
+r19892657	Quting Town	9	Shanxi, China	111.672,36.137,111.895,36.226	8	0
+r19910126	Queenstown	4	Singapore	103.75,1.255,103.817,1.319	13	0
+r19910408	Queensway	6	Singapore	103.793,1.284,103.804,1.294	0	0
+r19927633	Qucun Town	9	Shanxi, China	111.469,35.712,111.59,35.784	8	0
+r19927633	Qucun	9	Shanxi, China	111.469,35.712,111.59,35.784	8	0
+r19932127	Quarryville	6	New Brunswick, Canada	-65.795,46.823,-65.753,46.844	0	0
 r1993533	Quelaines-Saint-Gault	10	Pays de la Loire, France	-0.867,47.887,-0.742,47.961	11	6
-r19947846	Que’ershan Town	9	山西省, 中国	112.865,40.09,112.972,40.177	7	0
-r19957474	Queue-du-Bois	10	Wallonie, België / Belgique / Belgien	5.654,50.624,5.694,50.641	0	6
-r19978661	Quanhetou	9	河北省, 中国	118.066,39.868,118.188,39.935	7	0
-r20022992	Quévy-le-Petit	10	Wallonie, België / Belgique / Belgien	3.893,50.34,3.965,50.388	0	0
-r20023265	Quévy-le-Grand	10	Wallonie, België / Belgique / Belgien	3.907,50.328,3.982,50.386	0	0
-r2012779	Quendorf	10	Niedersachsen, Deutschland	7.094,52.316,7.242,52.363	10	5
+r19947846	Que’ershan Town	9	Shanxi, China	112.865,40.09,112.972,40.177	7	0
+r19947846	Que'ershan	9	Shanxi, China	112.865,40.09,112.972,40.177	7	0
+r19957474	Queue-du-Bois	10	Wallonia, Belgium	5.654,50.624,5.694,50.641	0	6
+r19958529	Quebrada Arriba	11	Madriz Department, Nicaragua	-86.718,13.469,-86.715,13.473	0	0
+r19978661	Quanhetou	9	Hebei, China	118.066,39.868,118.188,39.935	7	0
+r20010694	Quintana	11	Chontales, Nicaragua	-85.327,11.959,-85.322,11.969	0	0
+r20022992	Quévy-le-Petit	10	Wallonia, Belgium	3.893,50.34,3.965,50.388	0	0
+r20023265	Quévy-le-Grand	10	Wallonia, Belgium	3.907,50.328,3.982,50.386	0	0
+r2012779	Quendorf	10	Lower Saxony, Germany	7.094,52.316,7.242,52.363	10	5
 r20340572	Quebradona	6	Antioquia, Colombia	-75.207,6.737,-75.132,6.778	0	0
 r20360972	Quiebra de San Juan	6	Antioquia, Colombia	-75.191,5.611,-75.168,5.64	0	0
 r20360973	Quiebra Honda	11	Antioquia, Colombia	-75.215,5.623,-75.18,5.642	0	0
 r20360988	Quebrada Negra	11	Antioquia, Colombia	-75.207,5.53,-75.193,5.545	0	0
 r20361003	Quiebra de San José	6	Antioquia, Colombia	-75.194,5.638,-75.176,5.652	0	0
-r20369143	Quanwan Village	6	甘肃省, 中国	104.55,37.074,104.618,37.143	0	0
 r20390117	Quebraditas	10	Antioquia, Colombia	-75.722,6.683,-75.616,6.796	0	0
-r20455810	Quivicán	9	Mayabeque, Cuba	-82.366,22.81,-82.348,22.831	10	7
-r20512892	Quanjun	9	安徽省, 中国	115.708,31.658,115.846,31.79	7	0
-r20572748	Quanshan Town	9	甘肃省, 中国	103.266,38.758,103.762,38.962	7	7
-r2063054	Quellendorf	10	Sachsen-Anhalt, Deutschland	12.109,51.731,12.196,51.776	10	0
+r2043811	Queens County	4	New Brunswick, Canada	-66.563,45.313,-65.343,46.338	10	0
+r20512892	Quanjun	9	Anhui, China	115.708,31.658,115.846,31.79	7	0
+r20572748	Quanshan	9	Gansu, China	103.266,38.758,103.762,38.962	7	7
+r20572748	Quanshan Town	9	Gansu, China	103.266,38.758,103.762,38.962	7	7
+r20608555	Quatitz	10	Saxony, Germany	14.437,51.228,14.459,51.251	8	0
+r20608927	Quincoê	10	Ceará, Brazil	-39.478,-6.28,-39.342,-6.149	0	6
+r20620681	Quatiguaba	10	Ceará, Brazil	-41.15,-3.712,-41.039,-3.614	0	7
+r20622407	Quolsdorf	10	Saxony, Germany	14.813,51.362,14.888,51.4	8	0
+r2063054	Quellendorf	10	Saxony-Anhalt, Germany	12.109,51.731,12.196,51.776	10	0
 r206601	Quantico	10	Virginia, United States	-77.294,38.52,-77.287,38.526	15	5
 r2066363	Quincy-Basse	10	Hauts-de-France, France	3.367,49.495,3.398,49.523	10	3
+r20676591	Quohren	10	Saxony, Germany	13.701,50.93,13.737,50.956	8	0
 r2067960	Quilmes	8	Buenos Aires, Argentina	-58.288,-34.752,-58.207,-34.697	14	10
-r20689666	Quemado de Güines	9	Villa Clara, Cuba	-80.263,22.78,-80.244,22.799	10	8
-r20700712	Qukou	9	河北省, 中国	117.074,39.731,117.2,39.826	7	0
-r20733364	Qunli	9	重庆市, 中国	105.79,30.256,105.889,30.339	7	0
+r20733364	Qunli	9	Chongqing, China	105.79,30.256,105.889,30.339	7	0
+r20736195	Quebrada de Agua	11	Estelí, Nicaragua	-86.666,13.185,-86.662,13.187	0	0
 r21002385	Quiebrahacha	9	Artemisa, Cuba	-82.827,22.965,-82.811,22.98	0	7
-r21083477	Quersa	10	Sachsen, Deutschland	13.614,51.288,13.677,51.314	2	0
+r21061524	Quoos - Chasow	10	Saxony, Germany	14.361,51.237,14.386,51.262	9	4
+r21083477	Quersa	10	Saxony, Germany	13.614,51.288,13.677,51.314	2	0
 r2109211	Quelmes	10	Hauts-de-France, France	2.087,50.718,2.158,50.751	10	5
-r21230623	Quanshuitoucun	10	河北省, 中国	117.909,40.033,117.926,40.056	0	0
-r21251090	Quanhu Town	9	甘肃省, 中国	98.541,39.716,98.704,39.774	7	8
-r21465854	Quanjiawan Town	9	甘肃省, 中国	104.71,35.114,104.869,35.274	7	7
+r21149099	Quililito No. 2	11	Matagalpa, Nicaragua	-85.58,13.102,-85.573,13.109	0	0
+r21251090	Quanhu	9	Gansu, China	98.541,39.716,98.704,39.774	7	8
+r21251090	Quanhu Town	9	Gansu, China	98.541,39.716,98.704,39.774	7	8
+r21384558	Quebrada Honda Norte	11	Matagalpa, Nicaragua	-86.212,12.92,-86.208,12.922	0	0
+r21465854	Quanjiawan Town	9	Gansu, China	104.71,35.114,104.869,35.274	7	7
+r21465854	Quanjiawan	9	Gansu, China	104.71,35.114,104.869,35.274	7	7
 r214700	Quiché	3	Guatemala	-91.327,14.802,-90.418,16.074	13	0
-r214710	Quetzaltenango	3	Guatemala	-92.139,14.493,-91.403,15.226	13	0
-r2162124	Quasquara	10	Corse, France	8.988,41.895,9.026,41.928	11	3
-r2167756	Qugu	9	四川省, 中国	103.355,31.754,103.499,31.9	7	0
-r21694939	Quincy	11	Iowa, United States	-94.815,40.986,-94.7,41.072	8	0
-r2170128	Quhe	9	四川省, 中国	104.945,32.373,105.068,32.475	7	0
-r2175156	Quiévrain	10	Wallonie, België / Belgique / Belgien	3.669,50.37,3.744,50.422	12	7
-r2175157	Quaregnon	9	Wallonie, België / Belgique / Belgien	3.829,50.411,3.885,50.459	12	8
-r2179209	Quaschwitz	10	Thüringen, Deutschland	11.691,50.665,11.72,50.691	9	3
-r21918742	Qushui	9	重庆市, 中国	107.99,30.648,108.083,30.726	7	0
-r2212561	Quissamã	9	Rio de Janeiro, Brasil	-41.718,-22.235,-41.133,-21.987	12	8
-r2217377	Quatis	9	Rio de Janeiro, Brasil	-44.343,-22.486,-44.145,-22.239	11	8
-r2220791	Queimados	8	Rio de Janeiro, Brasil	-43.645,-22.783,-43.512,-22.679	13	10
-r2221865	Quannan County	8	江西省, 中国	114.163,24.565,114.867,25.132	11	9
+r214710	Quetzaltenango	3	Guatemala	-92.138,14.493,-91.403,15.226	13	0
+r2162124	Quasquara	10	Corsica, France	8.988,41.895,9.026,41.928	11	3
+r216274	Quettehou	10	Normandy, France	-1.369,49.561,-1.284,49.61	9	6
+r2167756	Qugu	6	Sichuan, China	103.355,31.755,103.499,31.9	7	0
+r2167766	Qugu	9	Sichuan, China	102.939,31.742,103.424,31.972	7	0
+r21694399	Quincuncá	10	Ceará, Brazil	-39.668,-6.917,-39.575,-6.79	0	0
+r21694939	Quincy Township	6	Iowa, United States	-94.815,40.986,-94.7,41.072	8	0
+r2170128	Quhe	9	Sichuan, China	104.945,32.373,105.068,32.475	7	0
+r21726046	Quixariú	10	Ceará, Brazil	-40.346,-6.911,-40.13,-6.759	0	0
+r2175156	Quiévrain	10	Wallonia, Belgium	3.669,50.37,3.744,50.422	12	7
+r2179209	Quaschwitz	10	Thuringia, Germany	11.691,50.665,11.72,50.691	9	3
+r21842962	Quitaiús	10	Ceará, Brazil	-39.186,-6.963,-39.004,-6.767	0	0
+r21918742	Qushui	9	Chongqing, China	107.99,30.648,108.083,30.726	7	0
+r21930648	Quimami	10	Ceará, Brazil	-39.199,-7.227,-39.025,-7.13	0	0
+r21965648	Queimados	10	Ceará, Brazil	-38.57,-4.145,-38.485,-4.082	0	0
+r22059491	Qukou	9	Chongqing, China	108.41,31.094,108.59,31.18	7	0
+r2212561	Quissamã	9	Rio de Janeiro, Brazil	-41.718,-22.235,-41.133,-21.987	12	8
+r2220791	Queimados	8	Rio de Janeiro, Brazil	-43.645,-22.783,-43.512,-22.679	13	10
+r2221865	Quannan County	4	Jiangxi, China	114.163,24.565,114.867,25.132	11	0
 r2222267	Quesnel	8	British Columbia, Canada	-122.541,52.939,-122.396,53.034	13	7
+r22274492	Quilombo Nossa Senhora do Rosário	11	Minas Gerais, Brazil	-45.701,-21.418,-45.559,-21.309	0	0
+r22334598	Quma	9	Chongqing, China	108.563,31.101,108.66,31.162	7	0
+r22336047	Queimada Nova	9	Piauí, Brazil	-41.518,-8.737,-41.143,-8.279	0	7
 r2247331	Quesnoy-sur-Airaines	10	Hauts-de-France, France	1.96,49.921,2.02,49.976	10	5
 r2256223	Quirós	10	Catamarca, Argentina	-65.12,-28.793,-65.095,-28.78	8	6
-r2265463	Quetzdölsdorf	10	Sachsen-Anhalt, Deutschland	12.099,51.576,12.178,51.599	9	0
-r229594	Quijos Canton	4	Napo, Ecuador	-78.256,-0.667,-77.559,-0.241	10	0
-r2316595	Queensland	3	Australia	137.995,-29.179,153.551,-9.22	17	13
-r2319206	Quebec	8	Québec, Canada	-71.549,46.728,-71.134,46.981	18	11
-r2340903	Querétaro	3	México	-100.597,20.015,-99.043,21.67	16	12
+r2256616	Queens County	4	Prince Edward Island, Canada	-63.623,45.944,-62.666,46.566	11	0
+r2265463	Quetzdölsdorf	10	Saxony-Anhalt, Germany	12.099,51.576,12.178,51.599	9	0
+r2267921	Quartier d'Orbigny	11	Nouvelle-Aquitaine, France	-1.101,46.083,-1.083,46.095	0	0
+r229594	Quijos	4	Napo, Ecuador	-78.256,-0.667,-77.559,-0.241	10	0
+r2316595	Queensland	3	Australia	137.995,-29.179,153.612,-9.088	17	13
+r2319206	Quebec	8	Quebec, Canada	-71.549,46.728,-71.134,46.981	18	11
+r2340903	Querétaro	3	Mexico	-100.597,20.015,-99.043,21.67	16	12
 r237813	Quincy	9	Washington, United States	-119.897,47.209,-119.789,47.256	12	7
 r2387397	Quincy	8	Massachusetts, United States	-71.093,42.204,-70.938,42.314	15	10
 r239249	Quedgeley	9	England, United Kingdom	-2.301,51.808,-2.257,51.841	11	8
-r2396173	Querfurt	9	Sachsen-Anhalt, Deutschland	11.393,51.275,11.649,51.417	13	8
+r2396173	Querfurt	9	Saxony-Anhalt, Germany	11.393,51.275,11.649,51.417	13	8
+r2398905	Questenberg	10	Saxony-Anhalt, Germany	11.069,51.486,11.143,51.531	11	4
 r239923	Quinwood	10	West Virginia, United States	-80.713,38.054,-80.694,38.066	10	5
-r2405315	Quorndon	6	England, United Kingdom	-1.199,52.723,-1.151,52.767	4	0
-r2407636	Queis	10	Sachsen-Anhalt, Deutschland	12.084,51.457,12.154,51.495	10	0
+r2407636	Queis	10	Saxony-Anhalt, Germany	12.084,51.457,12.154,51.495	10	0
 r2407896	Queniborough	10	England, United Kingdom	-1.076,52.687,-1.005,52.713	10	0
-r242340	Quinze de Novembro	10	Rio Grande do Sul, Brasil	-53.264,-28.883,-53.013,-28.682	11	7
-r242400	Quatro Irmãos	10	Rio Grande do Sul, Brasil	-52.611,-27.96,-52.323,-27.733	10	6
-r242401	Quevedos	10	Rio Grande do Sul, Brasil	-54.212,-29.483,-53.913,-29.103	10	6
+r2409274	Quenstedt	10	Saxony-Anhalt, Germany	11.43,51.668,11.502,51.723	10	5
+r242400	Quatro Irmãos	10	Rio Grande do Sul, Brazil	-52.611,-27.96,-52.323,-27.733	10	6
 r2424513	Queenborough	10	England, United Kingdom	0.692,51.39,0.772,51.435	8	7
-r242701	Quaraí	9	Rio Grande do Sul, Brasil	-56.668,-30.535,-55.658,-30.048	12	8
+r242701	Quaraí	9	Rio Grande do Sul, Brazil	-56.668,-30.535,-55.658,-30.048	12	8
 r2445801	Quandong	6	Victoria, Australia	144.444,-37.878,144.56,-37.793	9	0
 r2455518	Queenscliff	9	Victoria, Australia	144.619,-38.275,144.68,-38.258	12	0
-r253349	Quarante	10	Occitanie, France	2.95,43.312,3.026,43.394	12	6
-r2598492	Quirbajou	10	Occitanie, France	2.117,42.819,2.217,42.856	11	3
+r253349	Quarante	10	Occitania, France	2.95,43.312,3.026,43.394	12	6
+r2598492	Quirbajou	10	Occitania, France	2.117,42.819,2.217,42.856	11	3
 r2606454	Quézac	10	Auvergne-Rhône-Alpes, France	2.147,44.725,2.21,44.783	10	5
-r2614434	Quintana Roo	3	México	-89.297,17.894,-86.711,21.605	16	12
+r2614434	Quintana Roo	3	Mexico	-89.297,17.894,-86.711,21.606	16	12
+r2614802	Quraya	9	Tipaza, Algeria	1.846,36.485,1.98,36.579	11	8
 r2637096	Quili Malal	6	Neuquén, Argentina	-69.795,-38.324,-69.788,-38.32	0	0
-r2655233	Quiriquire	9	Monagas, Venezuela	-63.334,9.896,-63.018,10.121	4	8
-r2660123	Quemú Quemú Department	4	La Pampa, Argentina	-63.943,-36.357,-63.385,-35.905	9	0
 r2665233	Quercamps	10	Hauts-de-France, France	2.026,50.744,2.058,50.759	10	4
-r2666969	Quanzhou	8	福建省, 中国	117.551,24.512,119.043,25.943	16	13
+r2666969	Quanzhou	4	Fujian, China	117.551,24.076,119.362,25.943	16	13
 r2671306	Quevedo	8	Los Ríos, Ecuador	-79.617,-1.1,-79.385,-0.943	13	10
-r2701895	Quenza	10	Corse, France	9.122,41.734,9.309,41.856	12	4
-r2718030	Qujing City	8	云南省, 中国	103.057,24.35,104.826,27.055	13	13
+r2701895	Quenza	10	Corsica, France	9.122,41.734,9.309,41.856	12	4
+r2718030	Qujing City	4	Yunnan, China	103.057,24.35,104.826,27.055	13	0
 r2732936	Quilen	10	Hauts-de-France, France	1.914,50.518,1.956,50.54	10	3
-r2745219	Qüxü County	5	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	90.363,29.241,91.061,29.601	11	0
-r2750068	Queudes	10	Grand Est, France	3.727,48.643,3.792,48.673	10	3
-r2773821	Quanzhou County	8	广西壮族自治区, 中国	110.632,25.493,111.488,26.388	11	10
-r2778398	Quirla	10	Thüringen, Deutschland	11.744,50.856,11.786,50.885	9	0
-r2787737	Qu County	5	四川省, 中国	106.662,30.638,107.263,31.266	11	0
-r2802480	Quarry Hill	6	Victoria, Australia	144.27,-36.786,144.289,-36.765	9	0
-r282247	Quiroga	10	Manabí, Ecuador	-80.123,-0.969,-80.037,-0.873	0	0
-r2861685	Quilly	10	Grand Est, France	4.555,49.394,4.617,49.416	10	3
-r2870468	Quatre-Champs	10	Grand Est, France	4.751,49.428,4.81,49.471	10	4
+r2745219	Qüxü County	4	Xizang, China	90.363,29.241,91.061,29.601	11	0
+r2750068	Queudes	10	Great East, France	3.727,48.643,3.792,48.673	10	3
+r2773821	Quanzhou County	8	Guangxi, China	110.632,25.493,111.488,26.388	11	10
+r2773821	Quanzhou	8	Guangxi, China	110.632,25.493,111.488,26.388	11	10
+r2778398	Quirla	10	Thuringia, Germany	11.744,50.856,11.786,50.885	9	0
+r2787737	Qu County	4	Sichuan, China	106.662,30.638,107.263,31.266	11	0
+r2861685	Quilly	10	Great East, France	4.555,49.394,4.617,49.416	10	3
+r2870468	Quatre-Champs	10	Great East, France	4.751,49.428,4.81,49.471	10	4
+r287415	Quézac	10	Occitania, France	3.468,44.329,3.58,44.384	11	5
 r288647	Quininde	9	Esmeraldas, Ecuador	-79.721,0.118,-79.269,0.473	13	0
+r288647	Quinindé	9	Esmeraldas, Ecuador	-79.721,0.118,-79.269,0.473	13	0
 r2890002	Queen Camel	10	England, United Kingdom	-2.611,51.006,-2.555,51.048	11	0
-r296095	Quimper	9	Bretagne, France	-4.182,47.93,-4.012,48.066	16	9
-r2960976	Quevilloncourt	10	Grand Est, France	6.087,48.463,6.121,48.48	10	3
+r296095	Quimper	9	Brittany, France	-4.182,47.93,-4.012,48.066	16	9
+r2960976	Quevilloncourt	10	Great East, France	6.087,48.463,6.121,48.48	10	3
 r2962339	Quiry-le-Sec	10	Hauts-de-France, France	2.361,49.656,2.406,49.687	10	4
-r296295	Quirihue	9	Región de Ñuble, Chile	-72.707,-36.426,-72.335,-36.064	12	7
-r2967329	Quercitello	10	Corse, France	9.326,42.417,9.378,42.439	10	3
-r296760	Quilombo	9	Santa Catarina, Brasil	-52.848,-26.842,-52.595,-26.641	12	8
-r297519	Quitandinha	9	Paraná, Brasil	-49.681,-26.059,-49.36,-25.784	11	8
-r297587	Quatro Pontes	10	Paraná, Brasil	-54.025,-24.664,-53.917,-24.483	11	7
-r297589	Quatiguá	10	Paraná, Brasil	-50.039,-23.608,-49.845,-23.505	10	7
-r297653	Quinta do Sol	10	Paraná, Brasil	-52.268,-23.946,-52.033,-23.705	10	7
-r297666	Quarto Centenário	10	Paraná, Brasil	-53.29,-24.407,-53.008,-24.224	10	7
-r297678	Quedas do Iguaçu	9	Paraná, Brasil	-53.152,-25.613,-52.765,-25.278	11	8
-r297699	Quatro Barras	9	Paraná, Brasil	-49.124,-25.445,-48.899,-25.303	12	8
-r297769	Querência do Norte	9	Paraná, Brasil	-53.715,-23.306,-53.318,-22.814	11	8
-r2978806	Quincy-Landzécourt	10	Grand Est, France	5.262,49.47,5.327,49.508	10	4
-r297905	Quatá	9	São Paulo, Brasil	-50.786,-22.439,-50.485,-22.019	11	8
-r298090	Quadra	10	São Paulo, Brasil	-48.14,-23.383,-47.949,-23.222	11	7
-r298105	Quintana	10	São Paulo, Brasil	-50.522,-22.195,-50.248,-21.959	11	7
-r298199	Queluz	10	São Paulo, Brasil	-44.855,-22.613,-44.688,-22.404	12	7
-r298275	Queiroz	10	São Paulo, Brasil	-50.338,-21.891,-50.126,-21.707	10	7
-r301334	Quixaba	10	Paraíba, Brasil	-37.23,-7.109,-37.007,-6.983	10	6
-r301436	Queimadas	9	Paraíba, Brasil	-36.021,-7.516,-35.82,-7.279	11	9
-r302476	Quixadá	9	Ceará, Brasil	-39.234,-5.168,-38.615,-4.664	13	9
-r302542	Quixeramobim	9	Ceará, Brasil	-39.645,-5.592,-39.029,-4.792	13	9
-r302571	Quiterianópolis	9	Ceará, Brasil	-40.91,-6.105,-40.538,-5.677	11	8
-r302577	Quixelô	9	Ceará, Brasil	-39.319,-6.305,-38.969,-6.005	10	8
-r302608	Quixeré	9	Ceará, Brasil	-38.061,-5.224,-37.677,-4.978	11	8
-r302681	Queimada Nova	9	Piauí, Brasil	-41.518,-8.737,-41.143,-8.279	10	7
+r296295	Quirihue	9	Nuble Region, Chile	-72.707,-36.426,-72.335,-36.064	12	7
+r2967329	Quarciatello	11	Corsica, France	9.326,42.417,9.378,42.439	10	3
+r2967329	Quercitello	11	Corsica, France	9.326,42.417,9.378,42.439	10	3
+r296760	Quilombo	9	Santa Catarina, Brazil	-52.848,-26.842,-52.595,-26.641	12	8
+r297519	Quitandinha	9	Paraná, Brazil	-49.681,-26.059,-49.36,-25.784	11	8
+r297587	Quatro Pontes	10	Paraná, Brazil	-54.025,-24.664,-53.917,-24.483	11	7
+r297589	Quatiguá	10	Paraná, Brazil	-50.039,-23.608,-49.845,-23.505	10	7
+r297653	Quinta do Sol	10	Paraná, Brazil	-52.268,-23.946,-52.033,-23.705	10	7
+r297666	Quarto Centenário	10	Paraná, Brazil	-53.29,-24.407,-53.008,-24.224	10	7
+r297678	Quedas do Iguaçu	9	Paraná, Brazil	-53.152,-25.613,-52.765,-25.278	11	8
+r297699	Quatro Barras	9	Paraná, Brazil	-49.124,-25.445,-48.899,-25.303	12	8
+r297769	Querência do Norte	9	Paraná, Brazil	-53.715,-23.306,-53.318,-22.814	11	8
+r2978806	Quincy-Landzécourt	10	Great East, France	5.262,49.47,5.327,49.508	10	4
+r298199	Queluz	10	São Paulo, Brazil	-44.855,-22.613,-44.688,-22.404	12	7
+r298275	Queiroz	10	São Paulo, Brazil	-50.338,-21.891,-50.126,-21.707	10	7
+r301334	Quixaba	10	Paraíba, Brazil	-37.23,-7.109,-37.007,-6.983	10	6
+r301436	Queimadas	9	Paraíba, Brazil	-36.021,-7.516,-35.82,-7.279	11	9
+r302476	Quixadá	9	Ceará, Brazil	-39.234,-5.168,-38.615,-4.664	13	9
+r302542	Quixeramobim	9	Ceará, Brazil	-39.645,-5.592,-39.029,-4.792	13	9
+r302571	Quiterianópolis	9	Ceará, Brazil	-40.91,-6.105,-40.538,-5.677	11	8
+r302577	Quixelô	9	Ceará, Brazil	-39.319,-6.305,-38.969,-6.005	10	8
+r302608	Quixeré	9	Ceará, Brazil	-38.061,-5.224,-37.677,-4.978	11	8
 r3031633	Queyrières	10	Auvergne-Rhône-Alpes, France	4.067,45.047,4.135,45.095	10	5
-r30325	Quéven	10	Bretagne, France	-3.466,47.761,-3.369,47.813	12	7
-r303624	Quipapá	9	Pernambuco, Brasil	-36.125,-8.913,-35.95,-8.75	11	8
-r303630	Quixaba	10	Pernambuco, Brasil	-37.958,-7.803,-37.757,-7.626	10	7
-r303784	Quebrangulo	9	Alagoas, Brasil	-36.625,-9.407,-36.324,-9.212	12	8
-r3068469	Quande Village	6	臺北市, 臺灣	121.497,25.021,121.501,25.026	3	0
-r3076644	Quellón	9	Región de Los Lagos, Chile	-74.848,-43.812,-73.174,-42.821	12	8
-r3076728	Queilen	9	Región de Los Lagos, Chile	-73.749,-43.105,-73.153,-42.72	11	6
-r3078348	Quemchi	9	Región de Los Lagos, Chile	-73.588,-42.524,-72.93,-41.871	11	6
-r3078364	Quinchao	11	Región de Los Lagos, Chile	-73.572,-42.715,-73.044,-42.35	11	3
-r3097037	Queienfeld	10	Thüringen, Deutschland	10.428,50.431,10.489,50.465	9	0
+r30325	Quéven	10	Brittany, France	-3.466,47.761,-3.369,47.813	12	7
+r303624	Quipapá	9	Pernambuco, Brazil	-36.125,-8.913,-35.95,-8.75	11	8
+r303630	Quixaba	11	Pernambuco, Brazil	-37.958,-7.803,-37.757,-7.626	10	7
+r303784	Quebrangulo	9	Alagoas, Brazil	-36.625,-9.407,-36.324,-9.212	12	8
+r3045482	Quessigny	10	Normandy, France	1.257,48.918,1.297,48.943	10	4
+r3076644	Quellón	9	Los Lagos Region, Chile	-74.848,-43.812,-73.174,-42.821	12	8
+r3076728	Queilen	9	Los Lagos Region, Chile	-73.749,-43.105,-73.153,-42.72	11	6
+r3076728	Queilén	9	Los Lagos Region, Chile	-73.749,-43.105,-73.153,-42.72	11	6
+r3078348	Quemchi	9	Los Lagos Region, Chile	-73.588,-42.524,-72.93,-41.871	11	6
+r3078364	Quinchao	11	Los Lagos Region, Chile	-73.572,-42.715,-73.044,-42.35	11	3
+r3097037	Queienfeld	10	Thuringia, Germany	10.428,50.431,10.489,50.465	9	0
 r3102603	Quambatook	10	Victoria, Australia	143.391,-35.938,143.665,-35.765	11	4
-r315198	Queluzito	10	Minas Gerais, Brasil	-43.971,-20.804,-43.802,-20.658	10	6
-r315200	Quartel Geral	10	Minas Gerais, Brasil	-45.853,-19.362,-45.32,-19.157	10	7
-r3155201	Queensbury	9	New York, United States	-73.764,43.252,-73.595,43.486	12	8
-r3171868	Quantong	6	Victoria, Australia	142.001,-36.781,142.082,-36.722	0	0
-r3203987	Qujiang District	8	广东省, 中国	113.201,24.456,113.973,24.876	11	0
-r3218567	Quanshan District	8	江苏省, 中国	117.063,34.199,117.231,34.356	10	0
-r3231586	Quanjiao County	8	安徽省, 中国	117.811,31.848,118.416,32.242	11	10
+r315198	Queluzito	10	Minas Gerais, Brazil	-43.971,-20.804,-43.802,-20.658	10	6
+r315200	Quartel Geral	10	Minas Gerais, Brazil	-45.853,-19.362,-45.32,-19.157	10	7
+r3203987	Qujiang District	4	Guangdong, China	113.201,24.456,113.973,24.876	11	0
+r3218567	Quanshan District	8	Jiangsu, China	117.063,34.199,117.231,34.356	10	0
+r3231586	Quanjiao County	8	Anhui, China	117.811,31.848,118.416,32.242	11	10
+r3231586	Quanjiao	8	Anhui, China	117.811,31.848,118.416,32.242	11	10
+r3244342	Quanling	9	Jiangxi, China	116.021,28.352,116.129,28.428	7	0
 r325834	Queux	11	Centre-Val de Loire, France	1.074,48.213,1.077,48.218	0	0
-r3259358	Queshan County	8	河南省, 中国	113.621,32.448,114.236,32.869	11	10
-r3278466	Qujiang District	8	浙江省, 中国	118.732,28.517,119.113,29.335	10	0
-r3278467	Quzhou	8	浙江省, 中国	118.022,28.241,119.342,29.5	14	12
-r3285997	Quwo County	8	山西省, 中国	111.376,35.553,111.626,35.862	11	10
-r3286952	Qufu City	8	山东省, 中国	116.844,35.448,117.249,35.81	15	10
-r3297757	Qunying Village	6	臺北市, 臺灣	121.544,25.026,121.547,25.028	3	0
-r3297758	Qunxian Village	6	臺北市, 臺灣	121.543,25.025,121.549,25.028	4	0
+r3259358	Queshan County	4	Henan, China	113.621,32.448,114.236,32.869	11	0
+r3278466	Qujiang District	8	Zhejiang, China	118.732,28.517,119.113,29.335	10	0
+r3278466	Qujiang	8	Zhejiang, China	118.732,28.517,119.113,29.335	10	0
+r3278467	Quzhou	8	Zhejiang, China	118.022,28.241,119.342,29.5	14	12
+r3285997	Quwo County	8	Shanxi, China	111.376,35.553,111.626,35.862	11	10
+r3285997	Quwo	8	Shanxi, China	111.376,35.553,111.626,35.862	11	10
+r3286952	Qufu	8	Shandong, China	116.844,35.448,117.249,35.81	15	10
+r3286952	Qufu City	8	Shandong, China	116.844,35.448,117.249,35.81	15	10
 r3310638	Quebracho	9	Paysandú, Uruguay	-57.909,-31.943,-57.884,-31.928	10	6
 r3313777	Queguayar	11	Paysandú, Uruguay	-57.851,-32.034,-57.848,-32.03	8	3
-r333218	Quincy-sous-Sénart	10	Île-de-France, France	2.504,48.657,2.548,48.687	12	7
-r333690	Querência	9	Mato Grosso, Brasil	-53.61,-13.241,-52.039,-11.214	12	8
-r334520	Quirinópolis	9	Goiás, Brasil	-50.966,-18.773,-50.094,-18.136	12	9
-r3351030	Quendon and Rickling	6	England, United Kingdom	0.169,51.936,0.221,51.972	8	5
-r336379	Quéménéven	10	Bretagne, France	-4.212,48.096,-4.079,48.144	11	6
-r3364004	Quanyuan Village	6	臺中市, 臺灣	120.689,24.132,120.697,24.141	0	0
-r339055	Quintin	10	Bretagne, France	-2.931,48.393,-2.895,48.412	12	6
-r339096	Quessoy	10	Bretagne, France	-2.71,48.396,-2.607,48.458	11	7
-r339611	Quintanilla del Agua y Tordueles	6	Castilla y León, España	-3.692,42.004,-3.591,42.082	10	5
-r339649	Quintana de la Serena	10	Extremadura, España	-5.831,38.7,-5.624,38.826	12	7
-r339694	Quintanilla de Urz	10	Castilla y León, España	-5.869,42.018,-5.818,42.061	11	3
-r339695	Quiruelas de Vidriales	10	Castilla y León, España	-5.888,41.983,-5.775,42.042	11	5
-r339975	Quesada	10	Andalucía, España	-3.226,37.596,-2.953,37.895	14	7
-r340547	Quart	10	Catalunya, España	2.82,41.928,2.949,41.984	11	7
+r333218	Quincy-sous-Sénart	10	Ile-de-France, France	2.504,48.657,2.548,48.687	12	7
+r333690	Querência	9	Mato Grosso, Brazil	-53.61,-13.241,-52.039,-11.214	12	8
+r334520	Quirinópolis	9	Goiás, Brazil	-50.966,-18.773,-50.094,-18.136	12	9
+r336379	Quéménéven	10	Brittany, France	-4.212,48.096,-4.079,48.144	11	6
+r339055	Quintin	10	Brittany, France	-2.931,48.393,-2.895,48.412	12	6
+r339096	Quessoy	10	Brittany, France	-2.71,48.396,-2.607,48.458	11	7
+r339611	Quintanilla del Agua y Tordueles	6	Castile and León, Spain	-3.692,42.004,-3.591,42.082	10	5
+r339649	Quintana de la Serena	10	Extremadura, Spain	-5.831,38.7,-5.624,38.826	12	7
+r339694	Quintanilla de Urz	10	Castile and León, Spain	-5.869,42.018,-5.818,42.061	11	3
+r339695	Quiruelas de Vidriales	10	Castile and León, Spain	-5.888,41.983,-5.775,42.042	11	5
+r339975	Quesada	10	Andalusia, Spain	-3.226,37.596,-2.953,37.895	14	7
+r340547	Quart	10	Catalonia, Spain	2.82,41.928,2.949,41.984	11	7
 r3406344	Quequén	9	Buenos Aires, Argentina	-58.73,-38.583,-58.662,-38.524	13	8
-r340856	Querol	10	Catalunya, España	1.35,41.371,1.495,41.479	12	5
-r340986	Quel	10	La Rioja, España	-2.075,42.132,-1.997,42.284	13	6
-r3409980	Quemú Quemú	10	La Pampa, Argentina	-63.852,-36.176,-63.385,-35.87	10	0
-r3415805	Quenast	10	Wallonie, België / Belgique / Belgien	4.14,50.651,4.181,50.679	10	0
-r3420401	Quehué	10	La Pampa, Argentina	-65.077,-37.254,-64.342,-36.977	10	5
-r342189	Quirós	6	Asturias / Asturies, España	-6.058,43.029,-5.88,43.275	12	6
-r342249	Quéntar	10	Andalucía, España	-3.482,37.173,-3.339,37.285	12	5
+r340856	Querol	10	Catalonia, Spain	1.35,41.371,1.495,41.479	12	5
+r340986	Quel	10	Spain	-2.075,42.132,-1.997,42.284	13	6
+r3415805	Quenast	10	Wallonia, Belgium	4.14,50.651,4.181,50.679	10	0
+r342189	Quirós	6	Asturias, Spain	-6.058,43.029,-5.88,43.275	12	6
+r342249	Quéntar	10	Andalusia, Spain	-3.482,37.173,-3.339,37.285	12	5
 r3424080	Quintana	11	Salto, Uruguay	-56.396,-31.35,-56.392,-31.347	0	4
-r342711	Quintela de Leirado	10	Galicia, España	-8.125,42.075,-8.053,42.165	10	5
-r342825	Quicena	10	Aragón, España	-0.383,42.134,-0.332,42.171	10	5
-r342982	Quintanar del Rey	10	Castilla-La Mancha, España	-2.008,39.294,-1.873,39.379	14	7
-r343131	Quinto	9	Aragón, España	-0.604,41.345,-0.448,41.484	12	6
-r343153	Quintanilla de Trigueros	10	Castilla y León, España	-4.723,41.838,-4.618,41.901	13	4
-r343224	Quintanavides	10	Castilla y León, España	-3.442,42.455,-3.399,42.506	10	3
-r343230	Quintanilla del Coco	10	Castilla y León, España	-3.578,41.96,-3.48,42.023	10	3
-r343231	Quintanilla de la Mata	10	Castilla y León, España	-3.842,41.975,-3.746,42.009	10	4
-r343234	Quintanilla San García	10	Castilla y León, España	-3.262,42.511,-3.134,42.598	10	3
-r343339	Quismondo	10	Castilla-La Mancha, España	-4.36,40.079,-4.285,40.128	12	6
-r343340	Quintanar de la Orden	9	Castilla-La Mancha, España	-3.093,39.538,-2.914,39.648	13	8
-r343341	Quero	10	Castilla-La Mancha, España	-3.331,39.47,-3.184,39.569	11	6
-r343964	Quart de Poblet	9	Comunitat Valenciana, España	-0.552,39.449,-0.422,39.493	13	8
-r343965	Quartell	10	Comunitat Valenciana, España	-0.272,39.713,-0.196,39.751	11	6
-r343967	Quart de les Valls	10	Comunitat Valenciana, España	-0.311,39.73,-0.266,39.76	11	6
-r343970	Quatretonda	10	Comunitat Valenciana, España	-0.447,38.912,-0.322,39.021	11	6
-r344144	Quintanilla del Olmo	10	Castilla y León, España	-5.447,41.889,-5.386,41.932	11	3
-r344147	Quintanilla del Monte	10	Castilla y León, España	-5.369,41.83,-5.305,41.884	11	3
-r344466	Quiñonería	10	Castilla y León, España	-2.096,41.508,-2.013,41.584	11	2
-r344471	Quintana Redonda	10	Castilla y León, España	-2.812,41.549,-2.541,41.697	11	5
-r344472	Quintanas de Gormáz	10	Castilla y León, España	-2.998,41.481,-2.929,41.548	11	4
-r344775	Quemada	10	Castilla y León, España	-3.614,41.672,-3.549,41.742	10	4
-r3450156	Quinimarí	6	Táchira, Venezuela	-72.397,7.412,-72.33,7.536	0	0
-r3454283	Queniquea	9	Táchira, Venezuela	-72.082,7.81,-71.958,8.019	6	0
-r345774	Quer	10	Castilla-La Mancha, España	-3.312,40.587,-3.255,40.64	11	6
-r345986	Quintana del Castillo	10	Castilla y León, España	-6.117,42.58,-5.908,42.716	11	5
-r345995	Quintana del Marco	10	Castilla y León, España	-5.911,42.173,-5.817,42.227	10	4
-r346562	Quesa	10	Comunitat Valenciana, España	-0.888,39.011,-0.696,39.177	12	5
-r346632	Quintana y Congosto	10	Castilla y León, España	-6.191,42.219,-5.965,42.297	10	5
-r346894	Quintanilla Vivar	10	Castilla y León, España	-3.709,42.392,-3.65,42.43	11	5
-r347324	Quijorna	10	Comunidad de Madrid, España	-4.113,40.388,-4.026,40.449	12	7
-r347462	Quintanilla de Arriba	10	Castilla y León, España	-4.301,41.576,-4.199,41.635	13	4
-r347466	Quintanilla de Onésimo	10	Castilla y León, España	-4.426,41.56,-4.279,41.643	13	6
-r347467	Quintanilla del Molar	10	Castilla y León, España	-5.488,41.967,-5.431,42.012	13	3
-r347515	Queralbs	10	Catalunya, España	2.086,42.332,2.248,42.427	12	4
-r347679	Quatretondeta	10	Comunitat Valenciana, España	-0.348,38.695,-0.281,38.743	11	4
-r347774	Quintanapalla	10	Castilla y León, España	-3.583,42.396,-3.498,42.431	11	4
-r347775	Quintanar de la Sierra	10	Castilla y León, España	-3.065,41.956,-2.956,42.047	12	6
-r347776	Quintanaortuño	10	Castilla y León, España	-3.704,42.439,-3.675,42.47	10	4
-r347777	Quintanabureba	10	Castilla y León, España	-3.399,42.565,-3.345,42.606	10	2
-r347778	Quintana del Pidio	10	Castilla y León, España	-3.776,41.742,-3.725,41.791	11	4
-r347779	Quintanaélez	10	Castilla y León, España	-3.325,42.642,-3.267,42.701	10	3
-r3479025	Quilmes y Los Sueldos	11	Tucumán, Argentina	-65.298,-27.112,-65.183,-27.042	8	0
-r348977	Quintanilla de Onsoña	10	Castilla y León, España	-4.718,42.423,-4.611,42.525	12	4
-r348978	Quintana del Puente	10	Castilla y León, España	-4.233,42.07,-4.175,42.116	13	4
+r342825	Quicena	10	Aragon, Spain	-0.383,42.134,-0.332,42.171	10	5
+r342982	Quintanar del Rey	10	Castile-La Mancha, Spain	-2.008,39.294,-1.873,39.379	14	7
+r343131	Quinto	9	Aragon, Spain	-0.604,41.345,-0.448,41.484	12	6
+r343153	Quintanilla de Trigueros	10	Castile and León, Spain	-4.723,41.838,-4.618,41.901	13	4
+r343224	Quintanavides	10	Castile and León, Spain	-3.442,42.455,-3.399,42.506	10	3
+r343230	Quintanilla del Coco	10	Castile and León, Spain	-3.578,41.96,-3.48,42.023	10	3
+r343231	Quintanilla de la Mata	10	Castile and León, Spain	-3.842,41.975,-3.746,42.009	10	4
+r343234	Quintanilla San García	10	Castile and León, Spain	-3.262,42.511,-3.134,42.598	10	3
+r343339	Quismondo	10	Castile-La Mancha, Spain	-4.36,40.079,-4.285,40.128	12	6
+r343340	Quintanar de la Orden	9	Castile-La Mancha, Spain	-3.093,39.538,-2.914,39.648	13	8
+r343341	Quero	10	Castile-La Mancha, Spain	-3.331,39.47,-3.184,39.569	11	6
+r343964	Quart de Poblet	9	Valencian Community, Spain	-0.552,39.449,-0.422,39.493	13	8
+r343965	Quartell	10	Valencian Community, Spain	-0.272,39.713,-0.196,39.751	11	6
+r343967	Quart de les Valls	10	Valencian Community, Spain	-0.311,39.73,-0.266,39.76	11	6
+r343970	Quatretonda	10	Valencian Community, Spain	-0.447,38.912,-0.322,39.021	11	6
+r344144	Quintanilla del Olmo	10	Castile and León, Spain	-5.447,41.889,-5.386,41.932	11	3
+r344147	Quintanilla del Monte	10	Castile and León, Spain	-5.369,41.83,-5.305,41.884	11	3
+r344466	Quiñonería	10	Castile and León, Spain	-2.096,41.508,-2.013,41.584	11	2
+r344471	Quintana Redonda	10	Castile and León, Spain	-2.812,41.549,-2.541,41.697	11	5
+r344472	Quintanas de Gormaz	10	Castile and León, Spain	-2.998,41.481,-2.929,41.548	11	4
+r344472	Quintanas de Gormáz	10	Castile and León, Spain	-2.998,41.481,-2.929,41.548	11	4
+r344775	Quemada	10	Castile and León, Spain	-3.614,41.672,-3.549,41.742	10	4
+r345774	Quer	10	Castile-La Mancha, Spain	-3.312,40.587,-3.255,40.64	11	6
+r345995	Quintana del Marco	10	Castile and León, Spain	-5.911,42.173,-5.817,42.227	10	4
+r346562	Quesa	10	Valencian Community, Spain	-0.888,39.011,-0.696,39.177	12	5
+r346632	Quintana y Congosto	10	Castile and León, Spain	-6.191,42.219,-5.965,42.297	10	5
+r346894	Quintanilla Vivar	10	Castile and León, Spain	-3.709,42.392,-3.65,42.43	11	5
+r347324	Quijorna	10	Community of Madrid, Spain	-4.113,40.388,-4.026,40.449	12	7
+r347462	Quintanilla de Arriba	10	Castile and León, Spain	-4.301,41.576,-4.199,41.635	13	4
+r347466	Quintanilla de Onésimo	10	Castile and León, Spain	-4.426,41.56,-4.279,41.643	13	6
+r347467	Quintanilla del Molar	10	Castile and León, Spain	-5.488,41.967,-5.431,42.012	13	3
+r347515	Queralbs	10	Catalonia, Spain	2.086,42.332,2.248,42.427	12	4
+r347679	Quatretondeta	10	Valencian Community, Spain	-0.348,38.695,-0.281,38.743	11	4
+r347774	Quintanapalla	10	Castile and León, Spain	-3.583,42.396,-3.498,42.431	11	4
+r347775	Quintanar de la Sierra	10	Castile and León, Spain	-3.065,41.956,-2.956,42.047	12	6
+r347776	Quintanaortuño	10	Castile and León, Spain	-3.704,42.439,-3.675,42.47	10	4
+r347777	Quintanabureba	10	Castile and León, Spain	-3.399,42.565,-3.345,42.606	10	2
+r347778	Quintana del Pidio	10	Castile and León, Spain	-3.776,41.742,-3.725,41.791	11	4
+r347779	Quintanaélez	10	Castile and León, Spain	-3.325,42.642,-3.267,42.701	10	3
+r348977	Quintanilla de Onsoña	10	Castile and León, Spain	-4.718,42.423,-4.611,42.525	12	4
+r348978	Quintana del Puente	10	Castile and León, Spain	-4.233,42.07,-4.175,42.116	13	4
 r3496627	Quehue	10	La Pampa, Argentina	-64.523,-37.127,-64.507,-37.119	10	5
-r3513475	Quinton CP	6	England, United Kingdom	-1.768,52.091,-1.716,52.145	10	0
+r3496627	Quehué	10	La Pampa, Argentina	-64.523,-37.127,-64.507,-37.119	10	5
 r3550780	Qutubgarh	10	Delhi, India	76.954,28.795,76.965,28.805	0	0
-r3551443	Quyang County	8	河北省, 中国	114.406,38.473,114.883,38.957	11	10
-r3561845	Qutub Institutional Area	6	Delhi, India	77.177,28.535,77.192,28.544	0	0
-r3575760	Quebrachos Department	4	Santiago del Estero, Argentina	-63.759,-29.816,-62.804,-28.927	9	0
-r3579771	Quittelsdorf	10	Thüringen, Deutschland	11.167,50.672,11.221,50.698	8	0
-r361750	Quintenic	10	Bretagne, France	-2.453,48.492,-2.396,48.529	10	5
-r362243	Queimadas	9	Bahia, Brasil	-40.025,-11.314,-39.411,-10.777	11	8
-r362253	Quijingue	9	Bahia, Brasil	-39.271,-11.02,-38.732,-10.605	12	8
-r362469	Quixabeira	10	Bahia, Brasil	-40.205,-11.539,-40.022,-11.223	11	7
-r3630119	Quan'An Village	6	新北市, 臺灣	121.446,25.032,121.449,25.035	0	0
-r3630120	Quantai Village	6	新北市, 臺灣	121.446,25.035,121.448,25.039	0	0
-r3643308	Querstedt	10	Sachsen-Anhalt, Deutschland	11.629,52.575,11.707,52.624	8	4
+r3551443	Quyang	8	Hebei, China	114.406,38.473,114.883,38.957	11	10
+r3551443	Quyang County	8	Hebei, China	114.406,38.473,114.883,38.957	11	10
+r3579771	Quittelsdorf	10	Thuringia, Germany	11.167,50.672,11.221,50.698	8	0
+r361750	Quintenic	10	Brittany, France	-2.453,48.492,-2.396,48.529	10	5
+r362243	Queimadas	9	Bahia, Brazil	-40.025,-11.314,-39.411,-10.777	11	8
+r362253	Quijingue	9	Bahia, Brazil	-39.271,-11.02,-38.732,-10.605	12	8
+r362469	Quixabeira	10	Bahia, Brazil	-40.205,-11.539,-40.022,-11.223	11	7
+r3646516	Quiajo	10	Capiz, Philippines	122.915,11.458,122.921,11.471	0	0
 r3650942	Quilanga	10	Loja, Ecuador	-79.472,-4.356,-79.324,-4.247	0	6
 r3651092	Quinara	10	Loja, Ecuador	-79.325,-4.508,-79.216,-4.297	5	0
-r3659085	Quingue	6	Esmeraldas, Ecuador	-80.103,0.676,-80.04,0.75	5	0
-r3678424	Quchi Village	6	新北市, 臺灣	121.531,24.904,121.567,24.934	0	0
+r3659085	Quingue	5	Esmeraldas, Ecuador	-80.103,0.676,-80.04,0.75	5	0
 r3693193	Quingeo	10	Azuay, Ecuador	-79.004,-3.139,-78.876,-2.985	9	0
 r369519	Queens County	4	New York, United States	-74.044,40.492,-73.7,40.812	9	12
-r3720625	Qua'An Pan	4	Plateau, Nigeria	8.892,8.429,9.403,9.108	10	0
+r3720625	Qua'An Pan	4	Plateau State, Nigeria	8.892,8.429,9.403,9.108	10	0
 r3728587	Químiag	10	Chimborazo, Ecuador	-78.599,-1.753,-78.409,-1.592	0	0
-r3733778	Quanyuan Village	6	臺北市, 臺灣	121.506,25.142,121.535,25.167	3	0
 r3736496	Quisapincha	9	Tungurahua, Ecuador	-78.783,-1.265,-78.652,-1.132	10	0
-r3747437	Quiroga	10	Imbabura, Ecuador	-78.496,0.259,-78.274,0.335	0	0
-r3749207	Quannan Village	6	臺南市, 臺灣	120.213,22.982,120.218,22.989	0	0
-r3764570	Quba District	3	Azərbaycan	47.986,40.886,49.121,41.497	13	10
-r3764571	Qusar District	3	Azərbaycan	47.845,41.163,48.651,41.742	13	9
-r377000	Quévert	10	Bretagne, France	-2.113,48.441,-2.057,48.491	11	7
+r3747437	Quiroga	10	Imbabura, Ecuador	-78.495,0.259,-78.274,0.335	0	0
+r3764570	Quba District	4	Azerbaijan	47.986,40.886,49.121,41.497	13	10
+r3764571	Qusar District	4	Azerbaijan	47.845,41.163,48.651,41.742	13	9
+r377000	Quévert	10	Brittany, France	-2.113,48.441,-2.057,48.491	11	7
+r37772	Quillan	9	Occitania, France	2.132,42.843,2.231,42.91	12	6
 r3786761	Quainton	10	England, United Kingdom	-0.987,51.857,-0.888,51.9	10	0
-r3802377	Quanxing Village	6	新北市, 臺灣	121.431,25.052,121.435,25.058	7	0
 r3818047	Quero	9	Tungurahua, Ecuador	-78.643,-1.5,-78.538,-1.352	0	0
-r382657	Quissac	10	Occitanie, France	3.956,43.892,4.041,43.95	12	7
-r3857682	Quanxing Village	6	臺南市, 臺灣	120.284,23.019,120.309,23.035	0	0
+r382657	Quissac	10	Occitania, France	3.956,43.892,4.041,43.95	12	7
 r3893547	Quarley	11	England, United Kingdom	-1.669,51.165,-1.599,51.197	8	0
-r3897717	Quxi Village	6	臺南市, 臺灣	120.377,23.106,120.405,23.133	0	0
 r3918939	Quebracho Herrado	10	Córdoba, Argentina	-62.235,-31.555,-62.221,-31.544	9	5
-r39848	Quartu Sant'Aleni/Quartu Sant'Elena	6	Sardigna/Sardegna, Italia	9.152,39.163,9.399,39.264	14	9
-r39860	Quartùcciu/Quartucciu	6	Sardigna/Sardegna, Italia	9.153,39.237,9.386,39.287	12	8
-r3988569	Quecholac	4	Puebla, México	-97.747,18.881,-97.542,19.019	10	0
-r399438	Quemper-Guézennec	10	Bretagne, France	-3.157,48.675,-3.048,48.727	11	6
+r39848	Quartu Sant'Aleni/Quartu Sant'Elena	9	Sardinia, Italy	9.152,39.163,9.399,39.264	14	9
+r39860	Quartùcciu/Quartucciu	9	Sardinia, Italy	9.153,39.237,9.386,39.287	12	8
+r3988569	Quecholac	4	Puebla, Mexico	-97.747,18.881,-97.542,19.019	10	0
+r399438	Quemper-Guézennec	10	Brittany, France	-3.157,48.675,-3.048,48.727	11	6
 r4001357	Quardu-Gboni	4	Lofa County, Liberia	-9.735,8.251,-9.478,8.502	0	0
 r402594	Quiéry-la-Motte	10	Hauts-de-France, France	2.958,50.348,3.01,50.383	10	5
-r4059253	Quintiães e Aguiar	6	Braga, Portugal	-8.682,41.605,-8.636,41.634	9	6
-r4062443	Querétaro	8	Querétaro, México	-100.48,20.524,-100.329,20.684	16	11
-r40802	Quindici	10	Campania, Italia	14.614,40.822,14.707,40.876	12	6
-r40835	Quarto	9	Campania, Italia	14.098,40.866,14.159,40.904	13	9
-r40893	Qualiano	9	Campania, Italia	14.108,40.913,14.164,40.935	13	8
-r4090008	Queen's Park	6	England, United Kingdom	-0.216,51.525,-0.201,51.533	13	0
-r40942	Quadrelle	10	Campania, Italia	14.634,40.944,14.708,40.964	12	6
-r4095089	Qushui Village	6	基隆市, 臺灣	121.741,25.121,121.743,25.125	0	0
+r4047009	Quimbaya	4	Quindío, Colombia	-75.872,4.562,-75.699,4.664	0	0
+r4059253	Quintiães e Aguiar	6	Portugal	-8.682,41.605,-8.636,41.634	9	6
+r4062443	Querétaro	8	Querétaro, Mexico	-100.48,20.524,-100.329,20.684	16	11
+r40802	Quindici	10	Campania, Italy	14.614,40.822,14.707,40.876	12	6
+r40835	Quarto	9	Campania, Italy	14.098,40.866,14.159,40.904	13	9
+r40893	Qualiano	9	Campania, Italy	14.108,40.913,14.164,40.935	13	8
+r40942	Quadrelle	10	Campania, Italy	14.634,40.944,14.708,40.964	12	6
 r4095386	Quebracho	11	Cerro Largo, Uruguay	-54.754,-32.626,-54.751,-32.622	8	3
-r4156894	Quarter Lenagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.25,54.754,-6.238,54.762	0	0
-r41641	Quadri	10	Abruzzo, Italia	14.251,41.91,14.293,41.945	11	5
-r4173983	Quinchães	10	Braga, Portugal	-8.168,41.411,-8.106,41.456	9	6
-r4189796	Quankou	9	江西省, 中国	114.941,29.448,115.153,29.575	0	0
+r4108851	Quebra Côco	10	Mato Grosso do Sul, Brazil	-55.222,-20.907,-55.037,-20.584	0	0
+r41641	Quadri	10	Abruzzo, Italy	14.251,41.91,14.293,41.945	11	5
+r4173983	Quinchães	10	Portugal	-8.168,41.411,-8.106,41.456	9	6
+r4189796	Quankou	9	Jiangxi, China	114.941,29.448,115.153,29.575	8	0
 r419913	Quesnoy-le-Montant	10	Hauts-de-France, France	1.664,50.09,1.712,50.123	10	5
 r422656	Quinson	10	Provence-Alpes-Côte d'Azur, France	5.984,43.668,6.063,43.741	12	5
-r4264614	Quolie	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.165,54.946,-6.094,54.988	0	0
-r42657	Quarrata	9	Toscana, Italia	10.915,43.812,11.031,43.892	13	8
-r4270862	Qudayyil	9	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.511,35.723,-0.365,35.872	11	9
-r42991	Quiliano	9	Liguria, Italia	8.319,44.253,8.442,44.337	12	7
-r43380	Quattro Castella	10	Emilia-Romagna, Italia	10.453,44.594,10.588,44.656	12	8
-r43555	Quaranti	10	Piemonte, Italia	8.438,44.736,8.462,44.76	11	4
-r43766	Quattordio	10	Piemonte, Italia	8.359,44.872,8.418,44.939	12	6
-r43824	Quargnento	10	Piemonte, Italia	8.435,44.919,8.539,44.985	12	6
-r43852	Quistello	10	Lombardia, Italia	10.948,44.934,11.04,45.064	13	7
-r44010	Quingentole	10	Lombardia, Italia	11.003,45.006,11.08,45.063	11	6
-r4430447	Quangang District	8	福建省, 中国	118.701,25.071,119.02,25.251	11	0
-r443749	Quickborn	9	Schleswig-Holstein, Deutschland	9.826,53.704,9.993,53.77	13	8
+r42657	Quarrata	9	Tuscany, Italy	10.915,43.812,11.031,43.892	13	8
+r4270862	Qudayyil	9	Oran, Algeria	-0.511,35.723,-0.365,35.872	11	9
+r42991	Quiliano	9	Liguria, Italy	8.319,44.253,8.442,44.337	12	7
+r43555	Quaranti	10	Piedmont, Italy	8.438,44.736,8.462,44.76	11	4
+r43766	Quattordio	10	Piedmont, Italy	8.359,44.872,8.418,44.939	12	6
+r43824	Quargnento	10	Piedmont, Italy	8.435,44.919,8.539,44.985	12	6
+r43852	Quistello	10	Lombardy, Italy	10.948,44.934,11.04,45.064	13	7
+r44010	Quingentole	10	Lombardy, Italy	11.003,45.006,11.08,45.063	11	6
+r4429897	Queenstown-Lakes District	4	Otago, New Zealand	168.116,-45.368,169.72,-43.955	12	9
+r4430447	Quangang District	4	Fujian, China	118.701,25.071,119.02,25.251	11	0
+r443749	Quickborn	9	Schleswig-Holstein, Germany	9.826,53.704,9.993,53.77	13	8
 r445970	Quincy-sous-le-Mont	10	Hauts-de-France, France	3.532,49.294,3.583,49.322	10	3
-r44642	Quinzano d'Oglio	10	Lombardia, Italia	9.968,45.284,10.047,45.341	11	7
-r4468311	Quebradillas	3	Puerto Rico, United States	-66.969,18.366,-66.899,18.492	12	8
+r44642	Quinzano d'Oglio	10	Lombardy, Italy	9.968,45.284,10.047,45.341	11	7
+r4468311	Quebradillas	4	Puerto Rico, United States	-66.969,18.366,-66.899,18.492	12	8
 r4470389	Quesada	4	Jutiapa, Guatemala	-90.126,14.185,-89.979,14.386	10	0
-r4476252	Quetzaltenango Municipality	8	Quetzaltenango, Guatemala	-91.589,14.732,-91.458,14.879	15	10
-r44846	Quinto Vercellese	10	Piemonte, Italia	8.32,45.364,8.388,45.395	10	5
+r4476252	Quetzaltenango	8	Quetzaltenango, Guatemala	-91.589,14.732,-91.458,14.879	15	10
+r44846	Quinto Vercellese	10	Piedmont, Italy	8.32,45.364,8.388,45.395	10	5
 r4492347	Quezaltepeque	4	Chiquimula, Guatemala	-89.559,14.524,-89.351,14.698	10	0
-r44949	Quagliuzzo	10	Piemonte, Italia	7.772,45.413,7.789,45.435	11	5
-r4495089	Quillacas	6	Oruro, Bolivia	-67.025,-19.455,-66.521,-19.14	7	7
-r44954	Quintano	10	Lombardia, Italia	9.605,45.41,9.636,45.433	10	5
-r4499782	Quiabaya	10	La Paz, Bolivia	-68.779,-15.683,-68.619,-15.542	9	6
-r4502184	Quime	10	La Paz, Bolivia	-67.541,-17.085,-67.134,-16.707	10	7
-r450222	Quarnstedt	10	Schleswig-Holstein, Deutschland	9.758,53.935,9.814,53.975	10	5
-r4503261	Quillacollo Province	4	Cochabamba, Bolivia	-66.539,-17.707,-66.094,-17.045	11	11
-r4505697	Quillacollo	8	Cochabamba, Bolivia	-66.461,-17.463,-66.223,-17.045	8	10
-r4509266	Queen's Nympton	6	England, United Kingdom	-3.839,50.978,-3.815,50.999	8	0
-r4511439	Quirusillas	10	Santa Cruz, Bolivia	-64.049,-18.434,-63.819,-18.254	9	6
-r45243	Quassolo	10	Piemonte, Italia	7.806,45.514,7.844,45.535	11	4
-r4525617	Qumarlêb County	8	青海省, 中国	92.974,33.598,97.373,35.673	10	9
-r45269	Quincinetto	10	Piemonte, Italia	7.729,45.535,7.826,45.583	11	5
-r45309	Quinto Vicentino	10	Veneto, Italia	11.61,45.542,11.675,45.596	11	7
-r453386	Quemperven	10	Bretagne, France	-3.361,48.711,-3.311,48.743	10	5
-r45349	Quarto d'Altino	10	Veneto, Italia	12.335,45.531,12.506,45.591	13	7
-r45568	Quinto di Treviso	10	Veneto, Italia	12.12,45.614,12.193,45.67	12	8
-r45942	Quart	10	Valle d'Aosta / Vallée d'Aoste, Italia	7.368,45.737,7.481,45.838	12	7
-r4597319	Quoile	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.703,54.336,-5.678,54.356	0	0
-r46012	Quarona	10	Piemonte, Italia	8.207,45.746,8.291,45.783	12	7
-r4605888	Quilley Lower	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.745,55.134,-6.727,55.145	0	0
-r4605889	Quilley Upper	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.746,55.127,-6.723,55.135	0	0
-r46362	Quarna Sotto	10	Piemonte, Italia	8.294,45.858,8.373,45.905	11	5
-r4641267	Quarter Cormick	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.743,54.302,-5.723,54.312	0	0
-r46418	Quarna Sopra	10	Piemonte, Italia	8.338,45.865,8.387,45.908	11	4
-r4648322	Queen's Island	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.915,54.606,-5.889,54.623	0	0
+r44949	Quagliuzzo	10	Piedmont, Italy	7.772,45.413,7.789,45.435	11	5
+r44954	Quintano	10	Lombardy, Italy	9.605,45.41,9.636,45.433	10	5
+r450222	Quarnstedt	10	Schleswig-Holstein, Germany	9.758,53.935,9.814,53.975	10	5
+r4503261	Quillacollo	4	Cochabamba, Bolivia	-66.539,-17.707,-66.094,-17.045	11	11
+r4505697	Quillacollo	8	Cochabamba, Bolivia	-66.461,-17.463,-66.223,-17.045	12	10
+r45243	Quassolo	10	Piedmont, Italy	7.806,45.514,7.844,45.535	11	4
+r4525617	Qumarlêb County	4	Qinghai, China	92.974,33.598,97.373,35.673	10	0
+r45269	Quincinetto	10	Piedmont, Italy	7.729,45.535,7.826,45.583	11	5
+r45309	Quinto Vicentino	10	Veneto, Italy	11.61,45.542,11.675,45.596	11	7
+r453386	Quemperven	10	Brittany, France	-3.361,48.711,-3.311,48.743	10	5
+r45349	Quarto d'Altino	10	Veneto, Italy	12.335,45.531,12.506,45.591	13	7
+r45568	Quinto di Treviso	10	Veneto, Italy	12.12,45.614,12.193,45.67	12	8
+r45942	Quart	10	Aosta Valley, Italy	7.368,45.737,7.481,45.838	12	7
+r46012	Quarona	10	Piedmont, Italy	8.207,45.746,8.291,45.783	12	7
+r46362	Quarna Sotto	10	Piedmont, Italy	8.294,45.858,8.373,45.905	11	5
+r46418	Quarna Sopra	10	Piedmont, Italy	8.338,45.866,8.387,45.908	11	4
 r4653597	Quebrada Bonita	6	Antioquia, Colombia	-75.816,5.528,-75.731,5.612	0	0
-r4655287	Quarterland	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.657,54.452,-5.64,54.461	0	0
-r4733303	Quilly	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.199,54.396,-6.159,54.416	0	0
-r4781048	Qujiang	9	江西省, 中国	115.712,28.191,115.874,28.317	0	0
-r4781305	Quangang	9	江西省, 中国	115.531,28.128,115.678,28.244	7	0
-r4869631	Quilly	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.701,54.716,-6.665,54.728	0	0
+r4718589	Querstedt	10	Saxony-Anhalt, Germany	11.571,52.528,11.707,52.624	0	4
+r4766947	Quaraçu	10	Bahia, Brazil	-41.413,-15.326,-41.148,-15.119	0	7
+r4781048	Qujiang	9	Jiangxi, China	115.712,28.191,115.874,28.317	7	0
+r4781305	Quangang	9	Jiangxi, China	115.531,28.128,115.678,28.244	7	0
+r5188615	Quintinos	10	Minas Gerais, Brazil	-46.135,-19.002,-45.858,-18.637	0	0
 r5199728	Quilino	10	Córdoba, Argentina	-64.511,-30.227,-64.486,-30.206	10	7
-r52302	Quirino	4	Cagayan Valley, Philippines	121.277,15.927,122.072,16.645	13	10
+r52302	Quirino	3	Philippines	121.277,15.927,122.072,16.645	13	10
 r5296700	Qunaba	10	Queensland, Australia	152.405,-24.858,152.456,-24.79	8	0
-r5303889	Quiggy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.071,54.768,-7.034,54.784	0	0
-r5308036	Quarnebeck	10	Sachsen-Anhalt, Deutschland	11.144,52.546,11.207,52.574	9	0
-r5328794	Queckbronn	11	Baden-Württemberg, Deutschland	9.929,49.465,9.959,49.484	7	0
-r533591	Quirnbach	10	Rheinland-Pfalz, Deutschland	7.777,50.501,7.812,50.53	10	5
+r5308036	Quarnebeck	10	Saxony-Anhalt, Germany	11.144,52.546,11.207,52.574	9	0
+r5328794	Queckbronn	11	Baden-Württemberg, Germany	9.929,49.465,9.959,49.484	7	0
+r533591	Quirnbach	10	Rhineland-Palatinate, Germany	7.777,50.501,7.812,50.53	10	5
+r5339056	Quixaba	10	Bahia, Brazil	-43.246,-12.019,-42.813,-11.664	0	6
 r53460	Quarouble	10	Hauts-de-France, France	3.603,50.373,3.649,50.438	11	6
 r53461	Quiévrechain	10	Hauts-de-France, France	3.642,50.379,3.675,50.41	11	7
-r536170	Quatremare	10	Normandie, France	1.061,49.168,1.1,49.199	10	5
+r536170	Quatremare	10	Normandy, France	1.061,49.168,1.1,49.199	10	5
 r53860	Quérénaing	10	Hauts-de-France, France	3.48,50.276,3.532,50.298	10	5
-r542632	Quillebeuf-sur-Seine	10	Normandie, France	0.474,49.45,0.539,49.485	11	5
+r542632	Quillebeuf-sur-Seine	10	Normandy, France	0.474,49.45,0.539,49.485	11	5
 r5471989	Quidhampton	10	England, United Kingdom	-1.851,51.069,-1.828,51.081	9	0
-r5477287	Quintinmanus	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.751,54.542,-6.744,54.549	0	0
-r548499	Quarnbek	10	Schleswig-Holstein, Deutschland	9.95,54.316,10.041,54.361	11	6
+r548499	Quarnbek	10	Schleswig-Holstein, Germany	9.95,54.316,10.041,54.361	11	6
 r55179	Quiévelon	10	Hauts-de-France, France	4.05,50.22,4.088,50.248	10	4
-r5539170	Quivicán	9	Mayabeque, Cuba	-82.469,22.732,-82.279,22.915	10	0
+r5539170	Quivicán	9	Mayabeque, Cuba	-82.469,22.732,-82.279,22.915	10	7
 r55617	Quiévy	10	Hauts-de-France, France	3.398,50.147,3.445,50.179	11	6
-r5606176	Quechultenango	4	Guerrero, México	-99.321,17.139,-99.009,17.501	9	0
-r5606177	Queréndaro	4	Michoacán, México	-100.958,19.597,-100.765,19.857	10	0
-r5606178	Querétaro Municipality	4	Querétaro, México	-100.597,20.524,-100.329,20.928	12	12
-r5606179	Quiriego	4	Sonora, México	-109.814,27.297,-108.869,27.886	9	0
-r5606180	Quiroga	4	Michoacán, México	-101.669,19.637,-101.403,19.778	10	0
-r5606181	Quitupan	4	Jalisco, México	-102.988,19.612,-102.73,19.976	9	0
-r5674431	Quzhou County	8	河北省, 中国	114.84,36.576,115.217,36.963	10	10
+r5606176	Quechultenango	4	Guerrero, Mexico	-99.321,17.139,-99.009,17.501	9	0
+r5606177	Queréndaro	4	Michoacán, Mexico	-100.958,19.597,-100.765,19.857	10	0
+r5606179	Quiriego	4	Sonora, Mexico	-109.814,27.297,-108.869,27.886	9	0
+r5606180	Quiroga	4	Michoacán, Mexico	-101.669,19.637,-101.403,19.778	10	0
+r5606181	Quitupan	4	Jalisco, Mexico	-102.988,19.612,-102.73,19.976	9	0
+r5635352	Queimada Nova	10	Bahia, Brazil	-42.076,-11.1,-41.979,-11.021	0	6
+r5674431	Quzhou	8	Hebei, China	114.84,36.576,115.217,36.963	10	10
+r5674431	Quzhou County	8	Hebei, China	114.84,36.576,115.217,36.963	10	10
+r5683235	Quatá	9	São Paulo, Brazil	-50.786,-22.439,-50.485,-22.019	0	8
+r5683237	Quintana	10	São Paulo, Brazil	-50.522,-22.195,-50.248,-21.959	0	7
+r5684939	Quadra	10	São Paulo, Brazil	-48.14,-23.383,-47.949,-23.222	0	7
 r568650	Quinsaloma	9	Los Ríos, Ecuador	-79.423,-1.335,-79.287,-0.958	0	0
-r5688133	Quebradilla	10	Cartago, Costa Rica	-84.045,9.816,-83.961,9.884	9	0
-r5721090	Quezalguaque Municipality	9	León, Nicaragua	-87.005,12.464,-86.875,12.635	9	7
-r5723876	Quitirrisí	10	San José, Costa Rica	-84.287,9.857,-84.189,9.905	10	0
-r5731471	Quilalí Municipality	9	Nueva Segovia, Nicaragua	-86.136,13.463,-85.883,13.679	10	8
-r5739365	Quirás e Pinheiro Novo	6	Bragança, Portugal	-7.19,41.89,-7.075,41.991	8	4
+r5688133	Quebradilla	10	Cartago Province, Costa Rica	-84.045,9.816,-83.961,9.884	9	0
+r5721090	Quezalguaque	5	León, Nicaragua	-87.005,12.464,-86.875,12.635	9	8
+r5723876	Quitirrisí	10	San Jose Province, Costa Rica	-84.287,9.857,-84.189,9.905	10	0
+r5731471	Quilalí	5	Nueva Segovia, Nicaragua	-86.136,13.463,-85.883,13.679	10	9
+r5739365	Quirás e Pinheiro Novo	6	Portugal	-7.19,41.89,-7.075,41.991	8	4
 r5761504	Quambone	10	New South Wales, Australia	147.608,-31.182,148.088,-30.623	9	0
-r5803685	Quintanilha	10	Bragança, Portugal	-6.612,41.729,-6.554,41.788	10	4
-r5803686	Quintela de Lampaças	10	Bragança, Portugal	-6.914,41.583,-6.851,41.655	9	4
+r5803685	Quintanilha	10	Portugal	-6.612,41.729,-6.554,41.788	10	4
+r5803686	Quintela de Lampaças	10	Portugal	-6.914,41.583,-6.851,41.655	9	4
 r5803934	Quanda	11	New South Wales, Australia	148.611,-31.17,148.844,-31.019	0	0
-r5827522	Quillan	9	Occitanie, France	2.115,42.843,2.231,42.923	13	6
-r5837115	Quebec	6	Haut-Katanga, République démocratique du Congo	27.477,-11.688,27.482,-11.683	0	0
-r5872764	Quxi Village	10	新竹市, 臺灣	120.95,24.785,120.964,24.797	0	7
-r5884798	Quemado de Güines	9	Villa Clara, Cuba	-80.402,22.691,-80.137,22.93	10	0
+r5872764	Quxi Village	10	Taiwan	120.95,24.785,120.964,24.797	0	7
+r5884798	Quemado de Güines	9	Villa Clara, Cuba	-80.402,22.691,-80.137,22.93	10	8
 r5926020	Quandary	11	New South Wales, Australia	147.257,-34.46,147.388,-34.265	0	0
 r5933613	Quandialla	10	New South Wales, Australia	147.688,-34.124,147.878,-33.914	10	0
 r5939861	Quethiock	10	England, United Kingdom	-4.405,50.429,-4.3,50.474	9	0
-r5961532	Quintana Roo	10	Yucatán, México	-88.688,20.761,-88.566,20.917	10	0
+r5961532	Quintana Roo	4	Yucatán, Mexico	-88.688,20.761,-88.566,20.917	10	0
 r59974	Quesnoy-sur-Deûle	10	Hauts-de-France, France	2.964,50.694,3.049,50.733	11	7
-r6013259	Quesada	8	Alajuela, Costa Rica	-84.478,10.252,-84.363,10.436	12	9
+r6013259	Quesada	8	Alajuela Province, Costa Rica	-84.478,10.252,-84.363,10.436	12	9
 r6026174	Quidong	11	New South Wales, Australia	148.961,-36.999,149.117,-36.861	0	0
-r6036362	Quarnford	6	England, United Kingdom	-2.016,53.175,-1.95,53.226	8	0
-r6037760	Quimixtlán	4	Puebla, México	-97.216,19.163,-96.991,19.323	9	0
+r6037760	Quimixtlán	4	Puebla, Mexico	-97.216,19.163,-96.991,19.323	9	0
 r6059213	Queens Pinch	11	New South Wales, Australia	149.627,-32.779,149.739,-32.707	0	0
 r6059214	Quorrobolong	6	New South Wales, Australia	151.326,-32.977,151.436,-32.894	0	0
 r6063751	Quipolly	6	New South Wales, Australia	150.546,-31.472,150.822,-31.358	0	0
@@ -1040,126 +1076,144 @@ r6063752	Quirindi	9	New South Wales, Australia	150.444,-31.601,150.808,-31.398	1
 r6074617	Quialigo	6	New South Wales, Australia	149.696,-35.005,149.849,-34.862	0	0
 r6074618	Quiera	6	New South Wales, Australia	150.143,-34.987,150.257,-34.884	0	0
 r6079570	Quaama	10	New South Wales, Australia	149.842,-36.508,149.939,-36.425	0	4
+r6083632	Quebrada Honda	10	Managua, Nicaragua	-86.053,12.358,-86.047,12.368	0	0
 r6085532	Quimistán	9	Santa Bárbara, Honduras	-88.534,15.287,-88.144,15.547	10	0
 r6096815	Quenington	10	England, United Kingdom	-1.836,51.718,-1.768,51.75	10	0
-r6137309	Queanbeyan-Palerang Regional Council	4	New South Wales, Australia	149.131,-36.009,150.216,-34.902	11	9
-r6142487	Quepos	9	Puntarenas, Costa Rica	-84.254,9.345,-84.024,9.572	12	8
-r6145706	Quepos Canton	4	Puntarenas, Costa Rica	-84.254,9.253,-83.839,9.572	11	0
-r61549	Quebec	3	Canada	-79.762,44.991,-57.107,62.582	19	13
-r6184235	Quinyambie	6	South Australia, Australia	140.161,-31.34,141.001,-29.368	9	0
-r6186603	Quondong	6	South Australia, Australia	140.126,-33.255,140.666,-32.861	0	0
-r6333868	Queimada	10	Viseu, Portugal	-7.749,41.08,-7.721,41.11	9	4
-r6333869	Queimadela	10	Viseu, Portugal	-7.758,41.08,-7.727,41.097	9	4
-r6354639	Quintela de Azurara	10	Viseu, Portugal	-7.743,40.607,-7.689,40.636	9	5
+r6125936	Queirozes	10	Minas Gerais, Brazil	-42.239,-20.928,-42.17,-20.854	0	0
+r6135881	Quilombo	10	Minas Gerais, Brazil	-43.247,-18.863,-43.062,-18.717	0	0
+r6137309	Queanbeyan-Palerang Regional Council	5	New South Wales, Australia	149.131,-36.009,150.216,-34.902	11	9
+r6142197	Quatituba	10	Minas Gerais, Brazil	-41.295,-19.496,-41.178,-19.372	0	0
+r6142301	Quartel do Sacramento	10	Minas Gerais, Brazil	-42.38,-19.777,-42.271,-19.68	0	0
+r6142487	Quepos	9	Puntarenas Province, Costa Rica	-84.254,9.345,-84.024,9.572	12	8
+r6145706	Quepos	4	Puntarenas Province, Costa Rica	-84.254,9.253,-83.839,9.572	11	0
+r6151422	Queixada	10	Minas Gerais, Brazil	-42.114,-17.378,-41.933,-17.182	0	0
+r6154236	Quem-Quem	10	Minas Gerais, Brazil	-43.576,-16.095,-43.378,-15.893	0	0
+r61549	Quebec	3	Canada	-79.763,44.991,-57.107,62.582	19	13
+r6162566	Quezaltepeque	9	La Libertad, El Salvador	-89.328,13.737,-89.218,13.953	12	0
+r6202644	Quitimbu	10	Pernambuco, Brazil	-37.702,-8,-37.533,-7.874	0	0
+r6217319	Quixaba	10	Pernambuco, Brazil	-37.9,-7.803,-37.757,-7.626	0	7
+r6333868	Queimada	10	Portugal	-7.749,41.08,-7.721,41.11	9	4
+r6333869	Queimadela	10	Portugal	-7.758,41.08,-7.727,41.097	9	4
+r63355	Quettetot	10	Normandy, France	-1.74,49.471,-1.638,49.503	10	5
+r6354639	Quintela de Azurara	10	Portugal	-7.743,40.607,-7.689,40.636	9	5
 r6361114	Quorn	9	South Australia, Australia	137.958,-32.491,138.157,-32.217	12	6
-r6364289	Quadrazais	10	Guarda, Portugal	-7.044,40.278,-6.95,40.37	10	5
-r6364290	Quintas de São Bartolomeu	10	Guarda, Portugal	-7.128,40.355,-7.069,40.393	9	4
+r6364289	Quadrazais	10	Portugal	-7.044,40.278,-6.95,40.37	10	5
+r6364290	Quintas de São Bartolomeu	10	Portugal	-7.128,40.355,-7.069,40.393	9	4
 r6398861	Quebrada Grande	10	Guanacaste, Costa Rica	-84.989,10.387,-84.887,10.444	8	0
-r6409543	Queiriz	10	Guarda, Portugal	-7.479,40.714,-7.421,40.758	8	4
+r6409543	Queiriz	10	Portugal	-7.479,40.714,-7.421,40.758	8	4
 r6412827	Quebrada Honda	10	Guanacaste, Costa Rica	-85.355,10.129,-85.235,10.25	8	0
-r6421068	Quintana Roo	10	Yucatán, México	-88.638,20.863,-88.625,20.876	10	5
-r6422558	Queiriga	10	Viseu, Portugal	-7.781,40.765,-7.697,40.844	10	5
-r6427347	Quintela	10	Viseu, Portugal	-7.619,40.83,-7.559,40.883	10	4
-r6430267	Quarteira	8	Faro, Portugal	-8.161,37.052,-8.048,37.119	13	8
-r6430272	Querença	10	Faro, Portugal	-8.024,37.172,-7.927,37.236	10	3
-r6431286	Quelfes	10	Faro, Portugal	-7.858,37.007,-7.785,37.081	10	8
-r6444935	Quinta do Anjo	10	Setúbal, Portugal	-9.026,38.541,-8.919,38.636	11	8
-r6445169	Quinta do Conde	9	Setúbal, Portugal	-9.101,38.533,-9.032,38.583	12	8
-r6476599	Queirã	10	Viseu, Portugal	-8.093,40.651,-8.019,40.726	9	6
-r6481305	Qunag	9	四川省, 中国	102.901,32.173,103.252,32.469	7	0
+r6421068	Quintana Roo	10	Yucatán, Mexico	-88.638,20.863,-88.625,20.876	10	5
+r6422558	Queiriga	10	Portugal	-7.781,40.765,-7.697,40.844	10	5
+r6427347	Quintela	10	Portugal	-7.619,40.83,-7.559,40.883	10	4
+r6430267	Quarteira	8	Portugal	-8.161,37.052,-8.048,37.119	13	8
+r6430272	Querença	10	Portugal	-8.024,37.172,-7.927,37.236	10	3
+r6431286	Quelfes	10	Portugal	-7.858,37.007,-7.785,37.081	10	8
+r6444935	Quinta do Anjo	10	Portugal	-9.026,38.541,-8.919,38.636	11	8
+r6445169	Quinta do Conde	9	Portugal	-9.101,38.533,-9.032,38.583	12	8
+r6458035	Quatipuru	9	Pará, Brazil	-47.081,-1.013,-46.928,-0.735	0	8
+r6476599	Queirã	10	Portugal	-8.093,40.651,-8.019,40.726	9	6
+r6481305	Qunag	9	Sichuan, China	102.901,32.173,103.252,32.469	7	0
 r6489336	Qualco	11	South Australia, Australia	139.857,-34.148,139.962,-34.076	7	0
-r6528458	Queluz	8	Lisboa, Portugal	-9.271,38.739,-9.247,38.77	10	9
-r6552941	Quiaios	10	Coimbra, Portugal	-8.909,40.184,-8.784,40.259	10	6
-r6555157	Quchan County	4	استان خراسان رضوی, ایران	58.173,36.624,58.976,37.663	12	0
+r6491984	Quinzano	11	Aragon, Spain	-0.638,42.226,-0.594,42.267	8	3
+r6528458	Queluz	8	Portugal	-9.271,38.739,-9.247,38.77	13	9
+r6552941	Quiaios	10	Portugal	-8.909,40.184,-8.784,40.259	10	6
+r6555157	Quchan County	4	Razavi Khorasan, Iran	58.173,36.624,58.976,37.663	12	0
 r65583	Quinton	10	England, United Kingdom	-0.88,52.157,-0.84,52.196	9	0
-r6575306	Qush Tepa District	4	ولایت جوزجان / جوزجان ولایتی, افغانستان	65.16,36.028,65.536,36.356	9	0
-r6576327	Qurghan	4	ولایت فاریاب / فاریاب ولایتی, افغانستان	64.755,36.877,65.105,37.221	9	0
+r6575306	Qush Tepa District	4	Jowzjan Province, Afghanistan	65.16,36.028,65.536,36.356	9	0
+r6576327	Qurghan	4	Faryab Province, Afghanistan	64.755,36.877,65.105,37.221	9	0
 r6586810	Quintana	11	Texas, United States	-95.341,28.899,-95.286,28.941	10	3
 r6595935	Quitaque	10	Texas, United States	-101.065,34.362,-101.042,34.373	11	5
 r6603664	Quinlan	10	Texas, United States	-96.152,32.898,-96.106,32.92	11	6
 r6603665	Quitman	10	Texas, United States	-95.462,32.777,-95.42,32.811	13	6
 r6623153	Qualicum Beach	9	British Columbia, Canada	-124.487,49.326,-124.379,49.364	13	7
-r6709437	Qulai	9	江西省, 中国	114.815,27.036,114.934,27.108	7	0
-r6907052	Quitzow	10	Brandenburg, Deutschland	11.792,53.084,11.862,53.122	10	4
-r7064534	Quatt Malvern	6	England, United Kingdom	-2.395,52.472,-2.331,52.515	5	0
+r6709437	Qulai	9	Jiangxi, China	114.815,27.036,114.934,27.108	7	0
+r6907052	Quitzow	10	Brandenburg, Germany	11.792,53.084,11.862,53.122	10	4
+r6962155	Quevedos	10	Rio Grande do Sul, Brazil	-54.212,-29.483,-53.913,-29.103	0	6
+r7122275	Quilombo	10	Rio Grande do Sul, Brazil	-52.541,-31.582,-52.41,-31.435	0	6
 r7149473	Quitman	10	Mississippi, United States	-88.742,32.022,-88.694,32.066	11	6
-r7158790	Quisqueya	9	San Pedro de Macorís, República Dominicana	-69.5,18.478,-69.334,18.613	10	8
-r7400489	Qunfeng	9	湖南省, 中国	113.018,27.71,113.131,27.806	7	0
+r7158599	Quejana / Kexaa	11	Autonomous Community of the Basque Country, Spain	-3.083,43.071,-3.052,43.09	9	3
+r7158790	Quisqueya	9	San Pedro de Macorís, Dominican Republic	-69.5,18.478,-69.334,18.613	10	8
+r7166622	Qushyog'och	10	Tashkent Region, Uzbekistan	68.955,40.983,69.075,41.072	0	0
+r7313239	Quebrado	10	Rio Grande do Sul, Brazil	-53.268,-27.988,-53.188,-27.906	0	4
+r7337825	Quinta	10	Rio Grande do Sul, Brazil	-52.595,-32.317,-52.201,-31.986	0	8
+r7411847	Quintanilla	11	Autonomous Community of the Basque Country, Spain	-3.194,42.897,-3.16,42.944	8	2
+r7411929	Quintanilla de la Ribera	11	Autonomous Community of the Basque Country, Spain	-2.931,42.718,-2.887,42.738	8	2
+r7414506	Quinto Distrito	10	Rio Grande do Sul, Brazil	-52.586,-31.152,-52.24,-30.882	0	6
+r7414510	Quarto Distrito	10	Rio Grande do Sul, Brazil	-52.994,-31.671,-52.652,-31.442	0	7
 r7443054	Quinte West	8	Ontario, Canada	-77.753,43.993,-77.412,44.314	13	9
 r74478	Quintal	10	Auvergne-Rhône-Alpes, France	6.071,45.809,6.111,45.855	11	6
-r7448357	Quatro Ribeiras	10	Açores, Portugal	-27.241,38.728,-27.196,38.801	9	5
-r75600	Quimperlé	9	Bretagne, France	-3.611,47.821,-3.506,47.89	14	8
-r7604234	Quedian	10	安徽省, 中国	116.776,31.271,116.886,31.361	7	0
-r7697524	Qusum township	6	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	78.999,31.946,79.557,32.422	8	0
-r7698298	Qulho township	6	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	85.179,29.778,85.937,30.954	7	0
-r7699982	Qumig township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.582,29.035,88.855,29.267	8	0
-r7699985	Qugboxung township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.794,28.965,88.984,29.235	8	0
-r7700100	Qum township	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	88.783,29.574,89.06,29.725	7	0
-r7700762	Quchomo	9	西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 中国	91.444,28.003,91.896,28.464	7	0
-r7725012	Qushan	9	四川省, 中国	104.386,31.794,104.573,31.948	9	0
-r7922699	Quichuas	10	Huancavelica, Perú	-74.827,-12.527,-74.629,-12.417	9	7
+r7448357	Quatro Ribeiras	10	Azores, Portugal	-27.241,38.728,-27.196,38.801	9	5
+r7529404	Quaraim	10	Rio Grande do Sul, Brazil	-54.384,-27.843,-54.295,-27.768	0	5
+r7531314	Quesban	10	Pangasinan, Philippines	120.367,16.005,120.384,16.018	0	0
+r75600	Quimperlé	9	Brittany, France	-3.611,47.821,-3.506,47.89	14	8
+r7583394	Quitéria	11	Rio Grande do Sul, Brazil	-52.158,-30.564,-51.901,-30.384	0	6
+r7592701	Quinto Distrito	10	Rio Grande do Sul, Brazil	-53.27,-31.779,-52.868,-31.532	0	6
+r7592703	Quarto Distrito	10	Rio Grande do Sul, Brazil	-53.388,-31.429,-53.041,-31.024	0	5
+r7603218	Quinze de Novembro	10	Rio Grande do Sul, Brazil	-54.429,-28.162,-54.298,-28.063	0	5
+r7604234	Quedian	9	Anhui, China	116.776,31.271,116.886,31.361	7	0
+r7623653	Quinto BEC	10	Rondônia, Brazil	-62.254,-9.758,-62.064,-9.574	0	6
+r7657351	Quintão	10	Rio Grande do Sul, Brazil	-50.404,-30.5,-50.252,-30.283	0	7
+r7697524	Qusum township	9	Xizang, China	78.999,31.946,79.557,32.422	8	0
+r7697524	Qusum	9	Xizang, China	78.999,31.946,79.557,32.422	8	0
+r7698298	Qulho township	9	Xizang, China	85.179,29.778,85.937,30.954	7	0
+r7698298	Qulho	9	Xizang, China	85.179,29.778,85.937,30.954	7	0
+r7699982	Qumig	9	Xizang, China	88.582,29.035,88.855,29.267	8	0
+r7699982	Qumig township	9	Xizang, China	88.582,29.035,88.855,29.267	8	0
+r7699985	Qugboxung township	9	Xizang, China	88.794,28.965,88.984,29.235	8	0
+r7699985	Qugboxung	9	Xizang, China	88.794,28.965,88.984,29.235	8	0
+r7700100	Qum	9	Xizang, China	88.783,29.574,89.06,29.725	7	0
+r7700100	Qum township	9	Xizang, China	88.783,29.574,89.06,29.725	7	0
+r7700762	Quchomo	9	Xizang, China	91.444,28.003,91.896,28.464	7	0
+r7725012	Qushan	9	Sichuan, China	104.386,31.794,104.573,31.948	9	0
+r7805022	Quintas da Boa Vista	11	Minas Gerais, Brazil	-43.874,-16.676,-43.867,-16.665	0	0
+r7852242	Quinze de Novembro	10	Rio Grande do Sul, Brazil	-53.16,-28.778,-53.013,-28.689	0	6
+r7922699	Quichuas	10	Huancavelica, Peru	-74.827,-12.527,-74.629,-12.417	9	7
 r8009773	Quinchicoto	10	Tungurahua, Ecuador	-78.749,-1.401,-78.645,-1.356	4	0
-r8026862	Quanbo	9	江西省, 中国	118.27,28.321,118.39,28.413	7	0
+r8026862	Quanbo	9	Jiangxi, China	118.27,28.321,118.39,28.413	7	0
 r8059688	Quanah	9	Texas, United States	-99.764,34.275,-99.722,34.311	13	6
-r8098336	Quhua	9	浙江省, 中国	118.875,28.873,118.912,28.906	7	0
-r8100354	Quanwang	9	浙江省, 中国	119.01,28.828,119.113,28.97	7	0
+r8100354	Quanwang	9	Zhejiang, China	119.01,28.828,119.113,28.97	7	0
 r8204338	Quernmore	10	England, United Kingdom	-2.789,54.003,-2.678,54.079	10	0
-r8209239	Queshi Subdistrict	6	广东省, 中国	116.626,23.274,116.763,23.347	9	0
-r83225	Quatzenheim	10	Grand Est, France	7.559,48.618,7.597,48.636	11	5
-r8330213	Quanyinqiao Subdistrict	9	贵州省, 中国	105.285,27.318,105.371,27.37	7	0
-r8345858	Quantang	9	安徽省, 中国	117.633,31.152,117.779,31.265	7	0
+r83225	Quatzenheim	10	Great East, France	7.559,48.618,7.597,48.636	11	5
+r8330213	Quanyinqiao Subdistrict	9	Guizhou, China	105.285,27.318,105.371,27.37	7	0
+r8345858	Quantang	9	Anhui, China	117.633,31.152,117.779,31.265	7	0
 r8369011	Quisquizá	6	Cundinamarca, Colombia	-73.93,4.645,-73.89,4.707	0	0
-r8411295	Quebrada de Piedra	10	Chiriquí, Panamá	-81.818,8.001,-81.619,8.156	8	6
-r8420725	Quereválo	6	Chiriquí, Panamá	-82.536,8.297,-82.453,8.402	8	6
+r8411295	Quebrada de Piedra	10	Chiriquí, Panama	-81.818,8.001,-81.619,8.156	8	6
+r8420725	Quereválo	6	Chiriquí, Panama	-82.536,8.297,-82.453,8.402	8	6
 r8426661	Quinta Grande	10	Madeira, Portugal	-17.031,32.652,-17.002,32.684	10	6
-r8448526	Quatre Cocos VCA	6	Flacq, Mauritius / Maurice	57.742,-20.229,57.79,-20.174	0	0
-r8548074	Qudong Village	6	苗栗縣, 臺灣	120.841,24.544,120.859,24.571	0	0
+r8448526	Quatre Cocos VCA	6	Flacq, Mauritius	57.742,-20.229,57.79,-20.174	0	0
 r85583	Quaix-en-Chartreuse	10	Auvergne-Rhône-Alpes, France	5.697,45.23,5.764,45.288	11	5
-r8729706	Quemahoning	6	Pennsylvania, United States	-79.032,40.053,-78.899,40.198	9	0
-r8830194	Quirnbach	6	Rheinland-Pfalz, Deutschland	7.397,49.467,7.438,49.486	0	0
-r89500	Quincy-Voisins	10	Île-de-France, France	2.848,48.881,2.906,48.916	11	7
+r8729706	Quemahoning Township	6	Pennsylvania, United States	-79.032,40.053,-78.899,40.198	9	0
+r89500	Quincy-Voisins	10	Ile-de-France, France	2.848,48.881,2.906,48.916	11	7
 r897505	Quinquempoix	10	Hauts-de-France, France	2.395,49.534,2.438,49.559	11	4
 r900583	Quend	10	Hauts-de-France, France	1.542,50.282,1.679,50.366	12	6
-r90132	Quatipuru	9	Pará, Brasil	-47.084,-1.013,-46.928,-0.704	10	8
-r909472	Quédillac	10	Bretagne, France	-2.191,48.215,-2.093,48.262	10	6
+r909472	Quédillac	10	Brittany, France	-2.191,48.215,-2.093,48.262	10	6
 r910713	Quivières	10	Hauts-de-France, France	3,49.807,3.061,49.844	10	4
 r9133155	Queensland	10	Nova Scotia, Canada	-64.052,44.621,-63.983,44.687	0	0
-r9136613	Quan'an Village	6	臺北市, 臺灣	121.549,25.024,121.553,25.029	3	0
-r9165719	Quettreville-sur-Sienne	10	Normandie, France	-1.52,48.93,-1.344,49.006	11	7
-r9165720	Quettehou	10	Normandie, France	-1.369,49.56,-1.284,49.61	11	6
-r9171198	Quaregna Cerreto	10	Piemonte, Italia	8.144,45.547,8.177,45.608	10	6
+r9165719	Quettreville-sur-Sienne	10	Normandy, France	-1.52,48.93,-1.344,49.006	11	7
+r9171198	Quaregna Cerreto	10	Piedmont, Italy	8.144,45.547,8.177,45.608	10	6
 r919703	Quincieu	10	Auvergne-Rhône-Alpes, France	5.367,45.265,5.413,45.289	11	4
-r9230555	Qunying Village	6	宜蘭縣, 臺灣	121.766,24.653,121.793,24.67	0	0
 r9265754	Quinns Meadow	11	Nova Scotia, Canada	-65.522,43.697,-65.454,43.811	0	0
 r9269908	Quinan	11	Nova Scotia, Canada	-65.856,43.875,-65.795,43.941	0	0
 r9283343	Queensport	10	Nova Scotia, Canada	-61.296,45.299,-61.238,45.358	0	0
 r92950	Quinsac	10	Nouvelle-Aquitaine, France	-0.512,44.736,-0.463,44.766	11	6
-r932429	Quenoche	10	Bourgogne-Franche-Comté, France	6.083,47.444,6.13,47.49	9	4
+r932429	Quenoche	10	Bourgogne – Franche-Comté, France	6.083,47.444,6.13,47.49	9	4
 r9329812	Queensville	10	Nova Scotia, Canada	-61.407,45.696,-61.316,45.751	0	0
-r935850	Queen Anne's County	4	Maryland, United States	-76.375,38.836,-75.748,39.262	13	9
-r9387162	Quebracho Herrado	5	Córdoba, Argentina	-62.247,-31.56,-62.221,-31.544	0	0
-r9388684	Quaqtaq (Village)	9	Québec, Canada	-69.649,61.012,-69.499,61.06	12	5
-r9388808	Quaqtaq (Land)	6	Québec, Canada	-70.196,60.746,-69.363,61.082	7	0
-r9397988	Quanxing Village	6	彰化縣, 臺灣	120.446,24.17,120.507,24.207	0	0
-r9401686	Quanzhou Village	6	彰化縣, 臺灣	120.477,24.14,120.484,24.149	0	0
-r9401687	Quancuo Village	6	彰化縣, 臺灣	120.473,24.148,120.486,24.157	0	0
-r9425671	Que'ershan Subdistrict	6	广西壮族自治区, 中国	109.376,24.36,109.407,24.379	7	0
-r943923	Quickborn	11	Schleswig-Holstein, Deutschland	9.16,53.98,9.225,54.018	10	4
-r9460134	Quilino	5	Córdoba, Argentina	-64.511,-30.228,-64.484,-30.203	0	0
+r935850	Queen Anne's County	4	Maryland, United States	-76.442,38.803,-75.748,39.262	13	9
+r9388684	Quaqtaq (Village)	9	Quebec, Canada	-69.649,61.012,-69.499,61.06	12	5
+r9388808	Quaqtaq (Land)	6	Quebec, Canada	-70.196,60.746,-69.363,61.082	7	0
+r943923	Quickborn	11	Schleswig-Holstein, Germany	9.16,53.98,9.225,54.018	10	4
 r946578	Quarndon	10	England, United Kingdom	-1.524,52.946,-1.483,52.978	10	0
-r9512461	Quan'an Subdistrict	6	吉林省, 中国	125.329,43.875,125.348,43.892	7	0
-r9515282	Qunying Subdistrict	6	吉林省, 中国	125.304,43.908,125.35,43.925	7	0
-r9597074	Quanyuan Subdistrict	6	辽宁省, 中国	123.482,41.76,123.526,41.795	7	0
+r9492152	Quattro Castella	10	Emilia-Romagna, Italy	10.453,44.61,10.504,44.655	0	8
 r963200	Queyrac	10	Nouvelle-Aquitaine, France	-1.041,45.322,-0.95,45.391	11	6
-r9674884	Quanshui Subdistrict	6	辽宁省, 中国	121.59,38.99,121.636,39.02	7	0
 r9691819	Queens	6	New York, United States	-74.044,40.492,-73.7,40.812	17	12
-r9698961	Queensbury Parish	6	New Brunswick / Nouveau-Brunswick, Canada	-67.227,45.875,-66.885,46.122	9	0
-r9806967	Quines	5	San Luis, Argentina	-65.885,-32.301,-65.728,-32.166	0	0
-r9831057	Quanxi Subdistrict	6	河北省, 中国	114.439,37.074,114.469,37.121	7	0
+r9691886	Quechuleño	11	Veracruz, Mexico	-96.371,18.456,-96.369,18.458	0	0
+r9698961	Queensbury Parish	6	New Brunswick, Canada	-67.227,45.875,-66.885,46.122	9	0
+r9821946	Quthbullapur mandal	4	Telangana, India	78.389,17.481,78.5,17.561	7	0
 r9848177	Quilmes Oeste	8	Buenos Aires, Argentina	-58.339,-34.772,-58.261,-34.723	14	0
-r9869932	Quanzhou Village	6	雲林縣, 臺灣	120.206,23.674,120.228,23.685	0	0
-r9954172	Qudong Subdistrict	6	河南省, 中国	113.883,35.284,113.906,35.31	7	0
-r19389902	Quispamsis	9	New Brunswick / Nouveau-Brunswick, Canada	-66.01,45.392,-65.872,45.505	12	8
-r3290265	Queenscliffe	4	Victoria, Australia	144.601,-38.292,144.702,-38.238	11	0
-r1306765	Queens Municipality	4	Nova Scotia, Canada	-65.398,43.781,-64.51,44.536	10	0
+r175533	Quogue	10	New York, United States	-72.623,40.802,-72.566,40.843	13	6
+r19389902	Quispamsis	9	New Brunswick, Canada	-66.01,45.392,-65.872,45.505	12	8
+r3155201	Queensbury	9	New York, United States	-73.764,43.252,-73.595,43.486	12	8
+r3290265	Queenscliffe	5	Victoria, Australia	144.601,-38.292,144.702,-38.238	11	0
+r1306765	Queens Municipality	5	Nova Scotia, Canada	-65.398,43.781,-64.511,44.536	10	0
+r11704231	Quiçama	4	Icolo e Bengo Province, Angola	13.366,-10.452,14.571,-9.154	10	0
 r9230540	Quincy	6	Wisconsin, United States	-89.973,43.818,-89.837,43.966	9	0

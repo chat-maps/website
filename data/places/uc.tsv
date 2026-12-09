@@ -1,98 +1,149 @@
+n2063162979	Uchquduq	8	Navoiy Region, Uzbekistan	63.538,42.135,63.587,42.171	13	8
+n229481406	Ucar	9	Azerbaijan	47.625,40.501,47.672,40.537	11	8
 n245722070	Uchahera	9	Madhya Pradesh, India	80.763,24.363,80.803,24.399	0	8
-n2889050290	Uchtepa	9	Jizzax Viloyati, Oʻzbekiston	67.889,40.195,67.936,40.231	9	0
-n290393002	Uch Sharif	9	پنجاب, پاکستان	71.041,29.221,71.082,29.257	13	9
-n295886634	Uchkuprik	9	Farg'ona Viloyati, Oʻzbekiston	71.032,40.528,71.08,40.564	9	0
-n5921820355	Uchar	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.933,41.674,82.982,41.71	8	0
-n6098482569	Üchqat	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	82.389,41.483,82.438,41.519	8	0
-n6103897935	Üchon	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	81.595,43.868,81.645,43.904	7	0
-r10629205	Ucrainca	10	Căușeni, Moldova	29.207,46.376,29.338,46.493	6	0
-r10840808	UCI - North Campus	6	California, United States	-117.862,33.65,-117.845,33.666	0	0
-r10927671	Ucata	6	Amazonas, Venezuela	-67.792,3.956,-66.423,4.823	4	0
+n2515122498	Uchqizil	9	Surxondaryo Region, Uzbekistan	67.209,37.324,67.254,37.36	0	0
+n2889050290	Uchtepa	9	Jizzakh Region, Uzbekistan	67.889,40.195,67.936,40.231	9	0
+n290393002	Uch Sharif	9	Punjab, Pakistan	71.041,29.221,71.082,29.257	13	9
+n295886634	Uchkuprik	9	Fergana Region, Uzbekistan	71.032,40.528,71.08,40.564	9	0
+n4012364705	Uch Qarasu	9	Xinjiang, China	84.019,46.692,84.071,46.728	7	7
+n5921820355	Uchar	9	Xinjiang, China	82.933,41.674,82.982,41.71	8	0
+n6098482569	Üchqat	9	Xinjiang, China	82.389,41.483,82.438,41.519	8	0
+n6103897935	Üchon	9	Xinjiang, China	81.595,43.868,81.645,43.904	7	0
+r10253412	Uchkagaon	4	Bihar, India	84.251,26.356,84.382,26.504	3	0
+r10327580	Uçmakdere Mahallesi	10	Tekirdağ, Turkey	27.311,40.777,27.404,40.819	10	0
+r10327580	Uçmakdere	10	Tekirdağ, Turkey	27.311,40.777,27.404,40.819	10	0
+r10603434	Uckerath	10	North Rhine-Westphalia, Germany	7.351,50.723,7.375,50.746	11	6
+r11622499	Üçdirek Mahallesi	10	Şanlıurfa, Turkey	38.382,37.285,38.463,37.341	6	0
+r11656133	Üçkilis Mahallesi	10	Şanlıurfa, Turkey	38.305,37.3,38.334,37.36	6	0
 r11689702	Ucarty West	6	Western Australia, Australia	116.82,-31.408,116.988,-31.243	0	0
 r11689795	Ucarty	6	Western Australia, Australia	116.932,-31.427,117.13,-31.208	0	0
-r1183258	Uchte	9	Niedersachsen, Deutschland	8.767,52.46,8.956,52.588	12	7
+r11769360	Üç Eylül Mahallesi	6	Izmir, Turkey	27.919,38.179,27.968,38.227	7	0
+r1183258	Uchte	9	Lower Saxony, Germany	8.767,52.46,8.956,52.588	12	7
+r11953775	Üçpınar Mahallesi	10	Şanlıurfa, Turkey	38.405,37.016,38.429,37.037	6	0
 r120244	Ucel	10	Auvergne-Rhône-Alpes, France	4.369,44.623,4.404,44.659	11	6
-r121452	Ucon	10	Idaho, United States	-111.974,43.586,-111.944,43.598	10	6
+r12085902	Uchana	4	Haryana, India	75.996,29.383,76.337,29.593	0	0
+r121452	Ucon	8	Idaho, United States	-111.974,43.586,-111.944,43.598	10	6
+r12272825	Üçgöze Mahallesi	10	Malatya, Turkey	38.326,38.198,38.388,38.247	7	0
+r12272825	Üçgöze	10	Malatya, Turkey	38.326,38.198,38.388,38.247	7	0
 r123656	Uchacq-et-Parentis	10	Nouvelle-Aquitaine, France	-0.593,43.911,-0.502,43.979	10	5
-r12530507	Uchkulan	10	Карачаево-Черкесия, Россия	42.06,43.439,42.112,43.471	10	0
-r12911733	Ucimont	10	Wallonie, België / Belgique / Belgien	5.023,49.804,5.076,49.855	8	0
-r1334081	Uckerland	6	Brandenburg, Deutschland	13.626,53.387,13.919,53.559	11	6
-r1334089	Uckerfelde	6	Brandenburg, Deutschland	13.906,53.219,14.044,53.286	10	0
-r13771746	Uckersdorf	10	Hessen, Deutschland	8.246,50.684,8.288,50.709	9	6
-r139022	Ucciani	10	Corse, France	8.947,42.01,9.024,42.093	11	5
-r1433095	Ückeritz	10	Mecklenburg-Vorpommern, Deutschland	14.028,53.982,14.112,54.033	12	5
-r14937300	Ucheon-myeon	9	강원특별자치도, 대한민국	128.033,37.405,128.161,37.532	8	0
-r15537687	Uchkuprik District	4	Farg'ona Viloyati, Oʻzbekiston	70.96,40.316,71.115,40.704	10	0
-r15544192	Uchkurgan District	4	Namangan Viloyati, Oʻzbekiston	71.912,40.933,72.21,41.164	10	0
-r16631798	Uchacze	10	Woj Mazowieckie, Polska	21.558,51.671,21.613,51.689	7	4
-r17221798	Uchaly	10	Башкортостан, Россия	59.38,54.343,59.488,54.406	9	7
-r1774228	Uçhisar Beldesi	10	Nevşehir, Türkiye	34.75,38.583,34.817,38.669	13	0
-r18023490	Uchami	11	Красноярский край, Россия	96.43,63.806,96.452,63.817	9	4
-r18415819	Uchi-ri	10	전남광주통합특별시, 대한민국	126.571,35.132,126.618,35.155	0	0
+r12473094	Üçyaka Mahallesi	6	Malatya, Turkey	38.632,38.115,38.682,38.149	0	0
+r12530507	Uchkulan	10	Karachay-Cherkessia, Russia	42.06,43.439,42.112,43.471	10	0
+r12536679	Üçkabaağaç Mahallesi	6	Balıkesir, Turkey	26.804,39.217,26.848,39.254	0	0
+r12684197	Ucelle	11	Galicia, Spain	-7.845,42.427,-7.828,42.44	6	4
+r12911733	Ucimont	10	Wallonia, Belgium	5.023,49.804,5.075,49.855	8	0
+r13104454	Uçak Mahallesi	6	Adana, Turkey	35.263,36.974,35.286,36.988	6	0
+r1334081	Uckerland	5	Brandenburg, Germany	13.626,53.387,13.919,53.559	11	6
+r1334089	Uckerfelde	5	Brandenburg, Germany	13.906,53.219,14.044,53.286	10	6
+r13423751	Üçoluk Mahallesi	10	Sakarya, Turkey	30.488,41.079,30.521,41.119	7	0
+r13771746	Uckersdorf	10	Hesse, Germany	8.246,50.684,8.288,50.709	9	6
+r139022	Ucciani	10	Corsica, France	8.947,42.01,9.024,42.093	11	5
+r14099996	Üçkonak Mahallesi	10	Izmir, Turkey	28.067,38.223,28.105,38.28	6	0
+r14099996	Üçkonak	10	Izmir, Turkey	28.067,38.223,28.105,38.28	6	0
+r14245803	Üçtepe	10	Izmir, Turkey	27.169,39.216,27.266,39.276	7	0
+r14245803	Üçtepe Mahallesi	10	Izmir, Turkey	27.169,39.216,27.266,39.276	7	0
+r1433095	Ückeritz	10	Mecklenburg-Vorpommern, Germany	14.028,53.982,14.112,54.033	12	5
+r14747062	Üçler Mahallesi	6	Amasya, Turkey	35.822,40.646,35.827,40.65	0	0
+r14937300	Ucheon-myeon	9	Gangwon State, South Korea	128.033,37.405,128.161,37.532	8	0
+r15097977	Üçyol Mahallesi	10	Ordu, Turkey	37.575,40.422,37.68,40.487	7	0
+r15340135	Üçpınar Mahallesi	10	Ordu, Turkey	37.291,40.977,37.326,41.021	7	0
+r15537687	Uchkuprik District	4	Fergana Region, Uzbekistan	70.96,40.316,71.115,40.704	10	0
+r15544192	Uchkurgan District	4	Namangan Region, Uzbekistan	71.912,40.933,72.21,41.164	10	0
+r16361787	Uched	10	Madhya Pradesh, India	75.014,24.496,75.056,24.538	0	0
+r16502235	Uchehara	10	Madhya Pradesh, India	81.246,24.225,81.265,24.241	0	0
+r16631798	Uchacze	10	Masovian Voivodeship, Poland	21.558,51.671,21.613,51.689	7	4
+r16674348	Üçpınar	10	Malatya, Turkey	37.646,38.57,37.722,38.634	6	0
+r16674348	Üçpınar Mahallesi	10	Malatya, Turkey	37.646,38.57,37.722,38.634	6	0
+r16749759	Uchhain Tehsil	4	Rajasthan, India	77.331,27.009,77.527,27.158	0	0
+r17191515	Üçkaya	10	Rize, Turkey	40.478,40.967,40.496,40.988	7	0
+r17221798	Uchaly	10	Bashkortostan, Russia	59.38,54.343,59.488,54.406	9	7
+r17499691	Üçkubbe Mahallesi	10	Gaziantep, Turkey	37.563,36.704,37.59,36.732	7	0
+r17499691	Üçkubbe	10	Gaziantep, Turkey	37.563,36.704,37.59,36.732	7	0
+r1774228	Uçhisar Beldesi	10	Central Anatolia Region, Turkey	34.75,38.583,34.817,38.669	13	0
+r17836741	Üçgöze Mahallesi	10	Gaziantep, Turkey	37.167,37.186,37.228,37.238	8	0
+r17836741	Üçgöze	10	Gaziantep, Turkey	37.167,37.186,37.228,37.238	8	0
+r17846725	Üçdamlar Mahallesi	10	Gaziantep, Turkey	37.561,36.75,37.596,36.778	7	0
+r17846725	Üçdamlar	10	Gaziantep, Turkey	37.561,36.75,37.596,36.778	7	0
+r18023490	Uchami	11	Krasnoyarsk Krai, Russia	96.43,63.806,96.452,63.817	9	4
+r18046787	Üçgöl Mahallesi	10	Gaziantep, Turkey	37.659,37.241,37.706,37.264	7	0
+r18046787	Üçgöl	10	Gaziantep, Turkey	37.659,37.241,37.706,37.264	7	0
+r18415819	Uchi-ri	10	Jeonnam-Gwangju Special Metropolitan City, South Korea	126.571,35.132,126.618,35.155	0	0
 r187031	Uchaux	10	Provence-Alpes-Côte d'Azur, France	4.77,44.177,4.826,44.243	11	6
-r1887819	Uchumayo	10	Arequipa, Perú	-71.822,-16.558,-71.596,-16.366	10	8
-r1921996	Ucayali	3	Perú	-75.946,-11.448,-70.494,-7.262	14	11
+r1887819	Uchumayo	10	Arequipa, Peru	-71.822,-16.558,-71.596,-16.366	10	8
+r18968010	Ucrainca	10	Căușeni District, Moldova	29.267,46.42,29.282,46.444	10	0
+r1921996	Ucayali	3	Peru	-75.946,-11.448,-70.494,-7.262	14	11
 r193266	Uckington	10	England, United Kingdom	-2.14,51.916,-2.103,51.94	9	0
-r1953359	Uco	10	Ancash, Perú	-76.97,-9.227,-76.879,-9.135	9	6
-r19667476	Üç-Bulak	10	Баткен облусу, Кыргызстан	69.884,39.973,69.914,39.983	8	6
-r1968057	Uchumarca	10	La Libertad, Perú	-77.931,-7.12,-77.707,-6.941	9	6
-r1968058	Ucuncha	10	La Libertad, Perú	-77.91,-7.209,-77.787,-7.097	8	5
-r1971744	Uchiza	9	San Martín, Perú	-76.733,-8.576,-76.195,-8.203	10	8
-r19723509	Uchakli	10	Toshkent, Oʻzbekiston	69.312,41.183,69.325,41.191	0	0
-r19740004	Uchqo'rg'on	9	Namangan Viloyati, Oʻzbekiston	72.064,41.094,72.115,41.149	11	0
-r19848357	Üç-Terek	10	Жалал-Абад облусу, Кыргызстан	73.179,41.742,73.212,41.768	9	0
-r1994084	Ucayali Province	4	Loreto, Perú	-76.215,-8.716,-74.499,-5.866	11	9
-r20113182	Uccle - Ukkel	9	Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest, België / Belgique / Belgien	4.312,50.764,4.413,50.817	15	0
-r20217253	Uciechowice	10	Woj Opolskie, Polska	17.858,49.995,17.895,50.013	8	0
-r20700438	UC Frano	6	گلگت بلتستان, پاکستان	76.67,34.919,76.776,34.941	0	0
-r2186087	Uchquduq District	4	Navoiy Viloyati, Oʻzbekiston	61.68,40.93,64.712,43.65	10	0
-r2399780	Uckange	9	Grand Est, France	6.124,49.291,6.174,49.323	12	7
-r2434059	Uchtepa Tumani	4	Toshkent, Oʻzbekiston	69.122,41.261,69.198,41.331	11	0
+r1953359	Uco	10	Ancash, Peru	-76.97,-9.227,-76.879,-9.135	9	6
+r19667476	Üç-Bulak	10	Batken Region, Kyrgyzstan	69.884,39.973,69.914,39.983	8	6
+r1968057	Uchumarca	10	La Libertad, Peru	-77.931,-7.12,-77.707,-6.941	9	6
+r1968058	Ucuncha	10	La Libertad, Peru	-77.91,-7.209,-77.787,-7.097	8	5
+r1971744	Uchiza	9	San Martín, Peru	-76.733,-8.576,-76.195,-8.203	10	8
+r19723509	Uchakli	11	Uzbekistan	69.312,41.183,69.325,41.191	0	0
+r19740004	Uchqo'rg'on	9	Namangan Region, Uzbekistan	72.064,41.094,72.115,41.149	11	0
+r19848357	Üç-Terek	10	Jalal-Abad Region, Kyrgyzstan	73.179,41.742,73.212,41.768	9	0
+r1994084	Ucayali	4	Loreto, Peru	-76.215,-8.716,-74.5,-5.866	11	9
+r20058926	Ücret Mahallesi	10	Ankara, Turkey	32.442,39.635,32.571,39.721	7	0
+r20058926	Ücret	10	Ankara, Turkey	32.442,39.635,32.571,39.721	7	0
+r20113182	Uccle - Ukkel	9	Brussels-Capital, Belgium	4.312,50.764,4.413,50.817	15	0
+r20130227	Üçevler Mahallesi	6	Ankara, Turkey	33.206,39.926,33.247,39.951	6	0
+r20217253	Uciechowice	10	Opole Voivodeship, Poland	17.858,49.995,17.895,50.013	8	0
+r20233843	Üçevler Köyü	6	Karabük, Turkey	32.591,40.99,32.61,41.005	0	0
+r20397298	Üçpınar	10	Manisa, Turkey	27.343,38.672,27.408,38.749	7	6
+r20657043	Üçem Mahallesi	6	Ankara, Turkey	33.176,39.496,33.252,39.6	0	0
+r20700438	UC Frano	6	Gilgit-Baltistan, Pakistan	76.67,34.919,76.776,34.941	0	0
+r2100377	Uchentein	10	Occitania, France	0.99,42.872,1.022,42.901	10	0
+r21092202	Üçpınar	10	Balıkesir, Turkey	27.643,40,27.682,40.058	7	0
+r21092202	Üçpınar Mahallesi	10	Balıkesir, Turkey	27.643,40,27.682,40.058	7	0
+r2186087	Uchquduq District	4	Navoiy Region, Uzbekistan	61.68,40.93,64.712,43.65	10	0
+r2399780	Uckange	9	Great East, France	6.124,49.291,6.174,49.323	12	7
+r2434059	Uchtepa Tumani	4	Uzbekistan	69.122,41.261,69.198,41.331	11	10
 r2835677	Uckfield	9	England, United Kingdom	0.08,50.949,0.124,50.992	13	0
-r298380	Uchoa	9	São Paulo, Brasil	-49.257,-21.08,-49.078,-20.787	11	8
-r3029549	Uchanie	10	Woj Lubelskie, Polska	23.58,50.847,23.809,50.952	9	7
-r318747	Üchtelhausen	10	Bayern, Deutschland	10.219,50.067,10.368,50.162	10	7
-r3266325	Uchon	10	Bourgogne-Franche-Comté, France	4.226,46.788,4.292,46.826	13	3
-r339643	Úcar	10	Navarra / Nafarroa, España	-1.726,42.664,-1.682,42.717	11	4
-r340173	Uclés	10	Castilla-La Mancha, España	-2.92,39.789,-2.811,40.04	13	4
-r345025	Ucero	10	Castilla y León, España	-3.084,41.693,-3.03,41.748	12	3
-r346926	Uceda	10	Castilla-La Mancha, España	-3.511,40.765,-3.393,40.884	12	7
-r3560377	Uckro	10	Brandenburg, Deutschland	13.576,51.839,13.634,51.864	9	0
-r3650676	Uchtspringe	10	Sachsen-Anhalt, Deutschland	11.569,52.488,11.638,52.571	10	6
-r3651766	Uchtdorf	10	Sachsen-Anhalt, Deutschland	11.7,52.4,11.79,52.467	9	4
+r318747	Üchtelhausen	5	Bavaria, Germany	10.219,50.067,10.368,50.162	10	0
+r3266325	Uchon	10	Bourgogne – Franche-Comté, France	4.226,46.788,4.292,46.826	13	3
+r339643	Úcar	10	Navarre, Spain	-1.726,42.664,-1.682,42.717	11	4
+r340173	Uclés	10	Castile-La Mancha, Spain	-2.92,39.789,-2.811,40.04	13	4
+r345025	Ucero	10	Castile and León, Spain	-3.084,41.693,-3.03,41.748	12	3
+r346926	Uceda	10	Castile-La Mancha, Spain	-3.511,40.765,-3.393,40.884	12	7
+r3560377	Uckro	10	Brandenburg, Germany	13.576,51.839,13.634,51.864	9	0
+r3650676	Uchtspringe	10	Saxony-Anhalt, Germany	11.569,52.488,11.638,52.571	10	6
+r3651766	Uchtdorf	10	Saxony-Anhalt, Germany	11.7,52.4,11.79,52.467	9	4
 r3663186	Uchuyoc	6	Salta, Argentina	-65.022,-22.83,-64.842,-22.734	0	0
-r382574	Uchaud	10	Occitanie, France	4.24,43.735,4.295,43.784	12	7
-r3856213	Uchylsko	10	Woj Śląskie, Polska	18.357,49.935,18.393,49.951	9	0
-r39474	Ucria	10	Sicilia, Italia	14.849,37.986,14.918,38.066	11	5
-r398525	Uchalinsky District	4	Башкортостан, Россия	58.576,53.86,60.002,54.909	11	0
-r4031654	Uch-Kurgan	9	Баткен облусу, Кыргызстан	72.011,40.201,72.078,40.254	10	8
-r4034318	Uciechów	10	Woj Wielkopolskie, Polska	17.555,51.549,17.607,51.591	9	6
-r4043266	Ückerath	10	Nordrhein-Westfalen, Deutschland	6.725,51.095,6.768,51.125	8	6
-r4051172	Uchiko	9	愛媛県, 日本	132.602,33.491,132.926,33.655	13	8
-r4058992	Ucha	10	Braga, Portugal	-8.535,41.563,-8.499,41.585	9	6
-r4800237	Uchinada	9	石川県, 日本	136.439,36.626,136.693,36.796	12	8
+r382574	Uchaud	10	Occitania, France	4.24,43.735,4.295,43.784	12	7
+r3856213	Uchylsko	10	Silesian Voivodeship, Poland	18.357,49.935,18.393,49.951	9	0
+r39474	Ucria	10	Sicily, Italy	14.849,37.986,14.918,38.066	11	5
+r398525	Uchalinsky District	4	Bashkortostan, Russia	58.576,53.86,60.002,54.909	11	0
+r4031654	Uch-Kurgan	10	Batken Region, Kyrgyzstan	72.011,40.201,72.078,40.254	10	8
+r4034318	Uciechów	10	Greater Poland Voivodeship, Poland	17.555,51.549,17.607,51.591	9	6
+r4043266	Ückerath	10	North Rhine-Westphalia, Germany	6.725,51.095,6.768,51.125	8	6
+r4051172	Uchiko	9	Ehime Prefecture, Japan	132.602,33.491,132.926,33.655	13	8
+r4058992	Ucha	10	Portugal	-8.535,41.563,-8.499,41.585	9	6
+r4800237	Uchinada	9	Ishikawa Prefecture, Japan	136.439,36.626,136.693,36.796	12	8
 r5145127	Ucacha	10	Córdoba, Argentina	-63.518,-33.043,-63.498,-33.023	11	7
-r5305196	Uchtelfangen	10	Saarland, Deutschland	6.994,49.357,7.041,49.396	9	0
-r5961578	Ucú	4	Yucatán, México	-89.837,20.971,-89.71,21.206	9	0
-r62537	Uckermark	4	Brandenburg, Deutschland	13.24,52.932,14.451,53.559	14	0
-r6406008	Uciechów	10	Woj Dolnoslaskie, Polska	16.646,50.742,16.731,50.78	10	6
-r6415060	Ucanha	10	Viseu, Portugal	-7.756,41.032,-7.721,41.065	10	0
-r6431005	Ucú	10	Yucatán, México	-89.757,21.022,-89.736,21.042	9	6
-r6487596	Ucisków	10	Woj Świętokrzyskie, Polska	20.781,50.317,20.826,50.332	8	4
-r6532383	Ucolta	6	South Australia, Australia	138.89,-33.1,139.028,-32.889	8	0
-r7074458	Uciekajka	10	Woj Lubelskie, Polska	22.961,51.356,23.028,51.391	8	0
-r7082220	Uchanie-Kolonia	10	Woj Lubelskie, Polska	23.599,50.922,23.626,50.937	7	0
-r7094922	Uchańka	10	Woj Lubelskie, Polska	23.832,51.069,23.891,51.101	9	4
-r7740681	Uchang-dong	6	경상북도, 대한민국	129.342,36.046,129.372,36.08	8	0
-r7759542	Uchorowo	10	Woj Wielkopolskie, Polska	16.893,52.605,16.964,52.656	9	0
+r5305196	Uchtelfangen	10	Saarland, Germany	6.994,49.357,7.041,49.396	9	0
+r5444308	Uchtenhagen	11	Saxony-Anhalt, Germany	11.819,52.762,11.859,52.786	7	2
+r5683301	Uchoa	9	São Paulo, Brazil	-49.257,-21.08,-49.078,-20.787	0	8
+r5961578	Ucú	4	Yucatán, Mexico	-89.837,20.971,-89.71,21.206	9	0
+r62537	Uckermark	4	Brandenburg, Germany	13.24,52.932,14.451,53.559	14	0
+r6406008	Uciechów	10	Lower Silesian Voivodeship, Poland	16.646,50.742,16.731,50.78	10	6
+r6415060	Ucanha	10	Portugal	-7.756,41.032,-7.721,41.065	10	0
+r6431005	Ucú	10	Yucatán, Mexico	-89.757,21.022,-89.736,21.042	9	6
+r6487596	Ucisków	10	Holy Cross Voivodeship, Poland	20.781,50.317,20.826,50.332	8	4
+r6705395	Uçarı Mahallesi	10	Ankara, Turkey	32.753,40.218,32.805,40.246	7	4
+r6777196	Üçkuyu Köyü	6	Central Anatolia Region, Turkey	34.925,39.021,35.028,39.077	0	0
+r7074458	Uciekajka	10	Lublin Voivodeship, Poland	22.961,51.356,23.028,51.391	8	0
+r7082220	Uchanie-Kolonia	10	Lublin Voivodeship, Poland	23.599,50.922,23.626,50.937	7	0
+r7082223	Uchanie	10	Lublin Voivodeship, Poland	23.62,50.889,23.673,50.918	11	5
+r7094922	Uchańka	10	Lublin Voivodeship, Poland	23.832,51.069,23.891,51.101	9	4
+r7740681	Uchang-dong	6	North Gyeongsang, South Korea	129.342,36.046,129.372,36.08	8	0
+r7759542	Uchorowo	10	Greater Poland Voivodeship, Poland	16.893,52.605,16.964,52.656	9	0
 r7795109	Uckerby	11	England, United Kingdom	-1.633,54.406,-1.593,54.427	8	0
 r7845720	Ucluelet	10	British Columbia, Canada	-125.597,48.919,-125.519,48.964	13	6
-r7908753	Uchaly	9	Башкортостан, Россия	59.339,54.267,59.481,54.346	13	9
-r7919947	Uchuraccay	10	Ayacucho, Perú	-74.204,-12.875,-73.988,-12.659	9	7
-r8162574	Uchkent	10	Дагестан, Россия	47.056,43.107,47.104,43.135	9	7
-r912194	Uchizy	10	Bourgogne-Franche-Comté, France	4.84,46.48,4.927,46.523	10	5
-r9150538	Uchyugei	10	Республика Саха (Якутия), Россия	142.159,63.297,142.198,63.306	9	5
-r9419287	Uch Qarasu Town	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	84.005,46.599,84.263,46.872	7	7
-r9470202	Ucacha	5	Córdoba, Argentina	-63.523,-33.044,-63.49,-33.02	0	0
-r9846232	Ucea	4	Brașov, România	24.639,45.602,24.732,45.836	0	0
-r9960658	Uckendorf	10	Nordrhein-Westfalen, Deutschland	7.056,50.814,7.086,50.831	8	0
+r7908753	Uchaly	9	Bashkortostan, Russia	59.339,54.267,59.481,54.346	13	9
+r7919947	Uchuraccay	10	Ayacucho, Peru	-74.204,-12.875,-73.988,-12.659	9	7
+r8017963	Üçkuyu Mahallesi	10	Kayseri, Turkey	35.082,38.64,35.168,38.712	6	0
+r8343266	Üçevler Mahallesi	6	Bursa, Turkey	28.931,40.182,28.963,40.213	0	0
+r912194	Uchizy	10	Bourgogne – Franche-Comté, France	4.84,46.48,4.927,46.523	10	5
+r9150538	Uchyugei	10	Sakha Republic, Russia	142.159,63.297,142.198,63.306	9	5
+r9419287	Uch Qarasu Town	6	Xinjiang, China	84.005,46.599,84.263,46.872	0	0
+r9674804	Uchchhal Taluka	4	Gujarat, India	73.576,21.14,73.949,21.451	8	0
+r9846232	Ucea	5	Romania	24.639,45.602,24.732,45.836	0	0
+r9960658	Uckendorf	10	North Rhine-Westphalia, Germany	7.056,50.814,7.086,50.831	8	0

@@ -1,702 +1,752 @@
-n11375043308	Oupounou	9	Centre-Ouest, Burkina Faso	-1.927,11.607,-1.89,11.643	0	0
-n11521933671	Ou Treh	9	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.603,10.708,103.64,10.744	0	7
-n1229049286	Ouani	9	Nzwani أنجوان, Comores Komori جزر القمر	44.409,-12.152,44.446,-12.116	9	0
+n11375043308	Oupounou	9	Central-West, Burkina Faso	-1.927,11.607,-1.89,11.643	0	0
+n11521933671	Ou Treh	9	Khaet Preah Sihanouk, Cambodia	103.603,10.708,103.64,10.744	0	7
+n1229049286	Ouani	9	Anjouan, Comoros	44.409,-12.152,44.446,-12.116	9	0
 n1301697229	Ouarkoye	9	Boucle du Mouhoun, Burkina Faso	-3.686,12.075,-3.649,12.111	8	0
-n1561079549	Oudhref	9	ولاية قابس, تونس	9.946,33.966,9.989,34.002	10	8
-n1599958076	Ouangolodougou	9	Savanes, Côte d’Ivoire	-5.171,9.945,-5.129,9.987	11	9
+n1334517975	Oum Toub	9	Skikda, Algeria	6.553,36.671,6.598,36.707	0	0
+n1362633207	Outapi	9	Omusati, Namibia	14.968,-17.523,15.005,-17.487	11	7
+n1561079549	Oudhref	9	Gabès, Tunisia	9.946,33.966,9.989,34.002	10	8
+n1599958076	Ouangolodougou	9	Savanes, Ivory Coast	-5.171,9.945,-5.129,9.987	11	9
 n1703671179	Oussoubidiandia	9	Kayes, Mali	-10.481,14.231,-10.443,14.267	0	0
 n1703671220	Ouattagouna	9	Gao, Mali	0.704,15.164,0.741,15.2	0	0
 n1703671226	Ouènzzindougou	9	Koulikoro, Mali	-8.105,12.526,-8.068,12.562	0	0
-n1823299543	Ounianga Kebir	8	Ennedi Ouest إنيدي الغربية, Tchad تشاد	20.469,19.038,20.507,19.074	10	0
-n1823300220	Ounianga Serir	9	Ennedi Ouest إنيدي الغربية, Tchad تشاد	20.861,18.893,20.899,18.929	5	0
-n1920732032	Ouahigouya	8	Nord, Burkina Faso	-2.438,13.561,-2.398,13.6	12	9
-n1941767255	Ouanaminthe	8	Département du Nord-Est, Ayiti	-71.745,19.53,-71.706,19.567	12	9
-n2062815556	Ouanda Djallé	9	Vakaga, Ködörösêse tî Bêafrîka / République centrafricaine	22.784,8.883,22.821,8.919	9	6
-n2083098522	Ouadda	9	Haute-Kotto, Ködörösêse tî Bêafrîka / République centrafricaine	22.378,8.054,22.414,8.09	9	0
-n2247629298	Ould Yengé ولد يينكي	9	Guidimaka غيديماغا, Mauritanie موريتانيا	-11.734,15.526,-11.697,15.562	10	7
-n2312944481	Ouinhi	9	Zou, Bénin	2.492,7.073,2.529,7.109	0	0
-n2317482095	Ouallah	9	موهيلي Mohéli, Comores Komori جزر القمر	43.644,-12.345,43.681,-12.309	8	0
-n2403164231	Ouragahio	9	Gôh-Djiboua, Côte d’Ivoire	-5.949,6.29,-5.913,6.326	12	0
-n2492404049	Ouchi	9	湖北省, 中国	112.295,29.734,112.337,29.77	7	0
-n250884373	Ouésso	8	Sangha, Congo	16.033,1.592,16.069,1.628	12	9
-n2567490218	Outang	9	江苏省, 中国	120.158,31.581,120.201,31.617	0	0
+n1823299543	Ounianga Kebir	8	Ennedi-Ouest, Chad	20.469,19.038,20.507,19.074	10	0
+n1823300220	Ounianga Serir	9	Ennedi-Ouest, Chad	20.861,18.893,20.899,18.929	5	0
+n1920732032	Ouahigouya	8	North, Burkina Faso	-2.438,13.561,-2.398,13.6	12	9
+n1941767255	Ouanaminthe	8	Nord-Est Department, Haiti	-71.745,19.53,-71.706,19.567	12	9
+n2062815556	Ouanda Djallé	9	Vakaga, Central African Republic	22.784,8.883,22.821,8.919	9	6
+n2083098522	Ouadda	9	Haute-Kotto, Central African Republic	22.378,8.054,22.414,8.09	9	0
+n2186982846	Ouénou	9	Borgou Department, Benin	2.619,9.769,2.655,9.805	0	0
+n2247629298	Ould Yengé ولد يينكي	9	Guidimaka, Mauritania	-11.734,15.526,-11.697,15.562	10	7
+n2312944481	Ouinhi	9	Zou Department, Benin	2.492,7.073,2.529,7.109	0	0
+n2317482095	Ouallah	9	Moheli, Comoros	43.644,-12.345,43.681,-12.309	8	0
+n2403164231	Ouragahio	9	Gôh-Djiboua, Ivory Coast	-5.949,6.29,-5.913,6.326	12	0
+n2492404049	Ouchi	9	Hubei, China	112.295,29.734,112.337,29.77	7	0
+n250884373	Ouésso	8	Sangha, Congo-Brazzaville	16.033,1.592,16.069,1.628	12	9
+n2567490218	Outang	9	Jiangsu, China	120.158,31.581,120.201,31.617	0	0
 n262721862	Oudekraalfontein	9	Western Cape, South Africa	18.318,-33.087,18.361,-33.051	0	0
-n2627993600	Ou Chum	9	ខេត្តរតនគិរី, ព្រះរាជាណាចក្រ​កម្ពុជា	106.974,13.784,107.011,13.82	0	0
-n26691900	Oullins	9	Auvergne-Rhône-Alpes, France	4.778,45.697,4.83,45.733	13	8
+n2627993600	Ou Chum	9	Ratanakiri, Cambodia	106.974,13.784,107.011,13.82	0	0
 n27565002	Ouagadougou	8	Centre, Burkina Faso	-1.629,12.268,-1.425,12.468	17	12
-n2756588413	Ouendé-kénéma	9	Nzérékoré, Guinée	-10.555,8.43,-10.518,8.466	0	0
-n2783507647	Ouango	9	Mbomou, Ködörösêse tî Bêafrîka / République centrafricaine	22.534,4.294,22.57,4.33	8	0
-n2993567294	Oulad Sbah	9	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.282,31.61,-8.239,31.646	0	0
-n3109160760	Ourba	9	Wadi Fira وادي فيرا, Tchad تشاد	22.449,15.37,22.487,15.406	0	0
-n313015821	Ouidah	8	Atlantique, Bénin	2.056,6.338,2.114,6.395	14	10
-n317127887	Ouled Brahim	9	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.221,36.644,3.266,36.68	0	0
-n330513843	Ouadane	8	Adrar أدرار, Mauritanie موريتانيا	-11.637,20.916,-11.598,20.952	13	7
-n369500159	Ou Reang Ov	9	ខេត្តត្បូងឃ្មុំ, ព្រះរាជាណាចក្រ​កម្ពុជា	105.484,11.777,105.52,11.813	0	0
-n3722498717	Oudong	9	广西壮族自治区, 中国	108.807,24.258,108.847,24.294	7	0
-n3791060083	Ounet	9	Alibori, Bénin	2.387,11.211,2.424,11.247	8	0
-n3841367487	Ouéléni	9	Cascades, Burkina Faso	-5.361,10.826,-5.325,10.862	6	0
-n3891485928	Oumako	9	Mono, Bénin	1.823,6.417,1.86,6.453	8	0
-n3896006434	Ou Reang	9	ខេត្តមណ្ឌលគិរី, ព្រះរាជាណាចក្រ​កម្ពុជា	107.146,12.314,107.183,12.35	0	0
-n3915648190	Ou Chrov	9	ខេត្តបន្ទាយមានជ័យ, ព្រះរាជាណាចក្រ​កម្ពុជា	102.747,13.595,102.784,13.631	0	0
-n4118232608	Oudalaye	9	Région de Matam, Sénégal	-13.674,15.106,-13.637,15.142	0	0
-n416647374	Outeiro	9	Pará, Brasil	-48.479,-1.282,-48.442,-1.246	0	9
-n443393778	Oumé	8	Gôh-Djiboua, Côte d’Ivoire	-5.443,6.357,-5.392,6.408	11	10
-n4479777809	Ouli	9	Kanem كانم, Tchad تشاد	14.757,13.685,14.794,13.721	0	0
-n459898669	Ouallam	8	Tillabéri, Niger	2.065,14.297,2.104,14.335	10	9
-n4886544344	Ouro	9	Nzérékoré, Guinée	-9.126,7.832,-9.09,7.868	0	0
-n4916663833	Ouli	9	贵州省, 中国	109.127,26.576,109.167,26.612	7	0
-n5747293573	Ouyanghai	9	湖南省, 中国	112.507,26.01,112.547,26.046	8	0
-n599901846	Outlook	9	Saskatchewan, Canada	-107.09,51.469,-107.032,51.505	0	0
-n6774558847	Ourikela	9	Koutiala, Mali	-5.082,12.091,-5.045,12.127	0	0
-n7138929076	Oulouf	9	Extrême-Nord, Cameroun	14.901,12.019,14.938,12.055	0	0
-n7213662826	Oujia	9	四川省, 中国	107.039,30.501,107.08,30.537	7	0
-n7394435525	Outang	9	四川省, 中国	104.238,29.867,104.279,29.903	7	0
-n7519123316	Oudougba	9	Collines, Bénin	2.388,8.482,2.424,8.518	0	0
-n7716102842	Ouroun	9	Bougouni, Mali	-7.938,11.686,-7.901,11.722	0	0
-n7719723698	Oualdi	9	Chari-Baguirmi شاري باقرمي, Tchad تشاد	16.411,11.385,16.448,11.421	0	0
-n7719724598	Oumérané	9	Guéra قيرا, Tchad تشاد	19.257,12.154,19.294,12.19	0	0
-n7771364762	Ouori-Marka	9	Bandiagara, Mali	-3.751,13.477,-3.714,13.513	0	0
+n2756588413	Ouendé-kénéma	9	Nzérékoré Region, Guinea	-10.555,8.43,-10.518,8.466	0	5
+n2783507647	Ouango	9	Mbomou, Central African Republic	22.534,4.294,22.57,4.33	8	0
+n287619187	Oued Ellil	9	Manouba, Tunisia	10.02,36.82,10.065,36.856	0	0
+n2993567294	Oulad Sbah	9	Marrakech-Safi, Morocco	-8.282,31.61,-8.239,31.646	0	0
+n3109160760	Ourba	9	Wadi Fira, Chad	22.449,15.37,22.487,15.406	0	0
+n313015821	Ouidah	8	Atlantique Department, Benin	2.056,6.338,2.114,6.395	14	10
+n317127887	Ouled Brahim	9	Boumerdes, Algeria	3.221,36.644,3.266,36.68	0	0
+n317142674	Ouled Haddadj	9	Boumerdes, Algeria	3.316,36.695,3.361,36.731	0	0
+n330513843	Ouadane	8	Adrar, Mauritania	-11.637,20.916,-11.598,20.952	13	7
+n369500159	Ou Reang Ov	9	Tbong Khmum, Cambodia	105.484,11.777,105.52,11.813	0	0
+n3722498717	Oudong	9	Guangxi, China	108.807,24.258,108.847,24.294	7	0
+n3791060083	Ounet	9	Alibori Department, Benin	2.387,11.211,2.424,11.247	8	0
+n3841367487	Ouéléni	9	Waterfalls, Burkina Faso	-5.361,10.826,-5.325,10.862	6	0
+n3891485928	Oumako	9	Mono Department, Benin	1.823,6.417,1.86,6.453	8	0
+n3896006434	Ou Reang	9	Mondulkiri, Cambodia	107.146,12.314,107.183,12.35	0	0
+n3915648190	Ou Chrov	9	Bantey Meanchey, Cambodia	102.747,13.595,102.784,13.631	0	0
+n4118232608	Oudalaye	9	Matam Region, Senegal	-13.674,15.106,-13.637,15.142	0	0
+n416765559	Oued Athmania	9	Mila, Algeria	6.265,36.232,6.309,36.268	0	8
+n439856784	Ouled Derradj	9	M'Sila, Algeria	4.754,35.675,4.798,35.711	0	0
+n443049657	Ouled Fares	9	Chlef, Algeria	1.212,36.213,1.257,36.249	0	0
+n443393778	Oumé	8	Gôh-Djiboua, Ivory Coast	-5.443,6.357,-5.392,6.408	11	10
+n4479777809	Ouli	9	Kanem, Chad	14.757,13.685,14.794,13.721	0	0
+n459898669	Ouallam	8	Tillabéri Region, Niger	2.065,14.297,2.104,14.335	10	9
+n4886544344	Ouro	9	Nzérékoré Region, Guinea	-9.126,7.832,-9.09,7.868	0	0
+n4916663833	Ouli	9	Guizhou, China	109.127,26.576,109.167,26.612	7	0
+n52268286	Oughterard	9	Ireland	-9.353,53.41,-9.292,53.446	12	6
+n5747293573	Ouyanghai	9	Hunan, China	112.507,26.01,112.547,26.046	8	0
+n589087793	Oualidia	9	Casablanca-Settat, Morocco	-9.055,32.713,-9.013,32.749	0	0
+n6774558847	Ourikela	9	Koutiala Region, Mali	-5.082,12.091,-5.045,12.127	0	0
+n7138929076	Oulouf	9	Far-North, Cameroon	14.901,12.019,14.938,12.055	0	0
+n7213662826	Oujia	9	Sichuan, China	107.039,30.501,107.08,30.537	7	0
+n7394435525	Outang	9	Sichuan, China	104.238,29.867,104.279,29.903	7	0
+n7519123316	Oudougba	9	Collines Department, Benin	2.388,8.482,2.424,8.518	0	0
+n7716102842	Ouroun	9	Bougouni Region, Mali	-7.938,11.686,-7.901,11.722	0	0
+n7719723698	Oualdi	9	Chari-Baguirmi, Chad	16.411,11.385,16.448,11.421	0	0
+n7719724598	Oumérané	9	Guéra, Chad	19.257,12.154,19.294,12.19	0	0
+n7771364762	Ouori-Marka	9	Bandiagara Region, Mali	-3.751,13.477,-3.714,13.513	0	0
 n7779421550	Ouélessébougou	9	Koulikoro, Mali	-7.928,11.974,-7.891,12.01	0	0
-n8310802153	Oure Cassoni Refugee Camp	9	Ennedi Est إنيدي الشرقية, Tchad تشاد	23.028,15.69,23.066,15.726	0	0
-n8487823959	Outuan	9	湖南省, 中国	109.408,26.393,109.449,26.429	8	0
-n8555780428	Oujiang	9	湖南省, 中国	113.929,26.063,113.969,26.099	8	0
-n883510900	Ouégoa	9	Nouvelle-Calédonie, France	164.42,-20.363,164.458,-20.327	0	0
-n902906022	Ouo	9	Cascades, Burkina Faso	-3.865,10.382,-3.829,10.418	0	6
-n902928198	Oudong	9	ខេត្តកំពង់ស្ពឺ, ព្រះរាជាណាចក្រ​កម្ពុជា	104.722,11.803,104.758,11.839	0	0
-n902957957	Ouargaye	9	Centre-Est, Burkina Faso	0.039,11.485,0.076,11.521	9	8
-n902987850	Ouadangou	9	Est, Burkina Faso	-0.135,12.899,-0.098,12.935	6	0
+n8310802153	Oure Cassoni Refugee Camp	9	Wadi Fira, Chad	23.028,15.69,23.066,15.726	0	0
+n8487823959	Outuan	9	Hunan, China	109.408,26.393,109.449,26.429	8	0
+n8555780428	Oujiang	9	Hunan, China	113.929,26.063,113.969,26.099	8	0
+n902906022	Ouo	9	Waterfalls, Burkina Faso	-3.865,10.382,-3.829,10.418	0	6
+n902928198	Oudong	9	Kampong Speu, Cambodia	104.722,11.803,104.758,11.839	0	0
+n902957957	Ouargaye	9	Central-East, Burkina Faso	0.039,11.485,0.076,11.521	9	8
+n902987850	Ouadangou	9	East, Burkina Faso	-0.135,12.899,-0.098,12.935	6	0
 n9065390322	Oulgaret	9	Puducherry, India	79.788,11.923,79.825,11.959	11	0
+r10093727	Oupada	4	Odisha, India	86.423,21.305,86.639,21.45	0	0
 r1022304	Oulton	10	England, United Kingdom	1.144,52.793,1.212,52.831	9	4
 r1022370	Outwell	10	England, United Kingdom	0.201,52.589,0.288,52.633	10	6
-r10489092	Ouled Djellal	3	ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.131,33.355,5.369,34.863	12	0
-r10567940	Ourense	8	Galicia, España	-8.023,42.214,-7.617,42.512	10	9
+r10489092	Ouled Djellal	3	Algeria	4.131,33.355,5.369,34.863	12	0
 r10622293	Ouse	9	Tasmania, Australia	146.493,-42.578,146.876,-42.293	11	0
-r106298	Oudalle	10	Normandie, France	0.256,49.454,0.322,49.516	10	5
-r10685881	Oupu	9	黑龙江省, 中国	125.559,52.315,126.347,52.897	8	6
-r10757684	Ouaninou	10	Woroba, Côte d’Ivoire	-8.013,8.049,-7.74,8.496	10	0
+r106298	Oudalle	10	Normandy, France	0.256,49.454,0.322,49.516	10	5
+r10757684	Ouaninou	10	Woroba, Ivory Coast	-8.013,8.049,-7.74,8.496	10	0
 r1079412	Oursel-Maison	10	Hauts-de-France, France	2.152,49.589,2.203,49.614	10	4
 r109364	Oudon	10	Pays de la Loire, France	-1.328,47.334,-1.207,47.372	12	7
 r110047	Oussoy-en-Gâtinais	10	Centre-Val de Loire, France	2.597,47.869,2.682,47.931	10	5
-r11022822	Ouj Subdistrict	5	محافظة حماة, سوريا	36.354,34.857,36.454,34.965	0	0
+r11022822	Ouj Subdistrict	4	Hama Governorate, Syria	36.354,34.857,36.454,34.965	0	0
 r110568	Ouzouer-des-Champs	10	Centre-Val de Loire, France	2.675,47.857,2.735,47.898	10	4
-r1107712	Ouville	10	Normandie, France	-1.4,49.006,-1.331,49.039	10	5
-r111172	Ougney-Douvot	10	Bourgogne-Franche-Comté, France	6.237,47.302,6.304,47.335	10	4
-r11176397	Ouenou	6	Borgou, Bénin	3.26,9.805,3.61,10.062	0	0
+r1107712	Ouville	10	Normandy, France	-1.4,49.006,-1.331,49.039	10	5
+r111172	Ougney-Douvot	10	Bourgogne – Franche-Comté, France	6.237,47.302,6.304,47.335	10	4
+r1116365	Ouroux	10	Auvergne-Rhône-Alpes, France	4.54,46.2,4.624,46.249	10	5
+r11176397	Ouenou	6	Borgou Department, Benin	3.26,9.805,3.61,10.062	0	0
 r1197613	Ourton	10	Hauts-de-France, France	2.449,50.441,2.493,50.471	10	5
-r12001724	Outlook	4	Saskatchewan, Canada	-107.106,51.475,-107.035,51.504	11	0
+r12001724	Outlook	9	Saskatchewan, Canada	-107.106,51.475,-107.035,51.504	11	0
 r120129	Oudezeele	10	Hauts-de-France, France	2.486,50.821,2.534,50.864	10	5
-r12040104	Ouning Subdistrict	9	福建省, 中国	118.239,26.967,118.315,27.052	7	0
-r12230880	Oushan	9	安徽省, 中国	117.298,30.68,117.498,30.849	8	0
+r12040104	Ouning Subdistrict	9	Fujian, China	118.239,26.967,118.315,27.052	7	0
+r12040104	Ouning	9	Fujian, China	118.239,26.967,118.315,27.052	7	0
+r12230880	Oushan	9	Anhui, China	117.298,30.68,117.498,30.849	8	0
 r12326727	Oultons Island	6	Prince Edward Island, Canada	-64.056,46.778,-64.034,46.799	0	0
 r124158	Oulches	10	Centre-Val de Loire, France	1.265,46.564,1.359,46.643	10	5
-r1242255	Ouville-la-Rivière	10	Normandie, France	0.955,49.861,1.009,49.887	10	5
-r12461209	Outang	9	安徽省, 中国	117.735,32.345,117.999,32.499	7	0
-r1246122	Ougny	10	Bourgogne-Franche-Comté, France	3.682,47.057,3.738,47.093	10	2
-r1246374	Oudsbergen	6	Vlaanderen, België / Belgique / Belgien	5.454,51.019,5.666,51.146	12	0
-r1248156	Ouge	10	Bourgogne-Franche-Comté, France	5.676,47.775,5.728,47.824	10	4
+r1241806	Ouchamps	10	Centre-Val de Loire, France	1.295,47.447,1.353,47.501	10	5
+r1242255	Ouville-la-Rivière	10	Normandy, France	0.955,49.861,1.009,49.887	10	5
+r12461209	Outang	9	Anhui, China	117.735,32.345,117.999,32.499	7	0
+r1246122	Ougny	10	Bourgogne – Franche-Comté, France	3.682,47.057,3.738,47.093	10	2
+r1246374	Oudsbergen	5	Flanders, Belgium	5.454,51.019,5.666,51.146	12	0
+r1248156	Ouge	10	Bourgogne – Franche-Comté, France	5.676,47.775,5.728,47.824	10	4
 r1251100	Oust-Marest	10	Hauts-de-France, France	1.448,50.034,1.487,50.064	10	5
-r1274222	Oud-Turnhout	9	Vlaanderen, België / Belgique / Belgien	4.962,51.276,5.058,51.364	12	0
-r1278749	Oum El Bouaghi	3	ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.154,35.422,7.868,36.199	13	0
-r1279811	Ouargla	3	ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.997,28.498,9.474,32.615	13	0
-r13006384	Ouro Sogui	9	Région de Matam, Sénégal	-13.345,15.588,-13.307,15.621	10	8
-r13009559	Oussouye	9	Région de Ziguinchor, Sénégal	-16.561,12.479,-16.53,12.499	11	0
-r13266179	Oujé-Bougoumou (Land)	10	Québec, Canada	-74.911,49.891,-74.607,50.043	11	5
-r1327442	Oudekapelle	11	Vlaanderen, België / Belgique / Belgien	2.786,51.007,2.851,51.034	8	4
-r1340125	Ouvans	10	Bourgogne-Franche-Comté, France	6.448,47.268,6.529,47.285	10	3
+r12557776	Outeiro	11	Galicia, Spain	-7.157,42.501,-7.059,42.546	7	2
+r12560880	Ouselle	11	Galicia, Spain	-7.162,42.856,-7.116,42.9	7	3
+r12560908	Ousón	11	Galicia, Spain	-7.146,42.832,-7.131,42.845	7	2
+r12565974	Oulego	11	Galicia, Spain	-6.974,42.477,-6.903,42.521	8	3
+r12572997	Ouviaño	11	Galicia, Spain	-6.964,43.086,-6.906,43.143	7	3
+r12603533	Óutara	11	Galicia, Spain	-7.4,42.626,-7.368,42.652	7	2
+r12622025	Outes	11	Galicia, Spain	-8.976,42.83,-8.9,42.87	7	5
+r12625801	Ourol	10	Galicia, Spain	-7.68,43.497,-7.623,43.576	7	4
+r12637183	Outeiro	11	Galicia, Spain	-7.434,43.229,-7.384,43.266	7	4
+r12643477	Ourantes	11	Galicia, Spain	-8.037,42.339,-8.011,42.367	7	3
+r12672353	Outeiro de Rei	10	Galicia, Spain	-7.625,43.089,-7.584,43.11	7	5
+r12684245	Ourense	8	Galicia, Spain	-7.899,42.312,-7.828,42.371	6	9
+r1274222	Oud-Turnhout	9	Flanders, Belgium	4.962,51.276,5.058,51.364	12	0
+r1278749	Oum El Bouaghi	3	Algeria	6.154,35.422,7.868,36.199	13	0
+r1279811	Ouargla	3	Algeria	2.997,28.498,9.474,32.615	13	0
+r13006384	Ouro Sogui	9	Matam Region, Senegal	-13.345,15.588,-13.307,15.621	10	8
+r13009559	Oussouye	9	Ziguinchor Region, Senegal	-16.561,12.479,-16.53,12.499	11	0
+r13266179	Oujé-Bougoumou (Land)	10	Quebec, Canada	-74.911,49.891,-74.607,50.043	11	5
+r13266179	Oujé-Bougoumou	10	Quebec, Canada	-74.911,49.891,-74.607,50.043	11	5
+r1327442	Oudekapelle	11	Flanders, Belgium	2.786,51.007,2.851,51.034	8	4
+r1340125	Ouvans	10	Bourgogne – Franche-Comté, France	6.448,47.268,6.529,47.285	10	3
 r134384	Ouches	10	Auvergne-Rhône-Alpes, France	3.96,45.994,4.024,46.028	11	6
 r1347496	Oulles	10	Auvergne-Rhône-Alpes, France	5.92,45.057,6.012,45.098	11	2
-r1355994	Oudenhoorn	10	Zuid-Holland, Nederland	4.15,51.791,4.222,51.844	10	6
-r1357471	Oursbelille	10	Occitanie, France	0,43.274,0.07,43.299	10	6
-r1357540	Ouderkerk aan de Amstel	10	Noord-Holland, Nederland	4.87,52.251,4.955,52.325	12	7
-r1360558	Oud-Alblas	10	Zuid-Holland, Nederland	4.681,51.841,4.741,51.881	10	6
-r1361807	Oude-Tonge	10	Zuid-Holland, Nederland	4.155,51.647,4.255,51.72	12	7
-r1371511	Oudemolen	10	Noord-Brabant, Nederland	4.432,51.65,4.495,51.678	9	4
-r1378393	Oude Niedorp	10	Noord-Holland, Nederland	4.858,52.707,4.907,52.733	9	5
-r1379035	Oud-Vossemeer	10	Zeeland, Nederland	4.139,51.548,4.236,51.611	11	6
+r1355994	Oudenhoorn	10	South Holland, Netherlands	4.15,51.791,4.222,51.844	10	6
+r1357471	Oursbelille	10	Occitania, France	0,43.274,0.07,43.299	10	6
+r1357540	Ouderkerk aan de Amstel	10	North Holland, Netherlands	4.87,52.251,4.955,52.325	12	7
+r1360558	Oud-Alblas	10	South Holland, Netherlands	4.681,51.841,4.741,51.881	10	6
+r1361807	Oude-Tonge	10	South Holland, Netherlands	4.155,51.647,4.255,51.72	12	7
+r1371511	Oudemolen	10	North Brabant, Netherlands	4.432,51.65,4.495,51.678	10	4
+r1378393	Oude Niedorp	10	North Holland, Netherlands	4.858,52.707,4.907,52.733	9	5
+r1379035	Oud-Vossemeer	10	Zeeland, Netherlands	4.139,51.548,4.236,51.611	11	6
 r13873943	Oudtshoorn	9	Western Cape, South Africa	22.179,-33.616,22.264,-33.566	13	9
-r1398489	Oudenburg	9	Vlaanderen, België / Belgique / Belgien	2.936,51.144,3.058,51.224	12	7
 r140534	Ouzilly	10	Nouvelle-Aquitaine, France	0.332,46.756,0.385,46.796	10	5
-r1411042	Oudenbosch	9	Noord-Brabant, Nederland	4.511,51.566,4.568,51.617	13	8
-r1411044	Oud Gastel	10	Noord-Brabant, Nederland	4.429,51.559,4.528,51.62	11	7
+r1411042	Oudenbosch	9	North Brabant, Netherlands	4.511,51.566,4.568,51.617	13	8
+r1411044	Oud Gastel	10	North Brabant, Netherlands	4.429,51.559,4.528,51.62	11	7
 r1411345	Ouray County	4	Colorado, United States	-108.132,37.892,-107.511,38.333	12	0
-r1416245	Oudehorne	10	Fryslân, Nederland	6.056,52.936,6.116,52.98	10	5
-r1416434	Oudeschoot	10	Fryslân, Nederland	5.95,52.927,5.988,52.944	10	6
+r1416245	Oudehorne	10	Frisia, Netherlands	6.056,52.936,6.116,52.98	10	5
+r1416434	Oudeschoot	10	Frisia, Netherlands	5.95,52.927,5.988,52.944	10	6
 r1418659	Oudeuil	10	Hauts-de-France, France	2.007,49.534,2.046,49.564	10	4
-r142556	Outlook	11	Montana, United States	-104.799,48.881,-104.771,48.896	10	3
-r1434028	Oudeschans	10	Groningen, Nederland	7.116,53.131,7.159,53.161	10	4
-r1434031	Oudezijl	11	Groningen, Nederland	7.193,53.183,7.206,53.19	8	0
-r144730	Oudesluis	10	Noord-Holland, Nederland	4.772,52.807,4.835,52.844	11	5
+r142556	Outlook	9	Montana, United States	-104.799,48.881,-104.771,48.896	10	3
+r1434028	Oudeschans	10	Groningen, Netherlands	7.116,53.131,7.159,53.161	10	4
+r1434031	Oudezijl	11	Groningen, Netherlands	7.193,53.183,7.206,53.19	8	0
+r14454133	Oughterson	11	Barbados	-59.48,13.138,-59.469,13.15	0	0
+r144730	Oudesluis	10	North Holland, Netherlands	4.772,52.807,4.835,52.844	11	5
 r145115	Outriaz	10	Auvergne-Rhône-Alpes, France	5.531,46.047,5.578,46.079	10	4
-r145717	Ouistreham	9	Normandie, France	-0.286,49.249,-0.226,49.293	14	7
-r14579862	Oughterard	9	County Galway, Éire / Ireland	-9.343,53.415,-9.307,53.437	12	6
-r1463510	Oud Annerveen	11	Drenthe, Nederland	6.745,53.076,6.789,53.095	8	4
-r147301	Ourville-en-Caux	10	Normandie, France	0.568,49.714,0.628,49.751	10	6
-r147960	Oussières	10	Bourgogne-Franche-Comté, France	5.576,46.899,5.617,46.935	9	4
-r148714	Our	10	Bourgogne-Franche-Comté, France	5.627,47.075,5.671,47.141	10	4
-r149645	Outarville	10	Centre-Val de Loire, France	1.951,48.178,2.092,48.253	11	6
-r1516440	Oud Ootmarsum	10	Overijssel, Nederland	6.883,52.406,6.947,52.434	9	5
-r153749	Ouges	10	Bourgogne-Franche-Comté, France	5.047,47.235,5.108,47.283	10	6
-r156269	Ouainville	10	Normandie, France	0.555,49.77,0.612,49.8	10	5
-r157186	Oued Koriche	6	الجزائر ⴷⵣⴰⵢⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.03,36.773,3.054,36.797	11	9
-r157521	Oued Smar	6	الجزائر ⴷⵣⴰⵢⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.148,36.695,3.207,36.725	11	9
-r158792	Ounans	10	Bourgogne-Franche-Comté, France	5.639,46.964,5.691,47.012	10	5
-r158939	Oudewater	10	Utrecht, Nederland	4.807,51.986,4.92,52.054	4	8
-r158942	Oudewater	4	Utrecht, Nederland	4.799,51.986,4.927,52.063	14	8
-r16068287	Ouest Faisceau	6	Niamey, Niger	2.078,13.551,2.112,13.566	0	0
+r145717	Ouistreham	9	Normandy, France	-0.286,49.249,-0.226,49.293	14	7
+r14589875	Ourânia	10	Rio de Janeiro, Brazil	-41.938,-21.137,-41.83,-21.003	0	5
+r1463510	Oud Annerveen	11	Drenthe, Netherlands	6.745,53.076,6.789,53.095	8	4
+r147301	Ourville-en-Caux	10	Normandy, France	0.568,49.714,0.628,49.751	10	6
+r147960	Oussières	10	Bourgogne – Franche-Comté, France	5.576,46.899,5.617,46.935	9	4
+r148714	Our	10	Bourgogne – Franche-Comté, France	5.627,47.075,5.671,47.141	10	4
+r1516440	Oud Ootmarsum	10	Overijssel, Netherlands	6.883,52.406,6.947,52.434	9	5
+r153749	Ouges	10	Bourgogne – Franche-Comté, France	5.047,47.235,5.108,47.283	10	6
+r156269	Ouainville	10	Normandy, France	0.555,49.77,0.612,49.8	10	5
+r158792	Ounans	10	Bourgogne – Franche-Comté, France	5.639,46.964,5.691,47.012	10	5
+r158942	Oudewater	10	Utrecht, Netherlands	4.799,51.986,4.927,52.063	14	8
+r16068287	Ouest Faisceau	6	Niger	2.078,13.551,2.112,13.566	0	0
 r160917	Ouzouer-sous-Bellegarde	10	Centre-Val de Loire, France	2.451,47.97,2.512,48.008	9	4
-r161125	Oulon	10	Bourgogne-Franche-Comté, France	3.366,47.173,3.441,47.22	10	3
-r161126	Ouroux-en-Morvan	10	Bourgogne-Franche-Comté, France	3.882,47.143,4.015,47.241	11	5
-r161127	Oudan	10	Bourgogne-Franche-Comté, France	3.294,47.317,3.364,47.367	10	4
-r161129	Ouagne	10	Bourgogne-Franche-Comté, France	3.476,47.378,3.527,47.427	10	4
-r1614484	Oued Zitoun	6	الطارف ⵟⵟⴰⵔⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.011,36.391,8.124,36.495	9	7
-r161590	Ougney	10	Bourgogne-Franche-Comté, France	5.641,47.225,5.68,47.259	10	5
-r1616122	Oued El Aneb	6	عنابة ⵄⵏⵏⴰⴱⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.449,36.827,7.676,37.043	9	8
-r1617605	Ouled Sabor	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.468,36.107,5.623,36.257	10	8
-r161931	Oudendijk	10	Noord-Holland, Nederland	4.949,52.595,5.008,52.615	10	5
-r1620801	Oued El Bared	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.341,36.459,5.471,36.538	10	6
-r162193	Oudega	10	Fryslân, Nederland	5.49,52.892,5.541,52.927	9	4
-r162194	Oudemirdum	10	Fryslân, Nederland	5.48,52.78,5.594,52.877	11	6
-r1625325	Ouled Addouane	6	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.405,36.305,5.516,36.364	9	7
-r16260987	Oumulun Subdistrict	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	120.062,43.862,120.105,43.888	0	0
+r161123	Ourouër	10	Bourgogne – Franche-Comté, France	3.253,47.037,3.339,47.092	9	5
+r161125	Oulon	10	Bourgogne – Franche-Comté, France	3.366,47.173,3.441,47.22	10	3
+r161126	Ouroux-en-Morvan	10	Bourgogne – Franche-Comté, France	3.882,47.143,4.015,47.241	11	5
+r161127	Oudan	10	Bourgogne – Franche-Comté, France	3.294,47.317,3.364,47.367	10	4
+r161129	Ouagne	10	Bourgogne – Franche-Comté, France	3.476,47.378,3.527,47.427	10	4
+r1614484	Oued Zitoun	10	El Tarf, Algeria	8.011,36.391,8.124,36.495	9	7
+r161590	Ougney	10	Bourgogne – Franche-Comté, France	5.641,47.225,5.68,47.259	10	5
+r1616122	Oued El Aneb	6	Annaba, Algeria	7.449,36.827,7.676,37.043	9	8
+r1617605	Ouled Sabor	6	Setif, Algeria	5.468,36.107,5.623,36.257	10	8
+r161931	Oudendijk	10	North Holland, Netherlands	4.949,52.595,5.008,52.615	10	5
+r1620801	Oued El Bared	6	Setif, Algeria	5.341,36.459,5.471,36.538	10	6
+r162193	Oudega	10	Frisia, Netherlands	5.49,52.892,5.541,52.927	9	4
+r162194	Oudemirdum	10	Frisia, Netherlands	5.48,52.78,5.594,52.877	11	6
+r1625325	Ouled Adouane	10	Setif, Algeria	5.405,36.305,5.516,36.364	9	7
+r1625325	Ouled Addouane	10	Setif, Algeria	5.405,36.305,5.516,36.364	9	7
+r16362075	Ouenze (arrondissement 5)	4	Brazzaville (department), Congo-Brazzaville	15.267,-4.266,15.299,-4.217	0	0
 r164167	Ousse-Suzan	10	Nouvelle-Aquitaine, France	-0.802,43.926,-0.702,43.973	10	4
 r164523	Ouzouer-sur-Loire	10	Centre-Val de Loire, France	2.413,47.748,2.527,47.825	11	6
 r165333	Ousson-sur-Loire	10	Centre-Val de Loire, France	2.769,47.582,2.819,47.625	10	5
 r165335	Ouvrouer-les-Champs	10	Centre-Val de Loire, France	2.155,47.816,2.204,47.857	10	5
 r165336	Ouzouer-sur-Trézée	10	Centre-Val de Loire, France	2.743,47.621,2.885,47.72	11	6
-r1663800	Ouanary	4	Guyane française, France	-52.012,3.974,-51.642,4.447	11	4
+r16611782	Ouzilly-Vignolles	10	Nouvelle-Aquitaine, France	-0.014,46.889,0.031,46.941	5	0
+r1663800	Ouanary	10	French Guiana, France	-52.012,3.974,-51.642,4.447	11	4
 r167654	Ousse	10	Nouvelle-Aquitaine, France	-0.281,43.258,-0.254,43.295	11	6
 r16770737	Ouzinkie	10	Alaska, United States	-152.522,57.899,-152.426,57.941	12	4
-r1685088	Oulens-sous-Echallens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.556,46.631,6.588,46.662	10	5
-r1685089	Oulens-sur-Lucens	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.801,46.697,6.828,46.717	9	3
-r168519	Ouhans	10	Bourgogne-Franche-Comté, France	6.251,46.986,6.377,47.02	11	5
+r1685088	Oulens-sous-Echallens	10	Vaud, Switzerland	6.556,46.631,6.588,46.662	10	5
+r1685089	Oulens-sur-Lucens	10	Vaud, Switzerland	6.801,46.697,6.828,46.717	9	3
+r168519	Ouhans	10	Bourgogne – Franche-Comté, France	6.251,46.986,6.377,47.02	11	5
 r16915379	Oullins-Pierre-Bénite	6	Auvergne-Rhône-Alpes, France	4.778,45.692,4.844,45.725	12	9
-r1712798	Ouarzazate Province	4	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.752,30.103,-6.253,31.556	12	10
-r1732263	Oudkarspel	10	Noord-Holland, Nederland	4.737,52.688,4.834,52.731	10	7
-r17652153	Oujiangcha	9	湖南省, 中国	112.574,28.419,112.731,28.603	7	0
+r1712798	Ouarzazate Province	4	Drâa-Tafilalet, Morocco	-7.752,30.103,-6.253,31.556	12	10
+r17145020	Ouanne	10	Bourgogne – Franche-Comté, France	3.388,47.623,3.465,47.695	0	5
+r1732263	Oudkarspel	10	North Holland, Netherlands	4.737,52.688,4.834,52.731	10	7
+r17609965	Ou Reang	4	Mondulkiri, Cambodia	106.818,12.131,107.548,12.526	9	0
+r17652153	Oujiangcha	9	Hunan, China	112.574,28.419,112.731,28.603	7	0
+r17829302	Ouro Fino	11	Paraná, Brazil	-49.578,-25.255,-49.526,-25.219	0	0
+r17833187	Ouro Fino de Baixo	11	Paraná, Brazil	-49.502,-25.31,-49.472,-25.294	0	0
+r17891036	Oupeye	9	Wallonia, Belgium	5.62,50.7,5.66,50.722	0	7
 r180035	Outreau	9	Hauts-de-France, France	1.571,50.68,1.611,50.715	12	8
-r18020855	Ou Oknha Heng Quarter	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.69,10.541,103.835,10.622	7	0
-r18020857	Ou Chrov Quarter	6	ខេត្តព្រះសីហនុ, ព្រះរាជាណាចក្រ​កម្ពុជា	103.757,10.519,103.815,10.569	0	0
+r18020855	Ou Oknha Heng Quarter	6	Khaet Preah Sihanouk, Cambodia	103.69,10.541,103.835,10.622	7	0
+r18020857	Ou Chrov Quarter	6	Khaet Preah Sihanouk, Cambodia	103.757,10.519,103.815,10.569	0	0
 r1826826	Ouachita County	4	Arkansas, United States	-93.119,33.356,-92.566,33.823	12	8
 r1828375	Oulins	10	Centre-Val de Loire, France	1.457,48.851,1.53,48.881	11	6
+r18374781	Ou Chrov	4	Bantey Meanchey, Cambodia	102.657,13.484,102.929,13.823	11	0
+r18375089	Ou Chum	4	Ratanakiri, Cambodia	106.866,13.712,107.173,13.975	9	0
+r18375205	Ou Ya Dav	4	Ratanakiri, Cambodia	107.263,13.277,107.631,13.839	10	0
 r1838156	Ouachita Parish	4	Louisiana, United States	-92.416,32.263,-91.903,32.723	13	10
-r18404651	Ou Krasar Quarter	6	ខេត្តកែប, ព្រះរាជាណាចក្រ​កម្ពុជា	104.265,10.536,104.308,10.591	0	0
-r185605	Ourilândia do Norte	9	Pará, Brasil	-52.178,-8.442,-50.508,-6.467	12	9
+r185605	Ourilândia do Norte	9	Pará, Brazil	-52.178,-8.442,-50.508,-6.467	12	9
 r1862804	Ouarville	10	Centre-Val de Loire, France	1.717,48.338,1.813,48.384	10	5
-r18673285	Oulunsalo	9	Pohjois-Pohjanmaa, Suomi / Finland	25.321,64.925,25.494,64.981	9	7
-r18675314	Oulunsuu	6	Pohjois-Pohjanmaa, Suomi / Finland	25.521,64.991,25.563,65.018	9	0
-r1879806	Oud Ade	10	Zuid-Holland, Nederland	4.538,52.163,4.583,52.213	11	5
-r1879807	Oude Wetering	10	Zuid-Holland, Nederland	4.633,52.2,4.651,52.221	10	7
-r188133	Oulunkylä	6	Uusimaa, Suomi / Finland	24.899,60.218,24.99,60.241	12	0
-r1883610	Oude Meer	11	Noord-Holland, Nederland	4.77,52.279,4.793,52.298	10	4
+r186363	Oullins	9	Auvergne-Rhône-Alpes, France	4.778,45.704,4.824,45.725	13	8
+r18673285	Oulunsalo	9	North Ostrobothnia, Finland	25.321,64.925,25.494,64.981	9	7
+r1879806	Oud Ade	10	South Holland, Netherlands	4.538,52.163,4.583,52.213	11	5
+r1879807	Oude Wetering	10	South Holland, Netherlands	4.633,52.2,4.651,52.221	10	7
+r1883610	Oude Meer	11	North Holland, Netherlands	4.77,52.279,4.793,52.298	10	4
 r1904425	Ourouer-les-Bourdelins	10	Centre-Val de Loire, France	2.743,46.882,2.84,46.953	10	5
-r19543816	Ouamélhoro	10	Savanes, Côte d’Ivoire	-5.709,10.327,-5.474,10.43	0	0
-r196304	Oud-Heverlee	9	Vlaanderen, België / Belgique / Belgien	4.632,50.791,4.747,50.852	11	0
-r19650620	Ougrée	9	Wallonie, België / Belgique / Belgien	5.531,50.577,5.566,50.609	0	8
-r19910166	Outram	4	Central Region, Singapore	103.835,1.274,103.85,1.289	11	0
-r2001058	Ouanne	10	Bourgogne-Franche-Comté, France	3.368,47.623,3.465,47.695	11	5
-r20112513	Outrelouxhe	10	Wallonie, België / Belgique / Belgien	5.311,50.495,5.355,50.526	0	0
-r20222083	Ouani	6	Nzwani أنجوان, Comores Komori جزر القمر	44.419,-12.173,44.466,-12.086	0	0
+r19338928	Ou Krieng Saenchey	4	Kratie, Cambodia	106.017,12.684,106.614,13.407	0	0
+r19346637	Ou Reang Ov	4	Tbong Khmum, Cambodia	105.408,11.739,105.682,11.915	10	0
+r19543816	Ouamélhoro	10	Savanes, Ivory Coast	-5.709,10.327,-5.474,10.43	0	0
+r196304	Oud-Heverlee	9	Flanders, Belgium	4.632,50.791,4.747,50.852	11	0
+r19632472	Outur	11	Asturias, Spain	-6.639,43.523,-6.566,43.566	9	5
+r19632707	Oubona	11	Asturias, Spain	-6.522,43.328,-6.426,43.379	8	4
+r19632880	Oubachu	11	Asturias, Spain	-6.746,42.987,-6.629,43.085	8	2
+r19632915	Ounón	11	Asturias, Spain	-6.459,43.217,-6.437,43.229	10	2
+r19650620	Ougrée	9	Wallonia, Belgium	5.531,50.577,5.566,50.609	0	8
+r19650648	Ouria	11	Asturias, Spain	-7.084,43.388,-7.036,43.427	8	3
+r19694575	Outer Islands	3	Seychelles	45.999,-10.465,56.498,-4.672	12	0
+r19910166	Outram	4	Singapore	103.835,1.274,103.85,1.289	11	0
+r20112513	Outrelouxhe	10	Wallonia, Belgium	5.311,50.495,5.355,50.526	0	0
+r20222083	Ouani	6	Anjouan, Comoros	44.419,-12.173,44.466,-12.086	0	0
+r20222091	Ouani	4	Anjouan, Comoros	44.419,-12.233,44.492,-12.086	0	0
 r20605899	Outer Shortlands	4	Western, Solomon Islands	155.512,-7.427,156.187,-6.644	0	0
-r20820376	Ounuz	11	Jihočeský kraj, Česko	14.499,49.529,14.516,49.545	8	1
-r21024975	Oubětice	10	Středočeský kraj, Česko	14.668,49.664,14.718,49.704	0	0
-r21025140	Ouštice	11	Středočeský kraj, Česko	14.522,49.778,14.552,49.795	0	3
+r20820376	Ounuz	10	South Bohemian Region, Czechia	14.499,49.529,14.516,49.545	8	1
+r21024975	Oubětice	10	Central Bohemian Region, Czechia	14.668,49.664,14.718,49.704	0	0
+r21025140	Ouštice	10	Central Bohemian Region, Czechia	14.522,49.778,14.552,49.795	0	3
 r21181211	Outer North Delhi	4	Delhi, India	76.942,28.639,77.224,28.883	2	0
-r2120390	Oust	10	Occitanie, France	1.206,42.827,1.267,42.893	11	5
-r2142588	Oudry	10	Bourgogne-Franche-Comté, France	4.13,46.556,4.205,46.608	10	5
-r2196245	Ouled Khellouf	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.001,35.876,6.182,36.093	9	8
-r2197217	Oued Seguen	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.322,36.139,6.546,36.258	9	8
-r2198385	Outeiro	10	Vila Real, Portugal	-8.045,41.758,-7.929,41.851	9	4
-r2198535	Oued Athmania	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.202,36.174,6.434,36.359	11	9
-r2239838	Oued Endja	6	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.072,36.405,6.196,36.499	10	8
-r2274265	Ourde	10	Occitanie, France	0.522,42.948,0.564,42.981	10	3
-r2333466	Ouzous	10	Occitanie, France	-0.121,43.019,-0.088,43.053	10	4
-r2349061	Ourdis-Cotdoussan	10	Occitanie, France	0.006,43.024,0.043,43.053	10	3
-r2352627	Ourdon	10	Occitanie, France	-0.026,43.021,-0.001,43.041	10	2
-r2355254	Ousté	10	Occitanie, France	-0.028,43.038,0,43.056	10	3
-r2377751	Ouffet	10	Wallonie, België / Belgique / Belgien	5.384,50.408,5.537,50.483	11	6
+r2120390	Oust	10	Occitania, France	1.206,42.827,1.267,42.893	11	5
+r2142588	Oudry	10	Bourgogne – Franche-Comté, France	4.13,46.556,4.205,46.608	10	5
+r2196245	Ouled Khellouf	6	Mila, Algeria	6.001,35.876,6.182,36.093	9	8
+r2197217	Oued Seguen	10	Mila, Algeria	6.322,36.139,6.546,36.258	9	8
+r2198385	Outeiro	10	Portugal	-8.045,41.758,-7.929,41.851	9	4
+r2198535	Oued Athmania	6	Mila, Algeria	6.202,36.174,6.434,36.359	11	9
+r2239838	Oued Endja	9	Mila, Algeria	6.072,36.405,6.196,36.499	10	8
+r2247783	Oudenburg	9	Flanders, Belgium	2.936,51.178,3.041,51.224	12	7
+r2274265	Ourde	10	Occitania, France	0.522,42.948,0.564,42.981	10	3
+r2333466	Ouzous	10	Occitania, France	-0.121,43.019,-0.088,43.053	10	4
+r2349061	Ourdis-Cotdoussan	10	Occitania, France	0.006,43.024,0.043,43.053	10	3
+r2352627	Ourdon	10	Occitania, France	-0.026,43.021,-0.001,43.041	10	2
+r2355254	Ousté	10	Occitania, France	-0.028,43.038,0,43.056	10	3
+r2377751	Ouffet	10	Wallonia, Belgium	5.384,50.408,5.537,50.483	11	6
 r2378808	Ouerre	10	Centre-Val de Loire, France	1.453,48.69,1.535,48.726	10	5
-r2402053	Oupeye	9	Wallonie, België / Belgique / Belgien	5.593,50.681,5.692,50.753	12	8
-r2414648	Oudrenne	10	Grand Est, France	6.3,49.347,6.405,49.402	11	5
-r2428502	Oulad Amghar أولاد أمغار	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.757,35.199,-3.64,35.288	8	7
-r2428509	Ourdana وردانة	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.47,35.02,-3.369,35.114	9	7
-r2432168	Oulad Boubker اولاد بوبكر	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.534,34.692,-3.257,34.877	9	7
-r2432233	Oujda-Angad Prefecture	4	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.359,34.399,-1.739,34.936	12	11
-r2437644	Oum El Djalil	10	قصر البخاري ⵇⵚⴻⵔ ⵍⴱⵓⵅⴰⵔⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.592,35.781,2.764,35.88	8	7
-r2457843	Oulad Daoud Zkhanine اولاد داوود زخانين	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.748,34.935,-2.393,35.092	9	7
-r2461306	Oueilloux	10	Occitanie, France	0.163,43.16,0.194,43.195	10	4
-r2468783	Oude Pekela	9	Groningen, Nederland	6.961,53.063,7.043,53.119	12	7
-r2480069	Oued Laou ⵡⴰⴷ ⵍⴰⵡ وادي لو	10	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.157,35.423,-5.08,35.49	12	7
-r2502039	Oulad Settout اولاد ستوت	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.921,34.762,-2.554,35.078	10	8
-r2518403	Ouled Hellal	10	قصر البخاري ⵇⵚⴻⵔ ⵍⴱⵓⵅⴰⵔⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.427,35.912,2.639,36.098	9	7
-r2518790	Oudeschip	10	Groningen, Nederland	6.767,53.411,6.844,53.439	10	4
-r2521594	Outokumpu	9	Pohjois-Karjala, Suomi / Finland	28.633,62.57,29.304,62.848	13	7
-r2522563	Oulad Salah	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.757,33.268,-7.596,33.444	0	8
-r2522580	Oulad Ali Toualaa أولاد علي الطوالع	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.243,33.384,-7.115,33.478	0	7
-r2522582	Oulad Yahya Louta	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.245,33.455,-7.109,33.634	8	7
-r2522974	Ouled Antar	10	قصر البخاري ⵇⵚⴻⵔ ⵍⴱⵓⵅⴰⵔⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.541,35.846,2.792,36.065	9	6
-r2524068	Oudenaarde	5	Vlaanderen, België / Belgique / Belgien	3.451,50.721,3.882,50.953	11	0
-r2525923	Oulainen	9	Pohjois-Pohjanmaa, Suomi / Finland	24.531,64.109,25.26,64.393	13	7
-r2527998	Oujda	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-1.966,34.642,-1.852,34.744	15	11
-r2528001	Ouled Ghziel	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.677,33.663,-2.385,34.057	8	7
-r2528003	Ouled Sidi Abdelhakem أولاد سيدي عبد الحاكم	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-1.904,33.727,-1.648,34.221	0	6
-r2528004	Oued Heimer	10	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-2.036,34.177,-1.704,34.497	8	7
-r253354	Oupia	10	Occitanie, France	2.749,43.272,2.809,43.307	11	4
-r2533873	Oulad Ali Mansour أولاد علي منصور	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.313,35.312,-5.171,35.409	7	7
-r2540223	Ouled Bouachra	10	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.615,36.053,2.795,36.145	9	5
-r2561384	Ouamri	9	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.488,36.193,2.612,36.314	10	8
-r2562272	Oued Harbil	10	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.575,36.194,2.713,36.285	9	7
-r2563403	Ouaouzgane ووزڭان	10	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.668,34.947,-4.47,35.125	8	8
-r2563410	Oued Malha واد ملحة	10	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.129,34.871,-4.914,34.971	8	8
-r2563441	Oulad Ouchih أولاد أوشيح	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.035,35.013,-5.907,35.123	9	8
-r2586879	Ouzera	10	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.792,36.203,2.962,36.319	10	8
-r2587075	Ouled Brahim	10	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.885,36.173,3.019,36.267	10	8
-r2594929	Ouled Deide	10	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.975,36.003,3.122,36.2	9	7
-r2606641	Outines	10	Grand Est, France	4.629,48.532,4.701,48.585	11	4
-r2614832	Oued Djer	10	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.476,36.375,2.595,36.469	10	7
-r2630356	Outrepont	10	Grand Est, France	4.669,48.753,4.713,48.774	10	3
+r2414648	Oudrenne	10	Great East, France	6.3,49.347,6.405,49.402	11	5
+r2428502	Oulad Amghar أولاد أمغار	10	Oriental, Morocco	-3.757,35.199,-3.64,35.288	8	7
+r2428502	Oulad Amghar ⵓⵍⴰⴷ ⴰⵎⵖⴰⵔ أولاد أمغار	10	Oriental, Morocco	-3.757,35.199,-3.64,35.288	8	7
+r2428509	Ouardana ⵡⴰⵔⴷⴰⵏⴰ وردانة	10	Oriental, Morocco	-3.47,35.02,-3.369,35.114	9	7
+r2428509	Ourdana وردانة	10	Oriental, Morocco	-3.47,35.02,-3.369,35.114	9	7
+r2432168	Oulad Boubker اولاد بوبكر	10	Oriental, Morocco	-3.534,34.692,-3.257,34.877	9	7
+r2432168	Oulad Boubker أولاد بوبكر	10	Oriental, Morocco	-3.534,34.692,-3.257,34.877	9	7
+r2432233	Oujda-Angad Prefecture	4	Oriental, Morocco	-2.359,34.399,-1.739,34.936	12	11
+r2437644	Oum El Djalil	6	Ksar El Boukhari Province, Algeria	2.592,35.781,2.764,35.88	8	7
+r2457843	Oulad Daoud Zkhanine ⵡⵍⴰⴷ ⴷⴰⵡⴷ ⵣⵅⴰⵏⵉⵏ اولاد داوود زخانين	10	Oriental, Morocco	-2.748,34.935,-2.393,35.092	9	7
+r2457843	Oulad Daoud Zkhanine اولاد داوود زخانين	10	Oriental, Morocco	-2.748,34.935,-2.393,35.092	9	7
+r2461306	Oueilloux	10	Occitania, France	0.163,43.16,0.194,43.195	10	4
+r2468783	Oude Pekela	9	Groningen, Netherlands	6.961,53.063,7.043,53.119	12	7
+r2480069	Oued Laou ⵡⴰⴷ ⵍⴰⵡ وادي لو	10	Tangier-Tetouan-Al Hoceima, Morocco	-5.157,35.423,-5.08,35.49	12	7
+r2502039	Oulad Settout اولاد ستوت	10	Oriental, Morocco	-2.921,34.762,-2.554,35.078	10	8
+r2502039	Oulad Settout ⵡⵍⴰⴷ ⵙⵜⵜⵓⵜ اولاد ستوت	10	Oriental, Morocco	-2.921,34.762,-2.554,35.078	10	8
+r2518403	Ouled Hellal	10	Ksar El Boukhari Province, Algeria	2.427,35.912,2.639,36.098	9	7
+r2518790	Oudeschip	10	Groningen, Netherlands	6.767,53.411,6.844,53.439	10	4
+r2521594	Outokumpu	9	North Karelia, Finland	28.633,62.57,29.304,62.848	13	7
+r2522563	Oulad Salah ⵡⵍⴰⴷ ⵚⴰⵍⵃ أولاد صالح	10	Casablanca-Settat, Morocco	-7.757,33.268,-7.596,33.444	0	8
+r2522580	Oulad Ali Toualaa أولاد علي الطوالع	5	Casablanca-Settat, Morocco	-7.243,33.384,-7.115,33.478	0	7
+r2522582	Oulad Yahya Louta	10	Casablanca-Settat, Morocco	-7.245,33.455,-7.109,33.634	8	7
+r2522974	Ouled Antar	10	Ksar El Boukhari Province, Algeria	2.541,35.846,2.792,36.065	9	6
+r2525923	Oulainen	9	North Ostrobothnia, Finland	24.531,64.109,25.26,64.393	13	7
+r2527998	Oujda	8	Oriental, Morocco	-1.966,34.642,-1.852,34.744	15	11
+r2528001	Ouled Ghziyel أولاد اغزيل	10	Oriental, Morocco	-2.677,33.663,-2.385,34.057	8	7
+r2528001	Ouled Ghziel	10	Oriental, Morocco	-2.677,33.663,-2.385,34.057	8	7
+r2528003	Ouled Sidi Abdelhakem أولاد سيدي عبد الحاكم	5	Oriental, Morocco	-1.904,33.727,-1.648,34.221	0	6
+r2528004	Oued Heimer	9	Oriental, Morocco	-2.036,34.177,-1.704,34.497	8	7
+r253354	Oupia	10	Occitania, France	2.749,43.272,2.809,43.307	11	4
+r2533873	Oulad Ali Mansour أولاد علي منصور	6	Tangier-Tetouan-Al Hoceima, Morocco	-5.313,35.312,-5.171,35.409	7	7
+r2540223	Ouled Bouachra	10	Médéa, Algeria	2.615,36.053,2.795,36.145	9	5
+r2561366	Oualili	10	Fez-Meknes, Morocco	-5.591,34.02,-5.45,34.16	15	7
+r2561384	Ouamri	9	Médéa, Algeria	2.488,36.193,2.612,36.314	10	8
+r2562272	Oued Harbil	10	Médéa, Algeria	2.575,36.194,2.713,36.285	9	7
+r2563403	Ouaouzgane ووزڭان	10	Tangier-Tetouan-Al Hoceima, Morocco	-4.668,34.947,-4.47,35.125	8	8
+r2563410	Oued Malha واد ملحة	10	Tangier-Tetouan-Al Hoceima, Morocco	-5.129,34.871,-4.914,34.971	8	8
+r2563441	Oulad Ouchih أولاد أوشيح	10	Tangier-Tetouan-Al Hoceima, Morocco	-6.035,35.013,-5.907,35.123	9	8
+r2563441	Oulad Ouchih ⵡⵍⴰⴷ ⵓⵛⵉⵃ أولاد أوشيح	10	Tangier-Tetouan-Al Hoceima, Morocco	-6.035,35.013,-5.907,35.123	9	8
+r2586879	Ouzera	10	Médéa, Algeria	2.792,36.203,2.962,36.319	10	8
+r2587075	Ouled Brahim	10	Médéa, Algeria	2.885,36.173,3.019,36.267	10	8
+r2594929	Ouled Deide	10	Médéa, Algeria	2.975,36.003,3.122,36.2	9	7
+r2606641	Outines	10	Great East, France	4.629,48.532,4.701,48.585	11	4
+r2614832	Oued Djer	10	Blida, Algeria	2.476,36.375,2.595,36.469	10	7
+r2630356	Outrepont	10	Great East, France	4.669,48.753,4.713,48.774	10	3
 r2641147	Outwood	10	England, United Kingdom	-0.141,51.181,-0.085,51.219	12	0
-r2647557	Oudega	10	Fryslân, Nederland	5.882,53.094,6.018,53.148	10	6
-r2648233	Oued Djemaa	6	عين الدفلى Aïn Defla ⵄⵉⵏ ⴷⴻⴼⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.241,35.942,2.462,36.14	9	7
+r2645875	Oued Chorfa	9	Aïn Defla, Algeria	2.454,36.064,2.602,36.235	10	8
+r2647557	Oudega	10	Frisia, Netherlands	5.882,53.094,6.018,53.148	10	6
+r2648233	Oued Djemaa	6	Aïn Defla, Algeria	2.241,35.942,2.462,36.14	9	7
 r2651746	Outtrim	10	Victoria, Australia	145.731,-38.578,145.829,-38.486	9	0
-r2659353	Oudega	10	Fryslân, Nederland	5.525,52.971,5.589,53.006	11	5
+r2659353	Oudega	10	Frisia, Netherlands	5.525,52.971,5.589,53.006	11	5
 r2668761	Ouve-Wirquin	10	Hauts-de-France, France	2.121,50.64,2.164,50.668	10	5
-r2672036	Oued Endja District	4	ميلة ⵎⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.072,36.296,6.232,36.523	0	0
-r2676084	Oudemolen	10	Drenthe, Nederland	6.619,53.04,6.654,53.058	9	3
-r2679486	Oude Willem	11	Drenthe, Nederland	6.271,52.876,6.373,52.911	10	0
+r2672036	Oued Endja District	4	Mila, Algeria	6.072,36.296,6.232,36.523	0	0
+r2676084	Oudemolen	10	Drenthe, Netherlands	6.619,53.04,6.654,53.058	9	3
+r2679486	Oude Willem	11	Drenthe, Netherlands	6.271,52.876,6.373,52.911	10	0
 r269695	Ouzouer-le-Doyen	10	Centre-Val de Loire, France	1.295,47.92,1.378,47.965	10	4
 r270631	Outagamie County	4	Wisconsin, United States	-88.74,44.242,-88.19,44.591	13	10
-r2711874	Oulu	8	Pohjois-Pohjanmaa, Suomi / Finland	24.118,64.844,26.772,65.564	17	10
-r2712070	Ouderkerk aan den IJssel	10	Zuid-Holland, Nederland	4.618,51.913,4.692,51.973	11	7
-r2712418	Ouddorp	9	Zuid-Holland, Nederland	3.774,51.748,3.995,51.858	14	7
-r2713022	Ouwerkerk	10	Zeeland, Nederland	3.949,51.607,4.025,51.645	11	5
-r2716701	Oudelande	10	Zeeland, Nederland	3.82,51.366,3.888,51.43	10	5
-r2726642	Oudkarspel	10	Noord-Holland, Nederland	4.789,52.72,4.794,52.723	10	0
-r2730426	Oudeschild	10	Noord-Holland, Nederland	4.82,53.012,4.932,53.073	12	6
-r2753072	Oued El Makhazine	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.882,34.829,-5.76,34.944	10	7
-r2753083	Ouazzane	6	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.61,34.775,-5.547,34.819	13	9
-r2753139	Oudka	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.959,34.63,-4.767,34.758	8	7
-r2754000	Oulad Bourima	10	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.867,34.337,-3.729,34.482	8	6
-r2754678	Ouamri District	4	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.488,36.125,2.713,36.314	8	0
-r2754680	Ouzera District	4	المدية Médéa ⵎⴷⵉⵢⵢⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.702,36.141,2.962,36.409	8	0
-r2755028	Oulad Daoud	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.872,34.362,-4.668,34.501	9	8
-r2758246	Oulad Zbaïr أولاد ازباير	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.35,34.239,-4.239,34.356	10	8
-r2758247	Oued Amlil	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.297,34.176,-4.251,34.197	11	8
-r2758291	Oulad Dahou	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.363,30.313,-9.269,30.433	9	8
-r2759252	Oued Jdida	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.462,33.895,-5.317,33.983	9	8
-r2759268	Ouislane	9	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.505,33.893,-5.454,33.936	11	9
-r2767177	Oudheusden	10	Noord-Brabant, Nederland	5.094,51.709,5.153,51.732	10	6
-r279225	Ouézy	10	Normandie, France	-0.119,49.067,-0.088,49.103	10	4
-r279228	Ouffières	10	Normandie, France	-0.517,49.012,-0.465,49.037	10	4
-r279231	Ouilly-du-Houley	10	Normandie, France	0.309,49.144,0.362,49.182	10	4
-r279234	Ouilly-le-Tesson	10	Normandie, France	-0.254,48.974,-0.173,49.008	10	5
-r279238	Ouilly-le-Vicomte	10	Normandie, France	0.184,49.163,0.241,49.194	12	5
-r2800689	Oumazza	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.849,33.706,-6.717,33.942	10	7
-r2803637	Ouled Ben Abdelkader	9	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.208,35.851,1.456,36.085	9	8
-r2804274	Oulad Slama	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.563,34.268,-6.42,34.418	8	8
-r2805270	Ouled Tayeb	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.006,33.846,-4.905,33.992	10	8
-r2805312	Outabouabane	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.493,34.185,-4.313,34.3	8	7
-r2805334	Oulad Ayyad	9	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.761,34.039,-4.558,34.147	8	7
-r2805336	Oued Jemaa	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.851,34.132,-4.672,34.341	8	7
-r2806097	Oulad Hamdane	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.377,33.031,-8.14,33.234	9	8
-r2806099	Oulad Rahmoune	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.418,33.081,-8.251,33.28	8	9
-r2806125	Oulad Hcine	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.587,32.967,-8.379,33.139	9	9
-r2806128	Oulad Aïssa أولاد عيسى	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.809,32.841,-8.553,33.009	9	8
-r2808309	Oulmes	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.21,33.278,-5.774,33.504	12	8
-r2810046	Ounnana أونانة	10	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.445,34.601,-5.283,34.731	8	8
-r2813725	Oulad Mimoun	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.103,34.164,-4.984,34.303	8	7
-r2813788	Oulad H'Cine	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.911,34.342,-5.696,34.489	8	8
-r2814413	Oulad M'Hammed	10	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.288,33.373,-2.84,33.686	8	6
-r2816241	Oulad Mkoudou	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.616,33.713,-4.412,33.843	8	7
-r2817785	Ouizeght	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.326,32.599,-3.774,33.077	8	7
-r2817792	Outat El Haj	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.722,33.324,-3.683,33.356	11	8
-r2817794	Oulad Ali Youssef	6	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.155,33.254,-3.861,33.577	8	7
+r2711874	Oulu	8	North Ostrobothnia, Finland	24.118,64.844,26.772,65.564	17	10
+r2712070	Ouderkerk aan den IJssel	10	South Holland, Netherlands	4.618,51.913,4.692,51.973	11	7
+r2712418	Ouddorp	9	South Holland, Netherlands	3.774,51.748,3.995,51.858	14	7
+r2713022	Ouwerkerk	10	Zeeland, Netherlands	3.949,51.607,4.025,51.645	11	5
+r2716701	Oudelande	10	Zeeland, Netherlands	3.82,51.366,3.888,51.43	10	5
+r2730426	Oudeschild	10	North Holland, Netherlands	4.82,53.012,4.932,53.073	12	6
+r2753072	Oued El Makhazine	10	Rabat-Salé-Kénitra, Morocco	-5.882,34.829,-5.76,34.944	10	7
+r2753072	Oued el Makhazine ⵡⴰⴷ ⵍⵎⴰⵅⴰⵣⵉⵏ واد المخازن	10	Rabat-Salé-Kénitra, Morocco	-5.882,34.829,-5.76,34.944	10	7
+r2753083	Ouazzane	8	Tangier-Tetouan-Al Hoceima, Morocco	-5.61,34.775,-5.547,34.819	13	9
+r2753083	Ouezzane	8	Tangier-Tetouan-Al Hoceima, Morocco	-5.61,34.775,-5.547,34.819	13	9
+r2753139	Oudka	10	Fez-Meknes, Morocco	-4.959,34.63,-4.767,34.758	8	7
+r2754000	Oulad Bourima	10	Oriental, Morocco	-3.867,34.337,-3.729,34.482	8	6
+r2754678	Ouamri District	4	Médéa, Algeria	2.488,36.125,2.713,36.314	8	0
+r2754680	Ouzera District	4	Médéa, Algeria	2.702,36.141,2.962,36.409	8	0
+r2755028	Oulad Daoud	10	Fez-Meknes, Morocco	-4.872,34.362,-4.668,34.501	9	8
+r2758246	Oulad Zbaïr أولاد ازباير	10	Fez-Meknes, Morocco	-4.35,34.239,-4.239,34.356	10	8
+r2758247	Oued Amlil	9	Fez-Meknes, Morocco	-4.297,34.176,-4.251,34.197	11	8
+r2758291	Oulad Dahou ⵡⵍⴰⴷ ⴷⴰⵃⵓ أولاد داحو	10	Souss-Massa, Morocco	-9.363,30.313,-9.269,30.433	9	8
+r2759252	Oued Jdida	10	Fez-Meknes, Morocco	-5.462,33.895,-5.317,33.983	9	8
+r2759268	Ouislane	9	Fez-Meknes, Morocco	-5.505,33.893,-5.454,33.936	11	9
+r2767177	Oudheusden	10	North Brabant, Netherlands	5.094,51.709,5.153,51.732	10	6
+r2789469	Oued Fodda	9	Chlef, Algeria	1.442,36.158,1.632,36.242	11	9
+r279225	Ouézy	10	Normandy, France	-0.119,49.067,-0.088,49.103	10	4
+r279228	Ouffières	10	Normandy, France	-0.517,49.012,-0.465,49.037	10	4
+r279231	Ouilly-du-Houley	10	Normandy, France	0.309,49.144,0.362,49.182	10	4
+r279234	Ouilly-le-Tesson	10	Normandy, France	-0.254,48.974,-0.173,49.008	10	5
+r279238	Ouilly-le-Vicomte	10	Normandy, France	0.184,49.163,0.241,49.194	12	5
+r279241	Ouville-la-Bien-Tournée	10	Normandy, France	-0.068,49.042,-0.001,49.07	10	4
+r2800689	Oumazza أم عزة	10	Rabat-Salé-Kénitra, Morocco	-6.849,33.706,-6.717,33.942	10	7
+r2800689	Oumazza	10	Rabat-Salé-Kénitra, Morocco	-6.849,33.706,-6.717,33.942	10	7
+r2803637	Ouled Ben Abdelkader	9	Chlef, Algeria	1.208,35.851,1.456,36.085	9	8
+r2804274	Oulad Slama	10	Rabat-Salé-Kénitra, Morocco	-6.563,34.268,-6.42,34.418	8	8
+r2805270	Ouled Tayeb	10	Fez-Meknes, Morocco	-5.006,33.846,-4.905,33.992	10	8
+r2805312	Outabouabane	6	Fez-Meknes, Morocco	-4.493,34.185,-4.313,34.3	8	7
+r2805334	Oulad Ayyad	9	Fez-Meknes, Morocco	-4.761,34.039,-4.558,34.147	8	7
+r2805336	Oued Jemaa	6	Fez-Meknes, Morocco	-4.851,34.132,-4.672,34.341	8	7
+r2806097	Oulad Hamdane	10	Casablanca-Settat, Morocco	-8.377,33.031,-8.14,33.234	9	8
+r2806099	Oulad Rahmoune	10	Casablanca-Settat, Morocco	-8.418,33.081,-8.251,33.28	8	9
+r2806125	Oulad Hcine	10	Casablanca-Settat, Morocco	-8.587,32.967,-8.379,33.139	9	9
+r2806128	Oulad Aïssa أولاد عيسى	10	Casablanca-Settat, Morocco	-8.809,32.841,-8.553,33.009	9	8
+r2806128	Ouled Aïssa أولاد عيسى	10	Casablanca-Settat, Morocco	-8.809,32.841,-8.553,33.009	9	8
+r2808309	Oulmes	9	Rabat-Salé-Kénitra, Morocco	-6.21,33.278,-5.774,33.504	12	8
+r2810046	Ounnana أونانة	10	Tangier-Tetouan-Al Hoceima, Morocco	-5.445,34.601,-5.283,34.731	8	8
+r2813725	Oulad Mimoun	10	Fez-Meknes, Morocco	-5.103,34.164,-4.984,34.303	8	7
+r2813788	Oulad H'Cine	10	Rabat-Salé-Kénitra, Morocco	-5.911,34.342,-5.696,34.489	8	8
+r2814413	Oulad M'Hammed	10	Oriental, Morocco	-3.288,33.373,-2.84,33.686	8	6
+r2816241	Oulad Mkoudou	10	Fez-Meknes, Morocco	-4.616,33.713,-4.412,33.843	8	7
+r2817785	Ouizeght	10	Fez-Meknes, Morocco	-4.326,32.599,-3.774,33.077	8	7
+r2817792	Outat El Haj	9	Fez-Meknes, Morocco	-3.722,33.324,-3.683,33.356	11	8
+r2817794	Oulad Ali Youssef	10	Fez-Meknes, Morocco	-4.155,33.254,-3.861,33.577	8	7
 r2819275	Ouillon	10	Nouvelle-Aquitaine, France	-0.244,43.311,-0.209,43.345	10	5
-r2819631	Oulad Ben Hammadi	10	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.873,34.148,-5.791,34.332	8	8
-r2821035	Ounagha	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.745,31.421,-9.501,31.581	10	8
-r2821108	Oulad M'Rabet	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.248,31.549,-9.122,31.654	0	7
-r2822697	Ouled Zidane	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.442,33.304,-7.276,33.407	9	7
-r2822710	Ouled Cebbah	11	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.435,33.212,-7.217,33.333	8	7
-r2822792	Oulad M'Hamed	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.111,33.006,-6.853,33.227	8	8
-r2822986	Oulad Frej	9	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.239,32.948,-8.107,33.07	10	8
-r2822987	Oulad Sidi Ali Ben Youssef	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.197,32.934,-8.045,33.088	8	7
-r2823034	Oulad Si Bouhya	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.455,32.659,-8.24,32.791	8	8
-r2823055	Oulad Ghanem	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.95,32.693,-8.761,32.927	9	8
-r2823063	Oulad Sbaïta أولاد سبيطة	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.941,32.592,-8.664,32.744	8	8
-r2823078	Oulad Amrane	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.608,32.299,-8.471,32.442	9	8
-r2824263	Oulad Dlim	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.426,31.726,-8.178,32.08	8	8
-r2824269	Oulad Hassoune	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.887,31.581,-7.736,31.692	9	8
-r2824271	Ouahat Sidi Brahim	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.041,31.688,-7.896,31.767	10	8
-r2826529	Ouled Ben Abdelkader District	4	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.208,35.851,1.488,36.085	9	0
-r2826614	Ouaoumana	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.913,32.595,-5.741,32.784	9	7
-r2827069	Oulad Nouel	6	Rabat-Salé-Kénitra ⵔⴱⴰⵟ-ⵙⵍⴰ-ⵇⵏⵉⵟⵔⴰ الرباط-سلا-القنيطرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.758,34.438,-5.565,34.559	8	8
-r2827115	Oued Naam وادي النعام	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.12,31.514,-3.111,32.274	8	7
-r2827185	Outerbat اوتربات	10	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.381,31.966,-5.022,32.261	8	7
-r2827797	Oulad Salmane	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.319,32.038,-9.093,32.201	0	8
-r2830881	Oulad Moumna	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.184,31.365,-8.866,31.549	8	7
-r2830902	Oued L'Bour	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.071,31.118,-8.866,31.254	8	7
-r2832934	Ouad Essafa	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.469,30.098,-9.238,30.329	9	9
-r2835875	Ouled-Teima	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.239,30.354,-9.156,30.421	13	9
-r2846730	Oulad Boussaken	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.227,32.49,-8.055,32.624	8	7
-r2848208	Ouémé Department	3	Bénin	2.386,6.358,2.73,6.998	12	0
-r2851897	Ouaké	9	Donga, Bénin	1.337,9.394,1.565,9.846	10	0
-r2860041	Ouèssè	8	Collines, Bénin	2.204,8.116,2.769,8.781	10	0
-r2866430	Oulad Abbou	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.99,33.086,-7.882,33.196	10	8
-r2866435	Oulad Said	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.902,32.862,-7.718,33.059	10	7
-r2875668	Oum Rabia	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.587,32.97,-5.28,33.176	8	7
-r2879634	Oulad Boughadi	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.906,32.959,-6.527,33.179	8	7
-r2879636	Ouled Abdoun Basin	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.034,32.738,-6.82,32.972	12	8
-r2879637	Oulad Ftata	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.707,33.133,-6.576,33.222	7	6
-r2879661	Oulad Fennane	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.647,32.955,-6.39,33.229	8	7
-r2879689	Oulad Azzouz	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.859,32.663,-6.663,32.862	8	7
-r2879699	Oued Zem	8	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.595,32.841,-6.542,32.882	13	9
-r2879730	Oulad Gouaouch	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.408,32.665,-6.257,32.789	7	6
-r2879816	Oulad Aïssa أولاد عيسى	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.478,32.926,-6.336,33.165	7	7
-r2879953	Oued Naanaa	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.349,32.949,-7.225,33.043	8	7
-r2879956	Oulad Chbana	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.456,33.022,-7.332,33.127	8	7
-r2879961	Oulad Freiha	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.74,32.562,-7.483,32.663	8	8
-r2879987	Oulad Amer	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.31,32.365,-7.149,32.531	8	7
-r2879990	Oulad Fares El Halla	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.196,32.466,-6.992,32.566	8	6
-r2879997	Oulad Sghir	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.707,32.776,-7.449,32.93	8	8
-r2880003	Oulad Fares	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.298,32.699,-7.022,32.846	9	8
-r2880015	Oulad M'Rah	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.287,32.898,-7.248,32.928	10	7
-r2880020	Oulad Bouali Nouaja	10	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.171,32.556,-6.986,32.697	8	7
-r2881794	Oulad Hassoune Hamri	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.053,32.195,-7.718,32.39	8	7
-r2881800	Oulad Aamer Tizmarine	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.478,32.163,-8.323,32.329	8	7
-r2881849	Oulad Imloul	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.951,31.966,-7.733,32.207	8	7
-r2881856	Oulad Zarrad	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.763,31.99,-7.559,32.236	8	8
-r2881857	Oulad Sbih	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.583,32.003,-7.469,32.102	8	7
-r2881874	Oulad Cherki	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.508,32.097,-7.371,32.467	8	7
-r2881886	Ouargui	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.265,31.795,-7.143,31.876	8	8
-r2881889	Oulad Khallouf	10	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.107,31.76,-7.024,31.824	8	7
-r2881933	Oued lakhdar	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.202,31.814,-7.052,31.972	8	7
-r2881938	Oulad Aamer	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.257,32.029,-7.116,32.121	8	7
-r2881953	Oulad Yaacoub	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.369,31.974,-7.224,32.063	8	7
-r2881955	Oulad Bouali Loued	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.275,32.087,-7.13,32.162	8	7
-r2881958	Oulad El Garne	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.384,32.089,-7.284,32.17	8	7
-r2881964	Oulad Msabbel	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.273,32.247,-7.188,32.368	8	7
-r2881972	Oulad Massaoud	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.239,32.155,-7.102,32.3	8	7
-r2882512	Oulad Ayad	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.815,32.187,-6.783,32.215	10	8
-r2882516	Oulad Nacer	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.867,32.189,-6.681,32.323	9	8
-r2882562	Oulad Bourahmoune	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.782,32.241,-6.604,32.338	8	8
-r2882567	Oulad Zmam	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.851,32.32,-6.609,32.445	8	9
-r2882578	Oulad Gnaou	10	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.59,32.285,-6.486,32.36	8	8
-r2882581	Oulad M Barek	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.553,32.218,-6.432,32.363	9	8
-r2882585	Ouled Yaïch	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.444,32.359,-6.229,32.497	9	8
-r2882586	Ouled Youssef	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.656,32.445,-6.318,32.687	10	8
-r2882589	Oulad Saïd l'Oued أولاد سعيد الواد	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.628,32.478,-6.297,32.715	9	8
-r2884976	Oulad Yahia Lagraïre أولاد يحيى الكراير	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.47,30.392,-6.012,30.627	8	8
-r2885801	Oum El Guerdane	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.114,29.091,-7.489,29.715	0	7
-r2887173	Ouaouizert	9	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.416,32.113,-6.268,32.258	7	8
-r2887333	Ouaoula	6	Béni Mellal-Khénifra ⴰⵢⵜ ⵎⵍⵍⴰⵍ-ⵅⵏⵉⴼⵕⴰ بني ملال-خنيفرة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.921,31.693,-6.651,31.904	8	8
-r2887551	Ouaklim واكليم	10	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.796,31.278,-5.513,31.62	8	8
-r2887639	Ouarzazate	6	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-6.99,30.91,-6.87,30.955	15	9
-r2887668	Ouisselsate	11	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.516,30.332,-6.855,30.698	8	8
-r2888256	Ouijjane	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-9.684,29.577,-9.449,29.747	9	7
-r2888848	Ouzioua	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.055,30.667,-7.941,30.828	9	7
-r2888913	Oualqadi	6	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.566,30.14,-8.435,30.269	8	6
-r2889065	Ouled Aïssa أولاد عيسى	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.692,30.5,-8.536,30.587	9	8
-r2890483	Oulad Berhil	9	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.511,30.618,-8.446,30.665	11	8
-r2890517	Ouneine	10	Souss-Massa ⵙⵓⵙⵙ-ⵎⴰⵙⵙⴰ سوس-ماسة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.286,30.763,-8.031,30.939	9	7
-r2907908	Ouled Maaref	10	قصر البخاري ⵇⵚⴻⵔ ⵍⴱⵓⵅⴰⵔⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.965,35.661,3.14,35.929	9	7
-r291718	Ouder-Amstel	4	Noord-Holland, Nederland	4.87,52.251,4.955,52.339	12	8
-r2945973	Ouinhi	4	Zou, Bénin	2.411,6.988,2.563,7.178	9	0
-r2946173	Ouidah	4	Atlantique, Bénin	1.956,6.302,2.267,6.476	4	0
-r295183	Oud-Beijerland	9	Zuid-Holland, Nederland	4.379,51.779,4.452,51.837	13	8
+r2819631	Oulad Ben Hammadi	10	Rabat-Salé-Kénitra, Morocco	-5.873,34.148,-5.791,34.332	8	8
+r2821035	Ounagha	10	Marrakech-Safi, Morocco	-9.745,31.421,-9.501,31.581	10	8
+r2821108	Oulad M'Rabet أولاد امرابط	6	Marrakech-Safi, Morocco	-9.248,31.549,-9.122,31.654	0	7
+r2822697	Ouled Zidane	6	Casablanca-Settat, Morocco	-7.442,33.304,-7.276,33.407	9	7
+r2822710	Ouled Cebbah	11	Casablanca-Settat, Morocco	-7.435,33.212,-7.217,33.333	8	7
+r2822792	Oulad M'Hamed	10	Casablanca-Settat, Morocco	-7.111,33.006,-6.853,33.227	8	8
+r2822986	Oulad Frej	9	Casablanca-Settat, Morocco	-8.239,32.948,-8.107,33.07	10	8
+r2822987	Oulad Sidi Ali Ben Youssef	10	Casablanca-Settat, Morocco	-8.197,32.934,-8.045,33.088	8	7
+r2823034	Oulad Si Bouhya	10	Casablanca-Settat, Morocco	-8.455,32.659,-8.24,32.791	8	8
+r2823055	Oulad Ghanem	10	Casablanca-Settat, Morocco	-8.95,32.693,-8.761,32.927	9	8
+r2823055	Ouled Ghanem	10	Casablanca-Settat, Morocco	-8.95,32.693,-8.761,32.927	9	8
+r2823063	Oulad Sbaïta أولاد سبيطة	10	Casablanca-Settat, Morocco	-8.941,32.592,-8.664,32.744	8	8
+r2823063	Oulad Sbaïta ⵡⵍⴰⴷ ⵙⴱⵉⵟⴰ أولاد سبيطة	10	Casablanca-Settat, Morocco	-8.941,32.592,-8.664,32.744	8	8
+r2823078	Oulad Amrane	10	Casablanca-Settat, Morocco	-8.608,32.299,-8.471,32.442	9	8
+r2824263	Oulad Dlim	10	Marrakech-Safi, Morocco	-8.426,31.726,-8.178,32.08	8	8
+r2824263	Ouled Dlim	10	Marrakech-Safi, Morocco	-8.426,31.726,-8.178,32.08	8	8
+r2824269	Oulad Hassoune	10	Marrakech-Safi, Morocco	-7.887,31.581,-7.736,31.692	9	8
+r2824269	Oulad Hassoun	10	Marrakech-Safi, Morocco	-7.887,31.581,-7.736,31.692	9	8
+r2824271	Ouahat Sidi Brahim	10	Marrakech-Safi, Morocco	-8.041,31.688,-7.896,31.767	10	8
+r2826529	Ouled Ben Abdelkader District	4	Chlef, Algeria	1.208,35.851,1.488,36.085	9	0
+r2826614	Ouaoumana	10	Béni Mellal-Khénifra, Morocco	-5.913,32.595,-5.741,32.784	9	7
+r2827069	Oulad Nouel	5	Rabat-Salé-Kénitra, Morocco	-5.758,34.438,-5.565,34.559	8	8
+r2827115	Oued Naam وادي النعام	6	Drâa-Tafilalet, Morocco	-4.12,31.514,-3.111,32.274	8	7
+r2827185	Outerbat اوتربات	6	Drâa-Tafilalet, Morocco	-5.381,31.966,-5.022,32.261	8	7
+r2827797	Oulad Salmane	10	Marrakech-Safi, Morocco	-9.319,32.038,-9.093,32.201	0	8
+r2827797	Oulad Salmane أولاد سلمان	10	Marrakech-Safi, Morocco	-9.319,32.038,-9.093,32.201	0	8
+r2830881	Oulad Moumna	10	Marrakech-Safi, Morocco	-9.184,31.365,-8.866,31.549	8	7
+r2830902	Oued L'Bour	10	Marrakech-Safi, Morocco	-9.071,31.118,-8.866,31.254	8	7
+r2832934	Ouad Essafa	6	Souss-Massa, Morocco	-9.469,30.098,-9.238,30.329	9	9
+r2835875	Ouled-Teima	8	Souss-Massa, Morocco	-9.239,30.354,-9.156,30.421	13	9
+r2835875	Ouled Teima ⴰⵡⵍⴰⴷ ⵜⴰⵢⵎⴰ أولاد تايمة	8	Souss-Massa, Morocco	-9.239,30.354,-9.156,30.421	13	9
+r2846730	Oulad Boussaken	10	Casablanca-Settat, Morocco	-8.227,32.49,-8.055,32.624	8	7
+r2848208	Ouémé Department	3	Benin	2.386,6.358,2.73,6.998	12	0
+r2851897	Ouaké	9	Donga Department, Benin	1.338,9.394,1.565,9.846	10	0
+r2860041	Ouèssè	8	Collines Department, Benin	2.204,8.116,2.769,8.781	10	0
+r2866430	Oulad Abbou	10	Casablanca-Settat, Morocco	-7.99,33.086,-7.882,33.196	10	8
+r2866435	Oulad Saïd	10	Casablanca-Settat, Morocco	-7.902,32.862,-7.718,33.059	10	7
+r2866435	Oulad Said	10	Casablanca-Settat, Morocco	-7.902,32.862,-7.718,33.059	10	7
+r2875668	Oum Rabia	10	Béni Mellal-Khénifra, Morocco	-5.587,32.97,-5.28,33.176	8	7
+r2879634	Oulad Boughadi	10	Béni Mellal-Khénifra, Morocco	-6.906,32.959,-6.527,33.179	8	7
+r2879634	Oulad Boughadi أولاد بوغادي	10	Béni Mellal-Khénifra, Morocco	-6.906,32.959,-6.527,33.179	8	7
+r2879636	Ouled Abdoun Basin	10	Béni Mellal-Khénifra, Morocco	-7.034,32.738,-6.82,32.972	12	8
+r2879636	Oulad Abdoune	10	Béni Mellal-Khénifra, Morocco	-7.034,32.738,-6.82,32.972	12	8
+r2879637	Oulad Ftata أولاد فتاتة	10	Béni Mellal-Khénifra, Morocco	-6.707,33.133,-6.576,33.222	7	6
+r2879637	Oulad Ftata	10	Béni Mellal-Khénifra, Morocco	-6.707,33.133,-6.576,33.222	7	6
+r2879661	Oulad Fennane أولاد فنان	10	Béni Mellal-Khénifra, Morocco	-6.647,32.955,-6.39,33.229	8	7
+r2879661	Oulad Fennane	10	Béni Mellal-Khénifra, Morocco	-6.647,32.955,-6.39,33.229	8	7
+r2879689	Oulad Azzouz	10	Béni Mellal-Khénifra, Morocco	-6.859,32.663,-6.663,32.862	8	7
+r2879699	Oued Zem	8	Béni Mellal-Khénifra, Morocco	-6.595,32.841,-6.542,32.882	13	9
+r2879730	Oulad Gouaouch أولاد ڭواوش	10	Béni Mellal-Khénifra, Morocco	-6.408,32.665,-6.257,32.789	7	6
+r2879730	Oulad Gouaouch	10	Béni Mellal-Khénifra, Morocco	-6.408,32.665,-6.257,32.789	7	6
+r2879816	Oulad Aïssa أولاد عيسى	10	Béni Mellal-Khénifra, Morocco	-6.478,32.926,-6.336,33.165	7	7
+r2879953	Oued Naanaa	10	Casablanca-Settat, Morocco	-7.349,32.949,-7.225,33.043	8	7
+r2879956	Oulad Chbana	10	Casablanca-Settat, Morocco	-7.456,33.022,-7.332,33.127	8	7
+r2879961	Oulad Freiha	10	Casablanca-Settat, Morocco	-7.74,32.562,-7.483,32.663	8	8
+r2879987	Oulad Amer	10	Casablanca-Settat, Morocco	-7.31,32.365,-7.149,32.531	8	7
+r2879990	Oulad Fares El Halla	10	Casablanca-Settat, Morocco	-7.196,32.466,-6.992,32.566	8	6
+r2879997	Oulad Sghir	10	Casablanca-Settat, Morocco	-7.707,32.776,-7.449,32.93	8	8
+r2880003	Oulad Fares	10	Casablanca-Settat, Morocco	-7.298,32.699,-7.022,32.846	9	8
+r2880015	Oulad M'Rah	6	Casablanca-Settat, Morocco	-7.287,32.898,-7.248,32.928	10	7
+r2880020	Oulad Bouali Nouaja	10	Casablanca-Settat, Morocco	-7.171,32.556,-6.986,32.697	8	7
+r2881794	Oulad Hassoune Hamri	6	Marrakech-Safi, Morocco	-8.053,32.195,-7.718,32.39	8	7
+r2881800	Oulad Aamer Tizmarine	10	Marrakech-Safi, Morocco	-8.478,32.163,-8.323,32.329	8	7
+r2881849	Oulad Imloul	6	Marrakech-Safi, Morocco	-7.951,31.966,-7.733,32.207	8	7
+r2881856	Oulad Zarrad	6	Marrakech-Safi, Morocco	-7.763,31.99,-7.559,32.236	8	8
+r2881857	Oulad Sbih	6	Marrakech-Safi, Morocco	-7.583,32.003,-7.469,32.102	8	7
+r2881874	Oulad Cherki	6	Marrakech-Safi, Morocco	-7.508,32.097,-7.371,32.467	8	7
+r2881886	Ouargui	6	Marrakech-Safi, Morocco	-7.265,31.795,-7.143,31.876	8	8
+r2881889	Oulad Khallouf	6	Marrakech-Safi, Morocco	-7.107,31.76,-7.024,31.824	8	7
+r2881933	Oued lakhdar	6	Marrakech-Safi, Morocco	-7.202,31.814,-7.052,31.972	8	7
+r2881938	Oulad Aamer	6	Marrakech-Safi, Morocco	-7.257,32.029,-7.116,32.121	8	7
+r2881953	Oulad Yaacoub	6	Marrakech-Safi, Morocco	-7.369,31.974,-7.224,32.063	8	7
+r2881955	Oulad Bouali Loued	6	Marrakech-Safi, Morocco	-7.275,32.087,-7.13,32.162	8	7
+r2881958	Oulad El Garne	6	Marrakech-Safi, Morocco	-7.384,32.089,-7.284,32.17	8	7
+r2881964	Oulad Msabbel	6	Marrakech-Safi, Morocco	-7.273,32.247,-7.188,32.368	8	7
+r2881972	Oulad Massaoud	6	Marrakech-Safi, Morocco	-7.239,32.155,-7.102,32.3	8	7
+r2882512	Oulad Ayad	9	Béni Mellal-Khénifra, Morocco	-6.815,32.187,-6.783,32.215	10	8
+r2882516	Oulad Nacer	10	Béni Mellal-Khénifra, Morocco	-6.867,32.189,-6.681,32.323	9	8
+r2882562	Oulad Bourahmoune	10	Béni Mellal-Khénifra, Morocco	-6.782,32.241,-6.604,32.338	8	8
+r2882562	Ouled Bourahmoune	10	Béni Mellal-Khénifra, Morocco	-6.782,32.241,-6.604,32.338	8	8
+r2882567	Oulad Zmam	10	Béni Mellal-Khénifra, Morocco	-6.851,32.32,-6.609,32.445	8	9
+r2882578	Oulad Gnaou	10	Béni Mellal-Khénifra, Morocco	-6.59,32.285,-6.486,32.36	8	8
+r2882581	Oulad M Barek	9	Béni Mellal-Khénifra, Morocco	-6.553,32.218,-6.432,32.363	9	8
+r2882585	Ouled Yaïch أولاد ايعيش	10	Béni Mellal-Khénifra, Morocco	-6.444,32.359,-6.229,32.497	9	8
+r2882585	Ouled Yaïch	10	Béni Mellal-Khénifra, Morocco	-6.444,32.359,-6.229,32.497	9	8
+r2882586	Ouled Youssef أولاد يوسف	10	Béni Mellal-Khénifra, Morocco	-6.656,32.445,-6.318,32.687	10	8
+r2882586	Ouled Youssef	10	Béni Mellal-Khénifra, Morocco	-6.656,32.445,-6.318,32.687	10	8
+r2882589	Oulad Saïd l'Oued أولاد سعيد الواد	6	Béni Mellal-Khénifra, Morocco	-6.628,32.478,-6.297,32.715	9	8
+r2884976	Oulad Yahia Lagraïre أولاد يحيى الكراير	10	Drâa-Tafilalet, Morocco	-6.47,30.392,-6.012,30.627	8	8
+r2884976	Oulad Yahia Lagraïre ⵡⵍⴰⴷ ⵉⵃⵢⴰ ⵍⴳⵕⴰⵢⵕ أولاد يحيى الكراير	10	Drâa-Tafilalet, Morocco	-6.47,30.392,-6.012,30.627	8	8
+r2885801	Oum El Guerdane أم الڭردان	6	Souss-Massa, Morocco	-8.114,29.091,-7.489,29.715	0	7
+r2887173	Ouaouizert	9	Béni Mellal-Khénifra, Morocco	-6.416,32.113,-6.268,32.258	7	8
+r2887173	Ouaouizaght	9	Béni Mellal-Khénifra, Morocco	-6.416,32.113,-6.268,32.258	7	8
+r2887333	Ouaoula	10	Béni Mellal-Khénifra, Morocco	-6.921,31.693,-6.651,31.904	8	8
+r2887551	Ouaklim واكليم	10	Drâa-Tafilalet, Morocco	-5.796,31.278,-5.513,31.62	8	8
+r2887639	Ouarzazate	8	Drâa-Tafilalet, Morocco	-6.99,30.91,-6.87,30.955	15	9
+r2887639	Ouarzazate ورزازات	8	Drâa-Tafilalet, Morocco	-6.99,30.91,-6.87,30.955	15	9
+r2887668	Ouisselsate وسلسات	10	Drâa-Tafilalet, Morocco	-7.516,30.332,-6.855,30.698	8	8
+r2888256	Ouijjane	10	Souss-Massa, Morocco	-9.684,29.577,-9.449,29.747	9	7
+r2888848	Ouzioua	10	Souss-Massa, Morocco	-8.055,30.667,-7.941,30.828	9	7
+r2888913	Oualqadi	6	Souss-Massa, Morocco	-8.566,30.14,-8.435,30.269	8	6
+r2890483	Oulad Berhil	9	Souss-Massa, Morocco	-8.511,30.618,-8.446,30.665	11	8
+r2890517	Ouneine	10	Souss-Massa, Morocco	-8.286,30.763,-8.031,30.939	9	7
+r2907908	Ouled Maaref	10	Ksar El Boukhari Province, Algeria	2.965,35.661,3.14,35.929	9	7
+r2916025	Oubritenga	3	Burkina Faso	-1.724,12.26,-0.873,12.933	10	10
+r2916144	Oudalan	3	Burkina Faso	-1.029,14.176,0.244,15.084	10	10
+r2916379	Oury	9	Boucle du Mouhoun, Burkina Faso	-3.192,11.825,-2.846,12.074	9	8
+r291718	Ouder-Amstel	6	North Holland, Netherlands	4.87,52.251,4.955,52.339	12	8
+r2945973	Ouinhi	4	Zou Department, Benin	2.411,6.988,2.563,7.178	9	0
+r2946173	Ouidah	4	Atlantique Department, Benin	1.956,6.302,2.267,6.476	4	0
+r295183	Oud-Beijerland	9	South Holland, Netherlands	4.379,51.779,4.452,51.837	13	8
 r2952135	Oulches-la-Vallée-Foulon	10	Hauts-de-France, France	3.718,49.419,3.763,49.442	10	3
-r2954276	Ouham-Pendé	3	Ködörösêse tî Bêafrîka / République centrafricaine	14.938,5.551,17.128,7.887	11	0
-r2954786	Ouaka	3	Ködörösêse tî Bêafrîka / République centrafricaine	19.454,4.533,21.926,7.731	11	0
-r2954787	Ouham	3	Ködörösêse tî Bêafrîka / République centrafricaine	16.681,5.554,19.074,8.574	11	0
-r2964642	Ourches-sur-Meuse	10	Grand Est, France	5.664,48.649,5.722,48.685	10	4
-r296581	Ouro Verde	10	Santa Catarina, Brasil	-52.371,-26.779,-52.178,-26.644	10	6
-r296732	Ouro	10	Santa Catarina, Brasil	-51.765,-27.369,-51.592,-27.183	11	7
-r2971261	Ouroux-sur-Saône	10	Bourgogne-Franche-Comté, France	4.909,46.693,4.992,46.757	11	6
-r297511	Ourizona	10	Paraná, Brasil	-52.325,-23.573,-52.144,-23.348	10	7
-r297725	Ouro Verde do Oeste	10	Paraná, Brasil	-54.064,-24.884,-53.783,-24.712	10	7
-r297910	Ouro Verde	10	São Paulo, Brasil	-51.843,-21.608,-51.646,-21.386	11	7
-r298096	Ouroeste	9	São Paulo, Brasil	-50.482,-20.059,-50.331,-19.789	11	8
-r298375	Ourinhos	8	São Paulo, Brasil	-49.973,-23.074,-49.763,-22.837	13	10
-r300170	Oudehaske	10	Fryslân, Nederland	5.841,52.943,5.898,52.982	10	6
-r300171	Ouwsterhaule	10	Fryslân, Nederland	5.799,52.928,5.826,52.949	10	5
-r300172	Ouwster-Nijega	11	Fryslân, Nederland	5.791,52.92,5.823,52.941	9	3
-r301138	Ouro Branco	10	Rio Grande do Norte, Brasil	-37.004,-6.79,-36.817,-6.578	10	7
-r301370	Ouro Velho	10	Paraíba, Brasil	-37.198,-7.698,-37.084,-7.518	10	6
-r3018213	Ouville-l'Abbaye	10	Normandie, France	0.845,49.674,0.89,49.708	10	5
-r303733	Ouricuri	8	Pernambuco, Brasil	-40.576,-8.226,-39.854,-7.677	12	9
-r303833	Ouro Branco	9	Alagoas, Brasil	-37.436,-9.197,-37.279,-9.027	11	8
+r2954276	Ouham-Pendé	3	Central African Republic	14.938,5.551,17.128,7.887	11	0
+r2954786	Ouaka	3	Central African Republic	19.454,4.533,21.926,7.731	11	0
+r2954787	Ouham	3	Central African Republic	16.681,5.554,19.074,8.574	11	0
+r2964642	Ourches-sur-Meuse	10	Great East, France	5.664,48.649,5.722,48.685	10	4
+r296581	Ouro Verde	10	Santa Catarina, Brazil	-52.371,-26.779,-52.178,-26.644	10	6
+r296732	Ouro	10	Santa Catarina, Brazil	-51.765,-27.369,-51.592,-27.183	11	7
+r2971261	Ouroux-sur-Saône	10	Bourgogne – Franche-Comté, France	4.909,46.693,4.992,46.757	11	6
+r297511	Ourizona	10	Paraná, Brazil	-52.325,-23.573,-52.144,-23.348	10	7
+r297725	Ouro Verde do Oeste	10	Paraná, Brazil	-54.064,-24.884,-53.783,-24.712	10	7
+r298375	Ourinhos	8	São Paulo, Brazil	-49.973,-23.074,-49.763,-22.837	13	10
+r300170	Oudehaske	10	Frisia, Netherlands	5.841,52.943,5.898,52.982	10	6
+r300171	Ouwsterhaule	10	Frisia, Netherlands	5.799,52.928,5.826,52.949	10	5
+r300172	Ouwster-Nijega	11	Frisia, Netherlands	5.791,52.92,5.823,52.941	9	3
+r3018213	Ouville-l'Abbaye	10	Normandy, France	0.845,49.674,0.89,49.708	10	5
+r3032213	Ouro Fino Paulista	10	São Paulo, Brazil	-46.382,-23.718,-46.331,-23.659	0	0
+r303733	Ouricuri	8	Pernambuco, Brazil	-40.576,-8.226,-39.854,-7.677	12	9
 r3058691	Ouides	10	Auvergne-Rhône-Alpes, France	3.71,44.889,3.772,44.919	10	3
-r3080287	Ouaguenoun	6	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.116,36.726,4.238,36.792	11	8
-r3094491	Outremécourt	10	Grand Est, France	5.665,48.2,5.724,48.234	9	3
-r3106500	Ouaddaï	3	Tchad تشاد	20.056,12.613,22.291,14.417	12	11
-r310825	Oudebildtzijl	10	Fryslân, Nederland	5.68,53.287,5.749,53.337	10	5
-r310858	Oud Zuilen	10	Utrecht, Nederland	5.059,52.125,5.085,52.137	10	5
-r3112546	Ouyen	9	Victoria, Australia	141.998,-35.28,142.54,-34.828	12	6
-r314853	Ouro Preto	9	Minas Gerais, Brasil	-43.932,-20.632,-43.403,-20.161	15	9
-r314864	Ouro Verde de Minas	10	Minas Gerais, Brasil	-41.378,-18.114,-41.217,-17.95	10	7
-r314883	Ouro Branco	9	Minas Gerais, Brasil	-43.8,-20.622,-43.58,-20.43	13	9
-r314898	Ouro Fino	9	Minas Gerais, Brasil	-46.529,-22.399,-46.222,-22.134	12	9
-r3190468	Oudincourt	10	Grand Est, France	5.055,48.208,5.117,48.245	10	4
-r3219489	Ouallam	4	Tillabéri, Niger	1.499,13.839,3.065,15.347	10	11
+r3080287	Ouaguenoun	6	Tizi Ouzou, Algeria	4.116,36.726,4.238,36.792	11	8
+r3094491	Outremécourt	10	Great East, France	5.665,48.2,5.724,48.234	9	3
+r3106500	Ouaddaï	3	Chad	20.056,12.613,22.291,14.417	12	11
+r310825	Oudebildtzijl	10	Frisia, Netherlands	5.68,53.287,5.749,53.337	10	5
+r310858	Oud-Zuilen	10	Utrecht, Netherlands	5.059,52.125,5.085,52.137	10	5
+r310858	Oud Zuilen	10	Utrecht, Netherlands	5.059,52.125,5.085,52.137	10	5
+r3112546	Ouyen	9	Victoria, Australia	141.998,-35.28,142.539,-34.828	12	6
+r314853	Ouro Preto	9	Minas Gerais, Brazil	-43.932,-20.632,-43.403,-20.161	15	9
+r314864	Ouro Verde de Minas	10	Minas Gerais, Brazil	-41.378,-18.114,-41.217,-17.95	10	7
+r314883	Ouro Branco	9	Minas Gerais, Brazil	-43.8,-20.622,-43.58,-20.43	13	9
+r314898	Ouro Fino	9	Minas Gerais, Brazil	-46.529,-22.399,-46.222,-22.134	12	9
+r3190468	Oudincourt	10	Great East, France	5.055,48.208,5.117,48.245	10	4
+r3219489	Ouallam	4	Tillabéri Region, Niger	1.499,13.839,3.065,15.347	10	11
 r3248309	Outrebois	10	Hauts-de-France, France	2.22,50.151,2.274,50.192	10	4
-r325854	Ouro Preto do Oeste	9	Rondônia, Brasil	-62.525,-10.899,-61.828,-10.117	11	9
-r3289417	Ouhai District	8	浙江省, 中国	120.326,27.852,120.751,28.104	11	11
-r3337260	Ouroux-sous-le-Bois-Sainte-Marie	10	Bourgogne-Franche-Comté, France	4.293,46.348,4.326,46.38	9	3
-r334618	Ouvidor	10	Goiás, Brasil	-47.879,-18.315,-47.601,-18.118	11	7
-r334624	Ouro Verde de Goiás	10	Goiás, Brasil	-49.311,-16.347,-49.143,-16.144	10	7
-r3366533	Ouangani	9	Mayotte, France	45.122,-12.874,45.155,-12.804	10	7
-r337393	Oudorp	6	Noord-Holland, Nederland	4.764,52.625,4.786,52.641	11	0
-r3389827	Outer	10	Vlaanderen, België / Belgique / Belgien	3.966,50.825,4.016,50.868	9	6
-r3398839	Ouled Rached	10	البويرة Bouira ⵜⵓⴱⵉⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.978,36.117,4.165,36.29	9	7
-r3403611	Oued El Bardi	10	البويرة Bouira ⵜⵓⴱⵉⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.857,36.186,3.991,36.328	10	8
-r3406822	Oued Ed-Dahab Province	4	Dakhla-Oued Ed-Dahab ⴷⴰⵅⵍⴰ-ⵡⴰⴷ ⴷⴰⵀⴰⴱ الداخلة-وادي الذهب, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-16.464,21.947,-12,24.683	12	10
-r341667	Outes	11	Galicia, España	-8.999,42.781,-8.83,42.91	12	7
-r344815	Outeiro de Rei	10	Galicia, España	-7.727,43.047,-7.491,43.167	12	7
-r344816	Ourol	10	Galicia, España	-7.753,43.488,-7.52,43.62	11	5
-r348988	Ourense	4	Galicia, España	-8.366,41.807,-6.734,42.579	14	10
-r3504107	Oughterdrum	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-8.014,54.484,-7.996,54.489	0	0
-r3534187	Oulad Mtaa	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.327,31.261,-8.217,31.378	9	7
-r3535324	Ourika	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.87,31.254,-7.689,31.41	12	9
-r3535451	Oukaïmeden ⵓⴽⴰⵢⵎⴷⴰⵏ أوكايمدن	9	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.873,31.162,-7.794,31.268	12	7
-r3535462	Ouirgane	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.178,31.058,-7.957,31.238	11	7
-r3545758	Ouezzane Province	4	Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊ-ⵟⵉⵜⴰⵡⵉⵏ-ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.798,34.505,-5.147,35.043	11	10
-r3549660	Ouazguita	6	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-8.141,31.174,-8.015,31.345	8	7
-r3549821	Ourtzagh أورتزاغ	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.057,34.43,-4.835,34.597	9	8
-r3551347	Oulad Chrif	10	Fès-Meknès ⴼⴰⵙ-ⵎⴽⵏⴰⵙ فاس-مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-4.253,34.241,-4.084,34.325	8	7
-r355210	Õuna küla	11	Jõgeva maakond, Eesti	26.339,58.728,26.388,58.755	8	0
-r3596000	Ouled Moussa	9	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.321,36.653,3.408,36.719	11	9
-r362525	Ouriçangas	10	Bahia, Brasil	-38.725,-12.085,-38.58,-11.933	10	7
-r362530	Ourolândia	9	Bahia, Brasil	-41.461,-11.025,-40.877,-10.642	11	8
-r3672487	Ouled Gacem	10	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.602,35.96,6.781,36.105	9	7
-r3679557	Oum Dreyga	10	Dakhla-Oued Ed-Dahab ⴷⴰⵅⵍⴰ-ⵡⴰⴷ ⴷⴰⵀⴰⴱ الداخلة-وادي الذهب, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-14.289,23.641,-12.685,24.527	11	6
-r378677	Ouégoa	4	Nouvelle-Calédonie, France	164.29,-20.589,164.698,-20.229	10	0
-r379251	Ouvéa	4	Nouvelle-Calédonie, France	166.135,-20.735,166.667,-20.296	13	0
-r3818791	Ouli	9	Est, Cameroun	14.406,4.952,14.695,5.284	0	0
-r3825025	Oued El Alleug	9	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.725,36.502,2.82,36.6	10	9
-r3825582	Ouled Yaïch	9	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.845,36.444,2.89,36.526	11	9
-r3827669	Ouled Yaich District	4	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.819,36.37,2.978,36.571	9	0
-r3828802	Ouled Slama	6	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.089,36.431,3.193,36.595	11	8
-r3830396	Oued El Alleug District	4	البليدة Blida ⴱⵍⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.725,36.502,2.897,36.644	8	0
-r3859847	Outram Lines	6	Delhi, India	77.205,28.698,77.212,28.706	0	0
-r3955909	Outiz	10	Braga, Portugal	-8.568,41.4,-8.543,41.425	8	5
-r3964770	Outgaarden	10	Vlaanderen, België / Belgique / Belgien	4.903,50.743,4.954,50.779	8	0
-r4010799	Oudegem	10	Vlaanderen, België / Belgique / Belgien	4.026,50.991,4.078,51.024	10	0
-r4055790	Oumu	9	北海道, 日本	142.584,44.432,143.295,44.816	12	7
-r4067884	Oued Ghir	9	بجاية Béjaïa ⴲⴳⴰⵢⴻⵝ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.909,36.68,5.053,36.749	11	8
-r4069556	Ouzellaguen	6	بجاية Béjaïa ⴲⴳⴰⵢⴻⵝ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.508,36.504,4.643,36.591	11	8
-r4101595	Oum el Assel	6	تندوف ⵜⵉⵏⴷⵓⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-8.303,26.405,-2.98,29.608	11	7
-r4104233	Oudenaken	10	Vlaanderen, België / Belgique / Belgien	4.174,50.766,4.212,50.786	8	0
-r4120750	Ouled Djellal District	4	أولاد جلال ⵡⵍⴰⴷ ⵊⴻⵍⴰⵍ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.542,34.322,5.308,34.863	8	0
-r4120751	Ourlal District	4	بسكرة ⵜⵉⴱⴻⵙⴽⴻⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.276,34.385,5.968,34.788	8	0
-r4120781	Ouled Djellal	6	أولاد جلال ⵡⵍⴰⴷ ⵊⴻⵍⴰⵍ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.946,34.322,5.273,34.516	12	9
-r4120782	Oumache	6	بسكرة ⵜⵉⴱⴻⵙⴽⴻⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.625,34.385,5.968,34.788	10	8
-r4120783	Ourlal	6	بسكرة ⵜⵉⴱⴻⵙⴽⴻⵔⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.45,34.429,5.579,34.697	9	7
-r416207	Oudenaarde	9	Vlaanderen, België / Belgique / Belgien	3.541,50.79,3.698,50.904	14	0
-r417140	Oude IJsselstreek	4	Gelderland, Nederland	6.29,51.827,6.533,51.978	12	9
-r4171614	Ouled Ahmed Tammi	6	أدرار ⴰⴷⵔⴰⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-2.921,27.7,-0.149,27.987	9	8
-r4171615	Ouled Aissa	6	تيميمون ⵜⵉⵎⵉⵎⵓⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.628,28.963,0.291,30.323	9	7
-r4171616	Ouled Said	6	تيميمون ⵜⵉⵎⵉⵎⵓⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.102,29.317,0.478,29.545	10	7
-r4175405	Outeiro	10	Braga, Portugal	-8.058,41.496,-8.002,41.523	8	6
-r4192983	Ouaguenoun District	4	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.061,36.72,4.291,36.846	0	0
-r4193772	Oura	10	Vila Real, Portugal	-7.592,41.596,-7.525,41.64	9	5
-r4193773	Outeiro Seco	10	Vila Real, Portugal	-7.476,41.748,-7.428,41.808	9	5
-r4265278	Outal	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.357,54.955,-6.339,54.965	0	0
-r4270377	Oued Tlelat	9	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.542,35.511,-0.379,35.607	11	8
-r4272376	Ouled Haddadj	9	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.311,36.694,3.383,36.726	11	8
-r4272398	Ouna	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.196,55.031,-6.138,55.1	0	0
-r4274599	Ouled Aissa	6	بومرداس Boumerdès ⴱⵓⵎⴻⵔⴷⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.782,36.773,3.84,36.841	10	7
-r4277251	Oued Tlelat District	4	وهران Oran ⵡⴻⵀⵔⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.627,35.333,-0.268,35.711	9	0
-r4289193	Ouacif	6	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.192,36.479,4.237,36.557	11	8
-r4291973	Ouadhia	9	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.065,36.539,4.16,36.592	12	8
-r4295551	Oum Drou	9	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.359,36.151,1.473,36.256	10	8
-r4307666	Ouled Si Ahmed	10	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.115,35.843,5.243,35.968	9	8
-r4308847	Ouled Tebben	10	سطيف, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.024,35.718,5.208,35.859	10	8
-r436653	Ouběnice	10	Středočeský kraj, Česko	14.135,49.706,14.173,49.727	9	4
-r43955	Oulx	10	Piemonte, Italia	6.703,44.987,6.918,45.114	14	7
-r440457	Oudoleň	10	Kraj Vysočina, Česko	15.74,49.646,15.789,49.683	9	5
-r440562	Oucmanice	5	Pardubický kraj, Česko	16.256,49.977,16.291,49.999	9	4
-r4424982	Ouled Dahmane	10	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.717,36.188,4.848,36.273	9	8
-r4432239	Ouacif District	4	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.129,36.459,4.237,36.569	9	0
-r4432521	Ouadhia District	4	تيزي وزو Tizi Ouzou ⵝⵉⵣⵉ ⵡⴻⵣⵣⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.011,36.461,4.163,36.592	0	0
-r4432661	Ouled Hamla	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.4,35.992,6.545,36.171	9	8
-r4437575	Ouled Rahmoun	6	قسنطينة ⵇⵙⵏⵟⵉⵏⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.513,36.093,6.86,36.27	10	8
-r4469615	Ouled Zouai	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.445,35.756,6.595,35.953	9	7
-r4469695	Oum El Bouaghi	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.929,35.715,7.261,35.961	12	9
-r4472109	Outhill	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.594,55.161,-6.574,55.172	0	0
-r4474359	Ouled Sidi Brahim	10	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.255,36.183,4.408,36.285	10	6
+r325854	Ouro Preto do Oeste	9	Rondônia, Brazil	-62.525,-10.899,-61.828,-10.117	11	9
+r3289417	Ouhai District	8	Zhejiang, China	120.326,27.852,120.751,28.104	11	11
+r3289417	Ouhai	8	Zhejiang, China	120.326,27.852,120.751,28.104	11	11
+r3337260	Ouroux-sous-le-Bois-Sainte-Marie	10	Bourgogne – Franche-Comté, France	4.293,46.348,4.326,46.38	9	3
+r334618	Ouvidor	10	Goiás, Brazil	-47.879,-18.315,-47.601,-18.118	11	7
+r334624	Ouro Verde de Goiás	10	Goiás, Brazil	-49.311,-16.347,-49.143,-16.144	10	7
+r3366533	Ouangani	9	France	45.122,-12.874,45.155,-12.804	10	7
+r3389827	Outer	10	Flanders, Belgium	3.966,50.825,4.016,50.868	9	6
+r3398839	Ouled Rached	10	Bouira, Algeria	3.978,36.117,4.165,36.29	9	7
+r3403611	Oued El Bardi	10	Bouira, Algeria	3.857,36.186,3.991,36.328	10	8
+r3403611	Oued El Berdi	10	Bouira, Algeria	3.857,36.186,3.991,36.328	10	8
+r3406822	Oued Ed-Dahab Province	4	Dakhla-Oued Ed-Dahab, Sahrawi Arab Democratic Republic	-16.464,21.947,-12,24.683	12	10
+r348988	Ourense	3	Spain	-8.366,41.807,-6.734,42.579	14	10
+r3534187	Oulad Mtaa	10	Marrakech-Safi, Morocco	-8.327,31.261,-8.217,31.378	9	7
+r3535324	Ourika أوريكة	10	Marrakech-Safi, Morocco	-7.87,31.254,-7.689,31.41	12	9
+r3535324	Ourika	10	Marrakech-Safi, Morocco	-7.87,31.254,-7.689,31.41	12	9
+r3535451	Oukaïmeden ⵓⴽⴰⵢⵎⴷⴰⵏ أوكايمدن	9	Marrakech-Safi, Morocco	-7.873,31.162,-7.794,31.268	13	7
+r3535462	Ouirgane	10	Marrakech-Safi, Morocco	-8.178,31.058,-7.957,31.238	11	7
+r3545758	Ouezzane Province	4	Tangier-Tetouan-Al Hoceima, Morocco	-5.798,34.505,-5.147,35.043	11	10
+r3549660	Ouazguita	6	Marrakech-Safi, Morocco	-8.141,31.174,-8.015,31.345	8	7
+r3549821	Ourtzagh أورتزاغ	10	Fez-Meknes, Morocco	-5.057,34.43,-4.835,34.597	9	8
+r3551347	Oulad Chrif	10	Fez-Meknes, Morocco	-4.253,34.241,-4.084,34.325	8	7
+r3596000	Ouled Moussa	9	Boumerdes, Algeria	3.321,36.653,3.408,36.719	11	9
+r362530	Ourolândia	9	Bahia, Brazil	-41.461,-11.025,-40.877,-10.642	11	8
+r3672487	Ouled Gacem	6	Oum El Bouaghi, Algeria	6.602,35.96,6.781,36.105	9	7
+r3679557	Oum Dreyga ⵓⵎ ⴷⵔⵉⴳⴰ أم ادريكة	10	Dakhla-Oued Ed-Dahab, Morocco	-14.289,23.641,-12.685,24.527	11	6
+r3679557	Oum Dreyga	10	Dakhla-Oued Ed-Dahab, Morocco	-14.289,23.641,-12.685,24.527	11	6
+r378677	Ouégoa	9	New Caledonia, France	164.29,-20.589,164.698,-20.229	10	0
+r379251	Ouvéa	6	New Caledonia, France	166.135,-20.735,166.667,-20.296	13	0
+r3818791	Ouli	9	East, Cameroon	14.406,4.952,14.695,5.284	0	0
+r3825025	Oued El Alleug	9	Blida, Algeria	2.725,36.502,2.82,36.6	10	9
+r3825582	Ouled Yaich	9	Blida, Algeria	2.845,36.444,2.89,36.526	11	9
+r3825582	Ouled Yaïch	9	Blida, Algeria	2.845,36.444,2.89,36.526	11	9
+r3827669	Ouled Yaich District	4	Blida, Algeria	2.819,36.37,2.978,36.571	9	0
+r3830396	Oued El Alleug District	4	Blida, Algeria	2.725,36.502,2.897,36.644	8	0
+r3955909	Outiz	10	Portugal	-8.568,41.4,-8.543,41.425	8	5
+r3964770	Outgaarden	10	Flanders, Belgium	4.903,50.743,4.954,50.779	8	0
+r4010799	Oudegem	10	Flanders, Belgium	4.026,50.991,4.078,51.024	10	0
+r4055790	Oumu	9	Hokkaido Prefecture, Japan	142.584,44.432,143.295,44.816	12	7
+r4067884	Oued Ghir	9	Bejaia, Algeria	4.909,36.68,5.053,36.749	11	8
+r4069556	Ouzellaguen	6	Bejaia, Algeria	4.508,36.504,4.643,36.591	11	8
+r4101595	Oum el Assel	9	Tinduf, Algeria	-8.303,26.405,-2.98,29.608	11	7
+r4101595	Oum El Assel	9	Tinduf, Algeria	-8.303,26.405,-2.98,29.608	11	7
+r4104233	Oudenaken	10	Flanders, Belgium	4.174,50.766,4.212,50.786	8	0
+r4120750	Ouled Djellal District	4	Ouled Djellal, Algeria	4.542,34.322,5.308,34.863	8	0
+r4120751	Ourlal District	4	Biskra, Algeria	5.276,34.385,5.968,34.788	8	0
+r4120781	Ouled Djellal	8	Ouled Djellal, Algeria	4.946,34.322,5.273,34.516	12	9
+r4120782	Oumache	10	Biskra, Algeria	5.625,34.385,5.968,34.788	10	8
+r4120783	Ourlal	6	Biskra, Algeria	5.45,34.429,5.579,34.697	9	7
+r416207	Oudenaarde	9	Flanders, Belgium	3.541,50.79,3.698,50.904	14	0
+r417140	Oude IJsselstreek	6	Gelderland, Netherlands	6.29,51.827,6.533,51.978	12	9
+r4171614	Ouled Ahmed Tammi	10	Adrar, Algeria	-2.921,27.7,-0.149,27.987	9	8
+r4171614	Ouled Ahmed Timmi	10	Adrar, Algeria	-2.921,27.7,-0.149,27.987	9	8
+r4171615	Ouled Aissa	6	Timimoun Province, Algeria	-0.628,28.963,0.291,30.323	9	7
+r4171616	Ouled Said	10	Timimoun Province, Algeria	0.102,29.317,0.478,29.545	10	7
+r4175405	Outeiro	10	Portugal	-8.058,41.496,-8.002,41.523	8	6
+r4192983	Ouaguenoun District	4	Tizi Ouzou, Algeria	4.061,36.72,4.291,36.846	0	0
+r4193772	Oura	10	Portugal	-7.592,41.596,-7.525,41.64	9	5
+r4193773	Outeiro Seco	10	Portugal	-7.476,41.748,-7.428,41.808	9	5
+r4270377	Oued Tlelat	9	Oran, Algeria	-0.542,35.511,-0.379,35.607	11	8
+r4272376	Ouled Haddadj	6	Boumerdes, Algeria	3.311,36.694,3.383,36.726	11	8
+r4274599	Ouled Aissa	10	Boumerdes, Algeria	3.782,36.773,3.84,36.841	10	7
+r4277251	Oued Tlelat District	4	Oran, Algeria	-0.627,35.334,-0.268,35.711	9	0
+r4289193	Ouacif	9	Tizi Ouzou, Algeria	4.192,36.479,4.237,36.557	11	8
+r4291973	Ouadhia	9	Tizi Ouzou, Algeria	4.065,36.539,4.16,36.592	12	8
+r4295551	Oum Drou	9	Chlef, Algeria	1.359,36.151,1.473,36.256	10	8
+r4307666	Ouled Si Ahmed	10	Setif, Algeria	5.115,35.843,5.243,35.968	9	8
+r4308847	Ouled Tebben	10	Setif, Algeria	5.024,35.718,5.208,35.859	10	8
+r436653	Ouběnice	10	Central Bohemian Region, Czechia	14.135,49.706,14.173,49.727	9	4
+r43955	Oulx	10	Piedmont, Italy	6.703,44.987,6.918,45.114	14	7
+r440457	Oudoleň	10	Vysočina Region, Czechia	15.74,49.646,15.789,49.683	9	5
+r440562	Oucmanice	10	Pardubice Region, Czechia	16.256,49.977,16.291,49.999	9	4
+r4424982	Ouled Dahmane	6	Bordj Bou Arreridj, Algeria	4.717,36.188,4.848,36.273	9	8
+r4432239	Ouacif District	4	Tizi Ouzou, Algeria	4.129,36.459,4.237,36.569	9	0
+r4432521	Ouadhia District	4	Tizi Ouzou, Algeria	4.011,36.461,4.163,36.592	0	0
+r4432661	Ouled Hamla	10	Oum El Bouaghi, Algeria	6.4,35.992,6.545,36.171	9	8
+r4437575	Ouled Rahmoun	9	Constantine, Algeria	6.513,36.093,6.86,36.27	10	8
+r4437575	Ouled Rahmoune	9	Constantine, Algeria	6.513,36.093,6.86,36.27	10	8
+r4469615	Ouled Zouai	10	Oum El Bouaghi, Algeria	6.445,35.756,6.595,35.953	9	7
+r4469695	Oum El Bouaghi	8	Oum El Bouaghi, Algeria	6.929,35.715,7.261,35.961	12	9
+r4474359	Ouled Sidi Brahim	10	Bordj Bou Arreridj, Algeria	4.255,36.183,4.408,36.285	10	6
 r447972	Oulchy-la-Ville	10	Hauts-de-France, France	3.321,49.19,3.363,49.226	10	4
 r447983	Oulchy-le-Château	10	Hauts-de-France, France	3.342,49.185,3.423,49.231	11	5
-r4484474	Ouled Brahem	6	برج بوعريريج ⴱⵓⵔⴵ ⴱⵓ ⵄⵔⵉⵔⵉⴵ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.04,35.843,5.134,35.95	10	7
-r4489484	Ourmes	6	الوادي ⵍⵡⴰⴷ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.41,33.256,6.802,33.453	9	7
-r4491789	Oued Nini	6	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.263,35.508,7.505,35.657	9	7
+r4484474	Ouled Brahem	6	Bordj Bou Arreridj, Algeria	5.04,35.843,5.134,35.95	10	7
+r4489484	Ourmes	6	El Oued, Algeria	6.41,33.256,6.802,33.453	9	7
+r4491789	Oued Nini	10	Oum El Bouaghi, Algeria	7.263,35.508,7.505,35.657	9	7
 r4537568	Ousden	10	England, United Kingdom	0.512,52.191,0.574,52.217	9	4
-r4546198	Oued Sly	9	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.136,36.016,1.293,36.147	10	9
-r4601326	Ouargla	6	ورقلة ⵡⴰⵔⴳⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.47,31.864,5.356,32.495	14	10
-r4626493	Oughterard	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.514,54.521,-7.485,54.531	0	0
-r4633383	Oued Chaaba	10	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.943,35.438,6.216,35.609	10	7
-r4642490	Ouley	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.883,54.479,-5.856,54.508	0	0
-r4727888	Ouled Sellam	10	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.679,35.771,5.912,35.923	10	8
-r4749179	Ouley	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.266,54.248,-6.233,54.264	0	0
+r4546198	Oued Sly	9	Chlef, Algeria	1.136,36.016,1.293,36.147	10	9
+r4601326	Ouargla	8	Ouargla, Algeria	4.47,31.864,5.356,32.495	14	10
+r4633383	Oued Chaaba	6	Batna, Algeria	5.943,35.438,6.216,35.609	10	7
+r4727888	Ouled Sellam	10	Batna, Algeria	5.679,35.771,5.912,35.923	10	8
+r4734264	Ouricuri do Ouro	10	Bahia, Brazil	-42.562,-12.483,-42.089,-11.958	0	6
 r4780748	Oulton	10	England, United Kingdom	1.682,52.474,1.73,52.505	9	0
-r4784473	Oughtymore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.962,55.149,-6.918,55.172	0	0
-r4788407	Oughtymoyle	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.981,55.125,-6.946,55.134	0	0
-r4826404	Ouled Fares	9	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.098,36.131,1.372,36.33	10	9
-r5139279	Oued Ghoussine	10	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.396,36.444,1.53,36.543	9	7
-r5139561	Oued El Alenda	6	الوادي ⵍⵡⴰⴷ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.66,32.683,6.902,33.356	9	7
-r5143571	Oum Touyour	6	المغير ⵍⴻⵎⵖⵉⵢⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.183,33.966,6.111,34.452	10	8
-r5143715	Oughtagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.192,54.937,-7.153,54.952	0	0
-r5149321	Ouled Si Slimane	6	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.6,35.471,5.78,35.661	9	8
-r5172318	Oulad Azzouz	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.865,33.462,-7.671,33.531	0	9
-r5175812	Ouled Ammar	6	بريكة ⴱⴰⵔⵉⴽⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.126,35.408,5.257,35.515	9	7
-r5176250	Ouled Aouf	6	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.685,35.398,5.889,35.548	9	6
-r5176915	Oulad Aarrad	10	Marrakech-Safi ⵎⵕⵕⴰⴽⵛ-ⴰⵙⴼⵉ مراكش-أسفي, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.441,31.784,-7.377,31.886	8	7
-r5183541	Oulad Ziyane	6	Casablanca-Settat ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ-ⵙⵟⵟⴰⵜ الدار البيضاء-سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-7.528,33.348,-7.337,33.468	0	8
-r5226549	Oued El Ma	6	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.92,35.583,6.121,35.755	10	8
-r5234181	Ouyoun El Assafir	6	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.231,35.483,6.445,35.61	9	8
-r5234317	Oued Taga	6	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.212,35.344,6.541,35.495	10	8
-r5241219	Ouled Fadel	6	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.567,35.462,6.793,35.648	10	8
-r5303886	Oughtboy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.101,54.777,-7.064,54.818	6	0
-r5303887	Oughtmame	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.054,54.783,-7.024,54.82	0	0
-r5303888	Oughtnamwella	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.04,54.787,-7.006,54.821	0	0
-r5305691	Oughtdoorish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.134,54.774,-7.083,54.814	6	0
-r5321903	Outleckan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.525,54.178,-6.5,54.208	0	0
-r5325993	Outlack	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.632,54.295,-6.605,54.318	0	0
-r5347304	Oued El Abtal	9	معسكر Mascara ⵎⵄⴻⵙⴽⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.502,35.308,0.763,35.521	10	8
-r5397914	Ourondo	10	Castelo Branco, Portugal	-7.69,40.137,-7.629,40.178	9	5
-r5398348	Outlands of Galvally	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.697,54.581,-6.681,54.588	0	0
-r5400345	Ourém Municipality	8	Santarém, Portugal	-8.702,39.536,-8.423,39.839	13	9
-r5403271	Ourique Municipality	4	Beja, Portugal	-8.467,37.409,-8.136,37.863	12	7
-r540556	Ouled Chebel	10	الجزائر ⴷⵣⴰⵢⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.953,36.58,3.065,36.637	10	8
-r541087	Ouled Fayet	9	الجزائر ⴷⵣⴰⵢⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.912,36.702,2.974,36.748	11	8
-r5445699	Oughterard	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.846,54.586,-6.83,54.596	0	0
-r5558595	Ouled Slimane	6	بوسعادة ⴱⵓⵙⵄⴰⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.691,34.812,5.029,35.042	9	7
-r5675756	Ouagadougou	5	Centre, Burkina Faso	-1.654,12.251,-1.408,12.491	11	12
-r5714261	Outeiro	10	Viana do Castelo, Portugal	-8.815,41.735,-8.761,41.79	9	6
-r5803682	Outeiro	10	Bragança, Portugal	-6.649,41.656,-6.542,41.73	10	4
-r5831661	Oudomxay	3	ປະເທດລາວ	100.727,19.818,102.358,21.217	13	0
-r5831737	Outhoumphone District	4	ສະຫວັນນະເຂດ, ປະເທດລາວ	104.869,16.549,105.194,16.957	8	0
-r5839815	Oulhaça El Gheraba	6	عين تموشنت Aïn Témouchent ⵄⵉⵏ ⵜⵉⵎⵓⵛⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.589,35.202,-1.414,35.298	11	8
+r4826404	Ouled Fares	6	Chlef, Algeria	1.098,36.131,1.372,36.33	10	9
+r5139279	Oued Ghoussine	10	Chlef, Algeria	1.396,36.444,1.53,36.543	9	7
+r5139561	Oued Allenda	6	El Oued, Algeria	6.66,32.683,6.902,33.356	9	7
+r5143571	Oum Touyour	10	El M'Ghair, Algeria	5.183,33.966,6.111,34.452	10	8
+r5149321	Ouled Si Slimane	9	Batna, Algeria	5.6,35.471,5.78,35.661	9	8
+r5152678	Ouessa	10	Southwest, Burkina Faso	-2.832,11.002,-2.68,11.161	8	8
+r5172318	Oulad Azzouz ⵡⵍⴰⴷ ⵄⵣⵣⵓⵣ أولاد عزوز	6	Casablanca-Settat, Morocco	-7.865,33.462,-7.671,33.531	0	9
+r5175812	Ouled Ammar	10	Barika, Algeria	5.126,35.408,5.257,35.515	9	7
+r5176250	Ouled Aouf	10	Batna, Algeria	5.685,35.398,5.889,35.548	9	6
+r5176915	Oulad Aarrad	10	Marrakech-Safi, Morocco	-7.441,31.784,-7.377,31.886	8	7
+r5183541	Oulad Ziyane أولاد زيان	10	Casablanca-Settat, Morocco	-7.528,33.348,-7.337,33.468	0	8
+r5183541	Oulad Ziyane	10	Casablanca-Settat, Morocco	-7.528,33.348,-7.337,33.468	0	8
+r5226549	Oued El Ma	9	Batna, Algeria	5.92,35.583,6.121,35.755	10	8
+r5234181	Ouyoun El Assafir	10	Batna, Algeria	6.231,35.483,6.445,35.61	9	8
+r5234317	Oued Taga	9	Batna, Algeria	6.212,35.344,6.541,35.495	10	8
+r5241219	Ouled Fadel	6	Batna, Algeria	6.567,35.462,6.793,35.648	10	8
+r5286692	Ouricana	10	Bahia, Brazil	-39.368,-15.85,-38.894,-15.592	0	7
+r5347304	Oued El Abtal	9	Mascara, Algeria	0.502,35.308,0.763,35.521	10	8
+r5349687	Ouroeste	9	São Paulo, Brazil	-50.447,-20.059,-50.331,-19.916	0	8
+r5397914	Ourondo	10	Portugal	-7.69,40.137,-7.629,40.178	9	5
+r5400345	Ourém	8	Portugal	-8.702,39.536,-8.423,39.839	13	9
+r5403271	Ourique	9	Portugal	-8.467,37.409,-8.136,37.863	12	7
+r540556	Ouled Chebel	10	Algiers, Algeria	2.953,36.58,3.065,36.637	10	8
+r541087	Ouled Fayet	9	Algiers, Algeria	2.912,36.702,2.974,36.748	11	8
+r5558595	Ouled Slimane	6	Bou Saâda Province, Algeria	4.691,34.812,5.029,35.042	9	7
+r5671520	Ouo	4	Waterfalls, Burkina Faso	-4.245,9.803,-3.673,10.852	10	8
+r5672143	Ouéléni	4	Waterfalls, Burkina Faso	-5.493,10.75,-5.259,11.023	8	6
+r5675756	Ouagadougou	4	Centre, Burkina Faso	-1.654,12.251,-1.408,12.491	11	12
+r5676308	Ouargaye	4	Central-East, Burkina Faso	-0.068,11.271,0.145,11.548	9	9
+r5683199	Ouro Verde	10	São Paulo, Brazil	-51.843,-21.608,-51.646,-21.386	0	7
+r5714261	Outeiro	10	Portugal	-8.815,41.735,-8.761,41.79	9	6
+r5803682	Outeiro	10	Portugal	-6.649,41.656,-6.542,41.73	10	4
+r5831661	Oudomxay	3	Laos	100.727,19.818,102.358,21.217	13	0
+r5831737	Outhoumphone District	4	Savannakhet Province, Laos	104.869,16.549,105.194,16.957	8	0
+r5839815	Oulhaça El Gheraba	9	Aïn Témouchent, Algeria	-1.589,35.202,-1.414,35.298	11	8
 r5937817	Oura	11	New South Wales, Australia	147.498,-35.146,147.695,-35.027	0	0
 r5977644	Ournie	11	New South Wales, Australia	147.766,-36.002,147.931,-35.89	0	0
-r6022301	Ouca	10	Aveiro, Portugal	-8.666,40.478,-8.618,40.536	10	6
-r6024233	Oudjana	10	جيجل ⵊⵉⵊⵍ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.841,36.614,5.925,36.737	10	7
-r6053064	Oujda	8	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-1.966,34.642,-1.852,34.744	0	0
-r6078071	OUA	6	Kasaï-Oriental, République démocratique du Congo	23.626,-6.117,23.632,-6.105	0	0
-r6226805	Ouled Si Slimane district	4	باتنة ⵜⴱⴰⵜⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	5.6,35.471,5.902,35.668	8	0
-r6229237	Oum El Bouaghi District	4	أم البواقي ⵓⵎ ⵍⴻⴱⵡⴰⵇⵉ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.774,35.545,7.261,35.961	9	0
-r6370414	Outalpa	6	South Australia, Australia	140.021,-32.339,140.274,-32.066	0	0
-r6437488	Ourique	9	Beja, Portugal	-8.342,37.559,-8.136,37.738	8	6
-r6440783	Oulu sub-region	4	Pohjois-Pohjanmaa, Suomi / Finland	24.547,64.463,26.772,65.564	11	0
-r6440812	Oulunkaari sub-region	4	Pohjois-Pohjanmaa, Suomi / Finland	24.816,64.264,28.164,65.96	10	0
-r6462048	Outeiro da Cortiçada e Arruda dos Pisões	6	Santarém, Portugal	-8.88,39.3,-8.79,39.366	7	5
-r6485723	Oulnina	6	South Australia, Australia	139.87,-32.567,140.675,-32.315	0	0
-r6487394	Oulnina Park	6	South Australia, Australia	139.706,-32.69,140.05,-32.492	0	0
-r6531001	Ouled Khoudir	6	بني عباس ⴰⵢⵜ ⵄⴱⴱⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.885,28.972,-0.64,29.66	9	7
-r6532104	Ouled Khodeïr District	4	بني عباس ⴰⵢⵜ ⵄⴱⴱⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-2,28.799,-0.64,29.66	9	0
-r6533525	Oum Laadham	6	مسعد ⵎⴻⵙⵄⴻⴷ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.879,33.193,5.079,34.127	9	8
-r6534588	Ouled Bessam	10	تسمسيلت Tissemsilt ⵜⵉⵙⴻⵎⵙⵉⵍⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.755,35.643,1.905,35.755	9	8
-r6535194	Oulhaca El Gheraba District	4	عين تموشنت Aïn Témouchent ⵄⵉⵏ ⵜⵉⵎⵓⵛⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.589,35.151,-1.414,35.298	9	0
-r6535212	Oued Sebbah	10	عين تموشنت Aïn Témouchent ⵄⵉⵏ ⵜⵉⵎⵓⵛⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.918,35.291,-0.708,35.516	9	8
-r6535213	Oued Berkeche	10	عين تموشنت Aïn Témouchent ⵄⵉⵏ ⵜⵉⵎⵓⵛⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.011,35.169,-0.924,35.248	9	7
-r6535214	Ouled Boudjemaa	10	عين تموشنت Aïn Témouchent ⵄⵉⵏ ⵜⵉⵎⵓⵛⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.239,35.437,-1.079,35.522	9	7
-r6535215	Ouled Kihal	10	عين تموشنت Aïn Témouchent ⵄⵉⵏ ⵜⵉⵎⵓⵛⴻⵏⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.276,35.321,-1.187,35.406	9	7
-r6537617	Oued Zenati District	4	قالمة ⴳⴰⵍⵎⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.939,36.203,7.233,36.482	9	0
-r6537645	Oued Fragha	6	قالمة ⴳⴰⵍⵎⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.606,36.469,7.785,36.608	9	7
-r6537646	Oued Zenati	6	قالمة ⴳⴰⵍⵎⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.086,36.22,7.233,36.375	11	9
-r6543268	Ouled Attia District	4	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.239,36.861,6.429,37.069	9	0
-r6543269	Oum Toub District	4	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.398,36.628,6.658,36.773	8	0
-r6543293	Oued Zehour	6	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.257,36.861,6.409,36.958	10	7
-r6543294	Ouldja Boulballout	6	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.321,36.765,6.437,36.875	9	7
-r6543295	Ouled Attia	6	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.302,36.938,6.429,37.069	9	8
-r6543296	Ouled Hbaba	6	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.815,36.419,7.087,36.564	9	7
-r6543297	Oum Toub	6	سكيكدة ⵙⴽⵉⴽⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.398,36.628,6.658,36.773	10	9
-r6544870	Ouled Brahim	9	سعيدة ⵙⵄⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.392,34.949,0.657,35.115	9	8
-r6544871	Ouled Khaled	10	سعيدة ⵙⵄⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.074,34.811,0.305,35.033	9	8
-r6545438	Oued Lilli	6	تيارت Tiaret ⵜⵢⴰⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.169,35.397,1.394,35.617	9	8
-r6546028	Oued Morra	6	آفلو ⴰⴼⵍⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.219,34.077,2.469,34.336	9	7
-r6547251	Ouled Atia	10	بوسعادة ⴱⵓⵙⵄⴰⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.588,34.947,3.881,35.315	9	7
-r6547252	Ouanougha	10	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.093,35.839,4.267,36.025	10	8
-r6547253	Ouled Addi Guebala	10	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.79,35.532,4.984,35.819	10	8
-r6547254	Ouled Derradj	9	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.682,35.577,4.855,35.767	10	8
-r6547255	Ouled Madhi	6	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.35,35.394,4.749,35.652	10	7
-r6547256	Ouled Mansour	10	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.3,35.637,4.503,35.826	9	7
-r6547257	Ouled Sidi Brahim	10	بوسعادة ⴱⵓⵙⵄⴰⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.046,35.258,4.228,35.443	10	8
-r6547258	Oultem	10	بوسعادة ⴱⵓⵙⵄⴰⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.141,35.056,4.394,35.172	9	6
-r6549246	Ourentã	10	Coimbra, Portugal	-8.576,40.341,-8.522,40.406	9	6
-r6559409	Ouarizane	10	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.802,35.974,0.956,36.094	9	8
-r6559410	Oued El Djemaa	9	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.553,35.74,0.752,35.933	10	8
-r6559411	Oued Essalem	10	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.691,35.445,1.017,35.638	9	7
-r6559412	Oued Rhiou	9	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.843,35.904,0.983,36.034	12	9
-r6559413	Ouled Sidi Mihoub	10	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.591,35.924,0.779,36.005	9	7
-r6559414	Ouled Aiche	9	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.867,35.728,1.069,35.878	9	7
-r6561888	Ouled Rechache	6	خنشلة ⵅⴻⵏⵛⵍⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.283,35.054,7.437,35.341	10	8
+r6022301	Ouca	10	Portugal	-8.666,40.478,-8.618,40.536	10	6
+r6024233	Oudjana	6	Jijel, Algeria	5.841,36.614,5.925,36.737	10	7
+r6053064	Oujda	8	Oriental, Morocco	-1.966,34.642,-1.852,34.744	0	0
+r6078071	OUA	6	Kasaï-Oriental, Democratic Republic of the Congo	23.626,-6.117,23.632,-6.105	0	0
+r6133233	Ouro Fino do Mato Dentro	10	Minas Gerais, Brazil	-43.635,-18.981,-43.518,-18.853	0	5
+r6168130	Ourgou-Manèga	4	Central-Plateau, Burkina Faso	-1.582,12.656,-1.341,12.916	8	8
+r6171756	Outeiro Redondo	10	Bahia, Brazil	-39.058,-12.738,-38.938,-12.636	0	7
+r6186313	Ouro Branco	9	Alagoas, Brazil	-37.436,-9.197,-37.279,-9.027	0	8
+r6193129	Oursi	4	Sahel, Burkina Faso	-0.645,14.48,-0.334,14.837	8	8
+r6226805	Ouled Si Slimane district	4	Batna, Algeria	5.6,35.471,5.902,35.668	8	0
+r6229237	Oum El Bouaghi District	4	Oum El Bouaghi, Algeria	6.774,35.545,7.261,35.961	9	0
+r6230142	Ouro Velho	10	Paraíba, Brazil	-37.198,-7.698,-37.084,-7.518	0	6
+r6242278	Ouro Branco	10	Rio Grande do Norte, Brazil	-37.004,-6.79,-36.817,-6.578	0	7
+r6270858	Ouriçangas	10	Bahia, Brazil	-38.725,-12.085,-38.58,-11.933	0	7
+r6440783	Oulu sub-region	6	North Ostrobothnia, Finland	24.039,64.463,26.772,65.564	11	0
+r6440812	Oulunkaari sub-region	6	North Ostrobothnia, Finland	24.137,64.264,28.164,65.96	10	0
+r6458567	Outeiro	9	Pará, Brazil	-48.624,-1.527,-48.331,-1.151	0	9
+r6462048	Outeiro da Cortiçada e Arruda dos Pisões	6	Portugal	-8.88,39.3,-8.79,39.366	7	5
+r6531001	Ouled Khoudir	10	Beni Abbes, Algeria	-1.885,28.972,-0.64,29.66	9	7
+r6532104	Ouled Khodeïr District	4	Beni Abbes, Algeria	-2,28.799,-0.64,29.66	9	0
+r6533525	Oum Laadham	9	Messaad, Algeria	3.879,33.193,5.079,34.127	9	8
+r6534588	Ouled Bessam	6	Tissemsilt, Algeria	1.755,35.643,1.905,35.755	9	8
+r6535194	Oulhaca El Gheraba District	4	Aïn Témouchent, Algeria	-1.589,35.151,-1.414,35.298	9	0
+r6535212	Oued Sebbah	6	Aïn Témouchent, Algeria	-0.918,35.291,-0.708,35.516	9	8
+r6535213	Oued Berkeche	6	Aïn Témouchent, Algeria	-1.011,35.169,-0.924,35.248	9	7
+r6535214	Ouled Boudjemaa	10	Aïn Témouchent, Algeria	-1.239,35.437,-1.079,35.522	9	7
+r6535215	Ouled Kihal	10	Aïn Témouchent, Algeria	-1.276,35.321,-1.187,35.406	9	7
+r6537617	Oued Zenati District	4	Guelma, Algeria	6.939,36.203,7.233,36.482	9	0
+r6537645	Oued Fragha	6	Guelma, Algeria	7.606,36.469,7.785,36.608	9	7
+r6537646	Oued Zenati	9	Guelma, Algeria	7.086,36.22,7.233,36.375	11	9
+r6543268	Ouled Attia District	4	Skikda, Algeria	6.239,36.861,6.429,37.069	9	0
+r6543269	Oum Toub District	4	Skikda, Algeria	6.398,36.628,6.658,36.773	8	0
+r6543293	Oued Zehour	6	Skikda, Algeria	6.257,36.861,6.409,36.958	10	7
+r6543294	Ouldja Boulballout	6	Skikda, Algeria	6.321,36.765,6.437,36.875	9	7
+r6543295	Ouled Attia	9	Skikda, Algeria	6.302,36.938,6.429,37.069	9	8
+r6543296	Ouled Hbaba	6	Skikda, Algeria	6.815,36.419,7.087,36.564	9	7
+r6543297	Oum Toub	6	Skikda, Algeria	6.398,36.628,6.658,36.773	10	9
+r6544870	Ouled Brahim	9	Saïda, Algeria	0.392,34.949,0.657,35.115	9	8
+r6544871	Ouled Khaled	6	Saïda, Algeria	0.074,34.811,0.305,35.033	9	8
+r6545438	Oued Lilli	6	Tiaret, Algeria	1.169,35.397,1.394,35.617	9	8
+r6546027	Oued M'Zi	10	Aflou, Algeria	2.146,33.898,2.494,34.174	9	6
+r6546028	Oued Morra	10	Aflou, Algeria	2.219,34.077,2.469,34.336	9	7
+r6547251	Ouled Atia	10	Bou Saâda Province, Algeria	3.588,34.947,3.881,35.315	9	7
+r6547252	Ouanougha	6	M'Sila, Algeria	4.093,35.839,4.267,36.025	10	8
+r6547253	Ouled Addi Guebala	6	M'Sila, Algeria	4.79,35.532,4.984,35.819	10	8
+r6547254	Ouled Derradj	6	M'Sila, Algeria	4.682,35.577,4.855,35.767	10	8
+r6547255	Ouled Madhi	6	M'Sila, Algeria	4.35,35.394,4.749,35.652	10	7
+r6547256	Ouled Mansour	6	M'Sila, Algeria	4.3,35.637,4.503,35.826	9	7
+r6547257	Ouled Sidi Brahim	6	Bou Saâda Province, Algeria	4.046,35.258,4.228,35.443	10	8
+r6547258	Oultem	10	Bou Saâda Province, Algeria	4.141,35.056,4.394,35.172	9	6
+r6549246	Ourentã	10	Portugal	-8.576,40.341,-8.522,40.406	9	6
+r6559409	Ouarizane	10	Relizane, Algeria	0.802,35.974,0.956,36.094	9	8
+r6559410	Oued El Djemaa	9	Relizane, Algeria	0.553,35.74,0.752,35.933	10	8
+r6559411	Oued Essalem	10	Relizane, Algeria	0.691,35.445,1.017,35.638	9	7
+r6559412	Oued Rhiou	9	Relizane, Algeria	0.843,35.904,0.983,36.034	12	9
+r6559413	Ouled Sidi Mihoub	10	Relizane, Algeria	0.591,35.924,0.779,36.005	9	7
+r6559414	Ouled Aiche	9	Relizane, Algeria	0.867,35.728,1.069,35.878	9	7
+r6561888	Oued Rechache	9	Khenchela, Algeria	7.283,35.054,7.437,35.341	10	8
+r6561888	Ouled Rechache	9	Khenchela, Algeria	7.283,35.054,7.437,35.341	10	8
 r6594582	Oundle	9	England, United Kingdom	-0.528,52.467,-0.445,52.494	13	0
-r6618848	Ouenza	6	تبسة ⵜⴱⴻⵙⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.051,35.882,8.291,36.003	11	9
-r6618849	Oum Ali	6	تبسة ⵜⴱⴻⵙⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.212,34.954,8.4,35.217	9	7
-r6660573	Oued El Kheir	10	مستغانم Mostaganem ⵎⵓⵙⵜⵖⴰⵏⴻⵎ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.296,35.885,0.457,35.994	9	8
-r6660574	Ouled Boughalem	10	مستغانم Mostaganem ⵎⵓⵙⵜⵖⴰⵏⴻⵎ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.642,36.249,0.741,36.334	10	8
-r6660575	Ouled Maaleh	10	مستغانم Mostaganem ⵎⵓⵙⵜⵖⴰⵏⴻⵎ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.541,35.982,0.662,36.103	10	7
-r6661995	Oued Sebaa	10	سيدي بلعباس Sidi Bel Abbès ⵙⵉⴷⵉ ⴱⴻⵍ ⵄⴻⴱⴱⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.847,34.384,-0.604,34.672	9	7
-r6661996	Oued Sefioun	10	سيدي بلعباس Sidi Bel Abbès ⵙⵉⴷⵉ ⴱⴻⵍ ⵄⴻⴱⴱⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.443,34.864,-0.221,35.122	9	7
-r6661997	Oued Taourira	10	سيدي بلعباس Sidi Bel Abbès ⵙⵉⴷⵉ ⴱⴻⵍ ⵄⴻⴱⴱⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.573,34.456,-0.197,34.765	9	6
-r6663199	Oued Kebrit	6	سوق أهراس ⵙⵓⵇ ⴰⵀⵔⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.728,35.879,7.996,36.068	9	7
-r6663200	Ouillen	6	سوق أهراس ⵙⵓⵇ ⴰⵀⵔⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.002,36.193,8.169,36.351	9	7
-r6663201	Ouled Driss	6	سوق أهراس ⵙⵓⵇ ⴰⵀⵔⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.96,36.291,8.171,36.456	9	8
-r6663203	Oum El Adhaim	6	سوق أهراس ⵙⵓⵇ ⴰⵀⵔⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.55,35.89,7.777,36.095	10	7
-r6666572	Oued Lakhdar	6	تلمسان ⵜⵍⵎⵙⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.263,34.735,-1.053,34.904	9	7
-r6666573	Ouled Mimoun	6	تلمسان ⵜⵍⵎⵙⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.104,34.842,-0.954,34.955	11	8
-r6666574	Oulad Riah	6	تلمسان ⵜⵍⵎⵙⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.607,34.891,-1.451,35.012	10	7
-r6668183	Oued Taria	9	معسكر Mascara ⵎⵄⴻⵙⴽⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.035,35.064,0.206,35.176	9	8
-r6669728	Ouled Rabah	6	جيجل ⵊⵉⵊⵍ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.114,36.579,6.255,36.664	9	8
-r6669729	Ouled Yahia Khedrouche	6	جيجل ⵊⵉⵊⵍ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	6.113,36.641,6.261,36.741	9	8
-r6674824	Oued Cheham	6	قالمة ⴳⴰⵍⵎⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.718,36.285,7.856,36.419	10	8
-r6809983	Ouled Fares District	4	الشلف Chlef ⵛⵛⵍⴻⴼ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.098,36.128,1.486,36.33	9	0
-r6810446	Oued Morra District	4	آفلو ⴰⴼⵍⵓ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	2.146,33.898,2.494,34.336	8	0
-r6812075	Oum Ali District	4	تبسة ⵜⴱⴻⵙⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.063,34.728,8.4,35.217	8	0
-r6812271	Ouenza District	4	تبسة ⵜⴱⴻⵙⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	8.051,35.519,8.362,36.003	10	0
-r6812450	Ouled Mimoun District	4	تلمسان ⵜⵍⵎⵙⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-1.263,34.7,-0.954,34.955	9	0
-r6819683	Oued Lili District	4	تيارت Tiaret ⵜⵢⴰⵔⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	1.096,35.397,1.394,35.687	8	0
-r6820103	Ouled Brahim District	4	سعيدة ⵙⵄⵉⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.249,34.861,0.799,35.115	8	0
-r6821297	Ouled Sidi Brahim District	4	بوسعادة ⴱⵓⵙⵄⴰⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.987,35.258,4.265,35.602	0	0
-r6821304	Ouled Derradj District	4	المسيلة M'Sila ⵎⵙⵉⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.558,35.365,4.984,35.879	0	0
-r6822078	Oued El Abtal District	4	معسكر Mascara ⵎⵄⴻⵙⴽⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.43,35.278,0.902,35.521	8	0
-r6822156	Oued Taria District	4	معسكر Mascara ⵎⵄⴻⵙⴽⴻⵔ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	-0.035,35.064,0.206,35.244	9	0
-r6822180	Ouargla District	4	ورقلة ⵡⴰⵔⴳⵍⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	4.25,31.08,5.384,32.495	9	0
-r6822832	Ouled Rechache District	4	خنشلة ⵅⴻⵏⵛⵍⴻⵜ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.189,35.041,7.437,35.448	8	0
-r6823366	Ouled Driss District	4	سوق أهراس ⵙⵓⵇ ⴰⵀⵔⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.96,36.291,8.34,36.467	8	0
-r6823388	Oum El Adhaim District	4	سوق أهراس ⵙⵓⵇ ⴰⵀⵔⴰⵙ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	7.522,35.806,7.996,36.095	0	0
-r6823460	Oued Rhiou District	4	غليزان Relizane ⵉⵖⵉⵍ ⵉⵣⴰⵏ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	0.802,35.846,1.085,36.094	9	0
+r6618848	Ouenza	9	Tébessa, Algeria	8.051,35.882,8.291,36.003	11	9
+r6618849	Oum Ali	9	Tébessa, Algeria	8.212,34.954,8.4,35.217	9	7
+r6660573	Oued El Kheir	6	Mostaganem, Algeria	0.296,35.885,0.457,35.994	9	8
+r6660574	Ouled Boughalem	10	Mostaganem, Algeria	0.642,36.249,0.741,36.334	10	8
+r6660575	Ouled Maaleh	6	Mostaganem, Algeria	0.541,35.982,0.662,36.103	10	7
+r6661995	Oued Sebaa	6	Sidi Bel Abbès, Algeria	-0.847,34.384,-0.604,34.672	9	7
+r6661996	Oued Sefioun	10	Sidi Bel Abbès, Algeria	-0.443,34.864,-0.221,35.122	9	7
+r6661997	Oued Taourira	10	Sidi Bel Abbès, Algeria	-0.573,34.456,-0.197,34.765	9	6
+r6663199	Oued Kebrit	10	Souk Ahras, Algeria	7.728,35.879,7.996,36.068	9	7
+r6663199	Oued Keberit	10	Souk Ahras, Algeria	7.728,35.879,7.996,36.068	9	7
+r6663200	Ouillen	6	Souk Ahras, Algeria	8.002,36.193,8.169,36.351	9	7
+r6663201	Ouled Driss	9	Souk Ahras, Algeria	7.96,36.291,8.171,36.456	9	8
+r6663203	Oum El Adhaim	6	Souk Ahras, Algeria	7.55,35.89,7.777,36.095	10	7
+r6666572	Oued Lakhdar	10	Tlemcen, Algeria	-1.263,34.735,-1.053,34.904	9	7
+r6666573	Ouled Mimoun	9	Tlemcen, Algeria	-1.104,34.842,-0.954,34.955	11	8
+r6666574	Oulad Riah	10	Tlemcen, Algeria	-1.607,34.891,-1.451,35.012	10	7
+r6668183	Oued Taria	9	Mascara, Algeria	-0.035,35.064,0.206,35.176	9	8
+r6669728	Ouled Rabah	6	Jijel, Algeria	6.114,36.579,6.255,36.664	9	8
+r6669729	Ouled Yahia Khedrouche	6	Jijel, Algeria	6.113,36.641,6.261,36.741	9	8
+r6674824	Oued Cheham	6	Guelma, Algeria	7.718,36.285,7.856,36.419	10	8
+r6809983	Ouled Fares District	4	Chlef, Algeria	1.098,36.128,1.486,36.33	9	0
+r6810446	Oued Morra District	4	Aflou, Algeria	2.146,33.898,2.494,34.336	8	0
+r6812075	Oum Ali District	4	Tébessa, Algeria	8.063,34.728,8.4,35.217	8	0
+r6812271	Ouenza District	4	Tébessa, Algeria	8.051,35.519,8.362,36.003	0	0
+r6812450	Ouled Mimoun District	4	Tlemcen, Algeria	-1.263,34.7,-0.954,34.955	9	0
+r6819683	Oued Lili District	4	Tiaret, Algeria	1.096,35.397,1.394,35.687	0	0
+r6820103	Ouled Brahim District	4	Saïda, Algeria	0.249,34.861,0.799,35.115	8	0
+r6821297	Ouled Sidi Brahim District	4	Bou Saâda Province, Algeria	3.987,35.258,4.265,35.602	0	0
+r6821304	Ouled Derradj District	4	M'Sila, Algeria	4.558,35.365,4.984,35.879	0	0
+r6822078	Oued El Abtal District	4	Mascara, Algeria	0.43,35.278,0.902,35.521	8	0
+r6822156	Oued Taria District	4	Mascara, Algeria	-0.035,35.064,0.206,35.244	9	0
+r6822180	Ouargla District	4	Ouargla, Algeria	4.25,31.08,5.384,32.495	9	0
+r6822832	Ouled Rechache District	4	Khenchela, Algeria	7.189,35.041,7.437,35.448	8	0
+r6823366	Ouled Driss District	4	Souk Ahras, Algeria	7.96,36.291,8.34,36.467	8	0
+r6823388	Oum El Adhaim District	4	Souk Ahras, Algeria	7.522,35.806,7.996,36.095	0	0
+r6823460	Oued Rhiou District	4	Relizane, Algeria	0.802,35.846,1.085,36.094	9	0
 r6837799	Oucques-la-Nouvelle	10	Centre-Val de Loire, France	1.211,47.756,1.34,47.865	10	6
-r6960962	Outwoods	6	England, United Kingdom	-1.688,52.81,-1.643,52.837	7	0
-r7095862	Oued Ellil	6	ولاية منوبة, تونس	10.007,36.823,10.066,36.843	0	0
-r7109196	Oued Ezzit	10	ولاية زغوان, تونس	10.278,36.319,10.377,36.488	0	0
-r7114462	Oum El Abouab	10	ولاية زغوان, تونس	9.719,36.101,9.916,36.263	0	0
-r7134299	Ouled Moufida	10	ولاية جندوبة, تونس	8.451,36.629,8.547,36.682	0	0
-r7134443	Oued Ghrib	10	ولاية جندوبة, تونس	8.618,36.574,8.716,36.645	0	0
-r7142948	Oued Esseder	10	ولاية مدنين, تونس	10.549,33.204,10.743,33.346	0	0
-r7143860	Oued El Ghar	10	ولاية تطاوين, تونس	10.458,32.928,10.639,33.083	0	0
-r7146342	Oued El Khatef	10	ولاية نابل, تونس	10.992,36.805,11.071,36.89	0	0
-r7147636	Ouled Kacem	10	ولاية صفاقس, تونس	11.129,34.675,11.175,34.723	0	0
-r7150169	Ouled el Hadj	11	ولاية قفصة, تونس	9.284,34.22,9.394,34.321	0	0
-r7152214	Oued Beja Nord	10	ولاية المهدية, تونس	10.843,35.33,10.908,35.381	0	0
-r7152254	Ouled Salah	10	ولاية المهدية, تونس	10.882,35.411,10.936,35.461	0	0
-r7152269	Ouled Hannachi	10	ولاية المهدية, تونس	10.427,35.254,10.483,35.341	0	0
-r7169565	Ouled Haffouz	10	ولاية سيدي بوزيد, تونس	9.802,35.057,9.885,35.11	0	0
-r7189493	Oued Zarga	10	ولاية باجة, تونس	9.392,36.614,9.464,36.686	9	0
-r7189495	Ouechtata	10	ولاية باجة, تونس	8.926,36.906,9.007,36.965	0	0
+r7114462	Oum El Abouab	10	Zaghouan Governorate, Tunisia	9.719,36.101,9.916,36.263	0	0
+r75511	Oulmes	10	Pays de la Loire, France	-0.697,46.376,-0.623,46.415	10	5
 r7635028	Oulton Broad	10	England, United Kingdom	1.688,52.46,1.73,52.49	10	0
-r7919264	Ourentela	11	Coimbra, Portugal	-8.548,40.349,-8.538,40.356	0	0
+r7919264	Ourentela	11	Portugal	-8.548,40.349,-8.538,40.356	0	0
 r7925771	Oulston	10	England, United Kingdom	-1.185,54.144,-1.128,54.17	9	0
-r79733	Ourches	10	Auvergne-Rhône-Alpes, France	5.012,44.792,5.076,44.82	10	4
-r8014247	Ouli	10	江西省, 中国	114.769,27.882,114.874,27.997	7	0
-r8171792	Outing Subdistrict	6	广东省, 中国	116.694,23.405,116.729,23.462	8	9
+r79733	Ourches	10	Auvergne-Rhône-Alpes, France	5.012,44.793,5.076,44.82	10	4
+r79794	Oudtshoorn Local Municipality	6	Western Cape, South Africa	21.657,-33.888,22.774,-33.315	11	0
+r8014247	Ouli	9	Jiangxi, China	114.769,27.882,114.874,27.997	7	0
+r8100164	Outaouais	4	Quebec, Canada	-77.932,45.372,-74.699,47.848	14	0
 r8244042	Out Rawcliffe	11	England, United Kingdom	-2.956,53.851,-2.867,53.906	9	0
 r8350240	Ousby	10	England, United Kingdom	-2.635,54.694,-2.441,54.757	9	0
-r8376976	Oughterside and Allerby	6	England, United Kingdom	-3.45,54.733,-3.348,54.763	8	0
+r8540846	Outarville	10	Centre-Val de Loire, France	1.994,48.184,2.055,48.231	0	6
 r8554097	Ouston	10	England, United Kingdom	-1.604,54.876,-1.581,54.899	9	0
 r8650328	Outjo	9	Kunene Region, Namibia	16.14,-20.132,16.181,-20.096	12	0
-r8654500	Oumiao	9	湖北省, 中国	112.009,31.781,112.228,31.92	8	0
-r90140	Ourém	9	Pará, Brasil	-47.329,-1.612,-46.968,-1.365	10	8
+r8654500	Oumiao	9	Hubei, China	112.009,31.781,112.228,31.92	8	0
+r90140	Ourém	9	Pará, Brazil	-47.329,-1.612,-46.968,-1.365	10	8
 r9201569	Outram	10	Nova Scotia, Canada	-65.245,44.937,-65.193,44.974	0	0
-r9213433	Ouwegem	10	Vlaanderen, België / Belgique / Belgien	3.586,50.907,3.632,50.94	11	0
-r960300	Outrijve	10	Vlaanderen, België / Belgique / Belgien	3.41,50.747,3.443,50.77	9	0
-r964028	Ouveillan	10	Occitanie, France	2.923,43.266,3.014,43.32	11	6
+r9213433	Ouwegem	10	Flanders, Belgium	3.586,50.907,3.632,50.94	11	0
+r960300	Outrijve	10	Flanders, Belgium	3.41,50.747,3.443,50.77	9	0
+r964028	Ouveillan	10	Occitania, France	2.923,43.266,3.014,43.32	11	6
+r9907748	Oudgi Tahsil	4	Chhattisgarh, India	82.497,23.36,83.056,23.919	0	0
 r9187172	Oulu	6	Wisconsin, United States	-91.553,46.589,-91.426,46.676	11	0

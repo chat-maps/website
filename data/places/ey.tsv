@@ -1,6 +1,6 @@
-n246555059	Eyemouth	9	Alba / Scotland, United Kingdom	-2.122,55.854,-2.057,55.89	13	7
-n4017107867	Eydhafushi	9	މާޅޮސްމަޑުލު ދެކުނުބުރި, ދިވެހިރާއްޖެ	73.052,5.085,73.088,5.121	10	6
-n409193566	Eywan	9	استان ایلام, ایران	46.288,33.81,46.331,33.846	12	8
+n246555059	Eyemouth	9	Scotland, United Kingdom	-2.122,55.854,-2.057,55.89	13	7
+n4017107867	Eydhafushi	9	South Maalhosmadulu, Maldives	73.052,5.085,73.088,5.121	10	6
+n409193566	Eywan	9	Ilam Province, Iran	46.288,33.81,46.331,33.846	12	8
 r102786	Eybens	9	Auvergne-Rhône-Alpes, France	5.732,45.138,5.766,45.167	12	7
 r105280	Eysines	9	Nouvelle-Aquitaine, France	-0.67,44.857,-0.622,44.898	12	8
 r11029949	Eye Hill No. 382	4	Saskatchewan, Canada	-110.005,52.143,-109.574,52.408	8	0
@@ -10,58 +10,62 @@ r115186	Eyjeaux	10	Nouvelle-Aquitaine, France	1.339,45.737,1.415,45.814	10	6
 r117384	Eymoutiers	10	Nouvelle-Aquitaine, France	1.663,45.654,1.796,45.766	12	6
 r11938123	Eyebrow	10	Saskatchewan, Canada	-106.166,50.79,-106.143,50.805	10	0
 r120687	Eyrein	10	Nouvelle-Aquitaine, France	1.9,45.296,2.007,45.359	10	5
-r12142312	Eynatten	10	Wallonie, België / Belgique / Belgien	6.053,50.672,6.131,50.724	11	0
+r12142312	Eynatten	10	Wallonia, Belgium	6.053,50.672,6.131,50.724	11	0
+r1246263	Eyguians	10	Provence-Alpes-Côte d'Azur, France	5.759,44.332,5.803,44.377	10	4
 r127271	Eyzahut	10	Auvergne-Rhône-Alpes, France	4.983,44.546,5.03,44.573	10	4
-r1339892	Eysson	10	Bourgogne-Franche-Comté, France	6.413,47.187,6.449,47.219	10	4
+r1339892	Eysson	10	Bourgogne – Franche-Comté, France	6.413,47.187,6.449,47.219	10	4
 r137102	Eyota	10	Minnesota, United States	-92.254,43.973,-92.219,43.999	10	6
-r14130278	Eyvane kay	9	استان سمنان, ایران	52.043,35.332,52.11,35.359	12	8
-r14358848	Eybach	10	Baden-Württemberg, Deutschland	9.847,48.622,9.9,48.652	3	0
-r14605644	Eyrecourt	10	County Galway, Éire / Ireland	-8.143,53.195,-8.125,53.204	10	0
+r14130278	Eyvane kay	9	Semnan Province, Iran	52.043,35.332,52.11,35.359	12	8
+r14358848	Eybach	10	Baden-Württemberg, Germany	9.847,48.622,9.9,48.652	3	1
+r15028701	Eymür Mahallesi	10	Ordu, Turkey	37.813,40.857,37.837,40.884	6	0
+r16024470	Eyüplü Mahallesi	6	Ordu, Turkey	37.91,40.904,37.945,40.94	0	0
 r1607776	Eye	10	England, United Kingdom	-0.226,52.591,-0.146,52.648	10	0
 r1620629	Eymet	9	Nouvelle-Aquitaine, France	0.348,44.645,0.452,44.707	13	6
-r1621066	Eydelstedt	10	Niedersachsen, Deutschland	8.497,52.624,8.664,52.727	11	6
-r16283720	Eylence	6	Nicosia, Κύπρος - Kıbrıs	33.414,35.134,33.474,35.171	0	0
-r1668138	Eygurande-et-Gardedeuil	10	Nouvelle-Aquitaine, France	0.072,45.037,0.163,45.121	10	5
-r16817936	Eyvandar	10	استان لرستان, ایران	48.237,33.711,48.239,33.713	7	0
-r1684969	Eysins	10	Vaud, Schweiz / Suisse / Svizzera / Svizra	6.188,46.37,6.223,46.39	11	6
+r1621066	Eydelstedt	10	Lower Saxony, Germany	8.497,52.624,8.664,52.726	11	6
+r16283720	Eylence	6	Northern Cyprus, Cyprus	33.414,35.134,33.474,35.171	0	0
+r1668138	Eygurande-et-Gardedeuilh	10	Nouvelle-Aquitaine, France	0.072,45.037,0.163,45.121	10	5
+r1684969	Eysins	10	Vaud, Switzerland	6.188,46.37,6.223,46.39	11	6
 r168953	Eyzin-Pinet	10	Auvergne-Rhône-Alpes, France	4.951,45.452,5.044,45.504	11	6
-r1720104	Eyl District	4	Nugaal نوجال, Soomaaliya الصومال	49.05,7.404,50.176,8.684	9	0
+r1720104	Eyl District	4	Puntland, Somalia	49.05,7.287,50.342,8.684	9	0
 r1736874	Eymouthiers	10	Nouvelle-Aquitaine, France	0.52,45.629,0.576,45.663	10	5
-r1766103	Eyüpsultan	9	İstanbul, Türkiye	28.77,41.024,28.976,41.306	14	11
+r1766103	Eyüpsultan	9	Istanbul, Turkey	28.77,41.024,28.976,41.306	14	11
 r1767434	Eynesse	10	Nouvelle-Aquitaine, France	0.115,44.807,0.186,44.829	10	5
-r1835985	Eynesil	9	Giresun, Türkiye	39.088,40.951,39.182,41.079	11	8
-r18456660	Eyn Marmia	10	محافظة نینوى, العراق	43.387,35.824,43.395,35.829	0	0
-r18485684	Eyn Hawiah	10	محافظة صلاح الدين, العراق	43.308,35.542,43.319,35.554	0	0
-r1853255	Eye and Dunsden	6	England, United Kingdom	-0.969,51.459,-0.893,51.507	8	0
+r18052696	Eyüp Sultan Mahallesi	6	Gaziantep, Turkey	37.807,37.014,37.82,37.027	0	0
+r18299958	Eymir Köyü	10	Tokat, Turkey	37.542,40.433,37.594,40.481	7	4
+r1835985	Eynesil	9	Giresun, Turkey	39.088,40.951,39.182,41.079	11	8
+r18396710	Eysturkommuna	5	Faroe Islands	-6.882,62.158,-6.629,62.241	10	6
 r1863606	Eyzerac	10	Nouvelle-Aquitaine, France	0.87,45.369,0.936,45.408	10	5
-r18819593	Eyota	6	Minnesota, United States	-92.319,43.934,-92.199,44.021	0	0
-r1953655	Eycheil	10	Occitanie, France	1.138,42.935,1.177,42.971	10	5
-r2014297	Eystrup	10	Niedersachsen, Deutschland	9.162,52.726,9.31,52.804	12	7
+r18819593	Eyota Township	6	Minnesota, United States	-92.319,43.934,-92.199,44.021	0	0
+r1953655	Eycheil	10	Occitania, France	1.138,42.935,1.177,42.971	10	5
+r2014297	Eystrup	10	Lower Saxony, Germany	9.162,52.726,9.31,52.804	12	7
 r2275833	Eynsford	10	England, United Kingdom	0.158,51.327,0.236,51.384	12	0
 r2460523	Eysus	10	Nouvelle-Aquitaine, France	-0.602,43.124,-0.561,43.158	10	5
-r255668	Eywiller	10	Grand Est, France	7.105,48.857,7.145,48.884	10	4
+r255668	Eywiller	10	Great East, France	7.105,48.857,7.145,48.884	10	4
 r2599083	Eythorne	10	England, United Kingdom	1.232,51.187,1.287,51.216	9	6
-r2721278	Eys	10	Limburg, Nederland	5.908,50.817,5.972,50.846	11	6
-r2721309	Eygelshoven	10	Limburg, Nederland	6.045,50.887,6.08,50.906	12	6
+r2721278	Eys	10	Limburg, Netherlands	5.908,50.817,5.972,50.846	11	6
+r2721309	Eygelshoven	10	Limburg, Netherlands	6.045,50.887,6.08,50.906	12	6
 r2905555	Eyroles	10	Auvergne-Rhône-Alpes, France	5.215,44.397,5.278,44.432	10	2
 r2931003	Eygurande	10	Nouvelle-Aquitaine, France	2.364,45.636,2.483,45.713	11	5
 r2946385	Eyburie	10	Nouvelle-Aquitaine, France	1.597,45.424,1.691,45.513	10	5
-r310316	Eyendorf	10	Niedersachsen, Deutschland	10.109,53.17,10.189,53.217	11	6
-r3677452	Eyyübiye	9	Şanlıurfa, Türkiye	38.484,36.811,39.554,37.185	11	11
-r3731148	Eysturoy region	3	Føroyar, Danmark	-7.117,62.056,-6.589,62.342	8	8
-r3836951	Eyumodjock	9	Southwest, Cameroun	8.832,5.3,9.136,5.911	9	0
+r310316	Eyendorf	10	Lower Saxony, Germany	10.109,53.17,10.189,53.217	11	6
+r3251667	Eyvirat	10	Nouvelle-Aquitaine, France	0.702,45.306,0.772,45.351	10	4
+r3254946	Eyliac	10	Nouvelle-Aquitaine, France	0.811,45.13,0.897,45.188	10	5
+r3677452	Eyyübiye	9	Şanlıurfa, Turkey	38.484,36.811,39.554,37.185	11	11
+r3731148	Eysturoy region	4	Faroe Islands	-7.117,62.056,-6.589,62.342	8	8
+r3836951	Eyumodjock	9	Southwest, Cameroon	8.832,5.3,9.136,5.911	9	0
 r398976	Eyrans	10	Nouvelle-Aquitaine, France	-0.627,45.181,-0.596,45.212	10	5
 r4078146	Eyeworth	10	England, United Kingdom	-0.2,52.077,-0.149,52.102	9	0
-r409749	Eyne	10	Occitanie, France	2.065,42.414,2.157,42.494	11	4
+r409749	Eyne	10	Occitania, France	2.065,42.414,2.157,42.494	11	4
 r4239870	Eynsham	10	England, United Kingdom	-1.44,51.762,-1.347,51.801	11	0
 r4740277	Eyke	10	England, United Kingdom	1.362,52.085,1.438,52.128	9	0
 r4840612	Eye	9	England, United Kingdom	1.11,52.293,1.2,52.339	12	6
 r49567	Eymeux	10	Auvergne-Rhône-Alpes, France	5.141,45.048,5.214,45.085	10	6
 r544063	Eydoche	10	Auvergne-Rhône-Alpes, France	5.314,45.431,5.356,45.456	10	5
-r56092	Eyjafjarðarsveit	4	Norðurland eystra, Ísland	-18.634,64.772,-17.823,65.684	10	0
-r56200	Eyja- og Miklaholtshreppur	4	Vesturland, Ísland	-22.9,64.769,-22.233,64.948	10	0
+r56092	Eyjafjarðarsveit	4	Iceland	-18.634,64.772,-17.823,65.684	10	0
+r56200	Eyja- og Miklaholtshreppur	4	Iceland	-22.9,64.769,-22.233,64.948	10	0
+r5824233	Eyeries	10	Ireland	-9.975,51.679,-9.949,51.709	11	0
+r5836607	Eyershausen	10	Lower Saxony, Germany	9.957,51.915,9.998,51.941	7	0
 r58413	Eydon	10	England, United Kingdom	-1.236,52.134,-1.186,52.16	10	0
-r6188436	Eye, Moreton and Ashton	6	England, United Kingdom	-2.749,52.248,-2.69,52.296	8	0
 r6188495	Eyton	10	England, United Kingdom	-2.79,52.237,-2.746,52.271	10	0
 r7011581	Eyton upon the Weald Moors	11	England, United Kingdom	-2.541,52.718,-2.494,52.743	9	0
 r70650	Eyguières	10	Provence-Alpes-Côte d'Azur, France	4.953,43.648,5.073,43.753	13	7
@@ -73,6 +77,7 @@ r77894	Eygaliers	10	Auvergne-Rhône-Alpes, France	5.257,44.22,5.318,44.257	10	4
 r80286	Eygluy-Escoulin	10	Auvergne-Rhône-Alpes, France	5.16,44.766,5.243,44.838	10	3
 r80450	Eygliers	10	Provence-Alpes-Côte d'Azur, France	6.604,44.664,6.722,44.729	11	5
 r8355250	Eyre	6	South Australia, Australia	138.636,-34.697,138.662,-34.681	9	0
-r903703	Eyvan County	4	استان ایلام, ایران	45.845,33.69,46.458,34.038	11	0
+r903703	Eyvan County	4	Ilam Province, Iran	45.845,33.69,46.458,34.038	11	0
 r9067981	Eyraud-Crempse-Maurens	6	Nouvelle-Aquitaine, France	0.417,44.897,0.55,44.974	10	6
+r948015	Eyam	10	England, United Kingdom	-1.712,53.274,-1.647,53.314	14	0
 r948015	Eyam CP	10	England, United Kingdom	-1.712,53.274,-1.647,53.314	14	0

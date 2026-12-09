@@ -23,8 +23,7 @@ GeoDesk's AGPL-3.0 source.
 
 Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
 iD's tagging schema (ISC). The place index in `data/places/` is ODbL, derived
-from © OpenStreetMap contributors via Overture Maps Foundation (only fields
-Overture attributes to OpenStreetMap), ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
+from © OpenStreetMap contributors, ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
 (MIT, © Tailwind Labs Inc.). Transit timetables come from each agency's open
 GTFS feed, by way of the Mobility Database (see `data/transit/feeds.json`),
 under that agency's open data licence (each built feed file records it).

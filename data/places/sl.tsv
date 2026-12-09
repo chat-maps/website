@@ -1,733 +1,670 @@
-n10957525366	Slawi	9	Jawa Tengah, Indonesia	109.118,-7.001,109.155,-6.965	11	0
-n10960085968	Sluke	9	Jawa Tengah, Indonesia	111.48,-6.652,111.516,-6.616	0	0
-n14003807423	Slogohimo	9	Jawa Tengah, Indonesia	111.16,-7.846,111.197,-7.81	9	0
-n1972340571	Slavyanovo	9	Плевен, България	24.846,43.447,24.896,43.483	11	7
+n10957525366	Slawi	9	Central Java, Indonesia	109.118,-7.001,109.155,-6.965	11	0
+n10960085968	Sluke	9	Central Java, Indonesia	111.48,-6.652,111.516,-6.616	0	0
+n14003807423	Slogohimo	9	Central Java, Indonesia	111.16,-7.846,111.197,-7.81	9	0
+n1972340571	Slavyanovo	9	Pleven, Bulgaria	24.846,43.447,24.896,43.483	11	7
 n254074328	Slim River	9	Perak, Malaysia	101.385,3.813,101.421,3.849	11	0
-n27536827	Slagelse	9	Region Sjælland, Danmark	11.321,55.388,11.384,55.424	13	9
-n286131994	Slough	9	England, United Kingdom	-0.641,51.482,-0.547,51.54	16	10
-n30894276	Slovenske Konjice	9	Slovenske Konjice, Slovenija	15.397,46.32,15.449,46.356	12	7
-n31058189	Sliven	8	Сливен, България	26.288,42.662,26.343,42.702	14	9
-n39284817	Slovenska Bistrica	9	Slovenska Bistrica, Slovenija	15.547,46.374,15.599,46.41	13	7
-n4444911831	Slahung	9	Jawa Timur, Indonesia	111.396,-8.054,111.433,-8.018	0	0
-n64001817	Slovenj Gradec	9	Slovenj Gradec, Slovenija	15.053,46.491,15.105,46.527	14	7
-n99967143	Slobozia	8	Ialomița, România	27.337,44.546,27.387,44.582	14	9
-r10064334	Slagle	6	Michigan, United States	-85.821,44.251,-85.7,44.338	8	0
-r1016575	Slobodo-Turinsky District	4	Свердловская область, Россия	63.872,57.32,64.997,57.894	10	0
-r10166128	Slavyanka	9	Приморский край, Россия	131.36,42.832,131.439,42.915	13	8
+n27536827	Slagelse	9	Region Zealand, Denmark	11.321,55.388,11.384,55.424	13	9
+n31058189	Sliven	8	Sliven, Bulgaria	26.288,42.662,26.343,42.702	14	9
+n4444911831	Slahung	9	East Java, Indonesia	111.396,-8.054,111.433,-8.018	0	0
+r10064334	Slagle Township	6	Michigan, United States	-85.821,44.251,-85.7,44.338	8	0
+r1016575	Slobodo-Turinsky District	4	Sverdlovsk Oblast, Russia	63.872,57.32,64.997,57.894	10	0
+r10166128	Slavyanka	9	Primorsky Krai, Russia	131.36,42.832,131.439,42.915	13	8
 r1022344	Sloley	10	England, United Kingdom	1.386,52.753,1.42,52.774	9	4
-r10296917	Slanci	10	Централна Србија, Србија	20.542,44.781,20.595,44.823	10	6
-r10315439	"Slavija"	6	Vukovarsko-srijemska županija, Hrvatska	18.785,45.298,18.846,45.327	0	0
-r10366923	Slava Cercheză	4	Tulcea, România	28.486,44.823,28.672,44.935	11	0
-r10514249	Slimnic	4	Sibiu, România	24.073,45.89,24.286,45.997	0	0
-r10541213	Sluizen	10	Vlaanderen, België / Belgique / Belgien	5.518,50.757,5.553,50.775	9	0
+r10296917	Slanci	10	Central Serbia, Serbia	20.542,44.781,20.595,44.823	10	6
+r10366923	Slava Cercheză	10	Romania	28.486,44.823,28.672,44.935	11	6
+r10514249	Slimnic	10	Romania	24.073,45.89,24.286,45.997	10	6
+r10541213	Sluizen	10	Flanders, Belgium	5.518,50.757,5.553,50.775	9	0
 r10625161	Sloping Main	11	Tasmania, Australia	147.618,-43.052,147.736,-42.935	8	0
-r10697308	Slănic	4	Prahova, România	25.894,45.193,25.98,45.284	0	0
-r10698044	Slobozia	4	Ialomița, România	27.303,44.496,27.451,44.721	7	0
-r10715760	Slănic-Moldova	4	Bacău, România	26.331,46.137,26.589,46.27	0	0
-r10746722	Slavagora	10	Zagrebačka županija, Hrvatska	15.698,45.764,15.728,45.776	8	3
-r11030770	Slenfa Subdistrict	5	محافظة اللاذقية, سوريا	36.104,35.547,36.221,35.704	0	0
-r11048975	Ślepowrony	10	Woj Mazowieckie, Polska	20.48,52.61,20.511,52.632	9	0
-r1104970	Slyudyansky District	4	Иркутская область, Россия	102.855,51.13,104.877,51.989	11	0
-r11085639	Slobidka Bilshivtsivska	10	Івано-Франківська область, Україна	24.697,49.163,24.735,49.183	8	5
-r11092095	Sloboda	10	Івано-Франківська область, Україна	24.676,49.251,24.701,49.271	8	5
-r11154749	Slobozhanske	10	Харківська область, Україна	36.574,49.367,36.585,49.373	8	5
-r11162379	Slyzneve	10	Харківська область, Україна	37.416,50.175,37.428,50.183	8	1
-r11171016	Slobozhanske	10	Харківська область, Україна	35.676,49.588,35.695,49.605	9	6
-r11175694	Slobidske	10	Харківська область, Україна	36.441,50.017,36.452,50.022	9	5
-r11343636	Slabada	11	Віцебская вобласць, Беларусь	28.872,55.459,28.89,55.467	4	0
-r11368365	Slobidka	10	Житомирська область, Україна	28.868,50.439,28.918,50.465	9	5
-r11544650	Slobozia	4	Giurgiu, România	25.821,43.809,25.953,43.894	0	0
-r11675401	Slacks Creek	6	Queensland, Australia	153.116,-27.662,153.164,-27.614	10	0
+r10697308	Slănic	9	Romania	25.894,45.193,25.98,45.284	6	7
+r10698044	Slobozia	8	Romania	27.303,44.496,27.451,44.721	14	9
+r10715760	Slănic-Moldova	9	Romania	26.331,46.137,26.589,46.27	5	6
+r10746722	Slavagora	10	Croatia	15.698,45.764,15.728,45.776	8	3
+r11030770	Slenfa Subdistrict	4	Latakia Governorate, Syria	36.104,35.547,36.221,35.704	0	0
+r11048975	Ślepowrony	10	Masovian Voivodeship, Poland	20.48,52.61,20.511,52.632	9	0
+r1104970	Slyudyansky District	4	Irkutsk Oblast, Russia	102.855,51.13,104.877,51.989	11	0
+r11085639	Slobidka Bilshivtsivska	10	Ivano-Frankivsk Oblast, Ukraine	24.697,49.163,24.735,49.183	8	5
+r11092095	Sloboda	10	Ivano-Frankivsk Oblast, Ukraine	24.676,49.251,24.701,49.271	8	5
+r11171016	Slobozhanske	10	Kharkiv Oblast, Ukraine	35.676,49.588,35.695,49.605	9	6
+r11175694	Slobidske	10	Kharkiv Oblast, Ukraine	36.441,50.017,36.452,50.022	9	5
+r11368365	Slobidka	10	Zhytomyr Oblast, Ukraine	28.868,50.439,28.918,50.465	9	5
+r11544650	Slobozia	10	Romania	25.821,43.809,25.953,43.894	10	6
 r11675904	Sladevale	6	Queensland, Australia	152.049,-28.201,152.127,-28.129	8	0
-r11677508	Slade Point	6	Queensland, Australia	149.193,-21.096,149.229,-21.064	9	0
-r11682649	Slaharwotan	10	Jawa Timur, Indonesia	112.153,-7.309,112.184,-7.259	7	0
-r11691078	Slaty Creek	6	Victoria, Australia	143.235,-36.587,143.369,-36.492	0	0
-r1179626	Slavsky District	4	Калининградская область, Россия	21.179,54.734,21.841,55.294	11	0
+r11682649	Slaharwotan	10	East Java, Indonesia	112.153,-7.309,112.184,-7.259	7	0
+r117097	Slough	9	England, United Kingdom	-0.66,51.468,-0.49,51.539	16	10
+r1179626	Slavsky District	4	Kaliningrad, Russia	21.179,54.734,21.841,55.294	11	0
 r12001551	Sliding Hills No. 273	4	Saskatchewan, Canada	-102.432,51.387,-102.006,51.652	8	0
 r12143367	Slemon Park	6	Prince Edward Island, Canada	-63.847,46.426,-63.808,46.461	0	0
-r12243546	Šlapės	10	Utenos apskritis, Lietuva	25.462,55.392,25.48,55.403	4	1
-r12250345	Slana	10	Sisačko-moslavačka županija, Hrvatska	16.107,45.426,16.173,45.457	0	3
-r12251714	Slavuta Urban Hromada	6	Хмельницька область, Україна	26.733,50.19,26.943,50.328	8	0
-r12254431	Slatina Pokupska	10	Sisačko-moslavačka županija, Hrvatska	15.999,45.453,16.042,45.489	8	3
-r12254556	Šljivovac	10	Sisačko-moslavačka županija, Hrvatska	15.876,45.423,15.905,45.457	8	3
-r12256191	Slavsko Polje	10	Sisačko-moslavačka županija, Hrvatska	15.766,45.343,15.827,45.389	10	5
-r12280140	Slovinci	10	Sisačko-moslavačka županija, Hrvatska	16.63,45.266,16.692,45.335	9	4
+r12243546	Šlapės	10	Utena County, Lithuania	25.462,55.392,25.479,55.403	4	1
+r12250345	Slana	10	Croatia	16.107,45.426,16.173,45.457	0	3
+r12251714	Slavuta Urban Hromada	5	Khmelnytskyi Oblast, Ukraine	26.733,50.19,26.943,50.328	8	0
+r12254431	Slatina Pokupska	10	Croatia	15.999,45.453,16.042,45.489	8	3
+r12254556	Šljivovac	10	Croatia	15.876,45.423,15.905,45.457	8	3
+r12256191	Slavsko Polje	10	Croatia	15.766,45.343,15.827,45.389	10	5
+r12280140	Slovinci	10	Croatia	16.63,45.266,16.692,45.335	9	4
 r122983	Sleepy Hollow	10	Illinois, United States	-88.336,42.079,-88.291,42.103	11	7
-r12300461	Slabinja	10	Sisačko-moslavačka županija, Hrvatska	16.628,45.197,16.726,45.231	10	5
-r12336388	Slobidka-Kulchiievetska Rural Hromada	6	Хмельницька область, Україна	26.56,48.531,26.809,48.741	8	0
-r12350877	Šlapių Priemiestis	10	Vilniaus apskritis, Lietuva	24.718,55.259,24.751,55.273	5	3
-r12450487	Slackbuie	6	Alba / Scotland, United Kingdom	-4.233,57.412,-4.175,57.456	0	0
-r12465435	Slavutych Urban Hromada	6	Київська область, Україна	30.586,51.509,30.789,51.553	9	0
-r12489229	Šlevėtrai	10	Vilniaus apskritis, Lietuva	25.189,55.057,25.215,55.073	6	2
-r1249570	Sllovë	10	Qarku i Dibrës, Shqipëria	20.34,41.75,20.529,41.827	9	6
-r12501558	Śledziówka	11	Woj Pomorskie, Polska	19.172,53.999,19.196,54.01	0	0
-r12513789	Šlapės	10	Utenos apskritis, Lietuva	25.676,55.42,25.7,55.437	5	1
-r12629405	Slivo Pole	9	Русе, България	26.147,43.899,26.231,43.989	11	0
-r12643861	Slaveevo	10	Добрич, България	27.884,43.442,27.965,43.486	9	0
+r12300461	Slabinja	10	Croatia	16.628,45.197,16.726,45.231	10	5
+r12336388	Slobidka-Kulchiievetska Rural Hromada	5	Khmelnytskyi Oblast, Ukraine	26.56,48.531,26.809,48.741	8	0
+r12350877	Šlapių Priemiestis	10	Vilnius County, Lithuania	24.718,55.259,24.751,55.273	5	3
+r12465435	Slavutych Urban Hromada	5	Kyiv Oblast, Ukraine	30.586,51.509,30.789,51.553	9	0
+r12489229	Šlevėtrai	10	Vilnius County, Lithuania	25.189,55.057,25.215,55.073	6	2
+r1249570	Sllovë	10	Albania	20.34,41.75,20.529,41.827	9	6
+r12501558	Śledziówka	11	Pomeranian Voivodeship, Poland	19.172,53.999,19.196,54.01	0	0
+r12513789	Šlapės	10	Utena County, Lithuania	25.676,55.42,25.7,55.437	5	1
+r12629405	Slivo Pole	9	Ruse, Bulgaria	26.147,43.899,26.231,43.989	11	0
+r12643861	Slaveevo	10	Dobrich, Bulgaria	27.884,43.442,27.965,43.486	9	0
 r1271257	Slope County	4	North Dakota, United States	-104.046,46.279,-102.925,46.631	12	0
-r12726349	Šlynynė	10	Utenos apskritis, Lietuva	25.029,55.659,25.036,55.665	4	0
-r12789280	Šlynynė	10	Utenos apskritis, Lietuva	25.344,55.408,25.365,55.42	4	0
+r12726349	Šlynynė	10	Utena County, Lithuania	25.029,55.659,25.036,55.665	4	1
+r12789280	Šlynynė	10	Utena County, Lithuania	25.344,55.408,25.365,55.42	4	1
 r128329	Slater	10	Iowa, United States	-93.698,41.868,-93.674,41.889	10	6
-r12855952	Slatinik Drenjski	10	Osječko-baranjska županija, Hrvatska	18.198,45.37,18.277,45.418	8	4
-r12871636	Slikiai	10	Kauno apskritis, Lietuva	24.054,55.193,24.095,55.231	7	3
-r12950884	Slobidka	10	Вінницька область, Україна	29.053,48.894,29.07,48.903	7	3
-r12987722	Sliporod	10	Сумська область, Україна	33.84,51.644,33.862,51.657	8	4
-r12996301	Sliventsi	10	Добрич, България	27.85,43.693,27.887,43.734	8	0
-r12999797	Slatina	10	Силистра, България	27.005,43.962,27.076,44.016	8	0
-r13006692	Šliktinė	10	Klaipėdos apskritis, Lietuva	21.739,56.112,21.805,56.136	7	4
-r13070619	Šlapės	10	Utenos apskritis, Lietuva	25.816,55.726,25.826,55.73	5	2
-r130738	Slaughters	10	Kentucky, United States	-87.508,37.487,-87.496,37.496	10	4
-r13092022	Slabada	10	Šiaulių apskritis, Lietuva	22.688,55.581,22.704,55.589	5	2
-r13092314	Slabada	11	Panevėžio apskritis, Lietuva	24.107,55.558,24.119,55.566	5	1
-r13092317	Slabada	10	Vilniaus apskritis, Lietuva	24.565,55.135,24.612,55.147	5	1
-r13092318	Slabada	10	Vilniaus apskritis, Lietuva	25.314,54.537,25.336,54.551	6	2
-r13092320	Slabada	10	Vilniaus apskritis, Lietuva	25.601,54.705,25.632,54.72	8	4
-r13092321	Slabada	10	Vilniaus apskritis, Lietuva	25.546,54.499,25.574,54.519	6	3
-r13092709	Slabada	10	Panevėžio apskritis, Lietuva	24.154,55.449,24.181,55.468	5	1
-r13092710	Slabada	10	Vilniaus apskritis, Lietuva	24.837,54.564,24.891,54.592	6	3
-r13094653	Slabada	10	Panevėžio apskritis, Lietuva	25.204,55.857,25.23,55.872	5	1
-r13094654	Slabada	10	Vilniaus apskritis, Lietuva	24.777,55.192,24.795,55.203	5	1
-r13094656	Slabada	10	Utenos apskritis, Lietuva	25.7,55.133,25.723,55.146	5	2
-r13094657	Slabada	10	Vilniaus apskritis, Lietuva	25.497,54.359,25.523,54.381	6	3
-r13094659	Slabada	10	Kauno apskritis, Lietuva	24.165,54.646,24.205,54.664	6	2
-r13097917	Slabada	10	Utenos apskritis, Lietuva	24.803,55.708,24.82,55.715	5	0
-r13097920	Slabada	10	Klaipėdos apskritis, Lietuva	21.595,55.543,21.615,55.559	5	1
-r13097921	Slabada	10	Vilniaus apskritis, Lietuva	25.005,55.228,25.023,55.246	5	1
-r13097925	Slabada	6	Vilniaus apskritis, Lietuva	24.943,55.259,24.975,55.282	0	0
-r13106209	Slabada	10	Marijampolės apskritis, Lietuva	23.386,54.71,23.398,54.721	5	1
-r13121857	Slabatka	10	Marijampolės apskritis, Lietuva	23.337,54.331,23.346,54.336	6	1
-r13132256	Slabada	10	Panevėžio apskritis, Lietuva	25.432,56.075,25.46,56.094	5	1
-r13144727	Slobozia	4	Argeș, România	25.138,44.451,25.293,44.569	10	0
-r13144934	Slatina-Timiș	4	Caraș-Severin, România	22.164,45.197,22.52,45.299	0	0
-r13156742	Slabada	10	Kauno apskritis, Lietuva	23.024,55.372,23.054,55.399	7	5
-r131572	Slaughter	10	Louisiana, United States	-91.17,30.708,-91.108,30.737	12	6
-r13182443	Slavikai	10	Marijampolės apskritis, Lietuva	22.728,54.936,22.79,54.976	8	5
-r132029	Slidell	9	Louisiana, United States	-89.838,30.217,-89.723,30.358	14	8
-r13216949	Ślężany	10	Woj Mazowieckie, Polska	21.224,52.513,21.273,52.534	9	0
-r13265886	Slavianovo	10	Търговище, България	26.12,43.263,26.216,43.312	10	0
-r13344125	Slampe	10	Tukuma novads, Latvija	23.28,56.84,23.317,56.859	9	5
-r13431302	Slivak	10	Шумен, България	26.902,43.418,26.971,43.457	8	0
-r13477365	Slanchevo	10	Варна, България	27.663,43.205,27.743,43.272	10	5
-r13477477	Slaveykovo	10	Варна, България	27.165,43.072,27.29,43.147	9	0
-r13477516	Sladka Voda	10	Варна, България	27.207,43.041,27.255,43.085	9	0
-r13489870	Slivito	10	Стара Загора, България	25.626,42.637,25.697,42.721	8	0
-r13514256	Śladów	10	Woj Mazowieckie, Polska	20.243,52.354,20.336,52.391	9	5
-r1362238	Slavianin	10	Стара Загора, България	25.154,42.422,25.218,42.492	8	0
-r13630809	Sloviansk urban hromada	6	Донецька область, Україна	37.412,48.809,37.719,48.899	10	0
-r13672421	Slava	11	Чернігівська область, Україна	32.182,51.963,32.193,51.968	7	2
-r13677962	Slobozia Mândra	4	Teleorman, România	24.628,43.897,24.787,43.977	0	0
+r128505	Sloan	10	Iowa, United States	-96.238,42.224,-96.214,42.243	10	6
+r12855952	Slatinik Drenjski	10	Croatia	18.198,45.37,18.277,45.418	8	4
+r12871636	Slikiai	10	Kaunas County, Lithuania	24.054,55.193,24.095,55.231	7	3
+r12950884	Slobidka	10	Vinnytsia Oblast, Ukraine	29.053,48.894,29.07,48.903	7	3
+r12987722	Sliporod	10	Sumy Oblast, Ukraine	33.84,51.644,33.862,51.657	8	4
+r12988883	Slipčići	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.782,43.215,17.834,43.269	9	4
+r12996301	Sliventsi	10	Dobrich, Bulgaria	27.85,43.693,27.887,43.734	8	0
+r12999797	Slatina	10	Silistra, Bulgaria	27.005,43.962,27.076,44.016	8	0
+r13006692	Šliktinė	10	Klaipėda County, Lithuania	21.739,56.112,21.805,56.136	7	4
+r13070619	Šlapės	10	Utena County, Lithuania	25.816,55.726,25.826,55.73	5	2
+r130738	Slaughters	8	Kentucky, United States	-87.508,37.487,-87.496,37.496	10	4
+r13092022	Slabada	10	Šiauliai County, Lithuania	22.688,55.581,22.704,55.589	5	2
+r13092314	Slabada	11	Panevėžys County, Lithuania	24.107,55.558,24.119,55.566	5	1
+r13092317	Slabada	10	Vilnius County, Lithuania	24.565,55.135,24.612,55.147	5	1
+r13092318	Slabada	10	Vilnius County, Lithuania	25.314,54.537,25.336,54.551	6	2
+r13092320	Slabada	10	Vilnius County, Lithuania	25.601,54.705,25.632,54.72	8	4
+r13092321	Slabada	10	Vilnius County, Lithuania	25.546,54.499,25.574,54.519	6	3
+r13092709	Slabada	10	Panevėžys County, Lithuania	24.154,55.449,24.181,55.468	5	1
+r13092710	Slabada	10	Vilnius County, Lithuania	24.837,54.564,24.891,54.592	6	3
+r13094653	Slabada	10	Panevėžys County, Lithuania	25.204,55.857,25.23,55.872	5	1
+r13094654	Slabada	10	Vilnius County, Lithuania	24.777,55.192,24.795,55.203	5	1
+r13094656	Slabada	10	Utena County, Lithuania	25.7,55.133,25.723,55.146	5	2
+r13094657	Slabada	10	Vilnius County, Lithuania	25.497,54.359,25.523,54.381	6	3
+r13094659	Slabada	10	Kaunas County, Lithuania	24.165,54.646,24.205,54.664	6	2
+r13097917	Slabada	10	Utena County, Lithuania	24.803,55.708,24.82,55.715	5	1
+r13097920	Slabada	10	Klaipėda County, Lithuania	21.595,55.543,21.615,55.559	5	1
+r13097921	Slabada	10	Vilnius County, Lithuania	25.005,55.228,25.023,55.246	5	1
+r13097925	Slabada	10	Vilnius County, Lithuania	24.943,55.259,24.975,55.282	5	3
+r13106209	Slabada	10	Marijampolė County, Lithuania	23.386,54.71,23.398,54.721	5	1
+r13121857	Slabatka	10	Marijampolė County, Lithuania	23.337,54.331,23.346,54.336	6	1
+r13132256	Slabada	10	Panevėžys County, Lithuania	25.432,56.075,25.46,56.094	5	1
+r13144727	Slobozia	10	Romania	25.138,44.451,25.293,44.569	7	7
+r13144934	Slatina-Timiș	10	Romania	22.164,45.197,22.52,45.299	8	6
+r13156742	Slabada	10	Kaunas County, Lithuania	23.024,55.372,23.054,55.399	7	5
+r131572	Slaughter	9	Louisiana, United States	-91.17,30.708,-91.108,30.737	12	6
+r13182443	Slavikai	10	Marijampolė County, Lithuania	22.728,54.936,22.79,54.976	8	5
+r132029	Slidell	8	Louisiana, United States	-89.838,30.217,-89.723,30.358	14	8
+r13216949	Ślężany	10	Masovian Voivodeship, Poland	21.224,52.513,21.273,52.534	9	0
+r13265886	Slavianovo	10	Targovishte, Bulgaria	26.12,43.263,26.216,43.312	10	0
+r13344125	Slampe	10	Latvia	23.28,56.84,23.317,56.859	9	5
+r13431302	Slivak	10	Shumen, Bulgaria	26.902,43.418,26.971,43.457	8	0
+r13477365	Slanchevo	10	Varna, Bulgaria	27.663,43.205,27.743,43.272	10	5
+r13477477	Slaveykovo	10	Varna, Bulgaria	27.165,43.072,27.29,43.147	9	0
+r13477516	Sladka Voda	10	Varna, Bulgaria	27.207,43.041,27.255,43.085	9	0
+r13489870	Slivito	10	Stara Zagora, Bulgaria	25.626,42.637,25.697,42.721	8	0
+r13514256	Śladów	10	Masovian Voivodeship, Poland	20.243,52.354,20.336,52.391	9	5
+r13630809	Sloviansk urban hromada	5	Donetsk Oblast, Ukraine	37.412,48.809,37.719,48.899	10	0
+r13672421	Slava	11	Chernihiv Oblast, Ukraine	32.182,51.963,32.193,51.968	7	2
+r13677962	Slobozia Mândra	10	Romania	24.628,43.897,24.787,43.977	7	6
 r136997	Sleepy Eye	10	Minnesota, United States	-94.74,44.285,-94.705,44.312	13	7
 r137006	Slayton	10	Minnesota, United States	-95.784,43.977,-95.743,44.008	11	6
 r13706452	Slocomb	10	Alabama, United States	-85.621,31.088,-85.569,31.133	11	6
-r1381462	Sleen	10	Drenthe, Nederland	6.762,52.747,6.829,52.787	11	6
-r13838168	Slobozia Moară	4	Dâmbovița, România	25.687,44.574,25.764,44.615	0	0
-r1394100	Slijpe	10	Vlaanderen, België / Belgique / Belgien	2.793,51.118,2.877,51.18	9	0
-r14043801	Śliwin	10	Woj Zachodniopomorskie, Polska	15.016,54.063,15.066,54.085	9	4
+r1381462	Sleen	10	Drenthe, Netherlands	6.762,52.747,6.829,52.787	11	6
+r13838168	Slobozia Moară	10	Romania	25.687,44.574,25.764,44.615	7	6
+r1394100	Slijpe	10	Flanders, Belgium	2.793,51.118,2.877,51.18	9	0
+r14043801	Śliwin	10	West Pomeranian Voivodeship, Poland	15.016,54.063,15.066,54.085	9	4
 r14053021	Sleepy Hollow Lake	10	New York, United States	-73.821,42.283,-73.795,42.321	10	6
 r140844	Slater	10	Missouri, United States	-93.082,39.215,-93.047,39.232	12	6
 r14296	Slovakia	1		16.833,47.731,22.566,49.614	19	13
-r14339469	Sloboda-Hulivska	10	Вінницька область, Україна	27.426,48.929,27.453,48.945	8	5
-r144824	Sleeuwijk	10	Noord-Brabant, Nederland	4.909,51.797,4.97,51.829	11	7
-r14546898	Sleat	6	Alba / Scotland, United Kingdom	-6.039,57.018,-5.668,57.224	0	0
-r1460436	Slagharen	10	Overijssel, Nederland	6.514,52.611,6.586,52.654	12	6
-r14605353	Slane	10	County Meath, Éire / Ireland	-6.555,53.701,-6.529,53.716	13	0
-r14732008	Slobozia Conachi	4	Galați, România	27.69,45.518,27.855,45.638	10	0
-r14735425	Slobozia Ciorăști	4	Vrancea, România	27.121,45.54,27.285,45.655	10	0
-r14735431	Slobozia Bradului	4	Vrancea, România	26.985,45.448,27.083,45.518	10	0
-r1475473	Slochteren	10	Groningen, Nederland	6.738,53.182,6.842,53.245	10	6
-r14778540	Slatina	4	Suceava, România	25.84,47.338,26.068,47.485	0	0
-r14988937	Sledge	10	Mississippi, United States	-90.231,34.425,-90.211,34.438	11	5
-r14988962	Slate Springs	11	Mississippi, United States	-89.385,33.733,-89.365,33.751	9	0
-r15079776	Slampes pagasts	6	Tukuma novads, Latvija	23.16,56.813,23.506,56.933	9	6
-r15312672	Slavsk	9	Калининградская область, Россия	21.655,55.034,21.694,55.052	12	7
-r1537415	Slobodinovka	10	Мордовия, Россия	43.967,54.062,43.981,54.07	6	4
-r15656854	Slani Potok	10	Krapinsko-zagorska županija, Hrvatska	16.012,45.946,16.04,45.968	8	5
-r15686555	Slivonja Jarek	10	Krapinsko-zagorska županija, Hrvatska	15.851,46.095,15.866,46.113	0	3
-r15754829	Slime	10	Splitsko-dalmatinska županija, Hrvatska	16.824,43.406,16.89,43.433	9	4
-r158221	Sluiskil	10	Zeeland, Nederland	3.794,51.266,3.879,51.314	11	6
-r15850593	Sljeme	6	Krapinsko-zagorska županija, Hrvatska	15.954,45.902,16.006,45.949	8	0
-r15869326	Slivno	10	Splitsko-dalmatinska županija, Hrvatska	17.16,43.312,17.298,43.368	10	5
-r15900229	Slatina Svedruška	10	Krapinsko-zagorska županija, Hrvatska	15.804,46.151,15.827,46.169	7	5
-r15900911	Slivno Ravno	11	Dubrovačko-neretvanska županija, Hrvatska	17.516,42.948,17.572,42.971	9	1
-r15903774	Slano	10	Dubrovačko-neretvanska županija, Hrvatska	17.859,42.765,17.914,42.811	12	5
-r15917376	Slapnica	10	Zagrebačka županija, Hrvatska	15.602,45.77,15.64,45.786	8	2
-r15917378	Slani Dol	10	Zagrebačka županija, Hrvatska	15.611,45.782,15.648,45.804	8	4
-r15927002	Slatina	10	Zagrebačka županija, Hrvatska	16.356,45.949,16.394,45.978	0	0
-r15964199	Slavetić	10	Zagrebačka županija, Hrvatska	15.524,45.688,15.555,45.733	9	3
-r16017094	Sližiūnai	10	Vilniaus apskritis, Lietuva	25.254,54.422,25.287,54.452	6	3
-r16128288	Śliwiny	10	Woj Pomorskie, Polska	18.691,54.049,18.746,54.075	8	4
-r16178842	Sllatinë	10	Rajoni i Mitrovicës / Kosovskomitrovački okrug, Kosova / Kosovo	20.959,42.834,20.985,42.87	9	0
-r162187	Sloten	10	Fryslân, Nederland	5.621,52.883,5.664,52.922	13	5
-r16371881	Slabadka	10	Vilniaus apskritis, Lietuva	25.663,54.568,25.677,54.576	6	2
-r16453956	Slocum	10	Pennsylvania, United States	-76.09,41.114,-75.98,41.166	9	6
-r16505379	Šlienava	10	Kauno apskritis, Lietuva	24.065,54.854,24.121,54.885	12	6
-r16731674	Slobodna Vlast	10	Osječko-baranjska županija, Hrvatska	18.103,45.253,18.16,45.335	9	4
-r16735790	Šljivoševci	10	Osječko-baranjska županija, Hrvatska	18.189,45.648,18.241,45.683	9	4
-r1675900	Slovenj Gradec	3	Slovenija	14.953,46.419,15.195,46.566	11	0
-r1676313	Slovenska Bistrica	3	Slovenija	15.334,46.317,15.687,46.498	11	0
-r1676314	Slovenske Konjice	3	Slovenija	15.356,46.278,15.554,46.371	10	0
+r14339469	Sloboda-Hulivska	10	Vinnytsia Oblast, Ukraine	27.426,48.929,27.453,48.945	8	5
+r144824	Sleeuwijk	10	North Brabant, Netherlands	4.909,51.797,4.97,51.829	11	7
+r1460436	Slagharen	10	Overijssel, Netherlands	6.514,52.611,6.586,52.654	12	6
+r14732008	Slobozia Conachi	10	Romania	27.69,45.518,27.855,45.638	10	7
+r14735425	Slobozia Ciorăști	10	Romania	27.121,45.54,27.285,45.655	10	6
+r14735431	Slobozia Bradului	10	Romania	26.985,45.448,27.083,45.518	10	6
+r1475473	Slochteren	10	Groningen, Netherlands	6.738,53.182,6.842,53.245	10	6
+r14778540	Slatina	10	Romania	25.84,47.338,26.068,47.485	8	6
+r14988937	Sledge	9	Mississippi, United States	-90.231,34.425,-90.211,34.438	11	5
+r14988962	Slate Springs	10	Mississippi, United States	-89.385,33.733,-89.365,33.751	9	0
+r15079776	Slampes pagasts	6	Latvia	23.16,56.813,23.506,56.933	9	6
+r1537415	Slobodinovka	10	Republic of Mordovia, Russia	43.967,54.062,43.981,54.07	6	4
+r15656854	Slani Potok	10	Croatia	16.012,45.946,16.04,45.968	8	5
+r15686555	Slivonja Jarek	10	Croatia	15.851,46.095,15.866,46.113	0	3
+r15754829	Slime	10	Croatia	16.824,43.406,16.89,43.433	9	4
+r158221	Sluiskil	10	Zeeland, Netherlands	3.794,51.266,3.879,51.314	11	6
+r15850593	Sljeme	6	Croatia	15.954,45.902,16.006,45.949	8	1
+r15869326	Slivno	10	Croatia	17.16,43.312,17.298,43.368	10	5
+r15900229	Slatina Svedruška	10	Croatia	15.804,46.151,15.827,46.169	7	5
+r15900911	Slivno Ravno	11	Croatia	17.516,42.948,17.572,42.971	9	1
+r15903774	Slano	10	Croatia	17.859,42.765,17.914,42.811	12	5
+r15917376	Slapnica	10	Croatia	15.602,45.77,15.64,45.786	8	2
+r15917378	Slani Dol	10	Croatia	15.611,45.782,15.648,45.804	8	4
+r15927002	Slatina	10	Croatia	16.356,45.949,16.394,45.978	0	0
+r15964199	Slavetić	10	Croatia	15.524,45.688,15.555,45.733	9	3
+r16017094	Sližiūnai	10	Vilnius County, Lithuania	25.254,54.422,25.287,54.452	6	3
+r16128288	Śliwiny	10	Pomeranian Voivodeship, Poland	18.691,54.049,18.746,54.075	8	4
+r16178842	Sllatinë	10	Kosovo	20.959,42.834,20.985,42.87	9	0
+r162187	Sloten	10	Frisia, Netherlands	5.621,52.883,5.664,52.922	13	5
+r16371881	Slabadka	10	Vilnius County, Lithuania	25.663,54.568,25.677,54.576	6	2
+r16453956	Slocum Township	6	Pennsylvania, United States	-76.09,41.114,-75.98,41.166	9	0
+r16505379	Šlienava	10	Kaunas County, Lithuania	24.065,54.854,24.121,54.885	12	6
+r16609856	Sleemanabad	10	Madhya Pradesh, India	80.239,23.624,80.257,23.66	0	0
+r16661291	Sleemanabad Tahsil	4	Madhya Pradesh, India	80.125,23.56,80.447,23.759	0	0
+r16731674	Slobodna Vlast	10	Croatia	18.103,45.253,18.16,45.335	9	4
+r16735790	Šljivoševci	10	Croatia	18.189,45.648,18.241,45.683	9	4
+r1675900	Slovenj Gradec	9	Slovenia	14.953,46.419,15.195,46.566	14	7
+r1676313	Slovenska Bistrica	9	Slovenia	15.334,46.317,15.687,46.498	13	7
+r1676314	Slovenske Konjice	9	Slovenia	15.356,46.278,15.554,46.371	12	7
 r16815329	Slim Lake	6	Minnesota, United States	-92.182,47.974,-91.799,48.148	8	0
-r16833257	Śliski	10	Woj Mazowieckie, Polska	21.121,52.61,21.157,52.625	7	0
-r1690641	Sladkovsky District	4	Тюменская область, Россия	69.582,55.146,70.829,55.967	10	7
-r1706508	Slatina	10	Централна Србија, Србија	22.413,44.385,22.495,44.438	8	4
-r1706631	Slobozia	10	Ștefan Vodă, Moldova	29.672,46.46,29.793,46.533	9	6
-r17069258	Šlavinka	11	Utenos apskritis, Lietuva	25.686,55.136,25.699,55.151	4	0
-r17369080	Slaveikovo	10	Габрово, България	25.316,42.979,25.406,43.008	9	0
-r1739540	Sliven	3	България	25.808,42.245,26.715,43.039	13	0
-r1744644	Slopná	10	Trenčiansky kraj, Slovensko	18.384,49.021,18.428,49.061	9	5
-r174499	Sleepy Hollow	9	New York, United States	-73.874,41.08,-73.844,41.111	16	7
-r1748976	Slavny	10	Тульская область, Россия	36.459,53.506,36.57,53.565	11	0
-r175030	Sloan	10	New York, United States	-78.799,42.884,-78.784,42.901	10	7
-r176221	Sloatsburg	10	New York, United States	-74.212,41.148,-74.173,41.178	11	6
-r17627319	Šluiniškės	10	Vilniaus apskritis, Lietuva	25.311,54.969,25.319,54.975	5	0
-r17642930	Slomer	10	Велико Търново, България	25.238,43.339,25.335,43.406	9	0
-r17717858	Sliesoriškės	10	Vilniaus apskritis, Lietuva	25.513,54.878,25.536,54.892	5	2
-r17743458	Slivovitsa	10	Велико Търново, България	25.969,43.059,26.058,43.115	9	0
-r17780581	Slivnitsa	9	Софийска, България	23.008,42.814,23.09,42.912	12	7
-r1791685	Slavnica	10	Trenčiansky kraj, Slovensko	18.121,48.989,18.197,49.042	10	5
-r17951277	Sloboda	10	Свердловская область, Россия	59.531,57.007,59.575,57.036	10	5
-r18025381	Slavonski Šamac	10	Brodsko-posavska županija, Hrvatska	18.466,45.044,18.541,45.077	10	5
-r18281529	Slovianoserbsk	9	Луганська область, Україна	38.96,48.678,38.999,48.718	12	7
-r18350783	Śliwnik	10	Woj Lubuskie, Polska	15.457,51.471,15.6,51.556	8	5
+r16833257	Śliski	10	Masovian Voivodeship, Poland	21.121,52.61,21.157,52.625	7	0
+r1690641	Sladkovsky District	4	Tyumen Oblast, Russia	69.582,55.146,70.829,55.967	10	7
+r1702218	Slobdzeya District	4	Administrative-territorial units of the left bank of Nistru, Moldova	29.464,46.547,29.98,46.955	12	0
+r1706508	Slatina	10	Central Serbia, Serbia	22.413,44.385,22.495,44.438	8	4
+r1706631	Slobozia	10	Ștefan Vodă District, Moldova	29.672,46.46,29.793,46.533	9	6
+r17069258	Šlavinka	11	Utena County, Lithuania	25.686,55.136,25.699,55.151	4	1
+r1739540	Sliven	3	Bulgaria	25.808,42.245,26.715,43.039	13	0
+r1744644	Slopná	10	Region of Trenčín, Slovakia	18.384,49.021,18.428,49.061	9	5
+r1748976	Slavny	10	Tula Oblast, Russia	36.459,53.506,36.57,53.565	11	6
+r17627319	Šluiniškės	10	Vilnius County, Lithuania	25.308,54.969,25.325,54.978	5	1
+r17717858	Sliesoriškės	10	Vilnius County, Lithuania	25.516,54.878,25.536,54.892	5	2
+r17780581	Slivnitsa	9	Sofia, Bulgaria	23.008,42.814,23.09,42.912	12	7
+r1791685	Slavnica	10	Region of Trenčín, Slovakia	18.121,48.989,18.197,49.042	10	5
+r18281529	Slovianoserbsk	9	Luhansk Oblast, Ukraine	38.96,48.678,38.999,48.718	12	7
+r18350783	Śliwnik	10	Lubusz Voivodeship, Poland	15.457,51.471,15.6,51.556	8	5
 r1837396	Sleaford	9	England, United Kingdom	-0.458,52.976,-0.378,53.019	13	0
-r184334	Slick	11	Oklahoma, United States	-96.273,35.773,-96.259,35.784	10	4
-r18479306	Šliaumiškės	11	Vilniaus apskritis, Lietuva	25.315,54.936,25.334,54.948	5	1
-r18494232	Sloan	10	Iowa, United States	-96.251,42.214,-96.135,42.301	7	6
-r185050	Slaughterville	10	Oklahoma, United States	-97.354,35.029,-97.23,35.146	10	7
-r18511043	Slate	10	Jēkabpils novads, Latvija	25.991,56.197,26.003,56.206	7	0
+r184334	Slick	9	Oklahoma, United States	-96.273,35.773,-96.259,35.784	10	4
+r18479306	Šliaumiškės	11	Vilnius County, Lithuania	25.315,54.936,25.334,54.948	5	1
+r18494232	Sloan Township	6	Iowa, United States	-96.251,42.214,-96.135,42.301	7	0
+r185050	Slaughterville	9	Oklahoma, United States	-97.354,35.029,-97.23,35.146	10	7
+r18511043	Slate	10	Latvia	25.991,56.197,26.003,56.206	7	0
 r18513950	Slaughter Beach	11	Delaware, United States	-75.323,38.893,-75.292,38.94	12	4
-r18592563	Slava	10	Челябинская область, Россия	61.686,55.37,61.711,55.391	7	5
-r18665560	Slivno	10	Šibensko-kninska županija, Hrvatska	16.067,43.673,16.118,43.715	9	3
-r18677890	Sloboda-Selets	10	Житомирська область, Україна	28.725,50.218,28.754,50.227	8	5
-r18730574	Ślepuchowo	10	Woj Wielkopolskie, Polska	16.721,52.59,16.756,52.607	8	0
-r18731092	Slutiški	10	Augšdaugavas novads, Latvija	26.867,55.906,26.895,55.919	8	0
+r18665560	Slivno	10	Croatia	16.067,43.673,16.118,43.715	9	3
+r18730574	Ślepuchowo	10	Greater Poland Voivodeship, Poland	16.721,52.59,16.756,52.607	8	0
+r18731092	Slutiški	10	Latvia	26.867,55.906,26.895,55.919	8	0
 r187393	Slatington	10	Pennsylvania, United States	-75.625,40.741,-75.598,40.774	12	7
-r18773223	Slatina	10	Монтана, България	23.187,43.195,23.244,43.235	8	0
-r18773580	Sluts'ke	10	Хмельницька область, Україна	26.34,49.695,26.35,49.701	8	4
-r18814000	Slakovci	10	Vukovarsko-srijemska županija, Hrvatska	18.924,45.178,18.977,45.239	10	5
+r18773223	Slatina	10	Montana, Bulgaria	23.187,43.195,23.244,43.235	8	0
+r18773580	Sluts'ke	10	Khmelnytskyi Oblast, Ukraine	26.34,49.696,26.35,49.701	8	4
+r18814000	Slakovci	10	Croatia	18.924,45.178,18.977,45.239	10	5
 r188248	Sligo	10	Pennsylvania, United States	-79.512,41.098,-79.481,41.119	10	5
 r188411	Slippery Rock	10	Pennsylvania, United States	-80.069,41.052,-80.046,41.084	12	6
-r18858612	Slum	10	Istarska županija, Hrvatska	13.969,45.422,14.022,45.452	9	2
-r18908343	Slavica	10	Primorsko-goranska županija, Hrvatska	14.739,45.313,14.777,45.344	8	3
-r18908506	Sleme	10	Primorsko-goranska županija, Hrvatska	14.719,45.34,14.773,45.363	8	3
-r18948029	Šlepiškės	10	Vilniaus apskritis, Lietuva	25.658,54.867,25.682,54.88	5	2
-r18953910	Slunjska Selnica	10	Karlovačka županija, Hrvatska	15.695,45.479,15.729,45.51	7	3
-r18953925	Slunjski Moravci	10	Karlovačka županija, Hrvatska	15.694,45.441,15.741,45.458	7	3
-r18954065	Slapno	10	Karlovačka županija, Hrvatska	15.457,45.577,15.502,45.598	0	4
-r18967228	Sloveanca	10	Sîngerei, Moldova	28.375,47.653,28.389,47.663	7	0
-r18967414	Slobozia-Vărăncău	10	Soroca, Moldova	28.452,48.057,28.483,48.073	8	0
-r18967439	Slobozia Nouă	10	Soroca, Moldova	27.974,48.255,27.994,48.263	7	0
-r18967448	Slobozia-Recea	10	Rîșcani, Moldova	27.694,47.849,27.705,47.859	8	0
-r18967599	Slobozia-Horodiște	10	Rezina, Moldova	28.926,47.592,28.95,47.606	7	0
-r18967653	Slobozia-Cremene	10	Soroca, Moldova	28.411,48.023,28.439,48.05	8	0
-r18967789	Slobozia-Chișcăreni	10	Sîngerei, Moldova	27.986,47.564,28.014,47.576	8	0
-r18967797	Slobodca	10	Edineț, Moldova	27.363,48.204,27.378,48.211	8	3
-r18968042	Slobozia-Hodorogea	10	Orhei, Moldova	28.866,47.504,28.886,47.517	9	0
-r18970597	Slunjčica	10	Karlovačka županija, Hrvatska	15.492,45.048,15.608,45.146	8	1
-r18970627	Slunj	9	Karlovačka županija, Hrvatska	15.553,45.1,15.603,45.126	3	6
-r18970655	Šlivnjak	10	Karlovačka županija, Hrvatska	15.585,45.235,15.628,45.259	8	2
-r18982351	Sleme Skradsko	11	Primorsko-goranska županija, Hrvatska	14.922,45.444,14.936,45.451	7	1
-r18996204	Slivarsko	10	Varaždinska županija, Hrvatska	16.075,46.283,16.107,46.31	0	4
-r19002689	Slanje	10	Varaždinska županija, Hrvatska	16.513,46.183,16.574,46.251	8	5
-r19010094	Slokovec	10	Varaždinska županija, Hrvatska	16.645,46.244,16.68,46.27	8	4
-r19016899	Slakovec	10	Međimurska županija, Hrvatska	16.359,46.4,16.389,46.42	8	5
-r19023605	Slemenice	10	Međimurska županija, Hrvatska	16.427,46.431,16.448,46.444	8	4
-r19034088	Slobozia-Șirăuți	10	Briceni, Moldova	26.863,48.219,26.928,48.28	9	0
-r19039498	Slobodnica	10	Brodsko-posavska županija, Hrvatska	17.905,45.133,17.963,45.178	9	6
-r19043849	Slavonski Kobaš	10	Brodsko-posavska županija, Hrvatska	17.691,45.072,17.813,45.144	10	6
-r19090914	Slobozia-Dușca	10	Criuleni, Moldova	29.059,47.15,29.157,47.2	9	0
-r19115704	Slobozia Mare	10	Cahul, Moldova	28.088,45.546,28.329,45.651	10	7
-r19178490	Slivnica	10	Zadarska županija, Hrvatska	15.371,44.197,15.468,44.261	10	5
-r19247731	Slavyanskoye	10	Калининградская область, Россия	20.955,54.827,20.993,54.85	8	0
-r19286896	Slimping	11	Jawa Tengah, Indonesia	110.758,-7.685,110.764,-7.682	0	0
-r1930907	Slivo Pole	4	Русе, България	26.147,43.838,26.409,44.04	10	0
-r19394503	Slobidka	10	Хмельницька область, Україна	27.5,49.264,27.519,49.27	8	4
-r19447400	Slovinska Kovačica	10	Bjelovarsko-bilogorska županija, Hrvatska	16.96,45.741,17.009,45.777	8	4
-r19469685	Sladojevci	10	Virovitičko-podravska županija, Hrvatska	17.628,45.709,17.689,45.747	0	5
-r19469693	Slatina	9	Virovitičko-podravska županija, Hrvatska	17.641,45.629,17.757,45.737	13	7
-r19469699	Sladojevački Lug	10	Virovitičko-podravska županija, Hrvatska	17.633,45.726,17.646,45.741	7	3
-r19469844	Slavonske Bare	10	Virovitičko-podravska županija, Hrvatska	17.933,45.59,17.975,45.619	10	4
-r194719	Slater-Marietta	10	South Carolina, United States	-82.516,35.01,-82.465,35.057	10	0
-r19472329	Slatinski Drenovac	10	Virovitičko-podravska županija, Hrvatska	17.641,45.5,17.731,45.571	10	3
-r19475906	Sloboština	10	Požeško-slavonska županija, Hrvatska	17.511,45.384,17.554,45.409	0	2
-r1947828	Sliven	4	Сливен, България	26.036,42.444,26.672,42.952	11	0
-r19668021	Slamannan	10	Alba / Scotland, United Kingdom	-3.849,55.931,-3.827,55.942	10	0
-r197292	Slayden	10	Tennessee, United States	-87.48,36.273,-87.452,36.306	10	4
-r19764908	Slavyanovka	11	Калининградская область, Россия	20.662,54.46,20.681,54.471	8	0
-r1978777	Slivnitsa	4	Софийска, България	22.845,42.771,23.09,42.912	10	0
-r19899206	Slabtown	6	Michigan, United States	-85.654,44.764,-85.629,44.775	0	0
-r19971841	Slins	10	Wallonie, België / Belgique / Belgien	5.537,50.716,5.589,50.749	0	0
-r2049792	Sligo	9	County Sligo, Éire / Ireland	-8.505,54.252,-8.442,54.289	15	8
-r20655737	Slavyanskoye	11	Калининградская область, Россия	20.704,54.675,20.741,54.686	0	0
-r20701917	Slobozia-Medveja	10	Briceni, Moldova	26.742,48.378,26.758,48.386	8	4
-r20784445	Šlovice	10	Plzeňský kraj, Česko	13.31,49.651,13.367,49.685	0	4
-r20797875	Služátky	10	Kraj Vysočina, Česko	15.233,49.451,15.269,49.472	0	3
-r20799265	Slověnice	10	Jihočeský kraj, Česko	14.628,49.027,14.696,49.072	0	0
-r20800951	Slana bara	10	Видин, България	22.774,43.941,22.833,43.979	8	0
-r20999315	Slatinka	10	Jihomoravský kraj, Česko	16.684,49.161,16.697,49.167	0	0
-r21004087	Slavkovice	10	Kraj Vysočina, Česko	16.007,49.537,16.048,49.568	9	5
-r21016772	Slabce a Malé Slabce	10	Středočeský kraj, Česko	13.695,49.965,13.734,50.013	0	0
-r21066278	Slatinka	10	Jihomoravský kraj, Česko	16.556,49.569,16.58,49.586	0	3
-r21263722	Slanotran	10	Видин, България	22.968,44.014,23.038,44.073	9	5
-r2169478	Slovenské Pravno	10	Žilinský kraj, Slovensko	18.721,48.892,18.81,48.937	10	5
-r2181847	Slagelse Municipality	4	Region Sjælland, Danmark	10.945,55.14,11.522,55.51	12	0
-r2183293	Slovany	10	Žilinský kraj, Slovensko	18.738,48.96,18.878,49.023	9	5
-r2185308	Slyudyanka	9	Иркутская область, Россия	103.648,51.633,103.736,51.701	13	8
+r18858612	Slum	10	Croatia	13.969,45.422,14.022,45.452	9	2
+r18908343	Slavica	10	Croatia	14.739,45.313,14.777,45.344	8	3
+r18908506	Sleme	10	Croatia	14.719,45.34,14.773,45.363	8	3
+r18948029	Šlepiškės	10	Vilnius County, Lithuania	25.658,54.867,25.682,54.88	5	2
+r18953910	Slunjska Selnica	10	Croatia	15.695,45.479,15.729,45.51	7	3
+r18953925	Slunjski Moravci	10	Croatia	15.694,45.441,15.741,45.458	7	3
+r18954065	Slapno	10	Croatia	15.457,45.577,15.502,45.598	0	4
+r18967228	Sloveanca	10	Sîngerei District, Moldova	28.375,47.653,28.389,47.663	7	0
+r18967414	Slobozia-Vărăncău	10	Soroca District, Moldova	28.452,48.057,28.483,48.073	8	0
+r18967439	Slobozia Nouă	10	Soroca District, Moldova	27.974,48.255,27.994,48.263	7	0
+r18967448	Slobozia-Recea	10	Rîșcani District, Moldova	27.694,47.849,27.705,47.859	8	0
+r18967599	Slobozia-Horodiște	10	Rezina District, Moldova	28.926,47.592,28.95,47.606	7	0
+r18967653	Slobozia-Cremene	10	Soroca District, Moldova	28.411,48.023,28.439,48.05	8	0
+r18967789	Slobozia-Chișcăreni	10	Sîngerei District, Moldova	27.986,47.564,28.014,47.576	8	0
+r18967797	Slobodca	10	Edineț District, Moldova	27.363,48.204,27.378,48.211	8	3
+r18968042	Slobozia-Hodorogea	10	Orhei District, Moldova	28.866,47.504,28.886,47.517	9	0
+r18970597	Slunjčica	10	Croatia	15.492,45.048,15.608,45.146	8	1
+r18970627	Slunj	9	Croatia	15.553,45.1,15.603,45.126	3	6
+r18970655	Šlivnjak	10	Croatia	15.585,45.235,15.628,45.259	8	2
+r18982351	Sleme Skradsko	11	Croatia	14.922,45.444,14.936,45.451	7	1
+r18996204	Slivarsko	10	Croatia	16.075,46.283,16.107,46.31	0	4
+r19002689	Slanje	10	Croatia	16.513,46.183,16.574,46.251	8	5
+r19010094	Slokovec	10	Croatia	16.645,46.244,16.68,46.27	8	4
+r19016899	Slakovec	10	Croatia	16.359,46.4,16.389,46.42	8	5
+r19023605	Slemenice	10	Croatia	16.427,46.431,16.448,46.444	8	4
+r19034088	Slobozia-Șirăuți	10	Briceni District, Moldova	26.863,48.219,26.928,48.28	9	0
+r19039498	Slobodnica	10	Croatia	17.905,45.133,17.963,45.178	9	6
+r19043849	Slavonski Kobaš	10	Croatia	17.691,45.072,17.813,45.144	10	6
+r19090914	Slobozia-Dușca	10	Criuleni District, Moldova	29.059,47.15,29.157,47.2	9	0
+r19115704	Slobozia Mare	10	Cahul District, Moldova	28.088,45.546,28.329,45.651	10	7
+r19178490	Slivnica	10	Croatia	15.371,44.197,15.468,44.261	10	5
+r19197777	Slimena	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.667,44.197,17.703,44.211	9	6
+r19228187	Slatina	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.258,44.056,17.352,44.169	7	0
+r19231146	Slipčevići	11	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.4,44.394,17.417,44.407	7	2
+r19286896	Slimping	11	Central Java, Indonesia	110.758,-7.685,110.764,-7.682	0	0
+r1930907	Slivo Pole	4	Ruse, Bulgaria	26.147,43.838,26.409,44.04	10	0
+r19447400	Slovinska Kovačica	10	Croatia	16.96,45.741,17.009,45.777	8	4
+r19469685	Sladojevci	10	Croatia	17.628,45.709,17.689,45.747	0	5
+r19469699	Sladojevački Lug	10	Croatia	17.633,45.726,17.646,45.741	7	3
+r19469844	Slavonske Bare	10	Croatia	17.933,45.59,17.975,45.619	10	4
+r194719	Slater-Marietta	9	South Carolina, United States	-82.516,35.01,-82.465,35.057	10	0
+r19472329	Slatinski Drenovac	10	Croatia	17.641,45.5,17.731,45.571	10	3
+r19475906	Sloboština	10	Croatia	17.511,45.384,17.554,45.409	0	2
+r1947828	Sliven	4	Sliven, Bulgaria	26.036,42.444,26.672,42.952	11	0
+r19668021	Slamannan	10	Scotland, United Kingdom	-3.849,55.931,-3.827,55.942	10	0
+r197292	Slayden	9	Tennessee, United States	-87.48,36.273,-87.452,36.306	10	4
+r19764908	Slavyanovka	11	Kaliningrad, Russia	20.662,54.46,20.681,54.471	8	0
+r1978777	Slivnitsa	4	Sofia, Bulgaria	22.845,42.771,23.09,42.912	10	0
+r19971841	Slins	10	Wallonia, Belgium	5.537,50.716,5.589,50.749	0	0
+r2049792	Sligo	9	Ireland	-8.505,54.252,-8.442,54.289	15	8
+r20701917	Slobozia-Medveja	10	Briceni District, Moldova	26.742,48.378,26.758,48.386	8	4
+r20737283	Slatina	10	Hradec Králové Region, Czechia	15.877,50.224,15.92,50.245	0	5
+r20784445	Šlovice	10	Plzeň Region, Czechia	13.31,49.651,13.367,49.685	8	4
+r20797875	Služátky	10	Vysočina Region, Czechia	15.233,49.451,15.269,49.472	0	3
+r20799265	Slověnice	10	South Bohemian Region, Czechia	14.628,49.027,14.696,49.072	0	0
+r20800951	Slana bara	10	Vidin, Bulgaria	22.774,43.941,22.833,43.979	8	0
+r20999315	Slatinka	10	South Moravian Region, Czechia	16.684,49.161,16.697,49.167	0	0
+r21004087	Slavkovice	10	Vysočina Region, Czechia	16.007,49.537,16.048,49.568	9	5
+r21016772	Slabce a Malé Slabce	10	Central Bohemian Region, Czechia	13.695,49.965,13.734,50.013	0	0
+r21066278	Slatinka	10	South Moravian Region, Czechia	16.556,49.569,16.58,49.586	0	3
+r21067530	Slavice	10	Vysočina Region, Czechia	15.84,49.166,15.891,49.198	8	4
+r21263722	Slanotran	10	Vidin, Bulgaria	22.968,44.014,23.038,44.073	9	5
+r2169478	Slovenské Pravno	10	Region of Žilina, Slovakia	18.721,48.892,18.81,48.937	10	5
+r2181847	Slagelse Municipality	6	Region Zealand, Denmark	10.945,55.14,11.522,55.51	12	0
+r2183293	Slovany	10	Region of Žilina, Slovakia	18.738,48.96,18.878,49.023	9	5
+r2185308	Slyudyanka	9	Irkutsk Oblast, Russia	103.648,51.633,103.736,51.701	13	8
 r218657	Slovenia	1		13.375,45.421,16.597,46.877	20	12
-r2189560	Slatina nad Bebravou	10	Trenčiansky kraj, Slovensko	18.239,48.815,18.305,48.863	9	5
-r2204017	Slovenská Nová Ves	10	Trnavský kraj, Slovensko	17.506,48.27,17.556,48.312	10	0
-r2205549	Sládkovičovo	9	Trnavský kraj, Slovensko	17.564,48.178,17.689,48.229	12	7
-r2207085	Slovenský Grob	10	Bratislavský kraj, Slovensko	17.257,48.237,17.337,48.265	11	7
-r2209895	Slepčany	10	Nitriansky kraj, Slovensko	18.302,48.292,18.363,48.324	9	5
-r2209900	Sľažany	10	Nitriansky kraj, Slovensko	18.292,48.363,18.357,48.412	10	0
-r2217944	Slatina	10	Nitriansky kraj, Slovensko	18.879,48.132,18.932,48.162	10	5
-r2220715	Slatinka nad Bebravou	10	Trenčiansky kraj, Slovensko	18.232,48.841,18.29,48.887	9	4
-r2261462	Slaská	10	Banskobystrický kraj, Slovensko	18.802,48.651,18.853,48.722	9	5
-r2265026	Sliač	9	Banskobystrický kraj, Slovensko	19.026,48.594,19.224,48.667	12	7
-r2265334	Slovenská Ľupča	10	Banskobystrický kraj, Slovensko	19.222,48.732,19.327,48.797	11	7
-r2265512	Slatinské Lazy	10	Banskobystrický kraj, Slovensko	19.279,48.486,19.325,48.52	9	5
-r2272545	Slovenské Kľačany	10	Banskobystrický kraj, Slovensko	19.4,48.247,19.462,48.285	10	4
-r2272546	Slovenské Ďarmoty	10	Banskobystrický kraj, Slovensko	19.253,48.073,19.326,48.106	10	5
-r2274784	Slizké	10	Banskobystrický kraj, Slovensko	20.056,48.501,20.11,48.541	9	4
-r2275512	Slovenská Ves	10	Prešovský kraj, Slovensko	20.363,49.213,20.447,49.29	10	6
-r2322371	Slovenská Kajňa	10	Prešovský kraj, Slovensko	21.663,48.956,21.72,48.993	9	5
-r2322623	Slovenská Volová	10	Prešovský kraj, Slovensko	21.821,48.962,21.88,49.002	9	5
-r2322635	Slovenské Krivé	10	Prešovský kraj, Slovensko	21.996,49.055,22.034,49.087	9	4
-r2381082	Slavec	10	Košický kraj, Slovensko	20.426,48.556,20.5,48.607	10	5
-r2381113	Slavošovce	10	Košický kraj, Slovensko	20.237,48.693,20.311,48.758	10	6
-r2381120	Slavoška	10	Košický kraj, Slovensko	20.324,48.719,20.351,48.75	9	4
-r2382006	Slatvina	10	Košický kraj, Slovensko	20.834,48.951,20.873,48.976	9	4
-r2382018	Slovinky	10	Košický kraj, Slovensko	20.721,48.833,20.884,48.897	10	0
-r2384674	Slančík	10	Košický kraj, Slovensko	21.477,48.647,21.512,48.672	9	4
-r2384698	Slanec	10	Košický kraj, Slovensko	21.437,48.599,21.514,48.67	10	6
-r2384732	Slanské Nové Mesto	10	Košický kraj, Slovensko	21.483,48.607,21.579,48.705	9	5
-r2384773	Slanská Huta	10	Košický kraj, Slovensko	21.452,48.544,21.54,48.61	9	4
-r2386289	Slovenské Nové Mesto	10	Košický kraj, Slovensko	21.646,48.389,21.711,48.442	11	6
-r2386308	Slivník	10	Košický kraj, Slovensko	21.514,48.584,21.589,48.615	9	5
-r2386542	Sliepkovce	10	Košický kraj, Slovensko	21.918,48.637,21.962,48.678	10	5
-r2386544	Slavkovce	10	Košický kraj, Slovensko	21.875,48.596,21.944,48.621	9	5
-r2403390	Slavutych	9	Київська область, Україна	30.586,51.509,30.789,51.553	16	8
+r2189560	Slatina nad Bebravou	10	Region of Trenčín, Slovakia	18.239,48.815,18.305,48.863	9	5
+r2204017	Slovenská Nová Ves	10	Region of Trnava, Slovakia	17.506,48.27,17.556,48.312	10	5
+r2205549	Sládkovičovo	9	Region of Trnava, Slovakia	17.564,48.178,17.689,48.229	12	7
+r2207085	Slovenský Grob	10	Region of Bratislava, Slovakia	17.257,48.237,17.337,48.265	11	7
+r2209895	Slepčany	10	Region of Nitra, Slovakia	18.302,48.292,18.363,48.324	9	5
+r2209900	Sľažany	10	Region of Nitra, Slovakia	18.292,48.363,18.357,48.412	10	0
+r2217944	Slatina	10	Region of Nitra, Slovakia	18.879,48.132,18.932,48.162	10	5
+r2220715	Slatinka nad Bebravou	10	Region of Trenčín, Slovakia	18.232,48.841,18.29,48.887	9	4
+r2261462	Slaská	10	Region of Banská Bystrica, Slovakia	18.802,48.651,18.853,48.722	9	5
+r2265026	Sliač	9	Region of Banská Bystrica, Slovakia	19.026,48.594,19.224,48.667	12	7
+r2265334	Slovenská Ľupča	10	Region of Banská Bystrica, Slovakia	19.222,48.732,19.327,48.797	11	7
+r2265512	Slatinské Lazy	10	Region of Banská Bystrica, Slovakia	19.279,48.486,19.325,48.52	9	5
+r2272545	Slovenské Kľačany	10	Region of Banská Bystrica, Slovakia	19.4,48.247,19.462,48.285	10	4
+r2272546	Slovenské Ďarmoty	10	Region of Banská Bystrica, Slovakia	19.253,48.073,19.326,48.106	10	5
+r2274784	Slizké	10	Region of Banská Bystrica, Slovakia	20.056,48.501,20.11,48.541	9	4
+r2275512	Slovenská Ves	10	Region of Prešov, Slovakia	20.363,49.213,20.447,49.29	10	6
+r2322371	Slovenská Kajňa	10	Region of Prešov, Slovakia	21.663,48.956,21.72,48.993	9	5
+r2322623	Slovenská Volová	10	Region of Prešov, Slovakia	21.821,48.962,21.88,49.002	9	5
+r2322635	Slovenské Krivé	10	Region of Prešov, Slovakia	21.996,49.055,22.034,49.087	9	4
+r2381082	Slavec	10	Region of Košice, Slovakia	20.426,48.556,20.5,48.607	10	5
+r2381113	Slavošovce	10	Region of Košice, Slovakia	20.237,48.693,20.311,48.758	10	6
+r2381120	Slavoška	10	Region of Košice, Slovakia	20.324,48.719,20.351,48.75	9	4
+r2382006	Slatvina	10	Region of Košice, Slovakia	20.834,48.951,20.873,48.976	9	4
+r2382018	Slovinky	10	Region of Košice, Slovakia	20.721,48.833,20.884,48.897	10	0
+r2384674	Slančík	10	Region of Košice, Slovakia	21.477,48.647,21.512,48.672	9	4
+r2384698	Slanec	10	Region of Košice, Slovakia	21.437,48.599,21.514,48.67	10	6
+r2384732	Slanské Nové Mesto	10	Region of Košice, Slovakia	21.483,48.607,21.579,48.705	9	5
+r2384773	Slanská Huta	10	Region of Košice, Slovakia	21.452,48.544,21.54,48.61	9	4
+r2386289	Slovenské Nové Mesto	10	Region of Košice, Slovakia	21.646,48.389,21.711,48.442	11	6
+r2386308	Slivník	10	Region of Košice, Slovakia	21.514,48.584,21.589,48.615	9	5
+r2386542	Sliepkovce	10	Region of Košice, Slovakia	21.918,48.637,21.962,48.678	10	5
+r2386544	Slavkovce	10	Region of Košice, Slovakia	21.875,48.596,21.944,48.621	9	5
+r2403390	Slavutych	9	Kyiv Oblast, Ukraine	30.586,51.509,30.789,51.553	16	8
 r251091	Slinger	9	Wisconsin, United States	-88.326,43.301,-88.225,43.364	11	7
-r2552942	Sladkiy	10	Краснодарский край, Россия	41.024,44.454,41.053,44.482	8	6
-r2606344	Śliwice	10	Woj Kujawsko-Pomorskie, Polska	18.025,53.62,18.277,53.781	10	7
-r2655798	Slappeterp	10	Fryslân, Nederland	5.606,53.208,5.636,53.23	9	3
-r2684779	Slavne	10	Донецька область, Україна	38.315,48.215,38.323,48.221	8	4
-r2707548	Sloka	6	Jūrmala, Latvija	23.597,56.936,23.659,56.955	0	0
-r2714658	Sluis	10	Zeeland, Nederland	3.358,51.257,3.437,51.334	13	6
-r2721284	Slenaken	10	Limburg, Nederland	5.835,50.753,5.877,50.787	11	5
-r272191	Slijkenburg	10	Fryslân, Nederland	5.843,52.805,5.851,52.808	9	3
-r2726833	Slootdorp	10	Noord-Holland, Nederland	4.876,52.812,5.035,52.922	10	6
-r2775189	Slobodka	10	Смоленская область, Россия	34.836,54.856,34.864,54.864	8	4
-r2811427	Ślemień	10	Woj Śląskie, Polska	19.333,49.694,19.446,49.775	10	7
-r2832924	Ślesin	9	Woj Wielkopolskie, Polska	18.22,52.294,18.448,52.435	10	8
+r2552942	Sladkiy	10	Krasnodar Krai, Russia	41.024,44.454,41.053,44.482	8	6
+r2655798	Slappeterp	10	Frisia, Netherlands	5.606,53.208,5.636,53.23	9	3
+r2684779	Slavne	10	Donetsk Oblast, Ukraine	38.315,48.215,38.323,48.221	8	4
+r2705485	Ślesin	9	Greater Poland Voivodeship, Poland	18.275,52.361,18.345,52.406	12	6
+r2714658	Sluis	10	Zeeland, Netherlands	3.358,51.257,3.437,51.334	13	6
+r2721284	Slenaken	10	Limburg, Netherlands	5.835,50.753,5.877,50.787	11	5
+r272191	Slijkenburg	10	Frisia, Netherlands	5.843,52.805,5.851,52.808	9	3
+r2726833	Slootdorp	10	North Holland, Netherlands	4.876,52.812,5.035,52.922	10	6
+r2743673	Släda	11	Västernorrland County, Sweden	17.444,62.43,17.519,62.47	0	0
+r2775189	Slobodka	10	Smolensk Oblast, Russia	34.836,54.856,34.864,54.864	8	4
 r2870061	Slaugham	10	England, United Kingdom	-0.249,51.009,-0.161,51.093	9	0
-r2922825	Slush Hill	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.43,54.264,-7.408,54.281	0	0
-r295181	Sliedrecht	9	Zuid-Holland, Nederland	4.73,51.815,4.811,51.847	13	8
+r295181	Sliedrecht	9	South Holland, Netherlands	4.73,51.815,4.811,51.847	13	8
 r2953187	Slinfold	10	England, United Kingdom	-0.443,51.044,-0.367,51.095	10	0
-r295460	Sluis	4	Zeeland, Nederland	3.358,51.241,3.712,51.409	14	8
 r2962348	Slindon	10	England, United Kingdom	-0.658,50.853,-0.612,50.906	10	0
-r2981845	Slee	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.584,54.267,-7.568,54.276	0	0
-r3018670	Slashchevo	11	Московская область, Россия	37.592,55.336,37.613,55.347	7	3
-r309444	Sliedrecht	9	Zuid-Holland, Nederland	4.73,51.815,4.811,51.847	13	8
-r3167491	Slavna	10	Тернопільська область, Україна	25.022,49.704,25.068,49.724	8	4
-r3167492	Slobidka	10	Тернопільська область, Україна	25.694,49.18,25.716,49.212	9	5
-r3167493	Slobidka	10	Тернопільська область, Україна	25.327,49.502,25.367,49.522	8	4
-r3167494	Slobidka	10	Тернопільська область, Україна	25.553,48.892,25.606,48.91	9	5
-r3167495	Slobidka-Mushkativska	10	Тернопільська область, Україна	26.084,48.776,26.121,48.806	8	5
-r3167496	Sloviatyn	10	Тернопільська область, Україна	24.829,49.294,24.897,49.33	10	5
-r3172317	Slantsy	9	Ленинградская область, Россия	28.053,59.07,28.228,59.147	13	9
-r3328847	Śledziejowice	10	Woj Małopolskie, Polska	20.067,49.994,20.1,50.012	9	0
-r334203	Slijk-Ewijk	10	Gelderland, Nederland	5.741,51.876,5.81,51.903	9	5
-r3423552	Ślepowron	10	Woj Mazowieckie, Polska	21.029,51.374,21.067,51.4	8	0
-r3442040	Slavgorod	9	Алтайский край, Россия	78.562,52.949,78.707,53.022	14	8
-r3498801	Śladów	10	Woj Małopolskie, Polska	20.167,50.368,20.201,50.395	8	4
+r3018670	Slashchevo	11	Moscow Oblast, Russia	37.592,55.336,37.613,55.347	7	3
+r3167491	Slavna	10	Ternopil Oblast, Ukraine	25.022,49.704,25.068,49.724	8	4
+r3167492	Slobidka	10	Ternopil Oblast, Ukraine	25.694,49.18,25.716,49.212	9	5
+r3167493	Slobidka	10	Ternopil Oblast, Ukraine	25.327,49.502,25.367,49.522	8	4
+r3167494	Slobidka	10	Ternopil Oblast, Ukraine	25.553,48.892,25.606,48.91	9	5
+r3167495	Slobidka-Mushkativska	10	Ternopil Oblast, Ukraine	26.084,48.776,26.121,48.806	8	5
+r3167496	Sloviatyn	10	Ternopil Oblast, Ukraine	24.829,49.294,24.897,49.33	10	5
+r3328847	Śledziejowice	10	Lesser Poland Voivodeship, Poland	20.067,49.994,20.1,50.012	9	0
+r334203	Slijk-Ewijk	10	Gelderland, Netherlands	5.741,51.876,5.81,51.903	9	5
+r3390575	Slade	10	Ireland	-6.926,52.125,-6.906,52.141	8	0
+r3423552	Ślepowron	10	Masovian Voivodeship, Poland	21.029,51.374,21.067,51.4	8	0
+r3442040	Slavgorod	9	Altai Krai, Russia	78.562,52.949,78.707,53.022	14	8
+r3472008	Šlavantų seniūnija	4	Alytus County, Lithuania	23.615,54.126,23.785,54.21	6	0
+r3498801	Śladów	10	Lesser Poland Voivodeship, Poland	20.167,50.368,20.201,50.395	8	4
+r3530571	Slavikų seniūnija	4	Marijampolė County, Lithuania	22.677,54.902,22.871,55.008	7	0
 r3537820	Slapton	10	England, United Kingdom	-3.7,50.283,-3.638,50.328	13	5
-r3540223	Slabunivka	10	Харківська область, Україна	37.172,49.432,37.183,49.44	8	5
-r3544313	Slobozhanske	10	Харківська область, Україна	36.358,48.864,36.386,48.878	8	4
-r3550676	Slobozhanske	9	Харківська область, Україна	35.851,49.354,35.909,49.379	10	6
-r3552872	Sloboda	10	Смоленская область, Россия	31.71,54.301,31.737,54.321	6	4
-r3557593	Slatyne	9	Харківська область, Україна	36.118,50.188,36.199,50.24	11	7
-r3557746	Slobozhanske	9	Харківська область, Україна	36.511,49.588,36.545,49.606	12	8
-r3558982	Śleszowice	10	Woj Małopolskie, Polska	19.508,49.763,19.559,49.802	9	0
-r3560034	Slobozhanske	10	Харківська область, Україна	36.401,50.168,36.439,50.197	10	6
-r3561740	Slievebane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.65,54.501,-7.626,54.513	0	0
-r3573560	Slattinagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-8.074,54.366,-8.046,54.386	0	0
-r3581453	Śliwiny	11	Woj Mazowieckie, Polska	20.825,51.519,20.847,51.532	7	0
-r3592425	Slavuta	9	Хмельницька область, Україна	26.819,50.271,26.912,50.328	13	9
-r3619071	Slawin	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-8.006,54.463,-7.989,54.471	0	0
-r3631175	Slee	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.627,54.321,-7.608,54.328	0	0
-r364165	Slavyansky District	4	Краснодарский край, Россия	37.574,45.12,38.209,45.744	11	0
-r3651283	Sloboda-Nebylivska	10	Івано-Франківська область, Україна	24.239,48.813,24.278,48.836	8	5
-r3656161	Sloboda-Rivnianska	10	Івано-Франківська область, Україна	24.207,48.874,24.221,48.901	8	5
-r3742877	Slobidka-Kulchiievetska	10	Хмельницька область, Україна	26.635,48.657,26.677,48.666	9	5
+r3550676	Slobozhanske	9	Kharkiv Oblast, Ukraine	35.851,49.354,35.909,49.379	10	6
+r3552872	Sloboda	10	Smolensk Oblast, Russia	31.71,54.301,31.737,54.321	6	4
+r3557593	Slatyne	9	Kharkiv Oblast, Ukraine	36.118,50.188,36.199,50.24	11	7
+r3558982	Śleszowice	10	Lesser Poland Voivodeship, Poland	19.508,49.763,19.559,49.802	9	0
+r3560034	Slobozhanske	10	Kharkiv Oblast, Ukraine	36.401,50.168,36.439,50.197	10	6
+r3581453	Śliwiny	11	Masovian Voivodeship, Poland	20.825,51.519,20.847,51.532	7	0
+r3592425	Slavuta	9	Khmelnytskyi Oblast, Ukraine	26.819,50.271,26.912,50.328	13	9
+r364165	Slavyansky District	4	Krasnodar Krai, Russia	37.574,45.12,38.209,45.744	11	0
+r3651283	Sloboda-Nebylivska	10	Ivano-Frankivsk Oblast, Ukraine	24.239,48.813,24.278,48.836	8	5
+r3656161	Sloboda-Rivnianska	10	Ivano-Frankivsk Oblast, Ukraine	24.207,48.874,24.221,48.901	8	5
 r3756476	Slapton	10	England, United Kingdom	-0.692,51.861,-0.631,51.902	9	0
-r3759442	Slatina District	6	София-град, България	23.348,42.669,23.426,42.705	11	0
-r3783865	Śląsko	10	Woj Mazowieckie, Polska	21.621,51.121,21.645,51.137	8	0
-r382783	Slobodskoy District	4	Кировская область, Россия	49.567,58.455,50.857,59.36	11	8
-r3830795	Sliznevo	11	Смоленская область, Россия	31.799,54.743,31.809,54.751	6	2
-r3863813	Slisgarrow	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-8.01,54.408,-7.976,54.422	0	0
-r3898249	Slovenská Nová Ves	10	Trnavský kraj, Slovensko	17.522,48.289,17.544,48.297	10	5
-r3898842	Slapragh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.953,54.341,-7.913,54.359	0	0
-r3933999	Slavne	10	Донецька область, Україна	37.56,47.832,37.57,47.841	8	4
-r393977	Slantsevsky District	4	Ленинградская область, Россия	27.738,58.824,29.032,59.318	11	9
-r3940400	Sloviansk	8	Донецька область, Україна	37.509,48.806,37.719,48.896	16	10
-r3946796	Slovianka	10	Донецька область, Україна	37.119,48.066,37.139,48.072	8	3
+r3759442	Slatina District	4	Sofia-City, Bulgaria	23.348,42.669,23.426,42.705	11	0
+r3783865	Śląsko	10	Masovian Voivodeship, Poland	21.621,51.121,21.645,51.137	8	0
+r382783	Slobodskoy District	4	Kirov Oblast, Russia	49.567,58.455,50.857,59.36	11	8
+r3830795	Sliznevo	11	Smolensk Oblast, Russia	31.799,54.743,31.809,54.751	6	2
+r3933999	Slavne	10	Donetsk Oblast, Ukraine	37.56,47.832,37.57,47.841	8	4
+r393977	Slantsevsky District	4	Leningrad Oblast, Russia	27.738,58.824,29.032,59.318	11	9
+r3940400	Sloviansk	8	Donetsk Oblast, Ukraine	37.509,48.806,37.719,48.896	16	10
+r3946796	Slovianka	10	Donetsk Oblast, Ukraine	37.119,48.066,37.139,48.072	8	3
 r4042348	Slip End	10	England, United Kingdom	-0.452,51.847,-0.422,51.867	9	0
-r4078863	Slippery Rock	6	Pennsylvania, United States	-80.1,41.023,-79.98,41.1	9	0
-r4142837	Slaght	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.308,54.817,-6.281,54.841	0	0
-r4145511	Slobidka	10	Івано-Франківська область, Україна	25.339,48.574,25.377,48.601	9	5
-r4149032	Slievedoo	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.921,54.651,-7.832,54.704	0	0
-r4177556	Slievenagh	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.467,54.856,-6.427,54.867	0	0
-r4183406	Sloughan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.608,54.612,-7.556,54.627	0	0
-r4197820	Slyvky	10	Івано-Франківська область, Україна	24.195,48.764,24.212,48.789	8	6
-r4224495	Slobodka	10	Калужская область, Россия	34.789,53.963,34.816,53.982	6	0
-r4247584	Slievebane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.945,54.934,-5.904,54.954	0	0
-r4250151	Slavsko	9	Львівська область, Україна	23.401,48.811,23.488,48.875	13	7
-r4260670	Slane	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.071,54.931,-6.022,54.952	0	0
-r4275951	Sleans	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.044,55.116,-6.034,55.126	0	0
-r436151	Slapy	10	Středočeský kraj, Česko	14.349,49.793,14.434,49.848	11	5
-r436172	Šlapanice	10	Středočeský kraj, Česko	14.094,50.302,14.127,50.335	9	4
-r436494	Slapy	10	Jihočeský kraj, Česko	14.599,49.374,14.636,49.413	9	5
-r436559	Slavětín	10	Ústecký kraj, Česko	13.886,50.34,13.932,50.381	10	5
-r436583	Slunečná	10	Liberecký kraj, Česko	14.455,50.73,14.505,50.761	11	4
-r436611	Sloupno	5	Královéhradecký kraj, Česko	15.471,50.248,15.521,50.268	9	5
-r436698	Slavíkov	10	Kraj Vysočina, Česko	15.753,49.723,15.821,49.764	9	5
-r436714	Sloupnice	10	Pardubický kraj, Česko	16.272,49.903,16.378,49.965	10	6
-r436737	Slavětín	10	Kraj Vysočina, Česko	15.762,49.659,15.791,49.687	9	3
-r436738	Sloupno	10	Kraj Vysočina, Česko	15.744,49.724,15.767,49.744	9	3
-r436823	Sloup	10	Jihomoravský kraj, Česko	16.723,49.406,16.769,49.447	11	5
-r436872	Šlapanice	9	Jihomoravský kraj, Česko	16.694,49.143,16.756,49.186	12	7
-r436969	Slezské Rudoltice	10	Moravskoslezský kraj, Česko	17.607,50.174,17.719,50.226	11	5
-r436999	Slavkov	10	Moravskoslezský kraj, Česko	17.804,49.893,17.868,49.936	9	6
-r437029	Slavkov	5	Zlínský kraj, Česko	17.585,48.882,17.643,48.967	9	5
-r437067	Slavětín	10	Olomoucký kraj, Česko	16.934,49.666,16.988,49.692	9	4
-r437072	Slatinice	10	Olomoucký kraj, Česko	17.056,49.544,17.125,49.578	10	6
-r437269	Slup	5	Jihomoravský kraj, Česko	16.146,48.743,16.235,48.792	10	5
-r437270	Slatina	5	Jihomoravský kraj, Česko	15.993,49.002,16.047,49.031	9	4
-r437294	Sloveč	10	Středočeský kraj, Česko	15.302,50.214,15.38,50.249	9	5
-r437353	Slabčice	5	Jihočeský kraj, Česko	14.284,49.305,14.376,49.353	9	5
-r437468	Slavkov pod Hostýnem	10	Zlínský kraj, Česko	17.653,49.362,17.704,49.384	9	5
-r437622	Služovice	10	Moravskoslezský kraj, Česko	17.98,49.97,18.026,50	10	5
-r437651	Slavče	10	Jihočeský kraj, Česko	14.581,48.777,14.629,48.838	10	5
-r437880	Sluštice	10	Středočeský kraj, Česko	14.673,50.023,14.71,50.049	9	5
-r437886	Sluhy	10	Středočeský kraj, Česko	14.537,50.183,14.583,50.21	9	5
-r437959	Slatina	10	Moravskoslezský kraj, Česko	17.953,49.777,18.004,49.809	10	5
-r438123	Slaník	5	Jihočeský kraj, Česko	13.932,49.262,13.974,49.278	9	4
-r438259	Slatinky	10	Olomoucký kraj, Česko	17.058,49.528,17.117,49.56	9	5
-r438272	Slatina	10	Plzeňský kraj, Česko	13.729,49.377,13.776,49.406	10	4
-r438429	Slavonice	9	Jihočeský kraj, Česko	15.247,48.976,15.392,49.051	13	6
-r438633	Slapsko	10	Jihočeský kraj, Česko	14.724,49.561,14.789,49.597	9	4
-r439009	Sloup v Čechách	10	Liberecký kraj, Česko	14.564,50.727,14.62,50.759	11	5
-r439035	Slaná	5	Liberecký kraj, Česko	15.298,50.567,15.376,50.601	9	5
-r439219	Slatina	10	Ústecký kraj, Česko	14.015,50.418,14.065,50.446	9	4
-r439394	Slezské Pavlovice	10	Moravskoslezský kraj, Česko	17.687,50.299,17.729,50.328	10	4
-r439412	Šléglov	5	Olomoucký kraj, Česko	16.96,50.136,17.02,50.19	9	3
-r439618	Šluknov	9	Ústecký kraj, Česko	14.397,50.963,14.54,51.047	12	7
-r439799	Slatina	10	Plzeňský kraj, Česko	13.596,49.974,13.648,50	9	3
-r439899	Slavětín nad Metují	5	Královéhradecký kraj, Česko	16.025,50.313,16.076,50.337	9	4
-r439900	Slavoňov	10	Královéhradecký kraj, Česko	16.175,50.335,16.218,50.355	9	4
-r439916	Slavhostice	10	Královéhradecký kraj, Česko	15.325,50.294,15.366,50.33	8	4
-r439964	Slatiňany	9	Pardubický kraj, Česko	15.768,49.877,15.843,49.931	11	7
-r440022	Slatiny	10	Královéhradecký kraj, Česko	15.346,50.35,15.42,50.39	9	5
-r440083	Slatina nad Zdobnicí	5	Královéhradecký kraj, Česko	16.358,50.114,16.456,50.155	9	5
-r440294	Slepotice	10	Pardubický kraj, Česko	15.942,49.97,15.989,50.003	9	5
-r440424	Služátky	5	Kraj Vysočina, Česko	15.419,49.677,15.449,49.695	9	4
-r440443	Šlapanov	10	Kraj Vysočina, Česko	15.614,49.527,15.715,49.571	9	5
-r440521	Slavníč	5	Kraj Vysočina, Česko	15.443,49.501,15.47,49.521	9	3
-r440529	Slatina	5	Pardubický kraj, Česko	16.14,49.967,16.186,49.997	9	5
-r440689	Slatina nad Úpou	5	Královéhradecký kraj, Česko	16.013,50.434,16.062,50.481	9	4
-r440769	Slabce	10	Středočeský kraj, Česko	13.651,49.962,13.747,50.03	9	5
-r440788	Slavkov u Brna	9	Jihomoravský kraj, Česko	16.842,49.128,16.909,49.173	15	7
-r440915	Slavičín	9	Zlínský kraj, Česko	17.826,49.057,17.94,49.132	12	7
-r440917	Slušovice	10	Zlínský kraj, Česko	17.784,49.23,17.839,49.271	11	6
-r440919	Slopné	10	Zlínský kraj, Česko	17.829,49.132,17.876,49.183	10	5
-r440956	Slaný	9	Středočeský kraj, Česko	14.007,50.201,14.142,50.266	13	8
-r441471	Slověnice	10	Středočeský kraj, Česko	14.869,49.75,14.9,49.771	9	3
-r441846	Slavošov	5	Středočeský kraj, Česko	15.135,49.749,15.193,49.792	9	4
-r442109	Slavíkovice	5	Kraj Vysočina, Česko	15.596,48.991,15.651,49.018	9	4
-r442176	Slavičky	5	Kraj Vysočina, Česko	15.935,49.163,15.978,49.21	9	4
-r442177	Slavětice	10	Kraj Vysočina, Česko	16.084,49.086,16.137,49.127	9	4
-r442539	Slatina	5	Pardubický kraj, Česko	16.573,49.621,16.622,49.637	9	4
-r442587	Slatina	10	Středočeský kraj, Česko	14.195,50.207,14.25,50.233	9	5
-r4432514	Slievenaghy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.501,54.974,-6.472,54.996	0	0
-r4501139	Slievenagravery	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.068,54.577,-6.043,54.59	0	0
-r4502032	Sloboda-Sharhorodska	10	Вінницька область, Україна	28.051,48.721,28.094,48.748	9	6
-r4510658	Slievenacloy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.096,54.568,-6.061,54.584	0	0
-r4522218	Slimag	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.622,55.171,-6.605,55.182	0	0
-r4555043	Sluggan	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.024,54.561,-6.969,54.587	0	0
-r4568121	Slanes	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.485,54.412,-5.471,54.424	0	0
-r4583782	Sloanstown	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.56,54.563,-5.535,54.574	0	0
-r4596170	Slievenalargy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.022,54.238,-5.988,54.253	0	0
-r4600581	Slievenagriddle	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.663,54.327,-5.644,54.337	0	0
-r4635845	Slievenisky	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.977,54.308,-5.932,54.34	0	0
-r4686065	Slabodka	11	Магілёўская вобласць, Беларусь	30.455,54.166,30.489,54.177	5	0
-r4744938	Slievenaboley	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.064,54.311,-6.02,54.339	0	0
-r4773812	Śląskowo	10	Woj Wielkopolskie, Polska	17.08,51.627,17.153,51.659	8	0
-r4776343	Slatady	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-5.869,54.559,-5.854,54.569	0	0
-r4836465	Slaghtybogy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.627,54.827,-6.609,54.848	0	0
-r4850484	Slabada	11	Гродзенская вобласць, Беларусь	25.798,54.475,25.819,54.484	6	0
-r4868264	Slaghtaverty	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.728,54.94,-6.704,54.964	0	0
-r5121554	Slaghtneill	11	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.759,54.88,-6.703,54.903	0	0
-r5139584	Slaghtmanus	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.174,54.95,-7.089,54.979	0	0
-r5213356	Sloboda-Kustovetska	10	Вінницька область, Україна	28.39,49.707,28.412,49.718	7	4
-r5219092	Slieve Gullion	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.459,54.104,-6.426,54.132	0	0
-r5293173	Slavne	10	Вінницька область, Україна	28.524,49.315,28.552,49.334	9	4
-r5377975	Slivnica	10	Централна Србија, Србија	22.758,42.957,22.787,42.985	8	1
-r5437885	Slaghtfreeden	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.893,54.71,-6.824,54.741	0	0
-r5468988	Śliwice	10	Woj Dolnoslaskie, Polska	17.185,51.111,17.241,51.142	9	5
-r5488910	Slobodyshche	10	Житомирська область, Україна	28.461,50.002,28.5,50.034	9	5
-r5489554	Slatbeg	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.223,54.353,-7.202,54.392	0	0
-r5489557	Slatmore	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-7.231,54.37,-7.202,54.394	0	0
-r5497995	Slavhorod	9	Дніпропетровська область, Україна	35.499,48.094,35.529,48.134	12	6
-r5504653	Slabada	11	Мінская вобласць, Беларусь	27.377,54.731,27.387,54.746	6	0
-r5511990	Slobozhanske	9	Дніпропетровська область, Україна	35.028,48.498,35.121,48.58	12	8
-r5514905	Slim	10	بوسعادة ⴱⵓⵙⵄⴰⴷⴰ, ⵍⵣⵣⴰⵢⴻⵔ الجزائر	3.665,34.825,4.105,35.084	9	7
-r5534857	Slobidka	10	Львівська область, Україна	23.859,49.233,23.876,49.247	8	5
-r5555602	Ślipcze	10	Woj Lubelskie, Polska	23.972,50.734,24.025,50.772	8	0
-r5615254	Sleman Regency	4	Daerah Istimewa Yogyakarta, Indonesia	110.216,-7.838,110.55,-7.541	13	0
-r5615310	Sleman	9	Daerah Istimewa Yogyakarta, Indonesia	110.307,-7.729,110.382,-7.662	11	0
-r5650246	Slabada	11	Мінская вобласць, Беларусь	26.817,54.049,26.839,54.061	5	0
+r4078863	Slippery Rock Township	6	Pennsylvania, United States	-80.1,41.023,-79.98,41.1	9	0
+r4145511	Slobidka	10	Ivano-Frankivsk Oblast, Ukraine	25.339,48.574,25.377,48.601	9	5
+r4197820	Slyvky	10	Ivano-Frankivsk Oblast, Ukraine	24.195,48.764,24.212,48.789	8	6
+r4224495	Slobodka	10	Kaluga Oblast, Russia	34.789,53.963,34.816,53.982	6	0
+r4250151	Slavsko	9	Lviv Oblast, Ukraine	23.401,48.811,23.488,48.875	13	7
+r436151	Slapy	10	Central Bohemian Region, Czechia	14.349,49.793,14.434,49.848	11	5
+r436172	Šlapanice	10	Central Bohemian Region, Czechia	14.094,50.302,14.127,50.335	9	4
+r436494	Slapy	10	South Bohemian Region, Czechia	14.599,49.374,14.636,49.413	9	5
+r436559	Slavětín	10	Ústí nad Labem Region, Czechia	13.886,50.34,13.932,50.381	10	5
+r436583	Slunečná	10	Liberec Region, Czechia	14.455,50.73,14.505,50.761	11	4
+r436611	Sloupno	10	Hradec Králové Region, Czechia	15.471,50.248,15.521,50.268	9	5
+r436698	Slavíkov	10	Vysočina Region, Czechia	15.753,49.723,15.821,49.764	9	5
+r436714	Sloupnice	10	Pardubice Region, Czechia	16.272,49.903,16.378,49.965	10	6
+r436737	Slavětín	10	Vysočina Region, Czechia	15.762,49.659,15.791,49.687	9	3
+r436738	Sloupno	10	Vysočina Region, Czechia	15.744,49.724,15.767,49.744	9	3
+r436823	Sloup	10	South Moravian Region, Czechia	16.723,49.406,16.769,49.447	11	5
+r436872	Šlapanice	9	South Moravian Region, Czechia	16.694,49.143,16.756,49.186	12	7
+r436969	Slezské Rudoltice	10	Moravian-Silesian Region, Czechia	17.607,50.174,17.719,50.226	11	5
+r436999	Slavkov	10	Moravian-Silesian Region, Czechia	17.804,49.893,17.868,49.936	9	6
+r437029	Slavkov	10	Zlín Region, Czechia	17.585,48.882,17.643,48.967	9	5
+r437067	Slavětín	10	Olomouc Region, Czechia	16.934,49.666,16.988,49.692	9	4
+r437072	Slatinice	10	Olomouc Region, Czechia	17.056,49.544,17.125,49.578	10	6
+r437269	Slup	10	South Moravian Region, Czechia	16.146,48.743,16.235,48.792	10	5
+r437270	Slatina	10	South Moravian Region, Czechia	15.993,49.002,16.047,49.031	9	4
+r437294	Sloveč	10	Central Bohemian Region, Czechia	15.302,50.214,15.38,50.249	9	5
+r437353	Slabčice	10	South Bohemian Region, Czechia	14.284,49.305,14.376,49.353	9	5
+r437468	Slavkov pod Hostýnem	10	Zlín Region, Czechia	17.653,49.362,17.704,49.384	9	5
+r437622	Služovice	10	Moravian-Silesian Region, Czechia	17.98,49.97,18.026,50	10	5
+r437651	Slavče	10	South Bohemian Region, Czechia	14.581,48.777,14.629,48.838	10	5
+r437880	Sluštice	10	Central Bohemian Region, Czechia	14.673,50.023,14.71,50.049	9	5
+r437886	Sluhy	10	Central Bohemian Region, Czechia	14.537,50.183,14.583,50.21	9	5
+r437959	Slatina	10	Moravian-Silesian Region, Czechia	17.953,49.777,18.004,49.809	10	5
+r438123	Slaník	10	South Bohemian Region, Czechia	13.932,49.262,13.974,49.278	9	4
+r438259	Slatinky	10	Olomouc Region, Czechia	17.058,49.528,17.117,49.56	9	5
+r438272	Slatina	10	Plzeň Region, Czechia	13.729,49.377,13.776,49.406	10	4
+r438429	Slavonice	9	South Bohemian Region, Czechia	15.247,48.976,15.392,49.051	13	6
+r438633	Slapsko	10	South Bohemian Region, Czechia	14.724,49.561,14.789,49.597	9	4
+r439009	Sloup v Čechách	10	Liberec Region, Czechia	14.564,50.727,14.62,50.759	11	5
+r439035	Slaná	10	Liberec Region, Czechia	15.298,50.567,15.376,50.601	9	5
+r439219	Slatina	10	Ústí nad Labem Region, Czechia	14.015,50.418,14.065,50.446	9	4
+r439394	Slezské Pavlovice	10	Moravian-Silesian Region, Czechia	17.687,50.299,17.729,50.328	10	4
+r439412	Šléglov	10	Olomouc Region, Czechia	16.96,50.136,17.02,50.19	9	3
+r439618	Šluknov	9	Ústí nad Labem Region, Czechia	14.397,50.963,14.54,51.047	12	7
+r439799	Slatina	10	Plzeň Region, Czechia	13.596,49.974,13.648,50	9	3
+r439899	Slavětín nad Metují	10	Hradec Králové Region, Czechia	16.025,50.313,16.076,50.337	9	4
+r439900	Slavoňov	10	Hradec Králové Region, Czechia	16.175,50.335,16.218,50.355	9	4
+r439916	Slavhostice	10	Hradec Králové Region, Czechia	15.325,50.294,15.366,50.33	8	4
+r439964	Slatiňany	9	Pardubice Region, Czechia	15.768,49.877,15.843,49.931	11	7
+r440022	Slatiny	10	Hradec Králové Region, Czechia	15.346,50.35,15.42,50.39	9	5
+r440083	Slatina nad Zdobnicí	10	Hradec Králové Region, Czechia	16.358,50.114,16.456,50.155	9	5
+r440294	Slepotice	10	Pardubice Region, Czechia	15.942,49.97,15.989,50.003	9	5
+r440424	Služátky	10	Vysočina Region, Czechia	15.419,49.677,15.449,49.695	9	4
+r440443	Šlapanov	10	Vysočina Region, Czechia	15.614,49.527,15.715,49.571	9	5
+r440521	Slavníč	10	Vysočina Region, Czechia	15.443,49.501,15.47,49.521	9	3
+r440529	Slatina	10	Pardubice Region, Czechia	16.14,49.967,16.186,49.997	9	5
+r440689	Slatina nad Úpou	10	Hradec Králové Region, Czechia	16.013,50.434,16.062,50.481	9	4
+r440769	Slabce	10	Central Bohemian Region, Czechia	13.651,49.962,13.747,50.03	9	5
+r440788	Slavkov u Brna	9	South Moravian Region, Czechia	16.842,49.128,16.909,49.173	15	7
+r440915	Slavičín	9	Zlín Region, Czechia	17.826,49.057,17.94,49.132	12	7
+r440917	Slušovice	9	Zlín Region, Czechia	17.784,49.23,17.839,49.271	11	6
+r440919	Slopné	10	Zlín Region, Czechia	17.829,49.132,17.876,49.183	10	5
+r440956	Slaný	9	Central Bohemian Region, Czechia	14.007,50.201,14.142,50.266	13	8
+r441471	Slověnice	10	Central Bohemian Region, Czechia	14.869,49.75,14.9,49.771	9	3
+r441846	Slavošov	10	Central Bohemian Region, Czechia	15.135,49.749,15.193,49.792	9	4
+r442109	Slavíkovice	10	Vysočina Region, Czechia	15.596,48.991,15.651,49.018	9	4
+r442176	Slavičky	10	Vysočina Region, Czechia	15.935,49.163,15.978,49.21	9	4
+r442177	Slavětice	10	Vysočina Region, Czechia	16.084,49.086,16.137,49.127	9	4
+r442539	Slatina	10	Pardubice Region, Czechia	16.573,49.621,16.622,49.637	9	4
+r442587	Slatina	10	Central Bohemian Region, Czechia	14.195,50.207,14.25,50.233	9	5
+r4639096	Slane	10	Ireland	-6.549,53.699,-6.522,53.722	13	0
+r4686065	Slabodka	11	Mahilyow Region, Belarus	30.455,54.166,30.489,54.177	5	0
+r4773812	Śląskowo	10	Greater Poland Voivodeship, Poland	17.08,51.627,17.153,51.659	8	0
+r4850484	Slabada	11	Hrodna Region, Belarus	25.798,54.475,25.819,54.484	6	0
+r4868469	Ślemień	10	Silesian Voivodeship, Poland	19.333,49.694,19.403,49.775	11	6
+r5213356	Sloboda-Kustovetska	10	Vinnytsia Oblast, Ukraine	28.39,49.707,28.412,49.718	7	4
+r5293173	Slavne	10	Vinnytsia Oblast, Ukraine	28.524,49.315,28.552,49.334	9	4
+r5377975	Slivnica	10	Central Serbia, Serbia	22.758,42.957,22.787,42.985	8	1
+r5468988	Śliwice	10	Lower Silesian Voivodeship, Poland	17.185,51.111,17.241,51.142	9	5
+r5497995	Slavhorod	9	Dnipropetrovsk Oblast, Ukraine	35.499,48.094,35.529,48.134	12	6
+r5504135	Sligo Municipal Borough District	6	Ireland	-8.694,54.157,-8.332,54.473	0	0
+r5504653	Slabada	11	Minsk Region, Belarus	27.377,54.731,27.387,54.746	6	0
+r5511990	Slobozhanske	9	Dnipropetrovsk Oblast, Ukraine	35.028,48.498,35.121,48.58	12	8
+r5514905	Slim	10	Bou Saâda Province, Algeria	3.665,34.825,4.105,35.084	9	7
+r5555602	Ślipcze	10	Lublin Voivodeship, Poland	23.972,50.734,24.025,50.772	8	0
+r5615254	Sleman Regency	4	Special Region of Yogyakarta, Indonesia	110.216,-7.838,110.55,-7.541	13	0
+r5615310	Sleman	9	Special Region of Yogyakarta, Indonesia	110.307,-7.729,110.382,-7.662	11	0
+r5650246	Slabada	11	Minsk Region, Belarus	26.817,54.049,26.839,54.061	5	0
 r572742	Sledmere	10	England, United Kingdom	-0.628,54.027,-0.506,54.094	11	0
-r5802137	Slipi	10	Daerah Khusus Ibukota Jakarta, Indonesia	106.797,-6.201,106.807,-6.189	0	8
-r5814233	Sloboda	10	Вінницька область, Україна	27.461,48.977,27.468,48.986	7	4
-r5814234	Sloboda-Khodatska	10	Вінницька область, Україна	27.415,49.024,27.441,49.042	7	4
-r5814235	Sloboda-Yaltushkivska	10	Вінницька область, Україна	27.502,48.969,27.529,48.985	9	5
+r5802137	Slipi	10	Indonesia	106.797,-6.201,106.807,-6.189	10	8
+r5814233	Sloboda	10	Vinnytsia Oblast, Ukraine	27.461,48.977,27.468,48.986	7	4
+r5814234	Sloboda-Khodatska	10	Vinnytsia Oblast, Ukraine	27.415,49.024,27.441,49.042	7	4
 r59028	Slapton	10	England, United Kingdom	-1.085,52.112,-1.049,52.132	8	0
-r5985671	Sloboda-Dashkovetska	10	Вінницька область, Україна	28.264,49.24,28.286,49.259	9	5
+r5963492	Šljeme	11	Republika Srpska, Bosnia and Herzegovina	18.511,43.932,18.545,43.982	7	2
+r5985671	Sloboda-Dashkovetska	10	Vinnytsia Oblast, Ukraine	28.264,49.24,28.286,49.259	9	5
 r5993367	Slimbridge	10	England, United Kingdom	-2.429,51.708,-2.353,51.759	11	0
-r6018500	Slidy	10	Вінницька область, Україна	28.501,48.808,28.547,48.828	8	5
+r6018500	Slidy	10	Vinnytsia Oblast, Ukraine	28.501,48.808,28.547,48.828	8	5
 r6070133	Sleepy Hollow	11	New South Wales, Australia	153.488,-28.433,153.55,-28.404	0	0
-r6109366	Śleszów	10	Woj Dolnoslaskie, Polska	16.526,51.532,16.544,51.558	7	0
-r6156168	Ślęcin	10	Woj Świętokrzyskie, Polska	20.045,50.654,20.114,50.68	8	5
+r6109366	Śleszów	10	Lower Silesian Voivodeship, Poland	16.526,51.532,16.544,51.558	7	0
+r6156168	Ślęcin	10	Holy Cross Voivodeship, Poland	20.045,50.654,20.114,50.68	8	5
 r6172199	Sliema	9	Malta	14.493,35.905,14.515,35.919	15	8
-r6203725	Ślubów	10	Woj Dolnoslaskie, Polska	16.599,51.612,16.657,51.644	8	0
-r6245507	Śliwiny	10	Woj Świętokrzyskie, Polska	20.361,50.947,20.38,50.965	6	0
-r6245585	Slepcevic	10	Централна Србија, Србија	19.527,44.728,19.617,44.771	9	6
-r6252506	Ślizów	10	Woj Dolnoslaskie, Polska	17.667,51.24,17.752,51.288	0	5
-r6304989	Sladinac	10	Централна Србија, Србија	21.579,44.638,21.613,44.659	8	4
-r6308434	Sljivovac	10	Централна Србија, Србија	21.211,44.523,21.242,44.547	8	3
-r6319222	Sladaja	10	Централна Србија, Србија	21.534,44.1,21.682,44.147	9	5
-r6330796	Slatina	10	Централна Србија, Србија	21.057,43.91,21.12,43.944	8	4
-r6343289	Sleaford	6	South Australia, Australia	135.54,-34.948,135.796,-34.805	8	0
-r6352829	Sljivar	10	Централна Србија, Србија	22.186,43.833,22.27,43.87	8	4
-r6354810	Slatina	10	Централна Србија, Србија	22.119,43.994,22.22,44.066	9	5
-r6355213	Slatina	10	Централна Србија, Србија	22.093,43.598,22.155,43.62	8	3
-r6373276	Śladków Duży	10	Woj Świętokrzyskie, Polska	20.672,50.552,20.739,50.6	8	5
-r6373277	Śladków Mały	10	Woj Świętokrzyskie, Polska	20.72,50.563,20.769,50.595	9	5
-r6374761	Ślęza	10	Woj Dolnoslaskie, Polska	16.973,51.022,17.013,51.046	10	0
-r6417717	Slatina	10	Општина Македонски Брод, Северна Македонија	21.105,41.551,21.235,41.603	0	0
-r6422106	Slansko	10	Општина Македонски Брод, Северна Македонија	21.189,41.448,21.272,41.505	0	0
-r6452436	Slivje	10	Општина Долнени, Северна Македонија	21.37,41.483,21.399,41.503	8	0
-r6453050	Slepche	10	Општина Долнени, Северна Македонија	21.416,41.48,21.478,41.531	9	0
-r6455389	Slatino	10	Општина Дебарца, Северна Македонија	20.835,41.333,20.944,41.375	0	0
-r6456711	Slatinski Chiflik	10	Општина Дебарца, Северна Македонија	20.839,41.334,20.857,41.348	0	0
-r6485691	Slivnica	10	Општина Ресен, Северна Македонија	21.068,40.944,21.129,40.985	9	0
-r6501552	Slivica	11	Општина Новаци, Северна Македонија	21.578,40.948,21.617,40.997	8	0
+r6203725	Ślubów	10	Lower Silesian Voivodeship, Poland	16.599,51.612,16.657,51.644	8	0
+r6245507	Śliwiny	10	Holy Cross Voivodeship, Poland	20.361,50.947,20.38,50.965	6	0
+r6245585	Slepcevic	10	Central Serbia, Serbia	19.527,44.728,19.617,44.771	9	6
+r6252506	Ślizów	10	Lower Silesian Voivodeship, Poland	17.667,51.24,17.752,51.288	0	5
+r6304989	Sladinac	10	Central Serbia, Serbia	21.579,44.638,21.613,44.659	8	4
+r6308434	Šljivovac	10	Central Serbia, Serbia	21.211,44.523,21.242,44.547	8	3
+r6308434	Sljivovac	10	Central Serbia, Serbia	21.211,44.523,21.242,44.547	8	3
+r6319222	Sladaja	10	Central Serbia, Serbia	21.534,44.1,21.682,44.147	9	5
+r6330796	Slatina	10	Central Serbia, Serbia	21.057,43.91,21.12,43.944	8	4
+r6352829	Sljivar	10	Central Serbia, Serbia	22.186,43.833,22.27,43.87	8	4
+r6352829	Šljivar	10	Central Serbia, Serbia	22.186,43.833,22.27,43.87	8	4
+r6354810	Slatina	10	Central Serbia, Serbia	22.119,43.994,22.22,44.066	9	5
+r6355213	Slatina	10	Central Serbia, Serbia	22.093,43.598,22.155,43.62	8	3
+r6373276	Śladków Duży	10	Holy Cross Voivodeship, Poland	20.672,50.552,20.739,50.6	8	5
+r6373277	Śladków Mały	10	Holy Cross Voivodeship, Poland	20.72,50.563,20.769,50.595	9	5
+r6374761	Ślęza	10	Lower Silesian Voivodeship, Poland	16.973,51.022,17.013,51.046	10	0
+r6417717	Slatina	10	North Macedonia	21.105,41.551,21.235,41.603	0	0
+r6422106	Slansko	10	North Macedonia	21.189,41.448,21.272,41.505	0	0
+r6452436	Slivje	10	North Macedonia	21.37,41.483,21.399,41.503	8	0
+r6453050	Slepche	10	North Macedonia	21.416,41.48,21.478,41.531	9	0
+r6455389	Slatino	10	North Macedonia	20.835,41.333,20.944,41.375	0	0
+r6456711	Slatinski Chiflik	10	North Macedonia	20.839,41.334,20.857,41.348	0	0
+r6485691	Slivnica	10	North Macedonia	21.068,40.944,21.129,40.985	9	0
+r6501552	Slivica	10	North Macedonia	21.578,40.948,21.617,40.997	8	0
 r6595943	Slaton	9	Texas, United States	-101.675,33.418,-101.613,33.492	12	7
-r6625706	Ślepowola	10	Woj Mazowieckie, Polska	20.667,51.64,20.703,51.661	7	0
-r6629054	Sloboda	10	Київська область, Україна	30.806,49.882,30.865,49.936	9	6
-r6653702	Slavujevac	10	Централна Србија, Србија	21.747,42.257,21.795,42.306	9	4
-r6659486	Slivnica	10	Централна Србија, Србија	22.069,42.522,22.141,42.565	8	3
-r6665822	Slavinja	10	Централна Србија, Србија	22.822,43.125,22.892,43.173	9	3
+r6625706	Ślepowola	10	Masovian Voivodeship, Poland	20.667,51.64,20.703,51.661	7	0
+r6653702	Slavujevac	10	Central Serbia, Serbia	21.747,42.257,21.795,42.306	9	4
+r6659486	Slivnica	10	Central Serbia, Serbia	22.069,42.522,22.141,42.565	8	3
+r6665822	Slavinja	10	Central Serbia, Serbia	22.822,43.125,22.892,43.173	9	3
 r6671005	Slawston	10	England, United Kingdom	-0.877,52.522,-0.838,52.566	8	0
-r6722458	Slonim	9	Гродзенская вобласць, Беларусь	25.26,53.044,25.411,53.141	14	9
-r6722597	Sluck	9	Мінская вобласць, Беларусь	27.473,52.982,27.626,53.058	14	9
-r6722701	Slawharad	9	Магілёўская вобласць, Беларусь	30.974,53.421,31.021,53.462	13	7
-r6724534	Slavyansk-na-Kubani	9	Краснодарский край, Россия	38.05,45.212,38.177,45.287	14	9
-r6726411	Sloboda	10	Черкаська область, Україна	32.114,49.349,32.19,49.411	11	7
-r6755855	Slabada	11	Мінская вобласць, Беларусь	27.49,53.745,27.533,53.761	6	4
-r6760512	Slabada	11	Мінская вобласць, Беларусь	26.386,54.241,26.394,54.255	5	0
-r6761881	Slabodka	11	Мінская вобласць, Беларусь	27.136,54.973,27.147,54.976	5	0
-r6761882	Slabodka	11	Мінская вобласць, Беларусь	27.289,54.729,27.293,54.734	6	0
-r6778530	Slabada	11	Віцебская вобласць, Беларусь	29.98,54.335,29.993,54.338	4	0
-r6790370	Śledzianów	10	Woj Podlaskie, Polska	22.532,52.488,22.593,52.509	8	0
-r6800932	Slivnik	10	Општина Велес, Северна Македонија	21.663,41.697,21.688,41.733	0	0
-r6800939	Slp	10	Општина Велес, Северна Македонија	21.612,41.755,21.723,41.804	0	0
-r6816885	Slabada	11	Гомельская вобласць, Беларусь	28.492,52.197,28.514,52.205	6	4
-r6826057	Sloboda Rural Council	6	Віцебская вобласць, Беларусь	28.513,54.659,28.764,54.856	7	0
-r6829840	Śliwnica	10	Woj Podkarpackie, Polska	22.378,49.837,22.425,49.891	8	0
-r6831956	Śliwa	10	Woj Warmińsko-Mazurskie, Polska	19.633,53.775,19.692,53.809	0	0
-r6848749	Śliwnica	10	Woj Podkarpackie, Polska	22.625,49.754,22.657,49.773	8	0
-r6885632	Sloeshtica	10	Општина Демир Хисар/Мургашево, Северна Македонија	21.017,41.227,21.112,41.291	10	0
-r6885905	Slepche	10	Општина Демир Хисар/Мургашево, Северна Македонија	21.131,41.213,21.226,41.27	0	0
-r6885917	Sladuevo	10	Општина Демир Хисар/Мургашево, Северна Македонија	21.193,41.25,21.216,41.262	0	0
-r6917105	Slawno	10	Woj Wielkopolskie, Polska	16.546,52.824,16.606,52.848	8	0
-r6932572	Slatino	10	Општина Теарце, Северна Македонија	21.027,42.036,21.078,42.079	0	0
-r6954603	Slokhyni	10	Львівська область, Україна	22.847,49.535,22.9,49.551	8	5
-r6959474	Slupchane	10	Општина Липково, Северна Македонија	21.603,42.155,21.673,42.209	0	6
-r6965459	Sljivovo	10	Централна Србија, Србија	21.067,43.386,21.088,43.428	9	4
-r7000538	Ślęzaki	10	Woj Podkarpackie, Polska	21.605,50.415,21.671,50.485	8	0
-r7025176	Śliwowo-Łopienite	10	Woj Podlaskie, Polska	22.5,53.053,22.53,53.087	7	0
-r7037365	Śledzie	10	Woj Podlaskie, Polska	22.162,52.998,22.185,53.019	8	0
-r70589	Slawharad District	4	Магілёўская вобласць, Беларусь	30.548,53.26,31.232,53.694	11	8
-r7095098	Śliwno	10	Woj Podlaskie, Polska	22.827,53.081,22.862,53.115	8	0
-r71114	Slonim District	4	Гродзенская вобласць, Беларусь	24.9,52.835,25.615,53.292	11	9
-r71134	Slutsk District	4	Мінская вобласць, Беларусь	27.129,52.862,28.003,53.376	11	9
-r7189403	Slouguia	10	ولاية باجة, تونس	9.462,36.516,9.628,36.611	0	0
-r7202354	Slavnik	10	Централна Србија, Србија	21.628,43.016,21.67,43.042	8	3
-r7204979	Slisane	10	Централна Србија, Србија	21.549,42.937,21.63,42.976	9	3
-r7211202	Slavujevce	10	Централна Србија, Србија	21.8,42.873,21.836,42.903	8	5
-r7220759	Slatina	10	Централна Србија, Србија	21.971,42.796,22.035,42.887	8	5
-r7255984	Slobidka	10	Житомирська область, Україна	29.158,50.783,29.198,50.802	8	5
-r7256108	Sljivovik	10	Централна Србија, Србија	22.338,43.121,22.414,43.177	9	3
-r7311912	Šlaveitai	10	Klaipėdos apskritis, Lietuva	21.296,56.02,21.373,56.064	7	3
-r7440035	Slabodka	11	Гомельская вобласць, Беларусь	30.704,52.876,30.713,52.877	6	0
-r7442994	Slabada	11	Гомельская вобласць, Беларусь	31.6,52.274,31.613,52.283	6	0
-r7443565	Slabodka	11	Гомельская вобласць, Беларусь	29.535,51.904,29.562,51.925	6	4
-r7446655	Slabada	10	Гомельская вобласць, Беларусь	28.958,52.035,29.013,52.05	8	5
-r7450002	Slabodka	11	Гомельская вобласць, Беларусь	29.207,52.767,29.223,52.778	7	0
-r7450575	Slabada	11	Гомельская вобласць, Беларусь	30.36,53.172,30.381,53.181	6	4
-r7450733	Slabada	11	Гомельская вобласць, Беларусь	29.965,53.239,29.972,53.247	6	0
-r7461305	Sllatinë e Vogël	10	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	20.999,42.6,21.043,42.619	7	5
-r7469262	Slabada	11	Віцебская вобласць, Беларусь	29.851,55.208,29.857,55.21	4	0
-r7469455	Slabodka	11	Віцебская вобласць, Беларусь	29.27,55.054,29.277,55.068	5	0
-r7470062	Slabada	11	Віцебская вобласць, Беларусь	29.177,55.161,29.183,55.169	5	0
-r7473550	Slabodka	10	Віцебская вобласць, Беларусь	27.168,55.678,27.193,55.698	10	5
-r7476005	Slabada	11	Віцебская вобласць, Беларусь	28.332,55.845,28.335,55.849	4	0
-r7476733	Slabada	11	Віцебская вобласць, Беларусь	30.719,55.391,30.726,55.394	5	0
-r7476887	Slabada	11	Віцебская вобласць, Беларусь	30.6,55.397,30.611,55.408	5	4
-r7476912	Slabada	11	Віцебская вобласць, Беларусь	30.625,55.26,30.631,55.269	5	0
-r7479816	Slabada	11	Віцебская вобласць, Беларусь	30.117,55.045,30.131,55.054	5	0
-r7480014	Slabada	11	Віцебская вобласць, Беларусь	28.09,55.342,28.099,55.347	5	0
-r7480074	Slabada	11	Віцебская вобласць, Беларусь	28.176,55.188,28.19,55.192	5	0
-r7480220	Slabada	11	Віцебская вобласць, Беларусь	27.886,55.088,27.894,55.095	5	0
-r7481492	Slatina	10	Централна Србија, Србија	19.652,43.177,19.71,43.212	8	4
-r7482366	Slabodka	11	Віцебская вобласць, Беларусь	28.138,55.185,28.154,55.195	5	0
-r7482838	Slabodka	11	Віцебская вобласць, Беларусь	30.028,55.733,30.034,55.738	6	0
-r7483056	Slabada	11	Віцебская вобласць, Беларусь	29.961,55.414,29.967,55.419	5	0
-r7483201	Slabada	11	Віцебская вобласць, Беларусь	28.345,54.81,28.354,54.823	5	0
-r7483324	Slabada	11	Віцебская вобласць, Беларусь	27.766,54.979,27.78,54.987	7	0
-r7485636	Slabada	11	Віцебская вобласць, Беларусь	30.932,54.612,30.939,54.619	5	0
-r7485997	Slabodka	11	Віцебская вобласць, Беларусь	29.027,55.017,29.032,55.023	4	0
-r7486025	Slabodka	11	Віцебская вобласць, Беларусь	28.969,54.81,28.974,54.815	5	0
-r7486110	Slabodka	11	Віцебская вобласць, Беларусь	28.751,54.921,28.775,54.935	5	0
-r7486118	Slabada	11	Віцебская вобласць, Беларусь	28.904,54.855,28.915,54.858	5	0
-r7486270	Slabada	10	Віцебская вобласць, Беларусь	28.646,54.756,28.676,54.77	5	5
-r7486279	Slabodka	11	Віцебская вобласць, Беларусь	28.526,54.948,28.532,54.951	4	0
-r7487379	Slabada	11	Віцебская вобласць, Беларусь	30.731,55.023,30.742,55.028	5	0
-r7491714	Slabada	10	Віцебская вобласць, Беларусь	27.909,55.778,27.928,55.79	5	5
-r7492526	Slabada	11	Віцебская вобласць, Беларусь	30.348,54.702,30.354,54.706	5	0
-r7492545	Slabada	11	Віцебская вобласць, Беларусь	30.32,54.552,30.329,54.558	5	0
-r7496159	Slabada	11	Віцебская вобласць, Беларусь	28.404,55.378,28.408,55.381	4	0
-r7498335	Slabada	11	Віцебская вобласць, Беларусь	27.021,55.165,27.028,55.167	6	0
-r7501903	Slabada	11	Віцебская вобласць, Беларусь	29.981,54.854,29.99,54.861	4	0
-r7502017	Slabodka	11	Віцебская вобласць, Беларусь	29.775,54.939,29.779,54.942	4	0
-r7502573	Slabodka	11	Віцебская вобласць, Беларусь	29.65,54.436,29.661,54.447	4	0
-r7502653	Slabada	11	Віцебская вобласць, Беларусь	29.692,54.378,29.7,54.383	4	0
-r7502832	Slabodka	11	Віцебская вобласць, Беларусь	28.942,55.167,28.949,55.172	5	0
-r7503520	Slabada	11	Віцебская вобласць, Беларусь	28.837,55.177,28.858,55.189	0	4
-r7503580	Slabada	11	Віцебская вобласць, Беларусь	28.643,55.112,28.659,55.117	4	0
-r7503661	Slabodka	11	Віцебская вобласць, Беларусь	28.358,55.169,28.366,55.17	4	0
-r7503695	Slabodka	11	Віцебская вобласць, Беларусь	28.687,55.218,28.69,55.219	4	0
-r7505911	Slabodka	11	Віцебская вобласць, Беларусь	29.298,54.741,29.302,54.746	4	0
-r7506100	Slabodka	11	Віцебская вобласць, Беларусь	29.086,54.726,29.096,54.732	4	0
-r7506755	Slabada	11	Віцебская вобласць, Беларусь	29.691,55.116,29.696,55.118	4	0
-r7506767	Slabada	10	Віцебская вобласць, Беларусь	29.737,55.322,29.759,55.334	6	5
-r7506889	Slabodka	11	Віцебская вобласць, Беларусь	29.552,55.253,29.559,55.256	5	0
-r7506995	Slabada	11	Віцебская вобласць, Беларусь	29.425,55.282,29.432,55.296	4	0
-r7507135	Slabada	11	Віцебская вобласць, Беларусь	29.31,55.203,29.313,55.205	4	0
-r7509539	Slabodka	11	Гродзенская вобласць, Беларусь	24.928,53.972,24.948,53.986	6	0
-r7509958	Slatina	10	Централна Србија, Србија	20.362,43.077,20.412,43.121	8	4
-r7517240	Sloboda	10	Вінницька область, Україна	28.034,49.191,28.063,49.199	8	3
-r7522189	Slabada	11	Гродзенская вобласць, Беларусь	26.09,53.74,26.101,53.745	5	0
-r7522257	Slabodka	11	Гродзенская вобласць, Беларусь	25.884,53.611,25.896,53.62	5	0
-r7525499	Slabada	11	Гродзенская вобласць, Беларусь	25.99,54.27,26,54.277	5	0
-r7528526	Slabada	11	Гродзенская вобласць, Беларусь	26.238,54.403,26.25,54.409	5	0
-r7529621	Slabada	11	Мінская вобласць, Беларусь	29.01,53.843,29.027,53.854	5	0
-r7532283	Slabodka	11	Мінская вобласць, Беларусь	28.55,54.065,28.566,54.078	5	4
-r7533691	Slabada	11	Мінская вобласць, Беларусь	27.566,54.709,27.577,54.714	5	0
-r7534200	Slabada	11	Мінская вобласць, Беларусь	26.756,54.706,26.769,54.719	6	0
-r7535788	Slabodka	11	Мінская вобласць, Беларусь	27.347,53.789,27.37,53.803	7	4
-r7542924	Slabada	11	Мінская вобласць, Беларусь	29.312,54.445,29.323,54.455	6	4
-r7543065	Slabada	10	Мінская вобласць, Беларусь	28.97,54.552,28.994,54.571	5	5
-r7546251	Slabada	11	Мінская вобласць, Беларусь	27.806,54.441,27.831,54.446	6	4
-r7546486	Slabada	11	Мінская вобласць, Беларусь	27.699,54.269,27.716,54.278	7	0
-r7546951	Slabodka	11	Мінская вобласць, Беларусь	27.858,52.686,27.873,52.688	5	0
-r7548824	Slabada	11	Мінская вобласць, Беларусь	27.339,54.204,27.346,54.208	7	0
-r7548855	Slabada	11	Мінская вобласць, Беларусь	27.328,54.047,27.335,54.059	5	0
-r7549614	Slabodka	11	Мінская вобласць, Беларусь	26.747,54.404,26.753,54.407	6	0
-r7549705	Slabodka	11	Мінская вобласць, Беларусь	26.828,54.257,26.853,54.267	6	4
-r7552064	Slabada	10	Мінская вобласць, Беларусь	27.168,54.941,27.194,54.955	8	4
-r7552732	Slabada	11	Мінская вобласць, Беларусь	26.329,53.187,26.34,53.193	7	4
-r7555602	Slabodka	11	Мінская вобласць, Беларусь	28.339,53.356,28.347,53.366	6	0
-r7555622	Slabada	11	Мінская вобласць, Беларусь	28.15,53.603,28.179,53.619	5	4
-r7555854	Slabada	11	Мінская вобласць, Беларусь	27.813,53.378,27.828,53.39	5	0
-r7556059	Slabada	11	Мінская вобласць, Беларусь	27.659,53.048,27.666,53.052	5	0
-r7566035	Slabada	10	Мінская вобласць, Беларусь	28.089,53.97,28.129,53.985	6	6
-r7566048	Slabodka	11	Мінская вобласць, Беларусь	28.061,53.784,28.079,53.793	7	4
-r7566127	Slabada	10	Мінская вобласць, Беларусь	27.848,54.002,27.897,54.014	10	5
-r7566766	Slabodka	11	Мінская вобласць, Беларусь	28.203,53.046,28.217,53.053	5	0
-r7566904	Slabodka	11	Мінская вобласць, Беларусь	26.762,53.768,26.789,53.775	7	0
-r7566948	Slabada	10	Мінская вобласць, Беларусь	26.769,53.507,26.795,53.526	6	5
-r7570278	Slabodka	11	Мінская вобласць, Беларусь	27.375,53.498,27.385,53.504	6	0
-r7570297	Slabada	10	Мінская вобласць, Беларусь	27.32,53.379,27.337,53.39	6	4
-r7570505	Slabodka	11	Мінская вобласць, Беларусь	28.494,53.731,28.506,53.733	6	0
-r7570536	Slabodka	11	Мінская вобласць, Беларусь	28.29,53.848,28.302,53.86	6	0
-r7570551	Slabada	11	Мінская вобласць, Беларусь	28.248,53.769,28.255,53.771	6	0
-r7572760	Slabada	11	Магілёўская вобласць, Беларусь	29.415,53.136,29.436,53.149	7	4
-r7572912	Slabodka	10	Магілёўская вобласць, Беларусь	29.09,53.111,29.13,53.122	7	5
-r7573013	Slabada	11	Магілёўская вобласць, Беларусь	28.833,53.134,28.854,53.142	5	0
-r7573175	Slabada	11	Магілёўская вобласць, Беларусь	30.201,53.438,30.215,53.443	6	0
-r7573543	Slabodka	11	Магілёўская вобласць, Беларусь	28.689,52.7,28.697,52.708	6	0
-r7573551	Slabodka	11	Магілёўская вобласць, Беларусь	28.475,52.87,28.484,52.874	6	0
-r7578204	Slabada	11	Магілёўская вобласць, Беларусь	31.196,54.278,31.207,54.294	6	0
-r7578287	Slabada	11	Магілёўская вобласць, Беларусь	30.748,54.362,30.755,54.37	5	0
-r7578528	Slabodka	11	Магілёўская вобласць, Беларусь	30.825,54.015,30.842,54.026	6	0
-r7583111	Slabada	11	Магілёўская вобласць, Беларусь	32.145,53.565,32.15,53.569	4	0
-r7583199	Slabada	11	Магілёўская вобласць, Беларусь	31.837,53.493,31.863,53.504	5	0
-r7583267	Slabodka	10	Магілёўская вобласць, Беларусь	29.324,53.561,29.345,53.573	5	4
-r7586334	Slabodka	11	Магілёўская вобласць, Беларусь	30.378,53.707,30.396,53.719	6	0
-r7589254	Slabada	11	Магілёўская вобласць, Беларусь	28.958,53.422,28.972,53.43	4	0
-r7589352	Slabodka	11	Магілёўская вобласць, Беларусь	28.55,53.511,28.562,53.516	5	0
-r7590156	Slabodka	11	Магілёўская вобласць, Беларусь	30.234,54.267,30.252,54.279	6	4
-r7599217	Slavske Settlement Hromada	6	Львівська область, Україна	23.241,48.718,23.608,48.972	9	0
-r7783339	Slengiai	10	Klaipėdos apskritis, Lietuva	21.171,55.731,21.207,55.753	9	5
-r7819879	Ślizów-Osada	10	Woj Dolnoslaskie, Polska	17.689,51.27,17.697,51.277	5	0
+r6722458	Slonim	9	Hrodna Region, Belarus	25.26,53.044,25.411,53.141	14	9
+r6722597	Sluck	9	Minsk Region, Belarus	27.473,52.982,27.626,53.058	14	9
+r6722701	Slawharad	9	Mahilyow Region, Belarus	30.974,53.421,31.021,53.462	13	7
+r6724534	Slavyansk-na-Kubani	9	Krasnodar Krai, Russia	38.05,45.212,38.177,45.287	14	9
+r6726411	Sloboda	10	Cherkasy Oblast, Ukraine	32.114,49.349,32.19,49.411	11	7
+r6755855	Slabada	11	Minsk Region, Belarus	27.49,53.745,27.533,53.761	6	4
+r6760512	Slabada	11	Minsk Region, Belarus	26.386,54.241,26.394,54.254	5	0
+r6761881	Slabodka	11	Minsk Region, Belarus	27.136,54.973,27.147,54.976	5	0
+r6761882	Slabodka	11	Minsk Region, Belarus	27.289,54.729,27.293,54.734	6	0
+r6778530	Slabada	11	Vitsebsk Region, Belarus	29.98,54.335,29.993,54.338	4	0
+r6790370	Śledzianów	10	Podlachia Voivodeship, Poland	22.532,52.489,22.593,52.509	8	0
+r6800932	Slivnik	10	North Macedonia	21.663,41.697,21.688,41.733	0	0
+r6800939	Slp	10	North Macedonia	21.612,41.755,21.723,41.804	0	0
+r6816885	Slabada	11	Homyel Region, Belarus	28.492,52.197,28.514,52.205	6	4
+r6826057	Sloboda Rural Council	6	Vitsebsk Region, Belarus	28.513,54.659,28.764,54.856	7	0
+r6829840	Śliwnica	10	Subcarpathian Voivodeship, Poland	22.378,49.837,22.425,49.891	8	0
+r6831956	Śliwa	10	Warmian-Masurian Voivodeship, Poland	19.633,53.775,19.692,53.809	0	0
+r6848749	Śliwnica	10	Subcarpathian Voivodeship, Poland	22.625,49.754,22.657,49.773	8	0
+r6851346	Slädaviken	10	Västernorrland County, Sweden	17.465,62.432,17.485,62.442	6	0
+r6880825	Śluzka	11	Warmian-Masurian Voivodeship, Poland	19.445,53.448,19.45,53.45	0	0
+r6885632	Sloeshtica	10	North Macedonia	21.017,41.227,21.112,41.291	10	0
+r6885905	Slepche	10	North Macedonia	21.131,41.213,21.226,41.27	0	0
+r6885917	Sladuevo	10	North Macedonia	21.193,41.25,21.216,41.262	0	0
+r6932572	Slatino	10	North Macedonia	21.027,42.036,21.078,42.079	0	0
+r6954603	Slokhyni	10	Lviv Oblast, Ukraine	22.847,49.535,22.9,49.551	8	5
+r6959474	Slupchane	10	North Macedonia	21.603,42.155,21.673,42.209	0	6
+r6965459	Sljivovo	10	Central Serbia, Serbia	21.067,43.386,21.088,43.428	9	4
+r7000538	Ślęzaki	10	Subcarpathian Voivodeship, Poland	21.605,50.415,21.671,50.485	8	0
+r7025176	Śliwowo-Łopienite	10	Podlachia Voivodeship, Poland	22.5,53.053,22.53,53.087	7	0
+r7037365	Śledzie	10	Podlachia Voivodeship, Poland	22.162,52.998,22.185,53.019	8	0
+r70589	Slawharad District	4	Mahilyow Region, Belarus	30.548,53.26,31.232,53.694	11	8
+r7095098	Śliwno	10	Podlachia Voivodeship, Poland	22.827,53.081,22.862,53.115	8	0
+r71114	Slonim District	4	Hrodna Region, Belarus	24.9,52.835,25.615,53.292	11	9
+r71134	Slutsk District	4	Minsk Region, Belarus	27.129,52.862,28.003,53.376	11	9
+r7202354	Slavnik	10	Central Serbia, Serbia	21.628,43.016,21.67,43.042	8	3
+r7204979	Slisane	10	Central Serbia, Serbia	21.549,42.937,21.63,42.976	9	3
+r7211202	Slavujevce	10	Central Serbia, Serbia	21.8,42.873,21.836,42.903	8	5
+r7220759	Slatina	10	Central Serbia, Serbia	21.971,42.796,22.035,42.887	8	5
+r7255984	Slobidka	10	Zhytomyr Oblast, Ukraine	29.158,50.783,29.198,50.802	8	5
+r7256108	Sljivovik	10	Central Serbia, Serbia	22.338,43.121,22.414,43.177	9	3
+r7311912	Šlaveitai	10	Klaipėda County, Lithuania	21.296,56.02,21.373,56.064	7	3
+r7440035	Slabodka	11	Homyel Region, Belarus	30.704,52.876,30.713,52.877	6	0
+r7442994	Slabada	11	Homyel Region, Belarus	31.6,52.274,31.613,52.283	6	0
+r7443565	Slabodka	11	Homyel Region, Belarus	29.535,51.904,29.562,51.925	6	4
+r7446655	Slabada	10	Homyel Region, Belarus	28.958,52.035,29.013,52.05	8	5
+r7450002	Slabodka	11	Homyel Region, Belarus	29.207,52.767,29.223,52.778	7	0
+r7450575	Slabada	11	Homyel Region, Belarus	30.36,53.172,30.381,53.181	6	4
+r7450733	Slabada	11	Homyel Region, Belarus	29.965,53.239,29.972,53.247	6	0
+r7461250	Sllatinë e Madhe	10	Kosovo	20.966,42.588,21.048,42.62	8	6
+r7461305	Sllatinë e Vogël	10	Kosovo	20.999,42.6,21.043,42.619	7	5
+r7469262	Slabada	11	Vitsebsk Region, Belarus	29.851,55.209,29.857,55.21	4	0
+r7469455	Slabodka	11	Vitsebsk Region, Belarus	29.27,55.054,29.277,55.068	5	0
+r7470062	Slabada	11	Vitsebsk Region, Belarus	29.177,55.161,29.183,55.169	5	0
+r7473550	Slabodka	10	Vitsebsk Region, Belarus	27.168,55.678,27.193,55.698	10	5
+r7476005	Slabada	11	Vitsebsk Region, Belarus	28.332,55.845,28.335,55.849	4	0
+r7476733	Slabada	11	Vitsebsk Region, Belarus	30.719,55.391,30.725,55.394	5	0
+r7476887	Slabada	11	Vitsebsk Region, Belarus	30.6,55.397,30.611,55.408	5	4
+r7476912	Slabada	11	Vitsebsk Region, Belarus	30.625,55.26,30.631,55.269	5	0
+r7479816	Slabada	11	Vitsebsk Region, Belarus	30.117,55.045,30.131,55.054	5	0
+r7480014	Slabada	11	Vitsebsk Region, Belarus	28.09,55.342,28.099,55.347	5	0
+r7480074	Slabada	11	Vitsebsk Region, Belarus	28.176,55.188,28.19,55.192	5	0
+r7480220	Slabada	11	Vitsebsk Region, Belarus	27.886,55.088,27.894,55.095	5	0
+r7481492	Slatina	10	Central Serbia, Serbia	19.652,43.177,19.71,43.212	8	4
+r7482366	Slabodka	11	Vitsebsk Region, Belarus	28.139,55.185,28.154,55.194	5	0
+r7482838	Slabodka	11	Vitsebsk Region, Belarus	30.028,55.733,30.034,55.738	6	0
+r7483056	Slabada	11	Vitsebsk Region, Belarus	29.961,55.414,29.967,55.419	5	0
+r7483201	Slabada	11	Vitsebsk Region, Belarus	28.345,54.81,28.354,54.823	5	0
+r7483324	Slabada	11	Vitsebsk Region, Belarus	27.766,54.979,27.78,54.987	7	0
+r7485636	Slabada	11	Vitsebsk Region, Belarus	30.932,54.612,30.939,54.619	5	0
+r7485997	Slabodka	11	Vitsebsk Region, Belarus	29.027,55.017,29.032,55.023	4	0
+r7486025	Slabodka	11	Vitsebsk Region, Belarus	28.969,54.81,28.974,54.815	5	0
+r7486110	Slabodka	11	Vitsebsk Region, Belarus	28.751,54.921,28.775,54.935	5	0
+r7486118	Slabada	11	Vitsebsk Region, Belarus	28.904,54.855,28.915,54.858	5	0
+r7486270	Slabada	10	Vitsebsk Region, Belarus	28.646,54.756,28.676,54.77	5	5
+r7486279	Slabodka	11	Vitsebsk Region, Belarus	28.526,54.948,28.532,54.951	4	0
+r7487379	Slabada	11	Vitsebsk Region, Belarus	30.731,55.023,30.742,55.028	5	0
+r7491714	Slabada	10	Vitsebsk Region, Belarus	27.909,55.778,27.928,55.79	5	5
+r7492526	Slabada	11	Vitsebsk Region, Belarus	30.348,54.702,30.354,54.706	5	0
+r7492545	Slabada	11	Vitsebsk Region, Belarus	30.32,54.552,30.329,54.558	5	0
+r7496159	Slabada	11	Vitsebsk Region, Belarus	28.404,55.378,28.408,55.381	4	0
+r7498335	Slabada	11	Vitsebsk Region, Belarus	27.021,55.165,27.028,55.167	6	0
+r7501903	Slabada	11	Vitsebsk Region, Belarus	29.981,54.854,29.99,54.861	4	0
+r7502017	Slabodka	11	Vitsebsk Region, Belarus	29.775,54.939,29.779,54.942	4	0
+r7502573	Slabodka	11	Vitsebsk Region, Belarus	29.65,54.436,29.661,54.447	4	0
+r7502653	Slabada	11	Vitsebsk Region, Belarus	29.692,54.378,29.7,54.383	4	0
+r7502832	Slabodka	11	Vitsebsk Region, Belarus	28.942,55.167,28.949,55.172	5	0
+r7503520	Slabada	11	Vitsebsk Region, Belarus	28.837,55.177,28.858,55.189	4	4
+r7503580	Slabada	11	Vitsebsk Region, Belarus	28.643,55.112,28.659,55.117	4	0
+r7503661	Slabodka	11	Vitsebsk Region, Belarus	28.358,55.169,28.366,55.17	4	0
+r7503695	Slabodka	11	Vitsebsk Region, Belarus	28.687,55.218,28.69,55.219	4	0
+r7505911	Slabodka	11	Vitsebsk Region, Belarus	29.298,54.741,29.302,54.746	4	0
+r7506100	Slabodka	11	Vitsebsk Region, Belarus	29.086,54.726,29.096,54.732	4	0
+r7506755	Slabada	11	Vitsebsk Region, Belarus	29.691,55.116,29.696,55.118	4	0
+r7506767	Slabada	10	Vitsebsk Region, Belarus	29.737,55.322,29.759,55.334	6	5
+r7506889	Slabodka	11	Vitsebsk Region, Belarus	29.552,55.253,29.559,55.256	5	0
+r7506995	Slabada	11	Vitsebsk Region, Belarus	29.425,55.282,29.432,55.296	4	0
+r7507135	Slabada	11	Vitsebsk Region, Belarus	29.31,55.203,29.313,55.205	4	0
+r7509539	Slabodka	11	Hrodna Region, Belarus	24.928,53.972,24.948,53.986	6	0
+r7509958	Slatina	10	Central Serbia, Serbia	20.362,43.077,20.412,43.121	8	4
+r7517240	Sloboda	10	Vinnytsia Oblast, Ukraine	28.034,49.191,28.063,49.199	8	3
+r7522189	Slabada	11	Hrodna Region, Belarus	26.09,53.74,26.101,53.745	5	0
+r7522257	Slabodka	11	Hrodna Region, Belarus	25.884,53.611,25.896,53.62	5	0
+r7525499	Slabada	11	Hrodna Region, Belarus	25.99,54.27,26,54.277	5	0
+r7528526	Slabada	11	Hrodna Region, Belarus	26.238,54.403,26.25,54.409	5	0
+r7529621	Slabada	11	Minsk Region, Belarus	29.01,53.843,29.027,53.854	5	0
+r7532283	Slabodka	11	Minsk Region, Belarus	28.55,54.065,28.566,54.078	5	4
+r7533691	Slabada	11	Minsk Region, Belarus	27.566,54.709,27.577,54.714	5	0
+r7534200	Slabada	11	Minsk Region, Belarus	26.756,54.706,26.769,54.719	6	0
+r7535788	Slabodka	11	Minsk Region, Belarus	27.347,53.789,27.37,53.803	7	4
+r7542924	Slabada	11	Minsk Region, Belarus	29.312,54.445,29.323,54.455	6	4
+r7543065	Slabada	10	Minsk Region, Belarus	28.97,54.552,28.994,54.571	5	5
+r7546251	Slabada	11	Minsk Region, Belarus	27.806,54.441,27.831,54.446	6	4
+r7546486	Slabada	11	Minsk Region, Belarus	27.699,54.269,27.716,54.278	7	0
+r7546951	Slabodka	11	Minsk Region, Belarus	27.858,52.686,27.873,52.688	5	0
+r7548824	Slabada	11	Minsk Region, Belarus	27.339,54.204,27.346,54.208	7	0
+r7548855	Slabada	11	Minsk Region, Belarus	27.328,54.047,27.335,54.059	5	0
+r7549614	Slabodka	11	Minsk Region, Belarus	26.747,54.404,26.753,54.407	6	0
+r7549705	Slabodka	11	Minsk Region, Belarus	26.828,54.257,26.853,54.267	6	4
+r7552064	Slabada	10	Minsk Region, Belarus	27.168,54.941,27.194,54.955	8	4
+r7552732	Slabada	11	Minsk Region, Belarus	26.329,53.187,26.34,53.193	7	4
+r7555602	Slabodka	11	Minsk Region, Belarus	28.339,53.356,28.347,53.366	6	0
+r7555622	Slabada	11	Minsk Region, Belarus	28.15,53.603,28.179,53.619	5	4
+r7555854	Slabada	11	Minsk Region, Belarus	27.813,53.378,27.828,53.39	5	0
+r7556059	Slabada	11	Minsk Region, Belarus	27.659,53.048,27.666,53.052	5	0
+r7566035	Slabada	10	Minsk Region, Belarus	28.089,53.97,28.129,53.985	6	6
+r7566048	Slabodka	11	Minsk Region, Belarus	28.061,53.784,28.079,53.793	7	4
+r7566127	Slabada	10	Minsk Region, Belarus	27.848,54.002,27.897,54.014	10	5
+r7566766	Slabodka	11	Minsk Region, Belarus	28.203,53.046,28.217,53.053	5	0
+r7566904	Slabodka	11	Minsk Region, Belarus	26.762,53.768,26.789,53.775	7	0
+r7566948	Slabada	10	Minsk Region, Belarus	26.769,53.507,26.795,53.526	6	5
+r7570278	Slabodka	11	Minsk Region, Belarus	27.375,53.498,27.384,53.504	6	0
+r7570297	Slabada	10	Minsk Region, Belarus	27.32,53.379,27.337,53.39	6	4
+r7570505	Slabodka	11	Minsk Region, Belarus	28.494,53.731,28.506,53.733	6	0
+r7570536	Slabodka	11	Minsk Region, Belarus	28.29,53.848,28.302,53.86	6	0
+r7570551	Slabada	11	Minsk Region, Belarus	28.248,53.769,28.255,53.771	6	0
+r7572760	Slabada	11	Mahilyow Region, Belarus	29.415,53.136,29.436,53.149	7	4
+r7572912	Slabodka	10	Mahilyow Region, Belarus	29.09,53.111,29.13,53.122	7	5
+r7573013	Slabada	11	Mahilyow Region, Belarus	28.833,53.134,28.854,53.142	5	0
+r7573175	Slabada	11	Mahilyow Region, Belarus	30.201,53.438,30.215,53.443	6	0
+r7573543	Slabodka	11	Mahilyow Region, Belarus	28.689,52.7,28.697,52.708	6	0
+r7573551	Slabodka	11	Mahilyow Region, Belarus	28.475,52.87,28.484,52.874	6	0
+r7578204	Slabada	11	Mahilyow Region, Belarus	31.196,54.278,31.207,54.294	6	0
+r7578287	Slabada	11	Mahilyow Region, Belarus	30.748,54.362,30.755,54.37	5	0
+r7578528	Slabodka	11	Mahilyow Region, Belarus	30.825,54.015,30.842,54.026	6	0
+r7583111	Slabada	11	Mahilyow Region, Belarus	32.145,53.565,32.15,53.569	4	0
+r7583199	Slabada	11	Mahilyow Region, Belarus	31.837,53.493,31.863,53.504	5	0
+r7583267	Slabodka	10	Mahilyow Region, Belarus	29.324,53.561,29.345,53.573	5	4
+r7586334	Slabodka	11	Mahilyow Region, Belarus	30.378,53.707,30.396,53.719	6	0
+r7589254	Slabada	11	Mahilyow Region, Belarus	28.958,53.422,28.972,53.43	4	0
+r7589352	Slabodka	11	Mahilyow Region, Belarus	28.55,53.511,28.562,53.516	5	0
+r7590156	Slabodka	11	Mahilyow Region, Belarus	30.234,54.267,30.252,54.279	6	4
+r7599217	Slavske Settlement Hromada	5	Lviv Oblast, Ukraine	23.241,48.718,23.608,48.972	9	0
+r7783339	Slengiai	10	Klaipėda County, Lithuania	21.171,55.731,21.207,55.753	9	5
+r7819879	Ślizów-Osada	10	Lower Silesian Voivodeship, Poland	17.689,51.27,17.697,51.277	5	0
 r7848195	Slingsby	10	England, United Kingdom	-0.947,54.139,-0.896,54.19	10	0
-r7878236	Sloboda	10	Сумська область, Україна	33.574,51.158,33.676,51.212	10	6
-r7905374	Slocan	10	British Columbia, Canada	-117.476,49.761,-117.463,49.772	11	0
-r7929671	Sloboda-Dolynska	10	Івано-Франківська область, Україна	24.018,49.017,24.037,49.045	8	5
-r8001732	Slyvnytsia	10	Львівська область, Україна	22.865,49.505,22.875,49.512	7	4
-r8017029	Sljivovac	10	Централна Србија, Србија	20.802,44.043,20.856,44.077	8	5
-r8026595	Sljivovica	11	Централна Србија, Србија	19.606,43.795,19.699,43.837	10	5
-r8063132	Slatina	10	Централна Србија, Србија	20.428,43.781,20.477,43.821	9	5
-r8085291	Slatina	10	Централна Србија, Србија	19.635,44.639,19.685,44.662	9	4
-r8100306	Slatina	10	Централна Србија, Србија	19.344,44.48,19.383,44.507	8	4
-r8122826	Sllovi	10	Rajoni i Prishtinës / Prištinski okrug, Kosova / Kosovo	21.196,42.498,21.304,42.54	0	0
-r8194973	Slyne-with-Hest	6	England, United Kingdom	-2.877,54.065,-2.764,54.124	10	0
+r7878236	Sloboda	10	Sumy Oblast, Ukraine	33.574,51.158,33.676,51.212	10	6
+r7905374	Slocan	10	British Columbia, Canada	-117.475,49.761,-117.463,49.772	11	0
+r7929671	Sloboda-Dolynska	10	Ivano-Frankivsk Oblast, Ukraine	24.018,49.017,24.037,49.045	8	5
+r8001732	Slyvnytsia	10	Lviv Oblast, Ukraine	22.866,49.505,22.875,49.512	7	4
+r8017029	Sljivovac	10	Central Serbia, Serbia	20.802,44.043,20.856,44.077	8	5
+r8026595	Sljivovica	11	Central Serbia, Serbia	19.606,43.795,19.699,43.837	10	5
+r8033084	Slaka	10	Östergötland County, Sweden	15.491,58.315,15.619,58.404	9	5
+r8063132	Slatina	10	Central Serbia, Serbia	20.428,43.781,20.477,43.821	9	5
+r8085291	Slatina	10	Central Serbia, Serbia	19.635,44.639,19.685,44.662	9	4
+r8100306	Slatina	10	Central Serbia, Serbia	19.344,44.48,19.383,44.507	8	4
+r8122826	Sllovi	10	Kosovo	21.196,42.498,21.304,42.54	0	0
 r8258907	Slaidburn	10	England, United Kingdom	-2.5,53.952,-2.378,54.009	11	0
-r8289751	Slobodzeya	9	Unitățile administrativ-teritoriale din stînga Nistrului, Moldova	29.666,46.68,29.907,46.797	12	8
+r8289751	Slobodzeya	9	Administrative-territorial units of the left bank of Nistru, Moldova	29.666,46.68,29.907,46.797	12	8
 r8364320	Sleagill	10	England, United Kingdom	-2.643,54.554,-2.596,54.583	8	0
-r8456311	Slobodskoy	9	Кировская область, Россия	50.101,58.661,50.263,58.763	13	9
-r8485767	Slaley	10	England, United Kingdom	-2.106,54.88,-2.001,54.943	9	0
-r8645003	Sljivova	10	Централна Србија, Србија	19.405,44.266,19.482,44.336	9	5
-r8667928	Slippery Rock	6	Pennsylvania, United States	-80.27,40.909,-80.162,41	9	0
-r8670045	Slatina	10	Централна Србија, Србија	19.889,44.376,19.94,44.418	8	4
-r8673014	Slovac	10	Централна Србија, Србија	20.054,44.328,20.094,44.354	9	4
-r8728727	Sljivica	10	Централна Србија, Србија	20.956,43.743,21.015,43.768	8	4
-r8758301	Slatina	10	Централна Србија, Србија	21.364,43.456,21.385,43.494	8	3
-r8759846	Slivje	10	Централна Србија, Србија	21.985,43.439,22.013,43.477	8	3
-r8760929	Sljivovik	10	Централна Србија, Србија	22.106,43.42,22.158,43.447	8	2
-r8765887	Slatina	10	Централна Србија, Србија	20.422,44.485,20.461,44.507	9	4
-r8778308	Slavkovica	10	Централна Србија, Србија	20.215,44.135,20.287,44.19	9	5
-r8792695	Slavonski Brod	4	Brodsko-posavska županija, Hrvatska	17.937,45.112,18.061,45.205	0	9
-r8796590	Slivno	4	Dubrovačko-neretvanska županija, Hrvatska	17.462,42.938,17.616,43.013	11	0
-r8797194	Slavonski Šamac	10	Brodsko-posavska županija, Hrvatska	18.456,45.044,18.551,45.097	10	6
-r8820603	Slunj	4	Karlovačka županija, Hrvatska	15.388,45.04,15.741,45.29	13	7
-r8834427	Sleidinge	10	Vlaanderen, België / Belgique / Belgien	3.632,51.114,3.722,51.17	10	0
-r8926113	Slatina	9	Virovitičko-podravska županija, Hrvatska	17.576,45.629,17.79,45.789	13	8
-r9153085	Sloboda-Bushanska	10	Вінницька область, Україна	28.075,48.342,28.095,48.36	8	4
-r9155119	Slatine	10	Splitsko-dalmatinska županija, Hrvatska	16.302,43.482,16.392,43.511	11	5
-r9174424	Slavonski Brod	8	Brodsko-posavska županija, Hrvatska	17.937,45.112,18.061,45.201	15	9
-r9266790	Sluice Point	6	Nova Scotia, Canada	-65.749,44.018,-65.516,44.203	0	0
-r9282328	Slovechne Rural Hromada	6	Житомирська область, Україна	27.992,51.185,28.533,51.681	8	0
-r9430527	Slievenacloy	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.086,54.566,-6.061,54.579	0	0
-r9442097	Slobidka	10	Вінницька область, Україна	28.275,49.483,28.316,49.496	8	5
-r9447818	Slisgarrow	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-8.001,54.404,-7.975,54.414	0	0
-r9712877	Slavinsk	10	Калининградская область, Россия	21.047,54.741,21.093,54.757	9	0
-r9729709	Slivilești	4	Gorj, România	23.008,44.74,23.185,44.847	9	0
-r9744226	Slătioara	4	Olt, România	24.296,44.378,24.364,44.436	0	0
-r9744252	Slatina	8	Olt, România	24.321,44.39,24.433,44.478	14	0
-r9787107	Slankamenacki Vinogradi	10	Војводина, Србија	20.167,45.146,20.193,45.159	10	4
-r9845365	Slătioara	4	Vâlcea, România	23.812,45.087,23.948,45.167	0	0
+r8456311	Slobodskoy	9	Kirov Oblast, Russia	50.101,58.661,50.263,58.763	13	9
 r8462874	Slave Lake	9	Alberta, Canada	-114.81,55.25,-114.733,55.302	13	7
+r8485767	Slaley	10	England, United Kingdom	-2.106,54.88,-2.001,54.943	9	0
+r8645003	Sljivova	10	Central Serbia, Serbia	19.405,44.266,19.482,44.336	9	5
+r8667928	Slippery Rock Township	6	Pennsylvania, United States	-80.27,40.909,-80.163,41	9	0
+r8670045	Slatina	10	Central Serbia, Serbia	19.889,44.376,19.94,44.418	8	4
+r8673014	Slovac	10	Central Serbia, Serbia	20.054,44.328,20.094,44.354	9	4
+r8710724	Sloboda-Rashkov	10	Administrative-territorial units of the left bank of Nistru, Moldova	28.889,47.937,28.961,47.978	10	5
+r8728727	Šljivica	10	Central Serbia, Serbia	20.956,43.743,21.015,43.768	8	4
+r8728727	Sljivica	10	Central Serbia, Serbia	20.956,43.743,21.015,43.768	8	4
+r8758301	Slatina	10	Central Serbia, Serbia	21.364,43.456,21.385,43.494	8	3
+r8759846	Slivje	10	Central Serbia, Serbia	21.985,43.439,22.013,43.477	8	3
+r8760929	Sljivovik	10	Central Serbia, Serbia	22.106,43.42,22.158,43.447	8	2
+r8765887	Slatina	10	Central Serbia, Serbia	20.422,44.485,20.461,44.507	9	4
+r8778308	Slavkovica	10	Central Serbia, Serbia	20.215,44.135,20.287,44.19	9	5
+r8797194	Slavonski Šamac	10	Croatia	18.456,45.044,18.551,45.097	10	6
+r8834427	Sleidinge	10	Flanders, Belgium	3.632,51.114,3.722,51.17	10	0
+r8926113	Slatina	9	Croatia	17.576,45.629,17.79,45.789	13	8
+r9153085	Sloboda-Bushanska	10	Vinnytsia Oblast, Ukraine	28.075,48.342,28.095,48.36	8	4
+r9155119	Slatine	10	Croatia	16.302,43.482,16.392,43.511	11	5
+r9174424	Slavonski Brod	8	Croatia	17.937,45.112,18.061,45.201	15	9
+r9266790	Sluice Point	6	Nova Scotia, Canada	-65.749,44.018,-65.516,44.203	0	0
+r9282328	Slovechne Rural Hromada	5	Zhytomyr Oblast, Ukraine	27.992,51.185,28.533,51.681	8	0
+r9712877	Slavinsk	10	Kaliningrad, Russia	21.047,54.741,21.093,54.757	9	0
+r9729709	Slivilești	10	Romania	23.008,44.74,23.185,44.847	9	5
+r9744226	Slătioara	10	Romania	24.296,44.378,24.364,44.436	8	6
+r9744252	Slatina	8	Romania	24.321,44.39,24.433,44.478	14	9
+r9787107	Slankamenacki Vinogradi	10	Vojvodina, Serbia	20.167,45.146,20.193,45.159	10	4
+r9845365	Slătioara	10	Romania	23.812,45.087,23.948,45.167	8	6
+r174499	Sleepy Hollow	9	New York, United States	-73.874,41.08,-73.844,41.111	16	7
+r176221	Sloatsburg	10	New York, United States	-74.212,41.148,-74.173,41.178	11	6
+r175030	Sloan	10	New York, United States	-78.799,42.884,-78.784,42.901	10	7

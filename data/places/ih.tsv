@@ -1,59 +1,73 @@
-n300217995	Ihosy	9	Ihorombe, Madagasikara / Madagascar	46.11,-22.421,46.148,-22.385	11	9
+n300217995	Ihosy	9	Ihorombe, Madagascar	46.11,-22.421,46.148,-22.385	11	9
 n3963971089	Ihithe	9	Nyeri, Kenya	36.852,-0.5,36.888,-0.463	0	0
-n501451929	Ihuo	9	Imo, Nigeria	7.078,5.559,7.115,5.595	10	0
-n501491538	Ihiala	8	Anambra, Nigeria	6.842,5.837,6.878,5.873	0	0
-n501503292	Ihiagwa	9	Imo, Nigeria	6.994,5.383,7.03,5.419	9	0
-n571193077	Ihsem	9	محافظة إدلب, سوريا	36.534,35.703,36.578,35.739	8	7
-n571213597	Ihteimlat	9	محافظة حلب, سوريا	37.23,36.545,37.275,36.581	0	7
-n768586326	Ihnasya al Madinah	9	بنى سويف, مصر	30.923,29.069,30.965,29.105	0	0
-n7791088026	Ihu	9	Gulf, Papua Niugini	145.382,-7.921,145.418,-7.885	0	0
-r10349537	Ih Xigtei Town	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	108.896,40.889,109.358,41.245	8	0
-r10481423	Ih Gol Sum	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	114.794,44.093,115.552,44.877	7	0
-r10505947	Ih Nur Sum	6	内蒙古自治区 ᠦᠪᠦᠷ ᠮᠣᠩᠭᠤᠯ ᠤᠨ ᠥᠪᠡᠷᠲᠡᠭᠡᠨ ᠵᠠᠰᠠᠬᠣ ᠣᠷᠣᠨ, 中国	114.799,42.485,115.441,43.061	7	0
-r11033456	Ihsem Subdistrict	5	محافظة إدلب, سوريا	36.423,35.637,36.628,35.788	8	0
-r1263742	İhsaniye	9	Afyonkarahisar, Türkiye	30.242,38.893,30.719,39.221	11	8
-r12651587	Ihyeon-dong	6	경상남도, 대한민국	128.037,35.181,128.069,35.214	7	0
-r1367871	Iharosberény	10	Somogy megye, Magyarország	17.053,46.347,17.197,46.421	10	6
-r1368021	Iharos	10	Somogy megye, Magyarország	17.058,46.315,17.178,46.363	10	5
-r13694324	Ihme-Roloven	6	Niedersachsen, Deutschland	9.645,52.283,9.702,52.316	0	0
+n4172722909	Ih Gol	9	Inner Mongolia, China	115.098,44.711,115.148,44.747	7	0
+n501451929	Ihuo	9	Imo State, Nigeria	7.078,5.559,7.115,5.595	10	0
+n501491538	Ihiala	8	Anambra State, Nigeria	6.842,5.837,6.878,5.873	0	0
+n501503292	Ihiagwa	9	Imo State, Nigeria	6.994,5.383,7.03,5.419	9	0
+n571193077	Ihsem	9	Idleb Governorate, Syria	36.534,35.703,36.578,35.739	8	7
+n571213597	Ihteimlat	9	Aleppo Governorate, Syria	37.23,36.545,37.275,36.581	0	7
+n768586326	Ihnasya al Madinah	9	Bani Sweif, Egypt	30.923,29.069,30.965,29.105	0	0
+n7791088026	Ihu	9	Gulf, Papua New Guinea	145.382,-7.921,145.418,-7.885	0	0
+n8460295359	Ih Nur Sum	9	Inner Mongolia, China	115.004,42.898,115.053,42.934	7	0
+n8852040890	Ih Urtubulag	9	Xinjiang, China	86.364,46.885,86.416,46.921	0	0
+r10349537	Ih Xigtei Town	6	Inner Mongolia, China	108.896,40.889,109.358,41.245	0	0
+r10481423	Ih Gol Sum	6	Inner Mongolia, China	114.794,44.093,115.552,44.876	0	0
+r10505947	Ih Nur Sum	6	Inner Mongolia, China	114.799,42.485,115.441,43.061	0	0
+r11033456	Ihsem Subdistrict	4	Idleb Governorate, Syria	36.423,35.637,36.628,35.788	8	0
+r11769436	İhsaniye Mahallesi	6	Izmir, Turkey	27.741,38.087,27.777,38.124	5	0
+r11911606	Ihabar	11	Navarre, Spain	-1.927,42.887,-1.905,42.936	9	4
+r12197963	İhsaniye Mahallesi	10	Izmir, Turkey	26.786,38.269,26.82,38.288	7	0
+r12308186	İhsaniye Mahallesi	10	Sakarya, Turkey	30.582,41.102,30.649,41.134	7	0
+r1263742	İhsaniye	9	Afyonkarahisar, Turkey	30.242,38.893,30.719,39.221	11	8
+r1367871	Iharosberény	10	Hungary	17.053,46.347,17.197,46.421	10	6
+r1368021	Iharos	10	Hungary	17.058,46.315,17.178,46.363	10	5
 r137309	Ihlen	10	Minnesota, United States	-96.377,43.905,-96.357,43.918	10	4
-r1520088	Ihlienworth	10	Niedersachsen, Deutschland	8.83,53.703,8.962,53.757	11	6
-r1604213	Ihlingen	10	Baden-Württemberg, Deutschland	8.636,48.426,8.665,48.436	0	0
+r14747077	İhsaniye Mahallesi	6	Amasya, Turkey	35.823,40.661,35.834,40.671	0	0
+r1520088	Ihlienworth	10	Lower Saxony, Germany	8.83,53.703,8.962,53.757	11	6
+r15951484	İhsaniye Mahallesi	10	Kocaeli, Turkey	29.572,40.615,29.605,40.647	7	0
+r15951484	İhsaniye	10	Kocaeli, Turkey	29.572,40.615,29.605,40.647	7	0
+r1604213	Ihlingen	10	Baden-Württemberg, Germany	8.636,48.426,8.665,48.436	0	0
 r1673887	Iholdy	10	Nouvelle-Aquitaine, France	-1.216,43.252,-1.135,43.297	11	5
-r17792855	Ihtiman	9	Софийска, България	23.776,42.38,23.931,42.508	12	8
-r1801999	İhsangazi	9	Kastamonu, Türkiye	33.415,41.018,33.695,41.309	10	7
-r18176220	Ihazoara	10	Matsiatra Ambony, Madagasikara / Madagascar	47.243,-21.613,47.34,-21.554	0	0
-r18384273	Iho-dong	6	제주특별자치도, 대한민국	126.443,33.484,126.472,33.523	0	0
-r18416127	Iheugam-ri	10	전남광주통합특별시, 대한민국	126.067,35.034,126.135,35.091	0	0
-r19063412	Iharihary	6	Matsiatra Ambony, Madagasikara / Madagascar	46.758,-21.762,46.873,-21.675	0	0
-r1944741	Ihuarí	10	Lima, Perú	-77.088,-11.349,-76.826,-11.078	9	6
-r19760309	Ihevo	11	Fitovinany, Madagasikara / Madagascar	47.477,-22.228,47.585,-22.101	0	0
-r19760529	Ihazomena	11	Fitovinany, Madagasikara / Madagascar	47.326,-22.264,47.407,-22.216	0	0
-r1978771	Ihtiman	4	Софийска, България	23.622,42.373,24.066,42.601	10	0
-r20056552	Ihalainen	6	Etelä-Karjala, Suomi / Finland	28.166,61.02,28.207,61.042	0	0
-r20272276	Ihyeon-ri	10	경기도, 대한민국	127.201,37.086,127.232,37.096	0	0
-r20275003	Ihwang-ri	10	경기도, 대한민국	127.566,37.139,127.598,37.176	0	0
-r20600461	Ihala	6	Varsinais-Suomi, Suomi / Finland	22.159,60.461,22.198,60.483	8	0
-r2261488	Ihráč	10	Banskobystrický kraj, Slovensko	18.945,48.629,19.014,48.697	10	5
-r2275494	Ihľany	10	Prešovský kraj, Slovensko	20.511,49.157,20.633,49.203	10	0
-r2457862	Ihaddaden حدادن	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.021,35.143,-2.944,35.253	9	8
-r2978656	Ihrlerstein (VGem)	6	Bayern, Deutschland	11.766,48.918,11.885,48.978	7	0
-r3166639	Ihrovytsia	10	Тернопільська область, Україна	25.528,49.666,25.588,49.706	10	6
-r3204232	Ihorombe	3	Madagasikara / Madagascar	44.978,-23.663,47.225,-21.615	11	0
-r350878	Ihasalu küla	11	Harju maakond, Eesti	25.167,59.477,25.229,59.526	8	0
-r352477	Ihamaru küla	11	Põlva maakond, Eesti	26.857,58.034,26.944,58.093	8	0
-r354887	Ihatsi küla	11	Võru maakond, Eesti	27.088,57.715,27.113,57.728	7	0
-r3715517	Ihiala	4	Anambra, Nigeria	6.787,5.744,6.995,5.944	11	0
-r3717832	Ihitte/Uboma	4	Imo, Nigeria	7.299,5.584,7.432,5.714	10	0
-r3883987	Ihwa-dong	6	서울특별시, 대한민국	126.996,37.575,127.009,37.586	0	0
-r3911427	Ihleburg	10	Sachsen-Anhalt, Deutschland	11.893,52.318,11.968,52.356	8	5
-r422439	Ihlow	10	Brandenburg, Deutschland	13.297,51.816,13.407,51.915	10	4
-r4533906	Iheya	10	沖縄県, 日本	127.633,26.951,128.23,27.301	12	6
-r5563838	Ihn	10	Saarland, Deutschland	6.589,49.312,6.632,49.343	9	5
-r70142	Ihringen	10	Baden-Württemberg, Deutschland	7.611,48.028,7.708,48.085	12	7
-r7305541	Ih-Uul	4	Хөвсгөл ᠬᠥᠪᠰᠦᠭᠦᠯ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	101.059,49.234,101.852,49.811	10	0
-r8334487	Ihlow	11	Brandenburg, Deutschland	14.045,52.598,14.1,52.636	10	0
-r8841543	Ihringshausen	10	Hessen, Deutschland	9.493,51.338,9.557,51.366	9	0
-r898633	Ihlow	6	Niedersachsen, Deutschland	7.279,53.348,7.542,53.468	12	8
-r9446238	Ih Urtubulag Ranch	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.156,46.608,87.119,47.118	0	0
-r956665	Ihrlerstein	10	Bayern, Deutschland	11.806,48.924,11.885,48.978	11	7
+r17213683	Ihlamur	10	Rize, Turkey	40.522,40.779,40.544,40.807	7	0
+r17218880	Ihlamurlu	10	Rize, Turkey	41.204,41.122,41.333,41.235	8	0
+r17792855	Ihtiman	9	Sofia, Bulgaria	23.776,42.38,23.931,42.508	12	8
+r1801999	İhsangazi	9	Kastamonu, Turkey	33.415,41.018,33.695,41.309	10	7
+r1801999	Ihsangazi	9	Kastamonu, Turkey	33.415,41.018,33.695,41.309	10	7
+r18176220	Ihazoara	10	Haute Matsiatra, Madagascar	47.243,-21.613,47.34,-21.554	0	0
+r18384273	Iho-dong	6	Jeju, South Korea	126.443,33.484,126.472,33.523	0	0
+r18416127	Iheugam-ri	10	Jeonnam-Gwangju Special Metropolitan City, South Korea	126.067,35.034,126.135,35.091	0	0
+r19213327	Ihosy	4	Ihorombe, Madagascar	44.978,-23.119,46.722,-21.615	0	0
+r1944741	Ihuarí	10	Lima, Peru	-77.088,-11.349,-76.827,-11.078	9	6
+r19760309	Ihevo	11	Fitovinany, Madagascar	47.477,-22.228,47.585,-22.101	0	0
+r19760529	Ihazomena	11	Fitovinany, Madagascar	47.326,-22.264,47.407,-22.216	0	0
+r1978771	Ihtiman	4	Sofia, Bulgaria	23.622,42.373,24.066,42.601	10	0
+r19838786	Ihlowerfehn	10	Lower Saxony, Germany	7.407,53.361,7.451,53.419	9	6
+r20211980	Ihlbeck	10	Lower Saxony, Germany	9.154,53.638,9.175,53.655	7	0
+r20244053	Ihrhove	10	Lower Saxony, Germany	7.412,53.153,7.496,53.19	11	0
+r20244054	Ihren	10	Lower Saxony, Germany	7.457,53.133,7.506,53.164	9	0
+r20272276	Ihyeon-ri	10	Gyeonggi, South Korea	127.201,37.086,127.232,37.096	0	0
+r20275003	Ihwang-ri	10	Gyeonggi, South Korea	127.566,37.139,127.598,37.176	0	0
+r2261488	Ihráč	10	Region of Banská Bystrica, Slovakia	18.945,48.629,19.014,48.697	10	5
+r2275494	Ihľany	10	Region of Prešov, Slovakia	20.511,49.157,20.633,49.203	10	0
+r2408336	Ihlewitz	11	Saxony-Anhalt, Germany	11.654,51.62,11.72,51.652	9	4
+r2457862	Ihaddaden حدادن	9	Oriental, Morocco	-3.021,35.143,-2.944,35.253	9	8
+r2457862	Ihaddaden ⵉⵃⴷⴷⴰⴷⵏ إحدادن	9	Oriental, Morocco	-3.021,35.143,-2.944,35.253	9	8
+r2978656	Ihrlerstein (VGem)	6	Bavaria, Germany	11.766,48.918,11.885,48.978	7	0
+r3166639	Ihrovytsia	10	Ternopil Oblast, Ukraine	25.528,49.666,25.588,49.706	10	6
+r3204232	Ihorombe	3	Madagascar	44.978,-23.663,47.225,-21.615	11	0
+r3715517	Ihiala	4	Anambra State, Nigeria	6.787,5.744,6.995,5.944	11	0
+r3717832	Ihitte/Uboma	4	Imo State, Nigeria	7.299,5.584,7.432,5.714	10	0
+r3911427	Ihleburg	10	Saxony-Anhalt, Germany	11.893,52.318,11.968,52.356	8	5
+r422439	Ihlow	10	Brandenburg, Germany	13.297,51.816,13.407,51.915	10	4
+r4533906	Iheya	10	Okinawa Prefecture, Japan	127.633,26.951,128.23,27.301	12	6
+r5563838	Ihn	10	Saarland, Germany	6.589,49.312,6.632,49.343	9	5
+r70142	Ihringen	10	Baden-Württemberg, Germany	7.611,48.028,7.708,48.085	12	7
+r7305541	Ih-Uul	4	Hovsgel, Mongolia	101.059,49.234,101.852,49.811	10	0
+r8334487	Ihlow	11	Brandenburg, Germany	14.045,52.598,14.1,52.636	10	0
+r8339675	İhsaniye Mahallesi	6	Bursa, Turkey	28.977,40.211,28.993,40.225	8	0
+r8841543	Ihringshausen	10	Hesse, Germany	9.493,51.338,9.557,51.366	9	0
+r898633	Ihlow	5	Lower Saxony, Germany	7.279,53.348,7.542,53.468	12	8
+r9446238	Ih Urtubulag Ranch	6	Xinjiang, China	86.156,46.608,87.119,47.118	0	0
+r9536586	İhsaniye Mahallesi	10	Istanbul, Turkey	28.297,41.239,28.422,41.342	9	0
+r956665	Ihrlerstein	10	Bavaria, Germany	11.806,48.924,11.885,48.978	11	7
+r9677569	İhsaniye Mahallesi	10	Istanbul, Turkey	28.787,41.222,28.824,41.254	9	0

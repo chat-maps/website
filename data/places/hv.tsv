@@ -1,34 +1,35 @@
-n201575301	Hvolsvöllur	9	Suðurland, Ísland	-20.265,63.733,-20.183,63.769	12	6
-r11102711	Hvar town	9	Splitsko-dalmatinska županija, Hrvatska	16.31,43.082,16.627,43.21	14	7
-r11882674	Hvizdets Settlement Hromada	6	Івано-Франківська область, Україна	25.2,48.542,25.391,48.616	8	0
-r12336262	Hvardiiske Rural Hromada	6	Хмельницька область, Україна	26.536,49.296,26.796,49.439	8	0
-r12933981	Hvozdiv	10	Вінницька область, Україна	28.636,48.895,28.646,48.906	8	3
-r15867311	Hvar	9	Splitsko-dalmatinska županija, Hrvatska	16.33,43.151,16.497,43.203	14	7
-r18405117	Hvalvík	10	Føroyar, Danmark	-7.174,62.165,-6.974,62.224	10	4
-r18418394	Hvalba	10	Føroyar, Danmark	-7.003,61.561,-6.698,61.651	11	5
-r1857549	Hvozdnica	10	Žilinský kraj, Slovensko	18.447,49.189,18.517,49.227	10	6
-r19547582	Hvizdiarnia	10	Житомирська область, Україна	28.041,50.159,28.1,50.172	7	4
-r21000575	Hvožďany	10	Jihočeský kraj, Česko	14.179,49.118,14.233,49.131	0	3
-r21212031	Hvožďany	10	Jihočeský kraj, Česko	14.401,49.263,14.466,49.311	7	4
-r2192198	Hvidovre Municipality	4	Region Hovedstaden, Danmark	12.426,55.598,12.507,55.666	12	0
-r2206767	Hviezdoslavov	10	Trnavský kraj, Slovensko	17.319,48.052,17.384,48.087	11	6
-r2296577	Hvannasund	10	Føroyar, Danmark	-6.537,62.277,-6.405,62.323	10	4
-r3555680	Hvozdove	10	Харківська область, Україна	35.359,49.887,35.373,49.897	7	2
-r406076	Hvaler	4	Østfold, Norge	10.815,58.958,11.146,59.132	12	7
-r4099075	Hvizdets	9	Івано-Франківська область, Україна	25.268,48.567,25.295,48.585	11	6
-r436878	Hvězdlice	5	Jihomoravský kraj, Česko	17.042,49.182,17.114,49.218	9	5
-r437755	Hvozdec	10	Jihočeský kraj, Česko	14.614,48.982,14.645,48.997	9	4
-r438314	Hvožďany	10	Plzeňský kraj, Česko	12.74,49.498,12.79,49.515	9	3
-r438605	Hvozd	10	Olomoucký kraj, Česko	16.882,49.605,16.927,49.665	9	5
-r439740	Hvozd	5	Plzeňský kraj, Česko	13.238,49.924,13.299,49.973	9	4
-r439844	Hvozdnice	5	Královéhradecký kraj, Česko	15.698,50.18,15.729,50.2	9	4
-r440729	Hvězdonice	5	Středočeský kraj, Česko	14.76,49.863,14.789,49.874	10	4
-r440756	Hvozdná	10	Zlínský kraj, Česko	17.722,49.234,17.784,49.263	10	6
-r440884	Hvozd	10	Středočeský kraj, Česko	13.65,50.045,13.715,50.062	9	4
-r441916	Hvozdnice	10	Středočeský kraj, Česko	14.345,49.861,14.387,49.887	9	5
-r442151	Hvězdoňovice	5	Kraj Vysočina, Česko	15.75,49.212,15.779,49.23	9	3
-r442401	Hvozdec	10	Středočeský kraj, Česko	13.861,49.793,13.894,49.819	9	4
-r442514	Hvožďany	5	Středočeský kraj, Česko	13.737,49.509,13.879,49.589	9	5
-r442538	Hvozdec	10	Jihomoravský kraj, Česko	16.387,49.235,16.446,49.255	9	4
-r8485632	Hveragerðisbær	9	Suðurland, Ísland	-21.234,63.98,-21.148,64.023	13	7
-r8823263	Hvalfjarðarsveit	4	Vesturland, Ísland	-22.044,64.298,-21.063,64.52	10	0
+n201575301	Hvolsvöllur	9	Iceland	-20.265,63.733,-20.183,63.769	12	6
+r11102711	Hvar	9	Croatia	16.31,43.082,16.627,43.21	14	7
+r11102711	Hvar town	9	Croatia	16.31,43.082,16.627,43.21	14	7
+r11882674	Hvizdets Settlement Hromada	5	Ivano-Frankivsk Oblast, Ukraine	25.2,48.542,25.391,48.616	8	0
+r12336262	Hvardiiske Rural Hromada	5	Khmelnytskyi Oblast, Ukraine	26.536,49.296,26.796,49.439	8	0
+r12933981	Hvozdiv	10	Vinnytsia Oblast, Ukraine	28.636,48.895,28.646,48.906	8	3
+r18392532	Hvannasunds kommuna	5	Faroe Islands	-6.614,62.239,-6.405,62.36	8	5
+r18405117	Hvalvík	10	Faroe Islands	-7.174,62.165,-6.974,62.224	10	4
+r18418394	Hvalba	10	Faroe Islands	-7.003,61.561,-6.698,61.651	11	5
+r18418404	Hvalbiar kommuna	5	Faroe Islands	-7.003,61.561,-6.698,61.651	10	5
+r1857549	Hvozdnica	10	Region of Žilina, Slovakia	18.447,49.189,18.517,49.227	10	6
+r19547582	Hvizdiarnia	10	Zhytomyr Oblast, Ukraine	28.041,50.159,28.1,50.172	7	4
+r21000575	Hvožďany	10	South Bohemian Region, Czechia	14.179,49.118,14.233,49.131	7	3
+r21212031	Hvožďany	10	South Bohemian Region, Czechia	14.401,49.263,14.466,49.311	7	4
+r2192198	Hvidovre Municipality	6	Capital Region of Denmark, Denmark	12.426,55.598,12.507,55.666	12	0
+r2206767	Hviezdoslavov	10	Region of Trnava, Slovakia	17.319,48.052,17.384,48.087	11	6
+r2296577	Hvannasund	10	Faroe Islands	-6.537,62.277,-6.405,62.323	10	4
+r406076	Hvaler	5	Norway	10.593,58.761,11.167,59.139	12	7
+r436878	Hvězdlice	6	South Moravian Region, Czechia	17.042,49.182,17.114,49.218	9	5
+r437755	Hvozdec	10	South Bohemian Region, Czechia	14.614,48.982,14.645,48.997	9	4
+r438314	Hvožďany	10	Plzeň Region, Czechia	12.74,49.498,12.79,49.515	9	3
+r438605	Hvozd	10	Olomouc Region, Czechia	16.882,49.605,16.927,49.665	9	5
+r439740	Hvozd	10	Plzeň Region, Czechia	13.238,49.924,13.299,49.973	9	4
+r439844	Hvozdnice	10	Hradec Králové Region, Czechia	15.698,50.18,15.729,50.2	9	4
+r440729	Hvězdonice	10	Central Bohemian Region, Czechia	14.76,49.863,14.789,49.874	10	4
+r440756	Hvozdná	10	Zlín Region, Czechia	17.722,49.234,17.784,49.263	10	6
+r440884	Hvozd	10	Central Bohemian Region, Czechia	13.65,50.045,13.715,50.062	9	4
+r441916	Hvozdnice	10	Central Bohemian Region, Czechia	14.345,49.861,14.387,49.887	9	5
+r442151	Hvězdoňovice	10	Vysočina Region, Czechia	15.75,49.212,15.779,49.23	9	3
+r442401	Hvozdec	10	Central Bohemian Region, Czechia	13.861,49.793,13.894,49.819	9	4
+r442514	Hvožďany	10	Central Bohemian Region, Czechia	13.737,49.509,13.879,49.589	9	5
+r442538	Hvozdec	10	South Moravian Region, Czechia	16.387,49.235,16.446,49.255	9	4
+r8485632	Hveragerðisbær	9	Iceland	-21.234,63.98,-21.148,64.023	13	7
+r8485632	Hveragerði	9	Iceland	-21.234,63.98,-21.148,64.023	13	7
+r8823263	Hvalfjarðarsveit	4	Iceland	-22.044,64.298,-21.063,64.52	10	0

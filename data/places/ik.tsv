@@ -1,104 +1,147 @@
-n1038265913	Ikwiriri	9	Pwani, Tanzania	38.966,-7.965,39.002,-7.929	0	0
-n10625203842	Ikot Edibon	9	Akwa Ibom, Nigeria	7.913,4.751,7.949,4.787	0	0
-n10984836009	Ikot Akpa Nkuk	9	Akwa Ibom, Nigeria	7.543,4.857,7.579,4.893	0	0
-n14008694673	Ikem	9	Enugu, Nigeria	7.694,6.757,7.731,6.793	0	0
-n14161650365	Ikotun	9	Lagos, Nigeria	3.25,6.534,3.286,6.57	0	0
+n1038265913	Ikwiriri	9	Pwani Region, Tanzania	38.966,-7.965,39.002,-7.929	0	0
+n10625203842	Ikot Edibon	9	Akwa Ibom State, Nigeria	7.913,4.751,7.949,4.787	0	0
+n10984836009	Ikot Akpa Nkuk	9	Akwa Ibom State, Nigeria	7.543,4.857,7.579,4.893	0	0
+n14008694673	Ikem	9	Enugu State, Nigeria	7.694,6.757,7.731,6.793	0	0
+n14161650365	Ikotun	9	Lagos State, Nigeria	3.25,6.534,3.286,6.57	0	0
 n240475577	Ikwoto	9	Eastern Equatoria, South Sudan	33.09,4.06,33.126,4.096	0	0
-n2412857743	Ikhlaspur	9	پنجاب, پاکستان	75.29,32.241,75.333,32.277	0	7
-n2541452089	Ikere Ekiti	9	Ekiti, Nigeria	5.216,7.475,5.253,7.511	0	0
-n26559035	Ikast	9	Region Midtjylland, Danmark	9.122,56.121,9.187,56.157	13	8
-n297050464	Ikh-Tamir	9	Архангай ᠠᠷᠤ ᠬᠠᠩᠭ᠋ᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	101.178,47.577,101.231,47.613	0	0
-n318085912	Ikole	9	Ekiti, Nigeria	5.487,7.771,5.523,7.807	0	0
-n3840856933	Ikèmon	9	Collines, Bénin	2.535,8.573,2.571,8.609	0	0
-n4054695961	Ikungi	9	Singida, Tanzania	34.753,-5.153,34.789,-5.117	8	0
-n501335872	Ikoga	9	Ogun, Nigeria	2.934,6.499,2.97,6.535	0	0
-n501347411	Ikot Ibritam	9	Akwa Ibom, Nigeria	7.598,4.79,7.634,4.826	0	0
-n501436940	Ikot Aba	9	Akwa Ibom, Nigeria	7.539,4.551,7.575,4.587	0	0
-n501455679	Ikot Nakanda	9	Cross River, Nigeria	8.462,4.868,8.498,4.904	0	0
-n501496889	Ikare	9	Ondo, Nigeria	5.736,7.505,5.773,7.541	11	0
-n501507676	Ikang	9	Cross River, Nigeria	8.513,4.773,8.549,4.809	0	0
-n501518541	Ikire	9	Osun, Nigeria	4.165,7.332,4.202,7.368	11	0
-n5908615078	Ikoyi	9	Lagos, Nigeria	3.41,6.434,3.446,6.47	12	0
-n6090127438	Ikkisu	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.264,38.081,77.31,38.117	7	0
-n626797617	Ikela	9	Tshuapa, République démocratique du Congo	23.341,-1.071,23.377,-1.035	9	0
-n6383622955	Ikonda	9	Njombe, Tanzania	34.214,-9.391,34.251,-9.355	0	0
-n659840224	Ikh-Uul	9	Завхан ᠵᠠᠪᠬᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.769,48.7,98.824,48.736	0	0
-n7960625141	Ikoga	9	Ogun, Nigeria	2.934,6.499,2.97,6.535	0	0
-n9970253079	Ikondo	9	Njombe, Tanzania	35.222,-9.097,35.259,-9.061	0	0
-r10180195	Ikryanoye	9	Астраханская область, Россия	47.708,46.066,47.751,46.113	10	8
+n2412857743	Ikhlaspur	9	Punjab, Pakistan	75.29,32.241,75.333,32.277	0	7
+n2541452089	Ikere Ekiti	9	Ekiti State, Nigeria	5.216,7.475,5.253,7.511	0	0
+n26559035	Ikast	9	Central Denmark Region, Denmark	9.122,56.121,9.187,56.157	13	8
+n295542057	Ikh-Uul	9	Hovsgel, Mongolia	101.447,49.424,101.502,49.46	0	0
+n297050464	Ikh-Tamir	9	Arkhangai, Mongolia	101.178,47.577,101.231,47.613	0	0
+n318085912	Ikole	9	Ekiti State, Nigeria	5.487,7.771,5.523,7.807	0	0
+n3840856933	Ikèmon	9	Collines Department, Benin	2.535,8.573,2.571,8.609	0	0
+n4054695961	Ikungi	9	Singida Region, Tanzania	34.753,-5.153,34.789,-5.117	8	0
+n501335872	Ikoga	9	Ogun State, Nigeria	2.934,6.499,2.97,6.535	0	0
+n501347411	Ikot Ibritam	9	Akwa Ibom State, Nigeria	7.598,4.79,7.634,4.826	0	0
+n501436940	Ikot Aba	9	Akwa Ibom State, Nigeria	7.539,4.551,7.575,4.587	0	0
+n501455679	Ikot Nakanda	9	Cross River State, Nigeria	8.462,4.868,8.498,4.904	0	0
+n501496889	Ikare	9	Ondo State, Nigeria	5.736,7.505,5.773,7.541	11	0
+n501507676	Ikang	9	Cross River State, Nigeria	8.513,4.773,8.549,4.809	0	0
+n501518541	Ikire	9	Osun State, Nigeria	4.165,7.332,4.202,7.368	11	0
+n5908615078	Ikoyi	9	Lagos State, Nigeria	3.41,6.434,3.446,6.47	0	0
+n6090127438	Ikkisu	9	Xinjiang, China	77.264,38.081,77.31,38.117	7	0
+n626797617	Ikela	9	Tshuapa, Democratic Republic of the Congo	23.341,-1.071,23.377,-1.035	9	0
+n6383622955	Ikonda	9	Njombe Region, Tanzania	34.214,-9.391,34.251,-9.355	0	0
+n659840224	Ikh-Uul	9	Zavkhan, Mongolia	98.769,48.7,98.824,48.736	0	0
+n7960625141	Ikoga	9	Ogun State, Nigeria	2.934,6.499,2.97,6.535	0	0
+n9970253079	Ikondo	9	Njombe Region, Tanzania	35.222,-9.097,35.259,-9.061	0	0
+r10024685	Ikauna	4	Uttar Pradesh, India	81.657,27.404,82.083,27.753	0	0
+r10180195	Ikryanoye	9	Astrakhan Oblast, Russia	47.708,46.066,47.751,46.113	10	8
 r10666781	Ikelenge District	4	North-Western Province, Zambia	23.982,-11.619,24.653,-10.888	10	0
-r1131490	Ikervár	10	Vas megye, Magyarország	16.854,47.157,16.948,47.237	10	6
-r1131506	Iklanberény	10	Vas megye, Magyarország	16.79,47.414,16.819,47.435	9	3
+r1131490	Ikervár	10	Hungary	16.854,47.157,16.948,47.237	10	6
+r1131506	Iklanberény	10	Hungary	16.79,47.414,16.819,47.435	9	3
+r11655819	İkizköy Mahallesi	10	Şanlıurfa, Turkey	38.238,37.172,38.32,37.242	6	0
 r11689749	Ikewa	6	Western Australia, Australia	115.442,-29.243,115.606,-29.116	0	0
-r13015733	Ikungi	4	Singida, Tanzania	33.914,-5.631,35.186,-4.621	10	0
-r1314050	Iklódbördőce	10	Zala megye, Magyarország	16.592,46.574,16.637,46.643	10	4
+r11982587	İkizce Mahallesi	10	Şanlıurfa, Turkey	38.967,36.757,38.993,36.778	6	0
+r12272864	İkizce Mahallesi	10	Malatya, Turkey	38.142,38.275,38.214,38.334	9	0
+r12272864	İkizce	10	Malatya, Turkey	38.142,38.275,38.214,38.334	9	0
+r12474663	İkizpınar Mahallesi	10	Malatya, Turkey	38.707,38.342,38.755,38.396	6	0
+r13015733	Ikungi	4	Singida Region, Tanzania	33.914,-5.631,35.186,-4.621	10	0
+r1314050	Iklódbördőce	10	Hungary	16.592,46.574,16.637,46.643	10	4
 r13518827	Ikotos	4	Eastern Equatoria, South Sudan	32.776,3.752,33.613,4.436	9	0
-r1383757	Iksal	10	מחוז הצפון, ישראל	35.308,32.657,35.352,32.689	12	0
-r1390692	Iklad	10	Pest megye, Magyarország	19.389,47.654,19.462,47.699	11	6
-r1402869	Ikšķile	9	Ogres novads, Latvija	24.46,56.814,24.541,56.852	12	7
-r1440624	Ikrény	10	Győr-Moson-Sopron megye, Magyarország	17.506,47.639,17.573,47.68	10	6
-r16054365	Ikolomani	4	Kakamega, Kenya	34.632,0.122,34.818,0.265	0	0
+r1383757	Iksal	10	North District, Israel	35.308,32.657,35.352,32.689	12	0
+r1390692	Iklad	10	Hungary	19.389,47.654,19.462,47.699	11	6
+r1402869	Ikšķile	9	Latvia	24.46,56.814,24.541,56.852	12	7
+r14246046	İkizler Mahallesi	10	Izmir, Turkey	27.279,39.331,27.326,39.375	7	0
+r14246046	İkizler	10	Izmir, Turkey	27.279,39.331,27.326,39.375	7	0
+r14302267	İkinciler Mahallesi	10	Malatya, Turkey	37.916,38.276,37.995,38.315	7	0
+r14302267	İkinciler	10	Malatya, Turkey	37.916,38.276,37.995,38.315	7	0
+r1440624	Ikrény	10	Hungary	17.506,47.639,17.573,47.68	10	6
+r16054365	Ikolomani	4	Kakamega County, Kenya	34.632,0.122,34.818,0.265	0	0
 r16075986	Ikinu ward	6	Kiambu, Kenya	36.76,-1.127,36.857,-1.087	0	0
-r16283609	İkidere	6	Nicosia, Κύπρος - Kıbrıs	33.067,35.231,33.103,35.257	0	0
-r16356132	Ikombe ward	6	Machakos, Kenya	37.502,-1.392,37.733,-1.156	0	0
+r16283609	İkidere	6	Northern Cyprus, Cyprus	33.067,35.231,33.103,35.257	8	0
+r16356132	Ikombe ward	6	Machakos County, Kenya	37.502,-1.392,37.733,-1.156	0	0
+r16400588	Iklera Badod	10	Madhya Pradesh, India	75.86,23.791,75.881,23.813	0	0
+r16409564	Iklera Kanad	10	Madhya Pradesh, India	76.186,23.628,76.204,23.658	0	0
+r16411903	Iklera	10	Madhya Pradesh, India	76.492,23.614,76.515,23.647	0	0
+r16418271	Iklera	10	Madhya Pradesh, India	76.788,23.482,76.844,23.531	0	0
+r16456359	Ikahara	10	Madhya Pradesh, India	78.111,25.848,78.14,25.877	0	0
+r16456590	Ikona	10	Madhya Pradesh, India	78.366,26.023,78.405,26.06	0	0
+r16460852	Ikmili	10	Madhya Pradesh, India	78.88,26.1,78.895,26.114	0	0
+r16465129	Ikara	10	Madhya Pradesh, India	78.524,25.645,78.556,25.678	0	0
+r16469654	Ikodiya	10	Madhya Pradesh, India	77.894,24.279,77.931,24.311	0	0
+r16472688	Ikpana Basona	10	Madhya Pradesh, India	78.628,23.889,78.648,23.923	0	0
+r16477673	Ikara	10	Madhya Pradesh, India	79.48,24.75,79.53,24.787	0	0
 r16496580	Ikerin ward	6	Narok, Kenya	35.045,-1.121,35.148,-0.947	0	0
-r1725548	İkizdere	9	Rize, Türkiye	40.42,40.516,40.9,40.841	12	7
-r17560725	Ikalafotsy	10	Fitovinany, Madagasikara / Madagascar	47.242,-22.327,47.485,-22.165	0	0
-r17560732	Ikongo	9	Fitovinany, Madagasikara / Madagascar	47.32,-22.015,47.652,-21.75	10	9
-r1805401	Ikast-Brande Municipality	4	Region Midtjylland, Danmark	8.958,55.831,9.559,56.276	11	9
-r1805920	İkizce	9	Ordu, Türkiye	36.912,40.887,37.132,41.12	10	0
-r18177075	Ikalamavony	9	Matsiatra Ambony, Madagasikara / Madagascar	46.276,-21.353,46.69,-20.988	9	0
-r18543034	Ikolanmäki	6	Keski-Suomi, Suomi / Finland	25.564,62.011,25.593,62.025	0	0
-r18786920	Ika	10	Primorsko-goranska županija, Hrvatska	14.278,45.302,14.284,45.31	10	4
-r1957534	Ikryaninsky District	4	Астраханская область, Россия	47.231,45.404,47.947,46.266	10	0
-r20971979	Ikutha ward	6	Kitui, Kenya	38.113,-2.219,38.356,-1.911	0	0
-r20971981	Ikanga/kyatune ward	6	Kitui, Kenya	37.961,-1.882,38.194,-1.616	0	0
-r2443010	Iksane إكسان	6	Oriental ⵜⴰⵏⴳⵎⵓⴹⵜ الشرقية, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-3.094,35.038,-2.955,35.141	9	7
-r2524087	Ikaalinen	9	Pirkanmaa, Suomi / Finland	22.679,61.675,23.594,61.984	13	7
-r2567042	Ikabarú	10	Bolívar, Venezuela	-62.31,4.075,-61.277,4.92	7	6
-r2600088	Iksha	10	Московская область, Россия	37.485,56.161,37.513,56.179	12	7
-r2729541	Ikkovo	10	Чувашия, Россия	47.229,55.966,47.254,55.978	7	5
-r2887545	Ikniouen	10	Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب	-5.863,31.013,-5.344,31.363	9	8
-r3166640	Ikva	10	Тернопільська область, Україна	25.639,50.116,25.664,50.135	8	5
-r3224421	Ikoma	8	奈良県, 日本	135.67,34.646,135.757,34.781	14	10
-r3229195	Ikaruga	9	奈良県, 日本	135.708,34.591,135.757,34.647	13	8
-r3231181	Ikoma County	6	奈良県, 日本	135.65,34.585,135.769,34.662	12	0
-r347588	Ikaztegieta	10	Euskadi, España	-2.135,43.084,-2.103,43.097	13	5
-r353095	Ikla küla	11	Pärnu maakond, Eesti	24.353,57.865,24.46,57.899	10	0
-r358663	Ikeda	8	大阪府, 日本	135.416,34.788,135.461,34.877	14	10
-r3709358	Ikara	4	Kaduna, Nigeria	7.945,11.1,8.519,11.524	10	0
-r3709464	Ikara	10	Kaduna, Nigeria	8.133,11.116,8.298,11.278	0	0
-r3709465	Ikulu	6	Kaduna, Nigeria	7.952,9.804,8.335,10.288	0	0
-r3713506	Ikwuano	4	Abia, Nigeria	7.508,5.306,7.678,5.513	11	0
-r3715370	Ika	4	Akwa Ibom, Nigeria	7.46,4.945,7.618,5.088	10	0
-r3715371	Ikono	4	Akwa Ibom, Nigeria	7.679,5.043,7.852,5.325	10	0
-r3715372	Ikot Abasi	4	Akwa Ibom, Nigeria	7.52,4.462,7.744,4.709	11	0
-r3715373	Ikot Ekpene	8	Akwa Ibom, Nigeria	7.651,5.131,7.764,5.271	11	0
-r3716261	Ikom	9	Cross River, Nigeria	8.419,5.731,8.857,6.391	11	0
-r3716957	Ika North East	4	Delta, Nigeria	6.153,6.091,6.391,6.384	10	0
-r3716958	Ika South	4	Delta, Nigeria	6.077,6.01,6.348,6.356	9	0
-r3717078	Ikwo	4	Ebonyi, Nigeria	8.012,5.938,8.362,6.227	10	0
-r3717131	Ikpoba-Okha	4	Edo, Nigeria	5.442,5.985,5.828,6.419	10	0
-r3717164	Ikere	4	Ekiti, Nigeria	5.085,7.433,5.313,7.596	11	0
-r3717165	Ikole	4	Ekiti, Nigeria	5.359,7.656,5.668,8.111	10	0
-r3717833	Ikeduru	4	Imo, Nigeria	7.078,5.485,7.231,5.634	11	0
-r3718193	Ikeja	8	Lagos, Nigeria	3.31,6.551,3.383,6.659	13	11
-r3718194	Ikorodu	8	Lagos, Nigeria	3.434,6.524,3.705,6.685	13	11
-r3718475	Ikenne	4	Ogun, Nigeria	3.604,6.8,3.753,7.001	12	0
-r3720756	Ikwerre	4	Rivers, Nigeria	6.776,4.89,7.039,5.25	10	0
-r4010085	Iki	8	長崎県, 日本	129.441,33.621,130.009,34.096	14	8
-r4047630	Ikata	9	愛媛県, 日本	131.88,33.236,132.377,33.623	13	7
-r4073995	Ikeda	9	北海道, 日本	143.32,42.874,143.591,43.115	13	7
-r4118394	Ikawa	9	秋田県, 日本	140.016,39.854,140.218,39.933	11	7
-r4716897	Ikeda	9	岐阜県, 日本	136.516,35.404,136.601,35.473	12	8
+r16537826	İkipınar Mahallesi	10	Ankara, Turkey	32.876,40.153,32.931,40.187	7	0
+r16541589	Iklama	11	Madhya Pradesh, India	78.401,22.238,78.435,22.259	0	0
+r16604802	Ikodiya	10	Madhya Pradesh, India	77.846,23.723,77.883,23.746	0	0
+r16604803	Ikodiya	10	Madhya Pradesh, India	77.752,24.054,77.776,24.074	0	0
+r16604804	Iklod	10	Madhya Pradesh, India	77.8,24.058,77.838,24.095	0	0
+r16618175	Ikloni	11	Madhya Pradesh, India	78.761,22.745,78.779,22.766	0	0
+r16637930	Iklera	10	Madhya Pradesh, India	77.048,22.564,77.071,22.592	0	0
+r16638131	Iklera	10	Madhya Pradesh, India	76.559,22.49,76.578,22.514	0	0
+r16638132	Iklehra	10	Madhya Pradesh, India	76.372,23.132,76.417,23.168	0	0
+r1725548	İkizdere	9	Rize, Turkey	40.42,40.516,40.9,40.841	12	7
+r17560724	Ikongo	4	Fitovinany, Madagascar	47.094,-22.327,47.689,-21.382	0	0
+r17560732	Ikongo	9	Fitovinany, Madagascar	47.32,-22.015,47.652,-21.75	10	9
+r17846738	İkizkuyu Mahallesi	10	Gaziantep, Turkey	37.477,36.846,37.524,36.89	7	0
+r17846738	İkizkuyu	10	Gaziantep, Turkey	37.477,36.846,37.524,36.89	7	0
+r18050274	İkizkuyu Mahallesi	10	Gaziantep, Turkey	36.938,37.119,37.01,37.179	7	0
+r18050274	İkizkuyu	10	Gaziantep, Turkey	36.938,37.119,37.01,37.179	7	0
+r18053251	İkizce Mahallesi	10	Gaziantep, Turkey	37.744,36.846,37.8,36.893	8	0
+r18053251	İkizce	10	Gaziantep, Turkey	37.744,36.846,37.8,36.893	8	0
+r1805401	Ikast-Brande Municipality	6	Central Denmark Region, Denmark	8.958,55.831,9.559,56.276	11	9
+r1805920	İkizce	9	Ordu, Turkey	36.912,40.887,37.132,41.12	10	0
+r18100843	Ikalamavony	4	Haute Matsiatra, Madagascar	45.522,-21.761,46.895,-20.689	9	0
+r18106095	Ikalalao	10	Haute Matsiatra, Madagascar	47.059,-21.236,47.197,-21.139	7	0
+r18177075	Ikalamavony	9	Haute Matsiatra, Madagascar	46.276,-21.353,46.69,-20.988	9	0
+r18786920	Ika	10	Croatia	14.278,45.302,14.284,45.31	10	4
+r1957534	Ikryaninsky District	4	Astrakhan Oblast, Russia	47.231,45.404,47.947,46.266	10	0
+r19751415	Ikabarú	10	Bolivar State, Venezuela	-61.761,4.304,-61.688,4.349	5	0
+r19760526	Ikalafotsy	10	Fitovinany, Madagascar	47.273,-22.324,47.355,-22.254	0	0
+r20971979	Ikutha ward	6	Kitui County, Kenya	38.113,-2.219,38.356,-1.911	0	0
+r20971981	Ikanga/kyatune ward	6	Kitui County, Kenya	37.961,-1.882,38.194,-1.616	0	0
+r2443010	Iksane إكسان	10	Oriental, Morocco	-3.094,35.038,-2.955,35.141	9	7
+r2443010	Iksane ⵉⴽⵙⴰⵏ إكسان	10	Oriental, Morocco	-3.094,35.038,-2.955,35.141	9	7
+r2524087	Ikaalinen	9	Pirkanmaa, Finland	22.679,61.675,23.594,61.984	13	7
+r2600088	Iksha	10	Moscow Oblast, Russia	37.485,56.161,37.513,56.179	12	7
+r2729541	Ikkovo	10	Chuvashia, Russia	47.229,55.966,47.254,55.978	7	5
+r2887545	Ikniouen	10	Drâa-Tafilalet, Morocco	-5.863,31.013,-5.344,31.363	9	8
+r3166640	Ikva	10	Ternopil Oblast, Ukraine	25.639,50.116,25.664,50.135	8	5
+r3224421	Ikoma	8	Nara Prefecture, Japan	135.67,34.646,135.757,34.781	14	10
+r3229195	Ikaruga	9	Nara Prefecture, Japan	135.709,34.591,135.757,34.647	13	8
+r3231181	Ikoma County	4	Nara Prefecture, Japan	135.65,34.585,135.769,34.662	12	0
+r347588	Ikaztegieta	10	Autonomous Community of the Basque Country, Spain	-2.135,43.084,-2.103,43.097	13	5
+r358663	Ikeda	8	Osaka Prefecture, Japan	135.416,34.788,135.461,34.877	14	10
+r3644125	İkizce Mahallesi	10	Ankara, Turkey	32.619,39.546,32.727,39.627	8	0
+r3709358	Ikara	4	Kaduna State, Nigeria	7.945,11.1,8.519,11.524	10	0
+r3709464	Ikara	10	Kaduna State, Nigeria	8.133,11.116,8.298,11.278	0	0
+r3709465	Ikulu	6	Kaduna State, Nigeria	7.952,9.804,8.335,10.288	0	0
+r3713506	Ikwuano	4	Abia State, Nigeria	7.508,5.306,7.678,5.513	11	0
+r3715370	Ika	4	Akwa Ibom State, Nigeria	7.46,4.945,7.618,5.088	10	0
+r3715371	Ikono	4	Akwa Ibom State, Nigeria	7.679,5.043,7.852,5.325	10	0
+r3715372	Ikot Abasi	4	Akwa Ibom State, Nigeria	7.52,4.462,7.744,4.709	11	0
+r3715373	Ikot Ekpene	8	Akwa Ibom State, Nigeria	7.651,5.131,7.764,5.271	11	0
+r3716261	Ikom	9	Cross River State, Nigeria	8.419,5.731,8.857,6.391	11	0
+r3716957	Ika North East	4	Delta State, Nigeria	6.153,6.091,6.391,6.384	10	0
+r3716958	Ika South	4	Delta State, Nigeria	6.077,6.01,6.348,6.356	9	0
+r3717078	Ikwo	4	Ebonyi State, Nigeria	8.012,5.938,8.362,6.227	10	0
+r3717131	Ikpoba-Okha	4	Edo State, Nigeria	5.442,5.985,5.828,6.419	10	0
+r3717164	Ikere	4	Ekiti State, Nigeria	5.085,7.433,5.313,7.596	11	0
+r3717165	Ikole	4	Ekiti State, Nigeria	5.359,7.656,5.668,8.111	10	0
+r3717833	Ikeduru	4	Imo State, Nigeria	7.078,5.485,7.231,5.634	11	0
+r3718193	Ikeja	8	Lagos State, Nigeria	3.31,6.551,3.383,6.659	13	11
+r3718194	Ikorodu	8	Lagos State, Nigeria	3.434,6.524,3.705,6.685	13	11
+r3718475	Ikenne	4	Ogun State, Nigeria	3.604,6.8,3.753,7.001	12	0
+r3720756	Ikwerre	4	Rivers State, Nigeria	6.776,4.89,7.039,5.25	10	0
+r4010085	Iki	8	Nagasaki Prefecture, Japan	129.441,33.621,130.009,34.096	14	8
+r4047630	Ikata	9	Ehime Prefecture, Japan	131.88,33.236,132.377,33.623	13	7
+r4073995	Ikeda	9	Hokkaido Prefecture, Japan	143.32,42.874,143.591,43.115	13	7
+r4118394	Ikawa	9	Akita Prefecture, Japan	140.016,39.854,140.218,39.933	11	7
+r4716897	Ikeda	9	Gifu Prefecture, Japan	136.516,35.404,136.601,35.473	12	8
 r4743535	Iken	10	England, United Kingdom	1.492,52.124,1.577,52.161	10	0
-r4759341	Ikusaka	10	長野県, 日本	137.905,36.381,137.977,36.489	12	6
-r4759847	Ikeda	9	長野県, 日本	137.869,36.364,137.937,36.476	12	7
-r4799826	Ikeda	9	福井県, 日本	136.256,35.78,136.461,35.953	12	6
-r7302545	Ikh-Tamir	4	Архангай ᠠᠷᠤ ᠬᠠᠩᠭ᠋ᠠᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	100.42,46.837,101.596,48.215	10	0
-r7304613	Ikhkhet	4	Дорноговь ᠳᠣᠷᠤᠨᠠ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	109.623,45.708,110.565,46.624	9	0
-r7304914	Ikh-Uul	4	Завхан ᠵᠠᠪᠬᠠᠨ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ	98.427,48.203,99.215,49.114	0	0
-r74741	Ikuri	6	Pirkanmaa, Suomi / Finland	23.58,61.501,23.619,61.517	0	0
+r4759341	Ikusaka	10	Nagano Prefecture, Japan	137.905,36.381,137.977,36.489	12	6
+r4759847	Ikeda	9	Nagano Prefecture, Japan	137.869,36.364,137.937,36.476	12	7
+r4799826	Ikeda	9	Fukui Prefecture, Japan	136.256,35.78,136.461,35.953	12	6
+r5305896	Ikaria Regional Unit	4	Aegean, Greece	25.874,37.429,26.669,37.77	11	0
+r6475300	Ikenhausen	10	North Rhine-Westphalia, Germany	9.067,51.547,9.099,51.576	7	0
+r7269268	Ikolo	10	Mbeya Region, Tanzania	33.837,-9.661,33.905,-9.61	0	0
+r7302545	Ikh-Tamir	4	Arkhangai, Mongolia	100.42,46.837,101.596,48.215	10	0
+r7304613	Ikhkhet	4	Dornogovi, Mongolia	109.623,45.708,110.565,46.624	9	0
+r7304914	Ikh-Uul	4	Zavkhan, Mongolia	98.427,48.203,99.215,49.114	0	0
 r7510586	Iklin	10	Malta	14.447,35.902,14.463,35.917	11	6
-r7619924	Iksan-si	8	전북특별자치도, 대한민국	126.851,35.883,127.14,36.157	14	10
-r938659	Iki-Burulsky District	4	Калмыкия, Россия	44.089,45.22,45.454,46.218	10	0
+r7619924	Iksan-si	8	Jeonbuk-do, South Korea	126.851,35.883,127.14,36.157	14	10
+r88161	Ikwezi Local Municipality	6	Eastern Cape, South Africa	23.974,-33.387,25.178,-32.692	9	0
+r938659	Iki-Burulsky District	4	Republic of Kalmykia, Russia	44.089,45.22,45.454,46.218	10	0

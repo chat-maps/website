@@ -1,213 +1,255 @@
-n1182638837	Egersund	9	Rogaland, Norge	5.966,58.433,6.035,58.47	13	8
-n13063491193	Egbe	9	Ogun, Nigeria	3.877,6.777,3.913,6.813	0	0
-n14109263562	Egede	9	Enugu, Nigeria	7.344,6.53,7.38,6.566	0	0
-n154338081	Egypt Lake	9	Florida, United States	-82.521,27.989,-82.481,28.025	8	8
+n1182638837	Egersund	9	Norway	5.966,58.433,6.035,58.47	13	8
+n13063491193	Egbe	9	Ogun State, Nigeria	3.877,6.777,3.913,6.813	0	0
+n14109263562	Egede	9	Enugu State, Nigeria	7.344,6.53,7.38,6.566	0	0
+n154338081	Egypt Lake	9	Florida, United States	-82.521,27.989,-82.48,28.025	8	8
 n158579704	Eggertsville	9	New York, United States	-78.829,42.946,-78.78,42.982	10	8
 n2117920157	Egerton	9	Nakuru, Kenya	35.926,-0.392,35.962,-0.356	0	0
-n2211062868	Egbita	9	Haut-Uele, République démocratique du Congo	27.381,2.692,27.417,2.728	0	0
-n2514725339	Égizyer	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	76.166,38.641,76.212,38.677	7	0
-n2590060510	Egüs	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	75.931,38.907,75.977,38.943	7	0
+n2211062868	Egbita	9	Upper Uele, Democratic Republic of the Congo	27.381,2.692,27.417,2.728	0	0
+n2468825255	Egiztobe	9	Xinjiang, China	86.978,47.841,87.032,47.877	7	7
+n249086265	Egilsstaðir	9	Iceland	-14.447,65.244,-14.36,65.28	14	6
+n2514725339	Égizyer	9	Xinjiang, China	76.166,38.641,76.212,38.677	7	0
+n2590060510	Egüs	9	Xinjiang, China	75.931,38.907,75.977,38.943	7	0
 n262719979	eGobhoza	9	Mpumalanga, South Africa	31.163,-25.443,31.203,-25.407	0	0
-n4558626952	Égerchi	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	77.444,38.324,77.49,38.36	7	0
-n4570647465	Egerchi	9	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	80.234,41.123,80.282,41.159	8	0
-n501396169	Egume	9	Kogi, Nigeria	7.231,7.455,7.267,7.491	0	0
-n501463591	Egwema	9	Bayelsa, Nigeria	6.173,4.287,6.209,4.324	0	0
-n501479850	Egbe	9	Kogi, Nigeria	5.49,8.199,5.527,8.235	10	0
-n501503582	Eggan	9	Kogi, Nigeria	6.281,8.69,6.317,8.726	0	0
-n501521317	Egwa	9	Delta, Nigeria	5.715,5.464,5.751,5.5	0	0
-n5160859801	Egong	9	江西省, 中国	115.237,24.802,115.276,24.838	7	0
-n5676160605	Egongling	9	湖南省, 中国	109.927,26.635,109.967,26.671	7	0
-r10241090	Egelston	6	Michigan, United States	-86.145,43.205,-86.028,43.294	9	0
+n4558626952	Égerchi	9	Xinjiang, China	77.444,38.324,77.49,38.36	7	0
+n4570647465	Egerchi	9	Xinjiang, China	80.234,41.123,80.282,41.159	8	0
+n501396169	Egume	9	Kogi State, Nigeria	7.231,7.455,7.267,7.491	0	0
+n501463591	Egwema	9	Bayelsa State, Nigeria	6.173,4.287,6.209,4.324	0	0
+n501479850	Egbe	9	Kogi State, Nigeria	5.49,8.199,5.527,8.235	10	0
+n501503582	Eggan	9	Kogi State, Nigeria	6.281,8.69,6.317,8.726	0	0
+n501521317	Egwa	9	Delta State, Nigeria	5.715,5.464,5.751,5.5	0	0
+n5160859801	Egong	9	Jiangxi, China	115.237,24.802,115.276,24.838	7	0
+n5676160605	Egongling	9	Hunan, China	109.927,26.635,109.967,26.671	7	0
+r10115265	Eğriekin Mahallesi	10	Ankara, Turkey	32.949,40.233,32.987,40.297	8	0
+r10241090	Egelston Township	6	Michigan, United States	-86.145,43.205,-86.028,43.294	9	0
+r10326410	Eğridere Mahallesi	10	Izmir, Turkey	27.179,38.483,27.23,38.531	8	0
 r10565113	Egg Lagoon	11	Tasmania, Australia	143.922,-39.69,144.11,-39.628	7	0
-r106160	Eggenburg	9	Niederösterreich, Österreich	15.775,48.623,15.907,48.672	12	6
+r106160	Eggenburg	9	Lower Austria, Austria	15.775,48.623,15.907,48.672	12	6
 r10627335	Eggs and Bacon Bay	11	Tasmania, Australia	147.089,-43.252,147.114,-43.24	0	0
-r10628617	Egorovca	10	Fălești, Moldova	27.715,47.595,27.809,47.659	7	6
-r1078473	Egeralja	10	Veszprém megye, Magyarország	17.209,47.214,17.281,47.257	9	4
-r1078499	Egyházaskesző	10	Veszprém megye, Magyarország	17.252,47.386,17.357,47.435	11	5
-r1080493	Eggolsheim	10	Bayern, Deutschland	11.009,49.742,11.16,49.842	12	7
-r1080516	Egloffstein	10	Bayern, Deutschland	11.205,49.686,11.313,49.74	12	6
-r110388	Eggendorf	10	Niederösterreich, Österreich	16.249,47.84,16.338,47.894	11	6
-r11174641	Eghlid	9	استان فارس, ایران	52.637,30.837,52.743,30.941	12	9
-r11194805	Eglwyswrw	10	Cymru / Wales, United Kingdom	-4.816,51.953,-4.666,52.043	10	0
-r11232096	Eglwysbach	10	Cymru / Wales, United Kingdom	-3.834,53.171,-3.737,53.242	0	0
-r1131312	Egyházashollós	10	Vas megye, Magyarország	16.665,47.023,16.745,47.084	9	5
-r1131414	Egyházasrádóc	10	Vas megye, Magyarország	16.596,47.058,16.672,47.128	10	6
-r1131431	Egervölgy	10	Vas megye, Magyarország	16.896,47.108,16.96,47.14	9	5
-r1132238	Egyházashetye	10	Vas megye, Magyarország	17.1,47.147,17.161,47.186	10	4
-r114905	Eguenigue	10	Bourgogne-Franche-Comté, France	6.926,47.664,6.944,47.693	10	4
-r115079	Éguelshardt	10	Grand Est, France	7.479,48.999,7.571,49.041	10	5
-r1156153	Eggebek	10	Schleswig-Holstein, Deutschland	9.207,54.548,9.44,54.713	9	6
+r1078473	Egeralja	10	Hungary	17.209,47.214,17.281,47.257	9	4
+r1078499	Egyházaskesző	10	Hungary	17.252,47.386,17.357,47.435	11	5
+r1080493	Eggolsheim	10	Bavaria, Germany	11.009,49.742,11.16,49.842	12	7
+r1080516	Egloffstein	10	Bavaria, Germany	11.205,49.686,11.313,49.74	12	6
+r110388	Eggendorf	10	Lower Austria, Austria	16.249,47.84,16.338,47.894	11	6
+r11174641	Eghlid	9	Fars Province, Iran	52.637,30.837,52.743,30.941	12	9
+r11194805	Eglwyswrw	10	Wales, United Kingdom	-4.816,51.953,-4.666,52.043	10	0
+r1131312	Egyházashollós	10	Hungary	16.665,47.023,16.745,47.084	9	5
+r1131414	Egyházasrádóc	10	Hungary	16.596,47.058,16.672,47.128	10	6
+r1131431	Egervölgy	10	Hungary	16.896,47.108,16.96,47.14	9	5
+r1132238	Egyházashetye	10	Hungary	17.1,47.147,17.161,47.186	10	4
+r114905	Eguenigue	10	Bourgogne – Franche-Comté, France	6.926,47.664,6.944,47.693	10	4
+r115079	Éguelshardt	10	Great East, France	7.479,48.999,7.571,49.041	10	5
+r11557456	Eğlenhoca Mahallesi	10	Izmir, Turkey	26.46,38.456,26.594,38.553	8	0
+r1156129	Eggebek	10	Schleswig-Holstein, Germany	9.319,54.598,9.403,54.645	11	6
 r11675703	Egypt	6	Queensland, Australia	152.072,-27.697,152.124,-27.656	9	0
-r11689644	Eglinton	6	Western Australia, Australia	115.637,-31.6,115.702,-31.569	11	0
 r11689761	Eganu	6	Western Australia, Australia	115.469,-30.208,115.988,-29.853	0	0
-r11695377	Éghezée	6	Wallonie, België / Belgique / Belgien	4.882,50.576,4.924,50.602	0	0
-r1174487	Egenhausen	10	Baden-Württemberg, Deutschland	8.586,48.542,8.645,48.583	11	0
+r11697222	Egulbati	11	Navarre, Spain	-1.551,42.851,-1.517,42.866	8	1
+r1174487	Egenhausen	10	Baden-Württemberg, Germany	8.586,48.542,8.645,48.583	11	0
+r11911601	Egiarreta	11	Navarre, Spain	-1.88,42.913,-1.85,42.939	8	3
 r11991686	Eglington	10	Prince Edward Island, Canada	-62.452,46.298,-62.312,46.351	5	0
 r120683	Égletons	10	Nouvelle-Aquitaine, France	1.998,45.393,2.074,45.457	13	7
 r120878	Égliseneuve-près-Billom	10	Auvergne-Rhône-Alpes, France	3.354,45.692,3.42,45.748	10	5
-r1231977	Egesheim	10	Baden-Württemberg, Deutschland	8.84,48.1,8.9,48.135	11	5
+r12196251	Eğerci Mahallesi	10	Izmir, Turkey	27.379,38.124,27.408,38.188	6	0
+r12196251	Eğerci	10	Izmir, Turkey	27.379,38.124,27.408,38.188	6	0
+r1231977	Egesheim	10	Baden-Württemberg, Germany	8.84,48.1,8.9,48.135	11	5
 r124007	Éguzon-Chantôme	10	Centre-Val de Loire, France	1.517,46.393,1.618,46.464	12	6
-r13065323	Egļuciems	10	Mārupes novads, Latvija	23.86,56.96,23.876,56.965	6	3
-r1317768	Égerszög	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.542,48.43,20.611,48.464	10	3
-r1337502	Egem	10	Vlaanderen, België / Belgique / Belgien	3.223,51.005,3.284,51.037	9	0
-r13436204	Egļupe	10	Siguldas novads, Latvija	24.748,57.096,24.762,57.102	6	0
-r1357191	Egervár	10	Zala megye, Magyarország	16.838,46.887,16.883,46.962	11	6
-r1357520	Egeln	9	Sachsen-Anhalt, Deutschland	11.367,51.903,11.478,51.985	12	7
-r1358259	Egeraracsa	10	Zala megye, Magyarország	17.064,46.657,17.101,46.703	10	5
-r1371942	Egyházasgerge	10	Nógrád megye, Magyarország	19.604,48.16,19.681,48.221	10	5
-r1372515	Egyházasdengeleg	10	Nógrád megye, Magyarország	19.513,47.773,19.582,47.821	10	5
+r12541347	Eğrigöl	10	Izmir, Turkey	27.099,39.027,27.141,39.068	7	0
+r12541347	Eğrigöl Mahallesi	10	Izmir, Turkey	27.099,39.027,27.141,39.068	7	0
+r12668598	Egito	11	Santa Catarina, Brazil	-48.923,-27.557,-48.866,-27.513	0	0
+r12701409	Eğridere Mahallesi	10	Izmir, Turkey	28.266,38.095,28.332,38.15	6	0
+r13065323	Egļuciems	10	Latvia	23.86,56.96,23.876,56.965	6	3
+r1317768	Égerszög	10	Hungary	20.542,48.43,20.611,48.464	10	3
+r13336735	Eğribük	10	Malatya, Turkey	38.308,38.539,38.362,38.586	7	0
+r13336735	Eğribük Mahallesi	10	Malatya, Turkey	38.308,38.539,38.362,38.586	7	0
+r1337502	Egem	10	Flanders, Belgium	3.223,51.005,3.284,51.037	9	0
+r13436204	Egļupe	10	Latvia	24.748,57.096,24.762,57.102	6	0
+r13536969	Eğercili Mahallesi	10	Kocaeli, Turkey	30.02,40.987,30.065,41.021	7	0
+r1357191	Egervár	10	Hungary	16.838,46.887,16.883,46.962	11	6
+r1357520	Egeln	9	Saxony-Anhalt, Germany	11.367,51.903,11.478,51.985	12	7
+r1358259	Egeraracsa	10	Hungary	17.064,46.657,17.101,46.703	10	5
+r1371942	Egyházasgerge	10	Hungary	19.604,48.16,19.681,48.221	10	5
+r1372515	Egyházasdengeleg	10	Hungary	19.513,47.773,19.582,47.821	10	5
 r13765953	Egypt	11	Arkansas, United States	-90.96,35.86,-90.935,35.875	10	4
-r1388171	Égligny	10	Île-de-France, France	3.089,48.41,3.161,48.463	10	4
-r139342	Éguilly	10	Bourgogne-Franche-Comté, France	4.474,47.291,4.524,47.315	10	3
-r1408061	Eggesin	9	Mecklenburg-Vorpommern, Deutschland	14.043,53.594,14.243,53.734	12	7
-r1414762	Egerton	6	England, United Kingdom	-2.735,53.044,-2.7,53.073	8	0
-r1415528	Egerbocs	10	Heves megye, Magyarország	20.211,47.983,20.318,48.046	10	5
-r1415542	Egercsehi	10	Heves megye, Magyarország	20.239,48.028,20.296,48.07	10	6
-r1418115	Egerlövő	10	Borsod-Abaúj-Zemplén megye, Magyarország	20.569,47.704,20.656,47.752	10	5
-r1418127	Egerfarmos	10	Heves megye, Magyarország	20.507,47.692,20.596,47.752	10	5
-r1418154	Egerszalók	10	Heves megye, Magyarország	20.285,47.843,20.365,47.911	13	6
-r1418155	Egerbakta	10	Heves megye, Magyarország	20.245,47.906,20.333,47.967	10	6
-r1418156	Eger	8	Heves megye, Magyarország	20.311,47.857,20.472,48.001	16	9
-r1418157	Egerszólát	10	Heves megye, Magyarország	20.239,47.818,20.314,47.922	10	6
-r1458351	Egyházasfalu	10	Győr-Moson-Sopron megye, Magyarország	16.718,47.434,16.8,47.488	10	5
-r1473947	Egypt	1		24.65,21.994,36.893,31.672	20	16
-r1480087	Egyed	10	Győr-Moson-Sopron megye, Magyarország	17.315,47.488,17.369,47.543	10	5
+r13848752	Eğridere	10	Izmir, Turkey	27.875,38.011,27.943,38.07	7	0
+r13848752	Eğridere Mahallesi	10	Izmir, Turkey	27.875,38.011,27.943,38.07	7	0
+r1388171	Égligny	10	Ile-de-France, France	3.089,48.41,3.161,48.463	10	4
+r139342	Éguilly	10	Bourgogne – Franche-Comté, France	4.474,47.291,4.524,47.315	10	3
+r1408061	Eggesin	9	Mecklenburg-Vorpommern, Germany	14.043,53.594,14.243,53.734	12	7
+r1415528	Egerbocs	10	Hungary	20.211,47.983,20.318,48.046	10	5
+r1415542	Egercsehi	10	Hungary	20.239,48.028,20.296,48.07	10	6
+r1418115	Egerlövő	10	Hungary	20.569,47.704,20.656,47.752	10	5
+r1418127	Egerfarmos	10	Hungary	20.507,47.692,20.596,47.752	10	5
+r1418154	Egerszalók	10	Hungary	20.285,47.843,20.365,47.911	13	6
+r1418155	Egerbakta	10	Hungary	20.245,47.906,20.333,47.967	10	6
+r1418156	Eger	8	Hungary	20.311,47.857,20.472,48.001	16	9
+r1418157	Egerszólát	10	Hungary	20.239,47.818,20.314,47.922	10	6
+r14245975	Eğiller Mahallesi	10	Izmir, Turkey	27.313,39.24,27.354,39.279	7	0
+r14245975	Eğiller	10	Izmir, Turkey	27.313,39.24,27.354,39.279	7	0
+r1458351	Egyházasfalu	10	Hungary	16.718,47.434,16.8,47.488	10	5
+r1473947	Egypt	1		24.65,21.994,37.115,31.833	20	16
+r1480087	Egyed	10	Hungary	17.315,47.488,17.369,47.543	10	5
 r149084	Égry	10	Centre-Val de Loire, France	2.417,48.085,2.464,48.118	10	5
-r14976553	Eglingen	10	Baden-Württemberg, Deutschland	10.428,48.691,10.483,48.736	9	0
-r15640208	Egizbulak	6	Jizzax Viloyati, Oʻzbekiston	67.307,40.219,67.746,40.459	0	0
-r15744262	Egan	10	South Dakota, United States	-96.769,43.935,-96.648,44.023	6	4
-r15848097	Egenroth	10	Hessen, Deutschland	7.939,50.175,7.97,50.2	8	0
-r1607464	Egyek	10	Hajdú-Bihar megye, Magyarország	20.823,47.567,21.019,47.684	11	7
-r16488746	Eglinė	10	Vilniaus apskritis, Lietuva	25.307,54.476,25.319,54.495	6	2
-r16492769	Eglinė	10	Kauno apskritis, Lietuva	24.524,55.044,24.581,55.069	5	1
-r16499275	Eglinė	11	Vilniaus apskritis, Lietuva	25.321,54.924,25.331,54.932	6	1
-r16691170	Eggingen	10	Baden-Württemberg, Deutschland	9.842,48.35,9.897,48.378	4	0
+r14976553	Eglingen	10	Baden-Württemberg, Germany	10.428,48.691,10.483,48.736	9	0
+r15097109	Eğin Mahallesi	10	Malatya, Turkey	37.989,38.36,38.066,38.415	7	0
+r15097109	Eğin	10	Malatya, Turkey	37.989,38.36,38.066,38.415	7	0
+r15097162	Eğnir Mahallesi	10	Malatya, Turkey	38.268,39.055,38.457,39.134	7	0
+r15097162	Eğnir	10	Malatya, Turkey	38.268,39.055,38.457,39.134	7	0
+r15326837	Eğribel Mahallesi	10	Ordu, Turkey	37.035,40.99,37.077,41.013	6	0
+r15640208	Egizbulak	6	Jizzakh Region, Uzbekistan	67.307,40.219,67.746,40.459	0	0
+r15744262	Egan Township	6	South Dakota, United States	-96.769,43.935,-96.648,44.023	6	0
+r15848097	Egenroth	10	Hesse, Germany	7.939,50.175,7.97,50.2	8	0
+r1607464	Egyek	10	Hungary	20.823,47.567,21.019,47.684	11	7
+r16344746	Egozkue	11	Navarre, Spain	-1.605,42.955,-1.562,42.979	8	2
+r16488746	Eglinė	10	Vilnius County, Lithuania	25.307,54.476,25.319,54.495	6	2
+r16492769	Eglinė	10	Kaunas County, Lithuania	24.524,55.044,24.581,55.069	5	1
+r16499275	Eglinė	11	Vilnius County, Lithuania	25.321,54.924,25.331,54.932	6	1
+r16691170	Eggingen	10	Baden-Württemberg, Germany	9.842,48.35,9.897,48.378	4	0
 r16770726	Egegik	11	Alaska, United States	-157.774,58.154,-157.262,58.324	11	3
-r1682113	Egg	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.656,47.275,8.738,47.321	12	7
-r1682114	Eglisau	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.481,47.55,8.554,47.594	12	6
-r1682427	Eggiwil	10	Bern/Berne, Schweiz / Suisse / Svizzera / Svizra	7.743,46.81,7.87,46.921	11	6
-r1682827	Egolzwil	10	Luzern, Schweiz / Suisse / Svizzera / Svizra	7.976,47.173,8.019,47.196	10	6
-r1683498	Egerkingen	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.775,47.311,7.819,47.341	11	7
-r1683875	Eggersriet	5	St. Gallen, Schweiz / Suisse / Svizzera / Svizra	9.43,47.431,9.531,47.466	11	0
-r1684298	Eggenwil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.324,47.358,8.352,47.381	10	5
-r1684299	Egliswil	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.17,47.338,8.214,47.365	10	6
-r1684515	Egnach	5	Thurgau, Schweiz / Suisse / Svizzera / Svizra	9.321,47.501,9.406,47.552	11	0
-r1685295	Eggerberg	10	Valais/Wallis, Schweiz / Suisse / Svizzera / Svizra	7.868,46.302,7.906,46.34	10	5
+r1682113	Egg	10	Zurich, Switzerland	8.656,47.275,8.738,47.321	12	7
+r1682114	Eglisau	10	Zurich, Switzerland	8.481,47.55,8.554,47.594	12	6
+r1682427	Eggiwil	10	Bern, Switzerland	7.743,46.81,7.87,46.921	11	6
+r1682827	Egolzwil	10	Lucerne, Switzerland	7.976,47.173,8.019,47.196	10	6
+r1683498	Egerkingen	10	Solothurn, Switzerland	7.775,47.311,7.819,47.341	11	7
+r1683875	Eggersriet	10	St. Gallen, Switzerland	9.43,47.431,9.531,47.466	11	6
+r1684298	Eggenwil	10	Aargau, Switzerland	8.324,47.358,8.352,47.381	10	5
+r1684299	Egliswil	10	Aargau, Switzerland	8.17,47.338,8.214,47.365	10	6
+r1684515	Egnach	10	Thurgau, Switzerland	9.321,47.501,9.406,47.552	11	7
+r1685295	Eggerberg	10	Valais/Wallis, Switzerland	7.868,46.302,7.906,46.34	10	5
+r1688952	Eğriöz	10	Eskişehir, Turkey	30.371,39.861,30.441,39.929	7	0
+r1688952	Eğriöz Mahallesi	10	Eskişehir, Turkey	30.371,39.861,30.441,39.929	7	0
 r170885	Egg Harbor City	10	New Jersey, United States	-74.657,39.519,-74.534,39.6	12	7
-r17135917	Eggerode	10	Nordrhein-Westfalen, Deutschland	7.234,52.051,7.258,52.066	9	0
-r17346452	Egındıköl	10	Батыс Қазақстан облысы, Қазақстан	53.902,49.957,54.053,50.075	0	5
-r17582943	Egongyan	6	重庆市, 中国	106.512,29.523,106.519,29.528	0	0
+r17135917	Eggerode	10	North Rhine-Westphalia, Germany	7.234,52.051,7.258,52.066	9	0
+r17497174	Egelfingen	10	Baden-Württemberg, Germany	9.26,48.13,9.321,48.162	0	0
+r17564699	Eğerlibaşköy Mahallesi	10	Ankara, Turkey	32.769,40.535,32.858,40.62	8	5
+r17564886	Eğerlidereköy Mahallesi	10	Ankara, Turkey	32.688,40.529,32.792,40.596	7	4
+r17568392	Eğerlikozören Mahallesi	10	Ankara, Turkey	32.733,40.531,32.816,40.62	8	4
+r17568415	Eğerlialören Mahallesi	10	Ankara, Turkey	32.694,40.567,32.761,40.623	8	4
+r1773428	Eğrikuyu Köyü	10	Central Anatolia Region, Turkey	34.507,38.699,34.582,38.769	8	0
 r181480	Egeland	11	North Dakota, United States	-99.106,48.625,-99.09,48.631	10	3
-r1827187	Eğirdir	9	Isparta, Türkiye	30.693,37.517,31.191,38.12	12	0
+r1827187	Eğirdir	9	Isparta, Turkey	30.693,37.517,31.191,38.12	12	0
 r1839548	Egremont	6	Massachusetts, United States	-73.483,42.118,-73.388,42.218	11	6
-r1846361	Eğil	9	Diyarbakır, Türkiye	39.943,38.092,40.292,38.308	12	8
-r18499417	Eglaines pagasts	6	Augšdaugavas novads, Latvija	25.901,55.912,26.163,56.03	8	5
-r18512337	Eglaine	10	Augšdaugavas novads, Latvija	26.113,55.945,26.142,55.958	9	0
-r18713725	Egļuciems	10	Balvu novads, Latvija	27.493,57.041,27.508,57.048	6	0
-r18731070	Eglīte	10	Augšdaugavas novads, Latvija	26.592,55.946,26.618,55.962	4	0
-r1898488	Egļupe	10	Siguldas novads, Latvija	24.732,57.095,24.755,57.125	0	0
-r19068382	Egoreni	10	Soroca, Moldova	28.314,48.171,28.37,48.244	9	6
-r19767241	Egeland	6	South Dakota, United States	-97.371,45.151,-97.226,45.24	5	0
-r2013412	Eggermühlen	10	Niedersachsen, Deutschland	7.752,52.528,7.835,52.631	11	6
+r1846361	Egil	9	Diyarbakır, Turkey	39.943,38.092,40.292,38.308	12	8
+r1846361	Eğil	9	Diyarbakır, Turkey	39.943,38.092,40.292,38.308	12	8
+r18499417	Eglaines pagasts	6	Latvia	25.901,55.912,26.163,56.03	8	5
+r18512337	Eglaine	10	Latvia	26.113,55.945,26.142,55.958	9	0
+r18713725	Egļuciems	10	Latvia	27.493,57.041,27.508,57.048	6	0
+r18731070	Eglīte	10	Latvia	26.592,55.946,26.618,55.962	4	0
+r18967058	Egorovca	10	Fălești District, Moldova	27.743,47.606,27.775,47.628	8	5
+r1898488	Egļupe	10	Latvia	24.732,57.095,24.755,57.125	0	0
+r19068382	Egoreni	10	Soroca District, Moldova	28.314,48.171,28.37,48.244	9	6
+r19269310	Eglingen	10	Baden-Württemberg, Germany	9.38,48.326,9.459,48.361	0	5
+r19404859	Eglofs	10	Baden-Württemberg, Germany	9.879,47.652,10.004,47.699	10	6
+r195107	Egan	10	South Dakota, United States	-96.659,43.995,-96.64,44.005	10	4
+r1955388	Egstedt	10	Thuringia, Germany	11.035,50.909,11.11,50.943	9	0
+r19767241	Egeland Township	6	South Dakota, United States	-97.371,45.151,-97.226,45.24	5	0
+r19883208	Eğerce Mahallesi	10	Bursa, Turkey	28.602,40.341,28.644,40.369	8	0
+r20056704	Eggeberg	11	North Rhine-Westphalia, Germany	8.339,52.073,8.374,52.095	7	0
+r2013412	Eggermühlen	10	Lower Saxony, Germany	7.752,52.528,7.835,52.631	11	6
+r20161310	Eggelingen	10	Lower Saxony, Germany	7.801,53.586,7.861,53.624	8	0
 r20364415	Egipto	6	Antioquia, Colombia	-75.916,5.595,-75.902,5.616	0	0
-r21275530	Eğirdir Belediyesi	9	Isparta, Türkiye	30.804,37.8,30.916,37.904	0	0
-r2181872	Egchel	10	Limburg, Nederland	5.934,51.293,5.99,51.322	9	6
-r2186918	Eggstätt	10	Bayern, Deutschland	12.345,47.901,12.442,47.961	11	6
-r2191512	Egedal Municipality	4	Region Hovedstaden, Danmark	12.109,55.694,12.342,55.828	12	9
-r2242981	Eggewaartskapelle	11	Vlaanderen, België / Belgique / Belgien	2.7,51.036,2.773,51.062	9	4
-r2253568	Eggersdorf	10	Sachsen-Anhalt, Deutschland	11.69,51.967,11.746,51.987	10	0
-r2304128	Eghezée	9	Wallonie, België / Belgique / Belgien	4.787,50.526,4.99,50.648	12	8
-r2376060	Egri járás	4	Heves megye, Magyarország	20.118,47.752,20.518,48.074	10	0
-r2386324	Egreš	10	Košický kraj, Slovensko	21.577,48.601,21.619,48.629	10	5
+r20389770	Egnatia Municipal Unit	6	Epirus and Western Macedonia, Greece	20.972,39.66,21.143,39.826	0	0
+r20657653	Eğribasan Mahallesi	6	Ankara, Turkey	33.221,39.246,33.278,39.318	0	0
+r21056092	Eğner	10	Adana, Turkey	35.417,37.394,35.472,37.444	8	0
+r21056092	Eğner mahallesi	10	Adana, Turkey	35.417,37.394,35.472,37.444	8	0
+r2181872	Egchel	10	Limburg, Netherlands	5.934,51.293,5.99,51.322	9	6
+r2186918	Eggstätt	10	Bavaria, Germany	12.345,47.901,12.442,47.961	11	6
+r2191512	Egedal Municipality	6	Capital Region of Denmark, Denmark	12.109,55.694,12.342,55.828	12	9
+r2242981	Eggewaartskapelle	11	Flanders, Belgium	2.7,51.036,2.773,51.062	9	4
+r2253568	Eggersdorf	10	Saxony-Anhalt, Germany	11.69,51.967,11.746,51.987	10	0
+r2304128	Eghezée	9	Wallonia, Belgium	4.787,50.526,4.99,50.648	12	8
+r2376060	Egri járás	6	Hungary	20.118,47.752,20.518,48.074	10	0
+r2386324	Egreš	10	Region of Košice, Slovakia	21.577,48.601,21.619,48.629	10	5
 r2503660	Egerton	10	England, United Kingdom	0.682,51.173,0.749,51.211	10	0
 r251112	Egg Harbor	10	Wisconsin, United States	-87.325,45.032,-87.252,45.074	11	5
-r2726500	Egmond aan Zee	10	Noord-Holland, Nederland	4.602,52.609,4.64,52.629	13	7
-r2726501	Egmond aan den Hoef	10	Noord-Holland, Nederland	4.605,52.607,4.715,52.645	11	7
-r2726502	Egmond-Binnen	10	Noord-Holland, Nederland	4.594,52.574,4.68,52.615	11	6
+r2726500	Egmond aan Zee	10	North Holland, Netherlands	4.602,52.609,4.64,52.629	13	7
+r2726501	Egmond aan den Hoef	10	North Holland, Netherlands	4.605,52.607,4.715,52.645	11	7
+r2726502	Egmond-Binnen	10	North Holland, Netherlands	4.594,52.574,4.68,52.615	11	6
 r2776343	Église-Neuve-d'Issac	10	Nouvelle-Aquitaine, France	0.402,44.948,0.462,45.011	10	4
-r2785285	Eggingen	10	Baden-Württemberg, Deutschland	8.357,47.679,8.421,47.727	11	6
-r280578	Égly	9	Île-de-France, France	2.196,48.567,2.241,48.589	11	7
-r282533	Égleny	10	Bourgogne-Franche-Comté, France	3.342,47.793,3.41,47.826	10	5
-r2944641	Égriselles-le-Bocage	10	Bourgogne-Franche-Comté, France	3.134,48.084,3.229,48.138	10	6
-r3004879	Éguilly-sous-Bois	10	Grand Est, France	4.515,48.11,4.564,48.163	10	4
-r309521	Egestorf	10	Niedersachsen, Deutschland	9.986,53.129,10.11,53.228	12	6
-r3120842	Eganstown	6	Victoria, Australia	144.06,-37.392,144.128,-37.333	8	0
+r2785285	Eggingen	10	Baden-Württemberg, Germany	8.357,47.679,8.421,47.727	11	6
+r280578	Égly	9	Ile-de-France, France	2.196,48.567,2.241,48.589	11	7
+r282533	Égleny	10	Bourgogne – Franche-Comté, France	3.342,47.793,3.41,47.826	10	5
+r2890760	Egg	10	Baden-Württemberg, Germany	9.168,47.682,9.203,47.703	9	5
+r2944641	Égriselles-le-Bocage	10	Bourgogne – Franche-Comté, France	3.134,48.084,3.229,48.138	10	6
+r3004879	Éguilly-sous-Bois	10	Great East, France	4.515,48.11,4.564,48.163	10	4
+r309521	Egestorf	10	Lower Saxony, Germany	9.986,53.129,10.11,53.228	12	6
 r3217440	Église-Neuve-de-Vergt	10	Nouvelle-Aquitaine, France	0.71,45.073,0.754,45.116	10	5
 r3289321	Egaña	10	Soriano, Uruguay	-57.633,-33.611,-57.61,-33.597	9	5
-r3336046	Eggesford	6	England, United Kingdom	-3.898,50.855,-3.853,50.887	10	0
-r3403723	Egindiköl district	4	Ақмола облысы, Қазақстан	68.56,50.56,70.205,51.447	10	0
+r3403723	Egindiköl district	4	Akmola Region, Kazakhstan	68.56,50.56,70.205,51.447	10	0
 r3446650	Egleton	10	England, United Kingdom	-0.731,52.645,-0.695,52.669	9	0
-r3560364	Egsdorf	10	Brandenburg, Deutschland	13.774,51.818,13.854,51.85	7	0
+r3560364	Egsdorf	10	Brandenburg, Germany	13.774,51.818,13.854,51.85	7	0
 r358549	Églisolles	10	Auvergne-Rhône-Alpes, France	3.844,45.439,3.914,45.511	10	4
 r361049	Égliseneuve-des-Liards	10	Auvergne-Rhône-Alpes, France	3.394,45.552,3.446,45.584	10	4
-r3717121	Egor	4	Edo, Nigeria	5.525,6.277,5.645,6.414	10	0
-r3718729	Egbedore	4	Osun, Nigeria	4.329,7.679,4.561,7.899	9	0
-r3720559	Egbeda	4	Oyo, Nigeria	3.937,7.311,4.143,7.473	10	0
-r3803311	Eggersdorf bei Graz	10	Steiermark, Österreich	15.533,47.084,15.658,47.169	11	6
-r386534	Eglingen	10	Grand Est, France	7.167,47.644,7.197,47.672	10	5
-r389255	Egelner Mulde	6	Sachsen-Anhalt, Deutschland	11.34,51.884,11.608,52.007	10	0
-r3972220	Eggenstedt	10	Sachsen-Anhalt, Deutschland	11.203,52.083,11.264,52.126	9	4
+r3717121	Egor	4	Edo State, Nigeria	5.525,6.277,5.645,6.414	10	0
+r3718729	Egbedore	4	Osun State, Nigeria	4.329,7.679,4.561,7.899	9	0
+r3720559	Egbeda	4	Oyo State, Nigeria	3.937,7.311,4.143,7.473	10	0
+r3803311	Eggersdorf bei Graz	10	Styria, Austria	15.533,47.084,15.658,47.169	11	6
+r386534	Eglingen	10	Great East, France	7.167,47.644,7.197,47.672	10	5
+r389255	Egelner Mulde	6	Saxony-Anhalt, Germany	11.34,51.884,11.608,52.007	10	0
+r3972220	Eggenstedt	10	Saxony-Anhalt, Germany	11.203,52.083,11.264,52.126	9	4
 r4054386	Eggington	10	England, United Kingdom	-0.639,51.912,-0.592,51.938	10	0
-r4081479	Ega	10	Coimbra, Portugal	-8.591,40.051,-8.507,40.136	9	6
+r4081479	Ega	10	Portugal	-8.591,40.051,-8.507,40.136	9	6
 r4102117	Egginton CP	10	England, United Kingdom	-1.636,52.831,-1.575,52.869	9	0
-r410608	Égreville	10	Île-de-France, France	2.838,48.155,2.937,48.216	11	6
-r412938	Eggelsberg	10	Oberösterreich, Österreich	12.934,48.052,13.028,48.115	11	5
+r4102117	Egginton	10	England, United Kingdom	-1.636,52.831,-1.575,52.869	9	0
+r410608	Égreville	10	Ile-de-France, France	2.838,48.155,2.937,48.216	11	6
+r412938	Eggelsberg	10	Upper Austria, Austria	12.934,48.052,13.028,48.115	11	5
 r4167410	Egusquiza	10	Santa Fe, Argentina	-61.69,-31.157,-61.556,-31.029	9	5
-r4262295	Eglish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.254,54.911,-6.219,54.933	0	0
-r4282976	Eglish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.2,55.171,-6.181,55.185	0	0
-r4294615	Eglish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.302,54.957,-6.289,54.965	0	0
-r445500	Eggenthal	10	Bayern, Deutschland	10.438,47.882,10.538,47.948	10	6
-r445501	Eggenthal (VGem)	6	Bayern, Deutschland	10.438,47.845,10.587,47.985	7	0
+r445500	Eggenthal	10	Bavaria, Germany	10.438,47.882,10.538,47.948	10	6
+r445501	Eggenthal (VGem)	6	Bavaria, Germany	10.438,47.845,10.587,47.985	7	0
 r4820208	Eggborough	10	England, United Kingdom	-1.163,53.684,-1.103,53.726	10	6
-r5248942	Eglish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.571,54.448,-6.547,54.467	0	0
-r5263367	Eglish	6	Northern Ireland / Tuaisceart Éireann, United Kingdom	-6.765,54.39,-6.749,54.401	0	0
-r54461	Égat	10	Occitanie, France	2.005,42.487,2.034,42.515	11	5
-r5458761	Egels und Wallinghausen	6	Niedersachsen, Deutschland	7.499,53.454,7.585,53.501	0	0
-r55782	Eggersdorf	10	Brandenburg, Deutschland	13.793,52.521,13.851,52.558	9	0
-r5711197	Egsdorf	10	Brandenburg, Deutschland	13.547,52.113,13.595,52.148	8	4
-r575169	Egyházasharaszti	10	Baranya megye, Magyarország	18.309,45.768,18.361,45.821	10	5
-r575256	Egerág	10	Baranya megye, Magyarország	18.283,45.95,18.335,46.015	10	5
-r575260	Egyházaskozár	10	Baranya megye, Magyarország	18.297,46.316,18.374,46.371	10	5
-r5924737	Egloshayle	6	England, United Kingdom	-4.856,50.477,-4.743,50.542	10	0
+r54461	Égat	10	Occitania, France	2.005,42.487,2.034,42.515	11	5
+r55782	Eggersdorf	10	Brandenburg, Germany	13.793,52.521,13.851,52.558	9	0
+r5711197	Egsdorf	10	Brandenburg, Germany	13.547,52.113,13.595,52.148	8	4
+r575169	Egyházasharaszti	10	Hungary	18.309,45.768,18.361,45.821	10	5
+r575256	Egerág	10	Hungary	18.283,45.95,18.335,46.015	10	5
+r575260	Egyházaskozár	10	Hungary	18.297,46.316,18.374,46.371	10	5
+r5924737	Egloshayle	10	England, United Kingdom	-4.856,50.477,-4.743,50.542	10	0
 r5941229	Egloskerry	10	England, United Kingdom	-4.492,50.633,-4.425,50.675	9	0
-r6017646	Egliškės	10	Vilniaus apskritis, Lietuva	25.414,54.712,25.442,54.724	7	4
+r6017646	Egliškės	10	Vilnius County, Lithuania	25.414,54.712,25.442,54.724	7	4
 r6056419	Eglinton	6	New South Wales, Australia	149.511,-33.4,149.602,-33.318	8	0
-r6304977	Eggleton	6	England, United Kingdom	-2.552,52.095,-2.509,52.111	8	0
-r659744	Egelsbach	9	Hessen, Deutschland	8.604,49.948,8.704,50.013	12	8
-r659822	Eggenstein-Leopoldshafen	10	Baden-Württemberg, Deutschland	8.341,49.063,8.441,49.13	12	8
+r659744	Egelsbach	9	Hesse, Germany	8.604,49.948,8.704,50.013	12	8
+r659822	Eggenstein-Leopoldshafen	10	Baden-Württemberg, Germany	8.341,49.063,8.441,49.13	12	8
+r6668174	E Gaada	10	Mascara, Algeria	-0.424,35.358,-0.252,35.503	10	7
+r6879592	Egileta	11	Autonomous Community of the Basque Country, Spain	-2.549,42.785,-2.529,42.823	9	4
+r6880266	Egino	11	Autonomous Community of the Basque Country, Spain	-2.273,42.848,-2.236,42.885	9	3
+r6882301	Eguilaz / Egilatz	11	Autonomous Community of the Basque Country, Spain	-2.346,42.829,-2.298,42.872	10	3
 r70275	Éguilles	10	Provence-Alpes-Côte d'Azur, France	5.251,43.535,5.384,43.597	12	7
-r7177716	Egg Harbor	9	New Jersey, United States	-74.724,39.293,-74.487,39.468	13	9
-r7357978	Egan-Sud	10	Québec, Canada	-76.045,46.367,-75.943,46.467	9	0
-r74777	Egg	10	Vorarlberg, Österreich	9.853,47.336,10.121,47.452	12	7
-r7484415	Egliniškiai I	10	Marijampolės apskritis, Lietuva	22.875,54.433,22.884,54.437	5	1
-r76185	Eggersdorf	11	Brandenburg, Deutschland	14.074,52.45,14.136,52.493	8	0
-r79442	Eguisheim	10	Grand Est, France	7.241,48.024,7.352,48.052	15	6
+r7177716	Egg Harbor Township	9	New Jersey, United States	-74.724,39.293,-74.487,39.468	13	9
+r7271433	Egton	10	England, United Kingdom	-0.867,54.354,-0.682,54.482	10	0
+r7357978	Egan-Sud	10	Quebec, Canada	-76.045,46.367,-75.943,46.467	9	0
+r74777	Egg	10	Vorarlberg, Austria	9.853,47.336,10.121,47.452	12	7
+r7484415	Egliniškiai I	10	Marijampolė County, Lithuania	22.875,54.433,22.884,54.437	5	1
+r76185	Eggersdorf	11	Brandenburg, Germany	14.074,52.45,14.136,52.493	8	0
+r7790133	Eğitim Mahallesi	6	Bursa, Turkey	29.103,40.179,29.111,40.185	7	0
+r79442	Eguisheim	10	Great East, France	7.241,48.024,7.352,48.052	15	6
 r8109607	Egglescliffe	10	England, United Kingdom	-1.388,54.503,-1.335,54.536	10	7
-r8292993	Egton with Newland	6	England, United Kingdom	-3.103,54.193,-3.022,54.256	8	0
 r8316769	Egremont	9	England, United Kingdom	-3.569,54.469,-3.478,54.529	12	0
-r8435659	Eghbeh	10	محافظة كسروان جبيل, لبنان	35.7,34.008,35.722,34.022	0	0
+r8435659	Eghbeh	10	Keserwan-Jbeil Governorate, Lebanon	35.7,34.008,35.722,34.022	0	0
 r8450000	Eglingham	10	England, United Kingdom	-1.878,55.432,-1.706,55.514	10	0
 r8601718	Eggleston	10	England, United Kingdom	-2.047,54.587,-1.942,54.684	10	0
-r8604313	Egglestone Abbey	6	England, United Kingdom	-1.933,54.521,-1.885,54.533	5	0
-r86810	Eggendorf im Traunkreis	10	Oberösterreich, Österreich	14.117,48.113,14.172,48.151	10	5
-r8683188	eghbaliye	9	استان قزوین, ایران	49.908,36.217,49.942,36.242	11	10
+r86810	Eggendorf im Traunkreis	10	Upper Austria, Austria	14.117,48.113,14.172,48.151	10	5
+r8683188	eghbaliye	9	Qazvin Province, Iran	49.908,36.217,49.942,36.242	11	10
+r8683188	Eghbaliye	9	Qazvin Province, Iran	49.908,36.217,49.942,36.242	11	10
 r9274287	Egham	9	England, United Kingdom	-0.561,51.422,-0.538,51.436	13	0
-r929823	Egmating	10	Bayern, Deutschland	11.76,47.962,11.848,48.022	11	6
-r929929	Eglhartinger Forst	6	Bayern, Deutschland	11.835,48.074,11.948,48.122	9	0
+r929823	Egmating	10	Bavaria, Germany	11.76,47.962,11.848,48.022	11	6
+r929929	Eglhartinger Forst	6	Bavaria, Germany	11.835,48.074,11.948,48.122	9	0
 r9303494	Egerton	10	Nova Scotia, Canada	-62.502,45.579,-62.427,45.631	0	0
-r933502	Egenhofen	10	Bayern, Deutschland	11.132,48.219,11.233,48.297	11	7
-r933767	Egling an der Paar	10	Bayern, Deutschland	10.948,48.156,11.036,48.21	11	6
-r935126	Egling	10	Bayern, Deutschland	11.431,47.877,11.605,47.975	12	7
-r936935	Eglfing	10	Bayern, Deutschland	11.092,47.715,11.199,47.769	10	0
-r9374538	Egiztobe	6	新疆维吾尔自治区 شىنجاڭ ئۇيغۇر ئاپتونوم رايونی, 中国	86.475,47.539,87.088,48.264	7	7
-r939497	Eggstedt	10	Schleswig-Holstein, Deutschland	9.234,54.035,9.29,54.079	10	5
-r940903	Egglkofen	10	Bayern, Deutschland	12.425,48.362,12.481,48.418	11	6
-r943550	Egweil	10	Bayern, Deutschland	11.18,48.772,11.262,48.802	10	6
+r933502	Egenhofen	10	Bavaria, Germany	11.132,48.219,11.233,48.297	11	7
+r933767	Egling an der Paar	10	Bavaria, Germany	10.948,48.156,11.036,48.21	11	6
+r935126	Egling	10	Bavaria, Germany	11.431,47.877,11.605,47.975	12	7
+r9364556	Eggerscheidt	10	North Rhine-Westphalia, Germany	6.861,51.305,6.899,51.326	8	0
+r936935	Eglfing	10	Bavaria, Germany	11.092,47.715,11.199,47.769	10	0
+r9374538	Egiztobe Township	6	Xinjiang, China	86.475,47.539,87.088,48.264	0	0
+r939497	Eggstedt	10	Schleswig-Holstein, Germany	9.234,54.035,9.29,54.079	10	5
+r940903	Egglkofen	10	Bavaria, Germany	12.425,48.362,12.481,48.418	11	6
+r943550	Egweil	10	Bavaria, Germany	11.18,48.772,11.262,48.802	10	6
 r956117	Égliseneuve-d'Entraigues	10	Auvergne-Rhône-Alpes, France	2.75,45.385,2.889,45.468	11	5
-r957062	Eggenfelden	9	Bayern, Deutschland	12.699,48.37,12.799,48.446	13	8
-r957069	Egglham	10	Bayern, Deutschland	13.001,48.484,13.106,48.555	11	6
+r957062	Eggenfelden	9	Bavaria, Germany	12.699,48.37,12.799,48.446	13	8
+r957069	Egglham	10	Bavaria, Germany	13.001,48.484,13.106,48.555	11	6
+r957384	Egmanton	10	England, United Kingdom	-0.941,53.198,-0.869,53.224	9	0
 r957384	Egmanton CP	10	England, United Kingdom	-0.941,53.198,-0.869,53.224	9	0
-r958117	Eging a.See	10	Bayern, Deutschland	13.201,48.681,13.306,48.741	12	7
-r958250	Egg an der Günz	10	Bayern, Deutschland	10.234,48.065,10.325,48.12	11	6
-r962827	Eggern	10	Niederösterreich, Österreich	15.118,48.872,15.188,48.941	10	5
-r984997	Eggerding	10	Oberösterreich, Österreich	13.421,48.329,13.534,48.384	10	6
+r958117	Eging am See	10	Bavaria, Germany	13.201,48.681,13.306,48.741	12	7
+r958117	Eging a.See	10	Bavaria, Germany	13.201,48.681,13.306,48.741	12	7
+r958250	Egg an der Günz	10	Bavaria, Germany	10.234,48.065,10.325,48.12	11	6
+r962827	Eggern	10	Lower Austria, Austria	15.118,48.872,15.188,48.941	10	5
+r9704408	Egra-II	4	West Bengal, India	87.512,21.73,87.693,21.94	9	0
+r9704409	Egra-I	4	West Bengal, India	87.426,21.727,87.588,21.939	9	0
+r984997	Eggerding	10	Upper Austria, Austria	13.421,48.329,13.534,48.384	10	6

@@ -1,925 +1,992 @@
-n1077973943	Klisura	9	Пловдив, България	24.425,42.676,24.474,42.712	12	0
-n10951571634	Klego	9	Jawa Tengah, Indonesia	110.674,-7.373,110.711,-7.337	9	0
-n10951650612	Klambu	9	Jawa Tengah, Indonesia	110.777,-7.026,110.813,-6.99	0	0
-n10951702742	Klentengan	9	Jawa Tengah, Indonesia	110.818,-6.855,110.855,-6.819	0	0
-n10957525379	Klirong	9	Jawa Tengah, Indonesia	109.61,-7.759,109.646,-7.723	9	0
-n10982262585	Kledung	9	Jawa Tengah, Indonesia	110.014,-7.359,110.05,-7.322	0	0
-n11238898612	Kloncing	9	Jawa Timur, Indonesia	113.706,-8.203,113.742,-8.167	0	0
-n11239901918	Klampis	9	Jawa Timur, Indonesia	112.89,-6.912,112.926,-6.876	0	0
+n1077973943	Klisura	9	Plovdiv, Bulgaria	24.425,42.676,24.474,42.712	12	0
+n10951571634	Klego	9	Central Java, Indonesia	110.674,-7.373,110.711,-7.337	9	0
+n10951650612	Klambu	9	Central Java, Indonesia	110.777,-7.026,110.813,-6.99	0	0
+n10951702742	Klentengan	9	Central Java, Indonesia	110.818,-6.855,110.855,-6.819	0	0
+n10957525379	Klirong	9	Central Java, Indonesia	109.61,-7.759,109.646,-7.723	9	0
+n10982262585	Kledung	9	Central Java, Indonesia	110.014,-7.359,110.05,-7.322	0	0
+n11238898612	Kloncing	9	East Java, Indonesia	113.706,-8.203,113.742,-8.167	0	0
+n11239901918	Klampis	9	East Java, Indonesia	112.89,-6.912,112.926,-6.876	0	0
 n1222760000	Kleefeld	9	Manitoba, Canada	-96.904,49.487,-96.848,49.523	0	0
-n122717916	Klippan	9	Skåne län, Sverige	13.101,56.116,13.166,56.152	12	7
-n12396080603	Klampok	9	Jawa Tengah, Indonesia	109.414,-7.48,109.451,-7.444	0	0
-n1308658363	Klamono	9	Papua Barat Daya, Indonesia	131.468,-1.143,131.504,-1.107	0	0
-n1308671793	Klangenan	9	Jawa Barat, Indonesia	108.431,-6.702,108.467,-6.666	0	0
-n1308680678	Klampokan	9	Jawa Timur, Indonesia	113.931,-7.851,113.967,-7.815	0	0
-n1308700384	Klampok	9	Jawa Tengah, Indonesia	109.427,-7.475,109.463,-7.439	0	0
-n1452924178	Klovainiai	9	Šiaulių apskritis, Lietuva	23.912,55.932,23.976,55.968	9	5
-n1753892873	Klaeng	9	จังหวัดระยอง, ประเทศไทย	101.632,12.761,101.669,12.797	0	0
-n2313262067	Klouékanmè	9	Kouffo, Bénin	1.825,6.962,1.861,6.998	0	8
+n122717916	Klippan	9	Skåne County, Sweden	13.101,56.116,13.166,56.152	12	7
+n12396080603	Klampok	9	Central Java, Indonesia	109.414,-7.48,109.451,-7.444	0	0
+n1308658363	Klamono	9	Southwest Papua, Indonesia	131.468,-1.143,131.504,-1.107	0	0
+n1308671793	Klangenan	9	West Java, Indonesia	108.431,-6.702,108.467,-6.666	0	0
+n1308680678	Klampokan	9	East Java, Indonesia	113.931,-7.851,113.967,-7.815	0	0
+n1308700384	Klampok	9	Central Java, Indonesia	109.427,-7.475,109.463,-7.439	0	0
+n1452924178	Klovainiai	9	Šiauliai County, Lithuania	23.912,55.932,23.976,55.968	9	5
+n1753892873	Klaeng	9	Rayong Province, Thailand	101.632,12.761,101.669,12.797	0	0
+n2313262067	Klouékanmè	9	Kouffo Department, Benin	1.825,6.962,1.861,6.998	0	8
 n254072975	Kluang	8	Johor, Malaysia	103.284,1.997,103.354,2.067	13	10
-n2565961463	Klaten	8	Jawa Tengah, Indonesia	110.575,-7.731,110.628,-7.679	12	10
+n2565961463	Klaten	8	Central Java, Indonesia	110.575,-7.731,110.628,-7.679	12	10
 n262707593	Klipplaat	9	Eastern Cape, South Africa	24.32,-33.036,24.363,-33	9	0
 n262720833	Klawer	9	Western Cape, South Africa	18.604,-31.793,18.647,-31.757	11	0
 n262720839	Kleinpoort	9	Eastern Cape, South Africa	24.861,-33.348,24.905,-33.312	8	0
 n262720844	Klipgat	9	North West, South Africa	27.978,-25.506,28.017,-25.47	0	0
 n262720848	Kloof	9	KwaZulu-Natal, South Africa	30.805,-29.804,30.846,-29.768	11	0
-n2639334996	Kladanj	9	Federacija Bosne i Hercegovine, Bosna i Hercegovina / Босна и Херцеговина	18.669,44.207,18.719,44.243	12	0
-n30057528	Kleppestø	9	Vestland, Norge	5.191,60.39,5.264,60.426	0	8
-n30969665	Klaukkala	9	Uusimaa, Suomi / Finland	24.718,60.361,24.791,60.397	13	0
-n430705589	Klinë	9	Rajoni i Pejës / Pećki okrug, Kosova / Kosovo	20.552,42.6,20.601,42.636	0	7
+n2639334996	Kladanj	9	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.669,44.207,18.719,44.243	12	0
+n30057528	Kleppestø	9	Norway	5.191,60.39,5.264,60.426	0	8
+n30969665	Klaukkala	9	Uusimaa, Finland	24.718,60.361,24.791,60.397	13	0
+n337600406	Klembivka	9	Vinnytsia Oblast, Ukraine	28.386,48.365,28.441,48.401	10	7
+n430705589	Klinë	9	Kosovo	20.552,42.6,20.601,42.636	0	7
 n476658831	Klay	9	Bomi County, Liberia	-10.892,6.677,-10.855,6.713	7	0
-n492129871	Ključ	9	Federacija Bosne i Hercegovine, Bosna i Hercegovina / Босна и Херцеговина	16.751,44.515,16.801,44.551	13	7
 n52556660	Klemtu	9	British Columbia, Canada	-128.55,52.57,-128.491,52.606	11	4
 n59965613	Klerksdorp	8	North West, South Africa	26.631,-26.894,26.701,-26.831	15	10
-n7716102783	Kléla	9	Région de Sikasso, Mali	-5.682,11.67,-5.645,11.706	0	7
-n8107748813	Klang Dong	9	จังหวัดนครราชสีมา, ประเทศไทย	101.234,14.628,101.271,14.664	0	0
+n7716102783	Kléla	9	Sikasso Region, Mali	-5.682,11.67,-5.645,11.706	0	7
+n8107748813	Klang Dong	9	Nakhon Ratchasima Province, Thailand	101.234,14.628,101.271,14.664	0	0
 n8972230304	Klo-Agogo	9	Eastern Region, Ghana	-0.243,6.232,-0.207,6.268	0	0
-r10059568	Kloniniai Mijaugonys	10	Vilniaus apskritis, Lietuva	24.585,54.769,24.628,54.798	7	4
-r10067050	Klymentynivka	10	Чернігівська область, Україна	31.716,51.61,31.744,51.632	7	4
-r10071419	Klacking	6	Michigan, United States	-84.248,44.335,-84.126,44.422	8	0
-r10123837	Klein Harkstede	11	Groningen, Nederland	6.635,53.229,6.644,53.235	7	0
-r1013493	Klaus an der Pyhrnbahn	10	Oberösterreich, Österreich	13.999,47.728,14.178,47.85	11	6
-r1014347	Klaipėda City Municipality	4	Klaipėdos apskritis, Lietuva	21.075,55.613,21.24,55.797	9	0
-r1021663	Klaffer am Hochficht	10	Oberösterreich, Österreich	13.831,48.689,13.926,48.766	11	6
-r1025058	Klárafalva	10	Csongrád-Csanád megye, Magyarország	20.304,46.196,20.351,46.241	10	5
-r10330297	Kladje	10	Zagrebačka županija, Hrvatska	15.724,45.768,15.757,45.795	8	5
-r10486079	Klebitz	10	Sachsen-Anhalt, Deutschland	12.822,51.926,12.853,51.968	3	4
-r10507936	Kleine-Spouwen	10	Vlaanderen, België / Belgique / Belgien	5.527,50.832,5.565,50.852	8	0
-r10547542	Klein-Mutz	10	Brandenburg, Deutschland	13.248,52.901,13.379,52.985	4	0
-r105572	Klein Sankt Paul	10	Kärnten, Österreich	14.525,46.802,14.651,46.902	11	6
-r10568303	Klinze	10	Sachsen-Anhalt, Deutschland	11.105,52.336,11.139,52.364	7	0
-r10573008	Kliusy	11	Сумська область, Україна	34.149,50.641,34.178,50.654	7	3
-r105870	Klagenfurt am Wörthersee	8	Kärnten, Österreich	14.21,46.574,14.416,46.709	16	10
-r10601238	Klevinai	10	Vilniaus apskritis, Lietuva	25.06,54.765,25.08,54.778	6	2
-r10688815	Klevesche Häuser	11	Brandenburg, Deutschland	13.186,52.921,13.211,52.939	7	0
-r10715532	Klang City	8	Selangor, Malaysia	101.217,2.885,101.524,3.192	11	11
-r1079026	Klein Meckelsen	10	Niedersachsen, Deutschland	9.41,53.292,9.496,53.333	10	5
-r1080441	Kleinsendelbach	10	Bayern, Deutschland	11.135,49.587,11.188,49.617	10	6
-r10813409	Klaushagen	10	Brandenburg, Deutschland	13.536,53.201,13.626,53.255	8	0
+r10059568	Kloniniai Mijaugonys	10	Vilnius County, Lithuania	24.585,54.769,24.628,54.798	7	4
+r10067050	Klymentynivka	10	Chernihiv Oblast, Ukraine	31.716,51.61,31.744,51.632	7	4
+r10071419	Klacking Township	6	Michigan, United States	-84.248,44.335,-84.126,44.422	8	0
+r10123837	Klein Harkstede	11	Groningen, Netherlands	6.635,53.229,6.644,53.235	7	0
+r1013493	Klaus an der Pyhrnbahn	10	Upper Austria, Austria	13.999,47.728,14.178,47.85	11	6
+r1014347	Klaipėda City Municipality	4	Klaipėda County, Lithuania	21.075,55.613,21.24,55.797	9	0
+r1021663	Klaffer am Hochficht	10	Upper Austria, Austria	13.831,48.689,13.926,48.766	11	6
+r1025058	Klárafalva	10	Hungary	20.304,46.196,20.351,46.241	10	5
+r10330297	Kladje	10	Croatia	15.724,45.768,15.757,45.795	8	5
+r10486079	Klebitz	10	Saxony-Anhalt, Germany	12.822,51.926,12.853,51.968	3	4
+r10507936	Kleine-Spouwen	10	Flanders, Belgium	5.527,50.832,5.565,50.852	8	0
+r10547542	Klein-Mutz	10	Brandenburg, Germany	13.248,52.901,13.379,52.985	4	0
+r105572	Klein Sankt Paul	10	Carinthia, Austria	14.525,46.802,14.651,46.902	11	6
+r10568303	Klinze	10	Saxony-Anhalt, Germany	11.105,52.336,11.139,52.364	7	0
+r10573008	Kliusy	11	Sumy Oblast, Ukraine	34.149,50.641,34.178,50.654	7	3
+r105870	Klagenfurt	8	Carinthia, Austria	14.21,46.574,14.416,46.709	16	10
+r105870	Klagenfurt am Wörthersee	8	Carinthia, Austria	14.21,46.574,14.416,46.709	16	10
+r10601238	Klevinai	10	Vilnius County, Lithuania	25.06,54.765,25.08,54.778	6	2
+r10688815	Klevesche Häuser	11	Brandenburg, Germany	13.186,52.921,13.211,52.939	0	0
+r10715532	Klang City	8	Selangor, Malaysia	101.217,2.885,101.524,3.192	14	11
+r1079026	Klein Meckelsen	10	Lower Saxony, Germany	9.41,53.292,9.496,53.333	10	5
+r1080441	Kleinsendelbach	10	Bavaria, Germany	11.135,49.587,11.188,49.617	10	6
+r10813409	Klaushagen	10	Brandenburg, Germany	13.536,53.201,13.626,53.255	8	0
 r10815034	Klawock	10	Alaska, United States	-133.104,55.545,-133.067,55.562	12	5
-r1082039	Klyuchevsky District	4	Алтайский край, Россия	78.764,51.923,79.991,52.567	11	0
-r109111	Klingenbach/Klimpuh	10	Burgenland, Österreich	16.527,47.741,16.591,47.77	11	6
-r10913857	Klinkow	10	Brandenburg, Deutschland	13.755,53.317,13.841,53.351	7	0
-r109716	Kleinmürbisch	10	Burgenland, Österreich	16.291,47.021,16.343,47.041	9	4
-r11033996	Klein-Bieberau/Webern	6	Hessen, Deutschland	8.743,49.745,8.782,49.768	0	0
-r1103655	Kletsky District	4	Волгоградская область, Россия	42.35,48.858,43.614,49.519	10	8
-r1108058	Kleinlangenfeld	10	Rheinland-Pfalz, Deutschland	6.463,50.26,6.522,50.287	9	4
-r11126500	Klokočevec Samoborski	10	Zagrebačka županija, Hrvatska	15.695,45.822,15.712,45.841	8	5
-r11130534	Kluki	10	Woj Mazowieckie, Polska	21.526,52.135,21.553,52.15	8	0
-r11143334	Kloostrimetsa	6	Harju maakond, Eesti	24.839,59.46,24.889,59.485	10	0
-r11145708	Kluki	10	Woj Mazowieckie, Polska	21.777,52.248,21.792,52.264	8	3
-r111466	Klausen-Leopoldsdorf	10	Niederösterreich, Österreich	15.912,48.062,16.058,48.146	11	6
-r11176176	Kluhyno-Bashkyrivka	10	Харківська область, Україна	36.705,49.834,36.735,49.85	11	5
-r111819	Klein-Neusiedl	10	Niederösterreich, Österreich	16.56,48.084,16.615,48.109	10	5
-r11284611	Kleinglattbach	10	Baden-Württemberg, Deutschland	8.954,48.941,8.999,48.97	10	7
-r1136406	Kleingœft	10	Grand Est, France	7.428,48.687,7.463,48.703	10	4
-r11480323	Klein-Krotzenburg	10	Hessen, Deutschland	8.907,50.045,8.991,50.079	9	0
-r11486680	Kleinleipisch	6	Brandenburg, Deutschland	13.731,51.502,13.786,51.546	8	5
-r1149336	Klappholz	10	Schleswig-Holstein, Deutschland	9.495,54.608,9.56,54.642	10	5
-r114956	Klosterneuburg	9	Niederösterreich, Österreich	16.201,48.238,16.363,48.36	15	8
-r11525136	Klevinė	10	Marijampolės apskritis, Lietuva	23.451,54.708,23.464,54.716	5	2
+r1082039	Klyuchevsky District	4	Altai Krai, Russia	78.764,51.923,79.991,52.567	11	0
+r109111	Klingenbach/Klimpuh	10	Burgenland, Austria	16.527,47.741,16.591,47.77	11	6
+r10913857	Klinkow	10	Brandenburg, Germany	13.755,53.317,13.841,53.351	7	0
+r10954844	Klerant - Cleran	10	Trentino – Alto Adige/Südtirol, Italy	11.653,46.68,11.664,46.692	5	0
+r109716	Kleinmürbisch	10	Burgenland, Austria	16.291,47.021,16.343,47.041	9	4
+r1103655	Kletsky District	4	Volgograd Oblast, Russia	42.35,48.858,43.614,49.519	10	8
+r1108058	Kleinlangenfeld	10	Rhineland-Palatinate, Germany	6.463,50.26,6.522,50.287	9	4
+r11126500	Klokočevec Samoborski	10	Croatia	15.695,45.822,15.712,45.841	8	5
+r11130534	Kluki	10	Masovian Voivodeship, Poland	21.526,52.135,21.553,52.15	8	0
+r11145708	Kluki	10	Masovian Voivodeship, Poland	21.777,52.248,21.792,52.264	8	3
+r111466	Klausen-Leopoldsdorf	10	Lower Austria, Austria	15.912,48.062,16.058,48.146	11	6
+r111819	Klein-Neusiedl	10	Lower Austria, Austria	16.56,48.084,16.615,48.109	10	5
+r11284611	Kleinglattbach	10	Baden-Württemberg, Germany	8.954,48.941,8.999,48.97	10	7
+r11321718	Klek	10	Republika Srpska, Bosnia and Herzegovina	18.407,43.784,18.438,43.809	8	4
+r1136406	Kleingœft	10	Great East, France	7.428,48.687,7.463,48.703	10	4
+r11480323	Klein-Krotzenburg	10	Hesse, Germany	8.907,50.045,8.991,50.079	9	0
+r1149336	Klappholz	10	Schleswig-Holstein, Germany	9.495,54.608,9.56,54.642	10	5
+r114956	Klosterneuburg	9	Lower Austria, Austria	16.201,48.238,16.363,48.36	15	8
+r11517273	Klein Lüben	11	Brandenburg, Germany	11.832,52.95,11.893,53.007	7	0
+r11525136	Klevinė	10	Marijampolė County, Lithuania	23.451,54.708,23.464,54.716	5	2
 r1152565	Klickitat County	4	Washington, United States	-121.613,45.606,-119.866,46.045	12	8
-r1157541	Klein Rheide	10	Schleswig-Holstein, Deutschland	9.325,54.421,9.518,54.467	10	5
-r1157659	Klein Bennebek	10	Schleswig-Holstein, Deutschland	9.349,54.369,9.498,54.426	10	5
+r1157541	Klein Rheide	10	Schleswig-Holstein, Germany	9.325,54.421,9.518,54.467	10	5
+r1157659	Klein Bennebek	10	Schleswig-Holstein, Germany	9.349,54.369,9.498,54.426	10	5
 r11675737	Kleinton	6	Queensland, Australia	151.932,-27.44,151.975,-27.391	8	0
-r11679974	Klein Berkel	6	Niedersachsen, Deutschland	9.304,52.052,9.361,52.086	9	0
-r11846855	Kloniai	10	Vilniaus apskritis, Lietuva	25.321,54.615,25.338,54.632	7	4
-r11855873	Kloniai	11	Vilniaus apskritis, Lietuva	25.642,54.833,25.658,54.842	5	1
-r11891778	Kliachanovo	10	Закарпатська область, Україна	22.651,48.436,22.697,48.478	9	6
-r1189583	Klaipėda County	3	Lietuva	20.954,55.181,22.025,56.385	13	11
-r11928427	Klevinė	10	Marijampolės apskritis, Lietuva	23.554,54.612,23.577,54.626	6	3
-r11930927	Klemettilä	6	Österbotten, Suomi / Finland	21.624,63.089,21.658,63.103	8	0
-r11997606	Kleinengstingen	10	Baden-Württemberg, Deutschland	9.28,48.362,9.334,48.408	0	6
-r1203043	Klaipėda District Municipality	4	Klaipėdos apskritis, Lietuva	21.058,55.466,21.882,55.892	12	0
-r12080229	Klibiai	10	Klaipėdos apskritis, Lietuva	21.773,55.673,21.803,55.697	5	2
-r12112175	Klevinė	10	Vilniaus apskritis, Lietuva	24.775,54.655,24.812,54.681	5	2
-r12121340	Klesiv Settlement Hromada	6	Рівненська область, Україна	26.672,51.283,27.018,51.514	8	0
-r12121645	Kluftern	10	Baden-Württemberg, Deutschland	9.382,47.681,9.436,47.707	9	7
-r12141061	Klęk	10	Woj Łódzkie, Polska	19.506,51.848,19.527,51.872	9	4
-r12202535	Klein Mahner	10	Niedersachsen, Deutschland	10.409,52.032,10.475,52.056	8	0
-r12207769	Kliucharky	10	Закарпатська область, Україна	22.614,48.404,22.678,48.448	10	6
-r12219467	Klevan Settlement Hromada	6	Рівненська область, Україна	25.9,50.729,26.129,50.846	8	0
-r12219468	Klevan	9	Рівненська область, Україна	25.963,50.735,26.044,50.759	12	7
-r12246981	Klinac	10	Sisačko-moslavačka županija, Hrvatska	16.285,45.36,16.318,45.384	0	2
-r12252438	Klobučak	10	Sisačko-moslavačka županija, Hrvatska	16.363,45.391,16.41,45.419	7	3
-r12253496	Kladari	11	Sisačko-moslavačka županija, Hrvatska	16.442,45.334,16.476,45.36	0	1
+r11679206	Klein Hilligsfeld	10	Lower Saxony, Germany	9.423,52.103,9.462,52.13	0	0
+r11846855	Kloniai	10	Vilnius County, Lithuania	25.321,54.615,25.338,54.632	7	4
+r11855873	Kloniai	11	Vilnius County, Lithuania	25.642,54.833,25.658,54.842	5	1
+r11891778	Kliachanovo	10	Zakarpattia Oblast, Ukraine	22.651,48.436,22.697,48.478	9	6
+r1189583	Klaipėda County	3	Lithuania	20.954,55.181,22.025,56.385	13	11
+r11928427	Klevinė	10	Marijampolė County, Lithuania	23.554,54.612,23.577,54.626	6	3
+r11961248	Klobuk	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.4,43.249,17.485,43.314	11	6
+r11997606	Kleinengstingen	10	Baden-Württemberg, Germany	9.28,48.362,9.334,48.408	0	6
+r1203043	Klaipėda District Municipality	4	Klaipėda County, Lithuania	21.058,55.466,21.882,55.892	12	0
+r12080229	Klibiai	10	Klaipėda County, Lithuania	21.773,55.673,21.803,55.697	5	2
+r12112175	Klevinė	10	Vilnius County, Lithuania	24.775,54.655,24.812,54.681	5	2
+r12121340	Klesiv Settlement Hromada	5	Rivne Oblast, Ukraine	26.672,51.283,27.018,51.514	8	0
+r12121645	Kluftern	10	Baden-Württemberg, Germany	9.382,47.681,9.436,47.707	9	7
+r12141061	Klęk	10	Łódź Voivodeship, Poland	19.506,51.848,19.527,51.872	9	4
+r12202535	Klein Mahner	10	Lower Saxony, Germany	10.409,52.032,10.475,52.056	8	0
+r12207769	Kliucharky	10	Zakarpattia Oblast, Ukraine	22.614,48.404,22.678,48.448	10	6
+r12219467	Klevan Settlement Hromada	5	Rivne Oblast, Ukraine	25.9,50.729,26.129,50.846	8	0
+r12219468	Klevan	9	Rivne Oblast, Ukraine	25.963,50.735,26.044,50.759	12	7
+r12242229	Klimenta	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	17.279,44.343,17.289,44.358	8	5
+r12246981	Klinac	10	Croatia	16.285,45.36,16.318,45.384	0	2
+r12252438	Klobučak	10	Croatia	16.363,45.391,16.41,45.419	7	3
+r12253496	Kladari	11	Croatia	16.442,45.334,16.476,45.36	0	1
 r12306916	Kluang	4	Johor, Malaysia	103.107,1.71,103.642,2.393	12	0
-r12310532	Kletište	10	Sisačko-moslavačka županija, Hrvatska	16.731,45.515,16.772,45.535	7	4
-r12315239	Klenovets	10	Закарпатська область, Україна	22.753,48.486,22.784,48.529	9	6
-r12323508	Klarysew	6	Woj Mazowieckie, Polska	21.105,52.097,21.116,52.103	0	0
-r12334910	Klochky	10	Закарпатська область, Україна	22.718,48.514,22.758,48.529	8	4
+r12310532	Kletište	10	Croatia	16.731,45.515,16.772,45.535	7	4
+r12315239	Klenovets	10	Zakarpattia Oblast, Ukraine	22.753,48.486,22.784,48.529	9	6
+r12334910	Klochky	10	Zakarpattia Oblast, Ukraine	22.718,48.514,22.758,48.529	8	4
 r12391135	Klang	4	Selangor, Malaysia	101.217,2.885,101.572,3.192	0	0
-r1240391	Klettgau	6	Baden-Württemberg, Deutschland	8.355,47.601,8.485,47.687	12	7
-r1241649	Klosterkumbd	10	Rheinland-Pfalz, Deutschland	7.486,50.019,7.549,50.049	10	0
-r12417972	Klishkivtsi Rural Hromada	6	Чернівецька область, Україна	26.056,48.335,26.327,48.62	8	0
-r1241849	Kletnyansky District	4	Брянская область, Россия	32.723,53.143,33.527,53.634	10	0
-r1242351	Klintsovsky District	4	Брянская область, Россия	31.757,52.47,32.554,52.942	11	0
-r1242354	Klimovsky District	4	Брянская область, Россия	31.776,52.034,32.577,52.523	11	8
-r1244185	Kleines Wiesental	6	Baden-Württemberg, Deutschland	7.735,47.675,7.852,47.823	11	0
-r1245168	Kludenbach	10	Rheinland-Pfalz, Deutschland	7.349,49.976,7.386,49.992	9	3
-r1245311	Klein-Winternheim	10	Rheinland-Pfalz, Deutschland	8.2,49.929,8.245,49.957	11	7
-r1249542	Klos	9	Qarku i Dibrës, Shqipëria	20.009,41.446,20.216,41.558	11	7
-r12502067	Klecewo	10	Woj Pomorskie, Polska	19.114,53.916,19.148,53.926	7	0
-r1250613	Klos	10	Qarku i Elbasanit, Shqipëria	19.983,40.939,20.068,40.989	9	7
-r1250673	Kleinbundenbach	10	Rheinland-Pfalz, Deutschland	7.431,49.29,7.467,49.325	9	5
-r1250693	Kleinsteinhausen	10	Rheinland-Pfalz, Deutschland	7.438,49.181,7.491,49.209	10	5
-r12513938	Klecie	10	Woj Pomorskie, Polska	19.142,54.011,19.194,54.033	8	3
-r1252450	Kleinfischlingen	10	Rheinland-Pfalz, Deutschland	8.174,49.254,8.209,49.268	10	4
-r1252822	Klingenmünster	10	Rheinland-Pfalz, Deutschland	7.958,49.132,8.04,49.159	12	6
-r1255899	Klüsserath	10	Rheinland-Pfalz, Deutschland	6.818,49.839,6.888,49.88	11	6
-r12560329	Klinterejo	10	Jawa Timur, Indonesia	112.392,-7.523,112.407,-7.508	7	0
-r12561498	Kloviniai	10	Utenos apskritis, Lietuva	25.645,55.499,25.688,55.516	6	4
-r12579303	Klabai	10	Tauragės apskritis, Lietuva	22.063,55.544,22.124,55.566	6	3
-r1258372	Kleinich	10	Rheinland-Pfalz, Deutschland	7.135,49.864,7.221,49.916	10	5
-r12586428	Kleszczewko	10	Woj Pomorskie, Polska	18.625,54.187,18.652,54.211	9	4
-r1259130	Klausen	10	Rheinland-Pfalz, Deutschland	6.857,49.884,6.903,49.932	11	6
-r1259311	Klotten	10	Rheinland-Pfalz, Deutschland	7.144,50.151,7.23,50.193	11	6
-r12599729	Kliuchnyky	10	Черкаська область, Україна	31.289,49.581,31.31,49.598	7	3
-r12638400	Klecewko	10	Woj Pomorskie, Polska	19.004,53.834,19.026,53.847	7	0
-r1266324	Klein Behnitz	11	Brandenburg, Deutschland	12.651,52.544,12.735,52.592	7	0
-r1269802	Kliding	10	Rheinland-Pfalz, Deutschland	7.029,50.086,7.079,50.116	9	4
-r12720947	Kliokiškė	10	Kauno apskritis, Lietuva	23.799,54.705,23.843,54.729	5	1
-r1273306	Kloster Veßra	10	Thüringen, Deutschland	10.634,50.457,10.747,50.522	12	0
-r1284752	Klietz	10	Sachsen-Anhalt, Deutschland	12.011,52.62,12.15,52.716	11	6
-r1285575	Klötze	9	Sachsen-Anhalt, Deutschland	10.937,52.497,11.288,52.697	12	7
-r12869768	Klokočevci	10	Osječko-baranjska županija, Hrvatska	18.074,45.554,18.216,45.617	8	5
-r12875547	Klamputė	11	Kauno apskritis, Lietuva	23.892,55.281,23.902,55.29	7	0
+r1240391	Klettgau	5	Baden-Württemberg, Germany	8.355,47.601,8.485,47.687	12	7
+r1241649	Klosterkumbd	10	Rhineland-Palatinate, Germany	7.486,50.019,7.549,50.049	10	0
+r12417972	Klishkivtsi Rural Hromada	5	Chernivtsi Oblast, Ukraine	26.056,48.335,26.327,48.62	8	0
+r1241849	Kletnyansky District	4	Bryansk Oblast, Russia	32.723,53.143,33.527,53.634	10	0
+r1242351	Klintsovsky District	4	Bryansk Oblast, Russia	31.757,52.47,32.554,52.942	11	0
+r1242354	Klimovsky District	4	Bryansk Oblast, Russia	31.776,52.034,32.577,52.523	11	8
+r1244185	Kleines Wiesental	5	Baden-Württemberg, Germany	7.735,47.675,7.852,47.823	11	0
+r1245168	Kludenbach	10	Rhineland-Palatinate, Germany	7.349,49.976,7.386,49.992	9	3
+r1245311	Klein-Winternheim	10	Rhineland-Palatinate, Germany	8.2,49.929,8.245,49.957	11	7
+r1249542	Klos	9	Albania	20.009,41.446,20.216,41.558	11	7
+r12502067	Klecewo	10	Pomeranian Voivodeship, Poland	19.114,53.916,19.148,53.926	7	0
+r1250613	Klos	10	Albania	19.983,40.939,20.068,40.989	9	7
+r1250673	Kleinbundenbach	10	Rhineland-Palatinate, Germany	7.431,49.29,7.467,49.325	9	5
+r1250693	Kleinsteinhausen	10	Rhineland-Palatinate, Germany	7.438,49.181,7.491,49.209	10	5
+r12513938	Klecie	10	Pomeranian Voivodeship, Poland	19.142,54.011,19.194,54.033	8	3
+r1252450	Kleinfischlingen	10	Rhineland-Palatinate, Germany	8.174,49.254,8.209,49.268	10	4
+r1252822	Klingenmünster	10	Rhineland-Palatinate, Germany	7.958,49.132,8.04,49.159	12	6
+r1255899	Klüsserath	10	Rhineland-Palatinate, Germany	6.818,49.839,6.888,49.88	11	6
+r12560329	Klinterejo	10	East Java, Indonesia	112.392,-7.523,112.407,-7.508	7	0
+r12561498	Kloviniai	10	Utena County, Lithuania	25.645,55.499,25.688,55.516	6	4
+r12579303	Klabai	10	Tauragė County, Lithuania	22.063,55.544,22.124,55.566	6	3
+r1258372	Kleinich	10	Rhineland-Palatinate, Germany	7.135,49.864,7.221,49.916	10	5
+r12586428	Kleszczewko	10	Pomeranian Voivodeship, Poland	18.625,54.187,18.652,54.211	9	4
+r1259130	Klausen	10	Rhineland-Palatinate, Germany	6.857,49.884,6.903,49.932	11	6
+r1259311	Klotten	10	Rhineland-Palatinate, Germany	7.144,50.151,7.23,50.193	11	6
+r12599729	Kliuchnyky	10	Cherkasy Oblast, Ukraine	31.289,49.581,31.31,49.598	7	3
+r12638400	Klecewko	10	Pomeranian Voivodeship, Poland	19.004,53.834,19.026,53.847	7	0
+r1266324	Klein Behnitz	11	Brandenburg, Germany	12.651,52.544,12.735,52.592	7	0
+r1269802	Kliding	10	Rhineland-Palatinate, Germany	7.029,50.086,7.079,50.116	9	4
+r12720947	Kliokiškė	10	Kaunas County, Lithuania	23.799,54.705,23.843,54.729	5	1
+r1273306	Kloster Veßra	10	Thuringia, Germany	10.634,50.457,10.747,50.522	12	0
+r1284752	Klietz	10	Saxony-Anhalt, Germany	12.011,52.62,12.15,52.716	11	6
+r1285575	Klötze	9	Saxony-Anhalt, Germany	10.937,52.497,11.288,52.697	12	7
+r12869768	Klokočevci	10	Croatia	18.074,45.554,18.216,45.617	8	5
+r12875547	Klamputė	11	Kaunas County, Lithuania	23.892,55.281,23.902,55.29	7	1
 r128981	Klemme	10	Iowa, United States	-93.606,43.002,-93.596,43.012	10	5
-r12933691	Klaišiai	10	Klaipėdos apskritis, Lietuva	21.643,56.299,21.705,56.321	6	3
-r12939277	Klaišiai	10	Šiaulių apskritis, Lietuva	22.908,56.122,22.965,56.165	7	4
-r12942229	Klauseikiai	10	Klaipėdos apskritis, Lietuva	21.712,56.268,21.767,56.297	7	4
-r1295595	Kleßen-Görne	6	Brandenburg, Deutschland	12.434,52.677,12.561,52.761	10	5
-r1295815	Klerken	10	Vlaanderen, België / Belgique / Belgien	2.858,50.965,2.94,51.008	10	6
-r12996420	Kladentsi	10	Добрич, България	27.206,43.644,27.287,43.728	9	0
-r12999608	Kliment	10	Шумен, България	26.957,43.602,27.054,43.654	9	0
+r12933691	Klaišiai	10	Klaipėda County, Lithuania	21.643,56.299,21.705,56.321	6	3
+r12939277	Klaišiai	10	Šiauliai County, Lithuania	22.908,56.122,22.965,56.165	7	4
+r12942229	Klauseikiai	10	Klaipėda County, Lithuania	21.712,56.268,21.767,56.297	7	4
+r1295595	Kleßen-Görne	5	Brandenburg, Germany	12.434,52.677,12.561,52.761	10	5
+r1295815	Klerken	10	Flanders, Belgium	2.858,50.965,2.94,51.008	10	6
+r12996420	Kladentsi	10	Dobrich, Bulgaria	27.206,43.644,27.287,43.728	9	0
+r12999608	Kliment	10	Shumen, Bulgaria	26.957,43.602,27.054,43.654	9	0
 r13005113	Klaaskreek	4	Brokopondo, Suriname	-55.256,5.132,-54.882,5.246	0	0
-r13017195	Klein Wiershausen	10	Niedersachsen, Deutschland	9.805,51.498,9.823,51.521	8	4
-r13039514	Klaišiai	10	Telšių apskritis, Lietuva	22.129,55.839,22.176,55.862	5	2
-r13056262	Klonari	11	Limassol, Κύπρος - Kıbrıs	33.167,34.818,33.192,34.838	8	2
-r13068503	Klein Lengden	10	Niedersachsen, Deutschland	9.988,51.476,10.026,51.517	9	6
-r13081154	Klīves	10	Mārupes novads, Latvija	23.768,56.902,23.789,56.915	6	3
-r13117481	Klinavas	10	Marijampolės apskritis, Lietuva	23.022,54.374,23.046,54.382	7	1
-r13134633	Klein Schneen	10	Niedersachsen, Deutschland	9.874,51.429,9.923,51.456	8	5
-r13137780	Klein Steimke	10	Niedersachsen, Deutschland	10.804,52.315,10.842,52.33	7	4
-r13153394	Klevinė	10	Tauragės apskritis, Lietuva	22.655,55.275,22.676,55.292	5	1
-r1337712	Klyavlinsky District	4	Самарская область, Россия	51.703,54.076,52.568,54.474	10	0
-r13413166	Klikowa	6	Woj Małopolskie, Polska	20.92,50.023,20.969,50.067	0	0
-r13476891	Kladenets	10	Шумен, България	27.136,43.151,27.205,43.179	8	3
-r13477373	Klimentovo	10	Варна, България	27.897,43.306,27.988,43.386	10	0
-r13489759	Klimentovo	10	Велико Търново, България	25.554,43.333,25.629,43.391	9	0
-r13535666	Klukowo	10	Woj Mazowieckie, Polska	20.726,52.657,20.757,52.682	8	0
-r13535701	Klukówek	10	Woj Mazowieckie, Polska	20.696,52.662,20.742,52.682	8	0
-r13635615	Kluczewo	10	Woj Mazowieckie, Polska	20.287,52.623,20.314,52.643	7	0
-r13652523	Klipets	10	Рівненська область, Україна	25.966,50.316,25.994,50.328	7	3
-r13654616	Klyntsi	10	Рівненська область, Україна	25.894,50.369,25.931,50.382	7	4
-r13683641	Klonówka	10	Woj Pomorskie, Polska	18.604,53.938,18.68,53.988	9	5
-r13693977	Kleinlinden	10	Hessen, Deutschland	8.63,50.55,8.663,50.573	9	0
-r13707345	Klishchykha	11	Рівненська область, Україна	25.667,50.428,25.691,50.434	7	3
-r1373033	Klundert	10	Noord-Brabant, Nederland	4.492,51.63,4.578,51.694	12	7
-r13740130	Kliuky	10	Рівненська область, Україна	25.698,50.319,25.723,50.33	7	4
-r13765212	Kloster Arnsburg	11	Hessen, Deutschland	8.77,50.487,8.807,50.524	11	0
-r13777841	Klein-Eichen	10	Hessen, Deutschland	9.039,50.582,9.067,50.6	8	0
-r13779944	Klein-Altenstädten	10	Hessen, Deutschland	8.44,50.575,8.475,50.59	8	0
-r1379480	Kloetinge	10	Zeeland, Nederland	3.905,51.485,3.944,51.518	12	7
-r14025431	Klawngpa Township	4	ရှမ်းပြည်နယ်, မြန်မာ	98.613,22.522,98.883,22.891	7	0
-r14049565	Kleszczówka	6	Woj Śląskie, Polska	18.693,50.043,18.735,50.073	0	0
-r14051189	Kleszczów	6	Woj Śląskie, Polska	18.707,50.022,18.754,50.059	0	0
-r14076185	Ključić Brdo	10	Zagrebačka županija, Hrvatska	16.02,45.6,16.048,45.634	9	4
-r1410898	Klein Luckow	10	Mecklenburg-Vorpommern, Deutschland	13.8,53.539,13.897,53.581	12	4
-r14183660	Klyuchevaya	6	Карелия, Россия	34.413,61.743,34.465,61.775	0	0
-r1418656	Klanxbüll	10	Schleswig-Holstein, Deutschland	8.566,54.848,8.698,54.887	11	5
-r1419598	Klein Vielen	10	Mecklenburg-Vorpommern, Deutschland	12.962,53.401,13.1,53.474	10	5
-r1420393	Klixbüll	10	Schleswig-Holstein, Deutschland	8.842,54.777,8.943,54.824	10	5
-r1423424	Klazienaveen-Noord	10	Drenthe, Nederland	6.974,52.742,7.012,52.779	8	7
-r1423426	Klazienaveen	9	Drenthe, Nederland	6.954,52.679,7.037,52.756	12	8
-r1424299	Klink	10	Mecklenburg-Vorpommern, Deutschland	12.561,53.441,12.652,53.509	11	6
-r1424314	Klocksin	10	Mecklenburg-Vorpommern, Deutschland	12.477,53.593,12.597,53.66	10	5
-r1427217	Kletzin	10	Mecklenburg-Vorpommern, Deutschland	13.063,53.904,13.215,53.954	10	5
-r14302973	Kleinlüder	10	Hessen, Deutschland	9.488,50.513,9.61,50.566	8	6
-r14303823	Kleba	10	Hessen, Deutschland	9.553,50.809,9.595,50.83	7	0
-r14312778	Kleingladenbach	10	Hessen, Deutschland	8.391,50.868,8.45,50.898	9	0
-r1433748	Klein Bünzow	10	Mecklenburg-Vorpommern, Deutschland	13.578,53.891,13.693,53.971	10	5
-r1433850	Klijndijk	10	Drenthe, Nederland	6.836,52.814,6.871,52.843	10	5
-r14368027	Klyukvenny	11	Московская область, Россия	38.17,56.03,38.191,56.041	7	0
-r1438069	Kluis	11	Mecklenburg-Vorpommern, Deutschland	13.266,54.423,13.371,54.501	10	5
-r1444901	Klein Trebbow	10	Mecklenburg-Vorpommern, Deutschland	11.328,53.668,11.414,53.735	12	5
-r1451562	Klein Rogahn	10	Mecklenburg-Vorpommern, Deutschland	11.299,53.583,11.37,53.622	10	6
-r14580287	Kleestadt	10	Hessen, Deutschland	8.921,49.887,8.992,49.919	9	0
-r14580375	Klein-Umstadt	10	Hessen, Deutschland	8.927,49.863,9.014,49.903	10	0
-r1460378	Kloosterhaar	10	Overijssel, Nederland	6.646,52.486,6.705,52.536	10	6
-r1463295	Klinkrade	10	Schleswig-Holstein, Deutschland	10.531,53.704,10.589,53.735	9	5
-r1467512	Klein Pampau	10	Schleswig-Holstein, Deutschland	10.564,53.5,10.604,53.524	10	5
-r1469215	Klempau	10	Schleswig-Holstein, Deutschland	10.639,53.745,10.703,53.786	10	5
-r14695816	Klein-Zimmern	10	Hessen, Deutschland	8.839,49.854,8.863,49.883	9	0
-r147428	Kleisti	6	Rīga, Latvija	23.947,56.965,24.05,57.021	9	0
-r1476156	Klein Zecher	10	Schleswig-Holstein, Deutschland	10.84,53.565,10.911,53.595	10	4
-r1479631	Klütz	9	Mecklenburg-Vorpommern, Deutschland	11.087,53.927,11.267,54.011	12	6
-r1479686	Klützer Winkel	6	Mecklenburg-Vorpommern, Deutschland	10.975,53.875,11.407,54.015	10	0
-r14873135	Kleinensee	10	Hessen, Deutschland	9.954,50.911,9.992,50.936	8	0
-r15018454	Klavdia	6	Larnaca, Κύπρος - Kıbrıs	33.469,34.865,33.554,34.915	9	5
-r15022784	Klirou	6	Nicosia, Κύπρος - Kıbrıs	33.143,34.979,33.211,35.041	10	6
-r15044743	Klukowo	10	Woj Mazowieckie, Polska	21.981,52.677,22.019,52.696	8	0
-r15447295	Klubivtsi	10	Івано-Франківська область, Україна	24.891,48.905,24.94,48.921	9	6
-r15522982	Kleinalmerode	10	Hessen, Deutschland	9.763,51.31,9.809,51.343	8	0
-r1565793	Kleinseelheim	10	Hessen, Deutschland	8.849,50.784,8.904,50.815	8	5
-r15685865	Klupci Začretski	10	Krapinsko-zagorska županija, Hrvatska	15.868,46.065,15.887,46.088	0	3
-r15686006	Klupci-dio	10	Krapinsko-zagorska županija, Hrvatska	15.859,46.067,15.876,46.091	0	4
-r15686739	Klokovec	10	Krapinsko-zagorska županija, Hrvatska	15.799,46.073,15.85,46.101	0	5
-r15738149	Klenovac	10	Ličko-senjska županija, Hrvatska	15.323,44.673,15.381,44.707	0	3
-r15763449	Kladnik	10	Krapinsko-zagorska županija, Hrvatska	15.673,46.081,15.689,46.097	0	4
-r15788158	Klevino	10	Псковская область, Россия	28.438,56.29,28.452,56.295	5	0
-r15797804	Klanac	10	Ličko-senjska županija, Hrvatska	15.27,44.621,15.331,44.663	9	4
-r15806844	Klada	10	Ličko-senjska županija, Hrvatska	14.88,44.796,14.983,44.839	9	3
-r15833399	Klašnjica	11	Ličko-senjska županija, Hrvatska	15.78,44.646,15.824,44.691	0	1
-r15853395	Ključ Brdovečki	10	Zagrebačka županija, Hrvatska	15.678,45.861,15.703,45.891	9	5
-r15864414	Klanjec	9	Krapinsko-zagorska županija, Hrvatska	15.724,46.042,15.749,46.06	12	5
-r15869841	Kljenak	10	Splitsko-dalmatinska županija, Hrvatska	17.24,43.182,17.282,43.219	8	3
-r15883107	Klanječno	10	Krapinsko-zagorska županija, Hrvatska	15.682,46.135,15.702,46.148	0	3
-r15884395	Klenice	10	Krapinsko-zagorska županija, Hrvatska	15.776,46.154,15.79,46.171	0	3
-r15898926	Klenovec Humski	10	Krapinsko-zagorska županija, Hrvatska	15.713,46.197,15.736,46.223	8	5
-r15900908	Klek	10	Dubrovačko-neretvanska županija, Hrvatska	17.548,42.938,17.592,42.951	11	4
-r15906633	Kliševo	10	Dubrovačko-neretvanska županija, Hrvatska	17.982,42.716,18.006,42.767	8	3
-r15910252	Klykoliai	10	Šiaulių apskritis, Lietuva	22.795,56.336,22.863,56.368	8	4
-r15914173	Klimen	10	Krapinsko-zagorska županija, Hrvatska	16.15,46.079,16.172,46.101	0	4
-r15920200	Klake	10	Zagrebačka županija, Hrvatska	15.678,45.747,15.725,45.764	8	4
-r15925742	Kladešćica	11	Zagrebačka županija, Hrvatska	16.157,45.965,16.225,46.001	8	1
-r1593442	Klein Lukow	11	Mecklenburg-Vorpommern, Deutschland	12.999,53.518,13.069,53.568	9	4
-r15936425	Klimno	10	Primorsko-goranska županija, Hrvatska	14.61,45.142,14.638,45.162	10	4
-r15936489	Klanice	10	Primorsko-goranska županija, Hrvatska	14.571,45.127,14.595,45.137	8	3
-r15968672	Klinča Sela	10	Zagrebačka županija, Hrvatska	15.72,45.676,15.761,45.707	11	6
-r15971067	Kloštar Ivanić	10	Zagrebačka županija, Hrvatska	16.369,45.716,16.45,45.761	11	7
-r15977846	Kloštar	10	Istarska županija, Hrvatska	13.654,45.133,13.705,45.154	9	3
-r15998763	Klimni	10	Istarska županija, Hrvatska	13.951,45.116,13.968,45.129	7	3
-r16053317	Kleszewo	10	Woj Mazowieckie, Polska	21.077,52.725,21.117,52.757	9	0
-r16119486	Klishkivtsi	10	Чернівецька область, Україна	26.23,48.381,26.306,48.453	11	7
-r1620003	Klosterreichenbach	10	Baden-Württemberg, Deutschland	8.353,48.513,8.431,48.556	10	0
-r16235891	Klandasan Ulu	10	Kalimantan Timur, Indonesia	116.821,-1.281,116.837,-1.271	8	0
-r16235894	Klandasan Ilir	10	Kalimantan Timur, Indonesia	116.837,-1.28,116.851,-1.262	8	0
-r16263844	Kleinheppach	10	Baden-Württemberg, Deutschland	9.363,48.824,9.397,48.838	9	0
-r16272361	Klepini	10	Kyrenia, Κύπρος - Kıbrıs	33.411,35.279,33.506,35.335	9	0
-r16332443	Klyuchi	10	Камчатский край, Россия	160.788,56.297,160.899,56.329	12	7
-r16371551	Klari	5	Jawa Barat, Indonesia	107.323,-6.469,107.435,-6.322	10	0
-r163744	Kleinrinderfeld	10	Bayern, Deutschland	9.822,49.682,9.865,49.735	10	6
-r16378324	Klari	10	Jawa Barat, Indonesia	107.349,-6.361,107.366,-6.335	7	0
-r16411041	Kliczki	10	Woj Mazowieckie, Polska	20.519,52.94,20.546,52.953	8	0
-r16411046	Klice	10	Woj Mazowieckie, Polska	20.498,52.94,20.54,52.974	9	0
-r16494559	Klein Jamno - Małe Jamne	10	Brandenburg, Deutschland	14.554,51.728,14.617,51.746	7	0
-r16495800	Klein Gaglow - Gogolowk	10	Brandenburg, Deutschland	14.282,51.702,14.31,51.736	8	0
-r16660867	Klimoniškės	10	Vilniaus apskritis, Lietuva	24.975,54.796,24.988,54.805	6	1
-r16750143	Klein Döbbern	10	Brandenburg, Deutschland	14.317,51.643,14.394,51.678	8	0
-r16761627	Klepsau	10	Baden-Württemberg, Deutschland	9.655,49.382,9.688,49.408	8	5
-r16778344	Klewno	10	Woj Warmińsko-Mazurskie, Polska	21.154,54.037,21.232,54.08	8	0
-r1682153	Kleinandelfingen	10	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.619,47.588,8.704,47.63	10	6
-r1682154	Kloten	9	Zürich, Schweiz / Suisse / Svizzera / Svizra	8.545,47.436,8.629,47.481	13	8
-r1683342	Kleinbösingen	10	Fribourg/Freiburg, Schweiz / Suisse / Svizzera / Svizra	7.19,46.88,7.218,46.903	10	5
-r1683535	Kleinlützel	10	Solothurn, Schweiz / Suisse / Svizzera / Svizra	7.376,47.411,7.456,47.446	11	6
-r1684342	Klingnau	10	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.221,47.575,8.277,47.603	11	7
-r16861975	Kleinkrausnik	10	Brandenburg, Deutschland	13.546,51.722,13.616,51.756	7	0
-r16863988	Kleinbahren	10	Brandenburg, Deutschland	13.708,51.699,13.75,51.722	6	0
-r16869318	Klępino	10	Woj Zachodniopomorskie, Polska	15.005,53.355,15.065,53.39	9	5
-r16904340	Klettwitz	10	Brandenburg, Deutschland	13.83,51.525,13.944,51.561	11	0
-r16908695	Klein Kölzig	10	Brandenburg, Deutschland	14.559,51.642,14.604,51.668	8	0
-r16908726	Klein Loitz	6	Brandenburg, Deutschland	14.489,51.592,14.544,51.62	8	0
-r16908967	Klein Düben	10	Brandenburg, Deutschland	14.599,51.549,14.639,51.571	7	0
-r16910825	Klein Bademeusel	6	Brandenburg, Deutschland	14.702,51.654,14.758,51.683	8	0
-r16999926	Klein-Rohrheim	10	Hessen, Deutschland	8.471,49.723,8.526,49.74	8	0
-r1707105	Klieština	10	Trenčiansky kraj, Slovensko	18.324,49.17,18.369,49.196	9	5
-r1708279	Kladovo	9	Централна Србија, Србија	22.269,44.422,22.764,44.715	11	8
-r1713458	Klaipėda	8	Klaipėdos apskritis, Lietuva	21.075,55.613,21.24,55.797	17	10
+r13017195	Klein Wiershausen	10	Lower Saxony, Germany	9.805,51.498,9.823,51.521	8	4
+r13039514	Klaišiai	10	Telšiai County, Lithuania	22.129,55.839,22.176,55.862	5	2
+r13056262	Klonari	11	Cyprus, Cyprus	33.167,34.818,33.192,34.838	8	2
+r13068503	Klein Lengden	10	Lower Saxony, Germany	9.988,51.476,10.026,51.517	9	6
+r13081154	Klīves	10	Latvia	23.768,56.902,23.789,56.915	6	3
+r13117481	Klinavas	10	Marijampolė County, Lithuania	23.022,54.374,23.046,54.382	7	1
+r13134633	Klein Schneen	10	Lower Saxony, Germany	9.874,51.429,9.923,51.456	8	5
+r13137780	Klein Steimke	10	Lower Saxony, Germany	10.804,52.315,10.842,52.33	7	4
+r13153394	Klevinė	10	Tauragė County, Lithuania	22.655,55.275,22.676,55.292	5	1
+r13212965	Klembów	10	Masovian Voivodeship, Poland	21.313,52.397,21.373,52.428	10	6
+r1335571	Kleinenbremen	10	North Rhine-Westphalia, Germany	9.017,52.22,9.077,52.25	10	0
+r1335648	Kleinendorf	11	North Rhine-Westphalia, Germany	8.585,52.425,8.641,52.481	7	0
+r1337712	Klyavlinsky District	4	Samara Oblast, Russia	51.703,54.076,52.568,54.474	10	0
+r13476891	Kladenets	10	Shumen, Bulgaria	27.136,43.151,27.205,43.179	8	3
+r13477373	Klimentovo	10	Varna, Bulgaria	27.897,43.306,27.988,43.386	10	0
+r13489759	Klimentovo	10	Veliko Tarnovo, Bulgaria	25.555,43.333,25.629,43.391	9	0
+r13535666	Klukowo	10	Masovian Voivodeship, Poland	20.726,52.657,20.757,52.682	8	0
+r13535701	Klukówek	10	Masovian Voivodeship, Poland	20.696,52.662,20.742,52.682	8	0
+r13624182	Kleszczów	10	Łódź Voivodeship, Poland	19.269,51.206,19.331,51.232	12	6
+r13635615	Kluczewo	10	Masovian Voivodeship, Poland	20.287,52.623,20.314,52.643	7	0
+r13652523	Klipets	10	Rivne Oblast, Ukraine	25.966,50.316,25.994,50.328	7	3
+r13654616	Klyntsi	10	Rivne Oblast, Ukraine	25.894,50.369,25.931,50.382	7	4
+r13683641	Klonówka	10	Pomeranian Voivodeship, Poland	18.604,53.938,18.68,53.988	9	5
+r13693977	Kleinlinden	10	Hesse, Germany	8.63,50.55,8.663,50.573	9	0
+r13707345	Klishchykha	11	Rivne Oblast, Ukraine	25.667,50.428,25.691,50.434	7	3
+r1373033	Klundert	10	North Brabant, Netherlands	4.492,51.63,4.578,51.694	12	7
+r13740130	Kliuky	10	Rivne Oblast, Ukraine	25.698,50.319,25.723,50.33	7	4
+r13765212	Kloster Arnsburg	11	Hesse, Germany	8.77,50.487,8.807,50.524	11	0
+r13777841	Klein-Eichen	10	Hesse, Germany	9.039,50.582,9.067,50.6	8	0
+r13779944	Klein-Altenstädten	10	Hesse, Germany	8.44,50.575,8.475,50.59	8	0
+r1379480	Kloetinge	10	Zeeland, Netherlands	3.905,51.485,3.944,51.518	12	7
+r14025431	Klawngpa Township	6	Shan State, Myanmar	98.613,22.522,98.883,22.891	7	0
+r14076185	Ključić Brdo	10	Croatia	16.02,45.6,16.048,45.634	9	4
+r14095175	Klein-Welzheim	10	Hesse, Germany	8.976,50.019,9.023,50.046	9	0
+r1410898	Klein Luckow	10	Mecklenburg-Vorpommern, Germany	13.8,53.539,13.897,53.581	12	4
+r1418656	Klanxbüll	10	Schleswig-Holstein, Germany	8.566,54.848,8.698,54.887	11	5
+r1419598	Klein Vielen	10	Mecklenburg-Vorpommern, Germany	12.962,53.401,13.1,53.474	10	5
+r1420393	Klixbüll	10	Schleswig-Holstein, Germany	8.842,54.777,8.943,54.824	10	5
+r1423424	Klazienaveen-Noord	10	Drenthe, Netherlands	6.974,52.742,7.012,52.779	8	7
+r1423426	Klazienaveen	9	Drenthe, Netherlands	6.954,52.679,7.037,52.756	12	8
+r1424299	Klink	10	Mecklenburg-Vorpommern, Germany	12.561,53.441,12.652,53.509	11	6
+r1424314	Klocksin	10	Mecklenburg-Vorpommern, Germany	12.477,53.593,12.597,53.66	10	5
+r1427217	Kletzin	10	Mecklenburg-Vorpommern, Germany	13.063,53.904,13.215,53.954	10	5
+r14302973	Kleinlüder	10	Hesse, Germany	9.488,50.513,9.61,50.566	8	6
+r14303823	Kleba	10	Hesse, Germany	9.553,50.81,9.595,50.83	7	0
+r14312778	Kleingladenbach	10	Hesse, Germany	8.391,50.868,8.45,50.898	9	0
+r14320321	Kleinroda	10	Thuringia, Germany	11.323,51.286,11.351,51.298	7	0
+r1432665	Klein Flöthe	10	Lower Saxony, Germany	10.442,52.059,10.524,52.105	10	0
+r1433748	Klein Bünzow	10	Mecklenburg-Vorpommern, Germany	13.578,53.891,13.693,53.971	10	5
+r1433850	Klijndijk	10	Drenthe, Netherlands	6.836,52.814,6.871,52.843	10	5
+r14368027	Klyukvenny	11	Moscow Oblast, Russia	38.17,56.03,38.191,56.041	7	1
+r1438069	Kluis	11	Mecklenburg-Vorpommern, Germany	13.266,54.423,13.371,54.501	10	5
+r14396556	Kleingarnstadt	10	Bavaria, Germany	11.062,50.249,11.108,50.267	7	0
+r14401826	Klingna	10	North Caribbean Coast, Nicaragua	-83.64,13.96,-83.631,13.965	0	0
+r14429807	Klarin Dam	11	North Caribbean Coast, Nicaragua	-84.172,13.464,-84.165,13.47	0	0
+r1444901	Klein Trebbow	10	Mecklenburg-Vorpommern, Germany	11.328,53.668,11.414,53.735	12	5
+r1451562	Klein Rogahn	10	Mecklenburg-Vorpommern, Germany	11.299,53.583,11.37,53.622	10	6
+r14580287	Kleestadt	10	Hesse, Germany	8.921,49.887,8.992,49.919	9	0
+r14580375	Klein-Umstadt	10	Hesse, Germany	8.927,49.863,9.014,49.903	10	0
+r1460378	Kloosterhaar	10	Overijssel, Netherlands	6.646,52.486,6.705,52.536	10	6
+r1463295	Klinkrade	10	Schleswig-Holstein, Germany	10.531,53.704,10.589,53.735	9	5
+r1467512	Klein Pampau	10	Schleswig-Holstein, Germany	10.564,53.5,10.604,53.524	10	5
+r1469215	Klempau	10	Schleswig-Holstein, Germany	10.639,53.745,10.703,53.786	10	5
+r14695816	Klein-Zimmern	10	Hesse, Germany	8.839,49.854,8.863,49.883	9	0
+r1476156	Klein Zecher	10	Schleswig-Holstein, Germany	10.84,53.565,10.911,53.595	10	4
+r1479631	Klütz	9	Mecklenburg-Vorpommern, Germany	11.087,53.927,11.267,54.011	12	6
+r1479686	Klützer Winkel	6	Mecklenburg-Vorpommern, Germany	10.975,53.875,11.407,54.015	10	0
+r14873135	Kleinensee	10	Hesse, Germany	9.954,50.911,9.992,50.936	8	0
+r14895284	Kliczyn	11	Masovian Voivodeship, Poland	21.178,52.106,21.187,52.112	5	0
+r14985560	Klinas	11	North Caribbean Coast, Nicaragua	-84.436,14.577,-84.43,14.587	0	0
+r15018454	Klavdia	6	Cyprus, Cyprus	33.469,34.865,33.554,34.915	0	0
+r15022784	Klirou	6	Cyprus, Cyprus	33.143,34.979,33.211,35.041	0	0
+r15044743	Klukowo	10	Masovian Voivodeship, Poland	21.981,52.677,22.019,52.696	8	0
+r15447295	Klubivtsi	10	Ivano-Frankivsk Oblast, Ukraine	24.891,48.905,24.94,48.921	9	6
+r15522982	Kleinalmerode	10	Hesse, Germany	9.763,51.31,9.809,51.343	8	0
+r1565793	Kleinseelheim	10	Hesse, Germany	8.849,50.784,8.904,50.815	8	5
+r15685865	Klupci Začretski	10	Croatia	15.868,46.065,15.887,46.088	0	3
+r15686006	Klupci-dio	10	Croatia	15.859,46.067,15.876,46.091	0	4
+r15686739	Klokovec	10	Croatia	15.799,46.073,15.85,46.101	0	5
+r15738149	Klenovac	10	Croatia	15.323,44.673,15.381,44.707	0	3
+r15763449	Kladnik	10	Croatia	15.673,46.081,15.689,46.097	0	4
+r15797804	Klanac	10	Croatia	15.27,44.621,15.331,44.663	9	4
+r15806844	Klada	10	Croatia	14.88,44.796,14.983,44.839	9	3
+r15833399	Klašnjica	11	Croatia	15.78,44.646,15.824,44.691	0	1
+r15853395	Ključ Brdovečki	10	Croatia	15.678,45.861,15.703,45.891	9	5
+r15864414	Klanjec	9	Croatia	15.724,46.042,15.749,46.06	12	5
+r15869841	Kljenak	10	Croatia	17.24,43.182,17.282,43.219	8	3
+r15883107	Klanječno	10	Croatia	15.682,46.135,15.702,46.148	0	3
+r15884395	Klenice	10	Croatia	15.776,46.154,15.79,46.171	0	3
+r15898926	Klenovec Humski	10	Croatia	15.713,46.197,15.736,46.223	8	5
+r15900908	Klek	10	Croatia	17.548,42.938,17.592,42.951	11	4
+r15906633	Kliševo	10	Croatia	17.982,42.716,18.006,42.767	8	3
+r15910252	Klykoliai	10	Šiauliai County, Lithuania	22.795,56.336,22.863,56.368	8	4
+r15914173	Klimen	10	Croatia	16.15,46.079,16.172,46.101	0	4
+r15920200	Klake	10	Croatia	15.678,45.747,15.725,45.764	8	4
+r15925742	Kladešćica	11	Croatia	16.157,45.966,16.225,46.001	8	1
+r1593442	Klein Lukow	11	Mecklenburg-Vorpommern, Germany	12.999,53.518,13.069,53.568	9	4
+r15936425	Klimno	10	Croatia	14.61,45.142,14.638,45.162	10	4
+r15936489	Klanice	10	Croatia	14.571,45.127,14.595,45.137	8	3
+r15971067	Kloštar Ivanić	10	Croatia	16.369,45.716,16.45,45.761	11	7
+r15977846	Kloštar	10	Croatia	13.654,45.133,13.705,45.154	9	3
+r15998763	Klimni	10	Croatia	13.951,45.116,13.968,45.129	7	3
+r16053317	Kleszewo	10	Masovian Voivodeship, Poland	21.077,52.725,21.117,52.757	9	0
+r16119486	Klishkivtsi	10	Chernivtsi Oblast, Ukraine	26.23,48.381,26.306,48.453	11	7
+r1620003	Klosterreichenbach	10	Baden-Württemberg, Germany	8.353,48.513,8.431,48.556	10	0
+r16235891	Klandasan Ulu	10	East Kalimantan, Indonesia	116.821,-1.281,116.837,-1.271	8	0
+r16235894	Klandasan Ilir	10	East Kalimantan, Indonesia	116.837,-1.28,116.851,-1.262	8	0
+r16263844	Kleinheppach	10	Baden-Württemberg, Germany	9.363,48.824,9.397,48.838	9	0
+r16289280	Kleinaspach	10	Baden-Württemberg, Germany	9.326,48.979,9.422,49.026	12	0
+r16332443	Klyuchi	10	Kamchatka Krai, Russia	160.788,56.297,160.899,56.329	12	7
+r16371551	Klari	4	West Java, Indonesia	107.323,-6.469,107.435,-6.322	10	0
+r163744	Kleinrinderfeld	10	Bavaria, Germany	9.822,49.682,9.865,49.735	10	6
+r16378324	Klari	10	West Java, Indonesia	107.349,-6.361,107.366,-6.335	7	0
+r16411041	Kliczki	10	Masovian Voivodeship, Poland	20.519,52.94,20.546,52.953	8	0
+r16411046	Klice	10	Masovian Voivodeship, Poland	20.498,52.94,20.54,52.974	9	0
+r16421494	Kleinbettingen	10	Luxembourg	5.902,49.635,5.926,49.652	10	6
+r16494559	Klein Jamno - Małe Jamne	10	Brandenburg, Germany	14.554,51.728,14.617,51.746	7	0
+r16495800	Klein Gaglow - Gogolowk	10	Brandenburg, Germany	14.282,51.702,14.31,51.736	8	0
+r16560055	Kleinfrankenheim	11	Great East, France	7.572,48.647,7.602,48.674	8	0
+r16660867	Klimoniškės	10	Vilnius County, Lithuania	24.975,54.796,24.988,54.805	6	1
+r16750143	Klein Döbbern	10	Brandenburg, Germany	14.317,51.643,14.394,51.678	8	0
+r16761627	Klepsau	10	Baden-Württemberg, Germany	9.655,49.382,9.688,49.408	8	5
+r16778344	Klewno	10	Warmian-Masurian Voivodeship, Poland	21.154,54.037,21.232,54.08	8	0
+r167966	Kleve	9	North Rhine-Westphalia, Germany	6.037,51.732,6.245,51.865	15	8
+r1682153	Kleinandelfingen	10	Zurich, Switzerland	8.619,47.588,8.704,47.63	10	6
+r1682154	Kloten	9	Zurich, Switzerland	8.545,47.436,8.629,47.481	13	8
+r1683342	Kleinbösingen	10	Fribourg, Switzerland	7.19,46.88,7.218,46.903	10	5
+r1683535	Kleinlützel	10	Solothurn, Switzerland	7.376,47.411,7.456,47.446	11	6
+r1684342	Klingnau	10	Aargau, Switzerland	8.221,47.575,8.277,47.603	11	7
+r16861975	Kleinkrausnik	10	Brandenburg, Germany	13.546,51.722,13.616,51.756	7	0
+r16863988	Kleinbahren	10	Brandenburg, Germany	13.708,51.699,13.75,51.722	6	0
+r16869318	Klępino	10	West Pomeranian Voivodeship, Poland	15.005,53.355,15.065,53.39	9	5
+r16904340	Klettwitz	10	Brandenburg, Germany	13.83,51.525,13.944,51.561	11	0
+r16908695	Klein Kölzig	10	Brandenburg, Germany	14.559,51.642,14.604,51.668	8	0
+r16908967	Klein Düben	10	Brandenburg, Germany	14.599,51.549,14.639,51.571	7	0
+r16999926	Klein-Rohrheim	10	Hesse, Germany	8.471,49.723,8.526,49.74	8	0
+r17010507	Klein-Gerau	10	Hesse, Germany	8.498,49.907,8.543,49.947	9	0
+r1707105	Klieština	10	Region of Trenčín, Slovakia	18.324,49.17,18.369,49.196	9	5
+r17078356	Kleinemast	11	North Rhine-Westphalia, Germany	6.833,52.014,6.883,52.039	0	0
+r1708279	Kladovo Municipality	6	Central Serbia, Serbia	22.269,44.422,22.764,44.715	11	8
+r1713458	Klaipėda	8	Klaipėda County, Lithuania	21.075,55.613,21.24,55.797	17	10
 r17248944	KLK Fraser Estate	11	Johor, Malaysia	103.601,1.709,103.604,1.712	0	0
-r1730094	Kleinsachsenheim	10	Baden-Württemberg, Deutschland	9.04,48.963,9.09,49.005	0	0
-r1738732	Kleinpaschleben	10	Sachsen-Anhalt, Deutschland	11.847,51.765,11.927,51.81	9	0
-r17473771	Klopotivtsi	10	Хмельницька область, Україна	27.824,49.195,27.849,49.205	7	4
-r17477079	Klekotyna	9	Вінницька область, Україна	28.176,48.782,28.241,48.813	9	7
-r176790	Klausdorf	10	Brandenburg, Deutschland	13.386,52.137,13.447,52.175	9	6
-r17726702	Kledungkradenan	10	Jawa Tengah, Indonesia	109.973,-7.73,109.978,-7.729	7	0
-r17726720	Kliwonan	10	Jawa Tengah, Indonesia	109.945,-7.77,109.989,-7.72	0	0
-r17726721	Kledung Karangdalem	10	Jawa Tengah, Indonesia	109.979,-7.726,109.992,-7.709	7	0
-r17759045	Klisura	10	София-град, България	23.051,42.692,23.114,42.738	10	4
-r17800811	Klisura	10	Софийска, България	23.312,42.283,23.398,42.358	9	0
-r17867204	Klein-Gumpen	10	Hessen, Deutschland	8.799,49.696,8.833,49.717	8	0
-r17885243	Klintaines pagasts	6	Aizkraukles novads, Latvija	25.484,56.572,25.717,56.709	9	5
-r17970043	Klenovyi	9	Луганська область, Україна	39.442,48.112,39.467,48.126	9	6
-r18229028	Kletskiy	10	Волгоградская область, Россия	44.678,48.582,44.727,48.612	8	6
-r18233192	Klyonovka	10	Волгоградская область, Россия	44.47,51.128,44.496,51.157	7	5
-r18282395	Klyavlino	9	Самарская область, Россия	52,54.244,52.054,54.28	10	7
-r1828394	Kleberg County	4	Texas, United States	-98.06,27.21,-97.221,27.636	13	9
-r18290723	Klichkhan	10	Дагестан, Россия	48.417,41.749,48.43,41.767	7	5
-r18295487	Klewki	10	Woj Mazowieckie, Polska	20.826,53.006,20.851,53.029	8	0
-r18321503	Klein Ziethen	10	Brandenburg, Deutschland	13.887,52.948,13.953,52.984	9	5
+r1730094	Kleinsachsenheim	10	Baden-Württemberg, Germany	9.04,48.963,9.09,49.005	0	0
+r1738732	Kleinpaschleben	10	Saxony-Anhalt, Germany	11.847,51.765,11.927,51.81	9	0
+r17477079	Klekotyna	9	Vinnytsia Oblast, Ukraine	28.176,48.782,28.241,48.813	9	7
+r176790	Klausdorf	10	Brandenburg, Germany	13.386,52.137,13.447,52.175	9	6
+r17726702	Kledungkradenan	10	Central Java, Indonesia	109.973,-7.73,109.978,-7.729	7	0
+r17726720	Kliwonan	10	Central Java, Indonesia	109.945,-7.77,109.989,-7.72	0	0
+r17726721	Kledung Karangdalem	10	Central Java, Indonesia	109.979,-7.726,109.991,-7.709	7	0
+r17727603	Kloster Schöntal	11	Baden-Württemberg, Germany	9.458,49.296,9.581,49.357	12	4
+r17759045	Klisura	10	Sofia-City, Bulgaria	23.051,42.692,23.114,42.738	10	4
+r17794004	Kleiningersheim	10	Baden-Württemberg, Germany	9.189,48.969,9.216,48.994	0	0
+r17800811	Klisura	10	Sofia, Bulgaria	23.312,42.283,23.398,42.358	9	0
+r17867204	Klein-Gumpen	10	Hesse, Germany	8.799,49.696,8.833,49.717	8	0
+r17885243	Klintaines pagasts	6	Latvia	25.484,56.572,25.717,56.709	9	5
+r17970043	Klenovyi	9	Luhansk Oblast, Ukraine	39.442,48.112,39.467,48.126	9	6
+r18169848	Klam	10	North Caribbean Coast, Nicaragua	-83.613,14.899,-83.599,14.9	0	0
+r18229028	Kletskiy	10	Volgograd Oblast, Russia	44.678,48.582,44.727,48.612	8	6
+r18233192	Klyonovka	10	Volgograd Oblast, Russia	44.47,51.128,44.496,51.157	7	5
+r18242772	Klaffenbach	11	Baden-Württemberg, Germany	9.558,48.887,9.602,48.906	0	0
+r18282395	Klyavlino	9	Samara Oblast, Russia	52,54.244,52.054,54.28	10	7
+r1828394	Kleberg County	4	Texas, United States	-98.06,27.21,-97.065,27.636	13	9
+r18290723	Klichkhan	10	Dagestan, Russia	48.417,41.749,48.43,41.767	7	5
+r18295487	Klewki	10	Masovian Voivodeship, Poland	20.826,53.006,20.851,53.029	8	0
+r18321503	Klein Ziethen	10	Brandenburg, Germany	13.887,52.948,13.953,52.984	9	5
 r1837119	Klamath County	4	Oregon, United States	-122.29,41.993,-120.879,43.617	13	9
-r18465738	Klennow	10	Niedersachsen, Deutschland	11.094,52.913,11.147,52.956	7	0
-r184713	Kluuvi	6	Uusimaa, Suomi / Finland	24.933,60.168,24.951,60.18	12	0
-r18510710	Klidziņa	10	Aizkraukles novads, Latvija	25.078,56.624,25.098,56.632	7	0
-r18537508	Klampju ciems	10	Dienvidkurzemes novads, Latvija	20.999,56.343,21.017,56.36	0	0
-r18543510	Klasipruuki	6	Satakunta, Suomi / Finland	21.699,61.465,21.734,61.475	7	0
-r18566274	Klampitan	10	Jawa Timur, Indonesia	112.132,-7.639,112.154,-7.625	6	0
-r18613278	Klebengan	11	Jawa Tengah, Indonesia	110.722,-7.669,110.726,-7.667	0	0
+r18387449	Kleinbettlingen	10	Baden-Württemberg, Germany	9.278,48.565,9.302,48.585	8	0
+r18392533	Klaksvíkar kommuna	5	Faroe Islands	-6.817,62.167,-6.284,62.373	10	7
+r18465738	Klennow	10	Lower Saxony, Germany	11.094,52.913,11.147,52.956	7	0
+r18510710	Klidziņa	10	Latvia	25.078,56.624,25.098,56.632	7	0
+r18537508	Klampju ciems	10	Latvia	20.999,56.343,21.017,56.36	0	0
+r18566274	Klampitan	10	East Java, Indonesia	112.132,-7.639,112.154,-7.625	6	0
+r18613278	Klebengan	11	Central Java, Indonesia	110.722,-7.669,110.726,-7.667	0	0
 r186599	Klamath Falls	8	Oregon, United States	-121.851,42.141,-121.698,42.268	15	8
-r18660123	Klapkalnciems	10	Tukuma novads, Latvija	23.346,57.027,23.378,57.046	9	0
-r18661282	Klauce	10	Jēkabpils novads, Latvija	25.562,56.283,25.589,56.289	5	0
-r18678183	Klitchyn	10	Житомирська область, Україна	28.75,50.236,28.77,50.248	8	5
-r18690347	Kluziv	10	Івано-Франківська область, Україна	24.712,48.944,24.738,48.969	9	5
-r18805243	Klarići	10	Istarska županija, Hrvatska	13.944,45.356,13.975,45.379	8	3
-r18858609	Klenovšćak	10	Istarska županija, Hrvatska	14.018,45.421,14.064,45.453	7	1
-r18874932	Klana	10	Primorsko-goranska županija, Hrvatska	14.344,45.424,14.488,45.537	11	6
-r18925798	Kluputan	11	Jawa Tengah, Indonesia	110.747,-7.664,110.749,-7.663	0	0
-r18932353	Klandaran	10	Jawa Tengah, Indonesia	109.944,-7.826,109.952,-7.817	6	0
-r18953926	Klipino Brdo	11	Karlovačka županija, Hrvatska	15.684,45.42,15.738,45.451	7	0
-r18953927	Kljaić Brdo	11	Karlovačka županija, Hrvatska	15.755,45.396,15.77,45.407	7	2
-r18968793	Ključar	10	Karlovačka županija, Hrvatska	15.745,45.303,15.808,45.34	8	3
-r18968800	Klokoč	10	Karlovačka županija, Hrvatska	15.644,45.203,15.713,45.228	8	3
-r18968810	Klupica	10	Karlovačka županija, Hrvatska	15.638,45.25,15.653,45.268	7	2
-r18970631	Klanac Perjasički	10	Karlovačka županija, Hrvatska	15.496,45.213,15.544,45.243	7	1
-r18980740	Klanac	10	Primorsko-goranska županija, Hrvatska	15.189,45.419,15.207,45.437	8	3
-r18982249	Klepeće Selo	11	Primorsko-goranska županija, Hrvatska	14.929,45.49,14.954,45.498	0	1
-r18983635	Klenovica	10	Primorsko-goranska županija, Hrvatska	14.831,45.095,14.865,45.128	11	4
-r18996139	Klenovnik	10	Varaždinska županija, Hrvatska	16.039,46.256,16.09,46.286	10	5
-r19013639	Ključ	10	Varaždinska županija, Hrvatska	16.347,46.15,16.375,46.187	9	5
-r19027172	Klakar	10	Brodsko-posavska županija, Hrvatska	18.099,45.08,18.154,45.134	10	4
-r19033694	Klokočevik	10	Brodsko-posavska županija, Hrvatska	18.133,45.202,18.182,45.247	0	5
-r19111160	Klimovo	9	Брянская область, Россия	32.133,52.282,32.234,52.419	12	8
-r19159165	Kliushnyky	11	Полтавська область, Україна	34.621,49.523,34.645,49.529	7	2
-r19167593	Ključ	10	Šibensko-kninska županija, Hrvatska	16.005,43.819,16.054,43.858	8	4
-r19167652	Kljake	10	Šibensko-kninska županija, Hrvatska	16.277,43.735,16.361,43.8	10	4
-r19212480	Kloštar Vojakovački	10	Koprivničko-križevačka županija, Hrvatska	16.601,46.009,16.671,46.068	9	5
-r19218351	Klegen	11	Jawa Tengah, Indonesia	110.676,-7.71,110.679,-7.706	0	0
-r19244425	Kloštar Podravski	10	Koprivničko-križevačka županija, Hrvatska	17.142,45.947,17.212,46	10	6
-r192915	Klotzsche	6	Sachsen, Deutschland	13.703,51.09,13.808,51.147	9	0
-r19299246	Klenovoye	11	Калининградская область, Россия	19.967,54.884,19.984,54.888	7	0
-r19351667	Klenovoye	10	Калининградская область, Россия	21.201,54.37,21.21,54.373	7	1
-r193966	Kline	10	South Carolina, United States	-81.36,33.111,-81.325,33.14	9	4
-r19438173	Klokočevac	10	Bjelovarsko-bilogorska županija, Hrvatska	16.757,45.899,16.8,45.925	9	5
-r19457749	Kladare	10	Virovitičko-podravska županija, Hrvatska	17.185,45.952,17.24,45.987	8	5
-r19472419	Klisa	10	Požeško-slavonska županija, Hrvatska	17.13,45.424,17.168,45.449	8	3
-r19476002	Klisa	11	Požeško-slavonska županija, Hrvatska	17.529,45.435,17.553,45.462	0	0
-r19558200	Klodran	11	Jawa Tengah, Indonesia	110.735,-7.667,110.737,-7.665	0	0
-r1958441	Klein Belitz	10	Mecklenburg-Vorpommern, Deutschland	11.908,53.874,12.036,53.968	10	5
-r19594302	Klevenevo	11	Калужская область, Россия	35.112,54.174,35.141,54.189	6	0
-r19642469	Kliniska Wielkie	10	Woj Zachodniopomorskie, Polska	14.717,53.403,14.893,53.482	11	0
-r1964777	Klein Upahl	10	Mecklenburg-Vorpommern, Deutschland	12.028,53.694,12.081,53.734	11	4
-r19786354	Klutuk	10	Jawa Timur, Indonesia	111.83,-6.843,111.848,-6.806	6	7
-r19811262	Klisino	10	Woj Opolskie, Polska	17.787,50.281,17.837,50.324	9	5
-r1994184	Klembów	10	Woj Mazowieckie, Polska	21.227,52.364,21.43,52.461	10	8
-r19957667	Klapanunggal	5	Jawa Barat, Indonesia	106.892,-6.537,107.028,-6.43	10	0
-r19957739	Klapanunggal	10	Jawa Barat, Indonesia	106.937,-6.494,106.982,-6.433	8	0
-r1997734	Klyhunikova Balka	10	Ростовская область, Россия	38.664,47.15,38.679,47.16	6	4
-r19979083	Klojen	6	Jawa Timur, Indonesia	112.629,-7.978,112.639,-7.967	7	0
-r1998271	Klenovaya	11	Пермский край, Россия	54.718,57.22,54.736,57.233	6	4
-r20029584	Klein Lafferde	6	Niedersachsen, Deutschland	10.274,52.215,10.319,52.246	0	0
-r20043641	Kleinenberg	10	Niedersachsen, Deutschland	9.278,51.955,9.313,51.974	7	0
-r2007858	Klein Berßen	10	Niedersachsen, Deutschland	7.422,52.717,7.476,52.802	10	6
-r2007907	Kluse	10	Niedersachsen, Deutschland	7.29,52.907,7.4,52.958	11	6
-r20081626	Klein Gleidingen	10	Niedersachsen, Deutschland	10.416,52.245,10.454,52.27	7	5
-r20084762	Klein Lobke	10	Niedersachsen, Deutschland	9.996,52.28,10.035,52.302	8	0
-r20115148	Klein Heidorn	10	Niedersachsen, Deutschland	9.39,52.439,9.449,52.491	8	0
-r20132531	Kluai Phae Subdistrict	6	จังหวัดลำปาง, ประเทศไทย	99.428,18.177,99.537,18.234	0	0
-r20161026	Klampisan	11	Jawa Tengah, Indonesia	110.722,-7.686,110.726,-7.682	0	0
-r20294766	Klitak	11	Jawa Tengah, Indonesia	110.683,-7.646,110.688,-7.641	0	0
-r20443064	Klesno	10	Woj Lubuskie, Polska	15.761,52.847,15.831,52.922	8	0
+r18660123	Klapkalnciems	10	Latvia	23.346,57.027,23.378,57.046	9	0
+r18661282	Klauce	10	Latvia	25.562,56.283,25.589,56.289	5	0
+r18805243	Klarići	10	Croatia	13.944,45.356,13.975,45.379	8	3
+r18858609	Klenovšćak	10	Croatia	14.018,45.421,14.064,45.453	7	1
+r18925798	Kluputan	11	Central Java, Indonesia	110.747,-7.664,110.749,-7.663	0	0
+r18932353	Klandaran	10	Central Java, Indonesia	109.944,-7.826,109.952,-7.817	6	0
+r18953926	Klipino Brdo	11	Croatia	15.684,45.42,15.738,45.451	7	0
+r18953927	Kljaić Brdo	11	Croatia	15.755,45.396,15.77,45.407	7	2
+r18955627	Klaeng District	4	Rayong Province, Thailand	101.503,12.555,101.831,12.982	12	0
+r18968793	Ključar	10	Croatia	15.745,45.303,15.808,45.34	8	3
+r18968800	Klokoč	10	Croatia	15.644,45.203,15.713,45.228	8	3
+r18968810	Klupica	10	Croatia	15.638,45.25,15.653,45.268	7	2
+r18970631	Klanac Perjasički	10	Croatia	15.496,45.213,15.544,45.243	7	1
+r18980740	Klanac	10	Croatia	15.189,45.419,15.207,45.437	8	3
+r18982249	Klepeće Selo	11	Croatia	14.929,45.49,14.954,45.498	0	1
+r18983635	Klenovica	10	Croatia	14.831,45.095,14.865,45.128	11	4
+r19013639	Ključ	10	Croatia	16.347,46.15,16.375,46.187	9	5
+r19033694	Klokočevik	10	Croatia	18.133,45.202,18.182,45.247	0	5
+r19050818	Klokot	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	15.793,44.821,15.831,44.846	9	5
+r19153771	Ključ	9	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	16.746,44.516,16.8,44.567	13	7
+r19167593	Ključ	10	Croatia	16.005,43.819,16.054,43.858	8	4
+r19167652	Kljake	10	Croatia	16.277,43.735,16.361,43.8	10	4
+r19212480	Kloštar Vojakovački	10	Croatia	16.601,46.009,16.671,46.068	9	5
+r19218351	Klegen	11	Central Java, Indonesia	110.676,-7.71,110.679,-7.706	0	0
+r19266661	Klausheide	10	Lower Saxony, Germany	7.098,52.439,7.197,52.499	10	6
+r19281911	Klokotnica	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.148,44.715,18.212,44.752	10	7
+r19299246	Klenovoye	11	Kaliningrad, Russia	19.967,54.884,19.984,54.888	7	0
+r19351667	Klenovoye	10	Kaliningrad, Russia	21.201,54.37,21.21,54.373	7	1
+r193966	Kline	9	South Carolina, United States	-81.36,33.111,-81.325,33.14	9	4
+r19438173	Klokočevac	10	Croatia	16.757,45.899,16.8,45.925	9	5
+r19457749	Kladare	10	Croatia	17.185,45.952,17.24,45.987	8	5
+r19472419	Klisa	10	Croatia	17.13,45.424,17.168,45.449	8	3
+r19476002	Klisa	11	Croatia	17.529,45.435,17.553,45.462	0	0
+r19535147	Kličići	10	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	15.918,44.928,15.949,44.95	8	5
+r19558200	Klodran	11	Central Java, Indonesia	110.735,-7.667,110.737,-7.665	0	0
+r1958441	Klein Belitz	10	Mecklenburg-Vorpommern, Germany	11.908,53.874,12.036,53.968	10	5
+r19594302	Klevenevo	11	Kaluga Oblast, Russia	35.112,54.174,35.141,54.189	6	0
+r19642469	Kliniska Wielkie	10	West Pomeranian Voivodeship, Poland	14.717,53.403,14.893,53.482	11	0
+r1964777	Klein Upahl	10	Mecklenburg-Vorpommern, Germany	12.028,53.694,12.081,53.734	11	4
+r19680759	Kliniska Małe	11	West Pomeranian Voivodeship, Poland	14.782,53.454,14.788,53.467	7	0
+r19781731	Klein Gusborn	10	Lower Saxony, Germany	11.158,53.063,11.212,53.095	8	0
+r19782153	Klein Heide	11	Lower Saxony, Germany	11.119,53.055,11.161,53.08	8	0
+r19786354	Klutuk	10	East Java, Indonesia	111.83,-6.843,111.848,-6.806	6	7
+r19795982	Klein Brunsrode	10	Lower Saxony, Germany	10.661,52.368,10.696,52.381	7	4
+r19806476	Klein Dahlum	10	Lower Saxony, Germany	10.828,52.111,10.871,52.133	0	0
+r19811262	Klisino	10	Opole Voivodeship, Poland	17.787,50.281,17.837,50.324	9	5
+r19816683	Kleinoldendorf	10	Lower Saxony, Germany	7.681,53.302,7.735,53.333	7	0
+r19816791	Kleinsander	11	Lower Saxony, Germany	7.775,53.262,7.815,53.298	6	0
+r19886604	Klein Schöppenstedt	10	Lower Saxony, Germany	10.593,52.24,10.631,52.265	9	5
+r19892345	Klein Biewende	10	Lower Saxony, Germany	10.643,52.087,10.683,52.112	7	0
+r1991081	Klimovo	9	Bryansk Oblast, Russia	32.133,52.282,32.234,52.419	12	8
+r19917880	Klein Ilde	11	Lower Saxony, Germany	10.017,51.999,10.043,52.024	7	0
+r19957667	Klapanunggal	9	West Java, Indonesia	106.892,-6.537,107.028,-6.43	10	0
+r19957739	Klapanunggal	10	West Java, Indonesia	106.937,-6.494,106.982,-6.433	8	0
+r19971989	Kleinfontein	10	Gauteng, South Africa	28.483,-25.858,28.51,-25.794	0	6
+r1997734	Klyhunikova Balka	10	Rostov Oblast, Russia	38.664,47.15,38.679,47.16	6	4
+r19979083	Klojen	6	East Java, Indonesia	112.629,-7.978,112.639,-7.967	7	7
+r1998271	Klenovaya	11	Perm Krai, Russia	54.718,57.22,54.736,57.233	6	4
+r20043641	Kleinenberg	10	Lower Saxony, Germany	9.278,51.955,9.313,51.974	7	0
+r20045934	Klein Denkte	10	Lower Saxony, Germany	10.555,52.131,10.599,52.15	8	5
+r20057261	Kleekamp	11	North Rhine-Westphalia, Germany	8.226,52.096,8.267,52.122	7	0
+r2007858	Klein Berßen	10	Lower Saxony, Germany	7.422,52.717,7.476,52.802	10	6
+r2007907	Kluse	10	Lower Saxony, Germany	7.29,52.907,7.4,52.958	11	6
+r20080968	Klein Vahlberg	10	Lower Saxony, Germany	10.673,52.104,10.73,52.137	10	0
+r20081626	Klein Gleidingen	10	Lower Saxony, Germany	10.416,52.245,10.454,52.27	7	5
+r20082100	Klein Twülpstedt	10	Lower Saxony, Germany	10.899,52.377,10.95,52.405	8	5
+r20082103	Klein Sisbeck	10	Lower Saxony, Germany	10.88,52.337,10.932,52.361	7	0
+r20084762	Klein Lobke	10	Lower Saxony, Germany	9.996,52.28,10.035,52.302	8	0
+r20106041	Klein Häuslingen	11	Lower Saxony, Germany	9.33,52.803,9.378,52.828	0	0
+r20115148	Klein Heidorn	10	Lower Saxony, Germany	9.39,52.439,9.449,52.49	8	0
+r20132531	Kluai Phae Subdistrict	6	Lampang Province, Thailand	99.428,18.177,99.537,18.234	0	0
+r20161026	Klampisan	11	Central Java, Indonesia	110.722,-7.686,110.726,-7.682	0	0
+r20212176	Kleinwörden	11	Lower Saxony, Germany	9.217,53.653,9.279,53.677	7	0
+r20212179	Klint	10	Lower Saxony, Germany	9.163,53.618,9.231,53.656	8	0
+r20249274	Klark	10	North Caribbean Coast, Nicaragua	-83.863,14.759,-83.852,14.77	0	0
+r20294766	Klitak	11	Central Java, Indonesia	110.683,-7.646,110.688,-7.641	0	0
+r20379593	Kleindalzig	10	Saxony, Germany	12.285,51.204,12.308,51.215	7	0
+r20385333	Kleinwolmsdorf	10	Saxony, Germany	13.927,51.061,13.986,51.107	8	5
+r20429483	Kleingießhübel	10	Saxony, Germany	14.143,50.868,14.17,50.884	8	0
+r20443064	Klesno	10	Lubusz Voivodeship, Poland	15.761,52.847,15.831,52.922	8	0
 r20447254	Klungkung	9	Bali, Indonesia	115.383,-8.577,115.431,-8.473	9	0
 r20447475	Klumpu	10	Bali, Indonesia	115.505,-8.748,115.544,-8.704	7	0
-r20624361	Kleinsaubernitz - Zubornička	10	Sachsen, Deutschland	14.559,51.249,14.623,51.297	8	0
-r20624452	Kleinbautzen - Budyšink	10	Sachsen, Deutschland	14.507,51.207,14.568,51.236	8	0
-r20828410	Klínek	10	Královéhradecký kraj, Česko	16.139,50.408,16.16,50.421	0	0
-r20951175	Klokoty	10	Jihočeský kraj, Česko	14.615,49.408,14.651,49.44	0	0
-r20957591	Kletečná	10	Kraj Vysočina, Česko	15.262,49.493,15.321,49.537	8	4
-r20989213	Klitzschen	10	Sachsen, Deutschland	12.885,51.505,12.929,51.534	8	5
-r20994845	Kloster Fahr	11	Aargau, Schweiz / Suisse / Svizzera / Svizra	8.438,47.408,8.44,47.409	11	0
-r20995120	Kloster Wonnenstein	11	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.362,47.386,9.363,47.387	10	0
-r20995137	Kloster Grimmenstein	11	Appenzell Innerrhoden, Schweiz / Suisse / Svizzera / Svizra	9.612,47.443,9.613,47.444	9	0
-r20997202	Kleinhartmannsdorf	10	Sachsen, Deutschland	13.232,50.803,13.284,50.835	8	0
-r20999720	Klokočov	10	Moravskoslezský kraj, Česko	17.691,49.721,17.775,49.761	9	5
-r21000436	Klenovka	10	Pardubický kraj, Česko	15.588,50.01,15.617,50.028	0	4
-r21004055	Klouzovy	10	Kraj Vysočina, Česko	15.609,49.725,15.64,49.745	0	3
-r21028372	Kladná Žilín	10	Zlínský kraj, Česko	17.77,49.073,17.828,49.108	8	4
-r21028802	Kloboučky	10	Jihomoravský kraj, Česko	16.987,49.097,17.028,49.14	0	5
-r21030093	Klikov	10	Jihočeský kraj, Česko	14.894,48.895,14.963,48.927	8	4
-r21030168	Klokočůvek	10	Moravskoslezský kraj, Česko	17.729,49.716,17.767,49.735	8	4
-r21066272	Kladoruby	10	Jihomoravský kraj, Česko	16.592,49.543,16.644,49.564	0	4
-r21124645	Kleinholscha - Mały Holešow	11	Sachsen, Deutschland	14.337,51.258,14.352,51.265	5	0
-r21149760	Kleinhänchen	11	Sachsen, Deutschland	14.22,51.199,14.244,51.213	6	4
-r21162747	Kloniškės	11	Vilniaus apskritis, Lietuva	25.723,54.776,25.74,54.795	5	1
-r21167638	Kleinkunitz - Chójnička	11	Sachsen, Deutschland	14.463,51.126,14.475,51.136	7	0
-r21188424	Kleinnaundorf	10	Sachsen, Deutschland	13.759,51.233,13.809,51.251	2	0
-r21216023	Kleingera	10	Sachsen, Deutschland	12.188,50.614,12.224,50.642	7	0
-r21243351	Klil	10	מחוז הצפון, ישראל	35.198,32.983,35.203,32.987	12	0
-r21408900	Klinkos	10	Vilniaus apskritis, Lietuva	25.532,54.483,25.551,54.496	5	2
-r2145241	Klokočov	10	Žilinský kraj, Slovensko	18.523,49.423,18.66,49.51	10	6
-r2145242	Klubina	10	Žilinský kraj, Slovensko	18.846,49.34,18.979,49.422	9	5
-r2155487	Kľače	10	Žilinský kraj, Slovensko	18.642,49.094,18.662,49.114	9	5
-r2166345	Klin	10	Žilinský kraj, Slovensko	19.426,49.421,19.505,49.474	11	6
-r2183315	Kláštor pod Znievom	10	Žilinský kraj, Slovensko	18.711,48.947,18.877,49.027	11	6
-r2186319	Klátova Nová Ves	10	Trenčiansky kraj, Slovensko	18.252,48.49,18.35,48.578	10	6
-r2187765	Kľačno	10	Trenčiansky kraj, Slovensko	18.6,48.886,18.72,48.965	10	6
-r2205358	Kľačany	10	Trnavský kraj, Slovensko	17.842,48.366,17.9,48.412	10	5
-r2206752	Kľúčovec	10	Trnavský kraj, Slovensko	17.686,47.759,17.735,47.811	9	5
-r2207967	Klein Schierstedt	10	Sachsen-Anhalt, Deutschland	11.511,51.735,11.582,51.776	8	0
-r2210176	Klasov	10	Nitriansky kraj, Slovensko	18.224,48.249,18.292,48.289	10	6
-r2218893	Klížska Nemá	10	Nitriansky kraj, Slovensko	17.806,47.74,17.862,47.779	10	5
-r2246074	Klein Lessen	10	Niedersachsen, Deutschland	8.753,52.632,8.826,52.675	7	5
-r2247818	Klemskerke	10	Vlaanderen, België / Belgique / Belgien	2.984,51.22,3.064,51.284	10	0
-r2255754	Kleinmühlingen	10	Sachsen-Anhalt, Deutschland	11.733,51.937,11.8,51.977	9	0
-r2255973	Kleinzerbst	11	Sachsen-Anhalt, Deutschland	12.027,51.799,12.065,51.834	0	0
-r2257548	Kľak	10	Banskobystrický kraj, Slovensko	18.599,48.571,18.674,48.633	11	4
-r2265517	Klokoč	10	Banskobystrický kraj, Slovensko	19.31,48.477,19.36,48.519	9	5
-r2272587	Kleňany	10	Banskobystrický kraj, Slovensko	19.049,48.106,19.091,48.153	9	5
-r2274766	Klenovec	10	Banskobystrický kraj, Slovensko	19.728,48.573,19.92,48.713	11	7
-r2275753	Klčov	10	Prešovský kraj, Slovensko	20.646,48.984,20.695,49.045	9	5
-r2277791	Kľušov	10	Prešovský kraj, Slovensko	21.225,49.224,21.304,49.265	10	6
-r2301770	Klimovo-Zabor'e	10	Архангельская область, Россия	42.876,62.115,42.898,62.122	6	4
-r2319817	Klecina	6	Woj Dolnoslaskie, Polska	16.955,51.049,16.991,51.077	10	7
-r2320192	Klenov	10	Prešovský kraj, Slovensko	21.006,48.903,21.076,48.954	10	4
-r2320572	Kleine Elster (Niederlausitz)	6	Brandenburg, Deutschland	13.657,51.549,13.891,51.76	9	0
-r2322376	Kladzany	10	Prešovský kraj, Slovensko	21.74,48.873,21.787,48.908	9	5
-r2324027	Klenová	10	Prešovský kraj, Slovensko	22.289,48.918,22.373,48.991	10	5
-r2341612	Kleczków	6	Woj Dolnoslaskie, Polska	17.004,51.125,17.056,51.134	9	7
-r2359149	Klaksvík	9	Føroyar, Danmark	-6.629,62.167,-6.448,62.255	14	7
-r2382076	Kluknava	10	Košický kraj, Slovensko	20.906,48.888,21.004,48.96	10	6
-r2386305	Klin nad Bodrogom	10	Košický kraj, Slovensko	21.703,48.366,21.74,48.388	10	0
-r2386547	Klokočov	10	Košický kraj, Slovensko	22.015,48.79,22.053,48.84	10	5
-r2395748	Klavdiievo-Tarasove	9	Київська область, Україна	29.984,50.567,30.026,50.596	11	7
-r2395762	Kleinbartloff	10	Thüringen, Deutschland	10.336,51.329,10.399,51.37	9	0
-r2400497	Kleinfurra	10	Thüringen, Deutschland	10.741,51.394,10.816,51.449	10	6
-r2400596	Kleinbodungen	10	Thüringen, Deutschland	10.505,51.461,10.548,51.491	9	0
-r2409461	Klostermansfeld	10	Sachsen-Anhalt, Deutschland	11.46,51.56,11.531,51.604	11	6
-r2410094	Kleinbrembach	10	Thüringen, Deutschland	11.247,51.101,11.294,51.133	9	0
-r2410095	Kleinneuhausen	10	Thüringen, Deutschland	11.235,51.129,11.301,51.157	9	5
-r2411317	Kleinmölsen	10	Thüringen, Deutschland	11.108,51.009,11.149,51.037	10	5
-r2413380	Klingberg	10	Schleswig-Holstein, Deutschland	10.687,54.01,10.739,54.038	9	0
-r2415571	Kluczbork County	4	Woj Opolskie, Polska	17.924,50.797,18.381,51.175	11	9
-r2429183	Klang	10	Grand Est, France	6.347,49.306,6.388,49.329	10	4
-r2528211	Kloosterburen	10	Groningen, Nederland	6.36,53.358,6.437,53.434	11	5
-r2528217	Kladanj	4	Federacija Bosne i Hercegovine, Bosna i Hercegovina / Босна и Херцеговина	18.532,44.161,18.814,44.375	9	0
-r2528218	Ključ	4	Federacija Bosne i Hercegovine, Bosna i Hercegovina / Босна и Херцеговина	16.521,44.498,16.901,44.683	10	8
-r2690762	Klwów	10	Woj Mazowieckie, Polska	20.569,51.449,20.711,51.584	10	7
-r2700914	Kloosterhaar	10	Overijssel, Nederland	6.66,52.49,6.678,52.495	10	0
-r2712613	Klaaswaal	10	Zuid-Holland, Nederland	4.405,51.74,4.519,51.788	11	7
-r2713075	Klarenbeek	10	Gelderland, Nederland	6.049,52.144,6.116,52.199	11	0
-r2713153	Klarenbeek	10	Gelderland, Nederland	5.991,52.141,6.067,52.199	11	7
-r2715233	Kloosterzande	10	Zeeland, Nederland	3.995,51.342,4.115,51.403	11	6
-r2715419	Klekotna	10	Woj Opolskie, Polska	18.465,50.754,18.527,50.806	9	0
-r2716739	Klein Zundert	10	Noord-Brabant, Nederland	4.579,51.468,4.704,51.519	9	6
-r2721367	Klimmen	10	Limburg, Nederland	5.861,50.857,5.927,50.905	11	7
-r2728030	Klandorf	10	Brandenburg, Deutschland	13.532,52.855,13.613,52.894	9	0
-r2748639	Kleineutersdorf	10	Thüringen, Deutschland	11.561,50.766,11.602,50.795	10	5
-r2748951	Klucze	10	Woj Małopolskie, Polska	19.456,50.311,19.685,50.42	10	8
-r2774663	Klimov Zavod	10	Калужская область, Россия	34.891,54.827,34.942,54.844	8	0
-r2778381	Kleinbockedra	10	Thüringen, Deutschland	11.621,50.831,11.658,50.849	10	3
-r2778382	Kleinebersdorf	10	Thüringen, Deutschland	11.818,50.805,11.859,50.825	9	4
-r2779230	Kloetinge	10	Zeeland, Nederland	3.908,51.466,3.933,51.493	12	0
-r2813019	Kluczbork	9	Woj Opolskie, Polska	18.061,50.894,18.381,51.061	10	9
-r2814582	Klis	10	Splitsko-dalmatinska županija, Hrvatska	16.34,43.537,16.57,43.698	13	0
-r2815080	Klis	10	Splitsko-dalmatinska županija, Hrvatska	16.492,43.537,16.57,43.59	13	6
-r2815177	Kladnjice	10	Splitsko-dalmatinska županija, Hrvatska	16.279,43.653,16.37,43.701	9	4
-r2816426	Kleinrettbach	10	Thüringen, Deutschland	10.868,50.923,10.916,50.945	8	0
-r2833800	Klishino	10	Московская область, Россия	38.549,54.818,38.596,54.833	7	5
-r283684	Kleinlangheim	10	Bayern, Deutschland	10.235,49.748,10.323,49.797	11	6
-r2839148	Kluczewsko	10	Woj Świętokrzyskie, Polska	19.828,50.895,20.022,51.048	9	7
-r2843112	Kleczew	9	Woj Wielkopolskie, Polska	18.026,52.339,18.244,52.473	11	7
-r2857002	Kleinschwabhausen	10	Thüringen, Deutschland	11.445,50.92,11.477,50.944	9	0
-r2857003	Klettbach	10	Thüringen, Deutschland	11.107,50.892,11.189,50.93	10	0
-r2863991	Kleszczewo	10	Woj Wielkopolskie, Polska	17.049,52.276,17.241,52.377	10	7
-r2874752	Kleinwelsbach	10	Thüringen, Deutschland	10.649,51.16,10.677,51.18	9	0
-r288957	Kletkamp	10	Schleswig-Holstein, Deutschland	10.624,54.223,10.717,54.263	11	4
-r288962	Klamp	10	Schleswig-Holstein, Deutschland	10.52,54.265,10.581,54.303	10	5
-r2900134	Klings	10	Thüringen, Deutschland	10.073,50.634,10.132,50.659	9	0
-r2902880	Klettstedt	10	Thüringen, Deutschland	10.717,51.129,10.766,51.155	9	0
-r2911924	Kleszczów	10	Woj Łódzkie, Polska	19.18,51.182,19.414,51.287	11	7
-r2911925	Kluki	10	Woj Łódzkie, Polska	19.155,51.274,19.325,51.424	10	7
-r2919488	Klonowa	10	Woj Łódzkie, Polska	18.326,51.388,18.542,51.477	9	6
-r2930741	Klusek	10	Woj Mazowieckie, Polska	21.048,52.547,21.087,52.564	8	0
-r2946534	Klouékanmè	4	Kouffo, Bénin	1.744,6.942,1.943,7.204	9	0
-r2966768	Klimontów	9	Woj Świętokrzyskie, Polska	21.349,50.591,21.55,50.712	10	7
-r2982881	Klingenberg	10	Sachsen, Deutschland	13.456,50.772,13.624,50.955	7	0
-r3001124	Klein Hehlen	6	Niedersachsen, Deutschland	10.028,52.622,10.08,52.644	0	0
-r3005872	Klyntsi	10	Кіровоградська область, Україна	32.353,48.414,32.389,48.448	9	5
-r3094091	Kleszczele	9	Woj Podlaskie, Polska	23.175,52.531,23.506,52.66	10	6
-r3094541	Klukowo	10	Woj Podlaskie, Polska	22.441,52.689,22.685,52.824	10	7
-r310392	Klein Barkau	10	Schleswig-Holstein, Deutschland	10.122,54.213,10.16,54.242	10	4
-r3123154	Klingen	10	Bayern, Deutschland	11.124,48.396,11.175,48.446	9	0
-r3167043	Klebanivka	10	Тернопільська область, Україна	25.992,49.572,26.05,49.595	10	5
-r3167044	Klymkivtsi	10	Тернопільська область, Україна	26.078,49.598,26.122,49.616	8	4
-r3167045	Kliuvyntsi	10	Тернопільська область, Україна	25.955,49.233,26.004,49.278	9	6
-r3222201	Kleszczów	10	Woj Małopolskie, Polska	19.722,50.097,19.762,50.115	9	4
-r3232742	Kliczków	10	Woj Dolnoslaskie, Polska	15.422,51.319,15.535,51.393	11	5
+r20595262	Klein-Krauscha	11	Saxony, Germany	14.929,51.241,14.963,51.263	7	3
+r20596087	Kleinradmeritz	10	Saxony, Germany	14.702,51.132,14.739,51.155	7	4
+r20606922	Klix	10	Saxony, Germany	14.491,51.247,14.535,51.274	9	0
+r20608551	Kleindubrau	11	Saxony, Germany	14.453,51.235,14.48,51.246	5	4
+r20616322	Klein-Oelsa	10	Saxony, Germany	14.582,51.318,14.608,51.349	7	0
+r20616323	Klitten	10	Saxony, Germany	14.594,51.327,14.639,51.358	10	6
+r20616325	Klein-Radisch	11	Saxony, Germany	14.627,51.333,14.664,51.347	7	3
+r20622879	Klein Priebus	10	Saxony, Germany	14.844,51.412,14.974,51.478	9	0
+r20624364	Kleinsaubernitz - Zubornička	10	Saxony, Germany	14.582,51.249,14.623,51.28	8	0
+r20624454	Kleinbautzen	10	Saxony, Germany	14.507,51.207,14.547,51.225	8	0
+r20676592	Kleincarsdorf	10	Saxony, Germany	13.722,50.946,13.747,50.959	7	0
+r20676595	Kleba	10	Saxony, Germany	13.739,50.959,13.762,50.972	6	0
+r20759703	Klečůvka	10	Zlín Region, Czechia	17.758,49.217,17.787,49.234	0	4
+r20773323	Klein Holtensen	11	Lower Saxony, Germany	9.275,52.248,9.3,52.268	6	0
+r20785555	Kleinweitzschen	10	Saxony, Germany	13.014,51.153,13.046,51.173	6	0
+r20799491	Klinga	10	Saxony, Germany	12.615,51.26,12.668,51.289	9	6
+r20828410	Klínek	10	Hradec Králové Region, Czechia	16.139,50.408,16.16,50.421	0	0
+r20951175	Klokoty	10	South Bohemian Region, Czechia	14.615,49.408,14.651,49.44	0	0
+r20957591	Kletečná	10	Vysočina Region, Czechia	15.262,49.493,15.321,49.537	8	4
+r20989213	Klitzschen	10	Saxony, Germany	12.885,51.505,12.929,51.534	8	5
+r20994845	Kloster Fahr	11	Aargau, Switzerland	8.438,47.408,8.44,47.409	0	0
+r20995120	Kloster Wonnenstein	11	Appenzell Innerrhoden, Switzerland	9.362,47.386,9.363,47.387	10	0
+r20995137	Kloster Grimmenstein	11	Appenzell Innerrhoden, Switzerland	9.612,47.443,9.613,47.444	9	0
+r20997202	Kleinhartmannsdorf	10	Saxony, Germany	13.232,50.803,13.284,50.835	8	0
+r20999720	Klokočov	10	Moravian-Silesian Region, Czechia	17.691,49.721,17.775,49.761	9	5
+r21000436	Klenovka	10	Pardubice Region, Czechia	15.588,50.01,15.617,50.028	7	4
+r21004055	Klouzovy	10	Vysočina Region, Czechia	15.609,49.725,15.64,49.745	0	3
+r21011853	Klötitz	10	Saxony, Germany	13.088,51.354,13.127,51.372	6	0
+r21015764	Kleinragewitz	10	Saxony, Germany	13.144,51.286,13.177,51.305	6	2
+r21028372	Kladná Žilín	10	Zlín Region, Czechia	17.77,49.073,17.828,49.108	8	4
+r21028802	Kloboučky	10	South Moravian Region, Czechia	16.987,49.097,17.028,49.14	0	5
+r21030093	Klikov	10	South Bohemian Region, Czechia	14.894,48.895,14.963,48.927	8	4
+r21030168	Klokočůvek	10	Moravian-Silesian Region, Czechia	17.729,49.716,17.767,49.735	8	4
+r21032491	Klein Partwitz - Bjezdowy	10	Saxony, Germany	14.13,51.498,14.208,51.544	9	0
+r21040443	Kleinzschepa	11	Saxony, Germany	12.768,51.403,12.795,51.422	0	4
+r21060651	Kleinbardau	10	Saxony, Germany	12.666,51.166,12.723,51.194	7	4
+r21061984	Kleinbothen	10	Saxony, Germany	12.75,51.177,12.777,51.206	7	4
+r21062860	Kleinbrösern - Přezdrěnk	11	Saxony, Germany	14.366,51.225,14.368,51.226	6	1
+r21066272	Kladoruby	10	South Moravian Region, Czechia	16.592,49.543,16.644,49.564	0	4
+r21115333	Kleinbeucha	11	Saxony, Germany	12.574,51.156,12.605,51.166	0	0
+r21124645	Kleinholscha - Mały Holešow	11	Saxony, Germany	14.337,51.258,14.352,51.265	5	0
+r21149760	Kleinhänchen	11	Saxony, Germany	14.22,51.199,14.244,51.213	6	4
+r21162747	Kloniškės	11	Vilnius County, Lithuania	25.723,54.776,25.74,54.795	5	1
+r21167638	Kleinkunitz - Chójnička	11	Saxony, Germany	14.463,51.126,14.475,51.136	7	0
+r21182225	Klessig	10	Saxony, Germany	13.265,51.099,13.28,51.123	2	0
+r21188424	Kleinnaundorf	10	Saxony, Germany	13.759,51.233,13.809,51.251	2	0
+r21216023	Kleingera	10	Saxony, Germany	12.188,50.614,12.224,50.642	7	0
+r21224262	Kleinmockritz	11	Saxony, Germany	13.204,51.138,13.226,51.15	0	0
+r21243351	Klil	10	North District, Israel	35.198,32.983,35.203,32.987	12	0
+r21292080	Klein Gaddau	10	Lower Saxony, Germany	10.972,52.98,10.995,52.997	6	0
+r21292081	Klein Wittfeitzen	10	Lower Saxony, Germany	10.916,52.999,10.956,53.012	6	0
+r21408900	Klinkos	10	Vilnius County, Lithuania	25.532,54.483,25.551,54.496	5	2
+r2145241	Klokočov	10	Region of Žilina, Slovakia	18.523,49.423,18.66,49.51	10	6
+r2145242	Klubina	10	Region of Žilina, Slovakia	18.846,49.34,18.979,49.422	9	5
+r2155487	Kľače	10	Region of Žilina, Slovakia	18.642,49.094,18.662,49.114	9	5
+r2166345	Klin	10	Region of Žilina, Slovakia	19.426,49.421,19.505,49.474	11	6
+r2183315	Kláštor pod Znievom	10	Region of Žilina, Slovakia	18.711,48.947,18.877,49.027	11	6
+r2186319	Klátova Nová Ves	10	Region of Trenčín, Slovakia	18.252,48.49,18.35,48.578	10	6
+r2187765	Kľačno	10	Region of Trenčín, Slovakia	18.6,48.886,18.72,48.965	10	6
+r2205358	Kľačany	10	Region of Trnava, Slovakia	17.842,48.366,17.9,48.412	10	5
+r2206752	Kľúčovec	10	Region of Trnava, Slovakia	17.686,47.759,17.735,47.811	9	5
+r2207967	Klein Schierstedt	10	Saxony-Anhalt, Germany	11.511,51.735,11.582,51.776	8	0
+r2210176	Klasov	10	Region of Nitra, Slovakia	18.224,48.249,18.292,48.289	10	6
+r2218893	Klížska Nemá	10	Region of Nitra, Slovakia	17.806,47.74,17.862,47.779	10	5
+r22278529	Klein Escherde	10	Lower Saxony, Germany	9.818,52.134,9.846,52.177	8	0
+r2246074	Klein Lessen	10	Lower Saxony, Germany	8.753,52.632,8.826,52.675	7	5
+r2247818	Klemskerke	10	Flanders, Belgium	2.984,51.22,3.064,51.284	10	0
+r2255754	Kleinmühlingen	10	Saxony-Anhalt, Germany	11.733,51.937,11.8,51.977	9	0
+r2255973	Kleinzerbst	11	Saxony-Anhalt, Germany	12.027,51.799,12.065,51.834	0	0
+r2257548	Kľak	10	Region of Banská Bystrica, Slovakia	18.599,48.571,18.674,48.633	11	4
+r2265517	Klokoč	10	Region of Banská Bystrica, Slovakia	19.31,48.477,19.36,48.519	9	5
+r2272587	Kleňany	10	Region of Banská Bystrica, Slovakia	19.049,48.106,19.091,48.153	9	5
+r2274766	Klenovec	10	Region of Banská Bystrica, Slovakia	19.728,48.573,19.92,48.713	11	7
+r2275753	Klčov	10	Region of Prešov, Slovakia	20.646,48.984,20.695,49.045	9	5
+r2277791	Kľušov	10	Region of Prešov, Slovakia	21.225,49.224,21.304,49.265	10	6
+r2320192	Klenov	10	Region of Prešov, Slovakia	21.006,48.903,21.076,48.954	10	4
+r2320572	Kleine Elster (Niederlausitz)	6	Brandenburg, Germany	13.657,51.549,13.891,51.76	9	0
+r2322376	Kladzany	10	Region of Prešov, Slovakia	21.74,48.873,21.787,48.908	9	5
+r2324027	Klenová	10	Region of Prešov, Slovakia	22.289,48.918,22.373,48.991	10	5
+r2359149	Klaksvík	9	Faroe Islands	-6.629,62.167,-6.448,62.255	14	7
+r2382076	Kluknava	10	Region of Košice, Slovakia	20.906,48.888,21.004,48.96	10	6
+r2386305	Klin nad Bodrogom	10	Region of Košice, Slovakia	21.703,48.366,21.74,48.388	10	0
+r2386547	Klokočov	10	Region of Košice, Slovakia	22.015,48.79,22.053,48.84	10	5
+r2395748	Klavdiievo-Tarasove	9	Kyiv Oblast, Ukraine	29.984,50.567,30.026,50.596	11	7
+r2395762	Kleinbartloff	5	Thuringia, Germany	10.336,51.329,10.399,51.37	9	0
+r2398904	Kleinleinungen	10	Saxony-Anhalt, Germany	11.127,51.469,11.174,51.528	9	4
+r2400497	Kleinfurra	10	Thuringia, Germany	10.741,51.394,10.816,51.449	10	6
+r2400596	Kleinbodungen	10	Thuringia, Germany	10.505,51.461,10.548,51.491	9	0
+r2403539	Klosterhäseler	10	Saxony-Anhalt, Germany	11.571,51.133,11.666,51.198	10	5
+r2404217	Kleinhelmsdorf	10	Saxony-Anhalt, Germany	11.911,51.026,11.944,51.048	8	0
+r2406470	Klobikau	10	Saxony-Anhalt, Germany	11.816,51.329,11.866,51.375	9	5
+r2406721	Kloschwitz	10	Saxony-Anhalt, Germany	11.726,51.568,11.81,51.611	9	0
+r2409461	Klostermansfeld	10	Saxony-Anhalt, Germany	11.46,51.56,11.531,51.604	11	6
+r2410094	Kleinbrembach	10	Thuringia, Germany	11.247,51.101,11.294,51.133	9	0
+r2410095	Kleinneuhausen	10	Thuringia, Germany	11.235,51.129,11.301,51.157	9	5
+r2411317	Kleinmölsen	10	Thuringia, Germany	11.108,51.009,11.149,51.037	10	5
+r2413380	Klingberg	10	Schleswig-Holstein, Germany	10.687,54.01,10.739,54.038	9	0
+r2415571	Kluczbork County	4	Opole Voivodeship, Poland	17.924,50.797,18.381,51.175	11	9
+r2429183	Klang	10	Great East, France	6.347,49.306,6.388,49.329	10	4
+r2528211	Kloosterburen	10	Groningen, Netherlands	6.36,53.358,6.437,53.434	11	5
+r2528217	Kladanj municipality	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	18.532,44.162,18.821,44.375	9	0
+r2528218	Ključ Municipality	6	Federation of Bosnia and Herzegovina, Bosnia and Herzegovina	16.521,44.498,16.901,44.683	10	8
+r2621412	Klein Ringmar	11	Lower Saxony, Germany	8.628,52.834,8.68,52.861	7	0
+r2673574	Klingenberg	10	Saxony, Germany	13.456,50.827,13.624,50.955	11	7
+r2705474	Kleczew	9	Greater Poland Voivodeship, Poland	18.145,52.347,18.212,52.387	13	7
+r2712613	Klaaswaal	10	South Holland, Netherlands	4.405,51.74,4.519,51.788	11	7
+r2713075	Klarenbeek	10	Gelderland, Netherlands	6.049,52.144,6.116,52.199	11	7
+r2715233	Kloosterzande	10	Zeeland, Netherlands	3.995,51.342,4.115,51.403	11	6
+r2715419	Klekotna	10	Opole Voivodeship, Poland	18.465,50.754,18.527,50.806	9	0
+r2716739	Klein Zundert	10	North Brabant, Netherlands	4.579,51.468,4.704,51.519	9	6
+r2721367	Klimmen	10	Limburg, Netherlands	5.861,50.857,5.927,50.905	11	7
+r2728030	Klandorf	10	Brandenburg, Germany	13.532,52.855,13.613,52.894	9	0
+r2734494	Klenkenborstel	11	Lower Saxony, Germany	8.707,52.871,8.729,52.887	0	0
+r2748639	Kleineutersdorf	10	Thuringia, Germany	11.561,50.766,11.602,50.795	10	5
+r2774663	Klimov Zavod	10	Kaluga Oblast, Russia	34.891,54.827,34.942,54.844	8	0
+r2778381	Kleinbockedra	10	Thuringia, Germany	11.621,50.831,11.658,50.849	10	3
+r2778382	Kleinebersdorf	10	Thuringia, Germany	11.818,50.805,11.859,50.825	9	4
+r2813016	Kluczbork	9	Opole Voivodeship, Poland	18.187,50.956,18.254,50.993	14	8
+r2814582	Klis	10	Croatia	16.34,43.537,16.57,43.698	13	6
+r2815177	Kladnjice	10	Croatia	16.279,43.653,16.37,43.701	9	4
+r2816426	Kleinrettbach	10	Thuringia, Germany	10.868,50.923,10.916,50.945	8	0
+r2833800	Klishino	10	Moscow Oblast, Russia	38.549,54.818,38.596,54.833	7	5
+r283684	Kleinlangheim	10	Bavaria, Germany	10.235,49.748,10.323,49.797	11	6
+r2856447	Kleinobringen	10	Thuringia, Germany	11.294,51.019,11.319,51.049	9	5
+r2857002	Kleinschwabhausen	10	Thuringia, Germany	11.445,50.92,11.477,50.944	9	0
+r2857003	Klettbach	10	Thuringia, Germany	11.107,50.892,11.189,50.93	10	0
+r2868123	Klein Fullen	10	Lower Saxony, Germany	7.165,52.672,7.238,52.693	7	0
+r2874752	Kleinwelsbach	10	Thuringia, Germany	10.649,51.16,10.677,51.18	9	0
+r288957	Kletkamp	10	Schleswig-Holstein, Germany	10.624,54.223,10.717,54.263	11	4
+r288962	Klamp	10	Schleswig-Holstein, Germany	10.52,54.265,10.581,54.303	10	5
+r2900134	Klings	10	Thuringia, Germany	10.073,50.634,10.132,50.659	9	0
+r2902880	Klettstedt	10	Thuringia, Germany	10.717,51.129,10.766,51.155	9	0
+r2930741	Klusek	10	Masovian Voivodeship, Poland	21.048,52.547,21.087,52.564	8	0
+r2946534	Klouékanmè	4	Kouffo Department, Benin	1.744,6.942,1.943,7.204	9	0
+r2952649	Kleindembach	10	Thuringia, Germany	11.578,50.722,11.618,50.744	7	0
+r2970641	Klieve	10	North Rhine-Westphalia, Germany	8.265,51.564,8.302,51.584	0	0
+r3005872	Klyntsi	10	Kirovohrad Oblast, Ukraine	32.353,48.414,32.389,48.448	9	5
+r3016406	Kleszczele	9	Podlachia Voivodeship, Poland	23.256,52.538,23.405,52.617	12	6
+r3050044	Klagshamn	10	Skåne County, Sweden	12.885,55.519,12.948,55.537	0	0
+r3069595	Klockarberget	11	Västernorrland County, Sweden	17.334,62.271,17.393,62.292	0	0
+r310392	Klein Barkau	10	Schleswig-Holstein, Germany	10.122,54.213,10.16,54.242	10	4
+r3116772	Kleinschmalkalden	10	Thuringia, Germany	10.448,50.788,10.546,50.837	10	0
+r3123154	Klingen	10	Bavaria, Germany	11.124,48.396,11.175,48.446	9	0
+r3164005	Kleinenheerse	11	Lower Saxony, Germany	8.943,52.415,8.988,52.451	6	0
+r3167043	Klebanivka	10	Ternopil Oblast, Ukraine	25.992,49.572,26.05,49.595	10	5
+r3167044	Klymkivtsi	10	Ternopil Oblast, Ukraine	26.078,49.598,26.122,49.616	8	4
+r3167045	Kliuvyntsi	10	Ternopil Oblast, Ukraine	25.955,49.233,26.004,49.278	9	6
+r3222201	Kleszczów	10	Lesser Poland Voivodeship, Poland	19.722,50.097,19.762,50.115	9	4
+r3232742	Kliczków	10	Lower Silesian Voivodeship, Poland	15.422,51.319,15.535,51.393	11	5
+r3243051	Kleina	10	Thuringia, Germany	11.748,50.668,11.781,50.689	7	0
 r3250691	Klungkung Regency	4	Bali, Indonesia	115.353,-8.82,115.63,-8.459	13	0
-r3281185	Klein-Auheim	10	Hessen, Deutschland	8.881,50.075,8.943,50.107	10	0
-r3296360	Kleinbüllesheim	10	Nordrhein-Westfalen, Deutschland	6.814,50.666,6.859,50.697	9	6
-r3297273	Klein-Karben	10	Hessen, Deutschland	8.755,50.208,8.813,50.242	8	0
-r3297720	Kloppenheim	10	Hessen, Deutschland	8.715,50.217,8.762,50.238	8	0
-r3318349	Klingenberg	6	Baden-Württemberg, Deutschland	9.131,49.108,9.172,49.127	9	0
-r3335341	Klęczana	10	Woj Małopolskie, Polska	20.25,49.885,20.271,49.905	7	0
-r3348451	Klementynów	10	Woj Mazowieckie, Polska	21.242,51.615,21.267,51.629	7	0
-r3379902	Klwatka Szlachecka	10	Woj Mazowieckie, Polska	21.084,51.435,21.12,51.451	8	0
-r3379903	Klwaty	10	Woj Mazowieckie, Polska	21.084,51.447,21.124,51.473	8	0
-r3386393	Klwatka Królewska	10	Woj Mazowieckie, Polska	21.256,51.376,21.325,51.402	9	0
-r3448131	Klopochyn	10	Волинська область, Україна	24.442,50.633,24.473,50.649	7	5
-r3488610	Kluczewo	10	Woj Wielkopolskie, Polska	16.325,52.009,16.402,52.054	9	5
-r3498306	Klotingen	10	Nordrhein-Westfalen, Deutschland	7.961,51.587,8.008,51.618	7	0
-r3503932	Klonów	10	Woj Małopolskie, Polska	20.134,50.309,20.204,50.358	8	5
-r350485	Kliima küla	11	Võru maakond, Eesti	27.477,57.857,27.523,57.881	8	0
-r350640	Kloostri küla	11	Pärnu maakond, Eesti	23.747,58.724,23.889,58.774	8	0
-r3511789	Klein Muckrow	10	Brandenburg, Deutschland	14.401,52.024,14.455,52.053	7	0
-r351622	Kloodi küla	11	Lääne-Viru maakond, Eesti	26.228,59.369,26.31,59.392	7	0
-r352271	Kleemu küla	11	Hiiu maakond, Eesti	22.648,58.793,22.707,58.83	8	0
-r352816	Klistina küla	11	Võru maakond, Eesti	27.439,57.796,27.456,57.803	7	0
-r352975	Klooga alevik	10	Harju maakond, Eesti	24.183,59.281,24.286,59.336	11	6
-r3531215	Klecza Górna	10	Woj Małopolskie, Polska	19.542,49.848,19.592,49.896	9	0
-r3531776	Klecza Dolna	10	Woj Małopolskie, Polska	19.524,49.851,19.579,49.901	10	6
-r3544428	Klenove	10	Харківська область, Україна	36.253,48.829,36.262,48.836	7	2
-r3546218	Klenove	10	Харківська область, Україна	35.687,50.142,35.721,50.158	8	5
-r3547224	Klein Leine	6	Brandenburg, Deutschland	14.025,51.957,14.101,51.994	7	0
-r3554070	Kliuchevodske	10	Харківська область, Україна	35.994,49.671,36.013,49.681	7	2
-r3554092	Klynove	10	Харківська область, Україна	35.992,49.604,36.007,49.616	8	3
-r355568	Kloogaranna küla	11	Harju maakond, Eesti	24.208,59.322,24.301,59.361	10	0
-r3557637	Klymenivka	10	Харківська область, Україна	36.181,49.553,36.202,49.558	7	3
-r357021	Kleinsteinbach	10	Baden-Württemberg, Deutschland	8.526,48.952,8.56,48.972	9	6
-r3578120	Klamy	10	Woj Mazowieckie, Polska	20.893,51.635,20.93,51.657	7	0
-r3586125	Klishchiivka	10	Донецька область, Україна	37.946,48.515,37.974,48.541	12	5
-r3586242	Klynove	10	Донецька область, Україна	38.146,48.541,38.183,48.577	9	5
-r3586361	Klynove	11	Донецька область, Україна	37.67,48.609,37.68,48.62	8	2
-r3609228	Kleinbeeren	10	Brandenburg, Deutschland	13.314,52.346,13.361,52.377	8	0
-r3642226	Klein Schwechten	10	Sachsen-Anhalt, Deutschland	11.759,52.691,11.856,52.735	9	5
-r3642903	Klikawa	10	Woj Lubelskie, Polska	21.856,51.384,21.929,51.427	8	5
-r3643303	Kläden	10	Sachsen-Anhalt, Deutschland	11.623,52.616,11.736,52.652	10	5
-r3661336	Kluski	10	Woj Łódzkie, Polska	18.646,51.061,18.676,51.09	8	3
-r3680169	Kleinau	10	Sachsen-Anhalt, Deutschland	11.452,52.773,11.54,52.826	9	5
-r3680170	Kläden	10	Sachsen-Anhalt, Deutschland	11.407,52.837,11.456,52.878	9	4
-r3690888	Kloster Neuendorf	10	Sachsen-Anhalt, Deutschland	11.443,52.469,11.494,52.56	9	5
-r3695205	Klasak Duży	10	Woj Łódzkie, Polska	18.347,51.185,18.366,51.201	7	4
-r3695206	Klasak Mały	10	Woj Łódzkie, Polska	18.348,51.177,18.355,51.185	7	0
-r3696883	Klein Gartz	10	Sachsen-Anhalt, Deutschland	11.287,52.807,11.345,52.842	8	4
-r3697377	Klapka	10	Woj Łódzkie, Polska	18.478,51.251,18.513,51.267	7	4
-r3706766	Klitsche	6	Sachsen-Anhalt, Deutschland	12.175,52.468,12.27,52.524	9	0
-r371513	Klausdorf	10	Mecklenburg-Vorpommern, Deutschland	12.99,54.387,13.035,54.44	11	5
-r3726759	Klimkino	11	Марий Эл, Россия	46.502,56.205,46.512,56.211	6	0
-r3812291	Kluschino	10	Смоленская область, Россия	35.032,55.664,35.069,55.677	14	5
-r3814914	Klyuchevo	11	Марий Эл, Россия	46.632,56.239,46.647,56.245	0	0
-r3815053	Klakah	10	Jawa Tengah, Indonesia	110.388,-7.541,110.449,-7.496	7	0
-r3850115	Klwowska Wola	10	Woj Mazowieckie, Polska	20.591,51.528,20.631,51.555	6	0
-r385227	Klooster Lidlum	11	Fryslân, Nederland	5.515,53.21,5.54,53.242	9	3
-r3877259	Kliestow	10	Brandenburg, Deutschland	13.189,52.172,13.237,52.208	8	5
-r3877290	Klein Schulzendorf	10	Brandenburg, Deutschland	13.229,52.178,13.266,52.217	8	0
-r3888621	Klonowa	10	Woj Mazowieckie, Polska	20.612,51.403,20.644,51.423	7	0
-r3897893	Klarenthal	6	Hessen, Deutschland	8.165,50.08,8.211,50.123	11	0
-r3928723	Klein Radden	6	Brandenburg, Deutschland	13.832,51.861,13.905,51.892	7	0
-r393354	Klein Kussewitz	10	Mecklenburg-Vorpommern, Deutschland	12.223,54.109,12.289,54.167	9	5
-r393501	Kleinheubach	10	Bayern, Deutschland	9.139,49.707,9.229,49.735	12	7
-r3941040	Klenivka	10	Донецька область, Україна	38.227,47.756,38.237,47.77	7	5
-r3942296	Kleban-Byk	10	Донецька область, Україна	37.758,48.422,37.772,48.432	10	5
-r394450	Klingenberg am Main	9	Bayern, Deutschland	9.128,49.739,9.227,49.797	13	7
-r3946769	Kliuchove	10	Донецька область, Україна	36.858,47.673,36.867,47.68	8	3
-r3947011	Klynkyne	10	Донецька область, Україна	38.24,47.285,38.252,47.302	7	4
-r3947012	Kliuchove	10	Донецька область, Україна	37.508,47.262,37.529,47.271	7	4
-r395349	Kleinwallstadt	10	Bayern, Deutschland	9.158,49.841,9.232,49.897	11	7
-r396028	Kleblach-Lind	6	Kärnten, Österreich	13.264,46.729,13.455,46.809	10	0
-r3969367	Klüden	10	Sachsen-Anhalt, Deutschland	11.342,52.367,11.455,52.425	9	4
-r3972226	Klein Rodensleben	10	Sachsen-Anhalt, Deutschland	11.408,52.106,11.477,52.132	9	5
-r3974434	Klein Oschersleben	10	Sachsen-Anhalt, Deutschland	11.317,52.001,11.373,52.053	9	0
-r3974435	Kleinalsleben	10	Sachsen-Anhalt, Deutschland	11.248,51.956,11.281,51.999	7	0
-r3979987	Klein Ammensleben	10	Sachsen-Anhalt, Deutschland	11.494,52.203,11.549,52.224	8	5
-r3997304	Klein Quenstedt	10	Sachsen-Anhalt, Deutschland	11.046,51.909,11.091,51.957	8	0
+r3281185	Klein-Auheim	10	Hesse, Germany	8.881,50.075,8.943,50.107	10	0
+r3296360	Kleinbüllesheim	10	North Rhine-Westphalia, Germany	6.814,50.666,6.859,50.697	9	6
+r3297273	Klein-Karben	10	Hesse, Germany	8.755,50.208,8.813,50.242	8	0
+r3297720	Kloppenheim	10	Hesse, Germany	8.715,50.217,8.762,50.237	8	0
+r3335341	Klęczana	10	Lesser Poland Voivodeship, Poland	20.25,49.885,20.271,49.905	7	0
+r3348451	Klementynów	10	Masovian Voivodeship, Poland	21.242,51.615,21.267,51.629	7	0
+r3379902	Klwatka Szlachecka	10	Masovian Voivodeship, Poland	21.084,51.435,21.12,51.451	8	0
+r3379903	Klwaty	10	Masovian Voivodeship, Poland	21.084,51.447,21.124,51.473	8	0
+r3386393	Klwatka Królewska	10	Masovian Voivodeship, Poland	21.256,51.376,21.325,51.402	9	0
+r3404650	Kloster	10	Thuringia, Germany	11.711,50.512,11.751,50.524	8	0
+r3448131	Klopochyn	10	Volyn Oblast, Ukraine	24.442,50.633,24.473,50.649	7	5
+r3488610	Kluczewo	10	Greater Poland Voivodeship, Poland	16.325,52.009,16.402,52.054	9	5
+r3496164	Klausučių seniūnija	4	Marijampolė County, Lithuania	22.854,54.664,23.085,54.791	8	0
+r3498306	Klotingen	10	North Rhine-Westphalia, Germany	7.961,51.587,8.008,51.618	7	0
+r3503932	Klonów	10	Lesser Poland Voivodeship, Poland	20.134,50.309,20.204,50.358	8	5
+r3511789	Klein Muckrow	10	Brandenburg, Germany	14.401,52.024,14.455,52.053	7	0
+r3516012	Klettigshammer	10	Thuringia, Germany	11.538,50.475,11.562,50.49	6	0
+r352975	Klooga	10	Estonia	24.183,59.281,24.286,59.336	11	6
+r352975	Klooga alevik	10	Estonia	24.183,59.281,24.286,59.336	11	6
+r3531215	Klecza Górna	10	Lesser Poland Voivodeship, Poland	19.542,49.848,19.592,49.896	9	0
+r3531776	Klecza Dolna	10	Lesser Poland Voivodeship, Poland	19.524,49.851,19.579,49.901	10	6
+r355568	Kloogaranna küla	11	Estonia	24.208,59.322,24.301,59.361	10	0
+r355568	Kloogaranna	11	Estonia	24.208,59.322,24.301,59.361	10	0
+r357021	Kleinsteinbach	10	Baden-Württemberg, Germany	8.526,48.952,8.56,48.972	9	6
+r3577701	Klovainių seniūnija	4	Šiauliai County, Lithuania	23.867,55.851,24.097,56.071	8	0
+r3578120	Klamy	10	Masovian Voivodeship, Poland	20.893,51.635,20.93,51.657	7	0
+r3586125	Klishchiivka	10	Donetsk Oblast, Ukraine	37.946,48.515,37.974,48.541	12	5
+r3586242	Klynove	10	Donetsk Oblast, Ukraine	38.146,48.541,38.183,48.577	9	5
+r3586361	Klynove	11	Donetsk Oblast, Ukraine	37.67,48.609,37.68,48.62	8	2
+r3609228	Kleinbeeren	10	Brandenburg, Germany	13.314,52.346,13.361,52.377	8	0
+r361246	Kleinvillars	10	Baden-Württemberg, Germany	8.734,48.993,8.757,49.013	9	0
+r3642226	Klein Schwechten	10	Saxony-Anhalt, Germany	11.759,52.691,11.856,52.735	9	5
+r3642903	Klikawa	10	Lublin Voivodeship, Poland	21.856,51.384,21.929,51.427	8	5
+r3643303	Kläden	10	Saxony-Anhalt, Germany	11.623,52.616,11.736,52.652	10	5
+r3661336	Kluski	10	Łódź Voivodeship, Poland	18.646,51.061,18.676,51.09	8	3
+r3680170	Kläden	10	Saxony-Anhalt, Germany	11.407,52.837,11.456,52.878	9	4
+r3690888	Kloster Neuendorf	10	Saxony-Anhalt, Germany	11.443,52.469,11.494,52.56	9	5
+r3695205	Klasak Duży	10	Łódź Voivodeship, Poland	18.347,51.185,18.366,51.201	7	4
+r3695206	Klasak Mały	10	Łódź Voivodeship, Poland	18.348,51.177,18.355,51.185	7	0
+r3696883	Klein Gartz	10	Saxony-Anhalt, Germany	11.287,52.807,11.345,52.842	8	4
+r3697377	Klapka	10	Łódź Voivodeship, Poland	18.478,51.251,18.513,51.267	7	4
+r371513	Klausdorf	10	Mecklenburg-Vorpommern, Germany	12.99,54.387,13.035,54.44	11	5
+r3812291	Kluschino	10	Smolensk Oblast, Russia	35.032,55.664,35.069,55.677	14	5
+r3814914	Klyuchevo	11	Mari El Republic, Russia	46.633,56.239,46.647,56.245	0	0
+r3815053	Klakah	10	Central Java, Indonesia	110.388,-7.541,110.449,-7.496	7	0
+r3843521	Kleinwaltersdorf	10	Saxony, Germany	13.266,50.915,13.315,50.951	8	0
+r3850115	Klwowska Wola	10	Masovian Voivodeship, Poland	20.591,51.528,20.631,51.555	6	0
+r3850676	Klwów	10	Masovian Voivodeship, Poland	20.607,51.513,20.663,51.57	11	0
+r385227	Klooster-Lidlum	11	Frisia, Netherlands	5.515,53.21,5.54,53.242	9	3
+r385227	Klooster Lidlum	11	Frisia, Netherlands	5.515,53.21,5.54,53.242	9	3
+r3877259	Kliestow	10	Brandenburg, Germany	13.189,52.172,13.237,52.208	8	5
+r3877290	Klein Schulzendorf	10	Brandenburg, Germany	13.229,52.178,13.266,52.217	8	5
+r3888621	Klonowa	10	Masovian Voivodeship, Poland	20.612,51.403,20.644,51.423	7	0
+r3900542	Klein Henstedt	11	Lower Saxony, Germany	8.492,52.934,8.568,52.985	0	0
+r3900543	Klein Köhren	11	Lower Saxony, Germany	8.584,52.858,8.647,52.9	0	0
+r3901192	Klosterseelte	11	Lower Saxony, Germany	8.646,52.913,8.694,52.942	7	0
+r3907157	Kleinenborstel	10	Lower Saxony, Germany	8.989,52.841,9.059,52.879	0	0
+r393354	Klein Kussewitz	10	Mecklenburg-Vorpommern, Germany	12.223,54.109,12.289,54.167	9	5
+r393501	Kleinheubach	10	Bavaria, Germany	9.139,49.707,9.229,49.735	12	7
+r3941040	Klenivka	10	Donetsk Oblast, Ukraine	38.227,47.756,38.237,47.77	7	5
+r3942296	Kleban-Byk	10	Donetsk Oblast, Ukraine	37.758,48.422,37.772,48.432	10	5
+r394450	Klingenberg am Main	9	Bavaria, Germany	9.128,49.739,9.227,49.797	13	7
+r3946769	Kliuchove	10	Donetsk Oblast, Ukraine	36.858,47.673,36.867,47.68	8	3
+r3947011	Klynkyne	10	Donetsk Oblast, Ukraine	38.24,47.285,38.252,47.302	7	4
+r3947012	Kliuchove	10	Donetsk Oblast, Ukraine	37.508,47.262,37.529,47.271	7	4
+r395349	Kleinwallstadt	10	Bavaria, Germany	9.158,49.841,9.232,49.897	11	7
+r396028	Kleblach-Lind	6	Carinthia, Austria	13.264,46.729,13.455,46.809	10	0
+r3969100	Klein Bartensleben	10	Saxony-Anhalt, Germany	11.099,52.22,11.168,52.275	9	5
+r3969367	Klüden	10	Saxony-Anhalt, Germany	11.342,52.367,11.455,52.425	9	4
+r3972226	Klein Rodensleben	10	Saxony-Anhalt, Germany	11.408,52.106,11.477,52.132	9	5
+r3974434	Klein Oschersleben	10	Saxony-Anhalt, Germany	11.317,52.001,11.373,52.053	9	0
+r3974435	Kleinalsleben	10	Saxony-Anhalt, Germany	11.248,51.956,11.281,51.999	7	0
+r3979987	Klein Ammensleben	10	Saxony-Anhalt, Germany	11.494,52.203,11.549,52.224	8	5
+r3997304	Klein Quenstedt	10	Saxony-Anhalt, Germany	11.046,51.909,11.091,51.957	8	0
 r4001325	Klay	4	Bomi County, Liberia	-11.049,6.54,-10.664,6.87	8	0
-r4006454	Klęka	10	Woj Wielkopolskie, Polska	17.398,52.051,17.475,52.087	9	0
-r4016570	Klaudyn	10	Woj Mazowieckie, Polska	20.834,52.261,20.881,52.291	10	6
-r4029357	Kliczkowy	10	Woj Pomorskie, Polska	17.878,53.932,17.909,53.952	7	0
-r4056373	Kleinropperhausen	11	Hessen, Deutschland	9.368,50.817,9.395,50.837	7	0
-r405655	Klepp	4	Rogaland, Norge	5.489,58.692,5.739,58.832	12	8
-r4096136	Kleparz	10	Woj Wielkopolskie, Polska	17.612,52.338,17.66,52.365	7	0
-r410313	Kleinkarlbach	10	Rheinland-Pfalz, Deutschland	8.142,49.529,8.173,49.546	10	5
-r414890	Klaffenbach	6	Sachsen, Deutschland	12.88,50.741,12.939,50.783	10	0
-r414897	Kleinolbersdorf-Altenhain	6	Sachsen, Deutschland	12.988,50.769,13.054,50.82	9	0
-r4152200	Kleinenglis	10	Hessen, Deutschland	9.218,51.062,9.268,51.095	9	0
-r416454	Kluisbergen	6	Vlaanderen, België / Belgique / Belgien	3.459,50.758,3.588,50.811	12	7
-r422691	Kleinniedesheim	10	Rheinland-Pfalz, Deutschland	8.293,49.58,8.344,49.6	10	5
-r4253220	Kleinsassen	10	Hessen, Deutschland	9.857,50.531,9.904,50.575	9	5
-r4265073	Kliny	10	Woj Łódzkie, Polska	20.207,51.36,20.231,51.377	7	0
-r436495	Klenovice	10	Jihočeský kraj, Česko	14.686,49.269,14.736,49.302	9	5
-r436575	Klíny	10	Ústecký kraj, Česko	13.513,50.612,13.586,50.67	10	4
-r437093	Kladeruby	10	Zlínský kraj, Česko	17.855,49.474,17.898,49.514	9	5
-r437112	Klokočná	5	Středočeský kraj, Česko	14.7,49.947,14.742,49.966	10	4
-r437138	Klíčany	10	Středočeský kraj, Česko	14.411,50.19,14.446,50.216	9	5
-r437165	Klecany	9	Středočeský kraj, Česko	14.384,50.164,14.453,50.206	11	6
-r437339	Klimkovice	9	Moravskoslezský kraj, Česko	18.094,49.763,18.152,49.811	11	7
-r437382	Kluky	10	Jihočeský kraj, Česko	14.216,49.294,14.282,49.338	9	5
-r437527	Klec	10	Jihočeský kraj, Česko	14.739,49.072,14.774,49.12	9	4
-r437719	Klášter Hradiště nad Jizerou	10	Středočeský kraj, Česko	14.921,50.518,14.965,50.545	10	5
-r438049	Kladníky	5	Olomoucký kraj, Česko	17.586,49.471,17.622,49.496	9	4
-r438083	Klopina	5	Olomoucký kraj, Česko	16.997,49.804,17.059,49.854	9	5
-r438229	Klášter	10	Plzeňský kraj, Česko	13.55,49.482,13.608,49.516	10	4
-r438343	Klokočí	5	Olomoucký kraj, Česko	17.665,49.529,17.703,49.572	9	4
-r438363	Klatovy	9	Plzeňský kraj, Česko	13.193,49.313,13.447,49.456	14	8
-r438393	Klenová	10	Plzeňský kraj, Česko	13.211,49.319,13.253,49.344	10	4
-r438455	Kladky	10	Olomoucký kraj, Česko	16.8,49.622,16.859,49.667	9	5
-r438457	Klenovice na Hané	5	Olomoucký kraj, Česko	17.183,49.383,17.243,49.428	9	5
-r438466	Klopotovice	5	Olomoucký kraj, Česko	17.219,49.44,17.272,49.459	9	4
-r438706	Kladruby	10	Jihočeský kraj, Česko	13.729,49.263,13.777,49.285	9	4
-r438867	Kladruby	9	Plzeňský kraj, Česko	12.875,49.663,13.037,49.742	12	6
-r439140	Klokočí	5	Liberecký kraj, Česko	15.202,50.589,15.233,50.616	9	4
-r439154	Kleneč	10	Ústecký kraj, Česko	14.222,50.382,14.27,50.405	9	5
-r439159	Klenčí pod Čerchovem	10	Plzeňský kraj, Česko	12.733,49.397,12.848,49.455	11	6
-r439166	Klapý	10	Ústecký kraj, Česko	13.968,50.415,14.021,50.447	10	5
-r439226	Klamoš	10	Královéhradecký kraj, Česko	15.439,50.095,15.525,50.14	9	5
-r439354	Kladruby	10	Ústecký kraj, Česko	13.811,50.602,13.851,50.619	9	5
-r439615	Klášterec nad Ohří	9	Ústecký kraj, Česko	13.117,50.349,13.254,50.442	13	8
-r439808	Kladruby	10	Plzeňský kraj, Česko	13.589,49.9,13.659,49.948	9	4
-r439809	Klabava	5	Plzeňský kraj, Česko	13.527,49.748,13.555,49.765	9	5
-r439992	Kladno	5	Pardubický kraj, Česko	15.955,49.755,16.003,49.78	9	4
-r440144	Klešice	10	Pardubický kraj, Česko	15.651,49.951,15.697,49.979	9	5
-r440224	Klášterská Lhota	5	Královéhradecký kraj, Česko	15.639,50.546,15.687,50.567	9	4
-r440346	Kladruby nad Labem	5	Pardubický kraj, Česko	15.429,50.045,15.505,50.111	11	5
-r440369	Klášterec nad Orlicí	10	Pardubický kraj, Česko	16.526,50.099,16.612,50.147	10	5
-r440592	Klatovec	5	Kraj Vysočina, Česko	15.283,49.213,15.343,49.235	9	3
-r440698	Klokočov	10	Kraj Vysočina, Česko	15.659,49.794,15.689,49.813	9	4
-r440934	Klobuky	10	Středočeský kraj, Česko	13.945,50.275,14.043,50.307	10	6
-r440979	Kladno	9	Středočeský kraj, Česko	14.041,50.117,14.177,50.182	15	9
-r441271	Klášterní Skalice	10	Středočeský kraj, Česko	14.977,50.008,15.009,50.035	10	4
-r441311	Klučov	10	Středočeský kraj, Česko	14.883,50.07,14.976,50.105	10	5
-r441334	Klobouky u Brna	9	Jihomoravský kraj, Česko	16.804,48.965,16.912,49.036	11	6
-r441409	Klučenice	5	Středočeský kraj, Česko	14.158,49.531,14.268,49.588	10	5
-r441435	Klentnice	10	Jihomoravský kraj, Česko	16.633,48.826,16.679,48.869	10	5
-r441596	Kladruby	5	Středočeský kraj, Česko	14.916,49.716,14.971,49.739	10	4
-r442144	Kladeruby nad Oslavou	5	Kraj Vysočina, Česko	16.134,49.111,16.205,49.158	9	4
-r442246	Klínec	5	Středočeský kraj, Česko	14.329,49.887,14.372,49.913	10	5
-r442351	Kly	10	Středočeský kraj, Česko	14.475,50.289,14.543,50.333	10	6
-r442559	Kluky	10	Středočeský kraj, Česko	14.701,50.414,14.747,50.445	9	3
-r442602	Kluky	10	Středočeský kraj, Česko	15.285,49.874,15.337,49.924	9	5
-r442609	Klučov	5	Kraj Vysočina, Česko	15.904,49.15,15.958,49.182	9	4
-r4427413	Kloster Zinna	10	Brandenburg, Deutschland	13.09,52.016,13.158,52.075	10	6
-r442913	Klein Gladebrügge	10	Schleswig-Holstein, Deutschland	10.299,53.905,10.351,53.923	9	5
-r442932	Klein Rönnau	10	Schleswig-Holstein, Deutschland	10.308,53.949,10.354,53.974	10	6
-r443782	Klingenthal	9	Sachsen, Deutschland	12.364,50.334,12.517,50.42	14	7
-r443947	Klein Offenseth-Sparrieshoop	6	Schleswig-Holstein, Deutschland	9.649,53.775,9.725,53.834	11	6
-r443950	Klein Nordende	10	Schleswig-Holstein, Deutschland	9.627,53.709,9.716,53.74	11	0
-r444330	Kleinmaischeid	10	Rheinland-Pfalz, Deutschland	7.582,50.487,7.628,50.529	12	6
-r4456131	Klein Ilsede	10	Niedersachsen, Deutschland	10.212,52.277,10.261,52.299	9	6
-r4463539	Klew-Kolonia	10	Woj Łódzkie, Polska	20.024,51.199,20.064,51.218	7	0
-r4463564	Klew	10	Woj Łódzkie, Polska	19.992,51.184,20.036,51.226	8	0
-r4464145	Klintsy	9	Брянская область, Россия	32.153,52.724,32.307,52.786	13	9
-r447955	Kleinmachnow	9	Brandenburg, Deutschland	13.158,52.392,13.25,52.421	14	8
-r4484890	Klevinė	11	Vilniaus apskritis, Lietuva	25.176,54.779,25.199,54.79	9	5
-r448557	Kleve	10	Schleswig-Holstein, Deutschland	9.359,53.951,9.437,53.978	10	5
-r4488974	Kleingartach	10	Baden-Württemberg, Deutschland	8.923,49.075,8.999,49.111	9	6
-r4511892	Klęczany	10	Woj Małopolskie, Polska	21.197,49.688,21.225,49.708	10	0
-r4512926	Klimkówka	10	Woj Małopolskie, Polska	21.059,49.527,21.12,49.565	11	0
-r4519637	Kloppenheim	10	Hessen, Deutschland	8.294,50.083,8.331,50.115	10	0
-r454540	Kleinblittersdorf	10	Saarland, Deutschland	7.028,49.112,7.129,49.181	12	8
-r4565143	Kluszkowce	10	Woj Małopolskie, Polska	20.279,49.436,20.338,49.492	11	6
-r4573312	Klikuszowa	10	Woj Małopolskie, Polska	19.95,49.504,20.025,49.546	10	6
-r4642394	Klasdorf	10	Brandenburg, Deutschland	13.515,51.987,13.609,52.056	8	4
-r4709671	Klyuchi	10	Сахалинская область, Россия	142.643,47.071,142.679,47.096	8	5
-r4719754	Klein Kienitz	10	Brandenburg, Deutschland	13.454,52.297,13.498,52.322	7	4
-r4726625	Kleszczów	10	Woj Śląskie, Polska	18.473,50.334,18.554,50.366	10	5
-r47292	Klausen - Chiusa	9	Trentino-Alto Adige/Südtirol, Italia	11.455,46.62,11.646,46.724	14	7
-r4756098	Klymivshchyna	11	Львівська область, Україна	23.315,49.621,23.318,49.622	8	1
-r51015	Klöch	10	Steiermark, Österreich	15.935,46.728,15.994,46.806	11	0
-r5190498	Klishchiv	10	Вінницька область, Україна	28.548,49.002,28.573,49.016	9	4
-r5243779	Klepovka	10	Воронежская область, Россия	40.402,50.677,40.469,50.729	8	0
-r5260804	Klitenka	10	Вінницька область, Україна	28.335,49.765,28.364,49.786	8	5
-r532327	Klein Wesenberg	10	Schleswig-Holstein, Deutschland	10.512,53.792,10.583,53.822	10	5
-r533502	Kloster Lehnin	10	Brandenburg, Deutschland	12.5,52.238,12.828,52.396	13	8
-r533991	Kleinkahl	10	Bayern, Deutschland	9.248,50.088,9.321,50.143	10	6
-r534351	Kleinostheim	10	Bayern, Deutschland	9.03,49.987,9.103,50.038	12	7
-r537830	Kleinern	10	Hessen, Deutschland	9.004,51.123,9.098,51.159	9	0
-r539321	Kleinzell	10	Niederösterreich, Österreich	15.649,47.885,15.798,48.036	11	5
-r539704	Klingelbach	10	Rheinland-Pfalz, Deutschland	7.931,50.255,7.997,50.297	10	5
-r540327	Kleinarl	10	Salzburg, Österreich	13.275,47.159,13.372,47.302	12	5
-r549805	Klipphausen	10	Sachsen, Deutschland	13.373,51.034,13.599,51.144	12	7
-r550777	Klein Wittensee	10	Schleswig-Holstein, Deutschland	9.71,54.382,9.745,54.411	10	4
-r555398	Klein-Pöchlarn	10	Niederösterreich, Österreich	15.187,48.214,15.258,48.232	10	6
-r5555282	Kliny	10	Woj Wielkopolskie, Polska	17.028,52.475,17.064,52.492	8	4
-r5559933	Kleinbottwar	10	Baden-Württemberg, Deutschland	9.265,48.97,9.32,48.991	9	0
-r5575593	Kletnia	10	Woj Lubelskie, Polska	21.748,51.604,21.791,51.65	8	0
-r5577613	Kleszczówka	10	Woj Lubelskie, Polska	21.89,51.559,21.923,51.582	8	4
-r5615418	Klitren	6	Daerah Istimewa Yogyakarta, Indonesia	110.378,-7.79,110.388,-7.779	8	0
-r5791633	Klewków	10	Woj Łódzkie, Polska	19.893,52.119,19.929,52.145	8	0
-r5802359	Klender	10	Daerah Khusus Ibukota Jakarta, Indonesia	106.894,-6.225,106.925,-6.213	10	0
-r5817235	Klosters	10	Graubünden/Grischun/Grigioni, Schweiz / Suisse / Svizzera / Svizra	9.79,46.763,10.097,46.937	14	0
-r5818327	Kloster Tempzin	6	Mecklenburg-Vorpommern, Deutschland	11.596,53.731,11.71,53.793	10	0
-r5886982	Klin	9	Московская область, Россия	36.664,56.307,36.817,56.378	14	9
-r5903794	Klecza	10	Woj Dolnoslaskie, Polska	15.612,50.995,15.65,51.019	9	0
-r5925991	Kladusnica	10	Централна Србија, Србија	22.491,44.599,22.592,44.644	8	5
-r5933892	Klesiv	9	Рівненська область, Україна	26.862,51.296,26.916,51.328	11	7
-r5937610	Klyuchi	10	Омская область, Россия	73.201,55.145,73.242,55.169	8	7
-r5938875	Kleban	10	Вінницька область, Україна	28.985,48.636,29.052,48.679	9	6
-r5983619	Klein Marzehns	11	Brandenburg, Deutschland	12.587,51.985,12.634,52.032	8	0
-r5997395	Klepzig	10	Brandenburg, Deutschland	12.485,52.001,12.581,52.046	0	4
-r6017696	Klenove	11	Вінницька область, Україна	28.517,48.772,28.534,48.785	7	4
-r6043331	Klimontów	10	Woj Małopolskie, Polska	20.299,50.199,20.351,50.241	9	6
-r6055218	Klecin	10	Woj Dolnoslaskie, Polska	16.564,50.89,16.597,50.906	8	0
-r6063319	Kleine-Brogel	10	Vlaanderen, België / Belgique / Belgien	5.436,51.156,5.489,51.189	10	0
+r4006454	Klęka	10	Greater Poland Voivodeship, Poland	17.398,52.051,17.475,52.087	9	0
+r4016570	Klaudyn	10	Masovian Voivodeship, Poland	20.834,52.261,20.881,52.291	10	6
+r4029357	Kliczkowy	10	Pomeranian Voivodeship, Poland	17.878,53.932,17.909,53.952	7	0
+r4056373	Kleinropperhausen	11	Hesse, Germany	9.368,50.817,9.395,50.837	7	0
+r405655	Klepp	5	Norway	5.072,58.624,5.739,58.842	12	8
+r4096136	Kleparz	10	Greater Poland Voivodeship, Poland	17.612,52.338,17.66,52.365	7	0
+r410313	Kleinkarlbach	10	Rhineland-Palatinate, Germany	8.142,49.529,8.173,49.546	10	5
+r4133080	Klein-Sinaai	10	Flanders, Belgium	3.971,51.169,4.009,51.214	9	0
+r4152200	Kleinenglis	10	Hesse, Germany	9.218,51.062,9.268,51.095	9	0
+r416454	Kluisbergen	5	Flanders, Belgium	3.459,50.758,3.588,50.811	12	7
+r422691	Kleinniedesheim	10	Rhineland-Palatinate, Germany	8.293,49.58,8.344,49.6	10	5
+r4253220	Kleinsassen	10	Hesse, Germany	9.857,50.531,9.904,50.575	9	5
+r4265073	Kliny	10	Łódź Voivodeship, Poland	20.207,51.36,20.231,51.377	7	0
+r436495	Klenovice	10	South Bohemian Region, Czechia	14.686,49.269,14.736,49.302	9	5
+r436575	Klíny	10	Ústí nad Labem Region, Czechia	13.513,50.612,13.586,50.67	10	4
+r437093	Kladeruby	10	Zlín Region, Czechia	17.855,49.474,17.898,49.514	9	5
+r437112	Klokočná	10	Central Bohemian Region, Czechia	14.7,49.947,14.742,49.966	10	4
+r437138	Klíčany	10	Central Bohemian Region, Czechia	14.411,50.19,14.446,50.216	9	5
+r437165	Klecany	9	Central Bohemian Region, Czechia	14.384,50.164,14.453,50.206	11	6
+r437339	Klimkovice	9	Moravian-Silesian Region, Czechia	18.094,49.763,18.152,49.811	11	7
+r437382	Kluky	10	South Bohemian Region, Czechia	14.216,49.294,14.282,49.338	9	5
+r437527	Klec	10	South Bohemian Region, Czechia	14.739,49.072,14.774,49.12	9	4
+r437719	Klášter Hradiště nad Jizerou	10	Central Bohemian Region, Czechia	14.921,50.518,14.965,50.545	10	5
+r438049	Kladníky	10	Olomouc Region, Czechia	17.586,49.471,17.622,49.496	9	4
+r438083	Klopina	10	Olomouc Region, Czechia	16.997,49.804,17.059,49.854	9	5
+r438229	Klášter	10	Plzeň Region, Czechia	13.55,49.482,13.608,49.516	10	4
+r438343	Klokočí	10	Olomouc Region, Czechia	17.665,49.529,17.703,49.572	9	4
+r438363	Klatovy	9	Plzeň Region, Czechia	13.193,49.313,13.447,49.456	14	8
+r438393	Klenová	10	Plzeň Region, Czechia	13.211,49.319,13.253,49.344	10	4
+r438455	Kladky	10	Olomouc Region, Czechia	16.8,49.622,16.859,49.667	9	5
+r438457	Klenovice na Hané	10	Olomouc Region, Czechia	17.183,49.383,17.243,49.428	9	5
+r438466	Klopotovice	10	Olomouc Region, Czechia	17.219,49.44,17.272,49.459	9	4
+r438706	Kladruby	10	South Bohemian Region, Czechia	13.729,49.263,13.777,49.285	9	4
+r438867	Kladruby	9	Plzeň Region, Czechia	12.875,49.663,13.037,49.742	12	6
+r439140	Klokočí	10	Liberec Region, Czechia	15.202,50.589,15.233,50.616	9	4
+r439154	Kleneč	10	Ústí nad Labem Region, Czechia	14.222,50.382,14.27,50.405	9	5
+r439159	Klenčí pod Čerchovem	10	Plzeň Region, Czechia	12.733,49.397,12.848,49.455	11	6
+r439166	Klapý	10	Ústí nad Labem Region, Czechia	13.968,50.415,14.021,50.447	10	5
+r439226	Klamoš	10	Hradec Králové Region, Czechia	15.439,50.095,15.525,50.14	9	5
+r439354	Kladruby	10	Ústí nad Labem Region, Czechia	13.811,50.602,13.851,50.619	9	5
+r439615	Klášterec nad Ohří	9	Ústí nad Labem Region, Czechia	13.117,50.349,13.254,50.442	13	8
+r439808	Kladruby	10	Plzeň Region, Czechia	13.589,49.9,13.659,49.948	9	4
+r439809	Klabava	10	Plzeň Region, Czechia	13.527,49.748,13.555,49.765	9	5
+r439992	Kladno	10	Pardubice Region, Czechia	15.955,49.755,16.003,49.78	9	4
+r440144	Klešice	10	Pardubice Region, Czechia	15.651,49.951,15.697,49.979	9	5
+r440224	Klášterská Lhota	10	Hradec Králové Region, Czechia	15.639,50.546,15.687,50.567	9	4
+r440346	Kladruby nad Labem	10	Pardubice Region, Czechia	15.429,50.045,15.505,50.111	11	5
+r440369	Klášterec nad Orlicí	10	Pardubice Region, Czechia	16.526,50.099,16.612,50.147	10	5
+r440592	Klatovec	10	Vysočina Region, Czechia	15.283,49.213,15.343,49.235	9	3
+r440698	Klokočov	10	Vysočina Region, Czechia	15.659,49.794,15.689,49.813	9	4
+r440934	Klobuky	10	Central Bohemian Region, Czechia	13.945,50.275,14.043,50.307	10	6
+r440979	Kladno	8	Central Bohemian Region, Czechia	14.041,50.117,14.177,50.182	15	9
+r441271	Klášterní Skalice	10	Central Bohemian Region, Czechia	14.977,50.008,15.009,50.035	10	4
+r441311	Klučov	10	Central Bohemian Region, Czechia	14.883,50.07,14.976,50.105	10	5
+r441334	Klobouky u Brna	9	South Moravian Region, Czechia	16.804,48.965,16.912,49.036	11	6
+r441409	Klučenice	10	Central Bohemian Region, Czechia	14.158,49.531,14.268,49.588	10	5
+r441435	Klentnice	10	South Moravian Region, Czechia	16.633,48.826,16.679,48.869	10	5
+r441596	Kladruby	10	Central Bohemian Region, Czechia	14.916,49.716,14.971,49.739	10	4
+r442144	Kladeruby nad Oslavou	10	Vysočina Region, Czechia	16.134,49.111,16.205,49.158	9	4
+r442246	Klínec	10	Central Bohemian Region, Czechia	14.329,49.887,14.372,49.913	10	5
+r442351	Kly	10	Central Bohemian Region, Czechia	14.475,50.289,14.543,50.333	10	6
+r442559	Kluky	10	Central Bohemian Region, Czechia	14.701,50.414,14.747,50.445	9	3
+r442602	Kluky	10	Central Bohemian Region, Czechia	15.285,49.874,15.337,49.924	9	5
+r442609	Klučov	10	Vysočina Region, Czechia	15.904,49.15,15.958,49.182	9	4
+r4427413	Kloster Zinna	10	Brandenburg, Germany	13.09,52.016,13.158,52.075	10	6
+r442913	Klein Gladebrügge	10	Schleswig-Holstein, Germany	10.299,53.905,10.351,53.923	9	5
+r442932	Klein Rönnau	10	Schleswig-Holstein, Germany	10.308,53.949,10.354,53.974	10	6
+r443782	Klingenthal	9	Saxony, Germany	12.364,50.334,12.517,50.42	14	7
+r443947	Klein Offenseth-Sparrieshoop	6	Schleswig-Holstein, Germany	9.649,53.775,9.725,53.834	11	6
+r443950	Klein Nordende	10	Schleswig-Holstein, Germany	9.627,53.709,9.716,53.74	11	0
+r444330	Kleinmaischeid	10	Rhineland-Palatinate, Germany	7.582,50.487,7.628,50.529	12	6
+r4453519	Klein Solschen	10	Lower Saxony, Germany	10.123,52.254,10.181,52.292	8	0
+r4456131	Klein Ilsede	10	Lower Saxony, Germany	10.212,52.277,10.261,52.299	9	6
+r4463539	Klew-Kolonia	10	Łódź Voivodeship, Poland	20.024,51.199,20.064,51.218	7	0
+r4463564	Klew	10	Łódź Voivodeship, Poland	19.992,51.184,20.036,51.226	8	0
+r4464145	Klintsy	9	Bryansk Oblast, Russia	32.153,52.724,32.307,52.786	13	9
+r447955	Kleinmachnow	9	Brandenburg, Germany	13.158,52.392,13.25,52.421	14	8
+r4484890	Klevinė	11	Vilnius County, Lithuania	25.176,54.779,25.199,54.79	9	5
+r448557	Kleve	10	Schleswig-Holstein, Germany	9.359,53.951,9.437,53.978	10	5
+r4488974	Kleingartach	10	Baden-Württemberg, Germany	8.923,49.075,8.999,49.111	9	6
+r4511892	Klęczany	10	Lesser Poland Voivodeship, Poland	21.197,49.688,21.225,49.708	10	0
+r4512926	Klimkówka	10	Lesser Poland Voivodeship, Poland	21.059,49.527,21.12,49.565	11	0
+r4519637	Kloppenheim	10	Hesse, Germany	8.294,50.083,8.331,50.115	10	0
+r454540	Kleinblittersdorf	10	Saarland, Germany	7.028,49.112,7.129,49.181	12	8
+r4565143	Kluszkowce	10	Lesser Poland Voivodeship, Poland	20.279,49.436,20.338,49.492	11	6
+r4573312	Klikuszowa	10	Lesser Poland Voivodeship, Poland	19.95,49.504,20.025,49.546	10	6
+r4642394	Klasdorf	10	Brandenburg, Germany	13.515,51.987,13.609,52.056	8	4
+r4718587	Klinke	10	Saxony-Anhalt, Germany	11.577,52.58,11.639,52.602	7	0
+r4719754	Klein Kienitz	10	Brandenburg, Germany	13.454,52.297,13.498,52.322	7	4
+r4721900	Kleinau	10	Saxony-Anhalt, Germany	11.457,52.785,11.54,52.826	0	5
+r4726625	Kleszczów	10	Silesian Voivodeship, Poland	18.473,50.334,18.554,50.366	10	5
+r47292	Klausen - Chiusa	9	Trentino – Alto Adige/Südtirol, Italy	11.455,46.62,11.646,46.724	14	7
+r51015	Klöch	10	Styria, Austria	15.935,46.728,15.994,46.806	11	0
+r5141724	Klucze	10	Lesser Poland Voivodeship, Poland	19.481,50.311,19.589,50.361	11	7
+r5190498	Klishchiv	10	Vinnytsia Oblast, Ukraine	28.548,49.002,28.573,49.016	9	4
+r5260804	Klitenka	10	Vinnytsia Oblast, Ukraine	28.335,49.765,28.364,49.786	8	5
+r532327	Klein Wesenberg	10	Schleswig-Holstein, Germany	10.512,53.792,10.583,53.822	10	5
+r534351	Kleinostheim	10	Bavaria, Germany	9.03,49.987,9.103,50.038	12	7
+r537830	Kleinern	10	Hesse, Germany	9.004,51.123,9.098,51.159	9	0
+r539321	Kleinzell	10	Lower Austria, Austria	15.649,47.885,15.798,48.036	11	5
+r539704	Klingelbach	10	Rhineland-Palatinate, Germany	7.931,50.255,7.997,50.297	10	5
+r540327	Kleinarl	10	Salzburg, Austria	13.275,47.159,13.372,47.302	12	5
+r5444301	Klein Ballerstedt	10	Saxony-Anhalt, Germany	11.676,52.737,11.718,52.754	6	3
+r549805	Klipphausen	10	Saxony, Germany	13.373,51.034,13.599,51.144	12	7
+r550777	Klein Wittensee	10	Schleswig-Holstein, Germany	9.71,54.382,9.745,54.411	10	4
+r5511863	Kleinenberg	10	North Rhine-Westphalia, Germany	8.917,51.561,9.017,51.612	9	0
+r555398	Klein-Pöchlarn	10	Lower Austria, Austria	15.187,48.214,15.258,48.232	10	6
+r5555282	Kliny	10	Greater Poland Voivodeship, Poland	17.028,52.475,17.064,52.492	8	4
+r5559933	Kleinbottwar	10	Baden-Württemberg, Germany	9.265,48.97,9.32,48.991	9	0
+r5575593	Kletnia	10	Lublin Voivodeship, Poland	21.748,51.604,21.791,51.65	8	0
+r5577613	Kleszczówka	10	Lublin Voivodeship, Poland	21.89,51.559,21.923,51.582	8	4
+r5615418	Klitren	6	Special Region of Yogyakarta, Indonesia	110.378,-7.79,110.388,-7.779	8	0
+r5632922	Klein Beuchow	10	Brandenburg, Germany	13.901,51.84,13.929,51.863	7	0
+r5632922	Klein Beuchow - Buchojc	10	Brandenburg, Germany	13.901,51.84,13.929,51.863	7	0
+r5632923	Klein Klessow - Klěšojc	10	Brandenburg, Germany	13.925,51.838,13.949,51.852	6	0
+r5632923	Klein Klessow	10	Brandenburg, Germany	13.925,51.838,13.949,51.852	6	0
+r5633782	Klimontów	9	Holy Cross Voivodeship, Poland	21.434,50.64,21.472,50.667	12	6
+r5763167	Kleszczewo	10	Greater Poland Voivodeship, Poland	17.163,52.307,17.202,52.349	10	5
+r5791633	Klewków	10	Łódź Voivodeship, Poland	19.893,52.119,19.929,52.145	8	0
+r5802359	Klender	10	Indonesia	106.894,-6.225,106.925,-6.213	10	0
+r5817235	Klosters	10	Grisons, Switzerland	9.79,46.763,10.097,46.937	14	0
+r5817235	Klosters Dorf	10	Grisons, Switzerland	9.79,46.763,10.097,46.937	14	0
+r5818327	Kloster Tempzin	6	Mecklenburg-Vorpommern, Germany	11.596,53.731,11.71,53.793	10	0
+r5828176	Kleineicholzheim	10	Baden-Württemberg, Germany	9.257,49.422,9.311,49.437	3	0
+r5886982	Klin	9	Moscow Oblast, Russia	36.664,56.307,36.817,56.378	14	9
+r5903794	Klecza	10	Lower Silesian Voivodeship, Poland	15.612,50.995,15.65,51.019	9	0
+r5925917	Kladovo	9	Central Serbia, Serbia	22.533,44.575,22.646,44.628	14	7
+r5925991	Kladusnica	10	Central Serbia, Serbia	22.491,44.599,22.592,44.644	8	5
+r5925991	Kladušnica	10	Central Serbia, Serbia	22.491,44.599,22.592,44.644	8	5
+r5933892	Klesiv	9	Rivne Oblast, Ukraine	26.862,51.296,26.916,51.328	11	7
+r5938875	Kleban	10	Vinnytsia Oblast, Ukraine	28.985,48.636,29.052,48.679	9	6
+r5983619	Klein Marzehns	11	Brandenburg, Germany	12.587,51.985,12.634,52.032	8	0
+r5997395	Klepzig	10	Brandenburg, Germany	12.485,52.001,12.581,52.046	0	4
+r6017696	Klenove	11	Vinnytsia Oblast, Ukraine	28.517,48.772,28.534,48.785	7	4
+r6043331	Klimontów	10	Lesser Poland Voivodeship, Poland	20.299,50.199,20.351,50.241	9	6
+r6055218	Klecin	10	Lower Silesian Voivodeship, Poland	16.564,50.89,16.597,50.906	8	0
+r6063319	Kleine-Brogel	10	Flanders, Belgium	5.436,51.156,5.489,51.189	10	0
 r6063628	Klori	11	New South Wales, Australia	150.674,-30.866,150.839,-30.752	0	0
-r6085858	Klęczany	10	Woj Małopolskie, Polska	20.608,49.655,20.641,49.685	10	0
-r6089443	Klimkówka	10	Woj Małopolskie, Polska	20.711,49.661,20.745,49.684	8	0
-r6100014	Klucze	10	Woj Dolnoslaskie, Polska	16.143,51.669,16.178,51.696	8	0
-r6105746	Kliszów	10	Woj Dolnoslaskie, Polska	16.338,51.484,16.374,51.504	8	0
-r6109452	Kleszczowice	10	Woj Dolnoslaskie, Polska	16.619,51.464,16.65,51.483	7	0
-r6133081	Klimontów	10	Woj Świętokrzyskie, Polska	20.009,50.5,20.056,50.545	8	5
-r6133082	Klimontówek	10	Woj Świętokrzyskie, Polska	20.035,50.51,20.076,50.531	7	4
-r6135176	Klemencice	10	Woj Świętokrzyskie, Polska	20.173,50.536,20.23,50.571	8	0
-r6205928	Kliszkowice	10	Woj Dolnoslaskie, Polska	16.839,51.427,16.895,51.46	8	0
-r6214461	Kluczyce	10	Woj Świętokrzyskie, Polska	19.792,50.717,19.813,50.754	7	4
-r6215413	Kļavas	10	Siguldas novads, Latvija	24.634,57.105,24.648,57.111	6	0
-r6243808	Klonów	10	Woj Dolnoslaskie, Polska	17.604,51.394,17.654,51.424	8	0
-r6261570	Klonów	10	Woj Świętokrzyskie, Polska	20.791,50.935,20.855,50.974	8	4
-r6287642	Klików	10	Woj Lubuskie, Polska	15.179,51.458,15.207,51.482	8	3
-r6304845	Klokocevac	10	Централна Србија, Србија	22.105,44.298,22.244,44.395	9	5
-r6304971	Klenje	10	Централна Србија, Србија	21.495,44.588,21.561,44.614	8	4
-r6305531	Klicevac	10	Централна Србија, Србија	21.235,44.713,21.347,44.774	10	5
-r6308339	Klenovnik	10	Централна Србија, Србија	21.158,44.681,21.214,44.718	9	5
-r6314250	Kladurovo	10	Централна Србија, Србија	21.474,44.397,21.597,44.451	9	5
-r6328354	Klympushi	10	Івано-Франківська область, Україна	24.215,48.428,24.229,48.436	8	4
-r6334528	Klacevica	10	Централна Србија, Србија	21.571,43.809,21.677,43.854	8	5
-r6354884	Klenovac	10	Централна Србија, Србија	22.413,44.089,22.493,44.136	8	3
-r6407697	Kluczowa	10	Woj Dolnoslaskie, Polska	16.74,50.632,16.777,50.664	8	0
-r6415025	Klepach	10	Општина Прилеп, Северна Македонија	21.417,41.191,21.472,41.211	9	0
-r6419561	Kletno	10	Woj Dolnoslaskie, Polska	16.847,50.251,16.885,50.267	11	0
-r6421868	Klimonty	10	Woj Mazowieckie, Polska	22.467,52.158,22.554,52.204	7	0
-r6427982	Kladnik	10	Општина Кичево, Северна Македонија	20.94,41.417,20.998,41.456	0	0
-r6436641	Kluki	10	Woj Pomorskie, Polska	17.326,54.663,17.361,54.691	11	3
-r6438453	Klenoec	11	Општина Кичево, Северна Македонија	20.78,41.47,20.821,41.503	0	0
-r6438467	Kliszów	10	Woj Świętokrzyskie, Polska	20.497,50.594,20.551,50.627	10	4
-r6456885	Klimeshtani	10	Општина Дебарца, Северна Македонија	20.752,41.24,20.779,41.278	0	0
-r6501208	Klępie Górne	10	Woj Świętokrzyskie, Polska	20.985,50.418,21.036,50.441	8	5
-r6501397	Klępie Dolne	10	Woj Świętokrzyskie, Polska	20.977,50.436,21.031,50.456	7	0
-r6503638	Klinovo	11	Општина Кавадарци, Северна Македонија	21.884,41.196,21.973,41.312	0	0
-r6548459	Kleczanów	10	Woj Świętokrzyskie, Polska	21.548,50.703,21.594,50.733	10	5
-r6558137	Klatterzan village	6	استان کردستان, ایران	46.519,35.282,46.842,35.554	8	0
-r6611425	Klonowo	10	Woj Kujawsko-Pomorskie, Polska	17.951,53.434,18.005,53.477	9	5
-r6612746	Klimovoye	11	Белгородская область, Россия	35.919,50.471,35.939,50.478	6	3
-r6624029	Klonowa Wola	10	Woj Mazowieckie, Polska	21.215,51.833,21.235,51.857	7	4
-r6643869	Kleinottweiler	10	Saarland, Deutschland	7.277,49.338,7.306,49.368	9	0
-r6644954	Klein Kreutz/Saaringen	10	Brandenburg, Deutschland	12.573,52.424,12.705,52.459	7	0
-r6649862	Klenike	10	Централна Србија, Србија	21.874,42.384,21.894,42.391	9	4
-r6655930	Klinovac	10	Централна Србија, Србија	21.838,42.394,21.896,42.434	8	5
-r6657861	Klasnice	11	Централна Србија, Србија	21.891,42.578,21.948,42.601	8	1
-r6659599	Klisurica	10	Централна Србија, Србија	22.063,42.558,22.128,42.587	8	3
-r6662935	Klisura	10	Централна Србија, Србија	22.355,42.673,22.442,42.785	10	4
-r6722509	Kletsk	9	Мінская вобласць, Беларусь	26.614,53.049,26.668,53.085	13	8
-r6722649	Klimavichy	9	Магілёўская вобласць, Беларусь	31.905,53.577,31.994,53.63	12	8
-r6722664	Klichaw	9	Магілёўская вобласць, Беларусь	29.307,53.476,29.371,53.515	11	7
-r6730766	Kleszczówek	10	Woj Podlaskie, Polska	22.872,54.261,22.926,54.291	7	0
-r6776160	Klejniki	10	Woj Podlaskie, Polska	23.345,52.809,23.449,52.888	9	5
-r6780234	Klukowicze	10	Woj Podlaskie, Polska	23.221,52.385,23.288,52.436	9	0
-r6780235	Klukowicze-Kolonia	11	Woj Podlaskie, Polska	23.263,52.391,23.28,52.399	7	0
-r6782491	Klonownica Mała	10	Woj Lubelskie, Polska	23.154,52.148,23.209,52.176	8	4
-r6782495	Klonownica-Plac	10	Woj Lubelskie, Polska	23.148,52.113,23.2,52.151	8	0
-r6783423	Klimkowicze	10	Woj Podlaskie, Polska	23.07,52.543,23.101,52.558	8	0
-r6787734	Klekotowo	10	Woj Podlaskie, Polska	22.747,52.383,22.797,52.403	7	0
-r6787765	Klukowo	10	Woj Podlaskie, Polska	22.756,52.439,22.807,52.462	8	0
-r6790511	Klepacze	10	Woj Podlaskie, Polska	22.676,52.489,22.71,52.515	8	0
-r6803641	Klonorejść	10	Woj Podlaskie, Polska	23.04,54.174,23.068,54.196	7	0
-r6810729	Klejwy	10	Woj Podlaskie, Polska	23.273,54.133,23.32,54.179	8	0
-r6817986	Klonowa Góra	10	Woj Podlaskie, Polska	22.707,54.085,22.731,54.102	7	3
-r6826225	Klisura	11	Општина Демир Капија, Северна Македонија	22.24,41.334,22.371,41.411	0	0
-r6829730	Klechevce	10	Општина Куманово, Северна Македонија	21.821,42.08,21.876,42.145	0	0
-r6833159	Klimówka	10	Woj Podlaskie, Polska	23.668,53.423,23.709,53.445	9	0
-r6836012	Klonowo	10	Woj Warmińsko-Mazurskie, Polska	19.944,53.508,19.968,53.53	0	0
-r6843770	Klyuchi	9	Алтайский край, Россия	79.133,52.233,79.2,52.271	10	7
-r6844434	Klin	10	Woj Podlaskie, Polska	23.558,53.259,23.576,53.274	7	0
-r6856115	Klewianka	10	Woj Podlaskie, Polska	22.783,53.464,22.857,53.521	8	0
-r6856213	Klonówko	6	Woj Warmińsko-Mazurskie, Polska	19.92,53.478,19.964,53.51	0	0
-r6856591	Kleszcze	10	Woj Podlaskie, Polska	22.521,53.209,22.571,53.231	7	0
-r6861950	Klimaszewnica	10	Woj Podlaskie, Polska	22.468,53.437,22.584,53.493	9	0
-r6862236	Klarów	10	Woj Lubelskie, Polska	22.935,51.22,22.987,51.244	8	0
-r6866897	Klimusin	10	Woj Lubelskie, Polska	22.878,51.086,22.912,51.11	7	0
-r6867588	Klęczany	10	Woj Podkarpackie, Polska	21.767,50.065,21.823,50.099	9	6
-r6878705	Klimy	10	Woj Warmińsko-Mazurskie, Polska	19.226,53.634,19.292,53.675	8	0
-r6880860	Klecie	10	Woj Podkarpackie, Polska	21.386,49.846,21.432,49.869	9	0
-r6885626	Klosterhöhe	11	Baden-Württemberg, Deutschland	9.586,49.721,9.595,49.731	6	0
-r6891670	Klonowo	10	Woj Warmińsko-Mazurskie, Polska	19.682,53.206,19.876,53.278	8	4
-r6895586	Klampučiai	10	Marijampolės apskritis, Lietuva	22.937,54.568,22.983,54.593	7	4
-r6917034	Klichy	10	Woj Podlaskie, Polska	22.891,52.656,22.937,52.685	9	0
-r6917112	Klempicz	10	Woj Wielkopolskie, Polska	16.423,52.738,16.537,52.793	9	0
-r6952200	Kleinkevelaer	11	Nordrhein-Westfalen, Deutschland	6.218,51.542,6.243,51.558	7	4
-r6964271	Klimkówka	10	Woj Podkarpackie, Polska	21.794,49.553,21.85,49.603	10	6
-r6983065	Kleyzavoda	10	Кемеровская область, Россия	86.074,54.679,86.098,54.694	0	5
-r6989518	Kliszów	10	Woj Podkarpackie, Polska	21.362,50.381,21.407,50.415	9	5
-r7037547	Klimasze	10	Woj Podlaskie, Polska	22.219,53,22.253,53.011	7	0
-r7046501	Klukowo-Kolonia	10	Woj Podlaskie, Polska	22.471,52.759,22.52,52.792	7	0
-r7052596	Klątwy	10	Woj Lubelskie, Polska	23.655,50.589,23.705,50.617	9	0
-r70577	Klichaw District	4	Магілёўская вобласць, Беларусь	28.943,53.279,29.841,53.763	11	8
-r70610	Klimavichy District	4	Магілёўская вобласць, Беларусь	31.576,53.411,32.501,53.821	10	8
-r7064471	Klocówka	10	Woj Lubelskie, Polska	23.295,50.536,23.328,50.56	7	0
-r7064505	Klekacz	10	Woj Lubelskie, Polska	23.527,50.458,23.553,50.477	7	0
-r7064536	Kleinröhrsdorf	10	Sachsen, Deutschland	13.954,51.118,14.005,51.149	8	0
-r7081827	Klesztów	10	Woj Lubelskie, Polska	23.676,51.022,23.733,51.076	8	3
-r7095321	Klepacze	10	Woj Podlaskie, Polska	23.05,53.089,23.102,53.121	10	6
-r7095992	Klimki	10	Woj Podlaskie, Polska	23.23,53.288,23.251,53.297	8	0
-r7105720	Kleosin	10	Woj Podlaskie, Polska	23.109,53.088,23.129,53.105	10	0
-r7106357	Klewinowo	10	Woj Podlaskie, Polska	23.171,52.963,23.227,53.005	8	0
-r71130	Kletsk District	4	Мінская вобласць, Беларусь	26.385,52.736,27.033,53.154	11	8
-r7167317	Kleinnaundorf	10	Sachsen, Deutschland	13.674,50.988,13.699,51.001	9	0
-r7206889	Klimontów	10	Woj Dolnoslaskie, Polska	16.297,51.684,16.35,51.703	7	0
-r7210510	Klajic	10	Централна Србија, Србија	21.704,42.78,21.766,42.844	9	3
-r7212317	Klonowy Dwór	10	Woj Warmińsko-Mazurskie, Polska	19.698,53.854,19.742,53.88	8	0
-r7251072	Klisura	10	Централна Србија, Србија	21.834,43.205,21.858,43.223	8	4
-r7281277	Klisura	10	Централна Србија, Србија	22.351,43.173,22.402,43.236	9	4
-r7281393	Klenje	11	Централна Србија, Србија	22.344,43.225,22.383,43.25	8	2
-r7299605	Klibiai	10	Klaipėdos apskritis, Lietuva	21.283,55.901,21.38,55.928	7	4
-r7449179	Klekotiv	10	Львівська область, Україна	25.188,50.15,25.203,50.159	10	4
-r7477861	Klėtkininkai	10	Marijampolės apskritis, Lietuva	22.759,54.478,22.813,54.533	5	2
-r75238	Klaus	10	Vorarlberg, Österreich	9.62,47.302,9.672,47.327	11	6
-r7543141	Kladzi	11	Мінская вобласць, Беларусь	28.971,54.299,28.977,54.305	5	0
-r7547125	Klimavičy	11	Мінская вобласць, Беларусь	27.596,53.803,27.626,53.813	8	4
-r7548930	Kliui	11	Мінская вобласць, Беларусь	27.305,53.851,27.316,53.859	6	0
-r7589632	Klyanowka	11	Магілёўская вобласць, Беларусь	32.363,53.431,32.377,53.441	5	2
-r7589657	Klin	11	Магілёўская вобласць, Беларусь	32.273,53.355,32.289,53.364	4	0
-r7594689	Kliny	10	Woj Lubelskie, Polska	22.662,51.161,22.689,51.182	8	0
-r7615978	Klubnichnaya	11	Новосибирская область, Россия	79.325,55.32,79.349,55.327	6	4
-r7623385	Klonowice	10	Woj Pomorskie, Polska	18.043,53.866,18.077,53.875	8	0
-r7625073	Klaskawa	10	Woj Pomorskie, Polska	18.036,53.761,18.074,53.794	8	4
-r7627172	Klaniny	10	Woj Pomorskie, Polska	18.174,53.806,18.21,53.837	9	0
-r7629547	Kleszczewo Kościerskie	10	Woj Pomorskie, Polska	18.362,53.98,18.416,54.011	9	0
-r76428	Klösterle	10	Vorarlberg, Österreich	10.054,47.073,10.222,47.158	11	5
-r7665931	Klipščiai	10	Klaipėdos apskritis, Lietuva	21.165,55.749,21.189,55.76	8	4
-r7667426	Kluczkowice	10	Woj Lubelskie, Polska	21.918,51.063,21.968,51.09	9	0
-r7667432	Kluczkowice-Osiedle	10	Woj Lubelskie, Polska	21.869,51.07,21.922,51.092	8	0
-r7688890	Kluków	11	Woj Dolnoslaskie, Polska	15.393,51.305,15.409,51.309	0	0
-r7757102	Klitnia	11	Житомирська область, Україна	29.422,50.836,29.447,50.845	7	3
-r7767451	Klementowice	10	Woj Lubelskie, Polska	22.095,51.328,22.177,51.385	10	6
-r7776142	Klin	10	Woj Lubelskie, Polska	22.164,51.52,22.182,51.527	7	2
-r7791444	Klementynów	10	Woj Lubelskie, Polska	22.659,51.512,22.684,51.531	8	4
-r7821174	Kletnya	9	Брянская область, Россия	33.183,53.373,33.286,53.416	11	8
-r7831308	Kleinensee	11	Schleswig-Holstein, Deutschland	10.795,53.931,10.8,53.932	0	0
-r7849691	Klybeck	6	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.586,47.571,7.598,47.583	10	0
-r7849692	Kleinhüningen	6	Basel-Stadt, Schweiz / Suisse / Svizzera / Svizra	7.587,47.575,7.605,47.59	11	0
-r7878519	Klein Eilstorf	10	Niedersachsen, Deutschland	9.451,52.801,9.497,52.834	7	0
-r7890319	Kliuchove	10	Луганська область, Україна	39.237,48.378,39.269,48.391	7	4
-r7928923	Klochkiv	10	Чернігівська область, Україна	31.573,51.594,31.605,51.625	8	5
-r7995510	Klieken	10	Sachsen-Anhalt, Deutschland	12.309,51.85,12.395,51.91	10	6
-r7997399	Klosterwalde	10	Brandenburg, Deutschland	13.471,53.147,13.589,53.197	7	5
-r7999975	Klymets	10	Львівська область, Україна	23.163,48.826,23.194,48.85	9	5
-r8008431	Klein Süntel	10	Niedersachsen, Deutschland	9.434,52.164,9.444,52.17	8	0
-r8017706	Klaticevo	10	Централна Србија, Србија	20.402,44.041,20.444,44.074	8	4
-r8034526	Klekova	10	Централна Србија, Србија	19.93,43.547,19.975,43.587	8	3
-r8076888	Kladnica	10	Централна Србија, Србија	20.014,43.389,20.077,43.437	9	5
-r8085059	Klenje	10	Централна Србија, Србија	19.4,44.759,19.474,44.853	10	6
-r8092430	Klupci	10	Централна Србија, Србија	19.231,44.519,19.27,44.562	11	7
-r8192437	Klipuh	6	Daerah Istimewa Yogyakarta, Indonesia	110.236,-7.906,110.243,-7.895	0	0
-r8225167	Klampis Ngasem	10	Jawa Timur, Indonesia	112.768,-7.296,112.784,-7.281	8	0
-r8327990	Kleinvach	10	Hessen, Deutschland	9.954,51.234,10.022,51.253	8	0
-r8334488	Klosterdorf	10	Brandenburg, Deutschland	13.927,52.57,13.987,52.617	9	0
-r8341166	Klinča Sela	10	Zagrebačka županija, Hrvatska	15.672,45.598,15.829,45.75	11	0
-r8350243	Klosterfelde	10	Brandenburg, Deutschland	13.435,52.771,13.508,52.822	11	0
-r8391752	Klanjec	4	Krapinsko-zagorska županija, Hrvatska	15.713,46,15.792,46.063	0	0
-r8411313	Kline	6	Pennsylvania, United States	-76.098,40.859,-75.958,40.913	9	0
-r8462071	Kloštar Ivanić	4	Zagrebačka županija, Hrvatska	16.367,45.716,16.525,45.814	0	0
-r8481599	Klisa	10	Osječko-baranjska županija, Hrvatska	18.803,45.458,18.852,45.482	10	4
-r8518858	Klossa	10	Sachsen-Anhalt, Deutschland	13.02,51.761,13.072,51.789	8	4
-r8518957	Kleinkorga	10	Sachsen-Anhalt, Deutschland	13.065,51.809,13.113,51.824	7	4
-r8520788	Kleindröben	10	Sachsen-Anhalt, Deutschland	12.802,51.708,12.871,51.756	7	5
-r8521328	Klöden	10	Sachsen-Anhalt, Deutschland	12.776,51.748,12.883,51.788	9	5
-r8660985	Klinci	10	Централна Србија, Србија	19.933,44.235,19.963,44.26	9	4
-r8664399	Kljuc	10	Централна Србија, Србија	20.027,44.206,20.069,44.25	9	5
-r8670393	Klasnic	10	Централна Србија, Србија	20.017,44.273,20.052,44.291	8	4
-r8670496	Klanica	10	Централна Србија, Србија	19.991,44.291,20.057,44.373	8	5
-r8718533	Kleinbernsdorf	10	Sachsen, Deutschland	12.556,50.843,12.571,50.852	7	0
-r8742595	Kloka	10	Централна Србија, Србија	20.764,44.269,20.836,44.321	9	5
-r8747764	Klisurica	10	Централна Србија, Србија	21.567,43.324,21.6,43.373	8	4
-r8774587	Klana	10	Primorsko-goranska županija, Hrvatska	14.303,45.385,14.488,45.537	11	0
-r8792694	Klakar	10	Brodsko-posavska županija, Hrvatska	18.06,45.077,18.222,45.153	10	6
-r8799758	Klaski	10	Woj Mazowieckie, Polska	21.06,52.606,21.073,52.619	8	0
-r8824704	Klenovnik	10	Varaždinska županija, Hrvatska	16.028,46.244,16.127,46.299	10	0
-r8834426	Kluizen	10	Vlaanderen, België / Belgique / Belgien	3.706,51.144,3.765,51.166	9	0
-r8898819	Kloštar Podravski	10	Koprivničko-križevačka županija, Hrvatska	17.091,45.881,17.212,46.004	10	0
-r8920078	Kleinzerlang	11	Brandenburg, Deutschland	12.885,53.169,12.931,53.196	9	0
-r8932285	Kluet Tengah	5	Aceh, Indonesia	97.234,3.158,97.486,3.639	8	0
-r8932294	Kluet Utara	5	Aceh, Indonesia	97.293,3.071,97.398,3.17	8	0
-r8932295	Kluet Timur	5	Aceh, Indonesia	97.348,3.034,97.598,3.423	8	0
-r8932296	Kluet Selatan	5	Aceh, Indonesia	97.282,2.958,97.458,3.086	8	0
-r9050009	Klokot - Kllokot	10	Rajoni i Gjilanit / Gnjilanski okrug, Kosova / Kosovo	21.355,42.348,21.391,42.384	12	6
-r905602	Kleinzell im Mühlkreis	10	Oberösterreich, Österreich	13.969,48.433,14.033,48.488	10	6
-r9076831	Kljajicevo	10	Војводина, Србија	19.204,45.726,19.395,45.84	12	7
-r9083725	Klony	10	Woj Wielkopolskie, Polska	17.234,52.342,17.276,52.364	8	0
-r9092912	Klemzig	6	South Australia, Australia	138.626,-34.888,138.648,-34.868	11	0
-r909426	Klam	10	Oberösterreich, Österreich	14.757,48.213,14.818,48.249	11	4
-r9188262	Klosterheide	11	Brandenburg, Deutschland	12.938,52.98,12.992,53.007	0	0
-r9337270	Klenove	11	Чернігівська область, Україна	31.86,50.719,31.871,50.724	7	3
-r9337532	Kleßen	10	Brandenburg, Deutschland	12.434,52.716,12.545,52.761	8	0
-r935162	Kleinaitingen	10	Bayern, Deutschland	10.82,48.178,10.898,48.231	11	6
-r935173	Klosterlechfeld	10	Bayern, Deutschland	10.824,48.147,10.852,48.163	11	6
-r935658	Klippans kommun	4	Skåne län, Sverige	12.981,56.001,13.523,56.232	11	8
-r93909	Klein Schauen	10	Brandenburg, Deutschland	13.835,52.241,13.886,52.264	7	0
-r9396699	Klychkove	10	Черкаська область, Україна	31.276,49.247,31.293,49.252	6	1
-r9482425	Klein-Gelmen	10	Vlaanderen, België / Belgique / Belgien	5.266,50.75,5.29,50.779	8	0
-r952228	Kleve	10	Schleswig-Holstein, Deutschland	9.108,54.287,9.155,54.352	10	5
+r6085858	Klęczany	10	Lesser Poland Voivodeship, Poland	20.608,49.655,20.641,49.685	10	0
+r6089443	Klimkówka	10	Lesser Poland Voivodeship, Poland	20.711,49.661,20.745,49.684	8	0
+r6100014	Klucze	10	Lower Silesian Voivodeship, Poland	16.143,51.669,16.178,51.696	8	0
+r6105746	Kliszów	10	Lower Silesian Voivodeship, Poland	16.338,51.484,16.374,51.504	8	0
+r6109452	Kleszczowice	10	Lower Silesian Voivodeship, Poland	16.619,51.464,16.65,51.483	7	0
+r6133081	Klimontów	10	Holy Cross Voivodeship, Poland	20.009,50.5,20.056,50.545	8	5
+r6133082	Klimontówek	10	Holy Cross Voivodeship, Poland	20.035,50.51,20.076,50.531	7	4
+r6135176	Klemencice	10	Holy Cross Voivodeship, Poland	20.173,50.536,20.23,50.571	8	0
+r6153849	Kleinenmarpe	10	North Rhine-Westphalia, Germany	8.972,51.961,9.019,51.984	7	0
+r6170912	Kluczewsko	10	Holy Cross Voivodeship, Poland	19.88,50.907,19.951,50.94	10	5
+r6205928	Kliszkowice	10	Lower Silesian Voivodeship, Poland	16.839,51.427,16.895,51.46	8	0
+r6214461	Kluczyce	10	Holy Cross Voivodeship, Poland	19.792,50.717,19.813,50.754	7	4
+r6215413	Kļavas	10	Latvia	24.634,57.105,24.648,57.111	6	0
+r6236721	Kleindehsa	10	Saxony, Germany	14.569,51.09,14.605,51.12	8	5
+r6243808	Klonów	10	Lower Silesian Voivodeship, Poland	17.604,51.394,17.654,51.424	8	0
+r6261570	Klonów	10	Holy Cross Voivodeship, Poland	20.791,50.935,20.855,50.974	8	4
+r6287642	Klików	10	Lubusz Voivodeship, Poland	15.179,51.458,15.207,51.482	8	3
+r6304845	Klokočevac	10	Central Serbia, Serbia	22.105,44.298,22.244,44.395	9	5
+r6304845	Klokocevac	10	Central Serbia, Serbia	22.105,44.298,22.244,44.395	9	5
+r6304971	Klenje	10	Central Serbia, Serbia	21.495,44.588,21.561,44.614	8	4
+r6305531	Klicevac	10	Central Serbia, Serbia	21.235,44.713,21.347,44.774	10	5
+r6305531	Kličevac	10	Central Serbia, Serbia	21.235,44.713,21.347,44.774	10	5
+r6308339	Klenovnik	10	Central Serbia, Serbia	21.158,44.681,21.214,44.718	9	5
+r6314250	Kladurovo	10	Central Serbia, Serbia	21.474,44.397,21.597,44.451	9	5
+r6328354	Klympushi	10	Ivano-Frankivsk Oblast, Ukraine	24.215,48.428,24.229,48.436	8	4
+r6334528	Klacevica	10	Central Serbia, Serbia	21.571,43.809,21.677,43.854	8	5
+r6354884	Klenovac	10	Central Serbia, Serbia	22.413,44.089,22.493,44.136	8	3
+r6407697	Kluczowa	10	Lower Silesian Voivodeship, Poland	16.74,50.632,16.777,50.664	8	0
+r6415025	Klepach	10	North Macedonia	21.417,41.191,21.472,41.211	9	0
+r6419561	Kletno	10	Lower Silesian Voivodeship, Poland	16.847,50.251,16.885,50.267	11	0
+r6421868	Klimonty	10	Masovian Voivodeship, Poland	22.467,52.158,22.554,52.204	7	0
+r6427982	Kladnik	10	North Macedonia	20.94,41.417,20.998,41.456	0	0
+r6436641	Kluki	10	Pomeranian Voivodeship, Poland	17.326,54.663,17.361,54.691	11	3
+r6438453	Klenoec	10	North Macedonia	20.78,41.47,20.821,41.503	0	0
+r6438467	Kliszów	10	Holy Cross Voivodeship, Poland	20.497,50.594,20.551,50.627	10	4
+r6456885	Klimeshtani	10	North Macedonia	20.752,41.24,20.779,41.278	0	0
+r6501208	Klępie Górne	10	Holy Cross Voivodeship, Poland	20.985,50.418,21.036,50.441	8	5
+r6501397	Klępie Dolne	10	Holy Cross Voivodeship, Poland	20.977,50.436,21.031,50.456	7	0
+r6503638	Klinovo	11	North Macedonia	21.884,41.196,21.973,41.312	8	0
+r6548459	Kleczanów	10	Holy Cross Voivodeship, Poland	21.548,50.703,21.594,50.733	10	5
+r6558137	Klatterzan village	6	Kurdistan Province, Iran	46.519,35.282,46.842,35.554	8	0
+r6611425	Klonowo	10	Kuyavian-Pomeranian Voivodeship, Poland	17.951,53.434,18.005,53.477	9	5
+r6624029	Klonowa Wola	10	Masovian Voivodeship, Poland	21.215,51.833,21.235,51.857	7	4
+r6643869	Kleinottweiler	10	Saarland, Germany	7.277,49.338,7.306,49.368	9	0
+r6644954	Klein Kreutz/Saaringen	10	Brandenburg, Germany	12.573,52.424,12.705,52.459	8	0
+r6649862	Klenike	10	Central Serbia, Serbia	21.874,42.384,21.894,42.391	9	4
+r6655930	Klinovac	10	Central Serbia, Serbia	21.838,42.394,21.896,42.434	8	5
+r6657861	Klasnice	11	Central Serbia, Serbia	21.891,42.578,21.948,42.601	8	1
+r6659599	Klisurica	10	Central Serbia, Serbia	22.063,42.558,22.128,42.587	8	3
+r6662935	Klisura	10	Central Serbia, Serbia	22.355,42.673,22.442,42.785	10	4
+r6722509	Kletsk	9	Minsk Region, Belarus	26.614,53.049,26.668,53.085	13	8
+r6722649	Klimavichy	9	Mahilyow Region, Belarus	31.905,53.577,31.994,53.63	12	8
+r6722664	Klichaw	9	Mahilyow Region, Belarus	29.307,53.476,29.371,53.515	11	7
+r6730766	Kleszczówek	10	Podlachia Voivodeship, Poland	22.872,54.261,22.926,54.291	7	0
+r6739644	Kleinenbreden	10	North Rhine-Westphalia, Germany	9.227,51.832,9.253,51.84	6	0
+r6776160	Klejniki	10	Podlachia Voivodeship, Poland	23.345,52.809,23.449,52.888	9	5
+r6780234	Klukowicze	10	Podlachia Voivodeship, Poland	23.221,52.385,23.288,52.436	9	0
+r6780235	Klukowicze-Kolonia	11	Podlachia Voivodeship, Poland	23.263,52.391,23.28,52.399	7	0
+r6782491	Klonownica Mała	10	Lublin Voivodeship, Poland	23.154,52.148,23.208,52.176	8	4
+r6782495	Klonownica-Plac	10	Lublin Voivodeship, Poland	23.148,52.113,23.2,52.151	8	0
+r6783423	Klimkowicze	10	Podlachia Voivodeship, Poland	23.07,52.543,23.101,52.558	8	0
+r6787734	Klekotowo	10	Podlachia Voivodeship, Poland	22.747,52.383,22.797,52.403	7	0
+r6787765	Klukowo	10	Podlachia Voivodeship, Poland	22.756,52.439,22.807,52.462	8	0
+r6790511	Klepacze	10	Podlachia Voivodeship, Poland	22.676,52.489,22.71,52.515	8	0
+r6803641	Klonorejść	10	Podlachia Voivodeship, Poland	23.04,54.174,23.068,54.196	7	0
+r6810729	Klejwy	10	Podlachia Voivodeship, Poland	23.273,54.133,23.32,54.179	8	0
+r6817986	Klonowa Góra	10	Podlachia Voivodeship, Poland	22.707,54.085,22.731,54.102	7	3
+r6826225	Klisura	11	North Macedonia	22.24,41.334,22.371,41.411	0	0
+r6829730	Klechevce	10	North Macedonia	21.821,42.08,21.876,42.145	0	0
+r6833159	Klimówka	10	Podlachia Voivodeship, Poland	23.668,53.423,23.709,53.445	9	0
+r6836012	Klonowo	10	Warmian-Masurian Voivodeship, Poland	19.944,53.508,19.968,53.53	0	0
+r6843770	Klyuchi	9	Altai Krai, Russia	79.133,52.233,79.2,52.271	10	7
+r6844434	Klin	10	Podlachia Voivodeship, Poland	23.558,53.259,23.576,53.274	7	0
+r6856115	Klewianka	10	Podlachia Voivodeship, Poland	22.783,53.464,22.857,53.521	8	0
+r6856213	Klonówko	6	Warmian-Masurian Voivodeship, Poland	19.92,53.478,19.964,53.51	0	0
+r6856591	Kleszcze	10	Podlachia Voivodeship, Poland	22.521,53.209,22.571,53.231	7	0
+r6861950	Klimaszewnica	10	Podlachia Voivodeship, Poland	22.468,53.437,22.584,53.493	9	0
+r6862236	Klarów	10	Lublin Voivodeship, Poland	22.935,51.22,22.987,51.244	8	0
+r6866897	Klimusin	10	Lublin Voivodeship, Poland	22.878,51.086,22.912,51.11	7	0
+r6867588	Klęczany	10	Subcarpathian Voivodeship, Poland	21.767,50.065,21.823,50.099	9	6
+r6878705	Klimy	10	Warmian-Masurian Voivodeship, Poland	19.226,53.634,19.292,53.675	8	0
+r6880860	Klecie	10	Subcarpathian Voivodeship, Poland	21.386,49.846,21.432,49.869	9	0
+r6885626	Klosterhöhe	11	Baden-Württemberg, Germany	9.586,49.721,9.595,49.731	6	0
+r6891670	Klonowo	10	Warmian-Masurian Voivodeship, Poland	19.682,53.206,19.876,53.278	8	4
+r6895586	Klampučiai	10	Marijampolė County, Lithuania	22.937,54.568,22.983,54.593	7	4
+r6917034	Klichy	10	Podlachia Voivodeship, Poland	22.891,52.656,22.937,52.685	9	0
+r6917112	Klempicz	10	Greater Poland Voivodeship, Poland	16.423,52.738,16.537,52.793	9	0
+r6952200	Kleinkevelaer	11	North Rhine-Westphalia, Germany	6.218,51.542,6.243,51.558	7	4
+r6964271	Klimkówka	10	Subcarpathian Voivodeship, Poland	21.794,49.553,21.85,49.603	10	6
+r6989518	Kliszów	10	Subcarpathian Voivodeship, Poland	21.362,50.381,21.407,50.415	9	5
+r7037547	Klimasze	10	Podlachia Voivodeship, Poland	22.219,53,22.253,53.011	7	0
+r7046500	Klukowo	10	Podlachia Voivodeship, Poland	22.484,52.764,22.517,52.785	10	5
+r7046501	Klukowo-Kolonia	10	Podlachia Voivodeship, Poland	22.471,52.759,22.52,52.792	7	0
+r7052596	Klątwy	10	Lublin Voivodeship, Poland	23.655,50.589,23.705,50.617	9	0
+r70577	Klichaw District	4	Mahilyow Region, Belarus	28.943,53.279,29.841,53.763	11	8
+r70610	Klimavichy District	4	Mahilyow Region, Belarus	31.576,53.411,32.501,53.821	10	8
+r7064471	Klocówka	10	Lublin Voivodeship, Poland	23.295,50.536,23.328,50.56	7	0
+r7064505	Klekacz	10	Lublin Voivodeship, Poland	23.527,50.458,23.553,50.477	7	0
+r7064536	Kleinröhrsdorf	10	Saxony, Germany	13.954,51.118,14.005,51.149	8	0
+r7081827	Klesztów	10	Lublin Voivodeship, Poland	23.676,51.022,23.733,51.076	8	3
+r7095321	Klepacze	10	Podlachia Voivodeship, Poland	23.05,53.089,23.102,53.121	10	6
+r7095992	Klimki	10	Podlachia Voivodeship, Poland	23.23,53.288,23.251,53.297	8	0
+r7105720	Kleosin	10	Podlachia Voivodeship, Poland	23.109,53.088,23.129,53.105	10	0
+r7106357	Klewinowo	10	Podlachia Voivodeship, Poland	23.171,52.963,23.227,53.005	8	0
+r71130	Kletsk District	4	Minsk Region, Belarus	26.385,52.736,27.033,53.154	11	8
+r7167317	Kleinnaundorf	10	Saxony, Germany	13.674,50.988,13.699,51.001	9	0
+r7206889	Klimontów	10	Lower Silesian Voivodeship, Poland	16.297,51.684,16.35,51.703	7	0
+r7210510	Klajic	10	Central Serbia, Serbia	21.704,42.78,21.766,42.844	9	3
+r7212317	Klonowy Dwór	10	Warmian-Masurian Voivodeship, Poland	19.698,53.854,19.742,53.88	8	0
+r7251072	Klisura	10	Central Serbia, Serbia	21.834,43.205,21.858,43.223	8	4
+r7263600	Klein Rossau	10	Saxony-Anhalt, Germany	11.606,52.771,11.685,52.792	7	0
+r7281277	Klisura	10	Central Serbia, Serbia	22.351,43.173,22.402,43.236	9	4
+r7281393	Klenje	11	Central Serbia, Serbia	22.344,43.225,22.383,43.25	8	2
+r7299605	Klibiai	10	Klaipėda County, Lithuania	21.283,55.901,21.38,55.928	7	4
+r7429401	Kleinkahl	10	Bavaria, Germany	9.271,50.093,9.31,50.11	4	6
+r7431213	Kleinlaudenbach	10	Bavaria, Germany	9.261,50.088,9.287,50.103	7	4
+r7449179	Klekotiv	10	Lviv Oblast, Ukraine	25.188,50.15,25.203,50.159	10	4
+r7477861	Klėtkininkai	10	Marijampolė County, Lithuania	22.759,54.478,22.813,54.533	5	2
+r75238	Klaus	10	Vorarlberg, Austria	9.62,47.302,9.672,47.327	11	6
+r7589632	Klyanowka	11	Mahilyow Region, Belarus	32.363,53.431,32.377,53.441	5	2
+r7589657	Klin	11	Mahilyow Region, Belarus	32.273,53.355,32.289,53.364	4	0
+r7594689	Kliny	10	Lublin Voivodeship, Poland	22.662,51.161,22.689,51.182	8	0
+r7623385	Klonowice	10	Pomeranian Voivodeship, Poland	18.043,53.866,18.077,53.875	8	0
+r7625073	Klaskawa	10	Pomeranian Voivodeship, Poland	18.036,53.761,18.074,53.794	8	4
+r7627172	Klaniny	10	Pomeranian Voivodeship, Poland	18.174,53.806,18.21,53.837	9	0
+r7629547	Kleszczewo Kościerskie	10	Pomeranian Voivodeship, Poland	18.362,53.98,18.416,54.011	9	0
+r76428	Klösterle	10	Vorarlberg, Austria	10.054,47.073,10.222,47.158	11	5
+r7665931	Klipščiai	10	Klaipėda County, Lithuania	21.165,55.749,21.189,55.76	8	4
+r7667426	Kluczkowice	10	Lublin Voivodeship, Poland	21.918,51.063,21.968,51.09	9	0
+r7667432	Kluczkowice-Osiedle	10	Lublin Voivodeship, Poland	21.869,51.07,21.922,51.092	8	0
+r7683353	Kleinhirschbach	10	Baden-Württemberg, Germany	9.538,49.214,9.614,49.241	0	0
+r7688890	Kluków	11	Lower Silesian Voivodeship, Poland	15.393,51.305,15.409,51.309	0	0
+r7757102	Klitnia	11	Zhytomyr Oblast, Ukraine	29.422,50.836,29.447,50.845	7	3
+r7767451	Klementowice	10	Lublin Voivodeship, Poland	22.095,51.328,22.177,51.385	10	6
+r7776142	Klin	10	Lublin Voivodeship, Poland	22.164,51.52,22.182,51.527	7	2
+r7791444	Klementynów	10	Lublin Voivodeship, Poland	22.659,51.512,22.684,51.531	8	4
+r7821174	Kletnya	9	Bryansk Oblast, Russia	33.183,53.373,33.286,53.416	11	8
+r7831308	Kleinensee	11	Schleswig-Holstein, Germany	10.795,53.931,10.8,53.932	0	0
+r7878519	Klein Eilstorf	10	Lower Saxony, Germany	9.451,52.801,9.497,52.834	7	0
+r7890319	Kliuchove	10	Luhansk Oblast, Ukraine	39.237,48.378,39.269,48.391	7	4
+r7928923	Klochkiv	10	Chernihiv Oblast, Ukraine	31.573,51.594,31.605,51.625	8	5
+r7995510	Klieken	10	Saxony-Anhalt, Germany	12.309,51.85,12.395,51.91	10	6
+r7997399	Klosterwalde	10	Brandenburg, Germany	13.471,53.147,13.589,53.197	7	5
+r8004988	Kleibrok	11	Lower Saxony, Germany	8.182,53.256,8.236,53.289	0	4
+r8008431	Klein Süntel	10	Lower Saxony, Germany	9.434,52.164,9.444,52.17	8	0
+r8017706	Klaticevo	10	Central Serbia, Serbia	20.402,44.041,20.444,44.074	8	4
+r8023710	Klein Hutbergen	10	Lower Saxony, Germany	9.184,52.921,9.217,52.946	7	0
+r8034526	Klekova	10	Central Serbia, Serbia	19.93,43.547,19.975,43.587	8	3
+r8076888	Kladnica	10	Central Serbia, Serbia	20.014,43.389,20.077,43.437	9	5
+r8085059	Klenje	10	Central Serbia, Serbia	19.4,44.759,19.474,44.853	10	6
+r8092430	Klupci	10	Central Serbia, Serbia	19.231,44.519,19.27,44.562	11	7
+r8145010	Klengen	10	Baden-Württemberg, Germany	8.454,47.987,8.521,48.017	4	6
+r8192437	Klipuh	6	Special Region of Yogyakarta, Indonesia	110.236,-7.906,110.243,-7.895	0	0
+r8225167	Klampis Ngasem	10	East Java, Indonesia	112.768,-7.296,112.784,-7.281	8	0
+r8327990	Kleinvach	10	Hesse, Germany	9.954,51.234,10.022,51.253	8	0
+r8334488	Klosterdorf	10	Brandenburg, Germany	13.927,52.57,13.987,52.617	9	0
+r8341166	Klinča Sela	10	Croatia	15.672,45.598,15.829,45.75	11	6
+r8350243	Klosterfelde	10	Brandenburg, Germany	13.435,52.771,13.508,52.822	11	0
+r8411313	Kline Township	6	Pennsylvania, United States	-76.098,40.859,-75.958,40.913	9	0
+r8481599	Klisa	10	Croatia	18.803,45.458,18.852,45.482	10	4
+r8518858	Klossa	10	Saxony-Anhalt, Germany	13.02,51.761,13.072,51.789	8	4
+r8518957	Kleinkorga	10	Saxony-Anhalt, Germany	13.065,51.809,13.113,51.824	7	4
+r8520788	Kleindröben	10	Saxony-Anhalt, Germany	12.802,51.708,12.871,51.756	7	5
+r8521328	Klöden	10	Saxony-Anhalt, Germany	12.776,51.748,12.883,51.788	9	5
+r8660985	Klinci	10	Central Serbia, Serbia	19.933,44.235,19.963,44.26	9	4
+r8664399	Kljuc	10	Central Serbia, Serbia	20.027,44.206,20.069,44.25	9	5
+r8670393	Klasnic	10	Central Serbia, Serbia	20.017,44.273,20.052,44.291	8	4
+r8670496	Klanica	10	Central Serbia, Serbia	19.991,44.291,20.057,44.373	8	5
+r8718533	Kleinbernsdorf	10	Saxony, Germany	12.556,50.843,12.571,50.852	7	0
+r8742595	Kloka	10	Central Serbia, Serbia	20.764,44.269,20.836,44.321	9	5
+r8747764	Klisurica	10	Central Serbia, Serbia	21.567,43.324,21.6,43.373	8	4
+r8774587	Klana	10	Croatia	14.303,45.385,14.488,45.537	11	6
+r8792694	Klakar	10	Croatia	18.06,45.077,18.222,45.153	10	6
+r8799758	Klaski	10	Masovian Voivodeship, Poland	21.06,52.606,21.073,52.619	8	0
+r8812798	Klobuk	10	Republika Srpska, Bosnia and Herzegovina	18.501,42.705,18.57,42.735	0	0
+r8824704	Klenovnik	10	Croatia	16.028,46.244,16.127,46.299	10	5
+r8834426	Kluizen	10	Flanders, Belgium	3.706,51.144,3.765,51.166	9	0
+r8898819	Kloštar Podravski	10	Croatia	17.091,45.881,17.212,46.004	10	6
+r8920078	Kleinzerlang	11	Brandenburg, Germany	12.885,53.169,12.931,53.196	9	0
+r8932285	Kluet Tengah	4	Aceh, Indonesia	97.234,3.158,97.485,3.639	8	0
+r8932294	Kluet Utara	4	Aceh, Indonesia	97.293,3.071,97.398,3.17	8	0
+r8932295	Kluet Timur	4	Aceh, Indonesia	97.348,3.034,97.598,3.423	8	0
+r8932296	Kluet Selatan	4	Aceh, Indonesia	97.282,2.958,97.458,3.086	8	0
+r9050009	Klokot - Kllokot	10	Kosovo	21.355,42.348,21.391,42.384	12	6
+r905602	Kleinzell im Mühlkreis	10	Upper Austria, Austria	13.969,48.433,14.033,48.488	10	6
+r9076831	Kljajicevo	10	Vojvodina, Serbia	19.204,45.726,19.395,45.84	12	7
+r9083725	Klony	10	Greater Poland Voivodeship, Poland	17.234,52.342,17.276,52.364	8	0
+r909426	Klam	10	Upper Austria, Austria	14.757,48.213,14.818,48.249	11	4
+r913757	Klein Bümmerstede	11	Lower Saxony, Germany	8.204,53.064,8.227,53.086	0	0
+r9188262	Klosterheide	11	Brandenburg, Germany	12.938,52.98,12.992,53.007	0	0
+r9337270	Klenove	11	Chernihiv Oblast, Ukraine	31.86,50.719,31.871,50.724	7	3
+r9337532	Kleßen	10	Brandenburg, Germany	12.434,52.716,12.545,52.761	8	0
+r935162	Kleinaitingen	10	Bavaria, Germany	10.82,48.178,10.898,48.231	11	6
+r935173	Klosterlechfeld	10	Bavaria, Germany	10.824,48.147,10.852,48.163	11	6
+r935658	Klippans kommun	5	Skåne County, Sweden	12.981,56.001,13.523,56.232	11	8
+r93909	Klein Schauen	10	Brandenburg, Germany	13.835,52.241,13.886,52.264	7	0
+r9396699	Klychkove	10	Cherkasy Oblast, Ukraine	31.276,49.247,31.293,49.252	6	1
+r9476920	Kleinwelka - Mały Wjelkow	10	Saxony, Germany	14.386,51.206,14.407,51.221	11	5
+r9482425	Klein-Gelmen	10	Flanders, Belgium	5.266,50.75,5.29,50.779	8	0
+r952228	Kleve	10	Schleswig-Holstein, Germany	9.108,54.287,9.155,54.352	10	5
 r9563110	Kloo Lake	11	Yukon, Canada	-137.884,60.91,-137.83,60.934	0	0
 r9563152	Klukshu	11	Yukon, Canada	-137.02,60.287,-136.972,60.312	0	0
-r9626219	Kletzke	11	Brandenburg, Deutschland	11.988,52.934,12.091,53.012	9	0
-r9652902	Kleinow	11	Brandenburg, Deutschland	11.882,53.006,11.985,53.07	8	0
-r9686101	Klishchyntsi	10	Черкаська область, Україна	32.614,49.42,32.646,49.444	10	6
-r9687060	Klaten	4	Jawa Tengah, Indonesia	110.446,-7.808,110.8,-7.538	13	0
-r9709240	Kliošiai	10	Klaipėdos apskritis, Lietuva	21.233,55.598,21.241,55.603	6	2
-r9772271	Klein Gottschow	10	Brandenburg, Deutschland	11.952,53.074,12.069,53.114	7	4
-r9773691	Klenak	10	Војводина, Србија	19.695,44.747,19.789,44.827	10	6
-r9829958	Klosterhöfe	10	Hessen, Deutschland	9.516,50.369,9.557,50.398	7	0
-r9843125	Klek	10	Војводина, Србија	20.453,45.408,20.532,45.467	12	6
+r9626219	Kletzke	11	Brandenburg, Germany	11.988,52.934,12.091,53.012	9	0
+r9652902	Kleinow	11	Brandenburg, Germany	11.882,53.006,11.985,53.07	8	0
+r9686101	Klishchyntsi	10	Cherkasy Oblast, Ukraine	32.614,49.42,32.646,49.444	10	6
+r9687060	Klaten	4	Central Java, Indonesia	110.446,-7.808,110.8,-7.538	13	0
+r9709240	Kliošiai	10	Klaipėda County, Lithuania	21.233,55.598,21.241,55.603	6	2
+r9772271	Klein Gottschow	10	Brandenburg, Germany	11.952,53.074,12.069,53.114	7	4
+r9773691	Klenak	10	Vojvodina, Serbia	19.695,44.747,19.789,44.827	10	6
+r9829958	Klosterhöfe	10	Hesse, Germany	9.516,50.369,9.557,50.398	7	0
+r9843125	Klek	10	Vojvodina, Serbia	20.453,45.408,20.532,45.467	12	6
 r9849986	Kleinmond	9	Western Cape, South Africa	19.002,-34.347,19.053,-34.324	12	0
-r9882557	Klemiškė I	10	Klaipėdos apskritis, Lietuva	21.2,55.72,21.216,55.727	7	4
-r9882558	Klemiškė II	10	Klaipėdos apskritis, Lietuva	21.195,55.737,21.26,55.756	8	4
-r9932870	Klayaa	10	محافظة النبطية, لبنان	35.537,33.31,35.592,33.383	12	0
-r9960324	Kleinenbroich	6	Nordrhein-Westfalen, Deutschland	6.518,51.174,6.594,51.231	12	0
-r1332179	Klina	4	Rajoni i Pejës / Pećki okrug, Kosova / Kosovo	20.463,42.516,20.767,42.715	11	9
-r6901841	Klokot	4	Rajoni i Gjilanit / Gnjilanski okrug, Kosova / Kosovo	21.355,42.31,21.446,42.384	10	6
+r9882557	Klemiškė I	10	Klaipėda County, Lithuania	21.2,55.72,21.216,55.727	7	4
+r9882558	Klemiškė II	10	Klaipėda County, Lithuania	21.195,55.737,21.26,55.756	8	4
+r9932870	Klayaa	10	Nabatieh Governorate, Lebanon	35.537,33.31,35.592,33.383	12	0
+r1332179	Klina	5	Kosovo	20.463,42.516,20.767,42.715	11	9
+r6901841	Klokot	5	Kosovo	21.355,42.31,21.446,42.384	10	6

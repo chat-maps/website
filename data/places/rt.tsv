@@ -1,19 +1,15 @@
-r1746044	Rtishchevsky District	4	Саратовская область, Россия	42.896,51.967,44.299,52.459	10	9
-r18980717	Rtić	10	Primorsko-goranska županija, Hrvatska	15.124,45.428,15.15,45.442	8	2
-r19184442	Rtina	10	Zadarska županija, Hrvatska	15.259,44.264,15.333,44.333	11	5
-r19883245	R.T Nagar	6	Karnataka, India	77.591,13.015,77.605,13.036	0	0
-r21291341	RT 001/RW 001 Watukuro	6	Jawa Tengah, Indonesia	110.036,-7.884,110.042,-7.881	0	0
-r21305356	RT 002/RW 001 Watukuro	6	Jawa Tengah, Indonesia	110.031,-7.883,110.036,-7.878	0	0
-r21305357	RT 003/RW 001 Watukuro	6	Jawa Tengah, Indonesia	110.023,-7.88,110.031,-7.876	0	0
-r3163676	Rtishchevo	9	Саратовская область, Россия	43.728,52.234,43.853,52.288	13	9
-r3540903	Rtyshchivka	10	Харківська область, Україна	36.773,49.719,36.787,49.726	7	3
-r439317	Rtyně nad Bílinou	10	Ústecký kraj, Česko	13.875,50.594,13.939,50.624	10	5
-r440255	Rtyně v Podkrkonoší	9	Královéhradecký kraj, Česko	16.045,50.49,16.118,50.529	11	6
-r4525206	RTI	6	Abidjan, Côte d’Ivoire	-3.998,5.335,-3.982,5.352	0	0
-r5925822	Rtkovo	10	Централна Србија, Србија	22.658,44.534,22.764,44.58	9	5
-r6346329	Rtanj	10	Централна Србија, Србија	21.924,43.752,21.948,43.785	10	4
-r8056128	Rtari	10	Централна Србија, Србија	20.223,43.847,20.269,43.885	8	4
-r8065882	Rti	10	Централна Србија, Србија	20.196,43.723,20.267,43.756	9	5
+r1746044	Rtishchevsky District	4	Saratov Oblast, Russia	42.896,51.967,44.299,52.459	10	9
+r18980717	Rtić	10	Croatia	15.124,45.428,15.15,45.442	8	2
+r19184442	Rtina	10	Croatia	15.259,44.264,15.333,44.333	11	5
+r21291341	RT 001/RW 001 Watukuro	6	Central Java, Indonesia	110.036,-7.884,110.042,-7.881	0	0
+r21305356	RT 002/RW 001 Watukuro	6	Central Java, Indonesia	110.031,-7.883,110.036,-7.878	0	0
+r21305357	RT 003/RW 001 Watukuro	6	Central Java, Indonesia	110.023,-7.88,110.031,-7.876	0	0
+r439317	Rtyně nad Bílinou	10	Ústí nad Labem Region, Czechia	13.875,50.594,13.939,50.624	10	5
+r440255	Rtyně v Podkrkonoší	9	Hradec Králové Region, Czechia	16.045,50.49,16.118,50.529	11	6
+r5925822	Rtkovo	10	Central Serbia, Serbia	22.658,44.534,22.764,44.58	9	5
+r6346329	Rtanj	10	Central Serbia, Serbia	21.924,43.752,21.948,43.785	10	4
+r8056128	Rtari	10	Central Serbia, Serbia	20.223,43.847,20.269,43.885	8	4
+r8065882	Rti	10	Central Serbia, Serbia	20.196,43.723,20.267,43.756	9	5
 r9955714	RT 13	6	Lampung, Indonesia	105.665,-5.229,105.676,-5.22	0	0
 r9955715	RT 14	6	Lampung, Indonesia	105.675,-5.227,105.68,-5.22	0	0
 r9955716	RT 16	6	Lampung, Indonesia	105.679,-5.227,105.687,-5.218	0	0
@@ -34,7 +30,7 @@ r9955736	RT 04	6	Lampung, Indonesia	105.694,-5.187,105.697,-5.182	0	0
 r9955737	RT 05	6	Lampung, Indonesia	105.692,-5.182,105.696,-5.177	0	0
 r9965331	RT 07	6	Lampung, Indonesia	105.766,-5.271,105.784,-5.261	0	0
 r9965335	RT 04	6	Lampung, Indonesia	105.772,-5.271,105.801,-5.265	0	0
-r9965336	RT\04	6	Lampung, Indonesia	105.784,-5.269,105.801,-5.265	0	0
+r9965336	RT 04	6	Lampung, Indonesia	105.784,-5.269,105.801,-5.265	0	0
 r9965339	RT 03	6	Lampung, Indonesia	105.784,-5.272,105.787,-5.268	0	0
 r9965346	RT 09	6	Lampung, Indonesia	105.782,-5.269,105.794,-5.259	0	0
 r9965348	RT 11	6	Lampung, Indonesia	105.782,-5.269,105.801,-5.252	0	0
