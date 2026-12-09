@@ -1,5 +1,5 @@
 {
- "about": "The census values each level's features carry. id is the CHARACTERISTIC_ID (ids: several, summed) in Statistics Canada's 2021 Census Profile CSVs (98-401-X2021006 for DAs, -007 for CTs); col says which column: count (C1_COUNT_TOTAL) or rate (C10_RATE_TOTAL). Each population or household universe has one total (of names it); density is left to the reader (pop / land_km2). kind says how values combine across areas: count and total add up; pct and median don't (pct can be weighted by its total, given as of). Blocks (db) get theirs from the Geographic Attribute File (92-151-X) instead, by attr column. group: the heading a field goes under in the app (groups lists their order); totals have none, since they aren't offered for colouring.",
+ "about": "The census values each level's features carry. id is the CHARACTERISTIC_ID (ids: several, summed) in Statistics Canada's 2021 Census Profile CSVs (98-401-X2021006 for DAs, -007 for CTs); col says which column: count (C1_COUNT_TOTAL) or rate (C10_RATE_TOTAL). Each population or household universe has one total (of names it); density is left to the reader (pop / land_km2). kind says how values combine across areas: count and total add up; pct and median don't (pct can be weighted by its total, given as of). Blocks (db) get theirs from the Geographic Attribute File (92-151-X) instead, by attr column. group: the heading a field goes under in the app (groups lists their order); totals have none, since they aren't offered for colouring. Fields are listed in the order the app shows them within their group.",
  "profile": [
   {
    "name": "pop",
@@ -15,37 +15,6 @@
    "col": "count",
    "kind": "count",
    "label": "private dwellings",
-   "group": "People"
-  },
-  {
-   "name": "households",
-   "id": 5,
-   "col": "count",
-   "kind": "total",
-   "label": "households (occupied private dwellings)"
-  },
-  {
-   "name": "land_km2",
-   "id": 7,
-   "col": "count",
-   "kind": "total",
-   "label": "land area (km²)"
-  },
-  {
-   "name": "age_65plus",
-   "id": 24,
-   "col": "count",
-   "kind": "count",
-   "of": "pop",
-   "label": "aged 65 and over",
-   "group": "People"
-  },
-  {
-   "name": "age_median",
-   "id": 40,
-   "col": "count",
-   "kind": "median",
-   "label": "median age",
    "group": "People"
   },
   {
@@ -71,6 +40,15 @@
    "group": "People"
   },
   {
+   "name": "age_65plus",
+   "id": 24,
+   "col": "count",
+   "kind": "count",
+   "of": "pop",
+   "label": "aged 65 and over",
+   "group": "People"
+  },
+  {
    "name": "age_85plus",
    "id": 29,
    "col": "count",
@@ -80,21 +58,134 @@
    "group": "People"
   },
   {
+   "name": "age_median",
+   "id": 40,
+   "col": "count",
+   "kind": "median",
+   "label": "median age",
+   "group": "People"
+  },
+  {
+   "name": "moved_1yr",
+   "id": 1976,
+   "col": "count",
+   "kind": "count",
+   "of": "mobility1_total",
+   "label": "moved in the past year",
+   "group": "People"
+  },
+  {
+   "name": "moved_5yr",
+   "id": 1985,
+   "col": "count",
+   "kind": "count",
+   "of": "mobility5_total",
+   "label": "moved in the past 5 years",
+   "group": "People"
+  },
+  {
+   "name": "hh_1person",
+   "id": 51,
+   "col": "count",
+   "kind": "count",
+   "of": "households",
+   "label": "one-person households",
+   "group": "Households"
+  },
+  {
+   "name": "hh_couple_kids",
+   "id": 103,
+   "col": "count",
+   "kind": "count",
+   "of": "households",
+   "label": "couples with children",
+   "group": "Households"
+  },
+  {
+   "name": "hh_one_parent",
+   "id": 105,
+   "col": "count",
+   "kind": "count",
+   "of": "households",
+   "label": "one-parent families",
+   "group": "Households"
+  },
+  {
+   "name": "hh_size_avg",
+   "id": 57,
+   "col": "count",
+   "kind": "average",
+   "label": "average household size",
+   "group": "Households"
+  },
+  {
+   "name": "rent_median",
+   "id": 1494,
+   "col": "count",
+   "kind": "median",
+   "label": "median monthly rent ($)",
+   "group": "Housing costs"
+  },
+  {
+   "name": "tenant_shelter30_pct",
+   "id": 1492,
+   "col": "rate",
+   "kind": "pct",
+   "of": "tenant_total",
+   "label": "tenants spending 30%+ of income on shelter (%)",
+   "group": "Housing costs"
+  },
+  {
+   "name": "dwelling_value_median",
+   "id": 1488,
+   "col": "count",
+   "kind": "median",
+   "label": "median dwelling value ($)",
+   "group": "Housing costs"
+  },
+  {
+   "name": "owner_shelter30_pct",
+   "id": 1484,
+   "col": "rate",
+   "kind": "pct",
+   "of": "owner_total",
+   "label": "owners spending 30%+ of income on shelter (%)",
+   "group": "Housing costs"
+  },
+  {
+   "name": "core_need",
+   "id": 1480,
+   "col": "count",
+   "kind": "count",
+   "of": "core_need_total",
+   "label": "households in core housing need",
+   "group": "Housing costs"
+  },
+  {
+   "name": "hh_owner",
+   "id": 1415,
+   "col": "count",
+   "kind": "count",
+   "of": "households_sample",
+   "label": "owner households",
+   "group": "Housing"
+  },
+  {
+   "name": "hh_renter",
+   "id": 1416,
+   "col": "count",
+   "kind": "count",
+   "of": "households_sample",
+   "label": "renter households",
+   "group": "Housing"
+  },
+  {
    "name": "dwell_detached",
    "id": 42,
    "col": "count",
    "kind": "count",
    "of": "households",
    "label": "single-detached houses",
-   "group": "Housing"
-  },
-  {
-   "name": "dwell_apt5plus",
-   "id": 47,
-   "col": "count",
-   "kind": "count",
-   "of": "households",
-   "label": "apartments, 5+ storeys",
    "group": "Housing"
   },
   {
@@ -134,103 +225,12 @@
    "group": "Housing"
   },
   {
-   "name": "hh_1person",
-   "id": 51,
+   "name": "dwell_apt5plus",
+   "id": 47,
    "col": "count",
    "kind": "count",
    "of": "households",
-   "label": "one-person households",
-   "group": "Households"
-  },
-  {
-   "name": "hh_size_avg",
-   "id": 57,
-   "col": "count",
-   "kind": "average",
-   "label": "average household size",
-   "group": "Households"
-  },
-  {
-   "name": "hh_couple_kids",
-   "id": 103,
-   "col": "count",
-   "kind": "count",
-   "of": "households",
-   "label": "couples with children",
-   "group": "Households"
-  },
-  {
-   "name": "hh_one_parent",
-   "id": 105,
-   "col": "count",
-   "kind": "count",
-   "of": "households",
-   "label": "one-parent families",
-   "group": "Households"
-  },
-  {
-   "name": "hh_income_median",
-   "id": 243,
-   "col": "count",
-   "kind": "median",
-   "label": "median household income (2020, $)",
-   "group": "Income"
-  },
-  {
-   "name": "lim_at_pct",
-   "id": 345,
-   "col": "rate",
-   "kind": "pct",
-   "label": "low income (LIM-AT, %)",
-   "group": "Income"
-  },
-  {
-   "name": "lim_at_kids_pct",
-   "id": 346,
-   "col": "rate",
-   "kind": "pct",
-   "label": "children (0–17) in low income (LIM-AT, %)",
-   "group": "Income"
-  },
-  {
-   "name": "income_median",
-   "id": 113,
-   "col": "count",
-   "kind": "median",
-   "label": "median individual income (2020, $)",
-   "group": "Income"
-  },
-  {
-   "name": "gov_transfers_pct",
-   "id": 151,
-   "col": "rate",
-   "kind": "pct",
-   "label": "income from government transfers (2020, %, includes COVID benefits)",
-   "group": "Income"
-  },
-  {
-   "name": "households_sample",
-   "id": 1414,
-   "col": "count",
-   "kind": "total",
-   "label": "households (25% sample)"
-  },
-  {
-   "name": "hh_owner",
-   "id": 1415,
-   "col": "count",
-   "kind": "count",
-   "of": "households_sample",
-   "label": "owner households",
-   "group": "Housing"
-  },
-  {
-   "name": "hh_renter",
-   "id": 1416,
-   "col": "count",
-   "kind": "count",
-   "of": "households_sample",
-   "label": "renter households",
+   "label": "apartments, 5+ storeys",
    "group": "Housing"
   },
   {
@@ -288,75 +288,44 @@
    "group": "Housing"
   },
   {
-   "name": "core_need_total",
-   "id": 1479,
-   "col": "count",
-   "kind": "total",
-   "label": "households (core housing need assessed)"
-  },
-  {
-   "name": "core_need",
-   "id": 1480,
-   "col": "count",
-   "kind": "count",
-   "of": "core_need_total",
-   "label": "households in core housing need",
-   "group": "Housing costs"
-  },
-  {
-   "name": "owner_total",
-   "id": 1482,
-   "col": "count",
-   "kind": "total",
-   "label": "owner households"
-  },
-  {
-   "name": "owner_shelter30_pct",
-   "id": 1484,
-   "col": "rate",
-   "kind": "pct",
-   "of": "owner_total",
-   "label": "owners spending 30%+ of income on shelter (%)",
-   "group": "Housing costs"
-  },
-  {
-   "name": "dwelling_value_median",
-   "id": 1488,
+   "name": "hh_income_median",
+   "id": 243,
    "col": "count",
    "kind": "median",
-   "label": "median dwelling value ($)",
-   "group": "Housing costs"
+   "label": "median household income (2020, $)",
+   "group": "Income"
   },
   {
-   "name": "tenant_total",
-   "id": 1490,
-   "col": "count",
-   "kind": "total",
-   "label": "tenant households"
-  },
-  {
-   "name": "tenant_shelter30_pct",
-   "id": 1492,
-   "col": "rate",
-   "kind": "pct",
-   "of": "tenant_total",
-   "label": "tenants spending 30%+ of income on shelter (%)",
-   "group": "Housing costs"
-  },
-  {
-   "name": "rent_median",
-   "id": 1494,
+   "name": "income_median",
+   "id": 113,
    "col": "count",
    "kind": "median",
-   "label": "median monthly rent ($)",
-   "group": "Housing costs"
+   "label": "median individual income (2020, $)",
+   "group": "Income"
   },
   {
-   "name": "commute_total",
-   "id": 2603,
-   "col": "count",
-   "kind": "total",
-   "label": "commuters"
+   "name": "lim_at_pct",
+   "id": 345,
+   "col": "rate",
+   "kind": "pct",
+   "label": "low income (LIM-AT, %)",
+   "group": "Income"
+  },
+  {
+   "name": "lim_at_kids_pct",
+   "id": 346,
+   "col": "rate",
+   "kind": "pct",
+   "label": "children (0–17) in low income (LIM-AT, %)",
+   "group": "Income"
+  },
+  {
+   "name": "gov_transfers_pct",
+   "id": 151,
+   "col": "rate",
+   "kind": "pct",
+   "label": "income from government transfers (2020, %, includes COVID benefits)",
+   "group": "Income"
   },
   {
    "name": "commute_car",
@@ -413,13 +382,6 @@
    "group": "Getting to work"
   },
   {
-   "name": "work_total",
-   "id": 2593,
-   "col": "count",
-   "kind": "total",
-   "label": "employed (by place of work)"
-  },
-  {
    "name": "work_home",
    "id": 2594,
    "col": "count",
@@ -429,43 +391,83 @@
    "group": "Getting to work"
   },
   {
-   "name": "mobility1_total",
-   "id": 1974,
-   "col": "count",
-   "kind": "total",
-   "label": "population (mobility, 1 year)"
-  },
-  {
-   "name": "moved_1yr",
-   "id": 1976,
+   "name": "bachelor_plus",
+   "id": 2024,
    "col": "count",
    "kind": "count",
-   "of": "mobility1_total",
-   "label": "moved in the past year",
-   "group": "People"
+   "of": "edu_total",
+   "label": "bachelor’s degree or higher (25–64)",
+   "group": "Work and school"
   },
   {
-   "name": "mobility5_total",
-   "id": 1983,
-   "col": "count",
-   "kind": "total",
-   "label": "population (mobility, 5 years)"
+   "name": "participation_pct",
+   "id": 2228,
+   "col": "rate",
+   "kind": "pct",
+   "label": "labour force participation rate (%)",
+   "group": "Work and school"
   },
   {
-   "name": "moved_5yr",
-   "id": 1985,
+   "name": "unemployment_pct",
+   "id": 2230,
+   "col": "rate",
+   "kind": "pct",
+   "label": "unemployment rate (%)",
+   "group": "Work and school"
+  },
+  {
+   "name": "ind_health",
+   "id": 2277,
    "col": "count",
    "kind": "count",
-   "of": "mobility5_total",
-   "label": "moved in the past 5 years",
-   "group": "People"
+   "of": "industry_total",
+   "label": "work in health care and social assistance",
+   "group": "Work and school"
   },
   {
-   "name": "pop_sample",
-   "id": 1527,
+   "name": "ind_education",
+   "id": 2276,
    "col": "count",
-   "kind": "total",
-   "label": "population in private households (25% sample)"
+   "kind": "count",
+   "of": "industry_total",
+   "label": "work in education",
+   "group": "Work and school"
+  },
+  {
+   "name": "ind_public_admin",
+   "id": 2281,
+   "col": "count",
+   "kind": "count",
+   "of": "industry_total",
+   "label": "work in public administration",
+   "group": "Work and school"
+  },
+  {
+   "name": "ind_professional",
+   "id": 2273,
+   "col": "count",
+   "kind": "count",
+   "of": "industry_total",
+   "label": "work in professional, scientific and technical services",
+   "group": "Work and school"
+  },
+  {
+   "name": "ind_retail",
+   "id": 2268,
+   "col": "count",
+   "kind": "count",
+   "of": "industry_total",
+   "label": "work in retail",
+   "group": "Work and school"
+  },
+  {
+   "name": "ind_accommodation_food",
+   "id": 2279,
+   "col": "count",
+   "kind": "count",
+   "of": "industry_total",
+   "label": "work in accommodation and food services",
+   "group": "Work and school"
   },
   {
    "name": "immigrants",
@@ -549,13 +551,6 @@
    "group": "Origins and language"
   },
   {
-   "name": "pop_lang",
-   "id": 393,
-   "col": "count",
-   "kind": "total",
-   "label": "population excluding institutional residents"
-  },
-  {
    "name": "mother_french",
    "id": 397,
    "col": "count",
@@ -592,6 +587,90 @@
    "group": "Origins and language"
   },
   {
+   "name": "households",
+   "id": 5,
+   "col": "count",
+   "kind": "total",
+   "label": "households (occupied private dwellings)"
+  },
+  {
+   "name": "land_km2",
+   "id": 7,
+   "col": "count",
+   "kind": "total",
+   "label": "land area (km²)"
+  },
+  {
+   "name": "households_sample",
+   "id": 1414,
+   "col": "count",
+   "kind": "total",
+   "label": "households (25% sample)"
+  },
+  {
+   "name": "core_need_total",
+   "id": 1479,
+   "col": "count",
+   "kind": "total",
+   "label": "households (core housing need assessed)"
+  },
+  {
+   "name": "owner_total",
+   "id": 1482,
+   "col": "count",
+   "kind": "total",
+   "label": "owner households"
+  },
+  {
+   "name": "tenant_total",
+   "id": 1490,
+   "col": "count",
+   "kind": "total",
+   "label": "tenant households"
+  },
+  {
+   "name": "commute_total",
+   "id": 2603,
+   "col": "count",
+   "kind": "total",
+   "label": "commuters"
+  },
+  {
+   "name": "work_total",
+   "id": 2593,
+   "col": "count",
+   "kind": "total",
+   "label": "employed (by place of work)"
+  },
+  {
+   "name": "mobility1_total",
+   "id": 1974,
+   "col": "count",
+   "kind": "total",
+   "label": "population (mobility, 1 year)"
+  },
+  {
+   "name": "mobility5_total",
+   "id": 1983,
+   "col": "count",
+   "kind": "total",
+   "label": "population (mobility, 5 years)"
+  },
+  {
+   "name": "pop_sample",
+   "id": 1527,
+   "col": "count",
+   "kind": "total",
+   "label": "population in private households (25% sample)"
+  },
+  {
+   "name": "pop_lang",
+   "id": 393,
+   "col": "count",
+   "kind": "total",
+   "label": "population excluding institutional residents"
+  },
+  {
    "name": "edu_total",
    "id": 2014,
    "col": "count",
@@ -599,90 +678,11 @@
    "label": "aged 25–64 (education)"
   },
   {
-   "name": "bachelor_plus",
-   "id": 2024,
-   "col": "count",
-   "kind": "count",
-   "of": "edu_total",
-   "label": "bachelor’s degree or higher (25–64)",
-   "group": "Work and school"
-  },
-  {
-   "name": "participation_pct",
-   "id": 2228,
-   "col": "rate",
-   "kind": "pct",
-   "label": "labour force participation rate (%)",
-   "group": "Work and school"
-  },
-  {
-   "name": "unemployment_pct",
-   "id": 2230,
-   "col": "rate",
-   "kind": "pct",
-   "label": "unemployment rate (%)",
-   "group": "Work and school"
-  },
-  {
    "name": "industry_total",
    "id": 2261,
    "col": "count",
    "kind": "total",
    "label": "labour force (by industry)"
-  },
-  {
-   "name": "ind_health",
-   "id": 2277,
-   "col": "count",
-   "kind": "count",
-   "of": "industry_total",
-   "label": "work in health care and social assistance",
-   "group": "Work and school"
-  },
-  {
-   "name": "ind_public_admin",
-   "id": 2281,
-   "col": "count",
-   "kind": "count",
-   "of": "industry_total",
-   "label": "work in public administration",
-   "group": "Work and school"
-  },
-  {
-   "name": "ind_accommodation_food",
-   "id": 2279,
-   "col": "count",
-   "kind": "count",
-   "of": "industry_total",
-   "label": "work in accommodation and food services",
-   "group": "Work and school"
-  },
-  {
-   "name": "ind_retail",
-   "id": 2268,
-   "col": "count",
-   "kind": "count",
-   "of": "industry_total",
-   "label": "work in retail",
-   "group": "Work and school"
-  },
-  {
-   "name": "ind_professional",
-   "id": 2273,
-   "col": "count",
-   "kind": "count",
-   "of": "industry_total",
-   "label": "work in professional, scientific and technical services",
-   "group": "Work and school"
-  },
-  {
-   "name": "ind_education",
-   "id": 2276,
-   "col": "count",
-   "kind": "count",
-   "of": "industry_total",
-   "label": "work in education",
-   "group": "Work and school"
   }
  ],
  "blocks": [
