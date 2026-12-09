@@ -256,7 +256,8 @@ export const CASES = [
   c("add", "city", "where can i swim", { add: ["leisure=swimming_pool / leisure=sports_centre sport=swimming"] }),
   c("add", "city", "animal hospitals", { add: ["amenity=veterinary"] }),
   // ---- census figures (js/plugins/census) ----
-  c("census", "city", "renters by neighbourhood", { add: ["@census.hh_renter level=ct"] }),
+  c("census", "city", "renters by neighbourhood", { add: ["@census.hh_renter level=da"] }),
+  c("census", "city", "median income", { add: ["@census.hh_income_median level=da"] }),
   c("census", "city", "population density", { add: ["@census.density level=points"] }),
   c("census", "city", "population density by census tract", { add: ["@census.density level=ct"] }),
   c("census", "census", "now by block", { replace: { L1: "@census.hh_renter level=points" } }),

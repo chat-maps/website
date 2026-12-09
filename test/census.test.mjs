@@ -89,3 +89,8 @@ test("figures are in topics, for the colour-by list's headings: the file's own g
   // In topic order: people first.
   assert.equal(Object.values(fields).find((f) => f.colorBy).group, "People");
 });
+
+test("a level the manifest lacks falls back to tracts, said; before it's read, every level is taken to be out", () => {
+  assert.deepEqual(census.resolveSource({ plugin: "census", level: "da", year: 2021 }), { source: { plugin: "census", level: "da", year: 2021 } });
+  assert.equal(census.defaultSource().level, "da");
+});

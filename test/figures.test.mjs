@@ -58,10 +58,10 @@ test("with a census layer: another figure recolours it, a level moves it, removi
   assert.equal(spec.layers.length, 1);
   assert.equal(spec.layers[0].style.colorBy, "census.rent_median");
   assert.equal(spec.layers[0].label, "median rent by census tract");
-  // Dissemination areas aren't out until the manifest says so: tracts, and why.
-  const { ch } = say(spec, "by neighbourhood");
-  assert.equal(spec.layers[0].source.level, "ct");
-  assert.ok(ch.notes.some((n) => /dissemination areas aren't published yet/.test(n)));
+  // Neighbourhoods: dissemination areas.
+  say(spec, "by neighbourhood");
+  assert.equal(spec.layers[0].source.level, "da");
+  assert.equal(spec.layers[0].label, "median rent by dissemination area");
   say(spec, "remove the renters");
   assert.equal(spec.layers.some((l) => l.id === id), false);
 });
@@ -78,7 +78,7 @@ test("population density, unless a level is said, is a heatmap; a figure from it
   assert.deepEqual(state(), { level: "points", heat: "census.pop", shade: false, colorBy: "census.density" });
   assert.equal(spec.layers[0].label, "population density by block");
   say(spec, "renters");
-  assert.deepEqual(state(), { level: "ct", heat: "", shade: true, colorBy: "census.hh_renter" });
+  assert.deepEqual(state(), { level: "da", heat: "", shade: true, colorBy: "census.hh_renter" });
   say(spec, "where people live");
   assert.deepEqual(state(), { level: "points", heat: "census.pop", shade: false, colorBy: "census.density" });
   say(spec, "population density by census tract");

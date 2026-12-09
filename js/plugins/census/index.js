@@ -5,8 +5,7 @@
 // fields here are made from it, not listed by hand.
 //
 // A census layer: source { plugin: "census", level: "ct", year: 2021 }.
-// Levels: "ct" census tracts (cities only), "da" dissemination areas (when
-// published), "points" a point per populated dissemination block, drawn as a
+// Levels: "ct" census tracts (cities only), "da" dissemination areas, "points" a point per populated dissemination block, drawn as a
 // heatmap of people (js/core/heat.js). The blocks as areas ("db") are too
 // many to draw: a request for them gets the points.
 
@@ -251,14 +250,15 @@ export default {
     { words: "block", source: { level: "points" } }, { words: "city block", source: { level: "points" } }, { words: "dissemination block", source: { level: "points" } },
   ],
   sourceName: (s) => LEVELS[s.level] || "",
-  defaultSource: () => ({ level: known.get(2021)?.files?.[fileFor(2021, "da")] ? "da" : "ct", year: 2021 }),
+  // Dissemination areas ("neighbourhoods"), the finest areas with every figure; tracts if a manifest read says they're not out.
+  defaultSource: () => ({ level: known.get(2021)?.files && !known.get(2021).files[fileFor(2021, "da")] ? "ct" : "da", year: 2021 }),
   // Blocks as areas: their points (too many to draw as areas). Levels not
   // out (dissemination areas, until published): census tracts, said.
   resolveSource(asked) {
     const source = asked.level === "db" ? { ...asked, level: "points" } : asked;
     const files = known.get(source.year ?? 2021)?.files;
-    // (Before its manifest is read, only tracts and blocks' points are known to be out.)
-    const has = (l) => LEVELS[l] && (files ? files[fileFor(source.year ?? 2021, l)] : l === "ct" || l === "points");
+    // (Before its manifest is read, every level is taken to be out, as they all are for 2021.)
+    const has = (l) => LEVELS[l] && (files ? files[fileFor(source.year ?? 2021, l)] : true);
     if (has(source.level)) return { source };
     return { source: { ...source, level: "ct" }, note: `by census tract: ${LEVELS[source.level] || source.level}s aren't published yet` };
   },
