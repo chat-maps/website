@@ -36,6 +36,23 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 .picture-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .picture-frame { overflow: auto; padding: 12px; min-height: 0; }
 .picture-frame img { display: block; max-width: 100%; height: auto; margin: 0 auto; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15); }
+#maps { padding: 0; border: 0; border-radius: 10px; width: min(94vw, 560px); max-height: 86vh; background: var(--bg); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+#maps[open] { display: flex; flex-direction: column; }
+#maps::backdrop { background: rgba(20, 20, 18, 0.45); }
+.maps-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.maps-note { margin: 8px 14px 4px; font-size: 12px; }
+.maps-list { list-style: none; margin: 0; padding: 4px 6px 10px; overflow: auto; }
+.maps-list li { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; cursor: pointer; }
+.maps-list li:hover { background: rgba(0, 0, 0, 0.04); }
+.maps-list li.current { background: rgba(37, 99, 235, 0.07); cursor: default; }
+.maps-list .mp-text { flex: 1; min-width: 0; }
+.maps-list .mp-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.maps-list .mp-sub { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.maps-list .mp-open { font-size: 11px; color: #2563eb; font-weight: 600; margin-left: 6px; }
+.maps-list .mp-acts { display: flex; gap: 2px; opacity: 0.35; }
+.maps-list li:hover .mp-acts, .maps-list li:focus-within .mp-acts { opacity: 1; }
+.maps-list .mp-acts button { padding: 2px 6px; font-size: 12px; }
+.maps-list .more { justify-content: center; cursor: default; }
 .menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 
 /* the area, in the legend under the title */

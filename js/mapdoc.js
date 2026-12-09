@@ -1,4 +1,4 @@
-// The saved map: what a map is, written down to last. Sessions (js/persist.js)
+// The saved map: what a map is, written down to last. Your maps (js/mapstore.js)
 // and, later, shared and stored maps use it, so a map saved today still
 // opens after the app changes.
 //

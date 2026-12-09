@@ -18,7 +18,8 @@ import { smallAreaMarkers, markerSize } from "./markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./spec.js";
 import { formatTags } from "./catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./sessionlog.js";
-import { loadSession, clearSession, createSaver } from "./persist.js";
+import { openMapStore, migrateLegacy, changedAgo } from "./mapstore.js";
+import { newId, isId } from "./ids.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./svg.js";
 import { FREQ_CLASSES, timetableCredits } from "./transit.js";
 import { createProgress } from "./progress.js";
@@ -54,18 +55,148 @@ const state = {
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
+  mapId: null, // the open map's id (js/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (from the legend)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
   sideTab: "layer", // that panel's tab: "layer" or "pins"
 };
 
-// Work in progress survives reloads (see js/persist.js).
-const saver = createSaver(() => ({
-  spec: state.spec,
-  chat: state.chat,
-  view: currentView(),
-  log: snapshotLog(),
-}));
+// ---------- your maps (js/mapstore.js) ----------
+// Every map is kept in this browser as you work, under its id. A map is
+// kept once there's something to keep: a layer, a pin or something said.
+// Saves are debounced; a view or log alone doesn't count as a change.
+let store = null; // set in boot
+const lastSaved = { spec: null, chat: null }; // JSON of what was last saved; spec null: never saved
+let saveTimer = null;
+const worthKeeping = () => state.spec.layers.length > 0 || state.spec.pins?.length > 0 || state.chat.some((m) => m.who === "user");
+const mapHash = (id) => `#m=${id}`;
+function saveNow() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!store || !state.mapId) return;
+  if (lastSaved.spec === null && !worthKeeping()) return;
+  const spec = JSON.stringify(state.spec);
+  const chat = JSON.stringify(state.chat);
+  const parts = { view: currentView(), log: snapshotLog() };
+  if (spec !== lastSaved.spec) Object.assign(parts, { spec: state.spec, area: describeArea(state.spec) });
+  if (chat !== lastSaved.chat) parts.chat = state.chat;
+  lastSaved.spec = spec;
+  lastSaved.chat = chat;
+  store.save(state.mapId, parts).catch((e) => logEvent("error", `saving the map: ${e.message}`));
+  if (location.hash !== mapHash(state.mapId) && !isShareHash(location.hash)) history.replaceState(null, "", location.pathname + location.search + mapHash(state.mapId));
+}
+const saver = { schedule() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }, flush: saveNow };
+
+// Show a map: one from the store (m), or a new one (m null) with the given
+// spec. Everything about the map before goes: its data, chat, undo, log.
+function showMap(id, m, spec = emptySpec()) {
+  state.mapId = id;
+  state.spec = m ? { ...emptySpec(), ...m.spec } : spec;
+  syncCounter(state.spec);
+  state.data.clear();
+  state.status.clear();
+  state.editing = null;
+  state.inspecting = null;
+  state.history = [];
+  state.chat = m ? m.chat : [];
+  $("#log").replaceChildren();
+  for (const c of state.chat) showMessage(c.who, c.text);
+  clearLog({ context: false });
+  if (m) restoreLog(m.log);
+  lastSaved.spec = m ? JSON.stringify(state.spec) : null;
+  lastSaved.chat = JSON.stringify(state.chat);
+  if (m?.view?.center && Number.isFinite(m.view.zoom)) map.jumpTo(m.view);
+  const hash = m ? mapHash(id) : "";
+  if (location.hash !== hash && !isShareHash(location.hash)) history.replaceState(null, "", location.pathname + location.search + hash);
+  logEvent("app", m ? `opened map ${id}` : `new map ${id}`);
+}
+
+// Open another of your maps.
+async function switchMap(id) {
+  if (state.busy || id === state.mapId) return;
+  saveNow();
+  const m = await store.get(id);
+  if (!m) return say("sys", "That map isn't saved in this browser.", { keep: false });
+  showMap(id, m);
+  afterSwitch();
+  if (state.spec.layers.length || state.spec.places.length) await showWholeMap();
+}
+
+function afterSwitch() {
+  renderPanel();
+  renderMap();
+  renderSide();
+}
+
+// ☰ → Your maps: the maps kept in this browser, to open, rename, copy or delete.
+const MAX_MAP_ROWS = 300;
+async function showMaps() {
+  const dlg = $("#maps");
+  saveNow();
+  const close = () => dlg.close();
+  dlg.querySelector("[data-act=close]").onclick = close;
+  dlg.querySelector("[data-act=new]").onclick = () => { close(); newMap(); };
+  dlg.onclick = (e) => e.target === dlg && close(); // a click outside
+  await renderMaps();
+  if (!dlg.open) dlg.showModal();
+}
+
+async function renderMaps() {
+  const list = $("#maps .maps-list");
+  const all = await store.list();
+  const act = (label, title, f) => el("button", { title, onclick: (e) => { e.stopPropagation(); f(); } }, label);
+  const rows = all.slice(0, MAX_MAP_ROWS).map((m) => {
+    const current = m.id === state.mapId;
+    const title = m.title || "Untitled map";
+    return el("li", { class: current ? "current" : "", title: current ? "the map open now" : "open this map", onclick: () => { if (!current && !state.busy) { $("#maps").close(); switchMap(m.id); } } },
+      el("div", { class: "mp-text" },
+        el("div", { class: "mp-title" }, title, current ? el("span", { class: "mp-open" }, "open") : null),
+        el("div", { class: "mp-sub muted" }, [m.area, `changed ${changedAgo(m.updated)}`].filter(Boolean).join(" · "))),
+      el("div", { class: "mp-acts" },
+        act("Rename", "rename this map", () => renameMap(m.id, title)),
+        act("Copy", "make a copy of this map", async () => { await store.duplicate(m.id); renderMaps(); }),
+        act("Delete", "delete this map", () => deleteMap(m.id, title))));
+  });
+  if (all.length > MAX_MAP_ROWS) rows.push(el("li", { class: "more muted" }, `and ${all.length - MAX_MAP_ROWS} older`));
+  if (!all.length) rows.push(el("li", { class: "more muted" }, "No maps kept yet: a map is kept once it has a layer, a pin or something said."));
+  list.replaceChildren(...rows);
+}
+
+async function renameMap(id, was) {
+  const t = prompt("Rename the map (leave empty for a title from its layers):", was);
+  if (t === null) return;
+  const apply = (spec) => {
+    spec.titleSet = !!t.trim();
+    spec.title = t.trim() || spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
+  };
+  if (id === state.mapId) {
+    apply(state.spec);
+    renderPanel();
+    saveNow();
+  } else {
+    const m = await store.get(id);
+    if (!m) return;
+    apply(m.spec);
+    await store.save(id, { spec: m.spec });
+  }
+  renderMaps();
+}
+
+async function deleteMap(id, title) {
+  if (!confirm(`Delete “${title}”? This can't be undone.`)) return;
+  if (id === state.mapId) clearTimeout(saveTimer);
+  await store.remove(id);
+  if (id === state.mapId) {
+    const next = (await store.list())[0];
+    const m = next && (await store.get(next.id));
+    const { places, bbox } = state.spec;
+    if (m) showMap(next.id, m);
+    else showMap(newId(), null, { ...emptySpec(), places, bbox });
+    afterSwitch();
+    if (m && (state.spec.layers.length || state.spec.places.length)) showWholeMap();
+  }
+  renderMaps();
+}
 
 function currentView() {
   try {
@@ -2112,32 +2243,14 @@ async function applySpecJSON() {
 }
 
 // Clears the layers and the chat; keeps the area.
+// A new map of the same area. The one before stays in your maps.
 function newMap() {
+  if (state.busy) return;
+  saveNow();
   const { places, bbox } = state.spec;
-  state.spec = { ...emptySpec(), places, bbox };
-  state.data.clear();
-  state.status.clear();
-  state.editing = null;
-  state.chat = [];
-  $("#log").replaceChildren();
-  clearSession();
-  clearLog({ context: false }); // a new map starts a new session log; reloads keep it
-  renderPanel();
-  renderMap();
+  showMap(newId(), null, { ...emptySpec(), places, bbox });
+  afterSwitch();
   say("sys", `Started a new map of ${describeArea(state.spec)}. Describe what you want.`);
-}
-
-// Bring back the work from before a reload. Returns true if there was any.
-function restoreSession() {
-  const saved = loadSession();
-  if (!saved) return false;
-  restoreLog(saved.log);
-  state.spec = { ...emptySpec(), ...saved.spec };
-  syncCounter(state.spec);
-  state.chat = saved.chat;
-  for (const m of saved.chat) showMessage(m.who, m.text);
-  if (saved.view?.center && Number.isFinite(saved.view.zoom)) map.jumpTo(saved.view);
-  return true;
 }
 
 // ---------- share links ----------
@@ -2152,27 +2265,46 @@ async function copyShareLink() {
   }
 }
 
-// Open the map in the page's #map=… link, if any, in place of the current
-// one (which undo brings back). The link is then taken off the address, so
-// a reload shows the map as it is by then.
+// Open the map in the page's #map=… link, if any, as a new map of yours
+// (the one open before stays in your maps). The address then names the new
+// map, so a reload shows it as it is by then.
 async function openShareHash() {
   if (!isShareHash(location.hash)) return false;
   const hash = location.hash;
-  history.replaceState(null, "", location.pathname + location.search);
   let spec;
   try {
     spec = await specFromHash(hash);
   } catch (e) {
+    history.replaceState(null, "", location.pathname + location.search + (state.mapId && lastSaved.spec !== null ? mapHash(state.mapId) : ""));
     say("sys", `Couldn't open that map link: ${e.message}.`);
     return false;
   }
-  if (state.spec.layers.length || state.spec.pins?.length) state.history = [...state.history.slice(-29), { spec: structuredClone(state.spec), text: "open a shared map" }];
-  state.spec = spec;
+  saveNow();
+  history.replaceState(null, "", location.pathname + location.search);
   if (spec.places.length) spec.bbox = null; // look the places up again, and fit the map to them
-  else if (spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 0 });
-  say("sys", `Opened a shared map: ${spec.title}${state.history.length ? " (undo goes back to yours)" : ""}.`);
-  saver.schedule();
+  showMap(newId(), null, spec);
+  if (!spec.places.length && spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 0 });
+  say("sys", `Opened a shared map: ${spec.title}. It's kept as a new map; your others are under ☰ → Your maps.`);
+  saveNow(); // a shared map is worth keeping as it is
   return true;
+}
+
+// The map to open at start: the one in the address (#m=…), else the one
+// you changed last, else a new one.
+async function openStartMap() {
+  const said = location.hash.match(/^#m=(.*)$/)?.[1];
+  if (said !== undefined) {
+    const m = isId(said) ? await store.get(said) : null;
+    if (m) { showMap(said, m); return true; }
+    showMap(newId(), null);
+    say("sys", "The map in that address isn't saved in this browser (maps are kept in the browser they were made in), so here's a new one.", { keep: false });
+    return false;
+  }
+  const last = (await store.list())[0];
+  const m = last && (await store.get(last.id));
+  if (m) { showMap(last.id, m); return true; }
+  showMap(newId(), null);
+  return false;
 }
 
 // ---------- session log ----------
@@ -2204,6 +2336,7 @@ async function boot() {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); }
   });
   $("#new").onclick = newMap;
+  $("#mapsbtn").onclick = showMaps;
   $("#png").onclick = exportPNG;
   // The ☰ menu (new map, export, share): opens on click, closes on a pick or a click elsewhere.
   const menu = $("#menu");
@@ -2228,7 +2361,10 @@ async function boot() {
   $("#basemap").onchange = (e) => setBasemapVisible(e.target.checked);
   $("#copylog").onclick = copySessionLog;
 
-  const restored = restoreSession();
+  store = await openMapStore();
+  await migrateLegacy(store, { area: describeArea });
+  const restored = await openStartMap();
+  if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
   setupSheet(map); // phones: the panel as a sheet over the map (js/sheet.js)
   map.on("moveend", () => {
     refreshLabels();
@@ -2237,6 +2373,7 @@ async function boot() {
     updateReloadButton();
   });
   addEventListener("pagehide", () => saver.flush());
+  addEventListener("visibilitychange", () => document.visibilityState === "hidden" && saver.flush());
 
   captureErrors();
   setContext("page", location.href);
@@ -2254,17 +2391,17 @@ async function boot() {
   // The area's outlines are read again too: a map of places and pins, with
   // no layers, needs them as much.
   if (opened || (restored && (state.spec.layers.length || state.spec.places.length))) {
-    if (!opened && state.spec.layers.length) say("sys", `Restored your map from before the reload; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
+    if (!opened && state.spec.layers.length) say("sys", `Opened “${state.spec.title}”; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
     await showWholeMap();
   }
-  // A link pasted into this tab's address bar changes only the hash.
+  // A link pasted into this tab's address bar changes only the hash: a
+  // shared map, or another of your maps.
   addEventListener("hashchange", async () => {
-    if (state.busy || !(await openShareHash())) return;
-    state.data.clear();
-    state.status.clear();
-    state.editing = null;
-    renderPanel();
-    renderMap();
+    if (state.busy) return;
+    const id = location.hash.match(/^#m=(.*)$/)?.[1];
+    if (id !== undefined) return isId(id) ? switchMap(id) : say("sys", "That map isn't saved in this browser.", { keep: false });
+    if (!(await openShareHash())) return;
+    afterSwitch();
     await showWholeMap();
   });
 }

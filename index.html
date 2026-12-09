@@ -19,9 +19,10 @@
       <span class="spacer"></span>
       <a class="about" href="about.html" title="What this is, where the data comes from, terms and privacy">About</a>
       <div class="menu">
-        <button id="menubtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu: new map, export, share" title="New map, export, share">☰</button>
+        <button id="menubtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu: your maps, export, share" title="Your maps, export, share">☰</button>
         <div id="menu" class="menu-list" hidden>
-          <button id="new" title="Start a new map of the same area">New map</button>
+          <button id="new" title="Start a new map of the same area (this one stays in your maps)">New map</button>
+          <button id="mapsbtn" title="The maps kept in this browser: open, rename, copy or delete">Your maps…</button>
           <hr />
           <button id="png" title="Opens in a new tab, to view, copy or save">Export picture (PNG)</button>
           <button id="geojson">Export data (GeoJSON)</button>
@@ -92,6 +93,16 @@
         <button data-act="close" aria-label="Close">✕</button>
       </div>
       <div class="picture-frame"><img alt="" /></div>
+    </dialog>
+    <dialog id="maps" aria-label="Your maps">
+      <div class="maps-bar">
+        <strong>Your maps</strong>
+        <span class="spacer"></span>
+        <button data-act="new" class="primary">New map</button>
+        <button data-act="close" aria-label="Close">✕</button>
+      </div>
+      <p class="maps-note muted">Kept in this browser only. Use “Copy link to this map” to share one or move it to another browser.</p>
+      <ol class="maps-list"></ol>
     </dialog>
   </main>
 
