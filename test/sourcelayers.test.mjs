@@ -67,3 +67,32 @@ test("a plugin feature's popup doesn't link to OpenStreetMap", async () => {
   assert.equal(summarize({ "@type": "testsource", "@id": "A1", _area: 1e5 }, { fields: [] }).osm, null);
   assert.deepEqual(summarize({ "@type": "way", "@id": 5 }, { fields: [] }).osm, { type: "way", id: 5 });
 });
+
+test("a popup shows the figure its layer is coloured by first, even one the plugin doesn't show in popups", async () => {
+  const { summarize } = await import("../js/core/featureinfo.js");
+  const fields = [
+    { key: "t.a", prop: "_t.a", label: "a", popup: "top" },
+    { key: "t.b", prop: "_t.b", label: "b", popup: false },
+  ];
+  const props = { "@type": "testsource", "@id": "A1", "_t.a": "x", "_t.b": "y" };
+  assert.deepEqual(summarize(props, { fields }).rows.map((r) => r[0]), ["a"]);
+  assert.deepEqual(summarize(props, { fields, colorBy: "t.b" }).rows.map((r) => r[0]), ["b", "a"]);
+});
+
+test("plugin hooks for the panel: summary lines over the features drawn, source choices with a choice, a note when empty", async () => {
+  const { summaryLines, sourceChoices, emptyNote } = await import("../js/plugins/index.js");
+  const l = areas();
+  testSource.summary = (fs, { colorBy }) => [{ text: `${fs.length} drawn${colorBy ? ` by ${colorBy.key}` : ""}` }, { text: "" }];
+  testSource.sourceChoices = () => [{ key: "level", label: "areas", choices: [{ value: "da", label: "DAs" }, { value: "ct", label: "CTs" }] }, { key: "year", label: "year", choices: [{ value: 2021, label: "2021" }] }];
+  testSource.emptyNote = () => "nothing here";
+  try {
+    const fc = { features: [{ properties: {} }, { properties: { _outside: true } }, { properties: { _hidden: true } }] };
+    assert.deepEqual(summaryLines(l, fc, []), [{ text: "1 drawn" }]);
+    assert.deepEqual(summaryLines({ ...l, style: { colorBy: "testsource.share" } }, fc, [{ key: "testsource.share" }]), [{ text: "1 drawn by testsource.share" }]);
+    assert.deepEqual(sourceChoices(l).map((c) => c.key), ["level"]); // a single choice isn't one
+    assert.equal(emptyNote(l), "nothing here");
+    assert.equal(emptyNote({ tags: { amenity: "cafe" } }), null);
+  } finally {
+    delete testSource.summary; delete testSource.sourceChoices; delete testSource.emptyNote;
+  }
+});

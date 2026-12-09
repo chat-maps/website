@@ -31,6 +31,14 @@ test("polygons: inside, neighbours, and big ones covering part of the area", () 
   assert.ok(featureInArea(poly([5, -50, 60, 50]), area), "big district taking in half the area");
 });
 
+test("shapes in parts are judged whole: a big district with an island inside the area isn't in it", () => {
+  const parts = (...boxes) => f({ type: "MultiPolygon", coordinates: boxes.map((b) => boxPolygon(b).coordinates) });
+  assert.ok(!featureInArea(parts([30, 30, 60, 60], [1, 1, 1.5, 1.5]), area), "big part far away, island inside");
+  assert.ok(featureInArea(parts([1, 1, 3, 3], [30, 30, 30.5, 30.5]), area), "big part inside, islet outside");
+  assert.ok(featureInArea(parts([1, 1, 2, 2], [7, 7, 8, 8]), area), "all parts inside");
+  assert.ok(featureInArea(parts([5, -50, 60, 50], [70, 70, 71, 71]), area), "a part covering half the area");
+});
+
 test("clipToArea keeps the collection's other fields", () => {
   const fc = { type: "FeatureCollection", x: 1, features: [f({ type: "Point", coordinates: [1, 1] }), f({ type: "Point", coordinates: [20, 1] })] };
   const out = clipToArea(fc, area);

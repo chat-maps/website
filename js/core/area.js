@@ -145,16 +145,45 @@ function areaSamples(area) {
 export const MIN_SHARE_OF_FEATURE = 0.25;
 export const MIN_SHARE_OF_AREA = 0.05;
 
-function polygonInArea(rings, area) {
+// The share of a polygon inside the area, by samples over it; null when none
+// of its samples fall in it (too thin to sample).
+function shareInside(rings, area) {
   const shape = [{ type: "Polygon", coordinates: rings }]; // indexed once, tested hundreds of times
   const own = grid(rings[0], 24).filter((p) => inArea(p, shape));
-  if (own.length && own.filter((p) => inArea(p, area)).length / own.length >= MIN_SHARE_OF_FEATURE) return true;
+  return own.length ? own.filter((p) => inArea(p, area)).length / own.length : null;
+}
+
+// Whether a polygon covers a good part of the area.
+function coversArea(rings, area) {
   const samples = areaSamples(area);
   if (!samples.length) return false;
   // Only samples within the polygon's box can be in it: often too few.
   const [w, s, e, n] = ringBox(rings[0]);
   const near = samples.filter(([x, y]) => x >= w && x <= e && y >= s && y <= n);
-  return near.length / samples.length >= MIN_SHARE_OF_AREA && near.filter((p) => inArea(p, shape)).length / samples.length >= MIN_SHARE_OF_AREA;
+  if (near.length / samples.length < MIN_SHARE_OF_AREA) return false;
+  const shape = [{ type: "Polygon", coordinates: rings }];
+  return near.filter((p) => inArea(p, shape)).length / samples.length >= MIN_SHARE_OF_AREA;
+}
+
+function polygonInArea(rings, area) {
+  const share = shareInside(rings, area);
+  return (share !== null && share >= MIN_SHARE_OF_FEATURE) || coversArea(rings, area);
+}
+
+// A rough size, to weigh a shape's parts (square degrees, outer ring).
+const ringSize = (ring) => Math.abs(ring.reduce((a, [x, y], i) => { const [x2, y2] = ring[(i + 1) % ring.length]; return a + x * y2 - x2 * y; }, 0)) / 2;
+
+// A shape in parts is judged whole: by the share of all of it inside, so a
+// big rural district with a few islands inside the city doesn't belong to it.
+function multiPolygonInArea(polygons, area) {
+  let total = 0, inside = 0;
+  for (const rings of polygons) {
+    const size = ringSize(rings[0]);
+    const share = shareInside(rings, area) ?? (inArea(rings[0][0], area) ? 1 : 0);
+    total += size;
+    inside += size * share;
+  }
+  return (total > 0 && inside / total >= MIN_SHARE_OF_FEATURE) || polygons.some((rings) => coversArea(rings, area));
 }
 
 /** A FeatureCollection with only the features that belong to `area` (all of them with no area). */
@@ -162,7 +191,8 @@ export const keepInArea = (fc, area) => (area ? { ...fc, features: fc.features.f
 
 /**
  * Does a feature belong to the area? Points: inside it. Lines: any vertex
- * inside (a river through town counts). Polygons: see polygonInArea.
+ * inside (a river through town counts). Polygons: see polygonInArea; shapes
+ * in parts, multiPolygonInArea.
  */
 export function featureInArea(feature, area) {
   const g = feature.geometry;
@@ -178,7 +208,7 @@ export function featureInArea(feature, area) {
     case "Polygon":
       return polygonInArea(g.coordinates, area);
     case "MultiPolygon":
-      return g.coordinates.some((p) => polygonInArea(p, area));
+      return g.coordinates.length === 1 ? polygonInArea(g.coordinates[0], area) : multiPolygonInArea(g.coordinates, area);
     case "GeometryCollection":
       return g.geometries.some((x) => featureInArea({ geometry: x }, area));
     default:

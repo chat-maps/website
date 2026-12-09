@@ -21,7 +21,7 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields } from "./plugins/index.js";
+import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
@@ -518,7 +518,7 @@ const layerOf = (f) => state.spec.layers.find((l) => f.layer.id.startsWith(`u:${
 // Pinned (clicked), it offers to take the feature off its layer.
 function tagsHTML(f, pinned) {
   const layer = layerOf(f);
-  const html = summaryHTML(summarize(f.properties, { catalog: state.catalog, fields: (layer && state.fields.get(layer.id)) || [] }), { head: layer ? escapeHTML(layer.label) : "" });
+  const html = summaryHTML(summarize(f.properties, { catalog: state.catalog, fields: (layer && state.fields.get(layer.id)) || [], colorBy: layer?.style.colorBy }), { head: layer ? escapeHTML(layer.label) : "" });
   const canExclude = pinned && layer && f.properties["@id"] !== undefined;
   return canExclude ? `${html}<button class="small fi-exclude" title="Leave this one off the map (undo-able; restore it from the layer on the legend)">Exclude from ${escapeHTML(layer.label)}</button>` : html;
 }
@@ -786,6 +786,8 @@ function renderLayerInfo(l) {
   if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
   const sum = el("div", { class: "lb-sum" },
     el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
+    // What its plugins say about it as drawn (census: the area's totals).
+    ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text)),
     ...s.breakdowns.map((b) => el("div", { title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
@@ -1503,6 +1505,8 @@ async function fetchLayers(ids, { suggest = false } = {}) {
       later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
+      // A plugin's layer with nothing here: why, if it says (census tracts: cities only).
+      if (!count && emptyNote(l)) say("sys", `${l.id} (${l.label}): ${emptyNote(l)}`);
       logEvent("data", `${l.id} ${layerKey(l)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
     } catch (err) {
       state.status.set(id, "error");
@@ -1919,6 +1923,10 @@ function layerDetails(l, i) {
       el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } }),
       el("label", { class: "colour", title: "colour" }, el("input", { type: "color", value: l.style.color, onchange: upd((e) => Object.assign(l.style, { color: e.target.value, routeColors: false, colorBy: "" })) }))),
     el("div", { class: "row" }, conceptSel),
+    // A plugin source's options (census: tracts or dissemination areas).
+    ...sourceChoices(l).map((c) => el("div", { class: "row" }, el("span", {}, c.label),
+      el("select", { onchange: async (e) => { l.source = { ...l.source, [c.key]: e.target.value }; renderPanel(); await fetchLayers([l.id]); setBusy(false); } },
+        c.choices.map((o) => el("option", { value: o.value, selected: String(l.source[c.key]) === String(o.value) }, o.label))))),
     isUnsure(l)
       ? el("div", { class: "unsure" },
           el("strong", {}, "⚠ Not sure this is what you meant"),

@@ -121,10 +121,10 @@ const DERIVED = {
 /**
  * A feature's popup parts.
  * @param {object} props  OSM tags, plus @type/@id and our own fields
- * @param {{catalog?: object, fields?: object[]}} [opts]  fields: the facts plugins add (js/plugins/), as resolved for its layer
+ * @param {{catalog?: object, fields?: object[], colorBy?: string}} [opts]  fields: the facts plugins add (js/plugins/), as resolved for its layer; colorBy: the field its layer is coloured by, shown first
  * @returns {{title: string|null, kind: string|null, rows: [label: string, html: string, from?: string][], tags: [string, string][], osm: {type, id}|null}}
  */
-export function summarize(props, { catalog, fields = [] } = {}) {
+export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
   const { "@type": type, "@id": id, ...rest } = props;
   const isOsm = type === "node" || type === "way" || type === "relation";
   const p = Object.fromEntries(Object.entries(rest).filter(([k]) => !k.startsWith("_") && !k.startsWith("@")));
@@ -134,8 +134,10 @@ export function summarize(props, { catalog, fields = [] } = {}) {
   // Plugins' facts (js/plugins/): a row each where shown, after the route
   // row ("top") or at the end.
   const pluginRows = (where) => {
-    for (const f of fields) {
-      if (f.popup !== where) continue;
+    for (const f of [...fields].sort((a, b) => (b.key === colorBy) - (a.key === colorBy))) {
+      // The field the layer is coloured by shows, first, wherever its popup says.
+      const coloured = colorBy && f.key === colorBy;
+      if (coloured ? where !== "top" : f.popup !== where) continue;
       const v = f.value ? f.value(props) : props[f.prop];
       // A number field: its number, or "no data" (js/plugins/index.js).
       const n = f.shown ? f.shown(v) : null;

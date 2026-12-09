@@ -53,22 +53,71 @@ export function censusFields(described) {
   for (const d of described) {
     const base = { type: "number", popup: false, why: "Statistics Canada, 2021 Census" };
     if (d.kind === "count" && d.of && has.has(d.of)) {
-      out[d.name] = { ...base, label: `% ${d.label}`, unit: "%", colorBy: `% ${d.label}`,
+      // adds: what to sum over areas for the figure over all of them.
+      out[d.name] = { ...base, label: `% ${d.label}`, unit: "%", colorBy: `% ${d.label}`, adds: { count: d.name, of: d.of },
         value: (p) => (Number.isFinite(p[d.name]) && p[d.of] > 0 ? round1((100 * p[d.name]) / p[d.of]) : null) };
     } else if (d.kind === "count") {
-      out[d.name] = { ...base, label: d.label, colorBy: d.label, value: (p) => (Number.isFinite(p[d.name]) ? p[d.name] : null) };
+      out[d.name] = { ...base, label: d.label, colorBy: d.label, adds: { count: d.name }, value: (p) => (Number.isFinite(p[d.name]) ? p[d.name] : null) };
     } else if (d.kind === "median" || d.kind === "average" || d.kind === "pct") {
       const money = /\$/.test(d.label);
-      out[d.name] = { ...base, label: plainLabel(d.label), colorBy: plainLabel(d.label), ...(money ? { format: dollars } : d.kind === "pct" ? { unit: "%" } : {}),
+      // A percentage of a total: weighted by it over areas. Medians and averages: per area only.
+      const weighted = d.kind === "pct" && d.of && has.has(d.of) ? { weightedBy: d.of } : {};
+      out[d.name] = { ...base, label: plainLabel(d.label), colorBy: plainLabel(d.label), ...weighted, ...(money ? { format: dollars } : d.kind === "pct" ? { unit: "%" } : {}),
         value: (p) => (Number.isFinite(p[d.name]) ? p[d.name] : null) };
     }
   }
   if (has.has("pop") && has.has("land_km2")) {
-    out.density = { type: "number", popup: "top", why: "population ÷ land area, Statistics Canada, 2021 Census", label: "people per km²", colorBy: "population density",
+    out.density = { type: "number", popup: "top", why: "population ÷ land area, Statistics Canada, 2021 Census", label: "people per km²", colorBy: "population density", adds: { count: "pop", of: "land_km2", per: 1 },
       value: (p) => (Number.isFinite(p.pop) && p.land_km2 > 0 ? Math.round(p.pop / p.land_km2) : null) };
   }
   if (out.pop) out.pop.popup = "top";
+  // Every area has one; not among the described figures.
+  out.csd = { label: "municipality", popup: "top", why: "where most of its people live (Statistics Canada)", value: (p) => p.csd };
   return out;
+}
+
+const sum = (features, k) => features.reduce((a, f) => a + (Number.isFinite(f.properties[k]) ? f.properties[k] : 0), 0);
+const NUM = new Intl.NumberFormat("en");
+const plural = (n, word) => `${NUM.format(n)} ${word}${n === 1 ? "" : "s"}`;
+
+/**
+ * The layer's areas as drawn, added up: people and households, and the
+ * figure it's coloured by over all of them where it adds up (a count of a
+ * total, a percentage weighted by its total, density); a median or average
+ * only per area, so its range. Areas whose figure StatCan withheld are left out of it.
+ */
+export function censusSummary(features, { layer, colorBy }) {
+  if (!features.length) return [];
+  const level = LEVELS[layer?.source?.level] || "area";
+  const lines = [];
+  const people = [sum(features, "pop") && `${NUM.format(sum(features, "pop"))} people`, sum(features, "households") && `${NUM.format(sum(features, "households"))} households`].filter(Boolean);
+  if (people.length) lines.push({ text: people.join(" · "), why: `added up over the ${plural(features.length, level)} drawn: those a good part in the area, whole` });
+  const f = colorBy;
+  if (f?.type === "number") {
+    const val = (x) => f.value?.(x.properties) ?? x.properties[f.prop];
+    const have = features.filter((x) => Number.isFinite(val(x)));
+    const left = features.length - have.length;
+    const withheld = left ? `; ${plural(left, level)} without it (withheld by Statistics Canada) left out` : "";
+    const shown = (v) => (f.format ? f.format(v) : `${NUM.format(Math.round(v * 10) / 10)}${f.unit || ""}`);
+    if (f.adds?.of) {
+      const ok = have.filter((x) => Number.isFinite(x.properties[f.adds.count]) && x.properties[f.adds.of] > 0);
+      const of = sum(ok, f.adds.of);
+      if (of > 0) {
+        const v = f.adds.per ? Math.round(sum(ok, f.adds.count) / of / f.adds.per) : (100 * sum(ok, f.adds.count)) / of;
+        lines.push({ text: `${shown(v)} ${f.adds.per ? f.label : f.label.replace(/^% /, "")} overall`, why: `${f.adds.per ? "total over total" : "the counts added up, over their totals added up"}, over the ${plural(ok.length, level)} drawn${withheld}` });
+      }
+    } else if (f.weightedBy) {
+      const ok = have.filter((x) => x.properties[f.weightedBy] > 0);
+      const w = sum(ok, f.weightedBy);
+      if (w > 0) lines.push({ text: `${shown(ok.reduce((a, x) => a + val(x) * x.properties[f.weightedBy], 0) / w)} ${f.label} overall`, why: `each ${level}'s figure weighted by its ${f.weightedBy.replace(/_/g, " ")}${withheld}` });
+    } else if (f.adds?.count) {
+      lines.push({ text: `${NUM.format(sum(have, f.adds.count))} ${f.label} in all`, why: `added up over the ${plural(have.length, level)} drawn${withheld}` });
+    } else if (have.length) {
+      const vs = have.map(val).sort((a, b) => a - b);
+      lines.push({ text: `${f.label}: ${shown(vs[0])} to ${shown(vs.at(-1))} by ${level}`, why: `a median or average for each ${level}: they don't add up to one for the area${withheld}` });
+    }
+  }
+  return lines;
 }
 
 const fieldsOfLayer = (layer) => {
@@ -98,6 +147,15 @@ export default {
     return out;
   },
   async enrich() {},
+  summary: censusSummary,
+  // The levels with a file for the layer's year (as far as the manifest's been read).
+  sourceChoices(layer) {
+    const year = layer.source.year ?? 2021;
+    const files = known.get(year)?.files || {};
+    const levels = Object.keys(LEVELS).filter((l) => files[fileFor(year, l)] || l === layer.source.level);
+    return [{ key: "level", label: "areas", choices: levels.map((l) => ({ value: l, label: `${LEVELS[l]}s` })) }];
+  },
+  emptyNote: (layer) => (layer.source.level === "ct" ? "no census tracts here: Statistics Canada has them only for cities and their suburbs (census metropolitan areas and larger agglomerations)." : `no ${LEVELS[layer.source.level] || "census area"}s here.`),
   credit(features) {
     if (!features.some((f) => f.properties?.["@type"] === "census")) return [];
     const m = [...known.values()][0];

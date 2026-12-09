@@ -31,6 +31,14 @@
 //                 (the plugin's id) and "@id" (unique in the plugin), and
 //                 whole geometry (the area is kept after, as for OSM layers)
 //
+//   summary(features, ctx)    a line or two about the layer's features as
+//                 drawn (in the area), for its panel: [{ text, why? }];
+//                 ctx: { layer, fields, colorBy (the field it's coloured by) }
+//   sourceChoices(layer)      a source plugin's options a person may change
+//                 in the layer's panel: [{ key, label, choices: [{ value, label }] }]
+//   emptyNote(layer)          what to say when a layer from it has nothing
+//                 in the area ("census tracts cover only cities")
+//
 // A layer from a plugin has `source: { plugin, ...options }` (options are
 // the plugin's: strings, numbers or booleans) and no tags. Only that plugin
 // applies to it; after features, everything runs as for OSM layers.
@@ -182,6 +190,21 @@ export function fieldPalette(key) {
   if (isNumberField(f)) return [...(f.colors || NUMBER_COLORS), NO_DATA.color];
   return f ? f.colors || (f.classes || []).map((c) => c.color).filter(Boolean) : [];
 }
+
+// The features drawn: in the area, not hidden.
+const drawnOf = (fc) => (fc?.features || []).filter((f) => !f.properties?._outside && !f.properties?._hidden);
+
+/** The lines a layer's plugins say about its features as drawn: [{ text, why? }]. */
+export function summaryLines(layer, fc, fields = []) {
+  const colorBy = layer.style?.colorBy ? fieldByKey(layer.style.colorBy, fields) : null;
+  return pluginsFor(layer).flatMap((p) => p.summary?.(drawnOf(fc), { layer, fields, colorBy }) || []).filter((x) => x?.text);
+}
+
+/** The options of a layer's source that a person may change: [{ key, label, choices }], those with a choice. */
+export const sourceChoices = (layer) => (sourcePlugin(layer)?.sourceChoices?.(layer) || []).filter((c) => c.choices?.length > 1);
+
+/** What to say when a layer from a plugin has nothing in the area, or null. */
+export const emptyNote = (layer) => sourcePlugin(layer)?.emptyNote?.(layer) || null;
 
 /** Which way a layer's things go ("up", "down"), or null: either way. */
 export const slopeOf = (layer) => pluginsFor(layer).map((p) => p.slope).find(Boolean) || null;
