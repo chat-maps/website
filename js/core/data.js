@@ -107,7 +107,9 @@ export function describeQuery(layer, bbox) {
     .join(" ");
   const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => (v === null ? `no ${k}` : `${k}=${[].concat(v).join("|")}`)).join(" ")).join("; ");
   const types = layer.types === "rel" ? "relations" : "nodes, ways, relations";
-  const also = (layer.also || []).map((p) => Object.entries(p).map(([k, v]) => (v === "*" ? k : `${k}=${[].concat(v).join("|")}`)).join(" ")).join("; ");
+  // A long list (groceries' 150 convenience-store brands): its first few and how many.
+  const values = (v) => { const a = [].concat(v); return a.length > 6 ? `${a.slice(0, 3).join("|")}|… (${a.length} values)` : a.join("|"); };
+  const also = (layer.also || []).map((p) => Object.entries(p).map(([k, v]) => (v === "*" ? k : `${k}=${values(v)}`)).join(" ")).join("; ");
   return `${types} with ${tags}${also ? `, or ${also}` : ""}${not ? `, not ${not}` : ""}${area}`;
 }
 
