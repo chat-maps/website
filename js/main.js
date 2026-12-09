@@ -31,6 +31,7 @@ import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
+import { nearestPin } from "./core/distance.js";
 import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
 
@@ -906,7 +907,10 @@ function renderLayerInfo(l) {
   const fields = state.fields.get(l.id) || [];
   for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);
   if (s.categories.length > 1) sorts.push(["category", fieldByKey(l.style.colorBy, fields)?.label || "colour"]);
-  listView.sort ||= s.length || s.area ? "size" : "name";
+  // With pins: nearest first, by default (js/core/distance.js).
+  const pins = state.spec.pins || [];
+  if (pins.length) sorts.unshift(["pin", pins.length === 1 ? `closest to ${pinName(pins[0], 0)}` : "closest to a pin"]);
+  if (!sorts.some(([v]) => v === listView.sort)) listView.sort = pins.length ? "pin" : s.length || s.area ? "size" : "name";
   const tools = el("div", { class: "lb-tools" },
     el("input", { type: "search", placeholder: "Filter", value: listView.filter, "aria-label": `Filter ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
     el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
@@ -930,13 +934,22 @@ function renderLayerRows(l, s) {
   const up = goesUp(l) === true;
   const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
   const lowOf = (it) => heights.get(riseKey(l, it))?.min ?? null;
-  const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
+  // Sorted by the pins: metres to the nearest, each thing worked out once for these pins.
+  const pins = state.spec.pins || [];
+  const byPin = listView.sort === "pin" && pins.length > 0;
+  const pinsKey = JSON.stringify(pins.map((p) => [p.lng, p.lat]));
+  const near = (it) => { if (it._pinsKey !== pinsKey) Object.assign(it, { _pinsKey: pinsKey, _near: nearestPin(it.features, pins) }); return it._near; };
+  const nearOf = (it) => near(it)?.metres ?? null;
+  const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, nearOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
-    const size = it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
+    const n = byPin ? near(it) : null;
+    // As the crow flies; with several pins, which it's closest to.
+    const size = n ? (n.metres === 0 ? "at the pin" : formatLength(n.metres)) : it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
+    const facts = n && pins.length > 1 ? [`closest to ${pinName(pins[n.pin], n.pin)}`, ...it.facts].slice(0, 2) : it.facts;
     return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
-      el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
-      el("span", { class: "v" }, size),
+      el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, facts.length ? el("span", { class: "facts" }, facts.join(" · ")) : null),
+      el("span", { class: "v", title: n ? "as the crow flies, to its nearest part: across rivers and highways too" : "" }, size),
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
   if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
