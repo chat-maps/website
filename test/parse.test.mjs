@@ -365,3 +365,20 @@ test("adding a place keeps the places already there as they are, not looked up a
   assert.equal(spec.places[1], "Châtel, Auvergne-Rhône-Alpes, France"); // a name, to look up
   assert.deepEqual(ch.notes, ["area → Les Portes du Soleil, ski area; Châtel, Auvergne-Rhône-Alpes, France"]);
 });
+
+test("a faith narrows the thing after it, rather than being a thing of its own (#10)", () => {
+  const add = (t) => { const spec = emptySpec(); applyActions(catalog, spec, parseRequest(catalog, spec, t), t); return spec.layers.map((l) => [l.label, l.tags]); };
+  const catholic = ["catholic", "roman_catholic"];
+  assert.deepEqual(add("catholic churches"), [["catholic churches", { amenity: "place_of_worship", religion: "christian", denomination: catholic }]]);
+  assert.deepEqual(add("mosques and catholic churches").map(([l]) => l), ["mosques", "catholic churches"]);
+  assert.deepEqual(add("catholic churches and anglican churches").map(([, t]) => t.denomination), [catholic, "anglican"]);
+  assert.deepEqual(add("sunni mosques")[0][1].denomination, "sunni");
+  assert.deepEqual(add("orthodox synagogues")[0][1], { amenity: "place_of_worship", religion: "jewish", denomination: "orthodox" });
+  assert.ok(add("orthodox churches")[0][1].denomination.includes("greek_orthodox"));
+  // Catholic schools are often tagged with only the denomination.
+  assert.deepEqual(add("catholic schools"), [["catholic schools", { amenity: "school", denomination: catholic }]]);
+  // Alone: its places of worship, not wayside shrines (a preset's search word).
+  assert.deepEqual(add("catholic")[0][1], { amenity: "place_of_worship", denomination: catholic });
+  // A faith that doesn't fit the thing isn't guessed at.
+  assert.equal(parseRequest(catalog, emptySpec(), "sunni churches"), null);
+});

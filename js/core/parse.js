@@ -9,6 +9,7 @@ import { spotThings, tokenize, stem, formatTags, GENERIC, search } from "./catal
 import { resolveColor, colorName } from "./colors.js";
 import { normalize } from "./places.js";
 import { isStopLayer } from "./spec.js";
+import { faithTags } from "./faiths.js";
 
 const set = (s) => new Set(s.split(" "));
 
@@ -248,6 +249,37 @@ export function parseRequest(catalog, spec, text, places = []) {
     }
   }
 
+  // A faith before a thing narrows it: "catholic churches", "sunni mosques",
+  // "catholic schools" (js/core/faiths.js); "roman catholic", "greek orthodox".
+  for (const t of things) {
+    if (!t.concept) continue;
+    for (const n of [3, 2, 1]) {
+      const i = t.i - n;
+      if (i < 0 || !free(i, n)) continue;
+      const faith = faithTags(words.slice(i, t.i).join(" "), t.concept.tags);
+      if (!faith) continue;
+      t.words = `${words.slice(i, t.i).join(" ")} ${t.words}`;
+      t.i = i;
+      t.faith = faith;
+      mark(i, n, { thing: t.concept, words: t.words });
+      break;
+    }
+  }
+  // A faith alone ("catholic", "show me the sikh ones"): its places of worship.
+  // Not one before a thing it doesn't fit ("sunni churches": not understood).
+  const worship = catalog.byId?.get("x/worship");
+  for (let i = 0; worship && i < words.length; i++) {
+    for (const n of [3, 2, 1]) {
+      if (!free(i, n) || kind[i + n]?.thing) continue;
+      const faith = faithTags(words.slice(i, i + n).join(" "), worship.tags);
+      if (!faith) continue;
+      const w = words.slice(i, i + n).join(" ");
+      mark(i, n, { thing: worship, words: w });
+      things.push({ i, concept: worship, words: w, faith });
+      break;
+    }
+  }
+
   // A number after a thing picks one by its ref: "bus route 7", "route number 201".
   for (const t of things) {
     if (!t.concept) continue;
@@ -353,17 +385,19 @@ export function parseRequest(catalog, spec, text, places = []) {
     t.concept = every;
     t.chosen = true;
   }
+  // A thing's tags: its concept's, and what narrows it (a faith, a route's ref).
+  const thingTags = (t) => ({ ...t.concept.tags, ...(t.faith || {}), ...(t.ref ? { ref: t.ref } : {}) });
   for (const t of things) {
-    const tags = t.ref ? { ...t.concept.tags, ref: t.ref } : t.concept?.tags;
+    const tags = t.concept ? thingTags(t) : undefined;
     t.l = t.layer || spec.layers.find((x) => sameTags(x.tags, tags));
     // (Not between two curated concepts, which are distinct on purpose: wards aren't municipal boundaries.)
     const alt = (x) => x.candidates?.includes(t.concept.id) && !(t.concept.prio && catalog.byId.get(x.conceptId)?.prio);
     // Or the layer of every one of them ("remove pools" for a layer of all
     // swimming pools), or one whose name has these words.
     const named = (x) => { const want = tokenize(t.words || ""); const have = new Set(tokenize(x.label)); return want.length > 0 && want.every((w) => have.has(w)); };
-    if (!t.l && onLayers && !t.ref) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || alt(x)) || spec.layers.find((x) => (t.concept.all && x.conceptId === t.concept.all) || named(x));
+    if (!t.l && onLayers && !t.ref && !t.faith) t.l = spec.layers.find((x) => x.conceptId === t.concept.id || alt(x)) || spec.layers.find((x) => (t.concept.all && x.conceptId === t.concept.all) || named(x));
     if (t.l) refs.includes(t.l) || refs.push(t.l);
-    else if (!news.some((n) => n.concept === t.concept && n.ref === t.ref)) news.push(t);
+    else if (!news.some((n) => sameTags(thingTags(n), tags))) news.push(t);
   }
   for (const c of colors.filter((c) => c.names)) {
     const l = spec.layers.find((x) => x.style.color.toLowerCase() === c.color || colorName(x.style.color) === c.word);
@@ -403,7 +437,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const old = refs[0] || (spec.layers.length === 1 ? spec.layers[0] : null);
     if (!old || news.length !== 1) return null;
     const y = news[0];
-    actions.push({ op: "replace", layer: id(old), what: y.words, osm: formatTags(y.concept.tags, Infinity) });
+    actions.push({ op: "replace", layer: id(old), what: y.words, osm: formatTags(thingTags(y), Infinity) });
   } else if (removing) {
     if (!refs.length && !pronoun) return null;
     for (const l of targets) actions.push({ op: "remove", layer: id(l) });
@@ -413,7 +447,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     // not understood, so the app offers the layer's settings.
     if (refs.length && news.some((t) => t.weak)) return null;
     for (const t of news) {
-      const osm = formatTags(t.concept.tags, Infinity) + (t.ref ? ` ref=${t.ref}` : "");
+      const osm = formatTags(thingTags(t), Infinity);
       if (t.replaces && !has(MORE)) {
         actions.push({ op: "replace", layer: id(t.replaces), what: t.words, osm, concept: t.concept.id });
         continue;

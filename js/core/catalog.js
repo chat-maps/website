@@ -160,8 +160,8 @@ export function search(catalog, phrase, guessStr, limit = 6) {
 }
 
 // keys where a tag guess's refinement of a matched preset is usually trustworthy
-// (ref: one route of many, "bus route 7")
-const REFINE = new Set(["admin_level", "sport", "cuisine", "religion", "ref"]);
+// (ref: one route of many, "bus route 7"; a faith: "catholic churches")
+const REFINE = new Set(["admin_level", "sport", "cuisine", "religion", "denomination", "ref"]);
 
 export function elementTypesFor(tags, geom = []) {
   if (tags.type === "route" || tags.type === "route_master") return "rel";
@@ -236,7 +236,7 @@ export function spotThings(catalog, text) {
       }
       if (!c || (toks.length === 1 && (NOT_THINGS.has(norm) || GENERIC.has(norm)))) continue;
       for (let k = 0; k < n; k++) taken.add(i + k);
-      if (!hits.some((h) => h.concept === c)) hits.push({ i, n, words: words.slice(i, i + n).join(" "), concept: c });
+      hits.push({ i, n, words: words.slice(i, i + n).join(" "), concept: c }); // (twice, too: "catholic churches and anglican churches")
     }
   }
   return hits.sort((a, b) => a.i - b.i);

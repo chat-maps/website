@@ -47,6 +47,11 @@ export const CASES = [
   c("add", "city", "restaurants", { add: ["amenity=restaurant"] }),
   c("add", "city", "pubs and bars", { add: ["amenity=pub", "amenity=bar"] }),
   c("add", "city", "churches", { add: ["amenity=place_of_worship"] }),
+  // A faith narrows the thing after it (js/core/faiths.js), not a layer of its own (#10).
+  c("add", "city", "catholic churches", { add: ["amenity=place_of_worship religion=christian denomination=roman_catholic"] }),
+  c("add", "city", "anglican churches", { add: ["amenity=place_of_worship denomination=anglican"] }),
+  c("add", "city", "mosques and catholic churches", { add: ["amenity=place_of_worship religion=muslim", "amenity=place_of_worship denomination=catholic"] }),
+  c("add", "city", "catholic schools", { add: ["amenity=school denomination=catholic"] }),
   c("add", "city", "playgrounds", { add: ["leisure=playground"] }),
   c("add", "city", "gas stations", { add: ["amenity=fuel"] }),
   c("add", "city", "pharmacies", { add: ["amenity=pharmacy"] }),
