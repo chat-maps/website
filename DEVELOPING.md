@@ -14,8 +14,21 @@ Maps export to PNG (with the basemap) or GeoJSON.
 The map's area is the map view, unless you name places (in the chat or the
 Area box): then layers keep only what falls inside those places' outlines.
 
-Serve the folder with any static server (e.g. `python3 -m http.server`) and
-open it in a browser. Run tests with `npm test`.
+Run `npm run serve` and open http://localhost:8000/ (the map is at `/map`).
+It serves the folder the way Cloudflare does, with `/map` from `map.html`; a
+plain static server works too if you open `/map.html`. Run tests with `npm test`.
+
+## The site
+
+- `/` is `index.html`, the home page, written by hand.
+- `/map` is `map.html`, the app. Links made before the map moved (`/#m=…`,
+  `/#map=…`) still work: the home page sends them on to `/map`.
+- `/blog` is the blog. Write a post as Markdown in `blog/posts/<slug>.md`
+  (`blog/posts/example.md` shows the format), run `npm run blog`, and commit
+  the pages it writes (`blog.html`, `blog/<slug>.html`, `blog/feed.xml`).
+  There's no build step on the host; a test fails if those pages are out of date.
+- `/about` and `/help` are `about.html` and `help.html`. `css/site.css` styles
+  every page but the map.
 
 ## Layout
 

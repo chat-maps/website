@@ -22,7 +22,7 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 #panel { height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg); min-height: 0; }
 #panel > * { padding: 0 12px; }
 .bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px !important; border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: -0.01em; }
+.brand { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: -0.01em; }
 .bar .about { color: var(--accent); font-size: 15px; font-weight: 500; padding: 4px 8px; text-decoration: underline; text-underline-offset: 3px; }
 .bar .about:hover { text-decoration-thickness: 2px; }
 #menubtn { font-size: 16px; padding: 4px 10px; }

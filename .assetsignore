@@ -9,3 +9,5 @@ package-lock.json
 wrangler.jsonc
 .assetsignore
 .gitignore
+blog/posts/
+blog/intro.md

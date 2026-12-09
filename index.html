@@ -4,116 +4,24 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Chat Maps</title>
-  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
-  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="css/app.css" />
-  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script>
+    // Map links from before the map moved to /map ("/#m=…", "/#map=…") still open the map.
+    if (/^#(m|map)=/.test(location.hash)) location.replace("/map" + location.search + location.hash);
+  </script>
+  <meta name="description" content="Make thematic maps by saying what you want to see." />
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="alternate" type="application/atom+xml" title="Chat Maps blog" href="/blog/feed.xml" />
+  <link rel="stylesheet" href="/css/site.css" />
 </head>
 <body>
-  <!-- The editor: talk to the map, tune its layers. -->
-  <aside id="panel">
-    <header class="bar">
-      <span class="brand"><img src="img/logo.svg" alt="" width="24" height="24" />Chat Maps</span>
-      <span class="spacer"></span>
-      <a class="about" href="help.html" title="Answers to common problems">Help</a>
-      <a class="about" href="about.html" title="What this is, where the data comes from, terms and privacy">About</a>
-      <div class="menu">
-        <button id="menubtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu: your maps, export, share" title="Your maps, export, share">☰</button>
-        <div id="menu" class="menu-list" hidden>
-          <button id="new" title="Start a new map of the same area (this one stays in your maps)">New map</button>
-          <button id="mapsbtn" title="The maps kept in this browser: open, rename, copy or delete">Your maps…</button>
-          <hr />
-          <button id="png" title="Opens in a new tab, to view, copy or save">Export picture (PNG)</button>
-          <button id="geojson">Export data (GeoJSON)</button>
-          <button id="sharelink" title="A link that opens this map (its layers and styles; the data is read again)">Copy link to this map</button>
-        </div>
-      </div>
-    </header>
-
-    <section id="chat" aria-label="Chat">
-      <div id="log" aria-live="polite"></div>
-      <div id="examples" class="examples" hidden></div>
-      <div class="composer">
-        <textarea id="input" rows="2" placeholder="What should the map show?"></textarea>
-        <ul id="pinsugg" hidden></ul>
-        <div class="composer-buttons">
-          <button id="send" class="primary">Send</button>
-          <button id="undo" title="Undo the last change made from the chat" disabled>Undo</button>
-        </div>
-      </div>
-      <div id="status" class="muted"></div>
-    </section>
-
-    <details id="devtools">
-      <summary>Developer</summary>
-      <div class="row"><input id="addphrase" placeholder="Add layer: “libraries” or amenity=library" /><button id="addbtn">Add</button></div>
-      <div class="row"><label><input type="checkbox" id="basemap" checked /> basemap</label></div>
-      <div class="row"><button id="copylog" title="Copy a log of this session (chat, how messages were read, data fetches, errors) for a bug report">Copy session log</button></div>
-      <details>
-        <summary>Map spec (JSON)</summary>
-        <textarea id="specjson" rows="12" spellcheck="false"></textarea>
-        <button id="applyspec">Apply spec</button>
-      </details>
-    </details>
-  </aside>
-
-  <!-- The map: what gets shared. -->
-  <main id="stage">
-    <div id="progress" role="status" hidden>
-      <div class="p-head"><span class="p-label"></span><span class="p-time"></span></div>
-      <div class="p-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="p-fill"></div></div>
-      <div class="p-detail"></div>
-    </div>
-    <div id="map"></div>
-    <div id="legend" class="legend">
-      <input id="title" class="legend-title" aria-label="Map title" placeholder="Untitled map" />
-      <!-- The area: the places the map covers, else the map view. -->
-      <div id="arealine" class="legend-area" aria-label="Map area">
-        <span id="areachips"></span>
-        <button id="addplace" class="linkish" title="Add a place to the map's area">+ place</button>
-        <button id="shadetoggle" class="linkish" hidden></button>
-        <button id="reloadview" class="linkish" hidden title="Read the layers again for what the map shows now">reload for this view</button>
-      </div>
-      <div id="areasearch" class="areasearch" hidden>
-        <input id="areainput" placeholder="Search for a place: city, region, country…" autocomplete="off" aria-label="Search for a place" />
-        <ul id="areasugg" hidden></ul>
-      </div>
-      <ul id="legendrows"></ul>
-    </div>
-    <!-- Click a layer on the legend to edit it here. -->
-    <div id="layeredit" class="layer-popover" role="dialog" aria-label="Edit layer" hidden></div>
-    <dialog id="picture" aria-label="Exported picture">
-      <div class="picture-bar">
-        <button data-act="open" class="primary">Open in new tab</button>
-        <button data-act="download">Download</button>
-        <button data-act="copy">Copy</button>
-        <span class="note muted"></span>
-        <span class="spacer"></span>
-        <button data-act="close" aria-label="Close">✕</button>
-      </div>
-      <div class="picture-frame"><img alt="" /></div>
-    </dialog>
-    <dialog id="maps" aria-label="Your maps">
-      <div class="maps-bar">
-        <strong>Your maps</strong>
-        <span class="spacer"></span>
-        <button data-act="new" class="primary">New map</button>
-        <button data-act="close" aria-label="Close">✕</button>
-      </div>
-      <p class="maps-note muted">Kept in this browser only. Use “Copy link to this map” to share one or move it to another browser.</p>
-      <ol class="maps-list"></ol>
-    </dialog>
+  <header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Chat Maps</a><nav><a href="/map">Map</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/about">About</a></nav></header>
+  <main>
+    <!-- The home page: placeholder text, yours to rewrite. -->
+    <h1>Chat Maps</h1>
+    <p>Make quick thematic maps by saying what you want to see: “parks and schools in Guelph”, “frequent bus routes”, “renters and owners as dots”.</p>
+    <a class="button" href="/map">Open the map</a>
   </main>
-
-  <!-- Right of the map: the layer picked on the legend, what's on it
-       (js/core/layerbar.js), and the pins and their notes (js/core/pins.js). -->
-  <aside id="side" aria-label="Layer and pins" hidden>
-    <header class="bar"><div id="sidetabs" class="tabs" role="tablist"></div><span class="spacer"></span><button id="sideclose" class="icon" title="close">✕</button></header>
-    <div id="layerinfo" hidden></div>
-    <ol id="pincards"></ol>
-  </aside>
-  <script type="module" src="js/main.js"></script>
 </body>
 </html>
