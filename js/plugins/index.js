@@ -96,6 +96,9 @@
 // missing value "none" ("no cuisine given").
 //   multiple      the text is a ;-list ("pizza;italian"): a thing counts
 //                 in each of its values' classes in breakdowns
+//   top           how many values get a class of their own (8)
+//   none          the missing class's label, where "no <label> given" reads
+//                 badly ("nothing mapped inside")
 //
 // A number field (type: "number") has a number per feature, kept by enrich
 // or read by value(props); null where there is none. Its classes aren't
@@ -120,9 +123,10 @@ import census from "./census/index.js";
 import sheet from "./sheet/index.js";
 import file from "./file/index.js";
 import poi from "./poi/index.js";
+import inside from "./inside/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
@@ -200,7 +204,7 @@ function fitClasses(f, texts) {
   const top = ranked.slice(0, f.top || 8);
   const classes = top.map((v) => ({ value: v, label: humanize(v) }));
   if (ranked.length > top.length) classes.push({ value: "other", label: "other" });
-  classes.push({ value: "none", label: `no ${f.label} given` });
+  classes.push({ value: "none", label: f.none || `no ${f.label} given` });
   return { classes, missing: "none" };
 }
 

@@ -112,7 +112,7 @@ function fitCounts(f, items) {
   const shown = new Set(top.map(([v]) => v));
   const other = items.filter((i) => (i.values[f.key] || []).some((v) => !shown.has(v))).length;
   const none = items.filter((i) => !(i.values[f.key] || []).length).length;
-  return [...top.map(([v, c]) => ({ label: humanize(v), n: c })), ...(other ? [{ label: "other", n: other }] : []), ...(none ? [{ label: `no ${f.label} given`, n: none }] : [])];
+  return [...top.map(([v, c]) => ({ label: humanize(v), n: c })), ...(other ? [{ label: "other", n: other }] : []), ...(none ? [{ label: f.none || `no ${f.label} given`, n: none }] : [])];
 }
 const rank = (order, id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
 // A way's parts (cut at the area's outline) carry its whole length: once each.

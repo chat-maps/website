@@ -1,0 +1,127 @@
+// What's inside an area, gathered onto it: a park's playground, toilets,
+// drinking water, dog park and pitches; a playground's swings and slides.
+// OpenStreetMap maps these as their own features inside the park or
+// playground, rarely as tags on it, so a second query, for the area's
+// contents, finds them. Issue #6.
+//
+// One table, by the tags a layer asks for: adding a kind of area is a row,
+// and each of its contents is a rule and a way to name what matched.
+
+import { inArea } from "../../core/area.js";
+import { esc } from "../../core/featureinfo.js";
+import { matchRules } from "../../core/rules.js";
+
+// A pitch by its (first) sport: "tennis court", "soccer field"; "pitch" when it doesn't say.
+const COURTS = new Set(["tennis", "basketball", "volleyball", "beachvolleyball", "padel", "pickleball", "netball", "badminton", "squash", "handball"]);
+const SPORT_NAMES = { soccer: "soccer field", baseball: "baseball diamond", softball: "softball diamond", american_football: "football field", canadian_football: "football field", beachvolleyball: "beach volleyball court", multi: "multi-sport court", table_tennis: "ping pong table", boules: "boules court", skateboard: "skate park", bmx: "BMX track", shuffleboard: "shuffleboard court", running: "running track", athletics: "running track", cricket_nets: "cricket nets", golf: "putting green" };
+export function pitchName(tags) {
+  const s = String(tags.sport || "").split(";")[0].trim();
+  if (!s) return "pitch";
+  return SPORT_NAMES[s] || `${s.replace(/_/g, " ")} ${COURTS.has(s) ? "court" : "field"}`;
+}
+
+// Playground equipment (playground=*), as people say it.
+const EQUIPMENT_NAMES = { swing: "swings", basketswing: "basket swing", climbingframe: "climbing frame", splash_pad: "splash pad", springy: "spring rider", structure: "play structure", sandpit: "sandpit", zipwire: "zipline", aerialrotator: "spinner", spinner: "spinner", roundabout: "merry-go-round", playhouse: "playhouse", balancebeam: "balance beam", climbing_wall: "climbing wall", rope_traverse: "rope traverse", seesaw: "seesaw", slide: "slide", zipline: "zipline", trampoline: "trampoline", tunnel_tube: "tunnel", water: "water play", sledding: "sledding hill" };
+export const equipmentName = (tags) => EQUIPMENT_NAMES[tags.playground] || String(tags.playground).replace(/_/g, " ");
+
+// Each kind: the areas (layer tags), what to look for inside, and what to call each thing found.
+// count: say how many ("2 tennis courts"), where there may well be several.
+export const KINDS = [
+  {
+    match: { leisure: "park" },
+    label: "has",
+    none: "nothing mapped inside",
+    contents: [
+      { rules: [{ leisure: "playground" }], name: () => "playground" },
+      { rules: [{ amenity: "toilets" }], name: () => "toilets" },
+      { rules: [{ amenity: "drinking_water" }], name: () => "drinking water" },
+      { rules: [{ leisure: "dog_park" }], name: () => "dog park" },
+      { rules: [{ leisure: "pitch" }], name: pitchName, count: true },
+      { rules: [{ leisure: "swimming_pool", access: { not: ["private", "no"] } }], name: () => "pool" },
+      { rules: [{ leisure: "picnic_table" }, { leisure: "firepit" }, { amenity: "bbq" }], name: (t) => (t.amenity === "bbq" ? "barbecue" : t.leisure === "firepit" ? "fire pit" : "picnic tables") },
+    ],
+    why: "the playgrounds, toilets, drinking water, dog parks, pitches, pools and picnic spots OpenStreetMap has inside it",
+  },
+  {
+    match: { leisure: "playground" },
+    label: "has",
+    none: "no equipment mapped",
+    contents: [{ rules: [{ playground: "*" }], name: equipmentName }],
+    why: "the equipment OpenStreetMap has inside it, each piece mapped on its own (playground=swing, slide…)",
+  },
+];
+
+const asksFor = (layer, kind) => Object.entries(kind.match).every(([k, v]) => [].concat(layer?.tags?.[k] ?? []).length === 1 && [].concat(layer.tags[k])[0] === v);
+export const kindFor = (layer) => (layer?.tags ? KINDS.find((k) => asksFor(layer, k)) || null : null);
+
+// A point standing for a thing found inside: a point's own, else the middle of its outline's corners.
+function pointFor(g) {
+  if (!g) return null;
+  if (g.type === "Point") return g.coordinates;
+  const ring = g.type === "Polygon" ? g.coordinates[0] : g.type === "MultiPolygon" ? g.coordinates[0][0] : g.type === "LineString" ? g.coordinates : g.type === "MultiPoint" ? g.coordinates : null;
+  if (!ring?.length) return null;
+  const pts = g.type === "Polygon" || g.type === "MultiPolygon" ? ring.slice(0, -1) : ring;
+  return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+}
+const isArea = (g) => g?.type === "Polygon" || g?.type === "MultiPolygon";
+
+/** What's inside each area: Map of feature -> [{ name, count }…], from the things found (features with tags in properties). */
+export function contentsOf(areas, found, kind) {
+  const tests = kind.contents.map((c, order) => ({ ...c, order, test: matchRules(c.rules) }));
+  // In the table's order: what people look for first (a playground) before what's merely there (picnic tables).
+  const things = found.flatMap((f) => {
+    const c = tests.find((t) => t.test(f.properties));
+    const pt = c && pointFor(f.geometry);
+    return pt ? [{ f, pt, name: c.name(f.properties), count: !!c.count, order: c.order }] : [];
+  }).sort((a, b) => a.order - b.order);
+  const out = new Map();
+  for (const a of areas) {
+    if (!isArea(a.geometry)) continue;
+    const outline = [a.geometry];
+    // (Not itself: a playground layer's playgrounds aren't each other's contents, but a park inside a park could be.)
+    out.set(a, things.filter((t) => t.f !== a && t.f.properties["@id"] !== a.properties["@id"] && inArea(t.pt, outline)));
+  }
+  return out;
+}
+
+// "playground · toilets · 2 tennis courts": each name once, how many where it says to count.
+export function describe(things) {
+  const n = new Map();
+  for (const t of things) n.set(t.name, { count: t.count, n: (n.get(t.name)?.n || 0) + 1 });
+  return [...n].map(([name, { count, n: k }]) => (count && k > 1 ? `${k} ${name.endsWith("s") ? name : `${name}s`}` : name)).join(" · ");
+}
+
+// The box around the areas, no bigger than the layer's box with a margin: their contents are inside them.
+function searchBox(areas, bbox) {
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const a of areas) for (const p of (a.geometry.type === "Polygon" ? a.geometry.coordinates : a.geometry.coordinates.flat()).flat()) {
+    w = Math.min(w, p[0]); s = Math.min(s, p[1]); e = Math.max(e, p[0]); n = Math.max(n, p[1]);
+  }
+  const mx = (bbox[2] - bbox[0]) * 0.25, my = (bbox[3] - bbox[1]) * 0.25;
+  return [Math.max(w, bbox[0] - mx), Math.max(s, bbox[1] - my), Math.min(e, bbox[2] + mx), Math.min(n, bbox[3] + my)];
+}
+
+const fields = (k) => ({
+  // Each kind of thing once, for the breakdown ("8 playground · 5 toilets · 3 nothing mapped inside").
+  has: { label: k.label, none: k.none, why: k.why, popup: false, classes: "fit", multiple: true, top: 10, breakdown: true, breakdownWhy: `how many have each: ${k.why}` },
+  // In words, with counts: the row's fact and the popup's.
+  inside: { label: "inside", why: k.why, popup: "end", fact: true, format: (v) => esc(v) },
+});
+
+export default {
+  id: "inside",
+  name: "What's inside",
+  appliesTo: (layer) => !!kindFor(layer),
+  fields: (ctx = {}) => fields(kindFor(ctx.layer) || KINDS[0]),
+  async enrich(features, { bbox, layer, osm, set }) {
+    const kind = kindFor(layer);
+    const areas = features.filter((f) => isArea(f.geometry));
+    if (!kind || !areas.length || !osm) return;
+    const found = await osm(searchBox(areas, bbox), kind.contents.flatMap((c) => c.rules));
+    for (const [a, things] of contentsOf(areas, found, kind)) {
+      set(a, "has", things.length ? [...new Set(things.map((t) => t.name))].join(";") : undefined);
+      set(a, "inside", things.length ? describe(things) : undefined);
+    }
+    return { stats: { inside: found.length } };
+  },
+};
