@@ -1,7 +1,7 @@
 // Shaded areas (style.shade): choropleths, filled strongly, under the other layers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSVG, drawOrder, swatchSVG, SHADE_OPACITY, AREA_OPACITY, subRowKind } from "../js/core/svg.js";
+import { buildSVG, drawOrder, swatchSVG, swatchColors, SHADE_OPACITY, AREA_OPACITY, subRowKind } from "../js/core/svg.js";
 
 const square = (x, y, d = 0.2) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const style = (extra = {}) => ({ color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, outline: true, ...extra });
@@ -36,4 +36,14 @@ test("shaded areas too small to see get no dot: they're part of the patchwork, i
   const opts = { title: "t", bounds: [0, 0, 1, 1], width: 500, height: 500, legend: false };
   assert.ok(dots(buildSVG({ ...opts, layers: [layer(false)] })) >= 2); // parks, buildings: a dot each
   assert.equal(dots(buildSVG({ ...opts, layers: [layer(true)] })), 0);
+});
+
+test("a shaded layer's swatch is its figure's colours, low to high; not its own colour", () => {
+  const field = { key: "census.x", type: "number", classes: [{ value: 0, color: "#fde725" }, { value: 1, color: "#21918c" }, { value: 2, color: "#440154" }, { value: "none", color: "#c8c8c8" }] };
+  const style = { color: "#dc2626", width: 2, shade: true, colorBy: "census.x" };
+  const colors = swatchColors(style, { type: "FeatureCollection", features: [] }, [field]);
+  assert.deepEqual(colors, ["#fde725", "#21918c", "#440154"]);
+  const sw = swatchSVG("area", style, colors);
+  assert.doesNotMatch(sw, /#dc2626/);
+  assert.equal((sw.match(/<rect/g) || []).length, 3);
 });

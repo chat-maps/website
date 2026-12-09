@@ -3,7 +3,7 @@
 import { labelPoints, labelColor, ownColor, backdropAreas } from "./labels.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas } from "./markers.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
-import { fieldByKey, classesPresent, ownColoured, pluginCredits, NUMBER_COLORS } from "../plugins/index.js";
+import { fieldByKey, classesPresent, ownColoured, pluginCredits, NUMBER_COLORS, NO_DATA } from "../plugins/index.js";
 import { arrowsAlong } from "./direction.js";
 import { zoomFactor, ARROWS_FROM } from "./zoom.js";
 
@@ -95,6 +95,8 @@ export const subRowKind = (kind) => (kind === "area" ? "area" : "line");
  * else none (its colour). `fields`: its plugins' (js/plugins/). */
 export function swatchColors(style, fc, fields) {
   const field = style.colorBy && fieldByKey(style.colorBy, fields);
+  // A number field's ranges, low to high (shaded areas: a choropleth), without "no data".
+  if (field?.type === "number" && field.classes) return field.classes.filter((c) => c.value !== NO_DATA.value).map((c) => c.color);
   if (field?.order === "classes") return classesPresent(fc, field).slice(0, 3).map((c) => c.color);
   return ownColoured(style) ? ownColors(fc) : [];
 }
@@ -128,8 +130,10 @@ export function ownColors(fc) {
 const HEAT_NUM = new Intl.NumberFormat("en");
 export function swatchSVG(kind, style, colors = []) {
   const { color, width = 2, dash, fill } = style;
-  // A heatmap: its colours side by side, low to high.
-  if (style.heat) return NUMBER_COLORS.map((c, i) => `<rect x="${1 + i * 3.2}" y="3" width="3.2" height="12" fill="${c}"/>`).join("");
+  // A heatmap, or shaded areas coloured by a figure: its colours side by side, low to high.
+  const stripes = (cs) => cs.map((c, i) => `<rect x="${1 + (i * 16) / cs.length}" y="3" width="${16 / cs.length}" height="12" fill="${c}"/>`).join("");
+  if (style.heat) return stripes(NUMBER_COLORS);
+  if (style.shade && kind === "area" && colors.length > 1) return stripes(colors);
   const da = dash ? ` stroke-dasharray="4 2.5"` : "";
   if (kind === "point") return `<circle cx="9" cy="9" r="${Math.min(width + 2.5, 6)}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
   if (kind === "line") {
