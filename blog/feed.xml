@@ -37,7 +37,7 @@ out geom;
     <updated>2026-12-07T23:00:00Z</updated>
     <content type="html">&lt;p&gt;&lt;code&gt;groceries in chatel&lt;/code&gt; is a reasonable thing to want to map.&lt;/p&gt;
 &lt;p&gt;Having visited there recently, I was astonished to learn... there are actually no grocery stores in Châtel!&lt;/p&gt;
-&lt;p&gt;Of course, this actually means is there are no &lt;code&gt;shop=supermarket&lt;/code&gt; stores. There &lt;em&gt;is&lt;/em&gt; a Casino Shop and a Sherpa, both tagged as &lt;code&gt;shop=convenience&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Of course, what this actually means is there are no &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dsupermarket&quot;&gt;&lt;code&gt;shop=supermarket&lt;/code&gt;&lt;/a&gt; stores. There &lt;em&gt;is&lt;/em&gt; a Casino Shop and a Sherpa, both tagged as &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dconvenience&quot;&gt;&lt;code&gt;shop=convenience&lt;/code&gt;&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;This is where the rubber meets the road with OSM: mappers have an intricate taxonomy they use to describe the world, and it doesn&amp;#39;t always map cleanly to our mental models.&lt;/p&gt;
 &lt;p&gt;I faced a dilemma: do I just shoehorn &lt;code&gt;shop=convenience&lt;/code&gt; into the grocery layer? Would that result in 7-11s showing up in Canada, which would &lt;em&gt;definitely&lt;/em&gt; be wrong? Do I just special case Sherpa and Casino Shop?&lt;/p&gt;
 &lt;p&gt;No, of course not. I let the data decide. Analyzing the entire planet by country, I looked for brands who were mapped inconsistently as &lt;code&gt;shop=supermarket&lt;/code&gt; and &lt;code&gt;shop=convenience&lt;/code&gt;.&lt;/p&gt;
@@ -46,7 +46,7 @@ out geom;
 &lt;p&gt;In the UK: Tesco Express and Sainsbury&amp;#39;s Local.&lt;/p&gt;
 &lt;p&gt;In the USA: Kroger and Safeway. (These are likely truly mistagged, not just a philosophical disagreement on how they ought to be tagged!)&lt;/p&gt;
 &lt;p&gt;Most importantly: no Circle-Ks, 7-11s or Couche-Tards!&lt;/p&gt;
-&lt;p&gt;A similar issue was present for &lt;code&gt;amenity=pharmacy&lt;/code&gt; and &lt;code&gt;shop=chemist&lt;/code&gt;, as well as for &lt;code&gt;shop=hardware&lt;/code&gt; and &lt;code&gt;shop=doityourself&lt;/code&gt;. The same solution rescued a sea of Walgreens, CVSes, and hardware stores from obscurity.&lt;/p&gt;
+&lt;p&gt;A similar issue was present for &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dpharmacy&quot;&gt;&lt;code&gt;amenity=pharmacy&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dchemist&quot;&gt;&lt;code&gt;shop=chemist&lt;/code&gt;&lt;/a&gt;, as well as for &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dhardware&quot;&gt;&lt;code&gt;shop=hardware&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Ddoityourself&quot;&gt;&lt;code&gt;shop=doityourself&lt;/code&gt;&lt;/a&gt;. The same solution rescued a sea of Walgreens, CVSes, and hardware stores from obscurity.&lt;/p&gt;
 &lt;p&gt;This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.&lt;/p&gt;</content>
   </entry>
   <entry>
