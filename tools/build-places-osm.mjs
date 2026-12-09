@@ -145,6 +145,9 @@ const all = async (sql) => (await db.runAndReadAll(sql)).getRowObjectsJson();
 await run("INSTALL spatial; LOAD spatial; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
 
 const SETTLEMENTS = "['city', 'town', 'village', 'hamlet']";
+// Words after a settlement's name that make it its boundary's name: Estonian
+// village, small borough, borough, town.
+const SETTLEMENT_WORDS = ["küla", "alevik", "alev", "linn"];
 // The population tag: "12,345", "12 345", "about 500" give the leading number.
 const POPULATION = (x) => `TRY_CAST(regexp_replace(regexp_extract(${x}, '^[\\d ,.]*\\d'), '[ ,.]', '', 'g') AS BIGINT)`;
 
@@ -259,7 +262,7 @@ step("matching boundaries to place nodes…");
 await run(`
 CREATE OR REPLACE TABLE rn AS
 SELECT r.oid, coalesce(l.oid, w.node, CASE WHEN coalesce(r.lvl, 99) >= 7 THEN c.oid END) AS node,
-  l.oid IS NULL AND w.node IS NOT NULL AS same_item
+  l.oid IS NULL AND w.node IS NOT NULL AS same_item, false AS by_word
 FROM rels r
 LEFT JOIN pts l ON l.oid = r.label
 LEFT JOIN by_wd w ON w.wikidata = r.wikidata
@@ -269,6 +272,16 @@ UPDATE rn SET node = m.node FROM (
   SELECT r.oid, min(p.oid) AS node
   FROM rn JOIN rels r USING (oid) JOIN shape s USING (oid) JOIN pts p ON p.name = r.name AND ST_Contains(s.g, p.g)
   WHERE rn.node IS NULL AND coalesce(r.lvl, 99) >= 7 GROUP BY 1) m
+WHERE rn.oid = m.oid`);
+// Estonia names a village's boundary "Ariste küla" (Ariste village) and its
+// node "Ariste": a settlement node inside, named as the boundary without the
+// word, is the place, and gives it its name.
+await run(`
+UPDATE rn SET node = m.node, by_word = true FROM (
+  SELECT r.oid, min(p.oid) AS node
+  FROM rn JOIN rels r USING (oid) JOIN shape s USING (oid)
+  JOIN pts p ON p.name = regexp_extract(r.name, '^(.+) (${SETTLEMENT_WORDS.join("|")})$', 1) AND ST_Contains(s.g, p.g)
+  WHERE rn.node IS NULL AND coalesce(r.lvl, 99) >= 7 AND list_contains(${SETTLEMENTS}, p.place) GROUP BY 1) m
 WHERE rn.oid = m.oid`);
 
 // Which boundaries are places. Levels 2-8 (countries to municipalities), except
@@ -302,12 +315,13 @@ WITH x AS (
     CASE WHEN list_contains(${SETTLEMENTS}, r.place) THEN r.place
          WHEN list_contains(${SETTLEMENTS}, p.place) THEN p.place
          ELSE coalesce(r.place, p.place) END AS place,
-    p.oid AS node, rn.same_item,
+    p.oid AS node, rn.same_item OR rn.by_word AS same_item,
     p.name AS node_name, p.name_en AS node_name_en, p.population AS node_population, p.wikidata AS node_wikidata
   FROM rels r JOIN rn USING (oid) LEFT JOIN pts p ON p.oid = rn.node
 )
 SELECT r.oid, r.lvl, r.boundary, r.wikidata, x.node, x.node_wikidata,
-  -- Greater London has London's Wikidata item: call it London.
+  -- Greater London has London's Wikidata item: call it London. Likewise
+  -- Ariste küla is Ariste.
   CASE WHEN x.same_item AND x.place IN ('city', 'town', 'village', 'hamlet') THEN x.node_name ELSE r.name END AS name,
   CASE WHEN x.same_item AND x.place IN ('city', 'town', 'village', 'hamlet') THEN x.node_name_en ELSE r.name_en END AS name_en,
   coalesce(r.name_en, r.name) AS own_name,
