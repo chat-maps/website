@@ -21,12 +21,11 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy, changedAgo } from "./mapstore.js";
 import { newId, isId } from "./ids.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./svg.js";
-import { FREQ_CLASSES, timetableCredits } from "./transit.js";
+import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits } from "./plugins/index.js";
 import { createProgress } from "./progress.js";
 import { shareLink, isShareHash, specFromHash } from "./sharelink.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./layerbar.js";
-import { isBase, liftEnds } from "./lifts.js";
 import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./expand.js";
 import { formatLength, formatArea } from "./measure.js";
 
@@ -55,6 +54,7 @@ const state = {
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
+  fields: new Map(), // layer id -> the facts its plugins add (js/plugins/), as resolved for its area
   mapId: null, // the open map's id (js/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (from the legend)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
@@ -265,9 +265,11 @@ let creditsShown = null;
 let terrainUsed = false; // a height profile has been shown: credit Mapterhorn
 const steepShares = new Map(); // area box → share of it that's steep, or a promise of it (see checkRelief)
 function setCredits() {
-  const feeds = timetableCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })));
   const parts = [];
-  if (feeds.length) parts.push(`Timetables: ${feeds.map((c) => (/^https?:\/\//i.test(c.source || "") ? `<a href="${escAttr(c.source)}" target="_blank" rel="noopener">${escText(c.name)}</a>` : escText(c.name))).join(", ")}`);
+  // Plugins' sources (js/plugins/): the timetables behind the routes drawn.
+  for (const c of pluginCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })))) {
+    parts.push(`${escText(c.group)}: ${c.names.map((n) => (/^https?:\/\//i.test(n.url || "") ? `<a href="${escAttr(n.url)}" target="_blank" rel="noopener">${escText(n.name)}</a>` : escText(n.name))).join(", ")}`);
+  }
   if (shadingOn()) parts.push(`Terrain: ${TERRAIN_CREDIT}`);
   else if (terrainUsed) parts.push(`Heights: ${TERRAIN_CREDIT}`); // once a profile has been shown
   const html = parts.join(" · ");
@@ -287,6 +289,15 @@ function setBasemapVisible(on) {
 let mapLoaded = false;
 const mapReady = new Promise((r) => map.on("load", () => r((mapLoaded = true))));
 
+// A layer's colour, as a MapLibre expression: its features' own where it's
+// drawn in them (a plugin field's class, js/plugins/; or each route's OSM
+// colour, where valid), else its colour.
+function drawColor(style) {
+  if (style.colorBy) return ["to-color", ["coalesce", ["get", "_c"], style.color]];
+  if (style.routeColors) return ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], style.color];
+  return style.color;
+}
+
 let highlighted = null; // the hovered line, see highlight()
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
@@ -302,26 +313,28 @@ function renderMap() {
   for (const l of state.spec.layers) {
     const src = "u:" + l.id;
     const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
+    // Coloured by a plugin's field (js/plugins/): each feature's colour, width and order.
+    applyStyleFields(raw, l.style, state.fields.get(l.id));
     // Routes in their own colours share streets side by side (js/bundle.js).
-    const bundled = l.style.routeColors && !l.style.byFrequency && l.tags.type === "route";
+    const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     const data = bundled ? bundledSource(raw) : raw;
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
-    const { color, width, dash, fill, visible, routeColors, byFrequency } = l.style;
+    const { color, width, dash, fill, visible, colorBy } = l.style;
     // Each route in its own OSM colour, where it has a valid one, or in its
-    // frequency's (js/transit.js), the most frequent drawn on top.
-    const freqMatch = (get) => ["match", ["coalesce", ["get", "_freq"], "?"], ...FREQ_CLASSES.flatMap((c, i) => [c.id, get(c, i)]), get(FREQ_CLASSES.at(-1), FREQ_CLASSES.length - 1)];
-    const lineColor = byFrequency ? freqMatch((c) => c.color) : routeColors ? ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], color] : color;
-    const pointColor = routeColors && !byFrequency ? lineColor : color;
-    const sortKey = byFrequency ? { "line-sort-key": freqMatch((c, i) => -i) } : {};
-    const lineWidth = byFrequency ? freqMatch((c) => width * c.widen) : width;
+    // class's colour, wider or on top as the class says (applyStyleFields).
+    const lineColor = drawColor(l.style);
+    const pointColor = lineColor;
+    const ranked = colorBy && fieldByKey(colorBy, state.fields.get(l.id))?.order === "classes";
+    const sortKey = ranked ? { "line-sort-key": ["coalesce", ["get", "_rank"], 0] } : {};
+    const widened = !!colorBy && raw.features.some((f) => f.properties._widen !== undefined);
     // Sizes follow the zoom (js/zoom.js): f is the factor at a zoom.
-    const lineWidthAt = (f) => (byFrequency ? ["*", lineWidth, f] : width * f);
+    const lineWidthAt = (f) => (widened ? ["*", ["coalesce", ["get", "_widen"], 1], width * f] : width * f);
     const offset = bundled ? { "line-offset": byZoom((f) => ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f]) } : {};
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/pistes.js markCoveredRoutes.)
-    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_covered"], true]];
+    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // Areas behind lines (ski runs' areas): filled only (js/labels.js backdropAreas).
     const backdrop = backdropAreas(raw);
@@ -329,14 +342,14 @@ function renderMap() {
     // neither, just their labels (and no dots for the small ones).
     const noBorder = backdrop || l.style.outline === false;
     map.addLayer({
-      id: `u:${l.id}:outside`, type: "line", source: src, filter: ["all", ["==", ["get", "_outside"], true], ["!=", ["get", "_covered"], true]],
+      id: `u:${l.id}:outside`, type: "line", source: src, filter: ["all", ["==", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": OUTSIDE_COLOR, "line-width": byZoom((f) => Math.max(1, width * f * 0.6)) },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:${backdrop ? "backdrop" : "fill"}`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
-      paint: { "fill-color": byFrequency ? color : lineColor, "fill-opacity": 0.18 },
+      paint: { "fill-color": lineColor, "fill-opacity": 0.18 },
     }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
@@ -348,7 +361,7 @@ function renderMap() {
     map.addLayer({
       id: `u:${l.id}:hl`, type: "line", source: src, filter: ["==", ["get", "@id"], -1],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": lineColor, "line-width": byZoom((f) => (byFrequency ? ["+", lineWidthAt(f), 2.5] : width * f + 2.5)), ...offset },
+      paint: { "line-color": lineColor, "line-width": byZoom((f) => (widened ? ["+", lineWidthAt(f), 2.5] : width * f + 2.5)), ...offset },
     });
     // Which way it goes (js/direction.js): lifts up, runs down, rivers, one-way roads.
     if (l.style.arrows) {
@@ -390,7 +403,7 @@ function renderMap() {
     else map.addSource(src, { type: "geojson", data });
     const vis = l.style.visible ? "visible" : "none";
     const text = { "text-field": ["get", "_text"], "text-font": LABEL_FONT, "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
-    const textColor = l.style.routeColors ? ["coalesce", ["get", "_lcolor"], labelColor(l.style.color)] : labelColor(l.style.color);
+    const textColor = ownColoured(l.style) ? ["coalesce", ["get", "_lcolor"], labelColor(l.style.color)] : labelColor(l.style.color);
     const paint = { "text-color": textColor, "text-halo-color": "#fff", "text-halo-width": 1.5 };
     map.addLayer({
       id: `u:${l.id}:label`, type: "symbol", source: src, filter: ["!=", ["get", "_kind"], "line"],
@@ -501,7 +514,7 @@ const layerOf = (f) => state.spec.layers.find((l) => f.layer.id.startsWith(`u:${
 // Pinned (clicked), it offers to take the feature off its layer.
 function tagsHTML(f, pinned) {
   const layer = layerOf(f);
-  const html = summaryHTML(summarize(f.properties, { catalog: state.catalog }), { head: layer ? escapeHTML(layer.label) : "" });
+  const html = summaryHTML(summarize(f.properties, { catalog: state.catalog, fields: (layer && state.fields.get(layer.id)) || [] }), { head: layer ? escapeHTML(layer.label) : "" });
   const canExclude = pinned && layer && f.properties["@id"] !== undefined;
   return canExclude ? `${html}<button class="small fi-exclude" title="Leave this one off the map (undo-able; restore it from the layer on the legend)">Exclude from ${escapeHTML(layer.label)}</button>` : html;
 }
@@ -566,30 +579,23 @@ function openTags(f, lngLat, pin) {
 
 // A lift's bottom station is its lower end: its heights at both ends say
 // which, and so whether it's a base lift. Then the panel and popups follow.
-async function markBases(l, all) {
-  const lifts = all.features.filter((f) => f.properties._arriveStart !== undefined);
-  if (!lifts.length) return;
+// Heights for plugins (js/plugins/): Mapterhorn's, credited once used.
+async function heightAt(point, zoom) {
   sampler ||= createSampler(browserTileLoader());
-  const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
-  const base = new Map();
-  try {
-    await Promise.all(lifts.map(async (f) => {
-      const [a, b] = liftEnds(f.geometry);
-      const [ha, hb] = await Promise.all([sampler.heightAt(a, 14), sampler.heightAt(b, 14)]);
-      base.set(ref(f), isBase(f.properties, ha, hb));
-    }));
-  } catch (err) {
-    return logEvent("error", `lift bases: ${err.message}`);
-  }
-  const fc = state.data.get(l.id);
-  if (!fc) return;
-  let changed = false;
-  for (const f of fc.features) {
-    const b = base.get(ref(f));
-    if (b !== undefined && b !== f.properties._base) { f.properties._base = b; changed = true; }
-  }
+  const h = await sampler.heightAt(point, zoom);
   if (!terrainUsed) { terrainUsed = true; setCredits(); }
-  if (changed) { summaries.delete(fc); renderPanel(); }
+  return h;
+}
+
+// A plugin's facts that came later, onto the layer's features as drawn now.
+function laterFacts(l, changes) {
+  const fc = state.data.get(l.id);
+  if (!fc || !state.spec.layers.includes(l) || !applyLater(fc, changes)) return;
+  summaries.delete(fc);
+  // Drawn in them: draw again; else only the panels change.
+  const field = l.style.colorBy && fieldByKey(l.style.colorBy, state.fields.get(l.id));
+  if (field && changes.some(([, c]) => field.prop in c)) renderMap();
+  renderPanel();
 }
 
 // ---------- heights (js/elevation.js) ----------
@@ -654,7 +660,7 @@ async function showProfile(f, layer) {
   const facts = up === true ? `rises ${m(pr.max - pr.min)}, ${m(pr.min)} to ${m(pr.max)}`
     : up === false ? `drops ${m(pr.max - pr.min)}, ${m(pr.max)} to ${m(pr.min)}`
     : `climbs ${m(pr.climb)}, descends ${m(pr.descent)}`;
-  const color = (layer.style.routeColors && ownColor(p)) || layer.style.color;
+  const color = (ownColoured(layer.style) && ownColor(p)) || layer.style.color;
   box.innerHTML = `<div class="fi-elev-facts" title="heights of the ground, from Mapterhorn's terrain tiles">${escapeHTML(facts)}</div>${profileSVG(pr, { color })}`;
   if (!terrainUsed) { terrainUsed = true; setCredits(); }
 }
@@ -750,10 +756,11 @@ const hasHeights = (l) => l.tags["piste:type"] !== undefined || l.tags.aerialway
 function summaryOf(l) {
   const fc = state.data.get(l.id);
   if (!fc) return null;
-  const k = `${l.style.byFrequency} ${l.style.routeColors}`;
+  const k = `${l.style.colorBy} ${l.style.routeColors}`;
   const had = summaries.get(fc);
   if (had?.k === k) return had.s;
-  const s = layerSummary(fc, l.style, { catalog: state.catalog });
+  applyStyleFields(fc, l.style, state.fields.get(l.id)); // (its things' colours)
+  const s = layerSummary(fc, l.style, { catalog: state.catalog, fields: state.fields.get(l.id) || [] });
   summaries.set(fc, { k, s });
   return s;
 }
@@ -773,7 +780,7 @@ function renderLayerInfo(l) {
   if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
   const sum = el("div", { class: "lb-sum" },
     el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
-    s.bases ? el("div", { title: "base lifts have a car park, bus stop or station by their bottom station; the rest you reach on skis or by other lifts" }, `${s.bases.base} base · ${s.bases.mid} mid-mountain`) : null,
+    ...s.breakdowns.map((b) => el("div", { title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
     const sized = s.length > 0;
@@ -789,8 +796,9 @@ function renderLayerInfo(l) {
   }
   const sorts = [["size", s.length ? "longest" : "largest"], ["name", "name"]];
   if (hasHeights(l)) sorts.push(["height", l.tags.aerialway !== undefined ? "biggest rise" : "biggest drop"]);
-  if (l.tags.aerialway !== undefined) sorts.push(["base", "base lifts first"]);
-  if (s.categories.length > 1) sorts.push(["category", l.style.byFrequency ? "frequency" : "difficulty"]);
+  const fields = state.fields.get(l.id) || [];
+  for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);
+  if (s.categories.length > 1) sorts.push(["category", fieldByKey(l.style.colorBy, fields)?.label || "colour"]);
   listView.sort ||= s.length || s.area ? "size" : "name";
   const tools = el("div", { class: "lb-tools" },
     el("input", { type: "search", placeholder: "Filter", value: listView.filter, "aria-label": `Filter ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
@@ -814,12 +822,12 @@ function renderLayerRows(l, s) {
   const up = l.tags.aerialway !== undefined;
   const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
   const lowOf = (it) => heights.get(riseKey(l, it))?.min ?? null;
-  const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, categories: s.categories });
+  const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
     const size = it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
     return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: () => tagPinned || highlight(null), onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
-      el("span", { class: "nm" }, it.base ? el("span", { class: "lb-base", title: "a base lift: a car park, bus stop or station by its bottom station" }, "base") : null, it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
+      el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, it.facts.length ? el("span", { class: "facts" }, it.facts.join(" · ")) : null),
       el("span", { class: "v" }, size),
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
@@ -860,7 +868,7 @@ async function measureHeights(l, s) {
     if (cell) cell.replaceChildren(...riseText(l, it));
   }
   if (heightsFor === l.id) heightsFor = null;
-  if (state.inspecting === l.id && (listView.sort === "height" || listView.sort === "base")) renderLayerRows(l, s);
+  if (state.inspecting === l.id && (listView.sort === "height" || listView.sort.startsWith("field:"))) renderLayerRows(l, s);
 }
 
 // The map feature a thing's row stands for: its own, on the layer's map layer for its shape.
@@ -1480,11 +1488,11 @@ async function fetchLayers(ids, { suggest = false } = {}) {
         });
       };
       const t0 = performance.now();
-      const { geojson: all, stats } = await fetchLayer(l, spec.bbox, { onProgress });
-      // Base lifts (js/lifts.js): from how OSM draws them for now, then from heights.
-      for (const f of all.features) if (f.properties._arriveStart !== undefined) f.properties._base = isBase(f.properties);
+      const { geojson: all, stats, fields, later } = await fetchLayer(l, spec.bbox, { onProgress, heightAt });
       state.data.set(id, area ? clipToArea(all, area) : all);
-      markBases(l, all);
+      state.fields.set(id, fields);
+      // More facts once drawn (base lifts from heights: js/plugins/lifts.js).
+      later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
       logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
@@ -1759,7 +1767,7 @@ function previewPlaces(l, things, cands = []) {
     if (map.getSource(id)) map.getSource(id).setData(data);
     else map.addSource(id, { type: "geojson", data });
   }
-  const color = l.style.routeColors ? ["to-color", ["coalesce", ["get", "colour"], ["get", "_colour"]], l.style.color] : l.style.color;
+  const color = drawColor(l.style);
   if (!map.getLayer("expand:outline")) map.addLayer({ id: "expand:outline", type: "line", source: "expand:outline", paint: { "line-color": "#374151", "line-width": 2, "line-dasharray": [3, 2] } });
   if (!map.getLayer("expand:things")) map.addLayer({ id: "expand:things", type: "line", source: "expand:things", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": color, "line-width": byZoom((f) => l.style.width * f + 1) } });
 }
@@ -1807,7 +1815,7 @@ function offerChoices(layers) {
 function swatch(l) {
   const fc = state.data.get(l.id);
   const span = el("span", { class: "swatch" });
-  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc, markerSource(fc, l.style.width).features.length) || "area", l.style, swatchColors(l.style, fc))}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(layerKind(fc, markerSource(fc, l.style.width).features.length) || "area", l.style, swatchColors(l.style, fc, state.fields.get(l.id)))}</svg>`;
   return span;
 }
 
@@ -1899,7 +1907,7 @@ function layerDetails(l, i) {
   return el("div", { class: "layer-details" },
     el("div", { class: "row" },
       el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } }),
-      el("label", { class: "colour", title: "colour" }, el("input", { type: "color", value: l.style.color, onchange: upd((e) => Object.assign(l.style, { color: e.target.value, routeColors: false, byFrequency: false })) }))),
+      el("label", { class: "colour", title: "colour" }, el("input", { type: "color", value: l.style.color, onchange: upd((e) => Object.assign(l.style, { color: e.target.value, routeColors: false, colorBy: "" })) }))),
     el("div", { class: "row" }, conceptSel),
     isUnsure(l)
       ? el("div", { class: "unsure" },
@@ -1917,10 +1925,10 @@ function layerDetails(l, i) {
       check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
-      l.tags.type === "route" ? check("route colours", "routeColors", "draw each route in its own colour, from OpenStreetMap", "byFrequency") : null,
-      l.tags["piste:type"] !== undefined ? check("difficulty colours", "routeColors", "draw each run in its difficulty's colour, as resorts mark them (blue/red/black in Europe, green/blue/black elsewhere)") : null,
+      l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => { l.style.routeColors = e.target.checked; if (e.target.checked) l.style.colorBy = ""; }) }), " route colours") : null,
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
-      l.tags.type === "route" ? check("shade by frequency", "byFrequency", "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)", "routeColors") : null,
+      // Colours from a plugin's field (js/plugins/): difficulty, frequency.
+      ...colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`)),
     ),
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
@@ -1969,7 +1977,7 @@ function renderLegend() {
         el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),
     ));
     if (!l.style.visible) continue;
-    for (const c of legendSubRows(l.style, state.data.get(l.id))) {
+    for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id))) {
       const sw = el("span", { class: "swatch" });
       sw.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG("line", { ...l.style, color: c.color, width: c.width })}</svg>`;
       rows.push(el("li", { class: "sub" }, sw, c.label));
@@ -1995,7 +2003,7 @@ const slug = () => state.spec.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 
 const pictureTitle = () => (state.spec.title === emptySpec().title ? "" : state.spec.title);
 const pictureSubtitle = () => state.spec.places.filter((p) => typeof p !== "string").map((p) => p.name).join(" · ");
-const pictureLayers = () => state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) }));
+const pictureLayers = () => state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id), fields: state.fields.get(l.id) }));
 
 /**
  * Which part of the view the exported picture shows, in CSS px of the map:

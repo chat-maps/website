@@ -1,0 +1,20 @@
+// Tag rules as data, so a test can be sent to the worker that reads the map
+// data (js/filters.js "rules") and built there: a feature matches if any rule
+// matches it, and a rule matches if each of its keys does:
+//   "value"            the tag is that value
+//   ["a", "b"]         the tag is one of them
+//   "*"                the tag is there
+//   { not: ["a", …] }  the tag isn't one of them (or isn't there)
+
+const test = (want) => {
+  if (want === "*") return (v) => v !== undefined;
+  if (Array.isArray(want)) return (v) => want.includes(v);
+  if (want && typeof want === "object" && Array.isArray(want.not)) return (v) => !want.not.includes(v);
+  return (v) => v === want;
+};
+
+/** A test of tags from rules: (tags) => boolean. */
+export function matchRules(rules) {
+  const compiled = rules.map((r) => Object.entries(r).map(([k, w]) => [k, test(w)]));
+  return (tags) => compiled.some((r) => r.every(([k, t]) => t(tags[k])));
+}

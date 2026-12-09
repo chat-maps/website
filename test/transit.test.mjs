@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { matchRoute, annotateRoutes, freqClass, freqClassesIn } from "../js/transit.js";
+import { matchRoute, freqClass } from "../js/transit.js";
 import { layerFilter } from "../js/data.js";
+import { enrichLayer, fieldByKey, classesPresent, pluginCredits, virtualKeys } from "../js/plugins/index.js";
 import { splitCSV, wait, parseCSV, feedList } from "../tools/build-transit.mjs";
 import { prepareCatalog } from "../js/catalog.js";
 import { emptySpec, applyActions, withoutExcluded, routeStops, isStopLayer } from "../js/spec.js";
@@ -17,6 +18,18 @@ const vic = { id: "vic", name: "Victoria", networks: ["Victoria Regional Transit
 const feeds = [grt, ion, vic];
 const route = (ref, network, more = {}) => ({ type: "route", route: "bus", ref, network, ...more });
 
+// The feeds served as the app fetches them (js/transit.js loadTransit), for the transit plugin.
+let served = feeds;
+globalThis.fetch = async (url) => {
+  const u = String(url);
+  const json = (x) => ({ ok: true, json: async () => x });
+  if (u.endsWith("index.json")) return json({ feeds: Object.fromEntries(served.map((f) => [f.id, { bbox: [-180, -90, 180, 90] }])) });
+  const f = served.find((x) => u.endsWith(`/${x.id}.json`));
+  return f ? json(f) : { ok: false, status: 404 };
+};
+const routesLayer = (tags = {}) => ({ tags: { type: "route", route: "bus", ...tags }, types: "rel" });
+const enrich = (props, layer = routesLayer()) => enrichLayer(props.map((properties) => ({ type: "Feature", properties })), layer, { bbox: [-1, -1, 1, 1] });
+
 test("routes match by number within their network", () => {
   assert.equal(matchRoute(feeds, route("7", "Grand River Transit")).id, "7");
   assert.equal(matchRoute(feeds, route("301", "Ion")).feed.id, "grt-ion");
@@ -30,20 +43,22 @@ test("routes match by number within their network", () => {
   assert.equal(matchRoute(feeds, { ...route("x", "GRT"), "gtfs:route_id": "7" }).id, "7");
 });
 
-test("frequent: GTFS midday wait; OSM's interval tags don't count", () => {
-  const f = layerFilter({ tags: { type: "route", route: "bus", interval: "<=15" }, types: "rel" }, feeds);
-  assert.ok(f(route("7", "GRT", { interval: "30" }), "relation")); // GTFS says 15
-  assert.ok(!f(route("30", "GRT", { interval: "10" }), "relation")); // GTFS says 33
-  assert.ok(!f(route("14", "GRT", { interval: "15" }), "relation")); // no midday service
-  assert.ok(!f(route("8", "Other", { interval: "15" }), "relation")); // no feed: not known to be frequent
+test("frequent: GTFS midday wait, tested by the transit plugin, not the worker; OSM's interval tags don't count", async () => {
+  const layer = routesLayer({ interval: "<=15" });
+  assert.deepEqual(virtualKeys(layer), ["interval"]);
+  const f = layerFilter(layer, virtualKeys(layer)); // the worker's test: every bus route
+  const all = [route("7", "GRT", { interval: "30" }), route("30", "GRT", { interval: "10" }), route("14", "GRT", { interval: "15" }), route("8", "Other", { interval: "15" })];
+  assert.ok(all.every((p) => f(p, "relation")));
+  // GTFS says 15; 33; no midday service; no feed (not known to be frequent).
+  const { features } = await enrich(all, layer);
+  assert.deepEqual(features.map((x) => x.properties.ref), ["7"]);
 });
 
-test("routes get a frequency class for shading", () => {
-  const fs = [route("301", "Ion"), route("30", "GRT"), route("14", "GRT"), route("8", "Other", { interval: "45" }), route("9", "Other")].map((properties) => ({ properties }));
-  annotateRoutes(fs, feeds);
-  assert.deepEqual(fs.map((f) => f.properties._freq), ["10", "60", "none", "?", "?"]);
-  assert.match(fs[0].properties["timetable: every"], /midday 10 min/);
-  assert.deepEqual(freqClassesIn({ features: fs }).map((c) => c.id), ["10", "60", "none", "?"]);
+test("routes get a frequency class for shading", async () => {
+  const fc = { type: "FeatureCollection", ...(await enrich([route("301", "Ion"), route("30", "GRT"), route("14", "GRT"), route("8", "Other", { interval: "45" }), route("9", "Other")])) };
+  assert.deepEqual(fc.features.map((f) => f.properties["_transit.freq"]), ["10", "60", "none", "?", "?"]);
+  assert.match(fc.features[0].properties["_transit.every"], /midday 10 min/);
+  assert.deepEqual(classesPresent(fc, fieldByKey("transit.freq", fc.fields)).map((c) => c.value), ["10", "60", "none", "?"]);
   assert.equal(freqClass(61), "60+");
 });
 
@@ -52,15 +67,15 @@ test("'bus routes by frequency' shades them; 'shade them by frequency' restyles"
   let text = "show bus routes by frequency";
   applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
   assert.equal(spec.layers.length, 1);
-  assert.equal(spec.layers[0].style.byFrequency, true);
+  assert.equal(spec.layers[0].style.colorBy, "transit.freq");
   assert.equal(spec.layers[0].style.routeColors, false);
-  spec.layers[0].style.byFrequency = false;
+  spec.layers[0].style.colorBy = "";
   text = "shade them by how often they run";
   applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
-  assert.equal(spec.layers[0].style.byFrequency, true);
+  assert.equal(spec.layers[0].style.colorBy, "transit.freq");
   text = "make them red";
   applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
-  assert.equal(spec.layers[0].style.byFrequency, false);
+  assert.equal(spec.layers[0].style.colorBy, "");
 });
 
 test("'add bus frequencies', 'transit frequency': routes shaded by frequency; 'high frequency buses' are the frequent ones", () => {
@@ -164,16 +179,15 @@ test("the feeds to build: the catalogue's active ones in the countries asked for
 });
 
 test("the feeds behind the routes shown are credited, on the map and in SVG exports", async () => {
-  const { timetableCredits } = await import("../js/transit.js");
   const { buildSVG } = await import("../js/svg.js");
-  const route = (from, licence) => ({ type: "Feature", properties: { type: "route", ...(from && { "timetable: from": from, "timetable: source": licence }) }, geometry: { type: "LineString", coordinates: [[0, 0], [0.5, 0.5]] } });
+  const route = (from, licence) => ({ type: "Feature", properties: { type: "route", ...(from && { "_transit.from": from, "_transit.source": licence }) }, geometry: { type: "LineString", coordinates: [[0, 0], [0.5, 0.5]] } });
   const layer = (visible, features) => ({ id: "L", label: "routes", style: { color: "#dc2626", width: 2, visible, labels: false }, geojson: { type: "FeatureCollection", features } });
   const layers = [
     layer(true, [route("Grand River Transit", "https://example.org/grt"), route("Grand River Transit", "https://example.org/grt"), route(null), route("GO Transit")]),
     layer(false, [route("Hidden Feed")]),
   ];
   // One per feed, by name, from visible layers only; routes with no timetable add nothing.
-  assert.deepEqual(timetableCredits(layers), [{ name: "GO Transit", source: null }, { name: "Grand River Transit", source: "https://example.org/grt" }]);
+  assert.deepEqual(pluginCredits(layers), [{ group: "Timetables", names: [{ name: "GO Transit", url: null }, { name: "Grand River Transit", url: "https://example.org/grt" }] }]);
   const svg = buildSVG({ title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false, layers });
   assert.match(svg, />Timetables: GO Transit, Grand River Transit</);
   assert.match(svg, />© OpenStreetMap contributors</);
@@ -182,10 +196,9 @@ test("the feeds behind the routes shown are credited, on the map and in SVG expo
   assert.doesNotMatch(buildSVG({ title: "", bounds: [-1, -1, 1, 1], width: 400, height: 400, legend: false, layers: [layer(true, [route(null)])] }), /Timetables/);
 });
 
-test("a route's timetable links its feed's Mobility Database page, not the agency's licence URL (which breaks)", () => {
+test("a route's timetable links its feed's Mobility Database page, not the agency's licence URL (which breaks)", async () => {
+  const { feedPage } = await import("../js/transit.js");
   const feed = { id: "mdb-3150", name: "Grand River Transit", networks: ["GRT"], license: "https://www.regionofwaterloo.ca/en/regionalGovernment/GRT_GTFSdata.asp", routes: [{ ref: "7", waits: { peak: 10, midday: 10, evening: 15, saturday: 15, sunday: 15 } }] };
-  const fs = [{ type: "Feature", properties: { type: "route", route: "bus", network: "GRT", ref: "7" } }];
-  annotateRoutes(fs, [feed]);
-  assert.equal(fs[0].properties["timetable: source"], "https://mobilitydatabase.org/feeds/gtfs/mdb-3150");
-  assert.equal(fs[0].properties["timetable: licence"], undefined);
+  assert.equal(feedPage(feed), "https://mobilitydatabase.org/feeds/gtfs/mdb-3150");
+  assert.equal(feedPage({ ...feed, id: "hand" }), feed.license);
 });

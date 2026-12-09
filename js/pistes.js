@@ -13,29 +13,17 @@ export const NO_DIFFICULTY_COLOR = "#78716c";
 export const PISTE_COLORS = [...new Set([...Object.values(EUROPE), ...Object.values(AMERICA), NO_DIFFICULTY_COLOR])];
 
 export const DIFFICULTIES = ["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"];
-const LABELS = { novice: "Novice", easy: "Easy", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert", freeride: "Freeride", extreme: "Extreme" };
+export const LABELS = { novice: "Novice", easy: "Easy", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert", freeride: "Freeride", extreme: "Extreme" };
 
 /** Europe, roughly: from Iceland and the Canaries to the Urals. */
 export const inEurope = ([lon, lat]) => lon > -25 && lon < 50 && lat > 27 && lat < 72;
 
+/** The colours of the difficulties: Europe's, or North America's (and elsewhere's). */
+export const palette = (europe) => (europe ? EUROPE : AMERICA);
+
 /** The colour of a difficulty in the region of `lonlat`, or "". */
 export function pisteColor(difficulty, lonlat) {
-  return ((lonlat && inEurope(lonlat)) ? EUROPE : AMERICA)[difficulty] || "";
-}
-
-/** Ski runs and lifts take their own colours, like routes: the layer's tags say so. */
-export const ownColoured = (tags) => tags?.type === "route" || tags?.["piste:type"] !== undefined;
-
-/**
- * Adds _colour, its difficulty's colour, to each run that has one, for the
- * area of `bbox` [w, s, e, n].
- */
-export function annotatePistes(features, bbox) {
-  const centre = [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
-  for (const f of features) {
-    f.properties._colour = pisteColor(f.properties["piste:difficulty"], centre) || NO_DIFFICULTY_COLOR;
-  }
-  markCoveredRoutes(features);
+  return palette(lonlat && inEurope(lonlat))[difficulty] || "";
 }
 
 const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []);
@@ -47,7 +35,7 @@ const segKey = (a, b) => {
 /**
  * A run mapped twice, as its pieces (ways, each with its difficulty) and as
  * a route over them (a name, often no difficulty): the route, where the
- * pieces draw all of it, gets _covered, and isn't drawn (its line would hide
+ * pieces draw all of it, gets _hidden, and isn't drawn (its line would hide
  * theirs, in the wrong colour). It still names them (_partOf, js/joined.js).
  */
 export function markCoveredRoutes(features) {
@@ -60,19 +48,7 @@ export function markCoveredRoutes(features) {
     if (f.properties["@type"] !== "relation") continue;
     let n = 0, covered = 0;
     for (const l of lineParts(f.geometry)) for (let i = 1; i < l.length; i++) { n++; if (drawn.has(segKey(l[i - 1], l[i]))) covered++; }
-    if (n && covered / n >= 0.95) f.properties._covered = true;
+    if (n && covered / n >= 0.95) f.properties._hidden = true;
   }
 }
 
-/** The difficulties a layer's runs have, easiest first, for its legend: [{ label, color }]. */
-export function difficultiesIn(fc) {
-  const seen = new Map();
-  for (const f of fc?.features || []) {
-    const d = f.properties["piste:difficulty"];
-    if (f.properties._covered) continue;
-    if (f.properties._colour && LABELS[d] && !seen.has(d)) seen.set(d, f.properties._colour);
-    else if (f.properties._colour === NO_DIFFICULTY_COLOR && !LABELS[d]) seen.set("", NO_DIFFICULTY_COLOR);
-  }
-  const rows = DIFFICULTIES.filter((d) => seen.has(d)).map((d) => ({ label: LABELS[d], color: seen.get(d) }));
-  return seen.has("") ? [...rows, { label: "Not given", color: NO_DIFFICULTY_COLOR }] : rows;
-}

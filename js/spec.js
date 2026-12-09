@@ -3,8 +3,7 @@
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
-import { ownColoured, PISTE_COLORS } from "./pistes.js";
-import { FREQ_CLASSES } from "./transit.js";
+import { defaultStyleFor, fieldPalette } from "./plugins/index.js";
 import { directedLayer } from "./direction.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
@@ -58,14 +57,11 @@ export const placeName = (p) => (typeof p === "string" ? p : p.name);
 export const describeArea = (spec) => spec.places.map(placeName).join(" + ") || "the map view";
 
 
-// The colours a layer is drawn in: its own, and those of its ski runs'
-// difficulties or its routes' frequencies (a new layer's colour shouldn't
-// be one of them: lifts in Easy runs' blue).
+// The colours a layer is drawn in: its own, and those of the field it's
+// coloured by, its ski runs' difficulties or its routes' frequencies (a new
+// layer's colour shouldn't be one of them: lifts in Easy runs' blue).
 export function coloursShown(l) {
-  const c = [l.style.color];
-  if (l.style.byFrequency) c.push(...FREQ_CLASSES.map((x) => x.color));
-  else if (l.style.routeColors && l.tags?.["piste:type"] !== undefined) c.push(...PISTE_COLORS);
-  return c;
+  return [l.style.color, ...(l.style.colorBy ? fieldPalette(l.style.colorBy) : [])];
 }
 
 // The first default colour not used yet (a number: by position, for fixed starts).
@@ -102,12 +98,19 @@ export function featureToLayer(catalog, feature, used) {
       fill: !isBoundary,
       labels: false,
       visible: true,
-      routeColors: ownColoured(r.tags) && !resolveColor(feature.color),
+      ...ownStyle(r.tags, feature.color),
       arrows: directedLayer(r.tags),
       // Stops: only those of the routes on the map, when it has routes.
       ...(isStopLayer(r) ? { onRoutes: true } : {}),
     },
   };
+}
+
+// Features in colours of their own, unless a colour was said: routes in
+// OSM's colours; others as their plugins colour them (ski runs by difficulty).
+function ownStyle(tags, color) {
+  if (resolveColor(color)) return { routeColors: false, colorBy: "" };
+  return { routeColors: tags?.type === "route", colorBy: "", ...defaultStyleFor({ tags }) };
 }
 
 // A layer for features found by name (js/data.js findNamed), not a catalog concept.
@@ -123,7 +126,7 @@ export function namedLayer(name, { tags, types }, color, used) {
     tags,
     types,
     guess: "",
-    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: ownColoured(tags) && !resolveColor(color), arrows: directedLayer(tags), outline: true },
+    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, ...ownStyle(tags, color), arrows: directedLayer(tags), outline: true },
   };
 }
 
@@ -238,7 +241,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
     if (a.dash === true) l.style.dash = true;
-    if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { byFrequency: true, routeColors: false });
+    if (a.byFrequency && l.tags.type === "route") Object.assign(l.style, { colorBy: "transit.freq", routeColors: false });
     if (isStopLayer(l) && typeof a.onRoutes === "boolean") l.style.onRoutes = a.onRoutes;
     spec.layers.push(l);
     touched.add(l.id);
@@ -302,9 +305,9 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         const l = styled(a);
         const color = resolveColor(a.color);
         unknownColor(a);
-        if (l && color && (color !== l.style.color.toLowerCase() || l.style.routeColors || l.style.byFrequency)) {
+        if (l && color && (color !== l.style.color.toLowerCase() || l.style.routeColors || l.style.colorBy)) {
           l.style.routeColors = false; // one colour asked for: all its routes in it
-          l.style.byFrequency = false;
+          l.style.colorBy = "";
           ch.notes.push(`${l.id}: colour ${colorName((l.style.color = color))}`);
           touched.add(l.id);
         }
@@ -377,8 +380,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         // Shade routes by how often they run (js/transit.js).
         const l = styled(a);
         if (l && l.tags.type !== "route") ch.notes.push(`${l.id} isn't a routes layer, so it can't be shaded by frequency`);
-        else if (l && !!l.style.byFrequency !== a.on) {
-          Object.assign(l.style, { byFrequency: a.on, routeColors: a.on ? false : l.style.routeColors });
+        else if (l && (l.style.colorBy === "transit.freq") !== a.on) {
+          Object.assign(l.style, { colorBy: a.on ? "transit.freq" : "", routeColors: a.on ? false : l.style.routeColors });
           ch.notes.push(`${l.id}: ${a.on ? "shaded by frequency" : "not shaded by frequency"}`);
           touched.add(l.id);
         }

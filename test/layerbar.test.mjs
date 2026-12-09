@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fieldsFor } from "../js/plugins/index.js";
 import { layerSummary, sortItems, bboxOf, pointOn } from "../js/layerbar.js";
 import { joinPieces } from "../js/joined.js";
 import { measure } from "../js/measure.js";
@@ -10,12 +11,12 @@ const point = (id, props, c) => ({ type: "Feature", properties: { "@type": "node
 const fc = (...features) => measure(joinPieces({ type: "FeatureCollection", features }));
 
 test("a run in pieces with its route relation is one row, not a row for the relation too", () => {
-  const red = { "piste:type": "downhill", "piste:difficulty": "intermediate", _colour: "#dc2626" };
+  const red = { "piste:type": "downhill", "piste:difficulty": "intermediate", "_pistes.difficulty": "intermediate", _c: "#dc2626" };
   const s = layerSummary(fc(
     line(1, { name: "Les Combes", ...red }, [[6.80, 46.25], [6.80, 46.251]]),
     line(2, { name: "Les Combes", ...red }, [[6.80, 46.251], [6.80, 46.252]]),
     line(9, { name: "Les Combes", type: "route", route: "piste" }, [[6.80, 46.25], [6.80, 46.251], [6.80, 46.252]], "relation"),
-  ), { routeColors: true });
+  ), { colorBy: "pistes.difficulty" }, { fields: fieldsFor({ tags: { "piste:type": "downhill" } }, [6.7, 46.2, 6.9, 46.3]) });
   assert.equal(s.items.length, 1);
   assert.equal(s.items[0].name, "Les Combes");
   assert.equal(s.items[0].category.id, "intermediate");
@@ -90,5 +91,6 @@ test("in view: any of it inside the box, the parts outside the area not counted"
 test("lifts by lowest base: where you'd start", () => {
   const items = [{ name: "Top", length: 1 }, { name: "Village", length: 1 }, { name: "Unmeasured", length: 1 }];
   const low = { Top: 1900, Village: 1180 };
-  assert.deepEqual(sortItems(items, "base", { lowOf: (i) => low[i.name] ?? null }).map((i) => i.name), ["Village", "Top", "Unmeasured"]);
+  const fields = fieldsFor({ tags: { aerialway: "chair_lift" } });
+  assert.deepEqual(sortItems(items, "field:lifts.base", { lowOf: (i) => low[i.name] ?? null, fields }).map((i) => i.name), ["Village", "Top", "Unmeasured"]);
 });

@@ -4,8 +4,8 @@
 
 import { formatLength, formatArea } from "./measure.js";
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
 const humanize = (v) => { const s = String(v).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 /**
@@ -71,11 +71,6 @@ const wikiLink = (v) => {
 // Only tags the feature has show; what the layer is defined by doesn't.
 const ROWS = [
   ["route", (p) => (p.from || p.to ? esc([p.from, ...(p.via ? p.via.split(";") : []), p.to].filter(Boolean).map((s) => s.trim()).join(" → ")) : null)],
-  ["every", (p) => /\d/.test(p["timetable: every"] || "") && esc(p["timetable: every"])],
-  // GTFS counts past midnight as 24:00, 25:00…: show the clock time.
-  ["weekdays", (p) => p["timetable: weekdays"] && esc(p["timetable: weekdays"].replace(/\b(2[4-9]|3\d):/g, (_, h) => `${String(h - 24).padStart(2, "0")}:`))],
-  // Whose timetable it is (they ask for credit), linked to the feed's page.
-  ["timetable", (p) => p["timetable: from"] && (p["timetable: source"] ? link(p["timetable: source"], p["timetable: from"]) : esc(p["timetable: from"]))],
   // Lifts (aerialway:*) and ski runs (piste:*).
   ["duration", (p) => { const d = p["aerialway:duration"]; return d && esc(/^\d+([.,]\d+)?$/.test(d) ? `${Number(d.replace(",", "."))} min` : d); }], // ("5,50": a decimal comma)
   ["capacity", (p) => { const c = p["aerialway:capacity"]; return c && esc(/^\d+$/.test(c) ? `${Number(c).toLocaleString("en")} people an hour` : c); }],
@@ -117,9 +112,6 @@ const ROWS = [
 // shown on hover; the popup sets their label in italics.
 const DERIVED = {
   route: "from the from, via and to tags",
-  every: "from GTFS timetables, not OpenStreetMap",
-  weekdays: "first and last departures, from GTFS timetables, not OpenStreetMap",
-  timetable: "the GTFS feed the times come from, linked to its page in the Mobility Database (provider, licence, source)",
   address: "from the addr:* tags",
   hours: "opening_hours",
   website: (p) => !p.website && "contact:website",
@@ -140,20 +132,33 @@ const DERIVED = {
 /**
  * A feature's popup parts.
  * @param {object} props  OSM tags, plus @type/@id and our own fields
- * @param {{catalog?: object}} [opts]
+ * @param {{catalog?: object, fields?: object[]}} [opts]  fields: the facts plugins add (js/plugins/), as resolved for its layer
  * @returns {{title: string|null, kind: string|null, rows: [label: string, html: string, from?: string][], tags: [string, string][], osm: {type, id}|null}}
  */
-export function summarize(props, { catalog } = {}) {
+export function summarize(props, { catalog, fields = [] } = {}) {
   const { "@type": type, "@id": id, ...rest } = props;
   const p = Object.fromEntries(Object.entries(rest).filter(([k]) => !k.startsWith("_") && !k.startsWith("@")));
   const title = titleOf(p);
   const kind = kindName(catalog, p);
   const rows = [];
+  // Plugins' facts (js/plugins/): a row each where shown, after the route
+  // row ("top") or at the end.
+  const pluginRows = (where) => {
+    for (const f of fields) {
+      if (f.popup !== where) continue;
+      const v = props[f.prop];
+      if (v === undefined) continue;
+      const html = f.format ? f.format(v, props) : (() => { const c = f.classes?.find((c) => c.value === v); return c ? esc(c.text || c.label) : esc(v); })();
+      if (html) rows.push(f.why ? [f.label, html, f.why] : [f.label, html]);
+    }
+  };
   for (const [label, fn] of ROWS) {
     const v = fn(p, title);
-    if (!v) continue;
-    const from = typeof DERIVED[label] === "function" ? DERIVED[label](p) : DERIVED[label];
-    rows.push(from ? [label, v, from] : [label, v]);
+    if (v) {
+      const from = typeof DERIVED[label] === "function" ? DERIVED[label](p) : DERIVED[label];
+      rows.push(from ? [label, v, from] : [label, v]);
+    }
+    if (label === "route") pluginRows("top");
   }
   // Measured from the shape (js/measure.js). A line OSM has in pieces
   // (js/joined.js): the whole's length; the tags are this piece's.
@@ -165,8 +170,8 @@ export function summarize(props, { catalog } = {}) {
     if (props._length) rows.push(["length", formatLength(props._length), "measured from its shape in OpenStreetMap"]);
   }
   if (props._area) rows.push(["area", formatArea(props._area), "measured from its shape in OpenStreetMap"]);
-  if (props._base !== undefined) rows.push(["starts", props._base ? "at the base: a car park, bus stop or station by it" : "mid-mountain: reached on skis or by other lifts", "whether OpenStreetMap has a car park, bus stop or station within 200 m of its bottom station"]);
-  const tags = Object.entries(p).filter(([k]) => !k.startsWith("timetable: ")).sort(([a], [b]) => a.localeCompare(b));
+  pluginRows("end");
+  const tags = Object.entries(p).sort(([a], [b]) => a.localeCompare(b));
   return { title, kind, rows, tags, osm: type && id ? { type, id } : null };
 }
 

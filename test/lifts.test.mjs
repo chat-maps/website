@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isArrival, distanceTo, markArrivals, isBase } from "../js/lifts.js";
+import { isArrival, distanceTo, arrivalsAtEnds, isBase, ARRIVAL_RULES } from "../js/lifts.js";
+import { enrichLayer, fieldsFor } from "../js/plugins/index.js";
 import { layerSummary, sortItems } from "../js/layerbar.js";
 import { summarize } from "../js/featureinfo.js";
 import { makeFilter } from "../js/filters.js";
@@ -18,7 +19,11 @@ test("ways of arriving: public car parks, bus stops, stations; not private car p
   assert.ok(isArrival({ public_transport: "platform", bus: "yes" }));
   assert.ok(isArrival({ railway: "halt" }));
   assert.ok(!isArrival({ amenity: "restaurant" }));
-  assert.ok(makeFilter(["arrivals"])({ highway: "bus_stop" }, "node"));
+  // The same rules, as data, built in the worker (js/filters.js "rules").
+  const inWorker = makeFilter(["rules", structuredClone(ARRIVAL_RULES)]);
+  assert.ok(inWorker({ highway: "bus_stop" }, "node"));
+  assert.ok(inWorker({ amenity: "parking", access: "customers" }, "way"));
+  assert.ok(!inWorker({ amenity: "parking", access: "no" }, "way"));
 });
 
 test("distance to a car park: to its outline, 0 inside it", () => {
@@ -31,34 +36,55 @@ test("distance to a car park: to its outline, 0 inside it", () => {
 test("a base lift has a way of arriving by its bottom station; a mid-mountain one doesn't", () => {
   const village = lift(1, "Super-Châtel", [[6.840, 46.260], [6.850, 46.270]]);
   const upper = lift(2, "Coquelets", [[6.850, 46.270], [6.855, 46.275]]);
-  markArrivals([village, upper], [lot({ amenity: "parking" }, [6.8395, 46.2595], 0.0003), node({ highway: "bus_stop" }, [6.8402, 46.2601])]);
-  assert.equal(isBase(village.properties), true);
-  assert.equal(isBase(upper.properties), false);
+  const arrivals = [lot({ amenity: "parking" }, [6.8395, 46.2595], 0.0003), node({ highway: "bus_stop" }, [6.8402, 46.2601])];
+  assert.equal(isBase(arrivalsAtEnds(village, arrivals)), true);
+  assert.equal(isBase(arrivalsAtEnds(upper, arrivals)), false);
 });
 
 test("the bottom is the lower end, from heights: a lift drawn downhill", () => {
   const drawnDown = lift(3, "Linga", [[6.850, 46.270], [6.840, 46.260]]);
-  markArrivals([drawnDown], [node({ amenity: "parking" }, [6.840, 46.2601])]);
-  assert.equal(isBase(drawnDown.properties), false); // its first point taken as the bottom
-  assert.equal(isBase(drawnDown.properties, 1700, 1126), true); // its last point is lower: the bottom
-  assert.equal(isBase(drawnDown.properties, NaN, 1126), false); // a height missing: its first point
+  const at = arrivalsAtEnds(drawnDown, [node({ amenity: "parking" }, [6.840, 46.2601])]);
+  assert.equal(isBase(at), false); // its first point taken as the bottom
+  assert.equal(isBase(at, 1700, 1126), true); // its last point is lower: the bottom
+  assert.equal(isBase(at, NaN, 1126), false); // a height missing: its first point
+});
+
+test("the lifts plugin: its own query for ways of arriving, then heights once drawn", async () => {
+  const drawnDown = lift(3, "Linga", [[6.850, 46.270], [6.840, 46.260]]);
+  const asked = [];
+  const osm = async (bbox, rules) => { asked.push({ bbox, rules }); return [node({ amenity: "parking" }, [6.840, 46.2601])]; };
+  const heights = new Map([["6.85,46.27", 1700], ["6.84,46.26", 1126]]);
+  const heightAt = async (p) => heights.get(p.join(","));
+  const r = await enrichLayer([drawnDown], { tags: { aerialway: "chair_lift" } }, { bbox: [6.83, 46.25, 6.86, 46.28], osm, heightAt });
+  assert.equal(asked.length, 1);
+  assert.ok(asked[0].bbox[0] < 6.83 && asked[0].bbox[3] > 46.28); // a little past the box
+  assert.equal(drawnDown.properties["_lifts.base"], false); // from how OSM draws it
+  assert.deepEqual(await r.later, [["way/3", { "_lifts.base": true }]]); // then from heights
+  assert.equal(r.stats.arrivals, 1);
+  // Without heights (tests, or none to be had): no later facts.
+  assert.equal((await enrichLayer([lift(4, "X", [[6.85, 46.27], [6.84, 46.26]])], { tags: { aerialway: "chair_lift" } }, { bbox: [6.83, 46.25, 6.86, 46.28], osm })).later, null);
 });
 
 test("the panel counts base and mid-mountain lifts, and lists base lifts first", () => {
-  const items = [{ name: "Coquelets", base: false }, { name: "Linga", base: true }, { name: "Super-Châtel", base: true }];
+  const fields = fieldsFor({ tags: { aerialway: "chair_lift" } });
+  const v = (base) => ({ "lifts.base": base });
+  const items = [{ name: "Coquelets", values: v(false) }, { name: "Linga", values: v(true) }, { name: "Super-Châtel", values: v(true) }];
   const low = { Linga: 1126, "Super-Châtel": 1208, Coquelets: 1600 };
-  assert.deepEqual(sortItems(items, "base", { lowOf: (i) => low[i.name] }).map((i) => i.name), ["Linga", "Super-Châtel", "Coquelets"]);
+  assert.deepEqual(sortItems(items, "field:lifts.base", { lowOf: (i) => low[i.name], fields }).map((i) => i.name), ["Linga", "Super-Châtel", "Coquelets"]);
   const s = layerSummary({ type: "FeatureCollection", features: [
-    { ...lift(1, "Linga", [[0, 0], [0, 0.01]]), properties: { ...lift(1, "Linga", []).properties, _base: true } },
-    { ...lift(2, "Coquelets", [[1, 0], [1, 0.01]]), properties: { ...lift(2, "Coquelets", []).properties, _base: false } },
-  ] });
-  assert.deepEqual(s.bases, { base: 1, mid: 1 });
-  assert.equal(layerSummary({ type: "FeatureCollection", features: [lift(1, "Linga", [[0, 0], [0, 1]])] }).bases, null);
+    { ...lift(1, "Linga", [[0, 0], [0, 0.01]]), properties: { ...lift(1, "Linga", []).properties, "_lifts.base": true } },
+    { ...lift(2, "Coquelets", [[1, 0], [1, 0.01]]), properties: { ...lift(2, "Coquelets", []).properties, "_lifts.base": false } },
+  ] }, {}, { fields });
+  assert.deepEqual(s.breakdowns.map((b) => b.counts.map((c) => `${c.n} ${c.label}`).join(" · ")), ["1 base · 1 mid-mountain"]);
+  assert.deepEqual(s.items.find((i) => i.name === "Linga").badges.map((b) => b.label), ["base"]);
+  assert.deepEqual(s.items.find((i) => i.name === "Coquelets").badges, []);
+  assert.deepEqual(layerSummary({ type: "FeatureCollection", features: [lift(1, "Linga", [[0, 0], [0, 1]])] }, {}, { fields }).breakdowns, []);
 });
 
 test("a lift's popup says where it starts", () => {
-  const rows = (p) => Object.fromEntries(summarize({ name: "Linga", aerialway: "chair_lift", ...p }).rows.map((r) => [r[0], r[1]]));
-  assert.match(rows({ _base: true }).starts, /^at the base/);
-  assert.match(rows({ _base: false }).starts, /^mid-mountain/);
+  const fields = fieldsFor({ tags: { aerialway: "chair_lift" } });
+  const rows = (p) => Object.fromEntries(summarize({ name: "Linga", aerialway: "chair_lift", ...p }, { fields }).rows.map((r) => [r[0], r[1]]));
+  assert.match(rows({ "_lifts.base": true }).starts, /^at the base/);
+  assert.match(rows({ "_lifts.base": false }).starts, /^mid-mountain/);
   assert.equal(rows({}).starts, undefined);
 });

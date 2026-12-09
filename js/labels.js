@@ -31,10 +31,12 @@ export function backdropAreas(fc) {
   return false;
 }
 
-/** A feature's own colour, as #rrggbb, or "": its OSM colour (routes have one), else its
- * difficulty's for a ski run (js/pistes.js). */
+/** A feature's own colour, as #rrggbb, or "": its class's in the field its layer is
+ * coloured by (a ski run's difficulty), else its OSM colour (routes have one). */
 export function ownColor(props) {
-  const c = typeof props?.colour === "string" ? props.colour.trim().toLowerCase() : typeof props?._colour === "string" ? props._colour : "";
+  // A plugin field's class colour, where the layer is coloured by one
+  // (js/plugins/ applyStyleFields), else OSM's colour tag, else a marker's copy.
+  const c = typeof props?._c === "string" ? props._c : typeof props?.colour === "string" ? props.colour.trim().toLowerCase() : typeof props?._colour === "string" ? props._colour : "";
   if (/^#[0-9a-f]{6}$/.test(c)) return c;
   if (/^#[0-9a-f]{3}$/.test(c)) return "#" + [...c.slice(1)].map((x) => x + x).join("");
   return "";

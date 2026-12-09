@@ -2,9 +2,8 @@
 
 import { labelPoints, labelColor, ownColor, backdropAreas } from "./labels.js";
 import { smallAreaMarkers, markerSize } from "./markers.js";
-import { freqColor, freqRank, freqWiden, freqClassesIn, timetableCredits } from "./transit.js";
 import { PIN_COLOR, pinsSVG, pinName } from "./pins.js";
-import { difficultiesIn } from "./pistes.js";
+import { fieldByKey, classesPresent, ownColoured, pluginCredits } from "./plugins/index.js";
 import { arrowsAlong } from "./direction.js";
 import { zoomFactor, ARROWS_FROM } from "./zoom.js";
 
@@ -77,19 +76,20 @@ export function layerKind(fc, dots = 0) {
   return best[1] ? best[0] : null;
 }
 
-/** The colours a layer's swatch shows: a routes layer's own (up to three, commonest
- * first), or its frequency shades (most frequent first); else none (its colour). */
-export function swatchColors(style, fc) {
-  if (style.byFrequency) return freqClassesIn(fc).slice(0, 3).map((c) => c.color);
-  return style.routeColors ? ownColors(fc) : [];
+/** The colours a layer's swatch shows: its features' own (up to three, commonest
+ * first), or for a field whose classes are in order, its first three there;
+ * else none (its colour). `fields`: its plugins' (js/plugins/). */
+export function swatchColors(style, fc, fields) {
+  const field = style.colorBy && fieldByKey(style.colorBy, fields);
+  if (field?.order === "classes") return classesPresent(fc, field).slice(0, 3).map((c) => c.color);
+  return ownColoured(style) ? ownColors(fc) : [];
 }
 
-/** A layer's legend rows under it, in the colours it's drawn in: its frequencies, or
- * for ski runs its difficulties. [{ label, color, width }] */
-export function legendSubRows(style, fc) {
-  if (style.byFrequency) return freqClassesIn(fc).map((c) => ({ label: c.label, color: c.color, width: style.width * c.widen }));
-  if (style.routeColors) return difficultiesIn(fc).map((c) => ({ ...c, width: style.width }));
-  return [];
+/** A layer's legend rows under it, in the colours it's drawn in: the classes of the
+ * field it's coloured by (frequencies, difficulties). [{ label, color, width }] */
+export function legendSubRows(style, fc, fields) {
+  const field = style.colorBy && fieldByKey(style.colorBy, fields);
+  return field ? classesPresent(fc, field).map((c) => ({ label: c.label, color: c.color, width: style.width * (c.widen ?? 1) })) : [];
 }
 
 /** A routes layer's own colours: up to three, commonest first. */
@@ -143,8 +143,8 @@ function textWidth(text, size, bold, perChar) {
 function svgLegend(title, layers, subtitle = "", dots = new Map(), pins = [], at = () => [12, 12]) {
   const rows = [];
   for (const l of layers.filter((l) => l.style.visible)) {
-    rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson)), x: 0 });
-    for (const c of legendSubRows(l.style, l.geojson)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: c.width }), x: 14 });
+    rows.push({ label: l.label, swatch: swatchSVG(layerKind(l.geojson, dots.get(l.id)) || "area", l.style, swatchColors(l.style, l.geojson, l.fields)), x: 0 });
+    for (const c of legendSubRows(l.style, l.geojson, l.fields)) rows.push({ label: c.label, swatch: swatchSVG("line", { ...l.style, color: c.color, width: c.width }), x: 14 });
   }
   pins.forEach((p, i) => rows.push({ label: pinName(p, i), x: 0,
     swatch: `<circle cx="9" cy="9" r="8" fill="${PIN_COLOR}"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>` }));
@@ -195,21 +195,22 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     const { color, dash, fill } = l.style;
     const w = Math.round(l.style.width * scale * 100) / 100;
     let area = "", line = "", pts = [];
-    // (Not a run's route where its pieces draw it: js/pistes.js markCoveredRoutes. Its name still labels.)
-    const drawn = l.geojson.features.filter((f) => !f.properties?._covered);
+    // (Not what plugins hide: a run's route where its pieces draw it, js/pistes.js. Its name still labels.)
+    const drawn = l.geojson.features.filter((f) => !f.properties?._hidden);
+    const own = ownColoured(l.style); // features in their own colours: a field's class (_c), or OSM's
     for (const f of drawn) {
       const r = geomPaths(f.geometry, P);
-      const own = l.style.routeColors ? ownColor(f.properties) : "";
-      area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, own]));
+      const c = own ? ownColor(f.properties) : "";
+      area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, c]));
     }
     // Areas too small to see, as dots like the points (js/markers.js).
     // (Not for areas with neither fill nor border: just their labels.)
     const marks = !fill && l.style.outline === false ? [] : smallAreaMarkers(l.geojson, P, markerSize(l.style.width)).features;
     dots.set(l.id, marks.length);
-    for (const m of marks) pts.push([...P(m.geometry.coordinates), l.style.routeColors ? m.properties._colour || "" : ""]);
+    for (const m of marks) pts.push([...P(m.geometry.coordinates), own ? m.properties._colour || "" : ""]);
     const da = dash ? ` stroke-dasharray="${w * 3} ${w * 2}"` : "";
     parts.push(`<g id="${escXml(l.id)}" data-label="${escXml(l.label)}">`);
-    const beyond = l.outside.features.filter((f) => !f.properties?._covered).map((f) => geomPaths(f.geometry, P).line || "").join("");
+    const beyond = l.outside.features.filter((f) => !f.properties?._hidden).map((f) => geomPaths(f.geometry, P).line || "").join("");
     if (beyond) parts.push(`<path d="${beyond}" stroke="${outsideColor}" stroke-width="${Math.max(1, w * 0.6)}"/>`);
     // Areas behind lines (ski runs' areas, js/labels.js): filled only, if at all.
     const backdrop = backdropAreas(l.geojson);
@@ -217,7 +218,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     const outline = (c) => (noBorder ? `stroke="none"` : `stroke="${c}" stroke-width="${w}"${da}`);
     if (noBorder && !fill) {
       // (not drawn)
-    } else if (area && l.style.routeColors) {
+    } else if (area && own) {
       // Ski runs' areas in their difficulty's colour: one path per feature.
       for (const f of drawn) {
         const d = geomPaths(f.geometry, P).area;
@@ -225,14 +226,14 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(c)}/>`);
       }
     } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="0.18" fill-rule="evenodd" ${outline(color)}/>`);
-    if (line && (l.style.routeColors || l.style.byFrequency)) {
-      // Each route in its own colour, or its frequency's (the most frequent
-      // on top): one path per feature.
-      const fs = l.style.byFrequency ? [...drawn].sort((a, b) => freqRank(b.properties) - freqRank(a.properties)) : drawn;
+    if (line && own) {
+      // Each feature in its own colour, wider and on top as its class says
+      // (js/plugins/ applyStyleFields): one path per feature.
+      const fs = [...drawn].sort((a, b) => (a.properties._rank ?? 0) - (b.properties._rank ?? 0));
       for (const f of fs) {
         const d = geomPaths(f.geometry, P).line;
-        const c = l.style.byFrequency ? freqColor(f.properties) : ownColor(f.properties) || color;
-        const sw = l.style.byFrequency ? Math.round(w * freqWiden(f.properties) * 10) / 10 : w;
+        const c = ownColor(f.properties) || color;
+        const sw = Math.round(w * (f.properties._widen ?? 1) * 10) / 10;
         if (d) parts.push(`<path d="${d}" stroke="${c}" stroke-width="${sw}"${da}/>`);
       }
     } else if (line) parts.push(`<path d="${line}" stroke="${color}" stroke-width="${w}"${da}/>`);
@@ -244,7 +245,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         const g = f.geometry;
         const dir = f.properties?._dir;
         if (!dir || !g || !/LineString/.test(g.type)) continue;
-        const c = l.style.byFrequency ? freqColor(f.properties) : (l.style.routeColors && ownColor(f.properties)) || color;
+        const c = (own && ownColor(f.properties)) || color;
         for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates) {
           for (const a of arrowsAlong(line.map(P), 70, dir)) {
             parts.push(`<polygon points="${chevron}" transform="translate(${Math.round(a.x * 10) / 10} ${Math.round(a.y * 10) / 10}) rotate(${Math.round(a.angle)})" fill="${c}" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`);
@@ -281,17 +282,17 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
 /** The height the credits take at the bottom right, for keeping clear of them. */
 export const creditsHeight = (lines) => lines.length * 12 + 4;
 
-/** The credit lines: `credit`, then the timetables behind the routes shown, wrapped to `width`. */
+/** The credit lines: `credit`, then the sources of plugins' facts shown (the
+ * timetables behind the routes), wrapped to `width`. */
 export function creditLines(credit, layers, width, { terrain = false } = {}) {
   const credits = [credit];
   if (terrain) credits.push("Terrain: © Mapterhorn"); // the hillshading
-  const feeds = timetableCredits(layers).map((c) => c.name);
-  if (feeds.length) {
-    const max = Math.max(30, Math.floor((width - 12) / 5.5));
-    let line = "Timetables: ";
-    for (const [i, n] of feeds.entries()) {
-      const piece = n + (i < feeds.length - 1 ? ", " : "");
-      if (line.length + piece.length > max && line.trim() !== "Timetables:") (credits.push(line.trimEnd()), (line = ""));
+  const max = Math.max(30, Math.floor((width - 12) / 5.5));
+  for (const { group, names } of pluginCredits(layers)) {
+    let line = `${group}: `;
+    for (const [i, { name }] of names.entries()) {
+      const piece = name + (i < names.length - 1 ? ", " : "");
+      if (line.length + piece.length > max && line.trim() !== `${group}:`) (credits.push(line.trimEnd()), (line = ""));
       line += piece;
     }
     credits.push(line);
@@ -325,7 +326,7 @@ function svgLabels(layers, P, width, height) {
       if (placed.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
       placed.push(box);
       const anchor = lp.kind === "point" ? "start" : "middle";
-      const own = l.style.routeColors && lp.color ? ` fill="${labelColor(lp.color)}"` : "";
+      const own = ownColoured(l.style) && lp.color ? ` fill="${labelColor(lp.color)}"` : "";
       texts.push(`<text${own} x="${Math.round((lp.kind === "point" ? x + dx : x) * 10) / 10}" y="${y}" text-anchor="${anchor}" dominant-baseline="central">${escXml(lp.name)}</text>`);
     }
     if (texts.length) {

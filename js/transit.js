@@ -17,18 +17,6 @@ export const FREQ_CLASSES = [
   { id: "none", label: "No midday service", color: "#b8c2cf", widen: 0.8 },
   { id: "?", label: "No timetable data", color: "#a8a29e", widen: 0.8 },
 ];
-const byId = new Map(FREQ_CLASSES.map((c, i) => [c.id, { ...c, rank: i }]));
-/** A route feature's frequency colour. */
-export const freqColor = (props) => (byId.get(props?._freq) || byId.get("?")).color;
-/** A route feature's line width multiplier. */
-export const freqWiden = (props) => (byId.get(props?._freq) || byId.get("?")).widen;
-/** Draw order: the most frequent routes last, on top. */
-export const freqRank = (props) => (byId.get(props?._freq) || byId.get("?")).rank;
-/** The frequency classes a layer's routes fall in, most frequent first. */
-export function freqClassesIn(fc) {
-  const ids = new Set((fc?.features || []).filter((f) => !f.properties?._outside && f.properties?.type === "route").map((f) => f.properties._freq || "?"));
-  return FREQ_CLASSES.filter((c) => ids.has(c.id));
-}
 export const freqClass = (wait) => (wait === null ? "none" : !Number.isFinite(wait) ? "?" : FREQ_CLASSES.find((c) => wait <= c.max).id);
 
 const norm = (s) => String(s ?? "").trim().toLowerCase();
@@ -102,9 +90,6 @@ export function matchRoute(feeds, tags) {
 // How much a route runs: departures an hour, over the time bands.
 const service = (r) => Object.values(r.waits || {}).reduce((s, w) => s + (w ? 60 / w : 0), 0);
 
-/** Midday wait from a GTFS match: minutes, or null for no midday service. */
-export const middayWait = (m) => m.route.waits.midday;
-
 // ---- loading ----
 
 let indexPromise = null;
@@ -146,29 +131,6 @@ export async function loadTransit(bbox, { fetch: fetchFn = globalThis.fetch } = 
 }
 
 /**
- * Adds what's known of each route's frequency to its properties, for the
- * popup and for shading: _freq (a FREQ_CLASSES id; "?" for routes no feed
- * has) and readable timetable fields.
- */
-export function annotateRoutes(features, feeds) {
-  for (const f of features) {
-    const p = f.properties;
-    if (p.type !== "route") continue;
-    const m = matchRoute(feeds, p);
-    p._freq = freqClass(m ? middayWait(m) : NaN);
-    if (m) {
-      const w = m.route.waits;
-      const fmt = (x) => (x === null ? "–" : `${x} min`);
-      p["timetable: every"] = `peak ${fmt(w.peak)} · midday ${fmt(w.midday)} · evening ${fmt(w.evening)} · Sat ${fmt(w.saturday)} · Sun ${fmt(w.sunday)}`;
-      if (m.route.span) p["timetable: weekdays"] = `${m.route.span[0]}–${m.route.span[1]}`;
-      p["timetable: from"] = m.feed.name;
-      const source = feedPage(m.feed);
-      if (source) p["timetable: source"] = source;
-    }
-  }
-}
-
-/**
  * Where to read about a feed (its provider, licence and source): its page in
  * the Mobility Database, which stays put while agencies' own licence links
  * break; a feed listed by hand (not "mdb-…") links its licence, if any.
@@ -176,21 +138,4 @@ export function annotateRoutes(features, feeds) {
 export function feedPage(feed) {
   if (/^mdb-\d+$/.test(feed.id || "")) return `https://mobilitydatabase.org/feeds/gtfs/${feed.id}`;
   return /^https?:\/\//i.test(feed.license || "") ? feed.license : null;
-}
-
-/**
- * The timetable feeds behind the visible routes, for the map's credits:
- * [{ name, source }] by name, one per feed whose timetable a drawn route
- * matched (annotateRoutes). Takes layers as { style, geojson }.
- */
-export function timetableCredits(layers) {
-  const out = new Map();
-  for (const l of layers) {
-    if (!l.style?.visible || !l.geojson) continue;
-    for (const f of l.geojson.features) {
-      const p = f.properties || {};
-      if (p["timetable: from"] && !out.has(p["timetable: from"])) out.set(p["timetable: from"], { name: p["timetable: from"], source: p["timetable: source"] || null });
-    }
-  }
-  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

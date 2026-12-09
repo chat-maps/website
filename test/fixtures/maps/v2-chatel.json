@@ -1,0 +1,76 @@
+{
+ "v": 2,
+ "title": "Châtel by lift and bus",
+ "places": [
+  {
+   "osm": "r1650484",
+   "name": "Châtel",
+   "context": "Haute-Savoie, France",
+   "bbox": [
+    6.77,
+    46.23,
+    6.87,
+    46.3
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "L1",
+   "label": "ski runs",
+   "tags": {
+    "piste:type": "downhill"
+   },
+   "types": "nwr",
+   "style": {
+    "colorBy": "pistes.difficulty",
+    "arrows": true
+   },
+   "concept": "x/piste-downhill",
+   "about": "Downhill ski runs"
+  },
+  {
+   "id": "L2",
+   "label": "ski lifts",
+   "tags": {
+    "aerialway": [
+     "chair_lift",
+     "gondola",
+     "drag_lift"
+    ]
+   },
+   "types": "nwr",
+   "style": {
+    "color": "#7c3aed",
+    "labels": true,
+    "arrows": true
+   },
+   "about": "ski lifts"
+  },
+  {
+   "id": "L3",
+   "label": "frequent buses",
+   "tags": {
+    "type": "route",
+    "route": "bus",
+    "interval": "<=15"
+   },
+   "types": "rel",
+   "style": {
+    "width": 3,
+    "colorBy": "transit.freq"
+   },
+   "concept": "x/bus-frequent",
+   "about": "Frequent bus routes"
+  }
+ ],
+ "hillshade": true,
+ "pins": [
+  {
+   "lng": 6.8418,
+   "lat": 46.2627,
+   "label": "Chalet",
+   "note": "week of 3 Feb"
+  }
+ ]
+}

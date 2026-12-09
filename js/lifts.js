@@ -3,14 +3,19 @@
 // The rest you reach on skis or by other lifts. (At Châtel every lift was
 // within 175 m of a car park, or more than 500 m from one.)
 
+import { matchRules } from "./rules.js";
+
 /** How near (m) the bottom station has to be to a way of arriving. */
 export const ARRIVAL_RADIUS = 200;
 
-/** Ways of arriving without skis: car parks anyone may use, bus stops, stations. */
-export function isArrival(t) {
-  if (t.amenity === "parking") return !["private", "no"].includes(t.access);
-  return t.highway === "bus_stop" || (t.public_transport === "platform" && t.bus === "yes") || ["station", "halt"].includes(t.railway);
-}
+/** Ways of arriving without skis: car parks anyone may use, bus stops, stations (js/rules.js). */
+export const ARRIVAL_RULES = [
+  { amenity: "parking", access: { not: ["private", "no"] } },
+  { highway: "bus_stop" },
+  { public_transport: "platform", bus: "yes" },
+  { railway: ["station", "halt"] },
+];
+export const isArrival = matchRules(ARRIVAL_RULES);
 
 const ends = (g) => {
   const lines = g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : null;
@@ -53,30 +58,27 @@ export function distanceTo(p, f) {
 }
 
 /**
- * Marks which ends of each lift have a way of arriving near them:
- * _arriveStart, _arriveEnd (its line's first and last points). Which end is
- * the bottom is for chooseBase, from heights.
+ * Which ends of a lift have a way of arriving near them: [first point,
+ * last point] of its line, or null if it isn't a line. Which end is the
+ * bottom is for isBase, from heights.
  */
-export function markArrivals(lifts, arrivals, radius = ARRIVAL_RADIUS) {
-  for (const f of lifts) {
-    const e = ends(f.geometry);
-    if (!e) continue;
-    const near = (p) => arrivals.some((a) => distanceTo(p, a) <= radius);
-    f.properties._arriveStart = near(e[0]);
-    f.properties._arriveEnd = near(e[1]);
-  }
-  return lifts;
+export function arrivalsAtEnds(f, arrivals, radius = ARRIVAL_RADIUS) {
+  const e = ends(f.geometry);
+  if (!e) return null;
+  const near = (p) => arrivals.some((a) => distanceTo(p, a) <= radius);
+  return [near(e[0]), near(e[1])];
 }
 
 /**
  * Whether a lift is a base lift: a way of arriving by its bottom station.
- * The bottom is the lower end, from heights where known (NaN: not known),
- * else the line's first point: OpenStreetMap draws lifts uphill.
+ * `at`: arrivalsAtEnds. The bottom is the lower end, from heights where
+ * known (NaN: not known), else the line's first point: OpenStreetMap draws
+ * lifts uphill.
  */
-export function isBase(props, startHeight = NaN, endHeight = NaN) {
-  if (props._arriveStart === undefined) return undefined;
+export function isBase(at, startHeight = NaN, endHeight = NaN) {
+  if (!at) return undefined;
   const endIsBottom = Number.isFinite(startHeight) && Number.isFinite(endHeight) && endHeight < startHeight;
-  return endIsBottom ? props._arriveEnd : props._arriveStart;
+  return endIsBottom ? at[1] : at[0];
 }
 
 /** A lift line's two ends, [first, last], to look up their heights. */

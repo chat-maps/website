@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fieldsFor } from "../js/plugins/index.js";
 import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/featureinfo.js";
 import { prepareCatalog } from "../js/catalog.js";
 
@@ -31,15 +32,21 @@ test("summary rows: the useful tags first; all tags kept", () => {
   assert.match(s.rows[2][1], /href="https:\/\/www.bean.ca\/".*>bean.ca</);
   assert.equal(s.tags.length, 6); // no _freq, no @type/@id
   assert.deepEqual(s.osm, { type: "node", id: 5 });
+  // Timetable rows come from the transit plugin's facts (js/plugins/transit.js).
+  const fields = fieldsFor({ tags: { type: "route" } });
   // A night bus: no waits to show; times past midnight as clock times.
-  const night = summarize({ type: "route", "timetable: every": "peak – · midday – · evening –", "timetable: weekdays": "24:00–26:10" });
+  const night = summarize({ type: "route", "_transit.every": "peak – · midday – · evening –", "_transit.weekdays": "24:00–26:10" }, { fields });
   assert.deepEqual(night.rows.map((r) => r.slice(0, 2)), [["weekdays", "00:00–02:10"]]);
   // Rows that aren't a tag of that name say where they come from.
   assert.match(night.rows[0][2], /GTFS/);
   // Whose timetable, linked to the feed's page.
-  const grt = summarize({ type: "route", "timetable: every": "peak 10 min", "timetable: from": "Grand River Transit", "timetable: source": "https://mobilitydatabase.org/feeds/gtfs/mdb-3150" });
+  const grt = summarize({ type: "route", from: "A", to: "B", "_transit.every": "peak 10 min", "_transit.from": "Grand River Transit", "_transit.source": "https://mobilitydatabase.org/feeds/gtfs/mdb-3150" }, { fields });
+  assert.deepEqual(grt.rows.map((r) => r[0]), ["route", "every", "timetable"]); // after the route row
   assert.deepEqual(grt.rows.find((r) => r[0] === "timetable").slice(0, 2), ["timetable", '<a href="https://mobilitydatabase.org/feeds/gtfs/mdb-3150" target="_blank" rel="noopener">Grand River Transit</a>']);
-  assert.equal(summarize({ type: "route", "timetable: from": "X" }).rows.find((r) => r[0] === "timetable")[1], "X");
+  assert.equal(summarize({ type: "route", "_transit.from": "X" }, { fields }).rows.find((r) => r[0] === "timetable")[1], "X");
+  // Without its layer's fields, a plugin's facts aren't shown, nor listed as tags.
+  assert.deepEqual(summarize({ type: "route", "_transit.from": "X" }).rows, []);
+  assert.equal(summarize({ type: "route", "_transit.from": "X" }).tags.length, 1);
   assert.equal(s.rows[0].length, 3); // address
   assert.equal(summarize({ surface: "asphalt" }).rows[0].length, 2);
   assert.equal(summarize({ website: "https://a.ca" }).rows[0].length, 2);

@@ -1,0 +1,63 @@
+// How often transit routes run, from GTFS timetables (js/transit.js):
+// each route's midday wait and its frequency class, the timetable rows of
+// its popup, and the feeds to credit. "Frequent" layers keep to a wait
+// (their tag interval=<=15, tested here, not in the worker).
+
+import { FREQ_CLASSES, loadTransit, matchRoute, freqClass, feedPage } from "../transit.js";
+import { esc, link } from "../featureinfo.js";
+
+const GTFS = "from GTFS timetables, not OpenStreetMap";
+const fmt = (x) => (x === null ? "–" : `${x} min`);
+
+export default {
+  id: "transit",
+  name: "Transit timetables",
+  appliesTo: (layer) => layer.tags?.type === "route",
+  virtualTags: { interval: "wait" },
+  fields: {
+    // Minutes between departures at weekday midday; Infinity: none then; NaN: no timetable.
+    wait: { label: "midday wait", popup: false },
+    freq: {
+      label: "frequency",
+      why: "how often it runs at weekday midday, from GTFS timetables",
+      popup: false,
+      classes: FREQ_CLASSES.map((c) => ({ value: c.id, label: c.label, color: c.color, widen: c.widen })),
+      missing: "?",
+      colorBy: "shade by frequency",
+      colorByWhy: "darker for routes that run more often at weekday midday, from GTFS timetables (grey where there are none)",
+      order: "classes",
+    },
+    every: { label: "every", popup: "top", why: GTFS, format: (v) => /\d/.test(v || "") && esc(v) },
+    // GTFS counts past midnight as 24:00, 25:00…: show the clock time.
+    weekdays: { label: "weekdays", popup: "top", why: `first and last departures, ${GTFS}`, format: (v) => v && esc(v.replace(/\b(2[4-9]|3\d):/g, (_, h) => `${String(h - 24).padStart(2, "0")}:`)) },
+    // Whose timetable it is (they ask for credit), linked to the feed's page.
+    from: { label: "timetable", popup: "top", why: "the GTFS feed the times come from, linked to its page in the Mobility Database (provider, licence, source)", format: (v, p) => v && (p["_transit.source"] ? link(p["_transit.source"], v) : esc(v)) },
+    source: { popup: false },
+  },
+  async enrich(features, { bbox, set }) {
+    const feeds = await loadTransit(bbox).catch(() => []);
+    for (const f of features) {
+      if (f.properties.type !== "route") continue;
+      const m = matchRoute(feeds, f.properties);
+      const midday = m ? m.route.waits.midday : NaN;
+      set(f, "wait", m ? midday ?? Infinity : NaN);
+      set(f, "freq", freqClass(midday));
+      if (!m) continue;
+      const w = m.route.waits;
+      set(f, "every", `peak ${fmt(w.peak)} · midday ${fmt(w.midday)} · evening ${fmt(w.evening)} · Sat ${fmt(w.saturday)} · Sun ${fmt(w.sunday)}`);
+      if (m.route.span) set(f, "weekdays", `${m.route.span[0]}–${m.route.span[1]}`);
+      set(f, "from", m.feed.name);
+      const source = feedPage(m.feed);
+      if (source) set(f, "source", source);
+    }
+    return { stats: { gtfsFeeds: feeds.map((f) => f.id) } };
+  },
+  credit(features) {
+    const out = new Map();
+    for (const f of features) {
+      const p = f.properties || {};
+      if (p["_transit.from"] && !out.has(p["_transit.from"])) out.set(p["_transit.from"], { group: "Timetables", name: p["_transit.from"], url: p["_transit.source"] || null });
+    }
+    return [...out.values()];
+  },
+};

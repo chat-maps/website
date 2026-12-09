@@ -38,7 +38,8 @@ test("v1: what the Victoria map keeps", () => {
   assert.equal(spec.titleSet, true);
   const [buses, groceries, mcd] = spec.layers;
   assert.equal(buses.types, "rel");
-  assert.equal(buses.style.byFrequency, true);
+  assert.equal(buses.style.colorBy, "transit.freq"); // was byFrequency (v1)
+  assert.equal(buses.style.byFrequency, undefined);
   assert.deepEqual(groceries.tags.shop, ["supermarket", "greengrocer"]);
   assert.equal(groceries.style.labelSize, 17);
   assert.deepEqual(groceries.exclude, [{ ref: "relation/123456", name: "BC Ale Trail" }]);
@@ -46,6 +47,20 @@ test("v1: what the Victoria map keeps", () => {
   assert.equal(mcd.style.visible, false);
   assert.equal(mcd.style.width, 12);
   assert.deepEqual(spec.pins.map((p) => [p.label, p.note.split("\n")[0]]), [["1234 Fort Street", "$899k, 3 bed"], ["", ""]]);
+});
+
+test("v1 → v2: routes shaded by frequency and ski runs in difficulty colours are coloured by plugins' fields", () => {
+  const spec = fromDoc({ v: 1, layers: [
+    { id: "L1", tags: { type: "route", route: "bus" }, style: { byFrequency: true } },
+    { id: "L2", tags: { "piste:type": "downhill" }, style: { routeColors: true } },
+    { id: "L3", tags: { type: "route", route: "bus" }, style: { routeColors: true } }, // OSM's route colours stay
+    { id: "L4", tags: { "piste:type": "downhill" }, style: { color: "#dc2626" } }, // one colour stays
+  ] });
+  assert.deepEqual(spec.layers.map((l) => [l.style.colorBy, l.style.routeColors]), [["transit.freq", false], ["pistes.difficulty", false], ["", true], ["", false]]);
+  assert.equal(toDoc(spec).v, 2);
+  assert.deepEqual(toDoc(spec).layers.map((l) => l.style.colorBy), ["transit.freq", "pistes.difficulty", undefined, undefined]);
+  // A field no plugin has (from a later app, or a typo) isn't kept.
+  assert.equal(fromDoc({ v: 2, layers: [{ id: "L1", tags: { amenity: "cafe" }, style: { colorBy: "nope.nothing" } }] }).layers[0].style.colorBy, "");
 });
 
 test("pins: kept in order; broken ones dropped", () => {
@@ -89,7 +104,7 @@ test("unknown fields are ignored, missing or broken ones get defaults, undrawabl
     ],
   });
   assert.deepEqual(spec.layers.map((l) => [l.id, l.label]), [["L1", "parks"], ["L2", "same id"]]);
-  assert.deepEqual(spec.layers[0].style, { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false, outline: true });
+  assert.deepEqual(spec.layers[0].style, { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", arrows: false, outline: true });
   assert.deepEqual(spec.places, ["Kitchener", { name: "Waterloo" }]);
   assert.equal(spec.title, "parks, same id"); // no title set: follows the layers
   assert.equal(spec.titleSet, undefined);

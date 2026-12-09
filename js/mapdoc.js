@@ -18,13 +18,29 @@
 //   shows today's data.
 
 import { emptySpec, syncCounter } from "./spec.js";
+import { fieldByKey } from "./plugins/index.js";
 
-export const DOC_VERSION = 1;
+export const DOC_VERSION = 2;
 
 // UPGRADES[n] turns a version-n document into version n + 1.
-const UPGRADES = {};
+const UPGRADES = {
+  // 2: colours from plugins' fields (js/plugins/): style.colorBy names the
+  // field, for routes shaded by frequency and ski runs by difficulty (which
+  // were "route colours", like routes in their OSM colours).
+  1: (doc) => ({
+    ...doc,
+    v: 2,
+    layers: (Array.isArray(doc.layers) ? doc.layers : []).map((l) => {
+      if (!isObj(l) || !isObj(l.style)) return l;
+      const { byFrequency, ...style } = l.style;
+      if (byFrequency === true) Object.assign(style, { colorBy: "transit.freq", routeColors: false });
+      else if (style.routeColors === true && isObj(l.tags) && l.tags["piste:type"] !== undefined) Object.assign(style, { colorBy: "pistes.difficulty", routeColors: false });
+      return { ...l, style };
+    }),
+  }),
+};
 
-const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, byFrequency: false, arrows: false, outline: true };
+const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", arrows: false, outline: true };
 const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const num = (x, lo, hi) => (Number.isFinite(x) && x >= lo && x <= hi ? x : undefined);
 const isBbox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
@@ -98,8 +114,10 @@ export function fromDoc(input) {
     const style = { ...STYLE_DEFAULTS };
     if (typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color)) style.color = s.color;
     style.width = num(s.width, 0.5, 12) ?? style.width;
-    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "byFrequency", "onRoutes", "arrows", "outline"]) if (typeof s[k] === "boolean") style[k] = s[k];
-    if (style.routeColors && style.byFrequency) style.routeColors = false; // can't be both
+    for (const k of ["dash", "fill", "labels", "visible", "routeColors", "onRoutes", "arrows", "outline"]) if (typeof s[k] === "boolean") style[k] = s[k];
+    // A field a plugin colours by (js/plugins/), if it's one this app has.
+    if (typeof s.colorBy === "string" && fieldByKey(s.colorBy)?.colorBy) style.colorBy = s.colorBy;
+    if (style.routeColors && style.colorBy) style.routeColors = false; // can't be both
     const size = num(s.labelSize, 8, 32);
     if (size) style.labelSize = size;
     const label = typeof l.label === "string" && l.label.trim() ? l.label : typeof l.about === "string" ? l.about : "Layer";

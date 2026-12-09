@@ -6,8 +6,7 @@
 
 import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
 import { titleOf, summarize } from "./featureinfo.js";
-import { FREQ_CLASSES } from "./transit.js";
-import { DIFFICULTIES } from "./pistes.js";
+import { fieldByKey, classOf } from "./plugins/index.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");
@@ -21,14 +20,19 @@ const FACTS = ["route", "every", "address", "hours", "website", "phone", "capaci
 /**
  * What a layer holds, for its panel.
  * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
- * @param {object} style  the layer's style (byFrequency, routeColors)
- * @returns {{ items: { key, name, base, color, category, length, area, facts, features }[],
+ * @param {object} style  the layer's style (colorBy, routeColors)
+ * @param {{ catalog?: object, fields?: object[] }} opts  fields: the facts its plugins add (js/plugins/)
+ * @returns {{ items: { key, name, values, badges, color, category, length, area, facts, features }[],
  *   unnamed: number, length: number, area: number,
- *   categories: { id, label, color, n, length }[], bases: null|{ base, mid } }}
+ *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n }[] }[] }}
+ *   categories: the things by the field the layer is coloured by; breakdowns:
+ *   by the other fields that say how many of each.
  */
-export function layerSummary(fc, style = {}, { catalog } = {}) {
+export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   const backdrop = backdropAreas(fc);
   const feats = (fc?.features || []).filter((f) => f.geometry && !(backdrop && isArea(f)));
+  const colorField = style.colorBy ? fieldByKey(style.colorBy, fields) : null;
+  const classFields = fields.filter((f) => f.classes);
   const groups = new Map(); // key -> features
   const add = (k, f) => { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); };
   for (const f of feats) {
@@ -48,10 +52,17 @@ export function layerSummary(fc, style = {}, { catalog } = {}) {
     const whole = fs.map((f) => f.properties._wholeLength).find(Boolean);
     const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
     const area = sumBy(uniqueWays(fs.filter(isArea)), (f) => f.properties._area || 0);
-    const rows = summarize(p, { catalog }).rows;
+    const rows = summarize(p, { catalog, fields }).rows;
     const facts = FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).slice(0, 2).map((r) => stripTags(r[1]));
-    const category = categoryOf(fs, style);
-    items.push({ key, name: titleOf(p) || labelText(p), rep, base: p._base, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    const category = categoryOf(fs, colorField);
+    // Each field's value for it: its representative's, else any piece's.
+    const values = {};
+    for (const f of classFields) {
+      const c = f.counts === "majority" ? majority(fs, f) : classOf(f, (fs.find((x) => x.properties[f.prop] !== undefined) || rep).properties);
+      if (c) values[f.key] = c.value;
+    }
+    const badges = classFields.map((f) => f.classes.find((c) => c.badge && c.value === values[f.key])).filter(Boolean).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
+    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];
@@ -62,12 +73,14 @@ export function layerSummary(fc, style = {}, { catalog } = {}) {
     c.n++;
     c.length += it.length;
   }
-  const order = style.byFrequency ? [...FREQ_CLASSES.map((c) => c.id)] : DIFFICULTIES;
+  const order = colorField ? colorField.classes.map((c) => c.value) : [];
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
-  // Lifts: how many are base lifts (js/lifts.js).
-  const known = merged.filter((i) => i.base !== undefined);
-  const bases = known.length ? { base: known.filter((i) => i.base).length, mid: known.filter((i) => !i.base).length } : null;
-  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, bases };
+  // How many of each, for fields that say so (base lifts: js/plugins/lifts.js).
+  const breakdowns = classFields.filter((f) => f.breakdown && f !== colorField).map((f) => {
+    const counts = f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => i.values[f.key] === c.value).length }));
+    return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };
+  }).filter((b) => b.counts.some((c) => c.n));
+  return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns };
 }
 
 const sumBy = (xs, fn) => xs.reduce((m, x) => m + fn(x), 0);
@@ -79,23 +92,24 @@ function uniqueWays(fs) {
   return [...seen.values()];
 }
 
-// Transit routes: by their frequency. Ski runs: by difficulty, the one
-// most of the run has. Otherwise none.
-function categoryOf(fs, style) {
-  if (style.byFrequency) {
-    const r = fs.find((f) => f.properties.type === "route");
-    if (!r) return null;
-    const c = FREQ_CLASSES.find((c) => c.id === (r.properties._freq || "?")) || FREQ_CLASSES.at(-1);
-    return { id: c.id, label: c.label, color: c.color };
-  }
-  if (!style.routeColors) return null;
+// The class of the field the layer is coloured by, for a thing in pieces:
+// by majority where the field says so (a ski run: the difficulty most of
+// it has), else its first piece that has one. Otherwise none.
+function categoryOf(fs, field) {
+  if (!field) return null;
+  const c = field.counts === "majority" ? majority(fs, field) : fs.map((f) => (f.properties[field.prop] !== undefined ? classOf(field, f.properties) : null)).find(Boolean);
+  return c ? { id: c.value, label: c.label, color: c.color } : null;
+}
+
+// The class most of a thing's length has; the missing value only if all of it is.
+function majority(fs, field) {
   const by = new Map();
   for (const f of uniqueWays(fs)) {
-    const d = f.properties["piste:difficulty"];
-    if (d && f.properties._colour) by.set(d, { len: (by.get(d)?.len || 0) + (f.properties._length || 1), color: f.properties._colour });
+    const c = classOf(field, f.properties);
+    if (c) by.set(c, (by.get(c) || 0) + (f.properties._length || 1));
   }
-  const [d, v] = [...by].sort((a, b) => b[1].len - a[1].len)[0] || [];
-  return d ? { id: d, label: d.charAt(0).toUpperCase() + d.slice(1), color: v.color } : null;
+  const ranked = [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  return ranked.find((c) => c.value !== field.missing) || ranked[0] || null;
 }
 
 // A route relation per direction ("7 · King" both ways): one row.
@@ -123,20 +137,22 @@ export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\
 
 /**
  * The items sorted: "name", "size" (longest or largest), "height" (by
- * `heightOf`, biggest first), "base" (base lifts first, then by `lowOf`,
- * lowest first: a lift's bottom station), "category".
+ * `heightOf`, biggest first), "category", or "field:<key>" (by a field's
+ * classes in order, from `fields`, then by `lowOf`, lowest first: a lift's
+ * bottom station).
  */
-export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, categories = [] } = {}) {
+export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, categories = [], fields = [] } = {}) {
   const name = (a, b) => sortName(a.name).localeCompare(sortName(b.name), undefined, { numeric: true, sensitivity: "base" }) || a.name.localeCompare(b.name);
   const size = (i) => i.length || i.area || 0;
   const cmp = {
     name,
     size: (a, b) => size(b) - size(a) || name(a, b),
     height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
-    base: (a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
-  }[by] || name;
-  return [...items].sort(cmp);
+  }[by];
+  const field = !cmp && String(by).startsWith("field:") ? fields.find((f) => f.key === by.slice(6)) : null;
+  const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), a.values?.[field.key]) - rank(field.classes.map((c) => c.value), b.values?.[field.key]) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
+  return [...items].sort(cmp || byField || name);
 }
 
 /** Whether a thing is in view: any of it (inside the area) in the box [w, s, e, n]. */

@@ -349,7 +349,7 @@ test("a new layer's colour isn't one the map's ski runs are drawn in: lifts besi
   const spec = emptySpec();
   for (const t of ["ski runs", "ski lifts"]) applyActions(catalog, spec, parseRequest(catalog, spec, t), t);
   const [runs, lifts] = spec.layers;
-  assert.ok(runs.style.routeColors);
+  assert.equal(runs.style.colorBy, "pistes.difficulty");
   assert.ok(!["#16a34a", "#2563eb", "#dc2626", "#111111", "#ea580c"].includes(lifts.style.color), lifts.style.color);
 });
 

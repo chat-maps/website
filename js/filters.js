@@ -1,22 +1,22 @@
 // Feature tests for GOB queries, named so they can be built where the reader
 // runs: in a worker (js/gobworker.js), or on the page where there are no
-// workers (tests). A query names its test: ["layer", layer, feeds],
+// workers (tests). A query names its test: ["layer", layer, virtualKeys],
 // ["named"], ["address", "35"]… (makeFilter).
 
 import { matchTags } from "./gob/index.js";
-import { matchRoute, middayWait } from "./transit.js";
 import { houseNumbers } from "./pins.js";
 import { interesting } from "./featureinfo.js";
-import { isArrival } from "./lifts.js";
+import { matchRules } from "./rules.js";
 
 // Layer types: "rel" (relations only) or "nwr" (any).
-// A tag value like "<=15" compares numbers instead of matching text. For
-// interval, the wait comes from the GTFS feed that has the route (`feeds`,
-// js/transit.js); OSM's own interval tags aren't used.
-export function layerFilter(layer, feeds = []) {
+// A tag value like "<=15" compares numbers instead of matching text. Tags in
+// `virtual` aren't OSM's: a plugin tests them after adding its facts
+// (js/plugins/: interval, the wait between departures from timetables).
+export function layerFilter(layer, virtual = []) {
   const plain = {};
   const tests = [];
   for (const [k, v] of Object.entries(layer.tags)) {
+    if (virtual.includes(k)) continue;
     const m = typeof v === "string" && v.match(/^(<=|>=|<|>)(\d+(?:\.\d+)?)$/);
     if (m) tests.push([k, m[1], Number(m[2])]);
     else plain[k] = v;
@@ -32,16 +32,9 @@ export function layerFilter(layer, feeds = []) {
   if (!tests.length) return match;
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
   return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
-    const x = k === "interval" ? routeWait(tags, feeds) : parseFloat(tags[k]);
+    const x = parseFloat(tags[k]);
     return Number.isFinite(x) && cmp[op](x, n);
   });
-}
-
-/** Minutes between vehicles at weekday midday, from the GTFS feed that has the route
- * (Infinity if it doesn't run then); NaN if no feed has it. */
-export function routeWait(tags, feeds = []) {
-  const m = matchRoute(feeds, tags);
-  return m ? middayWait(m) ?? Infinity : NaN;
 }
 
 // Apostrophes go without a space, so "McDonald's" reads as "mcdonalds".
@@ -71,8 +64,8 @@ const FILTERS = {
   containers: (kind, level) => kind === "winter_sports"
     ? (tags) => tags.landuse === "winter_sports"
     : (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
-  // Car parks, bus stops, stations: by a lift's bottom station, a base lift (js/lifts.js).
-  arrivals: () => (tags) => isArrival(tags),
+  // Tags matching rules (js/rules.js), for plugins' own queries (js/plugins/).
+  rules: (rules) => matchRules(rules),
   // House number `number` ("35", "12b").
   address: (number) => (tags) => tags["addr:housenumber"] !== undefined && houseNumbers(tags["addr:housenumber"]).includes(number),
   // What's here: the boundaries worth knowing (regions down to
