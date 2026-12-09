@@ -316,9 +316,12 @@ function dotRadius(fc) {
   return ["step", ["zoom"], at(8), ...stops];
 }
 
-let highlighted = null; // the hovered line, see highlight()
+let highlighted = null; // the hovered thing, see highlight()
+// The opacities a layer was drawn with (renderMap), to put back after a highlight.
+const drawnOpacity = new Map();
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
+  drawnOpacity.clear();
   setCredits();
   renderShading();
   // Stops shown for the routes drawn: the routes may have changed.
@@ -428,6 +431,11 @@ function renderMap() {
         ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
         : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
+    // The point (or small area's dot) under the mouse: bigger, with a white
+    // halo, over the others (see highlight()).
+    const hlDot = { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 5), "circle-stroke-color": "#fff", "circle-stroke-width": 3 };
+    map.addLayer({ id: `u:${l.id}:hlpt`, type: "circle", source: src, filter: ["==", ["get", "@id"], -1], layout: { visibility: vis }, paint: hlDot });
+    map.addLayer({ id: `u:${l.id}:hlmk`, type: "circle", source: mk, filter: ["==", ["get", "_ref"], ""], layout: { visibility: vis }, paint: hlDot });
   }
   // The scrim and the area's outline go over the layers just drawn.
   for (const id of ["scrim", "area"]) if (map.getLayer(id)) map.moveLayer(id, labelsBefore);
@@ -560,25 +568,48 @@ function tagsHTML(f, pinned) {
   return canExclude ? `${html}<button class="small fi-exclude" title="Leave this one off the map (undo-able; restore it from the layer on the legend)">Exclude from ${escapeHTML(layer.label)}</button>` : html;
 }
 
-// Hovering a line (a bus route, a trail) draws it on top, thicker, and fades
-// the other lines, to follow it through the network.
+// Hovering a thing (a bus route, a café, a park) draws it on top and fades
+// the rest: a line thicker, to follow it through the network; a point bigger,
+// with a halo; an area outlined (and its dot, where it's too small to see).
+const FADED = 0.25;
 function highlight(f) {
-  const target = f && f.layer.id.endsWith(":line") && f.properties["@id"] !== undefined ? f : null;
+  const target = f && /:(line|fill|pt)$/.test(f.layer.id) && f.properties["@id"] !== undefined ? f : null;
   // A piece of a line split in OSM: every piece (js/core/joined.js).
   const joined = target?.properties._joined;
   const key = target ? `${target.layer.id} ${joined || `${target.properties["@type"]} ${target.properties["@id"]}`}` : null;
   if (key === highlighted) return;
   highlighted = key;
+  const base = target && target.layer.id.replace(/:[a-z]+$/, "");
+  const isPoint = target && target.layer.id.endsWith(":pt");
+  const same = target && (joined
+    ? ["any", ...joined.trim().split(" ").map((k) => ["in", ` ${k} `, ["get", "_joined"]])]
+    : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]]);
+  const none = ["==", ["get", "@id"], -1];
+  const fade = target ? FADED : 1;
   const layers = map.getStyle().layers.map((l) => l.id);
   for (const id of layers) {
-    if (/^u:L\d+:line$/.test(id)) map.setPaintProperty(id, "line-opacity", target ? 0.25 : 1);
-    if (/^u:L\d+:hl$/.test(id)) {
-      const mine = target && target.layer.id === id.replace(/:hl$/, ":line");
-      map.setFilter(id, mine
-        ? ["all", joined ? ["any", ...joined.trim().split(" ").map((k) => ["in", ` ${k} `, ["get", "_joined"]])] : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]], ["!=", ["get", "_outside"], true]]
-        : ["==", ["get", "@id"], -1]);
+    const m = /^(u:L\d+):([a-z]+)$/.exec(id);
+    if (!m) continue;
+    const [, owner, part] = m;
+    const mine = target && owner === base;
+    if (part === "line") map.setPaintProperty(id, "line-opacity", fade);
+    else if (part === "fill") map.setPaintProperty(id, "fill-opacity", target ? fillOpacityOf(id) * FADED : fillOpacityOf(id));
+    else if ((part === "pt" || part === "mk") && map.getLayer(id).type === "circle") {
+      map.setPaintProperty(id, "circle-opacity", target ? FADED : circleOpacityOf(id));
+      map.setPaintProperty(id, "circle-stroke-opacity", fade);
     }
+    // Lines and areas: the line layer's highlight draws an area's outline too.
+    else if (part === "hl") map.setFilter(id, mine && !isPoint ? ["all", same, ["!=", ["get", "_outside"], true]] : none);
+    else if (part === "hlpt") map.setFilter(id, mine && isPoint ? same : none);
+    else if (part === "hlmk") map.setFilter(id, mine && !isPoint && !joined ? ["==", ["get", "_ref"], `${target.properties["@type"]}/${target.properties["@id"]}`] : ["==", ["get", "_ref"], ""]);
   }
+}
+function fillOpacityOf(id) { return opacityOf(id, "fill-opacity", 1); }
+function circleOpacityOf(id) { return opacityOf(id, "circle-opacity", 1); }
+function opacityOf(id, prop, dflt) {
+  const k = `${id} ${prop}`;
+  if (!drawnOpacity.has(k)) drawnOpacity.set(k, map.getPaintProperty(id, prop) ?? dflt);
+  return drawnOpacity.get(k);
 }
 
 function showTags(e, pin) {
