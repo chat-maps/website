@@ -1,6 +1,7 @@
 // Plugins: code in this repo that adds facts to a layer's features after
 // the GOB query for the layer returns them (js/core/data.js fetchLayer). Timetable
-// frequencies, ski run difficulties and base lifts are plugins.
+// frequencies, ski run difficulties and base lifts are plugins. A plugin may
+// also be a layer's source, supplying features that aren't in OpenStreetMap.
 //
 // A plugin is an object:
 //   id            its name; its facts are kept in properties "_<id>.<field>"
@@ -25,6 +26,14 @@
 //                 (a run's piste:name); its title and label
 //   joinBy(props) pieces with one name are one thing only where this agrees
 //                 (a run's difficulty: two runs may share a name)
+//   features(ctx) the features of a layer whose source is this plugin, in
+//                 ctx.bbox: GeoJSON features, each with properties "@type"
+//                 (the plugin's id) and "@id" (unique in the plugin), and
+//                 whole geometry (the area is kept after, as for OSM layers)
+//
+// A layer from a plugin has `source: { plugin, ...options }` (options are
+// the plugin's: strings, numbers or booleans) and no tags. Only that plugin
+// applies to it; after features, everything runs as for OSM layers.
 //
 // ctx: { bbox, layer, signal, osm(bbox, rules), heightAt(point, zoom) }:
 // osm queries the GOB with js/core/rules.js rules; heightAt may be missing (tests).
@@ -52,16 +61,28 @@ import pistes from "./pistes/index.js";
 import lifts from "./lifts/index.js";
 
 export const PLUGINS = [transit, pistes, lifts];
-const byId = new Map(PLUGINS.map((p) => [p.id, p]));
+const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
 export const prop = (key) => `_${key}`;
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 
-export const pluginsFor = (layer) => PLUGINS.filter((p) => p.appliesTo(layer));
+export const pluginsFor = (layer) => (layer.source ? PLUGINS.filter((p) => p.id === layer.source.plugin) : PLUGINS.filter((p) => p.appliesTo(layer)));
+
+/** The plugin that supplies a layer's features, or null for an OSM layer (or a source no plugin has). */
+export const sourcePlugin = (layer) => {
+  const p = layer?.source && pluginById(layer.source.plugin);
+  return typeof p?.features === "function" ? p : null;
+};
 
 /** Tags of a layer that plugins test after enriching, not the worker. */
 export const virtualKeys = (layer) => pluginsFor(layer).flatMap((p) => Object.keys(p.virtualTags || {}).filter((k) => k in (layer.tags || {})));
+
+/** Where a plugin layer's features come from: "from the census plugin (level da, year 2021)". */
+export function describeSource({ plugin, ...opts }) {
+  const o = Object.entries(opts).map(([k, v]) => `${k} ${v}`).join(", ");
+  return `from the ${plugin} plugin${o ? ` (${o})` : ""}`;
+}
 
 /** A plugin's fields, for an area: [{ key, prop, plugin, name, ...description }]. */
 function fieldsOf(p, ctx = {}) {
@@ -79,7 +100,7 @@ export const fieldsFor = (layer, bbox) => pluginsFor(layer).flatMap((p) => field
 export function fieldByKey(key, fields) {
   if (fields) return fields.find((f) => f.key === key) || null;
   const [id] = String(key).split(".");
-  const p = byId.get(id);
+  const p = pluginById(id);
   return p ? fieldsOf(p).find((f) => f.key === key) || null : null;
 }
 

@@ -15,7 +15,7 @@ import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, 
 import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM } from "./core/zoom.js";
 import { smallAreaMarkers, markerSize } from "./core/markers.js";
-import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions } from "./core/spec.js";
+import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
 import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
@@ -1475,7 +1475,7 @@ async function fetchLayers(ids, { suggest = false } = {}) {
     renderPanel();
     const name = l.label || l.conceptName;
     const label = n > 1 ? `Layer ${i + 1} of ${n}: reading ${name}` : `Reading ${name}`;
-    setBusy(true, label, { fraction: i / n, detail: "opening the OpenStreetMap data…" });
+    setBusy(true, label, { fraction: i / n, detail: l.source ? "reading its data…" : "opening the OpenStreetMap data…" });
     try {
       const mb = (b) => (b / 1e6).toFixed(1);
       // Rough split of a layer's time: 70% reading its tiles, 30% assembling
@@ -1496,7 +1496,7 @@ async function fetchLayers(ids, { suggest = false } = {}) {
       later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
-      logEvent("data", `${l.id} ${JSON.stringify(l.tags)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
+      logEvent("data", `${l.id} ${layerKey(l)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
     } catch (err) {
       state.status.set(id, "error");
       logEvent("error", err.stack || err.message);
@@ -1523,12 +1523,12 @@ async function undo() {
     return;
   }
   const now = state.spec;
-  const tags = (spec, id) => JSON.stringify(spec.layers.find((l) => l.id === id)?.tags);
+  const shows = (spec, id) => layerKey(spec.layers.find((l) => l.id === id));
   const placesChanged = JSON.stringify(now.places) !== JSON.stringify(last.spec.places);
   state.spec = last.spec;
   syncCounter(state.spec);
   // Data stays for layers that show the same thing as before.
-  for (const id of [...state.data.keys()]) if (tags(now, id) !== tags(state.spec, id)) state.data.delete(id);
+  for (const id of [...state.data.keys()]) if (shows(now, id) !== shows(state.spec, id)) state.data.delete(id);
   for (const l of state.spec.layers) if (state.data.has(l.id)) refilter(l);
   logEvent("app", `undo: "${last.text}"`);
   say("sys", `Undid “${last.text}”.`);
@@ -1903,6 +1903,8 @@ function layerDetails(l, i) {
   }, [...new Set([l.conceptId, ...(l.candidates || [])])].filter(Boolean)
     .map((id) => el("option", { value: id, selected: id === l.conceptId }, state.catalog.byId.get(id)?.name || id)));
   if (!l.conceptId) conceptSel.prepend(el("option", { selected: true, value: "" }, l.conceptName || "Custom tags"));
+  // A plugin's layer (js/plugins/: features) isn't an OSM concept.
+  if (l.source) Object.assign(conceptSel, { disabled: true, title: `What this layer shows: ${describeQuery(l)}` });
   // `off`: a style that can't be on at the same time.
   const check = (label, key, title, off) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => { l.style[key] = e.target.checked; if (off && e.target.checked) l.style[off] = false; }) }), ` ${label}`);
   return el("div", { class: "layer-details" },
@@ -1948,7 +1950,7 @@ function layerDetails(l, i) {
           l.exclude.map((e) => el("span", { class: "chip", title: `${e.ref}: click to bring it back` },
             e.name, el("button", { class: "icon", title: "bring it back", onclick: () => setExcluded(l, { "@type": e.ref.split("/")[0], "@id": e.ref.split("/")[1], name: e.name }, false) }, "↺"))))
       : null,
-    el("details", {}, el("summary", {}, "OSM query"), el("pre", {}, describeQuery(l, spec.bbox))),
+    el("details", {}, el("summary", {}, l.source ? "Source" : "OSM query"), el("pre", {}, describeQuery(l, spec.bbox))),
   );
 }
 

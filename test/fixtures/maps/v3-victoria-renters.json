@@ -1,0 +1,46 @@
+{
+ "v": 3,
+ "title": "Renters and buses",
+ "places": [
+  {
+   "osm": "r2221062",
+   "name": "Victoria",
+   "context": "British Columbia, Canada",
+   "bbox": [
+    -123.398,
+    48.403,
+    -123.322,
+    48.45
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "L1",
+   "label": "renters",
+   "source": {
+    "plugin": "testsource",
+    "level": "da",
+    "year": 2021
+   },
+   "style": {
+    "color": "#7c3aed"
+   },
+   "about": "Test areas"
+  },
+  {
+   "id": "L2",
+   "label": "buses",
+   "tags": {
+    "type": "route",
+    "route": "bus"
+   },
+   "types": "rel",
+   "style": {
+    "routeColors": true
+   },
+   "concept": "x/bus-routes",
+   "about": "Bus routes"
+  }
+ ]
+}

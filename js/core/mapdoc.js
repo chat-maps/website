@@ -8,7 +8,8 @@
 //   working state (the parser's alternatives, its "unsure" flags, which
 //   layers "it" means), which a reload forgets. A layer also notes the
 //   catalog concept it shows (`concept`, `about`): a hint; drawing it needs
-//   only its tags.
+//   only its tags. A layer from a plugin (js/plugins/: features) has its
+//   `source` ({ plugin, ...options }) instead of tags.
 // - Adding an optional field needs nothing: fromDoc ignores fields it doesn't
 //   know and fills in defaults for missing ones.
 // - Renaming a field or changing what it means: bump DOC_VERSION and add a
@@ -18,9 +19,9 @@
 //   shows today's data.
 
 import { emptySpec, syncCounter } from "./spec.js";
-import { fieldByKey } from "../plugins/index.js";
+import { fieldByKey, sourcePlugin } from "../plugins/index.js";
 
-export const DOC_VERSION = 2;
+export const DOC_VERSION = 3;
 
 // UPGRADES[n] turns a version-n document into version n + 1.
 const UPGRADES = {
@@ -28,6 +29,9 @@ const UPGRADES = {
   // field. Version 1's frequency shading and difficulty colours aren't carried
   // over (only the app's author had such maps): they open without them.
   1: (doc) => ({ ...doc, v: 2 }),
+  // 3: layers from plugins, with `source` instead of tags. Nothing to change;
+  // the bump is so that an older app says to reload instead of dropping them.
+  2: (doc) => ({ ...doc, v: 3 }),
 };
 
 const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", arrows: false, outline: true };
@@ -35,6 +39,10 @@ const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const num = (x, lo, hi) => (Number.isFinite(x) && x >= lo && x <= hi ? x : undefined);
 const isBbox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
 const isTagValue = (v) => typeof v === "string" || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"));
+const isTags = (t) => isObj(t) && Object.keys(t).length > 0 && Object.values(t).every(isTagValue);
+// A plugin source this app can read: { plugin, ...options of strings, numbers or booleans }.
+const isSource = (s) => isObj(s) && typeof s.plugin === "string" && !!sourcePlugin({ source: s })
+  && Object.values(s).every((v) => typeof v === "string" || typeof v === "boolean" || Number.isFinite(v));
 
 /**
  * The document for a map spec.
@@ -52,9 +60,7 @@ export function toDoc(spec) {
     layers: spec.layers.map((l) => ({
       id: l.id,
       label: l.label,
-      tags: l.tags,
-      not: l.not?.length ? l.not : undefined,
-      types: l.types,
+      ...(l.source ? { source: l.source } : { tags: l.tags, not: l.not?.length ? l.not : undefined, types: l.types }),
       // Only what differs from the defaults (kept short for share links).
       style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || (k === "onRoutes" && v === true))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
@@ -96,7 +102,9 @@ export function fromDoc(input) {
 
   const ids = new Set();
   for (const l of Array.isArray(doc.layers) ? doc.layers : []) {
-    if (!isObj(l) || !isObj(l.tags) || !Object.keys(l.tags).length || !Object.values(l.tags).every(isTagValue)) continue;
+    // Tags, or a plugin's source; a layer from a plugin this app doesn't have is left out.
+    const source = isObj(l) && !isTags(l.tags) && isSource(l.source) ? { ...l.source } : null;
+    if (!isObj(l) || (!source && !isTags(l.tags))) continue;
     let id = typeof l.id === "string" && /^L\d+$/.test(l.id) && !ids.has(l.id) ? l.id : null;
     if (!id) for (let n = 1; !id; n++) if (!ids.has(`L${n}`) && !doc.layers.some((x) => x?.id === `L${n}`)) id = `L${n}`;
     ids.add(id);
@@ -117,12 +125,15 @@ export function fromDoc(input) {
       conceptId: typeof l.concept === "string" ? l.concept : null,
       conceptName: typeof l.about === "string" ? l.about : label,
       candidates: typeof l.concept === "string" ? [l.concept] : [],
-      tags: l.tags,
-      types: l.types === "rel" ? "rel" : "nwr",
+      tags: source ? {} : l.tags,
+      ...(source ? { source } : {}),
+      types: !source && l.types === "rel" ? "rel" : "nwr",
       guess: "",
       style,
     };
-    const exclude = (Array.isArray(l.exclude) ? l.exclude : []).filter((e) => isObj(e) && /^(node|way|relation)\/\d+$/.test(e.ref));
+    // Features left out: OSM elements, or a plugin layer's own ("testsource/A1").
+    const isRef = (r) => typeof r === "string" && (source ? r.startsWith(`${source.plugin}/`) && r.length > source.plugin.length + 1 : /^(node|way|relation)\/\d+$/.test(r));
+    const exclude = (Array.isArray(l.exclude) ? l.exclude : []).filter((e) => isObj(e) && isRef(e.ref));
     // Patterns whose features are left out: [{key: value(s), or null for absent}].
     const pattern = (p) => {
       if (!isObj(p)) return null;
@@ -135,7 +146,7 @@ export function fromDoc(input) {
       }
       return Object.keys(out).length ? out : null;
     };
-    const not = (Array.isArray(l.not) ? l.not : []).map(pattern).filter(Boolean);
+    const not = source ? [] : (Array.isArray(l.not) ? l.not : []).map(pattern).filter(Boolean);
     if (not.length) layer.not = not;
     if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
     spec.layers.push(layer);

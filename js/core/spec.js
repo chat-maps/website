@@ -3,7 +3,7 @@
 // actions on it; applyActions carries them out.
 
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
-import { defaultStyleFor, fieldPalette } from "../plugins/index.js";
+import { defaultStyleFor, fieldPalette, describeSource } from "../plugins/index.js";
 import { directedLayer } from "./direction.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
@@ -130,12 +130,36 @@ export function namedLayer(name, { tags, types }, color, used) {
   };
 }
 
+/**
+ * A layer whose features come from a plugin (js/plugins/: features), not
+ * OpenStreetMap: `source` is { plugin, ...options }. It has no tags.
+ */
+export function pluginLayer(source, { label, about, color } = {}, used = []) {
+  const name = about || label || source.plugin;
+  return {
+    id: newLayerId(),
+    label: label || name,
+    conceptId: null,
+    conceptName: name,
+    candidates: [],
+    tags: {},
+    source: { ...source },
+    types: "nwr",
+    guess: "",
+    style: { color: resolveColor(color) || nextColor(used), width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", ...defaultStyleFor({ source }), arrows: false, outline: true },
+  };
+}
+
+/** What a layer shows, to tell two layers apart: its plugin source, or its tags. */
+export const layerKey = (l) => JSON.stringify(l?.source ? { source: l.source } : l?.tags);
+
 export function setConcept(catalog, layer, conceptId) {
   const c = catalog.byId.get(conceptId);
   if (!c) return layer;
   layer.conceptId = c.id;
   layer.conceptName = c.name;
   layer.tags = structuredClone(c.tags);
+  delete layer.source;
   if (c.not) layer.not = structuredClone(c.not);
   else delete layer.not;
   layer.types = elementTypesFor(layer.tags, c.geom);
@@ -148,6 +172,7 @@ export function setCustomTags(layer, tags) {
   layer.conceptId = null;
   layer.conceptName = "Custom tags";
   layer.tags = structuredClone(tags);
+  delete layer.source;
   delete layer.not;
   layer.types = elementTypesFor(layer.tags);
   delete layer.match;
@@ -236,7 +261,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
     // Tags to use as they are (kinds merged by the parser), named for what they join.
     if (a.exact) { Object.assign(l, { tags: parseTagGuess(a.osm), conceptId: null, conceptName: a.exact, match: undefined }); delete l.not; }
     // Don't add again what the map already shows.
-    const same = spec.layers.find((x) => JSON.stringify(x.tags) === JSON.stringify(l.tags));
+    const same = spec.layers.find((x) => layerKey(x) === layerKey(l));
     if (same) return ch.notes.push(`${same.id} already shows ${same.conceptName}, so didn't add it again`);
     unknownColor(a);
     if (a.labels === true && saysLabels) l.style.labels = true;
@@ -281,6 +306,7 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
           break;
         }
         for (const k of ["label", "conceptId", "conceptName", "candidates", "tags", "types", "guess", "match"]) l[k] = n[k];
+        delete l.source;
         if (!n.match) delete l.match;
         l.style.dash = n.style.dash;
         l.style.fill = n.style.fill;
@@ -482,6 +508,6 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
 
 // What a layer actually queries: "roads" → All roads (highway=motorway|trunk|primary|…)
 export function describeLayer(layer) {
-  const base = `"${layer.label}" → ${layer.conceptName} (${formatTags(layer.tags, 3, layer.not)})`;
+  const base = `"${layer.label}" → ${layer.conceptName} (${layer.source ? describeSource(layer.source) : formatTags(layer.tags, 3, layer.not)})`;
   return isUnsure(layer) ? `⚠ ${base}\n  not sure: ${layer.match.reasons.join("; ")}` : base;
 }

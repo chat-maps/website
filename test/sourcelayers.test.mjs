@@ -1,0 +1,69 @@
+// Layers whose features come from a plugin (js/plugins/: features), not the GOB.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { testSource, VICTORIA } from "./sourceplugin.helper.mjs";
+import { fetchLayer, describeQuery } from "../js/core/data.js";
+import { pluginsFor, sourcePlugin, fieldsFor } from "../js/plugins/index.js";
+import { pluginLayer, layerKey, describeLayer, setCustomTags, emptySpec, applyActions } from "../js/core/spec.js";
+import { readFileSync } from "node:fs";
+import { prepareCatalog } from "../js/core/catalog.js";
+
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+const areas = (extra = {}) => pluginLayer({ plugin: "testsource", level: "da", ...extra }, { label: "renters" }, []);
+
+test("a plugin layer's features come from its plugin, then run through it as an OSM layer's would", async () => {
+  testSource.calls.length = 0;
+  const l = areas();
+  const { geojson, fields } = await fetchLayer(l, VICTORIA);
+  assert.deepEqual(testSource.calls, [{ bbox: VICTORIA, source: { plugin: "testsource", level: "da" } }]);
+  assert.deepEqual(geojson.features.map((f) => f.properties["@id"]), ["A1", "A2"]);
+  assert.ok(geojson.features.every((f) => f.properties["_testsource.seen"] === true)); // enrich ran
+  assert.deepEqual(fields.map((f) => f.key), ["testsource.renters"]);
+});
+
+test("only its own plugin applies to a plugin layer, and to no OSM layer", () => {
+  assert.deepEqual(pluginsFor(areas()).map((p) => p.id), ["testsource"]);
+  assert.equal(sourcePlugin(areas()), testSource);
+  assert.equal(sourcePlugin({ tags: { amenity: "cafe" } }), null);
+  assert.ok(!pluginsFor({ tags: { type: "route", route: "bus" } }).includes(testSource));
+  // A plugin without features can't be a source, even named as one.
+  assert.equal(sourcePlugin({ tags: {}, source: { plugin: "transit" } }), null);
+  assert.deepEqual(fieldsFor(areas(), VICTORIA).map((f) => f.key), ["testsource.renters"]);
+});
+
+test("a source no plugin supplies fails with a clear message", async () => {
+  await assert.rejects(fetchLayer({ ...areas(), source: { plugin: "nope" } }, VICTORIA), /no plugin "nope" supplies features/);
+});
+
+test("a plugin layer is told apart by its source, not its (empty) tags", () => {
+  assert.equal(layerKey(areas()), layerKey(areas()));
+  assert.notEqual(layerKey(areas()), layerKey(areas({ level: "ct" })));
+  assert.notEqual(layerKey(areas()), layerKey({ tags: {} }));
+  assert.equal(layerKey({ tags: { amenity: "cafe" } }), JSON.stringify({ amenity: "cafe" }));
+});
+
+test("a plugin layer says where it's from", () => {
+  const l = areas({ year: 2021 });
+  assert.match(describeLayer(l), /from the testsource plugin \(level da, year 2021\)/);
+  assert.equal(describeQuery(l), "from the testsource plugin (level da, year 2021)");
+});
+
+test("a plugin layer given tags becomes an OSM layer", () => {
+  const l = setCustomTags(areas(), { amenity: "cafe" });
+  assert.equal(l.source, undefined);
+  assert.equal(sourcePlugin(l), null);
+});
+
+test("the chat's edits leave a plugin layer alone, and an OSM layer added beside it is added", () => {
+  const spec = emptySpec();
+  spec.layers.push(areas());
+  const ch = applyActions(catalog, spec, { area: [], actions: [{ op: "add", what: "cafes", osm: "amenity=cafe", color: "" }] }, "add cafes");
+  assert.deepEqual(spec.layers.map((l) => (l.source ? "source" : Object.keys(l.tags).join())), ["source", "amenity"]);
+  assert.ok(!ch.notes.some((n) => /already shows/.test(n)), ch.notes.join("; "));
+});
+
+test("a plugin feature's popup doesn't link to OpenStreetMap", async () => {
+  const { summarize } = await import("../js/core/featureinfo.js");
+  assert.equal(summarize({ "@type": "testsource", "@id": "A1", _area: 1e5 }, { fields: [] }).osm, null);
+  assert.deepEqual(summarize({ "@type": "way", "@id": 5 }, { fields: [] }).osm, { type: "way", id: 5 });
+});

@@ -8,7 +8,7 @@
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
-import { enrichLayer, virtualKeys, placesOfKind } from "../plugins/index.js";
+import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 
@@ -99,12 +99,13 @@ async function openWorker() {
 
 // Human-readable description of what a layer asks for.
 export function describeQuery(layer, bbox) {
+  const area = bbox ? `\nbbox ${bbox.map((x) => x.toFixed(4)).join(", ")}` : "";
+  if (layer.source) return `${describeSource(layer.source)}${area}`;
   const tags = Object.entries(layer.tags)
     .map(([k, v]) => (v === "*" ? k : `${k}=${Array.isArray(v) ? v.join("|") : v}`))
     .join(" ");
   const not = (layer.not || []).map((p) => Object.entries(p).map(([k, v]) => (v === null ? `no ${k}` : `${k}=${[].concat(v).join("|")}`)).join(" ")).join("; ");
   const types = layer.types === "rel" ? "relations" : "nodes, ways, relations";
-  const area = bbox ? `\nbbox ${bbox.map((x) => x.toFixed(4)).join(", ")}` : "";
   return `${types} with ${tags}${not ? `, not ${not}` : ""}${area}`;
 }
 
@@ -200,12 +201,24 @@ export async function findAddress(number, bbox, { area = null, signal } = {}) {
  * plugins that use heights.
  */
 export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt } = {}) {
-  await checkSize(bbox, "This area");
-  const { stats, ...geojson } = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
   const osm = async (b, rules) => (await query({ bbox: b, filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm });
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
+}
+
+// The layer's own features: from its plugin (js/plugins/: features), or the GOB.
+async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm }) {
+  if (!layer.source) {
+    await checkSize(bbox, "This area");
+    return query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
+  }
+  const p = sourcePlugin(layer);
+  if (!p) throw new Error(`no plugin "${layer.source.plugin}" supplies features`);
+  const features = await p.features({ bbox, layer, signal, osm, heightAt });
+  signal?.throwIfAborted();
+  return { type: "FeatureCollection", features: Array.isArray(features) ? features : [], stats: {} };
 }
 
 /**

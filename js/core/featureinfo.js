@@ -126,6 +126,7 @@ const DERIVED = {
  */
 export function summarize(props, { catalog, fields = [] } = {}) {
   const { "@type": type, "@id": id, ...rest } = props;
+  const isOsm = type === "node" || type === "way" || type === "relation";
   const p = Object.fromEntries(Object.entries(rest).filter(([k]) => !k.startsWith("_") && !k.startsWith("@")));
   const title = titleOf(props._name ? { ...p, _name: props._name } : p);
   const kind = kindName(catalog, p);
@@ -158,10 +159,10 @@ export function summarize(props, { catalog, fields = [] } = {}) {
     if (props._pieces > 1) rows.push(["pieces", `${props._pieces} in OpenStreetMap`, PIECES]);
     if (props._length) rows.push(["length", formatLength(props._length), "measured from its shape in OpenStreetMap"]);
   }
-  if (props._area) rows.push(["area", formatArea(props._area), "measured from its shape in OpenStreetMap"]);
+  if (props._area) rows.push(["area", formatArea(props._area), `measured from its shape${isOsm ? " in OpenStreetMap" : ""}`]);
   pluginRows("end");
   const tags = Object.entries(p).sort(([a], [b]) => a.localeCompare(b));
-  return { title, kind, rows, tags, osm: type && id ? { type, id } : null };
+  return { title, kind, rows, tags, osm: isOsm && id ? { type, id } : null };
 }
 
 /** The popup's HTML. `head`: an optional line above it (e.g. the layer). */

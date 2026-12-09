@@ -1,6 +1,7 @@
 // Saved maps (js/core/mapdoc.js): every document version in test/fixtures/maps/
 // must keep opening. When DOC_VERSION goes up, keep the old fixtures and add
 // one for the new version.
+import "./sourceplugin.helper.mjs"; // the plugin the v3 fixture's layer is from
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -19,7 +20,8 @@ for (const [name, doc] of fixtures) {
     assert.equal(spec.layers.length, doc.layers.length);
     assert.deepEqual(spec.layers.map((l) => l.id), doc.layers.map((l) => l.id));
     for (const [i, l] of spec.layers.entries()) {
-      assert.deepEqual(l.tags, doc.layers[i].tags);
+      if (doc.layers[i].source) assert.deepEqual([l.source, l.tags], [doc.layers[i].source, {}]);
+      else assert.deepEqual(l.tags, doc.layers[i].tags);
       assert.equal(l.label, doc.layers[i].label);
       assert.equal(typeof l.style.color, "string");
       assert.equal(typeof l.style.visible, "boolean");
@@ -56,7 +58,7 @@ test("v1 → v2: maps open; v1's frequency shading and difficulty colours aren't
     { id: "L3", tags: { type: "route", route: "bus" }, style: { routeColors: true } }, // OSM's route colours stay
   ] });
   assert.deepEqual(spec.layers.map((l) => [l.style.colorBy, l.style.routeColors]), [["", false], ["", true], ["", true]]);
-  assert.equal(toDoc(spec).v, 2);
+  assert.equal(toDoc(spec).v, DOC_VERSION);
   // A field no plugin has (from a later app, or a typo) isn't kept.
   assert.equal(fromDoc({ v: 2, layers: [{ id: "L1", tags: { amenity: "cafe" }, style: { colorBy: "nope.nothing" } }] }).layers[0].style.colorBy, "");
 });
@@ -114,4 +116,31 @@ test("hillshading is saved only when chosen: on, off, or left to the area", () =
   assert.equal(fromDoc(toDoc(base)).hillshade, undefined);
   for (const v of [true, false]) assert.equal(fromDoc(toDoc({ ...base, hillshade: v })).hillshade, v);
   assert.equal(fromDoc({ ...toDoc(base), hillshade: "yes" }).hillshade, undefined);
+});
+
+test("v3: a layer from a plugin keeps its source; one from a plugin this app lacks, or broken, is left out", () => {
+  const spec = fromDoc(fixtures.find(([f]) => f === "v3-victoria-renters.json")[1]);
+  const [renters, buses] = spec.layers;
+  assert.deepEqual(renters.source, { plugin: "testsource", level: "da", year: 2021 });
+  assert.equal(renters.style.color, "#7c3aed");
+  assert.equal(buses.source, undefined);
+  const kept = (l) => fromDoc({ v: 3, layers: [{ id: "L1", ...l }] }).layers.map((x) => x.source || x.tags);
+  assert.deepEqual(kept({ source: { plugin: "nope", level: "da" } }), []);
+  assert.deepEqual(kept({ source: { plugin: "transit" } }), []); // supplies no features
+  assert.deepEqual(kept({ source: { plugin: "testsource", level: { x: 1 } } }), []);
+  assert.deepEqual(kept({ source: "testsource" }), []);
+  // Tags win over a source.
+  assert.deepEqual(kept({ tags: { amenity: "cafe" }, source: { plugin: "testsource" } }), [{ amenity: "cafe" }]);
+  // Its own features can be left out; OSM elements can't be.
+  const ex = fromDoc({ v: 3, layers: [{ id: "L1", source: { plugin: "testsource" }, exclude: [{ ref: "testsource/A1", name: "Area A1" }, { ref: "way/5" }] }] }).layers[0].exclude;
+  assert.deepEqual(ex, [{ ref: "testsource/A1", name: "Area A1" }]);
+  // Written back with its source and no tags.
+  const out = toDoc(spec).layers[0];
+  assert.deepEqual([out.source, out.tags, out.types], [{ plugin: "testsource", level: "da", year: 2021 }, undefined, undefined]);
+});
+
+test("v2 maps open as they did; an older app refuses v3 maps rather than dropping their plugin layers", () => {
+  const v2 = fixtures.find(([f]) => f === "v2-chatel.json")[1];
+  assert.deepEqual(toDoc(fromDoc(v2)), { ...v2, v: DOC_VERSION });
+  assert.equal(DOC_VERSION, 3);
 });
