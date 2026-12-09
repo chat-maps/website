@@ -10,7 +10,8 @@
 //     nor mountain-bike trails; null: the tag is absent, "*": it is there);
 //     "also" lists other tag patterns whose features it takes in too
 //     (groceries: markets, amenity=marketplace; bike lanes: painted ones,
-//     cycleway=lane on the road)
+//     cycleway=lane on the road; coffee shops: Dunkin', amenity=fast_food with
+//     "~coffee_shop" in its cuisine list)
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";

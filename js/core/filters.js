@@ -30,7 +30,14 @@ export function layerFilter(layer, virtual = []) {
   const leftOut = (tags) => not.some((p) => p.every(([k, test]) => test(tags[k])));
   // layer.also: other tag patterns whose features it takes in too
   // ([{amenity: "marketplace"}]); the numeric tests and `not` apply to all.
-  const others = (layer.also || []).map((p) => matchTags(p, layer.types === "rel" ? { types: ["relation"] } : {}));
+  // A value "~coffee_shop": its ;-list has that (Dunkin': cuisine=donut;coffee_shop).
+  const others = (layer.also || []).map((p) => {
+    const lists = Object.entries(p).filter(([, v]) => typeof v === "string" && v.startsWith("~"));
+    const m = matchTags(Object.fromEntries(Object.entries(p).filter(([, v]) => !(typeof v === "string" && v.startsWith("~")))), layer.types === "rel" ? { types: ["relation"] } : {});
+    if (!lists.length) return m;
+    const has = (x, want) => String(x ?? "").split(";").map((s) => s.trim()).includes(want);
+    return (tags, type, fid) => m(tags, type, fid) && lists.every(([k, v]) => has(tags[k], v.slice(1)));
+  });
   const any = others.length ? (tags, type, fid) => tagged(tags, type, fid) || others.some((m) => m(tags, type, fid)) : tagged;
   const match = not.length ? (tags, type, fid) => any(tags, type, fid) && !leftOut(tags) : any;
   if (!tests.length) return match;
