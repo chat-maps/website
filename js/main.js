@@ -21,6 +21,7 @@ import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
+import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
@@ -73,7 +74,9 @@ let store = null; // set in boot
 const lastSaved = { spec: null, chat: null }; // JSON of what was last saved; spec null: never saved
 let saveTimer = null;
 const worthKeeping = () => state.spec.layers.length > 0 || state.spec.pins?.length > 0 || state.chat.some((m) => m.who === "user");
-const mapHash = (id) => `#m=${id}`;
+// The address's #m=…: the map's id and the view (js/core/maphash.js).
+const mapHash = (id) => mapHashOf(id, currentView());
+// (Kept up to date as the map moves: each move saves the map, and saving sets it.)
 function saveNow() {
   clearTimeout(saveTimer);
   saveTimer = null;
@@ -2507,10 +2510,11 @@ async function runAsk(text) {
 // The map to open at start: the one in the address (#m=…), else the one
 // you changed last, else a new one.
 async function openStartMap() {
-  const said = location.hash.match(/^#m=(.*)$/)?.[1];
+  const { id: said, view } = readMapHash(location.hash) || {};
   if (said !== undefined) {
     const m = isId(said) ? await store.get(said) : null;
-    if (m) { showMap(said, m); return true; }
+    // (The view in the address, if any, over the one saved.)
+    if (m) { showMap(said, view ? { ...m, view } : m); return true; }
     showMap(newId(), null);
     say("sys", "The map in that address isn't saved in this browser (maps are kept in the browser they were made in), so here's a new one.", { keep: false });
     return false;
@@ -2619,7 +2623,8 @@ async function boot() {
 function listenForHash() {
   addEventListener("hashchange", async () => {
     if (state.busy) return;
-    const id = location.hash.match(/^#m=(.*)$/)?.[1];
+    const { id, view } = readMapHash(location.hash) || {};
+    if (id !== undefined && id === state.mapId) return view && map.jumpTo(view);
     if (id !== undefined) return isId(id) ? switchMap(id) : say("sys", "That map isn't saved in this browser.", { keep: false });
     if (!(await openShareHash())) return;
     afterSwitch();
