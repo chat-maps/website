@@ -1,6 +1,6 @@
 // Shared by the builder and the reader. See README.md, "File format".
 export const MAGIC = [0x52, 0x54, 0x52, 0x49]; // "RTRI"
-export const VERSION = 1;
+export const VERSION = 2; // 2: path-compressed child labels
 export const HEADER_BYTES = 24;
 export const BLOCK_PREFIX_BYTES = 7; // flags (1) + first child's offset (6)
 export const FLAG_LEAF = 1;

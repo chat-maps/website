@@ -9,7 +9,7 @@ small block (usually 2–16 KB compressed), and none once the tree runs out of
 levels; blocks near the top of the tree arrive with the first request. A server that ignores `Range` still works: the browser
 downloads the whole file once.
 
-For 560,000 place names the file is 23.5 MB, the first request is 64 KB, and
+For 560,000 place names the file is 23.4 MB, the first request is 64 KB, and
 a whole query costs one to three further requests of a few KB.
 
 ## Use
@@ -85,7 +85,7 @@ Header, at offset 0 (24 bytes):
 | bytes | field |
 |---|---|
 | 0–3 | magic `RTRI` |
-| 4–7 | format version, u32 (1) |
+| 4–7 | format version, u32 (2) |
 | 8–11 | metadata length, u32 |
 | 12–19 | root block offset, u64 |
 | 20–23 | root block length, u32 |
@@ -108,9 +108,12 @@ Body, once inflated:
 
 ```
 uint  child count
-      per child, in increasing code point order:
-uint    code point, minus the previous child's (or 0)
-uint    child block length; its offset is the previous child's offset + length
+      per child:
+uint    label length, then the label's UTF-8 bytes: what the child adds to
+        the prefix, one or more characters; no two children's labels start
+        with the same character
+uint    child block length; the first child's offset is in the block's
+        header, and each next one follows the previous child
 uint  record count
       per record, best first:
 uint    key length, then the key's UTF-8 bytes, without the block's prefix
@@ -122,10 +125,12 @@ A block for prefix P holds:
 
 - a leaf: every row whose key starts with P;
 - otherwise: every row whose key is exactly P, the best `keep` of the rest, and
-  a child for each next code point some key has.
+  a child for each next character some key has. The child's label runs on as
+  far as all of its keys agree (path compression), so a stretch of characters
+  every key under it shares costs one block, not one per character.
 
-To look up query Q: from the root, follow the child for each next code point of
-Q while there is one. Take the rows whose key is exactly the prefix from each
+To look up query Q: from the root, follow the child whose label starts with
+Q's next character, while Q runs through the label or ends inside it. Take the rows whose key is exactly the prefix from each
 block passed through, and from the last block every row whose key starts with Q
 or is a prefix of Q.
 

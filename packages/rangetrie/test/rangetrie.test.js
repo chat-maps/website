@@ -146,3 +146,47 @@ test("rejects what is not an index", async () => {
   assert.throws(() => build(rows([["a", -1]])), /score/);
   assert.throws(() => build(rows([["a", 1.5]])), /score/);
 });
+
+test("a long prefix many keys share is one step, not one per character", async () => {
+  const rand = random(11);
+  const list = [];
+  for (let i = 0; i < 3000; i++) list.push([`сельское поселение ${Math.floor(rand() * 1e9).toString(36)}`, i]);
+  const file = build(rows(list), { blockBytes: 1024, keep: 10 });
+  const { fetch, log } = server(file);
+  const index = await open("x", { fetch, initialBytes: 64 });
+  const before = log.length;
+  const { records } = await index.lookup(list[1234][0]);
+  assert.deepEqual(records.map((r) => r.text), [list[1234][0]]);
+  assert.ok(log.length - before <= 4, `${log.length - before} requests`);
+  assert.ok(index.info.depth <= 4, `depth ${index.info.depth}`);
+});
+
+test("matches a brute-force search when keys share long stretches", async () => {
+  const rand = random(5);
+  const stems = ["saintjean", "saintjacques", "sankt", "san", "santa", "𠀋𠀌𠀋", "𠀋𠀍"];
+  const list = [];
+  for (let i = 0; i < 4000; i++) {
+    let key = stems[Math.floor(rand() * stems.length)];
+    for (let n = Math.floor(rand() * 4); n > 0; n--) key += "abc"[Math.floor(rand() * 3)];
+    if (rand() < 0.3) key += stems[Math.floor(rand() * stems.length)];
+    list.push([key, Math.floor(rand() * 1000), `${key}#${i}`]);
+  }
+  const file = build(rows(list), { blockBytes: 400, keep: 4 });
+  const index = await open("x", { ...server(file), initialBytes: 64 });
+  const all = list.map(([key, score, data]) => ({ key, score, data }));
+  const queries = new Set([""]);
+  for (const { key } of all) for (let n = 1; n <= key.length; n++) queries.add(key.slice(0, n));
+  for (const q of [...queries].slice(0, 200)) queries.add(q + "z").add(q + "𠀍");
+  const rank = (a, b) => b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  for (const raw of queries) {
+    const q = normalize(raw);
+    if (q !== raw) continue; // a cut surrogate pair
+    const { records, complete } = await index.lookup(q);
+    const got = records.map((r) => r.text);
+    const under = all.filter((r) => r.key.startsWith(q)).sort(rank);
+    const over = all.filter((r) => q.startsWith(r.key) && r.key !== q);
+    for (const r of over) assert.ok(got.includes(r.data), `${q}: missing ${r.data}`);
+    if (complete) assert.equal(got.length, under.length + over.length, q);
+    else assert.deepEqual(records.filter((r) => r.key.startsWith(q)).map((r) => r.score).slice(0, 4), under.slice(0, 4).map((r) => r.score), q);
+  }
+});

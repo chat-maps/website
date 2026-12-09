@@ -46,11 +46,13 @@ export function build(rows, { meta = {}, blockBytes = 16384, keep = 50 } = {}) {
     }
     const children = [];
     for (let k = mid; k < hi; ) {
-      const cp = recs[k].key.codePointAt(prefix.length);
-      const next = prefix + String.fromCodePoint(cp);
+      const first = prefix + String.fromCodePoint(recs[k].key.codePointAt(prefix.length));
       let end = k;
-      while (end < hi && recs[end].key.startsWith(next)) end++;
-      children.push({ cp, ...node(k, end, next, level + 1) });
+      while (end < hi && recs[end].key.startsWith(first)) end++;
+      // Path compression: the child's prefix runs on as far as all its keys
+      // agree, so a long shared stretch is one step, not one per character.
+      const next = commonPrefix(recs[k].key, recs[end - 1].key);
+      children.push({ label: next.slice(prefix.length), ...node(k, end, next, level + 1) });
       k = end;
     }
     const best = recs.slice(mid, hi).sort(byRank).slice(0, keep);
@@ -87,15 +89,24 @@ export function build(rows, { meta = {}, blockBytes = 16384, keep = 50 } = {}) {
   return out;
 }
 
+// The longest common prefix of two keys, never ending inside a surrogate pair.
+// Keys are sorted, so that of a run's first and last key is the run's.
+function commonPrefix(a, b) {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  const c = a.charCodeAt(n - 1);
+  if (n < a.length && n < b.length && c >= 0xd800 && c <= 0xdbff) n--;
+  return a.slice(0, n);
+}
+
 // flags, first child's offset (filled in at layout), then deflated: the
-// child table and the records, each record's key without the prefix.
+// child table (each child's label: the characters it adds to the prefix) and
+// the records, each record's key without the prefix.
 function block(prefix, records, children, leaf) {
   const w = new Writer();
   w.uint(children.length);
-  let cp = 0;
   for (const c of children) {
-    w.uint(c.cp - cp);
-    cp = c.cp;
+    w.bytes(utf8.encode(c.label));
     w.uint(c.bytes.length);
   }
   w.uint(records.length);

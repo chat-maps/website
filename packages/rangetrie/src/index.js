@@ -58,26 +58,31 @@ class Index {
    */
   async lookup(text) {
     const query = normalize(text);
-    const chars = Array.from(query);
     const found = [];
     let block = this.root;
     let prefix = "";
-    let depth = 0;
-    for (; depth < chars.length; depth++) {
-      const child = block.children.get(chars[depth].codePointAt(0));
-      if (!child) break;
+    let cut = false; // stopped because no key continues the query
+    while (prefix.length < query.length) {
+      const child = block.children.get(query.codePointAt(prefix.length));
+      const rest = query.slice(prefix.length);
+      // Every key under the child starts with prefix + its label: follow it if
+      // the query runs through the label or ends inside it.
+      if (!child || !(rest.startsWith(child.label) || child.label.startsWith(rest))) {
+        cut = true;
+        break;
+      }
       // Rows whose key is exactly this prefix are only here.
       for (const r of block.records) if (r.suffix === "") found.push(new Record(prefix, r.score, r.data));
       block = await this.block(child.offset, child.length);
-      prefix += chars[depth];
+      prefix += child.label;
     }
     for (const r of block.records) {
       const key = prefix + r.suffix;
       if (key.startsWith(query) || query.startsWith(key)) found.push(new Record(key, r.score, r.data));
     }
     found.sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-    // A missing child means no key continues that way, so nothing is left out.
-    return { query, complete: block.leaf || depth < chars.length, records: found };
+    // When no key continues the query, nothing is left out.
+    return { query, complete: block.leaf || cut, records: found };
   }
 
   block(offset, length) {
@@ -121,10 +126,10 @@ async function parseBlock(raw) {
   const stream = new Response(raw.slice(BLOCK_PREFIX_BYTES)).body.pipeThrough(new DecompressionStream("deflate-raw"));
   const r = new Reader(new Uint8Array(await new Response(stream).arrayBuffer()));
   const children = new Map();
-  for (let n = r.uint(), cp = 0; n > 0; n--) {
-    cp += r.uint();
+  for (let n = r.uint(); n > 0; n--) {
+    const label = utf8.decode(r.bytes());
     const length = r.uint();
-    children.set(cp, { offset: childOffset, length });
+    children.set(label.codePointAt(0), { label, offset: childOffset, length });
     childOffset += length;
   }
   const records = [];
