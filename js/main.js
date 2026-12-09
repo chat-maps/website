@@ -1945,10 +1945,10 @@ function layerDetails(l, i) {
       ...(colorables(l).length > 4 ? [] : colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
     ),
     colorables(l).length > 4
-      ? el("div", { class: "row" }, el("label", {}, "colour by ",
-          el("select", { onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
+      ? el("div", { class: "row" }, el("span", {}, "colour by"),
+          el("select", { title: "colour the areas by a figure", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
             el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
-            ...colorables(l).map((f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy)))))
+            ...colorables(l).map((f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
       : null,
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
