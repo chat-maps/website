@@ -99,8 +99,10 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 .layer-details pre { margin: 0; font-size: 11px; white-space: pre-wrap; background: #f6f6f4; padding: 5px; border-radius: 5px; }
 button.danger { color: #b42318; }
 .excluded { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.excluded .chip { background: #f1f1ef; border-radius: 10px; padding: 0 2px 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
-.excluded .chip .icon { padding: 0 4px; }
+.excluded .chip, .filters .chip { background: #f1f1ef; border-radius: 10px; padding: 0 2px 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
+.excluded .chip .icon, .filters .chip .icon { padding: 0 4px; }
+.filters .chip { background: #e8eef8; }
+.filter-add select { max-width: 11em; }
 .tagpop .fi-exclude { margin-top: 6px; font-size: 11px; }
 .warn { color: #9a6b00; }
 

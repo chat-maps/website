@@ -34,7 +34,8 @@
 //
 //   summary(features, ctx)    a line or two about the layer's features as
 //                 drawn (in the area), for its panel: [{ text, why? }];
-//                 ctx: { layer, fields, colorBy (the field it's coloured by) }
+//                 ctx: { layer, fields, colorBy (the field it's coloured by),
+//                 filtered (how many in the area its filters left out) }
 //   sourceChoices(layer)      a source plugin's options a person may change
 //                 in the layer's panel: [{ key, label, choices: [{ value, label }] }]
 //   emptyNote(layer)          what to say when a layer from it has nothing
@@ -225,7 +226,7 @@ const drawnOf = (fc) => (fc?.features || []).filter((f) => !f.properties?._outsi
 /** The lines a layer's plugins say about its features as drawn: [{ text, why? }]. */
 export function summaryLines(layer, fc, fields = []) {
   const colorBy = layer.style?.colorBy ? fieldByKey(layer.style.colorBy, fields) : null;
-  return pluginsFor(layer).flatMap((p) => p.summary?.(drawnOf(fc), { layer, fields, colorBy }) || []).filter((x) => x?.text);
+  return pluginsFor(layer).flatMap((p) => p.summary?.(drawnOf(fc), { layer, fields, colorBy, filtered: fc?._filtered || 0 }) || []).filter((x) => x?.text);
 }
 
 /** The options of a layer's source that a person may change: [{ key, label, choices }], those with a choice. */

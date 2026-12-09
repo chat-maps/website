@@ -16,6 +16,7 @@ import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM } from "./core/zoom.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
+import { filterTest, opsFor, OP_WORDS, describeFilter, addFilter } from "./core/where.js";
 import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
@@ -1475,12 +1476,62 @@ function setupAreaSearch() {
 function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
-  const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only)), l));
+  // Its filters (js/core/where.js), on its fields' values.
+  const keep = filterTest(l.where, state.fields.get(l.id) || []);
+  const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only, keep)), l));
   state.data.set(l.id, fc);
   // Number fields' ranges, from the values drawn (js/plugins/index.js).
   if (state.fields.has(l.id)) state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features));
-  state.status.set(l.id, `${insideOnly(fc).features.length} features`);
+  state.status.set(l.id, `${insideOnly(fc).features.length} features${fc._filtered ? ` · ${fc._filtered} filtered out` : ""}`);
 }
+// Set a layer's filters (js/core/where.js): undo-able; the loaded data is filtered again.
+function setWhere(l, where, what) {
+  const before = structuredClone(state.spec);
+  if (where.length) l.where = where; else delete l.where;
+  state.history = [...state.history.slice(-29), { spec: before, text: what }];
+  logEvent("app", `${l.id}: ${what}`);
+  if (state.data.has(l.id)) refilter(l);
+  renderMap();
+  renderPanel();
+  $("#undo").disabled = state.busy || !state.history.length;
+}
+
+// The layer's filters as chips, and a row to add one: a field, a condition, a value.
+function filterRows(l) {
+  const fields = (state.fields.get(l.id) || []).filter((f) => f.label);
+  if (!fields.length) return null;
+  const byKey = (k) => fields.find((f) => f.key === k);
+  const chips = (l.where || []).map((w, i) => el("span", { class: "chip", title: "click ✕ to show them all again" }, describeFilter(w, byKey(w.field)),
+    el("button", { class: "icon", title: "remove this filter", onclick: () => setWhere(l, l.where.filter((_, j) => j !== i), `unfilter ${describeFilter(w, byKey(w.field))}`) }, "✕")));
+  const row = el("div", { class: "row wrap filter-add" });
+  let field = fields[0], op = opsFor(field)[0];
+  const draw = () => {
+    const ops = opsFor(field);
+    if (!ops.includes(op)) op = ops[0];
+    const fieldSel = el("select", { title: "a column, or another of the layer's facts", onchange: (e) => { field = byKey(e.target.value); draw(); } },
+      fields.map((f) => el("option", { value: f.key, selected: f === field }, f.label)));
+    const opSel = el("select", { onchange: (e) => { op = e.target.value; draw(); } }, ops.map((o) => el("option", { value: o, selected: o === op }, OP_WORDS[o])));
+    const classes = (field.classes || []).filter((c) => c.value !== field.missing);
+    const value = op === ">=" || op === "<="
+      ? el("input", { type: "number", step: "any", placeholder: "number", style: "width: 7em" })
+      : op === "in" ? el("select", {}, classes.map((c) => el("option", { value: String(c.value) }, c.label))) : null;
+    const add = () => {
+      let w = { field: field.key, op };
+      if (op === ">=" || op === "<=") { const n = parseFloat(value.value); if (!Number.isFinite(n)) return value.focus(); w.value = n; }
+      if (op === "in") w.value = [classes.find((c) => String(c.value) === value.value)?.value ?? value.value];
+      // Another value of a category it's already filtered by: either one.
+      const had = op === "in" && (l.where || []).find((x) => x.field === w.field && x.op === "in");
+      if (had) w = { ...w, value: [...new Set([...had.value, ...w.value])] };
+      setWhere(l, addFilter(l.where, w), `filter ${describeFilter(w, field)}`);
+    };
+    row.replaceChildren(fieldSel, opSel, ...(value ? [value] : []), el("button", { class: "small", onclick: add, title: "show only the ones that pass" }, "Add"));
+  };
+  draw();
+  return el("div", { class: "filters" },
+    el("div", { class: "row wrap" }, el("span", {}, "show only"), ...(chips.length ? chips : [el("span", { class: "muted" }, "all of them")])),
+    row);
+}
+
 function setExcluded(l, props, out) {
   const ref = featureRef(props);
   const before = structuredClone(state.spec);
@@ -2003,6 +2054,8 @@ function layerDetails(l, i) {
             // Under headings where the fields have topics (census: housing, income…).
             ...groupedOptions(colorables(l), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
       : null,
+    // Filters on its fields (js/core/where.js): "show only" those with no Date sold, 3+ beds…
+    filterRows(l),
     el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
       el("button", { class: "small", disabled: i === spec.layers.length - 1, onclick: move(1), title: "draw over the layer below" }, "↓ down"),
@@ -2044,7 +2097,8 @@ function renderLegend() {
       swatch(l),
       el("span", { class: "name" }, l.label),
       isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: click for alternatives" }, "⚠") : null,
-      el("span", { class: "count" }, status.replace(/ features$/, "")),
+      // Just the number; "· 156 filtered out" in its tooltip.
+      el("span", { class: "count", title: status }, status.replace(/ features.*$/, "")),
       el("span", { class: "tools" },
         el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
         el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),

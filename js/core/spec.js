@@ -28,14 +28,22 @@ export const featureRef = (props) => `${props["@type"]}/${props["@id"]}`;
 
 /**
  * A layer's features without the ones it excludes (layer.exclude: [{ref,
- * name}], features clicked away: data bugs, odd ones out). The full set is
- * kept on the result as `_all`, to restore them from.
+ * name}], features clicked away: data bugs, odd ones out), and only those
+ * `keep(props)` passes (its filters, js/core/where.js). The full set is
+ * kept on the result as `_all`, to restore them from; `_filtered`: how
+ * many in the area `keep` left out.
  */
-export function withoutExcluded(fc, exclude = [], only = null) {
+export function withoutExcluded(fc, exclude = [], only = null, keep = null) {
   const all = fc._all || fc;
-  if (!exclude.length && !only) return all;
+  if (!exclude.length && !only && !keep) return all;
   const out = new Set(exclude.map((e) => e.ref));
-  return { ...all, features: all.features.filter((f) => !out.has(featureRef(f.properties)) && (!only || only.has(featureRef(f.properties)))), _all: all };
+  let filtered = 0;
+  const features = all.features.filter((f) => {
+    if (out.has(featureRef(f.properties)) || (only && !only.has(featureRef(f.properties)))) return false;
+    if (keep && !keep(f.properties)) { if (!f.properties._outside) filtered++; return false; }
+    return true;
+  });
+  return { ...all, features, _all: all, _filtered: filtered };
 }
 
 // Layers of stops and platforms, which can show only the ones the map's routes stop at.

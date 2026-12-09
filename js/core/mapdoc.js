@@ -20,6 +20,7 @@
 
 import { emptySpec, syncCounter } from "./spec.js";
 import { fieldByKey, sourcePlugin } from "../plugins/index.js";
+import { isFilter } from "./where.js";
 
 export const DOC_VERSION = 3;
 
@@ -64,6 +65,8 @@ export function toDoc(spec) {
       // Only what differs from the defaults (kept short for share links).
       style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade") && v === true) || (k === "heat" && v))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
+      // Show only what passes these (js/core/where.js).
+      where: l.where?.length ? l.where.map(({ field, op, value }) => (value === undefined ? { field, op } : { field, op, value })) : undefined,
       // Hints, for the editor: what it was made from. Not needed to draw it.
       concept: l.conceptId || undefined,
       about: l.conceptName || undefined,
@@ -152,6 +155,9 @@ export function fromDoc(input) {
     const not = source ? [] : (Array.isArray(l.not) ? l.not : []).map(pattern).filter(Boolean);
     if (not.length) layer.not = not;
     if (exclude.length) layer.exclude = exclude.map((e) => ({ ref: e.ref, name: typeof e.name === "string" ? e.name : e.ref }));
+    // Filters (js/core/where.js): well-formed ones only; a broken one could hide everything.
+    const where = (Array.isArray(l.where) ? l.where : []).filter(isFilter).map(({ field, op, value }) => (value === undefined || op === "blank" || op === "set" ? { field, op } : { field, op, value: Array.isArray(value) ? [...value] : value }));
+    if (where.length) layer.where = where;
     spec.layers.push(layer);
   }
   spec.pins = (Array.isArray(doc.pins) ? doc.pins : [])

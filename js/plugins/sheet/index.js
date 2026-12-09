@@ -231,12 +231,13 @@ export default {
   async enrich() {},
   fields: (ctx) => (ctx?.layer?.source ? sheetFields(read.get(keyOf(ctx.layer.source))?.table) : {}),
   nameOf: (p) => p.name || null,
-  summary(features, { layer }) {
+  summary(features, { layer, filtered = 0 }) {
     const r = placed.get(keyOf(layer.source));
     if (!r) return [];
     // Found in the area's box, but outside its outline: not drawn.
-    const outside = Math.max(0, (r.found ?? features.length) - features.length);
-    const lines = [{ text: `${features.length} of ${plural(r.total, "row")} on the map${outside ? ` · ${outside} just outside the area` : ""}`, why: "rows placed by their addresses, found among OpenStreetMap's addresses in the map's area" + (outside ? `; ${outside} found in its box but outside its outline aren't drawn` : "") }];
+    const outside = Math.max(0, (r.found ?? features.length) - features.length - filtered);
+    const lines = [{ text: `${features.length} of ${plural(r.total, "row")} on the map${filtered ? ` · ${filtered} filtered out` : ""}${outside ? ` · ${outside} just outside the area` : ""}`,
+      why: "rows placed by their addresses, found among OpenStreetMap's addresses in the map's area" + (filtered ? `; ${filtered} left out by the layer's filters` : "") + (outside ? `; ${outside} found in its box but outside its outline aren't drawn` : "") }];
     if (r.missed.length) {
       const names = r.missed.map((m) => m.address || `row ${m.row}`);
       lines.push({ text: `Not placed (${r.missed.length}): ${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""}`, why: r.missed.map((m) => `row ${m.row}${m.address ? ` (${m.address})` : ""}: ${m.why}`).join("\n") });
