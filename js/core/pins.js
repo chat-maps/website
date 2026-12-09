@@ -38,6 +38,16 @@ export function houseNumbers(value) {
 }
 
 /**
+ * The house numbers an address may go by, most likely first: "B 1143"
+ * as 1143b then 1143; "1143B" as 1143b then 1143 (OSM may have only one of
+ * a building's numbers).
+ */
+export function numbersOf({ number, unit }) {
+  const base = number.replace(/[a-z]$/, "");
+  return [...new Set([unit && base === number ? number + unit : null, number, base].filter(Boolean))];
+}
+
+/**
  * The house number and street of an address as a list writes it (a
  * spreadsheet's Address column), or null: a unit before it is left out
  * ("#15 675 Superior St", "106 770 Central Spur Rd", "PH1 103 Gorge Rd E",
@@ -50,7 +60,11 @@ export function listingAddress(text) {
     const s = part.replace(/^(?:(?:#|unit|suite|apt\.?|apartment|ph|th)\s*[\w-]*\s+|[a-z]\s+(?=\d)|\w*\d\w*\s*[-–]\s*(?=\d)|\d+[a-z]?\s+(?=\d+[a-z]?\s)(?!\d+(?:st|nd|rd|th)\b))/i, "");
     // (A street may start with a number: "5th Ave".)
     const m = /^(\d+[a-z]?)(?:\s*\/\s*\d+[a-z]?|\s+1\/2)?\s+((?:[^\d]|\d+(?:st|nd|rd|th)\b).*)$/i.exec(s);
-    if (m && /\p{L}{2}/u.test(m[2])) return { number: m[1].toLowerCase(), street: m[2] };
+    if (!m || !/\p{L}{2}/u.test(m[2])) continue;
+    // A unit that is one letter ("B 1143 Greenwood", "Unit B 1143…") may be
+    // the house number's own letter elsewhere ("1143B Greenwood").
+    const unit = /^(?:(?:#|unit|suite|apt\.?|apartment)\s*)?([a-z])\s*$/i.exec(part.slice(0, part.length - s.length))?.[1];
+    return { number: m[1].toLowerCase(), street: m[2], ...(unit ? { unit: unit.toLowerCase() } : {}) };
   }
   return null;
 }

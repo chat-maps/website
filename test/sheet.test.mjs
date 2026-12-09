@@ -110,6 +110,18 @@ test("sheet: rows above and below the list without an address aren't the list; t
   assert.equal(none.skipped, 0);
 });
 
+test("sheet: a unit's letter may be the house number's (B 1143 = 1143B), and back", async () => {
+  const t = await tableOf([["Address", "Price"], ["B 1143 Greenwood Ave", 1], ["1150B Greenwood Ave", 2], ["#2 1160 Greenwood Ave", 3], ["C 1170 Greenwood Ave", 4]]);
+  const found = [osm("1143B", "Greenwood Avenue", -123.31, 48.41), osm("1143", "Greenwood Avenue", -123.32, 48.42), osm("1150", "Greenwood Avenue", -123.33, 48.43), osm("1160B", "Greenwood Avenue", -123.34, 48.44), osm("1170", "Greenwood Avenue", -123.35, 48.45)];
+  const { features, missed } = placeRows(t, found);
+  assert.deepEqual(features.map((f) => [f.properties.name, f.geometry.coordinates]), [
+    ["B 1143 Greenwood Ave", [-123.31, 48.41]], // 1143B, before plain 1143
+    ["1150B Greenwood Ave", [-123.33, 48.43]], // OSM has only 1150
+    ["C 1170 Greenwood Ave", [-123.35, 48.45]], // no 1170C: 1170
+  ]);
+  assert.deepEqual(missed.map((m) => m.row), [4], "unit #2 isn't a letter: 1160B isn't it");
+});
+
 test("sheet: rows with lat and lng columns are placed there", async () => {
   const t = await tableOf([["Name", "Lat", "Lng"], ["A", 48.4, -123.3], ["B", 48.5, -123.4]]);
   const { features, missed } = placeRows(t, []);
@@ -181,7 +193,7 @@ test("sheet: the layer's features, fields, popup, panel lines and credit", async
   const layer = { id: "L1", source, style: {}, tags: {} };
   const asked = [];
   const features = await sheet.features({ bbox: [-124, 48, -123, 49], layer, addresses: async (b, numbers) => (asked.push(numbers), FOUND) });
-  assert.deepEqual(asked, [["675", "12", "40", "9", "10"]], "one query for every row's house number");
+  assert.deepEqual(asked, [["675", "12", "40b", "40", "9", "10"]], "one query for every row's house number");
   assert.ok(calls.length <= 1, "read once while fresh");
   const r = await enrichLayer(features, layer, { bbox: [-124, 48, -123, 49] });
   const fields = fitFields(r.fields, r.features);
