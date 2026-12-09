@@ -64,7 +64,8 @@ test("sheet: an address as a list writes it, without the unit", () => {
 
 test("sheet: the table's header, address column and what each column holds", async () => {
   const t = await tableOf();
-  assert.equal(t.records.length, 6, "the rows after the header with anything in them");
+  assert.equal(t.records.length, 5, "the rows after the header with anything in them, but not the tally below the list");
+  assert.equal(t.skipped, 1);
   assert.equal(t.records[0].row, 3, "the sheet's own row number");
   assert.equal(t.address, 1);
   const kind = Object.fromEntries(t.columns.map((c) => [c.header, c.kind + (c.format ? `/${c.format}` : "")]));
@@ -81,13 +82,32 @@ test("sheet: with no Address header, the column of addresses", async () => {
 test("sheet: rows placed by address; those not found, matching two places or not addresses are listed", async () => {
   const { features, missed } = placeRows(await tableOf(), FOUND, "id:");
   assert.deepEqual(features.map((f) => [f.properties.name, f.geometry.coordinates]), [["#15 675 Elm St", [-123.36, 48.42]], ["PH1 12 Oak Ave", [-123.35, 48.43]], ["B 40 Pine Rd", [-123.34, 48.44]]]);
-  assert.deepEqual(missed.map((m) => [m.row, m.why.replace(/:.*/, "")]), [[6, "not found in the map's area"], [7, "2 places match"], [8, "no address"]]);
+  assert.deepEqual(missed.map((m) => [m.row, m.why.replace(/:.*/, "")]), [[6, "not found in the map's area"], [7, "2 places match"]]);
   const p = features[0].properties;
   assert.equal(p["@type"], "sheet");
   assert.equal(p["@id"], "r3");
   assert.equal(p["_sheet.c4"], 950000);
   assert.equal(p["_sheet.c7"], "townhouse");
   assert.equal(p["_sheet.l2"], "https://listings.example.com/675-elm");
+});
+
+test("sheet: rows above and below the list without an address aren't the list; those in it are misses", async () => {
+  const t = await tableOf([
+    ["Address", "Seen", "Ratio"],
+    ["35\n18", "Seen ext.", ""], // tallies under the header
+    ["675 Elm St", 1, 0.5],
+    ["", "yes", 0.2], // in the list: a miss
+    ["12 Oak Ave", 0, 0.1],
+    ["", "", "#DIV/0!"], // a formula copied down past the list
+    ["Total", 2, ""],
+  ]);
+  assert.deepEqual(t.records.map((x) => x.row), [3, 4, 5]);
+  assert.equal(t.skipped, 2, "the tallies and the total; the error-only row isn't a row at all");
+  assert.deepEqual(placeRows(t, FOUND).missed.map((m) => [m.row, m.why]), [[4, "no address"]]);
+  // With no address anywhere, nothing is left out.
+  const none = await tableOf([["Name", "Notes"], ["A", "x"], ["B", "y"]]);
+  assert.equal(none.records.length, 2);
+  assert.equal(none.skipped, 0);
 });
 
 test("sheet: rows with lat and lng columns are placed there", async () => {
@@ -172,17 +192,17 @@ test("sheet: the layer's features, fields, popup, panel lines and credit", async
   assert.equal(s.title, "#15 675 Elm St");
   assert.deepEqual(s.rows.map(([k]) => k), ["City", "Listing", "Listed", "Price", "Beds", "Over assessed", "Type", "Year built", "Notes"]);
   const lines = summaryLines(layer, { features: r.features }, fields).map((x) => x.text);
-  assert.deepEqual(lines, ["3 of 6 rows on the map", "Not placed (3): 9 Nowhere St, 10 King St, row 8"]);
+  assert.deepEqual(lines, ["3 of 5 rows on the map", "Not placed (2): 9 Nowhere St, 10 King St"]);
   // Each row not placed, listed in full with why (the line opens to show them).
   const missed = summaryLines(layer, { features: r.features }, fields)[1].items.map((x) => x.text);
-  assert.equal(missed.length, 3);
+  assert.equal(missed.length, 2);
   assert.ok(missed.every((t) => /^row \d+.*: .+/.test(t)), missed.join(" | "));
   assert.equal(summaryLines(layer, { features: r.features }, fields)[1].help, "unmapped-rows", "links to its help page entry");
   // Found in the area's box but outside its outline: said, not drawn.
   r.features[2].properties._outside = true;
-  assert.equal(summaryLines(layer, { features: r.features }, fields)[0].text, "2 of 6 rows on the map · 1 just outside the area");
+  assert.equal(summaryLines(layer, { features: r.features }, fields)[0].text, "2 of 5 rows on the map · 1 just outside the area");
   // Left out by the layer's filters (js/core/where.js): said as that, not as outside.
-  assert.equal(summaryLines(layer, { features: r.features.filter((f) => !f.properties._outside), _filtered: 1 }, fields)[0].text, "2 of 6 rows on the map · 1 filtered out");
+  assert.equal(summaryLines(layer, { features: r.features.filter((f) => !f.properties._outside), _filtered: 1 }, fields)[0].text, "2 of 5 rows on the map · 1 filtered out");
   const credits = pluginCredits([{ style: { visible: true }, geojson: { features: r.features }, source }]);
   assert.deepEqual(credits.flatMap((g) => g.names.map((n) => n.name)), ["House hunt - Listings (Google Sheets)"]);
 });
