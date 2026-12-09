@@ -54,7 +54,7 @@ async function openHere() {
   const store = cacheStore();
   const gob = await openGob(DEFAULT_GOB_URL, { store });
   store?.prune(gob.info.guid).catch(() => {});
-  return { info: gob.info, tileCount: async (bbox) => gob.tilesFor(bbox).length, tileBytes: async (bbox) => gob.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0), query: async ({ filter, area, ...q }) => keepInArea(await gob.query({ ...q, filter: makeFilter(filter) }), area) };
+  return { info: gob.info, tileCount: async (bbox) => gob.tilesFor(bbox).length, query: async ({ filter, area, ...q }) => keepInArea(await gob.query({ ...q, filter: makeFilter(filter) }), area) };
 }
 
 let worker = null;
@@ -93,7 +93,6 @@ async function openWorker() {
   return {
     info,
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
-    tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
     query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
   };
 }
@@ -132,26 +131,6 @@ export async function fetchOutline(place, { onProgress, signal } = {}) {
   const fc = await query({ bbox: place.bbox, filter: ["relation", id], onProgress, signal });
   const g = fc.features[0]?.geometry;
   return g && (g.type === "Polygon" || g.type === "MultiPolygon") ? g : null;
-}
-
-/** How many bytes of map data (compressed) a box needs: js/core/parts.js isBig. */
-export const bytesFor = async (bbox) => (await getGob()).tileBytes(bbox);
-
-/**
- * A big place's outline and what may be its parts (js/core/parts.js), read
- * together: the outline alone reads all its tiles anyway.
- * @returns {Promise<{ outline: GeoJSON.Geometry|null, level: number|null, features: GeoJSON.Feature[] }>}
- */
-export async function fetchOutlineAndParts(place, { onProgress, signal } = {}) {
-  const m = /^r(\d+)$/.exec(place.osm || "");
-  if (!m) return { outline: null, level: null, features: [] };
-  const id = Number(m[1]);
-  if ((await (await getGob()).tileCount(place.bbox)) > MAX_TILES) return { outline: null, level: null, features: [] };
-  const fc = await query({ bbox: place.bbox, filter: ["outlineAndParts", id], maxExtraTiles: 16, onProgress, signal });
-  const own = fc.features.find((f) => f.properties["@type"] === "relation" && f.properties["@id"] === id);
-  const g = own?.geometry;
-  const level = own && own.properties.boundary === "administrative" ? Number(own.properties.admin_level) || null : null;
-  return { outline: g && /Polygon/.test(g.type) ? g : null, level, features: fc.features.filter((f) => f !== own && !f.properties["@incomplete"]) };
 }
 
 /**

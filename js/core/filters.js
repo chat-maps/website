@@ -49,12 +49,6 @@ const FILTERS = {
   layer: layerFilter,
   // One relation by id (a place's outline).
   relation: (id) => (_tags, type, fid) => type === "relation" && fid === id,
-  // A place's outline (its relation `id`) and what may be its parts
-  // (js/core/parts.js): admin boundaries from level 8 down, place areas, and
-  // suburbs, neighbourhoods and quarters, as areas or points.
-  outlineAndParts: (id) => (t, type, fid) => (type === "relation" && fid === id)
-    || (type === "relation" && t.boundary === "administrative" && Number(t.admin_level) >= 8)
-    || t.boundary === "place" || ["suburb", "neighbourhood", "quarter"].includes(t.place),
   // Named, or branded, `name` as whole words (js/core/data.js findNamed).
   name: (name) => {
     const want = norm(name);

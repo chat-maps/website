@@ -1,5 +1,5 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
-import { fetchLayer, fetchOutline, fetchOutlineAndParts, bytesFor, describeQuery, findNamed, featuresIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
+import { fetchLayer, fetchOutline, describeQuery, findNamed, featuresIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
@@ -21,7 +21,6 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
 import { newId, isId } from "./core/ids.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows } from "./core/svg.js";
-import { placeParts, isBig, simplifyShape } from "./core/parts.js";
 import { applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
@@ -542,13 +541,6 @@ function highlight(f) {
 }
 
 function showTags(e, pin) {
-  // While a big place's parts are offered, the map picks them.
-  if (partsOffer && map.getLayer("parts:fill")) {
-    const hit = map.queryRenderedFeatures(e.point, { layers: ["parts:fill"] })[0];
-    map.getCanvas().style.cursor = hit ? "pointer" : "";
-    if (hit && pin) partsOffer.toggle(hit.properties.osm);
-    if (hit) return;
-  }
   const pi = pinIndexAt(e.point);
   if (pi >= 0) {
     map.getCanvas().style.cursor = "pointer";
@@ -965,7 +957,7 @@ function deletePin(i) {
 // Only the newest buttons in the chat work: when new ones come (one box,
 // or several from one message), the older ones stop working.
 function postChoices(boxes, { at } = {}) {
-  for (const b of $("#log").querySelectorAll(".choicebox:not(.retired):not(.lasting)")) {
+  for (const b of $("#log").querySelectorAll(".choicebox:not(.retired)")) {
     b.classList.add("retired");
     b.querySelectorAll("button, input").forEach((x) => (x.disabled = true));
     if (state.offered?.box === b) state.offered = null;
@@ -1262,31 +1254,18 @@ async function resolveArea() {
     spec.bbox = unionBox(spec.places.map((p) => p.bbox));
     map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 600 });
   }
-  if (partsOffer && !spec.places.some((p) => p.osm === partsOffer.place.osm)) partsOffer.retire();
-  const offers = [];
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
-    // A part whose outline OpenStreetMap doesn't have (js/core/parts.js): its own.
-    if (p.shape) { state.outlines.set(p.osm, p.shape); continue; }
     setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
       const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
-      // A big place (#4): its neighbourhoods too, read with its outline, to offer.
-      const bytes = /^r\d+$/.test(p.osm || "") && !keptWhole().includes(p.osm) ? await bytesFor(p.bbox) : 0;
-      if (isBig(bytes)) {
-        const { outline, level, features } = await fetchOutlineAndParts(p, { onProgress });
-        state.outlines.set(p.osm, outline);
-        const r = outline && placeParts(p, outline, level, features);
-        logEvent("app", `${p.name}: ${Math.round(bytes / 1e6)} MB, big; parts: ${r ? `${r.parts.length} (${r.from})` : "none"}`);
-        if (r) offers.push({ place: p, bytes, ...r });
-      } else state.outlines.set(p.osm, await fetchOutline(p, { onProgress }));
+      state.outlines.set(p.osm, await fetchOutline(p, { onProgress }));
     } catch (err) {
       logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
       state.outlines.set(p.osm, null); // fall back to its box
     }
   }
   renderArea();
-  for (const o of offers) offerParts(o);
   return true;
 }
 
@@ -1690,7 +1669,6 @@ const declined = new Set(); // places offered and turned down, this session
 const placeCells = new Map();
 const adminLevels = new Map();
 async function suggestPlaces(l) {
-  if (partsOffer) return; // (a big place's parts first)
   const kind = offerKind(l);
   const fc = state.data.get(l.id);
   if (!kind || !fc) return;
@@ -1793,85 +1771,6 @@ function previewPlaces(l, things, cands = []) {
   const color = drawColor(l.style);
   if (!map.getLayer("expand:outline")) map.addLayer({ id: "expand:outline", type: "line", source: "expand:outline", paint: { "line-color": "#374151", "line-width": 2, "line-dasharray": [3, 2] } });
   if (!map.getLayer("expand:things")) map.addLayer({ id: "expand:things", type: "line", source: "expand:things", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": color, "line-width": byZoom((f) => l.style.width * f + 1) } });
-}
-
-// ---------- a big place's parts (js/core/parts.js, #4) ----------
-// A city that's a lot to read and draw (Toronto, Seattle): its neighbourhoods
-// on the map, to click and map instead of all of it. Layers load meanwhile;
-// "keep all" isn't asked again for that place, in this browser.
-let partsOffer = null; // { place, toggle(osm), retire() }
-const KEPT_WHOLE = "chat-map:kept-whole";
-const keptWhole = () => { try { return JSON.parse(localStorage.getItem(KEPT_WHOLE)) || []; } catch { return []; } };
-const keepWhole = (place) => { try { localStorage.setItem(KEPT_WHOLE, JSON.stringify([...new Set([...keptWhole(), place.osm])])); } catch {} };
-
-function offerParts({ place, parts, bytes }) {
-  partsOffer?.retire();
-  const picked = new Set();
-  const approx = parts.some((x) => x.approx);
-  const chosen = () => parts.filter((x) => picked.has(x.osm));
-  const list = el("div", { class: "muted" });
-  const go = el("button", { class: "primary" });
-  const update = () => {
-    const names = chosen().map((x) => x.name);
-    list.textContent = names.length ? `Picked: ${names.join(", ")}.` : "Click neighbourhoods on the map to pick them.";
-    go.disabled = !names.length;
-    go.textContent = names.length === 1 ? `Map ${names[0]}` : names.length ? `Map these ${names.length}` : "Map them";
-    drawParts(parts, picked, approx);
-  };
-  const box = el("div", { class: "msg sys choicebox lasting" },
-    `${place.name} is big: ${Math.round(bytes / 1e6)} MB of map data, read for each layer, and a crowded map. Map some of its ${parts.length} neighbourhoods instead?`,
-    approx ? el("div", { class: "muted" }, `OpenStreetMap has ${place.name}'s neighbourhoods as points, so these outlines are approximate: the part of ${place.name} nearest each one.`) : null,
-    list,
-    el("div", { class: "choices" }, go, el("button", { onclick: () => done(`Keeping all of ${place.name}.`, () => keepWhole(place)) }, `Keep all of ${place.name}`)));
-  const done = (note, then) => {
-    if (partsOffer?.box !== box) return;
-    partsOffer = null;
-    box.classList.remove("lasting");
-    box.classList.add("done");
-    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    drawParts(null);
-    if (note) box.append(el("div", { class: "muted" }, note));
-    then?.();
-  };
-  go.onclick = () => { const c = chosen(); done(`Mapping ${c.map((x) => x.name).join(", ")}…`, () => mapParts(place, c)); };
-  partsOffer = {
-    place, box,
-    toggle: (osm) => { picked.has(osm) ? picked.delete(osm) : picked.add(osm); update(); },
-    retire: () => { done(null); box.classList.add("retired"); },
-  };
-  update();
-  postChoices([box]);
-}
-
-// On the map: the parts, picked ones filled, with their names. null: none.
-function drawParts(parts, picked = new Set(), approx = false) {
-  const ids = ["parts:fill", "parts:line", "parts:label"];
-  if (!parts) {
-    for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
-    if (map.getSource("parts")) map.removeSource("parts");
-    return;
-  }
-  const data = { type: "FeatureCollection", features: parts.map((x) => ({ type: "Feature", properties: { osm: x.osm, name: x.name, picked: picked.has(x.osm) }, geometry: x.geometry })) };
-  if (map.getSource("parts")) map.getSource("parts").setData(data);
-  else map.addSource("parts", { type: "geojson", data });
-  if (!map.getLayer("parts:fill")) {
-    map.addLayer({ id: "parts:fill", type: "fill", source: "parts", paint: { "fill-color": "#2563eb", "fill-opacity": ["case", ["get", "picked"], 0.35, 0.04] } });
-    map.addLayer({ id: "parts:line", type: "line", source: "parts", paint: { "line-color": "#1e3a8a", "line-width": ["case", ["get", "picked"], 2, 1], ...(approx ? { "line-dasharray": [3, 2] } : {}) } });
-    map.addLayer({ id: "parts:label", type: "symbol", source: "parts", layout: { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 11, "text-max-width": 7 }, paint: { "text-color": "#1e3a8a", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
-  }
-}
-
-// The place's parts in its stead: undo-able, like any change from the chat.
-async function mapParts(place, parts) {
-  while (state.busy) await new Promise((r) => setTimeout(r, 200));
-  const before = structuredClone(state.spec);
-  for (const x of parts) state.outlines.set(x.osm, x.geometry);
-  // Outlines OpenStreetMap has as relations are read again; others are kept.
-  const asPlace = (x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.approx || !x.osm.startsWith("r") ? { shape: simplifyShape(x.geometry) } : {}) });
-  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map(asPlace) : [p]));
-  state.history = [...state.history.slice(-29), { spec: before, text: `map ${parts.map((x) => x.name).join(", ")}` }];
-  say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
-  await setPlaces(places);
 }
 
 // ---------- unsure matches ----------

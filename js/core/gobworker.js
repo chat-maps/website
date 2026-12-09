@@ -3,7 +3,6 @@
 // { id, error } or, while a query runs, { id, progress }.
 //   open {fresh}   -> the archive's info (fresh: after a newer build went live)
 //   tileCount {bbox} -> how many tiles the box needs
-//   tileBytes {bbox} -> how many bytes (compressed) those tiles hold
 //   query {q}      -> a FeatureCollection with stats; q.filter names the test
 //                     (js/core/filters.js makeFilter); with q.area, only what's in it
 //   cancel         -> stop query `id`
@@ -39,7 +38,6 @@ self.onmessage = async ({ data: m }) => {
     let result;
     if (m.op === "open") result = gob.info;
     else if (m.op === "tileCount") result = gob.tilesFor(m.bbox).length;
-    else if (m.op === "tileBytes") result = gob.tilesFor(m.bbox).reduce((n, t) => n + t.bytes, 0);
     else if (m.op === "query") {
       const abort = new AbortController();
       running.set(m.id, abort);

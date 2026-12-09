@@ -33,9 +33,6 @@ const UPGRADES = {
 const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", arrows: false, outline: true };
 const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const num = (x, lo, hi) => (Number.isFinite(x) && x >= lo && x <= hi ? x : undefined);
-const isRing = (r) => Array.isArray(r) && r.length >= 4 && r.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isFinite));
-const isShape = (g) => isObj(g) && ((g.type === "Polygon" && Array.isArray(g.coordinates) && g.coordinates.length && g.coordinates.every(isRing))
-  || (g.type === "MultiPolygon" && Array.isArray(g.coordinates) && g.coordinates.length && g.coordinates.every((p) => Array.isArray(p) && p.length && p.every(isRing))));
 const isBbox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
 const isTagValue = (v) => typeof v === "string" || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"));
 
@@ -50,9 +47,7 @@ export function toDoc(spec) {
     title: spec.titleSet ? spec.title : undefined,
     // Places as the place index has them (the context tells "Victoria, BC"
     // from Victoria, Australia when they're looked up again).
-    // A part with an outline OpenStreetMap doesn't have (an approximate
-    // neighbourhood, js/core/parts.js) keeps its shape.
-    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, context: p.context, bbox: p.bbox, shape: p.shape })),
+    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, context: p.context, bbox: p.bbox })),
     bbox: spec.bbox || undefined,
     layers: spec.layers.map((l) => ({
       id: l.id,
@@ -94,7 +89,7 @@ export function fromDoc(input) {
   }
   spec.places = (Array.isArray(doc.places) ? doc.places : [])
     .filter((p) => (typeof p === "string" && p.trim()) || (isObj(p) && typeof p.name === "string"))
-    .map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: isBbox(p.bbox) ? p.bbox : undefined, shape: isShape(p.shape) ? p.shape : undefined }))
+    .map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: isBbox(p.bbox) ? p.bbox : undefined }))
     .map((p) => (typeof p === "string" ? p : JSON.parse(JSON.stringify(p))));
   spec.bbox = isBbox(doc.bbox) ? doc.bbox : null;
   if (typeof doc.hillshade === "boolean") spec.hillshade = doc.hillshade;
