@@ -104,7 +104,8 @@ test("sheet: its columns as fields: numbers to colour by, categories, and the re
   assert.equal(by("Price").format(950000), "$950k");
   assert.equal(by("Price").format(1200000), "$1.2M");
   assert.equal(by("Price").format(999990), "$1M", "rounded before the unit is picked");
-  assert.equal(by("Over assessed").format(0.0194), "1.9%");
+  assert.equal(by("Over assessed").format(1.94), "1.9%", "a percentage as 0–100, as the census plugin's");
+  assert.equal(by("Over assessed").unit, "%");
   assert.equal(by("Year built").format(2009), "2009", "a year, not 2,010");
   assert.equal(by("Beds").colorBy, "Beds");
   assert.deepEqual(by("Type").classes.map((c) => c.label), ["house", "condo", "Townhouse", "blank"]);

@@ -197,3 +197,23 @@ test("“zoom to guelph” moves the map; it doesn't add a zoo", async () => {
   assert.ok(!out.changes.notes.some((n) => /zoo/i.test(n)), out.changes.notes.join(" | "));
   assert.deepEqual(spec.places.map((p) => p.name), ["Guelph"]);
 });
+
+test("a filter on a layer's fields: just that, with the layer filtered again; several fields a choice", async () => {
+  const spec = emptySpec();
+  spec.places = ["Victoria"];
+  spec.layers.push({ id: "L1", label: "Victoria houses", source: { plugin: "sheet", id: "x" }, tags: {}, style: {} });
+  const FIELDS = [{ key: "sheet.c4", label: "Date sold" }, { key: "sheet.c16", label: "Beds", type: "number" },
+    { key: "sheet.c6", label: "Price", type: "number" }, { key: "sheet.c7", label: "Starting price", type: "number" }];
+  const fields = (l) => (l.id === "L1" ? FIELDS : []);
+  const out = await interpret({ catalog, spec, text: "only houses without a date sold and 3+ beds", fetch: noPlaces, fields });
+  assert.deepEqual(spec.layers[0].where, [{ field: "sheet.c4", op: "blank" }, { field: "sheet.c16", op: ">=", value: 3 }]);
+  assert.deepEqual([...out.changes.refilter], ["L1"]);
+  assert.deepEqual(out.changes.notes, ["L1: only Date sold: blank, Beds ≥ 3"]);
+  assert.deepEqual(spec.places, ["Victoria"], "the area is as it was");
+  const unsure = await interpret({ catalog, spec, text: "price under 1.1M", fetch: noPlaces, fields });
+  assert.deepEqual(unsure.filterChoices.map((c) => c.label), ["Price", "Starting price"]);
+  assert.equal(spec.layers[0].where.length, 2, "nothing changes until one is picked");
+  const off = await interpret({ catalog, spec, text: "show all again", fetch: noPlaces, fields });
+  assert.equal(spec.layers[0].where, undefined);
+  assert.deepEqual(off.changes.notes, ["L1: every filter off"]);
+});

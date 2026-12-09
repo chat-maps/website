@@ -1008,6 +1008,20 @@ function offerPins(choices, text) {
   postChoices([box]);
 }
 
+// Buttons for the fields a filter's words could mean ("price under 1.1M":
+// which price?): one sets that layer's filters.
+function offerFilters(choices, text) {
+  const box = el("div", { class: "msg sys choicebox" }, el("div", { class: "choices" },
+    choices.map((c) => el("button", { title: c.what, onclick: () => {
+      box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      const l = state.spec.layers.find((x) => x.id === c.layer);
+      if (!l) return;
+      say("sys", `• ${l.id}: ${c.what}`);
+      setWhere(l, c.where, `${text} → ${c.label}`);
+    } }, c.label))));
+  postChoices([box]);
+}
+
 // Addresses as you type one ("pin 35 De…"): every place with that house
 // number in the area is read once (a query per number and area), then the
 // street typed so far picks among them. Enter pins the first (or the one
@@ -1662,7 +1676,8 @@ async function onSend() {
     };
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);
-    const { changes: ch, by, reply, suggestions, pinChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, near: map.getCenter().toArray() });
+    const fields = (l) => state.fields.get(l.id) || [];
+    const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, fields, near: map.getCenter().toArray() });
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
     if (by === "nobody") return offerSuggestions(text, suggestions);
@@ -1671,6 +1686,11 @@ async function onSend() {
     }
     say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
     if (pinChoices.length) offerPins(pinChoices, text);
+    if (filterChoices.length) offerFilters(filterChoices, text);
+    for (const id of ch.refilter) {
+      const l = state.spec.layers.find((x) => x.id === id);
+      if (l && state.data.has(id)) refilter(l);
+    }
     offerChoices(state.spec.layers.filter((l) => ch.refetch.has(l.id)));
     for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
     renderPanel();

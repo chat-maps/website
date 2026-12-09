@@ -4,11 +4,13 @@
 // a plugin field's key ("sheet.c5", "census.income_median"):
 //   blank, set      the field has no value / has one
 //   >=, <=          a number at least / at most `value` (a number)
+//   >, <            a number more / less than `value`
 //   in              one of `value`'s classes (a category's values)
 // A filter whose field the layer doesn't have (yet: before its data is
 // read) passes everything, so nothing vanishes for want of a field.
 
-export const OPS = ["blank", "set", ">=", "<=", "in"];
+export const OPS = ["blank", "set", ">=", "<=", ">", "<", "in"];
+const NUMERIC = [">=", "<=", ">", "<"];
 
 const valueOf = (field, props) => (field.value ? field.value(props) : props?.[field.prop]);
 const isBlank = (v) => v === undefined || v === null || v === "" || (typeof v === "number" && !Number.isFinite(v));
@@ -16,7 +18,7 @@ const isBlank = (v) => v === undefined || v === null || v === "" || (typeof v ==
 /** Whether a filter is well formed: a field key, a known op, and the value it needs. */
 export function isFilter(w) {
   if (!w || typeof w !== "object" || typeof w.field !== "string" || !w.field.includes(".") || !OPS.includes(w.op)) return false;
-  if (w.op === ">=" || w.op === "<=") return Number.isFinite(w.value);
+  if (NUMERIC.includes(w.op)) return Number.isFinite(w.value);
   if (w.op === "in") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number");
   return true;
 }
@@ -29,6 +31,8 @@ export function passes(w, field, props) {
     case "set": return !isBlank(v);
     case ">=": return Number.isFinite(v) && v >= w.value;
     case "<=": return Number.isFinite(v) && v <= w.value;
+    case ">": return Number.isFinite(v) && v > w.value;
+    case "<": return Number.isFinite(v) && v < w.value;
     case "in": return w.value.includes(v);
     default: return true;
   }
@@ -52,7 +56,7 @@ export function opsFor(field) {
 }
 
 /** An op as words, for the panel's choices. */
-export const OP_WORDS = { blank: "is blank", set: "has a value", ">=": "at least", "<=": "at most", in: "is" };
+export const OP_WORDS = { blank: "is blank", set: "has a value", ">=": "at least", "<=": "at most", ">": "more than", "<": "less than", in: "is" };
 
 /** A filter as a short phrase: "Date sold: blank", "Beds ≥ 3", "Price ≤ $1.1M", "scenario: us or either". */
 export function describeFilter(w, field) {
@@ -63,6 +67,8 @@ export function describeFilter(w, field) {
     case "set": return `${label}: has a value`;
     case ">=": return `${label} ≥ ${num(w.value)}`;
     case "<=": return `${label} ≤ ${num(w.value)}`;
+    case ">": return `${label} > ${num(w.value)}`;
+    case "<": return `${label} < ${num(w.value)}`;
     case "in": {
       const names = w.value.map((v) => field?.classes?.find((c) => c.value === v)?.label ?? String(v));
       return `${label}: ${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]}`;
@@ -71,8 +77,221 @@ export function describeFilter(w, field) {
   }
 }
 
-/** The layer's filters with `w` added: one per field and op (a new one replaces its like; blank and set replace each other). */
+// Ops that replace each other on a field: a field is blank or not, has one lower and one upper bound, one list of values.
+const KIND = { blank: "has", set: "has", ">=": "low", ">": "low", "<=": "high", "<": "high", in: "in" };
+
+/** The layer's filters with `w` added: one of each kind per field (a new one replaces its like: blank and set, at least and more than…). */
 export function addFilter(where = [], w) {
-  const like = (x) => x.field === w.field && (x.op === w.op || (["blank", "set"].includes(x.op) && ["blank", "set"].includes(w.op)) || (x.op === "in" && w.op === "in"));
+  const like = (x) => x.field === w.field && KIND[x.op] === KIND[w.op];
   return [...(where || []).filter((x) => !like(x)), w];
+}
+
+// ---- filters asked for in the chat ----
+// "only houses without a date sold", "hide the ones with a date sold",
+// "only 3+ beds", "price under 1.1M", "only scenario us", "show all again":
+// the message's words matched to the labels of a layer's fields (a sheet's
+// column headers, a plugin's facts). Only a whole condition counts (a field
+// and what it must be), so other messages aren't taken for filters.
+
+const STOP = new Set(["a", "an", "the", "of", "or", "and", "to", "in", "on", "by", "for", "is", "are", "with", "per", "vs", "age"]);
+// Words as compared: lower case, letters and digits, a plural "s" off ("beds" ~ "Beds", "bed").
+const stem = (w) => (w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+const wordsOf = (s) => (String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(stem);
+const labelWords = (label) => [...new Set(wordsOf(label).filter((w) => !STOP.has(w) && !/^\d+$/.test(w)))];
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const KEEP = /\b(?:only|just|keep|limit|restrict|filter(?! out)|narrow)\b/;
+const HIDE = /\b(?:hide|exclude|drop|remove|filter\s+out|get\s+rid\s+of|skip|ignore|leave\s+out|take\s+out)\b/;
+const BLANK_CUE = /\b(?:without|with\s+no|no|missing|lacking|lacks?|blank|empty|unset|not\s+set|has\s+no|have\s+no|hasn'?t|haven'?t|doesn'?t\s+have|don'?t\s+have|isn'?t\s+set|unknown|none)\b/;
+const SET_CUE = /\b(?:with|has|have|having|set|filled(?:\s+in)?|known|any)\b/;
+const NOT = /\b(?:not|isn'?t|except|but\s+not|other\s+than)\b/;
+
+// A number as typed: "3", "1.1M", "$900k", "1,100,000", "5%".
+const NUM = String.raw`\$?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(k|m|mil|million|thousand|%)?(?![\p{L}\d])`;
+const toNumber = (n, unit) => {
+  const v = Number(n.replace(/,/g, ""));
+  // (A percentage as said: fields keep them as 0–100.)
+  const times = { k: 1e3, thousand: 1e3, m: 1e6, mil: 1e6, million: 1e6 }[unit?.toLowerCase()] || 1;
+  return Math.round(v * times * 1e6) / 1e6;
+};
+// Comparisons, each with where its number is: the ops it gives (op, then the number's group).
+const COMPARE = [
+  [String.raw`between\s+${NUM}\s+(?:and|to)\s+${NUM}`, [[">=", 1], ["<=", 3]]],
+  [String.raw`${NUM}\s*(?:to|-|–)\s*${NUM}`, [[">=", 1], ["<=", 3]]],
+  [String.raw`${NUM}\s*\+`, [[">=", 1]]],
+  [String.raw`${NUM}\s+(?:or|and)\s+(?:more|over|up|higher|above|greater|bigger|larger)`, [[">=", 1]]],
+  [String.raw`${NUM}\s+(?:or|and)\s+(?:less|fewer|under|below|lower|smaller)`, [["<=", 1]]],
+  [String.raw`(?:at\s+least|min(?:imum)?|no\s+less\s+than|not\s+less\s+than|>=|≥)\s*${NUM}`, [[">=", 1]]],
+  [String.raw`(?:at\s+most|max(?:imum)?|no\s+more\s+than|not\s+more\s+than|up\s+to|<=|≤)\s*${NUM}`, [["<=", 1]]],
+  [String.raw`(?:since|from)\s+${NUM}`, [[">=", 1]]],
+  [String.raw`(?:more\s+than|over|above|greater\s+than|bigger\s+than|larger\s+than|higher\s+than|after|newer\s+than|>)\s*${NUM}`, [[">", 1]]],
+  [String.raw`(?:less\s+than|fewer\s+than|under|below|lower\s+than|smaller\s+than|cheaper\s+than|before|older\s+than|<)\s*${NUM}`, [["<", 1]]],
+].map(([re, ops]) => [new RegExp(re, "iu"), ops]);
+const EXACT = new RegExp(String.raw`(?:^|[^\p{L}\d.$])${NUM}`, "iu");
+// The opposite of each op, for "hide": hide under 1M is at least 1M.
+const FLIP = { ">=": "<", "<=": ">", ">": "<=", "<": ">=", blank: "set", set: "blank" };
+
+/** The numbers condition in a clause (its field's own numbers, "Assessed price 2026", aside): ops, or null. */
+function numberCondition(clause, field) {
+  let c = clause;
+  for (const n of String(field.label).match(/\d+/g) || []) c = c.replace(new RegExp(`(?<![\\d.,])${n}(?![\\d.,])`, "g"), " ");
+  for (const [re, ops] of COMPARE) {
+    const m = re.exec(c);
+    if (m) return ops.map(([op, g]) => ({ op, value: toNumber(m[g], m[g + 1]) }));
+  }
+  // A bare number ("only 3 beds"): exactly that.
+  const m = EXACT.exec(c);
+  if (m) {
+    const value = toNumber(m[1], m[2]);
+    return [{ op: ">=", value }, { op: "<=", value }];
+  }
+  return null;
+}
+
+/** The values of a category field named in a clause ("us or either", "not townhouse"), of those `among`: an "in" condition, or null. */
+function classCondition(clause, field, among = field.classes || []) {
+  const words = ` ${wordsOf(clause).join(" ")} `;
+  const named = among.filter((c) => c.value !== field.missing && wordsOf(c.label).length && words.includes(` ${wordsOf(c.label).join(" ")} `));
+  if (!named.length) return null;
+  const others = field.classes.filter((c) => !named.includes(c)).map((c) => c.value);
+  // "isn't X": the others (a field's blank too).
+  if (NOT.test(clause)) return others.length ? [{ op: "in", value: others }] : null;
+  return [{ op: "in", value: named.map((c) => c.value) }];
+}
+
+// Classes too generic to name a field by themselves ("yes"), and too short.
+const VAGUE = new Set(["yes", "no", "y", "n", "true", "false", "none", "other", "blank", "maybe", "unknown"]);
+
+/**
+ * The fields a clause names: those whose labels' words it uses most (a
+ * field whose words are among another's matched doesn't count: "date sold"
+ * is Date sold, not Date listed). Several with the same words are a choice.
+ */
+function fieldsNamed(clause, fields) {
+  const said = new Set(wordsOf(clause));
+  const hits = fields.map((f) => ({ f, got: labelWords(f.label).filter((w) => said.has(w)) })).filter((h) => h.got.length);
+  const best = Math.max(0, ...hits.map((h) => h.got.length));
+  const top = hits.filter((h) => h.got.length === best);
+  // A tie goes to the one whose own number is said too ("assessed price 2026").
+  const numbers = (h) => (String(h.f.label).match(/\d+/g) || []).filter((n) => said.has(n)).length;
+  const most = Math.max(0, ...top.map(numbers));
+  return top.filter((h) => numbers(h) === most).map((h) => h.f);
+}
+
+/** One clause's filters, on one of `fields`: { field, conds } for each field it could mean, or null. */
+function clauseFilters(clause, fields, layerWords = []) {
+  // (A number field's classes are its colours' ranges, not values to name.)
+  const conds = (f) => (f.type === "number" ? numberCondition(clause, f) : f.classes?.length ? classCondition(clause, f) : null) || hasCondition(clause);
+  const named = fieldsNamed(clause, fields);
+  // Only fields the condition suits: a number for a number field.
+  const numeric = new RegExp(NUM, "iu").test(clause);
+  let fit = named.map((f) => ({ field: f, conds: conds(f) })).filter((x) => x.conds);
+  if (numeric && fit.some((x) => x.field.type === "number")) fit = fit.filter((x) => x.field.type === "number");
+  // A percentage said ("5%") is of a percentage field; an amount ("1.1M", "$900k") isn't.
+  const unit = new RegExp(NUM, "iu").exec(clause);
+  const pct = unit?.[2] === "%", amount = /^\$/.test(unit?.[0] || "") || /^(?:k|m|mil|million|thousand)$/i.test(unit?.[2] || "");
+  if (fit.length > 1 && (pct || amount)) {
+    const suits = fit.filter((x) => (x.field.unit === "%") === pct);
+    if (suits.length) fit = suits;
+  }
+  if (fit.length) return fit;
+  // No field named: a category's value alone ("only townhouses"), not in
+  // the layer's name ("hide the houses" isn't Building Type: House).
+  const own = new Set(layerWords);
+  clause = (clause.match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !own.has(stem(w))).join(" ");
+  const byClass = fields.filter((f) => f.type !== "number" && f.classes?.length).map((f) => {
+    const conds = classCondition(clause, f, f.classes.filter((x) => !VAGUE.has(String(x.label).toLowerCase()) && String(x.label).length >= 3));
+    return conds && { field: f, conds };
+  }).filter(Boolean);
+  return byClass.length ? byClass : null;
+}
+
+// Blank or not: "without a date sold", "with a garage".
+function hasCondition(clause) {
+  if (BLANK_CUE.test(clause)) return [{ op: "blank" }];
+  if (SET_CUE.test(clause)) return [{ op: "set" }];
+  return null;
+}
+
+/** For "hide": the conditions that keep the rest. (A range hidden can't be one filter: null.) */
+function flip(conds, field) {
+  if (conds.length === 1 && FLIP[conds[0].op]) return [{ ...conds[0], op: FLIP[conds[0].op] }];
+  if (conds.length === 1 && conds[0].op === "in") {
+    const rest = (field.classes || []).map((c) => c.value).filter((v) => !conds[0].value.includes(v));
+    return rest.length ? [{ op: "in", value: rest }] : null;
+  }
+  return null;
+}
+
+const CLEAR = /^\W*(?:(?:please\s+)?(?:clear|remove|drop|reset|turn\s+off|undo|lose|delete)\s+(?:all\s+)?(?:the\s+|my\s+)?(?:filters?|filtering)|unfilter|no\s+(?:more\s+)?filters?|stop\s+filtering|show\s+(?:all|everything|every\s+\w+|them\s+all)(?:\s+(?:of\s+them|the\s+\w+|\w+))?\s+again|show\s+(?:all|everything)(?:\s+of\s+them)?)\W*$/i;
+const UNFILTER_ONE = /\b(?:clear|remove|drop|reset|turn\s+off|undo|lose|delete)\s+(?:the\s+)?(.+?)\s+filter\b|\bstop\s+filtering\s+(?:by|on)\s+(.+)$|\bno\s+(.+?)\s+filter\b/i;
+
+/**
+ * A filter asked for in a message, on a layer with fields.
+ * @param {string} text
+ * @param {{layer: object, fields: object[]}[]} layers  the map's layers with their resolved fields (newest last)
+ * @param {string[]} [recent]  the ids of the layers the last message changed, preferred
+ * @returns {null | {layer: string, where: object[], what: string}
+ *   | {choices: {layer: string, where: object[], what: string, label: string}[], ask: string}}
+ *   where: the layer's filters as they'd be; what: what changed, in words; choices: one per field the words could mean.
+ */
+export function filterRequest(text, layers, recent = []) {
+  const withFields = layers.filter((x) => x.fields?.some((f) => f.label));
+  if (!withFields.length) return null;
+  const lower = String(text).toLowerCase().replace(/[“”]/g, '"').trim();
+  // Which layer: one its words name, else the one the last message changed, else the newest with fields.
+  const said = new Set(wordsOf(lower));
+  const named = withFields.filter((x) => labelWords(x.layer.label || "").some((w) => said.has(w)));
+  const pool = named.length ? named : withFields;
+  const order = [...pool].sort((a, b) => recent.includes(b.layer.id) - recent.includes(a.layer.id));
+  const filtered = pool.filter((x) => x.layer.where?.length);
+  // Every filter off: "show all again", "clear the filters".
+  if (CLEAR.test(lower)) {
+    const l = (filtered.find((x) => recent.includes(x.layer.id)) || filtered.at(-1))?.layer;
+    return l ? { layer: l.id, where: [], what: "every filter off" } : null;
+  }
+  // One off: "remove the beds filter".
+  const one = UNFILTER_ONE.exec(lower);
+  if (one) {
+    const words = one[1] || one[2] || one[3];
+    for (const x of filtered) {
+      const fs = fieldsNamed(words, x.fields.filter((f) => x.layer.where.some((w) => w.field === f.key)));
+      if (fs.length === 1) return { layer: x.layer.id, where: x.layer.where.filter((w) => w.field !== fs[0].key), what: `no filter on ${fs[0].label}` };
+    }
+    return null;
+  }
+  const hide = HIDE.test(lower) && !KEEP.test(lower.split(HIDE)[0]);
+  // "between 2 and 4" is one clause; clauses split at "and", commas, "but".
+  const clauses = lower.replace(/\bbetween\s+(\S+)\s+and\s+/g, "between $1 to ").split(/\s*(?:,(?!\d)|;|\band\b|\bbut\b|\balso\b)\s*/).filter(Boolean);
+  for (const { layer, fields } of order) {
+    const usable = fields.filter((f) => f.label);
+    const parts = clauses.map((c) => clauseFilters(c, usable, labelWords(layer.label || ""))).filter(Boolean);
+    if (!parts.length) continue;
+    // A comparison or blank/set on its own ("price under 1.1M") counts; a
+    // category's value only with "only"/"hide" ("only townhouses"), or said with its field ("scenario us").
+    const cued = KEEP.test(lower) || hide;
+    const kept = parts.filter((p) => cued || p.some((x) => x.conds[0].op !== "in" || fieldsNamed(lower, [x.field]).length));
+    if (!kept.length) continue;
+    const toWhere = (x) => {
+      const conds = hide ? flip(x.conds, x.field) : x.conds;
+      return conds && conds.map((c) => ({ field: x.field.key, ...c }));
+    };
+    const sure = kept.filter((p) => p.length === 1);
+    const unsure = kept.filter((p) => p.length > 1);
+    const base = sure.map((p) => toWhere(p[0])).filter(Boolean).flat();
+    const build = (extra = []) => {
+      const adds = [...base, ...extra];
+      const where = adds.reduce(addFilter, layer.where || []);
+      const what = adds.map((w) => describeFilter(w, usable.find((f) => f.key === w.field))).join(", ");
+      return { layer: layer.id, where, what: `only ${what}` };
+    };
+    // Words that could mean several fields: one choice each (with the rest of the message's filters).
+    if (unsure.length) {
+      const choices = unsure[0].map((x) => ({ ...build(toWhere(x) || []), label: x.field.label })).filter((c) => c.where.length);
+      return choices.length ? { choices, ask: "which of these?" } : null;
+    }
+    if (!base.length) return null;
+    return build();
+  }
+  return null;
 }

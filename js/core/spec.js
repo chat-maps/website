@@ -5,6 +5,7 @@
 import { resolveFeature, elementTypesFor, formatTags, parseTagGuess } from "./catalog.js";
 import { defaultStyleFor, fieldPalette, describeSource, sourceFor, sourceName, restyleForSource } from "../plugins/index.js";
 import { directedLayer } from "./direction.js";
+import { isFilter } from "./where.js";
 import { DEFAULT_COLORS, resolveColor, colorName } from "./colors.js";
 
 
@@ -251,10 +252,11 @@ const WIDTH_TO = {
  * Carry out a reply (js/core/parse.js) on the spec: { area, actions }.
  * `request` is the user's message, used as a check on the reply: an "add" sent
  * as a replace, labels nobody asked for.
- * @returns {{ placesChanged: boolean, refetch: Set<string>, notes: string[] }}
+ * @returns {{ placesChanged: boolean, refetch: Set<string>, refilter: Set<string>, notes: string[] }}
+ *   refilter: layers whose loaded data is to be filtered again (their filters changed)
  */
 export function applyActions(catalog, spec, { area, actions } = {}, request = "") {
-  const ch = { placesChanged: false, refetch: new Set(), notes: [] };
+  const ch = { placesChanged: false, refetch: new Set(), refilter: new Set(), notes: [] };
   const find = (id) => spec.layers.find((l) => l.id.toLowerCase() === String(id).trim().toLowerCase());
   const missing = (a) => ch.notes.push(`ignored a "${a.op}" for ${a.layer ? `layer "${a.layer}", which doesn't exist` : "no layer"}`);
   // A replace for a message that says to add is an add.
@@ -522,6 +524,20 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         for (const n of a.missing || []) ch.notes.push(`there's no pin ${n}`);
         if (a.ambiguous) ch.notes.push(`pins ${a.ambiguous.map((i) => i + 1).join(" and ")} both match: say which number`);
         if (a.unknown) ch.notes.push(`no pin is called “${a.unknown}”`);
+        break;
+      }
+      case "where": {
+        // A layer's filters (js/core/where.js), as they're to be: `what` says the change.
+        const l = find(a.layer);
+        if (!l) missing(a);
+        else {
+          const where = (a.where || []).filter(isFilter);
+          if (where.length) l.where = where;
+          else delete l.where;
+          ch.notes.push(`${l.id}: ${a.what || (where.length ? "filtered" : "every filter off")}`);
+          ch.refilter.add(l.id);
+          touched.add(l.id);
+        }
         break;
       }
       case "labels": {

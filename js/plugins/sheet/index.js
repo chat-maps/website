@@ -151,7 +151,8 @@ const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 // (Rounded before the unit is picked: $999,990 is "$1M", not "$1,000k".)
 const money = (v) => { const r = Math.abs(v) >= 1e4 ? Number(v.toPrecision(3)) : v; return Math.abs(r) >= 1e6 ? `$${DIGITS.format(r / 1e6)}M` : Math.abs(r) >= 1e4 ? `$${DIGITS.format(r / 1e3)}k` : `$${NUM.format(r)}`; };
 const plainNumber = (header) => (v) => (/\byear\b/i.test(header) && Number.isInteger(v) ? String(v) : NUM.format(v));
-const FORMATS = { money: () => money, percent: () => (v) => `${NUM.format(Math.round(v * 1000) / 10)}%`, number: plainNumber };
+// (A percentage is kept as 0–100, as the census plugin's are: "over 5%" is over 5.)
+const FORMATS = { money: () => money, percent: () => (v) => `${NUM.format(Math.round(v * 10) / 10)}%`, number: plainNumber };
 
 // A link's text: the cell's, or the site where the cell just says "link" or is the address.
 const linkText = (shown, url) => {
@@ -165,7 +166,7 @@ export function sheetFields(table) {
   for (const c of table?.columns || []) {
     if (table.lat === c.i || table.lng === c.i) continue;
     const name = `c${c.i}`, why = `column ${c.header} of the sheet`;
-    if (c.kind === "number") out[name] = { type: "number", label: c.header, colorBy: c.header, popup: "end", why, format: FORMATS[c.format](c.header) };
+    if (c.kind === "number") out[name] = { type: "number", label: c.header, colorBy: c.header, popup: "end", why, format: FORMATS[c.format](c.header), ...(c.format === "percent" ? { unit: "%" } : {}) };
     else if (c.kind === "category") out[name] = { label: c.header, colorBy: c.header, popup: "end", why, classes: [...c.classes, BLANK], missing: BLANK.value, colors: [...c.classes.map((x) => x.color), BLANK.color] };
     else out[name] = { label: c.header, popup: "end", why, format: (v, p) => {
       const url = p[`_sheet.l${c.i}`];
@@ -200,7 +201,7 @@ export function placeRows(table, found = [], src = "") {
     for (const c of table.columns) {
       const cell = cells[c.i];
       if (!text(cell)) continue;
-      properties[`_sheet.c${c.i}`] = c.kind === "category" ? norm(text(cell)) : cell.v;
+      properties[`_sheet.c${c.i}`] = c.kind === "category" ? norm(text(cell)) : c.format === "percent" && typeof cell.v === "number" ? Math.round(cell.v * 1e8) / 1e6 : cell.v;
       if (cell.link) properties[`_sheet.l${c.i}`] = cell.link;
     }
     features.push({ type: "Feature", geometry: { type: "Point", coordinates: at }, properties });

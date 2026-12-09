@@ -88,3 +88,97 @@ test("where: saved with the map, broken ones left out", () => {
   delete l.where;
   assert.equal(toDoc(spec).layers[0].where, undefined);
 });
+
+// ---- filters asked for in the chat ----
+import { filterRequest } from "../js/core/where.js";
+
+const HOUSE = [
+  { key: "sheet.c3", label: "Date listed" },
+  { key: "sheet.c4", label: "Date sold" },
+  { key: "sheet.c6", label: "Price (current or sold)", type: "number", format: money },
+  { key: "sheet.c7", label: "Starting price", type: "number", format: money },
+  { key: "sheet.c8", label: "Assessed price 2026", type: "number", format: money },
+  { key: "sheet.c9", label: "Year built", type: "number" },
+  { key: "sheet.c10", label: "List price %age over assessed price", type: "number", unit: "%" },
+  { key: "sheet.c11", label: "Building Type", classes: [{ value: "house", label: "House" }, { value: "townhouse", label: "Townhouse" }, { value: "duplex", label: "Duplex" }, { value: "none", label: "blank" }], missing: "none" },
+  { key: "sheet.c12", label: "Suite?", classes: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "none", label: "blank" }], missing: "none" },
+  { key: "sheet.c16", label: "Beds", type: "number" },
+  { key: "sheet.c17", label: "Baths", type: "number" },
+  { key: "sheet.c20", label: "Garage" },
+  { key: "sheet.c25", label: "Notes" },
+];
+const houses = (where) => ({ layer: { id: "L2", label: "Victoria houses", ...(where ? { where } : {}) }, fields: HOUSE });
+const parks = { layer: { id: "L1", label: "parks" }, fields: [] };
+const ask = (text, where) => filterRequest(text, [parks, houses(where)]);
+
+test("filterRequest: blank or not, from with/without and hide", () => {
+  for (const t of ["only houses without a date sold", "only the ones with no date sold", "hide the ones with a date sold", "just show houses where date sold is blank"])
+    assert.deepEqual(ask(t)?.where, [{ field: "sheet.c4", op: "blank" }], t);
+  for (const t of ["only houses with a date sold", "hide houses without a date sold"]) assert.deepEqual(ask(t)?.where, [{ field: "sheet.c4", op: "set" }], t);
+  assert.equal(ask("only houses with a garage")?.where[0].field, "sheet.c20");
+  assert.equal(ask("only houses without a date sold").layer, "L2");
+  assert.equal(ask("only houses without a date sold").what, "only Date sold: blank");
+});
+
+test("filterRequest: numbers, as typed", () => {
+  const one = (t) => ask(t)?.where;
+  assert.deepEqual(one("only 3+ beds"), [{ field: "sheet.c16", op: ">=", value: 3 }]);
+  assert.deepEqual(one("3 or more beds"), [{ field: "sheet.c16", op: ">=", value: 3 }]);
+  assert.deepEqual(one("at least 2 baths"), [{ field: "sheet.c17", op: ">=", value: 2 }]);
+  assert.deepEqual(one("more than 3 bedrooms"), undefined, "bedrooms isn't Beds (no guessing at other words)");
+  assert.deepEqual(one("more than 3 beds"), [{ field: "sheet.c16", op: ">", value: 3 }]);
+  assert.deepEqual(one("only built after 1950"), [{ field: "sheet.c9", op: ">", value: 1950 }]);
+  assert.deepEqual(one("built since 1950"), [{ field: "sheet.c9", op: ">=", value: 1950 }]);
+  assert.deepEqual(one("year built over 1950"), [{ field: "sheet.c9", op: ">", value: 1950 }]);
+  assert.deepEqual(one("only 2 to 4 beds"), [{ field: "sheet.c16", op: ">=", value: 2 }, { field: "sheet.c16", op: "<=", value: 4 }]);
+  assert.deepEqual(one("beds between 2 and 4"), [{ field: "sheet.c16", op: ">=", value: 2 }, { field: "sheet.c16", op: "<=", value: 4 }]);
+  assert.deepEqual(one("only 3 beds"), [{ field: "sheet.c16", op: ">=", value: 3 }, { field: "sheet.c16", op: "<=", value: 3 }], "a bare number: exactly");
+  assert.deepEqual(one("hide houses under 2 baths"), [{ field: "sheet.c17", op: ">=", value: 2 }], "hide flips the comparison");
+  assert.deepEqual(one("starting price under $1.1M"), [{ field: "sheet.c7", op: "<", value: 1100000 }]);
+  assert.deepEqual(one("starting price at most 950k"), [{ field: "sheet.c7", op: "<=", value: 950000 }]);
+  assert.deepEqual(one("assessed price 2026 under 1,000,000"), [{ field: "sheet.c8", op: "<", value: 1000000 }], "the field's own number isn't the condition");
+});
+
+test("filterRequest: words that fit several fields are a choice", () => {
+  const r = ask("price under 1.1M");
+  assert.deepEqual(r.choices.map((c) => c.label), ["Price (current or sold)", "Starting price", "Assessed price 2026"]);
+  assert.deepEqual(r.choices[1].where, [{ field: "sheet.c7", op: "<", value: 1100000 }]);
+  // (Not the percentage field: an amount isn't a percentage; and the other way round.)
+  assert.deepEqual(ask("only over assessed by more than 5%")?.where, [{ field: "sheet.c10", op: ">", value: 5 }], "a percentage: the percentage field");
+  assert.deepEqual(ask("price under 1100000").choices.length, 4, "a plain number could be any of them");
+  // With the rest of the message's filters in each choice.
+  const r2 = ask("only 3+ beds and price under 1.1M");
+  assert.deepEqual(r2.choices[0].where, [{ field: "sheet.c16", op: ">=", value: 3 }, { field: "sheet.c6", op: "<", value: 1100000 }]);
+  assert.equal(r2.choices[0].what, "only Beds ≥ 3, Price (current or sold) < $1100k");
+});
+
+test("filterRequest: several at once, added to the layer's filters", () => {
+  const r = ask("only houses without a date sold and 3+ beds");
+  assert.deepEqual(r.where, [{ field: "sheet.c4", op: "blank" }, { field: "sheet.c16", op: ">=", value: 3 }]);
+  const r2 = ask("only 4+ beds", [{ field: "sheet.c4", op: "blank" }, { field: "sheet.c16", op: ">=", value: 3 }]);
+  assert.deepEqual(r2.where, [{ field: "sheet.c4", op: "blank" }, { field: "sheet.c16", op: ">=", value: 4 }], "a new bound replaces the old");
+});
+
+test("filterRequest: a category's values", () => {
+  assert.deepEqual(ask("only townhouses")?.where, [{ field: "sheet.c11", op: "in", value: ["townhouse"] }], "a value alone, with 'only'");
+  assert.deepEqual(ask("only building type house or duplex")?.where, [{ field: "sheet.c11", op: "in", value: ["house", "duplex"] }]);
+  assert.deepEqual(ask("hide townhouses")?.where, [{ field: "sheet.c11", op: "in", value: ["house", "duplex", "none"] }]);
+  assert.deepEqual(ask("only suite yes")?.where, [{ field: "sheet.c12", op: "in", value: ["yes"] }]);
+  assert.equal(ask("only yes"), null, "a vague value needs its field");
+  assert.equal(ask("townhouses"), null, "a value alone, without 'only', isn't a filter");
+});
+
+test("filterRequest: filters off", () => {
+  const on = [{ field: "sheet.c4", op: "blank" }, { field: "sheet.c16", op: ">=", value: 3 }];
+  for (const t of ["show all again", "clear the filters", "remove filters", "show all houses again", "unfilter", "show everything"])
+    assert.deepEqual(ask(t, on)?.where, [], t);
+  assert.deepEqual(ask("remove the beds filter", on)?.where, [{ field: "sheet.c4", op: "blank" }]);
+  assert.equal(ask("remove the beds filter", on).what, "no filter on Beds");
+  assert.equal(ask("show all again"), null, "nothing filtered: not a filter request");
+});
+
+test("filterRequest: not other messages", () => {
+  for (const t of ["show parks", "make the houses red", "remove the parks", "only parks", "hide the houses", "colour the houses by price", "add schools and cafes", "pin 35 dekay st"])
+    assert.equal(ask(t), null, t);
+  assert.equal(filterRequest("only 3+ beds", [parks]), null, "no layer with fields");
+});

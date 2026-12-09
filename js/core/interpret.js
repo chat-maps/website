@@ -9,6 +9,7 @@ import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPins } from "./pins.js";
 import { sourceIn, labelFor } from "../plugins/index.js";
+import { filterRequest } from "./where.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -22,13 +23,24 @@ import { sourceIn, labelFor } from "../plugins/index.js";
  *   name in the area (js/core/data.js findNamed), for a message read as "show <a name>"
  * @param {(number: string, bbox: number[]|null) => Promise<object[]>} [o.findAddress]  features with
  *   that house number in the box (null: the area; js/core/data.js findAddress), to pin an address
- * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[],
+ * @param {(layer: object) => object[]} [o.fields]  a layer's resolved fields (js/plugins/), for filters
+ *   on them ("only 3+ beds": js/core/where.js)
+ * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[], filterChoices: object[],
  *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.
+ *   filterChoices: filters its words could mean, one per field ({ layer, where, what, label }), to offer.
  */
-export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress }) {
+export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress, fields }) {
   // A link to data a plugin reads (a Google Sheet) is a layer of it, whatever else the message says (below).
   const given = sourceIn(text);
+  // A filter on a layer's fields ("only houses without a date sold"): just that.
+  const filter = !given && fields ? filterRequest(text, spec.layers.map((layer) => ({ layer, fields: fields(layer) || [] })), spec.recent || []) : null;
+  if (filter) {
+    const reply = filter.choices ? { area: [], actions: [] } : { area: [], actions: [{ op: "where", layer: filter.layer, where: filter.where, what: filter.what }] };
+    const changes = applyActions(catalog, spec, reply, text);
+    if (filter.choices) changes.notes.push(`“${text.trim()}”: ${filter.ask}`);
+    return { reply, changes: { ...changes, missingPlaces: [] }, pinChoices: [], filterChoices: filter.choices || [], by: "parser", suggestions: [] };
+  }
   const spotted = given ? [] : await spotPlaces(text, { near, fetch });
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   // "pin 35 Dekay St" is an address to pin, and "pin kaufman lofts" a name
@@ -152,7 +164,7 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   if (sourceNote) changes.notes.push(sourceNote);
   if (pinChoices.length) changes.notes.push(`${pinChoices.length} places match “${pinWanted || `${address.number} ${address.street}`}”: which one?${pinChoices.length > 8 ? " (the first 8)" : ""}`);
   pinChoices = pinChoices.slice(0, 8);
-  return { reply, changes, pinChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };
+  return { reply, changes, pinChoices, filterChoices: [], by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };
 }
 
 /**
