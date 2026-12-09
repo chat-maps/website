@@ -63,6 +63,14 @@ function distanceKm([lon, lat], [w, s, e, n]) {
   return Math.hypot(dx, dy) * 111;
 }
 
+// Rough area in km² of a place's box.
+const boxKm2 = ([w, s, e, n]) => (e - w) * 111 * Math.cos((((s + n) / 2) * Math.PI) / 180) * (n - s) * 111;
+// A box this big (a state, a province) is far past what the app can map
+// (js/core/data.js MAX_TILES): Victoria, Australia is about 460,000 km²,
+// Haute-Savoie about 7,800.
+const MAPPABLE_KM2 = 20000;
+const TOO_BIG = 40; // about a city's lead from being nearby
+
 function score(place, query, near) {
   let s = place.q * 10 + place.p * 3 + (normalize(place.name) === query ? 120 : 0);
   // Nearby places first: up to the gap between a city and a world capital.
@@ -86,9 +94,15 @@ export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = gl
   if (!key || (key.length < 2 && !key.startsWith("u"))) return []; // wait for a second letter
   const places = await loadShard(key, fetchFn, base);
   const seen = new Set();
-  return places
-    .filter((p) => matches(p, q))
-    .map((p) => ({ p, s: score(p, q, near) }))
+  const hits = places.filter((p) => matches(p, q));
+  // Two places of that name about as well known, one too big to map
+  // (Victoria, Australia, and Victoria, BC): the one that can be mapped,
+  // unless the big one is near.
+  const exact = hits.filter((p) => normalize(p.name) === q);
+  const big = (p) => boxKm2(p.bbox) > MAPPABLE_KM2;
+  const outdone = (p) => big(p) && exact.includes(p) && exact.some((o) => !big(o) && o.q >= p.q - 1);
+  return hits
+    .map((p) => ({ p, s: score(p, q, near) - (outdone(p) ? TOO_BIG : 0) }))
     .sort((a, b) => b.s - a.s || (a.p.osm < b.p.osm ? -1 : 1))
     .map((x) => x.p)
     .filter((p) => {

@@ -101,6 +101,16 @@ test("index: well-known places come first", async () => {
   assert.equal((await top("canada")).kind, "country");
 });
 
+test("index: of two places about as well known, the one small enough to map, unless the big one is near", async () => {
+  const at = async (q, near) => { const p = await top(q, near); return `${p.name}, ${p.context}`; };
+  for (const near of [undefined, [-80.5, 43.4], [6.84, 46.26]]) assert.equal(await at("victoria", near), "Victoria, British Columbia, Canada");
+  assert.equal(await at("victoria", [144.96, -37.81]), "Victoria, Australia", "near Melbourne: the state");
+  // Alone, or only rivalled by lesser places, a big place is still found.
+  assert.equal(await at("texas"), "Texas, United States");
+  assert.equal((await top("canada")).kind, "country");
+  assert.equal((await top("ontario")).context, "Canada");
+});
+
 test("index: a place with its region abbreviated (Victoria, BC)", async () => {
   for (const q of ["victoria bc", "Victoria, BC", "Victoria, BC, Canada"]) {
     assert.equal((await findPlaces([q], { fetch: real })).found[0]?.osm, "r2221062", q);
