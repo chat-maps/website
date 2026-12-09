@@ -16,6 +16,7 @@
   },
   "type": "module",
   "devDependencies": {
-    "@duckdb/node-api": "^2.0.1-r.1"
+    "@duckdb/node-api": "^2.0.1-r.1",
+    "marked": "^18.4.1"
   }
 }

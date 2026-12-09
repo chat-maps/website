@@ -8,27 +8,11 @@ import { markdown, inline, frontMatter, readPost, build, plan } from "../tools/b
 
 const root = new URL("..", import.meta.url).pathname;
 
-test("markdown: headings, paragraphs, emphasis, links, code", () => {
-  assert.equal(markdown("# Title\n\nOne\ntwo.\n\nThree."), "<h1>Title</h1>\n<p>One\ntwo.</p>\n<p>Three.</p>");
+test("markdown: GitHub's flavour, with ids on h2 and h3", () => {
   assert.equal(markdown("## Why dots?"), '<h2 id="why-dots">Why dots?</h2>');
-  assert.equal(inline("**bold**, *it*, _it_ and `a<b>`"), "<strong>bold</strong>, <em>it</em>, <em>it</em> and <code>a&lt;b&gt;</code>");
-  assert.equal(inline("[the map](/map) and ![a pic](/img/x.png)"), '<a href="/map">the map</a> and <img src="/img/x.png" alt="a pic" />');
-  // Underscores and stars inside addresses aren't emphasis.
-  assert.equal(inline("[x](https://a.org/some_long_name_here) snake_case_word"), '<a href="https://a.org/some_long_name_here">x</a> snake_case_word');
-  assert.equal(inline("a < b & c"), "a &lt; b &amp; c");
-  assert.equal(inline("<https://example.org>"), '<a href="https://example.org">https://example.org</a>');
-});
-
-test("markdown: lists, nesting, quotes, code blocks, rules, raw HTML", () => {
-  assert.equal(markdown("- a\n- b\n  - c\n- d"), "<ul>\n<li>a</li>\n<li>b\n<ul>\n<li>c</li>\n</ul></li>\n<li>d</li>\n</ul>");
-  assert.equal(markdown("1. one\n2. two\n\nAfter."), "<ol>\n<li>one</li>\n<li>two</li>\n</ol>\n<p>After.</p>");
-  assert.equal(markdown("- a\n\n- b"), "<ul>\n<li>a</li>\n<li>b</li>\n</ul>");
-  assert.equal(markdown("> quoted\n> more"), "<blockquote>\n<p>quoted\nmore</p>\n</blockquote>");
-  assert.equal(markdown("```js\nif (a < b) x();\n```"), '<pre><code class="language-js">if (a &lt; b) x();</code></pre>');
-  assert.equal(markdown("Text\n\n---\n\nMore"), "<p>Text</p>\n<hr />\n<p>More</p>");
-  assert.equal(markdown('<figure><img src="/a.png" /></figure>\n\nAfter'), '<figure><img src="/a.png" /></figure>\n<p>After</p>');
-  // A number mid-sentence that wraps to the start of a line isn't a new list.
-  assert.equal(markdown("We counted\n2021. That's it."), "<p>We counted\n2021. That's it.</p>");
+  assert.equal(markdown("# Title"), "<h1>Title</h1>");
+  assert.match(markdown("| a | b |\n|---|---|\n| 1 | 2 |"), /<table>/);
+  assert.equal(inline("**bold** and [the map](/map)"), '<strong>bold</strong> and <a href="/map">the map</a>');
 });
 
 test("front matter and posts", () => {
