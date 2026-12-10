@@ -125,15 +125,16 @@ async function checkSize(bbox, what) {
 
 /**
  * The outline of a place from the place index: its OSM boundary relation's
- * (Multi)Polygon, or null when it has none ("n…" places), it's too large, or
- * it can't be assembled. Callers fall back to the place's box.
+ * (Multi)Polygon, or a park's or ski area's way, or null when it has none
+ * ("n…" places), it's too large, or it can't be assembled. Callers fall back to the place's box.
  */
 export async function fetchOutline(place, { onProgress, signal } = {}) {
-  const m = /^r(\d+)$/.exec(place.osm || "");
+  // A boundary relation, or a way drawn round a park or a ski area.
+  const m = /^([rw])(\d+)$/.exec(place.osm || "");
   if (!m) return null;
-  const id = Number(m[1]);
+  const id = Number(m[2]);
   if ((await (await getGob()).tileCount(place.bbox)) > MAX_TILES) return null;
-  const fc = await query({ bbox: place.bbox, filter: ["relation", id], onProgress, signal });
+  const fc = await query({ bbox: place.bbox, filter: [m[1] === "r" ? "relation" : "way", id], onProgress, signal });
   const g = fc.features[0]?.geometry;
   return g && (g.type === "Polygon" || g.type === "MultiPolygon") ? g : null;
 }

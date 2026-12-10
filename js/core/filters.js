@@ -58,8 +58,9 @@ const isBoundary = (tags, type) => type === "relation" && (tags.type === "bounda
 
 const FILTERS = {
   layer: layerFilter,
-  // One relation by id (a place's outline).
+  // One relation or way by id (a place's outline: a city's boundary, a park).
   relation: (id) => (_tags, type, fid) => type === "relation" && fid === id,
+  way: (id) => (_tags, type, fid) => type === "way" && fid === id,
   // Named, or branded, `name` as whole words (js/core/data.js findNamed).
   name: (name) => {
     const want = norm(name);

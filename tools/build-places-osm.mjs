@@ -25,6 +25,9 @@
 // - Settlements drawn as multipolygons rather than boundaries.
 // - Cities and towns that OSM maps only as a point, unless a place above
 //   stands for them.
+// - Destinations: ski areas, universities, parks and protected areas with a
+//   name, 20 ha or more or well known (ski areas whatever their size), each
+//   also under its alt_name, short_name and official_name.
 // Relations whose rings don't close or cross (China's, mid-edit) are drawn
 // from their ways, closing the gaps; see closeGaps in osm-relations.mjs.
 //
@@ -391,13 +394,89 @@ SELECT p.oid,
 FROM p_only p JOIN containers c ON ST_Intersects(c.g, p.g)
 GROUP BY 1`);
 
+// Destinations that can be the map's area as a place can: ski areas,
+// universities, parks and protected areas ("ski runs at Whistler Blackcomb",
+// "add ubc"; issues #31, #32, #9). A national park is a park.
+step("reading destinations…");
+const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () => {
+  execFileSync(osmium, ["tags-filter", "-O", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
+    "wr/boundary=national_park,protected_area", "-o", join(cacheDir, "dest.osm.pbf")], { stdio: "inherit" });
+});
+const destShapes = await make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
+  const config = join(cacheDir, "dest-export.json");
+  writeFileSync(config, JSON.stringify({
+    attributes: { type: true, id: true },
+    include_tags: ["name", "name:en", "alt_name", "short_name", "official_name", "wikidata", "landuse", "amenity", "leisure", "boundary"],
+  }));
+  execFileSync(osmium, ["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
+    "-x", "print_record_separator=false", destPbf, "-o", join(cacheDir, "dest.geojsonseq")], { stdio: "inherit" });
+});
+await run(`
+CREATE OR REPLACE TABLE d AS
+SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10000 AS ha FROM (
+  SELECT substr(properties->>'@type', 1, 1) || (properties->>'@id') AS osm,
+    properties->>'name' AS name, properties->>'name:en' AS name_en,
+    -- Also found as: "UBC Vancouver" (alt_name), "Algonquin Park" (short_name),
+    -- and without a leading "The".
+    list_distinct(list_filter(list_transform(
+      list_concat(string_split(coalesce(properties->>'alt_name', ''), ';'),
+        [properties->>'short_name', properties->>'official_name', regexp_extract(properties->>'name', '^The (.+)$', 1)]),
+      x -> trim(x)), x -> x IS NOT NULL AND x <> '' AND x <> properties->>'name' AND x IS DISTINCT FROM properties->>'name:en')) AS aliases,
+    regexp_extract(properties->>'wikidata', '^Q\\d+') AS wikidata,
+    CASE WHEN properties->>'landuse' = 'winter_sports' THEN 'ski_area'
+         WHEN properties->>'amenity' = 'university' THEN 'university'
+         WHEN properties->>'boundary' = 'national_park' OR properties->>'leisure' = 'park' THEN 'park'
+         WHEN properties->>'boundary' = 'protected_area' OR properties->>'leisure' = 'nature_reserve' THEN 'protected_area' END AS kind,
+    ST_GeomFromGeoJSON(geometry) AS g
+  FROM read_json('${destShapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
+  WHERE properties->>'name' IS NOT NULL)
+WHERE kind IS NOT NULL`);
+
 step("joining QRank…");
 // Only the items used here: joining all of QRank (millions of rows) twice
 // against the shapes runs out of memory.
 await run(`
 CREATE OR REPLACE TABLE q AS
 SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')
-WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only)`);
+WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d)`);
+
+// Which destinations: named, and 20 ha or more or well known (QRank 10,000 and
+// up keeps Russell Square; a Wikidata item alone doesn't: dozens of tiny
+// "Central Park"s have one). Ski areas whatever their size. Not ones that are
+// an admin place too.
+step("choosing destinations…");
+await run(`
+CREATE OR REPLACE TABLE dk AS
+SELECT d.*, q.qrank FROM d LEFT JOIN q USING (wikidata)
+WHERE (d.kind = 'ski_area' OR d.ha >= 20 OR q.qrank >= 10000)
+  AND (d.wikidata IS NULL OR d.wikidata NOT IN (SELECT wikidata FROM b WHERE wikidata IS NOT NULL))`);
+// One place mapped twice (a national park as both boundary=national_park and
+// boundary=protected_area, or a park's way inside its protected area): keep
+// the biggest, per Wikidata item and per name where their boxes overlap.
+await run(`
+DELETE FROM dk WHERE osm IN (
+  SELECT osm FROM (SELECT osm, row_number() OVER (PARTITION BY wikidata ORDER BY ha DESC, osm) AS rk FROM dk WHERE wikidata IS NOT NULL)
+  WHERE rk > 1)`);
+await run(`
+DELETE FROM dk WHERE osm IN (
+  SELECT y.osm FROM dk x JOIN dk y ON lower(x.name) = lower(y.name) AND x.osm <> y.osm
+    AND ST_Intersects(ST_Envelope(x.g), ST_Envelope(y.g)) AND (x.ha > y.ha OR (x.ha = y.ha AND x.osm < y.osm)))`);
+// A destination's context starts with the town it's in: the smallest
+// settlement or municipality around a point inside it.
+await run(`
+CREATE OR REPLACE TABLE towns AS
+SELECT oid, coalesce(name_en, name) AS name, ST_Area(g) AS area, g FROM b
+WHERE kind IN ('megacity', 'city', 'town', 'village', 'hamlet', 'localadmin', 'locality')`);
+await run(`
+CREATE OR REPLACE TABLE d_parents AS
+WITH pt AS (SELECT osm, ST_PointOnSurface(g) AS pt FROM dk),
+t AS (SELECT pt.osm, first(t.name ORDER BY t.area, t.oid) AS town FROM pt JOIN towns t ON ST_Intersects(t.g, pt.pt) GROUP BY 1),
+c AS (
+  SELECT pt.osm,
+    first(coalesce(c.name_en, c.name) ORDER BY c.lvl DESC, c.oid) FILTER (WHERE c.lvl > 2) AS region,
+    first(coalesce(c.name_en, c.name) ORDER BY c.oid) FILTER (WHERE c.lvl = 2) AS country
+  FROM pt JOIN containers c ON ST_Intersects(c.g, pt.pt) GROUP BY 1)
+SELECT pt.osm, t.town, c.region, c.country FROM pt LEFT JOIN t USING (osm) LEFT JOIN c USING (osm)`);
 
 await run(`
 CREATE OR REPLACE TABLE out AS
@@ -405,20 +484,28 @@ SELECT 'r' || b.oid AS osm, b.name, b.name_en, b.kind, pr.region, pr.country, b.
   -- Birmingham's boundary is the council district (Q20986424); its city node
   -- has the city's item, which is the one people look at.
   greatest(q.qrank, qn.qrank) AS qrank,
-  ST_XMin(b.g) AS w, ST_YMin(b.g) AS s, ST_XMax(b.g) AS e, ST_YMax(b.g) AS n
+  ST_XMin(b.g) AS w, ST_YMin(b.g) AS s, ST_XMax(b.g) AS e, ST_YMax(b.g) AS n, NULL::VARCHAR AS town
 FROM b LEFT JOIN parents pr USING (oid) LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata
 UNION ALL
 SELECT 'n' || p.oid, p.name, p.name_en, p.place, pp.region, pp.country, p.population, q.qrank,
-  ST_X(p.g) - r / cos(radians(ST_Y(p.g))), ST_Y(p.g) - r, ST_X(p.g) + r / cos(radians(ST_Y(p.g))), ST_Y(p.g) + r
+  ST_X(p.g) - r / cos(radians(ST_Y(p.g))), ST_Y(p.g) - r, ST_X(p.g) + r / cos(radians(ST_Y(p.g))), ST_Y(p.g) + r, NULL
 FROM (SELECT *, greatest(2, least(25, 0.008 * sqrt(coalesce(population, 0)))) / 111.0 AS r FROM p_only) p
 LEFT JOIN p_parents pp USING (oid) LEFT JOIN q USING (wikidata)`);
 // A boundary named after its town is still found by its own name ("Greater
 // London", "Municipality of Jasper").
 await run(`
 INSERT INTO out
-SELECT o.osm, b.own_name, NULL, o.kind, o.region, o.country, o.population, o.qrank, o.w, o.s, o.e, o.n
+SELECT o.osm, b.own_name, NULL, o.kind, o.region, o.country, o.population, o.qrank, o.w, o.s, o.e, o.n, NULL
 FROM out o JOIN b ON o.osm = 'r' || b.oid
 WHERE b.own_name <> coalesce(b.name_en, b.name)`);
+// Destinations, each also under its other names. Their size in hectares
+// stands in for population, for ranking.
+await run(`
+INSERT INTO out
+SELECT dk.osm, n.name, CASE WHEN n.main THEN dk.name_en END, dk.kind, dp.region, dp.country, round(dk.ha), dk.qrank,
+  ST_XMin(dk.g), ST_YMin(dk.g), ST_XMax(dk.g), ST_YMax(dk.g), dp.town
+FROM dk JOIN d_parents dp USING (osm),
+  LATERAL (SELECT dk.name AS name, true AS main UNION ALL SELECT unnest(dk.aliases), false) n`);
 const rows = await all(`SELECT * FROM out ORDER BY osm`);
 step(`${rows.length} places`);
 
@@ -427,8 +514,9 @@ const lines = rows.map((r) =>
     osm: r.osm,
     name: r.name_en || r.name,
     kind: r.kind,
-    // Region and country, enough to tell same-named places apart.
-    context: [r.kind === "region" || r.kind === "country" ? null : r.region, r.kind === "country" ? null : r.country].filter(Boolean).join(", "),
+    // Region and country, enough to tell same-named places apart; a park's or
+    // ski area's town first.
+    context: [r.town, r.kind === "region" || r.kind === "country" ? null : r.region, r.kind === "country" ? null : r.country].filter(Boolean).join(", "),
     bbox: [r.w, r.s, r.e, r.n],
     qrank: r.qrank,
     population: r.population,

@@ -6,14 +6,17 @@
 //
 // Each place is a line, keyed by its name, tab-separated:
 //   osm  name  kind  context  w,s,e,n  qrankBucket  populationBucket
-// osm is "r123" for a place with an OSM boundary relation, or "n456" for a
-// city or town that OSM only has as a point; its box is then approximate.
+// osm is "r123" for a place with an OSM boundary relation, "w789" for a park,
+// ski area or campus drawn as one way, or "n456" for a city or town that OSM
+// only has as a point; its box is then approximate. Parks, protected areas,
+// ski areas and universities have the town they're in first in their context.
 
 import { open } from "../../packages/rangetrie/src/index.js";
 
 // Index into this list is the "kind" column.
-export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet"];
-const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city" };
+export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet",
+  "ski_area", "university", "park", "protected_area"];
+const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city", ski_area: "ski area", protected_area: "protected area" };
 
 /** Lowercase, strip accents, and reduce to space-separated words (any script). */
 export function normalize(s) {
