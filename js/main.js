@@ -39,7 +39,7 @@ import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, loadChoice, restOutline, isBig, readParts, countOf } from "./core/parts.js";
+import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -2458,9 +2458,18 @@ function offerDowntown(place, dt, held) {
   const order = dt.parts || [];
   const picked = new Set(order.slice(0, dt.n).map((p) => p.osm));
   const outlines = new Map(); // osm → part with its outline
-  const shownCount = () => Math.min(order.length, Math.max(picked.size, ...order.map((p, i) => (picked.has(p.osm) ? i + 1 : 0))) + 6);
+  // Drawn, to click: the picked parts and the nearest others by distance
+  // (an oversized one too, Chicago's Near West Side, though Bigger leaves it
+  // till last); only ever more, so a part clicked off doesn't take the
+  // farthest drawn one with it.
+  const byDist = [...order].sort((a, b) => kmBetween(dt.middle, a.centre) - kmBetween(dt.middle, b.centre));
+  let shownMax = 0;
+  const shown = () => {
+    shownMax = Math.min(byDist.length, Math.max(shownMax, ...byDist.map((p, i) => (picked.has(p.osm) ? i + 7 : 0))));
+    return byDist.filter((p, i) => i < shownMax || picked.has(p.osm));
+  };
   const ensure = async () => {
-    const want = order.slice(0, shownCount()).filter((p) => !outlines.has(p.osm)).map((p) => p.osm);
+    const want = shown().filter((p) => !outlines.has(p.osm)).map((p) => p.osm);
     if (!want.length) return;
     for (const x of await readParts(want)) outlines.set(x.osm, x);
   };
@@ -2493,8 +2502,7 @@ function offerDowntown(place, dt, held) {
     smaller.disabled = ps.length <= 1;
     bigger.disabled = ps.length >= order.length;
     // Outlines where read; dots (from the summary) till then.
-    const shown = order.slice(0, shownCount()).map((p) => outlines.get(p.osm) || { osm: p.osm, name: p.name, geometry: { type: "Point", coordinates: p.centre } });
-    drawParts(shown, picked);
+    drawParts(shown().map((p) => outlines.get(p.osm) || { osm: p.osm, name: p.name, geometry: { type: "Point", coordinates: p.centre } }), picked);
   };
   const refresh = () => { draw(); ensure().then(draw, (err) => logEvent("error", `downtown parts: ${err.message}`)); };
   // Bigger: the nearest part not picked, no bigger than the downtown so far
