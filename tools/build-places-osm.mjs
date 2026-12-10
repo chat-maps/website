@@ -421,7 +421,7 @@ SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10
     list_distinct(list_filter(list_transform(
       list_concat(string_split(coalesce(properties->>'alt_name', ''), ';'),
         [properties->>'short_name', properties->>'official_name', regexp_extract(properties->>'name', '^The (.+)$', 1)]),
-      x -> trim(x)), x -> x IS NOT NULL AND x <> '' AND x <> properties->>'name' AND x IS DISTINCT FROM properties->>'name:en')) AS aliases,
+      lambda x: trim(x)), lambda x: x IS NOT NULL AND x <> '' AND x <> properties->>'name' AND x IS DISTINCT FROM properties->>'name:en')) AS aliases,
     regexp_extract(properties->>'wikidata', '^Q\\d+') AS wikidata,
     CASE WHEN properties->>'landuse' = 'winter_sports' THEN 'ski_area'
          WHEN properties->>'amenity' = 'university' THEN 'university'
