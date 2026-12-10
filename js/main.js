@@ -1262,9 +1262,9 @@ function offerFilters(choices, text) {
 // Places as you type the area ("parks in wat…", "zoom to tor…", "add
 // wat…", issue #82), from the place index: Enter or a click puts the one
 // highlighted in the message and sends it; Tab puts it in without sending
-// ("…and kitch…" next). After "add", words that read as a layer ("add
-// parks") highlight none until the arrows choose one, so Enter sends them
-// as typed. The place picked is the one the message means
+// ("…and kitch…" next). After "add", words that read as a layer as spelt
+// ("add parks", not "add paris") highlight none until the arrows choose
+// one, so Enter sends them as typed. The place picked is the one the message means
 // (js/core/interpret.js `picked`).
 function setupPinSuggest() {
   const input = $("#input");

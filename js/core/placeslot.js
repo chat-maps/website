@@ -4,9 +4,10 @@
 // tor", "map of cha"), "add" ("add wat"), or "and" after one of those
 // ("parks in guelph and kitch"). A comma doesn't start another: "waterloo,
 // ont" is Waterloo in Ontario. Enter picks the first place suggested,
-// unless after "add" the words read as a layer (pickFirst).
+// unless after "add" the words read as a layer as spelt (pickFirst).
 
 import { parseRequest } from "./parse.js";
+import { tokenize } from "./catalog.js";
 import { emptySpec } from "./spec.js";
 
 // Words that move the map, as js/core/interpret.js MOVE_TO reads them.
@@ -45,10 +46,14 @@ export function placeSlot(text) {
 
 /**
  * Whether Enter should pick the first place suggested for this slot: yes,
- * but not after "add" when the words typed already read as a layer ("add
- * parks", not Parks, Louisiana; "add wat" is a place being typed).
+ * but not after "add" when the words typed already read as a layer, spelt
+ * as the catalog spells them ("add parks", not Parks, Louisiana). A reading
+ * that guesses at a misspelling doesn't count: "add paris" is Paris, not
+ * parks, as a word spelt right is never taken for a misspelling elsewhere
+ * (js/core/catalog.js `words`).
  */
 export function pickFirst(slot, catalog) {
-  if (slot.after !== "add") return true;
-  return !catalog || !parseRequest(catalog, emptySpec(), `add ${slot.typed}`)?.actions?.length;
+  if (slot.after !== "add" || !catalog) return true;
+  const spelt = tokenize(slot.typed).every((w) => catalog.words.has(w));
+  return !(spelt && parseRequest(catalog, emptySpec(), `add ${slot.typed}`)?.actions?.length);
 }

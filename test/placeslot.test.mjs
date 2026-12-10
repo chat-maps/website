@@ -69,7 +69,7 @@ test("several places, one of them picked", async () => {
   assert.deepEqual(spec.places.map((p) => [p.name, p.osm === "r129219"]), [["Guelph", false], ["Waterloo", true]]);
 });
 
-test("Enter picks the first place, even after 'add', unless the words read as a layer", () => {
-  for (const text of ["add wat", "add kitch", "add toro", "add guelph", "parks in par", "zoom to par", "parks in Parks"]) assert.equal(pickFirst(placeSlot(text), catalog), true, text);
-  for (const text of ["add parks", "add schools", "add bike lanes", "add cafes"]) assert.equal(pickFirst(placeSlot(text), catalog), false, text);
+test("Enter picks the first place, even after 'add', unless the words read as a layer as spelt", () => {
+  for (const text of ["add wat", "add kitch", "add toro", "add guelph", "add paris", "add rome", "parks in par", "zoom to par", "parks in Parks"]) assert.equal(pickFirst(placeSlot(text), catalog), true, text);
+  for (const text of ["add parks", "add park", "add schools", "add bike lanes", "add cafes", "add water"]) assert.equal(pickFirst(placeSlot(text), catalog), false, text);
 });
