@@ -1,5 +1,5 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
-import { fetchLayer, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
+import { fetchLayer, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
@@ -31,7 +31,8 @@ import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox, pickTest, picksTest, pickedText } from "./core/layerbar.js";
-import { nearestPin } from "./core/distance.js";
+import { nearestWalk } from "./core/distance.js";
+import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
 
@@ -984,25 +985,60 @@ function renderLayerRows(l, s) {
   // Sorted by the pins: metres to the nearest, each thing worked out once for these pins.
   const pins = state.spec.pins || [];
   const byPin = listView.sort === "pin" && pins.length > 0;
-  const pinsKey = JSON.stringify(pins.map((p) => [p.lng, p.lat]));
-  const near = (it) => { if (it._pinsKey !== pinsKey) Object.assign(it, { _pinsKey: pinsKey, _near: nearestPin(it.features, pins) }); return it._near; };
+  // On foot, once each pin's walks are worked out (as the crow flies till then).
+  const walks = byPin ? pins.map((p) => walkFrom(l, p)) : [];
+  const pinsKey = JSON.stringify([pins.map((p) => [p.lng, p.lat]), walks.map((w) => (w ? 1 : 0))]);
+  const near = (it) => { if (it._pinsKey !== pinsKey) Object.assign(it, { _pinsKey: pinsKey, _near: nearestWalk(it.features, pins, walks, walkTo) }); return it._near; };
   const nearOf = (it) => near(it)?.metres ?? null;
   const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, nearOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
     const n = byPin ? near(it) : null;
     // As the crow flies; with several pins, which it's closest to.
-    const size = n ? (n.metres === 0 ? "at the pin" : formatLength(n.metres)) : it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
+    const size = n ? (n.metres === 0 ? "at the pin" : `${n.how === "walk" ? "" : "~"}${formatLength(n.metres)}`) : it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
     const facts = n && pins.length > 1 ? [`closest to ${pinName(pins[n.pin], n.pin)}`, ...it.facts].slice(0, 2) : it.facts;
     return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
       el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, facts.length ? el("span", { class: "facts" }, facts.join(" · ")) : null),
-      el("span", { class: "v", title: n ? "as the crow flies, to its nearest part: across rivers and highways too" : "" }, size),
+      el("span", { class: `v${n && n.how !== "walk" ? " muted" : ""}`, title: n ? WALK_WHY[n.how] : "" }, size),
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
   if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
   if (!sorted.length) rows.push(el("li", { class: "more muted" }, q || listView.picks.length ? "none match" : listView.inView ? "none in view" : "nothing named"));
   endListHover();
   list.replaceChildren(...rows);
+}
+
+// Walking distances from the pins (js/core/routing.js): the paths and
+// streets within WALK_MAX of a pin, searched outward from it once; the
+// layer's list is drawn again when it's done. By pin position.
+const WALK_MAX = 3000; // metres walked
+const WALK_WHY = {
+  walk: "walking, along paths and streets in OpenStreetMap, to its nearest part",
+  crow: `as the crow flies: no walk found within ${WALK_MAX / 1000} km along OpenStreetMap's paths and streets`,
+  pending: "as the crow flies, while the walk is worked out",
+};
+const walkCache = new Map(); // "lng,lat" -> { graph, run } or { failed }; a promise while worked out
+function walkFrom(l, pin) {
+  const k = `${pin.lng},${pin.lat}`;
+  const w = walkCache.get(k);
+  if (w && !(w instanceof Promise)) return w;
+  if (!w) {
+    // Kept for these pins only.
+    const keep = new Set((state.spec.pins || []).map((p) => `${p.lng},${p.lat}`));
+    for (const key of walkCache.keys()) if (!keep.has(key)) walkCache.delete(key);
+    const dy = (WALK_MAX + 300) / 111195, dx = dy / Math.cos((pin.lat * Math.PI) / 180);
+    const p = walkways([pin.lng - dx, pin.lat - dy, pin.lng + dx, pin.lat + dy])
+      .then((ways) => { const graph = buildGraph(ways); return { graph, run: distancesFrom(graph, [pin.lng, pin.lat], { max: WALK_MAX }) }; })
+      .catch((err) => { logEvent("error", `walking distances: ${err.message}`); return { failed: true }; })
+      .then((done) => {
+        if (walkCache.get(k) !== p) return;
+        walkCache.set(k, done);
+        const shown = state.spec.layers.find((x) => x.id === state.inspecting);
+        if (shown && summaryOf(shown) && listView.sort === "pin") renderLayerRows(shown, summaryOf(shown));
+      });
+    walkCache.set(k, p);
+  }
+  return null;
 }
 
 // "In view": the list follows the map.

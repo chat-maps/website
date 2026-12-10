@@ -1,6 +1,7 @@
-// How far things are from the pins (js/core/pins.js), as the crow flies: to
-// the nearest part of a thing (a park's edge, a trail's nearest stretch),
-// none from inside it. For the layer's panel: sorted by it, and the distance
+// How far things are from the pins (js/core/pins.js): walking, along paths
+// and streets (js/core/routing.js), where the walk is worked out; else as
+// the crow flies. To the nearest part of a thing (a park's edge, a trail's
+// nearest stretch), none from inside it. For the layer's panel: sorted by it, and the distance
 // on each row ("650 m", or "400 m from 35 Dekay St" with several pins).
 // Issue #6.
 
@@ -61,6 +62,33 @@ export function nearestPin(features, pins = []) {
   pins.forEach((pin, i) => {
     const m = Math.min(...fs.map((f) => distanceTo([pin.lng, pin.lat], f.geometry)));
     if (!best || m < best.metres) best = { pin: i, metres: m };
+  });
+  return best;
+}
+
+/**
+ * The nearest pin to a thing on foot: walks[i] is pin i's search
+ * ({ graph, run }: js/core/routing.js), null while it's worked out, or
+ * { failed: true }. { pin, metres, how: "walk" | "crow" (no walk found
+ * to it: as the crow flies) | "pending" (as the crow flies, for now) }, or null without pins.
+ */
+export function nearestWalk(features, pins = [], walks = [], walkTo) {
+  if (!pins.length) return null;
+  const inArea = features.filter((f) => !f.properties?._outside);
+  const fs = inArea.length ? inArea : features;
+  let best = null;
+  pins.forEach((pin, i) => {
+    const crow = Math.min(...fs.map((f) => distanceTo([pin.lng, pin.lat], f.geometry)));
+    const w = walks[i];
+    let c;
+    if (crow === 0) c = { pin: i, metres: 0, how: "walk" }; // the pin is in it
+    else if (!w) c = { pin: i, metres: crow, how: "pending" };
+    else if (w.failed || !w.run) c = { pin: i, metres: crow, how: "crow" };
+    else {
+      const m = Math.min(...fs.map((f) => walkTo(w.graph, w.run, f.geometry)?.metres ?? Infinity));
+      c = Number.isFinite(m) ? { pin: i, metres: m, how: "walk" } : { pin: i, metres: crow, how: "crow" };
+    }
+    if (!best || c.metres < best.metres) best = c;
   });
   return best;
 }
