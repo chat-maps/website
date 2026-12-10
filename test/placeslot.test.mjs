@@ -9,7 +9,7 @@ import { localPlacesFetch } from "../tools/local-places.mjs";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
-import { searchPlaces } from "../js/core/places.js";
+import { searchPlaces, NEARBY_KM } from "../js/core/places.js";
 
 const slot = (text) => {
   const s = placeSlot(text);
@@ -84,4 +84,16 @@ test("layers to suggest after 'add', from the start of what's typed: the app's o
   assert.ok(names("par").length <= 3);
   assert.deepEqual(names("p"), [], "a letter is too little");
   assert.deepEqual(names("zzqx"), []);
+});
+
+test("places to add to an area are near it: Guelph and Cambridge from Kitchener, not Schenectady", async () => {
+  const kitchener = (await searchPlaces("kitchener", { fetch: places, near, limit: 1 }))[0];
+  const within = { bbox: kitchener.bbox, km: NEARBY_KM };
+  const names = async (q) => (await searchPlaces(q, { fetch: places, near, within })).map((p) => `${p.name}, ${p.context}`);
+  assert.equal((await names("gue"))[0], "Guelph, Ontario, Canada");
+  assert.equal((await names("cam"))[0], "Cambridge, Ontario, Canada");
+  assert.ok((await names("wat")).includes("Waterloo, Ontario, Canada"));
+  assert.ok(!(await names("wat")).some((n) => /Iowa|Belgium|England/.test(n)));
+  assert.deepEqual(await names("sch"), []);
+  assert.ok((await searchPlaces("sch", { fetch: places, near })).length, "with no area: anywhere");
 });

@@ -5,7 +5,7 @@ import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
-import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
+import { searchPlaces, findPlaces, describePlace, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
@@ -1265,7 +1265,8 @@ function offerFilters(choices, text) {
 // ("…and kitch…" next). After "add", layers are suggested too ("add par…":
 // Parks), so a list of places doesn't hide them: first when the words read
 // as a layer as spelt ("add parks", not "add paris"), else right after the
-// first place. The place picked is the one the message means
+// first place. Places to add to an area are those near it (within
+// NEARBY_KM of its box); with no area yet, the best known anywhere. The place picked is the one the message means
 // (js/core/interpret.js `picked`).
 function setupPinSuggest() {
   const input = $("#input");
@@ -1376,7 +1377,11 @@ function setupPinSuggest() {
     if (!at) return hide();
     timer = setTimeout(async () => {
       const text = input.value;
-      const found = await searchPlaces(at.typed, { near: map.getCenter().toArray() }).catch(() => []);
+      // Places to add to an area: its neighbours, not namesakes abroad ("add
+      // sch…" in Kitchener: no Schenectady). With no area yet, any.
+      const boxes = at.after === "add" ? state.spec.places.filter((p) => p.bbox).map((p) => p.bbox) : [];
+      const within = boxes.length ? { bbox: unionBox(boxes), km: NEARBY_KM } : undefined;
+      const found = await searchPlaces(at.typed, { near: map.getCenter().toArray(), within }).catch(() => []);
       if (input.value !== text) return; // typed on, sent or cleared meanwhile
       slot = at;
       // After "add", layers too: first if the words already read as one ("add parks").
