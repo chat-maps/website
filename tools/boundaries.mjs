@@ -40,9 +40,10 @@ SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, g, ST_Area(g) FROM
   step("boundaries: finding parents…");
   await run(`
 CREATE OR REPLACE TABLE bpieces AS
-SELECT 'r' || oid AS osm, ST_Area(g) AS area, CASE WHEN boundary = 'administrative' THEN lvl END AS lvl,
-  CASE WHEN ST_NPoints(g) > 4096 THEN unnest(ST_Dump(ST_Subdivide(g, 4096))).geom ELSE g END AS g
-FROM b`);
+SELECT row_number() OVER () AS pid, * FROM (
+  SELECT 'r' || oid AS osm, ST_Area(g) AS area, CASE WHEN boundary = 'administrative' THEN lvl END AS lvl,
+    CASE WHEN ST_NPoints(g) > 4096 THEN unnest(ST_Dump(ST_Subdivide(g, 4096))).geom ELSE g END AS g
+  FROM b)`);
   // The spatial test alone, into a table of its own: with any other
   // condition in the join, DuckDB joins on that instead of its spatial
   // index (hours, not a minute).
@@ -69,11 +70,13 @@ SELECT parents->>0 AS osm, to_json(list(osm ORDER BY osm))::VARCHAR AS children 
     step(`boundaries: neighbours at level ${lvl}…`);
     await run(`
 CREATE OR REPLACE TABLE bpairs AS
-SELECT x.osm, y.osm AS other, x.g AS xg, y.g AS yg
-FROM (SELECT * FROM bpieces WHERE lvl = ${Number(lvl)}) x JOIN (SELECT * FROM bpieces WHERE lvl = ${Number(lvl)}) y ON ST_Intersects(x.g, y.g)`);
+SELECT x.pid AS a, y.pid AS b
+FROM (SELECT pid, g FROM bpieces WHERE lvl = ${Number(lvl)}) x JOIN (SELECT pid, g FROM bpieces WHERE lvl = ${Number(lvl)}) y ON ST_Intersects(x.g, y.g)`);
+    // (Piece ids only: with both pieces' outlines, level 6's pairs filled the disk.)
     await run(`
 INSERT INTO bnear
-SELECT DISTINCT osm, other FROM bpairs WHERE osm < other AND ST_Dimension(ST_Intersection(xg, yg)) >= 1`);
+SELECT DISTINCT x.osm, y.osm FROM bpairs JOIN bpieces x ON x.pid = a JOIN bpieces y ON y.pid = b
+WHERE x.osm < y.osm AND ST_Dimension(ST_Intersection(x.g, y.g)) >= 1`);
   }
   await run(`DROP TABLE IF EXISTS bpairs`);
   await run(`
