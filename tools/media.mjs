@@ -61,6 +61,19 @@ export function upload(file, key, type = TYPES[extname(file).toLowerCase()]) {
   }
 }
 
+/** Deletes `key` (site/...) from the bucket. */
+export function remove(key) {
+  const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : [];
+  const out = curl(["-X", "DELETE", ...auth, UPLOAD + key.replace(/^site\//, "")]);
+  let res;
+  try {
+    res = JSON.parse(out);
+  } catch {
+    throw new Error(`${key}: delete failed: ${UPLOAD} answered ${out.slice(0, 200)}`);
+  }
+  if (!res.success) throw new Error(`${key}: delete failed: ${JSON.stringify(res.errors)}`);
+}
+
 if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
   const [folder, ...files] = process.argv.slice(2);
   if (!folder || !files.length) {
