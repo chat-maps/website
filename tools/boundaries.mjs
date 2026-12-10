@@ -179,23 +179,21 @@ CREATE OR REPLACE TABLE bneighbours AS
 SELECT osm, to_json(list(DISTINCT other ORDER BY other))::VARCHAR AS neighbours
 FROM (SELECT osm, other FROM bnear UNION ALL SELECT other, osm FROM bnear) GROUP BY 1`);
 
-  // Simplified into a table first: GDAL's COPY writes on one thread, and
-  // DuckDB runs the whole query feeding it on that thread too.
-  step("boundaries: simplifying…");
-  await run(`
-CREATE OR REPLACE TABLE bout AS
-SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
-  coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours,
-  coalesce(st.sets, '[]') AS sets, s AS geom
-FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
-  LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm)
-WHERE NOT ST_IsEmpty(s)`);
-  step("boundaries: writing…");
+  step("boundaries: simplifying and writing…");
   await run(`SET geometry_always_xy = true`); // lon, lat, as DuckDB keeps them
   const fgb = join(outDir, "boundaries.fgb");
   rmSync(fgb, { force: true });
-  await run(`COPY bout TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
-  await run(`DROP TABLE bout`);
+  // (Straight into the COPY: DuckDB simplifies on every core even so, and a
+  // table of the simplified outlines first filled the disk.)
+  await run(`
+COPY (
+  SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
+    coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours,
+    coalesce(st.sets, '[]') AS sets, s AS geom
+  FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
+    LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm)
+  WHERE NOT ST_IsEmpty(s)
+) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
 
   step("boundaries: id index…");
   const { pointer, idx } = boundaryIndex(fgb);
