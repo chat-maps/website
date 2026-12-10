@@ -34,11 +34,12 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     (13, 'Beach', NULL, NULL, 'place', 'suburb', NULL, NULL, NULL),
     (14, 'Other', NULL, NULL, 'place', 'town', NULL, NULL, NULL),
     (15, NULL, NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
-    (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL, NULL)`);
+    (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (30, 'Isle', NULL, 3, 'administrative', NULL, NULL, NULL, '{"name":"Isle","ISO3166-1":"XI"}')`);
   await run(`CREATE TABLE shape AS SELECT * FROM (VALUES
     (1, ${box(0, 0, 4, 4)}), (2, ${box(4, 0, 8, 4)}),
     (10, ${box(0, 0, 2, 4)}), (11, ${box(2, 0, 4, 4)}), (12, ${box(0.5, 0.5, 1.5, 1.5)}),
-    (13, ${box(6, 1, 7, 2)}), (14, ${box(4, 0, 8, 4)}), (15, ${box(1, 1, 2, 2)}), (16, ${box(4, 0, 6, 4)})
+    (13, ${box(6, 1, 7, 2)}), (14, ${box(4, 0, 8, 4)}), (15, ${box(1, 1, 2, 2)}), (16, ${box(4, 0, 6, 4)}), (30, ${box(4, 0, 9, 4)})
   ) t(oid, g)`);
 
   // The ways they're drawn with: West and East share way 100 (their
@@ -56,7 +57,7 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
 
     // Parts: admin levels below the places, and places drawn as areas; not
     // a settlement's boundary=place, nor one without a name.
-    assert.deepEqual(Object.keys(f).sort(), ["r1", "r10", "r11", "r12", "r13", "r16", "r2", "w20"]);
+    assert.deepEqual(Object.keys(f).sort(), ["r1", "r10", "r11", "r12", "r13", "r16", "r2", "r30", "w20"]);
     assert.equal(f.r10.kind, "district");
     assert.equal(f.r12.kind, "quarter");
     assert.equal(f.r13.kind, "suburb");
@@ -80,6 +81,14 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     assert.deepEqual(list("r10", "neighbours"), ["r11"]);
     assert.deepEqual(list("r11", "neighbours"), ["r10", "r16"]);
     assert.deepEqual(list("r13", "neighbours"), []);
+
+    // A boundary with a country code that the place index leaves out: a
+    // parent of the places inside it.
+    assert.equal(f.r30.kind, "country");
+    assert.equal(f.r30.admin_level, 3);
+    assert.equal(JSON.parse(f.r30.tags)["ISO3166-1"], "XI");
+    assert.deepEqual(list("r2", "parents"), ["r30"]);
+    assert.deepEqual(list("r30", "children"), ["r2"]);
 
     // A town's sets of parts, two or more to a set: Town's level-9 districts
     // cover it; its one quarter and Other's lone parts make no set.

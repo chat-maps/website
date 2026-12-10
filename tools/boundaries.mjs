@@ -53,11 +53,26 @@ const PART_PLACES = "['borough', 'suburb', 'quarter', 'neighbourhood', 'ward']";
 
 export async function writeBoundaries({ run, all, step, outDir }) {
   step("boundaries: gathering…");
+  // Also the admin boundaries with a country code (ISO 3166-1) that the place
+  // index leaves out, as parents of the places inside them (issue #7: a
+  // shop's or a map's country): Hong Kong's and Åland's level 3, which share
+  // their place node with the level 4 the index keeps, and Western Sahara,
+  // with no level.
+  await run(`
+CREATE OR REPLACE TABLE biso AS
+SELECT r.oid, r.name, r.name_en, r.lvl, r.wikidata, r.population, r.tags, s.g
+FROM rels r JOIN shape s USING (oid)
+WHERE r.boundary = 'administrative' AND r.name IS NOT NULL AND r.oid NOT IN (SELECT oid FROM b)
+  AND (r.tags->>'ISO3166-1' IS NOT NULL OR r.tags->>'ISO3166-1:alpha2' IS NOT NULL)
+  AND ST_GeometryType(s.g) IN ('POLYGON', 'MULTIPOLYGON') AND NOT ST_IsEmpty(s.g)`);
   await run(`
 CREATE OR REPLACE TABLE bnd AS
 SELECT 'r' || b.oid AS osm, b.name, b.name_en, b.kind, CASE WHEN b.boundary = 'administrative' THEN b.lvl END AS admin_level, b.wikidata,
   b.population, greatest(q.qrank, qn.qrank) AS qrank, r.tags, b.g, ST_Area(b.g) AS area
 FROM b LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata LEFT JOIN rels r ON r.oid = b.oid
+UNION ALL
+SELECT 'r' || i.oid, i.name, i.name_en, 'country', i.lvl, i.wikidata, i.population, q.qrank, i.tags, i.g, ST_Area(i.g)
+FROM biso i LEFT JOIN q USING (wikidata)
 UNION ALL
 SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, tags, g, ST_Area(g) FROM dk`);
 
@@ -74,7 +89,7 @@ SELECT 'r' || r.oid AS osm, r.name, r.name_en,
   -- Its set, for neighbours: an admin level, or the places drawn as areas.
   CASE WHEN r.boundary = 'administrative' THEN 'L' || r.lvl ELSE 'place' END AS sset
 FROM rels r JOIN shape s USING (oid) LEFT JOIN q USING (wikidata)
-WHERE r.name IS NOT NULL AND r.oid NOT IN (SELECT oid FROM b) AND 'r' || r.oid NOT IN (SELECT osm FROM dk)
+WHERE r.name IS NOT NULL AND r.oid NOT IN (SELECT oid FROM b) AND r.oid NOT IN (SELECT oid FROM biso) AND 'r' || r.oid NOT IN (SELECT osm FROM dk)
   AND ST_GeometryType(s.g) IN ('POLYGON', 'MULTIPOLYGON') AND NOT ST_IsEmpty(s.g)
   AND ((r.boundary = 'administrative' AND r.lvl >= 7)
     OR (r.boundary IN ('place', 'neighbourhood', 'neighborhood') AND (r.place IS NULL OR list_contains(${PART_PLACES}, r.place)))
@@ -92,6 +107,7 @@ CREATE OR REPLACE TABLE bpieces AS
 SELECT osm || ':' || generate_subscripts(ps, 1) AS pid, osm, area, lvl, part, unnest(ps) AS g FROM (
   SELECT osm, area, lvl, part, CASE WHEN ST_NPoints(g) > 4096 THEN list_transform(ST_Dump(ST_Subdivide(g, 4096)), lambda d: d.geom) ELSE [g] END AS ps
   FROM (SELECT 'r' || oid AS osm, ST_Area(g) AS area, CASE WHEN boundary = 'administrative' THEN 'L' || lvl END AS lvl, false AS part, g FROM b
+        UNION ALL SELECT 'r' || oid, ST_Area(g), 'L' || lvl, false, g FROM biso
         UNION ALL SELECT osm, area, sset, true, g FROM bsub))`);
   // The spatial test alone, into a table of its own: with any other
   // condition in the join, DuckDB joins on that instead of its spatial
@@ -157,7 +173,7 @@ INSERT INTO bnear
 SELECT DISTINCT least(x.osm, y.osm), greatest(x.osm, y.osm) FROM bpairs JOIN bpieces x ON x.pid = a JOIN bpieces y ON y.pid = b
 WHERE x.osm <> y.osm AND ST_Dimension(ST_Intersection(x.g, y.g)) >= 1`);
   }
-  await run(`DROP TABLE IF EXISTS bpairs; DROP TABLE bset; DROP TABLE blone`);
+  await run(`DROP TABLE IF EXISTS bpairs; DROP TABLE bset; DROP TABLE blone; DROP TABLE biso`);
   await run(`
 CREATE OR REPLACE TABLE bneighbours AS
 SELECT osm, to_json(list(DISTINCT other ORDER BY other))::VARCHAR AS neighbours
