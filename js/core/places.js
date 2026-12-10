@@ -71,7 +71,10 @@ const MAPPABLE_KM2 = 20000;
 const TOO_BIG = 40; // about a city's lead from being nearby
 
 function score(place, query, near) {
-  let s = place.q * 10 + place.p * 3 + (compact(normalize(place.name)) === compact(query) ? 120 : 0);
+  // (+1 for a name the query starts as whole words: of one place's names,
+  // "ubc" is UBC Vancouver rather than UBCV.)
+  const name = normalize(place.name);
+  let s = place.q * 10 + place.p * 3 + (compact(name) === compact(query) ? 120 : 0) + (`${name} `.startsWith(`${query} `) ? 1 : 0);
   // Nearby places first: up to the gap between a city and a world capital.
   if (near) s += Math.max(0, 60 - 15 * Math.log10(1 + distanceKm(near, place.bbox)));
   return s;
@@ -199,6 +202,7 @@ const NEARBY_KM = 100;
 // ("parks in town": Town, Wales, 8).
 const PLACE_WORDS = new Set(["in", "at", "near", "around"]);
 const SAID_Q = 12;
+const DESTINATIONS = new Set(["ski_area", "university", "park", "protected_area"]);
 
 /**
  * Places a message seems to name, found by the app alone: runs of words that
@@ -253,13 +257,19 @@ export async function spotPlaces(text, opts = {}) {
       if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;
       const run = words.slice(i, i + n).join(" ");
       if (n === 1 && (COLOUR_WORDS.has(run) || run.length < 3)) continue;
+      // A park, ski area or university said after "add" or "in" may be
+      // named by the start of its name ("add oak openings preserve": Oak
+      // Openings Preserve Metropark; "add ubc": UBC Vancouver).
+      const lead = i > 0 && (PLACE_WORDS.has(words[i - 1]) || words[i - 1] === "add");
       const [hit] = await searchPlaces(run, { ...opts, limit: 1 });
-      if (!hit || normalize(hit.name) !== run || FEATURE_WORDS.has(words[i + n])) continue;
+      const named = hit && (normalize(hit.name) === run || (lead && DESTINATIONS.has(hit.kind) && `${normalize(hit.name)} `.startsWith(`${run} `)));
+      if (!named || FEATURE_WORDS.has(words[i + n])) continue;
       const nearby = opts.near && distanceKm(opts.near, hit.bbox) < NEARBY_KM;
       const said = i > 0 && PLACE_WORDS.has(words[i - 1]) && hit.q >= SAID_Q;
       if (!nearby && !said && hit.q < MAJOR_Q) continue;
       for (let k = 0; k < n; k++) taken.add(i + k);
-      if (!hits.some((h) => h.p.osm === hit.osm)) hits.push({ i, p: hit });
+      // (By the words said, for the parser to find it in the message.)
+      if (!hits.some((h) => h.p.osm === hit.osm)) hits.push({ i, p: normalize(hit.name) === run ? hit : { ...hit, said: run } });
     }
   }
   return hits.sort((a, b) => a.i - b.i).map((h) => h.p);

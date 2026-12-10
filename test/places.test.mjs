@@ -225,3 +225,15 @@ test("index: ski areas, universities and parks are places (#32, #31, #9)", async
   assert.equal((await top("victoria")).osm, "r2221062");
   assert.equal((await top("banff")).kind, "town");
 });
+
+test("spotPlaces: after \"add\" or \"in\", a park or university by the start of its name", async () => {
+  const TOLEDO = [-83.55, 41.65], VANCOUVER = [-123.1, 49.25];
+  const at = async (text, near) => (await spotPlaces(text, { fetch: real, near })).map((p) => p.name);
+  assert.deepEqual(await at("add oak openings preserve", TOLEDO), ["Oak Openings Preserve Metropark"]);
+  assert.deepEqual(await at("add ubc", VANCOUVER), ["UBC Vancouver"]);
+  // With the words said, for the parser to find it in the message.
+  assert.equal((await spotPlaces("add oak openings preserve", { fetch: real, near: TOLEDO }))[0].said, "oak openings preserve");
+  // Not without "add" or "in", and not a town by part of its name.
+  assert.deepEqual(await at("oak openings preserve", TOLEDO), []);
+  assert.deepEqual(await at("add kitch", KW_CENTRE), []);
+});

@@ -1,5 +1,6 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
+import { placement } from "./core/adjoin.js";
 import { fetchLayer, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
@@ -1910,13 +1911,17 @@ async function onSend() {
     const before = structuredClone(state.spec);
     const fields = (l) => state.fields.get(l.id) || [];
     const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, fields, near: map.getCenter().toArray() });
+    // One place added to the area: inside it already, or apart from it with
+    // something better to add (js/core/adjoin.js)?
+    const apart = ch.placesChanged ? await checkAdded(before, ch) : null;
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
     if (by === "nobody") return offerSuggestions(text, suggestions);
     if (ch.missingPlaces.length) {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
     }
-    say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
+    if (ch.notes.length || !apart) say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
+    if (apart) offerApart(apart, text);
     if (pinChoices.length) offerPins(pinChoices, text);
     if (filterChoices.length) offerFilters(filterChoices, text);
     for (const id of ch.refilter) {
@@ -2097,6 +2102,66 @@ function offerPlaces(l, things, cands, at) {
   addBtn.onclick = () => done(`Adding ${chosen().map((c) => c.name).join(" and ")}…`, () => addPlaces(chosen()));
   update();
   postChoices([box], { at });
+}
+
+// ---------- a place added apart from the area (issue #31) ----------
+// The message added one place to the area (before → now). Inside the area:
+// nothing to add, said so. Apart, with a place next to the area that holds
+// it or a place holding both: the area stays for now, and the choices are
+// returned to offer ({ added, places, bridge, container }). Else (touching,
+// or nothing better): added, as asked.
+async function checkAdded(before, ch) {
+  const old = before.places, now = state.spec.places;
+  if (!old.length || now.length !== old.length + 1 || [...old, ...now].some((p) => typeof p !== "object")) return null;
+  const added = now.find((p) => !old.some((o) => o.osm === p.osm));
+  if (!added || !old.every((o) => now.some((p) => p.osm === o.osm))) return null;
+  setBusy(true, `Checking where ${added.name} is`);
+  const at = await placement(added, old).catch((err) => {
+    logEvent("error", `placement of ${added.osm}: ${err.message}`);
+    return null;
+  });
+  logEvent("app", `added ${added.name}: ${at ? `${at.where}${at.bridge ? `; next to the area, holding it: ${at.bridge.name}` : ""}${at.container ? `; holding both: ${at.container.name}` : ""}` : "not in the boundary file"}`);
+  if (!at || at.where === "touching" || (at.where === "apart" && !at.bridge && !at.container)) return null;
+  state.spec.places = old;
+  state.spec.bbox = before.bbox;
+  ch.placesChanged = false;
+  const i = ch.notes.findIndex((n) => n.startsWith("area → "));
+  if (i >= 0) ch.notes.splice(i, 1);
+  if (at.where === "inside") {
+    ch.notes.push(`${added.name} is in the area already`);
+    return null;
+  }
+  return { added, places: old, bridge: at.bridge, container: at.container };
+}
+
+function offerApart({ added, places, bridge, container }, text) {
+  const area = places.map((p) => p.name).join(" and ");
+  const place = (c) => ({ osm: c.osm, name: c.name, context: "", bbox: c.bbox });
+  const choices = [
+    bridge && [`Add ${bridge.name}`, [...places, place(bridge)], [bridge]],
+    container && [`Use ${container.name}`, [place(container)], [container]],
+    [`Add ${added.name} on its own`, [...places, added], []],
+  ].filter(Boolean);
+  const why = [bridge && `${bridge.name}, next to ${area}, has it in it.`, container && `${container.name} has both in it.`].filter(Boolean).join(" ");
+  const box = el("div", { class: "msg sys choicebox" }, `${added.name} isn't next to ${area}. ${why}`,
+    el("div", { class: "choices" }, choices.map(([label, next, known]) => el("button", {
+      onclick: () => {
+        box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        box.classList.add("done");
+        useArea(next, known, text);
+      },
+    }, label))));
+  postChoices([box]);
+}
+
+// Set the area, undo-ably; `known`: places whose outlines are in hand.
+async function useArea(places, known, text) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const before = structuredClone(state.spec);
+  for (const c of known) state.outlines.set(c.osm, c.geometry);
+  state.history = [...state.history.slice(-29), { spec: before, text }];
+  say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
+  await setPlaces(places);
 }
 
 // Undo-able, like any change from the chat; the outlines are known already.
