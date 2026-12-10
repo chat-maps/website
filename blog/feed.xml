@@ -5,8 +5,44 @@
   <link href="https://maps.cldellow.com/blog" />
   <link rel="self" href="https://maps.cldellow.com/blog/feed.xml" />
   <id>https://maps.cldellow.com/blog</id>
-  <updated>2026-12-09T00:00:00Z</updated>
+  <updated>2026-12-10T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
+  <entry>
+    <title>Mapping census data in Chat Maps</title>
+    <link href="https://maps.cldellow.com/blog/mapping-census-data-in-chat-maps" />
+    <id>https://maps.cldellow.com/blog/mapping-census-data-in-chat-maps</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary>Nerding out with data from the Chief Statistician of Canada.</summary>
+    <content type="html">&lt;p&gt;I&amp;#39;ve long been fascinated by StatsCan&amp;#39;s census data. In 2018, I wrote a &lt;a href=&quot;https://cldellow.com/2018/06/22/sqlite-parquet-vtable.html&quot;&gt;sqlite extension to read parquet files&lt;/a&gt; just so I could futz around with census data.&lt;/p&gt;
+&lt;p&gt;Naturally, the next step is expanding that to Chat Maps.&lt;/p&gt;
+&lt;p&gt;There&amp;#39;s not much to say: support is a plugin that exposes &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo014&quot;&gt;block&lt;/a&gt;-, &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo021&quot;&gt;dissemination area&lt;/a&gt;- and &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo013&quot;&gt;census tract&lt;/a&gt;-level data for the &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/index-eng.cfm&quot;&gt;2021 Census&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;It enables a few things.&lt;/p&gt;
+&lt;h2 id=&quot;population-heatmaps&quot;&gt;Population heatmaps&lt;/h2&gt;
+&lt;p&gt;Block-level data is the most granular, but only has population data. It&amp;#39;s well-suited for a heatmap of density, given by &lt;code&gt;population density&lt;/code&gt;:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/victoria-population-heatmap.0ab6019846.webp&quot; alt=&quot;Selection_971.png&quot;&gt;&lt;/p&gt;
+&lt;h2 id=&quot;dot-maps&quot;&gt;Dot maps&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://en.wikipedia.org/wiki/Dot_distribution_map&quot;&gt;Dot maps&lt;/a&gt; for categorical data, like &lt;code&gt;renters and owners as dots&lt;/code&gt;, with renters in orange and owners in blue:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/victoria-renters-owners-dots.d0c2648589.webp&quot; alt=&quot;Selection_972.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Dot maps also make the city&amp;#39;s commercial spaces and parks much more obvious -- Victoria&amp;#39;s Beacon Hill is empty, as is the Uptown shopping area.&lt;/p&gt;
+&lt;h2 id=&quot;choropleths-https-en-wikipedia-org-wiki-choropleth-map&quot;&gt;&lt;a href=&quot;https://en.wikipedia.org/wiki/Choropleth_map&quot;&gt;Choropleths&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Dissemination areas can be drawn and then coloured by numeric bins. &lt;code&gt;active commuters&lt;/code&gt;  shows which neighbourhoods commute with only two feet and a heartbeat:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/victoria-active-commuters.a4ce48c576.webp&quot; alt=&quot;Selection_973.png&quot;&gt;&lt;/p&gt;
+&lt;h2 id=&quot;combining-it-with-osm-data&quot;&gt;Combining it with OSM data&lt;/h2&gt;
+&lt;p&gt;Of course, if you just wanted to visualize census data, you can do that on &lt;a href=&quot;https://www.statcan.gc.ca/&quot;&gt;StatsCan&amp;#39;s website&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Mixing it with OSM data is where it really shines.&lt;/p&gt;
+&lt;p&gt;For example, I&amp;#39;m thinking of moving to Victoria. I know I want to be close to transit with frequent service and green spaces, but also don&amp;#39;t want to be in a super dense part of town.&lt;/p&gt;
+&lt;p&gt;The map below is a dot plot to get a sense of density, then &lt;code&gt;buses by frequency&lt;/code&gt; (darker is better), as well as &lt;code&gt;parks in green&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/victoria-dots-buses-parks.b1c9c9f71d.webp&quot; alt=&quot;Selection_976.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Immediately I can tell:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;James Bay is probably out, bus service sucks&lt;/li&gt;
+&lt;li&gt;Downtown is too dense, likely a bunch of towers&lt;/li&gt;
+&lt;li&gt;Vic West looks pretty promising&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;conclusion&quot;&gt;Conclusion&lt;/h2&gt;
+&lt;p&gt;Census data is fun to poke around in, and can be more than a toy depending on your needs. The integration is still in its early days, getting the trigger words to be discoverable is something that needs a lot more work. As always, feedback welcome.&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;Maps copyright OpenStreetMap contributors; census data from Statistics Canada 2021 Census.&lt;/em&gt;&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Choosing what to map</title>
     <link href="https://maps.cldellow.com/blog/choosing-what-to-map" />
