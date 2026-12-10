@@ -283,3 +283,32 @@ test("offerFor with summaries: compass groups' outlines read meanwhile, and All 
   await o.ready;
   assert.ok(o.choices.every((c) => c.parts?.length === c.ids.length));
 });
+
+test("an open card isn't answered by other buttons: it stays, its layers still waiting", async () => {
+  const { cardOn } = await import("../js/core/parts.js");
+  // ("parks in Toronto", then a message that posts buttons, used to read all of Toronto.)
+  assert.equal(cardOn("choices"), "stay");
+});
+
+test("an open card holds layers while its place is the area, and lets them go when the map moves on", async () => {
+  const { cardOn } = await import("../js/core/parts.js");
+  const toronto = { osm: "r324211", name: "Toronto" };
+  const guelph = { osm: "r7486171", name: "Guelph" };
+  assert.equal(cardOn("layers", { place: toronto, places: [toronto] }), "hold");
+  assert.equal(cardOn("layers", { place: toronto, places: [guelph, toronto] }), "hold");
+  assert.equal(cardOn("layers", { place: toronto, places: [guelph] }), "release");
+  assert.equal(cardOn("layers", { place: toronto, places: [] }), "release"); // the map view
+  assert.equal(cardOn("layers", { place: toronto, places: ["Toronto"] }), "release"); // a name not looked up yet isn't it
+  assert.throws(() => cardOn("whatever"));
+});
+
+test("layers waiting for a card gather, with those to suggest places for", async () => {
+  const { heldWith } = await import("../js/core/parts.js");
+  const a = heldWith({ ids: ["L1"], suggest: true }, ["L2"], false);
+  assert.deepEqual(a.ids, ["L1", "L2"]);
+  assert.deepEqual([...a.suggest], ["L1"]);
+  const b = heldWith(a, ["L2", "L3"], new Set(["L3"]));
+  assert.deepEqual(b.ids, ["L1", "L2", "L3"]);
+  assert.deepEqual([...b.suggest].sort(), ["L1", "L3"]);
+  assert.deepEqual(heldWith({ ids: [], suggest: false }, ["L4"], true), { ids: ["L4"], suggest: new Set(["L4"]) });
+});
