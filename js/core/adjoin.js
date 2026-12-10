@@ -114,7 +114,8 @@ const list = (f, key) => JSON.parse(f.properties[key] || "[]");
 /**
  * Where `added` (a place-index entry: { osm }) lies against the area's
  * `places`: { where: "inside" | "touching" }, or { where: "apart", bridge,
- * container }, each null or a place ({ osm, name, kind, bbox, geometry }):
+ * container, geometry (its outline) }, each of the first two null or a
+ * place ({ osm, name, kind, bbox, geometry }):
  * `bridge` holds `added` and touches the area; `container` holds both; each
  * at most MAX_GROWTH times the size of the area and `added` together. Null when the boundary file
  * hasn't got them all (a place known only as a point): add it as before.
@@ -144,5 +145,5 @@ export async function placement(added, places, opts = {}) {
     const c = await boundaryOf(osm, { ...opts, maxBytes: MAX_BYTES });
     if (small(c) && (neighbours.has(osm) || area.some((g) => touches(c.geometry, g)))) bridge = asPlace(osm, c);
   }
-  return { where: "apart", bridge, container };
+  return { where: "apart", bridge, container, geometry: f.geometry };
 }

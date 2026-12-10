@@ -2131,27 +2131,49 @@ async function checkAdded(before, ch) {
     ch.notes.push(`${added.name} is in the area already`);
     return null;
   }
-  return { added, places: old, bridge: at.bridge, container: at.container };
+  return { added: { ...added, geometry: at.geometry }, places: old, bridge: at.bridge, container: at.container };
 }
 
 function offerApart({ added, places, bridge, container }, text) {
   const area = places.map((p) => p.name).join(" and ");
   const place = (c) => ({ osm: c.osm, name: c.name, context: "", bbox: c.bbox });
+  const { geometry, ...own } = added;
   const choices = [
-    bridge && [`Add ${bridge.name}`, [...places, place(bridge)], [bridge]],
-    container && [`Use ${container.name}`, [place(container)], [container]],
-    [`Add ${added.name} on its own`, [...places, added], []],
+    bridge && [`Add ${bridge.name}`, [...places, place(bridge)], bridge],
+    container && [`Use ${container.name}`, [place(container)], container],
+    [`Add ${added.name} on its own`, [...places, own], added],
   ].filter(Boolean);
   const why = [bridge && `${bridge.name}, next to ${area}, has it in it.`, container && `${container.name} has both in it.`].filter(Boolean).join(" ");
+  const live = () => !box.classList.contains("done");
   const box = el("div", { class: "msg sys choicebox" }, `${added.name} isn't next to ${area}. ${why}`,
-    el("div", { class: "choices" }, choices.map(([label, next, known]) => el("button", {
+    el("div", { class: "choices" }, choices.map(([label, next, shown]) => el("button", {
+      // Hovered: its outline on the map, dashed.
+      onmouseenter: () => live() && previewOutlines([shown.geometry]),
+      onmouseleave: () => previewOutlines([]),
       onclick: () => {
         box.querySelectorAll("button").forEach((b) => (b.disabled = true));
         box.classList.add("done");
-        useArea(next, known, text);
+        previewOutlines([]);
+        useArea(next, [shown], text);
       },
     }, label))));
   postChoices([box]);
+  // The area and every choice in view, for the previews.
+  fitArea(unionBox([...places.map((p) => p.bbox), ...choices.map(([, , c]) => c.bbox)]));
+}
+
+// Outlines on the map, dashed, as for the places offered for cut layers
+// (previewPlaces); none: cleared.
+function previewOutlines(geometries) {
+  if (!geometries.length) {
+    if (map.getLayer("expand:outline")) map.removeLayer("expand:outline");
+    if (map.getSource("expand:outline")) map.removeSource("expand:outline");
+    return;
+  }
+  const data = { type: "FeatureCollection", features: geometries.map((geometry) => ({ type: "Feature", properties: {}, geometry })) };
+  if (map.getSource("expand:outline")) map.getSource("expand:outline").setData(data);
+  else map.addSource("expand:outline", { type: "geojson", data });
+  if (!map.getLayer("expand:outline")) map.addLayer({ id: "expand:outline", type: "line", source: "expand:outline", paint: { "line-color": "#374151", "line-width": 2, "line-dasharray": [3, 2] } });
 }
 
 // Set the area, undo-ably; `known`: places whose outlines are in hand.
