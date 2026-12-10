@@ -60,3 +60,16 @@ test("countries: administrative boundaries with an ISO 3166-1 code, not land mas
   assert.equal(isoCode({ type: "multipolygon", "ISO3166-1": "EU" }), null);
   assert.equal(isoCode({ boundary: "administrative", "ISO3166-1": "001" }), null);
 });
+
+test("the blog's details file has the same lists as the app's, with each brand's name and shops", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lists = JSON.parse(readFileSync(new URL("../data/brand-lists.json", import.meta.url), "utf8"));
+  const details = JSON.parse(readFileSync(new URL("../data/brand-lists-details.json", import.meta.url), "utf8"));
+  for (const name of ["@grocery-brands", "@pharmacy-brands"]) {
+    const qids = Object.fromEntries(Object.entries(details[name].countries).map(([c, bs]) => [c, bs.map((b) => b.qid)]));
+    assert.deepEqual(qids, lists[name], name);
+    for (const bs of Object.values(details[name].countries)) for (const b of bs) assert.ok(b.label && b.candidate > 0 && /^[AB]$/.test(b.rule), JSON.stringify(b));
+  }
+  const casino = details["@grocery-brands"].countries.FR.find((b) => b.label === "Casino Shop" && b.rule === "B");
+  assert.equal(casino.chain, "Casino");
+});

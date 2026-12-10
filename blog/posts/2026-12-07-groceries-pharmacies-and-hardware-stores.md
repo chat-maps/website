@@ -28,3 +28,8 @@ Most importantly: no Circle-Ks, 7-11s or Couche-Tards!
 A similar issue was present for [`amenity=pharmacy`](https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dpharmacy) and [`shop=chemist`](https://wiki.openstreetmap.org/wiki/Tag:shop%3Dchemist), as well as for [`shop=hardware`](https://wiki.openstreetmap.org/wiki/Tag:shop%3Dhardware) and [`shop=doityourself`](https://wiki.openstreetmap.org/wiki/Tag:shop%3Ddoityourself). The same solution rescued a sea of Walgreens, CVSes, and hardware stores from obscurity.
 
 This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.
+
+The final results are used in production's [brand-lists.json](https://github.com/chat-maps/website/blob/main/data/brand-lists.json). You can see them in the interactive table below:
+
+<div id="brand-lists"></div>
+<script type="module" src="/blog/brand-lists.js"></script>

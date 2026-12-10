@@ -105,9 +105,22 @@ export function brandList(rows, kinds, rules = RULES) {
  * country ("??") count only in the worldwide list.
  */
 export function brandListsByCountry(rows, kinds = LISTS["@grocery-brands"], rules = RULES) {
+  return Object.fromEntries(Object.entries(brandDetailsByCountry(rows, kinds, rules)).map(([c, brands]) => [c, brands.map((b) => b.qid)]));
+}
+
+/**
+ * The same, with why each brand is in it: { "FR": [{ qid, label, rule,
+ * target, candidate, chain? }, …], … } (its shops there tagged each kind),
+ * for the blog's table of them (blog/brand-lists.js).
+ */
+export function brandDetailsByCountry(rows, kinds = LISTS["@grocery-brands"], rules = RULES) {
   const out = {};
-  for (const x of qualifying(rows, kinds, rules)) if (/^[A-Z]{2}$/.test(x.country)) (out[x.country] ||= []).push(x.qid);
-  return Object.fromEntries(Object.keys(out).sort().map((c) => [c, [...new Set(out[c])].sort(byQid)]));
+  for (const x of qualifying(rows, kinds, rules)) {
+    if (!/^[A-Z]{2}$/.test(x.country)) continue;
+    const { country: _, ...b } = x;
+    if (!(out[x.country] ||= []).some((y) => y.qid === b.qid)) out[x.country].push(b);
+  }
+  return Object.fromEntries(Object.keys(out).sort().map((c) => [c, out[c].sort((a, b) => byQid(a.qid, b.qid))]));
 }
 
 /** The convenience-store brands that are grocers. */
