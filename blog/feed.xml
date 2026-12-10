@@ -61,7 +61,7 @@
 &lt;li&gt;is a &lt;code&gt;place=city&lt;/code&gt; (8)&lt;/li&gt;
 &lt;li&gt;is in Ontario, Canada&lt;/li&gt;
 &lt;li&gt;is in a bounding box that encapsulates the extent of its administrative boundary&lt;/li&gt;
-&lt;li&gt;has a normalized popularity score of 16 (from a raw qrank of 220,471)&lt;/li&gt;
+&lt;li&gt;has a normalized popularity score of 16 (from a raw &lt;a href=&quot;https://qrank.toolforge.org/&quot;&gt;qrank&lt;/a&gt; of 220,471)&lt;/li&gt;
 &lt;li&gt;has a normalized population score of 10 (from an actual population of 256,855)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;This turns out to be pretty powerful! Plop these files in an R2 bucket, and clients can now do autosuggest themselves by making a single request for &lt;code&gt;ki.tsv&lt;/code&gt; and then filtering within it.&lt;/p&gt;

@@ -47,7 +47,7 @@ It says that my hometown:
 - is a `place=city` (8)
 - is in Ontario, Canada
 - is in a bounding box that encapsulates the extent of its administrative boundary
-- has a normalized popularity score of 16 (from a raw qrank of 220,471)
+- has a normalized popularity score of 16 (from a raw [qrank](https://qrank.toolforge.org/) of 220,471)
 - has a normalized population score of 10 (from an actual population of 256,855)
 
 This turns out to be pretty powerful! Plop these files in an R2 bucket, and clients can now do autosuggest themselves by making a single request for `ki.tsv` and then filtering within it.
