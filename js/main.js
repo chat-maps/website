@@ -2420,8 +2420,9 @@ function offerParts(place, bytes, { choices, ready }, held) {
     say("sys", `• waiting for a choice of ${place.name}'s parts (above) before reading the map data`, { keep: false });
   };
   // Closed without an answer (the map moved on, or another card): the
-  // layers waiting, for whoever reads them next.
-  offer.release = () => (finish(null), held);
+  // layers waiting, for whoever reads them next; and the place may ask
+  // again when it's back (Toronto, Seattle, Toronto).
+  offer.release = () => (finish(null), partsAsked.delete(place.osm), held);
   partsOffer = offer;
   menu();
   postChoices([box]);
@@ -2560,7 +2561,7 @@ function offerDowntown(place, dt, held) {
     Object.assign(held, heldWith(held, ids, suggest));
     say("sys", `• waiting for a choice of ${name} (above) before reading the map data`, { keep: false });
   };
-  offer.release = () => (finish(null), held);
+  offer.release = () => (finish(null), partsAsked.delete(place.osm), held);
   const whole = el("button", { onclick: () => finish(`Mapping all of ${place.name}.`, () => readHeld(held)) }, `All of ${place.name}`);
   box.append(text, el("div", { class: "choices" }, go, smaller, bigger, whole));
   partsOffer = offer;
