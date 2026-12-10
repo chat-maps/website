@@ -285,3 +285,28 @@ test("things side by side tried as a name are marked as maybe one; unknown words
   await interpret({ catalog, spec: emptySpec(), text: "show walmarts", fetch: noPlaces, lookup });
   assert.deepEqual(seen, [["bike lanes", true], ["walmarts", false], ["walmart", false]]);
 });
+
+test("downtown: the area's downtown, not a name to look for (#88)", async () => {
+  const spec = emptySpec();
+  const asked = [];
+  // (Hotels named "… Downtown": what "downtown" found before.)
+  const lookup = async (name) => (asked.push(name), /downtown/i.test(name) ? { tags: { tourism: "hotel", name: "Calgary Marriott Downtown Hotel" }, types: "nwr", count: 1 } : null);
+  let out = await interpret({ catalog, spec, text: "downtown calgary", fetch: places, lookup });
+  assert.equal(out.by, "parser");
+  assert.equal(out.changes.downtown, true);
+  assert.deepEqual(spec.places.map((p) => p.name), ["Calgary"]);
+  assert.deepEqual(spec.layers, []);
+  out = await interpret({ catalog, spec, text: "bike lanes in the city centre", fetch: places, lookup });
+  assert.equal(out.changes.downtown, true);
+  assert.deepEqual(spec.layers.map((l) => l.label), ["bike lanes"]);
+  out = await interpret({ catalog, spec, text: "downtown", fetch: places, lookup });
+  assert.equal(out.changes.downtown, true);
+  assert.ok(!asked.some((n) => /downtown/i.test(n)));
+  out = await interpret({ catalog, spec, text: "parks", fetch: places, lookup });
+  assert.equal(out.changes.downtown, false);
+  // (Vancouver's neighbourhood called "Downtown" is the word here.)
+  const spec2 = emptySpec();
+  out = await interpret({ catalog, spec: spec2, text: "bike lanes in downtown chicago", fetch: places, lookup });
+  assert.equal(out.changes.downtown, true);
+  assert.deepEqual(spec2.places.map((p) => p.name), ["Chicago"]);
+});

@@ -115,8 +115,8 @@ export function sampleNames(parts, n = 3) {
 
 // ---------- the rest of the place ----------
 
-const polys = (g) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
-const round5 = (g) => ({ type: g.type, coordinates: JSON.parse(JSON.stringify(g.coordinates, (k, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))) });
+export const polys = (g) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
+export const round5 = (g) => ({ type: g.type, coordinates: JSON.parse(JSON.stringify(g.coordinates, (k, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))) });
 
 // What's left of the place's outline once the parts' are taken away, as a
 // (Multi)Polygon, slivers where outlines don't quite meet (under 1% of the
@@ -161,6 +161,90 @@ export async function restOutline({ of, minus }, opts = {}) {
   const [place, ...parts] = await mapLimit([of, ...minus], 24, (osm) => read(osm).catch(() => null));
   if (!/Polygon/.test(place?.geometry?.type || "")) return null;
   return gap(place.geometry, parts.filter((f) => /Polygon/.test(f?.geometry?.type || "")).map((f) => f.geometry));
+}
+
+// ---------- downtown (js/core/downtown.js) ----------
+
+export const DOWNTOWN_KM2 = 5;
+
+/** Kilometres between two [lon, lat] points (near enough, over a city). */
+export const kmBetween = (a, b) => Math.hypot((b[0] - a[0]) * 111.32 * Math.cos(((a[1] + b[1]) / 2) * (Math.PI / 180)), (b[1] - a[1]) * 110.57);
+
+/** Parts nearest the middle first. */
+export const nearestFirst = (parts, middle) => parts.map((p) => ({ p, d: kmBetween(middle, p.centre) })).sort((a, b) => a.d - b.d).map((x) => x.p);
+
+/**
+ * How big a downtown is, km², by the city's population: 5 for Calgary's
+ * 1.3 million (its core, Eau Claire, Chinatown, the East Village and the
+ * Beltline), 10.5 for Toronto's or Chicago's 2.7 million (lake to College
+ * Street; the Loop and the Near North and South Sides), from 2 to 15.
+ */
+export const downtownKm2 = (population) => Math.min(15, Math.max(2, (DOWNTOWN_KM2 * (population > 0 ? population : 1.3e6)) / 1.3e6));
+
+/**
+ * A city's parts in the order its downtown takes them, and how many it
+ * starts with (`n`): nearest the middle first, but a part bigger than the
+ * whole downtown last (Toronto's "St Lawrence-East Bayfront-The Islands",
+ * 14 km², mostly the islands).
+ * @returns {{ parts: object[], n: number, km2: number }}
+ */
+export function downtownOrder(summary, middle, population) {
+  const km2 = downtownKm2(population);
+  const near = nearestFirst(summary, middle);
+  // ("Bigger than the whole downtown" at least 5 km²: a small city's own
+  // downtown, St. Louis's 3.3 km², isn't put off.)
+  const big = (p) => (p.size || 0) > Math.max(km2, 5);
+  const parts = [...near.filter((p) => !big(p)), ...near.filter(big)];
+  return { parts, n: downtownCount(parts, km2), km2 };
+}
+
+// A part named as a city's downtown: "Downtown" (Pittsburgh, Portland),
+// "Downtown Calgary", "City Centre" (Windsor), "Central Business District"
+// (Hamilton), "Centro", "Innenstadt", "Mitte", "Ville-Marie" isn't (a name).
+const DOWNTOWN_NAME = /^(?:downtown|city cent(?:re|er)|central business district|cbd|centre-ville|centro|centrum|innenstadt|innere stadt|stadtmitte|mitte|binnenstad)$/;
+export const isDowntownName = (name, city = "") => {
+  const n = String(name || "").toLowerCase().trim();
+  const c = String(city || "").toLowerCase().trim();
+  return DOWNTOWN_NAME.test(n) || (!!c && (n === `downtown ${c}` || n === `${c} downtown` || n === `${c} city centre` || n === `${c} city center`));
+};
+
+/**
+ * A city's downtown from its boundary-file properties: its parts in the
+ * order downtown takes them, how many it starts with (`n`) and what they
+ * are (`kind`); null when it has no parts to take. A part named as its
+ * downtown ("Downtown", "City Centre"; isDowntownName) within 3 km of the
+ * label point is the downtown as the city has it: alone to start with,
+ * then its nearest neighbours. It may be in a set that covers too little
+ * of the city to offer otherwise (Hamilton's districts, 35%). Else the
+ * finest set's parts nearest the label point (downtownOrder).
+ * @returns {{ parts: object[], n: number, kind: string, named?: object } | null}
+ */
+export function downtownPlan(props, name = props?.name_en || props?.name) {
+  if (!Number.isFinite(props?.label_lon) || !Number.isFinite(props?.label_lat)) return null;
+  const middle = [props.label_lon, props.label_lat];
+  let raw = [];
+  try { raw = JSON.parse(props.sets || "[]"); } catch {}
+  const summed = (s) => (Array.isArray(s.parts) ? s.parts : []).filter((p) => Number.isFinite(p?.lon) && Number.isFinite(p?.lat)).map((p) => ({ osm: p.id, name: p.name_en || p.name, centre: [p.lon, p.lat], size: p.km2 || 0 }));
+  const named = raw.flatMap((s) => summed(s).filter((p) => isDowntownName(p.name, name) && kmBetween(middle, p.centre) <= 3).map((p) => ({ p, s })))
+    .sort((a, b) => kmBetween(middle, a.p.centre) - kmBetween(middle, b.p.centre))[0];
+  const finest = partSets(props).filter((s) => s.summary?.length >= 3).at(-1);
+  // Where the named one is in the finest set, that set; else its own.
+  const set = finest && (!named || finest.ids.includes(named.p.osm)) ? finest : named ? { kind: named.s.kind || "part", summary: summed(named.s) } : null;
+  if (!set) return null;
+  const { parts, n } = downtownOrder(set.summary, middle, props.population);
+  if (!named) return { parts, n, kind: set.kind };
+  const own = parts.find((p) => p.osm === named.p.osm) || named.p;
+  return { parts: [own, ...parts.filter((p) => p.osm !== own.osm)], n: 1, kind: set.kind, named: own };
+}
+
+/**
+ * How many of the parts, in order, make the downtown: as many as it takes
+ * to cover about `km2`, at least one.
+ */
+export function downtownCount(sorted, km2 = DOWNTOWN_KM2) {
+  let area = 0, n = 0;
+  while (n < sorted.length && (n === 0 || area < km2)) area += sorted[n++].size || 0;
+  return n;
 }
 
 // ---------- compass sectors ----------
@@ -224,7 +308,7 @@ export function sectors(parts, { middle, split = 24 } = {}) {
 // ---------- what to offer ----------
 
 // How a feature is read: from the boundary file, or `opts.read` (tests).
-const reader = (opts) => opts.read || ((osm) => boundaryOf(osm, opts));
+export const reader = (opts) => opts.read || ((osm) => boundaryOf(osm, opts));
 
 async function mapLimit(xs, n, fn) {
   const out = new Array(xs.length);
@@ -287,6 +371,18 @@ export function loadChoice(c, opts = {}) {
 // parts, then the bigger ones; where every set is bigger, compass sectors
 // round the place's label point (from OSM: Chicago's is in the Loop).
 function fromSummaries(place, sets, props) {
+  const choices = fromSummaries1(place, sets, props);
+  // Downtown first: the finest set's parts nearest the label point (picked
+  // on its own card, js/main.js, where it can be made bigger or smaller).
+  const plan = downtownPlan(props, place.name);
+  if (plan) {
+    const parts = plan.parts.slice(0, plan.n);
+    choices.unshift({ label: `Downtown: ${countOf(plan.n, plan.kind)}`, sample: parts.slice(0, 3).map((p) => p.name), parts: null, ids: parts.map((p) => p.osm), summary: parts, downtown: true });
+  }
+  return choices;
+}
+
+function fromSummaries1(place, sets, props) {
   const listed = listable(sets);
   if (listed.length) {
     return sets.map((s) => {
@@ -348,7 +444,7 @@ export async function offerFor(osm, opts = {}) {
       if (rest.reduce((n, c) => n + c.ids.length, 0) > PREFETCH) return;
       for (const c of rest) await loadChoice(c, opts).catch(() => null);
       // ("All": the groups' parts together, read already.)
-      const groups = choices.filter((c) => c.sample.length);
+      const groups = choices.filter((c) => c.sample.length && !c.downtown);
       for (const c of choices) if (!c.parts && !c.sample.length && groups.length && groups.every((g) => g.parts && !g.rest) && c.ids.every((id) => groups.some((g) => g.ids.includes(id)))) c.parts = groups.flatMap((g) => g.parts);
     });
     return { choices, ready };

@@ -28,7 +28,8 @@ import { filterRequest, colorRequest } from "./where.js";
  * @param {object[]} [o.picked]  places picked from the suggestions as the message was typed (place-index
  *   entries, issue #82): each is the place its name means in the message, still said there
  * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[], filterChoices: object[],
- *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
+ *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[], downtown: boolean}}>}
+ *   downtown: the message asked for the area's downtown ("downtown calgary"), for the app to pick.
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.
  *   filterChoices: filters its words could mean, one per field ({ layer, where, what, label }), or
  *   fields to colour by ({ layer, colorBy, what, label }), to offer.
@@ -53,6 +54,8 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   const address = given || dots ? null : parseAddress(text);
   const pinWanted = given || dots ? null : pinNameIn(text);
   let parsed = given || address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
+  // "downtown calgary": the place's downtown, picked by the app (js/core/downtown.js).
+  const downtown = !!parsed?.downtown;
   // A dots layer on the map already: it shows these instead, unless "also"/"add" is said.
   if (dots) {
     const shown = spec.layers.findLast((l) => l.source?.plugin === dots.source.plugin && l.source.level === dots.source.level);
@@ -182,6 +185,7 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
     changes.notes.push(`area → ${spec.places.map((p) => (typeof p === "string" ? p : label(p))).join("; ")}`);
   }
   changes.missingPlaces = missingPlaces; // (after the lookup above, which sets it)
+  changes.downtown = downtown && !!parsed;
   if (notFound) changes.notes.push(`nothing called “${notFound}” in the area`);
   if (pinNote) changes.notes.push(pinNote);
   if (sourceNote) changes.notes.push(sourceNote);

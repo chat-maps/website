@@ -162,3 +162,14 @@ test("the rest of a big place keeps how it's drawn (its place less its parts); a
     assert.equal("rest" in fromDoc({ ...doc, places: [{ ...doc.places[0], rest: broken }] }).places[0], false);
   }
 });
+
+test("a downtown circle keeps how it's drawn (its city, centre and radius); a broken one is dropped", () => {
+  const circle = { of: "r237385", lon: -122.33006, lat: 47.60383, km: 1.5 };
+  const spec = { places: [{ osm: "r237385:downtown", name: "Downtown Seattle", context: "Seattle", bbox: [0, 0, 1, 1], circle }], layers: [] };
+  const doc = toDoc(spec);
+  assert.deepEqual(doc.places[0].circle, circle);
+  assert.deepEqual(fromDoc(doc).places[0].circle, circle);
+  for (const broken of [{ ...circle, of: "w1" }, { ...circle, km: 0 }, { ...circle, lat: 95 }, null]) {
+    assert.equal("circle" in toDoc({ places: [{ ...spec.places[0], circle: broken }], layers: [] }).places[0], false);
+  }
+});

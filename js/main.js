@@ -39,7 +39,8 @@ import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, loadChoice, restOutline, isBig } from "./core/parts.js";
+import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween } from "./core/parts.js";
+import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -1622,10 +1623,11 @@ async function resolveArea() {
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
-    // The rest of a big place (js/core/parts.js): its outline less its parts'.
-    if (p.rest) {
+    // The rest of a big place (js/core/parts.js): its outline less its
+    // parts'; a downtown circle (js/core/downtown.js): within its city's.
+    if (p.rest || p.circle) {
       setBusy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
-      try { state.outlines.set(p.osm, await restOutline(p.rest)); } catch (err) {
+      try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
         logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
         state.outlines.set(p.osm, null); // its box
       }
@@ -1914,6 +1916,7 @@ function setExcluded(l, props, out) {
 // `offerParts`: a big place in the area may offer its parts first, and the
 // layers wait for the answer (see holdForParts).
 async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
+  if (downtownWanted && (await holdForDowntown(ids, suggest))) return;
   if (offerParts && (await holdForParts(ids, suggest))) return;
   // A big place's parts still to choose: these wait too, not read for all of it.
   if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
@@ -2066,7 +2069,7 @@ async function onSend() {
     if (ch.missingPlaces.length) {
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
     }
-    if (ch.notes.length || !apart) say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
+    if (ch.notes.length || (!apart && !ch.downtown)) say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
     if (apart) offerApart(apart, text);
     if (pinChoices.length) offerPins(pinChoices, text);
     if (filterChoices.length) offerFilters(filterChoices, text);
@@ -2079,8 +2082,11 @@ async function onSend() {
     renderPanel();
     renderMap();
     // A new area and a new layer at once ("ski areas in chatel"): offers for the layer.
+    // "downtown calgary": its downtown offered first (js/core/downtown.js); the layers wait for it.
+    downtownWanted = ch.downtown;
     if (ch.placesChanged) await refetchAll(ch.refetch, { offerParts: true });
     else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
+    if (downtownWanted) await holdForDowntown([], false); // (nothing to read)
   } catch (err) {
     console.error(err);
     logEvent("error", err.stack || err.message);
@@ -2257,7 +2263,8 @@ function offerPlaces(l, things, cands, at) {
 // (former cities, wards), or for each compass sector where its only sets are
 // long (Chicago's 79 community areas). A button opens the parts on the map,
 // to click; "All of X" reads it whole and isn't asked again (in this browser).
-let partsOffer = null; // { place, box, picking, toggle(osm), retire() }
+let partsOffer = null; // { place, box, picking, toggle(osm), retire(), commit(), hold(ids, suggest) }
+let downtownWanted = false; // the message asked for the area's downtown (issue #88)
 const partsAsked = new Set(); // places offered this session
 const KEPT_WHOLE = "chat-map:kept-whole";
 const keptWhole = () => { try { return JSON.parse(localStorage.getItem(KEPT_WHOLE)) || []; } catch { return []; } };
@@ -2342,6 +2349,15 @@ function offerParts(place, bytes, { choices, ready }, held) {
   };
   const open = async (c) => {
     if (!live()) return;
+    // Downtown: its own card, to make it bigger or smaller.
+    if (c.downtown) {
+      setBusy(true, `Finding downtown ${place.name}`);
+      let dt = null;
+      try { dt = await downtownOf(place.osm); } catch (err) { logEvent("error", `downtown of ${place.osm}: ${err.stack || err.message}`); } finally { setBusy(false); }
+      if (!dt || !live()) return;
+      finish(null);
+      return offerDowntown(place, dt, held);
+    }
     if (!c.parts) {
       setBusy(true, `Reading ${c.label}`, { detail: "their outlines…" });
       try {
@@ -2405,6 +2421,151 @@ function offerParts(place, bytes, { choices, ready }, held) {
   });
 }
 
+// ---------- downtown (issue #88) ----------
+// "downtown calgary": the area's city's downtown offered (js/core/downtown.js),
+// and the layers held for it (true). False: no place in the boundary file.
+async function holdForDowntown(ids, suggest) {
+  downtownWanted = false;
+  const p = state.spec.places.find((x) => /^r\d+$/.test(x?.osm || ""));
+  if (!p) {
+    say("sys", "• downtown: pick a city first (“downtown calgary”)", { keep: false });
+    return false;
+  }
+  setBusy(true, `Finding downtown ${p.name}`);
+  let dt = null;
+  try { dt = await downtownOf(p.osm); } catch (err) { logEvent("error", `downtown of ${p.osm}: ${err.stack || err.message}`); }
+  logEvent("app", `downtown ${p.name}: ${dt ? (dt.parts ? `${dt.n} of ${dt.parts.length} ${dt.kind} parts` : `circle ${dt.circle.km} km`) : "not in the boundary file"}`);
+  if (!dt) {
+    say("sys", `• couldn't find downtown ${p.name}`, { keep: false });
+    return false;
+  }
+  partsAsked.add(p.osm); // (no big-place offer on top)
+  offerDowntown(p, dt, { ids, suggest });
+  return true;
+}
+
+// The downtown card: its parts (or circle) drawn and picked, Smaller and
+// Bigger, the parts clickable on the map. As with a big place's parts,
+// moving on maps what's picked, and layers asked for meanwhile wait.
+function offerDowntown(place, dt, held) {
+  partsOffer?.retire();
+  const box = el("div", { class: "msg sys choicebox parts-offer downtown-offer" });
+  const offer = { place, box, picking: true };
+  const live = () => partsOffer === offer;
+  const name = `Downtown ${place.name}`;
+  let km = dt.circle?.km;
+  // Parts: the nearest first; `picked` the downtown, `shown` drawn (clickable).
+  const order = dt.parts || [];
+  const picked = new Set(order.slice(0, dt.n).map((p) => p.osm));
+  const outlines = new Map(); // osm → part with its outline
+  // Drawn, to click: the picked parts and the nearest others by distance
+  // (an oversized one too, Chicago's Near West Side, though Bigger leaves it
+  // till last); only ever more, so a part clicked off doesn't take the
+  // farthest drawn one with it.
+  const byDist = [...order].sort((a, b) => kmBetween(dt.middle, a.centre) - kmBetween(dt.middle, b.centre));
+  let shownMax = 0;
+  const shown = () => {
+    shownMax = Math.min(byDist.length, Math.max(shownMax, ...byDist.map((p, i) => (picked.has(p.osm) ? i + 7 : 0))));
+    return byDist.filter((p, i) => i < shownMax || picked.has(p.osm));
+  };
+  const ensure = async () => {
+    const want = shown().filter((p) => !outlines.has(p.osm)).map((p) => p.osm);
+    if (!want.length) return;
+    for (const x of await readParts(want)) outlines.set(x.osm, x);
+  };
+  const finish = (note, then) => {
+    if (!live()) return;
+    partsOffer = null;
+    box.classList.add("done");
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    drawParts(null);
+    if (note) box.append(el("div", { class: "muted" }, note));
+    then?.();
+  };
+  const circle = () => circlePart(dt.place, { lon: dt.circle.lon, lat: dt.circle.lat, km });
+  const chosen = () => (dt.parts ? order.filter((p) => picked.has(p.osm)) : []);
+  const text = el("div", {});
+  const go = el("button", { class: "primary", onclick: () => offer.commit() }, "Map downtown");
+  const smaller = el("button", { onclick: () => resize(false) }, "Smaller");
+  const bigger = el("button", { onclick: () => resize(true) }, "Bigger");
+  const draw = () => {
+    if (!live()) return;
+    if (!dt.parts) {
+      text.textContent = `${name}: ${km} km round the centre.`;
+      smaller.disabled = km <= MIN_KM;
+      bigger.disabled = km >= MAX_KM;
+      return drawParts([circle()], new Set([`${place.osm}:downtown`]));
+    }
+    const ps = chosen();
+    // (A part the city names as its downtown, said so while it's all of it.)
+    const own = dt.named && ps.length === 1 && ps[0].osm === dt.named.osm ? `, as ${place.name} names it in OpenStreetMap` : "";
+    text.textContent = `${name}: ${countOf(ps.length, dt.kind)}${ps.length ? ` (${ps.slice(0, 4).map((p) => p.name).join(", ")}${ps.length > 4 ? "…" : ""}${own})` : ""}. Click parts on the map to add or leave out.`;
+    go.disabled = !ps.length;
+    smaller.disabled = ps.length <= 1;
+    bigger.disabled = ps.length >= order.length;
+    // Outlines where read; dots (from the summary) till then.
+    drawParts(shown().map((p) => outlines.get(p.osm) || { osm: p.osm, name: p.name, geometry: { type: "Point", coordinates: p.centre } }), picked);
+  };
+  const refresh = () => { draw(); ensure().then(draw, (err) => logEvent("error", `downtown parts: ${err.message}`)); };
+  // Bigger: the nearest part not picked, no bigger than the downtown so far
+  // (else the nearest); smaller: the farthest picked.
+  const resize = (up) => {
+    if (!dt.parts) { km = resized(km, up); return draw(); }
+    if (up) {
+      const area = chosen().reduce((a, p) => a + (p.size || 0), 0);
+      const next = order.find((p) => !picked.has(p.osm) && (p.size || 0) <= area) || order.find((p) => !picked.has(p.osm));
+      if (next) picked.add(next.osm);
+    }
+    else if (picked.size > 1) picked.delete(order.findLast((p) => picked.has(p.osm)).osm);
+    refresh();
+  };
+  offer.toggle = (osm) => {
+    if (!dt.parts || !order.some((p) => p.osm === osm)) return;
+    picked.has(osm) ? picked.delete(osm) : picked.add(osm);
+    refresh();
+  };
+  offer.commit = () => {
+    if (!live()) return null;
+    let done;
+    if (!dt.parts) {
+      const part = circle();
+      finish(`Mapping ${name} (${km} km round the centre)…`, () => { done = mapParts(place, [part], held); });
+      return done;
+    }
+    const ids = chosen().map((p) => p.osm);
+    if (!ids.length) return null;
+    finish(`Mapping ${chosen().map((p) => p.name).join(", ")}…`, () => {
+      done = (async () => {
+        await ensure();
+        const missing = ids.filter((id) => !outlines.has(id));
+        if (missing.length) for (const x of await readParts(missing)) outlines.set(x.osm, x);
+        const parts = ids.map((id) => outlines.get(id)).filter(Boolean);
+        if (parts.length) await mapParts(place, parts, held);
+        else readHeld(held);
+      })();
+    });
+    return done;
+  };
+  offer.hold = (ids, suggest) => {
+    const was = held.suggest === true ? new Set(held.ids) : held.suggest || new Set();
+    const now = suggest === true ? new Set(ids) : suggest || new Set();
+    held.ids = [...new Set([...held.ids, ...ids])];
+    held.suggest = new Set([...was, ...now]);
+    say("sys", `• waiting for a choice of ${name} (above) before reading the map data`, { keep: false });
+  };
+  offer.retire = () => offer.commit() || finish(null, () => readHeld(held));
+  const whole = el("button", { onclick: () => finish(`Mapping all of ${place.name}.`, () => readHeld(held)) }, `All of ${place.name}`);
+  box.append(text, el("div", { class: "choices" }, go, smaller, bigger, whole));
+  partsOffer = offer;
+  postChoices([box]);
+  refresh();
+  // The downtown in view, with room round it.
+  const ring = dt.parts ? order.slice(0, Math.max(dt.n, 1) + 6).map((p) => p.centre) : circle().geometry.type === "Polygon" ? circle().geometry.coordinates[0] : circle().geometry.coordinates.flat(2);
+  const b = ring.reduce((a, [x, y]) => [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
+  const pad = Math.max(b[2] - b[0], b[3] - b[1]) * 0.3 + 0.005;
+  fitArea([b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad]);
+}
+
 // The layers held for the offer, read now (once the app is free).
 async function readHeld({ ids, suggest }) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
@@ -2442,7 +2603,7 @@ async function mapParts(place, parts, held) {
   const before = structuredClone(state.spec);
   for (const x of parts) state.outlines.set(x.osm, x.geometry);
   // (The rest of the place: how to draw it again, kept with the map.)
-  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.rest ? { rest: x.rest } : {}) })) : [p]));
+  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.rest ? { rest: x.rest } : {}), ...(x.circle ? { circle: x.circle } : {}) })) : [p]));
   state.history = [...state.history.slice(-29), { spec: before, text: `map ${parts.map((x) => x.name).join(", ")}` }];
   say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
   logEvent("app", `parts of ${place.name} picked: ${parts.map((x) => x.osm).join(", ")}`);
