@@ -39,7 +39,7 @@ import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween } from "./core/parts.js";
+import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -1221,10 +1221,12 @@ function deletePin(i) {
 // or several from one message), the older ones stop working.
 function postChoices(boxes, { at } = {}) {
   for (const b of $("#log").querySelectorAll(".choicebox:not(.retired)")) {
+    // (A big place's parts, or a downtown, not chosen yet: still open. Not
+    // answering it isn't "all of it".)
+    if (partsOffer?.box === b && cardOn("choices") === "stay") continue;
     b.classList.add("retired");
     b.querySelectorAll("button, input").forEach((x) => (x.disabled = true));
     if (state.offered?.box === b) state.offered = null;
-    if (partsOffer?.box === b) partsOffer.retire();
   }
   if (at) at.replaceWith(...boxes);
   else $("#log").append(...boxes);
@@ -1918,8 +1920,13 @@ function setExcluded(l, props, out) {
 async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
   if (downtownWanted && (await holdForDowntown(ids, suggest))) return;
   if (offerParts && (await holdForParts(ids, suggest))) return;
-  // A big place's parts still to choose: these wait too, not read for all of it.
-  if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
+  // A big place's parts still to choose: these wait too, not read for all of
+  // it. Its place no longer in the area (the map moved on): those waiting
+  // are read for the area as it is now, with these.
+  if (partsOffer && cardOn("layers", { place: partsOffer.place, places: state.spec.places }) === "release") {
+    ({ ids, suggest } = heldWith(partsOffer.release(), ids, suggest));
+    ids = ids.filter((id) => state.spec.layers.some((l) => l.id === id));
+  } else if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
   const spec = state.spec;
   const area = areaGeometry();
   const n = ids.length;
@@ -2263,7 +2270,13 @@ function offerPlaces(l, things, cands, at) {
 // (former cities, wards), or for each compass sector where its only sets are
 // long (Chicago's 79 community areas). A button opens the parts on the map,
 // to click; "All of X" reads it whole and isn't asked again (in this browser).
-let partsOffer = null; // { place, box, picking, toggle(osm), retire(), commit(), hold(ids, suggest) }
+let partsOffer = null; // { place, box, picking, toggle(osm), commit(), hold(ids, suggest), release() }
+// A new card in place of an open one: what was picked there is mapped;
+// nothing picked, the layers waiting for it wait for the new one instead.
+function handOver(held) {
+  if (!partsOffer || partsOffer.commit()) return;
+  Object.assign(held, heldWith(partsOffer.release(), held.ids, held.suggest));
+}
 let downtownWanted = false; // the message asked for the area's downtown (issue #88)
 const partsAsked = new Set(); // places offered this session
 const KEPT_WHOLE = "chat-map:kept-whole";
@@ -2301,7 +2314,7 @@ async function holdForParts(ids, suggest) {
 
 // Shown at once; the choices' names and outlines come in as they're read (`ready`).
 function offerParts(place, bytes, { choices, ready }, held) {
-  partsOffer?.retire();
+  handOver(held);
   const mb = Math.round(bytes / 1e6);
   const box = el("div", { class: "msg sys choicebox parts-offer" });
   let parts = null; // the parts on the map, once a choice is opened
@@ -2403,15 +2416,13 @@ function offerParts(place, bytes, { choices, ready }, held) {
   };
   // More layers asked for meanwhile: they wait for the choice too.
   offer.hold = (ids, suggest) => {
-    const was = held.suggest === true ? new Set(held.ids) : held.suggest || new Set();
-    const now = suggest === true ? new Set(ids) : suggest || new Set();
-    held.ids = [...new Set([...held.ids, ...ids])];
-    held.suggest = new Set([...was, ...now]);
+    Object.assign(held, heldWith(held, ids, suggest));
     say("sys", `• waiting for a choice of ${place.name}'s parts (above) before reading the map data`, { keep: false });
   };
-  // Retired (the chat moved on): the picked parts mapped; none picked, the
-  // held layers read for the whole place, as before.
-  offer.retire = () => offer.commit() || finish(null, () => readHeld(held));
+  // Closed without an answer (the map moved on, or another card): the
+  // layers waiting, for whoever reads them next; and the place may ask
+  // again when it's back (Toronto, Seattle, Toronto).
+  offer.release = () => (finish(null), partsAsked.delete(place.osm), held);
   partsOffer = offer;
   menu();
   postChoices([box]);
@@ -2448,7 +2459,7 @@ async function holdForDowntown(ids, suggest) {
 // Bigger, the parts clickable on the map. As with a big place's parts,
 // moving on maps what's picked, and layers asked for meanwhile wait.
 function offerDowntown(place, dt, held) {
-  partsOffer?.retire();
+  handOver(held);
   const box = el("div", { class: "msg sys choicebox parts-offer downtown-offer" });
   const offer = { place, box, picking: true };
   const live = () => partsOffer === offer;
@@ -2547,13 +2558,10 @@ function offerDowntown(place, dt, held) {
     return done;
   };
   offer.hold = (ids, suggest) => {
-    const was = held.suggest === true ? new Set(held.ids) : held.suggest || new Set();
-    const now = suggest === true ? new Set(ids) : suggest || new Set();
-    held.ids = [...new Set([...held.ids, ...ids])];
-    held.suggest = new Set([...was, ...now]);
+    Object.assign(held, heldWith(held, ids, suggest));
     say("sys", `• waiting for a choice of ${name} (above) before reading the map data`, { keep: false });
   };
-  offer.retire = () => offer.commit() || finish(null, () => readHeld(held));
+  offer.release = () => (finish(null), partsAsked.delete(place.osm), held);
   const whole = el("button", { onclick: () => finish(`Mapping all of ${place.name}.`, () => readHeld(held)) }, `All of ${place.name}`);
   box.append(text, el("div", { class: "choices" }, go, smaller, bigger, whole));
   partsOffer = offer;

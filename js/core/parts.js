@@ -480,3 +480,28 @@ export async function offerFor(osm, opts = {}) {
   })();
   return { choices, ready };
 }
+
+// ---------- an open card: a big place's parts, or a downtown ----------
+// Layers asked for while it's open wait for its answer: { ids, suggest },
+// `suggest` true (for all of them) or a Set of the ids to suggest places for.
+
+/** The layers waiting, with more asked for. */
+export function heldWith(held, ids, suggest) {
+  const was = held.suggest === true ? new Set(held.ids) : held.suggest || new Set();
+  const now = suggest === true ? new Set(ids) : suggest || new Set();
+  return { ids: [...new Set([...held.ids, ...ids])], suggest: new Set([...was, ...now]) };
+}
+
+/**
+ * What an open card does when something else happens. Left unanswered is
+ * no answer: it isn't "all of it", which reads the whole city.
+ *   "choices" (other buttons posted in the chat): "stay", still open.
+ *   "layers" (asked for, or the area changed): "hold" them while its place
+ *     is in the area; "release" when it isn't (the map moved on), and they,
+ *     with those waiting, are read for the area as it is now.
+ */
+export function cardOn(event, { place = null, places = [] } = {}) {
+  if (event === "choices") return "stay";
+  if (event === "layers") return places.some((p) => p && typeof p === "object" && p.osm === place?.osm) ? "hold" : "release";
+  throw new Error(`cardOn: no event "${event}"`);
+}
