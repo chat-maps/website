@@ -38,7 +38,7 @@ import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, readParts, isBig } from "./core/parts.js";
+import { offerFor, readParts, restOutline, isBig } from "./core/parts.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -1555,8 +1555,15 @@ async function resolveArea() {
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
-    // An outline OSM hasn't got (the rest of a big place: js/core/parts.js): its own.
-    if (p.shape) { state.outlines.set(p.osm, p.shape); continue; }
+    // The rest of a big place (js/core/parts.js): its outline less its parts'.
+    if (p.rest) {
+      setBusy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
+      try { state.outlines.set(p.osm, await restOutline(p.rest)); } catch (err) {
+        logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+        state.outlines.set(p.osm, null); // its box
+      }
+      continue;
+    }
     setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
       const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
@@ -2325,8 +2332,8 @@ async function mapParts(place, parts, held) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);
   for (const x of parts) state.outlines.set(x.osm, x.geometry);
-  // (A part OSM hasn't got, the rest of the place: its outline kept with the map.)
-  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.shape ? { shape: x.geometry } : {}) })) : [p]));
+  // (The rest of the place: how to draw it again, kept with the map.)
+  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.rest ? { rest: x.rest } : {}) })) : [p]));
   state.history = [...state.history.slice(-29), { spec: before, text: `map ${parts.map((x) => x.name).join(", ")}` }];
   say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
   logEvent("app", `parts of ${place.name} picked: ${parts.map((x) => x.osm).join(", ")}`);

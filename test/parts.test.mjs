@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, isBig, MAX_LISTED } from "../js/core/parts.js";
+import { boxOf, partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, restOutline, isBig, MAX_LISTED } from "../js/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });
@@ -160,11 +160,11 @@ test("busiest: the parts' centres weighted by their map data", async () => {
 test("restOf: the part of the place no part covers, slivers dropped", () => {
   const place = { osm: "r1", name: "Toronto", geometry: square(0, 0, 10) };
   // Parts cover all but the top 2 rows, and a sliver 0.01 wide on the right, apart from them.
-  const parts = [{ geometry: { type: "Polygon", coordinates: [[[0, 0], [9.99, 0], [9.99, 7], [0, 7], [0, 0]]] } }, { geometry: { type: "Polygon", coordinates: [[[0, 7], [10, 7], [10, 8], [0, 8], [0, 7]]] } }];
+  const parts = [{ osm: "r2", geometry: { type: "Polygon", coordinates: [[[0, 0], [9.99, 0], [9.99, 7], [0, 7], [0, 0]]] } }, { osm: "r3", geometry: { type: "Polygon", coordinates: [[[0, 7], [10, 7], [10, 8], [0, 8], [0, 7]]] } }];
   const rest = restOf(place, parts);
   assert.equal(rest.osm, "r1:rest");
   assert.equal(rest.name, "Rest of Toronto");
-  assert.equal(rest.shape, true);
+  assert.deepEqual(rest.rest, { of: "r1", minus: ["r2", "r3"] });
   assert.deepEqual(rest.bbox, [0, 8, 10, 10]);
   assert.equal(restOf(place, [{ geometry: square(0, 0, 10) }]), null); // all covered
   assert.equal(restOf(place, [{ geometry: { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 9.8], [0, 9.8], [0, 0]]] } }]), null); // 2%: too little
@@ -182,4 +182,20 @@ test("offerFor: a set that leaves a gap gets the rest of the place, named", asyn
   assert.equal(o.choices[0].label, "2 districts and the rest");
   assert.deepEqual(o.choices[0].sample, ["Etobicoke", "Scarborough", "the rest of Toronto"]);
   assert.equal(o.choices[0].parts.at(-1).osm, "r1:rest");
+});
+
+test("restOutline: drawn again from the boundary file as it is now", async () => {
+  const read = readerOf([
+    feature("r1", "Toronto", square(0, 0, 10)),
+    feature("r2", "Etobicoke", square(0, 0, 5)),
+    feature("r3", "Scarborough", { type: "Polygon", coordinates: [[[5, 0], [10, 0], [10, 10], [5, 10], [5, 0]]] }),
+  ]);
+  const g = await restOutline({ of: "r1", minus: ["r2", "r3"] }, { read });
+  assert.deepEqual(g, { type: "Polygon", coordinates: g.coordinates });
+  assert.deepEqual(boxOf(g), [0, 5, 5, 10]);
+  // A part OSM no longer has is left out; a place it no longer has: nothing.
+  assert.deepEqual(boxOf(await restOutline({ of: "r1", minus: ["r2", "r9"] }, { read })), [0, 0, 10, 10]);
+  assert.equal(await restOutline({ of: "r9", minus: ["r2"] }, { read }), null);
+  // Its parts cover it all now (OSM added the missing one): nothing left.
+  assert.equal(await restOutline({ of: "r1", minus: ["r1"] }, { read }), null);
 });

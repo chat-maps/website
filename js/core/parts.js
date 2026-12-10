@@ -111,26 +111,49 @@ export function sampleNames(parts, n = 3) {
 const polys = (g) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
 const round5 = (g) => ({ type: g.type, coordinates: JSON.parse(JSON.stringify(g.coordinates, (k, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))) });
 
+// What's left of the place's outline once the parts' are taken away, as a
+// (Multi)Polygon, slivers where outlines don't quite meet (under 1% of the
+// place each) dropped; null if nothing's left.
+function gap(place, parts) {
+  const whole = centreOf(place).size;
+  if (!whole) return null;
+  let left;
+  try { left = polygonClipping.difference(polys(place), ...parts.map(polys)); } catch { return null; }
+  const kept = left.filter((poly) => centreOf({ type: "Polygon", coordinates: poly }).size >= 0.01 * whole);
+  if (!kept.length) return null;
+  return round5(kept.length === 1 ? { type: "Polygon", coordinates: kept[0] } : { type: "MultiPolygon", coordinates: kept });
+}
+
 /**
  * The part of the place none of the parts cover, as a part of its own,
  * or null when that's under 3% of it. Toronto's former cities leave out
  * the old City of Toronto (downtown, 18%): OSM has no boundary for it.
- * Slivers where outlines don't quite meet (under 1% each) are dropped.
- * Its id is the place's with ":rest"; `shape` marks an outline OSM hasn't
- * got, kept with the map (js/core/mapdoc.js).
+ * Its id is the place's with ":rest", and `rest` says how to draw it again
+ * from the boundary file (restOutline): what a map keeps (js/core/mapdoc.js),
+ * so it follows OSM as other places do.
  * @param {{ osm: string, name: string, geometry: object }} place
+ * @param {{ osm: string, geometry: object }[]} parts
  */
 export function restOf(place, parts) {
-  const whole = centreOf(place.geometry).size;
-  if (!whole || !parts.length) return null;
-  let left;
-  try { left = polygonClipping.difference(polys(place.geometry), ...parts.map((p) => polys(p.geometry))); } catch { return null; }
-  const kept = left.filter((poly) => centreOf({ type: "Polygon", coordinates: poly }).size >= 0.01 * whole);
-  if (!kept.length) return null;
-  const geometry = round5(kept.length === 1 ? { type: "Polygon", coordinates: kept[0] } : { type: "MultiPolygon", coordinates: kept });
+  if (!parts.length) return null;
+  const geometry = gap(place.geometry, parts.map((p) => p.geometry));
+  if (!geometry) return null;
   const c = centreOf(geometry);
-  if (c.size < 0.03 * whole) return null;
-  return { osm: `${place.osm}:rest`, name: `Rest of ${place.name}`, geometry, bbox: boxOf(geometry), ...c, shape: true };
+  if (c.size < 0.03 * centreOf(place.geometry).size) return null;
+  return { osm: `${place.osm}:rest`, name: `Rest of ${place.name}`, geometry, bbox: boxOf(geometry), ...c, rest: { of: place.osm, minus: parts.map((p) => p.osm) } };
+}
+
+/**
+ * A rest of a place's outline, drawn again from the boundary file as it is
+ * now: the place's, less its parts' (those it no longer has, left out).
+ * Null when the place can't be read or nothing's left of it.
+ * @param {{ of: string, minus: string[] }} rest
+ */
+export async function restOutline({ of, minus }, opts = {}) {
+  const read = reader(opts);
+  const [place, ...parts] = await mapLimit([of, ...minus], 24, (osm) => read(osm).catch(() => null));
+  if (!/Polygon/.test(place?.geometry?.type || "")) return null;
+  return gap(place.geometry, parts.filter((f) => /Polygon/.test(f?.geometry?.type || "")).map((f) => f.geometry));
 }
 
 // ---------- compass sectors ----------
