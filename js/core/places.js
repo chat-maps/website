@@ -2,7 +2,7 @@
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
 // the index is one prefixshards file (packages/prefixshards) in the chat-maps
 // R2 bucket, named by data/places.json. Opening it reads its table of
-// contents; then each search is one round of requests: for a short query, the
+// contents; then each search is at most one request: for a short query, the
 // best 1,000 places under it; otherwise every place under it.
 //
 // Each place is a line, keyed by its name, tab-separated:

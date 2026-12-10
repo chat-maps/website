@@ -43,7 +43,15 @@ export async function open(url, { fetch = globalThis.fetch, initialBytes = 65536
   index.meta = info.meta;
   const contentsAt = HEADER_BYTES + metaLength;
   const contentsLength = view.getUint32(12, true);
-  index.contents(await inflate(await index.read(contentsAt, contentsLength)), contentsAt + contentsLength);
+  const exactAt = contentsAt + contentsLength;
+  const exactLength = view.getUint32(16, true);
+  index.contents(await inflate(await index.read(contentsAt, contentsLength)), exactAt + exactLength);
+  if (exactLength) {
+    for (const r of parseRows(await inflate(await index.read(exactAt, exactLength)), keyOf)) {
+      if (!index.exactRows.has(r.key)) index.exactRows.set(r.key, []);
+      index.exactRows.get(r.key).push(r);
+    }
+  }
   return index;
 }
 
@@ -68,6 +76,7 @@ class Index {
     this.shards = []; // {prefix, exact, offset, length}, in key order
     this.leaf = new Map(); // prefix -> shard of every key under it
     this.exact = new Map(); // prefix -> shard of the keys equal to it
+    this.exactRows = new Map(); // prefix -> the rows equal to it, when they came with the contents
     this.summary = new Map(); // prefix -> {offset, length, rows: how many longer keys it summarizes}
     let prefix = "";
     for (let n = r.uint(); n > 0; n--) {
@@ -103,12 +112,14 @@ class Index {
         if (this.leaf.has(query)) {
           reads.push(this.rows([this.leaf.get(query)]));
         } else if (s) {
-          // The summary has longer keys only; those equal to the query have their own shard.
+          // The summary has longer keys only; those equal to the query are kept apart.
           reads.push(this.rows([s]));
-          if (this.exact.has(query)) reads.push(this.rows([this.exact.get(query)]));
+          reads.push(this.equal(query));
           complete = s.rows <= this.info.k;
         } else {
           reads.push(this.rows(this.under(query)));
+          // Rows equal to the query or a longer split prefix came with the contents.
+          for (const [key, rows] of this.exactRows) if (key.startsWith(query)) reads.push(rows);
         }
         break;
       }
@@ -117,7 +128,7 @@ class Index {
         reads.push(this.rows([leaf]));
         break;
       }
-      if (this.exact.has(prefix)) reads.push(this.rows([this.exact.get(prefix)]));
+      reads.push(this.equal(prefix));
       prefix += ch;
     }
     const found = [];
@@ -126,6 +137,12 @@ class Index {
     }
     found.sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     return { query, complete, records: found };
+  }
+
+  // The rows whose key is exactly prefix, kept apart from its longer keys.
+  async equal(prefix) {
+    if (this.exactRows.has(prefix)) return this.exactRows.get(prefix);
+    return this.exact.has(prefix) ? this.rows([this.exact.get(prefix)]) : [];
   }
 
   // The shards of every key that starts with prefix: a run in the file.
@@ -194,8 +211,7 @@ function parseRows(raw, keyOf) {
     const a = line.indexOf("\t");
     const b = line.indexOf("\t", a + 1);
     const text = line.slice(b + 1);
-    const key = line.slice(0, a);
-    rows.push({ key: key === "-" ? "" : key || (keyOf ? normalize(keyOf(text)) : ""), score: Number(line.slice(a + 1, b)), text });
+    rows.push({ key: line.slice(0, a) || normalize(keyOf(text)), score: Number(line.slice(a + 1, b)), text });
   }
   return rows;
 }

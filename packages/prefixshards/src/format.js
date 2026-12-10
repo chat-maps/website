@@ -1,9 +1,11 @@
 // The file, in order:
 //
-//   header (16 bytes)  "PSHD", format version, meta length, contents length
-//                      (each a little-endian u32)
+//   header (20 bytes)  "PSHD", format version, meta length, contents length,
+//                      exact rows' length (each a little-endian u32)
 //   meta               JSON: normalization, counts, the caller's meta
 //   contents           raw DEFLATE of the table of contents (below)
+//   exact rows         raw DEFLATE of rows: those whose key is exactly a split
+//                      prefix, in key order (empty when they're in shards)
 //   summaries          each raw DEFLATE of rows
 //   shards             each raw DEFLATE of rows
 //
@@ -13,17 +15,18 @@
 // are not stored: each blob starts where the one before it ends.
 //
 // A shard holds every row whose key starts with its prefix, or, when it is
-// "exact", every row whose key is exactly its prefix (that prefix's longer
-// keys are in shards further on), sorted by key. A summary holds the best
+// "exact" (only when the exact rows are too many to sit by the contents),
+// every row whose key is exactly its prefix (that prefix's longer keys are in
+// shards further on), sorted by key. A summary holds the best
 // rows under its prefix, best first. Either is text, a row a line:
 //
 //   key \t score \t data
 //
-// with the key left empty where the build's keyOf(data) gives it (and "-"
-// for an empty key it doesn't give; keys are letters and digits).
+// with the key left empty where the build's keyOf(data) gives it. Keys are
+// letters and digits, never empty.
 export const MAGIC = [0x50, 0x53, 0x48, 0x44]; // "PSHD"
 export const VERSION = 1;
-export const HEADER_BYTES = 16;
+export const HEADER_BYTES = 20;
 export const SHARD = 0;
 export const EXACT = 1;
 export const SUMMARY = 2;

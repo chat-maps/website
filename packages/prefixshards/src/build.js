@@ -18,22 +18,32 @@ const text = new TextDecoder("utf-8", { fatal: true });
  * @param {number} [opts.summaryBytes=65536]  A prefix whose rows take more
  *   than this gets a summary: its best rows, read in their place.
  * @param {number} [opts.k=1000]  Rows in a summary.
+ * @param {number} [opts.exactBytes=16384]  The rows whose key is exactly a
+ *   split prefix (the query "jasper alberta" runs past "jasper") sit next to
+ *   the table of contents, read on open, while they compress to this or
+ *   less; past it, in shards of their own, read with each search that needs
+ *   them.
  * @param {(data: string) => string} [opts.keyOf]  Where a row's key can be
  *   worked out from its data, this does it (normalizing is done after), and
  *   rows it gets right store no key. The reader needs the same function.
  * @returns {Uint8Array}
  */
-export function build(rows, { meta = {}, shardBytes = 32768, summaryBytes = 65536, k = 1000, keyOf } = {}) {
+export function build(rows, { meta = {}, shardBytes = 32768, summaryBytes = 65536, k = 1000, exactBytes = 16384, keyOf } = {}) {
   const recs = [];
+  let dropped = 0;
   for (const row of rows) {
     if (!Number.isSafeInteger(row.score) || row.score < 0) throw new Error(`prefixshards: score must be a non-negative integer: ${row.score}`);
     const data = typeof row.data === "string" ? row.data : text.decode(row.data);
     if (data.includes("\n")) throw new Error(`prefixshards: data can't hold a line break: ${JSON.stringify(data.slice(0, 80))}`);
     const key = normalize(row.key);
-    // A row is one line: its key (left out when keyOf gives it; "-" for an
-    // empty key keyOf doesn't give), score and data.
+    // A key with no letters or digits ("-") would match every query.
+    if (!key) {
+      dropped++;
+      continue;
+    }
+    // A row is one line: its key (left out when keyOf gives it), score and data.
     const derived = keyOf && normalize(keyOf(data)) === key;
-    const line = `${derived ? "" : key || (keyOf ? "-" : "")}\t${row.score}\t${data}`;
+    const line = `${derived ? "" : key}\t${row.score}\t${data}`;
     recs.push({ key, score: row.score, line, i: recs.length });
   }
   // Every prefix's rows are a contiguous run in key order.
@@ -58,13 +68,13 @@ export function build(rows, { meta = {}, shardBytes = 32768, summaryBytes = 6553
         return blob.length;
       }
     }
-    // Rows equal to the prefix are in their own shard, read with the summary.
+    // Rows equal to the prefix are kept apart, read with the summary.
     const summary = { kind: SUMMARY, prefix };
     entries.push(summary);
     let size = 0;
     if (mid > lo) {
       const blob = encode(recs.slice(lo, mid));
-      entries.push({ kind: EXACT, prefix, blob });
+      entries.push({ kind: EXACT, prefix, blob, rows: recs.slice(lo, mid) });
       size += blob.length;
     }
     for (let j = mid; j < hi; ) {
@@ -90,6 +100,12 @@ export function build(rows, { meta = {}, shardBytes = 32768, summaryBytes = 6553
   }
   node(0, recs.length, "");
 
+  // All the exact rows in one blob, if it's small enough.
+  const exact = entries.filter((e) => e.kind === EXACT);
+  let exactBlob = encode(exact.flatMap((e) => e.rows));
+  if (!exact.length || exactBlob.length > exactBytes) exactBlob = new Uint8Array(0);
+  else entries.splice(0, entries.length, ...entries.filter((e) => e.kind !== EXACT));
+
   const toc = new Writer();
   toc.uint(summaries.length);
   for (const s of summaries) toc.uint(s.length);
@@ -110,9 +126,9 @@ export function build(rows, { meta = {}, shardBytes = 32768, summaryBytes = 6553
   }
   const contents = deflateRawSync(toc.done(), { level: 9 });
   const shards = entries.filter((e) => e.kind !== SUMMARY);
-  const metaBytes = utf8.encode(JSON.stringify({ normalization: NORMALIZATION, records: recs.length, shards: shards.length, summaries: summaries.length, k, keyOf: Boolean(keyOf), meta }));
+  const metaBytes = utf8.encode(JSON.stringify({ normalization: NORMALIZATION, records: recs.length, dropped, shards: shards.length, summaries: summaries.length, k, keyOf: Boolean(keyOf), meta }));
 
-  let size = HEADER_BYTES + metaBytes.length + contents.length;
+  let size = HEADER_BYTES + metaBytes.length + contents.length + exactBlob.length;
   for (const s of summaries) size += s.length;
   for (const e of shards) size += e.blob.length;
   const out = new Uint8Array(size);
@@ -121,8 +137,9 @@ export function build(rows, { meta = {}, shardBytes = 32768, summaryBytes = 6553
   view.setUint32(4, VERSION, true);
   view.setUint32(8, metaBytes.length, true);
   view.setUint32(12, contents.length, true);
+  view.setUint32(16, exactBlob.length, true);
   let at = HEADER_BYTES;
-  for (const part of [metaBytes, contents, ...summaries, ...shards.map((e) => e.blob)]) {
+  for (const part of [metaBytes, contents, exactBlob, ...summaries, ...shards.map((e) => e.blob)]) {
     out.set(part, at);
     at += part.length;
   }

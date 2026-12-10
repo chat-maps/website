@@ -45,9 +45,15 @@ test("a query that runs past a key still finds it", async () => {
   const list = [["Jasper", 100], ["Ja", 1]];
   for (let i = 0; i < 400; i++) list.push([`Jasper ${String(i).padStart(3, "0")} Lake`, i]);
   const file = build(rows(list), { shardBytes: 256, summaryBytes: 1024, k: 3 });
-  const index = await open("x", server(file));
+  const { fetch, log } = server(file);
+  const index = await open("x", { fetch, initialBytes: 16 });
   assert.ok(index.info.shards > 10);
+  const before = log.length;
   assert.deepEqual((await index.lookup("jasper alberta")).records.map((r) => r.text), ["Jasper", "Ja"]);
+  assert.equal(log.length - before, 0); // no key starts with the query; "Jasper" and "Ja" came with the contents
+  const texts = (await index.lookup("jasper 01")).records.map((r) => r.text);
+  assert.deepEqual([texts.length, texts[0], texts[1], texts.at(-1)], [12, "Jasper", "Jasper 019 Lake", "Ja"]);
+  assert.equal(log.length - before, 1); // one shard
 });
 
 test("a big prefix reads its summary: the best rows, and those equal to it", async () => {
@@ -60,7 +66,11 @@ test("a big prefix reads its summary: the best rows, and those equal to it", asy
   const { records, complete } = await index.lookup("a");
   assert.equal(complete, false);
   assert.deepEqual(records.map((r) => r.key), ["a1999", "a1998", "a1997", "a1996", "a1995", "a"]);
-  assert.equal(log.length - before, 2); // the summary and the shard of "a" itself, side by side
+  assert.equal(log.length - before, 1); // the summary; the row "a" itself came with the contents
+  // Exact rows too many to sit by the contents get shards of their own, read alongside.
+  const apart = await open("x", server(build(rows(list), { shardBytes: 512, summaryBytes: 2048, k: 5, exactBytes: 0 })));
+  assert.deepEqual((await apart.lookup("a")).records.map((r) => r.key), ["a1999", "a1998", "a1997", "a1996", "a1995", "a"]);
+  assert.ok(apart.exact.has("a"));
   // The same best rows under "a" and "a1": one summary, not two.
   assert.ok(index.summary.has("a1"));
   assert.equal(index.summary.get("a").offset, index.summary.get("a1").offset);
@@ -76,11 +86,12 @@ test("matches a brute-force search", async () => {
     list.push([key, Math.floor(rand() * 1000), `${key}#${i}`]);
   }
   list.push(["😀a", 5], ["😀b", 6]);
-  for (const opts of [{}, { shardBytes: 300, summaryBytes: 900, k: 20 }, { shardBytes: 100, summaryBytes: 1e9 }]) {
+  for (const opts of [{}, { shardBytes: 300, summaryBytes: 900, k: 20 }, { shardBytes: 300, summaryBytes: 900, k: 20, exactBytes: 0 }, { shardBytes: 100, summaryBytes: 1e9 }]) {
     const file = build(rows(list), opts);
     for (const ranges of [true, false]) {
       const index = await open("x", server(file, { ranges }));
-      const all = list.map(([key, score, data = key]) => ({ key: normalize(key), score, data }));
+      // Keys with no letters or digits aren't kept.
+      const all = list.map(([key, score, data = key]) => ({ key: normalize(key), score, data })).filter((r) => r.key);
       for (const q of ["", "a", "ab", "abc", "ca", "éé", "b a", "cab", "aaaaaaaaaaa", "zz", "😀", "😀b", "acbacb"]) {
         const nq = normalize(q);
         const { records, complete } = await index.lookup(q);
@@ -101,15 +112,20 @@ test("matches a brute-force search", async () => {
 
 test("keys worked out from the data aren't stored", async () => {
   const keyOf = (data) => data.split("\t")[0];
-  const list = rows([["Paris", 9, "Paris\tFrance"], ["Paree", 3, "Paris\tFrance (slang)"], ["", 1, "Nowhere\t?"]]);
+  const list = rows([["Paris", 9, "Paris\tFrance"], ["Paree", 3, "Paris\tFrance (slang)"]]);
   const plain = build(list);
   const lean = build(list, { keyOf });
   assert.ok(lean.length < plain.length);
   await assert.rejects(open("x", server(lean)), /built with keyOf/);
   const index = await open("x", { ...server(lean), keyOf });
-  assert.deepEqual((await index.lookup("par")).records.map((r) => [r.key, r.text]), [["paris", "Paris\tFrance"], ["paree", "Paris\tFrance (slang)"], ["", "Nowhere\t?"]]);
-  assert.deepEqual((await index.lookup("")).records.map((r) => r.key), ["paris", "paree", ""]);
+  assert.deepEqual((await index.lookup("par")).records.map((r) => [r.key, r.text]), [["paris", "Paris\tFrance"], ["paree", "Paris\tFrance (slang)"]]);
   assert.throws(() => build(rows([["a", 1, "two\nlines"]])), /line break/);
+});
+
+test("a key with no letters or digits is left out: it would match every query", async () => {
+  const index = await open("x", server(build(rows([["-", 5], ["Paris", 9]]))));
+  assert.equal(index.info.dropped, 1);
+  assert.deepEqual((await index.lookup("paris")).records.map((r) => r.text), ["Paris"]);
 });
 
 test("refuses a file that isn't one", async () => {
