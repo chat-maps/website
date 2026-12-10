@@ -1,0 +1,1 @@
+Miscellaneous notes from development. Equal parts documentation about what is possible, notes for my future reference, and a formalization of the principles I care about to nudge Claude towards doing things the way I want them done.
