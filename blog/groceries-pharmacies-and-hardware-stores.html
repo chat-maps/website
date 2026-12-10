@@ -28,15 +28,17 @@
 <p>Of course, what this actually means is there are no <a href="https://wiki.openstreetmap.org/wiki/Tag:shop%3Dsupermarket"><code>shop=supermarket</code></a> stores. There <em>is</em> a Casino Shop and a Sherpa, both tagged as <a href="https://wiki.openstreetmap.org/wiki/Tag:shop%3Dconvenience"><code>shop=convenience</code></a>.</p>
 <p>This is where the rubber meets the road with OSM: mappers have an intricate taxonomy they use to describe the world, and it doesn&#39;t always map cleanly to our mental models.</p>
 <p>I faced a dilemma: do I just shoehorn <code>shop=convenience</code> into the grocery layer? Would that result in 7-11s showing up in Canada, which would <em>definitely</em> be wrong? Do I just special case Sherpa and Casino Shop?</p>
-<p>No, of course not. I <a href="https://github.com/chat-maps/website/blob/main/data/brand-lists.json">let the data decide</a>. Analyzing the entire planet by country, I looked for brands who were mapped inconsistently as <code>shop=supermarket</code> and <code>shop=convenience</code>.</p>
+<p>No, of course not. I let the data decide. Analyzing the entire planet by country, I looked for brands who were mapped inconsistently as <code>shop=supermarket</code> and <code>shop=convenience</code>.</p>
 <p>This turned up strong evidence that certain brands ought to be treated as grocery stores, despite being tagged as convenience stores.</p>
 <p>In France: Carrefour City, Casino Shop, Intermarché Express.</p>
 <p>In the UK: Tesco Express and Sainsbury&#39;s Local.</p>
 <p>In the USA: Kroger and Safeway. (These are likely truly mistagged, not just a philosophical disagreement on how they ought to be tagged!)</p>
 <p>Most importantly: no Circle-Ks, 7-11s or Couche-Tards!</p>
 <p>A similar issue was present for <a href="https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dpharmacy"><code>amenity=pharmacy</code></a> and <a href="https://wiki.openstreetmap.org/wiki/Tag:shop%3Dchemist"><code>shop=chemist</code></a>, as well as for <a href="https://wiki.openstreetmap.org/wiki/Tag:shop%3Dhardware"><code>shop=hardware</code></a> and <a href="https://wiki.openstreetmap.org/wiki/Tag:shop%3Ddoityourself"><code>shop=doityourself</code></a>. The same solution rescued a sea of Walgreens, CVSes, and hardware stores from obscurity.</p>
+<p>This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.</p>
+<p>The final results are used in production&#39;s <a href="https://github.com/chat-maps/website/blob/main/data/brand-lists.json">brand-lists.json</a>. You can see them in the interactive table below:</p>
 <div id="brand-lists"></div>
-<script type="module" src="/blog/brand-lists.js"></script><p>This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.</p>
+<script type="module" src="/blog/brand-lists.js"></script>
 </article>
 <hr />
 <p><a href="/blog">← All posts</a></p>
