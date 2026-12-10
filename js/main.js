@@ -577,8 +577,7 @@ function tagsHTML(f, pinned) {
   const layer = layerOf(f);
   const html = summaryHTML(summarize(f.properties, { catalog: state.catalog, fields: (layer && state.fields.get(layer.id)) || [], colorBy: layer?.style.colorBy }), { head: layer ? escapeHTML(layer.label) : "" });
   const canExclude = pinned && layer && f.properties["@id"] !== undefined;
-  const ski = pinned && canShowSkiArea(f, layer) ? `<button class="small fi-ski" title="Make it the map's area, with its runs coloured by difficulty and its lifts (undo-able)">Show its runs and lifts</button>` : "";
-  return canExclude ? `${html}${ski}<button class="small fi-exclude" title="Leave this one off the map (undo-able; restore it from the layer on the legend)">Exclude from ${escapeHTML(layer.label)}</button>` : html;
+  return canExclude ? `${html}<button class="small fi-exclude" title="Leave this one off the map (undo-able; restore it from the layer on the legend)">Exclude from ${escapeHTML(layer.label)}</button>` : html;
 }
 
 // Hovering a thing (a bus route, a café, a park) draws it on top and fades
@@ -690,7 +689,6 @@ function openTags(f, lngLat, pin) {
   tagPopup.setLngLat(lngLat).setHTML(tagsHTML(f, pin)).addTo(map);
   const layer = layerOf(f);
   tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
-  tagPopup.getElement()?.querySelector(".fi-ski")?.addEventListener("click", () => showSkiArea(f, layer));
   showProfile(f, layer);
 }
 
@@ -1007,7 +1005,7 @@ function renderLayerRows(l, s) {
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
     const n = byPin ? near(it) : null;
     // As the crow flies; with several pins, which it's closest to.
-    const size = n ? (n.metres === 0 ? "at the pin" : `${n.how === "walk" ? "" : "~"}${formatLength(n.metres)}`) : it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
+    const size = n ? (n.metres === 0 ? "at the pin" : `${n.how === "walk" ? "" : "~"}${formatLength(n.metres)}`) : it.noSize ? "" : it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
     const facts = n && pins.length > 1 ? [`closest to ${pinName(pins[n.pin], n.pin)}`, ...it.facts].slice(0, 2) : it.facts;
     return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
       el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
@@ -1981,34 +1979,6 @@ async function removeLayer(cs, text) {
 }
 
 // Adds the concepts picked (one button, or "all of them").
-// A ski area (js/plugins/skiarea/), clicked: it becomes the map's area, with
-// its runs (coloured by difficulty: js/plugins/pistes/) and lifts on it.
-const SKI_LAYERS = ["x/ski-runs", "x/ski-lifts"];
-const canShowSkiArea = (f, layer) => layer && (state.fields.get(layer.id) || []).some((x) => x.plugin === "skiarea")
-  && ["way", "relation"].includes(f.properties["@type"]) && /Polygon/.test(f.geometry?.type || "");
-async function showSkiArea(drawn, layer) {
-  if (state.busy) return;
-  tagPopup.remove();
-  // As fetched, not as drawn (cut into tiles): its whole outline.
-  const same = (x) => x.properties["@type"] === drawn.properties["@type"] && String(x.properties["@id"]) === String(drawn.properties["@id"]);
-  const f = state.data.get(layer.id)?.features.find(same) || drawn;
-  const p = f.properties;
-  const name = p.name || "the ski area";
-  const before = structuredClone(state.spec);
-  const missing = SKI_LAYERS.filter((id) => !state.spec.layers.some((l) => l.conceptId === id)).map((id) => state.catalog.byId.get(id)).filter(Boolean);
-  if (missing.length) applyActions(state.catalog, state.spec, { area: [], actions: missing.map((c) => ({ op: "add", what: c.name.toLowerCase(), osm: formatTags(c.tags, Infinity), color: "", labels: false, concept: c.id })) }, "");
-  state.history = [...state.history.slice(-29), { spec: before, text: `show ${name}'s runs and lifts` }];
-  logEvent("app", `ski area shown: ${name}`);
-  state.spec.places = [{ osm: `${p["@type"][0]}${p["@id"]}`, name, context: "ski area", bbox: bboxOf([f]) }];
-  state.spec.bbox = null;
-  renderPanel();
-  try {
-    await refetchAll();
-  } finally {
-    setBusy(false);
-  }
-}
-
 async function addConcept(cs, text) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);

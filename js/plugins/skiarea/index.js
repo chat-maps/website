@@ -146,7 +146,7 @@ export default {
   name: "Ski area runs and lifts",
   appliesTo: (layer) => !layer.source && layer.tags?.landuse === "winter_sports",
   fields: {
-    summary: { label: "has", why: WHY, popup: false, fact: true },
+    summary: { label: "has", why: WHY, popup: false, fact: true, replacesSize: true }, // its hectares go after it
     // Its runs' colours, as a bar under its name and in its popup.
     mix: { label: "runs by colour", why: `${WHY}: each colour as long as its runs`, popup: false, bar: true },
     runs: { label: "runs", why: `${WHY}: by colour, as resorts mark them; named runs counted (a run in pieces once), all measured`, popup: "top",

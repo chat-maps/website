@@ -104,7 +104,7 @@ button.danger { color: #b42318; }
 .excluded .chip .icon, .filters .chip .icon { padding: 0 4px; }
 .filters .chip { background: #e8eef8; }
 .filter-add select { max-width: 11em; }
-.tagpop .fi-exclude, .tagpop .fi-ski { margin-top: 6px; margin-right: 4px; font-size: 11px; }
+.tagpop .fi-exclude { margin-top: 6px; font-size: 11px; }
 .warn { color: #9a6b00; }
 
 #devtools { border-top: 1px solid var(--line); padding-top: 8px !important; padding-bottom: 10px !important; display: flex; flex-direction: column; gap: 6px; }

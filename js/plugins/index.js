@@ -91,6 +91,9 @@
 //                 layer's panel ("Pizza, Italian · 12 King St")
 //   replacesFact  where it has a value, the panel's own fact it stands in
 //                 for ("hours": open now says what the hours mean now)
+//   replacesSize  where it has a value, the thing's size goes after it in
+//                 its fact, not in the panel's size column (a ski area's
+//                 hectares, so its runs, lifts and vertical have the room)
 //
 // A field with classes "fit" reads a tag's text with value(props); its
 // classes aren't fixed: fitFields makes one for each of the `top` (8)

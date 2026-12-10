@@ -33,6 +33,7 @@ test("difficulty as the colour resorts mark it, by region", () => {
 test("runs by colour and lifts by kind, inside each area", async () => {
   const big = feature(square(X, Y, 0.05), { name: "Big Resort", landuse: "winter_sports" });
   const small = feature(square(X + 0.1, Y, 0.02), { name: "Small Hill", landuse: "winter_sports" });
+  big.properties._area = 2.1e7; // as measured once drawn (js/core/measure.js)
   const others = [
     // A blue run in two pieces (one name), 1.1 km each.
     line([[X + 0.01, Y + 0.01], [X + 0.01, Y + 0.02]], { "piste:type": "downhill", "piste:difficulty": "easy", name: "Les Combes" }),
@@ -53,7 +54,10 @@ test("runs by colour and lifts by kind, inside each area", async () => {
   assert.equal(p["_skiarea.runs"], "1 blue (2.2 km) · 1 red (1.1 km) · black (1.1 km)", "named runs counted once; all measured; the unnamed black, half of it");
   assert.equal(p["_skiarea.lifts"], "1 chair lift · 1 platter");
   assert.equal(small.properties["_skiarea.summary"], "1 lift");
-  assert.equal(s.items.find((i) => i.name === "Big Resort").facts[0], "2 runs · 4.4 km · 2 lifts");
+  // Its size after its runs and lifts, not in the size column: the room for them.
+  const bigItem = s.items.find((i) => i.name === "Big Resort");
+  assert.equal(bigItem.facts[0], "2 runs · 4.4 km · 2 lifts · 21 km²");
+  assert.equal(bigItem.noSize, true);
   const rows = summarize(p, { fields }).rows;
   assert.ok(rows.some((r) => r[0] === "runs" && r[1].includes("1 blue (2.2 km)")), "in the popup");
   assert.deepEqual(sortItems(s.items, "field:skiarea.km", { fields }).map((i) => i.name), ["Big Resort", "Small Hill"]);
