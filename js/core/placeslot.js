@@ -3,7 +3,11 @@
 // area ("parks in wat", "cafés near kit"), one that moves the map ("zoom to
 // tor", "map of cha"), "add" ("add wat"), or "and" after one of those
 // ("parks in guelph and kitch"). A comma doesn't start another: "waterloo,
-// ont" is Waterloo in Ontario.
+// ont" is Waterloo in Ontario. Enter picks the first place suggested,
+// unless after "add" the words read as a layer (pickFirst).
+
+import { parseRequest } from "./parse.js";
+import { emptySpec } from "./spec.js";
 
 // Words that move the map, as js/core/interpret.js MOVE_TO reads them.
 const MOVE = String.raw`(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))`;
@@ -37,4 +41,14 @@ export function placeSlot(text) {
   // A name, not yet a sentence: two letters or more, a few words at most.
   if (typed.replace(/[^\p{L}\p{N}]/gu, "").length < 2 || typed.trim().split(/\s+/).length > 5 || /^\s/.test(typed)) return null;
   return { start: at, typed, after: kind };
+}
+
+/**
+ * Whether Enter should pick the first place suggested for this slot: yes,
+ * but not after "add" when the words typed already read as a layer ("add
+ * parks", not Parks, Louisiana; "add wat" is a place being typed).
+ */
+export function pickFirst(slot, catalog) {
+  if (slot.after !== "add") return true;
+  return !catalog || !parseRequest(catalog, emptySpec(), `add ${slot.typed}`)?.actions?.length;
 }

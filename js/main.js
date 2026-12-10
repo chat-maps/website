@@ -6,7 +6,7 @@ import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNa
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
-import { placeSlot } from "./core/placeslot.js";
+import { placeSlot, pickFirst } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
@@ -1262,9 +1262,10 @@ function offerFilters(choices, text) {
 // Places as you type the area ("parks in wat…", "zoom to tor…", "add
 // wat…", issue #82), from the place index: Enter or a click puts the one
 // highlighted in the message and sends it; Tab puts it in without sending
-// ("…and kitch…" next). After "add" none is highlighted until the arrows
-// choose one, so Enter sends "add parks" as typed. The place picked is the
-// one the message means (js/core/interpret.js `picked`).
+// ("…and kitch…" next). After "add", words that read as a layer ("add
+// parks") highlight none until the arrows choose one, so Enter sends them
+// as typed. The place picked is the one the message means
+// (js/core/interpret.js `picked`).
 function setupPinSuggest() {
   const input = $("#input");
   const list = $("#pinsugg");
@@ -1362,7 +1363,7 @@ function setupPinSuggest() {
       const r = await searchPlaces(at.typed, { near: map.getCenter().toArray() }).catch(() => []);
       if (input.value !== text) return; // typed on, sent or cleared meanwhile
       slot = at;
-      show(r, { first: at.after === "add" ? -1 : 0 });
+      show(r, { first: pickFirst(at, state.catalog) ? 0 : -1 });
       if (!r.length) hide();
     }, 120);
   };

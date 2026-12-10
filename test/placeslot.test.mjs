@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { placeSlot } from "../js/core/placeslot.js";
+import { placeSlot, pickFirst } from "../js/core/placeslot.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec } from "../js/core/spec.js";
@@ -67,4 +67,9 @@ test("several places, one of them picked", async () => {
   const spec = emptySpec();
   await interpret({ catalog, spec, text: "parks in Guelph and Waterloo", near, fetch: places, picked: [iowa] });
   assert.deepEqual(spec.places.map((p) => [p.name, p.osm === "r129219"]), [["Guelph", false], ["Waterloo", true]]);
+});
+
+test("Enter picks the first place, even after 'add', unless the words read as a layer", () => {
+  for (const text of ["add wat", "add kitch", "add toro", "add guelph", "parks in par", "zoom to par", "parks in Parks"]) assert.equal(pickFirst(placeSlot(text), catalog), true, text);
+  for (const text of ["add parks", "add schools", "add bike lanes", "add cafes"]) assert.equal(pickFirst(placeSlot(text), catalog), false, text);
 });
