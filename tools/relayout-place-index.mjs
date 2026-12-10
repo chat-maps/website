@@ -10,8 +10,8 @@
 // points site/places/latest.json at it (tools/place-index.mjs writeIndex).
 
 import { createHash } from "node:crypto";
-import * as prefixshards from "../packages/prefixshards/src/index.js";
-import { build } from "../packages/prefixshards/src/build.js";
+import * as prefixshards from "prefixshards";
+import { build } from "prefixshards/build";
 import { placeKey } from "../js/core/places.js";
 import { currentPointer, localPlacesFetch } from "./local-places.mjs";
 import { writeIndex } from "./place-index.mjs";

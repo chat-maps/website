@@ -1,6 +1,6 @@
 // Place search over a static index (built by tools/build-places-osm.mjs from
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
-// the index is one prefixshards file (packages/prefixshards) in the chat-maps
+// the index is one prefixshards file (chat-maps/prefixshards) in the chat-maps
 // R2 bucket, named by the pointer PLACES (site/places/latest.json, which the
 // place index workflow writes). Opening it reads its table of
 // contents; then each search is at most one request: for a short query, the
@@ -14,7 +14,7 @@
 // ski areas and universities, and parts of places (a city's districts and
 // neighbourhoods), have the town they're in first in their context.
 
-import { open } from "../../packages/prefixshards/src/index.js";
+import { open } from "../lib/prefixshards.js";
 
 /** The pointer to the current place index: { url, source, timestamp }. */
 export const PLACES = "https://chat-maps-r2.cldellow.com/site/places/latest.json";

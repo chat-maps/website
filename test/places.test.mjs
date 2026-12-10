@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "../packages/prefixshards/src/build.js";
+import { build } from "prefixshards/build";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { normalize, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
 

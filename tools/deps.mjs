@@ -13,18 +13,21 @@
 import { build } from "esbuild";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 const root = new URL("../", import.meta.url).pathname;
 const out = join(root, "js/lib");
 const require = createRequire(join(root, "package.json"));
-const pkgDir = (name) => dirname(require.resolve(`${name}/package.json`));
+// (Not require.resolve(".../package.json"): a package's "exports" may not list it.)
+const pkgDir = (name) => join(root, "node_modules", name);
 
 // name: the package; file: what it becomes in js/lib/; bundle: its entry,
 // bundled with its own dependencies as one ES module (CommonJS converted:
 // its module.exports is the default export); copy: a file used as it is.
 const LIBS = [
   { name: "polygon-clipping", file: "polygon-clipping.js", bundle: "polygon-clipping" },
+  // The place index's reader (chat-maps/prefixshards, from GitHub).
+  { name: "prefixshards", file: "prefixshards.js", bundle: "prefixshards" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },
@@ -47,7 +50,7 @@ for (const lib of LIBS) {
       mainFields: ["module", "main"],
       minify: true,
       legalComments: "inline",
-      banner: { js: `// ${lib.name} ${version} (${license}), from npm, bundled by tools/deps.mjs. Licence: ${lib.file}.LICENSE` },
+      banner: { js: `// ${lib.name} ${version} (${license}), from node_modules, bundled by tools/deps.mjs. Licence: ${lib.file}.LICENSE` },
       outfile: target,
       logLevel: "warning",
     });

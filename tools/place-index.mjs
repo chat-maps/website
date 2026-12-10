@@ -1,5 +1,5 @@
 // Writes the place index from place rows, for tools/build-places-osm.mjs:
-// one prefixshards file (packages/prefixshards) of index lines, keyed by place name,
+// one prefixshards file (chat-maps/prefixshards) of index lines, keyed by place name,
 // ranked by how well known a place is. See js/core/places.js for the line
 // format.
 //
@@ -12,7 +12,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { build } from "../packages/prefixshards/src/build.js";
+import { build } from "prefixshards/build";
 import { KINDS, placeKey } from "../js/core/places.js";
 import { shortNameLines } from "./place-names.mjs";
 import { PUBLIC, upload } from "./media.mjs";
