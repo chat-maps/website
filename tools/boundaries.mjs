@@ -27,7 +27,8 @@
 // Built from the place build's tables (tools/build-places-osm.mjs): b, the
 // admin places and settlements, dk, the destinations, and from rels and
 // shape, the parts of places that aren't places themselves (issue #4):
-// districts, wards and neighbourhoods. ODbL, © OpenStreetMap contributors.
+// districts, wards and neighbourhoods; members, the ways they're drawn
+// with, for neighbours. ODbL, © OpenStreetMap contributors.
 //
 // Parts are kept apart from places: a place's parents and neighbours are
 // places only, as without them; a part's parents are places and bigger
@@ -126,26 +127,37 @@ FROM (
   GROUP BY t.osm, s.sset HAVING count(*) >= 2)
 GROUP BY osm`);
 
-  // Neighbours: admin places of the same level whose outlines share a stretch
-  // of border (a line, not a corner point), on the unsimplified shapes. A
-  // level at a time: the level kept out of the join, as above.
-  step("boundaries: finding neighbours…");
-  await run(`CREATE OR REPLACE TABLE bnear (osm VARCHAR, other VARCHAR)`);
+  // Neighbours: admin places of the same level whose borders meet along a
+  // stretch (a line, not a corner point). Mostly from the ways the
+  // relations share: neighbours in OSM are usually drawn with the same ways
+  // (seconds, where comparing outlines took eight minutes). Only places that
+  // share no way with any of their set are compared by outline (on the
+  // unsimplified shapes, against all of their set): those drawn apart from
+  // their neighbours. A pair drawn apart where both have other neighbours
+  // through shared ways is missed (0.14% of pairs in the December 2026 build).
   // (Places and parts apart: a part of Toronto isn't Mississauga's neighbour.)
-  for (const { lvl, part } of await all(`SELECT DISTINCT lvl, part FROM bpieces WHERE lvl IS NOT NULL ORDER BY 2, 1`)) {
-    step(`boundaries: neighbours, ${part ? "parts" : "places"} ${lvl}…`);
-    const these = `(SELECT pid, g FROM bpieces WHERE lvl = '${String(lvl).replace(/'/g, "")}' AND ${part ? "" : "NOT "}part)`;
+  step("boundaries: finding neighbours…");
+  await run(`CREATE OR REPLACE TABLE bset AS SELECT DISTINCT osm, lvl, part FROM bpieces WHERE lvl IS NOT NULL`);
+  await run(`
+CREATE OR REPLACE TABLE bnear AS
+SELECT DISTINCT least(x.osm, y.osm) AS osm, greatest(x.osm, y.osm) AS other
+FROM members mx JOIN members my ON mx.wid = my.wid AND mx.oid <> my.oid
+  JOIN bset x ON x.osm = 'r' || mx.oid JOIN bset y ON y.osm = 'r' || my.oid AND x.lvl = y.lvl AND x.part = y.part`);
+  await run(`CREATE OR REPLACE TABLE blone AS SELECT osm FROM bset ANTI JOIN (SELECT osm FROM bnear UNION SELECT other FROM bnear) USING (osm)`);
+  // A set at a time: the set kept out of the join, as above.
+  for (const { lvl, part } of await all(`SELECT DISTINCT lvl, part FROM bset ORDER BY 2, 1`)) {
+    const these = `(SELECT pid, osm, g FROM bpieces WHERE lvl = '${String(lvl).replace(/'/g, "")}' AND ${part ? "" : "NOT "}part)`;
     await run(`
 CREATE OR REPLACE TABLE bpairs AS
 SELECT x.pid AS a, y.pid AS b
-FROM ${these} x JOIN ${these} y ON ST_Intersects(x.g, y.g)`);
+FROM (SELECT * FROM ${these} WHERE osm IN (SELECT osm FROM blone)) x JOIN ${these} y ON ST_Intersects(x.g, y.g)`);
     // (Piece ids only: with both pieces' outlines, level 6's pairs filled the disk.)
     await run(`
 INSERT INTO bnear
-SELECT DISTINCT x.osm, y.osm FROM bpairs JOIN bpieces x ON x.pid = a JOIN bpieces y ON y.pid = b
-WHERE x.osm < y.osm AND ST_Dimension(ST_Intersection(x.g, y.g)) >= 1`);
+SELECT DISTINCT least(x.osm, y.osm), greatest(x.osm, y.osm) FROM bpairs JOIN bpieces x ON x.pid = a JOIN bpieces y ON y.pid = b
+WHERE x.osm <> y.osm AND ST_Dimension(ST_Intersection(x.g, y.g)) >= 1`);
   }
-  await run(`DROP TABLE IF EXISTS bpairs`);
+  await run(`DROP TABLE IF EXISTS bpairs; DROP TABLE bset; DROP TABLE blone`);
   await run(`
 CREATE OR REPLACE TABLE bneighbours AS
 SELECT osm, to_json(list(DISTINCT other ORDER BY other))::VARCHAR AS neighbours

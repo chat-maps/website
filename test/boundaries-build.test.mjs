@@ -41,6 +41,10 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     (13, ${box(6, 1, 7, 2)}), (14, ${box(4, 0, 8, 4)}), (15, ${box(1, 1, 2, 2)}), (16, ${box(4, 0, 6, 4)})
   ) t(oid, g)`);
 
+  // The ways they're drawn with: West and East share way 100 (their
+  // border); the rest share none, so are compared by outline.
+  await run(`CREATE TABLE members AS SELECT * FROM (VALUES (10, 100, 'outer'), (10, 101, 'outer'), (11, 100, 'outer'), (11, 102, 'outer'), (1, 103, 'outer'), (2, 104, 'outer')) t(oid, wid, role)`);
+
   const dir = mkdtempSync(join(tmpdir(), "bnd-"));
   try {
     const { fgb } = await writeBoundaries({ run, all: async (s) => (await db.runAndReadAll(s)).getRowObjectsJson(), step: () => {}, outDir: dir });

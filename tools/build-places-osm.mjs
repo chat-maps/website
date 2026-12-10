@@ -42,7 +42,7 @@
 // CC0.
 
 import { DuckDBInstance } from "@duckdb/node-api";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
@@ -90,6 +90,12 @@ mkdirSync(binDir, { recursive: true });
 const osmium = arg("--osmium") || download(OSMIUM_URL, join(binDir, "osmium"));
 if (!arg("--osmium")) chmodSync(osmium, 0o755);
 
+// A command run alongside the rest of the build: resolves when it exits 0.
+const runAsync = (cmd, cmdArgs) => new Promise((ok, fail) => {
+  spawn(cmd, cmdArgs, { stdio: "inherit" }).on("error", fail)
+    .on("exit", (code) => (code === 0 ? ok() : fail(new Error(`${cmd} ${cmdArgs[0]} exited ${code}`))));
+});
+
 // A step that makes `file` from `from`, skipped when file is newer.
 async function make(file, from, run) {
   if (existsSync(file) && statSync(file).mtimeMs > statSync(from).mtimeMs) return file;
@@ -101,6 +107,24 @@ const pbf = arg("--pbf") || download(PBF_URL, join(cacheDir, "chatmaps-areas.osm
 const qrankFile = download(QRANK_URL, join(cacheDir, "qrank.db"));
 const timestamp = execFileSync(osmium, ["fileinfo", "-g", "header.option.timestamp", pbf], { encoding: "utf8" }).trim();
 console.log(`OSM data as of ${timestamp}`);
+
+// Destinations (parks, universities, ski areas) come from a second pass over
+// the extract: started now, it runs alongside the places' (each osmium
+// pass keeps about half of the cores busy), and is awaited when they're read.
+const destinations = (async () => {
+  const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () =>
+    runAsync(osmium, ["tags-filter", "-O", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
+      "wr/boundary=national_park,protected_area", "-o", join(cacheDir, "dest.osm.pbf")]));
+  return make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
+    const config = join(cacheDir, "dest-export.json");
+    // Every tag: the boundary file keeps them.
+    writeFileSync(config, JSON.stringify({ attributes: { type: true, id: true } }));
+    return runAsync(osmium, ["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
+      "-x", "print_record_separator=false", destPbf, "-o", join(cacheDir, "dest.geojsonseq")]);
+  });
+})();
+// (A failure surfaces where it is awaited, not as an unhandled rejection.)
+destinations.catch(() => {});
 
 // Boundaries and places only, then their shapes: points for nodes, polygons
 // for closed ways and boundary relations (outer and inner members only).
@@ -410,17 +434,7 @@ GROUP BY 1`);
 // universities, parks and protected areas ("ski runs at Whistler Blackcomb",
 // "add ubc"; issues #31, #32, #9). A national park is a park.
 step("reading destinations…");
-const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () => {
-  execFileSync(osmium, ["tags-filter", "-O", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
-    "wr/boundary=national_park,protected_area", "-o", join(cacheDir, "dest.osm.pbf")], { stdio: "inherit" });
-});
-const destShapes = await make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
-  const config = join(cacheDir, "dest-export.json");
-  // Every tag: the boundary file keeps them.
-  writeFileSync(config, JSON.stringify({ attributes: { type: true, id: true } }));
-  execFileSync(osmium, ["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
-    "-x", "print_record_separator=false", destPbf, "-o", join(cacheDir, "dest.geojsonseq")], { stdio: "inherit" });
-});
+const destShapes = await destinations;
 await run(`
 CREATE OR REPLACE TABLE d AS
 SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10000 AS ha FROM (
