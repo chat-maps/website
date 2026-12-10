@@ -13,6 +13,7 @@ import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
 import { WALK_RULES } from "./routing.js";
+import { boundaryOf } from "./boundaries.js";
 
 export { layerFilter } from "./filters.js";
 
@@ -127,12 +128,22 @@ async function checkSize(bbox, what) {
 /**
  * The outline of a place from the place index: its OSM boundary relation's
  * (Multi)Polygon, or a park's or ski area's way, or null when it has none
- * ("n…" places), it's too large, or it can't be assembled. Callers fall back to the place's box.
+ * ("n…" places). From the boundary file (js/core/boundaries.js: any size,
+ * simplified to about 10 m); else assembled from the tiles, unless it's too
+ * large or can't be. Callers fall back to the place's box. `fetch`: for the
+ * boundary file (tests).
  */
-export async function fetchOutline(place, { onProgress, signal } = {}) {
+export async function fetchOutline(place, { onProgress, signal, fetch: fetchFn = globalThis.fetch } = {}) {
   // A boundary relation, or a way drawn round a park or a ski area.
   const m = /^([rw])(\d+)$/.exec(place.osm || "");
   if (!m) return null;
+  try {
+    const g = (await boundaryOf(place.osm, { fetch: fetchFn }))?.geometry;
+    if (g && (g.type === "Polygon" || g.type === "MultiPolygon")) return g;
+  } catch (err) {
+    console.warn(`boundary file: ${err.message}; reading ${place.osm} from the tiles`);
+  }
+  signal?.throwIfAborted?.();
   const id = Number(m[2]);
   if ((await (await getGob()).tileCount(place.bbox)) > MAX_TILES) return null;
   const fc = await query({ bbox: place.bbox, filter: [m[1] === "r" ? "relation" : "way", id], onProgress, signal });
