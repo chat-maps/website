@@ -106,6 +106,9 @@ export const CASES = [
   c("area", "view", "parks in Guelph", { add: ["leisure=park"], area: ["Guelph"] }),
   c("area", "view", "schools in Kitchener and Waterloo", { add: ["amenity=school"], area: ["Kitchener", "Waterloo"] }),
   c("area", "view", "kitchener-waterloo libraries", { add: ["amenity=library"], area: ["Kitchener", "Waterloo"] }),
+  // A ski area, a park or a campus is a place too (#32, #9, #31).
+  c("area", "view", "ski lifts and runs at Whistler Blackcomb", { add: ["aerialway=chair_lift", "piste:type=downhill"], area: ["Whistler Blackcomb"] }),
+  c("area", "view", "trails in High Park", { add: ["highway=path"], area: ["High Park"] }),
   c("area", "view", "show the parks", { add: ["leisure=park"] }),
   c("area", "parks", "show it for waterloo instead", { area: ["Waterloo"] }),
   c("area", "parks", "now do Cambridge", { area: ["Cambridge"] }),

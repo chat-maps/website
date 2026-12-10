@@ -268,3 +268,12 @@ test("'drop west vancouver' drops West Vancouver, not Vancouver", async () => {
   assert.deepEqual(spec.places.map((p) => p.name), ["Vancouver"]);
   assert.deepEqual(spec.layers.map((l) => l.label), ["parks"]);
 });
+
+test("a ski area named after 'at' or 'in' is the area (ski runs at Whistler Blackcomb, #32)", async () => {
+  for (const text of ["ski runs at Whistler Blackcomb", "ski lifts and runs in whistler blackcomb"]) {
+    const spec = emptySpec();
+    await interpret({ catalog, spec, text, fetch: places });
+    assert.deepEqual(spec.places.map((p) => [p.name, p.kind, p.osm]), [["Whistler Blackcomb", "ski_area", "w474288286"]], text);
+    assert.ok(spec.layers.some((l) => /runs/.test(l.label)), text);
+  }
+});

@@ -193,10 +193,11 @@ const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purpl
 const FEATURE_WORDS = new Set(["street", "st", "road", "rd", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "way", "lane", "park", "square", "lake", "river", "creek", "trail", "school", "university", "college", "mall", "station", "hospital", "library", "church"]);
 const MAJOR_Q = 17; // qrank bucket of well-known places: Toronto, London, Paris
 const NEARBY_KM = 100;
-// A name right after these is said as a place ("bus routes in toledo"): the
-// best match will do, if it's known enough (Toledo, Ohio: 16; Guelph: 15),
-// not a hamlet that happens to share a word ("parks in town": Town, Wales, 8).
-const PLACE_WORDS = new Set(["in", "near", "around"]);
+// A name right after these is said as a place ("bus routes in toledo", "ski
+// runs at whistler blackcomb"): the best match will do, if it's known enough
+// (Toledo, Ohio: 16; Guelph: 15), not a hamlet that happens to share a word
+// ("parks in town": Town, Wales, 8).
+const PLACE_WORDS = new Set(["in", "at", "near", "around"]);
 const SAID_Q = 12;
 
 /**
