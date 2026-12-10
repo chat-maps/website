@@ -39,7 +39,9 @@ export function createSampler(loadTile) {
   };
   /** Height at [lon, lat] from the finest tile there, from zoom z out; NaN if none. */
   const heightAt = async (p, z) => {
-    for (let zz = z; zz >= COARSEST - 2; zz--) {
+    // (Down to a zoom or two under the coarsest complete one: an area's
+    // relief may ask for a coarser zoom still, which is there too.)
+    for (let zz = z; zz >= Math.min(z, COARSEST - 2); zz--) {
       const [px, py] = worldPx(p, zz);
       const [tx, ty] = [Math.floor(px / SIZE), Math.floor(py / SIZE)];
       const t = await tile(zz, tx, ty);

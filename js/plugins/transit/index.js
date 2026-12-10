@@ -33,6 +33,8 @@ export default {
     // Whose timetable it is (they ask for credit), linked to the feed's page.
     from: { label: "timetable", popup: "top", why: "the GTFS feed the times come from, linked to its page in the Mobility Database (provider, licence, source)", format: (v, p) => v && (p["_transit.source"] ? link(p["_transit.source"], v) : esc(v)) },
     source: { popup: false },
+    // Who runs it, from OSM: to keep or hide one ("drop amtrak", "only TARTA").
+    operator: { label: "operator", why: "who runs the route: its operator tag in OpenStreetMap, else its network", popup: false, value: (p) => p.operator || p.network, classes: "fit", top: 12, multiple: true },
   },
   async enrich(features, { bbox, set }) {
     const feeds = await loadTransit(bbox).catch(() => []);

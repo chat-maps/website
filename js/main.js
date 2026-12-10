@@ -1755,11 +1755,11 @@ function filterRows(l) {
     const classes = (field.classes || []).filter((c) => c.value !== field.missing);
     const value = op === ">=" || op === "<="
       ? el("input", { type: "number", step: "any", placeholder: "number", style: "width: 7em" })
-      : op === "in" ? el("select", {}, classes.map((c) => el("option", { value: String(c.value) }, c.label))) : null;
+      : op === "in" || op === "out" ? el("select", {}, classes.map((c) => el("option", { value: String(c.value) }, c.label))) : null;
     const add = () => {
       let w = { field: field.key, op };
       if (op === ">=" || op === "<=") { const n = parseFloat(value.value); if (!Number.isFinite(n)) return value.focus(); w.value = n; }
-      if (op === "in") w.value = [classes.find((c) => String(c.value) === value.value)?.value ?? value.value];
+      if (op === "in" || op === "out") w.value = [classes.find((c) => String(c.value) === value.value)?.value ?? value.value];
       // Another value of a category it's already filtered by: either one.
       const had = op === "in" && (l.where || []).find((x) => x.field === w.field && x.op === "in");
       if (had) w = { ...w, value: [...new Set([...had.value, ...w.value])] };
