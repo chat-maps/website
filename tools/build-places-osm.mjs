@@ -43,11 +43,10 @@
 
 import { DuckDBInstance } from "@duckdb/node-api";
 import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { createInterface } from "node:readline";
+import { chmodSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { closeGaps, parseOplRelation } from "./osm-relations.mjs";
+import { closeGaps, readRelations } from "./osm-relations.mjs";
 import { rowLine, buildIndex, writeIndex } from "./place-index.mjs";
 import { writeBoundaries } from "./boundaries.mjs";
 import { insertParts } from "./place-parts.mjs";
@@ -154,41 +153,6 @@ const shapes = await make(join(cacheDir, "admin.geojsonseq"), adminPbf, () => {
     "-x", "print_record_separator=false", adminPbf, "-o", join(cacheDir, "admin.geojsonseq")], { stdio: "inherit" });
 });
 
-const clean = (v) => (v == null ? "" : String(v).replace(/[\t\n\r\\]/g, " "));
-
-// Every boundary and place relation with a name, read from its OPL: tags,
-// label and admin_centre nodes, and the ways it is drawn with. The export
-// above leaves out relations whose rings don't close or cross themselves
-// (China's boundary was one, halfway through an edit); they are drawn from
-// these ways further on.
-await make(join(cacheDir, "rels.tsv"), adminPbf, async () => {
-  step("reading relations…");
-  const opl = join(cacheDir, "rels.opl");
-  execFileSync(osmium, ["cat", "-O", "-t", "relation", "-f", "opl", adminPbf, "-o", opl], { stdio: "inherit" });
-  await readRelations(opl);
-});
-async function readRelations(opl) {
-  const rels = createWriteStream(join(cacheDir, "rels.tsv.part"));
-  const members = createWriteStream(join(cacheDir, "members.tsv"));
-  for await (const line of createInterface({ input: createReadStream(opl) })) {
-    const r = parseOplRelation(line);
-    const t = r?.tags;
-    if (!t?.name || !(t.boundary === "administrative" || t.place)) continue;
-    if (t.type !== "boundary" && t.type !== "multipolygon") continue;
-    const node = (role) => r.members.find((m) => m.type === "n" && m.role === role)?.ref ?? "";
-    // (Every tag too, as JSON, for the boundary file: no tab or line break in it.)
-    rels.write([r.id, t.type, t.name, t["name:en"], t.admin_level, t.boundary, t.place, t.population, t.wikidata,
-      node("label"), node("admin_centre")].map(clean).concat(JSON.stringify(t)).join("\t") + "\n");
-    for (const m of r.members) {
-      if (m.type === "w" && (m.role === "outer" || m.role === "inner" || m.role === "")) {
-        members.write(`${r.id}\t${m.ref}\t${m.role === "inner" ? "inner" : "outer"}\n`);
-      }
-    }
-  }
-  await Promise.all([rels, members].map((w) => new Promise((ok) => w.end(ok))));
-  execFileSync("mv", [join(cacheDir, "rels.tsv.part"), join(cacheDir, "rels.tsv")]);
-}
-
 // The destinations' osmium pass, finished before DuckDB starts: DuckDB takes
 // most of the memory (an osmium export alongside it got the build killed).
 const destShapes = await destinations;
@@ -230,19 +194,13 @@ WHERE properties->>'name' IS NOT NULL
   writeFileSync(join(cacheDir, "f.done"), "");
 });
 
-step("loading relations…");
-const V = (names) => `{${names.map((n) => `${n}: 'VARCHAR'`).join(", ")}}`;
-await run(`
-CREATE OR REPLACE TABLE rels AS
-SELECT CAST(oid AS BIGINT) AS oid, type, name, name_en, TRY_CAST(lvl AS INTEGER) AS lvl, boundary, place,
-  ${POPULATION("population")} AS population, regexp_extract(wikidata, '^Q\\d+') AS wikidata,
-  TRY_CAST(label AS BIGINT) AS label, TRY_CAST(centre AS BIGINT) AS centre, tags
-FROM read_csv('${join(cacheDir, "rels.tsv")}', delim = '\\t', header = false, quote = '', escape = '',
-  columns = ${V(["oid", "type", "name", "name_en", "lvl", "boundary", "place", "population", "wikidata", "label", "centre", "tags"])})`);
-await run(`
-CREATE OR REPLACE TABLE members AS
-SELECT * FROM read_csv('${join(cacheDir, "members.tsv")}', delim = '\\t', header = false,
-  columns = {oid: 'BIGINT', wid: 'BIGINT', role: 'VARCHAR'})`);
+// Every boundary and place relation with a name: tags, label and
+// admin_centre nodes, and the ways it is drawn with. The export above leaves
+// out relations whose rings don't close or cross themselves (China's
+// boundary was one, halfway through an edit); they are drawn from these ways
+// further on.
+step("reading relations…");
+await readRelations(run, adminPbf, POPULATION);
 await run(`CREATE OR REPLACE TABLE shape AS SELECT oid, first(g ORDER BY ST_Area(g) DESC) AS g FROM f WHERE t = 'relation' GROUP BY 1`);
 
 // Relations the export couldn't draw: their rings don't close, or cross. Draw

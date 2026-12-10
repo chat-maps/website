@@ -1,37 +1,42 @@
-// Helpers for tools/build-places-osm.mjs: reading relations from osmium's OPL
-// output, and closing the gaps in a boundary whose rings don't close.
-
-/** Decodes OPL's %hex% escapes ("a%20%b" is "a b"). */
-export function oplUnescape(s) {
-  return s.replace(/%([0-9a-fA-F]+)%/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
-}
+// Helpers for tools/build-places-osm.mjs: reading relations from the PBF,
+// and closing the gaps in a boundary whose rings don't close.
 
 /**
- * One line of `osmium cat -f opl` for a relation:
- * { id, tags: {k: v}, members: [{type: "n"|"w"|"r", ref, role}] }, or null for
- * anything else.
+ * The boundary and place relations with a name in an .osm.pbf, read by
+ * DuckDB's ST_ReadOSM (spatial extension loaded), into two tables:
+ * rels (oid, type, name, name_en, lvl, boundary, place, population, wikidata,
+ * label and centre: the label and admin_centre member nodes, tags: every tag
+ * as JSON) and members (oid, wid, role: the ways it's drawn with, "outer" or
+ * "inner"). `population` turns a population tag's SQL into a number.
  */
-export function parseOplRelation(line) {
-  if (!line.startsWith("r")) return null;
-  const id = Number(line.slice(1, line.indexOf(" ")));
-  let tags = {};
-  let members = [];
-  for (const field of line.split(" ")) {
-    if (field[0] === "T" && field.length > 1) {
-      tags = Object.fromEntries(
-        field.slice(1).split(",").map((kv) => {
-          const i = kv.indexOf("=");
-          return [oplUnescape(kv.slice(0, i)), oplUnescape(kv.slice(i + 1))];
-        }),
-      );
-    } else if (field[0] === "M" && field.length > 1) {
-      members = field.slice(1).split(",").map((m) => {
-        const at = m.indexOf("@");
-        return { type: m[0], ref: Number(m.slice(1, at)), role: oplUnescape(m.slice(at + 1)) };
-      });
-    }
-  }
-  return { id, tags, members };
+export async function readRelations(run, pbf, population) {
+  await run(`
+CREATE OR REPLACE TEMP TABLE osm_rels AS
+SELECT id AS oid, tags, refs, ref_types, ref_roles FROM ST_ReadOSM('${pbf}')
+WHERE kind = 'relation' AND tags['name'] IS NOT NULL AND (tags['boundary'] = 'administrative' OR tags['place'] IS NOT NULL)
+  AND tags['type'] IN ('boundary', 'multipolygon')`);
+  // (An empty role reads as NULL.)
+  await run(`
+CREATE OR REPLACE TEMP TABLE osm_members AS
+SELECT oid, unnest(refs) AS ref, unnest(ref_types)::VARCHAR AS type, coalesce(unnest(ref_roles), '') AS role,
+  unnest(generate_series(1, len(refs))) AS i
+FROM osm_rels`);
+  await run(`
+CREATE OR REPLACE TABLE rels AS
+SELECT r.oid, r.tags['type'] AS type, r.tags['name'] AS name, r.tags['name:en'] AS name_en,
+  TRY_CAST(r.tags['admin_level'] AS INTEGER) AS lvl, r.tags['boundary'] AS boundary, r.tags['place'] AS place,
+  ${population("r.tags['population']")} AS population, regexp_extract(r.tags['wikidata'], '^Q\\d+') AS wikidata,
+  n.label, n.centre, to_json(r.tags)::VARCHAR AS tags
+FROM osm_rels r LEFT JOIN (
+  SELECT oid,
+    first(ref ORDER BY i) FILTER (WHERE type = 'node' AND role = 'label') AS label,
+    first(ref ORDER BY i) FILTER (WHERE type = 'node' AND role = 'admin_centre') AS centre
+  FROM osm_members GROUP BY 1) n USING (oid)`);
+  await run(`
+CREATE OR REPLACE TABLE members AS
+SELECT oid, ref AS wid, CASE WHEN role = 'inner' THEN 'inner' ELSE 'outer' END AS role
+FROM osm_members WHERE type = 'way' AND role IN ('outer', 'inner', '')`);
+  await run(`DROP TABLE osm_rels; DROP TABLE osm_members`);
 }
 
 // Distance in metres between two [lon, lat] points (good enough to rank gaps).
