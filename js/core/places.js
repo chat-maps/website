@@ -63,6 +63,14 @@ function matches(place, query) {
 }
 
 // Rough distance in km from a point to a place's box (0 inside it).
+// The gap between two boxes, in km (0 if they touch or overlap).
+function boxDistanceKm([w1, s1, e1, n1], [w2, s2, e2, n2]) {
+  const lat = (Math.max(s1, s2) + Math.min(n1, n2)) / 2;
+  const dx = Math.max(w1 - e2, 0, w2 - e1) * Math.cos((lat * Math.PI) / 180);
+  const dy = Math.max(s1 - n2, 0, s2 - n1);
+  return Math.hypot(dx, dy) * 111;
+}
+
 function distanceKm([lon, lat], [w, s, e, n]) {
   const dx = Math.max(w - lon, 0, lon - e) * Math.cos((lat * Math.PI) / 180);
   const dy = Math.max(s - lat, 0, lat - n);
@@ -103,9 +111,11 @@ function score(place, query, near) {
  * @param {typeof fetch} [opts.fetch]
  * @param {number[]} [opts.near]  [lon, lat] to favour nearby places, e.g. the map centre
  * @param {string} [opts.index]  URL of the JSON naming the index file
+ * @param {{bbox: number[], km: number}} [opts.within]  only places within `km` of this box
+ *   (places to add to an area: its neighbours, not namesakes abroad)
  * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n] }
  */
-export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = globalThis.fetch, index = "data/places.json" } = {}) {
+export async function searchPlaces(query, { limit = 8, near, within, fetch: fetchFn = globalThis.fetch, index = "data/places.json" } = {}) {
   const q = normalize(query);
   const c = compact(q);
   if (!c || /^[a-z0-9]$/.test(c)) return []; // wait for a second letter
@@ -144,6 +154,7 @@ export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = gl
       seen.add(k).add(p.osm);
       return true;
     })
+    .filter((p) => !within || boxDistanceKm(p.bbox, within.bbox) < within.km)
     .slice(0, limit);
 }
 
@@ -219,7 +230,7 @@ const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purpl
 // ("king street", "victoria park", "waterloo park").
 const FEATURE_WORDS = new Set(["street", "st", "road", "rd", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "way", "lane", "park", "square", "lake", "river", "creek", "trail", "school", "university", "college", "mall", "station", "hospital", "library", "church"]);
 const MAJOR_Q = 17; // qrank bucket of well-known places: Toronto, London, Paris
-const NEARBY_KM = 100;
+export const NEARBY_KM = 100;
 // A name right after these is said as a place ("bus routes in toledo", "ski
 // runs at whistler blackcomb"): the best match will do, if it's known enough
 // (Toledo, Ohio: 16; Guelph: 15), not a hamlet that happens to share a word

@@ -5,7 +5,8 @@ import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
-import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
+import { searchPlaces, findPlaces, describePlace, NEARBY_KM } from "./core/places.js";
+import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
@@ -1267,6 +1268,15 @@ function offerFilters(choices, text) {
 // number in the area is read once (a query per number and area), then the
 // street typed so far picks among them. Enter pins the first (or the one
 // the arrows chose, highlighted), as does a click.
+// Places as you type the area ("parks in wat…", "zoom to tor…", "add
+// wat…", issue #82), from the place index: Enter or a click puts the one
+// highlighted in the message and sends it; Tab puts it in without sending
+// ("…and kitch…" next). After "add", layers are suggested too ("add par…":
+// Parks), so a list of places doesn't hide them: first when the words read
+// as a layer as spelt ("add parks", not "add paris"), else right after the
+// first place. Places to add to an area are those near it (within
+// NEARBY_KM of its box); with no area yet, the best known anywhere. The place picked is the one the message means
+// (js/core/interpret.js `picked`).
 function setupPinSuggest() {
   const input = $("#input");
   const list = $("#pinsugg");
@@ -1274,15 +1284,44 @@ function setupPinSuggest() {
   let shown = [];
   let sel = -1;
   let timer;
-  const hide = () => { list.hidden = true; shown = []; sel = -1; };
+  let slot = null; // the place being typed, while places are shown
+  let picked = []; // places picked for the message being typed
+  const hide = () => { list.hidden = true; shown = []; sel = -1; slot = null; };
   // The area's box (its places', before they're looked up), else the view.
   const box = () => state.spec.bbox || (state.spec.places.some((p) => p.bbox) ? unionBox(state.spec.places.filter((p) => p.bbox).map((p) => p.bbox)) : viewBbox());
   const show = (items) => {
     shown = items;
     // The first is chosen until the arrows choose another: Enter pins it.
     sel = items.length ? Math.max(0, Math.min(sel, items.length - 1)) : -1;
-    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); pick(c); } }, "📍 ", c.offer || c.label, i === sel ? el("kbd", { title: "Enter pins it" }, "↵") : null)));
+    // Pins; or places and layers ({ place } or { layer }), while a place is typed.
+    const row = (c) => (!slot ? ["📍 ", c.offer || c.label] : c.layer ? ["＋ ", c.layer.name, el("span", { class: "muted" }, " · layer")] : ["⌖ ", describePlace(c.place)]);
+    const hint = slot ? "Enter sends it; Tab puts it in the message" : "Enter pins it";
+    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); slot ? choose(c, true) : pick(c); } },
+      ...row(c), el("kbd", { title: hint }, "↵"))));
     list.hidden = !items.length;
+  };
+  const choose = (c, send) => (c.layer ? putLayer(c.layer, send) : putPlace(c.place, send));
+  // The place picked, in the message in place of what was typed; sent, or not yet.
+  const putPlace = (p, send) => {
+    const at = slot;
+    if (!at) return;
+    input.value = input.value.slice(0, at.start) + p.name + (send ? "" : " ");
+    picked = [...picked.filter((x) => x.osm !== p.osm), p];
+    hide();
+    if (send) onSend();
+    else input.focus();
+  };
+  // A layer picked after "add": added as it is (as a "did you mean" button
+  // does); or its name put in the message, to go on ("add parks in tor…").
+  const putLayer = (c, send) => {
+    const at = slot;
+    if (!at) return;
+    const name = c.name.toLowerCase();
+    hide();
+    if (!send) return (input.value = input.value.slice(0, at.start) + name + " "), input.focus();
+    input.value = "";
+    say("user", `add ${name}`);
+    addConcept([c], `add ${name}`);
   };
   const pick = (c) => {
     input.value = "";
@@ -1298,6 +1337,8 @@ function setupPinSuggest() {
     const name = !want ? pinNameIn(input.value) : null;
     if (/^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
     if (name && !/^\d/.test(name) && name.trim().length >= 3) return suggestNames();
+    if (!input.value.trim()) picked = [];
+    if (!want && !/^\s*pin\s/i.test(input.value)) return suggestPlaces();
     if (!want?.street) return hide();
     timer = setTimeout(async () => {
       const b = box();
@@ -1339,18 +1380,44 @@ function setupPinSuggest() {
       show(nameSuggestions(names, now));
     }, 200);
   };
+  // Places named as typed so far, the nearest first; only while the cursor is at the end.
+  const suggestPlaces = () => {
+    const at = input.selectionStart === input.value.length ? placeSlot(input.value) : null;
+    if (!at) return hide();
+    timer = setTimeout(async () => {
+      const text = input.value;
+      // Places to add to an area: its neighbours, not namesakes abroad ("add
+      // sch…" in Kitchener: no Schenectady). With no area yet, any.
+      const boxes = at.after === "add" ? state.spec.places.filter((p) => p.bbox).map((p) => p.bbox) : [];
+      const within = boxes.length ? { bbox: unionBox(boxes), km: NEARBY_KM } : undefined;
+      const found = await searchPlaces(at.typed, { near: map.getCenter().toArray(), within }).catch(() => []);
+      if (input.value !== text) return; // typed on, sent or cleared meanwhile
+      slot = at;
+      // After "add", layers too: first if the words already read as one ("add parks").
+      const layers = at.after === "add" ? layerSuggestions(state.catalog, at.typed).map((layer) => ({ layer })) : [];
+      const places = found.slice(0, layers.length ? 5 : 8).map((place) => ({ place }));
+      // Places first: the first (Enter's), then the layers, then the rest, so
+      // the layers show without scrolling ("add sch": Schenectady, Schools, …).
+      const items = placesFirst(at, state.catalog) ? [...places.slice(0, 1), ...layers, ...places.slice(1)] : [...layers, ...places];
+      show(items);
+      if (!items.length) hide();
+    }, 120);
+  };
   input.addEventListener("blur", hide);
   return {
+    // The places picked for the message being sent (interpret's `picked`); the next starts afresh.
+    takePicked() { const p = picked; picked = []; return p; },
     // Keys for the list while it shows; true if one was used.
     key(e) {
       if (list.hidden || !shown.length) return false;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        sel = (sel + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
+        sel = sel < 0 && e.key === "ArrowUp" ? shown.length - 1 : (sel + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
         show(shown);
         return true;
       }
-      if (e.key === "Enter" && sel >= 0) { e.preventDefault(); pick(shown[sel]); return true; }
+      if (slot && e.key === "Tab") { e.preventDefault(); choose(shown[Math.max(0, sel)], false); return true; }
+      if (e.key === "Enter" && sel >= 0) { e.preventDefault(); slot ? choose(shown[sel], true) : pick(shown[sel]); return true; }
       if (e.key === "Escape") { hide(); return true; }
       return false;
     },
@@ -1939,9 +2006,14 @@ async function undo() {
   }
 }
 
+// Suggestions as a message is typed (setupPinSuggest): pins, and places.
+let chatSuggest = null;
+
 async function onSend() {
   const text = $("#input").value.trim();
   if (!text || state.busy) return;
+  // Places picked from the suggestions as it was typed (issue #82).
+  const picked = chatSuggest?.takePicked() || [];
   $("#input").value = "";
   say("user", text);
   try {
@@ -1984,7 +2056,7 @@ async function onSend() {
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);
     const fields = (l) => state.fields.get(l.id) || [];
-    const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, fields, near: map.getCenter().toArray() });
+    const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, fields, near: map.getCenter().toArray(), picked });
     // One place added to the area: inside it already, or apart from it with
     // something better to add (js/core/adjoin.js)?
     const apart = ch.placesChanged ? await checkAdded(before, ch) : null;
@@ -3115,9 +3187,9 @@ async function boot() {
       setBusy(false);
     }
   };
-  const pinSuggest = setupPinSuggest();
+  chatSuggest = setupPinSuggest();
   $("#input").addEventListener("keydown", (e) => {
-    if (pinSuggest.key(e)) return;
+    if (chatSuggest.key(e)) return;
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); }
   });
   $("#new").onclick = newMap;
