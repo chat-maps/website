@@ -40,9 +40,11 @@ SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, g, ST_Area(g) FROM
   step("boundaries: finding parents…");
   await run(`
 CREATE OR REPLACE TABLE bpieces AS
-SELECT row_number() OVER () AS pid, * FROM (
+-- A piece's id: its place's and its number among the place's pieces
+-- (row_number() over the whole table would run on one core).
+SELECT osm || ':' || generate_subscripts(ps, 1) AS pid, osm, area, lvl, unnest(ps) AS g FROM (
   SELECT 'r' || oid AS osm, ST_Area(g) AS area, CASE WHEN boundary = 'administrative' THEN lvl END AS lvl,
-    CASE WHEN ST_NPoints(g) > 4096 THEN unnest(ST_Dump(ST_Subdivide(g, 4096))).geom ELSE g END AS g
+    CASE WHEN ST_NPoints(g) > 4096 THEN list_transform(ST_Dump(ST_Subdivide(g, 4096)), lambda d: d.geom) ELSE [g] END AS ps
   FROM b)`);
   // The spatial test alone, into a table of its own: with any other
   // condition in the join, DuckDB joins on that instead of its spatial
