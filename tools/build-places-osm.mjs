@@ -58,7 +58,11 @@ const arg = (name, dflt) => {
   return i >= 0 ? args[i + 1] : dflt;
 };
 const PBF_URL = "https://chat-maps-r2.cldellow.com/pbfs/chatmaps-areas.osm.pbf";
-const QRANK_URL = "https://qrank.toolforge.org/download/qrank.csv.gz";
+// QRank as a SQLite database (table qrank: id, the item number without its Q,
+// and qrank), republished weekly from qrank.wmcloud.org by
+// github.com/hikeratlas/qrank: the same data, downloaded in seconds rather
+// than minutes.
+const QRANK_URL = "https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db";
 const cacheDir = arg("--cache", join(tmpdir(), "chat-map-places-osm"));
 const outDir = arg("--out", new URL("../out/places/", import.meta.url).pathname);
 const boundariesDir = arg("--boundaries-out", new URL("../out/boundaries/", import.meta.url).pathname);
@@ -94,7 +98,7 @@ async function make(file, from, run) {
 }
 
 const pbf = arg("--pbf") || download(PBF_URL, join(cacheDir, "chatmaps-areas.osm.pbf"));
-const qrankFile = download(QRANK_URL, join(cacheDir, "qrank.csv.gz"));
+const qrankFile = download(QRANK_URL, join(cacheDir, "qrank.db"));
 const timestamp = execFileSync(osmium, ["fileinfo", "-g", "header.option.timestamp", pbf], { encoding: "utf8" }).trim();
 console.log(`OSM data as of ${timestamp}`);
 
@@ -153,7 +157,7 @@ async function readRelations(opl) {
 const db = await (await DuckDBInstance.create(join(cacheDir, "build.duckdb"))).connect();
 const run = (sql) => db.run(sql);
 const all = async (sql) => (await db.runAndReadAll(sql)).getRowObjectsJson();
-await run("INSTALL spatial; LOAD spatial; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
+await run("INSTALL spatial; LOAD spatial; INSTALL sqlite; LOAD sqlite; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
 
 const SETTLEMENTS = "['city', 'town', 'village', 'hamlet']";
 // Words after a settlement's name that make it its boundary's name: Estonian
@@ -445,8 +449,8 @@ step("joining QRank…");
 // against the shapes runs out of memory.
 await run(`
 CREATE OR REPLACE TABLE q AS
-SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')
-WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d
+SELECT 'Q' || id AS wikidata, qrank FROM sqlite_scan('${qrankFile}', 'qrank')
+WHERE 'Q' || id IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d
   -- (Every relation's: the parts of places, tools/boundaries.mjs bsub, are ranked too.)
   UNION SELECT wikidata FROM rels)`);
 
