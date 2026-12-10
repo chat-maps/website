@@ -97,3 +97,10 @@ test("places to add to an area are near it: Guelph and Cambridge from Kitchener,
   assert.deepEqual(await names("sch"), []);
   assert.ok((await searchPlaces("sch", { fetch: places, near })).length, "with no area: anywhere");
 });
+
+test("reservoirs are one layer, whichever way they're tagged", async () => {
+  assert.deepEqual(layerSuggestions(catalog, "reservoir").map((c) => c.name).filter((n) => n.startsWith("Reservoir")), ["Reservoirs"]);
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "add reservoirs", fetch: places });
+  assert.deepEqual(spec.layers.map((l) => [l.tags, l.also]), [[{ natural: "water", water: "reservoir" }, [{ landuse: "reservoir" }]]]);
+});

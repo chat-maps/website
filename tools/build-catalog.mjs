@@ -8,7 +8,8 @@
 //     curated concept takes from an iD preset ("neighbourhoods"); "not" lists
 //     tag patterns whose features it leaves out (trails: not the sidewalks,
 //     nor mountain-bike trails; null: the tag is absent, "*": it is there);
-//     "also" lists other tag patterns whose features it takes in too
+//     "also" lists other tag patterns whose features it takes in too, and
+//     an iD preset for one of them is left out as the same thing
 //     (groceries: markets, amenity=marketplace; bike lanes: painted ones,
 //     cycleway=lane on the road; coffee shops: Dunkin', amenity=fast_food with
 //     "~coffee_shop" in its cuisine list); a value "@grocery-brands" names a
@@ -44,7 +45,9 @@ const seen = new Set();
 
 for (const c of curated) {
   out.push({ id: c.id, name: c.name, terms: c.terms || [], tags: c.tags, geom: c.geom, prio: 1, ...(c.over ? { over: c.over } : {}), ...(c.not ? { not: c.not } : {}), ...(c.also ? { also: c.also } : {}), ...(c.all ? { all: c.all } : {}), ...(c.color ? { color: c.color } : {}) });
-  seen.add(JSON.stringify(c.tags));
+  // A preset with the same tags, or tags it takes in too, is this concept
+  // already: leave it out ("Reservoir" twice, natural=water and landuse).
+  for (const t of [c.tags, ...(c.also || [])]) seen.add(JSON.stringify(t));
 }
 
 for (const [id, p] of Object.entries(presets)) {
