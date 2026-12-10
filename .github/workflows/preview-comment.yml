@@ -1,0 +1,36 @@
+# Comments a pull request's preview address: Cloudflare Workers Builds
+# deploys each branch as a preview (wrangler.jsonc "previews") but stopped
+# posting its own comment with the address. The address is the branch's
+# name, lower-cased with anything but letters and digits as "-", then
+# "-chat-map.hello-ce5.workers.dev"; it serves the branch once its Workers
+# Builds check passes. One comment per pull request.
+name: Preview comment
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment the preview address
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          alias=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g')
+          url="https://${alias}-chat-map.hello-ce5.workers.dev"
+          marker="<!-- preview-comment -->"
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[].body' | grep -qF "$marker"; then
+            echo "already commented"; exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$marker
+          Preview: $url (live once the Workers Builds check passes)" >/dev/null
+          echo "$url"
