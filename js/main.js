@@ -25,7 +25,7 @@ import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, refreshLayer, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
@@ -706,6 +706,20 @@ function laterFacts(l, changes) {
   if (field && changes.some(([, c]) => field.prop in c)) renderMap();
   renderPanel();
 }
+
+// Facts that change with time (open now: js/plugins/open): checked again
+// each minute, on the minute; only layers with changes are redrawn.
+function refreshFacts() {
+  for (const l of state.spec.layers) {
+    const fc = state.data.get(l.id);
+    if (!fc) continue;
+    const changes = refreshLayer(l, fc.features);
+    if (changes.length) laterFacts(l, changes);
+  }
+}
+setTimeout(() => { refreshFacts(); setInterval(refreshFacts, 60000); }, 60000 - (Date.now() % 60000) + 500);
+// Back to a tab left in the background (timers there may be held back): at once.
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refreshFacts());
 
 // ---------- heights (js/core/elevation.js) ----------
 // A clicked line's popup gets its height profile: a lift's rise, a run's
