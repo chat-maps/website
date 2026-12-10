@@ -1,0 +1,81 @@
+// The boundary file (issue #67): the polygons of the places in the place
+// index that have one, for the app's outlines and for anyone else.
+//
+//   boundaries.fgb    FlatGeobuf with its spatial index, one feature per place:
+//                     osm ("r123", "w456": the place index's ids), name,
+//                     name_en, kind, admin_level, wikidata, parents (JSON list
+//                     of the places around it, nearest first). Polygons
+//                     simplified to about 10 m, each on its own.
+//   boundaries.ids    rangetrie (packages/rangetrie): each osm id to its
+//                     feature's bytes in boundaries.fgb, "<offset> <length>".
+//
+// Built from the place build's tables (tools/build-places-osm.mjs): b, the
+// admin places and settlements, and dk, the destinations. ODbL, ©
+// OpenStreetMap contributors.
+
+import { openSync, readSync, closeSync, statSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { build } from "../packages/rangetrie/src/build.js";
+import { featureOffsets } from "../js/core/fgb.js";
+
+/** About 10 m, in degrees. */
+export const TOLERANCE = 0.0001;
+
+export async function writeBoundaries({ run, all, step, outDir }) {
+  step("boundaries: gathering…");
+  await run(`
+CREATE OR REPLACE TABLE bnd AS
+SELECT 'r' || oid AS osm, name, name_en, kind, CASE WHEN boundary = 'administrative' THEN lvl END AS admin_level, wikidata, g, ST_Area(g) AS area FROM b
+UNION ALL
+SELECT osm, name, name_en, kind, NULL, wikidata, g, ST_Area(g) FROM dk`);
+
+  // A place's parents: the admin places and settlements around a point inside
+  // it, bigger than it, nearest (smallest) first. Big outlines are cut into
+  // pieces first, as for regions in the place build.
+  step("boundaries: finding parents…");
+  await run(`
+CREATE OR REPLACE TABLE bpieces AS
+SELECT 'r' || oid AS osm, ST_Area(g) AS area,
+  CASE WHEN ST_NPoints(g) > 4096 THEN unnest(ST_Dump(ST_Subdivide(g, 4096))).geom ELSE g END AS g
+FROM b`);
+  await run(`
+CREATE OR REPLACE TABLE bparents AS
+WITH i AS (SELECT osm, area, ST_PointOnSurface(g) AS pt FROM bnd),
+pairs AS (SELECT DISTINCT i.osm, p.osm AS parent, p.area FROM i JOIN bpieces p ON ST_Intersects(p.g, i.pt) AND p.osm <> i.osm AND p.area > i.area)
+SELECT osm, to_json(list(parent ORDER BY area, parent))::VARCHAR AS parents FROM pairs GROUP BY 1`);
+
+  step("boundaries: simplifying and writing…");
+  await run(`SET geometry_always_xy = true`); // lon, lat, as DuckDB keeps them
+  const fgb = join(outDir, "boundaries.fgb");
+  rmSync(fgb, { force: true });
+  await run(`
+COPY (
+  SELECT osm, name, name_en, kind, admin_level, wikidata, coalesce(p.parents, '[]') AS parents, s AS geom
+  FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM bnd) LEFT JOIN bparents p USING (osm)
+  WHERE NOT ST_IsEmpty(s)
+) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
+
+  step("boundaries: id index…");
+  const ids = join(outDir, "boundaries.ids");
+  writeFileSync(ids, idIndex(fgb));
+  const [{ n }] = await all(`SELECT count(*) AS n FROM bnd`);
+  step(`boundaries: ${n} places, ${(statSync(fgb).size / 1e9).toFixed(2)} GB (${fgb}), id index ${(statSync(ids).size / 1e6).toFixed(1)} MB`);
+  return { fgb, ids };
+}
+
+/** The id index of a FlatGeobuf file whose first column is the osm id. */
+export function idIndex(file) {
+  const fd = openSync(file, "r");
+  const read = (offset, length) => {
+    const buf = Buffer.alloc(length);
+    readSync(fd, buf, 0, length, offset);
+    return new Uint8Array(buf.buffer, buf.byteOffset, length);
+  };
+  try {
+    const rows = [];
+    for (const { id, offset, length } of featureOffsets(read, statSync(file).size)) rows.push({ key: id, score: 0, data: `${offset} ${length}` });
+    return build(rows, { meta: { file: "boundaries.fgb", data: "<offset> <length>" } });
+  } finally {
+    closeSync(fd);
+  }
+}
