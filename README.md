@@ -25,5 +25,5 @@ Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
 iD's tagging schema (ISC). The place index (in the R2 bucket, named by `site/places/latest.json`) is ODbL, derived
 from © OpenStreetMap contributors, ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
 (MIT, © Tailwind Labs Inc.). Transit timetables come from each agency's open
-GTFS feed, by way of the Mobility Database (see `data/transit/feeds.json`),
+GTFS feed, by way of the Mobility Database (see [chat-maps/data-transit](https://github.com/chat-maps/data-transit)),
 under that agency's open data licence (each built feed file records it).

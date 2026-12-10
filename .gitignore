@@ -1,6 +1,5 @@
 node_modules/
 .DS_Store
-data/transit/*.json
-!data/transit/feeds.json
+data/transit/
 out/
 js/lib/

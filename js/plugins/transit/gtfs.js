@@ -1,10 +1,10 @@
 // How often transit routes run, from GTFS timetables (built ahead of time by
-// tools/build-transit.mjs into small JSON files), matched to OSM route
+// chat-maps/data-transit into small JSON files), matched to OSM route
 // relations by route number and network.
 
 // Where the built files are: data/transit/ when built locally (it isn't
 // committed), else the build the pointer TRANSIT names in the R2 bucket
-// ({ base, timestamp }; the Transit data workflow writes it).
+// ({ base, timestamp }; data-transit's workflow writes it).
 export const LOCAL_TRANSIT = "data/transit/";
 export const TRANSIT = "https://chat-maps-r2.cldellow.com/site/transit/latest.json";
 
@@ -56,7 +56,7 @@ const refBase = (s) => /^(\d+)\s*[-/ ]?\s*[a-z]{1,2}$/i.exec(refKey(s))?.[1] || 
 
 /**
  * The GTFS route an OSM route relation stands for, or null.
- * @param {object[]} feeds  built feed files (tools/build-transit.mjs)
+ * @param {object[]} feeds  built feed files (chat-maps/data-transit)
  * @param {object} tags  the relation's OSM tags
  * @returns {{feed: object, id: string, route: object}|null}
  */
