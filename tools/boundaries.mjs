@@ -38,11 +38,17 @@ CREATE OR REPLACE TABLE bpieces AS
 SELECT 'r' || oid AS osm, ST_Area(g) AS area,
   CASE WHEN ST_NPoints(g) > 4096 THEN unnest(ST_Dump(ST_Subdivide(g, 4096))).geom ELSE g END AS g
 FROM b`);
+  // The spatial test alone, into a table of its own: with any other
+  // condition in the join, DuckDB joins on that instead of its spatial
+  // index (hours, not a minute).
+  await run(`
+CREATE OR REPLACE TABLE bhits AS
+SELECT i.osm, i.area AS own, p.osm AS parent, p.area
+FROM (SELECT osm, area, ST_PointOnSurface(g) AS pt FROM bnd) i JOIN bpieces p ON ST_Intersects(p.g, i.pt)`);
   await run(`
 CREATE OR REPLACE TABLE bparents AS
-WITH i AS (SELECT osm, area, ST_PointOnSurface(g) AS pt FROM bnd),
-pairs AS (SELECT DISTINCT i.osm, p.osm AS parent, p.area FROM i JOIN bpieces p ON ST_Intersects(p.g, i.pt) AND p.osm <> i.osm AND p.area > i.area)
-SELECT osm, to_json(list(parent ORDER BY area, parent))::VARCHAR AS parents FROM pairs GROUP BY 1`);
+SELECT osm, to_json(list(parent ORDER BY area, parent))::VARCHAR AS parents
+FROM (SELECT DISTINCT osm, parent, area FROM bhits WHERE parent <> osm AND area > own) GROUP BY 1`);
 
   step("boundaries: simplifying and writing…");
   await run(`SET geometry_always_xy = true`); // lon, lat, as DuckDB keeps them
