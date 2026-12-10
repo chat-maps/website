@@ -2,19 +2,26 @@
 // this minute, for the layer's panel ("41 open now · 12 closed now · 3
 // hours not understood · 54 no hours given", each to pick out) and its
 // rows and popups ("open until 22:00", "closed · opens tomorrow 11:00").
-// Checked again each minute (refresh). Issue #6.
+// Worked out when the layer loads, in the place's own time zone. Issue #6.
 
 import { parseHours, openAt, describeOpen, localTime } from "../../core/hours.js";
-
-const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
+import tzlookup from "../../vendor/tz-lookup.js";
 
 // Layers of places that keep hours: shops, restaurants, libraries, museums, gyms…
 const KEYS = ["shop", "amenity", "tourism", "leisure", "healthcare", "craft", "office", "club"];
 const appliesTo = (layer) => !layer.source && KEYS.some((k) => layer.tags?.[k] !== undefined);
 
-// The time zone to read a place's hours in: undefined, this computer's.
-// (A map of somewhere else reads them by the clock here; see the pull request.)
-export const timeZoneAt = () => undefined;
+// The time zone to read a place's hours in, from where it is (js/vendor/tz-lookup.js:
+// near a border it may be the neighbour's); undefined, this computer's, if it can't say.
+function firstPoint(g) {
+  let c = g?.coordinates;
+  while (Array.isArray(c?.[0])) c = c[0];
+  return Array.isArray(c) && Number.isFinite(c[0]) ? c : null;
+}
+export function timeZoneAt(f) {
+  const p = firstPoint(f.geometry);
+  try { return p ? tzlookup(p[1], p[0]) : undefined; } catch { return undefined; }
+}
 
 const parsed = new Map(); // an opening_hours value -> its rules, or null
 const rulesOf = (v) => { if (!parsed.has(v)) parsed.set(v, parseHours(v)); return parsed.get(v); };
@@ -30,7 +37,7 @@ export function stateOf(props, date = new Date(), timeZone) {
   return { now: s.open ? "open" : "closed", text: describeOpen(s, t.day) };
 }
 
-const WHY = "from opening_hours, by this computer's clock";
+const WHY = "from opening_hours, in the place's time zone, as of when the layer loaded";
 function facts(features, date) {
   const out = [];
   for (const f of features) {
@@ -55,7 +62,7 @@ export default {
       ],
       missing: "none",
       breakdown: true,
-      breakdownWhy: `${WHY}; checked each minute. "Hours not understood": dates, sunrise, "by appointment" and the like`,
+      breakdownWhy: `${WHY}. "Hours not understood": dates, sunrise, "by appointment" and the like`,
       colorBy: "colour by open now",
       colorByWhy: "open now green, closed grey, from opening_hours",
     },
@@ -64,11 +71,5 @@ export default {
   },
   enrich(features, { set }) {
     for (const [f, v] of facts(features, new Date())) { set(f, "now", v.now); set(f, "next", v.next); }
-  },
-  // Each minute: the places whose state changed, as later facts (js/plugins/index.js refreshLayer).
-  refresh(features, date = new Date()) {
-    const changes = new Map();
-    for (const [f, v] of facts(features, date)) if (f.properties["_open.now"] !== v.now || f.properties["_open.next"] !== v.next) changes.set(ref(f), v);
-    return changes;
   },
 };

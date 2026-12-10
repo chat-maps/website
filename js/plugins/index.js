@@ -11,9 +11,6 @@
 //   enrich(features, ctx)     adds the facts; may return { stats, later }:
 //                 later, a promise of more facts once the layer is drawn
 //                 (Map of feature ref -> { field: value })
-//   refresh(features, date)   facts that change with time (open now), each
-//                 minute: Map of feature ref -> { field: value } for those
-//                 that changed (js/main.js; refreshLayer)
 //   credit(features)          [{ group, name, url? }] for the facts used
 //   defaultStyle  style for a new layer of this kind (when no colour is said),
 //                 or defaultStyle(layer) for one that depends on the layer
@@ -405,14 +402,6 @@ export async function enrichLayer(features, layer, ctx) {
     stats,
     later: later.length ? Promise.all(later).then((rs) => rs.flatMap(([id, m]) => [...m].map(([r, facts]) => [r, Object.fromEntries(Object.entries(facts).map(([k, v]) => [prop(`${id}.${k}`), v]))]))) : null,
   };
-}
-
-/**
- * Facts that change with time, worked out afresh for a layer's features
- * (open now): later facts, as applyLater takes them, or [] if none changed.
- */
-export function refreshLayer(layer, features, date = new Date()) {
-  return pluginsFor(layer).filter((p) => p.refresh).flatMap((p) => [...p.refresh(features, date)].map(([r, facts]) => [r, Object.fromEntries(Object.entries(facts).map(([k, v]) => [prop(`${p.id}.${k}`), v]))]));
 }
 
 const setter = (id) => (f, name, value) => {

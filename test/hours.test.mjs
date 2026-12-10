@@ -3,9 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseHours, openAt, describeOpen, localTime } from "../js/core/hours.js";
-import { enrichLayer, fitFields, refreshLayer } from "../js/plugins/index.js";
+import { enrichLayer, fitFields } from "../js/plugins/index.js";
 import { layerSummary, picksTest } from "../js/core/layerbar.js";
-import { stateOf } from "../js/plugins/open/index.js";
+import { stateOf, timeZoneAt } from "../js/plugins/open/index.js";
 
 const MO = 0, TU = 1, FR = 4, SA = 5, SU = 6;
 const at = (day, hm, month = 6) => { const [h, m] = hm.split(":").map(Number); return { day, minute: h * 60 + m, month }; };
@@ -61,7 +61,7 @@ test("local time in a time zone", () => {
 let id = 0;
 const place = (tags) => ({ type: "Feature", geometry: { type: "Point", coordinates: [-80.5, 43.45] }, properties: { "@type": "node", "@id": ++id, ...tags } });
 
-test("open now: a breakdown to pick from, a fact, refreshed as time passes", async () => {
+test("open now: a breakdown to pick from, a fact", async () => {
   const thuNoon = new Date(2026, 11, 10, 12, 0); // local time: this computer's
   assert.equal(stateOf({ opening_hours: "Mo-Fr 09:00-17:00" }, thuNoon).now, "open");
   assert.equal(stateOf({ opening_hours: "Sa-Su 09:00-17:00" }, thuNoon).now, "closed");
@@ -85,16 +85,23 @@ test("open now: a breakdown to pick from, a fact, refreshed as time passes", asy
   assert.deepEqual(only("no hours given"), ["Silent"]);
   assert.equal(s.items.find((i) => i.name === "Always").facts[0], "open 24 hours");
   assert.equal(s.items.find((i) => i.name === "Never").facts[0], "closed");
-
-  // A minute later nothing changes for these; a lunch spot open as of 11:30 closes by 13:00.
-  assert.deepEqual(refreshLayer(layer, fs, new Date()), []);
-  const lunch = place({ name: "Lunch", amenity: "cafe", opening_hours: "Mo-Su 11:00-12:30", "_open.now": "open", "_open.next": "open until 12:30" });
-  assert.deepEqual(refreshLayer(layer, [lunch], new Date(2026, 11, 10, 11, 30)), [], "still open: no change");
-  assert.deepEqual(refreshLayer(layer, [lunch], new Date(2026, 11, 10, 13, 0)), [[`node/${lunch.properties["@id"]}`, { "_open.now": "closed", "_open.next": "closed · opens tomorrow 11:00" }]]);
 });
 
 test("no hours anywhere: no breakdown", async () => {
   const r = await enrichLayer([place({ name: "A", shop: "bakery" }), place({ name: "B", shop: "bakery" })], { tags: { shop: "bakery" } }, { bbox: [-81, 43, -80, 44] });
   const s = layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields: fitFields(r.fields, r.features) });
   assert.equal(s.breakdowns.find((x) => x.key === "open.now"), undefined);
+});
+
+test("read in the place's own time zone", () => {
+  const pt = (lng, lat) => ({ geometry: { type: "Point", coordinates: [lng, lat] } });
+  assert.equal(timeZoneAt(pt(-80.5, 43.45)), "America/Toronto");
+  assert.equal(timeZoneAt(pt(2.35, 48.85)), "Europe/Paris");
+  assert.equal(timeZoneAt({ geometry: { type: "Polygon", coordinates: [[[139.7, 35.68], [139.71, 35.68], [139.71, 35.69], [139.7, 35.68]]] } }), "Asia/Tokyo");
+  // 15:30 UTC on a Thursday: 10:30 in Toronto, 16:30 in Paris, 00:30 Friday in Tokyo.
+  const d = new Date("2026-12-10T15:30:00Z");
+  const hours = { opening_hours: "Mo-Fr 09:00-17:00" };
+  assert.equal(stateOf(hours, d, "America/Toronto").text, "open until 17:00");
+  assert.equal(stateOf(hours, d, "Europe/Paris").text, "open until 17:00");
+  assert.equal(stateOf(hours, d, "Asia/Tokyo").text, "closed · opens 09:00");
 });
