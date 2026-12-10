@@ -30,6 +30,8 @@
 // - Destinations: ski areas, universities, parks and protected areas with a
 //   name, 20 ha or more or well known (ski areas whatever their size), each
 //   also under its alt_name, short_name and official_name.
+// - Parts of places: districts, neighbourhoods, suburbs and the like drawn as
+//   areas (see tools/place-parts.mjs), found by the boundary file's step.
 // Relations whose rings don't close or cross (China's, mid-edit) are drawn
 // from their ways, closing the gaps; see closeGaps in osm-relations.mjs.
 //
@@ -46,8 +48,9 @@ import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { closeGaps, parseOplRelation } from "./osm-relations.mjs";
-import { placeLine, buildIndex, writeIndex } from "./place-index.mjs";
+import { rowLine, buildIndex, writeIndex } from "./place-index.mjs";
 import { writeBoundaries } from "./boundaries.mjs";
+import { insertParts } from "./place-parts.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -442,7 +445,9 @@ step("joining QRank…");
 await run(`
 CREATE OR REPLACE TABLE q AS
 SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')
-WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d)`);
+WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d
+  -- (Every relation's: the parts of places, tools/boundaries.mjs bsub, are ranked too.)
+  UNION SELECT wikidata FROM rels)`);
 
 // Which destinations: named, and 20 ha or more or well known (QRank 10,000 and
 // up keeps Russell Square; a Wikidata item alone doesn't: dozens of tiny
@@ -510,26 +515,16 @@ SELECT dk.osm, n.name, CASE WHEN n.main THEN dk.name_en END, dk.kind, dp.region,
   ST_XMin(dk.g), ST_YMin(dk.g), ST_XMax(dk.g), ST_YMax(dk.g), dp.town
 FROM dk JOIN d_parents dp USING (osm),
   LATERAL (SELECT dk.name AS name, true AS main UNION ALL SELECT unnest(dk.aliases), false) n`);
-const rows = await all(`SELECT * FROM out ORDER BY osm`);
-step(`${rows.length} places`);
-
-const lines = rows.map((r) =>
-  placeLine({
-    osm: r.osm,
-    name: r.name_en || r.name,
-    kind: r.kind,
-    // Region and country, enough to tell same-named places apart; a park's or
-    // ski area's town first.
-    context: [r.town, r.kind === "region" || r.kind === "country" ? null : r.region, r.kind === "country" ? null : r.country].filter(Boolean).join(", "),
-    bbox: [r.w, r.s, r.e, r.n],
-    qrank: r.qrank,
-    population: r.population,
-  }),
-);
-const info = { source: "osm", timestamp };
-writeIndex(buildIndex(lines, info), outDir, info, { upload: !args.includes("--no-upload") });
-
 // The places' polygons, for the app's outlines and anyone else (issue #67):
 // written to --boundaries-out, not uploaded (see tools/boundaries.mjs).
 mkdirSync(boundariesDir, { recursive: true });
 await writeBoundaries({ run, all, step, outDir: boundariesDir });
+// Parts of places, from the boundary file's tables: what they are and where.
+await insertParts({ run });
+
+const rows = await all(`SELECT * FROM out ORDER BY osm`);
+step(`${rows.length} places`);
+
+const lines = rows.map(rowLine);
+const info = { source: "osm", timestamp };
+writeIndex(buildIndex(lines, info), outDir, info, { upload: !args.includes("--no-upload") });

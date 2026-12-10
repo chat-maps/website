@@ -10,13 +10,16 @@
 // osm is "r123" for a place with an OSM boundary relation, "w789" for a park,
 // ski area or campus drawn as one way, or "n456" for a city or town that OSM
 // only has as a point; its box is then approximate. Parks, protected areas,
-// ski areas and universities have the town they're in first in their context.
+// ski areas and universities, and parts of places (a city's districts and
+// neighbourhoods), have the town they're in first in their context.
 
 import { open } from "../../packages/prefixshards/src/index.js";
 
 // Index into this list is the "kind" column.
 export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet",
-  "ski_area", "university", "park", "protected_area"];
+  "ski_area", "university", "park", "protected_area",
+  // Parts of places (tools/place-parts.mjs).
+  "district", "neighbourhood", "suburb", "quarter", "borough", "ward"];
 const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city", ski_area: "ski area", protected_area: "protected area" };
 
 /** Lowercase, strip accents, and reduce to space-separated words (any script). */
@@ -110,17 +113,26 @@ export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = gl
   // ("waterloo ontario"); for a short query, only the best known of the first.
   const idx = await loadIndex(index, fetchFn);
   if (!idx) return [];
-  const { records } = await idx.lookup(q);
+  // "The" may or may not be part of the name: the Hague is "The Hague", the
+  // Annex is "Annex" (OSM's names of neighbourhoods mostly go without it).
+  const queries = /^the ./.test(q) ? [q, q.slice(4)] : [q];
+  const hits = []; // { p, q: the query it matched }
+  for (const query of queries) {
+    const { records } = await idx.lookup(query);
+    for (const r of records) {
+      const p = parsePlace(r.text);
+      if (matches(p, query)) hits.push({ p, q: query });
+    }
+  }
   const seen = new Set();
-  const hits = records.map((r) => parsePlace(r.text)).filter((p) => matches(p, q));
   // Two places of that name about as well known, one too big to map
   // (Victoria, Australia, and Victoria, BC): the one that can be mapped,
   // unless the big one is near.
-  const exact = hits.filter((p) => compact(normalize(p.name)) === c);
+  const exact = hits.filter((h) => compact(normalize(h.p.name)) === compact(h.q)).map((h) => h.p);
   const big = (p) => boxKm2(p.bbox) > MAPPABLE_KM2;
   const outdone = (p) => big(p) && exact.includes(p) && exact.some((o) => !big(o) && o.q >= p.q - 1);
   return hits
-    .map((p) => ({ p, s: score(p, q, near) - (outdone(p) ? TOO_BIG : 0) }))
+    .map(({ p, q: query }) => ({ p, s: score(p, query, near) - (outdone(p) ? TOO_BIG : 0) }))
     .sort((a, b) => b.s - a.s || (a.p.osm < b.p.osm ? -1 : 1))
     .map((x) => x.p)
     .filter((p) => {

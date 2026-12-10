@@ -31,6 +31,25 @@ export function placeLine(r) {
   return [r.osm, clean(r.name), kind, clean(r.context || ""), r.bbox.map(round).join(","), qBucket(r.qrank), pBucket(r.population)].join("\t");
 }
 
+/**
+ * The line for a row of the build's place table (tools/build-places-osm.mjs
+ * out): { osm, name, name_en, kind, town, region, country, w, s, e, n,
+ * qrank, population }.
+ */
+export function rowLine(r) {
+  return placeLine({
+    osm: r.osm,
+    name: r.name_en || r.name,
+    kind: r.kind,
+    // Region and country, enough to tell same-named places apart; a park's,
+    // ski area's or neighbourhood's town first.
+    context: [r.town, r.kind === "region" || r.kind === "country" ? null : r.region, r.kind === "country" ? null : r.country].filter(Boolean).join(", "),
+    bbox: [r.w, r.s, r.e, r.n],
+    qrank: r.qrank,
+    population: r.population,
+  });
+}
+
 // The rank the index's summaries keep the best of, for short queries:
 // js/core/places.js scores by the same buckets.
 const rank = (line) => {

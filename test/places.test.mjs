@@ -19,6 +19,8 @@ const FAKE = [
   line("r10", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 25, 12),
   line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
   line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
+  line("r20", "Annex", 16, "Toronto, Ontario, Canada", [-79.42, 43.66, -79.39, 43.68], 0, 0),
+  line("r21", "The Hague", 8, "South Holland, Netherlands", [4.2, 52.0, 4.4, 52.1], 20, 10),
 ];
 const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })), { keyOf: (l) => l.split("\t")[1] });
 let fetched = [];
@@ -74,6 +76,13 @@ test("spaces and punctuation don't matter: st albert, stalbert", async () => {
   assert.deepEqual((await search("stalbert")).map((p) => p.osm), ["r5"]);
   assert.deepEqual((await search("st albert")).map((p) => p.osm), ["r5"]);
   assert.deepEqual((await search("st. albert alberta")).map((p) => p.osm), ["r5"]);
+});
+
+test("a leading 'the' may or may not be in the name: the Annex, the Hague", async () => {
+  assert.deepEqual((await search("the annex")).map((p) => [p.name, p.kind]), [["Annex", "district"]]);
+  assert.deepEqual((await search("the annex toronto")).map((p) => p.name), ["Annex"]);
+  assert.deepEqual((await search("the hague")).map((p) => p.name), ["The Hague"]);
+  assert.deepEqual((await search("the")).map((p) => p.name), ["The Hague"]);
 });
 
 test("one letter waits; unknown prefixes are empty; the index is read once", async () => {
