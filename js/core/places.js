@@ -1,52 +1,23 @@
-// Place search over a static index (built by tools/build-places-osm.mjs from
+// Place search over a static index (built by chat-maps/data-places from
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
 // the index is one prefixshards file (chat-maps/prefixshards) in the chat-maps
-// R2 bucket, named by the pointer PLACES (site/places/latest.json, which the
-// place index workflow writes). Opening it reads its table of
+// R2 bucket, named by the pointer PLACES (site/places/latest.json, which
+// data-places' workflow writes). Opening it reads its table of
 // contents; then each search is at most one request: for a short query, the
-// best 1,000 places under it; otherwise every place under it.
-//
-// Each place is a line, keyed by its name, tab-separated:
-//   osm  name  kind  context  w,s,e,n  qrankBucket  populationBucket
-// osm is "r123" for a place with an OSM boundary relation, "w789" for a park,
-// ski area or campus drawn as one way, or "n456" for a city or town that OSM
-// only has as a point; its box is then approximate. Parks, protected areas,
-// ski areas and universities, and parts of places (a city's districts and
-// neighbourhoods), have the town they're in first in their context.
+// best 1,000 places under it; otherwise every place under it. The line
+// format (KINDS, normalize, placeKey, parsePlace) is data-places' own, shared
+// with its builder: see its src/places.js.
 
 import { open } from "../lib/prefixshards.js";
+import { PLACES, KINDS, normalize, placeKey, parsePlace } from "../lib/data-places-places.js";
 
-/** The pointer to the current place index: { url, source, timestamp }. */
-export const PLACES = "https://chat-maps-r2.cldellow.com/site/places/latest.json";
+export { PLACES, KINDS, normalize, placeKey, parsePlace };
 
-// Index into this list is the "kind" column.
-export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet",
-  "ski_area", "university", "park", "protected_area",
-  // Parts of places (tools/place-parts.mjs).
-  "district", "neighbourhood", "suburb", "quarter", "borough", "ward"];
 const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city", ski_area: "ski area", protected_area: "protected area" };
-
-/** Lowercase, strip accents, and reduce to space-separated words (any script). */
-export function normalize(s) {
-  return String(s)
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
 
 // Without spaces: "St. Albert", "st albert" and "stalbert" are one name, as
 // in the index.
 const compact = (s) => s.replace(/ /g, "");
-
-/** A line's key in the index, its name: the index doesn't store it twice. */
-export const placeKey = (line) => line.split("\t", 2)[1];
-
-export function parsePlace(line) {
-  const [id, name, kind, context, bbox, q, p] = line.split("\t");
-  return { osm: id, name, kind: KINDS[Number(kind)] || "", context, bbox: bbox.split(",").map(Number), q: Number(q), p: Number(p) };
-}
 
 /** "Kitchener (city) · Ontario, Canada" */
 export function describePlace(place) {

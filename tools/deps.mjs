@@ -26,6 +26,10 @@ const pkgDir = (name) => join(root, "node_modules", name);
 // its module.exports is the default export); copy: a file used as it is.
 const LIBS = [
   { name: "polygon-clipping", file: "polygon-clipping.js", bundle: "polygon-clipping" },
+  // The place index's line format and the boundary file's reader
+  // (chat-maps/data-places, from GitHub), which its builder shares.
+  { name: "data-places", file: "data-places-places.js", bundle: "data-places/places" },
+  { name: "data-places", file: "data-places-fgb.js", bundle: "data-places/fgb" },
   // The place index's reader (chat-maps/prefixshards, from GitHub).
   { name: "prefixshards", file: "prefixshards.js", bundle: "prefixshards" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },

@@ -1,6 +1,6 @@
 // A fetch for the place index without the site, for tests and the bench:
 // the pointer (PLACES, in the bucket), and the index file it names from
-// out/places/ (where tools/build-places-osm.mjs writes it), downloaded there
+// out/places/, downloaded there
 // from the bucket the first time. Answers Range requests as the bucket does.
 // Other requests go to `other`, if given.
 

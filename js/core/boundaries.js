@@ -1,4 +1,4 @@
-// Places' outlines from the boundary file (issue #67; tools/boundaries.mjs):
+// Places' outlines from the boundary file (issue #67; built by chat-maps/data-places):
 // boundaries.json, a small pointer naming the current build's files and
 // listing the pages of its id index; boundaries-<hash>.fgb, a FlatGeobuf of
 // every place in the place index that has a polygon (and parts of places:
@@ -8,7 +8,7 @@
 // the file's header are in. The tiles (js/core/data.js fetchOutline) are
 // the fallback.
 
-import { readHeader, readFeature } from "./fgb.js";
+import { readHeader, readFeature } from "../lib/data-places-fgb.js";
 
 export const BOUNDARIES = "https://chat-maps-r2.cldellow.com/site/boundaries/";
 
