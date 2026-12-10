@@ -72,7 +72,7 @@ test("the way there, for drawing a route", () => {
   assert.deepEqual(r.line.at(-1), [X(0), Y(1)]);
 });
 
-test("the panel's distance: walking, as the crow flies while it's worked out or where no walk is found", () => {
+test("the panel's distance: walking, as the crow flies while it's worked out or where no walk is found", async () => {
   const pins = [{ lng: X(0), lat: Y(0) }];
   const f = (g) => [{ type: "Feature", geometry: g, properties: {} }];
   const across = f({ type: "Point", coordinates: [X(0), Y(1)] });
@@ -82,6 +82,12 @@ test("the panel's distance: walking, as the crow flies while it's worked out or 
   const w = nearestWalk(across, pins, [walk], walkTo);
   assert.equal(w.how, "walk");
   near(w.metres, 757, 4);
+  const { walkLine } = await import("../js/core/distance.js");
+  const line = walkLine(pins, w);
+  assert.deepEqual(line[0], [X(0), Y(0)], "from the pin");
+  assert.deepEqual(line.at(-1), [X(0), Y(1)], "to the thing");
+  assert.ok(line.some(([x, y]) => Math.abs(x - X(4)) < 1e-9 && Math.abs(y - Y(1)) < 1e-9), "over the bridge");
+  assert.equal(walkLine(pins, nearestWalk(across, pins, [null], walkTo)), null, "no walk: no line");
   assert.equal(nearestWalk(f({ type: "Point", coordinates: [X(2), Y(-20)] }), pins, [walk], walkTo).how, "crow");
   assert.equal(nearestWalk(across, pins, [{ failed: true }], walkTo).how, "crow");
   const around = f({ type: "Polygon", coordinates: [[[X(-1), Y(-1)], [X(1), Y(-1)], [X(1), Y(1)], [X(-1), Y(1)], [X(-1), Y(-1)]]] });

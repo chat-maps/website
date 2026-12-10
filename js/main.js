@@ -31,7 +31,7 @@ import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox, pickTest, picksTest, pickedText } from "./core/layerbar.js";
-import { nearestWalk } from "./core/distance.js";
+import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
@@ -789,8 +789,13 @@ addEventListener("keydown", (e) => {
 // ---------- pins ----------
 // Places marked by hand (js/core/pins.js): numbered dots over everything, with
 // their labels. Hover one for its note; click it to edit or delete it.
-const PIN_LAYERS = ["pins:dot", "pins:n", "pins:label"];
+const PIN_LAYERS = ["walk:casing", "walk:line", "pins:dot", "pins:n", "pins:label"];
+const NO_WALK = { type: "FeatureCollection", features: [] };
 mapReady.then(() => {
+  // The walk from a pin to a thing hovered in the layer's list (showWalk), under the pins.
+  map.addSource("walk", { type: "geojson", data: NO_WALK });
+  map.addLayer({ id: "walk:casing", type: "line", source: "walk", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 7, "line-opacity": 0.9 } });
+  map.addLayer({ id: "walk:line", type: "line", source: "walk", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": PIN_COLOR, "line-width": 3.5, "line-dasharray": [1, 1.6] } });
   map.addSource("pins", { type: "geojson", data: pinsGeoJSON(state.spec.pins) });
   map.addLayer({ id: "pins:dot", type: "circle", source: "pins", paint: { "circle-radius": 10, "circle-color": PIN_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
   map.addLayer({ id: "pins:n", type: "symbol", source: "pins", layout: { "text-field": ["to-string", ["get", "n"]], "text-font": LABEL_FONT, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
@@ -1089,11 +1094,18 @@ function itemFeature(l, it) {
 function hoverItem(l, it) {
   listHover = true;
   highlight(itemFeature(l, it));
+  // Sorted by the pins: the walk there, from the nearest (js/core/distance.js).
+  showWalk(listView.sort === "pin" ? walkLine(state.spec.pins || [], it._near) : null);
 }
 function endListHover() {
   if (!listHover) return;
   listHover = false;
   highlight(null);
+  showWalk(null);
+}
+// The walk from a pin, as a dashed line on the map ([lng, lat] points), or none.
+function showWalk(line) {
+  map.getSource("walk")?.setData(line ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } } : NO_WALK);
 }
 
 function goToItem(l, it) {

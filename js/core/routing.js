@@ -201,7 +201,7 @@ function pointsOf(g, most = 40) {
  * The walk from a search's start (distancesFrom) to a thing (a GeoJSON
  * geometry), to the nearest of its points the search reached, within
  * `within` metres of a path: { metres, to (snap's, for the way there:
- * route) }, or null if it didn't reach it. The way from the paths to the
+ * pathTo), point (the thing's point it walks to) }, or null if it didn't reach it. The way from the paths to the
  * thing, and from the start to the paths, is straight (snap's off).
  */
 export function walkTo(graph, run, geometry, { within = 1000 } = {}) {
@@ -214,7 +214,7 @@ export function walkTo(graph, run, geometry, { within = 1000 } = {}) {
     const f = run.from;
     if ((f.a === s.a && f.b === s.b) || (f.a === s.b && f.b === s.a)) d = Math.min(d, Math.abs((f.a === s.a ? f.t : 1 - f.t) - s.t) * s.len + f.off);
     d += s.off;
-    if (d <= run.max && (!best || d < best.metres)) best = { metres: d, to: s };
+    if (d <= run.max && (!best || d < best.metres)) best = { metres: d, to: s, point: p };
   }
   return best;
 }
