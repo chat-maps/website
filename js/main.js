@@ -9,13 +9,13 @@ import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./core/labels.js";
-import { sideBySide } from "./core/bundle.js";
+import { corridors, sideBySide } from "./core/bundle.js";
 import { joinPieces } from "./core/joined.js";
 import { markDirections } from "./core/direction.js";
 import { measure } from "./core/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
-import { byZoom, zoomFactor, ARROWS_FROM } from "./core/zoom.js";
+import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
 import { filterTest, opsFor, OP_WORDS, describeFilter, addFilter } from "./core/where.js";
@@ -342,7 +342,7 @@ function renderMap() {
   const style = map.getStyle();
   for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
   for (const id of Object.keys(style.sources)) {
-    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers`)) map.removeSource(id);
+    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers` || id === `u:${l.id}:corridors`)) map.removeSource(id);
   }
   // Shaded areas (choropleths) under the other layers (js/core/svg.js drawOrder).
   for (const l of drawOrder(state.spec.layers)) {
@@ -365,7 +365,8 @@ function renderMap() {
     const widened = !!colorBy && raw.features.some((f) => f.properties._widen !== undefined);
     // Sizes follow the zoom (js/core/zoom.js): f is the factor at a zoom.
     const lineWidthAt = (f) => (widened ? ["*", ["coalesce", ["get", "_widen"], 1], width * f] : width * f);
-    const offset = bundled ? { "line-offset": byZoom((f) => ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f]) } : {};
+    // Zoomed out, the routes spread apart from one line (see corridors below).
+    const offset = bundled ? { "line-offset": byZoom((f, z) => (z < ROUTES_FROM ? 0 : ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f])) } : {};
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
@@ -399,6 +400,20 @@ function renderMap() {
       layout: { visibility: fill ? vis : "none" },
       paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
+    // Zoomed out, routes side by side are a tangle: one line per street
+    // instead, wider the more routes run on it (js/core/bundle.js). The
+    // routes are still there, unseen, for the mouse to find.
+    if (bundled) {
+      const cs = `u:${l.id}:corridors`;
+      const cdata = corridorSource(raw);
+      if (map.getSource(cs)) map.getSource(cs).setData(cdata);
+      else map.addSource(cs, { type: "geojson", data: cdata });
+      map.addLayer({
+        id: `u:${l.id}:corr`, type: "line", source: cs, maxzoom: ROUTES_FROM,
+        layout: { visibility: vis, "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "_n"] },
+        paint: { "line-color": ["to-color", ["coalesce", ["get", "_colour"], color], color], "line-width": byZoom((f) => ["*", ["sqrt", ["get", "_n"]], width * f]) },
+      }, labelsBefore);
+    }
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], noBorder ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
@@ -406,7 +421,7 @@ function renderMap() {
       // Shaded areas: thin white borders between them.
       paint: l.style.shade
         ? { "line-color": ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], "#ffffff", lineColor], "line-width": byZoom((f) => ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], Math.max(0.5, width * f * 0.4), lineWidthAt(f)]) }
-        : { "line-color": lineColor, "line-width": byZoom(lineWidthAt), ...offset, ...(dash ? { "line-dasharray": [3, 2] } : {}) },
+        : { "line-color": lineColor, "line-width": byZoom(lineWidthAt), ...offset, ...(bundled ? { "line-opacity": routesOpacity(1) } : {}), ...(dash ? { "line-dasharray": [3, 2] } : {}) },
     }, labelsBefore);
     // The line under the mouse, drawn over the others (see highlight()).
     map.addLayer({
@@ -625,7 +640,8 @@ function drawHighlight(base, { line = null, point = null, marker = null }) {
     if (!m) continue;
     const [, owner, part] = m;
     const mine = base && owner === base;
-    if (part === "line") map.setPaintProperty(id, "line-opacity", fade);
+    if (part === "line") map.setPaintProperty(id, "line-opacity", map.getLayer(`${owner}:corr`) ? routesOpacity(fade) : fade);
+    else if (part === "corr") map.setPaintProperty(id, "line-opacity", fade);
     // Faded from, and put back to, the opacity it was drawn with: read before
     // it's first faded, never after (else the faded one sticks).
     else if (part === "fill") map.setPaintProperty(id, "fill-opacity", drawnOpacityOf(id, "fill-opacity") * fade);
@@ -1399,12 +1415,20 @@ async function whatsHere(e) {
 }
 map.on("contextmenu", whatsHere);
 
-// Side-by-side pieces, worked out once per loaded layer.
+// Side-by-side pieces and the streets they run on, worked out once per loaded layer.
 const bundleCache = new WeakMap();
 function bundledSource(fc) {
   if (!bundleCache.has(fc)) bundleCache.set(fc, sideBySide(fc));
   return bundleCache.get(fc);
 }
+const corridorCache = new WeakMap();
+function corridorSource(fc) {
+  if (!corridorCache.has(fc)) corridorCache.set(fc, corridors(fc));
+  return corridorCache.get(fc);
+}
+// Routes drawn side by side: unseen (but there to hover) where their
+// streets are drawn instead.
+const routesOpacity = (o) => ["step", ["zoom"], 0, ROUTES_FROM, o];
 
 // Label features, per loaded layer and map view: areas are labelled in the
 // part of them the map shows (js/core/labels.js), so labels move as you pan and zoom.

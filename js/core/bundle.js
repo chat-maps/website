@@ -1,5 +1,6 @@
 // Routes that share a street, drawn side by side like a transit map instead
-// of on top of each other. Pure functions, no DOM.
+// of on top of each other; zoomed out, where side by side is a tangle, as
+// one line per street, wider the more routes run on it. Pure functions, no DOM.
 //
 // Routes in OSM are lists of street segments, and routes on the same street
 // share those segments exactly, so finding the overlaps is a lookup. Each
@@ -35,27 +36,8 @@ function partsOf(g) {
  */
 export function sideBySide(fc) {
   const features = fc?.features || [];
-  const isLine = (f) => !f.properties?._outside && partsOf(f.geometry).length > 0;
 
-  // Which routes use each segment. A segment's key is its two ends in a fixed
-  // order, which is also the direction "left" and "right" are measured in,
-  // so every route agrees on which side is which.
-  const routesOn = new Map(); // segment key -> Set of route keys
-  const segKey = (a, b) => {
-    const ka = ptKey(a), kb = ptKey(b);
-    return ka < kb ? [`${ka} ${kb}`, true] : [`${kb} ${ka}`, false];
-  };
-  for (const f of features) {
-    if (!isLine(f)) continue;
-    const r = routeKey(f.properties);
-    for (const part of partsOf(f.geometry)) {
-      for (let i = 1; i < part.length; i++) {
-        const [k] = segKey(part[i - 1], part[i]);
-        if (!routesOn.has(k)) routesOn.set(k, new Set());
-        routesOn.get(k).add(r);
-      }
-    }
-  }
+  const routesOn = routesBySegment(features);
 
   // One order for all routes everywhere, so they keep their sides from block
   // to block (not the fewest crossings, but simple and steady).
@@ -92,6 +74,83 @@ export function sideBySide(fc) {
     }
   }
   return { type: "FeatureCollection", features: out };
+}
+
+/**
+ * The streets the routes run on, each once: a FeatureCollection of lines
+ * with `_n`, how many routes (counted as sideBySide does: both directions
+ * and lettered variants as one) use it, and `_colour`, the colour most of
+ * them have (none, the layer's, counts as one too; a tie goes to the first
+ * route by number), cut where either changes.
+ * Parts outside the area (`_outside`) are left out.
+ */
+export function corridors(fc) {
+  const features = (fc?.features || []).filter(isLine);
+  const routesOn = routesBySegment(features);
+  const colourOf = new Map();
+  for (const f of features) colourOf.set(routeKey(f.properties), f.properties.colour ?? f.properties._colour ?? "");
+  const done = new Set();
+  const out = [];
+  const flush = (run) => run && out.push({ type: "Feature", properties: { _n: run.n, ...(run.colour ? { _colour: run.colour } : {}) }, geometry: { type: "LineString", coordinates: run.coords } });
+  for (const f of features) {
+    for (const part of partsOf(f.geometry)) {
+      let run = null;
+      for (let i = 1; i < part.length; i++) {
+        const [k] = segKey(part[i - 1], part[i]);
+        if (done.has(k)) {
+          flush(run);
+          run = null;
+          continue;
+        }
+        done.add(k);
+        const rs = routesOn.get(k);
+        const colour = mostCommon([...rs].sort(byRef).map((r) => colourOf.get(r)));
+        if (run && run.n === rs.size && run.colour === colour) run.coords.push(part[i]);
+        else {
+          flush(run);
+          run = { n: rs.size, colour, coords: [part[i - 1], part[i]] };
+        }
+      }
+      flush(run);
+    }
+  }
+  return { type: "FeatureCollection", features: out };
+}
+
+// The value seen most often; on a tie, the first of them.
+function mostCommon(xs) {
+  const n = new Map();
+  for (const x of xs) n.set(x, (n.get(x) || 0) + 1);
+  let best = xs[0];
+  for (const x of xs) if (n.get(x) > n.get(best)) best = x;
+  return best;
+}
+
+const isLine = (f) => !f.properties?._outside && partsOf(f.geometry).length > 0;
+
+// A segment's key is its two ends in a fixed order, which is also the
+// direction "left" and "right" are measured in, so every route agrees on
+// which side is which. [key, whether a→b is that order]
+function segKey(a, b) {
+  const ka = ptKey(a), kb = ptKey(b);
+  return ka < kb ? [`${ka} ${kb}`, true] : [`${kb} ${ka}`, false];
+}
+
+// Which routes use each segment: segment key -> Set of route keys.
+function routesBySegment(features) {
+  const routesOn = new Map();
+  for (const f of features) {
+    if (!isLine(f)) continue;
+    const r = routeKey(f.properties);
+    for (const part of partsOf(f.geometry)) {
+      for (let i = 1; i < part.length; i++) {
+        const [k] = segKey(part[i - 1], part[i]);
+        if (!routesOn.has(k)) routesOn.set(k, new Set());
+        routesOn.get(k).add(r);
+      }
+    }
+  }
+  return routesOn;
 }
 
 const piece = (f, run) => ({
