@@ -36,6 +36,12 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     (15, NULL, NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
     (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
     (30, 'Isle', NULL, 3, 'administrative', NULL, NULL, NULL, '{"name":"Isle","ISO3166-1":"XI"}')`);
+  // Town's label node (900) and East's admin_centre (901): place nodes.
+  await run(`ALTER TABLE rels ADD COLUMN label BIGINT`);
+  await run(`ALTER TABLE rels ADD COLUMN centre BIGINT`);
+  await run(`UPDATE rels SET label = 900 WHERE oid = 1`);
+  await run(`UPDATE rels SET centre = 901 WHERE oid = 11`);
+  await run(`CREATE TABLE pts AS SELECT * FROM (VALUES (900, 'Town', ST_Point(1, 3)), (901, 'East', ST_Point(3, 1))) t(oid, name, g)`);
   await run(`CREATE TABLE shape AS SELECT * FROM (VALUES
     (1, ${box(0, 0, 4, 4)}), (2, ${box(4, 0, 8, 4)}),
     (10, ${box(0, 0, 2, 4)}), (11, ${box(2, 0, 4, 4)}), (12, ${box(0.5, 0.5, 1.5, 1.5)}),
@@ -92,7 +98,14 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
 
     // A town's sets of parts, two or more to a set: Town's level-9 districts
     // cover it; its one quarter and Other's lone parts make no set.
-    assert.deepEqual(list("r1", "sets"), [{ set: "L9", kind: "district", count: 2, coverage: 1, ids: ["r10", "r11"] }]);
+    // Each part with its name, a point (East's admin_centre; West has none:
+    // a point inside it) and its area (4° × 2° at about 2° north).
+    const part = (id, name, lon, lat) => ({ id, name, name_en: null, lon, lat, km2: 99075.61 });
+    assert.deepEqual(list("r1", "sets"), [{ set: "L9", kind: "district", count: 2, coverage: 1, ids: ["r10", "r11"], parts: [part("r10", "West", 1, 2), part("r11", "East", 3, 1)] }]);
+    // Label points, from OSM's label (or admin_centre) node; none without one.
+    assert.deepEqual([f.r1.label_lon, f.r1.label_lat], [1, 3]);
+    assert.deepEqual([f.r11.label_lon, f.r11.label_lat], [3, 1]);
+    assert.equal(f.r2.label_lon, undefined);
     assert.deepEqual(list("r2", "sets"), []);
     assert.deepEqual(list("r10", "sets"), []);
   } finally {
