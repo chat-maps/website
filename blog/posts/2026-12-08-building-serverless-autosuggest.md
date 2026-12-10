@@ -1,13 +1,14 @@
 ---
 title: "Building serverless autosuggest"
 date: 2026-12-08T12:00
+description: "How to build an autosuggest service without the service part."
 ---
 
 Place names are, unsurprisingly, very important to a map.
 
 `bike lanes in victoria` needs us to figure out where `Victoria` is, potentially disambiguating it via implicit hints (the user's IP, the current map viewport).
 
-Similarly, the autosuggest needs to convert `sa` , `san`, `san f` into a series of meaningful suggestions, refining with each keystroke.
+Similarly, the autosuggest needs to convert `sa`, `san`, `san f` into a series of meaningful suggestions, refining with each keystroke.
 
 OSM provides a source of place names in its administrative boundaries. The problem is how to package them up for consumption by the client.
 
@@ -25,9 +26,9 @@ The first cut was a collection of TSVs. Conceptually, it was 676 files:
 - zy.tsv
 - zz.tsv
 
-In practice, there weren't *really* 676 files. No places names start with `Zx`, for example!
+In practice, there weren't *really* 676 files. No place names start with `Zx`, for example!
 
-In fact, only required 2,380 files.
+In fact, it only required 2,380 files.
 
 Wait, what?
 
@@ -55,8 +56,8 @@ Want to customize the ranking based on where the user is? Knock yourself out, yo
 
 There are some downsides to this simplicity, though. Shards can be quite lopsided:
 
-- `ki` is a modestly sized prefix, with 2,539 entries and 72KB gzipped (197 KB raw)
-- `sa` is the biggest prefix -- Christendom's `San`, `Santa`, `São`, and `Saint` city names result in 21,208 entries and a whopping 578KB gzipped size (1.7MB raw)
+- `ki` is a modestly sized prefix, with 2,539 entries and 72 KB gzipped (197 KB raw)
+- `sa` is the biggest prefix -- Christendom's `San`, `Santa`, `São`, and `Saint` city names result in 21,208 entries and a whopping 578 KB gzipped size (1.7 MB raw)
 
 ## Version 2: a single TSV
 
