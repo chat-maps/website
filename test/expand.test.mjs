@@ -48,10 +48,12 @@ test("a bigger ski area is offered only if it makes more whole than the smaller 
 test("places are looked up as few times as can be: not again inside one found", async () => {
   const waterloo = { type: "Feature", properties: { "@type": "relation", "@id": 1, name: "Waterloo" }, geometry: box([0, 0, 0.05, 0.01]) };
   const way = { type: "Feature", properties: { "@type": "way", "@id": 9, name: "A ski area as a way" }, geometry: box([0, 0, 0.05, 0.01]) };
+  const node = { type: "Feature", properties: { "@type": "node", "@id": 1, name: "A point" }, geometry: { type: "Point", coordinates: [0.02, 0.005] } };
   const things = cutThings({ features: [out(1, 0.02), out(2, 0.03), out(3, 0.04), out(4, 0.3)] });
   const asked = [];
-  const found = await findCandidates(things, async (p) => { asked.push(p); return p[0] < 0.05 ? [waterloo, way] : []; }, { kind: "admin", parallel: 1 });
-  assert.deepEqual(found.map((c) => [c.osm, c.name]), [["r1", "Waterloo"]]); // relations only
+  const found = await findCandidates(things, async (p) => { asked.push(p); return p[0] < 0.05 ? [waterloo, way, node] : []; }, { kind: "admin", parallel: 1 });
+  // Relations and ways (Whistler Blackcomb is a way), as the place index names them; not points.
+  assert.deepEqual(found.map((c) => [c.osm, c.name]), [["r1", "Waterloo"], ["w9", "A ski area as a way"]]);
   assert.ok(asked.filter((p) => p[0] < 0.05).length === 1, "Waterloo looked up once");
   assert.ok(asked.length <= 40);
 });

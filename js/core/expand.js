@@ -127,11 +127,15 @@ export async function findCandidates(things, at, { kind = "", maxLookups = 40, c
   const cellOf = (p) => [Math.round(p[0] / cell), Math.round(p[1] / cell)];
   const take = (fs) => {
     // (Each with its geometry in one array, kept: inArea indexes an array once.)
-    for (const f of fs) if (f.properties["@type"] === "relation" && f.properties.name && !cache.places.has(f.properties["@id"])) cache.places.set(f.properties["@id"], { f, g: [f.geometry] });
+    // Boundaries, and areas drawn as one way (a ski area, a park): places
+    // like the place index's ("r123", "w456").
+    const osmOf = (f) => ({ relation: "r", way: "w" })[f.properties["@type"]] + f.properties["@id"];
+    const usable = (f) => (f.properties["@type"] === "relation" || f.properties["@type"] === "way") && f.properties.name;
+    for (const f of fs) if (usable(f) && !cache.places.has(osmOf(f))) cache.places.set(osmOf(f), { f, g: [f.geometry] });
     for (const f of fs) {
-      if (f.properties["@type"] !== "relation") continue;
-      const osm = `r${f.properties["@id"]}`;
-      if (found.has(osm) || !f.properties.name) continue;
+      if (!usable(f)) continue;
+      const osm = osmOf(f);
+      if (found.has(osm)) continue;
       const bbox = boxOf(f.geometry);
       found.set(osm, { osm, name: f.properties.name, kind, bbox, area: boxArea(bbox), geometry: f.geometry, g: [f.geometry] });
     }
