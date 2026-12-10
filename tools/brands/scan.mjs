@@ -9,9 +9,12 @@
 //   osmium export pois.osm.pbf -f geojsonseq --geometry-types=point,polygon -a type,id -o pois.geojsonseq
 //   zstd -19 pois.geojsonseq
 // published at https://chat-maps-r2.cldellow.com/pbfs/pois.geojsonseq.zst. Countries:
-// Natural Earth's 1:50m admin-0 countries (ne_50m_admin_0_countries.geojson).
+// OpenStreetMap's, from tools/brands/countries.mjs: a shop's country is the
+// smallest administrative boundary with an ISO 3166-1 code around it, as the
+// app finds a map's (issue #7).
 //
-//   node tools/brands/scan.mjs pois.geojsonseq.zst ne_50m_admin_0_countries.geojson > all.tsv
+//   node tools/brands/countries.mjs chatmaps-areas.osm.pbf boundaries.fgb > countries.geojsonseq
+//   node tools/brands/scan.mjs pois.geojsonseq.zst countries.geojsonseq > all.tsv
 //   awk -F'\t' 'NR==1 || ($3!="*" && $3 !~ /^n:/ && $5>=5 && $1!="ALL")' all.tsv > tools/brands/brand-stats.tsv
 //
 // all.tsv also has each country's totals per tag (brand "*"), brands keyed
@@ -24,15 +27,14 @@ import readline from "node:readline";
 
 const [, , src, ctyFile] = process.argv;
 
-// ---- countries: 1° grid of candidate polygons, ray casting ----
-const cty = JSON.parse(fs.readFileSync(ctyFile, "utf8")).features.map((f) => {
-  const p = f.properties;
-  let code = p.ISO_A2_EH && p.ISO_A2_EH !== "-99" ? p.ISO_A2_EH : p.ISO_A2 !== "-99" ? p.ISO_A2 : p.ADM0_A3;
-  const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
-  return { code, polys };
+// ---- countries: 1° grid of candidate pieces, ray casting; the smallest country wins ----
+const pieces = fs.readFileSync(ctyFile, "utf8").split("\n").filter(Boolean).map((line) => {
+  const f = JSON.parse(line);
+  const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [];
+  return { code: f.properties.iso, area: f.properties.area, polys };
 });
 const grid = new Map();
-cty.forEach((c, i) => {
+pieces.forEach((c, i) => {
   for (const poly of c.polys) {
     let [w, s, e, n] = [180, 90, -180, -90];
     for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
@@ -55,10 +57,13 @@ const ctyCache = new Map();
 function countryOf(x, y) {
   const ck = `${x.toFixed(2)},${y.toFixed(2)}`;
   if (ctyCache.has(ck)) return ctyCache.get(ck);
-  let found = "??";
+  let found = "??", best = Infinity;
   const cands = grid.get(Math.floor(x) * 1000 + Math.floor(y)) || [];
   for (const [i, poly] of cands) {
-    if (inRing(x, y, poly[0]) && !poly.slice(1).some((h) => inRing(x, y, h))) { found = cty[i].code; break; }
+    if (pieces[i].area < best && inRing(x, y, poly[0]) && !poly.slice(1).some((h) => inRing(x, y, h))) {
+      found = pieces[i].code;
+      best = pieces[i].area;
+    }
   }
   if (ctyCache.size < 2e6) ctyCache.set(ck, found);
   return found;

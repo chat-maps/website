@@ -13,12 +13,14 @@
 //     cycleway=lane on the road; coffee shops: Dunkin', amenity=fast_food with
 //     "~coffee_shop" in its cuisine list); a value "@grocery-brands" is a list of
 //     brands built from data (tools/brands/brand-lists.mjs: convenience stores
-//     that are grocers, chemists that are pharmacies)
+//     that are grocers, chemists that are pharmacies), worldwide in the
+//     catalog; data/brand-lists.json has each list per country, for a map in
+//     a known country (issue #7)
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { brandList, readStats, LISTS } from "./brands/brand-lists.mjs";
+import { brandList, brandListsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
 
 const require = createRequire(import.meta.url);
 const presets = require("@openstreetmap/id-tagging-schema/dist/presets.json");
@@ -65,4 +67,7 @@ for (const [id, p] of Object.entries(presets)) {
 
 mkdirSync(new URL("../data/", import.meta.url), { recursive: true });
 writeFileSync(new URL("../data/catalog.json", import.meta.url), JSON.stringify(out));
+// { "@grocery-brands": { "FR": [qid, …], … }, … }, by ISO 3166-1 code.
+const byCountry = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, brandListsByCountry(stats, kinds)]));
+writeFileSync(new URL("../data/brand-lists.json", import.meta.url), JSON.stringify(byCountry) + "\n");
 console.log(`wrote ${out.length} concepts`);

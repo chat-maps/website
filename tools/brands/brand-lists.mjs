@@ -47,12 +47,10 @@ export function readStats(text = readFileSync(STATS, "utf8")) {
 const norm = (s) => s.toLowerCase().replace(/^(le|la|les|l'|the)\s*/, "").trim();
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * The brands: [{ qid, label, rule: "A"|"B", country, target, candidate, chain? }]
- * (target, candidate: its shops of each kind there), by qid, each once (the
- * country where it qualified with the most candidate shops).
- */
-export function brandList(rows, { target, candidate }, rules = RULES) {
+// Every brand that qualifies, once per country it qualifies in:
+// [{ qid, label, rule: "A"|"B", country, target, candidate, chain? }]
+// (target, candidate: its shops of each kind there).
+function qualifying(rows, { target, candidate }, rules) {
   // country → qid → { label, S, C }
   const byCountry = new Map();
   for (const r of rows) {
@@ -66,11 +64,7 @@ export function brandList(rows, { target, candidate }, rules = RULES) {
     else b.C += r.n;
     if (!b.label) b.label = r.label;
   }
-  const found = new Map();
-  const add = (qid, x) => {
-    const had = found.get(qid);
-    if (!had || x.candidate > had.candidate) found.set(qid, x);
-  };
+  const out = [];
   for (const [country, brands] of byCountry) {
     const chains = [...brands.values()]
       .filter((b) => b.S >= rules.chainShops && b.S / (b.S + b.C) >= rules.chainShare && norm(b.label).length >= 3)
@@ -79,14 +73,41 @@ export function brandList(rows, { target, candidate }, rules = RULES) {
       if (!b.C) continue;
       const share = b.S / (b.S + b.C);
       const base = { qid, label: b.label, country, target: b.S, candidate: b.C };
-      if (b.S + b.C >= rules.minShops && share >= rules.minShare) { add(qid, { ...base, rule: "A" }); continue; }
+      if (b.S + b.C >= rules.minShops && share >= rules.minShare) { out.push({ ...base, rule: "A" }); continue; }
       if (b.C < rules.minFormat) continue;
       const name = norm(b.label);
       const chain = chains.find((c) => c.name !== name && (new RegExp(`^${escape(c.name)}\\b`).test(name) || name.endsWith(" " + c.name)));
-      if (chain) add(qid, { ...base, rule: "B", chain: chain.label });
+      if (chain) out.push({ ...base, rule: "B", chain: chain.label });
     }
   }
+  return out;
+}
+
+const byQid = (a, b) => Number(a.slice(1)) - Number(b.slice(1));
+
+/**
+ * The brands, worldwide: [{ qid, label, rule: "A"|"B", country, target,
+ * candidate, chain? }], each once (the country where it qualified with the
+ * most candidate shops).
+ */
+export function brandList(rows, kinds, rules = RULES) {
+  const found = new Map();
+  for (const x of qualifying(rows, kinds, rules)) {
+    const had = found.get(x.qid);
+    if (!had || x.candidate > had.candidate) found.set(x.qid, x);
+  }
   return [...found.values()].sort((a, b) => b.candidate - a.candidate);
+}
+
+/**
+ * The brands per country, where they qualify: { "FR": [qid, …], … }, by ISO
+ * 3166-1 code (tools/brands/countries.mjs), qids in order. Shops in no
+ * country ("??") count only in the worldwide list.
+ */
+export function brandListsByCountry(rows, kinds = LISTS["@grocery-brands"], rules = RULES) {
+  const out = {};
+  for (const x of qualifying(rows, kinds, rules)) if (/^[A-Z]{2}$/.test(x.country)) (out[x.country] ||= []).push(x.qid);
+  return Object.fromEntries(Object.keys(out).sort().map((c) => [c, [...new Set(out[c])].sort(byQid)]));
 }
 
 /** The convenience-store brands that are grocers. */
