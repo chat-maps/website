@@ -73,14 +73,22 @@ const boxKm2 = ([w, s, e, n]) => (e - w) * 111 * Math.cos((((s + n) / 2) * Math.
 // Haute-Savoie about 7,800.
 const MAPPABLE_KM2 = 20000;
 const TOO_BIG = 40; // about a city's lead from being nearby
+const BIG = 50; // about a country's lead over a big city
 
 function score(place, query, near) {
   // (+1 for a name the query starts as whole words: of one place's names,
   // "ubc" is UBC Vancouver rather than UBCV.)
   const name = normalize(place.name);
-  let s = place.q * 10 + place.p * 3 + (compact(name) === compact(query) ? 120 : 0) + (`${name} `.startsWith(`${query} `) ? 1 : 0);
-  // Nearby places first: up to the gap between a city and a world capital.
-  if (near) s += Math.max(0, 60 - 15 * Math.log10(1 + distanceKm(near, place.bbox)));
+  const typed = compact(query).length;
+  let s = place.q * 10 + place.p * 3 + (`${name} `.startsWith(`${query} `) ? 1 : 0);
+  // The whole name typed: worth more the longer it is. "paris" is Paris, but
+  // "san" is more likely San Francisco than San, Mali.
+  if (compact(name) === compact(query)) s += Math.min(120, 30 * (typed - 1));
+  // A place too big to map (a country, a state) is rarely what's meant
+  // before its whole name is typed.
+  else if (boxKm2(place.bbox) > MAPPABLE_KM2) s -= BIG;
+  // Nearby places first: up to the gap between a town and a world capital.
+  if (near) s += Math.max(0, 90 - 22.5 * Math.log10(1 + distanceKm(near, place.bbox)));
   return s;
 }
 

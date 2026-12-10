@@ -94,6 +94,21 @@ const real = localPlacesFetch();
 
 const top = async (q, near) => (await searchPlaces(q, { fetch: real, near }))[0];
 
+test("index: two or three letters suggest cities, not tiny places of that name or countries", async () => {
+  const names = async (q, near) => (await searchPlaces(q, { fetch: real, near, limit: 4 })).map((p) => p.name);
+  const TORONTO = [-79.38, 43.65];
+  assert.equal((await top("san")).name, "San Francisco"); // not San, Mali
+  assert.equal((await top("wa")).name, "Washington"); // not Wa, Ghana
+  assert.equal((await top("to", TORONTO)).name, "Toronto"); // not Tô, Burkina Faso
+  assert.equal((await top("ha", TORONTO)).name, "Hamilton"); // nearby, not Hå, Norway or Hawaii
+  assert.equal((await top("mi", TORONTO)).name, "Mississauga"); // not Michigan
+  assert.ok(!(await names("ma")).includes("Malaysia"));
+  assert.ok((await names("ch")).includes("Chicago"));
+  // Typed in full, a country or a short name is still found.
+  assert.equal((await top("malaysia")).kind, "country");
+  assert.equal((await top("bonn", [13.4, 52.52])).name, "Bonn");
+});
+
 test("index: well-known places come first", async () => {
   assert.equal((await top("kitchener")).osm, "r2062153");
   assert.equal((await top("region of waterloo")).osm, "r2062151");
