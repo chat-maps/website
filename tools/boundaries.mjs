@@ -126,22 +126,43 @@ FROM (SELECT DISTINCT osm, parent, area FROM bhits WHERE parent <> osm AND area 
   await run(`
 CREATE OR REPLACE TABLE bchildren AS
 SELECT parents->>0 AS osm, to_json(list(osm ORDER BY osm))::VARCHAR AS children FROM bparents GROUP BY 1`);
+  // Label points, from OSM: where the relation's label node is (its
+  // role=label member), else its admin_centre's (a town hall, a place node).
+  // Chicago's is in the Loop, Toronto's at City Hall. Most such nodes are
+  // place nodes (pts); the rest aren't in the data, and the place has none.
+  await run(`
+CREATE OR REPLACE TABLE blabel AS
+SELECT 'r' || r.oid AS osm, coalesce(l.g, c.g) AS pt
+FROM rels r LEFT JOIN pts l ON l.oid = r.label LEFT JOIN pts c ON c.oid = r.centre
+WHERE l.oid IS NOT NULL OR c.oid IS NOT NULL`);
   // A town's sets of parts (issue #4): for each set (an admin level, or the
   // places drawn as areas), the parts inside it whatever their nearest parent
   // (Toronto's wards cut across its former cities, so its children mix both),
   // their usual kind, and how much of the town they cover (a few scattered
   // fragments shouldn't be offered as a way to split it). Sets of two or more.
+  // With each part's name (OSM's), a point for it (its label point, else a
+  // point inside its outline) and its area in km² (approximate), so a set
+  // can be shown, grouped and named from the town's feature alone. (Worked
+  // out once a part, into a table: with the outlines in the join, 49 s, not 3.)
+  await run(`
+CREATE OR REPLACE TABLE bpart AS
+SELECT s.osm, coalesce(l.pt, ST_PointOnSurface(s.g)) AS pt, round(s.area * 12392.0 * cos(radians(ST_Y(ST_Centroid(s.g)))), 2) AS km2
+FROM bsub s LEFT JOIN blabel l USING (osm)`);
   await run(`
 CREATE OR REPLACE TABLE bsets AS
-SELECT osm, to_json(list({set: sset, kind: kind, count: n, coverage: coverage, ids: ids} ORDER BY sset))::VARCHAR AS sets
+SELECT osm, to_json(list({set: sset, kind: kind, count: n, coverage: coverage, ids: ids, parts: parts} ORDER BY sset))::VARCHAR AS sets
 FROM (
   SELECT t.osm, s.sset, mode(s.kind) AS kind, count(*) AS n, least(1, round(sum(s.area) / any_value(t.area), 2)) AS coverage,
-    list(s.osm ORDER BY s.osm) AS ids
-  FROM bparents bp JOIN bsub s USING (osm), unnest(cast(bp.parents AS VARCHAR[])) u(par)
+    list(s.osm ORDER BY s.osm) AS ids,
+    list({id: s.osm, name: s.name, name_en: s.name_en, lon: round(ST_X(s.pt), 5), lat: round(ST_Y(s.pt), 5), km2: s.km2} ORDER BY s.osm) AS parts
+  FROM bparents bp
+    JOIN (SELECT s.osm, s.sset, s.kind, s.area, s.name, s.name_en, p.pt, p.km2 FROM bsub s JOIN bpart p USING (osm)) s USING (osm),
+    unnest(cast(bp.parents AS VARCHAR[])) u(par)
     JOIN bnd t ON t.osm = u.par
   WHERE list_contains(${SET_TOWNS}, t.kind)
   GROUP BY t.osm, s.sset HAVING count(*) >= 2)
 GROUP BY osm`);
+  await run(`DROP TABLE bpart`);
 
   // Neighbours: admin places of the same level whose borders meet along a
   // stretch (a line, not a corner point). Mostly from the ways the
@@ -193,10 +214,10 @@ FROM (SELECT osm, other FROM bnear UNION ALL SELECT other, osm FROM bnear) GROUP
 COPY (
   SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
     coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours,
-    coalesce(st.sets, '[]') AS sets, s AS geom
+    coalesce(st.sets, '[]') AS sets, round(ST_X(lb.pt), 5) AS label_lon, round(ST_Y(lb.pt), 5) AS label_lat, s AS geom
   FROM (SELECT * EXCLUDE (d), CASE WHEN ST_IsEmpty(d) THEN g WHEN NOT ST_IsValid(d) THEN ST_SimplifyPreserveTopology(g, ${TOLERANCE}) ELSE d END AS s
         FROM (SELECT *, ST_Simplify(g, ${TOLERANCE}) AS d FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub)))
-    LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm)
+    LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm) LEFT JOIN blabel lb USING (osm)
   WHERE NOT ST_IsEmpty(s)
 ) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
 
