@@ -12,7 +12,10 @@
 //                     ISO3166-1 for a country, name:fr…), and JSON lists of ids: parents (the places
 //                     around it, nearest first), children (the places whose
 //                     nearest parent it is) and neighbours (places of its
-//                     admin level it shares a stretch of border with).
+//                     admin level it shares a stretch of border with); for
+//                     towns, sets (their parts by set: [{set: "L9" or
+//                     "place", kind, count, coverage: the share of the town
+//                     they cover, ids}]).
 //                     Also districts, wards and neighbourhoods (below).
 //                     Polygons simplified to about 10 m, each on its own.
 //   boundaries-<hash>.idx
@@ -42,6 +45,9 @@ export const TOLERANCE = 0.0001;
 
 // A part's kind: its place tag if one of these, else "district" (an admin
 // boundary: Toronto's wards and neighbourhoods) or "neighbourhood".
+// The places that get sets of parts.
+const SET_TOWNS = "['megacity', 'city', 'town', 'village', 'municipality', 'localadmin', 'locality']";
+
 const PART_PLACES = "['borough', 'suburb', 'quarter', 'neighbourhood', 'ward']";
 
 export async function writeBoundaries({ run, all, step, outDir }) {
@@ -103,6 +109,22 @@ FROM (SELECT DISTINCT osm, parent, area FROM bhits WHERE parent <> osm AND area 
   await run(`
 CREATE OR REPLACE TABLE bchildren AS
 SELECT parents->>0 AS osm, to_json(list(osm ORDER BY osm))::VARCHAR AS children FROM bparents GROUP BY 1`);
+  // A town's sets of parts (issue #4): for each set (an admin level, or the
+  // places drawn as areas), the parts inside it whatever their nearest parent
+  // (Toronto's wards cut across its former cities, so its children mix both),
+  // their usual kind, and how much of the town they cover (a few scattered
+  // fragments shouldn't be offered as a way to split it). Sets of two or more.
+  await run(`
+CREATE OR REPLACE TABLE bsets AS
+SELECT osm, to_json(list({set: sset, kind: kind, count: n, coverage: coverage, ids: ids} ORDER BY sset))::VARCHAR AS sets
+FROM (
+  SELECT t.osm, s.sset, mode(s.kind) AS kind, count(*) AS n, least(1, round(sum(s.area) / any_value(t.area), 2)) AS coverage,
+    list(s.osm ORDER BY s.osm) AS ids
+  FROM bparents bp JOIN bsub s USING (osm), unnest(cast(bp.parents AS VARCHAR[])) u(par)
+    JOIN bnd t ON t.osm = u.par
+  WHERE list_contains(${SET_TOWNS}, t.kind)
+  GROUP BY t.osm, s.sset HAVING count(*) >= 2)
+GROUP BY osm`);
 
   // Neighbours: admin places of the same level whose outlines share a stretch
   // of border (a line, not a corner point), on the unsimplified shapes. A
@@ -135,9 +157,10 @@ FROM (SELECT osm, other FROM bnear UNION ALL SELECT other, osm FROM bnear) GROUP
   await run(`
 CREATE OR REPLACE TABLE bout AS
 SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
-  coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours, s AS geom
+  coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours,
+  coalesce(st.sets, '[]') AS sets, s AS geom
 FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
-  LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm)
+  LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm)
 WHERE NOT ST_IsEmpty(s)`);
   step("boundaries: writing…");
   await run(`SET geometry_always_xy = true`); // lon, lat, as DuckDB keeps them

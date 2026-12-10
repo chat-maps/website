@@ -76,6 +76,12 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     assert.deepEqual(list("r10", "neighbours"), ["r11"]);
     assert.deepEqual(list("r11", "neighbours"), ["r10", "r16"]);
     assert.deepEqual(list("r13", "neighbours"), []);
+
+    // A town's sets of parts, two or more to a set: Town's level-9 districts
+    // cover it; its one quarter and Other's lone parts make no set.
+    assert.deepEqual(list("r1", "sets"), [{ set: "L9", kind: "district", count: 2, coverage: 1, ids: ["r10", "r11"] }]);
+    assert.deepEqual(list("r2", "sets"), []);
+    assert.deepEqual(list("r10", "sets"), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
