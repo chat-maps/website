@@ -14,7 +14,7 @@
 // are drawn from), downloaded unless --pbf names a local copy. Uses the static
 // osmium build from https://github.com/cldellow/osmium-tool (several times
 // faster than stock osmium here), downloaded to the cache folder unless
-// --osmium names another; Linux x86-64 only. Needs about 30 GB of scratch disk
+// --osmium names another; Linux x86-64 or arm64. Needs about 55 GB of scratch disk
 // in the cache folder.
 //
 // What becomes a place:
@@ -42,8 +42,8 @@
 // CC0.
 
 import { DuckDBInstance } from "@duckdb/node-api";
-import { execFileSync } from "node:child_process";
-import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -58,11 +58,16 @@ const arg = (name, dflt) => {
   return i >= 0 ? args[i + 1] : dflt;
 };
 const PBF_URL = "https://chat-maps-r2.cldellow.com/pbfs/chatmaps-areas.osm.pbf";
-const QRANK_URL = "https://qrank.toolforge.org/download/qrank.csv.gz";
+// QRank as a SQLite database (table qrank: id, the item number without its Q,
+// and qrank), republished weekly from qrank.wmcloud.org by
+// github.com/hikeratlas/qrank: the same data, downloaded in seconds rather
+// than minutes.
+const QRANK_URL = "https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db";
 const cacheDir = arg("--cache", join(tmpdir(), "chat-map-places-osm"));
 const outDir = arg("--out", new URL("../out/places/", import.meta.url).pathname);
 const boundariesDir = arg("--boundaries-out", new URL("../out/boundaries/", import.meta.url).pathname);
-const OSMIUM_URL = "https://github.com/cldellow/osmium-tool/releases/latest/download/osmium";
+// x86-64 or arm64, whichever this machine is.
+const OSMIUM_URL = `https://github.com/cldellow/osmium-tool/releases/latest/download/osmium${process.arch === "arm64" ? "-arm64" : ""}`;
 mkdirSync(cacheDir, { recursive: true });
 
 // Progress lines, with the time since the build started.
@@ -86,6 +91,22 @@ mkdirSync(binDir, { recursive: true });
 const osmium = arg("--osmium") || download(OSMIUM_URL, join(binDir, "osmium"));
 if (!arg("--osmium")) chmodSync(osmium, 0o755);
 
+// An osmium command run alongside the rest of the build, writing `out`: to
+// out.part, renamed when it succeeds, so a build stopped midway doesn't leave
+// a partial file that looks made. Stopped if the build ends first.
+const running = new Set();
+process.on("exit", () => running.forEach((c) => c.kill()));
+const runAsync = (cmdArgs, out) => new Promise((ok, fail) => {
+  const c = spawn(osmium, [...cmdArgs, "-o", `${out}.part`], { stdio: "inherit" });
+  running.add(c);
+  c.on("error", fail).on("exit", (code) => {
+    running.delete(c);
+    if (code !== 0) return fail(new Error(`osmium ${cmdArgs[0]} exited ${code}`));
+    renameSync(`${out}.part`, out);
+    ok();
+  });
+});
+
 // A step that makes `file` from `from`, skipped when file is newer.
 async function make(file, from, run) {
   if (existsSync(file) && statSync(file).mtimeMs > statSync(from).mtimeMs) return file;
@@ -94,9 +115,27 @@ async function make(file, from, run) {
 }
 
 const pbf = arg("--pbf") || download(PBF_URL, join(cacheDir, "chatmaps-areas.osm.pbf"));
-const qrankFile = download(QRANK_URL, join(cacheDir, "qrank.csv.gz"));
+const qrankFile = download(QRANK_URL, join(cacheDir, "qrank.db"));
 const timestamp = execFileSync(osmium, ["fileinfo", "-g", "header.option.timestamp", pbf], { encoding: "utf8" }).trim();
 console.log(`OSM data as of ${timestamp}`);
+
+// Destinations (parks, universities, ski areas) come from a second pass over
+// the extract: started now, it runs alongside the places' (each osmium
+// pass keeps about half of the cores busy).
+const destinations = (async () => {
+  const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () =>
+    runAsync(["tags-filter", "-O", "-f", "pbf", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
+      "wr/boundary=national_park,protected_area"], join(cacheDir, "dest.osm.pbf")));
+  return make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
+    const config = join(cacheDir, "dest-export.json");
+    // Every tag: the boundary file keeps them.
+    writeFileSync(config, JSON.stringify({ attributes: { type: true, id: true } }));
+    return runAsync(["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
+      "-x", "print_record_separator=false", destPbf], join(cacheDir, "dest.geojsonseq"));
+  });
+})();
+// (A failure surfaces where it is awaited, not as an unhandled rejection.)
+destinations.catch(() => {});
 
 // Boundaries and places only, then their shapes: points for nodes, polygons
 // for closed ways and boundary relations (outer and inner members only).
@@ -137,8 +176,9 @@ async function readRelations(opl) {
     if (!t?.name || !(t.boundary === "administrative" || t.place)) continue;
     if (t.type !== "boundary" && t.type !== "multipolygon") continue;
     const node = (role) => r.members.find((m) => m.type === "n" && m.role === role)?.ref ?? "";
+    // (Every tag too, as JSON, for the boundary file: no tab or line break in it.)
     rels.write([r.id, t.type, t.name, t["name:en"], t.admin_level, t.boundary, t.place, t.population, t.wikidata,
-      node("label"), node("admin_centre")].map(clean).join("\t") + "\n");
+      node("label"), node("admin_centre")].map(clean).concat(JSON.stringify(t)).join("\t") + "\n");
     for (const m of r.members) {
       if (m.type === "w" && (m.role === "outer" || m.role === "inner" || m.role === "")) {
         members.write(`${r.id}\t${m.ref}\t${m.role === "inner" ? "inner" : "outer"}\n`);
@@ -149,10 +189,18 @@ async function readRelations(opl) {
   execFileSync("mv", [join(cacheDir, "rels.tsv.part"), join(cacheDir, "rels.tsv")]);
 }
 
+// The destinations' osmium pass, finished before DuckDB starts: DuckDB takes
+// most of the memory (an osmium export alongside it got the build killed).
+const destShapes = await destinations;
 const db = await (await DuckDBInstance.create(join(cacheDir, "build.duckdb"))).connect();
 const run = (sql) => db.run(sql);
 const all = async (sql) => (await db.runAndReadAll(sql)).getRowObjectsJson();
-await run("INSTALL spatial; LOAD spatial; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
+await run("INSTALL spatial; LOAD spatial; INSTALL sqlite; LOAD sqlite; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
+
+// The biggest feature osmium writes, in bytes of GeoJSON: about 24 MB in the
+// December 2026 extract. DuckDB's JSON reader sizes its buffers by it (at
+// 1 GB, reading the shapes ran out of memory).
+const MAX_OBJECT = 128 << 20;
 
 const SETTLEMENTS = "['city', 'town', 'village', 'hamlet']";
 // Words after a settlement's name that make it its boundary's name: Estonian
@@ -176,7 +224,7 @@ SELECT
   ${POPULATION("properties->>'population'")} AS population,
   regexp_extract(properties->>'wikidata', '^Q\\d+') AS wikidata,
   ST_GeomFromGeoJSON(geometry) AS g
-FROM read_json('${shapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
+FROM read_json('${shapes}', format = 'newline_delimited', maximum_object_size = ${MAX_OBJECT}, columns = {properties: 'JSON', geometry: 'JSON'})
 WHERE properties->>'name' IS NOT NULL
   AND (properties->>'@type' = 'relation' OR (properties->>'@type' = 'node' AND properties->>'place' IS NOT NULL))`);
   writeFileSync(join(cacheDir, "f.done"), "");
@@ -188,9 +236,9 @@ await run(`
 CREATE OR REPLACE TABLE rels AS
 SELECT CAST(oid AS BIGINT) AS oid, type, name, name_en, TRY_CAST(lvl AS INTEGER) AS lvl, boundary, place,
   ${POPULATION("population")} AS population, regexp_extract(wikidata, '^Q\\d+') AS wikidata,
-  TRY_CAST(label AS BIGINT) AS label, TRY_CAST(centre AS BIGINT) AS centre
+  TRY_CAST(label AS BIGINT) AS label, TRY_CAST(centre AS BIGINT) AS centre, tags
 FROM read_csv('${join(cacheDir, "rels.tsv")}', delim = '\\t', header = false, quote = '', escape = '',
-  columns = ${V(["oid", "type", "name", "name_en", "lvl", "boundary", "place", "population", "wikidata", "label", "centre"])})`);
+  columns = ${V(["oid", "type", "name", "name_en", "lvl", "boundary", "place", "population", "wikidata", "label", "centre", "tags"])})`);
 await run(`
 CREATE OR REPLACE TABLE members AS
 SELECT * FROM read_csv('${join(cacheDir, "members.tsv")}', delim = '\\t', header = false,
@@ -218,7 +266,7 @@ await make(linesFile, shapes, async () => {
 await run(`
 CREATE OR REPLACE TABLE lines AS
 SELECT CAST(properties->>'@id' AS BIGINT) AS wid, ST_GeomFromGeoJSON(geometry) AS g
-FROM read_json('${linesFile}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})`);
+FROM read_json('${linesFile}', format = 'newline_delimited', maximum_object_size = ${MAX_OBJECT}, columns = {properties: 'JSON', geometry: 'JSON'})`);
 await run(`
 CREATE OR REPLACE TABLE merged AS
 SELECT oid, role, unnest(ST_Dump(ST_LineMerge(ST_Union_Agg(l.g)))).geom AS g
@@ -405,19 +453,6 @@ GROUP BY 1`);
 // universities, parks and protected areas ("ski runs at Whistler Blackcomb",
 // "add ubc"; issues #31, #32, #9). A national park is a park.
 step("reading destinations…");
-const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () => {
-  execFileSync(osmium, ["tags-filter", "-O", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
-    "wr/boundary=national_park,protected_area", "-o", join(cacheDir, "dest.osm.pbf")], { stdio: "inherit" });
-});
-const destShapes = await make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
-  const config = join(cacheDir, "dest-export.json");
-  writeFileSync(config, JSON.stringify({
-    attributes: { type: true, id: true },
-    include_tags: ["name", "name:en", "alt_name", "short_name", "official_name", "wikidata", "landuse", "amenity", "leisure", "boundary"],
-  }));
-  execFileSync(osmium, ["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
-    "-x", "print_record_separator=false", destPbf, "-o", join(cacheDir, "dest.geojsonseq")], { stdio: "inherit" });
-});
 await run(`
 CREATE OR REPLACE TABLE d AS
 SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10000 AS ha FROM (
@@ -434,8 +469,10 @@ SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10
          WHEN properties->>'amenity' = 'university' THEN 'university'
          WHEN properties->>'boundary' = 'national_park' OR properties->>'leisure' = 'park' THEN 'park'
          WHEN properties->>'boundary' = 'protected_area' OR properties->>'leisure' = 'nature_reserve' THEN 'protected_area' END AS kind,
+    -- Every tag, for the boundary file.
+    json_merge_patch(properties, '{"@type": null, "@id": null}')::VARCHAR AS tags,
     ST_GeomFromGeoJSON(geometry) AS g
-  FROM read_json('${destShapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
+  FROM read_json('${destShapes}', format = 'newline_delimited', maximum_object_size = ${MAX_OBJECT}, columns = {properties: 'JSON', geometry: 'JSON'})
   WHERE properties->>'name' IS NOT NULL)
 WHERE kind IS NOT NULL`);
 
@@ -444,8 +481,8 @@ step("joining QRank…");
 // against the shapes runs out of memory.
 await run(`
 CREATE OR REPLACE TABLE q AS
-SELECT Entity AS wikidata, QRank AS qrank FROM read_csv('${qrankFile}')
-WHERE Entity IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d
+SELECT 'Q' || id AS wikidata, qrank FROM sqlite_scan('${qrankFile}', 'qrank')
+WHERE 'Q' || id IN (SELECT wikidata FROM b UNION SELECT node_wikidata FROM b UNION SELECT wikidata FROM p_only UNION SELECT wikidata FROM d
   -- (Every relation's: the parts of places, tools/boundaries.mjs bsub, are ranked too.)
   UNION SELECT wikidata FROM rels)`);
 

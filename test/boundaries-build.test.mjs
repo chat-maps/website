@@ -22,24 +22,29 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     (2, 'Other', NULL, 'town', 'administrative', 8, NULL, 500, NULL, ${box(4, 0, 8, 4)})`);
   await run(`CREATE TABLE q AS SELECT 'Q1' AS wikidata, 20 AS qrank`);
   // A park in Old Quarter.
-  await run(`CREATE TABLE dk AS SELECT 'w20' AS osm, 'Park' AS name, NULL::VARCHAR AS name_en, 'park' AS kind, NULL::VARCHAR AS wikidata, NULL::INTEGER AS qrank, ${box(0.8, 0.8, 1.2, 1.2)} AS g`);
+  await run(`CREATE TABLE dk AS SELECT 'w20' AS osm, 'Park' AS name, NULL::VARCHAR AS name_en, 'park' AS kind, NULL::VARCHAR AS wikidata, NULL::INTEGER AS qrank, '{"leisure":"park","name":"Park"}' AS tags, ${box(0.8, 0.8, 1.2, 1.2)} AS g`);
   // Every relation: the places, their parts, and some that aren't parts.
-  await run(`CREATE TABLE rels (oid BIGINT, name VARCHAR, name_en VARCHAR, lvl INTEGER, boundary VARCHAR, place VARCHAR, population BIGINT, wikidata VARCHAR)`);
+  await run(`CREATE TABLE rels (oid BIGINT, name VARCHAR, name_en VARCHAR, lvl INTEGER, boundary VARCHAR, place VARCHAR, population BIGINT, wikidata VARCHAR, tags VARCHAR)`);
   await run(`INSERT INTO rels VALUES
-    (1, 'Town', NULL, 8, 'administrative', 'city', 1000, 'Q1'),
-    (2, 'Other', NULL, 8, 'administrative', 'town', 500, NULL),
-    (10, 'West', NULL, 9, 'administrative', NULL, NULL, NULL),
-    (11, 'East', NULL, 9, 'administrative', NULL, NULL, NULL),
-    (12, 'Old Quarter', NULL, 10, 'administrative', 'quarter', NULL, NULL),
-    (13, 'Beach', NULL, NULL, 'place', 'suburb', NULL, NULL),
-    (14, 'Other', NULL, NULL, 'place', 'town', NULL, NULL),
-    (15, NULL, NULL, 9, 'administrative', NULL, NULL, NULL),
-    (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL)`);
+    (1, 'Town', NULL, 8, 'administrative', 'city', 1000, 'Q1', '{"name":"Town","name:fr":"Ville","ISO3166-2":"XX-T"}'),
+    (2, 'Other', NULL, 8, 'administrative', 'town', 500, NULL, NULL),
+    (10, 'West', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (11, 'East', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (12, 'Old Quarter', NULL, 10, 'administrative', 'quarter', NULL, NULL, NULL),
+    (13, 'Beach', NULL, NULL, 'place', 'suburb', NULL, NULL, NULL),
+    (14, 'Other', NULL, NULL, 'place', 'town', NULL, NULL, NULL),
+    (15, NULL, NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (30, 'Isle', NULL, 3, 'administrative', NULL, NULL, NULL, '{"name":"Isle","ISO3166-1":"XI"}')`);
   await run(`CREATE TABLE shape AS SELECT * FROM (VALUES
     (1, ${box(0, 0, 4, 4)}), (2, ${box(4, 0, 8, 4)}),
     (10, ${box(0, 0, 2, 4)}), (11, ${box(2, 0, 4, 4)}), (12, ${box(0.5, 0.5, 1.5, 1.5)}),
-    (13, ${box(6, 1, 7, 2)}), (14, ${box(4, 0, 8, 4)}), (15, ${box(1, 1, 2, 2)}), (16, ${box(4, 0, 6, 4)})
+    (13, ${box(6, 1, 7, 2)}), (14, ${box(4, 0, 8, 4)}), (15, ${box(1, 1, 2, 2)}), (16, ${box(4, 0, 6, 4)}), (30, ${box(4, 0, 9, 4)})
   ) t(oid, g)`);
+
+  // The ways they're drawn with: West and East share way 100 (their
+  // border); the rest share none, so are compared by outline.
+  await run(`CREATE TABLE members AS SELECT * FROM (VALUES (10, 100, 'outer'), (10, 101, 'outer'), (11, 100, 'outer'), (11, 102, 'outer'), (1, 103, 'outer'), (2, 104, 'outer')) t(oid, wid, role)`);
 
   const dir = mkdtempSync(join(tmpdir(), "bnd-"));
   try {
@@ -52,11 +57,16 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
 
     // Parts: admin levels below the places, and places drawn as areas; not
     // a settlement's boundary=place, nor one without a name.
-    assert.deepEqual(Object.keys(f).sort(), ["r1", "r10", "r11", "r12", "r13", "r16", "r2", "w20"]);
+    assert.deepEqual(Object.keys(f).sort(), ["r1", "r10", "r11", "r12", "r13", "r16", "r2", "r30", "w20"]);
     assert.equal(f.r10.kind, "district");
     assert.equal(f.r12.kind, "quarter");
     assert.equal(f.r13.kind, "suburb");
     assert.equal(f.r12.admin_level, 10);
+
+    // Every OSM tag, as JSON; {} where there are none.
+    assert.deepEqual(JSON.parse(f.r1.tags), { name: "Town", "name:fr": "Ville", "ISO3166-2": "XX-T" });
+    assert.deepEqual(JSON.parse(f.w20.tags), { leisure: "park", name: "Park" });
+    assert.deepEqual(JSON.parse(f.r16.tags), {});
 
     // Places: parents, neighbours and the park's parents as without parts.
     assert.deepEqual(list("r1", "neighbours"), ["r2"]);
@@ -71,6 +81,20 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     assert.deepEqual(list("r10", "neighbours"), ["r11"]);
     assert.deepEqual(list("r11", "neighbours"), ["r10", "r16"]);
     assert.deepEqual(list("r13", "neighbours"), []);
+
+    // A boundary with a country code that the place index leaves out: a
+    // parent of the places inside it.
+    assert.equal(f.r30.kind, "country");
+    assert.equal(f.r30.admin_level, 3);
+    assert.equal(JSON.parse(f.r30.tags)["ISO3166-1"], "XI");
+    assert.deepEqual(list("r2", "parents"), ["r30"]);
+    assert.deepEqual(list("r30", "children"), ["r2"]);
+
+    // A town's sets of parts, two or more to a set: Town's level-9 districts
+    // cover it; its one quarter and Other's lone parts make no set.
+    assert.deepEqual(list("r1", "sets"), [{ set: "L9", kind: "district", count: 2, coverage: 1, ids: ["r10", "r11"] }]);
+    assert.deepEqual(list("r2", "sets"), []);
+    assert.deepEqual(list("r10", "sets"), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

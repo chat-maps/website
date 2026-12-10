@@ -72,18 +72,23 @@ export function buildIndex(lines, info) {
 }
 
 /**
- * Write the index file into outDir; with upload, also put it in the bucket and
- * point data/places.json at it.
+ * Write the index file into outDir, with places.json beside it (the pointer
+ * to it once published); with upload, also put it in the bucket and point
+ * data/places.json at it.
  */
 export function writeIndex({ bytes, name }, outDir, info, { upload: send = true, pointer = new URL("../data/places.json", import.meta.url) } = {}) {
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, name);
   writeFileSync(file, bytes);
   console.log(`${file}: ${(bytes.length / 1e6).toFixed(1)} MB`);
-  if (!send) return file;
+  // The pointer to it once published, also beside it, for publishing it
+  // another way (the Place index workflow uploads with the bucket's keys).
   const key = `site/places/${name}`;
+  const json = JSON.stringify({ url: `${PUBLIC}/${key}`, ...info }, null, 2) + "\n";
+  writeFileSync(join(outDir, "places.json"), json);
+  if (!send) return file;
   upload(file, key, "application/octet-stream");
-  writeFileSync(pointer, JSON.stringify({ url: `${PUBLIC}/${key}`, ...info }, null, 2) + "\n");
+  writeFileSync(pointer, json);
   console.log(`uploaded ${PUBLIC}/${key}; data/places.json points at it`);
   return file;
 }

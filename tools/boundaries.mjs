@@ -8,10 +8,14 @@
 //                     FlatGeobuf with its spatial index, one feature per place:
 //                     osm ("r123", "w456": the place index's ids), name,
 //                     name_en, kind, admin_level, wikidata, population,
-//                     qrank, and JSON lists of ids: parents (the places
+//                     qrank, tags (every OSM tag, as a JSON object:
+//                     ISO3166-1 for a country, name:fr…), and JSON lists of ids: parents (the places
 //                     around it, nearest first), children (the places whose
 //                     nearest parent it is) and neighbours (places of its
-//                     admin level it shares a stretch of border with).
+//                     admin level it shares a stretch of border with); for
+//                     towns, sets (their parts by set: [{set: "L9" or
+//                     "place", kind, count, coverage: the share of the town
+//                     they cover, ids}]).
 //                     Also districts, wards and neighbourhoods (below).
 //                     Polygons simplified to about 10 m, each on its own.
 //   boundaries-<hash>.idx
@@ -23,7 +27,8 @@
 // Built from the place build's tables (tools/build-places-osm.mjs): b, the
 // admin places and settlements, dk, the destinations, and from rels and
 // shape, the parts of places that aren't places themselves (issue #4):
-// districts, wards and neighbourhoods. ODbL, © OpenStreetMap contributors.
+// districts, wards and neighbourhoods; members, the ways they're drawn
+// with, for neighbours. ODbL, © OpenStreetMap contributors.
 //
 // Parts are kept apart from places: a place's parents and neighbours are
 // places only, as without them; a part's parents are places and bigger
@@ -41,17 +46,35 @@ export const TOLERANCE = 0.0001;
 
 // A part's kind: its place tag if one of these, else "district" (an admin
 // boundary: Toronto's wards and neighbourhoods) or "neighbourhood".
+// The places that get sets of parts.
+const SET_TOWNS = "['megacity', 'city', 'town', 'village', 'municipality', 'localadmin', 'locality']";
+
 const PART_PLACES = "['borough', 'suburb', 'quarter', 'neighbourhood', 'ward']";
 
 export async function writeBoundaries({ run, all, step, outDir }) {
   step("boundaries: gathering…");
+  // Also the admin boundaries with a country code (ISO 3166-1) that the place
+  // index leaves out, as parents of the places inside them (issue #7: a
+  // shop's or a map's country): Hong Kong's and Åland's level 3, which share
+  // their place node with the level 4 the index keeps, and Western Sahara,
+  // with no level.
+  await run(`
+CREATE OR REPLACE TABLE biso AS
+SELECT r.oid, r.name, r.name_en, r.lvl, r.wikidata, r.population, r.tags, s.g
+FROM rels r JOIN shape s USING (oid)
+WHERE r.boundary = 'administrative' AND r.name IS NOT NULL AND r.oid NOT IN (SELECT oid FROM b)
+  AND (r.tags->>'ISO3166-1' IS NOT NULL OR r.tags->>'ISO3166-1:alpha2' IS NOT NULL)
+  AND ST_GeometryType(s.g) IN ('POLYGON', 'MULTIPOLYGON') AND NOT ST_IsEmpty(s.g)`);
   await run(`
 CREATE OR REPLACE TABLE bnd AS
-SELECT 'r' || oid AS osm, name, name_en, kind, CASE WHEN boundary = 'administrative' THEN lvl END AS admin_level, b.wikidata,
-  population, greatest(q.qrank, qn.qrank) AS qrank, g, ST_Area(g) AS area
-FROM b LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata
+SELECT 'r' || b.oid AS osm, b.name, b.name_en, b.kind, CASE WHEN b.boundary = 'administrative' THEN b.lvl END AS admin_level, b.wikidata,
+  b.population, greatest(q.qrank, qn.qrank) AS qrank, r.tags, b.g, ST_Area(b.g) AS area
+FROM b LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata LEFT JOIN rels r ON r.oid = b.oid
 UNION ALL
-SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, g, ST_Area(g) FROM dk`);
+SELECT 'r' || i.oid, i.name, i.name_en, 'country', i.lvl, i.wikidata, i.population, q.qrank, i.tags, i.g, ST_Area(i.g)
+FROM biso i LEFT JOIN q USING (wikidata)
+UNION ALL
+SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, tags, g, ST_Area(g) FROM dk`);
 
   // Parts of places: admin boundaries below the place index's (levels 9 and
   // up, and level 7-8 neighbourhoods it leaves out), and neighbourhoods,
@@ -62,11 +85,11 @@ SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, g, ST_Area(g) FROM
 CREATE OR REPLACE TABLE bsub AS
 SELECT 'r' || r.oid AS osm, r.name, r.name_en,
   CASE WHEN list_contains(${PART_PLACES}, r.place) THEN r.place WHEN r.boundary = 'administrative' THEN 'district' ELSE 'neighbourhood' END AS kind,
-  CASE WHEN r.boundary = 'administrative' THEN r.lvl END AS admin_level, r.wikidata, r.population, q.qrank, s.g, ST_Area(s.g) AS area,
+  CASE WHEN r.boundary = 'administrative' THEN r.lvl END AS admin_level, r.wikidata, r.population, q.qrank, r.tags, s.g, ST_Area(s.g) AS area,
   -- Its set, for neighbours: an admin level, or the places drawn as areas.
   CASE WHEN r.boundary = 'administrative' THEN 'L' || r.lvl ELSE 'place' END AS sset
 FROM rels r JOIN shape s USING (oid) LEFT JOIN q USING (wikidata)
-WHERE r.name IS NOT NULL AND r.oid NOT IN (SELECT oid FROM b) AND 'r' || r.oid NOT IN (SELECT osm FROM dk)
+WHERE r.name IS NOT NULL AND r.oid NOT IN (SELECT oid FROM b) AND r.oid NOT IN (SELECT oid FROM biso) AND 'r' || r.oid NOT IN (SELECT osm FROM dk)
   AND ST_GeometryType(s.g) IN ('POLYGON', 'MULTIPOLYGON') AND NOT ST_IsEmpty(s.g)
   AND ((r.boundary = 'administrative' AND r.lvl >= 7)
     OR (r.boundary IN ('place', 'neighbourhood', 'neighborhood') AND (r.place IS NULL OR list_contains(${PART_PLACES}, r.place)))
@@ -84,6 +107,7 @@ CREATE OR REPLACE TABLE bpieces AS
 SELECT osm || ':' || generate_subscripts(ps, 1) AS pid, osm, area, lvl, part, unnest(ps) AS g FROM (
   SELECT osm, area, lvl, part, CASE WHEN ST_NPoints(g) > 4096 THEN list_transform(ST_Dump(ST_Subdivide(g, 4096)), lambda d: d.geom) ELSE [g] END AS ps
   FROM (SELECT 'r' || oid AS osm, ST_Area(g) AS area, CASE WHEN boundary = 'administrative' THEN 'L' || lvl END AS lvl, false AS part, g FROM b
+        UNION ALL SELECT 'r' || oid, ST_Area(g), 'L' || lvl, false, g FROM biso
         UNION ALL SELECT osm, area, sset, true, g FROM bsub))`);
   // The spatial test alone, into a table of its own: with any other
   // condition in the join, DuckDB joins on that instead of its spatial
@@ -102,44 +126,76 @@ FROM (SELECT DISTINCT osm, parent, area FROM bhits WHERE parent <> osm AND area 
   await run(`
 CREATE OR REPLACE TABLE bchildren AS
 SELECT parents->>0 AS osm, to_json(list(osm ORDER BY osm))::VARCHAR AS children FROM bparents GROUP BY 1`);
+  // A town's sets of parts (issue #4): for each set (an admin level, or the
+  // places drawn as areas), the parts inside it whatever their nearest parent
+  // (Toronto's wards cut across its former cities, so its children mix both),
+  // their usual kind, and how much of the town they cover (a few scattered
+  // fragments shouldn't be offered as a way to split it). Sets of two or more.
+  await run(`
+CREATE OR REPLACE TABLE bsets AS
+SELECT osm, to_json(list({set: sset, kind: kind, count: n, coverage: coverage, ids: ids} ORDER BY sset))::VARCHAR AS sets
+FROM (
+  SELECT t.osm, s.sset, mode(s.kind) AS kind, count(*) AS n, least(1, round(sum(s.area) / any_value(t.area), 2)) AS coverage,
+    list(s.osm ORDER BY s.osm) AS ids
+  FROM bparents bp JOIN bsub s USING (osm), unnest(cast(bp.parents AS VARCHAR[])) u(par)
+    JOIN bnd t ON t.osm = u.par
+  WHERE list_contains(${SET_TOWNS}, t.kind)
+  GROUP BY t.osm, s.sset HAVING count(*) >= 2)
+GROUP BY osm`);
 
-  // Neighbours: admin places of the same level whose outlines share a stretch
-  // of border (a line, not a corner point), on the unsimplified shapes. A
-  // level at a time: the level kept out of the join, as above.
-  step("boundaries: finding neighbours…");
-  await run(`CREATE OR REPLACE TABLE bnear (osm VARCHAR, other VARCHAR)`);
+  // Neighbours: admin places of the same level whose borders meet along a
+  // stretch (a line, not a corner point). Mostly from the ways the
+  // relations share: neighbours in OSM are usually drawn with the same ways
+  // (seconds, where comparing outlines took eight minutes). Only places that
+  // share no way with any of their set are compared by outline (on the
+  // unsimplified shapes, against all of their set): those drawn apart from
+  // their neighbours. A pair drawn apart where both have other neighbours
+  // through shared ways is missed (0.14% of pairs in the December 2026 build).
   // (Places and parts apart: a part of Toronto isn't Mississauga's neighbour.)
-  for (const { lvl, part } of await all(`SELECT DISTINCT lvl, part FROM bpieces WHERE lvl IS NOT NULL ORDER BY 2, 1`)) {
-    step(`boundaries: neighbours, ${part ? "parts" : "places"} ${lvl}…`);
-    const these = `(SELECT pid, g FROM bpieces WHERE lvl = '${String(lvl).replace(/'/g, "")}' AND ${part ? "" : "NOT "}part)`;
+  step("boundaries: finding neighbours…");
+  await run(`CREATE OR REPLACE TABLE bset AS SELECT DISTINCT osm, lvl, part FROM bpieces WHERE lvl IS NOT NULL`);
+  await run(`
+CREATE OR REPLACE TABLE bnear AS
+SELECT DISTINCT least(x.osm, y.osm) AS osm, greatest(x.osm, y.osm) AS other
+FROM members mx JOIN members my ON mx.wid = my.wid AND mx.oid <> my.oid
+  JOIN bset x ON x.osm = 'r' || mx.oid JOIN bset y ON y.osm = 'r' || my.oid AND x.lvl = y.lvl AND x.part = y.part`);
+  await run(`CREATE OR REPLACE TABLE blone AS SELECT osm FROM bset ANTI JOIN (SELECT osm FROM bnear UNION SELECT other FROM bnear) USING (osm)`);
+  // A set at a time: the set kept out of the join, as above.
+  for (const { lvl, part } of await all(`SELECT DISTINCT lvl, part FROM bset ORDER BY 2, 1`)) {
+    const these = `(SELECT pid, osm, g FROM bpieces WHERE lvl = '${String(lvl).replace(/'/g, "")}' AND ${part ? "" : "NOT "}part)`;
     await run(`
 CREATE OR REPLACE TABLE bpairs AS
 SELECT x.pid AS a, y.pid AS b
-FROM ${these} x JOIN ${these} y ON ST_Intersects(x.g, y.g)`);
+FROM (SELECT * FROM ${these} WHERE osm IN (SELECT osm FROM blone)) x JOIN ${these} y ON ST_Intersects(x.g, y.g)`);
     // (Piece ids only: with both pieces' outlines, level 6's pairs filled the disk.)
     await run(`
 INSERT INTO bnear
-SELECT DISTINCT x.osm, y.osm FROM bpairs JOIN bpieces x ON x.pid = a JOIN bpieces y ON y.pid = b
-WHERE x.osm < y.osm AND ST_Dimension(ST_Intersection(x.g, y.g)) >= 1`);
+SELECT DISTINCT least(x.osm, y.osm), greatest(x.osm, y.osm) FROM bpairs JOIN bpieces x ON x.pid = a JOIN bpieces y ON y.pid = b
+WHERE x.osm <> y.osm AND ST_Dimension(ST_Intersection(x.g, y.g)) >= 1`);
   }
-  await run(`DROP TABLE IF EXISTS bpairs`);
+  await run(`DROP TABLE IF EXISTS bpairs; DROP TABLE bset; DROP TABLE blone; DROP TABLE biso`);
   await run(`
 CREATE OR REPLACE TABLE bneighbours AS
 SELECT osm, to_json(list(DISTINCT other ORDER BY other))::VARCHAR AS neighbours
 FROM (SELECT osm, other FROM bnear UNION ALL SELECT other, osm FROM bnear) GROUP BY 1`);
 
-  step("boundaries: simplifying and writing…");
+  // Simplified into a table first: GDAL's COPY writes on one thread, and
+  // DuckDB runs the whole query feeding it on that thread too.
+  step("boundaries: simplifying…");
+  await run(`
+CREATE OR REPLACE TABLE bout AS
+SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
+  coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours,
+  coalesce(st.sets, '[]') AS sets, s AS geom
+FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
+  LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm)
+WHERE NOT ST_IsEmpty(s)`);
+  step("boundaries: writing…");
   await run(`SET geometry_always_xy = true`); // lon, lat, as DuckDB keeps them
   const fgb = join(outDir, "boundaries.fgb");
   rmSync(fgb, { force: true });
-  await run(`
-COPY (
-  SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank,
-    coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours, s AS geom
-  FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
-    LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm)
-  WHERE NOT ST_IsEmpty(s)
-) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
+  await run(`COPY bout TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
+  await run(`DROP TABLE bout`);
 
   step("boundaries: id index…");
   const { pointer, idx } = boundaryIndex(fgb);
