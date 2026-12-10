@@ -280,6 +280,7 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-tools select { font-size: 12px; max-width: 150px; }
 .lb-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 .lb-list li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+.lb-list li.nodot { grid-template-columns: 1fr auto auto; }
 .lb-list li:hover { background: #eef3fb; }
 .lb-list li.on { background: #dde8fa; box-shadow: inset 3px 0 0 var(--accent); }
 .lb-list li.more { display: block; cursor: default; background: none; }
@@ -288,4 +289,8 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-list .v { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; white-space: nowrap; }
 .lb-list .v:empty { display: none; }
 .lb-list .v .base { display: block; font-size: 11px; }
+/* A bar of shares: a ski area's runs by colour (js/plugins/skiarea/). */
+.mix { display: flex; height: 5px; margin: 3px 0 1px; border-radius: 3px; overflow: hidden; max-width: 160px; }
+.mix > span { min-width: 2px; }
+.tagpop .mix { max-width: none; height: 7px; margin: 2px 0 4px; }
 .lb-base { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 3px; background: #e5e7eb; color: #374151; font-size: 10px; font-weight: 700; text-transform: uppercase; vertical-align: 1px; }

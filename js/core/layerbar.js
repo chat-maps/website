@@ -8,6 +8,7 @@ import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.
 import { titleOf, summarize } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
+import { formatArea } from "./measure.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");
@@ -32,7 +33,7 @@ const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
  * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
  * @param {object} style  the layer's style (colorBy, routeColors)
  * @param {{ catalog?: object, fields?: object[] }} opts  fields: the facts its plugins add (js/plugins/)
- * @returns {{ items: { key, name, values, badges, color, category, length, area, facts, features }[],
+ * @returns {{ items: { key, name, values, badges, bar, noSize, color, category, length, area, facts, features }[],
  *   unnamed: number, length: number, area: number,
  *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n, match }[] }[] }}
  *   categories: the things by the field the layer is coloured by; breakdowns:
@@ -69,6 +70,9 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     // A plugin's fact may stand in for one of these (open now for the hours), where it has one.
     const own = fields.filter((f) => f.fact).map((f) => [f, factOf(f, p)]);
     const replaced = new Set(own.filter(([f, v]) => v && f.replacesFact).map(([f]) => f.replacesFact));
+    // One may take in its size too (a ski area's hectares, after its runs and lifts), in place of the size column.
+    const sized = own.find(([f, v]) => v && f.replacesSize);
+    if (sized && area) sized[1] = `${sized[1]} · ${formatArea(area)}`;
     const facts = [...new Set([...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
     const category = categoryOf(fs, colorField);
     // Each field's value for it: its representative's, else any piece's.
@@ -87,8 +91,11 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
       const c = f.counts === "majority" ? majority(fs, f) : classOf(f, props);
       if (c) values[f.key] = c.value;
     }
+    // A plugin's bar of shares (a ski area's runs by colour): [{ label, color, n }].
+    const barField = fields.find((f) => f.bar && Array.isArray(p[f.prop]));
+    const bar = barField ? p[barField.prop] : null;
     const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
-    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];

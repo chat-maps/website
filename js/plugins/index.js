@@ -91,6 +91,9 @@
 //                 layer's panel ("Pizza, Italian · 12 King St")
 //   replacesFact  where it has a value, the panel's own fact it stands in
 //                 for ("hours": open now says what the hours mean now)
+//   replacesSize  where it has a value, the thing's size goes after it in
+//                 its fact, not in the panel's size column (a ski area's
+//                 hectares, so its runs, lifts and vertical have the room)
 //
 // A field with classes "fit" reads a tag's text with value(props); its
 // classes aren't fixed: fitFields makes one for each of the `top` (8)
@@ -133,9 +136,10 @@ import poi from "./poi/index.js";
 import inside from "./inside/index.js";
 import capacity from "./capacity/index.js";
 import open from "./open/index.js";
+import skiarea from "./skiarea/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, capacity, open, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, capacity, open, skiarea, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
