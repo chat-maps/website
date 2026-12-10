@@ -14,7 +14,7 @@
 // are drawn from), downloaded unless --pbf names a local copy. Uses the static
 // osmium build from https://github.com/cldellow/osmium-tool (several times
 // faster than stock osmium here), downloaded to the cache folder unless
-// --osmium names another; Linux x86-64 only. Needs about 30 GB of scratch disk
+// --osmium names another; Linux x86-64 or arm64. Needs about 55 GB of scratch disk
 // in the cache folder.
 //
 // What becomes a place:
@@ -66,7 +66,8 @@ const QRANK_URL = "https://github.com/hikeratlas/qrank/releases/download/latest/
 const cacheDir = arg("--cache", join(tmpdir(), "chat-map-places-osm"));
 const outDir = arg("--out", new URL("../out/places/", import.meta.url).pathname);
 const boundariesDir = arg("--boundaries-out", new URL("../out/boundaries/", import.meta.url).pathname);
-const OSMIUM_URL = "https://github.com/cldellow/osmium-tool/releases/latest/download/osmium";
+// x86-64 or arm64, whichever this machine is.
+const OSMIUM_URL = `https://github.com/cldellow/osmium-tool/releases/latest/download/osmium${process.arch === "arm64" ? "-arm64" : ""}`;
 mkdirSync(cacheDir, { recursive: true });
 
 // Progress lines, with the time since the build started.
@@ -120,7 +121,7 @@ console.log(`OSM data as of ${timestamp}`);
 
 // Destinations (parks, universities, ski areas) come from a second pass over
 // the extract: started now, it runs alongside the places' (each osmium
-// pass keeps about half of the cores busy), and is awaited when they're read.
+// pass keeps about half of the cores busy).
 const destinations = (async () => {
   const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () =>
     runAsync(["tags-filter", "-O", "-f", "pbf", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
@@ -188,6 +189,9 @@ async function readRelations(opl) {
   execFileSync("mv", [join(cacheDir, "rels.tsv.part"), join(cacheDir, "rels.tsv")]);
 }
 
+// The destinations' osmium pass, finished before DuckDB starts: DuckDB takes
+// most of the memory (an osmium export alongside it got the build killed).
+const destShapes = await destinations;
 const db = await (await DuckDBInstance.create(join(cacheDir, "build.duckdb"))).connect();
 const run = (sql) => db.run(sql);
 const all = async (sql) => (await db.runAndReadAll(sql)).getRowObjectsJson();
@@ -449,7 +453,6 @@ GROUP BY 1`);
 // universities, parks and protected areas ("ski runs at Whistler Blackcomb",
 // "add ubc"; issues #31, #32, #9). A national park is a park.
 step("reading destinations…");
-const destShapes = await destinations;
 await run(`
 CREATE OR REPLACE TABLE d AS
 SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10000 AS ha FROM (

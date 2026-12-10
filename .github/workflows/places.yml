@@ -32,7 +32,9 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Arm: the osmium build has an arm64 binary (tools/build-places-osm.mjs
+    # picks it), and GitHub's arm runners are as big as its x86 ones.
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
@@ -40,7 +42,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # The build needs about 30 GB of scratch disk: remove toolchains this
+      # The build needs about 55 GB of scratch disk: remove toolchains this
       # job doesn't use, then work on whichever disk has more room.
       - name: Make room
         run: |
@@ -51,6 +53,13 @@ jobs:
           else
             mkdir -p "$RUNNER_TEMP/work" && echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
           fi
+      - name: AWS CLI
+        run: |
+          if ! command -v aws >/dev/null; then
+            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o awscli.zip
+            unzip -q awscli.zip && sudo ./aws/install && rm -rf aws awscli.zip
+          fi
+          aws --version
       - run: npm ci
       - name: Build
         run: |
