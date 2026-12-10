@@ -13,5 +13,4 @@ blog/posts/
 blog/intro.md
 worker/
 CLAUDE.md
-packages/*/test/
 out/

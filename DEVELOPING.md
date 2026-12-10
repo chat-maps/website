@@ -58,7 +58,7 @@ The files:
 - `js/core/catalog.js`, `data/catalog.json`: phrase → OSM tags.
 - `js/core/places.js`: place search as you type, over a
   static index of ~543k places: one file in the R2 bucket, read with range
-  requests (`packages/prefixshards`, our own small MIT library), which the
+  requests ([chat-maps/prefixshards](https://github.com/chat-maps/prefixshards), our own small MIT library, bundled into `js/lib/` like the others), which the
   pointer `site/places/latest.json` in the bucket names. A change to its layout needs no OSM build:
   `node tools/relayout-place-index.mjs` rebuilds it from the published rows. Tests and the bench download it once into `out/`
   (`tools/local-places.mjs`). Built from OSM (#1) by `npm run build:places`

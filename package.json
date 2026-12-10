@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Chat-driven map maker: OSM data read from a GeoDesk GOB, drawn with MapLibre",
   "scripts": {
-    "test": "node --test test/*.test.mjs packages/*/test/*.test.js",
+    "test": "node --test test/*.test.mjs",
     "build:places": "node tools/build-places-osm.mjs",
     "blog": "node tools/blog.mjs",
     "serve": "node tools/serve.mjs",
@@ -16,7 +16,8 @@
     "@openstreetmap/id-tagging-schema": "^7.3.0",
     "@photostructure/tz-lookup": "11.8.0",
     "flatgeobuf": "4.7.0",
-    "polygon-clipping": "0.15.7"
+    "polygon-clipping": "0.15.7",
+    "prefixshards": "https://codeload.github.com/chat-maps/prefixshards/tar.gz/cdcb64cec65e63883f54f2004291b8cae5979915"
   },
   "type": "module",
   "devDependencies": {
