@@ -4,23 +4,39 @@
 // from the bucket the first time. Answers Range requests as the bucket does.
 // Other requests go to `other`, if given.
 
-import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 const root = new URL("../", import.meta.url);
 
-export function localPlacesFetch(other) {
-  const pointer = JSON.parse(readFileSync(new URL("data/places.json", root), "utf8"));
+// (`pointer` and `dir`: another index and where to keep it, for tests of this.)
+export function localPlacesFetch(other, { pointer = JSON.parse(readFileSync(new URL("data/places.json", root), "utf8")), dir = new URL("out/places/", root) } = {}) {
   let file = null;
+  // Test files run in parallel processes, and may all download it at once:
+  // each into a file of its own, renamed into place whole. The name holds
+  // the start of the file's sha256 (places-<hash>.bin): a copy that doesn't
+  // match, cut short or mixed up by an earlier run, is downloaded again.
   const indexFile = (url) => {
     if (file) return file;
-    const path = new URL(`out/places/${url.split("/").pop()}`, root).pathname;
-    if (!existsSync(path)) {
-      mkdirSync(new URL("out/places/", root), { recursive: true });
-      execFileSync("curl", ["-sSf", "-o", `${path}.part`, url]);
-      renameSync(`${path}.part`, path);
+    const name = url.split("/").pop();
+    const path = new URL(name, dir).pathname;
+    const want = /^places-([0-9a-f]+)\.bin$/.exec(name)?.[1];
+    const good = (bytes) => !want || createHash("sha256").update(bytes).digest("hex").startsWith(want);
+    if (existsSync(path)) {
+      const bytes = readFileSync(path);
+      if (good(bytes)) return (file = bytes);
     }
-    return (file = readFileSync(path));
+    mkdirSync(dir, { recursive: true });
+    const part = `${path}.${process.pid}.part`;
+    execFileSync("curl", ["-sSf", "-o", part, url]);
+    const bytes = readFileSync(part);
+    if (!good(bytes)) {
+      rmSync(part, { force: true });
+      throw new Error(`place index: ${url} doesn't match its hash`);
+    }
+    renameSync(part, path);
+    return (file = bytes);
   };
   return async (url, init) => {
     if (url === "data/places.json") return new Response(JSON.stringify(pointer));
