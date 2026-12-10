@@ -6,7 +6,7 @@ import { enrichLayer, fitFields } from "../js/plugins/index.js";
 import { layerSummary, sortItems } from "../js/core/layerbar.js";
 import { summarize } from "../js/core/featureinfo.js";
 import { matchRules } from "../js/core/rules.js";
-import { colourOf } from "../js/plugins/skiarea/index.js";
+import { colourOf, mixBar } from "../js/plugins/skiarea/index.js";
 
 let id = 0;
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -16,10 +16,10 @@ const osmOf = (all) => async (_, rules) => { const t = matchRules(rules); return
 
 // Châtel-ish (Europe: blue is easy, red intermediate); 0.01° of latitude ≈ 1.1 km.
 const X = 6.8, Y = 46.25;
-async function panel(areas, others) {
-  const r = await enrichLayer(areas, { tags: { landuse: "winter_sports" } }, { bbox: [X - 0.1, Y - 0.1, X + 0.2, Y + 0.2], osm: osmOf(others) });
+async function panel(areas, others, heightAt) {
+  const r = await enrichLayer(areas, { tags: { landuse: "winter_sports" } }, { bbox: [X - 0.1, Y - 0.1, X + 0.2, Y + 0.2], osm: osmOf(others), heightAt });
   const fields = fitFields(r.fields, r.features);
-  return { fields, s: layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields }) };
+  return { fields, later: r.later, s: layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields }) };
 }
 
 test("difficulty as the colour resorts mark it, by region", () => {
@@ -49,15 +49,44 @@ test("runs by colour and lifts by kind, inside each area", async () => {
   ];
   const { fields, s } = await panel([big, small], others);
   const p = big.properties;
-  assert.equal(p["_skiarea.summary"], "4.4 km of runs · 2 lifts");
+  assert.equal(p["_skiarea.summary"], "2 runs · 4.4 km · 2 lifts");
   assert.equal(p["_skiarea.runs"], "1 blue (2.2 km) · 1 red (1.1 km) · black (1.1 km)", "named runs counted once; all measured; the unnamed black, half of it");
   assert.equal(p["_skiarea.lifts"], "1 chair lift · 1 platter");
   assert.equal(small.properties["_skiarea.summary"], "1 lift");
-  assert.equal(s.items.find((i) => i.name === "Big Resort").facts[0], "4.4 km of runs · 2 lifts");
+  assert.equal(s.items.find((i) => i.name === "Big Resort").facts[0], "2 runs · 4.4 km · 2 lifts");
   const rows = summarize(p, { fields }).rows;
-  assert.ok(rows.some((r) => r[0] === "runs" && r[1].startsWith("1 blue")), "in the popup");
+  assert.ok(rows.some((r) => r[0] === "runs" && r[1].includes("1 blue (2.2 km)")), "in the popup");
   assert.deepEqual(sortItems(s.items, "field:skiarea.km", { fields }).map((i) => i.name), ["Big Resort", "Small Hill"]);
   assert.deepEqual(sortItems(s.items, "field:skiarea.count", { fields }).map((i) => i.name), ["Big Resort", "Small Hill"]);
+  // Its runs' colours, easiest first, as long as their runs: a bar under its name.
+  const bar = s.items.find((i) => i.name === "Big Resort").bar;
+  assert.deepEqual(bar.map((b) => [b.label, b.color]), [["blue", "#2563eb"], ["red", "#dc2626"], ["black", "#111111"]]);
+  assert.ok(Math.abs(bar[0].n - 2 * bar[1].n) < 1);
+  assert.equal(s.items.find((i) => i.name === "Small Hill").bar, null, "no runs: no bar");
+  assert.match(rows.find((r) => r[0] === "runs")[1], /^<span class="mix"><span style="flex:/, "and in the popup");
+  assert.equal(p["_skiarea.nruns"], 2);
+});
+
+test("the bar, from a mix as drawn: nothing to draw, nothing", () => {
+  assert.equal(mixBar([]), "");
+  assert.match(mixBar([{ label: "blue", color: "#00f", n: 3 }, { label: "red", color: "#f00", n: 1 }]), /title="blue: 75%/);
+});
+
+test("vertical drop, once heights come: highest station or run end to lowest", async () => {
+  const area = feature(square(X, Y, 0.05), { name: "Steep", landuse: "winter_sports" });
+  const others = [
+    line([[X + 0.01, Y + 0.01], [X + 0.01, Y + 0.04]], { aerialway: "gondola" }),
+    line([[X + 0.01, Y + 0.04], [X + 0.02, Y + 0.002]], { "piste:type": "downhill", "piste:difficulty": "advanced", name: "Down" }),
+    line([[X + 0.02, Y + 0.06], [X + 0.02, Y + 0.07]], { aerialway: "chair_lift" }), // outside: its stations don't count
+  ];
+  // Height rises northwards: 1,000 m at Y, 100 m per 0.01°.
+  const heightAt = async ([, lat]) => 1000 + (lat - Y) * 10000;
+  const { later } = await panel([area], others, heightAt);
+  assert.equal(area.properties["_skiarea.summary"], "1 run · 4.3 km · 1 lift", "before the heights");
+  const facts = new Map(await later).get(`way/${area.properties["@id"]}`);
+  assert.equal(Math.round(facts["_skiarea.vertical"]), 380);
+  assert.equal(facts["_skiarea.drop"], "380 m, from 1,020 m to 1,400 m");
+  assert.equal(facts["_skiarea.summary"], "1 run · 4.3 km · 1 lift · 380 m vertical");
 });
 
 test("nothing inside: no facts", async () => {

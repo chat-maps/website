@@ -104,7 +104,7 @@ button.danger { color: #b42318; }
 .excluded .chip .icon, .filters .chip .icon { padding: 0 4px; }
 .filters .chip { background: #e8eef8; }
 .filter-add select { max-width: 11em; }
-.tagpop .fi-exclude { margin-top: 6px; font-size: 11px; }
+.tagpop .fi-exclude, .tagpop .fi-ski { margin-top: 6px; margin-right: 4px; font-size: 11px; }
 .warn { color: #9a6b00; }
 
 #devtools { border-top: 1px solid var(--line); padding-top: 8px !important; padding-bottom: 10px !important; display: flex; flex-direction: column; gap: 6px; }
@@ -288,4 +288,8 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-list .v { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; white-space: nowrap; }
 .lb-list .v:empty { display: none; }
 .lb-list .v .base { display: block; font-size: 11px; }
+/* A bar of shares: a ski area's runs by colour (js/plugins/skiarea/). */
+.mix { display: flex; height: 5px; margin: 3px 0 1px; border-radius: 3px; overflow: hidden; max-width: 160px; }
+.mix > span { min-width: 2px; }
+.tagpop .mix { max-width: none; height: 7px; margin: 2px 0 4px; }
 .lb-base { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 3px; background: #e5e7eb; color: #374151; font-size: 10px; font-weight: 700; text-transform: uppercase; vertical-align: 1px; }

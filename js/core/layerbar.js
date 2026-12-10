@@ -32,7 +32,7 @@ const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
  * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
  * @param {object} style  the layer's style (colorBy, routeColors)
  * @param {{ catalog?: object, fields?: object[] }} opts  fields: the facts its plugins add (js/plugins/)
- * @returns {{ items: { key, name, values, badges, color, category, length, area, facts, features }[],
+ * @returns {{ items: { key, name, values, badges, bar, color, category, length, area, facts, features }[],
  *   unnamed: number, length: number, area: number,
  *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n, match }[] }[] }}
  *   categories: the things by the field the layer is coloured by; breakdowns:
@@ -87,8 +87,11 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
       const c = f.counts === "majority" ? majority(fs, f) : classOf(f, props);
       if (c) values[f.key] = c.value;
     }
+    // A plugin's bar of shares (a ski area's runs by colour): [{ label, color, n }].
+    const barField = fields.find((f) => f.bar && Array.isArray(p[f.prop]));
+    const bar = barField ? p[barField.prop] : null;
     const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
-    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, bar, color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];
