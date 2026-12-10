@@ -1,5 +1,5 @@
 // Countries for the brand scan (tools/brands/scan.mjs), from the boundary
-// file (tools/boundaries.mjs): every administrative boundary with an ISO
+// file (chat-maps/data-places): every administrative boundary with an ISO
 // 3166-1 code (ISO3166-1:alpha2, else ISO3166-1) in its tags. A shop's
 // country is the smallest of these around it: Réunion (RE), not France (FR).
 // The app finds a map's country the same way, from its place's parents in the

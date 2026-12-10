@@ -60,15 +60,13 @@ The files:
 - `js/core/places.js`: place search as you type, over a
   static index of ~543k places: one file in the R2 bucket, read with range
   requests ([chat-maps/prefixshards](https://github.com/chat-maps/prefixshards), our own small MIT library, bundled into `js/lib/` like the others), which the
-  pointer `site/places/latest.json` in the bucket names. A change to its layout needs no OSM build:
-  `node tools/relayout-place-index.mjs` rebuilds it from the published rows. Tests and the bench download it once into `out/`
-  (`tools/local-places.mjs`). Built from OSM (#1) by `npm run build:places`
-  (`tools/build-places-osm.mjs`), which also uploads it, from the
-  filtered planet extract on R2: about 3 minutes plus downloads, and ~30 GB of
-  scratch disk; see the script for what counts as a place. For OSM files, use the
-  static `osmium` from https://github.com/cldellow/osmium-tool (its "latest"
-  release; the script downloads it): stock osmium is several times slower on
-  these files.
+  pointer `site/places/latest.json` in the bucket names. Tests and the bench download it once into `out/`
+  (`tools/local-places.mjs`). It and the boundary file (`js/core/boundaries.js`)
+  are built from OSM (#1) in
+  [chat-maps/data-places](https://github.com/chat-maps/data-places), whose
+  README describes both formats; their line format and FlatGeobuf reader
+  come from that repo too (a dependency, bundled into `js/lib/`), so the app
+  and the builder agree.
 - `js/core/area.js`: which features fall inside the area.
 - `js/core/labels.js`: where feature names go, on the map and in PNG exports.
 - `js/core/bundle.js`: routes that share a street, drawn side by side.

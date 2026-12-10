@@ -1,8 +1,8 @@
-// The boundary file's published files (tools/boundaries.mjs) for a test
+// The boundary file's published files (chat-maps/data-places tools/boundaries.mjs) for a test
 // FlatGeobuf, by name: boundaries.json, boundaries-<hash>.fgb and .idx. Tiny
 // pages, so a lookup has more than one to pick from.
 import { readFileSync } from "node:fs";
-import { boundaryIndex } from "../tools/boundaries.mjs";
+import { boundaryIndex } from "data-places/boundary-index";
 
 export const FIXTURE = new URL("./fixtures/boundaries-sample.fgb", import.meta.url).pathname;
 
