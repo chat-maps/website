@@ -2,7 +2,8 @@
 // downtowns. OSM puts a city's label point (its relation's label or admin
 // centre node, label_lon/label_lat since #85) at its centre, usually by
 // city hall. Where the city has parts (a set with summaries), downtown is
-// those nearest that point, about 5 km² of them; where it hasn't (Seattle
+// those nearest that point, about 5 km² of them for a city of 1.3 million,
+// more for a bigger one (parts.js downtownOrder); where it hasn't (Seattle
 // today), a circle round the point, within the city. Either way the user
 // can make it bigger or smaller.
 //
@@ -11,7 +12,7 @@
 // is, js/core/parts.js), so a map follows OSM.
 
 import polygonClipping from "../vendor/polygon-clipping.js";
-import { partSets, centreOf, boxOf, nearestFirst, downtownCount, reader, polys, round5 } from "./parts.js";
+import { partSets, centreOf, boxOf, downtownOrder, reader, polys, round5 } from "./parts.js";
 
 export const CIRCLE_KM = 1.5;
 export const MIN_KM = 0.5;
@@ -56,7 +57,7 @@ export const resized = (km, bigger) => Math.min(MAX_KM, Math.max(MIN_KM, Math.ro
  * A place's downtown, or null if it isn't in the boundary file.
  * @returns {Promise<null | { place: { osm, name, geometry }, middle: number[], kind: string,
  *   parts?: { osm, name, centre, size }[], n?: number, circle?: { lon, lat, km } }>}
- *   `parts`: all the finest set's parts, nearest the middle first, the first `n` the
+ *   `parts`: all the finest set's parts, nearest the middle first (oversized ones last), the first `n` the
  *   downtown (`kind`: what they are, "community"); else `circle`.
  */
 export async function downtownOf(osm, opts = {}) {
@@ -69,8 +70,8 @@ export async function downtownOf(osm, opts = {}) {
   // The finest set covering half the place or more, with its parts summed up.
   const finest = partSets(pr).filter((s) => s.summary?.length >= 3).at(-1);
   if (finest) {
-    const parts = nearestFirst(finest.summary, middle);
-    return { place, middle, kind: finest.kind, parts, n: downtownCount(parts) };
+    const { parts, n } = downtownOrder(finest.summary, middle, pr.population);
+    return { place, middle, kind: finest.kind, parts, n };
   }
   return { place, middle, kind: "circle", circle: { lon: middle[0], lat: middle[1], km: CIRCLE_KM } };
 }

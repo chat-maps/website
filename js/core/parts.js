@@ -174,9 +174,30 @@ export const kmBetween = (a, b) => Math.hypot((b[0] - a[0]) * 111.32 * Math.cos(
 export const nearestFirst = (parts, middle) => parts.map((p) => ({ p, d: kmBetween(middle, p.centre) })).sort((a, b) => a.d - b.d).map((x) => x.p);
 
 /**
- * How many of the parts, nearest the middle first, make the downtown: as
- * many as it takes to cover about `km2` (5 km²: Calgary's core, Eau Claire,
- * Chinatown, the East Village and the Beltline), at least one.
+ * How big a downtown is, km², by the city's population: 5 for Calgary's
+ * 1.3 million (its core, Eau Claire, Chinatown, the East Village and the
+ * Beltline), 10.5 for Toronto's or Chicago's 2.7 million (lake to College
+ * Street; the Loop and the Near North and South Sides), from 2 to 15.
+ */
+export const downtownKm2 = (population) => Math.min(15, Math.max(2, (DOWNTOWN_KM2 * (population > 0 ? population : 1.3e6)) / 1.3e6));
+
+/**
+ * A city's parts in the order its downtown takes them, and how many it
+ * starts with (`n`): nearest the middle first, but a part bigger than the
+ * whole downtown last (Toronto's "St Lawrence-East Bayfront-The Islands",
+ * 14 km², mostly the islands).
+ * @returns {{ parts: object[], n: number, km2: number }}
+ */
+export function downtownOrder(summary, middle, population) {
+  const km2 = downtownKm2(population);
+  const near = nearestFirst(summary, middle);
+  const parts = [...near.filter((p) => (p.size || 0) <= km2), ...near.filter((p) => (p.size || 0) > km2)];
+  return { parts, n: downtownCount(parts, km2), km2 };
+}
+
+/**
+ * How many of the parts, in order, make the downtown: as many as it takes
+ * to cover about `km2`, at least one.
  */
 export function downtownCount(sorted, km2 = DOWNTOWN_KM2) {
   let area = 0, n = 0;
@@ -313,8 +334,7 @@ function fromSummaries(place, sets, props) {
   // on its own card, js/main.js, where it can be made bigger or smaller).
   const finest = sets.at(-1);
   if (Number.isFinite(props.label_lon) && Number.isFinite(props.label_lat) && finest.summary.length >= 3) {
-    const sorted = nearestFirst(finest.summary, [props.label_lon, props.label_lat]);
-    const n = downtownCount(sorted);
+    const { parts: sorted, n } = downtownOrder(finest.summary, [props.label_lon, props.label_lat], props.population);
     const parts = sorted.slice(0, n);
     choices.unshift({ label: `Downtown: ${countOf(n, finest.kind)}`, sample: parts.slice(0, 3).map((p) => p.name), parts: null, ids: parts.map((p) => p.osm), summary: parts, downtown: true });
   }

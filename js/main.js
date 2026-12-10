@@ -2497,10 +2497,15 @@ function offerDowntown(place, dt, held) {
     drawParts(shown, picked);
   };
   const refresh = () => { draw(); ensure().then(draw, (err) => logEvent("error", `downtown parts: ${err.message}`)); };
-  // Bigger: the nearest part not picked; smaller: the farthest picked.
+  // Bigger: the nearest part not picked, no bigger than the downtown so far
+  // (else the nearest); smaller: the farthest picked.
   const resize = (up) => {
     if (!dt.parts) { km = resized(km, up); return draw(); }
-    if (up) { const next = order.find((p) => !picked.has(p.osm)); if (next) picked.add(next.osm); }
+    if (up) {
+      const area = chosen().reduce((a, p) => a + (p.size || 0), 0);
+      const next = order.find((p) => !picked.has(p.osm) && (p.size || 0) <= area) || order.find((p) => !picked.has(p.osm));
+      if (next) picked.add(next.osm);
+    }
     else if (picked.size > 1) picked.delete(order.findLast((p) => picked.has(p.osm)).osm);
     refresh();
   };

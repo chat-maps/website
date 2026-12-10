@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { downtownOf, circlePart, circleOutline, circleRing, resized, CIRCLE_KM, MIN_KM, MAX_KM } from "../js/core/downtown.js";
-import { nearestFirst, downtownCount, kmBetween, offerFor } from "../js/core/parts.js";
+import { nearestFirst, downtownCount, downtownKm2, downtownOrder, kmBetween, offerFor } from "../js/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });
@@ -80,4 +80,20 @@ test("offerFor: a big place with a label point offers Downtown first", async () 
   assert.equal(o.choices[0].label, "Downtown: 5 communities");
   assert.equal(o.choices[0].downtown, true);
   assert.equal(o.choices[0].sample[0], "2,2");
+});
+
+test("downtownKm2: by population, 5 km² for 1.3 million, within 2 and 15", () => {
+  assert.equal(downtownKm2(1.3e6), 5);
+  assert.ok(Math.abs(downtownKm2(2.73e6) - 10.5) < 0.01);
+  assert.equal(downtownKm2(50000), 2);
+  assert.equal(downtownKm2(14e6), 15);
+  assert.equal(downtownKm2(undefined), 5);
+});
+
+test("downtownOrder: a part bigger than the downtown waits till last", () => {
+  const ps = [{ osm: "islands", centre: [0, -0.01], size: 14 }, { osm: "a", centre: [0, 0.01], size: 1 }, { osm: "b", centre: [0.02, 0], size: 2 }, { osm: "c", centre: [0, 0.03], size: 3 }];
+  const o = downtownOrder(ps, [0, 0], 1.3e6);
+  assert.deepEqual(o.parts.map((p) => p.osm), ["a", "b", "c", "islands"]);
+  assert.equal(o.n, 3);
+  assert.equal(o.km2, 5);
 });
