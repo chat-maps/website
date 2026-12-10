@@ -1,6 +1,9 @@
-// How far things are from the pins (js/core/pins.js), as the crow flies: to
-// the nearest part of a thing (a park's edge, a trail's nearest stretch),
-// none from inside it. For the layer's panel: sorted by it, and the distance
+import { pathTo } from "./routing.js";
+
+// How far things are from the pins (js/core/pins.js): walking, along paths
+// and streets (js/core/routing.js), where the walk is worked out; else as
+// the crow flies. To the nearest part of a thing (a park's edge, a trail's
+// nearest stretch), none from inside it. For the layer's panel: sorted by it, and the distance
 // on each row ("650 m", or "400 m from 35 Dekay St" with several pins).
 // Issue #6.
 
@@ -63,4 +66,42 @@ export function nearestPin(features, pins = []) {
     if (!best || m < best.metres) best = { pin: i, metres: m };
   });
   return best;
+}
+
+/**
+ * The nearest pin to a thing on foot: walks[i] is pin i's search
+ * ({ graph, run }: js/core/routing.js), null while it's worked out, or
+ * { failed: true }. { pin, metres, how: "walk" | "crow" (no walk found
+ * to it: as the crow flies) | "pending" (as the crow flies, for now) }, or
+ * null without pins. A walk also has walk (the pin's search), to and point
+ * (walkTo's), for drawing the way there.
+ */
+export function nearestWalk(features, pins = [], walks = [], walkTo) {
+  if (!pins.length) return null;
+  const inArea = features.filter((f) => !f.properties?._outside);
+  const fs = inArea.length ? inArea : features;
+  let best = null;
+  pins.forEach((pin, i) => {
+    const crow = Math.min(...fs.map((f) => distanceTo([pin.lng, pin.lat], f.geometry)));
+    const w = walks[i];
+    let c;
+    if (crow === 0) c = { pin: i, metres: 0, how: "walk" }; // the pin is in it
+    else if (!w) c = { pin: i, metres: crow, how: "pending" };
+    else if (w.failed || !w.run) c = { pin: i, metres: crow, how: "crow" };
+    else {
+      // The nearest of its parts on foot: with the walk, to draw the way there (js/core/routing.js pathTo).
+      const ws = fs.map((f) => walkTo(w.graph, w.run, f.geometry)).filter(Boolean);
+      const near = ws.reduce((a, b) => (b.metres < a.metres ? b : a), ws[0]);
+      c = near ? { pin: i, metres: near.metres, how: "walk", walk: w, to: near.to, point: near.point } : { pin: i, metres: crow, how: "crow" };
+    }
+    if (!best || c.metres < best.metres) best = c;
+  });
+  return best;
+}
+
+/** The way from the pin to a thing, for a walk nearestWalk found: [lng, lat] points, or null. */
+export function walkLine(pins, near) {
+  if (near?.how !== "walk" || !near.walk) return null;
+  const pin = pins[near.pin];
+  return [[pin.lng, pin.lat], ...pathTo(near.walk.graph, near.walk.run, near.to), near.point];
 }

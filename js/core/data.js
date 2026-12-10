@@ -12,6 +12,7 @@ import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } 
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
+import { WALK_RULES } from "./routing.js";
 
 export { layerFilter } from "./filters.js";
 
@@ -213,6 +214,11 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
+}
+
+/** The paths and streets people can walk on in the box (js/core/routing.js WALK_RULES), for walking distances. */
+export async function walkways(bbox, { signal } = {}) {
+  return (await query({ bbox, filter: ["rules", WALK_RULES], signal })).features;
 }
 
 // The most names whose gaps are looked for, in one query.
