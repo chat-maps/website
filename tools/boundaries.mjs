@@ -184,13 +184,18 @@ FROM (SELECT osm, other FROM bnear UNION ALL SELECT other, osm FROM bnear) GROUP
   const fgb = join(outDir, "boundaries.fgb");
   rmSync(fgb, { force: true });
   // (Straight into the COPY: DuckDB simplifies on every core even so, and a
-  // table of the simplified outlines first filled the disk.)
+  // table of the simplified outlines first filled the disk.) Simplified by
+  // Douglas-Peucker, 7 times faster than ST_SimplifyPreserveTopology for as
+  // many points; an outline it shrinks to nothing (0.7%, all tiny) is kept
+  // whole, and one it makes invalid (none in a 5% sample) is simplified the
+  // slow way.
   await run(`
 COPY (
   SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
     coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours,
     coalesce(st.sets, '[]') AS sets, s AS geom
-  FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
+  FROM (SELECT * EXCLUDE (d), CASE WHEN ST_IsEmpty(d) THEN g WHEN NOT ST_IsValid(d) THEN ST_SimplifyPreserveTopology(g, ${TOLERANCE}) ELSE d END AS s
+        FROM (SELECT *, ST_Simplify(g, ${TOLERANCE}) AS d FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub)))
     LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm) LEFT JOIN bsets st USING (osm)
   WHERE NOT ST_IsEmpty(s)
 ) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
