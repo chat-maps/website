@@ -11,14 +11,21 @@ const MAX = 2.5;
 export const zoomFactor = (z) => Math.max(MIN, Math.min(MAX, 2 ** ((z - ZOOM_REF) / 3)));
 
 /**
- * A MapLibre value that follows the zoom: `size(f)` (a number or an
- * expression) at each whole zoom, f its factor there, eased between.
+ * A MapLibre value that follows the zoom: `size(f, z)` (a number or an
+ * expression) at each whole zoom z, f its factor there, eased between.
  */
 export function byZoom(size) {
   const stops = [];
-  for (let z = 8; z <= 17; z++) stops.push(z, size(zoomFactor(z)));
+  for (let z = 8; z <= 17; z++) stops.push(z, size(zoomFactor(z), z));
   return ["interpolate", ["linear"], ["zoom"], ...stops];
 }
+
+/**
+ * Routes in their own colours are drawn side by side from this zoom in;
+ * further out, as one line per street, wider the more routes run on it
+ * (js/core/bundle.js corridors).
+ */
+export const ROUTES_FROM = 12;
 
 /** Arrows along lines are shown from this zoom in: further out they crowd the lines. */
 export const ARROWS_FROM = 12;

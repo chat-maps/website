@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sideBySide } from "../js/core/bundle.js";
+import { corridors, sideBySide } from "../js/core/bundle.js";
 
 const route = (ref, coords, extra = {}) => ({ type: "Feature", properties: { type: "route", ref, "@id": ref, ...extra }, geometry: { type: "LineString", coordinates: coords } });
 const slots = (fc, ref) => fc.features.filter((f) => f.properties.ref === ref).map((f) => [f.properties._slot, f.geometry.coordinates.length]);
@@ -41,4 +41,30 @@ test("lettered variants of a route share its place", () => {
     route("8", [[0, 0], [1, 0]]),
   ] });
   assert.deepEqual(out.features.map((f) => f.properties._slot), [0.5, 0.5, -0.5]);
+});
+
+test("corridors: each street once, with how many routes run on it", () => {
+  const out = corridors({ type: "FeatureCollection", features: [
+    route("7", [[0, 0], [1, 0], [2, 0], [3, 0]]),
+    route("8", [[1, 0], [2, 0], [2, 1]]),
+    route("8", [[2, 1], [2, 0], [1, 0]], { "@id": "8b" }), // the other direction
+    route("9", [[5, 5], [6, 6]], { _outside: true }),
+  ] });
+  assert.deepEqual(out.features.map((f) => [f.properties._n, f.geometry.coordinates]), [
+    [1, [[0, 0], [1, 0]]],
+    [2, [[1, 0], [2, 0]]],
+    [1, [[2, 0], [3, 0]]],
+    [1, [[2, 0], [2, 1]]],
+  ]);
+});
+
+test("corridors: a street is drawn in the colour most of its routes have", () => {
+  const out = corridors({ type: "FeatureCollection", features: [
+    route("A", [[0, 0], [1, 0], [2, 0]], { colour: "#333399" }),
+    route("B", [[1, 0], [2, 0]], { colour: "#333399" }),
+    route("C", [[1, 0], [2, 0], [3, 0]], { colour: "#333366" }),
+    route("D", [[2, 0], [3, 0]]), // none: the layer's
+    route("E", [[2, 0], [3, 0]]),
+  ] });
+  assert.deepEqual(out.features.map((f) => [f.properties._n, f.properties._colour]), [[1, "#333399"], [3, "#333399"], [3, undefined]]);
 });
