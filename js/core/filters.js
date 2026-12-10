@@ -60,6 +60,11 @@ const FILTERS = {
   layer: layerFilter,
   // One relation or way by id (a place's outline: a city's boundary, a park).
   relation: (id) => (_tags, type, fid) => type === "relation" && fid === id,
+  // Several relations by id.
+  relations: (ids) => {
+    const want = new Set(ids);
+    return (_tags, type, fid) => type === "relation" && want.has(fid);
+  },
   way: (id) => (_tags, type, fid) => type === "way" && fid === id,
   // Named, or branded, `name` as whole words (js/core/data.js findNamed).
   name: (name) => {
@@ -90,6 +95,9 @@ const FILTERS = {
   // neighbourhoods; not regions or counties, whose outlines cost too much),
   // and everything else that says what it is.
   hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 7 && interesting(tags),
+  // The same boundaries and parks' (national parks, protected areas), for
+  // outlines read from the boundary file (js/core/boundaries.js).
+  hereAreas: () => (tags, type) => isBoundary(tags, type) && interesting(tags) && ((tags.boundary === "administrative" && +tags.admin_level >= 7) || ["national_park", "protected_area"].includes(tags.boundary)),
   hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && interesting(tags),
 };
 

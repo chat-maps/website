@@ -290,13 +290,38 @@ export async function thingsIn(bbox, { signal } = {}) {
 
 /**
  * The boundaries around a small box worth knowing (municipalities down to
- * neighbourhoods), for "what's here?". Their outlines need tiles beyond the
- * box, so it's slow: shown when it comes. Regions, counties and the like are
- * left out, being costly (their outlines, and those of neighbours that only
- * might hold the box) and little help.
+ * neighbourhoods) and the national parks and protected areas it's in, for
+ * "what's here?", with their OSM tags. Found in the box's tiles (read for
+ * thingsIn already); outlines from the boundary file (js/core/boundaries.js),
+ * a few small reads each. Boundaries it hasn't got (or too big to fetch
+ * quickly) are put together from the tiles, which is slow; parks it hasn't
+ * got are left out. Regions, counties and the like are left out, being
+ * costly and little help. If the file can't be read: all from the tiles.
  */
-export async function boundariesIn(bbox, { signal } = {}) {
-  const fc = await query({ bbox, filter: ["hereBounds"], maxExtraTiles: 32, signal });
+export async function boundariesIn(bbox, { signal, fetch: fetchFn = globalThis.fetch } = {}) {
+  let found;
+  try {
+    const { features } = await query({ bbox, filter: ["hereAreas"], relations: "tags", maxExtraTiles: 0, signal });
+    found = await Promise.all(features.map(async (f) => {
+      const g = (await boundaryOf(`r${f.properties["@id"]}`, { fetch: fetchFn, maxBytes: OUTLINE_BYTES }))?.geometry;
+      return { f, g: g && /^(Multi)?Polygon$/.test(g.type) ? g : null };
+    }));
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    console.warn(`boundary file: ${err.message}; what's here reads boundaries from the tiles`);
+    return boundariesFromTiles(bbox, ["hereBounds"], signal);
+  }
+  const out = found.filter(({ g }) => g).map(({ f, g }) => ({ ...f, geometry: g }));
+  const rest = found.filter(({ f, g }) => !g && f.properties.boundary === "administrative").map(({ f }) => f.properties["@id"]);
+  if (rest.length) out.push(...(await boundariesFromTiles(bbox, ["relations", rest], signal)));
+  return out;
+}
+
+// Bigger outlines (~10 MB for a coastal county) are put together from the tiles instead.
+const OUTLINE_BYTES = 512 * 1024;
+
+async function boundariesFromTiles(bbox, filter, signal) {
+  const fc = await query({ bbox, filter, maxExtraTiles: 32, signal });
   // A boundary that couldn't be closed may cover anywhere: leave it out.
   return fc.features.filter((f) => !f.properties["@incomplete"]);
 }

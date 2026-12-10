@@ -155,7 +155,8 @@ class Gob {
    * @param {object} q
    * @param {number[]} q.bbox  [west, south, east, north]
    * @param {(tags: object, type: "node"|"way"|"relation", id: number) => boolean} q.filter
-   * @param {boolean} [q.relations=true]  assemble geometry for matching relations
+   * @param {boolean|"tags"} [q.relations=true]  assemble geometry for matching relations;
+   *   "tags": return them with their tags and no geometry (null), reading no more tiles
    * @param {number} [q.maxExtraTiles=64] tiles outside the bbox to load for relation members
    * @param {(p: {phase: "tiles"|"relations", done: number, total: number, bytes: number, downloaded: number}) => void} [q.onProgress]
    *   "tiles": reading the query's tiles; then "relations": assembling matched relations
@@ -197,7 +198,8 @@ class Gob {
         if (!featureIntersects(f, box)) continue;
         seen.add(k);
         if (f.type === RELATION) {
-          if (relations) matchedRelations.push({ tip, rel: f });
+          if (relations === "tags") out.push(toFeature(f, null));
+          else if (relations) matchedRelations.push({ tip, rel: f });
         } else {
           out.push(toFeature(f, f.type === NODE ? pointGeometry(f.x, f.y) : wayGeometry(f)));
         }

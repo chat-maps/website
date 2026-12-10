@@ -231,16 +231,23 @@ async function seal(data) {
   return out;
 }
 
-async function tinyArchive() {
+async function tinyArchive({ relation = false } = {}) {
   const strings = ["", "yes", "amenity", "school"];
-  // Tile: one node (id 10) with amenity=school.
+  // Tile: one node (id 10) with amenity=school; with `relation`, also
+  // relation 30, amenity=school, whose one member is the node.
   const t = new W();
-  t.varint(1).varint(10 * 2 + 1); // feature index
+  if (relation) t.varint(2).varint(10 * 2 + 1).varint(0).varint(0).varint(30 * 2 + 1); // feature index
+  else t.varint(1).varint(10 * 2 + 1);
   t.varint(0); // local strings
   t.varint(0); // shared tag tables
   t.varint(0); // shared relation tables
   t.u8(1 | 8).varint(4).varint((2 << 2) | 1).varint(3); // node: amenity=school
   t.svarint(2 ** 31).svarint(2 ** 31); // relative to the tile corner -> (0, 0)
+  if (relation) {
+    t.u8(1 | 32 | 16).varint(4).varint((2 << 2) | 1).varint(3); // tags
+    t.svarint(-5).svarint(-5).varint(10).varint(10); // bbox round the node
+    t.varint(6).varint((0 << 2) | 2).varint((0 << 1) | 1); // members: local node #0, role ""
+  }
   t.varint(0); // removed
   t.varint(0); // exports
   const tile = await seal(t.bytes());
@@ -286,6 +293,19 @@ function memoryStore() {
 }
 
 const SCHOOLS = { bbox: [-10, -10, 10, 10], filter: matchTags({ amenity: "school" }) };
+
+test('relations: "tags" returns matching relations with their tags and no geometry, without assembling them', async () => {
+  const gob = await openGob(memorySource(await tinyArchive({ relation: true })));
+  const fc = await gob.query({ ...SCHOOLS, relations: "tags" });
+  const rel = fc.features.find((f) => f.id === "relation/30");
+  assert.ok(rel, "the relation is there");
+  assert.equal(rel.geometry, null);
+  assert.equal(rel.properties.amenity, "school");
+  assert.equal(rel.properties["@id"], 30);
+  assert.ok(fc.features.some((f) => f.id === "node/10"));
+  // Without: no relations at all.
+  assert.ok(!(await gob.query({ ...SCHOOLS, relations: false })).features.some((f) => f.id === "relation/30"));
+});
 
 test("store: a second session reads the head and tiles from the store", async () => {
   const file = await tinyArchive();

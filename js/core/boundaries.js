@@ -43,13 +43,15 @@ function openFile(fetchFn, base) {
 /**
  * A place's feature from the boundary file (geometry and properties:
  * name, kind, parents, children, neighbours, …), or null if it has none.
- * Throws when the file can't be read.
+ * With `maxBytes`, also null if its feature is bigger than that (a long
+ * coastline: slow to fetch). Throws when the file can't be read.
  */
-export async function boundaryOf(osm, { fetch: fetchFn = globalThis.fetch, base = BOUNDARIES } = {}) {
+export async function boundaryOf(osm, { fetch: fetchFn = globalThis.fetch, base = BOUNDARIES, maxBytes = Infinity } = {}) {
   const { index, header, url } = await openFile(fetchFn, base);
   const rec = (await index.lookup(osm)).records.find((r) => r.key === osm);
   if (!rec) return null;
   const [offset, length] = rec.text.split(" ").map(Number);
+  if (length > maxBytes) return null;
   return readFeature(await range(fetchFn, url, offset, length), header);
 }
 
