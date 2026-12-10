@@ -45,7 +45,7 @@ plain static server works too if you open `/map.html`. Run tests with `npm test`
   Google Sheet's rows placed by address), one folder per
   plugin; `js/plugins/index.js` lists them and says what a plugin is.
 - `js/gob/`: the GOB reader.
-- `js/vendor/`: third-party code, unchanged.
+- `js/lib/`: third-party code the browser runs (polygon-clipping, tz-lookup, flatgeobuf), made from `node_modules` by `tools/deps.mjs` when `npm ci` runs, one self-contained ES module each. Not in git: to change a version, change `package.json`.
 
 The files:
 

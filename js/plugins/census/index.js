@@ -45,9 +45,9 @@ function loadManifest(year, fetchFn = globalThis.fetch) {
 // Read already, for what must answer at once (fields, credit).
 const known = new Map();
 
-// The reader (js/vendor/flatgeobuf-geojson.min.js, a UMD build that sets globalThis.flatgeobuf).
+// The reader (js/lib/flatgeobuf-geojson.min.js: flatgeobuf's UMD build that sets globalThis.flatgeobuf).
 let reader;
-const fgb = () => (reader ??= import("../../vendor/flatgeobuf-geojson.min.js").then(() => globalThis.flatgeobuf));
+const fgb = () => (reader ??= import("../../lib/flatgeobuf-geojson.min.js").then(() => globalThis.flatgeobuf));
 
 const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 const round1 = (x) => Math.round(x * 10) / 10;

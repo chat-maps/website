@@ -1,6 +1,6 @@
 // Just enough FlatGeobuf (https://flatgeobuf.org) for the boundary file
 // (issue #67): its header, where its features are, and one feature as
-// GeoJSON. The vendored library (js/vendor/flatgeobuf-geojson.min.js) reads
+// GeoJSON. The flatgeobuf library (its dist/flatgeobuf-geojson.min.js) reads
 // by box; the boundary file is read by id, one feature at a known byte range.
 
 const MAGIC = [0x66, 0x67, 0x62]; // "fgb"

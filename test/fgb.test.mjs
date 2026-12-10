@@ -10,7 +10,7 @@ const file = new URL("./fixtures/boundaries-sample.fgb", import.meta.url).pathna
 const bytes = new Uint8Array(readFileSync(file));
 const read = (o, n) => bytes.subarray(o, o + n);
 // (A UMD build that sets globalThis.flatgeobuf, as js/plugins/census reads it.)
-await import("../js/vendor/flatgeobuf-geojson.min.js");
+await import("../js/lib/flatgeobuf-geojson.min.js");
 const { flatgeobuf } = globalThis;
 
 test("the header: columns in order, the count, where features start", () => {
