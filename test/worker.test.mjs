@@ -15,6 +15,20 @@ test("an upload goes to chat-maps/site/<path>, with the caller's token", async (
   assert.equal(sent[0].init.headers["content-type"], "image/webp");
 });
 
+test("a DELETE removes chat-maps/site/<path>, with the caller's token", async () => {
+  const sent = [];
+  const del = new Request("https://maps.cldellow.com/upload/places/old.bin", { method: "DELETE", headers: { authorization: "Bearer t" } });
+  const res = await upload(del, "places/old.bin", async (url, init) => (sent.push({ url, init }), ok()));
+  assert.equal(res.status, 200);
+  assert.equal(sent[0].url, "https://api.cloudflare.com/client/v4/accounts/ce5627cfc65c8b54d40bb91c0ba7298b/r2/buckets/chat-maps/objects/site/places/old.bin");
+  assert.equal(sent[0].init.method, "DELETE");
+  assert.equal(sent[0].init.headers.authorization, "Bearer t");
+  assert.equal(sent[0].init.body, undefined);
+  const never = async () => assert.fail("forwarded");
+  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/x", { method: "DELETE" }), "places/old.bin", never)).status, 401);
+  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/x", { method: "DELETE", headers: { authorization: "Bearer t" } }), "../x", never)).status, 400);
+});
+
 test("it relays nothing else: other paths, methods, or no token", async () => {
   const never = async () => assert.fail("forwarded");
   for (const path of ["../census/x", "home/../../x", "Home/a.webp", "home//a.webp", "", "home/a b.webp", "%2e%2e/x"]) {
@@ -22,6 +36,7 @@ test("it relays nothing else: other paths, methods, or no token", async () => {
   }
   assert.equal((await upload(put("home/a.webp", {}), "home/a.webp", never)).status, 401);
   assert.equal((await upload(new Request("https://maps.cldellow.com/upload/home/a.webp"), "home/a.webp", never)).status, 405);
+  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/home/a.webp", { method: "POST", body: "x" }), "home/a.webp", never)).status, 405);
 });
 
 test("anything but /upload/ is the static files", async () => {
