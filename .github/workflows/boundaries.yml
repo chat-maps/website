@@ -38,7 +38,7 @@ jobs:
           for f in boundaries.fgb boundaries.ids; do
             cat $(ls work/$f.* | sort) > "$f"
           done
-          sha256sum -c work/SHA256SUMS
+          sha256sum -c work/sha256sums
           # The features first, then the index that points into them.
           aws s3 cp boundaries.fgb "s3://$BUCKET/site/boundaries/boundaries.fgb" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
           aws s3 cp boundaries.ids "s3://$BUCKET/site/boundaries/boundaries.ids" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors

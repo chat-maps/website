@@ -40,8 +40,8 @@ try {
     closeSync(fd);
     sums.push(`${whole.digest("hex")}  ${name}`);
   }
-  writeFileSync(join(tmp, "SHA256SUMS"), sums.join("\n") + "\n");
-  upload(join(tmp, "SHA256SUMS"), "site/boundaries/parts/SHA256SUMS", "text/plain");
+  writeFileSync(join(tmp, "sha256sums"), sums.join("\n") + "\n");
+  upload(join(tmp, "sha256sums"), "site/boundaries/parts/sha256sums", "text/plain");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
