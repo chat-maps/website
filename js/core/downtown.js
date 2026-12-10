@@ -13,7 +13,7 @@
 // again from the city's outline as it is then (as the rest of a big place
 // is, js/core/parts.js), so a map follows OSM.
 
-import polygonClipping from "../vendor/polygon-clipping.js";
+import polygonClipping from "../lib/polygon-clipping.js";
 import { centreOf, boxOf, downtownPlan, reader, polys, round5 } from "./parts.js";
 
 export const CIRCLE_KM = 1.5;

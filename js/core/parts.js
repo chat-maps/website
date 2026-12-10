@@ -1,5 +1,5 @@
 import { boundaryOf } from "./boundaries.js";
-import polygonClipping from "../vendor/polygon-clipping.js";
+import polygonClipping from "../lib/polygon-clipping.js";
 
 // A big place's parts (issue #4): Toronto is 77 MB of map data, read for
 // every layer, and a crowded map. When a place is that big, the chat offers

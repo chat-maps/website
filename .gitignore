@@ -3,3 +3,4 @@ node_modules/
 data/transit/*.json
 !data/transit/feeds.json
 out/
+js/lib/

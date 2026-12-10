@@ -5,13 +5,13 @@
 // Worked out when the layer loads, in the place's own time zone. Issue #6.
 
 import { parseHours, openAt, describeOpen, localTime } from "../../core/hours.js";
-import tzlookup from "../../vendor/tz-lookup.js";
+import tzlookup from "../../lib/tz-lookup.js";
 
 // Layers of places that keep hours: shops, restaurants, libraries, museums, gyms…
 const KEYS = ["shop", "amenity", "tourism", "leisure", "healthcare", "craft", "office", "club"];
 const appliesTo = (layer) => !layer.source && KEYS.some((k) => layer.tags?.[k] !== undefined);
 
-// The time zone to read a place's hours in, from where it is (js/vendor/tz-lookup.js:
+// The time zone to read a place's hours in, from where it is (js/lib/tz-lookup.js, from @photostructure/tz-lookup:
 // near a border it may be the neighbour's); undefined, this computer's, if it can't say.
 function firstPoint(g) {
   let c = g?.coordinates;
