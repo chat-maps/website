@@ -351,6 +351,14 @@ export const slopeOf = (layer) => pluginsFor(layer).map((p) => p.slope).find(Boo
 export const placesFor = (layer) => pluginsFor(layer).map((p) => p.places).find(Boolean) || null;
 /** A kind of place to offer, by its kind ("winter_sports"). */
 export const placesOfKind = (kind) => PLUGINS.map((p) => p.places).find((x) => x?.kind === kind) || null;
+// A rule and a layer's tags the same ({ landuse: "winter_sports" } and a
+// layer of ski areas): the layer's things are places of that kind.
+const sameTags = (rule, tags = {}) => {
+  const ks = Object.keys(rule);
+  return ks.length === Object.keys(tags).length && ks.every((k) => [].concat(tags[k]).length === 1 && [].concat(tags[k])[0] === rule[k]);
+};
+/** The kind of place a layer's things themselves are (a layer of ski areas), or null. */
+export const placesLike = (layer) => PLUGINS.map((p) => p.places).find((x) => x?.rules?.some((r) => sameTags(r, layer?.tags))) || null;
 
 /** The style a new layer gets from its plugins. */
 export const defaultStyleFor = (layer) => Object.assign({}, ...pluginsFor(layer).map((p) => (typeof p.defaultStyle === "function" ? p.defaultStyle(layer) : p.defaultStyle) || {}));

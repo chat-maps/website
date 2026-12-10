@@ -33,7 +33,7 @@ import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } f
 import { layerSummary, sortItems, bboxOf, pointOn, inBox, pickTest, picksTest, pickedText } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
-import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
+import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -1998,11 +1998,16 @@ const declined = new Set(); // places offered and turned down, this session
 const placeCells = new Map();
 const adminLevels = new Map();
 async function suggestPlaces(l) {
-  const kind = offerKind(l);
+  // A layer of places themselves (ski areas): a cut one is offered whole, one is enough.
+  const self = selfKind(l);
+  const kind = self || offerKind(l);
   const fc = state.data.get(l.id);
   if (!kind || !fc) return;
-  const things = cutThings(fc);
-  if (things.size < MIN_COMPLETED) return;
+  const area = self && areaGeometry();
+  if (self && !area) return;
+  const things = self ? cutAreas(fc, area) : cutThings(fc);
+  const min = self ? 1 : MIN_COMPLETED;
+  if (things.size < min) return;
   const places = state.spec.places.filter((p) => typeof p !== "string");
   // Where the card will go, under the layer's reply, while the places are looked up.
   const note = el("div", { class: "msg sys muted" }, `Checking whether nearby places would show the ${things.size} ${l.label} that continue past the edge…`);
@@ -2018,9 +2023,9 @@ async function suggestPlaces(l) {
     }
     const key = `${kind}:${level}`;
     if (!placeCells.has(key)) placeCells.set(key, placeCache());
-    const cands = await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
+    const cands = self ? areaCandidates(things, kind) : await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
     for (const c of cands) c.tooBig = (await tilesFor(c.bbox)) > MAX_TILES;
-    const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined] });
+    const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined], min });
     logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
     if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o, note);
   } catch (err) {

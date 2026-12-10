@@ -8,9 +8,12 @@
 // bus) never counts, so nothing snowballs.
 
 import { inArea } from "./area.js";
-import { placesFor } from "../plugins/index.js";
+import { placesFor, placesLike } from "../plugins/index.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
+// Boundaries, and areas drawn as one way (a ski area, a park), named as the
+// place index names them ("r123", "w456").
+const osmOf = (f) => ({ relation: "r", way: "w" })[f.properties["@type"]] + f.properties["@id"];
 const groupsOf = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
 const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []);
 
@@ -29,6 +32,45 @@ export function offerKind(layer) {
   if (own) return own.kind;
   if (t.type === "route") return "admin";
   return null;
+}
+
+/**
+ * For a layer whose things are themselves places (a layer of ski areas):
+ * that kind. A cut one is offered as it is (see cutAreas), not the places
+ * around it.
+ */
+export function selfKind(layer) {
+  return placesLike(layer)?.kind || null;
+}
+
+/**
+ * The layer's areas (kept whole: js/core/area.js clips lines only) that
+ * reach outside the area: 5% or more of a grid of points in them outside
+ * (not their outline's points: an area shares stretches of outline with
+ * the area's places, where a point may fall either side). Each with those
+ * points, as cutThings gives them: offers and completedBy take either.
+ */
+export function cutAreas(fc, area) {
+  const things = new Map();
+  for (const f of fc?.features || []) {
+    const g = f.geometry;
+    if (g?.type !== "Polygon" && g?.type !== "MultiPolygon") continue;
+    const pts = gridIn(g, boxOf(g));
+    const outside = pts.filter((p) => !inArea(p, area));
+    if (outside.length && outside.length >= 0.05 * pts.length) things.set(ref(f), { features: [f], points: outside });
+  }
+  return things;
+}
+
+/** The cut areas themselves (from cutAreas), as places to offer: named ways and relations. */
+export function areaCandidates(things, kind) {
+  const out = [];
+  for (const { features: [f] } of things.values()) {
+    if (!f.properties?.name || !["way", "relation"].includes(f.properties["@type"])) continue;
+    const bbox = boxOf(f.geometry);
+    out.push({ osm: osmOf(f), name: f.properties.name, kind, bbox, area: boxArea(bbox), geometry: f.geometry });
+  }
+  return out;
 }
 
 const metres = (a, b) => Math.hypot((b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110540);
@@ -127,9 +169,6 @@ export async function findCandidates(things, at, { kind = "", maxLookups = 40, c
   const cellOf = (p) => [Math.round(p[0] / cell), Math.round(p[1] / cell)];
   const take = (fs) => {
     // (Each with its geometry in one array, kept: inArea indexes an array once.)
-    // Boundaries, and areas drawn as one way (a ski area, a park): places
-    // like the place index's ("r123", "w456").
-    const osmOf = (f) => ({ relation: "r", way: "w" })[f.properties["@type"]] + f.properties["@id"];
     const usable = (f) => (f.properties["@type"] === "relation" || f.properties["@type"] === "way") && f.properties.name;
     for (const f of fs) if (usable(f) && !cache.places.has(osmOf(f))) cache.places.set(osmOf(f), { f, g: [f.geometry] });
     for (const f of fs) {
@@ -184,6 +223,17 @@ export async function findCandidates(things, at, { kind = "", maxLookups = 40, c
   return result();
 }
 
+// A 15 by 15 grid of points over the box, those in the geometry.
+function gridIn(geometry, [w, s, e, n]) {
+  const g = [geometry];
+  const pts = [];
+  for (let i = 0.5; i < 15; i++) for (let j = 0.5; j < 15; j++) {
+    const p = [w + ((e - w) * i) / 15, s + ((n - s) * j) / 15];
+    if (inArea(p, g)) pts.push(p);
+  }
+  return pts;
+}
+
 function boxOf(g) {
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
@@ -199,19 +249,9 @@ function boxOf(g) {
  * either side).
  */
 export function withoutNested(places) {
-  const grid = (c) => {
-    const [w, s, e, n] = c.bbox;
-    const g = [c.geometry];
-    const pts = [];
-    for (let i = 0.5; i < 15; i++) for (let j = 0.5; j < 15; j++) {
-      const p = [w + ((e - w) * i) / 15, s + ((n - s) * j) / 15];
-      if (inArea(p, g)) pts.push(p);
-    }
-    return pts;
-  };
   return places.filter((c) => !places.some((o) => {
     if (o === c || o.area < c.area) return false;
-    const pts = grid(c);
+    const pts = gridIn(c.geometry, c.bbox);
     const g = [o.geometry];
     return pts.length > 0 && pts.filter((p) => inArea(p, g)).length >= 0.95 * pts.length;
   }));

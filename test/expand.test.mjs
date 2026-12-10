@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offerKind, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, boxArea } from "../js/core/expand.js";
+import { offerKind, selfKind, cutAreas, areaCandidates, cutThings, offers, completedBy, findCandidates, placeCache, withoutNested, boxArea } from "../js/core/expand.js";
 
 const box = ([w, s, e, n]) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 const place = (osm, name, b) => ({ osm, name, bbox: b, area: boxArea(b), geometry: box(b) });
@@ -13,6 +13,34 @@ test("what's offered depends on what's cut: ski areas for runs and lifts, neighb
   assert.equal(offerKind({ tags: { aerialway: ["chair_lift"] } }), "winter_sports");
   assert.equal(offerKind({ tags: { type: "route", route: "bus" } }), "admin");
   assert.equal(offerKind({ tags: { highway: "cycleway" } }), null);
+});
+
+test("a layer of ski areas offers the cut ski areas themselves; other layers don't", () => {
+  assert.equal(selfKind({ tags: { landuse: "winter_sports" } }), "winter_sports");
+  assert.equal(selfKind({ tags: { landuse: ["winter_sports"] } }), "winter_sports");
+  assert.equal(selfKind({ tags: { landuse: ["winter_sports", "grass"] } }), null);
+  assert.equal(selfKind({ tags: { "piste:type": "downhill" } }), null); // runs: the ski areas around them
+  assert.equal(selfKind({ tags: { landuse: "winter_sports", name: "~." } }), null);
+});
+
+test("a ski area reaching past the area is offered whole, one is enough; nested in a bigger one, both offered, bigger first", () => {
+  const area = [box([0, 0, 0.1, 0.1])];
+  const ski = (id, name, b, type = "way") => ({ type: "Feature", properties: { "@type": type, "@id": id, name }, geometry: box(b) });
+  const fc = { features: [
+    ski(1, "Inside", [0.02, 0.02, 0.05, 0.05]),
+    ski(2, "Espace Liberté", [0.05, 0.05, 0.15, 0.09]),
+    ski(3, "Les Portes du Soleil", [0.04, 0.04, 0.3, 0.095], "relation"),
+    ski(4, "Shares the edge", [0.06, 0, 0.1, 0.03]),
+    ski(5, undefined, [0.08, 0.08, 0.2, 0.2]),
+  ] };
+  const things = cutAreas(fc, area);
+  assert.deepEqual([...things.keys()].sort(), ["relation/3", "way/2", "way/5"]);
+  const cands = areaCandidates(things, "winter_sports");
+  assert.deepEqual(cands.map((c) => c.osm).sort(), ["r3", "w2"]); // unnamed: nothing to call it
+  const o = offers(things, cands, { min: 1 });
+  assert.deepEqual(o.map((c) => [c.name, c.completes.length]), [["Les Portes du Soleil", 2], ["Espace Liberté", 1]]);
+  assert.deepEqual(offers(things, cands, { min: 1, have: ["r3"] }).map((c) => c.name), ["Espace Liberté"]);
+  assert.deepEqual(offers(things, cands.map((c) => ({ ...c, tooBig: c.osm === "r3" })), { min: 1 }).map((c) => c.name), ["Espace Liberté"]);
 });
 
 test("cut things: only parts outside the area; a run in pieces is one thing; points keep off the outline", () => {
