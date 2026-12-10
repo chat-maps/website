@@ -11,16 +11,20 @@
 //     "also" lists other tag patterns whose features it takes in too
 //     (groceries: markets, amenity=marketplace; bike lanes: painted ones,
 //     cycleway=lane on the road; coffee shops: Dunkin', amenity=fast_food with
-//     "~coffee_shop" in its cuisine list); a value "@grocery-brands" is a list of
-//     brands built from data (tools/brands/brand-lists.mjs: convenience stores
-//     that are grocers, chemists that are pharmacies), worldwide in the
-//     catalog; data/brand-lists.json has each list per country, for a map in
-//     a known country (issue #7)
+//     "~coffee_shop" in its cuisine list); a value "@grocery-brands" names a
+//     list of brands built from data (tools/brands/brand-lists.mjs:
+//     convenience stores that are grocers, chemists that are pharmacies),
+//     kept by name in the catalog and filled in when a layer is fetched, with
+//     the brands of the map's countries (js/core/brands.js, issue #7)
+//
+// Also writes data/brand-lists.json: { countries: { "r2202162": "FR", … },
+// "@grocery-brands": { "FR": [qid, …], … }, … }: the boundaries with an
+// ISO 3166-1 code (tools/brands/countries.tsv), and each list per country.
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { brandList, brandListsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
+import { brandListsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
 
 const require = createRequire(import.meta.url);
 const presets = require("@openstreetmap/id-tagging-schema/dist/presets.json");
@@ -29,9 +33,11 @@ const en = require("@openstreetmap/id-tagging-schema/dist/translations/en.json")
 const curated = JSON.parse(readFileSync(new URL("./curated.json", import.meta.url), "utf8"));
 // Lists built from data, named in curated.json by "@name".
 const stats = readStats();
-const lists = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, brandList(stats, kinds).map((b) => b.qid).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))]));
-const fill = (pattern) => Object.fromEntries(Object.entries(pattern).map(([k, v]) => [k, lists[v] || v]));
-for (const c of curated) if (c.also) c.also = c.also.map(fill);
+const lists = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, brandListsByCountry(stats, kinds)]));
+for (const c of curated) for (const p of c.also || []) for (const v of Object.values(p)) {
+  if (typeof v === "string" && v.startsWith("@") && !lists[v]) throw new Error(`${c.id}: no list ${v}`);
+}
+const countries = Object.fromEntries(readFileSync(new URL("./brands/countries.tsv", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => l.split("\t")));
 
 const out = [];
 const seen = new Set();
@@ -67,7 +73,5 @@ for (const [id, p] of Object.entries(presets)) {
 
 mkdirSync(new URL("../data/", import.meta.url), { recursive: true });
 writeFileSync(new URL("../data/catalog.json", import.meta.url), JSON.stringify(out));
-// { "@grocery-brands": { "FR": [qid, …], … }, … }, by ISO 3166-1 code.
-const byCountry = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, brandListsByCountry(stats, kinds)]));
-writeFileSync(new URL("../data/brand-lists.json", import.meta.url), JSON.stringify(byCountry) + "\n");
+writeFileSync(new URL("../data/brand-lists.json", import.meta.url), JSON.stringify({ countries, ...lists }) + "\n");
 console.log(`wrote ${out.length} concepts`);

@@ -10,10 +10,11 @@ import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
-import { keepInArea } from "./area.js";
+import { keepInArea, inArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
 import { WALK_RULES } from "./routing.js";
-import { boundaryOf } from "./boundaries.js";
+import { boundaryOf, parentsOf } from "./boundaries.js";
+import { countryOf } from "./brands.js";
 
 export { layerFilter } from "./filters.js";
 
@@ -210,6 +211,45 @@ export async function namedFeatures(bbox, { area = null, signal } = {}) {
 export async function findAddress(number, bbox, { area = null, signal } = {}) {
   await checkSize(bbox, "This area");
   return (await query({ bbox, filter: ["address", number], area, signal })).features;
+}
+
+/**
+ * The countries of the map ([code, …], js/core/brands.js): each place's,
+ * from its parents in the boundary file, or for a place it hasn't got (a
+ * town known only as a point), the one at its middle; with no places, the
+ * one at the middle of the map's box. Those it can't tell are left out.
+ */
+export async function mapCountries(places, countries, { bbox = null, fetch: fetchFn = globalThis.fetch, base, at = countryAt, signal } = {}) {
+  if (!countries) return [];
+  const opts = { fetch: fetchFn, ...(base ? { base } : {}) };
+  const middle = ([w, s, e, n]) => [(w + e) / 2, (s + n) / 2];
+  try {
+    const codes = places?.length
+      ? await Promise.all(places.map(async (p) => countryOf(p.osm, await parentsOf(p.osm, opts), countries) || (p.bbox && at(middle(p.bbox), countries, { ...opts, signal }))))
+      : bbox ? [await at(middle(bbox), countries, { ...opts, signal })] : [];
+    return [...new Set(codes.filter(Boolean))];
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    console.warn(`boundary file: ${err.message}; no brands by country`);
+    return [];
+  }
+}
+
+/**
+ * The country at a point: that of the smallest boundary around it in the
+ * point's tiles (admin level 7 and up: municipalities, districts), whose
+ * outline the boundary file has. Null if there's none (the sea).
+ */
+export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
+  const r = 1e-4;
+  const { features } = await query({ bbox: [x - r, y - r, x + r, y + r], filter: ["hereAreas"], relations: "tags", maxExtraTiles: 0, signal });
+  const admin = features.filter((f) => f.properties.boundary === "administrative").sort((a, b) => +b.properties.admin_level - +a.properties.admin_level);
+  for (const f of admin) {
+    const osm = `r${f.properties["@id"]}`;
+    const g = (await boundaryOf(osm, { ...opts, maxBytes: OUTLINE_BYTES }))?.geometry;
+    if (g && /^(Multi)?Polygon$/.test(g.type) && inArea([x, y], [g])) return countryOf(osm, await parentsOf(osm, opts), countries);
+  }
+  return null;
 }
 
 /**

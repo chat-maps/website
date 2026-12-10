@@ -1,7 +1,8 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
-import { fetchLayer, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
+import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
@@ -63,6 +64,7 @@ const barEl = (bar) => {
 
 const state = {
   catalog: null,
+  brandLists: null, // a promise of data/brand-lists.json (js/core/brands.js), or of null
   spec: emptySpec(),
   data: new Map(), // layerId -> GeoJSON FeatureCollection
   status: new Map(), // layerId -> string
@@ -1861,7 +1863,14 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         });
       };
       const t0 = performance.now();
-      const { geojson: all, stats, fields, later } = await fetchLayer(l, spec.bbox, { onProgress, heightAt, area });
+      // A list of brands ("@grocery-brands"): the map's countries' (issue #7).
+      let asked = l;
+      if (namesBrands(l)) {
+        const lists = await state.brandLists, codes = await mapCountries(spec.places, lists?.countries, { bbox: spec.bbox });
+        asked = withBrands(l, codes, lists);
+        logEvent("data", `${l.id} brands: ${codes.join(", ") || "none, no country known"}`);
+      }
+      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area });
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
@@ -3089,6 +3098,8 @@ async function boot() {
       : "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
   }
   state.catalog = await loadCatalog();
+  // Lists of brands by country (js/core/brands.js); without them, a layer leaves those brands out.
+  state.brandLists = loadBrandLists().catch((err) => (logEvent("error", `brand lists: ${err.message}`), null));
   await mapReady;
   const opened = await openShareHash();
   const ask = opened ? null : askOf(location.search);
