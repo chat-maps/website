@@ -1,0 +1,62 @@
+# Tests: `npm test` on every pull request and on main, so a PR shows
+# whether it breaks anything before it's merged (the Cloudflare preview
+# shows only that it builds).
+#
+# Some tests read the place index (tools/local-places.mjs): the file
+# data/places.json names, about 40 MB, downloaded from R2 into out/places/
+# the first time. It's cached by that pointer, so it's downloaded again only
+# when a new index is published.
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # The boundary and place-parts builders' tests use DuckDB's spatial
+      # extension, downloaded into ~/.duckdb once and cached.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.duckdb/extensions
+          key: duckdb-ext-${{ hashFiles('package-lock.json') }}
+      - name: DuckDB spatial
+        run: node --input-type=module -e 'const { DuckDBInstance } = await import("@duckdb/node-api"); const c = await (await DuckDBInstance.create(":memory:")).connect(); await c.run("INSTALL spatial")'
+      - uses: actions/cache@v4
+        with:
+          path: out/places
+          key: places-${{ hashFiles('data/places.json') }}
+      - name: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test.log
+      # Each failing test as an annotation, with the start of its error, so
+      # it shows on the PR's checks without opening the log.
+      - name: Failures
+        if: failure()
+        run: |
+          awk '/^not ok/ { if (msg) print msg; msg = $0; n = 0; next }
+               msg && n < 30 { msg = msg "\\n" $0; n++; if ($0 == "  ...") { print msg; msg = "" } }
+               END { if (msg) print msg }' test.log |
+            while IFS= read -r m; do
+              t=$(echo "$m" | sed 's/\\n.*//' | cut -c1-200)
+              echo "::error title=${t}::$(echo "$m" | sed 's/%/%25/g; s/\\n/%0A/g')"
+            done
