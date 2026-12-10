@@ -36,4 +36,19 @@ jobs:
         with:
           path: out/places
           key: places-${{ hashFiles('data/places.json') }}
-      - run: npm test
+      - name: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test.log
+      # Each failing test as an annotation, with the start of its error, so
+      # it shows on the PR's checks without opening the log.
+      - name: Failures
+        if: failure()
+        run: |
+          awk '/^not ok/ { if (msg) print msg; msg = $0; n = 0; next }
+               msg && n < 30 { msg = msg "\\n" $0; n++ }
+               END { if (msg) print msg }' test.log |
+            while IFS= read -r m; do
+              t=$(echo "$m" | sed 's/\\n.*//' | cut -c1-200)
+              echo "::error title=${t}::$(echo "$m" | sed 's/%/%25/g; s/\\n/%0A/g')"
+            done
