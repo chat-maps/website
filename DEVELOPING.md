@@ -82,19 +82,20 @@ The files:
   `interpret`, each checked on the resulting map; scores by category.
   `node tools/bench.mjs [--holdout]`. `tools/log-cases.mjs` turns a session
   log into case skeletons, every third one for the held-out set.
-- `js/plugins/transit/gtfs.js`, `tools/build-transit.mjs`, `data/transit/feeds.json`: how
+- `js/plugins/transit/gtfs.js`: how
   often transit routes run, from GTFS timetables, for "frequent transit" and
-  "bus routes by frequency". The feeds are the Mobility Database's
-  catalogue for the countries listed in `feeds.json` (every active feed that
-  downloads without a key; Canada and the US so far), plus any listed by hand. Routes
+  "bus routes by frequency". The data is built in
+  [chat-maps/data-transit](https://github.com/chat-maps/data-transit) (its
+  README has the feeds and the file format): the Mobility Database's
+  catalogue for Canada and the US, plus any feeds listed by hand. Routes
   match a feed by their OSM `network` (else `operator`) against the feed's
   agency names (loosely: case, accents, initials), or names listed for it in
-  `feeds.json`. The "Transit data" GitHub
-  Action rebuilds every feed weekly and publishes small JSON files (a few KB
+  that repo's `feeds.json`. Its "Transit data"
+  workflow rebuilds every feed weekly and publishes small JSON files (a few KB
   per agency) to the R2 bucket, under `site/transit/<version>/`, named by the
-  pointer `site/transit/latest.json`, which the app reads; build
-  locally with `node tools/build-transit.mjs` (into `data/transit/`, which
-  the app prefers when present). Routes match by number within their
+  pointer `site/transit/latest.json`, which the app reads. A local build
+  there with `--out ../website/data/transit` (gitignored here) is what
+  the app prefers when present. Routes match by number within their
   network; routes no feed has show as having no timetable data (OSM's
   `interval` tags aren't used). A layer of stops can show only the stops of
   the routes on the map ("only the bus stops on these routes"): the routes'

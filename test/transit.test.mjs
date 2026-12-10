@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { matchRoute, freqClass } from "../js/plugins/transit/gtfs.js";
 import { layerFilter } from "../js/core/data.js";
 import { enrichLayer, fieldByKey, classesPresent, pluginCredits, virtualKeys } from "../js/plugins/index.js";
-import { splitCSV, wait, parseCSV, feedList } from "../tools/build-transit.mjs";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, applyActions, withoutExcluded, routeStops, isStopLayer } from "../js/core/spec.js";
 import { parseRequest } from "../js/core/parse.js";
@@ -115,14 +114,6 @@ test("bus stops: only the stops of the routes on the map", () => {
   assert.ok(isStopLayer({ tags: { highway: "bus_stop" } }) && isStopLayer({ tags: { public_transport: ["platform", "station"] } }) && !isStopLayer({ tags: { leisure: "park" } }));
 });
 
-test("GTFS build helpers", () => {
-  assert.deepEqual(splitCSV('1,"Queen, River",,3'), ["1", "Queen, River", "", "3"]);
-  assert.deepEqual(splitCSV('a,"say ""hi""",b'), ["a", 'say "hi"', "b"]);
-  // Busier direction, average wait in the band.
-  assert.equal(wait({ 0: [600, 615, 630, 645], 1: [600, 630] }, 600, 660), 15);
-  assert.equal(wait({ 0: [500] }, 600, 660), null);
-});
-
 test("routes match feeds found in the catalogue, by their agencies' names", () => {
   const stl = { id: "mdb-3190", name: "Société de transport de Laval", agencies: [{ name: "Société de transport de Laval" }], routes: { 12: { ref: "12", waits: waits(15) }, "942": { ref: "942", waits: waits(30) } } };
   const stm = { id: "mdb-2126", name: "Société de transport de Montréal (STM)", agencies: [{ name: "Société de transport de Montréal" }], routes: { 51: { ref: "51", waits: waits(10) }, 12: { ref: "12", waits: waits(20) } } };
@@ -160,22 +151,6 @@ test("US feeds: copies of one feed, lines named by colour or branch", () => {
   assert.equal(matchRoute(all, route("Far Rockaway", "Long Island Rail Road")).id, "4");
   // Different feeds with the same route number still can't be told apart.
   assert.equal(matchRoute([kcm("mdb-267"), { ...bus, agencies: [{ name: "King County Metro" }] }], route("8", "King County Metro")), null);
-});
-
-test("the feeds to build: the catalogue's active ones in the countries asked for", () => {
-  const csv = [
-    "id,data_type,location.country_code,provider,name,status,redirect.id,urls.authentication_type,urls.latest,urls.license,note",
-    'mdb-1,gtfs,CA,Grand River Transit,,active,,0,https://x/1.zip,https://lic,"a note, with a comma\nand a line break"',
-    "mdb-2,gtfs,CA,Old Transit,,deprecated,,0,https://x/2.zip,,",
-    "mdb-3,gtfs,CA,Keyed Transit,,active,,2,https://x/3.zip,,",
-    "mdb-4,gtfs,US,US Transit,,active,,0,https://x/4.zip,,",
-    "mdb-5,gtfs,CA,Moved Transit,,active,mdb-9,0,https://x/5.zip,,",
-    "gbfs-6,gbfs,CA,Bikes,,active,,0,https://x/6.json,,",
-  ].join("\r\n");
-  assert.equal(parseCSV(csv)[0].note, "a note, with a comma\nand a line break");
-  const list = feedList({ catalog: { countries: ["CA"] }, networks: { "mdb-1": ["GRT"] }, feeds: [{ id: "extra", name: "Extra", url: "https://y" }] }, csv);
-  assert.deepEqual(list.map((f) => f.id), ["mdb-1", "extra"]);
-  assert.deepEqual(list[0], { id: "mdb-1", name: "Grand River Transit", url: "https://x/1.zip", country: "CA", license: "https://lic", networks: ["GRT"] });
 });
 
 test("the feeds behind the routes shown are credited, on the map and in SVG exports", async () => {
