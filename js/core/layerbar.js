@@ -34,7 +34,7 @@ const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
  * @param {{ catalog?: object, fields?: object[] }} opts  fields: the facts its plugins add (js/plugins/)
  * @returns {{ items: { key, name, values, badges, color, category, length, area, facts, features }[],
  *   unnamed: number, length: number, area: number,
- *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n }[] }[] }}
+ *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n, match }[] }[] }}
  *   categories: the things by the field the layer is coloured by; breakdowns:
  *   by the other fields that say how many of each.
  */
@@ -100,7 +100,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
   // How many of each, for fields that say so (base lifts: js/plugins/lifts/index.js).
   const breakdowns = classFields.filter((f) => f.breakdown && f !== colorField).map((f) => {
-    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length }));
+    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length, match: { value: c.value } }));
     return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };
   }).filter((b) => b.counts.some((c) => c.n));
   return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns, totals: totalsOf(fields, feats) };
@@ -133,7 +133,22 @@ function fitCounts(f, items) {
   const shown = new Set(top.map(([v]) => v));
   const other = items.filter((i) => (i.values[f.key] || []).some((v) => !shown.has(v))).length;
   const none = items.filter((i) => !(i.values[f.key] || []).length).length;
-  return [...top.map(([v, c]) => ({ label: humanize(v), n: c })), ...(other ? [{ label: "other", n: other }] : []), ...(none ? [{ label: f.none || `no ${f.label} given`, n: none }] : [])];
+  return [...top.map(([v, c]) => ({ label: humanize(v), n: c, match: { value: v } })),
+    ...(other ? [{ label: "other", n: other, match: { other: [...shown] } }] : []),
+    ...(none ? [{ label: f.none || `no ${f.label} given`, n: none, match: { none: true } }] : [])];
+}
+
+/**
+ * Whether a thing is among those a breakdown's count counts (its
+ * `match`), for filtering the list to them: a value it has, "other" (a
+ * value not among those shown) or none.
+ */
+export function inCount(item, key, match) {
+  const v = item.values?.[key];
+  const vs = v === undefined ? [] : [].concat(v);
+  if (match.none) return !vs.length;
+  if (match.other) return vs.some((x) => !match.other.includes(x));
+  return vs.includes(match.value);
 }
 const rank = (order, id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
 // A way's parts (cut at the area's outline) carry its whole length: once each.
@@ -211,6 +226,30 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
   }
   const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), first(a.values?.[field.key])) - rank(field.classes.map((c) => c.value), first(b.values?.[field.key])) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
   return [...items].sort(cmp || byField || name);
+}
+
+// "Chinese or Indian", "Italian; Patio": those picked from a layer's breakdowns (js/main.js), in words.
+export function pickedText(picks) {
+  const by = new Map();
+  for (const p of picks) by.set(p.key, [...(by.get(p.key) || []), p.label]);
+  return [...by.values()].map((ls) => (ls.length > 2 ? `${ls.slice(0, -1).join(", ")} or ${ls.at(-1)}` : ls.join(" or "))).join("; ");
+}
+
+// Whether a thing is among those picked: any of each breakdown's picks, for every breakdown picked from.
+export function picksTest(s, picks) {
+  const by = new Map();
+  for (const p of picks) { const t = pickTest(s, p); if (t) by.set(p.key, [...(by.get(p.key) || []), t]); }
+  return (it) => [...by.values()].every((ts) => ts.some((t) => t(it)));
+}
+
+// The test for a breakdown's or colour's entry, picked ({ key, label }), in this summary: (item) => boolean; null if it has none such.
+export function pickTest(s, pick) {
+  if (pick.key === "category") {
+    const c = s.categories.find((x) => x.label === pick.label);
+    return c ? (it) => it.category?.id === c.id : null;
+  }
+  const c = s.breakdowns.find((b) => b.key === pick.key)?.counts.find((x) => x.label === pick.label);
+  return c?.match ? (it) => inCount(it, pick.key, c.match) : null;
 }
 
 /** Whether a thing is in view: any of it (inside the area) in the box [w, s, e, n]. */

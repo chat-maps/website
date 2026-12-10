@@ -83,3 +83,11 @@ test("no osm query (tests, files): left alone", async () => {
   assert.equal(park.properties["_inside.inside"], undefined);
   assert.ok(r.fields.some((f) => f.key === "inside.has"));
 });
+
+test("fixed classes pick too: a lift's base or mid-mountain", async () => {
+  const { inCount } = await import("../js/core/layerbar.js");
+  const item = { values: { "lifts.base": true } };
+  assert.equal(inCount(item, "lifts.base", { value: true }), true);
+  assert.equal(inCount(item, "lifts.base", { value: false }), false);
+  assert.equal(inCount({ values: {} }, "lifts.base", { none: true }), true);
+});
