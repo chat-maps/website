@@ -1778,8 +1778,8 @@ function setExcluded(l, props, out) {
   $("#undo").disabled = state.busy || !state.history.length;
 }
 
-// `suggest`: layers the user just asked for: offer places to show what
-// they cut whole (see suggestPlaces).
+// `suggest`: layers the user just asked for (true: all of `ids`, or a Set
+// of some): offer places to show what they cut whole (see suggestPlaces).
 async function fetchLayers(ids, { suggest = false } = {}) {
   const spec = state.spec;
   const area = areaGeometry();
@@ -1822,14 +1822,15 @@ async function fetchLayers(ids, { suggest = false } = {}) {
     }
     renderMap();
     renderPanel();
-    if (suggest && state.data.has(id)) suggestPlaces(l);
+    if ((suggest === true || suggest?.has?.(id)) && state.data.has(id)) suggestPlaces(l);
   }
 }
 
-async function refetchAll() {
+// `suggest`: the layers to offer places for (see fetchLayers).
+async function refetchAll(suggest = false) {
   state.data.clear();
   if (!(await resolveArea())) return;
-  await fetchLayers(state.spec.layers.map((l) => l.id));
+  await fetchLayers(state.spec.layers.map((l) => l.id), { suggest });
 }
 
 // ---------- chat ----------
@@ -1916,7 +1917,8 @@ async function onSend() {
     for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
     renderPanel();
     renderMap();
-    if (ch.placesChanged) await refetchAll();
+    // A new area and a new layer at once ("ski areas in chatel"): offers for the layer.
+    if (ch.placesChanged) await refetchAll(ch.refetch);
     else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch], { suggest: true });
   } catch (err) {
     console.error(err);
