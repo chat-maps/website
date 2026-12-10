@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { downtownOf, circlePart, circleOutline, circleRing, resized, CIRCLE_KM, MIN_KM, MAX_KM } from "../js/core/downtown.js";
-import { nearestFirst, downtownCount, downtownKm2, downtownOrder, kmBetween, offerFor } from "../js/core/parts.js";
+import { nearestFirst, downtownCount, downtownKm2, downtownOrder, downtownPlan, isDowntownName, kmBetween, offerFor } from "../js/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });
@@ -96,4 +96,41 @@ test("downtownOrder: a part bigger than the downtown waits till last", () => {
   assert.deepEqual(o.parts.map((p) => p.osm), ["a", "b", "c", "islands"]);
   assert.equal(o.n, 3);
   assert.equal(o.km2, 5);
+});
+
+test("isDowntownName: a city's own downtown, by name", () => {
+  for (const n of ["Downtown", "City Centre", "Central Business District", "Centro", "Innenstadt", "Mitte", "Downtown Calgary"]) assert.ok(isDowntownName(n, "Calgary"), n);
+  for (const n of ["Downtown Yonge East", "Downtown Commercial Core", "Etobicoke City Centre", "Altstadt", "Downtown Eastside"]) assert.ok(!isDowntownName(n, "Toronto"), n);
+});
+
+// Sets as the boundary file has them, with their parts summed up.
+const setOf = (set, kind, coverage, parts) => ({ set, kind, count: parts.length, coverage, ids: parts.map((p) => p.id), parts });
+const part = (id, name, lon, lat, km2 = 1) => ({ id, name, lon, lat, km2 });
+
+test("downtownPlan: a part the city names Downtown, near its label point, alone to start with", () => {
+  const ps = [part("r1", "Old Town", 0, 0), part("r2", "Downtown", 0.01, 0, 1.4), part("r3", "Riverside", 0.02, 0), part("r4", "Uptown", 0.05, 0)];
+  const plan = downtownPlan({ name: "Red Deer", label_lon: 0, label_lat: 0, population: 1e5, sets: JSON.stringify([setOf("L10", "district", 0.9, ps)]) });
+  assert.equal(plan.n, 1);
+  assert.equal(plan.named.osm, "r2");
+  assert.deepEqual(plan.parts.map((p) => p.osm), ["r2", "r1", "r3", "r4"]);
+});
+
+test("downtownPlan: a named downtown in a set too thin to offer otherwise (Green Bay's districts, 16%)", () => {
+  const ps = [part("r2", "Downtown", 0.01, 0), part("r3", "Riverside", 0.02, 0), part("r4", "Uptown", 0.05, 0)];
+  const plan = downtownPlan({ name: "Green Bay", label_lon: 0, label_lat: 0, sets: JSON.stringify([setOf("L10", "district", 0.16, ps)]) });
+  assert.equal(plan.named.osm, "r2");
+  assert.equal(plan.kind, "district");
+});
+
+test("downtownPlan: a named one more than 3 km off isn't the city's (Dundas's in Hamilton)", () => {
+  const ps = [part("r2", "Central Business District", 0.08, 0), part("r3", "A", 0.01, 0), part("r4", "B", 0.02, 0)];
+  assert.equal(downtownPlan({ name: "Hamilton", label_lon: 0, label_lat: 0, sets: JSON.stringify([setOf("L10", "district", 0.35, ps)]) }), null);
+  const plan = downtownPlan({ name: "Hamilton", label_lon: 0, label_lat: 0, sets: JSON.stringify([setOf("L10", "district", 0.9, ps)]) });
+  assert.equal(plan.named, undefined);
+  assert.equal(plan.parts[0].osm, "r3");
+});
+
+test("downtownOrder: a small city's own downtown, bigger than its 2 km², isn't put off (St. Louis)", () => {
+  const ps = [{ osm: "dt", centre: [0, 0.005], size: 3.3 }, { osm: "a", centre: [0, 0.02], size: 1 }];
+  assert.deepEqual(downtownOrder(ps, [0, 0], 3e5).parts.map((p) => p.osm), ["dt", "a"]);
 });

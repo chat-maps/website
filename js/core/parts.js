@@ -191,8 +191,50 @@ export const downtownKm2 = (population) => Math.min(15, Math.max(2, (DOWNTOWN_KM
 export function downtownOrder(summary, middle, population) {
   const km2 = downtownKm2(population);
   const near = nearestFirst(summary, middle);
-  const parts = [...near.filter((p) => (p.size || 0) <= km2), ...near.filter((p) => (p.size || 0) > km2)];
+  // ("Bigger than the whole downtown" at least 5 km²: a small city's own
+  // downtown, St. Louis's 3.3 km², isn't put off.)
+  const big = (p) => (p.size || 0) > Math.max(km2, 5);
+  const parts = [...near.filter((p) => !big(p)), ...near.filter(big)];
   return { parts, n: downtownCount(parts, km2), km2 };
+}
+
+// A part named as a city's downtown: "Downtown" (Pittsburgh, Portland),
+// "Downtown Calgary", "City Centre" (Windsor), "Central Business District"
+// (Hamilton), "Centro", "Innenstadt", "Mitte", "Ville-Marie" isn't (a name).
+const DOWNTOWN_NAME = /^(?:downtown|city cent(?:re|er)|central business district|cbd|centre-ville|centro|centrum|innenstadt|innere stadt|stadtmitte|mitte|binnenstad)$/;
+export const isDowntownName = (name, city = "") => {
+  const n = String(name || "").toLowerCase().trim();
+  const c = String(city || "").toLowerCase().trim();
+  return DOWNTOWN_NAME.test(n) || (!!c && (n === `downtown ${c}` || n === `${c} downtown` || n === `${c} city centre` || n === `${c} city center`));
+};
+
+/**
+ * A city's downtown from its boundary-file properties: its parts in the
+ * order downtown takes them, how many it starts with (`n`) and what they
+ * are (`kind`); null when it has no parts to take. A part named as its
+ * downtown ("Downtown", "City Centre"; isDowntownName) within 3 km of the
+ * label point is the downtown as the city has it: alone to start with,
+ * then its nearest neighbours. It may be in a set that covers too little
+ * of the city to offer otherwise (Hamilton's districts, 35%). Else the
+ * finest set's parts nearest the label point (downtownOrder).
+ * @returns {{ parts: object[], n: number, kind: string, named?: object } | null}
+ */
+export function downtownPlan(props, name = props?.name_en || props?.name) {
+  if (!Number.isFinite(props?.label_lon) || !Number.isFinite(props?.label_lat)) return null;
+  const middle = [props.label_lon, props.label_lat];
+  let raw = [];
+  try { raw = JSON.parse(props.sets || "[]"); } catch {}
+  const summed = (s) => (Array.isArray(s.parts) ? s.parts : []).filter((p) => Number.isFinite(p?.lon) && Number.isFinite(p?.lat)).map((p) => ({ osm: p.id, name: p.name_en || p.name, centre: [p.lon, p.lat], size: p.km2 || 0 }));
+  const named = raw.flatMap((s) => summed(s).filter((p) => isDowntownName(p.name, name) && kmBetween(middle, p.centre) <= 3).map((p) => ({ p, s })))
+    .sort((a, b) => kmBetween(middle, a.p.centre) - kmBetween(middle, b.p.centre))[0];
+  const finest = partSets(props).filter((s) => s.summary?.length >= 3).at(-1);
+  // Where the named one is in the finest set, that set; else its own.
+  const set = finest && (!named || finest.ids.includes(named.p.osm)) ? finest : named ? { kind: named.s.kind || "part", summary: summed(named.s) } : null;
+  if (!set) return null;
+  const { parts, n } = downtownOrder(set.summary, middle, props.population);
+  if (!named) return { parts, n, kind: set.kind };
+  const own = parts.find((p) => p.osm === named.p.osm) || named.p;
+  return { parts: [own, ...parts.filter((p) => p.osm !== own.osm)], n: 1, kind: set.kind, named: own };
 }
 
 /**
@@ -332,11 +374,10 @@ function fromSummaries(place, sets, props) {
   const choices = fromSummaries1(place, sets, props);
   // Downtown first: the finest set's parts nearest the label point (picked
   // on its own card, js/main.js, where it can be made bigger or smaller).
-  const finest = sets.at(-1);
-  if (Number.isFinite(props.label_lon) && Number.isFinite(props.label_lat) && finest.summary.length >= 3) {
-    const { parts: sorted, n } = downtownOrder(finest.summary, [props.label_lon, props.label_lat], props.population);
-    const parts = sorted.slice(0, n);
-    choices.unshift({ label: `Downtown: ${countOf(n, finest.kind)}`, sample: parts.slice(0, 3).map((p) => p.name), parts: null, ids: parts.map((p) => p.osm), summary: parts, downtown: true });
+  const plan = downtownPlan(props, place.name);
+  if (plan) {
+    const parts = plan.parts.slice(0, plan.n);
+    choices.unshift({ label: `Downtown: ${countOf(plan.n, plan.kind)}`, sample: parts.slice(0, 3).map((p) => p.name), parts: null, ids: parts.map((p) => p.osm), summary: parts, downtown: true });
   }
   return choices;
 }

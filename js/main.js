@@ -2497,7 +2497,9 @@ function offerDowntown(place, dt, held) {
       return drawParts([circle()], new Set([`${place.osm}:downtown`]));
     }
     const ps = chosen();
-    text.textContent = `${name}: ${countOf(ps.length, dt.kind)}${ps.length ? ` (${ps.slice(0, 4).map((p) => p.name).join(", ")}${ps.length > 4 ? "…" : ""})` : ""}. Click parts on the map to add or leave out.`;
+    // (A part the city names as its downtown, said so while it's all of it.)
+    const own = dt.named && ps.length === 1 && ps[0].osm === dt.named.osm ? `, as ${place.name} names it in OpenStreetMap` : "";
+    text.textContent = `${name}: ${countOf(ps.length, dt.kind)}${ps.length ? ` (${ps.slice(0, 4).map((p) => p.name).join(", ")}${ps.length > 4 ? "…" : ""}${own})` : ""}. Click parts on the map to add or leave out.`;
     go.disabled = !ps.length;
     smaller.disabled = ps.length <= 1;
     bigger.disabled = ps.length >= order.length;

@@ -4,7 +4,9 @@
 // city hall. Where the city has parts (a set with summaries), downtown is
 // those nearest that point, about 5 km² of them for a city of 1.3 million,
 // more for a bigger one (parts.js downtownOrder); where it hasn't (Seattle
-// today), a circle round the point, within the city. Either way the user
+// today), a circle round the point, within the city. A city that names a
+// part as its downtown ("Downtown" in Pittsburgh, "City Centre" in
+// Windsor) gets that part. Either way the user
 // can make it bigger or smaller.
 //
 // A circle is kept with a map as a recipe ({ of, lon, lat, km }), drawn
@@ -12,7 +14,7 @@
 // is, js/core/parts.js), so a map follows OSM.
 
 import polygonClipping from "../vendor/polygon-clipping.js";
-import { partSets, centreOf, boxOf, downtownOrder, reader, polys, round5 } from "./parts.js";
+import { centreOf, boxOf, downtownPlan, reader, polys, round5 } from "./parts.js";
 
 export const CIRCLE_KM = 1.5;
 export const MIN_KM = 0.5;
@@ -67,11 +69,8 @@ export async function downtownOf(osm, opts = {}) {
   const place = { osm, name: pr.name_en || pr.name, geometry: f.geometry };
   const middle = Number.isFinite(pr.label_lon) && Number.isFinite(pr.label_lat) ? [pr.label_lon, pr.label_lat] : centreOf(f.geometry).centre;
   if (!middle) return null;
-  // The finest set covering half the place or more, with its parts summed up.
-  const finest = partSets(pr).filter((s) => s.summary?.length >= 3).at(-1);
-  if (finest) {
-    const { parts, n } = downtownOrder(finest.summary, middle, pr.population);
-    return { place, middle, kind: finest.kind, parts, n };
-  }
+  // Its own (a part named "Downtown"), or the parts nearest its middle (parts.js downtownPlan).
+  const plan = downtownPlan(pr, place.name);
+  if (plan) return { place, middle, kind: plan.kind, parts: plan.parts, n: plan.n, named: plan.named };
   return { place, middle, kind: "circle", circle: { lon: middle[0], lat: middle[1], km: CIRCLE_KM } };
 }
