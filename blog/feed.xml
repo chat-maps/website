@@ -5,8 +5,51 @@
   <link href="https://maps.cldellow.com/blog" />
   <link rel="self" href="https://maps.cldellow.com/blog/feed.xml" />
   <id>https://maps.cldellow.com/blog</id>
-  <updated>2026-12-08T13:00:00Z</updated>
+  <updated>2026-12-09T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
+  <entry>
+    <title>Choosing what to map</title>
+    <link href="https://maps.cldellow.com/blog/choosing-what-to-map" />
+    <id>https://maps.cldellow.com/blog/choosing-what-to-map</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary>How Chat Maps helps you pick the extents of your map.</summary>
+    <content type="html">&lt;p&gt;The first step in making a map is defining the area of interest. Chat Maps&amp;#39; goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it&amp;#39;ll guide you to a reasonable choice.&lt;/p&gt;
+&lt;p&gt;It matters because Chat Maps is built on &lt;a href=&quot;https://docs.geodesk.com/why-geodesk&quot;&gt;GeoDesk&amp;#39;s GOB files&lt;/a&gt;. These are heavyweight, as they&amp;#39;re essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.&lt;/p&gt;
+&lt;p&gt;Chat Maps enables that in a few different ways.&lt;/p&gt;
+&lt;h2 id=&quot;basic-usage-map-a-medium-sized-city&quot;&gt;Basic usage: map a medium-sized city&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;parks in kitchener&lt;/code&gt; just plops Kitchener into frame and shows you parks. There&amp;#39;s no performance issue.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/kitchener-parks.23e9c5456e.webp&quot; alt=&quot;Selection_956.png&quot;&gt;&lt;/p&gt;
+&lt;h2 id=&quot;objects-that-straddle-boundaries&quot;&gt;Objects that straddle boundaries&lt;/h2&gt;
+&lt;p&gt;Kitchener is actually one of three cities that make up the Tri-Cities. The others are Waterloo and Cambridge (a city which is, itself, composed of Galt, Hespeler and Preston -- recursion!).&lt;/p&gt;
+&lt;p&gt;Services in the cities have become intertwined over time.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;transit in kitchener&lt;/code&gt; realizes that showing just Kitchener might be suboptimal -- you won&amp;#39;t see how the transit lines run into adjacent communities.&lt;/p&gt;
+&lt;p&gt;It prompts you, in somewhat broken English:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/kitchener-transit-prompt.14ffff61b6.webp&quot; alt=&quot;Selection_957.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;If you accept the suggestion, your map extent increases, resulting in a correct system map:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/waterloo-region-transit.7a29dd6490.webp&quot; alt=&quot;Selection_958.png&quot;&gt;&lt;/p&gt;
+&lt;h2 id=&quot;large-cities&quot;&gt;Large cities&lt;/h2&gt;
+&lt;p&gt;Some cities are just sprawling metropolises. When you try to map them, Chat Maps will let you...but first it&amp;#39;ll confirm that&amp;#39;s what you really want, as it does in the case of Toronto:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/toronto-prompt.91194e8f33.webp&quot; alt=&quot;Selection_961.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Hovering the buttons shows previews to communicate the granularity being proposed.&lt;/p&gt;
+&lt;p&gt;For example, if you were to click &amp;quot;5 districts and the rest&amp;quot;, you&amp;#39;d see, roughly, the pre-amalgamation cities, and could pick which to include or exclude:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/toronto-five-districts.d7bb88f2e5.webp&quot; alt=&quot;Selection_962.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Similarly for wards, if politics is more your jam:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/toronto-wards.937d87cf60.webp&quot; alt=&quot;Selection_963.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Or districts, if neighbourhoods are your focus:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/toronto-neighbourhoods.3cfd1fbe82.webp&quot; alt=&quot;Selection_966.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Of course, you could always jump straight to the area of interest, for example by starting with &lt;code&gt;schools in east york&lt;/code&gt;&lt;/p&gt;
+&lt;h2 id=&quot;downtowns&quot;&gt;Downtowns&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;downtown &amp;lt;city name&amp;gt;&lt;/code&gt; is another popular target for mappers.&lt;/p&gt;
+&lt;p&gt;Sometimes, the city has an administrative boundary in OSM that is suitably named -- &lt;code&gt;Downtown&lt;/code&gt;, &lt;code&gt;Central Business District&lt;/code&gt;, &lt;code&gt;Centre-ville&lt;/code&gt; and so on.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;downtown victoria&lt;/code&gt;, for example, is &lt;a href=&quot;https://www.openstreetmap.org/relation/3431131#map=14/48.42473/-123.36232&amp;amp;layers=Y&quot;&gt;relation 3431131&lt;/a&gt;, so it shows:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/downtown-victoria.e0b4fbb5bb.webp&quot; alt=&quot;Selection_968.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Chicago lacks a clearly labeled downtown, so Chat Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/downtown-chicago.3dcff9d530.webp&quot; alt=&quot;Selection_969.png&quot;&gt;&lt;/p&gt;
+&lt;p&gt;And Seattle, tech utopia that it is, doesn&amp;#39;t have any neighbourhood relations mapped as polygons in OSM. So Chat Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://chat-maps-r2.cldellow.com/site/blog/downtown-seattle.9f8b480b38.webp&quot; alt=&quot;Selection_970.png&quot;&gt;&lt;/p&gt;
+&lt;h2 id=&quot;conclusion&quot;&gt;Conclusion&lt;/h2&gt;
+&lt;p&gt;These little affordances have built up over time as I used the app. I imagine there are still rough edges to be smoothed out. If you notice one, let me know.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Use case: exploring multimodal trips in new cities</title>
     <link href="https://maps.cldellow.com/blog/exploring-multimodal-trips" />
