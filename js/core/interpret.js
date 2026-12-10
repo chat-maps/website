@@ -3,7 +3,7 @@
 // users get.
 
 import { applyActions } from "./spec.js";
-import { findPlaces, spotPlaces } from "./places.js";
+import { findPlaces, spotPlaces, normalize } from "./places.js";
 import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
@@ -25,13 +25,15 @@ import { filterRequest, colorRequest } from "./where.js";
  *   that house number in the box (null: the area; js/core/data.js findAddress), to pin an address
  * @param {(layer: object) => object[]} [o.fields]  a layer's resolved fields (js/plugins/), for filters
  *   on them ("only 3+ beds": js/core/where.js)
+ * @param {object[]} [o.picked]  places picked from the suggestions as the message was typed (place-index
+ *   entries, issue #82): each is the place its name means in the message, still said there
  * @returns {Promise<{reply: object, by: "parser"|"nobody", suggestions: object[], pinChoices: object[], filterChoices: object[],
  *   changes: {placesChanged: boolean, refetch: Set<string>, notes: string[], missingPlaces: string[]}}>}
  *   by "nobody": the message wasn't understood; `suggestions` are catalog concepts its words point to.
  *   filterChoices: filters its words could mean, one per field ({ layer, where, what, label }), or
  *   fields to colour by ({ layer, colorBy, what, label }), to offer.
  */
-export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress, fields }) {
+export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress, fields, picked = [] }) {
   // A link to data a plugin reads (a Google Sheet) is a layer of it, whatever else the message says (below).
   const given = sourceIn(text);
   // A filter on a layer's fields ("only houses without a date sold"): just that.
@@ -44,7 +46,7 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   }
   // Counts as dots ("renters and owners as dots in Victoria"): a dots layer, and the places said.
   const dots = given ? null : dotsIn(text);
-  const spotted = given ? [] : await spotPlaces(text, { near, fetch });
+  const spotted = given ? [] : withPicked(await spotPlaces(text, { near, fetch }), picked, text);
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   // "pin 35 Dekay St" is an address to pin, and "pin kaufman lofts" a name
   // to pin, whatever else their words could be.
@@ -73,9 +75,10 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   let placesSet = false;
   let notFound = null;
   const setPlaces = async () => {
-    const named = spec.places.map((p) => spotted.find((s) => typeof p === "string" && label(s).toLowerCase() === p.toLowerCase()) || p);
+    // (A picked place by its name too: "zoom to Waterloo" is the Waterloo picked.)
+    const named = spec.places.map((p) => spotted.find((s) => typeof p === "string" && (label(s).toLowerCase() === p.toLowerCase() || (s.picked && normalize(s.name) === normalize(p)))) || p);
     const { found, missing } = await findPlaces(named, { near, fetch });
-    spec.places = found;
+    spec.places = found.map(({ picked: _, ...p }) => p);
     missingPlaces = missing;
     placesSet = true;
   };
@@ -236,6 +239,16 @@ function layersNamed(spec, text) {
 function removable(spec, text) {
   const hits = layersNamed(spec, text);
   return (hits.length ? hits : spec.layers).map((l) => ({ remove: l.id, name: layerName(l) }));
+}
+
+// The places spotted in a message, with those picked as it was typed: a
+// picked place is the one its name means, wherever it is, in place of any
+// spotted in its words. Only those still named in the message count.
+function withPicked(spotted, picked, text) {
+  const said = ` ${normalize(text)} `;
+  const named = picked.filter((p) => said.includes(` ${normalize(p.name)} `)).map((p) => ({ ...p, picked: true }));
+  const within = (s) => named.some((p) => ` ${normalize(p.name)} `.includes(` ${normalize(s.said || s.name)} `) || p.osm === s.osm);
+  return [...named, ...spotted.filter((s) => !within(s))].sort((a, b) => said.indexOf(` ${normalize(a.said || a.name)} `) - said.indexOf(` ${normalize(b.said || b.name)} `));
 }
 
 const MOVE_TO = /^(?:please\s+|can you\s+|could you\s+)*(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))\s+(.+?)[\s.!?]*$/i;

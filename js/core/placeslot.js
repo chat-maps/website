@@ -1,0 +1,40 @@
+// The place being typed at the end of a chat message, to suggest places
+// from the place index as you type (issue #82): after a word that sets the
+// area ("parks in wat", "cafés near kit"), one that moves the map ("zoom to
+// tor", "map of cha"), "add" ("add wat"), or "and" after one of those
+// ("parks in guelph and kitch"). A comma doesn't start another: "waterloo,
+// ont" is Waterloo in Ontario.
+
+// Words that move the map, as js/core/interpret.js MOVE_TO reads them.
+const MOVE = String.raw`(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))`;
+const LEAD = String.raw`^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)*`;
+const TRIGGERS = [
+  ["move", new RegExp(`${LEAD}${MOVE}\\s+`, "i")],
+  ["add", new RegExp(`${LEAD}add\\s+`, "i")],
+];
+const PLACE_WORD = /(?:^|\s)(?:in|at|near|around)\s+/gi;
+const AND = /\s+(?:and|&)\s+/gi;
+
+/**
+ * The place being typed at the end of `text`, or null: { start, typed, after }.
+ * `start`: where its name starts in `text`; `after`: "move", "add", "in"
+ * (a place word) or "and" (another place after one of those).
+ */
+export function placeSlot(text) {
+  const s = String(text);
+  const ends = []; // [index where a name would start, after]
+  for (const [after, re] of TRIGGERS) {
+    const m = re.exec(s);
+    if (m) ends.push([m[0].length, after]);
+  }
+  for (const m of s.matchAll(PLACE_WORD)) ends.push([m.index + m[0].length, "in"]);
+  if (!ends.length) return null;
+  const [start, after] = ends.sort((a, b) => b[0] - a[0])[0];
+  let at = start, kind = after;
+  // "in guelph and kitch": the last of a list of places.
+  for (const m of s.slice(start).matchAll(AND)) at = start + m.index + m[0].length, kind = "and";
+  const typed = s.slice(at);
+  // A name, not yet a sentence: two letters or more, a few words at most.
+  if (typed.replace(/[^\p{L}\p{N}]/gu, "").length < 2 || typed.trim().split(/\s+/).length > 5 || /^\s/.test(typed)) return null;
+  return { start: at, typed, after: kind };
+}

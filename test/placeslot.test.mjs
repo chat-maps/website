@@ -1,0 +1,70 @@
+// Places suggested as you type the area in a chat message (issue #82):
+// where the place's name starts (js/core/placeslot.js), and the place picked
+// being the one the message means (js/core/interpret.js).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { placeSlot } from "../js/core/placeslot.js";
+import { localPlacesFetch } from "../tools/local-places.mjs";
+import { prepareCatalog } from "../js/core/catalog.js";
+import { emptySpec } from "../js/core/spec.js";
+import { interpret } from "../js/core/interpret.js";
+import { searchPlaces } from "../js/core/places.js";
+
+const slot = (text) => {
+  const s = placeSlot(text);
+  return s && [s.typed, s.after, text.slice(0, s.start)];
+};
+
+test("the place being typed: after in/at/near/around, the words that move the map, add, and 'and'", () => {
+  assert.deepEqual(slot("parks in wat"), ["wat", "in", "parks in "]);
+  assert.deepEqual(slot("cafés near Kitch"), ["Kitch", "in", "cafés near "]);
+  assert.deepEqual(slot("ski runs at whistler bl"), ["whistler bl", "in", "ski runs at "]);
+  assert.deepEqual(slot("zoom to tor"), ["tor", "move", "zoom to "]);
+  assert.deepEqual(slot("move the map to Chât"), ["Chât", "move", "move the map to "]);
+  assert.deepEqual(slot("map of par"), ["par", "move", "map of "]);
+  assert.deepEqual(slot("please go to gue"), ["gue", "move", "please go to "]);
+  assert.deepEqual(slot("add wat"), ["wat", "add", "add "]);
+  assert.deepEqual(slot("parks in guelph and kitch"), ["kitch", "and", "parks in guelph and "]);
+  assert.deepEqual(slot("parks in Waterloo, ont"), ["Waterloo, ont", "in", "parks in "], "a comma narrows, it doesn't start another");
+});
+
+test("no place being typed: no slot, a letter only, or a sentence", () => {
+  for (const text of ["parks", "parks and trails", "parks in", "parks in w", "parks in ", "zoom to", "bike lanes in the area with the most riders now"]) assert.equal(placeSlot(text), null, text);
+  assert.equal(placeSlot("parks and trails and"), null);
+});
+
+const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+const places = localPlacesFetch();
+const near = [-80.5, 43.45]; // Kitchener: "waterloo" alone is Waterloo, Ontario
+const iowa = (await searchPlaces("waterloo iowa", { fetch: places, limit: 1 }))[0];
+
+test("a place picked is the one the message means, not the nearest of that name", async () => {
+  assert.equal(iowa.osm, "r129219");
+  for (const text of ["zoom to Waterloo", "parks in Waterloo", "map of Waterloo"]) {
+    const spec = emptySpec();
+    await interpret({ catalog, spec, text, near, fetch: places, picked: [iowa] });
+    assert.deepEqual(spec.places.map((p) => [p.osm, p.name]), [["r129219", "Waterloo"]], text);
+    assert.equal("picked" in spec.places[0], false, "not kept with the map");
+  }
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "zoom to Waterloo", near, fetch: places });
+  assert.equal(spec.places[0].osm, "r2062154", "without it: the nearest");
+});
+
+test("'add <place>' adds the place picked; places picked but no longer said don't count", async () => {
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "parks in Guelph", near, fetch: places });
+  await interpret({ catalog, spec, text: "add Waterloo", near, fetch: places, picked: [iowa] });
+  assert.deepEqual(spec.places.map((p) => p.osm), [spec.places[0].osm, "r129219"]);
+  assert.equal(spec.places[0].name, "Guelph");
+  const s2 = emptySpec();
+  await interpret({ catalog, spec: s2, text: "parks in Guelph", near, fetch: places, picked: [iowa] });
+  assert.deepEqual(s2.places.map((p) => p.name), ["Guelph"]);
+});
+
+test("several places, one of them picked", async () => {
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "parks in Guelph and Waterloo", near, fetch: places, picked: [iowa] });
+  assert.deepEqual(spec.places.map((p) => [p.name, p.osm === "r129219"]), [["Guelph", false], ["Waterloo", true]]);
+});
