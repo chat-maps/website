@@ -2,8 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readHeader, readFeature, featureOffsets, indexBytes } from "../js/core/fgb.js";
-import { idIndex } from "../tools/boundaries.mjs";
-import { open } from "../packages/rangetrie/src/index.js";
+import { boundaryIndex } from "../tools/boundaries.mjs";
 
 // Written by DuckDB's GDAL FlatGeobuf driver, as the boundary build writes
 // (a polygon with a hole, a multipolygon, an empty field); see issue #67.
@@ -40,18 +39,25 @@ test("each feature's bytes, by id, read as the FlatGeobuf library reads the whol
   assert.deepEqual(JSON.parse(mine.w2.properties.parents), ["r1", "r3"]);
 });
 
-test("the id index finds each feature's bytes", async () => {
-  const ids = idIndex(file);
-  const fetch = async (_url, opts = {}) => {
-    const m = /bytes=(\d+)-(\d+)/.exec(opts.headers?.Range || opts.headers?.range || "");
-    const body = m ? ids.subarray(+m[1], +m[2] + 1) : ids;
-    return new Response(body, { status: m ? 206 : 200 });
-  };
-  const index = await open("http://x/boundaries.ids", { fetch });
-  const h = readHeader(bytes);
-  for (const id of ["r1", "w2", "r3", "r4"]) {
-    const rec = (await index.lookup(id)).records.find((r) => r.key === id);
-    const [offset, length] = new TextDecoder().decode(rec.data).split(" ").map(Number);
-    assert.equal(readFeature(read(offset, length), h).properties.osm, id);
+test("the id index: sorted lines in pages; each page's first id in the pointer; every feature's bytes", () => {
+  const { pointer, idx } = boundaryIndex(file, { pageBytes: 64 });
+  assert.match(pointer.version, /^[0-9a-f]{16}$/);
+  assert.equal(pointer.fgb, `boundaries-${pointer.version}.fgb`);
+  assert.equal(pointer.idx, `boundaries-${pointer.version}.idx`);
+  assert.equal(pointer.count, 9);
+  assert.equal(pointer.featuresStart, readHeader(bytes).featuresStart);
+  assert.equal(pointer.idxBytes, idx.length);
+  const lines = new TextDecoder().decode(idx).trim().split("\n").map((l) => l.split("\t"));
+  const ids = lines.map(([id]) => id);
+  assert.deepEqual(ids, [...ids].sort(), "sorted by id");
+  assert.ok(pointer.pages.length > 1, "more than one page");
+  for (const [k, [first, at]] of pointer.pages.entries()) {
+    const end = k + 1 < pointer.pages.length ? pointer.pages[k + 1][1] : idx.length;
+    assert.ok(end - at <= 64);
+    assert.equal(new TextDecoder().decode(idx.subarray(at, end)).split("\t")[0], first);
   }
+  const h = readHeader(bytes);
+  for (const [id, offset, length] of lines) assert.equal(readFeature(read(+offset, +length), h).properties.osm, id);
+  // The same file, the same version; another file, another.
+  assert.equal(boundaryIndex(file).pointer.version, pointer.version);
 });

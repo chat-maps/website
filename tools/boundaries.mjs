@@ -1,7 +1,11 @@
 // The boundary file (issue #67): the polygons of the places in the place
 // index that have one, for the app's outlines and for anyone else.
 //
-//   boundaries.fgb    FlatGeobuf with its spatial index, one feature per place:
+//   boundaries.json   the pointer: which files make up the current build
+//                     (named by the features' SHA-256, so a reader never
+//                     mixes two builds), and the id index's pages.
+//   boundaries-<hash>.fgb
+//                     FlatGeobuf with its spatial index, one feature per place:
 //                     osm ("r123", "w456": the place index's ids), name,
 //                     name_en, kind, admin_level, wikidata, population,
 //                     qrank, and JSON lists of ids: parents (the places
@@ -10,8 +14,11 @@
 //                     admin level it shares a stretch of border with).
 //                     Also districts, wards and neighbourhoods (below).
 //                     Polygons simplified to about 10 m, each on its own.
-//   boundaries.ids    rangetrie (packages/rangetrie): each osm id to its
-//                     feature's bytes in boundaries.fgb, "<offset> <length>".
+//   boundaries-<hash>.idx
+//                     the id index: a line per feature, "<osm>\t<offset>\t<length>",
+//                     sorted by osm id (as strings), cut into pages of about
+//                     16 KB. The pointer lists each page's first id and where
+//                     it starts, so finding a feature is one read of a page.
 //
 // Built from the place build's tables (tools/build-places-osm.mjs): b, the
 // admin places and settlements, dk, the destinations, and from rels and
@@ -26,8 +33,8 @@
 
 import { openSync, readSync, closeSync, statSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { build } from "../packages/rangetrie/src/build.js";
-import { featureOffsets } from "../js/core/fgb.js";
+import { createHash } from "node:crypto";
+import { featureOffsets, readHeader } from "../js/core/fgb.js";
 
 /** About 10 m, in degrees. */
 export const TOLERANCE = 0.0001;
@@ -135,15 +142,25 @@ COPY (
 ) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
 
   step("boundaries: id index…");
-  const ids = join(outDir, "boundaries.ids");
-  writeFileSync(ids, idIndex(fgb));
+  const { pointer, idx } = boundaryIndex(fgb);
+  writeFileSync(join(outDir, "boundaries.idx"), idx);
+  writeFileSync(join(outDir, "boundaries.json"), JSON.stringify(pointer));
   const [{ n, parts }] = await all(`SELECT (SELECT count(*) FROM bnd) AS n, (SELECT count(*) FROM bsub) AS parts`);
-  step(`boundaries: ${n} places and ${parts} parts, ${(statSync(fgb).size / 1e9).toFixed(2)} GB (${fgb}), id index ${(statSync(ids).size / 1e6).toFixed(1)} MB`);
-  return { fgb, ids };
+  step(`boundaries: ${n} places and ${parts} parts, ${(statSync(fgb).size / 1e9).toFixed(2)} GB (${fgb}), id index ${(idx.length / 1e6).toFixed(1)} MB in ${pointer.pages.length} pages; build ${pointer.version}`);
+  return { fgb, pointer };
 }
 
-/** The id index of a FlatGeobuf file whose first column is the osm id. */
-export function idIndex(file) {
+/** Bytes of a page of the id index, at most (a line longer than that has one to itself). */
+export const PAGE_BYTES = 16 * 1024;
+
+/**
+ * The id index and pointer (boundaries.json) for a FlatGeobuf file whose
+ * first column is the osm id: { pointer: { version, fgb, idx, headerBytes
+ * (the header, without the spatial index after it), featuresStart, count, idxBytes, pages: [[first id, offset in idx], ...] }, idx: bytes }.
+ * The published names carry the version: the features' SHA-256, shortened.
+ */
+export function boundaryIndex(file, { pageBytes = PAGE_BYTES } = {}) {
+  const size = statSync(file).size;
   const fd = openSync(file, "r");
   const read = (offset, length) => {
     const buf = Buffer.alloc(length);
@@ -151,9 +168,30 @@ export function idIndex(file) {
     return new Uint8Array(buf.buffer, buf.byteOffset, length);
   };
   try {
-    const rows = [];
-    for (const { id, offset, length } of featureOffsets(read, statSync(file).size)) rows.push({ key: id, score: 0, data: `${offset} ${length}` });
-    return build(rows, { meta: { file: "boundaries.fgb", data: "<offset> <length>" } });
+    const hash = createHash("sha256");
+    for (let at = 0; at < size; at += 64 << 20) hash.update(read(at, Math.min(64 << 20, size - at)));
+    const version = hash.digest("hex").slice(0, 16);
+    let header = readHeader(read(0, Math.min(size, 4096)));
+    const headerBytes = header.need ?? 12 + Buffer.from(read(8, 4)).readUInt32LE(0);
+    if (header.need) header = readHeader(read(0, header.need));
+    const rows = [...featureOffsets(read, size)].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const pages = [];
+    const lines = [];
+    let at = 0, pageStart = -1;
+    for (const { id, offset, length } of rows) {
+      const line = Buffer.from(`${id}\t${offset}\t${length}\n`);
+      if (pageStart < 0 || at + line.length - pageStart > pageBytes) {
+        pages.push([id, at]);
+        pageStart = at;
+      }
+      lines.push(line);
+      at += line.length;
+    }
+    const idx = Buffer.concat(lines);
+    return {
+      pointer: { version, fgb: `boundaries-${version}.fgb`, idx: `boundaries-${version}.idx`, headerBytes, featuresStart: header.featuresStart, count: header.count, idxBytes: idx.length, pages },
+      idx: new Uint8Array(idx.buffer, idx.byteOffset, idx.length),
+    };
   } finally {
     closeSync(fd);
   }

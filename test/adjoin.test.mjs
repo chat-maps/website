@@ -1,15 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { idIndex } from "../tools/boundaries.mjs";
+import { boundaryFiles } from "./boundaryfiles.mjs";
 import { placement, touches, shareInside, areaOf } from "../js/core/adjoin.js";
 
 // test/fixtures/boundaries-sample.fgb, served with byte ranges. Square (r1,
 // 0..1) and East (r4, 1..2) are neighbours in Region (r3, -1..3 × -1..2);
 // Lake Park (w6) is in East; West (r9) and Township (r10, north of West with
 // a gap) are in County (r8, -1..0); Far Reserve (w7) is in Township.
-const fgbFile = new URL("./fixtures/boundaries-sample.fgb", import.meta.url).pathname;
-const files = { "boundaries.fgb": new Uint8Array(readFileSync(fgbFile)), "boundaries.ids": idIndex(fgbFile) };
+const { files } = boundaryFiles();
 const fetch = async (url, opts = {}) => {
   const bytes = files[String(url).split("/").pop()];
   const m = /bytes=(\d+)-(\d+)/.exec(opts.headers?.Range || "");

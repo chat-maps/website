@@ -1,15 +1,18 @@
-// Places' outlines from the boundary file (issue #67): boundaries.fgb, a
-// FlatGeobuf of every place in the place index that has a polygon, and
-// boundaries.ids, a rangetrie from each place's id ("r123", "w456") to its
-// feature's bytes. One outline is two or three small reads; the tiles
-// (js/core/data.js fetchOutline) are the fallback.
+// Places' outlines from the boundary file (issue #67; tools/boundaries.mjs):
+// boundaries.json, a small pointer naming the current build's files and
+// listing the pages of its id index; boundaries-<hash>.fgb, a FlatGeobuf of
+// every place in the place index that has a polygon (and parts of places:
+// districts, neighbourhoods); boundaries-<hash>.idx, its id index, a line
+// per feature ("r123\t<offset>\t<length>") sorted by id. One outline is a
+// page of the index and the feature: two small reads, once the pointer and
+// the file's header are in. The tiles (js/core/data.js fetchOutline) are
+// the fallback.
 
-import { open } from "../../packages/rangetrie/src/index.js";
 import { readHeader, readFeature } from "./fgb.js";
 
 export const BOUNDARIES = "https://chat-maps-r2.cldellow.com/site/boundaries/";
 
-// The id index and the file's header, opened once per fetch function and
+// The open build (pointer, header, pages read), once per fetch function and
 // address (tests pass their own fetch).
 const opened = new WeakMap();
 
@@ -28,11 +31,13 @@ function openFile(fetchFn, base) {
   opened.set(fetchFn, byBase);
   if (!byBase.has(base)) {
     const p = (async () => {
-      const url = base + "boundaries.fgb";
-      const [index, first] = await Promise.all([open(base + "boundaries.ids", { fetch: fetchFn }), range(fetchFn, url, 0, 4096)]);
-      let header = readHeader(first);
-      if (header.need) header = readHeader(await range(fetchFn, url, 0, header.need));
-      return { index, header, url };
+      // (Not from the browser's cache: a new build may be out.)
+      const res = await fetchFn(base + "boundaries.json", { cache: "no-cache" });
+      if (!res.ok) throw new Error(`${base}boundaries.json: HTTP ${res.status}`);
+      const pointer = await res.json();
+      const url = base + pointer.fgb;
+      const header = readHeader(await range(fetchFn, url, 0, pointer.headerBytes));
+      return { pointer, header, url, idx: base + pointer.idx, pages: new Map() };
     })();
     p.catch(() => byBase.delete(base)); // try again next time
     byBase.set(base, p);
@@ -40,19 +45,57 @@ function openFile(fetchFn, base) {
   return byBase.get(base);
 }
 
+// Where a feature's bytes are, from its page of the id index: [offset, length] or null.
+async function locate(fetchFn, file, osm) {
+  const { pointer, pages } = file;
+  // The last page whose first id is at most osm.
+  let lo = 0, hi = pointer.pages.length - 1;
+  if (hi < 0 || osm < pointer.pages[0][0]) return null;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (pointer.pages[mid][0] <= osm) lo = mid;
+    else hi = mid - 1;
+  }
+  if (!pages.has(lo)) {
+    const start = pointer.pages[lo][1], end = lo + 1 < pointer.pages.length ? pointer.pages[lo + 1][1] : pointer.idxBytes;
+    const p = range(fetchFn, file.idx, start, end - start).then((b) => new TextDecoder().decode(b).split("\n"));
+    p.catch(() => pages.delete(lo));
+    pages.set(lo, p);
+  }
+  for (const line of await pages.get(lo)) {
+    const [id, offset, length] = line.split("\t");
+    if (id === osm) return [Number(offset), Number(length)];
+  }
+  return null;
+}
+
 /**
  * A place's feature from the boundary file (geometry and properties:
  * name, kind, parents, children, neighbours, …), or null if it has none.
  * With `maxBytes`, also null if its feature is bigger than that (a long
  * coastline: slow to fetch). Throws when the file can't be read.
+ *
+ * A page open while a new build went out may hold an old pointer: its
+ * files gone, or (were they ever replaced in place) another place's bytes
+ * where this one's were. Either way the pointer is read again, once.
  */
 export async function boundaryOf(osm, { fetch: fetchFn = globalThis.fetch, base = BOUNDARIES, maxBytes = Infinity } = {}) {
-  const { index, header, url } = await openFile(fetchFn, base);
-  const rec = (await index.lookup(osm)).records.find((r) => r.key === osm);
-  if (!rec) return null;
-  const [offset, length] = rec.text.split(" ").map(Number);
-  if (length > maxBytes) return null;
-  return readFeature(await range(fetchFn, url, offset, length), header);
+  for (let attempt = 0; ; attempt++) {
+    const opening = openFile(fetchFn, base);
+    const file = await opening;
+    try {
+      const at = await locate(fetchFn, file, osm);
+      if (!at) return null;
+      if (at[1] > maxBytes) return null;
+      const f = readFeature(await range(fetchFn, file.url, at[0], at[1]), file.header);
+      if (f.properties.osm !== osm) throw new Error(`boundary file: ${osm} read as ${f.properties.osm}`);
+      return f;
+    } catch (err) {
+      if (attempt > 0) throw err;
+      // Forget this build (unless another call has already) and read the pointer again.
+      if (opened.get(fetchFn)?.get(base) === opening) opened.get(fetchFn).delete(base);
+    }
+  }
 }
 
 // A (Multi)Polygon's box.

@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { idIndex } from "../tools/boundaries.mjs";
+import { boundaryFiles } from "./boundaryfiles.mjs";
 
 // A stand-in for js/core/gobworker.js: the first query finds the archive replaced
 // by a newer nightly build; after an open with fresh: true, queries work.
@@ -31,8 +30,7 @@ test("a newer nightly build going live mid-session: queries other than layers (a
 const offline = async () => { throw new Error("offline"); };
 
 // The boundary file (issue #67), served from test/fixtures with byte ranges.
-const fgbFile = new URL("./fixtures/boundaries-sample.fgb", import.meta.url).pathname;
-const files = { "boundaries.fgb": new Uint8Array(readFileSync(fgbFile)), "boundaries.ids": idIndex(fgbFile) };
+const { files } = boundaryFiles();
 const asked = [];
 const served = async (url, opts = {}) => {
   const bytes = files[String(url).split("/").pop()];
@@ -50,7 +48,7 @@ test("an outline comes from the boundary file when it has the place, in a few sm
   assert.equal(g.coordinates.length, 2, "with its hole");
   assert.deepEqual(g.coordinates[0][0], [0, 0]);
   assert.equal(seen.length, before, "no tiles read");
-  assert.ok(asked.every((a) => !a.endsWith("boundaries.fgb")), "only byte ranges of the big file");
+  assert.ok(asked.every((a) => !a.endsWith(".fgb")), "only byte ranges of the big file");
   // Another place: the index and header are open already.
   const n = asked.length;
   assert.equal((await fetchOutline({ osm: "w2", bbox: [0.5, 0.5, 0.8, 0.8] }, { fetch: served })).type, "MultiPolygon");

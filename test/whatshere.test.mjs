@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { idIndex } from "../tools/boundaries.mjs";
+import { boundaryFiles } from "./boundaryfiles.mjs";
 
 // A stand-in for js/core/gobworker.js. The box's tiles hold boundary
 // relations r1 (in the boundary file), r5 (a ward it hasn't got) and r6 (a
@@ -29,8 +28,7 @@ globalThis.Worker = class {
   }
 };
 
-const fgbFile = new URL("./fixtures/boundaries-sample.fgb", import.meta.url).pathname;
-const files = { "boundaries.fgb": new Uint8Array(readFileSync(fgbFile)), "boundaries.ids": idIndex(fgbFile) };
+const { files } = boundaryFiles();
 const served = async (url, opts = {}) => {
   const bytes = files[String(url).split("/").pop()];
   const m = /bytes=(\d+)-(\d+)/.exec(opts.headers?.Range || "");

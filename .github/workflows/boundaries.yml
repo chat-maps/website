@@ -1,8 +1,10 @@
 # The boundary file (issue #67): joins the parts tools/publish-boundaries.mjs
 # uploaded to site/boundaries/parts/ (the upload proxy takes one request per
-# file, too small for 2.4 GB), checks them against their SHA-256 sums,
-# publishes site/boundaries/boundaries.fgb and boundaries.ids, and removes
-# the parts. Run by hand, after the upload.
+# file, too small for 2.9 GB), checks them against their SHA-256 sums, and
+# publishes the build: its boundaries-<hash>.fgb and .idx, then the pointer
+# boundaries.json that names them. Then removes the parts and builds older
+# than the one before (pages open since then may still read it). Run by
+# hand, after the upload.
 name: Boundary file
 
 on:
@@ -35,12 +37,32 @@ jobs:
           mkdir work
           aws s3 cp "$parts" work/ --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
           ls -l work
-          for f in boundaries.fgb boundaries.ids; do
+          names=$(awk '{print $2}' work/sha256sums)
+          for f in $names; do
             cat $(ls work/$f.* | sort) > "$f"
           done
           sha256sum -c work/sha256sums
-          # The features first, then the index that points into them.
-          aws s3 cp boundaries.fgb "s3://$BUCKET/site/boundaries/boundaries.fgb" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
-          aws s3 cp boundaries.ids "s3://$BUCKET/site/boundaries/boundaries.ids" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          site="s3://$BUCKET/site/boundaries"
+          # The build before this one: kept, for pages that opened it.
+          previous=$(aws s3 cp "$site/boundaries.json" - --endpoint-url "$R2_ENDPOINT" 2>/dev/null | jq -r '.version // empty' || true)
+          current=$(jq -r .version boundaries.json)
+          # The build's files first, then the pointer to them.
+          for f in $names; do
+            [ "$f" = boundaries.json ] && continue
+            aws s3 cp "$f" "$site/$f" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          done
+          aws s3 cp boundaries.json "$site/boundaries.json" --content-type application/json --cache-control no-cache --endpoint-url "$R2_ENDPOINT" --only-show-errors
           aws s3 rm "$parts" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
-          aws s3 ls "s3://$BUCKET/site/boundaries/" --endpoint-url "$R2_ENDPOINT"
+          # Older builds, and the files from before builds had their own names.
+          aws s3 ls "$site/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | while read -r f; do
+            case "$f" in
+              boundaries.fgb|boundaries.ids) ;;
+              boundaries-"$current".*|boundaries-"$previous".*) continue ;;
+              boundaries-*) ;;
+              *) continue ;;
+            esac
+            [ -n "$previous" ] || [ "$f" = boundaries.fgb ] || [ "$f" = boundaries.ids ] || continue
+            aws s3 rm "$site/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+            echo "removed $f"
+          done
+          aws s3 ls "$site/" --endpoint-url "$R2_ENDPOINT"

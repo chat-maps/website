@@ -2,14 +2,16 @@
 //
 //   node tools/publish-boundaries.mjs [DIR]     (default out/boundaries/)
 //
-// boundaries.fgb (2.4 GB) is too big for the upload proxy (tools/media.mjs:
-// one request per file), so this uploads it and boundaries.ids in 50 MB
-// parts to site/boundaries/parts/, with their SHA-256 sums, and starts the
-// "Boundary file" workflow (.github/workflows/boundaries.yml). That joins
-// the parts, checks the sums, publishes site/boundaries/boundaries.fgb and
-// .ids (fixed names: a rebuild replaces them) and removes the parts.
-
-import { closeSync, mkdtempSync, openSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
+// DIR holds a build (tools/boundaries.mjs): boundaries.fgb, boundaries.idx
+// and boundaries.json, the pointer, which names them as published:
+// boundaries-<hash>.fgb and .idx. The .fgb (2.9 GB) is too big for the upload
+// proxy (tools/media.mjs: one request per file), so this uploads the files in
+// 50 MB parts to site/boundaries/parts/, with their SHA-256 sums, and starts
+// the "Boundary file" workflow (.github/workflows/boundaries.yml). That joins
+// the parts, checks the sums, publishes the build's files and then the
+// pointer (a reader never sees a pointer to files not yet there), and
+// deletes builds older than the one before.
+import { closeSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -19,10 +21,12 @@ import { upload } from "./media.mjs";
 const PART = 50 * 1024 * 1024;
 const dir = process.argv[2] || new URL("../out/boundaries/", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "boundaries-"));
+const pointer = JSON.parse(readFileSync(join(dir, "boundaries.json"), "utf8"));
 const sums = [];
 try {
-  for (const name of ["boundaries.fgb", "boundaries.ids"]) {
-    const file = join(dir, name);
+  // Published name <- local file.
+  for (const [name, local] of [[pointer.fgb, "boundaries.fgb"], [pointer.idx, "boundaries.idx"], ["boundaries.json", "boundaries.json"]]) {
+    const file = join(dir, local);
     const size = statSync(file).size;
     const whole = createHash("sha256");
     const fd = openSync(file, "r");
@@ -45,7 +49,7 @@ try {
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
-console.log("parts uploaded; starting the Boundary file workflow");
+console.log(`parts of build ${pointer.version} uploaded; starting the Boundary file workflow`);
 try {
   execFileSync("gh", ["workflow", "run", "boundaries.yml", "--ref", "main"], { stdio: "inherit" });
 } catch {
