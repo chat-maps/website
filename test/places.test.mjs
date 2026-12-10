@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "../packages/rangetrie/src/build.js";
+import { build } from "../packages/prefixshards/src/build.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { normalize, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
 
@@ -20,7 +20,7 @@ const FAKE = [
   line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
   line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
 ];
-const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })));
+const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })), { keyOf: (l) => l.split("\t")[1] });
 let fetched = [];
 // Serves the pointer at any *.json URL and the index file by range.
 const fakeFetch = async (url, init) => {
@@ -93,6 +93,21 @@ test("one letter waits; unknown prefixes are empty; the index is read once", asy
 const real = localPlacesFetch();
 
 const top = async (q, near) => (await searchPlaces(q, { fetch: real, near }))[0];
+
+test("index: two or three letters suggest cities, not tiny places of that name or countries", async () => {
+  const names = async (q, near) => (await searchPlaces(q, { fetch: real, near, limit: 4 })).map((p) => p.name);
+  const TORONTO = [-79.38, 43.65];
+  assert.equal((await top("san")).name, "San Francisco"); // not San, Mali
+  assert.equal((await top("wa")).name, "Washington"); // not Wa, Ghana
+  assert.equal((await top("to", TORONTO)).name, "Toronto"); // not Tô, Burkina Faso
+  assert.equal((await top("ha", TORONTO)).name, "Hamilton"); // nearby, not Hå, Norway or Hawaii
+  assert.equal((await top("mi", TORONTO)).name, "Mississauga"); // not Michigan
+  assert.ok(!(await names("ma")).includes("Malaysia"));
+  assert.ok((await names("ch")).includes("Chicago"));
+  // Typed in full, a country or a short name is still found.
+  assert.equal((await top("malaysia")).kind, "country");
+  assert.equal((await top("bonn", [13.4, 52.52])).name, "Bonn");
+});
 
 test("index: well-known places come first", async () => {
   assert.equal((await top("kitchener")).osm, "r2062153");

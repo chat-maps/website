@@ -1,8 +1,9 @@
 // Place search over a static index (built by tools/build-places-osm.mjs from
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
-// the index is one rangetrie file (packages/rangetrie) in the chat-maps R2
-// bucket, named by data/places.json, and each keystroke reads at most one
-// small block of it.
+// the index is one prefixshards file (packages/prefixshards) in the chat-maps
+// R2 bucket, named by data/places.json. Opening it reads its table of
+// contents; then each search is at most one request: for a short query, the
+// best 1,000 places under it; otherwise every place under it.
 //
 // Each place is a line, keyed by its name, tab-separated:
 //   osm  name  kind  context  w,s,e,n  qrankBucket  populationBucket
@@ -11,7 +12,7 @@
 // only has as a point; its box is then approximate. Parks, protected areas,
 // ski areas and universities have the town they're in first in their context.
 
-import { open } from "../../packages/rangetrie/src/index.js";
+import { open } from "../../packages/prefixshards/src/index.js";
 
 // Index into this list is the "kind" column.
 export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet",
@@ -31,6 +32,9 @@ export function normalize(s) {
 // Without spaces: "St. Albert", "st albert" and "stalbert" are one name, as
 // in the index.
 const compact = (s) => s.replace(/ /g, "");
+
+/** A line's key in the index, its name: the index doesn't store it twice. */
+export const placeKey = (line) => line.split("\t", 2)[1];
 
 export function parsePlace(line) {
   const [id, name, kind, context, bbox, q, p] = line.split("\t");
@@ -69,14 +73,22 @@ const boxKm2 = ([w, s, e, n]) => (e - w) * 111 * Math.cos((((s + n) / 2) * Math.
 // Haute-Savoie about 7,800.
 const MAPPABLE_KM2 = 20000;
 const TOO_BIG = 40; // about a city's lead from being nearby
+const BIG = 50; // about a country's lead over a big city
 
 function score(place, query, near) {
   // (+1 for a name the query starts as whole words: of one place's names,
   // "ubc" is UBC Vancouver rather than UBCV.)
   const name = normalize(place.name);
-  let s = place.q * 10 + place.p * 3 + (compact(name) === compact(query) ? 120 : 0) + (`${name} `.startsWith(`${query} `) ? 1 : 0);
-  // Nearby places first: up to the gap between a city and a world capital.
-  if (near) s += Math.max(0, 60 - 15 * Math.log10(1 + distanceKm(near, place.bbox)));
+  const typed = compact(query).length;
+  let s = place.q * 10 + place.p * 3 + (`${name} `.startsWith(`${query} `) ? 1 : 0);
+  // The whole name typed: worth more the longer it is. "paris" is Paris, but
+  // "san" is more likely San Francisco than San, Mali.
+  if (compact(name) === compact(query)) s += Math.min(120, 30 * (typed - 1));
+  // A place too big to map (a country, a state) is rarely what's meant
+  // before its whole name is typed.
+  else if (boxKm2(place.bbox) > MAPPABLE_KM2) s -= BIG;
+  // Nearby places first: up to the gap between a town and a world capital.
+  if (near) s += Math.max(0, 90 - 22.5 * Math.log10(1 + distanceKm(near, place.bbox)));
   return s;
 }
 
@@ -136,7 +148,7 @@ function loadIndex(url, fetchFn) {
         if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
         return res.json();
       })
-      .then((info) => info && open(info.url, { fetch: fetchFn }));
+      .then((info) => info && open(info.url, { fetch: fetchFn, keyOf: placeKey }));
     p.catch(() => indexes.delete(url));
     indexes.set(url, p);
   }
