@@ -1,6 +1,6 @@
 // Statistics Canada census figures by area: a layer's source (its features
-// aren't in OpenStreetMap). The files (built by tools/census/ on the
-// claude/census-data branch) are FlatGeobuf, read for the map's box only, one
+// aren't in OpenStreetMap). The files (built in chat-maps/data-census,
+// whose README describes them) are FlatGeobuf, read for the map's box only, one
 // per year and level; manifest.json describes every file's fields, and the
 // fields here are made from it, not listed by hand.
 //
