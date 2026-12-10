@@ -1,11 +1,13 @@
 // Builds the place index from OpenStreetMap alone (plus Wikidata QRank for
 // ranking). It replaced a build from Overture Maps divisions. Issue #1.
 //
-//   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--cache DIR] [--osmium PATH] [--no-upload]
+//   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--boundaries-out DIR] [--cache DIR] [--osmium PATH] [--no-upload]
 //
 // Writes the index file (places-<hash>.bin) into --out (default out/places/),
 // uploads it to the chat-maps R2 bucket and points data/places.json at it;
 // see tools/place-index.mjs. --no-upload stops after writing the file.
+// Also writes the boundary file (boundaries.fgb, boundaries.ids) into
+// --boundaries-out (default out/boundaries/); see tools/boundaries.mjs.
 //
 // Input: the filtered planet extract on R2 (pbfs/chatmaps-areas.osm.pbf, about
 // 2.7 GB: boundaries, places, parks and the like with the ways and nodes they
@@ -45,6 +47,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { closeGaps, parseOplRelation } from "./osm-relations.mjs";
 import { placeLine, buildIndex, writeIndex } from "./place-index.mjs";
+import { writeBoundaries } from "./boundaries.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -55,6 +58,7 @@ const PBF_URL = "https://chat-maps-r2.cldellow.com/pbfs/chatmaps-areas.osm.pbf";
 const QRANK_URL = "https://qrank.toolforge.org/download/qrank.csv.gz";
 const cacheDir = arg("--cache", join(tmpdir(), "chat-map-places-osm"));
 const outDir = arg("--out", new URL("../out/places/", import.meta.url).pathname);
+const boundariesDir = arg("--boundaries-out", new URL("../out/boundaries/", import.meta.url).pathname);
 const OSMIUM_URL = "https://github.com/cldellow/osmium-tool/releases/latest/download/osmium";
 mkdirSync(cacheDir, { recursive: true });
 
@@ -524,3 +528,8 @@ const lines = rows.map((r) =>
 );
 const info = { source: "osm", timestamp };
 writeIndex(buildIndex(lines, info), outDir, info, { upload: !args.includes("--no-upload") });
+
+// The places' polygons, for the app's outlines and anyone else (issue #67):
+// written to --boundaries-out, not uploaded (see tools/boundaries.mjs).
+mkdirSync(boundariesDir, { recursive: true });
+await writeBoundaries({ run, all, step, outDir: boundariesDir });
