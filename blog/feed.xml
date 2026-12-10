@@ -5,13 +5,13 @@
   <link href="https://maps.cldellow.com/blog" />
   <link rel="self" href="https://maps.cldellow.com/blog/feed.xml" />
   <id>https://maps.cldellow.com/blog</id>
-  <updated>2026-12-10T00:00:00Z</updated>
+  <updated>2026-12-09T12:00:00Z</updated>
   <author><name>Chat Maps</name></author>
   <entry>
     <title>Mapping census data in Chat Maps</title>
     <link href="https://maps.cldellow.com/blog/mapping-census-data-in-chat-maps" />
     <id>https://maps.cldellow.com/blog/mapping-census-data-in-chat-maps</id>
-    <updated>2026-12-10T00:00:00Z</updated>
+    <updated>2026-12-09T12:00:00Z</updated>
     <summary>Nerding out with data from the Chief Statistician of Canada.</summary>
     <content type="html">&lt;p&gt;I&amp;#39;ve long been fascinated by StatsCan&amp;#39;s census data. In 2018, I wrote a &lt;a href=&quot;https://cldellow.com/2018/06/22/sqlite-parquet-vtable.html&quot;&gt;sqlite extension to read parquet files&lt;/a&gt; just so I could futz around with census data.&lt;/p&gt;
 &lt;p&gt;Naturally, the next step is expanding that to Chat Maps.&lt;/p&gt;

@@ -1,6 +1,6 @@
 ---
 title: Mapping census data in Chat Maps
-date: 2026-12-10
+date: 2026-12-09T12:00
 description: "Nerding out with data from the Chief Statistician of Canada."
 ---
 
