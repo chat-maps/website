@@ -371,3 +371,75 @@ test("relationGeometry: an area's rings are its outer and inner members, not its
   assert.equal(geometry.type, "Polygon", "one ring: the city's own");
   assert.equal(geometry.coordinates.length, 1);
 });
+
+// A U-shaped lake, 0..100 square with a notch 40..60 wide cut down from the
+// top to y=40, its shore in eight ways, each in a tile of its own (tips 10..17)
+// that reaches just its way's box. The relation is in tile 1.
+function uLake() {
+  const shore = [
+    [[0, 100], [0, 0]], [[0, 0], [100, 0]], [[100, 0], [100, 100]], [[100, 100], [60, 100]],
+    [[60, 100], [60, 40]], [[60, 40], [40, 40]], [[40, 40], [40, 100]], [[40, 100], [0, 100]],
+  ];
+  const tiles = new Map();
+  const reach = new Map();
+  shore.forEach((pts, i) => {
+    const coords = Float64Array.from(pts.flat());
+    tiles.set(10 + i, { features: [{ type: 1, id: 100 + i, coords }], exports: [0] });
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    reach.set(10 + i, { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) });
+  });
+  const rel = { type: 2, id: 1, area: true, bounds: { minX: 0, minY: 0, maxX: 100, maxY: 100 }, members: shore.map((_, i) => ({ tip: 10 + i, tex: 0, role: "outer" })) };
+  tiles.set(1, { features: [rel], exports: [] });
+  const read = [];
+  const opts = {
+    getTile: async (tip) => { if (tip !== 1) read.push(tip); return tiles.get(tip) ?? null; },
+    costOf: (tip) => (tip === 1 ? 0 : 10),
+    reachOf: (tip) => reach.get(tip),
+  };
+  return { rel, tiles, read, opts };
+}
+const box = (minX, minY, maxX, maxY) => ({ minX, minY, maxX, maxY });
+
+test("areaOutside: a box in a lake's notch is outside it, found with no tile read", async () => {
+  const { areaOutside } = await import("../js/gob/index.js");
+  const { rel, read, opts } = uLake();
+  assert.equal(await areaOutside(1, rel, box(45, 60, 55, 70), opts), true);
+  assert.deepEqual(read, []); // straight up crosses no shore tile
+});
+
+test("areaOutside: a box in the lake is inside it; one counted crossing", async () => {
+  const { areaOutside } = await import("../js/gob/index.js");
+  const { rel, read, opts } = uLake();
+  assert.equal(await areaOutside(1, rel, box(10, 10, 20, 20), opts), false);
+  assert.equal(read.length, 1);
+});
+
+test("areaOutside: through the notch, three crossings is still inside", async () => {
+  const { areaOutside } = await import("../js/gob/index.js");
+  const { rel, read, opts } = uLake();
+  // In the left arm, with the shore up, left and down dear: the line goes right, across both notch walls and the far shore.
+  const dear = { ...opts, costOf: (tip) => ([10, 11, 17].includes(tip) ? 1000 : opts.costOf(tip)) };
+  assert.equal(await areaOutside(1, rel, box(10, 60, 20, 70), dear), false);
+  assert.deepEqual(read.sort(), [12, 14, 16]);
+});
+
+test("areaOutside: tiles whose reach covers the box are read for their ways' exact boxes", async () => {
+  const { areaOutside } = await import("../js/gob/index.js");
+  const { rel, read, opts } = uLake();
+  const wide = { ...opts, reachOf: (tip) => { const r = opts.reachOf(tip); return box(r.minX - 10, r.minY - 10, r.maxX + 10, r.maxY + 10); } };
+  assert.equal(await areaOutside(1, rel, box(45, 60, 55, 70), wide), true);
+  assert.deepEqual(read.sort(), [12, 14, 16]); // the notch's walls (near, but not in the box), then the far shore for the line
+});
+
+test("areaOutside: no answer when the shore may cross the box, a member is a relation, or a tile can't be read", async () => {
+  const { areaOutside } = await import("../js/gob/index.js");
+  let { rel, read, opts, tiles } = uLake();
+  assert.equal(await areaOutside(1, rel, box(35, 60, 45, 70), opts), false); // the notch's left wall
+  assert.deepEqual(read, [16]);
+  ({ rel, opts, tiles } = uLake());
+  tiles.set(10, { features: [{ type: 2, id: 9, bounds: box(0, 0, 0, 100) }], exports: [0] });
+  assert.equal(await areaOutside(1, rel, box(10, 10, 20, 20), opts), false);
+  ({ rel, opts, tiles } = uLake());
+  tiles.delete(10);
+  assert.equal(await areaOutside(1, rel, box(10, 10, 20, 20), opts), false);
+});

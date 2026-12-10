@@ -171,7 +171,7 @@ class Gob {
     const tiles = this.tilesFor(bbox);
     // bytes: compressed size of the query's tiles; downloaded: the part that
     // came over the network (the rest was in memory or in the store).
-    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0 };
+    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0, outsideRelations: 0 };
 
     let done = 0;
     const progress = () => onProgress?.({ phase: "tiles", done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
@@ -230,8 +230,20 @@ class Gob {
         }
       };
       relProgress();
+      const costOf = (tip) => (pinned.has(tip) || this.cache.has(tip) ? 0 : (this.catalog.tiles.get(tip)?.size ?? Infinity));
+      const reachOf = (tip) => {
+        const b = this.tileInfoFor(tip).bounds;
+        const w = b.maxX - b.minX + 1;
+        return { minX: b.minX - w, minY: b.minY - w, maxX: b.maxX + w, maxY: b.maxY + w };
+      };
       for (const { tip, rel } of matchedRelations) {
         signal?.throwIfAborted?.();
+        if (rel.area && (await areaOutside(tip, rel, box, { getTile, costOf, reachOf }))) {
+          stats.outsideRelations++;
+          assembled++;
+          relProgress();
+          continue;
+        }
         const { geometry, incomplete, clipped, stops } = await relationGeometry(tip, rel, getTile);
         assembled++;
         relProgress();
@@ -371,22 +383,111 @@ export async function relationGeometry(tip, rel, getTile) {
   return { geometry: collectionGeometry(lines, points), incomplete, clipped, stops };
 }
 
+// Is an area relation surely outside the box? Its record is kept in every
+// tile its bounding box touches, so a big lake turns up near places its shore
+// never reaches: Lake Huron in Kitchener, whose shore is 47 tiles and 50 MB
+// away. Rather than put it together to find that out:
+//
+// 1. A member stored in another tile lies within one tile's width of that
+//    tile (GeoDesk keeps a feature in a block of 2×2 tiles at its level).
+//    Only the tiles of members that could reach the box are read, for their
+//    exact boxes. If none reaches it, the outline doesn't cross the box, so
+//    the box is all inside the area or all outside it.
+// 2. Which: a line from the box's middle out past the area's bounds, in the
+//    direction with the fewest bytes of member tiles near it. An odd number of
+//    crossings with the members' ways is inside.
+//
+// False whenever it can't tell (members that are relations, tiles that can't
+// be read): the relation is then put together as before. reachOf(tip): where
+// a feature stored in that tile can be; costOf(tip): bytes to read it.
+export async function areaOutside(tip, rel, box, { getTile, costOf, reachOf }) {
+  const b = rel.bounds;
+  if (!rel.members || !b) return false;
+  const tile = await getTile(tip, false);
+  if (!tile) return false;
+  const members = [];
+  for (const m of rel.members) {
+    if (!AREA_ROLES.has(m.role || "")) continue;
+    if (m.local === undefined) {
+      members.push({ m, at: reachOf(m.tip) });
+      continue;
+    }
+    const f = tile.features[m.local];
+    if (!f) return false;
+    const at = featureBox(f);
+    if (at) members.push({ f, at });
+  }
+  // A member's own tile tells where it is exactly.
+  const resolve = async (member) => {
+    if (member.f) return true;
+    const t = await getTile(member.m.tip, true);
+    const idx = t ? t.exports[member.m.tex] : -1;
+    member.f = idx >= 0 ? t.features[idx] : undefined;
+    if (!member.f) return false;
+    member.at = featureBox(member.f);
+    return true;
+  };
+  for (const member of members) {
+    if (!boxesIntersect(member.at, box)) continue;
+    if (!(await resolve(member))) return false;
+    if (member.at && boxesIntersect(member.at, box)) return false;
+  }
+
+  // Half-units: the line never runs through a vertex (coordinates are integers).
+  const x = Math.floor((box.minX + box.maxX) / 2) + 0.5;
+  const y = Math.floor((box.minY + box.maxY) / 2) + 0.5;
+  const lines = [
+    { minX: x, maxX: b.maxX + 1, minY: y, maxY: y, cross: (sx, sy) => sx > x },
+    { minX: b.minX - 1, maxX: x, minY: y, maxY: y, cross: (sx, sy) => sx < x },
+    { minX: x, maxX: x, minY: y, maxY: b.maxY + 1, cross: (sx, sy) => sy > y },
+    { minX: x, maxX: x, minY: b.minY - 1, maxY: y, cross: (sx, sy) => sy < y },
+  ].map((line) => {
+    const near = members.filter(({ at }) => at && boxesIntersect(at, line));
+    const tips = new Set(near.filter(({ f }) => !f).map(({ m }) => m.tip));
+    let cost = 0;
+    for (const t of tips) cost += costOf(t);
+    return { ...line, near, cost, flat: line.minY === line.maxY };
+  });
+  const line = lines.reduce((a, c) => (c.cost < a.cost ? c : a));
+  if (!Number.isFinite(line.cost)) return false;
+
+  let crossings = 0;
+  for (const member of line.near) {
+    if (!(await resolve(member))) return false;
+    const f = member.f;
+    if (f.type === RELATION) return false;
+    if (f.type !== WAY || !f.coords) continue;
+    const c = f.coords;
+    for (let i = 2; i < c.length; i += 2) {
+      const x1 = c[i - 2], y1 = c[i - 1], x2 = c[i], y2 = c[i + 1];
+      if (line.flat) {
+        if (y1 > y !== y2 > y && line.cross(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1), y)) crossings++;
+      } else if (x1 > x !== x2 > x && line.cross(x, y1 + ((x - x1) * (y2 - y1)) / (x2 - x1))) crossings++;
+    }
+  }
+  return crossings % 2 === 0;
+}
+
+function featureBox(f) {
+  if (f.type === NODE) return f.x === undefined ? null : { minX: f.x, minY: f.y, maxX: f.x, maxY: f.y };
+  if (f.type === RELATION) return f.bounds || { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
+  if (!f.coords) return null;
+  const c = f.coords;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = 0; i < c.length; i += 2) {
+    if (c[i] < minX) minX = c[i];
+    if (c[i] > maxX) maxX = c[i];
+    if (c[i + 1] < minY) minY = c[i + 1];
+    if (c[i + 1] > maxY) maxY = c[i + 1];
+  }
+  return { minX, minY, maxX, maxY };
+}
+
 function featureIntersects(f, box) {
   if (f.type === NODE) {
     return f.x !== undefined && f.x >= box.minX && f.x <= box.maxX && f.y >= box.minY && f.y <= box.maxY;
   }
-  if (f.type === WAY) {
-    if (!f.coords) return false;
-    const c = f.coords;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (let i = 0; i < c.length; i += 2) {
-      if (c[i] < minX) minX = c[i];
-      if (c[i] > maxX) maxX = c[i];
-      if (c[i + 1] < minY) minY = c[i + 1];
-      if (c[i + 1] > maxY) maxY = c[i + 1];
-    }
-    return boxesIntersect({ minX, minY, maxX, maxY }, box);
-  }
+  if (f.type === WAY) return !!f.coords && boxesIntersect(featureBox(f), box);
   return !f.bounds || boxesIntersect(f.bounds, box);
 }
 
