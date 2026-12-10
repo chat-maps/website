@@ -52,3 +52,34 @@ export async function boundaryOf(osm, { fetch: fetchFn = globalThis.fetch, base 
   const [offset, length] = rec.text.split(" ").map(Number);
   return readFeature(await range(fetchFn, url, offset, length), header);
 }
+
+// A (Multi)Polygon's box.
+function boxOf(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  for (const poly of g.type === "Polygon" ? [g.coordinates] : g.coordinates) {
+    for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+  }
+  return [w, s, e, n];
+}
+
+/**
+ * The places next to the area's (same admin level, sharing a stretch of
+ * border), not in it, with their outlines: what to offer when routes run on
+ * past its edge (js/core/expand.js). Null when the boundary file hasn't got
+ * every place of the area (a place known only as a point): callers then
+ * look places up as before. Throws when the file can't be read.
+ * @returns {Promise<{ osm, name, kind: "admin", bbox, area, geometry }[] | null>}
+ */
+export async function neighbourCandidates(places, opts = {}) {
+  const have = new Set(places.map((p) => p.osm));
+  const own = await Promise.all(places.map((p) => boundaryOf(p.osm, opts)));
+  if (own.some((f) => !f)) return null;
+  const ids = [...new Set(own.flatMap((f) => JSON.parse(f.properties.neighbours || "[]")))].filter((id) => !have.has(id));
+  const found = await Promise.all(ids.map(async (osm) => ({ osm, f: await boundaryOf(osm, opts) })));
+  return found
+    .filter(({ f }) => f && /Polygon/.test(f.geometry?.type || ""))
+    .map(({ osm, f }) => {
+      const bbox = boxOf(f.geometry);
+      return { osm, name: f.properties.name_en || f.properties.name, kind: "admin", bbox, area: (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]), geometry: f.geometry };
+    });
+}

@@ -16,9 +16,9 @@ const { flatgeobuf } = globalThis;
 
 test("the header: columns in order, the count, where features start", () => {
   const h = readHeader(bytes);
-  assert.deepEqual(h.columns.map((c) => c.name), ["osm", "name", "name_en", "kind", "admin_level", "wikidata", "parents"]);
-  assert.equal(h.count, 3);
-  assert.equal(indexBytes(3, 16), 4 * 40);
+  assert.deepEqual(h.columns.map((c) => c.name), ["osm", "name", "name_en", "kind", "admin_level", "wikidata", "population", "qrank", "parents", "children", "neighbours"]);
+  assert.equal(h.count, 4);
+  assert.equal(indexBytes(4, 16), 5 * 40);
   assert.deepEqual(readHeader(bytes.subarray(0, 20)).need > 20, true);
 });
 
@@ -27,7 +27,7 @@ test("each feature's bytes, by id, read as the FlatGeobuf library reads the whol
   const mine = Object.fromEntries([...featureOffsets(read, bytes.length)].map(({ id, offset, length }) => [id, readFeature(read(offset, length), h)]));
   const theirs = [];
   for await (const f of flatgeobuf.deserialize(bytes)) theirs.push(f);
-  assert.equal(theirs.length, 3);
+  assert.equal(theirs.length, 4);
   for (const f of theirs) {
     const m = mine[f.properties.osm];
     assert.deepEqual(m.geometry, f.geometry, f.properties.osm);
@@ -49,7 +49,7 @@ test("the id index finds each feature's bytes", async () => {
   };
   const index = await open("http://x/boundaries.ids", { fetch });
   const h = readHeader(bytes);
-  for (const id of ["r1", "w2", "r3"]) {
+  for (const id of ["r1", "w2", "r3", "r4"]) {
     const rec = (await index.lookup(id)).records.find((r) => r.key === id);
     const [offset, length] = new TextDecoder().decode(rec.data).split(" ").map(Number);
     assert.equal(readFeature(read(offset, length), h).properties.osm, id);

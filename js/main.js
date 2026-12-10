@@ -1,4 +1,5 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
+import { neighbourCandidates } from "./core/boundaries.js";
 import { fetchLayer, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
@@ -2025,16 +2026,28 @@ async function suggestPlaces(l) {
   $("#log").append(note);
   $("#log").scrollTop = $("#log").scrollHeight;
   try {
-    let level = null;
+    // Routes: the area's neighbours, from the boundary file (js/core/boundaries.js);
+    // else, or when it hasn't got the area's places, the places at the cut
+    // routes' points, of the area's admin level, from the tiles.
+    let cands = null;
     if (kind === "admin") {
-      const osm = places[0]?.osm;
-      if (!adminLevels.has(osm)) adminLevels.set(osm, adminLevelOf(places[0]));
-      level = await adminLevels.get(osm);
-      if (!level) return;
+      cands = await neighbourCandidates(places).catch((err) => {
+        logEvent("error", `neighbours from the boundary file: ${err.message}`);
+        return null;
+      });
     }
-    const key = `${kind}:${level}`;
-    if (!placeCells.has(key)) placeCells.set(key, placeCache());
-    const cands = self ? areaCandidates(things, kind) : await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
+    if (!cands) {
+      let level = null;
+      if (kind === "admin") {
+        const osm = places[0]?.osm;
+        if (!adminLevels.has(osm)) adminLevels.set(osm, adminLevelOf(places[0]));
+        level = await adminLevels.get(osm);
+        if (!level) return;
+      }
+      const key = `${kind}:${level}`;
+      if (!placeCells.has(key)) placeCells.set(key, placeCache());
+      cands = self ? areaCandidates(things, kind) : await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
+    }
     for (const c of cands) c.tooBig = (await tilesFor(c.bbox)) > MAX_TILES;
     const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined], min });
     logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
