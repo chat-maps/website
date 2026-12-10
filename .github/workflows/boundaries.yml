@@ -1,0 +1,46 @@
+# The boundary file (issue #67): joins the parts tools/publish-boundaries.mjs
+# uploaded to site/boundaries/parts/ (the upload proxy takes one request per
+# file, too small for 2.4 GB), checks them against their SHA-256 sums,
+# publishes site/boundaries/boundaries.fgb and boundaries.ids, and removes
+# the parts. Run by hand, after the upload.
+name: Boundary file
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boundary-file
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.CHAT_MAPS_R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.CHAT_MAPS_R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  R2_ENDPOINT: https://ce5627cfc65c8b54d40bb91c0ba7298b.r2.cloudflarestorage.com
+  BUCKET: chat-maps
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Join, check and publish
+        run: |
+          set -euo pipefail
+          parts="s3://$BUCKET/site/boundaries/parts/"
+          mkdir work
+          aws s3 cp "$parts" work/ --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          ls -l work
+          for f in boundaries.fgb boundaries.ids; do
+            cat $(ls work/$f.* | sort) > "$f"
+          done
+          sha256sum -c work/SHA256SUMS
+          # The features first, then the index that points into them.
+          aws s3 cp boundaries.fgb "s3://$BUCKET/site/boundaries/boundaries.fgb" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 cp boundaries.ids "s3://$BUCKET/site/boundaries/boundaries.ids" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 rm "$parts" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 ls "s3://$BUCKET/site/boundaries/" --endpoint-url "$R2_ENDPOINT"
