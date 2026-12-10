@@ -1264,7 +1264,8 @@ function offerFilters(choices, text) {
 // highlighted in the message and sends it; Tab puts it in without sending
 // ("…and kitch…" next). After "add", layers are suggested too ("add par…":
 // Parks), so a list of places doesn't hide them: first when the words read
-// as a layer as spelt ("add parks", not "add paris"), else after the places. The place picked is the one the message means
+// as a layer as spelt ("add parks", not "add paris"), else right after the
+// first place. The place picked is the one the message means
 // (js/core/interpret.js `picked`).
 function setupPinSuggest() {
   const input = $("#input");
@@ -1286,7 +1287,7 @@ function setupPinSuggest() {
     const row = (c) => (!slot ? ["📍 ", c.offer || c.label] : c.layer ? ["＋ ", c.layer.name, el("span", { class: "muted" }, " · layer")] : ["⌖ ", describePlace(c.place)]);
     const hint = slot ? "Enter sends it; Tab puts it in the message" : "Enter pins it";
     list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); slot ? choose(c, true) : pick(c); } },
-      ...row(c), i === sel ? el("kbd", { title: hint }, "↵") : null)));
+      ...row(c), el("kbd", { title: hint }, "↵"))));
     list.hidden = !items.length;
   };
   const choose = (c, send) => (c.layer ? putLayer(c.layer, send) : putPlace(c.place, send));
@@ -1381,7 +1382,9 @@ function setupPinSuggest() {
       // After "add", layers too: first if the words already read as one ("add parks").
       const layers = at.after === "add" ? layerSuggestions(state.catalog, at.typed).map((layer) => ({ layer })) : [];
       const places = found.slice(0, layers.length ? 5 : 8).map((place) => ({ place }));
-      const items = placesFirst(at, state.catalog) ? [...places, ...layers] : [...layers, ...places];
+      // Places first: the first (Enter's), then the layers, then the rest, so
+      // the layers show without scrolling ("add sch": Schenectady, Schools, …).
+      const items = placesFirst(at, state.catalog) ? [...places.slice(0, 1), ...layers, ...places.slice(1)] : [...layers, ...places];
       show(items);
       if (!items.length) hide();
     }, 120);

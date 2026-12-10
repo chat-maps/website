@@ -202,11 +202,14 @@ body.has-side { grid-template-columns: 360px 1fr 320px; }
 @keyframes pinflash { from { background: #fdf0d5; } to { background: #fff; } }
 .herepop .here-pin { margin-top: 6px; font-size: 11px; }
 #pinsugg { position: absolute; z-index: 10; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 -2px 8px rgba(0,0,0,.12); max-height: 240px; overflow-y: auto; }
-#pinsugg li { padding: 5px 9px; cursor: pointer; }
+/* Every row keeps room for the highlight's left border and its ↵, so moving
+   the highlight doesn't reflow the list. */
+#pinsugg li { padding: 5px 9px 5px 6px; border-left: 3px solid transparent; cursor: pointer; }
 #pinsugg li { display: flex; align-items: baseline; gap: 4px; }
 #pinsugg li:hover { background: #f3f6fb; }
-#pinsugg li.sel { background: #dde8fa; box-shadow: inset 3px 0 0 var(--accent); }
-#pinsugg li kbd { margin-left: auto; padding: 0 5px; font: 12px/1.5 system-ui, sans-serif; color: var(--muted); border: 1px solid #c8d3e6; border-radius: 4px; background: #fff; }
+#pinsugg li.sel { background: #dde8fa; border-left-color: var(--accent); }
+#pinsugg li kbd { margin-left: auto; padding: 0 5px; font: 12px/1.5 system-ui, sans-serif; color: var(--muted); border: 1px solid #c8d3e6; border-radius: 4px; background: #fff; visibility: hidden; }
+#pinsugg li.sel kbd { visibility: visible; }
 #pinsugg li.muted { cursor: default; background: none; }
 
 /* Phones (js/sheet.js sets body.narrow): the map fills the screen; the panel
