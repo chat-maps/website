@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { countryOf, withBrands, namesBrands } from "../js/core/brands.js";
-import { placeCountries } from "../js/core/data.js";
+import { mapCountries } from "../js/core/data.js";
 import { layerFilter } from "../js/core/filters.js";
 import { parentsOf } from "../js/core/boundaries.js";
 import { boundaryFiles } from "./boundaryfiles.mjs";
@@ -59,13 +59,20 @@ test("a place's parents from the boundary file, read once", async () => {
   assert.deepEqual(await parentsOf("n5", opts), []);
 });
 
-test("the map's countries from its places; the world when there are none or one's isn't known", async () => {
+test("the map's countries: its places' from their parents; a place known only as a point, or a map with no places, the one at its middle", async () => {
   const countries = { r3: "FR" };
-  assert.deepEqual(await placeCountries([{ osm: "r1" }, { osm: "r4" }], countries, opts), ["FR"]);
-  assert.deepEqual(await placeCountries([{ osm: "r3" }], countries, opts), ["FR"]);
-  assert.equal(await placeCountries([{ osm: "r1" }, { osm: "n5" }], countries, opts), null);
-  assert.equal(await placeCountries([], countries, opts), null);
-  assert.equal(await placeCountries([{ osm: "r1" }], null, opts), null);
+  const asked = [];
+  const at = async (pt) => (asked.push(pt), pt[0] > 100 ? null : "CH");
+  const o = { ...opts, at };
+  assert.deepEqual(await mapCountries([{ osm: "r1" }, { osm: "r4" }], countries, o), ["FR"]);
+  assert.deepEqual(await mapCountries([{ osm: "r3" }], countries, o), ["FR"]);
+  assert.deepEqual(asked, [], "places with parents need no lookup");
+  assert.deepEqual(await mapCountries([{ osm: "r1" }, { osm: "n5", bbox: [6, 46, 7, 47] }], countries, o), ["FR", "CH"]);
+  assert.deepEqual(asked.pop(), [6.5, 46.5]);
+  assert.deepEqual(await mapCountries([], countries, { ...o, bbox: [6, 46, 8, 48] }), ["CH"], "no places: the map's box");
+  assert.deepEqual(asked.pop(), [7, 47]);
+  assert.equal(await mapCountries([], countries, { ...o, bbox: [150, 0, 152, 2] }), null, "the sea: the world's");
+  assert.equal(await mapCountries([{ osm: "r1" }], null, o), null, "no lists");
 });
 
 test("the built lists: Sherpa is a grocer in France, not in the US; codes for France and Réunion", () => {

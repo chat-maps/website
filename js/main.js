@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { fetchLayer, placeCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
+import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
@@ -1853,7 +1853,7 @@ async function fetchLayers(ids, { suggest = false } = {}) {
       // A list of brands ("@grocery-brands"): the map's countries' (issue #7).
       let asked = l;
       if (namesBrands(l)) {
-        const lists = await state.brandLists, codes = await placeCountries(spec.places, lists?.countries);
+        const lists = await state.brandLists, codes = await mapCountries(spec.places, lists?.countries, { bbox: spec.bbox });
         asked = withBrands(l, codes, lists);
         logEvent("data", `${l.id} brands: ${codes ? codes.join(", ") : "the world's"}`);
       }
