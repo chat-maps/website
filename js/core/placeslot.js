@@ -3,11 +3,13 @@
 // area ("parks in wat", "cafés near kit"), one that moves the map ("zoom to
 // tor", "map of cha"), "add" ("add wat"), or "and" after one of those
 // ("parks in guelph and kitch"). A comma doesn't start another: "waterloo,
-// ont" is Waterloo in Ontario. Enter picks the first place suggested,
-// unless after "add" the words read as a layer as spelt (pickFirst).
+// ont" is Waterloo in Ontario. After "add", layers are suggested too
+// (layerSuggestions); places go first unless the words read as a layer as
+// spelt (placesFirst).
 
 import { parseRequest } from "./parse.js";
 import { tokenize } from "./catalog.js";
+import { normalize } from "./places.js";
 import { emptySpec } from "./spec.js";
 
 // Words that move the map, as js/core/interpret.js MOVE_TO reads them.
@@ -45,15 +47,43 @@ export function placeSlot(text) {
 }
 
 /**
- * Whether Enter should pick the first place suggested for this slot: yes,
- * but not after "add" when the words typed already read as a layer, spelt
- * as the catalog spells them ("add parks", not Parks, Louisiana). A reading
- * that guesses at a misspelling doesn't count: "add paris" is Paris, not
- * parks, as a word spelt right is never taken for a misspelling elsewhere
- * (js/core/catalog.js `words`).
+ * Whether places go first in the suggestions for this slot, the first
+ * highlighted for Enter: yes, but not after "add" when the words typed
+ * already read as a layer, spelt as the catalog spells them ("add parks":
+ * the parks layer first, not Parks, Louisiana). A reading that guesses at a
+ * misspelling doesn't count: "add paris" is Paris, not parks, as a word
+ * spelt right is never taken for a misspelling elsewhere (js/core/catalog.js
+ * `words`).
  */
-export function pickFirst(slot, catalog) {
+export function placesFirst(slot, catalog) {
   if (slot.after !== "add" || !catalog) return true;
   const spelt = tokenize(slot.typed).every((w) => catalog.words.has(w));
   return !(spelt && parseRequest(catalog, emptySpec(), `add ${slot.typed}`)?.actions?.length);
+}
+
+/**
+ * Layers to suggest after "add" (issue #82), so a list of places doesn't
+ * hide that "add par…" could be parks: catalog entries whose name, or a
+ * word of it, or (the app's own) one of their terms, starts as typed ("par" → Parks,
+ * Parking; "groc" → Grocery stores; "bike la" → Bike lanes and cycleways).
+ * The app's own (curated) entries first, then a name over a term, then the
+ * shorter name.
+ */
+export function layerSuggestions(catalog, typed, limit = 3) {
+  const q = normalize(typed);
+  if (q.length < 2 || !catalog) return [];
+  const rank = (c) => {
+    const name = normalize(c.name);
+    if (name.startsWith(q)) return 0;
+    if (` ${name}`.includes(` ${q}`)) return 1;
+    // (Terms only for the app's own: iD's are loose, "torrent" for a stream.)
+    if (c.prio && (c.terms || []).some((t) => normalize(t).startsWith(q))) return 2;
+    return null;
+  };
+  return catalog.concepts
+    .map((c) => ({ c, r: rank(c) }))
+    .filter((x) => x.r !== null)
+    .sort((a, b) => (b.c.prio || 0) - (a.c.prio || 0) || a.r - b.r || a.c.name.length - b.c.name.length || a.c.name.localeCompare(b.c.name))
+    .slice(0, limit)
+    .map((x) => x.c);
 }

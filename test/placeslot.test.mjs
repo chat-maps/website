@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { placeSlot, pickFirst } from "../js/core/placeslot.js";
+import { placeSlot, placesFirst, layerSuggestions } from "../js/core/placeslot.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec } from "../js/core/spec.js";
@@ -69,7 +69,19 @@ test("several places, one of them picked", async () => {
   assert.deepEqual(spec.places.map((p) => [p.name, p.osm === "r129219"]), [["Guelph", false], ["Waterloo", true]]);
 });
 
-test("Enter picks the first place, even after 'add', unless the words read as a layer as spelt", () => {
-  for (const text of ["add wat", "add kitch", "add toro", "add guelph", "add paris", "add rome", "parks in par", "zoom to par", "parks in Parks"]) assert.equal(pickFirst(placeSlot(text), catalog), true, text);
-  for (const text of ["add parks", "add park", "add schools", "add bike lanes", "add cafes", "add water"]) assert.equal(pickFirst(placeSlot(text), catalog), false, text);
+test("places go first, even after 'add', unless the words read as a layer as spelt", () => {
+  for (const text of ["add wat", "add kitch", "add toro", "add guelph", "add paris", "add rome", "parks in par", "zoom to par", "parks in Parks"]) assert.equal(placesFirst(placeSlot(text), catalog), true, text);
+  for (const text of ["add parks", "add park", "add schools", "add bike lanes", "add cafes", "add water"]) assert.equal(placesFirst(placeSlot(text), catalog), false, text);
+});
+
+test("layers to suggest after 'add', from the start of what's typed: the app's own first", () => {
+  const names = (typed) => layerSuggestions(catalog, typed).map((c) => c.name);
+  assert.equal(names("par")[0], "Parks");
+  assert.equal(names("parks")[0], "Parks");
+  assert.deepEqual(names("groc"), ["Grocery stores"].concat(names("groc").slice(1)));
+  assert.equal(names("bike la")[0], "Bike lanes and cycleways");
+  assert.equal(names("schoo")[0], "Schools");
+  assert.ok(names("par").length <= 3);
+  assert.deepEqual(names("p"), [], "a letter is too little");
+  assert.deepEqual(names("zzqx"), []);
 });

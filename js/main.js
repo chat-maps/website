@@ -6,7 +6,7 @@ import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNa
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
-import { placeSlot, pickFirst } from "./core/placeslot.js";
+import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
@@ -1262,9 +1262,9 @@ function offerFilters(choices, text) {
 // Places as you type the area ("parks in wat…", "zoom to tor…", "add
 // wat…", issue #82), from the place index: Enter or a click puts the one
 // highlighted in the message and sends it; Tab puts it in without sending
-// ("…and kitch…" next). After "add", words that read as a layer as spelt
-// ("add parks", not "add paris") highlight none until the arrows choose
-// one, so Enter sends them as typed. The place picked is the one the message means
+// ("…and kitch…" next). After "add", layers are suggested too ("add par…":
+// Parks), so a list of places doesn't hide them: first when the words read
+// as a layer as spelt ("add parks", not "add paris"), else after the places. The place picked is the one the message means
 // (js/core/interpret.js `picked`).
 function setupPinSuggest() {
   const input = $("#input");
@@ -1278,15 +1278,18 @@ function setupPinSuggest() {
   const hide = () => { list.hidden = true; shown = []; sel = -1; slot = null; };
   // The area's box (its places', before they're looked up), else the view.
   const box = () => state.spec.bbox || (state.spec.places.some((p) => p.bbox) ? unionBox(state.spec.places.filter((p) => p.bbox).map((p) => p.bbox)) : viewBbox());
-  const show = (items, { first = 0 } = {}) => {
+  const show = (items) => {
     shown = items;
     // The first is chosen until the arrows choose another: Enter pins it.
-    sel = items.length ? Math.max(first, Math.min(sel, items.length - 1)) : -1;
-    const place = !!slot;
-    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); place ? putPlace(c, true) : pick(c); } },
-      place ? "⌖ " : "📍 ", place ? describePlace(c) : c.offer || c.label, i === sel ? el("kbd", { title: place ? "Enter sends it with this place; Tab puts it in" : "Enter pins it" }, "↵") : null)));
+    sel = items.length ? Math.max(0, Math.min(sel, items.length - 1)) : -1;
+    // Pins; or places and layers ({ place } or { layer }), while a place is typed.
+    const row = (c) => (!slot ? ["📍 ", c.offer || c.label] : c.layer ? ["＋ ", c.layer.name, el("span", { class: "muted" }, " · layer")] : ["⌖ ", describePlace(c.place)]);
+    const hint = slot ? "Enter sends it; Tab puts it in the message" : "Enter pins it";
+    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); slot ? choose(c, true) : pick(c); } },
+      ...row(c), i === sel ? el("kbd", { title: hint }, "↵") : null)));
     list.hidden = !items.length;
   };
+  const choose = (c, send) => (c.layer ? putLayer(c.layer, send) : putPlace(c.place, send));
   // The place picked, in the message in place of what was typed; sent, or not yet.
   const putPlace = (p, send) => {
     const at = slot;
@@ -1296,6 +1299,18 @@ function setupPinSuggest() {
     hide();
     if (send) onSend();
     else input.focus();
+  };
+  // A layer picked after "add": added as it is (as a "did you mean" button
+  // does); or its name put in the message, to go on ("add parks in tor…").
+  const putLayer = (c, send) => {
+    const at = slot;
+    if (!at) return;
+    const name = c.name.toLowerCase();
+    hide();
+    if (!send) return (input.value = input.value.slice(0, at.start) + name + " "), input.focus();
+    input.value = "";
+    say("user", `add ${name}`);
+    addConcept([c], `add ${name}`);
   };
   const pick = (c) => {
     input.value = "";
@@ -1360,11 +1375,15 @@ function setupPinSuggest() {
     if (!at) return hide();
     timer = setTimeout(async () => {
       const text = input.value;
-      const r = await searchPlaces(at.typed, { near: map.getCenter().toArray() }).catch(() => []);
+      const found = await searchPlaces(at.typed, { near: map.getCenter().toArray() }).catch(() => []);
       if (input.value !== text) return; // typed on, sent or cleared meanwhile
       slot = at;
-      show(r, { first: pickFirst(at, state.catalog) ? 0 : -1 });
-      if (!r.length) hide();
+      // After "add", layers too: first if the words already read as one ("add parks").
+      const layers = at.after === "add" ? layerSuggestions(state.catalog, at.typed).map((layer) => ({ layer })) : [];
+      const places = found.slice(0, layers.length ? 5 : 8).map((place) => ({ place }));
+      const items = placesFirst(at, state.catalog) ? [...places, ...layers] : [...layers, ...places];
+      show(items);
+      if (!items.length) hide();
     }, 120);
   };
   input.addEventListener("blur", hide);
@@ -1380,8 +1399,8 @@ function setupPinSuggest() {
         show(shown);
         return true;
       }
-      if (slot && e.key === "Tab") { e.preventDefault(); putPlace(shown[Math.max(0, sel)], false); return true; }
-      if (e.key === "Enter" && sel >= 0) { e.preventDefault(); slot ? putPlace(shown[sel], true) : pick(shown[sel]); return true; }
+      if (slot && e.key === "Tab") { e.preventDefault(); choose(shown[Math.max(0, sel)], false); return true; }
+      if (e.key === "Enter" && sel >= 0) { e.preventDefault(); slot ? choose(shown[sel], true) : pick(shown[sel]); return true; }
       if (e.key === "Escape") { hide(); return true; }
       return false;
     },
