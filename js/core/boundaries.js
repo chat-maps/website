@@ -89,6 +89,7 @@ export async function boundaryOf(osm, { fetch: fetchFn = globalThis.fetch, base 
       if (at[1] > maxBytes) return null;
       const f = readFeature(await range(fetchFn, file.url, at[0], at[1]), file.header);
       if (f.properties.osm !== osm) throw new Error(`boundary file: ${osm} read as ${f.properties.osm}`);
+      parentsRead.set(`${base}|${osm}`, JSON.parse(f.properties.parents || "[]"));
       return f;
     } catch (err) {
       if (attempt > 0) throw err;
@@ -96,6 +97,21 @@ export async function boundaryOf(osm, { fetch: fetchFn = globalThis.fetch, base 
       if (opened.get(fetchFn)?.get(base) === opening) opened.get(fetchFn).delete(base);
     }
   }
+}
+
+// Each place's parents as read, by address and id: a place's country is
+// among them (js/core/brands.js), and its outline has usually been read.
+const parentsRead = new Map();
+
+/**
+ * The places around a place, nearest first (its country among them), from
+ * its feature in the boundary file: read again only if it hasn't been. []
+ * if it has none. Throws when the file can't be read.
+ */
+export async function parentsOf(osm, opts = {}) {
+  const key = `${opts.base || BOUNDARIES}|${osm}`;
+  if (!parentsRead.has(key) && !(await boundaryOf(osm, opts))) return [];
+  return parentsRead.get(key);
 }
 
 // A (Multi)Polygon's box.

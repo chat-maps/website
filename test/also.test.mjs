@@ -10,8 +10,12 @@ import { parseRequest } from "../js/core/parse.js";
 import { layerFilter } from "../js/core/filters.js";
 import { describeQuery } from "../js/core/data.js";
 import { toDoc, fromDoc } from "../js/core/mapdoc.js";
+import { withBrands } from "../js/core/brands.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+// Brand lists by country (issue #7); these tests use the world's.
+const brandLists = JSON.parse(readFileSync(new URL("../data/brand-lists.json", import.meta.url), "utf8"));
+const worldwide = (layer) => withBrands(layer, null, brandLists);
 const layerFor = (text) => {
   const spec = emptySpec();
   applyActions(catalog, spec, parseRequest(catalog, spec, text), text);
@@ -21,7 +25,7 @@ const layerFor = (text) => {
 test("groceries take in markets; bike lanes take in painted lanes on roads", () => {
   const g = layerFor("groceries");
   assert.deepEqual(g.also[0], { amenity: "marketplace" });
-  const m = layerFilter(g);
+  const m = layerFilter(worldwide(g));
   assert.ok(m({ shop: "supermarket" }, "node"));
   assert.ok(m({ amenity: "marketplace", name: "Moss Street Market" }, "way"));
   assert.ok(!m({ shop: "convenience" }, "node"));
@@ -57,7 +61,8 @@ test("`not` applies to the other patterns too", () => {
 test("said, told apart, saved and reloaded", () => {
   const g = layerFor("groceries");
   assert.match(describeLayer(g), /shop=supermarket\|greengrocer\|health_food or amenity=marketplace/);
-  assert.match(describeQuery(g), /, or amenity=marketplace; shop=convenience brand:wikidata=Q\d+\|Q\d+\|Q\d+\|… \(\d+ values\)/);
+  assert.match(describeQuery(g), /, or amenity=marketplace; shop=convenience brand:wikidata=@grocery-brands/);
+  assert.match(describeQuery(worldwide(g)), /, or amenity=marketplace; shop=convenience brand:wikidata=Q\d+\|Q\d+\|Q\d+\|… \(\d+ values\)/);
   assert.equal(formatTags({ shop: "supermarket" }, 3, null, [{ amenity: "marketplace" }]), "shop=supermarket or amenity=marketplace");
   assert.notEqual(layerKey(g), layerKey({ tags: g.tags }), "not the same layer as one without markets");
   const spec = emptySpec();
@@ -104,7 +109,7 @@ test("coffee shops take in fast-food coffee chains (Dunkin': cuisine=donut;coffe
 test("pharmacies take in the chemist-tagged Walgreens and CVS, not Rossmann", () => {
   const l = layerFor("pharmacies");
   assert.equal(l.conceptId, "x/pharmacies");
-  const m = layerFilter(l);
+  const m = layerFilter(worldwide(l));
   assert.ok(m({ amenity: "pharmacy" }, "node"));
   assert.ok(m({ shop: "chemist", brand: "Walgreens", "brand:wikidata": "Q1591889" }, "node"));
   assert.ok(m({ shop: "chemist", brand: "CVS Pharmacy", "brand:wikidata": "Q2078880" }, "node"));

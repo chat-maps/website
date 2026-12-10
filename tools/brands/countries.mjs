@@ -10,8 +10,13 @@
 // Each outline is cut into pieces of at most 256 points, so testing a point
 // against one is quick. Each line is a piece: { type: "Feature", properties:
 // { iso, area }, geometry }, area the whole outline's (degrees²), to find the
-// smallest. Takes about 2 minutes.
+// smallest. Takes about 20 seconds.
+//
+// Also writes tools/brands/countries.tsv, "<osm>\t<code>" for each of these
+// boundaries, so the app can tell a map's country from its places' parents
+// (data/brand-lists.json, js/core/brands.js).
 
+import { writeFileSync } from "node:fs";
 import { DuckDBInstance } from "@duckdb/node-api";
 
 /** A boundary's OSM tags → its ISO 3166-1 code, if it's an administrative boundary with one. */
@@ -30,6 +35,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     const code = isoCode(JSON.parse(r.tags));
     if (code) codes[r.osm] = code;
   }
+  const byId = (a, b) => a[0].localeCompare(b[0]);
+  writeFileSync(new URL("./countries.tsv", import.meta.url), Object.entries(codes).sort(byId).map((e) => e.join("\t")).join("\n") + "\n");
   await db.run(`CREATE TABLE codes AS SELECT * FROM (VALUES ${Object.entries(codes).map(([osm, c]) => `('${osm}', '${c}')`).join(",")}) t(osm, iso)`);
   const rows = (await db.runAndReadAll(`
 SELECT c.iso, ST_Area(b.geom) AS area, ST_AsGeoJSON(unnest(list_transform(ST_Dump(ST_Subdivide(b.geom, 256)), lambda d: d.geom))) AS g

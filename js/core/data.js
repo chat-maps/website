@@ -13,7 +13,8 @@ import { makeFilter, norm } from "./filters.js";
 import { keepInArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
 import { WALK_RULES } from "./routing.js";
-import { boundaryOf } from "./boundaries.js";
+import { boundaryOf, parentsOf } from "./boundaries.js";
+import { countryOf } from "./brands.js";
 
 export { layerFilter } from "./filters.js";
 
@@ -209,6 +210,22 @@ export async function namedFeatures(bbox, { area = null, signal } = {}) {
 export async function findAddress(number, bbox, { area = null, signal } = {}) {
   await checkSize(bbox, "This area");
   return (await query({ bbox, filter: ["address", number], area, signal })).features;
+}
+
+/**
+ * The countries of the map's places ([code, …], js/core/brands.js), from
+ * their parents in the boundary file; null, for the whole world, when there
+ * are no places or one's country isn't known.
+ */
+export async function placeCountries(places, countries, { fetch: fetchFn = globalThis.fetch, base } = {}) {
+  if (!places?.length || !countries) return null;
+  try {
+    const codes = await Promise.all(places.map(async (p) => countryOf(p.osm, await parentsOf(p.osm, { fetch: fetchFn, ...(base ? { base } : {}) }), countries)));
+    return codes.every(Boolean) ? [...new Set(codes)] : null;
+  } catch (err) {
+    console.warn(`boundary file: ${err.message}; the whole world's brands`);
+    return null;
+  }
 }
 
 /**
