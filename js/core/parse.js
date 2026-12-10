@@ -183,7 +183,9 @@ export function parseRequest(catalog, spec, text, places = []) {
   // (By name: how one was first typed, "Saanich, BC", needn't be said again.)
   const current = (spec.places || []).filter((p) => typeof p === "object" && p.name && !places.some((q) => q.osm && q.osm === p.osm)).map(({ said, ...p }) => p);
   const nameLength = (p) => normalize(p.said || p.name).split(" ").length;
-  for (const p of [...places, ...current].sort((a, b) => nameLength(b) - nameLength(a))) {
+  // (A place called just "Downtown", Vancouver's, is the word: "bike lanes in downtown chicago".)
+  const justDowntown = (p) => DOWNTOWN.some((w) => w.join(" ") === normalize(p.said || p.name));
+  for (const p of [...places, ...current].filter((p) => !justDowntown(p)).sort((a, b) => nameLength(b) - nameLength(a))) {
     const name = normalize(p.said || p.name).split(" ");
     for (let i = 0; i + name.length <= words.length; i++) {
       if (free(i, name.length) && name.every((w, k) => normalize(words[i + k]) === w)) {
@@ -191,6 +193,18 @@ export function parseRequest(catalog, spec, text, places = []) {
         placeHits.push(p);
         break;
       }
+    }
+  }
+
+  // "downtown", "downtown calgary", "the city centre": the area's (or the
+  // place's) downtown (js/core/downtown.js), not a name to look for. (A
+  // place with the word in its name, "Downtown Eastside", was spotted above.)
+  let downtown = false;
+  for (const phrase of DOWNTOWN) {
+    for (let i = 0; i + phrase.length <= words.length; i++) {
+      if (!free(i, phrase.length) || !phrase.every((w, k) => words[i + k] === w)) continue;
+      mark(i, phrase.length, { downtown: true });
+      downtown = true;
     }
   }
 
@@ -385,7 +399,7 @@ export function parseRequest(catalog, spec, text, places = []) {
     const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, SAME].some(has);
     if (!run || !plain) return null;
     const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
-    return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" } };
+    return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" }, ...(downtown ? { downtown } : {}) };
   }
 
   const paint = colors.filter((c) => !c.names);
@@ -599,10 +613,13 @@ export function parseRequest(catalog, spec, text, places = []) {
   if (together && span.every((w, j) => kind[first + j]?.thing || kind[first + j]?.place)) {
     const inSpan = new Set(span.map((w, j) => kind[first + j]?.place).filter(Boolean));
     const rest = area.filter((a) => ![...inSpan].some((p) => label(p) === a));
-    return { area, actions, alsoName: { name: span.join(" "), color: adds.find((a) => a.color)?.color || "", area: rest } };
+    return { area, actions, alsoName: { name: span.join(" "), color: adds.find((a) => a.color)?.color || "", area: rest }, ...(downtown ? { downtown } : {}) };
   }
-  return { area, actions };
+  return { area, actions, ...(downtown ? { downtown } : {}) };
 }
+
+// A city's downtown, in words (longest first).
+const DOWNTOWN = [["central", "business", "district"], ["city", "centre"], ["city", "center"], ["centre", "ville"], ["downtown"], ["cbd"], ["innenstadt"], ["stadtzentrum"]];
 
 // Words that join a list of things said together ("parks and schools").
 const LIST_WORDS = new Set(["and", "or", "the", "plus", "also", "a"]);

@@ -42,6 +42,9 @@ const isBbox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFin
 // The rest of a big place (js/core/parts.js): its relation's id, and its
 // parts' (at most a few hundred), whose outlines it's drawn without.
 const isRest = (r) => /^r\d+$/.test(r?.of || "") && Array.isArray(r.minus) && r.minus.length > 0 && r.minus.length <= 500 && r.minus.every((x) => /^[rw]\d+$/.test(x));
+// A city's downtown as a circle (js/core/downtown.js): the city's relation, the centre and radius.
+const isCircle = (c) => /^r\d+$/.test(c?.of || "") && num(c.lon, -180, 180) !== undefined && num(c.lat, -90, 90) !== undefined && num(c.km, 0.1, 50) !== undefined;
+const circleOf = (c) => (isCircle(c) ? { circle: { of: c.of, lon: c.lon, lat: c.lat, km: c.km } } : {});
 const isTagValue = (v) => typeof v === "string" || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"));
 const isTags = (t) => isObj(t) && Object.keys(t).length > 0 && Object.values(t).every(isTagValue);
 // A plugin source this app can read: { plugin, ...options of strings, numbers or booleans }.
@@ -59,7 +62,7 @@ export function toDoc(spec) {
     title: spec.titleSet ? spec.title : undefined,
     // Places as the place index has them (the context tells "Victoria, BC"
     // from Victoria, Australia when they're looked up again).
-    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, context: p.context, bbox: p.bbox, ...(isRest(p.rest) ? { rest: { of: p.rest.of, minus: [...p.rest.minus] } } : {}) })),
+    places: (spec.places || []).map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, context: p.context, bbox: p.bbox, ...(isRest(p.rest) ? { rest: { of: p.rest.of, minus: [...p.rest.minus] } } : {}), ...circleOf(p.circle) })),
     bbox: spec.bbox || undefined,
     layers: spec.layers.map((l) => ({
       id: l.id,
@@ -101,7 +104,7 @@ export function fromDoc(input) {
   }
   spec.places = (Array.isArray(doc.places) ? doc.places : [])
     .filter((p) => (typeof p === "string" && p.trim()) || (isObj(p) && typeof p.name === "string"))
-    .map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: isBbox(p.bbox) ? p.bbox : undefined, ...(isRest(p.rest) ? { rest: { of: p.rest.of, minus: [...p.rest.minus] } } : {}) }))
+    .map((p) => (typeof p === "string" ? p : { osm: p.osm, name: p.name, kind: p.kind, context: p.context, bbox: isBbox(p.bbox) ? p.bbox : undefined, ...(isRest(p.rest) ? { rest: { of: p.rest.of, minus: [...p.rest.minus] } } : {}), ...circleOf(p.circle) }))
     .map((p) => (typeof p === "string" ? p : JSON.parse(JSON.stringify(p))));
   spec.bbox = isBbox(doc.bbox) ? doc.bbox : null;
   if (typeof doc.hillshade === "boolean") spec.hillshade = doc.hillshade;

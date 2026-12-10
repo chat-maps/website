@@ -252,11 +252,12 @@ test("offerFor with summaries: sectors round the place's label point, Central ne
   const o = await offerFor("r1", { read: readerOf([
     feature("r1", "Chicago", square(-6, -6, 12), { label_lon: 4, label_lat: 4, sets: JSON.stringify([summed("L10", "community", 1, parts)]) }),
   ]) });
-  const central = o.choices[0];
+  assert.match(o.choices[0].label, /^Downtown: /);
+  const central = o.choices[1];
   assert.match(central.label, /^Central: /);
   assert.equal(central.sample[0], "4,4"); // the label point's own part
   assert.equal(o.choices.at(-1).label, `All ${parts.length} communities`);
-  assert.equal(o.choices.slice(0, -1).reduce((n, c) => n + c.ids.length, 0), parts.length);
+  assert.equal(o.choices.slice(1, -1).reduce((n, c) => n + c.ids.length, 0), parts.length);
 });
 
 test("sectors: a big sector splits by distance into near and far", () => {

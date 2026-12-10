@@ -115,8 +115,8 @@ export function sampleNames(parts, n = 3) {
 
 // ---------- the rest of the place ----------
 
-const polys = (g) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
-const round5 = (g) => ({ type: g.type, coordinates: JSON.parse(JSON.stringify(g.coordinates, (k, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))) });
+export const polys = (g) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
+export const round5 = (g) => ({ type: g.type, coordinates: JSON.parse(JSON.stringify(g.coordinates, (k, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))) });
 
 // What's left of the place's outline once the parts' are taken away, as a
 // (Multi)Polygon, slivers where outlines don't quite meet (under 1% of the
@@ -161,6 +161,27 @@ export async function restOutline({ of, minus }, opts = {}) {
   const [place, ...parts] = await mapLimit([of, ...minus], 24, (osm) => read(osm).catch(() => null));
   if (!/Polygon/.test(place?.geometry?.type || "")) return null;
   return gap(place.geometry, parts.filter((f) => /Polygon/.test(f?.geometry?.type || "")).map((f) => f.geometry));
+}
+
+// ---------- downtown (js/core/downtown.js) ----------
+
+export const DOWNTOWN_KM2 = 5;
+
+/** Kilometres between two [lon, lat] points (near enough, over a city). */
+export const kmBetween = (a, b) => Math.hypot((b[0] - a[0]) * 111.32 * Math.cos(((a[1] + b[1]) / 2) * (Math.PI / 180)), (b[1] - a[1]) * 110.57);
+
+/** Parts nearest the middle first. */
+export const nearestFirst = (parts, middle) => parts.map((p) => ({ p, d: kmBetween(middle, p.centre) })).sort((a, b) => a.d - b.d).map((x) => x.p);
+
+/**
+ * How many of the parts, nearest the middle first, make the downtown: as
+ * many as it takes to cover about `km2` (5 km²: Calgary's core, Eau Claire,
+ * Chinatown, the East Village and the Beltline), at least one.
+ */
+export function downtownCount(sorted, km2 = DOWNTOWN_KM2) {
+  let area = 0, n = 0;
+  while (n < sorted.length && (n === 0 || area < km2)) area += sorted[n++].size || 0;
+  return n;
 }
 
 // ---------- compass sectors ----------
@@ -224,7 +245,7 @@ export function sectors(parts, { middle, split = 24 } = {}) {
 // ---------- what to offer ----------
 
 // How a feature is read: from the boundary file, or `opts.read` (tests).
-const reader = (opts) => opts.read || ((osm) => boundaryOf(osm, opts));
+export const reader = (opts) => opts.read || ((osm) => boundaryOf(osm, opts));
 
 async function mapLimit(xs, n, fn) {
   const out = new Array(xs.length);
@@ -287,6 +308,20 @@ export function loadChoice(c, opts = {}) {
 // parts, then the bigger ones; where every set is bigger, compass sectors
 // round the place's label point (from OSM: Chicago's is in the Loop).
 function fromSummaries(place, sets, props) {
+  const choices = fromSummaries1(place, sets, props);
+  // Downtown first: the finest set's parts nearest the label point (picked
+  // on its own card, js/main.js, where it can be made bigger or smaller).
+  const finest = sets.at(-1);
+  if (Number.isFinite(props.label_lon) && Number.isFinite(props.label_lat) && finest.summary.length >= 3) {
+    const sorted = nearestFirst(finest.summary, [props.label_lon, props.label_lat]);
+    const n = downtownCount(sorted);
+    const parts = sorted.slice(0, n);
+    choices.unshift({ label: `Downtown: ${countOf(n, finest.kind)}`, sample: parts.slice(0, 3).map((p) => p.name), parts: null, ids: parts.map((p) => p.osm), summary: parts, downtown: true });
+  }
+  return choices;
+}
+
+function fromSummaries1(place, sets, props) {
   const listed = listable(sets);
   if (listed.length) {
     return sets.map((s) => {
@@ -348,7 +383,7 @@ export async function offerFor(osm, opts = {}) {
       if (rest.reduce((n, c) => n + c.ids.length, 0) > PREFETCH) return;
       for (const c of rest) await loadChoice(c, opts).catch(() => null);
       // ("All": the groups' parts together, read already.)
-      const groups = choices.filter((c) => c.sample.length);
+      const groups = choices.filter((c) => c.sample.length && !c.downtown);
       for (const c of choices) if (!c.parts && !c.sample.length && groups.length && groups.every((g) => g.parts && !g.rest) && c.ids.every((id) => groups.some((g) => g.ids.includes(id)))) c.parts = groups.flatMap((g) => g.parts);
     });
     return { choices, ready };
