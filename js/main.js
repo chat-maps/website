@@ -1855,7 +1855,7 @@ async function fetchLayers(ids, { suggest = false } = {}) {
       if (namesBrands(l)) {
         const lists = await state.brandLists, codes = await mapCountries(spec.places, lists?.countries, { bbox: spec.bbox });
         asked = withBrands(l, codes, lists);
-        logEvent("data", `${l.id} brands: ${codes ? codes.join(", ") : "the world's"}`);
+        logEvent("data", `${l.id} brands: ${codes.join(", ") || "none, no country known"}`);
       }
       const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area });
       state.data.set(id, area ? clipToArea(all, area) : all);

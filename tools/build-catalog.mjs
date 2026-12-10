@@ -18,14 +18,13 @@
 //     the brands of the map's countries (js/core/brands.js, issue #7)
 //
 // Also writes data/brand-lists.json: { countries: { "r2202162": "FR", … },
-// "@grocery-brands": { "*": [qid, …], "FR": [qid, …], … }, … }: the
-// boundaries with an ISO 3166-1 code (tools/brands/countries.tsv), and each
-// list worldwide ("*") and per country.
+// "@grocery-brands": { "FR": [qid, …], … }, … }: the boundaries with an
+// ISO 3166-1 code (tools/brands/countries.tsv), and each list per country.
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { brandList, brandListsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
+import { brandListsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
 
 const require = createRequire(import.meta.url);
 const presets = require("@openstreetmap/id-tagging-schema/dist/presets.json");
@@ -34,8 +33,7 @@ const en = require("@openstreetmap/id-tagging-schema/dist/translations/en.json")
 const curated = JSON.parse(readFileSync(new URL("./curated.json", import.meta.url), "utf8"));
 // Lists built from data, named in curated.json by "@name".
 const stats = readStats();
-const byQid = (a, b) => Number(a.slice(1)) - Number(b.slice(1));
-const lists = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, { "*": brandList(stats, kinds).map((b) => b.qid).sort(byQid), ...brandListsByCountry(stats, kinds) }]));
+const lists = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, brandListsByCountry(stats, kinds)]));
 for (const c of curated) for (const p of c.also || []) for (const v of Object.values(p)) {
   if (typeof v === "string" && v.startsWith("@") && !lists[v]) throw new Error(`${c.id}: no list ${v}`);
 }

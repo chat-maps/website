@@ -216,22 +216,21 @@ export async function findAddress(number, bbox, { area = null, signal } = {}) {
  * The countries of the map ([code, …], js/core/brands.js): each place's,
  * from its parents in the boundary file, or for a place it hasn't got (a
  * town known only as a point), the one at its middle; with no places, the
- * one at the middle of the map's box. Null, for the whole world, when one
- * isn't known (the sea).
+ * one at the middle of the map's box. Those it can't tell are left out.
  */
 export async function mapCountries(places, countries, { bbox = null, fetch: fetchFn = globalThis.fetch, base, at = countryAt, signal } = {}) {
-  if (!countries) return null;
+  if (!countries) return [];
   const opts = { fetch: fetchFn, ...(base ? { base } : {}) };
   const middle = ([w, s, e, n]) => [(w + e) / 2, (s + n) / 2];
   try {
     const codes = places?.length
-      ? await Promise.all(places.map(async (p) => countryOf(p.osm, await parentsOf(p.osm, opts), countries) || (p.bbox ? at(middle(p.bbox), countries, { ...opts, signal }) : null)))
-      : bbox ? [await at(middle(bbox), countries, { ...opts, signal })] : [null];
-    return codes.every(Boolean) ? [...new Set(codes)] : null;
+      ? await Promise.all(places.map(async (p) => countryOf(p.osm, await parentsOf(p.osm, opts), countries) || (p.bbox && at(middle(p.bbox), countries, { ...opts, signal }))))
+      : bbox ? [await at(middle(bbox), countries, { ...opts, signal })] : [];
+    return [...new Set(codes.filter(Boolean))];
   } catch (err) {
     if (signal?.aborted) throw err;
-    console.warn(`boundary file: ${err.message}; the whole world's brands`);
-    return null;
+    console.warn(`boundary file: ${err.message}; no brands by country`);
+    return [];
   }
 }
 

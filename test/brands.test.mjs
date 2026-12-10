@@ -11,7 +11,7 @@ import { boundaryFiles } from "./boundaryfiles.mjs";
 
 const lists = {
   countries: { r2202162: "FR", r1785276: "RE", r51701: "CH" },
-  "@grocery-brands": { "*": ["Q1", "Q2", "Q3", "Q4"], FR: ["Q1", "Q2"], CH: ["Q2", "Q3"], RE: ["Q4"] },
+  "@grocery-brands": { FR: ["Q1", "Q2"], CH: ["Q2", "Q3"], RE: ["Q4"] },
 };
 const groceries = { tags: { shop: "supermarket" }, also: [{ amenity: "marketplace" }, { shop: "convenience", "brand:wikidata": "@grocery-brands" }] };
 
@@ -22,16 +22,16 @@ test("a place's country: the nearest of itself and its parents with a code (Réu
   assert.equal(countryOf("r1", ["r2"], lists.countries), null);
 });
 
-test("a layer's list becomes its countries' brands: one, several, or the world's", () => {
+test("a layer's list becomes its countries' brands: one, or several", () => {
   assert.ok(namesBrands(groceries));
   assert.deepEqual(withBrands(groceries, ["FR"], lists).also, [{ amenity: "marketplace" }, { shop: "convenience", "brand:wikidata": ["Q1", "Q2"] }]);
   assert.deepEqual(withBrands(groceries, ["FR", "CH"], lists).also[1]["brand:wikidata"], ["Q1", "Q2", "Q3"]);
-  assert.deepEqual(withBrands(groceries, null, lists).also[1]["brand:wikidata"], ["Q1", "Q2", "Q3", "Q4"]);
   assert.equal(groceries.also[1]["brand:wikidata"], "@grocery-brands", "the layer itself keeps the list's name");
 });
 
-test("no brands in the country, or no lists: the pattern goes, the rest stays", () => {
+test("no brands in the country, no country, or no lists: the pattern goes, the rest stays", () => {
   assert.deepEqual(withBrands(groceries, ["JP"], lists).also, [{ amenity: "marketplace" }]);
+  assert.deepEqual(withBrands(groceries, [], lists).also, [{ amenity: "marketplace" }]);
   assert.deepEqual(withBrands(groceries, ["FR"], null).also, [{ amenity: "marketplace" }]);
   const only = { tags: { amenity: "pharmacy" }, also: [{ shop: "chemist", "brand:wikidata": "@pharmacy-brands" }] };
   assert.equal(withBrands(only, ["FR"], lists).also, undefined);
@@ -71,8 +71,9 @@ test("the map's countries: its places' from their parents; a place known only as
   assert.deepEqual(asked.pop(), [6.5, 46.5]);
   assert.deepEqual(await mapCountries([], countries, { ...o, bbox: [6, 46, 8, 48] }), ["CH"], "no places: the map's box");
   assert.deepEqual(asked.pop(), [7, 47]);
-  assert.equal(await mapCountries([], countries, { ...o, bbox: [150, 0, 152, 2] }), null, "the sea: the world's");
-  assert.equal(await mapCountries([{ osm: "r1" }], null, o), null, "no lists");
+  assert.deepEqual(await mapCountries([], countries, { ...o, bbox: [150, 0, 152, 2] }), [], "the sea");
+  assert.deepEqual(await mapCountries([{ osm: "r1" }, { osm: "n5", bbox: [150, 0, 152, 2] }], countries, o), ["FR"], "one it can't tell is left out");
+  assert.deepEqual(await mapCountries([{ osm: "r1" }], null, o), [], "no lists");
 });
 
 test("the built lists: Sherpa is a grocer in France, not in the US; codes for France and Réunion", () => {
@@ -81,7 +82,7 @@ test("the built lists: Sherpa is a grocer in France, not in the US; codes for Fr
   assert.equal(built.countries.r1785276, "RE");
   const g = built["@grocery-brands"];
   assert.ok(g.FR.includes("Q3481967") && !g.US.includes("Q3481967"));
-  assert.ok(g["*"].includes("Q3481967") && g["*"].includes("Q153417"), "the world's: Sherpa and Kroger");
+  assert.ok(g.US.includes("Q153417"), "Kroger");
   assert.ok(built["@pharmacy-brands"].CA.includes("Q1820137"), "Shoppers Drug Mart");
 });
 
@@ -90,7 +91,6 @@ test("a layer by country: Sherpa in France, not in the US; Watsons a pharmacy in
   const sherpa = { shop: "convenience", name: "Sherpa", "brand:wikidata": "Q3481967" };
   assert.ok(layerFilter(withBrands(groceries, ["FR"], built))(sherpa, "node"));
   assert.ok(!layerFilter(withBrands(groceries, ["US"], built))(sherpa, "node"));
-  assert.ok(layerFilter(withBrands(groceries, null, built))(sherpa, "node"), "the world's");
   const pharmacies = { tags: { amenity: "pharmacy" }, also: [{ shop: "chemist", "brand:wikidata": "@pharmacy-brands" }] };
   const watsons = { shop: "chemist", name: "Watsons", "brand:wikidata": "Q7974785" };
   assert.ok(layerFilter(withBrands(pharmacies, ["MY"], built))(watsons, "node"));
