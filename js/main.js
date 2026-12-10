@@ -38,7 +38,7 @@ import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, readParts, restOutline, isBig } from "./core/parts.js";
+import { offerFor, loadChoice, restOutline, isBig } from "./core/parts.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -2224,6 +2224,7 @@ function offerParts(place, bytes, { choices, ready }, held) {
   const picked = new Set();
   const offer = { place, box, picking: false };
   let loading = true;
+  let hovered = null;
   const live = () => partsOffer === offer;
   // Ends the offer; `then` reads what was chosen.
   const finish = (note, then) => {
@@ -2244,13 +2245,20 @@ function offerParts(place, bytes, { choices, ready }, held) {
     drawParts(null);
     box.replaceChildren(
       `${place.name} is big: about ${mb} MB of map data, read for every layer. Map all of it, or pick parts?`,
-      loading ? el("div", { class: "muted" }, "Reading its parts…") : "",
+      // (A boundary file with the parts summed up has names to show at once.)
+      loading && !choices.some((c) => c.sample.length) ? el("div", { class: "muted" }, "Reading its parts…") : "",
       el("div", { class: "choices parts-sets" },
         ...choices.map((c) => el("button", {
           onclick: () => open(c),
-          onmouseenter: () => live() && !offer.picking && c.parts && drawParts(c.parts, new Set(), { faint: true }),
-          onmouseleave: () => live() && !offer.picking && drawParts(null),
-        }, el("strong", {}, c.label), c.sample.length ? el("span", { class: "muted" }, ` ${c.sample.join(", ")}${c.parts && c.parts.length > c.sample.length ? "…" : ""}`) : "")),
+          onmouseenter: () => {
+            hovered = c;
+            if (!live() || offer.picking) return;
+            if (c.parts) return drawParts(c.parts, new Set(), { faint: true });
+            // Outlines read on the way (small sets are read already, or nearly).
+            if (c.ids && c.ids.length <= 60) loadChoice(c).then((ps) => hovered === c && live() && !offer.picking && drawParts(ps, new Set(), { faint: true }), () => {});
+          },
+          onmouseleave: () => { hovered = null; live() && !offer.picking && drawParts(null); },
+        }, el("strong", {}, c.label), c.sample.length ? el("span", { class: "muted" }, ` ${c.sample.join(", ")}${(c.parts || c.ids || []).length > c.sample.length ? "…" : ""}`) : "")),
         wholeBtn()));
   };
   const open = async (c) => {
@@ -2258,8 +2266,8 @@ function offerParts(place, bytes, { choices, ready }, held) {
     if (!c.parts) {
       setBusy(true, `Reading ${c.label}`, { detail: "their outlines…" });
       try {
-        await ready; // (a listed set's are being read already)
-        c.parts ||= await readParts(c.ids);
+        await (c.loading || ready); // (a listed set's are being read already)
+        c.parts ||= await loadChoice(c);
       } finally { setBusy(false); }
       if (!live()) return;
     }

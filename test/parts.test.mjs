@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxOf, partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, restOutline, isBig, MAX_LISTED } from "../js/core/parts.js";
+import { loadChoice, boxOf, partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, restOutline, isBig, MAX_LISTED } from "../js/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });
@@ -198,4 +198,73 @@ test("restOutline: drawn again from the boundary file as it is now", async () =>
   assert.equal(await restOutline({ of: "r9", minus: ["r2"] }, { read }), null);
   // Its parts cover it all now (OSM added the missing one): nothing left.
   assert.equal(await restOutline({ of: "r1", minus: ["r1"] }, { read }), null);
+});
+
+// A set summed up in the boundary file: each part's id, name, point and size.
+const summed = (set, kind, coverage, parts) => ({ set, kind, count: parts.length, coverage, ids: parts.map((p) => p.id), parts });
+
+test("partSets: a set's summary, named in English where it can be", () => {
+  const [s] = partSets({ sets: JSON.stringify([summed("L8", "ward", 1, [
+    { id: "r2", name: "Nord", name_en: "North", lon: 1, lat: 2, km2: 3 }, { id: "r3", name: "Sud", lon: 1, lat: 1, km2: null },
+  ])]) });
+  assert.deepEqual(s.summary, [{ osm: "r2", name: "North", centre: [1, 2], size: 3 }, { osm: "r3", name: "Sud", centre: [1, 1], size: 0 }]);
+});
+
+test("offerFor with summaries: the names at once, the outlines read when wanted", async () => {
+  const reads = [];
+  const fs = [
+    feature("r1", "Toronto", square(0, 0, 10), { sets: JSON.stringify([
+      summed("L8", "district", 0.5, [{ id: "r2", name: "Etobicoke", lon: 2, lat: 2, km2: 25 }, { id: "r3", name: "Scarborough", lon: 7, lat: 2, km2: 24 }]),
+    ]) }),
+    feature("r2", "Etobicoke", square(0, 0, 5)),
+    feature("r3", "Scarborough", square(5, 0, 5)),
+  ];
+  const read0 = readerOf(fs);
+  const read = (osm) => { reads.push(osm); return read0(osm); };
+  const o = await offerFor("r1", { read });
+  assert.deepEqual(o.choices.map((c) => [c.label, c.sample]), [["2 districts and the rest", ["Etobicoke", "Scarborough", "the rest of Toronto"]]]);
+  assert.equal(o.choices[0].parts, null); // (read meanwhile, for hovering)
+  const parts = await loadChoice(o.choices[0], { read });
+  assert.deepEqual(parts.map((p) => p.osm), ["r2", "r3", "r1:rest"]);
+  assert.equal(await loadChoice(o.choices[0], { read }), parts); // once
+});
+
+test("loadChoice: no rest after all when only slivers are left", async () => {
+  const fs = [
+    feature("r1", "Twin", square(0, 0, 10), { sets: JSON.stringify([
+      summed("L8", "side", 0.9, [{ id: "r2", name: "West", lon: 2, lat: 5, km2: 1 }, { id: "r3", name: "East", lon: 7, lat: 5, km2: 1 }]),
+    ]) }),
+    feature("r2", "West", square(0, 0, 5)),
+    { ...feature("r3", "East", square(5, 0, 5)) },
+  ];
+  fs[2].geometry = { type: "Polygon", coordinates: [[[5, 0], [10, 0], [10, 10], [5, 10], [5, 0]]] };
+  fs[1].geometry = { type: "Polygon", coordinates: [[[0, 0], [5, 0], [5, 10], [0, 10], [0, 0]]] };
+  const o = await offerFor("r1", { read: readerOf(fs) });
+  await o.ready;
+  assert.equal(o.choices[0].label, "2 sides");
+  assert.deepEqual(o.choices[0].sample, ["West", "East"]);
+  assert.equal(o.choices[0].parts.length, 2);
+});
+
+test("offerFor with summaries: sectors round the place's label point, Central nearest first", async () => {
+  const parts = [];
+  for (let x = -6; x <= 6; x++) for (let y = -6; y <= 6; y++) parts.push({ id: `r${parts.length + 10}`, name: `${x},${y}`, lon: x, lat: y, km2: 1 + Math.abs(x) + Math.abs(y) });
+  const o = await offerFor("r1", { read: readerOf([
+    feature("r1", "Chicago", square(-6, -6, 12), { label_lon: 4, label_lat: 4, sets: JSON.stringify([summed("L10", "community", 1, parts)]) }),
+  ]) });
+  const central = o.choices[0];
+  assert.match(central.label, /^Central: /);
+  assert.equal(central.sample[0], "4,4"); // the label point's own part
+  assert.equal(o.choices.at(-1).label, `All ${parts.length} communities`);
+  assert.equal(o.choices.slice(0, -1).reduce((n, c) => n + c.ids.length, 0), parts.length);
+});
+
+test("sectors: a big sector splits by distance into near and far", () => {
+  const parts = Array.from({ length: 40 }, (_, i) => ({ osm: `s${i}`, name: `s${i}`, centre: [0, -1 - i], size: 1 }));
+  parts.push(...[[0, 0], [0.1, 0], [-0.1, 0]].map(([x, y], i) => ({ osm: `c${i}`, name: `c${i}`, centre: [x, y], size: 1 })));
+  const s = sectors(parts, { middle: [0, 0] });
+  const south = s.find((x) => x.name === "South"), far = s.find((x) => x.name === "Far south");
+  assert.ok(south && far);
+  assert.ok(Math.max(...south.parts.map((p) => -p.centre[1])) < Math.min(...far.parts.map((p) => -p.centre[1])));
+  assert.equal(s.reduce((n, x) => n + x.parts.length, 0), parts.length);
 });

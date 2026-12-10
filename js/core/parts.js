@@ -26,14 +26,20 @@ export const isBig = (bytes) => bytes >= BIG_BYTES;
  * grouped by level (when no set is of that level already).
  * @param {object} props  the place's boundary-file properties
  * @param {object[]} [children]  its children's features (for London-style places)
- * @returns {{ key: string, kind: string, ids: string[] }[]}
+ * Sets from the boundary file (since December 2026) sum up their parts:
+ * `summary`, each part's id, name, a point in it and its size, so the
+ * offer needs no outline read first.
+ * @returns {{ key: string, kind: string, ids: string[], coverage?: number, summary?: { osm, name, centre: number[], size: number }[] }[]}
  */
 export function partSets(props, children = []) {
   let sets = [];
   try { sets = JSON.parse(props?.sets || "[]"); } catch {}
   const out = sets
     .filter((s) => s.count >= 2 && (s.coverage ?? 1) >= MIN_COVERAGE)
-    .map((s) => ({ key: s.set, kind: s.kind || "part", ids: s.ids }));
+    .map((s) => ({
+      key: s.set, kind: s.kind || "part", ids: s.ids, coverage: s.coverage,
+      ...(Array.isArray(s.parts) ? { summary: s.parts.filter((p) => Number.isFinite(p?.lon) && Number.isFinite(p?.lat)).map((p) => ({ osm: p.id, name: p.name_en || p.name, centre: [p.lon, p.lat], size: p.km2 || 0 })) } : {}),
+    }));
   const byLevel = new Map();
   for (const f of children) {
     const p = f?.properties || {};
@@ -165,11 +171,14 @@ const COMPASS = ["North", "Northeast", "East", "Southeast", "South", "Southwest"
  * the parts' centre by area): "Central" within a fifth of the farthest part's
  * distance, then eight compass sectors. A sector with fewer than 3 parts
  * joins the next one round with the most parts beside it (the bigger keeps its name).
+ * A sector of more than `split` parts is split by distance, nearer half
+ * and "Far" half (Chicago's South Side and Far South Side). Central's
+ * parts come nearest first; the others', as given.
  * @param {{ osm, name, centre: number[], size: number }[]} parts
- * @param {{ middle?: number[] }} [opts]  [lon, lat]
+ * @param {{ middle?: number[], split?: number }} [opts]  [lon, lat]
  * @returns {{ name: string, parts: object[] }[]}  Central first, then North clockwise
  */
-export function sectors(parts, { middle } = {}) {
+export function sectors(parts, { middle, split = 24 } = {}) {
   if (!parts.length) return [];
   let [mx, my] = middle || [0, 0];
   if (!middle) {
@@ -200,8 +209,15 @@ export function sectors(parts, { middle } = {}) {
     into.parts.push(...small.parts);
     small.parts = [];
   }
-  const out = ring.filter((s) => s.parts.length);
-  return central.length >= 3 ? [{ name: "Central", parts: central.map((x) => x.p) }, ...out] : out;
+  const dist = new Map(at.map((x) => [x.p, x.d]));
+  const out = [];
+  for (const s of ring.filter((r) => r.parts.length)) {
+    if (s.parts.length <= split) { out.push(s); continue; }
+    const byDist = [...s.parts].sort((a, b) => dist.get(a) - dist.get(b));
+    const half = Math.ceil(byDist.length / 2);
+    out.push({ name: s.name, parts: byDist.slice(0, half) }, { name: `Far ${s.name.toLowerCase()}`, parts: byDist.slice(half) });
+  }
+  return central.length >= 3 ? [{ name: "Central", parts: central.sort((a, b) => a.d - b.d).map((x) => x.p) }, ...out] : out;
 }
 
 // ---------- what to offer ----------
@@ -247,6 +263,55 @@ export async function busiest(parts, bytesFor) {
 }
 
 /**
+ * A choice's parts with their outlines (read once; `parts` set), and the
+ * rest of the place where the set leaves a gap (`rest` on the choice: the place).
+ * @returns {Promise<object[]>}
+ */
+export function loadChoice(c, opts = {}) {
+  c.loading ||= (async () => {
+    const parts = await readParts(c.ids, opts);
+    const rest = c.rest && /Polygon/.test(c.rest.geometry?.type || "") ? restOf(c.rest, parts) : null;
+    if (c.rest && !rest) { // (only slivers left over after all)
+      c.label = c.label.replace(/ and the rest$/, "");
+      c.sample = c.sample.filter((n) => !n.startsWith("the rest of "));
+    }
+    c.parts = rest ? [...parts, rest] : parts;
+    return c.parts;
+  })();
+  c.loading.catch(() => { c.loading = null; });
+  return c.loading;
+}
+
+// From the sets' summaries (no outline read): each set of up to MAX_LISTED
+// parts, then the bigger ones; where every set is bigger, compass sectors
+// round the place's label point (from OSM: Chicago's is in the Loop).
+function fromSummaries(place, sets, props) {
+  const listed = listable(sets);
+  if (listed.length) {
+    return sets.map((s) => {
+      // A gap of 5% or more: the rest of the place is a part too (Toronto's former cities leave out downtown).
+      const gappy = listed.includes(s) && (s.coverage ?? 1) <= 0.95;
+      return {
+        label: countOf(s.ids.length, s.kind) + (gappy ? " and the rest" : ""),
+        sample: listed.includes(s) ? [...sampleNames(s.summary), ...(gappy ? [`the rest of ${place.name}`] : [])] : [],
+        parts: null, ids: s.ids, rest: gappy ? place : null,
+      };
+    });
+  }
+  const s = sets[0];
+  const middle = Number.isFinite(props.label_lon) && Number.isFinite(props.label_lat) ? [props.label_lon, props.label_lat] : undefined;
+  return [
+    ...sectors(s.summary, { middle }).map((sec) => ({
+      label: `${sec.name}: ${countOf(sec.parts.length, s.kind)}`,
+      // (Central's nearest the middle first: the Loop, not the biggest round it.)
+      sample: sec.name === "Central" ? sec.parts.slice(0, 3).map((p) => p.name) : sampleNames(sec.parts),
+      parts: null, ids: sec.parts.map((p) => p.osm),
+    })),
+    { label: `All ${countOf(s.ids.length, s.kind)}`, sample: [], parts: null, ids: s.ids },
+  ];
+}
+
+/**
  * What to offer for a big place, or null when it has no sets of parts:
  * at once, from the place's feature alone, so the offer can show while
  * the parts' outlines are read. Choices, coarsest first: each set of up to
@@ -272,6 +337,13 @@ export async function offerFor(osm, opts = {}) {
   }
   if (!sets.length) return null;
   const place = { osm, name: f.properties.name_en || f.properties.name, geometry: f.geometry };
+  if (sets.every((x) => x.summary?.length >= 2)) {
+    const choices = fromSummaries(place, sets, f.properties);
+    // (The listed sets' outlines read meanwhile, for hovering.)
+    const ready = Promise.all(choices.filter((c) => c.sample.length && c.ids.length <= MAX_LISTED).map((c) => loadChoice(c, opts).catch(() => null))).then(() => {});
+    return { choices, ready };
+  }
+  // A boundary file without summaries (before December 2026): read the parts to say anything.
   const listed = listable(sets);
   const later = (s) => ({ label: countOf(s.ids.length, s.kind), sample: [], parts: null, ids: s.ids });
   if (listed.length) {
