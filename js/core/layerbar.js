@@ -66,7 +66,10 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
     const area = sumBy(uniqueWays(fs.filter(isArea)), (f) => f.properties._area || 0);
     const rows = summarize(p, { catalog, fields }).rows;
-    const facts = [...new Set([...fields.filter((f) => f.fact).map((f) => factOf(f, p)), ...FACTS.map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
+    // A plugin's fact may stand in for one of these (open now for the hours), where it has one.
+    const own = fields.filter((f) => f.fact).map((f) => [f, factOf(f, p)]);
+    const replaced = new Set(own.filter(([f, v]) => v && f.replacesFact).map(([f]) => f.replacesFact));
+    const facts = [...new Set([...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
     const category = categoryOf(fs, colorField);
     // Each field's value for it: its representative's, else any piece's.
     const values = {};
@@ -100,9 +103,9 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
   // How many of each, for fields that say so (base lifts: js/plugins/lifts/index.js).
   const breakdowns = classFields.filter((f) => f.breakdown && f !== colorField).map((f) => {
-    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length, match: { value: c.value } }));
+    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length, match: { value: c.value }, ...(c.value === f.missing && f.missing !== undefined ? { missing: true } : {}) }));
     return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };
-  }).filter((b) => b.counts.some((c) => c.n));
+  }).map((b) => ({ ...b, counts: b.counts.filter((c) => c.n) })).filter((b) => b.counts.some((c) => !c.missing)); // (none say: nothing to break down)
   return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns, totals: totalsOf(fields, feats) };
 }
 
@@ -135,7 +138,7 @@ function fitCounts(f, items) {
   const none = items.filter((i) => !(i.values[f.key] || []).length).length;
   return [...top.map(([v, c]) => ({ label: humanize(v), n: c, match: { value: v } })),
     ...(other ? [{ label: "other", n: other, match: { other: [...shown] } }] : []),
-    ...(none ? [{ label: f.none || `no ${f.label} given`, n: none, match: { none: true } }] : [])];
+    ...(none ? [{ label: f.none || `no ${f.label} given`, n: none, match: { none: true }, missing: true }] : [])];
 }
 
 /**

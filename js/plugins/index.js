@@ -89,6 +89,8 @@
 //                 value by length, the missing value counting only alone
 //   fact          its value is the first fact under a thing's name in the
 //                 layer's panel ("Pizza, Italian · 12 King St")
+//   replacesFact  where it has a value, the panel's own fact it stands in
+//                 for ("hours": open now says what the hours mean now)
 //
 // A field with classes "fit" reads a tag's text with value(props); its
 // classes aren't fixed: fitFields makes one for each of the `top` (8)
@@ -130,9 +132,10 @@ import file from "./file/index.js";
 import poi from "./poi/index.js";
 import inside from "./inside/index.js";
 import capacity from "./capacity/index.js";
+import open from "./open/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, capacity, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, capacity, open, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
