@@ -1559,7 +1559,15 @@ async function checkRelief() {
   const bbox = state.spec.bbox;
   if (!bbox || steepShares.has(key)) return;
   // Tiles about the area's size: finer for a town, coarser for a region.
-  const z = Math.max(8, Math.min(12, Math.floor(Math.log2(720 / Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1])))));
+  const fit = Math.floor(Math.log2(720 / Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1])));
+  // Wider than two zoom-8 tiles (a state: dozens of tiles, megabytes, and
+  // slopes too coarse to trust): not worked out.
+  if (fit < 8) {
+    steepShares.set(key, null);
+    logEvent("app", "steep ground: not worked out for an area this big");
+    return;
+  }
+  const z = Math.min(12, fit);
   sampler ||= createSampler(browserTileLoader());
   const job = steepShare((p) => sampler.heightAt(p, z).catch(() => null), bbox);
   steepShares.set(key, job);
