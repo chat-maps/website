@@ -13,7 +13,7 @@
 // smallest administrative boundary with an ISO 3166-1 code around it, as the
 // app finds a map's (issue #7).
 //
-//   node tools/brands/countries.mjs chatmaps-areas.osm.pbf boundaries.fgb > countries.geojsonseq
+//   node tools/brands/countries.mjs boundaries.fgb > countries.geojsonseq
 //   node tools/brands/scan.mjs pois.geojsonseq.zst countries.geojsonseq > all.tsv
 //   awk -F'\t' 'NR==1 || ($3!="*" && $3 !~ /^n:/ && $5>=5 && $1!="ALL")' all.tsv > tools/brands/brand-stats.tsv
 //

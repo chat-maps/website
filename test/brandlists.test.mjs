@@ -53,13 +53,10 @@ test("per country: a brand counts only where it qualifies; shops in no country c
 });
 
 test("countries: administrative boundaries with an ISO 3166-1 code, not land masses or the EU", async () => {
-  const { isoCodes } = await import("../tools/brands/countries.mjs");
-  const opl = [
-    "r2202162 v1 dV c0 t i0 u Tboundary=administrative,admin_level=2,ISO3166-1:alpha2=FR,name=France Mw1@",
-    "r1785276 v1 dV c0 t i0 u Tboundary=administrative,admin_level=3,ISO3166-1=RE,name=R%e9%union Mw2@",
-    "r6571872 v1 dV c0 t i0 u Tboundary=land_area,ISO3166-1=GG,name=Guernsey%20%(land%20%mass) Mw3@",
-    "r2668952 v1 dV c0 t i0 u Ttype=multipolygon,ISO3166-1=EU,name=European%20%Union Mw4@",
-    "w5 v1 dV c0 t i0 u Tboundary=administrative,ISO3166-1=XX Nn1",
-  ].join("\n");
-  assert.deepEqual(isoCodes(opl), { r2202162: "FR", r1785276: "RE" });
+  const { isoCode } = await import("../tools/brands/countries.mjs");
+  assert.equal(isoCode({ boundary: "administrative", admin_level: "2", "ISO3166-1:alpha2": "FR" }), "FR");
+  assert.equal(isoCode({ boundary: "administrative", admin_level: "3", "ISO3166-1": "RE" }), "RE");
+  assert.equal(isoCode({ boundary: "land_area", "ISO3166-1": "GG" }), null);
+  assert.equal(isoCode({ type: "multipolygon", "ISO3166-1": "EU" }), null);
+  assert.equal(isoCode({ boundary: "administrative", "ISO3166-1": "001" }), null);
 });
