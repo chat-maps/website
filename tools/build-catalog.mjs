@@ -20,12 +20,14 @@
 //
 // Also writes data/brand-lists.json: { countries: { "r2202162": "FR", … },
 // "@grocery-brands": { "FR": [qid, …], … }, … }: the boundaries with an
-// ISO 3166-1 code (tools/brands/countries.tsv), and each list per country.
+// ISO 3166-1 code (tools/brands/countries.tsv), and each list per country;
+// and data/brand-lists-details.json, the same lists with each brand's name
+// and shop counts, for the blog's table of them (blog/brand-lists.js).
 //
 // Run: node tools/build-catalog.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { brandListsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
+import { brandListsByCountry, brandDetailsByCountry, readStats, LISTS } from "./brands/brand-lists.mjs";
 
 const require = createRequire(import.meta.url);
 const presets = require("@openstreetmap/id-tagging-schema/dist/presets.json");
@@ -77,4 +79,8 @@ for (const [id, p] of Object.entries(presets)) {
 mkdirSync(new URL("../data/", import.meta.url), { recursive: true });
 writeFileSync(new URL("../data/catalog.json", import.meta.url), JSON.stringify(out));
 writeFileSync(new URL("../data/brand-lists.json", import.meta.url), JSON.stringify({ countries, ...lists }) + "\n");
+// Why each brand is in its lists, for the blog (blog/brand-lists.js): its
+// name, and its shops in the country tagged each kind.
+const details = Object.fromEntries(Object.entries(LISTS).map(([name, kinds]) => [name, { ...kinds, countries: brandDetailsByCountry(stats, kinds) }]));
+writeFileSync(new URL("../data/brand-lists-details.json", import.meta.url), JSON.stringify(details) + "\n");
 console.log(`wrote ${out.length} concepts`);
