@@ -58,7 +58,7 @@ async function openHere() {
   const store = cacheStore();
   const gob = await openGob(DEFAULT_GOB_URL, { store });
   store?.prune(gob.info.guid).catch(() => {});
-  return { info: gob.info, tileCount: async (bbox) => gob.tilesFor(bbox).length, query: async ({ filter, area, ...q }) => keepInArea(await gob.query({ ...q, filter: makeFilter(filter) }), area) };
+  return { info: gob.info, tileCount: async (bbox) => gob.tilesFor(bbox).length, tileBytes: async (bbox) => gob.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0), query: async ({ filter, area, ...q }) => keepInArea(await gob.query({ ...q, filter: makeFilter(filter) }), area) };
 }
 
 let worker = null;
@@ -97,6 +97,7 @@ async function openWorker() {
   return {
     info,
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
+    tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
     query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
   };
 }
@@ -318,6 +319,9 @@ export async function adminLevelOf(place, { signal } = {}) {
 
 /** How many map tiles a box needs, against MAX_TILES. */
 export const tilesFor = async (bbox) => (await getGob()).tileCount(bbox);
+
+/** How many bytes of map data a box's tiles are (compressed), before reading any (issue #4). */
+export const bytesFor = async (bbox) => (await getGob()).tileBytes(bbox);
 
 /**
  * Every feature that says what it is in a small box, for "what's here?",

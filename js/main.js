@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, MAX_TILES } from "./core/data.js";
+import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace } from "./core/places.js";
@@ -38,6 +38,7 @@ import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
+import { offerFor, loadChoice, restOutline, isBig } from "./core/parts.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -676,6 +677,13 @@ function drawnOpacityOf(id, prop) {
 }
 
 function showTags(e, pin) {
+  // While a big place's parts are being picked, the map picks them.
+  if (partsOffer?.picking && map.getLayer("parts:fill")) {
+    const hit = map.queryRenderedFeatures(e.point, { layers: ["parts:fill"] })[0];
+    map.getCanvas().style.cursor = hit ? "pointer" : "";
+    if (hit && pin) partsOffer.toggle(hit.properties.osm);
+    if (hit) return;
+  }
   const pi = pinIndexAt(e.point);
   if (pi >= 0) {
     map.getCanvas().style.cursor = "pointer";
@@ -1214,6 +1222,7 @@ function postChoices(boxes, { at } = {}) {
     b.classList.add("retired");
     b.querySelectorAll("button, input").forEach((x) => (x.disabled = true));
     if (state.offered?.box === b) state.offered = null;
+    if (partsOffer?.box === b) partsOffer.retire();
   }
   if (at) at.replaceWith(...boxes);
   else $("#log").append(...boxes);
@@ -1546,6 +1555,15 @@ async function resolveArea() {
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
+    // The rest of a big place (js/core/parts.js): its outline less its parts'.
+    if (p.rest) {
+      setBusy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
+      try { state.outlines.set(p.osm, await restOutline(p.rest)); } catch (err) {
+        logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+        state.outlines.set(p.osm, null); // its box
+      }
+      continue;
+    }
     setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
       const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
@@ -1680,12 +1698,13 @@ function updateReloadButton() {
   $("#reloadview").hidden = !(moved && !s.places.length && s.layers.length);
 }
 
-async function setPlaces(places) {
+// `offerParts`: a big place just picked may offer its parts (see holdForParts).
+async function setPlaces(places, { offerParts = false } = {}) {
   if (state.busy) return;
   state.spec.places = places;
   state.spec.bbox = null;
   logEvent("app", `area → ${describeArea(state.spec)}`);
-  await refetchAll();
+  await refetchAll(false, { offerParts });
   setBusy(false);
 }
 
@@ -1711,7 +1730,7 @@ function setupAreaSearch() {
   const pick = (p) => {
     input.value = "";
     hide();
-    if (!state.spec.places.some((x) => x.osm === p.osm)) setPlaces([...state.spec.places, p]);
+    if (!state.spec.places.some((x) => x.osm === p.osm)) setPlaces([...state.spec.places, p], { offerParts: true });
   };
   input.addEventListener("input", () => {
     clearTimeout(timer);
@@ -1825,7 +1844,12 @@ function setExcluded(l, props, out) {
 
 // `suggest`: layers the user just asked for (true: all of `ids`, or a Set
 // of some): offer places to show what they cut whole (see suggestPlaces).
-async function fetchLayers(ids, { suggest = false } = {}) {
+// `offerParts`: a big place in the area may offer its parts first, and the
+// layers wait for the answer (see holdForParts).
+async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
+  if (offerParts && (await holdForParts(ids, suggest))) return;
+  // A big place's parts still to choose: these wait too, not read for all of it.
+  if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
   const spec = state.spec;
   const area = areaGeometry();
   const n = ids.length;
@@ -1878,11 +1902,11 @@ async function fetchLayers(ids, { suggest = false } = {}) {
   }
 }
 
-// `suggest`: the layers to offer places for (see fetchLayers).
-async function refetchAll(suggest = false) {
+// `suggest`, `offerParts`: see fetchLayers.
+async function refetchAll(suggest = false, { offerParts = false } = {}) {
   state.data.clear();
   if (!(await resolveArea())) return;
-  await fetchLayers(state.spec.layers.map((l) => l.id), { suggest });
+  await fetchLayers(state.spec.layers.map((l) => l.id), { suggest, offerParts });
 }
 
 // ---------- chat ----------
@@ -1927,6 +1951,9 @@ async function onSend() {
     // Starting over: a new map of the same area, with its own chat and
     // session log (the one before stays in your maps, as with "New map").
     if (isStartOver(text)) return newMap();
+    // Moving on from a big place's parts, picked (all of a group, unless
+    // some were clicked off): those are the area now.
+    if (partsOffer?.picking) await partsOffer.commit();
     // "all of them" after "did you mean" buttons: every one.
     const offered = state.offered;
     state.offered = null;
@@ -1935,8 +1962,14 @@ async function onSend() {
       return await (offered.items[0].remove ? removeLayer : addConcept)(offered.items, offered.text);
     }
     // Features by name, in the current area ("show the ixpress").
-    const lookup = async (name, spec) => {
+    const lookup = async (name, spec, { maybe = false } = {}) => {
       if (!spec || !(await resolveArea())) return null;
+      // Things that might be a name ("bike lanes"): not looked for in a big
+      // place yet to offer its parts, which would read all of it first.
+      if (maybe && (await bigToOffer())) {
+        logEvent("app", `"${name}": not looked for as a name (a big place to offer parts of first)`);
+        return null;
+      }
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       return findNamed(name, state.spec.bbox, { area });
@@ -1974,8 +2007,8 @@ async function onSend() {
     renderPanel();
     renderMap();
     // A new area and a new layer at once ("ski areas in chatel"): offers for the layer.
-    if (ch.placesChanged) await refetchAll(ch.refetch);
-    else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch], { suggest: true });
+    if (ch.placesChanged) await refetchAll(ch.refetch, { offerParts: true });
+    else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
   } catch (err) {
     console.error(err);
     logEvent("error", err.stack || err.message);
@@ -2039,7 +2072,7 @@ async function addConcept(cs, text) {
   renderPanel();
   renderMap();
   try {
-    if (await resolveArea()) await fetchLayers([...ch.refetch], { suggest: true });
+    if (await resolveArea()) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
   } finally {
     setBusy(false);
   }
@@ -2056,6 +2089,7 @@ const declined = new Set(); // places offered and turned down, this session
 const placeCells = new Map();
 const adminLevels = new Map();
 async function suggestPlaces(l) {
+  if (partsOffer) return; // (a big place's parts first)
   // A layer of places themselves (ski areas): a cut one is offered whole, one is enough.
   const self = selfKind(l);
   const kind = self || offerKind(l);
@@ -2143,6 +2177,206 @@ function offerPlaces(l, things, cands, at) {
   addBtn.onclick = () => done(`Adding ${chosen().map((c) => c.name).join(" and ")}…`, () => addPlaces(chosen()));
   update();
   postChoices([box], { at });
+}
+
+// ---------- a big place's parts (js/core/parts.js, issue #4) ----------
+// A place that's a lot of map data (Toronto: 77 MB, read for every layer)
+// offers its parts before any layer reads it: a button for each set of parts
+// (former cities, wards), or for each compass sector where its only sets are
+// long (Chicago's 79 community areas). A button opens the parts on the map,
+// to click; "All of X" reads it whole and isn't asked again (in this browser).
+let partsOffer = null; // { place, box, picking, toggle(osm), retire() }
+const partsAsked = new Set(); // places offered this session
+const KEPT_WHOLE = "chat-map:kept-whole";
+const keptWhole = () => { try { return JSON.parse(localStorage.getItem(KEPT_WHOLE)) || []; } catch { return []; } };
+const keepWhole = (place) => { try { localStorage.setItem(KEPT_WHOLE, JSON.stringify([...new Set([...keptWhole(), place.osm])])); } catch {} };
+
+// Whether a place in the area is big and not yet offered its parts.
+async function bigToOffer() {
+  for (const p of state.spec.places) {
+    if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
+    try { if (isBig(await bytesFor(p.bbox))) return true; } catch {}
+  }
+  return false;
+}
+
+// The first big place in the area with parts to offer: offered, and the
+// layers held (true). Else false: read them.
+async function holdForParts(ids, suggest) {
+  for (const p of state.spec.places) {
+    if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
+    let bytes = 0;
+    try { bytes = await bytesFor(p.bbox); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
+    if (!isBig(bytes)) continue;
+    partsAsked.add(p.osm);
+    setBusy(true, `${p.name} is big`, { detail: "looking for its parts…" });
+    let offer = null;
+    try { offer = await offerFor(p.osm, { bytesFor }); } catch (err) { logEvent("error", `parts of ${p.osm}: ${err.stack || err.message}`); }
+    logEvent("app", `${p.name}: ${Math.round(bytes / 1e6)} MB, big; sets: ${offer ? offer.choices.map((c) => c.label).join(", ") : "none"}`);
+    if (!offer) continue;
+    offerParts(p, bytes, offer, { ids, suggest });
+    return true;
+  }
+  return false;
+}
+
+// Shown at once; the choices' names and outlines come in as they're read (`ready`).
+function offerParts(place, bytes, { choices, ready }, held) {
+  partsOffer?.retire();
+  const mb = Math.round(bytes / 1e6);
+  const box = el("div", { class: "msg sys choicebox parts-offer" });
+  let parts = null; // the parts on the map, once a choice is opened
+  const picked = new Set();
+  const offer = { place, box, picking: false };
+  let loading = true;
+  let hovered = null;
+  const live = () => partsOffer === offer;
+  // Ends the offer; `then` reads what was chosen.
+  const finish = (note, then) => {
+    if (!live()) return;
+    partsOffer = null;
+    box.classList.add("done");
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    drawParts(null);
+    if (note) box.append(el("div", { class: "muted" }, note));
+    then?.();
+  };
+  const whole = () => finish(`Mapping all of ${place.name}.`, () => { keepWhole(place); readHeld(held); });
+  const wholeBtn = () => el("button", { onclick: whole }, `All of ${place.name}`);
+  const menu = () => {
+    offer.picking = false;
+    parts = null;
+    picked.clear();
+    drawParts(null);
+    box.replaceChildren(
+      `${place.name} is big: about ${mb} MB of map data, read for every layer. Map all of it, or pick parts?`,
+      // (A boundary file with the parts summed up has names to show at once.)
+      loading && !choices.some((c) => c.sample.length) ? el("div", { class: "muted" }, "Reading its parts…") : "",
+      el("div", { class: "choices parts-sets" },
+        ...choices.map((c) => el("button", {
+          onclick: () => open(c),
+          onmouseenter: () => {
+            hovered = c;
+            if (!live() || offer.picking) return;
+            if (c.parts) return drawParts(c.parts, new Set(), { faint: true });
+            // Till the outlines come: a dot at each part, named (from the boundary file's summary).
+            if (c.summary) drawParts(c.summary.map((p) => ({ osm: p.osm, name: p.name, geometry: { type: "Point", coordinates: p.centre } })));
+            // Outlines read on the way (small sets are read already, or nearly).
+            if (c.ids && c.ids.length <= 60) loadChoice(c).then((ps) => hovered === c && live() && !offer.picking && drawParts(ps, new Set(), { faint: true }), () => {});
+          },
+          onmouseleave: () => { hovered = null; live() && !offer.picking && drawParts(null); },
+        }, el("strong", {}, c.label), c.sample.length ? el("span", { class: "muted" }, ` ${c.sample.join(", ")}${(c.parts || c.ids || []).length > c.sample.length ? "…" : ""}`) : "")),
+        wholeBtn()));
+  };
+  const open = async (c) => {
+    if (!live()) return;
+    if (!c.parts) {
+      setBusy(true, `Reading ${c.label}`, { detail: "their outlines…" });
+      try {
+        await (c.loading || ready); // (a listed set's are being read already)
+        c.parts ||= await loadChoice(c);
+      } finally { setBusy(false); }
+      if (!live()) return;
+    }
+    parts = c.parts;
+    offer.picking = true;
+    // All of them, unless some are clicked off (or "Let me pick"); moving on maps these.
+    picked.clear();
+    parts.forEach((x) => picked.add(x.osm));
+    const go = el("button", { class: "primary", onclick: () => offer.commit() });
+    const all = el("button", { onclick: () => { const every = picked.size === parts.length; picked.clear(); if (!every) parts.forEach((x) => picked.add(x.osm)); update(); } });
+    const list = el("div", { class: "muted" });
+    const update = () => {
+      const names = parts.filter((x) => picked.has(x.osm)).map((x) => x.name);
+      list.textContent = !names.length ? `Click ${parts.length === 1 ? "it" : "them"} on the map to pick.`
+        : picked.size === parts.length ? `All ${parts.length === 2 ? "both" : parts.length} picked: click any on the map to leave it out.`
+        : `Picked: ${names.join(", ")}.`;
+      go.disabled = !names.length;
+      go.textContent = names.length === 1 ? `Map ${names[0]}` : names.length ? `Map these ${names.length}` : "Map them";
+      all.textContent = picked.size === parts.length ? "Let me pick" : `Pick all ${parts.length}`;
+      drawParts(parts, picked);
+    };
+    offer.toggle = (osm) => { picked.has(osm) ? picked.delete(osm) : picked.add(osm); update(); };
+    box.replaceChildren(`${place.name}, ${c.label.replace(/^All /, "all ")}`, list,
+      el("div", { class: "choices" }, go, all, el("button", { onclick: menu }, "Back"), wholeBtn()));
+    update();
+    // The parts in view: the whole set's box.
+    const b = parts.reduce((a, x) => [Math.min(a[0], x.bbox[0]), Math.min(a[1], x.bbox[1]), Math.max(a[2], x.bbox[2]), Math.max(a[3], x.bbox[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+    fitArea(b);
+  };
+  offer.toggle = () => {};
+  // Picked parts mapped in the place's stead (null: none picked).
+  offer.commit = () => {
+    const ps = offer.picking ? parts.filter((x) => picked.has(x.osm)) : [];
+    if (!ps.length) return null;
+    let done;
+    finish(`Mapping ${ps.map((x) => x.name).join(", ")}…`, () => { done = mapParts(place, ps, held); });
+    return done;
+  };
+  // More layers asked for meanwhile: they wait for the choice too.
+  offer.hold = (ids, suggest) => {
+    const was = held.suggest === true ? new Set(held.ids) : held.suggest || new Set();
+    const now = suggest === true ? new Set(ids) : suggest || new Set();
+    held.ids = [...new Set([...held.ids, ...ids])];
+    held.suggest = new Set([...was, ...now]);
+    say("sys", `• waiting for a choice of ${place.name}'s parts (above) before reading the map data`, { keep: false });
+  };
+  // Retired (the chat moved on): the picked parts mapped; none picked, the
+  // held layers read for the whole place, as before.
+  offer.retire = () => offer.commit() || finish(null, () => readHeld(held));
+  partsOffer = offer;
+  menu();
+  postChoices([box]);
+  ready.catch((err) => logEvent("error", `parts of ${place.osm}: ${err.stack || err.message}`)).finally(() => {
+    loading = false;
+    if (live() && !offer.picking) menu();
+  });
+}
+
+// The layers held for the offer, read now (once the app is free).
+async function readHeld({ ids, suggest }) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  try {
+    if (await resolveArea()) await fetchLayers(ids.filter((id) => state.spec.layers.some((l) => l.id === id)), { suggest });
+  } finally {
+    setBusy(false);
+  }
+}
+
+// On the map: the parts, picked ones filled, with their names. null: none.
+// `faint`: a preview (hovering a choice).
+function drawParts(parts, picked = new Set(), { faint = false } = {}) {
+  const ids = ["parts:fill", "parts:line", "parts:dot", "parts:label"];
+  if (!parts) {
+    for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource("parts")) map.removeSource("parts");
+    return;
+  }
+  const data = { type: "FeatureCollection", features: parts.map((x) => ({ type: "Feature", properties: { osm: x.osm, name: x.name, picked: picked.has(x.osm) }, geometry: x.geometry })) };
+  if (map.getSource("parts")) map.getSource("parts").setData(data);
+  else map.addSource("parts", { type: "geojson", data });
+  if (!map.getLayer("parts:fill")) {
+    map.addLayer({ id: "parts:fill", type: "fill", source: "parts", paint: { "fill-color": "#2563eb", "fill-opacity": ["case", ["get", "picked"], 0.35, 0.05] } });
+    map.addLayer({ id: "parts:line", type: "line", source: "parts", paint: { "line-color": "#1e3a8a", "line-width": ["case", ["get", "picked"], 2.5, 1] } });
+    map.addLayer({ id: "parts:dot", type: "circle", source: "parts", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": "#2563eb", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    map.addLayer({ id: "parts:label", type: "symbol", source: "parts", layout: { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 11, "text-max-width": 7, "text-variable-anchor": ["center", "top"], "text-radial-offset": 0.8 }, paint: { "text-color": "#1e3a8a", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+  }
+  map.setLayoutProperty("parts:label", "visibility", faint ? "none" : "visible");
+}
+
+// The place's parts in its stead: undo-able, like any change from the chat.
+async function mapParts(place, parts, held) {
+  while (state.busy) await new Promise((r) => setTimeout(r, 200));
+  const before = structuredClone(state.spec);
+  for (const x of parts) state.outlines.set(x.osm, x.geometry);
+  // (The rest of the place: how to draw it again, kept with the map.)
+  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.rest ? { rest: x.rest } : {}) })) : [p]));
+  state.history = [...state.history.slice(-29), { spec: before, text: `map ${parts.map((x) => x.name).join(", ")}` }];
+  say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
+  logEvent("app", `parts of ${place.name} picked: ${parts.map((x) => x.osm).join(", ")}`);
+  await setPlaces(places);
+  // (Offers to show cut things whole, for the layers just asked for.)
+  if (held.suggest) for (const l of state.spec.layers) if ((held.suggest === true || held.suggest.has?.(l.id)) && state.data.has(l.id)) suggestPlaces(l);
 }
 
 // ---------- a place added apart from the area (issue #31) ----------

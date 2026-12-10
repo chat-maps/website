@@ -150,3 +150,15 @@ test("shaded areas (style.shade) are kept when on, and not written when off", ()
   assert.deepEqual(spec.layers.map((l) => l.style.shade), [true, undefined]);
   assert.deepEqual(toDoc(spec).layers.map((l) => l.style.shade), [true, undefined]);
 });
+
+test("the rest of a big place keeps how it's drawn (its place less its parts); a broken one is dropped", () => {
+  const rest = { of: "r324211", minus: ["r2520672", "r2520691"] };
+  const spec = { places: [{ osm: "r324211:rest", name: "Rest of Toronto", context: "Toronto", bbox: [0, 0, 1, 1], rest }], layers: [] };
+  const doc = toDoc(spec);
+  assert.deepEqual(doc.places[0].rest, rest);
+  assert.deepEqual(fromDoc(doc).places[0].rest, rest);
+  for (const broken of [{ of: "324211", minus: ["r1"] }, { of: "r1", minus: [] }, { of: "r1", minus: ["r1; drop"] }, { of: "r1" }]) {
+    assert.equal("rest" in toDoc({ places: [{ ...spec.places[0], rest: broken }], layers: [] }).places[0], false);
+    assert.equal("rest" in fromDoc({ ...doc, places: [{ ...doc.places[0], rest: broken }] }).places[0], false);
+  }
+});
