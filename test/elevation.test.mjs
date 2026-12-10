@@ -23,6 +23,13 @@ test("a missing fine tile falls back to a coarser one", async () => {
   assert.deepEqual(seen.slice(0, 3), [15, 14, 13]);
 });
 
+test("a coarse zoom (a county's relief, zoom 9) reads its own tile", async () => {
+  const seen = [];
+  const h = await createSampler(tilesUpTo(13, seen)).heightAt([-83.44, 41.69], 9);
+  assert.ok(Number.isFinite(h));
+  assert.deepEqual(seen, [9]);
+});
+
 test("points every step along a line, with both ends", () => {
   const pts = samplePoints([[0, 0], [0, 0.001]], 50); // ~111 m
   assert.deepEqual(pts.map((p) => Math.round(p.d)), [0, 50, 100, 111]);

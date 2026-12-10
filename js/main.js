@@ -1559,7 +1559,15 @@ async function checkRelief() {
   const bbox = state.spec.bbox;
   if (!bbox || steepShares.has(key)) return;
   // Tiles about the area's size: finer for a town, coarser for a region.
-  const z = Math.max(8, Math.min(12, Math.floor(Math.log2(720 / Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1])))));
+  const fit = Math.floor(Math.log2(720 / Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1])));
+  // Wider than two zoom-8 tiles (a state: dozens of tiles, megabytes, and
+  // slopes too coarse to trust): not worked out.
+  if (fit < 8) {
+    steepShares.set(key, null);
+    logEvent("app", "steep ground: not worked out for an area this big");
+    return;
+  }
+  const z = Math.min(12, fit);
   sampler ||= createSampler(browserTileLoader());
   const job = steepShare((p) => sampler.heightAt(p, z).catch(() => null), bbox);
   steepShares.set(key, job);
@@ -1755,11 +1763,11 @@ function filterRows(l) {
     const classes = (field.classes || []).filter((c) => c.value !== field.missing);
     const value = op === ">=" || op === "<="
       ? el("input", { type: "number", step: "any", placeholder: "number", style: "width: 7em" })
-      : op === "in" ? el("select", {}, classes.map((c) => el("option", { value: String(c.value) }, c.label))) : null;
+      : op === "in" || op === "out" ? el("select", {}, classes.map((c) => el("option", { value: String(c.value) }, c.label))) : null;
     const add = () => {
       let w = { field: field.key, op };
       if (op === ">=" || op === "<=") { const n = parseFloat(value.value); if (!Number.isFinite(n)) return value.focus(); w.value = n; }
-      if (op === "in") w.value = [classes.find((c) => String(c.value) === value.value)?.value ?? value.value];
+      if (op === "in" || op === "out") w.value = [classes.find((c) => String(c.value) === value.value)?.value ?? value.value];
       // Another value of a category it's already filtered by: either one.
       const had = op === "in" && (l.where || []).find((x) => x.field === w.field && x.op === "in");
       if (had) w = { ...w, value: [...new Set([...had.value, ...w.value])] };

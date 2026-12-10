@@ -6,10 +6,14 @@
 //   >=, <=          a number at least / at most `value` (a number)
 //   >, <            a number more / less than `value`
 //   in              one of `value`'s classes (a category's values)
+//   out             none of `value`'s classes: what "hide" keeps of a field
+//                   whose classes come from the data ("drop amtrak": the
+//                   routes whose operator isn't Amtrak), so a value that
+//                   isn't drawn any more stays hidden
 // A filter whose field the layer doesn't have (yet: before its data is
 // read) passes everything, so nothing vanishes for want of a field.
 
-export const OPS = ["blank", "set", ">=", "<=", ">", "<", "in"];
+export const OPS = ["blank", "set", ">=", "<=", ">", "<", "in", "out"];
 const NUMERIC = [">=", "<=", ">", "<"];
 
 const valueOf = (field, props) => (field.value ? field.value(props) : props?.[field.prop]);
@@ -19,9 +23,16 @@ const isBlank = (v) => v === undefined || v === null || v === "" || (typeof v ==
 export function isFilter(w) {
   if (!w || typeof w !== "object" || typeof w.field !== "string" || !w.field.includes(".") || !OPS.includes(w.op)) return false;
   if (NUMERIC.includes(w.op)) return Number.isFinite(w.value);
-  if (w.op === "in") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number");
+  if (w.op === "in" || w.op === "out") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number");
   return true;
 }
+
+// A value as its classes' values: a fitted field's ;-list split, "none" for none.
+const valuesOf = (field, v) => {
+  if (!field.fit) return [v];
+  const vs = isBlank(v) ? [] : field.multiple ? String(v).split(";").map((x) => x.trim()).filter(Boolean) : [String(v)];
+  return vs.length ? vs : [field.missing];
+};
 
 /** Whether the feature's properties pass one filter on `field` (a resolved field). */
 export function passes(w, field, props) {
@@ -33,7 +44,8 @@ export function passes(w, field, props) {
     case "<=": return Number.isFinite(v) && v <= w.value;
     case ">": return Number.isFinite(v) && v > w.value;
     case "<": return Number.isFinite(v) && v < w.value;
-    case "in": return w.value.includes(v);
+    case "in": return valuesOf(field, v).some((x) => w.value.includes(x));
+    case "out": return !valuesOf(field, v).some((x) => w.value.includes(x));
     default: return true;
   }
 }
@@ -51,12 +63,12 @@ export function filterTest(where = [], fields = []) {
 /** The conditions a field can be filtered by: numbers by size, categories by value, anything by being blank. */
 export function opsFor(field) {
   if (field?.type === "number") return [">=", "<=", "blank", "set"];
-  if (field?.classes?.length) return ["in", "blank", "set"];
+  if (field?.classes?.length) return ["in", "out", "blank", "set"];
   return ["blank", "set"];
 }
 
 /** An op as words, for the panel's choices. */
-export const OP_WORDS = { blank: "is blank", set: "has a value", ">=": "at least", "<=": "at most", ">": "more than", "<": "less than", in: "is" };
+export const OP_WORDS = { blank: "is blank", set: "has a value", ">=": "at least", "<=": "at most", ">": "more than", "<": "less than", in: "is", out: "isn't" };
 
 /** A filter as a short phrase: "Date sold: blank", "Beds ≥ 3", "Price ≤ $1.1M", "scenario: us or either". */
 export function describeFilter(w, field) {
@@ -69,20 +81,23 @@ export function describeFilter(w, field) {
     case "<=": return `${label} ≤ ${num(w.value)}`;
     case ">": return `${label} > ${num(w.value)}`;
     case "<": return `${label} < ${num(w.value)}`;
-    case "in": {
+    case "in":
+    case "out": {
       const names = w.value.map((v) => field?.classes?.find((c) => c.value === v)?.label ?? String(v));
-      return `${label}: ${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]}`;
+      return `${label}: ${w.op === "out" ? "not " : ""}${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]}`;
     }
     default: return label;
   }
 }
 
 // Ops that replace each other on a field: a field is blank or not, has one lower and one upper bound, one list of values.
-const KIND = { blank: "has", set: "has", ">=": "low", ">": "low", "<=": "high", "<": "high", in: "in" };
+const KIND = { blank: "has", set: "has", ">=": "low", ">": "low", "<=": "high", "<": "high", in: "in", out: "in" };
 
-/** The layer's filters with `w` added: one of each kind per field (a new one replaces its like: blank and set, at least and more than…). */
+/** The layer's filters with `w` added: one of each kind per field (a new one replaces its like: blank and set, at least and more than…). Values hidden add up: "drop amtrak", then "drop via rail". */
 export function addFilter(where = [], w) {
   const like = (x) => x.field === w.field && KIND[x.op] === KIND[w.op];
+  const had = w.op === "out" && (where || []).find((x) => x.field === w.field && x.op === "out");
+  if (had) w = { ...w, value: [...new Set([...had.value, ...w.value])] };
   return [...(where || []).filter((x) => !like(x)), w];
 }
 
@@ -217,6 +232,8 @@ function hasCondition(clause) {
 function flip(conds, field) {
   if (conds.length === 1 && FLIP[conds[0].op]) return [{ ...conds[0], op: FLIP[conds[0].op] }];
   if (conds.length === 1 && conds[0].op === "in") {
+    // Classes from the data: the ones hidden, so they stay hidden when the classes are fitted again.
+    if (field.fit) return [{ op: "out", value: conds[0].value }];
     const rest = (field.classes || []).map((c) => c.value).filter((v) => !conds[0].value.includes(v));
     return rest.length ? [{ op: "in", value: rest }] : null;
   }
@@ -260,7 +277,8 @@ export function filterRequest(text, layers, recent = []) {
     }
     return null;
   }
-  const hide = HIDE.test(lower) && !KEEP.test(lower.split(HIDE)[0]);
+  // ("no indian restaurants": a message that starts with "no" hides them.)
+  const hide = (HIDE.test(lower) && !KEEP.test(lower.split(HIDE)[0])) || /^(?:please\s+)?no\s/.test(lower);
   // "between 2 and 4" is one clause; clauses split at "and", commas, "but".
   const clauses = lower.replace(/\bbetween\s+(\S+)\s+and\s+/g, "between $1 to ").split(/\s*(?:,(?!\d)|;|\band\b|\bbut\b|\balso\b)\s*/).filter(Boolean);
   for (const { layer, fields } of order) {

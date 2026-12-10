@@ -50,7 +50,7 @@ test("where: a field the layer doesn't have yet, or a broken filter, keeps every
 
 test("where: what a field can be filtered by, and filters as words", () => {
   assert.deepEqual(opsFor(FIELDS[1]), [">=", "<=", "blank", "set"]);
-  assert.deepEqual(opsFor(FIELDS[3]), ["in", "blank", "set"]);
+  assert.deepEqual(opsFor(FIELDS[3]), ["in", "out", "blank", "set"]);
   assert.deepEqual(opsFor(FIELDS[0]), ["blank", "set"]);
   assert.equal(describeFilter({ field: "sheet.c5", op: "blank" }, FIELDS[0]), "Date sold: blank");
   assert.equal(describeFilter({ field: "sheet.c7", op: "<=", value: 1100000 }, FIELDS[1]), "Price ≤ $1100k");
@@ -198,4 +198,41 @@ test("colorRequest: a field to colour by, named after 'by'; several that fit are
   assert.equal(colorRequest("colour by notes", layers), null, "a field that doesn't colour");
   assert.equal(colorRequest("show houses by the sea", layers), null, "no colour asked for");
   assert.equal(colorRequest("color houses by price", [parks]), null);
+});
+
+// ---- hiding a value of a field whose classes come from the data ----
+import { fieldsFor, fitFields } from "../js/plugins/index.js";
+
+test("filterRequest: 'drop amtrak' hides one operator of transit routes, and it stays hidden", () => {
+  const layer = { id: "L1", label: "transit", tags: { type: "route", route: ["bus", "train"] }, types: "rel" };
+  const op = fieldsFor(layer, null).find((f) => f.key === "transit.operator");
+  assert.ok(op, "transit routes have an operator field");
+  const route = (name, operator) => ({ type: "Feature", geometry: null, properties: { name, ...(operator ? { operator, [op.prop]: operator } : {}) } });
+  const all = [route("1", "TARTA"), route("2", "TARTA"), route("Lake Shore Limited", "Amtrak"), route("Capitol Limited", "Amtrak"), route("Shuttle", null)];
+  const fields = fitFields(fieldsFor(layer, null), all);
+  const r = filterRequest("drop amtrak", [{ layer, fields }]);
+  assert.deepEqual(r.where, [{ field: "transit.operator", op: "out", value: ["Amtrak"] }]);
+  assert.equal(r.what, "only operator: not Amtrak");
+  const shown = (fs) => all.filter((f) => filterTest(r.where, fs)(f.properties)).map((f) => f.properties.name);
+  assert.deepEqual(shown(fields), ["1", "2", "Shuttle"]);
+  // The classes fitted again to what's left (no Amtrak class now): still hidden.
+  assert.deepEqual(shown(fitFields(fieldsFor(layer, null), all.filter((f) => f.properties[op.prop] !== "Amtrak"))), ["1", "2", "Shuttle"]);
+  // A second one hidden adds up.
+  assert.deepEqual(addFilter(r.where, { field: "transit.operator", op: "out", value: ["TARTA"] }), [{ field: "transit.operator", op: "out", value: ["Amtrak", "TARTA"] }]);
+});
+
+test("filterRequest: 'exclude indian' hides a cuisine of restaurants", () => {
+  const layer = { id: "L1", label: "restaurants", tags: { amenity: "restaurant" }, types: "nwr" };
+  const cuisine = fieldsFor(layer, null).find((f) => f.label === "cuisine");
+  const place = (name, c) => ({ type: "Feature", geometry: null, properties: { name, ...(c ? { cuisine: c, [cuisine.prop]: c } : {}) } });
+  const all = [place("Tandoor", "indian"), place("Curry & Pizza", "indian;pizza"), place("Luigi's", "italian"), place("Sakura", "japanese"), place("Diner", null)];
+  const fields = fitFields(fieldsFor(layer, null), all);
+  for (const text of ["exclude indian", "no indian restaurants please", "hide the indian ones"]) {
+    const r = filterRequest(text, [{ layer, fields }]);
+    assert.deepEqual(r?.where, [{ field: cuisine.key, op: "out", value: ["indian"] }], text);
+    assert.deepEqual(all.filter((f) => filterTest(r.where, fields)(f.properties)).map((f) => f.properties.name), ["Luigi's", "Sakura", "Diner"], text);
+  }
+  // Only one cuisine: the others hidden, a ;-list kept when one of its values is.
+  const only = filterRequest("only italian or pizza", [{ layer, fields }]);
+  assert.deepEqual(all.filter((f) => filterTest(only.where, fields)(f.properties)).map((f) => f.properties.name), ["Curry & Pizza", "Luigi's"]);
 });
