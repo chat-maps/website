@@ -1,8 +1,9 @@
 // Place search over a static index (built by tools/build-places-osm.mjs from
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
-// the index is one rangetrie file (packages/rangetrie) in the chat-maps R2
-// bucket, named by data/places.json, and each keystroke reads at most one
-// small block of it.
+// the index is one prefixshards file (packages/prefixshards) in the chat-maps
+// R2 bucket, named by data/places.json. Opening it reads its table of
+// contents; then each search is one round of requests: for a short query, the
+// best 1,000 places under it; otherwise every place under it.
 //
 // Each place is a line, keyed by its name, tab-separated:
 //   osm  name  kind  context  w,s,e,n  qrankBucket  populationBucket
@@ -11,7 +12,7 @@
 // only has as a point; its box is then approximate. Parks, protected areas,
 // ski areas and universities have the town they're in first in their context.
 
-import { open } from "../../packages/rangetrie/src/index.js";
+import { open } from "../../packages/prefixshards/src/index.js";
 
 // Index into this list is the "kind" column.
 export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet",
@@ -31,6 +32,9 @@ export function normalize(s) {
 // Without spaces: "St. Albert", "st albert" and "stalbert" are one name, as
 // in the index.
 const compact = (s) => s.replace(/ /g, "");
+
+/** A line's key in the index, its name: the index doesn't store it twice. */
+export const placeKey = (line) => line.split("\t", 2)[1];
 
 export function parsePlace(line) {
   const [id, name, kind, context, bbox, q, p] = line.split("\t");
@@ -136,7 +140,7 @@ function loadIndex(url, fetchFn) {
         if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
         return res.json();
       })
-      .then((info) => info && open(info.url, { fetch: fetchFn }));
+      .then((info) => info && open(info.url, { fetch: fetchFn, keyOf: placeKey }));
     p.catch(() => indexes.delete(url));
     indexes.set(url, p);
   }

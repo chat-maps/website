@@ -1,5 +1,5 @@
 // Writes the place index from place rows, for tools/build-places-osm.mjs:
-// one rangetrie file (packages/rangetrie) of index lines, keyed by place name,
+// one prefixshards file (packages/prefixshards) of index lines, keyed by place name,
 // ranked by how well known a place is. See js/core/places.js for the line
 // format.
 //
@@ -12,8 +12,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { build } from "../packages/rangetrie/src/build.js";
-import { KINDS } from "../js/core/places.js";
+import { build } from "../packages/prefixshards/src/build.js";
+import { KINDS, placeKey } from "../js/core/places.js";
 import { shortNameLines } from "./place-names.mjs";
 import { PUBLIC, upload } from "./media.mjs";
 
@@ -31,8 +31,8 @@ export function placeLine(r) {
   return [r.osm, clean(r.name), kind, clean(r.context || ""), r.bbox.map(round).join(","), qBucket(r.qrank), pBucket(r.population)].join("\t");
 }
 
-// The rank the index keeps the best of, for short queries: js/core/places.js
-// scores by the same buckets.
+// The rank the index's summaries keep the best of, for short queries:
+// js/core/places.js scores by the same buckets.
 const rank = (line) => {
   const c = line.split("\t");
   return Number(c[5]) * 10 + Number(c[6]) * 3;
@@ -47,7 +47,7 @@ const rank = (line) => {
 export function buildIndex(lines, info) {
   // "Municipality of Jasper" is also listed as "Jasper".
   const all = [...lines, ...shortNameLines(lines)];
-  const bytes = build(all.map((line) => ({ key: line.split("\t")[1], score: rank(line), data: line })), { meta: { ...info, places: lines.length } });
+  const bytes = build(all.map((line) => ({ key: placeKey(line), score: rank(line), data: line })), { meta: { ...info, places: lines.length }, keyOf: placeKey });
   const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
   return { bytes, name: `places-${hash}.bin` };
 }

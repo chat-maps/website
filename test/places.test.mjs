@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "../packages/rangetrie/src/build.js";
+import { build } from "../packages/prefixshards/src/build.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { normalize, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
 
@@ -20,7 +20,7 @@ const FAKE = [
   line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
   line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
 ];
-const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })));
+const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })), { keyOf: (l) => l.split("\t")[1] });
 let fetched = [];
 // Serves the pointer at any *.json URL and the index file by range.
 const fakeFetch = async (url, init) => {
