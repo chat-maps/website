@@ -43,7 +43,7 @@
 
 import { DuckDBInstance } from "@duckdb/node-api";
 import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -90,10 +90,20 @@ mkdirSync(binDir, { recursive: true });
 const osmium = arg("--osmium") || download(OSMIUM_URL, join(binDir, "osmium"));
 if (!arg("--osmium")) chmodSync(osmium, 0o755);
 
-// A command run alongside the rest of the build: resolves when it exits 0.
-const runAsync = (cmd, cmdArgs) => new Promise((ok, fail) => {
-  spawn(cmd, cmdArgs, { stdio: "inherit" }).on("error", fail)
-    .on("exit", (code) => (code === 0 ? ok() : fail(new Error(`${cmd} ${cmdArgs[0]} exited ${code}`))));
+// An osmium command run alongside the rest of the build, writing `out`: to
+// out.part, renamed when it succeeds, so a build stopped midway doesn't leave
+// a partial file that looks made. Stopped if the build ends first.
+const running = new Set();
+process.on("exit", () => running.forEach((c) => c.kill()));
+const runAsync = (cmdArgs, out) => new Promise((ok, fail) => {
+  const c = spawn(osmium, [...cmdArgs, "-o", `${out}.part`], { stdio: "inherit" });
+  running.add(c);
+  c.on("error", fail).on("exit", (code) => {
+    running.delete(c);
+    if (code !== 0) return fail(new Error(`osmium ${cmdArgs[0]} exited ${code}`));
+    renameSync(`${out}.part`, out);
+    ok();
+  });
 });
 
 // A step that makes `file` from `from`, skipped when file is newer.
@@ -113,14 +123,14 @@ console.log(`OSM data as of ${timestamp}`);
 // pass keeps about half of the cores busy), and is awaited when they're read.
 const destinations = (async () => {
   const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () =>
-    runAsync(osmium, ["tags-filter", "-O", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
-      "wr/boundary=national_park,protected_area", "-o", join(cacheDir, "dest.osm.pbf")]));
+    runAsync(["tags-filter", "-O", "-f", "pbf", pbf, "wr/landuse=winter_sports", "wr/amenity=university", "wr/leisure=park,nature_reserve",
+      "wr/boundary=national_park,protected_area"], join(cacheDir, "dest.osm.pbf")));
   return make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
     const config = join(cacheDir, "dest-export.json");
     // Every tag: the boundary file keeps them.
     writeFileSync(config, JSON.stringify({ attributes: { type: true, id: true } }));
-    return runAsync(osmium, ["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
-      "-x", "print_record_separator=false", destPbf, "-o", join(cacheDir, "dest.geojsonseq")]);
+    return runAsync(["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
+      "-x", "print_record_separator=false", destPbf], join(cacheDir, "dest.geojsonseq"));
   });
 })();
 // (A failure surfaces where it is awaited, not as an unhandled rejection.)
@@ -183,6 +193,11 @@ const run = (sql) => db.run(sql);
 const all = async (sql) => (await db.runAndReadAll(sql)).getRowObjectsJson();
 await run("INSTALL spatial; LOAD spatial; INSTALL sqlite; LOAD sqlite; SET geometry_always_xy = true; SET preserve_insertion_order = false;");
 
+// The biggest feature osmium writes, in bytes of GeoJSON: about 24 MB in the
+// December 2026 extract. DuckDB's JSON reader sizes its buffers by it (at
+// 1 GB, reading the shapes ran out of memory).
+const MAX_OBJECT = 128 << 20;
+
 const SETTLEMENTS = "['city', 'town', 'village', 'hamlet']";
 // Words after a settlement's name that make it its boundary's name: Estonian
 // village, small borough, borough, town.
@@ -205,7 +220,7 @@ SELECT
   ${POPULATION("properties->>'population'")} AS population,
   regexp_extract(properties->>'wikidata', '^Q\\d+') AS wikidata,
   ST_GeomFromGeoJSON(geometry) AS g
-FROM read_json('${shapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
+FROM read_json('${shapes}', format = 'newline_delimited', maximum_object_size = ${MAX_OBJECT}, columns = {properties: 'JSON', geometry: 'JSON'})
 WHERE properties->>'name' IS NOT NULL
   AND (properties->>'@type' = 'relation' OR (properties->>'@type' = 'node' AND properties->>'place' IS NOT NULL))`);
   writeFileSync(join(cacheDir, "f.done"), "");
@@ -247,7 +262,7 @@ await make(linesFile, shapes, async () => {
 await run(`
 CREATE OR REPLACE TABLE lines AS
 SELECT CAST(properties->>'@id' AS BIGINT) AS wid, ST_GeomFromGeoJSON(geometry) AS g
-FROM read_json('${linesFile}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})`);
+FROM read_json('${linesFile}', format = 'newline_delimited', maximum_object_size = ${MAX_OBJECT}, columns = {properties: 'JSON', geometry: 'JSON'})`);
 await run(`
 CREATE OR REPLACE TABLE merged AS
 SELECT oid, role, unnest(ST_Dump(ST_LineMerge(ST_Union_Agg(l.g)))).geom AS g
@@ -454,7 +469,7 @@ SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10
     -- Every tag, for the boundary file.
     json_merge_patch(properties, '{"@type": null, "@id": null}')::VARCHAR AS tags,
     ST_GeomFromGeoJSON(geometry) AS g
-  FROM read_json('${destShapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
+  FROM read_json('${destShapes}', format = 'newline_delimited', maximum_object_size = ${MAX_OBJECT}, columns = {properties: 'JSON', geometry: 'JSON'})
   WHERE properties->>'name' IS NOT NULL)
 WHERE kind IS NOT NULL`);
 
