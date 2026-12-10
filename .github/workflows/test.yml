@@ -3,7 +3,7 @@
 # shows only that it builds).
 #
 # Some tests read the place index (tools/local-places.mjs): the file
-# data/places.json names, about 40 MB, downloaded from R2 into out/places/
+# site/places/latest.json names, about 40 MB, downloaded from R2 into out/places/
 # the first time. It's cached by that pointer, so it's downloaded again only
 # when a new index is published.
 
@@ -40,10 +40,15 @@ jobs:
           key: duckdb-ext-${{ hashFiles('package-lock.json') }}
       - name: DuckDB spatial
         run: node --input-type=module -e 'const { DuckDBInstance } = await import("@duckdb/node-api"); const c = await (await DuckDBInstance.create(":memory:")).connect(); await c.run("INSTALL spatial")'
+      - name: Place index pointer
+        id: places
+        run: |
+          url=$(curl -sSf -H 'Cache-Control: no-cache' https://chat-maps-r2.cldellow.com/site/places/latest.json | jq -r .url)
+          echo "file=${url##*/}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: out/places
-          key: places-${{ hashFiles('data/places.json') }}
+          key: ${{ steps.places.outputs.file }}
       - name: npm test
         run: |
           set -o pipefail

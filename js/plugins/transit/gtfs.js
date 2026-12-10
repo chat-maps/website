@@ -3,8 +3,10 @@
 // relations by route number and network.
 
 // Where the built files are: data/transit/ when built locally (it isn't
-// committed), else the transit-data branch, which a GitHub Action rebuilds.
-export const TRANSIT_BASES = ["data/transit/", "https://raw.githubusercontent.com/cldellow/chat-map/transit-data/"];
+// committed), else the build the pointer TRANSIT names in the R2 bucket
+// ({ base, timestamp }; the Transit data workflow writes it).
+export const LOCAL_TRANSIT = "data/transit/";
+export const TRANSIT = "https://chat-maps-r2.cldellow.com/site/transit/latest.json";
 
 // Frequency classes, by the wait between departures at weekday midday.
 // widen: line width multiplier, so frequent routes stand out.
@@ -95,20 +97,23 @@ const service = (r) => Object.values(r.waits || {}).reduce((s, w) => s + (w ? 60
 let indexPromise = null;
 const feedCache = new Map();
 
-async function getJSON(url, fetchFn) {
-  const res = await fetchFn(url);
+async function getJSON(url, fetchFn, init) {
+  const res = await fetchFn(url, init);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.json(); // throws on an HTML fallback page
 }
 
-// The index of feeds, from the first base that has one.
+// The index of feeds: a local build's, else the published one's.
 function loadIndex(fetchFn) {
   indexPromise ||= (async () => {
-    for (const base of TRANSIT_BASES) {
-      try {
-        return { base, index: await getJSON(base + "index.json", fetchFn) };
-      } catch {}
-    }
+    try {
+      return { base: LOCAL_TRANSIT, index: await getJSON(LOCAL_TRANSIT + "index.json", fetchFn) };
+    } catch {}
+    try {
+      // (Not from the browser's cache: a new build may be out.)
+      const { base } = await getJSON(TRANSIT, fetchFn, { cache: "no-cache" });
+      return { base, index: await getJSON(base + "index.json", fetchFn) };
+    } catch {}
     return { base: null, index: { feeds: {} } };
   })();
   return indexPromise;

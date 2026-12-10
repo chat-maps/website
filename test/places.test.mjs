@@ -1,5 +1,5 @@
 // Tests for js/core/places.js: unit tests on a tiny fake index, plus checks
-// against the real one (data/places.json; see tools/local-places.mjs).
+// against the real one (named by the pointer in R2; see tools/local-places.mjs).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

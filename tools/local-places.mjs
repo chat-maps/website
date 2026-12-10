@@ -1,17 +1,37 @@
 // A fetch for the place index without the site, for tests and the bench:
-// data/places.json from the repo, and the index file it names from
+// the pointer (PLACES, in the bucket), and the index file it names from
 // out/places/ (where tools/build-places-osm.mjs writes it), downloaded there
 // from the bucket the first time. Answers Range requests as the bucket does.
 // Other requests go to `other`, if given.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { PLACES } from "../js/core/places.js";
 
 const root = new URL("../", import.meta.url);
 
+/**
+ * The current pointer, from the bucket; kept in out/places/latest.json, which
+ * is used when the bucket can't be reached (offline).
+ */
+export function currentPointer(dir = new URL("out/places/", root)) {
+  const kept = new URL("latest.json", dir).pathname;
+  try {
+    const json = execFileSync("curl", ["-sSf", "-H", "Cache-Control: no-cache", PLACES], { encoding: "utf8" });
+    const pointer = JSON.parse(json);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(kept, json);
+    return pointer;
+  } catch (e) {
+    if (!existsSync(kept)) throw e;
+    console.error(`place index: ${PLACES} unreachable; using the copy in ${kept}`);
+    return JSON.parse(readFileSync(kept, "utf8"));
+  }
+}
+
 // (`pointer` and `dir`: another index and where to keep it, for tests of this.)
-export function localPlacesFetch(other, { pointer = JSON.parse(readFileSync(new URL("data/places.json", root), "utf8")), dir = new URL("out/places/", root) } = {}) {
+export function localPlacesFetch(other, { dir = new URL("out/places/", root), pointer = currentPointer(dir) } = {}) {
   let file = null;
   // Test files run in parallel processes, and may all download it at once:
   // each into a file of its own, renamed into place whole. The name holds
@@ -39,7 +59,7 @@ export function localPlacesFetch(other, { pointer = JSON.parse(readFileSync(new 
     return (file = bytes);
   };
   return async (url, init) => {
-    if (url === "data/places.json") return new Response(JSON.stringify(pointer));
+    if (url === PLACES) return new Response(JSON.stringify(pointer));
     if (url !== pointer.url) return other ? other(url, init) : new Response("", { status: 404 });
     const bytes = indexFile(url);
     const m = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range ?? "");

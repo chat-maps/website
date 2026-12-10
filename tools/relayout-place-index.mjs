@@ -7,18 +7,17 @@
 //   node tools/relayout-place-index.mjs [--no-upload]
 //
 // Writes out/places/places-<hash>.bin; with upload, puts it in the bucket and
-// points data/places.json at it (tools/place-index.mjs writeIndex).
+// points site/places/latest.json at it (tools/place-index.mjs writeIndex).
 
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import * as prefixshards from "../packages/prefixshards/src/index.js";
 import { build } from "../packages/prefixshards/src/build.js";
 import { placeKey } from "../js/core/places.js";
-import { localPlacesFetch } from "./local-places.mjs";
+import { currentPointer, localPlacesFetch } from "./local-places.mjs";
 import { writeIndex } from "./place-index.mjs";
 
-const pointer = JSON.parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"));
-const fetch = localPlacesFetch();
+const pointer = currentPointer();
+const fetch = localPlacesFetch(null, { pointer });
 const magic = new TextDecoder().decode(await (await fetch(pointer.url, { headers: { Range: "bytes=0-3" } })).arrayBuffer());
 
 if (magic !== "PSHD") throw new Error(`${pointer.url} isn't a prefixshards file`);

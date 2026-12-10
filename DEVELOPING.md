@@ -56,10 +56,10 @@ The files:
   only the features that match (and that are in the area, when asked).
 - `js/core/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
 - `js/core/catalog.js`, `data/catalog.json`: phrase → OSM tags.
-- `js/core/places.js`, `data/places.json`: place search as you type, over a
+- `js/core/places.js`: place search as you type, over a
   static index of ~543k places: one file in the R2 bucket, read with range
-  requests (`packages/prefixshards`, our own small MIT library), which
-  `data/places.json` names. A change to its layout needs no OSM build:
+  requests (`packages/prefixshards`, our own small MIT library), which the
+  pointer `site/places/latest.json` in the bucket names. A change to its layout needs no OSM build:
   `node tools/relayout-place-index.mjs` rebuilds it from the published rows. Tests and the bench download it once into `out/`
   (`tools/local-places.mjs`). Built from OSM (#1) by `npm run build:places`
   (`tools/build-places-osm.mjs`), which also uploads it, from the
@@ -91,7 +91,8 @@ The files:
   agency names (loosely: case, accents, initials), or names listed for it in
   `feeds.json`. The "Transit data" GitHub
   Action rebuilds every feed weekly and publishes small JSON files (a few KB
-  per agency) to the `transit-data` branch, which the app reads; build
+  per agency) to the R2 bucket, under `site/transit/<version>/`, named by the
+  pointer `site/transit/latest.json`, which the app reads; build
   locally with `node tools/build-transit.mjs` (into `data/transit/`, which
   the app prefers when present). Routes match by number within their
   network; routes no feed has show as having no timetable data (OSM's

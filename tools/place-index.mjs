@@ -5,9 +5,9 @@
 //
 // The file is too big for the repo and for the site's static files, so it
 // lives in the chat-maps R2 bucket at site/places/places-<hash>.bin (the hash
-// is of its bytes, so each build gets its own address), and data/places.json
-// points the site at the current one. publishIndex uploads it like
-// tools/media.mjs does.
+// is of its bytes, so each build gets its own address), and the pointer
+// site/places/latest.json (PLACES in js/core/places.js) points the site at
+// the current one. writeIndex uploads them like tools/media.mjs does.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -73,10 +73,10 @@ export function buildIndex(lines, info) {
 
 /**
  * Write the index file into outDir, with places.json beside it (the pointer
- * to it once published); with upload, also put it in the bucket and point
- * data/places.json at it.
+ * to it once published); with upload, also put it in the bucket, then the
+ * pointer (site/places/latest.json), which switches the site to it.
  */
-export function writeIndex({ bytes, name }, outDir, info, { upload: send = true, pointer = new URL("../data/places.json", import.meta.url) } = {}) {
+export function writeIndex({ bytes, name }, outDir, info, { upload: send = true } = {}) {
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, name);
   writeFileSync(file, bytes);
@@ -88,7 +88,7 @@ export function writeIndex({ bytes, name }, outDir, info, { upload: send = true,
   writeFileSync(join(outDir, "places.json"), json);
   if (!send) return file;
   upload(file, key, "application/octet-stream");
-  writeFileSync(pointer, json);
-  console.log(`uploaded ${PUBLIC}/${key}; data/places.json points at it`);
+  upload(join(outDir, "places.json"), "site/places/latest.json", "application/json");
+  console.log(`uploaded ${PUBLIC}/${key}; site/places/latest.json points at it`);
   return file;
 }

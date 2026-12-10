@@ -22,7 +22,7 @@ AGPL-3.0-only (see [LICENSE](LICENSE)). The GOB reader is derived from
 GeoDesk's AGPL-3.0 source.
 
 Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
-iD's tagging schema (ISC). The place index (named by `data/places.json`) is ODbL, derived
+iD's tagging schema (ISC). The place index (in the R2 bucket, named by `site/places/latest.json`) is ODbL, derived
 from © OpenStreetMap contributors, ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
 (MIT, © Tailwind Labs Inc.). Transit timetables come from each agency's open
 GTFS feed, by way of the Mobility Database (see `data/transit/feeds.json`),

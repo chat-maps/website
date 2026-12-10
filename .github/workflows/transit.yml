@@ -1,7 +1,8 @@
 # Transit data: rebuilds how often each route runs from the GTFS feeds in
 # data/transit/feeds.json (tools/build-transit.mjs) and publishes the result
-# to the transit-data branch, which the app reads. That branch keeps only the
-# latest build (force-pushed), so main's history stays small.
+# to the chat-maps R2 bucket: each build under site/transit/<version>/, then
+# the pointer site/transit/latest.json ({ base, timestamp }), which the app
+# reads (js/plugins/transit/gtfs.js). Keeps the current and previous builds.
 name: Transit data
 
 on:
@@ -13,10 +14,19 @@ on:
     paths: [data/transit/feeds.json, tools/build-transit.mjs]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: transit-data
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.CHAT_MAPS_R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.CHAT_MAPS_R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  R2_ENDPOINT: https://ce5627cfc65c8b54d40bb91c0ba7298b.r2.cloudflarestorage.com
+  BUCKET: chat-maps
 
 jobs:
   build:
@@ -31,19 +41,29 @@ jobs:
       # keeps its previous data.
       - name: Fetch the last build
         run: |
+          set -euo pipefail
           mkdir out
-          if git fetch --depth 1 origin transit-data; then git --work-tree=out checkout FETCH_HEAD -- .; fi
-          ls -la out
+          previous=$(aws s3 cp "s3://$BUCKET/site/transit/latest.json" - --endpoint-url "$R2_ENDPOINT" 2>/dev/null | jq -r '.version // empty' || true)
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
+          if [ -n "$previous" ]; then aws s3 sync "s3://$BUCKET/site/transit/$previous/" out --endpoint-url "$R2_ENDPOINT" --only-show-errors; fi
+          ls out | wc -l
       - name: Build
         id: build
         run: node tools/build-transit.mjs --out out || echo "failed=1" >> "$GITHUB_OUTPUT"
-      - name: Publish to transit-data
+      - name: Publish
         run: |
-          cd out
-          git init -q -b transit-data
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Transit data from ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" transit-data
+          set -euo pipefail
+          version="$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"
+          site="s3://$BUCKET/site/transit"
+          aws s3 sync out "$site/$version/" --content-type application/json --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          # The pointer last: a reader never sees it name a build not yet there.
+          jq -n --arg v "$version" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{version: $v, base: "https://chat-maps-r2.cldellow.com/site/transit/\($v)/", timestamp: $t}' > latest.json
+          aws s3 cp latest.json "$site/latest.json" --content-type application/json --cache-control no-cache --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          cat latest.json
+          # Builds older than the previous one (pages open since may still read it).
+          aws s3 ls "$site/" --endpoint-url "$R2_ENDPOINT" | awk '$1 == "PRE" {print $2}' | tr -d / | while read -r v; do
+            [ "$v" = "$version" ] || [ "$v" = "$PREVIOUS" ] || { aws s3 rm --recursive "$site/$v/" --endpoint-url "$R2_ENDPOINT" --only-show-errors; echo "removed $v"; }
+          done
       - name: Report failed feeds
         if: steps.build.outputs.failed == '1'
         run: |
