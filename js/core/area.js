@@ -86,9 +86,7 @@ function areaIndex(area) {
     const rings = g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : [];
     const pts = rings.flat();
     if (!pts.length) return [];
-    const ys = pts.map((p) => p[1]);
-    const xs = pts.map((p) => p[0]);
-    const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const [w, s, e, n] = ringBox(pts); // no spread: rings can have 100k+ points
     const h = (n - s) / BANDS || 1;
     const bands = Array.from({ length: BANDS }, () => []);
     const band = (y) => Math.min(BANDS - 1, Math.floor((y - s) / h));
@@ -106,7 +104,8 @@ function areaIndex(area) {
   return index;
 }
 
-function ringBox(ring) {
+/** [w, s, e, n] of points, by a loop: spreading 100k+ points into Math.min overflows the stack. */
+export function ringBox(ring) {
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   for (const [x, y] of ring) {
     if (x < w) w = x;
@@ -119,9 +118,7 @@ function ringBox(ring) {
 
 // Grid of n×n sample points over a ring's box.
 function grid(ring, n) {
-  const xs = ring.map((p) => p[0]);
-  const ys = ring.map((p) => p[1]);
-  const [w, e, s, nn] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [w, s, e, nn] = ringBox(ring);
   const pts = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) pts.push([w + ((i + 0.5) / n) * (e - w), s + ((j + 0.5) / n) * (nn - s)]);
   return pts;

@@ -4,6 +4,8 @@
 // later (#16). Seeded by the area's id: the same area always gets the same
 // points, so nothing moves between reloads.
 
+import { ringBox } from "./area.js";
+
 // A small, fast seeded random generator (mulberry32): numbers in [0, 1).
 export function seeded(seed) {
   let a = seed >>> 0;
@@ -58,8 +60,7 @@ export function scatter(geometry, { spacing = 120, max = 40, seed = 1, fallback 
   const polys = polygonsOf(geometry);
   const all = polys.flatMap((rings) => rings[0] || []);
   if (!all.length) return fallback ? [fallback] : [];
-  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [minX, minY, maxX, maxY] = ringBox(all);
   const lat = (minY + maxY) / 2;
   const mx = 111320 * Math.cos((lat * Math.PI) / 180), my = 110570; // m per degree
   const w = (maxX - minX) * mx, h = (maxY - minY) * my;

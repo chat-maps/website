@@ -3,6 +3,8 @@
 // (not once per map tile, as MapLibre would); lines along themselves on the
 // map, and at their middle in an SVG.
 
+import { ringBox } from "./area.js";
+
 // Routes go by their number ("7", "201"): short enough to fit along the line.
 export const labelText = (props) => {
   if (!props) return "";
@@ -107,11 +109,10 @@ function ringArea(ring) {
  */
 export function polygonLabelPoint(rings, { aspect = 1, precision = 0.002 } = {}) {
   const outer = rings[0];
-  const ys = outer.map((p) => p[1]);
-  const k = (Math.cos((((Math.min(...ys) + Math.max(...ys)) / 2) * Math.PI) / 180) || 1) / aspect;
+  const [, s, , n] = ringBox(outer);
+  const k = (Math.cos((((s + n) / 2) * Math.PI) / 180) || 1) / aspect;
   const rs = rings.map((r) => r.map(([x, y]) => [x * k, y]));
-  const xs = rs[0].map((p) => p[0]);
-  const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [w, , e] = ringBox(rs[0]);
   const size = Math.min(e - w, n - s);
   if (!(size > 0)) return outer[0];
   const eps = Math.max(e - w, n - s) * precision;
@@ -162,7 +163,9 @@ export function polygonLabelPoint(rings, { aspect = 1, precision = 0.002 } = {})
   for (let x = w; x < e; x += size) for (let y = s; y < n; y += size) push(cell(x + h, y + h, h));
   // Start from the centre of the box and the centroid-ish centre of the outer ring's vertices.
   let best = cell((w + e) / 2, (s + n) / 2, 0);
-  const avg = cell(xs.reduce((a, b) => a + b, 0) / xs.length, ys.reduce((a, b) => a + b, 0) / ys.length, 0);
+  let sx = 0, sy = 0;
+  for (const [x, y] of rs[0]) { sx += x; sy += y; }
+  const avg = cell(sx / rs[0].length, sy / rs[0].length, 0);
   if (avg.d > best.d) best = avg;
   while (heap.length) {
     const c = pop();
