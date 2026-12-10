@@ -14,6 +14,8 @@ const FAKE = [
   line("r3", "Waterloo", 9, "Québec, Canada", [-72.6, 45.3, -72.5, 45.4], 12, 7),
   line("r4", "Wallaceburg", 9, "Ontario, Canada", [-82.4, 42.5, -82.3, 42.6], 10, 8),
   line("r5", "St. Albert", 8, "Alberta, Canada", [-113.7, 53.6, -113.5, 53.7], 14, 9),
+  line("r6", "UBC Vancouver", 13, "Electoral Area A, British Columbia, Canada", [-123.26, 49.24, -123.22, 49.28], 15, 5),
+  line("r6", "UBCV", 13, "Electoral Area A, British Columbia, Canada", [-123.26, 49.24, -123.22, 49.28], 15, 5),
   line("r10", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 25, 12),
   line("r11", "Paris", 8, "Île-de-France, France", [2.2, 48.8, 2.5, 48.9], 20, 12),
   line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
@@ -64,6 +66,8 @@ test("near favours nearby places", async () => {
 
 test("identical results are merged", async () => {
   assert.deepEqual((await search("paris")).map((p) => p.osm), ["r10", "n12"]);
+  // One place under two names shows once.
+  assert.deepEqual((await search("ubc")).map((p) => p.osm), ["r6"]);
 });
 
 test("spaces and punctuation don't matter: st albert, stalbert", async () => {
@@ -186,7 +190,9 @@ test("findPlaces splits joined names at 'and', '&', '+', '/' and dashes, not at 
   assert.deepEqual(await names("Kitchener & Cambridge"), ["Kitchener", "Cambridge"]);
   assert.deepEqual(await names("Waterloo / Cambridge"), ["Waterloo", "Cambridge"]);
   // A name not in the index isn't its words, each looked up: "du" isn't Dubai.
-  assert.deepEqual(await findPlaces(["Les Portes du Soleil, ski area"], opts), { found: [], missing: ["Les Portes du Soleil, ski area"] });
+  assert.deepEqual(await findPlaces(["Les Granges du Zzqx, hamlet"], opts), { found: [], missing: ["Les Granges du Zzqx, hamlet"] });
+  // (Ski areas are places: Les Portes du Soleil is one, not "Les", "Portes" and "Soleil".)
+  assert.deepEqual((await findPlaces(["Les Portes du Soleil, ski area"], opts)).found.map((p) => p.kind), ["ski_area"]);
 });
 
 test("index: places named 'Municipality of …' are found by their short name (Jasper, Alberta)", async () => {
@@ -207,4 +213,15 @@ test("index: Estonian villages, whose boundary is \"<name> küla\", are found by
   assert.equal(hit?.name, "Sagadi");
   assert.equal(hit.context, "Estonia");
   assert.equal((await top("sagadi küla"))?.osm, hit.osm);
+});
+
+test("index: ski areas, universities and parks are places (#32, #31, #9)", async () => {
+  const ski = await top("whistler blackcomb");
+  assert.equal(ski?.osm, "w474288286");
+  assert.equal(describePlace(ski), "Whistler Blackcomb (ski area) · Whistler, British Columbia, Canada");
+  assert.equal((await top("ubc", [-123.1, 49.26]))?.osm, "r1424987"); // by its alt_name, UBC Vancouver
+  assert.equal((await top("high park", [-79.38, 43.65]))?.osm, "w14344414");
+  // Cities still come first.
+  assert.equal((await top("victoria")).osm, "r2221062");
+  assert.equal((await top("banff")).kind, "town");
 });

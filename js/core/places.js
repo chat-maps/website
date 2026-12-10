@@ -109,9 +109,13 @@ export async function searchPlaces(query, { limit = 8, near, fetch: fetchFn = gl
     .sort((a, b) => b.s - a.s || (a.p.osm < b.p.osm ? -1 : 1))
     .map((x) => x.p)
     .filter((p) => {
-      // OSM sometimes has two relations for one place (e.g. Paris city and département).
+      // OSM sometimes has two relations for one place (e.g. Paris city and
+      // département); a place listed under two names (UBCV, UBC Vancouver)
+      // shows once, under the better match.
       const k = `${p.name}|${p.context}|${p.bbox}`;
-      return !seen.has(k) && seen.add(k);
+      if (seen.has(k) || seen.has(p.osm)) return false;
+      seen.add(k).add(p.osm);
+      return true;
     })
     .slice(0, limit);
 }
