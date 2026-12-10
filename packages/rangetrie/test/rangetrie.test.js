@@ -209,3 +209,55 @@ test("calls fetch as a plain function, as a browser's fetch needs", async () => 
   const index = await open("x", { fetch: strict, initialBytes: 8 });
   assert.equal((await index.lookup("a")).records[0].text, "a");
 });
+
+// A server whose responses arrive a tick later, counting rounds: requests
+// sent together, before any of them answered, are one round trip.
+function slowServer(bytes) {
+  const { fetch } = server(bytes);
+  const log = { rounds: 0, requests: 0 };
+  let answered = 0, lastRoundAt = -1;
+  const slow = async (url, init) => {
+    log.requests++;
+    if (answered !== lastRoundAt || log.rounds === 0) { log.rounds++; lastRoundAt = answered; }
+    await new Promise((r) => setTimeout(r, 1));
+    answered++;
+    return fetch(url, init);
+  };
+  return { fetch: slow, log };
+}
+
+test("a long query from cold takes two round trips at most, however deep", async () => {
+  const rand = random(13);
+  const list = [];
+  for (let i = 0; i < 20000; i++) list.push([`k${Math.floor(rand() * 1e12).toString(36)}`, i % 97]);
+  const file = build(rows(list), { blockBytes: 512, keep: 3 });
+  for (const q of [list[5][0], list[777][0].slice(0, 5), list[42][0] + "zz"]) {
+    const { fetch, log } = slowServer(file);
+    const index = await open("x", { fetch, initialBytes: 1 << 16 });
+    assert.ok(index.info.depth >= 4, `depth ${index.info.depth}`);
+    log.rounds = 0;
+    const got = await index.lookup(q);
+    assert.ok(log.rounds <= 2, `${q}: ${log.rounds} round trips`);
+    // The same answer as walking block by block.
+    const walk = await open("x", server(file));
+    walk.dir = null;
+    assert.deepEqual(got.records.map((r) => r.text), (await walk.lookup(q)).records.map((r) => r.text), q);
+  }
+});
+
+test("rows keyed exactly by a skipped block's prefix still come back", async () => {
+  const list = [["Pa", 500, "Pa"], ["Paris", 400, "Paris"]];
+  for (let i = 0; i < 400; i++) list.push([`Paris ${String(i).padStart(3, "0")}`, i]);
+  const index = await open("x", server(build(rows(list), { blockBytes: 128, keep: 2 })));
+  assert.ok(index.dir.size > 2);
+  const { records } = await index.lookup("paris 12");
+  assert.deepEqual(records.slice(0, 2).map((r) => r.text), ["Pa", "Paris"]);
+});
+
+test("still reads format 2 files (no directory)", async () => {
+  const v2 = Uint8Array.from(atob("UlRSSQIAAABaAAAAcgAAAAAAAAAnAAAAeyJub3JtYWxpemF0aW9uIjoibmZrZC1sb3dlci1ub21hcmtzLWFsbnVtLTEiLCJyZWNvcmRzIjo2MSwiYmxvY2tzIjo4LCJkZXB0aCI6MiwibWV0YSI6e319AAAAAAAAmWNky0osLkgtsmaCMlLYvMA0D4RrapmTmJ1qzexlagkAAAAAAAAA1GNjNPBhNAxhNAplNA5lNAljNA1kZkhh80osLkgtYjO1zEnMTrVm9jK1ZDO1ALGtmL1MLQABAAAAAAAAFca5EYAwAAOwYDDfNEmAPCt4Cwoq2L/mrEphZ//u99mgzuatUGP1FqiyeDNUeHmELp7eBJ08vBE6mD1AmckboMToBSj+AQAAAAAAABXGtw3DQAADQAEEG+WwiPjKK3ALFa7s/WuDV11V8/m9388C6+GdzrBuXukE6+KZjrBOHukA6+Ce9rB2bmkHa2NJW1iFShtY4prWsNY/AQAAAAAAABXGuQ2DAAADwEiWG2oI/w5g/hW8BQVVsn+NfNV9Cl7/+/eMsC6e6QDr5JH2sA7uaQdr55a2sDauaQNr5ZLWsBYq/cIS57SCNXNKS1jTCwEAAAAAAAAVxrkNgwAAA0Akyw1D8ENawLwreIsUqWD/OvJVV5S83+/z+8C6eaUTrItnOsI6eaQDrIN72sPauaUdrI1KW1jimjawVi5pDWvhnFaw5j8BAAAAAAAAFcYxDoMwAANAJMtLX9JCgQRMAl/wLzowtf+fK990w4PX7/O9K6yLZ1pgnezpCquzpQusxiOdYR1U+oYl7ukEa+eWjrA21vQFq7KkT1jlDwEAAAAAAAAVxrsNhTAAA0Akyw3TQBLnAxt4i1e8Cvavka+6bed6f8//hrU40wvW5EgXrMGeTlidSgcssaUdVmNNBauypA1W4ZlWWCePtMA6Pg=="), (c) => c.charCodeAt(0));
+  const index = await open("x", server(v2));
+  assert.equal(index.dir, undefined);
+  assert.deepEqual((await index.lookup("jasper 1")).records.map((r) => r.text), ["Jasper", "J19", "J18", "J17", "J16", "J15", "J14", "J13", "J12", "J11", "J10"]);
+  assert.deepEqual((await index.lookup("jasper alberta")).records.map((r) => r.text), ["Jasper"]);
+});

@@ -4,13 +4,16 @@ Search-as-you-type over hundreds of thousands of names, from one static file
 on any host that serves HTTP range requests (S3, R2, GCS, most CDNs). No
 server code, no index service.
 
-The file is a prefix tree. Typing one more character reads at most one more
-small block (usually 2–16 KB compressed), and none once the tree runs out of
-levels; blocks near the top of the tree arrive with the first request. A server that ignores `Range` still works: the browser
+The file is a prefix tree. A small directory of its branching blocks comes
+with the first request, so any query, however long (a fast typist's, a
+pasted one), costs at most two more round trips: the deepest branching
+block it passes through, then the leaf under it. Blocks are small (usually
+2–16 KB compressed), and those near the top of the tree arrive with the
+first request too. A server that ignores `Range` still works: the browser
 downloads the whole file once.
 
-For 560,000 place names the file is 23.4 MB, the first request is 64 KB, and
-a whole query costs one to three further requests of a few KB.
+For 720,000 place names the file is 33 MB, the directory 7 KB, the first
+request 64 KB, and a query from cold about two more requests of a few KB.
 
 ## Use
 
@@ -85,13 +88,26 @@ Header, at offset 0 (24 bytes):
 | bytes | field |
 |---|---|
 | 0–3 | magic `RTRI` |
-| 4–7 | format version, u32 (2) |
+| 4–7 | format version, u32 (3; the reader also reads 2, which has no directory) |
 | 8–11 | metadata length, u32 |
 | 12–19 | root block offset, u64 |
 | 20–23 | root block length, u32 |
 
 Metadata: UTF-8 JSON at offset 24:
-`{"normalization": "...", "records": n, "blocks": n, "depth": n, "meta": {...}}`.
+`{"normalization": "...", "records": n, "blocks": n, "depth": n, "directory": bytes, "meta": {...}}`.
+
+Directory, right after the metadata, raw DEFLATE: every block that has
+children (a few percent of the blocks), breadth first, the root first.
+
+```
+uint  entry count
+      per entry:
+uint    parent's entry number (0 for the root itself)
+uint    label length, then the label: what it adds to its parent's prefix
+uint    block offset, from the root block's offset
+uint    block length
+uint    flags; bit 0: some keys are exactly its prefix
+```
 
 Blocks follow, breadth first, starting with the root (prefix ""). So a block's
 children are contiguous, and the top of the tree is near the start of the file.
@@ -134,6 +150,11 @@ To look up query Q: from the root, follow the child whose label starts with
 Q's next character, while Q runs through the label or ends inside it. Take the rows whose key is exactly the prefix from each
 block passed through, and from the last block every row whose key starts with Q
 or is a prefix of Q.
+
+With the directory, start instead at the deepest entry whose prefix Q starts
+with, read alongside the entries above it flagged as having keys exactly
+their prefix (for their rows), and walk on from there: one more block at
+most.
 
 ## License
 

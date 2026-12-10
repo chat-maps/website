@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { normalize, NORMALIZATION } from "./normalize.js";
-import { MAGIC, VERSION, HEADER_BYTES, BLOCK_PREFIX_BYTES, FLAG_LEAF, writeU48 } from "./format.js";
+import { MAGIC, VERSION, HEADER_BYTES, BLOCK_PREFIX_BYTES, FLAG_LEAF, FLAG_EXACT, writeU48 } from "./format.js";
 
 const utf8 = new TextEncoder();
 
@@ -58,22 +58,43 @@ export function build(rows, { meta = {}, blockBytes = 16384, keep = 50 } = {}) {
     children.sort((a, b) => b.rows - a.rows); // stable: ties stay in key order
     const best = recs.slice(mid, hi).sort(byRank).slice(0, keep);
     const own = recs.slice(lo, mid).concat(best).sort(byRank);
-    return { bytes: block(prefix, own, children, false), children };
+    return { bytes: block(prefix, own, children, false), children, exact: mid > lo };
   }
 
   const root = node(0, recs.length, "", 0);
-  const metaBytes = utf8.encode(JSON.stringify({ normalization: NORMALIZATION, records: recs.length, blocks, depth, meta }));
 
   // Breadth first, so a block's children are contiguous and the top of the
-  // tree sits right after the header.
+  // tree sits right after the header. Offsets from the root's for now: the
+  // directory, which comes before the blocks, holds them.
   const order = [];
-  let offset = HEADER_BYTES + metaBytes.length;
+  let offset = 0;
+  root.label = "";
   for (let q = [root], n; (n = q.shift()); ) {
     n.offset = offset;
     offset += n.bytes.length;
     order.push(n);
-    for (const c of n.children) q.push(c);
+    for (const c of n.children) { c.parent = n; q.push(c); }
   }
+
+  // The directory: every block with children (a few percent of them), so a
+  // reader goes straight to the deepest one a query passes through rather
+  // than reading the blocks above it one after another.
+  const inner = order.filter((n) => n.children.length);
+  inner.forEach((n, i) => { n.dirIndex = i; });
+  const w = new Writer();
+  w.uint(inner.length);
+  for (const n of inner) {
+    w.uint(n === root ? 0 : n.parent.dirIndex);
+    w.bytes(utf8.encode(n.label));
+    w.uint(n.offset);
+    w.uint(n.bytes.length);
+    w.uint(n.exact ? FLAG_EXACT : 0);
+  }
+  const dirBytes = deflateRawSync(w.done(), { level: 9 });
+  const metaBytes = utf8.encode(JSON.stringify({ normalization: NORMALIZATION, records: recs.length, blocks, depth, directory: dirBytes.length, meta }));
+  const base = HEADER_BYTES + metaBytes.length + dirBytes.length;
+  for (const n of order) n.offset += base;
+  offset += base;
 
   const out = new Uint8Array(offset);
   out.set(MAGIC, 0);
@@ -83,6 +104,7 @@ export function build(rows, { meta = {}, blockBytes = 16384, keep = 50 } = {}) {
   view.setBigUint64(12, BigInt(root.offset), true);
   view.setUint32(20, root.bytes.length, true);
   out.set(metaBytes, HEADER_BYTES);
+  out.set(dirBytes, HEADER_BYTES + metaBytes.length);
   for (const n of order) {
     if (n.children.length) writeU48(n.bytes, 1, n.children[0].offset);
     out.set(n.bytes, n.offset);
