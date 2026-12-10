@@ -4,7 +4,7 @@
 //   node tools/build-places-osm.mjs [--pbf FILE] [--out DIR] [--boundaries-out DIR] [--cache DIR] [--osmium PATH] [--no-upload]
 //
 // Writes the index file (places-<hash>.bin) into --out (default out/places/),
-// uploads it to the chat-maps R2 bucket and points data/places.json at it;
+// uploads it to the chat-maps R2 bucket and points site/places/latest.json at it;
 // see tools/place-index.mjs. --no-upload stops after writing the file.
 // Also writes the boundary file (boundaries.fgb, boundaries.idx and the pointer boundaries.json) into
 // --boundaries-out (default out/boundaries/); see tools/boundaries.mjs.

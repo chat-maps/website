@@ -1,7 +1,8 @@
 // Place search over a static index (built by tools/build-places-osm.mjs from
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
 // the index is one prefixshards file (packages/prefixshards) in the chat-maps
-// R2 bucket, named by data/places.json. Opening it reads its table of
+// R2 bucket, named by the pointer PLACES (site/places/latest.json, which the
+// place index workflow writes). Opening it reads its table of
 // contents; then each search is at most one request: for a short query, the
 // best 1,000 places under it; otherwise every place under it.
 //
@@ -14,6 +15,9 @@
 // neighbourhoods), have the town they're in first in their context.
 
 import { open } from "../../packages/prefixshards/src/index.js";
+
+/** The pointer to the current place index: { url, source, timestamp }. */
+export const PLACES = "https://chat-maps-r2.cldellow.com/site/places/latest.json";
 
 // Index into this list is the "kind" column.
 export const KINDS = ["", "country", "dependency", "region", "county", "localadmin", "locality", "megacity", "city", "town", "village", "hamlet",
@@ -115,7 +119,7 @@ function score(place, query, near) {
  *   (places to add to an area: its neighbours, not namesakes abroad)
  * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n] }
  */
-export async function searchPlaces(query, { limit = 8, near, within, fetch: fetchFn = globalThis.fetch, index = "data/places.json" } = {}) {
+export async function searchPlaces(query, { limit = 8, near, within, fetch: fetchFn = globalThis.fetch, index = PLACES } = {}) {
   const q = normalize(query);
   const c = compact(q);
   if (!c || /^[a-z0-9]$/.test(c)) return []; // wait for a second letter
@@ -165,7 +169,8 @@ function loadIndex(url, fetchFn) {
   if (!indexCache.has(fetchFn)) indexCache.set(fetchFn, new Map());
   const indexes = indexCache.get(fetchFn);
   if (!indexes.has(url)) {
-    const p = Promise.resolve(fetchFn(url))
+    // (Not from the browser's cache: a new build may be out.)
+    const p = Promise.resolve(fetchFn(url, { cache: "no-cache" }))
       .then((res) => {
         if (res.status === 404) return null; // no index: no places
         if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
