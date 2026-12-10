@@ -1,4 +1,5 @@
 import { boundaryOf } from "./boundaries.js";
+import polygonClipping from "../vendor/polygon-clipping.js";
 
 // A big place's parts (issue #4): Toronto is 77 MB of map data, read for
 // every layer, and a crowded map. When a place is that big, the chat offers
@@ -105,6 +106,33 @@ export function sampleNames(parts, n = 3) {
   return [...parts].sort((a, b) => b.size - a.size).slice(0, n).map((p) => p.name);
 }
 
+// ---------- the rest of the place ----------
+
+const polys = (g) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
+const round5 = (g) => ({ type: g.type, coordinates: JSON.parse(JSON.stringify(g.coordinates, (k, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))) });
+
+/**
+ * The part of the place none of the parts cover, as a part of its own,
+ * or null when that's under 3% of it. Toronto's former cities leave out
+ * the old City of Toronto (downtown, 18%): OSM has no boundary for it.
+ * Slivers where outlines don't quite meet (under 1% each) are dropped.
+ * Its id is the place's with ":rest"; `shape` marks an outline OSM hasn't
+ * got, kept with the map (js/core/mapdoc.js).
+ * @param {{ osm: string, name: string, geometry: object }} place
+ */
+export function restOf(place, parts) {
+  const whole = centreOf(place.geometry).size;
+  if (!whole || !parts.length) return null;
+  let left;
+  try { left = polygonClipping.difference(polys(place.geometry), ...parts.map((p) => polys(p.geometry))); } catch { return null; }
+  const kept = left.filter((poly) => centreOf({ type: "Polygon", coordinates: poly }).size >= 0.01 * whole);
+  if (!kept.length) return null;
+  const geometry = round5(kept.length === 1 ? { type: "Polygon", coordinates: kept[0] } : { type: "MultiPolygon", coordinates: kept });
+  const c = centreOf(geometry);
+  if (c.size < 0.03 * whole) return null;
+  return { osm: `${place.osm}:rest`, name: `Rest of ${place.name}`, geometry, bbox: boxOf(geometry), ...c, shape: true };
+}
+
 // ---------- compass sectors ----------
 
 const COMPASS = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"];
@@ -196,13 +224,16 @@ export async function busiest(parts, bytesFor) {
 }
 
 /**
- * What to offer for a big place, or null when it has no sets of parts.
- * Choices, coarsest first: each set of up to MAX_LISTED parts, then the
- * bigger sets (their parts read when picked: `parts` null, `ids` given).
- * Where every set is bigger, its sets' smallest grouped into compass
- * sectors around where its map data is (with `opts.bytesFor`), then all
- * its parts at once.
- * @returns {Promise<{ choices: { label: string, sample: string[], parts: object[] | null, ids: string[] }[] } | null>}
+ * What to offer for a big place, or null when it has no sets of parts:
+ * at once, from the place's feature alone, so the offer can show while
+ * the parts' outlines are read. Choices, coarsest first: each set of up to
+ * MAX_LISTED parts, then the bigger sets (their parts read when picked).
+ * `ready` resolves once the listed sets' parts are read (`parts`, `sample`
+ * filled in, and a "Rest of X" part added where the set leaves a gap).
+ * Where every set is bigger, `choices` starts as just "All N": `ready`
+ * puts in front of it the set's smallest grouped into compass sectors,
+ * around where its map data is (with `opts.bytesFor`).
+ * @returns {Promise<{ choices: { label: string, sample: string[], parts: object[] | null, ids: string[] }[], ready: Promise<void> } | null>}
  */
 export async function offerFor(osm, opts = {}) {
   const f = await reader(opts)(osm);
@@ -217,22 +248,34 @@ export async function offerFor(osm, opts = {}) {
     sets = partSets(f.properties, children);
   }
   if (!sets.length) return null;
+  const place = { osm, name: f.properties.name_en || f.properties.name, geometry: f.geometry };
   const listed = listable(sets);
-  const choices = [];
+  const later = (s) => ({ label: countOf(s.ids.length, s.kind), sample: [], parts: null, ids: s.ids });
   if (listed.length) {
-    for (const s of listed) {
+    const choices = sets.map(later);
+    const ready = Promise.all(listed.map(async (s, i) => {
+      const c = choices[i];
       const parts = await readParts(s.ids, opts);
-      if (parts.length >= 2) choices.push({ label: countOf(parts.length, s.kind), sample: sampleNames(parts), parts, ids: s.ids });
-    }
-    for (const s of sets.filter((x) => !listed.includes(x))) choices.push({ label: countOf(s.ids.length, s.kind), sample: [], parts: null, ids: s.ids });
-  } else {
-    const s = sets[0];
-    const parts = await readParts(s.ids, opts);
-    if (parts.length < 2) return null;
-    for (const sec of sectors(parts, { middle: opts.bytesFor ? await busiest(parts, opts.bytesFor) : undefined })) {
-      choices.push({ label: `${sec.name}: ${countOf(sec.parts.length, s.kind)}`, sample: sampleNames(sec.parts), parts: sec.parts, ids: sec.parts.map((p) => p.osm) });
-    }
-    choices.push({ label: `All ${countOf(parts.length, s.kind)}`, sample: [], parts, ids: s.ids });
+      const rest = /Polygon/.test(place.geometry?.type || "") ? restOf(place, parts) : null;
+      c.parts = rest ? [...parts, rest] : parts;
+      c.label = countOf(parts.length, s.kind) + (rest ? " and the rest" : "");
+      c.sample = [...sampleNames(parts), ...(rest ? [`the rest of ${place.name}`] : [])];
+    })).then(() => {
+      // (A set none of whose parts could be read goes.)
+      for (let i = choices.length - 1; i >= 0; i--) if (choices[i].parts && choices[i].parts.length < 2) choices.splice(i, 1);
+    });
+    return { choices, ready };
   }
-  return choices.length ? { choices } : null;
+  const s = sets[0];
+  const all = later(s);
+  all.label = `All ${all.label}`;
+  const choices = [all];
+  const ready = (async () => {
+    const parts = await readParts(s.ids, opts);
+    all.parts = parts;
+    if (parts.length < 2) return;
+    const middle = opts.bytesFor ? await busiest(parts, opts.bytesFor) : undefined;
+    choices.unshift(...sectors(parts, { middle }).map((sec) => ({ label: `${sec.name}: ${countOf(sec.parts.length, s.kind)}`, sample: sampleNames(sec.parts), parts: sec.parts, ids: sec.parts.map((p) => p.osm) })));
+  })();
+  return { choices, ready };
 }

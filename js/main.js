@@ -1555,6 +1555,8 @@ async function resolveArea() {
   }
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
+    // An outline OSM hasn't got (the rest of a big place: js/core/parts.js): its own.
+    if (p.shape) { state.outlines.set(p.osm, p.shape); continue; }
     setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
       const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
@@ -1948,8 +1950,14 @@ async function onSend() {
       return await (offered.items[0].remove ? removeLayer : addConcept)(offered.items, offered.text);
     }
     // Features by name, in the current area ("show the ixpress").
-    const lookup = async (name, spec) => {
+    const lookup = async (name, spec, { maybe = false } = {}) => {
       if (!spec || !(await resolveArea())) return null;
+      // Things that might be a name ("bike lanes"): not looked for in a big
+      // place yet to offer its parts, which would read all of it first.
+      if (maybe && (await bigToOffer())) {
+        logEvent("app", `"${name}": not looked for as a name (a big place to offer parts of first)`);
+        return null;
+      }
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       return findNamed(name, state.spec.bbox, { area });
@@ -2171,6 +2179,15 @@ const KEPT_WHOLE = "chat-map:kept-whole";
 const keptWhole = () => { try { return JSON.parse(localStorage.getItem(KEPT_WHOLE)) || []; } catch { return []; } };
 const keepWhole = (place) => { try { localStorage.setItem(KEPT_WHOLE, JSON.stringify([...new Set([...keptWhole(), place.osm])])); } catch {} };
 
+// Whether a place in the area is big and not yet offered its parts.
+async function bigToOffer() {
+  for (const p of state.spec.places) {
+    if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
+    try { if (isBig(await bytesFor(p.bbox))) return true; } catch {}
+  }
+  return false;
+}
+
 // The first big place in the area with parts to offer: offered, and the
 // layers held (true). Else false: read them.
 async function holdForParts(ids, suggest) {
@@ -2183,7 +2200,7 @@ async function holdForParts(ids, suggest) {
     setBusy(true, `${p.name} is big`, { detail: "looking for its parts…" });
     let offer = null;
     try { offer = await offerFor(p.osm, { bytesFor }); } catch (err) { logEvent("error", `parts of ${p.osm}: ${err.stack || err.message}`); }
-    logEvent("app", `${p.name}: ${Math.round(bytes / 1e6)} MB, big; parts: ${offer ? offer.choices.map((c) => c.label).join(", ") : "none"}`);
+    logEvent("app", `${p.name}: ${Math.round(bytes / 1e6)} MB, big; sets: ${offer ? offer.choices.map((c) => c.label).join(", ") : "none"}`);
     if (!offer) continue;
     offerParts(p, bytes, offer, { ids, suggest });
     return true;
@@ -2191,13 +2208,15 @@ async function holdForParts(ids, suggest) {
   return false;
 }
 
-function offerParts(place, bytes, { choices }, held) {
+// Shown at once; the choices' names and outlines come in as they're read (`ready`).
+function offerParts(place, bytes, { choices, ready }, held) {
   partsOffer?.retire();
   const mb = Math.round(bytes / 1e6);
   const box = el("div", { class: "msg sys choicebox parts-offer" });
   let parts = null; // the parts on the map, once a choice is opened
   const picked = new Set();
   const offer = { place, box, picking: false };
+  let loading = true;
   const live = () => partsOffer === offer;
   // Ends the offer; `then` reads what was chosen.
   const finish = (note, then) => {
@@ -2218,6 +2237,7 @@ function offerParts(place, bytes, { choices }, held) {
     drawParts(null);
     box.replaceChildren(
       `${place.name} is big: about ${mb} MB of map data, read for every layer. Map all of it, or pick parts?`,
+      loading ? el("div", { class: "muted" }, "Reading its parts…") : "",
       el("div", { class: "choices parts-sets" },
         ...choices.map((c) => el("button", {
           onclick: () => open(c),
@@ -2230,7 +2250,10 @@ function offerParts(place, bytes, { choices }, held) {
     if (!live()) return;
     if (!c.parts) {
       setBusy(true, `Reading ${c.label}`, { detail: "their outlines…" });
-      try { c.parts = await readParts(c.ids); } finally { setBusy(false); }
+      try {
+        await ready; // (a listed set's are being read already)
+        c.parts ||= await readParts(c.ids);
+      } finally { setBusy(false); }
       if (!live()) return;
     }
     parts = c.parts;
@@ -2261,6 +2284,10 @@ function offerParts(place, bytes, { choices }, held) {
   partsOffer = offer;
   menu();
   postChoices([box]);
+  ready.catch((err) => logEvent("error", `parts of ${place.osm}: ${err.stack || err.message}`)).finally(() => {
+    loading = false;
+    if (live() && !offer.picking) menu();
+  });
 }
 
 // The layers held for the offer, read now (once the app is free).
@@ -2298,7 +2325,8 @@ async function mapParts(place, parts, held) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const before = structuredClone(state.spec);
   for (const x of parts) state.outlines.set(x.osm, x.geometry);
-  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox })) : [p]));
+  // (A part OSM hasn't got, the rest of the place: its outline kept with the map.)
+  const places = state.spec.places.flatMap((p) => (p.osm === place.osm ? parts.map((x) => ({ osm: x.osm, name: x.name, context: place.name, bbox: x.bbox, ...(x.shape ? { shape: x.geometry } : {}) })) : [p]));
   state.history = [...state.history.slice(-29), { spec: before, text: `map ${parts.map((x) => x.name).join(", ")}` }];
   say("sys", `• area → ${places.map((p) => p.name).join(", ")}`);
   logEvent("app", `parts of ${place.name} picked: ${parts.map((x) => x.osm).join(", ")}`);

@@ -150,3 +150,14 @@ test("shaded areas (style.shade) are kept when on, and not written when off", ()
   assert.deepEqual(spec.layers.map((l) => l.style.shade), [true, undefined]);
   assert.deepEqual(toDoc(spec).layers.map((l) => l.style.shade), [true, undefined]);
 });
+
+test("a place's own outline (the rest of a big place) is kept; a broken one dropped", () => {
+  const shape = { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
+  const spec = { places: [{ osm: "r1:rest", name: "Rest of Toronto", context: "Toronto", bbox: [0, 0, 1, 1], shape }], layers: [] };
+  const doc = toDoc(spec);
+  assert.deepEqual(doc.places[0].shape, shape);
+  assert.deepEqual(fromDoc(doc).places[0].shape, shape);
+  const broken = toDoc({ places: [{ osm: "r1:rest", name: "x", bbox: [0, 0, 1, 1], shape: { type: "Polygon", coordinates: [[[0, "a"]]] } }], layers: [] });
+  assert.equal("shape" in broken.places[0], false);
+  assert.equal("shape" in fromDoc({ ...doc, places: [{ ...doc.places[0], shape: { type: "Point", coordinates: [0, 0] } }] }).places[0], false);
+});

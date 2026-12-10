@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, isBig, MAX_LISTED } from "../js/core/parts.js";
+import { partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, isBig, MAX_LISTED } from "../js/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });
@@ -108,7 +108,8 @@ test("offerFor: each set of a few parts, with its biggest names; bigger sets rea
     feature("r3", "York", square(0, 0, 2)),
   ]);
   const o = await offerFor("r1", { read });
-  assert.deepEqual(o.choices.map((c) => [c.label, c.sample]), [["2 districts", ["North York", "York"]], [`${fine.length} neighbourhoods`, []]]);
+  await o.ready;
+  assert.deepEqual(o.choices.map((c) => [c.label, c.sample]), [["2 districts and the rest", ["North York", "York", "the rest of Toronto"]], [`${fine.length} neighbourhoods`, []]]);
   assert.equal(o.choices[1].parts, null);
   assert.deepEqual(o.choices[1].ids, fine);
   assert.deepEqual(o.choices[0].parts[0].bbox, [0, 5, 5, 10]);
@@ -119,6 +120,8 @@ test("offerFor: only big sets: grouped into sectors, then all of them", async ()
   for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) { ids.push(`r${ids.length + 10}`); fs.push(feature(ids.at(-1), `${x},${y}`, square(x, y, 0.5))); }
   fs.push(feature("r1", "Calgary", square(-4, -4, 9), { sets: JSON.stringify([{ set: "L10", kind: "community", count: ids.length, coverage: 0.9, ids }]) }));
   const o = await offerFor("r1", { read: readerOf(fs) });
+  assert.deepEqual(o.choices.map((c) => c.label), [`All ${ids.length} communities`]); // at once
+  await o.ready;
   assert.equal(o.choices[0].label.startsWith("Central: "), true);
   assert.equal(o.choices.at(-1).label, `All ${ids.length} communities`);
   assert.equal(o.choices.slice(0, -1).reduce((n, c) => n + c.parts.length, 0), ids.length);
@@ -131,7 +134,9 @@ test("offerFor: a place with no sets offers its admin children by level", async 
     feature("r3", "Sutton", square(2, 0), { admin_level: 8, kind: "locality" }),
     feature("w4", "Park", square(1, 1), { kind: "park" }),
   ]);
-  assert.deepEqual((await offerFor("r1", { read })).choices.map((c) => c.label), ["2 localities"]);
+  const o = await offerFor("r1", { read });
+  await o.ready;
+  assert.deepEqual(o.choices.map((c) => c.label), ["2 localities and the rest"]);
 });
 
 test("offerFor: nothing to offer", async () => {
@@ -150,4 +155,31 @@ test("busiest: the parts' centres weighted by their map data", async () => {
   const parts = [{ centre: [0, 0], size: 1, bbox: [-0.5, -0.5, 0.5, 0.5] }, { centre: [10, 0], size: 1, bbox: [9.5, -0.5, 10.5, 0.5] }];
   const m = await busiest(parts, async (b) => (b[0] > 5 ? 3 : 1));
   assert.ok(Math.abs(m[0] - 7.5) < 1e-9 && m[1] === 0);
+});
+
+test("restOf: the part of the place no part covers, slivers dropped", () => {
+  const place = { osm: "r1", name: "Toronto", geometry: square(0, 0, 10) };
+  // Parts cover all but the top 2 rows, and a sliver 0.01 wide on the right, apart from them.
+  const parts = [{ geometry: { type: "Polygon", coordinates: [[[0, 0], [9.99, 0], [9.99, 7], [0, 7], [0, 0]]] } }, { geometry: { type: "Polygon", coordinates: [[[0, 7], [10, 7], [10, 8], [0, 8], [0, 7]]] } }];
+  const rest = restOf(place, parts);
+  assert.equal(rest.osm, "r1:rest");
+  assert.equal(rest.name, "Rest of Toronto");
+  assert.equal(rest.shape, true);
+  assert.deepEqual(rest.bbox, [0, 8, 10, 10]);
+  assert.equal(restOf(place, [{ geometry: square(0, 0, 10) }]), null); // all covered
+  assert.equal(restOf(place, [{ geometry: { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 9.8], [0, 9.8], [0, 0]]] } }]), null); // 2%: too little
+});
+
+test("offerFor: a set that leaves a gap gets the rest of the place, named", async () => {
+  const read = readerOf([
+    feature("r1", "Toronto", square(0, 0, 10), { sets: JSON.stringify([{ set: "L8", kind: "district", count: 2, coverage: 0.8, ids: ["r2", "r3"] }]) }),
+    feature("r2", "Etobicoke", square(0, 0, 5)),
+    feature("r3", "Scarborough", square(5, 0, 5)),
+  ]);
+  const o = await offerFor("r1", { read });
+  assert.deepEqual(o.choices.map((c) => c.label), ["2 districts"]); // at once, before the parts are read
+  await o.ready;
+  assert.equal(o.choices[0].label, "2 districts and the rest");
+  assert.deepEqual(o.choices[0].sample, ["Etobicoke", "Scarborough", "the rest of Toronto"]);
+  assert.equal(o.choices[0].parts.at(-1).osm, "r1:rest");
 });

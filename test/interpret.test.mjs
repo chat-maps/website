@@ -277,3 +277,11 @@ test("a ski area named after 'at' or 'in' is the area (ski runs at Whistler Blac
     assert.ok(spec.layers.some((l) => /runs/.test(l.label)), text);
   }
 });
+
+test("things side by side tried as a name are marked as maybe one; unknown words aren't", async () => {
+  const seen = [];
+  const lookup = async (name, spec, opts) => (seen.push([name, !!opts?.maybe]), null);
+  await interpret({ catalog, spec: emptySpec(), text: "bike lanes", fetch: noPlaces, lookup });
+  await interpret({ catalog, spec: emptySpec(), text: "show walmarts", fetch: noPlaces, lookup });
+  assert.deepEqual(seen, [["bike lanes", true], ["walmarts", false], ["walmart", false]]);
+});
