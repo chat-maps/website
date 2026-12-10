@@ -41,7 +41,8 @@ plain static server works too if you open `/map.html`. Run tests with `npm test`
 - `js/core/`: the app itself.
 - `js/plugins/`: facts that layers get from elsewhere (GTFS frequencies, piste
   colours, base lifts), or a layer's features when they aren't in
-  OpenStreetMap (a layer with `source` instead of tags: census areas, a
+  OpenStreetMap (a layer with `source` instead of tags: census areas, built
+  in [chat-maps/data-census](https://github.com/chat-maps/data-census); a
   Google Sheet's rows placed by address), one folder per
   plugin; `js/plugins/index.js` lists them and says what a plugin is.
 - `js/gob/`: the GOB reader.
