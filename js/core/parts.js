@@ -16,6 +16,7 @@ export const BIG_BYTES = 60e6;
 /** A set with more parts than this is grouped into sectors (if no set has fewer). */
 export const MAX_LISTED = 40;
 /** A set must cover at least this share of the place (a few scattered neighbourhoods don't). */
+export const PREFETCH = 300; // parts at most, read before they're asked for
 export const MIN_COVERAGE = 0.5;
 
 export const isBig = (bytes) => bytes >= BIG_BYTES;
@@ -294,7 +295,7 @@ function fromSummaries(place, sets, props) {
       return {
         label: countOf(s.ids.length, s.kind) + (gappy ? " and the rest" : ""),
         sample: listed.includes(s) ? [...sampleNames(s.summary), ...(gappy ? [`the rest of ${place.name}`] : [])] : [],
-        parts: null, ids: s.ids, rest: gappy ? place : null,
+        parts: null, ids: s.ids, summary: s.summary, rest: gappy ? place : null,
       };
     });
   }
@@ -305,9 +306,9 @@ function fromSummaries(place, sets, props) {
       label: `${sec.name}: ${countOf(sec.parts.length, s.kind)}`,
       // (Central's nearest the middle first: the Loop, not the biggest round it.)
       sample: sec.name === "Central" ? sec.parts.slice(0, 3).map((p) => p.name) : sampleNames(sec.parts),
-      parts: null, ids: sec.parts.map((p) => p.osm),
+      parts: null, ids: sec.parts.map((p) => p.osm), summary: sec.parts,
     })),
-    { label: `All ${countOf(s.ids.length, s.kind)}`, sample: [], parts: null, ids: s.ids },
+    { label: `All ${countOf(s.ids.length, s.kind)}`, sample: [], parts: null, ids: s.ids, summary: s.summary },
   ];
 }
 
@@ -339,8 +340,17 @@ export async function offerFor(osm, opts = {}) {
   const place = { osm, name: f.properties.name_en || f.properties.name, geometry: f.geometry };
   if (sets.every((x) => x.summary?.length >= 2)) {
     const choices = fromSummaries(place, sets, f.properties);
-    // (The listed sets' outlines read meanwhile, for hovering.)
-    const ready = Promise.all(choices.filter((c) => c.sample.length && c.ids.length <= MAX_LISTED).map((c) => loadChoice(c, opts).catch(() => null))).then(() => {});
+    // Outlines read meanwhile, for hovering: the listed sets', then the
+    // compass groups' one by one, if there aren't too many (Chicago's 79 are ~0.6 MB).
+    const listedNow = choices.filter((c) => c.sample.length && c.ids.length <= MAX_LISTED);
+    const ready = Promise.all(listedNow.map((c) => loadChoice(c, opts).catch(() => null))).then(async () => {
+      const rest = choices.filter((c) => c.sample.length && !listedNow.includes(c));
+      if (rest.reduce((n, c) => n + c.ids.length, 0) > PREFETCH) return;
+      for (const c of rest) await loadChoice(c, opts).catch(() => null);
+      // ("All": the groups' parts together, read already.)
+      const groups = choices.filter((c) => c.sample.length);
+      for (const c of choices) if (!c.parts && !c.sample.length && groups.length && groups.every((g) => g.parts && !g.rest) && c.ids.every((id) => groups.some((g) => g.ids.includes(id)))) c.parts = groups.flatMap((g) => g.parts);
+    });
     return { choices, ready };
   }
   // A boundary file without summaries (before December 2026): read the parts to say anything.

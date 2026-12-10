@@ -268,3 +268,17 @@ test("sectors: a big sector splits by distance into near and far", () => {
   assert.ok(Math.max(...south.parts.map((p) => -p.centre[1])) < Math.min(...far.parts.map((p) => -p.centre[1])));
   assert.equal(s.reduce((n, x) => n + x.parts.length, 0), parts.length);
 });
+
+test("offerFor with summaries: compass groups' outlines read meanwhile, and All from them", async () => {
+  const parts = [], fs = [];
+  for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) {
+    const id = `r${parts.length + 10}`;
+    parts.push({ id, name: `${x},${y}`, lon: x + 0.25, lat: y + 0.25, km2: 1 });
+    fs.push(feature(id, `${x},${y}`, square(x, y, 0.5)));
+  }
+  fs.push(feature("r1", "Calgary", square(-4, -4, 9), { label_lon: 0.25, label_lat: 0.25, sets: JSON.stringify([summed("L10", "community", 1, parts)]) }));
+  const o = await offerFor("r1", { read: readerOf(fs) });
+  assert.ok(o.choices.every((c) => c.parts === null && c.summary.length));
+  await o.ready;
+  assert.ok(o.choices.every((c) => c.parts?.length === c.ids.length));
+});

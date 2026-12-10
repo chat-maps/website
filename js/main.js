@@ -1848,6 +1848,8 @@ function setExcluded(l, props, out) {
 // layers wait for the answer (see holdForParts).
 async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
   if (offerParts && (await holdForParts(ids, suggest))) return;
+  // A big place's parts still to choose: these wait too, not read for all of it.
+  if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
   const spec = state.spec;
   const area = areaGeometry();
   const n = ids.length;
@@ -1949,6 +1951,9 @@ async function onSend() {
     // Starting over: a new map of the same area, with its own chat and
     // session log (the one before stays in your maps, as with "New map").
     if (isStartOver(text)) return newMap();
+    // Moving on from a big place's parts, picked (all of a group, unless
+    // some were clicked off): those are the area now.
+    if (partsOffer?.picking) await partsOffer.commit();
     // "all of them" after "did you mean" buttons: every one.
     const offered = state.offered;
     state.offered = null;
@@ -2254,6 +2259,8 @@ function offerParts(place, bytes, { choices, ready }, held) {
             hovered = c;
             if (!live() || offer.picking) return;
             if (c.parts) return drawParts(c.parts, new Set(), { faint: true });
+            // Till the outlines come: a dot at each part, named (from the boundary file's summary).
+            if (c.summary) drawParts(c.summary.map((p) => ({ osm: p.osm, name: p.name, geometry: { type: "Point", coordinates: p.centre } })));
             // Outlines read on the way (small sets are read already, or nearly).
             if (c.ids && c.ids.length <= 60) loadChoice(c).then((ps) => hovered === c && live() && !offer.picking && drawParts(ps, new Set(), { faint: true }), () => {});
           },
@@ -2273,20 +2280,24 @@ function offerParts(place, bytes, { choices, ready }, held) {
     }
     parts = c.parts;
     offer.picking = true;
+    // All of them, unless some are clicked off (or "Let me pick"); moving on maps these.
     picked.clear();
-    const go = el("button", { class: "primary", onclick: () => { const ps = parts.filter((x) => picked.has(x.osm)); finish(`Mapping ${ps.map((x) => x.name).join(", ")}…`, () => mapParts(place, ps, held)); } });
+    parts.forEach((x) => picked.add(x.osm));
+    const go = el("button", { class: "primary", onclick: () => offer.commit() });
     const all = el("button", { onclick: () => { const every = picked.size === parts.length; picked.clear(); if (!every) parts.forEach((x) => picked.add(x.osm)); update(); } });
     const list = el("div", { class: "muted" });
     const update = () => {
       const names = parts.filter((x) => picked.has(x.osm)).map((x) => x.name);
-      list.textContent = names.length ? `Picked: ${names.join(", ")}.` : `Click ${parts.length === 1 ? "it" : "them"} on the map to pick.`;
+      list.textContent = !names.length ? `Click ${parts.length === 1 ? "it" : "them"} on the map to pick.`
+        : picked.size === parts.length ? `All ${parts.length === 2 ? "both" : parts.length} picked: click any on the map to leave it out.`
+        : `Picked: ${names.join(", ")}.`;
       go.disabled = !names.length;
       go.textContent = names.length === 1 ? `Map ${names[0]}` : names.length ? `Map these ${names.length}` : "Map them";
-      all.textContent = picked.size === parts.length ? "Pick none" : `Pick all ${parts.length}`;
+      all.textContent = picked.size === parts.length ? "Let me pick" : `Pick all ${parts.length}`;
       drawParts(parts, picked);
     };
     offer.toggle = (osm) => { picked.has(osm) ? picked.delete(osm) : picked.add(osm); update(); };
-    box.replaceChildren(`${place.name}, ${c.label.replace(/^All /, "all ")}.`, list,
+    box.replaceChildren(`${place.name}, ${c.label.replace(/^All /, "all ")}`, list,
       el("div", { class: "choices" }, go, all, el("button", { onclick: menu }, "Back"), wholeBtn()));
     update();
     // The parts in view: the whole set's box.
@@ -2294,8 +2305,25 @@ function offerParts(place, bytes, { choices, ready }, held) {
     fitArea(b);
   };
   offer.toggle = () => {};
-  // Retired (the chat moved on): the held layers are read for the whole place, as before.
-  offer.retire = () => finish(null, () => readHeld(held));
+  // Picked parts mapped in the place's stead (null: none picked).
+  offer.commit = () => {
+    const ps = offer.picking ? parts.filter((x) => picked.has(x.osm)) : [];
+    if (!ps.length) return null;
+    let done;
+    finish(`Mapping ${ps.map((x) => x.name).join(", ")}…`, () => { done = mapParts(place, ps, held); });
+    return done;
+  };
+  // More layers asked for meanwhile: they wait for the choice too.
+  offer.hold = (ids, suggest) => {
+    const was = held.suggest === true ? new Set(held.ids) : held.suggest || new Set();
+    const now = suggest === true ? new Set(ids) : suggest || new Set();
+    held.ids = [...new Set([...held.ids, ...ids])];
+    held.suggest = new Set([...was, ...now]);
+    say("sys", `• waiting for a choice of ${place.name}'s parts (above) before reading the map data`, { keep: false });
+  };
+  // Retired (the chat moved on): the picked parts mapped; none picked, the
+  // held layers read for the whole place, as before.
+  offer.retire = () => offer.commit() || finish(null, () => readHeld(held));
   partsOffer = offer;
   menu();
   postChoices([box]);
@@ -2318,7 +2346,7 @@ async function readHeld({ ids, suggest }) {
 // On the map: the parts, picked ones filled, with their names. null: none.
 // `faint`: a preview (hovering a choice).
 function drawParts(parts, picked = new Set(), { faint = false } = {}) {
-  const ids = ["parts:fill", "parts:line", "parts:label"];
+  const ids = ["parts:fill", "parts:line", "parts:dot", "parts:label"];
   if (!parts) {
     for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource("parts")) map.removeSource("parts");
@@ -2330,7 +2358,8 @@ function drawParts(parts, picked = new Set(), { faint = false } = {}) {
   if (!map.getLayer("parts:fill")) {
     map.addLayer({ id: "parts:fill", type: "fill", source: "parts", paint: { "fill-color": "#2563eb", "fill-opacity": ["case", ["get", "picked"], 0.35, 0.05] } });
     map.addLayer({ id: "parts:line", type: "line", source: "parts", paint: { "line-color": "#1e3a8a", "line-width": ["case", ["get", "picked"], 2.5, 1] } });
-    map.addLayer({ id: "parts:label", type: "symbol", source: "parts", layout: { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 11, "text-max-width": 7 }, paint: { "text-color": "#1e3a8a", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+    map.addLayer({ id: "parts:dot", type: "circle", source: "parts", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": "#2563eb", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    map.addLayer({ id: "parts:label", type: "symbol", source: "parts", layout: { "text-field": ["get", "name"], "text-font": LABEL_FONT, "text-size": 11, "text-max-width": 7, "text-variable-anchor": ["center", "top"], "text-radial-offset": 0.8 }, paint: { "text-color": "#1e3a8a", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
   }
   map.setLayoutProperty("parts:label", "visibility", faint ? "none" : "visible");
 }
