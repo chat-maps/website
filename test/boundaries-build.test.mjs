@@ -22,19 +22,19 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     (2, 'Other', NULL, 'town', 'administrative', 8, NULL, 500, NULL, ${box(4, 0, 8, 4)})`);
   await run(`CREATE TABLE q AS SELECT 'Q1' AS wikidata, 20 AS qrank`);
   // A park in Old Quarter.
-  await run(`CREATE TABLE dk AS SELECT 'w20' AS osm, 'Park' AS name, NULL::VARCHAR AS name_en, 'park' AS kind, NULL::VARCHAR AS wikidata, NULL::INTEGER AS qrank, ${box(0.8, 0.8, 1.2, 1.2)} AS g`);
+  await run(`CREATE TABLE dk AS SELECT 'w20' AS osm, 'Park' AS name, NULL::VARCHAR AS name_en, 'park' AS kind, NULL::VARCHAR AS wikidata, NULL::INTEGER AS qrank, '{"leisure":"park","name":"Park"}' AS tags, ${box(0.8, 0.8, 1.2, 1.2)} AS g`);
   // Every relation: the places, their parts, and some that aren't parts.
-  await run(`CREATE TABLE rels (oid BIGINT, name VARCHAR, name_en VARCHAR, lvl INTEGER, boundary VARCHAR, place VARCHAR, population BIGINT, wikidata VARCHAR)`);
+  await run(`CREATE TABLE rels (oid BIGINT, name VARCHAR, name_en VARCHAR, lvl INTEGER, boundary VARCHAR, place VARCHAR, population BIGINT, wikidata VARCHAR, tags VARCHAR)`);
   await run(`INSERT INTO rels VALUES
-    (1, 'Town', NULL, 8, 'administrative', 'city', 1000, 'Q1'),
-    (2, 'Other', NULL, 8, 'administrative', 'town', 500, NULL),
-    (10, 'West', NULL, 9, 'administrative', NULL, NULL, NULL),
-    (11, 'East', NULL, 9, 'administrative', NULL, NULL, NULL),
-    (12, 'Old Quarter', NULL, 10, 'administrative', 'quarter', NULL, NULL),
-    (13, 'Beach', NULL, NULL, 'place', 'suburb', NULL, NULL),
-    (14, 'Other', NULL, NULL, 'place', 'town', NULL, NULL),
-    (15, NULL, NULL, 9, 'administrative', NULL, NULL, NULL),
-    (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL)`);
+    (1, 'Town', NULL, 8, 'administrative', 'city', 1000, 'Q1', '{"name":"Town","name:fr":"Ville","ISO3166-2":"XX-T"}'),
+    (2, 'Other', NULL, 8, 'administrative', 'town', 500, NULL, NULL),
+    (10, 'West', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (11, 'East', NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (12, 'Old Quarter', NULL, 10, 'administrative', 'quarter', NULL, NULL, NULL),
+    (13, 'Beach', NULL, NULL, 'place', 'suburb', NULL, NULL, NULL),
+    (14, 'Other', NULL, NULL, 'place', 'town', NULL, NULL, NULL),
+    (15, NULL, NULL, 9, 'administrative', NULL, NULL, NULL, NULL),
+    (16, 'Far', NULL, 9, 'administrative', NULL, NULL, NULL, NULL)`);
   await run(`CREATE TABLE shape AS SELECT * FROM (VALUES
     (1, ${box(0, 0, 4, 4)}), (2, ${box(4, 0, 8, 4)}),
     (10, ${box(0, 0, 2, 4)}), (11, ${box(2, 0, 4, 4)}), (12, ${box(0.5, 0.5, 1.5, 1.5)}),
@@ -57,6 +57,11 @@ test("the boundary file has districts and neighbourhoods, with parents and neigh
     assert.equal(f.r12.kind, "quarter");
     assert.equal(f.r13.kind, "suburb");
     assert.equal(f.r12.admin_level, 10);
+
+    // Every OSM tag, as JSON; {} where there are none.
+    assert.deepEqual(JSON.parse(f.r1.tags), { name: "Town", "name:fr": "Ville", "ISO3166-2": "XX-T" });
+    assert.deepEqual(JSON.parse(f.w20.tags), { leisure: "park", name: "Park" });
+    assert.deepEqual(JSON.parse(f.r16.tags), {});
 
     // Places: parents, neighbours and the park's parents as without parts.
     assert.deepEqual(list("r1", "neighbours"), ["r2"]);

@@ -137,8 +137,9 @@ async function readRelations(opl) {
     if (!t?.name || !(t.boundary === "administrative" || t.place)) continue;
     if (t.type !== "boundary" && t.type !== "multipolygon") continue;
     const node = (role) => r.members.find((m) => m.type === "n" && m.role === role)?.ref ?? "";
+    // (Every tag too, as JSON, for the boundary file: no tab or line break in it.)
     rels.write([r.id, t.type, t.name, t["name:en"], t.admin_level, t.boundary, t.place, t.population, t.wikidata,
-      node("label"), node("admin_centre")].map(clean).join("\t") + "\n");
+      node("label"), node("admin_centre")].map(clean).concat(JSON.stringify(t)).join("\t") + "\n");
     for (const m of r.members) {
       if (m.type === "w" && (m.role === "outer" || m.role === "inner" || m.role === "")) {
         members.write(`${r.id}\t${m.ref}\t${m.role === "inner" ? "inner" : "outer"}\n`);
@@ -188,9 +189,9 @@ await run(`
 CREATE OR REPLACE TABLE rels AS
 SELECT CAST(oid AS BIGINT) AS oid, type, name, name_en, TRY_CAST(lvl AS INTEGER) AS lvl, boundary, place,
   ${POPULATION("population")} AS population, regexp_extract(wikidata, '^Q\\d+') AS wikidata,
-  TRY_CAST(label AS BIGINT) AS label, TRY_CAST(centre AS BIGINT) AS centre
+  TRY_CAST(label AS BIGINT) AS label, TRY_CAST(centre AS BIGINT) AS centre, tags
 FROM read_csv('${join(cacheDir, "rels.tsv")}', delim = '\\t', header = false, quote = '', escape = '',
-  columns = ${V(["oid", "type", "name", "name_en", "lvl", "boundary", "place", "population", "wikidata", "label", "centre"])})`);
+  columns = ${V(["oid", "type", "name", "name_en", "lvl", "boundary", "place", "population", "wikidata", "label", "centre", "tags"])})`);
 await run(`
 CREATE OR REPLACE TABLE members AS
 SELECT * FROM read_csv('${join(cacheDir, "members.tsv")}', delim = '\\t', header = false,
@@ -411,10 +412,8 @@ const destPbf = await make(join(cacheDir, "dest.osm.pbf"), pbf, () => {
 });
 const destShapes = await make(join(cacheDir, "dest.geojsonseq"), destPbf, () => {
   const config = join(cacheDir, "dest-export.json");
-  writeFileSync(config, JSON.stringify({
-    attributes: { type: true, id: true },
-    include_tags: ["name", "name:en", "alt_name", "short_name", "official_name", "wikidata", "landuse", "amenity", "leisure", "boundary"],
-  }));
+  // Every tag: the boundary file keeps them.
+  writeFileSync(config, JSON.stringify({ attributes: { type: true, id: true } }));
   execFileSync(osmium, ["export", "-O", "-c", config, "--geometry-types=polygon", "-f", "geojsonseq",
     "-x", "print_record_separator=false", destPbf, "-o", join(cacheDir, "dest.geojsonseq")], { stdio: "inherit" });
 });
@@ -434,6 +433,8 @@ SELECT *, ST_Area(g) * 111320 * 111320 * cos(radians(ST_Y(ST_Centroid(g)))) / 10
          WHEN properties->>'amenity' = 'university' THEN 'university'
          WHEN properties->>'boundary' = 'national_park' OR properties->>'leisure' = 'park' THEN 'park'
          WHEN properties->>'boundary' = 'protected_area' OR properties->>'leisure' = 'nature_reserve' THEN 'protected_area' END AS kind,
+    -- Every tag, for the boundary file.
+    json_merge_patch(properties, '{"@type": null, "@id": null}')::VARCHAR AS tags,
     ST_GeomFromGeoJSON(geometry) AS g
   FROM read_json('${destShapes}', format = 'newline_delimited', maximum_object_size = 1073741824, columns = {properties: 'JSON', geometry: 'JSON'})
   WHERE properties->>'name' IS NOT NULL)

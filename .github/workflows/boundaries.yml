@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v5
       - name: Join, check and publish
         run: |
           set -euo pipefail
@@ -42,27 +43,5 @@ jobs:
             cat $(ls work/$f.* | sort) > "$f"
           done
           sha256sum -c work/sha256sums
-          site="s3://$BUCKET/site/boundaries"
-          # The build before this one: kept, for pages that opened it.
-          previous=$(aws s3 cp "$site/boundaries.json" - --endpoint-url "$R2_ENDPOINT" 2>/dev/null | jq -r '.version // empty' || true)
-          current=$(jq -r .version boundaries.json)
-          # The build's files first, then the pointer to them.
-          for f in $names; do
-            [ "$f" = boundaries.json ] && continue
-            aws s3 cp "$f" "$site/$f" --content-type application/octet-stream --endpoint-url "$R2_ENDPOINT" --only-show-errors
-          done
-          aws s3 cp boundaries.json "$site/boundaries.json" --content-type application/json --cache-control no-cache --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          tools/publish-boundaries-r2.sh .
           aws s3 rm "$parts" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
-          # Older builds, and the files from before builds had their own names.
-          aws s3 ls "$site/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | while read -r f; do
-            case "$f" in
-              boundaries.fgb|boundaries.ids) ;;
-              boundaries-"$current".*|boundaries-"$previous".*) continue ;;
-              boundaries-*) ;;
-              *) continue ;;
-            esac
-            [ -n "$previous" ] || [ "$f" = boundaries.fgb ] || [ "$f" = boundaries.ids ] || continue
-            aws s3 rm "$site/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors
-            echo "removed $f"
-          done
-          aws s3 ls "$site/" --endpoint-url "$R2_ENDPOINT"

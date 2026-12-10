@@ -8,7 +8,8 @@
 //                     FlatGeobuf with its spatial index, one feature per place:
 //                     osm ("r123", "w456": the place index's ids), name,
 //                     name_en, kind, admin_level, wikidata, population,
-//                     qrank, and JSON lists of ids: parents (the places
+//                     qrank, tags (every OSM tag, as a JSON object:
+//                     ISO3166-1 for a country, name:fr…), and JSON lists of ids: parents (the places
 //                     around it, nearest first), children (the places whose
 //                     nearest parent it is) and neighbours (places of its
 //                     admin level it shares a stretch of border with).
@@ -47,11 +48,11 @@ export async function writeBoundaries({ run, all, step, outDir }) {
   step("boundaries: gathering…");
   await run(`
 CREATE OR REPLACE TABLE bnd AS
-SELECT 'r' || oid AS osm, name, name_en, kind, CASE WHEN boundary = 'administrative' THEN lvl END AS admin_level, b.wikidata,
-  population, greatest(q.qrank, qn.qrank) AS qrank, g, ST_Area(g) AS area
-FROM b LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata
+SELECT 'r' || b.oid AS osm, b.name, b.name_en, b.kind, CASE WHEN b.boundary = 'administrative' THEN b.lvl END AS admin_level, b.wikidata,
+  b.population, greatest(q.qrank, qn.qrank) AS qrank, r.tags, b.g, ST_Area(b.g) AS area
+FROM b LEFT JOIN q USING (wikidata) LEFT JOIN q qn ON qn.wikidata = b.node_wikidata LEFT JOIN rels r ON r.oid = b.oid
 UNION ALL
-SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, g, ST_Area(g) FROM dk`);
+SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, tags, g, ST_Area(g) FROM dk`);
 
   // Parts of places: admin boundaries below the place index's (levels 9 and
   // up, and level 7-8 neighbourhoods it leaves out), and neighbourhoods,
@@ -62,7 +63,7 @@ SELECT osm, name, name_en, kind, NULL, wikidata, NULL, qrank, g, ST_Area(g) FROM
 CREATE OR REPLACE TABLE bsub AS
 SELECT 'r' || r.oid AS osm, r.name, r.name_en,
   CASE WHEN list_contains(${PART_PLACES}, r.place) THEN r.place WHEN r.boundary = 'administrative' THEN 'district' ELSE 'neighbourhood' END AS kind,
-  CASE WHEN r.boundary = 'administrative' THEN r.lvl END AS admin_level, r.wikidata, r.population, q.qrank, s.g, ST_Area(s.g) AS area,
+  CASE WHEN r.boundary = 'administrative' THEN r.lvl END AS admin_level, r.wikidata, r.population, q.qrank, r.tags, s.g, ST_Area(s.g) AS area,
   -- Its set, for neighbours: an admin level, or the places drawn as areas.
   CASE WHEN r.boundary = 'administrative' THEN 'L' || r.lvl ELSE 'place' END AS sset
 FROM rels r JOIN shape s USING (oid) LEFT JOIN q USING (wikidata)
@@ -128,18 +129,22 @@ CREATE OR REPLACE TABLE bneighbours AS
 SELECT osm, to_json(list(DISTINCT other ORDER BY other))::VARCHAR AS neighbours
 FROM (SELECT osm, other FROM bnear UNION ALL SELECT other, osm FROM bnear) GROUP BY 1`);
 
-  step("boundaries: simplifying and writing…");
+  // Simplified into a table first: GDAL's COPY writes on one thread, and
+  // DuckDB runs the whole query feeding it on that thread too.
+  step("boundaries: simplifying…");
+  await run(`
+CREATE OR REPLACE TABLE bout AS
+SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank, coalesce(tags, '{}') AS tags,
+  coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours, s AS geom
+FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
+  LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm)
+WHERE NOT ST_IsEmpty(s)`);
+  step("boundaries: writing…");
   await run(`SET geometry_always_xy = true`); // lon, lat, as DuckDB keeps them
   const fgb = join(outDir, "boundaries.fgb");
   rmSync(fgb, { force: true });
-  await run(`
-COPY (
-  SELECT osm, name, name_en, kind, admin_level, wikidata, population, qrank,
-    coalesce(p.parents, '[]') AS parents, coalesce(c.children, '[]') AS children, coalesce(n.neighbours, '[]') AS neighbours, s AS geom
-  FROM (SELECT *, ST_SimplifyPreserveTopology(g, ${TOLERANCE}) AS s FROM (SELECT * FROM bnd UNION ALL SELECT * EXCLUDE (sset) FROM bsub))
-    LEFT JOIN bparents p USING (osm) LEFT JOIN bchildren c USING (osm) LEFT JOIN bneighbours n USING (osm)
-  WHERE NOT ST_IsEmpty(s)
-) TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
+  await run(`COPY bout TO '${fgb}' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=YES')`);
+  await run(`DROP TABLE bout`);
 
   step("boundaries: id index…");
   const { pointer, idx } = boundaryIndex(fgb);
