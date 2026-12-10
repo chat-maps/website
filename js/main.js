@@ -1002,13 +1002,16 @@ function renderLayerRows(l, s) {
   const near = (it) => { if (it._pinsKey !== pinsKey) Object.assign(it, { _pinsKey: pinsKey, _near: nearestWalk(it.features, pins, walks, walkTo) }); return it._near; };
   const nearOf = (it) => near(it)?.metres ?? null;
   const sorted = sortItems(shown, listView.sort, { heightOf, lowOf, nearOf, categories: s.categories, fields: state.fields.get(l.id) || [] });
+  const barLayer = (state.fields.get(l.id) || []).some((f) => f.bar);
   const rows = sorted.slice(0, MAX_ROWS).map((it) => {
     const n = byPin ? near(it) : null;
     // As the crow flies; with several pins, which it's closest to.
     const size = n ? (n.metres === 0 ? "at the pin" : `${n.how === "walk" ? "" : "~"}${formatLength(n.metres)}`) : it.noSize ? "" : it.length ? formatLength(it.length) : it.area ? formatArea(it.area) : "";
     const facts = n && pins.length > 1 ? [`closest to ${pinName(pins[n.pin], n.pin)}`, ...it.facts].slice(0, 2) : it.facts;
-    return el("li", { "data-key": it.key, onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
-      el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }),
+    // No dot where it would only say the layer's colour and a bar says more (a ski area's runs).
+    const dot = !(barLayer && !it.category);
+    return el("li", { "data-key": it.key, class: dot ? "" : "nodot", onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
+      dot ? el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }) : null,
       el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, facts.length ? el("span", { class: "facts" }, facts.join(" · ")) : null, it.bar ? barEl(it.bar) : null),
       el("span", { class: `v${n && n.how !== "walk" ? " muted" : ""}`, title: n ? WALK_WHY[n.how] : "" }, size),
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);

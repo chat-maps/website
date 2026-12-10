@@ -280,6 +280,7 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-tools select { font-size: 12px; max-width: 150px; }
 .lb-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 .lb-list li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+.lb-list li.nodot { grid-template-columns: 1fr auto auto; }
 .lb-list li:hover { background: #eef3fb; }
 .lb-list li.on { background: #dde8fa; box-shadow: inset 3px 0 0 var(--accent); }
 .lb-list li.more { display: block; cursor: default; background: none; }
