@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { PLACES, resolve } from "../js/core/places.js";
+import { PLACES } from "../js/core/places.js";
 
 const root = new URL("../", import.meta.url);
 
@@ -58,11 +58,9 @@ export function localPlacesFetch(other, { dir = new URL("out/places/", root), po
     renameSync(part, path);
     return (file = bytes);
   };
-  // (The pointer names the index relative to itself; absolute in older pointers.)
-  const indexUrl = resolve(pointer.url, PLACES);
   return async (url, init) => {
     if (url === PLACES) return new Response(JSON.stringify(pointer));
-    if (url !== indexUrl) return other ? other(url, init) : new Response("", { status: 404 });
+    if (url !== pointer.url) return other ? other(url, init) : new Response("", { status: 404 });
     const bytes = indexFile(url);
     const m = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range ?? "");
     if (!m) return new Response(bytes);

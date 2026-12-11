@@ -284,16 +284,3 @@ test("a place found by its local name shows its English one (München is Munich)
   assert.deepEqual(spotted.map((x) => [x.osm, x.name]), [["r30", "Munich"]]);
 });
 
-test("the pointer names the index file relative to itself (or in full, as older pointers do)", async () => {
-  for (const named of ["places-1.bin", "https://files.example/site/places/places-1.bin"]) {
-    const asked = [];
-    const f = async (url, init) => {
-      asked.push(url);
-      if (url.endsWith(".json")) return new Response(JSON.stringify({ url: named }));
-      return fakeFetch(url, init);
-    };
-    const found = await searchPlaces("waterloo", { fetch: f, index: "https://files.example/site/places/latest.json" });
-    assert.deepEqual(found.map((p) => p.osm), ["r2", "r1", "r3"]);
-    assert.ok(asked.slice(1).every((u) => u === "https://files.example/site/places/places-1.bin"), asked.join(" "));
-  }
-});

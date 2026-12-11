@@ -148,15 +148,6 @@ export async function searchPlaces(query, { limit = 8, near, within, fetch: fetc
     .map(shown);
 }
 
-/** url, relative to base where base is a full URL. */
-export function resolve(url, base) {
-  try {
-    return new URL(url, base).href;
-  } catch {
-    return url; // (tests' made-up addresses)
-  }
-}
-
 // Per fetch function, then per URL (tests read more than one index).
 const indexCache = new WeakMap();
 
@@ -171,8 +162,7 @@ function loadIndex(url, fetchFn) {
         if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
         return res.json();
       })
-      // (The index file is named relative to the pointer; absolute in older pointers.)
-      .then((info) => info && open(resolve(info.url, url), { fetch: fetchFn, keyOf: placeKey }));
+      .then((info) => info && open(info.url, { fetch: fetchFn, keyOf: placeKey }));
     p.catch(() => indexes.delete(url));
     indexes.set(url, p);
   }
