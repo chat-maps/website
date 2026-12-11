@@ -56,7 +56,7 @@ export async function upload(request, path, fetchFn = fetch) {
 // `at`, so it reads only those (D1 bills for rows read).
 export const MISS_MAX = 4096; // bytes, gzipped
 export const MISS_MAX_JSON = 32768; // bytes, unzipped
-export const KEEP_DAYS = 90;
+export const KEEP_DAYS = 14;
 
 export async function miss(request, env, now = Date.now()) {
   if (request.method !== "POST") return new Response("POST only", { status: 405, headers: { allow: "POST" } });
