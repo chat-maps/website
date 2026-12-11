@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { makeFilter } from "../js/core/filters.js";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines } from "../js/core/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces } from "../js/core/pins.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
@@ -435,4 +435,30 @@ test("suggestionLines: the address under the name, else the streets it's near; a
     { name: "Huron Natural Area", detail: "", street: true },
     { name: "35 Dekay Street", detail: "", street: false },
   ]);
+});
+
+test("withAreaPlaces: neighbourhoods from the place index, one named as typed first (issue #131)", () => {
+  const pins = [
+    { label: "YMCA-YWCA Downtown", lng: -123.3601, lat: 48.4251, offer: "YMCA-YWCA Downtown, 851 Broughton Street" },
+    { label: "Downtown Dental Victoria", lng: -123.36, lat: 48.43, offer: "Downtown Dental Victoria, 1312 Blanshard Street" },
+  ];
+  const places = [
+    { osm: "r3431131", name: "Downtown", kind: "district", context: "Victoria, British Columbia, Canada", bbox: [-123.372, 48.42, -123.354, 48.433] },
+    { osm: "n1", name: "Downtown Victoria", kind: "locality", context: "", bbox: [-123.37, 48.42, -123.36, 48.43] }, // not a neighbourhood's kind
+    { osm: "r2", name: "Downtown East", kind: "neighbourhood", context: "", bbox: [-123.35, 48.42, -123.34, 48.43] },
+  ];
+  const out = withAreaPlaces(pins, places, "downtown");
+  assert.deepEqual(out.map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "YMCA-YWCA Downtown, 851 Broughton Street", "Downtown Dental Victoria, 1312 Blanshard Street"]);
+  // Partly typed, they still come first ("pin downt").
+  assert.deepEqual(withAreaPlaces(pins, places, "downt").map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "YMCA-YWCA Downtown, 851 Broughton Street", "Downtown Dental Victoria, 1312 Blanshard Street"]);
+  assert.deepEqual(out[0], { label: "Downtown", lng: -123.363, lat: 48.4265, offer: "Downtown (district)", area: true });
+  assert.deepEqual(suggestionLines(out.slice(0, 1)), [{ name: "Downtown", detail: "district", street: false }]);
+  // A neighbourhood the features already have (a place point of that name) isn't repeated.
+  const point = { label: "Downtown", lng: -123.365, lat: 48.427, offer: "Downtown (neighbourhood)" };
+  assert.deepEqual(withAreaPlaces([point], places, "downtown").map((x) => x.offer), ["Downtown East (neighbourhood)", "Downtown (neighbourhood)"]);
+  // One that only shares the name, inside the box (Downtown, a cafe), doesn't hide it.
+  const cafe = { label: "Downtown", lng: -123.365, lat: 48.427, offer: "Downtown (cafe)" };
+  assert.deepEqual(withAreaPlaces([cafe], places, "downtown").map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "Downtown (cafe)"]);
+  // At most `limit`, the features making room.
+  assert.equal(withAreaPlaces(Array.from({ length: 8 }, (_, i) => ({ ...pins[0], label: `Downtown ${i}` })), places, "downtown").length, 8);
 });
