@@ -4,11 +4,11 @@
 
 import { applyActions } from "./spec.js";
 import { findPlaces, spotPlaces, normalize } from "./places.js";
-import { search, tokenize, GENERIC } from "./catalog.js";
+import { search, tokenize, GENERIC, spotThings } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
-import { sourceIn, labelFor, dotsIn } from "../plugins/index.js";
+import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
 import { filterRequest, colorRequest } from "./where.js";
 
 /**
@@ -34,9 +34,27 @@ import { filterRequest, colorRequest } from "./where.js";
  *   filterChoices: filters its words could mean, one per field ({ layer, where, what, label }), or
  *   fields to colour by ({ layer, colorBy, what, label }), to offer.
  */
-export async function interpret({ catalog, spec, text, near, fetch, lookup, findAddress, fields, picked = [] }) {
+export async function interpret(opts) {
+  const { catalog, spec, text, near, fetch, lookup, findAddress, fields, picked = [] } = opts;
   // A link to data a plugin reads (a Google Sheet) is a layer of it, whatever else the message says (below).
   const given = sourceIn(text);
+  // "cafes open now" (issue #102): a filter on a thing the message also asks
+  // for, not on a layer already there. The thing's layer is added (the
+  // message without the filter's words), then the filter put on it.
+  const onNew = !given && fields ? filterOnNew(catalog, spec, text) : null;
+  if (onNew) {
+    const before = new Set(spec.layers.map((l) => l.id));
+    const out = await interpret({ ...opts, text: onNew.rest });
+    // On each layer added that has the field ("restaurants and cafes open now": both).
+    for (const layer of spec.layers.filter((l) => !before.has(l.id))) {
+      const f = filterRequest(text, [{ layer, fields: fieldsFor(layer) }]);
+      if (!f || f.choices) continue;
+      const more = applyActions(catalog, spec, { area: [], actions: [{ op: "where", layer: f.layer, where: f.where, what: f.what }] }, text);
+      out.changes.notes.push(...more.notes);
+      for (const id of more.refetch || []) out.changes.refetch?.add(id);
+    }
+    return out;
+  }
   // A filter on a layer's fields ("only houses without a date sold"): just that.
   const filter = !given && fields ? filterRequest(text, spec.layers.map((layer) => ({ layer, fields: fields(layer) || [] })), spec.recent || []) : null;
   if (filter) {
@@ -195,6 +213,34 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   pinChoices = pinChoices.slice(0, 8);
   if (colorChoices.length) changes.notes.push(`“${text.trim()}”: which of these?`);
   return { reply, changes, pinChoices, filterChoices: colorChoices, by: parsed ? "parser" : "nobody", suggestions: parsed ? [] : suggest(catalog, text, spec) };
+}
+
+// A filter's cue words ("only", "hide"), which go with its words.
+const FILTER_CUES = new Set(["only", "just", "keep", "limit", "filter", "narrow", "that", "are", "is", "which"]);
+
+/**
+ * A filter the message puts on a thing it asks for that isn't on the map
+ * yet ("cafes open now": open now, on cafes), worked out on the layers they'd
+ * be (their plugins' fields, from their tags alone): { rest: the message
+ * without the filter's words ("cafes") }, else null.
+ */
+function filterOnNew(catalog, spec, text) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const fresh = spotThings(catalog, text).map((h) => h.concept).filter((c) => !spec.layers.some((l) => same(l.tags, c.tags)));
+  if (!fresh.length) return null;
+  const would = fresh.map((c, i) => { const layer = { id: `new${i}`, label: c.name, tags: c.tags }; return { layer, fields: fieldsFor(layer) }; });
+  const f = filterRequest(text, would);
+  if (!f || f.choices) return null;
+  // Its words: the field's name, the values kept, and the cues.
+  const fs = would.find((w) => w.layer.id === f.layer).fields;
+  const drop = new Set(FILTER_CUES);
+  for (const w of f.where) {
+    const field = fs.find((x) => x.key === w.field);
+    const said = [field?.label, ...(field?.classes || []).filter((c) => [].concat(w.value).includes(c.value)).map((c) => c.label)];
+    for (const t of said) for (const word of String(t || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []) drop.add(word);
+  }
+  const rest = (String(text).match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) || []).filter((t) => !drop.has(t.toLowerCase())).join("").replace(/\s+/g, " ").trim();
+  return rest && rest !== text.trim() ? { rest } : null;
 }
 
 /**

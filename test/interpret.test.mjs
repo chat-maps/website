@@ -311,3 +311,27 @@ test("downtown: the area's downtown, not a name to look for (#88)", async () => 
   assert.equal(out.changes.downtown, true);
   assert.deepEqual(spec2.places.map((p) => p.name), ["Chicago"]);
 });
+
+test("'cafes open now' after 'parks' adds cafes open now, not a filter on the parks (#102)", async () => {
+  const { fieldsFor } = await import("../js/plugins/index.js");
+  const fields = (l) => fieldsFor(l);
+  const say = async (spec, text) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields });
+  const open = [{ field: "open.now", op: "in", value: ["open"] }];
+  const spec = emptySpec();
+  await say(spec, "parks");
+  await say(spec, "cafes open now");
+  assert.deepEqual(spec.layers.map((l) => [l.label, l.where || []]), [["parks", []], ["cafes", open]]);
+  // On an empty map: cafes, filtered, and no layer of "open" things (Open Road Toll).
+  const empty = emptySpec();
+  await say(empty, "cafes open now");
+  assert.deepEqual(empty.layers.map((l) => [l.label, l.where || []]), [["cafes", open]]);
+  // Each of the things asked for.
+  const two = emptySpec();
+  await say(two, "restaurants and cafes open now");
+  assert.deepEqual(two.layers.map((l) => [l.label, l.where || []]), [["restaurants", open], ["cafes", open]]);
+  // A layer already there is filtered as before.
+  const parks = emptySpec();
+  await say(parks, "parks");
+  await say(parks, "parks open now");
+  assert.deepEqual(parks.layers.map((l) => [l.label, l.where || []]), [["parks", open]]);
+});
