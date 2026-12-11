@@ -60,9 +60,10 @@ test("vector tiles: a layer's features, their properties and lines", () => {
 });
 
 test("walkable: the tiles' paths and streets, as WALK_RULES has them", () => {
-  for (const p of [{ class: "minor" }, { class: "service" }, { class: "track" }, { class: "primary" }, { class: "path", subclass: "footway" }, { class: "path", subclass: "steps" }, { class: "path", subclass: "cycleway" }, { class: "motorway", foot: "yes" }])
+  // platform: a footway that's a transit platform (Waterloo's Ion stops) is subclass platform in the tiles.
+  for (const p of [{ class: "minor" }, { class: "service" }, { class: "track" }, { class: "primary" }, { class: "path", subclass: "footway" }, { class: "path", subclass: "steps" }, { class: "path", subclass: "cycleway" }, { class: "path", subclass: "platform" }, { class: "motorway", foot: "yes" }])
     assert.ok(walkable(p), JSON.stringify(p));
-  for (const p of [{ class: "motorway" }, { class: "trunk" }, { class: "rail" }, { class: "busway" }, { class: "path", subclass: "platform" }, { class: "path", subclass: "corridor" }, { class: "minor", access: "no" }, { class: "path", subclass: "footway", foot: "no" }])
+  for (const p of [{ class: "motorway" }, { class: "trunk" }, { class: "rail" }, { class: "busway" }, { class: "path", subclass: "corridor" }, { class: "minor", access: "no" }, { class: "path", subclass: "footway", foot: "no" }])
     assert.ok(!walkable(p), JSON.stringify(p));
 });
 
@@ -80,9 +81,11 @@ test("a tile's walkable lines, in lng/lat, levels apart", () => {
     { props: { class: "minor" }, lines: [[[0, 2048], [4096, 2048]]] },
     { props: { class: "path", subclass: "footway", brunnel: "bridge", layer: 1 }, lines: [[[2048, 0], [2048, 4096]]] },
     { props: { class: "rail" }, lines: [[[0, 0], [4096, 4096]]] },
+    // A layer but no bridge or tunnel (steps down to a station): on the ground's level, as OSM joins it there.
+    { props: { class: "path", subclass: "steps", layer: -1 }, lines: [[[100, 100], [200, 200]]] },
   ]);
   const fs = tileWalkways(t, 4528, 5992);
-  assert.deepEqual(fs.map((f) => [f.properties.class, f.properties._level]), [["minor", ""], ["path", "bridge1"]]);
+  assert.deepEqual(fs.map((f) => [f.properties.class, f.properties._level]), [["minor", ""], ["path", "bridge1"], ["path", ""]]);
   const [w, y] = fs[0].geometry.coordinates[0];
   assert.ok(Math.abs(w - -80.5078) < 1e-3 && Math.abs(y - 43.4449) < 1e-3, `${w}, ${y}`);
 });
@@ -117,4 +120,21 @@ test("joining a line cut in two at a tile's edge (#117)", () => {
   const a = line([[0, 0], [100, 0]]), b = line([[100.2, 0.1], [200, 0]]);
   assert.equal(far(buildGraph([a, b]), [0, 0], [200, 0]), Infinity);
   assert.ok(Math.abs(far(buildGraph([a, b], OFM_GRAPH), [0, 0], [200, 0]) - 200) < 1);
+});
+
+test("joining a loop's end to its own line, where the tiles dropped the junction (#117)", () => {
+  // A driveway from the street that loops back on itself: its end is on its own first stretch.
+  const street = line([[0, -50], [0, 0], [0, 50]]);
+  const loop = line([[0, 0], [100, 0], [100, 60], [50, 60], [50, 0.3]]);
+  // Without the join it goes the long way round (30 + 50 + 60 + 100, then 50 up the street);
+  // with it, straight down to the first stretch and along (30 + 50, then 50).
+  assert.ok(Math.abs(far(buildGraph([street, loop]), [50, 30], [0, 50]) - 290) < 2);
+  const d = far(buildGraph([street, loop], OFM_GRAPH), [50, 30], [0, 50]);
+  assert.ok(Math.abs(d - 130) < 2, `${d}`);
+});
+
+test("joining a line that crosses itself with no point there (#117)", () => {
+  const figure = line([[0, 0], [100, 0], [100, 100], [50, 100], [50, -100]]);
+  assert.ok(Math.abs(far(buildGraph([figure]), [0, 0], [50, -100]) - 450) < 1);
+  assert.ok(Math.abs(far(buildGraph([figure], OFM_GRAPH), [0, 0], [50, -100]) - 150) < 1);
 });

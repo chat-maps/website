@@ -65,6 +65,6 @@ for (const pin of PINS) {
       rel.push(Math.abs(d - g) / Math.max(g, 1));
     });
     const abs = both.map(Math.abs);
-    console.log(`  tiles, join ${label}: both ${both.length}, only GOB ${onlyGob}, only tiles ${onlyOfm}; |diff| median ${m(pct(abs, 0.5))}, p90 ${m(pct(abs, 0.9))}, max ${m(Math.max(...abs))}; within 5%: ${Math.round((100 * rel.filter((r) => r <= 0.05).length) / Math.max(1, rel.length))}%; tiles longer by >100 m: ${both.filter((d) => d > 100).length}, shorter by >100 m: ${both.filter((d) => d < -100).length}`);
+    console.log(`  tiles, join ${label}: both ${both.length}, only GOB ${onlyGob}, only tiles ${onlyOfm}; |diff| median ${m(pct(abs, 0.5))}, p90 ${m(pct(abs, 0.9))}, max ${m(Math.max(...abs))}; within 5%: ${Math.round((100 * rel.filter((r) => r <= 0.05).length) / Math.max(1, rel.length))}%; tiles longer by >100 m: ${both.filter((d) => d > 100).length}, shorter by >100 m: ${both.filter((d) => d < -100).length}, by >20 m: ${both.filter((d) => d < -20).length}`);
   }
 }

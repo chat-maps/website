@@ -30,9 +30,10 @@ const CELL = 100; // metres: the side of a cell of the index of segments
  * `join` (metres): also join a line's end to another line it stops within
  * that far of, as at a junction whose shared point the data lost (vector
  * tiles drop a T-junction's point from the through street, and cut lines at
- * tile edges); only lines on the same level (properties._level: a bridge is
+ * tile edges), or to its own line (a loop whose junction the tiles
+ * dropped); only lines on the same level (properties._level: a bridge is
  * never joined to the road under it). `crossings`: also join lines on the
- * same level where they cross with no shared point.
+ * same level where they cross with no shared point, a line and itself too.
  */
 export function buildGraph(features, { join = 0, crossings = false } = {}) {
   let lines = [];
@@ -158,14 +159,16 @@ function joinEnds(lines, levels, project, join, crossings) {
   P.forEach((l, i) => {
     for (const end of [0, l.length - 1]) {
       const p = lines[i][end];
-      // Already a point of another line: joined as it is.
+      // Already a point of another line, or elsewhere on its own (a loop): joined as it is.
       if (owners.get(key(p)).some((j) => j !== i)) continue;
+      if (lines[i].some((q, m) => m !== end && key(q) === key(p))) continue;
       const [x, y] = l[end];
       let best = null;
       const found = cells.get(cell(x, y)) || [];
       for (let c = 0; c < found.length; c += 2) {
         const j = found[c], k = found[c + 1];
-        if (j === i || levels[j] !== levels[i]) continue;
+        // Its own line too (a loop whose junction the tiles dropped), but not the stretch it ends.
+        if (levels[j] !== levels[i] || (j === i && k === (end ? end : 1))) continue;
         const a = P[j][k - 1], b = P[j][k];
         const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
         const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
@@ -188,8 +191,9 @@ function joinEnds(lines, levels, project, join, crossings) {
         const i = found[c], k = found[c + 1];
         for (let d = c + 2; d < found.length; d += 2) {
           const j = found[d], h = found[d + 1];
-          if (j === i || levels[j] !== levels[i]) continue;
-          const pair = i < j ? `${i}:${k}:${j}:${h}` : `${j}:${h}:${i}:${k}`;
+          // A line crossing itself too, but not where one stretch follows on from another.
+          if (levels[j] !== levels[i] || (j === i && Math.abs(h - k) < 2)) continue;
+          const pair = i < j || (i === j && k < h) ? `${i}:${k}:${j}:${h}` : `${j}:${h}:${i}:${k}`;
           if (seen.has(pair)) continue;
           seen.add(pair);
           const a = P[i][k - 1], b = P[i][k], q = P[j][h - 1], r = P[j][h];
