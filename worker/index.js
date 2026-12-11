@@ -51,7 +51,9 @@ export async function upload(request, path, fetchFn = fetch) {
 // ---------- misses (issue #34) ----------
 // The app sends a gzipped JSON object ({ kind, text, ... }: js/main.js
 // reportMiss); it's kept as sent, gzipped, so rows stay small. tools/misses.mjs
-// reads them back. Rows are dropped after KEEP_DAYS.
+// reads them back, by rowid (which only grows: expiry drops the oldest) or by
+// time. Each write drops rows older than KEEP_DAYS, found by the index on
+// `at`, so it reads only those (D1 bills for rows read).
 export const MISS_MAX = 4096; // bytes, gzipped
 export const MISS_MAX_JSON = 32768; // bytes, unzipped
 export const KEEP_DAYS = 90;
@@ -76,6 +78,7 @@ export async function miss(request, env, now = Date.now()) {
   const at = Math.floor(now / 1000), host = new URL(request.url).host;
   await env.MISSES.batch([
     env.MISSES.prepare("CREATE TABLE IF NOT EXISTS misses (at INTEGER NOT NULL, host TEXT NOT NULL, kind TEXT NOT NULL, data BLOB NOT NULL)"),
+    env.MISSES.prepare("CREATE INDEX IF NOT EXISTS misses_at ON misses (at)"),
     env.MISSES.prepare("INSERT INTO misses (at, host, kind, data) VALUES (?, ?, ?, ?)").bind(at, host, kind, body),
     env.MISSES.prepare("DELETE FROM misses WHERE at < ?").bind(at - KEEP_DAYS * 86400),
   ]);

@@ -64,8 +64,9 @@ test("a miss is kept gzipped, as sent, with its kind and when", async () => {
   assert.equal(insert.args[1], "maps.cldellow.com");
   assert.equal(insert.args[2], "not understood");
   assert.deepEqual([...insert.args[3]], [...body]);
-  // Old rows go.
+  // Old rows go, found by the index on when (so only they are read).
   assert.ok(db.ran.some((s) => s.sql.startsWith("DELETE FROM misses WHERE at <")));
+  assert.ok(db.ran.some((s) => s.sql === "CREATE INDEX IF NOT EXISTS misses_at ON misses (at)"));
 });
 
 test("a miss that isn't gzipped JSON, is too big, or isn't a POST is turned away", async () => {
