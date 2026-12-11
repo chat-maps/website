@@ -23,11 +23,21 @@ const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "c
 // in the index.
 const compact = (s) => s.replace(/ /g, "");
 
-/** "Kitchener (city) · Ontario, Canada" */
+/** "Kitchener (city) · Ontario, Canada"; found by its local name, "Munich (München, city) · Bavaria, Germany". */
 export function describePlace(place) {
   const kind = KIND_LABEL[place.kind] ?? place.kind;
-  return `${place.name}${kind ? ` (${kind})` : ""}${place.context ? ` · ${place.context}` : ""}`;
+  const notes = [place.matched, kind].filter(Boolean).join(", ");
+  return `${place.name}${notes ? ` (${notes})` : ""}${place.context ? ` · ${place.context}` : ""}`;
 }
+
+/**
+ * A place found under another of its names, as the place: its name to show
+ * ("Munich"), and the name it was found by (matched: "München").
+ */
+const shown = (p) => (p.display ? { ...p, name: p.display, matched: p.name } : p);
+
+/** Whether a found place is called this (normalised), by its name or the name it was found by. */
+const isNamed = (p, run) => normalize(p.name) === run || (p.matched != null && normalize(p.matched) === run);
 
 // The query must start the name. Words after the name may narrow by context:
 // "waterloo ontario", "london uk".
@@ -134,7 +144,8 @@ export async function searchPlaces(query, { limit = 8, near, within, fetch: fetc
       return true;
     })
     .filter((p) => !within || boxDistanceKm(p.bbox, within.bbox) < within.km)
-    .slice(0, limit);
+    .slice(0, limit)
+    .map(shown);
 }
 
 // Per fetch function, then per URL (tests read more than one index).
@@ -250,7 +261,7 @@ export async function spotPlaces(text, opts = {}) {
         const expanded = abbr ? REGION_ABBR[qual[0]] : qual.join(" ");
         const cands = await searchPlaces(`${run} ${expanded}`, { ...opts, limit: 5 });
         const hit = cands.find((c) => {
-          if (normalize(c.name) !== run) return false;
+          if (!isNamed(c, run)) return false;
           const ctx = normalize(c.context).split(" ");
           return expanded.split(" ").every((w) => ctx.includes(w));
         });
@@ -277,7 +288,7 @@ export async function spotPlaces(text, opts = {}) {
       // Openings Preserve Metropark; "add ubc": UBC Vancouver).
       const lead = i > 0 && (PLACE_WORDS.has(words[i - 1]) || words[i - 1] === "add");
       const [hit] = await searchPlaces(run, { ...opts, limit: 1 });
-      const named = hit && (normalize(hit.name) === run || (lead && DESTINATIONS.has(hit.kind) && `${normalize(hit.name)} `.startsWith(`${run} `)));
+      const named = hit && (isNamed(hit, run) || (lead && DESTINATIONS.has(hit.kind) && `${normalize(hit.name)} `.startsWith(`${run} `)));
       if (!named || FEATURE_WORDS.has(words[i + n])) continue;
       const nearby = opts.near && distanceKm(opts.near, hit.bbox) < NEARBY_KM;
       const said = i > 0 && PLACE_WORDS.has(words[i - 1]) && hit.q >= SAID_Q;

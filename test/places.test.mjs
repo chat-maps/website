@@ -21,6 +21,9 @@ const FAKE = [
   line("n12", "Paris", 9, "Texas, United States", [-95.6, 33.6, -95.4, 33.7], 12, 9),
   line("r20", "Annex", 16, "Toronto, Ontario, Canada", [-79.42, 43.66, -79.39, 43.68], 0, 0),
   line("r21", "The Hague", 8, "South Holland, Netherlands", [4.2, 52.0, 4.4, 52.1], 20, 10),
+  // Listed under its English name, and its local name showing the English one.
+  line("r30", "Munich", 8, "Bavaria, Germany", [11.36, 48.06, 11.72, 48.25], 18, 12) + "\tQ1726",
+  line("r30", "München", 8, "Bavaria, Germany", [11.36, 48.06, 11.72, 48.25], 18, 12) + "\tQ1726\tMunich",
 ];
 const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })), { keyOf: (l) => l.split("\t")[1] });
 let fetched = [];
@@ -39,7 +42,7 @@ test("normalize", () => {
 
 test("parsePlace and describePlace", () => {
   const p = parsePlace(line("r1", "Kitchener", 8, "Ontario, Canada", [-80.5, 43.3, -80.3, 43.5], 17, 10));
-  assert.deepEqual(p, { osm: "r1", name: "Kitchener", kind: "city", context: "Ontario, Canada", bbox: [-80.5, 43.3, -80.3, 43.5], q: 17, p: 10 });
+  assert.deepEqual(p, { osm: "r1", name: "Kitchener", kind: "city", context: "Ontario, Canada", bbox: [-80.5, 43.3, -80.3, 43.5], q: 17, p: 10, wikidata: "", display: "" });
   assert.equal(describePlace(p), "Kitchener (city) · Ontario, Canada");
 });
 
@@ -266,4 +269,17 @@ test("the place index pointer is in this site's bucket", async () => {
   const { PLACES } = await import("../js/core/places.js");
   const { PUBLIC } = await import("../tools/media.mjs");
   assert.equal(PLACES, `${PUBLIC}/site/places/latest.json`);
+});
+
+test("a place found by its local name shows its English one (München is Munich)", async () => {
+  const [p] = await search("munchen");
+  assert.deepEqual([p.osm, p.name, p.matched, p.wikidata], ["r30", "Munich", "München", "Q1726"]);
+  assert.equal(describePlace(p), "Munich (München, city) · Bavaria, Germany");
+  // Found by its English name, as before; once, whichever name matched.
+  const [q] = await search("munich");
+  assert.deepEqual([q.osm, q.name, q.matched], ["r30", "Munich", undefined]);
+  assert.deepEqual((await search("mun")).filter((x) => x.osm === "r30").length, 1);
+  // Said by its local name in a message.
+  const spotted = await spotPlaces("parks in münchen", { fetch: fakeFetch, index: `fake${Math.random()}.json` });
+  assert.deepEqual(spotted.map((x) => [x.osm, x.name]), [["r30", "Munich"]]);
 });
