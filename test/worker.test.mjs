@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import worker, { upload, sourceId } from "../worker/index.js";
 
 const ok = () => new Response(JSON.stringify({ success: true }), { headers: { "content-type": "application/json" } });
-const put = (path, headers = { authorization: "Bearer t" }) => new Request(`https://maps.cldellow.com/upload/${path}`, { method: "PUT", headers: { "content-type": "image/webp", ...headers }, body: "bytes" });
+const put = (path, headers = { authorization: "Bearer t" }) => new Request(`https://www.furfle.com/upload/${path}`, { method: "PUT", headers: { "content-type": "image/webp", ...headers }, body: "bytes" });
 
 test("an upload goes to chat-maps/site/<path>, with the caller's token", async () => {
   const sent = [];
   const res = await upload(put("home/a.1234567890.webp"), "home/a.1234567890.webp", async (url, init) => (sent.push({ url, init }), ok()));
   assert.equal(res.status, 200);
-  assert.equal(sent[0].url, "https://api.cloudflare.com/client/v4/accounts/ce5627cfc65c8b54d40bb91c0ba7298b/r2/buckets/chat-maps/objects/site/home/a.1234567890.webp");
+  assert.equal(sent[0].url, "https://api.cloudflare.com/client/v4/accounts/8bff8eb260187c73b1cbd37122c44312/r2/buckets/chat-maps/objects/site/home/a.1234567890.webp");
   assert.equal(sent[0].init.method, "PUT");
   assert.equal(sent[0].init.headers.authorization, "Bearer t");
   assert.equal(sent[0].init.headers["content-type"], "image/webp");
@@ -17,16 +17,16 @@ test("an upload goes to chat-maps/site/<path>, with the caller's token", async (
 
 test("a DELETE removes chat-maps/site/<path>, with the caller's token", async () => {
   const sent = [];
-  const del = new Request("https://maps.cldellow.com/upload/places/old.bin", { method: "DELETE", headers: { authorization: "Bearer t" } });
+  const del = new Request("https://www.furfle.com/upload/places/old.bin", { method: "DELETE", headers: { authorization: "Bearer t" } });
   const res = await upload(del, "places/old.bin", async (url, init) => (sent.push({ url, init }), ok()));
   assert.equal(res.status, 200);
-  assert.equal(sent[0].url, "https://api.cloudflare.com/client/v4/accounts/ce5627cfc65c8b54d40bb91c0ba7298b/r2/buckets/chat-maps/objects/site/places/old.bin");
+  assert.equal(sent[0].url, "https://api.cloudflare.com/client/v4/accounts/8bff8eb260187c73b1cbd37122c44312/r2/buckets/chat-maps/objects/site/places/old.bin");
   assert.equal(sent[0].init.method, "DELETE");
   assert.equal(sent[0].init.headers.authorization, "Bearer t");
   assert.equal(sent[0].init.body, undefined);
   const never = async () => assert.fail("forwarded");
-  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/x", { method: "DELETE" }), "places/old.bin", never)).status, 401);
-  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/x", { method: "DELETE", headers: { authorization: "Bearer t" } }), "../x", never)).status, 400);
+  assert.equal((await upload(new Request("https://www.furfle.com/upload/x", { method: "DELETE" }), "places/old.bin", never)).status, 401);
+  assert.equal((await upload(new Request("https://www.furfle.com/upload/x", { method: "DELETE", headers: { authorization: "Bearer t" } }), "../x", never)).status, 400);
 });
 
 test("it relays nothing else: other paths, methods, or no token", async () => {
@@ -35,20 +35,20 @@ test("it relays nothing else: other paths, methods, or no token", async () => {
     assert.equal((await upload(put(path), path, never)).status, 400, path);
   }
   assert.equal((await upload(put("home/a.webp", {}), "home/a.webp", never)).status, 401);
-  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/home/a.webp"), "home/a.webp", never)).status, 405);
-  assert.equal((await upload(new Request("https://maps.cldellow.com/upload/home/a.webp", { method: "POST", body: "x" }), "home/a.webp", never)).status, 405);
+  assert.equal((await upload(new Request("https://www.furfle.com/upload/home/a.webp"), "home/a.webp", never)).status, 405);
+  assert.equal((await upload(new Request("https://www.furfle.com/upload/home/a.webp", { method: "POST", body: "x" }), "home/a.webp", never)).status, 405);
 });
 
 test("anything but /upload/ is the static files", async () => {
   const asked = [];
   const env = { ASSETS: { fetch: async (r) => (asked.push(new URL(r.url).pathname), new Response("page")) } };
-  assert.equal(await (await worker.fetch(new Request("https://maps.cldellow.com/blog/x"), env)).text(), "page");
+  assert.equal(await (await worker.fetch(new Request("https://www.furfle.com/blog/x"), env)).text(), "page");
   assert.deepEqual(asked, ["/blog/x"]);
 });
 
 // ---------- POST /misses (issue #34) ----------
 const gz = async (s) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
-const post = (body, ip = "203.0.113.57") => new Request("https://maps.cldellow.com/misses", { method: "POST", body, headers: { "cf-connecting-ip": ip } });
+const post = (body, ip = "203.0.113.57") => new Request("https://www.furfle.com/misses", { method: "POST", body, headers: { "cf-connecting-ip": ip } });
 // A D1 stand-in: the statements each batch ran, with their values. `old`: a
 // table from before source_id, until a statement adds it.
 function fakeD1({ old = false } = {}) {
@@ -71,7 +71,7 @@ test("a miss is kept gzipped, as sent, with its kind and when", async () => {
   const res = await worker.fetch(post(body), { MISSES: db });
   assert.equal(res.status, 204);
   const insert = db.ran.find((s) => s.sql.startsWith("INSERT"));
-  assert.equal(insert.args[1], "maps.cldellow.com");
+  assert.equal(insert.args[1], "www.furfle.com");
   assert.equal(insert.args[2], "not understood");
   assert.deepEqual([...insert.args[3]], [...body]);
   // Where from: the network, not the address.
@@ -88,7 +88,7 @@ test("a miss that isn't gzipped JSON, is too big, or isn't a POST is turned away
   // Gzips well past the limit when unzipped: refused, though small sent.
   assert.equal((await worker.fetch(post(await gz(JSON.stringify({ kind: "x", text: "a".repeat(100000) }))), { MISSES: db })).status, 413);
   assert.equal((await worker.fetch(post(new Uint8Array(5000)), { MISSES: db })).status, 413);
-  assert.equal((await worker.fetch(new Request("https://maps.cldellow.com/misses"), { MISSES: db })).status, 405);
+  assert.equal((await worker.fetch(new Request("https://www.furfle.com/misses"), { MISSES: db })).status, 405);
   // Over the rate limit.
   const limited = { MISSES: db, MISS_LIMIT: { limit: async () => ({ success: false }) } };
   assert.equal((await worker.fetch(post(await gz(JSON.stringify({ kind: "x", text: "y" }))), limited)).status, 429);

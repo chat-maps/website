@@ -22,7 +22,7 @@ Google Maps falls down here -- you can't enable the Transit layer at the same ti
 
 Chat Maps makes this straightforward, though! Here's Lucas County, with transit routes mapped (excluding Amtrak), bike lanes shown, and Oak Openings pinned for reference:
 
-![A map of Lucas County with transit and bike lanes drawn](https://chat-maps-r2.cldellow.com/site/blog/lucas-county-transit-bike-map.67a39a6211.webp)
+![A map of Lucas County with transit and bike lanes drawn](https://files.furfle.com/site/blog/lucas-county-transit-bike-map.67a39a6211.webp)
 
 Not terrible!
 

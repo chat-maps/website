@@ -32,4 +32,4 @@ out geom;
 
 What if you could instead use a map, navigate to Lexington, KY and just ask `show transit routes`, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?
 
-![Chat Maps showing Lexington's transit network: 63 bus routes, each in its own colour](https://chat-maps-r2.cldellow.com/site/blog/lexington-transit-network.4fdc9ad322.webp)
+![Chat Maps showing Lexington's transit network: 63 bus routes, each in its own colour](https://files.furfle.com/site/blog/lexington-transit-network.4fdc9ad322.webp)

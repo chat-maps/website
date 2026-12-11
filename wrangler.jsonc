@@ -11,11 +11,11 @@
   "compatibility_date": "2026-12-09",
   "main": "worker/index.js",
   "assets": { "directory": ".", "binding": "ASSETS" },
-  "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "6ca53570-55f7-406f-8886-4ac6715bfadc" }],
+  "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "bd23c00b-edba-4660-9ca7-f49790c4f896" }],
   // POST /misses: at most 10 a minute from one address.
   "ratelimits": [{ "name": "MISS_LIMIT", "namespace_id": "1034", "simple": { "limit": 10, "period": 60 } }],
   "previews": {
-    "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "6ca53570-55f7-406f-8886-4ac6715bfadc" }],
+    "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "bd23c00b-edba-4660-9ca7-f49790c4f896" }],
     "ratelimits": [{ "name": "MISS_LIMIT", "namespace_id": "1034", "simple": { "limit": 10, "period": 60 } }]
   }
 }

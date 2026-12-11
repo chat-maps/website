@@ -8,14 +8,14 @@ const victoria = fromDoc(JSON.parse(readFileSync(new URL("./fixtures/maps/v1-vic
 const hashOf = (link) => link.slice(link.indexOf("#"));
 
 test("a share link opens the same map", async () => {
-  const link = await shareLink(victoria, "https://maps.cldellow.com/");
-  assert.match(link, /^https:\/\/maps\.cldellow\.com\/#map=1\.[A-Za-z0-9_-]+$/);
+  const link = await shareLink(victoria, "https://www.furfle.com/");
+  assert.match(link, /^https:\/\/www\.furfle\.com\/#map=1\.[A-Za-z0-9_-]+$/);
   assert.ok(isShareHash(hashOf(link)));
   assert.deepEqual(toDoc(await specFromHash(hashOf(link))), toDoc(victoria));
 });
 
 test("a share link is short enough to paste in a chat", async () => {
-  const link = await shareLink(victoria, "https://maps.cldellow.com/");
+  const link = await shareLink(victoria, "https://www.furfle.com/");
   assert.ok(link.length < 800, `${link.length} characters`);
 });
 

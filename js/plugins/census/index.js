@@ -17,7 +17,7 @@ import { scatter, seedOf } from "../../core/scatter.js";
 import { makeDots, dotLevels, levelOf } from "../../core/dots.js";
 import { featureInArea } from "../../core/area.js";
 import { DOT_SETS, setCounts, dotSetIn, dotFields, perDotText } from "./dots.js";
-const BASE = "https://chat-maps-r2.cldellow.com/census";
+const BASE = "https://files.furfle.com/census";
 const VERSION = "v1";
 export const LEVELS = { ct: "census tract", da: "dissemination area", points: "block" };
 const FILES = { points: "db-points" };

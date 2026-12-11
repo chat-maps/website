@@ -82,9 +82,9 @@ test("link previews: a post's first picture, else the default; absolute addresse
   assert.equal(firstImage('<p>x</p><p><img src="/img/blog/a.webp" alt="A"></p><img src="/b.png">'), "/img/blog/a.webp");
   const files = build([{ slug: "p", title: "A & B", date: "2026-12-01", description: "d", draft: false, html: '<p><img src="/img/blog/a.webp" alt=""></p>' }]);
   assert.match(files["blog/p.html"], /<meta property="og:title" content="A &amp; B" \/>/);
-  assert.match(files["blog/p.html"], /<meta property="og:image" content="https:\/\/maps\.cldellow\.com\/img\/blog\/a\.webp" \/>/);
-  assert.match(files["blog/p.html"], /<meta property="og:url" content="https:\/\/maps\.cldellow\.com\/blog\/p" \/>/);
-  assert.match(files["blog.html"], /<meta property="og:image" content="https:\/\/chat-maps-r2\.cldellow\.com\/site\//);
+  assert.match(files["blog/p.html"], /<meta property="og:image" content="https:\/\/www\.furfle\.com\/img\/blog\/a\.webp" \/>/);
+  assert.match(files["blog/p.html"], /<meta property="og:url" content="https:\/\/www\.furfle\.com\/blog\/p" \/>/);
+  assert.match(files["blog.html"], /<meta property="og:image" content="https:\/\/files\.furfle\.com\/site\//);
 });
 
 test("the home page lists the latest posts, newest first, between its markers", async () => {
