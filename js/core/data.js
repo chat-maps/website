@@ -102,6 +102,21 @@ async function openWorker() {
   };
 }
 
+/**
+ * The progress line under a layer being read: which tile or shape, and where
+ * its data came from. Tiles already in this browser (the cache, kept until
+ * the nightly build changes) aren't downloaded: say so, so reading them
+ * doesn't look like downloading.
+ * @param {{phase: "tiles"|"relations", done: number, total: number, bytes: number, downloaded: number}} p  (js/gob query onProgress)
+ */
+export function progressDetail(p) {
+  const step = `${p.phase === "tiles" ? "tile" : "assembling shape"} ${p.done} of ${p.total}`;
+  const mb = (b) => `${Math.max(0.1, b / 1e6).toFixed(1)} MB`;
+  const cached = Math.max(0, p.bytes - p.downloaded);
+  if (p.downloaded > 0) return `${step} · ${mb(p.downloaded)} downloaded${cached > 0 ? `, ${mb(cached)} from cache` : ""}`;
+  return cached > 0 ? `${step} · from cache` : step;
+}
+
 // Human-readable description of what a layer asks for.
 export function describeQuery(layer, bbox) {
   const area = bbox ? `\nbbox ${bbox.map((x) => x.toFixed(4)).join(", ")}` : "";
