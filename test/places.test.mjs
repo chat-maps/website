@@ -261,3 +261,9 @@ test("spotPlaces: after \"add\" or \"in\", a park or university by the start of 
   assert.deepEqual(await at("oak openings preserve", TOLEDO), []);
   assert.deepEqual(await at("add kitch", KW_CENTRE), []);
 });
+
+test("the place index pointer is in this site's bucket", async () => {
+  const { PLACES } = await import("../js/core/places.js");
+  const { PUBLIC } = await import("../tools/media.mjs");
+  assert.equal(PLACES, `${PUBLIC}/site/places/latest.json`);
+});

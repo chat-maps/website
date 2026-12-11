@@ -9,9 +9,13 @@
 // with its builder: see its src/places.js.
 
 import { open } from "../lib/prefixshards.js";
-import { PLACES, KINDS, normalize, placeKey, parsePlace } from "../lib/data-places-places.js";
+import { KINDS, normalize, placeKey, parsePlace } from "../lib/data-places-places.js";
 
-export { PLACES, KINDS, normalize, placeKey, parsePlace };
+export { KINDS, normalize, placeKey, parsePlace };
+
+/** The pointer to the current index, in this site's bucket. (data-places' own
+ *  PLACES names the address the bucket had when that library was built.) */
+export const PLACES = "https://files.furfle.com/site/places/latest.json";
 
 const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city", ski_area: "ski area", protected_area: "protected area" };
 
