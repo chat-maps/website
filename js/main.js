@@ -1056,7 +1056,7 @@ function renderLayerRows(l, s) {
 // Walking distances from the pins (js/core/routing.js): the paths and
 // streets within WALK_MAX of a pin, searched outward from it once; the
 // layer's list is drawn again when it's done. By pin position.
-const WALK_MAX = 3000; // metres walked
+const WALK_MAX = 10000; // metres walked
 const WALK_WHY = {
   walk: "walking, along paths and streets in OpenStreetMap, to its nearest part",
   crow: `as the crow flies: no walk found within ${WALK_MAX / 1000} km along OpenStreetMap's paths and streets`,
