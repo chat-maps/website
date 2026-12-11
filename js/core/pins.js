@@ -407,3 +407,27 @@ export function nameSuggestions(features, typed, limit = 8) {
     .slice(0, limit)
     .map(({ score, ...pin }) => pin);
 }
+
+/**
+ * Pin suggestions as two lines (issue #129): the name, then what tells the
+ * place apart, shown smaller: its address (from the suggestion's `offer`,
+ * "Walmart, 335 Farmers Market Road"), else the streets it's near
+ * (`streets`, by "lng,lat": js/core/streets.js, "near King Street West");
+ * and its kind where namedPins added one ("(pharmacy)"). `street`: whether
+ * it has no address, so its streets would help.
+ * @param {{label: string, offer?: string, lng?: number, lat?: number}[]} items
+ * @param {Map<string, string>} [streets]
+ * @returns {{name: string, detail: string, street: boolean}[]}
+ */
+export function suggestionLines(items, streets = new Map()) {
+  return items.map(({ label, offer, lng, lat }) => {
+    if (!offer || !offer.startsWith(label)) return { name: offer || label, detail: "", street: false };
+    let rest = offer.slice(label.length);
+    const kind = / \(([^()]+)\)$/.exec(rest);
+    if (kind) rest = rest.slice(0, kind.index);
+    const addr = rest.replace(/^,\s*/, "");
+    const street = !addr && typeof lng === "number";
+    const where = addr || (street && streets.get(`${lng},${lat}`)) || "";
+    return { name: label, detail: [where, kind?.[1]].filter(Boolean).join(" · "), street };
+  });
+}

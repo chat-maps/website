@@ -217,15 +217,15 @@ export async function findNamed(name, bbox, { area = null, signal } = {}) {
  * from all around to complete big outlines is slow, and a pin needs only
  * roughly where the place is.
  */
-export async function namedFeatures(bbox, { area = null, signal } = {}) {
+export async function namedFeatures(bbox, { area = null, signal, onProgress } = {}) {
   await checkSize(bbox, "This area");
-  return (await query({ bbox, filter: ["named"], area, signal, maxExtraTiles: 0 })).features;
+  return (await query({ bbox, filter: ["named"], area, signal, onProgress, maxExtraTiles: 0 })).features;
 }
 
 /** Features in the box with house number `number` ("35", "12b"), to find an address (js/core/pins.js). */
-export async function findAddress(number, bbox, { area = null, signal } = {}) {
+export async function findAddress(number, bbox, { area = null, signal, onProgress } = {}) {
   await checkSize(bbox, "This area");
-  return (await query({ bbox, filter: ["address", number], area, signal })).features;
+  return (await query({ bbox, filter: ["address", number], area, signal, onProgress })).features;
 }
 
 /**

@@ -211,6 +211,8 @@ body.has-side { grid-template-columns: 360px 1fr 320px; }
 #pinsugg li kbd { margin-left: auto; padding: 0 5px; font: 12px/1.5 system-ui, sans-serif; color: var(--muted); border: 1px solid #c8d3e6; border-radius: 4px; background: #fff; visibility: hidden; }
 #pinsugg li.sel kbd { visibility: visible; }
 #pinsugg li.muted { cursor: default; background: none; }
+#pinsugg li .what { display: flex; flex-direction: column; }
+#pinsugg li .detail { font-size: 12px; color: var(--muted); }
 
 /* Phones (js/sheet.js sets body.narrow): the map fills the screen; the panel
    is a sheet over its bottom (peek: the chat box; half, full: tabs). */
