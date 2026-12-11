@@ -3,7 +3,7 @@ import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
@@ -1298,11 +1298,14 @@ function setupPinSuggest() {
     shown = items;
     // The first is chosen until the arrows choose another: Enter pins it.
     sel = items.length ? Math.max(0, Math.min(sel, items.length - 1)) : -1;
-    // Pins; or places and layers ({ place } or { layer }), while a place is typed.
-    const row = (c) => (!slot ? ["📍 ", c.offer || c.label] : c.layer ? ["＋ ", c.layer.name, el("span", { class: "muted" }, " · layer")] : ["⌖ ", describePlace(c.place)]);
+    // Pins: the name, and under it what tells the place apart (its address);
+    // or places and layers ({ place } or { layer }), while a place is typed.
+    const lines = slot ? [] : suggestionLines(items, map.getCenter().toArray());
+    const pinRow = ({ name, detail }) => ["📍 ", el("span", { class: "what" }, name, detail ? el("span", { class: "detail" }, detail) : "")];
+    const row = (c, i) => (!slot ? pinRow(lines[i]) : c.layer ? ["＋ ", c.layer.name, el("span", { class: "muted" }, " · layer")] : ["⌖ ", describePlace(c.place)]);
     const hint = slot ? "Enter sends it; Tab puts it in the message" : "Enter pins it";
     list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); slot ? choose(c, true) : pick(c); } },
-      ...row(c), el("kbd", { title: hint }, "↵"))));
+      ...row(c, i), el("kbd", { title: hint }, "↵"))));
     list.hidden = !items.length;
   };
   const choose = (c, send) => (c.layer ? putLayer(c.layer, send) : putPlace(c.place, send));
@@ -1352,7 +1355,8 @@ function setupPinSuggest() {
         list.replaceChildren(el("li", { class: "muted" }, `Looking up number ${want.number} in the area…`));
         list.hidden = false;
         const area = areaGeometry();
-        found.set(key, findAddress(want.number, b, { area }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
+        const shown = lookupProgress(`Looking up number ${want.number} in the area`);
+        found.set(key, findAddress(want.number, b, { area, onProgress: shown.onProgress }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }).finally(shown.done));
       }
       const fs = await found.get(key);
       const now = addressPrefix(input.value);
@@ -1366,7 +1370,8 @@ function setupPinSuggest() {
     const key = `names|${b.join()}`;
     if (!found.has(key)) {
       const area = areaGeometry();
-      const p = namedFeatures(b, { area }).catch((err) => { found.delete(key); logEvent("error", `name suggestions: ${err.message}`); return []; });
+      const shown = lookupProgress("Looking up places to pin");
+      const p = namedFeatures(b, { area, onProgress: shown.onProgress }).catch((err) => { found.delete(key); logEvent("error", `name suggestions: ${err.message}`); return []; }).finally(shown.done);
       p.then(() => (p.done = true));
       found.set(key, p);
     }
@@ -1576,6 +1581,22 @@ function showMessage(who, text) {
 }
 
 const progress = createProgress($("#progress"));
+
+// A lookup for the suggestions as you type ("pin …"), in the progress card
+// (issue #129): its first time in an area it reads the area's data, which
+// takes a while. Unlike setBusy it leaves Send alone, and it gives way to
+// the app's own work (a layer being read) while there is some.
+function lookupProgress(label) {
+  if (!state.busy) progress.show({ label, detail: "opening the OpenStreetMap data…" });
+  return {
+    // As a layer's: 70% reading tiles, 30% assembling shapes.
+    onProgress: (p) => {
+      const f = p.total ? p.done / p.total : 0;
+      if (!state.busy) progress.show({ label, fraction: p.phase === "tiles" ? 0.7 * f : 0.7 + 0.3 * f, detail: progressDetail(p) });
+    },
+    done: () => { if (!state.busy) progress.hide(); },
+  };
+}
 
 // While busy, `label` is what's happening (shown in the progress card over
 // the map), with optional `fraction` (0..1, null if unknown) and `detail`.

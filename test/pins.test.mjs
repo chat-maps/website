@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { makeFilter } from "../js/core/filters.js";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/core/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines } from "../js/core/pins.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
@@ -415,4 +415,23 @@ test("pin suggestions rank places people mean: known to Wikidata, the kind of pl
   const got = nameSuggestions(fs, "univers");
   assert.deepEqual(got.map((c) => c.label), ["University of Waterloo", "Wilfrid Laurier University", "University Club", "University Convenience"]);
   assert.ok(!("score" in got[0]));
+});
+
+test("suggestionLines: the address under the name; kind, then distance, where they'd read alike (issue #129)", () => {
+  const items = [
+    { label: "Shoppers Drug Mart", offer: "Shoppers Drug Mart, 250 King Street West", lng: -80.49, lat: 43.45 },
+    { label: "Shoppers Drug Mart", offer: "Shoppers Drug Mart (pharmacy)", lng: -80.5, lat: 43.45 },
+    { label: "Shoppers Drug Mart", offer: "Shoppers Drug Mart (pharmacy)", lng: -80.5, lat: 43.46 },
+    { label: "Walmart", offer: "Walmart, 335 Farmers Market Road (supermarket)", lng: -80.55, lat: 43.5 },
+    { label: "Huron Natural Area", offer: "Huron Natural Area", lng: -80.47, lat: 43.39 },
+    { label: "35 Dekay Street", lng: -80.49, lat: 43.45 },
+  ];
+  assert.deepEqual(suggestionLines(items, [-80.5, 43.45]), [
+    { name: "Shoppers Drug Mart", detail: "250 King Street West" },
+    { name: "Shoppers Drug Mart", detail: "pharmacy · 0 m away" },
+    { name: "Shoppers Drug Mart", detail: "pharmacy · 1.1 km away" },
+    { name: "Walmart", detail: "335 Farmers Market Road · supermarket" },
+    { name: "Huron Natural Area", detail: "" },
+    { name: "35 Dekay Street", detail: "" },
+  ]);
 });
