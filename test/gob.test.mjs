@@ -53,6 +53,25 @@ test("isWide matches two's-complement range", () => {
 
 test("crc32c check value", () => {
   assert.equal(crc32c(new TextEncoder().encode("123456789")), 0xe3069283);
+  assert.equal(crc32c(new Uint8Array(0)), 0);
+});
+
+test("crc32c: the word-at-a-time CRC matches the bytewise one at every length and offset", () => {
+  const bytewise = (b) => {
+    let c = 0xffffffff;
+    for (const x of b) {
+      c ^= x;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0x82f63b78 ^ (c >>> 1) : c >>> 1;
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const data = new Uint8Array(300);
+  let s = 12345;
+  for (let i = 0; i < data.length; i++) data[i] = (s = (s * 1103515245 + 12345) >>> 0) >>> 24;
+  for (let off = 0; off < 9; off++) {
+    for (let len = 0; len <= 40; len++) assert.equal(crc32c(data.subarray(off, off + len)), bytewise(data.subarray(off, off + len)), `off ${off} len ${len}`);
+  }
+  assert.equal(crc32c(data), bytewise(data));
 });
 
 test("sealed chunk round trip and checksum", async () => {
