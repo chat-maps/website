@@ -283,7 +283,11 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
 }
 
-/** The paths and streets people can walk on in the box (js/core/routing.js WALK_RULES), for walking distances. */
+/**
+ * The paths and streets people can walk on in the box (js/core/routing.js
+ * WALK_RULES), from the GOB. Walking distances now come from the basemap's
+ * tiles (js/core/ofmways.js); this is what tools/walk-compare.mjs checks them against.
+ */
 export async function walkways(bbox, { signal } = {}) {
   return (await query({ bbox, filter: ["rules", WALK_RULES], signal })).features;
 }
