@@ -163,6 +163,7 @@ test("decodeTile: tags, nodes, area ways, relations, exports", () => {
 
   const t = decodeTile(patched, { strings: g, bounds });
   const [node, way, way2, rel] = t.features;
+  assert.ok(Object.getOwnPropertyDescriptor(rel, "members").get, "members are decoded only when read");
   assert.deepEqual(node.tags, { fixme: "5", building: "12.5" });
   assert.equal(node.x, 1500);
   assert.equal(node.y, 2700);

@@ -58,8 +58,10 @@ function wideNumber(v) {
  * positions, into flat arrays, but builds no per-feature objects and skips
  * way coordinates. A query filters on tags first and then asks for the few
  * features it keeps with tile.feature(i), which decodes their geometry then.
- * Untagged features (most nodes are only way vertices) cost nothing unless a
- * relation asks for them.
+ * A relation's member table is decoded only when its members are read: a
+ * relation is stored in every tile it overlaps, so a big boundary or route
+ * repeats its whole member list in each (Kitchener-Waterloo's 14 tiles hold
+ * 3,883 relations with 828,183 members).
  *
  * tile.feature(i): { type, id, tags, ... } plus, by type:
  *   node:     x, y
@@ -169,7 +171,12 @@ export function decodeTile(bytes, ctx) {
         prevX = minX;
         prevY = minY;
       }
-      if (flags & F.MEMBERS_CHANGED) f.members = readMemberTable(r, r.varint(), g, local);
+      if (flags & F.MEMBERS_CHANGED) {
+        const size = r.varint();
+        const at = r.p;
+        skipMemberTable(r, size);
+        lazyMembers(f, () => readMemberTable(new ByteReader(bytes, at), size, g, local));
+      }
       relations.set(i, f);
     }
   }
@@ -309,6 +316,34 @@ function skipWayNodeTable(r, size) {
     } else {
       used += 4;
     }
+  }
+}
+
+// f.members, decoded the first time it is read.
+function lazyMembers(f, read) {
+  Object.defineProperty(f, "members", {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const members = read();
+      Object.defineProperty(f, "members", { value: members, enumerable: true, writable: true });
+      return members;
+    },
+  });
+}
+
+// Advance past a member table without building it (sizes as in readMemberTable).
+function skipMemberTable(r, size) {
+  let used = 0;
+  while (used < size) {
+    const m = r.varint();
+    if (m & 1) {
+      used += isWide(unzigzag(Math.floor(m / 8)), MEMBERS_TEX_BITS) ? 4 : 2;
+      if (m & 4) used += isWide(r.svarint(), TIP_DELTA_BITS) ? 4 : 2;
+    } else {
+      used += 4;
+    }
+    if (m & 2) used += r.varint() & 1 ? 2 : 4;
   }
 }
 
