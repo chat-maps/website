@@ -24,6 +24,7 @@ test("the place being typed: after in/at/near/around, the words that move the ma
   assert.deepEqual(slot("move the map to Chât"), ["Chât", "move", "move the map to "]);
   assert.deepEqual(slot("map of par"), ["par", "move", "map of "]);
   assert.deepEqual(slot("please go to gue"), ["gue", "move", "please go to "]);
+  assert.deepEqual(slot("goto gue"), ["gue", "move", "goto "]);
   assert.deepEqual(slot("add wat"), ["wat", "add", "add "]);
   assert.deepEqual(slot("parks in guelph and kitch"), ["kitch", "and", "parks in guelph and "]);
   assert.deepEqual(slot("parks in Waterloo, ont"), ["Waterloo, ont", "in", "parks in "], "a comma narrows, it doesn't start another");

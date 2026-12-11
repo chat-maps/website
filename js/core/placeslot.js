@@ -13,7 +13,7 @@ import { normalize } from "./places.js";
 import { emptySpec } from "./spec.js";
 
 // Words that move the map, as js/core/interpret.js MOVE_TO reads them.
-const MOVE = String.raw`(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))`;
+const MOVE = String.raw`(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|goto|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))`;
 const LEAD = String.raw`^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)*`;
 const TRIGGERS = [
   ["move", new RegExp(`${LEAD}${MOVE}\\s+`, "i")],
