@@ -4,6 +4,8 @@
 // Addresses are found in the OSM data itself (addr:housenumber and
 // addr:street), so they never leave the browser.
 
+import { NAME_KEYS, norm } from "./filters.js";
+
 export const PIN_COLOR = "#111827"; // Tailwind gray-900: unlike any layer colour
 
 // "pin 35 Dekay St", "add 1234 Fort Street, Victoria", "35 dekay".
@@ -271,8 +273,33 @@ export function namedPins(features, score = null) {
     .sort((a, b) => a.offer.localeCompare(b.offer));
 }
 
+/**
+ * The pins for a name asked for ("pin james bay"), from the features found
+ * by it (js/core/data.js findNamed, which finds the name inside longer ones
+ * too): `pin` when the features called just that (by any of their names, or
+ * brand) are one place, or among them one place as in a neighbourhood or a
+ * town (James Bay is also a bay and its post office), else `choices`, those
+ * first. Transit routes are nobody's pin: "pin james bay" isn't the 3 James Bay bus.
+ * @returns {{pin: object|null, choices: object[]}}  as namedPins gives them
+ */
+export function pinsForName(features, name) {
+  const want = norm(name);
+  const calls = (p) => [...NAME_KEYS, "brand"].some((k) => typeof p[k] === "string" && p[k].split(";").some((v) => norm(v) === want));
+  const isPlace = (p) => !!p.place || p.boundary === "administrative";
+  const pinnable = features.filter((f) => !["route", "route_master"].includes(f.properties?.type));
+  const called = pinnable.filter((f) => calls(f.properties || {}));
+  const places = namedPins(called.filter((f) => isPlace(f.properties)));
+  if (places.length === 1) return { pin: places[0], choices: [] };
+  const exact = namedPins(called);
+  if (exact.length === 1) return { pin: exact[0], choices: [] };
+  // Neighbourhoods and towns first, then the rest called just that, then names it is part of.
+  const rest = namedPins(pinnable.filter((f) => !calls(f.properties || {})));
+  const choices = [...places, ...namedPins(called.filter((f) => !isPlace(f.properties))), ...rest];
+  return choices.length === 1 ? { pin: choices[0], choices: [] } : { pin: null, choices };
+}
+
 // What a feature is, in a word or two: its main tag's value ("nature reserve").
-const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "natural", "landuse", "building", "highway", "railway", "public_transport", "office"];
+const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "natural", "landuse", "building", "highway", "railway", "public_transport", "office", "place"];
 const kindWord = (p) => { const k = KIND_KEYS.find((k) => p[k] && p[k] !== "yes"); return k ? String(p[k]).replace(/_/g, " ") : ""; };
 
 /** A label for a pin dropped on a feature: its address, else its name, else "". */

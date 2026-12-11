@@ -48,6 +48,10 @@ export function layerFilter(layer, virtual = []) {
   });
 }
 
+// The tags a feature's names are in: its name, and the others it goes by
+// (Victoria West is "Vic West" locally: loc_name). Each may list several, ";" between.
+export const NAME_KEYS = ["name", "alt_name", "loc_name", "short_name", "official_name"];
+
 // Apostrophes go without a space, so "McDonald's" reads as "mcdonalds".
 export const norm = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
@@ -66,11 +70,11 @@ const FILTERS = {
     return (_tags, type, fid) => type === "relation" && want.has(fid);
   },
   way: (id) => (_tags, type, fid) => type === "way" && fid === id,
-  // Named, or branded, `name` as whole words (js/core/data.js findNamed).
+  // Named (by any of its names), or branded, `name` as whole words (js/core/data.js findNamed).
   name: (name) => {
     const want = norm(name);
     const says = (v) => typeof v === "string" && norm(v).includes(want);
-    return (tags) => says(tags.name) || says(tags.brand);
+    return (tags) => NAME_KEYS.some((k) => says(tags[k])) || says(tags.brand);
   },
   // Places to pin by name: not streets, stops or crossings (highway=*,
   // transit platforms), creeks or rail lines, nor relations that group
