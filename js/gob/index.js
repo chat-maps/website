@@ -189,12 +189,17 @@ class Gob {
     const out = [];
     const matchedRelations = [];
     for (const [tip, tile] of loaded) {
-      for (let i = 0; i < tile.features.length; i++) {
-        const f = tile.features[i];
-        if (!f.tags) continue;
-        const k = f.type * 1e15 + f.id;
+      // Filter on tags first: a feature becomes an object (with its
+      // geometry decoded) only once it matches.
+      const { tags, ids, count } = tile;
+      for (let i = 0; i < count; i++) {
+        const t = tags[i];
+        if (!t) continue;
+        const type = tile.type(i);
+        const k = type * 1e15 + ids[i];
         if (seen.has(k)) continue;
-        if (!filter(f.tags, TYPE_NAMES[f.type], f.id)) continue;
+        if (!filter(t, TYPE_NAMES[type], ids[i])) continue;
+        const f = tile.feature(i);
         if (!featureIntersects(f, box)) continue;
         seen.add(k);
         if (f.type === RELATION) {
@@ -345,7 +350,7 @@ export async function relationGeometry(tip, rel, getTile) {
       let member;
       let mtip = tip;
       if (m.local !== undefined) {
-        member = tile.features[m.local];
+        member = tile.feature(m.local);
       } else {
         mtip = m.tip;
         const target = await getTile(mtip, asArea);
@@ -355,7 +360,7 @@ export async function relationGeometry(tip, rel, getTile) {
           continue;
         }
         const idx = target.exports[m.tex];
-        member = idx >= 0 ? target.features[idx] : undefined;
+        member = idx >= 0 ? target.feature(idx) : undefined;
       }
       if (!member) {
         incomplete++;
@@ -412,7 +417,7 @@ export async function areaOutside(tip, rel, box, { getTile, costOf, reachOf }) {
       members.push({ m, at: reachOf(m.tip) });
       continue;
     }
-    const f = tile.features[m.local];
+    const f = tile.feature(m.local);
     if (!f) return false;
     const at = featureBox(f);
     if (at) members.push({ f, at });
@@ -422,7 +427,7 @@ export async function areaOutside(tip, rel, box, { getTile, costOf, reachOf }) {
     if (member.f) return true;
     const t = await getTile(member.m.tip, true);
     const idx = t ? t.exports[member.m.tex] : -1;
-    member.f = idx >= 0 ? t.features[idx] : undefined;
+    member.f = idx >= 0 ? t.feature(idx) : undefined;
     if (!member.f) return false;
     member.at = featureBox(member.f);
     return true;

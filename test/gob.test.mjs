@@ -353,6 +353,9 @@ test("httpSource: a replaced file raises GobChangedError", async () => {
   await assert.rejects(src.read(0, 4), GobChangedError);
 });
 
+// A decoded tile as relationGeometry and areaOutside use it: features by index.
+const mockTile = (features, exports = []) => ({ exports, feature: (i) => features[i] });
+
 test("relationGeometry: an area's rings are its outer and inner members, not its subareas", async () => {
   const { relationGeometry } = await import("../js/gob/index.js");
   const { WAY, NODE } = await import("../js/gob/tile.js");
@@ -366,7 +369,7 @@ test("relationGeometry: an area's rings are its outer and inner members, not its
     hood,
   ];
   const city = { id: 1, area: true, members: [{ local: 0, role: "outer" }, { local: 1, role: "label" }, { local: 3, role: "subarea" }] };
-  const { geometry, incomplete } = await relationGeometry(0, city, async () => ({ features }));
+  const { geometry, incomplete } = await relationGeometry(0, city, async () => mockTile(features));
   assert.equal(incomplete, 0);
   assert.equal(geometry.type, "Polygon", "one ring: the city's own");
   assert.equal(geometry.coordinates.length, 1);
@@ -384,12 +387,12 @@ function uLake() {
   const reach = new Map();
   shore.forEach((pts, i) => {
     const coords = Float64Array.from(pts.flat());
-    tiles.set(10 + i, { features: [{ type: 1, id: 100 + i, coords }], exports: [0] });
+    tiles.set(10 + i, mockTile([{ type: 1, id: 100 + i, coords }], [0]));
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     reach.set(10 + i, { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) });
   });
   const rel = { type: 2, id: 1, area: true, bounds: { minX: 0, minY: 0, maxX: 100, maxY: 100 }, members: shore.map((_, i) => ({ tip: 10 + i, tex: 0, role: "outer" })) };
-  tiles.set(1, { features: [rel], exports: [] });
+  tiles.set(1, mockTile([rel], []));
   const read = [];
   const opts = {
     getTile: async (tip) => { if (tip !== 1) read.push(tip); return tiles.get(tip) ?? null; },
@@ -437,7 +440,7 @@ test("areaOutside: no answer when the shore may cross the box, a member is a rel
   assert.equal(await areaOutside(1, rel, box(35, 60, 45, 70), opts), false); // the notch's left wall
   assert.deepEqual(read, [16]);
   ({ rel, opts, tiles } = uLake());
-  tiles.set(10, { features: [{ type: 2, id: 9, bounds: box(0, 0, 0, 100) }], exports: [0] });
+  tiles.set(10, mockTile([{ type: 2, id: 9, bounds: box(0, 0, 0, 100) }], [0]));
   assert.equal(await areaOutside(1, rel, box(10, 10, 20, 20), opts), false);
   ({ rel, opts, tiles } = uLake());
   tiles.delete(10);
