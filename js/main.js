@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { fetchLayer, mapCountries, walkways, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, NEARBY_KM } from "./core/places.js";
@@ -1939,16 +1939,12 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
     const label = n > 1 ? `Layer ${i + 1} of ${n}: reading ${name}` : `Reading ${name}`;
     setBusy(true, label, { fraction: i / n, detail: l.source ? "reading its data…" : "opening the OpenStreetMap data…" });
     try {
-      const mb = (b) => (b / 1e6).toFixed(1);
       // Rough split of a layer's time: 70% reading its tiles, 30% assembling
       // relations (boundaries, routes), which may download more tiles.
       const onProgress = (p) => {
         const f = p.total ? p.done / p.total : 0;
         const tiles = p.phase === "tiles";
-        setBusy(true, label, {
-          fraction: (i + (tiles ? 0.7 * f : 0.7 + 0.3 * f)) / n,
-          detail: `${tiles ? `tile ${p.done} of ${p.total}` : `assembling shape ${p.done} of ${p.total}`} · ${mb(p.downloaded)} MB downloaded`,
-        });
+        setBusy(true, label, { fraction: (i + (tiles ? 0.7 * f : 0.7 + 0.3 * f)) / n, detail: progressDetail(p) });
       };
       const t0 = performance.now();
       // A list of brands ("@grocery-brands"): the map's countries' (issue #7).

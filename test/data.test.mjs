@@ -65,3 +65,17 @@ test("a place the boundary file hasn't got, or a server without byte ranges: the
   assert.equal((await fetchOutline({ osm: "r1", bbox: [0, 0, 1, 1] }, { fetch: noRanges }))?.type, "Polygon");
   assert.ok(seen.length > again, "read from the tiles");
 });
+
+test("the progress line says when tiles come from the cache, not downloaded", async () => {
+  const { progressDetail } = await import("../js/core/data.js");
+  const at = (done, bytes, downloaded, phase = "tiles") => progressDetail({ phase, done, total: 40, bytes, downloaded });
+  assert.equal(at(0, 0, 0), "tile 0 of 40");
+  // All in this browser already (a reload, the same nightly build): nothing downloaded.
+  assert.equal(at(3, 5e6, 0), "tile 3 of 40 · from cache");
+  // A new build or a new area: downloaded.
+  assert.equal(at(3, 5e6, 5e6), "tile 3 of 40 · 5.0 MB downloaded");
+  assert.equal(at(3, 5e6, 1.2e6), "tile 3 of 40 · 1.2 MB downloaded, 3.8 MB from cache");
+  assert.equal(at(3, 5e6, 20e3), "tile 3 of 40 · 0.1 MB downloaded, 5.0 MB from cache"); // a little is still "some"
+  // Shapes may download tiles beyond the query's own.
+  assert.equal(at(2, 5e6, 7e6, "relations"), "assembling shape 2 of 40 · 7.0 MB downloaded");
+});
