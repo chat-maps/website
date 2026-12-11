@@ -72,6 +72,7 @@ export async function miss(request, env, now = Date.now()) {
   } catch {
     return new Response("not a gzipped miss", { status: 400 });
   }
+  if (!env.MISSES) return new Response("no database (the MISSES binding)", { status: 503 });
   const at = Math.floor(now / 1000), host = new URL(request.url).host;
   await env.MISSES.batch([
     env.MISSES.prepare("CREATE TABLE IF NOT EXISTS misses (at INTEGER NOT NULL, host TEXT NOT NULL, kind TEXT NOT NULL, data BLOB NOT NULL)"),
