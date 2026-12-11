@@ -7,7 +7,7 @@ import { findPlaces, spotPlaces, normalize } from "./places.js";
 import { search, tokenize, GENERIC } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
-import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, namedPins } from "./pins.js";
+import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn } from "../plugins/index.js";
 import { filterRequest, colorRequest } from "./where.js";
 
@@ -141,9 +141,11 @@ export async function interpret({ catalog, spec, text, near, fetch, lookup, find
   // A name to pin ("pin kaufman lofts"): looked up in the area like "show …".
   if (pinWanted && lookup) {
     parsed = { area: [], actions: [] };
-    const found = (await lookup(pinWanted, spec)) || (/[a-z]s$/i.test(pinWanted) ? await lookup(pinWanted.replace(/['’]?s$/i, ""), spec) : null);
-    const choices = namedPins(found?.features || []);
-    if (choices.length === 1) parsed.actions.push({ op: "pin", pin: (({ offer, ...pin }) => pin)(choices[0]) });
+    let asked = pinWanted;
+    let found = await lookup(asked, spec);
+    if (!found && /[a-z]s$/i.test(asked)) found = await lookup((asked = asked.replace(/['’]?s$/i, "")), spec);
+    const { pin, choices } = pinsForName(found?.features || [], asked);
+    if (pin) parsed.actions.push({ op: "pin", pin: (({ offer, ...rest }) => rest)(pin) });
     else if (choices.length) pinChoices = choices;
     else pinNote = `couldn't find “${pinWanted}” in the area`;
   }

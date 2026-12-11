@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/core/pins.js";
+import { makeFilter } from "../js/core/filters.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON } from "../js/core/pins.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
@@ -309,6 +310,78 @@ test("chat: pin a place by name", async () => {
   assert.ok(!JSON.stringify(out.reply).includes("features")); // the log stays small
   const none = await interpret({ catalog, spec, text: "pin zellers", fetch: noPlaces, lookup });
   assert.deepEqual(none.changes.notes, ["couldn't find “zellers” in the area"]);
+});
+
+// Victoria, BC, as the map data has it (chat-maps/website#110): a
+// neighbourhood's own name among the many that only contain it.
+const rel = (type, coords, tags) => ({ ...place(type, coords, tags), properties: { "@type": "relation", ...tags } });
+const square = (x, y, d) => [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]];
+const route = (name) => rel("LineString", [[-123.37, 48.41], [-123.36, 48.43], [-123.35, 48.45]], { type: "route", route: "bus", name });
+const JAMES_BAY = [
+  place("Point", [-123.3745, 48.4135], { place: "neighbourhood", name: "James Bay" }),
+  rel("Polygon", square(-123.385, 48.405, 0.02), { type: "boundary", boundary: "administrative", admin_level: "10", name: "James Bay" }),
+  place("Point", [-123.37, 48.415], { amenity: "library", name: "GVPL: James Bay Branch" }),
+  // Also called just "James Bay": its post office, inside it (one place with
+  // it, by name and nearness), and the bay itself, offshore.
+  place("Point", [-123.3712, 48.4148], { amenity: "post_office", name: "James Bay" }),
+  place("Polygon", square(-123.41, 48.37, 0.01), { natural: "bay", name: "James Bay" }),
+  place("Polygon", box(-123.372, 48.418), { building: "hotel", name: "James Bay Inn" }),
+  place("Polygon", box(-123.368, 48.414), { shop: "supermarket", name: "Thrifty Foods James Bay" }),
+  route("2 James Bay"), route("10 James Bay"), route("3 James Bay / Royal Jubilee"),
+  rel("LineString", [[-123.37, 48.41], [-123.35, 48.45]], { type: "route_master", name: "Bus 5 James Bay / Willows" }),
+];
+const DOWNTOWN = [
+  rel("Polygon", square(-123.372, 48.42, 0.015), { type: "boundary", boundary: "administrative", admin_level: "10", name: "Downtown" }),
+  ...[0, 1, 2].map((i) => place("LineString", [[-123.37 + i * 0.002, 48.425], [-123.369 + i * 0.002, 48.426]], { highway: "footway", name: "Walk Downtown Victoria" })),
+  place("Point", [-123.365, 48.428], { amenity: "community_centre", name: "Downtown Community Centre" }),
+  route("1 Downtown"), route("21 Interurban/Downtown"),
+];
+const VIC_WEST = [
+  place("Point", [-123.383, 48.432], { place: "neighbourhood", name: "Victoria West", loc_name: "Vic West" }),
+  rel("Polygon", square(-123.395, 48.425, 0.02), { type: "boundary", boundary: "administrative", admin_level: "10", name: "Victoria West" }),
+  place("Polygon", box(-123.389, 48.428), { amenity: "veterinary", name: "Vic West Pet Hospital" }),
+];
+
+test("pinning a name: the place called just that, not the many it's part of the name of (#110)", () => {
+  // The neighbourhood, pinned on itself, not on its post office.
+  assert.deepEqual(pinsForName(JAMES_BAY, "james bay").pin, { label: "James Bay", lng: -123.3745, lat: 48.4135, offer: "James Bay" });
+  assert.deepEqual(pinsForName(JAMES_BAY, "james bay").choices, []);
+  assert.equal(pinsForName(DOWNTOWN, "Downtown").pin.label, "Downtown");
+  // By another of its names: Victoria West is "Vic West" locally.
+  assert.equal(pinsForName(VIC_WEST, "vic west").pin.label, "Victoria West");
+  // Nothing called just that: the choices, as before, but no bus routes.
+  const shops = JAMES_BAY.filter((f) => f.properties.name !== "James Bay");
+  const { pin, choices } = pinsForName(shops, "james bay");
+  assert.equal(pin, null);
+  assert.deepEqual(choices.map((c) => c.label), ["GVPL: James Bay Branch", "James Bay Inn", "Thrifty Foods James Bay"]);
+  // Called just that, but several places, none a neighbourhood or town: those first, then the rest.
+  const two = [...shops, place("Point", [-123.2, 48.6], { amenity: "cafe", name: "James Bay" }), place("Point", [-123.1, 48.7], { amenity: "pub", name: "James Bay" })];
+  assert.deepEqual(pinsForName(two, "james bay").choices.map((c) => c.offer), ["James Bay (cafe)", "James Bay (pub)", "GVPL: James Bay Branch", "James Bay Inn", "Thrifty Foods James Bay"]);
+  // Two neighbourhoods of that name (other cities in the area): a choice, told apart.
+  const twice = [...JAMES_BAY, place("Point", [-123.1, 48.7], { place: "neighbourhood", name: "James Bay" })];
+  assert.deepEqual(pinsForName(twice, "james bay").choices.map((c) => c.offer), ["James Bay (neighbourhood)", "James Bay (neighbourhood)", "James Bay (bay)", "James Bay (post office)", "GVPL: James Bay Branch", "James Bay Inn", "Thrifty Foods James Bay"]);
+  // A brand is a name: every Walmart, as before.
+  const walmarts = [
+    place("Point", [-80.45, 43.42], { name: "Walmart Supercentre", brand: "Walmart" }),
+    place("Point", [-80.55, 43.48], { name: "Walmart Supercentre", brand: "Walmart" }),
+  ];
+  assert.equal(pinsForName(walmarts, "walmart").choices.length, 2);
+});
+
+test("finding a name reads every name a place goes by (#110)", () => {
+  const named = makeFilter(["name", "vic west"]);
+  assert.ok(named({ place: "neighbourhood", name: "Victoria West", loc_name: "Vic West" }));
+  assert.ok(named({ name: "Victoria West", alt_name: "Westside;Vic West" }));
+  assert.ok(named({ name: "Vic West Pet Hospital" }));
+  assert.ok(!named({ name: "Victoria West" }));
+});
+
+test("chat: pin a neighbourhood by name, among bus routes and shops called after it (#110)", async () => {
+  const spec = emptySpec();
+  const lookup = async (name) => (/james bay/i.test(name) ? { tags: {}, types: "nwr", count: JAMES_BAY.length, features: JAMES_BAY } : null);
+  const out = await interpret({ catalog, spec, text: "pin james bay", fetch: noPlaces, lookup });
+  assert.deepEqual(spec.pins, [{ lng: -123.3745, lat: 48.4135, label: "James Bay", note: "" }]);
+  assert.deepEqual(out.pinChoices, []);
 });
 
 test("pin suggestions by name: as typed, at the start of the name or a word in it, likeliest first", () => {
