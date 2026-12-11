@@ -2070,8 +2070,12 @@ async function onSend() {
     const apart = ch.placesChanged ? await checkAdded(before, ch) : null;
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
-    if (by === "nobody") return offerSuggestions(text, suggestions);
+    if (by === "nobody") {
+      reportMiss("not understood", text, suggestions.map((c) => (c.remove ? `remove ${c.name}` : c.edit ? `edit ${c.name}` : c.name)));
+      return offerSuggestions(text, suggestions);
+    }
     if (ch.missingPlaces.length) {
+      reportMiss("place not found", text, ch.missingPlaces);
       ch.notes.push(`couldn't find ${ch.missingPlaces.map((m) => `"${m}"`).join(" or ")}${state.spec.places.length ? "" : ", so the area is the map view; search for a place in the Area box to change it"}`);
     }
     if (ch.notes.length || (!apart && !ch.downtown)) say("sys", ch.notes.length ? ch.notes.map((n) => `• ${n}`).join("\n") : "Nothing to change.");
@@ -2102,6 +2106,18 @@ async function onSend() {
 }
 
 // ---------- not understood ----------
+// A message the app didn't understand, sent to the Worker to look at later
+// (worker/index.js, POST /misses; issue #34): the message, what was offered,
+// and the map's places and layers. Gzipped; not from local development.
+function reportMiss(kind, text, offered) {
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || !("CompressionStream" in window)) return;
+  const miss = { kind, text, offered, places: state.spec.places.map((p) => p.name), layers: state.spec.layers.map((l) => l.conceptName) };
+  const body = new Blob([JSON.stringify(miss)]).stream().pipeThrough(new CompressionStream("gzip"));
+  new Response(body).arrayBuffer()
+    .then((gz) => fetch("/misses", { method: "POST", body: gz, keepalive: true }))
+    .catch((err) => logEvent("error", `reporting a miss: ${err.message}`));
+}
+
 // Buttons for the catalog concepts the message's words point to.
 function offerSuggestions(text, concepts) {
   if (concepts[0]?.remove) return offerRemovals(text, concepts);
