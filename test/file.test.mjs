@@ -32,7 +32,7 @@ test("file: a link in a message is a file; not a Google Sheet's, a map's or a sh
   assert.deepEqual(fileSource("map this (https://example.com/data.csv)."), { plugin: "file", url: "https://example.com/data.csv" }, "without the punctuation after it");
   assert.equal(fileSource("parks in Guelph"), null);
   assert.equal(fileSource("https://www.openstreetmap.org/way/123"), null);
-  assert.equal(fileSource("https://maps.cldellow.com/map#map=abc"), null);
+  assert.equal(fileSource("https://www.furfle.com/map#map=abc"), null);
   // A sheet's link goes to the sheet plugin, which comes first.
   assert.equal(sourceIn("https://docs.google.com/spreadsheets/d/1zm_eYBHmDFWm0H4QWWXlmsbYzzI0Nhr43zFeA/edit").plugin, "sheet");
   assert.equal(fileSource("https://docs.google.com/spreadsheets/d/1zm_eYBHmDFWm0H4QWWXlmsbYzzI0Nhr43zFeA/edit"), null);

@@ -35,7 +35,7 @@ jobs:
       - name: Place index pointer
         id: places
         run: |
-          url=$(curl -sSf -H 'Cache-Control: no-cache' https://chat-maps-r2.cldellow.com/site/places/latest.json | jq -r .url)
+          url=$(curl -sSf -H 'Cache-Control: no-cache' https://files.furfle.com/site/places/latest.json | jq -r .url)
           echo "file=${url##*/}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:

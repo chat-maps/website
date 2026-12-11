@@ -4,9 +4,9 @@ Chat Maps is a thematic map editor built for OSM. It prioritizes simplicity and 
 
 The principle is that it should be easy to try something out, and easy to undo it if you don't like it. You shouldn't need to master OSM's elaborate tagging rules to get something useful.
 
-You can try it at https://maps.cldellow.com/
+You can try it at https://www.furfle.com/
 
-Learn more at https://maps.cldellow.com/about
+Learn more at https://www.furfle.com/about
 
 Feedback is welcome, either as an issue in this repo or an email to cldellow@gmail.com.
 

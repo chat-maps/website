@@ -8,7 +8,7 @@
 //   osmium tags-filter planet.osm.pbf nwr/shop=supermarket,convenience,… nwr/amenity=… -o pois.osm.pbf
 //   osmium export pois.osm.pbf -f geojsonseq --geometry-types=point,polygon -a type,id -o pois.geojsonseq
 //   zstd -19 pois.geojsonseq
-// published at https://chat-maps-r2.cldellow.com/pbfs/pois.geojsonseq.zst. Countries:
+// published at https://files.furfle.com/pbfs/pois.geojsonseq.zst. Countries:
 // OpenStreetMap's, from tools/brands/countries.mjs: a shop's country is the
 // smallest administrative boundary with an ISO 3166-1 code around it, as the
 // app finds a map's (issue #7).

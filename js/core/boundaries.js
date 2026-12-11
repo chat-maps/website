@@ -10,7 +10,7 @@
 
 import { readHeader, readFeature } from "../lib/data-places-fgb.js";
 
-export const BOUNDARIES = "https://chat-maps-r2.cldellow.com/site/boundaries/";
+export const BOUNDARIES = "https://files.furfle.com/site/boundaries/";
 
 // The open build (pointer, header, pages read), once per fetch function and
 // address (tests pass their own fetch).

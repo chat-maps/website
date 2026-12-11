@@ -14,7 +14,7 @@
 // (Going from inside Cloudflare avoids the throttling uploads from a shared
 // network address can meet.) Anything else is the static files.
 
-export const ACCOUNT = "ce5627cfc65c8b54d40bb91c0ba7298b";
+export const ACCOUNT = "8bff8eb260187c73b1cbd37122c44312";
 export const BUCKET = "chat-maps";
 export const FOLDER = "site/";
 

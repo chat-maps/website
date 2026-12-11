@@ -6,7 +6,7 @@
 // committed), else the build the pointer TRANSIT names in the R2 bucket
 // ({ base, timestamp }; data-transit's workflow writes it).
 export const LOCAL_TRANSIT = "data/transit/";
-export const TRANSIT = "https://chat-maps-r2.cldellow.com/site/transit/latest.json";
+export const TRANSIT = "https://files.furfle.com/site/transit/latest.json";
 
 // Frequency classes, by the wait between departures at weekday midday.
 // widen: line width multiplier, so frequent routes stand out.

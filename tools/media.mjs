@@ -4,14 +4,14 @@
 //   node tools/media.mjs <folder> <file>...     e.g.  node tools/media.mjs blog shot.webp
 //
 // uploads each file to site/<folder>/<name>.<hash>.<ext> and prints its
-// address (https://chat-maps-r2.cldellow.com/site/…) to use in a page. The
+// address (https://files.furfle.com/site/…) to use in a page. The
 // hash is of the file's bytes, so a changed picture gets a new address (no
 // stale caches) and uploading the same one again does nothing.
 //
 // It uploads through the site's upload proxy (worker/index.js), which passes
 // the request on to Cloudflare's R2 API, with a token that can edit R2
 // (Account · Workers R2 Storage · Edit): in CLOUDFLARE_API_TOKEN, or added to
-// requests to maps.cldellow.com by a proxy (as in a Claude Code cloud
+// requests to www.furfle.com by a proxy (as in a Claude Code cloud
 // environment). MEDIA_UPLOAD names another address to upload through.
 
 import { readFileSync } from "node:fs";
@@ -19,8 +19,8 @@ import { createHash } from "node:crypto";
 import { basename, extname } from "node:path";
 import { execFileSync } from "node:child_process";
 
-export const PUBLIC = "https://chat-maps-r2.cldellow.com";
-const UPLOAD = process.env.MEDIA_UPLOAD || "https://maps.cldellow.com/upload/";
+export const PUBLIC = "https://files.furfle.com";
+const UPLOAD = process.env.MEDIA_UPLOAD || "https://www.furfle.com/upload/";
 const TYPES = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml" };
 
 /** Where a file goes in the bucket: site/<folder>/<name>.<hash>.<ext>. */

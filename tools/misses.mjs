@@ -21,7 +21,7 @@ import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { ACCOUNT } from "../worker/index.js";
 
-const DATABASE = "6ca53570-55f7-406f-8886-4ac6715bfadc"; // chat-map-misses (wrangler.jsonc)
+const DATABASE = "bd23c00b-edba-4660-9ca7-f49790c4f896"; // chat-map-misses (wrangler.jsonc)
 const { values: o } = parseArgs({ options: { after: { type: "string" }, since: { type: "string" }, until: { type: "string" }, limit: { type: "string" } } });
 const secs = (d, name) => { const t = Date.parse(d); if (Number.isNaN(t)) throw new Error(`--${name}: not a date: ${d}`); return Math.floor(t / 1000); };
 const where = [], params = [];

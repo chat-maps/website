@@ -16,13 +16,13 @@ It enables a few things.
 
 Block-level data is the most granular, but only has population data. It's well-suited for a heatmap of density, given by `population density`:
 
-![Selection_971.png](https://chat-maps-r2.cldellow.com/site/blog/victoria-population-heatmap.0ab6019846.webp)
+![Selection_971.png](https://files.furfle.com/site/blog/victoria-population-heatmap.0ab6019846.webp)
 
 ## Dot maps
 
 [Dot maps](https://en.wikipedia.org/wiki/Dot_distribution_map) for categorical data, like `renters and owners as dots`, with renters in orange and owners in blue:
 
-![Selection_972.png](https://chat-maps-r2.cldellow.com/site/blog/victoria-renters-owners-dots.d0c2648589.webp)
+![Selection_972.png](https://files.furfle.com/site/blog/victoria-renters-owners-dots.d0c2648589.webp)
 
 Dot maps also make the city's commercial spaces and parks much more obvious -- Victoria's Beacon Hill is empty, as is the Uptown shopping area.
 
@@ -30,7 +30,7 @@ Dot maps also make the city's commercial spaces and parks much more obvious -- V
 
 Dissemination areas can be drawn and then coloured by numeric bins. `active commuters`  shows which neighbourhoods commute with only two feet and a heartbeat:
 
-![Selection_973.png](https://chat-maps-r2.cldellow.com/site/blog/victoria-active-commuters.a4ce48c576.webp)
+![Selection_973.png](https://files.furfle.com/site/blog/victoria-active-commuters.a4ce48c576.webp)
 
 ## Combining it with OSM data
 
@@ -42,7 +42,7 @@ For example, I'm thinking of moving to Victoria. I know I want to be close to tr
 
 The map below is a dot plot to get a sense of density, then `buses by frequency` (darker is better), as well as `parks in green`.
 
-![Selection_976.png](https://chat-maps-r2.cldellow.com/site/blog/victoria-dots-buses-parks.b1c9c9f71d.webp)
+![Selection_976.png](https://files.furfle.com/site/blog/victoria-dots-buses-parks.b1c9c9f71d.webp)
 
 Immediately I can tell:
 
