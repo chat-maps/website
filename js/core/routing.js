@@ -24,15 +24,24 @@ const R = 6371008.8;
 const CELL = 100; // metres: the side of a cell of the index of segments
 
 /**
- * The graph of these line features (GeoJSON, as the GOB gives them):
+ * The graph of these line features (GeoJSON: the GOB's ways, or the
+ * basemap's tiles' lines, js/core/ofmways.js):
  * { nodes, snap(point, within), lngLat(node) }; see distancesFrom, walkTo, route.
+ * `join` (metres): also join a line's end to another line it stops within
+ * that far of, as at a junction whose shared point the data lost (vector
+ * tiles drop a T-junction's point from the through street, and cut lines at
+ * tile edges), or to its own line (a loop whose junction the tiles
+ * dropped); only lines on the same level (properties._level: a bridge is
+ * never joined to the road under it). `crossings`: also join lines on the
+ * same level where they cross with no shared point, a line and itself too.
  */
-export function buildGraph(features) {
-  const lines = [];
+export function buildGraph(features, { join = 0, crossings = false } = {}) {
+  let lines = [];
+  const levels = [];
   for (const f of features) {
-    const g = f.geometry;
-    if (g?.type === "LineString") lines.push(g.coordinates);
-    else if (g?.type === "MultiLineString") lines.push(...g.coordinates);
+    const g = f.geometry, level = f.properties?._level ?? "";
+    if (g?.type === "LineString") { lines.push(g.coordinates); levels.push(level); }
+    else if (g?.type === "MultiLineString") for (const c of g.coordinates) { lines.push(c); levels.push(level); }
   }
   // The projection: metres east and north of the middle.
   let n = 0, sx = 0, sy = 0;
@@ -40,6 +49,7 @@ export function buildGraph(features) {
   const lng0 = n ? sx / n : 0, lat0 = n ? sy / n : 0;
   const kx = (Math.PI / 180) * R * Math.cos((lat0 * Math.PI) / 180), ky = (Math.PI / 180) * R;
   const project = (p) => [(p[0] - lng0) * kx, (p[1] - lat0) * ky];
+  if (join > 0 || crossings) lines = joinEnds(lines, levels, project, join, crossings);
 
   const ids = new Map();
   const xs = [], ys = [], lngs = [], lats = [];
@@ -119,6 +129,101 @@ export function buildGraph(features) {
   }
 
   return { nodes: N, adjStart, adjTo, adjLen, snap, lngLat: (i) => [lngs[i], lats[i]] };
+}
+
+// Lines with each end that stops near another line (within `join` metres,
+// on the same level) put into that line too, where it comes nearest: the
+// two then share the point, and the graph joins them there.
+function joinEnds(lines, levels, project, join, crossings) {
+  const P = lines.map((l) => l.map(project));
+  const key = (p) => `${p[0]},${p[1]}`;
+  // Each point's lines.
+  const owners = new Map();
+  lines.forEach((l, i) => { for (const p of l) { const k = key(p); const o = owners.get(k); if (!o) owners.set(k, [i]); else if (o.at(-1) !== i) o.push(i); } });
+  // Segments by cell, as snap's index.
+  const cells = new Map();
+  const cell = (x, y) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+  P.forEach((l, i) => {
+    for (let k = 1; k < l.length; k++) {
+      const [a, b] = [l[k - 1], l[k]];
+      const x0 = Math.floor((Math.min(a[0], b[0]) - join) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + join) / CELL);
+      const y0 = Math.floor((Math.min(a[1], b[1]) - join) / CELL), y1 = Math.floor((Math.max(a[1], b[1]) + join) / CELL);
+      for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
+        const c = `${cx},${cy}`;
+        if (!cells.has(c)) cells.set(c, []);
+        cells.get(c).push(i, k);
+      }
+    }
+  });
+  const inserts = new Map(); // line -> [{ k (segment), t, p (lng/lat) }]
+  P.forEach((l, i) => {
+    for (const end of [0, l.length - 1]) {
+      const p = lines[i][end];
+      // Already a point of another line, or elsewhere on its own (a loop): joined as it is.
+      if (owners.get(key(p)).some((j) => j !== i)) continue;
+      if (lines[i].some((q, m) => m !== end && key(q) === key(p))) continue;
+      const [x, y] = l[end];
+      let best = null;
+      const found = cells.get(cell(x, y)) || [];
+      for (let c = 0; c < found.length; c += 2) {
+        const j = found[c], k = found[c + 1];
+        // Its own line too (a loop whose junction the tiles dropped), but not the stretch it ends.
+        if (levels[j] !== levels[i] || (j === i && k === (end ? end : 1))) continue;
+        const a = P[j][k - 1], b = P[j][k];
+        const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+        const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
+        const off = Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+        if (off <= join && (!best || off < best.off)) best = { j, k, t, off };
+      }
+      if (!best) continue;
+      if (!inserts.has(best.j)) inserts.set(best.j, []);
+      inserts.get(best.j).push({ k: best.k, t: best.t, p });
+    }
+  });
+  // Lines on the same level that cross with no point there (tiles drop it
+  // from both): a junction where they cross. (In OSM, ways that cross
+  // without sharing a node are on different levels, which _level tells.)
+  if (crossings) {
+    const put = (j, k, t, p) => { if (!inserts.has(j)) inserts.set(j, []); inserts.get(j).push({ k, t, p }); };
+    for (const [c, found] of cells) {
+      for (let m = 0; m < found.length; m += 2) {
+        const i = found[m], k = found[m + 1];
+        const a = P[i][k - 1], b = P[i][k];
+        const ax0 = Math.min(a[0], b[0]), ax1 = Math.max(a[0], b[0]), ay0 = Math.min(a[1], b[1]), ay1 = Math.max(a[1], b[1]);
+        for (let d = m + 2; d < found.length; d += 2) {
+          const j = found[d], h = found[d + 1];
+          // A line crossing itself too, but not where one stretch follows on from another.
+          if (levels[j] !== levels[i] || (j === i && Math.abs(h - k) < 2)) continue;
+          const q = P[j][h - 1], r = P[j][h];
+          if (Math.max(q[0], r[0]) < ax0 || Math.min(q[0], r[0]) > ax1 || Math.max(q[1], r[1]) < ay0 || Math.min(q[1], r[1]) > ay1) continue;
+          const den = (b[0] - a[0]) * (r[1] - q[1]) - (b[1] - a[1]) * (r[0] - q[0]);
+          if (!den) continue;
+          const t = ((q[0] - a[0]) * (r[1] - q[1]) - (q[1] - a[1]) * (r[0] - q[0])) / den;
+          const u = ((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / den;
+          // Strictly inside both (an end on a line is joined above).
+          if (!(t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9)) continue;
+          // Both segments are in every cell the crossing could be in: count it in the one it is in.
+          if (cell(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])) !== c) continue;
+          const A = lines[i][k - 1], B = lines[i][k];
+          const p = [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])];
+          put(i, k, t, p);
+          put(j, h, u, p);
+        }
+      }
+    }
+  }
+  return lines.map((l, j) => {
+    const add = inserts.get(j);
+    if (!add) return l;
+    add.sort((a, b) => a.k - b.k || a.t - b.t);
+    const out = [];
+    let n = 0;
+    for (let k = 0; k < l.length; k++) {
+      while (n < add.length && add[n].k === k) out.push(add[n++].p);
+      out.push(l[k]);
+    }
+    return out;
+  });
 }
 
 // A binary heap of [cost, node], cheapest first.
