@@ -1,18 +1,25 @@
-// The messages the app didn't understand (issue #34), newest first: reads
-// the D1 database the Worker writes (worker/index.js, POST /misses) with
-// wrangler, and unzips each row.
+// The messages the app didn't understand (issue #34), oldest first: reads
+// the D1 database the Worker writes (worker/index.js, POST /misses) through
+// Cloudflare's D1 query API, and unzips each row.
 //
 //   node tools/misses.mjs [how many, default 50]
 //
-// Needs wrangler logged in to the account (or CLOUDFLARE_API_TOKEN set).
+// Needs a Cloudflare API token that can read D1 (Account · D1 · Read) in
+// CLOUDFLARE_API_TOKEN.
 
-import { execFileSync } from "node:child_process";
 import { gunzipSync } from "node:zlib";
+import { ACCOUNT } from "../worker/index.js";
 
+const DATABASE = "6ca53570-55f7-406f-8886-4ac6715bfadc"; // chat-map-misses (wrangler.jsonc)
 const n = Math.max(1, parseInt(process.argv[2], 10) || 50);
-const sql = `SELECT at, host, kind, hex(data) AS data FROM misses ORDER BY at DESC LIMIT ${n}`;
-const out = execFileSync("npx", ["wrangler", "d1", "execute", "chat-map-misses", "--remote", "--json", "--command", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
-for (const row of JSON.parse(out)[0].results.reverse()) {
+const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/d1/database/${DATABASE}/query`, {
+  method: "POST",
+  headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN || ""}`, "content-type": "application/json" },
+  body: JSON.stringify({ sql: "SELECT at, host, kind, hex(data) AS data FROM misses ORDER BY at DESC LIMIT ?", params: [n] }),
+});
+const out = await res.json();
+if (!out.success) throw new Error(`D1: ${JSON.stringify(out.errors)}`);
+for (const row of out.result[0].results.reverse()) {
   const m = JSON.parse(gunzipSync(Buffer.from(row.data, "hex")));
   const when = new Date(row.at * 1000).toISOString().slice(0, 16).replace("T", " ");
   console.log(`${when}  ${row.kind}  "${m.text}"  (${row.host})`);

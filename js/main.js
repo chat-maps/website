@@ -2071,7 +2071,7 @@ async function onSend() {
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
     if (by === "nobody") {
-      reportMiss("not understood", text, suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)));
+      reportMiss("not understood", text, suggestions.map((c) => (c.remove ? `remove ${c.name}` : c.edit ? `edit ${c.name}` : c.name)));
       return offerSuggestions(text, suggestions);
     }
     if (ch.missingPlaces.length) {
