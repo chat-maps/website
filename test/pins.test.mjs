@@ -417,7 +417,7 @@ test("pin suggestions rank places people mean: known to Wikidata, the kind of pl
   assert.ok(!("score" in got[0]));
 });
 
-test("suggestionLines: the address under the name; kind, then distance, where they'd read alike (issue #129)", () => {
+test("suggestionLines: the address under the name, else the streets it's near; and the kind namedPins added (issue #129)", () => {
   const items = [
     { label: "Shoppers Drug Mart", offer: "Shoppers Drug Mart, 250 King Street West", lng: -80.49, lat: 43.45 },
     { label: "Shoppers Drug Mart", offer: "Shoppers Drug Mart (pharmacy)", lng: -80.5, lat: 43.45 },
@@ -426,12 +426,13 @@ test("suggestionLines: the address under the name; kind, then distance, where th
     { label: "Huron Natural Area", offer: "Huron Natural Area", lng: -80.47, lat: 43.39 },
     { label: "35 Dekay Street", lng: -80.49, lat: 43.45 },
   ];
-  assert.deepEqual(suggestionLines(items, [-80.5, 43.45]), [
-    { name: "Shoppers Drug Mart", detail: "250 King Street West" },
-    { name: "Shoppers Drug Mart", detail: "pharmacy · 0 m away" },
-    { name: "Shoppers Drug Mart", detail: "pharmacy · 1.1 km away" },
-    { name: "Walmart", detail: "335 Farmers Market Road · supermarket" },
-    { name: "Huron Natural Area", detail: "" },
-    { name: "35 Dekay Street", detail: "" },
+  const streets = new Map([["-80.5,43.45", "near King Street West & Weber Street"]]);
+  assert.deepEqual(suggestionLines(items, streets), [
+    { name: "Shoppers Drug Mart", detail: "250 King Street West", street: false },
+    { name: "Shoppers Drug Mart", detail: "near King Street West & Weber Street · pharmacy", street: true },
+    { name: "Shoppers Drug Mart", detail: "pharmacy", street: true },
+    { name: "Walmart", detail: "335 Farmers Market Road · supermarket", street: false },
+    { name: "Huron Natural Area", detail: "", street: true },
+    { name: "35 Dekay Street", detail: "", street: false },
   ]);
 });

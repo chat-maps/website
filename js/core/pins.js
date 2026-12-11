@@ -5,8 +5,6 @@
 // addr:street), so they never leave the browser.
 
 import { NAME_KEYS, norm } from "./filters.js";
-import { distanceTo } from "./distance.js";
-import { formatLength } from "./measure.js";
 
 export const PIN_COLOR = "#111827"; // Tailwind gray-900: unlike any layer colour
 
@@ -413,25 +411,23 @@ export function nameSuggestions(features, typed, limit = 8) {
 /**
  * Pin suggestions as two lines (issue #129): the name, then what tells the
  * place apart, shown smaller: its address (from the suggestion's `offer`,
- * "Walmart, 335 Farmers Market Road"), and its kind where namedPins added
- * one ("(pharmacy)"). Where two shown would still read alike, the second line
- * also says how far each is from `near` ([lng, lat]).
+ * "Walmart, 335 Farmers Market Road"), else the streets it's near
+ * (`streets`, by "lng,lat": js/core/streets.js, "near King Street West");
+ * and its kind where namedPins added one ("(pharmacy)"). `street`: whether
+ * it has no address, so its streets would help.
  * @param {{label: string, offer?: string, lng?: number, lat?: number}[]} items
- * @returns {{name: string, detail: string}[]}
+ * @param {Map<string, string>} [streets]
+ * @returns {{name: string, detail: string, street: boolean}[]}
  */
-export function suggestionLines(items, near = null) {
-  const lines = items.map(({ label, offer }) => {
-    if (!offer || !offer.startsWith(label)) return { name: offer || label, detail: "" };
+export function suggestionLines(items, streets = new Map()) {
+  return items.map(({ label, offer, lng, lat }) => {
+    if (!offer || !offer.startsWith(label)) return { name: offer || label, detail: "", street: false };
     let rest = offer.slice(label.length);
     const kind = / \(([^()]+)\)$/.exec(rest);
     if (kind) rest = rest.slice(0, kind.index);
-    return { name: label, detail: [rest.replace(/^,\s*/, ""), kind?.[1]].filter(Boolean).join(" · ") };
-  });
-  const seen = lines.reduce((m, l) => m.set(`${l.name}|${l.detail}`, (m.get(`${l.name}|${l.detail}`) || 0) + 1), new Map());
-  return lines.map((l, i) => {
-    const { lng, lat } = items[i];
-    if (seen.get(`${l.name}|${l.detail}`) < 2 || !near || typeof lng !== "number") return l;
-    const away = formatLength(distanceTo(near, { type: "Point", coordinates: [lng, lat] }));
-    return { ...l, detail: [l.detail, `${away} away`].filter(Boolean).join(" · ") };
+    const addr = rest.replace(/^,\s*/, "");
+    const street = !addr && typeof lng === "number";
+    const where = addr || (street && streets.get(`${lng},${lat}`)) || "";
+    return { name: label, detail: [where, kind?.[1]].filter(Boolean).join(" · "), street };
   });
 }

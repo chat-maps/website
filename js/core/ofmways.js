@@ -110,17 +110,17 @@ const template = (fetchFn) => (tilejson ??= fetchFn(OFM_TILEJSON).then((r) => {
 }).then((j) => j.tiles[0]).catch((err) => { tilejson = null; throw err; }));
 
 /**
- * The walkable lines in a box [w, s, e, n], from the basemap's z14 tiles
- * (the browser's HTTP cache has those the map has shown). `tiles`: a tile
- * URL template ({z}/{x}/{y}) to read instead of today's build.
- * @returns {Promise<{features: object[], tiles: number, bytes: number}>}
+ * Read the basemap's z14 tiles over a box [w, s, e, n] (the browser's HTTP
+ * cache has those the map has shown), a few at a time as the map does:
+ * `each(bytes, x, y)` for each, but those `skip(x, y)` says are already had.
+ * `tiles`: a tile URL template ({z}/{x}/{y}) to read instead of today's build.
+ * @returns {Promise<{tiles: number, bytes: number}>}
  */
-export async function ofmWalkways(bbox, { signal, fetch: fetchFn = globalThis.fetch, tiles = null } = {}) {
+export async function readTiles(bbox, each, { signal, fetch: fetchFn = globalThis.fetch, tiles = null, skip = null } = {}) {
+  const list = tilesOver(bbox).filter(([x, y]) => !skip?.(x, y));
+  if (!list.length) return { tiles: 0, bytes: 0 };
   const url = tiles || (await template(fetchFn));
-  const list = tilesOver(bbox);
   let bytes = 0;
-  const features = [];
-  // A few at a time, as the map does.
   let next = 0;
   const work = async () => {
     while (next < list.length) {
@@ -131,9 +131,20 @@ export async function ofmWalkways(bbox, { signal, fetch: fetchFn = globalThis.fe
       if (!r.ok) throw new Error(`OpenFreeMap: tile ${OFM_ZOOM}/${x}/${y} HTTP ${r.status}`);
       const b = new Uint8Array(await r.arrayBuffer());
       bytes += b.length;
-      features.push(...tileWalkways(b, x, y));
+      each(b, x, y);
     }
   };
   await Promise.all(Array.from({ length: Math.min(6, list.length) }, work));
-  return { features, tiles: list.length, bytes };
+  return { tiles: list.length, bytes };
+}
+
+/**
+ * The walkable lines in a box [w, s, e, n], from the basemap's z14 tiles
+ * (readTiles).
+ * @returns {Promise<{features: object[], tiles: number, bytes: number}>}
+ */
+export async function ofmWalkways(bbox, opts = {}) {
+  const features = [];
+  const read = await readTiles(bbox, (b, x, y) => features.push(...tileWalkways(b, x, y)), opts);
+  return { features, ...read };
 }

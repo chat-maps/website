@@ -31,6 +31,7 @@ import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
+import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
@@ -1291,7 +1292,15 @@ function setupPinSuggest() {
   let timer;
   let slot = null; // the place being typed, while places are shown
   let picked = []; // places picked for the message being typed
-  const hide = () => { list.hidden = true; shown = []; sel = -1; slot = null; };
+  const hide = () => { list.hidden = true; shown = []; sel = -1; slot = null; preview(null); };
+  // The pin highlighted (by the arrows, or the mouse over it) marked on the map.
+  let previewing = false;
+  const preview = (c) => {
+    if (c && typeof c.lng === "number") (previewing = true), setPick({ geometry: { type: "Point", coordinates: [c.lng, c.lat] } });
+    else if (previewing) (previewing = false), setPick(null);
+  };
+  // The streets near suggestions with no address ("lng,lat" -> "near …"), looked up as they're shown.
+  const streets = new Map();
   // The area's box (its places', before they're looked up), else the view.
   const box = () => state.spec.bbox || (state.spec.places.some((p) => p.bbox) ? unionBox(state.spec.places.filter((p) => p.bbox).map((p) => p.bbox)) : viewBbox());
   const show = (items) => {
@@ -1300,13 +1309,19 @@ function setupPinSuggest() {
     sel = items.length ? Math.max(0, Math.min(sel, items.length - 1)) : -1;
     // Pins: the name, and under it what tells the place apart (its address);
     // or places and layers ({ place } or { layer }), while a place is typed.
-    const lines = slot ? [] : suggestionLines(items, map.getCenter().toArray());
+    const lines = slot ? [] : suggestionLines(items, streets);
     const pinRow = ({ name, detail }) => ["📍 ", el("span", { class: "what" }, name, detail ? el("span", { class: "detail" }, detail) : "")];
     const row = (c, i) => (!slot ? pinRow(lines[i]) : c.layer ? ["＋ ", c.layer.name, el("span", { class: "muted" }, " · layer")] : ["⌖ ", describePlace(c.place)]);
     const hint = slot ? "Enter sends it; Tab puts it in the message" : "Enter pins it";
-    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); slot ? choose(c, true) : pick(c); } },
+    list.replaceChildren(...items.map((c, i) => el("li", { class: i === sel ? "sel" : "", "aria-selected": String(i === sel), onmousedown: (e) => { e.preventDefault(); slot ? choose(c, true) : pick(c); },
+      ...(slot ? {} : { onmouseenter: () => preview(c), onmouseleave: () => preview(shown[sel]) }) },
       ...row(c, i), el("kbd", { title: hint }, "↵"))));
     list.hidden = !items.length;
+    preview(slot ? null : items[sel]);
+    // Streets for those with no address: shown when found, if the list is still these.
+    const todo = items.filter((c, i) => lines[i]?.street && !streets.has(`${c.lng},${c.lat}`));
+    for (const c of todo) streets.set(`${c.lng},${c.lat}`, ""); // (being looked up)
+    if (todo.length) Promise.all(todo.map(async (c) => streets.set(`${c.lng},${c.lat}`, await streetsNear([c.lng, c.lat]).catch((err) => (logEvent("error", `streets near a suggestion: ${err.message}`), ""))))).then(() => shown === items && show(items));
   };
   const choose = (c, send) => (c.layer ? putLayer(c.layer, send) : putPlace(c.place, send));
   // The place picked, in the message in place of what was typed; sent, or not yet.

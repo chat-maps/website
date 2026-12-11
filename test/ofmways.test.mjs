@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { decodeTile, geometryLines } from "../js/core/mvt.js";
 import { walkable, tilesOver, clipToTile, tileWalkways, OFM_GRAPH } from "../js/core/ofmways.js";
 import { buildGraph, distancesFrom, walkTo } from "../js/core/routing.js";
+import { tileStreets, nearStreets } from "../js/core/streets.js";
 
 // ---- a small vector tile encoder, to make tiles to read ----
 const varint = (n, out) => { while (n > 127) { out.push((n % 128) | 128); n = Math.floor(n / 128); } out.push(n); return out; };
@@ -139,4 +140,26 @@ test("joining a line that crosses itself with no point there (#117)", () => {
   const figure = line([[0, 0], [100, 0], [100, 100], [50, 100], [50, -100]]);
   assert.ok(Math.abs(far(buildGraph([figure]), [0, 0], [50, -100]) - 450) < 1);
   assert.ok(Math.abs(far(buildGraph([figure], OFM_GRAPH), [0, 0], [50, -100]) - 150) < 1);
+});
+
+test("tileStreets: named streets, not paths or unnamed ways (issue #129)", () => {
+  const t = tile("transportation_name", [
+    { props: { name: "King Street West", class: "secondary" }, lines: [[[0, 2048], [4096, 2048]]] },
+    { props: { name: "Iron Horse Trail", class: "path" }, lines: [[[2048, 0], [2048, 4096]]] },
+    { props: { class: "minor" }, lines: [[[0, 0], [4096, 4096]]] },
+  ]);
+  const fs = tileStreets(t, 0, 0, 0);
+  assert.deepEqual(fs.map((f) => f.properties.name), ["King Street West"]);
+  assert.deepEqual(fs[0].geometry.coordinates, [[-180, 0], [180, 0]]);
+});
+
+test("nearStreets: the nearest street, and a cross street that meets it close by (issue #129)", () => {
+  const st = (name, pts) => ({ type: "Feature", properties: { name }, geometry: { type: "LineString", coordinates: pts.map(at) } });
+  const king = st("King Street West", [[-500, 0], [500, 0]]);
+  const weber = st("Weber Street", [[40, -400], [40, 400]]); // crosses King 40 m east
+  const water = st("Water Street", [[-500, 90], [500, 90]]); // parallel, 90 m north: never meets King
+  const far = st("Fairway Road", [[-500, 900], [500, 900]]);
+  assert.equal(nearStreets(at([0, 10]), [king, weber, water, far]), "near King Street West & Weber Street");
+  assert.equal(nearStreets(at([0, 10]), [king, water, far]), "near King Street West");
+  assert.equal(nearStreets(at([0, 600]), [king, weber, water, far]), "");
 });
