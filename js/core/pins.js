@@ -414,20 +414,48 @@ export function nameSuggestions(features, typed, limit = 8) {
  * "Walmart, 335 Farmers Market Road"), else the streets it's near
  * (`streets`, by "lng,lat": js/core/streets.js, "near King Street West");
  * and its kind where namedPins added one ("(pharmacy)"). `street`: whether
- * it has no address, so its streets would help.
+ * it has no address, so its streets would help (not for a neighbourhood,
+ * `area`: withAreaPlaces).
  * @param {{label: string, offer?: string, lng?: number, lat?: number}[]} items
  * @param {Map<string, string>} [streets]
  * @returns {{name: string, detail: string, street: boolean}[]}
  */
 export function suggestionLines(items, streets = new Map()) {
-  return items.map(({ label, offer, lng, lat }) => {
+  return items.map(({ label, offer, lng, lat, area }) => {
     if (!offer || !offer.startsWith(label)) return { name: offer || label, detail: "", street: false };
     let rest = offer.slice(label.length);
     const kind = / \(([^()]+)\)$/.exec(rest);
     if (kind) rest = rest.slice(0, kind.index);
     const addr = rest.replace(/^,\s*/, "");
-    const street = !addr && typeof lng === "number";
+    const street = !addr && typeof lng === "number" && !area;
     const where = addr || (street && streets.get(`${lng},${lat}`)) || "";
     return { name: label, detail: [where, kind?.[1]].filter(Boolean).join(" · "), street };
   });
+}
+
+// Places of a neighbourhood's size, in the place index's kinds.
+const AREA_KINDS = new Set(["neighbourhood", "suburb", "quarter", "district", "borough", "ward"]);
+
+/**
+ * Pin suggestions with the neighbourhoods of the area whose name starts as
+ * typed, from the place index (`places`: js/core/places.js searchPlaces):
+ * there are those OSM maps only as a boundary, which the features the
+ * suggestions come from leave out (issue #131: Victoria's Downtown). One
+ * named just as typed comes first; the others after the features, at most
+ * two of them. A neighbourhood the features already have (one of that name
+ * in its box that says it's a neighbourhood) isn't repeated; one that only
+ * shares its name (James Bay, the bay) doesn't count. Its pin goes in the middle of its box,
+ * and it says what it is ("Downtown (district)"); `area` marks it.
+ */
+export function withAreaPlaces(pins, places, typed, limit = 8) {
+  const q = looseName(typed);
+  const inBox = (x, [w, s, e, n]) => x.lng >= w && x.lng <= e && x.lat >= s && x.lat <= n;
+  const areas = places
+    .filter((p) => AREA_KINDS.has(p.kind) && p.bbox && looseName(p.name).startsWith(q))
+    .filter((p) => !pins.some((x) => looseName(x.label) === looseName(p.name) && inBox(x, p.bbox) && [...AREA_KINDS].some((k) => x.offer?.endsWith(`(${k})`))))
+    .map((p) => { const [w, s, e, n] = p.bbox; return { label: p.name, lng: round6((w + e) / 2), lat: round6((s + n) / 2), offer: `${p.name} (${p.kind})`, area: true }; });
+  const exact = areas.filter((a) => looseName(a.label) === q);
+  const others = areas.filter((a) => looseName(a.label) !== q).slice(0, 2);
+  const room = Math.max(0, limit - exact.length - others.length);
+  return [...exact, ...pins.slice(0, room), ...others].slice(0, limit);
 }

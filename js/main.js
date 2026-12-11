@@ -3,7 +3,7 @@ import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines } from "./core/pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
@@ -1349,7 +1349,7 @@ function setupPinSuggest() {
   const pick = (c) => {
     input.value = "";
     hide();
-    const { offer, ...pin } = c;
+    const { offer, area, ...pin } = c;
     say("user", `pin ${c.label}`);
     addPin(pin, `pin ${c.label}`);
   };
@@ -1399,10 +1399,14 @@ function setupPinSuggest() {
         list.replaceChildren(el("li", { class: "muted" }, "Looking up places in the area…"));
         list.hidden = false;
       }
-      const names = await fs;
+      const typed = addressPrefix(input.value) ? null : pinNameIn(input.value);
+      if (!typed || /^\d/.test(typed)) return hide(); // sent or cleared meanwhile
+      // Neighbourhoods too, from the place index (issue #131): those OSM maps only as a boundary.
+      const [names, areas] = await Promise.all([fs, searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => [])]);
       const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
       if (!now || /^\d/.test(now)) return hide(); // sent, cleared or typed on meanwhile
-      show(nameSuggestions(names, now));
+      if (now !== typed) return; // typed on meanwhile: that has its own lookup
+      show(withAreaPlaces(nameSuggestions(names, now), areas, now));
     }, 200);
   };
   // Places named as typed so far, the nearest first; only while the cursor is at the end.
