@@ -1,8 +1,12 @@
-// The site is static files (wrangler.jsonc); this Worker adds one thing, an
-// upload proxy for the site's pictures (tools/media.mjs):
+// The site is static files (wrangler.jsonc); this Worker adds two things,
+// an upload proxy for the site's pictures (tools/media.mjs):
 //
 //   PUT    /upload/<path>   →  R2 bucket chat-maps, key site/<path>
 //   DELETE /upload/<path>   →  removes that key
+//
+// and a record of the messages the app didn't understand (issue #34):
+//
+//   POST   /misses          →  a row in the D1 database MISSES
 //
 // It forwards the request, with the caller's own Cloudflare API token, to
 // Cloudflare's R2 upload API: the token decides what's allowed, and the
@@ -18,6 +22,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/upload/")) return upload(request, url.pathname.slice("/upload/".length));
+    if (url.pathname === "/misses") return miss(request, env);
     return env.ASSETS.fetch(request);
   },
 };
@@ -41,4 +46,37 @@ export async function upload(request, path, fetchFn = fetch) {
       body: request.body,
     });
   return new Response(res.body, { status: res.status, headers: { "content-type": res.headers.get("content-type") || "application/json" } });
+}
+
+// ---------- misses (issue #34) ----------
+// The app sends a gzipped JSON object ({ kind, text, ... }: js/main.js
+// reportMiss); it's kept as sent, gzipped, so rows stay small. tools/misses.mjs
+// reads them back. Rows are dropped after KEEP_DAYS.
+export const MISS_MAX = 4096; // bytes, gzipped
+export const MISS_MAX_JSON = 32768; // bytes, unzipped
+export const KEEP_DAYS = 90;
+
+export async function miss(request, env, now = Date.now()) {
+  if (request.method !== "POST") return new Response("POST only", { status: 405, headers: { allow: "POST" } });
+  // At most a few a minute from one address (wrangler.jsonc ratelimits); the address isn't kept.
+  if (env.MISS_LIMIT && !(await env.MISS_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "" })).success) return new Response("too many", { status: 429 });
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (!body.length || body.length > MISS_MAX) return new Response("too big", { status: 413 });
+  let kind;
+  try {
+    const text = await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    if (text.length > MISS_MAX_JSON) return new Response("too big", { status: 413 });
+    const m = JSON.parse(text);
+    if (typeof m?.kind !== "string" || typeof m.text !== "string") throw new Error("kind and text");
+    kind = m.kind.slice(0, 40);
+  } catch {
+    return new Response("not a gzipped miss", { status: 400 });
+  }
+  const at = Math.floor(now / 1000), host = new URL(request.url).host;
+  await env.MISSES.batch([
+    env.MISSES.prepare("CREATE TABLE IF NOT EXISTS misses (at INTEGER NOT NULL, host TEXT NOT NULL, kind TEXT NOT NULL, data BLOB NOT NULL)"),
+    env.MISSES.prepare("INSERT INTO misses (at, host, kind, data) VALUES (?, ?, ?, ?)").bind(at, host, kind, body),
+    env.MISSES.prepare("DELETE FROM misses WHERE at < ?").bind(at - KEEP_DAYS * 86400),
+  ]);
+  return new Response(null, { status: 204 });
 }

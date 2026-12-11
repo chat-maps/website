@@ -45,3 +45,39 @@ test("anything but /upload/ is the static files", async () => {
   assert.equal(await (await worker.fetch(new Request("https://maps.cldellow.com/blog/x"), env)).text(), "page");
   assert.deepEqual(asked, ["/blog/x"]);
 });
+
+// ---------- POST /misses (issue #34) ----------
+const gz = async (s) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+const post = (body) => new Request("https://maps.cldellow.com/misses", { method: "POST", body });
+// A D1 stand-in: the statements each batch ran, with their values.
+function fakeD1() {
+  const ran = [];
+  return { ran, prepare: (sql) => ({ sql, args: [], bind(...a) { return { sql, args: a }; } }), batch: async (stmts) => { ran.push(...stmts); return []; } };
+}
+
+test("a miss is kept gzipped, as sent, with its kind and when", async () => {
+  const db = fakeD1();
+  const body = await gz(JSON.stringify({ kind: "not understood", text: "drop west vancouver", offered: [] }));
+  const res = await worker.fetch(post(body), { MISSES: db });
+  assert.equal(res.status, 204);
+  const insert = db.ran.find((s) => s.sql.startsWith("INSERT"));
+  assert.equal(insert.args[1], "maps.cldellow.com");
+  assert.equal(insert.args[2], "not understood");
+  assert.deepEqual([...insert.args[3]], [...body]);
+  // Old rows go.
+  assert.ok(db.ran.some((s) => s.sql.startsWith("DELETE FROM misses WHERE at <")));
+});
+
+test("a miss that isn't gzipped JSON, is too big, or isn't a POST is turned away", async () => {
+  const db = fakeD1();
+  assert.equal((await worker.fetch(post("drop west vancouver"), { MISSES: db })).status, 400);
+  assert.equal((await worker.fetch(post(await gz(JSON.stringify({ text: "no kind" }))), { MISSES: db })).status, 400);
+  // Gzips well past the limit when unzipped: refused, though small sent.
+  assert.equal((await worker.fetch(post(await gz(JSON.stringify({ kind: "x", text: "a".repeat(100000) }))), { MISSES: db })).status, 413);
+  assert.equal((await worker.fetch(post(new Uint8Array(5000)), { MISSES: db })).status, 413);
+  assert.equal((await worker.fetch(new Request("https://maps.cldellow.com/misses"), { MISSES: db })).status, 405);
+  // Over the rate limit.
+  const limited = { MISSES: db, MISS_LIMIT: { limit: async () => ({ success: false }) } };
+  assert.equal((await worker.fetch(post(await gz(JSON.stringify({ kind: "x", text: "y" }))), limited)).status, 429);
+  assert.equal(db.ran.length, 0);
+});
