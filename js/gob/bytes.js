@@ -81,21 +81,25 @@ export function isWide(delta, bits) {
 }
 
 // ---- CRC32C (Castagnoli) ----
-// Slicing-by-8: eight 256-entry tables, so each step folds in 8 bytes (read
-// as two 32-bit words) with eight lookups instead of one lookup per byte.
-// Table k is the CRC of a byte followed by k zero bytes. Reading words, not
-// bytes, is what makes it fast in Chromium (3.6x the bytewise loop; reading
-// bytes in eight-byte steps gains only 1.2x there).
-let T = null;
-function makeCrcTables() {
-  const t = Array.from({ length: 8 }, () => new Int32Array(256));
+// Slicing-by-16: sixteen 256-entry tables (16 KB, in one array: separate
+// arrays were slower than slicing-by-8), so each step folds in 16
+// bytes (read as four 32-bit words) with sixteen lookups instead of one
+// lookup per byte. Table k is the CRC of a byte followed by k zero bytes.
+// Reading words, not bytes, is what makes it fast in Chromium (about 4x the
+// bytewise loop; reading bytes in eight-byte steps gains only 1.2x there).
+let T = null; // table k at T[k * 256]
+function makeCrcTable() {
+  const t = new Int32Array(16 * 256);
   for (let i = 0; i < 256; i++) {
     let c = i;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0x82f63b78 ^ (c >>> 1) : c >>> 1;
-    t[0][i] = c;
+    t[i] = c;
   }
   for (let i = 0; i < 256; i++) {
-    for (let k = 1; k < 8; k++) t[k][i] = (t[k - 1][i] >>> 8) ^ t[0][t[k - 1][i] & 0xff];
+    for (let k = 1; k < 16; k++) {
+      const prev = t[(k - 1) * 256 + i];
+      t[k * 256 + i] = (prev >>> 8) ^ t[prev & 0xff];
+    }
   }
   return t;
 }
@@ -103,26 +107,29 @@ function makeCrcTables() {
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 export function crc32c(bytes) {
-  T ||= makeCrcTables();
-  const [t0, t1, t2, t3, t4, t5, t6, t7] = T;
+  const t = (T ||= makeCrcTable());
   const n = bytes.length;
   let c = -1;
   let i = 0;
   if (LITTLE_ENDIAN) {
-    // Bytewise up to a 4-byte boundary, then 8 bytes at a time as words.
-    while (i < n && (bytes.byteOffset + i) & 3) c = t0[(c ^ bytes[i++]) & 0xff] ^ (c >>> 8);
-    const nw = ((n - i) >>> 3) << 1;
+    // Bytewise up to a 4-byte boundary, then 16 bytes at a time as words.
+    while (i < n && (bytes.byteOffset + i) & 3) c = t[(c ^ bytes[i++]) & 0xff] ^ (c >>> 8);
+    const nw = ((n - i) >>> 4) << 2;
     const w = nw ? new Int32Array(bytes.buffer, bytes.byteOffset + i, nw) : null;
-    for (let j = 0; j < nw; j += 2) {
+    for (let j = 0; j < nw; j += 4) {
       c ^= w[j];
       const d = w[j + 1];
+      const e = w[j + 2];
+      const f = w[j + 3];
       c =
-        t7[c & 0xff] ^ t6[(c >>> 8) & 0xff] ^ t5[(c >>> 16) & 0xff] ^ t4[c >>> 24] ^
-        t3[d & 0xff] ^ t2[(d >>> 8) & 0xff] ^ t1[(d >>> 16) & 0xff] ^ t0[d >>> 24];
+        t[3840 + (c & 0xff)] ^ t[3584 + ((c >>> 8) & 0xff)] ^ t[3328 + ((c >>> 16) & 0xff)] ^ t[3072 + (c >>> 24)] ^
+        t[2816 + (d & 0xff)] ^ t[2560 + ((d >>> 8) & 0xff)] ^ t[2304 + ((d >>> 16) & 0xff)] ^ t[2048 + (d >>> 24)] ^
+        t[1792 + (e & 0xff)] ^ t[1536 + ((e >>> 8) & 0xff)] ^ t[1280 + ((e >>> 16) & 0xff)] ^ t[1024 + (e >>> 24)] ^
+        t[768 + (f & 0xff)] ^ t[512 + ((f >>> 8) & 0xff)] ^ t[256 + ((f >>> 16) & 0xff)] ^ t[f >>> 24];
     }
     i += nw * 4;
   }
-  for (; i < n; i++) c = t0[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  for (; i < n; i++) c = t[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
   return ~c >>> 0;
 }
 
