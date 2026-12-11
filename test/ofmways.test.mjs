@@ -41,7 +41,7 @@ function tile(name, features, extent = 4096) {
     bytes(2, fb, layer);
   }
   for (const k of keys) bytes(3, str(k), layer);
-  for (const v of values) bytes(4, typeof v === "string" ? bytes(1, str(v), []) : (field(5, 0, []).concat(varint(v, []))), layer);
+  for (const v of values) bytes(4, typeof v === "string" ? bytes(1, str(v), []) : (v < 0 ? field(6, 0, []).concat(varint(zz(v), [])) : field(5, 0, []).concat(varint(v, []))), layer);
   field(5, 0, layer); varint(extent, layer);
   return new Uint8Array(bytes(3, layer, []));
 }
@@ -83,9 +83,11 @@ test("a tile's walkable lines, in lng/lat, levels apart", () => {
     { props: { class: "rail" }, lines: [[[0, 0], [4096, 4096]]] },
     // A layer but no bridge or tunnel (steps down to a station): on the ground's level, as OSM joins it there.
     { props: { class: "path", subclass: "steps", layer: -1 }, lines: [[[100, 100], [200, 200]]] },
+    // A subway platform under the street (Christie station): its layer kept, though it's no tunnel.
+    { props: { class: "path", subclass: "platform", layer: -1 }, lines: [[[300, 300], [400, 400]]] },
   ]);
   const fs = tileWalkways(t, 4528, 5992);
-  assert.deepEqual(fs.map((f) => [f.properties.class, f.properties._level]), [["minor", ""], ["path", "bridge1"], ["path", ""]]);
+  assert.deepEqual(fs.map((f) => [f.properties.class, f.properties._level]), [["minor", ""], ["path", "bridge1"], ["path", ""], ["path", "-1"]]);
   const [w, y] = fs[0].geometry.coordinates[0];
   assert.ok(Math.abs(w - -80.5078) < 1e-3 && Math.abs(y - 43.4449) < 1e-3, `${w}, ${y}`);
 });

@@ -184,25 +184,26 @@ function joinEnds(lines, levels, project, join, crossings) {
   // from both): a junction where they cross. (In OSM, ways that cross
   // without sharing a node are on different levels, which _level tells.)
   if (crossings) {
-    const seen = new Set();
     const put = (j, k, t, p) => { if (!inserts.has(j)) inserts.set(j, []); inserts.get(j).push({ k, t, p }); };
-    for (const found of cells.values()) {
-      for (let c = 0; c < found.length; c += 2) {
-        const i = found[c], k = found[c + 1];
-        for (let d = c + 2; d < found.length; d += 2) {
+    for (const [c, found] of cells) {
+      for (let m = 0; m < found.length; m += 2) {
+        const i = found[m], k = found[m + 1];
+        const a = P[i][k - 1], b = P[i][k];
+        const ax0 = Math.min(a[0], b[0]), ax1 = Math.max(a[0], b[0]), ay0 = Math.min(a[1], b[1]), ay1 = Math.max(a[1], b[1]);
+        for (let d = m + 2; d < found.length; d += 2) {
           const j = found[d], h = found[d + 1];
           // A line crossing itself too, but not where one stretch follows on from another.
           if (levels[j] !== levels[i] || (j === i && Math.abs(h - k) < 2)) continue;
-          const pair = i < j || (i === j && k < h) ? `${i}:${k}:${j}:${h}` : `${j}:${h}:${i}:${k}`;
-          if (seen.has(pair)) continue;
-          seen.add(pair);
-          const a = P[i][k - 1], b = P[i][k], q = P[j][h - 1], r = P[j][h];
+          const q = P[j][h - 1], r = P[j][h];
+          if (Math.max(q[0], r[0]) < ax0 || Math.min(q[0], r[0]) > ax1 || Math.max(q[1], r[1]) < ay0 || Math.min(q[1], r[1]) > ay1) continue;
           const den = (b[0] - a[0]) * (r[1] - q[1]) - (b[1] - a[1]) * (r[0] - q[0]);
           if (!den) continue;
           const t = ((q[0] - a[0]) * (r[1] - q[1]) - (q[1] - a[1]) * (r[0] - q[0])) / den;
           const u = ((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / den;
           // Strictly inside both (an end on a line is joined above).
           if (!(t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9)) continue;
+          // Both segments are in every cell the crossing could be in: count it in the one it is in.
+          if (cell(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])) !== c) continue;
           const A = lines[i][k - 1], B = lines[i][k];
           const p = [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])];
           put(i, k, t, p);

@@ -75,9 +75,9 @@ function clipSegment([x0, y0], [x1, y1], size) {
 
 /**
  * A tile's walkable lines as GeoJSON features in lng/lat, cut at the tile's
- * edge (the next tile has the rest). `_level`: bridges and tunnels, with
- * their layer, apart from the ground, so a path is never joined to the road
- * under it.
+ * edge (the next tile has the rest). `_level`: bridges, tunnels and
+ * platforms, with their layer, apart from the ground, so a path is never
+ * joined to the road under it.
  */
 export function tileWalkways(bytes, x, y, z = OFM_ZOOM) {
   const layer = decodeTile(bytes, ["transportation"]).transportation;
@@ -89,10 +89,13 @@ export function tileWalkways(bytes, x, y, z = OFM_ZOOM) {
   for (const f of layer.features) {
     if (f.type !== 2 || !walkable(f.properties)) continue;
     const p = f.properties;
-    // Only bridges and tunnels are apart: OSM joins a plain layer=-1 or
-    // layer=1 way (steps down to a station, a ramp) to the ground where they
-    // share a point, and the tiles can't say where that was.
-    const level = p.brunnel === "bridge" || p.brunnel === "tunnel" ? `${p.brunnel}${p.layer ?? ""}` : "";
+    // Only bridges, tunnels and platforms are apart: OSM joins a plain
+    // layer=-1 or layer=1 way (steps down to a station, a ramp) to the ground
+    // where they share a point, and the tiles can't say where that was. A
+    // platform's layer is kept: a subway's is mapped under the street it
+    // crosses with no tunnel (location=underground, which the tiles drop).
+    const apart = p.brunnel === "bridge" || p.brunnel === "tunnel" || p.subclass === "platform";
+    const level = apart ? `${p.brunnel || ""}${p.layer ?? ""}` : "";
     for (const piece of geometryLines(f.geometry).flatMap((l) => clipToTile(l, size))) {
       out.push({ type: "Feature", properties: { class: p.class, ...(p.subclass ? { subclass: p.subclass } : {}), _level: level }, geometry: { type: "LineString", coordinates: piece.map(([px, py]) => [lng(px), lat(py)]) } });
     }
