@@ -51,11 +51,17 @@ function wideNumber(v) {
 /**
  * Decode an uncompressed tile.
  * @param {Uint8Array} bytes  uncompressed tile body
- * @param {object} ctx  { strings: global string table, bounds: tile bounds (GeoDesk units),
- *                        wayNodeIds: header WAYNODE_IDS flag }
- * @returns {{ features: object[], nodeCount: number, wayCount: number, exports: number[] }}
+ * @param {object} ctx  { strings: global string table, bounds: tile bounds (GeoDesk units) }
+ * @returns {Tile}
  *
- * Each feature: { type, id, tags, ... } plus, by type:
+ * Decoding is lazy: one pass reads every feature's id and tags, and node
+ * positions, into flat arrays, but builds no per-feature objects and skips
+ * way coordinates. A query filters on tags first and then asks for the few
+ * features it keeps with tile.feature(i), which decodes their geometry then.
+ * Untagged features (most nodes are only way vertices) cost nothing unless a
+ * relation asks for them.
+ *
+ * tile.feature(i): { type, id, tags, ... } plus, by type:
  *   node:     x, y
  *   way:      coords (Float64Array of x,y pairs), area
  *   relation: bounds, area, members: [{ local } | { tip, tex }, role]
@@ -67,7 +73,7 @@ export function decodeTile(bytes, ctx) {
 
   // 1. Feature index
   const featureCount = r.varint();
-  const features = new Array(featureCount);
+  const ids = new Float64Array(featureCount);
   const changed = new Uint8Array(featureCount);
   const typeStart = [0, featureCount, featureCount];
   {
@@ -84,7 +90,7 @@ export function decodeTile(bytes, ctx) {
       }
       const id = Math.floor(ref / 2) + prevId;
       changed[i] = ref & 1;
-      features[i] = { type, id, tags: null };
+      ids[i] = id;
       prevId = id;
       i++;
     }
@@ -109,50 +115,53 @@ export function decodeTile(bytes, ctx) {
   const relTableCount = r.varint();
   for (let i = 0; i < relTableCount; i++) skipRelationTable(r, r.varint());
 
-  // 5. Feature records
+  // 5. Feature records. Nodes: position. Ways: where their coordinates start
+  // and the point they are delta-coded from. Relations: decoded in full (few).
+  const tags = new Array(featureCount).fill(null);
+  const xs = new Int32Array(featureCount); // node position / way delta base
+  const ys = new Int32Array(featureCount);
+  const geom = new Int32Array(featureCount); // way: offset of its coordinate count; 0 = none
+  const hasPos = new Uint8Array(featureCount); // node with a position
+  const area = new Uint8Array(featureCount);
+  const relations = new Map(); // index -> relation feature
   let prevX = ctx.bounds.minX;
   let prevY = ctx.bounds.minY;
   for (let i = 0; i < featureCount; i++) {
     if (!changed[i]) continue;
-    const f = features[i];
     const flags = r.u8();
     if (flags & F.TAGS_CHANGED) {
-      f.tags = flags & F.SHARED_TAGS ? tagTables[r.varint()] : readTagTable(r, g, local);
+      tags[i] = flags & F.SHARED_TAGS ? tagTables[r.varint()] : readTagTable(r, g, local);
     }
     if (flags & F.RELATIONS_CHANGED) {
       const sizeOrRef = r.varint();
       if (sizeOrRef !== 0 && !(sizeOrRef & 1)) skipRelationTable(r, sizeOrRef);
     }
-    if (f.type === NODE) {
+    if (i < nodeCount) {
       if (flags & F.GEOMETRY_CHANGED) {
         prevX += r.svarint();
         prevY += r.svarint();
-        f.x = prevX;
-        f.y = prevY;
+        xs[i] = prevX;
+        ys[i] = prevY;
+        hasPos[i] = 1;
       }
-    } else if (f.type === WAY) {
-      f.area = (flags & F.IS_AREA) !== 0;
+    } else if (i < typeStart[2]) {
+      area[i] = (flags & F.IS_AREA) !== 0 ? 1 : 0;
       if (flags & F.GEOMETRY_CHANGED) {
+        geom[i] = r.p;
+        xs[i] = prevX;
+        ys[i] = prevY;
         const n = r.varint();
-        const coords = new Float64Array(n * 2);
-        let x = prevX;
-        let y = prevY;
-        for (let k = 0; k < n; k++) {
-          x += r.svarint();
-          y += r.svarint();
-          coords[2 * k] = x;
-          coords[2 * k + 1] = y;
-        }
         if (n > 0) {
-          prevX = coords[0];
-          prevY = coords[1];
+          // The next feature is delta-coded from this way's first point.
+          prevX += r.svarint();
+          prevY += r.svarint();
+          r.skipVarints(2 * n - 2);
         }
-        f.coords = coords;
         if (flags & F.NODE_IDS_CHANGED) r.skipVarints(n);
       }
       if (flags & F.MEMBERS_CHANGED) skipWayNodeTable(r, r.varint());
     } else {
-      f.area = (flags & F.IS_AREA) !== 0;
+      const f = { type: RELATION, id: ids[i], tags: tags[i], area: (flags & F.IS_AREA) !== 0 };
       if (flags & F.BBOX_CHANGED) {
         const minX = prevX + r.svarint();
         const minY = prevY + r.svarint();
@@ -161,6 +170,7 @@ export function decodeTile(bytes, ctx) {
         prevY = minY;
       }
       if (flags & F.MEMBERS_CHANGED) f.members = readMemberTable(r, r.varint(), g, local);
+      relations.set(i, f);
     }
   }
 
@@ -176,7 +186,60 @@ export function decodeTile(bytes, ctx) {
   const exports = readExports(r);
   if (r.remaining !== 0) throw new Error(`GOB: ${r.remaining} trailing bytes after tile`);
 
-  return { features, nodeCount, wayCount, exports };
+  return new Tile({ bytes, ids, tags, xs, ys, geom, hasPos, area, relations, nodeCount, wayCount, exports });
+}
+
+class Tile {
+  constructor(parts) {
+    Object.assign(this, parts);
+    this.count = parts.ids.length;
+    this.memo = new Map(); // index -> feature object, once asked for
+  }
+
+  type(i) {
+    return i < this.nodeCount ? NODE : i < this.nodeCount + this.wayCount ? WAY : RELATION;
+  }
+
+  /** Feature i as an object (made once, then reused). */
+  feature(i) {
+    if (!(i >= 0 && i < this.count)) return undefined;
+    let f = this.memo.get(i);
+    if (f) return f;
+    const type = this.type(i);
+    if (type === RELATION) return this.relations.get(i) || { type, id: this.ids[i], tags: this.tags[i] };
+    f = { type, id: this.ids[i], tags: this.tags[i] };
+    if (type === NODE) {
+      if (this.hasPos[i]) {
+        f.x = this.xs[i];
+        f.y = this.ys[i];
+      }
+    } else {
+      f.area = this.area[i] === 1;
+      if (this.geom[i]) f.coords = this.#coords(i);
+    }
+    this.memo.set(i, f);
+    return f;
+  }
+
+  #coords(i) {
+    const r = new ByteReader(this.bytes, this.geom[i]);
+    const n = r.varint();
+    const coords = new Float64Array(n * 2);
+    let x = this.xs[i];
+    let y = this.ys[i];
+    for (let k = 0; k < n; k++) {
+      x += r.svarint();
+      y += r.svarint();
+      coords[2 * k] = x;
+      coords[2 * k + 1] = y;
+    }
+    return coords;
+  }
+
+  /** Every feature as an object; for tests and tools (it undoes the laziness). */
+  get features() {
+    return Array.from({ length: this.count }, (_, i) => this.feature(i));
+  }
 }
 
 function readTagTable(r, g, local) {
