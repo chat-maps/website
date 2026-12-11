@@ -259,6 +259,6 @@ function withPicked(spotted, picked, text) {
   return [...named, ...spotted.filter((s) => !within(s))].sort((a, b) => said.indexOf(` ${normalize(a.said || a.name)} `) - said.indexOf(` ${normalize(b.said || b.name)} `));
 }
 
-const MOVE_TO = /^(?:please\s+|can you\s+|could you\s+)*(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))\s+(.+?)[\s.!?]*$/i;
+const MOVE_TO = /^(?:please\s+|can you\s+|could you\s+)*(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|goto|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))\s+(.+?)[\s.!?]*$/i;
 
 const ASKING = new Set(tokenize("please can could would you me i we want like see where what about some hey um add put get find give need make"));
