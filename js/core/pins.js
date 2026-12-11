@@ -440,11 +440,12 @@ const AREA_KINDS = new Set(["neighbourhood", "suburb", "quarter", "district", "b
  * Pin suggestions with the neighbourhoods of the area whose name starts as
  * typed, from the place index (`places`: js/core/places.js searchPlaces):
  * there are those OSM maps only as a boundary, which the features the
- * suggestions come from leave out (issue #131: Victoria's Downtown). One
- * named just as typed comes first; the others after the features, at most
- * two of them. A neighbourhood the features already have (one of that name
- * in its box that says it's a neighbourhood) isn't repeated; one that only
- * shares its name (James Bay, the bay) doesn't count. Its pin goes in the middle of its box,
+ * suggestions come from leave out (issue #131: Victoria's Downtown). They
+ * come first, as what a place's name most likely means ("pin james" in
+ * Victoria: James Bay), one named just as typed first; at most three. A
+ * neighbourhood the features already have (one of that name in its box that
+ * says it's a neighbourhood) isn't repeated; one that only shares its name
+ * (James Bay, the bay) doesn't count. Its pin goes in the middle of its box,
  * and it says what it is ("Downtown (district)"); `area` marks it.
  */
 export function withAreaPlaces(pins, places, typed, limit = 8) {
@@ -454,8 +455,7 @@ export function withAreaPlaces(pins, places, typed, limit = 8) {
     .filter((p) => AREA_KINDS.has(p.kind) && p.bbox && looseName(p.name).startsWith(q))
     .filter((p) => !pins.some((x) => looseName(x.label) === looseName(p.name) && inBox(x, p.bbox) && [...AREA_KINDS].some((k) => x.offer?.endsWith(`(${k})`))))
     .map((p) => { const [w, s, e, n] = p.bbox; return { label: p.name, lng: round6((w + e) / 2), lat: round6((s + n) / 2), offer: `${p.name} (${p.kind})`, area: true }; });
-  const exact = areas.filter((a) => looseName(a.label) === q);
-  const others = areas.filter((a) => looseName(a.label) !== q).slice(0, 2);
-  const room = Math.max(0, limit - exact.length - others.length);
-  return [...exact, ...pins.slice(0, room), ...others].slice(0, limit);
+  // Named just as typed first, then the others, before the features: at most three.
+  const first = [...areas.filter((a) => looseName(a.label) === q), ...areas.filter((a) => looseName(a.label) !== q)].slice(0, 3);
+  return [...first, ...pins].slice(0, limit);
 }

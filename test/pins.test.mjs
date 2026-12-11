@@ -448,15 +448,17 @@ test("withAreaPlaces: neighbourhoods from the place index, one named as typed fi
     { osm: "r2", name: "Downtown East", kind: "neighbourhood", context: "", bbox: [-123.35, 48.42, -123.34, 48.43] },
   ];
   const out = withAreaPlaces(pins, places, "downtown");
-  assert.deepEqual(out.map((x) => x.offer), ["Downtown (district)", "YMCA-YWCA Downtown, 851 Broughton Street", "Downtown Dental Victoria, 1312 Blanshard Street", "Downtown East (neighbourhood)"]);
+  assert.deepEqual(out.map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "YMCA-YWCA Downtown, 851 Broughton Street", "Downtown Dental Victoria, 1312 Blanshard Street"]);
+  // Partly typed, they still come first ("pin downt").
+  assert.deepEqual(withAreaPlaces(pins, places, "downt").map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "YMCA-YWCA Downtown, 851 Broughton Street", "Downtown Dental Victoria, 1312 Blanshard Street"]);
   assert.deepEqual(out[0], { label: "Downtown", lng: -123.363, lat: 48.4265, offer: "Downtown (district)", area: true });
   assert.deepEqual(suggestionLines(out.slice(0, 1)), [{ name: "Downtown", detail: "district", street: false }]);
   // A neighbourhood the features already have (a place point of that name) isn't repeated.
   const point = { label: "Downtown", lng: -123.365, lat: 48.427, offer: "Downtown (neighbourhood)" };
-  assert.deepEqual(withAreaPlaces([point], places, "downtown").map((x) => x.offer), ["Downtown (neighbourhood)", "Downtown East (neighbourhood)"]);
+  assert.deepEqual(withAreaPlaces([point], places, "downtown").map((x) => x.offer), ["Downtown East (neighbourhood)", "Downtown (neighbourhood)"]);
   // One that only shares the name, inside the box (Downtown, a cafe), doesn't hide it.
   const cafe = { label: "Downtown", lng: -123.365, lat: 48.427, offer: "Downtown (cafe)" };
-  assert.deepEqual(withAreaPlaces([cafe], places, "downtown").map((x) => x.offer), ["Downtown (district)", "Downtown (cafe)", "Downtown East (neighbourhood)"]);
+  assert.deepEqual(withAreaPlaces([cafe], places, "downtown").map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "Downtown (cafe)"]);
   // At most `limit`, the features making room.
   assert.equal(withAreaPlaces(Array.from({ length: 8 }, (_, i) => ({ ...pins[0], label: `Downtown ${i}` })), places, "downtown").length, 8);
 });
