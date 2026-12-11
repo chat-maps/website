@@ -197,3 +197,24 @@ test("chat: dots in a place set the area too ('renters and owners as dots in Vic
   assert.deepEqual(out.reply.area.map((a) => a.split(",")[0]), ["Victoria"]);
   assert.deepEqual(spec.places.map((p) => p.name), ["Victoria"]);
 });
+
+test("chat: 'drop dots' removes the one dots layer, though 'dots' is a filler word (a miss, #34)", async () => {
+  const fetch = async () => new Response("", { status: 404 });
+  for (const say of ["drop dots", "remove dots", "remove the dots layer", "get rid of the dots"]) {
+    const spec = emptySpec();
+    await interpret({ catalog, spec, text: "how people get to work as dots", fetch });
+    assert.equal(spec.layers.length, 1);
+    const out = await interpret({ catalog, spec, text: say, fetch });
+    assert.equal(out.by, "parser", say);
+    assert.deepEqual(spec.layers, [], say);
+  }
+  // Two dots layers: which one isn't said, so it's offered, not guessed.
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "how people get to work as dots", fetch });
+  await interpret({ catalog, spec, text: "also renters and owners as dots", fetch });
+  assert.equal(spec.layers.length, 2);
+  const out = await interpret({ catalog, spec, text: "drop dots", fetch });
+  assert.equal(out.by, "nobody");
+  assert.equal(spec.layers.length, 2);
+  assert.deepEqual(out.suggestions.map((s) => s.name), ["how people get to work (dots)", "renters and owners (dots)"]);
+});

@@ -25,6 +25,16 @@ const FILLER = set(
 // Messages made of only these (and filler) ask for nothing.
 const SOCIAL = set("thanks thank thx ty cool great nice good awesome perfect looks look hello hi hey yes yeah no nope ok okay wow lol love it map this is what");
 
+// The one layer whose name has all of a removal's words but the removing
+// itself ("drop the dots layer": "dots"), else null.
+const NOT_NAMING = set("a an the please pls get layer layers all of it them from map");
+function layerNamedBy(spec, words) {
+  const said = words.filter((w) => !REMOVE.has(w) && !NOT_NAMING.has(w)).flatMap((w) => tokenize(w));
+  if (!said.length) return null;
+  const hits = spec.layers.filter((l) => { const name = new Set(tokenize(l.label || "")); return said.every((w) => name.has(w)); });
+  return hits.length === 1 ? hits[0] : null;
+}
+
 // In the editor, "hide" takes a layer off the map being defined, like "remove".
 const REMOVE = set("remove delete drop hide clear rid off anymore");
 const LABELS = set("label labels labelled labeled labelling names name named text font");
@@ -505,7 +515,11 @@ export function parseRequest(catalog, spec, text, places = []) {
     else if (!refs.length && !pronoun) {
       // "drop west vancouver": a place of the area, not a layer (below).
       const inArea = (spec.places || []).some((p) => typeof p === "object" && placeHits.some((h) => h.osm === p.osm));
-      if (!inArea || things.length) return null;
+      // "drop dots": words no layer was found by, filler ones too ("dots"),
+      // all in one layer's name ("how people get to work (dots)"), and only one's.
+      const named = !inArea && !things.length && layerNamedBy(spec, words);
+      if (named) actions.push({ op: "remove", layer: id(named) });
+      else if (!inArea || things.length) return null;
     } else for (const l of targets) actions.push({ op: "remove", layer: id(l) });
   } else {
     // A weak word next to a layer on the map is likelier about that layer
