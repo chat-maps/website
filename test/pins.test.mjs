@@ -296,6 +296,12 @@ test("named pins: one per place; same name nearby is one place, at its most exac
     place("Polygon", box(-80.4866, 43.4443), { historic: "yes", name: "Joseph Schneider Haus National Historic Site", "addr:housenumber": "466", "addr:street": "Queen Street South" }),
   ];
   assert.deepEqual(namedPins(haus).map((p) => p.offer), ["Joseph Schneider Haus, 466 Queen Street South"]);
+  // A neighbourhood and a bay of its name, close by: two, each pinned on its own (issue #134).
+  const jamesBay = [
+    place("Polygon", [[[-123.375, 48.42], [-123.367, 48.42], [-123.367, 48.424], [-123.375, 48.424], [-123.375, 48.42]]], { natural: "bay", name: "James Bay" }),
+    place("Point", [-123.3782, 48.4182], { place: "neighbourhood", name: "James Bay" }),
+  ];
+  assert.deepEqual(namedPins(jamesBay).map((p) => [p.offer, p.lng, p.lat]), [["James Bay (bay)", -123.371, 48.422], ["James Bay (neighbourhood)", -123.3782, 48.4182]]);
 });
 
 test("chat: pin a place by name", async () => {
@@ -400,6 +406,13 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
   assert.deepEqual(nameSuggestions(fs, "cafe hu").map((c) => c.label), ["Café Huronia"]); // accents and case don't matter
   assert.deepEqual(nameSuggestions(fs, "hu"), []); // too short to say
   assert.deepEqual(nameSuggestions(fs, "aron"), []); // only at the start of a word
+  // Named just as typed, before better-known places called after it (issue #134).
+  const jb = [
+    pt(-123.3782, 48.4182, { place: "neighbourhood", name: "James Bay" }),
+    area(-123.38, 48.41, { shop: "supermarket", name: "Thrifty Foods James Bay", "brand:wikidata": "Q7798118" }),
+    area(-123.36, 48.43, { natural: "bay", name: "James Bay", wikidata: "Q22469319" }),
+  ];
+  assert.deepEqual(nameSuggestions(jb, "james bay").map((c) => c.offer), ["James Bay (bay)", "James Bay (neighbourhood)", "Thrifty Foods James Bay"]);
 });
 
 test("pin suggestions rank places people mean: known to Wikidata, the kind of place, its size", () => {
