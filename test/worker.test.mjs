@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { upload } from "../worker/index.js";
+import worker, { upload, sourceId } from "../worker/index.js";
 
 const ok = () => new Response(JSON.stringify({ success: true }), { headers: { "content-type": "application/json" } });
 const put = (path, headers = { authorization: "Bearer t" }) => new Request(`https://maps.cldellow.com/upload/${path}`, { method: "PUT", headers: { "content-type": "image/webp", ...headers }, body: "bytes" });
@@ -48,11 +48,21 @@ test("anything but /upload/ is the static files", async () => {
 
 // ---------- POST /misses (issue #34) ----------
 const gz = async (s) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
-const post = (body) => new Request("https://maps.cldellow.com/misses", { method: "POST", body });
-// A D1 stand-in: the statements each batch ran, with their values.
-function fakeD1() {
+const post = (body, ip = "203.0.113.57") => new Request("https://maps.cldellow.com/misses", { method: "POST", body, headers: { "cf-connecting-ip": ip } });
+// A D1 stand-in: the statements each batch ran, with their values. `old`: a
+// table from before source_id, until a statement adds it.
+function fakeD1({ old = false } = {}) {
   const ran = [];
-  return { ran, prepare: (sql) => ({ sql, args: [], bind(...a) { return { sql, args: a }; } }), batch: async (stmts) => { ran.push(...stmts); return []; } };
+  const db = {
+    ran,
+    prepare: (sql) => ({ sql, args: [], bind(...a) { return { sql, args: a }; }, async run() { ran.push({ sql, args: [] }); if (sql.startsWith("ALTER TABLE misses ADD COLUMN source_id")) old = false; } }),
+    batch: async (stmts) => {
+      if (old && stmts.some((s) => s.sql.includes("source_id") && s.sql.startsWith("INSERT"))) throw new Error("D1_ERROR: table misses has no column named source_id: SQLITE_ERROR");
+      ran.push(...stmts);
+      return [];
+    },
+  };
+  return db;
 }
 
 test("a miss is kept gzipped, as sent, with its kind and when", async () => {
@@ -64,6 +74,8 @@ test("a miss is kept gzipped, as sent, with its kind and when", async () => {
   assert.equal(insert.args[1], "maps.cldellow.com");
   assert.equal(insert.args[2], "not understood");
   assert.deepEqual([...insert.args[3]], [...body]);
+  // Where from: the network, not the address.
+  assert.equal(insert.args[4], "203.0.113.0/24");
   // Old rows go, found by the index on when (so only they are read).
   assert.ok(db.ran.some((s) => s.sql.startsWith("DELETE FROM misses WHERE at <")));
   assert.ok(db.ran.some((s) => s.sql === "CREATE INDEX IF NOT EXISTS misses_at ON misses (at)"));
@@ -81,4 +93,20 @@ test("a miss that isn't gzipped JSON, is too big, or isn't a POST is turned away
   const limited = { MISSES: db, MISS_LIMIT: { limit: async () => ({ success: false }) } };
   assert.equal((await worker.fetch(post(await gz(JSON.stringify({ kind: "x", text: "y" }))), limited)).status, 429);
   assert.equal(db.ran.length, 0);
+});
+
+test("a miss's source is its network, not its address", () => {
+  assert.equal(sourceId("203.0.113.57"), "203.0.113.0/24");
+  assert.equal(sourceId("2607:f8b0:400b:80f::200e"), "2607:f8b0:400b::/48");
+  assert.equal(sourceId("2001:db8::1"), "2001:db8:0::/48");
+  assert.equal(sourceId(null), null);
+  assert.equal(sourceId("junk"), null);
+});
+
+test("a table from before source_id gets it, and the miss is still kept", async () => {
+  const db = fakeD1({ old: true });
+  const res = await worker.fetch(post(await gz(JSON.stringify({ kind: "not understood", text: "drop dots" })), "2001:db8:1:2::5"), { MISSES: db });
+  assert.equal(res.status, 204);
+  assert.ok(db.ran.some((s) => s.sql === "ALTER TABLE misses ADD COLUMN source_id TEXT"));
+  assert.equal(db.ran.find((s) => s.sql.startsWith("INSERT")).args[4], "2001:db8:1::/48");
 });

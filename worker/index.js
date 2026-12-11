@@ -60,7 +60,7 @@ export const KEEP_DAYS = 14;
 
 export async function miss(request, env, now = Date.now()) {
   if (request.method !== "POST") return new Response("POST only", { status: 405, headers: { allow: "POST" } });
-  // At most a few a minute from one address (wrangler.jsonc ratelimits); the address isn't kept.
+  // At most a few a minute from one address (wrangler.jsonc ratelimits); only part of the address is kept (sourceId).
   if (env.MISS_LIMIT && !(await env.MISS_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "" })).success) return new Response("too many", { status: 429 });
   const body = new Uint8Array(await request.arrayBuffer());
   if (!body.length || body.length > MISS_MAX) return new Response("too big", { status: 413 });
@@ -76,11 +76,39 @@ export async function miss(request, env, now = Date.now()) {
   }
   if (!env.MISSES) return new Response("no database (the MISSES binding)", { status: 503 });
   const at = Math.floor(now / 1000), host = new URL(request.url).host;
-  await env.MISSES.batch([
-    env.MISSES.prepare("CREATE TABLE IF NOT EXISTS misses (at INTEGER NOT NULL, host TEXT NOT NULL, kind TEXT NOT NULL, data BLOB NOT NULL)"),
-    env.MISSES.prepare("CREATE INDEX IF NOT EXISTS misses_at ON misses (at)"),
-    env.MISSES.prepare("INSERT INTO misses (at, host, kind, data) VALUES (?, ?, ?, ?)").bind(at, host, kind, body),
-    env.MISSES.prepare("DELETE FROM misses WHERE at < ?").bind(at - KEEP_DAYS * 86400),
+  const source = sourceId(request.headers.get("cf-connecting-ip"));
+  const db = env.MISSES;
+  const write = () => db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS misses (at INTEGER NOT NULL, host TEXT NOT NULL, kind TEXT NOT NULL, data BLOB NOT NULL, source_id TEXT)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS misses_at ON misses (at)"),
+    db.prepare("INSERT INTO misses (at, host, kind, data, source_id) VALUES (?, ?, ?, ?, ?)").bind(at, host, kind, body, source),
+    db.prepare("DELETE FROM misses WHERE at < ?").bind(at - KEEP_DAYS * 86400),
   ]);
+  try {
+    await write();
+  } catch (err) {
+    // A table from before source_id: add it, once, and write again.
+    if (!/source_id/.test(err.message)) throw err;
+    await db.prepare("ALTER TABLE misses ADD COLUMN source_id TEXT").run();
+    await write();
+  }
   return new Response(null, { status: 204 });
+}
+
+/**
+ * Where a miss came from, roughly: today the sender's network, not its
+ * address (IPv4 to /24, IPv6 to /48), so misses from one place group
+ * together. Named for what it's for, not what it is, so it can become
+ * something else (a keyed hash) without renaming the column.
+ */
+export function sourceId(ip) {
+  if (!ip) return null;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/.exec(ip);
+  if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0/24`;
+  if (!ip.includes(":")) return null;
+  // The first three groups of eight, "::" filled in.
+  const [head, tail = ""] = ip.split("::");
+  const a = head ? head.split(":") : [], b = ip.includes("::") && tail ? tail.split(":") : [];
+  const groups = [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `${groups.slice(0, 3).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":")}::/48`;
 }

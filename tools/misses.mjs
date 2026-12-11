@@ -3,13 +3,16 @@
 // Cloudflare's D1 query API, and unzips each row.
 //
 //   node tools/misses.mjs                   the last 50
-//   node tools/misses.mjs --after 41        only those after #41 (new since last time)
+//   node tools/misses.mjs --after 41@1765476720   only new ones since last time
 //   node tools/misses.mjs --since 2026-12-01 [--until 2026-12-08]
 //   node tools/misses.mjs --limit 200
 //
-// Each is numbered (its rowid, which only grows); the last line says what to
-// pass as --after next time. Both --after and --since use an index, so only
-// the rows asked for are read.
+// Each is numbered (its rowid); the last line says what to pass as --after
+// next time: the last one's number and time. New ones are those later than
+// that time (and, in the same second, numbered after it), so they're found
+// even if the numbering restarted (an empty table starts again at 1, after
+// 14 days without a miss). Both --after and --since use the index on time,
+// so only the rows asked for are read.
 //
 // Needs a Cloudflare API token that can read D1 (Account · D1 · Read) in
 // CLOUDFLARE_API_TOKEN.
@@ -22,15 +25,20 @@ const DATABASE = "6ca53570-55f7-406f-8886-4ac6715bfadc"; // chat-map-misses (wra
 const { values: o } = parseArgs({ options: { after: { type: "string" }, since: { type: "string" }, until: { type: "string" }, limit: { type: "string" } } });
 const secs = (d, name) => { const t = Date.parse(d); if (Number.isNaN(t)) throw new Error(`--${name}: not a date: ${d}`); return Math.floor(t / 1000); };
 const where = [], params = [];
-if (o.after !== undefined) { where.push("rowid > ?"); params.push(parseInt(o.after, 10) || 0); }
+if (o.after !== undefined) {
+  const m = /^(\d+)@(\d+)$/.exec(o.after);
+  if (!m) throw new Error(`--after: give it as the last line said, <number>@<time>: ${o.after}`);
+  where.push("at >= ? AND NOT (at = ? AND rowid <= ?)");
+  params.push(+m[2], +m[2], +m[1]);
+}
 if (o.since) { where.push("at >= ?"); params.push(secs(o.since, "since")); }
 if (o.until) { where.push("at < ?"); params.push(secs(o.until, "until")); }
 const limit = Math.max(1, parseInt(o.limit, 10) || 50);
 // With --after: the first so many after it; otherwise the newest so many.
 const newest = o.after === undefined;
-// Ordered by what's filtered on, so the index is used (rows are numbered in time order: the same order).
-const by = o.after === undefined && (o.since || o.until) ? "at" : "rowid";
-const sql = `SELECT rowid AS id, at, host, kind, hex(data) AS data FROM misses${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY ${by} ${newest ? "DESC" : "ASC"} LIMIT ${limit}`;
+// By time (then number, within a second) when filtering on time, so the index is used.
+const by = where.length ? `at ${newest ? "DESC" : "ASC"}, rowid` : "rowid";
+const sql = `SELECT rowid AS id, at, host, kind, source_id, hex(data) AS data FROM misses${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY ${by} ${newest ? "DESC" : "ASC"} LIMIT ${limit}`;
 
 const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/d1/database/${DATABASE}/query`, {
   method: "POST",
@@ -44,9 +52,9 @@ if (newest) rows.reverse();
 for (const row of rows) {
   const m = JSON.parse(gunzipSync(Buffer.from(row.data, "hex")));
   const when = new Date(row.at * 1000).toISOString().slice(0, 16).replace("T", " ");
-  console.log(`#${row.id}  ${when}  ${row.kind}  "${m.text}"  (${row.host})`);
+  console.log(`#${row.id}  ${when}  ${row.kind}  "${m.text}"  (${row.host}${row.source_id ? `, from ${row.source_id}` : ""})`);
   if (m.offered?.length) console.log(`    offered: ${m.offered.join(", ")}`);
   if (m.places?.length || m.layers?.length) console.log(`    map: ${[...(m.places || []), ...(m.layers || [])].join(", ")}`);
 }
-const last = rows.at(-1)?.id ?? o.after ?? 0;
-console.log(rows.length ? `${rows.length} shown; next time: --after ${last}` : `none${o.after !== undefined ? ` after #${o.after}` : ""}`);
+const last = rows.at(-1);
+console.log(last ? `${rows.length} shown; next time: --after ${last.id}@${last.at}` : `none${o.after !== undefined ? ` after ${o.after}; next time: the same` : ""}`);
