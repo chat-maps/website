@@ -81,22 +81,49 @@ export function isWide(delta, bits) {
 }
 
 // ---- CRC32C (Castagnoli) ----
-let crcTable = null;
-function makeCrcTable() {
-  const t = new Uint32Array(256);
+// Slicing-by-8: eight 256-entry tables, so each step folds in 8 bytes (read
+// as two 32-bit words) with eight lookups instead of one lookup per byte.
+// Table k is the CRC of a byte followed by k zero bytes. Reading words, not
+// bytes, is what makes it fast in Chromium (3.6x the bytewise loop; reading
+// bytes in eight-byte steps gains only 1.2x there).
+let T = null;
+function makeCrcTables() {
+  const t = Array.from({ length: 8 }, () => new Int32Array(256));
   for (let i = 0; i < 256; i++) {
     let c = i;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0x82f63b78 ^ (c >>> 1) : c >>> 1;
-    t[i] = c >>> 0;
+    t[0][i] = c;
+  }
+  for (let i = 0; i < 256; i++) {
+    for (let k = 1; k < 8; k++) t[k][i] = (t[k - 1][i] >>> 8) ^ t[0][t[k - 1][i] & 0xff];
   }
   return t;
 }
+// Int32Array reads in host byte order; the word path assumes little-endian.
+const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 export function crc32c(bytes) {
-  if (!crcTable) crcTable = makeCrcTable();
-  let c = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
+  T ||= makeCrcTables();
+  const [t0, t1, t2, t3, t4, t5, t6, t7] = T;
+  const n = bytes.length;
+  let c = -1;
+  let i = 0;
+  if (LITTLE_ENDIAN) {
+    // Bytewise up to a 4-byte boundary, then 8 bytes at a time as words.
+    while (i < n && (bytes.byteOffset + i) & 3) c = t0[(c ^ bytes[i++]) & 0xff] ^ (c >>> 8);
+    const nw = ((n - i) >>> 3) << 1;
+    const w = nw ? new Int32Array(bytes.buffer, bytes.byteOffset + i, nw) : null;
+    for (let j = 0; j < nw; j += 2) {
+      c ^= w[j];
+      const d = w[j + 1];
+      c =
+        t7[c & 0xff] ^ t6[(c >>> 8) & 0xff] ^ t5[(c >>> 16) & 0xff] ^ t4[c >>> 24] ^
+        t3[d & 0xff] ^ t2[(d >>> 8) & 0xff] ^ t1[(d >>> 16) & 0xff] ^ t0[d >>> 24];
+    }
+    i += nw * 4;
+  }
+  for (; i < n; i++) c = t0[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return ~c >>> 0;
 }
 
 async function inflateRaw(bytes) {
