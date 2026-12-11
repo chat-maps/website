@@ -283,4 +283,3 @@ test("a place found by its local name shows its English one (München is Munich)
   const spotted = await spotPlaces("parks in münchen", { fetch: fakeFetch, index: `fake${Math.random()}.json` });
   assert.deepEqual(spotted.map((x) => [x.osm, x.name]), [["r30", "Munich"]]);
 });
-
