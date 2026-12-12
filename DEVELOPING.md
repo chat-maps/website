@@ -38,6 +38,10 @@ checked on every visit, so a new deploy reaches everyone on their next visit.
   (`blog/posts/example.md` shows the format), run `npm run blog`, and commit
   the pages it writes (`blog.html`, `blog/<slug>.html`, `blog/feed.xml`).
   The deploy doesn't make them; a test fails if those pages are out of date.
+  Each picture's title says whose map it shows, and its credit goes under it:
+  `![…](https://… "osm")` for OpenStreetMap (Chat Maps screenshots), `"google"`,
+  `"none"` for a picture that isn't a map, or the credit itself as Markdown. A post
+  with a picture that has no title doesn't build.
 - Pictures (blog posts, the home page's gallery) live in the chat-maps R2
   bucket, not the repo: `node tools/media.mjs blog shot.webp` uploads one and
   prints the address to use (`https://files.furfle.com/site/blog/…`).

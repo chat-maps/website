@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
-import { markdown, inline, frontMatter, readPost, build, plan } from "../tools/blog.mjs";
+import { markdown, inline, frontMatter, readPost, build, plan, uncredited } from "../tools/blog.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -101,4 +101,21 @@ test("a post's tab title is plain text: code shows without its backticks", () =>
   const files = build([{ slug: "p", title: "`@cldellow/places`: a library", date: "2026-12-12", description: "", draft: false, html: "<p>x</p>" }]);
   assert.match(files["blog/p.html"], /<title>@cldellow\/places: a library · Chat Maps<\/title>/);
   assert.match(files["blog/p.html"], /<h1><code>@cldellow\/places<\/code>: a library<\/h1>/);
+});
+
+test("a picture says whose map it is, and the credit goes under it", () => {
+  const osm = markdown('![Parks](https://x/p.webp "osm")');
+  assert.match(osm, /^<figure><img src="https:\/\/x\/p\.webp" alt="Parks"><small class="credit">.*OpenStreetMap<\/a><\/small><\/figure>$/);
+  assert.match(osm, /href="https:\/\/www\.openstreetmap\.org\/copyright"/);
+  assert.match(markdown('![Pins](https://x/g.webp "google")'), /<small class="credit">Map data © Google<\/small>/);
+  assert.equal(markdown('![The chat](https://x/c.webp "none")'), '<figure><img src="https://x/c.webp" alt="The chat"></figure>');
+  // Any other title is the credit itself.
+  assert.match(markdown('![Their map](https://x/t.webp "Map by **them**")'), /<small class="credit">Map by <strong>them<\/strong><\/small>/);
+  // In a sentence, it stays in the paragraph.
+  assert.match(markdown('See ![a](https://x/a.webp "osm") here.'), /^<p>See <img [^>]+><small class="credit">/);
+});
+
+test("a post with a picture that doesn't say whose map it is doesn't build", () => {
+  assert.deepEqual(uncredited('![a](https://x/a.webp)\n\n![b](https://x/b.webp "osm")'), ["https://x/a.webp"]);
+  assert.throws(() => readPost("blog/posts/2026-12-09-x.md", '---\ntitle: X\ndate: 2026-12-09\n---\n![a](https://x/a.webp)\n'), /whose map.*https:\/\/x\/a\.webp/s);
 });

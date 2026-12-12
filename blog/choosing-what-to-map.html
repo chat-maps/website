@@ -30,35 +30,35 @@
 <p>Chat Maps enables that in a few different ways.</p>
 <h2 id="basic-usage-map-a-medium-sized-city">Basic usage: map a medium-sized city</h2>
 <p><code>parks in kitchener</code> just plops Kitchener into frame and shows you parks. There&#39;s no performance issue.</p>
-<p><img src="https://files.furfle.com/site/blog/kitchener-parks.23e9c5456e.webp" alt="Selection_956.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/kitchener-parks.23e9c5456e.webp" alt="Selection_956.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <h2 id="objects-that-straddle-boundaries">Objects that straddle boundaries</h2>
 <p>Kitchener is actually one of three cities that make up the Tri-Cities. The others are Waterloo and Cambridge (a city which is, itself, composed of Galt, Hespeler and Preston -- recursion!).</p>
 <p>Services in the cities have become intertwined over time.</p>
 <p><code>transit in kitchener</code> realizes that showing just Kitchener might be suboptimal -- you won&#39;t see how the transit lines run into adjacent communities.</p>
 <p>It prompts you, in somewhat broken English:</p>
-<p><img src="https://files.furfle.com/site/blog/kitchener-transit-prompt.14ffff61b6.webp" alt="Selection_957.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/kitchener-transit-prompt.14ffff61b6.webp" alt="Selection_957.png"></figure>
 <p>If you accept the suggestion, your map extent increases, resulting in a correct system map:</p>
-<p><img src="https://files.furfle.com/site/blog/waterloo-region-transit.7a29dd6490.webp" alt="Selection_958.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/waterloo-region-transit.7a29dd6490.webp" alt="Selection_958.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <h2 id="large-cities">Large cities</h2>
 <p>Some cities are just sprawling metropolises. When you try to map them, Chat Maps will let you...but first it&#39;ll confirm that&#39;s what you really want, as it does in the case of Toronto:</p>
-<p><img src="https://files.furfle.com/site/blog/toronto-prompt.91194e8f33.webp" alt="Selection_961.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/toronto-prompt.91194e8f33.webp" alt="Selection_961.png"></figure>
 <p>Hovering the buttons shows previews to communicate the granularity being proposed.</p>
 <p>For example, if you were to click &quot;5 districts and the rest&quot;, you&#39;d see, roughly, the pre-amalgamation cities, and could pick which to include or exclude:</p>
-<p><img src="https://files.furfle.com/site/blog/toronto-five-districts.d7bb88f2e5.webp" alt="Selection_962.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/toronto-five-districts.d7bb88f2e5.webp" alt="Selection_962.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <p>Similarly for wards, if politics is more your jam:</p>
-<p><img src="https://files.furfle.com/site/blog/toronto-wards.937d87cf60.webp" alt="Selection_963.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/toronto-wards.937d87cf60.webp" alt="Selection_963.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <p>Or districts, if neighbourhoods are your focus:</p>
-<p><img src="https://files.furfle.com/site/blog/toronto-neighbourhoods.3cfd1fbe82.webp" alt="Selection_966.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/toronto-neighbourhoods.3cfd1fbe82.webp" alt="Selection_966.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <p>Of course, you could always jump straight to the area of interest, for example by starting with <code>schools in east york</code></p>
 <h2 id="downtowns">Downtowns</h2>
 <p><code>downtown &lt;city name&gt;</code> is another popular target for mappers.</p>
 <p>Sometimes, the city has an administrative boundary in OSM that is suitably named -- <code>Downtown</code>, <code>Central Business District</code>, <code>Centre-ville</code> and so on.</p>
 <p><code>downtown victoria</code>, for example, is <a href="https://www.openstreetmap.org/relation/3431131#map=14/48.42473/-123.36232&amp;layers=Y">relation 3431131</a>, so it shows:</p>
-<p><img src="https://files.furfle.com/site/blog/downtown-victoria.e0b4fbb5bb.webp" alt="Selection_968.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/downtown-victoria.e0b4fbb5bb.webp" alt="Selection_968.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <p>Chicago lacks a clearly labeled downtown, so Chat Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:</p>
-<p><img src="https://files.furfle.com/site/blog/downtown-chicago.3dcff9d530.webp" alt="Selection_969.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/downtown-chicago.3dcff9d530.webp" alt="Selection_969.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <p>And Seattle, tech utopia that it is, doesn&#39;t have any neighbourhood relations mapped as polygons in OSM. So Chat Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:</p>
-<p><img src="https://files.furfle.com/site/blog/downtown-seattle.9f8b480b38.webp" alt="Selection_970.png"></p>
+<figure><img src="https://files.furfle.com/site/blog/downtown-seattle.9f8b480b38.webp" alt="Selection_970.png"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <h2 id="conclusion">Conclusion</h2>
 <p>These little affordances have built up over time as I used the app. I imagine there are still rough edges to be smoothed out. If you notice one, let me know.</p>
 </article>
