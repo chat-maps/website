@@ -29,7 +29,7 @@ const FAKE = [
   line("r30", "München", 8, "Bavaria, Germany", [11.36, 48.06, 11.72, 48.25], 60, 60) + "\tQ1726\tMunich",
 ];
 // Built as data-places builds the real one.
-const FAKE_INDEX = build(FAKE.map((l) => ({ key: placeKey(l), score: placeScore(l), data: l })), { meta: { format: PLACE_FORMAT }, keyOf: placeKey, scoreOf: placeScore });
+const FAKE_INDEX = build(FAKE, { meta: { format: PLACE_FORMAT }, keyOf: placeKey, scoreOf: placeScore });
 let fetched = [];
 // Serves the pointer at any *.json URL and the index file by range.
 const fakeFetch = async (url, init) => {
