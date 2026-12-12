@@ -1,0 +1,19 @@
+{
+ "version": "68238bc338d4c225",
+ "fgb": "boundaries-68238bc338d4c225.fgb",
+ "idx": "boundaries-68238bc338d4c225.idx",
+ "headerBytes": 1408,
+ "featuresStart": 1808,
+ "count": 9,
+ "idxBytes": 109,
+ "pages": [
+  [
+   "r1",
+   0
+  ],
+  [
+   "r9",
+   61
+  ]
+ ]
+}
