@@ -5,13 +5,13 @@
 // data-places' workflow writes). Opening it reads its table of
 // contents; then each search is at most one request: for a short query, the
 // best 1,000 places under it; otherwise every place under it. The line
-// format (KINDS, normalize, placeKey, parsePlace) is data-places' own, shared
+// format (KINDS, normalize, placeKey, placeScore, parsePlace) is data-places' own, shared
 // with its builder: see its src/places.js.
 
 import { open } from "../lib/prefixshards.js";
-import { KINDS, normalize, placeKey, parsePlace } from "../lib/data-places-places.js";
+import { KINDS, normalize, placeKey, placeScore, parsePlace } from "../lib/data-places-places.js";
 
-export { KINDS, normalize, placeKey, parsePlace };
+export { KINDS, normalize, placeKey, placeScore, parsePlace };
 
 /** The pointer to the current index, in this site's bucket. (data-places' own
  *  PLACES names the address the bucket had when that library was built.) */
@@ -162,7 +162,7 @@ function loadIndex(url, fetchFn) {
         if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
         return res.json();
       })
-      .then((info) => info && open(info.url, { fetch: fetchFn, keyOf: placeKey }));
+      .then((info) => info && open(info.url, { fetch: fetchFn, keyOf: placeKey, scoreOf: placeScore }));
     p.catch(() => indexes.delete(url));
     indexes.set(url, p);
   }

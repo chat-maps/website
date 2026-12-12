@@ -95,7 +95,8 @@ test("places to add to an area are near it: Guelph and Cambridge from Kitchener,
   assert.equal((await names("cam"))[0], "Cambridge, Ontario, Canada");
   assert.ok((await names("wat")).includes("Waterloo, Ontario, Canada"));
   assert.ok(!(await names("wat")).some((n) => /Iowa|Belgium|England/.test(n)));
-  assert.deepEqual(await names("sch"), []);
+  // Nearby parks (Schneider's Bush, in Wilmot), not Schenectady.
+  assert.ok((await names("sch")).every((n) => n.endsWith("Ontario, Canada")));
   assert.ok((await searchPlaces("sch", { fetch: places, near })).length, "with no area: anywhere");
 });
 
