@@ -97,12 +97,13 @@ const FILTERS = {
   },
   // What's here: the boundaries worth knowing (municipalities down to
   // neighbourhoods; not regions or counties, whose outlines cost too much),
-  // and everything else that says what it is.
+  // and everything else that says what it is, but not the pieces of a
+  // building drawn in 3D (building:part), only the building.
   hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 7 && interesting(tags),
   // The same boundaries and parks' (national parks, protected areas), for
   // outlines read from the boundary file (js/core/boundaries.js).
   hereAreas: () => (tags, type) => isBoundary(tags, type) && interesting(tags) && ((tags.boundary === "administrative" && +tags.admin_level >= 7) || ["national_park", "protected_area"].includes(tags.boundary)),
-  hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && interesting(tags),
+  hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && (tags["building:part"] ?? "no") === "no" && interesting(tags),
 };
 
 /** A query's test from its name and arguments: ["address", "35"]. */
