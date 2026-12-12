@@ -5,9 +5,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "prefixshards/build";
 import { localPlacesFetch } from "../tools/local-places.mjs";
-import { normalize, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
+import { normalize, placeKey, placeScore, parsePlace, describePlace, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
 
-const line = (osm, name, kind, context, bbox, q, p) => [osm, name, kind, context, bbox.join(","), q, p].join("\t");
+// An index line (data-places src/places.js): its box as w,s,width,height.
+const r3 = (x) => Math.round(x * 1e3) / 1e3;
+const line = (osm, name, kind, context, [w, s, e, n], q, p) => [osm, name, kind, context, [w, s, r3(e - w), r3(n - s)].join(","), q, p].join("\t");
 const FAKE = [
   line("r1", "Waterloo", 8, "Ontario, Canada", [-80.6, 43.4, -80.5, 43.5], 17, 10),
   line("r2", "Waterloo", 9, "Wallonie, Belgique", [4.3, 50.6, 4.4, 50.7], 18, 9),
@@ -25,7 +27,8 @@ const FAKE = [
   line("r30", "Munich", 8, "Bavaria, Germany", [11.36, 48.06, 11.72, 48.25], 18, 12) + "\tQ1726",
   line("r30", "München", 8, "Bavaria, Germany", [11.36, 48.06, 11.72, 48.25], 18, 12) + "\tQ1726\tMunich",
 ];
-const FAKE_INDEX = build(FAKE.map((l) => ({ key: l.split("\t")[1], score: 1, data: l })), { keyOf: (l) => l.split("\t")[1] });
+// Built as data-places builds the real one.
+const FAKE_INDEX = build(FAKE.map((l) => ({ key: placeKey(l), score: placeScore(l), data: l })), { keyOf: placeKey, scoreOf: placeScore });
 let fetched = [];
 // Serves the pointer at any *.json URL and the index file by range.
 const fakeFetch = async (url, init) => {
