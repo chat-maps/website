@@ -59,16 +59,17 @@ There are some downsides to this simplicity, though. Shards can be quite lopside
 - `ki` is a modestly sized prefix, with 2,539 entries and 72 KB gzipped (197 KB raw)
 - `sa` is the biggest prefix -- Christendom's `San`, `Santa`, `São`, and `Saint` city names result in 21,208 entries and a whopping 578 KB gzipped size (1.7 MB raw)
 
-## Version 2: a single TSV
+## Version 2: a single TSV (ish)
 
 Honestly, the TSV bucket version worked OK! Wrangling thousands of TSVs was a bit of a chore, though.
 
-Two slight tweaks:
+Three slight tweaks:
 
 - shove 'em all in one file, fetched with [HTTP range requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests)
-- adapt prefix length based on its size -- instead of a fixed 2-character prefix, allow 3-, 4- or even 5- character prefixes to avoid lopsided shard sizes
-  - busy prefixes like `sa` now show their top 1,000 results and have a flag indicating they're incomplete
+- split the sorted rows into ~64 KB chunks, and put a table of contents at the front saying which chunk each key starts in
+  - prefixes too big to read in one go (like `sa`) get a pre-computed summary of their top 1,000 rows and a flag to the client that it's not complete
+- encode the rows slightly more cleverly to save a bit more space
 
-Perfect. Searching `san` for San Francisco now needs only 31 KB of data, not 578 KB.
+Perfect. Typing `san` now costs one 32 KB read instead of 578 KB. (Plus a one-time 16 KB read of the table of contents, which is reused across queries.)
 
 Is that still an absurd amount of data relative to what a purpose-built API would need? Yes. Do I care? No.

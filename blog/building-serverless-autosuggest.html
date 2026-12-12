@@ -64,17 +64,18 @@
 <li><code>ki</code> is a modestly sized prefix, with 2,539 entries and 72 KB gzipped (197 KB raw)</li>
 <li><code>sa</code> is the biggest prefix -- Christendom&#39;s <code>San</code>, <code>Santa</code>, <code>São</code>, and <code>Saint</code> city names result in 21,208 entries and a whopping 578 KB gzipped size (1.7 MB raw)</li>
 </ul>
-<h2 id="version-2-a-single-tsv">Version 2: a single TSV</h2>
+<h2 id="version-2-a-single-tsv-ish">Version 2: a single TSV (ish)</h2>
 <p>Honestly, the TSV bucket version worked OK! Wrangling thousands of TSVs was a bit of a chore, though.</p>
-<p>Two slight tweaks:</p>
+<p>Three slight tweaks:</p>
 <ul>
 <li>shove &#39;em all in one file, fetched with <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests">HTTP range requests</a></li>
-<li>adapt prefix length based on its size -- instead of a fixed 2-character prefix, allow 3-, 4- or even 5- character prefixes to avoid lopsided shard sizes<ul>
-<li>busy prefixes like <code>sa</code> now show their top 1,000 results and have a flag indicating they&#39;re incomplete</li>
+<li>split the sorted rows into ~64 KB chunks, and put a table of contents at the front saying which chunk each key starts in<ul>
+<li>prefixes too big to read in one go (like <code>sa</code>) get a pre-computed summary of their top 1,000 rows and a flag to the client that it&#39;s not complete</li>
 </ul>
 </li>
+<li>encode the rows slightly more cleverly to save a bit more space</li>
 </ul>
-<p>Perfect. Searching <code>san</code> for San Francisco now needs only 31 KB of data, not 578 KB.</p>
+<p>Perfect. Typing <code>san</code> now costs one 32 KB read instead of 578 KB. (Plus a one-time 16 KB read of the table of contents, which is reused across queries.)</p>
 <p>Is that still an absurd amount of data relative to what a purpose-built API would need? Yes. Do I care? No.</p>
 </article>
 <hr />
