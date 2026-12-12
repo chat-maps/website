@@ -26,11 +26,8 @@ const pkgDir = (name) => join(root, "node_modules", name);
 // its module.exports is the default export); copy: a file used as it is.
 const LIBS = [
   { name: "polygon-clipping", file: "polygon-clipping.js", bundle: "polygon-clipping" },
-  // The place index's line format, place search and the boundary file's
-  // reader (chat-maps/data-places, from GitHub), which its builder shares.
-  { name: "data-places", file: "data-places-places.js", bundle: "data-places/places" },
-  { name: "data-places", file: "data-places-search.js", bundle: "data-places/search" },
-  { name: "data-places", file: "data-places-boundaries.js", bundle: "data-places/boundaries" },
+  // Place search and places' outlines (chat-maps/data-places, from GitHub).
+  { name: "data-places", file: "data-places.js", bundle: "data-places" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },

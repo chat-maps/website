@@ -5,7 +5,7 @@
 // (js/core/data.js fetchOutline) are the fallback. What's here is the app's:
 // what to offer when routes run past an area's edge.
 
-import { BOUNDARIES, boundaryOf, parentsOf, neighboursOf } from "../lib/data-places-boundaries.js";
+import { BOUNDARIES, boundaryOf, parentsOf, neighboursOf } from "../lib/data-places.js";
 
 export { BOUNDARIES, boundaryOf, parentsOf };
 

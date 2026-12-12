@@ -1,19 +1,13 @@
-// Place search over a static index (built by chat-maps/data-places from
-// OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
-// the index is one prefixshards file (data-places' src/prefixshards) in the chat-maps
-// R2 bucket, named by the pointer PLACES (site/places/latest.json, which
-// data-places' workflow writes). Opening it reads its table of
-// contents; then each search is at most one request: for a short query, the
-// best 1,000 places under it; otherwise every place under it. The line
-// format (KINDS, normalize, placeKey, placeScore, parsePlace) and the search
-// itself are data-places' own: see its src/places.js and src/search.js. What
-// stays here is the app's: its ranking for what it can map, describePlace,
-// and finding places in a chat message (spotPlaces, findPlaces).
+// Place search, by chat-maps/data-places: its searchPlaces over the place
+// index it builds from OpenStreetMap (ranked by Wikidata QRank), one static
+// file in the chat-maps R2 bucket named by the pointer PLACES. What's here
+// is the app's: its ranking for what it can map, describePlace, and finding
+// places in a chat message (spotPlaces, findPlaces). normalize is
+// data-places': how a query and a name are compared.
 
-import { KINDS, normalize, placeKey, placeScore, parsePlace } from "../lib/data-places-places.js";
-import { searchPlaces as search, REGION_ABBR } from "../lib/data-places-search.js";
+import { normalize, searchPlaces as search, REGION_ABBR } from "../lib/data-places.js";
 
-export { KINDS, normalize, placeKey, placeScore, parsePlace };
+export { normalize };
 
 /** The pointer to the current index, in this site's bucket. (data-places' own
  *  PLACES names the address the bucket had when that library was built.) */
@@ -68,13 +62,16 @@ function mappable(p, { exact }) {
 export async function searchPlaces(query, { limit = 8, index = PLACES, ...opts } = {}) {
   // More than asked for, as some may be merged.
   const found = await search(query, { ...opts, index, limit: limit * 2, adjust: mappable });
+  return mergeLookalikes(found).slice(0, limit);
+}
+
+/** Places that would look the same in a list (name, context and box), once: the first, best, of each. */
+export function mergeLookalikes(places) {
   const seen = new Set();
-  return found
-    .filter((p) => {
-      const k = `${p.name}|${p.context}|${p.bbox}`;
-      return !seen.has(k) && seen.add(k);
-    })
-    .slice(0, limit);
+  return places.filter((p) => {
+    const k = `${p.name}|${p.context}|${p.bbox}`;
+    return !seen.has(k) && seen.add(k);
+  });
 }
 
 /**
