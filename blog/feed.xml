@@ -20,6 +20,19 @@
 &lt;p&gt;See the &lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;package page&lt;/a&gt; for more info, or visit &lt;a href=&quot;https://chat-maps.github.io/data-places/demo/&quot;&gt;the demo page&lt;/a&gt; to get a sense of what&amp;#39;s available.&lt;/p&gt;</content>
   </entry>
   <entry>
+    <title>What's here - right-click to find out</title>
+    <link href="https://www.furfle.com/blog/whats-here" />
+    <id>https://www.furfle.com/blog/whats-here</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary>Right-click on the map to debug OSM objects.</summary>
+    <content type="html">&lt;p&gt;Generally, my goal is to interact with Chat Maps via the keyboard.&lt;/p&gt;
+&lt;p&gt;Sometimes, though, no matter what you type, you just can&amp;#39;t get the right thing to show up. When that happens, you can resort to the mouse  -- zoom and pan to your area of interest, and right-click.&lt;/p&gt;
+&lt;p&gt;That brings up the &amp;quot;what&amp;#39;s here&amp;quot; popup:&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whats-here-popup.d8faa6fd23.webp&quot; alt=&quot;The What's here popup listing the features under the cursor&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;You can flip between objects to see what their tags are to debug what&amp;#39;s going on, or click over to OSM to submit a fix if something is clearly bonkers. For example, I noticed recently that my hometown of Kitchener seemed to have grown an unexpected park in what was truly a block of residential dwellings. Popping over to OSM let me find the relevant changeset and follow up with the mapper to see about fixing it.&lt;/p&gt;
+&lt;p&gt;Lastly, you can also use the popup to add a pin. More on pins later.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Mapping census data in Chat Maps</title>
     <link href="https://www.furfle.com/blog/mapping-census-data-in-chat-maps" />
     <id>https://www.furfle.com/blog/mapping-census-data-in-chat-maps</id>
