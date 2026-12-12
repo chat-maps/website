@@ -27,7 +27,7 @@ const pkgDir = (name) => join(root, "node_modules", name);
 const LIBS = [
   { name: "polygon-clipping", file: "polygon-clipping.js", bundle: "polygon-clipping" },
   // Place search and places' outlines (chat-maps/data-places, from GitHub).
-  { name: "data-places", file: "data-places.js", bundle: "data-places" },
+  { name: "@cldellow/places", file: "data-places.js", bundle: "@cldellow/places" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },
