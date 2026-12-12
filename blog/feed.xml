@@ -152,13 +152,14 @@
 &lt;/ul&gt;
 &lt;h2 id=&quot;version-2-a-single-tsv-ish&quot;&gt;Version 2: a single TSV (ish)&lt;/h2&gt;
 &lt;p&gt;Honestly, the TSV bucket version worked OK! Wrangling thousands of TSVs was a bit of a chore, though.&lt;/p&gt;
-&lt;p&gt;Two slight tweaks:&lt;/p&gt;
+&lt;p&gt;Three slight tweaks:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;shove &amp;#39;em all in one file, fetched with &lt;a href=&quot;https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests&quot;&gt;HTTP range requests&lt;/a&gt;&lt;/li&gt;
 &lt;li&gt;split the sorted rows into ~64 KB chunks, and put a table of contents at the front saying which chunk each key starts in&lt;ul&gt;
 &lt;li&gt;prefixes too big to read in one go (like &lt;code&gt;sa&lt;/code&gt;) get a pre-computed summary of their top 1,000 rows and a flag to the client that it&amp;#39;s not complete&lt;/li&gt;
 &lt;/ul&gt;
 &lt;/li&gt;
+&lt;li&gt;encode the rows slightly more cleverly to save a bit more space&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Perfect. Typing &lt;code&gt;san&lt;/code&gt; now costs one 32 KB read instead of 578 KB. (Plus a one-time 16 KB read of the table of contents, which is reused across queries.)&lt;/p&gt;
 &lt;p&gt;Is that still an absurd amount of data relative to what a purpose-built API would need? Yes. Do I care? No.&lt;/p&gt;</content>

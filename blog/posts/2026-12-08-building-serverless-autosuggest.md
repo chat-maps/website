@@ -63,11 +63,12 @@ There are some downsides to this simplicity, though. Shards can be quite lopside
 
 Honestly, the TSV bucket version worked OK! Wrangling thousands of TSVs was a bit of a chore, though.
 
-Two slight tweaks:
+Three slight tweaks:
 
 - shove 'em all in one file, fetched with [HTTP range requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests)
 - split the sorted rows into ~64 KB chunks, and put a table of contents at the front saying which chunk each key starts in
   - prefixes too big to read in one go (like `sa`) get a pre-computed summary of their top 1,000 rows and a flag to the client that it's not complete
+- encode the rows slightly more cleverly to save a bit more space
 
 Perfect. Typing `san` now costs one 32 KB read instead of 578 KB. (Plus a one-time 16 KB read of the table of contents, which is reused across queries.)
 

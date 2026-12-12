@@ -66,13 +66,14 @@
 </ul>
 <h2 id="version-2-a-single-tsv-ish">Version 2: a single TSV (ish)</h2>
 <p>Honestly, the TSV bucket version worked OK! Wrangling thousands of TSVs was a bit of a chore, though.</p>
-<p>Two slight tweaks:</p>
+<p>Three slight tweaks:</p>
 <ul>
 <li>shove &#39;em all in one file, fetched with <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests">HTTP range requests</a></li>
 <li>split the sorted rows into ~64 KB chunks, and put a table of contents at the front saying which chunk each key starts in<ul>
 <li>prefixes too big to read in one go (like <code>sa</code>) get a pre-computed summary of their top 1,000 rows and a flag to the client that it&#39;s not complete</li>
 </ul>
 </li>
+<li>encode the rows slightly more cleverly to save a bit more space</li>
 </ul>
 <p>Perfect. Typing <code>san</code> now costs one 32 KB read instead of 578 KB. (Plus a one-time 16 KB read of the table of contents, which is reused across queries.)</p>
 <p>Is that still an absurd amount of data relative to what a purpose-built API would need? Yes. Do I care? No.</p>
