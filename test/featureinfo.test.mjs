@@ -94,3 +94,12 @@ test("what's here: municipalities and neighbourhoods, not regions or counties (t
   assert.ok(!bounds(b(6, "Capital Regional District"), "relation"));
   assert.ok(!bounds(b(4, "British Columbia"), "relation"));
 });
+
+test("what's here: a building, not the pieces it's drawn in 3D with", async () => {
+  const { makeFilter } = await import("../js/core/filters.js");
+  const rest = makeFilter(["hereRest"]);
+  assert.ok(rest({ building: "yes", name: "British Columbia Parliament Buildings", office: "government" }, "relation"));
+  assert.ok(!rest({ "building:part": "yes", height: "21", "roof:shape": "flat" }, "way"));
+  assert.ok(!rest({ "building:part": "tower", name: "Clock tower" }, "way"));
+  assert.ok(rest({ building: "yes", "building:part": "no" }, "way"));
+});
