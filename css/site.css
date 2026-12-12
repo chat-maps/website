@@ -18,9 +18,11 @@ p, li { margin: 8px 0; }
 ul, ol { padding-left: 22px; }
 a { color: #2563eb; }
 img { max-width: 100%; height: auto; }
-code { font-size: 14px; background: #f1f1ef; padding: 1px 4px; border-radius: 4px; }
+/* Sized to the text around it (14px in body text), so it doesn't shrink in a heading or a post title.
+   A named font, not plain monospace, which browsers would shrink by default. */
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875em; background: #f1f1ef; padding: 0.06em 0.25em; border-radius: 4px; }
 pre { background: #f1f1ef; padding: 12px 14px; border-radius: 6px; overflow-x: auto; }
-pre code { padding: 0; background: none; }
+pre code { padding: 0; background: none; font-size: 14px; }
 blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid #d1d5db; color: #4b5563; }
 hr { border: 0; border-top: 1px solid #e5e7eb; margin: 28px 0; }
 .button { display: inline-block; margin: 16px 0; padding: 10px 18px; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; text-decoration: none; }
