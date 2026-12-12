@@ -17,4 +17,4 @@ A paragraph with **bold**, *italic*, `code` and [a link](/map).
 - of things
   - nested by indenting
 
-![Alt text for a picture](/img/logo.svg)
+![Alt text for a picture](/img/logo.svg "none")

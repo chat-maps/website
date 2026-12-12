@@ -18,6 +18,11 @@ p, li { margin: 8px 0; }
 ul, ol { padding-left: 22px; }
 a { color: #2563eb; }
 img { max-width: 100%; height: auto; }
+/* A post's picture, with whose map it is under it (tools/blog.mjs CREDITS). */
+figure { margin: 16px 0; }
+figure img { display: block; }
+.credit { display: block; margin-top: 4px; font-size: 12px; color: #6b7280; }
+.credit a { color: inherit; }
 /* Sized to the text around it (14px in body text), so it doesn't shrink in a heading or a post title.
    A named font, not plain monospace, which browsers would shrink by default. */
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875em; background: #f1f1ef; padding: 0.06em 0.25em; border-radius: 4px; }

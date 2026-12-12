@@ -24,7 +24,7 @@ Also, since it's a static map, it's only of limited help when cross-referencing 
 
 In fact, I ended up re-creating it in my Google Maps so I could lookup houses and quickly see their proximity to grocery stores:
 
-![Victoria in my Google Maps, with a pin on each grocery store](https://files.furfle.com/site/blog/victoria-grocery-google-map.0f34b38f08.webp)
+![Victoria in my Google Maps, with a pin on each grocery store](https://files.furfle.com/site/blog/victoria-grocery-google-map.0f34b38f08.webp "google")
 
 The Google Map also has its drawbacks:
 
