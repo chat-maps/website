@@ -23,7 +23,8 @@ What Cloudflare serves is `dist/`, made by `tools/build.mjs` when `npm ci` runs
 (`npm run build` reruns it; not in git): the repo's files, minus those
 `.assetsignore` lists, with the map's code bundled and minified into
 `js/core/main.<hash>.js` (plus `chunk.<hash>.js` for code loaded with
-`import()`), which `map.html` is rewritten to load. Those hashed files are
+`import()`), which `map.html` is rewritten to load, and the worker that reads
+OSM data the same way (`js/core/gobworker.<hash>.js`). Those hashed files are
 cached for good (`dist/_headers`); everything else, `map.html` included, is
 checked on every visit, so a new deploy reaches everyone on their next visit.
 `node tools/serve.mjs 8000 dist` serves the build.

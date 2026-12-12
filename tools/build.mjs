@@ -1,7 +1,8 @@
 // The site as Cloudflare serves it, in dist/ (not in git: .gitignore): every
 // file of the repo that's part of the site (.assetsignore lists those that
 // aren't), plus the map page's code bundled into one file whose name is a hash
-// of its contents (js/core/main.<hash>.js), which map.html is rewritten to load.
+// of its contents (js/core/main.<hash>.js), which map.html is rewritten to load,
+// and the worker that reads OSM data the same way (js/core/gobworker.<hash>.js).
 // _headers lets browsers keep those hashed files for good: a new build has new
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
@@ -20,11 +21,13 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// The bundle sits in js/core/, beside the sources, so that the URLs the code
-// makes from import.meta.url (data.js: new URL("./gobworker.js", import.meta.url))
-// still find their files.
+// The bundles sit in js/core/, beside the sources, so that a URL the code
+// makes from import.meta.url still finds its file.
 export const BUNDLE_DIR = "js/core";
 const ENTRY = "js/main.js";
+// The worker that reads OSM data, bundled on its own; data.js starts it with this.
+const WORKER = "js/core/gobworker.js";
+const WORKER_URL = 'new URL("./gobworker.js", import.meta.url)';
 const PAGE = "map.html";
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
@@ -48,22 +51,43 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   };
   copy("");
 
-  const result = await esbuild({
+  const common = {
     absWorkingDir: root, // so the paths it reports, and the hashes, don't depend on where it's run from
-    entryPoints: [ENTRY],
     bundle: true,
-    splitting: true, // code loaded with import() stays out of the first download
     format: "esm",
     minify: true,
     sourcemap: "linked",
-    entryNames: "[name].[hash]",
-    chunkNames: "chunk.[hash]",
     outdir: join(out, BUNDLE_DIR),
     metafile: true,
     logLevel: "warning",
-  });
-  const written = Object.keys(result.metafile.outputs).map((f) => relative(out, join(root, f)).split(sep).join("/"));
-  const main = written.find((f) => /\/main\.[A-Z0-9]+\.js$/.test(f));
+  };
+  const outputs = (result) => Object.keys(result.metafile.outputs).map((f) => relative(out, join(root, f)).split(sep).join("/"));
+
+  // The worker first, so the page's bundle can be given its name: the name is
+  // then part of the page bundle's contents, and so of its hash.
+  const workerFiles = outputs(await esbuild({ ...common, entryPoints: [WORKER], entryNames: "[name].[hash]" }));
+  const worker = workerFiles.find((f) => f.endsWith(".js"));
+  const workerName = worker.slice(BUNDLE_DIR.length + 1);
+  const pointAtWorker = {
+    name: "worker-name",
+    setup(b) {
+      b.onLoad({ filter: /[\\/]js[\\/]core[\\/]data\.js$/ }, async (args) => {
+        const code = readFileSync(args.path, "utf8");
+        if (code.split(WORKER_URL).length !== 2) throw new Error(`build: js/core/data.js should start its worker exactly once, as ${WORKER_URL}`);
+        return { contents: code.replace(WORKER_URL, WORKER_URL.replace("./gobworker.js", `./${workerName}`)), loader: "js" };
+      });
+    },
+  };
+  const mainFiles = outputs(await esbuild({
+    ...common,
+    entryPoints: [ENTRY],
+    splitting: true, // code loaded with import() stays out of the first download
+    entryNames: "[name].[hash]",
+    chunkNames: "chunk.[hash]",
+    plugins: [pointAtWorker],
+  }));
+  const written = [...mainFiles, ...workerFiles];
+  const main = mainFiles.find((f) => /\/main\.[A-Z0-9]+\.js$/.test(f));
 
   const page = join(out, PAGE);
   const html = readFileSync(page, "utf8");
@@ -71,12 +95,15 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   if (html.split(tag).length !== 2) throw new Error(`build: ${PAGE} should load ${ENTRY} exactly once, as ${tag}`);
   writeFileSync(page, html.replace(tag, `<script type="module" src="${main}"></script>`));
 
+  // Each by its own path, so no source file matches by accident. (Cloudflare
+  // takes at most 100 rules.)
+  if (written.length > 90) throw new Error(`build: ${written.length} bundle files is too many for _headers`);
   writeFileSync(join(out, "_headers"), [
     "# Made by tools/build.mjs: these names change whenever their contents do.",
-    ...["main", "chunk"].flatMap((n) => [`/${BUNDLE_DIR}/${n}.*`, "  Cache-Control: public, max-age=31536000, immutable"]),
+    ...written.flatMap((f) => [`/${f}`, "  Cache-Control: public, max-age=31536000, immutable"]),
     "",
   ].join("\n"));
-  return { main, written };
+  return { main, worker, written };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
