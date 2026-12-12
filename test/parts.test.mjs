@@ -11,13 +11,13 @@ test("isBig: 60 MB or more", () => {
 });
 
 test("partSets keeps sets of two or more covering half the place, fewest parts first", () => {
-  const sets = JSON.stringify([
+  const sets = [
     { set: "L10", kind: "district", count: 3, coverage: 0.98, ids: ["r1", "r2", "r3"] },
     { set: "L8", kind: "district", count: 2, coverage: 0.82, ids: ["r4", "r5"] },
     { set: "place", kind: "neighbourhood", count: 4, coverage: 0.01, ids: ["r6", "r7", "r8", "r9"] },
-  ]);
+  ];
   assert.deepEqual(partSets({ sets }).map((s) => s.key), ["L8", "L10"]);
-  assert.deepEqual(partSets({ sets: "not json" }), []);
+  assert.deepEqual(partSets({}), []);
 });
 
 test("partSets groups admin children by level, unless a set has that level", () => {
@@ -28,8 +28,8 @@ test("partSets groups admin children by level, unless a set has that level", () 
     feature("r4", "City", null, { admin_level: 6, kind: "city" }), // alone at its level
     feature("w5", "A park", null, { kind: "park" }), // no level
   ];
-  assert.deepEqual(partSets({ sets: "[]" }, kids), [{ key: "L8", kind: "locality", ids: ["r1", "r2", "r3"] }]);
-  const sets = JSON.stringify([{ set: "L8", kind: "borough", count: 2, coverage: 1, ids: ["r1", "r2"] }]);
+  assert.deepEqual(partSets({ sets: [] }, kids), [{ key: "L8", kind: "locality", ids: ["r1", "r2", "r3"] }]);
+  const sets = [{ set: "L8", kind: "borough", count: 2, coverage: 1, ids: ["r1", "r2"] }];
   assert.deepEqual(partSets({ sets }, kids).map((s) => s.kind), ["borough"]);
 });
 
@@ -100,10 +100,10 @@ const readerOf = (fs) => {
 test("offerFor: each set of a few parts, with its biggest names; bigger sets read when picked", async () => {
   const fine = Array.from({ length: MAX_LISTED + 1 }, (_, i) => `r${100 + i}`);
   const read = readerOf([
-    feature("r1", "Toronto", square(0, 0, 10), { sets: JSON.stringify([
+    feature("r1", "Toronto", square(0, 0, 10), { sets: [
       { set: "L8", kind: "district", count: 2, coverage: 0.9, ids: ["r2", "r3"] },
       { set: "L10", kind: "neighbourhood", count: fine.length, coverage: 1, ids: fine },
-    ]) }),
+    ] }),
     feature("r2", "North York", square(0, 5, 5)),
     feature("r3", "York", square(0, 0, 2)),
   ]);
@@ -118,7 +118,7 @@ test("offerFor: each set of a few parts, with its biggest names; bigger sets rea
 test("offerFor: only big sets: grouped into sectors, then all of them", async () => {
   const ids = [], fs = [];
   for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) { ids.push(`r${ids.length + 10}`); fs.push(feature(ids.at(-1), `${x},${y}`, square(x, y, 0.5))); }
-  fs.push(feature("r1", "Calgary", square(-4, -4, 9), { sets: JSON.stringify([{ set: "L10", kind: "community", count: ids.length, coverage: 0.9, ids }]) }));
+  fs.push(feature("r1", "Calgary", square(-4, -4, 9), { sets: [{ set: "L10", kind: "community", count: ids.length, coverage: 0.9, ids }] }));
   const o = await offerFor("r1", { read: readerOf(fs) });
   assert.deepEqual(o.choices.map((c) => c.label), [`All ${ids.length} communities`]); // at once
   await o.ready;
@@ -129,7 +129,7 @@ test("offerFor: only big sets: grouped into sectors, then all of them", async ()
 
 test("offerFor: a place with no sets offers its admin children by level", async () => {
   const read = readerOf([
-    feature("r1", "London", square(0, 0, 4), { sets: "[]", children: JSON.stringify(["r2", "r3", "w4"]) }),
+    feature("r1", "London", square(0, 0, 4), { sets: [], children: ["r2", "r3", "w4"] }),
     feature("r2", "Bromley", square(0, 0), { admin_level: 8, kind: "locality" }),
     feature("r3", "Sutton", square(2, 0), { admin_level: 8, kind: "locality" }),
     feature("w4", "Park", square(1, 1), { kind: "park" }),
@@ -141,7 +141,7 @@ test("offerFor: a place with no sets offers its admin children by level", async 
 
 test("offerFor: nothing to offer", async () => {
   assert.equal(await offerFor("r9", { read: readerOf([]) }), null);
-  assert.equal(await offerFor("r1", { read: readerOf([feature("r1", "Seattle", square(0, 0), { sets: "[]" })]) }), null);
+  assert.equal(await offerFor("r1", { read: readerOf([feature("r1", "Seattle", square(0, 0), { sets: [] })]) }), null);
 });
 
 test("sectors: around a given middle", () => {
@@ -172,7 +172,7 @@ test("restOf: the part of the place no part covers, slivers dropped", () => {
 
 test("offerFor: a set that leaves a gap gets the rest of the place, named", async () => {
   const read = readerOf([
-    feature("r1", "Toronto", square(0, 0, 10), { sets: JSON.stringify([{ set: "L8", kind: "district", count: 2, coverage: 0.8, ids: ["r2", "r3"] }]) }),
+    feature("r1", "Toronto", square(0, 0, 10), { sets: [{ set: "L8", kind: "district", count: 2, coverage: 0.8, ids: ["r2", "r3"] }] }),
     feature("r2", "Etobicoke", square(0, 0, 5)),
     feature("r3", "Scarborough", square(5, 0, 5)),
   ]);
@@ -204,18 +204,18 @@ test("restOutline: drawn again from the boundary file as it is now", async () =>
 const summed = (set, kind, coverage, parts) => ({ set, kind, count: parts.length, coverage, ids: parts.map((p) => p.id), parts });
 
 test("partSets: a set's summary, named in English where it can be", () => {
-  const [s] = partSets({ sets: JSON.stringify([summed("L8", "ward", 1, [
+  const [s] = partSets({ sets: [summed("L8", "ward", 1, [
     { id: "r2", name: "Nord", name_en: "North", lon: 1, lat: 2, km2: 3 }, { id: "r3", name: "Sud", lon: 1, lat: 1, km2: null },
-  ])]) });
+  ])] });
   assert.deepEqual(s.summary, [{ osm: "r2", name: "North", centre: [1, 2], size: 3 }, { osm: "r3", name: "Sud", centre: [1, 1], size: 0 }]);
 });
 
 test("offerFor with summaries: the names at once, the outlines read when wanted", async () => {
   const reads = [];
   const fs = [
-    feature("r1", "Toronto", square(0, 0, 10), { sets: JSON.stringify([
+    feature("r1", "Toronto", square(0, 0, 10), { sets: [
       summed("L8", "district", 0.5, [{ id: "r2", name: "Etobicoke", lon: 2, lat: 2, km2: 25 }, { id: "r3", name: "Scarborough", lon: 7, lat: 2, km2: 24 }]),
-    ]) }),
+    ] }),
     feature("r2", "Etobicoke", square(0, 0, 5)),
     feature("r3", "Scarborough", square(5, 0, 5)),
   ];
@@ -231,9 +231,9 @@ test("offerFor with summaries: the names at once, the outlines read when wanted"
 
 test("loadChoice: no rest after all when only slivers are left", async () => {
   const fs = [
-    feature("r1", "Twin", square(0, 0, 10), { sets: JSON.stringify([
+    feature("r1", "Twin", square(0, 0, 10), { sets: [
       summed("L8", "side", 0.9, [{ id: "r2", name: "West", lon: 2, lat: 5, km2: 1 }, { id: "r3", name: "East", lon: 7, lat: 5, km2: 1 }]),
-    ]) }),
+    ] }),
     feature("r2", "West", square(0, 0, 5)),
     { ...feature("r3", "East", square(5, 0, 5)) },
   ];
@@ -250,7 +250,7 @@ test("offerFor with summaries: sectors round the place's label point, Central ne
   const parts = [];
   for (let x = -6; x <= 6; x++) for (let y = -6; y <= 6; y++) parts.push({ id: `r${parts.length + 10}`, name: `${x},${y}`, lon: x, lat: y, km2: 1 + Math.abs(x) + Math.abs(y) });
   const o = await offerFor("r1", { read: readerOf([
-    feature("r1", "Chicago", square(-6, -6, 12), { label_lon: 4, label_lat: 4, sets: JSON.stringify([summed("L10", "community", 1, parts)]) }),
+    feature("r1", "Chicago", square(-6, -6, 12), { label_lon: 4, label_lat: 4, sets: [summed("L10", "community", 1, parts)] }),
   ]) });
   assert.match(o.choices[0].label, /^Downtown: /);
   const central = o.choices[1];
@@ -277,7 +277,7 @@ test("offerFor with summaries: compass groups' outlines read meanwhile, and All 
     parts.push({ id, name: `${x},${y}`, lon: x + 0.25, lat: y + 0.25, km2: 1 });
     fs.push(feature(id, `${x},${y}`, square(x, y, 0.5)));
   }
-  fs.push(feature("r1", "Calgary", square(-4, -4, 9), { label_lon: 0.25, label_lat: 0.25, sets: JSON.stringify([summed("L10", "community", 1, parts)]) }));
+  fs.push(feature("r1", "Calgary", square(-4, -4, 9), { label_lon: 0.25, label_lat: 0.25, sets: [summed("L10", "community", 1, parts)] }));
   const o = await offerFor("r1", { read: readerOf(fs) });
   assert.ok(o.choices.every((c) => c.parts === null && c.summary.length));
   await o.ready;

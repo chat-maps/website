@@ -30,7 +30,7 @@ test("nearestFirst: by distance from the middle", () => {
 const city = () => {
   const parts = [];
   for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) parts.push({ id: `r${100 + parts.length}`, name: `${x},${y}`, lon: x + 0.5, lat: y + 0.5, km2: 1 });
-  const sets = JSON.stringify([{ set: "L10", kind: "community", count: parts.length, coverage: 1, ids: parts.map((p) => p.id), parts }]);
+  const sets = [{ set: "L10", kind: "community", count: parts.length, coverage: 1, ids: parts.map((p) => p.id), parts }];
   return feature("r1", "Gridville", square(0, 0, 5), { label_lon: 2.5, label_lat: 2.5, sets });
 };
 
@@ -44,7 +44,7 @@ test("downtownOf: the finest set's parts nearest the label point", async () => {
 });
 
 test("downtownOf: no parts, a circle round the label point", async () => {
-  const dt = await downtownOf("r2", { read: readerOf([feature("r2", "Seattle", square(-122.4, 47.5, 0.2), { label_lon: -122.33, label_lat: 47.6, sets: "[]" })]) });
+  const dt = await downtownOf("r2", { read: readerOf([feature("r2", "Seattle", square(-122.4, 47.5, 0.2), { label_lon: -122.33, label_lat: 47.6, sets: [] })]) });
   assert.deepEqual(dt.circle, { lon: -122.33, lat: 47.6, km: CIRCLE_KM });
   assert.equal(dt.parts, undefined);
   assert.equal(await downtownOf("r9", { read: readerOf([]) }), null);
@@ -109,7 +109,7 @@ const part = (id, name, lon, lat, km2 = 1) => ({ id, name, lon, lat, km2 });
 
 test("downtownPlan: a part the city names Downtown, near its label point, alone to start with", () => {
   const ps = [part("r1", "Old Town", 0, 0), part("r2", "Downtown", 0.01, 0, 1.4), part("r3", "Riverside", 0.02, 0), part("r4", "Uptown", 0.05, 0)];
-  const plan = downtownPlan({ name: "Red Deer", label_lon: 0, label_lat: 0, population: 1e5, sets: JSON.stringify([setOf("L10", "district", 0.9, ps)]) });
+  const plan = downtownPlan({ name: "Red Deer", label_lon: 0, label_lat: 0, population: 1e5, sets: [setOf("L10", "district", 0.9, ps)] });
   assert.equal(plan.n, 1);
   assert.equal(plan.named.osm, "r2");
   assert.deepEqual(plan.parts.map((p) => p.osm), ["r2", "r1", "r3", "r4"]);
@@ -117,15 +117,15 @@ test("downtownPlan: a part the city names Downtown, near its label point, alone 
 
 test("downtownPlan: a named downtown in a set too thin to offer otherwise (Green Bay's districts, 16%)", () => {
   const ps = [part("r2", "Downtown", 0.01, 0), part("r3", "Riverside", 0.02, 0), part("r4", "Uptown", 0.05, 0)];
-  const plan = downtownPlan({ name: "Green Bay", label_lon: 0, label_lat: 0, sets: JSON.stringify([setOf("L10", "district", 0.16, ps)]) });
+  const plan = downtownPlan({ name: "Green Bay", label_lon: 0, label_lat: 0, sets: [setOf("L10", "district", 0.16, ps)] });
   assert.equal(plan.named.osm, "r2");
   assert.equal(plan.kind, "district");
 });
 
 test("downtownPlan: a named one more than 3 km off isn't the city's (Dundas's in Hamilton)", () => {
   const ps = [part("r2", "Central Business District", 0.08, 0), part("r3", "A", 0.01, 0), part("r4", "B", 0.02, 0)];
-  assert.equal(downtownPlan({ name: "Hamilton", label_lon: 0, label_lat: 0, sets: JSON.stringify([setOf("L10", "district", 0.35, ps)]) }), null);
-  const plan = downtownPlan({ name: "Hamilton", label_lon: 0, label_lat: 0, sets: JSON.stringify([setOf("L10", "district", 0.9, ps)]) });
+  assert.equal(downtownPlan({ name: "Hamilton", label_lon: 0, label_lat: 0, sets: [setOf("L10", "district", 0.35, ps)] }), null);
+  const plan = downtownPlan({ name: "Hamilton", label_lon: 0, label_lat: 0, sets: [setOf("L10", "district", 0.9, ps)] });
   assert.equal(plan.named, undefined);
   assert.equal(plan.parts[0].osm, "r3");
 });
