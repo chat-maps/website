@@ -109,7 +109,8 @@ const asPlace = (osm, f) => {
   const bbox = boxOf(f.geometry);
   return { osm, name: f.properties.name_en || f.properties.name, kind: f.properties.kind || "", bbox, geometry: f.geometry };
 };
-const list = (f, key) => f.properties[key] ?? [];
+// The ids of the places in one of a feature's lists (parents, neighbours: summaries of them).
+const list = (f, key) => (f.properties[key] ?? []).map((p) => p.osm);
 
 /**
  * Where `added` (a place-index entry: { osm }) lies against the area's

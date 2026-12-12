@@ -52,11 +52,11 @@ const served = async (url, opts = {}) => {
 const opts = { fetch: served, base: "http://brands/" };
 
 test("a place's parents from the boundary file, read once", async () => {
-  assert.deepEqual(await parentsOf("r1", opts), ["r3"]);
+  assert.deepEqual((await parentsOf("r1", opts)).map((p) => p.osm), ["r3"]);
   const before = asked;
-  assert.deepEqual(await parentsOf("r1", opts), ["r3"]);
+  assert.deepEqual((await parentsOf("r1", opts)).map((p) => p.osm), ["r3"]);
   assert.equal(asked, before, "not read again");
-  assert.deepEqual(await parentsOf("n5", opts), []);
+  assert.equal(await parentsOf("n5", opts), null);
 });
 
 test("the map's countries: its places' from their parents; a place known only as a point, or a map with no places, the one at its middle", async () => {

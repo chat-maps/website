@@ -1,7 +1,8 @@
 // Places' outlines from the boundary file (issue #67), read by data-places
 // (its src/boundaries.js; it builds the file too): boundaryOf(osm), a place's
-// feature with its outline and what's around it (parents, children,
-// neighbours, sets: parsed), and parentsOf(osm). The tiles
+// feature with its outline and what's around it (parents, children and
+// neighbours, as summaries: { osm, name, kind, bbox, centre }; sets), and
+// parentsOf(osm), its parents' summaries. The tiles
 // (js/core/data.js fetchOutline) are the fallback. What's here is the app's:
 // what to offer when routes run past an area's edge.
 
@@ -30,10 +31,11 @@ export async function neighbourCandidates(places, opts = {}) {
   const have = new Set(places.map((p) => p.osm));
   const each = await Promise.all(places.map((p) => neighboursOf(p.osm, opts)));
   if (each.some((n) => !n)) return null;
-  const byId = new Map();
-  for (const f of each.flat()) if (!have.has(f.properties.osm)) byId.set(f.properties.osm, f);
-  return [...byId.values()]
-    .filter((f) => /Polygon/.test(f.geometry?.type || ""))
+  // Their outlines, once each.
+  const ids = [...new Set(each.flat().map((n) => n.osm))].filter((id) => !have.has(id));
+  const found = await Promise.all(ids.map((id) => boundaryOf(id, opts)));
+  return found
+    .filter((f) => /Polygon/.test(f?.geometry?.type || ""))
     .map((f) => {
       const bbox = boxOf(f.geometry);
       return { osm: f.properties.osm, name: f.properties.name_en || f.properties.name, kind: "admin", bbox, area: (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]), geometry: f.geometry };

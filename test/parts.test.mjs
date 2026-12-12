@@ -129,7 +129,7 @@ test("offerFor: only big sets: grouped into sectors, then all of them", async ()
 
 test("offerFor: a place with no sets offers its admin children by level", async () => {
   const read = readerOf([
-    feature("r1", "London", square(0, 0, 4), { sets: [], children: ["r2", "r3", "w4"] }),
+    feature("r1", "London", square(0, 0, 4), { sets: [], children: ["r2", "r3", "w4"].map((osm) => ({ osm })) }),
     feature("r2", "Bromley", square(0, 0), { admin_level: 8, kind: "locality" }),
     feature("r3", "Sutton", square(2, 0), { admin_level: 8, kind: "locality" }),
     feature("w4", "Park", square(1, 1), { kind: "park" }),

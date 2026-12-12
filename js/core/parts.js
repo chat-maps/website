@@ -422,7 +422,7 @@ export async function offerFor(osm, opts = {}) {
   if (!f) return null;
   let sets = partSets(f.properties);
   // A place whose parts are places themselves (London's boroughs): its children by level.
-  const kids = f.properties.children ?? [];
+  const kids = (f.properties.children ?? []).map((c) => c.osm);
   // (Only when it has no sets: Chicago's long-gone townships are its children, but its community areas, grouped, are what people know.)
   if (!sets.length && kids.length && kids.length <= 100) {
     const children = (await mapLimit(kids, 24, (k) => reader(opts)(k).catch(() => null))).filter(Boolean);
