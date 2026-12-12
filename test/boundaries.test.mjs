@@ -18,7 +18,7 @@ const opts = { fetch: served, base: "http://test/" };
 test("a place's feature by id: its outline and what's around it", async () => {
   const f = await boundaryOf("r1", opts);
   assert.equal(f.properties.name, "Square");
-  assert.deepEqual(f.properties.neighbours, ["r4"]);
+  assert.deepEqual(f.properties.neighbours, [{ osm: "r4", name: "East", kind: "town", bbox: [1, 0, 2, 1], centre: [1.5, 0.5] }]);
   assert.equal(await boundaryOf("r999", opts), null);
 });
 

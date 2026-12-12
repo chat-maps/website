@@ -16,6 +16,9 @@ import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
 import { countryOf } from "./brands.js";
 
+// A place's parents' ids, nearest first; [] if it has no boundary.
+const parentIds = async (osm, opts) => ((await parentsOf(osm, opts)) ?? []).map((p) => p.osm);
+
 export { layerFilter } from "./filters.js";
 
 let gobPromise = null;
@@ -240,7 +243,7 @@ export async function mapCountries(places, countries, { bbox = null, fetch: fetc
   const middle = ([w, s, e, n]) => [(w + e) / 2, (s + n) / 2];
   try {
     const codes = places?.length
-      ? await Promise.all(places.map(async (p) => countryOf(p.osm, await parentsOf(p.osm, opts), countries) || (p.bbox && at(middle(p.bbox), countries, { ...opts, signal }))))
+      ? await Promise.all(places.map(async (p) => countryOf(p.osm, await parentIds(p.osm, opts), countries) || (p.bbox && at(middle(p.bbox), countries, { ...opts, signal }))))
       : bbox ? [await at(middle(bbox), countries, { ...opts, signal })] : [];
     return [...new Set(codes.filter(Boolean))];
   } catch (err) {
@@ -262,7 +265,7 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
   for (const f of admin) {
     const osm = `r${f.properties["@id"]}`;
     const g = (await boundaryOf(osm, { ...opts, maxBytes: OUTLINE_BYTES }))?.geometry;
-    if (g && /^(Multi)?Polygon$/.test(g.type) && inArea([x, y], [g])) return countryOf(osm, await parentsOf(osm, opts), countries);
+    if (g && /^(Multi)?Polygon$/.test(g.type) && inArea([x, y], [g])) return countryOf(osm, await parentIds(osm, opts), countries);
   }
   return null;
 }
