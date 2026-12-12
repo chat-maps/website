@@ -1,4 +1,5 @@
-# Files not served as part of the site (same format as .gitignore).
+# Files not served as part of the site: tools/build.mjs leaves them out of dist/.
+# Its forms: "dir/" or a path from the repo root.
 .git/
 .github/
 node_modules/

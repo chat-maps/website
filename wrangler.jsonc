@@ -1,5 +1,6 @@
-// Cloudflare Workers settings. The site is static files served from the repo
-// root; .assetsignore keeps the tooling out. worker/index.js adds an upload
+// Cloudflare Workers settings. The site is static files served from dist/,
+// which tools/build.mjs makes from the repo (npm ci runs it): the repo's files
+// but those .assetsignore lists, with the map's code bundled. worker/index.js adds an upload
 // proxy for the site's pictures (PUT /upload/…) and a record of messages the
 // app didn't understand (POST /misses, into the D1 database MISSES); every
 // other request is the static files. Branch builds run `npx wrangler preview`,
@@ -10,7 +11,7 @@
   "name": "chat-map",
   "compatibility_date": "2026-12-09",
   "main": "worker/index.js",
-  "assets": { "directory": ".", "binding": "ASSETS" },
+  "assets": { "directory": "dist", "binding": "ASSETS" },
   "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "bd23c00b-edba-4660-9ca7-f49790c4f896" }],
   // POST /misses: at most 10 a minute from one address.
   "ratelimits": [{ "name": "MISS_LIMIT", "namespace_id": "1034", "simple": { "limit": 10, "period": 60 } }],
