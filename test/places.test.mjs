@@ -1,5 +1,8 @@
 // Tests for js/core/places.js: unit tests on a tiny fake index, plus checks
 // against the real one (named by the pointer in R2; see tools/local-places.mjs).
+// The search itself is data-places' (src/search.js), tested there: these are
+// the app's ranking and merging on top of it, describePlace, spotPlaces and
+// findPlaces.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -30,10 +33,8 @@ const FAKE = [
 ];
 // Built as data-places builds the real one.
 const FAKE_INDEX = build(FAKE, { meta: { format: PLACE_FORMAT }, keyOf: placeKey, scoreOf: placeScore });
-let fetched = [];
 // Serves the pointer at any *.json URL and the index file by range.
 const fakeFetch = async (url, init) => {
-  fetched.push(url);
   if (url.endsWith(".json")) return new Response(JSON.stringify({ url: "fake.bin" }));
   const [a, b] = init.headers.Range.slice(6).split("-").map(Number);
   return new Response(FAKE_INDEX.slice(a, b + 1), { status: 206 });
@@ -50,58 +51,12 @@ test("parsePlace and describePlace", () => {
   assert.equal(describePlace(p), "Kitchener (city) · Ontario, Canada");
 });
 
-test("prefix search, ranked by QRank", async () => {
-  assert.deepEqual((await search("wat")).map((p) => p.osm), ["r2", "r1", "r3"]);
-  assert.deepEqual((await search("wal")).map((p) => p.osm), ["r4"]);
-});
-
-test("words after the name narrow by context", async () => {
-  assert.deepEqual((await search("waterloo qu")).map((p) => p.osm), ["r3"]);
-  assert.deepEqual((await search("waterloo ontario")).map((p) => p.osm), ["r1"]);
-  assert.deepEqual(await search("waterloo texas"), []);
-});
-
-test("regions and countries may be abbreviated", async () => {
-  assert.deepEqual((await search("waterloo on")).map((p) => p.osm), ["r1"]);
-  assert.deepEqual((await search("waterloo, qc")).map((p) => p.osm), ["r3"]);
-  assert.deepEqual((await search("paris tx")).map((p) => p.osm), ["n12"]);
+test("findPlaces reads an abbreviated region or country", async () => {
   assert.deepEqual((await findPlaces(["Paris, TX, USA"], { fetch: fakeFetch, index: "fakeabbr.json" })).found.map((p) => p.osm), ["n12"]);
 });
 
-test("near favours nearby places", async () => {
-  assert.equal((await search("waterloo", { near: [-80.49, 43.45] }))[0].osm, "r1");
-  assert.equal((await search("waterloo", { near: [4.35, 50.85] }))[0].osm, "r2");
-});
-
-test("identical results are merged", async () => {
+test("places that would look the same in a list show once (Paris, city and département)", async () => {
   assert.deepEqual((await search("paris")).map((p) => p.osm), ["r10", "n12"]);
-  // One place under two names shows once.
-  assert.deepEqual((await search("ubc")).map((p) => p.osm), ["r6"]);
-});
-
-test("spaces and punctuation don't matter: st albert, stalbert", async () => {
-  assert.deepEqual((await search("stalbert")).map((p) => p.osm), ["r5"]);
-  assert.deepEqual((await search("st albert")).map((p) => p.osm), ["r5"]);
-  assert.deepEqual((await search("st. albert alberta")).map((p) => p.osm), ["r5"]);
-});
-
-test("a leading 'the' may or may not be in the name: the Annex, the Hague", async () => {
-  assert.deepEqual((await search("the annex")).map((p) => [p.name, p.kind]), [["Annex", "district"]]);
-  assert.deepEqual((await search("the annex toronto")).map((p) => p.name), ["Annex"]);
-  assert.deepEqual((await search("the hague")).map((p) => p.name), ["The Hague"]);
-  assert.deepEqual((await search("the")).map((p) => p.name), ["The Hague"]);
-});
-
-test("one letter waits; unknown prefixes are empty; the index is read once", async () => {
-  fetched = [];
-  assert.deepEqual(await search("w"), []);
-  assert.deepEqual(fetched, []);
-  assert.deepEqual(await search("zz"), []);
-  fetched = [];
-  await search("wat", { index: "cache-test.json" });
-  await search("waterl", { index: "cache-test.json" });
-  assert.deepEqual(fetched.filter((u) => u.endsWith(".json")), ["cache-test.json"]);
-  assert.equal(fetched.length, 2); // the pointer, then one read: this index is one block
 });
 
 // ---- the real index ----
@@ -125,14 +80,6 @@ test("index: two or three letters suggest cities, not tiny places of that name o
   assert.equal((await top("bonn", [13.4, 52.52])).name, "Bonn");
 });
 
-test("index: well-known places come first", async () => {
-  assert.equal((await top("kitchener")).osm, "r2062153");
-  assert.equal((await top("region of waterloo")).osm, "r2062151");
-  assert.equal((await top("waterloo", [-80.49, 43.45])).osm, "r2062154");
-  assert.equal((await top("toronto")).osm, "r324211");
-  assert.equal((await top("canada")).kind, "country");
-});
-
 test("index: of two places about as well known, the one small enough to map, unless the big one is near", async () => {
   const at = async (q, near) => { const p = await top(q, near); return `${p.name}, ${p.context}`; };
   for (const near of [undefined, [-80.5, 43.4], [6.84, 46.26]]) assert.equal(await at("victoria", near), "Victoria, British Columbia, Canada");
@@ -147,23 +94,6 @@ test("index: a place with its region abbreviated (Victoria, BC)", async () => {
   for (const q of ["victoria bc", "Victoria, BC", "Victoria, BC, Canada"]) {
     assert.equal((await findPlaces([q], { fetch: real })).found[0]?.osm, "r2221062", q);
   }
-});
-
-test("index: a boundary with a city's Wikidata item takes its name (Greater London is London)", async () => {
-  const london = await top("london", [-0.1, 51.5]);
-  assert.equal(london.osm, "r175342");
-  assert.equal(london.name, "London");
-  assert.equal(london.context, "England, United Kingdom");
-  // Still found by its own name.
-  assert.equal((await top("greater london")).osm, "r175342");
-});
-
-test("index: point-only cities are included (Copenhagen)", async () => {
-  const cph = await top("copenhagen", [12.57, 55.68]);
-  assert.match(cph.osm, /^n/);
-  assert.equal(cph.context, "Capital Region of Denmark, Denmark");
-  const [w, s, e, n] = cph.bbox;
-  assert.ok(w < 12.57 && e > 12.57 && s < 55.68 && n > 55.68);
 });
 
 const KW_CENTRE = [-80.48, 43.43];
@@ -224,26 +154,6 @@ test("findPlaces splits joined names at 'and', '&', '+', '/' and dashes, not at 
   assert.deepEqual(await findPlaces(["Les Granges du Zzqx, hamlet"], opts), { found: [], missing: ["Les Granges du Zzqx, hamlet"] });
   // (Ski areas are places: Les Portes du Soleil is one, not "Les", "Portes" and "Soleil".)
   assert.deepEqual((await findPlaces(["Les Portes du Soleil, ski area"], opts)).found.map((p) => p.kind), ["ski_area"]);
-});
-
-test("index: places named 'Municipality of …' are found by their short name (Jasper, Alberta)", async () => {
-  const all = await searchPlaces("jasper", { fetch: real });
-  assert.ok(all.some((p) => p.osm === "r6282024" && p.name === "Jasper"), all.map(describePlace).join("; "));
-  assert.equal((await top("jasper", [-117.6, 53.4])).osm, "r6282024");
-  // From far away it's among the first few: the boundary has no population, so it takes the town point's.
-  const fromOntario = await searchPlaces("jasper", { fetch: real, near: KW_CENTRE });
-  assert.ok(fromOntario.slice(0, 3).some((p) => p.osm === "r6282024"), fromOntario.map(describePlace).join("; "));
-  assert.equal((await top("jasper alberta")).osm, "r6282024");
-  // Still found by the long name, and the Region of Waterloo doesn't become a second "Waterloo".
-  assert.equal((await top("municipality of jasper")).osm, "r6282024");
-  assert.ok(!(await searchPlaces("waterloo", { fetch: real, limit: 50 })).some((p) => p.osm === "r2062151"));
-});
-
-test("index: Estonian villages, whose boundary is \"<name> küla\", are found by their name", async () => {
-  const hit = await top("sagadi");
-  assert.equal(hit?.name, "Sagadi");
-  assert.equal(hit.context, "Estonia");
-  assert.equal((await top("sagadi küla"))?.osm, hit.osm);
 });
 
 test("index: ski areas, universities and parks are places (#32, #31, #9)", async () => {

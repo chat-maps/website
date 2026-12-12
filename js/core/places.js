@@ -5,11 +5,13 @@
 // data-places' workflow writes). Opening it reads its table of
 // contents; then each search is at most one request: for a short query, the
 // best 1,000 places under it; otherwise every place under it. The line
-// format (KINDS, normalize, placeKey, placeScore, parsePlace) and its reader
-// (openPlaces) are data-places' own, shared with its builder: see its
-// src/places.js.
+// format (KINDS, normalize, placeKey, placeScore, parsePlace) and the search
+// itself are data-places' own: see its src/places.js and src/search.js. What
+// stays here is the app's: its ranking for what it can map, describePlace,
+// and finding places in a chat message (spotPlaces, findPlaces).
 
-import { KINDS, normalize, placeKey, placeScore, parsePlace, openPlaces } from "../lib/data-places-places.js";
+import { KINDS, normalize, placeKey, placeScore, parsePlace } from "../lib/data-places-places.js";
+import { searchPlaces as search, REGION_ABBR } from "../lib/data-places-search.js";
 
 export { KINDS, normalize, placeKey, placeScore, parsePlace };
 
@@ -19,10 +21,6 @@ export const PLACES = "https://files.furfle.com/site/places/latest.json";
 
 const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city", ski_area: "ski area", protected_area: "protected area" };
 
-// Without spaces: "St. Albert", "st albert" and "stalbert" are one name, as
-// in the index.
-const compact = (s) => s.replace(/ /g, "");
-
 /** "Kitchener (city) · Ontario, Canada"; found by its local name, "Munich (München, city) · Bavaria, Germany". */
 export function describePlace(place) {
   const kind = KIND_LABEL[place.kind] ?? place.kind;
@@ -30,35 +28,8 @@ export function describePlace(place) {
   return `${place.name}${notes ? ` (${notes})` : ""}${place.context ? ` · ${place.context}` : ""}`;
 }
 
-/**
- * A place found under another of its names, as the place: its name to show
- * ("Munich"), and the name it was found by (matched: "München").
- */
-const shown = (p) => (p.display ? { ...p, name: p.display, matched: p.name } : p);
-
 /** Whether a found place is called this (normalised), by its name or the name it was found by. */
 const isNamed = (p, run) => normalize(p.name) === run || (p.matched != null && normalize(p.matched) === run);
-
-// The query must start the name. Words after the name may narrow by context:
-// "waterloo ontario", "london uk".
-function matches(place, query) {
-  const name = normalize(place.name);
-  if (compact(name).startsWith(compact(query))) return true;
-  if (!query.startsWith(name + " ")) return false;
-  const context = normalize(place.context).split(" ");
-  // A region or country may be abbreviated: "victoria bc", "portland or".
-  const has = (t) => context.some((w) => w.startsWith(t)) || (REGION_ABBR[t]?.split(" ").every((w) => context.includes(w)) ?? false);
-  return query.slice(name.length + 1).split(" ").every(has);
-}
-
-// Rough distance in km from a point to a place's box (0 inside it).
-// The gap between two boxes, in km (0 if they touch or overlap).
-function boxDistanceKm([w1, s1, e1, n1], [w2, s2, e2, n2]) {
-  const lat = (Math.max(s1, s2) + Math.min(n1, n2)) / 2;
-  const dx = Math.max(w1 - e2, 0, w2 - e1) * Math.cos((lat * Math.PI) / 180);
-  const dy = Math.max(s1 - n2, 0, s2 - n1);
-  return Math.hypot(dx, dy) * 111;
-}
 
 function distanceKm([lon, lat], [w, s, e, n]) {
   const dx = Math.max(w - lon, 0, lon - e) * Math.cos((lat * Math.PI) / 180);
@@ -74,100 +45,36 @@ const boxKm2 = ([w, s, e, n]) => (e - w) * 111 * Math.cos((((s + n) / 2) * Math.
 const MAPPABLE_KM2 = 20000;
 const TOO_BIG = 40; // about a city's lead from being nearby
 const BIG = 50; // about a country's lead over a big city
+const big = (p) => boxKm2(p.bbox) > MAPPABLE_KM2;
 
-function score(place, query, near) {
-  // (+1 for a name the query starts as whole words: of one place's names,
-  // "ubc" is UBC Vancouver rather than UBCV.)
-  const name = normalize(place.name);
-  const typed = compact(query).length;
-  // q and p are tenths of a power of ten of QRank and population.
-  let s = place.q * 3 + place.p * 0.6 + (`${name} `.startsWith(`${query} `) ? 1 : 0);
-  // The whole name typed: worth more the longer it is. "paris" is Paris, but
-  // "san" is more likely San Francisco than San, Mali.
-  if (compact(name) === compact(query)) s += Math.min(120, 30 * (typed - 1));
-  // A place too big to map (a country, a state) is rarely what's meant
-  // before its whole name is typed.
-  else if (boxKm2(place.bbox) > MAPPABLE_KM2) s -= BIG;
-  // Nearby places first: up to the gap between a town and a world capital.
-  if (near) s += Math.max(0, 90 - 22.5 * Math.log10(1 + distanceKm(near, place.bbox)));
-  return s;
+// The app's own ranking, on data-places' (searchPlaces' adjust): a place too
+// big to map (a country, a state) is rarely what's meant before its whole
+// name is typed; and of two places of that name about as well known
+// (Victoria, Australia, and Victoria, BC), the one that can be mapped, unless
+// the big one is near (data-places adds nearness).
+function mappable(p, { exact }) {
+  if (!exact.includes(p)) return big(p) ? -BIG : 0;
+  return big(p) && exact.some((o) => !big(o) && o.q >= p.q - 3) ? -TOO_BIG : 0;
 }
 
 /**
- * Search places by name, as you type.
+ * Search places by name, as you type: data-places' searchPlaces, ranked for
+ * what the app can map, and places that would look the same in a list
+ * (OSM's two relations for Paris, city and département) shown once.
  * @param {string} query  e.g. "waterl", "waterloo ontario"
- * @param {object} [opts]
- * @param {number} [opts.limit=8]
- * @param {typeof fetch} [opts.fetch]
- * @param {number[]} [opts.near]  [lon, lat] to favour nearby places, e.g. the map centre
- * @param {string} [opts.index]  URL of the JSON naming the index file
- * @param {{bbox: number[], km: number}} [opts.within]  only places within `km` of this box
- *   (places to add to an area: its neighbours, not namesakes abroad)
- * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n] }
+ * @param {object} [opts]  as for data-places' searchPlaces: limit (8), near, within, fetch, index
+ * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n], matched? }
  */
-export async function searchPlaces(query, { limit = 8, near, within, fetch: fetchFn = globalThis.fetch, index = PLACES } = {}) {
-  const q = normalize(query);
-  const c = compact(q);
-  if (!c || /^[a-z0-9]$/.test(c)) return []; // wait for a second letter
-  // Places whose name starts with the query, or that the query starts with
-  // ("waterloo ontario"); for a short query, only the best known of the first.
-  const idx = await loadIndex(index, fetchFn);
-  if (!idx) return [];
-  // "The" may or may not be part of the name: the Hague is "The Hague", the
-  // Annex is "Annex" (OSM's names of neighbourhoods mostly go without it).
-  const queries = /^the ./.test(q) ? [q, q.slice(4)] : [q];
-  const hits = []; // { p, q: the query it matched }
-  for (const query of queries) {
-    const { records } = await idx.lookup(query);
-    for (const r of records) {
-      const p = parsePlace(r.text);
-      if (matches(p, query)) hits.push({ p, q: query });
-    }
-  }
+export async function searchPlaces(query, { limit = 8, index = PLACES, ...opts } = {}) {
+  // More than asked for, as some may be merged.
+  const found = await search(query, { ...opts, index, limit: limit * 2, adjust: mappable });
   const seen = new Set();
-  // Two places of that name about as well known, one too big to map
-  // (Victoria, Australia, and Victoria, BC): the one that can be mapped,
-  // unless the big one is near.
-  const exact = hits.filter((h) => compact(normalize(h.p.name)) === compact(h.q)).map((h) => h.p);
-  const big = (p) => boxKm2(p.bbox) > MAPPABLE_KM2;
-  const outdone = (p) => big(p) && exact.includes(p) && exact.some((o) => !big(o) && o.q >= p.q - 3);
-  return hits
-    .map(({ p, q: query }) => ({ p, s: score(p, query, near) - (outdone(p) ? TOO_BIG : 0) }))
-    .sort((a, b) => b.s - a.s || (a.p.osm < b.p.osm ? -1 : 1))
-    .map((x) => x.p)
+  return found
     .filter((p) => {
-      // OSM sometimes has two relations for one place (e.g. Paris city and
-      // département); a place listed under two names (UBCV, UBC Vancouver)
-      // shows once, under the better match.
       const k = `${p.name}|${p.context}|${p.bbox}`;
-      if (seen.has(k) || seen.has(p.osm)) return false;
-      seen.add(k).add(p.osm);
-      return true;
+      return !seen.has(k) && seen.add(k);
     })
-    .filter((p) => !within || boxDistanceKm(p.bbox, within.bbox) < within.km)
-    .slice(0, limit)
-    .map(shown);
-}
-
-// Per fetch function, then per URL (tests read more than one index).
-const indexCache = new WeakMap();
-
-function loadIndex(url, fetchFn) {
-  if (!indexCache.has(fetchFn)) indexCache.set(fetchFn, new Map());
-  const indexes = indexCache.get(fetchFn);
-  if (!indexes.has(url)) {
-    // (Not from the browser's cache: a new build may be out.)
-    const p = Promise.resolve(fetchFn(url, { cache: "no-cache" }))
-      .then((res) => {
-        if (res.status === 404) return null; // no index: no places
-        if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
-        return res.json();
-      })
-      .then((info) => info && openPlaces(info.url, { fetch: fetchFn }));
-    p.catch(() => indexes.delete(url));
-    indexes.set(url, p);
-  }
-  return indexes.get(url);
+    .slice(0, limit);
 }
 
 /**
@@ -203,14 +110,6 @@ export async function findPlaces(names, opts = {}) {
 
 // Lowercase, accents stripped, words and commas only: "Victoria, BC".
 const normalizeKeepCommas = (s) => ` ${String(s).split(",").map(normalize).join(" , ")} `;
-
-// Abbreviations for regions and countries, after a place name and a comma.
-const REGION_ABBR = Object.fromEntries(
-  ("bc british columbia|ab alberta|sk saskatchewan|mb manitoba|on ontario|qc quebec|nb new brunswick|ns nova scotia|pe prince edward island|pei prince edward island|nl newfoundland|yt yukon|nt northwest territories|nu nunavut|" +
-    "al alabama|ak alaska|az arizona|ar arkansas|ca california|co colorado|ct connecticut|de delaware|fl florida|ga georgia|hi hawaii|id idaho|il illinois|ia iowa|ks kansas|ky kentucky|la louisiana|me maine|md maryland|ma massachusetts|mi michigan|mn minnesota|ms mississippi|mo missouri|mt montana|ne nebraska|nv nevada|nh new hampshire|nj new jersey|nm new mexico|ny new york|nc north carolina|nd north dakota|oh ohio|ok oklahoma|or oregon|pa pennsylvania|ri rhode island|sc south carolina|sd south dakota|tn tennessee|tx texas|ut utah|vt vermont|va virginia|wa washington|wv west virginia|wi wisconsin|wy wyoming|dc district of columbia|" +
-    "uk united kingdom|usa united states|us united states")
-    .split("|").map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)]),
-);
 
 // Abbreviations that are words too ("parks in waterloo on the map"): these
 // only after a comma ("Waterloo, ON").
