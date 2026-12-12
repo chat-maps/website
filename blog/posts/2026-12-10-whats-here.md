@@ -1,6 +1,7 @@
 ---
 title: "What's here - right-click to find out"
 date: 2026-12-10
+description: "Right-click on the map to debug OSM objects."
 ---
 
 Generally, my goal is to interact with Chat Maps via the keyboard.

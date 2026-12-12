@@ -24,6 +24,7 @@
     <link href="https://www.furfle.com/blog/whats-here" />
     <id>https://www.furfle.com/blog/whats-here</id>
     <updated>2026-12-10T00:00:00Z</updated>
+    <summary>Right-click on the map to debug OSM objects.</summary>
     <content type="html">&lt;p&gt;Generally, my goal is to interact with Chat Maps via the keyboard.&lt;/p&gt;
 &lt;p&gt;Sometimes, though, no matter what you type, you just can&amp;#39;t get the right thing to show up. When that happens, you can resort to the mouse  -- zoom and pan to your area of interest, and right-click.&lt;/p&gt;
 &lt;p&gt;That brings up the &amp;quot;what&amp;#39;s here&amp;quot; popup:&lt;/p&gt;
