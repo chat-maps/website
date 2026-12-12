@@ -29,6 +29,7 @@ const LIBS = [
   // The place index's line format and the boundary file's reader
   // (chat-maps/data-places, from GitHub), which its builder shares.
   { name: "data-places", file: "data-places-places.js", bundle: "data-places/places" },
+  { name: "data-places", file: "data-places-search.js", bundle: "data-places/search" },
   { name: "data-places", file: "data-places-fgb.js", bundle: "data-places/fgb" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).

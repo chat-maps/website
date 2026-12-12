@@ -14,7 +14,7 @@
   "dependencies": {
     "@openstreetmap/id-tagging-schema": "^7.3.0",
     "@photostructure/tz-lookup": "11.8.0",
-    "data-places": "https://codeload.github.com/chat-maps/data-places/tar.gz/a776b77a2edba11feebbc63689cc322fd9ad9285",
+    "data-places": "https://codeload.github.com/chat-maps/data-places/tar.gz/77b6dc0531288dc61585b5f9ebc6f741f9b9130b",
     "flatgeobuf": "4.7.0",
     "polygon-clipping": "0.15.7"
   },
