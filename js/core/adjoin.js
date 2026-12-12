@@ -109,7 +109,7 @@ const asPlace = (osm, f) => {
   const bbox = boxOf(f.geometry);
   return { osm, name: f.properties.name_en || f.properties.name, kind: f.properties.kind || "", bbox, geometry: f.geometry };
 };
-const list = (f, key) => JSON.parse(f.properties[key] || "[]");
+const list = (f, key) => f.properties[key] ?? [];
 
 /**
  * Where `added` (a place-index entry: { osm }) lies against the area's

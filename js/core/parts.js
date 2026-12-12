@@ -33,9 +33,7 @@ export const isBig = (bytes) => bytes >= BIG_BYTES;
  * @returns {{ key: string, kind: string, ids: string[], coverage?: number, summary?: { osm, name, centre: number[], size: number }[] }[]}
  */
 export function partSets(props, children = []) {
-  let sets = [];
-  try { sets = JSON.parse(props?.sets || "[]"); } catch {}
-  const out = sets
+  const out = (props?.sets ?? [])
     .filter((s) => s.count >= 2 && (s.coverage ?? 1) >= MIN_COVERAGE)
     .map((s) => ({
       key: s.set, kind: s.kind || "part", ids: s.ids, coverage: s.coverage,
@@ -222,8 +220,7 @@ export const isDowntownName = (name, city = "") => {
 export function downtownPlan(props, name = props?.name_en || props?.name) {
   if (!Number.isFinite(props?.label_lon) || !Number.isFinite(props?.label_lat)) return null;
   const middle = [props.label_lon, props.label_lat];
-  let raw = [];
-  try { raw = JSON.parse(props.sets || "[]"); } catch {}
+  const raw = props.sets ?? [];
   const summed = (s) => (Array.isArray(s.parts) ? s.parts : []).filter((p) => Number.isFinite(p?.lon) && Number.isFinite(p?.lat)).map((p) => ({ osm: p.id, name: p.name_en || p.name, centre: [p.lon, p.lat], size: p.km2 || 0 }));
   const named = raw.flatMap((s) => summed(s).filter((p) => isDowntownName(p.name, name) && kmBetween(middle, p.centre) <= 3).map((p) => ({ p, s })))
     .sort((a, b) => kmBetween(middle, a.p.centre) - kmBetween(middle, b.p.centre))[0];
@@ -425,8 +422,7 @@ export async function offerFor(osm, opts = {}) {
   if (!f) return null;
   let sets = partSets(f.properties);
   // A place whose parts are places themselves (London's boroughs): its children by level.
-  let kids = [];
-  try { kids = JSON.parse(f.properties.children || "[]"); } catch {}
+  const kids = f.properties.children ?? [];
   // (Only when it has no sets: Chicago's long-gone townships are its children, but its community areas, grouped, are what people know.)
   if (!sets.length && kids.length && kids.length <= 100) {
     const children = (await mapLimit(kids, 24, (k) => reader(opts)(k).catch(() => null))).filter(Boolean);
