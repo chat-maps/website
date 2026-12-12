@@ -17,6 +17,17 @@ Area box): then layers keep only what falls inside those places' outlines.
 Run `npm run serve` and open http://localhost:8000/ (the map is at `/map`).
 It serves the folder the way Cloudflare does, with `/map` from `map.html`; a
 plain static server works too if you open `/map.html`. Run tests with `npm test`.
+Both use the sources as they are: no build needed while working.
+
+What Cloudflare serves is `dist/`, made by `tools/build.mjs` when `npm ci` runs
+(`npm run build` reruns it; not in git): the repo's files, minus those
+`.assetsignore` lists, with the map's code bundled and minified into
+`js/core/main.<hash>.js` (plus `chunk.<hash>.js` for code loaded with
+`import()`), which `map.html` is rewritten to load, and the worker that reads
+OSM data the same way (`js/core/gobworker.<hash>.js`). Those hashed files are
+cached for good (`dist/_headers`); everything else, `map.html` included, is
+checked on every visit, so a new deploy reaches everyone on their next visit.
+`node tools/serve.mjs 8000 dist` serves the build.
 
 ## The site
 
@@ -26,7 +37,7 @@ plain static server works too if you open `/map.html`. Run tests with `npm test`
 - `/blog` is the blog. Write a post as Markdown in `blog/posts/<slug>.md`
   (`blog/posts/example.md` shows the format), run `npm run blog`, and commit
   the pages it writes (`blog.html`, `blog/<slug>.html`, `blog/feed.xml`).
-  There's no build step on the host; a test fails if those pages are out of date.
+  The deploy doesn't make them; a test fails if those pages are out of date.
 - Pictures (blog posts, the home page's gallery) live in the chat-maps R2
   bucket, not the repo: `node tools/media.mjs blog shot.webp` uploads one and
   prints the address to use (`https://files.furfle.com/site/blog/…`).

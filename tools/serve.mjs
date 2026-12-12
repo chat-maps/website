@@ -1,14 +1,15 @@
 // A local server that serves the site the way Cloudflare does: /map is
 // map.html, /blog/x is blog/x.html, /about is about.html.
 //
-//   node tools/serve.mjs [port]     (default 8000)
+//   node tools/serve.mjs [port] [dir]     (default 8000, the repo; dist for the build)
 
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(fileURLToPath(new URL("..", import.meta.url)));
+const repo = join(fileURLToPath(new URL("..", import.meta.url)));
+const root = process.argv[3] ? join(repo, process.argv[3], "/") : repo; // dist: the build
 const port = Number(process.argv[2]) || 8000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
 const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);

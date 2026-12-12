@@ -6,7 +6,8 @@
     "test": "node --test test/*.test.mjs",
     "blog": "node tools/blog.mjs",
     "serve": "node tools/serve.mjs",
-    "postinstall": "node tools/deps.mjs"
+    "build": "node tools/build.mjs",
+    "postinstall": "node tools/deps.mjs && node tools/build.mjs"
   },
   "keywords": [],
   "author": "",
