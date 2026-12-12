@@ -5,8 +5,20 @@
   <link href="https://www.furfle.com/blog" />
   <link rel="self" href="https://www.furfle.com/blog/feed.xml" />
   <id>https://www.furfle.com/blog</id>
-  <updated>2026-12-09T12:00:00Z</updated>
+  <updated>2026-12-12T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
+  <entry>
+    <title>`@cldellow/places`: a reusable autosuggest/boundary library</title>
+    <link href="https://www.furfle.com/blog/introducing-cldellow-places" />
+    <id>https://www.furfle.com/blog/introducing-cldellow-places</id>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <summary>Introducing @cldellow/places, an npm package for querying OSM data.</summary>
+    <content type="html">&lt;p&gt;Many of my projects are built by freeloading on GitHub&amp;#39;s generous Action compute allowance for public projects. They publish static datasets to R2 (like my &lt;a href=&quot;https://www.furfle.com/blog/building-serverless-autosuggest&quot;&gt;autosuggest service&lt;/a&gt;) which are then consumed in the browser, with no long-lived servers needed.&lt;/p&gt;
+&lt;p&gt;I&amp;#39;ve often wondered if other people could use these. A &lt;a href=&quot;https://community.openstreetmap.org/t/current-and-future-osm-querying-tools-overpass-and-alternatives-for-public-applications/150989/40&quot;&gt;recent discussion in the OSM forum&lt;/a&gt; gave me the kick in the pants needed to actually package something up.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;&lt;code&gt;@cldellow/places&lt;/code&gt;&lt;/a&gt; is now available on npm.&lt;/p&gt;
+&lt;p&gt;It provides a browser-based API, or an &lt;code&gt;npx&lt;/code&gt; CLI wrapper.&lt;/p&gt;
+&lt;p&gt;See the &lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;package page&lt;/a&gt; for more info, or visit &lt;a href=&quot;https://chat-maps.github.io/data-places/demo/&quot;&gt;the demo page&lt;/a&gt; to get a sense of what&amp;#39;s available.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Mapping census data in Chat Maps</title>
     <link href="https://www.furfle.com/blog/mapping-census-data-in-chat-maps" />

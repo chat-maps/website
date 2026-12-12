@@ -96,3 +96,9 @@ test("the home page lists the latest posts, newest first, between its markers", 
   assert.deepEqual([...out.matchAll(/href="\/blog\/(\w)"/g)].map((m) => m[1]), ["b", "c", "a"].slice(0, LATEST));
   assert.equal(withLatest(out, [post("a", "2026-01-01"), post("b", "2026-03-01"), post("c", "2026-02-01"), post("e", "2025-01-01")]), out);
 });
+
+test("a post's tab title is plain text: code shows without its backticks", () => {
+  const files = build([{ slug: "p", title: "`@cldellow/places`: a library", date: "2026-12-12", description: "", draft: false, html: "<p>x</p>" }]);
+  assert.match(files["blog/p.html"], /<title>@cldellow\/places: a library · Chat Maps<\/title>/);
+  assert.match(files["blog/p.html"], /<h1><code>@cldellow\/places<\/code>: a library<\/h1>/);
+});

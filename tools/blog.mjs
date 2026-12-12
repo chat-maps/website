@@ -47,6 +47,8 @@ const md = new Marked({
 });
 export const markdown = (src) => md.parse(src).trim();
 export const inline = (src) => md.parseInline(src);
+// A title as plain text, for the browser tab: `code` without its backticks.
+export const plainTitle = (src) => src.replace(/`([^`]*)`/g, "$1");
 
 // "---\nkey: value\n---\nbody" → { meta, body }.
 export function frontMatter(src) {
@@ -127,7 +129,7 @@ export function build(posts, intro = "") {
   const files = {};
   for (const p of shown) {
     files[`blog/${p.slug}.html`] = page({
-      title: `${p.title} · Chat Maps`,
+      title: `${plainTitle(p.title)} · Chat Maps`,
       ogTitle: p.title,
       description: p.description,
       url: `/blog/${p.slug}`,
