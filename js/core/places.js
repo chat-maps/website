@@ -1,15 +1,15 @@
 // Place search over a static index (built by chat-maps/data-places from
 // OpenStreetMap boundaries and places, ranked by Wikidata QRank). No server:
-// the index is one prefixshards file (chat-maps/prefixshards) in the chat-maps
+// the index is one prefixshards file (data-places' src/prefixshards) in the chat-maps
 // R2 bucket, named by the pointer PLACES (site/places/latest.json, which
 // data-places' workflow writes). Opening it reads its table of
 // contents; then each search is at most one request: for a short query, the
 // best 1,000 places under it; otherwise every place under it. The line
-// format (KINDS, normalize, placeKey, placeScore, parsePlace) is data-places' own, shared
-// with its builder: see its src/places.js.
+// format (KINDS, normalize, placeKey, placeScore, parsePlace) and its reader
+// (openPlaces) are data-places' own, shared with its builder: see its
+// src/places.js.
 
-import { open } from "../lib/prefixshards.js";
-import { KINDS, normalize, placeKey, placeScore, parsePlace } from "../lib/data-places-places.js";
+import { KINDS, normalize, placeKey, placeScore, parsePlace, openPlaces } from "../lib/data-places-places.js";
 
 export { KINDS, normalize, placeKey, placeScore, parsePlace };
 
@@ -80,7 +80,8 @@ function score(place, query, near) {
   // "ubc" is UBC Vancouver rather than UBCV.)
   const name = normalize(place.name);
   const typed = compact(query).length;
-  let s = place.q * 10 + place.p * 3 + (`${name} `.startsWith(`${query} `) ? 1 : 0);
+  // q and p are tenths of a power of ten of QRank and population.
+  let s = place.q * 3 + place.p * 0.6 + (`${name} `.startsWith(`${query} `) ? 1 : 0);
   // The whole name typed: worth more the longer it is. "paris" is Paris, but
   // "san" is more likely San Francisco than San, Mali.
   if (compact(name) === compact(query)) s += Math.min(120, 30 * (typed - 1));
@@ -129,7 +130,7 @@ export async function searchPlaces(query, { limit = 8, near, within, fetch: fetc
   // unless the big one is near.
   const exact = hits.filter((h) => compact(normalize(h.p.name)) === compact(h.q)).map((h) => h.p);
   const big = (p) => boxKm2(p.bbox) > MAPPABLE_KM2;
-  const outdone = (p) => big(p) && exact.includes(p) && exact.some((o) => !big(o) && o.q >= p.q - 1);
+  const outdone = (p) => big(p) && exact.includes(p) && exact.some((o) => !big(o) && o.q >= p.q - 3);
   return hits
     .map(({ p, q: query }) => ({ p, s: score(p, query, near) - (outdone(p) ? TOO_BIG : 0) }))
     .sort((a, b) => b.s - a.s || (a.p.osm < b.p.osm ? -1 : 1))
@@ -162,7 +163,7 @@ function loadIndex(url, fetchFn) {
         if (!res.ok) throw new Error(`place index: HTTP ${res.status} for ${url}`);
         return res.json();
       })
-      .then((info) => info && open(info.url, { fetch: fetchFn, keyOf: placeKey, scoreOf: placeScore }));
+      .then((info) => info && openPlaces(info.url, { fetch: fetchFn }));
     p.catch(() => indexes.delete(url));
     indexes.set(url, p);
   }
@@ -220,14 +221,15 @@ const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purpl
 // A name followed by one of these is a street or a feature, not a town
 // ("king street", "victoria park", "waterloo park").
 const FEATURE_WORDS = new Set(["street", "st", "road", "rd", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "way", "lane", "park", "square", "lake", "river", "creek", "trail", "school", "university", "college", "mall", "station", "hospital", "library", "church"]);
-const MAJOR_Q = 17; // qrank bucket of well-known places: Toronto, London, Paris
+// QRank buckets are tenths of a power of ten (data-places' places.js).
+const MAJOR_Q = 57; // well-known places, QRank 500,000 and up: Toronto, London, Paris
 export const NEARBY_KM = 100;
 // A name right after these is said as a place ("bus routes in toledo", "ski
 // runs at whistler blackcomb"): the best match will do, if it's known enough
-// (Toledo, Ohio: 16; Guelph: 15), not a hamlet that happens to share a word
-// ("parks in town": Town, Wales, 8).
+// (Toledo, Ohio, and Guelph: QRank over 100,000), not a hamlet that happens
+// to share a word ("parks in town": Town, Wales, under 1,000).
 const PLACE_WORDS = new Set(["in", "at", "near", "around"]);
-const SAID_Q = 12;
+const SAID_Q = 40; // QRank 10,000
 const DESTINATIONS = new Set(["ski_area", "university", "park", "protected_area"]);
 
 /**

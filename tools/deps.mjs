@@ -30,8 +30,6 @@ const LIBS = [
   // (chat-maps/data-places, from GitHub), which its builder shares.
   { name: "data-places", file: "data-places-places.js", bundle: "data-places/places" },
   { name: "data-places", file: "data-places-fgb.js", bundle: "data-places/fgb" },
-  // The place index's reader (chat-maps/prefixshards, from GitHub).
-  { name: "prefixshards", file: "prefixshards.js", bundle: "prefixshards" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },
