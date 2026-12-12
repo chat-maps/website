@@ -37,7 +37,8 @@ export const slugOf = (text) => text.toLowerCase().replace(/<[^>]+>/g, "").repla
 
 // Every picture in a post says whose map it shows, as its Markdown title,
 // so the credit can go under it: ![Victoria's parks](https://…/parks.webp "osm").
-// "none" for a picture that isn't a map (a crop of the chat, say).
+// "none" for a picture that isn't a map (a crop of the chat, say); any other
+// title is the credit itself, in Markdown.
 export const CREDITS = {
   osm: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   google: "Map data © Google",
@@ -56,7 +57,7 @@ const md = new Marked({
     },
     image({ href, title, text }) {
       const img = `<img src="${esc(href)}" alt="${esc(text)}">`;
-      const credit = CREDITS[title];
+      const credit = title in CREDITS ? CREDITS[title] : md.parseInline(title);
       return credit ? `${img}<small class="credit">${credit}</small>` : img;
     },
     paragraph({ tokens }) {
@@ -70,7 +71,7 @@ const md = new Marked({
 /** The pictures in a post's Markdown with no credit mark: their addresses. */
 export function uncredited(src) {
   const missing = [];
-  md.walkTokens(md.lexer(src), (t) => { if (t.type === "image" && !(t.title in CREDITS)) missing.push(t.href); });
+  md.walkTokens(md.lexer(src), (t) => { if (t.type === "image" && !t.title?.trim()) missing.push(t.href); });
   return missing;
 }
 export const markdown = (src) => md.parse(src).trim();
@@ -98,7 +99,7 @@ export function readPost(file, src) {
   const { meta, body } = frontMatter(src);
   if (!meta.title) throw new Error(`${file}: no title (add "title: …" to the front matter)`);
   const missing = uncredited(body);
-  if (missing.length) throw new Error(`${file}: say whose map each picture shows, as its title (${CREDIT_KEYS}), e.g. ![…](${missing[0]} "osm"). Not marked: ${missing.join(", ")}`);
+  if (missing.length) throw new Error(`${file}: say whose map each picture shows, as its title (${CREDIT_KEYS}, or the credit itself), e.g. ![…](${missing[0]} "osm"). Not marked: ${missing.join(", ")}`);
   if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(meta.date || "")) throw new Error(`${file}: no date, or not YYYY-MM-DD or YYYY-MM-DDTHH:MM (add "date: 2026-12-09" to the front matter)`);
   return { slug, title: meta.title, date: meta.date, description: meta.description || "", draft: /^(true|yes)$/i.test(meta.draft || ""), html: markdown(body) };
 }

@@ -109,6 +109,8 @@ test("a picture says whose map it is, and the credit goes under it", () => {
   assert.match(osm, /href="https:\/\/www\.openstreetmap\.org\/copyright"/);
   assert.match(markdown('![Pins](https://x/g.webp "google")'), /<small class="credit">Map data © Google<\/small>/);
   assert.equal(markdown('![The chat](https://x/c.webp "none")'), '<figure><img src="https://x/c.webp" alt="The chat"></figure>');
+  // Any other title is the credit itself.
+  assert.match(markdown('![Their map](https://x/t.webp "Map by **them**")'), /<small class="credit">Map by <strong>them<\/strong><\/small>/);
   // In a sentence, it stays in the paragraph.
   assert.match(markdown('See ![a](https://x/a.webp "osm") here.'), /^<p>See <img [^>]+><small class="credit">/);
 });
