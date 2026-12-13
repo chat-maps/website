@@ -156,16 +156,36 @@ export async function spotPlaces(text, opts = {}) {
   // "waterloo, on", "lexington ky"): that place, wherever it is. Abbreviations
   // that are words too ("on", "me") only after a comma.
   const withCommas = normalizeKeepCommas(text);
+  // The searches below run one by one, each on what the last found; the index's
+  // blocks they read (by how each query starts) are asked for here, all at once,
+  // so they wait for one read, not one each ("parks in kitchener": three).
+  const qualified = (i, n, q) => {
+    const run = words.slice(i, i + n).join(" ");
+    const qual = words.slice(i + n, i + n + q);
+    const comma = withCommas.includes(` ${run} , ${qual[0]} `);
+    const abbr = qual.length === 1 && REGION_ABBR[qual[0]] && (comma || !WORDLIKE_ABBR.has(qual[0]));
+    return { run, expanded: abbr ? REGION_ABBR[qual[0]] : qual.join(" ") };
+  };
+  const ahead = new Set();
+  for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
+    for (let i = 0; i + n < words.length; i++) {
+      for (let q = Math.min(3, words.length - i - n); q >= 1; q--) { const { run, expanded } = qualified(i, n, q); ahead.add(`${run} ${expanded}`); }
+    }
+  }
+  for (let n = Math.min(4, words.length); n >= 1; n--) {
+    for (let i = 0; i + n <= words.length; i++) {
+      const run = words.slice(i, i + n).join(" ");
+      if (!(n === 1 && (COLOUR_WORDS.has(run) || run.length < 3))) ahead.add(run);
+    }
+  }
+  for (const q of ahead) searchPlaces(q, { ...opts, limit: 1 }).catch(() => {});
   for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
     for (let i = 0; i + n < words.length; i++) {
       if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;
       const run = words.slice(i, i + n).join(" ");
       for (let q = Math.min(3, words.length - i - n); q >= 1; q--) {
-        const qual = words.slice(i + n, i + n + q);
-        if (qual.some((w, k) => taken.has(i + n + k))) continue;
-        const comma = withCommas.includes(` ${run} , ${qual[0]} `);
-        const abbr = qual.length === 1 && REGION_ABBR[qual[0]] && (comma || !WORDLIKE_ABBR.has(qual[0]));
-        const expanded = abbr ? REGION_ABBR[qual[0]] : qual.join(" ");
+        if (words.slice(i + n, i + n + q).some((w, k) => taken.has(i + n + k))) continue;
+        const { expanded } = qualified(i, n, q);
         const cands = await searchPlaces(`${run} ${expanded}`, { ...opts, limit: 5 });
         const hit = cands.find((c) => {
           if (!isNamed(c, run)) return false;
