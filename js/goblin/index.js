@@ -8,27 +8,33 @@
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
+import { decodeTile } from "./codec.js";
+
 const TYPES = { n: "node", w: "way", r: "relation" };
 const SUFFIX = { node: [1], way: [2, 0], relation: [3] }; // openmaptiles: osm id * 10 + suffix
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
-async function gunzipJson(res) {
-  const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
-  return JSON.parse(await new Response(stream).text());
-}
+const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
+// "goblin-0": gzipped JSON; "goblin-1": gzipped binary (js/goblin/codec.js).
+const FORMATS = {
+  "goblin-0": { ext: "json.gz", read: async (res) => JSON.parse(await gunzip(res).text()) },
+  "goblin-1": { ext: "bin.gz", read: async (res) => decodeTile(new Uint8Array(await gunzip(res).arrayBuffer())) },
+};
 
 export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 64 } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
+  const format = FORMATS[index.format || "goblin-0"];
+  if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
   const cache = new Map(); // tip -> promise of records
   const loadTile = (tip) => {
     let p = cache.get(tip);
     if (!p) {
-      p = fetchFn(`${base}/tiles/${tip}.json.gz`).then((r) => {
+      p = fetchFn(`${base}/tiles/${tip}.${format.ext}`).then((r) => {
         if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
-        return gunzipJson(r);
+        return format.read(r);
       });
       p.catch(() => cache.delete(tip));
       cache.set(tip, p);

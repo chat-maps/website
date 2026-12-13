@@ -68,15 +68,19 @@ const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(p
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {
-  const [goblin, gob] = await Promise.all([openGoblin(GOBLIN_URL), typeof Worker === "undefined" ? openHere() : openWorker()]);
+  const goblin = await openGoblin(GOBLIN_URL);
+  // The GOB only once a query is outside the sidecar: opening it (its header and
+  // catalog, from a 140 GB file) is seconds the sidecar's own queries needn't wait.
+  let gobPromise = null;
+  const gob = () => (gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => { gobPromise = null; throw err; }));
   const e = goblin.extent;
   const inside = (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
   return {
-    info: { ...gob.info, goblin: goblin.info },
-    tileCount: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).length : gob.tileCount(bbox)),
-    tileBytes: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0) : gob.tileBytes(bbox)),
+    info: { goblin: goblin.info },
+    tileCount: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).length : (await gob()).tileCount(bbox)),
+    tileBytes: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0) : (await gob()).tileBytes(bbox)),
     query: async (q) => {
-      if (!inside(q.bbox)) return gob.query(q);
+      if (!inside(q.bbox)) return (await gob()).query(q);
       const { filter, area, ...rest } = q;
       return keepInArea(await goblin.query({ ...rest, filter: makeFilter(filter) }), area);
     },

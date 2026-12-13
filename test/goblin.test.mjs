@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
+import { encodeTile, decodeTile } from "../js/goblin/codec.js";
 
 const tile = [
   { t: "n", id: 5, tags: { amenity: "cafe" }, p: [-80.5, 43.4], tl: true },
@@ -31,4 +32,17 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.equal(cafes.features.length, 1);
   const away = await g.query({ bbox: [-80.45, 43.2, -80.4, 43.25], filter: () => true });
   assert.equal(away.features.length, 0);
+});
+
+test("goblin: the binary format reads back the same records, and the same features", async () => {
+  assert.deepEqual(decodeTile(encodeTile(tile)), tile);
+  const bin = {
+    "/index.json": JSON.stringify({ format: "goblin-1", source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }] }),
+    "/tiles/1.bin.gz": gzipSync(encodeTile(tile)),
+  };
+  const binFetch = async (url) => new Response(bin[url.slice("base".length)], { status: bin[url.slice("base".length)] ? 200 : 404 });
+  const bbox = [-80.7, 43.2, -80.4, 43.5];
+  const a = await (await openGoblin("base", { fetch })).query({ bbox, filter: () => true });
+  const b = await (await openGoblin("base", { fetch: binFetch })).query({ bbox, filter: () => true });
+  assert.deepEqual(b.features, a.features);
 });
