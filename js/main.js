@@ -20,7 +20,7 @@ import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
-import { filterTest, opsFor, OP_WORDS, describeFilter, addFilter } from "./core/where.js";
+import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./core/where.js";
 import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
@@ -29,7 +29,7 @@ import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
@@ -1909,40 +1909,125 @@ function setWhere(l, where, what) {
   $("#undo").disabled = state.busy || !state.history.length;
 }
 
-// The layer's filters as chips, and a row to add one: a field, a condition, a value.
+// The layer's filters ("show only"), a card each that reads as a phrase,
+// its controls by the kind of field (js/core/where.js filterCard): values
+// to pick as chips (open now, what a park has, cuisine), a number at least
+// or at most, or blank / has a value; "+ Filter by…" adds one. Issue #168.
+let filterDraft = null; // { layer, field, op? }: a card picked from "+ Filter by…", nothing chosen in it yet
+const TOP_CHOICES = 8; // a field with more values: chips for the commonest, the rest from "+ add…"
 function filterRows(l) {
-  const fields = (state.fields.get(l.id) || []).filter((f) => f.label);
+  // (Not those that are only a popup's words: open now's "now", "until 9 pm".)
+  const fields = (state.fields.get(l.id) || []).filter((f) => f.label && f.filter !== false);
   if (!fields.length) return null;
   const byKey = (k) => fields.find((f) => f.key === k);
-  const chips = (l.where || []).map((w, i) => el("span", { class: "chip", title: "click ✕ to show them all again" }, describeFilter(w, byKey(w.field)),
-    el("button", { class: "icon", title: "remove this filter", onclick: () => setWhere(l, l.where.filter((_, j) => j !== i), `unfilter ${describeFilter(w, byKey(w.field))}`) }, "✕")));
-  const row = el("div", { class: "row wrap filter-add" });
-  let field = fields[0], op = opsFor(field)[0];
-  const draw = () => {
-    const ops = opsFor(field);
-    if (!ops.includes(op)) op = ops[0];
-    const fieldSel = el("select", { title: "a column, or another of the layer's facts", onchange: (e) => { field = byKey(e.target.value); draw(); } },
-      fields.map((f) => el("option", { value: f.key, selected: f === field }, f.label)));
-    const opSel = el("select", { onchange: (e) => { op = e.target.value; draw(); } }, ops.map((o) => el("option", { value: o, selected: o === op }, OP_WORDS[o])));
-    const classes = (field.classes || []).filter((c) => c.value !== field.missing);
-    const value = op === ">=" || op === "<="
-      ? el("input", { type: "number", step: "any", placeholder: "number", style: "width: 7em" })
-      : op === "in" || op === "out" ? el("select", {}, classes.map((c) => el("option", { value: String(c.value) }, c.label))) : null;
-    const add = () => {
-      let w = { field: field.key, op };
-      if (op === ">=" || op === "<=") { const n = parseFloat(value.value); if (!Number.isFinite(n)) return value.focus(); w.value = n; }
-      if (op === "in" || op === "out") w.value = [classes.find((c) => String(c.value) === value.value)?.value ?? value.value];
-      // Another value of a category it's already filtered by: either one.
-      const had = op === "in" && (l.where || []).find((x) => x.field === w.field && x.op === "in");
-      if (had) w = { ...w, value: [...new Set([...had.value, ...w.value])] };
-      setWhere(l, addFilter(l.where, w), `filter ${describeFilter(w, field)}`);
-    };
-    row.replaceChildren(fieldSel, opSel, ...(value ? [value] : []), el("button", { class: "small", onclick: add, title: "show only the ones that pass" }, "Add"));
+  const where = l.where || [];
+  const fc = state.data.get(l.id);
+  const all = fc?._all || fc;
+  // (The values to pick come from everything the layer read, not what the filters leave.)
+  const choicesOf = (f) => filterChoices(f, all?.features || []);
+  const set = (w2, what) => setWhere(l, w2, what);
+  const draft = filterDraft?.layer === l.id && byKey(filterDraft.field) && !where.some((w) => w.field === filterDraft.field) ? filterDraft : null;
+  if (filterDraft && !draft) filterDraft = null;
+  const close = (fieldKey, i) => () => {
+    if (filterDraft?.field === fieldKey) filterDraft = null;
+    if (i === null) return renderPanel();
+    const w = where[i];
+    set(where.filter((_, j) => j !== i), `unfilter ${describeFilter(w, byKey(w.field))}`);
   };
-  draw();
+  const card = (fieldKey, i, ...body) => el("div", { class: "fcard" }, el("button", { class: "icon rm", title: "remove this filter", onclick: close(fieldKey, i) }, "✕"), ...body);
+
+  // Values to pick: all of them as chips, or (many) the commonest and those picked, and a list to add from.
+  const classCard = (f, w, i) => {
+    const picked = w?.value || [];
+    // (Values nothing has, as of now, aren't offered: "hours not understood" when every hour is read.)
+    const choices = choicesOf(f).filter((c) => c.count || picked.includes(c.value));
+    const shape = filterCard(f, choices.length);
+    const toggle = (v) => {
+      const w2 = toggleValue(where, f.key, v);
+      const now = w2.find((x) => x.field === f.key);
+      // The last one unpicked: the card stays, empty, until its ✕.
+      filterDraft = now ? null : { layer: l.id, field: f.key };
+      set(w2, now ? `filter ${describeFilter(now, f)}` : `unfilter ${f.label}`);
+    };
+    const chip = (c) => el("button", { class: `fchip${picked.includes(c.value) ? " on" : ""}`, onclick: () => toggle(c.value) },
+      c.label, el("span", { class: "n" }, String(c.count)));
+    const head = [];
+    if (shape.label) head.push(el("span", { class: "flabel" }, f.label));
+    if (shape.match) head.push(el("select", { class: "fmatch", title: "any of: one of them is enough; all of: each must be there", disabled: picked.length < 2,
+      onchange: (e) => { const w2 = setMatch(where, f.key, e.target.value); set(w2, `filter ${describeFilter(w2.find((x) => x.field === f.key), f)}`); } },
+      el("option", { value: "in", selected: w?.op !== "all" }, "any of"), el("option", { value: "all", selected: w?.op === "all" }, "all of")));
+    let body;
+    if (shape.many) {
+      const list = `fl-${l.id}-${f.key.replace(/\W/g, "_")}`;
+      const add = el("input", { class: "fadd", list, placeholder: "+ add…", title: "type to find one", onchange: (e) => {
+        const c = choices.find((x) => x.label.toLowerCase() === e.target.value.trim().toLowerCase());
+        // (Out of the box first: the editor isn't rebuilt under the cursor.)
+        if (c) e.target.blur();
+        if (c && !picked.includes(c.value)) toggle(c.value); else e.target.value = "";
+      } });
+      const shown = choices.filter((c, j) => j < TOP_CHOICES || picked.includes(c.value));
+      body = [...shown.map(chip), add,
+        el("datalist", { id: list }, choices.filter((c) => !shown.includes(c)).map((c) => el("option", { value: c.label }, `${c.count}`)))];
+    } else body = choices.map(chip);
+    return card(f.key, i ?? null, head.length ? el("div", { class: "frow" }, ...head) : null, el("div", { class: "frow chips" }, ...body));
+  };
+
+  // A number at least / at most, or blank / has a value.
+  const NUM_OPS = [">=", "<=", "blank", "set"];
+  const numberCard = (f, w, i) => {
+    const op = w?.op || draft?.op || ">=";
+    const save = (op2, v) => {
+      const keep = where.filter((_, j) => j !== i);
+      if ((op2 === ">=" || op2 === "<=") && !Number.isFinite(v)) { filterDraft = { layer: l.id, field: f.key, op: op2 }; return i === null ? renderPanel() : set(keep, `unfilter ${f.label}`); }
+      filterDraft = null;
+      const w2 = { field: f.key, op: op2, ...(op2 === ">=" || op2 === "<=" ? { value: v } : {}) };
+      set(addFilter(keep, w2), `filter ${describeFilter(w2, f)}`);
+    };
+    const num = op === ">=" || op === "<=";
+    const input = num ? el("input", { type: "number", step: "any", class: "fnum", value: w && Number.isFinite(w.value) ? w.value : "", placeholder: "number",
+      title: "press Enter, or click elsewhere, to apply", onchange: (e) => { e.target.blur(); save(op, parseFloat(e.target.value)); } }) : null;
+    const sel = el("select", { onchange: (e) => save(e.target.value, w?.value) }, NUM_OPS.map((o) => el("option", { value: o, selected: o === op }, OP_WORDS[o])));
+    return card(f.key, i ?? null, el("div", { class: "frow" }, el("span", { class: "flabel" }, f.label), sel, input,
+      num && w && f.format ? el("span", { class: "muted" }, f.format(w.value)) : null));
+  };
+
+  // Text: blank or has a value.
+  const textCard = (f, w, i) => {
+    const sel = el("select", { onchange: (e) => { filterDraft = null; const w2 = { field: f.key, op: e.target.value }; set(addFilter(where.filter((_, j) => j !== i), w2), `filter ${describeFilter(w2, f)}`); } },
+      w ? null : el("option", { value: "", selected: true, disabled: true }, "choose…"),
+      ["blank", "set"].map((o) => el("option", { value: o, selected: w?.op === o }, OP_WORDS[o])));
+    return card(f.key, i ?? null, el("div", { class: "frow" }, el("span", { class: "flabel" }, f.label), sel));
+  };
+
+  // "drop amtrak" (from the chat): values hidden, each with its ✕.
+  const hiddenCard = (f, w, i) => card(f.key, i, el("div", { class: "frow" }, el("span", { class: "flabel" }, f?.label || w.field), el("span", { class: "muted" }, "not")),
+    el("div", { class: "frow chips" }, w.value.map((v) => el("button", { class: "fchip on", title: "show these again", onclick: () => {
+      const rest = w.value.filter((x) => x !== v);
+      set(rest.length ? where.map((x, j) => (j === i ? { ...w, value: rest } : x)) : where.filter((_, j) => j !== i), `unfilter ${f?.label || w.field}: not ${v}`);
+    } }, `${f?.classes?.find((c) => c.value === v)?.label ?? v} ✕`))));
+
+  const cardFor = (f, w, i) => {
+    if (w?.op === "out") return hiddenCard(f, w, i);
+    if (w?.op === "blank" || w?.op === "set") return f.type === "number" ? numberCard(f, w, i) : textCard(f, w, i);
+    const shape = filterCard(f);
+    return shape.kind === "number" ? numberCard(f, w, i) : shape.kind === "classes" ? classCard(f, w, i) : textCard(f, w, i);
+  };
+  const cards = where.map((w, i) => (byKey(w.field) ? cardFor(byKey(w.field), w, i) : null)).filter(Boolean);
+  if (draft) cards.push(cardFor(byKey(draft.field), null, null));
+
+  // "+ Filter by…": the fields not filtered yet (a number may take a second bound).
+  const free = fields.filter((f) => f.type === "number" ? where.filter((w) => w.field === f.key).length < 2 : !where.some((w) => w.field === f.key)).filter((f) => f.key !== draft?.field);
+  const hint = (f) => { const k = filterCard(f).kind; if (k === "number") return "a number"; if (k === "text") return "blank or not"; const n = choicesOf(f).filter((c) => c.count).length; return `${n} choice${n === 1 ? "" : "s"}`; };
+  const adder = free.length ? el("select", { class: "fby", title: "show only the ones that pass a test on one of the layer's facts", onchange: (e) => { filterDraft = { layer: l.id, field: e.target.value }; renderPanel(); } },
+    el("option", { value: "", selected: true, disabled: true }, "+ Filter by…"),
+    ...groupedOptions(free, (f) => el("option", { value: f.key }, `${f.label} · ${hint(f)}`))) : null;
+
+  const shown = fc ? insideOnly(fc).features.length : 0;
+  const count = fc?._filtered ? `${shown} of ${shown + fc._filtered}` : fc ? `all ${shown} shown` : "";
   return el("div", { class: "filters" },
-    el("div", { class: "row wrap" }, el("span", {}, "show only"), ...(chips.length ? chips : [el("span", { class: "muted" }, "all of them")])),
-    row);
+    el("div", { class: "frow fhead" }, el("strong", {}, "Show only"), el("span", { class: "spacer" }), el("span", { class: "muted", title: state.status.get(l.id) || "" }, count)),
+    ...cards,
+    adder);
 }
 
 function setExcluded(l, props, out) {
@@ -3034,11 +3119,13 @@ function layerDetails(l, i) {
       : null,
     // Filters on its fields (js/core/where.js): "show only" those with no Date sold, 3+ beds…
     filterRows(l),
-    el("div", { class: "row" },
-      el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ up"),
-      el("button", { class: "small", disabled: i === spec.layers.length - 1, onclick: move(1), title: "draw over the layer below" }, "↓ down"),
+    el("div", { class: "row order" },
+      el("span", { class: "muted" }, "Layer order:"),
+      el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ move up"),
+      el("button", { class: "small", disabled: i === spec.layers.length - 1, onclick: move(1), title: "draw over the layer below" }, "↓ move down"),
       el("span", { class: "spacer" }),
-      el("span", { class: "muted" }, state.status.get(l.id) || ""),
+      // (With filters, their header says how many.)
+      (state.fields.get(l.id) || []).some((f) => f.label) ? null : el("span", { class: "muted" }, state.status.get(l.id) || ""),
     ),
     el("div", { class: "row" },
       el("label", { title: "hide it for now; it stays on the legend, greyed out, and isn't exported" },
