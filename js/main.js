@@ -2086,8 +2086,9 @@ async function undo() {
 // Suggestions as a message is typed (setupPinSuggest): pins, and places.
 let chatSuggest = null;
 
-// (The goblin spike's yardstick.) How long a message took: from Enter, or for a link
-// that asks for a map (?q=), from the page's start, until the map is drawn and idle.
+// How long a message took: from Enter, or for a link that asks for a map (?q=),
+// from the page's start, until the map is drawn and idle. Shown in the chat (on
+// this branch, with which data answered).
 let timeFromLoad = false;
 const mapSettled = () => new Promise((resolve) => {
   const t = setTimeout(resolve, 30000);
