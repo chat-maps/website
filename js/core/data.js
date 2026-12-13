@@ -94,7 +94,10 @@ async function openWithGoblin() {
       if (!inside(q.bbox)) return (await gob()).query(q);
       const { filter, area, ...rest } = q;
       // A filter by ID can't be answered from a tile's head (js/goblin/themes.js): every theme.
-      return keepInArea(await goblin.query({ ...rest, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) }), area);
+      const fc = await goblin.query({ ...rest, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) });
+      // (An experiment: what each query read, for tools/goblin/profile.cjs.)
+      console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.bytes / 1e6).toFixed(2)} MB`);
+      return keepInArea(fc, area);
     },
   };
 }
