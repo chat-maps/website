@@ -2,7 +2,8 @@
 // An experiment: read OSM features from a "goblin" sidecar (tools/goblin/build.mjs)
 // instead of the GOB. A sidecar keeps every tagged feature's tags and IDs, but a
 // feature the basemap's vector tiles draw keeps only a label point and a bbox: its
-// shape is drawn from the tiles, picked out by ID ("@tile", for js/main.js). Whatever
+// shape is drawn from the tiles, picked out by ID ("@tile", for js/main.js), and below
+// zoom 14, where the tiles leave out small things, from a coarse outline. Whatever
 // the tiles lack keeps its geometry (rounded to ~1 m, simplified to ~5 m).
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
@@ -82,7 +83,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             stats.fromTiles++;
           }
           if (r.m) properties["@members"] = r.m.map(([mt, mid, role]) => `${TYPES[mt]}/${mid}${role ? ` ${role}` : ""}`);
-          out.push({ type: "Feature", id: `${type}/${r.id}`, properties, geometry: r.g || { type: "Point", coordinates: r.p } });
+          // A coarse outline, for below zoom 14, where the tiles leave small things out ("_ov": js/main.js).
+          if (!r.g && r.o) properties._ov = true;
+          out.push({ type: "Feature", id: `${type}/${r.id}`, properties, geometry: r.g || r.o || { type: "Point", coordinates: r.p } });
         }
       }
       return { type: "FeatureCollection", features: out, stats };

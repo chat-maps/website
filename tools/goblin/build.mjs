@@ -22,13 +22,19 @@ const clean = (tags) => { const o = {}; let n = 0; for (const k in tags) if (k !
 const isBuilding = (t) => t.building !== undefined || t['building:part'] !== undefined;
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
 const TOL = 4.5e-5; // ~5 m in degrees of latitude
+// Zoomed out (below 14), the tiles leave out what would be small at that zoom, so a
+// feature drawn from them keeps a coarse outline too: simplified to ~a pixel at zoom
+// 12, in ~10 m steps. Under a few pixels across it's a dot instead. OVERVIEW=0: none.
+const OVERVIEW = process.env.OVERVIEW !== '0';
+const TOL_O = 1.3e-4, MIN_O = 4e-4;
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
 
-function simplify(pts) {
+function simplify(pts, tol = TOL) {
   const n = pts.length; if (n < 3) return pts;
   const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; const stack = [[0, n - 1]];
   while (stack.length) {
     const [a, b] = stack.pop(); const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, L = Math.hypot(dx, dy) || 1e-12;
-    let best = -1, bd = TOL;
+    let best = -1, bd = tol;
     for (let k = a + 1; k < b; k++) { const d = Math.abs((pts[k][0] - ax) * dy - (pts[k][1] - ay) * dx) / L; if (d > bd) { bd = d; best = k; } }
     if (best >= 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
   }
@@ -48,6 +54,21 @@ function lossyGeometry(g) {
     case 'GeometryCollection': return { type: 'GeometryCollection', geometries: g.geometries.map(lossyGeometry) };
   }
   return g;
+}
+// The coarse outline, or none when it would be a dot anyway.
+function overview(g) {
+  const [w, s, e, n] = bboxOf(g);
+  if (e - w < MIN_O && n - s < MIN_O) return undefined;
+  const line = (pts, ring) => { const o = []; for (const [x, y] of simplify(pts, TOL_O)) { const p = [r4(x), r4(y)]; const l = o[o.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) o.push(p); } return ring && o.length < 4 ? null : o; };
+  const rings = (rs) => { const out = rs.map((r) => line(r, true)); return out[0] ? out.filter(Boolean) : null; };
+  switch (g.type) {
+    case 'LineString': return { type: 'LineString', coordinates: line(g.coordinates) };
+    case 'MultiLineString': return { type: 'MultiLineString', coordinates: g.coordinates.map((l) => line(l)) };
+    case 'Polygon': { const r = rings(g.coordinates); return r ? { type: 'Polygon', coordinates: r } : undefined; }
+    case 'MultiPolygon': { const ps = g.coordinates.map(rings).filter(Boolean); return ps.length ? { type: 'MultiPolygon', coordinates: ps } : undefined; }
+    case 'GeometryCollection': { const gs = g.geometries.map(overview).filter(Boolean); return gs.length ? { type: 'GeometryCollection', geometries: gs } : undefined; }
+  }
+  return undefined;
 }
 const allPoints = (g) => g.type === 'Point' ? [g.coordinates] : g.type === 'GeometryCollection' ? g.geometries.flatMap(allPoints) : g.coordinates.flat(g.type === 'MultiPolygon' ? 2 : g.type === 'LineString' || g.type === 'MultiPoint' ? 0 : 1);
 function bboxOf(g) {
@@ -101,7 +122,7 @@ for (const tip of tips) {
       const g = wayGeometry(f);
       rec.b = bboxOf(g); rec.p = labelPoint(g);
       if (isBuilding(tags)) { rec.tl = inTiles[1].has(id) ? true : 'blob'; stats.buildings++; }
-      else if (inTiles[1].has(id)) rec.tl = true;
+      else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
       // Members as IDs: local members by index, foreign ones through their tile's export table.
@@ -114,7 +135,14 @@ for (const tip of tips) {
       rec.m = members;
       const bb = bboxFromBox(f.bounds);
       rec.b = bb.map(r5);
-      if (inTiles[2].has(id)) { rec.tl = true; rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)]; }
+      if (inTiles[2].has(id)) {
+        rec.tl = true;
+        rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
+        if (OVERVIEW && !isBuilding(tags) && (bb[2] - bb[0] >= MIN_O || bb[3] - bb[1] >= MIN_O)) {
+          const { geometry } = await relationGeometry(tip, f, getTile);
+          if (geometry) { rec.o = overview(geometry); rec.p = labelPoint(geometry); }
+        }
+      }
       else {
         if (!relCache.has(id)) {
           const { geometry } = await relationGeometry(tip, f, getTile);

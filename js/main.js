@@ -350,13 +350,13 @@ function addTileShapes(l, raw, { vis, lineColor, width, fill }) {
   const poly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
   for (const sl of VT_FILLS) {
     map.addLayer({
-      id: `u:${l.id}:vt:${sl}:fill`, type: "fill", source: "openmaptiles", "source-layer": sl, filter: ["all", among, poly],
+      id: `u:${l.id}:vt:${sl}:fill`, type: "fill", source: "openmaptiles", minzoom: 14, "source-layer": sl, filter: ["all", among, poly],
       layout: { visibility: fill ? vis : "none" }, paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
   }
   for (const sl of VT_LINES) {
     map.addLayer({
-      id: `u:${l.id}:vt:${sl}:line`, type: "line", source: "openmaptiles", "source-layer": sl, filter: among,
+      id: `u:${l.id}:vt:${sl}:line`, type: "line", source: "openmaptiles", minzoom: 14, "source-layer": sl, filter: among,
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" }, paint: { "line-color": lineColor, "line-width": byZoom((f) => width * f) },
     }, labelsBefore);
   }
@@ -402,7 +402,8 @@ function renderMap() {
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
-    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
+    // (A goblin feature's coarse outline only below zoom 14, where the tiles don't draw it: js/goblin.)
+    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true], ["any", ["!=", ["get", "_ov"], true], ["<", ["zoom"], 14]]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // A heatmap (js/core/heat.js): its points as a density, so many per km² at
     // every zoom; nothing else of the layer is drawn.
