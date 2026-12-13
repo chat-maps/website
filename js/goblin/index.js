@@ -12,6 +12,7 @@ import { decodeTile } from "./codec.js";
 import { themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
+const TILES_AT_ONCE = 32;
 const SUFFIX = { node: [1], way: [2, 0], relation: [3] }; // openmaptiles: osm id * 10 + suffix
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
@@ -214,7 +215,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       progress();
       const loaded = [];
       let next = 0;
-      await Promise.all(Array.from({ length: Math.min(6, tiles.length) }, async () => {
+      // Tiles read at once: a tile's reads are small, and the file's host (HTTP/2)
+      // takes many at a time, so a box's tiles needn't wait in rounds.
+      await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
