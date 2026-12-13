@@ -6,11 +6,17 @@ import { openGob } from '../../js/gob/index.js';
 import { allTiles } from '../../js/gob/archive.js';
 
 const N = +(process.argv[2] || 40);
-const gob = await openGob();
+import { open as fsOpen } from 'node:fs/promises';
+// GOB=path reads a local bundle and measures every tile; otherwise the planet GOB, sampled.
+let gob, local = process.env.GOB;
+if (local) {
+  const fh = await fsOpen(local);
+  gob = await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } });
+} else gob = await openGob();
 const codes = new Map(gob.meta.strings.map((s, i) => [s, i]));
 const tips = [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()].filter(t => gob.catalog.tiles.get(t)?.size);
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
-const sample = [...new Set(Array.from({ length: N }, () => tips[Math.floor(rnd() * tips.length)]))];
+const sample = local ? tips : [...new Set(Array.from({ length: N }, () => tips[Math.floor(rnd() * tips.length)]))];
 
 class W { constructor() { this.a = []; } v(n) { n = Math.floor(n); while (n >= 128) { this.a.push((n % 128) | 128); n = Math.floor(n / 128); } this.a.push(n); }
   s(n) { this.v(n < 0 ? -2 * n - 1 : 2 * n); } str(x) { const b = Buffer.from(x); this.v(b.length); for (const c of b) this.a.push(c); } }
@@ -114,8 +120,10 @@ for (let k = 0; k < sample.length; k += LIMIT) {
     done++;
   }));
 }
-const planet = gob.info.size ?? 72729500391;
+const planet = local ? (await fh2size(local)) : (gob.info.size ?? 72729500391);
 console.log(`${done} tiles, GOB ${(gobBytes / 1e6).toFixed(1)} MB compressed`);
-variants.forEach(([name], j) => console.log(`${name.padEnd(48)} ${(100 * tot[j] / gobBytes).toFixed(0).padStart(4)}%  ~${(planet * tot[j] / gobBytes / 1e9).toFixed(1)} GB planet`));
+variants.forEach(([name], j) => console.log(`${name.padEnd(48)} ${(100 * tot[j] / gobBytes).toFixed(0).padStart(4)}%  ~${(planet * tot[j] / gobBytes / 1e9).toFixed(1)} GB ${local ? 'whole file' : 'planet'}`));
 const sect = variants.find(v => v[1].sections)[1].sections, st = Object.values(sect).reduce((a, b) => a + b, 0);
 console.log('sections at 1 m, full buildings (each deflated alone):', Object.entries(sect).map(([k, v]) => `${k} ${(100 * v / st).toFixed(0)}%`).join(', '));
+
+async function fh2size(p) { const { stat } = await import('node:fs/promises'); return (await stat(p)).size; }
