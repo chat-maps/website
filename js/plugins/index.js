@@ -104,6 +104,11 @@
 //   top           how many values get a class of their own (8)
 //   none          the missing class's label, where "no <label> given" reads
 //                 badly ("nothing mapped inside")
+//   filter        false: not offered by the editor's "show only" (words for
+//                 a popup, "now": "open until 9 pm")
+//   selfNamed     its classes' labels say what they are without the field's
+//                 own ("open now", "closed now"): the editor's filter leaves
+//                 the field's name out
 //
 // A number field (type: "number") has a number per feature, kept by enrich
 // or read by value(props); null where there is none. Its classes aren't
@@ -219,6 +224,32 @@ function fitClasses(f, texts) {
   if (ranked.length > top.length) classes.push({ value: "other", label: "other" });
   classes.push({ value: "none", label: f.none || `no ${f.label} given` });
   return { classes, missing: "none" };
+}
+
+/**
+ * The values a filter on `field` can pick (js/core/where.js), with how many
+ * of the features (those in the area) have each: [{ value, label, count }].
+ * A fitted field's every value, commonest first (not only its top ones),
+ * then its missing one; other fields' classes, in order. Number fields: none.
+ */
+export function filterChoices(field, features = []) {
+  if (!field || isNumberField(field)) return [];
+  const inside = features.filter((f) => !f.properties?._outside);
+  if (isFitField(field)) {
+    const n = new Map();
+    let none = 0;
+    for (const f of inside) {
+      const vs = new Set(splitValues(field, f.properties?.[field.prop]));
+      if (!vs.size) none++;
+      for (const v of vs) n.set(v, (n.get(v) || 0) + 1);
+    }
+    const out = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, count]) => ({ value, label: humanize(value), count }));
+    if (none) out.push({ value: "none", label: field.none || `no ${field.label} given`, count: none });
+    return out;
+  }
+  const n = new Map();
+  for (const f of inside) { const c = classOf(field, f.properties); if (c) n.set(c.value, (n.get(c.value) || 0) + 1); }
+  return (field.classes || []).map((c) => ({ value: c.value, label: c.label, count: n.get(c.value) || 0 }));
 }
 
 /**

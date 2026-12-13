@@ -53,7 +53,7 @@ export default {
   appliesTo,
   fields: {
     now: {
-      label: "open now", why: WHY, popup: false,
+      label: "open now", why: WHY, popup: false, selfNamed: true,
       classes: [
         { value: "open", label: "open now", color: "#16a34a" },
         { value: "closed", label: "closed now", color: "#9ca3af" },
@@ -67,7 +67,7 @@ export default {
       colorByWhy: "open now green, closed grey, from opening_hours",
     },
     // In words: the row's first fact and the popup's.
-    next: { label: "now", why: WHY, popup: "top", fact: true, replacesFact: "hours" },
+    next: { label: "now", why: WHY, popup: "top", fact: true, replacesFact: "hours", filter: false },
   },
   enrich(features, { set }) {
     for (const [f, v] of facts(features, new Date())) { set(f, "now", v.now); set(f, "next", v.next); }

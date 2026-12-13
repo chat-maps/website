@@ -236,3 +236,55 @@ test("filterRequest: 'exclude indian' hides a cuisine of restaurants", () => {
   const only = filterRequest("only italian or pizza", [{ layer, fields }]);
   assert.deepEqual(all.filter((f) => filterTest(only.where, fields)(f.properties)).map((f) => f.properties.name), ["Curry & Pizza", "Luigi's"]);
 });
+
+// ---- the editor's filter cards (chat-maps/website#168) ----
+import { filterCard, toggleValue, setMatch } from "../js/core/where.js";
+import { filterChoices } from "../js/plugins/index.js";
+
+const HAS = { key: "inside.has", prop: "_inside.has", label: "has", fit: true, multiple: true, missing: "none", none: "nothing mapped inside", classes: [] };
+const PARKS = [{ "_inside.has": "dog park;soccer field;playground" }, { "_inside.has": "dog park;playground" }, { "_inside.has": "soccer field" }, {}];
+const parksWith = (where) => { const t = filterTest(where, [HAS]); return PARKS.map((r, i) => (t(r) ? i : null)).filter((i) => i !== null); };
+
+test("where: a list's values, any of them or all of them", () => {
+  assert.deepEqual(parksWith([{ field: "inside.has", op: "in", value: ["dog park", "soccer field"] }]), [0, 1, 2], "a dog park or a soccer field");
+  assert.deepEqual(parksWith([{ field: "inside.has", op: "all", value: ["dog park", "soccer field"] }]), [0], "a dog park and a soccer field");
+  assert.ok(isFilter({ field: "inside.has", op: "all", value: ["dog park"] }));
+  assert.equal(describeFilter({ field: "inside.has", op: "all", value: ["dog park", "soccer field"] }, HAS), "has: dog park and soccer field");
+  assert.deepEqual(addFilter([{ field: "inside.has", op: "in", value: ["dog park"] }], { field: "inside.has", op: "all", value: ["pool"] }), [{ field: "inside.has", op: "all", value: ["pool"] }], "one list of values per field");
+});
+
+test("where: a category's missing value picks the features without one", () => {
+  // (scenario's "blank" is its missing class: the row with no scenario.)
+  assert.deepEqual(pick([{ field: "sheet.c12", op: "in", value: ["none"] }]), [3]);
+});
+
+test("filter cards: which controls a field gets", () => {
+  const OPEN = { key: "open.now", label: "open now", selfNamed: true, classes: [{ value: "open", label: "open now" }, { value: "closed", label: "closed now" }], missing: "none" };
+  assert.deepEqual(filterCard(OPEN, 4), { kind: "classes", label: false, match: false, many: false }, "open now's values say it all");
+  assert.deepEqual(filterCard(HAS, 6), { kind: "classes", label: true, match: true, many: false }, "a list: any of or all of");
+  assert.equal(filterCard(HAS, 30).many, true, "too many values to show them all");
+  assert.equal(filterCard(HAS, 10).many, false, "8 values, other and none: all shown");
+  assert.equal(filterCard(FIELDS[1]).kind, "number");
+  assert.equal(filterCard({ ...FIELDS[1], classes: [{ value: 1, label: "≤ $1M" }] }).kind, "number", "a number field's colour ranges aren't values to pick");
+  assert.equal(filterCard(FIELDS[0]).kind, "text");
+});
+
+test("filter cards: picking and unpicking values, and any of / all of", () => {
+  let where = toggleValue(undefined, "inside.has", "dog park");
+  assert.deepEqual(where, [{ field: "inside.has", op: "in", value: ["dog park"] }]);
+  where = toggleValue(where, "inside.has", "soccer field");
+  where = setMatch(where, "inside.has", "all");
+  assert.deepEqual(where, [{ field: "inside.has", op: "all", value: ["dog park", "soccer field"] }]);
+  where = toggleValue(toggleValue(where, "inside.has", "dog park"), "inside.has", "soccer field");
+  assert.deepEqual(where, [], "the last one unpicked: no filter");
+  const other = [{ field: "sheet.c16", op: ">=", value: 3 }];
+  assert.deepEqual(toggleValue(other, "inside.has", "pool"), [...other, { field: "inside.has", op: "in", value: ["pool"] }], "other filters stay");
+});
+
+test("filter choices: every value of a list with how many have it, then the missing one", () => {
+  const fs = PARKS.map((properties) => ({ properties }));
+  assert.deepEqual(filterChoices(HAS, fs).map((c) => [c.label, c.count]), [["Dog park", 2], ["Playground", 2], ["Soccer field", 2], ["nothing mapped inside", 1]]);
+  const scenario = FIELDS[3];
+  assert.deepEqual(filterChoices(scenario, ROWS.map((properties) => ({ properties }))).map((c) => [c.label, c.count]), [["us", 3], ["either", 1], ["blank", 1]]);
+  assert.deepEqual(filterChoices(FIELDS[1], []), [], "numbers: none");
+});
