@@ -2,21 +2,25 @@
 // (worker/index.js), to files.furfle.com/site/goblin/<name>/.
 //   node tools/goblin/upload.mjs OUTDIR NAME
 // The token: CLOUDFLARE_API_TOKEN, or added by a proxy, as for tools/media.mjs.
-import { readFile, readdir } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
 
 const [dir, name] = process.argv.slice(2);
 const UPLOAD = process.env.MEDIA_UPLOAD || "https://www.furfle.com/upload/";
-const auth = `Bearer ${process.env.CLOUDFLARE_API_TOKEN || "from-proxy"}`;
+// curl, not fetch: it goes through the environment's proxy, which may add the token.
+const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : ["-H", "Authorization: Bearer from-proxy"];
 const files = [...(await readdir(`${dir}/tiles`)).map((f) => `tiles/${f}`), "index.json"]; // the index last
 let done = 0;
 
 async function put(file) {
-  const body = await readFile(`${dir}/${file}`);
   const type = file.endsWith(".json") ? "application/json" : "application/gzip";
   for (let attempt = 1; ; attempt++) {
-    const res = await fetch(`${UPLOAD}goblin/${name}/${file}`, { method: "PUT", headers: { authorization: auth, "content-type": type }, body });
-    if (res.ok) break;
-    if (attempt === 4) throw new Error(`${file}: HTTP ${res.status} ${await res.text()}`);
+    const { stdout } = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", "-X", "PUT", ...auth, "-H", `content-type: ${type}`, "--data-binary", `@${dir}/${file}`, `${UPLOAD}goblin/${name}/${file}`]).catch((e) => ({ stdout: String(e.code) }));
+    if (stdout === "200") break;
+    if (attempt === 4) throw new Error(`${file}: HTTP ${stdout}`);
     await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
   }
   if (++done % 100 === 0) console.log(`${done}/${files.length}`);
