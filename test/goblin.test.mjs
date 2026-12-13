@@ -46,3 +46,27 @@ test("goblin: the binary format reads back the same records, and the same featur
   const b = await (await openGoblin("base", { fetch: binFetch })).query({ bbox, filter: () => true });
   assert.deepEqual(b.features, a.features);
 });
+
+test("goblin themes: a head's probes never rule out a theme that holds a match", async () => {
+  const { headOf, themesFor, themeOf } = await import("../js/goblin/themes.js");
+  const recs = [
+    { t: "w", id: 1, tags: { highway: "footway", name: "Iron Horse Trail" }, p: [0, 0] },
+    { t: "w", id: 2, tags: { highway: "footway" }, p: [0, 0] },
+    { t: "n", id: 3, tags: { amenity: "cafe", name: "Matter of Taste", cuisine: "coffee_shop" }, p: [0, 0] },
+    { t: "w", id: 4, tags: { building: "yes", "addr:street": "King Street" }, p: [0, 0] },
+  ];
+  const head = headOf(recs, { keys: new Set(["highway", "amenity", "building", "cuisine"]) });
+  const filters = [
+    (t) => t.highway === "footway" && !("name" in t), // footways without a name
+    (t) => t.highway === "footway" && t.name === undefined,
+    (t) => t.amenity === "cafe",
+    (t) => t.cuisine === "coffee_shop",
+    (t) => t["addr:street"] === "King Street",
+    (t) => Object.keys(t).length > 3,
+  ];
+  for (const f of filters) {
+    const need = themesFor(head, f);
+    for (const r of recs) if (f(r.tags, "way", r.id)) assert.ok((need >> themeOf(r)) & 1, `${f} needs ${r.id}'s theme`);
+  }
+  assert.equal(themesFor(head, (t) => t.amenity === "school"), 0);
+});

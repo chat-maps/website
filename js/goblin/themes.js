@@ -5,7 +5,8 @@
 // and types it's in. A query's filter runs on the probes to pick the themes.
 //
 // A probe keeps a tag's value when it's a vocabulary word or common in the tile, and
-// the key isn't a name, address, note or the like; otherwise only the key ("stripped"). A filter that reads a stripped key's
+// the key is one a query can test (tools/goblin/keys.mjs) but not a name, address,
+// note or the like; otherwise only the key ("stripped"). A filter that reads a stripped key's
 // value, or lists the keys, can't be answered from the probe: the probe's themes are
 // read ("maybe"). So a theme left out never holds a match.
 
@@ -96,7 +97,7 @@ export function hintsOf([name, ...args]) {
 
 /** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …],
  *  names: per theme, its names' Bloom filter (base64), or null }. */
-export function headOf(records) {
+export function headOf(records, { keys = null } = {}) {
   const uses = new Map();
   for (const r of records) for (const [k, v] of Object.entries(r.tags)) uses.set(`${k}=${v}`, (uses.get(`${k}=${v}`) || 0) + 1);
   const probes = new Map();
@@ -104,11 +105,14 @@ export function headOf(records) {
     const kept = {}, stripped = [];
     for (const k of Object.keys(r.tags).sort()) {
       const v = r.tags[k];
-      if (!DESCRIPTIVE.test(k) && (WORD.test(v) || uses.get(`${k}=${v}`) >= MIN_USES)) kept[k] = v;
+      if (!DESCRIPTIVE.test(k) && (!keys || keys.has(k)) && (WORD.test(v) || uses.get(`${k}=${v}`) >= MIN_USES)) kept[k] = v;
       else stripped.push(k);
     }
-    const key = JSON.stringify([kept, stripped]);
-    const p = probes.get(key) || [kept, stripped, 0, 0];
+    // One probe per distinct kept tags in a theme: the keys stripped are all its
+    // records' (a key stripped from any of them reads as "maybe" for all).
+    const key = themeOf(r) + JSON.stringify(kept);
+    const p = probes.get(key) || [kept, new Set(), 0, 0];
+    for (const k of stripped) p[1].add(k);
     p[2] |= { n: 1, w: 2, r: 4 }[r.t];
     p[3] |= 1 << themeOf(r);
     probes.set(key, p);
@@ -118,7 +122,7 @@ export function headOf(records) {
     const set = named[themeOf(r)];
     for (const k of [...NAME_KEYS, "brand"]) if (typeof r.tags[k] === "string") for (const e of entries(r.tags[k])) set.add(e);
   }
-  return { probes: [...probes.values()], names: named.map((set) => (set.size ? toBase64(bloom(set)) : null)) };
+  return { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]), names: named.map((set) => (set.size ? toBase64(bloom(set)) : null)) };
 }
 
 const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
@@ -132,7 +136,8 @@ export function themesFor(head, filter) {
     let unsure = false;
     const tags = new Proxy(kept, {
       get: (t, k) => { if (gone.has(k)) unsure = true; return t[k]; },
-      has: (t, k) => k in t || gone.has(k),
+      // (A stripped key is in some of the probe's records, maybe not all: "maybe".)
+      has: (t, k) => { if (gone.has(k)) unsure = true; return k in t || gone.has(k); },
       ownKeys: (t) => { unsure = true; return Reflect.ownKeys(t); },
       getOwnPropertyDescriptor: (t, k) => { unsure = true; return Reflect.getOwnPropertyDescriptor(t, k); },
     });

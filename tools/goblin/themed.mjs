@@ -8,12 +8,15 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile } from "../../js/goblin/codec.js";
 import { THEMES, themeOf, headOf } from "../../js/goblin/themes.js";
+import { queryKeys } from "./keys.mjs";
 
 const [src, out] = process.argv.slice(2);
 const index = JSON.parse(await readFile(`${src}/index.json`, "utf8"));
 await mkdir(out, { recursive: true });
 const fh = await open(`${out}/tiles.pack`, "w");
 const gz = (b) => gzipSync(b, { level: 9 });
+// The keys a query can test: only theirs keep values in a head. (KEYS=all: every key.)
+const keys = process.env.KEYS === "all" ? null : queryKeys();
 // A shape bigger than this (as JSON) is read apart: about 1,500 points.
 const BIG = 20000;
 let offset = 0, heads = 0, bigBytes = 0;
@@ -38,7 +41,7 @@ for (const t of index.tiles) {
     }
     return out;
   });
-  const head = gz(JSON.stringify({ ...headOf(records), big }));
+  const head = gz(JSON.stringify({ ...headOf(records, { keys }), big }));
   const parts = THEMES.map(() => []);
   for (const r of records) parts[themeOf(r)].push(r);
   const chunks = parts.map((rs) => (rs.length ? gz(encodeTile(rs)) : Buffer.alloc(0)));
