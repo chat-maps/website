@@ -75,10 +75,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
   // requests] for it (js/core/data.js adds them up for the timer).
-  // withNames: the way names too, in the same read, unless the head is read already.
-  const loadHead = (t, reads, withNames = false) => {
+  // With its way names, in the same read: they're small (some KB), and a later query
+  // that needs them (the gap filling after a layer's) then needn't wait for a read.
+  const loadHead = (t, reads) => {
     const key = `${t.tip}h`, nkey = `${t.tip}n`;
-    const both = withNames && t.wayNames > 0 && !cache.has(key) && !cache.has(nkey);
+    const both = t.wayNames > 0 && !cache.has(key) && !cache.has(nkey);
     const read = [`${base}|${key}`, t.head, !cache.has(key)];
     reads.push(read);
     if (!both) return cached(key, async () => {
@@ -161,7 +162,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     const t = byTip.get(tip);
     const useWays = ways && !everything && t.wayNames > 0;
-    const h = await loadHead(t, reads, useWays);
+    const h = await loadHead(t, reads);
     let need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
     if (useWays && need) need &= themesWithWays(await loadWayNames(t, reads), names);
     const r = await loadThemes(t, need, reads);
