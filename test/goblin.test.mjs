@@ -1,0 +1,34 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+
+const tile = [
+  { t: "n", id: 5, tags: { amenity: "cafe" }, p: [-80.5, 43.4], tl: true },
+  { t: "w", id: 7, tags: { building: "yes", name: "Mall" }, b: [-80.51, 43.39, -80.49, 43.41], p: [-80.5, 43.4], tl: "blob" },
+  { t: "w", id: 8, tags: { highway: "footway" }, b: [-80.6, 43.3, -80.59, 43.31], p: [-80.595, 43.305], g: { type: "LineString", coordinates: [[-80.6, 43.3], [-80.59, 43.31]] } },
+  { t: "r", id: 9, tags: { type: "multipolygon", leisure: "park" }, b: [-80.52, 43.38, -80.48, 43.42], p: [-80.5, 43.4], tl: true, m: [["w", 11, "outer"]] },
+];
+const files = {
+  "/index.json": JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }] }),
+  "/tiles/1.json.gz": gzipSync(JSON.stringify(tile)),
+};
+const fetch = async (url) => new Response(files[url.slice("base".length)], { status: files[url.slice("base".length)] ? 200 : 404 });
+
+test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () => {
+  const g = await openGoblin("base", { fetch });
+  assert.deepEqual(g.extent, [-81, 43, -80, 44]);
+  const fc = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true });
+  const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
+  assert.deepEqual(byId["node/5"].properties["@tile"], [51]);
+  assert.deepEqual(byId["way/7"].properties["@tile"], [72, 70]);
+  assert.equal(byId["way/7"].properties["@blob"], true);
+  assert.equal(byId["way/8"].geometry.type, "LineString");
+  assert.equal(byId["way/8"].properties["@tile"], undefined);
+  assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112, 110]);
+  assert.deepEqual(byId["relation/9"].properties["@members"], ["way/11 outer"]);
+  const cafes = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: (t) => t.amenity === "cafe" });
+  assert.equal(cafes.features.length, 1);
+  const away = await g.query({ bbox: [-80.45, 43.2, -80.4, 43.25], filter: () => true });
+  assert.equal(away.features.length, 0);
+});

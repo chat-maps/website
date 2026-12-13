@@ -337,6 +337,31 @@ function dotRadius(fc) {
 let highlighted = null; // the hovered thing, see highlight()
 let listHover = false; // highlighted from the layer's list, see hoverItem()
 let listMatches = null; // the things the layer's list is filtered to, highlighted while nothing's hovered: { base, refs, key }; see setListMatches()
+// The basemap tiles' shapes of a goblin layer's features ("@tile": their IDs in
+// the openmaptiles source), as fills and lines in the layer's colour.
+const VT_FILLS = ["building", "water", "landuse", "landcover", "park", "aeroway"];
+const VT_LINES = ["transportation", "waterway", "aeroway", "boundary", "building", "water", "landuse", "landcover", "park"];
+function addTileShapes(l, raw, { vis, lineColor, width, fill }) {
+  if (!map.getSource("openmaptiles")) return;
+  const ids = new Set();
+  for (const f of raw.features) for (const id of f.properties["@tile"] || []) ids.add(id);
+  if (!ids.size) return;
+  const among = ["match", ["id"], [...ids], true, false];
+  const poly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
+  for (const sl of VT_FILLS) {
+    map.addLayer({
+      id: `u:${l.id}:vt:${sl}:fill`, type: "fill", source: "openmaptiles", "source-layer": sl, filter: ["all", among, poly],
+      layout: { visibility: fill ? vis : "none" }, paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
+    }, labelsBefore);
+  }
+  for (const sl of VT_LINES) {
+    map.addLayer({
+      id: `u:${l.id}:vt:${sl}:line`, type: "line", source: "openmaptiles", "source-layer": sl, filter: among,
+      layout: { visibility: vis, "line-join": "round", "line-cap": "round" }, paint: { "line-color": lineColor, "line-width": byZoom((f) => width * f) },
+    }, labelsBefore);
+  }
+}
+
 // The opacities a layer was drawn with (renderMap), to put back after a highlight.
 const drawnOpacity = new Map();
 function renderMap() {
@@ -407,6 +432,9 @@ function renderMap() {
       layout: { visibility: fill ? vis : "none" },
       paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
+    // Features read from a goblin sidecar (js/goblin, ?data=goblin) whose shapes
+    // the basemap's vector tiles hold: drawn from the tiles, picked out by ID.
+    addTileShapes(l, raw, { vis, lineColor, width, fill });
     // Zoomed out, routes side by side are a tangle: one line per street
     // instead, wider the more routes run on it (js/core/bundle.js). The
     // routes are still there, unseen, for the mouse to find.

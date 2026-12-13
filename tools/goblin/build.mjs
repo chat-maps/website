@@ -1,0 +1,143 @@
+// Builds a "goblin" sidecar from a local GOB: one gzipped JSON file per GOB tile, plus index.json.
+// A tagged feature that the basemap's vector tiles carry (by OSM ID, from tools/gob-lite/tileids.mjs)
+// keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
+// geometry, rounded to ~1 m and simplified to ~5 m. Buildings always go to point + bbox (the tiles draw
+// every building, merged into blobs at z14). Relations keep their members as IDs.
+//   node tools/goblin/build.mjs LOCAL.gob IDS.json OUTDIR
+import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+import { openGob, relationGeometry } from '../../js/gob/index.js';
+import { allTiles } from '../../js/gob/archive.js';
+import { bboxFromBox } from '../../js/gob/mercator.js';
+import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
+
+const [gobPath, idsPath, outDir] = process.argv.slice(2);
+const fh = await open(gobPath);
+const gob = await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: 256 });
+const ids = JSON.parse(await readFile(idsPath, 'utf8'));
+const inTiles = [new Set(ids.node), new Set(ids.way), new Set(ids.relation)];
+const TYPES = ['node', 'way', 'relation'];
+const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
+const clean = (tags) => { const o = {}; let n = 0; for (const k in tags) if (k !== '' && !NOISE.test(k)) { o[k] = tags[k]; n++; } return n ? o : null; };
+const isBuilding = (t) => t.building !== undefined || t['building:part'] !== undefined;
+const r5 = (v) => Math.round(v * 1e5) / 1e5;
+const TOL = 4.5e-5; // ~5 m in degrees of latitude
+
+function simplify(pts) {
+  const n = pts.length; if (n < 3) return pts;
+  const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(); const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, L = Math.hypot(dx, dy) || 1e-12;
+    let best = -1, bd = TOL;
+    for (let k = a + 1; k < b; k++) { const d = Math.abs((pts[k][0] - ax) * dy - (pts[k][1] - ay) * dx) / L; if (d > bd) { bd = d; best = k; } }
+    if (best >= 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
+  }
+  const out = []; for (let k = 0; k < n; k++) if (keep[k]) out.push(pts[k]);
+  return out;
+}
+const round = (pts) => { const out = []; for (const [x, y] of pts) { const p = [r5(x), r5(y)]; const l = out[out.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) out.push(p); } return out; };
+const lossy = (pts, ring) => { const s = round(simplify(pts)); return ring && s.length < 4 ? round(pts) : s; };
+function lossyGeometry(g) {
+  switch (g.type) {
+    case 'Point': return { type: 'Point', coordinates: g.coordinates.map(r5) };
+    case 'MultiPoint': return { type: 'MultiPoint', coordinates: g.coordinates.map((c) => c.map(r5)) };
+    case 'LineString': return { type: 'LineString', coordinates: lossy(g.coordinates) };
+    case 'MultiLineString': return { type: 'MultiLineString', coordinates: g.coordinates.map((l) => lossy(l)) };
+    case 'Polygon': return { type: 'Polygon', coordinates: g.coordinates.map((r) => lossy(r, true)) };
+    case 'MultiPolygon': return { type: 'MultiPolygon', coordinates: g.coordinates.map((p) => p.map((r) => lossy(r, true))) };
+    case 'GeometryCollection': return { type: 'GeometryCollection', geometries: g.geometries.map(lossyGeometry) };
+  }
+  return g;
+}
+const allPoints = (g) => g.type === 'Point' ? [g.coordinates] : g.type === 'GeometryCollection' ? g.geometries.flatMap(allPoints) : g.coordinates.flat(g.type === 'MultiPolygon' ? 2 : g.type === 'LineString' || g.type === 'MultiPoint' ? 0 : 1);
+function bboxOf(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  for (const [x, y] of allPoints(g)) { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
+  return [r5(w), r5(s), r5(e), r5(n)];
+}
+// A label point: inside an area (the middle of the widest span of the scanline through its middle), on a line.
+function labelPoint(g) {
+  if (g.type === 'Point') return g.coordinates.map(r5);
+  if (g.type === 'Polygon' || g.type === 'MultiPolygon') {
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    const outer = polys.reduce((a, p) => (p[0].length > a[0].length ? p : a));
+    const [, s, , n] = bboxOf({ type: 'Polygon', coordinates: outer });
+    const y = (s + n) / 2, xs = [];
+    for (const ring of outer) for (let i = 1; i < ring.length; i++) {
+      const [x1, y1] = ring[i - 1], [x2, y2] = ring[i];
+      if ((y1 > y) !== (y2 > y)) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
+    }
+    xs.sort((a, b) => a - b);
+    let best = null;
+    for (let i = 0; i + 1 < xs.length; i += 2) if (!best || xs[i + 1] - xs[i] > best[1] - best[0]) best = [xs[i], xs[i + 1]];
+    if (best) return [r5((best[0] + best[1]) / 2), r5(y)];
+  }
+  const pts = allPoints(g);
+  return pts[Math.floor(pts.length / 2)].map(r5);
+}
+
+const tips = [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()].filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
+await mkdir(`${outDir}/tiles`, { recursive: true });
+const getTile = (tip) => gob.loadTile(tip).catch(() => null);
+const relCache = new Map(); // relation id -> lossy geometry (kept relations, assembled once)
+const stats = { features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0 };
+const index = [];
+let n = 0;
+for (const tip of tips) {
+  const tile = await gob.loadTile(tip);
+  const info = gob.tileInfoFor(tip);
+  const out = [];
+  for (let i = 0; i < tile.count; i++) {
+    const tags = tile.tags[i] && clean(tile.tags[i]);
+    if (!tags) continue;
+    const type = tile.type(i), f = tile.feature(i), id = f.id;
+    const rec = { t: TYPES[type][0], id, tags };
+    if (type === 0) {
+      if (f.x === undefined) continue;
+      rec.p = pointGeometry(f.x, f.y).coordinates.map(r5);
+      rec.tl = inTiles[0].has(id) || undefined;
+    } else if (type === 1) {
+      if (!f.coords || f.coords.length < 2) continue;
+      const g = wayGeometry(f);
+      rec.b = bboxOf(g); rec.p = labelPoint(g);
+      if (isBuilding(tags)) { rec.tl = inTiles[1].has(id) ? true : 'blob'; stats.buildings++; }
+      else if (inTiles[1].has(id)) rec.tl = true;
+      else { rec.g = lossyGeometry(g); stats.kept++; }
+    } else {
+      // Members as IDs: local members by index, foreign ones through their tile's export table.
+      const members = [];
+      for (const m of f.members || []) {
+        let t = tile, idx = m.local;
+        if (idx === undefined) { t = await getTile(m.tip); idx = t ? t.exports[m.tex] : -1; }
+        if (t && idx >= 0) members.push([TYPES[t.type(idx)][0], t.ids[idx], m.role || '']);
+      }
+      rec.m = members;
+      const bb = bboxFromBox(f.bounds);
+      rec.b = bb.map(r5);
+      if (inTiles[2].has(id)) { rec.tl = true; rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)]; }
+      else {
+        if (!relCache.has(id)) {
+          const { geometry } = await relationGeometry(tip, f, getTile);
+          relCache.set(id, geometry ? lossyGeometry(geometry) : null);
+          stats.relKept++;
+        }
+        const g = relCache.get(id);
+        if (g) { rec.g = g; rec.p = labelPoint(g); } else rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
+      }
+    }
+    if (rec.tl) stats.inTiles++;
+    stats.features++;
+    out.push(rec);
+  }
+  const gz = gzipSync(JSON.stringify(out), { level: 9 });
+  await writeFile(`${outDir}/tiles/${tip}.json.gz`, gz);
+  stats.bytes += gz.length;
+  index.push({ tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
+  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(stats.bytes / 1e6).toFixed(0)} MB so far`);
+}
+await writeFile(`${outDir}/index.json`, JSON.stringify({
+  format: 'goblin-0', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
+  tileIds: { zoom: ids.zoom, scheme: 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)' },
+  tiles: index,
+}));
+console.log(JSON.stringify(stats));

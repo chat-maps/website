@@ -7,6 +7,7 @@
 // matches. Where there are no workers (tests), it runs here.
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
+import { openGoblin } from "../goblin/index.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
@@ -30,7 +31,7 @@ let reopen = false; // a newer nightly build went live: open it
 // signal, maxExtraTiles }) }; with `area` (js/core/area.js), only the features
 // in it come back.
 export function getGob() {
-  gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
+  gobPromise ||= (GOBLIN ? openWithGoblin() : typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
     gobPromise = null;
     throw err;
   });
@@ -55,6 +56,28 @@ async function query(q) {
     }
     return (await getGob()).query(q);
   }
+}
+
+// An experiment (js/goblin): ?data=goblin reads queries inside the sidecar's
+// extent from it, and the rest from the GOB as usual.
+const GOBLIN_URL = "https://files.furfle.com/site/goblin/ontario-20261114";
+const GOBLIN = typeof location !== "undefined" && new URLSearchParams(location.search).get("data") === "goblin";
+export const usingGoblin = () => GOBLIN;
+
+async function openWithGoblin() {
+  const [goblin, gob] = await Promise.all([openGoblin(GOBLIN_URL), typeof Worker === "undefined" ? openHere() : openWorker()]);
+  const e = goblin.extent;
+  const inside = (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
+  return {
+    info: { ...gob.info, goblin: goblin.info },
+    tileCount: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).length : gob.tileCount(bbox)),
+    tileBytes: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0) : gob.tileBytes(bbox)),
+    query: async (q) => {
+      if (!inside(q.bbox)) return gob.query(q);
+      const { filter, area, ...rest } = q;
+      return keepInArea(await goblin.query({ ...rest, filter: makeFilter(filter) }), area);
+    },
+  };
 }
 
 async function openHere() {
