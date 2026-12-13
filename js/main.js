@@ -2057,9 +2057,26 @@ async function undo() {
 // Suggestions as a message is typed (setupPinSuggest): pins, and places.
 let chatSuggest = null;
 
+// How long a message took: from Enter, or for a link that asks for a map (?q=),
+// from the page's start, until the map is drawn and idle. Shown in the chat.
+let timeFromLoad = false;
+const mapSettled = () => new Promise((resolve) => {
+  const t = setTimeout(resolve, 30000);
+  map.once("idle", () => { clearTimeout(t); resolve(); });
+  map.triggerRepaint();
+});
+async function showElapsed(t0, fromLoad) {
+  await mapSettled();
+  const s = ((performance.now() - t0) / 1000).toFixed(1);
+  say("sys", `⏱ ${s} s ${fromLoad ? "from page load" : "from Enter"} until the map settled`, { keep: false });
+}
+
 async function onSend() {
   const text = $("#input").value.trim();
   if (!text || state.busy) return;
+  const fromLoad = timeFromLoad;
+  timeFromLoad = false;
+  const t0 = fromLoad ? 0 : performance.now();
   // Places picked from the suggestions as it was typed (issue #82).
   const picked = chatSuggest?.takePicked() || [];
   $("#input").value = "";
@@ -2142,6 +2159,7 @@ async function onSend() {
     say("sys", `Error: ${err.message}`);
   } finally {
     setBusy(false);
+    showElapsed(t0, fromLoad);
   }
 }
 
@@ -3365,6 +3383,7 @@ async function runAsk(text) {
   showMap(newId(), null, emptySpec());
   afterSwitch();
   $("#input").value = text;
+  timeFromLoad = true;
   await onSend();
 }
 
