@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { warmUp as warmData, usingGoblin, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -2086,9 +2086,26 @@ async function undo() {
 // Suggestions as a message is typed (setupPinSuggest): pins, and places.
 let chatSuggest = null;
 
+// (The goblin spike's yardstick.) How long a message took: from Enter, or for a link
+// that asks for a map (?q=), from the page's start, until the map is drawn and idle.
+let timeFromLoad = false;
+const mapSettled = () => new Promise((resolve) => {
+  const t = setTimeout(resolve, 30000);
+  map.once("idle", () => { clearTimeout(t); resolve(); });
+  map.triggerRepaint();
+});
+async function showElapsed(t0, fromLoad) {
+  await mapSettled();
+  const s = ((performance.now() - t0) / 1000).toFixed(1);
+  say("sys", `⏱ ${s} s ${fromLoad ? "from page load" : "from Enter"} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})`, { keep: false });
+}
+
 async function onSend() {
   const text = $("#input").value.trim();
   if (!text || state.busy) return;
+  const fromLoad = timeFromLoad;
+  timeFromLoad = false;
+  const t0 = fromLoad ? 0 : performance.now();
   // Places picked from the suggestions as it was typed (issue #82).
   const picked = chatSuggest?.takePicked() || [];
   $("#input").value = "";
@@ -2171,6 +2188,7 @@ async function onSend() {
     say("sys", `Error: ${err.message}`);
   } finally {
     setBusy(false);
+    showElapsed(t0, fromLoad);
   }
 }
 
@@ -3394,6 +3412,7 @@ async function runAsk(text) {
   showMap(newId(), null, emptySpec());
   afterSwitch();
   $("#input").value = text;
+  timeFromLoad = true;
   await onSend();
 }
 
