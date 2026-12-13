@@ -25,6 +25,13 @@ const FORMATS = {
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
+// A feature's geometry: its kept shape, else its coarse outline (for below zoom 14,
+// where the tiles leave small things out: "_ov", js/main.js), else its label point.
+function setShape(f, g, o, p) {
+  if (!g && o) f.properties._ov = true;
+  f.geometry = g || o || { type: "Point", coordinates: p };
+}
+
 export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 512, bust = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
@@ -83,13 +90,27 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return { records: (await Promise.all(parts)).flat(), bytes };
   };
+  // A tile's huge shapes, read apart (tools/goblin/themed.mjs): "w123" -> [{ kind, start, length }].
+  const bigsOf = (t, head) => {
+    if (!head.bigs) {
+      head.bigs = new Map();
+      const end = t.offset + t.head + t.chunks.reduce((n, c) => n + c, 0);
+      for (const [type, id, kind, at, length] of head.big || []) {
+        const key = type + id;
+        if (!head.bigs.has(key)) head.bigs.set(key, []);
+        head.bigs.get(key).push({ kind, start: end + at, length });
+      }
+    }
+    return head.bigs;
+  };
+  const loadBig = (b) => cached(`b${b.start}`, async () => decodeTile(await gunzipBytes(await range(`shape at ${b.start}`, b.start, b.length)))[0].g);
   const loadFor = async (tip, filter, everything, names, exact) => {
     if (index.format !== "goblin-2") return loadTile(tip);
     const t = byTip.get(tip);
     const h = await loadHead(t);
     const need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
     const r = await loadThemes(t, need);
-    return { records: r.records, bytes: h.bytes + r.bytes, need };
+    return { records: r.records, bytes: h.bytes + r.bytes, need, big: bigsOf(t, h.head) };
   };
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
   const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
@@ -113,9 +134,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, bytes, need = ~0 } = await loadFor(t.tip, filter, everything, names, exact);
+          const { records, bytes, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact);
           stats.themes |= need;
-          loaded.push(records);
+          loaded.push({ records, big });
           stats.bytes += bytes;
           stats.downloaded += bytes;
           done++;
@@ -124,7 +145,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }));
       const seen = new Set();
       const out = [];
-      for (const records of loaded) {
+      const shapes = []; // [feature, the record, its huge shapes] to read
+      for (const { records, big } of loaded) {
         for (const r of records) {
           const type = TYPES[r.t];
           const key = r.t + r.id;
@@ -143,11 +165,28 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             stats.fromTiles++;
           }
           if (r.m) properties["@members"] = r.m.map(([mt, mid, role]) => `${TYPES[mt]}/${mid}${role ? ` ${role}` : ""}`);
-          // A coarse outline, for below zoom 14, where the tiles leave small things out ("_ov": js/main.js).
-          if (!r.g && r.o) properties._ov = true;
-          out.push({ type: "Feature", id: `${type}/${r.id}`, properties, geometry: r.g || r.o || { type: "Point", coordinates: r.p } });
+          const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
+          const huge = big?.get(key);
+          if (huge) shapes.push([f, r, huge]);
+          else setShape(f, r.g, r.o, r.p);
+          out.push(f);
         }
       }
+      // Huge shapes, for the features that matched.
+      let k = 0;
+      await Promise.all(Array.from({ length: Math.min(6, shapes.length) }, async () => {
+        while (k < shapes.length) {
+          const [f, r, huge] = shapes[k++];
+          signal?.throwIfAborted();
+          const got = { g: r.g, o: r.o };
+          for (const b of huge) {
+            got[b.kind] = await loadBig(b);
+            stats.bytes += b.length;
+            stats.downloaded += b.length;
+          }
+          setShape(f, got.g, got.o, r.p);
+        }
+      }));
       return { type: "FeatureCollection", features: out, stats };
     },
   };
