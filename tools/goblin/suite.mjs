@@ -10,6 +10,7 @@ import { open, readFile, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { openGob } from "../../js/gob/index.js";
 import { openGoblin } from "../../js/goblin/index.js";
+import { hintsOf } from "../../js/goblin/themes.js";
 import { makeFilter } from "../../js/core/filters.js";
 import { keepInArea, clipToArea, insideOnly } from "../../js/core/area.js";
 import { prepareCatalog } from "../../js/core/catalog.js";
@@ -65,7 +66,7 @@ globalThis.Worker = class {
       if (m.op === "tileBytes") return source.tilesFor(m.bbox).reduce((n, t) => n + t.bytes, 0);
       if (m.op === "query") {
         const { filter, area, ...q } = m.q;
-        const fc = keepInArea(await source.query({ ...q, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) }), area);
+        const fc = keepInArea(await source.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area);
         bytes += fc.stats?.bytes || 0;
         if (process.env.THEMES) console.error(`  ${(process.env.THEMES === "full" ? JSON.stringify(filter) : JSON.stringify(filter).slice(0, 90))} tiles ${fc.stats.tiles} themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}`);
         return fc;

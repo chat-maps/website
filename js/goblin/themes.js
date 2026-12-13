@@ -9,6 +9,8 @@
 // value, or lists the keys, can't be answered from the probe: the probe's themes are
 // read ("maybe"). So a theme left out never holds a match.
 
+import { NAME_KEYS, norm } from "../core/filters.js";
+
 export const THEMES = ["poi", "buildings", "addresses", "points", "land", "roads", "routes"];
 
 const POINTY = new Set(["tree", "shrub", "crossing", "street_lamp", "traffic_signals", "stop", "give_way", "bus_stop", "pole", "tower", "gate", "bollard", "kerb", "turning_circle", "milestone", "rock"]);
@@ -34,7 +36,63 @@ export const MIN_USES = 10;
 // only when common.
 const WORD = /^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$/;
 
-/** A tile's head: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …]. */
+// ---------- names ----------
+// A head can't keep names, so a name search would read every theme. Instead it has,
+// per theme, a Bloom filter of the words in its names (NAME_KEYS and brand, as
+// js/core/filters.js's name and names filters read them): a theme where some word of
+// the name is missing can't hold it. (A Bloom filter can say yes wrongly, never no.)
+const BITS_PER_WORD = 12, HASHES = 6;
+// In it: each word, each pair of words side by side, and each whole name ("=…").
+const words = (v) => norm(v).trim().split(" ").filter(Boolean);
+const pairs = (ws) => ws.slice(1).map((w, i) => `${ws[i]} ${w}`);
+const entries = (v) => { const ws = words(v); return [...ws, ...pairs(ws), `=${ws.join(" ")}`]; };
+function hashes(word) {
+  let a = 2166136261, b = 5381;
+  for (let i = 0; i < word.length; i++) {
+    const c = word.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b, 33) ^ c;
+  }
+  return [a >>> 0, (b >>> 0) | 1];
+}
+const bitsOf = (word, m) => { const [a, b] = hashes(word); return Array.from({ length: HASHES }, (_, i) => (a + i * b) % m); };
+function bloom(set) {
+  const m = Math.max(64, Math.ceil((set.size * BITS_PER_WORD) / 8) * 8);
+  const bytes = new Uint8Array(m / 8);
+  for (const w of set) for (const bit of bitsOf(w, m)) bytes[bit >> 3] |= 1 << (bit & 7);
+  return bytes;
+}
+const has = (bytes, word) => bitsOf(word, bytes.length * 8).every((bit) => (bytes[bit >> 3] >> (bit & 7)) & 1);
+function toBase64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** The theme bits whose names could hold one of `names`: as a whole name (exact), or
+ *  as words in a row in a name (every word and pair of words there). */
+export function themesNamed(head, names, exact = false) {
+  head.blooms ||= head.names.map((s) => (s ? fromBase64(s) : null));
+  const tests = names.map((n) => { const ws = words(n); return exact ? [`=${ws.join(" ")}`] : [...ws, ...pairs(ws)]; });
+  let need = 0;
+  head.blooms.forEach((b, i) => {
+    if (b && tests.some((es) => es.every((e) => has(b, e)))) need |= 1 << i;
+  });
+  return need;
+}
+
+/** What a query's filter (makeFilter's [name, ...args]) needs beyond its test: every
+ *  theme (a filter by ID), or the names it looks for (themesNamed), whole or not. */
+export function hintsOf([name, ...args]) {
+  if (["relation", "relations", "way"].includes(name)) return { everything: true };
+  if (name === "name") return { names: [args[0]] };
+  if (name === "names") return { names: args[0], exact: true };
+  return {};
+}
+
+/** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …],
+ *  names: per theme, its names' Bloom filter (base64), or null }. */
 export function headOf(records) {
   const uses = new Map();
   for (const r of records) for (const [k, v] of Object.entries(r.tags)) uses.set(`${k}=${v}`, (uses.get(`${k}=${v}`) || 0) + 1);
@@ -52,7 +110,12 @@ export function headOf(records) {
     p[3] |= 1 << themeOf(r);
     probes.set(key, p);
   }
-  return [...probes.values()];
+  const named = THEMES.map(() => new Set());
+  for (const r of records) {
+    const set = named[themeOf(r)];
+    for (const k of [...NAME_KEYS, "brand"]) if (typeof r.tags[k] === "string") for (const e of entries(r.tags[k])) set.add(e);
+  }
+  return { probes: [...probes.values()], names: named.map((set) => (set.size ? toBase64(bloom(set)) : null)) };
 }
 
 const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
@@ -60,7 +123,7 @@ const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
 /** The theme bits a filter needs from a head: every theme of a probe that matches, or might. */
 export function themesFor(head, filter) {
   let need = 0;
-  for (const [kept, stripped, types, themes] of head) {
+  for (const [kept, stripped, types, themes] of head.probes) {
     if ((need & themes) === themes) continue;
     const gone = new Set(stripped);
     let unsure = false;

@@ -8,6 +8,7 @@
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { openGoblin } from "../goblin/index.js";
+import { hintsOf } from "../goblin/themes.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
@@ -93,8 +94,7 @@ async function openWithGoblin() {
     query: async (q) => {
       if (!inside(q.bbox)) return (await gob()).query(q);
       const { filter, area, ...rest } = q;
-      // A filter by ID can't be answered from a tile's head (js/goblin/themes.js): every theme.
-      const fc = await goblin.query({ ...rest, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) });
+      const fc = await goblin.query({ ...rest, filter: makeFilter(filter), ...hintsOf(filter) });
       // (An experiment: what each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.bytes / 1e6).toFixed(2)} MB`);
       return keepInArea(fc, area);

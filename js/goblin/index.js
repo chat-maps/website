@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { decodeTile } from "./codec.js";
-import { themesFor } from "./themes.js";
+import { themesFor, themesNamed } from "./themes.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const SUFFIX = { node: [1], way: [2, 0], relation: [3] }; // openmaptiles: osm id * 10 + suffix
@@ -83,11 +83,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return { records: (await Promise.all(parts)).flat(), bytes };
   };
-  const loadFor = async (tip, filter, everything) => {
+  const loadFor = async (tip, filter, everything, names, exact) => {
     if (index.format !== "goblin-2") return loadTile(tip);
     const t = byTip.get(tip);
     const h = await loadHead(t);
-    const need = everything ? ~0 : themesFor(h.head, filter);
+    const need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
     const r = await loadThemes(t, need);
     return { records: r.records, bytes: h.bytes + r.bytes, need };
   };
@@ -99,8 +99,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     info: { ...index.source, goblin: base, tileCount: index.tiles.length, size: index.tiles.reduce((n, t) => n + t.bytes, 0) },
     extent,
     tilesFor,
-    // everything: read every theme (a filter by ID, which a tile's head can't answer).
-    async query({ bbox, filter, everything = false, onProgress, signal } = {}) {
+    // everything: read every theme (a filter by ID, which a tile's head can't answer);
+    // names, exact: the names the filter looks for, whole or not (js/goblin/themes.js hintsOf).
+    async query({ bbox, filter, everything = false, names = null, exact = false, onProgress, signal } = {}) {
       const tiles = tilesFor(bbox);
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       let done = 0;
@@ -112,7 +113,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, bytes, need = ~0 } = await loadFor(t.tip, filter, everything);
+          const { records, bytes, need = ~0 } = await loadFor(t.tip, filter, everything, names, exact);
           stats.themes |= need;
           loaded.push(records);
           stats.bytes += bytes;
