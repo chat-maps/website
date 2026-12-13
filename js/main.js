@@ -3415,6 +3415,9 @@ function warmUp() {
 async function boot() {
   // A link that asks for a map (?q=…), or opens one (#…): it will be drawn.
   if (askOf(location.search) || location.hash.length > 1) warmUp();
+  // The catalog too, while the saved maps open.
+  const catalog = loadCatalog();
+  catalog.catch(() => {}); // (awaited below, which reports it)
   $("#send").onclick = onSend;
   $("#sideclose").onclick = () => inspect(null);
   $("#undo").onclick = async () => {
@@ -3483,7 +3486,7 @@ async function boot() {
       ? "Say where and what the map should show (“parks in Guelph, ON”), or pick a place and try one of these:"
       : "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
   }
-  state.catalog = await loadCatalog();
+  state.catalog = await catalog;
   // Lists of brands by country (js/core/brands.js); without them, a layer leaves those brands out.
   state.brandLists = loadBrandLists().catch((err) => (logEvent("error", `brand lists: ${err.message}`), null));
   await mapReady;
