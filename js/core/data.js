@@ -95,8 +95,22 @@ export function takeTraffic() {
     if (r.downloaded) { t.downloaded += r.bytes; t.requests += r.requests; }
   }
   reads = new Map();
+  // The goblin sidecar is read on this page with fetch, which can't tell when the
+  // browser's HTTP cache answered: the page's resource timings can (files.furfle.com
+  // sends Timing-Allow-Origin). Those reads were from a cache, not downloaded.
+  if (GOBLIN && typeof performance !== "undefined" && performance.getEntriesByType) {
+    for (const e of performance.getEntriesByType("resource")) {
+      if (e.startTime < trafficSince || !e.name.startsWith(`${GOBLIN_URL}/`) || e.name.includes("index.json")) continue;
+      if (e.transferSize === 0 && e.encodedBodySize > 0) {
+        t.downloaded = Math.max(0, t.downloaded - e.encodedBodySize);
+        t.requests = Math.max(0, t.requests - 1);
+      }
+    }
+    trafficSince = performance.now();
+  }
   return t;
 }
+let trafficSince = 0;
 
 // An experiment (js/goblin): ?data=goblin reads queries inside the sidecar's
 // extent from it, and the rest from the GOB as usual.
@@ -108,6 +122,8 @@ const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(p
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {
+  // (Room for every read's timing, for takeTraffic.)
+  globalThis.performance?.setResourceTimingBufferSize?.(20000);
   const goblin = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust") });
   // The GOB only once a query is outside the sidecar: opening it (its header and
   // catalog, from a 140 GB file) is seconds the sidecar's own queries needn't wait.
