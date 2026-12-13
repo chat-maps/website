@@ -4,8 +4,8 @@
 // starts with a head: its distinct tag sets, cut down (probes), each with the themes
 // and types it's in. A query's filter runs on the probes to pick the themes.
 //
-// A probe keeps a tag's value when it's common in the tile and the key is one a layer
-// asks about; otherwise only the key ("stripped"). A filter that reads a stripped key's
+// A probe keeps a tag's value when it's a vocabulary word or common in the tile, and
+// the key isn't a name, address, note or the like; otherwise only the key ("stripped"). A filter that reads a stripped key's
 // value, or lists the keys, can't be answered from the probe: the probe's themes are
 // read ("maybe"). So a theme left out never holds a match.
 
@@ -29,6 +29,10 @@ export function themeOf(r) {
 // Keys whose values a probe never keeps: names, addresses, references, notes.
 const DESCRIPTIVE = /^(addr:|name|alt_name|old_name|official_name|short_name|loc_name|source|check_date|opening_hours|note|description|website|phone|email|wikidata|wikipedia|ref|operator|brand|survey|fixme|start_date|height|level|gtfs|network:wikidata|operator:wikidata|brand:wikidata|building:levels)/;
 export const MIN_USES = 10;
+// A value from a tag's vocabulary (leisure=swimming_pool, surface=compacted, a ;-list
+// of them): kept however rare, as layers ask for them. Free text and numbers are kept
+// only when common.
+const WORD = /^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$/;
 
 /** A tile's head: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …]. */
 export function headOf(records) {
@@ -39,7 +43,7 @@ export function headOf(records) {
     const kept = {}, stripped = [];
     for (const k of Object.keys(r.tags).sort()) {
       const v = r.tags[k];
-      if (uses.get(`${k}=${v}`) >= MIN_USES && !DESCRIPTIVE.test(k)) kept[k] = v;
+      if (!DESCRIPTIVE.test(k) && (WORD.test(v) || uses.get(`${k}=${v}`) >= MIN_USES)) kept[k] = v;
       else stripped.push(k);
     }
     const key = JSON.stringify([kept, stripped]);

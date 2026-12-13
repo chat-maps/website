@@ -67,6 +67,7 @@ globalThis.Worker = class {
         const { filter, area, ...q } = m.q;
         const fc = keepInArea(await source.query({ ...q, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) }), area);
         bytes += fc.stats?.bytes || 0;
+        if (process.env.THEMES) console.error(`  ${(process.env.THEMES === "full" ? JSON.stringify(filter) : JSON.stringify(filter).slice(0, 90))} tiles ${fc.stats.tiles} themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}`);
         return fc;
       }
       if (m.op === "cancel") return null;

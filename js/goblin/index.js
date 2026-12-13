@@ -87,8 +87,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (index.format !== "goblin-2") return loadTile(tip);
     const t = byTip.get(tip);
     const h = await loadHead(t);
-    const r = await loadThemes(t, everything ? ~0 : themesFor(h.head, filter));
-    return { records: r.records, bytes: h.bytes + r.bytes };
+    const need = everything ? ~0 : themesFor(h.head, filter);
+    const r = await loadThemes(t, need);
+    return { records: r.records, bytes: h.bytes + r.bytes, need };
   };
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
   const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
@@ -101,7 +102,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // everything: read every theme (a filter by ID, which a tile's head can't answer).
     async query({ bbox, filter, everything = false, onProgress, signal } = {}) {
       const tiles = tilesFor(bbox);
-      const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
+      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       let done = 0;
       const progress = () => onProgress?.({ phase: "tiles", done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
       progress();
@@ -111,7 +112,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, bytes } = await loadFor(t.tip, filter, everything);
+          const { records, bytes, need = ~0 } = await loadFor(t.tip, filter, everything);
+          stats.themes |= need;
           loaded.push(records);
           stats.bytes += bytes;
           stats.downloaded += bytes;
