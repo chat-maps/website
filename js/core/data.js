@@ -121,6 +121,7 @@ async function openWithGoblin() {
     tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
     tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
     query: async (q) => (inside(q.bbox) ? goblin.query(q) : (await gob()).query(q)),
+    prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
   };
 }
 
@@ -132,6 +133,7 @@ async function goblinHere() {
     tileCount: async (bbox) => g.tilesFor(bbox).length,
     tileBytes: async (bbox) => g.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0),
     query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area),
+    prefetch: (bbox) => g.prefetch(bbox),
   };
 }
 
@@ -169,6 +171,7 @@ async function goblinWorker() {
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
     query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
+    prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
   };
 }
 
@@ -269,6 +272,8 @@ async function checkSize(bbox, what) {
  * boundary file (tests).
  */
 export async function fetchOutline(place, { onProgress, signal, fetch: fetchFn = globalThis.fetch } = {}) {
+  // The map's data, read ahead while the outline is: a layer in the place comes next.
+  if (place.bbox) getGob().then((g) => g.prefetch?.(place.bbox), () => {});
   // A boundary relation, or a way drawn round a park or a ski area.
   const m = /^([rw])(\d+)$/.exec(place.osm || "");
   if (!m) return null;

@@ -8,6 +8,7 @@
 //   tileBytes {bbox}  -> how many bytes those tiles are
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
 //                        (js/core/filters.js makeFilter); with q.area, only what's in it
+//   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
 //   cancel            -> stop query `id`
 
 import { openGoblin } from "./index.js";
@@ -22,6 +23,7 @@ const running = new Map(); // id -> AbortController
 
 self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
+  if (m.op === "prefetch") return goblinPromise?.then((g) => g.prefetch(m.bbox), () => {});
   try {
     if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust }).catch((err) => { goblinPromise = null; throw err; });
     const goblin = await goblinPromise;

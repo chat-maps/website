@@ -79,6 +79,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // that needs them (the gap filling after a layer's) then needn't wait for a read.
   const loadHead = (t, reads) => {
     const key = `${t.tip}h`, nkey = `${t.tip}n`;
+    // Read ahead (prefetch): the first query to use it is the one its reads count for.
+    const early = prefetched.get(key);
+    if (early && cache.has(key)) { prefetched.delete(key); reads.push(...early); return cache.get(key); }
     const both = t.wayNames > 0 && !cache.has(key) && !cache.has(nkey);
     const read = [`${base}|${key}`, t.head, !cache.has(key)];
     reads.push(read);
@@ -93,6 +96,18 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     whole.then(({ fromCache }) => { if (fromCache) read[2] = nread[2] = false; }, () => {});
     cached(nkey, async () => readWayNames(await gunzipBytes((await whole).bytes.subarray(t.head))));
     return cached(key, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes((await whole).bytes.subarray(0, t.head)))) }));
+  };
+  // Heads read ahead of a query: key -> the reads they made, not yet counted.
+  const prefetched = new Map();
+  const prefetch = (bbox) => {
+    if (index.format !== "goblin-2") return;
+    for (const { tip } of tilesFor(bbox)) {
+      const t = byTip.get(tip), key = `${tip}h`;
+      if (cache.has(key) || prefetched.has(key)) continue;
+      const reads = [];
+      loadHead(t, reads).catch(() => prefetched.delete(key));
+      prefetched.set(key, reads);
+    }
   };
   // A tile's way names (js/goblin/themes.js wayNamesOf), stored after its head.
   const loadWayNames = (t, reads) => {
@@ -176,6 +191,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     info: { ...index.source, goblin: base, tileCount: index.tiles.length, size: index.tiles.reduce((n, t) => n + t.bytes, 0) },
     extent,
     tilesFor,
+    // Reads the heads of the tiles `bbox` needs, for a query that's about to come
+    // (while the place's outline is read, say).
+    prefetch,
     // everything: read every theme (a filter by ID, which a tile's head can't answer);
     // names, exact: the names the filter looks for, whole or not; ways: only ways'
     // (js/goblin/themes.js hintsOf).
