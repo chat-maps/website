@@ -23,7 +23,6 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
   assert.deepEqual(byId["node/5"].properties["@tile"], [51]);
   assert.deepEqual(byId["way/7"].properties["@tile"], [72]); // (not 70: merged ways, js/goblin/index.js SUFFIX)
-  assert.equal(byId["way/7"].properties["@blob"], true);
   assert.equal(byId["way/8"].geometry.type, "LineString");
   assert.equal(byId["way/8"].properties["@tile"], undefined);
   assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways)

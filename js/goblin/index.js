@@ -30,16 +30,6 @@ const FORMATS = {
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
 // A feature's geometry: its kept shape, else its coarse outline (for below zoom 14,
 // where the tiles leave small things out: "_ov", js/main.js), else its label point.
-// A building's outline below zoom 14, where the tiles don't draw buildings and the
-// sidecar keeps none (a house would be a dot by build.mjs's overview rule): its box,
-// a pixel or two across there, as the GOB's footprint is.
-const isBuilding = (t) => t.building !== undefined || t["building:part"] !== undefined;
-function boxOutline(r) {
-  const b = r.b;
-  if (!r.tl || r.g || r.o || !b || !isBuilding(r.tags) || b[0] === b[2] || b[1] === b[3]) return r.o;
-  return { type: "Polygon", coordinates: [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] };
-}
-
 function setShape(f, g, o, p) {
   if (!g && o) f.properties._ov = true;
   f.geometry = g || o || { type: "Point", coordinates: p };
@@ -259,14 +249,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             const ids = SUFFIX[type].map((s) => r.id * 10 + s);
             if (r.m) for (const [mt, mid] of r.m) for (const s of SUFFIX[TYPES[mt]]) ids.push(mid * 10 + s);
             properties["@tile"] = ids;
-            if (r.tl === "blob") properties["@blob"] = true; // a building merged with its neighbours in the tiles
             stats.fromTiles++;
           }
           if (r.m) properties["@members"] = r.m.map(([mt, mid, role]) => `${TYPES[mt]}/${mid}${role ? ` ${role}` : ""}`);
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.get(key);
           if (huge) shapes.push([f, r, huge]);
-          else setShape(f, r.g, boxOutline(r), r.p);
+          else setShape(f, r.g, r.o, r.p);
           out.push(f);
         }
       }

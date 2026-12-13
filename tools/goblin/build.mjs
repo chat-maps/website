@@ -1,8 +1,8 @@
 // Builds a "goblin" sidecar from a local GOB: one gzipped JSON file per GOB tile, plus index.json.
 // A tagged feature that the basemap's vector tiles carry (by OSM ID, from tools/gob-lite/tileids.mjs)
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
-// geometry, rounded to ~1 m and simplified to ~5 m. Buildings always go to point + bbox (the tiles draw
-// every building, merged into blobs at z14). Relations keep their members as IDs.
+// geometry, rounded to ~1 m and simplified to ~5 m. So do buildings, always (the tiles group most of
+// theirs, many to a feature under one's ID). Relations keep their members as IDs.
 //   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
 // GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
@@ -189,8 +189,9 @@ for (const tip of tips) {
       const g = wayGeometry(f);
       rec.b = bboxOf(g); rec.p = labelPoint(g);
       if (isContainer(g, 1e15 + id)) asContainer(rec, g);
-      // A building the tiles draw by its ID; else (merged with its neighbours there) its own shape.
-      else if (isBuilding(tags)) { stats.buildings++; if (inTiles[1].has(id)) rec.tl = true; else { rec.g = lossyGeometry(g); stats.kept++; } }
+      // A building: its own shape. The tiles group most of theirs, many to a feature
+      // under one's ID, so can't draw one by its ID; and drop the small ones below 14.
+      else if (isBuilding(tags)) { stats.buildings++; rec.g = lossyGeometry(g); stats.kept++; }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
