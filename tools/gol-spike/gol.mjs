@@ -20,7 +20,7 @@ export class BlockSource {
     try {
       const start = n * this.block, end = start + this.block - 1;
       const res = await fetch(this.url, { headers: { Range: `bytes=${start}-${end}` } });
-      if (res.status !== 206) throw new Error(`HTTP ${res.status}`);
+      if (res.status !== 206) throw new Error(`HTTP ${res.status} for bytes ${start}-${end}`);
       const b = new Uint8Array(await res.arrayBuffer());
       this.stats.requests++; this.stats.bytes += b.length;
       return b;
@@ -75,7 +75,7 @@ export async function openGol(src) {
 }
 
 /** A view of one tile: reads at tile-relative offsets. */
-class TileReader {
+export class TileReader {
   constructor(gol, tip) { this.gol = gol; this.base = (gol.index[tip] >>> 2) * PAGE; }
   async bytes(ofs, len) { return this.gol.src.read(this.base + ofs, len); }
   async i32(ofs) { return dv(await this.bytes(ofs, 4)).getInt32(0, true); }
