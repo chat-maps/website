@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { warmUp as warmData, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -2068,7 +2068,17 @@ const mapSettled = () => new Promise((resolve) => {
 async function showElapsed(t0, fromLoad) {
   await mapSettled();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
-  say("sys", `⏱ ${s} s ${fromLoad ? "from page load" : "from Enter"} until the map settled`, { keep: false });
+  say("sys", `⏱ ${s} s ${fromLoad ? "from page load" : "from Enter"} until the map settled${trafficNote(takeTraffic())}`, { keep: false });
+}
+// " · map data: 1.7 MB downloaded in 33 requests, 0.4 MB from cache"
+function trafficNote({ bytes, downloaded, requests }) {
+  if (!bytes && !downloaded) return "";
+  const mb = (b) => (b < 5e4 ? "<0.1 MB" : `${(b / 1e6).toFixed(1)} MB`);
+  const cached = Math.max(0, bytes - downloaded);
+  const parts = [];
+  if (downloaded) parts.push(`${mb(downloaded)} downloaded in ${requests} request${requests === 1 ? "" : "s"}`);
+  if (cached) parts.push(`${mb(cached)} from cache`);
+  return ` · map data: ${parts.join(", ")}`;
 }
 
 async function onSend() {
@@ -2077,6 +2087,7 @@ async function onSend() {
   const fromLoad = timeFromLoad;
   timeFromLoad = false;
   const t0 = fromLoad ? 0 : performance.now();
+  takeTraffic(); // (from here on)
   // Places picked from the suggestions as it was typed (issue #82).
   const picked = chatSuggest?.takePicked() || [];
   $("#input").value = "";

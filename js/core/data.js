@@ -54,6 +54,10 @@ export function warmUp() {
  * it again, once. Every query goes through here.
  */
 async function query(q) {
+  return count(await queryOnce(q));
+}
+
+async function queryOnce(q) {
   const opened = getGob();
   try {
     return await (await opened).query(q);
@@ -66,6 +70,30 @@ async function query(q) {
     }
     return (await getGob()).query(q);
   }
+}
+
+// The map data the queries read, added up for js/main.js to show: each tile once,
+// downloaded or from a cache (memory, or the browser's store).
+// (A read is [tile, bytes, downloaded?, requests (1 if not given)]: a reader may
+// download several pieces in one request.)
+let reads = new Map(); // tile -> { bytes, downloaded, requests }
+function count(fc) {
+  for (const [key, bytes, downloaded, requests = 1] of fc?.stats?.reads || []) {
+    const r = reads.get(key);
+    if (!r) reads.set(key, { bytes, downloaded: !!downloaded, requests: downloaded ? requests : 0 });
+    else if (downloaded && !r.downloaded) Object.assign(r, { downloaded: true, requests });
+  }
+  return fc;
+}
+/** The map data read since the last call: { bytes, downloaded, requests }, each tile once. */
+export function takeTraffic() {
+  const t = { bytes: 0, downloaded: 0, requests: 0 };
+  for (const r of reads.values()) {
+    t.bytes += r.bytes;
+    if (r.downloaded) { t.downloaded += r.bytes; t.requests += r.requests; }
+  }
+  reads = new Map();
+  return t;
 }
 
 async function openHere() {
