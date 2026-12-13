@@ -68,12 +68,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // goblin-2: a tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   const loadHead = (t) => cached(`${t.tip}h`, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes(await range(`tile ${t.tip} head`, t.offset, t.head)))), bytes: t.head }));
-  const loadThemes = async (t, need) => {
+  const loadThemes = async (t, need, reads) => {
     const starts = [];
     let at = t.offset + t.head;
     for (const n of t.chunks) { starts.push(at); at += n; }
     const want = t.chunks.map((n, i) => n > 0 && (need >> i) & 1);
     const parts = want.map((w, i) => (w ? cache.get(`${t.tip}:${i}`) : Promise.resolve([])));
+    want.forEach((w, i) => w && parts[i] && reads.push([`${base}|${t.tip}:${i}`, t.chunks[i], false]));
     let bytes = 0;
     for (let a = 0; a < want.length; a++) {
       if (parts[a]) continue;
@@ -84,6 +85,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (let i = a; i <= b; i++) {
         const from = starts[i] - starts[a];
         parts[i] = cached(`${t.tip}:${i}`, async () => decodeTile(await gunzipBytes((await read).subarray(from, from + t.chunks[i]))));
+        reads.push([`${base}|${t.tip}:${i}`, t.chunks[i], true, i === a ? 1 : 0]); // (one request for the run)
       }
       bytes += length;
       a = b;
@@ -103,14 +105,22 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return head.bigs;
   };
-  const loadBig = (b) => cached(`b${b.start}`, async () => decodeTile(await gunzipBytes(await range(`shape at ${b.start}`, b.start, b.length)))[0].g);
-  const loadFor = async (tip, filter, everything, names, exact) => {
-    if (index.format !== "goblin-2") return loadTile(tip);
+  const loadBig = (b, reads) => {
+    reads.push([`${base}|b${b.start}`, b.length, !cache.has(`b${b.start}`)]);
+    return cached(`b${b.start}`, async () => decodeTile(await gunzipBytes(await range(`shape at ${b.start}`, b.start, b.length)))[0].g);
+  };
+  // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
+  const loadFor = async (tip, filter, everything, names, exact, reads) => {
+    if (index.format !== "goblin-2") {
+      reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
+      return loadTile(tip);
+    }
     const t = byTip.get(tip);
+    reads.push([`${base}|${tip}h`, t.head, !cache.has(`${t.tip}h`)]);
     const h = await loadHead(t);
     const need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
-    const r = await loadThemes(t, need);
-    return { records: r.records, bytes: h.bytes + r.bytes, need, big: bigsOf(t, h.head) };
+    const r = await loadThemes(t, need, reads);
+    return { records: r.records, need, big: bigsOf(t, h.head) };
   };
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
   const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
@@ -124,7 +134,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // names, exact: the names the filter looks for, whole or not (js/goblin/themes.js hintsOf).
     async query({ bbox, filter, everything = false, names = null, exact = false, onProgress, signal } = {}) {
       const tiles = tilesFor(bbox);
-      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
+      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
+      // bytes, downloaded, requests: from reads (the part read here since the last count).
+      let counted = 0;
+      const tally = () => {
+        for (; counted < stats.reads.length; counted++) {
+          const [, n, net, req = 1] = stats.reads[counted];
+          stats.bytes += n;
+          if (net) { stats.downloaded += n; stats.requests += req; }
+        }
+      };
       let done = 0;
       const progress = () => onProgress?.({ phase: "tiles", done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
       progress();
@@ -134,11 +153,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, bytes, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact);
+          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, stats.reads);
           stats.themes |= need;
           loaded.push({ records, big });
-          stats.bytes += bytes;
-          stats.downloaded += bytes;
+          tally();
           done++;
           progress();
         }
@@ -179,11 +197,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const [f, r, huge] = shapes[k++];
           signal?.throwIfAborted();
           const got = { g: r.g, o: r.o };
-          for (const b of huge) {
-            got[b.kind] = await loadBig(b);
-            stats.bytes += b.length;
-            stats.downloaded += b.length;
-          }
+          for (const b of huge) got[b.kind] = await loadBig(b, stats.reads);
+          tally();
           setShape(f, got.g, got.o, r.p);
         }
       }));
