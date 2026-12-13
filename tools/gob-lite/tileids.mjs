@@ -1,5 +1,6 @@
 // Collects the OSM IDs in a local PMTiles archive's tiles at one zoom (default 14), as written by
-// Planetiler's OpenMapTiles profile: feature id = OSM id * 10 + (1 node, 2 way, 3 relation).
+// Planetiler's OpenMapTiles profile: feature id = OSM id * 10 + (1 node, 2 way, 3 relation; 0 for merged
+// features, which keep one source way's id).
 //   node tools/gob-lite/tileids.mjs ARCHIVE.pmtiles OUT.json [ZOOM]
 import { open, writeFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
@@ -35,7 +36,8 @@ async function walk(entries) {
     for (const [name, L] of Object.entries(layers)) for (const f of L.features) {
       if (f.id === undefined) continue;
       const type = f.id % 10, osm = Math.floor(f.id / 10);
-      const set = type === 1 ? ids.node : type === 2 ? ids.way : type === 3 ? ids.relation : null;
+      // 0: merged features (buildings, lines) keep one source way's id: counted as ways
+      const set = type === 1 ? ids.node : type === 2 || type === 0 ? ids.way : type === 3 ? ids.relation : null;
       if (set) set.add(osm); else ids.other++;
       byLayer[name] = (byLayer[name] || 0) + 1;
     }

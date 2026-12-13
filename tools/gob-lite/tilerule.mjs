@@ -3,6 +3,7 @@
 // geometry (~1 m, simplified to ~5 m), with its untagged member ways. Relations keep their member
 // lists either way, nodes keep their point. Reports the size and which classes of kept geometry cost most.
 //   node tools/gob-lite/tilerule.mjs LOCAL.gob IDS.json
+// Buildings are always point + bbox: the tiles draw every building, merged into blobs at z14.
 import { deflateRawSync } from 'node:zlib';
 import { open, readFile, stat } from 'node:fs/promises';
 import { openGob } from '../../js/gob/index.js';
@@ -31,7 +32,7 @@ const CLASS_KEYS = ['building', 'building:part', 'highway', 'barrier', 'power', 
 const classOf = (t) => { for (const k of CLASS_KEYS) if (t[k] !== undefined) return k === 'highway' || k === 'barrier' || k === 'power' || k === 'natural' || k === 'landuse' || k === 'route' || k === 'man_made' ? `${k}=${t[k]}` : k; return Object.keys(t)[0] || '(untagged)'; };
 
 const Q = (x) => Math.round(x / 128), TOL = 540;
-const cost = new Map(), count = { tagged: [0, 0, 0], kept: [0, 0, 0] };
+const cost = new Map(), count = { tagged: [0, 0, 0], kept: [0, 0, 0], bld: [0, 0] };
 let total = 0, gobBytes = 0;
 function encode(tile) {
   const w = new W(), localStr = new Map();
@@ -42,12 +43,13 @@ function encode(tile) {
   }
   let prevId = 0, prevType = -1, px = 0, py = 0;
   for (let i = 0; i < tile.count; i++) {
-    const type = tile.type(i), f = tile.feature(i), tags = f.tags || {}, tagged = Object.keys(tags).length > 0;
+    // Tagged = has a tag other than import noise (CanVec's multipolygon rings carry only source=*).
+    const type = tile.type(i), f = tile.feature(i), tags = f.tags || {}, tagged = Object.keys(tags).some(k => k !== "" && !NOISE.test(k));   // ("": an empty tag table, as the decoder gives it)
     if (type === 1 && !tagged && !need.has(i)) continue;
     const start = w.a.length;
     if (type !== prevType) { w.v(0); prevType = type; prevId = 0; }
     w.v(f.id - prevId + 1); prevId = f.id;
-    const kv = Object.entries(tags).filter(([k]) => !NOISE.test(k));
+    const kv = Object.entries(tags).filter(([k]) => k !== "" && !NOISE.test(k));
     w.v(kv.length);
     for (const [k, v] of kv) for (const s of [k, v]) {
       if (codes.has(s)) w.v(2 * codes.get(s));
@@ -55,7 +57,10 @@ function encode(tile) {
       else { localStr.set(s, localStr.size); w.v(2 * (localStr.size - 1) + 1); w.str(s); }
     }
     if (tagged && type > 0) count.tagged[type]++;
-    const keepGeom = type > 0 && (tagged ? !inTiles[type].has(f.id) : true);
+    // Buildings: the tiles draw them all (merged at z14, so most can't be found by ID; a highlight finds the blob under the label point).
+    const isBld = tags.building !== undefined || tags['building:part'] !== undefined;
+    if (type === 1 && isBld) count.bld[inTiles[1].has(f.id) ? 0 : 1]++;
+    const keepGeom = type > 0 && (tagged ? !(isBld || inTiles[type].has(f.id)) : true);
     if (type === 0) { if (f.x !== undefined) { w.s(Q(f.x) - px); w.s(Q(f.y) - py); px = Q(f.x); py = Q(f.y); } }
     else if (type === 1 && f.coords) {
       const c = f.coords, n = c.length / 2;
@@ -90,5 +95,6 @@ for (const v of cost.values()) keptRaw += v;
 const size = (await stat(gobPath)).size;
 console.log(`${tips.length} tiles; GOB ${(size / 1e6).toFixed(0)} MB; sidecar ~${(total / 1e6).toFixed(0)} MB (${(100 * total / gobBytes).toFixed(0)}% of GOB tiles)`);
 console.log(`tagged ways in tiles: ${count.tagged[1] - count.kept[1]} of ${count.tagged[1]} (${(100 - 100 * count.kept[1] / count.tagged[1]).toFixed(1)}%); relations in tiles: ${count.tagged[2] - count.kept[2]} of ${count.tagged[2]}`);
+console.log(`buildings: ${count.bld[0]} with their own ID in the tiles, ${count.bld[1]} only inside a merged blob`);
 console.log(`kept geometry is ${(100 * keptRaw / rawTotal).toFixed(0)}% of the sidecar (uncompressed); by class:`);
 for (const [k, v] of [...cost].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${k.padEnd(36)} ${(100 * v / rawTotal).toFixed(1)}%`);
