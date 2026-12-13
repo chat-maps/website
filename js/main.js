@@ -78,7 +78,7 @@ const state = {
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
   fields: new Map(), // layer id -> the facts its plugins add (js/plugins/), as resolved for its area
   mapId: null, // the open map's id (js/core/ids.js); in the address as #m=… once it's saved
-  editing: null, // the id of the layer being edited (from the legend)
+  editing: null, // the id of the layer being edited (its ✎ on the legend, or Edit in its panel)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
   sideTab: "layer", // that panel's tab: "layer" or "pins"
 };
@@ -914,6 +914,8 @@ function renderSide() {
     layer && tab("layer", layer.label),
     pins.length && tab("pins", `Pins ${pins.length}`)].filter(Boolean));
   $("#sideclose").hidden = !layer || state.sideTab !== "layer";
+  $("#sideedit").hidden = $("#sideclose").hidden;
+  $("#sideedit").classList.toggle("on", !!layer && state.editing === layer.id);
   $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
   if ($("#layerinfo").hidden) { endListHover(); setListMatches(null, null); }
   $("#pincards").hidden = state.sideTab !== "pins" && !isNarrow();
@@ -2888,7 +2890,7 @@ function choicesFor(l) {
 }
 
 // After a chat message: the choices for each layer that is still unsure.
-// Not saved with the chat; the layer editor (click the legend) keeps them.
+// Not saved with the chat; the layer editor (✎ on the legend) keeps them.
 function offerChoices(layers) {
   const boxes = [];
   for (const l of layers.filter(isUnsure)) {
@@ -2935,7 +2937,7 @@ function deleteLayer(l) {
 
 const editLayer = (id) => { state.editing = state.editing === id ? null : id; renderPanel(); };
 
-// The editor for the layer clicked on the legend, beside the legend.
+// The layer's editor (its ✎ on the legend, or Edit in its panel), beside the legend.
 function renderEditor() {
   const box = $("#layeredit");
   const i = state.spec.layers.findIndex((l) => l.id === state.editing);
@@ -2972,7 +2974,7 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("pointerdown", (e) => {
   if (!state.editing) return;
-  if (e.target.closest("#layeredit, #legendrows, .choicebox")) return;
+  if (e.target.closest("#layeredit, #legendrows, #sideedit, .choicebox")) return;
   // After this click is handled, so once the button is let go: rebuilding the
   // panels between press and release swallows the click (the map's, on a
   // feature, to show its popup; a button's in the layer's panel, rebuilt
@@ -3097,15 +3099,17 @@ function renderLegend() {
     const restyle = (fn) => (e) => { stop(e); fn(e); renderMap(); renderPanel(); };
     rows.push(el("li", {
       class: `layer${l.style.visible ? "" : " off"}${state.editing === l.id ? " editing" : ""}`,
-      title: `${l.label} → ${l.conceptName}: click to edit it and list what's on it`,
-      onclick: () => { editLayer(l.id); inspect(l.id); },
+      title: `${l.label} → ${l.conceptName}: click to list what's on it`,
+      onclick: () => inspect(l.id),
     },
       swatch(l),
       el("span", { class: "name" }, l.label),
-      isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: click for alternatives" }, "⚠") : null,
+      // The alternatives are in the layer's editor.
+      isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: click for alternatives", onclick: (e) => { stop(e); editLayer(l.id); } }, "⚠") : null,
       // Just the number; "· 156 filtered out" in its tooltip.
       el("span", { class: "count", title: status }, status.replace(/ features.*$/, "")),
       el("span", { class: "tools" },
+        el("button", { class: "icon", title: "edit: what it shows, its colour and style", onclick: (e) => { stop(e); editLayer(l.id); } }, "✎"),
         el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
         el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),
     ));
@@ -3496,6 +3500,7 @@ async function boot() {
   catalog.catch(() => {}); // (awaited below, which reports it)
   $("#send").onclick = onSend;
   $("#sideclose").onclick = () => inspect(null);
+  $("#sideedit").onclick = () => editLayer(state.inspecting);
   $("#undo").onclick = async () => {
     if (state.busy) return;
     try {
