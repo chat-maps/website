@@ -13,7 +13,9 @@ import { themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.j
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
-const SUFFIX = { node: [1], way: [2, 0], relation: [3] }; // openmaptiles: osm id * 10 + suffix
+// openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
+// landuse, as one feature with one member's ID, which would draw them all.)
+const SUFFIX = { node: [1], way: [2], relation: [3] };
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 

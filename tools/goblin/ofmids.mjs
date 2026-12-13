@@ -1,6 +1,7 @@
 // The OSM IDs in OpenFreeMap's live z14 tiles over a box, for tools/goblin/build.mjs:
 // what the basemap the app draws will be able to draw by ID. {zoom, build, node[], way[], relation[]}.
-// The tiles' IDs are osm id * 10 + 1 (node), 2 (way), 3 (relation) or 0 (ways merged; counted as ways).
+// The tiles' IDs are osm id * 10 + 1 (node), 2 (way), 3 (relation) or 0 (ways merged: left
+// out, as the feature is many ways, a tile's buildings say, under one of their IDs).
 //   node tools/goblin/ofmids.mjs w,s,e,n OUT.json
 import { writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -39,7 +40,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
         if (f.id === undefined) continue;
         const kind = f.id % 10, id = Math.floor(f.id / 10);
         if (kind === 1) ids[0].add(id);
-        else if (kind === 2 || kind === 0) ids[1].add(id);
+        else if (kind === 2) ids[1].add(id);
         else if (kind === 3) ids[2].add(id);
       }
     }

@@ -22,11 +22,11 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   const fc = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true });
   const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
   assert.deepEqual(byId["node/5"].properties["@tile"], [51]);
-  assert.deepEqual(byId["way/7"].properties["@tile"], [72, 70]);
+  assert.deepEqual(byId["way/7"].properties["@tile"], [72]); // (not 70: merged ways, js/goblin/index.js SUFFIX)
   assert.equal(byId["way/7"].properties["@blob"], true);
   assert.equal(byId["way/8"].geometry.type, "LineString");
   assert.equal(byId["way/8"].properties["@tile"], undefined);
-  assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112, 110]);
+  assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways)
   assert.deepEqual(byId["relation/9"].properties["@members"], ["way/11 outer"]);
   const cafes = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: (t) => t.amenity === "cafe" });
   assert.equal(cafes.features.length, 1);

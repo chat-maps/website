@@ -189,7 +189,8 @@ for (const tip of tips) {
       const g = wayGeometry(f);
       rec.b = bboxOf(g); rec.p = labelPoint(g);
       if (isContainer(g, 1e15 + id)) asContainer(rec, g);
-      else if (isBuilding(tags)) { rec.tl = inTiles[1].has(id) ? true : 'blob'; stats.buildings++; }
+      // A building the tiles draw by its ID; else (merged with its neighbours there) its own shape.
+      else if (isBuilding(tags)) { stats.buildings++; if (inTiles[1].has(id)) rec.tl = true; else { rec.g = lossyGeometry(g); stats.kept++; } }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
