@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseHours, openAt, describeOpen, localTime } from "../js/core/hours.js";
 import { enrichLayer, fitFields } from "../js/plugins/index.js";
-import { layerSummary, picksTest } from "../js/core/layerbar.js";
+import { layerSummary } from "../js/core/layerbar.js";
+import { filterTest } from "../js/core/where.js";
 import { stateOf, timeZoneAt } from "../js/plugins/open/index.js";
 
 const MO = 0, TU = 1, FR = 4, SA = 5, SU = 6;
@@ -80,9 +81,10 @@ test("open now: a breakdown to pick from, a fact", async () => {
   const s = layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields });
   const b = s.breakdowns.find((x) => x.key === "open.now");
   assert.deepEqual(b.counts.map((c) => `${c.n} ${c.label}`), ["1 open now", "1 closed now", "1 hours not understood", "1 no hours given"]);
-  const only = (label) => s.items.filter(picksTest(s, [{ key: "open.now", label }])).map((i) => i.name);
-  assert.deepEqual(only("open now"), ["Always"]);
-  assert.deepEqual(only("no hours given"), ["Silent"]);
+  // Its chips in the layer's panel are its filter (js/core/where.js).
+  const only = (value) => r.features.filter((f) => filterTest([{ field: "open.now", op: "in", value: [value] }], fields)(f.properties)).map((f) => f.properties.name);
+  assert.deepEqual(only("open"), ["Always"]);
+  assert.deepEqual(only("none"), ["Silent"]);
   assert.equal(s.items.find((i) => i.name === "Always").facts[0], "open 24 hours");
   assert.equal(s.items.find((i) => i.name === "Never").facts[0], "closed");
 });

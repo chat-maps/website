@@ -104,8 +104,8 @@ function searchBox(areas, bbox) {
 const fields = (k) => ({
   // Each kind of thing once, for the breakdown ("8 playground · 5 toilets · 3 nothing mapped inside").
   has: { label: k.label, none: k.none, why: k.why, popup: false, classes: "fit", multiple: true, top: 10, breakdown: true, breakdownWhy: `how many have each: ${k.why}` },
-  // In words, with counts: the row's fact and the popup's.
-  inside: { label: "inside", why: k.why, popup: "end", fact: true, format: (v) => esc(v) },
+  // In words, with counts: the row's fact and the popup's. Not a filter: "has" is the one to filter by.
+  inside: { label: "inside", why: k.why, popup: "end", fact: true, format: (v) => esc(v), filter: false },
 });
 
 export default {
