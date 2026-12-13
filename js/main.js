@@ -2,10 +2,10 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { warmUp as warmData, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
-import { searchPlaces, findPlaces, describePlace, NEARBY_KM } from "./core/places.js";
+import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
@@ -3399,7 +3399,22 @@ async function copySessionLog() {
   }
 }
 
+// What a map needs before its first layer that doesn't depend on the place (the
+// place index, the map data's header, the boundary file's pointer), started once a
+// map is about to be drawn or asked for, so it's read alongside the rest of startup
+// and not one after another. Not on every page view: the map data is someone
+// else's server.
+let warmed = false;
+function warmUp() {
+  if (warmed) return;
+  warmed = true;
+  warmPlaces();
+  warmData();
+}
+
 async function boot() {
+  // A link that asks for a map (?q=…), or opens one (#…): it will be drawn.
+  if (askOf(location.search) || location.hash.length > 1) warmUp();
   $("#send").onclick = onSend;
   $("#sideclose").onclick = () => inspect(null);
   $("#undo").onclick = async () => {
@@ -3411,6 +3426,8 @@ async function boot() {
     }
   };
   chatSuggest = setupPinSuggest();
+  // Typing a message: it will be asked.
+  for (const id of ["#input", "#areainput"]) $(id).addEventListener("focus", warmUp, { once: true });
   $("#input").addEventListener("keydown", (e) => {
     if (chatSuggest.key(e)) return;
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); }
@@ -3444,6 +3461,8 @@ async function boot() {
   store = await openMapStore();
   await migrateLegacy(store, { area: describeArea });
   const restored = await openStartMap();
+  // The last map, drawn again.
+  if (restored && (state.spec.layers.length || state.spec.places.length)) warmUp();
   if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
   setupSheet(map); // phones: the panel as a sheet over the map (js/core/sheet.js)
   map.on("moveend", () => {
