@@ -14,13 +14,16 @@ import { NAME_KEYS, norm } from "../core/filters.js";
 export const THEMES = ["poi", "buildings", "addresses", "points", "land", "roads", "routes"];
 
 const POINTY = new Set(["tree", "shrub", "crossing", "street_lamp", "traffic_signals", "stop", "give_way", "bus_stop", "pole", "tower", "gate", "bollard", "kerb", "turning_circle", "milestone", "rock"]);
+const PLACE_KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
 const LAND = ["landuse", "natural", "waterway", "water", "landcover", "barrier", "power", "man_made"];
 
 /** A record's theme (an index into THEMES). Any choice is correct; a good one saves bytes. */
 export function themeOf(r) {
   const t = r.tags;
   if (r.t === "r" && (t.type === "route" || t.type === "route_master" || t.type === "boundary" || t.type === "network" || t.boundary)) return 6;
-  if (t.building || t["building:part"]) return 1;
+  // A building that's also a place (a shop, a school, a church): with the places, so a
+  // search for those doesn't read every plain building.
+  if (t.building || t["building:part"]) return PLACE_KEYS.some((k) => k in t) ? 0 : 1;
   if (r.t === "n" && !t.name && Object.values(t).some((v) => POINTY.has(v))) return 3;
   if (t.highway || t.railway || t.aeroway || t.public_transport) return 5;
   if (LAND.some((k) => k in t)) return 4;
