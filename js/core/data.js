@@ -68,7 +68,7 @@ const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(p
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {
-  const goblin = await openGoblin(GOBLIN_URL);
+  const goblin = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust") });
   // The GOB only once a query is outside the sidecar: opening it (its header and
   // catalog, from a 140 GB file) is seconds the sidecar's own queries needn't wait.
   let gobPromise = null;

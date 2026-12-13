@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 
 const PROD = "https://www.furfle.com/map?";
-const PREVIEW = (process.argv[2] || "https://claude-gol-spike-chat-map.frfl.workers.dev/map") + "?data=goblin&" + (process.env.GOBLIN ? `goblin=${process.env.GOBLIN}&` : "");
+const PREVIEW = (process.argv[2] || "https://claude-gol-spike-chat-map.frfl.workers.dev/map") + "?data=goblin&" + (process.env.GOBLIN ? `goblin=${process.env.GOBLIN}&` : "") + (process.env.GOBLINBUST ? "goblinbust=1&" : "");
 const MESSAGES = [
   "parks in kitchener",
   "playgrounds in waterloo, ontario",

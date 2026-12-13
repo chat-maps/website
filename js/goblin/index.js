@@ -22,18 +22,25 @@ const FORMATS = {
   "goblin-1": { ext: "bin.gz", read: async (res) => decodeTile(new Uint8Array(await gunzip(res).arrayBuffer())) },
 };
 
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 64 } = {}) {
+// bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 64, bust = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
   const format = FORMATS[index.format || "goblin-0"];
   if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
+  const byTip = new Map(index.tiles.map((t) => [t.tip, t]));
   const cache = new Map(); // tip -> promise of records
   const loadTile = (tip) => {
     let p = cache.get(tip);
     if (!p) {
-      p = fetchFn(`${base}/tiles/${tip}.${format.ext}`).then((r) => {
+      const q = bust ? `?b=${Math.random().toString(36).slice(2)}` : "";
+      // One file of tiles, read by byte range, or (older sidecars) a file per tile.
+      const t = index.pack && byTip.get(tip);
+      const req = t ? fetchFn(`${base}/${index.pack}${q}`, { headers: { Range: `bytes=${t.offset}-${t.offset + t.bytes - 1}` } }) : fetchFn(`${base}/tiles/${tip}.${format.ext}${q}`);
+      p = req.then((r) => {
         if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
+        if (t && r.status !== 206) throw new Error(`goblin: tile ${tip}: no range support (HTTP ${r.status})`);
         return format.read(r);
       });
       p.catch(() => cache.delete(tip));

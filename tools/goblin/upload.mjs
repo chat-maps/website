@@ -16,11 +16,12 @@ const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${
 // (per origin), so a name stands for one build. Upload a new build as a new name.
 const probe = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", `https://files.furfle.com/site/goblin/${name}/index.json`]);
 if (probe.stdout === "200" && !process.env.OVERWRITE) throw new Error(`goblin/${name} is already uploaded: use a new name`);
-const files = [...(await readdir(`${dir}/tiles`)).map((f) => `tiles/${f}`), "index.json"]; // the index last
+// Every file (tiles/*, or one packed tiles.pack), the index last.
+const files = [...(await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(dir.length).replace(/^\/?/, "")}${e.parentPath === dir ? "" : "/"}${e.name}`).filter((f) => f !== "index.json"), "index.json"];
 let done = 0;
 
 async function put(file) {
-  const type = file.endsWith(".json") ? "application/json" : "application/gzip";
+  const type = file.endsWith(".json") ? "application/json" : file.endsWith(".gz") ? "application/gzip" : "application/octet-stream";
   for (let attempt = 1; ; attempt++) {
     const { stdout } = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", "-X", "PUT", ...auth, "-H", `content-type: ${type}`, "--data-binary", `@${dir}/${file}`, `${UPLOAD}goblin/${name}/${file}`]).catch((e) => ({ stdout: String(e.code) }));
     if (stdout === "200") break;
