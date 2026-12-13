@@ -35,7 +35,7 @@ import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
-import { layerSummary, sortItems, bboxOf, pointOn, inBox, pickTest, picksTest, pickedText } from "./core/layerbar.js";
+import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { ofmWalkways, OFM_GRAPH } from "./core/ofmways.js";
@@ -898,13 +898,18 @@ function renderSide() {
 // (Phone or not decides where the panel's parts show.)
 matchMedia("(max-width: 760px)").addEventListener("change", () => renderSide());
 const inspect = (id) => { state.inspecting = id; state.sideTab = "layer"; renderSide(); };
+// "show all ✕", by a filtered layer's count; "10 of 216 shown", where there's no count (heatmaps, dots).
+const clearButton = (l) => el("button", { class: "lb-clear", title: `show them all again (now: ${filtersText(l)})`, onclick: () => clearFilters(l) }, "show all ✕");
+function filteredLine(l) {
+  const n = l.where?.length ? filteredCount(l) : null;
+  return n ? el("div", { class: "lb-filtered" }, `${n.shown.toLocaleString("en")} of ${n.total.toLocaleString("en")} shown `, clearButton(l)) : null;
+}
 
 // ---------- a layer's panel (js/core/layerbar.js) ----------
 // What's on the layer, in sum, and a row per thing: hover one to light it
 // up on the map, click it to go there and open its popup.
-// picks: the breakdowns' and colours' entries the list is narrowed to, clicked: [{ key, label }] ("category" for
-// colours). Those of one breakdown add up (Chinese or Indian); of two, both must hold (Italian, and has a patio).
-const listView = { sort: null, filter: "", inView: false, layer: null, picks: [] };
+// Narrowing it is filtering it (its filters, below): the map, the list and exports. The search box only finds in the list.
+const listView = { sort: null, filter: "", inView: false, layer: null };
 const summaries = new WeakMap(); // the layer's data -> its summary
 const heights = new Map(); // a thing (its layer and key) -> { rise (+) or drop (-), min, max } in m, once measured; null: none
 let heightsFor = null; // the layer whose heights are being measured
@@ -941,16 +946,16 @@ function renderLayerInfo(l) {
   const box = $("#layerinfo");
   if (!l) { box.replaceChildren(); listView.layer = null; setListMatches(null, null); return; }
   const s = summaryOf(l);
-  if (listView.layer !== l.id) { Object.assign(listView, { layer: l.id, filter: "", sort: null, picks: [] }); setListMatches(null, null); }
-  if (s) listView.picks = listView.picks.filter((p) => pickTest(s, p)); // gone since: the data changed
-  // A breakdown's entry, clicked: the list narrows to those (and those of others picked in the same breakdown); clicked again, unpicked.
-  const picked = (key, label) => listView.picks.some((p) => p.key === key && p.label === label);
-  const pickable = (key, label, ...text) => el("button", {
-    class: `lb-pick${picked(key, label) ? " on" : ""}`, title: picked(key, label) ? "unpick" : listView.picks.some((p) => p.key === key) ? "list these too" : "list only these",
-    onclick: () => { listView.picks = picked(key, label) ? listView.picks.filter((p) => !(p.key === key && p.label === label)) : [...listView.picks, { key, label }]; renderLayerInfo(l); },
-  }, ...text);
-  // Typing in the filter: only the list changes.
-  if (box.contains(document.activeElement) && document.activeElement.matches("input") && box.dataset.layer === l.id) return renderLayerRows(l, s);
+  if (listView.layer !== l.id) { Object.assign(listView, { layer: l.id, filter: "", sort: null }); setListMatches(null, null); }
+  // The colours' rows pick by the field it's coloured by, as its filter (when it can be filtered by).
+  const colorField = filterFields(l).find((f) => f.key === l.style.colorBy && filterCard(f).kind === "classes");
+  const colorPicks = (l.where || []).find((w) => w.field === colorField?.key && (w.op === "in" || w.op === "all"))?.value || [];
+  const colorPick = (c) => (colorField ? el("button", {
+    class: `lb-pick${colorPicks.includes(c.id) ? " on" : ""}`, title: colorPicks.includes(c.id) ? "unpick" : colorPicks.length ? "show these too" : "show only these",
+    onclick: () => { const w2 = toggleValue(l.where || [], colorField.key, c.id); const now = w2.find((x) => x.field === colorField.key); setWhere(l, w2, now ? `filter ${describeFilter(now, colorField)}` : `unfilter ${colorField.label}`); },
+  }, c.label) : c.label);
+  // Typing in the search box: only the list changes.
+  if (box.contains(document.activeElement) && document.activeElement.matches("input[type=search]") && box.dataset.layer === l.id) return renderLayerRows(l, s);
   box.dataset.layer = l.id;
   const noun = l.label;
   const total = s ? [s.length && formatLength(s.length), !s.length && s.area && formatArea(s.area)].filter(Boolean) : [];
@@ -963,20 +968,24 @@ function renderLayerInfo(l) {
     return box.replaceChildren(head, el("div", { class: "lb-sum" },
       el("div", { class: "lb-stack", title: "smoothed over about 400 m, the same at every zoom" }, NUMBER_COLORS.map((c) => el("span", { style: `flex:1;background:${c}` }))),
       row ? el("div", { class: "muted" }, row.label) : null,
-      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine)));
+      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine), filteredLine(l)), filterSection(l));
   }
   // Dots (js/core/dots.js): shares of a count, said by its plugin; the dots themselves aren't worth counting or listing.
   if (l.style.dots) {
     const shares = s.categories.length > 1 ? el("div", { class: "lb-stack", title: "the groups' shares" }, s.categories.map((c) => el("span", { style: `flex:${c.n};background:${c.color}`, title: c.label }))) : null;
     return box.replaceChildren(head, el("div", { class: "lb-sum" }, shares,
-      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text))));
+      ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map((x) => el("div", { class: "lb-plugin", title: x.why || "" }, x.text)), filteredLine(l)), filterSection(l));
   }
+  // Filtered: how many of all (as on the legend), and one way to show them all again.
+  const n = l.where?.length ? filteredCount(l) : null;
   const sum = el("div", { class: "lb-sum" },
-    el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
+    n ? el("div", { class: "lb-big" }, `${n.shown.toLocaleString("en")} of ${n.total.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : "", clearButton(l))
+      : el("div", { class: "lb-big" }, `${s.items.length.toLocaleString("en")} ${noun}`, total.length ? ` · ${total.join("")}` : ""),
     // What its plugins say about it as drawn (census: the area's totals).
     ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine),
     ...(s.totals || []).map((t) => el("div", { title: t.why }, t.text)),
-    ...s.breakdowns.map((b) => el("div", { class: "lb-picks", title: b.why }, ...b.counts.flatMap((c, i) => [i ? " · " : "", pickable(b.key, c.label, `${c.n.toLocaleString("en")} ${c.label}`)]))),
+    // (Those that can't be filtered by; the others are their filter's chips.)
+    ...s.breakdowns.filter((b) => !filterFields(l).some((f) => f.key === b.key && filterCard(f).kind === "classes")).map((b) => el("div", { class: "lb-picks", title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
     s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
     const sized = s.length > 0;
@@ -985,7 +994,7 @@ function renderLayerInfo(l) {
       el("div", { class: "lb-stack", title: sized ? "by length" : "by number" }, s.categories.map((c) => el("span", { style: `flex:${of(c)};background:${c.color}`, title: c.label }))),
       el("div", { class: "lb-break" }, s.categories.flatMap((c) => [
         el("span", { class: "lb-dot", style: `background:${c.color}` }),
-        el("span", {}, pickable("category", c.label, c.label)),
+        el("span", {}, colorPick(c)),
         el("span", { class: "n" }, c.n.toLocaleString("en")),
         el("span", { class: "n" }, sized ? formatLength(c.length) : ""),
       ])));
@@ -1000,13 +1009,12 @@ function renderLayerInfo(l) {
   if (pins.length) sorts.unshift(["pin", pins.length === 1 ? `closest to ${pinName(pins[0], 0)}` : "closest to a pin"]);
   if (!sorts.some(([v]) => v === listView.sort)) listView.sort = pins.length ? "pin" : s.length || s.area ? "size" : "name";
   const tools = el("div", { class: "lb-tools" },
-    el("input", { type: "search", placeholder: "Filter", value: listView.filter, "aria-label": `Filter ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
+    el("input", { type: "search", placeholder: "Search the list", title: "find in the list by name or what it says; the map keeps them all", value: listView.filter, "aria-label": `Search ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
     el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
-    listView.picks.length ? el("button", { class: "lb-chip", title: "list them all again", onclick: () => { listView.picks = []; renderLayerInfo(l); } }, `only ${pickedText(listView.picks)} ✕`) : null,
     el("label", {}, "sort ", el("select", { onchange: (e) => { listView.sort = e.target.value; renderLayerRows(l, s); } },
       sorts.map(([v, t]) => el("option", { value: v, selected: listView.sort === v }, t)))));
   endListHover();
-  box.replaceChildren(head, sum, tools, el("ol", { class: "lb-list", onmouseleave: endListHover }));
+  box.replaceChildren(head, sum, filterSection(l), tools, el("ol", { class: "lb-list", onmouseleave: endListHover }));
   renderLayerRows(l, s);
   if (hasHeights(l)) measureHeights(l, s);
 }
@@ -1019,10 +1027,9 @@ function renderLayerRows(l, s) {
   const q = listView.filter.trim().toLowerCase();
   const b = map.getBounds();
   const view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  const inPick = picksTest(s, listView.picks);
-  const matched = s.items.filter((it) => (!q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q))) && inPick(it));
-  // Filtered: those it's filtered to stand out on the map, the rest faded ("in view" isn't a filter of what, only where).
-  setListMatches(l, q || listView.picks.length ? matched : null);
+  const matched = s.items.filter((it) => !q || it.name.toLowerCase().includes(q) || it.facts.some((f) => f.toLowerCase().includes(q)));
+  // Searched: those found stand out on the map, the rest faded ("in view" isn't a search of what, only where).
+  setListMatches(l, q ? matched : null);
   const shown = listView.inView ? matched.filter((it) => inBox(it, view)) : matched;
   const up = goesUp(l) === true;
   const heightOf = (it) => { const h = heights.get(riseKey(l, it)); return h ? Math.abs(h.rise) : null; };
@@ -1051,7 +1058,7 @@ function renderLayerRows(l, s) {
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
   if (sorted.length > MAX_ROWS) rows.push(el("li", { class: "more muted" }, `and ${(sorted.length - MAX_ROWS).toLocaleString("en")} more: filter to find them`));
-  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q || listView.picks.length ? "none match" : listView.inView ? "none in view" : "nothing named"));
+  if (!sorted.length) rows.push(el("li", { class: "more muted" }, q ? "none match" : listView.inView ? "none in view" : "nothing named"));
   endListHover();
   list.replaceChildren(...rows);
 }
@@ -1909,34 +1916,63 @@ function setWhere(l, where, what) {
   $("#undo").disabled = state.busy || !state.history.length;
 }
 
-// The layer's filters ("show only"), a card each that reads as a phrase,
-// its controls by the kind of field (js/core/where.js filterCard): values
-// to pick as chips (open now, what a park has, cuisine), a number at least
-// or at most, or blank / has a value; "+ Filter by…" adds one. Issue #168.
+// The layer's filters ("show only"), in its panel and only there (#171): a
+// card each that reads as a phrase, its controls by the kind of field
+// (js/core/where.js filterCard): values to pick as chips (open now, what a
+// park has, cuisine), a number at least or at most, or blank / has a value.
+// The fields that break the layer down (field.breakdown) always have theirs,
+// so the breakdown is the filter; "+ Filter by…" adds one for the others.
 let filterDraft = null; // { layer, field, op? }: a card picked from "+ Filter by…", nothing chosen in it yet
-const TOP_CHOICES = 8; // a field with more values: chips for the commonest, the rest from "+ add…"
-function filterRows(l) {
-  // (Not those that are only a popup's words: open now's "now", "until 9 pm".)
-  const fields = (state.fields.get(l.id) || []).filter((f) => f.label && f.filter !== false);
+const TOP_CHOICES = 8; // a field with more values: chips for the commonest and those picked, the rest behind "+ N more"
+const moreShown = new Set(); // "layer field": its cards showing all their values
+// The fields a layer can be filtered by. (Not those that are only a popup's words: open now's "now", "until 9 pm".)
+const filterFields = (l) => (state.fields.get(l.id) || []).filter((f) => f.label && f.filter !== false);
+// Shown of all, by the features drawn: { shown, total }, or null while loading.
+function filteredCount(l) {
+  const fc = state.data.get(l.id);
+  if (!fc) return null;
+  const shown = insideOnly(fc).features.length;
+  return { shown, total: shown + (fc._filtered || 0) };
+}
+// The layer's filters in words: "open now; cuisine Indian or Italian".
+const filtersText = (l) => (l.where || []).map((w) => describeFilter(w, filterFields(l).find((f) => f.key === w.field))).join("; ");
+// The layer's panel, at its filters (the legend's "10 of 216", its ⋯ menu, the editor's link).
+function showFilters(id) {
+  inspect(id);
+  requestAnimationFrame(() => {
+    const box = $("#layerinfo .filters");
+    if (!box) return;
+    box.scrollIntoView({ block: "nearest" });
+    box.classList.remove("flash");
+    void box.offsetWidth; // (to play it again)
+    box.classList.add("flash");
+  });
+}
+function filterSection(l) {
+  const fields = filterFields(l);
   if (!fields.length) return null;
   const byKey = (k) => fields.find((f) => f.key === k);
   const where = l.where || [];
   const fc = state.data.get(l.id);
   const all = fc?._all || fc;
-  // (The values to pick come from everything the layer read, not what the filters leave.)
+  // (The values to pick, and their counts, come from everything the layer read, not what the filters leave.)
   const choicesOf = (f) => filterChoices(f, all?.features || []);
   const set = (w2, what) => setWhere(l, w2, what);
   const draft = filterDraft?.layer === l.id && byKey(filterDraft.field) && !where.some((w) => w.field === filterDraft.field) ? filterDraft : null;
   if (filterDraft && !draft) filterDraft = null;
+  // Those always shown: the breakdowns (not the colours: the colours' own rows pick those).
+  const standing = fields.filter((f) => f.breakdown && f.key !== l.style.colorBy && filterCard(f).kind === "classes" && choicesOf(f).some((c) => c.count));
   const close = (fieldKey, i) => () => {
     if (filterDraft?.field === fieldKey) filterDraft = null;
     if (i === null) return renderPanel();
     const w = where[i];
     set(where.filter((_, j) => j !== i), `unfilter ${describeFilter(w, byKey(w.field))}`);
   };
-  const card = (fieldKey, i, ...body) => el("div", { class: "fcard" }, el("button", { class: "icon rm", title: "remove this filter", onclick: close(fieldKey, i) }, "✕"), ...body);
+  // ✕ on those that filter, or were just added; a breakdown's card stays, with nothing picked.
+  const card = (fieldKey, i, ...body) => el("div", { class: "fcard" },
+    i !== null || draft?.field === fieldKey ? el("button", { class: "icon rm", title: i === null ? "remove this" : "remove this filter", onclick: close(fieldKey, i) }, "✕") : null, ...body);
 
-  // Values to pick: all of them as chips, or (many) the commonest and those picked, and a list to add from.
+  // Values to pick: all of them as chips, or (many) the commonest and those picked, and "+ N more" for the rest.
   const classCard = (f, w, i) => {
     const picked = w?.value || [];
     // (Values nothing has, as of now, aren't offered: "hours not understood" when every hour is read.)
@@ -1945,31 +1981,25 @@ function filterRows(l) {
     const toggle = (v) => {
       const w2 = toggleValue(where, f.key, v);
       const now = w2.find((x) => x.field === f.key);
-      // The last one unpicked: the card stays, empty, until its ✕.
-      filterDraft = now ? null : { layer: l.id, field: f.key };
+      // The last one unpicked: one added from "+ Filter by…" stays, empty, until its ✕.
+      filterDraft = now || standing.includes(f) ? null : { layer: l.id, field: f.key };
       set(w2, now ? `filter ${describeFilter(now, f)}` : `unfilter ${f.label}`);
     };
-    const chip = (c) => el("button", { class: `fchip${picked.includes(c.value) ? " on" : ""}`, onclick: () => toggle(c.value) },
-      c.label, el("span", { class: "n" }, String(c.count)));
+    const chip = (c) => el("button", { class: `fchip${picked.includes(c.value) ? " on" : ""}`, title: picked.includes(c.value) ? "unpick" : picked.length ? (w?.op === "all" ? "these must have this too" : "show these too") : "show only these", onclick: () => toggle(c.value) },
+      c.label, el("span", { class: "n" }, c.count.toLocaleString("en")));
     const head = [];
     if (shape.label) head.push(el("span", { class: "flabel" }, f.label));
-    if (shape.match) head.push(el("select", { class: "fmatch", title: "any of: one of them is enough; all of: each must be there", disabled: picked.length < 2,
+    // "any of / all of", once two are picked from a list.
+    if (shape.match && picked.length > 1) head.push(el("select", { class: "fmatch", title: "any of: one of them is enough; all of: each must be there",
       onchange: (e) => { const w2 = setMatch(where, f.key, e.target.value); set(w2, `filter ${describeFilter(w2.find((x) => x.field === f.key), f)}`); } },
       el("option", { value: "in", selected: w?.op !== "all" }, "any of"), el("option", { value: "all", selected: w?.op === "all" }, "all of")));
-    let body;
-    if (shape.many) {
-      const list = `fl-${l.id}-${f.key.replace(/\W/g, "_")}`;
-      const add = el("input", { class: "fadd", list, placeholder: "+ add…", title: "type to find one", onchange: (e) => {
-        const c = choices.find((x) => x.label.toLowerCase() === e.target.value.trim().toLowerCase());
-        // (Out of the box first: the editor isn't rebuilt under the cursor.)
-        if (c) e.target.blur();
-        if (c && !picked.includes(c.value)) toggle(c.value); else e.target.value = "";
-      } });
-      const shown = choices.filter((c, j) => j < TOP_CHOICES || picked.includes(c.value));
-      body = [...shown.map(chip), add,
-        el("datalist", { id: list }, choices.filter((c) => !shown.includes(c)).map((c) => el("option", { value: c.label }, `${c.count}`)))];
-    } else body = choices.map(chip);
-    return card(f.key, i ?? null, head.length ? el("div", { class: "frow" }, ...head) : null, el("div", { class: "frow chips" }, ...body));
+    const k = `${l.id} ${f.key}`;
+    const open = moreShown.has(k);
+    // (And always those with none: "no cuisine given".)
+    const shown = shape.many && !open ? choices.filter((c, j) => j < TOP_CHOICES || picked.includes(c.value) || (f.missing !== undefined && c.value === f.missing)) : choices;
+    const more = shape.many ? el("button", { class: "fmore", onclick: () => { if (open) moreShown.delete(k); else moreShown.add(k); renderSide(); } },
+      open ? "fewer" : `+ ${(choices.length - shown.length).toLocaleString("en")} more`) : null;
+    return card(f.key, i ?? null, head.length ? el("div", { class: "frow" }, ...head) : null, el("div", { class: "frow chips" }, ...shown.map(chip), more));
   };
 
   // A number at least / at most, or blank / has a value.
@@ -1984,6 +2014,7 @@ function filterRows(l) {
       set(addFilter(keep, w2), `filter ${describeFilter(w2, f)}`);
     };
     const num = op === ">=" || op === "<=";
+    // (Out of the box first: the panel isn't rebuilt under the cursor.)
     const input = num ? el("input", { type: "number", step: "any", class: "fnum", value: w && Number.isFinite(w.value) ? w.value : "", placeholder: "number",
       title: "press Enter, or click elsewhere, to apply", onchange: (e) => { e.target.blur(); save(op, parseFloat(e.target.value)); } }) : null;
     const sel = el("select", { onchange: (e) => save(e.target.value, w?.value) }, NUM_OPS.map((o) => el("option", { value: o, selected: o === op }, OP_WORDS[o])));
@@ -2012,23 +2043,28 @@ function filterRows(l) {
     const shape = filterCard(f);
     return shape.kind === "number" ? numberCard(f, w, i) : shape.kind === "classes" ? classCard(f, w, i) : textCard(f, w, i);
   };
-  const cards = where.map((w, i) => (byKey(w.field) ? cardFor(byKey(w.field), w, i) : null)).filter(Boolean);
-  if (draft) cards.push(cardFor(byKey(draft.field), null, null));
+  // The breakdowns first, in their order (with their filter, if any), then the other filters, then one just added.
+  const used = new Set();
+  const cards = [];
+  for (const f of standing) {
+    const i = where.findIndex((w) => w.field === f.key && w.op !== "out" && w.op !== "blank" && w.op !== "set");
+    if (i >= 0) used.add(i);
+    cards.push(classCard(f, i >= 0 ? where[i] : null, i >= 0 ? i : null));
+  }
+  where.forEach((w, i) => { if (!used.has(i) && byKey(w.field)) cards.push(cardFor(byKey(w.field), w, i)); });
+  if (draft && !standing.some((f) => f.key === draft.field)) cards.push(cardFor(byKey(draft.field), null, null));
 
   // "+ Filter by…": the fields not filtered yet (a number may take a second bound).
-  const free = fields.filter((f) => f.type === "number" ? where.filter((w) => w.field === f.key).length < 2 : !where.some((w) => w.field === f.key)).filter((f) => f.key !== draft?.field);
+  const free = fields.filter((f) => f.type === "number" ? where.filter((w) => w.field === f.key).length < 2 : !where.some((w) => w.field === f.key))
+    .filter((f) => f.key !== draft?.field && !standing.includes(f));
   const hint = (f) => { const k = filterCard(f).kind; if (k === "number") return "a number"; if (k === "text") return "blank or not"; const n = choicesOf(f).filter((c) => c.count).length; return `${n} choice${n === 1 ? "" : "s"}`; };
   const adder = free.length ? el("select", { class: "fby", title: "show only the ones that pass a test on one of the layer's facts", onchange: (e) => { filterDraft = { layer: l.id, field: e.target.value }; renderPanel(); } },
     el("option", { value: "", selected: true, disabled: true }, "+ Filter by…"),
     ...groupedOptions(free, (f) => el("option", { value: f.key }, `${f.label} · ${hint(f)}`))) : null;
-
-  const shown = fc ? insideOnly(fc).features.length : 0;
-  const count = fc?._filtered ? `${shown} of ${shown + fc._filtered}` : fc ? `all ${shown} shown` : "";
-  return el("div", { class: "filters" },
-    el("div", { class: "frow fhead" }, el("strong", {}, "Show only"), el("span", { class: "spacer" }), el("span", { class: "muted", title: state.status.get(l.id) || "" }, count)),
-    ...cards,
-    adder);
+  return el("div", { class: "filters" }, ...cards, adder);
 }
+// "show all ✕": every filter off at once.
+const clearFilters = (l) => { filterDraft = null; setWhere(l, [], "show all"); };
 
 function setExcluded(l, props, out) {
   const ref = featureRef(props);
@@ -2992,7 +3028,7 @@ function deleteLayer(l) {
 
 const editLayer = (id) => { state.editing = state.editing === id ? null : id; renderPanel(); };
 
-// The layer's editor (its ✎ on the legend, or Edit in its panel), beside the legend.
+// The layer's editor (Edit look… in its ⋯ on the legend, or Edit look in its panel), beside the legend: what it is and how it looks.
 function renderEditor() {
   const box = $("#layeredit");
   const i = state.spec.layers.findIndex((l) => l.id === state.editing);
@@ -3029,7 +3065,7 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("pointerdown", (e) => {
   if (!state.editing) return;
-  if (e.target.closest("#layeredit, #legendrows, #sideedit, .choicebox")) return;
+  if (e.target.closest("#layeredit, #legendrows, #sideedit, #layermenu, .choicebox")) return;
   // After this click is handled, so once the button is let go: rebuilding the
   // panels between press and release swallows the click (the map's, on a
   // feature, to show its popup; a button's in the layer's panel, rebuilt
@@ -3069,7 +3105,23 @@ function layerDetails(l, i) {
   if (l.source) Object.assign(conceptSel, { disabled: true, title: `What this layer shows: ${describeQuery(l)}` });
   // `off`: a style that can't be on at the same time.
   const check = (label, key, title, off) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => { l.style[key] = e.target.checked; if (off && e.target.checked) l.style[off] = false; }) }), ` ${label}`);
+  const heading = (t) => el("div", { class: "ed-h" }, t);
+  const fc = state.data.get(l.id);
+  const backdrop = backdropAreas(fc);
+  const areas = !backdrop && (fc?.features || []).some((f) => /Polygon/.test(f.geometry?.type || ""));
+  // The styles seldom wanted, folded away (open when one is on).
+  const rare = [
+    check("dashed", "dash"),
+    areas ? el("label", { title: "draw the areas' outlines (with neither fill nor border, only their labels show)" }, el("input", { type: "checkbox", checked: l.style.outline !== false, onchange: upd((e) => { l.style.outline = e.target.checked; }) }), " border") : null,
+    areas ? check("shaded", "shade", "fill the areas strongly, under the other layers: for areas coloured by a figure (a choropleth)") : null,
+    check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
+  ].filter(Boolean);
+  const rareOn = l.style.dash || (areas && l.style.outline === false) || (areas && l.style.shade) || l.style.arrows;
+  // Its filters are in its panel (#171): here, only what they are.
+  const filterable = filterFields(l).length > 0;
+  const toFilters = el("button", { class: "linkish", onclick: () => showFilters(l.id) }, "in the sidebar →");
   return el("div", { class: "layer-details" },
+    heading("What"),
     el("div", { class: "row" },
       el("input", { class: "lbl", value: l.label, title: "name on the legend", onchange: (e) => { l.label = e.target.value; renderPanel(); } }),
       el("label", { class: "colour", title: "colour" }, el("input", { type: "color", value: l.style.color, onchange: upd((e) => Object.assign(l.style, { color: e.target.value, routeColors: false, colorBy: "" })) }))),
@@ -3084,17 +3136,10 @@ function layerDetails(l, i) {
           el("ul", {}, l.match.reasons.map((r) => el("li", {}, r))),
           choicesFor(l))
       : null,
+    heading("Look"),
     el("div", { class: "row wrap" },
       el("label", {}, "width ", el("input", { type: "number", min: 0.5, max: 12, step: 0.5, value: l.style.width, onchange: upd((e) => (l.style.width = +e.target.value || 1)) })),
-      check("dashed", "dash"),
-      backdropAreas(state.data.get(l.id)) ? check("areas", "fill", "show the areas behind the lines (the runs' areas, for ski runs)") : check("fill", "fill"),
-      !backdropAreas(state.data.get(l.id)) && (state.data.get(l.id)?.features || []).some((f) => /Polygon/.test(f.geometry?.type || ""))
-        ? el("label", { title: "draw the areas' outlines (with neither fill nor border, only their labels show)" }, el("input", { type: "checkbox", checked: l.style.outline !== false, onchange: upd((e) => { l.style.outline = e.target.checked; }) }), " border")
-        : null,
-      !backdropAreas(state.data.get(l.id)) && (state.data.get(l.id)?.features || []).some((f) => /Polygon/.test(f.geometry?.type || ""))
-        ? check("shaded", "shade", "fill the areas strongly, under the other layers: for areas coloured by a figure (a choropleth)")
-        : null,
-      check("arrows", "arrows", "arrows the way each line goes, where OpenStreetMap says: lifts up, ski runs down, rivers downstream, one-way streets"),
+      backdrop ? check("areas", "fill", "show the areas behind the lines (the runs' areas, for ski runs)") : check("fill", "fill"),
       check("labels", "labels", "show each feature's name"),
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => { l.style.routeColors = e.target.checked; if (e.target.checked) l.style.colorBy = ""; }) }), " route colours") : null,
@@ -3117,16 +3162,15 @@ function layerDetails(l, i) {
             // Under headings where the fields have topics (census: housing, income…).
             ...groupedOptions(colorables(l), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
       : null,
-    // Filters on its fields (js/core/where.js): "show only" those with no Date sold, 3+ beds…
-    filterRows(l),
-    el("div", { class: "row order" },
-      el("span", { class: "muted" }, "Layer order:"),
+    el("details", { class: "ed-more", open: !!rareOn }, el("summary", {}, `more: ${rare.map((x) => x.textContent.trim()).join(", ")}`), el("div", { class: "row wrap" }, ...rare)),
+    filterable ? heading("Show only") : null,
+    filterable ? el("div", { class: "ed-filters" }, l.where?.length ? el("span", {}, filtersText(l)) : el("span", { class: "muted" }, "all of them"), " ", toFilters) : null,
+    heading("Layer"),
+    el("div", { class: "row" },
       el("button", { class: "small", disabled: i === 0, onclick: move(-1), title: "draw under the layer above" }, "↑ move up"),
       el("button", { class: "small", disabled: i === spec.layers.length - 1, onclick: move(1), title: "draw over the layer below" }, "↓ move down"),
       el("span", { class: "spacer" }),
-      // (With filters, their header says how many.)
-      (state.fields.get(l.id) || []).some((f) => f.label) ? null : el("span", { class: "muted" }, state.status.get(l.id) || ""),
-    ),
+      el("span", { class: "muted" }, state.status.get(l.id) || "")),
     el("div", { class: "row" },
       el("label", { title: "hide it for now; it stays on the legend, greyed out, and isn't exported" },
         el("input", { type: "checkbox", checked: !l.style.visible, onchange: upd((e) => (l.style.visible = !e.target.checked)) }), " hidden"),
@@ -3142,8 +3186,33 @@ function layerDetails(l, i) {
   );
 }
 
+// A layer's ⋯ on the legend: everything for it, without hover (phones).
+function layerMenu(l, button) {
+  closeLayerMenu();
+  const i = state.spec.layers.indexOf(l);
+  const n = state.spec.layers.length;
+  const item = (label, fn, attrs = {}) => el("button", { role: "menuitem", ...attrs, onclick: (e) => { e.stopPropagation(); closeLayerMenu(); fn(); } }, label);
+  const move = (d) => () => { state.spec.layers.splice(i + d, 0, state.spec.layers.splice(i, 1)[0]); renderPanel(); renderMap(); };
+  const menu = el("div", { id: "layermenu", role: "menu" },
+    item("✎ Edit look…", () => { state.editing = l.id; renderPanel(); }),
+    filterFields(l).length ? item("⏷ Filters…", () => showFilters(l.id)) : null,
+    item("↑ Move up", move(-1), { disabled: i === 0 }),
+    item("↓ Move down", move(1), { disabled: i === n - 1 }),
+    el("hr"),
+    item("Delete layer", () => deleteLayer(l), { class: "danger" }));
+  document.body.append(menu);
+  const r = button.getBoundingClientRect();
+  menu.style.top = `${Math.min(r.bottom + 2, innerHeight - menu.offsetHeight - 4)}px`;
+  menu.style.left = `${Math.max(4, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 4))}px`;
+  menu.querySelector("button:not([disabled])")?.focus();
+}
+function closeLayerMenu() { document.getElementById("layermenu")?.remove(); }
+addEventListener("pointerdown", (e) => { if (!e.target.closest("#layermenu, .lmenu")) closeLayerMenu(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayerMenu(); });
+addEventListener("resize", closeLayerMenu);
+
 // Part of the map: the title and a row per layer (hidden ones greyed out);
-// click a row to edit the layer.
+// click a row to list what's on it; filtered, how many of all ("⏷ 10 of 216").
 function renderLegend() {
   // Until named, the title follows the layers (also when deleted from the legend).
   if (!state.spec.titleSet) state.spec.title = state.spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
@@ -3163,12 +3232,10 @@ function renderLegend() {
       el("span", { class: "name" }, l.label),
       // The alternatives are in the layer's editor.
       isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: click for alternatives", onclick: (e) => { stop(e); editLayer(l.id); } }, "⚠") : null,
-      // Just the number; "· 156 filtered out" in its tooltip.
-      el("span", { class: "count", title: status }, status.replace(/ features.*$/, "")),
+      filteredBadge(l, stop) || el("span", { class: "count", title: status }, l.style.visible ? status.replace(/ features.*$/, "") : "hidden"),
       el("span", { class: "tools" },
-        el("button", { class: "icon", title: "edit: what it shows, its colour and style", onclick: (e) => { stop(e); editLayer(l.id); } }, "✎"),
-        el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
-        el("button", { class: "icon", title: "delete", onclick: (e) => { stop(e); deleteLayer(l); } }, "✕")),
+        el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", "aria-label": l.style.visible ? "hide" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
+        el("button", { class: "icon lmenu", title: "edit, filter, move or delete", "aria-label": `${l.label}: more`, "aria-haspopup": "menu", onclick: (e) => { stop(e); if (document.getElementById("layermenu")?.dataset.layer === l.id) return closeLayerMenu(); layerMenu(l, e.currentTarget); document.getElementById("layermenu").dataset.layer = l.id; } }, "⋯")),
     ));
     if (!l.style.visible) continue;
     for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id), map.getZoom())) {
@@ -3179,6 +3246,14 @@ function renderLegend() {
     }
   }
   $("#legendrows").replaceChildren(...rows);
+}
+
+// A filtered layer's "⏷ 10 of 216": its filters in words on hover; clicked, its panel at them.
+function filteredBadge(l, stop) {
+  const n = l.where?.length ? filteredCount(l) : null;
+  if (!n) return null;
+  return el("button", { class: "fbadge", title: `showing only: ${filtersText(l)}. Click to change`, onclick: (e) => { stop(e); showFilters(l.id); } },
+    `⏷ ${n.shown.toLocaleString("en")} of ${n.total.toLocaleString("en")}`);
 }
 
 // Example requests, shown while the map is new: no layers, no pins, nothing said yet.

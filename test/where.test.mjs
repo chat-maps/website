@@ -249,7 +249,7 @@ test("where: a list's values, any of them or all of them", () => {
   assert.deepEqual(parksWith([{ field: "inside.has", op: "in", value: ["dog park", "soccer field"] }]), [0, 1, 2], "a dog park or a soccer field");
   assert.deepEqual(parksWith([{ field: "inside.has", op: "all", value: ["dog park", "soccer field"] }]), [0], "a dog park and a soccer field");
   assert.ok(isFilter({ field: "inside.has", op: "all", value: ["dog park"] }));
-  assert.equal(describeFilter({ field: "inside.has", op: "all", value: ["dog park", "soccer field"] }, HAS), "has: dog park and soccer field");
+  assert.equal(describeFilter({ field: "inside.has", op: "all", value: ["dog park", "soccer field"] }, HAS), "has: Dog park and Soccer field");
   assert.deepEqual(addFilter([{ field: "inside.has", op: "in", value: ["dog park"] }], { field: "inside.has", op: "all", value: ["pool"] }), [{ field: "inside.has", op: "all", value: ["pool"] }], "one list of values per field");
 });
 
@@ -267,6 +267,21 @@ test("filter cards: which controls a field gets", () => {
   assert.equal(filterCard(FIELDS[1]).kind, "number");
   assert.equal(filterCard({ ...FIELDS[1], classes: [{ value: 1, label: "≤ $1M" }] }).kind, "number", "a number field's colour ranges aren't values to pick");
   assert.equal(filterCard(FIELDS[0]).kind, "text");
+});
+
+test("filters in words: values that say what they are, without their field's name", () => {
+  // (On the legend's "⏷ 10 of 216" and in the layer's editor, #171.)
+  const OPEN = { key: "open.now", label: "open now", selfNamed: true, classes: [{ value: "open", label: "open now" }, { value: "closed", label: "closed now" }], missing: "none" };
+  assert.equal(describeFilter({ field: "open.now", op: "in", value: ["open"] }, OPEN), "open now");
+  assert.equal(describeFilter({ field: "open.now", op: "in", value: ["open", "closed"] }, OPEN), "open now or closed now");
+  assert.equal(describeFilter({ field: "open.now", op: "out", value: ["closed"] }, OPEN), "open now: not closed now");
+  assert.equal(describeFilter({ field: "inside.has", op: "in", value: ["dog_park"] }, HAS), "has: Dog park", "as its chips say them");
+  assert.equal(describeFilter({ field: "inside.has", op: "in", value: ["none"] }, HAS), "has: nothing mapped inside");
+});
+
+test("filters: a class that's true or false (a lift at the base or not) is one to pick", () => {
+  assert.equal(isFilter({ field: "lifts.base", op: "in", value: [true] }), true);
+  assert.equal(isFilter({ field: "lifts.base", op: "in", value: [{}] }), false);
 });
 
 test("filter cards: picking and unpicking values, and any of / all of", () => {

@@ -15,6 +15,8 @@
 // A filter whose field the layer doesn't have (yet: before its data is
 // read) passes everything, so nothing vanishes for want of a field.
 
+import { humanize } from "./featureinfo.js";
+
 export const OPS = ["blank", "set", ">=", "<=", ">", "<", "in", "all", "out"];
 const NUMERIC = [">=", "<=", ">", "<"];
 
@@ -25,7 +27,7 @@ const isBlank = (v) => v === undefined || v === null || v === "" || (typeof v ==
 export function isFilter(w) {
   if (!w || typeof w !== "object" || typeof w.field !== "string" || !w.field.includes(".") || !OPS.includes(w.op)) return false;
   if (NUMERIC.includes(w.op)) return Number.isFinite(w.value);
-  if (w.op === "in" || w.op === "all" || w.op === "out") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number");
+  if (w.op === "in" || w.op === "all" || w.op === "out") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number" || typeof v === "boolean");
   return true;
 }
 
@@ -115,9 +117,14 @@ export function describeFilter(w, field) {
     case "in":
     case "all":
     case "out": {
-      const names = w.value.map((v) => field?.classes?.find((c) => c.value === v)?.label ?? String(v));
+      // (A fitted field's values as its chips say them: "Italian", "no cuisine given".)
+      const fitted = (v) => (v === field.missing ? field.none || `no ${label} given` : humanize(v));
+      const names = w.value.map((v) => field?.classes?.find((c) => c.value === v)?.label ?? (field?.fit ? fitted(v) : String(v)));
       const and = w.op === "all" ? "and" : "or";
-      return `${label}: ${w.op === "out" ? "not " : ""}${names.length > 1 ? `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}` : names[0]}`;
+      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}` : names[0];
+      // Values that say what they are ("open now", "closed now"): only them.
+      if (field?.selfNamed && w.op !== "out") return list;
+      return `${label}: ${w.op === "out" ? "not " : ""}${list}`;
     }
     default: return label;
   }
