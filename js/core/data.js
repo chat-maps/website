@@ -62,8 +62,9 @@ async function query(q) {
 // extent from it, and the rest from the GOB as usual.
 // ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>).
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
-const GOBLIN = params.get("data") === "goblin";
-const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "ontario-20261114"}`;
+// goblin.furfle.com (or any goblin.* host) is the same as ?data=goblin.
+const GOBLIN = params.get("data") === "goblin" || (typeof location !== "undefined" && /^goblin\./.test(location.hostname));
+const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "waterloo-c1"}`;
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {

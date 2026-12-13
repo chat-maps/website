@@ -10,6 +10,7 @@ import { openGob, relationGeometry } from '../../js/gob/index.js';
 import { allTiles } from '../../js/gob/archive.js';
 import { bboxFromBox } from '../../js/gob/mercator.js';
 import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
+import { inArea } from '../../js/core/area.js';
 
 const [gobPath, idsPath, outDir] = process.argv.slice(2);
 const fh = await open(gobPath);
@@ -102,7 +103,43 @@ const tips = [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()].filte
 await mkdir(`${outDir}/tiles`, { recursive: true });
 const getTile = (tip) => gob.loadTile(tip).catch(() => null);
 const relCache = new Map(); // relation id -> lossy geometry (kept relations, assembled once)
-const stats = { features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0 };
+// Containers. Shops in a mall, swings in a playground, runs in a ski area: the
+// things inside an area are found by its outline, so an area with anything
+// tagged inside it keeps an outline (~5 m), a building too. First, where every
+// tagged point and way is, in a grid of ~100 m cells.
+const CELL = 1e-3;
+const grid = new Map();
+const cellKey = (x, y) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
+for (const tip of tips) {
+  const tile = await gob.loadTile(tip);
+  for (let i = 0; i < tile.count; i++) {
+    const t = tile.type(i);
+    if (t === 2 || !tile.tags[i] || !clean(tile.tags[i])) continue;
+    const f = tile.feature(i);
+    let p;
+    if (t === 0) { if (f.x === undefined) continue; p = pointGeometry(f.x, f.y).coordinates.map(r5); }
+    else { if (!f.coords || f.coords.length < 2) continue; p = labelPoint(wayGeometry(f)); }
+    const k = cellKey(p[0], p[1]);
+    let c = grid.get(k); if (!c) grid.set(k, (c = []));
+    c.push([p[0], p[1], t * 1e15 + f.id]);
+  }
+}
+// Anything tagged inside (but on its outline: a building's entrance isn't its contents)?
+function isContainer(g, self) {
+  if (!/Polygon/.test(g?.type || '')) return false;
+  const [w, s, e, n] = bboxOf(g);
+  const corners = new Set(allPoints(g).map(([x, y]) => r5(x) + ',' + r5(y)));
+  for (let cx = Math.floor(w / CELL); cx <= Math.floor(e / CELL); cx++) for (let cy = Math.floor(s / CELL); cy <= Math.floor(n / CELL); cy++) {
+    for (const [x, y, k] of grid.get(cx * 1e6 + cy) || []) {
+      if (k === self || x < w || x > e || y < s || y > n || corners.has(x + ',' + y)) continue;
+      if (inArea([x, y], [g])) return true;
+    }
+  }
+  return false;
+}
+const asContainer = (rec, g) => { rec.g = lossyGeometry(g); delete rec.tl; delete rec.o; stats.containers++; };
+
 const index = [];
 let n = 0;
 for (const tip of tips) {
@@ -122,7 +159,8 @@ for (const tip of tips) {
       if (!f.coords || f.coords.length < 2) continue;
       const g = wayGeometry(f);
       rec.b = bboxOf(g); rec.p = labelPoint(g);
-      if (isBuilding(tags)) { rec.tl = inTiles[1].has(id) ? true : 'blob'; stats.buildings++; }
+      if (isContainer(g, 1e15 + id)) asContainer(rec, g);
+      else if (isBuilding(tags)) { rec.tl = inTiles[1].has(id) ? true : 'blob'; stats.buildings++; }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
@@ -139,9 +177,13 @@ for (const tip of tips) {
       if (inTiles[2].has(id)) {
         rec.tl = true;
         rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
-        if (OVERVIEW && !isBuilding(tags) && (bb[2] - bb[0] >= MIN_O || bb[3] - bb[1] >= MIN_O)) {
+        if (f.area || (OVERVIEW && !isBuilding(tags) && (bb[2] - bb[0] >= MIN_O || bb[3] - bb[1] >= MIN_O))) {
           const { geometry } = await relationGeometry(tip, f, getTile);
-          if (geometry) { rec.o = overview(geometry); rec.p = labelPoint(geometry); }
+          if (geometry) {
+            rec.p = labelPoint(geometry);
+            if (isContainer(geometry, 2e15 + id)) asContainer(rec, geometry);
+            else if (OVERVIEW && !isBuilding(tags)) rec.o = overview(geometry);
+          }
         }
       }
       else {

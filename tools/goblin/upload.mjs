@@ -12,6 +12,10 @@ const [dir, name] = process.argv.slice(2);
 const UPLOAD = process.env.MEDIA_UPLOAD || "https://www.furfle.com/upload/";
 // curl, not fetch: it goes through the environment's proxy, which may add the token.
 const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : ["-H", "Authorization: Bearer from-proxy"];
+// Never over one already there: files.furfle.com's cache keeps what it served
+// (per origin), so a name stands for one build. Upload a new build as a new name.
+const probe = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", `https://files.furfle.com/site/goblin/${name}/index.json`]);
+if (probe.stdout === "200" && !process.env.OVERWRITE) throw new Error(`goblin/${name} is already uploaded: use a new name`);
 const files = [...(await readdir(`${dir}/tiles`)).map((f) => `tiles/${f}`), "index.json"]; // the index last
 let done = 0;
 
