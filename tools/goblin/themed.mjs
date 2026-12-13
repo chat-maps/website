@@ -1,13 +1,13 @@
 // A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-2": one file of
-// tiles read by byte range, each tile a head (js/goblin/themes.js), its records theme
-// by theme, then its huge shapes one by one, each part gzipped on its own
+// tiles read by byte range, each tile a head (js/goblin/themes.js), its way names
+// (wayNamesOf), its records theme by theme, then its huge shapes one by one, each part gzipped on its own
 // (js/goblin/codec.js).
 //   node tools/goblin/themed.mjs SIDECAR_DIR OUTDIR
 import { readFile, writeFile, mkdir, open } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile } from "../../js/goblin/codec.js";
-import { THEMES, themeOf, headOf } from "../../js/goblin/themes.js";
+import { THEMES, themeOf, headOf, wayNamesOf } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 
 const [src, out] = process.argv.slice(2);
@@ -19,7 +19,7 @@ const gz = (b) => gzipSync(b, { level: 9 });
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 // A shape bigger than this (as JSON) is read apart: about 1,500 points.
 const BIG = 20000;
-let offset = 0, heads = 0, bigBytes = 0;
+let offset = 0, heads = 0, bigBytes = 0, wayNameBytes = 0;
 const perTheme = THEMES.map(() => 0);
 for (const t of index.tiles) {
   const all = JSON.parse(gunzipSync(await readFile(`${src}/tiles/${t.tip}.json.gz`)));
@@ -46,9 +46,11 @@ for (const t of index.tiles) {
   for (const r of records) parts[themeOf(r)].push(r);
   const chunks = parts.map((rs) => (rs.length ? gz(encodeTile(rs)) : Buffer.alloc(0)));
   parts.forEach((rs, i) => { if (rs.length && !isDeepStrictEqual(decodeTile(gunzipSync(chunks[i])), rs)) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
-  for (const b of [head, ...chunks, ...bigs]) await fh.write(b);
-  Object.assign(t, { offset, head: head.length, chunks: chunks.map((c) => c.length), big: at });
-  t.bytes = head.length + chunks.reduce((n, c) => n + c.length, 0) + at;
+  const names = gz(wayNamesOf(parts));
+  for (const b of [head, names, ...chunks, ...bigs]) await fh.write(b);
+  Object.assign(t, { offset, head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at });
+  t.bytes = head.length + names.length + chunks.reduce((n, c) => n + c.length, 0) + at;
+  wayNameBytes += names.length;
   bigBytes += at;
   offset += t.bytes;
   heads += head.length;
@@ -58,4 +60,4 @@ await fh.close();
 Object.assign(index, { format: "goblin-2", pack: "tiles.pack", themes: THEMES });
 await writeFile(`${out}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
-console.log(`${index.tiles.length} tiles, ${mb(offset)}: heads ${mb(heads)}, huge shapes ${mb(bigBytes)}; ${THEMES.map((n, i) => `${n} ${mb(perTheme[i])}`).join(", ")}`);
+console.log(`${index.tiles.length} tiles, ${mb(offset)}: heads ${mb(heads)}, way names ${mb(wayNameBytes)}, huge shapes ${mb(bigBytes)}; ${THEMES.map((n, i) => `${n} ${mb(perTheme[i])}`).join(", ")}`);

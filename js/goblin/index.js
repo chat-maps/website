@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { decodeTile } from "./codec.js";
-import { themesFor, themesNamed } from "./themes.js";
+import { themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const SUFFIX = { node: [1], way: [2, 0], relation: [3] }; // openmaptiles: osm id * 10 + suffix
@@ -75,19 +75,38 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
   // requests] for it (js/core/data.js adds them up for the timer).
-  const loadHead = (t, reads) => {
-    const key = `${t.tip}h`;
+  // withNames: the way names too, in the same read, unless the head is read already.
+  const loadHead = (t, reads, withNames = false) => {
+    const key = `${t.tip}h`, nkey = `${t.tip}n`;
+    const both = withNames && t.wayNames > 0 && !cache.has(key) && !cache.has(nkey);
     const read = [`${base}|${key}`, t.head, !cache.has(key)];
     reads.push(read);
-    return cached(key, async () => {
+    if (!both) return cached(key, async () => {
       const { bytes, fromCache } = await range(`tile ${t.tip} head`, t.offset, t.head);
       if (fromCache) read[2] = false;
       return { head: JSON.parse(new TextDecoder().decode(await gunzipBytes(bytes))) };
     });
+    const nread = [`${base}|${nkey}`, t.wayNames, true, 0]; // (the same request)
+    reads.push(nread);
+    const whole = range(`tile ${t.tip} head and way names`, t.offset, t.head + t.wayNames);
+    whole.then(({ fromCache }) => { if (fromCache) read[2] = nread[2] = false; }, () => {});
+    cached(nkey, async () => readWayNames(await gunzipBytes((await whole).bytes.subarray(t.head))));
+    return cached(key, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes((await whole).bytes.subarray(0, t.head)))) }));
+  };
+  // A tile's way names (js/goblin/themes.js wayNamesOf), stored after its head.
+  const loadWayNames = (t, reads) => {
+    const key = `${t.tip}n`;
+    const read = [`${base}|${key}`, t.wayNames, !cache.has(key)];
+    if (!reads.some((r) => r[0] === read[0])) reads.push(read); // (not if read with the head)
+    return cached(key, async () => {
+      const { bytes, fromCache } = await range(`tile ${t.tip} way names`, t.offset + t.head, t.wayNames);
+      if (fromCache) read[2] = false;
+      return readWayNames(await gunzipBytes(bytes));
+    });
   };
   const loadThemes = async (t, need, reads) => {
     const starts = [];
-    let at = t.offset + t.head;
+    let at = t.offset + t.head + (t.wayNames || 0);
     for (const n of t.chunks) { starts.push(at); at += n; }
     const want = t.chunks.map((n, i) => n > 0 && (need >> i) & 1);
     const parts = want.map((w, i) => (w ? cache.get(`${t.tip}:${i}`) : Promise.resolve([])));
@@ -116,7 +135,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const bigsOf = (t, head) => {
     if (!head.bigs) {
       head.bigs = new Map();
-      const end = t.offset + t.head + t.chunks.reduce((n, c) => n + c, 0);
+      const end = t.offset + t.head + (t.wayNames || 0) + t.chunks.reduce((n, c) => n + c, 0);
       for (const [type, id, kind, at, length] of head.big || []) {
         const key = type + id;
         if (!head.bigs.has(key)) head.bigs.set(key, []);
@@ -135,14 +154,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     });
   };
   // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
-  const loadFor = async (tip, filter, everything, names, exact, reads) => {
+  const loadFor = async (tip, filter, everything, names, exact, ways, reads) => {
     if (index.format !== "goblin-2") {
       reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
       return loadTile(tip);
     }
     const t = byTip.get(tip);
-    const h = await loadHead(t, reads);
-    const need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
+    const useWays = ways && !everything && t.wayNames > 0;
+    const h = await loadHead(t, reads, useWays);
+    let need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
+    if (useWays && need) need &= themesWithWays(await loadWayNames(t, reads), names);
     const r = await loadThemes(t, need, reads);
     return { records: r.records, need, big: bigsOf(t, h.head) };
   };
@@ -155,8 +176,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     extent,
     tilesFor,
     // everything: read every theme (a filter by ID, which a tile's head can't answer);
-    // names, exact: the names the filter looks for, whole or not (js/goblin/themes.js hintsOf).
-    async query({ bbox, filter, everything = false, names = null, exact = false, onProgress, signal } = {}) {
+    // names, exact: the names the filter looks for, whole or not; ways: only ways'
+    // (js/goblin/themes.js hintsOf).
+    async query({ bbox, filter, everything = false, names = null, exact = false, ways = false, onProgress, signal } = {}) {
       const tiles = tilesFor(bbox);
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       // bytes, downloaded, requests: from reads (the part read here since the last count).
@@ -177,7 +199,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, stats.reads);
+          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads);
           stats.themes |= need;
           loaded.push({ records, big });
           tally();

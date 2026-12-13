@@ -86,12 +86,52 @@ export function themesNamed(head, names, exact = false) {
   return need;
 }
 
+// ---------- way names ----------
+// The names filter (js/core/filters.js, for js/core/gaps.js) looks for ways by their
+// whole name, often hundreds of names at once: so many that the Bloom filters say yes
+// in nearly every theme. A tile also holds, apart from its head and read only for
+// that filter, each theme's way names as sorted 32-bit hashes: [count per theme,
+// then the hashes, theme by theme], little-endian. (A name wrongly found there
+// costs a theme's read, never a way.)
+export function nameHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** A tile's way names (records theme by theme, THEMES' order), as bytes to store. */
+export function wayNamesOf(parts) {
+  const lists = parts.map((rs) => [...new Set(rs.filter((r) => r.t === "w" && typeof r.tags?.name === "string").map((r) => nameHash(r.tags.name)))].sort((a, b) => a - b));
+  const view = new DataView(new ArrayBuffer(4 * (lists.length + lists.reduce((n, l) => n + l.length, 0))));
+  let at = 0;
+  for (const l of lists) { view.setUint32(at, l.length, true); at += 4; }
+  for (const l of lists) for (const h of l) { view.setUint32(at, h, true); at += 4; }
+  return new Uint8Array(view.buffer);
+}
+
+/** wayNamesOf's bytes, back: per theme, a Set of hashes. */
+export function readWayNames(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const counts = THEMES.map((_, i) => view.getUint32(4 * i, true));
+  let at = 4 * THEMES.length;
+  return counts.map((n) => { const set = new Set(); for (let k = 0; k < n; k++, at += 4) set.add(view.getUint32(at, true)); return set; });
+}
+
+/** The theme bits that hold a way named one of `names`. */
+export function themesWithWays(lists, names) {
+  const hs = names.map(nameHash);
+  let need = 0;
+  lists.forEach((set, i) => { if (hs.some((h) => set.has(h))) need |= 1 << i; });
+  return need;
+}
+
 /** What a query's filter (makeFilter's [name, ...args]) needs beyond its test: every
- *  theme (a filter by ID), or the names it looks for (themesNamed), whole or not. */
+ *  theme (a filter by ID), or the names it looks for (themesNamed), whole or not, and
+ *  whether those are only ways' (themesWithWays). */
 export function hintsOf([name, ...args]) {
   if (["relation", "relations", "way"].includes(name)) return { everything: true };
   if (name === "name") return { names: [args[0]] };
-  if (name === "names") return { names: args[0], exact: true };
+  if (name === "names") return { names: args[0], exact: true, ways: true };
   return {};
 }
 
