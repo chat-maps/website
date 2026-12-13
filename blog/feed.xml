@@ -20,6 +20,89 @@
 &lt;p&gt;See the &lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;package page&lt;/a&gt; for more info, or visit &lt;a href=&quot;https://chat-maps.github.io/data-places/demo/&quot;&gt;the demo page&lt;/a&gt; to get a sense of what&amp;#39;s available.&lt;/p&gt;</content>
   </entry>
   <entry>
+    <title>Speeding up osmium</title>
+    <link href="https://www.furfle.com/blog/speeding-up-osmium" />
+    <id>https://www.furfle.com/blog/speeding-up-osmium</id>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <summary>Can the osmium CLI tool be faster?</summary>
+    <content type="html">&lt;p&gt;&lt;em&gt;tl;dr: I publish a patched osmium tool for x86 and ARM that speeds up &lt;code&gt;tags-filter&lt;/code&gt; and &lt;code&gt;export&lt;/code&gt; operations by ~4x. You can download the patched version as a &lt;a href=&quot;https://github.com/cldellow/osmium-tool/releases&quot;&gt;GitHub release here&lt;/a&gt;. Separately, I asked Claude to do a greenfield implementation of &lt;code&gt;tags-filter&lt;/code&gt; ; &lt;a href=&quot;https://github.com/cldellow/tag-filter&quot;&gt;its version&lt;/a&gt; was ~10x faster than stock osmium.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;osmium-tool&lt;/code&gt; is a venerable part of the OpenStreetMap ecosystem.  I believe its roots date back to 2010. It&amp;#39;s a tremendous contribution by Jochen Topf to anyone who uses OSM data.&lt;/p&gt;
+&lt;p&gt;It is &lt;em&gt;the&lt;/em&gt; de facto standard for transforming and extracting data from OSM archives, be they PBFs or XML dumps.&lt;/p&gt;
+&lt;p&gt;...it&amp;#39;s also a little slower than it needs to be.&lt;/p&gt;
+&lt;p&gt;Happily, it&amp;#39;s also open source, so it&amp;#39;s easy to ask Claude to spend an hour or two looking for opportunities in it.&lt;/p&gt;
+&lt;p&gt;For my purposes, I care about two of its operations:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;tags-filter&lt;/code&gt;, to strip a planet PBF (~90GB) down to just the bits I care about (~3GB)&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;export&lt;/code&gt;, to export tags and geometries for boundaries&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;changes&quot;&gt;Changes&lt;/h2&gt;
+&lt;h3 id=&quot;defaults&quot;&gt;Defaults&lt;/h3&gt;
+&lt;p&gt;&lt;code&gt;osmium&lt;/code&gt; defaults to reserving two threads for work other than decoding. You can override this via &lt;code&gt;OSMIUM_POOL_THREADS&lt;/code&gt;, but in practice, my workload is always best served by using all the CPUs, so I just changed the default.&lt;/p&gt;
+&lt;p&gt;On a 4-core system, moving from 2 threads to 4 threads didn&amp;#39;t double throughput, which suggests some other bottlenecks may exist.&lt;/p&gt;
+&lt;h3 id=&quot;sort-type-then-id&quot;&gt;&lt;code&gt;Sort.Type_then_ID&lt;/code&gt;&lt;/h3&gt;
+&lt;p&gt;osmium builds geometries by reading ways and relations. In order to get to those groups, it must first painstakingly wade through many blocks that contain only nodes, decompressing them just to throw them away.&lt;/p&gt;
+&lt;p&gt;However, many PBFs people use for analysis have the &lt;code&gt;Sort.Type_then_ID&lt;/code&gt; flag set. This means the PBF guarantees a certain layout: nodes, then ways, then relations, and within each of those groups, objects are sorted by their IDs.&lt;/p&gt;
+&lt;p&gt;You can exploit this to avoid I/O and zlib decompression costs. Instead of doing a linear scan through all OSMData blocks, you can do a binary search straight to the things you care about.&lt;/p&gt;
+&lt;p&gt;This is particularly important for planet-scale PBFs, since they rarely fit inside of RAM, so your buffer cache can&amp;#39;t even help you with the I/O cost.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;tilemaker&lt;/code&gt; &lt;a href=&quot;https://github.com/systemed/tilemaker/pull/590&quot;&gt;adopted this trick in 2023&lt;/a&gt;. I asked Claude to extend it to osmium, too.&lt;/p&gt;
+&lt;h3 id=&quot;libdeflate&quot;&gt;&lt;code&gt;libdeflate&lt;/code&gt;&lt;/h3&gt;
+&lt;p&gt;&lt;code&gt;libdeflate&lt;/code&gt; has a faster path than &lt;code&gt;zlib&lt;/code&gt; for uncompressing a block when its size is known. Adding support for it is straightforward.&lt;/p&gt;
+&lt;h3 id=&quot;untagged-nodes&quot;&gt;Untagged nodes&lt;/h3&gt;
+&lt;p&gt;If you know that certain objects are not needed (e.g., because of a filter expression), you can just not decode them.&lt;/p&gt;
+&lt;h3 id=&quot;export-faster-coordinate-serialization&quot;&gt;Export: faster coordinate serialization&lt;/h3&gt;
+&lt;p&gt;Much of OSM manipulation is to do with coordinates. Optimizing the serialization of floats is a surprisingly active area of research.&lt;/p&gt;
+&lt;p&gt;Swap out the slower, old-school &lt;code&gt;snprintf&lt;/code&gt; formatter for one that is faster.&lt;/p&gt;
+&lt;h3 id=&quot;export-faster-json-serialization&quot;&gt;Export: faster JSON serialization&lt;/h3&gt;
+&lt;p&gt;The code previously built up a JSON OM in memory, and then serialized it. Going straight to serializing provides a noticeable improvement.&lt;/p&gt;
+&lt;h3 id=&quot;export-move-work-off-the-main-thread&quot;&gt;Export: move work off the main thread&lt;/h3&gt;
+&lt;p&gt;Some work is expensive -- assembling geometries, serializing JSON. It was previously done on the main thread; farming it out to the threadpool removes that as a bottleneck.&lt;/p&gt;
+&lt;h2 id=&quot;the-result&quot;&gt;The result&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;osmium tags-filter&lt;/code&gt; on a planet PBF, 4 cores, 16 GB RAM:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;stock osmium: 35m28s&lt;/li&gt;
+&lt;li&gt;fork osmium: 8m36s &lt;strong&gt;(-76%, ~4x throughput)&lt;/strong&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Hmm.&lt;/p&gt;
+&lt;p&gt;That&amp;#39;s a big improvement, in my view.&lt;/p&gt;
+&lt;p&gt;Some of the patches are quite aggressive. Some of them are low-hanging fruit: small and conservative, yet yielding big gains. However, the author of osmium is &lt;a href=&quot;https://github.com/osmcode/osmium-tool/issues/322#issuecomment-7237866619&quot;&gt;quite clear&lt;/a&gt; about the fact that he &lt;a href=&quot;https://github.com/osmcode/osmium-tool/pull/321#issuecomment-7040396802&quot;&gt;does not wish to review AI-generated patches&lt;/a&gt;, so I don&amp;#39;t intend to submit these as upstream patches.&lt;/p&gt;
+&lt;p&gt;And to be explicit: that&amp;#39;s his right. I&amp;#39;m grateful he&amp;#39;s licensed osmium in a way that allows people to fork it where their views diverge from his.&lt;/p&gt;
+&lt;p&gt;On the other hand, if there&amp;#39;s no hope of upstreaming improvements, perhaps we should consider doing a greenfield implementation? Perhaps, for example, osmium has certain architectural assumptions baked into it that put an artificial ceiling on what can be achieved.&lt;/p&gt;
+&lt;p&gt;On a planet PBF, 4 cores, 16 GB RAM:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;stock osmium: 35m28s&lt;/li&gt;
+&lt;li&gt;greenfield implementation: 3m23s (&lt;strong&gt;-90%, ~10x throughput&lt;/strong&gt;)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Hmm.&lt;/p&gt;
+&lt;p&gt;The greenfield implementation is &lt;a href=&quot;https://github.com/cldellow/tag-filter&quot;&gt;here&lt;/a&gt;. Granted: it is not as general as osmium. On the other hand, with the advent of LLMs, it&amp;#39;s perhaps an open question how valuable general tooling is versus specific tooling, at least for sufficiently mainstream use cases.&lt;/p&gt;
+&lt;p&gt;There&amp;#39;s an interesting discussion here. I know maintainers get a lot of slop thrown at them, which can burn them out on LLM contributions. I also know some people have principled objections to LLMs for various reasons.&lt;/p&gt;
+&lt;p&gt;On the other hand, I can also count to 10x...&lt;/p&gt;
+&lt;p&gt;It&amp;#39;ll be interesting to see if/how hobbyist open-source ecosystems fracture along LLM usage lines.&lt;/p&gt;
+&lt;h2 id=&quot;the-actual-commands&quot;&gt;The actual commands&lt;/h2&gt;
+&lt;h3 id=&quot;osmium&quot;&gt;Osmium&lt;/h3&gt;
+&lt;p&gt;The filter:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;./osmium tags-filter -v planet-XXXXXX.osm.pbf \
+  nwr/boundary=administrative,national_park,protected_area,place \
+  nwr/place \
+  wr/leisure=park,nature_reserve \
+  wr/landuse=winter_sports \
+  wr/tourism=camp_site \
+  wr/amenity=university \
+  -o areas.osm.pbf 
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The export:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;./osmium export -O -c config.json --geometry-types=point,polygon -f geojsonseq -x print_record_separator=false areas.osm.pbf -o areas.geojsonseq
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;...where &lt;code&gt;config.json&lt;/code&gt; is:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;{
+  &amp;quot;attributes&amp;quot;:{&amp;quot;type&amp;quot;:true,&amp;quot;id&amp;quot;:true},
+  &amp;quot;include_tags&amp;quot;:[&amp;quot;name&amp;quot;,&amp;quot;name:en&amp;quot;,&amp;quot;admin_level&amp;quot;,&amp;quot;boundary&amp;quot;,&amp;quot;place&amp;quot;,&amp;quot;population&amp;quot;,&amp;quot;wikidata&amp;quot;]
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h3 id=&quot;greenfield&quot;&gt;Greenfield&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;./tag-filter -v planet-XXXXXX.osm.pbf nwr/boundary=administrative,national_park,protected_area,place nwr/place wr/leisure=park,nature_reserve wr/landuse=winter_sports wr/tourism=camp_site wr/amenity=university -o areas-tf.osm.pbf
+&lt;/code&gt;&lt;/pre&gt;</content>
+  </entry>
+  <entry>
     <title>What's here - right-click to find out</title>
     <link href="https://www.furfle.com/blog/whats-here" />
     <id>https://www.furfle.com/blog/whats-here</id>
