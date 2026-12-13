@@ -33,9 +33,10 @@ function simplify(pts, tol = TOL) {
   const n = pts.length; if (n < 3) return pts;
   const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; const stack = [[0, n - 1]];
   while (stack.length) {
-    const [a, b] = stack.pop(); const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, L = Math.hypot(dx, dy) || 1e-12;
+    const [a, b] = stack.pop(); const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, L = Math.hypot(dx, dy);
     let best = -1, bd = tol;
-    for (let k = a + 1; k < b; k++) { const d = Math.abs((pts[k][0] - ax) * dy - (pts[k][1] - ay) * dx) / L; if (d > bd) { bd = d; best = k; } }
+    // (A closed ring's ends are one point: then the distance from it.)
+    for (let k = a + 1; k < b; k++) { const px = pts[k][0] - ax, py = pts[k][1] - ay, d = L ? Math.abs(px * dy - py * dx) / L : Math.hypot(px, py); if (d > bd) { bd = d; best = k; } }
     if (best >= 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
   }
   const out = []; for (let k = 0; k < n; k++) if (keep[k]) out.push(pts[k]);
