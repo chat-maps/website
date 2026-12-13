@@ -65,7 +65,7 @@
 &lt;p&gt;Hmm.&lt;/p&gt;
 &lt;p&gt;That&amp;#39;s a big improvement, in my view.&lt;/p&gt;
 &lt;p&gt;Some of the patches are quite aggressive. Some of them are low-hanging fruit: small and conservative, yet yielding big gains. However, the author of osmium is &lt;a href=&quot;https://github.com/osmcode/osmium-tool/issues/322#issuecomment-7237866619&quot;&gt;quite clear&lt;/a&gt; about the fact that he &lt;a href=&quot;https://github.com/osmcode/osmium-tool/pull/321#issuecomment-7040396802&quot;&gt;does not wish to review AI-generated patches&lt;/a&gt;, so I don&amp;#39;t intend to submit these as upstream patches.&lt;/p&gt;
-&lt;p&gt;And to be explicit: that&amp;#39;s his right. I&amp;#39;m grateful he&amp;#39;s licensed osmium in a way that allows LLMs to improve upon his work, whether he incorporates their changes or not.&lt;/p&gt;
+&lt;p&gt;And to be explicit: that&amp;#39;s his right. I&amp;#39;m grateful he&amp;#39;s licensed osmium in a way that allows people to fork it where their views diverge from his.&lt;/p&gt;
 &lt;p&gt;On the other hand, if there&amp;#39;s no hope of upstreaming improvements, perhaps we should consider doing a greenfield implementation? Perhaps, for example, osmium has certain architectural assumptions baked into it that put an artificial ceiling on what can be achieved.&lt;/p&gt;
 &lt;p&gt;On a planet PBF, 4 cores, 16 GB RAM:&lt;/p&gt;
 &lt;ul&gt;

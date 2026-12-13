@@ -74,7 +74,7 @@ That's a big improvement, in my view.
 
 Some of the patches are quite aggressive. Some of them are low-hanging fruit: small and conservative, yet yielding big gains. However, the author of osmium is [quite clear](https://github.com/osmcode/osmium-tool/issues/322#issuecomment-7237866619) about the fact that he [does not wish to review AI-generated patches](https://github.com/osmcode/osmium-tool/pull/321#issuecomment-7040396802), so I don't intend to submit these as upstream patches.
 
-And to be explicit: that's his right. I'm grateful he's licensed osmium in a way that allows LLMs to improve upon his work, whether he incorporates their changes or not.
+And to be explicit: that's his right. I'm grateful he's licensed osmium in a way that allows people to fork it where their views diverge from his.
 
 On the other hand, if there's no hope of upstreaming improvements, perhaps we should consider doing a greenfield implementation? Perhaps, for example, osmium has certain architectural assumptions baked into it that put an artificial ceiling on what can be achieved.
 
