@@ -143,7 +143,7 @@ async function switchMap(id) {
   if (!m) return say("sys", "That map isn't saved in this browser.", { keep: false });
   showMap(id, m);
   afterSwitch();
-  if (state.spec.layers.length || state.spec.places.length) await showWholeMap();
+  if (state.spec.layers.length || state.spec.places.length) await timed("from opening the map", showWholeMap);
 }
 
 function afterSwitch() {
@@ -218,7 +218,7 @@ async function deleteMap(id, title) {
     if (m) showMap(next.id, m);
     else showMap(newId(), null, { ...emptySpec(), places, bbox });
     afterSwitch();
-    if (m && (state.spec.layers.length || state.spec.places.length)) showWholeMap();
+    if (m && (state.spec.layers.length || state.spec.places.length)) timed("from opening the map", showWholeMap);
   }
   renderMaps();
 }
@@ -1817,15 +1817,19 @@ async function setPlaces(places, { offerParts = false } = {}) {
   state.spec.places = places;
   state.spec.bbox = null;
   logEvent("app", `area → ${describeArea(state.spec)}`);
-  await refetchAll(false, { offerParts });
-  setBusy(false);
+  await timed("from picking the place", async () => {
+    await refetchAll(false, { offerParts });
+    setBusy(false);
+  });
 }
 
 async function reloadForView() {
   if (state.busy) return;
   state.spec.bbox = viewBbox();
-  await refetchAll();
-  setBusy(false);
+  await timed("from the click", async () => {
+    await refetchAll();
+    setBusy(false);
+  });
 }
 
 // Place search box with suggestions as you type.
@@ -2065,10 +2069,22 @@ const mapSettled = () => new Promise((resolve) => {
   map.once("idle", () => { clearTimeout(t); resolve(); });
   map.triggerRepaint();
 });
-async function showElapsed(t0, fromLoad) {
+async function showElapsed(t0, since) {
   await mapSettled();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
-  say("sys", `⏱ ${s} s ${fromLoad ? "from page load" : "from Enter"} until the map settled${trafficNote(takeTraffic())}`, { keep: false });
+  say("sys", `⏱ ${s} s ${since} until the map settled${trafficNote(takeTraffic())}`, { keep: false });
+}
+// The same for what redraws the map without a message: `since` says from what
+// ("from picking the place"); "from page load" times from the page's start.
+async function timed(since, work) {
+  const fromLoad = since === "from page load";
+  const t0 = fromLoad ? 0 : performance.now();
+  if (!fromLoad) takeTraffic(); // (from here on)
+  try {
+    return await work();
+  } finally {
+    showElapsed(t0, since);
+  }
 }
 // " · map data: 1.7 MB downloaded in 33 requests, 0.4 MB from cache"
 function trafficNote({ bytes, downloaded, requests }) {
@@ -2170,7 +2186,7 @@ async function onSend() {
     say("sys", `Error: ${err.message}`);
   } finally {
     setBusy(false);
-    showElapsed(t0, fromLoad);
+    showElapsed(t0, fromLoad ? "from page load" : "from Enter");
   }
 }
 
@@ -3528,7 +3544,7 @@ async function boot() {
   // no layers, needs them as much.
   if (opened || (restored && (state.spec.layers.length || state.spec.places.length))) {
     if (!opened && state.spec.layers.length) say("sys", `Opened “${state.spec.title}”; re-reading ${state.spec.layers.length} layer(s)…`, { keep: false });
-    await showWholeMap();
+    await timed("from page load", showWholeMap);
   }
   listenForHash();
 }
@@ -3543,7 +3559,7 @@ function listenForHash() {
     if (id !== undefined) return isId(id) ? switchMap(id) : say("sys", "That map isn't saved in this browser.", { keep: false });
     if (!(await openShareHash())) return;
     afterSwitch();
-    await showWholeMap();
+    await timed("from opening the map", showWholeMap);
   });
 }
 
