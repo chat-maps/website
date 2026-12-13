@@ -2073,7 +2073,7 @@ async function showElapsed(t0, fromLoad) {
 // " · map data: 1.7 MB downloaded in 33 requests, 0.4 MB from cache"
 function trafficNote({ bytes, downloaded, requests }) {
   if (!bytes && !downloaded) return "";
-  const mb = (b) => `${(b / 1e6).toFixed(1)} MB`;
+  const mb = (b) => (b < 5e4 ? "<0.1 MB" : `${(b / 1e6).toFixed(1)} MB`);
   const cached = Math.max(0, bytes - downloaded);
   const parts = [];
   if (downloaded) parts.push(`${mb(downloaded)} downloaded in ${requests} request${requests === 1 ? "" : "s"}`);
