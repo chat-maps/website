@@ -78,7 +78,11 @@ function overview(g) {
   const line = (pts, ring) => {
     const sp = simplify(pts, TOL_O), o = [];
     sp.forEach(([x, y], i) => { const end = i === 0 || i === sp.length - 1; const p = end ? [r5(x), r5(y)] : [r4(x), r4(y)]; const l = o[o.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) o.push(p); });
-    return ring && o.length < 4 ? null : o;
+    if (!ring || o.length >= 4) return o;
+    // A thin area (a strip of park, a parking aisle) is a line at this tolerance: not
+    // simplified then, only rounded (~1 m), so it's still drawn as an area.
+    const full = round(pts);
+    return full.length >= 4 ? full : null;
   };
   const rings = (rs) => { const out = rs.map((r) => line(r, true)); return out[0] ? out.filter(Boolean) : null; };
   switch (g.type) {
