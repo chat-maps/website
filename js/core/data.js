@@ -95,22 +95,8 @@ export function takeTraffic() {
     if (r.downloaded) { t.downloaded += r.bytes; t.requests += r.requests; }
   }
   reads = new Map();
-  // The goblin sidecar is read on this page with fetch, which can't tell when the
-  // browser's HTTP cache answered: the page's resource timings can (files.furfle.com
-  // sends Timing-Allow-Origin). Those reads were from a cache, not downloaded.
-  if (GOBLIN && typeof performance !== "undefined" && performance.getEntriesByType) {
-    for (const e of performance.getEntriesByType("resource")) {
-      if (e.startTime < trafficSince || !e.name.startsWith(`${GOBLIN_URL}/`) || e.name.includes("index.json")) continue;
-      if (e.transferSize === 0 && e.encodedBodySize > 0) {
-        t.downloaded = Math.max(0, t.downloaded - e.encodedBodySize);
-        t.requests = Math.max(0, t.requests - 1);
-      }
-    }
-    trafficSince = performance.now();
-  }
   return t;
 }
-let trafficSince = 0;
 
 // An experiment (js/goblin): ?data=goblin reads queries inside the sidecar's
 // extent from it, and the rest from the GOB as usual.
@@ -122,9 +108,8 @@ const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(p
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {
-  // (Room for every read's timing, for takeTraffic.)
-  globalThis.performance?.setResourceTimingBufferSize?.(20000);
-  const goblin = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust") });
+  // In a worker (js/goblin/worker.js), as the GOB is; on the page where there are none (tests).
+  const goblin = typeof Worker === "undefined" ? await goblinHere() : await goblinWorker();
   // The GOB only once a query is outside the sidecar: opening it (its header and
   // catalog, from a 140 GB file) is seconds the sidecar's own queries needn't wait.
   let gobPromise = null;
@@ -133,16 +118,57 @@ async function openWithGoblin() {
   const inside = (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
   return {
     info: { goblin: goblin.info },
-    tileCount: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).length : (await gob()).tileCount(bbox)),
-    tileBytes: async (bbox) => (inside(bbox) ? goblin.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0) : (await gob()).tileBytes(bbox)),
-    query: async (q) => {
-      if (!inside(q.bbox)) return (await gob()).query(q);
-      const { filter, area, ...rest } = q;
-      const fc = await goblin.query({ ...rest, filter: makeFilter(filter), ...hintsOf(filter) });
-      // (An experiment: what each query read, for tools/goblin/profile.cjs.)
-      console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.bytes / 1e6).toFixed(2)} MB`);
-      return keepInArea(fc, area);
-    },
+    tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
+    tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
+    query: async (q) => (inside(q.bbox) ? goblin.query(q) : (await gob()).query(q)),
+  };
+}
+
+async function goblinHere() {
+  const g = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust") });
+  return {
+    info: g.info,
+    extent: g.extent,
+    tileCount: async (bbox) => g.tilesFor(bbox).length,
+    tileBytes: async (bbox) => g.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0),
+    query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area),
+  };
+}
+
+async function goblinWorker() {
+  const w = new Worker(new URL("../goblin/worker.js", import.meta.url), { type: "module" });
+  const waiting = new Map(); // id -> { resolve, reject, onProgress }
+  let next = 0;
+  w.onmessage = ({ data: m }) => {
+    const p = waiting.get(m.id);
+    if (!p) return;
+    if (m.progress) return p.onProgress?.(m.progress);
+    waiting.delete(m.id);
+    if (!m.error) p.resolve(m.result);
+    else p.reject(Object.assign(new Error(m.error.message), { name: m.error.name }));
+  };
+  w.onerror = (e) => {
+    for (const p of waiting.values()) p.reject(new Error(`goblin worker: ${e.message || "failed"}`));
+    waiting.clear();
+  };
+  const call = (msg, { onProgress, signal } = {}) => new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const id = ++next;
+    waiting.set(id, { resolve, reject, onProgress });
+    w.postMessage({ id, ...msg });
+    signal?.addEventListener("abort", () => {
+      if (!waiting.delete(id)) return;
+      w.postMessage({ id, op: "cancel" });
+      reject(signal.reason);
+    }, { once: true });
+  });
+  const { info, extent } = await call({ op: "open", url: GOBLIN_URL, bust: params.has("goblinbust") });
+  return {
+    info,
+    extent,
+    tileCount: (bbox) => call({ op: "tileCount", bbox }),
+    tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
+    query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
   };
 }
 

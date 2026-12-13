@@ -2,7 +2,8 @@
 // file of the repo that's part of the site (.assetsignore lists those that
 // aren't), plus the map page's code bundled into one file whose name is a hash
 // of its contents (js/core/main.<hash>.js), which map.html is rewritten to load,
-// and the worker that reads OSM data the same way (js/core/gobworker.<hash>.js).
+// and the workers that read map data the same way (js/core/gobworker.<hash>.js,
+// js/core/goblinworker.<hash>.js for the goblin sidecar).
 // _headers lets browsers keep those hashed files for good: a new build has new
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
@@ -25,9 +26,12 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 // makes from import.meta.url still finds its file.
 export const BUNDLE_DIR = "js/core";
 const ENTRY = "js/main.js";
-// The worker that reads OSM data, bundled on its own; data.js starts it with this.
-const WORKER = "js/core/gobworker.js";
-const WORKER_URL = 'new URL("./gobworker.js", import.meta.url)';
+// The workers that read map data, each bundled on its own; data.js starts each
+// with its `url`, which the build points at the bundle.
+const WORKERS = [
+  { entry: "js/core/gobworker.js", url: 'new URL("./gobworker.js", import.meta.url)' },
+  { entry: "js/goblin/worker.js", url: 'new URL("../goblin/worker.js", import.meta.url)' },
+];
 const PAGE = "map.html";
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
@@ -63,18 +67,26 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   };
   const outputs = (result) => Object.keys(result.metafile.outputs).map((f) => relative(out, join(root, f)).split(sep).join("/"));
 
-  // The worker first, so the page's bundle can be given its name: the name is
-  // then part of the page bundle's contents, and so of its hash.
-  const workerFiles = outputs(await esbuild({ ...common, entryPoints: [WORKER], entryNames: "[name].[hash]" }));
-  const worker = workerFiles.find((f) => f.endsWith(".js"));
-  const workerName = worker.slice(BUNDLE_DIR.length + 1);
+  // The workers first, so the page's bundle can be given their names: the
+  // names are then part of the page bundle's contents, and so of its hash.
+  const workerFiles = [];
+  const names = [];
+  for (const w of WORKERS) {
+    const files = outputs(await esbuild({ ...common, entryPoints: [w.entry], entryNames: `${w.entry === WORKERS[0].entry ? "[name]" : "goblin[name]"}.[hash]` }));
+    workerFiles.push(...files);
+    names.push(files.find((f) => f.endsWith(".js")).slice(BUNDLE_DIR.length + 1));
+  }
+  const worker = `${BUNDLE_DIR}/${names[0]}`;
   const pointAtWorker = {
     name: "worker-name",
     setup(b) {
       b.onLoad({ filter: /[\\/]js[\\/]core[\\/]data\.js$/ }, async (args) => {
-        const code = readFileSync(args.path, "utf8");
-        if (code.split(WORKER_URL).length !== 2) throw new Error(`build: js/core/data.js should start its worker exactly once, as ${WORKER_URL}`);
-        return { contents: code.replace(WORKER_URL, WORKER_URL.replace("./gobworker.js", `./${workerName}`)), loader: "js" };
+        let code = readFileSync(args.path, "utf8");
+        WORKERS.forEach((w, i) => {
+          if (code.split(w.url).length !== 2) throw new Error(`build: js/core/data.js should start its worker exactly once, as ${w.url}`);
+          code = code.replace(w.url, `new URL("./${names[i]}", import.meta.url)`);
+        });
+        return { contents: code, loader: "js" };
       });
     },
   };

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The goblin sidecar's reader (js/goblin/index.js) in a worker, as js/core/gobworker.js
+// is the GOB's, so reading and decoding its tiles doesn't hold up the page.
+// js/core/data.js sends { id, op, ... } and gets back { id, result }, { id, error }
+// or, while a query runs, { id, progress }.
+//   open {url, bust}  -> { info, extent }
+//   tileCount {bbox}  -> how many tiles the box needs
+//   tileBytes {bbox}  -> how many bytes those tiles are
+//   query {q}         -> a FeatureCollection with stats; q.filter names the test
+//                        (js/core/filters.js makeFilter); with q.area, only what's in it
+//   cancel            -> stop query `id`
+
+import { openGoblin } from "./index.js";
+import { hintsOf } from "./themes.js";
+import { makeFilter } from "../core/filters.js";
+import { keepInArea } from "../core/area.js";
+
+// (Room for every read's timing: it says which came from the browser's cache.)
+globalThis.performance?.setResourceTimingBufferSize?.(20000);
+let goblinPromise = null;
+const running = new Map(); // id -> AbortController
+
+self.onmessage = async ({ data: m }) => {
+  if (m.op === "cancel") return running.get(m.id)?.abort();
+  try {
+    if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust }).catch((err) => { goblinPromise = null; throw err; });
+    const goblin = await goblinPromise;
+    let result;
+    if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };
+    else if (m.op === "tileCount") result = goblin.tilesFor(m.bbox).length;
+    else if (m.op === "tileBytes") result = goblin.tilesFor(m.bbox).reduce((n, t) => n + t.bytes, 0);
+    else if (m.op === "query") {
+      const abort = new AbortController();
+      running.set(m.id, abort);
+      const onProgress = (progress) => self.postMessage({ id: m.id, progress });
+      const { filter, area, ...q } = m.q;
+      const fc = await goblin.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
+      // (What each query read, for tools/goblin/profile.cjs.)
+      console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
+      result = keepInArea(fc, area);
+    } else throw new Error(`unknown op ${m.op}`);
+    self.postMessage({ id: m.id, result });
+  } catch (err) {
+    self.postMessage({ id: m.id, error: { name: err.name, message: err.message } });
+  } finally {
+    running.delete(m.id);
+  }
+};
