@@ -12,7 +12,7 @@ const MESSAGES = [
   "bus routes in kitchener",
   "cafes in kitchener",
   "trails in region of waterloo",
-  "buildings in uptown waterloo",
+  "buildings in waterloo, ontario",
 ];
 const DATA = /files\.furfle\.com\/site\/goblin|openplanetdata\.com\/.*\.gob/;
 

@@ -36,7 +36,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return p;
   };
-  const extent = index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
+  // What the sidecar holds: its data's extent, else (older ones) its tiles'.
+  const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
   const tilesFor = (bbox) => index.tiles.filter((t) => intersects(t.bbox, bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
 
   return {

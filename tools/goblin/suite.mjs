@@ -32,8 +32,8 @@ export const MESSAGES = [
   "libraries in region of waterloo",
   "churches in kitchener",
   "malls in kitchener",
-  "parking in uptown waterloo",
-  "buildings in uptown waterloo",
+  "parking in waterloo, ontario",
+  "buildings in waterloo, ontario",
   "wards in kitchener",
 ];
 

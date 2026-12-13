@@ -3,7 +3,7 @@
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
 // geometry, rounded to ~1 m and simplified to ~5 m. Buildings always go to point + bbox (the tiles draw
 // every building, merged into blobs at z14). Relations keep their members as IDs.
-//   node tools/goblin/build.mjs LOCAL.gob IDS.json OUTDIR
+//   [EXTENT=w,s,e,n] node tools/goblin/build.mjs LOCAL.gob IDS.json OUTDIR
 import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
@@ -219,6 +219,8 @@ for (const tip of tips) {
 await writeFile(`${outDir}/index.json`, JSON.stringify({
   format: 'goblin-0', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
   tileIds: { zoom: ids.zoom, scheme: 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)' },
+  // What the extract holds (EXTENT=w,s,e,n, the box it was cut to): queries elsewhere go to the GOB.
+  ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
   tiles: index,
 }));
 console.log(JSON.stringify(stats));
