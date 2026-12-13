@@ -169,9 +169,11 @@ class Gob {
     if (typeof filter !== "function") throw new Error("query: filter function is required");
     const box = boxFromBbox(bbox);
     const tiles = this.tilesFor(bbox);
-    // bytes: compressed size of the query's tiles; downloaded: the part that
-    // came over the network (the rest was in memory or in the store).
-    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, incompleteRelations: 0, outsideRelations: 0 };
+    // bytes: compressed size of the tiles read (the query's, and its relations'
+    // members'); downloaded: the part that came over the network (the rest was in
+    // memory or in the store), in `requests` reads; reads: [tip, bytes, downloaded?]
+    // for each tile, to add up a message's queries without counting a tile twice.
+    const stats = { tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0 };
 
     let done = 0;
     const progress = () => onProgress?.({ phase: "tiles", done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
@@ -179,7 +181,8 @@ class Gob {
     const loaded = await mapLimit(tiles, 6, async (t) => {
       const { tile, network } = await this.#fetchTile(t.tip, { signal });
       stats.bytes += t.bytes;
-      if (network) stats.downloaded += t.bytes;
+      if (network) { stats.downloaded += t.bytes; stats.requests++; }
+      stats.reads.push([t.tip, t.bytes, network]);
       done++;
       progress();
       return [t.tip, tile];
@@ -225,7 +228,10 @@ class Gob {
         extra.add(tip);
         try {
           const { tile, network } = await this.#fetchTile(tip, { signal });
-          if (network) stats.downloaded += this.catalog.tiles.get(tip).size;
+          const size = this.catalog.tiles.get(tip).size;
+          stats.bytes += size;
+          if (network) { stats.downloaded += size; stats.requests++; }
+          stats.reads.push([tip, size, network]);
           pinned.set(tip, tile);
           relProgress();
           return tile;
