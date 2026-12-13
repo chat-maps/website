@@ -40,6 +40,8 @@ function encode(tile, rules) {
   for (let i = 0; i < tile.count; i++) {
     const type = tile.type(i), f = tile.feature(i);
     const tags = f.tags || {};
+    const untagged = !Object.keys(tags).length;
+    if ((rules.all && type === 1 && untagged) || (rules.dropUntaggedNodes && type === 0 && untagged)) continue;
     if (type !== prevType) { w.v(0); prevType = type; prevId = 0; }
     w = sec.ids; w.v(f.id - prevId + 1); prevId = f.id; w = sec.tags;
     const kv = Object.entries(tags).filter(([k]) => !(rules.noise && NOISE.test(k)));
@@ -50,10 +52,15 @@ function encode(tile, rules) {
       else { localStr.set(s, localStr.size); w.v(2 * (localStr.size - 1) + 1); w.str(s); }
     }
     w = type === 0 ? sec.nodes : type === 2 ? sec.members : isBuilding(tags) ? sec.buildings : sec.ways;
-    if (type === 0) { if (f.x !== undefined) { w.s(Q(f.x) - px); w.s(Q(f.y) - py); px = Q(f.x); py = Q(f.y); } }
+    if (type === 0 && rules.dropUntaggedNodes && !Object.keys(tags).length) { }
+    else if (type === 0) { if (f.x !== undefined) { w.s(Q(f.x) - px); w.s(Q(f.y) - py); px = Q(f.x); py = Q(f.y); } }
+    else if (rules.all && type === 1 && f.coords && !Object.keys(tags).length) { /* untagged way: dropped */ }
+    else if (rules.all && type === 2) {
+      const b = f.bounds; if (b) { const cx = Q((b.minX + b.maxX) / 2), cy = Q((b.minY + b.maxY) / 2); w.s(cx - px); w.s(cy - py); px = cx; py = cy; w.v(Q(b.maxX - b.minX)); w.v(Q(b.maxY - b.minY)); }
+    }
     else if (type === 1 && f.coords) {
       const c = f.coords, n = c.length / 2;
-      if ((rules.buildings === 'point' && isBuilding(tags)) || (rules.areas === 'point' && f.area && Object.keys(tags).length)) {
+      if (rules.all || (rules.buildings === 'point' && isBuilding(tags)) || (rules.areas === 'point' && f.area && Object.keys(tags).length)) {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (let k = 0; k < n; k++) { x0 = Math.min(x0, c[2 * k]); x1 = Math.max(x1, c[2 * k]); y0 = Math.min(y0, c[2 * k + 1]); y1 = Math.max(y1, c[2 * k + 1]); }
         // label point (bbox centre stands in for polylabel: same size) and bbox extent
@@ -92,6 +99,9 @@ const variants = [
   ['1 m + buildings point + simplify 5 m', { q: 7, buildings: 'point', noise: true, tol: 540 }],
   ['1 m + every tagged area as point + bbox', { q: 7, buildings: 'point', areas: 'point', noise: true }],
   ['  same + simplify 5 m', { q: 7, buildings: 'point', areas: 'point', noise: true, tol: 540 }],
+  ['everything as point + bbox, no geometry, 1 m', { q: 7, all: true, noise: true }],
+  ['  same, ~5 m', { q: 9, all: true, noise: true }],
+  ['  same, ~5 m, untagged nodes dropped too', { q: 9, all: true, noise: true, dropUntaggedNodes: true }],
 ];
 const tot = new Array(variants.length).fill(0);
 let gobBytes = 0, done = 0;
