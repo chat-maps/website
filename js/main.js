@@ -3186,16 +3186,19 @@ function layerDetails(l, i) {
   );
 }
 
+// A funnel, for filters: an SVG, not a character (⏷ is missing from many fonts, and shows as a box).
+const funnel = () => { const span = el("span", { class: "funnel", "aria-hidden": "true" }); span.innerHTML = '<svg viewBox="0 0 10 10" width="9" height="9"><path d="M0.5 1h9L6 5.2V9L4 8V5.2z" fill="currentColor"/></svg>'; return span; };
+
 // A layer's ⋯ on the legend: everything for it, without hover (phones).
 function layerMenu(l, button) {
   closeLayerMenu();
   const i = state.spec.layers.indexOf(l);
   const n = state.spec.layers.length;
-  const item = (label, fn, attrs = {}) => el("button", { role: "menuitem", ...attrs, onclick: (e) => { e.stopPropagation(); closeLayerMenu(); fn(); } }, label);
+  const item = (label, fn, attrs = {}) => el("button", { role: "menuitem", ...attrs, onclick: (e) => { e.stopPropagation(); closeLayerMenu(); fn(); } }, ...[].concat(label));
   const move = (d) => () => { state.spec.layers.splice(i + d, 0, state.spec.layers.splice(i, 1)[0]); renderPanel(); renderMap(); };
   const menu = el("div", { id: "layermenu", role: "menu" },
     item("✎ Edit look…", () => { state.editing = l.id; renderPanel(); }),
-    filterFields(l).length ? item("⏷ Filters…", () => showFilters(l.id)) : null,
+    filterFields(l).length ? item([funnel(), " Filters…"], () => showFilters(l.id)) : null,
     item("↑ Move up", move(-1), { disabled: i === 0 }),
     item("↓ Move down", move(1), { disabled: i === n - 1 }),
     el("hr"),
@@ -3212,7 +3215,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayerMenu(); }
 addEventListener("resize", closeLayerMenu);
 
 // Part of the map: the title and a row per layer (hidden ones greyed out);
-// click a row to list what's on it; filtered, how many of all ("⏷ 10 of 216").
+// click a row to list what's on it; filtered, how many of all ("10 of 216", with a funnel).
 function renderLegend() {
   // Until named, the title follows the layers (also when deleted from the legend).
   if (!state.spec.titleSet) state.spec.title = state.spec.layers.map((l) => l.label).join(", ") || emptySpec().title;
@@ -3248,12 +3251,12 @@ function renderLegend() {
   $("#legendrows").replaceChildren(...rows);
 }
 
-// A filtered layer's "⏷ 10 of 216": its filters in words on hover; clicked, its panel at them.
+// A filtered layer's "10 of 216", with a funnel: its filters in words on hover; clicked, its panel at them.
 function filteredBadge(l, stop) {
   const n = l.where?.length ? filteredCount(l) : null;
   if (!n) return null;
   return el("button", { class: "fbadge", title: `showing only: ${filtersText(l)}. Click to change`, onclick: (e) => { stop(e); showFilters(l.id); } },
-    `⏷ ${n.shown.toLocaleString("en")} of ${n.total.toLocaleString("en")}`);
+    funnel(), ` ${n.shown.toLocaleString("en")} of ${n.total.toLocaleString("en")}`);
 }
 
 // Example requests, shown while the map is new: no layers, no pins, nothing said yet.

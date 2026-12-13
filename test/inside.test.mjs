@@ -84,6 +84,14 @@ test("no osm query (tests, files): left alone", async () => {
   assert.ok(r.fields.some((f) => f.key === "inside.has"));
 });
 
+test("a park's contents in words aren't a filter: its \"has\" is", async () => {
+  // (In words, "inside" only ever offered "has a value", the same as "has" not "nothing mapped inside".)
+  const park = feature(square(0.1, 0.1, 0.2), { name: "P", leisure: "park" });
+  const r = await enrichLayer([park], { tags: { leisure: "park" } }, { bbox: [0, 0, 1, 1] });
+  assert.equal(r.fields.find((f) => f.key === "inside.inside").filter, false);
+  assert.notEqual(r.fields.find((f) => f.key === "inside.has").filter, false);
+});
+
 test("fixed classes filter too: a lift's base or mid-mountain", async () => {
   const { filterTest } = await import("../js/core/where.js");
   const lifts = (await import("../js/plugins/lifts/index.js")).default;
