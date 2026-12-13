@@ -60,8 +60,18 @@ function lossyGeometry(g) {
 // The coarse outline, or none when it would be a dot anyway.
 function overview(g) {
   const [w, s, e, n] = bboxOf(g);
-  if (e - w < MIN_O && n - s < MIN_O) return undefined;
-  const line = (pts, ring) => { const o = []; for (const [x, y] of simplify(pts, TOL_O)) { const p = [r4(x), r4(y)]; const l = o[o.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) o.push(p); } return ring && o.length < 4 ? null : o; };
+  if (e - w < MIN_O && n - s < MIN_O) {
+    // A short line: its ends, for the pieces of a line to meet; an area: a dot.
+    if (g.type !== 'LineString') return undefined;
+    const c = g.coordinates, a = c[0].map(r5), b = c[c.length - 1].map(r5);
+    return a[0] === b[0] && a[1] === b[1] ? undefined : { type: 'LineString', coordinates: [a, b] };
+  }
+  // (Its ends exact as the kept geometry's (~1 m), so pieces of a line still meet: js/core/gaps.js, joined.js.)
+  const line = (pts, ring) => {
+    const sp = simplify(pts, TOL_O), o = [];
+    sp.forEach(([x, y], i) => { const end = i === 0 || i === sp.length - 1; const p = end ? [r5(x), r5(y)] : [r4(x), r4(y)]; const l = o[o.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) o.push(p); });
+    return ring && o.length < 4 ? null : o;
+  };
   const rings = (rs) => { const out = rs.map((r) => line(r, true)); return out[0] ? out.filter(Boolean) : null; };
   switch (g.type) {
     case 'LineString': return { type: 'LineString', coordinates: line(g.coordinates) };
