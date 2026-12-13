@@ -39,6 +39,17 @@ export function getGob() {
 }
 
 /**
+ * Starts what every map needs before its first layer, and that doesn't depend on
+ * the place: the map data's header (getGob) and the boundary file's pointer. A
+ * query needs both only after the place is found, so started here (js/main.js,
+ * when a map is about to be drawn) they're read while the place is looked up.
+ */
+export function warmUp() {
+  getGob().catch(() => {}); // the query will say what went wrong
+  boundaryOf("").catch(() => {}); // "": no place, so the pointer alone
+}
+
+/**
  * Runs a query (`q` as for getGob().query). When a newer nightly build went
  * live meanwhile (the archive changed under us), opens the new one and runs
  * it again, once. Every query goes through here.

@@ -65,6 +65,15 @@ export async function searchPlaces(query, { limit = 8, index = PLACES, ...opts }
   return mergeLookalikes(found).slice(0, limit);
 }
 
+/**
+ * Opens the place index ahead of a search (js/main.js warmUp): its pointer and
+ * header, kept by data-places for the searches after. (Opening it comes with a
+ * lookup: one small range, for a name that matches nothing.)
+ */
+export function warmPlaces() {
+  search("qqq", { limit: 1 }).catch(() => {});
+}
+
 /** Places that would look the same in a list (name, context and box), once: the first, best, of each. */
 export function mergeLookalikes(places) {
   const seen = new Set();
