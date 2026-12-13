@@ -3,7 +3,9 @@
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
 // geometry, rounded to ~1 m and simplified to ~5 m. Buildings always go to point + bbox (the tiles draw
 // every building, merged into blobs at z14). Relations keep their members as IDs.
-//   [EXTENT=w,s,e,n] node tools/goblin/build.mjs LOCAL.gob IDS.json OUTDIR
+//   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
+// GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
+// and at most EXTRA more tiles read for relations' members). IDS files are taken together.
 import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
@@ -13,10 +15,16 @@ import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
 import { inArea } from '../../js/core/area.js';
 
 const [gobPath, idsPath, outDir] = process.argv.slice(2);
-const fh = await open(gobPath);
-const gob = await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: 256 });
-const ids = JSON.parse(await readFile(idsPath, 'utf8'));
-const inTiles = [new Set(ids.node), new Set(ids.way), new Set(ids.relation)];
+const fh = /^https?:/.test(gobPath) ? null : await open(gobPath);
+const gob = fh
+  ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: 256 })
+  : await openGob(gobPath, { tileCacheSize: 1024 });
+const inTiles = [new Set(), new Set(), new Set()];
+let ids;
+for (const f of idsPath.split(',')) {
+  ids = JSON.parse(await readFile(f, 'utf8'));
+  ids.node.forEach((x) => inTiles[0].add(x)); ids.way.forEach((x) => inTiles[1].add(x)); ids.relation.forEach((x) => inTiles[2].add(x));
+}
 const TYPES = ['node', 'way', 'relation'];
 const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
 const clean = (tags) => { const o = {}; let n = 0; for (const k in tags) if (k !== '' && !NOISE.test(k)) { o[k] = tags[k]; n++; } return n ? o : null; };
@@ -109,9 +117,16 @@ function labelPoint(g) {
   return pts[Math.floor(pts.length / 2)].map(r5);
 }
 
-const tips = [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()].filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
+const only = process.env.ONLY?.split(',').map(Number);
+const tips = (only ? gob.tilesFor(only).map((t) => t.tip) : [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()]).filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
+console.log(`${tips.length} tiles, ${(tips.reduce((n, t) => n + gob.catalog.tiles.get(t).size, 0) / 1e6).toFixed(1)} MB of GOB`);
 await mkdir(`${outDir}/tiles`, { recursive: true });
-const getTile = (tip) => gob.loadTile(tip).catch(() => null);
+// Tiles beyond the build's, for relations' members: at most EXTRA (default: any).
+const ours = new Set(tips), extra = new Set(), EXTRA = +(process.env.EXTRA || Infinity);
+const getTile = (tip) => {
+  if (!ours.has(tip) && !extra.has(tip)) { if (extra.size >= EXTRA) return Promise.resolve(null); extra.add(tip); }
+  return gob.loadTile(tip).catch(() => null);
+};
 const relCache = new Map(); // relation id -> lossy geometry (kept relations, assembled once)
 const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0 };
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
@@ -223,4 +238,4 @@ await writeFile(`${outDir}/index.json`, JSON.stringify({
   ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
   tiles: index,
 }));
-console.log(JSON.stringify(stats));
+console.log(JSON.stringify({ ...stats, extraTiles: extra.size }));
