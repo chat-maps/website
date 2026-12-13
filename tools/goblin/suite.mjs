@@ -43,7 +43,15 @@ if (kind === "gob") {
   const fh = await open(path);
   source = await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: 1024 });
 } else {
-  source = await openGoblin("local", { fetch: async (u) => new Response(await readFile(path + u.slice("local".length))), cacheSize: 1024 });
+  const files = new Map();
+  const fetchLocal = async (u, opts) => {
+    const file = path + u.slice("local".length).split("?")[0];
+    if (!files.has(file)) files.set(file, await readFile(file));
+    const all = files.get(file);
+    const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+    return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+  };
+  source = await openGoblin("local", { fetch: fetchLocal, cacheSize: 4096 });
 }
 let bytes = 0; // compressed bytes of the tiles each query read
 
@@ -57,7 +65,7 @@ globalThis.Worker = class {
       if (m.op === "tileBytes") return source.tilesFor(m.bbox).reduce((n, t) => n + t.bytes, 0);
       if (m.op === "query") {
         const { filter, area, ...q } = m.q;
-        const fc = keepInArea(await source.query({ ...q, filter: makeFilter(filter) }), area);
+        const fc = keepInArea(await source.query({ ...q, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) }), area);
         bytes += fc.stats?.bytes || 0;
         return fc;
       }

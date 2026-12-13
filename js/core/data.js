@@ -93,7 +93,8 @@ async function openWithGoblin() {
     query: async (q) => {
       if (!inside(q.bbox)) return (await gob()).query(q);
       const { filter, area, ...rest } = q;
-      return keepInArea(await goblin.query({ ...rest, filter: makeFilter(filter) }), area);
+      // A filter by ID can't be answered from a tile's head (js/goblin/themes.js): every theme.
+      return keepInArea(await goblin.query({ ...rest, filter: makeFilter(filter), everything: ["relation", "relations", "way"].includes(filter[0]) }), area);
     },
   };
 }
