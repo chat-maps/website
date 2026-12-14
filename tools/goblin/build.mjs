@@ -170,15 +170,10 @@ const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, b
 const CELL = 1e-3;
 const cellKey = (x, y) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
 let np = 0, sx, sy, sk, sc; // (shared with the worker threads)
-if (W) ({ np, sx, sy, sk, sc } = W.grid);
-else {
-let px = new Float64Array(1 << 20), py = new Float64Array(1 << 20), pk = new Float64Array(1 << 20);
-const addPoint = (x, y, k) => {
-  if (np === px.length) for (const name of ['px', 'py', 'pk']) { const a = { px, py, pk }[name], b = new Float64Array(a.length * 2); b.set(a); if (name === 'px') px = b; else if (name === 'py') py = b; else pk = b; }
-  px[np] = x; py[np] = y; pk[np] = k; np++;
-};
-for (const tip of tips) {
+// A tile's tagged points and ways: [x, y, key] after each other.
+async function pointsOf(tip) {
   const tile = await gob.loadTile(tip);
+  const out = [];
   for (let i = 0; i < tile.count; i++) {
     const t = tile.type(i);
     if (t === 2 || !tile.tags[i] || !clean(tile.tags[i])) continue;
@@ -186,9 +181,41 @@ for (const tip of tips) {
     let p;
     if (t === 0) { if (f.x === undefined) continue; p = pointGeometry(f.x, f.y).coordinates.map(r5); }
     else { if (!f.coords || f.coords.length < 2) continue; p = labelPoint(wayGeometry(f)); }
-    addPoint(p[0], p[1], t * 1e15 + f.id);
+    out.push(p[0], p[1], t * 1e15 + f.id);
   }
+  return Float64Array.from(out);
 }
+// Worker threads: JOBS of them (but one when EXTRA is set), each running this file in
+// `mode` and taking the next tile not yet taken; `onMessage` hears what they send.
+const JOBS = Math.max(1, +(process.env.JOBS || (process.env.EXTRA ? 1 : availableParallelism())));
+const inWorkers = (mode, data, onMessage) => {
+  const next = new SharedArrayBuffer(4);
+  return Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { mode, args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), tips, next, ...data } });
+    let result;
+    w.on('message', (m) => { if (m.result) result = m.result; else onMessage(m); });
+    w.on('error', reject);
+    w.on('exit', (code) => (code === 0 && result ? resolve(result) : reject(new Error(`worker exited ${code}`))));
+  })));
+};
+const taker = () => { const next = new Int32Array(W.next); return () => Atomics.add(next, 0, 1); };
+if (W?.mode === 'points') {
+  const take = taker();
+  for (let k; (k = take()) < tips.length;) { const a = await pointsOf(tips[k]); parentPort.postMessage({ k, a }, [a.buffer]); }
+  parentPort.postMessage({ result: true });
+  process.exit(0);
+}
+if (W) ({ np, sx, sy, sk, sc } = W.grid);
+else {
+  // Each tile's, in the tiles' order (however many threads read them).
+  const parts = new Array(tips.length);
+  if (JOBS === 1) for (let k = 0; k < tips.length; k++) parts[k] = await pointsOf(tips[k]);
+  else { console.log(`${JOBS} threads`); await inWorkers('points', {}, ({ k, a }) => { parts[k] = a; }); }
+  for (const a of parts) np += a.length / 3;
+  var px = new Float64Array(np), py = new Float64Array(np), pk = new Float64Array(np);
+  let i = 0;
+  for (const a of parts) for (let j = 0; j < a.length; j += 3, i++) { px[i] = a[j]; py[i] = a[j + 1]; pk[i] = a[j + 2]; }
+  parts.length = 0;
 // Sorted by cell; cellStart: cell -> its first point (its last: where the cell changes).
 const cells = new Float64Array(np);
 for (let i = 0; i < np; i++) cells[i] = cellKey(px[i], py[i]);
@@ -295,11 +322,9 @@ return { index, stats, incomplete: [...incomplete], extra: [...extra], rels: [..
 
 if (W) {
   // A worker thread: tiles until there are none, then what it found.
-  const next = new Int32Array(W.next);
-  parentPort.postMessage({ result: await writeTiles(() => Atomics.add(next, 0, 1), (bytes) => parentPort.postMessage({ bytes })) });
+  parentPort.postMessage({ result: await writeTiles(taker(), (bytes) => parentPort.postMessage({ bytes })) });
   process.exit(0);
 }
-const JOBS = Math.max(1, +(process.env.JOBS || (process.env.EXTRA ? 1 : availableParallelism())));
 let n = 0, bytes = 0;
 const done = (b) => {
   bytes += b;
@@ -307,17 +332,7 @@ const done = (b) => {
 };
 let results;
 if (JOBS === 1) { let k = 0; results = [await writeTiles(() => k++, done)]; }
-else {
-  console.log(`${JOBS} threads`);
-  const next = new SharedArrayBuffer(4);
-  results = await Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), tips, grid: { np, sx, sy, sk, sc }, next } });
-    let result;
-    w.on('message', (m) => { if (m.result) result = m.result; else done(m.bytes); });
-    w.on('error', reject);
-    w.on('exit', (code) => (code === 0 && result ? resolve(result) : reject(new Error(`worker exited ${code}`))));
-  })));
-}
+else results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc } }, ({ bytes }) => done(bytes));
 // Together: the tiles in order; the stats summed, but relations shaped once each, however many threads did.
 const index = results.flatMap((r) => r.index).sort((a, b) => a.k - b.k).map(({ k, ...t }) => t);
 for (const r of results) for (const [key, v] of Object.entries(r.stats)) if (r !== results[0]) stats[key] += v; else stats[key] = v;
