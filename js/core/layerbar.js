@@ -97,7 +97,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const barField = fields.find((f) => f.bar && Array.isArray(p[f.prop]));
     const bar = barField ? p[barField.prop] : null;
     const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
-    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), ...(standIn && p._standinNear ? { near: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];
@@ -218,14 +218,16 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
     pin: (a, b) => (nearOf(a) ?? Infinity) - (nearOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
   }[by];
+  // Things named by their streets (js/plugins/within) after the others, but when it's closest to a pin first.
+  const last = (sort) => (by === "pin" ? sort : (a, b) => (a.near ? 1 : 0) - (b.near ? 1 : 0) || sort(a, b));
   const field = !cmp && String(by).startsWith("field:") ? fields.find((f) => f.key === by.slice(6)) : null;
   const first = (v) => (Array.isArray(v) ? v[0] : v);
   if (field?.type === "number") {
     const n = (i) => (Number.isFinite(i.values?.[field.key]) ? i.values[field.key] : -Infinity);
-    return [...items].sort((a, b) => n(b) - n(a) || name(a, b));
+    return [...items].sort(last((a, b) => n(b) - n(a) || name(a, b)));
   }
   const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), first(a.values?.[field.key])) - rank(field.classes.map((c) => c.value), first(b.values?.[field.key])) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
-  return [...items].sort(cmp || byField || name);
+  return [...items].sort(last(cmp || byField || name));
 }
 
 /** Whether a thing is in view: any of it (inside the area) in the box [w, s, e, n]. */

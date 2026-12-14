@@ -6,7 +6,7 @@
 // and mostly in the browser's cache already, for the map.
 
 import { decodeTile, geometryLines } from "./mvt.js";
-import { readTiles, OFM_ZOOM } from "./ofmways.js";
+import { readTiles, tilesOver, OFM_ZOOM } from "./ofmways.js";
 import { distanceTo } from "./distance.js";
 
 // Streets, not paths, busways or railways.
@@ -46,14 +46,18 @@ export function nearStreets(point, streets) {
   }
   const near = [...byName].sort((a, b) => a[1].m - b[1].m);
   if (!near.length) return "";
-  const [first, { lines }] = near[0];
+  // A stretch named after an address ("7 Upper Mercer Street") goes by its street's name, where that's near too.
+  const plain = near.find(([name]) => name !== near[0][0] && near[0][0].toLowerCase().includes(name.toLowerCase()));
+  const [first, { lines }] = plain || near[0];
   // In metres round the point; the segments within 2 × NEAR_M of it.
   const k = 111320, kx = k * Math.cos((point[1] * Math.PI) / 180);
   const xy = ([lng, lat]) => [(lng - point[0]) * kx, (lat - point[1]) * k];
   const segs = (gs) => gs.flatMap((g) => { const ps = g.coordinates.map(xy); return ps.slice(1).map((b, i) => [ps[i], b]); })
     .filter(([a, b]) => segToPoint([0, 0], a, b) <= 2 * NEAR_M);
   const mine = segs(lines);
-  const cross = near.slice(1).find(([, s]) => segs(s.lines).some(([a, b]) => mine.some(([c, d]) => segsMeet(a, b, c, d, MEET_M))));
+  // (Not one whose name is the first's, or holds it: "7 Upper Mercer Street", a stretch of Upper Mercer Street.)
+  const same = (a, b) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
+  const cross = near.slice(1).find(([name, s]) => !same(name, first) && segs(s.lines).some(([a, b]) => mine.some(([c, d]) => segsMeet(a, b, c, d, MEET_M))));
   return cross ? `near ${first} & ${cross[0]}` : `near ${first}`;
 }
 
@@ -85,4 +89,34 @@ export async function streetsNear([lng, lat], opts = {}) {
     if (cache.size > 48) cache.delete(cache.keys().next().value);
   }
   return nearStreets([lng, lat], streets);
+}
+
+/** The box round a point that nearStreets looks in: NEAR_M, twice over (a cross street's segments). */
+function nearBox([lng, lat]) {
+  const dLat = (2 * NEAR_M) / 111320, dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  return [lng - dLng, lat - dLat, lng + dLng, lat + dLat];
+}
+
+/**
+ * nearStreets for many points (an unnamed layer's things, js/plugins/within):
+ * Map of each point's index -> "near A & B", for those with a street near.
+ * Reads only the tiles round the points, each once; none when that's more
+ * than `maxTiles` (a whole country's parking), so the caller does without.
+ */
+export async function streetsNearAll(points, { maxTiles = 250, ...opts } = {}) {
+  const need = new Set();
+  const tilesOf = points.map((p) => tilesOver(nearBox(p)).map(([x, y]) => `${x}/${y}`));
+  for (const ts of tilesOf) for (const t of ts) need.add(t);
+  const out = new Map();
+  if (!need.size || need.size > maxTiles) return out;
+  const streets = new Map();
+  for (const t of need) if (cache.has(t)) streets.set(t, cache.get(t));
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of points) { const b = nearBox(p); w = Math.min(w, b[0]); s = Math.min(s, b[1]); e = Math.max(e, b[2]); n = Math.max(n, b[3]); }
+  await readTiles([w, s, e, n], (b, x, y) => streets.set(`${x}/${y}`, tileStreets(b, x, y)), { ...opts, skip: (x, y) => !need.has(`${x}/${y}`) || streets.has(`${x}/${y}`) });
+  points.forEach((p, i) => {
+    const near = nearStreets(p, tilesOf[i].flatMap((t) => streets.get(t) || []));
+    if (near) out.set(i, near);
+  });
+  return out;
 }
