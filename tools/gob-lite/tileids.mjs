@@ -36,8 +36,10 @@ async function walk(entries) {
     for (const [name, L] of Object.entries(layers)) for (const f of L.features) {
       if (f.id === undefined) continue;
       const type = f.id % 10, osm = Math.floor(f.id / 10);
-      // 0: merged features (buildings, lines) keep one source way's id: counted as ways
-      const set = type === 1 ? ids.node : type === 2 || type === 0 ? ids.way : type === 3 ? ids.relation : null;
+      // 0: merged features (buildings, lines) keep one source way's id, but the app
+      // can't pick one way out of them (js/goblin/index.js SUFFIX): counted as other, so
+      // the way keeps its own shape.
+      const set = type === 1 ? ids.node : type === 2 ? ids.way : type === 3 ? ids.relation : null;
       if (set) set.add(osm); else ids.other++;
       byLayer[name] = (byLayer[name] || 0) + 1;
     }
