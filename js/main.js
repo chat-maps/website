@@ -237,10 +237,17 @@ function currentView() {
 // plain background so the app still works.
 // ?pmtiles=URL: a Protomaps basemap instead, from that PMTiles archive (one
 // we host, synced from Protomaps' daily builds), in its "light" style.
+// ?basemap=protomaps: the same from Protomaps' hosted API (its key works only
+// from our origins). Its tiles can be months older than a sidecar, whose
+// features added since then the tiles won't draw at z15 and up: for testing.
 const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const PROTOMAPS_KEY = "bdf38814d0554938";
 const PMTILES_URL = (() => {
-  const u = new URLSearchParams(location.search).get("pmtiles");
-  return u && /^https:\/\//.test(u) ? u : null;
+  const q = new URLSearchParams(location.search);
+  const u = q.get("pmtiles");
+  if (u && /^https:\/\//.test(u)) return `pmtiles://${u}`;
+  if (q.get("basemap") === "protomaps") return `https://api.protomaps.com/tiles/v4.json?key=${PROTOMAPS_KEY}`;
+  return null;
 })();
 const PROTOMAPS_ASSETS = "https://protomaps.github.io/basemaps-assets";
 // The basemap's tiles, for a goblin feature's shape (addTileShapes): their source,
@@ -265,7 +272,7 @@ async function protomapsStyle() {
     version: 8,
     glyphs: `${PROTOMAPS_ASSETS}/fonts/{fontstack}/{range}.pbf`,
     sprite: `${PROTOMAPS_ASSETS}/sprites/v4/light`,
-    sources: { protomaps: { type: "vector", url: `pmtiles://${PMTILES_URL}`, attribution: '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
+    sources: { protomaps: { type: "vector", url: PMTILES_URL, attribution: '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
     layers: layers("protomaps", namedFlavor("light"), { lang: "en" }),
   };
 }
