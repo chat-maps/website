@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { encodeTile, decodeTile, stored } from "../js/goblin/codec.js";
+import { onGrid } from "../tools/goblin/grid.mjs";
 
 const tile = [
   { t: "n", id: 5, tags: { amenity: "cafe" }, p: [-80.5, 43.4], tl: true },
@@ -77,6 +78,36 @@ test("goblin codec version 3: closed lines without their last point, and key set
     assert.deepEqual(back.map((r) => Object.keys(r.tags)), more.map((r) => Object.keys(r.tags))); // (in their order)
   }
   assert.ok(encodeTile(more, 3).length < encodeTile(more, 2).length);
+});
+
+test("goblin codec version 4: lines and points on the 2-unit grid in half steps, the rest as they are", () => {
+  const recs = [
+    { t: "n", id: 1, tags: { amenity: "cafe" }, p: [-80.50002, 43.40004] },
+    { t: "n", id: 2, tags: { amenity: "bench" }, p: [-80.49998, 43.39996] },
+    { t: "w", id: 3, tags: { highway: "footway" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49002, 43.40996], [-80.48, 43.42]] } },
+    { t: "w", id: 4, tags: { building: "shed" }, g: { type: "Polygon", coordinates: [[[-80.48001, 43.41001], [-80.48, 43.41001], [-80.48, 43.41002], [-80.48001, 43.41001]]] } },
+    { t: "w", id: 5, tags: { landuse: "grass" }, g: { type: "Polygon", coordinates: [[[-80.46, 43.4], [-80.45, 43.4], [-80.45, 43.41], [-80.46, 43.4]]] } },
+    { t: "w", id: 6, tags: { building: "yes" }, b: [-80.44001, 43.4, -80.43, 43.41], p: [-80.43501, 43.40501], tl: true },
+  ];
+  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 4, { keysets }), 4), recs.map(stored));
+  // (record 6's point is off the grid: every point then as it is)
+  const even = recs.slice(0, 5);
+  assert.deepEqual(decodeTile(encodeTile(even, 4), 4), even.map(stored));
+  assert.ok(encodeTile(even, 4).length <= encodeTile(even, 3).length);
+});
+
+test("goblin grid: points and lines on ~2 m, but a shape the grid would collapse kept", () => {
+  const shed = { type: "Polygon", coordinates: [[[-80.48001, 43.41001], [-80.48, 43.41001], [-80.48, 43.41002], [-80.48001, 43.41002], [-80.48001, 43.41001]]] };
+  const stats = { coarse: 0, fine: 0 };
+  const [a, b, c] = onGrid([
+    { t: "n", id: 1, tags: {}, p: [-80.50001, 43.40003] },
+    { t: "w", id: 2, tags: {}, g: { type: "LineString", coordinates: [[-80.50001, 43.4], [-80.49, 43.40003]] } },
+    { t: "w", id: 3, tags: {}, g: shed },
+  ], stats);
+  assert.deepEqual(a.p, [-80.5, 43.40004]);
+  assert.deepEqual(b.g.coordinates, [[-80.5, 43.4], [-80.49, 43.40004]]);
+  assert.deepEqual(c.g, shed);
+  assert.deepEqual(stats, { coarse: 1, fine: 1 });
 });
 
 test("goblin themes: a head's probes never rule out a theme that holds a match", async () => {

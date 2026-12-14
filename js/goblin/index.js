@@ -27,6 +27,7 @@ const FORMATS = {
   "goblin-2": { packed: true, codec: 1 }, // themed, packed: loadFor
   "goblin-3": { packed: true, codec: 2 }, // the same, with codec.js version 2
   "goblin-4": { packed: true, codec: 3 }, // and with version 3
+  "goblin-5": { packed: true, codec: 4 }, // and with version 4
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
@@ -76,7 +77,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
     return { records: await format.read(r), bytes: t.bytes };
   });
-  // goblin-2 to -4: a tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
+  // goblin-2 to -5: a tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
   // requests] for it (js/core/data.js adds them up for the timer).
