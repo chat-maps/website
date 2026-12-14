@@ -66,6 +66,12 @@ jobs:
           tail -3 out/js.log
       - name: The same, byte for byte
         run: diff -r out/js out/rs
+      - name: The same with a 1 MB point cache (a tile or so of points; evicting all the time)
+        run: |
+          POINT_CACHE_MB=1 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err
+          grep 'point cache' out/rs-tiny.err
+          grep -q ' [1-9][0-9]* evicted' out/rs-tiny.err
+          diff -r out/js out/rs-tiny
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js

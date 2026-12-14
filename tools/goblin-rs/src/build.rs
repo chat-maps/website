@@ -12,6 +12,7 @@ use crate::codec::Ring;
 use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
 use crate::square::{fit_ring, LIMIT};
 use crate::mercator::bbox_from_box;
+use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
 use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -29,63 +30,6 @@ fn may_contain(t: &Tags, all: bool) -> bool {
     all || get(t, "name").is_some_and(|v| !v.is_empty()) || matches!(get(t, "leisure"), Some("park") | Some("playground"))
 }
 
-/// The containment grid (pass 1), sorted by cell.
-pub struct Grid {
-    pub sx: Vec<f64>,
-    pub sy: Vec<f64>,
-    pub sk: Vec<f64>,
-    pub sc: Vec<f64>,
-    pub cell_keys: Vec<f64>,
-    pub cell_from: Vec<u32>,
-}
-
-const CELL: f64 = 1e-3;
-
-impl Grid {
-    fn cell_start(&self, c: f64) -> Option<usize> {
-        let (mut lo, mut hi) = (0isize, self.cell_keys.len() as isize - 1);
-        while lo <= hi {
-            let m = (lo + hi) >> 1;
-            let v = self.cell_keys[m as usize];
-            if v == c {
-                return Some(self.cell_from[m as usize] as usize);
-            }
-            if v < c { lo = m + 1 } else { hi = m - 1 }
-        }
-        None
-    }
-
-    /// Anything tagged inside (but not on its outline)?
-    fn is_container(&self, g: &Geom, me: f64) -> bool {
-        if !matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)) {
-            return false;
-        }
-        let [w, s, e, n] = bbox_of(g);
-        let mut pts = Vec::new();
-        all_points(g, &mut pts);
-        let corners: HashSet<(u64, u64)> = pts.iter().map(|p| (key(r5(p[0])), key(r5(p[1])))).collect();
-        let mut index: Option<AreaIndex> = None;
-        let np = self.sx.len();
-        for cx in (w / CELL).floor() as i64..=(e / CELL).floor() as i64 {
-            for cy in (s / CELL).floor() as i64..=(n / CELL).floor() as i64 {
-                let c = cx as f64 * 1e6 + cy as f64;
-                let Some(from) = self.cell_start(c) else { continue };
-                let mut i = from;
-                while i < np && self.sc[i] == c {
-                    let (x, y) = (self.sx[i], self.sy[i]);
-                    if !(self.sk[i] == me || x < w || x > e || y < s || y > n || corners.contains(&(key(x), key(y)))) {
-                        if index.get_or_insert_with(|| AreaIndex::new(g)).contains(x, y) {
-                            return true;
-                        }
-                    }
-                    i += 1;
-                }
-            }
-        }
-        false
-    }
-}
-
 /// A number as a set key, as its JS string is (-0 and 0 alike).
 fn key(v: f64) -> u64 {
     if v == 0.0 { 0 } else { v.to_bits() }
@@ -95,7 +39,9 @@ pub struct Ctx<'a> {
     pub gob: &'a Archive,
     pub strings: Vec<Str>,
     pub in_tiles: [Vec<u64>; 3],
-    pub grid: Grid,
+    /// Each tile's tagged points, for is_container.
+    pub points: PointCache,
+    tagged: fn(&crate::tile::Tags) -> bool,
     pub ov: Overview,
     pub all_containers: bool,
     pub ours: HashSet<u32>,
@@ -143,12 +89,13 @@ fn has(a: &[u64], x: u64) -> bool {
 }
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], grid: Grid, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, cache_size: usize) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, cache_size: usize) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
             in_tiles,
-            grid,
+            points,
+            tagged,
             ov,
             all_containers,
             ours: tips.iter().copied().collect(),
@@ -197,6 +144,62 @@ impl<'a> Ctx<'a> {
             c.0.remove(&oldest);
         }
         Some(tile)
+    }
+
+    /// A tile from the cache, or decoded (and not kept).
+    fn peek(&self, tip: u32) -> Option<Arc<Tile>> {
+        if let Some(e) = self.cache.lock().unwrap().0.get(&tip) {
+            return Some(e.0.clone());
+        }
+        let info: TileInfo = *self.gob.info.get(&tip)?;
+        Some(Arc::new(decode_tile(self.gob.tile_bytes(tip).ok()?, &self.strings, &info.bounds).ok()?))
+    }
+
+    /// A tile's tagged points, by cell.
+    fn grid(&self, tip: u32) -> Arc<Grid> {
+        self.points.get(tip, &|| Grid::new(&self.peek(tip).map_or_else(Vec::new, |t| points_of(&t, &self.tagged))))
+    }
+
+    /// Anything tagged inside (but not on its outline)? `me`: its own point's
+    /// key; `tip`: the tile it is in. (build.mjs isContainer, whose grid holds every
+    /// tile's points; a point inside g's box is in a tile that meets the box.)
+    pub fn is_container(&self, g: &Geom, me: f64, tip: u32) -> bool {
+        if !matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)) {
+            return false;
+        }
+        let t0 = std::time::Instant::now();
+        let bb = bbox_of(g);
+        let [w, s, e, n] = bb;
+        let mut pts = Vec::new();
+        all_points(g, &mut pts);
+        let corners: HashSet<(u64, u64)> = pts.iter().map(|p| (key(r5(p[0])), key(r5(p[1])))).collect();
+        let mut index: Option<AreaIndex> = None;
+        let mut inside = |x: f64, y: f64, k: f64| {
+            !(k == me || x < w || x > e || y < s || y > n || corners.contains(&(key(x), key(y)))) && index.get_or_insert_with(|| AreaIndex::new(g)).contains(x, y)
+        };
+        // Its own tile first, then those cached, then the rest.
+        let mut found = self.grid(tip).any(bb, &mut inside);
+        let mut beyond = false;
+        if !found {
+            let mut tips = tiles_over(self.gob, &gob_box(bb, PAD), &|t| t != tip && self.ours.contains(&t));
+            tips.sort_by_key(|&t| !self.points.contains(t));
+            for t in tips {
+                beyond = true;
+                if self.grid(t).any(bb, &mut inside) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        let st = &self.points.stats;
+        let ns = t0.elapsed().as_nanos() as u64;
+        st.checks.fetch_add(1, Ordering::Relaxed);
+        st.check_ns.fetch_add(ns, Ordering::Relaxed);
+        if beyond {
+            st.checks_beyond.fetch_add(1, Ordering::Relaxed);
+            st.check_beyond_ns.fetch_add(ns, Ordering::Relaxed);
+        }
+        found
     }
 
     /// A tile, for a relation's members: past EXTRA tiles beyond the build's, none.
@@ -516,7 +519,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.set("b");
             rec.p = Some(label_point(&g));
             rec.set("p");
-            if may_contain(&rec.tags, ctx.all_containers) && ctx.grid.is_container(&g, 1e15 + id as f64) {
+            if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(&g, 1e15 + id as f64, tip) {
                 if is_building(&rec.tags) {
                     let k = building_geometry(&g, None);
                     stats.count_way(&k);
@@ -584,7 +587,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     ctx.note_incomplete(id, &rec.tags, &bb, &res);
                     if let Some(geometry) = &res.geometry {
                         rec.p = Some(label_point(geometry));
-                        if may_contain(&rec.tags, ctx.all_containers) && ctx.grid.is_container(geometry, 2e15 + id as f64) {
+                        if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(geometry, 2e15 + id as f64, tip) {
                             if is_building(&rec.tags) {
                                 rec.keep(&building_geometry(geometry, Some(&res.whole)));
                             } else {
