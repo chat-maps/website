@@ -19,7 +19,7 @@ import { inArea } from '../../js/core/area.js';
 const [gobPath, idsPath, outDir] = process.argv.slice(2);
 const fh = /^https?:/.test(gobPath) ? null : await open(gobPath);
 const gob = fh
-  ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: 256 })
+  ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: +(process.env.TILE_CACHE || 64) })
   : await openGob(gobPath, { tileCacheSize: 1024 });
 const inTiles = [new Set(), new Set(), new Set()];
 let ids;
@@ -149,10 +149,15 @@ const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, b
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
 // things inside an area are found by its outline, so an area with anything
 // tagged inside it keeps an outline (~5 m), a building too. First, where every
-// tagged point and way is, in a grid of ~100 m cells.
+// tagged point and way is, in a grid of ~100 m cells: in typed arrays, sorted by
+// cell (a province has tens of millions; an array apiece would not fit).
 const CELL = 1e-3;
-const grid = new Map();
 const cellKey = (x, y) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
+let px = new Float64Array(1 << 20), py = new Float64Array(1 << 20), pk = new Float64Array(1 << 20), np = 0;
+const addPoint = (x, y, k) => {
+  if (np === px.length) for (const name of ['px', 'py', 'pk']) { const a = { px, py, pk }[name], b = new Float64Array(a.length * 2); b.set(a); if (name === 'px') px = b; else if (name === 'py') py = b; else pk = b; }
+  px[np] = x; py[np] = y; pk[np] = k; np++;
+};
 for (const tip of tips) {
   const tile = await gob.loadTile(tip);
   for (let i = 0; i < tile.count; i++) {
@@ -162,19 +167,30 @@ for (const tip of tips) {
     let p;
     if (t === 0) { if (f.x === undefined) continue; p = pointGeometry(f.x, f.y).coordinates.map(r5); }
     else { if (!f.coords || f.coords.length < 2) continue; p = labelPoint(wayGeometry(f)); }
-    const k = cellKey(p[0], p[1]);
-    let c = grid.get(k); if (!c) grid.set(k, (c = []));
-    c.push([p[0], p[1], t * 1e15 + f.id]);
+    addPoint(p[0], p[1], t * 1e15 + f.id);
   }
 }
+// Sorted by cell; cellStart: cell -> its first point (its last: where the cell changes).
+const cells = new Float64Array(np);
+for (let i = 0; i < np; i++) cells[i] = cellKey(px[i], py[i]);
+const order = new Uint32Array(np).map((_, i) => i).sort((a, b) => cells[a] - cells[b]);
+const sx = new Float64Array(np), sy = new Float64Array(np), sk = new Float64Array(np), sc = new Float64Array(np);
+order.forEach((j, i) => { sx[i] = px[j]; sy[i] = py[j]; sk[i] = pk[j]; sc[i] = cells[j]; });
+px = py = pk = null;
+const cellStart = new Map();
+for (let i = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) cellStart.set(sc[i], i);
+console.log(`${np} tagged points and ways, ${cellStart.size} cells`);
 // Anything tagged inside (but on its outline: a building's entrance isn't its contents)?
 function isContainer(g, self) {
   if (!/Polygon/.test(g?.type || '')) return false;
   const [w, s, e, n] = bboxOf(g);
   const corners = new Set(allPoints(g).map(([x, y]) => r5(x) + ',' + r5(y)));
   for (let cx = Math.floor(w / CELL); cx <= Math.floor(e / CELL); cx++) for (let cy = Math.floor(s / CELL); cy <= Math.floor(n / CELL); cy++) {
-    for (const [x, y, k] of grid.get(cx * 1e6 + cy) || []) {
-      if (k === self || x < w || x > e || y < s || y > n || corners.has(x + ',' + y)) continue;
+    const c = cx * 1e6 + cy, from = cellStart.get(c);
+    if (from === undefined) continue;
+    for (let i = from; i < np && sc[i] === c; i++) {
+      const x = sx[i], y = sy[i];
+      if (sk[i] === self || x < w || x > e || y < s || y > n || corners.has(x + ',' + y)) continue;
       if (inArea([x, y], [g])) return true;
     }
   }
@@ -250,7 +266,7 @@ for (const tip of tips) {
   await writeFile(`${outDir}/tiles/${tip}.json.gz`, gz);
   stats.bytes += gz.length;
   index.push({ tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
-  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(stats.bytes / 1e6).toFixed(0)} MB so far`);
+  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(stats.bytes / 1e6).toFixed(0)} MB so far; heap ${(process.memoryUsage().heapUsed / 1e9).toFixed(1)} GB, ${relCache.size} relations cached`);
 }
 await writeFile(`${outDir}/index.json`, JSON.stringify({
   format: 'goblin-0', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
