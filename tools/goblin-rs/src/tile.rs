@@ -22,6 +22,7 @@ const IS_AREA: u8 = 64;
 
 const START_TIP: i64 = 0x4000;
 const MEMBERS_START_TEX: i64 = 0x400;
+const RELATIONS_START_TEX: i64 = 0x800;
 const MEMBERS_TEX_BITS: u32 = 11;
 const RELATIONS_TEX_BITS: u32 = 12;
 const WAYNODES_TEX_BITS: u32 = 12;
@@ -67,6 +68,7 @@ pub struct Tile {
     has_pos: Vec<bool>,
     area: Vec<bool>,
     relations: std::collections::HashMap<u32, Relation>,
+    parents: Vec<(u32, u32)>, // (offset, GOL size) of each feature's parent-relation table
     pub node_count: u32,
     pub way_count: u32,
     pub exports: Vec<i32>,
@@ -221,10 +223,12 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     // 3. Shared tag tables
     let n = r.varint() as usize;
     let tables: Vec<Tags> = (0..n).map(|_| read_tag_table(&mut r, g, &local)).collect();
-    // 4. Shared relation tables (skipped)
+    // 4. Shared relation tables (where they are)
     let n = r.varint();
+    let mut rel_tables = Vec::with_capacity(n as usize);
     for _ in 0..n {
         let size = r.varint();
+        rel_tables.push((r.p as u32, size as u32));
         skip_relation_table(&mut r, size);
     }
     // 5. Feature records
@@ -235,6 +239,7 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     let mut has_pos = vec![false; count];
     let mut area = vec![false; count];
     let mut relations = std::collections::HashMap::new();
+    let mut parents = vec![(0u32, 0u32); count];
     let mut prev_x = bounds.min_x;
     let mut prev_y = bounds.min_y;
     for i in 0..count {
@@ -247,7 +252,10 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
         }
         if flags & RELATIONS_CHANGED != 0 {
             let v = r.varint();
-            if v != 0 && v & 1 == 0 {
+            if v & 1 != 0 {
+                parents[i] = rel_tables[(v >> 1) as usize];
+            } else if v != 0 {
+                parents[i] = (r.p as u32, v as u32);
                 skip_relation_table(&mut r, v);
             }
         }
@@ -325,7 +333,7 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     if r.remaining() != 0 {
         return Err(format!("GOB: {} trailing bytes after tile", r.remaining()));
     }
-    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local })
+    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local })
 }
 
 impl Tile {
@@ -371,6 +379,39 @@ impl Tile {
     pub fn relation(&self, i: usize) -> Option<&Relation> {
         self.relations.get(&(i as u32))
     }
+    /// The relations a feature is a member of: local ones by feature index,
+    /// foreign ones as (tip, tex).
+    pub fn parent_relations(&self, i: usize) -> Vec<MemberRef> {
+        let (at, size) = self.parents[i];
+        let mut out = Vec::new();
+        if size == 0 {
+            return out;
+        }
+        let mut r = ByteReader::new(&self.bytes, at as usize);
+        let (mut used, mut foreign, mut tip, mut tex) = (0u32, false, START_TIP, RELATIONS_START_TEX);
+        while used < size {
+            let rel = r.varint();
+            let different = rel & 1 != 0;
+            foreign = foreign || different;
+            if foreign {
+                let d = unzigzag(rel >> 1);
+                tex += d;
+                used += if is_wide(d, RELATIONS_TEX_BITS) { 4 } else { 2 };
+                if different {
+                    let td = r.svarint();
+                    tip += td;
+                    used += if is_wide(td, TIP_DELTA_BITS) { 4 } else { 2 };
+                }
+                out.push(MemberRef::Foreign { tip, tex });
+            } else {
+                used += 4;
+                // (Local: counted from the tile's first relation.)
+                out.push(MemberRef::Local(self.node_count + self.way_count + (rel >> 1) as u32));
+            }
+        }
+        out
+    }
+
     /// A relation's members (empty without a member table).
     pub fn members(&self, i: usize, g: &[Str]) -> Vec<Member> {
         let Some(rel) = self.relations.get(&(i as u32)) else { return Vec::new() };
