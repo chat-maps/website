@@ -226,9 +226,18 @@ sx = shared(np); sy = shared(np); sk = shared(np); sc = shared(np);
 order.forEach((j, i) => { sx[i] = px[j]; sy[i] = py[j]; sk[i] = pk[j]; sc[i] = cells[j]; });
 px = py = pk = null;
 }
-const cellStart = new Map();
-for (let i = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) cellStart.set(sc[i], i);
-if (!W) console.log(`${np} tagged points and ways, ${cellStart.size} cells`);
+// The cells, sorted, and each one's first point: found by halving (a Map of a
+// province's millions of cells, one in each thread, took hundreds of MB apiece).
+let cellKeys, cellFrom;
+if (W) ({ cellKeys, cellFrom } = W.grid);
+else {
+  let nc = 0;
+  for (let i = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) nc++;
+  cellKeys = shared(nc); cellFrom = new Uint32Array(new SharedArrayBuffer(4 * nc));
+  for (let i = 0, c = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) { cellKeys[c] = sc[i]; cellFrom[c++] = i; }
+}
+const cellStart = (c) => { let lo = 0, hi = cellKeys.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (cellKeys[m] === c) return cellFrom[m]; if (cellKeys[m] < c) lo = m + 1; else hi = m - 1; } return undefined; };
+if (!W) console.log(`${np} tagged points and ways, ${cellKeys.length} cells`);
 // Whose contents can be asked for: a named area ("what's in Victoria Park"), or a park or
 // playground, whose contents js/plugins/inside lists. An unnamed wood with lakes in it
 // needn't keep an outline the tiles have. (CONTAINERS=all: any area.)
@@ -240,7 +249,7 @@ function isContainer(g, self) {
   const [w, s, e, n] = bboxOf(g);
   const corners = new Set(allPoints(g).map(([x, y]) => r5(x) + ',' + r5(y)));
   for (let cx = Math.floor(w / CELL); cx <= Math.floor(e / CELL); cx++) for (let cy = Math.floor(s / CELL); cy <= Math.floor(n / CELL); cy++) {
-    const c = cx * 1e6 + cy, from = cellStart.get(c);
+    const c = cx * 1e6 + cy, from = cellStart(c);
     if (from === undefined) continue;
     for (let i = from; i < np && sc[i] === c; i++) {
       const x = sx[i], y = sy[i];
@@ -340,7 +349,7 @@ const done = (b) => {
 };
 let results;
 if (JOBS === 1) { let k = 0; results = [await writeTiles(() => k++, done)]; }
-else results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc } }, ({ bytes }) => done(bytes));
+else results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc, cellKeys, cellFrom } }, ({ bytes }) => done(bytes));
 // Together: the tiles in order; the stats summed, but relations shaped once each, however many threads did.
 const index = results.flatMap((r) => r.index).sort((a, b) => a.k - b.k).map(({ k, ...t }) => t);
 for (const r of results) for (const [key, v] of Object.entries(r.stats)) if (r !== results[0]) stats[key] += v; else stats[key] = v;
