@@ -50,6 +50,13 @@ pub struct Relation {
     members: Option<(usize, usize)>, // (offset, GOL size) of the member table
 }
 
+impl Relation {
+    /// Has it a member table (js: rel.members defined)?
+    pub fn has_members(&self) -> bool {
+        self.members.is_some()
+    }
+}
+
 pub struct Tile {
     bytes: Vec<u8>,
     pub ids: Vec<u64>,
