@@ -8,6 +8,10 @@
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
 // Relations whose shapes lack members (EXTRA reached, or members not in the GOB) are
 // counted in the stats and listed, biggest first, in OUTDIR/incomplete.json.
+// JOBS=n: tiles written by n worker threads (default: one per core, but one when EXTRA is set,
+// which caps the tiles read beyond the build's per thread).
+import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
 import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
@@ -16,16 +20,26 @@ import { bboxFromBox } from '../../js/gob/mercator.js';
 import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
 import { inArea } from '../../js/core/area.js';
 
-const [gobPath, idsPath, outDir] = process.argv.slice(2);
+// A worker thread (see pass 2) is handed what the main thread worked out.
+const W = isMainThread ? null : workerData;
+const [gobPath, idsPath, outDir] = W ? W.args : process.argv.slice(2);
 const fh = /^https?:/.test(gobPath) ? null : await open(gobPath);
 const gob = fh
   ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: +(process.env.TILE_CACHE || 64) })
   : await openGob(gobPath, { tileCacheSize: 1024 });
-const inTiles = [new Set(), new Set(), new Set()];
-let ids;
-for (const f of idsPath.split(',')) {
-  ids = JSON.parse(await readFile(f, 'utf8'));
-  ids.node.forEach((x) => inTiles[0].add(x)); ids.way.forEach((x) => inTiles[1].add(x)); ids.relation.forEach((x) => inTiles[2].add(x));
+// The tiles' IDs, by type: sorted, in shared memory (for the worker threads), looked up by halving.
+const sortedIn = (a) => ({ a, has(x) { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === x) return true; if (a[m] < x) lo = m + 1; else hi = m - 1; } return false; } });
+const shared = (n) => new Float64Array(new SharedArrayBuffer(8 * n));
+let ids, inTiles;
+if (W) { ids = W.ids; inTiles = W.inTiles.map(sortedIn); }
+else {
+  const sets = [new Set(), new Set(), new Set()];
+  for (const f of idsPath.split(',')) {
+    ids = JSON.parse(await readFile(f, 'utf8'));
+    ids.node.forEach((x) => sets[0].add(x)); ids.way.forEach((x) => sets[1].add(x)); ids.relation.forEach((x) => sets[2].add(x));
+  }
+  ids = { zoom: ids.zoom };
+  inTiles = sets.map((set) => { const a = shared(set.size); let i = 0; for (const x of set) a[i++] = x; return sortedIn(a.sort()); });
 }
 const TYPES = ['node', 'way', 'relation'];
 const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
@@ -124,9 +138,11 @@ function labelPoint(g) {
 }
 
 const only = process.env.ONLY?.split(',').map(Number);
-const tips = (only ? gob.tilesFor(only).map((t) => t.tip) : [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()]).filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
-console.log(`${tips.length} tiles, ${(tips.reduce((n, t) => n + gob.catalog.tiles.get(t).size, 0) / 1e6).toFixed(1)} MB of GOB`);
-await mkdir(`${outDir}/tiles`, { recursive: true });
+const tips = W ? W.tips : (only ? gob.tilesFor(only).map((t) => t.tip) : [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()]).filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
+if (!W) {
+  console.log(`${tips.length} tiles, ${(tips.reduce((n, t) => n + gob.catalog.tiles.get(t).size, 0) / 1e6).toFixed(1)} MB of GOB`);
+  await mkdir(`${outDir}/tiles`, { recursive: true });
+}
 // Tiles beyond the build's, for relations' members: at most EXTRA (default: any).
 const ours = new Set(tips), extra = new Set(), EXTRA = +(process.env.EXTRA || Infinity);
 const getTile = (tip) => {
@@ -153,7 +169,10 @@ const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, b
 // cell (a province has tens of millions; an array apiece would not fit).
 const CELL = 1e-3;
 const cellKey = (x, y) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
-let px = new Float64Array(1 << 20), py = new Float64Array(1 << 20), pk = new Float64Array(1 << 20), np = 0;
+let np = 0, sx, sy, sk, sc; // (shared with the worker threads)
+if (W) ({ np, sx, sy, sk, sc } = W.grid);
+else {
+let px = new Float64Array(1 << 20), py = new Float64Array(1 << 20), pk = new Float64Array(1 << 20);
 const addPoint = (x, y, k) => {
   if (np === px.length) for (const name of ['px', 'py', 'pk']) { const a = { px, py, pk }[name], b = new Float64Array(a.length * 2); b.set(a); if (name === 'px') px = b; else if (name === 'py') py = b; else pk = b; }
   px[np] = x; py[np] = y; pk[np] = k; np++;
@@ -174,12 +193,13 @@ for (const tip of tips) {
 const cells = new Float64Array(np);
 for (let i = 0; i < np; i++) cells[i] = cellKey(px[i], py[i]);
 const order = new Uint32Array(np).map((_, i) => i).sort((a, b) => cells[a] - cells[b]);
-const sx = new Float64Array(np), sy = new Float64Array(np), sk = new Float64Array(np), sc = new Float64Array(np);
+sx = shared(np); sy = shared(np); sk = shared(np); sc = shared(np);
 order.forEach((j, i) => { sx[i] = px[j]; sy[i] = py[j]; sk[i] = pk[j]; sc[i] = cells[j]; });
 px = py = pk = null;
+}
 const cellStart = new Map();
 for (let i = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) cellStart.set(sc[i], i);
-console.log(`${np} tagged points and ways, ${cellStart.size} cells`);
+if (!W) console.log(`${np} tagged points and ways, ${cellStart.size} cells`);
 // Anything tagged inside (but on its outline: a building's entrance isn't its contents)?
 function isContainer(g, self) {
   if (!/Polygon/.test(g?.type || '')) return false;
@@ -198,9 +218,11 @@ function isContainer(g, self) {
 }
 const asContainer = (rec, g) => { rec.g = lossyGeometry(g); delete rec.tl; delete rec.o; stats.containers++; };
 
+// Pass 2, the tiles: each thread takes the next tile not yet taken (`take`) till there are none.
+async function writeTiles(take, done) {
 const index = [];
-let n = 0;
-for (const tip of tips) {
+for (let k; (k = take()) < tips.length;) {
+  const tip = tips[k];
   const tile = await gob.loadTile(tip);
   const info = gob.tileInfoFor(tip);
   const out = [];
@@ -265,9 +287,43 @@ for (const tip of tips) {
   const gz = gzipSync(JSON.stringify(out), { level: 9 });
   await writeFile(`${outDir}/tiles/${tip}.json.gz`, gz);
   stats.bytes += gz.length;
-  index.push({ tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
-  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(stats.bytes / 1e6).toFixed(0)} MB so far; heap ${(process.memoryUsage().heapUsed / 1e9).toFixed(1)} GB, ${relCache.size} relations cached`);
+  index.push({ k, tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
+  done(gz.length);
 }
+return { index, stats, incomplete: [...incomplete], extra: [...extra], rels: [...relCache.keys()] };
+}
+
+if (W) {
+  // A worker thread: tiles until there are none, then what it found.
+  const next = new Int32Array(W.next);
+  parentPort.postMessage({ result: await writeTiles(() => Atomics.add(next, 0, 1), (bytes) => parentPort.postMessage({ bytes })) });
+  process.exit(0);
+}
+const JOBS = Math.max(1, +(process.env.JOBS || (process.env.EXTRA ? 1 : availableParallelism())));
+let n = 0, bytes = 0;
+const done = (b) => {
+  bytes += b;
+  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(bytes / 1e6).toFixed(0)} MB so far; ${(process.memoryUsage().rss / 1e9).toFixed(1)} GB in use`);
+};
+let results;
+if (JOBS === 1) { let k = 0; results = [await writeTiles(() => k++, done)]; }
+else {
+  console.log(`${JOBS} threads`);
+  const next = new SharedArrayBuffer(4);
+  results = await Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), tips, grid: { np, sx, sy, sk, sc }, next } });
+    let result;
+    w.on('message', (m) => { if (m.result) result = m.result; else done(m.bytes); });
+    w.on('error', reject);
+    w.on('exit', (code) => (code === 0 && result ? resolve(result) : reject(new Error(`worker exited ${code}`))));
+  })));
+}
+// Together: the tiles in order; the stats summed, but relations shaped once each, however many threads did.
+const index = results.flatMap((r) => r.index).sort((a, b) => a.k - b.k).map(({ k, ...t }) => t);
+for (const r of results) for (const [key, v] of Object.entries(r.stats)) if (r !== results[0]) stats[key] += v; else stats[key] = v;
+stats.relKept = new Set(results.flatMap((r) => r.rels)).size;
+for (const r of results) for (const [id, v] of r.incomplete) incomplete.set(id, v);
+for (const r of results) for (const t of r.extra) extra.add(t);
 await writeFile(`${outDir}/index.json`, JSON.stringify({
   format: 'goblin-0', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
   tileIds: { zoom: ids.zoom, scheme: 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)' },
