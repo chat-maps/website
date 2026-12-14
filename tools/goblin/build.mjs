@@ -8,6 +8,10 @@
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
 // Relations whose shapes lack members (EXTRA reached, or members not in the GOB) are
 // counted in the stats and listed, biggest first, in OUTDIR/incomplete.json.
+// JOBS=n: tiles written by n worker threads (default: one per core, but one when EXTRA is set,
+// which caps the tiles read beyond the build's per thread).
+import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
 import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
@@ -16,16 +20,26 @@ import { bboxFromBox } from '../../js/gob/mercator.js';
 import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
 import { inArea } from '../../js/core/area.js';
 
-const [gobPath, idsPath, outDir] = process.argv.slice(2);
+// A worker thread (see pass 2) is handed what the main thread worked out.
+const W = isMainThread ? null : workerData;
+const [gobPath, idsPath, outDir] = W ? W.args : process.argv.slice(2);
 const fh = /^https?:/.test(gobPath) ? null : await open(gobPath);
 const gob = fh
-  ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: 256 })
+  ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: +(process.env.TILE_CACHE || 64) })
   : await openGob(gobPath, { tileCacheSize: 1024 });
-const inTiles = [new Set(), new Set(), new Set()];
-let ids;
-for (const f of idsPath.split(',')) {
-  ids = JSON.parse(await readFile(f, 'utf8'));
-  ids.node.forEach((x) => inTiles[0].add(x)); ids.way.forEach((x) => inTiles[1].add(x)); ids.relation.forEach((x) => inTiles[2].add(x));
+// The tiles' IDs, by type: sorted, in shared memory (for the worker threads), looked up by halving.
+const sortedIn = (a) => ({ a, has(x) { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === x) return true; if (a[m] < x) lo = m + 1; else hi = m - 1; } return false; } });
+const shared = (n) => new Float64Array(new SharedArrayBuffer(8 * n));
+let ids, inTiles;
+if (W) { ids = W.ids; inTiles = W.inTiles.map(sortedIn); }
+else {
+  const sets = [new Set(), new Set(), new Set()];
+  for (const f of idsPath.split(',')) {
+    ids = JSON.parse(await readFile(f, 'utf8'));
+    ids.node.forEach((x) => sets[0].add(x)); ids.way.forEach((x) => sets[1].add(x)); ids.relation.forEach((x) => sets[2].add(x));
+  }
+  ids = { zoom: ids.zoom };
+  inTiles = sets.map((set) => { const a = shared(set.size); let i = 0; for (const x of set) a[i++] = x; return sortedIn(a.sort()); });
 }
 const TYPES = ['node', 'way', 'relation'];
 const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
@@ -124,9 +138,11 @@ function labelPoint(g) {
 }
 
 const only = process.env.ONLY?.split(',').map(Number);
-const tips = (only ? gob.tilesFor(only).map((t) => t.tip) : [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()]).filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
-console.log(`${tips.length} tiles, ${(tips.reduce((n, t) => n + gob.catalog.tiles.get(t).size, 0) / 1e6).toFixed(1)} MB of GOB`);
-await mkdir(`${outDir}/tiles`, { recursive: true });
+const tips = W ? W.tips : (only ? gob.tilesFor(only).map((t) => t.tip) : [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()]).filter((t) => gob.catalog.tiles.get(t)?.size).slice(0, +(process.env.LIMIT || Infinity));
+if (!W) {
+  console.log(`${tips.length} tiles, ${(tips.reduce((n, t) => n + gob.catalog.tiles.get(t).size, 0) / 1e6).toFixed(1)} MB of GOB`);
+  await mkdir(`${outDir}/tiles`, { recursive: true });
+}
 // Tiles beyond the build's, for relations' members: at most EXTRA (default: any).
 const ours = new Set(tips), extra = new Set(), EXTRA = +(process.env.EXTRA || Infinity);
 const getTile = (tip) => {
@@ -149,12 +165,15 @@ const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, b
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
 // things inside an area are found by its outline, so an area with anything
 // tagged inside it keeps an outline (~5 m), a building too. First, where every
-// tagged point and way is, in a grid of ~100 m cells.
+// tagged point and way is, in a grid of ~100 m cells: in typed arrays, sorted by
+// cell (a province has tens of millions; an array apiece would not fit).
 const CELL = 1e-3;
-const grid = new Map();
 const cellKey = (x, y) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
-for (const tip of tips) {
+let np = 0, sx, sy, sk, sc; // (shared with the worker threads)
+// A tile's tagged points and ways: [x, y, key] after each other.
+async function pointsOf(tip) {
   const tile = await gob.loadTile(tip);
+  const out = [];
   for (let i = 0; i < tile.count; i++) {
     const t = tile.type(i);
     if (t === 2 || !tile.tags[i] || !clean(tile.tags[i])) continue;
@@ -162,19 +181,63 @@ for (const tip of tips) {
     let p;
     if (t === 0) { if (f.x === undefined) continue; p = pointGeometry(f.x, f.y).coordinates.map(r5); }
     else { if (!f.coords || f.coords.length < 2) continue; p = labelPoint(wayGeometry(f)); }
-    const k = cellKey(p[0], p[1]);
-    let c = grid.get(k); if (!c) grid.set(k, (c = []));
-    c.push([p[0], p[1], t * 1e15 + f.id]);
+    out.push(p[0], p[1], t * 1e15 + f.id);
   }
+  return Float64Array.from(out);
 }
+// Worker threads: JOBS of them (but one when EXTRA is set), each running this file in
+// `mode` and taking the next tile not yet taken; `onMessage` hears what they send.
+const JOBS = Math.max(1, +(process.env.JOBS || (process.env.EXTRA ? 1 : availableParallelism())));
+const inWorkers = (mode, data, onMessage) => {
+  const next = new SharedArrayBuffer(4);
+  return Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { mode, args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), tips, next, ...data } });
+    let result;
+    w.on('message', (m) => { if (m.result) result = m.result; else onMessage(m); });
+    w.on('error', reject);
+    w.on('exit', (code) => (code === 0 && result ? resolve(result) : reject(new Error(`worker exited ${code}`))));
+  })));
+};
+const taker = () => { const next = new Int32Array(W.next); return () => Atomics.add(next, 0, 1); };
+if (W?.mode === 'points') {
+  const take = taker();
+  for (let k; (k = take()) < tips.length;) { const a = await pointsOf(tips[k]); parentPort.postMessage({ k, a }, [a.buffer]); }
+  parentPort.postMessage({ result: true });
+  process.exit(0);
+}
+if (W) ({ np, sx, sy, sk, sc } = W.grid);
+else {
+  // Each tile's, in the tiles' order (however many threads read them).
+  const parts = new Array(tips.length);
+  if (JOBS === 1) for (let k = 0; k < tips.length; k++) parts[k] = await pointsOf(tips[k]);
+  else { console.log(`${JOBS} threads`); await inWorkers('points', {}, ({ k, a }) => { parts[k] = a; }); }
+  for (const a of parts) np += a.length / 3;
+  var px = new Float64Array(np), py = new Float64Array(np), pk = new Float64Array(np);
+  let i = 0;
+  for (const a of parts) for (let j = 0; j < a.length; j += 3, i++) { px[i] = a[j]; py[i] = a[j + 1]; pk[i] = a[j + 2]; }
+  parts.length = 0;
+// Sorted by cell; cellStart: cell -> its first point (its last: where the cell changes).
+const cells = new Float64Array(np);
+for (let i = 0; i < np; i++) cells[i] = cellKey(px[i], py[i]);
+const order = new Uint32Array(np).map((_, i) => i).sort((a, b) => cells[a] - cells[b]);
+sx = shared(np); sy = shared(np); sk = shared(np); sc = shared(np);
+order.forEach((j, i) => { sx[i] = px[j]; sy[i] = py[j]; sk[i] = pk[j]; sc[i] = cells[j]; });
+px = py = pk = null;
+}
+const cellStart = new Map();
+for (let i = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) cellStart.set(sc[i], i);
+if (!W) console.log(`${np} tagged points and ways, ${cellStart.size} cells`);
 // Anything tagged inside (but on its outline: a building's entrance isn't its contents)?
 function isContainer(g, self) {
   if (!/Polygon/.test(g?.type || '')) return false;
   const [w, s, e, n] = bboxOf(g);
   const corners = new Set(allPoints(g).map(([x, y]) => r5(x) + ',' + r5(y)));
   for (let cx = Math.floor(w / CELL); cx <= Math.floor(e / CELL); cx++) for (let cy = Math.floor(s / CELL); cy <= Math.floor(n / CELL); cy++) {
-    for (const [x, y, k] of grid.get(cx * 1e6 + cy) || []) {
-      if (k === self || x < w || x > e || y < s || y > n || corners.has(x + ',' + y)) continue;
+    const c = cx * 1e6 + cy, from = cellStart.get(c);
+    if (from === undefined) continue;
+    for (let i = from; i < np && sc[i] === c; i++) {
+      const x = sx[i], y = sy[i];
+      if (sk[i] === self || x < w || x > e || y < s || y > n || corners.has(x + ',' + y)) continue;
       if (inArea([x, y], [g])) return true;
     }
   }
@@ -182,9 +245,11 @@ function isContainer(g, self) {
 }
 const asContainer = (rec, g) => { rec.g = lossyGeometry(g); delete rec.tl; delete rec.o; stats.containers++; };
 
+// Pass 2, the tiles: each thread takes the next tile not yet taken (`take`) till there are none.
+async function writeTiles(take, done) {
 const index = [];
-let n = 0;
-for (const tip of tips) {
+for (let k; (k = take()) < tips.length;) {
+  const tip = tips[k];
   const tile = await gob.loadTile(tip);
   const info = gob.tileInfoFor(tip);
   const out = [];
@@ -249,9 +314,31 @@ for (const tip of tips) {
   const gz = gzipSync(JSON.stringify(out), { level: 9 });
   await writeFile(`${outDir}/tiles/${tip}.json.gz`, gz);
   stats.bytes += gz.length;
-  index.push({ tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
-  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(stats.bytes / 1e6).toFixed(0)} MB so far`);
+  index.push({ k, tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
+  done(gz.length);
 }
+return { index, stats, incomplete: [...incomplete], extra: [...extra], rels: [...relCache.keys()] };
+}
+
+if (W) {
+  // A worker thread: tiles until there are none, then what it found.
+  parentPort.postMessage({ result: await writeTiles(taker(), (bytes) => parentPort.postMessage({ bytes })) });
+  process.exit(0);
+}
+let n = 0, bytes = 0;
+const done = (b) => {
+  bytes += b;
+  if (++n % 50 === 0) console.log(`${n}/${tips.length} tiles, ${(bytes / 1e6).toFixed(0)} MB so far; ${(process.memoryUsage().rss / 1e9).toFixed(1)} GB in use`);
+};
+let results;
+if (JOBS === 1) { let k = 0; results = [await writeTiles(() => k++, done)]; }
+else results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc } }, ({ bytes }) => done(bytes));
+// Together: the tiles in order; the stats summed, but relations shaped once each, however many threads did.
+const index = results.flatMap((r) => r.index).sort((a, b) => a.k - b.k).map(({ k, ...t }) => t);
+for (const r of results) for (const [key, v] of Object.entries(r.stats)) if (r !== results[0]) stats[key] += v; else stats[key] = v;
+stats.relKept = new Set(results.flatMap((r) => r.rels)).size;
+for (const r of results) for (const [id, v] of r.incomplete) incomplete.set(id, v);
+for (const r of results) for (const t of r.extra) extra.add(t);
 await writeFile(`${outDir}/index.json`, JSON.stringify({
   format: 'goblin-0', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
   tileIds: { zoom: ids.zoom, scheme: 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)' },
@@ -259,7 +346,7 @@ await writeFile(`${outDir}/index.json`, JSON.stringify({
   ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
   tiles: index,
 }));
-const worst = [...incomplete.values()].sort((a, b) => b.km - a.km);
+const worst = [...incomplete.values()].sort((a, b) => b.km - a.km || a.id - b.id);
 await writeFile(`${outDir}/incomplete.json`, JSON.stringify(worst, null, 1));
 console.log(JSON.stringify({ ...stats, extraTiles: extra.size, relIncomplete: incomplete.size, relNoShape: worst.filter((r) => !r.shape).length }));
 if (worst.length) {
