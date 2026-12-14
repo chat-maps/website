@@ -26,7 +26,10 @@ export const equipmentName = (tags) => EQUIPMENT_NAMES[tags.playground] || Strin
 
 // A shop by its kind, as people say it: "clothes shop", "supermarket".
 const SHOP_NAMES = { supermarket: "supermarket", department_store: "department store", hairdresser: "hairdresser", beauty: "beauty salon", optician: "optician", jewelry: "jewellery shop", mobile_phone: "phone shop", vacant: "empty unit", convenience: "convenience store", chemist: "pharmacy", pharmacy: "pharmacy", nutrition_supplements: "supplements shop" };
-export const shopName = (tags) => SHOP_NAMES[tags.shop] || `${String(tags.shop).split(";")[0].replace(/_/g, " ")} shop`;
+export const shopName = (tags) => {
+  const v = String(tags.shop).split(";")[0].replace(/_/g, " ");
+  return SHOP_NAMES[tags.shop] || (/\b(store|shop|centre|center|outlet)$/.test(v) ? v : `${v} shop`);
+};
 const FOOD_NAMES = { fast_food: "fast-food place", restaurant: "restaurant", cafe: "café", food_court: "food court", ice_cream: "ice cream place" };
 const plural = (name, n) => (n > 1 ? `${n} ${name.endsWith("s") ? name : `${name}s`}` : name);
 

@@ -110,3 +110,8 @@ test("what's inside a mall: how many shops and the commonest kinds, then food an
   assert.equal(r.features[0].properties["_inside.inside"], "5 shops (3 clothes shops, pharmacy, shoes shop) · 2 fast-food places · ATM");
   assert.deepEqual(s.breakdowns.find((b) => b.key === "inside.has").counts.map((c) => c.label).sort(), ["ATM", "Clothes shop", "Fast-food place", "Pharmacy", "Shoes shop"].sort());
 });
+
+test("a shop's kind as said: no \"variety store shop\"", async () => {
+  const { shopName } = await import("../js/plugins/inside/index.js");
+  assert.deepEqual([shopName({ shop: "variety_store" }), shopName({ shop: "clothes" }), shopName({ shop: "supermarket" })], ["variety store", "clothes shop", "supermarket"]);
+});
