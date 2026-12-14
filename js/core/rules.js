@@ -5,11 +5,13 @@
 //   ["a", "b"]         the tag is one of them
 //   "*"                the tag is there
 //   { not: ["a", …] }  the tag isn't one of them (or isn't there)
+//   "~a"               its ;-list has it (sport=skiing;snowboard has "~skiing")
 
 const test = (want) => {
   if (want === "*") return (v) => v !== undefined;
   if (Array.isArray(want)) return (v) => want.includes(v);
   if (want && typeof want === "object" && Array.isArray(want.not)) return (v) => !want.not.includes(v);
+  if (typeof want === "string" && want.startsWith("~")) return (v) => v !== undefined && String(v).split(";").map((s) => s.trim()).includes(want.slice(1));
   return (v) => v === want;
 };
 
