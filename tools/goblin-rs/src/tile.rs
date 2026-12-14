@@ -73,6 +73,16 @@ pub struct Tile {
     pub way_count: u32,
     pub exports: Vec<i32>,
     local: Vec<Str>,
+    /// What it holds on the heap, in bytes (about): see heap_bytes.
+    heap: usize,
+}
+
+/// Per allocation, past what was asked for: malloc's header and rounding (about).
+const MALLOC: usize = 16;
+
+/// An Arc<str>'s allocation: its counts, its bytes.
+fn str_heap(s: &str) -> usize {
+    16 + s.len().next_multiple_of(8) + MALLOC
 }
 
 fn wide_number(v: u64) -> String {
@@ -107,7 +117,8 @@ fn set_tag(tags: &mut Vec<(Str, Str)>, k: Str, v: Str) {
     }
 }
 
-fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str]) -> Tags {
+/// A tag table (`heap`: what it allocates, added to).
+fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str], heap: &mut usize) -> Tags {
     let tagged = r.varint();
     let size = tagged - (tagged & 1);
     let mut tags = Vec::new();
@@ -118,7 +129,11 @@ fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str]) -> Tags {
             let key_bits = r.varint();
             let ty = key_bits & 3;
             let v = r.varint();
-            set_tag(&mut tags, local[(key_bits >> 2) as usize].clone(), tag_value(ty, v, g, local));
+            let value = tag_value(ty, v, g, local);
+            if ty & 1 == 0 {
+                *heap += str_heap(&value);
+            }
+            set_tag(&mut tags, local[(key_bits >> 2) as usize].clone(), value);
             used += 6 + (ty & 2);
         }
     }
@@ -128,9 +143,15 @@ fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str]) -> Tags {
         prev_key = key_bits & 0xfffc;
         let ty = key_bits & 3;
         let v = r.varint();
-        set_tag(&mut tags, g[((key_bits & 0xffff_ffff) >> 2) as usize].clone(), tag_value(ty, v, g, local));
+        let value = tag_value(ty, v, g, local);
+        if ty & 1 == 0 {
+            *heap += str_heap(&value);
+        }
+        set_tag(&mut tags, g[((key_bits & 0xffff_ffff) >> 2) as usize].clone(), value);
         used += 4 + (ty & 2);
     }
+    // (The Arc's counts and the Vec, then its pairs.)
+    *heap += 16 + 24 + MALLOC + if tags.capacity() > 0 { tags.capacity() * std::mem::size_of::<(Str, Str)>() + MALLOC } else { 0 };
     Arc::new(tags)
 }
 
@@ -220,9 +241,10 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     // 2. Local strings
     let n = r.varint() as usize;
     let local: Vec<Str> = (0..n).map(|_| Str::from(r.short_string())).collect();
+    let mut heap: usize = local.iter().map(|s| str_heap(s)).sum();
     // 3. Shared tag tables
     let n = r.varint() as usize;
-    let tables: Vec<Tags> = (0..n).map(|_| read_tag_table(&mut r, g, &local)).collect();
+    let tables: Vec<Tags> = (0..n).map(|_| read_tag_table(&mut r, g, &local, &mut heap)).collect();
     // 4. Shared relation tables (where they are)
     let n = r.varint();
     let mut rel_tables = Vec::with_capacity(n as usize);
@@ -248,7 +270,7 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
         }
         let flags = r.u8();
         if flags & TAGS_CHANGED != 0 {
-            tags[i] = Some(if flags & SHARED_TAGS != 0 { tables[r.varint() as usize].clone() } else { read_tag_table(&mut r, g, &local) });
+            tags[i] = Some(if flags & SHARED_TAGS != 0 { tables[r.varint() as usize].clone() } else { read_tag_table(&mut r, g, &local, &mut heap) });
         }
         if flags & RELATIONS_CHANGED != 0 {
             let v = r.varint();
@@ -333,10 +355,26 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     if r.remaining() != 0 {
         return Err(format!("GOB: {} trailing bytes after tile", r.remaining()));
     }
-    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local })
+    // The Vecs (each one allocation) and the relations' table (hashbrown: a byte of control per slot).
+    heap += bytes.capacity()
+        + 8 * ids.capacity()
+        + 8 * tags.capacity()
+        + 4 * (xs.capacity() + ys.capacity() + geom.capacity() + exports.capacity())
+        + has_pos.capacity()
+        + area.capacity()
+        + 8 * parents.capacity()
+        + std::mem::size_of::<Str>() * local.capacity()
+        + relations.capacity() * (std::mem::size_of::<(u32, Relation)>() + 1)
+        + 10 * MALLOC;
+    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, heap })
 }
 
 impl Tile {
+    /// What it holds on the heap, in bytes, about: its Vecs' capacities, its relations'
+    /// table, its tag tables and the strings they made (not the GOB's shared strings).
+    pub fn heap_bytes(&self) -> usize {
+        self.heap
+    }
     pub fn count(&self) -> usize {
         self.ids.len()
     }

@@ -14,9 +14,9 @@ use crate::square::{fit_ring, LIMIT};
 use crate::mercator::bbox_from_box;
 use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
 use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub type Tags = Vec<(Str, Str)>;
 
@@ -47,8 +47,8 @@ pub struct Ctx<'a> {
     pub ours: HashSet<u32>,
     pub extra: Mutex<HashSet<u32>>,
     pub extra_max: usize,
-    cache: Mutex<(HashMap<u32, (Arc<Tile>, u64)>, u64)>,
-    pub cache_size: usize,
+    /// Decoded tiles, shared by the threads.
+    pub tiles: TileCache,
     rel_cache: Mutex<HashMap<u64, Option<Arc<Kept>>>>,
     pub incomplete: Mutex<HashMap<u64, Incomplete>>,
 }
@@ -89,7 +89,7 @@ fn has(a: &[u64], x: u64) -> bool {
 }
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, cache_size: usize) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
@@ -101,8 +101,7 @@ impl<'a> Ctx<'a> {
             ours: tips.iter().copied().collect(),
             extra: Mutex::new(HashSet::new()),
             extra_max,
-            cache: Mutex::new((HashMap::new(), 0)),
-            cache_size,
+            tiles,
             rel_cache: Mutex::new(HashMap::new()),
             incomplete: Mutex::new(HashMap::new()),
         }
@@ -123,41 +122,16 @@ impl<'a> Ctx<'a> {
         n
     }
 
+    /// A tile, decoded (or from the cache).
     fn load(&self, tip: u32) -> Option<Arc<Tile>> {
-        {
-            let mut c = self.cache.lock().unwrap();
-            c.1 += 1;
-            let stamp = c.1;
-            if let Some(e) = c.0.get_mut(&tip) {
-                e.1 = stamp;
-                return Some(e.0.clone());
-            }
-        }
         let info: TileInfo = *self.gob.info.get(&tip)?;
-        let tile = Arc::new(decode_tile(self.gob.tile_bytes(tip).ok()?, &self.strings, &info.bounds).ok()?);
-        let mut c = self.cache.lock().unwrap();
-        c.1 += 1;
-        let stamp = c.1;
-        c.0.insert(tip, (tile.clone(), stamp));
-        while c.0.len() > self.cache_size {
-            let oldest = *c.0.iter().min_by_key(|(_, (_, s))| *s).unwrap().0;
-            c.0.remove(&oldest);
-        }
-        Some(tile)
+        self.tiles.get(tip, &|| decode_tile(self.gob.tile_bytes(tip).ok()?, &self.strings, &info.bounds).ok())
     }
 
-    /// A tile from the cache, or decoded (and not kept).
-    fn peek(&self, tip: u32) -> Option<Arc<Tile>> {
-        if let Some(e) = self.cache.lock().unwrap().0.get(&tip) {
-            return Some(e.0.clone());
-        }
-        let info: TileInfo = *self.gob.info.get(&tip)?;
-        Some(Arc::new(decode_tile(self.gob.tile_bytes(tip).ok()?, &self.strings, &info.bounds).ok()?))
-    }
-
-    /// A tile's tagged points, by cell.
+    /// A tile's tagged points, by cell. (Its tile kept too: built in the order of
+    /// where they are, a neighbour's is wanted again soon, to build it.)
     fn grid(&self, tip: u32) -> Arc<Grid> {
-        self.points.get(tip, &|| Grid::new(&self.peek(tip).map_or_else(Vec::new, |t| points_of(&t, &self.tagged))))
+        self.points.get(tip, &|| Grid::new(&self.load(tip).map_or_else(Vec::new, |t| points_of(&t, &self.tagged))))
     }
 
     /// Anything tagged inside (but not on its outline)? `me`: its own point's
@@ -230,6 +204,111 @@ impl<'a> Ctx<'a> {
         let across = ((bb[2] - bb[0]) * libm::cos(((bb[1] + bb[3]) / 2.0) * std::f64::consts::PI / 180.0)).max(bb[3] - bb[1]);
         let km = crate::jsmath::round(across * 111.0);
         inc.insert(id, Incomplete { id, name, tag, missing: res.incomplete, clipped: res.clipped, shape: res.geometry.is_some(), km });
+    }
+}
+
+#[derive(Default)]
+pub struct TileStats {
+    pub hits: AtomicU64,
+    pub misses: AtomicU64,
+    /// Misses that waited for another thread decoding the same tile.
+    pub waits: AtomicU64,
+    pub evictions: AtomicU64,
+    pub peak_bytes: AtomicU64,
+    /// Reading, inflating and decoding (thread time).
+    pub decode_ns: AtomicU64,
+}
+
+/// A tile's slot: filled once, by whichever thread wanted it first (others wait).
+type Slot = Arc<OnceLock<Option<Arc<Tile>>>>;
+
+struct TileLru {
+    /// Each tile's slot, its last use, and the bytes it was counted at.
+    map: HashMap<u32, (Slot, u64, u64)>,
+    by_stamp: BTreeMap<u64, u32>,
+    stamp: u64,
+    bytes: u64,
+}
+
+/// Decoded GOB tiles, the least recently used dropped past `budget` bytes
+/// (Tile::heap_bytes). Evicted tiles are dropped outside the lock.
+pub struct TileCache {
+    lru: Mutex<TileLru>,
+    pub budget: u64,
+    pub stats: TileStats,
+}
+
+impl TileCache {
+    pub fn new(budget: u64) -> TileCache {
+        TileCache { lru: Mutex::new(TileLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0 }), budget, stats: TileStats::default() }
+    }
+
+    /// A tile, from the cache or made with `make` (None: not cached either).
+    pub fn get(&self, tip: u32, make: &dyn Fn() -> Option<Tile>) -> Option<Arc<Tile>> {
+        let slot = {
+            let mut l = self.lru.lock().unwrap();
+            l.stamp += 1;
+            let stamp = l.stamp;
+            if let Some((slot, old, _)) = l.map.get_mut(&tip) {
+                let (slot, old) = (slot.clone(), std::mem::replace(old, stamp));
+                l.by_stamp.remove(&old);
+                l.by_stamp.insert(stamp, tip);
+                slot
+            } else {
+                let slot: Slot = Arc::new(OnceLock::new());
+                l.map.insert(tip, (slot.clone(), stamp, 0));
+                l.by_stamp.insert(stamp, tip);
+                slot
+            }
+        };
+        if let Some(t) = slot.get() {
+            self.stats.hits.fetch_add(1, Ordering::Relaxed);
+            return t.clone();
+        }
+        let mut made = false;
+        let t = slot
+            .get_or_init(|| {
+                made = true;
+                let t0 = std::time::Instant::now();
+                let t = make().map(Arc::new);
+                self.stats.decode_ns.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                t
+            })
+            .clone();
+        if !made {
+            // (Another thread was decoding it.)
+            self.stats.waits.fetch_add(1, Ordering::Relaxed);
+            self.stats.hits.fetch_add(1, Ordering::Relaxed);
+            return t;
+        }
+        self.stats.misses.fetch_add(1, Ordering::Relaxed);
+        let bytes = t.as_ref().map_or(64, |t| t.heap_bytes() as u64);
+        let mut gone: Vec<Slot> = Vec::new();
+        {
+            let mut l = self.lru.lock().unwrap();
+            let l = &mut *l;
+            // (Still ours: not evicted, while it was made, and made again.)
+            if let Some(e) = l.map.get_mut(&tip).filter(|e| Arc::ptr_eq(&e.0, &slot)) {
+                e.2 = bytes;
+                l.bytes += bytes;
+            }
+            while l.bytes > self.budget {
+                let Some((_, old)) = l.by_stamp.pop_first() else { break };
+                let (s, _, b) = l.map.remove(&old).unwrap();
+                l.bytes -= b;
+                gone.push(s);
+                self.stats.evictions.fetch_add(1, Ordering::Relaxed);
+            }
+            self.stats.peak_bytes.fetch_max(l.bytes, Ordering::Relaxed);
+        }
+        drop(gone);
+        t
+    }
+
+    /// Tiles held, and their bytes.
+    pub fn len(&self) -> (usize, u64) {
+        let l = self.lru.lock().unwrap();
+        (l.map.len(), l.bytes)
     }
 }
 
@@ -639,4 +718,41 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
     }
     out.push(']');
     (out, count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mercator::Box;
+
+    /// A tile with no features (and so a few hundred bytes).
+    fn empty() -> Option<Tile> {
+        Some(decode_tile(vec![0; 6], &[], &Box { min_x: 0, min_y: 0, max_x: 0, max_y: 0 }).unwrap())
+    }
+
+    #[test]
+    fn tile_cache_evicts_the_least_recently_used_by_bytes() {
+        let size = empty().unwrap().heap_bytes() as u64;
+        assert!(size > 0);
+        let c = TileCache::new(2 * size);
+        c.get(1, &empty);
+        c.get(2, &empty);
+        c.get(1, &empty); // 2 is now the oldest
+        c.get(3, &empty);
+        assert_eq!(c.len(), (2, 2 * size));
+        let ld = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        assert_eq!((ld(&c.stats.hits), ld(&c.stats.misses), ld(&c.stats.evictions)), (1, 3, 1));
+        c.get(1, &empty);
+        assert_eq!(ld(&c.stats.hits), 2);
+        c.get(2, &empty);
+        assert_eq!(ld(&c.stats.misses), 4);
+        // Not there: none, and made each time.
+        assert!(c.get(9, &|| None).is_none());
+        // A budget smaller than one tile: each is made, used and dropped.
+        let tiny = TileCache::new(0);
+        assert!(tiny.get(1, &empty).is_some());
+        assert_eq!(tiny.len(), (0, 0));
+        tiny.get(1, &empty);
+        assert_eq!(ld(&tiny.stats.misses), 2);
+    }
 }

@@ -4,9 +4,12 @@
 //   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR
 //   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
 //   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
-// Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT,
-// TILE_CACHE (decoded tiles kept, shared by the threads; default 64), POINT_CACHE_MB
-// (tiles' tagged points kept for the containment check, in MB; default 1024).
+// Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT; its own:
+// TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048; for
+// build.mjs's TILE_CACHE, a count of tiles), POINT_CACHE_MB (tiles' tagged points kept
+// for the containment check, in MB; default 1024).
+// The tiles are built in the order of where they are (hilbert_order), so the threads
+// work on neighbours and share the tiles they read; the files are the same in any order.
 
 mod archive;
 mod area;
@@ -74,6 +77,47 @@ fn build_tips(gob: &Archive) -> Vec<u32> {
     tips
 }
 
+/// A point's distance along a Hilbert curve over 2^16 × 2^16 cells.
+fn hilbert(mut x: u32, mut y: u32) -> u64 {
+    const N: u32 = 1 << 16;
+    let mut d = 0u64;
+    let mut s = N / 2;
+    while s > 0 {
+        let rx = (x & s != 0) as u32;
+        let ry = (y & s != 0) as u32;
+        d += s as u64 * s as u64 * ((3 * rx) ^ ry) as u64;
+        if ry == 0 {
+            if rx == 1 {
+                x = N - 1 - x;
+                y = N - 1 - y;
+            }
+            std::mem::swap(&mut x, &mut y);
+        }
+        s /= 2;
+    }
+    d
+}
+
+/// Tiles this deep or less are built first: they are few, but hold the relations that
+/// span the world, the slowest to build (on Ontario, its 27 tiles of zoom 0 to 6
+/// finished a minute after the rest, a thread or two at work).
+const LOW_ZOOM: u32 = 6;
+
+/// The order to build the tiles in: by their centres along a Hilbert curve, so that
+/// tiles built at once (and so the tiles they read) are near each other; the low-zoom
+/// ones first. (Positions in `tips`.)
+fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
+    let key = |tip: u32| {
+        let info = &gob.info[&tip];
+        let b = info.bounds;
+        let cell = |lo: i64, hi: i64| (((lo + hi) / 2 + (1i64 << 31)).clamp(0, (1i64 << 32) - 1) >> 16) as u32;
+        (info.zoom > LOW_ZOOM, hilbert(cell(b.min_x, b.max_x), cell(b.min_y, b.max_y)))
+    };
+    let mut order: Vec<((bool, u64), usize)> = tips.iter().enumerate().map(|(i, &t)| (key(t), i)).collect();
+    order.sort_unstable();
+    order.into_iter().map(|(_, i)| i).collect()
+}
+
 fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3]) {
     let mut sets: [Vec<u64>; 3] = [Vec::new(), Vec::new(), Vec::new()];
     let mut zoom = 0;
@@ -109,6 +153,31 @@ fn iso(ms: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", rem / 3_600_000, rem / 60_000 % 60, rem / 1000 % 60, rem % 1000)
 }
 
+/// glibc's malloc: allocations past 256 kB mapped on their own (not its dynamic
+/// threshold, which climbs to 32 MB as big blocks are freed), so that a decoded tile's
+/// big Vecs, freed once it is evicted, go back to the system and don't scatter the heap.
+/// (On Ontario: peak RSS 7.3 GB against 8.4, and faster.) And trim: give back what
+/// is free (after reading IDS.json, all of it parsed at once).
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod malloc {
+    extern "C" {
+        fn mallopt(param: i32, value: i32) -> i32;
+        fn malloc_trim(pad: usize) -> i32;
+    }
+    const M_MMAP_THRESHOLD: i32 = -3;
+    pub fn tune() {
+        unsafe { mallopt(M_MMAP_THRESHOLD, 256 * 1024) };
+    }
+    pub fn trim() {
+        unsafe { malloc_trim(0) };
+    }
+}
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+mod malloc {
+    pub fn tune() {}
+    pub fn trim() {}
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() >= 4 && args[1] == "predict-ids" {
@@ -132,6 +201,7 @@ fn main() {
         std::process::exit(2);
     }
     let (gob_path, ids_path, out_dir) = (&args[1], &args[2], &args[3]);
+    malloc::tune();
     let extra_set = std::env::var("EXTRA").is_ok_and(|v| !v.is_empty());
     let jobs = match std::env::var("JOBS") {
         Ok(v) if !v.is_empty() => v.parse::<usize>().unwrap_or(1).max(1),
@@ -149,19 +219,28 @@ fn main() {
         println!("{jobs} threads");
     }
     let (ids_zoom, in_tiles) = load_ids(ids_path);
+    malloc::trim();
     let point_mb = env_num("POINT_CACHE_MB", 1024.0);
     let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
 
     let ov = build_overview();
     let extra_max = if extra_set { env_num("EXTRA", f64::INFINITY) as usize } else { usize::MAX };
-    let cache_size = env_num("TILE_CACHE", 64.0) as usize;
-    let ctx = Ctx::new(&gob, in_tiles, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, cache_size);
+    if std::env::var("TILE_CACHE").is_ok_and(|v| !v.is_empty()) {
+        eprintln!("goblin-rs: TILE_CACHE (a count of tiles) is build.mjs's; here it is TILE_CACHE_MB");
+    }
+    let tile_mb = env_num("TILE_CACHE_MB", 2048.0);
+    let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
+    let ctx = Ctx::new(&gob, in_tiles, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles);
     let stats = Stats::default();
     let zstd_level = 3;
     let n_tips = tips.len();
-    let index: Vec<String> = tips
-        .par_iter()
-        .map(|&tip| {
+    // In the order of where they are, a shared index handing out the next (rayon's
+    // par_iter would give each thread its own run of the list, far from the others').
+    // With EXTRA, the walk's order: which tiles beyond the build's are read is first come.
+    let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let build_one = |tip: u32| -> String {
+        {
             let (json, count) = build::tile_records(&ctx, &stats, tip, &clean);
             let gz = zstd_as_node(json.as_bytes(), zstd_level);
             std::fs::write(format!("{out_dir}/tiles/{tip}.json.zst"), &gz).unwrap();
@@ -188,8 +267,29 @@ fn main() {
                 println!("{done}/{n_tips} tiles, {:.0} MB so far", stats.bytes.load(Ordering::Relaxed) as f64 / 1e6);
             }
             e
-        })
-        .collect();
+        }
+    };
+    let parts: Vec<Vec<(usize, String)>> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..jobs)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let n = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(&i) = order.get(n) else { break };
+                        mine.push((i, build_one(tips[i])));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        workers.into_iter().map(|w| w.join().unwrap()).collect()
+    });
+    // index.json's list in the walk's order, as build.mjs's.
+    let mut index: Vec<String> = vec![String::new(); n_tips];
+    for (i, e) in parts.into_iter().flatten() {
+        index[i] = e;
+    }
 
     let h = &gob.header;
     let mut idx = String::from("{\"format\":\"goblin-0\",\"tileExt\":\"json.zst\",\"source\":{\"guid\":");
@@ -278,6 +378,18 @@ fn main() {
         ld(&st.evictions),
         ld(&st.peak_bytes) as f64 / 1e6,
         held as f64 / 1e6
+    );
+    let ts = &ctx.tiles.stats;
+    let (held_tiles, held_bytes) = ctx.tiles.len();
+    let (hits, misses) = (ld(&ts.hits), ld(&ts.misses));
+    eprintln!(
+        "tile cache ({tile_mb} MB): {hits} hits ({} waiting on another thread's decode), {misses} misses ({:.1}% hits), {} evicted, {:.0} MB at most, {held_tiles} tiles ({:.0} MB) at the end; decoding {:.1} s (thread time)",
+        ld(&ts.waits),
+        100.0 * hits as f64 / (hits + misses).max(1) as f64,
+        ld(&ts.evictions),
+        ld(&ts.peak_bytes) as f64 / 1e6,
+        held_bytes as f64 / 1e6,
+        ld(&ts.decode_ns) as f64 / 1e9
     );
     eprintln!("all {:.1} s, {jobs} threads", t0.elapsed().as_secs_f64());
 }
@@ -391,4 +503,23 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
     }
     s.push(']');
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hilbert;
+
+    #[test]
+    fn hilbert_visits_each_cell_once_stepping_to_a_neighbour() {
+        // (On the first 2^4 × 2^4 cells, as the curve's first quarter-of-a-quarter… runs.)
+        let mut at: Vec<(u64, u32, u32)> = (0..16).flat_map(|x| (0..16).map(move |y| (hilbert(x, y), x, y))).collect();
+        at.sort();
+        for (n, w) in at.windows(2).enumerate() {
+            assert_eq!(w[0].0, n as u64);
+            assert_eq!(w[1].0, w[0].0 + 1);
+            assert_eq!(w[0].1.abs_diff(w[1].1) + w[0].2.abs_diff(w[1].2), 1, "{w:?}");
+        }
+        assert_eq!(hilbert(0, 0), 0);
+        assert_eq!(hilbert(u16::MAX as u32, 0), (1u64 << 32) - 1);
+    }
 }
