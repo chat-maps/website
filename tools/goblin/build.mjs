@@ -195,7 +195,7 @@ const inWorkers = (mode, data, onMessage) => {
   return Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { mode, args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), tips, next, ...data } });
     let result;
-    w.on('message', (m) => { if (m.result) result = m.result; else onMessage(m); });
+    w.on('message', (m) => { if (m.result) result = m.result; else onMessage(m, w); });
     w.on('error', reject);
     w.on('exit', (code) => (code === 0 && result ? resolve(result) : reject(new Error(`worker exited ${code}`))));
   })));
@@ -330,7 +330,9 @@ return { index, stats, incomplete: [...incomplete], extra: [...extra], rels: [..
 
 if (W) {
   // A worker thread: tiles until there are none, then what it found.
-  parentPort.postMessage({ result: await writeTiles(taker(), (bytes) => parentPort.postMessage({ bytes })) });
+  // MEMLOG=1: each thread's memory, with each tile written (for issue #187).
+  const memOf = () => { const m = process.memoryUsage(); return { heap: m.heapUsed, ext: m.external, ab: m.arrayBuffers, rels: relCache.size, tiles: gob.cache?.size }; };
+  parentPort.postMessage({ result: await writeTiles(taker(), (bytes) => parentPort.postMessage({ bytes, ...(process.env.MEMLOG ? { mem: memOf() } : {}) })) });
   process.exit(0);
 }
 let n = 0, bytes = 0;
@@ -340,7 +342,18 @@ const done = (b) => {
 };
 let results;
 if (JOBS === 1) { let k = 0; results = [await writeTiles(() => k++, done)]; }
-else results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc } }, ({ bytes }) => done(bytes));
+else {
+  const mems = new Map();
+  results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc } }, ({ bytes, mem }, w) => {
+    if (mem) mems.set(w, mem);
+    if (mem && n % 50 === 49) {
+      const gb = (x) => (x / 1e9).toFixed(2);
+      const m = process.memoryUsage();
+      console.log(`  main heap ${gb(m.heapUsed)} GB; ` + [...mems.values()].map((v, i) => `t${i} heap ${gb(v.heap)} ext ${gb(v.ext)} GB, ${v.rels} rels, ${v.tiles} tiles`).join('; '));
+    }
+    done(bytes);
+  });
+}
 // Together: the tiles in order; the stats summed, but relations shaped once each, however many threads did.
 const index = results.flatMap((r) => r.index).sort((a, b) => a.k - b.k).map(({ k, ...t }) => t);
 for (const r of results) for (const [key, v] of Object.entries(r.stats)) if (r !== results[0]) stats[key] += v; else stats[key] = v;
