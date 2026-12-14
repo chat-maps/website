@@ -61,7 +61,8 @@ test("a site=piste's hull gives way to a ski hill's grounds, not the other way",
   assert.deepEqual(out.map((x) => x.properties["@id"]), [3]);
 });
 
-test("a ski club's lodge isn't a ski area", async () => {
+test("a ski club's lodge, or a ski hill's point, isn't a ski area", async () => {
   const lodge = f(5, "way", { leisure: "sports_centre", sport: "skiing", building: "yes" }, square(0, 0, 0.001));
-  assert.deepEqual(await skiAreaShapes([lodge], none), []);
+  const point = f(6, "node", { leisure: "sports_centre", sport: "skiing" }, { type: "Point", coordinates: [3, 3] });
+  assert.deepEqual(await skiAreaShapes([lodge, point], none), []);
 });

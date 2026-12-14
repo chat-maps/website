@@ -89,8 +89,9 @@ function overlap(a, b) {
  */
 export async function skiAreaShapes(features, outlineOf) {
   const out = await Promise.all(features.map(async (f) => {
-    // A ski club's lodge (building=*, sport=skiing) isn't its hill.
-    if (!drawn(f) && !isSite(f) && f.properties.building !== undefined) return null;
+    // A ski hill's grounds are an area, and not a building: a point
+    // (Nakiska's, as well as its runs' site=piste) or a ski club's lodge isn't the hill.
+    if (!drawn(f) && !isSite(f) && (f.properties.building !== undefined || f.properties["@type"] === "node")) return null;
     if (!isSite(f)) return f;
     const g = await outlineOf(`r${f.properties["@id"]}`).catch(() => null);
     if (isArea(g)) {
