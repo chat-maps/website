@@ -70,8 +70,14 @@ jobs:
         run: |
           POINT_CACHE_MB=1 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err
           grep 'point cache' out/rs-tiny.err
-          grep -q ' [1-9][0-9]* evicted' out/rs-tiny.err
+          grep 'point cache' out/rs-tiny.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/js out/rs-tiny
+      - name: The same with a 50 MB tile cache (a few of its decoded tiles; evicting all the time)
+        run: |
+          TILE_CACHE_MB=50 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
+          grep 'tile cache' out/rs-tiles.err
+          grep 'tile cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
+          diff -r out/js out/rs-tiles
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js
