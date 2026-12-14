@@ -6,6 +6,8 @@
 //   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
 // GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
+// Relations whose shapes lack members (EXTRA reached, or members not in the GOB) are
+// counted in the stats and listed, biggest first, in OUTDIR/incomplete.json.
 import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
@@ -132,6 +134,17 @@ const getTile = (tip) => {
   return gob.loadTile(tip).catch(() => null);
 };
 const relCache = new Map(); // relation id -> lossy geometry (kept relations, assembled once)
+// Relations whose shape lacks members: a tile not read (past EXTRA, or the GOB's
+// reads failing) or a member not found. Their shapes are drawn as far as they go, and
+// their boxes (js/goblin/codec.js) are those shapes', so they say so: in the stats, and
+// one by one in OUTDIR/incomplete.json.
+const incomplete = new Map(); // relation id -> { id, name, tag, missing (members), clipped (tiles not read), shape (any?), km (across, by the GOB's box) }
+const noteIncomplete = (id, tags, bb, res) => {
+  if (incomplete.has(id) || (!res.incomplete && !res.clipped)) return;
+  const tag = ['route', 'boundary', 'type'].find((k) => tags[k]);
+  const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
+  incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
+};
 const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0 };
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
 // things inside an area are found by its outline, so an area with anything
@@ -209,7 +222,8 @@ for (const tip of tips) {
         rec.tl = true;
         rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
         if (f.area || (OVERVIEW && !isBuilding(tags) && (bb[2] - bb[0] >= MIN_O || bb[3] - bb[1] >= MIN_O))) {
-          const { geometry } = await relationGeometry(tip, f, getTile);
+          const res = await relationGeometry(tip, f, getTile), { geometry } = res;
+          noteIncomplete(id, tags, bb, res);
           if (geometry) {
             rec.p = labelPoint(geometry);
             if (isContainer(geometry, 2e15 + id)) asContainer(rec, geometry);
@@ -219,7 +233,8 @@ for (const tip of tips) {
       }
       else {
         if (!relCache.has(id)) {
-          const { geometry } = await relationGeometry(tip, f, getTile);
+          const res = await relationGeometry(tip, f, getTile), { geometry } = res;
+          noteIncomplete(id, tags, bb, res);
           relCache.set(id, geometry ? lossyGeometry(geometry) : null);
           stats.relKept++;
         }
@@ -244,4 +259,10 @@ await writeFile(`${outDir}/index.json`, JSON.stringify({
   ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
   tiles: index,
 }));
-console.log(JSON.stringify({ ...stats, extraTiles: extra.size }));
+const worst = [...incomplete.values()].sort((a, b) => b.km - a.km);
+await writeFile(`${outDir}/incomplete.json`, JSON.stringify(worst, null, 1));
+console.log(JSON.stringify({ ...stats, extraTiles: extra.size, relIncomplete: incomplete.size, relNoShape: worst.filter((r) => !r.shape).length }));
+if (worst.length) {
+  console.log(`${worst.length} relations lack members${extra.size >= EXTRA ? ` (EXTRA=${EXTRA} tiles reached)` : ''}; the biggest (all in ${outDir}/incomplete.json):`);
+  for (const r of worst.slice(0, 10)) console.log(`  relation/${r.id} ${r.name} (${r.tag}), ${r.km} km across: ${[r.clipped && 'tiles not read', r.missing && `${r.missing} members missing`, !r.shape && 'no shape'].filter(Boolean).join(', ')}`);
+}
