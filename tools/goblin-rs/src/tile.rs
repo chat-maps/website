@@ -1,0 +1,405 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Decoder for one GOB tile (js/gob/tile.js). One pass reads every feature's
+// id and tags and node positions; way coordinates and relation members are
+// decoded when asked for.
+
+use crate::bytes::{is_wide, unzigzag, ByteReader};
+use crate::mercator::Box;
+use std::sync::Arc;
+
+pub const NODE: u8 = 0;
+pub const WAY: u8 = 1;
+pub const RELATION: u8 = 2;
+
+const TAGS_CHANGED: u8 = 1;
+const SHARED_TAGS: u8 = 2;
+const RELATIONS_CHANGED: u8 = 4;
+const GEOMETRY_CHANGED: u8 = 8;
+const MEMBERS_CHANGED: u8 = 16;
+const NODE_IDS_CHANGED: u8 = 32; // ways
+const BBOX_CHANGED: u8 = 32; // relations
+const IS_AREA: u8 = 64;
+
+const START_TIP: i64 = 0x4000;
+const MEMBERS_START_TEX: i64 = 0x400;
+const MEMBERS_TEX_BITS: u32 = 11;
+const RELATIONS_TEX_BITS: u32 = 12;
+const WAYNODES_TEX_BITS: u32 = 12;
+const TIP_DELTA_BITS: u32 = 15;
+const MIN_NUMBER: i64 = -256;
+
+pub type Str = Arc<str>;
+/// Tags in a JS object's insertion order (a repeated key keeps its first place).
+pub type Tags = Arc<Vec<(Str, Str)>>;
+
+#[derive(Clone, Debug)]
+pub enum MemberRef {
+    Local(u32),
+    Foreign { tip: i64, tex: i64 },
+}
+
+#[derive(Clone, Debug)]
+pub struct Member {
+    pub r: MemberRef,
+    pub role: Str,
+}
+
+pub struct Relation {
+    pub bounds: Option<Box>,
+    pub area: bool,
+    members: Option<(usize, usize)>, // (offset, GOL size) of the member table
+}
+
+pub struct Tile {
+    bytes: Vec<u8>,
+    pub ids: Vec<u64>,
+    pub tags: Vec<Option<Tags>>,
+    xs: Vec<i32>,
+    ys: Vec<i32>,
+    geom: Vec<u32>,
+    has_pos: Vec<bool>,
+    area: Vec<bool>,
+    relations: std::collections::HashMap<u32, Relation>,
+    pub node_count: u32,
+    pub way_count: u32,
+    pub exports: Vec<i32>,
+    local: Vec<Str>,
+}
+
+fn wide_number(v: u64) -> String {
+    let mantissa = (v / 4) as i64 + MIN_NUMBER;
+    let scale = (v & 3) as usize;
+    if scale == 0 {
+        return mantissa.to_string();
+    }
+    let neg = mantissa < 0;
+    let mut digits = mantissa.unsigned_abs().to_string();
+    while digits.len() < scale + 1 {
+        digits.insert(0, '0');
+    }
+    let (a, b) = digits.split_at(digits.len() - scale);
+    format!("{}{}.{}", if neg { "-" } else { "" }, a, b)
+}
+
+fn tag_value(ty: u64, v: u64, g: &[Str], local: &[Str]) -> Str {
+    match ty {
+        0 => Str::from((v as i64 + MIN_NUMBER).to_string()),
+        1 => g[v as usize].clone(),
+        2 => Str::from(wide_number(v)),
+        _ => local[v as usize].clone(),
+    }
+}
+
+fn set_tag(tags: &mut Vec<(Str, Str)>, k: Str, v: Str) {
+    if let Some(e) = tags.iter_mut().find(|e| e.0 == k) {
+        e.1 = v;
+    } else {
+        tags.push((k, v));
+    }
+}
+
+fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str]) -> Tags {
+    let tagged = r.varint();
+    let size = tagged - (tagged & 1);
+    let mut tags = Vec::new();
+    let mut used = 0;
+    if tagged & 1 != 0 {
+        let local_size = r.varint() * 2;
+        while used < local_size {
+            let key_bits = r.varint();
+            let ty = key_bits & 3;
+            let v = r.varint();
+            set_tag(&mut tags, local[(key_bits >> 2) as usize].clone(), tag_value(ty, v, g, local));
+            used += 6 + (ty & 2);
+        }
+    }
+    let mut prev_key = 0u64;
+    while used < size {
+        let key_bits = r.varint() + prev_key;
+        prev_key = key_bits & 0xfffc;
+        let ty = key_bits & 3;
+        let v = r.varint();
+        set_tag(&mut tags, g[((key_bits & 0xffff_ffff) >> 2) as usize].clone(), tag_value(ty, v, g, local));
+        used += 4 + (ty & 2);
+    }
+    Arc::new(tags)
+}
+
+fn skip_relation_table(r: &mut ByteReader, size: u64) {
+    let mut used = 0;
+    let mut foreign = false;
+    while used < size {
+        let rel = r.varint();
+        let different = rel & 1 != 0;
+        foreign = foreign || different;
+        if foreign {
+            used += if is_wide(unzigzag(rel >> 1), RELATIONS_TEX_BITS) { 4 } else { 2 };
+            if different {
+                used += if is_wide(r.svarint(), TIP_DELTA_BITS) { 4 } else { 2 };
+            }
+        } else {
+            used += 4;
+        }
+    }
+}
+
+fn skip_way_node_table(r: &mut ByteReader, size: u64) {
+    let mut used = 0;
+    while used < size {
+        let node = r.varint();
+        if node & 1 != 0 {
+            used += if is_wide(unzigzag(node >> 2), WAYNODES_TEX_BITS) { 4 } else { 2 };
+            if node & 2 != 0 {
+                used += if is_wide(r.svarint(), TIP_DELTA_BITS) { 4 } else { 2 };
+            }
+        } else {
+            used += 4;
+        }
+    }
+}
+
+fn skip_member_table(r: &mut ByteReader, size: u64) {
+    let mut used = 0;
+    while used < size {
+        let m = r.varint();
+        if m & 1 != 0 {
+            used += if is_wide(unzigzag(m >> 3), MEMBERS_TEX_BITS) { 4 } else { 2 };
+            if m & 4 != 0 {
+                used += if is_wide(r.svarint(), TIP_DELTA_BITS) { 4 } else { 2 };
+            }
+        } else {
+            used += 4;
+        }
+        if m & 2 != 0 {
+            used += if r.varint() & 1 != 0 { 2 } else { 4 };
+        }
+    }
+}
+
+pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, String> {
+    let mut r = ByteReader::new(&bytes, 0);
+    // 1. Feature index
+    let count = r.varint() as usize;
+    let mut ids = vec![0u64; count];
+    let mut changed = vec![false; count];
+    let mut type_start = [0usize, count, count];
+    {
+        let (mut ty, mut prev, mut i) = (0usize, 0u64, 0usize);
+        while i < count {
+            let rf = r.varint();
+            if rf == 0 {
+                ty += 1;
+                type_start[ty] = i;
+                prev = 0;
+                continue;
+            }
+            let id = (rf >> 1) + prev;
+            changed[i] = rf & 1 != 0;
+            ids[i] = id;
+            prev = id;
+            i += 1;
+        }
+        if ty < 2 {
+            type_start[2] = count;
+        }
+        if ty < 1 {
+            type_start[1] = count;
+        }
+    }
+    let node_count = type_start[1];
+    let way_end = type_start[2];
+    // 2. Local strings
+    let n = r.varint() as usize;
+    let local: Vec<Str> = (0..n).map(|_| Str::from(r.short_string())).collect();
+    // 3. Shared tag tables
+    let n = r.varint() as usize;
+    let tables: Vec<Tags> = (0..n).map(|_| read_tag_table(&mut r, g, &local)).collect();
+    // 4. Shared relation tables (skipped)
+    let n = r.varint();
+    for _ in 0..n {
+        let size = r.varint();
+        skip_relation_table(&mut r, size);
+    }
+    // 5. Feature records
+    let mut tags = vec![None; count];
+    let mut xs = vec![0i32; count];
+    let mut ys = vec![0i32; count];
+    let mut geom = vec![0u32; count];
+    let mut has_pos = vec![false; count];
+    let mut area = vec![false; count];
+    let mut relations = std::collections::HashMap::new();
+    let mut prev_x = bounds.min_x;
+    let mut prev_y = bounds.min_y;
+    for i in 0..count {
+        if !changed[i] {
+            continue;
+        }
+        let flags = r.u8();
+        if flags & TAGS_CHANGED != 0 {
+            tags[i] = Some(if flags & SHARED_TAGS != 0 { tables[r.varint() as usize].clone() } else { read_tag_table(&mut r, g, &local) });
+        }
+        if flags & RELATIONS_CHANGED != 0 {
+            let v = r.varint();
+            if v != 0 && v & 1 == 0 {
+                skip_relation_table(&mut r, v);
+            }
+        }
+        if i < node_count {
+            if flags & GEOMETRY_CHANGED != 0 {
+                prev_x += r.svarint();
+                prev_y += r.svarint();
+                xs[i] = prev_x as i32;
+                ys[i] = prev_y as i32;
+                has_pos[i] = true;
+            }
+        } else if i < way_end {
+            area[i] = flags & IS_AREA != 0;
+            if flags & GEOMETRY_CHANGED != 0 {
+                geom[i] = r.p as u32;
+                xs[i] = prev_x as i32;
+                ys[i] = prev_y as i32;
+                let n = r.varint();
+                if n > 0 {
+                    prev_x += r.svarint();
+                    prev_y += r.svarint();
+                    r.skip_varints(2 * n - 2);
+                }
+                if flags & NODE_IDS_CHANGED != 0 {
+                    r.skip_varints(n);
+                }
+            }
+            if flags & MEMBERS_CHANGED != 0 {
+                let size = r.varint();
+                skip_way_node_table(&mut r, size);
+            }
+        } else {
+            let mut rel = Relation { bounds: None, area: flags & IS_AREA != 0, members: None };
+            if flags & BBOX_CHANGED != 0 {
+                let min_x = prev_x + r.svarint();
+                let min_y = prev_y + r.svarint();
+                let w = r.varint() as i64;
+                let h = r.varint() as i64;
+                rel.bounds = Some(Box { min_x, min_y, max_x: min_x + w, max_y: min_y + h });
+                prev_x = min_x;
+                prev_y = min_y;
+            }
+            if flags & MEMBERS_CHANGED != 0 {
+                let size = r.varint();
+                rel.members = Some((r.p, size as usize));
+                skip_member_table(&mut r, size);
+            }
+            relations.insert(i as u32, rel);
+        }
+    }
+    // 6. Removed features
+    {
+        let mut n = r.varint();
+        while n > 0 {
+            if r.varint() != 0 {
+                n -= 1;
+            }
+        }
+    }
+    // 7. Export table
+    let tagged = r.varint();
+    let v2 = tagged & 1 != 0;
+    let replace = !v2 || tagged & 2 != 0;
+    let n = if v2 { tagged / 4 } else { tagged / 2 } as usize;
+    let mut exports = vec![-1i32; n];
+    if n > 0 {
+        if !replace {
+            return Err("GOB: partial export-table patch in a snapshot tile".into());
+        }
+        let bias = if v2 { 0 } else { 1 };
+        for e in exports.iter_mut() {
+            *e = (r.varint() as i64 + bias - 1) as i32;
+        }
+    }
+    if r.remaining() != 0 {
+        return Err(format!("GOB: {} trailing bytes after tile", r.remaining()));
+    }
+    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local })
+}
+
+impl Tile {
+    pub fn count(&self) -> usize {
+        self.ids.len()
+    }
+    pub fn type_of(&self, i: usize) -> u8 {
+        if i < self.node_count as usize {
+            NODE
+        } else if i < (self.node_count + self.way_count) as usize {
+            WAY
+        } else {
+            RELATION
+        }
+    }
+    /// A node's position, if it has one.
+    pub fn node_xy(&self, i: usize) -> Option<(i32, i32)> {
+        if self.has_pos[i] { Some((self.xs[i], self.ys[i])) } else { None }
+    }
+    pub fn is_area(&self, i: usize) -> bool {
+        match self.relations.get(&(i as u32)) {
+            Some(rel) => rel.area,
+            None => self.area[i],
+        }
+    }
+    /// A way's coordinates, x,y pairs (None: no geometry).
+    pub fn way_coords(&self, i: usize) -> Option<Vec<f64>> {
+        if self.geom[i] == 0 {
+            return None;
+        }
+        let mut r = ByteReader::new(&self.bytes, self.geom[i] as usize);
+        let n = r.varint() as usize;
+        let mut c = Vec::with_capacity(2 * n);
+        let (mut x, mut y) = (self.xs[i] as i64, self.ys[i] as i64);
+        for _ in 0..n {
+            x += r.svarint();
+            y += r.svarint();
+            c.push(x as f64);
+            c.push(y as f64);
+        }
+        Some(c)
+    }
+    pub fn relation(&self, i: usize) -> Option<&Relation> {
+        self.relations.get(&(i as u32))
+    }
+    /// A relation's members (empty without a member table).
+    pub fn members(&self, i: usize, g: &[Str]) -> Vec<Member> {
+        let Some(rel) = self.relations.get(&(i as u32)) else { return Vec::new() };
+        let Some((at, size)) = rel.members else { return Vec::new() };
+        let mut r = ByteReader::new(&self.bytes, at);
+        let mut out = Vec::new();
+        let (mut used, mut tip, mut tex) = (0usize, START_TIP, MEMBERS_START_TEX);
+        let mut role: Str = Str::from("");
+        while used < size {
+            let m = r.varint();
+            let rf = if m & 1 != 0 {
+                let d = unzigzag(m >> 3);
+                tex += d;
+                used += if is_wide(d, MEMBERS_TEX_BITS) { 4 } else { 2 };
+                if m & 4 != 0 {
+                    let td = r.svarint();
+                    tip += td;
+                    used += if is_wide(td, TIP_DELTA_BITS) { 4 } else { 2 };
+                }
+                MemberRef::Foreign { tip, tex }
+            } else {
+                used += 4;
+                MemberRef::Local((m >> 2) as u32)
+            };
+            if m & 2 != 0 {
+                let rv = r.varint();
+                if rv & 1 != 0 {
+                    role = g[(rv >> 1) as usize].clone();
+                    used += 2;
+                } else {
+                    role = self.local[(rv >> 1) as usize].clone();
+                    used += 4;
+                }
+            }
+            out.push(Member { r: rf, role: role.clone() });
+        }
+        out
+    }
+}
