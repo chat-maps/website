@@ -6,6 +6,9 @@
 import { ringBox } from "./area.js";
 
 // Routes go by their number ("7", "201"): short enough to fit along the line.
+/** A stand-in for a thing's name, where it has none (a playground: the park it's in; js/plugins/within), or "". */
+export const standInText = (props) => (props && !labelText(props) && typeof props._standin === "string" ? props._standin.trim() : "");
+
 export const labelText = (props) => {
   if (!props) return "";
   if (props.type === "route" && typeof props.ref === "string" && props.ref.trim()) return props.ref.trim();
@@ -216,7 +219,8 @@ function labelAspect(name) {
 
 /**
  * One label point per named feature: { coordinates, name, kind, ref } where kind
- * is "point", "area" or "line". Lines also keep their geometry in `line`,
+ * is "point", "area" or "line"; and per unnamed one with a stand-in name,
+ * marked standIn (with standInRef, the thing it's named after). Lines also keep their geometry in `line`,
  * for labels drawn along them. With `view` ([w, s, e, n], what the map
  * shows), areas are labelled in their part inside it, and areas outside it
  * aren't labelled.
@@ -225,14 +229,16 @@ export function labelPoints(fc, { view } = {}) {
   const out = [];
   const backdrop = backdropAreas(fc);
   for (const f of fc?.features || []) {
-    const name = labelText(f.properties);
+    const own = labelText(f.properties);
+    const name = own || standInText(f.properties);
     const g = f.geometry;
     if (!name || !g) continue;
+    const standIn = own ? {} : { standIn: true, ...(f.properties._standinRef ? { standInRef: f.properties._standinRef } : {}) };
     const color = ownColor(f.properties);
     // Each label points to its feature ("way/123"), so hovering it can stand
     // for hovering the feature.
     const ref = f.properties?.["@type"] && `${f.properties["@type"]}/${f.properties["@id"]}`;
-    const push = (o) => out.push({ ...o, ref, ...(color ? { color } : {}) });
+    const push = (o) => out.push({ ...o, ref, ...(color ? { color } : {}), ...standIn });
     if (g.type === "Point") push({ name, kind: "point", coordinates: g.coordinates });
     else if (g.type === "MultiPoint") for (const c of g.coordinates) push({ name, kind: "point", coordinates: c });
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
@@ -262,7 +268,7 @@ export function labelGeoJSON(fc, opts) {
     type: "FeatureCollection",
     features: labelPoints(fc, opts).map((l) => ({
       type: "Feature",
-      properties: { _text: l.name, _kind: l.kind, ...(l.ref ? { _ref: l.ref } : {}), ...(l.color ? { _lcolor: labelColor(l.color) } : {}) },
+      properties: { _text: l.name, _kind: l.kind, ...(l.ref ? { _ref: l.ref } : {}), ...(l.color ? { _lcolor: labelColor(l.color) } : {}), ...(l.standIn ? { _standin: true, ...(l.standInRef ? { _standinRef: l.standInRef } : {}) } : {}) },
       geometry: l.kind === "line" ? l.line : { type: "Point", coordinates: l.coordinates },
     })),
   };
