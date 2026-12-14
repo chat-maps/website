@@ -207,11 +207,13 @@ export function quantileBreaks(values, n = 5) {
  * (0–20, 20–40, … for percentages in fives); else the values' span, rounded
  * out a little, split evenly (0–33.3, 33.3–66.7, 66.7–100). `exact` false
  * (no count asked for): the tidy width making the most ranges up to `n`.
+ * `zero`: from 0 (percentages), whatever the lowest value, so the same
+ * colour means the same share in any place.
  */
-export function equalBreaks(values, n = 5, { exact = true } = {}) {
+export function equalBreaks(values, n = 5, { exact = true, zero = false } = {}) {
   const v = values.filter(Number.isFinite);
   if (!v.length) return { start: 0, tops: [] };
-  const lo = Math.min(...v), hi = Math.max(...v);
+  const lo = zero ? Math.min(0, ...v) : Math.min(...v), hi = Math.max(...v);
   if (lo === hi) return { start: lo, tops: [hi] };
   const fix = (x) => +x.toPrecision(12);
   const p = 10 ** Math.floor(Math.log10((hi - lo) / n));
@@ -245,8 +247,8 @@ function numberClasses(f, values, bins) {
   const v = values.filter(Number.isFinite).sort((a, b) => a - b);
   const { method, count } = binsOf(bins);
   const n = count || f.bins || 5;
-  // (Equal steps: exactly as many ranges as asked for; else as many tidy ones as fit in the usual.)
-  const equal = method === "equal" ? equalBreaks(v, n, { exact: !!count }) : null;
+  // (Equal steps: exactly as many ranges as asked for, else as many tidy ones as fit in the usual; percentages from 0.)
+  const equal = method === "equal" ? equalBreaks(v, n, { exact: !!count, zero: f.unit === "%" }) : null;
   const breaks = equal ? equal.tops : quantileBreaks(v, n);
   const colors = f.colors || NUMBER_COLORS;
   const classes = breaks.map((top, i) => {

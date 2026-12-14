@@ -22,6 +22,10 @@ test("equal steps are a tidy width over the values", () => {
   assert.deepEqual(equalBreaks([0, 55, 100], 10).tops, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
   assert.deepEqual(equalBreaks([0, 55, 100], 2).tops, [50, 100]);
   assert.deepEqual(equalBreaks([0, 55, 100], 3).tops.map((x) => +x.toFixed(1)), [33.3, 66.7, 100]);
+  // Percentages from 0, so a colour is the same share anywhere; the top still follows the values.
+  assert.deepEqual(equalBreaks([14, 50, 100], 3, { zero: true }).tops.map((x) => +x.toFixed(1)), [33.3, 66.7, 100]);
+  assert.deepEqual(equalBreaks([14, 50, 100], 3).tops.map((x) => +x.toFixed(1)), [42.7, 71.3, 100], "other figures: from near the lowest");
+  assert.deepEqual(equalBreaks([1.2, 6, 14.2], 3, { zero: true }), { start: 0, tops: [5, 10, 15] });
   for (let n = 2; n <= 10; n++) for (const v of [[0, 55, 100], [14, 100], [31000, 140000], [0.2, 0.9], [1, 1234]]) {
     const { start, tops } = equalBreaks(v, n);
     assert.equal(tops.length, n, `${n} ranges over ${v}`);
@@ -37,6 +41,8 @@ test("a number field's ranges: quantiles unless the layer says equal steps; a co
   assert.deepEqual(labels({ method: "equal" }), ["0%–20%", "20%–40%", "40%–60%", "60%–80%", "80%–100%", "no data"]);
   assert.deepEqual(labels({ method: "quantile", count: 2 }), ["0%–35%", "58%–100%", "no data"]);
   assert.deepEqual(labels({ method: "equal", count: 3 }), ["0%–33.3%", "33.3%–66.7%", "66.7%–100%", "no data"]);
+  const fromLow = [14, 30, 50, 71, 100].map((x) => ({ properties: { _x: x } }));
+  assert.deepEqual(fitFields([f], fromLow, { method: "equal", count: 3 })[0].classes.map((c) => c.label), ["0%–33.3%", "33.3%–66.7%", "66.7%–100%", "no data"], "a percentage from 0");
   // More ranges than the palette's colours: blends between them, low to high.
   const ten = fitFields([f], feats, { method: "equal", count: 10 })[0].classes;
   assert.equal(ten.length, 11);
