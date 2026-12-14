@@ -1,9 +1,10 @@
 # The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
-# for byte. Either one changing without the other fails here. The GOB (Waterloo,
+# for byte; and so must its conversion to goblin-5 (tools/goblin/themed.mjs and
+# goblin-rs themed). Either one changing without the other fails here. The GOB (Waterloo,
 # 21 MB) and its basemap IDs are a fixture in R2, goblin-fixture-waterloo-1.
 
-name: Goblin build, JS and Rust
+name: Goblin build and conversion, JS and Rust
 
 on:
   pull_request:
@@ -12,6 +13,8 @@ on:
       - "tools/goblin-rs/**"
       - "js/gob/**"
       - "js/core/area.js"
+      - "js/goblin/**"
+      - "js/core/filters.js"
       - ".github/workflows/goblin-rs.yml"
   push:
     branches: [main]
@@ -20,6 +23,8 @@ on:
       - "tools/goblin-rs/**"
       - "js/gob/**"
       - "js/core/area.js"
+      - "js/goblin/**"
+      - "js/core/filters.js"
 
 permissions:
   contents: read
@@ -61,3 +66,9 @@ jobs:
           tail -3 out/js.log
       - name: The same, byte for byte
         run: diff -r out/js out/rs
+      - name: Convert it both ways
+        run: |
+          node tools/goblin/themed.mjs out/js out/themed-js
+          tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-rs
+      - name: The same, byte for byte, converted
+        run: diff -r out/themed-js out/themed-rs
