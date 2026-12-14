@@ -4,7 +4,7 @@
 // a run in pieces is one row (js/core/joined.js), a bus route's two directions
 // are one row. Unnamed things are counted, not listed (a layer of benches).
 
-import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
+import { labelText, standInText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
 import { titleOf, summarize } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
@@ -57,11 +57,13 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   const items = [];
   let unnamed = 0;
   for (const [key, fs] of groups) {
-    const named = fs.find((f) => labelText(f.properties));
+    // (Or a stand-in for its name: a playground's park, js/plugins/within.)
+    const named = fs.find((f) => labelText(f.properties)) || fs.find((f) => standInText(f.properties));
     if (!named) { unnamed++; continue; }
+    const standIn = !labelText(named.properties);
     // One feature to stand for it: a named piece in this group only (its
     // popup's facts, its heights), else any named one.
-    const rep = fs.find((f) => labelText(f.properties) && groupsOf(f).length <= 1 && f.properties["@type"] !== "relation") || named;
+    const rep = standIn ? named : fs.find((f) => labelText(f.properties) && groupsOf(f).length <= 1 && f.properties["@type"] !== "relation") || named;
     const p = rep.properties;
     const whole = fs.map((f) => f.properties._wholeLength).find(Boolean);
     const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
@@ -95,7 +97,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const barField = fields.find((f) => f.bar && Array.isArray(p[f.prop]));
     const bar = barField ? p[barField.prop] : null;
     const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
-    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];

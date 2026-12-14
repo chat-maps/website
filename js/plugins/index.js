@@ -25,6 +25,10 @@
 //                 instead of neighbouring places
 //   nameOf(props) a thing's name where OpenStreetMap may keep it elsewhere
 //                 (a run's piste:name); its title and label
+//   standInOf(props)  { name, ref? } for a thing with no name: what to call
+//                 it instead (a playground: the park it's in), labelled and
+//                 listed in italics; ref, the thing that name is (its label
+//                 is left out where that one is labelled already)
 //   joinBy(props) pieces with one name are one thing only where this agrees
 //                 (a run's difficulty: two runs may share a name)
 //   features(ctx) the features of a layer whose source is this plugin, in
@@ -139,12 +143,13 @@ import sheet from "./sheet/index.js";
 import file from "./file/index.js";
 import poi from "./poi/index.js";
 import inside from "./inside/index.js";
+import within from "./within/index.js";
 import capacity from "./capacity/index.js";
 import open from "./open/index.js";
 import skiarea from "./skiarea/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, capacity, open, skiarea, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, skiarea, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
@@ -421,10 +426,12 @@ export async function enrichLayer(features, layer, ctx) {
       else delete x.properties[f.prop];
     }
   }
-  // Names and joins: kept as _name and _join (js/core/labels.js, js/core/joined.js).
+  // Names, stand-ins and joins: kept as _name, _standin and _join (js/core/labels.js, js/core/joined.js).
   for (const p of ps) for (const f of features) {
     const n = p.nameOf?.(f.properties);
     if (typeof n === "string" && n.trim()) f.properties._name = n.trim();
+    const si = p.standInOf?.(f.properties);
+    if (si?.name) Object.assign(f.properties, { _standin: si.name, ...(si.ref ? { _standinRef: si.ref } : {}) });
     const j = p.joinBy?.(f.properties);
     if (j !== undefined && j !== null) f.properties._join = j;
   }

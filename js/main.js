@@ -266,6 +266,7 @@ const basemapLayers = baseStyle.layers
 // labels go on top, so they win where labels collide.
 const labelsBefore = baseStyle.layers.find((l) => l.type === "symbol")?.id;
 const LABEL_FONT = ["Noto Sans Regular"];
+const LABEL_ITALIC = ["Noto Sans Italic"];
 // Hillshading goes over the basemap's ground (land, water, parks) and under
 // its roads, buildings and labels: before its first layer of lines or labels.
 const shadeBefore = baseStyle.layers.find((l) => l.type === "line" || l.type === "symbol")?.id;
@@ -477,16 +478,14 @@ function renderMap() {
   // Labels, above everything. Where labels collide, the layer with fewer of
   // them wins (a few riding names over hundreds of parks): MapLibre places
   // the topmost symbol layer first, so add those last.
-  const labelled = state.spec.layers
-    .filter((l) => l.style.labels)
-    .map((l) => ({ l, data: labelSource(state.data.get(l.id)) }))
-    .sort((a, b) => b.data.features.length - a.data.features.length);
+  const labelled = labelledLayers().sort((a, b) => b.data.features.length - a.data.features.length);
   for (const { l, data } of labelled) {
     const src = `u:${l.id}:labels`;
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
     const vis = l.style.visible ? "visible" : "none";
-    const text = { "text-field": ["get", "_text"], "text-font": LABEL_FONT, "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
+    // Stand-in names (js/plugins/within) in italics: not OpenStreetMap's names.
+    const text = { "text-field": ["get", "_text"], "text-font": ["case", ["has", "_standin"], ["literal", LABEL_ITALIC], ["literal", LABEL_FONT]], "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
     const textColor = ownColoured(l.style) ? ["coalesce", ["get", "_lcolor"], labelColor(l.style.color)] : labelColor(l.style.color);
     const paint = { "text-color": textColor, "text-halo-color": "#fff", "text-halo-width": 1.5 };
     map.addLayer({
@@ -1053,7 +1052,7 @@ function renderLayerRows(l, s) {
     const dot = !(barLayer && !it.category);
     return el("li", { "data-key": it.key, class: dot ? "" : "nodot", onmouseenter: () => hoverItem(l, it), onmouseleave: endListHover, onclick: () => goToItem(l, it) },
       dot ? el("span", { class: "lb-dot", style: `background:${it.color || l.style.color}` }) : null,
-      el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.name, facts.length ? el("span", { class: "facts" }, facts.join(" · ")) : null, it.bar ? barEl(it.bar) : null),
+      el("span", { class: "nm" }, ...it.badges.map((b) => el("span", { class: "lb-base", title: b.why }, b.label)), it.standIn ? el("i", { title: "no name of its own in OpenStreetMap: named after what it's in" }, it.name) : it.name, facts.length ? el("span", { class: "facts" }, facts.join(" · ")) : null, it.bar ? barEl(it.bar) : null),
       el("span", { class: `v${n && n.how !== "walk" ? " muted" : ""}`, title: n ? WALK_WHY[n.how] : "" }, size),
       hasHeights(l) ? el("span", { class: "v h" }, ...riseText(l, it)) : null);
   });
@@ -1579,13 +1578,19 @@ function markerSource(fc, style) {
 
 // After a pan or zoom, label areas again for the new view, and work out
 // again which areas are too small to see.
+// The labelled layers' labels: [{ l, data }]. A stand-in name (a playground's
+// park: js/plugins/within) isn't said again where that park is labelled itself.
+function labelledLayers() {
+  const labelled = state.spec.layers.filter((l) => l.style.labels).map((l) => ({ l, data: labelSource(state.data.get(l.id)) }));
+  const own = new Set(labelled.filter(({ l }) => l.style.visible).flatMap(({ data }) => data.features.filter((f) => !f.properties._standin && f.properties._ref).map((f) => f.properties._ref)));
+  const repeat = (f) => f.properties._standin && own.has(f.properties._standinRef);
+  for (const x of labelled) if (x.data.features.some(repeat)) x.data = { ...x.data, features: x.data.features.filter((f) => !repeat(f)) };
+  return labelled;
+}
+
 function refreshLabels() {
-  for (const l of state.spec.layers) {
-    map.getSource(`u:${l.id}:markers`)?.setData(markerSource(state.data.get(l.id), l.style));
-    if (!l.style.labels) continue;
-    const src = map.getSource(`u:${l.id}:labels`);
-    if (src) src.setData(labelSource(state.data.get(l.id)));
-  }
+  for (const l of state.spec.layers) map.getSource(`u:${l.id}:markers`)?.setData(markerSource(state.data.get(l.id), l.style));
+  for (const { l, data } of labelledLayers()) map.getSource(`u:${l.id}:labels`)?.setData(data);
 }
 
 // ---------- chat log ----------

@@ -1,0 +1,106 @@
+// A stand-in for an unnamed thing's name: its brand, house name, address or
+// ref where it has one, else the named area it's inside (a playground in
+// "Argyle Park"). Shown in italics, so it isn't taken for an OSM name. Issue #158.
+//
+// For points and areas of any layer from OpenStreetMap, but not lines (a path
+// runs through many parks), nor the kinds of area that name others (an
+// unnamed park in "Huron Village" isn't Huron Village).
+
+import { inArea } from "../../core/area.js";
+import { areaOf, boxOf } from "../../core/adjoin.js";
+import { esc } from "../../core/featureinfo.js";
+import { matchRules } from "../../core/rules.js";
+import { pointFor } from "../inside/index.js";
+
+// Best first: a park or a school says where a thing is better than a
+// shopping centre does, and that better than a subdivision (landuse=residential
+// names are sometimes a whole subdivision's).
+export const CONTAINERS = [
+  { rules: [{ leisure: "park" }], kind: "park" },
+  { rules: [{ amenity: "school" }], kind: "school" },
+  { rules: [{ leisure: "nature_reserve" }], kind: "nature reserve" },
+  { rules: [{ amenity: "community_centre" }, { amenity: "place_of_worship" }, { landuse: "religious" }], kind: "community centre" },
+  { rules: [{ leisure: "resort" }, { leisure: "water_park" }, { tourism: "camp_site" }, { tourism: "caravan_site" }], kind: "resort or campground" },
+  { rules: [{ shop: "mall" }, { landuse: "retail" }], kind: "shopping centre" },
+  { rules: [{ landuse: "residential" }], kind: "residential area" },
+];
+const RULES = CONTAINERS.flatMap((c) => c.rules);
+const isContainer = matchRules(RULES);
+// (The query: only named ones.)
+const NAMED_RULES = RULES.map((r) => ({ ...r, name: "*" }));
+
+const isArea = (g) => g?.type === "Polygon" || g?.type === "MultiPolygon";
+const isLine = (g) => g?.type === "LineString" || g?.type === "MultiLineString";
+const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
+const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+/** What it says about itself in place of a name: brand, house name, address or ref; else null. */
+export function ownStandIn(p) {
+  const address = text(p["addr:housenumber"]) && text(p["addr:street"]) ? `${p["addr:housenumber"].trim()} ${p["addr:street"].trim()}` : null;
+  return text(p.brand) || text(p["addr:housename"]) || address || text(p.ref);
+}
+
+/** Whether a feature gets a stand-in from what it's in: unnamed, saying nothing else, not a line, not itself a kind of area that names others. */
+export const wantsContainer = (f) => !text(f.properties.name) && !ownStandIn(f.properties) && !isLine(f.geometry) && !!pointFor(f.geometry) && !isContainer(f.properties);
+
+/**
+ * The named area each thing is inside: Map of feature -> { name, kind, ref },
+ * by CONTAINERS' order, then the smallest.
+ */
+export function containersOf(things, found) {
+  const tests = CONTAINERS.map((c, order) => ({ ...c, order, test: matchRules(c.rules) }));
+  const areas = found.flatMap((f) => {
+    const c = isArea(f.geometry) && text(f.properties.name) && tests.find((t) => t.test(f.properties));
+    return c ? [{ f, c, size: areaOf(f.geometry), box: boxOf(f.geometry) }] : [];
+  }).sort((a, b) => a.c.order - b.c.order || a.size - b.size);
+  const out = new Map();
+  for (const t of things) {
+    const pt = pointFor(t.geometry);
+    if (!pt) continue;
+    const [x, y] = pt;
+    const a = areas.find((a) => a.box[0] <= x && x <= a.box[2] && a.box[1] <= y && y <= a.box[3] && a.f.properties["@id"] !== t.properties["@id"] && inArea(pt, [a.f.geometry]));
+    if (a) out.set(t, { name: text(a.f.properties.name), kind: a.c.kind, ref: ref(a.f) });
+  }
+  return out;
+}
+
+// The box around the things, a little bigger: the areas they're in reach past them.
+function searchBox(things) {
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const t of things) {
+    const [x, y] = pointFor(t.geometry);
+    w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y);
+  }
+  const m = 0.002;
+  return [w - m, s - m, e + m, n + m];
+}
+
+const WHY = "the named park, school or other area it's in: it has no name of its own in OpenStreetMap";
+
+export default {
+  id: "within",
+  name: "What it's in",
+  // Layers from OpenStreetMap (not a plugin's own features: census areas, a sheet's rows).
+  appliesTo: (layer) => !!layer?.tags && !layer.source,
+  fields: () => ({
+    in: { label: "in", why: WHY, popup: "end", filter: false, format: (v, p) => `${esc(v)}${p["_within.kind"] === "school" ? " (school grounds: may be closed to the public in school hours)" : ""}` },
+  }),
+  // A stand-in for its name (js/plugins/index.js): labelled, and listed, in italics.
+  standInOf: (p) => {
+    if (text(p.name)) return null;
+    const own = ownStandIn(p);
+    if (own) return { name: own };
+    return typeof p["_within.in"] === "string" ? { name: p["_within.in"], ref: p["_within.ref"] } : null;
+  },
+  async enrich(features, { osm, set }) {
+    const things = features.filter(wantsContainer);
+    if (!things.length || !osm) return;
+    const found = await osm(searchBox(things), NAMED_RULES);
+    for (const [t, c] of containersOf(things, found)) {
+      set(t, "in", c.name);
+      set(t, "kind", c.kind);
+      set(t, "ref", c.ref);
+    }
+    return { stats: { within: found.length } };
+  },
+};

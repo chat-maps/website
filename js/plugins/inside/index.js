@@ -55,7 +55,7 @@ const asksFor = (layer, kind) => Object.entries(kind.match).every(([k, v]) => []
 export const kindFor = (layer) => (layer?.tags ? KINDS.find((k) => asksFor(layer, k)) || null : null);
 
 // A point standing for a thing found inside: a point's own, else the middle of its outline's corners.
-function pointFor(g) {
+export function pointFor(g) {
   if (!g) return null;
   if (g.type === "Point") return g.coordinates;
   const ring = g.type === "Polygon" ? g.coordinates[0] : g.type === "MultiPolygon" ? g.coordinates[0][0] : g.type === "LineString" ? g.coordinates : g.type === "MultiPoint" ? g.coordinates : null;
