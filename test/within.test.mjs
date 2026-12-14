@@ -153,3 +153,9 @@ test("streets for many points: none read when that's too many tiles", async () =
   assert.equal((await streetsNearAll(far, { fetch, maxTiles: 10, tiles: "t/{z}/{x}/{y}" })).size, 0);
   assert.equal(fetched, 0);
 });
+
+test("a cross street isn't the same street by another name (\"7 Upper Mercer Street\")", () => {
+  const st = (name, coordinates) => ({ type: "Feature", properties: { name }, geometry: { type: "LineString", coordinates } });
+  const streets = [st("Upper Mercer Street", [[0, 0], [0.002, 0]]), st("7 Upper Mercer Street", [[0.001, 0], [0.001, 0.0005]]), st("Veronica Drive", [[0.002, -0.001], [0.002, 0.001]])];
+  assert.equal(nearStreets([0.001, 0.0001], streets), "near Upper Mercer Street & Veronica Drive");
+});

@@ -46,14 +46,18 @@ export function nearStreets(point, streets) {
   }
   const near = [...byName].sort((a, b) => a[1].m - b[1].m);
   if (!near.length) return "";
-  const [first, { lines }] = near[0];
+  // A stretch named after an address ("7 Upper Mercer Street") goes by its street's name, where that's near too.
+  const plain = near.find(([name]) => name !== near[0][0] && near[0][0].toLowerCase().includes(name.toLowerCase()));
+  const [first, { lines }] = plain || near[0];
   // In metres round the point; the segments within 2 × NEAR_M of it.
   const k = 111320, kx = k * Math.cos((point[1] * Math.PI) / 180);
   const xy = ([lng, lat]) => [(lng - point[0]) * kx, (lat - point[1]) * k];
   const segs = (gs) => gs.flatMap((g) => { const ps = g.coordinates.map(xy); return ps.slice(1).map((b, i) => [ps[i], b]); })
     .filter(([a, b]) => segToPoint([0, 0], a, b) <= 2 * NEAR_M);
   const mine = segs(lines);
-  const cross = near.slice(1).find(([, s]) => segs(s.lines).some(([a, b]) => mine.some(([c, d]) => segsMeet(a, b, c, d, MEET_M))));
+  // (Not one whose name is the first's, or holds it: "7 Upper Mercer Street", a stretch of Upper Mercer Street.)
+  const same = (a, b) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
+  const cross = near.slice(1).find(([name, s]) => !same(name, first) && segs(s.lines).some(([a, b]) => mine.some(([c, d]) => segsMeet(a, b, c, d, MEET_M))));
   return cross ? `near ${first} & ${cross[0]}` : `near ${first}`;
 }
 
