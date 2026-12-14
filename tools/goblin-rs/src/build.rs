@@ -219,9 +219,8 @@ const AREA_ROLES: [&str; 3] = ["outer", "inner", ""];
 /// js/gob/index.js relationGeometry, with the build's getTile (which reads
 /// any tile, up to EXTRA).
 fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
-    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, visited: HashSet::from([tile.ids[i]]) };
     let as_area = tile.relation(i).is_some_and(|r| r.area);
-    walk(ctx, &mut st, tile, i, 0, as_area);
+    let st = walk_members(&|tip| ctx.get_tile(tip), &ctx.strings, tile, i, as_area, 2);
     if as_area {
         let (geometry, open) = area_geometry(&st.outer, &st.inner);
         return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped };
@@ -229,28 +228,37 @@ fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
     RelGeom { geometry: collection_geometry(&st.lines, &st.points), incomplete: st.incomplete, clipped: st.clipped }
 }
 
-struct Walk {
-    outer: Vec<Vec<f64>>,
-    inner: Vec<Vec<f64>>,
-    lines: Vec<Vec<f64>>,
-    points: Vec<[f64; 2]>,
-    incomplete: usize,
-    clipped: bool,
+/// A relation's member ways and nodes (GeoDesk units), down `levels` levels
+/// of sub-relations.
+pub struct Walk {
+    pub outer: Vec<Vec<f64>>,
+    pub inner: Vec<Vec<f64>>,
+    pub lines: Vec<Vec<f64>>,
+    pub points: Vec<[f64; 2]>,
+    pub incomplete: usize,
+    pub clipped: bool,
     visited: HashSet<u64>,
 }
 
-fn walk(ctx: &Ctx, st: &mut Walk, tile: &Arc<Tile>, i: usize, depth: u32, as_area: bool) {
+/// Walk relation i's members, reading foreign ones' tiles with get_tile.
+pub fn walk_members(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, levels: u32) -> Walk {
+    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, visited: HashSet::from([tile.ids[i]]) };
+    walk(get_tile, strings, &mut st, tile, i, 0, as_area, levels);
+    st
+}
+
+fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut Walk, tile: &Arc<Tile>, i: usize, depth: u32, as_area: bool, levels: u32) {
     if !tile.relation(i).is_some_and(|r| r.has_members()) {
         return;
     }
-    for m in tile.members(i, &ctx.strings) {
+    for m in tile.members(i, strings) {
         if as_area && !AREA_ROLES.contains(&&*m.role) {
             continue;
         }
         let (target, idx) = match m.r {
             MemberRef::Local(l) => (tile.clone(), l as i64),
             MemberRef::Foreign { tip, tex } => {
-                let Some(t) = ctx.get_tile(tip) else {
+                let Some(t) = get_tile(tip) else {
                     if as_area { st.incomplete += 1 } else { st.clipped = true }
                     continue;
                 };
@@ -281,9 +289,9 @@ fn walk(ctx: &Ctx, st: &mut Walk, tile: &Arc<Tile>, i: usize, depth: u32, as_are
             }
             _ => {
                 let id = target.ids[j];
-                if depth < 2 && !st.visited.contains(&id) {
+                if depth < levels && !st.visited.contains(&id) {
                     st.visited.insert(id);
-                    walk(ctx, st, &target, j, depth + 1, as_area);
+                    walk(get_tile, strings, st, &target, j, depth + 1, as_area, levels);
                 }
             }
         }

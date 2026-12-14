@@ -175,12 +175,13 @@ fn point_in_ring(x: f64, y: f64, c: &[f64]) -> bool {
     inside
 }
 
-/// Outer and inner rings from member ways: (geometry, unclosed chains).
-pub fn area_geometry(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Option<Geom>, usize) {
+/// Polygons (outer ring, then holes) in GeoDesk units from member ways, and
+/// how many chains did not close.
+pub fn area_rings(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Vec<Vec<Vec<f64>>>, usize) {
     let (outer, oo) = assemble_rings(outer_ways);
     let (inner, io) = assemble_rings(inner_ways);
     if outer.is_empty() {
-        return (None, oo + io);
+        return (Vec::new(), oo + io);
     }
     struct P {
         ring: Vec<f64>,
@@ -195,16 +196,33 @@ pub fn area_geometry(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Optio
             p.holes.push(hole);
         }
     }
+    let out = polys
+        .into_iter()
+        .map(|p| {
+            let mut rs = vec![p.ring];
+            rs.extend(p.holes);
+            rs
+        })
+        .collect();
+    (out, oo + io)
+}
+
+/// Outer and inner rings from member ways: (geometry, unclosed chains).
+pub fn area_geometry(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Option<Geom>, usize) {
+    let (polys, open) = area_rings(outer_ways, inner_ways);
+    if polys.is_empty() {
+        return (None, open);
+    }
     let coords: Vec<Vec<Vec<Pt>>> = polys
         .iter()
         .map(|p| {
-            let mut rs = vec![crate::geometry::orient(line_coords(&p.ring), true)];
-            rs.extend(p.holes.iter().map(|h| crate::geometry::orient(line_coords(h), false)));
+            let mut rs = vec![crate::geometry::orient(line_coords(&p[0]), true)];
+            rs.extend(p[1..].iter().map(|h| crate::geometry::orient(line_coords(h), false)));
             rs
         })
         .collect();
     let g = if coords.len() == 1 { Geom::Polygon(coords.into_iter().next().unwrap()) } else { Geom::MultiPolygon(coords) };
-    (Some(g), oo + io)
+    (Some(g), open)
 }
 
 /// Lines from member ways, or points from member nodes.
