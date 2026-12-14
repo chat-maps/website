@@ -22,6 +22,7 @@ mod records;
 mod themed;
 mod themes;
 mod tile;
+mod tileids;
 
 use archive::Archive;
 use build::{Ctx, Grid, Stats};
@@ -176,6 +177,10 @@ fn iso(ms: i64) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if (args.len() == 4 || args.len() == 5) && args[1] == "tileids" {
+        tileids::run(&args[2], &args[3], args.get(4).map_or(14, |z| z.parse().unwrap()));
+        return;
+    }
     if args.len() == 4 && args[1] == "themed" {
         themed::run(&args[2], &args[3]);
         return;

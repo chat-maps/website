@@ -44,6 +44,8 @@ async function walk(entries) {
     tiles += Math.min(e.id + e.run, last) - Math.max(e.id, first);   // run-length: identical tiles
     for (const [name, L] of Object.entries(layers)) for (const f of L.features) {
       if (f.id === undefined) continue;
+      // (Over 2^53, read inexactly: not an OSM feature's, a few in OpenMapTiles' archives.)
+      if (f.id > Number.MAX_SAFE_INTEGER) { ids.other++; byLayer[name] = (byLayer[name] || 0) + 1; continue; }
       let type, osm;
       if (scheme === "protomaps") { type = Math.floor(f.id / PM); osm = f.id % PM; }
       else { type = f.id % 10; osm = Math.floor(f.id / 10); }
