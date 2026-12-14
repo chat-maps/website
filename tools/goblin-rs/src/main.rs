@@ -10,11 +10,17 @@ mod archive;
 mod area;
 mod build;
 mod bytes;
+mod codec;
 mod geometry;
+mod gzip;
 mod jsmath;
 mod json;
+mod keys;
 mod lossy;
 mod mercator;
+mod records;
+mod themed;
+mod themes;
 mod tile;
 
 use archive::Archive;
@@ -160,6 +166,10 @@ fn iso(ms: i64) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 4 && args[1] == "themed" {
+        themed::run(&args[2], &args[3]);
+        return;
+    }
     if args.len() >= 3 && args[1] == "pass1" {
         let gob = Archive::open(&args[2]).unwrap_or_else(|e| panic!("{e}"));
         let tips = build_tips(&gob);
@@ -176,7 +186,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs pass1 GOB [DUMP])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs pass1 GOB [DUMP])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {

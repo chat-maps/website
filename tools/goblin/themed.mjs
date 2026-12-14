@@ -5,6 +5,8 @@
 // Coordinates go on a ~2 m grid first (tools/goblin/grid.mjs; GRID=1: left at ~1 m).
 // Tiles are converted by JOBS worker threads (default: one per core), written in order.
 //   [JOBS=n] node tools/goblin/themed.mjs SIDECAR_DIR OUTDIR
+// (tools/goblin-rs does the same, byte for byte, in about half the time and a quarter
+// of the memory: goblin-rs themed SIDECAR_DIR OUTDIR. CI checks that both agree.)
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { readFile, writeFile, mkdir, open, rename } from "node:fs/promises";

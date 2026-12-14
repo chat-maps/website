@@ -50,6 +50,14 @@ fn array_index(k: &str) -> Option<u32> {
     if v < 4294967295 { Some(v as u32) } else { None }
 }
 
+/// Keys (insertion order, unique) in a JS object's order.
+pub fn key_order<'a>(keys: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
+    let keys: Vec<&str> = keys.collect();
+    let mut idx: Vec<(u32, &str)> = keys.iter().filter_map(|k| array_index(k).map(|v| (v, *k))).collect();
+    idx.sort();
+    idx.into_iter().map(|(_, k)| k).chain(keys.iter().copied().filter(|k| array_index(k).is_none())).collect()
+}
+
 /// Key-value pairs (insertion order, keys unique) as a JS object's JSON.
 pub fn object_of_strings(out: &mut String, kvs: &[(&str, &str)]) {
     let mut idx: Vec<(u32, usize)> = kvs.iter().enumerate().filter_map(|(i, (k, _))| array_index(k).map(|v| (v, i))).collect();
