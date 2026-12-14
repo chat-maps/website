@@ -154,3 +154,29 @@ test("goblin themes: way names find the themes with a way of a name, and not tho
   assert.equal(themesWithWays(lists, ["Meadow Trail", "Grand River"]), bit(recs[1]) | bit(recs[3]));
   assert.equal(themesWithWays(lists, ["Walter Bean Trail", "iron horse trail"]), 0);
 });
+
+test("goblin: a pack in parts reads each tile from its own part", async () => {
+  const one = gzipSync(JSON.stringify([tile[0]])), two = gzipSync(JSON.stringify([tile[2]]));
+  const pad = Buffer.alloc(7); // (the second part's first tile isn't at its start)
+  const packs = { "/tiles.0.pack": one, "/tiles.1.pack": Buffer.concat([pad, two]) };
+  const index = {
+    format: "goblin-0", source: { guid: "g" },
+    parts: [{ file: "tiles.0.pack", start: 0 }, { file: "tiles.1.pack", start: one.length }],
+    tiles: [
+      { tip: 1, zoom: 12, bbox: [-80.51, 43.39, -80.49, 43.41], offset: 0, bytes: one.length },
+      { tip: 2, zoom: 12, bbox: [-80.61, 43.29, -80.58, 43.32], offset: one.length + pad.length, bytes: two.length },
+    ],
+  };
+  const urls = [];
+  const fetch = async (url, opts) => {
+    const path = url.slice("base".length).split("?")[0];
+    if (path === "/index.json") return new Response(JSON.stringify(index));
+    urls.push(path);
+    const [, a, b] = opts.headers.Range.match(/bytes=(\d+)-(\d+)/);
+    return new Response(packs[path].subarray(+a, +b + 1), { status: 206 });
+  };
+  const g = await openGoblin("base", { fetch });
+  const fc = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true });
+  assert.deepEqual(fc.features.map((f) => f.id).sort(), ["node/5", "way/8"]);
+  assert.deepEqual(urls.sort(), ["/tiles.0.pack", "/tiles.1.pack"]);
+});

@@ -16,7 +16,7 @@ const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${
 // (per origin), so a name stands for one build. Upload a new build as a new name.
 const probe = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", `https://files.furfle.com/site/goblin/${name}/index.json`]);
 if (probe.stdout === "200" && !process.env.OVERWRITE) throw new Error(`goblin/${name} is already uploaded: use a new name`);
-// Every file (tiles/*, or one packed tiles.pack), the index last.
+// Every file (tiles/*, or the packed tiles.pack or tiles.N.pack parts), the index last.
 const files = [...(await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(dir.length).replace(/^\/?/, "")}${e.parentPath === dir ? "" : "/"}${e.name}`).filter((f) => f !== "index.json"), "index.json"];
 let done = 0;
 
