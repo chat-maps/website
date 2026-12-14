@@ -5,8 +5,104 @@
   <link href="https://www.furfle.com/blog" />
   <link rel="self" href="https://www.furfle.com/blog/feed.xml" />
   <id>https://www.furfle.com/blog</id>
-  <updated>2026-12-12T00:00:00Z</updated>
+  <updated>2026-12-13T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
+  <entry>
+    <title>Encoding buildings efficiently</title>
+    <link href="https://www.furfle.com/blog/encoding-buildings-efficiently" />
+    <id>https://www.furfle.com/blog/encoding-buildings-efficiently</id>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary>Mitigating the cost of building geometry by exploring alternate representations.</summary>
+    <content type="html">&lt;p&gt;Realistic building footprints make maps come alive much more than a single dot.&lt;/p&gt;
+&lt;p&gt;They&amp;#39;re also somewhat expensive. They are the &lt;a href=&quot;https://taginfo.openstreetmap.org/tags&quot;&gt;most popular feature in OSM&lt;/a&gt;, by a long shot.&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/osm-buildings-by-year.e079270f2b.webp&quot; alt=&quot;Bar chart: OSM objects tagged building at each year end, 2007 to 2026, rising to 717 million&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data from &lt;a href=&quot;https://taginfo.openstreetmap.org/keys/building#chronology&quot;&gt;taginfo&lt;/a&gt;, net count at each year end&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;They come with a real download cost, too: in a PBF file covering France, they occupy about 48% of bytes.&lt;/p&gt;
+&lt;h2 id=&quot;vector-tiles&quot;&gt;Vector tiles&lt;/h2&gt;
+&lt;p&gt;Rather than Chat Maps indexing buildings, could we retrieve them from the basemap?&lt;/p&gt;
+&lt;h3 id=&quot;openfreemap&quot;&gt;OpenFreeMap&lt;/h3&gt;
+&lt;p&gt;I explored the idea, starting with OpenFreeMap&amp;#39;s OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. Disentangling them after the fact would be hacky, perhaps even too hacky for me.&lt;/p&gt;
+&lt;h3 id=&quot;protomaps&quot;&gt;Protomaps&lt;/h3&gt;
+&lt;p&gt;Protomaps offers almost full fidelity with no merging at its highest zoom level of z15.&lt;/p&gt;
+&lt;p&gt;In exchange, though, you&amp;#39;d also have to host the Protomaps files yourself (or use their hosted service, which has tile limits and a several-month-stale build). I&amp;#39;m too cheap for that.&lt;/p&gt;
+&lt;h2 id=&quot;store-our-own-geometry&quot;&gt;Store our own geometry&lt;/h2&gt;
+&lt;p&gt;If the vector tiles don&amp;#39;t help us, we&amp;#39;ll have to store buildings ourselves.&lt;/p&gt;
+&lt;h3 id=&quot;coarser-geometry-where-possible&quot;&gt;Coarser geometry where possible&lt;/h3&gt;
+&lt;p&gt;We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8 MB to store.&lt;/p&gt;
+&lt;p&gt;If we naively adopt a 2 m resolution, what happens?&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp&quot; alt=&quot;A Waterloo backyard shed vanishes on a 2 m grid&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;Huge space savings: down to 0.57 MB.&lt;/p&gt;
+&lt;p&gt;But small sheds are lost because they can literally no longer be represented with the new coordinate system. Also buildings lose their right angles, which looks a little wonky.&lt;/p&gt;
+&lt;p&gt;One problem at a time. What if we default to 2 m, but fall back to 1 m for shapes that would be lost?&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-1m-fallback.f71bac2569.webp&quot; alt=&quot;The same shed kept by falling back to 1 m&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;OK, better and basically the same size. Still looks a bit wonky, though.&lt;/p&gt;
+&lt;h3 id=&quot;simplified-geometry-for-more-savings&quot;&gt;Simplified geometry for more savings&lt;/h3&gt;
+&lt;p&gt;Coarser geometry decreases the cost of storing a node, but doesn&amp;#39;t decrease the number of nodes we store.&lt;/p&gt;
+&lt;p&gt;Next, I wondered: could we also simplify the geometry?&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whistler-simplified.d18b553f4c.webp&quot; alt=&quot;Buildings in Whistler: simplified outlines over the basemap at z19&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;Yikes. It gets us down to 0.47 MB, but in addition to looking wonky due to not having right angles, buildings that aren&amp;#39;t simple rectangles stop looking like their true shapes at all. Maybe we need a different approach altogether.&lt;/p&gt;
+&lt;h3 id=&quot;smarter-encoding-instead-of-simplification&quot;&gt;Smarter encoding instead of simplification&lt;/h3&gt;
+&lt;p&gt;The simplification we used was &lt;a href=&quot;https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm&quot;&gt;Douglas–Peucker&lt;/a&gt;. It works well for natural shapes and large political boundaries, but falls down a bit for small man-made constructs. Instead, we can exploit the fact that buildings tend to have lots of right angles. Rather than encoding the points that represent the building, we can express it as a sequence of runs and turns:&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whistler-right-angles.208bcce45f.webp&quot; alt=&quot;A Whistler house: OSM, 5 m simplify on a 1 m grid, right angles&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;It looks so much better!&lt;/p&gt;
+&lt;p&gt;But what does it cost?&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Encoding (Waterloo)&lt;/th&gt;
+&lt;th&gt;Size&lt;/th&gt;
+&lt;th&gt;Lost&lt;/th&gt;
+&lt;th&gt;Off by (90%)&lt;/th&gt;
+&lt;th&gt;Still square&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td&gt;OSM (~1 cm)&lt;/td&gt;
+&lt;td&gt;1.83 MB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;td&gt;0 m&lt;/td&gt;
+&lt;td&gt;100%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;1 m grid&lt;/td&gt;
+&lt;td&gt;0.70 MB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;td&gt;0.6 m&lt;/td&gt;
+&lt;td&gt;27%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;2 m grid&lt;/td&gt;
+&lt;td&gt;0.57 MB&lt;/td&gt;
+&lt;td&gt;41&lt;/td&gt;
+&lt;td&gt;1.2 m&lt;/td&gt;
+&lt;td&gt;15%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;2 m grid, 1 m fallback&lt;/td&gt;
+&lt;td&gt;0.57 MB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;td&gt;1.2 m&lt;/td&gt;
+&lt;td&gt;15%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;1 m + simplify to 5 m&lt;/td&gt;
+&lt;td&gt;0.47 MB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;td&gt;3.0 m&lt;/td&gt;
+&lt;td&gt;30%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Right angles, 0.5 m steps&lt;/td&gt;
+&lt;td&gt;0.58 MB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;td&gt;0.3 m&lt;/td&gt;
+&lt;td&gt;99%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;Not bad! Right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.&lt;/p&gt;
+&lt;p&gt;Compared against raw OSM encoding, it&amp;#39;s about 70% cheaper for comparable accuracy.&lt;/p&gt;
+&lt;p&gt;Here&amp;#39;s a few buildings from Waterloo, shown as their raw OSM outline (black), their coarser geometry with simplification (red), and the final version, which uses the right-angle-run encoding where suitable, or just coarser geometry if not (blue):&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/right-angles-nine.fccaa0b679.webp&quot; alt=&quot;Nine Waterloo buildings: OSM outline, 5 m simplify on a 1 m grid, and right angles&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;</content>
+  </entry>
   <entry>
     <title>`@cldellow/places`: a reusable autosuggest/boundary library</title>
     <link href="https://www.furfle.com/blog/introducing-cldellow-places" />
