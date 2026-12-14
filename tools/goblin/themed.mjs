@@ -24,8 +24,9 @@ const perTheme = THEMES.map(() => 0);
 for (const t of index.tiles) {
   const all = JSON.parse(gunzipSync(await readFile(`${src}/tiles/${t.tip}.json.gz`)));
   // Huge shapes (a country, a long route) apart, after the themes: read only for a
-  // feature that matched. The head says where each is: [type, id, "g"|"o", offset
-  // from the end of the themes, bytes].
+  // feature that matched. The head says where each is, and the feature's tags and
+  // box, so a query knows from the head alone which it will want: [type, id, "g"|"o",
+  // offset from the end of the themes, bytes, tags, bbox].
   const bigs = [], big = [];
   let at = 0;
   const records = all.map((r) => {
@@ -34,7 +35,7 @@ for (const t of index.tiles) {
       if (!r[kind] || JSON.stringify(r[kind]).length <= BIG) continue;
       const b = gz(encodeTile([{ t: r.t, id: r.id, tags: {}, p: r.p, g: r[kind] }]));
       bigs.push(b);
-      big.push([r.t, r.id, kind, at, b.length]);
+      big.push([r.t, r.id, kind, at, b.length, r.tags, r.b]);
       at += b.length;
       out = { ...out };
       delete out[kind];

@@ -155,17 +155,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!head.bigs) {
       head.bigs = new Map();
       const end = t.offset + t.head + (t.wayNames || 0) + t.chunks.reduce((n, c) => n + c, 0);
-      for (const [type, id, kind, at, length] of head.big || []) {
+      for (const [type, id, kind, at, length, tags, bbox] of head.big || []) {
         const key = type + id;
         if (!head.bigs.has(key)) head.bigs.set(key, []);
-        head.bigs.get(key).push({ kind, start: end + at, length });
+        head.bigs.get(key).push({ kind, start: end + at, length, type, id, tags, bbox });
       }
     }
     return head.bigs;
   };
   const loadBig = (b, reads) => {
     const read = [`${base}|b${b.start}`, b.length, !cache.has(`b${b.start}`)];
-    reads.push(read);
+    if (!reads.some((r) => r[0] === read[0])) reads.push(read); // (not twice: read early, see loadFor)
     return cached(`b${b.start}`, async () => {
       const { bytes, fromCache } = await range(`shape at ${b.start}`, b.start, b.length);
       if (fromCache) read[2] = false;
@@ -173,7 +173,18 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     });
   };
   // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
-  const loadFor = async (tip, filter, everything, names, exact, ways, reads) => {
+  // The huge shapes of the features in the head that will match: read now, with the
+  // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
+  const bigsEarly = (bigs, filter, bbox, reads) => {
+    for (const parts of bigs.values()) {
+      const { type, id, tags, bbox: b } = parts[0];
+      if (!tags || (b && bbox && !intersects(b, bbox))) continue;
+      let wanted = false;
+      try { wanted = filter(tags, TYPES[type], id); } catch {}
+      if (wanted) for (const part of parts) loadBig(part, reads).catch(() => {});
+    }
+  };
+  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox) => {
     if (index.format !== "goblin-2") {
       reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
       return loadTile(tip);
@@ -183,8 +194,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const h = await loadHead(t, reads);
     let need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
     if (useWays && need) need &= themesWithWays(await loadWayNames(t, reads), names);
+    const big = bigsOf(t, h.head);
+    if (need) bigsEarly(big, filter, bbox, reads);
     const r = await loadThemes(t, need, reads);
-    return { records: r.records, need, big: bigsOf(t, h.head) };
+    return { records: r.records, need, big };
   };
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
   const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
@@ -223,7 +236,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads);
+          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox);
           stats.themes |= need;
           loaded.push({ records, big });
           tally();
