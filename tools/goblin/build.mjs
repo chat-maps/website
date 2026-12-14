@@ -331,7 +331,7 @@ await writeFile(`${outDir}/index.json`, JSON.stringify({
   ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
   tiles: index,
 }));
-const worst = [...incomplete.values()].sort((a, b) => b.km - a.km);
+const worst = [...incomplete.values()].sort((a, b) => b.km - a.km || a.id - b.id);
 await writeFile(`${outDir}/incomplete.json`, JSON.stringify(worst, null, 1));
 console.log(JSON.stringify({ ...stats, extraTiles: extra.size, relIncomplete: incomplete.size, relNoShape: worst.filter((r) => !r.shape).length }));
 if (worst.length) {
