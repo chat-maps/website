@@ -29,6 +29,9 @@ const LIBS = [
   // Place search and places' outlines (chat-maps/data-places, from GitHub).
   { name: "@cldellow/places", file: "data-places.js", bundle: "@cldellow/places" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
+  // A Protomaps basemap (js/main.js, ?pmtiles=): the archive read by byte range, and its style.
+  { name: "pmtiles", file: "pmtiles.js", bundle: "pmtiles" },
+  { name: "@protomaps/basemaps", file: "protomaps-basemaps.js", bundle: "@protomaps/basemaps" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },
 ];

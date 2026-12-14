@@ -235,7 +235,20 @@ function currentView() {
 // Basemap: OpenFreeMap's Positron, a pale vector style made to sit under
 // thematic layers (free, no key). If it can't be loaded, fall back to a
 // plain background so the app still works.
+// ?pmtiles=URL: a Protomaps basemap instead, from that PMTiles archive (one
+// we host, synced from Protomaps' daily builds), in its "light" style.
 const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const PMTILES_URL = (() => {
+  const u = new URLSearchParams(location.search).get("pmtiles");
+  return u && /^https:\/\//.test(u) ? u : null;
+})();
+const PROTOMAPS_ASSETS = "https://protomaps.github.io/basemaps-assets";
+// The basemap's tiles, for a goblin feature's shape (addTileShapes): their source,
+// the layers that can hold it, its ID there (js/goblin/index.js "@tile": the
+// scheme's, told apart by size), and the zoom from which the tiles draw it.
+const TILE_SHAPES = PMTILES_URL
+  ? { source: "protomaps", fills: ["buildings", "water", "landuse", "landcover"], lines: ["roads", "water", "landuse", "landcover", "buildings", "boundaries"], zoom: 15, ours: (id) => id >= 2 ** 44 }
+  : { source: "openmaptiles", fills: ["building", "water", "landuse", "landcover", "park", "aeroway"], lines: ["transportation", "waterway", "aeroway", "boundary", "building", "water", "landuse", "landcover", "park"], zoom: 14, ours: (id) => id < 2 ** 44 };
 const PLAIN_STYLE = {
   version: 8,
   sources: {},
@@ -244,7 +257,28 @@ const PLAIN_STYLE = {
 };
 
 let basemapError = null;
+async function protomapsStyle() {
+  // (Bundled from CommonJS, tools/deps.mjs: their exports are the default export.)
+  const [{ Protocol }, { layers, namedFlavor }] = (await Promise.all([import("./lib/pmtiles.js"), import("./lib/protomaps-basemaps.js")])).map((m) => m.default);
+  maplibregl.addProtocol("pmtiles", new Protocol().tile);
+  return {
+    version: 8,
+    glyphs: `${PROTOMAPS_ASSETS}/fonts/{fontstack}/{range}.pbf`,
+    sprite: `${PROTOMAPS_ASSETS}/sprites/v4/light`,
+    sources: { protomaps: { type: "vector", url: `pmtiles://${PMTILES_URL}`, attribution: '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
+    layers: layers("protomaps", namedFlavor("light"), { lang: "en" }),
+  };
+}
 async function loadBasemapStyle() {
+  if (PMTILES_URL) {
+    try {
+      return await protomapsStyle();
+    } catch (err) {
+      console.warn("Protomaps basemap unavailable, using a plain background:", err);
+      basemapError = err.message;
+      return PLAIN_STYLE;
+    }
+  }
   try {
     const res = await fetch(BASEMAP_STYLE_URL, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -338,25 +372,35 @@ let highlighted = null; // the hovered thing, see highlight()
 let listHover = false; // highlighted from the layer's list, see hoverItem()
 let listMatches = null; // the things the layer's list is filtered to, highlighted while nothing's hovered: { base, refs, key }; see setListMatches()
 // The basemap tiles' shapes of a goblin layer's features ("@tile": their IDs in
-// the openmaptiles source), as fills and lines in the layer's colour.
-const VT_FILLS = ["building", "water", "landuse", "landcover", "park", "aeroway"];
-const VT_LINES = ["transportation", "waterway", "aeroway", "boundary", "building", "water", "landuse", "landcover", "park"];
+// the basemap's source, TILE_SHAPES), as fills and lines in the layer's colour.
+// A feature whose IDs aren't the basemap's (a sidecar made for the other
+// basemap, or none loaded) is drawn from its own coarse outline at every zoom
+// instead (tileShapesOff), so it doesn't go missing.
+const tileShapesOn = () => !!map.getSource(TILE_SHAPES.source);
+function tileShapesOff(raw) {
+  const on = tileShapesOn();
+  for (const f of raw.features) {
+    const ids = f.properties["@tile"];
+    if (ids && f.properties._ov && !(on && ids.every(TILE_SHAPES.ours))) f.properties._ov = false;
+  }
+}
 function addTileShapes(l, raw, { vis, lineColor, width, fill }) {
-  if (!map.getSource("openmaptiles")) return;
+  if (!tileShapesOn()) return;
   const ids = new Set();
-  for (const f of raw.features) for (const id of f.properties["@tile"] || []) ids.add(id);
+  for (const f of raw.features) for (const id of f.properties["@tile"] || []) if (TILE_SHAPES.ours(id)) ids.add(id);
   if (!ids.size) return;
+  const { source, zoom } = TILE_SHAPES;
   const among = ["match", ["id"], [...ids], true, false];
   const poly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
-  for (const sl of VT_FILLS) {
+  for (const sl of TILE_SHAPES.fills) {
     map.addLayer({
-      id: `u:${l.id}:vt:${sl}:fill`, type: "fill", source: "openmaptiles", minzoom: 14, "source-layer": sl, filter: ["all", among, poly],
+      id: `u:${l.id}:vt:${sl}:fill`, type: "fill", source, minzoom: zoom, "source-layer": sl, filter: ["all", among, poly],
       layout: { visibility: fill ? vis : "none" }, paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
   }
-  for (const sl of VT_LINES) {
+  for (const sl of TILE_SHAPES.lines) {
     map.addLayer({
-      id: `u:${l.id}:vt:${sl}:line`, type: "line", source: "openmaptiles", minzoom: 14, "source-layer": sl, filter: among,
+      id: `u:${l.id}:vt:${sl}:line`, type: "line", source, minzoom: zoom, "source-layer": sl, filter: among,
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" }, paint: { "line-color": lineColor, "line-width": byZoom((f) => width * f) },
     }, labelsBefore);
   }
@@ -382,6 +426,7 @@ function renderMap() {
     const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
     // Coloured by a plugin's field (js/plugins/): each feature's colour, width and order.
     applyStyleFields(raw, l.style, state.fields.get(l.id));
+    tileShapesOff(raw);
     // Routes in their own colours share streets side by side (js/core/bundle.js).
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     const data = bundled ? bundledSource(raw) : raw;
@@ -402,8 +447,8 @@ function renderMap() {
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
-    // (A goblin feature's coarse outline only below zoom 14, where the tiles don't draw it: js/goblin.)
-    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true], ["any", ["!=", ["get", "_ov"], true], ["<", ["zoom"], 14]]];
+    // (A goblin feature's coarse outline only below the zoom where the tiles draw it: js/goblin, TILE_SHAPES.)
+    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true], ["any", ["!=", ["get", "_ov"], true], ["<", ["zoom"], TILE_SHAPES.zoom]]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // A heatmap (js/core/heat.js): its points as a density, so many per km² at
     // every zoom; nothing else of the layer is drawn.
