@@ -8,7 +8,7 @@
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { readFile, writeFile, mkdir, open } from "node:fs/promises";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
 import { THEMES, themeOf, headOf, wayNamesOf } from "../../js/goblin/themes.js";
@@ -23,10 +23,17 @@ const gz = (b) => gzipSync(b, { level: 9 });
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 // A shape bigger than this (as JSON) is read apart: about 1,500 points.
 const BIG = 20000;
+// The round trip's check: as JSON, with each record's fields in the decoder's order (quick);
+// should that differ, field by field.
+const FIELDS = ["t", "id", "tags", "p", "g", "b", "tl", "o", "m"];
+const inOrder = (r) => { const o = {}; for (const k of FIELDS) if (k in r) o[k] = r[k]; for (const k in r) if (!(k in o)) o[k] = r[k]; return o; };
+const sameRecords = (back, want) => JSON.stringify(back) === JSON.stringify(want.map(inOrder)) || isDeepStrictEqual(back, want);
 // One tile: its parts, in the order they're written, and their sizes.
 async function convert(t) {
   const grid = { coarse: 0, fine: 0 };
-  const raw = JSON.parse(gunzipSync(await readFile(`${src}/tiles/${t.tip}.json.gz`)));
+  const ext = index.tileExt || "json.gz";
+  const file = await readFile(`${src}/tiles/${t.tip}.${ext}`);
+  const raw = JSON.parse((ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file)).toString());
   const all = process.env.GRID === "1" ? raw : onGrid(raw, grid);
   // Huge shapes (a country, a long route) apart, after the themes: read only for a
   // feature that matched. The head says where each is, and the feature's tags and
@@ -56,7 +63,7 @@ async function convert(t) {
     const a = gz(encodeTile(rs, 4)), b = gz(encodeTile(rs, 4, { keysets: true }));
     return b.length < a.length ? b : a;
   });
-  parts.forEach((rs, i) => { if (rs.length && !isDeepStrictEqual(decodeTile(gunzipSync(chunks[i]), 4), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
+  parts.forEach((rs, i) => { if (rs.length && !sameRecords(decodeTile(gunzipSync(chunks[i]), 4), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
   const names = gz(wayNamesOf(parts));
   const bytes = Buffer.concat([head, names, ...chunks, ...bigs]);
   return { bytes, grid, sizes: { head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at } };

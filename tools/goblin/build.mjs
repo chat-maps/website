@@ -1,4 +1,4 @@
-// Builds a "goblin" sidecar from a local GOB: one gzipped JSON file per GOB tile, plus index.json.
+// Builds a "goblin" sidecar from a local GOB: one JSON file per GOB tile (zstd), for themed.mjs, plus index.json.
 // A tagged feature that the basemap's vector tiles carry (by OSM ID, from tools/gob-lite/tileids.mjs)
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
 // geometry, rounded to ~1 m and simplified to ~5 m. So do buildings, always (the tiles group most of
@@ -13,7 +13,7 @@
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import { zstdCompressSync, constants } from 'node:zlib';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
 import { allTiles } from '../../js/gob/archive.js';
 import { bboxFromBox } from '../../js/gob/mercator.js';
@@ -311,8 +311,9 @@ for (let k; (k = take()) < tips.length;) {
     stats.features++;
     out.push(rec);
   }
-  const gz = gzipSync(JSON.stringify(out), { level: 9 });
-  await writeFile(`${outDir}/tiles/${tip}.json.gz`, gz);
+  // (zstd: a step's file for themed.mjs, not served; gzip at 9 took half the build.)
+  const gz = zstdCompressSync(JSON.stringify(out), { params: { [constants.ZSTD_c_compressionLevel]: 3 } });
+  await writeFile(`${outDir}/tiles/${tip}.json.zst`, gz);
   stats.bytes += gz.length;
   index.push({ k, tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
   done(gz.length);
@@ -340,7 +341,7 @@ stats.relKept = new Set(results.flatMap((r) => r.rels)).size;
 for (const r of results) for (const [id, v] of r.incomplete) incomplete.set(id, v);
 for (const r of results) for (const t of r.extra) extra.add(t);
 await writeFile(`${outDir}/index.json`, JSON.stringify({
-  format: 'goblin-0', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
+  format: 'goblin-0', tileExt: 'json.zst', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
   tileIds: { zoom: ids.zoom, scheme: 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)' },
   // What the extract holds (EXTENT=w,s,e,n, the box it was cut to): queries elsewhere go to the GOB.
   ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
