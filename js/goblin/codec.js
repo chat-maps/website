@@ -24,6 +24,12 @@
 // of keys once and every record's values (an address's number and street are seldom
 // another's): a first byte says which (KEYSETS), and tools/goblin/themed.mjs keeps
 // whichever is smaller once gzipped.
+//
+// Version 4 (goblin-5) is version 3, and a line whose points are all on the 2-unit
+// grid (~2 m: tools/goblin/grid.mjs puts most there) keeps its deltas after the
+// first in 2-unit steps, with another bit in its count to say so; and a chunk whose
+// label points are all on that grid (EVEN_POINTS, in the first byte) keeps theirs so
+// too. Lossless still: whatever isn't on the grid is kept as it is.
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -49,7 +55,9 @@ class Writer {
 
 const STREAMS = ["flags", "ids", "sets", "pts", "boxes", "shape", "coords", "members"];
 const STREAMS3 = ["flags", "ids", "sets", "vals", "pts", "boxes", "shape", "coords", "members"];
-const KEYSETS = 1;
+const KEYSETS = 1, EVEN_POINTS = 2;
+const even = (v) => v % 2 === 0;
+const down = (v) => 2 * Math.floor(v / 2); // the grid point a label point's delta is from (version 4)
 
 // The strings and tag sets of a tile, most used first (both versions).
 function dictionary(records) {
@@ -117,8 +125,9 @@ export function stored(r) {
 }
 
 function encodeColumns(records, version, { keysets = false } = {}) {
-  const v3 = version >= 3, keys = v3 && keysets;
+  const v3 = version >= 3, v4 = version >= 4, keys = v3 && keysets;
   const streams = v3 ? STREAMS3 : STREAMS;
+  const evenPoints = v4 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
   const dict = dictionary(records);
   const { sid, setId, setKey, keysId, keysKey } = dict;
   const S = Object.fromEntries(streams.map((k) => [k, new Writer()]));
@@ -133,8 +142,13 @@ function encodeColumns(records, version, { keysets = false } = {}) {
   const line = (pts) => {
     if (!v3) { S.shape.uv(pts.length); pts.forEach(coord); return; }
     const n = pts.length, closed = n > 1 && q(pts[0][0]) === q(pts[n - 1][0]) && q(pts[0][1]) === q(pts[n - 1][1]);
-    S.shape.uv((closed ? n - 1 : n) * 2 + (closed ? 1 : 0));
-    for (let i = 0; i < (closed ? n - 1 : n); i++) coord(pts[i]);
+    const k = closed ? n - 1 : n;
+    let coarse = v4 && k > 1;
+    for (let i = 0; coarse && i < k; i++) if (!even(q(pts[i][0])) || !even(q(pts[i][1]))) coarse = false;
+    S.shape.uv(v4 ? k * 4 + (coarse ? 2 : 0) + (closed ? 1 : 0) : k * 2 + (closed ? 1 : 0));
+    if (!coarse) { for (let i = 0; i < k; i++) coord(pts[i]); return; }
+    coord(pts[0]);
+    for (let i = 1; i < k; i++) { const X = q(pts[i][0]), Y = q(pts[i][1]); S.coords.sv((X - cx) / 2); S.coords.sv((Y - cy) / 2); cx = X; cy = Y; }
   };
   const geom = (g) => {
     const type = GEOMS.indexOf(g.type);
@@ -158,7 +172,8 @@ function encodeColumns(records, version, { keysets = false } = {}) {
     else S.sets.uv(setId.get(setKey(r.tags)));
     if (!r.g) {
       const X = q(r.p[0]), Y = q(r.p[1]);
-      S.pts.sv(X - px); S.pts.sv(Y - py); px = cx = X; py = cy = Y;
+      if (evenPoints) { S.pts.sv((X - down(px)) / 2); S.pts.sv((Y - down(py)) / 2); } else { S.pts.sv(X - px); S.pts.sv(Y - py); }
+      px = cx = X; py = cy = Y;
       if (hasB) { S.boxes.sv(X - q(r.b[0])); S.boxes.sv(Y - q(r.b[1])); S.boxes.sv(q(r.b[2]) - X); S.boxes.sv(q(r.b[3]) - Y); }
     } else {
       first = true;
@@ -173,7 +188,7 @@ function encodeColumns(records, version, { keysets = false } = {}) {
     }
   }
   const w = new Writer();
-  if (v3) w.u8(keys ? KEYSETS : 0);
+  if (v3) w.u8((keys ? KEYSETS : 0) | (evenPoints ? EVEN_POINTS : 0));
   writeDictionary(w, dict, keys);
   w.uv(records.length);
   const parts = streams.map((k) => S[k].done());
@@ -182,7 +197,7 @@ function encodeColumns(records, version, { keysets = false } = {}) {
   return w.done();
 }
 
-// version: 1, 2 or 3 (above); options (version 3): { keysets }.
+// version: 1 to 4 (above); options (version 3 on): { keysets }.
 export function encodeTile(records, version = 1, options) {
   if (version >= 2) return encodeColumns(records, version, options);
   const dict = dictionary(records);
@@ -228,7 +243,7 @@ export function encodeTile(records, version = 1, options) {
 // ---------- reading ----------
 
 function decodeColumns(bytes, version) {
-  const v3 = version >= 3, streams = v3 ? STREAMS3 : STREAMS;
+  const v3 = version >= 3, v4 = version >= 4, streams = v3 ? STREAMS3 : STREAMS;
   const reader = (start) => {
     const r = { p: start };
     r.uv = () => { let v = 0, s = 1, c; do { c = bytes[r.p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
@@ -237,7 +252,7 @@ function decodeColumns(bytes, version) {
     return r;
   };
   const h = reader(0);
-  const keys = v3 && h.u8() & KEYSETS;
+  const head = v3 ? h.u8() : 0, keys = head & KEYSETS, evenPoints = head & EVEN_POINTS;
   const dec = new TextDecoder();
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = dec.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
@@ -258,16 +273,16 @@ function decodeColumns(bytes, version) {
   const lastId = [0, 0, 0];
   let px = 0, py = 0, cx = 0, cy = 0;
   let w, s, e, n, first; // while reading a record's shape: its box, and whether it has a coordinate yet
-  const coord = () => {
-    cx += coords.sv(); cy += coords.sv();
+  const coord = (step = 1) => {
+    cx += step * coords.sv(); cy += step * coords.sv();
     if (cx < w) w = cx; if (cx > e) e = cx; if (cy < s) s = cy; if (cy > n) n = cy;
     if (first) { first = false; px = cx; py = cy; }
     return [cx / Q, cy / Q];
   };
   const line = () => {
-    const u = shape.uv(), closed = v3 && u & 1, k = v3 ? (u - closed) / 2 : u;
+    const u = shape.uv(), closed = v3 && u & 1, coarse = v4 && u & 2, k = v4 ? Math.floor(u / 4) : v3 ? (u - closed) / 2 : u;
     const c = new Array(closed ? k + 1 : k);
-    for (let i = 0; i < k; i++) c[i] = coord();
+    for (let i = 0; i < k; i++) c[i] = coarse && i ? coord(2) : coord();
     if (closed) c[k] = [c[0][0], c[0][1]];
     return c;
   };
@@ -294,7 +309,8 @@ function decodeColumns(bytes, version) {
       first = false;
       if (w <= e) r.b = [w / Q, s / Q, e / Q, n / Q];
     } else {
-      px += pts.sv(); py += pts.sv(); cx = px; cy = py;
+      if (evenPoints) { px = down(px) + 2 * pts.sv(); py = down(py) + 2 * pts.sv(); } else { px += pts.sv(); py += pts.sv(); }
+      cx = px; cy = py;
       r.p = [px / Q, py / Q];
       if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); r.b = [(px - bw) / Q, (py - bs) / Q, (px + be) / Q, (py + bn) / Q]; }
     }
