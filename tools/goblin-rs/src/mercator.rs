@@ -22,6 +22,15 @@ pub fn lat_from_y(y: f64) -> f64 {
     (crate::jsmath::atan(crate::jsmath::exp((y * std::f64::consts::PI * 2.0) / MAP_WIDTH)) * 360.0) / std::f64::consts::PI - 90.0
 }
 
+/// lon_from_x and lat_from_y backwards (not to the bit: for boxes to look in).
+pub fn x_from_lon(lon: f64) -> f64 {
+    lon * MAP_WIDTH / 360.0
+}
+
+pub fn y_from_lat(lat: f64) -> f64 {
+    (((lat + 90.0) * std::f64::consts::PI / 360.0).tan()).ln() * MAP_WIDTH / (std::f64::consts::PI * 2.0)
+}
+
 pub fn column_from_x(x: i64, zoom: u32) -> i64 {
     ((x as f64 + TWO_31) / 2f64.powi(32 - zoom as i32)).floor() as i64
 }

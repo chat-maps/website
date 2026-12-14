@@ -2,10 +2,11 @@
 // The goblin sidecar build (tools/goblin/build.mjs), in Rust: the same files,
 // to the byte, from a local GOB.
 //   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR
-//   goblin-rs pass1 GOB [DUMP]   (the containment grid only; DUMP: its points)
+//   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
 //   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
 // Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT,
-// TILE_CACHE (decoded tiles kept, shared by the threads; default 64).
+// TILE_CACHE (decoded tiles kept, shared by the threads; default 64), POINT_CACHE_MB
+// (tiles' tagged points kept for the containment check, in MB; default 1024).
 
 mod archive;
 mod area;
@@ -21,6 +22,7 @@ mod lossy;
 mod mercator;
 mod omt;
 mod planar;
+mod points;
 mod predict;
 mod records;
 mod square;
@@ -29,15 +31,15 @@ mod themes;
 mod tile;
 
 use archive::Archive;
-use build::{Ctx, Grid, Stats};
-use geometry::{label_point, point_geometry, r5, way_geometry, Geom};
+use build::{Ctx, Stats};
+use geometry::r5;
 use rayon::prelude::*;
 use regex::Regex;
 use std::io::Write;
 use std::sync::atomic::Ordering;
 use std::sync::OnceLock;
 use std::time::Instant;
-use tile::{decode_tile, Str, NODE, RELATION};
+use tile::{decode_tile, Str};
 
 fn noise() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
@@ -48,6 +50,11 @@ fn noise() -> &'static Regex {
 fn clean(tags: &tile::Tags) -> Option<build::Tags> {
     let out: build::Tags = tags.iter().filter(|(k, _)| !k.is_empty() && !noise().is_match(k)).cloned().collect();
     if out.is_empty() { None } else { Some(out) }
+}
+
+/// Any tags left once cleaned?
+fn tagged(tags: &tile::Tags) -> bool {
+    tags.iter().any(|(k, _)| !k.is_empty() && !noise().is_match(k))
 }
 
 fn env_num(k: &str, default: f64) -> f64 {
@@ -65,73 +72,6 @@ fn build_tips(gob: &Archive) -> Vec<u32> {
         tips.truncate(limit as usize);
     }
     tips
-}
-
-/// A tile's tagged points and ways: [x, y, key] after each other (build.mjs pointsOf).
-fn points_of(gob: &Archive, strings: &[Str], tip: u32) -> Vec<f64> {
-    let info = gob.info[&tip];
-    let tile = decode_tile(gob.tile_bytes(tip).unwrap(), strings, &info.bounds).unwrap();
-    let mut out = Vec::new();
-    for i in 0..tile.count() {
-        let t = tile.type_of(i);
-        if t == RELATION {
-            continue;
-        }
-        let Some(tags) = &tile.tags[i] else { continue };
-        if clean(tags).is_none() {
-            continue;
-        }
-        let p = if t == NODE {
-            let Some((x, y)) = tile.node_xy(i) else { continue };
-            let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
-            [r5(p[0]), r5(p[1])]
-        } else {
-            let Some(c) = tile.way_coords(i) else { continue };
-            if c.len() < 2 {
-                continue;
-            }
-            label_point(&way_geometry(c, tile.is_area(i)))
-        };
-        out.extend_from_slice(&[p[0], p[1], t as f64 * 1e15 + tile.ids[i] as f64]);
-    }
-    out
-}
-
-const CELL: f64 = 1e-3;
-fn cell_key(x: f64, y: f64) -> f64 {
-    (x / CELL).floor() * 1e6 + (y / CELL).floor()
-}
-
-/// Pass 1: every tagged point and way, sorted by ~100 m cell.
-fn pass1(gob: &Archive, tips: &[u32]) -> Grid {
-    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect();
-    let parts: Vec<Vec<f64>> = tips.par_iter().map(|&tip| points_of(gob, &strings, tip)).collect();
-    let np: usize = parts.iter().map(|a| a.len() / 3).sum();
-    let (mut px, mut py, mut pk) = (Vec::with_capacity(np), Vec::with_capacity(np), Vec::with_capacity(np));
-    for a in &parts {
-        for c in a.chunks_exact(3) {
-            px.push(c[0]);
-            py.push(c[1]);
-            pk.push(c[2]);
-        }
-    }
-    drop(parts);
-    let cells: Vec<f64> = (0..np).map(|i| cell_key(px[i], py[i])).collect();
-    let mut order: Vec<u32> = (0..np as u32).collect();
-    // (Stable, as JS's sort.)
-    order.par_sort_by(|&a, &b| cells[a as usize].partial_cmp(&cells[b as usize]).unwrap());
-    let sx: Vec<f64> = order.iter().map(|&j| px[j as usize]).collect();
-    let sy: Vec<f64> = order.iter().map(|&j| py[j as usize]).collect();
-    let sk: Vec<f64> = order.iter().map(|&j| pk[j as usize]).collect();
-    let sc: Vec<f64> = order.iter().map(|&j| cells[j as usize]).collect();
-    let (mut cell_keys, mut cell_from) = (Vec::new(), Vec::new());
-    for i in 0..np {
-        if i == 0 || sc[i] != sc[i - 1] {
-            cell_keys.push(sc[i]);
-            cell_from.push(i as u32);
-        }
-    }
-    Grid { sx, sy, sk, sc, cell_keys, cell_from }
 }
 
 fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3]) {
@@ -179,23 +119,12 @@ fn main() {
         themed::run(&args[2], &args[3]);
         return;
     }
-    if args.len() >= 3 && args[1] == "pass1" {
-        let gob = Archive::open(&args[2]).unwrap_or_else(|e| panic!("{e}"));
-        let tips = build_tips(&gob);
-        let g = pass1(&gob, &tips);
-        println!("{} tagged points and ways, {} cells", g.sx.len(), g.cell_keys.len());
-        if let Some(path) = args.get(3) {
-            let mut f = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
-            for i in 0..g.sx.len() {
-                for v in [g.sx[i], g.sy[i], g.sk[i]] {
-                    f.write_all(&v.to_le_bytes()).unwrap();
-                }
-            }
-        }
+    if args.len() == 3 && args[1] == "points" {
+        check_points(&args[2]);
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs pass1 GOB [DUMP], or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
@@ -220,14 +149,13 @@ fn main() {
         println!("{jobs} threads");
     }
     let (ids_zoom, in_tiles) = load_ids(ids_path);
-    let grid = pass1(&gob, &tips);
-    println!("{} tagged points and ways, {} cells", grid.sx.len(), grid.cell_keys.len());
-    let t1 = t0.elapsed();
+    let point_mb = env_num("POINT_CACHE_MB", 1024.0);
+    let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
 
     let ov = build_overview();
     let extra_max = if extra_set { env_num("EXTRA", f64::INFINITY) as usize } else { usize::MAX };
     let cache_size = env_num("TILE_CACHE", 64.0) as usize;
-    let ctx = Ctx::new(&gob, in_tiles, grid, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, cache_size);
+    let ctx = Ctx::new(&gob, in_tiles, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, cache_size);
     let stats = Stats::default();
     let zstd_level = 3;
     let n_tips = tips.len();
@@ -331,7 +259,94 @@ fn main() {
             println!("  relation/{} {} ({}), {} km across: {}", r.id, r.name, r.tag, r.km, why.join(", "));
         }
     }
-    eprintln!("pass 1 {:.1} s, all {:.1} s, {jobs} threads", t1.as_secs_f64(), t0.elapsed().as_secs_f64());
+    let st = &ctx.points.stats;
+    let ld = |a: &std::sync::atomic::AtomicU64| a.load(Ordering::Relaxed);
+    let (entries, held) = ctx.points.len();
+    eprintln!(
+        "containment: {} checks, {} reading other tiles; {:.1} s in all, {:.1} s in those (thread time); points of {} tiles made in {:.1} s",
+        ld(&st.checks),
+        ld(&st.checks_beyond),
+        ld(&st.check_ns) as f64 / 1e9,
+        ld(&st.check_beyond_ns) as f64 / 1e9,
+        ld(&st.misses),
+        ld(&st.built_ns) as f64 / 1e9
+    );
+    eprintln!(
+        "point cache ({point_mb} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {entries} tiles ({:.0} MB) at the end",
+        ld(&st.hits),
+        ld(&st.misses),
+        ld(&st.evictions),
+        ld(&st.peak_bytes) as f64 / 1e6,
+        held as f64 / 1e6
+    );
+    eprintln!("all {:.1} s, {jobs} threads", t0.elapsed().as_secs_f64());
+}
+
+/// The containment check's points, each tile's (points_of), against the tiles
+/// it is in: how many are outside every tile that holds their feature, and how far.
+/// (is_container looks in the tiles that meet an area's box, PAD wider.)
+fn check_points(path: &str) {
+    let gob = Archive::open(path).unwrap_or_else(|e| panic!("{e}"));
+    let tips = build_tips(&gob);
+    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect();
+    // How far (in degrees, the most of either axis) each of a tile's points is outside it.
+    let scan = |tip: u32| -> Vec<(f64, f64, f64, f64)> {
+        let info = gob.info[&tip];
+        let tile = decode_tile(gob.tile_bytes(tip).unwrap(), &strings, &info.bounds).unwrap();
+        let [w, s, e, n] = mercator::bbox_from_box(&info.bounds);
+        let pts = points::points_of(&tile, &tagged);
+        pts.chunks_exact(3).map(|c| (c[2], (w - c[0]).max(c[0] - e).max(s - c[1]).max(c[1] - n).max(0.0), c[0], c[1])).collect()
+    };
+    let parts: Vec<(usize, Vec<(f64, f64, f64, f64)>)> = tips
+        .par_iter()
+        .map(|&tip| {
+            let all = scan(tip);
+            (all.len(), all.into_iter().filter(|p| p.1 > 0.0).collect())
+        })
+        .collect();
+    let total: usize = parts.iter().map(|p| p.0).sum();
+    let mut out: std::collections::HashMap<u64, (f64, f64, f64)> = std::collections::HashMap::new();
+    for (_, v) in &parts {
+        for &(k, d, x, y) in v {
+            let e = out.entry(k as u64).or_insert((d, x, y));
+            if d < e.0 {
+                *e = (d, x, y);
+            }
+        }
+    }
+    let n_out: usize = parts.iter().map(|p| p.1.len()).sum();
+    drop(parts);
+    // Those with another copy, in a tile they are in.
+    let inside: Vec<u64> = tips.par_iter().flat_map_iter(|&tip| scan(tip).into_iter().filter(|p| p.1 == 0.0 && out.contains_key(&(p.0 as u64))).map(|p| p.0 as u64)).collect();
+    for k in inside {
+        out.remove(&k);
+    }
+    println!("{total} tagged points and ways in {} tiles; {n_out} outside the tile they came from", tips.len());
+    let mut far: Vec<(u64, (f64, f64, f64))> = out.into_iter().collect();
+    far.sort_by(|a, b| b.1 .0.partial_cmp(&a.1 .0).unwrap().then(a.0.cmp(&b.0)));
+    // Where the GOB has a tile (its deepest there, with a chunk): an extract's
+    // features run past its tiles, their label points too.
+    let held = |x: f64, y: f64| {
+        let mut deepest = (0, true);
+        archive::walk_tile_index(&gob.meta.tile_index, gob.meta.zoom_levels, &points::gob_box([x, y, x, y], 0.0), &mut |t| {
+            if t.zoom >= deepest.0 {
+                deepest = (t.zoom, gob.tiles.get(&t.tip).is_some_and(|e| e.size > 0));
+            }
+        });
+        deepest.1
+    };
+    let (ins, outs): (Vec<&(u64, (f64, f64, f64))>, Vec<_>) = far.iter().partition(|f| held(f.1 .1, f.1 .2));
+    println!("{} outside every tile that holds them: {} where the GOB has tiles, {} where it has none", far.len(), ins.len(), outs.len());
+    for (what, set) in [("where it has tiles", &ins), ("where it has none", &outs)] {
+        println!(" {what}:");
+        for lim in [1e-7, 1e-6, 5e-6, 1e-5, points::PAD, 1e-4, 1e-3] {
+            println!("  more than {lim:e}°: {}", set.iter().filter(|f| f.1 .0 > lim).count());
+        }
+        for (k, (d, x, y)) in set.iter().take(8) {
+            let ty = ["node", "way"][(k / 1_000_000_000_000_000) as usize];
+            println!("  {ty}/{} at {x},{y}: {d:e}° out", k % 1_000_000_000_000_000);
+        }
+    }
 }
 
 /// zstd as Node's zlib.zstdCompressSync writes it: streamed, its size pledged (the same bytes).
