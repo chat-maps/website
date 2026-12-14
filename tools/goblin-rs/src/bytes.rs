@@ -80,6 +80,10 @@ pub fn is_wide(delta: i64, bits: u32) -> bool {
 /// A sealed chunk: u32 uncompressed size, u32 CRC32C of the uncompressed
 /// data, then raw DEFLATE.
 pub fn unseal_chunk(bytes: &[u8], verify: bool) -> Result<Vec<u8>, String> {
+    // (An extract's tiles outside its area are in the catalog with size 0.)
+    if bytes.len() < 8 {
+        return Err(format!("GOB: chunk of {} bytes, too short to be sealed", bytes.len()));
+    }
     let size = u32::from_le_bytes(bytes[0..4].try_into().unwrap()) as usize;
     let checksum = u32::from_le_bytes(bytes[4..8].try_into().unwrap());
     let mut out = Vec::with_capacity(size);
@@ -93,4 +97,17 @@ pub fn unseal_chunk(bytes: &[u8], verify: bool) -> Result<Vec<u8>, String> {
         return Err("GOB: chunk checksum mismatch".into());
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unseal_chunk_rejects_a_missing_tile() {
+        // An extract (the Waterloo fixture, a box cut from the planet) lists the
+        // tiles it left out with size 0: reading one is an error, not a panic.
+        assert!(unseal_chunk(&[], true).is_err());
+        assert!(unseal_chunk(&[1, 2, 3], true).is_err());
+    }
 }
