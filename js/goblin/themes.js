@@ -137,29 +137,34 @@ export function hintsOf([name, ...args]) {
 
 /** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …],
  *  names: per theme, its names' Bloom filter (base64), or null }. */
+const TYPE_BIT = { n: 1, w: 2, r: 4 };
 export function headOf(records, { keys = null } = {}) {
+  const themes = records.map(themeOf);
   const uses = new Map();
-  for (const r of records) for (const [k, v] of Object.entries(r.tags)) uses.set(`${k}=${v}`, (uses.get(`${k}=${v}`) || 0) + 1);
+  for (const r of records) for (const k in r.tags) { const kv = `${k}=${r.tags[k]}`; uses.set(kv, (uses.get(kv) || 0) + 1); }
+  // (Whether a key can be kept at all, by its name: asked once per key.)
+  const keyable = new Map();
+  const canKeep = (k) => { let c = keyable.get(k); if (c === undefined) keyable.set(k, (c = !DESCRIPTIVE.test(k) && (!keys || keys.has(k)))); return c; };
   const probes = new Map();
-  for (const r of records) {
+  records.forEach((r, i) => {
     const kept = {}, stripped = [];
     for (const k of Object.keys(r.tags).sort()) {
       const v = r.tags[k];
-      if (!DESCRIPTIVE.test(k) && (!keys || keys.has(k)) && (WORD.test(v) || uses.get(`${k}=${v}`) >= MIN_USES)) kept[k] = v;
+      if (canKeep(k) && (WORD.test(v) || uses.get(`${k}=${v}`) >= MIN_USES)) kept[k] = v;
       else stripped.push(k);
     }
     // One probe per distinct kept tags in a theme: the keys stripped are all its
     // records' (a key stripped from any of them reads as "maybe" for all).
-    const key = themeOf(r) + JSON.stringify(kept);
-    const p = probes.get(key) || [kept, new Set(), 0, 0];
+    const key = themes[i] + JSON.stringify(kept);
+    let p = probes.get(key);
+    if (!p) probes.set(key, (p = [kept, new Set(), 0, 0]));
     for (const k of stripped) p[1].add(k);
-    p[2] |= { n: 1, w: 2, r: 4 }[r.t];
-    p[3] |= 1 << themeOf(r);
-    probes.set(key, p);
-  }
+    p[2] |= TYPE_BIT[r.t];
+    p[3] |= 1 << themes[i];
+  });
   const named = THEMES.map(() => new Set());
-  for (const r of records) {
-    const set = named[themeOf(r)];
+  for (const [i, r] of records.entries()) {
+    const set = named[themes[i]];
     for (const k of [...NAME_KEYS, "brand"]) if (typeof r.tags[k] === "string") for (const e of entries(r.tags[k])) set.add(e);
   }
   return { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]), names: named.map((set) => (set.size ? toBase64(bloom(set)) : null)) };

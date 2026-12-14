@@ -94,6 +94,10 @@ test("goblin codec version 4: lines and points on the 2-unit grid in half steps,
   const even = recs.slice(0, 5);
   assert.deepEqual(decodeTile(encodeTile(even, 4), 4), even.map(stored));
   assert.ok(encodeTile(even, 4).length <= encodeTile(even, 3).length);
+  // Both ways from one pass: the same bytes as each on its own.
+  const both = encodeTile(recs, 4, { both: true });
+  assert.deepEqual(both.plain, encodeTile(recs, 4));
+  assert.deepEqual(both.keysets, encodeTile(recs, 4, { keysets: true }));
 });
 
 test("goblin grid: points and lines on ~2 m, but a shape the grid would collapse kept", () => {

@@ -8,7 +8,7 @@
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { readFile, writeFile, mkdir, open } from "node:fs/promises";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
 import { THEMES, themeOf, headOf, wayNamesOf } from "../../js/goblin/themes.js";
@@ -23,10 +23,48 @@ const gz = (b) => gzipSync(b, { level: 9 });
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 // A shape bigger than this (as JSON) is read apart: about 1,500 points.
 const BIG = 20000;
+// Without writing the JSON: a coordinate takes 6 ("[0,0],") to 23 ("[-180.12345,-85.12345],")
+// characters, and a shape's brackets and names a few more per line, so only shapes in between
+// need it written to tell.
+const points = (g) => {
+  switch (g.type) {
+    case "Point": return [1, 1];
+    case "LineString": case "MultiPoint": return [g.coordinates.length, 1];
+    case "Polygon": case "MultiLineString": return [g.coordinates.reduce((n, l) => n + l.length, 0), g.coordinates.length];
+    case "MultiPolygon": { let n = 0, l = 0; for (const p of g.coordinates) for (const r of p) { n += r.length; l++; } return [n, l]; }
+    case "GeometryCollection": { let n = 0, l = 0; for (const x of g.geometries) { const [a, b] = points(x); n += a; l += b + 1; } return [n, l]; }
+  }
+  return [Infinity, 0];
+};
+const isBig = (g) => {
+  const [n, lines] = points(g);
+  if (n * 23 + lines * 4 + 80 <= BIG) return false;
+  if (n * 6 > BIG) return true;
+  return JSON.stringify(g).length > BIG;
+};
+// The round trip's check: the decoded records equal the stored ones, as JSON data (key
+// order aside; -0 is 0). Should that fail, isDeepStrictEqual has the last word.
+function same(a, b) {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  let n = 0;
+  for (const k in a) { if (!Object.hasOwn(b, k) || !same(a[k], b[k])) return false; n++; }
+  for (const k in b) n--;
+  return n === 0;
+}
+const sameRecords = (back, want) => same(back, want) || isDeepStrictEqual(back, want);
 // One tile: its parts, in the order they're written, and their sizes.
 async function convert(t) {
   const grid = { coarse: 0, fine: 0 };
-  const raw = JSON.parse(gunzipSync(await readFile(`${src}/tiles/${t.tip}.json.gz`)));
+  const ext = index.tileExt || "json.gz";
+  const file = await readFile(`${src}/tiles/${t.tip}.${ext}`);
+  const raw = JSON.parse((ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file)).toString());
   const all = process.env.GRID === "1" ? raw : onGrid(raw, grid);
   // Huge shapes (a country, a long route) apart, after the themes: read only for a
   // feature that matched. The head says where each is, and the feature's tags and
@@ -37,7 +75,7 @@ async function convert(t) {
   const records = all.map((r) => {
     let out = r;
     for (const kind of ["g", "o"]) {
-      if (!r[kind] || JSON.stringify(r[kind]).length <= BIG) continue;
+      if (!r[kind] || !isBig(r[kind])) continue;
       const b = gz(encodeTile([{ t: r.t, id: r.id, tags: {}, p: r.p, g: r[kind] }], 4));
       bigs.push(b);
       big.push([r.t, r.id, kind, at, b.length, r.tags, r.b]);
@@ -53,10 +91,10 @@ async function convert(t) {
   // Each theme's records with whole tag sets, or with key sets and values: the smaller.
   const chunks = parts.map((rs) => {
     if (!rs.length) return Buffer.alloc(0);
-    const a = gz(encodeTile(rs, 4)), b = gz(encodeTile(rs, 4, { keysets: true }));
+    const both = encodeTile(rs, 4, { both: true }), a = gz(both.plain), b = gz(both.keysets);
     return b.length < a.length ? b : a;
   });
-  parts.forEach((rs, i) => { if (rs.length && !isDeepStrictEqual(decodeTile(gunzipSync(chunks[i]), 4), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
+  parts.forEach((rs, i) => { if (rs.length && !sameRecords(decodeTile(gunzipSync(chunks[i]), 4), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
   const names = gz(wayNamesOf(parts));
   const bytes = Buffer.concat([head, names, ...chunks, ...bigs]);
   return { bytes, grid, sizes: { head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at } };
@@ -101,7 +139,9 @@ if (JOBS === 1) for (let k = 0; k < index.tiles.length; k++) { ready.set(k, awai
 else {
   const next = new SharedArrayBuffer(4);
   await Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { args: [src, out], next } });
+    // (A young generation of ~64 MB a half-space: this makes many short-lived objects,
+    // and with the default the collector took a fifth of the time.)
+    const w = new Worker(new URL(import.meta.url), { workerData: { args: [src, out], next }, resourceLimits: { maxYoungGenerationSizeMb: 192 } });
     w.on("message", (m) => { ready.set(m.k, m); writing = writing.then(write); });
     w.on("error", reject);
     w.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))));

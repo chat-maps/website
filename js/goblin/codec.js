@@ -124,13 +124,16 @@ export function stored(r) {
   return box ? { ...out, b: box } : out;
 }
 
-function encodeColumns(records, version, { keysets = false } = {}) {
+// both (version 3 on): the tile with whole tag sets and with key sets, from one pass: { plain, keysets }.
+function encodeColumns(records, version, { keysets = false, both = false } = {}) {
   const v3 = version >= 3, v4 = version >= 4, keys = v3 && keysets;
+  if (both && !v3) throw new Error("goblin: both needs version 3 or later");
   const streams = v3 ? STREAMS3 : STREAMS;
   const evenPoints = v4 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
   const dict = dictionary(records);
   const { sid, setId, setKey, keysId, keysKey } = dict;
   const S = Object.fromEntries(streams.map((k) => [k, new Writer()]));
+  const keySets = new Writer(); // (both: the sets stream with key sets)
   const lastId = [0, 0, 0];
   let px = 0, py = 0; // the last label point (or, for a record without one, its shape's first coordinate)
   let cx = 0, cy = 0; // the coordinate the next is a delta from
@@ -168,7 +171,8 @@ function encodeColumns(records, version, { keysets = false } = {}) {
     const hasB = r.b && !r.g;
     S.flags.u8(t | (hasB ? 4 : 0) | (tl << 3) | (r.g ? 32 : 0) | (r.o ? 64 : 0) | (r.m ? 128 : 0));
     S.ids.sv(r.id - lastId[t]); lastId[t] = r.id;
-    if (keys) { S.sets.uv(keysId.get(keysKey(r.tags))); for (const k in r.tags) S.vals.uv(sid.get(String(r.tags[k]))); }
+    if (both) { S.sets.uv(setId.get(setKey(r.tags))); keySets.uv(keysId.get(keysKey(r.tags))); for (const k in r.tags) S.vals.uv(sid.get(String(r.tags[k]))); }
+    else if (keys) { S.sets.uv(keysId.get(keysKey(r.tags))); for (const k in r.tags) S.vals.uv(sid.get(String(r.tags[k]))); }
     else S.sets.uv(setId.get(setKey(r.tags)));
     if (!r.g) {
       const X = q(r.p[0]), Y = q(r.p[1]);
@@ -187,14 +191,20 @@ function encodeColumns(records, version, { keysets = false } = {}) {
       for (const [mt, mid, role] of r.m) { S.members.uv(TYPES.indexOf(mt) + 3 * sid.get(role || "")); S.members.sv(mid - last); last = mid; }
     }
   }
-  const w = new Writer();
-  if (v3) w.u8((keys ? KEYSETS : 0) | (evenPoints ? EVEN_POINTS : 0));
-  writeDictionary(w, dict, keys);
-  w.uv(records.length);
-  const parts = streams.map((k) => S[k].done());
-  for (const p of parts) w.uv(p.length);
-  for (const p of parts) w.bytes(p);
-  return w.done();
+  const parts = Object.fromEntries(streams.map((k) => [k, S[k].done()]));
+  const tile = (keys, sets) => {
+    const w = new Writer();
+    if (v3) w.u8((keys ? KEYSETS : 0) | (evenPoints ? EVEN_POINTS : 0));
+    writeDictionary(w, dict, keys);
+    w.uv(records.length);
+    // (Without key sets the values stream is empty.)
+    const ps = streams.map((k) => (k === "sets" ? sets : k === "vals" && !keys ? new Uint8Array(0) : parts[k]));
+    for (const p of ps) w.uv(p.length);
+    for (const p of ps) w.bytes(p);
+    return w.done();
+  };
+  if (both) return { plain: tile(false, parts.sets), keysets: tile(true, keySets.done()) };
+  return tile(keys, parts.sets);
 }
 
 // version: 1 to 4 (above); options (version 3 on): { keysets }.
