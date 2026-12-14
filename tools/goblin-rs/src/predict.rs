@@ -182,7 +182,9 @@ impl Cache<'_> {
         self.loads.fetch_add(1, Ordering::Relaxed);
         self.load_bytes.fetch_add(self.gob.tiles[&tip].size as u64, Ordering::Relaxed);
         let len = raw.len();
-        let tile = decode_tile(raw, &self.strings, &info.bounds).ok()?;
+        let tile = decode_tile(raw, &info.bounds).ok()?;
+        // (Read often here, a feature's tags are read once.)
+        tile.keep_tags(&self.strings);
         let bbox = (0..tile.count())
             .map(|i| match tile.type_of(i) {
                 NODE => tile.node_xy(i).map_or([1, 1, 0, 0], |(x, y)| [x, y, x, y]),
@@ -410,7 +412,7 @@ fn mergeable(e: &Emit) -> bool {
 }
 
 fn tags_of(t: &Tile, i: usize) -> &[(Str, Str)] {
-    t.tags[i].as_ref().map_or(&[][..], |t| t.as_slice())
+    t.kept_tags(i)
 }
 
 fn is_closed(c: &[f64]) -> bool {

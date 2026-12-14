@@ -10,22 +10,22 @@
 use crate::archive::{walk_tile_index, Archive};
 use crate::geometry::{label_point, point_geometry, r5, way_geometry, Geom};
 use crate::mercator::{x_from_lon, y_from_lat, Box};
-use crate::tile::{Tile, NODE, RELATION};
+use crate::tile::{Str, Tile, NODE, RELATION};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// A tile's tagged points and ways: [x, y, key] after each other, the key
 /// type * 1e15 + id (build.mjs pointsOf). `tagged`: has tags left once cleaned.
-pub fn points_of(tile: &Tile, tagged: &dyn Fn(&crate::tile::Tags) -> bool) -> Vec<f64> {
+pub fn points_of(tile: &Tile, strings: &[Str], tagged: &dyn Fn(&crate::tile::Tags) -> bool) -> Vec<f64> {
     let mut out = Vec::new();
     for i in 0..tile.count() {
         let t = tile.type_of(i);
         if t == RELATION {
             continue;
         }
-        let Some(tags) = &tile.tags[i] else { continue };
-        if !tagged(tags) {
+        let Some(tags) = tile.tags(i, strings) else { continue };
+        if !tagged(&tags) {
             continue;
         }
         let p = if t == NODE {
