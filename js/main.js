@@ -739,7 +739,7 @@ function laterFacts(l, changes) {
   if (!fc || !state.spec.layers.includes(l) || !applyLater(fc, changes)) return;
   standIns(fc.features, l);
   summaries.delete(fc);
-  state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features));
+  state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features, l.style.bins));
   // Drawn in them: draw again; else only the panels change.
   const field = l.style.colorBy && fieldByKey(l.style.colorBy, state.fields.get(l.id));
   if (field && changes.some(([, c]) => field.prop in c)) renderMap();
@@ -1909,7 +1909,7 @@ function refilter(l) {
   const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only, keep)), l));
   state.data.set(l.id, fc);
   // Number fields' ranges, from the values drawn (js/plugins/index.js).
-  if (state.fields.has(l.id)) state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features));
+  if (state.fields.has(l.id)) state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features, l.style.bins));
   state.status.set(l.id, `${insideOnly(fc).features.length} features${fc._filtered ? ` · ${fc._filtered} filtered out` : ""}`);
 }
 // Set a layer's filters (js/core/where.js): undo-able; the loaded data is filtered again.

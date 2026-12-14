@@ -19,7 +19,7 @@
 //   shows today's data.
 
 import { emptySpec, syncCounter } from "./spec.js";
-import { fieldByKey, sourcePlugin } from "../plugins/index.js";
+import { fieldByKey, sourcePlugin, binsOf } from "../plugins/index.js";
 import { isFilter } from "./where.js";
 
 export const DOC_VERSION = 3;
@@ -69,7 +69,7 @@ export function toDoc(spec) {
       label: l.label,
       ...(l.source ? { source: l.source } : { tags: l.tags, also: l.also?.length ? l.also : undefined, not: l.not?.length ? l.not : undefined, types: l.types }),
       // Only what differs from the defaults (kept short for share links).
-      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade" || k === "dots") && v === true) || (k === "heat" && v))),
+      style: Object.fromEntries(Object.entries(l.style || {}).filter(([k, v]) => (k in STYLE_DEFAULTS && STYLE_DEFAULTS[k] !== v) || k === "labelSize" || ((k === "onRoutes" || k === "shade" || k === "dots") && v === true) || (k === "heat" && v) || (k === "bins" && isObj(v)))),
       exclude: l.exclude?.length ? l.exclude.map((e) => ({ ref: e.ref, name: e.name })) : undefined,
       // Show only what passes these (js/core/where.js).
       where: l.where?.length ? l.where.map(({ field, op, value }) => (value === undefined ? { field, op } : { field, op, value })) : undefined,
@@ -128,6 +128,9 @@ export function fromDoc(input) {
     if (style.routeColors && style.colorBy) style.routeColors = false; // can't be both
     // A field the layer is a heatmap of (js/core/heat.js), on the same terms.
     if (typeof s.heat === "string" && (fieldByKey(s.heat)?.heat || (source && s.heat.startsWith(`${source.plugin}.`)))) style.heat = s.heat;
+    // How its number fields are cut into ranges (js/plugins/index.js binsOf): saved only when not the usual.
+    const bins = isObj(s.bins) ? binsOf(s.bins) : null;
+    if (bins && (bins.method !== "quantile" || bins.count)) style.bins = { method: bins.method, ...(bins.count ? { count: bins.count } : {}) };
     const size = num(s.labelSize, 8, 32);
     if (size) style.labelSize = size;
     const label = typeof l.label === "string" && l.label.trim() ? l.label : typeof l.about === "string" ? l.about : "Layer";

@@ -10,6 +10,7 @@ import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
 import { filterRequest, colorRequest } from "./where.js";
+import { binsRequest } from "./bins.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -62,6 +63,13 @@ export async function interpret(opts) {
     const changes = applyActions(catalog, spec, reply, text);
     if (filter.choices) changes.notes.push(`“${text.trim()}”: ${filter.ask}`);
     return { reply, changes: { ...changes, missingPlaces: [] }, pinChoices: [], filterChoices: filter.choices || [], by: "parser", suggestions: [] };
+  }
+  // How a layer coloured by a number cuts it into ranges ("use equal steps", "7 ranges"): just that.
+  const bins = !given && fields ? binsRequest(text, spec.layers.map((layer) => ({ layer, fields: fields(layer) || [] })), spec.recent || []) : null;
+  if (bins) {
+    const reply = { area: [], actions: [{ op: "bins", ...bins }] };
+    const changes = applyActions(catalog, spec, reply, text);
+    return { reply, changes: { ...changes, missingPlaces: [] }, pinChoices: [], filterChoices: [], by: "parser", suggestions: [] };
   }
   // Counts as dots ("renters and owners as dots in Victoria"): a dots layer, and the places said.
   const dots = given ? null : dotsIn(text);
