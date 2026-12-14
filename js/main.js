@@ -236,7 +236,8 @@ function currentView() {
 // thematic layers (free, no key). If it can't be loaded, fall back to a
 // plain background so the app still works.
 // ?pmtiles=URL: a Protomaps basemap instead, from that PMTiles archive (one
-// we host, synced from Protomaps' daily builds), in its "light" style.
+// we host, synced from Protomaps' daily builds), drawn in Positron's style
+// (js/core/positron-protomaps.js).
 // ?basemap=protomaps: the same from Protomaps' hosted API (its key works only
 // from our origins). Its tiles can be months older than a sidecar, whose
 // features added since then the tiles won't draw at z15 and up: for testing.
@@ -249,7 +250,6 @@ const PMTILES_URL = (() => {
   if (q.get("basemap") === "protomaps") return `https://api.protomaps.com/tiles/v4.json?key=${PROTOMAPS_KEY}`;
   return null;
 })();
-const PROTOMAPS_ASSETS = "https://protomaps.github.io/basemaps-assets";
 // The basemap's tiles, for a goblin feature's shape (addTileShapes): their source,
 // the layers that can hold it, its ID there (js/goblin/index.js "@tile": the
 // scheme's, told apart by size), and the zoom from which the tiles draw it.
@@ -263,41 +263,21 @@ const PLAIN_STYLE = {
   layers: [{ id: "background", type: "background", paint: { "background-color": "#f7f5f0" } }],
 };
 
-// Protomaps' "white" flavor in OpenFreeMap Positron's colors: a pale map with
-// no POI icons, to sit under thematic layers as Positron does. (Protomaps'
-// background is the sea; its earth, the land.)
-const POSITRON_ROAD = { casing: "#d5d5d5", fill: "#ffffff", minor: "#e0e0e0", tunnel: "#eaeaea" };
-const POSITRON_FLAVOR = {
-  background: "#c2c8ca", earth: "#f2f3f0", water: "#c2c8ca", glacier: "#fafafa",
-  park_a: "#e6e9e5", park_b: "#e6e9e5", wood_a: "#dce0dc", wood_b: "#dce0dc", scrub_a: "#e6e9e5", scrub_b: "#e6e9e5",
-  hospital: "#f2f3f0", school: "#f2f3f0", industrial: "#f2f3f0", pedestrian: "#f2f3f0", zoo: "#f2f3f0", military: "#f2f3f0",
-  sand: "#f2f3f0", beach: "#f2f3f0", aerodrome: "#f2f3f0", runway: "#ffffff", pier: "#f2f3f0", buildings: "#eaeae5",
-  ...Object.fromEntries(["other", "minor_service", "minor_a", "minor_b", "bridges_other", "bridges_minor"].map((k) => [k, POSITRON_ROAD.minor])),
-  ...Object.fromEntries(["link", "major", "highway"].flatMap((k) => [[k, POSITRON_ROAD.fill], [`bridges_${k}`, POSITRON_ROAD.fill], [`bridges_${k}_casing`, POSITRON_ROAD.casing]])),
-  minor_service_casing: "#f2f3f0", minor_casing: "#f2f3f0", bridges_other_casing: "#f2f3f0", bridges_minor_casing: "#f2f3f0",
-  link_casing: POSITRON_ROAD.casing, major_casing_early: POSITRON_ROAD.casing, major_casing_late: POSITRON_ROAD.casing,
-  highway_casing_early: POSITRON_ROAD.casing, highway_casing_late: POSITRON_ROAD.casing,
-  ...Object.fromEntries(["other", "minor", "link", "major", "highway"].flatMap((k) => [[`tunnel_${k}`, POSITRON_ROAD.tunnel], [`tunnel_${k}_casing`, POSITRON_ROAD.casing]])),
-  railway: "#dddddd", boundaries: "#b3b3b3",
-  roads_label_minor: "#666666", roads_label_minor_halo: "#ffffff", roads_label_major: "#666666", roads_label_major_halo: "#ffffff",
-  ocean_label: "#495e91", subplace_label: "#333333", subplace_label_halo: "#ffffff", city_label: "#000000", city_label_halo: "#ffffff",
-  state_label: "#333333", state_label_halo: "#ffffff", country_label: "#000000", address_label: "#999999", address_label_halo: "#ffffff",
-};
 let basemapError = null;
 async function protomapsStyle() {
-  // (Bundled from CommonJS, tools/deps.mjs: their exports are the default export.)
-  const [{ Protocol }, { layers, namedFlavor }] = (await Promise.all([import("./lib/pmtiles.js"), import("./lib/protomaps-basemaps.js")])).map((m) => m.default);
+  // (Bundled from CommonJS, tools/deps.mjs: its exports are the default export.)
+  const [{ Protocol }, { positronOnProtomaps }, positron] = await Promise.all([
+    import("./lib/pmtiles.js").then((m) => m.default),
+    import("./core/positron-protomaps.js"),
+    fetchPositron(),
+  ]);
   maplibregl.addProtocol("pmtiles", new Protocol().tile);
-  return {
-    version: 8,
-    glyphs: `${PROTOMAPS_ASSETS}/fonts/{fontstack}/{range}.pbf`,
-    sprite: `${PROTOMAPS_ASSETS}/sprites/v4/light`,
-    sources: { protomaps: { type: "vector", url: PMTILES_URL, attribution: '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
-    // Positron's buildings are solid, with an outline; it has no one-way arrows.
-    layers: layers("protomaps", { ...namedFlavor("white"), ...POSITRON_FLAVOR }, { lang: "en" })
-      .filter((l) => l.id !== "roads_oneway")
-      .map((l) => (l.id === "buildings" ? { ...l, paint: { ...l.paint, "fill-opacity": 1, "fill-outline-color": "#dbdbda" } } : l)),
-  };
+  return positronOnProtomaps(positron, PMTILES_URL, '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
+}
+async function fetchPositron() {
+  const res = await fetch(BASEMAP_STYLE_URL, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.json();
 }
 async function loadBasemapStyle() {
   if (PMTILES_URL) {
@@ -310,9 +290,7 @@ async function loadBasemapStyle() {
     }
   }
   try {
-    const res = await fetch(BASEMAP_STYLE_URL, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    return await fetchPositron();
   } catch (err) {
     console.warn("Basemap unavailable, using a plain background:", err);
     basemapError = err.message;
