@@ -74,3 +74,14 @@ h2:target { background: #fef9c3; margin-left: -8px; padding-left: 8px; border-ra
 .bl-brand { display: inline-block; margin: 0 4px 4px 0; padding: 0 8px; border: 1px solid #e7e5e4; border-radius: 999px; background: #fff; color: #1f2937; text-decoration: none; font-size: 14px; }
 .bl-brand:hover { border-color: #2563eb; color: #2563eb; }
 .bl-n { color: #9ca3af; font-variant-numeric: tabular-nums; }
+
+/* Tables in blog posts: scroll sideways in place rather than widen the page. */
+article > table:not(.bl-table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 16px 0; font-variant-numeric: tabular-nums; }
+article > table:not(.bl-table) th, article > table:not(.bl-table) td { padding: 5px 14px 5px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid #e7e5e4; }
+article > table:not(.bl-table) th { vertical-align: bottom; font-weight: 600; }
+@media (max-width: 480px) {
+  article > table:not(.bl-table) { font-size: 14px; }
+  article > table:not(.bl-table) th, article > table:not(.bl-table) td { padding-right: 8px; }
+  article > table:not(.bl-table) th { white-space: normal; }
+}
+article > table:not(.bl-table) td:first-child, article > table:not(.bl-table) th:first-child { white-space: normal; min-width: 7em; }

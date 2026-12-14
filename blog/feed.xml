@@ -46,18 +46,16 @@
 &lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
-&lt;th&gt;Encoding (76,817 Waterloo buildings)&lt;/th&gt;
-&lt;th&gt;Size (gzip)&lt;/th&gt;
-&lt;th&gt;Bytes per building&lt;/th&gt;
-&lt;th&gt;Buildings lost&lt;/th&gt;
-&lt;th&gt;Off by at most (90% of buildings)&lt;/th&gt;
-&lt;th&gt;Square buildings still square&lt;/th&gt;
+&lt;th&gt;Encoding (Waterloo)&lt;/th&gt;
+&lt;th&gt;Size&lt;/th&gt;
+&lt;th&gt;Lost&lt;/th&gt;
+&lt;th&gt;Off by (90%)&lt;/th&gt;
+&lt;th&gt;Still square&lt;/th&gt;
 &lt;/tr&gt;
 &lt;/thead&gt;
 &lt;tbody&gt;&lt;tr&gt;
 &lt;td&gt;OSM (~1 cm)&lt;/td&gt;
 &lt;td&gt;1.83 MB&lt;/td&gt;
-&lt;td&gt;23.8&lt;/td&gt;
 &lt;td&gt;0&lt;/td&gt;
 &lt;td&gt;0 m&lt;/td&gt;
 &lt;td&gt;100%&lt;/td&gt;
@@ -65,7 +63,6 @@
 &lt;tr&gt;
 &lt;td&gt;1 m grid&lt;/td&gt;
 &lt;td&gt;0.70 MB&lt;/td&gt;
-&lt;td&gt;9.1&lt;/td&gt;
 &lt;td&gt;0&lt;/td&gt;
 &lt;td&gt;0.6 m&lt;/td&gt;
 &lt;td&gt;27%&lt;/td&gt;
@@ -73,7 +70,6 @@
 &lt;tr&gt;
 &lt;td&gt;2 m grid&lt;/td&gt;
 &lt;td&gt;0.57 MB&lt;/td&gt;
-&lt;td&gt;7.4&lt;/td&gt;
 &lt;td&gt;41&lt;/td&gt;
 &lt;td&gt;1.2 m&lt;/td&gt;
 &lt;td&gt;15%&lt;/td&gt;
@@ -81,7 +77,6 @@
 &lt;tr&gt;
 &lt;td&gt;2 m grid, 1 m fallback&lt;/td&gt;
 &lt;td&gt;0.57 MB&lt;/td&gt;
-&lt;td&gt;7.4&lt;/td&gt;
 &lt;td&gt;0&lt;/td&gt;
 &lt;td&gt;1.2 m&lt;/td&gt;
 &lt;td&gt;15%&lt;/td&gt;
@@ -89,7 +84,6 @@
 &lt;tr&gt;
 &lt;td&gt;1 m + simplify to 5 m&lt;/td&gt;
 &lt;td&gt;0.47 MB&lt;/td&gt;
-&lt;td&gt;6.1&lt;/td&gt;
 &lt;td&gt;0&lt;/td&gt;
 &lt;td&gt;3.0 m&lt;/td&gt;
 &lt;td&gt;30%&lt;/td&gt;
@@ -97,7 +91,6 @@
 &lt;tr&gt;
 &lt;td&gt;Right angles, 0.5 m steps&lt;/td&gt;
 &lt;td&gt;0.57 MB&lt;/td&gt;
-&lt;td&gt;7.4&lt;/td&gt;
 &lt;td&gt;0&lt;/td&gt;
 &lt;td&gt;0.3 m&lt;/td&gt;
 &lt;td&gt;100%&lt;/td&gt;

@@ -64,13 +64,13 @@ It looks so much better!
 
 Does it help us with storage cost?
 
-| Encoding (76,817 Waterloo buildings) | Size (gzip) | Bytes per building | Buildings lost | Off by at most (90% of buildings) | Square buildings still square |
-| --- | --- | --- | --- | --- | --- |
-| OSM (~1 cm) | 1.83 MB | 23.8 | 0 | 0 m | 100% |
-| 1 m grid | 0.70 MB | 9.1 | 0 | 0.6 m | 27% |
-| 2 m grid | 0.57 MB | 7.4 | 41 | 1.2 m | 15% |
-| 2 m grid, 1 m fallback | 0.57 MB | 7.4 | 0 | 1.2 m | 15% |
-| 1 m + simplify to 5 m | 0.47 MB | 6.1 | 0 | 3.0 m | 30% |
-| Right angles, 0.5 m steps | 0.57 MB | 7.4 | 0 | 0.3 m | 100% |
+| Encoding (Waterloo) | Size | Lost | Off by (90%) | Still square |
+| --- | --- | --- | --- | --- |
+| OSM (~1 cm) | 1.83 MB | 0 | 0 m | 100% |
+| 1 m grid | 0.70 MB | 0 | 0.6 m | 27% |
+| 2 m grid | 0.57 MB | 41 | 1.2 m | 15% |
+| 2 m grid, 1 m fallback | 0.57 MB | 0 | 1.2 m | 15% |
+| 1 m + simplify to 5 m | 0.47 MB | 0 | 3.0 m | 30% |
+| Right angles, 0.5 m steps | 0.57 MB | 0 | 0.3 m | 100% |
 
 Yes: right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.
