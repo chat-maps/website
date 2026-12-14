@@ -1,0 +1,63 @@
+# The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
+# (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
+# for byte. Either one changing without the other fails here. The GOB (Waterloo,
+# 21 MB) and its basemap IDs are a fixture in R2, goblin-fixture-waterloo-1.
+
+name: Goblin build, JS and Rust
+
+on:
+  pull_request:
+    paths:
+      - "tools/goblin/**"
+      - "tools/goblin-rs/**"
+      - "js/gob/**"
+      - "js/core/area.js"
+      - ".github/workflows/goblin-rs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/goblin/**"
+      - "tools/goblin-rs/**"
+      - "js/gob/**"
+      - "js/core/area.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goblin-rs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  same:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/goblin-rs/target
+          key: goblin-rs-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
+      - run: cargo build --release --locked
+        working-directory: tools/goblin-rs
+      - name: The fixture
+        run: |
+          mkdir -p out/fixture
+          base=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-1
+          curl -sSf -o out/fixture/waterloo.gob $base/waterloo.gob
+          curl -sSf -o out/fixture/ids.json $base/ids.json
+      - name: Build it both ways
+        run: |
+          node tools/goblin/build.mjs out/fixture/waterloo.gob out/fixture/ids.json out/js > out/js.log
+          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs > out/rs.log
+          tail -3 out/js.log
+      - name: The same, byte for byte
+        run: diff -r out/js out/rs
