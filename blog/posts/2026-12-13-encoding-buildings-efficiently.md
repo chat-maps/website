@@ -1,6 +1,7 @@
 ---
 title: "Encoding buildings efficiently"
 date: 2026-12-13
+description: "Mitigating the cost of building geometry by exploring alternate representations."
 ---
 
 Realistic building footprints make maps come alive much more than a single dot.

@@ -12,6 +12,7 @@
     <link href="https://www.furfle.com/blog/encoding-buildings-efficiently" />
     <id>https://www.furfle.com/blog/encoding-buildings-efficiently</id>
     <updated>2026-12-13T00:00:00Z</updated>
+    <summary>Mitigating the cost of building geometry by exploring alternate representations.</summary>
     <content type="html">&lt;p&gt;Realistic building footprints make maps come alive much more than a single dot.&lt;/p&gt;
 &lt;p&gt;They&amp;#39;re also somewhat expensive. They are the &lt;a href=&quot;https://taginfo.openstreetmap.org/tags&quot;&gt;most popular feature in OSM&lt;/a&gt;, by a long shot.&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/osm-buildings-by-year.e079270f2b.webp&quot; alt=&quot;Bar chart: OSM objects tagged building at each year end, 2007 to 2026, rising to 717 million&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data from &lt;a href=&quot;https://taginfo.openstreetmap.org/keys/building#chronology&quot;&gt;taginfo&lt;/a&gt;, net count at each year end&lt;/small&gt;&lt;/figure&gt;
