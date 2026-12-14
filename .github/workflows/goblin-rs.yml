@@ -72,3 +72,12 @@ jobs:
           tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-rs
       - name: The same, byte for byte, converted
         run: diff -r out/themed-js out/themed-rs
+      - name: A full disk stops the build at once
+        run: |
+          mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full
+          if tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/full/rs > out/full.log 2>&1; then
+            echo "the build succeeded on a full disk"; exit 1
+          fi
+          n=$(ls out/full/rs/tiles | wc -l); total=$(grep -o '^[0-9]* tiles' out/full.log | cut -d' ' -f1)
+          echo "$n of $total tiles tried"
+          test "$n" -lt "$total"

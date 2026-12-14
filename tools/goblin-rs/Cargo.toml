@@ -23,3 +23,5 @@ cc = "1"
 
 [profile.release]
 debug = 1
+# A failed write (a full disk) stops the build there, not after every other tile.
+panic = "abort"
