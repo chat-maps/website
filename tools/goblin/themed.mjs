@@ -7,7 +7,7 @@
 //   [JOBS=n] node tools/goblin/themed.mjs SIDECAR_DIR OUTDIR
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
 import { availableParallelism } from "node:os";
-import { readFile, writeFile, mkdir, open } from "node:fs/promises";
+import { readFile, writeFile, mkdir, open, rename } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
@@ -111,7 +111,11 @@ if (W) {
   process.exit(0);
 }
 await mkdir(out, { recursive: true });
-const fh = await open(`${out}/tiles.pack`, "w");
+// The pack, in parts of at most PART_MAX bytes (the upload proxy takes at most ~100 MB
+// at a time; no tile spans two), or one tiles.pack when it all fits in one.
+const PART_MAX = +(process.env.PART_MAX || 90e6);
+const parts = [{ file: "tiles.0.pack", start: 0 }];
+let fh = await open(`${out}/tiles.0.pack`, "w");
 const grid = { coarse: 0, fine: 0 };
 let offset = 0, heads = 0, bigBytes = 0, wayNameBytes = 0;
 const perTheme = THEMES.map(() => 0);
@@ -123,6 +127,11 @@ const write = async () => {
     const { bytes, grid: g, sizes } = ready.get(written);
     ready.delete(written);
     const t = index.tiles[written++];
+    if (offset > parts.at(-1).start && offset + bytes.length - parts.at(-1).start > PART_MAX) {
+      await fh.close();
+      parts.push({ file: `tiles.${parts.length}.pack`, start: offset });
+      fh = await open(`${out}/${parts.at(-1).file}`, "w");
+    }
     await fh.write(bytes);
     Object.assign(t, { offset, ...sizes });
     t.bytes = bytes.length;
@@ -150,7 +159,8 @@ else {
   if (written !== index.tiles.length) throw new Error(`${written} of ${index.tiles.length} tiles written`);
 }
 await fh.close();
-Object.assign(index, { format: "goblin-5", pack: "tiles.pack", themes: THEMES });
+if (parts.length === 1) await rename(`${out}/tiles.0.pack`, `${out}/tiles.pack`);
+Object.assign(index, { format: "goblin-5", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES });
 await writeFile(`${out}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 if (grid.coarse + grid.fine) console.log(`grid: ${grid.coarse} lines at ~2 m, ${grid.fine} kept at ~1 m`);

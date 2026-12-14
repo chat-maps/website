@@ -60,9 +60,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // A range of the pack: { bytes, fromCache }. Each range has its own address (?r=…,
   // which the bucket ignores), so the browser's resource timing for it says whether
   // its HTTP cache answered (files.furfle.com sends Timing-Allow-Origin).
+  // A big pack comes in parts (index.parts: { file, start }, start its first byte's offset
+  // in the whole), each small enough to upload; no tile spans two.
+  const parts = index.parts || (index.pack ? [{ file: index.pack, start: 0 }] : []);
   const range = async (what, start, length) => {
-    const url = `${base}/${index.pack}?r=${start}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
-    const r = await fetchFn(url, { headers: { Range: `bytes=${start}-${start + length - 1}` } });
+    let part = parts[0];
+    for (const p of parts) if (p.start <= start) part = p;
+    const at = start - part.start;
+    const url = `${base}/${part.file}?r=${at}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
+    const r = await fetchFn(url, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
     if (!r.ok) throw new Error(`goblin: ${what}: HTTP ${r.status}`);
     if (r.status !== 206) throw new Error(`goblin: ${what}: no range support (HTTP ${r.status})`);
     const bytes = new Uint8Array(await r.arrayBuffer());
@@ -73,7 +79,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // goblin-0/1: a tile's records, whole: { records, bytes }.
   const loadTile = (tip) => cached(tip, async () => {
     const t = byTip.get(tip);
-    const r = index.pack ? new Response((await range(`tile ${tip}`, t.offset, t.bytes)).bytes) : await fetchFn(`${base}/tiles/${tip}.${format.ext}${bustQ()}`);
+    const r = parts.length ? new Response((await range(`tile ${tip}`, t.offset, t.bytes)).bytes) : await fetchFn(`${base}/tiles/${tip}.${format.ext}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
     return { records: await format.read(r), bytes: t.bytes };
   });
