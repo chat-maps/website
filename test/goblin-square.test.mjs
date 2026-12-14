@@ -61,6 +61,14 @@ test("goblin square: Hausdorff between outlines, not only corners", () => {
   assert.ok(Math.abs(hausdorff(a, bow) - 5) < 1e-9);
 });
 
+test("goblin square: every edge tried for the nearest (w1450023731, 0.6 m off square)", () => {
+  // Searching from the last nearest edge, a nearer one found must not move where the rest are looked for.
+  const ring = [[-80.54107, 43.69623], [-80.54095, 43.69614], [-80.54083, 43.69622], [-80.54099, 43.69633], [-80.5411, 43.69625], [-80.54107, 43.69623]];
+  const f = fitRing(ring);
+  assert.deepEqual(f.sq, [45, 35, -25]);
+  assert.ok(f.err < 0.65, `${f.err}`);
+});
+
 test("goblin square: its corners from its numbers, to the bit (as tools/goblin-rs square_ring)", () => {
   const r = squareRing(-8052000, 4347000, 30, [12, -20]);
   const b = new Float64Array(1), u = new BigUint64Array(b.buffer);

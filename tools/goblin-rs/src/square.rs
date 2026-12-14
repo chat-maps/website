@@ -35,11 +35,13 @@ pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64]) -> Vec<Pt> {
 }
 
 /// The Hausdorff distance between two closed rings' outlines, in metres; past `limit`, infinity.
+#[cfg(test)]
 pub fn hausdorff(a: &[Pt], b: &[Pt], limit: f64) -> f64 {
     let d = directed(a, b, limit).max(directed(b, a, limit));
     if d > limit { f64::INFINITY } else { d }
 }
 
+#[cfg(test)]
 fn directed(a: &[Pt], b: &[Pt], limit: f64) -> f64 {
     let lim2 = limit * limit;
     let (mut worst, mut near) = (0.0f64, 0usize);
@@ -57,23 +59,28 @@ fn directed(a: &[Pt], b: &[Pt], limit: f64) -> f64 {
     worst.sqrt()
 }
 
+/// The squared distance from (x, y) to b's edge j.
+fn edge_d2(b: &[Pt], j: usize, x: f64, y: f64) -> f64 {
+    let [ax, ay] = b[j];
+    let (dx, dy) = (b[j + 1][0] - ax, b[j + 1][1] - ay);
+    let l2 = dx * dx + dy * dy;
+    let mut t = if l2 > 0.0 { ((x - ax) * dx + (y - ay) * dy) / l2 } else { 0.0 };
+    if t < 0.0 {
+        t = 0.0;
+    } else if t > 1.0 {
+        t = 1.0;
+    }
+    let (ex, ey) = (ax + t * dx - x, ay + t * dy - y);
+    ex * ex + ey * ey
+}
+
 /// The nearest edge of b to (x, y), or (as soon as one is) any as near as the worst so far.
 fn nearest(b: &[Pt], x: f64, y: f64, worst: &mut f64, near: &mut usize) {
-    let nb = b.len() - 1;
+    let (nb, start) = (b.len() - 1, *near);
     let mut best = f64::INFINITY;
     for n in 0..nb {
-        let j = (*near + n) % nb;
-        let [ax, ay] = b[j];
-        let (dx, dy) = (b[j + 1][0] - ax, b[j + 1][1] - ay);
-        let l2 = dx * dx + dy * dy;
-        let mut t = if l2 > 0.0 { ((x - ax) * dx + (y - ay) * dy) / l2 } else { 0.0 };
-        if t < 0.0 {
-            t = 0.0;
-        } else if t > 1.0 {
-            t = 1.0;
-        }
-        let (ex, ey) = (ax + t * dx - x, ay + t * dy - y);
-        let d2 = ex * ex + ey * ey;
+        let j = (start + n) % nb;
+        let d2 = edge_d2(b, j, x, y);
         if d2 < best {
             best = d2;
             *near = j;
@@ -85,12 +92,45 @@ fn nearest(b: &[Pt], x: f64, y: f64, worst: &mut f64, near: &mut usize) {
     *worst = best;
 }
 
+/// b's edge nearest (x, y).
+fn nearest_edge(b: &[Pt], x: f64, y: f64) -> usize {
+    (0..b.len() - 1).map(|j| (edge_d2(b, j, x, y), j)).fold((f64::INFINITY, 0), |m, e| if e.0 < m.0 { e } else { m }).1
+}
+
+/// Is every point of a's outline within `limit` of b's, as `directed` samples it?
+/// The same answer, sooner: a wall of a whose two ends are both within `limit`
+/// of one edge of b is so all along (the distance to a segment is convex along
+/// a line), and so are its samples; it is not sampled. (A hair inside `limit`,
+/// so that rounding never decides it.)
+fn covered(a: &[Pt], b: &[Pt], limit: f64) -> bool {
+    let lim2 = limit * limit;
+    let safe = limit - 1e-9;
+    let safe2 = safe * safe;
+    let (mut worst, mut near) = (0.0f64, 0usize);
+    for i in 0..a.len().saturating_sub(1) {
+        let ([x0, y0], [x1, y1]) = (a[i], a[i + 1]);
+        if safe > 0.0 {
+            let both = |j: usize| edge_d2(b, j, x0, y0) <= safe2 && edge_d2(b, j, x1, y1) <= safe2;
+            if both(nearest_edge(b, x0, y0)) || both(nearest_edge(b, x1, y1)) {
+                continue;
+            }
+        }
+        let (dx, dy) = (x1 - x0, y1 - y0);
+        let steps = ((dx * dx + dy * dy).sqrt() / SAMPLE).ceil() as i64;
+        for s in 0..steps {
+            nearest(b, x0 + (dx * s as f64) / steps as f64, y0 + (dy * s as f64) / steps as f64, &mut worst, &mut near);
+            if worst > lim2 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 pub struct Fit {
     /// [angle, numbers…]
     pub sq: Vec<i64>,
     pub ring: Vec<Pt>,
-    #[allow(dead_code)] // (the JS's measure)
-    pub err: f64,
 }
 
 struct Run {
@@ -172,8 +212,8 @@ pub fn fit_ring(ring: &[Pt], limit: f64) -> Option<Fit> {
     let y0 = jsmath::round((lat0 + (x * s + y * c) / METRES) * Q) as i64;
     let out = square_ring(x0, y0, angle, &sq[1..]);
     let om: Vec<Pt> = out.iter().map(|p| [(p[0] - lon0) * kx, (p[1] - lat0) * METRES]).collect();
-    let err = hausdorff(&m, &om, limit);
-    if err <= limit { Some(Fit { sq, ring: out, err }) } else { None }
+    // (hausdorff(m, om, limit) <= limit, the JS's test, answered sooner.)
+    if covered(&m, &om, limit) && covered(&om, &m, limit) { Some(Fit { sq, ring: out }) } else { None }
 }
 
 #[cfg(test)]
@@ -194,7 +234,10 @@ mod tests {
         let f = fit_ring(&house(), LIMIT).expect("square");
         assert_eq!(f.sq, vec![30, 12, -20]);
         assert_eq!(f.ring.len(), 5);
-        assert!(f.err < 0.7, "{}", f.err); // (its first corner moved to the 1e-5° grid)
+        let kx = METRES * jsmath::cos(43.47 * PI / 180.0);
+        let to_m = |r: &[Pt]| r.iter().map(|p| [(p[0] - house()[0][0]) * kx, (p[1] - house()[0][1]) * METRES]).collect::<Vec<Pt>>();
+        let err = hausdorff(&to_m(&house()), &to_m(&f.ring), LIMIT);
+        assert!(err < 0.7, "{err}"); // (its first corner moved to the 1e-5° grid)
         let x0 = jsmath::round(f.ring[0][0] * Q) as i64;
         let y0 = jsmath::round(f.ring[0][1] * Q) as i64;
         let back = square_ring(x0, y0, 30, &f.sq[1..]);
@@ -217,6 +260,49 @@ mod tests {
         let b: Vec<Pt> = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [5.0, 12.0], [0.0, 10.0], [0.0, 0.0]];
         assert!((hausdorff(&a, &b, f64::INFINITY) - 2.0).abs() < 1e-9);
         assert_eq!(hausdorff(&a, &b, 1.0), f64::INFINITY);
+    }
+
+    // w1450023731, 0.6 m off square: every edge tried for the nearest (test/goblin-square.test.mjs).
+    #[test]
+    fn every_edge_tried_for_the_nearest() {
+        let ring: Vec<Pt> = vec![[-80.54107, 43.69623], [-80.54095, 43.69614], [-80.54083, 43.69622], [-80.54099, 43.69633], [-80.5411, 43.69625], [-80.54107, 43.69623]];
+        assert_eq!(fit_ring(&ring, LIMIT).expect("square").sq, vec![45, 35, -25]);
+    }
+
+    // covered's answer is hausdorff's, near the limit too: rings and the same
+    // rings moved by up to 1 m each way, at random.
+    #[test]
+    fn covered_as_hausdorff() {
+        let mut seed = 12345u64;
+        let mut rnd = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let (mut yes, mut no) = (0, 0);
+        for _ in 0..20000 {
+            let n = 4 + (rnd() * 8.0) as usize;
+            let mut a: Vec<Pt> = (0..n)
+                .map(|i| {
+                    let t = i as f64 / n as f64 * 2.0 * PI;
+                    let r = 3.0 + rnd() * 20.0;
+                    [r * t.cos(), r * t.sin()]
+                })
+                .collect();
+            a.push(a[0]);
+            let mut b: Vec<Pt> = a[..n].iter().map(|p| [p[0] + (rnd() - 0.5) * 2.0, p[1] + (rnd() - 0.5) * 2.0]).collect();
+            if rnd() < 0.5 {
+                let k = (rnd() * n as f64) as usize;
+                b.insert(k + 1, [(b[k][0] + b[(k + 1) % n][0]) / 2.0, (b[k][1] + b[(k + 1) % n][1]) / 2.0]);
+            }
+            b.push(b[0]);
+            let want = hausdorff(&a, &b, LIMIT) <= LIMIT;
+            let got = covered(&a, &b, LIMIT) && covered(&b, &a, LIMIT);
+            if got != want {
+                panic!("a {a:?}\nb {b:?}\nab {} ba {} cov {} {}", directed(&a, &b, LIMIT), directed(&b, &a, LIMIT), covered(&a, &b, LIMIT), covered(&b, &a, LIMIT));
+            }
+            if want { yes += 1 } else { no += 1 }
+        }
+        assert!(yes > 1000 && no > 1000, "{yes} {no}");
     }
 
     // The trig the reader uses, against V8's (node -p "Math.cos(…)").
