@@ -74,6 +74,11 @@ export function containersOf(things, found) {
 const addressOf = (p) => (text(p["addr:housenumber"]) && text(p["addr:street"]) ? `${p["addr:housenumber"].trim()} ${p["addr:street"].trim()}` : null);
 const isMall = matchRules([{ shop: "mall" }]);
 
+// A mall as said after "in": "Fairview Park mall", where its name alone
+// could be a park's; "Stanley Park Mall", "Market Square" as they are.
+const MALL_WORDS = /\b(mall|centre|center|plaza|square|shops|shoppes|market|galleria|outlets?|place|commons|crossing|town centre|marketplace|arcade)\b/i;
+export const mallPhrase = (name) => (MALL_WORDS.test(name) ? name : `${name} mall`);
+
 /**
  * The named mall each thing with no address of its own is in (issue #156):
  * Map of feature -> { name, ref, address }, the smallest. Shops in malls
@@ -117,7 +122,7 @@ export default {
   appliesTo: (layer) => !!layer?.tags && !layer.source,
   fields: () => ({
     // In a mall, with no address of its own: where it is, the panel's first fact ("in Fairview Park").
-    mall: { label: "in", why: "the mall it's in: it has no address of its own in OpenStreetMap", popup: "top", fact: true, filter: false, value: (p) => (typeof p["_within.mall"] === "string" ? `in ${p["_within.mall"]}` : undefined), format: (v, p) => esc(p["_within.mall"]) },
+    mall: { label: "in", why: "the mall it's in: it has no address of its own in OpenStreetMap", popup: "top", fact: true, filter: false, value: (p) => (typeof p["_within.mall"] === "string" ? `in ${mallPhrase(p["_within.mall"])}` : undefined), format: (v, p) => esc(mallPhrase(p["_within.mall"])) },
     // (Not the panel's address fact: "in Fairview Park" says it there.)
     mallAddress: { label: "mall's address", why: "the mall's: it has no address of its own in OpenStreetMap", popup: "top", filter: false, format: (v) => esc(v) },
     near: { label: "near", why: "the nearest streets: it has no name of its own in OpenStreetMap, nor a named area round it", popup: "end", filter: false },

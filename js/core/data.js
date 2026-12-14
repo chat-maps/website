@@ -9,6 +9,7 @@
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
+import { mallPhrase } from "../plugins/within/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
@@ -379,7 +380,7 @@ export async function mallAt([x, y], { signal } = {}) {
   const r = 1e-4;
   const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: ["rules", [{ shop: "mall", name: "*" }]], maxExtraTiles: 16, signal });
   const malls = fc.features.filter((f) => /Polygon/.test(f.geometry?.type || "") && inArea([x, y], [f.geometry]));
-  return malls.length ? String(malls[0].properties.name).trim() : null;
+  return malls.length ? mallPhrase(String(malls[0].properties.name).trim()) : null;
 }
 
 /** A place's admin level (its boundary relation's admin_level), or null. */
