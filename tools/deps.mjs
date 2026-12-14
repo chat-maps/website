@@ -23,11 +23,15 @@ const pkgDir = (name) => join(root, "node_modules", name);
 
 // name: the package; file: what it becomes in js/lib/; bundle: its entry,
 // bundled with its own dependencies as one ES module (CommonJS converted:
-// its module.exports is the default export); copy: a file used as it is.
+// its module.exports is the default export), or entry, a file of the package's
+// to bundle instead; copy: a file used as it is.
 const LIBS = [
   { name: "polygon-clipping", file: "polygon-clipping.js", bundle: "polygon-clipping" },
   // Place search and places' outlines (chat-maps/data-places, from GitHub).
   { name: "@cldellow/places", file: "data-places.js", bundle: "@cldellow/places" },
+  // The basemap's style, made in the browser from a flavour (js/core/basemap.js).
+  // (Its ES module build: require.resolve would find the CommonJS one, whose exports bundle as a default only.)
+  { name: "@protomaps/basemaps", file: "protomaps-basemaps.js", bundle: "@protomaps/basemaps", entry: "dist/esm/index.js" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
   // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },
@@ -43,7 +47,7 @@ for (const lib of LIBS) {
   if (lib.copy) copyFileSync(join(dir, lib.copy), target);
   else {
     await build({
-      entryPoints: [require.resolve(lib.bundle)],
+      entryPoints: [lib.entry ? join(dir, lib.entry) : require.resolve(lib.bundle)],
       bundle: true,
       format: "esm",
       platform: "neutral",

@@ -28,6 +28,7 @@ import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
+import { basemapStyle, BASEMAP_TILEJSON, BASEMAP_GLYPHS, BASEMAP_CREDIT } from "./core/basemap.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
@@ -232,23 +233,27 @@ function currentView() {
 }
 
 // ---------- map ----------
-// Basemap: OpenFreeMap's Positron, a pale vector style made to sit under
-// thematic layers (free, no key). If it can't be loaded, fall back to a
-// plain background so the app still works.
-const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+// Basemap: Protomaps' tiles in a pale style made to sit under thematic
+// layers (js/core/basemap.js). If its tiles can't be loaded, the map still
+// works on its plain background.
 const PLAIN_STYLE = {
   version: 8,
   sources: {},
-  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  glyphs: BASEMAP_GLYPHS,
   layers: [{ id: "background", type: "background", paint: { "background-color": "#f7f5f0" } }],
 };
 
 let basemapError = null;
 async function loadBasemapStyle() {
   try {
-    const res = await fetch(BASEMAP_STYLE_URL, { signal: AbortSignal.timeout(8000) });
+    const style = basemapStyle();
+    // (The tiles' TileJSON: a page on a domain the key isn't set up for is refused here.)
+    const res = await fetch(BASEMAP_TILEJSON, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    const { tiles, minzoom, maxzoom, bounds } = await res.json();
+    const { url, ...source } = style.sources.protomaps;
+    style.sources.protomaps = { ...source, tiles, minzoom, maxzoom, bounds };
+    return style;
   } catch (err) {
     console.warn("Basemap unavailable, using a plain background:", err);
     basemapError = err.message;
@@ -3413,7 +3418,7 @@ async function exportPNG() {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   const f = pictureFrame();
   // The scrim and area outline come with the basemap's ground.
-  const opts = { background: "none", area: null, credit: "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", terrain: shadingOn(), zoom: map.getZoom(), bounds: f.bounds, width: f.w, height: f.h };
+  const opts = { background: "none", area: null, credit: BASEMAP_CREDIT, terrain: shadingOn(), zoom: map.getZoom(), bounds: f.bounds, width: f.w, height: f.h };
   const svgImage = async (only) => {
     const url = URL.createObjectURL(new Blob([currentSVG({ ...opts, only })], { type: "image/svg+xml" }));
     try { return await loadImage(url); } finally { URL.revokeObjectURL(url); }
@@ -3696,7 +3701,7 @@ async function boot() {
   captureErrors();
   setContext("page", location.href);
   setContext("browser", navigator.userAgent);
-  setContext("basemap", basemapError ? `unavailable (${basemapError})` : BASEMAP_STYLE_URL);
+  setContext("basemap", basemapError ? `unavailable (${basemapError})` : "Protomaps (white)");
   if (!restored || !state.chat.length) {
     say("sys", isNarrow()
       ? "Say where and what the map should show (“parks in Guelph, ON”), or pick a place and try one of these:"
