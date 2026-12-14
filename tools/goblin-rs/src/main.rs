@@ -232,7 +232,7 @@ fn main() {
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
     let ctx = Ctx::new(&gob, in_tiles, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles);
     let stats = Stats::default();
-    let zstd_level = 3;
+    let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
     let n_tips = tips.len();
     // In the order of where they are, a shared index handing out the next (rayon's
     // par_iter would give each thread its own run of the list, far from the others').

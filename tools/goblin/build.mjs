@@ -347,8 +347,9 @@ for (let k; (k = take()) < tips.length;) {
     stats.features++;
     out.push(rec);
   }
-  // (zstd: a step's file for themed.mjs, not served; gzip at 9 took half the build.)
-  const gz = zstdCompressSync(JSON.stringify(out), { params: { [constants.ZSTD_c_compressionLevel]: 3 } });
+  // (zstd: a step's file for themed.mjs, not served; gzip at 9 took half the build.
+  // Level 1: faster than 3, and on these tiles smaller too.)
+  const gz = zstdCompressSync(JSON.stringify(out), { params: { [constants.ZSTD_c_compressionLevel]: 1 } });
   await writeFile(`${outDir}/tiles/${tip}.json.zst`, gz);
   stats.bytes += gz.length;
   index.push({ k, tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
