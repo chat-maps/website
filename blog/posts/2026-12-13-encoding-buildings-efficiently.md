@@ -32,7 +32,7 @@ If the vector tiles don't help us, we'll have to store buildings ourselves.
 
 ### Coarser geometry where possible
 
-We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8MB to store.
+We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8 MB to store.
 
 If we naively adopt a 2 m resolution, what happens?
 
@@ -75,8 +75,12 @@ But what does it cost?
 | 2 m grid | 0.57 MB | 41 | 1.2 m | 15% |
 | 2 m grid, 1 m fallback | 0.57 MB | 0 | 1.2 m | 15% |
 | 1 m + simplify to 5 m | 0.47 MB | 0 | 3.0 m | 30% |
-| Right angles, 0.5 m steps | 0.57 MB | 0 | 0.3 m | 100% |
+| Right angles, 0.5 m steps | 0.58 MB | 0 | 0.3 m | 99% |
 
 Not bad! Right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.
 
 Compared against raw OSM encoding, it's about 70% cheaper for comparable accuracy.
+
+Here's a few buildings from Waterloo, shown as their raw OSM outline (black), their coarser geometry with simplification (red), and the final version, which uses the right-angle-run encoding where suitable, or just coarser geometry if not (blue):
+
+![Nine Waterloo buildings: OSM outline, 5 m simplify on a 1 m grid, and right angles](https://files.furfle.com/site/blog/right-angles-nine.fccaa0b679.webp "Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")

@@ -27,7 +27,7 @@
 &lt;h2 id=&quot;store-our-own-geometry&quot;&gt;Store our own geometry&lt;/h2&gt;
 &lt;p&gt;If the vector tiles don&amp;#39;t help us, we&amp;#39;ll have to store buildings ourselves.&lt;/p&gt;
 &lt;h3 id=&quot;coarser-geometry-where-possible&quot;&gt;Coarser geometry where possible&lt;/h3&gt;
-&lt;p&gt;We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8MB to store.&lt;/p&gt;
+&lt;p&gt;We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8 MB to store.&lt;/p&gt;
 &lt;p&gt;If we naively adopt a 2 m resolution, what happens?&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp&quot; alt=&quot;A Waterloo backyard shed vanishes on a 2 m grid&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
 &lt;p&gt;Huge space savings: down to 0.57 MB.&lt;/p&gt;
@@ -92,14 +92,16 @@
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;Right angles, 0.5 m steps&lt;/td&gt;
-&lt;td&gt;0.57 MB&lt;/td&gt;
+&lt;td&gt;0.58 MB&lt;/td&gt;
 &lt;td&gt;0&lt;/td&gt;
 &lt;td&gt;0.3 m&lt;/td&gt;
-&lt;td&gt;100%&lt;/td&gt;
+&lt;td&gt;99%&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;p&gt;Not bad! Right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.&lt;/p&gt;
-&lt;p&gt;Compared against raw OSM encoding, it&amp;#39;s about 70% cheaper for comparable accuracy.&lt;/p&gt;</content>
+&lt;p&gt;Compared against raw OSM encoding, it&amp;#39;s about 70% cheaper for comparable accuracy.&lt;/p&gt;
+&lt;p&gt;Here&amp;#39;s a few buildings from Waterloo, shown as their raw OSM outline (black), their coarser geometry with simplification (red), and the final version, which uses the right-angle-run encoding where suitable, or just coarser geometry if not (blue):&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/right-angles-nine.fccaa0b679.webp&quot; alt=&quot;Nine Waterloo buildings: OSM outline, 5 m simplify on a 1 m grid, and right angles&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;</content>
   </entry>
   <entry>
     <title>`@cldellow/places`: a reusable autosuggest/boundary library</title>
