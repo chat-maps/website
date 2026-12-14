@@ -1,16 +1,20 @@
 // A stand-in for an unnamed thing's name: its brand, house name, address or
 // ref where it has one, else the named area it's inside (a playground in
-// "Argyle Park"). Shown in italics, so it isn't taken for an OSM name. Issue #158.
+// "Argyle Park"), else the streets it's near ("near King Street & Weber
+// Street", issue #63). Shown in italics, so it isn't taken for an OSM name.
+// Issue #158.
 //
 // For points and areas of any layer from OpenStreetMap, but not lines (a path
-// runs through many parks), nor the kinds of area that name others (an
-// unnamed park in "Huron Village" isn't Huron Village).
+// runs through many parks). The kinds of area that name others aren't named
+// after what they're in (an unnamed park in "Huron Village" isn't Huron
+// Village), only by the streets they're near.
 
 import { inArea } from "../../core/area.js";
 import { areaOf, boxOf } from "../../core/adjoin.js";
 import { esc } from "../../core/featureinfo.js";
 import { matchRules } from "../../core/rules.js";
 import { pointFor } from "../inside/index.js";
+import { streetsNearAll } from "../../core/streets.js";
 
 // Best first: a park or a school says where a thing is better than a
 // shopping centre does, and that better than a subdivision (landuse=residential
@@ -40,8 +44,10 @@ export function ownStandIn(p) {
   return text(p.brand) || text(p["addr:housename"]) || address || text(p.ref);
 }
 
-/** Whether a feature gets a stand-in from what it's in: unnamed, saying nothing else, not a line, not itself a kind of area that names others. */
-export const wantsContainer = (f) => !text(f.properties.name) && !ownStandIn(f.properties) && !isLine(f.geometry) && !!pointFor(f.geometry) && !isContainer(f.properties);
+/** Whether a feature needs a stand-in found round it: unnamed, saying nothing else, not a line. */
+const wantsOne = (f) => !text(f.properties.name) && !ownStandIn(f.properties) && !isLine(f.geometry) && !!pointFor(f.geometry);
+/** Whether a feature gets a stand-in from what it's in: as wantsOne, and not itself a kind of area that names others. */
+export const wantsContainer = (f) => wantsOne(f) && !isContainer(f.properties);
 
 /**
  * The named area each thing is inside: Map of feature -> { name, kind, ref },
@@ -83,6 +89,7 @@ export default {
   // Layers from OpenStreetMap (not a plugin's own features: census areas, a sheet's rows).
   appliesTo: (layer) => !!layer?.tags && !layer.source,
   fields: () => ({
+    near: { label: "near", why: "the nearest streets: it has no name of its own in OpenStreetMap, nor a named area round it", popup: "end", filter: false },
     in: { label: "in", why: WHY, popup: "end", filter: false, format: (v, p) => `${esc(v)}${p["_within.kind"] === "school" ? " (school grounds: may be closed to the public in school hours)" : ""}` },
   }),
   // A stand-in for its name (js/plugins/index.js): labelled, and listed, in italics.
@@ -90,17 +97,23 @@ export default {
     if (text(p.name)) return null;
     const own = ownStandIn(p);
     if (own) return { name: own };
-    return typeof p["_within.in"] === "string" ? { name: p["_within.in"], ref: p["_within.ref"] } : null;
+    if (typeof p["_within.in"] === "string") return { name: p["_within.in"], ref: p["_within.ref"] };
+    // Only in the panel, after the others: its streets are on the map already.
+    return typeof p["_within.near"] === "string" ? { name: `near ${p["_within.near"]}`, near: true } : null;
   },
-  async enrich(features, { osm, set }) {
+  // streets: streetsNearAll's stand-in, for tests.
+  async enrich(features, { osm, set, signal, streets = streetsNearAll }) {
     const things = features.filter(wantsContainer);
-    if (!things.length || !osm) return;
-    const found = await osm(searchBox(things), NAMED_RULES);
-    for (const [t, c] of containersOf(things, found)) {
+    const found = things.length && osm ? await osm(searchBox(things), NAMED_RULES) : [];
+    const inside = containersOf(things, found);
+    for (const [t, c] of inside) {
       set(t, "in", c.name);
       set(t, "kind", c.kind);
       set(t, "ref", c.ref);
     }
-    return { stats: { within: found.length } };
+    // The rest by their streets, once the layer is drawn (the basemap's tiles round them).
+    const rest = features.filter((f) => wantsOne(f) && !inside.has(f));
+    const later = rest.length ? streets(rest.map((f) => pointFor(f.geometry)), { signal }).then((near) => new Map([...near].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }])), () => new Map()) : null;
+    return { stats: { within: found.length }, ...(later ? { later } : {}) };
   },
 };

@@ -25,10 +25,11 @@
 //                 instead of neighbouring places
 //   nameOf(props) a thing's name where OpenStreetMap may keep it elsewhere
 //                 (a run's piste:name); its title and label
-//   standInOf(props)  { name, ref? } for a thing with no name: what to call
-//                 it instead (a playground: the park it's in), labelled and
-//                 listed in italics; ref, the thing that name is (its label
-//                 is left out where that one is labelled already)
+//   standInOf(props)  { name, ref?, near? } for a thing with no name: what
+//                 to call it instead (a playground: the park it's in),
+//                 labelled and listed in italics; ref, the thing that name is
+//                 (its label is left out where that one is labelled already);
+//                 near, a name from the streets nearby: listed last, not labelled
 //   joinBy(props) pieces with one name are one thing only where this agrees
 //                 (a run's difficulty: two runs may share a name)
 //   features(ctx) the features of a layer whose source is this plugin, in
@@ -430,11 +431,10 @@ export async function enrichLayer(features, layer, ctx) {
   for (const p of ps) for (const f of features) {
     const n = p.nameOf?.(f.properties);
     if (typeof n === "string" && n.trim()) f.properties._name = n.trim();
-    const si = p.standInOf?.(f.properties);
-    if (si?.name) Object.assign(f.properties, { _standin: si.name, ...(si.ref ? { _standinRef: si.ref } : {}) });
     const j = p.joinBy?.(f.properties);
     if (j !== undefined && j !== null) f.properties._join = j;
   }
+  standIns(features, layer);
   let kept = features;
   for (const p of ps) {
     for (const [k, field] of Object.entries(p.virtualTags || {})) {
@@ -452,6 +452,22 @@ export async function enrichLayer(features, layer, ctx) {
     stats,
     later: later.length ? Promise.all(later).then((rs) => rs.flatMap(([id, m]) => [...m].map(([r, facts]) => [r, Object.fromEntries(Object.entries(facts).map(([k, v]) => [prop(`${id}.${k}`), v]))]))) : null,
   };
+}
+
+/**
+ * Stand-ins for unnamed things' names (standInOf), kept as _standin, with
+ * _standinRef (what it's named after) and _standinNear (named by its
+ * streets: listed last, not labelled). Again once later facts come.
+ */
+export function standIns(features, layer) {
+  const ps = pluginsFor(layer).filter((p) => p.standInOf);
+  if (!ps.length) return;
+  for (const f of features) {
+    const p = f.properties;
+    delete p._standin; delete p._standinRef; delete p._standinNear;
+    const si = ps.map((x) => x.standInOf(p)).find((x) => x?.name);
+    if (si) Object.assign(p, { _standin: si.name, ...(si.ref ? { _standinRef: si.ref } : {}), ...(si.near ? { _standinNear: true } : {}) });
+  }
 }
 
 const setter = (id) => (f, name, value) => {

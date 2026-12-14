@@ -230,7 +230,8 @@ export function labelPoints(fc, { view } = {}) {
   const backdrop = backdropAreas(fc);
   for (const f of fc?.features || []) {
     const own = labelText(f.properties);
-    const name = own || standInText(f.properties);
+    // (Not a stand-in from its streets: those are on the map already.)
+    const name = own || (f.properties._standinNear ? "" : standInText(f.properties));
     const g = f.geometry;
     if (!name || !g) continue;
     const standIn = own ? {} : { standIn: true, ...(f.properties._standinRef ? { standInRef: f.properties._standinRef } : {}) };

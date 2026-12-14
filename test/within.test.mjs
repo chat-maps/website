@@ -3,8 +3,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields } from "../js/plugins/index.js";
-import { layerSummary } from "../js/core/layerbar.js";
+import { enrichLayer, fitFields, applyLater, standIns } from "../js/plugins/index.js";
+import { layerSummary, sortItems } from "../js/core/layerbar.js";
+import { nearStreets } from "../js/core/streets.js";
 import { labelPoints } from "../js/core/labels.js";
 import { buildSVG } from "../js/core/svg.js";
 import { matchRules } from "../js/core/rules.js";
@@ -108,4 +109,47 @@ test("in the SVG: in italics, and not where what it's named after is labelled to
   const both = buildSVG({ ...args, layers: [layer("playgrounds", fc), layer("parks", { type: "FeatureCollection", features: [park] })] });
   assert.equal((both.match(/>Argyle Park<\/text>/g) || []).length, 1);
   assert.doesNotMatch(both, /font-style="italic"/);
+});
+
+// Streets near points (js/core/streets.js streetsNearAll), from a fixed set of streets.
+const KING = { type: "Feature", properties: { name: "King Street" }, geometry: { type: "LineString", coordinates: [[0.5, 0.5], [0.5, 0.6]] } };
+const streetsOf = (all) => async (points) => new Map(points.map((p, i) => [i, nearStreets(p, all)]).filter(([, s]) => s));
+
+test("the rest are called by the streets they're near, unnamed parks too; listed last, not labelled (#63)", async () => {
+  const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
+  const things = [
+    point(0.05, 0.05, { amenity: "parking" }), // in Argyle Park
+    point(0.5005, 0.55, { amenity: "parking" }), // by King Street
+    point(0.9, 0.9, { amenity: "parking" }), // nowhere
+    point(0.5, 0.501, { amenity: "parking", name: "Zed Lot" }),
+  ];
+  const layer = { tags: { amenity: "parking" } };
+  const r = await enrichLayer(things, layer, { bbox: [0, 0, 1, 1], osm: osmOf([park]), streets: streetsOf([KING]) });
+  const fc = { type: "FeatureCollection", features: r.features };
+  applyLater(fc, await r.later);
+  standIns(fc.features, layer);
+  assert.deepEqual(fc.features.map((f) => f.properties._standin), ["Argyle Park", "near King Street", undefined, undefined]);
+  assert.equal(fc.features[1].properties._standinNear, true);
+  assert.deepEqual(labelPoints(fc).map((l) => l.name), ["Argyle Park", "Zed Lot"]);
+  const s = layerSummary(fc, {}, { fields: fitFields(r.fields, fc.features) });
+  assert.deepEqual(sortItems(s.items, "name").map((i) => i.name), ["Argyle Park", "Zed Lot", "near King Street"]);
+  // Closest to a pin: by distance alone.
+  const d = { "near King Street": 1, "Argyle Park": 2, "Zed Lot": 3 };
+  assert.deepEqual(sortItems(s.items, "pin", { nearOf: (i) => d[i.name] }).map((i) => i.name), ["near King Street", "Argyle Park", "Zed Lot"]);
+  // An unnamed park: not named after what it's in, but by its streets.
+  const parks = { tags: { leisure: "park" } };
+  const unnamed = feature(square(0.5001, 0.55, 0.0005), { leisure: "park" });
+  const p = await enrichLayer([unnamed], parks, { bbox: [0, 0, 1, 1], osm: osmOf([feature(square(0.4, 0.4, 0.3), { landuse: "residential", name: "Huron Village" })]), streets: streetsOf([KING]) });
+  applyLater({ features: p.features }, await p.later);
+  standIns(p.features, parks);
+  assert.equal(p.features[0].properties._standin, "near King Street");
+});
+
+test("streets for many points: none read when that's too many tiles", async () => {
+  const { streetsNearAll } = await import("../js/core/streets.js");
+  let fetched = 0;
+  const fetch = async () => (fetched++, new Response("", { status: 404 }));
+  const far = Array.from({ length: 20 }, (_, i) => [i, i]);
+  assert.equal((await streetsNearAll(far, { fetch, maxTiles: 10, tiles: "t/{z}/{x}/{y}" })).size, 0);
+  assert.equal(fetched, 0);
 });

@@ -6,7 +6,7 @@
 // and mostly in the browser's cache already, for the map.
 
 import { decodeTile, geometryLines } from "./mvt.js";
-import { readTiles, OFM_ZOOM } from "./ofmways.js";
+import { readTiles, tilesOver, OFM_ZOOM } from "./ofmways.js";
 import { distanceTo } from "./distance.js";
 
 // Streets, not paths, busways or railways.
@@ -85,4 +85,34 @@ export async function streetsNear([lng, lat], opts = {}) {
     if (cache.size > 48) cache.delete(cache.keys().next().value);
   }
   return nearStreets([lng, lat], streets);
+}
+
+/** The box round a point that nearStreets looks in: NEAR_M, twice over (a cross street's segments). */
+function nearBox([lng, lat]) {
+  const dLat = (2 * NEAR_M) / 111320, dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  return [lng - dLng, lat - dLat, lng + dLng, lat + dLat];
+}
+
+/**
+ * nearStreets for many points (an unnamed layer's things, js/plugins/within):
+ * Map of each point's index -> "near A & B", for those with a street near.
+ * Reads only the tiles round the points, each once; none when that's more
+ * than `maxTiles` (a whole country's parking), so the caller does without.
+ */
+export async function streetsNearAll(points, { maxTiles = 250, ...opts } = {}) {
+  const need = new Set();
+  const tilesOf = points.map((p) => tilesOver(nearBox(p)).map(([x, y]) => `${x}/${y}`));
+  for (const ts of tilesOf) for (const t of ts) need.add(t);
+  const out = new Map();
+  if (!need.size || need.size > maxTiles) return out;
+  const streets = new Map();
+  for (const t of need) if (cache.has(t)) streets.set(t, cache.get(t));
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of points) { const b = nearBox(p); w = Math.min(w, b[0]); s = Math.min(s, b[1]); e = Math.max(e, b[2]); n = Math.max(n, b[3]); }
+  await readTiles([w, s, e, n], (b, x, y) => streets.set(`${x}/${y}`, tileStreets(b, x, y)), { ...opts, skip: (x, y) => !need.has(`${x}/${y}`) || streets.has(`${x}/${y}`) });
+  points.forEach((p, i) => {
+    const near = nearStreets(p, tilesOf[i].flatMap((t) => streets.get(t) || []));
+    if (near) out.set(i, near);
+  });
+  return out;
 }

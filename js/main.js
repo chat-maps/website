@@ -29,7 +29,7 @@ import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
@@ -737,6 +737,7 @@ async function heightAt(point, zoom) {
 function laterFacts(l, changes) {
   const fc = state.data.get(l.id);
   if (!fc || !state.spec.layers.includes(l) || !applyLater(fc, changes)) return;
+  standIns(fc.features, l);
   summaries.delete(fc);
   state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features));
   // Drawn in them: draw again; else only the panels change.
