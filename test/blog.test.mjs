@@ -119,3 +119,14 @@ test("a post with a picture that doesn't say whose map it is doesn't build", () 
   assert.deepEqual(uncredited('![a](https://x/a.webp)\n\n![b](https://x/b.webp "osm")'), ["https://x/a.webp"]);
   assert.throws(() => readPost("blog/posts/2026-12-09-x.md", '---\ntitle: X\ndate: 2026-12-09\n---\n![a](https://x/a.webp)\n'), /whose map.*https:\/\/x\/a\.webp/s);
 });
+
+test("pictures with a noted size say so, and a post's picture without one stops the build", async () => {
+  const { useSizes, markdown, readPost } = await import("../tools/blog.mjs");
+  useSizes({ "https://x/c.webp": [640, 480] });
+  try {
+    assert.equal(markdown('![The chat](https://x/c.webp "none")'), '<figure><img src="https://x/c.webp" alt="The chat" width="640" height="480"></figure>');
+    assert.throws(() => readPost("blog/posts/2026-12-01-p.md", '---\ntitle: P\ndate: 2026-12-01\n---\n![a](https://x/d.webp "none")'), /media\.mjs --size https:\/\/x\/d\.webp/);
+  } finally {
+    useSizes({});
+  }
+});
