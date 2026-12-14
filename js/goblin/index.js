@@ -24,7 +24,8 @@ const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStrea
 const FORMATS = {
   "goblin-0": { ext: "json.gz", read: async (res) => JSON.parse(await gunzip(res).text()) },
   "goblin-1": { ext: "bin.gz", read: async (res) => decodeTile(new Uint8Array(await gunzip(res).arrayBuffer())) },
-  "goblin-2": {}, // themed, packed: loadFor
+  "goblin-2": { packed: true, codec: 1 }, // themed, packed: loadFor
+  "goblin-3": { packed: true, codec: 2 }, // the same, with codec.js version 2
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
@@ -74,7 +75,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
     return { records: await format.read(r), bytes: t.bytes };
   });
-  // goblin-2: a tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
+  // goblin-2 and -3: a tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
   // requests] for it (js/core/data.js adds them up for the timer).
@@ -103,7 +104,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // Heads read ahead of a query: key -> the reads they made, not yet counted.
   const prefetched = new Map();
   const prefetch = (bbox) => {
-    if (index.format !== "goblin-2") return;
+    if (!format.packed) return;
     for (const { tip } of tilesFor(bbox)) {
       const t = byTip.get(tip), key = `${tip}h`;
       if (cache.has(key) || prefetched.has(key)) continue;
@@ -141,7 +142,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
       for (let i = a; i <= b; i++) {
         const from = starts[i] - starts[a];
-        parts[i] = cached(`${t.tip}:${i}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + t.chunks[i]))));
+        parts[i] = cached(`${t.tip}:${i}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + t.chunks[i])), format.codec));
         run.push([`${base}|${t.tip}:${i}`, t.chunks[i], true, i === a ? 1 : 0]); // (one request for the run)
       }
       reads.push(...run);
@@ -169,7 +170,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return cached(`b${b.start}`, async () => {
       const { bytes, fromCache } = await range(`shape at ${b.start}`, b.start, b.length);
       if (fromCache) read[2] = false;
-      return decodeTile(await gunzipBytes(bytes))[0].g;
+      return decodeTile(await gunzipBytes(bytes), format.codec)[0].g;
     });
   };
   // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
@@ -185,7 +186,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
   };
   const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox) => {
-    if (index.format !== "goblin-2") {
+    if (!format.packed) {
       reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
       return loadTile(tip);
     }
@@ -253,7 +254,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const key = r.t + r.id;
           if (seen.has(key)) continue;
           if (!filter(r.tags, type, r.id)) continue;
-          if (!intersects(r.b || [r.p[0], r.p[1], r.p[0], r.p[1]], bbox)) continue;
+          const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]); // (none: an empty shape)
+          if (!box || !intersects(box, bbox)) continue;
           seen.add(key);
           const properties = { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;

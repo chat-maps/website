@@ -10,6 +10,13 @@
 //             p (delta from the last p), b (from p), geometry, members
 // Coordinates are whole numbers of 1e-5° (~1 m), the builder's own rounding; within a
 // line, each point is a delta from the last.
+//
+// Version 2 (goblin-3: encodeTile(records, 2), decodeTile(bytes, 2)) is the same, but
+// for two things. Each field is its own stream, one after another (flags, ids, tag
+// sets, points, boxes, shapes, coordinates, members), so that like sits with like for
+// gzip. And a record with a shape (g) stores neither its label point nor its box: the
+// reader needs a point only for a record with nothing to draw, and works the box out
+// from the shape (stored(r) is a record as version 2 gives it back).
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -32,8 +39,11 @@ class Writer {
   done() { return this.buf.subarray(0, this.n); }
 }
 
-export function encodeTile(records) {
-  // Strings, most used first.
+
+const STREAMS = ["flags", "ids", "sets", "pts", "boxes", "shape", "coords", "members"];
+
+// The strings and tag sets of a tile, most used first (both versions).
+function dictionary(records) {
   const uses = new Map();
   const use = (s) => uses.set(s, (uses.get(s) || 0) + 1);
   for (const r of records) {
@@ -42,14 +52,15 @@ export function encodeTile(records) {
   }
   const strings = [...uses.keys()].sort((a, b) => uses.get(b) - uses.get(a));
   const sid = new Map(strings.map((s, i) => [s, i]));
-  // Tag sets, most used first.
   const setUses = new Map();
   const setKey = (t) => Object.entries(t).map(([k, v]) => `${sid.get(k)},${sid.get(String(v))}`).join(";");
   for (const r of records) { const k = setKey(r.tags); setUses.set(k, (setUses.get(k) || 0) + 1); }
   const sets = [...setUses.keys()].sort((a, b) => setUses.get(b) - setUses.get(a));
   const setId = new Map(sets.map((s, i) => [s, i]));
+  return { strings, sid, sets, setId, setKey };
+}
 
-  const w = new Writer();
+function writeDictionary(w, { strings, sets }) {
   const enc = new TextEncoder();
   w.uv(strings.length);
   for (const s of strings) { const b = enc.encode(s); w.uv(b.length); w.bytes(b); }
@@ -59,6 +70,95 @@ export function encodeTile(records) {
     w.uv(pairs.length);
     for (const p of pairs) { const [k, v] = p.split(","); w.uv(+k); w.uv(+v); }
   }
+}
+
+const eachCoord = (g, f) => {
+  switch (g.type) {
+    case "Point": f(g.coordinates); break;
+    case "LineString": case "MultiPoint": g.coordinates.forEach(f); break;
+    case "Polygon": case "MultiLineString": for (const l of g.coordinates) l.forEach(f); break;
+    case "MultiPolygon": for (const p of g.coordinates) for (const l of p) l.forEach(f); break;
+    case "GeometryCollection": for (const x of g.geometries) eachCoord(x, f); break;
+  }
+};
+// A shape's box, in whole units, as decodeTile works it out.
+function boxOf(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  eachCoord(g, ([lon, lat]) => { const x = q(lon), y = q(lat); if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
+  return w <= e ? [w / Q, s / Q, e / Q, n / Q] : undefined;
+}
+
+// A record as version 2 gives it back: with a shape, no point, and its shape's box.
+export function stored(r) {
+  if (!r.g) return r;
+  const { p, b, ...out } = r;
+  const box = boxOf(r.g);
+  return box ? { ...out, b: box } : out;
+}
+
+function encodeColumns(records) {
+  const dict = dictionary(records);
+  const { sid, setId, setKey } = dict;
+  const S = Object.fromEntries(STREAMS.map((k) => [k, new Writer()]));
+  const lastId = [0, 0, 0];
+  let px = 0, py = 0; // the last label point (or, for a record without one, its shape's first coordinate)
+  let cx = 0, cy = 0; // the coordinate the next is a delta from
+  let first = false; // reading a record's shape, and no coordinate yet
+  const coord = ([lon, lat]) => {
+    const X = q(lon), Y = q(lat); S.coords.sv(X - cx); S.coords.sv(Y - cy); cx = X; cy = Y;
+    if (first) { first = false; px = X; py = Y; }
+  };
+  const line = (pts) => { S.shape.uv(pts.length); pts.forEach(coord); };
+  const geom = (g) => {
+    const type = GEOMS.indexOf(g.type);
+    if (type < 0) throw new Error(`goblin: geometry ${g.type}`);
+    S.shape.u8(type);
+    switch (g.type) {
+      case "Point": coord(g.coordinates); break;
+      case "LineString": case "MultiPoint": line(g.coordinates); break;
+      case "Polygon": case "MultiLineString": S.shape.uv(g.coordinates.length); g.coordinates.forEach(line); break;
+      case "MultiPolygon": S.shape.uv(g.coordinates.length); for (const p of g.coordinates) { S.shape.uv(p.length); p.forEach(line); } break;
+      case "GeometryCollection": S.shape.uv(g.geometries.length); g.geometries.forEach(geom); break;
+    }
+  };
+  for (const r of records) {
+    const t = TYPES.indexOf(r.t);
+    const tl = r.tl === "blob" ? 2 : r.tl ? 1 : 0;
+    const hasB = r.b && !r.g;
+    S.flags.u8(t | (hasB ? 4 : 0) | (tl << 3) | (r.g ? 32 : 0) | (r.o ? 64 : 0) | (r.m ? 128 : 0));
+    S.ids.sv(r.id - lastId[t]); lastId[t] = r.id;
+    S.sets.uv(setId.get(setKey(r.tags)));
+    if (!r.g) {
+      const X = q(r.p[0]), Y = q(r.p[1]);
+      S.pts.sv(X - px); S.pts.sv(Y - py); px = cx = X; py = cy = Y;
+      if (hasB) { S.boxes.sv(X - q(r.b[0])); S.boxes.sv(Y - q(r.b[1])); S.boxes.sv(q(r.b[2]) - X); S.boxes.sv(q(r.b[3]) - Y); }
+    } else {
+      first = true;
+      geom(r.g);
+      first = false;
+    }
+    if (r.o) geom(r.o);
+    if (r.m) {
+      S.members.uv(r.m.length);
+      let last = 0;
+      for (const [mt, mid, role] of r.m) { S.members.uv(TYPES.indexOf(mt) + 3 * sid.get(role || "")); S.members.sv(mid - last); last = mid; }
+    }
+  }
+  const w = new Writer();
+  writeDictionary(w, dict);
+  w.uv(records.length);
+  const parts = STREAMS.map((k) => S[k].done());
+  for (const p of parts) w.uv(p.length);
+  for (const p of parts) w.bytes(p);
+  return w.done();
+}
+
+export function encodeTile(records, version = 1) {
+  if (version === 2) return encodeColumns(records);
+  const dict = dictionary(records);
+  const { sid, setId, setKey } = dict;
+  const w = new Writer();
+  writeDictionary(w, dict);
   w.uv(records.length);
   const lastId = [0, 0, 0];
   let px = 0, py = 0;
@@ -97,7 +197,78 @@ export function encodeTile(records) {
 
 // ---------- reading ----------
 
-export function decodeTile(bytes) {
+function decodeColumns(bytes) {
+  const reader = (start) => {
+    const r = { p: start };
+    r.uv = () => { let v = 0, s = 1, c; do { c = bytes[r.p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
+    r.sv = () => { const v = r.uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };
+    r.u8 = () => bytes[r.p++];
+    return r;
+  };
+  const h = reader(0);
+  const dec = new TextDecoder();
+  const strings = new Array(h.uv());
+  for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = dec.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
+  const sets = new Array(h.uv());
+  for (let i = 0; i < sets.length; i++) { const k = h.uv(), t = {}; for (let j = 0; j < k; j++) { const key = strings[h.uv()]; t[key] = strings[h.uv()]; } sets[i] = t; }
+  const count = h.uv();
+  const lengths = STREAMS.map(() => h.uv());
+  const S = {};
+  let start = h.p;
+  STREAMS.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
+  const { flags, ids, pts, boxes, shape, coords, members } = S;
+  const out = new Array(count);
+  const lastId = [0, 0, 0];
+  let px = 0, py = 0, cx = 0, cy = 0;
+  let w, s, e, n, first; // while reading a record's shape: its box, and whether it has a coordinate yet
+  const coord = () => {
+    cx += coords.sv(); cy += coords.sv();
+    if (cx < w) w = cx; if (cx > e) e = cx; if (cy < s) s = cy; if (cy > n) n = cy;
+    if (first) { first = false; px = cx; py = cy; }
+    return [cx / Q, cy / Q];
+  };
+  const line = () => { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) c[i] = coord(); return c; };
+  const geom = () => {
+    const type = GEOMS[shape.u8()];
+    switch (type) {
+      case "Point": return { type, coordinates: coord() };
+      case "LineString": case "MultiPoint": return { type, coordinates: line() };
+      case "Polygon": case "MultiLineString": { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) c[i] = line(); return { type, coordinates: c }; }
+      case "MultiPolygon": { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) { const j = shape.uv(), rings = new Array(j); for (let r = 0; r < j; r++) rings[r] = line(); c[i] = rings; } return { type, coordinates: c }; }
+      case "GeometryCollection": { const k = shape.uv(), g = new Array(k); for (let i = 0; i < k; i++) g[i] = geom(); return { type, geometries: g }; }
+    }
+    throw new Error(`goblin: geometry type ${type}`);
+  };
+  for (let i = 0; i < count; i++) {
+    const f = flags.u8(), t = f & 3;
+    const id = (lastId[t] += ids.sv());
+    const r = { t: TYPES[t], id, tags: sets[S.sets.uv()] };
+    if (f & 32) {
+      w = s = Infinity; e = n = -Infinity; first = true;
+      r.g = geom();
+      first = false;
+      if (w <= e) r.b = [w / Q, s / Q, e / Q, n / Q];
+    } else {
+      px += pts.sv(); py += pts.sv(); cx = px; cy = py;
+      r.p = [px / Q, py / Q];
+      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); r.b = [(px - bw) / Q, (py - bs) / Q, (px + be) / Q, (py + bn) / Q]; }
+    }
+    const tl = (f >> 3) & 3;
+    if (tl) r.tl = tl === 2 ? "blob" : true;
+    if (f & 64) r.o = geom();
+    if (f & 128) {
+      const k = members.uv(), m = new Array(k);
+      let last = 0;
+      for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, strings[Math.floor(tr / 3)]]; }
+      r.m = m;
+    }
+    out[i] = r;
+  }
+  return out;
+}
+
+export function decodeTile(bytes, version = 1) {
+  if (version === 2) return decodeColumns(bytes);
   let p = 0;
   const uv = () => { let v = 0, s = 1, c; do { c = bytes[p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
   const sv = () => { const v = uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };
