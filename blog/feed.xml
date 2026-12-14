@@ -30,7 +30,7 @@
 &lt;p&gt;We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8MB to store.&lt;/p&gt;
 &lt;p&gt;If we naively adopt a 2 m resolution, what happens?&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp&quot; alt=&quot;A Waterloo backyard shed vanishes on a 2 m grid&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
-&lt;p&gt;Huge space savings: down to 0.47 MB.&lt;/p&gt;
+&lt;p&gt;Huge space savings: down to 0.57 MB.&lt;/p&gt;
 &lt;p&gt;But small sheds are lost because they can literally no longer be represented with the new coordinate system. Also buildings lose their right angles, which looks a little wonky.&lt;/p&gt;
 &lt;p&gt;One problem at a time. What if we default to 2 m, but fall back to 1 m for shapes that would be lost?&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-1m-fallback.f71bac2569.webp&quot; alt=&quot;The same shed kept by falling back to 1 m&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
@@ -39,7 +39,7 @@
 &lt;p&gt;Coarser geometry decreases the cost of storing a node, but doesn&amp;#39;t decrease the number of nodes we store.&lt;/p&gt;
 &lt;p&gt;Next, I wondered: could we also simplify the geometry?&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whistler-simplified.d18b553f4c.webp&quot; alt=&quot;Buildings in Whistler: simplified outlines over the basemap at z19&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
-&lt;p&gt;Yikes. In addition to looking wonky due to not having right angles, buildings that aren&amp;#39;t simple rectangles stop looking their true shapes at all. Maybe we need a different approach altogether.&lt;/p&gt;
+&lt;p&gt;Yikes. It gets us down to 0.47 MB, but in addition to looking wonky due to not having right angles, buildings that aren&amp;#39;t simple rectangles stop looking like their true shapes at all. Maybe we need a different approach altogether.&lt;/p&gt;
 &lt;h3 id=&quot;smarter-encoding-instead-of-simplification&quot;&gt;Smarter encoding instead of simplification&lt;/h3&gt;
 &lt;p&gt;The simplification we used was &lt;a href=&quot;https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm&quot;&gt;Douglas–Peucker&lt;/a&gt;. It works well for natural shapes and large political boundaries, but falls down a bit for small man-made constructs. Instead, we can exploit the fact that buildings tend to have lots of right angles. Rather than encoding the points that represent the building, we can express it as a sequence of runs and turns:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whistler-right-angles.208bcce45f.webp&quot; alt=&quot;A Whistler house: OSM, 5 m simplify on a 1 m grid, right angles&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;

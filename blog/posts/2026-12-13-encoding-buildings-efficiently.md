@@ -38,7 +38,7 @@ If we naively adopt a 2 m resolution, what happens?
 
 ![A Waterloo backyard shed vanishes on a 2 m grid](https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp "Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")
 
-Huge space savings: down to 0.47 MB.
+Huge space savings: down to 0.57 MB.
 
 But small sheds are lost because they can literally no longer be represented with the new coordinate system. Also buildings lose their right angles, which looks a little wonky.
 
@@ -56,7 +56,7 @@ Next, I wondered: could we also simplify the geometry?
 
 ![Buildings in Whistler: simplified outlines over the basemap at z19](https://files.furfle.com/site/blog/whistler-simplified.d18b553f4c.webp "osm")
 
-Yikes. In addition to looking wonky due to not having right angles, buildings that aren't simple rectangles stop looking their true shapes at all. Maybe we need a different approach altogether.
+Yikes. It gets us down to 0.47 MB, but in addition to looking wonky due to not having right angles, buildings that aren't simple rectangles stop looking like their true shapes at all. Maybe we need a different approach altogether.
 
 ### Smarter encoding instead of simplification
 
