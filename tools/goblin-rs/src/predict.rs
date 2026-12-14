@@ -328,8 +328,26 @@ struct Out {
 
 const TYPES: [char; 3] = ['n', 'w', 'r'];
 
+/// Does the map draw this layer's features' shapes from the tiles, picked out by
+/// ID (js/main.js addTileShapes: VT_FILLS and VT_LINES)?
+fn drawn(layer: Layer) -> bool {
+    use Layer::*;
+    matches!(layer, Building | Water | Landuse | Landcover | Park | Aeroway | Transportation | Waterway | Boundary)
+}
+
+/// Is this tile feature its source's shape, as the map draws it (not a label's point)?
+fn a_shape(e: &Emit) -> bool {
+    e.at == At::Geom && drawn(e.layer)
+}
+
 impl Out {
-    fn keep(&self, typ: u8, id: u64, any: u8, every: u8) {
+    /// In the tiles (`any`, `every`: in a tile it is in, in every one). A way or
+    /// relation only where they have its shape, as the map draws it (`shape`);
+    /// a label's point won't do (the sidecar keeps its shape then).
+    fn keep(&self, typ: u8, id: u64, any: u8, every: u8, shape: bool) {
+        if typ != NODE && !shape {
+            return;
+        }
         let (mine, theirs) = if self.any_rule { (any, every) } else { (every, any) };
         if mine == OK {
             self.ids[typ as usize].insert(id);
@@ -346,7 +364,8 @@ impl Out {
         }
     }
     fn finish(&self, typ: u8, id: u64, layer: Layer, any: u8, every: u8) {
-        self.keep(typ, id, any, every);
+        // (Merged ones: their own shapes, a housenumber's point but in a layer not drawn.)
+        self.keep(typ, id, any, every, drawn(layer));
         self.row(typ, id, layer, any, every);
         let mut s = self.stats.lock().unwrap();
         let l = &mut s[layer as usize];
@@ -681,7 +700,7 @@ fn region(ctx: &Ctx, g: Region) {
         for (e, shape) in &m.emits {
             if !mergeable(e) && ctx.cover.is_none() {
                 // Never merged, and every tile counts: in.
-                ctx.out.keep(m.typ, m.id, OK, OK);
+                ctx.out.keep(m.typ, m.id, OK, OK, a_shape(e));
                 ctx.out.row(m.typ, m.id, e.layer, OK, OK);
                 continue;
             }
@@ -700,7 +719,7 @@ fn region(ctx: &Ctx, g: Region) {
             if !mergeable(e) {
                 // Never merged: in the tiles if in any.
                 if !planar::cover(&s, b, &win, false).is_empty() {
-                    ctx.out.keep(m.typ, m.id, OK, OK);
+                    ctx.out.keep(m.typ, m.id, OK, OK, a_shape(e));
                     ctx.out.row(m.typ, m.id, e.layer, OK, OK);
                 }
                 continue;
@@ -990,6 +1009,23 @@ pub fn run(args: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A nature reserve's shape is in the tiles (and its label's point); a campground's,
+    // an island's and an address's only as points: theirs stays in the sidecar.
+    #[test]
+    fn in_the_tiles_as_shapes_only() {
+        let cx = Context { routes: &[], junction: 0, outline: false, closed: true, is_way: true };
+        let shaped = |kv: &[(&str, &str)]| -> Vec<(&'static str, bool)> {
+            let t: Vec<(Str, Str)> = kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect();
+            omt::process(&t, GType::Polygon, &cx).iter().map(|e| (e.layer.name(), a_shape(e))).collect()
+        };
+        let park = shaped(&[("leisure", "nature_reserve"), ("name", "Rare")]);
+        assert!(park.contains(&("park", true)), "{park:?}");
+        for kv in [&[("tourism", "camp_site"), ("name", "Camp")][..], &[("place", "island"), ("name", "Michipicoten Island")], &[("addr:housenumber", "12"), ("addr:street", "King Street")]] {
+            let e = shaped(kv);
+            assert!(!e.is_empty() && e.iter().all(|&(_, s)| !s), "{kv:?}: {e:?}");
+        }
+    }
 
     #[test]
     fn id_sets() {

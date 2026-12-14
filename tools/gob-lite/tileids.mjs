@@ -24,7 +24,12 @@ function parseDir(b) {
 }
 let first = 0; for (let t = 0; t < Z; t++) first += 4 ** t;
 const last = first + 4 ** Z;
-const ids = { node: new Set(), way: new Set(), relation: new Set(), other: 0 };
+const ids = { node: new Set(), way: new Set(), relation: new Set(), other: 0, labels: 0 };
+// The layers the map draws a feature's shape from, by ID (js/main.js addTileShapes:
+// VT_FILLS and VT_LINES). A way or relation only there, as a line or polygon, is in the
+// tiles; as a label's point (a poi, a place, a housenumber), the sidecar keeps its shape.
+const DRAWN = new Set(["building", "water", "landuse", "landcover", "park", "aeroway", "transportation", "waterway", "boundary"]);
+const POINT = 1; // (MVT geometry types: 1 point, 2 line, 3 polygon)
 const byLayer = {};
 let tiles = 0;
 async function walk(entries) {
@@ -40,12 +45,13 @@ async function walk(entries) {
       // can't pick one way out of them (js/goblin/index.js SUFFIX): counted as other, so
       // the way keeps its own shape.
       const set = type === 1 ? ids.node : type === 2 ? ids.way : type === 3 ? ids.relation : null;
-      if (set) set.add(osm); else ids.other++;
+      if (set && type !== 1 && (!DRAWN.has(name) || f.type === POINT)) ids.labels++;
+      else if (set) set.add(osm); else ids.other++;
       byLayer[name] = (byLayer[name] || 0) + 1;
     }
   }
 }
 await walk(parseDir(unz(await get(H.rootOfs, H.rootLen), H.ic)));
-console.log(`z${Z}: ${tiles} tiles; ids: ${ids.node.size} nodes, ${ids.way.size} ways, ${ids.relation.size} relations, ${ids.other} other`);
+console.log(`z${Z}: ${tiles} tiles; ids: ${ids.node.size} nodes, ${ids.way.size} ways, ${ids.relation.size} relations, ${ids.other} other, ${ids.labels} ways' and relations' label points`);
 console.log('features by layer:', JSON.stringify(byLayer));
 await writeFile(out, JSON.stringify({ zoom: Z, node: [...ids.node], way: [...ids.way], relation: [...ids.relation] }));
