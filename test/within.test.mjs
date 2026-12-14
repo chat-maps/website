@@ -46,23 +46,38 @@ test("an unnamed playground is called after what it's in: a park before a school
   assert.equal(features[4].properties._standin, undefined); // its own name
 });
 
-test("church land, resorts, campgrounds and shopping centres name them too", async () => {
+test("church land, resorts, water parks, campgrounds and shopping centres name them too", async () => {
   const areas = [
     feature(square(0, 0, 0.01), { landuse: "religious", name: "Carmel New Church" }),
     feature(square(0.1, 0, 0.01), { leisure: "resort", name: "Bingemans" }),
     feature(square(0.2, 0, 0.01), { tourism: "caravan_site", name: "Pioneer Sportsmen Club" }),
     feature(square(0.3, 0, 0.01), { landuse: "retail", name: "The Boardwalk" }),
+    feature(square(0.4, 0, 0.01), { leisure: "water_park", name: "Bingemans Big Splash" }),
   ];
   const things = areas.map((a) => point(a.geometry.coordinates[0][0][0] + 0.005, 0.005, { leisure: "playground" }));
   const { features } = await enrich(things, areas);
-  assert.deepEqual(features.map((f) => f.properties._standin), ["Carmel New Church", "Bingemans", "Pioneer Sportsmen Club", "The Boardwalk"]);
+  assert.deepEqual(features.map((f) => f.properties._standin), ["Carmel New Church", "Bingemans", "Pioneer Sportsmen Club", "The Boardwalk", "Bingemans Big Splash"]);
 });
 
-test("other layers aren't named after what they're in", async () => {
+test("any layer's points and areas; not lines, nor the kinds of area that name others, nor a plugin's own features", async () => {
   const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
-  const toilets = point(0.05, 0.05, { amenity: "toilets" });
-  const r = await enrichLayer([toilets], { tags: { amenity: "toilets" } }, { bbox: [0, 0, 1, 1], osm: osmOf([park]) });
-  assert.equal(r.features[0].properties._standin, undefined);
+  const run = async (layer, f) => (await enrichLayer([f], layer, { bbox: [0, 0, 1, 1], osm: osmOf([park]) })).features[0].properties._standin;
+  assert.equal(await run({ tags: { amenity: "toilets" } }, point(0.05, 0.05, { amenity: "toilets" })), "Argyle Park");
+  assert.equal(await run({ tags: { leisure: "pitch" } }, feature(square(0.04, 0.04, 0.001), { leisure: "pitch" })), "Argyle Park");
+  assert.equal(await run({ tags: { highway: "footway" } }, feature({ type: "LineString", coordinates: [[0.05, 0.05], [0.06, 0.06]] }, { highway: "footway" })), undefined);
+  assert.equal(await run({ tags: { leisure: "park" } }, feature(square(0.04, 0.04, 0.01), { leisure: "park" })), undefined);
+  assert.equal(await run({ tags: { amenity: "toilets" }, source: { plugin: "sheet" } }, point(0.05, 0.05, { amenity: "toilets" })), undefined);
+});
+
+test("what it says about itself comes first: brand, house name, address, ref", async () => {
+  const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
+  const things = [
+    point(0.05, 0.05, { amenity: "cafe", brand: "Tim Hortons", "addr:housenumber": "1", "addr:street": "King Street" }),
+    point(0.05, 0.05, { building: "house", "addr:housenumber": "35", "addr:street": "Dekay Street" }),
+    point(0.05, 0.05, { amenity: "parking", ref: "P3" }),
+  ];
+  const r = await enrichLayer(things, { tags: { amenity: "cafe" } }, { bbox: [0, 0, 1, 1], osm: osmOf([park]) });
+  assert.deepEqual(r.features.map((f) => [f.properties._standin, f.properties["_within.in"]]), [["Tim Hortons", undefined], ["35 Dekay Street", undefined], ["P3", undefined]]);
 });
 
 test("a stand-in name labels it, marked as one; in the panel it's listed, marked too", async () => {
