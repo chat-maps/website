@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./core/catalog.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { warmUp as warmData, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -1330,7 +1330,9 @@ function setupPinSuggest() {
     // Streets for those with no address: shown when found, if the list is still these.
     const todo = items.filter((c, i) => lines[i]?.street && !streets.has(`${c.lng},${c.lat}`));
     for (const c of todo) streets.set(`${c.lng},${c.lat}`, ""); // (being looked up)
-    if (todo.length) Promise.all(todo.map(async (c) => streets.set(`${c.lng},${c.lat}`, await streetsNear([c.lng, c.lat]).catch((err) => (logEvent("error", `streets near a suggestion: ${err.message}`), ""))))).then(() => shown === items && show(items));
+    // (In a mall, the mall: "in Fairview Park", issue #156.)
+    const whereIs = async (pt) => { const mall = await mallAt(pt).catch(() => null); return mall ? `in ${mall}` : streetsNear(pt); };
+    if (todo.length) Promise.all(todo.map(async (c) => streets.set(`${c.lng},${c.lat}`, await whereIs([c.lng, c.lat]).catch((err) => (logEvent("error", `streets near a suggestion: ${err.message}`), ""))))).then(() => shown === items && show(items));
   };
   const choose = (c, send) => (c.layer ? putLayer(c.layer, send) : putPlace(c.place, send));
   // The place picked, in the message in place of what was typed; sent, or not yet.
