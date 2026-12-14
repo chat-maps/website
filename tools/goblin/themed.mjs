@@ -3,7 +3,10 @@
 // (wayNamesOf), its records theme by theme, then its huge shapes one by one, each part gzipped on its own
 // (js/goblin/codec.js, version 4; goblin-4 to -2 were the same with versions 3 to 1).
 // Coordinates go on a ~2 m grid first (tools/goblin/grid.mjs; GRID=1: left at ~1 m).
-//   node tools/goblin/themed.mjs SIDECAR_DIR OUTDIR
+// Tiles are converted by JOBS worker threads (default: one per core), written in order.
+//   [JOBS=n] node tools/goblin/themed.mjs SIDECAR_DIR OUTDIR
+import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
+import { availableParallelism } from "node:os";
 import { readFile, writeFile, mkdir, open } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
@@ -12,19 +15,17 @@ import { THEMES, themeOf, headOf, wayNamesOf } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 
-const [src, out] = process.argv.slice(2);
+const W = isMainThread ? null : workerData;
+const [src, out] = W ? W.args : process.argv.slice(2);
 const index = JSON.parse(await readFile(`${src}/index.json`, "utf8"));
-await mkdir(out, { recursive: true });
-const fh = await open(`${out}/tiles.pack`, "w");
 const gz = (b) => gzipSync(b, { level: 9 });
 // The keys a query can test: only theirs keep values in a head. (KEYS=all: every key.)
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 // A shape bigger than this (as JSON) is read apart: about 1,500 points.
 const BIG = 20000;
-const grid = { coarse: 0, fine: 0 };
-let offset = 0, heads = 0, bigBytes = 0, wayNameBytes = 0;
-const perTheme = THEMES.map(() => 0);
-for (const t of index.tiles) {
+// One tile: its parts, in the order they're written, and their sizes.
+async function convert(t) {
+  const grid = { coarse: 0, fine: 0 };
   const raw = JSON.parse(gunzipSync(await readFile(`${src}/tiles/${t.tip}.json.gz`)));
   const all = process.env.GRID === "1" ? raw : onGrid(raw, grid);
   // Huge shapes (a country, a long route) apart, after the themes: read only for a
@@ -57,14 +58,56 @@ for (const t of index.tiles) {
   });
   parts.forEach((rs, i) => { if (rs.length && !isDeepStrictEqual(decodeTile(gunzipSync(chunks[i]), 4), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
   const names = gz(wayNamesOf(parts));
-  for (const b of [head, names, ...chunks, ...bigs]) await fh.write(b);
-  Object.assign(t, { offset, head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at });
-  t.bytes = head.length + names.length + chunks.reduce((n, c) => n + c.length, 0) + at;
-  wayNameBytes += names.length;
-  bigBytes += at;
-  offset += t.bytes;
-  heads += head.length;
-  chunks.forEach((c, i) => (perTheme[i] += c.length));
+  const bytes = Buffer.concat([head, names, ...chunks, ...bigs]);
+  return { bytes, grid, sizes: { head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at } };
+}
+
+if (W) {
+  // A worker thread: the next tile not yet taken, till there are none.
+  const next = new Int32Array(W.next);
+  for (let k; (k = Atomics.add(next, 0, 1)) < index.tiles.length;) {
+    const r = await convert(index.tiles[k]);
+    const bytes = new Uint8Array(r.bytes.buffer.slice(r.bytes.byteOffset, r.bytes.byteOffset + r.bytes.length));
+    parentPort.postMessage({ k, ...r, bytes }, [bytes.buffer]);
+  }
+  process.exit(0);
+}
+await mkdir(out, { recursive: true });
+const fh = await open(`${out}/tiles.pack`, "w");
+const grid = { coarse: 0, fine: 0 };
+let offset = 0, heads = 0, bigBytes = 0, wayNameBytes = 0;
+const perTheme = THEMES.map(() => 0);
+// Tiles written in the index's order, however the threads finish: the ones ahead wait.
+const ready = new Map();
+let written = 0, writing = Promise.resolve();
+const write = async () => {
+  while (ready.has(written)) {
+    const { bytes, grid: g, sizes } = ready.get(written);
+    ready.delete(written);
+    const t = index.tiles[written++];
+    await fh.write(bytes);
+    Object.assign(t, { offset, ...sizes });
+    t.bytes = bytes.length;
+    wayNameBytes += sizes.wayNames;
+    bigBytes += sizes.big;
+    offset += t.bytes;
+    heads += sizes.head;
+    sizes.chunks.forEach((c, i) => (perTheme[i] += c));
+    grid.coarse += g.coarse; grid.fine += g.fine;
+  }
+};
+const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
+if (JOBS === 1) for (let k = 0; k < index.tiles.length; k++) { ready.set(k, await convert(index.tiles[k])); await write(); }
+else {
+  const next = new SharedArrayBuffer(4);
+  await Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { args: [src, out], next } });
+    w.on("message", (m) => { ready.set(m.k, m); writing = writing.then(write); });
+    w.on("error", reject);
+    w.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))));
+  })));
+  await writing;
+  if (written !== index.tiles.length) throw new Error(`${written} of ${index.tiles.length} tiles written`);
 }
 await fh.close();
 Object.assign(index, { format: "goblin-5", pack: "tiles.pack", themes: THEMES });
