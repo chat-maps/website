@@ -104,9 +104,7 @@ export function takeTraffic() {
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 // goblin.furfle.com (or any goblin.* host) is the same as ?data=goblin.
 const GOBLIN = params.get("data") === "goblin" || (typeof location !== "undefined" && /^goblin\./.test(location.hostname));
-// With a Protomaps basemap (js/main.js), a sidecar whose tile IDs are its.
-const GOBLIN_DEFAULT = params.has("pmtiles") || params.get("basemap") === "protomaps" ? "canada-pm15" : "ontario-t13c";
-const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : GOBLIN_DEFAULT}`;
+const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "ontario-t13c"}`;
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {

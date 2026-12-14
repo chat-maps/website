@@ -13,13 +13,9 @@ import { themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.j
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
-// The tiles' IDs for an OSM feature, by the sidecar's scheme (index.json tileIds,
-// tools/gob-lite/tileids.mjs). openmaptiles: osm id * 10 + suffix. (Not 0, ways
-// merged: a tile's buildings, or its landuse, as one feature with one member's ID,
-// which would draw them all.) protomaps: (1 node, 2 way, 3 relation) * 2^44 + osm id.
+// openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
+// landuse, as one feature with one member's ID, which would draw them all.)
 const SUFFIX = { node: [1], way: [2], relation: [3] };
-const PM_TYPE = { node: 1, way: 2, relation: 3 };
-const tileIdsOf = (scheme) => (scheme?.startsWith("protomaps") ? (type, id) => [PM_TYPE[type] * 2 ** 44 + id] : (type, id) => SUFFIX[type].map((s) => id * 10 + s));
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
@@ -49,7 +45,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const format = FORMATS[index.format || "goblin-0"];
   if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
   const byTip = new Map(index.tiles.map((t) => [t.tip, t]));
-  const tileIds = tileIdsOf(index.tileIds?.scheme);
   const cache = new Map(); // key -> promise
   const cached = (key, make) => {
     let p = cache.get(key);
@@ -274,8 +269,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (r.b) properties["@bbox"] = r.b;
           if (r.tl) {
             // The tiles' IDs for this feature, and for a relation its members too.
-            const ids = tileIds(type, r.id);
-            if (r.m) for (const [mt, mid] of r.m) ids.push(...tileIds(TYPES[mt], mid));
+            const ids = SUFFIX[type].map((s) => r.id * 10 + s);
+            if (r.m) for (const [mt, mid] of r.m) for (const s of SUFFIX[TYPES[mt]]) ids.push(mid * 10 + s);
             properties["@tile"] = ids;
             stats.fromTiles++;
           }
