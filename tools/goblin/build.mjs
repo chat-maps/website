@@ -3,8 +3,8 @@
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
 // geometry, rounded to ~1 m and simplified to ~5 m. So do buildings, always (the tiles group most of
 // theirs, many to a feature under one's ID); but a building's ring whose corners are all right
-// angles keeps them as such, its walls to 0.5 m (tools/goblin/square.mjs: its `sq`). Relations
-// keep their members as IDs.
+// angles keeps them as such, its walls to 0.5 m (tools/goblin/square.mjs: its `sq`), and one
+// that isn't is only rounded (~1 m). Relations keep their members as IDs.
 //   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
 // GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
@@ -87,22 +87,25 @@ function lossyGeometry(g) {
   return g;
 }
 // A building's shape: each ring square (tools/goblin/square.mjs) where it fits within
-// 1 m, else as any other's. A relation's ring is tried only if one way makes it (whole:
-// per ring, in order); one that ways make together is kept as any other's. -> { g, sq?
-// (one per ring: 0 or the square ring's numbers), n: [square, tried, joined] }
+// 1 m, else only rounded (~1 m; not simplified, nor put on the ~2 m grid). A relation's
+// ring is tried only if one way makes it (whole: per ring, in order); one that ways make
+// together is kept as any other's. -> { g, sq? (one per ring: 0 as any other's, 1 only
+// rounded, or the square ring's numbers), n: [square, tried, joined] }
 function buildingGeometry(g, whole) {
   if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return { g: lossyGeometry(g), n: [0, 0, 0] };
   const sq = [], n = [0, 0, 0];
   let i = 0;
   const ring = (r) => {
-    const f = !whole || whole[i] ? fitRing(r) : null;
-    n[!whole || whole[i] ? 1 : 2]++; i++;
-    if (!f) { sq.push(0); return lossy(r, true); }
+    const tried = !whole || whole[i++];
+    n[tried ? 1 : 2]++;
+    if (!tried) { sq.push(0); return lossy(r, true); }
+    const f = fitRing(r);
+    if (!f) { sq.push(1); return round(r); }
     sq.push(f.sq); n[0]++;
     return f.ring;
   };
   const out = g.type === 'Polygon' ? { type: 'Polygon', coordinates: g.coordinates.map(ring) } : { type: 'MultiPolygon', coordinates: g.coordinates.map((p) => p.map(ring)) };
-  return n[0] ? { g: out, sq, n } : { g: out, n };
+  return sq.some((x) => x) ? { g: out, sq, n } : { g: out, n };
 }
 const keepBuilding = (rec, g, whole) => { const b = buildingGeometry(g, whole); rec.g = b.g; if (b.sq) rec.sq = b.sq; return b.n; };
 // The coarse outline, or none when it would be a dot anyway.

@@ -47,8 +47,9 @@
 // Metres to degrees: 111195 m a degree of latitude, times cos(latitude) of longitude,
 // at the first corner's latitude; Math.cos and Math.sin (tools/goblin-rs, the same).
 // (tools/goblin/build.mjs keeps a record's square rings' numbers in its `sq`: one per
-// line of its g, in the order they're written here, 0 or [angle, ...numbers]; the
-// line's coordinates are squareRing's.)
+// line of its g, in the order they're written here: [angle, ...numbers], whose
+// coordinates are squareRing's, or else 0 or 1 (1: left off tools/goblin/grid.mjs's
+// grid), written as any line.)
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -178,7 +179,8 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
     if (first) { first = false; px = X; py = Y; }
   };
   const line = (pts) => {
-    const square = sq && sq[li++];
+    const square = sq && Array.isArray(sq[li]) ? sq[li] : null;
+    li++;
     if (!v3) { S.shape.uv(pts.length); pts.forEach(coord); return; }
     if (v5 && square) {
       S.shape.uv((square.length + 1) * 8 + 5);

@@ -4,7 +4,7 @@
 // parses them (Rust's f64 parse rounds correctly, as JS's does); tags keep a JS
 // object's order.
 
-use crate::codec::Rec;
+use crate::codec::{Rec, Ring};
 use crate::geometry::{Geom, Pt};
 use crate::json;
 
@@ -317,10 +317,9 @@ impl<'a> Parser<'a> {
                 "sq" => {
                     r.sq = Some(p.list(|p| {
                         if p.peek() == b'[' {
-                            Ok(Some(p.list(|p| p.int())?))
+                            Ok(Ring::Square(p.list(|p| p.int())?))
                         } else {
-                            p.skip()?;
-                            Ok(None)
+                            Ok(if p.int()? == 1 { Ring::Fine } else { Ring::Plain })
                         }
                     })?)
                 }

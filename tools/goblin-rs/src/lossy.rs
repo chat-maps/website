@@ -46,7 +46,7 @@ pub fn simplify(pts: &[Pt], tol: f64) -> Vec<Pt> {
     (0..n).filter(|&k| keep[k]).map(|k| pts[k]).collect()
 }
 
-fn round(pts: &[Pt]) -> Vec<Pt> {
+pub fn round(pts: &[Pt]) -> Vec<Pt> {
     let mut out: Vec<Pt> = Vec::with_capacity(pts.len());
     for &[x, y] in pts {
         let p = [r5(x), r5(y)];

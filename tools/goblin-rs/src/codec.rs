@@ -19,8 +19,19 @@ pub struct Rec {
     pub g: Option<Geom>,
     pub o: Option<Geom>,
     pub m: Option<Vec<(u8, i64, String)>>,
-    /// Its square rings (by line of g): [angle, numbers…], or None.
-    pub sq: Option<Vec<Option<Vec<i64>>>>,
+    /// Its rings marked (by line of g), if any is.
+    pub sq: Option<Vec<Ring>>,
+}
+
+/// A building's ring as the build kept it (its record's sq: 0, 1 or [angle, numbers…]).
+#[derive(Clone)]
+pub enum Ring {
+    /// As any other line.
+    Plain,
+    /// Kept at ~1 m: as any other line, but off grid.mjs's grid.
+    Fine,
+    /// Square: [angle, numbers…].
+    Square(Vec<i64>),
 }
 
 impl Rec {
@@ -224,7 +235,7 @@ struct State {
     cy: i64,
     first: bool,
     /// The record's square rings, and its next line's.
-    sq: Option<Vec<Option<Vec<i64>>>>,
+    sq: Option<Vec<Ring>>,
     li: usize,
 }
 
@@ -242,7 +253,10 @@ impl State {
         }
     }
     fn line(&mut self, pts: &[Pt]) {
-        let square = self.sq.as_ref().and_then(|sq| sq.get(self.li).cloned().flatten());
+        let square = match self.sq.as_ref().and_then(|sq| sq.get(self.li)) {
+            Some(Ring::Square(v)) => Some(v.clone()),
+            _ => None,
+        };
         self.li += 1;
         if let Some(sq) = square {
             self.s[SHAPE].uv(((sq.len() + 1) * 8 + 5) as u64);

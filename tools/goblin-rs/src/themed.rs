@@ -6,7 +6,7 @@
 // (The JS checks each theme's round trip through decodeTile; this leaves that to CI,
 // which checks that both write the same bytes.)
 
-use crate::codec::{encode, Rec};
+use crate::codec::{encode, Rec, Ring};
 use crate::geometry::{Geom, Pt};
 use crate::gzip::gzip;
 use crate::json;
@@ -44,15 +44,22 @@ fn area(l: &[Pt]) -> f64 {
     }
     (a / 2.0).abs()
 }
-/// The record's square rings (r.sq) and its next line's: those are left as they are.
-struct Sq<'a>(Option<&'a [Option<Vec<i64>>]>, usize);
+/// The record's marked rings (r.sq) and its next line's: square and fine ones are left as they are.
+struct Sq<'a>(Option<&'a [Ring]>, usize);
 
 fn gline(l: &[Pt], ring: bool, st: &mut GridStats, sq: &mut Sq) -> Vec<Pt> {
     if let Some(at) = sq.0 {
         sq.1 += 1;
-        if at.get(sq.1 - 1).is_some_and(|x| x.is_some()) {
-            st.square += 1;
-            return l.to_vec();
+        match at.get(sq.1 - 1) {
+            Some(Ring::Square(_)) => {
+                st.square += 1;
+                return l.to_vec();
+            }
+            Some(Ring::Fine) => {
+                st.fine += 1;
+                return l.to_vec();
+            }
+            _ => {}
         }
     }
     let mut o: Vec<Pt> = Vec::with_capacity(l.len());

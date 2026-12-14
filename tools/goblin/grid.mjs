@@ -4,7 +4,8 @@
 // keeps in half the bits. A point moves by at most ~1.1 m. A line that the grid would
 // collapse (a shed, a crossing a metre long), or a ring it would leave with under half
 // its area, keeps its ~1 m coordinates; so do boxes, which aren't drawn, and a
-// building's square rings (r.sq: js/goblin/codec.js, version 5), which have their own.
+// building's rings that r.sq marks (js/goblin/codec.js, version 5): square ones, which
+// have their own, and those the build kept at ~1 m as not square.
 //   onGrid(records, stats?) -> records
 
 const Q = 1e5;
@@ -13,7 +14,8 @@ const pt = (c) => [snap(c[0]), snap(c[1])];
 const area = (l) => { let a = 0; for (let i = 1; i < l.length; i++) a += l[i - 1][0] * l[i][1] - l[i][0] * l[i - 1][1]; return Math.abs(a / 2); };
 
 function line(l, ring, stats, sq) {
-  if (sq && sq.at[sq.i++]) { if (stats) stats.square++; return l; }
+  const mark = sq && sq.at[sq.i++];
+  if (mark) { if (stats) { if (mark === 1) stats.fine++; else stats.square++; } return l; }
   const o = [];
   for (const c of l) { const p = pt(c); if (!o.length || o.at(-1)[0] !== p[0] || o.at(-1)[1] !== p[1]) o.push(p); }
   if (ring ? o.length < 4 || area(o) < area(l) / 2 : o.length < 2) { if (stats) stats.fine++; return l; }

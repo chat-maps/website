@@ -120,6 +120,18 @@ test("goblin grid: a square ring is left as it is", () => {
   assert.deepEqual(stats, { coarse: 1, fine: 0, square: 1 });
 });
 
+test("goblin grid and codec: a building ring kept at ~1 m as not square (sq 1) stays off the grid", () => {
+  const ring = [[-80.50001, 43.4], [-80.49, 43.4], [-80.49, 43.41003], [-80.50001, 43.4]];
+  const stats = { coarse: 0, fine: 0, square: 0 };
+  const rec = { t: "w", id: 1, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [ring] }, sq: [1] };
+  const [r] = onGrid([rec], stats);
+  assert.deepEqual(r.g.coordinates[0], ring);
+  assert.deepEqual(stats, { coarse: 0, fine: 1, square: 0 });
+  // Written as any line.
+  assert.deepEqual(encodeTile([r], 5), encodeTile([{ ...r, sq: undefined }], 5));
+  assert.deepEqual(decodeTile(encodeTile([r], 5), 5), [stored(r)]);
+});
+
 test("areaGeometry: which rings are one closed way (a building relation's, to square)", () => {
   const sq = (x0, y0, s) => new Float64Array([x0, y0, x0 + s, y0, x0 + s, y0 + s, x0, y0 + s, x0, y0]);
   const a = new Float64Array([5000, 0, 6000, 0, 6000, 1000]), b = new Float64Array([5000, 0, 5000, 1000, 6000, 1000]);

@@ -8,7 +8,8 @@ use crate::archive::{Archive, TileInfo};
 use crate::area::{area_geometry, collection_geometry, AreaIndex};
 use crate::geometry::{all_points, bbox_of, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
 use crate::json;
-use crate::lossy::{lossy, lossy_geometry, overview, Overview};
+use crate::codec::Ring;
+use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
 use crate::square::{fit_ring, LIMIT};
 use crate::mercator::bbox_from_box;
 use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
@@ -237,33 +238,38 @@ pub struct RelGeom {
     pub whole: Vec<bool>,
 }
 
-/// A kept shape: its square rings (one per ring, if any is) and, a building's, its
+/// A kept shape: its rings marked (one per ring, if any is square or fine) and, a building's, its
 /// rings: square, tried, joined.
 pub struct Kept {
     pub g: Arc<Geom>,
-    pub sq: Option<Vec<Option<Vec<i64>>>>,
+    pub sq: Option<Vec<Ring>>,
     pub n: [u64; 3],
 }
 
 /// A building's shape (build.mjs buildingGeometry): each ring square where it fits, else
-/// as any other's; a relation's (whole: per ring) only where one way makes it.
+/// only rounded; a relation's (whole: per ring) only where one way makes it, the rest as
+/// any other's.
 fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
-    let mut sq: Vec<Option<Vec<i64>>> = Vec::new();
+    let mut sq: Vec<Ring> = Vec::new();
     let mut n = [0u64; 3];
     let mut i = 0;
     let mut ring = |r: &Vec<Pt>| -> Vec<Pt> {
         let one = whole.map_or(true, |w| w.get(i).copied().unwrap_or(false));
         i += 1;
         n[if one { 1 } else { 2 }] += 1;
-        match if one { fit_ring(r, LIMIT) } else { None } {
+        if !one {
+            sq.push(Ring::Plain);
+            return lossy(r, true);
+        }
+        match fit_ring(r, LIMIT) {
             Some(f) => {
-                sq.push(Some(f.sq));
+                sq.push(Ring::Square(f.sq));
                 n[0] += 1;
                 f.ring
             }
             None => {
-                sq.push(None);
-                lossy(r, true)
+                sq.push(Ring::Fine);
+                round(r)
             }
         }
     };
@@ -272,7 +278,8 @@ fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
         Geom::MultiPolygon(ps) => Geom::MultiPolygon(ps.iter().map(|p| p.iter().map(&mut ring).collect()).collect()),
         _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] },
     };
-    Kept { g: Arc::new(out), sq: if n[0] > 0 { Some(sq) } else { None }, n }
+    let any = sq.iter().any(|x| !matches!(x, Ring::Plain));
+    Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n }
 }
 
 const AREA_ROLES: [&str; 3] = ["outer", "inner", ""];
@@ -370,7 +377,7 @@ struct Rec {
     order: Vec<&'static str>, // keys after t, id, tags, as set
     tl: bool,
     g: Option<Arc<Geom>>,
-    sq: Option<Vec<Option<Vec<i64>>>>,
+    sq: Option<Vec<Ring>>,
     o: Option<Geom>,
 }
 
@@ -455,8 +462,9 @@ impl Rec {
                                 out.push(',');
                             }
                             match x {
-                                None => out.push('0'),
-                                Some(v) => {
+                                Ring::Plain => out.push('0'),
+                                Ring::Fine => out.push('1'),
+                                Ring::Square(v) => {
                                     out.push('[');
                                     out.push_str(&v.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(","));
                                     out.push(']');
