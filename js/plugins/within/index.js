@@ -7,7 +7,8 @@
 // For points and areas of any layer from OpenStreetMap, but not lines (a path
 // runs through many parks). The kinds of area that name others aren't named
 // after what they're in (an unnamed park in "Huron Village" isn't Huron
-// Village), only by the streets they're near.
+// Village), only by the streets they're near. And a thing with no address in
+// a mall says it's in the mall, with the mall's address (issue #156).
 
 import { inArea } from "../../core/area.js";
 import { areaOf, boxOf } from "../../core/adjoin.js";
@@ -70,11 +71,37 @@ export function containersOf(things, found) {
   return out;
 }
 
+const addressOf = (p) => (text(p["addr:housenumber"]) && text(p["addr:street"]) ? `${p["addr:housenumber"].trim()} ${p["addr:street"].trim()}` : null);
+const isMall = matchRules([{ shop: "mall" }]);
+
+/**
+ * The named mall each thing with no address of its own is in (issue #156):
+ * Map of feature -> { name, ref, address }, the smallest. Shops in malls
+ * rarely have an address: the mall says where they are.
+ */
+export function mallsOf(things, found) {
+  const malls = found.filter((f) => isArea(f.geometry) && text(f.properties.name) && isMall(f.properties))
+    .map((f) => ({ f, size: areaOf(f.geometry), box: boxOf(f.geometry) })).sort((a, b) => a.size - b.size);
+  const out = new Map();
+  if (!malls.length) return out;
+  for (const t of things) {
+    if (addressOf(t.properties) || isMall(t.properties) || isLine(t.geometry)) continue;
+    const pt = pointFor(t.geometry);
+    if (!pt) continue;
+    const [x, y] = pt;
+    const m = malls.find((m) => m.box[0] <= x && x <= m.box[2] && m.box[1] <= y && y <= m.box[3] && m.f.properties["@id"] !== t.properties["@id"] && inArea(pt, [m.f.geometry]));
+    if (m) out.set(t, { name: text(m.f.properties.name), ref: ref(m.f), address: addressOf(m.f.properties) });
+  }
+  return out;
+}
+
 // The box around the things, a little bigger: the areas they're in reach past them.
 function searchBox(things) {
   let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const t of things) {
-    const [x, y] = pointFor(t.geometry);
+    const p = pointFor(t.geometry);
+    if (!p) continue;
+    const [x, y] = p;
     w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y);
   }
   const m = 0.002;
@@ -89,6 +116,9 @@ export default {
   // Layers from OpenStreetMap (not a plugin's own features: census areas, a sheet's rows).
   appliesTo: (layer) => !!layer?.tags && !layer.source,
   fields: () => ({
+    // In a mall, with no address of its own: where it is, the panel's first fact ("in Fairview Park").
+    mall: { label: "in", why: "the mall it's in: it has no address of its own in OpenStreetMap", popup: "top", fact: true, filter: false, value: (p) => (typeof p["_within.mall"] === "string" ? `in ${p["_within.mall"]}` : undefined), format: (v, p) => esc(p["_within.mall"]) },
+    mallAddress: { label: "address", why: "the mall's: it has no address of its own in OpenStreetMap", popup: "top", filter: false, format: (v, p) => `${esc(v)} <span class="muted">(${esc(p["_within.mallName"])}'s)</span>` },
     near: { label: "near", why: "the nearest streets: it has no name of its own in OpenStreetMap, nor a named area round it", popup: "end", filter: false },
     in: { label: "in", why: WHY, popup: "end", filter: false, format: (v, p) => `${esc(v)}${p["_within.kind"] === "school" ? " (school grounds: may be closed to the public in school hours)" : ""}` },
   }),
@@ -104,12 +134,19 @@ export default {
   // streets: streetsNearAll's stand-in, for tests.
   async enrich(features, { osm, set, signal, streets = streetsNearAll }) {
     const things = features.filter(wantsContainer);
-    const found = things.length && osm ? await osm(searchBox(things), NAMED_RULES) : [];
+    // (And those with no address, named or not, for the mall they may be in.)
+    const placeless = features.filter((f) => !addressOf(f.properties) && !isLine(f.geometry) && pointFor(f.geometry));
+    const found = placeless.length && osm ? await osm(searchBox(placeless), NAMED_RULES) : [];
     const inside = containersOf(things, found);
     for (const [t, c] of inside) {
       set(t, "in", c.name);
       set(t, "kind", c.kind);
       set(t, "ref", c.ref);
+    }
+    for (const [t, m] of mallsOf(placeless, found)) {
+      if (m.address) { set(t, "mallAddress", m.address); set(t, "mallName", m.name); }
+      // (Not said again where it's named after the mall: "Fairview Park", in Fairview Park.)
+      if (inside.get(t)?.ref !== m.ref) set(t, "mall", m.name);
     }
     // The rest by their streets, once the layer is drawn (the basemap's tiles round them).
     const rest = features.filter((f) => wantsOne(f) && !inside.has(f));

@@ -159,3 +159,27 @@ test("a cross street isn't the same street by another name (\"7 Upper Mercer Str
   const streets = [st("Upper Mercer Street", [[0, 0], [0.002, 0]]), st("7 Upper Mercer Street", [[0.001, 0], [0.001, 0.0005]]), st("Veronica Drive", [[0.002, -0.001], [0.002, 0.001]])];
   assert.equal(nearStreets([0.001, 0.0001], streets), "near Upper Mercer Street & Veronica Drive");
 });
+
+// Malls (issue #156): shops in them, with no address of their own.
+test("a shop with no address in a mall is in the mall, with the mall's address (#156)", async () => {
+  const mall = feature(square(0, 0, 0.01), { shop: "mall", name: "Fairview Park", "addr:housenumber": "2960", "addr:street": "Kingsway Drive" });
+  const things = [
+    point(0.005, 0.005, { shop: "chemist", name: "Shoppers Drug Mart" }),
+    point(0.006, 0.006, { shop: "shoes", name: "Payless", "addr:housenumber": "1", "addr:street": "Elsewhere Road" }), // its own address
+    point(0.5, 0.5, { shop: "shoes", name: "Far Shoes" }),
+    point(0.007, 0.007, { shop: "clothes" }), // named after the mall: not said twice
+  ];
+  const layer = { tags: { shop: ["chemist", "shoes", "clothes"] } };
+  const r = await enrichLayer(things, layer, { bbox: [0, 0, 1, 1], osm: osmOf([mall]), streets: async () => new Map() });
+  const fields = fitFields(r.fields, r.features);
+  const s = layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields });
+  const facts = Object.fromEntries(s.items.map((i) => [i.name, i.facts[0] || ""]));
+  assert.equal(facts["Shoppers Drug Mart"], "in Fairview Park");
+  assert.equal(facts["Payless"], "1 Elsewhere Road");
+  assert.equal(facts["Far Shoes"], "");
+  assert.equal(facts["Fairview Park"], "2960 Kingsway Drive (Fairview Park's)"); // named after the mall: its address
+  const rows = summarize(r.features[0].properties, { fields }).rows;
+  assert.deepEqual(rows.filter((x) => ["in", "address"].includes(x[0])).map((x) => x.slice(0, 2)), [["in", "Fairview Park"], ["address", '2960 Kingsway Drive <span class="muted">(Fairview Park\'s)</span>']]);
+  // Named after the mall: "in" once.
+  assert.equal(summarize(r.features[3].properties, { fields }).rows.filter((x) => x[0] === "in").length, 1);
+});

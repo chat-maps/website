@@ -101,3 +101,12 @@ test("fixed classes filter too: a lift's base or mid-mountain", async () => {
   assert.equal(only(false)({ "_lifts.base": true }), false);
   assert.equal(only(false)({ "_lifts.base": false }), true);
 });
+
+test("what's inside a mall: how many shops and the commonest kinds, then food and the rest (#156)", async () => {
+  const mall = feature(square(0, 0, 0.01), { shop: "mall", name: "Fairview Park" });
+  const shops = [..."ccc"].map(() => point(0.005, 0.005, { shop: "clothes" })).concat([point(0.005, 0.005, { shop: "shoes" }), point(0.005, 0.005, { shop: "chemist" })]);
+  const food = [point(0.005, 0.005, { amenity: "fast_food" }), point(0.005, 0.005, { amenity: "fast_food" }), point(0.005, 0.005, { amenity: "atm" })];
+  const { r, s } = await panel({ tags: { shop: "mall" } }, [mall], [...shops, ...food]);
+  assert.equal(r.features[0].properties["_inside.inside"], "5 shops (3 clothes shops, pharmacy, shoes shop) · 2 fast-food places · ATM");
+  assert.deepEqual(s.breakdowns.find((b) => b.key === "inside.has").counts.map((c) => c.label).sort(), ["ATM", "Clothes shop", "Fast-food place", "Pharmacy", "Shoes shop"].sort());
+});

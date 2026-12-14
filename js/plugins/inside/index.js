@@ -24,6 +24,24 @@ export function pitchName(tags) {
 const EQUIPMENT_NAMES = { swing: "swings", basketswing: "basket swing", climbingframe: "climbing frame", splash_pad: "splash pad", springy: "spring rider", structure: "play structure", sandpit: "sandpit", zipwire: "zipline", aerialrotator: "spinner", spinner: "spinner", roundabout: "merry-go-round", playhouse: "playhouse", balancebeam: "balance beam", climbing_wall: "climbing wall", rope_traverse: "rope traverse", seesaw: "seesaw", slide: "slide", zipline: "zipline", trampoline: "trampoline", tunnel_tube: "tunnel", water: "water play", sledding: "sledding hill" };
 export const equipmentName = (tags) => EQUIPMENT_NAMES[tags.playground] || String(tags.playground).replace(/_/g, " ");
 
+// A shop by its kind, as people say it: "clothes shop", "supermarket".
+const SHOP_NAMES = { supermarket: "supermarket", department_store: "department store", hairdresser: "hairdresser", beauty: "beauty salon", optician: "optician", jewelry: "jewellery shop", mobile_phone: "phone shop", vacant: "empty unit", convenience: "convenience store", chemist: "pharmacy", pharmacy: "pharmacy", nutrition_supplements: "supplements shop" };
+export const shopName = (tags) => SHOP_NAMES[tags.shop] || `${String(tags.shop).split(";")[0].replace(/_/g, " ")} shop`;
+const FOOD_NAMES = { fast_food: "fast-food place", restaurant: "restaurant", cafe: "café", food_court: "food court", ice_cream: "ice cream place" };
+const plural = (name, n) => (n > 1 ? `${n} ${name.endsWith("s") ? name : `${name}s`}` : name);
+
+// A mall's: how many shops, the commonest kinds, then the rest ("100 shops (12 clothes shops,
+// 8 shoe shops…) · 16 fast-food places · ATM").
+export function describeMall(things) {
+  const shops = things.filter((t) => t.shop);
+  const kinds = new Map();
+  for (const t of shops) kinds.set(t.name, (kinds.get(t.name) || 0) + 1);
+  const top = [...kinds].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const shown = top.slice(0, 5).map(([name, n]) => plural(name, n)).join(", ");
+  const head = shops.length ? `${shops.length} shop${shops.length > 1 ? "s" : ""} (${shown}${top.length > 5 ? "…" : ""})` : "";
+  return [head, describe(things.filter((t) => !t.shop))].filter(Boolean).join(" · ");
+}
+
 // Each kind: the areas (layer tags), what to look for inside, and what to call each thing found.
 // count: say how many ("2 tennis courts"), where there may well be several.
 export const KINDS = [
@@ -41,6 +59,21 @@ export const KINDS = [
       { rules: [{ leisure: "picnic_table" }, { leisure: "firepit" }, { amenity: "bbq" }], name: (t) => (t.amenity === "bbq" ? "barbecue" : t.leisure === "firepit" ? "fire pit" : "picnic tables") },
     ],
     why: "the playgrounds, toilets, drinking water, dog parks, pitches, pools and picnic spots OpenStreetMap has inside it",
+  },
+  {
+    // Issue #156: a mall's shops are mapped as their own features inside it.
+    match: { shop: "mall" },
+    label: "has",
+    none: "no shops mapped inside",
+    contents: [
+      { rules: [{ amenity: Object.keys(FOOD_NAMES) }], name: (t) => FOOD_NAMES[t.amenity], count: true },
+      { rules: [{ shop: "*" }], name: shopName, count: true, shop: true },
+      { rules: [{ amenity: "atm" }], name: () => "ATM", count: true },
+      { rules: [{ amenity: "toilets" }], name: () => "toilets" },
+      { rules: [{ amenity: "cinema" }], name: () => "cinema" },
+    ],
+    describe: describeMall,
+    why: "the shops, food, ATMs and toilets OpenStreetMap has inside it, each mapped on its own",
   },
   {
     match: { leisure: "playground" },
@@ -72,7 +105,7 @@ export function contentsOf(areas, found, kind) {
   const things = found.flatMap((f) => {
     const c = tests.find((t) => t.test(f.properties));
     const pt = c && pointFor(f.geometry);
-    return pt ? [{ f, pt, name: c.name(f.properties), count: !!c.count, order: c.order }] : [];
+    return pt ? [{ f, pt, name: c.name(f.properties), count: !!c.count, order: c.order, ...(c.shop ? { shop: true } : {}) }] : [];
   }).sort((a, b) => a.order - b.order);
   const out = new Map();
   for (const a of areas) {
@@ -120,7 +153,7 @@ export default {
     const found = await osm(searchBox(areas, bbox), kind.contents.flatMap((c) => c.rules));
     for (const [a, things] of contentsOf(areas, found, kind)) {
       set(a, "has", things.length ? [...new Set(things.map((t) => t.name))].join(";") : undefined);
-      set(a, "inside", things.length ? describe(things) : undefined);
+      set(a, "inside", things.length ? (kind.describe || describe)(things) : undefined);
     }
     return { stats: { inside: found.length } };
   },

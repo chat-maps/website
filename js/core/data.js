@@ -370,6 +370,18 @@ export async function containersAt([x, y], kind, level, { signal } = {}) {
   return fc.features.filter((f) => !f.properties["@incomplete"] && /Polygon/.test(f.geometry?.type || ""));
 }
 
+/**
+ * The named mall a point is in, or null (issue #156): for pin suggestions
+ * with no address, "in Fairview Park" says where they are better than the
+ * streets near. Its outline may reach past the point's tiles.
+ */
+export async function mallAt([x, y], { signal } = {}) {
+  const r = 1e-4;
+  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: ["rules", [{ shop: "mall", name: "*" }]], maxExtraTiles: 16, signal });
+  const malls = fc.features.filter((f) => /Polygon/.test(f.geometry?.type || "") && inArea([x, y], [f.geometry]));
+  return malls.length ? String(malls[0].properties.name).trim() : null;
+}
+
 /** A place's admin level (its boundary relation's admin_level), or null. */
 export async function adminLevelOf(place, { signal } = {}) {
   const m = /^r(\d+)$/.exec(place?.osm || "");
