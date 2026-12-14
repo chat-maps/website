@@ -12,12 +12,14 @@ import { matchRules } from "../../core/rules.js";
 import { pointFor } from "../inside/index.js";
 
 // Best first: a park or a school says where a playground is better than a
-// subdivision does (landuse=residential names are sometimes a whole subdivision's).
+// shopping centre, and that better than a subdivision does (landuse=residential names are sometimes a whole subdivision's).
 export const CONTAINERS = [
   { rules: [{ leisure: "park", name: "*" }], kind: "park" },
   { rules: [{ amenity: "school", name: "*" }], kind: "school" },
   { rules: [{ leisure: "nature_reserve", name: "*" }], kind: "nature reserve" },
-  { rules: [{ amenity: "community_centre", name: "*" }, { amenity: "place_of_worship", name: "*" }], kind: "community centre" },
+  { rules: [{ amenity: "community_centre", name: "*" }, { amenity: "place_of_worship", name: "*" }, { landuse: "religious", name: "*" }], kind: "community centre" },
+  { rules: [{ leisure: "resort", name: "*" }, { tourism: "camp_site", name: "*" }, { tourism: "caravan_site", name: "*" }], kind: "resort or campground" },
+  { rules: [{ shop: "mall", name: "*" }, { landuse: "retail", name: "*" }], kind: "shopping centre" },
   { rules: [{ landuse: "residential", name: "*" }], kind: "residential area" },
 ];
 

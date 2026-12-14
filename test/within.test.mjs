@@ -46,6 +46,18 @@ test("an unnamed playground is called after what it's in: a park before a school
   assert.equal(features[4].properties._standin, undefined); // its own name
 });
 
+test("church land, resorts, campgrounds and shopping centres name them too", async () => {
+  const areas = [
+    feature(square(0, 0, 0.01), { landuse: "religious", name: "Carmel New Church" }),
+    feature(square(0.1, 0, 0.01), { leisure: "resort", name: "Bingemans" }),
+    feature(square(0.2, 0, 0.01), { tourism: "caravan_site", name: "Pioneer Sportsmen Club" }),
+    feature(square(0.3, 0, 0.01), { landuse: "retail", name: "The Boardwalk" }),
+  ];
+  const things = areas.map((a) => point(a.geometry.coordinates[0][0][0] + 0.005, 0.005, { leisure: "playground" }));
+  const { features } = await enrich(things, areas);
+  assert.deepEqual(features.map((f) => f.properties._standin), ["Carmel New Church", "Bingemans", "Pioneer Sportsmen Club", "The Boardwalk"]);
+});
+
 test("other layers aren't named after what they're in", async () => {
   const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
   const toilets = point(0.05, 0.05, { amenity: "toilets" });
