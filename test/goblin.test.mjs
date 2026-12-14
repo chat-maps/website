@@ -34,16 +34,6 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.equal(away.features.length, 0);
 });
 
-test("goblin: a sidecar made for Protomaps tiles gives their IDs", async () => {
-  const pm = { ...files, "/index.json": JSON.stringify({ source: { guid: "g" }, tileIds: { zoom: 15, scheme: "protomaps: (1 node, 2 way, 3 relation) * 2^44 + osm id" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }] }) };
-  const g = await openGoblin("base", { fetch: async (url) => new Response(pm[url.slice("base".length)], { status: pm[url.slice("base".length)] ? 200 : 404 }) });
-  const fc = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true });
-  const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
-  assert.deepEqual(byId["node/5"].properties["@tile"], [2 ** 44 + 5]);
-  assert.deepEqual(byId["way/7"].properties["@tile"], [2 * 2 ** 44 + 7]);
-  assert.deepEqual(byId["relation/9"].properties["@tile"], [3 * 2 ** 44 + 9, 2 * 2 ** 44 + 11]);
-});
-
 test("goblin: the binary format reads back the same records, and the same features", async () => {
   assert.deepEqual(decodeTile(encodeTile(tile)), tile);
   const bin = {

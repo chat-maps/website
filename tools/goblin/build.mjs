@@ -27,9 +27,6 @@ const fh = /^https?:/.test(gobPath) ? null : await open(gobPath);
 const gob = fh
   ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: +(process.env.TILE_CACHE || 64) })
   : await openGob(gobPath, { tileCacheSize: 1024 });
-// The tiles' ID schemes (tools/gob-lite/tileids.mjs), as index.json names them.
-const SCHEME_OMT = 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)';
-const SCHEME_PM = 'protomaps: (1 node, 2 way, 3 relation) * 2^44 + osm id';
 // The tiles' IDs, by type: sorted, in shared memory (for the worker threads), looked up by halving.
 const sortedIn = (a) => ({ a, has(x) { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === x) return true; if (a[m] < x) lo = m + 1; else hi = m - 1; } return false; } });
 const shared = (n) => new Float64Array(new SharedArrayBuffer(8 * n));
@@ -37,15 +34,11 @@ let ids, inTiles;
 if (W) { ids = W.ids; inTiles = W.inTiles.map(sortedIn); }
 else {
   const sets = [new Set(), new Set(), new Set()];
-  let scheme;
   for (const f of idsPath.split(',')) {
     ids = JSON.parse(await readFile(f, 'utf8'));
-    const s = ids.scheme === 'protomaps' ? SCHEME_PM : SCHEME_OMT;
-    if (scheme && s !== scheme) throw new Error(`${f}: its tiles' IDs are in another scheme than the others'`);
-    scheme = s;
     ids.node.forEach((x) => sets[0].add(x)); ids.way.forEach((x) => sets[1].add(x)); ids.relation.forEach((x) => sets[2].add(x));
   }
-  ids = { zoom: ids.zoom, scheme };
+  ids = { zoom: ids.zoom };
   inTiles = sets.map((set) => { const a = shared(set.size); let i = 0; for (const x of set) a[i++] = x; return sortedIn(a.sort()); });
 }
 const TYPES = ['node', 'way', 'relation'];
@@ -356,7 +349,7 @@ for (const r of results) for (const [id, v] of r.incomplete) incomplete.set(id, 
 for (const r of results) for (const t of r.extra) extra.add(t);
 await writeFile(`${outDir}/index.json`, JSON.stringify({
   format: 'goblin-0', tileExt: 'json.zst', source: { guid: gob.info.guid, revision: gob.info.revision, timestamp: gob.info.timestamp },
-  tileIds: { zoom: ids.zoom, scheme: ids.scheme },
+  tileIds: { zoom: ids.zoom, scheme: 'openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)' },
   // What the extract holds (EXTENT=w,s,e,n, the box it was cut to): queries elsewhere go to the GOB.
   ...(process.env.EXTENT ? { extent: process.env.EXTENT.split(',').map(Number) } : {}),
   tiles: index,

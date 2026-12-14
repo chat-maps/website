@@ -22,7 +22,6 @@ mod records;
 mod themed;
 mod themes;
 mod tile;
-mod tileids;
 
 use archive::Archive;
 use build::{Ctx, Grid, Stats};
@@ -130,22 +129,12 @@ fn pass1(gob: &Archive, tips: &[u32]) -> Grid {
     Grid { sx, sy, sk, sc, cell_keys, cell_from }
 }
 
-/// The tiles' ID schemes (tools/gob-lite/tileids.mjs), as index.json names them.
-const SCHEME_OMT: &str = "openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)";
-const SCHEME_PM: &str = "protomaps: (1 node, 2 way, 3 relation) * 2^44 + osm id";
-
-fn load_ids(paths: &str) -> (u64, &'static str, [Vec<u64>; 3]) {
+fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3]) {
     let mut sets: [Vec<u64>; 3] = [Vec::new(), Vec::new(), Vec::new()];
     let mut zoom = 0;
-    let mut scheme: Option<&'static str> = None;
     for p in paths.split(',') {
         let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{p}: {e}"))).unwrap();
         zoom = v["zoom"].as_u64().unwrap_or(0);
-        let this = if v["scheme"].as_str() == Some("protomaps") { SCHEME_PM } else { SCHEME_OMT };
-        if scheme.is_some_and(|s| s != this) {
-            panic!("{p}: its tiles' IDs are in another scheme than the others'");
-        }
-        scheme = Some(this);
         for (k, set) in ["node", "way", "relation"].iter().zip(sets.iter_mut()) {
             set.extend(v[*k].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as u64));
         }
@@ -154,7 +143,7 @@ fn load_ids(paths: &str) -> (u64, &'static str, [Vec<u64>; 3]) {
         s.sort_unstable();
         s.dedup();
     }
-    (zoom, scheme.unwrap_or(SCHEME_OMT), sets)
+    (zoom, sets)
 }
 
 /// A JS Date's JSON (ISO 8601, UTC, milliseconds).
@@ -177,10 +166,6 @@ fn iso(ms: i64) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if (args.len() == 4 || args.len() == 5) && args[1] == "tileids" {
-        tileids::run(&args[2], &args[3], args.get(4).map_or(14, |z| z.parse().unwrap()));
-        return;
-    }
     if args.len() == 4 && args[1] == "themed" {
         themed::run(&args[2], &args[3]);
         return;
@@ -225,7 +210,7 @@ fn main() {
     if jobs > 1 {
         println!("{jobs} threads");
     }
-    let (ids_zoom, ids_scheme, in_tiles) = load_ids(ids_path);
+    let (ids_zoom, in_tiles) = load_ids(ids_path);
     let grid = pass1(&gob, &tips);
     println!("{} tagged points and ways, {} cells", grid.sx.len(), grid.cell_keys.len());
     let t1 = t0.elapsed();
@@ -278,9 +263,7 @@ fn main() {
     json::string(&mut idx, &iso(h.timestamp));
     idx.push_str("},\"tileIds\":{\"zoom\":");
     json::int(&mut idx, ids_zoom);
-    idx.push_str(",\"scheme\":");
-    json::string(&mut idx, ids_scheme);
-    idx.push('}');
+    idx.push_str(",\"scheme\":\"openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)\"}");
     if let Ok(ext) = std::env::var("EXTENT") {
         if !ext.is_empty() {
             idx.push_str(",\"extent\":[");
