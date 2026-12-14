@@ -32,17 +32,21 @@ If the vector tiles don't help us, we'll have to store buildings ourselves.
 
 ### Coarser geometry where possible
 
-We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. If we naively adopt a 2 m resolution, what happens?
+We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8MB to store.
+
+If we naively adopt a 2 m resolution, what happens?
 
 ![A Waterloo backyard shed vanishes on a 2 m grid](https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp "Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")
 
-Hmm, small sheds are lost. Also buildings lose their right angles, which looks a little wonky.
+Huge space savings: down to 0.47 MB.
+
+But small sheds are lost because they can literally no longer be represented with the new coordinate system. Also buildings lose their right angles, which looks a little wonky.
 
 One problem at a time. What if we default to 2 m, but fall back to 1 m for shapes that would be lost?
 
 ![The same shed kept by falling back to 1 m](https://files.furfle.com/site/blog/shed-1m-fallback.f71bac2569.webp "Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")
 
-OK, better. Still looks a bit wonky, and still uses a fair bit of space, though.
+OK, better and basically the same size. Still looks a bit wonky, though.
 
 ### Simplified geometry for more savings
 
@@ -62,7 +66,7 @@ The simplification we used was [Douglas–Peucker](https://en.wikipedia.org/wiki
 
 It looks so much better!
 
-Does it help us with storage cost?
+But what does it cost?
 
 | Encoding (Waterloo) | Size | Lost | Off by (90%) | Still square |
 | --- | --- | --- | --- | --- |
@@ -73,4 +77,6 @@ Does it help us with storage cost?
 | 1 m + simplify to 5 m | 0.47 MB | 0 | 3.0 m | 30% |
 | Right angles, 0.5 m steps | 0.57 MB | 0 | 0.3 m | 100% |
 
-Yes: right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.
+Not bad! Right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.
+
+Compared against raw OSM encoding, it's about 70% cheaper for comparable accuracy.

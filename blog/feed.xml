@@ -27,12 +27,14 @@
 &lt;h2 id=&quot;store-our-own-geometry&quot;&gt;Store our own geometry&lt;/h2&gt;
 &lt;p&gt;If the vector tiles don&amp;#39;t help us, we&amp;#39;ll have to store buildings ourselves.&lt;/p&gt;
 &lt;h3 id=&quot;coarser-geometry-where-possible&quot;&gt;Coarser geometry where possible&lt;/h3&gt;
-&lt;p&gt;We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. If we naively adopt a 2 m resolution, what happens?&lt;/p&gt;
+&lt;p&gt;We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8MB to store.&lt;/p&gt;
+&lt;p&gt;If we naively adopt a 2 m resolution, what happens?&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp&quot; alt=&quot;A Waterloo backyard shed vanishes on a 2 m grid&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
-&lt;p&gt;Hmm, small sheds are lost. Also buildings lose their right angles, which looks a little wonky.&lt;/p&gt;
+&lt;p&gt;Huge space savings: down to 0.47 MB.&lt;/p&gt;
+&lt;p&gt;But small sheds are lost because they can literally no longer be represented with the new coordinate system. Also buildings lose their right angles, which looks a little wonky.&lt;/p&gt;
 &lt;p&gt;One problem at a time. What if we default to 2 m, but fall back to 1 m for shapes that would be lost?&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/shed-1m-fallback.f71bac2569.webp&quot; alt=&quot;The same shed kept by falling back to 1 m&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
-&lt;p&gt;OK, better. Still looks a bit wonky, and still uses a fair bit of space, though.&lt;/p&gt;
+&lt;p&gt;OK, better and basically the same size. Still looks a bit wonky, though.&lt;/p&gt;
 &lt;h3 id=&quot;simplified-geometry-for-more-savings&quot;&gt;Simplified geometry for more savings&lt;/h3&gt;
 &lt;p&gt;Coarser geometry decreases the cost of storing a node, but doesn&amp;#39;t decrease the number of nodes we store.&lt;/p&gt;
 &lt;p&gt;Next, I wondered: could we also simplify the geometry?&lt;/p&gt;
@@ -42,7 +44,7 @@
 &lt;p&gt;The simplification we used was &lt;a href=&quot;https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm&quot;&gt;Douglas–Peucker&lt;/a&gt;. It works well for natural shapes and large political boundaries, but falls down a bit for small man-made constructs. Instead, we can exploit the fact that buildings tend to have lots of right angles. Rather than encoding the points that represent the building, we can express it as a sequence of runs and turns:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whistler-right-angles.208bcce45f.webp&quot; alt=&quot;A Whistler house: OSM, 5 m simplify on a 1 m grid, right angles&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
 &lt;p&gt;It looks so much better!&lt;/p&gt;
-&lt;p&gt;Does it help us with storage cost?&lt;/p&gt;
+&lt;p&gt;But what does it cost?&lt;/p&gt;
 &lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
@@ -96,7 +98,8 @@
 &lt;td&gt;100%&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;&lt;/table&gt;
-&lt;p&gt;Yes: right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.&lt;/p&gt;</content>
+&lt;p&gt;Not bad! Right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.&lt;/p&gt;
+&lt;p&gt;Compared against raw OSM encoding, it&amp;#39;s about 70% cheaper for comparable accuracy.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>`@cldellow/places`: a reusable autosuggest/boundary library</title>

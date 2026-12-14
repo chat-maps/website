@@ -39,12 +39,14 @@
 <h2 id="store-our-own-geometry">Store our own geometry</h2>
 <p>If the vector tiles don&#39;t help us, we&#39;ll have to store buildings ourselves.</p>
 <h3 id="coarser-geometry-where-possible">Coarser geometry where possible</h3>
-<p>We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. If we naively adopt a 2 m resolution, what happens?</p>
+<p>We can save a bit by compromising on accuracy. OSM has, roughly, 1.1 cm resolution. For my hometown of Waterloo, it costs about 1.8MB to store.</p>
+<p>If we naively adopt a 2 m resolution, what happens?</p>
 <figure><img src="https://files.furfle.com/site/blog/shed-2m-grid.1af1968bb2.webp" alt="A Waterloo backyard shed vanishes on a 2 m grid"><small class="credit">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small></figure>
-<p>Hmm, small sheds are lost. Also buildings lose their right angles, which looks a little wonky.</p>
+<p>Huge space savings: down to 0.47 MB.</p>
+<p>But small sheds are lost because they can literally no longer be represented with the new coordinate system. Also buildings lose their right angles, which looks a little wonky.</p>
 <p>One problem at a time. What if we default to 2 m, but fall back to 1 m for shapes that would be lost?</p>
 <figure><img src="https://files.furfle.com/site/blog/shed-1m-fallback.f71bac2569.webp" alt="The same shed kept by falling back to 1 m"><small class="credit">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small></figure>
-<p>OK, better. Still looks a bit wonky, and still uses a fair bit of space, though.</p>
+<p>OK, better and basically the same size. Still looks a bit wonky, though.</p>
 <h3 id="simplified-geometry-for-more-savings">Simplified geometry for more savings</h3>
 <p>Coarser geometry decreases the cost of storing a node, but doesn&#39;t decrease the number of nodes we store.</p>
 <p>Next, I wondered: could we also simplify the geometry?</p>
@@ -54,7 +56,7 @@
 <p>The simplification we used was <a href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas–Peucker</a>. It works well for natural shapes and large political boundaries, but falls down a bit for small man-made constructs. Instead, we can exploit the fact that buildings tend to have lots of right angles. Rather than encoding the points that represent the building, we can express it as a sequence of runs and turns:</p>
 <figure><img src="https://files.furfle.com/site/blog/whistler-right-angles.208bcce45f.webp" alt="A Whistler house: OSM, 5 m simplify on a 1 m grid, right angles"><small class="credit">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small></figure>
 <p>It looks so much better!</p>
-<p>Does it help us with storage cost?</p>
+<p>But what does it cost?</p>
 <table>
 <thead>
 <tr>
@@ -108,7 +110,8 @@
 <td>100%</td>
 </tr>
 </tbody></table>
-<p>Yes: right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.</p>
+<p>Not bad! Right-angle-run encoding costs a little more (0.57 MB vs 0.47 MB) than the wonky building encoding, but buys a lot of accuracy.</p>
+<p>Compared against raw OSM encoding, it&#39;s about 70% cheaper for comparable accuracy.</p>
 </article>
 <hr />
 <p><a href="/blog">← All posts</a></p>
