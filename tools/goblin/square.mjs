@@ -29,8 +29,9 @@ function directed(a, b, limit) {
   // The nearest edge of b, or (as soon as one is) any as near as the worst so far.
   const at = (x, y) => {
     let best = Infinity;
+    const start = near; // (every edge once, from the last one nearest)
     for (let n = 0; n < nb; n++) {
-      const j = (near + n) % nb;
+      const j = (start + n) % nb;
       const [ax, ay] = b[j], dx = b[j + 1][0] - ax, dy = b[j + 1][1] - ay, L2 = dx * dx + dy * dy;
       let t = L2 > 0 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
       if (t < 0) t = 0; else if (t > 1) t = 1;
