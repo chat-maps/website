@@ -1,12 +1,12 @@
 // Collects the OSM IDs in a local PMTiles archive's tiles at one zoom (default 14), in either of
-// two schemes, told apart by the IDs:
+// two schemes, told apart by the archive's metadata (name "Protomaps Basemap": protomaps):
 //   openmaptiles (Planetiler's OpenMapTiles profile, as OpenFreeMap): feature id = OSM id * 10 +
 //     (1 node, 2 way, 3 relation; 0 for merged features, which keep one source way's id)
 //   protomaps (the Protomaps basemap): feature id = (1 node, 2 way, 3 relation) * 2^44 + OSM id;
-//     merged and other features have IDs under 2^44 (OSM IDs are far below that, and
-//     OpenMapTiles' IDs too)
+//     merged and other features have IDs under 2^44
+// (A Protomaps archive's OSM time, from its metadata, is kept too: "osm".)
 //   node tools/gob-lite/tileids.mjs ARCHIVE.pmtiles OUT.json [ZOOM]
-import { open, writeFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { readTile } from './mvt.mjs';
 
@@ -30,7 +30,10 @@ let first = 0; for (let t = 0; t < Z; t++) first += 4 ** t;
 const last = first + 4 ** Z;
 const ids = { node: new Set(), way: new Set(), relation: new Set(), other: 0 };
 const PM = 2 ** 44;
-let scheme = "openmaptiles";
+let meta = await get(u64(24), u64(32));
+meta = JSON.parse(unz(meta, H.ic));
+const scheme = meta.name === "Protomaps Basemap" ? "protomaps" : "openmaptiles";
+const osmTime = meta["planetiler:osm:osmosisreplicationtime"];
 const byLayer = {};
 let tiles = 0;
 async function walk(entries) {
@@ -42,11 +45,7 @@ async function walk(entries) {
     for (const [name, L] of Object.entries(layers)) for (const f of L.features) {
       if (f.id === undefined) continue;
       let type, osm;
-      if (f.id >= PM) {
-        // (The first Protomaps ID: any taken as OpenMapTiles' before it were merged ones.)
-        if (scheme !== "protomaps") { scheme = "protomaps"; ids.other += ids.node.size + ids.way.size + ids.relation.size; ids.node.clear(); ids.way.clear(); ids.relation.clear(); }
-        type = Math.floor(f.id / PM); osm = f.id % PM;
-      } else if (scheme === "protomaps") type = 0;
+      if (scheme === "protomaps") { type = Math.floor(f.id / PM); osm = f.id % PM; }
       else { type = f.id % 10; osm = Math.floor(f.id / 10); }
       // 0: merged features (buildings, lines) keep one source way's id, but the app
       // can't pick one way out of them (js/goblin/index.js SUFFIX): counted as other, so
@@ -60,4 +59,16 @@ async function walk(entries) {
 await walk(parseDir(unz(await get(H.rootOfs, H.rootLen), H.ic)));
 console.log(`z${Z} (${scheme}): ${tiles} tiles; ids: ${ids.node.size} nodes, ${ids.way.size} ways, ${ids.relation.size} relations, ${ids.other} other`);
 console.log('features by layer:', JSON.stringify(byLayer));
-await writeFile(out, JSON.stringify({ zoom: Z, ...(scheme === "protomaps" ? { scheme } : {}), node: [...ids.node], way: [...ids.way], relation: [...ids.relation] }));
+// Written a piece at a time: a country's IDs as one string would be longer than a JS string can be.
+const fo = await open(out, 'w');
+await fo.write(JSON.stringify({ zoom: Z, ...(scheme === "protomaps" ? { scheme, osm: osmTime } : {}) }).slice(0, -1));
+for (const k of ['node', 'way', 'relation']) {
+  await fo.write(`,"${k}":[`);
+  let batch = [], first = true;
+  const flush = async () => { if (batch.length) { await fo.write((first ? '' : ',') + batch.join(',')); first = false; batch = []; } };
+  for (const x of ids[k]) { batch.push(x); if (batch.length === 1e6) await flush(); }
+  await flush();
+  await fo.write(']');
+}
+await fo.write('}');
+await fo.close();
