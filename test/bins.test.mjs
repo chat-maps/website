@@ -14,10 +14,19 @@ test("equal steps are a tidy width over the values", () => {
   assert.deepEqual(equalBreaks([0, 17, 55, 100]), { start: 0, tops: [20, 40, 60, 80, 100] });
   assert.deepEqual(equalBreaks([14, 50, 100]), { start: 0, tops: [20, 40, 60, 80, 100] });
   assert.deepEqual(equalBreaks([31000, 62000, 140000]), { start: 25000, tops: [50000, 75000, 100000, 125000, 150000] });
-  assert.deepEqual(equalBreaks([0.2, 0.5, 0.9]), { start: 0.2, tops: [0.4, 0.6, 0.8, 1] });
+  assert.deepEqual(equalBreaks([0.2, 0.5, 0.9], 5, { exact: false }), { start: 0.2, tops: [0.4, 0.6, 0.8, 1] }, "no count asked for: tidy, up to 5");
   assert.deepEqual(equalBreaks([3, 3]), { start: 3, tops: [3] });
   assert.deepEqual(equalBreaks([]), { start: 0, tops: [] });
-  assert.ok(equalBreaks([1, 2, 3, 97, 1234], 7).tops.length <= 7);
+  // Exactly as many as asked: tidy if a tidy width makes that many, else an even split.
+  assert.deepEqual(equalBreaks([0, 55, 100], 4).tops, [25, 50, 75, 100]);
+  assert.deepEqual(equalBreaks([0, 55, 100], 10).tops, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+  assert.deepEqual(equalBreaks([0, 55, 100], 2).tops, [50, 100]);
+  assert.deepEqual(equalBreaks([0, 55, 100], 3).tops.map((x) => +x.toFixed(1)), [33.3, 66.7, 100]);
+  for (let n = 2; n <= 10; n++) for (const v of [[0, 55, 100], [14, 100], [31000, 140000], [0.2, 0.9], [1, 1234]]) {
+    const { start, tops } = equalBreaks(v, n);
+    assert.equal(tops.length, n, `${n} ranges over ${v}`);
+    assert.ok(start <= Math.min(...v) && tops.at(-1) >= Math.max(...v), `${n} ranges cover ${v}`);
+  }
 });
 
 test("a number field's ranges: quantiles unless the layer says equal steps; a count of them", () => {
@@ -27,6 +36,7 @@ test("a number field's ranges: quantiles unless the layer says equal steps; a co
   assert.deepEqual(labels(), ["0%–4%", "17%–22%", "35%–58%", "61%–79%", "95%–100%", "no data"]);
   assert.deepEqual(labels({ method: "equal" }), ["0%–20%", "20%–40%", "40%–60%", "60%–80%", "80%–100%", "no data"]);
   assert.deepEqual(labels({ method: "quantile", count: 2 }), ["0%–35%", "58%–100%", "no data"]);
+  assert.deepEqual(labels({ method: "equal", count: 3 }), ["0%–33.3%", "33.3%–66.7%", "66.7%–100%", "no data"]);
   // More ranges than the palette's colours: blends between them, low to high.
   const ten = fitFields([f], feats, { method: "equal", count: 10 })[0].classes;
   assert.equal(ten.length, 11);

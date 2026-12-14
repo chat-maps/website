@@ -202,22 +202,28 @@ export function quantileBreaks(values, n = 5) {
 }
 
 /**
- * Ranges of the same width, a tidy one (1, 2, 2.5 or 5 times a power of
- * ten), over the values: { start, tops }, at most `n` ranges. Percentages
- * that span most of 0–100 get 0–20, 20–40, ….
+ * `n` ranges of the same width over the values: { start, tops }. A tidy
+ * width (1, 2, 2.5 or 5 times a power of ten) if one makes exactly `n`
+ * (0–20, 20–40, … for percentages in fives); else the values' span, rounded
+ * out a little, split evenly (0–33.3, 33.3–66.7, 66.7–100). `exact` false
+ * (no count asked for): the tidy width making the most ranges up to `n`.
  */
-export function equalBreaks(values, n = 5) {
+export function equalBreaks(values, n = 5, { exact = true } = {}) {
   const v = values.filter(Number.isFinite);
   if (!v.length) return { start: 0, tops: [] };
   const lo = Math.min(...v), hi = Math.max(...v);
   if (lo === hi) return { start: lo, tops: [hi] };
-  const tidy = (x) => { const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((t) => t >= x - 1e-9 * p); };
-  for (let step = tidy((hi - lo) / n); ; step = tidy(step * 1.0001)) {
+  const fix = (x) => +x.toPrecision(12);
+  const p = 10 ** Math.floor(Math.log10((hi - lo) / n));
+  for (const step of [1, 2, 2.5, 5, 10, 20, 25, 50].map((m) => m * p)) {
     const start = Math.floor(lo / step) * step;
     const count = Math.max(1, Math.ceil((hi - start) / step - 1e-9));
-    // (Starting at a multiple of the step may need one more: then a wider step.)
-    if (count <= n) return { start, tops: Array.from({ length: count }, (_, i) => +(start + (i + 1) * step).toPrecision(12)) };
+    if (count === n || (!exact && count < n)) return { start: fix(start), tops: Array.from({ length: count }, (_, i) => fix(start + (i + 1) * step)) };
   }
+  const q = 10 ** (Math.floor(Math.log10(hi - lo)) - 1);
+  const start = Math.floor(lo / q) * q, end = Math.ceil(hi / q) * q;
+  const step = (end - start) / n;
+  return { start: fix(start), tops: Array.from({ length: n }, (_, i) => fix(start + (i + 1) * step)) };
 }
 
 /** How a layer's number fields are cut into ranges: its style.bins, checked. */
@@ -239,7 +245,8 @@ function numberClasses(f, values, bins) {
   const v = values.filter(Number.isFinite).sort((a, b) => a - b);
   const { method, count } = binsOf(bins);
   const n = count || f.bins || 5;
-  const equal = method === "equal" ? equalBreaks(v, n) : null;
+  // (Equal steps: exactly as many ranges as asked for; else as many tidy ones as fit in the usual.)
+  const equal = method === "equal" ? equalBreaks(v, n, { exact: !!count }) : null;
   const breaks = equal ? equal.tops : quantileBreaks(v, n);
   const colors = f.colors || NUMBER_COLORS;
   const classes = breaks.map((top, i) => {
