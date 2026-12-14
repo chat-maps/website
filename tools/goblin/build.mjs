@@ -51,7 +51,7 @@ const TOL = 4.5e-5; // ~5 m in degrees of latitude
 // feature drawn from them keeps a coarse outline too: simplified to ~a pixel at zoom
 // 12, in ~10 m steps. Under a few pixels across it's a dot instead. OVERVIEW=0: none.
 const OVERVIEW = process.env.OVERVIEW !== '0';
-const TOL_O = 1.3e-4, MIN_O = 4e-4;
+const TOL_O = +(process.env.TOL_O || 1.3e-4), MIN_O = +(process.env.MIN_O || 4e-4);
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 
 function simplify(pts, tol = TOL) {
