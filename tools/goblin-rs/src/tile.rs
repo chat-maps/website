@@ -61,7 +61,8 @@ impl Relation {
 pub struct Tile {
     bytes: Vec<u8>,
     pub ids: Vec<u64>,
-    pub tags: Vec<Option<Tags>>,
+    /// Each feature's tag table, where it is in `bytes` (NO_TAGS: none), read by `tags`.
+    tags: Vec<u32>,
     xs: Vec<i32>,
     ys: Vec<i32>,
     geom: Vec<u32>,
@@ -73,6 +74,8 @@ pub struct Tile {
     pub way_count: u32,
     pub exports: Vec<i32>,
     local: Vec<Str>,
+    /// Every feature's tags, read once (by keep_tags) for those that read them often.
+    kept: std::sync::OnceLock<Vec<Option<Tags>>>,
     /// What it holds on the heap, in bytes (about): see heap_bytes.
     heap: usize,
 }
@@ -117,8 +120,31 @@ fn set_tag(tags: &mut Vec<(Str, Str)>, k: Str, v: Str) {
     }
 }
 
-/// A tag table (`heap`: what it allocates, added to).
-fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str], heap: &mut usize) -> Tags {
+/// A feature without tags (in Tile::tags).
+const NO_TAGS: u32 = u32::MAX;
+
+/// Past a tag table, reading nothing from it.
+fn skip_tag_table(r: &mut ByteReader) {
+    let tagged = r.varint();
+    let size = tagged - (tagged & 1);
+    let mut used = 0;
+    if tagged & 1 != 0 {
+        let local_size = r.varint() * 2;
+        while used < local_size {
+            let ty = r.varint() & 3;
+            r.varint();
+            used += 6 + (ty & 2);
+        }
+    }
+    while used < size {
+        let ty = r.varint() & 3;
+        r.varint();
+        used += 4 + (ty & 2);
+    }
+}
+
+/// A tag table.
+fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str]) -> Tags {
     let tagged = r.varint();
     let size = tagged - (tagged & 1);
     let mut tags = Vec::new();
@@ -129,11 +155,7 @@ fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str], heap: &mut usize
             let key_bits = r.varint();
             let ty = key_bits & 3;
             let v = r.varint();
-            let value = tag_value(ty, v, g, local);
-            if ty & 1 == 0 {
-                *heap += str_heap(&value);
-            }
-            set_tag(&mut tags, local[(key_bits >> 2) as usize].clone(), value);
+            set_tag(&mut tags, local[(key_bits >> 2) as usize].clone(), tag_value(ty, v, g, local));
             used += 6 + (ty & 2);
         }
     }
@@ -143,15 +165,9 @@ fn read_tag_table(r: &mut ByteReader, g: &[Str], local: &[Str], heap: &mut usize
         prev_key = key_bits & 0xfffc;
         let ty = key_bits & 3;
         let v = r.varint();
-        let value = tag_value(ty, v, g, local);
-        if ty & 1 == 0 {
-            *heap += str_heap(&value);
-        }
-        set_tag(&mut tags, g[((key_bits & 0xffff_ffff) >> 2) as usize].clone(), value);
+        set_tag(&mut tags, g[((key_bits & 0xffff_ffff) >> 2) as usize].clone(), tag_value(ty, v, g, local));
         used += 4 + (ty & 2);
     }
-    // (The Arc's counts and the Vec, then its pairs.)
-    *heap += 16 + 24 + MALLOC + if tags.capacity() > 0 { tags.capacity() * std::mem::size_of::<(Str, Str)>() + MALLOC } else { 0 };
     Arc::new(tags)
 }
 
@@ -206,7 +222,7 @@ fn skip_member_table(r: &mut ByteReader, size: u64) {
     }
 }
 
-pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, String> {
+pub fn decode_tile(bytes: Vec<u8>, bounds: &Box) -> Result<Tile, String> {
     let mut r = ByteReader::new(&bytes, 0);
     // 1. Feature index
     let count = r.varint() as usize;
@@ -244,7 +260,14 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     let mut heap: usize = local.iter().map(|s| str_heap(s)).sum();
     // 3. Shared tag tables
     let n = r.varint() as usize;
-    let tables: Vec<Tags> = (0..n).map(|_| read_tag_table(&mut r, g, &local, &mut heap)).collect();
+    // (Where each is: its tags are read when asked for, by Tile::tags.)
+    let tables: Vec<u32> = (0..n)
+        .map(|_| {
+            let at = r.p as u32;
+            skip_tag_table(&mut r);
+            at
+        })
+        .collect();
     // 4. Shared relation tables (where they are)
     let n = r.varint();
     let mut rel_tables = Vec::with_capacity(n as usize);
@@ -254,7 +277,7 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
         skip_relation_table(&mut r, size);
     }
     // 5. Feature records
-    let mut tags = vec![None; count];
+    let mut tags = vec![NO_TAGS; count];
     let mut xs = vec![0i32; count];
     let mut ys = vec![0i32; count];
     let mut geom = vec![0u32; count];
@@ -270,7 +293,13 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
         }
         let flags = r.u8();
         if flags & TAGS_CHANGED != 0 {
-            tags[i] = Some(if flags & SHARED_TAGS != 0 { tables[r.varint() as usize].clone() } else { read_tag_table(&mut r, g, &local, &mut heap) });
+            tags[i] = if flags & SHARED_TAGS != 0 {
+                tables[r.varint() as usize]
+            } else {
+                let at = r.p as u32;
+                skip_tag_table(&mut r);
+                at
+            };
         }
         if flags & RELATIONS_CHANGED != 0 {
             let v = r.varint();
@@ -358,7 +387,7 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
     // The Vecs (each one allocation) and the relations' table (hashbrown: a byte of control per slot).
     heap += bytes.capacity()
         + 8 * ids.capacity()
-        + 8 * tags.capacity()
+        + 4 * tags.capacity()
         + 4 * (xs.capacity() + ys.capacity() + geom.capacity() + exports.capacity())
         + has_pos.capacity()
         + area.capacity()
@@ -366,17 +395,40 @@ pub fn decode_tile(bytes: Vec<u8>, g: &[Str], bounds: &Box) -> Result<Tile, Stri
         + std::mem::size_of::<Str>() * local.capacity()
         + relations.capacity() * (std::mem::size_of::<(u32, Relation)>() + 1)
         + 10 * MALLOC;
-    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, heap })
+    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, kept: std::sync::OnceLock::new(), heap })
 }
 
 impl Tile {
     /// What it holds on the heap, in bytes, about: its Vecs' capacities, its relations'
-    /// table, its tag tables and the strings they made (not the GOB's shared strings).
+    /// table and its local strings (not the GOB's shared strings; tags are read
+    /// when asked for, and not kept).
     pub fn heap_bytes(&self) -> usize {
         self.heap
     }
     pub fn count(&self) -> usize {
         self.ids.len()
+    }
+    /// Feature i's tags (`g`: the GOB's shared strings), read from the tile's bytes.
+    pub fn tags(&self, i: usize, g: &[Str]) -> Option<Tags> {
+        let at = self.tags[i];
+        (at != NO_TAGS).then(|| read_tag_table(&mut ByteReader::new(&self.bytes, at as usize), g, &self.local))
+    }
+    /// Read every feature's tags now, and keep them, for kept_tags.
+    pub fn keep_tags(&self, g: &[Str]) {
+        self.kept.get_or_init(|| {
+            // (A shared table, read once: its features share it.)
+            let mut read: std::collections::HashMap<u32, Tags> = std::collections::HashMap::new();
+            (0..self.count())
+                .map(|i| {
+                    let at = self.tags[i];
+                    (at != NO_TAGS).then(|| read.entry(at).or_insert_with(|| read_tag_table(&mut ByteReader::new(&self.bytes, at as usize), g, &self.local)).clone())
+                })
+                .collect()
+        });
+    }
+    /// Feature i's tags, as keep_tags kept them.
+    pub fn kept_tags(&self, i: usize) -> &[(Str, Str)] {
+        self.kept.get().expect("keep_tags first")[i].as_ref().map_or(&[][..], |t| t.as_slice())
     }
     pub fn type_of(&self, i: usize) -> u8 {
         if i < self.node_count as usize {

@@ -125,13 +125,13 @@ impl<'a> Ctx<'a> {
     /// A tile, decoded (or from the cache).
     fn load(&self, tip: u32) -> Option<Arc<Tile>> {
         let info: TileInfo = *self.gob.info.get(&tip)?;
-        self.tiles.get(tip, &|| decode_tile(self.gob.tile_bytes(tip).ok()?, &self.strings, &info.bounds).ok())
+        self.tiles.get(tip, &|| decode_tile(self.gob.tile_bytes(tip).ok()?, &info.bounds).ok())
     }
 
     /// A tile's tagged points, by cell. (Its tile kept too: built in the order of
     /// where they are, a neighbour's is wanted again soon, to build it.)
     fn grid(&self, tip: u32) -> Arc<Grid> {
-        self.points.get(tip, &|| Grid::new(&self.load(tip).map_or_else(Vec::new, |t| points_of(&t, &self.tagged))))
+        self.points.get(tip, &|| Grid::new(&self.load(tip).map_or_else(Vec::new, |t| points_of(&t, &self.strings, &self.tagged))))
     }
 
     /// Anything tagged inside (but not on its outline)? `me`: its own point's
@@ -576,8 +576,8 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
     let mut out = String::from("[");
     let mut count = 0;
     for i in 0..tile.count() {
-        let Some(raw) = &tile.tags[i] else { continue };
-        let Some(tags) = clean(raw) else { continue };
+        let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
+        let Some(tags) = clean(&raw) else { continue };
         let ty = tile.type_of(i);
         let id = tile.ids[i];
         let mut rec = Rec::new(TYPES[ty as usize], id, tags);
@@ -727,7 +727,7 @@ mod tests {
 
     /// A tile with no features (and so a few hundred bytes).
     fn empty() -> Option<Tile> {
-        Some(decode_tile(vec![0; 6], &[], &Box { min_x: 0, min_y: 0, max_x: 0, max_y: 0 }).unwrap())
+        Some(decode_tile(vec![0; 6], &Box { min_x: 0, min_y: 0, max_x: 0, max_y: 0 }).unwrap())
     }
 
     #[test]

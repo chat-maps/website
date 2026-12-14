@@ -404,9 +404,9 @@ fn check_points(path: &str) {
     // How far (in degrees, the most of either axis) each of a tile's points is outside it.
     let scan = |tip: u32| -> Vec<(f64, f64, f64, f64)> {
         let info = gob.info[&tip];
-        let tile = decode_tile(gob.tile_bytes(tip).unwrap(), &strings, &info.bounds).unwrap();
+        let tile = decode_tile(gob.tile_bytes(tip).unwrap(), &info.bounds).unwrap();
         let [w, s, e, n] = mercator::bbox_from_box(&info.bounds);
-        let pts = points::points_of(&tile, &tagged);
+        let pts = points::points_of(&tile, &strings, &tagged);
         pts.chunks_exact(3).map(|c| (c[2], (w - c[0]).max(c[0] - e).max(s - c[1]).max(c[1] - n).max(0.0), c[0], c[1])).collect()
     };
     let parts: Vec<(usize, Vec<(f64, f64, f64, f64)>)> = tips
