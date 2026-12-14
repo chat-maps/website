@@ -30,11 +30,45 @@
 // first in 2-unit steps, with another bit in its count to say so; and a chunk whose
 // label points are all on that grid (EVEN_POINTS, in the first byte) keeps theirs so
 // too. Lossless still: whatever isn't on the grid is kept as it is.
+//
+// Version 5 (goblin-6) is version 4, and a building's ring can be "square": all its
+// corners right angles (tools/goblin/square.mjs fits it). A line's count is then k * 8
+// + square * 4 + coarse * 2 + closed, and a square ring (closed too) of k corners keeps:
+// its first corner as any first coordinate (in the coordinates, the delta from the
+// last); its angle, 0 to 89 whole degrees anticlockwise from east, in the shapes; then
+// in the coordinates k - 2 zigzag numbers. Its walls W0, W1, … W(k-1) go round by turns
+// along the angle (W0, W2, …) and across it (W1, W3, …), and its corners are where each
+// meets the next: the first W0 and W1, the last W(k-1) and W0. Each number, for W2 to
+// W(k-1), is where that wall is (in 0.5 m steps, square to it) from the wall two before;
+// where W0 and W1 are is the first corner's, and the way back to them is left out. Turned
+// by -angle, then, W0 is y = 0, W1 x = 0, W2 y = 0.5 * the first number, and so on
+// (squareRing). After the ring, the next coordinate is a delta from its first corner.
+// A record's box takes in its corners rounded to 1e-5° (as stored() works it out).
+// Metres to degrees: 111195 m a degree of latitude, times cos(latitude) of longitude,
+// at the first corner's latitude; Math.cos and Math.sin (tools/goblin-rs, the same).
+// (tools/goblin/build.mjs keeps a record's square rings' numbers in its `sq`: one per
+// line of its g, in the order they're written here, 0 or [angle, ...numbers]; the
+// line's coordinates are squareRing's.)
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
 const Q = 1e5;
 const q = (v) => Math.round(v * Q);
+
+// A square ring's corners (version 5), closed: from its first corner (x0, y0, in 1e-5°),
+// its angle (whole degrees) and its walls' numbers (above).
+export const METRES = 111195, STEP = 0.5;
+export function squareRing(x0, y0, angle, d) {
+  const h = [0], v = [0];
+  for (let i = 0; i < d.length; i++) { const a = i % 2 ? v : h; a.push(a[a.length - 1] + d[i]); }
+  const m = h.length, t = (angle * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
+  const kx = METRES * Math.cos(y0 / Q * Math.PI / 180), lon = x0 / Q, lat = y0 / Q;
+  const out = [];
+  const corner = (X, Y) => out.push([lon + (X * c - Y * s) / kx, lat + (X * s + Y * c) / METRES]);
+  for (let j = 0; j < m; j++) { corner(v[j] * STEP, h[j] * STEP); corner(v[j] * STEP, h[(j + 1) % m] * STEP); }
+  out.push([out[0][0], out[0][1]]);
+  return out;
+}
 
 // ---------- writing ----------
 
@@ -119,14 +153,14 @@ function boxOf(g) {
 // A record as version 2 gives it back: with a shape, no point, and its shape's box.
 export function stored(r) {
   if (!r.g) return r;
-  const { p, b, ...out } = r;
+  const { p, b, sq, ...out } = r;
   const box = boxOf(r.g);
   return box ? { ...out, b: box } : out;
 }
 
 // both (version 3 on): the tile with whole tag sets and with key sets, from one pass: { plain, keysets }.
 function encodeColumns(records, version, { keysets = false, both = false } = {}) {
-  const v3 = version >= 3, v4 = version >= 4, keys = v3 && keysets;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, keys = v3 && keysets;
   if (both && !v3) throw new Error("goblin: both needs version 3 or later");
   const streams = v3 ? STREAMS3 : STREAMS;
   const evenPoints = v4 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
@@ -138,17 +172,26 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   let px = 0, py = 0; // the last label point (or, for a record without one, its shape's first coordinate)
   let cx = 0, cy = 0; // the coordinate the next is a delta from
   let first = false; // reading a record's shape, and no coordinate yet
+  let sq = null, li = 0; // (version 5) the record's square rings, by line of its g
   const coord = ([lon, lat]) => {
     const X = q(lon), Y = q(lat); S.coords.sv(X - cx); S.coords.sv(Y - cy); cx = X; cy = Y;
     if (first) { first = false; px = X; py = Y; }
   };
   const line = (pts) => {
+    const square = sq && sq[li++];
     if (!v3) { S.shape.uv(pts.length); pts.forEach(coord); return; }
+    if (v5 && square) {
+      S.shape.uv((square.length + 1) * 8 + 5);
+      S.shape.uv(square[0]);
+      coord(pts[0]);
+      for (let i = 1; i < square.length; i++) S.coords.sv(square[i]);
+      return;
+    }
     const n = pts.length, closed = n > 1 && q(pts[0][0]) === q(pts[n - 1][0]) && q(pts[0][1]) === q(pts[n - 1][1]);
     const k = closed ? n - 1 : n;
     let coarse = v4 && k > 1;
     for (let i = 0; coarse && i < k; i++) if (!even(q(pts[i][0])) || !even(q(pts[i][1]))) coarse = false;
-    S.shape.uv(v4 ? k * 4 + (coarse ? 2 : 0) + (closed ? 1 : 0) : k * 2 + (closed ? 1 : 0));
+    S.shape.uv(v5 ? k * 8 + (coarse ? 2 : 0) + (closed ? 1 : 0) : v4 ? k * 4 + (coarse ? 2 : 0) + (closed ? 1 : 0) : k * 2 + (closed ? 1 : 0));
     if (!coarse) { for (let i = 0; i < k; i++) coord(pts[i]); return; }
     coord(pts[0]);
     for (let i = 1; i < k; i++) { const X = q(pts[i][0]), Y = q(pts[i][1]); S.coords.sv((X - cx) / 2); S.coords.sv((Y - cy) / 2); cx = X; cy = Y; }
@@ -180,9 +223,9 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
       px = cx = X; py = cy = Y;
       if (hasB) { S.boxes.sv(X - q(r.b[0])); S.boxes.sv(Y - q(r.b[1])); S.boxes.sv(q(r.b[2]) - X); S.boxes.sv(q(r.b[3]) - Y); }
     } else {
-      first = true;
+      first = true; sq = r.sq || null; li = 0;
       geom(r.g);
-      first = false;
+      first = false; sq = null;
     }
     if (r.o) geom(r.o);
     if (r.m) {
@@ -207,7 +250,7 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   return tile(keys, parts.sets);
 }
 
-// version: 1 to 4 (above); options (version 3 on): { keysets }.
+// version: 1 to 5 (above); options (version 3 on): { keysets }.
 export function encodeTile(records, version = 1, options) {
   if (version >= 2) return encodeColumns(records, version, options);
   const dict = dictionary(records);
@@ -253,7 +296,7 @@ export function encodeTile(records, version = 1, options) {
 // ---------- reading ----------
 
 function decodeColumns(bytes, version) {
-  const v3 = version >= 3, v4 = version >= 4, streams = v3 ? STREAMS3 : STREAMS;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, streams = v3 ? STREAMS3 : STREAMS;
   const reader = (start) => {
     const r = { p: start };
     r.uv = () => { let v = 0, s = 1, c; do { c = bytes[r.p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
@@ -290,7 +333,16 @@ function decodeColumns(bytes, version) {
     return [cx / Q, cy / Q];
   };
   const line = () => {
-    const u = shape.uv(), closed = v3 && u & 1, coarse = v4 && u & 2, k = v4 ? Math.floor(u / 4) : v3 ? (u - closed) / 2 : u;
+    const u = shape.uv(), closed = v3 && u & 1, coarse = v4 && u & 2, k = v5 ? Math.floor(u / 8) : v4 ? Math.floor(u / 4) : v3 ? (u - closed) / 2 : u;
+    if (v5 && u & 4) {
+      const angle = shape.uv();
+      coord();
+      const x0 = cx, y0 = cy, d = new Array(k - 2);
+      for (let i = 0; i < k - 2; i++) d[i] = coords.sv();
+      const c = squareRing(x0, y0, angle, d);
+      for (const [lon, lat] of c) { const x = q(lon), y = q(lat); if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
+      return c;
+    }
     const c = new Array(closed ? k + 1 : k);
     for (let i = 0; i < k; i++) c[i] = coarse && i ? coord(2) : coord();
     if (closed) c[k] = [c[0][0], c[0][1]];

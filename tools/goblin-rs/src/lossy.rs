@@ -57,7 +57,7 @@ fn round(pts: &[Pt]) -> Vec<Pt> {
     out
 }
 
-fn lossy(pts: &[Pt], ring: bool) -> Vec<Pt> {
+pub fn lossy(pts: &[Pt], ring: bool) -> Vec<Pt> {
     let s = round(&simplify(pts, TOL));
     if ring && s.len() < 4 { round(pts) } else { s }
 }

@@ -2,7 +2,9 @@
 // A tagged feature that the basemap's vector tiles carry (by OSM ID, from tools/gob-lite/tileids.mjs)
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
 // geometry, rounded to ~1 m and simplified to ~5 m. So do buildings, always (the tiles group most of
-// theirs, many to a feature under one's ID). Relations keep their members as IDs.
+// theirs, many to a feature under one's ID); but a building's ring whose corners are all right
+// angles keeps them as such, its walls to 0.5 m (tools/goblin/square.mjs: its `sq`). Relations
+// keep their members as IDs.
 //   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
 // GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
@@ -19,6 +21,7 @@ import { allTiles } from '../../js/gob/archive.js';
 import { bboxFromBox } from '../../js/gob/mercator.js';
 import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
 import { inArea } from '../../js/core/area.js';
+import { fitRing } from './square.mjs';
 
 // A worker thread (see pass 2) is handed what the main thread worked out.
 const W = isMainThread ? null : workerData;
@@ -83,6 +86,25 @@ function lossyGeometry(g) {
   }
   return g;
 }
+// A building's shape: each ring square (tools/goblin/square.mjs) where it fits within
+// 1 m, else as any other's. A relation's ring is tried only if one way makes it (whole:
+// per ring, in order); one that ways make together is kept as any other's. -> { g, sq?
+// (one per ring: 0 or the square ring's numbers), n: [square, tried, joined] }
+function buildingGeometry(g, whole) {
+  if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return { g: lossyGeometry(g), n: [0, 0, 0] };
+  const sq = [], n = [0, 0, 0];
+  let i = 0;
+  const ring = (r) => {
+    const f = !whole || whole[i] ? fitRing(r) : null;
+    n[!whole || whole[i] ? 1 : 2]++; i++;
+    if (!f) { sq.push(0); return lossy(r, true); }
+    sq.push(f.sq); n[0]++;
+    return f.ring;
+  };
+  const out = g.type === 'Polygon' ? { type: 'Polygon', coordinates: g.coordinates.map(ring) } : { type: 'MultiPolygon', coordinates: g.coordinates.map((p) => p.map(ring)) };
+  return n[0] ? { g: out, sq, n } : { g: out, n };
+}
+const keepBuilding = (rec, g, whole) => { const b = buildingGeometry(g, whole); rec.g = b.g; if (b.sq) rec.sq = b.sq; return b.n; };
 // The coarse outline, or none when it would be a dot anyway.
 function overview(g) {
   const [w, s, e, n] = bboxOf(g);
@@ -163,7 +185,8 @@ const noteIncomplete = (id, tags, bb, res) => {
   const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
   incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
 };
-const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0 };
+const countWay = (n) => { stats.square += n[0]; stats.squareTried += n[1]; };
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
 // things inside an area are found by its outline, so an area with anything
 // tagged inside it keeps an outline (~5 m), a building too. First, where every
@@ -250,7 +273,10 @@ function isContainer(g, self) {
   }
   return false;
 }
-const asContainer = (rec, g) => { rec.g = lossyGeometry(g); delete rec.tl; delete rec.o; stats.containers++; };
+const asContainer = (rec, g, whole) => {
+  if (isBuilding(rec.tags)) { const n = keepBuilding(rec, g, whole); if (!whole) countWay(n); } else rec.g = lossyGeometry(g);
+  delete rec.tl; delete rec.o; stats.containers++;
+};
 
 // Pass 2, the tiles: each thread takes the next tile not yet taken (`take`) till there are none.
 async function writeTiles(take, done) {
@@ -276,7 +302,7 @@ for (let k; (k = take()) < tips.length;) {
       if (mayContain(tags) && isContainer(g, 1e15 + id)) asContainer(rec, g);
       // A building: its own shape. The tiles group most of theirs, many to a feature
       // under one's ID, so can't draw one by its ID; and drop the small ones below 14.
-      else if (isBuilding(tags)) { stats.buildings++; rec.g = lossyGeometry(g); stats.kept++; }
+      else if (isBuilding(tags)) { stats.buildings++; countWay(keepBuilding(rec, g)); stats.kept++; }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
@@ -298,7 +324,7 @@ for (let k; (k = take()) < tips.length;) {
           noteIncomplete(id, tags, bb, res);
           if (geometry) {
             rec.p = labelPoint(geometry);
-            if (mayContain(tags) && isContainer(geometry, 2e15 + id)) asContainer(rec, geometry);
+            if (mayContain(tags) && isContainer(geometry, 2e15 + id)) asContainer(rec, geometry, res.whole || []);
             else if (OVERVIEW && !isBuilding(tags)) rec.o = overview(geometry);
           }
         }
@@ -307,11 +333,11 @@ for (let k; (k = take()) < tips.length;) {
         if (!relCache.has(id)) {
           const res = await relationGeometry(tip, f, getTile), { geometry } = res;
           noteIncomplete(id, tags, bb, res);
-          relCache.set(id, geometry ? lossyGeometry(geometry) : null);
+          relCache.set(id, !geometry ? null : isBuilding(tags) ? buildingGeometry(geometry, res.whole || []) : { g: lossyGeometry(geometry) });
           stats.relKept++;
         }
-        const g = relCache.get(id);
-        if (g) { rec.g = g; rec.p = labelPoint(g); } else rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
+        const k = relCache.get(id);
+        if (k) { rec.g = k.g; if (k.sq) rec.sq = k.sq; rec.p = labelPoint(k.g); } else rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
       }
     }
     if (rec.tl) stats.inTiles++;
@@ -325,7 +351,7 @@ for (let k; (k = take()) < tips.length;) {
   index.push({ k, tip, zoom: info.zoom, bbox: bboxFromBox(info.bounds).map(r5), bytes: gz.length, features: out.length });
   done(gz.length);
 }
-return { index, stats, incomplete: [...incomplete], extra: [...extra], rels: [...relCache.keys()] };
+return { index, stats, incomplete: [...incomplete], extra: [...extra], rels: [...relCache].map(([id, k]) => [id, k?.n]) };
 }
 
 if (W) {
@@ -344,7 +370,10 @@ else results = await inWorkers('tiles', { grid: { np, sx, sy, sk, sc } }, ({ byt
 // Together: the tiles in order; the stats summed, but relations shaped once each, however many threads did.
 const index = results.flatMap((r) => r.index).sort((a, b) => a.k - b.k).map(({ k, ...t }) => t);
 for (const r of results) for (const [key, v] of Object.entries(r.stats)) if (r !== results[0]) stats[key] += v; else stats[key] = v;
-stats.relKept = new Set(results.flatMap((r) => r.rels)).size;
+// (A building relation's rings counted once, however many threads shaped it.)
+const rels = new Map(results.flatMap((r) => r.rels));
+stats.relKept = rels.size;
+for (const n of rels.values()) if (n) { stats.relSquare += n[0]; stats.relSquareTried += n[1]; stats.relJoined += n[2]; }
 for (const r of results) for (const [id, v] of r.incomplete) incomplete.set(id, v);
 for (const r of results) for (const t of r.extra) extra.add(t);
 await writeFile(`${outDir}/index.json`, JSON.stringify({

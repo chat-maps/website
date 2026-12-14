@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // tools/goblin/themed.mjs, byte for byte: a sidecar's JSON tiles (the build's) as
-// "goblin-5", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
+// "goblin-6", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
 // Its steps (and tools/goblin/grid.mjs's) in its order; its comments say why.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
 // (The JS checks each theme's round trip through decodeTile; this leaves that to CI,
@@ -28,6 +28,7 @@ const Q: f64 = 1e5;
 pub struct GridStats {
     pub coarse: u64,
     pub fine: u64,
+    pub square: u64,
 }
 
 fn snap(v: f64) -> f64 {
@@ -43,7 +44,17 @@ fn area(l: &[Pt]) -> f64 {
     }
     (a / 2.0).abs()
 }
-fn gline(l: &[Pt], ring: bool, st: &mut GridStats) -> Vec<Pt> {
+/// The record's square rings (r.sq) and its next line's: those are left as they are.
+struct Sq<'a>(Option<&'a [Option<Vec<i64>>]>, usize);
+
+fn gline(l: &[Pt], ring: bool, st: &mut GridStats, sq: &mut Sq) -> Vec<Pt> {
+    if let Some(at) = sq.0 {
+        sq.1 += 1;
+        if at.get(sq.1 - 1).is_some_and(|x| x.is_some()) {
+            st.square += 1;
+            return l.to_vec();
+        }
+    }
     let mut o: Vec<Pt> = Vec::with_capacity(l.len());
     for c in l {
         let p = gpt(c);
@@ -58,15 +69,15 @@ fn gline(l: &[Pt], ring: bool, st: &mut GridStats) -> Vec<Pt> {
     st.coarse += 1;
     o
 }
-fn ggeom(g: &Geom, st: &mut GridStats) -> Geom {
+fn ggeom(g: &Geom, st: &mut GridStats, sq: &mut Sq) -> Geom {
     match g {
         Geom::Point(c) => Geom::Point(gpt(c)),
         Geom::MultiPoint(c) => Geom::MultiPoint(c.iter().map(gpt).collect()),
-        Geom::LineString(c) => Geom::LineString(gline(c, false, st)),
-        Geom::MultiLineString(c) => Geom::MultiLineString(c.iter().map(|l| gline(l, false, st)).collect()),
-        Geom::Polygon(c) => Geom::Polygon(c.iter().map(|l| gline(l, true, st)).collect()),
-        Geom::MultiPolygon(c) => Geom::MultiPolygon(c.iter().map(|p| p.iter().map(|l| gline(l, true, st)).collect()).collect()),
-        Geom::GeometryCollection(gs) => Geom::GeometryCollection(gs.iter().map(|x| ggeom(x, st)).collect()),
+        Geom::LineString(c) => Geom::LineString(gline(c, false, st, sq)),
+        Geom::MultiLineString(c) => Geom::MultiLineString(c.iter().map(|l| gline(l, false, st, sq)).collect()),
+        Geom::Polygon(c) => Geom::Polygon(c.iter().map(|l| gline(l, true, st, sq)).collect()),
+        Geom::MultiPolygon(c) => Geom::MultiPolygon(c.iter().map(|p| p.iter().map(|l| gline(l, true, st, sq)).collect()).collect()),
+        Geom::GeometryCollection(gs) => Geom::GeometryCollection(gs.iter().map(|x| ggeom(x, st, sq)).collect()),
     }
 }
 fn on_grid(r: &mut Rec, st: &mut GridStats) {
@@ -74,10 +85,10 @@ fn on_grid(r: &mut Rec, st: &mut GridStats) {
         r.p = Some(gpt(p));
     }
     if let Some(g) = &r.g {
-        r.g = Some(ggeom(g, st));
+        r.g = Some(ggeom(g, st, &mut Sq(r.sq.as_deref(), 0)));
     }
     if let Some(o) = &r.o {
-        r.o = Some(ggeom(o, st));
+        r.o = Some(ggeom(o, st, &mut Sq(None, 0)));
     }
 }
 
@@ -146,7 +157,8 @@ fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Convert
         for kind in ["g", "o"] {
             let g = if kind == "g" { &r.g } else { &r.o };
             let Some(g) = g.as_ref().filter(|g| is_big(g)) else { continue };
-            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, g: Some(g.clone()), o: None, m: None };
+            let sq = if kind == "g" { r.sq.clone() } else { None };
+            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, g: Some(g.clone()), o: None, m: None, sq };
             let b = gz(&encode(&[&one], false).plain);
             if bigs.len() > 0 {
                 big.push(',');
@@ -177,6 +189,7 @@ fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Convert
             bigs.push(b);
             if kind == "g" {
                 r.g = None;
+                r.sq = None;
             } else {
                 r.o = None;
             }
@@ -316,12 +329,13 @@ pub fn run(src: &str, out: &str) {
             }
             grid.coarse += c.grid.coarse;
             grid.fine += c.grid.fine;
+            grid.square += c.grid.square;
         }
     }
     fh.flush().unwrap();
     drop(fh);
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-5".into());
+    o.insert("format".into(), "goblin-6".into());
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());
@@ -343,7 +357,7 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/index.json"), s).unwrap();
     let mb = |n: usize| format!("{:.2} MB", n as f64 / 1e6);
     if grid.coarse + grid.fine > 0 {
-        println!("grid: {} lines at ~2 m, {} kept at ~1 m", grid.coarse, grid.fine);
+        println!("grid: {} lines at ~2 m, {} kept at ~1 m, {} square", grid.coarse, grid.fine, grid.square);
     }
     let themes: Vec<String> = THEMES.iter().zip(per_theme).map(|(n, b)| format!("{n} {}", mb(b))).collect();
     println!("{} tiles, {}: heads {}, way names {}, huge shapes {}; {}", tips.len(), mb(offset), mb(heads), mb(way_name_bytes), mb(big_bytes), themes.join(", "));
