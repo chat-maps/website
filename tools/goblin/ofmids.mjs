@@ -3,6 +3,7 @@
 // The tiles' IDs are osm id * 10 + 1 (node), 2 (way), 3 (relation) or 0 (ways merged: left
 // out, as the feature is many ways, a tile's buildings say, under one of their IDs).
 //   node tools/goblin/ofmids.mjs w,s,e,n OUT.json
+// tools/goblin-rs predict-ids makes the same file from a GOB, by the tileset's rules, without the tiles.
 import { writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { readTile } from "../gob-lite/mvt.mjs";

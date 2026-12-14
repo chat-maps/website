@@ -3,6 +3,7 @@
 // to the byte, from a local GOB.
 //   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR
 //   goblin-rs pass1 GOB [DUMP]   (the containment grid only; DUMP: its points)
+//   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
 // Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT,
 // TILE_CACHE (decoded tiles kept, shared by the threads; default 64).
 
@@ -18,6 +19,9 @@ mod json;
 mod keys;
 mod lossy;
 mod mercator;
+mod omt;
+mod planar;
+mod predict;
 mod records;
 mod themed;
 mod themes;
@@ -166,6 +170,10 @@ fn iso(ms: i64) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() >= 4 && args[1] == "predict-ids" {
+        predict::run(&args[2..]);
+        return;
+    }
     if args.len() == 4 && args[1] == "themed" {
         themed::run(&args[2], &args[3]);
         return;
@@ -186,7 +194,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs pass1 GOB [DUMP])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs pass1 GOB [DUMP], or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
