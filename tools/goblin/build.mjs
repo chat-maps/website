@@ -227,6 +227,11 @@ px = py = pk = null;
 const cellStart = new Map();
 for (let i = 0; i < np; i++) if (i === 0 || sc[i] !== sc[i - 1]) cellStart.set(sc[i], i);
 if (!W) console.log(`${np} tagged points and ways, ${cellStart.size} cells`);
+// Whose contents can be asked for: a named area ("what's in Victoria Park"), or a park or
+// playground, whose contents js/plugins/inside lists. An unnamed wood with lakes in it
+// needn't keep an outline the tiles have. (CONTAINERS=all: any area.)
+const ALL_CONTAINERS = process.env.CONTAINERS === 'all';
+const mayContain = (tags) => ALL_CONTAINERS || !!tags.name || tags.leisure === 'park' || tags.leisure === 'playground';
 // Anything tagged inside (but on its outline: a building's entrance isn't its contents)?
 function isContainer(g, self) {
   if (!/Polygon/.test(g?.type || '')) return false;
@@ -266,7 +271,7 @@ for (let k; (k = take()) < tips.length;) {
       if (!f.coords || f.coords.length < 2) continue;
       const g = wayGeometry(f);
       rec.b = bboxOf(g); rec.p = labelPoint(g);
-      if (isContainer(g, 1e15 + id)) asContainer(rec, g);
+      if (mayContain(tags) && isContainer(g, 1e15 + id)) asContainer(rec, g);
       // A building: its own shape. The tiles group most of theirs, many to a feature
       // under one's ID, so can't draw one by its ID; and drop the small ones below 14.
       else if (isBuilding(tags)) { stats.buildings++; rec.g = lossyGeometry(g); stats.kept++; }
@@ -291,7 +296,7 @@ for (let k; (k = take()) < tips.length;) {
           noteIncomplete(id, tags, bb, res);
           if (geometry) {
             rec.p = labelPoint(geometry);
-            if (isContainer(geometry, 2e15 + id)) asContainer(rec, geometry);
+            if (mayContain(tags) && isContainer(geometry, 2e15 + id)) asContainer(rec, geometry);
             else if (OVERVIEW && !isBuilding(tags)) rec.o = overview(geometry);
           }
         }
