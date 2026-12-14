@@ -118,7 +118,8 @@ export default {
   fields: () => ({
     // In a mall, with no address of its own: where it is, the panel's first fact ("in Fairview Park").
     mall: { label: "in", why: "the mall it's in: it has no address of its own in OpenStreetMap", popup: "top", fact: true, filter: false, value: (p) => (typeof p["_within.mall"] === "string" ? `in ${p["_within.mall"]}` : undefined), format: (v, p) => esc(p["_within.mall"]) },
-    mallAddress: { label: "address", why: "the mall's: it has no address of its own in OpenStreetMap", popup: "top", filter: false, format: (v, p) => `${esc(v)} <span class="muted">(${esc(p["_within.mallName"])}'s)</span>` },
+    // (Not the panel's address fact: "in Fairview Park" says it there.)
+    mallAddress: { label: "mall's address", why: "the mall's: it has no address of its own in OpenStreetMap", popup: "top", filter: false, format: (v) => esc(v) },
     near: { label: "near", why: "the nearest streets: it has no name of its own in OpenStreetMap, nor a named area round it", popup: "end", filter: false },
     in: { label: "in", why: WHY, popup: "end", filter: false, format: (v, p) => `${esc(v)}${p["_within.kind"] === "school" ? " (school grounds: may be closed to the public in school hours)" : ""}` },
   }),
@@ -144,7 +145,7 @@ export default {
       set(t, "ref", c.ref);
     }
     for (const [t, m] of mallsOf(placeless, found)) {
-      if (m.address) { set(t, "mallAddress", m.address); set(t, "mallName", m.name); }
+      if (m.address) set(t, "mallAddress", m.address);
       // (Not said again where it's named after the mall: "Fairview Park", in Fairview Park.)
       if (inside.get(t)?.ref !== m.ref) set(t, "mall", m.name);
     }

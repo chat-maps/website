@@ -177,9 +177,10 @@ test("a shop with no address in a mall is in the mall, with the mall's address (
   assert.equal(facts["Shoppers Drug Mart"], "in Fairview Park");
   assert.equal(facts["Payless"], "1 Elsewhere Road");
   assert.equal(facts["Far Shoes"], "");
-  assert.equal(facts["Fairview Park"], "2960 Kingsway Drive (Fairview Park's)"); // named after the mall: its address
+  assert.equal(facts["Fairview Park"], ""); // named after the mall
   const rows = summarize(r.features[0].properties, { fields }).rows;
-  assert.deepEqual(rows.filter((x) => ["in", "address"].includes(x[0])).map((x) => x.slice(0, 2)), [["in", "Fairview Park"], ["address", '2960 Kingsway Drive <span class="muted">(Fairview Park\'s)</span>']]);
+  assert.deepEqual(rows.filter((x) => ["in", "mall's address"].includes(x[0])).map((x) => x.slice(0, 2)), [["in", "Fairview Park"], ["mall's address", "2960 Kingsway Drive"]]);
+  assert.deepEqual(s.items.find((i) => i.name === "Shoppers Drug Mart").facts, ["in Fairview Park"]);
   // Named after the mall: "in" once.
   assert.equal(summarize(r.features[3].properties, { fields }).rows.filter((x) => x[0] === "in").length, 1);
 });
