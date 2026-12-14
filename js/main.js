@@ -263,6 +263,26 @@ const PLAIN_STYLE = {
   layers: [{ id: "background", type: "background", paint: { "background-color": "#f7f5f0" } }],
 };
 
+// Protomaps' "white" flavor in OpenFreeMap Positron's colors: a pale map with
+// no POI icons, to sit under thematic layers as Positron does. (Protomaps'
+// background is the sea; its earth, the land.)
+const POSITRON_ROAD = { casing: "#d5d5d5", fill: "#ffffff", minor: "#e0e0e0", tunnel: "#eaeaea" };
+const POSITRON_FLAVOR = {
+  background: "#c2c8ca", earth: "#f2f3f0", water: "#c2c8ca", glacier: "#fafafa",
+  park_a: "#e6e9e5", park_b: "#e6e9e5", wood_a: "#dce0dc", wood_b: "#dce0dc", scrub_a: "#e6e9e5", scrub_b: "#e6e9e5",
+  hospital: "#f2f3f0", school: "#f2f3f0", industrial: "#f2f3f0", pedestrian: "#f2f3f0", zoo: "#f2f3f0", military: "#f2f3f0",
+  sand: "#f2f3f0", beach: "#f2f3f0", aerodrome: "#f2f3f0", runway: "#ffffff", pier: "#f2f3f0", buildings: "#eaeae5",
+  ...Object.fromEntries(["other", "minor_service", "minor_a", "minor_b", "bridges_other", "bridges_minor"].map((k) => [k, POSITRON_ROAD.minor])),
+  ...Object.fromEntries(["link", "major", "highway"].flatMap((k) => [[k, POSITRON_ROAD.fill], [`bridges_${k}`, POSITRON_ROAD.fill], [`bridges_${k}_casing`, POSITRON_ROAD.casing]])),
+  minor_service_casing: "#f2f3f0", minor_casing: "#f2f3f0", bridges_other_casing: "#f2f3f0", bridges_minor_casing: "#f2f3f0",
+  link_casing: POSITRON_ROAD.casing, major_casing_early: POSITRON_ROAD.casing, major_casing_late: POSITRON_ROAD.casing,
+  highway_casing_early: POSITRON_ROAD.casing, highway_casing_late: POSITRON_ROAD.casing,
+  ...Object.fromEntries(["other", "minor", "link", "major", "highway"].flatMap((k) => [[`tunnel_${k}`, POSITRON_ROAD.tunnel], [`tunnel_${k}_casing`, POSITRON_ROAD.casing]])),
+  railway: "#dddddd", boundaries: "#b3b3b3",
+  roads_label_minor: "#666666", roads_label_minor_halo: "#ffffff", roads_label_major: "#666666", roads_label_major_halo: "#ffffff",
+  ocean_label: "#495e91", subplace_label: "#333333", subplace_label_halo: "#ffffff", city_label: "#000000", city_label_halo: "#ffffff",
+  state_label: "#333333", state_label_halo: "#ffffff", country_label: "#000000", address_label: "#999999", address_label_halo: "#ffffff",
+};
 let basemapError = null;
 async function protomapsStyle() {
   // (Bundled from CommonJS, tools/deps.mjs: their exports are the default export.)
@@ -273,7 +293,10 @@ async function protomapsStyle() {
     glyphs: `${PROTOMAPS_ASSETS}/fonts/{fontstack}/{range}.pbf`,
     sprite: `${PROTOMAPS_ASSETS}/sprites/v4/light`,
     sources: { protomaps: { type: "vector", url: PMTILES_URL, attribution: '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
-    layers: layers("protomaps", namedFlavor("light"), { lang: "en" }),
+    // Positron's buildings are solid, with an outline; it has no one-way arrows.
+    layers: layers("protomaps", { ...namedFlavor("white"), ...POSITRON_FLAVOR }, { lang: "en" })
+      .filter((l) => l.id !== "roads_oneway")
+      .map((l) => (l.id === "buildings" ? { ...l, paint: { ...l.paint, "fill-opacity": 1, "fill-outline-color": "#dbdbda" } } : l)),
   };
 }
 async function loadBasemapStyle() {
