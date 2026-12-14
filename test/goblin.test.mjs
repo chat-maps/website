@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { encodeTile, decodeTile } from "../js/goblin/codec.js";
+import { encodeTile, decodeTile, stored } from "../js/goblin/codec.js";
 
 const tile = [
   { t: "n", id: 5, tags: { amenity: "cafe" }, p: [-80.5, 43.4], tl: true },
@@ -44,6 +44,21 @@ test("goblin: the binary format reads back the same records, and the same featur
   const a = await (await openGoblin("base", { fetch })).query({ bbox, filter: () => true });
   const b = await (await openGoblin("base", { fetch: binFetch })).query({ bbox, filter: () => true });
   assert.deepEqual(b.features, a.features);
+});
+
+test("goblin codec version 2: every record back, a shaped one without its point and with its shape's box", () => {
+  const more = [
+    ...tile,
+    { t: "w", id: 12, tags: { building: "yes" }, b: [-80.4, 43.1, -80.3, 43.2], p: [-80.35, 43.15], g: { type: "MultiPolygon", coordinates: [[], [[[-80.4, 43.1], [-80.3, 43.1], [-80.3, 43.2], [-80.4, 43.1]]]] } },
+    { t: "w", id: 13, tags: { landuse: "grass" }, b: [-80.2, 43, -80.1, 43.1], p: [-80.15, 43.05], tl: true, o: { type: "Polygon", coordinates: [[[-80.2, 43], [-80.1, 43], [-80.1, 43.1], [-80.2, 43]]] } },
+    { t: "r", id: 14, tags: { route: "bus" }, b: [-81, 42, -79, 44], p: [-80, 43], m: [["n", 3, "stop"], ["w", 2, ""]], g: { type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [-80.01, 43.02] }, { type: "LineString", coordinates: [[-80.03, 43.04], [-80.05, 43.06]] }] } },
+    { t: "n", id: 15, tags: {}, p: [-80.00001, 43.00001] },
+  ];
+  assert.deepEqual(decodeTile(encodeTile(more, 2), 2), more.map(stored));
+  assert.deepEqual(stored(more[2]), { t: "w", id: 8, tags: { highway: "footway" }, b: [-80.6, 43.3, -80.59, 43.31], g: more[2].g });
+  assert.deepEqual(stored(more[6]).b, [-80.05, 43.02, -80.01, 43.06]);
+  assert.equal(stored(more[5]), more[5]); // (an outline alone: its point and box kept)
+  assert.ok(encodeTile(more, 2).length < encodeTile(more).length);
 });
 
 test("goblin themes: a head's probes never rule out a theme that holds a match", async () => {

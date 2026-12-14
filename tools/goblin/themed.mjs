@@ -1,12 +1,12 @@
-// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-2": one file of
+// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-3": one file of
 // tiles read by byte range, each tile a head (js/goblin/themes.js), its way names
 // (wayNamesOf), its records theme by theme, then its huge shapes one by one, each part gzipped on its own
-// (js/goblin/codec.js).
+// (js/goblin/codec.js, version 2; "goblin-2" was the same with version 1).
 //   node tools/goblin/themed.mjs SIDECAR_DIR OUTDIR
 import { readFile, writeFile, mkdir, open } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
-import { encodeTile, decodeTile } from "../../js/goblin/codec.js";
+import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
 import { THEMES, themeOf, headOf, wayNamesOf } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 
@@ -33,7 +33,7 @@ for (const t of index.tiles) {
     let out = r;
     for (const kind of ["g", "o"]) {
       if (!r[kind] || JSON.stringify(r[kind]).length <= BIG) continue;
-      const b = gz(encodeTile([{ t: r.t, id: r.id, tags: {}, p: r.p, g: r[kind] }]));
+      const b = gz(encodeTile([{ t: r.t, id: r.id, tags: {}, p: r.p, g: r[kind] }], 2));
       bigs.push(b);
       big.push([r.t, r.id, kind, at, b.length, r.tags, r.b]);
       at += b.length;
@@ -45,8 +45,8 @@ for (const t of index.tiles) {
   const head = gz(JSON.stringify({ ...headOf(records, { keys }), big }));
   const parts = THEMES.map(() => []);
   for (const r of records) parts[themeOf(r)].push(r);
-  const chunks = parts.map((rs) => (rs.length ? gz(encodeTile(rs)) : Buffer.alloc(0)));
-  parts.forEach((rs, i) => { if (rs.length && !isDeepStrictEqual(decodeTile(gunzipSync(chunks[i])), rs)) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
+  const chunks = parts.map((rs) => (rs.length ? gz(encodeTile(rs, 2)) : Buffer.alloc(0)));
+  parts.forEach((rs, i) => { if (rs.length && !isDeepStrictEqual(decodeTile(gunzipSync(chunks[i]), 2), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
   const names = gz(wayNamesOf(parts));
   for (const b of [head, names, ...chunks, ...bigs]) await fh.write(b);
   Object.assign(t, { offset, head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at });
@@ -58,7 +58,7 @@ for (const t of index.tiles) {
   chunks.forEach((c, i) => (perTheme[i] += c.length));
 }
 await fh.close();
-Object.assign(index, { format: "goblin-2", pack: "tiles.pack", themes: THEMES });
+Object.assign(index, { format: "goblin-3", pack: "tiles.pack", themes: THEMES });
 await writeFile(`${out}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 console.log(`${index.tiles.length} tiles, ${mb(offset)}: heads ${mb(heads)}, way names ${mb(wayNameBytes)}, huge shapes ${mb(bigBytes)}; ${THEMES.map((n, i) => `${n} ${mb(perTheme[i])}`).join(", ")}`);
