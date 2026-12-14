@@ -4,7 +4,7 @@
 // parses them (Rust's f64 parse rounds correctly, as JS's does); tags keep a JS
 // object's order.
 
-use crate::codec::Rec;
+use crate::codec::{Rec, Ring};
 use crate::geometry::{Geom, Pt};
 use crate::json;
 
@@ -268,7 +268,7 @@ impl<'a> Parser<'a> {
         }
     }
     fn rec(&mut self) -> R<Rec> {
-        let mut r = Rec { t: 0, id: 0, tags: Vec::new(), p: None, b: None, tl: 0, g: None, o: None, m: None };
+        let mut r = Rec { t: 0, id: 0, tags: Vec::new(), p: None, b: None, tl: 0, g: None, o: None, m: None, sq: None };
         self.obj(|p, k| {
             match k.as_str() {
                 "t" => r.t = p.kind()?,
@@ -314,6 +314,15 @@ impl<'a> Parser<'a> {
                 }
                 "g" => r.g = Some(p.geom()?),
                 "o" => r.o = Some(p.geom()?),
+                "sq" => {
+                    r.sq = Some(p.list(|p| {
+                        if p.peek() == b'[' {
+                            Ok(Ring::Square(p.list(|p| p.int())?))
+                        } else {
+                            Ok(if p.int()? == 1 { Ring::Fine } else { Ring::Plain })
+                        }
+                    })?)
+                }
                 "m" => {
                     r.m = Some(p.list(|p| {
                         p.eat(b'[')?;

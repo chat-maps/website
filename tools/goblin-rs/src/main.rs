@@ -23,6 +23,7 @@ mod omt;
 mod planar;
 mod predict;
 mod records;
+mod square;
 mod themed;
 mod themes;
 mod tile;
@@ -293,9 +294,10 @@ fn main() {
     worst.sort_by(|a, b| b.km.partial_cmp(&a.km).unwrap().then(a.id.cmp(&b.id)));
     std::fs::write(format!("{out_dir}/incomplete.json"), incomplete_json(&worst)).unwrap();
     let no_shape = worst.iter().filter(|r| !r.shape).count();
+    let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"bytes\":{},\"relKept\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
         stats.in_tiles.load(Ordering::Relaxed),
@@ -303,6 +305,11 @@ fn main() {
         stats.kept.load(Ordering::Relaxed),
         stats.bytes.load(Ordering::Relaxed),
         ctx.rel_kept(),
+        stats.square.load(Ordering::Relaxed),
+        stats.square_tried.load(Ordering::Relaxed),
+        rel_square[0],
+        rel_square[1],
+        rel_square[2],
         extra,
         worst.len(),
         no_shape

@@ -115,8 +115,9 @@ fn same(a: &[f64], i: usize, b: &[f64], j: usize) -> bool {
     a[i] == b[j] && a[i + 1] == b[j + 1]
 }
 
-/// Join way segments end to end into closed rings (geometry.js assembleRings).
-fn assemble_rings(ways: &[Vec<f64>]) -> (Vec<Vec<f64>>, usize) {
+/// Join way segments end to end into closed rings (geometry.js assembleRings): the
+/// rings, the chains that did not close, and how many of the rings (the first) are closed ways.
+fn assemble_rings(ways: &[Vec<f64>]) -> (Vec<Vec<f64>>, usize, usize) {
     let mut rings = Vec::new();
     let mut open = 0;
     let mut pending: Vec<Vec<f64>> = Vec::new();
@@ -126,6 +127,7 @@ fn assemble_rings(ways: &[Vec<f64>]) -> (Vec<Vec<f64>>, usize) {
         }
         if is_closed(c) { rings.push(c.clone()) } else { pending.push(c.clone()) }
     }
+    let closed = rings.len();
     while let Some(mut chain) = pending.pop() {
         let mut grew = true;
         while !is_closed(&chain) && grew {
@@ -147,7 +149,7 @@ fn assemble_rings(ways: &[Vec<f64>]) -> (Vec<Vec<f64>>, usize) {
         }
         if is_closed(&chain) { rings.push(chain) } else { open += 1 }
     }
-    (rings, open)
+    (rings, open, closed)
 }
 
 fn signed_area(c: &[f64]) -> f64 {
@@ -178,22 +180,28 @@ fn point_in_ring(x: f64, y: f64, c: &[f64]) -> bool {
 /// Polygons (outer ring, then holes) in GeoDesk units from member ways, and
 /// how many chains did not close.
 pub fn area_rings(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Vec<Vec<Vec<f64>>>, usize) {
-    let (outer, oo) = assemble_rings(outer_ways);
-    let (inner, io) = assemble_rings(inner_ways);
+    let (polys, open) = area_polys(outer_ways, inner_ways);
+    (polys.into_iter().map(|p| p.into_iter().map(|(r, _)| r).collect()).collect(), open)
+}
+
+/// area_rings, each ring with whether it is one closed way.
+fn area_polys(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Vec<Vec<(Vec<f64>, bool)>>, usize) {
+    let (outer, oo, oc) = assemble_rings(outer_ways);
+    let (inner, io, ic) = assemble_rings(inner_ways);
     if outer.is_empty() {
         return (Vec::new(), oo + io);
     }
     struct P {
-        ring: Vec<f64>,
+        ring: (Vec<f64>, bool),
         area: f64,
-        holes: Vec<Vec<f64>>,
+        holes: Vec<(Vec<f64>, bool)>,
     }
-    let mut polys: Vec<P> = outer.into_iter().map(|ring| P { area: signed_area(&ring).abs(), ring, holes: Vec::new() }).collect();
+    let mut polys: Vec<P> = outer.into_iter().enumerate().map(|(i, ring)| P { area: signed_area(&ring).abs(), ring: (ring, i < oc), holes: Vec::new() }).collect();
     // Smallest containing outer gets the hole (a stable sort, as JS's).
     polys.sort_by(|a, b| a.area.partial_cmp(&b.area).unwrap_or(std::cmp::Ordering::Equal));
-    for hole in inner {
-        if let Some(p) = polys.iter_mut().find(|p| point_in_ring(hole[0], hole[1], &p.ring)) {
-            p.holes.push(hole);
+    for (i, hole) in inner.into_iter().enumerate() {
+        if let Some(p) = polys.iter_mut().find(|p| point_in_ring(hole[0], hole[1], &p.ring.0)) {
+            p.holes.push((hole, i < ic));
         }
     }
     let out = polys
@@ -207,22 +215,24 @@ pub fn area_rings(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Vec<Vec<
     (out, oo + io)
 }
 
-/// Outer and inner rings from member ways: (geometry, unclosed chains).
-pub fn area_geometry(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Option<Geom>, usize) {
-    let (polys, open) = area_rings(outer_ways, inner_ways);
+/// Outer and inner rings from member ways: (geometry, unclosed chains, whether each
+/// ring in order is one closed way).
+pub fn area_geometry(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Option<Geom>, usize, Vec<bool>) {
+    let (polys, open) = area_polys(outer_ways, inner_ways);
     if polys.is_empty() {
-        return (None, open);
+        return (None, open, Vec::new());
     }
+    let whole = polys.iter().flatten().map(|(_, w)| *w).collect();
     let coords: Vec<Vec<Vec<Pt>>> = polys
         .iter()
         .map(|p| {
-            let mut rs = vec![crate::geometry::orient(line_coords(&p[0]), true)];
-            rs.extend(p[1..].iter().map(|h| crate::geometry::orient(line_coords(h), false)));
+            let mut rs = vec![crate::geometry::orient(line_coords(&p[0].0), true)];
+            rs.extend(p[1..].iter().map(|h| crate::geometry::orient(line_coords(&h.0), false)));
             rs
         })
         .collect();
     let g = if coords.len() == 1 { Geom::Polygon(coords.into_iter().next().unwrap()) } else { Geom::MultiPolygon(coords) };
-    (Some(g), open)
+    (Some(g), open, whole)
 }
 
 /// Lines from member ways, or points from member nodes.
@@ -234,4 +244,21 @@ pub fn collection_geometry(lines: &[Vec<f64>], points: &[[f64; 2]]) -> Option<Ge
         return Some(Geom::MultiPoint(points.iter().map(|p| to_lon_lat(p[0], p[1])).collect()));
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // As test/goblin-square.test.mjs: which rings are one closed way.
+    #[test]
+    fn whole_rings() {
+        let sq = |x0: f64, y0: f64, s: f64| vec![x0, y0, x0 + s, y0, x0 + s, y0 + s, x0, y0 + s, x0, y0];
+        let a = vec![5000.0, 0.0, 6000.0, 0.0, 6000.0, 1000.0];
+        let b = vec![5000.0, 0.0, 5000.0, 1000.0, 6000.0, 1000.0];
+        let (g, open, whole) = area_geometry(&[sq(0.0, 0.0, 1000.0), a, b], &[sq(100.0, 100.0, 100.0)]);
+        assert!(matches!(g, Some(Geom::MultiPolygon(_))));
+        assert_eq!(open, 0);
+        assert_eq!(whole, vec![true, true, false]);
+    }
 }

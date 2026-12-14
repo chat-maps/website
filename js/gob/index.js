@@ -389,7 +389,7 @@ export async function relationGeometry(tip, rel, getTile) {
 
   if (asArea) {
     const res = areaGeometry(outer, inner);
-    return { geometry: res.geometry, incomplete: incomplete + res.incomplete, clipped, stops };
+    return { geometry: res.geometry, incomplete: incomplete + res.incomplete, clipped, stops, whole: res.whole };
   }
   return { geometry: collectionGeometry(lines, points), incomplete, clipped, stops };
 }

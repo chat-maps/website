@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 4 (goblin-5) only: encodeTile(records,
-// 4) and encodeTile(records, 4, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js, version 5 (goblin-6) only: encodeTile(records,
+// 5) and encodeTile(records, 5, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
@@ -19,6 +19,19 @@ pub struct Rec {
     pub g: Option<Geom>,
     pub o: Option<Geom>,
     pub m: Option<Vec<(u8, i64, String)>>,
+    /// Its rings marked (by line of g), if any is.
+    pub sq: Option<Vec<Ring>>,
+}
+
+/// A building's ring as the build kept it (its record's sq: 0, 1 or [angle, numbers…]).
+#[derive(Clone)]
+pub enum Ring {
+    /// As any other line.
+    Plain,
+    /// Kept at ~1 m: as any other line, but off grid.mjs's grid.
+    Fine,
+    /// Square: [angle, numbers…].
+    Square(Vec<i64>),
 }
 
 impl Rec {
@@ -221,6 +234,9 @@ struct State {
     cx: i64,
     cy: i64,
     first: bool,
+    /// The record's square rings, and its next line's.
+    sq: Option<Vec<Ring>>,
+    li: usize,
 }
 
 impl State {
@@ -237,11 +253,25 @@ impl State {
         }
     }
     fn line(&mut self, pts: &[Pt]) {
+        let square = match self.sq.as_ref().and_then(|sq| sq.get(self.li)) {
+            Some(Ring::Square(v)) => Some(v.clone()),
+            _ => None,
+        };
+        self.li += 1;
+        if let Some(sq) = square {
+            self.s[SHAPE].uv(((sq.len() + 1) * 8 + 5) as u64);
+            self.s[SHAPE].uv(sq[0] as u64);
+            self.coord(&pts[0]);
+            for &d in &sq[1..] {
+                self.s[COORDS].sv(d);
+            }
+            return;
+        }
         let n = pts.len();
         let closed = n > 1 && q(pts[0][0]) == q(pts[n - 1][0]) && q(pts[0][1]) == q(pts[n - 1][1]);
         let k = if closed { n - 1 } else { n };
         let coarse = k > 1 && pts[..k].iter().all(|p| even(q(p[0])) && even(q(p[1])));
-        self.s[SHAPE].uv((k * 4 + if coarse { 2 } else { 0 } + if closed { 1 } else { 0 }) as u64);
+        self.s[SHAPE].uv((k * 8 + if coarse { 2 } else { 0 } + if closed { 1 } else { 0 }) as u64);
         if !coarse {
             for p in &pts[..k] {
                 self.coord(p);
@@ -304,12 +334,12 @@ pub struct Both {
     pub keysets: Vec<u8>,
 }
 
-/// encodeTile(records, 4) (both false: whole tag sets only, `plain`) or encodeTile(records,
-/// 4, { both: true }).
+/// encodeTile(records, 5) (both false: whole tag sets only, `plain`) or encodeTile(records,
+/// 5, { both: true }).
 pub fn encode(records: &[&Rec], both: bool) -> Both {
     let even_points = records.iter().all(|r| r.g.is_some() || r.p.is_some_and(|p| even(q(p[0])) && even(q(p[1]))));
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
     let mut key_sets = Writer::default();
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
@@ -350,8 +380,11 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
             }
             Some(g) => {
                 st.first = true;
+                st.sq = r.sq.clone();
+                st.li = 0;
                 st.geom(g);
                 st.first = false;
+                st.sq = None;
             }
         }
         if let Some(o) = &r.o {

@@ -6,9 +6,11 @@
 
 use crate::archive::{Archive, TileInfo};
 use crate::area::{area_geometry, collection_geometry, AreaIndex};
-use crate::geometry::{all_points, bbox_of, label_point, point_geometry, r5, way_coords, way_geometry, Geom};
+use crate::geometry::{all_points, bbox_of, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
 use crate::json;
-use crate::lossy::{lossy_geometry, overview, Overview};
+use crate::codec::Ring;
+use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
+use crate::square::{fit_ring, LIMIT};
 use crate::mercator::bbox_from_box;
 use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
 use std::collections::{HashMap, HashSet};
@@ -101,7 +103,7 @@ pub struct Ctx<'a> {
     pub extra_max: usize,
     cache: Mutex<(HashMap<u32, (Arc<Tile>, u64)>, u64)>,
     pub cache_size: usize,
-    rel_cache: Mutex<HashMap<u64, Option<Arc<Geom>>>>,
+    rel_cache: Mutex<HashMap<u64, Option<Arc<Kept>>>>,
     pub incomplete: Mutex<HashMap<u64, Incomplete>>,
 }
 
@@ -123,8 +125,17 @@ pub struct Stats {
     pub in_tiles: AtomicU64,
     pub buildings: AtomicU64,
     pub kept: AtomicU64,
+    pub square: AtomicU64,
+    pub square_tried: AtomicU64,
     pub bytes: AtomicU64,
     pub done: AtomicUsize,
+}
+
+impl Stats {
+    fn count_way(&self, k: &Kept) {
+        self.square.fetch_add(k.n[0], Ordering::Relaxed);
+        self.square_tried.fetch_add(k.n[1], Ordering::Relaxed);
+    }
 }
 
 fn has(a: &[u64], x: u64) -> bool {
@@ -152,6 +163,17 @@ impl<'a> Ctx<'a> {
 
     pub fn rel_kept(&self) -> usize {
         self.rel_cache.lock().unwrap().len()
+    }
+
+    /// Building relations' rings: square, tried, joined (of ways together).
+    pub fn rel_square(&self) -> [u64; 3] {
+        let mut n = [0u64; 3];
+        for k in self.rel_cache.lock().unwrap().values().flatten() {
+            for i in 0..3 {
+                n[i] += k.n[i];
+            }
+        }
+        n
     }
 
     fn load(&self, tip: u32) -> Option<Arc<Tile>> {
@@ -212,6 +234,52 @@ pub struct RelGeom {
     pub geometry: Option<Geom>,
     pub incomplete: usize,
     pub clipped: bool,
+    /// Per ring (an area's): one closed way?
+    pub whole: Vec<bool>,
+}
+
+/// A kept shape: its rings marked (one per ring, if any is square or fine) and, a building's, its
+/// rings: square, tried, joined.
+pub struct Kept {
+    pub g: Arc<Geom>,
+    pub sq: Option<Vec<Ring>>,
+    pub n: [u64; 3],
+}
+
+/// A building's shape (build.mjs buildingGeometry): each ring square where it fits, else
+/// only rounded; a relation's (whole: per ring) only where one way makes it, the rest as
+/// any other's.
+fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
+    let mut sq: Vec<Ring> = Vec::new();
+    let mut n = [0u64; 3];
+    let mut i = 0;
+    let mut ring = |r: &Vec<Pt>| -> Vec<Pt> {
+        let one = whole.map_or(true, |w| w.get(i).copied().unwrap_or(false));
+        i += 1;
+        n[if one { 1 } else { 2 }] += 1;
+        if !one {
+            sq.push(Ring::Plain);
+            return lossy(r, true);
+        }
+        match fit_ring(r, LIMIT) {
+            Some(f) => {
+                sq.push(Ring::Square(f.sq));
+                n[0] += 1;
+                f.ring
+            }
+            None => {
+                sq.push(Ring::Fine);
+                round(r)
+            }
+        }
+    };
+    let out = match g {
+        Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(&mut ring).collect()),
+        Geom::MultiPolygon(ps) => Geom::MultiPolygon(ps.iter().map(|p| p.iter().map(&mut ring).collect()).collect()),
+        _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] },
+    };
+    let any = sq.iter().any(|x| !matches!(x, Ring::Plain));
+    Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n }
 }
 
 const AREA_ROLES: [&str; 3] = ["outer", "inner", ""];
@@ -222,10 +290,10 @@ fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
     let as_area = tile.relation(i).is_some_and(|r| r.area);
     let st = walk_members(&|tip| ctx.get_tile(tip), &ctx.strings, tile, i, as_area, 2);
     if as_area {
-        let (geometry, open) = area_geometry(&st.outer, &st.inner);
-        return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped };
+        let (geometry, open, whole) = area_geometry(&st.outer, &st.inner);
+        return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped, whole };
     }
-    RelGeom { geometry: collection_geometry(&st.lines, &st.points), incomplete: st.incomplete, clipped: st.clipped }
+    RelGeom { geometry: collection_geometry(&st.lines, &st.points), incomplete: st.incomplete, clipped: st.clipped, whole: Vec::new() }
 }
 
 /// A relation's member ways and nodes (GeoDesk units), down `levels` levels
@@ -309,12 +377,22 @@ struct Rec {
     order: Vec<&'static str>, // keys after t, id, tags, as set
     tl: bool,
     g: Option<Arc<Geom>>,
+    sq: Option<Vec<Ring>>,
     o: Option<Geom>,
 }
 
 impl Rec {
     fn new(t: char, id: u64, tags: Tags) -> Rec {
-        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, g: None, o: None }
+        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, g: None, sq: None, o: None }
+    }
+    /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
+    fn keep(&mut self, k: &Kept) {
+        self.g = Some(k.g.clone());
+        self.set("g");
+        if k.sq.is_some() {
+            self.sq = k.sq.clone();
+            self.set("sq");
+        }
     }
     fn set(&mut self, k: &'static str) {
         if !self.order.contains(&k) {
@@ -377,6 +455,24 @@ impl Rec {
                     out.push_str(",\"g\":");
                     json::geom(out, self.g.as_ref().unwrap());
                 }
+                "sq" => {
+                        out.push_str(",\"sq\":[");
+                        for (n, x) in self.sq.as_ref().unwrap().iter().enumerate() {
+                            if n > 0 {
+                                out.push(',');
+                            }
+                            match x {
+                                Ring::Plain => out.push('0'),
+                                Ring::Fine => out.push('1'),
+                                Ring::Square(v) => {
+                                    out.push('[');
+                                    out.push_str(&v.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(","));
+                                    out.push(']');
+                                }
+                            }
+                        }
+                        out.push(']');
+                    }
                 "o" => {
                     if let Some(o) = &self.o {
                         out.push_str(",\"o\":");
@@ -421,13 +517,20 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.p = Some(label_point(&g));
             rec.set("p");
             if may_contain(&rec.tags, ctx.all_containers) && ctx.grid.is_container(&g, 1e15 + id as f64) {
-                rec.g = Some(Arc::new(lossy_geometry(&g)));
-                rec.set("g");
+                if is_building(&rec.tags) {
+                    let k = building_geometry(&g, None);
+                    stats.count_way(&k);
+                    rec.keep(&k);
+                } else {
+                    rec.g = Some(Arc::new(lossy_geometry(&g)));
+                    rec.set("g");
+                }
                 stats.containers.fetch_add(1, Ordering::Relaxed);
             } else if is_building(&rec.tags) {
                 stats.buildings.fetch_add(1, Ordering::Relaxed);
-                rec.g = Some(Arc::new(lossy_geometry(&g)));
-                rec.set("g");
+                let k = building_geometry(&g, None);
+                stats.count_way(&k);
+                rec.keep(&k);
                 stats.kept.fetch_add(1, Ordering::Relaxed);
             } else if has(&ctx.in_tiles[1], id) {
                 rec.tl = true;
@@ -482,8 +585,12 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     if let Some(geometry) = &res.geometry {
                         rec.p = Some(label_point(geometry));
                         if may_contain(&rec.tags, ctx.all_containers) && ctx.grid.is_container(geometry, 2e15 + id as f64) {
-                            rec.g = Some(Arc::new(lossy_geometry(geometry)));
-                            rec.set("g");
+                            if is_building(&rec.tags) {
+                                rec.keep(&building_geometry(geometry, Some(&res.whole)));
+                            } else {
+                                rec.g = Some(Arc::new(lossy_geometry(geometry)));
+                                rec.set("g");
+                            }
                             rec.tl = false;
                             rec.unset("tl");
                             rec.unset("o");
@@ -501,14 +608,15 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     None => {
                         let res = relation_geometry(ctx, &tile, i);
                         ctx.note_incomplete(id, &rec.tags, &bb, &res);
-                        let g = res.geometry.as_ref().map(|g| Arc::new(lossy_geometry(g)));
-                        ctx.rel_cache.lock().unwrap().entry(id).or_insert(g).clone()
+                        let k = res.geometry.as_ref().map(|g| {
+                            Arc::new(if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] } })
+                        });
+                        ctx.rel_cache.lock().unwrap().entry(id).or_insert(k).clone()
                     }
                 };
-                if let Some(g) = g {
-                    rec.p = Some(label_point(&g));
-                    rec.g = Some(g);
-                    rec.set("g");
+                if let Some(k) = g {
+                    rec.p = Some(label_point(&k.g));
+                    rec.keep(&k);
                     rec.set("p");
                 } else {
                     rec.p = Some([r5((bb[0] + bb[2]) / 2.0), r5((bb[1] + bb[3]) / 2.0)]);
