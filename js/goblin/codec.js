@@ -17,6 +17,13 @@
 // gzip. And a record with a shape (g) stores neither its label point nor its box: the
 // reader needs a point only for a record with nothing to draw, and works the box out
 // from the shape (stored(r) is a record as version 2 gives it back).
+//
+// Version 3 (goblin-4) is version 2 and two more things, both lossless. A line that
+// ends where it starts (every ring) leaves its last point out, with a bit in its
+// count to say so. And a chunk can keep, in place of whole tag sets, each distinct set
+// of keys once and every record's values (an address's number and street are seldom
+// another's): a first byte says which (KEYSETS), and tools/goblin/themed.mjs keeps
+// whichever is smaller once gzipped.
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -41,6 +48,8 @@ class Writer {
 
 
 const STREAMS = ["flags", "ids", "sets", "pts", "boxes", "shape", "coords", "members"];
+const STREAMS3 = ["flags", "ids", "sets", "vals", "pts", "boxes", "shape", "coords", "members"];
+const KEYSETS = 1;
 
 // The strings and tag sets of a tile, most used first (both versions).
 function dictionary(records) {
@@ -57,13 +66,24 @@ function dictionary(records) {
   for (const r of records) { const k = setKey(r.tags); setUses.set(k, (setUses.get(k) || 0) + 1); }
   const sets = [...setUses.keys()].sort((a, b) => setUses.get(b) - setUses.get(a));
   const setId = new Map(sets.map((s, i) => [s, i]));
-  return { strings, sid, sets, setId, setKey };
+  // Key sets, most used first (version 3, KEYSETS).
+  const keysUses = new Map();
+  const keysKey = (t) => Object.keys(t).map((k) => sid.get(k)).join(",");
+  for (const r of records) { const k = keysKey(r.tags); keysUses.set(k, (keysUses.get(k) || 0) + 1); }
+  const keysets = [...keysUses.keys()].sort((a, b) => keysUses.get(b) - keysUses.get(a));
+  const keysId = new Map(keysets.map((s, i) => [s, i]));
+  return { strings, sid, sets, setId, setKey, keysets, keysId, keysKey };
 }
 
-function writeDictionary(w, { strings, sets }) {
+function writeDictionary(w, { strings, sets, keysets }, keys = false) {
   const enc = new TextEncoder();
   w.uv(strings.length);
   for (const s of strings) { const b = enc.encode(s); w.uv(b.length); w.bytes(b); }
+  if (keys) {
+    w.uv(keysets.length);
+    for (const s of keysets) { const ks = s ? s.split(",") : []; w.uv(ks.length); for (const k of ks) w.uv(+k); }
+    return;
+  }
   w.uv(sets.length);
   for (const s of sets) {
     const pairs = s ? s.split(";") : [];
@@ -96,10 +116,12 @@ export function stored(r) {
   return box ? { ...out, b: box } : out;
 }
 
-function encodeColumns(records) {
+function encodeColumns(records, version, { keysets = false } = {}) {
+  const v3 = version >= 3, keys = v3 && keysets;
+  const streams = v3 ? STREAMS3 : STREAMS;
   const dict = dictionary(records);
-  const { sid, setId, setKey } = dict;
-  const S = Object.fromEntries(STREAMS.map((k) => [k, new Writer()]));
+  const { sid, setId, setKey, keysId, keysKey } = dict;
+  const S = Object.fromEntries(streams.map((k) => [k, new Writer()]));
   const lastId = [0, 0, 0];
   let px = 0, py = 0; // the last label point (or, for a record without one, its shape's first coordinate)
   let cx = 0, cy = 0; // the coordinate the next is a delta from
@@ -108,7 +130,12 @@ function encodeColumns(records) {
     const X = q(lon), Y = q(lat); S.coords.sv(X - cx); S.coords.sv(Y - cy); cx = X; cy = Y;
     if (first) { first = false; px = X; py = Y; }
   };
-  const line = (pts) => { S.shape.uv(pts.length); pts.forEach(coord); };
+  const line = (pts) => {
+    if (!v3) { S.shape.uv(pts.length); pts.forEach(coord); return; }
+    const n = pts.length, closed = n > 1 && q(pts[0][0]) === q(pts[n - 1][0]) && q(pts[0][1]) === q(pts[n - 1][1]);
+    S.shape.uv((closed ? n - 1 : n) * 2 + (closed ? 1 : 0));
+    for (let i = 0; i < (closed ? n - 1 : n); i++) coord(pts[i]);
+  };
   const geom = (g) => {
     const type = GEOMS.indexOf(g.type);
     if (type < 0) throw new Error(`goblin: geometry ${g.type}`);
@@ -127,7 +154,8 @@ function encodeColumns(records) {
     const hasB = r.b && !r.g;
     S.flags.u8(t | (hasB ? 4 : 0) | (tl << 3) | (r.g ? 32 : 0) | (r.o ? 64 : 0) | (r.m ? 128 : 0));
     S.ids.sv(r.id - lastId[t]); lastId[t] = r.id;
-    S.sets.uv(setId.get(setKey(r.tags)));
+    if (keys) { S.sets.uv(keysId.get(keysKey(r.tags))); for (const k in r.tags) S.vals.uv(sid.get(String(r.tags[k]))); }
+    else S.sets.uv(setId.get(setKey(r.tags)));
     if (!r.g) {
       const X = q(r.p[0]), Y = q(r.p[1]);
       S.pts.sv(X - px); S.pts.sv(Y - py); px = cx = X; py = cy = Y;
@@ -145,16 +173,18 @@ function encodeColumns(records) {
     }
   }
   const w = new Writer();
-  writeDictionary(w, dict);
+  if (v3) w.u8(keys ? KEYSETS : 0);
+  writeDictionary(w, dict, keys);
   w.uv(records.length);
-  const parts = STREAMS.map((k) => S[k].done());
+  const parts = streams.map((k) => S[k].done());
   for (const p of parts) w.uv(p.length);
   for (const p of parts) w.bytes(p);
   return w.done();
 }
 
-export function encodeTile(records, version = 1) {
-  if (version === 2) return encodeColumns(records);
+// version: 1, 2 or 3 (above); options (version 3): { keysets }.
+export function encodeTile(records, version = 1, options) {
+  if (version >= 2) return encodeColumns(records, version, options);
   const dict = dictionary(records);
   const { sid, setId, setKey } = dict;
   const w = new Writer();
@@ -197,7 +227,8 @@ export function encodeTile(records, version = 1) {
 
 // ---------- reading ----------
 
-function decodeColumns(bytes) {
+function decodeColumns(bytes, version) {
+  const v3 = version >= 3, streams = v3 ? STREAMS3 : STREAMS;
   const reader = (start) => {
     const r = { p: start };
     r.uv = () => { let v = 0, s = 1, c; do { c = bytes[r.p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
@@ -206,16 +237,22 @@ function decodeColumns(bytes) {
     return r;
   };
   const h = reader(0);
+  const keys = v3 && h.u8() & KEYSETS;
   const dec = new TextDecoder();
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = dec.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
-  const sets = new Array(h.uv());
-  for (let i = 0; i < sets.length; i++) { const k = h.uv(), t = {}; for (let j = 0; j < k; j++) { const key = strings[h.uv()]; t[key] = strings[h.uv()]; } sets[i] = t; }
+  const sets = new Array(h.uv()); // tag sets, or (KEYSETS) key sets
+  for (let i = 0; i < sets.length; i++) {
+    const k = h.uv();
+    if (keys) { const ks = new Array(k); for (let j = 0; j < k; j++) ks[j] = strings[h.uv()]; sets[i] = ks; }
+    else { const t = {}; for (let j = 0; j < k; j++) { const key = strings[h.uv()]; t[key] = strings[h.uv()]; } sets[i] = t; }
+  }
   const count = h.uv();
-  const lengths = STREAMS.map(() => h.uv());
+  const lengths = streams.map(() => h.uv());
   const S = {};
   let start = h.p;
-  STREAMS.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
+  streams.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
+  const vals = S.vals;
   const { flags, ids, pts, boxes, shape, coords, members } = S;
   const out = new Array(count);
   const lastId = [0, 0, 0];
@@ -227,7 +264,13 @@ function decodeColumns(bytes) {
     if (first) { first = false; px = cx; py = cy; }
     return [cx / Q, cy / Q];
   };
-  const line = () => { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) c[i] = coord(); return c; };
+  const line = () => {
+    const u = shape.uv(), closed = v3 && u & 1, k = v3 ? (u - closed) / 2 : u;
+    const c = new Array(closed ? k + 1 : k);
+    for (let i = 0; i < k; i++) c[i] = coord();
+    if (closed) c[k] = [c[0][0], c[0][1]];
+    return c;
+  };
   const geom = () => {
     const type = GEOMS[shape.u8()];
     switch (type) {
@@ -242,7 +285,9 @@ function decodeColumns(bytes) {
   for (let i = 0; i < count; i++) {
     const f = flags.u8(), t = f & 3;
     const id = (lastId[t] += ids.sv());
-    const r = { t: TYPES[t], id, tags: sets[S.sets.uv()] };
+    let tags = sets[S.sets.uv()];
+    if (keys) { const t = {}; for (const k of tags) t[k] = strings[vals.uv()]; tags = t; }
+    const r = { t: TYPES[t], id, tags };
     if (f & 32) {
       w = s = Infinity; e = n = -Infinity; first = true;
       r.g = geom();
@@ -268,7 +313,7 @@ function decodeColumns(bytes) {
 }
 
 export function decodeTile(bytes, version = 1) {
-  if (version === 2) return decodeColumns(bytes);
+  if (version >= 2) return decodeColumns(bytes, version);
   let p = 0;
   const uv = () => { let v = 0, s = 1, c; do { c = bytes[p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
   const sv = () => { const v = uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };

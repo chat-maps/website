@@ -61,6 +61,24 @@ test("goblin codec version 2: every record back, a shaped one without its point 
   assert.ok(encodeTile(more, 2).length < encodeTile(more).length);
 });
 
+test("goblin codec version 3: closed lines without their last point, and key sets, read back the same", () => {
+  const more = [
+    ...tile,
+    { t: "w", id: 12, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [[[-80.4, 43.1], [-80.3, 43.1], [-80.3, 43.2], [-80.4, 43.1]], [[-80.39, 43.11], [-80.38, 43.11], [-80.38, 43.12]]] } },
+    { t: "w", id: 16, tags: { junction: "roundabout", highway: "primary" }, g: { type: "LineString", coordinates: [[-80.1, 43.1], [-80.2, 43.2], [-80.1, 43.1]] } },
+    { t: "n", id: 17, tags: { "addr:housenumber": "12", "addr:street": "King Street" }, p: [-80.5, 43.45] },
+    { t: "n", id: 18, tags: { "addr:housenumber": "14", "addr:street": "King Street" }, p: [-80.5, 43.451] },
+    { t: "n", id: 19, tags: {}, p: [-80.51, 43.451] },
+  ];
+  for (const keysets of [false, true]) {
+    const bytes = encodeTile(more, 3, { keysets });
+    const back = decodeTile(bytes, 3);
+    assert.deepEqual(back, more.map(stored));
+    assert.deepEqual(back.map((r) => Object.keys(r.tags)), more.map((r) => Object.keys(r.tags))); // (in their order)
+  }
+  assert.ok(encodeTile(more, 3).length < encodeTile(more, 2).length);
+});
+
 test("goblin themes: a head's probes never rule out a theme that holds a match", async () => {
   const { headOf, themesFor, themeOf } = await import("../js/goblin/themes.js");
   const recs = [
