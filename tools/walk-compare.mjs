@@ -1,15 +1,18 @@
 // Walking distances from pins, worked out on the GOB's ways and on the
-// basemap's OpenFreeMap tiles (js/core/ofmways.js), side by side: how far
+// basemap's Protomaps tiles (js/core/tileways.js), side by side: how far
 // apart they are, what each can't reach, and what each costs to read.
-// Issue #117: whether routing can move from the GOB to the tiles.
+// Issues #117, #180: whether routing can move from the GOB to the tiles.
 //
-//   node tools/walk-compare.mjs [joins, e.g. 0,1,2,5]
+//   [ZOOM=14|15] NODE_USE_ENV_PROXY=1 node tools/walk-compare.mjs [joins, e.g. 0,1,2,5]
+//
+// Protomaps' API answers only pages on our domains, so the tiles are asked
+// for as from www.furfle.com.
 //
 // For each pin, the same 300 points around it (seeded), each walked to on
 // both; differences are the tiles' distance less the GOB's.
 
 import { walkways } from "../js/core/data.js";
-import { ofmWalkways } from "../js/core/ofmways.js";
+import { tileWalkwaysIn, TILE_ZOOM } from "../js/core/tileways.js";
 import { buildGraph, distancesFrom, walkTo } from "../js/core/routing.js";
 
 const PINS = [
@@ -20,6 +23,8 @@ const PINS = [
 ];
 const WALK_MAX = 3000, POINTS = 300, SPREAD = 2500;
 // "1": join ends within 1 m; "1x": and crossings too.
+const zoom = +(process.env.ZOOM || TILE_ZOOM);
+const asSite = (url, opts = {}) => fetch(url, { ...opts, headers: { ...opts.headers, origin: "https://www.furfle.com" } });
 const joins = (process.argv[2] || "0,1,1x,2x").split(",").map((j) => ({ label: j, join: parseFloat(j) || 0, crossings: j.endsWith("x") }));
 
 // The same points every run: a small seeded generator.
@@ -38,7 +43,7 @@ for (const pin of PINS) {
   const gobWays = await walkways(bbox);
   const gobMs = performance.now() - t;
   t = performance.now();
-  const ofm = await ofmWalkways(bbox);
+  const ofm = await tileWalkwaysIn(bbox, { zoom, fetch: asSite });
   const ofmMs = performance.now() - t;
   const rand = seeded(117);
   const targets = Array.from({ length: POINTS }, () => {
@@ -48,7 +53,7 @@ for (const pin of PINS) {
   const gobGraph = buildGraph(gobWays);
   const gobRun = distancesFrom(gobGraph, pin.at, { max: WALK_MAX });
   const gob = targets.map((g) => walkTo(gobGraph, gobRun, g)?.metres ?? null);
-  console.log(`\n${pin.name}: GOB ${gobWays.length} ways, ${(gobMs / 1000).toFixed(1)} s; tiles ${ofm.tiles} (${(ofm.bytes / 1e6).toFixed(1)} MB), ${ofm.features.length} lines, ${(ofmMs / 1000).toFixed(1)} s`);
+  console.log(`\n${pin.name}: GOB ${gobWays.length} ways, ${(gobMs / 1000).toFixed(1)} s; z${zoom} tiles ${ofm.tiles} (${(ofm.bytes / 1e6).toFixed(1)} MB), ${ofm.features.length} lines, ${(ofmMs / 1000).toFixed(1)} s`);
   console.log(`  GOB reaches ${gob.filter((d) => d !== null).length} of ${POINTS} points`);
   for (const { label, join, crossings } of joins) {
     const graph = buildGraph(ofm.features, { join, crossings });

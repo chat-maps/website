@@ -1,30 +1,31 @@
-// The streets near a place, from the basemap's OpenFreeMap tiles (the
-// OpenMapTiles schema's `transportation_name` layer): to tell apart, in the
+// The streets near a place, from the basemap's Protomaps tiles (their
+// `roads` layer, which has the names): to tell apart, in the
 // pin suggestions, places that have no address (issue #129): "near King
 // Street West & Weber Street East". The GOB lookup the suggestions come from
 // leaves streets out (js/core/filters.js `named`), and the tiles are small
 // and mostly in the browser's cache already, for the map.
 
 import { decodeTile, geometryLines } from "./mvt.js";
-import { readTiles, OFM_ZOOM } from "./ofmways.js";
+import { readTiles, TILE_ZOOM } from "./tileways.js";
 import { distanceTo } from "./distance.js";
 
-// Streets, not paths, busways or railways.
-const STREETS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"]);
+// Streets, not paths, tracks, busways or railways: Protomaps' kinds, then the way's highway=*.
+const STREETS = new Set(["highway", "major_road", "minor_road"]);
+const NOT_STREETS = new Set(["track"]);
 const NEAR_M = 150; // a street further than this isn't "near"
 const MEET_M = 20; // two streets this close (at a point of one) meet there: a cross street
 
 /** A tile's named streets as GeoJSON LineStrings in lng/lat, `name` their property. */
-export function tileStreets(bytes, x, y, z = OFM_ZOOM) {
-  const layer = decodeTile(bytes, ["transportation_name"]).transportation_name;
+export function tileStreets(bytes, x, y, z = TILE_ZOOM) {
+  const layer = decodeTile(bytes, ["roads"]).roads;
   if (!layer) return [];
   const size = layer.extent, k = 2 ** z;
   const lng = (px) => ((x + px / size) / k) * 360 - 180;
   const lat = (py) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + py / size)) / k))) * 180) / Math.PI;
   const out = [];
   for (const f of layer.features) {
-    const { name, class: cls } = f.properties;
-    if (f.type !== 2 || !name || !STREETS.has(cls)) continue;
+    const { name, kind, kind_detail: detail } = f.properties;
+    if (f.type !== 2 || !name || !STREETS.has(kind) || NOT_STREETS.has(detail)) continue;
     for (const line of geometryLines(f.geometry)) out.push({ type: "Feature", properties: { name }, geometry: { type: "LineString", coordinates: line.map(([px, py]) => [lng(px), lat(py)]) } });
   }
   return out;

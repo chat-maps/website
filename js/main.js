@@ -39,7 +39,7 @@ import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } f
 import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
-import { ofmWalkways, OFM_GRAPH } from "./core/ofmways.js";
+import { tileWalkwaysIn, TILE_GRAPH } from "./core/tileways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
@@ -1087,9 +1087,9 @@ function walkFrom(l, pin) {
     const keep = new Set((state.spec.pins || []).map((p) => `${p.lng},${p.lat}`));
     for (const key of walkCache.keys()) if (!keep.has(key)) walkCache.delete(key);
     const dy = (WALK_MAX + 300) / 111195, dx = dy / Math.cos((pin.lat * Math.PI) / 180);
-    // The basemap's tiles' paths and streets (js/core/ofmways.js), not the GOB's: issue #117.
-    const p = ofmWalkways([pin.lng - dx, pin.lat - dy, pin.lng + dx, pin.lat + dy])
-      .then(({ features }) => { const graph = buildGraph(features, OFM_GRAPH); return { graph, run: distancesFrom(graph, [pin.lng, pin.lat], { max: WALK_MAX }) }; })
+    // The basemap's tiles' paths and streets (js/core/tileways.js), not the GOB's: issue #117.
+    const p = tileWalkwaysIn([pin.lng - dx, pin.lat - dy, pin.lng + dx, pin.lat + dy])
+      .then(({ features }) => { const graph = buildGraph(features, TILE_GRAPH); return { graph, run: distancesFrom(graph, [pin.lng, pin.lat], { max: WALK_MAX }) }; })
       .catch((err) => { logEvent("error", `walking distances: ${err.message}`); return { failed: true }; })
       .then((done) => {
         if (walkCache.get(k) !== p) return;

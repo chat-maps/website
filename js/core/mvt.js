@@ -1,4 +1,4 @@
-// Mapbox Vector Tiles (the basemap's OpenFreeMap tiles): just enough of the
+// Mapbox Vector Tiles (the basemap's Protomaps tiles): just enough of the
 // format to read a layer's lines and their properties, in the tile's own
 // units (0 to extent across; lines may run past the edges, into the tile's
 // buffer). Spec: https://github.com/mapbox/vector-tile-spec (version 2).

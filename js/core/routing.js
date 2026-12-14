@@ -25,7 +25,7 @@ const CELL = 100; // metres: the side of a cell of the index of segments
 
 /**
  * The graph of these line features (GeoJSON: the GOB's ways, or the
- * basemap's tiles' lines, js/core/ofmways.js):
+ * basemap's tiles' lines, js/core/tileways.js):
  * { nodes, snap(point, within), lngLat(node) }; see distancesFrom, walkTo, route.
  * `join` (metres): also join a line's end to another line it stops within
  * that far of, as at a junction whose shared point the data lost (vector
