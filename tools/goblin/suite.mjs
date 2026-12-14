@@ -4,6 +4,7 @@
 // tools/goblin/score.mjs to compare.
 //   node tools/goblin/suite.mjs gob LOCAL.gob OUT.json [filter]
 //   node tools/goblin/suite.mjs goblin SIDECAR_DIR OUT.json [filter]
+// (SUITE=ontario for ONTARIO's messages, not MESSAGES.)
 // Area outlines come from the boundary file (the network), the same for both.
 
 import { open, readFile, writeFile } from "node:fs/promises";
@@ -36,6 +37,26 @@ export const MESSAGES = [
   "parking in waterloo, ontario",
   "buildings in waterloo, ontario",
   "wards in kitchener",
+];
+
+// SUITE=ontario: messages from across the province, for a sidecar of all of it.
+export const ONTARIO = [
+  "parks in ottawa",
+  "cafes in toronto",
+  "bus routes in ottawa",
+  "schools in london, ontario",
+  "hospitals in hamilton, ontario",
+  "libraries in windsor, ontario",
+  "golf courses in barrie",
+  "grocery stores in greater sudbury",
+  "trails in thunder bay",
+  "lakes in muskoka",
+  "water in wawa, ontario",
+  "wetlands in timmins",
+  "rivers in greater sudbury",
+  "beaches in prince edward county",
+  "campgrounds in algoma district",
+  "parking in kingston, ontario",
 ];
 
 const [kind, path, out, filter] = process.argv.slice(2);
@@ -102,7 +123,7 @@ function measure(g) {
 }
 
 const results = [];
-for (const text of MESSAGES.filter((m) => !filter || m.includes(filter))) {
+for (const text of (process.env.SUITE === "ontario" ? ONTARIO : MESSAGES).filter((m) => !filter || m.includes(filter))) {
   const spec = emptySpec();
   const t0 = Date.now();
   let res;
