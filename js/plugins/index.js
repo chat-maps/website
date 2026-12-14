@@ -118,7 +118,8 @@
 // A number field (type: "number") has a number per feature, kept by enrich
 // or read by value(props); null where there is none. Its classes aren't
 // fixed: fitFields works them out from the values drawn, as ranges with
-// about as many features in each (quantiles), plus "no data".
+// about as many features in each (quantiles), plus "no data"; or, as the
+// layer's style.bins says ({ method: "equal" }), ranges of the same width.
 //   type          "number"
 //   format(v)     the number as plain text, for popups and the legend's
 //                 ranges ("$62k"); else rounded to 3 digits, then unit
@@ -200,16 +201,61 @@ export function quantileBreaks(values, n = 5) {
   return tops;
 }
 
+/**
+ * `n` ranges of the same width over the values: { start, tops }. A tidy
+ * width (1, 2, 2.5 or 5 times a power of ten) if one makes exactly `n`
+ * (0–20, 20–40, … for percentages in fives); else the values' span, rounded
+ * out a little, split evenly (0–33.3, 33.3–66.7, 66.7–100). `exact` false
+ * (no count asked for): the tidy width making the most ranges up to `n`.
+ * `zero`: from 0 (percentages), whatever the lowest value, so the same
+ * colour means the same share in any place.
+ */
+export function equalBreaks(values, n = 5, { exact = true, zero = false } = {}) {
+  const v = values.filter(Number.isFinite);
+  if (!v.length) return { start: 0, tops: [] };
+  const lo = zero ? Math.min(0, ...v) : Math.min(...v), hi = Math.max(...v);
+  if (lo === hi) return { start: lo, tops: [hi] };
+  const fix = (x) => +x.toPrecision(12);
+  const p = 10 ** Math.floor(Math.log10((hi - lo) / n));
+  for (const step of [1, 2, 2.5, 5, 10, 20, 25, 50].map((m) => m * p)) {
+    const start = Math.floor(lo / step) * step;
+    const count = Math.max(1, Math.ceil((hi - start) / step - 1e-9));
+    if (count === n || (!exact && count < n)) return { start: fix(start), tops: Array.from({ length: count }, (_, i) => fix(start + (i + 1) * step)) };
+  }
+  const q = 10 ** (Math.floor(Math.log10(hi - lo)) - 1);
+  const start = Math.floor(lo / q) * q, end = Math.ceil(hi / q) * q;
+  const step = (end - start) / n;
+  return { start: fix(start), tops: Array.from({ length: n }, (_, i) => fix(start + (i + 1) * step)) };
+}
+
+/** How a layer's number fields are cut into ranges: its style.bins, checked. */
+export const binsOf = (bins) => ({ method: bins?.method === "equal" ? "equal" : "quantile", count: Number.isInteger(bins?.count) && bins.count >= 2 && bins.count <= 10 ? bins.count : null });
+
+// The colour for range i of n: the palette's own colours, for up to as many
+// ranges as it has; for more, blends between them.
+function rangeColor(colors, i, n) {
+  if (n === 1) return colors.at(-1);
+  if (n <= colors.length) return colors[Math.round((i * (colors.length - 1)) / (n - 1))];
+  const t = (i * (colors.length - 1)) / (n - 1), k = Math.min(Math.floor(t), colors.length - 2), u = t - k;
+  const rgb = (h) => [1, 3, 5].map((j) => parseInt(h.slice(j, j + 2), 16));
+  const [a, b] = [rgb(colors[k]), rgb(colors[k + 1])];
+  return "#" + a.map((x, j) => Math.round(x + (b[j] - x) * u).toString(16).padStart(2, "0")).join("");
+}
+
 // A number field's classes for these values: a range each ("62k–78k"), then "no data".
-function numberClasses(f, values) {
+function numberClasses(f, values, bins) {
   const v = values.filter(Number.isFinite).sort((a, b) => a - b);
-  const breaks = quantileBreaks(v, f.bins || 5);
+  const { method, count } = binsOf(bins);
+  const n = count || f.bins || 5;
+  // (Equal steps: exactly as many ranges as asked for, else as many tidy ones as fit in the usual; percentages from 0.)
+  const equal = method === "equal" ? equalBreaks(v, n, { exact: !!count, zero: f.unit === "%" }) : null;
+  const breaks = equal ? equal.tops : quantileBreaks(v, n);
   const colors = f.colors || NUMBER_COLORS;
   const classes = breaks.map((top, i) => {
-    const low = v.find((x) => i === 0 || x > breaks[i - 1]);
+    // (Equal ranges are named for their ends; quantiles for the values in them.)
+    const low = equal ? (i ? breaks[i - 1] : equal.start) : v.find((x) => i === 0 || x > breaks[i - 1]);
     const label = low === top ? numberText(f, top) : `${numberText(f, low)}–${numberText(f, top)}`;
-    const color = colors[breaks.length === 1 ? colors.length - 1 : Math.round((i * (colors.length - 1)) / (breaks.length - 1))];
-    return { value: i, label, color };
+    return { value: i, label, color: rangeColor(colors, i, breaks.length) };
   });
   return { classes: [...classes, NO_DATA], breaks, missing: NO_DATA.value };
 }
@@ -274,9 +320,9 @@ export function classesOf(field, props) {
 /**
  * The fields, with number fields' and fitted fields' classes worked out
  * from these features (those drawn: in the area, not hidden). Other fields
- * are as they were.
+ * are as they were. `bins`: the layer's style.bins (binsOf).
  */
-export function fitFields(fields, features) {
+export function fitFields(fields, features, bins) {
   if (!fields?.some((f) => isNumberField(f) || isFitField(f))) return fields;
   const drawn = features.filter((f) => !f.properties?._outside && !f.properties?._hidden);
   // A field a heatmap may be weighted by (heat: { label }): the density for its top colour, from the points drawn (js/core/heat.js).
@@ -288,7 +334,7 @@ export function fitFields(fields, features) {
     });
     return pts.length ? { top: heatTop(pts) } : {};
   };
-  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop])), ...(f.heat ? top(f) : {}) }
+  return fields.map((f) => (isNumberField(f) ? { ...f, ...numberClasses(f, drawn.map((x) => x.properties[f.prop]), bins), ...(f.heat ? top(f) : {}) }
     : isFitField(f) ? { ...f, ...fitClasses(f, drawn.map((x) => x.properties[f.prop])) } : f));
 }
 
