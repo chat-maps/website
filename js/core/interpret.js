@@ -10,6 +10,7 @@ import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
 import { filterRequest, colorRequest } from "./where.js";
+import { binsRequest } from "./bins.js";
 
 /**
  * Change `spec` in place as the message asks.
@@ -63,6 +64,13 @@ export async function interpret(opts) {
     if (filter.choices) changes.notes.push(`“${text.trim()}”: ${filter.ask}`);
     return { reply, changes: { ...changes, missingPlaces: [] }, pinChoices: [], filterChoices: filter.choices || [], by: "parser", suggestions: [] };
   }
+  // How a layer coloured by a number cuts it into ranges ("use equal steps", "7 ranges"): just that.
+  const bins = !given && fields ? binsRequest(text, spec.layers.map((layer) => ({ layer, fields: fields(layer) || [] })), spec.recent || []) : null;
+  if (bins) {
+    const reply = { area: [], actions: [{ op: "bins", ...bins }] };
+    const changes = applyActions(catalog, spec, reply, text);
+    return { reply, changes: { ...changes, missingPlaces: [] }, pinChoices: [], filterChoices: [], by: "parser", suggestions: [] };
+  }
   // Counts as dots ("renters and owners as dots in Victoria"): a dots layer, and the places said.
   const dots = given ? null : dotsIn(text);
   const spotted = given ? [] : withPicked(await spotPlaces(text, { near, fetch }), picked, text);
@@ -94,6 +102,10 @@ export async function interpret(opts) {
   // none found, the area is the map view.
   let missingPlaces = [];
   let placesSet = false;
+  // The area as it was: an address with a town ("35 dekay, kitchener") sets
+  // the area only on a map without one.
+  const placesAtStart = spec.places;
+  const bboxAtStart = spec.bbox;
   let notFound = null;
   const setPlaces = async () => {
     // (A picked place by its name too: "zoom to Waterloo" is the Waterloo picked.)
@@ -129,7 +141,14 @@ export async function interpret(opts) {
     // "grocery stores", which would find "… Grocery Store".)
     const found = (await findName(name, parsed.area)) || (/[a-z]s$/i.test(name) ? await lookup(name.replace(/['’]?s$/i, ""), spec) : null);
     if (found) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found: forLayer(found), color }] };
-    else if (placesSet) { parsed = { area: parsed.area, actions: [] }; notFound = name; }
+    // Nothing called that, but it reads as an address ("35 dekay, kitchener,
+    // on"): the address, below, with the area as it was.
+    else if (address && findAddress) {
+      parsed = null;
+      if (placesSet) Object.assign(spec, { places: placesAtStart, bbox: bboxAtStart });
+      placesSet = false;
+      missingPlaces = [];
+    } else if (placesSet) { parsed = { area: parsed.area, actions: [] }; notFound = name; }
     else parsed = null;
   }
   // Pins to remove ("remove pin 2", "remove 35 dekay"): when it says "pin",
@@ -141,7 +160,7 @@ export async function interpret(opts) {
   if (rename && (rename.explicit || !parsed)) parsed = { area: [], actions: [{ op: "relabel", ...rename }] };
   // An address to pin ("pin 35 Dekay St"): with a pin verb, always; else
   // when nothing else read the message ("35 dekay"). A town after a comma
-  // is where to look, without changing the map's area.
+  // is where to look, and the map's area too if it has none yet.
   let pinChoices = [];
   let pinNote = null;
   if (address && findAddress && (address.explicit || !parsed)) {
@@ -150,6 +169,7 @@ export async function interpret(opts) {
     const where = address.place ? (await findPlaces([address.place], { near, fetch })).found[0] : null;
     if (address.place && !where) pinNote = `couldn't find the place “${address.place}”`;
     else {
+      if (where && !placesAtStart.length) parsed.area = [address.place];
       const matches = addressMatches(await findAddress(address.number, where?.bbox || null), address);
       if (matches.length === 1) parsed.actions.push({ op: "pin", pin: matches[0] });
       else if (matches.length) pinChoices = matches;

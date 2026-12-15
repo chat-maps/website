@@ -11,7 +11,8 @@ import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
 import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
-import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
+import { enrichLayer, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
+import { mallPhrase } from "../plugins/within/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
@@ -403,6 +404,9 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
   const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area });
+  // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/plugins/skiareas.js).
+  const shapes = !layer.source && placesLike(layer)?.shapes;
+  if (shapes) geojson.features = await shapes(geojson.features, outlineOf);
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
@@ -449,8 +453,22 @@ async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, a
  */
 export async function containersAt([x, y], kind, level, { signal } = {}) {
   const r = 1e-4;
-  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: kind === "admin" ? ["containers", level] : ["rules", placesOfKind(kind).rules], maxExtraTiles: 64, signal });
-  return fc.features.filter((f) => !f.properties["@incomplete"] && /Polygon/.test(f.geometry?.type || ""));
+  const places = kind === "admin" ? null : placesOfKind(kind);
+  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: places ? ["rules", places.rules] : ["containers", level], maxExtraTiles: 64, signal });
+  const features = places?.shapes ? await places.shapes(fc.features, outlineOf) : fc.features;
+  return features.filter((f) => !f.properties["@incomplete"] && /Polygon/.test(f.geometry?.type || ""));
+}
+
+/**
+ * The named mall a point is in, or null (issue #156): for pin suggestions
+ * with no address, "in Fairview Park" says where they are better than the
+ * streets near. Its outline may reach past the point's tiles.
+ */
+export async function mallAt([x, y], { signal } = {}) {
+  const r = 1e-4;
+  const fc = await query({ bbox: [x - r, y - r, x + r, y + r], filter: ["rules", [{ shop: "mall", name: "*" }]], maxExtraTiles: 16, signal });
+  const malls = fc.features.filter((f) => /Polygon/.test(f.geometry?.type || "") && inArea([x, y], [f.geometry]));
+  return malls.length ? mallPhrase(String(malls[0].properties.name).trim()) : null;
 }
 
 /** A place's admin level (its boundary relation's admin_level), or null. */
@@ -507,6 +525,17 @@ export async function boundariesIn(bbox, { signal, fetch: fetchFn = globalThis.f
 
 // Bigger outlines (~10 MB for a coastal county) are put together from the tiles instead.
 const OUTLINE_BYTES = 512 * 1024;
+
+// A place's outline from the boundary file, or null: none, too big, or the file can't be read.
+async function outlineOf(osm) {
+  try {
+    const g = (await boundaryOf(osm, { maxBytes: OUTLINE_BYTES }))?.geometry;
+    return g && /^(Multi)?Polygon$/.test(g.type) ? g : null;
+  } catch (err) {
+    console.warn(`boundary file: ${err.message}`);
+    return null;
+  }
+}
 
 async function boundariesFromTiles(bbox, filter, signal) {
   const fc = await query({ bbox, filter, maxExtraTiles: 32, signal });

@@ -1,0 +1,191 @@
+// What an unnamed thing is inside, as a stand-in for its name
+// (js/plugins/within): a playground named after its park or school. Issue #158.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { enrichLayer, fitFields, applyLater, standIns } from "../js/plugins/index.js";
+import { layerSummary, sortItems } from "../js/core/layerbar.js";
+import { nearStreets } from "../js/core/streets.js";
+import { labelPoints } from "../js/core/labels.js";
+import { buildSVG } from "../js/core/svg.js";
+import { matchRules } from "../js/core/rules.js";
+import { summarize } from "../js/core/featureinfo.js";
+
+let id = 0;
+const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+const feature = (geometry, tags) => ({ type: "Feature", geometry, properties: { "@type": "way", "@id": ++id, ...tags } });
+const point = (x, y, tags) => feature({ type: "Point", coordinates: [x, y] }, tags);
+const osmOf = (all) => async ([w, s, e, n], rules) => {
+  const t = matchRules(rules);
+  // (Any area the box overlaps, as the GOB gives them.)
+  const overlaps = (ring) => Math.min(...ring.map((p) => p[0])) <= e && Math.max(...ring.map((p) => p[0])) >= w && Math.min(...ring.map((p) => p[1])) <= n && Math.max(...ring.map((p) => p[1])) >= s;
+  return all.filter((f) => t(f.properties) && overlaps(f.geometry.coordinates[0]));
+};
+const PLAYGROUNDS = { tags: { leisure: "playground" } };
+const enrich = async (features, others) => {
+  const r = await enrichLayer(features, PLAYGROUNDS, { bbox: [0, 0, 1, 1], osm: osmOf(others) });
+  return { ...r, fc: { type: "FeatureCollection", features: r.features } };
+};
+
+test("an unnamed playground is called after what it's in: a park before a school before a subdivision", async () => {
+  const subdivision = feature(square(0, 0, 0.1), { landuse: "residential", name: "Huron Village" });
+  const school = feature(square(0.01, 0.01, 0.02), { amenity: "school", name: "Southridge Public School" });
+  const park = feature(square(0.05, 0.05, 0.02), { leisure: "park", name: "Argyle Park" });
+  const bigPark = feature(square(0.04, 0.04, 0.05), { leisure: "park", name: "Huron Natural Area" });
+  const inPark = point(0.06, 0.06, { leisure: "playground" });
+  const atSchool = point(0.02, 0.02, { leisure: "playground" });
+  const inSubdivision = point(0.095, 0.005, { leisure: "playground" });
+  const nowhere = point(0.5, 0.5, { leisure: "playground" });
+  const named = point(0.061, 0.061, { leisure: "playground", name: "Splash Pad" });
+  const { features } = await enrich([inPark, atSchool, inSubdivision, nowhere, named], [subdivision, school, park, bigPark]);
+  // (The smaller of two parks it's in.)
+  assert.equal(features[0].properties._standin, "Argyle Park");
+  assert.equal(features[0].properties._standinRef, `way/${park.properties["@id"]}`);
+  assert.equal(features[1].properties._standin, "Southridge Public School");
+  assert.equal(features[2].properties._standin, "Huron Village");
+  assert.equal(features[3].properties._standin, undefined);
+  assert.equal(features[4].properties._standin, undefined); // its own name
+});
+
+test("church land, resorts, water parks, campgrounds and shopping centres name them too", async () => {
+  const areas = [
+    feature(square(0, 0, 0.01), { landuse: "religious", name: "Carmel New Church" }),
+    feature(square(0.1, 0, 0.01), { leisure: "resort", name: "Bingemans" }),
+    feature(square(0.2, 0, 0.01), { tourism: "caravan_site", name: "Pioneer Sportsmen Club" }),
+    feature(square(0.3, 0, 0.01), { landuse: "retail", name: "The Boardwalk" }),
+    feature(square(0.4, 0, 0.01), { leisure: "water_park", name: "Bingemans Big Splash" }),
+  ];
+  const things = areas.map((a) => point(a.geometry.coordinates[0][0][0] + 0.005, 0.005, { leisure: "playground" }));
+  const { features } = await enrich(things, areas);
+  assert.deepEqual(features.map((f) => f.properties._standin), ["Carmel New Church", "Bingemans", "Pioneer Sportsmen Club", "The Boardwalk", "Bingemans Big Splash"]);
+});
+
+test("any layer's points and areas; not lines, nor the kinds of area that name others, nor a plugin's own features", async () => {
+  const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
+  const run = async (layer, f) => (await enrichLayer([f], layer, { bbox: [0, 0, 1, 1], osm: osmOf([park]) })).features[0].properties._standin;
+  assert.equal(await run({ tags: { amenity: "toilets" } }, point(0.05, 0.05, { amenity: "toilets" })), "Argyle Park");
+  assert.equal(await run({ tags: { leisure: "pitch" } }, feature(square(0.04, 0.04, 0.001), { leisure: "pitch" })), "Argyle Park");
+  assert.equal(await run({ tags: { highway: "footway" } }, feature({ type: "LineString", coordinates: [[0.05, 0.05], [0.06, 0.06]] }, { highway: "footway" })), undefined);
+  assert.equal(await run({ tags: { leisure: "park" } }, feature(square(0.04, 0.04, 0.01), { leisure: "park" })), undefined);
+  assert.equal(await run({ tags: { amenity: "toilets" }, source: { plugin: "sheet" } }, point(0.05, 0.05, { amenity: "toilets" })), undefined);
+});
+
+test("what it says about itself comes first: brand, house name, address, ref", async () => {
+  const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
+  const things = [
+    point(0.05, 0.05, { amenity: "cafe", brand: "Tim Hortons", "addr:housenumber": "1", "addr:street": "King Street" }),
+    point(0.05, 0.05, { building: "house", "addr:housenumber": "35", "addr:street": "Dekay Street" }),
+    point(0.05, 0.05, { amenity: "parking", ref: "P3" }),
+  ];
+  const r = await enrichLayer(things, { tags: { amenity: "cafe" } }, { bbox: [0, 0, 1, 1], osm: osmOf([park]) });
+  assert.deepEqual(r.features.map((f) => [f.properties._standin, f.properties["_within.in"]]), [["Tim Hortons", undefined], ["35 Dekay Street", undefined], ["P3", undefined]]);
+});
+
+test("a stand-in name labels it, marked as one; in the panel it's listed, marked too", async () => {
+  const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
+  const { fc, fields } = await enrich([point(0.05, 0.05, { leisure: "playground" }), point(0.5, 0.5, { leisure: "playground" })], [park]);
+  const [label] = labelPoints(fc);
+  assert.deepEqual([label.name, label.standIn, label.standInRef], ["Argyle Park", true, `way/${park.properties["@id"]}`]);
+  assert.equal(labelPoints(fc).length, 1);
+  const s = layerSummary(fc, {}, { fields: fitFields(fields, fc.features) });
+  assert.deepEqual(s.items.map((i) => [i.name, i.standIn]), [["Argyle Park", true]]);
+  assert.equal(s.unnamed, 1);
+});
+
+test("the popup says what it's in, and that a school's may be closed in school hours", async () => {
+  const school = feature(square(0, 0, 0.1), { amenity: "school", name: "Southridge Public School" });
+  const { features, fields } = await enrich([point(0.05, 0.05, { leisure: "playground" })], [school]);
+  const rows = summarize(features[0].properties, { fields: fitFields(fields, features) }).rows;
+  assert.match(rows.find((r) => r[0] === "in")[1], /^Southridge Public School \(school grounds: may be closed/);
+});
+
+test("in the SVG: in italics, and not where what it's named after is labelled too", async () => {
+  const park = feature(square(0, 0, 0.01), { leisure: "park", name: "Argyle Park" });
+  const { fc } = await enrich([point(0.005, 0.005, { leisure: "playground" })], [park]);
+  const layer = (lid, geojson) => ({ id: lid, label: lid, geojson, style: { visible: true, labels: true, color: "#16a34a", width: 2 } });
+  const args = { title: "t", bounds: [-0.01, -0.01, 0.02, 0.02], width: 400, height: 400, legend: false };
+  const alone = buildSVG({ ...args, layers: [layer("playgrounds", fc)] });
+  assert.match(alone, /<text[^>]*font-style="italic"[^>]*>Argyle Park<\/text>/);
+  const both = buildSVG({ ...args, layers: [layer("playgrounds", fc), layer("parks", { type: "FeatureCollection", features: [park] })] });
+  assert.equal((both.match(/>Argyle Park<\/text>/g) || []).length, 1);
+  assert.doesNotMatch(both, /font-style="italic"/);
+});
+
+// Streets near points (js/core/streets.js streetsNearAll), from a fixed set of streets.
+const KING = { type: "Feature", properties: { name: "King Street" }, geometry: { type: "LineString", coordinates: [[0.5, 0.5], [0.5, 0.6]] } };
+const streetsOf = (all) => async (points) => new Map(points.map((p, i) => [i, nearStreets(p, all)]).filter(([, s]) => s));
+
+test("the rest are called by the streets they're near, unnamed parks too; listed last, not labelled (#63)", async () => {
+  const park = feature(square(0, 0, 0.1), { leisure: "park", name: "Argyle Park" });
+  const things = [
+    point(0.05, 0.05, { amenity: "parking" }), // in Argyle Park
+    point(0.5005, 0.55, { amenity: "parking" }), // by King Street
+    point(0.9, 0.9, { amenity: "parking" }), // nowhere
+    point(0.5, 0.501, { amenity: "parking", name: "Zed Lot" }),
+  ];
+  const layer = { tags: { amenity: "parking" } };
+  const r = await enrichLayer(things, layer, { bbox: [0, 0, 1, 1], osm: osmOf([park]), streets: streetsOf([KING]) });
+  const fc = { type: "FeatureCollection", features: r.features };
+  applyLater(fc, await r.later);
+  standIns(fc.features, layer);
+  assert.deepEqual(fc.features.map((f) => f.properties._standin), ["Argyle Park", "near King Street", undefined, undefined]);
+  assert.equal(fc.features[1].properties._standinNear, true);
+  assert.deepEqual(labelPoints(fc).map((l) => l.name), ["Argyle Park", "Zed Lot"]);
+  const s = layerSummary(fc, {}, { fields: fitFields(r.fields, fc.features) });
+  assert.deepEqual(sortItems(s.items, "name").map((i) => i.name), ["Argyle Park", "Zed Lot", "near King Street"]);
+  // Closest to a pin: by distance alone.
+  const d = { "near King Street": 1, "Argyle Park": 2, "Zed Lot": 3 };
+  assert.deepEqual(sortItems(s.items, "pin", { nearOf: (i) => d[i.name] }).map((i) => i.name), ["near King Street", "Argyle Park", "Zed Lot"]);
+  // An unnamed park: not named after what it's in, but by its streets.
+  const parks = { tags: { leisure: "park" } };
+  const unnamed = feature(square(0.5001, 0.55, 0.0005), { leisure: "park" });
+  const p = await enrichLayer([unnamed], parks, { bbox: [0, 0, 1, 1], osm: osmOf([feature(square(0.4, 0.4, 0.3), { landuse: "residential", name: "Huron Village" })]), streets: streetsOf([KING]) });
+  applyLater({ features: p.features }, await p.later);
+  standIns(p.features, parks);
+  assert.equal(p.features[0].properties._standin, "near King Street");
+});
+
+test("streets for many points: none read when that's too many tiles", async () => {
+  const { streetsNearAll } = await import("../js/core/streets.js");
+  let fetched = 0;
+  const fetch = async () => (fetched++, new Response("", { status: 404 }));
+  const far = Array.from({ length: 20 }, (_, i) => [i, i]);
+  assert.equal((await streetsNearAll(far, { fetch, maxTiles: 10, tiles: "t/{z}/{x}/{y}" })).size, 0);
+  assert.equal(fetched, 0);
+});
+
+test("a cross street isn't the same street by another name (\"7 Upper Mercer Street\")", () => {
+  const st = (name, coordinates) => ({ type: "Feature", properties: { name }, geometry: { type: "LineString", coordinates } });
+  const streets = [st("Upper Mercer Street", [[0, 0], [0.002, 0]]), st("7 Upper Mercer Street", [[0.001, 0], [0.001, 0.0005]]), st("Veronica Drive", [[0.002, -0.001], [0.002, 0.001]])];
+  assert.equal(nearStreets([0.001, 0.0001], streets), "near Upper Mercer Street & Veronica Drive");
+});
+
+// Malls (issue #156): shops in them, with no address of their own.
+test("a shop with no address in a mall is in the mall, with the mall's address (#156)", async () => {
+  const mall = feature(square(0, 0, 0.01), { shop: "mall", name: "Fairview Park", "addr:housenumber": "2960", "addr:street": "Kingsway Drive" });
+  const things = [
+    point(0.005, 0.005, { shop: "chemist", name: "Shoppers Drug Mart" }),
+    point(0.006, 0.006, { shop: "shoes", name: "Payless", "addr:housenumber": "1", "addr:street": "Elsewhere Road" }), // its own address
+    point(0.5, 0.5, { shop: "shoes", name: "Far Shoes" }),
+    point(0.007, 0.007, { shop: "clothes" }), // named after the mall: not said twice
+  ];
+  const layer = { tags: { shop: ["chemist", "shoes", "clothes"] } };
+  const r = await enrichLayer(things, layer, { bbox: [0, 0, 1, 1], osm: osmOf([mall]), streets: async () => new Map() });
+  const fields = fitFields(r.fields, r.features);
+  const s = layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields });
+  const facts = Object.fromEntries(s.items.map((i) => [i.name, i.facts[0] || ""]));
+  assert.equal(facts["Shoppers Drug Mart"], "in Fairview Park mall");
+  assert.equal(facts["Payless"], "1 Elsewhere Road");
+  assert.equal(facts["Far Shoes"], "");
+  assert.equal(facts["Fairview Park"], ""); // named after the mall
+  const rows = summarize(r.features[0].properties, { fields }).rows;
+  assert.deepEqual(rows.filter((x) => ["in", "mall's address"].includes(x[0])).map((x) => x.slice(0, 2)), [["in", "Fairview Park mall"], ["mall's address", "2960 Kingsway Drive"]]);
+  assert.deepEqual(s.items.find((i) => i.name === "Shoppers Drug Mart").facts, ["in Fairview Park mall"]);
+  // Named after the mall: "in" once.
+  assert.equal(summarize(r.features[3].properties, { fields }).rows.filter((x) => x[0] === "in").length, 1);
+});
+
+test("a mall's name says it's a mall: \"Fairview Park mall\", but \"Stanley Park Mall\" as it is", async () => {
+  const { mallPhrase } = await import("../js/plugins/within/index.js");
+  assert.deepEqual(["Fairview Park", "Stanley Park Mall", "Market Square", "Conestoga", "St. Jacobs Outlets"].map(mallPhrase), ["Fairview Park mall", "Stanley Park Mall", "Market Square", "Conestoga mall", "St. Jacobs Outlets"]);
+});

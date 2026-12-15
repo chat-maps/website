@@ -7,6 +7,7 @@ import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, p
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
+import { localPlacesFetch } from "../tools/local-places.mjs";
 
 test("addresses in messages", () => {
   assert.deepEqual(parseAddress("35 Dekay"), { number: "35", street: "Dekay", place: null, explicit: false });
@@ -133,6 +134,48 @@ test("chat: several matches are offered; none says so", async () => {
   const none = await chat("pin 99 Nowhere Road");
   assert.deepEqual(none.changes.notes, ["couldn't find 99 Nowhere Road in the area"]);
   assert.deepEqual(none.spec.pins, []);
+});
+
+// With a town after a comma, the real place index, and a name lookup that
+// finds nothing called "35 dekay" (as in the app).
+const realPlaces = localPlacesFetch();
+const inTown = async (text, spec = emptySpec()) => {
+  const asked = [];
+  const findAddress = async (n, bbox) => (asked.push([n, bbox]), STREETS[n] || []);
+  const lookup = async () => null;
+  const out = await interpret({ catalog, spec, text, fetch: realPlaces, findAddress, lookup });
+  return { ...out, spec, asked };
+};
+
+test("chat: an address with a town, on an empty map, sets the area and pins it (#179)", async () => {
+  for (const text of ["35 dekay, kitchener, on", "35 dekay st, kitchener, on", "pin 35 dekay st, kitchener, on"]) {
+    const { spec, changes, asked } = await inTown(text);
+    assert.deepEqual(spec.places.map((p) => `${p.name}, ${p.context}`), ["Kitchener, Ontario, Canada"], text);
+    assert.deepEqual(spec.pins, [{ lng: -80.49, lat: 43.45, label: "35 Dekay Street", note: "" }], text);
+    assert.deepEqual(changes.notes, ["pinned 1: 35 Dekay Street", "area → Kitchener, Ontario, Canada"], text);
+    assert.equal(asked.length, 1, text);
+  }
+});
+
+test("chat: an address with a town, on a map with an area, looks there and keeps the area (#179)", async () => {
+  const spec = emptySpec();
+  spec.places = [{ osm: "r1", name: "Waterloo", kind: "city", context: "Ontario, Canada", bbox: [-80.6, 43.4, -80.5, 43.5] }];
+  const before = structuredClone(spec.places);
+  for (const text of ["35 dekay, kitchener, on", "pin 35 dekay st, kitchener, on"]) {
+    spec.pins = [];
+    const { changes, asked } = await inTown(text, spec);
+    assert.deepEqual(spec.places, before, text);
+    assert.deepEqual(changes.notes, ["pinned 1: 35 Dekay Street"], text);
+    assert.notDeepEqual(asked[0][1], before[0].bbox, text); // looked in Kitchener
+  }
+});
+
+test("chat: a name with a town that's found isn't taken for an address (#179)", async () => {
+  const shop = place("Point", [-80.5, 43.45], { shop: "convenience", name: "7-Eleven" });
+  const asked = [];
+  const out = await interpret({ catalog, spec: emptySpec(), text: "7 eleven, kitchener, on", fetch: realPlaces, findAddress: async (n) => (asked.push(n), []), lookup: async () => ({ features: [shop], tags: {} }) });
+  assert.deepEqual(asked, []);
+  assert.equal(out.reply.actions[0].op, "add");
 });
 
 test("chat: messages that aren't addresses don't look for one", async () => {

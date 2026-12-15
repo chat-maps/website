@@ -6,9 +6,14 @@
 // (js/core/data.js fetchOutline) are the fallback. What's here is the app's:
 // what to offer when routes run past an area's edge.
 
-import { BOUNDARIES, boundaryOf, parentsOf, neighboursOf } from "../lib/data-places.js";
+import { BOUNDARIES, boundaryOf as boundaryOfFile, parentsOf as parentsOfFile, neighboursOf as neighboursOfFile } from "../lib/data-places.js";
+import { withRangeFetch } from "./rangefetch.js";
 
-export { BOUNDARIES, boundaryOf, parentsOf };
+export { BOUNDARIES };
+// (Each read at its own address, so they come at once: js/core/rangefetch.js.)
+export const boundaryOf = (osm, opts) => boundaryOfFile(osm, withRangeFetch(opts));
+export const parentsOf = (osm, opts) => parentsOfFile(osm, withRangeFetch(opts));
+const neighboursOf = (osm, opts) => neighboursOfFile(osm, withRangeFetch(opts));
 
 // A (Multi)Polygon's box.
 function boxOf(g) {

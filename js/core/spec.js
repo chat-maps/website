@@ -547,6 +547,23 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
         if (a.unknown) ch.notes.push(`no pin is called “${a.unknown}”`);
         break;
       }
+      case "bins": {
+        // How a layer's number colours are cut into ranges (js/plugins/index.js binsOf): what's said changes, the rest stays.
+        const l = find(a.layer);
+        if (!l) {
+          missing(a);
+          break;
+        }
+        const was = l.style.bins || {};
+        const method = a.method || was.method || "quantile";
+        const count = a.count || was.count;
+        if (method === "quantile" && !count) delete l.style.bins;
+        else l.style.bins = { method, ...(count ? { count } : {}) };
+        ch.notes.push(`${l.id}: ${method === "equal" ? "ranges of the same width" : "about as many areas in each range"}${count ? `, ${count} ranges` : ""}`);
+        ch.refilter.add(l.id);
+        touched.add(l.id);
+        break;
+      }
       case "where": {
         // A layer's filters (js/core/where.js), as they're to be: `what` says the change.
         const l = find(a.layer);

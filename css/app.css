@@ -100,10 +100,33 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 .layer-details pre { margin: 0; font-size: 11px; white-space: pre-wrap; background: #f6f6f4; padding: 5px; border-radius: 5px; }
 button.danger { color: #b42318; }
 .excluded { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.excluded .chip, .filters .chip { background: #f1f1ef; border-radius: 10px; padding: 0 2px 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
-.excluded .chip .icon, .filters .chip .icon { padding: 0 4px; }
-.filters .chip { background: #e8eef8; }
-.filter-add select { max-width: 11em; }
+.excluded .chip { background: #f1f1ef; border-radius: 10px; padding: 0 2px 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
+.excluded .chip .icon { padding: 0 4px; }
+/* The layer's editor: What, Look, Show only, Layer. */
+.layer-details .ed-h { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.layer-details .ed-h:first-child { margin-top: 0; }
+.layer-details .ed-more summary { color: var(--muted); font-size: 12px; }
+.layer-details .ed-more .row { margin-top: 4px; }
+/* "Show only", in the layer's panel (js/main.js filterSection): a card per field. */
+.filters { padding: 4px 12px 6px; border-bottom: 1px solid var(--line); }
+.filters .frow { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.filters.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: #dbeafe; } to { background: transparent; } }
+.fcard { position: relative; padding: 4px 22px 4px 0; }
+.fcard + .fcard { border-top: 1px dashed #ececea; }
+.fcard .rm { position: absolute; right: 2px; top: 2px; }
+.fcard .flabel { color: var(--muted); }
+.fcard .chips { margin-top: 2px; }
+.fchip { border: 1px solid #d1d5db; border-radius: 999px; padding: 0 8px; background: #fff; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.fchip.on { background: #dbeafe; border-color: #93c5fd; color: #1e3a8a; font-weight: 600; }
+.fchip .n { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 4px; }
+.fcard .fnum { width: 7em; }
+.layer-details .fcard select { flex: none; min-width: auto; }
+.fcard select { font-size: 12px; }
+.fmore { border: 0; background: none; padding: 0 4px; color: var(--accent); font-size: 12px; }
+.filters .fby { max-width: 100%; margin: 4px 0 2px; font-size: 12px; }
+.lb-clear { border: 0; background: none; padding: 0 0 0 8px; color: var(--accent); font-size: 12px; font-weight: 400; }
+.lb-filtered { margin-top: 4px; }
 .tagpop .fi-exclude { margin-top: 6px; font-size: 11px; }
 .warn { color: #9a6b00; }
 
@@ -139,10 +162,23 @@ details > .row, details > details { margin-top: 6px; }
 #legendrows li.layer .count { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 #legendrows li.layer.off .name, #legendrows li.layer.off .swatch { opacity: 0.4; }
 #legendrows li.layer.off .name { text-decoration: line-through; }
-#legendrows li.layer .tools { display: none; gap: 0; }
-#legendrows li.layer:hover .tools, #legendrows li.layer.off .tools { display: inline-flex; }
-#legendrows li.layer:hover .count, #legendrows li.layer.off .count { display: none; }
+/* 👁 and ⋯ always there: no hover on phones. */
+#legendrows li.layer .tools { display: inline-flex; gap: 0; }
 #legendrows .tools .icon { padding: 0 3px; font-size: 12px; line-height: 1.2; }
+#legendrows .fbadge { border: 0; border-radius: 999px; background: #dbeafe; color: #1e3a8a; padding: 0 7px; font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#legendrows .fbadge:hover { background: #bfdbfe; }
+/* On a touch screen, the row's eye, ⋯ and filter badge are big enough to hit with a finger: about 40 px. */
+@media (pointer: coarse) {
+  #legendrows { gap: 2px; }
+  #legendrows li.layer { padding-top: 0; padding-bottom: 0; }
+  #legendrows .tools .icon { min-width: 40px; min-height: 40px; padding: 0 6px; font-size: 16px; }
+  #legendrows .fbadge { min-height: 32px; padding: 0 10px; font-size: 12px; }
+}
+.funnel { display: inline-flex; vertical-align: -1px; }
+#layermenu { position: fixed; z-index: 30; min-width: 150px; background: #fff; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16); padding: 4px; display: flex; flex-direction: column; font-size: 13px; }
+#layermenu button { border: 0; background: none; text-align: left; padding: 5px 9px; border-radius: 5px; }
+#layermenu button:hover:not(:disabled), #layermenu button:focus-visible { background: #f2f2ef; }
+#layermenu hr { border: 0; border-top: 1px solid var(--line); margin: 3px 0; width: 100%; }
 .layer-popover { position: absolute; z-index: 5; width: 310px; max-height: calc(100% - 40px); overflow-y: auto; background: #fff; border: 1px solid #ddd; border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14); padding: 8px 12px 10px; font-size: 13px; }
 .layer-popover .pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .layer-popover .pop-head .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -275,7 +311,6 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-pick:hover { color: var(--fg, #111); border-bottom-style: solid; }
 .lb-pick.on { font-weight: 700; border-bottom: 2px solid currentColor; }
 .lb-pick:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
-.lb-chip { font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); background: #f3f4f6; cursor: pointer; }
 .lb-break .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .lb-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .lb-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }

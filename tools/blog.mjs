@@ -46,6 +46,11 @@ export const CREDITS = {
 };
 const CREDIT_KEYS = Object.keys(CREDITS).map((k) => `"${k}"`).join(", ");
 
+// Each picture's [width, height], from blog/picture-sizes.json (tools/media.mjs
+// notes them on upload), so the page keeps room for it before it loads.
+let sizes = {};
+export const useSizes = (s) => { sizes = s; };
+
 // Markdown (GitHub's flavour) → HTML; h2 and h3 get ids, for links to them.
 // A picture on its own line is a figure, with its credit under it.
 const md = new Marked({
@@ -56,7 +61,8 @@ const md = new Marked({
       return `<h${depth}${id}>${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
     image({ href, title, text }) {
-      const img = `<img src="${esc(href)}" alt="${esc(text)}">`;
+      const wh = sizes[href] ? ` width="${sizes[href][0]}" height="${sizes[href][1]}"` : "";
+      const img = `<img src="${esc(href)}" alt="${esc(text)}"${wh}>`;
       const credit = title in CREDITS ? CREDITS[title] : md.parseInline(title);
       return credit ? `${img}<small class="credit">${credit}</small>` : img;
     },
@@ -67,6 +73,13 @@ const md = new Marked({
     },
   },
 });
+
+/** The pictures in a post's Markdown on another site with no size noted: their addresses. */
+export function unsized(src) {
+  const missing = [];
+  md.walkTokens(md.lexer(src), (t) => { if (t.type === "image" && /^https?:/.test(t.href) && !sizes[t.href]) missing.push(t.href); });
+  return missing;
+}
 
 /** The pictures in a post's Markdown with no credit mark: their addresses. */
 export function uncredited(src) {
@@ -100,6 +113,8 @@ export function readPost(file, src) {
   if (!meta.title) throw new Error(`${file}: no title (add "title: …" to the front matter)`);
   const missing = uncredited(body);
   if (missing.length) throw new Error(`${file}: say whose map each picture shows, as its title (${CREDIT_KEYS}, or the credit itself), e.g. ![…](${missing[0]} "osm"). Not marked: ${missing.join(", ")}`);
+  const noSize = unsized(body);
+  if (noSize.length) throw new Error(`${file}: no size noted for some pictures (pages say how big a picture is, so they don't jump as it loads). Run: node tools/media.mjs --size ${noSize.join(" ")}`);
   if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(meta.date || "")) throw new Error(`${file}: no date, or not YYYY-MM-DD or YYYY-MM-DDTHH:MM (add "date: 2026-12-09" to the front matter)`);
   return { slug, title: meta.title, date: meta.date, description: meta.description || "", draft: /^(true|yes)$/i.test(meta.draft || ""), html: markdown(body) };
 }
@@ -220,6 +235,8 @@ export function withLatest(home, posts) {
 
 // Read the posts in a checkout and work out what to write and remove.
 export function plan(root) {
+  const sizesFile = join(root, "blog/picture-sizes.json");
+  useSizes(existsSync(sizesFile) ? JSON.parse(readFileSync(sizesFile, "utf8")) : {});
   const dir = join(root, "blog/posts");
   const posts = existsSync(dir)
     ? readdirSync(dir).filter((f) => f.endsWith(".md")).sort().map((f) => ({ ...readPost(`blog/posts/${f}`, readFileSync(join(dir, f), "utf8")), file: f }))

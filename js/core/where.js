@@ -6,6 +6,8 @@
 //   >=, <=          a number at least / at most `value` (a number)
 //   >, <            a number more / less than `value`
 //   in              one of `value`'s classes (a category's values)
+//   all             every one of `value`'s classes: for a list ("has": a
+//                   park with a dog park and a soccer field)
 //   out             none of `value`'s classes: what "hide" keeps of a field
 //                   whose classes come from the data ("drop amtrak": the
 //                   routes whose operator isn't Amtrak), so a value that
@@ -13,7 +15,9 @@
 // A filter whose field the layer doesn't have (yet: before its data is
 // read) passes everything, so nothing vanishes for want of a field.
 
-export const OPS = ["blank", "set", ">=", "<=", ">", "<", "in", "out"];
+import { humanize } from "./featureinfo.js";
+
+export const OPS = ["blank", "set", ">=", "<=", ">", "<", "in", "all", "out"];
 const NUMERIC = [">=", "<=", ">", "<"];
 
 const valueOf = (field, props) => (field.value ? field.value(props) : props?.[field.prop]);
@@ -23,13 +27,13 @@ const isBlank = (v) => v === undefined || v === null || v === "" || (typeof v ==
 export function isFilter(w) {
   if (!w || typeof w !== "object" || typeof w.field !== "string" || !w.field.includes(".") || !OPS.includes(w.op)) return false;
   if (NUMERIC.includes(w.op)) return Number.isFinite(w.value);
-  if (w.op === "in" || w.op === "out") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number");
+  if (w.op === "in" || w.op === "all" || w.op === "out") return Array.isArray(w.value) && w.value.length > 0 && w.value.every((v) => typeof v === "string" || typeof v === "number" || typeof v === "boolean");
   return true;
 }
 
 // A value as its classes' values: a fitted field's ;-list split, "none" for none.
 const valuesOf = (field, v) => {
-  if (!field.fit) return [v];
+  if (!field.fit) return [v === undefined && field.missing !== undefined ? field.missing : v];
   const vs = isBlank(v) ? [] : field.multiple ? String(v).split(";").map((x) => x.trim()).filter(Boolean) : [String(v)];
   return vs.length ? vs : [field.missing];
 };
@@ -45,6 +49,7 @@ export function passes(w, field, props) {
     case ">": return Number.isFinite(v) && v > w.value;
     case "<": return Number.isFinite(v) && v < w.value;
     case "in": return valuesOf(field, v).some((x) => w.value.includes(x));
+    case "all": { const vs = valuesOf(field, v); return w.value.every((x) => vs.includes(x)); }
     case "out": return !valuesOf(field, v).some((x) => w.value.includes(x));
     default: return true;
   }
@@ -68,7 +73,35 @@ export function opsFor(field) {
 }
 
 /** An op as words, for the panel's choices. */
-export const OP_WORDS = { blank: "is blank", set: "has a value", ">=": "at least", "<=": "at most", ">": "more than", "<": "less than", in: "is", out: "isn't" };
+export const OP_WORDS = { blank: "is blank", set: "has a value", ">=": "at least", "<=": "at most", ">": "more than", "<": "less than", in: "any of", all: "all of", out: "isn't" };
+
+/**
+ * How the layer editor shows a filter on `field` (chat-maps/website#168), given
+ * how many values it can pick from: { kind, label, match, many }.
+ *   kind   "classes" (pick values), "number" (at least / at most), "text" (blank / has a value)
+ *   label  say the field's name; not for one whose values name themselves (selfNamed: "open now", "closed now")
+ *   match  a list (multiple): "any of" or "all of" its values
+ *   many   too many values to show them all: the commonest and the picked ones, and a list to add from
+ */
+export function filterCard(field, choices = 0) {
+  if (field?.type === "number") return { kind: "number", label: true, match: false, many: false };
+  if (field?.fit || field?.classes?.length) return { kind: "classes", label: !field.selfNamed, match: !!field.multiple, many: choices > 10 };
+  return { kind: "text", label: true, match: false, many: false };
+}
+
+const picks = (w) => w.op === "in" || w.op === "all";
+
+/** The layer's filters with `value` picked or unpicked on `key`'s field: none left, no filter. */
+export function toggleValue(where = [], key, value) {
+  const i = (where || []).findIndex((w) => w.field === key && picks(w));
+  if (i < 0) return [...(where || []), { field: key, op: "in", value: [value] }];
+  const w = where[i];
+  const value2 = w.value.includes(value) ? w.value.filter((v) => v !== value) : [...w.value, value];
+  return value2.length ? where.map((x, j) => (j === i ? { ...w, value: value2 } : x)) : where.filter((_, j) => j !== i);
+}
+
+/** The layer's filters with `key`'s picked values matched by `op`: "in" (any of) or "all" (all of). */
+export const setMatch = (where = [], key, op) => (where || []).map((w) => (w.field === key && picks(w) ? { ...w, op } : w));
 
 /** A filter as a short phrase: "Date sold: blank", "Beds ≥ 3", "Price ≤ $1.1M", "scenario: us or either". */
 export function describeFilter(w, field) {
@@ -82,16 +115,23 @@ export function describeFilter(w, field) {
     case ">": return `${label} > ${num(w.value)}`;
     case "<": return `${label} < ${num(w.value)}`;
     case "in":
+    case "all":
     case "out": {
-      const names = w.value.map((v) => field?.classes?.find((c) => c.value === v)?.label ?? String(v));
-      return `${label}: ${w.op === "out" ? "not " : ""}${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]}`;
+      // (A fitted field's values as its chips say them: "Italian", "no cuisine given".)
+      const fitted = (v) => (v === field.missing ? field.none || `no ${label} given` : humanize(v));
+      const names = w.value.map((v) => field?.classes?.find((c) => c.value === v)?.label ?? (field?.fit ? fitted(v) : String(v)));
+      const and = w.op === "all" ? "and" : "or";
+      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}` : names[0];
+      // Values that say what they are ("open now", "closed now"): only them.
+      if (field?.selfNamed && w.op !== "out") return list;
+      return `${label}: ${w.op === "out" ? "not " : ""}${list}`;
     }
     default: return label;
   }
 }
 
 // Ops that replace each other on a field: a field is blank or not, has one lower and one upper bound, one list of values.
-const KIND = { blank: "has", set: "has", ">=": "low", ">": "low", "<=": "high", "<": "high", in: "in", out: "in" };
+const KIND = { blank: "has", set: "has", ">=": "low", ">": "low", "<=": "high", "<": "high", in: "in", all: "in", out: "in" };
 
 /** The layer's filters with `w` added: one of each kind per field (a new one replaces its like: blank and set, at least and more than…). Values hidden add up: "drop amtrak", then "drop via rail". */
 export function addFilter(where = [], w) {

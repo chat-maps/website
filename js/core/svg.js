@@ -392,6 +392,9 @@ function svgLabels(layers, P, width, height) {
     .filter((l) => l.style.visible && l.style.labels && l.geojson)
     .map((l) => ({ l, points: labelPoints(l.geojson, { view }) }))
     .sort((a, b) => a.points.length - b.points.length);
+  // A stand-in name (a playground's park: js/plugins/within) isn't said again where that park is labelled itself.
+  const own = new Set(labelled.flatMap(({ points }) => points.filter((lp) => !lp.standIn && lp.ref).map((lp) => lp.ref)));
+  for (const x of labelled) x.points = x.points.filter((lp) => !lp.standIn || !own.has(lp.standInRef));
   for (const { l, points } of labelled) {
     const size = l.style.labelSize || FONT_SIZE;
     const texts = [];
@@ -405,7 +408,7 @@ function svgLabels(layers, P, width, height) {
       if (placed.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
       placed.push(box);
       const anchor = lp.kind === "point" ? "start" : "middle";
-      const own = ownColoured(l.style) && lp.color ? ` fill="${labelColor(lp.color)}"` : "";
+      const own = (ownColoured(l.style) && lp.color ? ` fill="${labelColor(lp.color)}"` : "") + (lp.standIn ? ' font-style="italic"' : "");
       texts.push(`<text${own} x="${Math.round((lp.kind === "point" ? x + dx : x) * 10) / 10}" y="${y}" text-anchor="${anchor}" dominant-baseline="central">${escXml(lp.name)}</text>`);
     }
     if (texts.length) {

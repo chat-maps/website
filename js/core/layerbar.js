@@ -4,7 +4,7 @@
 // a run in pieces is one row (js/core/joined.js), a bus route's two directions
 // are one row. Unnamed things are counted, not listed (a layer of benches).
 
-import { labelText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
+import { labelText, standInText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
 import { titleOf, summarize } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
@@ -30,13 +30,30 @@ const factOf = (f, p) => {
 const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
 
 /**
+ * How many things these features are, as the list counts them: pieces of a
+ * line joined up (js/core/joined.js _joined) are one, and so are the parts of
+ * a way cut at the area's outline. (A stretch two joined things share counts
+ * in neither on its own.)
+ */
+export function thingCount(features = []) {
+  const keys = new Set();
+  for (const f of features) {
+    if (!f?.properties) continue;
+    const gs = groupsOf(f);
+    if (gs.length) for (const g of gs) keys.add(`j ${g}`);
+    else keys.add(ref(f));
+  }
+  return keys.size;
+}
+
+/**
  * What a layer holds, for its panel.
  * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
  * @param {object} style  the layer's style (colorBy, routeColors)
  * @param {{ catalog?: object, fields?: object[] }} opts  fields: the facts its plugins add (js/plugins/)
  * @returns {{ items: { key, name, values, badges, bar, noSize, color, category, length, area, facts, features }[],
  *   unnamed: number, length: number, area: number,
- *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n, match }[] }[] }}
+ *   categories: { id, label, color, n, length }[], breakdowns: { key, label, why, counts: { label, n }[] }[] }}
  *   categories: the things by the field the layer is coloured by; breakdowns:
  *   by the other fields that say how many of each.
  */
@@ -58,11 +75,13 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   const items = [];
   let unnamed = 0;
   for (const [key, fs] of groups) {
-    const named = fs.find((f) => labelText(f.properties));
+    // (Or a stand-in for its name: a playground's park, js/plugins/within.)
+    const named = fs.find((f) => labelText(f.properties)) || fs.find((f) => standInText(f.properties));
     if (!named) { unnamed++; continue; }
+    const standIn = !labelText(named.properties);
     // One feature to stand for it: a named piece in this group only (its
     // popup's facts, its heights), else any named one.
-    const rep = fs.find((f) => labelText(f.properties) && groupsOf(f).length <= 1 && f.properties["@type"] !== "relation") || named;
+    const rep = standIn ? named : fs.find((f) => labelText(f.properties) && groupsOf(f).length <= 1 && f.properties["@type"] !== "relation") || named;
     const p = rep.properties;
     const whole = fs.map((f) => f.properties._wholeLength).find(Boolean);
     const length = whole || sumBy(uniqueWays(fs), (f) => f.properties._length || 0);
@@ -96,7 +115,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const barField = fields.find((f) => f.bar && Array.isArray(p[f.prop]));
     const bar = barField ? p[barField.prop] : null;
     const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
-    items.push({ key, name: titleOf(p) || labelText(p), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), ...(standIn && p._standinNear ? { near: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
   }
   const merged = mergeRoutes(items);
   const categories = [];
@@ -111,7 +130,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
   categories.sort((a, b) => rank(order, a.id) - rank(order, b.id));
   // How many of each, for fields that say so (base lifts: js/plugins/lifts/index.js).
   const breakdowns = classFields.filter((f) => f.breakdown && f !== colorField).map((f) => {
-    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length, match: { value: c.value }, ...(c.value === f.missing && f.missing !== undefined ? { missing: true } : {}) }));
+    const counts = f.fit ? fitCounts(f, merged) : f.classes.map((c) => ({ label: c.label, n: merged.filter((i) => has(i.values[f.key], c.value)).length, ...(c.value === f.missing && f.missing !== undefined ? { missing: true } : {}) }));
     return { key: f.key, label: f.label, why: f.breakdownWhy || f.why || "", counts };
   }).map((b) => ({ ...b, counts: b.counts.filter((c) => c.n) })).filter((b) => b.counts.some((c) => !c.missing)); // (none say: nothing to break down)
   return { items: merged, unnamed, length: sumBy(merged, (i) => i.length), area: sumBy(merged, (i) => i.area), categories, breakdowns, totals: totalsOf(fields, feats) };
@@ -144,23 +163,11 @@ function fitCounts(f, items) {
   const shown = new Set(top.map(([v]) => v));
   const other = items.filter((i) => (i.values[f.key] || []).some((v) => !shown.has(v))).length;
   const none = items.filter((i) => !(i.values[f.key] || []).length).length;
-  return [...top.map(([v, c]) => ({ label: humanize(v), n: c, match: { value: v } })),
-    ...(other ? [{ label: "other", n: other, match: { other: [...shown] } }] : []),
-    ...(none ? [{ label: f.none || `no ${f.label} given`, n: none, match: { none: true }, missing: true }] : [])];
+  return [...top.map(([v, c]) => ({ label: humanize(v), n: c })),
+    ...(other ? [{ label: "other", n: other }] : []),
+    ...(none ? [{ label: f.none || `no ${f.label} given`, n: none, missing: true }] : [])];
 }
 
-/**
- * Whether a thing is among those a breakdown's count counts (its
- * `match`), for filtering the list to them: a value it has, "other" (a
- * value not among those shown) or none.
- */
-export function inCount(item, key, match) {
-  const v = item.values?.[key];
-  const vs = v === undefined ? [] : [].concat(v);
-  if (match.none) return !vs.length;
-  if (match.other) return vs.some((x) => !match.other.includes(x));
-  return vs.includes(match.value);
-}
 const rank = (order, id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
 // A way's parts (cut at the area's outline) carry its whole length: once each.
 function uniqueWays(fs) {
@@ -229,38 +236,16 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
     pin: (a, b) => (nearOf(a) ?? Infinity) - (nearOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),
   }[by];
+  // Things named by their streets (js/plugins/within) after the others, but when it's closest to a pin first.
+  const last = (sort) => (by === "pin" ? sort : (a, b) => (a.near ? 1 : 0) - (b.near ? 1 : 0) || sort(a, b));
   const field = !cmp && String(by).startsWith("field:") ? fields.find((f) => f.key === by.slice(6)) : null;
   const first = (v) => (Array.isArray(v) ? v[0] : v);
   if (field?.type === "number") {
     const n = (i) => (Number.isFinite(i.values?.[field.key]) ? i.values[field.key] : -Infinity);
-    return [...items].sort((a, b) => n(b) - n(a) || name(a, b));
+    return [...items].sort(last((a, b) => n(b) - n(a) || name(a, b)));
   }
   const byField = field && ((a, b) => rank(field.classes.map((c) => c.value), first(a.values?.[field.key])) - rank(field.classes.map((c) => c.value), first(b.values?.[field.key])) || (lowOf(a) ?? Infinity) - (lowOf(b) ?? Infinity) || name(a, b));
-  return [...items].sort(cmp || byField || name);
-}
-
-// "Chinese or Indian", "Italian; Patio": those picked from a layer's breakdowns (js/main.js), in words.
-export function pickedText(picks) {
-  const by = new Map();
-  for (const p of picks) by.set(p.key, [...(by.get(p.key) || []), p.label]);
-  return [...by.values()].map((ls) => (ls.length > 2 ? `${ls.slice(0, -1).join(", ")} or ${ls.at(-1)}` : ls.join(" or "))).join("; ");
-}
-
-// Whether a thing is among those picked: any of each breakdown's picks, for every breakdown picked from.
-export function picksTest(s, picks) {
-  const by = new Map();
-  for (const p of picks) { const t = pickTest(s, p); if (t) by.set(p.key, [...(by.get(p.key) || []), t]); }
-  return (it) => [...by.values()].every((ts) => ts.some((t) => t(it)));
-}
-
-// The test for a breakdown's or colour's entry, picked ({ key, label }), in this summary: (item) => boolean; null if it has none such.
-export function pickTest(s, pick) {
-  if (pick.key === "category") {
-    const c = s.categories.find((x) => x.label === pick.label);
-    return c ? (it) => it.category?.id === c.id : null;
-  }
-  const c = s.breakdowns.find((b) => b.key === pick.key)?.counts.find((x) => x.label === pick.label);
-  return c?.match ? (it) => inCount(it, pick.key, c.match) : null;
+  return [...items].sort(last(cmp || byField || name));
 }
 
 /** Whether a thing is in view: any of it (inside the area) in the box [w, s, e, n]. */
