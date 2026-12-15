@@ -161,9 +161,9 @@
 &lt;p&gt;On a concrete use case of &lt;code&gt;bus routes in kitchener&lt;/code&gt;, measuring time from hitting enter to being done:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;GOB: 11.2s, 16.1MB in 14 reqs&lt;/li&gt;
-&lt;li&gt;Goblin: 2.8s, 1.7MB in 31 reqs&lt;/li&gt;
+&lt;li&gt;Goblin: 2.8s, 2.7MB in 31 reqs&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;-75% wall clock time and -89% bytes! Not bad.&lt;/p&gt;
+&lt;p&gt;-75% wall clock time and -83% bytes! Not bad.&lt;/p&gt;
 &lt;p&gt;So far, these changes are all about addressing the size/speed of the GOB file.&lt;/p&gt;
 &lt;p&gt;We still have the problem that the GOB file is only updated daily. In fact, we have a new problem, too: now we also have to generate the goblin sidecar. Let&amp;#39;s assume we generate it from the GOB file, so it&amp;#39;s still refreshed daily.&lt;/p&gt;
 &lt;p&gt;A person might be tempted to look longingly at the OSM &lt;a href=&quot;https://planet.openstreetmap.org/replication/&quot;&gt;changeset replication feed&lt;/a&gt;, which seems to offer the hope of much faster updates.&lt;/p&gt;

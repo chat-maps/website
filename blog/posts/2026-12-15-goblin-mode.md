@@ -202,9 +202,9 @@ All of these changes result in a new goblin sidecar that is about 25% the size o
 On a concrete use case of `bus routes in kitchener`, measuring time from hitting enter to being done:
 
 - GOB: 11.2s, 16.1MB in 14 reqs
-- Goblin: 2.8s, 1.7MB in 31 reqs
+- Goblin: 2.8s, 2.7MB in 31 reqs
 
--75% wall clock time and -89% bytes! Not bad.
+-75% wall clock time and -83% bytes! Not bad.
 
 So far, these changes are all about addressing the size/speed of the GOB file.
 
