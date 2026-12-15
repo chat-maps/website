@@ -11,7 +11,7 @@ const detail = process.argv.includes("--detail");
 const pct = (x, y) => (x || y ? Math.abs(x - y) / Math.max(x, y) : 0);
 const shapeOff = (a, b) => a.type !== b.type || (pct(a.km, b.km) > 0.05 && Math.abs(a.km - b.km) > 0.01) || (pct(a.km2, b.km2) > 0.05 && Math.abs(a.km2 - b.km2) > 0.0002);
 // Tags the sidecar leaves out on purpose (tools/goblin/build.mjs NOISE).
-const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
+const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$/;
 const kept = (t) => JSON.stringify(Object.fromEntries(Object.entries(t).filter(([k]) => !NOISE.test(k)).sort()));
 let bad = 0;
 console.log("message".padEnd(38), "gob  goblin  same  only-gob only-goblin  tags  geom  facts  | bytes gob → goblin");

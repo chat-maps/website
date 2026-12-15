@@ -44,9 +44,10 @@ use std::sync::OnceLock;
 use std::time::Instant;
 use tile::{decode_tile, Str};
 
+/// build.mjs NOISE: tags that say nothing about a feature (geodesk:*: GeoDesk's, on untagged nodes).
 fn noise() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
-    R.get_or_init(|| Regex::new(r"^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$").unwrap())
+    R.get_or_init(|| Regex::new(r"^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
 }
 
 /// build.mjs clean: the tags without noise, or None when none are left.
@@ -507,7 +508,21 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::hilbert;
+    use super::{clean, hilbert, tagged};
+    use crate::tile::Str;
+
+    // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
+    #[test]
+    fn geodesk_marks_are_noise() {
+        let v = |kv: &[(&str, &str)]| -> Vec<(Str, Str)> { kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect() };
+        let t = |kv: &[(&str, &str)]| std::sync::Arc::new(v(kv));
+        for kv in [&[("geodesk:duplicate", "yes")][..], &[("geodesk:orphan", "yes")]] {
+            assert!(clean(&t(kv)).is_none(), "{kv:?}");
+            assert!(!tagged(&t(kv)), "{kv:?}");
+        }
+        let pier = t(&[("man_made", "pier"), ("geodesk:duplicate", "yes")]);
+        assert_eq!(clean(&pier).unwrap(), v(&[("man_made", "pier")]));
+    }
 
     #[test]
     fn hilbert_visits_each_cell_once_stepping_to_a_neighbour() {

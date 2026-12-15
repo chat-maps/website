@@ -19,7 +19,7 @@ const tips = [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()].filte
 
 class W { constructor() { this.a = []; } v(n) { n = Math.floor(n); while (n >= 128) { this.a.push((n % 128) | 128); n = Math.floor(n / 128); } this.a.push(n); }
   s(n) { this.v(n < 0 ? -2 * n - 1 : 2 * n); } str(x) { const b = Buffer.from(x); this.v(b.length); for (const c of b) this.a.push(c); } }
-const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
+const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$/;
 function simplify(c, tol) {
   const n = c.length / 2; if (n < 3) return c;
   const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; const stack = [[0, n - 1]];
