@@ -16,6 +16,7 @@ import { mallPhrase } from "../plugins/within/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
+import { boxesAround, unionOf } from "./near.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
@@ -447,6 +448,33 @@ export async function walkways(bbox, { signal } = {}) {
 
 // The most names whose gaps are looked for, in one query.
 const MAX_GAP_NAMES = 500;
+// Gap filling: metres round a loose end looked in.
+const GAP_PAD = 5;
+
+// The ways of `names` connected to the loose ends (js/core/gaps.js looseEnds),
+// however many ways on: looked for round the ends, then round the ways found
+// there, and so on, not in the whole box (Utah's ski runs: all of Utah, #282).
+// Kept to `bbox`, as the whole box's query was.
+async function nearLooseEnds(names, loose, bbox, signal) {
+  const key = (p) => `${p[0]},${p[1]}`;
+  const clip = (b) => [Math.max(b[0], bbox[0]), Math.max(b[1], bbox[1]), Math.min(b[2], bbox[2]), Math.min(b[3], bbox[3])];
+  let points = names.flatMap((n) => [...loose.get(n)].map((k) => k.split(",").map(Number)));
+  const seen = new Set(points.map(key));
+  const found = new Map();
+  while (points.length) {
+    const boxes = boxesAround(points, GAP_PAD).map(clip).filter((b) => b[0] <= b[2] && b[1] <= b[3]);
+    if (!boxes.length) break;
+    const fs = (await query({ bbox: unionOf(boxes), boxes, filter: ["names", names], signal, maxExtraTiles: 0 })).features;
+    points = [];
+    for (const f of fs) {
+      const id = `${f.properties["@type"]}/${f.properties["@id"]}`;
+      if (found.has(id)) continue;
+      found.set(id, f);
+      if (f.geometry?.type === "LineString") for (const p of f.geometry.coordinates) if (!seen.has(key(p))) { seen.add(key(p)); points.push(p); }
+    }
+  }
+  return [...found.values()];
+}
 
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
 async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area }) {
@@ -457,9 +485,10 @@ async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, a
     fc.features = buildingOutlines(fc.features);
     // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
     // asphalt stretch): ways of the same name that join two loose ends (js/core/gaps.js).
-    const names = [...looseEnds(fc.features).keys()].slice(0, MAX_GAP_NAMES);
+    const loose = looseEnds(fc.features);
+    const names = [...loose.keys()].slice(0, MAX_GAP_NAMES);
     if (names.length) {
-      const fillers = gapFillers(fc.features, (await query({ bbox, filter: ["names", names], signal, maxExtraTiles: 0 })).features);
+      const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal));
       fc.features.push(...fillers);
       if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
     }

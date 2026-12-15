@@ -14,7 +14,9 @@ const feature = (geometry, tags) => ({ type: "Feature", geometry, properties: { 
 const point = (x, y, tags) => feature({ type: "Point", coordinates: [x, y] }, tags);
 
 // A fake GOB: the things in the box that match the rules.
-const osmOf = (all) => async ([w, s, e, n], rules) => {
+const osmOf = (all) => async (box, rules) => {
+  if (Array.isArray(box[0])) return [...new Set((await Promise.all(box.map((b) => osmOf(all)(b, rules)))).flat())];
+  const [w, s, e, n] = box;
   const t = matchRules(rules);
   return all.filter((f) => t(f.properties)).filter((f) => {
     const [x, y] = f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[0][0];
