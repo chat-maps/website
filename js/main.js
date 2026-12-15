@@ -1611,6 +1611,19 @@ function hereHTML(hits, sel) {
   return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }))}</div>`;
 }
 
+// Lng/lat to screen px, as map.project, for many points: on a flat map (no tilt
+// or turn), Web Mercator by hand, without map.project's work for each point
+// (a country's outline under a click: tens of thousands of them).
+function screenProjector() {
+  if (map.getPitch() !== 0 || map.getBearing() !== 0) return (c) => { const q = map.project(c); return [q.x, q.y]; };
+  const world = 512 * 2 ** map.getZoom();
+  const mx = (lng) => ((lng + 180) / 360) * world;
+  const my = (lat) => { const s = Math.sin((Math.max(-85.051129, Math.min(85.051129, lat)) * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world; };
+  const c = map.getCenter(), { clientWidth: w, clientHeight: h } = map.getContainer();
+  const ox = mx(c.lng) - w / 2, oy = my(c.lat) - h / 2;
+  return (p) => [mx(p[0]) - ox, my(p[1]) - oy];
+}
+
 async function whatsHere(e) {
   e.preventDefault?.();
   e.originalEvent?.preventDefault();
@@ -1624,16 +1637,19 @@ async function whatsHere(e) {
   herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
-  const hitsOf = (features) => hitTest(features, (c) => { const q = map.project(c); return [q.x, q.y]; }, [pt.x, pt.y]).slice(0, 15);
+  const hitsOf = (features) => hitTest(features, screenProjector(), [pt.x, pt.y]).slice(0, 15);
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
   // (On the goblin sidecar, a quick first answer, then the long routes and huge shapes.)
   let things = null, bounds = null, failed = null, selId = null, partial = false;
+  // (Worked out once for what's come, not again on each pick from the list.)
+  let hitsFor = null, hitsAre = null;
   const render = () => {
     if (abort.signal.aborted) return;
     if (!things) return failed && herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
-    const hits = hitsOf([...things, ...(bounds || [])]);
+    if (hitsFor?.[0] !== things || hitsFor?.[1] !== bounds) { hitsFor = [things, bounds]; hitsAre = hitsOf([...things, ...(bounds || [])]); }
+    const hits = hitsAre;
     const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>'
       : partial ? '<div class="muted here-more">Looking up long routes and big areas…</div>' : "";
     // (What's picked stays picked as more comes.)
