@@ -29,6 +29,23 @@ const factOf = (f, p) => {
 const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
 
 /**
+ * How many things these features are, as the list counts them: pieces of a
+ * line joined up (js/core/joined.js _joined) are one, and so are the parts of
+ * a way cut at the area's outline. (A stretch two joined things share counts
+ * in neither on its own.)
+ */
+export function thingCount(features = []) {
+  const keys = new Set();
+  for (const f of features) {
+    if (!f?.properties) continue;
+    const gs = groupsOf(f);
+    if (gs.length) for (const g of gs) keys.add(`j ${g}`);
+    else keys.add(ref(f));
+  }
+  return keys.size;
+}
+
+/**
  * What a layer holds, for its panel.
  * @param {GeoJSON.FeatureCollection} fc  the layer's data, as drawn
  * @param {object} style  the layer's style (colorBy, routeColors)
