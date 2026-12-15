@@ -9,10 +9,11 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { decodeTile, codeArea } from "./codec.js";
-import { themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
+import { THEMES, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
+const ROUTES = 1 << THEMES.indexOf("routes");
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
 const SUFFIX = { node: [1], way: [2], relation: [3] };
@@ -198,7 +199,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (wanted) for (const part of parts) loadBig(part, reads).catch(() => {});
     }
   };
-  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox) => {
+  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false) => {
     if (!format.packed) {
       reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
       return loadTile(tip);
@@ -208,8 +209,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const h = await loadHead(t, reads);
     let need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
     if (useWays && need) need &= themesWithWays(await loadWayNames(t, reads), names);
+    need &= ~skip;
     const big = bigsOf(t, h.head);
-    if (need) bigsEarly(big, filter, bbox, reads);
+    if (need && !noHuge) bigsEarly(big, filter, bbox, reads);
     const r = await loadThemes(t, need, reads);
     return { records: r.records, need, big };
   };
@@ -232,9 +234,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     prefetch,
     // everything: read every theme (a filter by ID, which a tile's head can't answer);
     // names, exact: the names the filter looks for, whole or not; ways: only ways'
-    // (js/goblin/themes.js hintsOf).
-    async query({ bbox, filter, everything = false, names = null, exact = false, ways = false, onProgress, signal } = {}) {
+    // (js/goblin/themes.js hintsOf). quick: what's quick to read, for a first answer
+    // (What's here, #269): not the routes of the tiles above the deepest ones (long
+    // routes, megabytes of them in a city), nor the features with huge shapes.
+    async query({ bbox, filter, everything = false, names = null, exact = false, ways = false, quick = false, onProgress, signal } = {}) {
       const tiles = tilesFor(bbox);
+      const deepest = Math.max(...tiles.map((t) => t.zoom));
+      const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       // bytes, downloaded, requests: from reads (the part read here since the last count).
       let counted = 0;
@@ -256,7 +262,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         while (next < tiles.length) {
           const t = tiles[next++];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox);
+          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t), quick);
           stats.themes |= need;
           loaded.push({ records, big });
           tally();
@@ -294,6 +300,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           }
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.get(key);
+          if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
           if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
           out.push(f);

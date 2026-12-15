@@ -1628,12 +1628,16 @@ async function whatsHere(e) {
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
-  let things = null, bounds = null, failed = null, selId = null;
+  // (On the goblin sidecar, a quick first answer, then the long routes and huge shapes.)
+  let things = null, bounds = null, failed = null, selId = null, partial = false;
   const render = () => {
     if (abort.signal.aborted) return;
     if (!things) return failed && herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
     const hits = hitsOf([...things, ...(bounds || [])]);
-    const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>' : "";
+    const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>'
+      : partial ? '<div class="muted here-more">Looking up long routes and big areas…</div>' : "";
+    // (What's picked stays picked as more comes.)
+    if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
     herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON);
     setPick(hits[i] || null);
@@ -1646,7 +1650,8 @@ async function whatsHere(e) {
   };
   const t0 = performance.now();
   const done = (what, n) => logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${n} ${what} in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  thingsIn(bbox, { signal: abort.signal }).then((fs) => { things = fs; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; things ??= null; render(); } });
+  if (usingGoblin()) thingsIn(bbox, { signal: abort.signal, quick: true }).then((fs) => { if (things) return; things = fs; partial = true; done("features first", fs.length); render(); }, () => {});
+  thingsIn(bbox, { signal: abort.signal }).then((fs) => { things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
   boundariesIn(bbox, { signal: abort.signal }).then((fs) => { bounds = fs; done("boundaries", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { bounds = []; logEvent("error", `what's here boundaries: ${err.message}`); render(); } });
 }
 map.on("contextmenu", whatsHere);
