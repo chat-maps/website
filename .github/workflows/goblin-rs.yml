@@ -1,7 +1,7 @@
 # The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
 # for byte; and so must its conversion to goblin-9 (tools/goblin/themed.mjs and
-# goblin-rs themed). Either one changing without the other fails here. The GOB (Waterloo,
+# goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to). Either one changing without the other fails here. The GOB (Waterloo,
 # 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
 # fixture in R2, goblin-fixture-waterloo-2.
 
@@ -82,9 +82,12 @@ jobs:
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js
-          tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-rs
-      - name: The same, byte for byte, converted
+          GZIP=node tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-rs
+          tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-ld
+      - name: The same, byte for byte, converted (goblin-rs with Node's gzip)
         run: diff -r out/themed-js out/themed-rs
+      - name: The same things, converted as goblin-rs ships them (libdeflate)
+        run: node tools/goblin/samepack.mjs out/themed-js out/themed-ld
       - name: A full disk stops the build at once
         run: |
           mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full

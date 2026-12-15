@@ -8,7 +8,7 @@
 
 use crate::codec::{encode, Rec, Ring};
 use crate::geometry::{Geom, Pt};
-use crate::gzip::gzip;
+use crate::gzip::pack_gzip;
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
@@ -149,7 +149,7 @@ fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
 }
 
 fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
-    let gz = |b: &[u8]| gzip(b, 9);
+    let gz = pack_gzip;
     let mut grid = GridStats::default();
     let mut records = Parser::new(raw).records().unwrap_or_else(|e| panic!("{e}"));
     if grid_on {
