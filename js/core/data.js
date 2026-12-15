@@ -293,12 +293,27 @@ export const MAX_GOBLIN_BYTES = 100e6;
 /** Whether a box of `tiles` tiles is too large; `bytes`, its sidecars' (the goblin sidecar's only). */
 export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefined || bytes > MAX_GOBLIN_BYTES);
 
+// Each box's size, per opened archive: every layer's query asks first, and a
+// message adds a layer or two to the same area (issue #286: one round trip to
+// the worker fewer before each query).
+const sizes = new WeakMap(); // archive -> Map(bbox -> Promise of { tooBig, tiles, bytes })
+
 /** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin sidecar. */
 export async function sizeOf(bbox) {
   const g = await getGob();
-  const tiles = await g.tileCount(bbox);
-  const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
-  return { tooBig: tooLarge(tiles, bytes), tiles, bytes };
+  if (!sizes.has(g)) sizes.set(g, new Map());
+  const known = sizes.get(g);
+  const key = bbox.join();
+  if (!known.has(key)) {
+    const p = (async () => {
+      const tiles = await g.tileCount(bbox);
+      const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
+      return { tooBig: tooLarge(tiles, bytes), tiles, bytes };
+    })();
+    p.catch(() => known.delete(key));
+    known.set(key, p);
+  }
+  return known.get(key);
 }
 
 async function checkSize(bbox, what) {
