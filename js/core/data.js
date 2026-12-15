@@ -420,7 +420,8 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
  * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
  * plugins that use heights. `area`: the area's outline (js/core/area.js), if known, for plugins that fit to it.
  */
-export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null } = {}) {
+// mark(what): ?perf=1's marks (js/core/perf.js), each step's end.
+export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null, mark = () => {} } = {}) {
   // One box, or several (js/core/near.js boxesAround): the goblin sidecar reads
   // only theirs; the GOB, the box round them all.
   const osm = async (b, rules) => {
@@ -431,11 +432,11 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   };
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
-  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area });
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area, mark });
   // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/plugins/skiareas.js).
   const shapes = !layer.source && placesLike(layer)?.shapes;
-  if (shapes) geojson.features = await shapes(geojson.features, outlineOf);
-  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt });
+  if (shapes) { geojson.features = await shapes(geojson.features, outlineOf); mark("shapes"); }
+  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, mark });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
 }
@@ -453,10 +454,12 @@ export async function walkways(bbox, { signal } = {}) {
 const MAX_GAP_NAMES = 500;
 
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
-async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area }) {
+async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area, mark = () => {} }) {
   if (!layer.source) {
     await checkSize(bbox, "This area");
+    mark("size checked");
     const fc = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
+    mark("queried");
     // Building relations as their outlines, not their members' lines (js/core/buildingrels.js).
     fc.features = buildingOutlines(fc.features);
     // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
@@ -466,6 +469,7 @@ async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, a
       const fillers = gapFillers(fc.features, (await query({ bbox, filter: ["names", names], signal, maxExtraTiles: 0 })).features);
       fc.features.push(...fillers);
       if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
+      mark("gaps");
     }
     return fc;
   }

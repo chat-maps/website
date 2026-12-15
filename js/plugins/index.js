@@ -461,7 +461,9 @@ export async function enrichLayer(features, layer, ctx) {
   const stats = {};
   const later = [];
   for (const p of ps) {
+    const t0 = performance.now();
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
+    if (performance.now() - t0 >= 30) ctx.mark?.(p.id); // (?perf=1: the ones that take a while)
     Object.assign(stats, r.stats || {});
     if (r.later) later.push(r.later.then((m) => [p.id, m]));
   }

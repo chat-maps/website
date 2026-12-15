@@ -1800,6 +1800,7 @@ async function resolveArea() {
     setBusy(true, "Looking up places", { detail: names.join("; ") });
     const near = map.getCenter().toArray();
     const { found, missing } = await findPlaces(spec.places, { near });
+    perfMark("places found");
     spec.places = found;
     spec.bbox = null;
     if (missing.length) {
@@ -1827,6 +1828,7 @@ async function resolveArea() {
     try {
       const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
       state.outlines.set(p.osm, await fetchOutline(p, { onProgress }));
+      perfMark(`outline of ${p.name}`);
     } catch (err) {
       logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
       state.outlines.set(p.osm, null); // fall back to its box
@@ -2281,7 +2283,9 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         asked = withBrands(l, codes, lists);
         logEvent("data", `${l.id} brands: ${codes.join(", ") || "none, no country known"}`);
       }
-      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area });
+      perfMark(`${l.id} start`);
+      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area, mark: (what) => perfMark(`${l.id} ${what}`) });
+      perfMark(`${l.id} read`);
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
@@ -2445,6 +2449,7 @@ async function onSend() {
     // something better to add (js/core/adjoin.js)?
     const apart = ch.placesChanged ? await checkAdded(before, ch) : null;
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
+    perfMark("understood");
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
     if (by === "nobody") {
       reportMiss("not understood", text, suggestions.map((c) => (c.remove ? `remove ${c.name}` : c.edit ? `edit ${c.name}` : c.name)));
