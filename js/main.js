@@ -1638,7 +1638,18 @@ async function whatsHere(e) {
   herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
-  const hitsOf = (features) => hitTest(features, screenProjector(), [pt.x, pt.y]).slice(0, 15);
+  // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
+  // point: under the click, it's the basemap's shape drawn there, as far as it's drawn.)
+  const drawn = new Map();
+  for (const r of map.getSource("openmaptiles") ? map.queryRenderedFeatures([pt.x, pt.y]) : []) {
+    if (r.source === "openmaptiles" && r.id !== undefined && /Polygon/.test(r.geometry?.type || "")) drawn.set(r.id, r.geometry);
+  }
+  const shaped = (f) => {
+    if (f.geometry?.type !== "Point" || !f.properties["@tile"]) return f;
+    const g = f.properties["@tile"].map((id) => drawn.get(id)).find(Boolean);
+    return g ? { ...f, geometry: g } : f;
+  };
+  const hitsOf = (features) => hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y]).slice(0, 15);
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
