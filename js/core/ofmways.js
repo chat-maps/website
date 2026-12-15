@@ -103,6 +103,32 @@ export function tileWalkways(bytes, x, y, z = OFM_ZOOM) {
   return out;
 }
 
+/**
+ * A tile's shapes of the features with these IDs (js/main.js addTileShapes draws
+ * them), in lng/lat, as they are in the tile (into its buffer: draw them clipped to
+ * it). `ids(layer)`: the IDs wanted from a source layer, or none. -> { fills: the rings
+ * of the `fills` layers' polygons, outlines: of the `lines` layers' polygons, lines:
+ * their lines } (rings as the tiles have them: outer ones clockwise on screen, holes not)
+ */
+export function tileShapes(bytes, x, y, z, ids, { fills, lines }) {
+  const layers = decodeTile(bytes, [...new Set([...fills, ...lines])]);
+  const k = 2 ** z;
+  const out = { fills: [], outlines: [], lines: [] };
+  for (const [name, layer] of Object.entries(layers)) {
+    const want = ids(name);
+    if (!want?.size) continue;
+    const size = layer.extent;
+    const ll = ([px, py]) => [((x + px / size) / k) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + py / size)) / k))) * 180) / Math.PI];
+    for (const f of layer.features) {
+      if (f.id === undefined || !want.has(f.id) || f.type < 2) continue;
+      const rings = geometryLines(f.geometry).map((l) => l.map(ll));
+      if (f.type === 3 && fills.includes(name)) out.fills.push(...rings);
+      if (lines.includes(name)) out[f.type === 3 ? "outlines" : "lines"].push(...rings);
+    }
+  }
+  return out;
+}
+
 let tilejson = null;
 const template = (fetchFn) => (tilejson ??= fetchFn(OFM_TILEJSON).then((r) => {
   if (!r.ok) throw new Error(`OpenFreeMap: TileJSON HTTP ${r.status}`);
@@ -114,10 +140,12 @@ const template = (fetchFn) => (tilejson ??= fetchFn(OFM_TILEJSON).then((r) => {
  * cache has those the map has shown), a few at a time as the map does:
  * `each(bytes, x, y)` for each, but those `skip(x, y)` says are already had.
  * `tiles`: a tile URL template ({z}/{x}/{y}) to read instead of today's build.
+ * `zoom`: another zoom's tiles. `onError(x, y, err)`: a tile that can't be read
+ * is passed over, not the end of them all.
  * @returns {Promise<{tiles: number, bytes: number}>}
  */
-export async function readTiles(bbox, each, { signal, fetch: fetchFn = globalThis.fetch, tiles = null, skip = null } = {}) {
-  const list = tilesOver(bbox).filter(([x, y]) => !skip?.(x, y));
+export async function readTiles(bbox, each, { signal, fetch: fetchFn = globalThis.fetch, tiles = null, skip = null, zoom = OFM_ZOOM, onError = null } = {}) {
+  const list = tilesOver(bbox, zoom).filter(([x, y]) => !skip?.(x, y));
   if (!list.length) return { tiles: 0, bytes: 0 };
   const url = tiles || (await template(fetchFn));
   let bytes = 0;
@@ -126,12 +154,17 @@ export async function readTiles(bbox, each, { signal, fetch: fetchFn = globalThi
     while (next < list.length) {
       const [x, y] = list[next++];
       signal?.throwIfAborted();
-      const r = await fetchFn(url.replace("{z}", OFM_ZOOM).replace("{x}", x).replace("{y}", y), { signal });
-      if (r.status === 204 || r.status === 404) continue; // nothing there (open sea)
-      if (!r.ok) throw new Error(`OpenFreeMap: tile ${OFM_ZOOM}/${x}/${y} HTTP ${r.status}`);
-      const b = new Uint8Array(await r.arrayBuffer());
-      bytes += b.length;
-      each(b, x, y);
+      try {
+        const r = await fetchFn(url.replace("{z}", zoom).replace("{x}", x).replace("{y}", y), { signal });
+        if (r.status === 204 || r.status === 404) continue; // nothing there (open sea)
+        if (!r.ok) throw new Error(`OpenFreeMap: tile ${zoom}/${x}/${y} HTTP ${r.status}`);
+        const b = new Uint8Array(await r.arrayBuffer());
+        bytes += b.length;
+        each(b, x, y);
+      } catch (err) {
+        if (!onError || signal?.aborted) throw err;
+        onError(x, y, err);
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(6, list.length) }, work));

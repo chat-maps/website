@@ -67,8 +67,8 @@ export function geometryLines(cmds) {
 }
 
 /**
- * The tile's layers by name: { extent, features: [{ type (1 point, 2 line,
- * 3 polygon), properties, geometry (commands; geometryLines reads them) }] }.
+ * The tile's layers by name: { extent, features: [{ id (if it has one), type (1 point,
+ * 2 line, 3 polygon), properties, geometry (commands; geometryLines reads them) }] }.
  * Only the layers in `only` (names), if given.
  */
 export function decodeTile(bytes, only = null) {
@@ -96,7 +96,8 @@ export function decodeTile(bytes, only = null) {
         const feat = { type: 0, properties: {}, geometry: [] };
         while (fr.pos < fb.length) {
           const [ff, fw] = fr.key();
-          if (ff === 2) { const t = fr.packed(); for (let i = 0; i + 1 < t.length; i += 2) feat.properties[layer.keys[t[i]]] = layer.values[t[i + 1]]; }
+          if (ff === 1) feat.id = fr.varint();
+          else if (ff === 2) { const t = fr.packed(); for (let i = 0; i + 1 < t.length; i += 2) feat.properties[layer.keys[t[i]]] = layer.values[t[i + 1]]; }
           else if (ff === 3) feat.type = fr.varint();
           else if (ff === 4) feat.geometry = fr.packed();
           else fr.skip(fw);

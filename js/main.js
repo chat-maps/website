@@ -29,7 +29,7 @@ import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
-import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind, fromTiles } from "./core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
@@ -39,7 +39,7 @@ import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } f
 import { layerSummary, sortItems, bboxOf, pointOn, inBox, pickTest, picksTest, pickedText } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
-import { ofmWalkways, OFM_GRAPH } from "./core/ofmways.js";
+import { ofmWalkways, OFM_GRAPH, readTiles, tilesOver, tileShapes } from "./core/ofmways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
@@ -3294,6 +3294,50 @@ function emptiestCorner(features, f) {
   return ["tl", "tr", "bl", "br"].map((c) => [c, score(c)]).sort((a, b) => a[1] - b[1])[0][0];
 }
 
+// The shapes the map draws from the basemap's tiles (addTileShapes) over `bounds` at
+// `zoom`, for buildSVG's `tiles`: the tiles MapLibre shows there (this 512-px source's
+// zoom is the map's, whole, to 14), from the map's own tile URL (so the browser's
+// cache has them), and each layer's features they're for. A feature with a tile
+// that can't be read is drawn from its own shape.
+async function pictureTileShapes(bounds, zoom) {
+  const z = Math.min(14, Math.max(0, Math.floor(zoom)));
+  const wanted = [];
+  for (const l of state.spec.layers) {
+    const fc = state.data.get(l.id);
+    if (!l.style.visible || !fc) continue;
+    // As addTileShapes: below 14, only the water layer's (lakes, from their "@wz").
+    const fs = fc.features.filter((f) => f.properties["@tile"] && zoom >= (f.properties["@wz"] ?? 14));
+    if (fs.length) wanted.push({ l, fs, ids: new Set(fs.flatMap((f) => f.properties["@tile"])) });
+  }
+  if (!wanted.length) return null;
+  const got = new Map(), failed = new Set();
+  const url = map.getSource("openmaptiles")?.tiles?.[0];
+  await readTiles(bounds, (bytes, x, y) => got.set(`${x}/${y}`, bytes), { zoom: z, tiles: url, onError: (x, y) => failed.add(`${x}/${y}`) });
+  const out = {};
+  for (const { l, fs, ids } of wanted) {
+    const want = (sl) => (zoom >= 14 || sl === "water" ? ids : null);
+    const tiles = [...got].map(([k, bytes]) => { const [x, y] = k.split("/").map(Number); return { x, y, ...tileShapes(bytes, x, y, z, want, { fills: VT_FILLS, lines: VT_LINES }) }; });
+    // A feature over a tile not read: its own shape.
+    const bad = new Set();
+    if (failed.size) for (const f of fs) {
+      if (!fromTiles(f, zoom)) continue;
+      const b = f.properties["@bbox"] || bboxOf([f]);
+      if (!b) continue;
+      const box = [Math.max(b[0], bounds[0]), Math.max(b[1], bounds[1]), Math.min(b[2], bounds[2]), Math.min(b[3], bounds[3])];
+      if (box[0] <= box[2] && box[1] <= box[3] && tilesOver(box, z).some(([x, y]) => failed.has(`${x}/${y}`))) bad.add(`${f.properties["@type"]}/${f.properties["@id"]}`);
+    }
+    // (Their shapes in the tiles that were read: not drawn twice.)
+    if (bad.size) {
+      const badIds = new Set(fs.filter((f) => bad.has(`${f.properties["@type"]}/${f.properties["@id"]}`)).flatMap((f) => f.properties["@tile"]));
+      const keep = new Set([...ids].filter((id) => !badIds.has(id)));
+      const want2 = (sl) => (zoom >= 14 || sl === "water" ? keep : null);
+      for (const t of tiles) Object.assign(t, tileShapes(got.get(`${t.x}/${t.y}`), t.x, t.y, z, want2, { fills: VT_FILLS, lines: VT_LINES }));
+    }
+    out[l.id] = { z, tiles, failed: bad };
+  }
+  return out;
+}
+
 // The map's layers, legend, pins and credits as SVG, at the map's size.
 function currentSVG(opts = {}) {
   const b = map.getBounds();
@@ -3363,6 +3407,8 @@ async function exportPNG() {
   try {
     const scale = 2;
     step(0, "drawing the layers…");
+    // Shapes from the basemap's tiles, as the map draws them (none if they can't be had).
+    opts.tiles = await pictureTileShapes(f.bounds, opts.zoom).catch((err) => (console.warn("picture: tile shapes:", err), null));
     const features = await svgImage("features");
     step(0.2, "drawing the basemap…");
     const ground = await loadImage(await basemapSnapshot(scale, false));
