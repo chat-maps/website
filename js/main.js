@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, usingGoblin, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, tilesFor, bytesFor, MAX_TILES } from "./core/data.js";
+import { warmUp as warmData, usingGoblin, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -2584,7 +2584,7 @@ async function suggestPlaces(l) {
       if (!placeCells.has(key)) placeCells.set(key, placeCache());
       cands = self ? areaCandidates(things, kind) : await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
     }
-    for (const c of cands) c.tooBig = (await tilesFor(c.bbox)) > MAX_TILES;
+    for (const c of cands) c.tooBig = (await sizeOf(c.bbox)).tooBig;
     const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined], min });
     logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
     if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o, note);
