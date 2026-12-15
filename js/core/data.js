@@ -16,6 +16,7 @@ import { mallPhrase } from "../plugins/within/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
+import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
 import { countryOf } from "./brands.js";
@@ -429,6 +430,8 @@ async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, a
   if (!layer.source) {
     await checkSize(bbox, "This area");
     const fc = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
+    // Building relations as their outlines, not their members' lines (js/core/buildingrels.js).
+    fc.features = buildingOutlines(fc.features);
     // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
     // asphalt stretch): ways of the same name that join two loose ends (js/core/gaps.js).
     const names = [...looseEnds(fc.features).keys()].slice(0, MAX_GAP_NAMES);
