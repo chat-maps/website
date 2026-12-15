@@ -11,6 +11,8 @@
 //   enrich(features, ctx)     adds the facts; may return { stats, later }:
 //                 later, a promise of more facts once the layer is drawn
 //                 (Map of feature ref -> { field: value })
+//   busy          what enrich is doing, for the progress line, if it takes a
+//                 while (it reads more of the map: "finding where lifts arrive")
 //   credit(features)          [{ group, name, url? }] for the facts used
 //   defaultStyle  style for a new layer of this kind (when no colour is said),
 //                 or defaultStyle(layer) for one that depends on the layer
@@ -461,6 +463,7 @@ export async function enrichLayer(features, layer, ctx) {
   const stats = {};
   const later = [];
   for (const p of ps) {
+    if (p.busy) ctx.onStep?.(p.busy);
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
     Object.assign(stats, r.stats || {});
     if (r.later) later.push(r.later.then((m) => [p.id, m]));

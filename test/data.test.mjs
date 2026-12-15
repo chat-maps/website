@@ -91,6 +91,18 @@ test("layers read at once: one progress line, their tiles summed, then their sha
   assert.equal(progressDetail(combinedProgress([p("tiles", 173, 173), p("tiles", 173, 173)], [p("relations", 2, 9, 5e6, 5e6), null])), "assembling shape 2 of 9 · 5.0 MB downloaded");
 });
 
+test("layers read at once: their tiles, then what they're doing", async () => {
+  const { layersDetail } = await import("../js/core/data.js");
+  const p = (done, total) => ({ phase: "tiles", done, total, bytes: 0, downloaded: 0 });
+  // One still reading: its tiles count.
+  assert.equal(layersDetail([p(173, 173), p(90, 173)], [null, null], ["joining gaps", true]), "tile 263 of 346");
+  // One not begun: still the tiles.
+  assert.equal(layersDetail([p(173, 173), null], [null, null], ["joining gaps", true]), "tile 173 of 173");
+  // All read: what those not done are doing.
+  assert.equal(layersDetail([p(173, 173), p(173, 173), p(173, 173)], [null, null, null], ["joining gaps", "finding where lifts arrive", null]), "joining gaps · finding where lifts arrive");
+  assert.equal(layersDetail([p(173, 173), p(173, 173)], [null, null], ["joining gaps", "joining gaps"]), "joining gaps");
+});
+
 test("too large: over 150 tiles, and on the goblin sidecar over 100 MB too", async () => {
   const { tooLarge } = await import("../js/core/data.js");
   assert.equal(tooLarge(85), false); // London

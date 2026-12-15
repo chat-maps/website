@@ -14,6 +14,7 @@ const WHY = "a car park, bus stop or station by its bottom station";
 export default {
   id: "lifts",
   name: "Base lifts",
+  busy: "finding where lifts arrive",
   appliesTo: (layer) => layer.tags?.aerialway !== undefined,
   slope: "up",
   places: SKI_AREAS,

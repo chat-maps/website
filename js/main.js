@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, usingGoblin, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, combinedProgress, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
+import { warmUp as warmData, usingGoblin, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -2254,7 +2254,8 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
   const done = layers.map(() => 0);
   // Each one's latest progress: the line shows them all, summed, not whichever
   // spoke last (a jumping "tile M of N").
-  const tiles = layers.map(() => null), shapes = layers.map(() => null);
+  // And what each is doing after its tiles ("joining gaps"; true: reading them, null: done).
+  const tiles = layers.map(() => null), shapes = layers.map(() => null), steps = layers.map(() => true);
   let left = n;
   const busy = (detail) => setBusy(true, n > 1 ? `Reading ${n} layers (${n - left} done)` : `Reading ${layers[0].label || layers[0].conceptName}`, { fraction: done.reduce((a, b) => a + b, 0) / n, detail });
   for (const l of layers) state.status.set(l.id, "loading…");
@@ -2267,9 +2268,12 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       // relations (boundaries, routes), which may download more tiles.
       const onProgress = (p) => {
         const f = p.total ? p.done / p.total : 0;
-        done[i] = p.phase === "tiles" ? 0.7 * f : 0.7 + 0.3 * f;
-        (p.phase === "tiles" ? tiles : shapes)[i] = p;
-        busy(progressDetail(combinedProgress(tiles, shapes)));
+        if (p.phase === "step") steps[i] = p.step;
+        else {
+          done[i] = p.phase === "tiles" ? 0.7 * f : 0.7 + 0.3 * f;
+          (p.phase === "tiles" ? tiles : shapes)[i] = p;
+        }
+        busy(layersDetail(tiles, shapes, steps));
       };
       const t0 = performance.now();
       // A list of brands ("@grocery-brands"): the map's countries' (issue #7).
@@ -2296,7 +2300,8 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
     }
     done[i] = 1;
     left--;
-    if (left) busy(tiles.some(Boolean) ? progressDetail(combinedProgress(tiles, shapes)) : undefined);
+    steps[i] = null;
+    if (left) busy(layersDetail(tiles, shapes, steps));
     renderMap();
     renderPanel();
     if ((suggest === true || suggest?.has?.(id)) && state.data.has(id)) suggestPlaces(l);

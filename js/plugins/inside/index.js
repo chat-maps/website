@@ -153,6 +153,7 @@ const fields = (k) => ({
 export default {
   id: "inside",
   name: "What's inside",
+  busy: "finding what's inside each",
   appliesTo: (layer) => !!kindFor(layer),
   fields: (ctx = {}) => fields(kindFor(ctx.layer) || KINDS[0]),
   async enrich(features, { bbox, layer, osm, set }) {
