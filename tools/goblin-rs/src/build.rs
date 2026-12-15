@@ -492,12 +492,15 @@ pub struct Walk {
     pub points: Vec<[f64; 2]>,
     pub incomplete: usize,
     pub clipped: bool,
+    pub no_tile: usize,
+    pub bad_index: usize,
+    pub other_roles: usize,
     visited: HashSet<u64>,
 }
 
 /// Walk relation i's members, reading foreign ones' tiles with get_tile.
 pub fn walk_members(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, levels: u32) -> Walk {
-    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, visited: HashSet::from([tile.ids[i]]) };
+    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, no_tile: 0, bad_index: 0, other_roles: 0, visited: HashSet::from([tile.ids[i]]) };
     walk(get_tile, strings, &mut st, tile, i, 0, as_area, levels);
     st
 }
@@ -508,12 +511,14 @@ fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut W
     }
     for m in tile.members(i, strings) {
         if as_area && !AREA_ROLES.contains(&&*m.role) {
+            st.other_roles += 1;
             continue;
         }
         let (target, idx) = match m.r {
             MemberRef::Local(l) => (tile.clone(), l as i64),
             MemberRef::Foreign { tip, tex } => {
                 let Some(t) = get_tile(tip) else {
+                    st.no_tile += 1;
                     if as_area { st.incomplete += 1 } else { st.clipped = true }
                     continue;
                 };
@@ -522,6 +527,7 @@ fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut W
             }
         };
         if idx < 0 || idx as usize >= target.count() {
+            st.bad_index += 1;
             st.incomplete += 1;
             continue;
         }

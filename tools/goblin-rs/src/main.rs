@@ -28,6 +28,7 @@ mod omt;
 mod planar;
 mod points;
 mod predict;
+mod proto;
 mod records;
 mod square;
 mod themed;
@@ -317,6 +318,10 @@ mod malloc {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 3 && args[1] == "proto" {
+        proto::run(&args[2]);
+        return;
+    }
     if args.len() >= 4 && args[1] == "predict-ids" {
         predict::run(&args[2..]);
         return;
