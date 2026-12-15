@@ -1,0 +1,371 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// tools/goblin/themed.mjs, byte for byte: a sidecar's JSON tiles (the build's) as
+// "goblin-9", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
+// Its steps (and tools/goblin/grid.mjs's) in its order; its comments say why.
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
+// (The JS checks each theme's round trip through decodeTile; this leaves that to CI,
+// which checks that both write the same bytes.)
+
+use crate::codec::{encode, Rec, Ring};
+use crate::geometry::{Geom, Pt};
+use crate::gzip::pack_gzip;
+use crate::json;
+use crate::jsmath;
+use crate::keys::query_keys;
+use crate::records::Parser;
+use crate::themes::{head_of, theme_of, way_names_of, THEMES};
+use rayon::prelude::*;
+use serde_json::{Map, Value};
+use std::collections::HashSet;
+use std::io::{Read, Write};
+
+const BIG: usize = 20000;
+const Q: f64 = 1e5;
+
+// ---------- tools/goblin/grid.mjs ----------
+
+#[derive(Default, Clone, Copy)]
+pub struct GridStats {
+    pub coarse: u64,
+    pub fine: u64,
+    pub square: u64,
+}
+
+fn snap(v: f64) -> f64 {
+    (2.0 * jsmath::round(jsmath::round(v * Q) / 2.0)) / Q
+}
+fn gpt(c: &Pt) -> Pt {
+    [snap(c[0]), snap(c[1])]
+}
+fn area(l: &[Pt]) -> f64 {
+    let mut a = 0.0;
+    for i in 1..l.len() {
+        a += l[i - 1][0] * l[i][1] - l[i][0] * l[i - 1][1];
+    }
+    (a / 2.0).abs()
+}
+/// The record's marked rings (r.sq) and its next line's: square and fine ones are left as they are.
+struct Sq<'a>(Option<&'a [Ring]>, usize);
+
+fn gline(l: &[Pt], ring: bool, st: &mut GridStats, sq: &mut Sq) -> Vec<Pt> {
+    if let Some(at) = sq.0 {
+        sq.1 += 1;
+        match at.get(sq.1 - 1) {
+            Some(Ring::Square(_)) => {
+                st.square += 1;
+                return l.to_vec();
+            }
+            Some(Ring::Fine) => {
+                st.fine += 1;
+                return l.to_vec();
+            }
+            _ => {}
+        }
+    }
+    let mut o: Vec<Pt> = Vec::with_capacity(l.len());
+    for c in l {
+        let p = gpt(c);
+        if o.last().is_none_or(|q| q[0] != p[0] || q[1] != p[1]) {
+            o.push(p);
+        }
+    }
+    if if ring { o.len() < 4 || area(&o) < area(l) / 2.0 } else { o.len() < 2 } {
+        st.fine += 1;
+        return l.to_vec();
+    }
+    st.coarse += 1;
+    o
+}
+fn ggeom(g: &Geom, st: &mut GridStats, sq: &mut Sq) -> Geom {
+    match g {
+        Geom::Point(c) => Geom::Point(gpt(c)),
+        Geom::MultiPoint(c) => Geom::MultiPoint(c.iter().map(gpt).collect()),
+        Geom::LineString(c) => Geom::LineString(gline(c, false, st, sq)),
+        Geom::MultiLineString(c) => Geom::MultiLineString(c.iter().map(|l| gline(l, false, st, sq)).collect()),
+        Geom::Polygon(c) => Geom::Polygon(c.iter().map(|l| gline(l, true, st, sq)).collect()),
+        Geom::MultiPolygon(c) => Geom::MultiPolygon(c.iter().map(|p| p.iter().map(|l| gline(l, true, st, sq)).collect()).collect()),
+        Geom::GeometryCollection(gs) => Geom::GeometryCollection(gs.iter().map(|x| ggeom(x, st, sq)).collect()),
+    }
+}
+fn on_grid(r: &mut Rec, st: &mut GridStats) {
+    if let Some(p) = &r.p {
+        r.p = Some(gpt(p));
+    }
+    if let Some(g) = &r.g {
+        r.g = Some(ggeom(g, st, &mut Sq(r.sq.as_deref(), 0)));
+    }
+    if let Some(o) = &r.o {
+        r.o = Some(ggeom(o, st, &mut Sq(None, 0)));
+    }
+}
+
+// ---------- themed.mjs ----------
+
+/// Points and lines in a shape (themed.mjs's points).
+fn points(g: &Geom) -> (usize, usize) {
+    match g {
+        Geom::Point(_) => (1, 1),
+        Geom::LineString(c) | Geom::MultiPoint(c) => (c.len(), 1),
+        Geom::Polygon(ls) | Geom::MultiLineString(ls) => (ls.iter().map(|l| l.len()).sum(), ls.len()),
+        Geom::MultiPolygon(ps) => ps.iter().flatten().fold((0, 0), |(n, l), r| (n + r.len(), l + 1)),
+        Geom::GeometryCollection(gs) => gs.iter().fold((0, 0), |(n, l), x| {
+            let (a, b) = points(x);
+            (n + a, l + b + 1)
+        }),
+    }
+}
+fn is_big(g: &Geom) -> bool {
+    let (n, lines) = points(g);
+    if n * 23 + lines * 4 + 80 <= BIG {
+        return false;
+    }
+    if n * 6 > BIG {
+        return true;
+    }
+    let mut s = String::new();
+    json::geom(&mut s, g);
+    s.len() > BIG
+}
+
+pub struct Converted {
+    pub bytes: Vec<u8>,
+    pub grid: GridStats,
+    pub head: usize,
+    pub way_names: usize,
+    pub chunks: [usize; 7],
+    pub big: usize,
+}
+
+fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
+    let path = format!("{src}/tiles/{tip}.{ext}");
+    let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    if ext.ends_with(".zst") {
+        zstd::decode_all(&file[..]).unwrap()
+    } else {
+        let mut out = Vec::new();
+        flate2::read::GzDecoder::new(&file[..]).read_to_end(&mut out).unwrap();
+        out
+    }
+}
+
+fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
+    let gz = pack_gzip;
+    let mut grid = GridStats::default();
+    let mut records = Parser::new(raw).records().unwrap_or_else(|e| panic!("{e}"));
+    if grid_on {
+        for r in &mut records {
+            on_grid(r, &mut grid);
+        }
+    }
+    let mut bigs: Vec<Vec<u8>> = Vec::new();
+    let mut big = String::from("[");
+    let mut at = 0usize;
+    for r in &mut records {
+        for kind in ["g", "o"] {
+            let g = if kind == "g" { &r.g } else { &r.o };
+            let Some(g) = g.as_ref().filter(|g| is_big(g)) else { continue };
+            let sq = if kind == "g" { r.sq.clone() } else { None };
+            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq };
+            let b = gz(&encode(&[&one], false).plain);
+            if bigs.len() > 0 {
+                big.push(',');
+            }
+            big.push('[');
+            json::string(&mut big, ["n", "w", "r"][r.t as usize]);
+            big.push_str(&format!(",{},", r.id));
+            json::string(&mut big, kind);
+            big.push_str(&format!(",{at},{},", b.len()));
+            let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            json::object_of_strings(&mut big, &kv);
+            big.push(',');
+            match &r.b {
+                Some(bb) => {
+                    big.push('[');
+                    for (i, x) in bb.iter().enumerate() {
+                        if i > 0 {
+                            big.push(',');
+                        }
+                        json::num(&mut big, *x);
+                    }
+                    big.push(']');
+                }
+                None => big.push_str("null"),
+            }
+            big.push(']');
+            at += b.len();
+            bigs.push(b);
+            if kind == "g" {
+                r.g = None;
+                r.sq = None;
+            } else {
+                r.o = None;
+            }
+        }
+    }
+    big.push(']');
+    let mut head_json = head_of(&records, keys);
+    head_json.push_str(",\"big\":");
+    head_json.push_str(&big);
+    head_json.push('}');
+    let head = gz(head_json.as_bytes());
+    let mut parts: Vec<Vec<&Rec>> = THEMES.iter().map(|_| Vec::new()).collect();
+    for r in &records {
+        parts[theme_of(r)].push(r);
+    }
+    let chunks: Vec<Vec<u8>> = parts
+        .iter()
+        .map(|rs| {
+            if rs.is_empty() {
+                return Vec::new();
+            }
+            let both = encode(rs, true);
+            let (a, b) = (gz(&both.plain), gz(&both.keysets));
+            if b.len() < a.len() { b } else { a }
+        })
+        .collect();
+    let names = gz(&way_names_of(&parts));
+    let mut bytes = Vec::with_capacity(head.len() + names.len() + chunks.iter().map(|c| c.len()).sum::<usize>() + at);
+    bytes.extend_from_slice(&head);
+    bytes.extend_from_slice(&names);
+    for c in &chunks {
+        bytes.extend_from_slice(c);
+    }
+    for b in &bigs {
+        bytes.extend_from_slice(b);
+    }
+    let mut sizes = [0usize; 7];
+    for (i, c) in chunks.iter().enumerate() {
+        sizes[i] = c.len();
+    }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, big: at }
+}
+
+/// A JSON value as JSON.stringify writes what JSON.parse made of it.
+fn js_json(out: &mut String, v: &Value) {
+    match v {
+        Value::Null => out.push_str("null"),
+        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+        Value::Number(n) => match (n.as_i64(), n.as_u64()) {
+            (Some(i), _) if i.unsigned_abs() <= 1 << 53 => out.push_str(&i.to_string()),
+            (_, Some(u)) if u <= 1 << 53 => out.push_str(&u.to_string()),
+            _ => json::num(out, n.as_f64().unwrap()),
+        },
+        Value::String(s) => json::string(out, s),
+        Value::Array(a) => {
+            out.push('[');
+            for (i, x) in a.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                js_json(out, x);
+            }
+            out.push(']');
+        }
+        Value::Object(o) => {
+            out.push('{');
+            for (i, k) in json::key_order(o.keys().map(String::as_str)).into_iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                json::string(out, k);
+                out.push(':');
+                js_json(out, &o[k]);
+            }
+            out.push('}');
+        }
+    }
+}
+
+fn env_or(k: &str, d: f64) -> f64 {
+    std::env::var(k).ok().filter(|v| !v.is_empty()).map(|v| v.parse().unwrap_or_else(|_| panic!("{k}={v}"))).unwrap_or(d)
+}
+
+pub fn run(src: &str, out: &str) {
+    let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap()).unwrap();
+    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
+    let root = std::env::var("ROOT").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string());
+    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(&root))) };
+    let grid_on = std::env::var("GRID").map_or(true, |v| v != "1");
+    let part_max = env_or("PART_MAX", 90e6) as usize;
+    let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
+    rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
+    std::fs::create_dir_all(out).unwrap();
+    let tips: Vec<String> = index["tiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            let mut s = String::new();
+            js_json(&mut s, &t["tip"]);
+            s
+        })
+        .collect();
+    let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
+    let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
+    let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
+    let mut per_theme = [0usize; 7];
+    let mut grid = GridStats::default();
+    let tiles = index["tiles"].as_array_mut().unwrap();
+    // Tiles converted a batch at a time, written in the index's order.
+    let batch = jobs * 4;
+    for start in (0..tips.len()).step_by(batch) {
+        let end = (start + batch).min(tips.len());
+        let done: Vec<Converted> = tips[start..end].par_iter().map(|tip| convert(&read_tile(src, &ext, tip), keys.as_ref(), grid_on)).collect();
+        for (k, c) in (start..end).zip(done) {
+            let last = parts.last().unwrap().1;
+            if offset > last && offset + c.bytes.len() - last > part_max {
+                fh.flush().unwrap();
+                let file = format!("tiles.{}.pack", parts.len());
+                fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/{file}")).unwrap());
+                parts.push((file, offset));
+            }
+            fh.write_all(&c.bytes).unwrap();
+            let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
+            t.insert("offset".into(), offset.into());
+            t.insert("head".into(), c.head.into());
+            t.insert("wayNames".into(), c.way_names.into());
+            t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
+            t.insert("big".into(), c.big.into());
+            t.insert("bytes".into(), c.bytes.len().into());
+            way_name_bytes += c.way_names;
+            big_bytes += c.big;
+            offset += c.bytes.len();
+            heads += c.head;
+            for i in 0..7 {
+                per_theme[i] += c.chunks[i];
+            }
+            grid.coarse += c.grid.coarse;
+            grid.fine += c.grid.fine;
+            grid.square += c.grid.square;
+        }
+    }
+    fh.flush().unwrap();
+    drop(fh);
+    let o = index.as_object_mut().unwrap();
+    o.insert("format".into(), "goblin-9".into());
+    if parts.len() == 1 {
+        std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
+        o.insert("pack".into(), "tiles.pack".into());
+    } else {
+        let ps: Vec<Value> = parts
+            .iter()
+            .map(|(file, start)| {
+                let mut m = Map::new();
+                m.insert("file".into(), file.as_str().into());
+                m.insert("start".into(), (*start).into());
+                Value::Object(m)
+            })
+            .collect();
+        o.insert("parts".into(), ps.into());
+    }
+    o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
+    let mut s = String::new();
+    js_json(&mut s, &index);
+    std::fs::write(format!("{out}/index.json"), s).unwrap();
+    let mb = |n: usize| format!("{:.2} MB", n as f64 / 1e6);
+    if grid.coarse + grid.fine > 0 {
+        println!("grid: {} lines at ~2 m, {} kept at ~1 m, {} square", grid.coarse, grid.fine, grid.square);
+    }
+    let themes: Vec<String> = THEMES.iter().zip(per_theme).map(|(n, b)| format!("{n} {}", mb(b))).collect();
+    println!("{} tiles, {}: heads {}, way names {}, huge shapes {}; {}", tips.len(), mb(offset), mb(heads), mb(way_name_bytes), mb(big_bytes), themes.join(", "));
+}

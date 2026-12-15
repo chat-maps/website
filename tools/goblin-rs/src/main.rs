@@ -1,0 +1,727 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The goblin sidecar build (tools/goblin/build.mjs), in Rust: the same files,
+// to the byte, from a local GOB.
+//   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR
+//   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
+//   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
+// Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT; its own:
+// TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048; for
+// build.mjs's TILE_CACHE, a count of tiles), POINT_CACHE_MB (tiles' tagged points kept
+// for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
+// for the tiles they're in, in MB; default 512).
+// The tiles are built in the order of where they are (hilbert_order), so the threads
+// work on neighbours and share the tiles they read; the files are the same in any order.
+
+mod archive;
+mod area;
+mod build;
+mod bytes;
+mod codec;
+mod geometry;
+mod gzip;
+mod jsmath;
+mod json;
+mod keys;
+mod lossy;
+mod mercator;
+mod omt;
+mod planar;
+mod points;
+mod predict;
+mod records;
+mod square;
+mod themed;
+mod themes;
+mod tile;
+mod tilepoint;
+
+use archive::Archive;
+use build::{Ctx, Stats};
+use geometry::r5;
+use rayon::prelude::*;
+use std::io::Write;
+use std::sync::atomic::Ordering;
+use std::time::Instant;
+use tile::{decode_tile, Str};
+
+/// build.mjs NOISE: tags that say nothing about a feature (geodesk:*: GeoDesk's, on untagged nodes).
+/// As the regex ^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|
+/// check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|
+/// osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$, without one (it was ~2% of a build): its `.`
+/// is any character but a newline.
+fn is_noise(k: &str) -> bool {
+    const EXACT: [&str; 7] = ["source", "note", "fixme", "FIXME", "created_by", "attribution", "import_uuid"];
+    const PREFIX: [&str; 14] = ["source:", "note:", "tiger:", "check_date", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
+    if EXACT.contains(&k) {
+        return true;
+    }
+    if PREFIX.iter().any(|p| k.strip_prefix(p).is_some_and(|rest| !rest.contains('\n'))) {
+        return true;
+    }
+    k.strip_suffix(":source").is_some_and(|rest| !rest.contains('\n'))
+}
+
+#[cfg(test)]
+fn noise() -> &'static regex::Regex {
+    static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
+}
+
+/// build.mjs clean: the tags without noise, or None when none are left.
+fn clean(tags: &tile::Tags) -> Option<build::Tags> {
+    let out: build::Tags = tags.iter().filter(|(k, _)| !k.is_empty() && !is_noise(k)).cloned().collect();
+    if out.is_empty() { None } else { Some(out) }
+}
+
+/// Any tags left once cleaned?
+fn tagged(tags: &tile::Tags) -> bool {
+    tags.iter().any(|(k, _)| !k.is_empty() && !is_noise(k))
+}
+
+fn env_num(k: &str, default: f64) -> f64 {
+    match std::env::var(k) {
+        Ok(v) if !v.is_empty() => v.trim().parse().unwrap_or(f64::NAN),
+        _ => default,
+    }
+}
+
+/// The build's tiles: every tile in the pyramid with a chunk, in the walk's order.
+fn build_tips(gob: &Archive) -> Vec<u32> {
+    let limit = env_num("LIMIT", f64::INFINITY);
+    let mut tips: Vec<u32> = gob.all_tips().into_iter().filter(|t| gob.tiles.get(t).is_some_and(|e| e.size > 0)).collect();
+    if limit.is_finite() {
+        tips.truncate(limit as usize);
+    }
+    tips
+}
+
+/// A point's distance along a Hilbert curve over 2^16 × 2^16 cells.
+fn hilbert(mut x: u32, mut y: u32) -> u64 {
+    const N: u32 = 1 << 16;
+    let mut d = 0u64;
+    let mut s = N / 2;
+    while s > 0 {
+        let rx = (x & s != 0) as u32;
+        let ry = (y & s != 0) as u32;
+        d += s as u64 * s as u64 * ((3 * rx) ^ ry) as u64;
+        if ry == 0 {
+            if rx == 1 {
+                x = N - 1 - x;
+                y = N - 1 - y;
+            }
+            std::mem::swap(&mut x, &mut y);
+        }
+        s /= 2;
+    }
+    d
+}
+
+/// Tiles this deep or less are built first: they are few, but hold the relations that
+/// span the world, the slowest to build (on Ontario, its 27 tiles of zoom 0 to 6
+/// finished a minute after the rest, a thread or two at work).
+const LOW_ZOOM: u32 = 6;
+
+/// The order to build the tiles in: by their centres along a Hilbert curve, so that
+/// tiles built at once (and so the tiles they read) are near each other; the low-zoom
+/// ones first. (Positions in `tips`.)
+fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
+    let key = |tip: u32| {
+        let info = &gob.info[&tip];
+        let b = info.bounds;
+        let cell = |lo: i64, hi: i64| (((lo + hi) / 2 + (1i64 << 31)).clamp(0, (1i64 << 32) - 1) >> 16) as u32;
+        (info.zoom > LOW_ZOOM, hilbert(cell(b.min_x, b.max_x), cell(b.min_y, b.max_y)))
+    };
+    let mut order: Vec<((bool, u64), usize)> = tips.iter().enumerate().map(|(i, &t)| (key(t), i)).collect();
+    order.sort_unstable();
+    order.into_iter().map(|(_, i)| i).collect()
+}
+
+/// The IDs in the basemap's tiles (predict-ids' or tileids.mjs's files, comma-separated),
+/// sorted: their zoom, and nodes, ways and relations; and their waterFrom, lakes' zooms
+/// by type, sorted by ID (the higher, if two files differ). Read as a stream, straight into
+/// the arrays: for the planet the files are GBs, and a JSON tree of them many times that.
+fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3], build::Water) {
+    let mut ids = Ids::default();
+    for p in paths.split(',') {
+        let f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{p}: {e}"));
+        let mut de = serde_json::Deserializer::from_reader(std::io::BufReader::with_capacity(1 << 20, f));
+        serde::Deserializer::deserialize_map(&mut de, &mut ids).unwrap_or_else(|e| panic!("{p}: {e}"));
+        de.end().unwrap_or_else(|e| panic!("{p}: {e}"));
+    }
+    for s in ids.sets.iter_mut() {
+        s.sort_unstable();
+        s.dedup();
+    }
+    for w in ids.water.iter_mut() {
+        // (By ID, the highest zoom last: that one kept.)
+        w.sort_unstable();
+        w.reverse();
+        w.dedup_by_key(|e| e.0);
+        w.reverse();
+    }
+    (ids.zoom, ids.sets, ids.water)
+}
+
+#[derive(Default)]
+struct Ids {
+    zoom: u64,
+    sets: [Vec<u64>; 3],
+    water: build::Water,
+}
+
+impl<'de> serde::de::Visitor<'de> for &mut Ids {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an object of zoom, node, way and relation")
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        while let Some(k) = map.next_key::<String>()? {
+            match k.as_str() {
+                "zoom" => self.zoom = map.next_value()?,
+                "node" => map.next_value_seed(Append(&mut self.sets[0]))?,
+                "way" => map.next_value_seed(Append(&mut self.sets[1]))?,
+                "relation" => map.next_value_seed(Append(&mut self.sets[2]))?,
+                "waterFrom" => map.next_value_seed(WaterFrom(&mut self.water))?,
+                _ => {
+                    map.next_value::<serde::de::IgnoredAny>()?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// An array of IDs, onto the end of a Vec.
+struct Append<'a>(&'a mut Vec<u64>);
+
+impl<'de> serde::de::DeserializeSeed<'de> for Append<'_> {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_seq(self)
+    }
+}
+
+impl<'de> serde::de::Visitor<'de> for Append<'_> {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an array of IDs")
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        if let Some(n) = seq.size_hint() {
+            self.0.reserve(n);
+        }
+        while let Some(id) = seq.next_element::<u64>()? {
+            self.0.push(id);
+        }
+        Ok(())
+    }
+}
+
+/// waterFrom: { way: [[id, zoom], …], relation: … }, onto the ends of the Vecs.
+struct WaterFrom<'a>(&'a mut build::Water);
+
+impl<'de> serde::de::DeserializeSeed<'de> for WaterFrom<'_> {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de> serde::de::Visitor<'de> for WaterFrom<'_> {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an object of node, way and relation")
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        while let Some(k) = map.next_key::<String>()? {
+            let t = match k.as_str() {
+                "node" => 0,
+                "way" => 1,
+                "relation" => 2,
+                _ => {
+                    map.next_value::<serde::de::IgnoredAny>()?;
+                    continue;
+                }
+            };
+            map.next_value_seed(Pairs(&mut self.0[t]))?;
+        }
+        Ok(())
+    }
+}
+
+/// An array of [id, zoom], onto the end of a Vec.
+struct Pairs<'a>(&'a mut Vec<(u64, u8)>);
+
+impl<'de> serde::de::DeserializeSeed<'de> for Pairs<'_> {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_seq(self)
+    }
+}
+
+impl<'de> serde::de::Visitor<'de> for Pairs<'_> {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an array of [id, zoom]")
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        while let Some(e) = seq.next_element::<(u64, u8)>()? {
+            self.0.push(e);
+        }
+        Ok(())
+    }
+}
+
+/// A JS Date's JSON (ISO 8601, UTC, milliseconds).
+fn iso(ms: i64) -> String {
+    let days = ms.div_euclid(86_400_000);
+    let rem = ms.rem_euclid(86_400_000);
+    // (Howard Hinnant's civil_from_days.)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", rem / 3_600_000, rem / 60_000 % 60, rem / 1000 % 60, rem % 1000)
+}
+
+/// glibc's malloc: allocations past 256 kB mapped on their own (not its dynamic
+/// threshold, which climbs to 32 MB as big blocks are freed), so that a decoded tile's
+/// big Vecs, freed once it is evicted, go back to the system and don't scatter the heap.
+/// (On Ontario: peak RSS 7.3 GB against 8.4, and faster.) And trim: give back what
+/// is free (after reading IDS.json, all of it parsed at once).
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod malloc {
+    extern "C" {
+        fn mallopt(param: i32, value: i32) -> i32;
+        fn malloc_trim(pad: usize) -> i32;
+    }
+    const M_MMAP_THRESHOLD: i32 = -3;
+    pub fn tune() {
+        unsafe { mallopt(M_MMAP_THRESHOLD, 256 * 1024) };
+    }
+    pub fn trim() {
+        unsafe { malloc_trim(0) };
+    }
+}
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+mod malloc {
+    pub fn tune() {}
+    pub fn trim() {}
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() >= 4 && args[1] == "predict-ids" {
+        predict::run(&args[2..]);
+        return;
+    }
+    if args.len() == 4 && args[1] == "themed" {
+        themed::run(&args[2], &args[3]);
+        return;
+    }
+    if args.len() == 3 && args[1] == "points" {
+        check_points(&args[2]);
+        return;
+    }
+    if args.len() != 4 {
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        std::process::exit(2);
+    }
+    if std::env::var("ONLY").is_ok() {
+        eprintln!("goblin-rs: ONLY (a URL GOB's box) isn't supported: give a local GOB");
+        std::process::exit(2);
+    }
+    let (gob_path, ids_path, out_dir) = (&args[1], &args[2], &args[3]);
+    malloc::tune();
+    let extra_set = std::env::var("EXTRA").is_ok_and(|v| !v.is_empty());
+    let jobs = match std::env::var("JOBS") {
+        Ok(v) if !v.is_empty() => v.parse::<usize>().unwrap_or(1).max(1),
+        _ if extra_set => 1,
+        _ => std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+    };
+    rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
+    let t0 = Instant::now();
+    let gob = Archive::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
+    let tips = build_tips(&gob);
+    let gob_bytes: u64 = tips.iter().map(|t| gob.tiles[t].size as u64).sum();
+    println!("{} tiles, {:.1} MB of GOB", tips.len(), gob_bytes as f64 / 1e6);
+    std::fs::create_dir_all(format!("{out_dir}/tiles")).unwrap();
+    if jobs > 1 {
+        println!("{jobs} threads");
+    }
+    let (ids_zoom, in_tiles, water) = load_ids(ids_path);
+    malloc::trim();
+    let point_mb = env_num("POINT_CACHE_MB", 1024.0);
+    let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
+
+    let ov = build_overview();
+    let extra_max = if extra_set { env_num("EXTRA", f64::INFINITY) as usize } else { usize::MAX };
+    if std::env::var("TILE_CACHE").is_ok_and(|v| !v.is_empty()) {
+        eprintln!("goblin-rs: TILE_CACHE (a count of tiles) is build.mjs's; here it is TILE_CACHE_MB");
+    }
+    let tile_mb = env_num("TILE_CACHE_MB", 2048.0);
+    let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
+    let rel_mb = env_num("REL_CACHE_MB", 512.0);
+    let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
+    let ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
+    let stats = Stats::default();
+    let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
+    let n_tips = tips.len();
+    // In the order of where they are, a shared index handing out the next (rayon's
+    // par_iter would give each thread its own run of the list, far from the others').
+    // With EXTRA, the walk's order: which tiles beyond the build's are read is first come.
+    let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let build_one = |tip: u32| -> String {
+        {
+            let (json, count) = build::tile_records(&ctx, &stats, tip, &clean);
+            let gz = zstd_as_node(json.as_bytes(), zstd_level);
+            std::fs::write(format!("{out_dir}/tiles/{tip}.json.zst"), &gz).unwrap();
+            stats.bytes.fetch_add(gz.len() as u64, Ordering::Relaxed);
+            let info = gob.info[&tip];
+            let mut e = String::from("{\"tip\":");
+            json::int(&mut e, tip as u64);
+            e.push_str(",\"zoom\":");
+            json::int(&mut e, info.zoom as u64);
+            e.push_str(",\"bbox\":[");
+            for (n, v) in mercator::bbox_from_box(&info.bounds).iter().enumerate() {
+                if n > 0 {
+                    e.push(',');
+                }
+                json::num(&mut e, r5(*v));
+            }
+            e.push_str("],\"bytes\":");
+            json::int(&mut e, gz.len() as u64);
+            e.push_str(",\"features\":");
+            json::int(&mut e, count as u64);
+            e.push('}');
+            let done = stats.done.fetch_add(1, Ordering::Relaxed) + 1;
+            if done % 50 == 0 {
+                println!("{done}/{n_tips} tiles, {:.0} MB so far", stats.bytes.load(Ordering::Relaxed) as f64 / 1e6);
+            }
+            e
+        }
+    };
+    let parts: Vec<Vec<(usize, String)>> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..jobs)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let n = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(&i) = order.get(n) else { break };
+                        mine.push((i, build_one(tips[i])));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        workers.into_iter().map(|w| w.join().unwrap()).collect()
+    });
+    // index.json's list in the walk's order, as build.mjs's.
+    let mut index: Vec<String> = vec![String::new(); n_tips];
+    for (i, e) in parts.into_iter().flatten() {
+        index[i] = e;
+    }
+
+    let h = &gob.header;
+    let mut idx = String::from("{\"format\":\"goblin-0\",\"tileExt\":\"json.zst\",\"source\":{\"guid\":");
+    json::string(&mut idx, &h.guid);
+    idx.push_str(",\"revision\":");
+    json::int(&mut idx, h.revision as u64);
+    idx.push_str(",\"timestamp\":");
+    json::string(&mut idx, &iso(h.timestamp));
+    idx.push_str("},\"tileIds\":{\"zoom\":");
+    json::int(&mut idx, ids_zoom);
+    idx.push_str(",\"scheme\":\"openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)\"}");
+    if let Ok(ext) = std::env::var("EXTENT") {
+        if !ext.is_empty() {
+            idx.push_str(",\"extent\":[");
+            for (n, v) in ext.split(',').enumerate() {
+                if n > 0 {
+                    idx.push(',');
+                }
+                json::num(&mut idx, v.trim().parse().unwrap_or(f64::NAN));
+            }
+            idx.push(']');
+        }
+    }
+    idx.push_str(",\"tiles\":[");
+    idx.push_str(&index.join(","));
+    idx.push_str("]}");
+    std::fs::write(format!("{out_dir}/index.json"), idx).unwrap();
+
+    let mut worst: Vec<build::Incomplete> = ctx.incomplete.lock().unwrap().values().cloned().collect();
+    worst.sort_by(|a, b| b.km.partial_cmp(&a.km).unwrap().then(a.id.cmp(&b.id)));
+    std::fs::write(format!("{out_dir}/incomplete.json"), incomplete_json(&worst)).unwrap();
+    let no_shape = worst.iter().filter(|r| !r.shape).count();
+    let rel_square = ctx.rel_square();
+    let extra = ctx.extra.lock().unwrap().len();
+    println!(
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
+        stats.containers.load(Ordering::Relaxed),
+        stats.features.load(Ordering::Relaxed),
+        stats.in_tiles.load(Ordering::Relaxed),
+        stats.buildings.load(Ordering::Relaxed),
+        stats.kept.load(Ordering::Relaxed),
+        stats.points.load(Ordering::Relaxed),
+        stats.bytes.load(Ordering::Relaxed),
+        ctx.rel_kept(),
+        stats.square.load(Ordering::Relaxed),
+        stats.square_tried.load(Ordering::Relaxed),
+        rel_square[0],
+        rel_square[1],
+        rel_square[2],
+        stats.water_only.load(Ordering::Relaxed),
+        stats.water_late.load(Ordering::Relaxed),
+        stats.dots.load(Ordering::Relaxed),
+        extra,
+        worst.len(),
+        no_shape
+    );
+    if !worst.is_empty() {
+        let reached = if extra_set && extra >= extra_max { format!(" (EXTRA={extra_max} tiles reached)") } else { String::new() };
+        println!("{} relations lack members{reached}; the biggest (all in {out_dir}/incomplete.json):", worst.len());
+        for r in worst.iter().take(10) {
+            let mut why = Vec::new();
+            if r.clipped {
+                why.push("tiles not read".to_string());
+            }
+            if r.missing > 0 {
+                why.push(format!("{} members missing", r.missing));
+            }
+            if !r.shape {
+                why.push("no shape".to_string());
+            }
+            println!("  relation/{} {} ({}), {} km across: {}", r.id, r.name, r.tag, r.km, why.join(", "));
+        }
+    }
+    let st = &ctx.points.stats;
+    let ld = |a: &std::sync::atomic::AtomicU64| a.load(Ordering::Relaxed);
+    let (entries, held) = ctx.points.len();
+    eprintln!(
+        "containment: {} checks, {} reading other tiles; {:.1} s in all, {:.1} s in those (thread time); points of {} tiles made in {:.1} s",
+        ld(&st.checks),
+        ld(&st.checks_beyond),
+        ld(&st.check_ns) as f64 / 1e9,
+        ld(&st.check_beyond_ns) as f64 / 1e9,
+        ld(&st.misses),
+        ld(&st.built_ns) as f64 / 1e9
+    );
+    eprintln!(
+        "point cache ({point_mb} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {entries} tiles ({:.0} MB) at the end",
+        ld(&st.hits),
+        ld(&st.misses),
+        ld(&st.evictions),
+        ld(&st.peak_bytes) as f64 / 1e6,
+        held as f64 / 1e6
+    );
+    let ts = &ctx.tiles.stats;
+    let (held_tiles, held_bytes) = ctx.tiles.len();
+    let (hits, misses) = (ld(&ts.hits), ld(&ts.misses));
+    eprintln!(
+        "tile cache ({tile_mb} MB): {hits} hits ({} waiting on another thread's decode), {misses} misses ({:.1}% hits), {} evicted, {:.0} MB at most, {held_tiles} tiles ({:.0} MB) at the end; decoding {:.1} s (thread time)",
+        ld(&ts.waits),
+        100.0 * hits as f64 / (hits + misses).max(1) as f64,
+        ld(&ts.evictions),
+        ld(&ts.peak_bytes) as f64 / 1e6,
+        held_bytes as f64 / 1e6,
+        ld(&ts.decode_ns) as f64 / 1e9
+    );
+    let rs = &ctx.rels;
+    let (held_rels, held_rel_bytes) = rs.len();
+    eprintln!(
+        "relation cache ({rel_mb} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {held_rels} relations ({:.0} MB) at the end",
+        ld(&rs.hits),
+        ld(&rs.misses),
+        ld(&rs.evictions),
+        ld(&rs.peak_bytes) as f64 / 1e6,
+        held_rel_bytes as f64 / 1e6
+    );
+    eprintln!("all {:.1} s, {jobs} threads", t0.elapsed().as_secs_f64());
+}
+
+/// The containment check's points, each tile's (points_of), against the tiles
+/// it is in: how many are outside every tile that holds their feature, and how far.
+/// (is_container looks in the tiles that meet an area's box, PAD wider.)
+fn check_points(path: &str) {
+    let gob = Archive::open(path).unwrap_or_else(|e| panic!("{e}"));
+    let tips = build_tips(&gob);
+    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect();
+    // How far (in degrees, the most of either axis) each of a tile's points is outside it.
+    let scan = |tip: u32| -> Vec<(f64, f64, f64, f64)> {
+        let info = gob.info[&tip];
+        let tile = decode_tile(gob.tile_bytes(tip).unwrap(), &info.bounds).unwrap();
+        let [w, s, e, n] = mercator::bbox_from_box(&info.bounds);
+        let pts = points::points_of(&tile, &strings, &tagged);
+        pts.chunks_exact(3).map(|c| (c[2], (w - c[0]).max(c[0] - e).max(s - c[1]).max(c[1] - n).max(0.0), c[0], c[1])).collect()
+    };
+    let parts: Vec<(usize, Vec<(f64, f64, f64, f64)>)> = tips
+        .par_iter()
+        .map(|&tip| {
+            let all = scan(tip);
+            (all.len(), all.into_iter().filter(|p| p.1 > 0.0).collect())
+        })
+        .collect();
+    let total: usize = parts.iter().map(|p| p.0).sum();
+    let mut out: std::collections::HashMap<u64, (f64, f64, f64)> = std::collections::HashMap::new();
+    for (_, v) in &parts {
+        for &(k, d, x, y) in v {
+            let e = out.entry(k as u64).or_insert((d, x, y));
+            if d < e.0 {
+                *e = (d, x, y);
+            }
+        }
+    }
+    let n_out: usize = parts.iter().map(|p| p.1.len()).sum();
+    drop(parts);
+    // Those with another copy, in a tile they are in.
+    let inside: Vec<u64> = tips.par_iter().flat_map_iter(|&tip| scan(tip).into_iter().filter(|p| p.1 == 0.0 && out.contains_key(&(p.0 as u64))).map(|p| p.0 as u64)).collect();
+    for k in inside {
+        out.remove(&k);
+    }
+    println!("{total} tagged points and ways in {} tiles; {n_out} outside the tile they came from", tips.len());
+    let mut far: Vec<(u64, (f64, f64, f64))> = out.into_iter().collect();
+    far.sort_by(|a, b| b.1 .0.partial_cmp(&a.1 .0).unwrap().then(a.0.cmp(&b.0)));
+    // Where the GOB has a tile (its deepest there, with a chunk): an extract's
+    // features run past its tiles, their label points too.
+    let held = |x: f64, y: f64| {
+        let mut deepest = (0, true);
+        archive::walk_tile_index(&gob.meta.tile_index, gob.meta.zoom_levels, &points::gob_box([x, y, x, y], 0.0), &mut |t| {
+            if t.zoom >= deepest.0 {
+                deepest = (t.zoom, gob.tiles.get(&t.tip).is_some_and(|e| e.size > 0));
+            }
+        });
+        deepest.1
+    };
+    let (ins, outs): (Vec<&(u64, (f64, f64, f64))>, Vec<_>) = far.iter().partition(|f| held(f.1 .1, f.1 .2));
+    println!("{} outside every tile that holds them: {} where the GOB has tiles, {} where it has none", far.len(), ins.len(), outs.len());
+    for (what, set) in [("where it has tiles", &ins), ("where it has none", &outs)] {
+        println!(" {what}:");
+        for lim in [1e-7, 1e-6, 5e-6, 1e-5, points::PAD, 1e-4, 1e-3] {
+            println!("  more than {lim:e}°: {}", set.iter().filter(|f| f.1 .0 > lim).count());
+        }
+        for (k, (d, x, y)) in set.iter().take(8) {
+            let ty = ["node", "way"][(k / 1_000_000_000_000_000) as usize];
+            println!("  {ty}/{} at {x},{y}: {d:e}° out", k % 1_000_000_000_000_000);
+        }
+    }
+}
+
+/// zstd as Node's zlib.zstdCompressSync writes it: streamed, its size pledged (the same bytes).
+fn zstd_as_node(raw: &[u8], level: i32) -> Vec<u8> {
+    let mut e = zstd::stream::Encoder::new(Vec::new(), level).unwrap();
+    e.set_pledged_src_size(Some(raw.len() as u64)).unwrap();
+    e.include_contentsize(true).unwrap();
+    e.write_all(raw).unwrap();
+    e.finish().unwrap()
+}
+
+fn build_overview() -> lossy::Overview {
+    lossy::Overview { on: std::env::var("OVERVIEW").map_or(true, |v| v != "0"), tol: env_num("TOL_O", 2.6e-4), min: env_num("MIN_O", 4e-4) }
+}
+
+/// JSON.stringify(worst, null, 1).
+fn incomplete_json(worst: &[build::Incomplete]) -> String {
+    if worst.is_empty() {
+        return "[]".into();
+    }
+    let mut s = String::from("[\n");
+    for (n, r) in worst.iter().enumerate() {
+        s.push_str(" {\n  \"id\": ");
+        json::int(&mut s, r.id);
+        s.push_str(",\n  \"name\": ");
+        json::string(&mut s, &r.name);
+        s.push_str(",\n  \"tag\": ");
+        json::string(&mut s, &r.tag);
+        s.push_str(",\n  \"missing\": ");
+        json::int(&mut s, r.missing as u64);
+        s.push_str(",\n  \"clipped\": ");
+        s.push_str(if r.clipped { "true" } else { "false" });
+        s.push_str(",\n  \"shape\": ");
+        s.push_str(if r.shape { "true" } else { "false" });
+        s.push_str(",\n  \"km\": ");
+        json::num(&mut s, r.km);
+        s.push_str("\n }");
+        if n + 1 < worst.len() {
+            s.push(',');
+        }
+        s.push('\n');
+    }
+    s.push(']');
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{build, clean, hilbert, load_ids, tagged};
+    use crate::tile::Str;
+
+    // Files of IDs, read together: sorted, without repeats, other keys skipped.
+    #[test]
+    fn ids_from_files() {
+        let dir = std::env::temp_dir().join(format!("goblin-ids-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.json");
+        let b = dir.join("b.json");
+        std::fs::write(&a, r#"{"zoom":14,"build":"predicted: \"x\"","node":[5,3,9007199254740993],"way":[],"relation":[7],"extra":{"k":[1,2]},"waterFrom":{"way":[[4,9],[2,12]],"relation":[[7,6]],"x":[1]}}"#).unwrap();
+        std::fs::write(&b, r#"{"node":[3,1],"way":[2],"relation":[7],"zoom":14,"waterFrom":{"relation":[[7,8]],"way":[[2,11]]}}"#).unwrap();
+        let (zoom, sets, water) = load_ids(&format!("{},{}", a.display(), b.display()));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(zoom, 14);
+        assert_eq!(sets, [vec![1, 3, 5, 9007199254740993], vec![2], vec![7]]);
+        // Lakes' zooms by ID, the higher of two.
+        assert_eq!(water, [vec![], vec![(2, 12), (4, 9)], vec![(7, 8)]]);
+        // None: none.
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&a, r#"{"zoom":14,"node":[],"way":[2],"relation":[]}"#).unwrap();
+        let (_, _, water) = load_ids(&a.display().to_string());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(water, build::Water::default());
+    }
+
+    // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
+    #[test]
+    fn noise_as_the_regex() {
+        use crate::{is_noise, noise};
+        let mut keys: Vec<String> = ["source", "source:", "source:date", "name:source", ":source", "xsource", "sources", "Source", "note", "note:en", "notes", "fixme", "FIXME", "Fixme", "fixme:x", "created_by", "attribution", "import_uuid", "tiger:cfcc", "tiger", "check_date", "check_date:opening_hours", "nhd:x", "gnis:id", "canvec:UUID", "geobase:x", "lacounty:x", "yh:x", "osak:x", "ref:bag", "ref:bagid", "ref:ba", "massgis:x", "geodesk:orphan", "name", "building", "addr:street", "é:source", "source:é"].iter().map(|s| s.to_string()).collect();
+        for k in ["source:a\nb", "a\n:source", "check_date\n", "note\n", "source\n", "\nsource", "tiger:\n", "x:source\n"] {
+            keys.push(k.to_string());
+        }
+        for k in &keys {
+            assert_eq!(is_noise(k), noise().is_match(k), "{k:?}");
+        }
+    }
+
+    #[test]
+    fn geodesk_marks_are_noise() {
+        let v = |kv: &[(&str, &str)]| -> Vec<(Str, Str)> { kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect() };
+        let t = |kv: &[(&str, &str)]| std::sync::Arc::new(v(kv));
+        for kv in [&[("geodesk:duplicate", "yes")][..], &[("geodesk:orphan", "yes")]] {
+            assert!(clean(&t(kv)).is_none(), "{kv:?}");
+            assert!(!tagged(&t(kv)), "{kv:?}");
+        }
+        let pier = t(&[("man_made", "pier"), ("geodesk:duplicate", "yes")]);
+        assert_eq!(clean(&pier).unwrap(), v(&[("man_made", "pier")]));
+    }
+
+    #[test]
+    fn hilbert_visits_each_cell_once_stepping_to_a_neighbour() {
+        // (On the first 2^4 × 2^4 cells, as the curve's first quarter-of-a-quarter… runs.)
+        let mut at: Vec<(u64, u32, u32)> = (0..16).flat_map(|x| (0..16).map(move |y| (hilbert(x, y), x, y))).collect();
+        at.sort();
+        for (n, w) in at.windows(2).enumerate() {
+            assert_eq!(w[0].0, n as u64);
+            assert_eq!(w[1].0, w[0].0 + 1);
+            assert_eq!(w[0].1.abs_diff(w[1].1) + w[0].2.abs_diff(w[1].2), 1, "{w:?}");
+        }
+        assert_eq!(hilbert(0, 0), 0);
+        assert_eq!(hilbert(u16::MAX as u32, 0), (1u64 << 32) - 1);
+    }
+}

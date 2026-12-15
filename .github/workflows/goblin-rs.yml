@@ -1,0 +1,106 @@
+# The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
+# (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
+# for byte; and so must its conversion to goblin-9 (tools/goblin/themed.mjs and
+# goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to). Either one changing without the other fails here. The GOB (Waterloo,
+# 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
+# fixture in R2, goblin-fixture-waterloo-2.
+
+name: Goblin build and conversion, JS and Rust
+
+on:
+  pull_request:
+    paths:
+      - "tools/goblin/**"
+      - "tools/goblin-rs/**"
+      - "js/gob/**"
+      - "js/core/area.js"
+      - "js/goblin/**"
+      - "js/core/filters.js"
+      - ".github/workflows/goblin-rs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/goblin/**"
+      - "tools/goblin-rs/**"
+      - "js/gob/**"
+      - "js/core/area.js"
+      - "js/goblin/**"
+      - "js/core/filters.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goblin-rs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  same:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/goblin-rs/target
+          key: goblin-rs-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
+      - run: cargo build --release --locked
+        working-directory: tools/goblin-rs
+      - name: The fixture
+        run: |
+          mkdir -p out/fixture
+          base=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2
+          curl -sSf -o out/fixture/waterloo.gob $base/waterloo.gob
+          curl -sSf -o out/fixture/ids.json $base/ids.json
+      - name: Build it both ways
+        run: |
+          node tools/goblin/build.mjs out/fixture/waterloo.gob out/fixture/ids.json out/js > out/js.log
+          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs > out/rs.log
+          tail -3 out/js.log
+      - name: The same, byte for byte
+        run: diff -r out/js out/rs
+      - name: The same with a 4 MB point cache (a few tiles of points; evicting all the time)
+        run: |
+          POINT_CACHE_MB=4 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err
+          grep 'point cache' out/rs-tiny.err
+          grep 'point cache' out/rs-tiny.err | grep -q ' [1-9][0-9]* evicted'
+          diff -r out/js out/rs-tiny
+      - name: The same with a 50 MB tile cache (a few of its decoded tiles; evicting all the time)
+        run: |
+          TILE_CACHE_MB=50 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
+          grep 'tile cache' out/rs-tiles.err
+          grep 'tile cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
+          diff -r out/js out/rs-tiles
+      - name: The same with a 50 kB relation cache (a few relations' shapes; evicting all the time)
+        run: |
+          REL_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-rels > out/rs-rels.log 2> out/rs-rels.err
+          grep 'relation cache' out/rs-rels.err
+          grep 'relation cache' out/rs-rels.err | grep -q ' [1-9][0-9]* evicted'
+          diff -r out/js out/rs-rels
+          diff <(grep relKept out/rs.log) <(grep relKept out/rs-rels.log)
+      - name: Convert it both ways
+        run: |
+          node tools/goblin/themed.mjs out/js out/themed-js
+          GZIP=node tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-rs
+          tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-ld
+      - name: The same, byte for byte, converted (goblin-rs with Node's gzip)
+        run: diff -r out/themed-js out/themed-rs
+      - name: The same things, converted as goblin-rs ships them (libdeflate)
+        run: node tools/goblin/samepack.mjs out/themed-js out/themed-ld
+      - name: A full disk stops the build at once
+        run: |
+          mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full
+          if tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/full/rs > out/full.log 2>&1; then
+            echo "the build succeeded on a full disk"; exit 1
+          fi
+          n=$(ls out/full/rs/tiles | wc -l); total=$(grep -o '^[0-9]* tiles' out/full.log | cut -d' ' -f1)
+          echo "$n of $total tiles tried"
+          test "$n" -lt "$total"

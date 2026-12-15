@@ -1,0 +1,982 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Pass 2 of tools/goblin/build.mjs: each GOB tile's tagged features as goblin
+// records, one JSON file (zstd) per tile, plus index.json and incomplete.json.
+// The records, their keys' order and their numbers are the JS build's, to the
+// byte; see that file for why each rule is as it is.
+
+use crate::archive::{Archive, TileInfo};
+use crate::area::{area_geometry, collection_geometry, AreaIndex};
+use crate::geometry::{all_points, bbox_of, geometry_area, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
+use crate::json;
+use crate::codec::Ring;
+use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
+use crate::square::{fit_ring, LIMIT};
+use crate::tilepoint::tile_point;
+use crate::mercator::bbox_from_box;
+use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
+use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+
+pub type Tags = Vec<(Str, Str)>;
+/// IDS.json's waterFrom: by type, lakes' [id, zoom], sorted by id.
+pub type Water = [Vec<(u64, u8)>; 3];
+
+pub fn get<'a>(tags: &'a Tags, k: &str) -> Option<&'a str> {
+    tags.iter().find(|(key, _)| &**key == k).map(|(_, v)| &**v)
+}
+fn is_building(t: &Tags) -> bool {
+    get(t, "building").is_some() || get(t, "building:part").is_some()
+}
+fn may_contain(t: &Tags, all: bool) -> bool {
+    all || get(t, "name").is_some_and(|v| !v.is_empty()) || matches!(get(t, "leisure"), Some("park") | Some("playground"))
+}
+
+/// A number as a set key, as its JS string is (-0 and 0 alike).
+fn key(v: f64) -> u64 {
+    if v == 0.0 { 0 } else { v.to_bits() }
+}
+
+pub struct Ctx<'a> {
+    pub gob: &'a Archive,
+    pub strings: Vec<Str>,
+    pub in_tiles: [Vec<u64>; 3],
+    pub water: Water,
+    /// Each tile's tagged points, for is_container.
+    pub points: PointCache,
+    tagged: fn(&crate::tile::Tags) -> bool,
+    pub ov: Overview,
+    pub all_containers: bool,
+    pub ours: HashSet<u32>,
+    pub extra: Mutex<HashSet<u32>>,
+    pub extra_max: usize,
+    /// Decoded tiles, shared by the threads.
+    pub tiles: TileCache,
+    /// Relations' shapes (those not in the tiles' records), shared by the threads.
+    pub rels: RelCache,
+    pub incomplete: Mutex<HashMap<u64, Incomplete>>,
+}
+
+#[derive(Clone)]
+pub struct Incomplete {
+    pub id: u64,
+    pub name: String,
+    pub tag: String,
+    pub missing: usize,
+    pub clipped: bool,
+    pub shape: bool,
+    pub km: f64,
+}
+
+#[derive(Default)]
+pub struct Stats {
+    pub containers: AtomicU64,
+    pub features: AtomicU64,
+    pub in_tiles: AtomicU64,
+    pub buildings: AtomicU64,
+    pub points: AtomicU64,
+    pub kept: AtomicU64,
+    pub square: AtomicU64,
+    pub square_tried: AtomicU64,
+    pub water_only: AtomicU64,
+    pub water_late: AtomicU64,
+    pub dots: AtomicU64,
+    pub bytes: AtomicU64,
+    pub done: AtomicUsize,
+}
+
+impl Stats {
+    fn count_way(&self, k: &Kept) {
+        self.square.fetch_add(k.n[0], Ordering::Relaxed);
+        self.square_tried.fetch_add(k.n[1], Ordering::Relaxed);
+    }
+}
+
+fn has(a: &[u64], x: u64) -> bool {
+    a.binary_search(&x).is_ok()
+}
+
+impl<'a> Ctx<'a> {
+    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
+        Ctx {
+            gob,
+            strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
+            in_tiles,
+            water,
+            points,
+            tagged,
+            ov,
+            all_containers,
+            ours: tips.iter().copied().collect(),
+            extra: Mutex::new(HashSet::new()),
+            extra_max,
+            tiles,
+            rels,
+            incomplete: Mutex::new(HashMap::new()),
+        }
+    }
+
+    pub fn rel_kept(&self) -> usize {
+        self.rels.lru.lock().unwrap().seen.len()
+    }
+
+    /// Building relations' rings: square, tried, joined (of ways together).
+    pub fn rel_square(&self) -> [u64; 3] {
+        self.rels.lru.lock().unwrap().n
+    }
+
+    /// A tile, decoded (or from the cache).
+    fn load(&self, tip: u32) -> Option<Arc<Tile>> {
+        let info: TileInfo = *self.gob.info.get(&tip)?;
+        self.tiles.get(tip, &|| decode_tile(self.gob.tile_bytes(tip).ok()?, &info.bounds).ok())
+    }
+
+    /// A tile's tagged points, by cell. (Its tile kept too: built in the order of
+    /// where they are, a neighbour's is wanted again soon, to build it.)
+    fn grid(&self, tip: u32) -> Arc<Grid> {
+        self.points.get(tip, &|| Grid::new(&self.load(tip).map_or_else(Vec::new, |t| points_of(&t, &self.strings, &self.tagged))))
+    }
+
+    /// Anything tagged inside (but not on its outline)? `me`: its own point's
+    /// key; `tip`: the tile it is in. (build.mjs isContainer, whose grid holds every
+    /// tile's points; a point inside g's box is in a tile that meets the box.)
+    pub fn is_container(&self, g: &Geom, me: f64, tip: u32) -> bool {
+        if !matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)) {
+            return false;
+        }
+        let t0 = std::time::Instant::now();
+        let bb = bbox_of(g);
+        let [w, s, e, n] = bb;
+        let mut pts = Vec::new();
+        all_points(g, &mut pts);
+        let corners: HashSet<(u64, u64)> = pts.iter().map(|p| (key(r5(p[0])), key(r5(p[1])))).collect();
+        let mut index: Option<AreaIndex> = None;
+        let mut inside = |x: f64, y: f64, k: f64| {
+            !(k == me || x < w || x > e || y < s || y > n || corners.contains(&(key(x), key(y)))) && index.get_or_insert_with(|| AreaIndex::new(g)).contains(x, y)
+        };
+        // Its own tile first, then those cached, then the rest.
+        let mut found = self.grid(tip).any(bb, &mut inside);
+        let mut beyond = false;
+        if !found {
+            let mut tips = tiles_over(self.gob, &gob_box(bb, PAD), &|t| t != tip && self.ours.contains(&t));
+            tips.sort_by_key(|&t| !self.points.contains(t));
+            for t in tips {
+                beyond = true;
+                if self.grid(t).any(bb, &mut inside) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        let st = &self.points.stats;
+        let ns = t0.elapsed().as_nanos() as u64;
+        st.checks.fetch_add(1, Ordering::Relaxed);
+        st.check_ns.fetch_add(ns, Ordering::Relaxed);
+        if beyond {
+            st.checks_beyond.fetch_add(1, Ordering::Relaxed);
+            st.check_beyond_ns.fetch_add(ns, Ordering::Relaxed);
+        }
+        found
+    }
+
+    /// A tile, for a relation's members: past EXTRA tiles beyond the build's, none.
+    fn get_tile(&self, tip: i64) -> Option<Arc<Tile>> {
+        let tip = u32::try_from(tip).ok()?;
+        if !self.ours.contains(&tip) {
+            let mut extra = self.extra.lock().unwrap();
+            if !extra.contains(&tip) {
+                if extra.len() >= self.extra_max {
+                    return None;
+                }
+                extra.insert(tip);
+            }
+        }
+        self.load(tip)
+    }
+
+    fn note_incomplete(&self, id: u64, tags: &Tags, bb: &[f64; 4], res: &RelGeom) {
+        if res.incomplete == 0 && !res.clipped {
+            return;
+        }
+        let mut inc = self.incomplete.lock().unwrap();
+        if inc.contains_key(&id) {
+            return;
+        }
+        let tag = ["route", "boundary", "type"].iter().find_map(|k| get(tags, k).filter(|v| !v.is_empty()).map(|v| format!("{k}={v}"))).unwrap_or_default();
+        let name = get(tags, "name").filter(|v| !v.is_empty()).or_else(|| get(tags, "ref").filter(|v| !v.is_empty())).unwrap_or("").to_string();
+        let across = ((bb[2] - bb[0]) * libm::cos(((bb[1] + bb[3]) / 2.0) * std::f64::consts::PI / 180.0)).max(bb[3] - bb[1]);
+        let km = crate::jsmath::round(across * 111.0);
+        inc.insert(id, Incomplete { id, name, tag, missing: res.incomplete, clipped: res.clipped, shape: res.geometry.is_some(), km });
+    }
+}
+
+#[derive(Default)]
+pub struct TileStats {
+    pub hits: AtomicU64,
+    pub misses: AtomicU64,
+    /// Misses that waited for another thread decoding the same tile.
+    pub waits: AtomicU64,
+    pub evictions: AtomicU64,
+    pub peak_bytes: AtomicU64,
+    /// Reading, inflating and decoding (thread time).
+    pub decode_ns: AtomicU64,
+}
+
+/// Relations' shapes by id, the least recently used dropped past `budget` bytes
+/// (made again if wanted again: the same). Each counted once (rel_kept, rel_square).
+pub struct RelCache {
+    lru: Mutex<RelLru>,
+    pub budget: u64,
+    pub hits: AtomicU64,
+    pub misses: AtomicU64,
+    pub evictions: AtomicU64,
+    pub peak_bytes: AtomicU64,
+}
+
+struct RelLru {
+    /// Each relation's shape, its last use, and the bytes it was counted at.
+    map: HashMap<u64, (Option<Arc<Kept>>, u64, u64)>,
+    by_stamp: BTreeMap<u64, u64>,
+    stamp: u64,
+    bytes: u64,
+    /// Every relation made, and their rings' counts (Kept.n).
+    seen: HashSet<u64>,
+    n: [u64; 3],
+}
+
+impl RelCache {
+    pub fn new(budget: u64) -> RelCache {
+        let lru = RelLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0, seen: HashSet::new(), n: [0; 3] };
+        RelCache { lru: Mutex::new(lru), budget, hits: AtomicU64::new(0), misses: AtomicU64::new(0), evictions: AtomicU64::new(0), peak_bytes: AtomicU64::new(0) }
+    }
+
+    /// Relation id's shape (None: none), if held.
+    fn get(&self, id: u64) -> Option<Option<Arc<Kept>>> {
+        let mut l = self.lru.lock().unwrap();
+        let l = &mut *l;
+        l.stamp += 1;
+        let e = l.map.get_mut(&id)?;
+        l.by_stamp.remove(&e.1);
+        e.1 = l.stamp;
+        l.by_stamp.insert(l.stamp, id);
+        self.hits.fetch_add(1, Ordering::Relaxed);
+        Some(e.0.clone())
+    }
+
+    /// Hold relation id's shape, just made (or the one another thread made meanwhile).
+    fn put(&self, id: u64, k: Option<Arc<Kept>>) -> Option<Arc<Kept>> {
+        self.misses.fetch_add(1, Ordering::Relaxed);
+        let bytes = k.as_ref().map_or(64, |k| kept_bytes(k));
+        let mut gone = Vec::new();
+        let mut l = self.lru.lock().unwrap();
+        let l = &mut *l;
+        if let Some(e) = l.map.get(&id) {
+            return e.0.clone();
+        }
+        if l.seen.insert(id) {
+            if let Some(k) = &k {
+                for i in 0..3 {
+                    l.n[i] += k.n[i];
+                }
+            }
+        }
+        l.stamp += 1;
+        l.map.insert(id, (k.clone(), l.stamp, bytes));
+        l.by_stamp.insert(l.stamp, id);
+        l.bytes += bytes;
+        // (Never the one just put: it's wanted now.)
+        while l.bytes > self.budget && l.map.len() > 1 {
+            let Some((_, old)) = l.by_stamp.pop_first() else { break };
+            let (g, _, b) = l.map.remove(&old).unwrap();
+            l.bytes -= b;
+            gone.push(g);
+            self.evictions.fetch_add(1, Ordering::Relaxed);
+        }
+        self.peak_bytes.fetch_max(l.bytes, Ordering::Relaxed);
+        drop(l);
+        drop(gone);
+        k
+    }
+
+    /// Shapes held, and their bytes.
+    pub fn len(&self) -> (usize, u64) {
+        let l = self.lru.lock().unwrap();
+        (l.map.len(), l.bytes)
+    }
+}
+
+/// About the heap a kept shape takes.
+fn kept_bytes(k: &Kept) -> u64 {
+    fn geom(g: &Geom) -> u64 {
+        let line = |ps: &Vec<Pt>| 24 + 16 * ps.len() as u64;
+        let rings = |rs: &Vec<Vec<Pt>>| 24 + rs.iter().map(line).sum::<u64>();
+        match g {
+            Geom::Point(_) => 0,
+            Geom::MultiPoint(ps) | Geom::LineString(ps) => line(ps),
+            Geom::MultiLineString(rs) | Geom::Polygon(rs) => rings(rs),
+            Geom::MultiPolygon(ps) => 24 + ps.iter().map(rings).sum::<u64>(),
+            Geom::GeometryCollection(gs) => 24 + gs.iter().map(|g| std::mem::size_of::<Geom>() as u64 + geom(g)).sum::<u64>(),
+        }
+    }
+    let sq = k.sq.as_ref().map_or(0, |rs| 24 + rs.iter().map(|r| std::mem::size_of::<Ring>() as u64 + if let Ring::Square(v) = r { 8 * v.len() as u64 } else { 0 }).sum::<u64>());
+    // (The Arcs, the Geom and the map's entry: 64.)
+    64 + std::mem::size_of::<Geom>() as u64 + geom(&k.g) + sq
+}
+
+/// A tile's slot: filled once, by whichever thread wanted it first (others wait).
+type Slot = Arc<OnceLock<Option<Arc<Tile>>>>;
+
+struct TileLru {
+    /// Each tile's slot, its last use, and the bytes it was counted at.
+    map: HashMap<u32, (Slot, u64, u64)>,
+    by_stamp: BTreeMap<u64, u32>,
+    stamp: u64,
+    bytes: u64,
+}
+
+/// Decoded GOB tiles, the least recently used dropped past `budget` bytes
+/// (Tile::heap_bytes). Evicted tiles are dropped outside the lock.
+pub struct TileCache {
+    lru: Mutex<TileLru>,
+    pub budget: u64,
+    pub stats: TileStats,
+}
+
+impl TileCache {
+    pub fn new(budget: u64) -> TileCache {
+        TileCache { lru: Mutex::new(TileLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0 }), budget, stats: TileStats::default() }
+    }
+
+    /// A tile, from the cache or made with `make` (None: not cached either).
+    pub fn get(&self, tip: u32, make: &dyn Fn() -> Option<Tile>) -> Option<Arc<Tile>> {
+        let slot = {
+            let mut l = self.lru.lock().unwrap();
+            l.stamp += 1;
+            let stamp = l.stamp;
+            if let Some((slot, old, _)) = l.map.get_mut(&tip) {
+                let (slot, old) = (slot.clone(), std::mem::replace(old, stamp));
+                l.by_stamp.remove(&old);
+                l.by_stamp.insert(stamp, tip);
+                slot
+            } else {
+                let slot: Slot = Arc::new(OnceLock::new());
+                l.map.insert(tip, (slot.clone(), stamp, 0));
+                l.by_stamp.insert(stamp, tip);
+                slot
+            }
+        };
+        if let Some(t) = slot.get() {
+            self.stats.hits.fetch_add(1, Ordering::Relaxed);
+            return t.clone();
+        }
+        let mut made = false;
+        let t = slot
+            .get_or_init(|| {
+                made = true;
+                let t0 = std::time::Instant::now();
+                let t = make().map(Arc::new);
+                self.stats.decode_ns.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                t
+            })
+            .clone();
+        if !made {
+            // (Another thread was decoding it.)
+            self.stats.waits.fetch_add(1, Ordering::Relaxed);
+            self.stats.hits.fetch_add(1, Ordering::Relaxed);
+            return t;
+        }
+        self.stats.misses.fetch_add(1, Ordering::Relaxed);
+        let bytes = t.as_ref().map_or(64, |t| t.heap_bytes() as u64);
+        let mut gone: Vec<Slot> = Vec::new();
+        {
+            let mut l = self.lru.lock().unwrap();
+            let l = &mut *l;
+            // (Still ours: not evicted, while it was made, and made again.)
+            if let Some(e) = l.map.get_mut(&tip).filter(|e| Arc::ptr_eq(&e.0, &slot)) {
+                e.2 = bytes;
+                l.bytes += bytes;
+            }
+            while l.bytes > self.budget {
+                let Some((_, old)) = l.by_stamp.pop_first() else { break };
+                let (s, _, b) = l.map.remove(&old).unwrap();
+                l.bytes -= b;
+                gone.push(s);
+                self.stats.evictions.fetch_add(1, Ordering::Relaxed);
+            }
+            self.stats.peak_bytes.fetch_max(l.bytes, Ordering::Relaxed);
+        }
+        drop(gone);
+        t
+    }
+
+    /// Tiles held, and their bytes.
+    pub fn len(&self) -> (usize, u64) {
+        let l = self.lru.lock().unwrap();
+        (l.map.len(), l.bytes)
+    }
+}
+
+pub struct RelGeom {
+    pub geometry: Option<Geom>,
+    pub incomplete: usize,
+    pub clipped: bool,
+    /// Per ring (an area's): one closed way?
+    pub whole: Vec<bool>,
+}
+
+/// A kept shape: its rings marked (one per ring, if any is square or fine) and, a building's, its
+/// rings: square, tried, joined.
+pub struct Kept {
+    pub g: Arc<Geom>,
+    pub sq: Option<Vec<Ring>>,
+    pub n: [u64; 3],
+}
+
+/// A building's shape (build.mjs buildingGeometry): each ring square where it fits, else
+/// only rounded; a relation's (whole: per ring) only where one way makes it, the rest as
+/// any other's.
+fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
+    let mut sq: Vec<Ring> = Vec::new();
+    let mut n = [0u64; 3];
+    let mut i = 0;
+    let mut ring = |r: &Vec<Pt>| -> Vec<Pt> {
+        let one = whole.map_or(true, |w| w.get(i).copied().unwrap_or(false));
+        i += 1;
+        n[if one { 1 } else { 2 }] += 1;
+        if !one {
+            sq.push(Ring::Plain);
+            return lossy(r, true);
+        }
+        match fit_ring(r, LIMIT) {
+            Some(f) => {
+                sq.push(Ring::Square(f.sq));
+                n[0] += 1;
+                f.ring
+            }
+            None => {
+                sq.push(Ring::Fine);
+                round(r)
+            }
+        }
+    };
+    let out = match g {
+        Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(&mut ring).collect()),
+        Geom::MultiPolygon(ps) => Geom::MultiPolygon(ps.iter().map(|p| p.iter().map(&mut ring).collect()).collect()),
+        _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] },
+    };
+    let any = sq.iter().any(|x| !matches!(x, Ring::Plain));
+    Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n }
+}
+
+const AREA_ROLES: [&str; 3] = ["outer", "inner", ""];
+
+/// js/gob/index.js relationGeometry, with the build's getTile (which reads
+/// any tile, up to EXTRA).
+fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
+    let as_area = tile.relation(i).is_some_and(|r| r.area);
+    let st = walk_members(&|tip| ctx.get_tile(tip), &ctx.strings, tile, i, as_area, 2);
+    if as_area {
+        let (geometry, open, whole) = area_geometry(&st.outer, &st.inner);
+        return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped, whole };
+    }
+    RelGeom { geometry: collection_geometry(&st.lines, &st.points), incomplete: st.incomplete, clipped: st.clipped, whole: Vec::new() }
+}
+
+/// A relation's member ways and nodes (GeoDesk units), down `levels` levels
+/// of sub-relations.
+pub struct Walk {
+    pub outer: Vec<Vec<f64>>,
+    pub inner: Vec<Vec<f64>>,
+    pub lines: Vec<Vec<f64>>,
+    pub points: Vec<[f64; 2]>,
+    pub incomplete: usize,
+    pub clipped: bool,
+    visited: HashSet<u64>,
+}
+
+/// Walk relation i's members, reading foreign ones' tiles with get_tile.
+pub fn walk_members(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, levels: u32) -> Walk {
+    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, visited: HashSet::from([tile.ids[i]]) };
+    walk(get_tile, strings, &mut st, tile, i, 0, as_area, levels);
+    st
+}
+
+fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut Walk, tile: &Arc<Tile>, i: usize, depth: u32, as_area: bool, levels: u32) {
+    if !tile.relation(i).is_some_and(|r| r.has_members()) {
+        return;
+    }
+    for m in tile.members(i, strings) {
+        if as_area && !AREA_ROLES.contains(&&*m.role) {
+            continue;
+        }
+        let (target, idx) = match m.r {
+            MemberRef::Local(l) => (tile.clone(), l as i64),
+            MemberRef::Foreign { tip, tex } => {
+                let Some(t) = get_tile(tip) else {
+                    if as_area { st.incomplete += 1 } else { st.clipped = true }
+                    continue;
+                };
+                let idx = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
+                (t, idx)
+            }
+        };
+        if idx < 0 || idx as usize >= target.count() {
+            st.incomplete += 1;
+            continue;
+        }
+        let j = idx as usize;
+        match target.type_of(j) {
+            WAY => {
+                if let Some(c) = target.way_coords(j) {
+                    let c = way_coords(c, target.is_area(j));
+                    if as_area {
+                        if &*m.role == "inner" { st.inner.push(c) } else { st.outer.push(c) }
+                    } else {
+                        st.lines.push(c);
+                    }
+                }
+            }
+            NODE => {
+                if let Some((x, y)) = target.node_xy(j) {
+                    st.points.push([x as f64, y as f64]);
+                }
+            }
+            _ => {
+                let id = target.ids[j];
+                if depth < levels && !st.visited.contains(&id) {
+                    st.visited.insert(id);
+                    walk(get_tile, strings, st, &target, j, depth + 1, as_area, levels);
+                }
+            }
+        }
+    }
+}
+
+/// One record's JSON, its keys in the JS's order.
+struct Rec {
+    t: char,
+    id: u64,
+    tags: Tags,
+    m: Option<Vec<(char, Option<u64>, Str)>>,
+    b: Option<[f64; 4]>,
+    p: Option<[f64; 2]>,
+    order: Vec<&'static str>, // keys after t, id, tags, as set
+    tl: bool,
+    pt: Option<u32>,
+    wz: Option<u8>,
+    ca: Option<u32>,
+    cl: Option<u32>,
+    g: Option<Arc<Geom>>,
+    sq: Option<Vec<Ring>>,
+    o: Option<Geom>,
+}
+
+impl Rec {
+    fn new(t: char, id: u64, tags: Tags) -> Rec {
+        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, wz: None, ca: None, cl: None, g: None, sq: None, o: None }
+    }
+    /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
+    fn keep(&mut self, k: &Kept) {
+        self.g = Some(k.g.clone());
+        self.set("g");
+        if k.sq.is_some() {
+            self.sq = k.sq.clone();
+            self.set("sq");
+        }
+    }
+    fn set(&mut self, k: &'static str) {
+        if !self.order.contains(&k) {
+            self.order.push(k);
+        }
+    }
+    fn unset(&mut self, k: &'static str) {
+        self.order.retain(|x| *x != k);
+    }
+    fn write(&self, out: &mut String) {
+        out.push_str("{\"t\":\"");
+        out.push(self.t);
+        out.push_str("\",\"id\":");
+        json::int(out, self.id);
+        out.push_str(",\"tags\":");
+        let kv: Vec<(&str, &str)> = self.tags.iter().map(|(k, v)| (&**k, &**v)).collect();
+        json::object_of_strings(out, &kv);
+        for k in &self.order {
+            match *k {
+                "m" => {
+                    out.push_str(",\"m\":[");
+                    for (n, (t, id, role)) in self.m.as_ref().unwrap().iter().enumerate() {
+                        if n > 0 {
+                            out.push(',');
+                        }
+                        out.push_str("[\"");
+                        out.push(*t);
+                        out.push_str("\",");
+                        match id {
+                            Some(id) => json::int(out, *id),
+                            None => out.push_str("null"),
+                        }
+                        out.push(',');
+                        json::string(out, role);
+                        out.push(']');
+                    }
+                    out.push(']');
+                }
+                "b" => {
+                    out.push_str(",\"b\":[");
+                    let b = self.b.unwrap();
+                    for (n, v) in b.iter().enumerate() {
+                        if n > 0 {
+                            out.push(',');
+                        }
+                        json::num(out, *v);
+                    }
+                    out.push(']');
+                }
+                "p" => {
+                    out.push_str(",\"p\":");
+                    json::pt(out, &self.p.unwrap());
+                }
+                "tl" => {
+                    if self.tl {
+                        out.push_str(",\"tl\":true");
+                    }
+                }
+                "pt" => {
+                    out.push_str(",\"pt\":");
+                    out.push_str(&self.pt.unwrap().to_string());
+                }
+                "wz" => {
+                    out.push_str(",\"wz\":");
+                    out.push_str(&self.wz.unwrap().to_string());
+                }
+                "ca" => {
+                    out.push_str(",\"ca\":");
+                    out.push_str(&self.ca.unwrap().to_string());
+                }
+                "cl" => {
+                    out.push_str(",\"cl\":");
+                    out.push_str(&self.cl.unwrap().to_string());
+                }
+                "g" => {
+                    out.push_str(",\"g\":");
+                    json::geom(out, self.g.as_ref().unwrap());
+                }
+                "sq" => {
+                        out.push_str(",\"sq\":[");
+                        for (n, x) in self.sq.as_ref().unwrap().iter().enumerate() {
+                            if n > 0 {
+                                out.push(',');
+                            }
+                            match x {
+                                Ring::Plain => out.push('0'),
+                                Ring::Fine => out.push('1'),
+                                Ring::Square(v) => {
+                                    out.push('[');
+                                    out.push_str(&v.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(","));
+                                    out.push(']');
+                                }
+                            }
+                        }
+                        out.push(']');
+                    }
+                "o" => {
+                    if let Some(o) = &self.o {
+                        out.push_str(",\"o\":");
+                        json::geom(out, o);
+                    }
+                }
+                _ => unreachable!(),
+            }
+        }
+        out.push('}');
+    }
+}
+
+const TYPES: [char; 3] = ['n', 'w', 'r'];
+
+/// build.mjs fromWater: a lake the tiles' water layer has from zoom wz keeps it; from 10
+/// or before, no coarse outline, but its area's code (g: its whole shape, if it has one).
+fn from_water(ctx: &Ctx, stats: &Stats, rec: &mut Rec, ty: u8, g: Option<&Geom>) {
+    let w = &ctx.water[ty as usize];
+    let Ok(k) = w.binary_search_by_key(&rec.id, |e| e.0) else { return };
+    let wz = w[k].1;
+    rec.wz = Some(wz);
+    rec.set("wz");
+    if wz > 10 {
+        stats.water_late.fetch_add(1, Ordering::Relaxed);
+        return;
+    }
+    rec.o = None;
+    rec.unset("o");
+    stats.water_only.fetch_add(1, Ordering::Relaxed);
+    if let Some(g) = g {
+        rec.ca = Some(crate::codec::area_code(geometry_area(g)));
+        rec.set("ca");
+    }
+}
+
+/// build.mjs asDot: a wood, wetland or stream the tiles have by ID, not a lake's: no
+/// coarse outline, drawn from the tiles from 14 (wz 14), a dot before, with its area (ca)
+/// or a stream its length (cl) (issue #234). DOTS=0: as before.
+fn as_dot(stats: &Stats, rec: &mut Rec, g: Option<&Geom>) {
+    static DOTS: OnceLock<bool> = OnceLock::new();
+    if !*DOTS.get_or_init(|| std::env::var("DOTS").map_or(true, |v| v != "0")) || !rec.tl || rec.wz.is_some() {
+        return;
+    }
+    let Some(g) = g else { return };
+    let t = &rec.tags;
+    let area = matches!(get(t, "natural"), Some("wood") | Some("wetland")) || get(t, "landuse") == Some("forest");
+    if !area && get(t, "waterway") != Some("stream") {
+        return;
+    }
+    let size = if area { geometry_area(g) } else { line_metres(g) };
+    if size == 0.0 {
+        return;
+    }
+    rec.o = None;
+    rec.unset("o");
+    rec.wz = Some(14);
+    rec.set("wz");
+    stats.dots.fetch_add(1, Ordering::Relaxed);
+    if area {
+        rec.ca = Some(crate::codec::area_code(size));
+        rec.set("ca");
+    } else {
+        rec.cl = Some(crate::codec::area_code(size));
+        rec.set("cl");
+    }
+}
+
+/// build.mjs flatLength: metres along a line, flat at each step's mid-latitude (to the bit).
+fn flat_length(pts: &[Pt]) -> f64 {
+    let mut m = 0.0;
+    for i in 1..pts.len() {
+        let dx = (pts[i][0] - pts[i - 1][0]) * crate::jsmath::cos(((pts[i][1] + pts[i - 1][1]) / 2.0) * std::f64::consts::PI / 180.0);
+        let dy = pts[i][1] - pts[i - 1][1];
+        m += (dx * dx + dy * dy).sqrt() * 111195.0;
+    }
+    m
+}
+fn line_metres(g: &Geom) -> f64 {
+    match g {
+        Geom::LineString(l) => flat_length(l),
+        Geom::MultiLineString(ls) => ls.iter().fold(0.0, |m, l| m + flat_length(l)),
+        _ => 0.0,
+    }
+}
+
+/// One tile's records as JSON, and how many.
+pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (String, usize) {
+    let tile = ctx.load(tip).expect("a build tile");
+    let mut out = String::from("[");
+    let mut count = 0;
+    for i in 0..tile.count() {
+        let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
+        let Some(tags) = clean(&raw) else { continue };
+        let ty = tile.type_of(i);
+        let id = tile.ids[i];
+        let mut rec = Rec::new(TYPES[ty as usize], id, tags);
+        if ty == NODE {
+            let Some((x, y)) = tile.node_xy(i) else { continue };
+            let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
+            rec.p = Some([r5(p[0]), r5(p[1])]);
+            rec.set("p");
+            rec.tl = has(&ctx.in_tiles[0], id);
+            rec.set("tl");
+        } else if ty == WAY {
+            let Some(c) = tile.way_coords(i) else { continue };
+            if c.len() < 2 {
+                continue;
+            }
+            let g = way_geometry(c, tile.is_area(i));
+            rec.b = Some(bbox_of(&g));
+            rec.set("b");
+            rec.p = Some(label_point(&g));
+            rec.set("p");
+            if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(&g, 1e15 + id as f64, tip) {
+                if is_building(&rec.tags) {
+                    let k = building_geometry(&g, None);
+                    stats.count_way(&k);
+                    rec.keep(&k);
+                } else {
+                    rec.g = Some(Arc::new(lossy_geometry(&g)));
+                    rec.set("g");
+                }
+                stats.containers.fetch_add(1, Ordering::Relaxed);
+            } else if is_building(&rec.tags) {
+                // (build.mjs: a plain building, a point inside it for its outline in the tiles.)
+                stats.buildings.fetch_add(1, Ordering::Relaxed);
+                let tp = match &g {
+                    Geom::Polygon(rings) if plain_building(&rec.tags) => tile_point(&rings[0], rec.p.unwrap()),
+                    _ => None,
+                };
+                if let Some((p, size)) = tp {
+                    rec.b = None;
+                    rec.unset("b");
+                    rec.p = Some(p);
+                    rec.pt = Some(size);
+                    rec.set("pt");
+                    stats.points.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    let k = building_geometry(&g, None);
+                    stats.count_way(&k);
+                    rec.keep(&k);
+                    stats.kept.fetch_add(1, Ordering::Relaxed);
+                }
+            } else if has(&ctx.in_tiles[1], id) {
+                rec.tl = true;
+                rec.set("tl");
+                if ctx.ov.on {
+                    rec.o = overview(&g, &ctx.ov);
+                    rec.set("o");
+                }
+                from_water(ctx, stats, &mut rec, WAY, Some(&g));
+                as_dot(stats, &mut rec, Some(&g));
+            } else {
+                rec.g = Some(Arc::new(lossy_geometry(&g)));
+                rec.set("g");
+                stats.kept.fetch_add(1, Ordering::Relaxed);
+            }
+        } else {
+            debug_assert_eq!(ty, RELATION);
+            // Members as IDs: local ones by index, foreign ones through their tile's exports.
+            let mut members = Vec::new();
+            for m in tile.members(i, &ctx.strings) {
+                let (t, idx) = match m.r {
+                    MemberRef::Local(l) => (Some(tile.clone()), l as i64),
+                    MemberRef::Foreign { tip, tex } => match ctx.get_tile(tip) {
+                        Some(t) => {
+                            let idx = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
+                            (Some(t), idx)
+                        }
+                        None => (None, -1),
+                    },
+                };
+                if let Some(t) = t {
+                    if idx >= 0 {
+                        let j = idx as usize;
+                        let id = if j < t.count() { Some(t.ids[j]) } else { None };
+                        members.push((TYPES[t.type_of(j) as usize], id, m.role.clone()));
+                    }
+                }
+            }
+            rec.m = Some(members);
+            rec.set("m");
+            let bounds = tile.relation(i).and_then(|r| r.bounds).expect("a relation's box");
+            let bb = bbox_from_box(&bounds);
+            rec.b = Some(bb.map(r5));
+            rec.set("b");
+            if has(&ctx.in_tiles[2], id) {
+                rec.tl = true;
+                rec.set("tl");
+                rec.p = Some([r5((bb[0] + bb[2]) / 2.0), r5((bb[1] + bb[3]) / 2.0)]);
+                rec.set("p");
+                let area = tile.relation(i).is_some_and(|r| r.area);
+                let mut shape: Option<RelGeom> = None;
+                if area || (ctx.ov.on && !is_building(&rec.tags) && (bb[2] - bb[0] >= ctx.ov.min || bb[3] - bb[1] >= ctx.ov.min)) {
+                    let res = shape.insert(relation_geometry(ctx, &tile, i));
+                    ctx.note_incomplete(id, &rec.tags, &bb, &res);
+                    if let Some(geometry) = &res.geometry {
+                        rec.p = Some(label_point(geometry));
+                        if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(geometry, 2e15 + id as f64, tip) {
+                            if is_building(&rec.tags) {
+                                rec.keep(&building_geometry(geometry, Some(&res.whole)));
+                            } else {
+                                rec.g = Some(Arc::new(lossy_geometry(geometry)));
+                                rec.set("g");
+                            }
+                            rec.tl = false;
+                            rec.unset("tl");
+                            rec.unset("o");
+                            stats.containers.fetch_add(1, Ordering::Relaxed);
+                        } else if ctx.ov.on && !is_building(&rec.tags) {
+                            rec.o = overview(geometry, &ctx.ov);
+                            rec.set("o");
+                        }
+                    }
+                }
+                if rec.tl {
+                    from_water(ctx, stats, &mut rec, RELATION, shape.as_ref().and_then(|r| r.geometry.as_ref()));
+                    as_dot(stats, &mut rec, shape.as_ref().and_then(|r| r.geometry.as_ref()));
+                }
+            } else {
+                let cached = ctx.rels.get(id);
+                let g = match cached {
+                    Some(g) => g,
+                    None => {
+                        let res = relation_geometry(ctx, &tile, i);
+                        ctx.note_incomplete(id, &rec.tags, &bb, &res);
+                        let k = res.geometry.as_ref().map(|g| {
+                            Arc::new(if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] } })
+                        });
+                        ctx.rels.put(id, k)
+                    }
+                };
+                if let Some(k) = g {
+                    rec.p = Some(label_point(&k.g));
+                    rec.keep(&k);
+                    rec.set("p");
+                } else {
+                    rec.p = Some([r5((bb[0] + bb[2]) / 2.0), r5((bb[1] + bb[3]) / 2.0)]);
+                    rec.set("p");
+                }
+            }
+        }
+        if rec.tl {
+            stats.in_tiles.fetch_add(1, Ordering::Relaxed);
+        }
+        stats.features.fetch_add(1, Ordering::Relaxed);
+        if count > 0 {
+            out.push(',');
+        }
+        rec.write(&mut out);
+        count += 1;
+    }
+    out.push(']');
+    (out, count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mercator::Box;
+
+    /// A tile with no features (and so a few hundred bytes).
+    fn empty() -> Option<Tile> {
+        Some(decode_tile(vec![0; 6], &Box { min_x: 0, min_y: 0, max_x: 0, max_y: 0 }).unwrap())
+    }
+
+    #[test]
+    fn tile_cache_evicts_the_least_recently_used_by_bytes() {
+        let size = empty().unwrap().heap_bytes() as u64;
+        assert!(size > 0);
+        let c = TileCache::new(2 * size);
+        c.get(1, &empty);
+        c.get(2, &empty);
+        c.get(1, &empty); // 2 is now the oldest
+        c.get(3, &empty);
+        assert_eq!(c.len(), (2, 2 * size));
+        let ld = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        assert_eq!((ld(&c.stats.hits), ld(&c.stats.misses), ld(&c.stats.evictions)), (1, 3, 1));
+        c.get(1, &empty);
+        assert_eq!(ld(&c.stats.hits), 2);
+        c.get(2, &empty);
+        assert_eq!(ld(&c.stats.misses), 4);
+        // Not there: none, and made each time.
+        assert!(c.get(9, &|| None).is_none());
+        // A budget smaller than one tile: each is made, used and dropped.
+        let tiny = TileCache::new(0);
+        assert!(tiny.get(1, &empty).is_some());
+        assert_eq!(tiny.len(), (0, 0));
+        tiny.get(1, &empty);
+        assert_eq!(ld(&tiny.stats.misses), 2);
+    }
+}
+
+/// A building in the "buildings" theme (js/goblin/themes.js themeOf: 1).
+fn plain_building(tags: &Tags) -> bool {
+    const PLACE_KEYS: [&str; 15] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
+    let truthy = |k: &str| get(tags, k).is_some_and(|v| !v.is_empty());
+    (truthy("building") || truthy("building:part")) && !PLACE_KEYS.iter().any(|k| get(tags, k).is_some())
+}

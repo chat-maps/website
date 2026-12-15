@@ -210,9 +210,29 @@ export function legendSize({ title, subtitle = "", layers, pins = [] }) {
   return { w: w + 24, h: h + 24 };
 }
 
+// A tile's corners [w, s, e, n] in lng/lat.
+const tileBox = (x, y, z) => {
+  const k = 2 ** z, lng = (v) => (v / k) * 360 - 180, lat = (v) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * v) / k))) * 180) / Math.PI;
+  return [lng(x), lat(y + 1), lng(x + 1), lat(y)];
+};
+const refOf = (f) => `${f.properties?.["@type"]}/${f.properties?.["@id"]}`;
+
+/** Whether the map draws a feature from the basemap's tiles at this zoom, not from its
+ * own shape (js/main.js addTileShapes): a goblin feature's coarse outline from its zoom
+ * ("@wz", or 14), and a lake's dot. */
+export const fromTiles = (f, zoom) => {
+  const p = f.properties || {};
+  return !!p["@tile"] && zoom !== null && zoom >= (p["@wz"] ?? 14) && (p._ov === true || (p["@wz"] !== undefined && /Point/.test(f.geometry?.type || "")));
+};
+
 // layers: [{ id, label, style, geojson }]; area: (Multi)Polygons, or null
 // for the map view. Outside the area, a scrim dims the layers, as on screen.
-export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", terrain = false, zoom = null, only = null }) {
+// tiles: by layer id, the shapes the map draws from the basemap's tiles at `zoom`
+// (js/core/ofmways.js tileShapes): { z, tiles: [{ x, y, fills, outlines, lines }],
+// failed: the features whose tiles couldn't be read (drawn from their own shapes) },
+// each tile's drawn clipped to it, as the map does, so their cuts at its buffer's edge
+// don't show; those features' own shapes aren't drawn (fromTiles).
+export function buildSVG({ title, subtitle = "", bounds, width, height, background = "#f7f5f0", layers: all, pins = [], area = null, scrimOpacity = 0.6, outsideColor = "#6b7280", legend = true, legendCorner = "tl", credit = "© OpenStreetMap contributors", terrain = false, zoom = null, only = null, tiles = null }) {
   // Sizes for the map's zoom, as on screen (js/core/zoom.js); none given: as the layers say.
   const scale = zoom === null ? 1 : zoomFactor(zoom);
   const P = makeProjector(bounds, width, height);
@@ -236,7 +256,9 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
     let area = "", line = "", pts = [];
     // (Not what plugins hide: a run's route where its pieces draw it, js/plugins/pistes/runs.js. Its name still labels.)
     // (Dots: those shown at the map's zoom, js/core/dots.js.)
-    const drawn = l.geojson.features.filter((f) => !f.properties?._hidden && (!l.style.dots || dotShown(f.properties, zoom)));
+    const vt = tiles?.[l.id];
+    const byTiles = (f) => !!vt && fromTiles(f, zoom) && !vt.failed?.has(refOf(f));
+    const drawn = l.geojson.features.filter((f) => !f.properties?._hidden && (!l.style.dots || dotShown(f.properties, zoom)) && !byTiles(f));
     const own = ownColoured(l.style); // features in their own colours: a field's class (_c), or OSM's
     for (const f of drawn) {
       const r = geomPaths(f.geometry, P);
@@ -244,7 +266,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
       area += r.area || ""; line += r.line || ""; pts.push(...(r.point || []).map((p) => [...p, c]));
     }
     // Areas too small to see, as dots like the points (js/core/markers.js).
-    // (Not for areas with neither fill nor border: just their labels.)
+    // (Not for areas with neither fill nor border: just their labels. As on the map, a lake drawn from the tiles too.)
     const marks = marksSmallAreas(l.style) ? smallAreaMarkers(l.geojson, P, markerSize(l.style.width)).features : [];
     dots.set(l.id, marks.length);
     for (const m of marks) pts.push([...P(m.geometry.coordinates), own ? m.properties._colour || "" : ""]);
@@ -268,6 +290,21 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
         if (d) parts.push(`<path d="${d}" fill="${fill ? c : "none"}" fill-opacity="${op}" fill-rule="evenodd" ${outline(c)}/>`);
       }
     } else if (area) parts.push(`<path d="${area}" fill="${fill ? color : "none"}" fill-opacity="${op}" fill-rule="evenodd" ${outline(color)}/>`);
+    // Shapes from the basemap's tiles, each tile's clipped to it.
+    for (const t of vt?.tiles || []) {
+      const fd = fill ? t.fills.map((r) => ring(r, P, true)).join("") : "";
+      const od = noBorder ? "" : t.outlines.map((r) => ring(r, P)).join("");
+      const ld = t.lines.map((r) => ring(r, P)).join("");
+      if (!fd && !od && !ld) continue;
+      const [tw, ts, te, tn] = tileBox(t.x, t.y, vt.z);
+      const [x0, y0] = P([tw, tn]), [x1, y1] = P([te, ts]);
+      const id = `vt-${escXml(l.id)}-${vt.z}-${t.x}-${t.y}`;
+      parts.push(`<clipPath id="${id}"><rect x="${x0}" y="${y0}" width="${Math.round((x1 - x0) * 10) / 10}" height="${Math.round((y1 - y0) * 10) / 10}"/></clipPath>`, `<g clip-path="url(#${id})">`);
+      if (fd) parts.push(`<path d="${fd}" fill="${color}" fill-opacity="${op}" stroke="none"/>`);
+      if (od) parts.push(`<path d="${od}" ${outline(color)}/>`);
+      if (ld) parts.push(`<path d="${ld}" stroke="${color}" stroke-width="${w}"${da}/>`);
+      parts.push(`</g>`);
+    }
     if (line && own) {
       // Each feature in its own colour, wider and on top as its class says
       // (js/plugins/ applyStyleFields): one path per feature.

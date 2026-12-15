@@ -7,6 +7,9 @@
 // matches. Where there are no workers (tests), it runs here.
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
+import { openGoblin } from "../goblin/index.js";
+import { hintsOf } from "../goblin/themes.js";
+import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
@@ -31,7 +34,7 @@ let reopen = false; // a newer nightly build went live: open it
 // signal, maxExtraTiles }) }; with `area` (js/core/area.js), only the features
 // in it come back.
 export function getGob() {
-  gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
+  gobPromise ||= (GOBLIN ? openWithGoblin() : typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
     gobPromise = null;
     throw err;
   });
@@ -95,6 +98,84 @@ export function takeTraffic() {
   }
   reads = new Map();
   return t;
+}
+
+// The goblin sidecar (js/goblin), the planet's: queries inside its extent read
+// from it, the rest from the GOB. ?data=gob reads everything from the GOB.
+// ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>).
+// (Where there's no page, in tests, the GOB.)
+const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
+const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261215"}`;
+export const usingGoblin = () => GOBLIN;
+
+async function openWithGoblin() {
+  // In a worker (js/goblin/worker.js), as the GOB is; on the page where there are none (tests).
+  const goblin = typeof Worker === "undefined" ? await goblinHere() : await goblinWorker();
+  // The GOB only once a query is outside the sidecar: opening it (its header and
+  // catalog, from a 140 GB file) is seconds the sidecar's own queries needn't wait.
+  let gobPromise = null;
+  const gob = () => (gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => { gobPromise = null; throw err; }));
+  const e = goblin.extent;
+  const inside = (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
+  return {
+    info: { goblin: goblin.info },
+    tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
+    tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
+    // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
+    query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
+    prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
+  };
+}
+
+async function goblinHere() {
+  const g = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust") });
+  return {
+    info: g.info,
+    extent: g.extent,
+    tileCount: async (bbox) => g.tilesFor(bbox).length,
+    tileBytes: async (bbox) => g.tileBytes(bbox),
+    query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area),
+    prefetch: (bbox) => g.prefetch(bbox),
+  };
+}
+
+async function goblinWorker() {
+  const w = new Worker(new URL("../goblin/worker.js", import.meta.url), { type: "module" });
+  const waiting = new Map(); // id -> { resolve, reject, onProgress }
+  let next = 0;
+  w.onmessage = ({ data: m }) => {
+    const p = waiting.get(m.id);
+    if (!p) return;
+    if (m.progress) return p.onProgress?.(m.progress);
+    waiting.delete(m.id);
+    if (!m.error) p.resolve(m.result);
+    else p.reject(Object.assign(new Error(m.error.message), { name: m.error.name }));
+  };
+  w.onerror = (e) => {
+    for (const p of waiting.values()) p.reject(new Error(`goblin worker: ${e.message || "failed"}`));
+    waiting.clear();
+  };
+  const call = (msg, { onProgress, signal } = {}) => new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const id = ++next;
+    waiting.set(id, { resolve, reject, onProgress });
+    w.postMessage({ id, ...msg });
+    signal?.addEventListener("abort", () => {
+      if (!waiting.delete(id)) return;
+      w.postMessage({ id, op: "cancel" });
+      reject(signal.reason);
+    }, { once: true });
+  });
+  const { info, extent } = await call({ op: "open", url: GOBLIN_URL, bust: params.has("goblinbust") });
+  return {
+    info,
+    extent,
+    tileCount: (bbox) => call({ op: "tileCount", bbox }),
+    tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
+    query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
+    prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
+  };
 }
 
 async function openHere() {
@@ -194,6 +275,8 @@ async function checkSize(bbox, what) {
  * boundary file (tests).
  */
 export async function fetchOutline(place, { onProgress, signal, fetch: fetchFn = globalThis.fetch } = {}) {
+  // The map's data, read ahead while the outline is: a layer in the place comes next.
+  if (place.bbox) getGob().then((g) => g.prefetch?.(place.bbox), () => {});
   // A boundary relation, or a way drawn round a park or a ski area.
   const m = /^([rw])(\d+)$/.exec(place.osm || "");
   if (!m) return null;

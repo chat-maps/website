@@ -51,32 +51,34 @@ export function collectionGeometry(lines, points) {
 }
 
 // Assemble outer/inner rings from way coordinate arrays (Float64Array of x,y).
-// Returns { geometry, incomplete } where incomplete counts unclosed chains.
+// Returns { geometry, incomplete, whole } where incomplete counts unclosed chains,
+// and whole says of each ring (in order) whether it is one closed way.
 export function areaGeometry(outerWays, innerWays) {
   const outer = assembleRings(outerWays);
   const inner = assembleRings(innerWays);
-  if (!outer.rings.length) return { geometry: null, incomplete: outer.open + inner.open };
+  if (!outer.rings.length) return { geometry: null, incomplete: outer.open + inner.open, whole: [] };
 
-  const polys = outer.rings.map((ring) => ({ ring, area: Math.abs(signedArea(ring)), holes: [] }));
+  const polys = outer.rings.map((ring, i) => ({ ring, whole: i < outer.closed, area: Math.abs(signedArea(ring)), holes: [] }));
   // Smallest containing outer gets the hole.
   polys.sort((a, b) => a.area - b.area);
-  for (const hole of inner.rings) {
+  inner.rings.forEach((hole, i) => {
     const p = polys.find((poly) => pointInRing(hole[0], hole[1], poly.ring));
-    if (p) p.holes.push(hole);
-  }
+    if (p) p.holes.push({ hole, whole: i < inner.closed });
+  });
   const coordinates = polys.map((p) => [
     orient(lineCoords(p.ring), true),
-    ...p.holes.map((h) => orient(lineCoords(h), false)),
+    ...p.holes.map((h) => orient(lineCoords(h.hole), false)),
   ]);
+  const whole = polys.flatMap((p) => [p.whole, ...p.holes.map((h) => h.whole)]);
   const geometry =
     coordinates.length === 1
       ? { type: "Polygon", coordinates: coordinates[0] }
       : { type: "MultiPolygon", coordinates };
-  return { geometry, incomplete: outer.open + inner.open };
+  return { geometry, incomplete: outer.open + inner.open, whole };
 }
 
 // Join way segments end to end into closed rings. Endpoints are exact int
-// coordinates, so string keys are reliable.
+// coordinates, so string keys are reliable. The first `closed` rings are closed ways.
 function assembleRings(ways) {
   const rings = [];
   let open = 0;
@@ -86,6 +88,7 @@ function assembleRings(ways) {
     if (isClosed(c)) rings.push(c);
     else pending.push(Array.from(c));
   }
+  const closed = rings.length;
   const key = (a, i) => a[i] + "," + a[i + 1];
   while (pending.length) {
     let chain = pending.pop();
@@ -108,7 +111,7 @@ function assembleRings(ways) {
     if (isClosed(chain)) rings.push(chain);
     else open++;
   }
-  return { rings, open };
+  return { rings, open, closed };
 }
 
 function reversePairs(a) {

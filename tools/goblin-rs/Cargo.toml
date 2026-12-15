@@ -1,0 +1,29 @@
+[package]
+name = "goblin-rs"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "The goblin sidecar build (tools/goblin/build.mjs) and its conversion (themed.mjs), in Rust"
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+crc32c = "0.6"
+regex = "1"
+rayon = "1"
+libm = "0.2"
+zstd = "0.13"
+zstd-sys = "=2.0.15+zstd.1.5.7"
+ryu-js = "1"
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+unicode-normalization = "0.1"
+rustc-hash = "2"
+libdeflater = "1.27.1"
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+debug = 1
+# A failed write (a full disk) stops the build there, not after every other tile.
+panic = "abort"

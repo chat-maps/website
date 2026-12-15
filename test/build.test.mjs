@@ -21,10 +21,11 @@ const FILES = {
   "map.html": '<body>\n  <script type="module" src="js/main.js"></script>\n</body>\n',
   "index.html": "<p>home</p>\n",
   "js/main.js": 'import { go } from "./core/data.js";\ngo();\n',
-  "js/core/data.js": 'export function go() { globalThis.worker = new URL("./gobworker.js", import.meta.url); return import("./later.js"); }\n',
+  "js/core/data.js": 'export function go() { globalThis.worker = new URL("./gobworker.js", import.meta.url); globalThis.goblin = new URL("../goblin/worker.js", import.meta.url); return import("./later.js"); }\n',
   "js/core/later.js": "export const later = 1;\n",
   "js/core/gobworker.js": 'import { filter } from "./filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
   "js/core/filters.js": "export const filter = (x) => x;\n",
+  "js/goblin/worker.js": 'import { filter } from "../core/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
   "tools/build.mjs": "// not served\n",
   "package.json": "{}\n",
 };
@@ -44,6 +45,10 @@ test("the map page loads one hashed bundle, which _headers keeps for good", asyn
   const workerCode = readFileSync(join(out, worker), "utf8");
   assert.ok(!/import\s*[{"]/.test(workerCode), "the worker imports nothing");
   assert.ok(readFileSync(join(out, main), "utf8").includes(`new URL("./${worker.split("/").pop()}",import.meta.url)`));
+  // So is the goblin sidecar's.
+  const goblin = written.find((f) => /^js\/core\/goblinworker\.[A-Z0-9]+\.js$/.test(f));
+  assert.ok(goblin);
+  assert.ok(readFileSync(join(out, main), "utf8").includes(`new URL("./${goblin.split("/").pop()}",import.meta.url)`));
   // Every bundle file is cached for good, and nothing else is.
   const rules = readFileSync(join(out, "_headers"), "utf8").split("\n").filter((l) => l.startsWith("/"));
   const match = (path) => rules.some((r) => new RegExp(`^${r.replace(/[.]/g, "\\.").replace("*", ".*")}$`).test(`/${path}`));
