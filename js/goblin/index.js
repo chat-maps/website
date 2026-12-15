@@ -269,6 +269,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           seen.add(key);
           const properties = { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;
+          // A plain building: its outline is the tiles' polygon under its point (js/core/outlines.js).
+          if (r.pt !== undefined) properties["@pt"] = r.pt;
           if (r.tl) {
             // The tiles' IDs for this feature, and for a relation its members too.
             const ids = SUFFIX[type].map((s) => r.id * 10 + s);

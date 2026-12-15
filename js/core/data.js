@@ -9,6 +9,7 @@
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
+import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, virtualKeys, placesOfKind, sourcePlugin, describeSource } from "../plugins/index.js";
 import { makeFilter, norm } from "./filters.js";
@@ -120,7 +121,8 @@ async function openWithGoblin() {
     info: { goblin: goblin.info },
     tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
     tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
-    query: async (q) => (inside(q.bbox) ? goblin.query(q) : (await gob()).query(q)),
+    // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
+    query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
   };
 }
