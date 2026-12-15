@@ -51,6 +51,17 @@ const KEYSETS: u8 = 1;
 const EVEN_POINTS: u8 = 2;
 const WATER: u8 = 4;
 
+/// A value kept as a number (codec.js NUMBER: 0, or 1 to 15 digits without a leading 0).
+fn number(v: &str) -> Option<u64> {
+    let b = v.as_bytes();
+    if b.is_empty() || b.len() > 15 || !b.iter().all(u8::is_ascii_digit) || (b[0] == b'0' && b.len() > 1) {
+        return None;
+    }
+    Some(b.iter().fold(0u64, |n, &d| n * 10 + (d - b'0') as u64))
+}
+/// In a tag set (and tag_ids), a value that's a number.
+const NUM: u32 = u32::MAX;
+
 /// 2^(k/16), as four square roots of 2^k (codec.js sixteenth).
 fn sixteenth(k: u32) -> f64 {
     let mut v = 1.0f64;
@@ -122,8 +133,10 @@ fn ranks(counts: &[u32]) -> (Vec<u32>, Vec<u32>) {
 
 struct Dict<'a> {
     strings: Vec<&'a str>,
-    /// Per record: its tags' (key, value) string ranks, from `tag_at[i]` on.
+    /// Per record: its tags' (key, value) string ranks (value NUM: a number, in `nums`), from
+    /// `tag_at[i]` on.
     tag_ids: Vec<(u32, u32)>,
+    nums: Vec<u64>,
     tag_at: Vec<usize>,
     /// Per record: its role ranks, from `role_at[i]` on.
     role_ids: Vec<u32>,
@@ -150,11 +163,14 @@ impl<'a> Dict<'a> {
             i
         };
         let (mut tag_ids, mut tag_at, mut role_ids, mut role_at) = (Vec::new(), Vec::with_capacity(records.len()), Vec::new(), Vec::with_capacity(records.len()));
+        let mut nums = Vec::new();
         for r in records {
             tag_at.push(tag_ids.len());
             for (k, v) in &r.tags {
                 let k = id(k);
-                tag_ids.push((k, id(v)));
+                let n = number(v);
+                nums.push(n.unwrap_or(0));
+                tag_ids.push((k, if n.is_some() { NUM } else { id(v) }));
             }
             role_at.push(role_ids.len());
             if let Some(m) = &r.m {
@@ -168,7 +184,7 @@ impl<'a> Dict<'a> {
         let (order, rank) = ranks(&uses);
         let strings: Vec<&str> = order.iter().map(|&i| strings[i as usize]).collect();
         for t in tag_ids.iter_mut() {
-            *t = (rank[t.0 as usize], rank[t.1 as usize]);
+            *t = (rank[t.0 as usize], if t.1 == NUM { NUM } else { rank[t.1 as usize] });
         }
         for t in role_ids.iter_mut() {
             *t = rank[*t as usize];
@@ -213,7 +229,7 @@ impl<'a> Dict<'a> {
         let (order, rank) = ranks(&keys_uses);
         let keysets: Vec<Box<[u32]>> = order.iter().map(|&i| keysets[i as usize].clone()).collect();
         keys_of.iter_mut().for_each(|s| *s = rank[*s as usize]);
-        Dict { strings, tag_ids, tag_at, role_ids, role_at, set_of, keys_of, sets, keysets }
+        Dict { strings, tag_ids, nums, tag_at, role_ids, role_at, set_of, keys_of, sets, keysets }
     }
     fn write(&self, w: &mut Writer, keys: bool) {
         w.uv(self.strings.len() as u64);
@@ -236,7 +252,7 @@ impl<'a> Dict<'a> {
             w.uv(s.len() as u64);
             for &(k, v) in s.iter() {
                 w.uv(k as u64);
-                w.uv(v as u64);
+                w.uv(if v == NUM { 0 } else { v as u64 + 1 });
             }
         }
     }
@@ -368,6 +384,7 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     let dict = Dict::new(records);
     let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
     let mut key_sets = Writer::default();
+    let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
         let t = r.t as usize;
@@ -376,10 +393,16 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
         st.s[IDS].sv(r.id - last_id[t]);
         last_id[t] = r.id;
         st.s[SETS].uv(dict.set_of[i] as u64);
+        let (tags, ns) = (&dict.tag_ids[dict.tag_at[i]..dict.tag_at[i + 1]], &dict.nums[dict.tag_at[i]..dict.tag_at[i + 1]]);
         if both {
             key_sets.uv(dict.keys_of[i] as u64);
-            for &(_, v) in &dict.tag_ids[dict.tag_at[i]..dict.tag_at[i + 1]] {
-                st.s[VALS].uv(v as u64);
+            for (&(_, v), &n) in tags.iter().zip(ns) {
+                st.s[VALS].uv(if v == NUM { n * 2 + 1 } else { v as u64 * 2 });
+            }
+        }
+        for (&(_, v), &n) in tags.iter().zip(ns) {
+            if v == NUM {
+                nums.uv(n);
             }
         }
         match &r.g {
@@ -439,8 +462,7 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
         w.u8(if keys { KEYSETS } else { 0 } | if even_points { EVEN_POINTS } else { 0 } | if water { WATER } else { 0 });
         dict.write(&mut w, keys);
         w.uv(records.len() as u64);
-        let empty: &[u8] = &[];
-        let ps: Vec<&[u8]> = (0..9).map(|i| if i == SETS { sets } else if i == VALS && !keys { empty } else { &st.s[i].0[..] }).collect();
+        let ps: Vec<&[u8]> = (0..9).map(|i| if i == SETS { sets } else if i == VALS && !keys { &nums.0[..] } else { &st.s[i].0[..] }).collect();
         for p in &ps {
             w.uv(p.len() as u64);
         }
@@ -484,10 +506,29 @@ mod tests {
             rec(0, 3, tags("amenity", "cafe"), [-80.52, 43.46], None, None, None, None),
         ];
         let hex = |rs: &[Rec]| encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex(&rs), "0407076e61747572616c05776174657204776f6f640877617465727761790673747265616d07616d656e69747904636166650401000101000201030401050605050b05001e28030d000d4d0d0d08d09a8c26fd998c261202060000010203d1fcd607e8ef9204b227f810a09c019f9c01a09c019f9c01dfd70280fa01da03e401fe01e201f128c801c801c801c80107c801c801c801c801aa2ac801c801c801c801c319000201238f2bdf12f2020000e601f10200");
-        // Without them: as version 6 (and 7).
+        assert_eq!(hex(&rs), "0407076e61747572616c05776174657204776f6f640877617465727761790673747265616d07616d656e69747904636166650401000201000301030501050705050b05001e28030d000d4d0d0d08d09a8c26fd998c261202060000010203d1fcd607e8ef9204b227f810a09c019f9c01a09c019f9c01dfd70280fa01da03e401fe01e201f128c801c801c801c80107c801c801c801c801aa2ac801c801c801c801c319000201238f2bdf12f2020000e601f10200");
+        // Without them: no WATER, and nothing for them in the boxes.
         let three = [rs[0].clone(), rs[1].clone(), rs[4].clone()];
         let bare: Vec<Rec> = three.iter().map(|r| Rec { wz: None, ca: None, ..r.clone() }).collect();
-        assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000101020303030903001010030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e201c801c801c801c8010201238f2bdf12f2020000e601f10200");
+        assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000201020403030903001010030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e201c801c801c801c8010201238f2bdf12f2020000e601f10200");
+    }
+
+    // Whole numbers kept as numbers (version 8), byte for byte as encodeTile(records, 8, {
+    // both: true }) (test/goblin.test.mjs: the same records and bytes).
+    #[test]
+    fn numbers_as_the_js() {
+        let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None };
+        let rs = [
+            rec(1, &[("building", "yes"), ("building:levels", "3")], [-80.5, 43.4]),
+            rec(2, &[("building", "yes"), ("building:levels", "4")], [-80.5, 43.41]),
+            rec(3, &[("addr:housenumber", "12"), ("addr:street", "King")], [-80.51, 43.41]),
+            rec(4, &[("addr:housenumber", "007"), ("ref", "-3"), ("ele", "1.5"), ("unit", "12A"), ("x", "0"), ("y", "999999999999999"), ("z", "1000000000000000")], [-80.52, 43.41]),
+        ];
+        let both = encode(&rs.iter().collect::<Vec<_>>(), true);
+        let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(hex(&both.plain), "0211086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe301cfaaeb03a0f2880200e807e70700e70700");
+        assert_eq!(hex(&both.keysets), "0311086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc60320cfaaeb03a0f2880200e807e70700e70700");
+        assert_eq!(hex(&encode(&rs.iter().collect::<Vec<_>>(), false).plain), hex(&both.plain));
+        assert_eq!(["0", "7", "999999999999999", "", "007", "-3", "1.5", "12A", "1000000000000000", "+1", " 1"].map(number), [Some(0), Some(7), Some(999999999999999), None, None, None, None, None, None, None, None]);
     }
 }

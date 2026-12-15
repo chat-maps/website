@@ -333,7 +333,7 @@ mod codec_tests {
         let shed = vec![[-80.52, 43.47], [-80.51998, 43.47], [-80.51998, 43.47002], [-80.52, 43.47]];
         let r = Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![ring, shed])), o: None, m: None, sq: Some(vec![Ring::Square(vec![30, 12, -20]), Ring::Plain]) };
         let hex: String = encode(&[&r], false).plain.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, "0202086275696c64696e670379657301010001010101010000000510002102000202251e1bbff4d607f0d192041827000002000002");
+        assert_eq!(hex, "0202086275696c64696e670379657301010002010101010000000510002102000202251e1bbff4d607f0d192041827000002000002");
     }
 
     #[test]

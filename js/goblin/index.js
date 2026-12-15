@@ -31,7 +31,7 @@ const FORMATS = {
   "goblin-6": { packed: true, codec: 5 }, // and with version 5
   "goblin-7": { packed: true, codec: 6 }, // and with version 6: buildings found in the tiles by a point
   "goblin-8": { packed: true, codec: 7 }, // and with version 7: lakes drawn from the tiles from a zoom
-  "goblin-9": { packed: true, codec: 8 }, // and with version 8: woods, wetlands and streams as dots until 14
+  "goblin-9": { packed: true, codec: 8 }, // and with version 8: woods, wetlands and streams as dots until 14, and whole numbers kept as numbers
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
