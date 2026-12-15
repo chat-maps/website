@@ -33,6 +33,18 @@ if (PERF && typeof PerformanceObserver !== "undefined" && PerformanceObserver.su
 }
 if (PERF) performance.setResourceTimingBufferSize?.(20000);
 
+// Moments the app marks (perfMark): a layer ready on the map, the edge check done.
+// One after the report was shown goes to `late` (the chat), as a line of its own.
+const marks = [];
+let shown = null; // { t0, t1, late }
+const now = () => origin() + performance.now();
+export function perfMark(what) {
+  if (!PERF) return;
+  const t = now();
+  marks.push({ t, what });
+  if (shown && t > shown.t1 && t >= shown.t0) shown.late(`perf: ${what} at ${((t - shown.t0) / 1000).toFixed(2)} s (after the map settled)`);
+}
+
 // Workers' requests: each source is an async (since) => requests.
 const sources = new Set();
 export const addRequestSource = (fn) => sources.add(fn);
@@ -52,7 +64,8 @@ const groupOf = (url) => GROUPS.find(([re]) => re.test(url))?.[1] || (/\.(js|css
 const overlap = (a, b, list) => list.reduce((n, t) => n + Math.max(0, Math.min(b, t.end) - Math.max(a, t.start)), 0);
 
 /** The report for t0..t1 (ms since the epoch), as lines of text. */
-export async function perfReport(t0, t1) {
+export async function perfReport(t0, t1, late = () => {}) {
+  shown = { t0, t1, late };
   const lists = await Promise.all([requestsSince(t0), ...[...sources].map((fn) => fn(t0).catch(() => []))]);
   const reqs = lists.flat().filter((r) => r.start <= t1).sort((a, b) => a.start - b.start);
   const s = (t) => ((t - t0) / 1000).toFixed(2);
@@ -81,6 +94,8 @@ export async function perfReport(t0, t1) {
   const idle = gaps.reduce((n, [a, b]) => n + b - a, 0);
   const busy = overlap(t0, t1, longTasks);
   lines.push(`  total ${s(t1)} · nothing in flight ${(idle / 1000).toFixed(2)} · main thread long tasks ${(busy / 1000).toFixed(2)}`);
+  const seen = marks.filter((m) => m.t >= t0 && m.t <= t1);
+  if (seen.length) lines.push("  " + seen.map((m) => `${m.what} ${s(m.t)}`).join(" · "));
   const big = gaps.filter(([a, b]) => b - a >= 100);
   if (big.length) lines.push("  nothing in flight: " + big.map(([a, b]) => `${s(a)}–${s(b)} (main ${(overlap(a, b, longTasks) / 1000).toFixed(2)})`).join(", "));
   return lines;

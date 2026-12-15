@@ -45,7 +45,7 @@ import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 import { forMap, fullProperties } from "./core/mapdata.js";
-import { PERF, perfReport } from "./core/perf.js";
+import { PERF, perfReport, perfMark } from "./core/perf.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -401,6 +401,11 @@ function renderMap() {
     const data = forMap(bundled ? bundledSource(raw) : raw);
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
+    // ?perf=1: when the map has it ready (its worker done with it).
+    if (PERF && data.features.length) {
+      const ready = (e) => { if (e.sourceId === src && e.isSourceLoaded) { map.off("data", ready); perfMark(`${l.id} ready on the map`); } };
+      map.on("data", ready);
+    }
     const { color, width, dash, fill, visible, colorBy } = l.style;
     // Each route in its own OSM colour, where it has a valid one, or in its
     // class's colour, wider or on top as the class says (applyStyleFields).
@@ -2356,7 +2361,7 @@ async function showElapsed(t0, since) {
   // ?perf=1: where that time went (js/core/perf.js).
   if (PERF) {
     const t1 = performance.timeOrigin + performance.now();
-    const lines = await perfReport(performance.timeOrigin + t0, t1);
+    const lines = await perfReport(performance.timeOrigin + t0, t1, (line) => say("sys", line, { keep: false }));
     console.log(lines.join("\n"));
     say("sys", lines.join("\n"), { keep: false });
   }
@@ -2576,6 +2581,7 @@ async function suggestPlaces(l) {
   const note = el("div", { class: "msg sys muted" }, `Checking whether nearby places would show the ${things.size} ${l.label} that continue past the edge…`);
   $("#log").append(note);
   $("#log").scrollTop = $("#log").scrollHeight;
+  perfMark("edge check start");
   try {
     // Routes: the area's neighbours, from the boundary file (js/core/boundaries.js);
     // else, or when it hasn't got the area's places, the places at the cut
@@ -2607,6 +2613,7 @@ async function suggestPlaces(l) {
     adminLevels.clear();
     logEvent("error", `places for ${l.id}: ${err.stack || err.message}`);
   } finally {
+    perfMark("edge check end");
     note.remove();
   }
 }
