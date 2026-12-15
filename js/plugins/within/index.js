@@ -16,6 +16,7 @@ import { esc } from "../../core/featureinfo.js";
 import { matchRules } from "../../core/rules.js";
 import { pointFor } from "../inside/index.js";
 import { streetsNearAll } from "../../core/streets.js";
+import { boxesAround } from "../../core/near.js";
 
 // Best first: a park or a school says where a thing is better than a
 // shopping centre does, and that better than a subdivision (landuse=residential
@@ -73,6 +74,7 @@ export function containersOf(things, found) {
 
 const addressOf = (p) => (text(p["addr:housenumber"]) && text(p["addr:street"]) ? `${p["addr:housenumber"].trim()} ${p["addr:street"].trim()}` : null);
 const isMall = matchRules([{ shop: "mall" }]);
+const NAMED_MALLS = [{ shop: "mall", name: "*" }];
 
 // A mall as said after "in": "Fairview Park mall", where its name alone
 // could be a park's; "Stanley Park Mall", "Market Square" as they are.
@@ -100,18 +102,8 @@ export function mallsOf(things, found) {
   return out;
 }
 
-// The box around the things, a little bigger: the areas they're in reach past them.
-function searchBox(things) {
-  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const t of things) {
-    const p = pointFor(t.geometry);
-    if (!p) continue;
-    const [x, y] = p;
-    w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y);
-  }
-  const m = 0.002;
-  return [w - m, s - m, e + m, n + m];
-}
+// Metres round each thing looked in: the areas they're in reach past them.
+const MARGIN = 220;
 
 const WHY = "the named park, school or other area it's in: it has no name of its own in OpenStreetMap";
 
@@ -142,7 +134,14 @@ export default {
     const things = features.filter(wantsContainer);
     // (And those with no address, named or not, for the mall they may be in.)
     const placeless = features.filter((f) => !addressOf(f.properties) && !isLine(f.geometry) && pointFor(f.geometry));
-    const found = placeless.length && osm ? await osm(searchBox(placeless), NAMED_RULES) : [];
+    // Looked for only round each one, not in a box round them all: a box round
+    // Utah's ski areas is all of Utah (issue #277). Those wanting a name want any
+    // named container; the rest only a mall.
+    const named = new Set(things);
+    const others = placeless.filter((f) => !named.has(f));
+    const near = (fs, rules) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules) : []);
+    const [some, malls] = await Promise.all([near(things, NAMED_RULES), near(others, NAMED_MALLS)]);
+    const found = [...new Map([...some, ...malls].map((f) => [ref(f), f])).values()];
     const inside = containersOf(things, found);
     for (const [t, c] of inside) {
       set(t, "in", c.name);

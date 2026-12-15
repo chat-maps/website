@@ -71,7 +71,7 @@
 // the plugin's: strings, numbers or booleans) and no tags. Only that plugin
 // applies to it; after features, everything runs as for OSM layers.
 //
-// ctx: { bbox, layer, signal, osm(bbox, rules), addresses(bbox, numbers), heightAt(point, zoom) }:
+// ctx: { bbox, layer, signal, osm(bbox or [bbox, ...], rules), addresses(bbox, numbers), heightAt(point, zoom) }:
 // osm queries the GOB with js/core/rules.js rules; addresses, for features with
 // any of those house numbers; heightAt may be missing (tests).
 //

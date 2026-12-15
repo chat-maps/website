@@ -2246,22 +2246,26 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
   } else if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
   const spec = state.spec;
   const area = areaGeometry();
-  const n = ids.length;
-  for (const [i, id] of ids.entries()) {
-    const l = spec.layers.find((x) => x.id === id);
-    if (!l) continue;
-    state.status.set(id, "loading…");
-    renderPanel();
-    const name = l.label || l.conceptName;
-    const label = n > 1 ? `Layer ${i + 1} of ${n}: reading ${name}` : `Reading ${name}`;
-    setBusy(true, label, { fraction: i / n, detail: l.source ? "reading its data…" : "opening the OpenStreetMap data…" });
+  const layers = ids.map((id) => spec.layers.find((x) => x.id === id)).filter(Boolean);
+  const n = layers.length;
+  if (!n) return;
+  // All at once (issue #277): they share tiles, and one's lookups wait on the
+  // network while another's run. Each layer's share of the bar, done so far.
+  const done = layers.map(() => 0);
+  let left = n;
+  const busy = (detail) => setBusy(true, n > 1 ? `Reading ${n} layers (${n - left} done)` : `Reading ${layers[0].label || layers[0].conceptName}`, { fraction: done.reduce((a, b) => a + b, 0) / n, detail });
+  for (const l of layers) state.status.set(l.id, "loading…");
+  renderPanel();
+  busy("opening the OpenStreetMap data…");
+  await Promise.all(layers.map(async (l, i) => {
+    const id = l.id;
     try {
       // Rough split of a layer's time: 70% reading its tiles, 30% assembling
       // relations (boundaries, routes), which may download more tiles.
       const onProgress = (p) => {
         const f = p.total ? p.done / p.total : 0;
-        const tiles = p.phase === "tiles";
-        setBusy(true, label, { fraction: (i + (tiles ? 0.7 * f : 0.7 + 0.3 * f)) / n, detail: progressDetail(p) });
+        done[i] = p.phase === "tiles" ? 0.7 * f : 0.7 + 0.3 * f;
+        busy(progressDetail(p));
       };
       const t0 = performance.now();
       // A list of brands ("@grocery-brands"): the map's countries' (issue #7).
@@ -2286,10 +2290,13 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       logEvent("error", err.stack || err.message);
       say("sys", `${l.id} (${l.conceptName}): ${err.message}`);
     }
+    done[i] = 1;
+    left--;
+    if (left) busy();
     renderMap();
     renderPanel();
     if ((suggest === true || suggest?.has?.(id)) && state.data.has(id)) suggestPlaces(l);
-  }
+  }));
 }
 
 // `suggest`, `offerParts`: see fetchLayers.

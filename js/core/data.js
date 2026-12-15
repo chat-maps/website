@@ -417,7 +417,14 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
  * plugins that use heights. `area`: the area's outline (js/core/area.js), if known, for plugins that fit to it.
  */
 export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null } = {}) {
-  const osm = async (b, rules) => (await query({ bbox: b, filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
+  // One box, or several (js/core/near.js boxesAround): the goblin sidecar reads
+  // only theirs; the GOB, the box round them all.
+  const osm = async (b, rules) => {
+    const boxes = Array.isArray(b[0]) ? b : null;
+    if (boxes && !boxes.length) return [];
+    const bbox = boxes ? [Math.min(...boxes.map((x) => x[0])), Math.min(...boxes.map((x) => x[1])), Math.max(...boxes.map((x) => x[2])), Math.max(...boxes.map((x) => x[3]))] : b;
+    return (await query({ bbox, ...(boxes ? { boxes } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
+  };
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
   const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area });
