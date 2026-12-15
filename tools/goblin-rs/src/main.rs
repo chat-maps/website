@@ -119,21 +119,75 @@ fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
     order.into_iter().map(|(_, i)| i).collect()
 }
 
+/// The IDs in the basemap's tiles (predict-ids' or tileids.mjs's files, comma-separated),
+/// sorted: their zoom, and nodes, ways and relations. Read as a stream, straight into the
+/// arrays: for the planet the files are GBs, and a JSON tree of them many times that.
 fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3]) {
-    let mut sets: [Vec<u64>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-    let mut zoom = 0;
+    let mut ids = Ids::default();
     for p in paths.split(',') {
-        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{p}: {e}"))).unwrap();
-        zoom = v["zoom"].as_u64().unwrap_or(0);
-        for (k, set) in ["node", "way", "relation"].iter().zip(sets.iter_mut()) {
-            set.extend(v[*k].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as u64));
-        }
+        let f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{p}: {e}"));
+        let mut de = serde_json::Deserializer::from_reader(std::io::BufReader::with_capacity(1 << 20, f));
+        serde::Deserializer::deserialize_map(&mut de, &mut ids).unwrap_or_else(|e| panic!("{p}: {e}"));
+        de.end().unwrap_or_else(|e| panic!("{p}: {e}"));
     }
-    for s in sets.iter_mut() {
+    for s in ids.sets.iter_mut() {
         s.sort_unstable();
         s.dedup();
     }
-    (zoom, sets)
+    (ids.zoom, ids.sets)
+}
+
+#[derive(Default)]
+struct Ids {
+    zoom: u64,
+    sets: [Vec<u64>; 3],
+}
+
+impl<'de> serde::de::Visitor<'de> for &mut Ids {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an object of zoom, node, way and relation")
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        while let Some(k) = map.next_key::<String>()? {
+            match k.as_str() {
+                "zoom" => self.zoom = map.next_value()?,
+                "node" => map.next_value_seed(Append(&mut self.sets[0]))?,
+                "way" => map.next_value_seed(Append(&mut self.sets[1]))?,
+                "relation" => map.next_value_seed(Append(&mut self.sets[2]))?,
+                _ => {
+                    map.next_value::<serde::de::IgnoredAny>()?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// An array of IDs, onto the end of a Vec.
+struct Append<'a>(&'a mut Vec<u64>);
+
+impl<'de> serde::de::DeserializeSeed<'de> for Append<'_> {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_seq(self)
+    }
+}
+
+impl<'de> serde::de::Visitor<'de> for Append<'_> {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an array of IDs")
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        if let Some(n) = seq.size_hint() {
+            self.0.reserve(n);
+        }
+        while let Some(id) = seq.next_element::<u64>()? {
+            self.0.push(id);
+        }
+        Ok(())
+    }
 }
 
 /// A JS Date's JSON (ISO 8601, UTC, milliseconds).
@@ -508,8 +562,23 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean, hilbert, tagged};
+    use super::{clean, hilbert, load_ids, tagged};
     use crate::tile::Str;
+
+    // Files of IDs, read together: sorted, without repeats, other keys skipped.
+    #[test]
+    fn ids_from_files() {
+        let dir = std::env::temp_dir().join(format!("goblin-ids-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.json");
+        let b = dir.join("b.json");
+        std::fs::write(&a, r#"{"zoom":14,"build":"predicted: \"x\"","node":[5,3,9007199254740993],"way":[],"relation":[7],"extra":{"k":[1,2]}}"#).unwrap();
+        std::fs::write(&b, r#"{"node":[3,1],"way":[2],"relation":[7],"zoom":14}"#).unwrap();
+        let (zoom, sets) = load_ids(&format!("{},{}", a.display(), b.display()));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(zoom, 14);
+        assert_eq!(sets, [vec![1, 3, 5, 9007199254740993], vec![2], vec![7]]);
+    }
 
     // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
     #[test]
