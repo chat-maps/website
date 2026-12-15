@@ -2,8 +2,6 @@
 // Byte-level helpers for the GOB reader (js/gob/bytes.js): varints, zigzag,
 // short strings, and sealed (raw-deflate) chunks.
 
-use std::io::Read;
-
 pub struct ByteReader<'a> {
     pub buf: &'a [u8],
     pub p: usize,
@@ -86,12 +84,13 @@ pub fn unseal_chunk(bytes: &[u8], verify: bool) -> Result<Vec<u8>, String> {
     }
     let size = u32::from_le_bytes(bytes[0..4].try_into().unwrap()) as usize;
     let checksum = u32::from_le_bytes(bytes[4..8].try_into().unwrap());
-    let mut out = Vec::with_capacity(size);
-    flate2::read::DeflateDecoder::new(&bytes[8..])
-        .read_to_end(&mut out)
-        .map_err(|e| format!("GOB: inflate: {e}"))?;
-    if out.len() != size {
-        return Err(format!("GOB: chunk inflated to {} bytes, expected {}", out.len(), size));
+    thread_local! {
+        static D: std::cell::RefCell<libdeflater::Decompressor> = std::cell::RefCell::new(libdeflater::Decompressor::new());
+    }
+    let mut out = vec![0u8; size];
+    let n = D.with(|d| d.borrow_mut().deflate_decompress(&bytes[8..], &mut out)).map_err(|e| format!("GOB: inflate: {e}"))?;
+    if n != size {
+        return Err(format!("GOB: chunk inflated to {n} bytes, expected {size}"));
     }
     if verify && crc32c::crc32c(&out) != checksum {
         return Err("GOB: chunk checksum mismatch".into());
