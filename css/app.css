@@ -210,6 +210,10 @@ details > .row, details > details { margin-top: 6px; }
 .here-list li:hover { background: #f1f1ef; }
 .here-list li.sel { background: #fdf0d5; }
 .herepop .maplibregl-popup-content { max-height: 380px; padding-right: 18px; }
+/* With a list to pick from, the details below it keep one height (scrolling
+   if longer): the list stays put as picks change. */
+.here-list + .here-detail { height: 190px; overflow-y: auto; }
+.here-more { min-height: 1.3em; }
 .tagpop table { border-collapse: collapse; }
 .tagpop th, .tagpop td { text-align: left; vertical-align: top; padding: 1px 6px 1px 0; font-family: ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; }
 .tagpop th { color: #555; font-weight: normal; white-space: nowrap; }

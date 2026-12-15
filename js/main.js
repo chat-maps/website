@@ -1634,6 +1634,7 @@ async function whatsHere(e) {
   const r = 12;
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
+  herePopup.options.anchor = undefined; // (where it fits, for this click)
   herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
@@ -1655,9 +1656,14 @@ async function whatsHere(e) {
     // (What's picked stays picked as more comes.)
     if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
-    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON);
+    // (The list where it was scrolled to; the popup on the side it opened on.)
+    const scrolled = herePopup.getElement()?.querySelector(".here-list")?.scrollTop || 0;
+    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + (waiting || '<div class="here-more"></div>') + PIN_BUTTON);
     setPick(hits[i] || null);
     const el = herePopup.getElement();
+    const listEl = el?.querySelector(".here-list");
+    if (listEl) listEl.scrollTop = scrolled;
+    if (hits.length && !herePopup.options.anchor) herePopup.options.anchor = /maplibregl-popup-anchor-([a-z-]+)/.exec(el?.className || "")?.[1];
     el?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
     el?.querySelector(".here-pin")?.addEventListener("click", () => {
       herePopup.remove();
