@@ -1,8 +1,9 @@
 // Builds a "goblin" sidecar from a local GOB: one JSON file per GOB tile (zstd), for themed.mjs, plus index.json.
 // A tagged feature that the basemap's vector tiles carry (by OSM ID, from tools/gob-lite/tileids.mjs)
 // keeps only a label point and bbox, to be highlighted from the tiles by ID; anything else keeps its
-// geometry, rounded to ~1 m and simplified to ~5 m. So do buildings, always (the tiles group most of
-// theirs, many to a feature under one's ID); but a building's ring whose corners are all right
+// geometry, rounded to ~1 m and simplified to ~5 m. So do buildings (the tiles group most of
+// theirs, many to a feature under one's ID), but a plain one: that keeps a point inside it, to
+// be drawn from the tiles' polygon under it (tools/goblin/tilepoint.mjs). A building's ring whose corners are all right
 // angles keeps them as such, its walls to 0.5 m (tools/goblin/square.mjs: its `sq`), and one
 // that isn't is only rounded (~1 m). Relations keep their members as IDs.
 //   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
@@ -22,6 +23,8 @@ import { bboxFromBox } from '../../js/gob/mercator.js';
 import { pointGeometry, wayGeometry } from '../../js/gob/geometry.js';
 import { inArea } from '../../js/core/area.js';
 import { fitRing } from './square.mjs';
+import { tilePoint } from './tilepoint.mjs';
+import { themeOf } from '../../js/goblin/themes.js';
 
 // A worker thread (see pass 2) is handed what the main thread worked out.
 const W = isMainThread ? null : workerData;
@@ -190,7 +193,7 @@ const noteIncomplete = (id, tags, bb, res) => {
   const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
   incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
 };
-const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0 };
 const countWay = (n) => { stats.square += n[0]; stats.squareTried += n[1]; };
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
 // things inside an area are found by its outline, so an area with anything
@@ -305,9 +308,16 @@ for (let k; (k = take()) < tips.length;) {
       const g = wayGeometry(f);
       rec.b = bboxOf(g); rec.p = labelPoint(g);
       if (mayContain(tags) && isContainer(g, 1e15 + id)) asContainer(rec, g);
-      // A building: its own shape. The tiles group most of theirs, many to a feature
-      // under one's ID, so can't draw one by its ID; and drop the small ones below 14.
-      else if (isBuilding(tags)) { stats.buildings++; countWay(keepBuilding(rec, g)); stats.kept++; }
+      // A building: the tiles group most of theirs, many to a feature under one's ID,
+      // so can't draw one by its ID. A plain one (js/goblin/themes.js) keeps a point
+      // inside it, for the map to find its outline in the tiles under (pt: its size,
+      // tools/goblin/tilepoint.mjs); any other, or one no point will do for, its shape.
+      else if (isBuilding(tags)) {
+        stats.buildings++;
+        const tp = g.type === 'Polygon' && themeOf(rec) === 1 ? tilePoint(g.coordinates[0], rec.p) : null;
+        if (tp) { delete rec.b; rec.p = tp.p; rec.pt = tp.size; stats.points++; }
+        else { countWay(keepBuilding(rec, g)); stats.kept++; }
+      }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {

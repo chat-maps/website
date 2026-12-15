@@ -11,6 +11,7 @@ use crate::json;
 use crate::codec::Ring;
 use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
 use crate::square::{fit_ring, LIMIT};
+use crate::tilepoint::tile_point;
 use crate::mercator::bbox_from_box;
 use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
 use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
@@ -70,6 +71,7 @@ pub struct Stats {
     pub features: AtomicU64,
     pub in_tiles: AtomicU64,
     pub buildings: AtomicU64,
+    pub points: AtomicU64,
     pub kept: AtomicU64,
     pub square: AtomicU64,
     pub square_tried: AtomicU64,
@@ -458,6 +460,7 @@ struct Rec {
     p: Option<[f64; 2]>,
     order: Vec<&'static str>, // keys after t, id, tags, as set
     tl: bool,
+    pt: Option<u32>,
     g: Option<Arc<Geom>>,
     sq: Option<Vec<Ring>>,
     o: Option<Geom>,
@@ -465,7 +468,7 @@ struct Rec {
 
 impl Rec {
     fn new(t: char, id: u64, tags: Tags) -> Rec {
-        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, g: None, sq: None, o: None }
+        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, g: None, sq: None, o: None }
     }
     /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
     fn keep(&mut self, k: &Kept) {
@@ -532,6 +535,10 @@ impl Rec {
                     if self.tl {
                         out.push_str(",\"tl\":true");
                     }
+                }
+                "pt" => {
+                    out.push_str(",\"pt\":");
+                    out.push_str(&self.pt.unwrap().to_string());
                 }
                 "g" => {
                     out.push_str(",\"g\":");
@@ -609,11 +616,25 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 }
                 stats.containers.fetch_add(1, Ordering::Relaxed);
             } else if is_building(&rec.tags) {
+                // (build.mjs: a plain building, a point inside it for its outline in the tiles.)
                 stats.buildings.fetch_add(1, Ordering::Relaxed);
-                let k = building_geometry(&g, None);
-                stats.count_way(&k);
-                rec.keep(&k);
-                stats.kept.fetch_add(1, Ordering::Relaxed);
+                let tp = match &g {
+                    Geom::Polygon(rings) if plain_building(&rec.tags) => tile_point(&rings[0], rec.p.unwrap()),
+                    _ => None,
+                };
+                if let Some((p, size)) = tp {
+                    rec.b = None;
+                    rec.unset("b");
+                    rec.p = Some(p);
+                    rec.pt = Some(size);
+                    rec.set("pt");
+                    stats.points.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    let k = building_geometry(&g, None);
+                    stats.count_way(&k);
+                    rec.keep(&k);
+                    stats.kept.fetch_add(1, Ordering::Relaxed);
+                }
             } else if has(&ctx.in_tiles[1], id) {
                 rec.tl = true;
                 rec.set("tl");
@@ -755,4 +776,11 @@ mod tests {
         tiny.get(1, &empty);
         assert_eq!(ld(&tiny.stats.misses), 2);
     }
+}
+
+/// A building in the "buildings" theme (js/goblin/themes.js themeOf: 1).
+fn plain_building(tags: &Tags) -> bool {
+    const PLACE_KEYS: [&str; 15] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
+    let truthy = |k: &str| get(tags, k).is_some_and(|v| !v.is_empty());
+    (truthy("building") || truthy("building:part")) && !PLACE_KEYS.iter().any(|k| get(tags, k).is_some())
 }

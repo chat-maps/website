@@ -1,4 +1,5 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
+import { outlineBuildings, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
@@ -17,7 +18,7 @@ import { markDirections } from "./core/direction.js";
 import { measure } from "./core/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
-import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
+import { byZoom, buildingOr, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
 import { filterTest, opsFor, OP_WORDS, describeFilter, addFilter } from "./core/where.js";
@@ -480,7 +481,7 @@ function renderMap() {
       // Dots (dot density, js/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
         ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
-        : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
+        : { "circle-color": pointColor, "circle-radius": buildingOr(byZoom((f) => width * f + 1.5)), "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["has", "@pt"], 0, 1] },
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
@@ -1118,6 +1119,28 @@ function walkFrom(l, pin) {
   }
   return null;
 }
+
+// Zoomed in on buildings still drawn as dots (too many tiles for the layer's query
+// to read their outlines: js/core/outlines.js), their outlines from the tiles in view.
+let outlining = false;
+map.on("moveend", async () => {
+  if (outlining || map.getZoom() < 14) return;
+  const b = map.getBounds(), box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+  outlining = true;
+  try {
+    for (const l of state.spec.layers) {
+      const raw = state.data.get(l.id);
+      const these = raw ? waitingIn(raw.features, box) : [];
+      if (!these.length) continue;
+      const r = await outlineBuildings(these, { maxTiles: 16 });
+      if (r.left < these.length) map.getSource("u:" + l.id)?.setData(raw);
+    }
+  } catch (err) {
+    console.warn("building outlines:", err);
+  } finally {
+    outlining = false;
+  }
+});
 
 // "In view": the list follows the map.
 map.on("moveend", () => {

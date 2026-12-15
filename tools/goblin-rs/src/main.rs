@@ -32,6 +32,7 @@ mod square;
 mod themed;
 mod themes;
 mod tile;
+mod tilepoint;
 
 use archive::Archive;
 use build::{Ctx, Stats};
@@ -380,12 +381,13 @@ fn main() {
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
         stats.in_tiles.load(Ordering::Relaxed),
         stats.buildings.load(Ordering::Relaxed),
         stats.kept.load(Ordering::Relaxed),
+        stats.points.load(Ordering::Relaxed),
         stats.bytes.load(Ordering::Relaxed),
         ctx.rel_kept(),
         stats.square.load(Ordering::Relaxed),

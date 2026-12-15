@@ -50,6 +50,11 @@
 // line of its g, in the order they're written here: [angle, ...numbers], whose
 // coordinates are squareRing's, or else 0 or 1 (1: left off tools/goblin/grid.mjs's
 // grid), written as any line.)
+//
+// Version 6 (goblin-7) is version 5, and a record can be a building to be drawn from the
+// basemap's tiles, found by its point (r.pt: tools/goblin/tilepoint.mjs, issue #227): its
+// flags' tl is 3, and after its point, in the boxes, its size (a whole number: its
+// bigger side, rounded up to a power of two metres, as that power).
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -161,7 +166,7 @@ export function stored(r) {
 
 // both (version 3 on): the tile with whole tag sets and with key sets, from one pass: { plain, keysets }.
 function encodeColumns(records, version, { keysets = false, both = false } = {}) {
-  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, keys = v3 && keysets;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v6 = version >= 6, keys = v3 && keysets;
   if (both && !v3) throw new Error("goblin: both needs version 3 or later");
   const streams = v3 ? STREAMS3 : STREAMS;
   const evenPoints = v4 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
@@ -212,7 +217,8 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   };
   for (const r of records) {
     const t = TYPES.indexOf(r.t);
-    const tl = r.tl === "blob" ? 2 : r.tl ? 1 : 0;
+    const tl = r.pt !== undefined ? 3 : r.tl === "blob" ? 2 : r.tl ? 1 : 0;
+    if (tl === 3 && !v6) throw new Error("goblin: a building found by its point needs version 6");
     const hasB = r.b && !r.g;
     S.flags.u8(t | (hasB ? 4 : 0) | (tl << 3) | (r.g ? 32 : 0) | (r.o ? 64 : 0) | (r.m ? 128 : 0));
     S.ids.sv(r.id - lastId[t]); lastId[t] = r.id;
@@ -224,6 +230,7 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
       if (evenPoints) { S.pts.sv((X - down(px)) / 2); S.pts.sv((Y - down(py)) / 2); } else { S.pts.sv(X - px); S.pts.sv(Y - py); }
       px = cx = X; py = cy = Y;
       if (hasB) { S.boxes.sv(X - q(r.b[0])); S.boxes.sv(Y - q(r.b[1])); S.boxes.sv(q(r.b[2]) - X); S.boxes.sv(q(r.b[3]) - Y); }
+      if (tl === 3) S.boxes.uv(r.pt);
     } else {
       first = true; sq = r.sq || null; li = 0;
       geom(r.g);
@@ -252,7 +259,7 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   return tile(keys, parts.sets);
 }
 
-// version: 1 to 5 (above); options (version 3 on): { keysets }.
+// version: 1 to 6 (above); options (version 3 on): { keysets }.
 export function encodeTile(records, version = 1, options) {
   if (version >= 2) return encodeColumns(records, version, options);
   const dict = dictionary(records);
@@ -379,7 +386,8 @@ function decodeColumns(bytes, version) {
       if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); r.b = [(px - bw) / Q, (py - bs) / Q, (px + be) / Q, (py + bn) / Q]; }
     }
     const tl = (f >> 3) & 3;
-    if (tl) r.tl = tl === 2 ? "blob" : true;
+    if (tl === 3) r.pt = boxes.uv();
+    else if (tl) r.tl = tl === 2 ? "blob" : true;
     if (f & 64) r.o = geom();
     if (f & 128) {
       const k = members.uv(), m = new Array(k);
