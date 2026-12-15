@@ -11,7 +11,7 @@ import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
 import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
-import { enrichLayer, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
+import { enrichLayer, looksUp, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
 import { makeFilter, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
@@ -441,8 +441,13 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
  * (js/plugins/): { geojson, fields (as js/plugins/ resolves them), stats,
  * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
  * plugins that use heights. `area`: the area's outline (js/core/area.js), if known, for plugins that fit to it.
+ * `onFirst(geojson)`: its features as read, to draw while its gaps are joined
+ * and its plugins look things up (issue #286); not called when there's
+ * nothing to wait for, or when what's drawn would change (a filter on a
+ * plugin's fact, ski areas drawn from their runs). Copies: the features
+ * returned are others.
  */
-export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null } = {}) {
+export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null, onFirst } = {}) {
   // One box, or several (js/core/near.js boxesAround): the goblin sidecar reads
   // only theirs; the GOB, the box round them all.
   const osm = async (b, rules) => {
@@ -455,9 +460,12 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
   // After its tiles, what it's doing (joining gaps, a plugin's lookups), for the progress line.
   const onStep = (step) => onProgress?.({ phase: "step", step });
-  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area });
   // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/plugins/skiareas.js).
   const shapes = !layer.source && placesLike(layer)?.shapes;
+  const first = onFirst && !shapes && !virtualKeys(layer).length
+    ? (features, more) => { if (more || looksUp(layer)) onFirst({ type: "FeatureCollection", features: features.map((f) => ({ ...f, properties: { ...f.properties } })) }); }
+    : null;
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first });
   if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep });
   geojson.features = r.features;
@@ -504,7 +512,7 @@ async function nearLooseEnds(names, loose, bbox, signal) {
 }
 
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
-async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area }) {
+async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first }) {
   if (!layer.source) {
     await checkSize(bbox, "This area");
     const fc = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
@@ -514,6 +522,8 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
     // asphalt stretch): ways of the same name that join two loose ends (js/core/gaps.js).
     const loose = looseEnds(fc.features);
     const names = [...loose.keys()].slice(0, MAX_GAP_NAMES);
+    // Drawn now, if more is to come: gaps to join, or a plugin's lookups.
+    first?.(fc.features, names.length > 0);
     if (names.length) {
       onStep?.("joining gaps");
       const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal));

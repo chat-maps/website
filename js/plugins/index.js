@@ -170,6 +170,13 @@ export const sourcePlugin = (layer) => {
 };
 
 /** Tags of a layer that plugins test after enriching, not the worker. */
+/**
+ * Whether a layer's plugins look things up as they add facts (an async enrich:
+ * a lift's ways of arriving, a ski area's runs), so its features are ready to
+ * draw before its facts are.
+ */
+export const looksUp = (layer) => pluginsFor(layer).some((p) => p.enrich?.constructor?.name === "AsyncFunction");
+
 export const virtualKeys = (layer) => pluginsFor(layer).flatMap((p) => Object.keys(p.virtualTags || {}).filter((k) => k in (layer.tags || {})));
 
 /** Where a plugin layer's features come from: "from the census plugin (level da, year 2021)". */

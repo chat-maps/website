@@ -2283,7 +2283,15 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         asked = withBrands(l, codes, lists);
         logEvent("data", `${l.id} brands: ${codes.join(", ") || "none, no country known"}`);
       }
-      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area });
+      // Drawn as read, while its gaps are joined and its facts looked up
+      // (issue #286); not when it's filtered or coloured by one of those facts.
+      const onFirst = l.where?.length || l.style?.colorBy ? undefined : (fc) => {
+        if (state.spec !== spec || !spec.layers.includes(l)) return;
+        state.data.set(id, area ? clipToArea(fc, area) : fc);
+        refilter(l);
+        renderMap();
+      };
+      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area, onFirst });
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
