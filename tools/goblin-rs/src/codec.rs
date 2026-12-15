@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 5 (goblin-6) only: encodeTile(records,
-// 5) and encodeTile(records, 5, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js, version 6 (goblin-7) only: encodeTile(records,
+// 6) and encodeTile(records, 6, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
 use crate::jsmath;
 use rustc_hash::FxHashMap;
 
-/// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob".
+/// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob";
+/// pt, a building found in the tiles by its point: its size (tools/goblin/tilepoint.mjs).
 #[derive(Clone)]
 pub struct Rec {
     pub t: u8,
@@ -16,6 +17,7 @@ pub struct Rec {
     pub p: Option<Pt>,
     pub b: Option<[f64; 4]>,
     pub tl: u8,
+    pub pt: Option<u32>,
     pub g: Option<Geom>,
     pub o: Option<Geom>,
     pub m: Option<Vec<(u8, i64, String)>>,
@@ -345,7 +347,7 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     for (i, r) in records.iter().enumerate() {
         let t = r.t as usize;
         let has_b = r.b.is_some() && r.g.is_none();
-        st.s[FLAGS].u8(r.t | if has_b { 4 } else { 0 } | (r.tl << 3) | if r.g.is_some() { 32 } else { 0 } | if r.o.is_some() { 64 } else { 0 } | if r.m.is_some() { 128 } else { 0 });
+        st.s[FLAGS].u8(r.t | if has_b { 4 } else { 0 } | (if r.pt.is_some() { 3 } else { r.tl } << 3) | if r.g.is_some() { 32 } else { 0 } | if r.o.is_some() { 64 } else { 0 } | if r.m.is_some() { 128 } else { 0 });
         st.s[IDS].sv(r.id - last_id[t]);
         last_id[t] = r.id;
         st.s[SETS].uv(dict.set_of[i] as u64);
@@ -376,6 +378,9 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
                     st.s[BOXES].sv(y - q(b[1]));
                     st.s[BOXES].sv(q(b[2]) - x);
                     st.s[BOXES].sv(q(b[3]) - y);
+                }
+                if let Some(size) = r.pt {
+                    st.s[BOXES].uv(size as u64);
                 }
             }
             Some(g) => {

@@ -29,6 +29,7 @@ const FORMATS = {
   "goblin-4": { packed: true, codec: 3 }, // and with version 3
   "goblin-5": { packed: true, codec: 4 }, // and with version 4
   "goblin-6": { packed: true, codec: 5 }, // and with version 5
+  "goblin-7": { packed: true, codec: 6 }, // and with version 6: buildings found in the tiles by a point
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
