@@ -2,7 +2,7 @@
 // The goblin sidecar's binary tile format ("goblin-1"), gzipped on top. A tile is a
 // list of records, as tools/goblin/build.mjs makes them and js/goblin/index.js reads them:
 //   { t: "n"|"w"|"r", id, tags, p: [lon, lat], b?: [w, s, e, n], tl?: true|"blob",
-//     g?: geometry, o?: coarse geometry, m?: [[t, id, role], …], pt?, wz?, ca? }
+//     g?: geometry, o?: coarse geometry, m?: [[t, id, role], …], pt?, wz?, ca?, cl? }
 // Encoded:
 //   strings   every key, value and role, most used first (small numbers for common ones)
 //   tag sets  each distinct set once (thousands of buildings are just building=yes)
@@ -61,6 +61,11 @@
 // waterFrom, issue #236), and its area (r.ca, areaCode). A chunk with any such record says
 // so (WATER, in the first byte); then each record whose flags' tl is 1 has, after its box
 // in the boxes, a whole number: 0, none; else 1 + (wz - 6) + 8 * (ca + 1, or 0 if none).
+//
+// Version 8 (goblin-9) is version 7, and wz can be 14 too: a wood, wetland or stream
+// drawn from the tiles from 14, a dot before (issue #234), and its size its area (ca) or,
+// a line's, its length (cl: areaCode of metres). The number is then 1 + (wz - 6) + 9 * s,
+// s: 0, no size; 1 + 2 * ca; or 2 + 2 * cl.
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -183,12 +188,13 @@ export function stored(r) {
 
 // both (version 3 on): the tile with whole tag sets and with key sets, from one pass: { plain, keysets }.
 function encodeColumns(records, version, { keysets = false, both = false } = {}) {
-  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v6 = version >= 6, v7 = version >= 7, keys = v3 && keysets;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v6 = version >= 6, v7 = version >= 7, v8 = version >= 8, keys = v3 && keysets;
   if (both && !v3) throw new Error("goblin: both needs version 3 or later");
   const streams = v3 ? STREAMS3 : STREAMS;
   const evenPoints = v4 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
   const water = records.some((r) => r.wz !== undefined);
   if (water && !v7) throw new Error("goblin: a lake's zoom (wz) needs version 7");
+  if (!v8 && records.some((r) => r.wz === 14 || r.cl !== undefined)) throw new Error("goblin: a dot until zoom 14 (wz 14, cl) needs version 8");
   const dict = dictionary(records);
   const { sid, setId, setKey, keysId, keysKey } = dict;
   const S = Object.fromEntries(streams.map((k) => [k, new Writer()]));
@@ -255,7 +261,7 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
       geom(r.g);
       first = false; sq = null;
     }
-    if (water && tl === 1) S.boxes.uv(r.wz === undefined ? 0 : 1 + (r.wz - 6) + 8 * (r.ca === undefined ? 0 : r.ca + 1));
+    if (water && tl === 1) S.boxes.uv(r.wz === undefined ? 0 : v8 ? 1 + (r.wz - 6) + 9 * (r.ca !== undefined ? 1 + 2 * r.ca : r.cl !== undefined ? 2 + 2 * r.cl : 0) : 1 + (r.wz - 6) + 8 * (r.ca === undefined ? 0 : r.ca + 1));
     if (r.o) geom(r.o);
     if (r.m) {
       S.members.uv(r.m.length);
@@ -279,7 +285,7 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   return tile(keys, parts.sets);
 }
 
-// version: 1 to 7 (above); options (version 3 on): { keysets }.
+// version: 1 to 8 (above); options (version 3 on): { keysets }.
 export function encodeTile(records, version = 1, options) {
   if (version >= 2) return encodeColumns(records, version, options);
   const dict = dictionary(records);
@@ -325,7 +331,7 @@ export function encodeTile(records, version = 1, options) {
 // ---------- reading ----------
 
 function decodeColumns(bytes, version) {
-  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, streams = v3 ? STREAMS3 : STREAMS;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v8 = version >= 8, streams = v3 ? STREAMS3 : STREAMS;
   const reader = (start) => {
     const r = { p: start };
     r.uv = () => { let v = 0, s = 1, c; do { c = bytes[r.p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
@@ -410,7 +416,11 @@ function decodeColumns(bytes, version) {
     else if (tl) r.tl = tl === 2 ? "blob" : true;
     if (water && tl === 1) {
       const v = boxes.uv();
-      if (v) { r.wz = 6 + ((v - 1) % 8); if (v > 8) r.ca = Math.floor((v - 1) / 8) - 1; }
+      if (v && v8) {
+        r.wz = 6 + ((v - 1) % 9);
+        const sz = Math.floor((v - 1) / 9);
+        if (sz) { if (sz % 2) r.ca = (sz - 1) / 2; else r.cl = (sz - 2) / 2; }
+      } else if (v) { r.wz = 6 + ((v - 1) % 8); if (v > 8) r.ca = Math.floor((v - 1) / 8) - 1; }
     }
     if (f & 64) r.o = geom();
     if (f & 128) {

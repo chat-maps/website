@@ -1,7 +1,7 @@
-// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-8": one file of
+// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-9": one file of
 // tiles read by byte range, each tile a head (js/goblin/themes.js), its way names
 // (wayNamesOf), its records theme by theme, then its huge shapes one by one, each part gzipped on its own
-// (js/goblin/codec.js, version 7; goblin-7 to -2 were the same with versions 6 to 1).
+// (js/goblin/codec.js, version 8; goblin-8 to -2 were the same with versions 7 to 1).
 // Its square rings (a building's, r.sq) are kept as such; the rest are written as they are.
 // Coordinates go on a ~2 m grid first (tools/goblin/grid.mjs; GRID=1: left at ~1 m).
 // Tiles are converted by JOBS worker threads (default: one per core), written in order.
@@ -79,7 +79,7 @@ async function convert(t) {
     let out = r;
     for (const kind of ["g", "o"]) {
       if (!r[kind] || !isBig(r[kind])) continue;
-      const b = gz(encodeTile([{ t: r.t, id: r.id, tags: {}, p: r.p, g: r[kind], sq: kind === "g" ? r.sq : undefined }], 7));
+      const b = gz(encodeTile([{ t: r.t, id: r.id, tags: {}, p: r.p, g: r[kind], sq: kind === "g" ? r.sq : undefined }], 8));
       bigs.push(b);
       big.push([r.t, r.id, kind, at, b.length, r.tags, r.b]);
       at += b.length;
@@ -95,10 +95,10 @@ async function convert(t) {
   // Each theme's records with whole tag sets, or with key sets and values: the smaller.
   const chunks = parts.map((rs) => {
     if (!rs.length) return Buffer.alloc(0);
-    const both = encodeTile(rs, 7, { both: true }), a = gz(both.plain), b = gz(both.keysets);
+    const both = encodeTile(rs, 8, { both: true }), a = gz(both.plain), b = gz(both.keysets);
     return b.length < a.length ? b : a;
   });
-  parts.forEach((rs, i) => { if (rs.length && !sameRecords(decodeTile(gunzipSync(chunks[i]), 7), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
+  parts.forEach((rs, i) => { if (rs.length && !sameRecords(decodeTile(gunzipSync(chunks[i]), 8), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
   const names = gz(wayNamesOf(parts));
   const bytes = Buffer.concat([head, names, ...chunks, ...bigs]);
   return { bytes, grid, sizes: { head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at } };
@@ -164,7 +164,7 @@ else {
 }
 await fh.close();
 if (parts.length === 1) await rename(`${out}/tiles.0.pack`, `${out}/tiles.pack`);
-Object.assign(index, { format: "goblin-8", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES });
+Object.assign(index, { format: "goblin-9", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES });
 await writeFile(`${out}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 if (grid.coarse + grid.fine) console.log(`grid: ${grid.coarse} lines at ~2 m, ${grid.fine} kept at ~1 m, ${grid.square} square`);

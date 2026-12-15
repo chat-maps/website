@@ -12,6 +12,9 @@
 // A lake in IDS.json's waterFrom (tools/goblin-rs predict-ids: the zoom the tiles' water
 // layer has it from) keeps that zoom (wz); from zoom 10 or before, no coarse outline
 // either (drawn from the tiles, a dot before), but its area (ca: js/goblin/codec.js areaCode).
+// A wood, wetland or stream the tiles have by ID (not a lake's, not a container) keeps no
+// coarse outline either (issue #234): drawn from the tiles from 14 (wz 14), a dot before,
+// with its area (ca) or a stream its length (cl), as areaCode. DOTS=0: as before.
 // Relations whose shapes lack members (EXTRA reached, or members not in the GOB) are
 // counted in the stats and listed, biggest first, in OUTDIR/incomplete.json.
 // JOBS=n: tiles written by n worker threads (default: one per core, but one when EXTRA is set,
@@ -206,7 +209,7 @@ const noteIncomplete = (id, tags, bb, res) => {
   const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
   incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
 };
-const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0, dots: 0 };
 // A lake the tiles' water layer has from zoom wz (above): waterOnly, from 10 or before; waterLate, 11 to 13.
 const fromWater = (rec, t, g) => {
   const k = water[t].at(rec.id);
@@ -215,6 +218,28 @@ const fromWater = (rec, t, g) => {
   if (rec.wz > 10) { stats.waterLate++; return; }
   delete rec.o; stats.waterOnly++;
   if (g) rec.ca = areaCode(geometryArea(g));
+};
+// Woods, wetlands, streams: dots until zoom 14 (above).
+const DOTS = process.env.DOTS !== '0';
+const dotKind = (t) => (t.natural === 'wood' || t.natural === 'wetland' || t.landuse === 'forest' ? 'area' : t.waterway === 'stream' ? 'line' : null);
+// Metres along a line's points: flat, at each step's mid-latitude (to the bit as tools/goblin-rs's).
+const flatLength = (pts) => {
+  let m = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const dx = (pts[i][0] - pts[i - 1][0]) * Math.cos(((pts[i][1] + pts[i - 1][1]) / 2) * Math.PI / 180), dy = pts[i][1] - pts[i - 1][1];
+    m += Math.sqrt(dx * dx + dy * dy) * 111195;
+  }
+  return m;
+};
+const lineMetres = (g) => (g.type === 'LineString' ? flatLength(g.coordinates) : g.type === 'MultiLineString' ? g.coordinates.reduce((m, l) => m + flatLength(l), 0) : 0);
+const asDot = (rec, g) => {
+  if (!DOTS || !rec.tl || rec.wz !== undefined || !g) return;
+  const kind = dotKind(rec.tags);
+  if (!kind) return;
+  const size = kind === 'area' ? geometryArea(g) : lineMetres(g);
+  if (!size) return;
+  delete rec.o; rec.wz = 14; stats.dots++;
+  if (kind === 'area') rec.ca = areaCode(size); else rec.cl = areaCode(size);
 };
 const countWay = (n) => { stats.square += n[0]; stats.squareTried += n[1]; };
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
@@ -340,7 +365,7 @@ for (let k; (k = take()) < tips.length;) {
         if (tp) { delete rec.b; rec.p = tp.p; rec.pt = tp.size; stats.points++; }
         else { countWay(keepBuilding(rec, g)); stats.kept++; }
       }
-      else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); fromWater(rec, 1, g); }
+      else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); fromWater(rec, 1, g); asDot(rec, g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
       // Members as IDs: local members by index, foreign ones through their tile's export table.
@@ -367,7 +392,7 @@ for (let k; (k = take()) < tips.length;) {
             else if (OVERVIEW && !isBuilding(tags)) rec.o = overview(geometry);
           }
         }
-        if (rec.tl) fromWater(rec, 2, geometry);
+        if (rec.tl) { fromWater(rec, 2, geometry); asDot(rec, geometry); }
       }
       else {
         if (!relCache.has(id)) {

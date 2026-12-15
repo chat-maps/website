@@ -31,6 +31,7 @@ const FORMATS = {
   "goblin-6": { packed: true, codec: 5 }, // and with version 5
   "goblin-7": { packed: true, codec: 6 }, // and with version 6: buildings found in the tiles by a point
   "goblin-8": { packed: true, codec: 7 }, // and with version 7: lakes drawn from the tiles from a zoom
+  "goblin-9": { packed: true, codec: 8 }, // and with version 8: woods, wetlands and streams as dots until 14
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
@@ -277,6 +278,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           // on), and its area, if it has no outline to measure.
           if (r.wz !== undefined) properties["@wz"] = r.wz;
           if (r.ca !== undefined) properties["@area"] = codeArea(r.ca);
+          if (r.cl !== undefined) properties["@length"] = codeArea(r.cl); // (a stream's, in metres)
           if (r.tl) {
             // The tiles' IDs for this feature, and for a relation its members too.
             const ids = SUFFIX[type].map((s) => r.id * 10 + s);
