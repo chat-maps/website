@@ -22,11 +22,15 @@ pub enum Geom {
 pub fn geometry_area(g: &Geom) -> f64 {
     const R: f64 = 6371008.8;
     let rad = |d: f64| (d * std::f64::consts::PI) / 180.0;
+    // (Each point's sine once: the same values, added in the same order.)
     let ring = |r: &Vec<Pt>| -> f64 {
         let mut s = 0.0;
+        let mut sin1 = r.first().map_or(0.0, |p| crate::jsmath::sin(rad(p[1])));
         for i in 0..r.len().saturating_sub(1) {
-            let ([lon1, lat1], [lon2, lat2]) = (r[i], r[i + 1]);
-            s += rad(lon2 - lon1) * (2.0 + crate::jsmath::sin(rad(lat1)) + crate::jsmath::sin(rad(lat2)));
+            let ([lon1, _], [lon2, lat2]) = (r[i], r[i + 1]);
+            let sin2 = crate::jsmath::sin(rad(lat2));
+            s += rad(lon2 - lon1) * (2.0 + sin1 + sin2);
+            sin1 = sin2;
         }
         ((s * R * R) / 2.0).abs()
     };
@@ -85,6 +89,18 @@ pub fn way_geometry(coords: Vec<f64>, area: bool) -> Geom {
         return Geom::Polygon(vec![orient(line_coords(&c), true)]);
     }
     Geom::LineString(line_coords(&c))
+}
+
+/// label_point(&way_geometry(coords, area)), without making a line's whole shape: a
+/// line's label point is its middle point, so only that one is converted.
+pub fn way_label_point(coords: Vec<f64>, area: bool) -> Pt {
+    let c = way_coords(coords, area);
+    if area && is_closed(&c) {
+        return label_point(&Geom::Polygon(vec![orient(line_coords(&c), true)]));
+    }
+    let m = (c.len() / 2) / 2;
+    let p = to_lon_lat(c[2 * m], c[2 * m + 1]);
+    [r5(p[0]), r5(p[1])]
 }
 
 /// RFC 7946: exterior rings counterclockwise, holes clockwise.
