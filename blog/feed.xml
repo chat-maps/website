@@ -5,8 +5,170 @@
   <link href="https://www.furfle.com/blog" />
   <link rel="self" href="https://www.furfle.com/blog/feed.xml" />
   <id>https://www.furfle.com/blog</id>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-15T00:00:00Z</updated>
   <author><name>Chat Maps</name></author>
+  <entry>
+    <title>Goblin mode</title>
+    <link href="https://www.furfle.com/blog/goblin-mode" />
+    <id>https://www.furfle.com/blog/goblin-mode</id>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="html">&lt;p&gt;I prototyped Chat Maps using GeoDesk&amp;#39;s awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an &lt;a href=&quot;https://openfreemap.org/&quot;&gt;OpenFreeMap&lt;/a&gt; basemap underneath it, and you&amp;#39;ve got a flexible mapping app.&lt;/p&gt;
+&lt;p&gt;It worked, which is super cool.&lt;/p&gt;
+&lt;p&gt;And yet, to be human is to be unhappy with your lot in life.&lt;/p&gt;
+&lt;p&gt;Specifically:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;UI slowness: GOB files are big! The planet is about 72 GB. Even when you fetch only the bits you care about for your region of interest, it&amp;#39;s still kinda chonky, and takes time to decode.&lt;/li&gt;
+&lt;li&gt;UI freshness: the planet GOB hosted on &lt;a href=&quot;https://openplanetdata.com/&quot;&gt;OpenPlanetData&lt;/a&gt; is updated nightly, so you don&amp;#39;t see your recent changes on OSM &amp;quot;live&amp;quot;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;At about the same time, &lt;a href=&quot;https://community.openstreetmap.org/t/current-and-future-osm-querying-tools-overpass-and-alternatives-for-public-applications/150989/41&quot;&gt;SomeoneElse in the OSM forum&lt;/a&gt; reminded me about the idea of treating vector tiles like a spatial database of dubious quality.&lt;/p&gt;
+&lt;p&gt;Well.&lt;/p&gt;
+&lt;p&gt;Exit GOB mode.&lt;/p&gt;
+&lt;p&gt;Enter Goblin mode.&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-mode-before-after.ec278ceff9.webp&quot; alt=&quot;Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 1.7 MB.&quot; width=&quot;1720&quot; height=&quot;742&quot;&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;about-goblin-mode&quot;&gt;About Goblin mode&lt;/h2&gt;
+&lt;p&gt;A goblin is &amp;quot;a grotesque creature often depicted as a troublemaker&amp;quot;. Yeah, sounds about right for what we&amp;#39;re going to do.&lt;/p&gt;
+&lt;p&gt;The basic premise: how can we make the GOB file worse -- but not too much worse! -- so as to make things faster?&lt;/p&gt;
+&lt;p&gt;To be super explicit: the GOB file is perfect for full-fidelity use cases. We&amp;#39;re willing to give up fidelity in exchange for speed so long as:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;we &lt;em&gt;mostly&lt;/em&gt; don&amp;#39;t need to pick ahead of time what objects are indexed&lt;/li&gt;
+&lt;li&gt;we can &lt;em&gt;mostly&lt;/em&gt; still answer geometry questions like &amp;quot;what does X contain?&amp;quot; and &amp;quot;what contains X?&amp;quot;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&amp;quot;mostly&amp;quot; is doing some heavy lifting, but you get the idea.&lt;/p&gt;
+&lt;h3 id=&quot;lying-about-where-things-are&quot;&gt;Lying about where things are&lt;/h3&gt;
+&lt;p&gt;It&amp;#39;s axiomatic in the ops world that &lt;a href=&quot;https://sre.google/sre-book/embracing-risk/#:~:text=Put%20simply%2C%20a%20user%20on%20a%2099%25%20reliable%20smartphone%20cannot%20tell%20the%20difference%20between%2099.99%25%20and%2099.999%25%20service%20reliability!&quot;&gt;you don&amp;#39;t get bonus points from your users for building a 100% reliable service&lt;/a&gt; -- the users&amp;#39; own flaky systems (e.g. spotty cell reception) mean they can&amp;#39;t appreciate the extra reliability.&lt;/p&gt;
+&lt;p&gt;There&amp;#39;s a similar interaction between OSM data and the basemap.&lt;/p&gt;
+&lt;p&gt;The OpenFreeMap basemap goes up to zoom 14, with 4096x4096 tiles. A pixel at z14 covers about 60 cm.&lt;/p&gt;
+&lt;p&gt;Meanwhile, the GOB has raw OSM data, which stores coordinates in increments of about 1.1 centimetres.&lt;/p&gt;
+&lt;p&gt;That precision comes at a storage, transfer and decoding cost, but is pointless for us, since the map itself can&amp;#39;t differentiate the two. (And let&amp;#39;s just set aside the fact that my Pixel 6a &lt;em&gt;definitely&lt;/em&gt; isn&amp;#39;t recording GPS traces at this level of resolution to begin with!)&lt;/p&gt;
+&lt;p&gt;Let&amp;#39;s make it coarser. Perhaps, say, in steps of about 1.1 to 2.2 metres, whichever doesn&amp;#39;t throw out &lt;em&gt;too&lt;/em&gt; much resolution or cause things to merge that ought not merge.&lt;/p&gt;
+&lt;h3 id=&quot;client-side-routing&quot;&gt;Client-side routing&lt;/h3&gt;
+&lt;p&gt;The GOB file is a great source for doing client-side routing: roads exist, intersections intersect. These are very convenient properties on which to build a routing algorithm.&lt;/p&gt;
+&lt;p&gt;Still, there is a cost to storing all that information, even if we&amp;#39;re now storing it only coarsely.&lt;/p&gt;
+&lt;p&gt;A person might be tempted to look longingly at the basemap tiles, which seem to duplicate that very same information.&lt;/p&gt;
+&lt;p&gt;Perhaps we could drive client-side routing from them.&lt;/p&gt;
+&lt;p&gt;Turns out, we can. There are some wrinkles due to simplification of the geometry and tile clipping. Sometimes we have to make an informed guess as to whether two roads that don&amp;#39;t appear to intersect actually do intersect:&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-routing-across-tiles.14407acdcc.webp&quot; alt=&quot;Walking directions routed over the basemap's tiles across a tile edge in Uptown Waterloo. Inset 1: one OSM road cut at the tile edge, its two ends 18 cm apart. Inset 2: two paths joined in OSM, but simplification moved the other path 65 cm away, so the router must guess the join.&quot; width=&quot;1812&quot; height=&quot;952&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;Is this safe to do? Eh... it&amp;#39;s fine. Let&amp;#39;s not worry about it.&lt;/p&gt;
+&lt;p&gt;It works well for roads. Sometimes, it&amp;#39;s impossible, though: the basemap may lack certain data altogether (like hiking trails), so those unfortunately aren&amp;#39;t safe to drop from our sidecar.&lt;/p&gt;
+&lt;h3 id=&quot;wait-a-second&quot;&gt;Wait a second...&lt;/h3&gt;
+&lt;p&gt;If, where we&amp;#39;re going, we don&amp;#39;t need accurate geometry and we don&amp;#39;t need roads, what &lt;em&gt;else&lt;/em&gt; does the GOB have that we don&amp;#39;t need?&lt;/p&gt;
+&lt;p&gt;A lot!&lt;/p&gt;
+&lt;p&gt;Many shapes exist in the basemap tiles. If we&amp;#39;re willing to accept that they&amp;#39;re coarser (we are!), we can just use the tiles as the source of truth.&lt;/p&gt;
+&lt;p&gt;So long as the coarse basemap shape still lets us answer certain questions -- for example, does park X contain playground Y -- then for our purposes, it&amp;#39;s good enough.&lt;/p&gt;
+&lt;p&gt;Our goblin sidecar -- this is a real term of art in the industry, no snickering, please -- only needs to store tag data and geometry for things that the vector tiles omit or mangle.&lt;/p&gt;
+&lt;h3 id=&quot;buildings&quot;&gt;Buildings&lt;/h3&gt;
+&lt;p&gt;For example, it&amp;#39;s pretty common for building outlines in basemaps to be merged into a single MultiPolygon feature, with no OSM ID to join against.&lt;/p&gt;
+&lt;p&gt;You&amp;#39;d think this would mean we can&amp;#39;t rely on the basemap.&lt;/p&gt;
+&lt;p&gt;Ah, but you&amp;#39;d be wrong. Who says a join key has to be an OSM ID?&lt;/p&gt;
+&lt;p&gt;Why can&amp;#39;t it be, say, the centre of the building, stored as a lat/lng?&lt;/p&gt;
+&lt;p&gt;Or, in fact, &lt;em&gt;any point&lt;/em&gt; that falls inside the building, allowing us to store the join key with much lower precision.&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-join-by-point.fbaf415143.webp&quot; alt=&quot;Top: about 700 m of Waterloo where hundreds of houses are one basemap feature (2,415 outlines, one ID). Bottom: a close-up of a few of those houses on a grid of points about 1.6 × 2.2 m apart, with each house's OSM outline, the grid points at least 0.75 m inside its walls, and the one point stored; that point lands in exactly one house of the merged feature.&quot; width=&quot;1584&quot; height=&quot;1624&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;&lt;a href=&quot;https://www.furfle.com/blog/encoding-buildings-efficiently&quot;&gt;Buildings offer all sorts of opportunities for efficient storage&lt;/a&gt; if we&amp;#39;re willing to give up some accuracy. Reading outlines from the basemap is a little inefficient, though: in the worst case, it can mean downloading and decoding many z14 tiles. To mitigate this, if we know an outline is likely to be needed (for example, it&amp;#39;s a commonly queried place like a shop, hospital, etc), we instead store its coarse geometry.&lt;/p&gt;
+&lt;p&gt;In Goblin mode, it ends up looking like this:&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-buildings-stored.84a62e3e45.webp&quot; alt=&quot;Uptown Waterloo with each building coloured by how the goblin sidecar stores it. Blue buildings are stored as a point inside them and drawn from the basemap's outline. Orange ones, labelled with their names (CIBC, BMO, The Waterloo Hotel, Empress of India and others), are buildings that are also places, and ship their own shape. Charts: 94.7% of buildings are points at 3.8 bytes each; 5.3% keep their own shape at 29.3 bytes each.&quot; width=&quot;1812&quot; height=&quot;1128&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
+&lt;h3 id=&quot;thematic-layers&quot;&gt;Thematic layers&lt;/h3&gt;
+&lt;p&gt;Chat Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you&amp;#39;re mapping parks, for example, you shouldn&amp;#39;t have to pay to download house outlines.&lt;/p&gt;
+&lt;p&gt;The goblin sidecar is actually a small convoy of sidecars:&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-sidecars-planet.ead3cacc5f.webp&quot; alt=&quot;The planet: the goblin sidecars are 18.6 GB, 25.5% of the 72.8 GB GOB, drawn on the same scale. Zoomed in, by sidecar: roads (roads and rails) 4.34 GB, 23%; land (land and water) 4.27 GB, 23%; buildings (other buildings) 2.80 GB, 15%; poi (places, and buildings that are places) 2.76 GB, 15%; routes (route relations and boundaries) 2.46 GB, 13%; addresses (only address tags) 0.52 GB, 3%; points (unnamed nodes) 0.46 GB, 2%; shared tile indexes and way names 0.95 GB, 5%.&quot; width=&quot;1680&quot; height=&quot;852&quot;&gt;&lt;/figure&gt;
+&lt;p&gt;Compared to the GOB we started with, the sidecars are much smaller. For queries that can be satisfied with only a single sidecar, the working set is even smaller.&lt;/p&gt;
+&lt;p&gt;A small confession: the land and water sidecar is cheating. I made the executive decision to drop geometry for woods, wetlands and streams in many cases. These exist mostly as dots until you zoom in to z14. They can be found by tag queries and we&amp;#39;ve precomputed rough areas and lengths, but complex geometric operations at runtime on them aren&amp;#39;t available.&lt;/p&gt;
+&lt;h2 id=&quot;challenges&quot;&gt;Challenges&lt;/h2&gt;
+&lt;h3 id=&quot;what-s-in-the-basemap&quot;&gt;What&amp;#39;s in the basemap&lt;/h3&gt;
+&lt;p&gt;Since Chat Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.&lt;/p&gt;
+&lt;p&gt;For example, we need to know what OSM IDs it contains, because not every OSM object makes it into a given tileset&amp;#39;s schema.&lt;/p&gt;
+&lt;p&gt;Both OpenFreeMap and Protomaps encode OSM IDs in their corresponding features:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;OSM type&lt;/th&gt;
+&lt;th&gt;OpenFreeMap&lt;/th&gt;
+&lt;th&gt;Protomaps&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td&gt;node&lt;/td&gt;
+&lt;td&gt;id × 10 + 1&lt;/td&gt;
+&lt;td&gt;2^44 + id&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;way&lt;/td&gt;
+&lt;td&gt;id × 10 + 2&lt;/td&gt;
+&lt;td&gt;2 × 2^44 + id&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;relation&lt;/td&gt;
+&lt;td&gt;id × 10 + 3&lt;/td&gt;
+&lt;td&gt;3 × 2^44 + id&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;merged&lt;/td&gt;
+&lt;td&gt;one member way&amp;#39;s id × 10 + 0&lt;/td&gt;
+&lt;td&gt;below 2^44&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;For a small extract, it&amp;#39;s reasonable to just fetch the tiles from the hosted tileset and interrogate their IDs. For a larger extract, it&amp;#39;s reasonable to rebuild the tileset locally to do so.&lt;/p&gt;
+&lt;p&gt;For the planet, though, you face a difficult choice:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;fetching from a hosted tileset means 256M tiles (for OpenFreeMap&amp;#39;s z14 layer) or 1B tiles (for Protomaps&amp;#39; z15 layer) -- not really polite nor feasible&lt;/li&gt;
+&lt;li&gt;generating your own tileset means significant storage and compute costs&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;There are some alternatives, both with drawbacks:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;mirror a pre-existing tileset -- e.g., Protomaps builds nightly tilesets that you are permitted to mirror&lt;ul&gt;
+&lt;li&gt;Pro: 100% accurate&lt;/li&gt;
+&lt;li&gt;Con: costs 130 GB of bandwidth and storage to fetch tiles&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;derive a function that uses the Planetiler/tilemaker configuration to predict whether a given ID will be in the tile set, and compute it using some cheaper dataset, like the planet PBF or GOB file&lt;ul&gt;
+&lt;li&gt;Pro: can re-use the PBF/GOB we already have&lt;/li&gt;
+&lt;li&gt;Con: impossible to be 100% accurate due to needing to model impact of simplification rules&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;If we squint, this looks like the GOB vs Goblin pattern again! We can get full-fidelity precise answers for a cost; or we can YOLO an approximation for almost free.&lt;/p&gt;
+&lt;p&gt;Well, you know which one we picked, right?&lt;/p&gt;
+&lt;h3 id=&quot;how-fresh-is-the-basemap&quot;&gt;How fresh is the basemap&lt;/h3&gt;
+&lt;p&gt;Chat Maps is a hobby project. As a result, I&amp;#39;m limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.&lt;/p&gt;
+&lt;p&gt;Once the basemap forms a core part of the service, then we start to worry about how fresh it is.&lt;/p&gt;
+&lt;p&gt;At a high level, we have two options: use a version hosted by someone else or host our own.&lt;/p&gt;
+&lt;h4&gt;Hosted by someone else&lt;/h4&gt;
+&lt;p&gt;The usual suspects:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;use OpenFreeMap, a free, unlimited hosted OpenMapTiles schema implementation&lt;/li&gt;
+&lt;li&gt;use Protomaps, a free hosted Protomaps schema implementation, limited to 1,000,000 tile views/month&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;But how fresh are they?&lt;/p&gt;
+&lt;p&gt;Protomaps &lt;a href=&quot;https://protomaps.com/api#:~:text=The%20hosted%20basemap%20is%20updated%20at%20an%20irregular%2C%20less%2Dthan%2Dweekly%20frequency%20to%20improve%20the%20cache%20hit%20rate.&quot;&gt;notes&lt;/a&gt;:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;The hosted basemap is updated at an irregular, less-than-weekly frequency to improve the cache hit rate.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;This is true: the current hosted version is 4 months stale.&lt;/p&gt;
+&lt;p&gt;OpenFreeMap &lt;a href=&quot;https://github.com/hyperknot/openfreemap#:~:text=We%20also%20provide%20weekly%20full%20planet%20downloads%20both%20in%20Btrfs%20and%20MBTiles%20formats.&quot;&gt;notes&lt;/a&gt;:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;We also provide &lt;strong&gt;weekly&lt;/strong&gt; full planet downloads both in Btrfs and MBTiles formats.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;This is not quite true: if you look at their &lt;a href=&quot;https://btrfs.openfreemap.com/files.txt&quot;&gt;index of files&lt;/a&gt;, the most recent version is about 3 weeks stale as of December 13.&lt;/p&gt;
+&lt;p&gt;Still, we are what are known as &amp;quot;beggars&amp;quot;. We don&amp;#39;t get to complain about other people&amp;#39;s generosity.&lt;/p&gt;
+&lt;h4&gt;Hosted by us&lt;/h4&gt;
+&lt;p&gt;We could build our own map. Or, even better, we could mirror &lt;a href=&quot;https://maps.protomaps.com/builds/&quot;&gt;Protomaps&amp;#39; daily builds&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;That would let us discard the ID predictor hack, too.&lt;/p&gt;
+&lt;p&gt;...but it means we now have to shuffle hundreds of gigs of data on a regular basis, and pay for storage.&lt;/p&gt;
+&lt;h4&gt;Conclusion&lt;/h4&gt;
+&lt;p&gt;Y&amp;#39;know what, a 3 week stale hosted basemap for free is pretty darned awesome. Let&amp;#39;s do that.&lt;/p&gt;
+&lt;p&gt;It introduces a bit of extra wrangling -- if we construct our goblin sidecar from a newer planet, we&amp;#39;ll draw some incorrect conclusions about what&amp;#39;s already in the basemap. Eh... it&amp;#39;s fine. Let&amp;#39;s not worry about it.&lt;/p&gt;
+&lt;h2 id=&quot;the-result&quot;&gt;The result&lt;/h2&gt;
+&lt;p&gt;All of these changes result in a new goblin sidecar that is about 25% the size of a planet GOB file. It makes a lot of tradeoffs, but fits our needs.&lt;/p&gt;
+&lt;p&gt;On a concrete use case of &lt;code&gt;bus routes in kitchener&lt;/code&gt;, measuring time from hitting enter to being done:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;GOB: 11.2s, 16.1MB in 14 reqs&lt;/li&gt;
+&lt;li&gt;Goblin: 2.8s, 1.7MB in 31 reqs&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;-75% wall clock time and -89% bytes! Not bad.&lt;/p&gt;
+&lt;p&gt;So far, these changes are all about addressing the size/speed of the GOB file.&lt;/p&gt;
+&lt;p&gt;We still have the problem that the GOB file is only updated daily. In fact, we have a new problem, too: now we also have to generate the goblin sidecar. Let&amp;#39;s assume we generate it from the GOB file, so it&amp;#39;s still refreshed daily.&lt;/p&gt;
+&lt;p&gt;A person might be tempted to look longingly at the OSM &lt;a href=&quot;https://planet.openstreetmap.org/replication/&quot;&gt;changeset replication feed&lt;/a&gt;, which seems to offer the hope of much faster updates.&lt;/p&gt;
+&lt;p&gt;But that&amp;#39;s a post for another time.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Encoding buildings efficiently</title>
     <link href="https://www.furfle.com/blog/encoding-buildings-efficiently" />
