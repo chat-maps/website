@@ -493,8 +493,9 @@ export const bytesFor = async (bbox) => (await getGob()).tileBytes(bbox);
  * but the boundaries (boundariesIn). Only the tiles under the box: shapes
  * that reach past them aren't chased (more tiles bought little but time).
  */
-export async function thingsIn(bbox, { signal } = {}) {
-  return (await query({ bbox, filter: ["hereRest"], maxExtraTiles: 0, signal })).features;
+export async function thingsIn(bbox, { signal, quick = false } = {}) {
+  // (quick: a first answer from the goblin sidecar, without what's slow to read: js/goblin.)
+  return (await query({ bbox, filter: ["hereRest"], maxExtraTiles: 0, signal, ...(quick ? { quick } : {}) })).features;
 }
 
 /**
