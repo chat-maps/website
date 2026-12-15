@@ -1,5 +1,5 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
-import { outlineBuildings, waitingIn } from "./core/outlines.js";
+import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
@@ -752,6 +752,7 @@ function openTags(f, lngLat, pin) {
   const layer = layerOf(f);
   tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
   showProfile(f, layer);
+  if (pin && f.properties["@pt"] !== undefined) outlineClicked(f, pin);
 }
 
 // A lift's bottom station is its lower end: its heights at both ends say
@@ -1132,8 +1133,7 @@ map.on("moveend", async () => {
       const raw = state.data.get(l.id);
       const these = raw ? waitingIn(raw.features, box) : [];
       if (!these.length) continue;
-      const r = await outlineBuildings(these, { maxTiles: 16 });
-      if (r.left < these.length) map.getSource("u:" + l.id)?.setData(raw);
+      await outlineIn(l, these, 16);
     }
   } catch (err) {
     console.warn("building outlines:", err);
@@ -1141,6 +1141,32 @@ map.on("moveend", async () => {
     outlining = false;
   }
 });
+
+// Outlines for a layer's buildings (outlineBuildings), at most maxTiles tiles: the
+// layer measured again (their areas) and drawn. -> whether any was found.
+async function outlineIn(l, features, maxTiles) {
+  const r = await outlineBuildings(features, { maxTiles });
+  const fc = state.data.get(l.id);
+  if (r.left === features.length || !fc) return false;
+  measure(fc);
+  map.getSource("u:" + l.id)?.setData(fc);
+  return true;
+}
+
+// A building clicked while still a dot: its outline (one tile), so its popup has its area.
+async function outlineClicked(f, pin) {
+  const layer = layerOf(f), fc = layer && state.data.get(layer.id);
+  const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
+  const own = fc?.features.find((x) => `${x.properties["@type"]}/${x.properties["@id"]}` === ref);
+  if (!own || !waiting(own)) return;
+  try {
+    if (!(await outlineIn(layer, [own], 1))) return;
+  } catch (err) {
+    return console.warn("building outline:", err);
+  }
+  const key = `${f.layer.id} ${ref} ${pin}`;
+  if (shown === key && tagPopup.isOpen()) tagPopup.setHTML(tagsHTML({ ...f, properties: own.properties }, pin));
+}
 
 // "In view": the list follows the map.
 map.on("moveend", () => {
