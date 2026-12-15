@@ -1623,7 +1623,7 @@ function hereHTML(hits, sel) {
         return `<li${i === sel ? ' class="sel"' : ""} data-i="${i}">${escapeHTML(t)}${k}</li>`;
       }).join("")}</ol>`
     : "";
-  return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }))}</div>`;
+  return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }), { openTags: true })}</div>`;
 }
 
 // Lng/lat to screen px, as map.project, for many points: on a flat map (no tilt
@@ -1643,6 +1643,9 @@ async function whatsHere(e) {
   e.preventDefault?.();
   e.originalEvent?.preventDefault();
   tagPopup.remove(); tagPinned = false; highlight(null);
+  // (Reopening the popup closes it first, and its close would end this lookup.)
+  state.here = null;
+  herePopup.remove();
   hereAbort?.abort();
   const abort = (hereAbort = new AbortController());
   const pt = e.point;
