@@ -7,7 +7,7 @@ const [src, out] = process.argv.slice(2);
 const index = JSON.parse(await readFile(`${src}/index.json`, "utf8"));
 const ext = index.format === "goblin-1" ? "bin.gz" : index.tileExt || "json.gz";
 // (A build's zstd tiles are for themed.mjs: browsers read gzip.)
-if (ext.endsWith(".zst")) throw new Error(`${src}: tiles are zstd; make goblin-7 with themed.mjs, or goblin-1 with tobin.mjs`);
+if (ext.endsWith(".zst")) throw new Error(`${src}: tiles are zstd; make goblin-8 with themed.mjs, or goblin-1 with tobin.mjs`);
 await mkdir(out, { recursive: true });
 const fh = await open(`${out}/tiles.pack`, "w");
 let offset = 0;

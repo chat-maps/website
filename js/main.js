@@ -339,25 +339,34 @@ let highlighted = null; // the hovered thing, see highlight()
 let listHover = false; // highlighted from the layer's list, see hoverItem()
 let listMatches = null; // the things the layer's list is filtered to, highlighted while nothing's hovered: { base, refs, key }; see setListMatches()
 // The basemap tiles' shapes of a goblin layer's features ("@tile": their IDs in
-// the openmaptiles source), as fills and lines in the layer's colour.
+// the openmaptiles source), as fills and lines in the layer's colour: from zoom 14, but
+// a lake from its "@wz" in the water layer, which has it from then (js/goblin).
 const VT_FILLS = ["building", "water", "landuse", "landcover", "park", "aeroway"];
 const VT_LINES = ["transportation", "waterway", "aeroway", "boundary", "building", "water", "landuse", "landcover", "park"];
 function addTileShapes(l, raw, { vis, lineColor, width, fill }) {
   if (!map.getSource("openmaptiles")) return;
-  const ids = new Set();
-  for (const f of raw.features) for (const id of f.properties["@tile"] || []) ids.add(id);
+  const ids = new Set(), byZoom14 = new Map(); // (the water layer's: by the zoom they're drawn from)
+  for (const f of raw.features) {
+    const z = f.properties["@wz"] ?? 14;
+    for (const id of f.properties["@tile"] || []) {
+      ids.add(id);
+      if (!byZoom14.has(z)) byZoom14.set(z, new Set());
+      byZoom14.get(z).add(id);
+    }
+  }
   if (!ids.size) return;
-  const among = ["match", ["id"], [...ids], true, false];
   const poly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
-  for (const sl of VT_FILLS) {
+  // Each source layer's groups: [zoom, ids, the layer's id's suffix].
+  const groups = (sl) => (sl === "water" ? [...byZoom14].sort((a, b) => a[0] - b[0]).map(([z, s]) => [z, s, z === 14 ? "" : `:z${z}`]) : [[14, ids, ""]]);
+  for (const sl of VT_FILLS) for (const [z, s, k] of groups(sl)) {
     map.addLayer({
-      id: `u:${l.id}:vt:${sl}:fill`, type: "fill", source: "openmaptiles", minzoom: 14, "source-layer": sl, filter: ["all", among, poly],
+      id: `u:${l.id}:vt:${sl}${k}:fill`, type: "fill", source: "openmaptiles", minzoom: z, "source-layer": sl, filter: ["all", ["match", ["id"], [...s], true, false], poly],
       layout: { visibility: fill ? vis : "none" }, paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
   }
-  for (const sl of VT_LINES) {
+  for (const sl of VT_LINES) for (const [z, s, k] of groups(sl)) {
     map.addLayer({
-      id: `u:${l.id}:vt:${sl}:line`, type: "line", source: "openmaptiles", minzoom: 14, "source-layer": sl, filter: among,
+      id: `u:${l.id}:vt:${sl}${k}:line`, type: "line", source: "openmaptiles", minzoom: z, "source-layer": sl, filter: ["match", ["id"], [...s], true, false],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" }, paint: { "line-color": lineColor, "line-width": byZoom((f) => width * f) },
     }, labelsBefore);
   }
@@ -403,8 +412,9 @@ function renderMap() {
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
-    // (A goblin feature's coarse outline only below zoom 14, where the tiles don't draw it: js/goblin.)
-    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true], ["any", ["!=", ["get", "_ov"], true], ["<", ["zoom"], 14]]];
+    // (A goblin feature's coarse outline only below zoom 14, or a lake's "@wz", where the
+    // tiles don't draw it yet: js/goblin.)
+    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true], ["any", ["!=", ["get", "_ov"], true], ["<", ["zoom"], ["coalesce", ["get", "@wz"], 14]]]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // A heatmap (js/core/heat.js): its points as a density, so many per km² at
     // every zoom; nothing else of the layer is drawn.
@@ -476,7 +486,8 @@ function renderMap() {
     }
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
-      filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
+      // (A lake the tiles draw from its "@wz" (js/goblin), with no outline here: a dot only before.)
+      filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false], ["any", ["!", ["has", "@wz"]], ["<", ["zoom"], ["get", "@wz"]]]],
       layout: { visibility: vis },
       // Dots (dot density, js/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
@@ -568,6 +579,10 @@ function featureAt(point) {
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   const f = map.queryRenderedFeatures(box, { layers })[0];
   if (f) return /:(label|linelabel|mk)$/.test(f.layer.id) ? refTarget(f) : f;
+  // A shape drawn from the basemap's tiles (addTileShapes): its feature.
+  const vt = map.getStyle().layers.filter((l) => /^u:L\d+:vt:.+:fill$/.test(l.id)).map((l) => l.id);
+  const t = vt.length ? map.queryRenderedFeatures(box, { layers: vt })[0] : null;
+  if (t) return tileTarget(t);
   // In a backdrop area (a ski run's): the run in it.
   const backdrops = map.getStyle().layers.filter((l) => /^u:L\d+:backdrop$/.test(l.id)).map((l) => l.id);
   const area = backdrops.length ? map.queryRenderedFeatures(point, { layers: backdrops })[0] : null;
@@ -623,6 +638,18 @@ function refTarget(label) {
   if (!f) return null;
   const style = /Line/.test(f.geometry.type) ? "line" : /Polygon/.test(f.geometry.type) ? "fill" : "pt";
   return { ...f, layer: { id: `u:${lid}:${style}` } };
+}
+
+// A shape of the basemap's tiles stands for the feature whose "@tile" has its ID, as
+// drawn by the layer's fill.
+const featuresByTile = new WeakMap();
+function tileTarget(t) {
+  const lid = t.layer.id.split(":")[1];
+  const fc = state.data.get(lid);
+  if (!fc) return null;
+  if (!featuresByTile.has(fc)) featuresByTile.set(fc, new Map(fc.features.flatMap((f) => (f.properties["@tile"] || []).map((id) => [id, f]))));
+  const f = featuresByTile.get(fc).get(t.id);
+  return f ? { ...f, layer: { id: `u:${lid}:fill` } } : null;
 }
 
 const layerOf = (f) => state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));

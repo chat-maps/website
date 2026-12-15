@@ -268,7 +268,7 @@ impl<'a> Parser<'a> {
         }
     }
     fn rec(&mut self) -> R<Rec> {
-        let mut r = Rec { t: 0, id: 0, tags: Vec::new(), p: None, b: None, tl: 0, pt: None, g: None, o: None, m: None, sq: None };
+        let mut r = Rec { t: 0, id: 0, tags: Vec::new(), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, g: None, o: None, m: None, sq: None };
         self.obj(|p, k| {
             match k.as_str() {
                 "t" => r.t = p.kind()?,
@@ -313,6 +313,8 @@ impl<'a> Parser<'a> {
                     }
                 }
                 "pt" => r.pt = Some(p.int()? as u32),
+                "wz" => r.wz = Some(p.int()? as u8),
+                "ca" => r.ca = Some(p.int()? as u32),
                 "g" => r.g = Some(p.geom()?),
                 "o" => r.o = Some(p.geom()?),
                 "sq" => {

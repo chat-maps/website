@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 6 (goblin-7) only: encodeTile(records,
-// 6) and encodeTile(records, 6, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js, version 7 (goblin-8) only: encodeTile(records,
+// 7) and encodeTile(records, 7, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
@@ -8,7 +8,8 @@ use crate::jsmath;
 use rustc_hash::FxHashMap;
 
 /// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob";
-/// pt, a building found in the tiles by its point: its size (tools/goblin/tilepoint.mjs).
+/// pt, a building found in the tiles by its point: its size (tools/goblin/tilepoint.mjs);
+/// wz, ca: a lake's zoom in the tiles' water layer, and its area (area_code).
 #[derive(Clone)]
 pub struct Rec {
     pub t: u8,
@@ -18,6 +19,8 @@ pub struct Rec {
     pub b: Option<[f64; 4]>,
     pub tl: u8,
     pub pt: Option<u32>,
+    pub wz: Option<u8>,
+    pub ca: Option<u32>,
     pub g: Option<Geom>,
     pub o: Option<Geom>,
     pub m: Option<Vec<(u8, i64, String)>>,
@@ -44,6 +47,25 @@ impl Rec {
 
 const KEYSETS: u8 = 1;
 const EVEN_POINTS: u8 = 2;
+const WATER: u8 = 4;
+
+/// 2^(k/16), as four square roots of 2^k (codec.js sixteenth).
+fn sixteenth(k: u32) -> f64 {
+    let mut v = 1.0f64;
+    for _ in 0..k {
+        v *= 2.0;
+    }
+    v.sqrt().sqrt().sqrt().sqrt()
+}
+
+/// codec.js areaCode: the smallest whole k with 2^(k/16) >= m2.
+pub fn area_code(m2: f64) -> u32 {
+    let mut k = 0;
+    while sixteenth(k) < m2 {
+        k += 1;
+    }
+    k
+}
 const Q: f64 = 1e5;
 
 #[inline]
@@ -336,10 +358,11 @@ pub struct Both {
     pub keysets: Vec<u8>,
 }
 
-/// encodeTile(records, 5) (both false: whole tag sets only, `plain`) or encodeTile(records,
-/// 5, { both: true }).
+/// encodeTile(records, 7) (both false: whole tag sets only, `plain`) or encodeTile(records,
+/// 7, { both: true }).
 pub fn encode(records: &[&Rec], both: bool) -> Both {
     let even_points = records.iter().all(|r| r.g.is_some() || r.p.is_some_and(|p| even(q(p[0])) && even(q(p[1]))));
+    let water = records.iter().any(|r| r.wz.is_some());
     let dict = Dict::new(records);
     let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
     let mut key_sets = Writer::default();
@@ -392,6 +415,9 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
                 st.sq = None;
             }
         }
+        if water && r.tl == 1 && r.pt.is_none() {
+            st.s[BOXES].uv(r.wz.map_or(0, |wz| 1 + (wz as u64 - 6) + 8 * r.ca.map_or(0, |ca| ca as u64 + 1)));
+        }
         if let Some(o) = &r.o {
             st.geom(o);
         }
@@ -407,7 +433,7 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     }
     let tile = |keys: bool, sets: &[u8]| {
         let mut w = Writer::default();
-        w.u8(if keys { KEYSETS } else { 0 } | if even_points { EVEN_POINTS } else { 0 });
+        w.u8(if keys { KEYSETS } else { 0 } | if even_points { EVEN_POINTS } else { 0 } | if water { WATER } else { 0 });
         dict.write(&mut w, keys);
         w.uv(records.len() as u64);
         let empty: &[u8] = &[];
@@ -423,4 +449,38 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     let plain = tile(false, &st.s[SETS].0);
     let keysets = if both { tile(true, &key_sets.0) } else { Vec::new() };
     Both { plain, keysets }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // codec.js's area codes (test/goblin-lakes.test.mjs: the same).
+    #[test]
+    fn area_codes_as_the_js() {
+        let next = |x: f64| f64::from_bits(x.to_bits() + 1);
+        let s1 = 2f64.sqrt().sqrt().sqrt().sqrt();
+        let cases = [(0.0, 0), (0.5, 0), (1.0, 0), (next(1.0), 1), (s1, 1), (next(s1), 2), (2.0, 16), (next(2.0), 17), (1000.0, 160), (12345.678, 218), (1e6, 319), (8.21e10, 581)];
+        for (m2, k) in cases {
+            assert_eq!(area_code(m2), k, "{m2}");
+        }
+    }
+
+    // Lakes' zooms and area codes, byte for byte as encodeTile(records, 7, { both: true }).plain.
+    #[test]
+    fn lakes_as_the_js() {
+        let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
+        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, g: None, o, m: None, sq: None };
+        let ring = vec![[-80.5276, 43.488], [-80.5239, 43.488], [-80.5239, 43.4903], [-80.5276, 43.4903], [-80.5276, 43.488]];
+        let rs = [
+            rec(1, 39945896, tags("natural", "water"), [-80.52521, 43.48916], Some([-80.52758, 43.48802, -80.52394, 43.49029]), Some(9), Some(290), None),
+            rec(1, 41, tags("natural", "water"), [-80.5, 43.5], Some([-80.501, 43.499, -80.499, 43.501]), Some(12), None, Some(Geom::Polygon(vec![ring]))),
+            rec(0, 3, tags("amenity", "cafe"), [-80.52, 43.46], None, None, None, None),
+        ];
+        let hex = |rs: &[Rec]| encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(hex(&rs), "0404076e61747572616c05776174657207616d656e69747904636166650201000101020303030903001014030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e2019c12c801c801c801c80107000201238f2bdf12f2020000e601f10200");
+        // Without them: as version 6.
+        let bare: Vec<Rec> = rs.iter().map(|r| Rec { wz: None, ca: None, ..r.clone() }).collect();
+        assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000101020303030903001010030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e201c801c801c801c8010201238f2bdf12f2020000e601f10200");
+    }
 }

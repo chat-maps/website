@@ -21,6 +21,12 @@
 // DETAIL: per feature and layer, its status with either rule (any, every).
 // TILES: per z14 tile, feature and layer, its status there and how much of it
 // is inside (meters, square meters, or 1 for the tile a point is in).
+//
+// Below z14 the tiles' water layer has an OSM lake (Water.java: min zoom 6,
+// setMinPixelSizeBelowZoom(11, 2)) where its biggest part's outer ring is at
+// least 4 px² (to z11) or 1 px² (z12-13; Planetiler's FeatureRenderer). For each
+// id kept, IDS.json's waterFrom has the first zoom it is surely there (water_zoom:
+// with a margin), for the map to draw it from the tiles from then on (issue #236).
 
 use crate::archive::{walk_tile_index, Archive};
 use crate::area::area_rings;
@@ -100,6 +106,16 @@ impl IdSet {
             IdSet::List(shards) => shards[(id % 64) as usize].lock().unwrap().push(id),
         }
     }
+    /// In it? (Bitmaps only.)
+    fn contains(&self, id: u64) -> bool {
+        match self {
+            IdSet::Bits(pages) => {
+                let bit = id & ((1 << PAGE_BITS) - 1);
+                pages.get((id >> PAGE_BITS) as usize).and_then(|p| p.get()).is_some_and(|w| w[(bit / 64) as usize].load(Ordering::Relaxed) >> (bit % 64) & 1 == 1)
+            }
+            IdSet::List(_) => unimplemented!("contains on a list"),
+        }
+    }
     /// Each id once, in order.
     fn for_each(&self, mut f: impl FnMut(u64)) {
         match self {
@@ -129,6 +145,36 @@ impl IdSet {
             }
         }
     }
+}
+
+// ---- lakes zoomed out ----
+
+/// Lakes' first zooms are claimed only this far over the threshold.
+const MARGIN: (i128, i128) = (5, 4);
+
+/// The first zoom (6 to 13) the tiles' water layer surely has a polygon whose
+/// outer rings (GeoDesk units, x, y after each other; world: 2^32 a side) are
+/// these: its biggest ring's area, in 256-px tile pixels at the zoom, at least
+/// MARGIN times 4 px² (to z11) or 1 px² (z12, 13). None: not before z14.
+/// Exact: twice the area in whole units², against 2^(49 - 2z) to a pixel.
+pub fn water_zoom<'a>(rings: impl IntoIterator<Item = &'a [f64]>) -> Option<u8> {
+    let twice = |c: &[f64]| -> i128 {
+        let n = c.len() / 2;
+        let mut a: i128 = 0;
+        for i in 0..n {
+            let j = (i + 1) % n;
+            let (x0, y0, x1, y1) = (c[2 * i] as i64 as i128, c[2 * i + 1] as i64 as i128, c[2 * j] as i64 as i128, c[2 * j + 1] as i64 as i128);
+            a += x0 * y1 - x1 * y0;
+        }
+        a.abs()
+    };
+    let a2 = rings.into_iter().map(twice).max()?;
+    (6u32..=13)
+        .find(|&z| {
+            let px: i128 = if z <= 11 { 4 } else { 1 };
+            MARGIN.1 * a2 >= (MARGIN.0 * px) << (49 - 2 * z)
+        })
+        .map(|z| z as u8)
 }
 
 // ---- GOB tiles, shared by the threads ----
@@ -324,6 +370,8 @@ struct Out {
     features: AtomicU64,
     relations: AtomicU64,
     relations_failed: AtomicU64,
+    /// Lakes' first zooms in the water layer (water_zoom; 0, none), by id << 2 | type.
+    water: Vec<Mutex<FxHashMap<u64, u8>>>,
 }
 
 const TYPES: [char; 3] = ['n', 'w', 'r'];
@@ -375,6 +423,17 @@ impl Out {
     }
 }
 
+impl Out {
+    /// A feature in the water layer, from zoom wz (if any). (The higher, if two regions differ.)
+    fn water_at(&self, typ: u8, id: u64, wz: Option<u8>) {
+        let wz = wz.unwrap_or(0);
+        let k = (id << 2) | typ as u64;
+        let mut m = self.water[(id % self.water.len() as u64) as usize].lock().unwrap();
+        let e = m.entry(k).or_insert(wz);
+        *e = (*e).max(wz);
+    }
+}
+
 fn cross_key(typ: u8, layer: Layer, ord: u8, id: u64) -> u64 {
     (id << 9) | ((typ as u64) << 7) | ((layer as u64) << 2) | ord as u64
 }
@@ -407,8 +466,8 @@ struct Ctx<'a> {
     cache: Cache<'a>,
     cover: Option<Vec<[i64; 4]>>,
     out: Out,
-    /// Relations with an area or not, done once (planet only).
-    rel_ok: Mutex<FxHashMap<u64, bool>>,
+    /// Relations with an area or not (and their water_zoom), done once (planet only).
+    rel_ok: Mutex<FxHashMap<u64, Option<Option<u8>>>>,
     graze_m: f64,
     graze_m2: f64,
 }
@@ -502,7 +561,8 @@ fn region(ctx: &Ctx, g: Region) {
     }
 
     // Relations' areas, and the relations features are in.
-    let area_of = |t: &Arc<Tile>, i: usize| -> Option<Vec<Poly>> {
+    // (With its water_zoom.)
+    let area_of = |t: &Arc<Tile>, i: usize| -> Option<(Vec<Poly>, Option<u8>)> {
         ctx.out.relations.fetch_add(1, Ordering::Relaxed);
         // (osmium reads only member ways, not sub-relations.)
         let st = walk_members(&get_tile, &cache.strings, t, i, true, 0);
@@ -512,8 +572,10 @@ fn region(ctx: &Ctx, g: Region) {
             ctx.out.relations_failed.fetch_add(1, Ordering::Relaxed);
             return None;
         }
-        Some(polys.iter().map(|p| p.iter().map(|r| to_tile(r)).collect()).collect())
+        let wz = water_zoom(polys.iter().map(|p| p[0].as_slice()));
+        Some((polys.iter().map(|p| p.iter().map(|r| to_tile(r)).collect()).collect(), wz))
     };
+    let in_water = |es: &[Emit]| es.iter().any(|e| e.layer == Layer::Water && e.at == At::Geom);
     let mut rel_info: FxHashMap<(usize, usize), Option<Arc<RelInfo>>> = FxHashMap::default();
     let mut parents_of = |t: &Arc<Tile>, i: usize| -> Vec<Arc<RelInfo>> {
         let mut out = Vec::new();
@@ -600,6 +662,9 @@ fn region(ctx: &Ctx, g: Region) {
                         let outline = parents.iter().any(|p| p.building.is_some()) && is_outline(&parents, WAY, id);
                         let cx = Context { routes: &routes, junction: 0, outline, closed, is_way: true };
                         let es = omt::process(tags, GType::Polygon, &cx);
+                        if in_water(&es) {
+                            ctx.out.water_at(WAY, id, water_zoom([c.as_slice()]));
+                        }
                         if !es.is_empty() {
                             let shape = Arc::new(Shape::Area(vec![vec![pts.clone()]]));
                             emits.extend(es.into_iter().map(|e| (e, shape.clone())));
@@ -630,16 +695,21 @@ fn region(ctx: &Ctx, g: Region) {
                 let polys = if ctx.cover.is_none() && es.iter().all(|e| !mergeable(e)) {
                     let known = ctx.rel_ok.lock().unwrap().get(&id).copied();
                     let ok = known.unwrap_or_else(|| {
-                        let ok = area_of(t, i).is_some();
+                        let ok = area_of(t, i).map(|(_, wz)| wz);
                         ctx.rel_ok.lock().unwrap().insert(id, ok);
                         ok
                     });
-                    if !ok {
-                        return None;
+                    let wz = ok?;
+                    if in_water(&es) {
+                        ctx.out.water_at(RELATION, id, wz);
                     }
                     Vec::new()
                 } else {
-                    area_of(t, i)?
+                    let (polys, wz) = area_of(t, i)?;
+                    if in_water(&es) {
+                        ctx.out.water_at(RELATION, id, wz);
+                    }
+                    polys
                 };
                 let shape = Arc::new(Shape::Area(polys));
                 emits.extend(es.into_iter().map(|e| (e, shape.clone())));
@@ -930,6 +1000,7 @@ pub fn run(args: &[String]) {
             features: AtomicU64::new(0),
             relations: AtomicU64::new(0),
             relations_failed: AtomicU64::new(0),
+            water: (0..64).map(|_| Mutex::new(FxHashMap::default())).collect(),
         },
         cover,
         rel_ok: Mutex::new(FxHashMap::default()),
@@ -976,7 +1047,35 @@ pub fn run(args: &[String]) {
         });
         w.write_all(b"]").unwrap();
     }
-    w.write_all(b"}").unwrap();
+    // Lakes kept, from the zoom they're in the water layer: [id, zoom], by id.
+    let mut water: [Vec<(u64, u8)>; 3] = Default::default();
+    for shard in &ctx.out.water {
+        for (&k, &wz) in shard.lock().unwrap().iter() {
+            let (id, typ) = (k >> 2, (k & 3) as usize);
+            if ctx.out.ids[typ].contains(id) {
+                water[typ].push((id, wz));
+            }
+        }
+    }
+    // (0: not before z14, and not written.)
+    let mut by_zoom = [0u64; 14];
+    write!(w, ",\"waterFrom\":{{").unwrap();
+    for (n, typ) in [WAY, RELATION].into_iter().enumerate() {
+        let v = &mut water[typ as usize];
+        v.sort_unstable();
+        write!(w, "{}\"{}\":[", if n > 0 { "," } else { "" }, ["node", "way", "relation"][typ as usize]).unwrap();
+        let mut first = true;
+        for &(id, wz) in v.iter() {
+            by_zoom[wz as usize] += 1;
+            if wz == 0 {
+                continue;
+            }
+            write!(w, "{}[{id},{wz}]", if first { "" } else { "," }).unwrap();
+            first = false;
+        }
+        w.write_all(b"]").unwrap();
+    }
+    w.write_all(b"}}").unwrap();
     w.flush().unwrap();
 
     let s = ctx.out.stats.lock().unwrap();
@@ -988,6 +1087,7 @@ pub fn run(args: &[String]) {
         }
         println!("with the {} rule: {} nodes, {} ways, {} relations", if any_rule { "every-tile" } else { "any-tile" }, c[0], c[1], c[2]);
     }
+    println!("lakes in the water layer from z6 to z13: {}; from z14: {}", by_zoom[6..].iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" "), by_zoom[0]);
     println!("layer                 features   ok in a tile  ok in every tile  dropped by the rule");
     for (n, l) in s.iter().enumerate() {
         if l.features > 0 {
@@ -1027,6 +1127,35 @@ mod tests {
         }
     }
 
+    // A lake's first zoom in the water layer: its biggest outer ring at 1.25 × 4 px²
+    // (to z11) or 1.25 × 1 px² (z12, 13), exactly; a unit² less, the next zoom.
+    #[test]
+    fn lakes_from_the_zoom_they_are_big_enough() {
+        // A w × h rectangle (GeoDesk units, either way round), and its twice area 2wh.
+        let rect = |x: f64, y: f64, w: f64, h: f64, cw: bool| -> Vec<f64> {
+            let c = vec![x, y, x + w, y, x + w, y + h, x, y + h, x, y];
+            if cw { c.chunks(2).rev().flatten().copied().collect() } else { c }
+        };
+        let wz = |w: f64, h: f64| water_zoom([rect(-7e8, 3e8, w, h, false).as_slice()]);
+        for z in 6u32..=13 {
+            let px = if z <= 11 { 4.0 } else { 1.0 };
+            // 2wh / 2^(49 - 2z) = 1.25 px: wh = 1.25 px 2^(48 - 2z).
+            let wh = 1.25 * px * (2f64).powi(48 - 2 * z as i32);
+            let next = if z == 13 { None } else { Some(z as u8 + 1) };
+            assert_eq!(wz(wh / 1024.0, 1024.0), Some(z as u8), "z{z}");
+            assert_eq!(wz(wh / 1024.0 - 1.0, 1024.0), next, "z{z}, a little less");
+            // Without the margin it would be in at z.
+            let bare = px * (2f64).powi(48 - 2 * z as i32);
+            assert_eq!(wz(bare / 1024.0, 1024.0), if z == 11 { Some(12) } else { next }, "z{z}, no margin");
+        }
+        // The biggest ring counts, whichever way round; none: none.
+        let big = rect(0.0, 0.0, 5.0 * 1024.0, 1024.0, true);
+        let small = rect(1e6, 0.0, 10.0, 10.0, false);
+        assert_eq!(water_zoom([small.as_slice(), big.as_slice()]), Some(13));
+        assert_eq!(water_zoom([small.as_slice()]), None);
+        assert_eq!(water_zoom(std::iter::empty::<&[f64]>()), None);
+    }
+
     #[test]
     fn id_sets() {
         for s in [IdSet::bits(1 << 30), IdSet::list()] {
@@ -1037,6 +1166,9 @@ mod tests {
             s.for_each(|id| v.push(id));
             assert_eq!(v, [3, 5, 64, 1 << 25]);
         }
+        let s = IdSet::bits(1 << 30);
+        s.insert(1 << 25);
+        assert!(s.contains(1 << 25) && !s.contains((1 << 25) + 1) && !s.contains(3) && !s.contains(1 << 29));
     }
 
     #[test]

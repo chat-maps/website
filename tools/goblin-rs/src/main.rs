@@ -121,9 +121,10 @@ fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
 }
 
 /// The IDs in the basemap's tiles (predict-ids' or tileids.mjs's files, comma-separated),
-/// sorted: their zoom, and nodes, ways and relations. Read as a stream, straight into the
-/// arrays: for the planet the files are GBs, and a JSON tree of them many times that.
-fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3]) {
+/// sorted: their zoom, and nodes, ways and relations; and their waterFrom, lakes' zooms
+/// by type, sorted by ID (the higher, if two files differ). Read as a stream, straight into
+/// the arrays: for the planet the files are GBs, and a JSON tree of them many times that.
+fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3], build::Water) {
     let mut ids = Ids::default();
     for p in paths.split(',') {
         let f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{p}: {e}"));
@@ -135,13 +136,21 @@ fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3]) {
         s.sort_unstable();
         s.dedup();
     }
-    (ids.zoom, ids.sets)
+    for w in ids.water.iter_mut() {
+        // (By ID, the highest zoom last: that one kept.)
+        w.sort_unstable();
+        w.reverse();
+        w.dedup_by_key(|e| e.0);
+        w.reverse();
+    }
+    (ids.zoom, ids.sets, ids.water)
 }
 
 #[derive(Default)]
 struct Ids {
     zoom: u64,
     sets: [Vec<u64>; 3],
+    water: build::Water,
 }
 
 impl<'de> serde::de::Visitor<'de> for &mut Ids {
@@ -156,6 +165,7 @@ impl<'de> serde::de::Visitor<'de> for &mut Ids {
                 "node" => map.next_value_seed(Append(&mut self.sets[0]))?,
                 "way" => map.next_value_seed(Append(&mut self.sets[1]))?,
                 "relation" => map.next_value_seed(Append(&mut self.sets[2]))?,
+                "waterFrom" => map.next_value_seed(WaterFrom(&mut self.water))?,
                 _ => {
                     map.next_value::<serde::de::IgnoredAny>()?;
                 }
@@ -186,6 +196,61 @@ impl<'de> serde::de::Visitor<'de> for Append<'_> {
         }
         while let Some(id) = seq.next_element::<u64>()? {
             self.0.push(id);
+        }
+        Ok(())
+    }
+}
+
+/// waterFrom: { way: [[id, zoom], …], relation: … }, onto the ends of the Vecs.
+struct WaterFrom<'a>(&'a mut build::Water);
+
+impl<'de> serde::de::DeserializeSeed<'de> for WaterFrom<'_> {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de> serde::de::Visitor<'de> for WaterFrom<'_> {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an object of node, way and relation")
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        while let Some(k) = map.next_key::<String>()? {
+            let t = match k.as_str() {
+                "node" => 0,
+                "way" => 1,
+                "relation" => 2,
+                _ => {
+                    map.next_value::<serde::de::IgnoredAny>()?;
+                    continue;
+                }
+            };
+            map.next_value_seed(Pairs(&mut self.0[t]))?;
+        }
+        Ok(())
+    }
+}
+
+/// An array of [id, zoom], onto the end of a Vec.
+struct Pairs<'a>(&'a mut Vec<(u64, u8)>);
+
+impl<'de> serde::de::DeserializeSeed<'de> for Pairs<'_> {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_seq(self)
+    }
+}
+
+impl<'de> serde::de::Visitor<'de> for Pairs<'_> {
+    type Value = ();
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("an array of [id, zoom]")
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        while let Some(e) = seq.next_element::<(u64, u8)>()? {
+            self.0.push(e);
         }
         Ok(())
     }
@@ -274,7 +339,7 @@ fn main() {
     if jobs > 1 {
         println!("{jobs} threads");
     }
-    let (ids_zoom, in_tiles) = load_ids(ids_path);
+    let (ids_zoom, in_tiles, water) = load_ids(ids_path);
     malloc::trim();
     let point_mb = env_num("POINT_CACHE_MB", 1024.0);
     let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
@@ -286,7 +351,7 @@ fn main() {
     }
     let tile_mb = env_num("TILE_CACHE_MB", 2048.0);
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
-    let ctx = Ctx::new(&gob, in_tiles, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles);
+    let ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles);
     let stats = Stats::default();
     let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
     let n_tips = tips.len();
@@ -381,7 +446,7 @@ fn main() {
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
         stats.in_tiles.load(Ordering::Relaxed),
@@ -395,6 +460,8 @@ fn main() {
         rel_square[0],
         rel_square[1],
         rel_square[2],
+        stats.water_only.load(Ordering::Relaxed),
+        stats.water_late.load(Ordering::Relaxed),
         extra,
         worst.len(),
         no_shape
@@ -564,7 +631,7 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean, hilbert, load_ids, tagged};
+    use super::{build, clean, hilbert, load_ids, tagged};
     use crate::tile::Str;
 
     // Files of IDs, read together: sorted, without repeats, other keys skipped.
@@ -574,12 +641,20 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.json");
         let b = dir.join("b.json");
-        std::fs::write(&a, r#"{"zoom":14,"build":"predicted: \"x\"","node":[5,3,9007199254740993],"way":[],"relation":[7],"extra":{"k":[1,2]}}"#).unwrap();
-        std::fs::write(&b, r#"{"node":[3,1],"way":[2],"relation":[7],"zoom":14}"#).unwrap();
-        let (zoom, sets) = load_ids(&format!("{},{}", a.display(), b.display()));
+        std::fs::write(&a, r#"{"zoom":14,"build":"predicted: \"x\"","node":[5,3,9007199254740993],"way":[],"relation":[7],"extra":{"k":[1,2]},"waterFrom":{"way":[[4,9],[2,12]],"relation":[[7,6]],"x":[1]}}"#).unwrap();
+        std::fs::write(&b, r#"{"node":[3,1],"way":[2],"relation":[7],"zoom":14,"waterFrom":{"relation":[[7,8]],"way":[[2,11]]}}"#).unwrap();
+        let (zoom, sets, water) = load_ids(&format!("{},{}", a.display(), b.display()));
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(zoom, 14);
         assert_eq!(sets, [vec![1, 3, 5, 9007199254740993], vec![2], vec![7]]);
+        // Lakes' zooms by ID, the higher of two.
+        assert_eq!(water, [vec![], vec![(2, 12), (4, 9)], vec![(7, 8)]]);
+        // None: none.
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&a, r#"{"zoom":14,"node":[],"way":[2],"relation":[]}"#).unwrap();
+        let (_, _, water) = load_ids(&a.display().to_string());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(water, build::Water::default());
     }
 
     // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.

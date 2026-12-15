@@ -9,6 +9,9 @@
 //   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
 // GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
+// A lake in IDS.json's waterFrom (tools/goblin-rs predict-ids: the zoom the tiles' water
+// layer has it from) keeps that zoom (wz); from zoom 10 or before, no coarse outline
+// either (drawn from the tiles, a dot before), but its area (ca: js/goblin/codec.js areaCode).
 // Relations whose shapes lack members (EXTRA reached, or members not in the GOB) are
 // counted in the stats and listed, biggest first, in OUTDIR/incomplete.json.
 // JOBS=n: tiles written by n worker threads (default: one per core, but one when EXTRA is set,
@@ -25,29 +28,39 @@ import { inArea } from '../../js/core/area.js';
 import { fitRing } from './square.mjs';
 import { tilePoint } from './tilepoint.mjs';
 import { themeOf } from '../../js/goblin/themes.js';
+import { areaCode } from '../../js/goblin/codec.js';
+import { geometryArea } from '../../js/core/measure.js';
 
 // A worker thread (see pass 2) is handed what the main thread worked out.
 const W = isMainThread ? null : workerData;
+const TYPES = ['node', 'way', 'relation'];
 const [gobPath, idsPath, outDir] = W ? W.args : process.argv.slice(2);
 const fh = /^https?:/.test(gobPath) ? null : await open(gobPath);
 const gob = fh
   ? await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } }, { tileCacheSize: +(process.env.TILE_CACHE || 64) })
   : await openGob(gobPath, { tileCacheSize: 1024 });
 // The tiles' IDs, by type: sorted, in shared memory (for the worker threads), looked up by halving.
-const sortedIn = (a) => ({ a, has(x) { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === x) return true; if (a[m] < x) lo = m + 1; else hi = m - 1; } return false; } });
+const sortedIn = (a) => ({ a, at(x) { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === x) return m; if (a[m] < x) lo = m + 1; else hi = m - 1; } return -1; }, has(x) { return this.at(x) >= 0; } });
 const shared = (n) => new Float64Array(new SharedArrayBuffer(8 * n));
-let ids, inTiles;
-if (W) { ids = W.ids; inTiles = W.inTiles.map(sortedIn); }
+// water: by type, lakes' IDs (sorted) and their zooms (z), from waterFrom (the higher, if two files differ).
+let ids, inTiles, water;
+if (W) { ids = W.ids; inTiles = W.inTiles.map(sortedIn); water = W.water.map(([a, z]) => ({ ...sortedIn(a), z })); }
 else {
-  const sets = [new Set(), new Set(), new Set()];
+  const sets = [new Set(), new Set(), new Set()], wz = [new Map(), new Map(), new Map()];
   for (const f of idsPath.split(',')) {
     ids = JSON.parse(await readFile(f, 'utf8'));
     ids.node.forEach((x) => sets[0].add(x)); ids.way.forEach((x) => sets[1].add(x)); ids.relation.forEach((x) => sets[2].add(x));
+    TYPES.forEach((k, t) => { for (const [id, z] of ids.waterFrom?.[k] || []) wz[t].set(id, Math.max(z, wz[t].get(id) || 0)); });
   }
   ids = { zoom: ids.zoom };
   inTiles = sets.map((set) => { const a = shared(set.size); let i = 0; for (const x of set) a[i++] = x; return sortedIn(a.sort()); });
+  water = wz.map((m) => {
+    const a = shared(m.size), z = new Uint8Array(new SharedArrayBuffer(m.size));
+    let i = 0; for (const id of m.keys()) a[i++] = id;
+    a.sort(); a.forEach((id, k) => { z[k] = m.get(id); });
+    return { ...sortedIn(a), z };
+  });
 }
-const TYPES = ['node', 'way', 'relation'];
 // Tags that say nothing about a feature (geodesk:duplicate and geodesk:orphan: GeoDesk's, on
 // untagged nodes, not OpenStreetMap's).
 const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$/;
@@ -193,7 +206,16 @@ const noteIncomplete = (id, tags, bb, res) => {
   const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
   incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
 };
-const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0 };
+// A lake the tiles' water layer has from zoom wz (above): waterOnly, from 10 or before; waterLate, 11 to 13.
+const fromWater = (rec, t, g) => {
+  const k = water[t].at(rec.id);
+  if (k < 0) return;
+  rec.wz = water[t].z[k];
+  if (rec.wz > 10) { stats.waterLate++; return; }
+  delete rec.o; stats.waterOnly++;
+  if (g) rec.ca = areaCode(geometryArea(g));
+};
 const countWay = (n) => { stats.square += n[0]; stats.squareTried += n[1]; };
 // Containers. Shops in a mall, swings in a playground, runs in a ski area: the
 // things inside an area are found by its outline, so an area with anything
@@ -224,7 +246,7 @@ const JOBS = Math.max(1, +(process.env.JOBS || (process.env.EXTRA ? 1 : availabl
 const inWorkers = (mode, data, onMessage) => {
   const next = new SharedArrayBuffer(4);
   return Promise.all(Array.from({ length: JOBS }, () => new Promise((resolve, reject) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { mode, args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), tips, next, ...data } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { mode, args: [gobPath, idsPath, outDir], ids, inTiles: inTiles.map((t) => t.a), water: water.map((t) => [t.a, t.z]), tips, next, ...data } });
     let result;
     w.on('message', (m) => { if (m.result) result = m.result; else onMessage(m); });
     w.on('error', reject);
@@ -318,7 +340,7 @@ for (let k; (k = take()) < tips.length;) {
         if (tp) { delete rec.b; rec.p = tp.p; rec.pt = tp.size; stats.points++; }
         else { countWay(keepBuilding(rec, g)); stats.kept++; }
       }
-      else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); }
+      else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); fromWater(rec, 1, g); }
       else { rec.g = lossyGeometry(g); stats.kept++; }
     } else {
       // Members as IDs: local members by index, foreign ones through their tile's export table.
@@ -334,8 +356,10 @@ for (let k; (k = take()) < tips.length;) {
       if (inTiles[2].has(id)) {
         rec.tl = true;
         rec.p = [r5((bb[0] + bb[2]) / 2), r5((bb[1] + bb[3]) / 2)];
+        let geometry;
         if (f.area || (OVERVIEW && !isBuilding(tags) && (bb[2] - bb[0] >= MIN_O || bb[3] - bb[1] >= MIN_O))) {
-          const res = await relationGeometry(tip, f, getTile), { geometry } = res;
+          const res = await relationGeometry(tip, f, getTile);
+          geometry = res.geometry;
           noteIncomplete(id, tags, bb, res);
           if (geometry) {
             rec.p = labelPoint(geometry);
@@ -343,6 +367,7 @@ for (let k; (k = take()) < tips.length;) {
             else if (OVERVIEW && !isBuilding(tags)) rec.o = overview(geometry);
           }
         }
+        if (rec.tl) fromWater(rec, 2, geometry);
       }
       else {
         if (!relCache.has(id)) {
