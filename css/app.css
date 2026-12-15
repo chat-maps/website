@@ -167,6 +167,13 @@ details > .row, details > details { margin-top: 6px; }
 #legendrows .tools .icon { padding: 0 3px; font-size: 12px; line-height: 1.2; }
 #legendrows .fbadge { border: 0; border-radius: 999px; background: #dbeafe; color: #1e3a8a; padding: 0 7px; font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #legendrows .fbadge:hover { background: #bfdbfe; }
+/* On a touch screen, the row's eye, ⋯ and filter badge are big enough to hit with a finger: about 40 px. */
+@media (pointer: coarse) {
+  #legendrows { gap: 2px; }
+  #legendrows li.layer { padding-top: 0; padding-bottom: 0; }
+  #legendrows .tools .icon { min-width: 40px; min-height: 40px; padding: 0 6px; font-size: 16px; }
+  #legendrows .fbadge { min-height: 32px; padding: 0 10px; font-size: 12px; }
+}
 .funnel { display: inline-flex; vertical-align: -1px; }
 #layermenu { position: fixed; z-index: 30; min-width: 150px; background: #fff; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16); padding: 4px; display: flex; flex-direction: column; font-size: 13px; }
 #layermenu button { border: 0; background: none; text-align: left; padding: 5px 9px; border-radius: 5px; }
