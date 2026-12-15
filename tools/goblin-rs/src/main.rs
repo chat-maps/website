@@ -38,28 +38,43 @@ use archive::Archive;
 use build::{Ctx, Stats};
 use geometry::r5;
 use rayon::prelude::*;
-use regex::Regex;
 use std::io::Write;
 use std::sync::atomic::Ordering;
-use std::sync::OnceLock;
 use std::time::Instant;
 use tile::{decode_tile, Str};
 
 /// build.mjs NOISE: tags that say nothing about a feature (geodesk:*: GeoDesk's, on untagged nodes).
-fn noise() -> &'static Regex {
-    static R: OnceLock<Regex> = OnceLock::new();
-    R.get_or_init(|| Regex::new(r"^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
+/// As the regex ^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|
+/// check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|
+/// osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$, without one (it was ~2% of a build): its `.`
+/// is any character but a newline.
+fn is_noise(k: &str) -> bool {
+    const EXACT: [&str; 7] = ["source", "note", "fixme", "FIXME", "created_by", "attribution", "import_uuid"];
+    const PREFIX: [&str; 14] = ["source:", "note:", "tiger:", "check_date", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
+    if EXACT.contains(&k) {
+        return true;
+    }
+    if PREFIX.iter().any(|p| k.strip_prefix(p).is_some_and(|rest| !rest.contains('\n'))) {
+        return true;
+    }
+    k.strip_suffix(":source").is_some_and(|rest| !rest.contains('\n'))
+}
+
+#[cfg(test)]
+fn noise() -> &'static regex::Regex {
+    static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
 }
 
 /// build.mjs clean: the tags without noise, or None when none are left.
 fn clean(tags: &tile::Tags) -> Option<build::Tags> {
-    let out: build::Tags = tags.iter().filter(|(k, _)| !k.is_empty() && !noise().is_match(k)).cloned().collect();
+    let out: build::Tags = tags.iter().filter(|(k, _)| !k.is_empty() && !is_noise(k)).cloned().collect();
     if out.is_empty() { None } else { Some(out) }
 }
 
 /// Any tags left once cleaned?
 fn tagged(tags: &tile::Tags) -> bool {
-    tags.iter().any(|(k, _)| !k.is_empty() && !noise().is_match(k))
+    tags.iter().any(|(k, _)| !k.is_empty() && !is_noise(k))
 }
 
 fn env_num(k: &str, default: f64) -> f64 {
@@ -659,6 +674,18 @@ mod tests {
     }
 
     // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
+    #[test]
+    fn noise_as_the_regex() {
+        use crate::{is_noise, noise};
+        let mut keys: Vec<String> = ["source", "source:", "source:date", "name:source", ":source", "xsource", "sources", "Source", "note", "note:en", "notes", "fixme", "FIXME", "Fixme", "fixme:x", "created_by", "attribution", "import_uuid", "tiger:cfcc", "tiger", "check_date", "check_date:opening_hours", "nhd:x", "gnis:id", "canvec:UUID", "geobase:x", "lacounty:x", "yh:x", "osak:x", "ref:bag", "ref:bagid", "ref:ba", "massgis:x", "geodesk:orphan", "name", "building", "addr:street", "é:source", "source:é"].iter().map(|s| s.to_string()).collect();
+        for k in ["source:a\nb", "a\n:source", "check_date\n", "note\n", "source\n", "\nsource", "tiger:\n", "x:source\n"] {
+            keys.push(k.to_string());
+        }
+        for k in &keys {
+            assert_eq!(is_noise(k), noise().is_match(k), "{k:?}");
+        }
+    }
+
     #[test]
     fn geodesk_marks_are_noise() {
         let v = |kv: &[(&str, &str)]| -> Vec<(Str, Str)> { kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect() };
