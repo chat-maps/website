@@ -18,7 +18,7 @@ Rather than Chat Maps indexing buildings, could we retrieve them from the basema
 
 ### OpenFreeMap
 
-I explored the idea, starting with OpenFreeMap's OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. It’s possible to disengtangle them, if you [get creative with what you use as a join key](https://www.furfle.com/blog/goblin-mode#buildings).
+I explored the idea, starting with OpenFreeMap's OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. It’s possible to disentangle them, if you [get creative with what you use as a join key](https://www.furfle.com/blog/goblin-mode#buildings).
 
 ### Protomaps
 
@@ -62,7 +62,7 @@ Yikes. It gets us down to 0.47 MB, but in addition to looking wonky due to not h
 
 ### Smarter encoding instead of simplification
 
-The simplification we used was [Douglas–Peucker](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm). It works well for natural shapes and large political boundaries, but fails for small man-made constructs. Instead, we can exploit the fact that these kind of objects tend to have lots of right angles (there’s literally [built-in support in JOSM for it](https://josm.openstreetmap.de/wiki/Help/Action/OrthogonalizeShape)!). Rather than encoding the points that represent the building, we can express it as a starting angle, then a sequence of runs and right-angle turns:
+The simplification we used was [Douglas–Peucker](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm). It works well for natural shapes and large political boundaries, but fails for small man-made constructs. Instead, we can exploit the fact that these kinds of objects tend to have lots of right angles (there’s literally [built-in support in JOSM for it](https://josm.openstreetmap.de/wiki/Help/Action/OrthogonalizeShape)!). Rather than encoding the points that represent the building, we can express it as a starting angle, then a sequence of runs and right-angle turns:
 
 ![A Whistler house: OSM, 5 m simplify on a 1 m grid, right angles](https://files.furfle.com/site/blog/whistler-right-angles.208bcce45f.webp "Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")
 
