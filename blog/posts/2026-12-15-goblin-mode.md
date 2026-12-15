@@ -154,7 +154,7 @@ Well, you know which one we picked, right?
 
 Chat Maps is a hobby project. As a result, I'm limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.
 
-Once the basemap forms a core part of the service, then we start to worry about how fresh it is.
+Once the basemap forms a core part of the service, then we start to worry about how fresh it is. (Of course, if we were _particularly_ clever, we could note how stale it was, and ship a sidecar capable of patching the basemap itself to bring it up to date. For now, that's not on the table.)
 
 At a high level, we have two options: use a version hosted by someone else or host our own.
 

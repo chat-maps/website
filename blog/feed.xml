@@ -129,7 +129,7 @@
 &lt;p&gt;Well, you know which one we picked, right?&lt;/p&gt;
 &lt;h3 id=&quot;how-fresh-is-the-basemap&quot;&gt;How fresh is the basemap&lt;/h3&gt;
 &lt;p&gt;Chat Maps is a hobby project. As a result, I&amp;#39;m limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.&lt;/p&gt;
-&lt;p&gt;Once the basemap forms a core part of the service, then we start to worry about how fresh it is.&lt;/p&gt;
+&lt;p&gt;Once the basemap forms a core part of the service, then we start to worry about how fresh it is. (Of course, if we were &lt;em&gt;particularly&lt;/em&gt; clever, we could note how stale it was, and ship a sidecar capable of patching the basemap itself to bring it up to date. For now, that&amp;#39;s not on the table.)&lt;/p&gt;
 &lt;p&gt;At a high level, we have two options: use a version hosted by someone else or host our own.&lt;/p&gt;
 &lt;h4&gt;Hosted by someone else&lt;/h4&gt;
 &lt;p&gt;The usual suspects:&lt;/p&gt;
