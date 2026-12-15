@@ -774,8 +774,10 @@ function showTags(e, pin) {
 // can also take the feature off its layer. Hovering, the mouse moving along
 // the same feature only moves the popup: its heights stay.
 let shown = null; // the feature the popup is for, and whether pinned
+let shownAt = null; // { f, pin }: to show it again with later facts
 function openTags(f, lngLat, pin) {
   tagPinned = pin;
+  shownAt = { f, pin };
   const key = `${f.layer.id} ${f.properties["@type"]}/${f.properties["@id"]} ${pin}`;
   if (shown === key && tagPopup.isOpen()) return tagPopup.setLngLat(lngLat);
   shown = key;
@@ -806,7 +808,13 @@ function laterFacts(l, changes) {
   // Drawn in them: draw again; else only the panels change.
   const field = l.style.colorBy && fieldByKey(l.style.colorBy, state.fields.get(l.id));
   if (field && changes.some(([, c]) => field.prop in c)) renderMap();
+  else setCredits(); // (whose facts they are: a timetable's feed)
   renderPanel();
+  // Its popup, open, with them (a timetable's "loading…" no more).
+  if (shownAt && tagPopup.isOpen() && layerOf(shownAt.f) === l) {
+    shown = null;
+    openTags(shownAt.f, tagPopup.getLngLat(), shownAt.pin);
+  }
 }
 
 // ---------- heights (js/core/elevation.js) ----------
