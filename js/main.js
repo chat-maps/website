@@ -35,7 +35,7 @@ import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
-import { layerSummary, sortItems, bboxOf, pointOn, inBox } from "./core/layerbar.js";
+import { layerSummary, sortItems, bboxOf, pointOn, inBox, thingCount } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { ofmWalkways, OFM_GRAPH } from "./core/ofmways.js";
@@ -1909,8 +1909,17 @@ function refilter(l) {
   const keep = filterTest(l.where, fields);
   // A filter on a size (js/plugins/size): every thing measured first, whole
   // (a trail in pieces, by its whole length), not only those already drawn.
-  if (keep && (l.where || []).some((w) => fieldByKey(w.field, fields)?.measured)) { const all = state.data.get(l.id); measure(joinPieces(all?._all || all)); }
+  // Filtered: all of them joined first too, for how many things there are in
+  // all (the legend's "10 of 216": a trail in pieces is one, js/core/layerbar.js).
+  let total = null;
+  if (keep) {
+    const all = joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only));
+    if ((l.where || []).some((w) => fieldByKey(w.field, fields)?.measured)) measure(all);
+    total = thingCount(insideOnly(all).features);
+  }
   const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only, keep)), l));
+  const shown = thingCount(insideOnly(fc).features);
+  fc._count = { shown, total: total ?? shown };
   state.data.set(l.id, fc);
   // Number fields' ranges, from the values drawn (js/plugins/index.js).
   if (state.fields.has(l.id)) state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features, l.style.bins));
@@ -1943,6 +1952,7 @@ const filterFields = (l) => (state.fields.get(l.id) || []).filter((f) => f.label
 function filteredCount(l) {
   const fc = state.data.get(l.id);
   if (!fc) return null;
+  if (fc._count) return fc._count;
   const shown = insideOnly(fc).features.length;
   return { shown, total: shown + (fc._filtered || 0) };
 }
@@ -3229,6 +3239,9 @@ addEventListener("pointerdown", (e) => { if (!e.target.closest("#layermenu, .lme
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayerMenu(); });
 addEventListener("resize", closeLayerMenu);
 
+// A layer's count on the legend: how many things (a trail in pieces is one), else its status ("loading…").
+const legendCount = (l, status) => { const n = state.data.get(l.id)?._count?.shown; return Number.isFinite(n) ? n.toLocaleString("en") : status.replace(/ features.*$/, ""); };
+
 // Part of the map: the title and a row per layer (hidden ones greyed out);
 // click a row to list what's on it; filtered, how many of all ("10 of 216", with a funnel).
 function renderLegend() {
@@ -3250,7 +3263,7 @@ function renderLegend() {
       el("span", { class: "name" }, l.label),
       // The alternatives are in the layer's editor.
       isUnsure(l) ? el("span", { class: "warn", title: "Not sure this is what you meant: click for alternatives", onclick: (e) => { stop(e); editLayer(l.id); } }, "⚠") : null,
-      filteredBadge(l, stop) || el("span", { class: "count", title: status }, l.style.visible ? status.replace(/ features.*$/, "") : "hidden"),
+      filteredBadge(l, stop) || el("span", { class: "count", title: status }, l.style.visible ? legendCount(l, status) : "hidden"),
       el("span", { class: "tools" },
         el("button", { class: "icon", title: l.style.visible ? "hide for now" : "show", "aria-label": l.style.visible ? "hide" : "show", onclick: restyle(() => (l.style.visible = !l.style.visible)) }, l.style.visible ? "👁" : "◌"),
         el("button", { class: "icon lmenu", title: "edit, filter, move or delete", "aria-label": `${l.label}: more`, "aria-haspopup": "menu", onclick: (e) => { stop(e); if (document.getElementById("layermenu")?.dataset.layer === l.id) return closeLayerMenu(); layerMenu(l, e.currentTarget); document.getElementById("layermenu").dataset.layer = l.id; } }, "⋯")),

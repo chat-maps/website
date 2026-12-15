@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldsFor } from "../js/plugins/index.js";
-import { layerSummary, sortItems, bboxOf, pointOn } from "../js/core/layerbar.js";
+import { layerSummary, sortItems, bboxOf, pointOn, thingCount } from "../js/core/layerbar.js";
 import { joinPieces } from "../js/core/joined.js";
 import { measure } from "../js/core/measure.js";
 import { titleOf } from "../js/core/featureinfo.js";
@@ -97,4 +97,16 @@ test("lifts by lowest base: where you'd start", () => {
   const low = { Top: 1900, Village: 1180 };
   const fields = fieldsFor({ tags: { aerialway: "chair_lift" } });
   assert.deepEqual(sortItems(items, "field:lifts.base", { lowOf: (i) => low[i.name] ?? null, fields }).map((i) => i.name), ["Village", "Top", "Unmeasured"]);
+});
+
+// Counts (issue #242): a trail in pieces is one thing, as the list has it.
+test("counts: pieces that join up are one thing; a way cut at the outline is one", () => {
+  const way = (id, name, coords) => ({ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { "@type": "way", "@id": id, ...(name ? { name } : {}) } });
+  const fc = { type: "FeatureCollection", features: [
+    way(1, "Spurline Trail", [[0, 0], [0, 1]]), way(2, "Spurline Trail", [[0, 1], [0, 2]]), way(3, "Spurline Trail", [[0, 2], [0, 3]]),
+    way(4, "Iron Horse Trail", [[5, 0], [5, 1]]),
+    way(5, null, [[9, 0], [9, 1]]), way(5, null, [[9, 1.5], [9, 2]]), // one way, cut in two at the area's outline
+  ] };
+  joinPieces(fc);
+  assert.equal(thingCount(fc.features), 3);
 });
