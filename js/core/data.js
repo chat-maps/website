@@ -243,6 +243,19 @@ export function progressDetail(p) {
   return cached > 0 ? `${step} · from cache` : step;
 }
 
+/**
+ * Several queries' progress (layers read at once) as one, for progressDetail:
+ * their tiles, summed, while any has tiles still to read; then the shapes
+ * they're assembling. `tiles[i]`, `shapes[i]`: query i's latest of each (or none).
+ */
+export function combinedProgress(tiles, shapes) {
+  const sum = (ps, k) => ps.reduce((a, p) => a + (p?.[k] || 0), 0);
+  const reading = tiles.some((p) => p && p.done < p.total) || !shapes.some(Boolean);
+  const ps = reading ? tiles : shapes;
+  const latest = tiles.map((p, i) => shapes[i] || p);
+  return { phase: reading ? "tiles" : "relations", done: sum(ps, "done"), total: sum(ps, "total"), bytes: sum(latest, "bytes"), downloaded: sum(latest, "downloaded") };
+}
+
 // Human-readable description of what a layer asks for.
 export function describeQuery(layer, bbox) {
   const area = bbox ? `\nbbox ${bbox.map((x) => x.toFixed(4)).join(", ")}` : "";

@@ -80,6 +80,17 @@ test("the progress line says when tiles come from the cache, not downloaded", as
   assert.equal(at(2, 5e6, 7e6, "relations"), "assembling shape 2 of 40 · 7.0 MB downloaded");
 });
 
+test("layers read at once: one progress line, their tiles summed, then their shapes", async () => {
+  const { combinedProgress, progressDetail } = await import("../js/core/data.js");
+  const p = (phase, done, total, bytes = 0, downloaded = 0) => ({ phase, done, total, bytes, downloaded });
+  // Not whichever layer spoke last.
+  assert.equal(progressDetail(combinedProgress([p("tiles", 140, 173, 3e6, 3e6), p("tiles", 30, 173, 1e6, 1e6), null], [null, null, null])), "tile 170 of 346 · 4.0 MB downloaded");
+  // One still reading tiles: tiles.
+  assert.equal(progressDetail(combinedProgress([p("tiles", 173, 173), p("tiles", 100, 173)], [p("relations", 2, 9), null])), "tile 273 of 346");
+  // All read: the shapes.
+  assert.equal(progressDetail(combinedProgress([p("tiles", 173, 173), p("tiles", 173, 173)], [p("relations", 2, 9, 5e6, 5e6), null])), "assembling shape 2 of 9 · 5.0 MB downloaded");
+});
+
 test("too large: over 150 tiles, and on the goblin sidecar over 100 MB too", async () => {
   const { tooLarge } = await import("../js/core/data.js");
   assert.equal(tooLarge(85), false); // London
