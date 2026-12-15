@@ -6,11 +6,11 @@ description: "Mitigating the cost of building geometry by exploring alternate re
 
 Realistic building footprints make maps come alive much more than a single dot.
 
-They're also somewhat expensive. They are the [most popular feature in OSM](https://taginfo.openstreetmap.org/tags), by a long shot.
+They are the [most popular feature in OSM](https://taginfo.openstreetmap.org/tags), by a long shot.
 
 ![Bar chart: OSM objects tagged building at each year end, 2007 to 2026, rising to 717 million](https://files.furfle.com/site/blog/osm-buildings-by-year.e079270f2b.webp "Data from [taginfo](https://taginfo.openstreetmap.org/keys/building#chronology), net count at each year end")
 
-They come with a real download cost, too: in a PBF file covering France, they occupy about 48% of bytes.
+They come with a real download cost: in a PBF file covering France, they occupy about 48% of bytes.
 
 ## Vector tiles
 
@@ -18,7 +18,7 @@ Rather than Chat Maps indexing buildings, could we retrieve them from the basema
 
 ### OpenFreeMap
 
-I explored the idea, starting with OpenFreeMap's OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. Disentangling them after the fact would be hacky, perhaps even too hacky for me.
+I explored the idea, starting with OpenFreeMap's OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. It’s possible to disengtangle them, if you [get creative with what you use as a join key](https://www.furfle.com/blog/goblin-mode#buildings).
 
 ### Protomaps
 
@@ -28,7 +28,9 @@ In exchange, though, you'd also have to host the Protomaps files yourself (or us
 
 ## Store our own geometry
 
-If the vector tiles don't help us, we'll have to store buildings ourselves.
+Borrowing geometry from the vector tiles works, but can mean fetching and decoding *lots* of z14 tiles. That’s an OK tradeoff for things that are low propensity to be mapped.
+
+For things that are more likely to be mapped (`stores`, etc), storing our own geometry ensures a speedy experience.
 
 ### Coarser geometry where possible
 
@@ -60,7 +62,7 @@ Yikes. It gets us down to 0.47 MB, but in addition to looking wonky due to not h
 
 ### Smarter encoding instead of simplification
 
-The simplification we used was [Douglas–Peucker](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm). It works well for natural shapes and large political boundaries, but falls down a bit for small man-made constructs. Instead, we can exploit the fact that buildings tend to have lots of right angles. Rather than encoding the points that represent the building, we can express it as a sequence of runs and turns:
+The simplification we used was [Douglas–Peucker](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm). It works well for natural shapes and large political boundaries, but fails for small man-made constructs. Instead, we can exploit the fact that these kind of objects tend to have lots of right angles (there’s literally [built-in support in JOSM for it](https://josm.openstreetmap.de/wiki/Help/Action/OrthogonalizeShape)!). Rather than encoding the points that represent the building, we can express it as a starting angle, then a sequence of runs and right-angle turns:
 
 ![A Whistler house: OSM, 5 m simplify on a 1 m grid, right angles](https://files.furfle.com/site/blog/whistler-right-angles.208bcce45f.webp "Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")
 
