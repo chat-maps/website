@@ -43,6 +43,7 @@ test("goblin heads.pack: a box's heads in one read, and the same answers as with
   const dir = sidecar();
   const index = JSON.parse(readFileSync(`${dir}/index.json`, "utf8"));
   assert.deepEqual(index.heads.parts, [{ file: "heads.0.pack", start: 0 }]);
+  assert.equal(index.heads.bytes, readFileSync(`${dir}/heads.0.pack`).length);
   const bbox = [-80.7, 43.3, -80.1, 43.6];
   const answers = [];
   for (const drop of [true, false]) {
@@ -53,7 +54,7 @@ test("goblin heads.pack: a box's heads in one read, and the same answers as with
     answers.push(JSON.stringify([cafes.features, trails.features]));
     const heads = asked.filter((p) => p.startsWith("heads."));
     if (drop) assert.equal(heads.length, 0);
-    else assert.equal(heads.length, 1); // (four tiles' heads and way names: one read)
+    else assert.equal(heads.length, 1); // (four tiles' heads and way names: one block)
     assert.equal(cafes.features.length, 4);
     assert.deepEqual(trails.features.map((f) => f.id), ["way/22"]);
   }

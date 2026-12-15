@@ -65,7 +65,7 @@ for (let i = 0; i < tiles.length; i++) {
 await fh.close();
 for (const f of files.values()) await f.close();
 
-const outIndex = { ...index, heads: { parts: heads } };
+const outIndex = { ...index, heads: { parts: heads, bytes: offset } };
 // From an address: the tiles stay where they are.
 if (remote) outIndex.parts = parts.map((p) => ({ ...p, file: /^https?:/.test(p.file) ? p.file : `${src}/${p.file}` }));
 await writeFile(`${out}/index.json`, JSON.stringify(outIndex));

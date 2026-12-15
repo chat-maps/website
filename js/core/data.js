@@ -107,7 +107,7 @@ export function takeTraffic() {
 // (Where there's no page, in tests, the GOB.)
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
-const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261215"}`;
+const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261215h"}`;
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {

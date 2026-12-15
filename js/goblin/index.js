@@ -13,8 +13,9 @@ import { THEMES, themesFor, themesNamed, readWayNames, themesWithWays } from "./
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
-// heads.pack: a read of a run of heads reads through gaps up to this many bytes (#285).
-const HEADS_GAP = 64000;
+// heads.pack is read in blocks of this many bytes (#285, #287).
+const HEADS_BLOCK = 128 * 1024;
+const concat = (parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
 const ROUTES = 1 << THEMES.indexOf("routes");
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
@@ -72,6 +73,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // in the whole), each small enough to upload; no tile spans two.
   // A part's file may be a whole address: another sidecar's packs (tools/goblin/heads.mjs).
   const parts = index.parts || (index.pack ? [{ file: index.pack, start: 0 }] : []);
+  // (The same, for heads.pack's blocks: without its size, the last block asks past its end.)
+  const rangeUpTo = (what, start, length, ps) => range(what, start, Number.isFinite(length) ? length : HEADS_BLOCK, ps);
   const range = async (what, start, length, ps = parts) => {
     let part = ps[0];
     for (const p of ps) if (p.start <= start) part = p;
@@ -121,38 +124,51 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return cached(key, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes((await whole).bytes.subarray(0, t.head)))) }));
   };
   // heads.pack (tools/goblin/heads.mjs): every tile's head and way names back to back,
-  // in the index's order, which is spatial: a box's heads are a few runs of it, each
-  // one read (#285), not a read per tile. A run reads through gaps up to HEADS_GAP.
+  // in the index's order, which is spatial: a box's heads are in a few of its blocks
+  // (#285), not a read per tile. Blocks are HEADS_BLOCK bytes from their part's start,
+  // so a block is the same address in every query: caches keep it (#287).
   const headParts = format.packed && index.heads?.parts?.length ? index.heads.parts : null;
   const headAt = new Map();
   if (headParts) for (let at = 0, i = 0; i < index.tiles.length; i++) { const t = index.tiles[i]; headAt.set(t.tip, at); at += t.head + (t.wayNames || 0); }
   const partOf = (at) => { let k = 0; for (let i = 0; i < headParts.length; i++) if (headParts[i].start <= at) k = i; return k; };
+  const partEnd = (k) => (k + 1 < headParts.length ? headParts[k + 1].start : index.heads.bytes ?? Infinity);
+  // A block of a part: { bytes, fromCache, fresh } (fresh: this call read it).
+  const block = (k, b) => {
+    const key = `hb${k}:${b}`;
+    const fresh = !cache.has(key);
+    const start = headParts[k].start + b * HEADS_BLOCK;
+    // (The part's last block is shorter: the read asks past its end, and gets what there is.)
+    const length = Math.min(HEADS_BLOCK, partEnd(k) - start);
+    return { fresh, read: cached(key, () => rangeUpTo(`heads block ${k}:${b}`, start, length, headParts)) };
+  };
   // The heads (and way names) of `tiles` not read yet: tip -> { h, n } promises.
   // count(t, reads): where each tile's reads go (a query's, or prefetch's per tile).
   const loadHeads = (tiles, count) => {
     const out = new Map();
-    const todo = tiles.map(({ tip }) => byTip.get(tip)).filter((t) => !cache.has(`${t.tip}h`)).sort((a, b) => headAt.get(a.tip) - headAt.get(b.tip));
-    const runs = [];
-    for (const t of todo) {
-      const start = headAt.get(t.tip), end = start + t.head + (t.wayNames || 0), last = runs.at(-1);
-      if (last && start - last.end <= HEADS_GAP && partOf(start) === last.part) { last.end = end; last.tiles.push(t); }
-      else runs.push({ start, end, part: partOf(start), tiles: [t] });
-    }
-    for (const run of runs) {
-      const read = range(`the heads of ${run.tiles.length} tiles`, run.start, run.end - run.start, headParts);
-      const counted = [];
-      read.then(({ fromCache }) => { if (fromCache) for (const r of counted) r[2] = false; }, () => {});
-      run.tiles.forEach((t, i) => {
-        const from = headAt.get(t.tip) - run.start;
-        const piece = async (a, n) => gunzipBytes((await read).bytes.subarray(from + a, from + a + n));
-        const h = cached(`${t.tip}h`, async () => ({ head: JSON.parse(new TextDecoder().decode(await piece(0, t.head))) }));
-        const n = t.wayNames > 0 ? cached(`${t.tip}n`, async () => readWayNames(await piece(t.head, t.wayNames))) : null;
-        out.set(t.tip, { h, n });
-        const reads = [[`${base}|${t.tip}h`, t.head, true, i === 0 ? 1 : 0]]; // (one request for the run)
-        if (n) reads.push([`${base}|${t.tip}n`, t.wayNames, true, 0]);
-        counted.push(...reads);
-        count(t, reads);
-      });
+    const asked = new Set(); // blocks this call asked for: each counted once
+    for (const { tip } of tiles) {
+      const t = byTip.get(tip);
+      if (cache.has(`${t.tip}h`)) continue;
+      const from = headAt.get(t.tip), size = t.head + (t.wayNames || 0), k = partOf(from);
+      const rel = from - headParts[k].start;
+      const blocks = [];
+      for (let b = Math.floor(rel / HEADS_BLOCK); b <= Math.floor((rel + size - 1) / HEADS_BLOCK); b++) blocks.push([b, block(k, b)]);
+      const bytes = (async () => {
+        const got = await Promise.all(blocks.map(([, x]) => x.read));
+        const all = got.length === 1 ? got[0].bytes : concat(got.map((g) => g.bytes));
+        const a = rel - blocks[0][0] * HEADS_BLOCK;
+        return all.subarray(a, a + size);
+      })();
+      const h = cached(`${t.tip}h`, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes((await bytes).subarray(0, t.head)))) }));
+      const n = t.wayNames > 0 ? cached(`${t.tip}n`, async () => readWayNames(await gunzipBytes((await bytes).subarray(t.head)))) : null;
+      out.set(t.tip, { h, n });
+      // Its bytes, and a request for each block it's the first to need.
+      let requests = 0;
+      for (const [b, x] of blocks) if (x.fresh && !asked.has(`${k}:${b}`)) { asked.add(`${k}:${b}`); requests++; }
+      const reads = [[`${base}|${t.tip}h`, t.head, requests > 0, requests]];
+      if (n) reads.push([`${base}|${t.tip}n`, t.wayNames, requests > 0, 0]);
+      Promise.all(blocks.map(([, x]) => x.read)).then((got) => { if (got.every((g) => g.fromCache)) for (const r of reads) r[2] = false; }, () => {});
+      count(t, reads);
     }
     return out;
   };
