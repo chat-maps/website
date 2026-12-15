@@ -5,7 +5,7 @@
 // or, while a query runs, { id, progress }.
 //   open {url, bust}  -> { info, extent }
 //   tileCount {bbox}  -> how many tiles the box needs
-//   tileBytes {bbox}  -> how many bytes those tiles are
+//   tileBytes {bbox}  -> how many bytes reading every theme of those tiles takes
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
 //                        (js/core/filters.js makeFilter); with q.area, only what's in it
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
@@ -30,7 +30,7 @@ self.onmessage = async ({ data: m }) => {
     let result;
     if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };
     else if (m.op === "tileCount") result = goblin.tilesFor(m.bbox).length;
-    else if (m.op === "tileBytes") result = goblin.tilesFor(m.bbox).reduce((n, t) => n + t.bytes, 0);
+    else if (m.op === "tileBytes") result = goblin.tileBytes(m.bbox);
     else if (m.op === "query") {
       const abort = new AbortController();
       running.set(m.id, abort);

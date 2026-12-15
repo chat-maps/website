@@ -216,11 +216,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
   const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
   const tilesFor = (bbox) => index.tiles.filter((t) => intersects(t.bbox, bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
+  // What reading every theme of a box's tiles takes: their heads, way names and
+  // themes, not their huge shapes (read only for the features a query keeps).
+  // The world's z0 tile alone has 35 MB of them, in every place's box.
+  const tileBytes = (bbox) => index.tiles.filter((t) => intersects(t.bbox, bbox))
+    .reduce((n, t) => n + (t.chunks ? t.head + (t.wayNames || 0) + t.chunks.reduce((m, c) => m + c, 0) : t.bytes), 0);
 
   return {
     info: { ...index.source, goblin: base, tileCount: index.tiles.length, size: index.tiles.reduce((n, t) => n + t.bytes, 0) },
     extent,
     tilesFor,
+    tileBytes,
     // Reads the heads of the tiles `bbox` needs, for a query that's about to come
     // (while the place's outline is read, say).
     prefetch,
