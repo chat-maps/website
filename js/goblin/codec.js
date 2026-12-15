@@ -62,10 +62,17 @@
 // so (WATER, in the first byte); then each record whose flags' tl is 1 has, after its box
 // in the boxes, a whole number: 0, none; else 1 + (wz - 6) + 8 * (ca + 1, or 0 if none).
 //
-// Version 8 (goblin-9) is version 7, and wz can be 14 too: a wood, wetland or stream
-// drawn from the tiles from 14, a dot before (issue #234), and its size its area (ca) or,
-// a line's, its length (cl: areaCode of metres). The number is then 1 + (wz - 6) + 9 * s,
-// s: 0, no size; 1 + 2 * ca; or 2 + 2 * cl.
+// Version 8 (goblin-9) is version 7, and two more things. First, wz can be 14 too: a wood,
+// wetland or stream drawn from the tiles from 14, a dot before (issue #234), and its size
+// its area (ca) or, a line's, its length (cl: areaCode of metres). The number is then
+// 1 + (wz - 6) + 9 * s, s: 0, no size; 1 + 2 * ca; or 2 + 2 * cl. Second, a value that is
+// a whole number written the one way (NUMBER: 0, or 1 to 15 digits without a leading 0;
+// "007", "-3" and "1.5" are strings still) is kept as that number, not in the strings
+// (nor counted there, for their order). With key sets, each value in the values is 2 *
+// its string, or 2 * the number + 1. With whole tag sets, a pair's value is 0, a number,
+// or 1 + its string; a tag set takes in all the numbers of a key as one (building:levels=3
+// and =4 are the same set), and the values stream, empty before, has the numbers, record
+// by record, in their tags' order. Read back, a number is its string again.
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -121,18 +128,21 @@ const KEYSETS = 1, EVEN_POINTS = 2, WATER = 4;
 const even = (v) => v % 2 === 0;
 const down = (v) => 2 * Math.floor(v / 2); // the grid point a label point's delta is from (version 4)
 
-// The strings and tag sets of a tile, most used first (both versions).
-function dictionary(records) {
+// A value kept as a number (version 8).
+const NUMBER = /^(0|[1-9][0-9]{0,14})$/;
+// The strings and tag sets of a tile, most used first (all versions); nums: version 8's numbers.
+function dictionary(records, nums = false) {
+  const isNum = nums ? (v) => NUMBER.test(v) : () => false;
   const uses = new Map();
   const use = (s) => uses.set(s, (uses.get(s) || 0) + 1);
   for (const r of records) {
-    for (const k in r.tags) { use(k); use(String(r.tags[k])); }
+    for (const k in r.tags) { use(k); const v = String(r.tags[k]); if (!isNum(v)) use(v); }
     for (const m of r.m || []) use(m[2] || "");
   }
   const strings = [...uses.keys()].sort((a, b) => uses.get(b) - uses.get(a));
   const sid = new Map(strings.map((s, i) => [s, i]));
   const setUses = new Map();
-  const setKey = (t) => Object.entries(t).map(([k, v]) => `${sid.get(k)},${sid.get(String(v))}`).join(";");
+  const setKey = (t) => Object.entries(t).map(([k, v]) => `${sid.get(k)},${isNum(String(v)) ? "#" : sid.get(String(v))}`).join(";");
   for (const r of records) { const k = setKey(r.tags); setUses.set(k, (setUses.get(k) || 0) + 1); }
   const sets = [...setUses.keys()].sort((a, b) => setUses.get(b) - setUses.get(a));
   const setId = new Map(sets.map((s, i) => [s, i]));
@@ -142,10 +152,10 @@ function dictionary(records) {
   for (const r of records) { const k = keysKey(r.tags); keysUses.set(k, (keysUses.get(k) || 0) + 1); }
   const keysets = [...keysUses.keys()].sort((a, b) => keysUses.get(b) - keysUses.get(a));
   const keysId = new Map(keysets.map((s, i) => [s, i]));
-  return { strings, sid, sets, setId, setKey, keysets, keysId, keysKey };
+  return { strings, sid, isNum, nums, sets, setId, setKey, keysets, keysId, keysKey };
 }
 
-function writeDictionary(w, { strings, sets, keysets }, keys = false) {
+function writeDictionary(w, { strings, sets, keysets, nums }, keys = false) {
   const enc = new TextEncoder();
   w.uv(strings.length);
   for (const s of strings) { const b = enc.encode(s); w.uv(b.length); w.bytes(b); }
@@ -158,7 +168,7 @@ function writeDictionary(w, { strings, sets, keysets }, keys = false) {
   for (const s of sets) {
     const pairs = s ? s.split(";") : [];
     w.uv(pairs.length);
-    for (const p of pairs) { const [k, v] = p.split(","); w.uv(+k); w.uv(+v); }
+    for (const p of pairs) { const [k, v] = p.split(","); w.uv(+k); w.uv(!nums ? +v : v === "#" ? 0 : +v + 1); }
   }
 }
 
@@ -195,10 +205,13 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   const water = records.some((r) => r.wz !== undefined);
   if (water && !v7) throw new Error("goblin: a lake's zoom (wz) needs version 7");
   if (!v8 && records.some((r) => r.wz === 14 || r.cl !== undefined)) throw new Error("goblin: a dot until zoom 14 (wz 14, cl) needs version 8");
-  const dict = dictionary(records);
-  const { sid, setId, setKey, keysId, keysKey } = dict;
+  const dict = dictionary(records, v8);
+  const { sid, isNum, setId, setKey, keysId, keysKey } = dict;
   const S = Object.fromEntries(streams.map((k) => [k, new Writer()]));
   const keySets = new Writer(); // (both: the sets stream with key sets)
+  const nums = new Writer(); // (version 8, whole tag sets) the values stream: the numbers
+  // A value in the values stream with key sets.
+  const val = (v) => (!v8 ? sid.get(v) : isNum(v) ? +v * 2 + 1 : sid.get(v) * 2);
   const lastId = [0, 0, 0];
   let px = 0, py = 0; // the last label point (or, for a record without one, its shape's first coordinate)
   let cx = 0, cy = 0; // the coordinate the next is a delta from
@@ -247,9 +260,11 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
     const hasB = r.b && !r.g;
     S.flags.u8(t | (hasB ? 4 : 0) | (tl << 3) | (r.g ? 32 : 0) | (r.o ? 64 : 0) | (r.m ? 128 : 0));
     S.ids.sv(r.id - lastId[t]); lastId[t] = r.id;
-    if (both) { S.sets.uv(setId.get(setKey(r.tags))); keySets.uv(keysId.get(keysKey(r.tags))); for (const k in r.tags) S.vals.uv(sid.get(String(r.tags[k]))); }
-    else if (keys) { S.sets.uv(keysId.get(keysKey(r.tags))); for (const k in r.tags) S.vals.uv(sid.get(String(r.tags[k]))); }
-    else S.sets.uv(setId.get(setKey(r.tags)));
+    if (both || !keys) S.sets.uv(setId.get(setKey(r.tags)));
+    if (both) keySets.uv(keysId.get(keysKey(r.tags)));
+    else if (keys) S.sets.uv(keysId.get(keysKey(r.tags)));
+    if (both || keys) for (const k in r.tags) S.vals.uv(val(String(r.tags[k])));
+    if (v8 && !keys) for (const k in r.tags) { const v = String(r.tags[k]); if (isNum(v)) nums.uv(+v); }
     if (!r.g) {
       const X = q(r.p[0]), Y = q(r.p[1]);
       if (evenPoints) { S.pts.sv((X - down(px)) / 2); S.pts.sv((Y - down(py)) / 2); } else { S.pts.sv(X - px); S.pts.sv(Y - py); }
@@ -275,8 +290,8 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
     if (v3) w.u8((keys ? KEYSETS : 0) | (evenPoints ? EVEN_POINTS : 0) | (water ? WATER : 0));
     writeDictionary(w, dict, keys);
     w.uv(records.length);
-    // (Without key sets the values stream is empty.)
-    const ps = streams.map((k) => (k === "sets" ? sets : k === "vals" && !keys ? new Uint8Array(0) : parts[k]));
+    // (Without key sets the values stream has only version 8's numbers.)
+    const ps = streams.map((k) => (k === "sets" ? sets : k === "vals" && !keys ? nums.done() : parts[k]));
     for (const p of ps) w.uv(p.length);
     for (const p of ps) w.bytes(p);
     return w.done();
@@ -345,10 +360,20 @@ function decodeColumns(bytes, version) {
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = dec.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
   const sets = new Array(h.uv()); // tag sets, or (KEYSETS) key sets
+  const numKeys = new Array(sets.length).fill(null); // (version 8, tag sets) the keys whose values are numbers
   for (let i = 0; i < sets.length; i++) {
     const k = h.uv();
     if (keys) { const ks = new Array(k); for (let j = 0; j < k; j++) ks[j] = strings[h.uv()]; sets[i] = ks; }
-    else { const t = {}; for (let j = 0; j < k; j++) { const key = strings[h.uv()]; t[key] = strings[h.uv()]; } sets[i] = t; }
+    else if (!v8) { const t = {}; for (let j = 0; j < k; j++) { const key = strings[h.uv()]; t[key] = strings[h.uv()]; } sets[i] = t; }
+    else {
+      const t = {};
+      for (let j = 0; j < k; j++) {
+        const key = strings[h.uv()], v = h.uv();
+        t[key] = v ? strings[v - 1] : "";
+        if (!v) (numKeys[i] ||= []).push(key);
+      }
+      sets[i] = t;
+    }
   }
   const count = h.uv();
   const lengths = streams.map(() => h.uv());
@@ -397,8 +422,14 @@ function decodeColumns(bytes, version) {
   for (let i = 0; i < count; i++) {
     const f = flags.u8(), t = f & 3;
     const id = (lastId[t] += ids.sv());
-    let tags = sets[S.sets.uv()];
-    if (keys) { const t = {}; for (const k of tags) t[k] = strings[vals.uv()]; tags = t; }
+    const si = S.sets.uv();
+    let tags = sets[si];
+    if (keys) {
+      const t = {};
+      if (v8) for (const k of tags) { const v = vals.uv(); t[k] = v % 2 ? String((v - 1) / 2) : strings[v / 2]; }
+      else for (const k of tags) t[k] = strings[vals.uv()];
+      tags = t;
+    } else if (numKeys[si]) { tags = { ...tags }; for (const k of numKeys[si]) tags[k] = String(vals.uv()); }
     const r = { t: TYPES[t], id, tags };
     if (f & 32) {
       w = s = Infinity; e = n = -Infinity; first = true;
