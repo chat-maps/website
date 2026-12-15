@@ -8,7 +8,7 @@
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
-import { decodeTile } from "./codec.js";
+import { decodeTile, codeArea } from "./codec.js";
 import { themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -30,11 +30,13 @@ const FORMATS = {
   "goblin-5": { packed: true, codec: 4 }, // and with version 4
   "goblin-6": { packed: true, codec: 5 }, // and with version 5
   "goblin-7": { packed: true, codec: 6 }, // and with version 6: buildings found in the tiles by a point
+  "goblin-8": { packed: true, codec: 7 }, // and with version 7: lakes drawn from the tiles from a zoom
 };
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
-// A feature's geometry: its kept shape, else its coarse outline (for below zoom 14,
-// where the tiles leave small things out: "_ov", js/main.js), else its label point.
+// A feature's geometry: its kept shape, else its coarse outline (for below zoom 14, or
+// its @wz, where the tiles leave small things out: "_ov", js/main.js), else its label
+// point (a lake drawn from the tiles from its @wz: a dot only before, js/main.js).
 function setShape(f, g, o, p) {
   if (!g && o) f.properties._ov = true;
   f.geometry = g || o || { type: "Point", coordinates: p };
@@ -271,6 +273,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (r.b) properties["@bbox"] = r.b;
           // A plain building: its outline is the tiles' polygon under its point (js/core/outlines.js).
           if (r.pt !== undefined) properties["@pt"] = r.pt;
+          // A lake: the zoom the tiles have it from (js/main.js draws it from them from then
+          // on), and its area, if it has no outline to measure.
+          if (r.wz !== undefined) properties["@wz"] = r.wz;
+          if (r.ca !== undefined) properties["@area"] = codeArea(r.ca);
           if (r.tl) {
             // The tiles' IDs for this feature, and for a relation its members too.
             const ids = SUFFIX[type].map((s) => r.id * 10 + s);

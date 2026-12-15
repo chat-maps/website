@@ -18,6 +18,30 @@ pub enum Geom {
     GeometryCollection(Vec<Geom>),
 }
 
+/// js/core/measure.js geometryArea: square metres (spherical excess), outer rings less holes.
+pub fn geometry_area(g: &Geom) -> f64 {
+    const R: f64 = 6371008.8;
+    let rad = |d: f64| (d * std::f64::consts::PI) / 180.0;
+    let ring = |r: &Vec<Pt>| -> f64 {
+        let mut s = 0.0;
+        for i in 0..r.len().saturating_sub(1) {
+            let ([lon1, lat1], [lon2, lat2]) = (r[i], r[i + 1]);
+            s += rad(lon2 - lon1) * (2.0 + crate::jsmath::sin(rad(lat1)) + crate::jsmath::sin(rad(lat2)));
+        }
+        ((s * R * R) / 2.0).abs()
+    };
+    // ((m + outer) - holes, as the JS adds them.)
+    let poly = |m: f64, p: &Vec<Vec<Pt>>| -> f64 {
+        let Some((outer, holes)) = p.split_first() else { return m };
+        m + ring(outer) - holes.iter().fold(0.0, |h, r| h + ring(r))
+    };
+    match g {
+        Geom::Polygon(p) => poly(0.0, p),
+        Geom::MultiPolygon(ps) => ps.iter().fold(0.0, poly),
+        _ => 0.0,
+    }
+}
+
 pub fn round7(v: f64) -> f64 {
     jsmath::round(v * 1e7) / 1e7
 }
@@ -151,4 +175,22 @@ pub fn label_point(g: &Geom) -> Pt {
     all_points(g, &mut pts);
     let p = pts[pts.len() / 2];
     [r5(p[0]), r5(p[1])]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // js/core/measure.js geometryArea, to the bit (test/goblin-lakes.test.mjs: the same).
+    #[test]
+    fn areas_as_the_js() {
+        let outer = vec![[-80.5411, 43.4512], [-80.5302, 43.4498], [-80.5287, 43.4583], [-80.5399, 43.4601], [-80.5411, 43.4512]];
+        let hole = vec![[-80.536, 43.453], [-80.533, 43.453], [-80.533, 43.456], [-80.536, 43.453]];
+        let lake = vec![outer, hole];
+        let other = vec![vec![[-80.6, 43.6], [-80.59, 43.6], [-80.59, 43.61], [-80.6, 43.6]]];
+        assert_eq!(geometry_area(&Geom::Polygon(lake.clone())), 841854.8193471681);
+        assert_eq!(geometry_area(&Geom::MultiPolygon(vec![lake, other])), 1289513.1804895035);
+        assert_eq!(crate::codec::area_code(841854.8193471681), 315);
+        assert_eq!(geometry_area(&Geom::LineString(vec![[0.0, 0.0], [1.0, 1.0]])), 0.0);
+    }
 }

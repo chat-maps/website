@@ -1,8 +1,9 @@
 # The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
-# for byte; and so must its conversion to goblin-7 (tools/goblin/themed.mjs and
+# for byte; and so must its conversion to goblin-8 (tools/goblin/themed.mjs and
 # goblin-rs themed). Either one changing without the other fails here. The GOB (Waterloo,
-# 21 MB) and its basemap IDs are a fixture in R2, goblin-fixture-waterloo-1.
+# 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
+# fixture in R2, goblin-fixture-waterloo-2.
 
 name: Goblin build and conversion, JS and Rust
 
@@ -56,7 +57,7 @@ jobs:
       - name: The fixture
         run: |
           mkdir -p out/fixture
-          base=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-1
+          base=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2
           curl -sSf -o out/fixture/waterloo.gob $base/waterloo.gob
           curl -sSf -o out/fixture/ids.json $base/ids.json
       - name: Build it both ways

@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodeTile, geometryLines } from "../js/core/mvt.js";
-import { walkable, tilesOver, clipToTile, tileWalkways, OFM_GRAPH } from "../js/core/ofmways.js";
+import { walkable, tilesOver, clipToTile, tileWalkways, tileShapes, readTiles, OFM_GRAPH } from "../js/core/ofmways.js";
+import { buildSVG } from "../js/core/svg.js";
 import { buildGraph, distancesFrom, walkTo } from "../js/core/routing.js";
 import { tileStreets, nearStreets } from "../js/core/streets.js";
 
@@ -27,7 +28,7 @@ const lineCmds = (lines) => {
   }
   return out;
 };
-// features: [{ props: {k: string|number}, lines, type? }]
+// features: [{ props: {k: string|number}, lines, type?, id? }]
 function tile(name, features, extent = 4096) {
   const keys = [], values = [];
   const at = (arr, v) => { let i = arr.indexOf(v); if (i < 0) { i = arr.length; arr.push(v); } return i; };
@@ -36,6 +37,7 @@ function tile(name, features, extent = 4096) {
   for (const f of features) {
     const tags = Object.entries(f.props).flatMap(([k, v]) => [at(keys, k), at(values, v)]);
     const fb = [];
+    if (f.id !== undefined) { field(1, 0, fb); varint(f.id, fb); }
     packed(2, tags, fb);
     field(3, 0, fb); varint(f.type ?? 2, fb);
     packed(4, lineCmds(f.lines), fb);
@@ -162,4 +164,67 @@ test("nearStreets: the nearest street, and a cross street that meets it close by
   assert.equal(nearStreets(at([0, 10]), [king, weber, water, far]), "near King Street West & Weber Street");
   assert.equal(nearStreets(at([0, 10]), [king, water, far]), "near King Street West");
   assert.equal(nearStreets(at([0, 600]), [king, weber, water, far]), "");
+});
+
+test("vector tiles: features' ids", () => {
+  const t = tile("water", [{ id: 399458962, props: { class: "lake" }, lines: [[[0, 0], [10, 0], [10, 10]]], type: 3 }, { props: {}, lines: [[[1, 1], [2, 2]]] }]);
+  assert.deepEqual(decodeTile(t).water.features.map((f) => f.id), [399458962, undefined]);
+});
+
+// A z12 tile over Haliburton, x 1131 y 1476: a lake (by its ID, 22), another lake, a river.
+const Z = 12, X = 1131, Y = 1476;
+const lakeRing = [[100, 100], [2000, 100], [2000, 2000], [100, 2000], [100, 100]];
+const lakes = tile("water", [
+  { id: 22, props: { class: "lake" }, lines: [lakeRing], type: 3 },
+  { id: 32, props: { class: "lake" }, lines: [[[3000, 3000], [3100, 3000], [3100, 3100], [3000, 3000]]], type: 3 },
+]);
+const lng = (px) => ((X + px / 4096) / 2 ** Z) * 360 - 180;
+const lat = (py) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * (Y + py / 4096)) / 2 ** Z))) * 180) / Math.PI;
+
+test("a tile's shapes of features by their IDs, in lng/lat: fills and outlines", () => {
+  const s = tileShapes(lakes, X, Y, Z, (l) => (l === "water" ? new Set([22]) : null), { fills: ["water"], lines: ["water", "waterway"] });
+  assert.deepEqual(s.fills, [lakeRing.map(([x, y]) => [lng(x), lat(y)])]);
+  assert.deepEqual(s.outlines, s.fills);
+  assert.deepEqual(s.lines, []);
+  // No IDs wanted from the layer: none.
+  assert.deepEqual(tileShapes(lakes, X, Y, Z, () => null, { fills: ["water"], lines: ["water"] }), { fills: [], outlines: [], lines: [] });
+});
+
+test("reading tiles at another zoom, a tile that fails passed over", async () => {
+  const urls = [], failed = [];
+  const fetch = async (url) => { urls.push(url); return url.includes("/1132/") ? new Response("", { status: 500 }) : new Response(lakes); };
+  const box = [lng(10), lat(4000), lng(4096 + 10), lat(10)]; // tiles 1131 and 1132
+  const got = [];
+  await readTiles(box, (b, x, y) => got.push([x, y]), { fetch, tiles: "t/{z}/{x}/{y}", zoom: Z, onError: (x, y) => failed.push([x, y]) });
+  assert.deepEqual(urls.sort(), ["t/12/1131/1476", "t/12/1132/1476"]);
+  assert.deepEqual([got, failed], [[[1131, 1476]], [[1132, 1476]]]);
+  await assert.rejects(readTiles(box, () => {}, { fetch, tiles: "t/{z}/{x}/{y}", zoom: Z }), /HTTP 500/);
+});
+
+test("the picture draws a lake as the map does: from the tiles, each clipped to its tile, not its outline or dot", () => {
+  const style = { visible: true, color: "#2563eb", width: 2, fill: true };
+  const coarse = { type: "Polygon", coordinates: [[[lng(100), lat(100)], [lng(2000), lat(100)], [lng(2000), lat(2000)], [lng(100), lat(100)]]] };
+  const features = [
+    // From zoom 11, by ID, its coarse outline before; from zoom 9, no outline (a dot before).
+    { type: "Feature", properties: { "@type": "way", "@id": 2, "@tile": [22], "@wz": 11, _ov: true }, geometry: coarse },
+    { type: "Feature", properties: { "@type": "way", "@id": 3, "@tile": [32], "@wz": 9, "@area": 1e4 }, geometry: { type: "Point", coordinates: [lng(3050), lat(3050)] } },
+  ];
+  const bounds = [lng(0), lat(4096), lng(4096), lat(0)];
+  const opts = { title: "lakes", bounds, width: 512, height: 512, legend: false, layers: [{ id: "L1", label: "lakes", style, geojson: { type: "FeatureCollection", features } }] };
+  const ids = new Set([22, 32]);
+  const shapes = tileShapes(lakes, X, Y, Z, (l) => (l === "water" ? ids : null), { fills: ["water"], lines: ["water"] });
+  const tiles = { L1: { z: Z, tiles: [{ x: X, y: Y, ...shapes }], failed: new Set() } };
+  const svg = buildSVG({ ...opts, zoom: 12.5, tiles });
+  // The tile's rectangle (the whole view here), and its shapes in it.
+  assert.match(svg, /<clipPath id="vt-L1-12-1131-1476"><rect x="0" y="0" width="512" height="512"\/><\/clipPath>\n<g clip-path="url\(#vt-L1-12-1131-1476\)">\n<path d="M12\.5 12\.5L250 12\.5L250 250L12\.5 250L12\.5 12\.5ZM375 375L387\.5 375L387\.5 387\.5L375 375Z" fill="#2563eb"/);
+  assert.equal((svg.match(/<path d="M12\.5 12\.5L250 12\.5L250 250L12\.5 250/g) || []).length, 2); // filled and outlined, once each
+  // Not its coarse outline (three corners), nor the other's dot.
+  assert.doesNotMatch(svg, /L250 250L12\.5 12\.5Z"/);
+  assert.doesNotMatch(svg, /<circle/);
+  // Below its zoom, as the map: the outline, and the other's dot; and a tile not read, the same.
+  for (const s of [buildSVG({ ...opts, zoom: 8 }), buildSVG({ ...opts, zoom: 12.5, tiles: { L1: { ...tiles.L1, tiles: [], failed: new Set(["way/2", "way/3"]) } } })]) {
+    assert.match(s, /L250 250L12\.5 12\.5Z"/);
+    assert.match(s, /<circle/);
+    assert.doesNotMatch(s, /clipPath id="vt-/);
+  }
 });

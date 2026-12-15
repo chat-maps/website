@@ -6,7 +6,7 @@
 
 use crate::archive::{Archive, TileInfo};
 use crate::area::{area_geometry, collection_geometry, AreaIndex};
-use crate::geometry::{all_points, bbox_of, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
+use crate::geometry::{all_points, bbox_of, geometry_area, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
 use crate::json;
 use crate::codec::Ring;
 use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
@@ -20,6 +20,8 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 pub type Tags = Vec<(Str, Str)>;
+/// IDS.json's waterFrom: by type, lakes' [id, zoom], sorted by id.
+pub type Water = [Vec<(u64, u8)>; 3];
 
 pub fn get<'a>(tags: &'a Tags, k: &str) -> Option<&'a str> {
     tags.iter().find(|(key, _)| &**key == k).map(|(_, v)| &**v)
@@ -40,6 +42,7 @@ pub struct Ctx<'a> {
     pub gob: &'a Archive,
     pub strings: Vec<Str>,
     pub in_tiles: [Vec<u64>; 3],
+    pub water: Water,
     /// Each tile's tagged points, for is_container.
     pub points: PointCache,
     tagged: fn(&crate::tile::Tags) -> bool,
@@ -75,6 +78,8 @@ pub struct Stats {
     pub kept: AtomicU64,
     pub square: AtomicU64,
     pub square_tried: AtomicU64,
+    pub water_only: AtomicU64,
+    pub water_late: AtomicU64,
     pub bytes: AtomicU64,
     pub done: AtomicUsize,
 }
@@ -91,11 +96,12 @@ fn has(a: &[u64], x: u64) -> bool {
 }
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
             in_tiles,
+            water,
             points,
             tagged,
             ov,
@@ -461,6 +467,8 @@ struct Rec {
     order: Vec<&'static str>, // keys after t, id, tags, as set
     tl: bool,
     pt: Option<u32>,
+    wz: Option<u8>,
+    ca: Option<u32>,
     g: Option<Arc<Geom>>,
     sq: Option<Vec<Ring>>,
     o: Option<Geom>,
@@ -468,7 +476,7 @@ struct Rec {
 
 impl Rec {
     fn new(t: char, id: u64, tags: Tags) -> Rec {
-        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, g: None, sq: None, o: None }
+        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, wz: None, ca: None, g: None, sq: None, o: None }
     }
     /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
     fn keep(&mut self, k: &Kept) {
@@ -540,6 +548,14 @@ impl Rec {
                     out.push_str(",\"pt\":");
                     out.push_str(&self.pt.unwrap().to_string());
                 }
+                "wz" => {
+                    out.push_str(",\"wz\":");
+                    out.push_str(&self.wz.unwrap().to_string());
+                }
+                "ca" => {
+                    out.push_str(",\"ca\":");
+                    out.push_str(&self.ca.unwrap().to_string());
+                }
                 "g" => {
                     out.push_str(",\"g\":");
                     json::geom(out, self.g.as_ref().unwrap());
@@ -576,6 +592,27 @@ impl Rec {
 }
 
 const TYPES: [char; 3] = ['n', 'w', 'r'];
+
+/// build.mjs fromWater: a lake the tiles' water layer has from zoom wz keeps it; from 10
+/// or before, no coarse outline, but its area's code (g: its whole shape, if it has one).
+fn from_water(ctx: &Ctx, stats: &Stats, rec: &mut Rec, ty: u8, g: Option<&Geom>) {
+    let w = &ctx.water[ty as usize];
+    let Ok(k) = w.binary_search_by_key(&rec.id, |e| e.0) else { return };
+    let wz = w[k].1;
+    rec.wz = Some(wz);
+    rec.set("wz");
+    if wz > 10 {
+        stats.water_late.fetch_add(1, Ordering::Relaxed);
+        return;
+    }
+    rec.o = None;
+    rec.unset("o");
+    stats.water_only.fetch_add(1, Ordering::Relaxed);
+    if let Some(g) = g {
+        rec.ca = Some(crate::codec::area_code(geometry_area(g)));
+        rec.set("ca");
+    }
+}
 
 /// One tile's records as JSON, and how many.
 pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (String, usize) {
@@ -642,6 +679,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     rec.o = overview(&g, &ctx.ov);
                     rec.set("o");
                 }
+                from_water(ctx, stats, &mut rec, WAY, Some(&g));
             } else {
                 rec.g = Some(Arc::new(lossy_geometry(&g)));
                 rec.set("g");
@@ -682,8 +720,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 rec.p = Some([r5((bb[0] + bb[2]) / 2.0), r5((bb[1] + bb[3]) / 2.0)]);
                 rec.set("p");
                 let area = tile.relation(i).is_some_and(|r| r.area);
+                let mut shape: Option<RelGeom> = None;
                 if area || (ctx.ov.on && !is_building(&rec.tags) && (bb[2] - bb[0] >= ctx.ov.min || bb[3] - bb[1] >= ctx.ov.min)) {
-                    let res = relation_geometry(ctx, &tile, i);
+                    let res = shape.insert(relation_geometry(ctx, &tile, i));
                     ctx.note_incomplete(id, &rec.tags, &bb, &res);
                     if let Some(geometry) = &res.geometry {
                         rec.p = Some(label_point(geometry));
@@ -703,6 +742,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                             rec.set("o");
                         }
                     }
+                }
+                if rec.tl {
+                    from_water(ctx, stats, &mut rec, RELATION, shape.as_ref().and_then(|r| r.geometry.as_ref()));
                 }
             } else {
                 let cached = ctx.rel_cache.lock().unwrap().get(&id).cloned();

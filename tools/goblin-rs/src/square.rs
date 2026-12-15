@@ -331,7 +331,7 @@ mod codec_tests {
     fn a_square_ring_written_as_js() {
         let ring = square_ring(-8052000, 4347000, 30, &[12, -20]);
         let shed = vec![[-80.52, 43.47], [-80.51998, 43.47], [-80.51998, 43.47002], [-80.52, 43.47]];
-        let r = Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, g: Some(Geom::Polygon(vec![ring, shed])), o: None, m: None, sq: Some(vec![Ring::Square(vec![30, 12, -20]), Ring::Plain]) };
+        let r = Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, g: Some(Geom::Polygon(vec![ring, shed])), o: None, m: None, sq: Some(vec![Ring::Square(vec![30, 12, -20]), Ring::Plain]) };
         let hex: String = encode(&[&r], false).plain.iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(hex, "0202086275696c64696e670379657301010001010101010000000510002102000202251e1bbff4d607f0d192041827000002000002");
     }
@@ -339,7 +339,7 @@ mod codec_tests {
     #[test]
     fn a_fine_ring_written_as_any() {
         let shed = vec![[-80.52, 43.47], [-80.51998, 43.47], [-80.51998, 43.47003], [-80.52, 43.47]];
-        let rec = |sq| Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, g: Some(Geom::Polygon(vec![shed.clone()])), o: None, m: None, sq };
+        let rec = |sq| Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, g: Some(Geom::Polygon(vec![shed.clone()])), o: None, m: None, sq };
         assert_eq!(encode(&[&rec(Some(vec![Ring::Fine]))], false).plain, encode(&[&rec(None)], false).plain);
     }
 }
