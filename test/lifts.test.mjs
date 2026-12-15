@@ -88,3 +88,17 @@ test("a lift's popup says where it starts", () => {
   assert.match(rows({ "_lifts.base": false }).starts, /^mid-mountain/);
   assert.equal(rows({}).starts, undefined);
 });
+
+test("arrivals found by grid: the same as each to each, near cell edges and far north", () => {
+  // A bus stop 190 m east of a lift's bottom at 68.4° (Riksgränsen): east-west a
+  // cell is narrower than the radius there. And one 210 m away: not by it.
+  const north = lift(4, "Nordalsliften", [[18.1250, 68.4250], [18.1400, 68.4300]]);
+  const kx = 111320 * Math.cos((68.425 * Math.PI) / 180);
+  const by = node({ highway: "bus_stop" }, [18.1250 + 190 / kx, 68.4250]);
+  const far = node({ highway: "bus_stop" }, [18.1250 + 210 / kx, 68.4250]);
+  assert.deepEqual(arrivalsAtEnds(north, [by]), [true, false]);
+  assert.deepEqual(arrivalsAtEnds(north, [far]), [false, false]);
+  // A car park across a cell edge from the lift (cells are 0.005°).
+  const edge = lift(5, "Edge", [[6.8449, 46.2649], [6.86, 46.28]]);
+  assert.deepEqual(arrivalsAtEnds(edge, [lot({ amenity: "parking" }, [6.8452, 46.2652], 0.0002)]), [true, false]);
+});
