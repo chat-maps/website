@@ -79,6 +79,13 @@ jobs:
           grep 'tile cache' out/rs-tiles.err
           grep 'tile cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/js out/rs-tiles
+      - name: The same with a 50 kB relation cache (a few relations' shapes; evicting all the time)
+        run: |
+          REL_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-rels > out/rs-rels.log 2> out/rs-rels.err
+          grep 'relation cache' out/rs-rels.err
+          grep 'relation cache' out/rs-rels.err | grep -q ' [1-9][0-9]* evicted'
+          diff -r out/js out/rs-rels
+          diff <(grep relKept out/rs.log) <(grep relKept out/rs-rels.log)
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js

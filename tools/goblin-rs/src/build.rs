@@ -53,7 +53,8 @@ pub struct Ctx<'a> {
     pub extra_max: usize,
     /// Decoded tiles, shared by the threads.
     pub tiles: TileCache,
-    rel_cache: Mutex<HashMap<u64, Option<Arc<Kept>>>>,
+    /// Relations' shapes (those not in the tiles' records), shared by the threads.
+    pub rels: RelCache,
     pub incomplete: Mutex<HashMap<u64, Incomplete>>,
 }
 
@@ -97,7 +98,7 @@ fn has(a: &[u64], x: u64) -> bool {
 }
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
@@ -111,24 +112,18 @@ impl<'a> Ctx<'a> {
             extra: Mutex::new(HashSet::new()),
             extra_max,
             tiles,
-            rel_cache: Mutex::new(HashMap::new()),
+            rels,
             incomplete: Mutex::new(HashMap::new()),
         }
     }
 
     pub fn rel_kept(&self) -> usize {
-        self.rel_cache.lock().unwrap().len()
+        self.rels.lru.lock().unwrap().seen.len()
     }
 
     /// Building relations' rings: square, tried, joined (of ways together).
     pub fn rel_square(&self) -> [u64; 3] {
-        let mut n = [0u64; 3];
-        for k in self.rel_cache.lock().unwrap().values().flatten() {
-            for i in 0..3 {
-                n[i] += k.n[i];
-            }
-        }
-        n
+        self.rels.lru.lock().unwrap().n
     }
 
     /// A tile, decoded (or from the cache).
@@ -226,6 +221,107 @@ pub struct TileStats {
     pub peak_bytes: AtomicU64,
     /// Reading, inflating and decoding (thread time).
     pub decode_ns: AtomicU64,
+}
+
+/// Relations' shapes by id, the least recently used dropped past `budget` bytes
+/// (made again if wanted again: the same). Each counted once (rel_kept, rel_square).
+pub struct RelCache {
+    lru: Mutex<RelLru>,
+    pub budget: u64,
+    pub hits: AtomicU64,
+    pub misses: AtomicU64,
+    pub evictions: AtomicU64,
+    pub peak_bytes: AtomicU64,
+}
+
+struct RelLru {
+    /// Each relation's shape, its last use, and the bytes it was counted at.
+    map: HashMap<u64, (Option<Arc<Kept>>, u64, u64)>,
+    by_stamp: BTreeMap<u64, u64>,
+    stamp: u64,
+    bytes: u64,
+    /// Every relation made, and their rings' counts (Kept.n).
+    seen: HashSet<u64>,
+    n: [u64; 3],
+}
+
+impl RelCache {
+    pub fn new(budget: u64) -> RelCache {
+        let lru = RelLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0, seen: HashSet::new(), n: [0; 3] };
+        RelCache { lru: Mutex::new(lru), budget, hits: AtomicU64::new(0), misses: AtomicU64::new(0), evictions: AtomicU64::new(0), peak_bytes: AtomicU64::new(0) }
+    }
+
+    /// Relation id's shape (None: none), if held.
+    fn get(&self, id: u64) -> Option<Option<Arc<Kept>>> {
+        let mut l = self.lru.lock().unwrap();
+        let l = &mut *l;
+        l.stamp += 1;
+        let e = l.map.get_mut(&id)?;
+        l.by_stamp.remove(&e.1);
+        e.1 = l.stamp;
+        l.by_stamp.insert(l.stamp, id);
+        self.hits.fetch_add(1, Ordering::Relaxed);
+        Some(e.0.clone())
+    }
+
+    /// Hold relation id's shape, just made (or the one another thread made meanwhile).
+    fn put(&self, id: u64, k: Option<Arc<Kept>>) -> Option<Arc<Kept>> {
+        self.misses.fetch_add(1, Ordering::Relaxed);
+        let bytes = k.as_ref().map_or(64, |k| kept_bytes(k));
+        let mut gone = Vec::new();
+        let mut l = self.lru.lock().unwrap();
+        let l = &mut *l;
+        if let Some(e) = l.map.get(&id) {
+            return e.0.clone();
+        }
+        if l.seen.insert(id) {
+            if let Some(k) = &k {
+                for i in 0..3 {
+                    l.n[i] += k.n[i];
+                }
+            }
+        }
+        l.stamp += 1;
+        l.map.insert(id, (k.clone(), l.stamp, bytes));
+        l.by_stamp.insert(l.stamp, id);
+        l.bytes += bytes;
+        // (Never the one just put: it's wanted now.)
+        while l.bytes > self.budget && l.map.len() > 1 {
+            let Some((_, old)) = l.by_stamp.pop_first() else { break };
+            let (g, _, b) = l.map.remove(&old).unwrap();
+            l.bytes -= b;
+            gone.push(g);
+            self.evictions.fetch_add(1, Ordering::Relaxed);
+        }
+        self.peak_bytes.fetch_max(l.bytes, Ordering::Relaxed);
+        drop(l);
+        drop(gone);
+        k
+    }
+
+    /// Shapes held, and their bytes.
+    pub fn len(&self) -> (usize, u64) {
+        let l = self.lru.lock().unwrap();
+        (l.map.len(), l.bytes)
+    }
+}
+
+/// About the heap a kept shape takes.
+fn kept_bytes(k: &Kept) -> u64 {
+    fn geom(g: &Geom) -> u64 {
+        let line = |ps: &Vec<Pt>| 24 + 16 * ps.len() as u64;
+        let rings = |rs: &Vec<Vec<Pt>>| 24 + rs.iter().map(line).sum::<u64>();
+        match g {
+            Geom::Point(_) => 0,
+            Geom::MultiPoint(ps) | Geom::LineString(ps) => line(ps),
+            Geom::MultiLineString(rs) | Geom::Polygon(rs) => rings(rs),
+            Geom::MultiPolygon(ps) => 24 + ps.iter().map(rings).sum::<u64>(),
+            Geom::GeometryCollection(gs) => 24 + gs.iter().map(|g| std::mem::size_of::<Geom>() as u64 + geom(g)).sum::<u64>(),
+        }
+    }
+    let sq = k.sq.as_ref().map_or(0, |rs| 24 + rs.iter().map(|r| std::mem::size_of::<Ring>() as u64 + if let Ring::Square(v) = r { 8 * v.len() as u64 } else { 0 }).sum::<u64>());
+    // (The Arcs, the Geom and the map's entry: 64.)
+    64 + std::mem::size_of::<Geom>() as u64 + geom(&k.g) + sq
 }
 
 /// A tile's slot: filled once, by whichever thread wanted it first (others wait).
@@ -805,7 +901,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     as_dot(stats, &mut rec, shape.as_ref().and_then(|r| r.geometry.as_ref()));
                 }
             } else {
-                let cached = ctx.rel_cache.lock().unwrap().get(&id).cloned();
+                let cached = ctx.rels.get(id);
                 let g = match cached {
                     Some(g) => g,
                     None => {
@@ -814,7 +910,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                         let k = res.geometry.as_ref().map(|g| {
                             Arc::new(if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] } })
                         });
-                        ctx.rel_cache.lock().unwrap().entry(id).or_insert(k).clone()
+                        ctx.rels.put(id, k)
                     }
                 };
                 if let Some(k) = g {
