@@ -33,3 +33,23 @@ function clusters(points, pad, cell) {
   }
   return [...boxes.values()];
 }
+
+/**
+ * Boxes that together cover `boxes` (each area's own), merged where many are near
+ * one another (their centres in the same cell), at most `max` of them.
+ */
+export function boxesOver(boxes, { max = MAX_BOXES } = {}) {
+  for (let cell = CELL; ; cell *= 2) {
+    const out = new Map();
+    for (const b of boxes) {
+      const key = `${Math.floor((b[0] + b[2]) / 2 / cell)},${Math.floor((b[1] + b[3]) / 2 / cell)}`;
+      const o = out.get(key);
+      if (o) { o[0] = Math.min(o[0], b[0]); o[1] = Math.min(o[1], b[1]); o[2] = Math.max(o[2], b[2]); o[3] = Math.max(o[3], b[3]); }
+      else out.set(key, [...b]);
+    }
+    if (out.size <= max || cell > 360) return [...out.values()];
+  }
+}
+
+/** The box round `boxes`. */
+export const unionOf = (boxes) => [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];

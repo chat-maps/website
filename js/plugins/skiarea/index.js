@@ -7,6 +7,7 @@
 // glance); in its popup, its runs by colour, its lifts by kind and its
 // vertical drop (from heights, once drawn); the panel sorts by any of them.
 
+import { boxesOver } from "../../core/near.js";
 import { inArea } from "../../core/area.js";
 import { lineLength } from "../../core/measure.js";
 import { DIFFICULTIES, inEurope, palette, NO_DIFFICULTY_COLOR } from "../pistes/runs.js";
@@ -130,13 +131,18 @@ export async function heightsOf(ends, heightAt) {
 const m = (v) => `${Math.round(v).toLocaleString("en")} m`;
 
 // The box around the areas, no bigger than the layer's box with a margin.
+// Each area's own box (not one round them all: Utah's ski areas', all of Utah, #288),
+// kept to a little past the layer's box.
 function searchBox(areas, bbox) {
-  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const a of areas) for (const p of (a.geometry.type === "Polygon" ? a.geometry.coordinates : a.geometry.coordinates.flat()).flat()) {
-    w = Math.min(w, p[0]); s = Math.min(s, p[1]); e = Math.max(e, p[0]); n = Math.max(n, p[1]);
-  }
   const mx = (bbox[2] - bbox[0]) * 0.25, my = (bbox[3] - bbox[1]) * 0.25;
-  return [Math.max(w, bbox[0] - mx), Math.max(s, bbox[1] - my), Math.min(e, bbox[2] + mx), Math.min(n, bbox[3] + my)];
+  const boxes = areas.map((a) => {
+    let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of (a.geometry.type === "Polygon" ? a.geometry.coordinates : a.geometry.coordinates.flat()).flat()) {
+      w = Math.min(w, p[0]); s = Math.min(s, p[1]); e = Math.max(e, p[0]); n = Math.max(n, p[1]);
+    }
+    return [Math.max(w, bbox[0] - mx), Math.max(s, bbox[1] - my), Math.min(e, bbox[2] + mx), Math.min(n, bbox[3] + my)];
+  }).filter((b) => b[0] <= b[2] && b[1] <= b[3]);
+  return boxes.length ? boxesOver(boxes) : [];
 }
 
 const WHY = "the runs (piste:type=downhill) and lifts (aerialway) OpenStreetMap has inside its outline";
@@ -161,7 +167,8 @@ export default {
   async enrich(features, { bbox, osm, set, heightAt }) {
     const areas = features.filter((f) => isArea(f.geometry));
     if (!areas.length || !osm) return;
-    const found = await osm(searchBox(areas, bbox), RULES);
+    const boxes = searchBox(areas, bbox);
+    const found = boxes.length ? await osm(boxes, RULES) : [];
     const withEnds = [];
     for (const [a, c] of contentsOf(areas, found)) {
       const any = sum(c.metres) || sum(c.lifts);
