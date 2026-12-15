@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { matchRoute, freqClass } from "../js/plugins/transit/gtfs.js";
 import { layerFilter } from "../js/core/data.js";
-import { enrichLayer, fieldByKey, classesPresent, pluginCredits, virtualKeys } from "../js/plugins/index.js";
+import { enrichLayer, applyLater, fieldByKey, classesPresent, pluginCredits, virtualKeys } from "../js/plugins/index.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, applyActions, withoutExcluded, routeStops, isStopLayer } from "../js/core/spec.js";
 import { parseRequest } from "../js/core/parse.js";
@@ -59,6 +59,25 @@ test("routes get a frequency class for shading", async () => {
   assert.match(fc.features[0].properties["_transit.every"], /midday 10 min/);
   assert.deepEqual(classesPresent(fc, fieldByKey("transit.freq", fc.fields)).map((c) => c.value), ["10", "60", "none", "?"]);
   assert.equal(freqClass(61), "60+");
+});
+
+test("routes are drawn before their timetables come: 'loading' till then", async () => {
+  const withId = (p, i) => ({ ...p, "@type": "relation", "@id": i + 1 });
+  const r = await enrich([route("301", "Ion"), route("9", "Other")].map(withId));
+  assert.ok(r.later);
+  const fc = { type: "FeatureCollection", features: r.features };
+  assert.equal(fc.features[0].properties["_transit.every"], "…");
+  const every = fieldByKey("transit.every", r.fields);
+  assert.match(every.format("…"), /loading timetable/);
+  assert.ok(applyLater(fc, await r.later));
+  assert.match(fc.features[0].properties["_transit.every"], /midday 10 min/);
+  assert.equal(fc.features[0].properties["_transit.freq"], "10");
+  assert.equal("_transit.every" in fc.features[1].properties && fc.features[1].properties["_transit.every"] !== undefined, false);
+  assert.equal(fc.features[1].properties["_transit.freq"], "?");
+  // Shaded by frequency: the timetables first.
+  const shaded = await enrich([route("301", "Ion")].map(withId), { ...routesLayer(), style: { colorBy: "transit.freq" } });
+  assert.equal(shaded.later, null);
+  assert.equal(shaded.features[0].properties["_transit.freq"], "10");
 });
 
 test("'bus routes by frequency' shades them; 'shade them by frequency' restyles", () => {
