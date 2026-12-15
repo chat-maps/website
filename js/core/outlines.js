@@ -70,7 +70,8 @@ function toLngLat(rings, tx, ty, extent) {
   return rings.map((r) => r.map(([x, y]) => [lng(x), lat(y)]));
 }
 
-const waiting = (f) => f.properties["@pt"] !== undefined && f.geometry?.type === "Point";
+/** A building still drawn as a point, waiting for its outline from the tiles. */
+export const waiting = (f) => f.properties["@pt"] !== undefined && f.geometry?.type === "Point";
 
 /**
  * The buildings among `features` (those still points) with their outlines, read from
