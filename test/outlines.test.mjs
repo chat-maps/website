@@ -81,3 +81,16 @@ test("past maxTiles, nothing is read: they stay points", async () => {
   assert.equal(fc.features[0].geometry.type, "Point");
   assert.deepEqual(fc.stats, { bytes: 7, outlineTiles: 0, outlineBytes: 0, outlinesLeft: 1 });
 });
+
+test("buildings waiting for their outlines are dots their size", async () => {
+  const { byZoom, buildingOr } = await import("../js/core/zoom.js");
+  const r = buildingOr(byZoom((f) => 3 * f + 1.5));
+  const at = (z, pt) => {
+    const out = r[r.indexOf(z, 3) + 1];
+    // ["case", ["has","@pt"], ["max", 0.75, ["*", k, ["^",2,["get","@pt"]]]], other]
+    return pt === undefined ? out[3] : Math.max(out[2][1], out[2][2][1] * 2 ** pt);
+  };
+  assert.equal(at(13, undefined), 4.5);
+  assert.ok(Math.abs(at(16, 4) - 0.4 * 16 / (55346 / 2 ** 16)) < 1e-9); // a 16 m house at z16: ~7.6 px
+  assert.equal(at(10, 4), 0.75); // and at z10, the smallest dot
+});
