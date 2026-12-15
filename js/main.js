@@ -82,7 +82,8 @@ const state = {
   mapId: null, // the open map's id (js/core/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (its ✎ on the legend, or Edit in its panel)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
-  sideTab: "layer", // that panel's tab: "layer" or "pins"
+  sideTab: "layer", // that panel's tab: "layer", "pins" or "here"
+  here: null, // what's here (right-click): { at }, while its tab is open
 };
 
 // ---------- your maps (js/core/mapstore.js) ----------
@@ -942,10 +943,11 @@ function renderSide() {
   const pins = state.spec.pins || [];
   if (state.inspecting && !state.spec.layers.some((l) => l.id === state.inspecting)) state.inspecting = null;
   const layer = state.spec.layers.find((l) => l.id === state.inspecting);
-  if (!layer && pins.length) state.sideTab = "pins";
-  if (layer && !pins.length) state.sideTab = "layer";
+  const here = !!state.here;
+  const has = { layer: !!layer, pins: pins.length > 0, here };
+  if (!has[state.sideTab]) state.sideTab = ["here", "layer", "pins"].find((t) => has[t]) || null;
   const side = $("#side");
-  const open = !!layer || pins.length > 0;
+  const open = !!layer || pins.length > 0 || here;
   if (side.hidden !== !open) {
     side.hidden = !open;
     document.body.classList.toggle("has-side", open);
@@ -954,9 +956,11 @@ function renderSide() {
   const tab = (id, label) => el("button", { role: "tab", class: state.sideTab === id ? "on" : "", "aria-selected": String(state.sideTab === id), onclick: () => { state.sideTab = id; renderSide(); } }, label);
   $("#sidetabs").replaceChildren(...[
     layer && tab("layer", layer.label),
-    pins.length && tab("pins", `Pins ${pins.length}`)].filter(Boolean));
-  $("#sideclose").hidden = !layer || state.sideTab !== "layer";
-  $("#sideedit").hidden = $("#sideclose").hidden;
+    pins.length && tab("pins", `Pins ${pins.length}`),
+    here && tab("here", "What’s here")].filter(Boolean));
+  $("#sideclose").hidden = !(state.sideTab === "here" || (layer && state.sideTab === "layer"));
+  $("#sideedit").hidden = !layer || state.sideTab !== "layer";
+  $("#herecard").hidden = !here || (!isNarrow() && state.sideTab !== "here");
   $("#sideedit").classList.toggle("on", !!layer && state.editing === layer.id);
   $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
   if ($("#layerinfo").hidden) { endListHover(); setListMatches(null, null); }
@@ -1584,10 +1588,21 @@ function setupPinSuggest() {
 
 // ---------- what's here? (right-click) ----------
 // Right-click anywhere for what OpenStreetMap has there, mapped or not: the
-// nearest or smallest feature first, the others under it listed to pick from.
-const herePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "360px", className: "tagpop herepop" });
+// nearest or smallest feature first, the others under it listed to pick from,
+// in the "What's here" tab beside the map (on phones, the sheet's); at the
+// click, a label naming the one picked.
+const herePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "tagpop herepop" });
 let hereAbort = null;
-herePopup.on("close", () => setPick(null));
+herePopup.on("close", () => { if (state.here) closeHere(); });
+function closeHere() {
+  hereAbort?.abort();
+  state.here = null;
+  setPick(null);
+  if (herePopup.isOpen()) herePopup.remove();
+  $("#herecard").replaceChildren();
+  renderSide();
+  refreshSheet();
+}
 
 function setPick(f) {
   map.getSource("pick")?.setData({ type: "FeatureCollection", features: f ? [{ type: "Feature", geometry: f.geometry, properties: {} }] : [] });
@@ -1634,8 +1649,17 @@ async function whatsHere(e) {
   const r = 12;
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
-  herePopup.options.anchor = undefined; // (where it fits, for this click)
-  herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
+  const card = $("#herecard");
+  state.here = { at: e.lngLat };
+  state.sideTab = "here";
+  card.innerHTML = '<div class="muted">Looking up what’s here…</div>';
+  renderSide();
+  refreshSheet();
+  showPane("here");
+  // (The panel opening narrows the map: the place clicked stays under the cursor.)
+  const moved = map.project(e.lngLat);
+  if (Math.abs(moved.x - pt.x) + Math.abs(moved.y - pt.y) > 0.5) map.panBy([moved.x - pt.x, moved.y - pt.y], { animate: false });
+  herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up…</div>').addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
   // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
@@ -1659,7 +1683,7 @@ async function whatsHere(e) {
   let hitsFor = null, hitsAre = null;
   const render = () => {
     if (abort.signal.aborted) return;
-    if (!things) return failed && herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
+    if (!things) return failed && (card.innerHTML = `<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
     if (hitsFor?.[0] !== things || hitsFor?.[1] !== bounds) { hitsFor = [things, bounds]; hitsAre = hitsOf([...things, ...(bounds || [])]); }
     const hits = hitsAre;
     const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>'
@@ -1667,17 +1691,16 @@ async function whatsHere(e) {
     // (What's picked stays picked as more comes.)
     if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
-    // (The list where it was scrolled to; the popup on the side it opened on.)
-    const scrolled = herePopup.getElement()?.querySelector(".here-list")?.scrollTop || 0;
-    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + (waiting || '<div class="here-more"></div>') + PIN_BUTTON);
+    card.innerHTML = (hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON;
     setPick(hits[i] || null);
-    const el = herePopup.getElement();
-    const listEl = el?.querySelector(".here-list");
-    if (listEl) listEl.scrollTop = scrolled;
-    if (hits.length && !herePopup.options.anchor) herePopup.options.anchor = /maplibregl-popup-anchor-([a-z-]+)/.exec(el?.className || "")?.[1];
-    el?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
-    el?.querySelector(".here-pin")?.addEventListener("click", () => {
-      herePopup.remove();
+    // At the click: the one picked, and how many more are listed beside the map.
+    const s = hits[i] && summarize(hits[i].properties, { catalog: state.catalog });
+    const more = hits.length > 1 ? ` <span class="muted">+${hits.length - 1} more</span>` : "";
+    herePopup.setHTML(hits[i] ? `<button class="here-label" title="What’s here: the list">${escapeHTML(s.title || s.kind || "Unnamed")}${more}</button>` : '<span class="muted">Nothing here</span>');
+    herePopup.getElement()?.querySelector(".here-label")?.addEventListener("click", () => { state.sideTab = "here"; renderSide(); showPane("here"); });
+    card.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
+    card.querySelector(".here-pin")?.addEventListener("click", () => {
+      closeHere();
       addPin(pinAt(hits[i] || null, at), "pin here");
     });
   };
@@ -3900,7 +3923,7 @@ async function boot() {
   const catalog = loadCatalog();
   catalog.catch(() => {}); // (awaited below, which reports it)
   $("#send").onclick = onSend;
-  $("#sideclose").onclick = () => inspect(null);
+  $("#sideclose").onclick = () => (state.sideTab === "here" ? closeHere() : inspect(null));
   $("#sideedit").onclick = () => editLayer(state.inspecting);
   $("#undo").onclick = async () => {
     if (state.busy) return;
