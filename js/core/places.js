@@ -5,7 +5,11 @@
 // places in a chat message (spotPlaces, findPlaces). normalize is
 // data-places': how a query and a name are compared.
 
-import { normalize, searchPlaces as search, REGION_ABBR } from "../lib/data-places.js";
+import { normalize, searchPlaces as searchIndex, REGION_ABBR } from "../lib/data-places.js";
+import { withRangeFetch } from "./rangefetch.js";
+
+// (Each read at its own address, so they come at once: js/core/rangefetch.js.)
+const search = (query, opts) => searchIndex(query, withRangeFetch(opts));
 
 export { normalize };
 
