@@ -5,7 +5,7 @@ import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { warmUp as warmData, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
-import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
+import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
@@ -1666,13 +1666,34 @@ async function whatsHere(e) {
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
   // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
-  // point: under the click, it's the basemap's shape drawn there, as far as it's drawn.)
+  // point, or a rough shape: under the click, it's the basemap's shape drawn there, as
+  // far as it's drawn.)
   const drawn = new Map();
+  // (A plain building comes as a point inside it ("@pt"), maybe far from the click: its
+  // outline is the basemap's building under the click, and the lookup reaches all of it.)
+  let building = null;
   for (const r of map.getSource("openmaptiles") ? map.queryRenderedFeatures([pt.x, pt.y]) : []) {
-    if (r.source === "openmaptiles" && r.id !== undefined && /Polygon/.test(r.geometry?.type || "")) drawn.set(r.id, r.geometry);
+    if (r.source !== "openmaptiles" || !/Polygon/.test(r.geometry?.type || "")) continue;
+    if (r.id !== undefined) drawn.set(r.id, r.geometry);
+    if (!building && r.sourceLayer === "building") {
+      const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
+      building = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h))) || null;
+    }
+  }
+  if (building) {
+    const xs = building[0].map((c) => c[0]), ys = building[0].map((c) => c[1]);
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    // (Not a block of buildings the size of a town, merged in the tiles.)
+    if (box[2] - box[0] < 0.01 && box[3] - box[1] < 0.01) {
+      bbox[0] = Math.min(bbox[0], box[0]); bbox[1] = Math.min(bbox[1], box[1]);
+      bbox[2] = Math.max(bbox[2], box[2]); bbox[3] = Math.max(bbox[3], box[3]);
+    } else building = null;
   }
   const shaped = (f) => {
-    if (f.geometry?.type !== "Point" || !f.properties["@tile"]) return f;
+    if (building && f.properties["@pt"] !== undefined && f.geometry?.type === "Point" && inRing(f.geometry.coordinates, building[0])) {
+      return { ...f, geometry: { type: "Polygon", coordinates: building } };
+    }
+    if (!f.properties["@tile"]) return f;
     const g = f.properties["@tile"].map((id) => drawn.get(id)).find(Boolean);
     return g ? { ...f, geometry: g } : f;
   };

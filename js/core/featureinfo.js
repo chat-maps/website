@@ -200,7 +200,7 @@ function lineDist(p, line) {
   for (let i = 1; i < line.length; i++) d = Math.min(d, segDist(p, line[i - 1], line[i]));
   return line.length === 1 ? Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) : d;
 }
-function inRing(p, ring) {
+export function inRing(p, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i], [xj, yj] = ring[j];
