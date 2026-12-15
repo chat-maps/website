@@ -57,6 +57,33 @@ export function distanceTo(p, f) {
   return d;
 }
 
+// The arrivals by grid cell, made once per list: a state's worth (Utah: 30,000
+// car parks, bus stops and stations, 217 lifts) took seconds measured each to each.
+// An arrival within the radius of a point touches a cell of the box that far around it.
+const CELL = 0.005; // degrees
+const grids = new WeakMap();
+const cellsOf = (b) => { const out = []; for (let x = Math.floor(b[0] / CELL); x <= Math.floor(b[2] / CELL); x++) for (let y = Math.floor(b[1] / CELL); y <= Math.floor(b[3] / CELL); y++) out.push(`${x},${y}`); return out; };
+function gridOf(arrivals) {
+  let grid = grids.get(arrivals);
+  if (grid) return grid;
+  grid = new Map();
+  for (const a of arrivals) {
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    const add = (c) => { if (typeof c[0] !== "number") return c.forEach(add); b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); };
+    if (a.geometry?.coordinates) add(a.geometry.coordinates);
+    if (!(b[0] <= b[2])) continue;
+    for (const k of cellsOf(b)) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(a); }
+  }
+  grids.set(arrivals, grid);
+  return grid;
+}
+const nearby = (grid, p, radius) => {
+  const dy = radius / 110000, dx = radius / (110000 * Math.max(0.01, Math.cos((p[1] * Math.PI) / 180))); // (a little over)
+  const out = new Set();
+  for (const k of cellsOf([p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy])) for (const a of grid.get(k) || []) out.add(a);
+  return out;
+};
+
 /**
  * Which ends of a lift have a way of arriving near them: [first point,
  * last point] of its line, or null if it isn't a line. Which end is the
@@ -65,7 +92,8 @@ export function distanceTo(p, f) {
 export function arrivalsAtEnds(f, arrivals, radius = ARRIVAL_RADIUS) {
   const e = ends(f.geometry);
   if (!e) return null;
-  const near = (p) => arrivals.some((a) => distanceTo(p, a) <= radius);
+  const grid = gridOf(arrivals);
+  const near = (p) => [...nearby(grid, p, radius)].some((a) => distanceTo(p, a) <= radius);
   return [near(e[0]), near(e[1])];
 }
 
