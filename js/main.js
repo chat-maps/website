@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, usingGoblin, takeTraffic, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
+import { warmUp as warmData, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -2375,6 +2375,10 @@ async function timed(since, work) {
   }
 }
 // " · map data: 1.7 MB downloaded in 33 requests, 0.4 MB from cache"
+// The session's downloads, by the Developer tools (issue #274).
+const showMeter = (b) => { $("#datameter").textContent = b ? `· ${b < 5e4 ? "<0.1" : (b / 1e6).toFixed(1)} MB this session` : ""; };
+sessionDownloads(showMeter);
+
 function trafficNote({ bytes, downloaded, requests }) {
   if (!bytes && !downloaded) return "";
   const mb = (b) => (b < 5e4 ? "<0.1 MB" : `${(b / 1e6).toFixed(1)} MB`);

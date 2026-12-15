@@ -83,13 +83,25 @@ async function queryOnce(q) {
 // (A read is [tile, bytes, downloaded?, requests (1 if not given)]: a reader may
 // download several pieces in one request.)
 let reads = new Map(); // tile -> { bytes, downloaded, requests }
-function count(fc) {
+// And all the session's downloads (issue #274): a piece downloaded again later
+// (gone from the caches) counts again.
+let session = 0;
+const sessionListeners = new Set();
+export function count(fc) {
+  const before = session;
   for (const [key, bytes, downloaded, requests = 1] of fc?.stats?.reads || []) {
     const r = reads.get(key);
+    if (downloaded && !r?.downloaded) session += bytes;
     if (!r) reads.set(key, { bytes, downloaded: !!downloaded, requests: downloaded ? requests : 0 });
     else if (downloaded && !r.downloaded) Object.assign(r, { downloaded: true, requests });
   }
+  if (session !== before) for (const f of sessionListeners) f(session);
   return fc;
+}
+/** The map data downloaded this session, in bytes; `onChange(bytes)` as it grows. */
+export function sessionDownloads(onChange) {
+  if (onChange) sessionListeners.add(onChange);
+  return session;
 }
 /** The map data read since the last call: { bytes, downloaded, requests }, each tile once. */
 export function takeTraffic() {
