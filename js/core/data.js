@@ -98,6 +98,20 @@ export function count(fc) {
   if (session !== before) for (const f of sessionListeners) f(session);
   return fc;
 }
+// The page's own downloads from files.furfle.com, as the browser times them (it
+// sends Timing-Allow-Origin): the place index, outlines from the boundary file,
+// timetables. (Queries read in workers, counted above; they aren't in the page's.)
+// A cache hit transfers nothing.
+if (typeof document !== "undefined" && typeof PerformanceObserver !== "undefined") {
+  new PerformanceObserver((list) => {
+    let more = 0;
+    for (const e of list.getEntries()) if (e.name.startsWith("https://files.furfle.com/") && e.transferSize > 0) more += e.encodedBodySize || e.transferSize;
+    if (!more) return;
+    session += more;
+    for (const f of sessionListeners) f(session);
+  }).observe({ type: "resource", buffered: true });
+}
+
 /** The map data downloaded this session, in bytes; `onChange(bytes)` as it grows. */
 export function sessionDownloads(onChange) {
   if (onChange) sessionListeners.add(onChange);
