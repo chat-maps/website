@@ -222,7 +222,9 @@ export async function spotPlaces(text, opts = {}) {
       const named = hit && (isNamed(hit, run) || (lead && DESTINATIONS.has(hit.kind) && `${normalize(hit.name)} `.startsWith(`${run} `)));
       if (!named || FEATURE_WORDS.has(words[i + n])) continue;
       const nearby = opts.near && distanceKm(opts.near, hit.bbox) < NEARBY_KM;
-      const said = i > 0 && PLACE_WORDS.has(words[i - 1]) && hit.q >= SAID_Q;
+      // (A ski area, named in full, however little known: "ski runs at nakiska",
+      // a site=piste relation with no QRank, #211.)
+      const said = i > 0 && PLACE_WORDS.has(words[i - 1]) && (hit.q >= SAID_Q || (hit.kind === "ski_area" && isNamed(hit, run)));
       if (!nearby && !said && hit.q < MAJOR_Q) continue;
       for (let k = 0; k < n; k++) taken.add(i + k);
       // (By the words said, for the parser to find it in the message.)
