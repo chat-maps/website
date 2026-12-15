@@ -41,7 +41,7 @@ export function buildingOr(radius) {
   const [kind, how, input, ...stops] = radius;
   for (let i = 0; i < stops.length; i += 2) {
     const perMetre = 2 ** stops[i] / 55346;
-    stops[i + 1] = ["case", ["has", "@pt"], ["max", 0.75, ["*", 0.4 * perMetre, ["^", 2, ["get", "@pt"]]]], stops[i + 1]];
+    stops[i + 1] = ["case", ["has", "@pt"], ["max", 0.75, ["*", 0.3 * perMetre, ["^", 2, ["get", "@pt"]]]], stops[i + 1]];
   }
   return [kind, how, input, ...stops];
 }
