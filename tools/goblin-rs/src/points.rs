@@ -8,7 +8,7 @@
 // memory then no longer grows with the area built.
 
 use crate::archive::{walk_tile_index, Archive};
-use crate::geometry::{label_point, point_geometry, r5, way_geometry, Geom};
+use crate::geometry::{point_geometry, r5, way_label_point, Geom};
 use crate::mercator::{x_from_lon, y_from_lat, Box};
 use crate::tile::{Str, Tile, NODE, RELATION};
 use std::collections::{BTreeMap, HashMap};
@@ -37,7 +37,7 @@ pub fn points_of(tile: &Tile, strings: &[Str], tagged: &dyn Fn(&crate::tile::Tag
             if c.len() < 2 {
                 continue;
             }
-            label_point(&way_geometry(c, tile.is_area(i)))
+            way_label_point(c, tile.is_area(i))
         };
         out.extend_from_slice(&[p[0], p[1], t as f64 * 1e15 + tile.ids[i] as f64]);
     }
