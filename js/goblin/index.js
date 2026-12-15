@@ -13,6 +13,8 @@ import { THEMES, themesFor, themesNamed, readWayNames, themesWithWays } from "./
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
+// heads.pack: a read of a run of heads reads through gaps up to this many bytes (#285).
+const HEADS_GAP = 64000;
 const ROUTES = 1 << THEMES.indexOf("routes");
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
@@ -68,12 +70,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // its HTTP cache answered (files.furfle.com sends Timing-Allow-Origin).
   // A big pack comes in parts (index.parts: { file, start }, start its first byte's offset
   // in the whole), each small enough to upload; no tile spans two.
+  // A part's file may be a whole address: another sidecar's packs (tools/goblin/heads.mjs).
   const parts = index.parts || (index.pack ? [{ file: index.pack, start: 0 }] : []);
-  const range = async (what, start, length) => {
-    let part = parts[0];
-    for (const p of parts) if (p.start <= start) part = p;
+  const range = async (what, start, length, ps = parts) => {
+    let part = ps[0];
+    for (const p of ps) if (p.start <= start) part = p;
     const at = start - part.start;
-    const url = `${base}/${part.file}?r=${at}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
+    const file = /^https?:/.test(part.file) ? part.file : `${base}/${part.file}`;
+    const url = `${file}?r=${at}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
     const r = await fetchFn(url, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
     if (!r.ok) throw new Error(`goblin: ${what}: HTTP ${r.status}`);
     if (r.status !== 206) throw new Error(`goblin: ${what}: no range support (HTTP ${r.status})`);
@@ -95,8 +99,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // requests] for it (js/core/data.js adds them up for the timer).
   // With its way names, in the same read: they're small (some KB), and a later query
   // that needs them (the gap filling after a layer's) then needn't wait for a read.
-  const loadHead = (t, reads) => {
+  const loadHead = (t, reads, batch = null) => {
     const key = `${t.tip}h`, nkey = `${t.tip}n`;
+    if (batch?.has(t.tip)) return batch.get(t.tip).h; // (its reads counted by loadHeads)
     // Read ahead (prefetch): the first query to use it is the one its reads count for.
     const early = prefetched.get(key);
     if (early && cache.has(key)) { prefetched.delete(key); reads.push(...early); return cache.get(key); }
@@ -115,10 +120,50 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     cached(nkey, async () => readWayNames(await gunzipBytes((await whole).bytes.subarray(t.head))));
     return cached(key, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes((await whole).bytes.subarray(0, t.head)))) }));
   };
+  // heads.pack (tools/goblin/heads.mjs): every tile's head and way names back to back,
+  // in the index's order, which is spatial: a box's heads are a few runs of it, each
+  // one read (#285), not a read per tile. A run reads through gaps up to HEADS_GAP.
+  const headParts = format.packed && index.heads?.parts?.length ? index.heads.parts : null;
+  const headAt = new Map();
+  if (headParts) for (let at = 0, i = 0; i < index.tiles.length; i++) { const t = index.tiles[i]; headAt.set(t.tip, at); at += t.head + (t.wayNames || 0); }
+  const partOf = (at) => { let k = 0; for (let i = 0; i < headParts.length; i++) if (headParts[i].start <= at) k = i; return k; };
+  // The heads (and way names) of `tiles` not read yet: tip -> { h, n } promises.
+  // count(t, reads): where each tile's reads go (a query's, or prefetch's per tile).
+  const loadHeads = (tiles, count) => {
+    const out = new Map();
+    const todo = tiles.map(({ tip }) => byTip.get(tip)).filter((t) => !cache.has(`${t.tip}h`)).sort((a, b) => headAt.get(a.tip) - headAt.get(b.tip));
+    const runs = [];
+    for (const t of todo) {
+      const start = headAt.get(t.tip), end = start + t.head + (t.wayNames || 0), last = runs.at(-1);
+      if (last && start - last.end <= HEADS_GAP && partOf(start) === last.part) { last.end = end; last.tiles.push(t); }
+      else runs.push({ start, end, part: partOf(start), tiles: [t] });
+    }
+    for (const run of runs) {
+      const read = range(`the heads of ${run.tiles.length} tiles`, run.start, run.end - run.start, headParts);
+      const counted = [];
+      read.then(({ fromCache }) => { if (fromCache) for (const r of counted) r[2] = false; }, () => {});
+      run.tiles.forEach((t, i) => {
+        const from = headAt.get(t.tip) - run.start;
+        const piece = async (a, n) => gunzipBytes((await read).bytes.subarray(from + a, from + a + n));
+        const h = cached(`${t.tip}h`, async () => ({ head: JSON.parse(new TextDecoder().decode(await piece(0, t.head))) }));
+        const n = t.wayNames > 0 ? cached(`${t.tip}n`, async () => readWayNames(await piece(t.head, t.wayNames))) : null;
+        out.set(t.tip, { h, n });
+        const reads = [[`${base}|${t.tip}h`, t.head, true, i === 0 ? 1 : 0]]; // (one request for the run)
+        if (n) reads.push([`${base}|${t.tip}n`, t.wayNames, true, 0]);
+        counted.push(...reads);
+        count(t, reads);
+      });
+    }
+    return out;
+  };
   // Heads read ahead of a query: key -> the reads they made, not yet counted.
   const prefetched = new Map();
   const prefetch = (bbox) => {
     if (!format.packed) return;
+    if (headParts) {
+      for (const { h } of loadHeads(tilesFor(bbox), (t, reads) => prefetched.set(`${t.tip}h`, reads)).values()) h.catch(() => {});
+      return;
+    }
     for (const { tip } of tilesFor(bbox)) {
       const t = byTip.get(tip), key = `${tip}h`;
       if (cache.has(key) || prefetched.has(key)) continue;
@@ -128,8 +173,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
   };
   // A tile's way names (js/goblin/themes.js wayNamesOf), stored after its head.
-  const loadWayNames = (t, reads) => {
+  const loadWayNames = (t, reads, batch = null) => {
     const key = `${t.tip}n`;
+    if (batch?.get(t.tip)?.n) return batch.get(t.tip).n;
     const read = [`${base}|${key}`, t.wayNames, !cache.has(key)];
     if (!reads.some((r) => r[0] === read[0])) reads.push(read); // (not if read with the head)
     return cached(key, async () => {
@@ -199,16 +245,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (wanted) for (const part of parts) loadBig(part, reads).catch(() => {});
     }
   };
-  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false) => {
+  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false, batch = null) => {
     if (!format.packed) {
       reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
       return loadTile(tip);
     }
     const t = byTip.get(tip);
     const useWays = ways && !everything && t.wayNames > 0;
-    const h = await loadHead(t, reads);
+    const h = await loadHead(t, reads, batch);
     let need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
-    if (useWays && need) need &= themesWithWays(await loadWayNames(t, reads), names);
+    if (useWays && need) need &= themesWithWays(await loadWayNames(t, reads, batch), names);
     need &= ~skip;
     const big = bigsOf(t, h.head);
     if (need && !noHuge) bigsEarly(big, filter, bbox, reads);
@@ -259,6 +305,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       progress();
       // In the tiles' order, not the order their reads finish: the same query, the
       // same answer (a layer's first 500 loose ends, js/core/data.js, #277).
+      // Their heads, in a few reads where the sidecar has heads.pack.
+      const batch = headParts ? loadHeads(tiles, (t, reads) => stats.reads.push(...reads)) : null;
       const loaded = new Array(tiles.length);
       let next = 0;
       // Tiles read at once: a tile's reads are small, and the file's host (HTTP/2)
@@ -268,7 +316,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t), quick);
+          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t), quick, batch);
           stats.themes |= need;
           loaded[at] = { records, big };
           tally();

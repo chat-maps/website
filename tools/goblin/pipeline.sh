@@ -3,7 +3,8 @@
 #   tools/goblin/pipeline.sh REGION [NAME]
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
-# or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, upload.
+# or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, its
+# heads.pack, upload.
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
@@ -65,6 +66,11 @@ if [ ! -s "$WORK/themed/index.json" ]; then
   find "$WORK/themed" -depth -delete 2>/dev/null || true
   step themed "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
   [ "${KEEP:-}" = 1 ] || find "$WORK/sidecar" -depth -delete
+fi
+
+# Every tile's head and way names back to back, for a box's in a few reads (#285).
+if ! grep -q '"heads"' "$WORK/themed/index.json"; then
+  step heads node "$REPO/tools/goblin/heads.mjs" "$WORK/themed" "$WORK/themed"
 fi
 
 # The packs' source (the GOB's date) names them.
