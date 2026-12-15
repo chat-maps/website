@@ -150,6 +150,7 @@ const WHY = "the runs (piste:type=downhill) and lifts (aerialway) OpenStreetMap 
 export default {
   id: "skiarea",
   name: "Ski area runs and lifts",
+  busy: "finding each ski area's runs and lifts",
   appliesTo: (layer) => !layer.source && layer.tags?.landuse === "winter_sports",
   fields: {
     summary: { label: "has", why: WHY, popup: false, fact: true, replacesSize: true }, // its hectares go after it

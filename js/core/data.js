@@ -256,6 +256,18 @@ export function combinedProgress(tiles, shapes) {
   return { phase: reading ? "tiles" : "relations", done: sum(ps, "done"), total: sum(ps, "total"), bytes: sum(latest, "bytes"), downloaded: sum(latest, "downloaded") };
 }
 
+/**
+ * The progress line for layers read at once: their tiles (combinedProgress)
+ * while any still has some to read, or hasn't begun; then what those not done
+ * are doing (`steps[i]`: "joining gaps"; null once done).
+ */
+export function layersDetail(tiles, shapes, steps) {
+  const reading = tiles.some((p, i) => steps[i] !== null && (!p || p.done < p.total));
+  const doing = [...new Set(steps.filter((s) => s && s !== true))];
+  if (!reading && doing.length) return doing.join(" · ");
+  return tiles.some(Boolean) || shapes.some(Boolean) ? progressDetail(combinedProgress(tiles, shapes)) : undefined;
+}
+
 // Human-readable description of what a layer asks for.
 export function describeQuery(layer, bbox) {
   const area = bbox ? `\nbbox ${bbox.map((x) => x.toFixed(4)).join(", ")}` : "";
@@ -441,11 +453,13 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   };
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
-  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area });
+  // After its tiles, what it's doing (joining gaps, a plugin's lookups), for the progress line.
+  const onStep = (step) => onProgress?.({ phase: "step", step });
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area });
   // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/plugins/skiareas.js).
   const shapes = !layer.source && placesLike(layer)?.shapes;
-  if (shapes) geojson.features = await shapes(geojson.features, outlineOf);
-  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt });
+  if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
+  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
 }
@@ -490,7 +504,7 @@ async function nearLooseEnds(names, loose, bbox, signal) {
 }
 
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
-async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, addresses, area }) {
+async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area }) {
   if (!layer.source) {
     await checkSize(bbox, "This area");
     const fc = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
@@ -501,6 +515,7 @@ async function layerFeatures(layer, bbox, { onProgress, signal, heightAt, osm, a
     const loose = looseEnds(fc.features);
     const names = [...loose.keys()].slice(0, MAX_GAP_NAMES);
     if (names.length) {
+      onStep?.("joining gaps");
       const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal));
       fc.features.push(...fillers);
       if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
