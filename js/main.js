@@ -1672,8 +1672,15 @@ async function whatsHere(e) {
   };
   const t0 = performance.now();
   const done = (what, n) => logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${n} ${what} in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  if (usingGoblin()) thingsIn(bbox, { signal: abort.signal, quick: true }).then((fs) => { if (things) return; things = fs; partial = true; done("features first", fs.length); render(); }, () => {});
-  thingsIn(bbox, { signal: abort.signal }).then((fs) => { things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
+  // (On the goblin sidecar: the deepest tile's first, then the tiles above it but
+  // their long routes and huge shapes, then everything. Each only if nothing fuller came.)
+  let stage = 0;
+  const first = (n, what) => (fs) => { if (stage >= n) return; stage = n; things = fs; partial = true; done(what, fs.length); render(); };
+  if (usingGoblin()) {
+    thingsIn(bbox, { signal: abort.signal, quick: "deepest" }).then(first(1, "features nearest"), () => {});
+    thingsIn(bbox, { signal: abort.signal, quick: true }).then(first(2, "features first"), () => {});
+  }
+  thingsIn(bbox, { signal: abort.signal }).then((fs) => { stage = 3; things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
   boundariesIn(bbox, { signal: abort.signal }).then((fs) => { bounds = fs; done("boundaries", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { bounds = []; logEvent("error", `what's here boundaries: ${err.message}`); render(); } });
 }
 map.on("contextmenu", whatsHere);

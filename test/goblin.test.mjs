@@ -215,3 +215,20 @@ test("goblin: several small boxes read only their tiles, each once, and keep onl
   assert.deepEqual(fc.features.map((x) => x.id).sort(), ["node/5", "way/8"]);
   assert.equal(asked.filter((u) => u.includes("/tiles/")).length, 1);
 });
+
+test("goblin: quick \"deepest\" reads only the deepest tiles, for What's here's first answer", async () => {
+  const wide = [{ t: "n", id: 60, tags: { natural: "peak", name: "Wide" }, p: [-80.5, 43.4] }];
+  const two = {
+    "/index.json": JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }, { tip: 2, zoom: 4, bbox: [-90, 40, -70, 50], bytes: 10 }] }),
+    "/tiles/1.json.gz": files["/tiles/1.json.gz"],
+    "/tiles/2.json.gz": gzipSync(JSON.stringify(wide)),
+  };
+  const asked = [];
+  const f = async (url) => { asked.push(url); const b = two[url.slice("base".length)]; return new Response(b, { status: b ? 200 : 404 }); };
+  const g = await openGoblin("base", { fetch: f });
+  const bbox = [-80.5001, 43.3999, -80.4999, 43.4001];
+  const ids = async (q) => (await g.query({ bbox, filter: () => true, ...q })).features.map((x) => x.id).sort();
+  assert.ok(!(await ids({ quick: "deepest" })).includes("node/60"));
+  assert.deepEqual(asked.filter((u) => u.includes("/tiles/")), ["base/tiles/1.json.gz"]);
+  assert.ok((await ids({})).includes("node/60"));
+});

@@ -212,6 +212,7 @@ details > .row, details > details { margin-top: 6px; }
 .herepop .maplibregl-popup-content { max-height: 380px; padding-right: 18px; }
 /* With a list to pick from, the details below it keep one height (scrolling
    if longer): the list stays put as picks change. */
+.here-list { height: 130px; }
 .here-list + .here-detail { height: 190px; overflow-y: auto; }
 .here-more { min-height: 1.3em; }
 .tagpop table { border-collapse: collapse; }
