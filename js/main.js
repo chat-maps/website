@@ -45,6 +45,7 @@ import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 import { forMap, fullProperties } from "./core/mapdata.js";
+import { PERF, perfReport } from "./core/perf.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -2352,6 +2353,13 @@ async function showElapsed(t0, since) {
   await mapSettled();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
   say("sys", `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}`, { keep: false });
+  // ?perf=1: where that time went (js/core/perf.js).
+  if (PERF) {
+    const t1 = performance.timeOrigin + performance.now();
+    const lines = await perfReport(performance.timeOrigin + t0, t1);
+    console.log(lines.join("\n"));
+    say("sys", lines.join("\n"), { keep: false });
+  }
 }
 // The same for what redraws the map without a message: `since` says from what
 // ("from picking the place"); "from page load" times from the page's start.

@@ -10,11 +10,13 @@
 //                        (js/core/filters.js makeFilter); with q.area, only what's in it
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
 //   cancel            -> stop query `id`
+//   requests {since}  -> its requests since then (js/core/perf.js, for ?perf=1)
 
 import { openGoblin } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { makeFilter } from "../core/filters.js";
 import { keepInArea } from "../core/area.js";
+import { requestsSince } from "../core/perf.js";
 
 // (Room for every read's timing: it says which came from the browser's cache.)
 globalThis.performance?.setResourceTimingBufferSize?.(20000);
@@ -23,6 +25,7 @@ const running = new Map(); // id -> AbortController
 
 self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
+  if (m.op === "requests") return self.postMessage({ id: m.id, result: requestsSince(m.since) });
   if (m.op === "prefetch") return goblinPromise?.then((g) => g.prefetch(m.bbox), () => {});
   try {
     if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust }).catch((err) => { goblinPromise = null; throw err; });
