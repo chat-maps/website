@@ -32,6 +32,26 @@ extern "C" {
 const Z_FINISH: c_int = 4;
 const Z_STREAM_END: c_int = 1;
 
+/// The pack's gzip: libdeflate's at its most (level 12), ~3% smaller than Node's level 9
+/// (Ontario). GZIP=node: Node's gzipSync(b, { level: 9 }) instead, byte for byte as
+/// tools/goblin/themed.mjs writes it (CI's check that the two convert alike).
+pub fn pack_gzip(input: &[u8]) -> Vec<u8> {
+    static NODE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *NODE.get_or_init(|| std::env::var("GZIP").is_ok_and(|v| v == "node")) {
+        return gzip(input, 9);
+    }
+    thread_local! {
+        static C: std::cell::RefCell<libdeflater::Compressor> = std::cell::RefCell::new(libdeflater::Compressor::new(libdeflater::CompressionLvl::new(12).unwrap()));
+    }
+    C.with(|c| {
+        let mut c = c.borrow_mut();
+        let mut out = vec![0u8; c.gzip_compress_bound(input.len())];
+        let n = c.gzip_compress(input, &mut out).unwrap();
+        out.truncate(n);
+        out
+    })
+}
+
 pub fn gzip(input: &[u8], level: i32) -> Vec<u8> {
     unsafe {
         let mut s: ZStream = std::mem::zeroed();
