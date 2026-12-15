@@ -103,3 +103,12 @@ test("what's here: a building, not the pieces it's drawn in 3D with", async () =
   assert.ok(!rest({ "building:part": "tower", name: "Clock tower" }, "way"));
   assert.ok(rest({ building: "yes", "building:part": "no" }, "way"));
 });
+
+test("what's here: not a country's land, a treaty or a country's defaults, whose boxes span the world", async () => {
+  const { makeFilter } = await import("../js/core/filters.js");
+  const rest = makeFilter(["hereRest"]);
+  assert.ok(!rest({ type: "land_area", name: "France (terres)", admin_level: "2", land_area: "administrative" }, "relation"));
+  assert.ok(!rest({ type: "treaty", name: "Organization of the Black Sea Economic Cooperation" }, "relation"));
+  assert.ok(!rest({ type: "defaults", name: "France, jours fériés" }, "relation"));
+  assert.ok(rest({ type: "route", route: "hiking", name: "North Country National Scenic Trail" }, "relation"));
+});
