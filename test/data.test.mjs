@@ -79,3 +79,12 @@ test("the progress line says when tiles come from the cache, not downloaded", as
   // Shapes may download tiles beyond the query's own.
   assert.equal(at(2, 5e6, 7e6, "relations"), "assembling shape 2 of 40 · 7.0 MB downloaded");
 });
+
+test("too large: over 150 tiles, and on the goblin sidecar over 100 MB too", async () => {
+  const { tooLarge } = await import("../js/core/data.js");
+  assert.equal(tooLarge(85), false); // London
+  assert.equal(tooLarge(173), true); // Utah, from the GOB
+  assert.equal(tooLarge(173, 43e6), false); // Utah, from the goblin sidecar
+  assert.equal(tooLarge(868, 267e6), true); // California
+  assert.equal(tooLarge(15, 500e6), false); // (never fewer tiles than allowed before)
+});

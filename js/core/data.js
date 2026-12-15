@@ -259,11 +259,27 @@ export function describeQuery(layer, bbox) {
 
 // Bigger areas mean hundreds of MB of map data: refuse them with a clear message.
 export const MAX_TILES = 150;
+// On the goblin sidecar a tile is cheap where there's little in it: a box of more
+// tiles is still fine if all its sidecars come to at most this (Utah, 173 tiles, is
+// 43 MB; Paris, 15 tiles, 38). A query reads less: only the sidecars that can match.
+export const MAX_GOBLIN_BYTES = 100e6;
+
+/** Whether a box of `tiles` tiles is too large; `bytes`, its sidecars' (the goblin sidecar's only). */
+export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefined || bytes > MAX_GOBLIN_BYTES);
+
+/** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin sidecar. */
+export async function sizeOf(bbox) {
+  const g = await getGob();
+  const tiles = await g.tileCount(bbox);
+  const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
+  return { tooBig: tooLarge(tiles, bytes), tiles, bytes };
+}
 
 async function checkSize(bbox, what) {
-  const n = await (await getGob()).tileCount(bbox);
-  if (n > MAX_TILES) {
-    throw new Error(`${what} is too large to load (${n} map tiles, the limit is ${MAX_TILES}). Zoom in, or pick a smaller place.`);
+  const { tooBig, tiles, bytes } = await sizeOf(bbox);
+  if (tooBig) {
+    const limit = bytes === undefined ? `the limit is ${MAX_TILES}` : `${Math.round(bytes / 1e6)} MB, the limit is ${MAX_GOBLIN_BYTES / 1e6} MB`;
+    throw new Error(`${what} is too large to load (${tiles} map tiles, ${limit}). Zoom in, or pick a smaller place.`);
   }
 }
 
