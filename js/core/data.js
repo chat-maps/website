@@ -18,6 +18,7 @@ import { looseEnds, gapFillers } from "./gaps.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
 import { countryOf } from "./brands.js";
+import { PERF, addRequestSource } from "./perf.js";
 
 // A place's parents' ids, nearest first; [] if it has no boundary.
 const parentIds = async (osm, opts) => ((await parentsOf(osm, opts)) ?? []).map((p) => p.osm);
@@ -166,6 +167,7 @@ async function goblinWorker() {
       reject(signal.reason);
     }, { once: true });
   });
+  if (PERF) addRequestSource((since) => call({ op: "requests", since }));
   const { info, extent } = await call({ op: "open", url: GOBLIN_URL, bust: params.has("goblinbust") });
   return {
     info,
@@ -185,6 +187,7 @@ async function openHere() {
 }
 
 let worker = null;
+let perfAdded = false;
 let nextId = 0;
 const pending = new Map(); // id -> { resolve, reject, onProgress }
 
@@ -215,6 +218,7 @@ async function openWorker() {
       reject(signal.reason);
     }, { once: true });
   });
+  if (PERF && !perfAdded) { perfAdded = true; addRequestSource((since) => call({ op: "requests", since })); }
   const info = await call({ op: "open", fresh: reopen });
   reopen = false;
   return {

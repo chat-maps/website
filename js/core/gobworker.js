@@ -7,11 +7,15 @@
 //   query {q}      -> a FeatureCollection with stats; q.filter names the test
 //                     (js/core/filters.js makeFilter); with q.area, only what's in it
 //   cancel         -> stop query `id`
+//   requests {since} -> its requests since then (js/core/perf.js, for ?perf=1)
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { makeFilter } from "./filters.js";
 import { keepInArea } from "./area.js";
+import { requestsSince } from "./perf.js";
+
+globalThis.performance?.setResourceTimingBufferSize?.(20000);
 
 const store = cacheStore();
 let gobPromise = null;
@@ -34,6 +38,7 @@ const open = (fresh) => {
 
 self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
+  if (m.op === "requests") return self.postMessage({ id: m.id, result: requestsSince(m.since) });
   try {
     const gob = await open(m.op === "open" && m.fresh);
     let result;
