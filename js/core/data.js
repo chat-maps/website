@@ -83,13 +83,37 @@ async function queryOnce(q) {
 // (A read is [tile, bytes, downloaded?, requests (1 if not given)]: a reader may
 // download several pieces in one request.)
 let reads = new Map(); // tile -> { bytes, downloaded, requests }
-function count(fc) {
+// And all the session's downloads (issue #274): a piece downloaded again later
+// (gone from the caches) counts again.
+const session = { bytes: 0, requests: 0 };
+const sessionListeners = new Set();
+export function count(fc) {
+  const before = session.bytes;
   for (const [key, bytes, downloaded, requests = 1] of fc?.stats?.reads || []) {
     const r = reads.get(key);
+    if (downloaded && !r?.downloaded) { session.bytes += bytes; session.requests += requests; }
     if (!r) reads.set(key, { bytes, downloaded: !!downloaded, requests: downloaded ? requests : 0 });
     else if (downloaded && !r.downloaded) Object.assign(r, { downloaded: true, requests });
   }
+  if (session.bytes !== before) for (const f of sessionListeners) f({ ...session });
   return fc;
+}
+// The page's own downloads from files.furfle.com, as the browser times them (it
+// sends Timing-Allow-Origin): the place index, outlines from the boundary file,
+// timetables. (Queries read in workers, counted above; they aren't in the page's.)
+// A cache hit transfers nothing.
+if (typeof document !== "undefined" && typeof PerformanceObserver !== "undefined") {
+  new PerformanceObserver((list) => {
+    let more = 0;
+    for (const e of list.getEntries()) if (e.name.startsWith("https://files.furfle.com/") && e.transferSize > 0) { session.bytes += e.encodedBodySize || e.transferSize; session.requests++; more++; }
+    if (more) for (const f of sessionListeners) f({ ...session });
+  }).observe({ type: "resource", buffered: true });
+}
+
+/** The map data downloaded this session: { bytes, requests }; `onChange` that, as it grows. */
+export function sessionDownloads(onChange) {
+  if (onChange) sessionListeners.add(onChange);
+  return { ...session };
 }
 /** The map data read since the last call: { bytes, downloaded, requests }, each tile once. */
 export function takeTraffic() {
