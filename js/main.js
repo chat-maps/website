@@ -1905,7 +1905,11 @@ function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
   // Its filters (js/core/where.js), on its fields' values.
-  const keep = filterTest(l.where, state.fields.get(l.id) || []);
+  const fields = state.fields.get(l.id) || [];
+  const keep = filterTest(l.where, fields);
+  // A filter on a size (js/plugins/size): every thing measured first, whole
+  // (a trail in pieces, by its whole length), not only those already drawn.
+  if (keep && (l.where || []).some((w) => fieldByKey(w.field, fields)?.measured)) { const all = state.data.get(l.id); measure(joinPieces(all?._all || all)); }
   const fc = measure(markDirections(joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only, keep)), l));
   state.data.set(l.id, fc);
   // Number fields' ranges, from the values drawn (js/plugins/index.js).
@@ -2065,7 +2069,7 @@ function filterSection(l) {
   // "+ Filter by…": the fields not filtered yet (a number may take a second bound).
   // (Not a number none of its things has: a points layer's area.)
   const feats = state.data.get(l.id)?.features || [];
-  const anyNumber = (f) => feats.some((x) => Number.isFinite(x.properties?.[f.prop]));
+  const anyNumber = (f) => feats.some((x) => Number.isFinite(f.value ? f.value(x.properties) : x.properties?.[f.prop]));
   const free = fields.filter((f) => f.type === "number" ? where.filter((w) => w.field === f.key).length < 2 && anyNumber(f) : !where.some((w) => w.field === f.key))
     .filter((f) => f.key !== draft?.field && !standing.includes(f));
   const hint = (f) => { const k = filterCard(f).kind; if (k === "number") return "a number"; if (k === "text") return "blank or not"; const n = choicesOf(f).filter((c) => c.count).length; return `${n} choice${n === 1 ? "" : "s"}`; };
