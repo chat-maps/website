@@ -44,6 +44,7 @@ import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, compl
 import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
+import { forMap, fullProperties } from "./core/mapdata.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -394,7 +395,8 @@ function renderMap() {
     applyStyleFields(raw, l.style, state.fields.get(l.id));
     // Routes in their own colours share streets side by side (js/core/bundle.js).
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
-    const data = bundled ? bundledSource(raw) : raw;
+    // (Only what the styles read: js/core/mapdata.js. featureAt finds the rest.)
+    const data = forMap(bundled ? bundledSource(raw) : raw);
     if (map.getSource(src)) map.getSource(src).setData(data);
     else map.addSource(src, { type: "geojson", data });
     const { color, width, dash, fill, visible, colorBy } = l.style;
@@ -578,7 +580,10 @@ function featureAt(point) {
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   const f = map.queryRenderedFeatures(box, { layers })[0];
-  if (f) return /:(label|linelabel|mk)$/.test(f.layer.id) ? refTarget(f) : f;
+  if (f && /:(label|linelabel|mk)$/.test(f.layer.id)) return refTarget(f);
+  // (The map has only what its styles read, js/core/mapdata.js: all its tags from the layer's data.)
+  if (f) f.properties = fullProperties(state.data.get(f.layer.id.split(":")[1]), f.properties);
+  if (f) return f;
   // A shape drawn from the basemap's tiles (addTileShapes): its feature.
   const vt = map.getStyle().layers.filter((l) => /^u:L\d+:vt:.+:fill$/.test(l.id)).map((l) => l.id);
   const t = vt.length ? map.queryRenderedFeatures(box, { layers: vt })[0] : null;
@@ -1176,7 +1181,7 @@ async function outlineIn(l, features, maxTiles) {
   const fc = state.data.get(l.id);
   if (r.left === features.length || !fc) return false;
   measure(fc);
-  map.getSource("u:" + l.id)?.setData(fc);
+  map.getSource("u:" + l.id)?.setData(forMap(fc));
   return true;
 }
 

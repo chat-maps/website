@@ -27,7 +27,7 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.equal(byId["way/8"].geometry.type, "LineString");
   assert.equal(byId["way/8"].properties["@tile"], undefined);
   assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways)
-  assert.deepEqual(byId["relation/9"].properties["@members"], ["way/11 outer"]);
+  assert.equal(byId["relation/9"].properties["@members"], undefined); // (nothing reads them; a route has thousands)
   const cafes = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: (t) => t.amenity === "cafe" });
   assert.equal(cafes.features.length, 1);
   const away = await g.query({ bbox: [-80.45, 43.2, -80.4, 43.25], filter: () => true });
