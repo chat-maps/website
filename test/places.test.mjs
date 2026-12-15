@@ -85,6 +85,9 @@ test("spotPlaces: a name after \"in\" is a place, if fairly known, though far aw
   // Not a hamlet that shares a word ("Town", Wales), nor without "in".
   assert.deepEqual(await full("parks in town", VANCOUVER), []);
   assert.deepEqual(await full("guelph bus routes", VANCOUVER), []);
+  // A ski area named in full, however little known (a site=piste relation: no QRank, #211).
+  assert.deepEqual(await full("ski runs at nakiska"), ["Nakiska, Alberta, Canada"]);
+  assert.deepEqual(await full("ski lifts in mont chalco"), ["Mont Chalco, Chibougamau, Quebec, Canada"]);
 });
 
 test("spotPlaces reads a place's region or country after its name, abbreviated", async () => {
