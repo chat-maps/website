@@ -5,6 +5,7 @@
 
 import { ARRIVAL_RULES, ARRIVAL_RADIUS, arrivalsAtEnds, isBase, liftEnds } from "./ends.js";
 import { SKI_AREAS } from "../skiareas.js";
+import { boxesAround } from "../../core/near.js";
 import { esc } from "../../core/featureinfo.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
@@ -44,12 +45,12 @@ export default {
     // Which ends have a way of arriving by them: [first point, last point].
     ends: { popup: false },
   },
-  async enrich(features, { bbox, osm, heightAt, set }) {
+  async enrich(features, { osm, heightAt, set }) {
     const lifts = features.filter((f) => /LineString/.test(f.geometry?.type || ""));
     if (!lifts.length) return;
-    // Looked for a little past the box, for lifts at its edge.
-    const pad = ARRIVAL_RADIUS / 100000;
-    const near = await osm([bbox[0] - pad * 1.5, bbox[1] - pad, bbox[2] + pad * 1.5, bbox[3] + pad], ARRIVAL_RULES);
+    // Looked for only by the lifts' ends (a little past the box, for lifts at its
+    // edge), not in the whole box: a box round Utah's lifts is all of Utah (issue #277).
+    const near = await osm(boxesAround(lifts.flatMap((f) => liftEnds(f.geometry) || []), ARRIVAL_RADIUS * 1.1), ARRIVAL_RULES);
     for (const f of lifts) {
       const at = arrivalsAtEnds(f, near);
       if (!at) continue;

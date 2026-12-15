@@ -15,7 +15,10 @@ let id = 0;
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (geometry, tags) => ({ type: "Feature", geometry, properties: { "@type": "way", "@id": ++id, ...tags } });
 const point = (x, y, tags) => feature({ type: "Point", coordinates: [x, y] }, tags);
-const osmOf = (all) => async ([w, s, e, n], rules) => {
+// (One box or several, as data.js's osm takes them.)
+const osmOf = (all) => async (box, rules) => {
+  if (Array.isArray(box[0])) return [...new Set((await Promise.all(box.map((b) => osmOf(all)(b, rules)))).flat())];
+  const [w, s, e, n] = box;
   const t = matchRules(rules);
   // (Any area the box overlaps, as the GOB gives them.)
   const overlaps = (ring) => Math.min(...ring.map((p) => p[0])) <= e && Math.max(...ring.map((p) => p[0])) >= w && Math.min(...ring.map((p) => p[1])) <= n && Math.max(...ring.map((p) => p[1])) >= s;
@@ -188,4 +191,17 @@ test("a shop with no address in a mall is in the mall, with the mall's address (
 test("a mall's name says it's a mall: \"Fairview Park mall\", but \"Stanley Park Mall\" as it is", async () => {
   const { mallPhrase } = await import("../js/plugins/within/index.js");
   assert.deepEqual(["Fairview Park", "Stanley Park Mall", "Market Square", "Conestoga", "St. Jacobs Outlets"].map(mallPhrase), ["Fairview Park mall", "Stanley Park Mall", "Market Square", "Conestoga mall", "St. Jacobs Outlets"]);
+});
+
+test("named things are looked for in malls only, round each one, not in a box round them all (#277)", async () => {
+  const asked = [];
+  const osm = async (boxes, rules) => { asked.push({ boxes, rules }); return []; };
+  const areas = [feature(square(0, 0, 0.01), { name: "Alta", landuse: "winter_sports" }), feature(square(3, 3, 0.01), { name: "Brian Head", landuse: "winter_sports" })];
+  await enrichLayer(areas, { tags: { landuse: "winter_sports" } }, { bbox: [0, 0, 4, 4], osm });
+  // (The ski area plugin asks for its own things too.)
+  const mine = asked.filter((a) => a.rules.some((r) => r.shop === "mall" || r.leisure === "park"));
+  assert.equal(mine.length, 1);
+  assert.deepEqual(mine[0].rules, [{ shop: "mall", name: "*" }]);
+  assert.equal(mine[0].boxes.length, 2);
+  assert.ok(mine[0].boxes.every((b) => b[2] - b[0] < 0.05));
 });

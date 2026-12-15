@@ -237,8 +237,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // (js/goblin/themes.js hintsOf). quick: what's quick to read, for a first answer
     // (What's here, #269): not the routes of the tiles above the deepest ones (long
     // routes, megabytes of them in a city), nor the features with huge shapes.
-    async query({ bbox, filter, everything = false, names = null, exact = false, ways = false, quick = false, onProgress, signal } = {}) {
-      const tiles = tilesFor(bbox);
+    // boxes: smaller boxes in `bbox` to keep to (js/core/near.js): only their tiles
+    // are read, each once, and only what's in one of them kept.
+    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, onProgress, signal } = {}) {
+      const within = boxes ? (b) => boxes.some((x) => intersects(b, x)) : (b) => intersects(b, bbox);
+      const tiles = boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
       const deepest = Math.max(...tiles.map((t) => t.zoom));
       const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
@@ -254,17 +257,20 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       let done = 0;
       const progress = () => onProgress?.({ phase: "tiles", done, total: tiles.length, bytes: stats.bytes, downloaded: stats.downloaded });
       progress();
-      const loaded = [];
+      // In the tiles' order, not the order their reads finish: the same query, the
+      // same answer (a layer's first 500 loose ends, js/core/data.js, #277).
+      const loaded = new Array(tiles.length);
       let next = 0;
       // Tiles read at once: a tile's reads are small, and the file's host (HTTP/2)
       // takes many at a time, so a box's tiles needn't wait in rounds.
       await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
         while (next < tiles.length) {
-          const t = tiles[next++];
+          const at = next++;
+          const t = tiles[at];
           signal?.throwIfAborted();
           const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t), quick);
           stats.themes |= need;
-          loaded.push({ records, big });
+          loaded[at] = { records, big };
           tally();
           done++;
           progress();
@@ -280,7 +286,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (seen.has(key)) continue;
           if (!filter(r.tags, type, r.id)) continue;
           const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]); // (none: an empty shape)
-          if (!box || !intersects(box, bbox)) continue;
+          if (!box || !within(box)) continue;
           seen.add(key);
           const properties = { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;

@@ -57,7 +57,10 @@ test("the lifts plugin: its own query for ways of arriving, then heights once dr
   const heightAt = async (p) => heights.get(p.join(","));
   const r = await enrichLayer([drawnDown], { tags: { aerialway: "chair_lift" } }, { bbox: [6.83, 46.25, 6.86, 46.28], osm, heightAt });
   assert.equal(asked.length, 1);
-  assert.ok(asked[0].bbox[0] < 6.83 && asked[0].bbox[3] > 46.28); // a little past the box
+  // Only round its ends, a little past the radius, not the whole box.
+  const covers = ([x, y], m) => asked[0].bbox.some((b) => b[0] <= x - m && x + m <= b[2] && b[1] <= y - m && y + m <= b[3]);
+  assert.ok(covers([6.85, 46.27], 0.0009) && covers([6.84, 46.26], 0.0009));
+  assert.ok(asked[0].bbox.every((b) => b[2] - b[0] < 0.02 && b[3] - b[1] < 0.02));
   assert.equal(drawnDown.properties["_lifts.base"], false); // from how OSM draws it
   assert.deepEqual(await r.later, [["way/3", { "_lifts.base": true }]]); // then from heights
   assert.equal(r.stats.arrivals, 1);

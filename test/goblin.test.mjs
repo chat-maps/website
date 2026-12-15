@@ -198,3 +198,20 @@ test("goblin: a box's bytes are its tiles' heads, way names and themes, not thei
   assert.equal(g.tileBytes([-80.7, 43.2, -80.4, 43.5]), 25 + 60);
   assert.equal(g.tileBytes([-80.7, 43.2, -80.4, 43.5]) < g.tilesFor([-80.7, 43.2, -80.4, 43.5]).reduce((n, t) => n + t.bytes, 0), true);
 });
+
+test("goblin: several small boxes read only their tiles, each once, and keep only what's in them (#277)", async () => {
+  const far = [{ t: "n", id: 50, tags: { amenity: "cafe" }, p: [-78.5, 43.5] }];
+  const two = {
+    "/index.json": JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }, { tip: 2, zoom: 12, bbox: [-79, 43, -78, 44], bytes: 10 }] }),
+    "/tiles/1.json.gz": files["/tiles/1.json.gz"],
+    "/tiles/2.json.gz": gzipSync(JSON.stringify(far)),
+  };
+  const asked = [];
+  const f = async (url) => { asked.push(url); const b = two[url.slice("base".length)]; return new Response(b, { status: b ? 200 : 404 }); };
+  const g = await openGoblin("base", { fetch: f });
+  // Round the footway and the cafe in tile 1: not the far tile, nor the park.
+  const boxes = [[-80.601, 43.299, -80.589, 43.311], [-80.5001, 43.3999, -80.4999, 43.4001]];
+  const fc = await g.query({ bbox: [-80.7, 43.2, -78.4, 43.6], boxes, filter: (t) => !!(t.highway || t.amenity) });
+  assert.deepEqual(fc.features.map((x) => x.id).sort(), ["node/5", "way/8"]);
+  assert.equal(asked.filter((u) => u.includes("/tiles/")).length, 1);
+});
