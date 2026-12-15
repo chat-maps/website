@@ -106,15 +106,15 @@ test("layers read at once: their tiles, then what they're doing", async () => {
 test("the session's downloads: added up, and told as they grow (#274)", async () => {
   const { sessionDownloads, takeTraffic, count } = await import("../js/core/data.js");
   let told = null;
-  const before = sessionDownloads((b) => { told = b; });
-  // Downloaded, from a cache, and the same piece twice in one query's reads: once.
-  count({ stats: { reads: [["a", 100, true], ["b", 50, false], ["a", 100, true]] } });
-  assert.equal(sessionDownloads(), before + 100);
-  assert.equal(told, before + 100);
+  const before = sessionDownloads((t) => { told = t; });
+  // Downloaded (one of them in 2 requests), from a cache, and the same piece twice in one query's reads: once.
+  count({ stats: { reads: [["a", 100, true], ["b", 50, false], ["a", 100, true], ["c", 10, true, 2]] } });
+  assert.deepEqual(sessionDownloads(), { bytes: before.bytes + 110, requests: before.requests + 3 });
+  assert.deepEqual(told, sessionDownloads());
   takeTraffic();
   // Downloaded again later (gone from the caches): again.
   count({ stats: { reads: [["a", 100, true]] } });
-  assert.equal(sessionDownloads(), before + 200);
+  assert.deepEqual(sessionDownloads(), { bytes: before.bytes + 210, requests: before.requests + 4 });
   takeTraffic();
 });
 

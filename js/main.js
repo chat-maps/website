@@ -2376,7 +2376,7 @@ async function timed(since, work) {
 }
 // " · map data: 1.7 MB downloaded in 33 requests, 0.4 MB from cache"
 // The session's downloads, by the Developer tools (issue #274).
-const showMeter = (b) => { $("#datameter").textContent = b ? `· ${b < 5e4 ? "<0.1" : (b / 1e6).toFixed(1)} MB this session` : ""; };
+const showMeter = ({ bytes: b, requests: n }) => { $("#datameter").textContent = b ? `· ${b < 5e4 ? "<0.1" : (b / 1e6).toFixed(1)} MB in ${n} request${n === 1 ? "" : "s"} this session` : ""; };
 sessionDownloads(showMeter);
 
 function trafficNote({ bytes, downloaded, requests }) {

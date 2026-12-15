@@ -85,17 +85,17 @@ async function queryOnce(q) {
 let reads = new Map(); // tile -> { bytes, downloaded, requests }
 // And all the session's downloads (issue #274): a piece downloaded again later
 // (gone from the caches) counts again.
-let session = 0;
+const session = { bytes: 0, requests: 0 };
 const sessionListeners = new Set();
 export function count(fc) {
-  const before = session;
+  const before = session.bytes;
   for (const [key, bytes, downloaded, requests = 1] of fc?.stats?.reads || []) {
     const r = reads.get(key);
-    if (downloaded && !r?.downloaded) session += bytes;
+    if (downloaded && !r?.downloaded) { session.bytes += bytes; session.requests += requests; }
     if (!r) reads.set(key, { bytes, downloaded: !!downloaded, requests: downloaded ? requests : 0 });
     else if (downloaded && !r.downloaded) Object.assign(r, { downloaded: true, requests });
   }
-  if (session !== before) for (const f of sessionListeners) f(session);
+  if (session.bytes !== before) for (const f of sessionListeners) f({ ...session });
   return fc;
 }
 // The page's own downloads from files.furfle.com, as the browser times them (it
@@ -105,17 +105,15 @@ export function count(fc) {
 if (typeof document !== "undefined" && typeof PerformanceObserver !== "undefined") {
   new PerformanceObserver((list) => {
     let more = 0;
-    for (const e of list.getEntries()) if (e.name.startsWith("https://files.furfle.com/") && e.transferSize > 0) more += e.encodedBodySize || e.transferSize;
-    if (!more) return;
-    session += more;
-    for (const f of sessionListeners) f(session);
+    for (const e of list.getEntries()) if (e.name.startsWith("https://files.furfle.com/") && e.transferSize > 0) { session.bytes += e.encodedBodySize || e.transferSize; session.requests++; more++; }
+    if (more) for (const f of sessionListeners) f({ ...session });
   }).observe({ type: "resource", buffered: true });
 }
 
-/** The map data downloaded this session, in bytes; `onChange(bytes)` as it grows. */
+/** The map data downloaded this session: { bytes, requests }; `onChange` that, as it grows. */
 export function sessionDownloads(onChange) {
   if (onChange) sessionListeners.add(onChange);
-  return session;
+  return { ...session };
 }
 /** The map data read since the last call: { bytes, downloaded, requests }, each tile once. */
 export function takeTraffic() {
