@@ -99,13 +99,13 @@ export function takeTraffic() {
   return t;
 }
 
-// An experiment (js/goblin): ?data=goblin reads queries inside the sidecar's
-// extent from it, and the rest from the GOB as usual.
+// The goblin sidecar (js/goblin), the planet's: queries inside its extent read
+// from it, the rest from the GOB. ?data=gob reads everything from the GOB.
 // ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>).
+// (Where there's no page, in tests, the GOB.)
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
-// goblin.furfle.com (or any goblin.* host) is the same as ?data=goblin.
-const GOBLIN = params.get("data") === "goblin" || (typeof location !== "undefined" && /^goblin\./.test(location.hostname));
-const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "canada-20261215g9"}`;
+const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
+const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261215"}`;
 export const usingGoblin = () => GOBLIN;
 
 async function openWithGoblin() {
@@ -133,7 +133,7 @@ async function goblinHere() {
     info: g.info,
     extent: g.extent,
     tileCount: async (bbox) => g.tilesFor(bbox).length,
-    tileBytes: async (bbox) => g.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0),
+    tileBytes: async (bbox) => g.tileBytes(bbox),
     query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area),
     prefetch: (bbox) => g.prefetch(bbox),
   };

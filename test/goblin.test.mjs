@@ -180,3 +180,21 @@ test("goblin: a pack in parts reads each tile from its own part", async () => {
   assert.deepEqual(fc.features.map((f) => f.id).sort(), ["node/5", "way/8"]);
   assert.deepEqual(urls.sort(), ["/tiles.0.pack", "/tiles.1.pack"]);
 });
+
+// The size a place's big-place check reads (js/core/parts.js): every theme's bytes,
+// not the huge shapes, read only for the features a query keeps (the planet's z0
+// tile has 35 MB of them, in every place's box: Waterloo came out "big").
+test("goblin: a box's bytes are its tiles' heads, way names and themes, not their huge shapes", async () => {
+  const index = {
+    format: "goblin-9", source: { guid: "g" }, parts: [{ file: "tiles.0.pack", start: 0 }],
+    tiles: [
+      { tip: 1, zoom: 0, bbox: [-180, -85, 180, 85], offset: 0, bytes: 1000, head: 10, wayNames: 5, chunks: [1, 2, 3, 0, 0, 0, 4], big: 975 },
+      { tip: 2, zoom: 12, bbox: [-80.6, 43.3, -80.5, 43.4], offset: 1000, bytes: 60, head: 20, chunks: [30, 0, 0, 0, 0, 0, 10] },
+      { tip: 3, zoom: 12, bbox: [10, 10, 11, 11], offset: 1060, bytes: 500, head: 100, chunks: [400, 0, 0, 0, 0, 0, 0] },
+    ],
+  };
+  const fetch = async () => new Response(JSON.stringify(index));
+  const g = await openGoblin("base", { fetch });
+  assert.equal(g.tileBytes([-80.7, 43.2, -80.4, 43.5]), 25 + 60);
+  assert.equal(g.tileBytes([-80.7, 43.2, -80.4, 43.5]) < g.tilesFor([-80.7, 43.2, -80.4, 43.5]).reduce((n, t) => n + t.bytes, 0), true);
+});
