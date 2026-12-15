@@ -446,7 +446,7 @@ fn main() {
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
         stats.in_tiles.load(Ordering::Relaxed),
@@ -462,6 +462,7 @@ fn main() {
         rel_square[2],
         stats.water_only.load(Ordering::Relaxed),
         stats.water_late.load(Ordering::Relaxed),
+        stats.dots.load(Ordering::Relaxed),
         extra,
         worst.len(),
         no_shape

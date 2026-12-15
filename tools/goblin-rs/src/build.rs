@@ -80,6 +80,7 @@ pub struct Stats {
     pub square_tried: AtomicU64,
     pub water_only: AtomicU64,
     pub water_late: AtomicU64,
+    pub dots: AtomicU64,
     pub bytes: AtomicU64,
     pub done: AtomicUsize,
 }
@@ -469,6 +470,7 @@ struct Rec {
     pt: Option<u32>,
     wz: Option<u8>,
     ca: Option<u32>,
+    cl: Option<u32>,
     g: Option<Arc<Geom>>,
     sq: Option<Vec<Ring>>,
     o: Option<Geom>,
@@ -476,7 +478,7 @@ struct Rec {
 
 impl Rec {
     fn new(t: char, id: u64, tags: Tags) -> Rec {
-        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, wz: None, ca: None, g: None, sq: None, o: None }
+        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, wz: None, ca: None, cl: None, g: None, sq: None, o: None }
     }
     /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
     fn keep(&mut self, k: &Kept) {
@@ -556,6 +558,10 @@ impl Rec {
                     out.push_str(",\"ca\":");
                     out.push_str(&self.ca.unwrap().to_string());
                 }
+                "cl" => {
+                    out.push_str(",\"cl\":");
+                    out.push_str(&self.cl.unwrap().to_string());
+                }
                 "g" => {
                     out.push_str(",\"g\":");
                     json::geom(out, self.g.as_ref().unwrap());
@@ -611,6 +617,56 @@ fn from_water(ctx: &Ctx, stats: &Stats, rec: &mut Rec, ty: u8, g: Option<&Geom>)
     if let Some(g) = g {
         rec.ca = Some(crate::codec::area_code(geometry_area(g)));
         rec.set("ca");
+    }
+}
+
+/// build.mjs asDot: a wood, wetland or stream the tiles have by ID, not a lake's: no
+/// coarse outline, drawn from the tiles from 14 (wz 14), a dot before, with its area (ca)
+/// or a stream its length (cl) (issue #234). DOTS=0: as before.
+fn as_dot(stats: &Stats, rec: &mut Rec, g: Option<&Geom>) {
+    static DOTS: OnceLock<bool> = OnceLock::new();
+    if !*DOTS.get_or_init(|| std::env::var("DOTS").map_or(true, |v| v != "0")) || !rec.tl || rec.wz.is_some() {
+        return;
+    }
+    let Some(g) = g else { return };
+    let t = &rec.tags;
+    let area = matches!(get(t, "natural"), Some("wood") | Some("wetland")) || get(t, "landuse") == Some("forest");
+    if !area && get(t, "waterway") != Some("stream") {
+        return;
+    }
+    let size = if area { geometry_area(g) } else { line_metres(g) };
+    if size == 0.0 {
+        return;
+    }
+    rec.o = None;
+    rec.unset("o");
+    rec.wz = Some(14);
+    rec.set("wz");
+    stats.dots.fetch_add(1, Ordering::Relaxed);
+    if area {
+        rec.ca = Some(crate::codec::area_code(size));
+        rec.set("ca");
+    } else {
+        rec.cl = Some(crate::codec::area_code(size));
+        rec.set("cl");
+    }
+}
+
+/// build.mjs flatLength: metres along a line, flat at each step's mid-latitude (to the bit).
+fn flat_length(pts: &[Pt]) -> f64 {
+    let mut m = 0.0;
+    for i in 1..pts.len() {
+        let dx = (pts[i][0] - pts[i - 1][0]) * crate::jsmath::cos(((pts[i][1] + pts[i - 1][1]) / 2.0) * std::f64::consts::PI / 180.0);
+        let dy = pts[i][1] - pts[i - 1][1];
+        m += (dx * dx + dy * dy).sqrt() * 111195.0;
+    }
+    m
+}
+fn line_metres(g: &Geom) -> f64 {
+    match g {
+        Geom::LineString(l) => flat_length(l),
+        Geom::MultiLineString(ls) => ls.iter().fold(0.0, |m, l| m + flat_length(l)),
+        _ => 0.0,
     }
 }
 
@@ -680,6 +736,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     rec.set("o");
                 }
                 from_water(ctx, stats, &mut rec, WAY, Some(&g));
+                as_dot(stats, &mut rec, Some(&g));
             } else {
                 rec.g = Some(Arc::new(lossy_geometry(&g)));
                 rec.set("g");
@@ -745,6 +802,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 }
                 if rec.tl {
                     from_water(ctx, stats, &mut rec, RELATION, shape.as_ref().and_then(|r| r.geometry.as_ref()));
+                    as_dot(stats, &mut rec, shape.as_ref().and_then(|r| r.geometry.as_ref()));
                 }
             } else {
                 let cached = ctx.rel_cache.lock().unwrap().get(&id).cloned();

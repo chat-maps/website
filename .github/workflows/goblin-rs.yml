@@ -1,6 +1,6 @@
 # The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
-# for byte; and so must its conversion to goblin-8 (tools/goblin/themed.mjs and
+# for byte; and so must its conversion to goblin-9 (tools/goblin/themed.mjs and
 # goblin-rs themed). Either one changing without the other fails here. The GOB (Waterloo,
 # 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
 # fixture in R2, goblin-fixture-waterloo-2.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 7 (goblin-8) only: encodeTile(records,
-// 7) and encodeTile(records, 7, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js, version 8 (goblin-9) only: encodeTile(records,
+// 8) and encodeTile(records, 8, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
@@ -9,7 +9,8 @@ use rustc_hash::FxHashMap;
 
 /// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob";
 /// pt, a building found in the tiles by its point: its size (tools/goblin/tilepoint.mjs);
-/// wz, ca: a lake's zoom in the tiles' water layer, and its area (area_code).
+/// wz, ca: a lake's zoom in the tiles' water layer, and its area (area_code); wz 14 and ca
+/// or cl (a stream's length): a wood, wetland or stream, a dot until 14 (issue #234).
 #[derive(Clone)]
 pub struct Rec {
     pub t: u8,
@@ -21,6 +22,7 @@ pub struct Rec {
     pub pt: Option<u32>,
     pub wz: Option<u8>,
     pub ca: Option<u32>,
+    pub cl: Option<u32>,
     pub g: Option<Geom>,
     pub o: Option<Geom>,
     pub m: Option<Vec<(u8, i64, String)>>,
@@ -358,8 +360,8 @@ pub struct Both {
     pub keysets: Vec<u8>,
 }
 
-/// encodeTile(records, 7) (both false: whole tag sets only, `plain`) or encodeTile(records,
-/// 7, { both: true }).
+/// encodeTile(records, 8) (both false: whole tag sets only, `plain`) or encodeTile(records,
+/// 8, { both: true }).
 pub fn encode(records: &[&Rec], both: bool) -> Both {
     let even_points = records.iter().all(|r| r.g.is_some() || r.p.is_some_and(|p| even(q(p[0])) && even(q(p[1]))));
     let water = records.iter().any(|r| r.wz.is_some());
@@ -416,7 +418,8 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
             }
         }
         if water && r.tl == 1 && r.pt.is_none() {
-            st.s[BOXES].uv(r.wz.map_or(0, |wz| 1 + (wz as u64 - 6) + 8 * r.ca.map_or(0, |ca| ca as u64 + 1)));
+            let size = |r: &Rec| r.ca.map(|ca| 1 + 2 * ca as u64).or(r.cl.map(|cl| 2 + 2 * cl as u64)).unwrap_or(0);
+            st.s[BOXES].uv(r.wz.map_or(0, |wz| 1 + (wz as u64 - 6) + 9 * size(r)));
         }
         if let Some(o) = &r.o {
             st.geom(o);
@@ -466,21 +469,25 @@ mod tests {
         }
     }
 
-    // Lakes' zooms and area codes, byte for byte as encodeTile(records, 7, { both: true }).plain.
+    // Lakes' zooms and area codes, and woods' and streams' dots until 14 (issue #234),
+    // byte for byte as encodeTile(records, 8, { both: true }).plain.
     #[test]
     fn lakes_as_the_js() {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
-        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, g: None, o, m: None, sq: None };
+        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, cl: None, g: None, o, m: None, sq: None };
         let ring = vec![[-80.5276, 43.488], [-80.5239, 43.488], [-80.5239, 43.4903], [-80.5276, 43.4903], [-80.5276, 43.488]];
         let rs = [
             rec(1, 39945896, tags("natural", "water"), [-80.52521, 43.48916], Some([-80.52758, 43.48802, -80.52394, 43.49029]), Some(9), Some(290), None),
             rec(1, 41, tags("natural", "water"), [-80.5, 43.5], Some([-80.501, 43.499, -80.499, 43.501]), Some(12), None, Some(Geom::Polygon(vec![ring]))),
+            rec(1, 50, tags("natural", "wood"), [-80.4, 43.4], Some([-80.401, 43.399, -80.399, 43.401]), Some(14), Some(300), None),
+            Rec { cl: Some(180), ..rec(1, 51, tags("waterway", "stream"), [-80.3, 43.3], Some([-80.301, 43.299, -80.299, 43.301]), Some(14), None, None) },
             rec(0, 3, tags("amenity", "cafe"), [-80.52, 43.46], None, None, None, None),
         ];
         let hex = |rs: &[Rec]| encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex(&rs), "0404076e61747572616c05776174657207616d656e69747904636166650201000101020303030903001014030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e2019c12c801c801c801c80107000201238f2bdf12f2020000e601f10200");
-        // Without them: as version 6.
-        let bare: Vec<Rec> = rs.iter().map(|r| Rec { wz: None, ca: None, ..r.clone() }).collect();
+        assert_eq!(hex(&rs), "0407076e61747572616c05776174657204776f6f640877617465727761790673747265616d07616d656e69747904636166650401000101000201030401050605050b05001e28030d000d4d0d0d08d09a8c26fd998c261202060000010203d1fcd607e8ef9204b227f810a09c019f9c01a09c019f9c01dfd70280fa01da03e401fe01e201f128c801c801c801c80107c801c801c801c801aa2ac801c801c801c801c319000201238f2bdf12f2020000e601f10200");
+        // Without them: as version 6 (and 7).
+        let three = [rs[0].clone(), rs[1].clone(), rs[4].clone()];
+        let bare: Vec<Rec> = three.iter().map(|r| Rec { wz: None, ca: None, ..r.clone() }).collect();
         assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000101020303030903001010030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e201c801c801c801c8010201238f2bdf12f2020000e601f10200");
     }
 }
