@@ -45,7 +45,9 @@ else {
   inTiles = sets.map((set) => { const a = shared(set.size); let i = 0; for (const x of set) a[i++] = x; return sortedIn(a.sort()); });
 }
 const TYPES = ['node', 'way', 'relation'];
-const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
+// Tags that say nothing about a feature (geodesk:duplicate and geodesk:orphan: GeoDesk's, on
+// untagged nodes, not OpenStreetMap's).
+const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$/;
 const clean = (tags) => { const o = {}; let n = 0; for (const k in tags) if (k !== '' && !NOISE.test(k)) { o[k] = tags[k]; n++; } return n ? o : null; };
 const isBuilding = (t) => t.building !== undefined || t['building:part'] !== undefined;
 const r5 = (v) => Math.round(v * 1e5) / 1e5;

@@ -21,7 +21,7 @@ const sample = local ? tips : [...new Set(Array.from({ length: N }, () => tips[M
 class W { constructor() { this.a = []; } v(n) { n = Math.floor(n); while (n >= 128) { this.a.push((n % 128) | 128); n = Math.floor(n / 128); } this.a.push(n); }
   s(n) { this.v(n < 0 ? -2 * n - 1 : 2 * n); } str(x) { const b = Buffer.from(x); this.v(b.length); for (const c of b) this.a.push(c); } }
 
-const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*)$/;
+const NOISE = /^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$/;
 const isBuilding = (t) => t.building !== undefined || t['building:part'] !== undefined;
 /** Douglas-Peucker on a flat [x, y, ...] array, tolerance in the same units. */
 function simplify(c, tol) {
