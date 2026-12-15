@@ -24,7 +24,7 @@
 &lt;p&gt;Well.&lt;/p&gt;
 &lt;p&gt;Exit GOB mode.&lt;/p&gt;
 &lt;p&gt;Enter Goblin mode.&lt;/p&gt;
-&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-mode-before-after.ec278ceff9.webp&quot; alt=&quot;Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 1.7 MB.&quot; width=&quot;1720&quot; height=&quot;742&quot;&gt;&lt;/figure&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp&quot; alt=&quot;Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.&quot; width=&quot;1720&quot; height=&quot;742&quot;&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;about-goblin-mode&quot;&gt;About Goblin mode&lt;/h2&gt;
 &lt;p&gt;A goblin is &amp;quot;a grotesque creature often depicted as a troublemaker&amp;quot;. Yeah, sounds about right for what we&amp;#39;re going to do.&lt;/p&gt;
 &lt;p&gt;The basic premise: how can we make the GOB file worse -- but not too much worse! -- so as to make things faster?&lt;/p&gt;

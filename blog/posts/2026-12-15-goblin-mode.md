@@ -22,7 +22,7 @@ Exit GOB mode.
 
 Enter Goblin mode.
 
-![Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 1.7 MB.](https://files.furfle.com/site/blog/goblin-mode-before-after.ec278ceff9.webp "none")
+![Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.](https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp "none")
 
 ## About Goblin mode
 
