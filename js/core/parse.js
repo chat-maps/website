@@ -195,7 +195,14 @@ export function parseRequest(catalog, spec, text, places = []) {
   const nameLength = (p) => normalize(p.said || p.name).split(" ").length;
   // (A place called just "Downtown", Vancouver's, is the word: "bike lanes in downtown chicago".)
   const justDowntown = (p) => DOWNTOWN.some((w) => w.join(" ") === normalize(p.said || p.name));
-  for (const p of [...places, ...current].filter((p) => !justDowntown(p)).sort((a, b) => nameLength(b) - nameLength(a))) {
+  // "uptown waterloo": Waterloo's downtown, as it's called there, when no Uptown
+  // in Waterloo was found ("uptown charlotte", said with its city, was), not
+  // an Uptown elsewhere (Chicago's, #262).
+  const sayings = [...places, ...current].map((p) => normalize(p.said || p.name).split(" "));
+  const before = (i) => sayings.some((name) => name.every((w, k) => normalize(words[i + k] || "") === w));
+  const uptowns = new Set(words.flatMap((w, i) => (w === "uptown" && before(i + 1) ? [i] : [])));
+  const strayUptown = (p) => uptowns.size && normalize(p.said || p.name) === "uptown";
+  for (const p of [...places, ...current].filter((p) => !justDowntown(p) && !strayUptown(p)).sort((a, b) => nameLength(b) - nameLength(a))) {
     const name = normalize(p.said || p.name).split(" ");
     for (let i = 0; i + name.length <= words.length; i++) {
       if (free(i, name.length) && name.every((w, k) => normalize(words[i + k]) === w)) {
@@ -217,6 +224,7 @@ export function parseRequest(catalog, spec, text, places = []) {
       downtown = true;
     }
   }
+  for (const i of uptowns) if (free(i, 1)) { mark(i, 1, { downtown: true }); downtown = true; }
 
   // "by frequency", "by how often they run"; "bus frequencies" (not "high
   // frequency buses", which are the frequent ones).

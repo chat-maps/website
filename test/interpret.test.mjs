@@ -312,6 +312,18 @@ test("downtown: the area's downtown, not a name to look for (#88)", async () => 
   assert.deepEqual(spec2.places.map((p) => p.name), ["Chicago"]);
 });
 
+test("uptown waterloo: Waterloo's downtown, not Chicago's Uptown and Waterloo (#262)", async () => {
+  const spec = emptySpec();
+  let out = await interpret({ catalog, spec, text: "cafes in uptown waterloo", fetch: places, near: [-80.52, 43.46] });
+  assert.equal(out.changes.downtown, true);
+  assert.deepEqual(spec.places.map((p) => p.name), ["Waterloo"]);
+  // An Uptown in the city said: that one.
+  const spec2 = emptySpec();
+  out = await interpret({ catalog, spec: spec2, text: "cafes in uptown charlotte", fetch: places });
+  assert.equal(out.changes.downtown, false);
+  assert.deepEqual(spec2.places.map((p) => [p.name, p.context]), [["Uptown", "Charlotte, North Carolina, United States"]]);
+});
+
 test("'cafes open now' after 'parks' adds cafes open now, not a filter on the parks (#102)", async () => {
   const { fieldsFor } = await import("../js/plugins/index.js");
   const fields = (l) => fieldsFor(l);
