@@ -1611,6 +1611,19 @@ function hereHTML(hits, sel) {
   return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }))}</div>`;
 }
 
+// Lng/lat to screen px, as map.project, for many points: on a flat map (no tilt
+// or turn), Web Mercator by hand, without map.project's work for each point
+// (a country's outline under a click: tens of thousands of them).
+function screenProjector() {
+  if (map.getPitch() !== 0 || map.getBearing() !== 0) return (c) => { const q = map.project(c); return [q.x, q.y]; };
+  const world = 512 * 2 ** map.getZoom();
+  const mx = (lng) => ((lng + 180) / 360) * world;
+  const my = (lat) => { const s = Math.sin((Math.max(-85.051129, Math.min(85.051129, lat)) * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world; };
+  const c = map.getCenter(), { clientWidth: w, clientHeight: h } = map.getContainer();
+  const ox = mx(c.lng) - w / 2, oy = my(c.lat) - h / 2;
+  return (p) => [mx(p[0]) - ox, my(p[1]) - oy];
+}
+
 async function whatsHere(e) {
   e.preventDefault?.();
   e.originalEvent?.preventDefault();
@@ -1621,27 +1634,47 @@ async function whatsHere(e) {
   const r = 12;
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
+  herePopup.options.anchor = undefined; // (where it fits, for this click)
   herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
-  const hitsOf = (features) => hitTest(features, (c) => { const q = map.project(c); return [q.x, q.y]; }, [pt.x, pt.y]).slice(0, 15);
+  // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
+  // point: under the click, it's the basemap's shape drawn there, as far as it's drawn.)
+  const drawn = new Map();
+  for (const r of map.getSource("openmaptiles") ? map.queryRenderedFeatures([pt.x, pt.y]) : []) {
+    if (r.source === "openmaptiles" && r.id !== undefined && /Polygon/.test(r.geometry?.type || "")) drawn.set(r.id, r.geometry);
+  }
+  const shaped = (f) => {
+    if (f.geometry?.type !== "Point" || !f.properties["@tile"]) return f;
+    const g = f.properties["@tile"].map((id) => drawn.get(id)).find(Boolean);
+    return g ? { ...f, geometry: g } : f;
+  };
+  const hitsOf = (features) => hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y]).slice(0, 15);
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
   // (On the goblin sidecar, a quick first answer, then the long routes and huge shapes.)
   let things = null, bounds = null, failed = null, selId = null, partial = false;
+  // (Worked out once for what's come, not again on each pick from the list.)
+  let hitsFor = null, hitsAre = null;
   const render = () => {
     if (abort.signal.aborted) return;
     if (!things) return failed && herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
-    const hits = hitsOf([...things, ...(bounds || [])]);
+    if (hitsFor?.[0] !== things || hitsFor?.[1] !== bounds) { hitsFor = [things, bounds]; hitsAre = hitsOf([...things, ...(bounds || [])]); }
+    const hits = hitsAre;
     const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>'
       : partial ? '<div class="muted here-more">Looking up long routes and big areas…</div>' : "";
     // (What's picked stays picked as more comes.)
     if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
-    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON);
+    // (The list where it was scrolled to; the popup on the side it opened on.)
+    const scrolled = herePopup.getElement()?.querySelector(".here-list")?.scrollTop || 0;
+    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + (waiting || '<div class="here-more"></div>') + PIN_BUTTON);
     setPick(hits[i] || null);
     const el = herePopup.getElement();
+    const listEl = el?.querySelector(".here-list");
+    if (listEl) listEl.scrollTop = scrolled;
+    if (hits.length && !herePopup.options.anchor) herePopup.options.anchor = /maplibregl-popup-anchor-([a-z-]+)/.exec(el?.className || "")?.[1];
     el?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
     el?.querySelector(".here-pin")?.addEventListener("click", () => {
       herePopup.remove();
@@ -1650,8 +1683,15 @@ async function whatsHere(e) {
   };
   const t0 = performance.now();
   const done = (what, n) => logEvent("app", `what's here at ${e.lngLat.lat.toFixed(5)},${e.lngLat.lng.toFixed(5)}: ${n} ${what} in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  if (usingGoblin()) thingsIn(bbox, { signal: abort.signal, quick: true }).then((fs) => { if (things) return; things = fs; partial = true; done("features first", fs.length); render(); }, () => {});
-  thingsIn(bbox, { signal: abort.signal }).then((fs) => { things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
+  // (On the goblin sidecar: the deepest tile's first, then the tiles above it but
+  // their long routes and huge shapes, then everything. Each only if nothing fuller came.)
+  let stage = 0;
+  const first = (n, what) => (fs) => { if (stage >= n) return; stage = n; things = fs; partial = true; done(what, fs.length); render(); };
+  if (usingGoblin()) {
+    thingsIn(bbox, { signal: abort.signal, quick: "deepest" }).then(first(1, "features nearest"), () => {});
+    thingsIn(bbox, { signal: abort.signal, quick: true }).then(first(2, "features first"), () => {});
+  }
+  thingsIn(bbox, { signal: abort.signal }).then((fs) => { stage = 3; things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
   boundariesIn(bbox, { signal: abort.signal }).then((fs) => { bounds = fs; done("boundaries", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { bounds = []; logEvent("error", `what's here boundaries: ${err.message}`); render(); } });
 }
 map.on("contextmenu", whatsHere);

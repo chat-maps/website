@@ -241,8 +241,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // are read, each once, and only what's in one of them kept.
     async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, onProgress, signal } = {}) {
       const within = boxes ? (b) => boxes.some((x) => intersects(b, x)) : (b) => intersects(b, bbox);
-      const tiles = boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
-      const deepest = Math.max(...tiles.map((t) => t.zoom));
+      const all = boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
+      const deepest = Math.max(...all.map((t) => t.zoom));
+      // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
+      // small and near: the paths, shops and houses), before the tiles above them.
+      const tiles = quick === "deepest" ? all.filter((t) => t.zoom === deepest) : all;
       const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       // bytes, downloaded, requests: from reads (the part read here since the last count).
