@@ -2063,7 +2063,10 @@ function filterSection(l) {
   if (draft && !standing.some((f) => f.key === draft.field)) cards.push(cardFor(byKey(draft.field), null, null));
 
   // "+ Filter by…": the fields not filtered yet (a number may take a second bound).
-  const free = fields.filter((f) => f.type === "number" ? where.filter((w) => w.field === f.key).length < 2 : !where.some((w) => w.field === f.key))
+  // (Not a number none of its things has: a points layer's area.)
+  const feats = state.data.get(l.id)?.features || [];
+  const anyNumber = (f) => feats.some((x) => Number.isFinite(x.properties?.[f.prop]));
+  const free = fields.filter((f) => f.type === "number" ? where.filter((w) => w.field === f.key).length < 2 && anyNumber(f) : !where.some((w) => w.field === f.key))
     .filter((f) => f.key !== draft?.field && !standing.includes(f));
   const hint = (f) => { const k = filterCard(f).kind; if (k === "number") return "a number"; if (k === "text") return "blank or not"; const n = choicesOf(f).filter((c) => c.count).length; return `${n} choice${n === 1 ? "" : "s"}`; };
   const adder = free.length ? el("select", { class: "fby", title: "show only the ones that pass a test on one of the layer's facts", onchange: (e) => { filterDraft = { layer: l.id, field: e.target.value }; renderPanel(); } },
