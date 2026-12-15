@@ -286,7 +286,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             properties["@tile"] = ids;
             stats.fromTiles++;
           }
-          if (r.m) properties["@members"] = r.m.map(([mt, mid, role]) => `${TYPES[mt]}/${mid}${role ? ` ${role}` : ""}`);
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.get(key);
           if (huge) shapes.push([f, r, huge]);
