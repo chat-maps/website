@@ -7,7 +7,8 @@
 // Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT; its own:
 // TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048; for
 // build.mjs's TILE_CACHE, a count of tiles), POINT_CACHE_MB (tiles' tagged points kept
-// for the containment check, in MB; default 1024).
+// for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
+// for the tiles they're in, in MB; default 512).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
 
@@ -366,7 +367,9 @@ fn main() {
     }
     let tile_mb = env_num("TILE_CACHE_MB", 2048.0);
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
-    let ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles);
+    let rel_mb = env_num("REL_CACHE_MB", 512.0);
+    let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
+    let ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
     let stats = Stats::default();
     let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
     let n_tips = tips.len();
@@ -530,6 +533,16 @@ fn main() {
         ld(&ts.peak_bytes) as f64 / 1e6,
         held_bytes as f64 / 1e6,
         ld(&ts.decode_ns) as f64 / 1e9
+    );
+    let rs = &ctx.rels;
+    let (held_rels, held_rel_bytes) = rs.len();
+    eprintln!(
+        "relation cache ({rel_mb} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {held_rels} relations ({:.0} MB) at the end",
+        ld(&rs.hits),
+        ld(&rs.misses),
+        ld(&rs.evictions),
+        ld(&rs.peak_bytes) as f64 / 1e6,
+        held_rel_bytes as f64 / 1e6
     );
     eprintln!("all {:.1} s, {jobs} threads", t0.elapsed().as_secs_f64());
 }
