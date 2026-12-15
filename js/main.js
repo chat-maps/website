@@ -1720,7 +1720,35 @@ async function whatsHere(e) {
   thingsIn(bbox, { signal: abort.signal }).then((fs) => { stage = 3; things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
   boundariesIn(bbox, { signal: abort.signal }).then((fs) => { bounds = fs; done("boundaries", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { bounds = []; logEvent("error", `what's here boundaries: ${err.message}`); render(); } });
 }
-map.on("contextmenu", whatsHere);
+// A long press is a phone's right-click. (iPhones send no contextmenu; Android
+// sends one too, which is then skipped.)
+const LONG_PRESS_MS = 500, LONG_PRESS_SLOP = 10;
+let press = null, pressedAt = 0;
+map.on("contextmenu", (e) => { if (Date.now() - pressedAt < 1000) { e.preventDefault?.(); e.originalEvent?.preventDefault(); return; } whatsHere(e); });
+map.on("touchstart", (e) => {
+  clearTimeout(press?.timer);
+  press = null;
+  if (e.originalEvent.touches.length !== 1) return;
+  const start = e.point;
+  press = { start, timer: setTimeout(() => {
+    press.fired = true;
+    pressedAt = Date.now();
+    whatsHere({ point: start, lngLat: map.unproject(start) });
+  }, LONG_PRESS_MS) };
+});
+map.on("touchmove", (e) => {
+  if (!press || press.fired) return;
+  if (e.originalEvent.touches.length !== 1 || Math.hypot(e.point.x - press.start.x, e.point.y - press.start.y) > LONG_PRESS_SLOP) { clearTimeout(press.timer); press = null; }
+});
+const endPress = (e) => {
+  if (!press) return;
+  clearTimeout(press.timer);
+  // (The lift after a long press is not a tap: no click to close the popup.)
+  if (press.fired) e.originalEvent?.preventDefault();
+  press = null;
+};
+map.on("touchend", endPress);
+map.on("touchcancel", endPress);
 
 // Side-by-side pieces and the streets they run on, worked out once per loaded layer.
 const bundleCache = new WeakMap();
