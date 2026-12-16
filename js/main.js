@@ -1678,8 +1678,9 @@ async function whatsHere(e) {
   // outline is the basemap's building under the click, and the lookup reaches all of it.)
   let building = null;
   for (const r of map.getSource("openmaptiles") ? map.queryRenderedFeatures([pt.x, pt.y]) : []) {
-    if (r.source !== "openmaptiles" || !/Polygon/.test(r.geometry?.type || "")) continue;
-    if (r.id !== undefined) drawn.set(r.id, r.geometry);
+    if (r.source !== "openmaptiles" || !/Polygon|LineString/.test(r.geometry?.type || "")) continue;
+    if (r.id !== undefined && !drawn.has(r.id)) drawn.set(r.id, r.geometry);
+    if (!/Polygon/.test(r.geometry.type)) continue;
     if (!building && r.sourceLayer === "building") {
       const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
       building = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h))) || null;
@@ -1716,6 +1717,16 @@ async function whatsHere(e) {
         if (q) { drawn.set(r.id, { type: "Polygon", coordinates: q }); want.delete(r.id); }
       }
     }
+    // (A line: its pieces in the tiles, which hitTest measures from.)
+    const pieces = new Map();
+    for (const sl of ["transportation", "waterway", "aeroway"]) {
+      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: sl, filter: ["in", ["id"], ["literal", [...want]]] })) {
+        if (!want.has(r.id) || !/LineString/.test(r.geometry?.type || "")) continue;
+        if (!pieces.has(r.id)) pieces.set(r.id, []);
+        pieces.get(r.id).push(...(r.geometry.type === "LineString" ? [r.geometry.coordinates] : r.geometry.coordinates));
+      }
+    }
+    for (const [id, lines] of pieces) drawn.set(id, { type: "MultiLineString", coordinates: lines });
   };
   // The one picked, drawn: a sidecar's road or path along the basemap's line of the same
   // kind (js/core/snap.js), where there's one all the way.

@@ -301,9 +301,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (r.ca !== undefined) properties["@area"] = codeArea(r.ca);
           if (r.cl !== undefined) properties["@length"] = codeArea(r.cl); // (a stream's, in metres)
           if (r.tl) {
-            // The tiles' IDs for this feature, and for a relation its members too.
+            // The tiles' IDs for this feature, and for a relation its members too, but not
+            // its holes ("inner": a garden in a wood is no part of the wood).
             const ids = SUFFIX[type].map((s) => r.id * 10 + s);
-            if (r.m) for (const [mt, mid] of r.m) for (const s of SUFFIX[TYPES[mt]]) ids.push(mid * 10 + s);
+            if (r.m) for (const [mt, mid, role] of r.m) if (role !== "inner") for (const s of SUFFIX[TYPES[mt]]) ids.push(mid * 10 + s);
             properties["@tile"] = ids;
             stats.fromTiles++;
           }
