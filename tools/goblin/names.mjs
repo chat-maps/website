@@ -25,7 +25,8 @@
 // BBOX=west,south,east,north: only the tiles that touch this box (one province of a planet).
 // PAGE=n: entries a list holds (default js/goblin/names.js PAGE; fewer, to test lists of lists).
 import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync, mkdtempSync, rmSync } from "node:fs";
-import { gzipSync, gunzipSync, zstdCompressSync, constants as zlibConstants } from "node:zlib";
+import { gzipSync, gunzipSync, zstdCompress, constants as zlibConstants } from "node:zlib";
+import { promisify } from "node:util";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
@@ -39,7 +40,7 @@ import { mallPhrase } from "../../js/plugins/within/index.js";
 import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE as PAGE_DEFAULT, TOP_ZOOMS, LOCAL_ZOOM, NAMED_BLOCKS, nameKeys, cellOf, plainStreet, keyStreet, cellCorner, nameFeature } from "../../js/goblin/names.js";
 const PAGE = +(process.env.PAGE || PAGE_DEFAULT);
 
-const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8 };
+const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8 };
 const NAMES = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const [src, out] = isMainThread ? process.argv.slice(2) : workerData.args;
 if (!src || !out) throw new Error("usage: node tools/goblin/names.mjs SIDECAR_DIR OUTDIR");
@@ -106,11 +107,14 @@ function rowsOf(t, fds) {
   const names = [], addrs = [], lines = [];
   let at = t.offset + t.head + (t.wayNames || 0);
   const recs = [];
-  for (const n of t.chunks) {
-    const start = at;
-    at += n;
-    if (n) for (const r of decodeTile(gunzipSync(read(start, n)), codec)) recs.push(r);
-  }
+  // (goblin-10: a tile's poi in pieces, each gzipped apart, t.pieces their sizes.)
+  t.chunks.forEach((n, i) => {
+    for (const m of i === 0 && t.pieces ? t.pieces : [n]) {
+      const start = at;
+      at += m;
+      if (m) for (const r of decodeTile(gunzipSync(read(start, m)), codec)) recs.push(r);
+    }
+  });
   const whereOf = whereFinder(recs);
   {
     for (const r of recs) {
@@ -207,6 +211,8 @@ if (!isMainThread) {
     throw new Error("names: needs the zstd command, to train each table's dictionary (apt install zstd)");
   }
   const JOBS = Number(process.env.JOBS) || cpus().length;
+  // (Blocks compress on libuv's threads, as many as JOBS: set before it starts them.)
+  process.env.UV_THREADPOOL_SIZE ||= String(JOBS);
   const box = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
   if (box && (box.length !== 4 || box.some((v) => !Number.isFinite(v)))) throw new Error(`BBOX=${process.env.BBOX}: want west,south,east,north`);
   const picked = index.tiles.map((t, k) => k).filter((k) => {
@@ -236,7 +242,7 @@ if (!isMainThread) {
   // (Rows as strings sort by their keys: a key has no tab, and a tab sorts before what's in keys.)
   for (const r of mergeLines(lines)) names.push(r);
   lines.length = 0;
-  const allRows = dedupe(names).sort();
+  const allRows = dedupe(names.sort()); // (sorted first, so which of two alike rows stays is not up to which worker was first)
   // A later word of so many names that a search would read more than NAMED_BLOCKS blocks
   // of them ("road", "park"): no search reads them, so they aren't written. (A name that's
   // just the word, or starts with it, still is.)
@@ -290,7 +296,7 @@ if (!isMainThread) {
     }
   }
   topRows.sort();
-  const addrRows = dedupe(addrs).sort();
+  const addrRows = dedupe(addrs.sort());
   mkdirSync(out, { recursive: true });
   const PART_MAX = +(process.env.PART_MAX || 4e6);
   // A row as written: its kind as its code; a local or top row's place from its cell's corner
@@ -313,13 +319,9 @@ if (!isMainThread) {
   // A table: blocks of rows, then pages of [first key, offset, length] per block, and
   // while there are more than PAGE pages, lists of them the same way; the index has the
   // top list, and how many levels of lists are below it.
-  // A table's blocks of rows (their first key, their text), each to `fn`.
-  const eachBlock = (name, rows, fn) => {
+  // A table's blocks of rows: [first key, text] each.
+  function* blocksOf(name, rows) {
     let lines = [], raw = 0, prev = "", first = null;
-    const close = () => {
-      if (lines.length) fn(first, lines.join("\n"));
-      lines = []; raw = 0; prev = ""; first = null;
-    };
     for (const r of rows) {
       const tab = r.indexOf("\t"), key = r.slice(0, tab);
       if (first === null) first = key;
@@ -327,18 +329,19 @@ if (!isMainThread) {
       while (n < prev.length && n < key.length && prev[n] === key[n]) n++;
       const line = `${n}\t${encodeRow(name, r).slice(n)}`;
       lines.push(line); raw += line.length + 1; prev = key;
-      if (raw >= BLOCK) close();
+      if (raw >= BLOCK) { yield [first, lines.join("\n")]; lines = []; raw = 0; prev = ""; first = null; }
     }
-    close();
-  };
-  const write = (name, rows) => {
+    if (lines.length) yield [first, lines.join("\n")];
+  }
+  const compress = promisify(zstdCompress);
+  const write = async (name, rows) => {
     // Its dictionary first: a sample of its blocks, every `step`th (doubled as it fills).
     let samples = [], step = 1, k = 0;
-    eachBlock(name, rows, (first, text) => {
-      if (k++ % step) return;
+    for (const [, text] of blocksOf(name, rows)) {
+      if (k++ % step) continue;
       samples.push(text);
       if (samples.length === SAMPLES * 2) { samples = samples.filter((_, i) => i % 2 === 0); step *= 2; }
-    });
+    }
     const dict = trainDict(samples.filter((_, i) => i % Math.ceil(samples.length / SAMPLES) === 0));
     samples = null;
     const zstd = { ...(dict ? { dictionary: dict } : {}), params: { [zlibConstants.ZSTD_c_compressionLevel]: LEVEL } };
@@ -354,8 +357,17 @@ if (!isMainThread) {
       writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length];
     };
     const dictAt = dict ? put(gzipSync(dict, { level: 9 })) : null;
+    // Blocks compressed a batch at a time, side by side (libuv's threads), written in order.
     const blocks = [];
-    eachBlock(name, rows, (first, text) => blocks.push([first, ...put(zstdCompressSync(text, zstd))]));
+    let batch = [];
+    const flush = async () => {
+      // (Its size given, so that the frame says it, as a whole one compressed at once would.)
+      const done = await Promise.all(batch.map(([, text]) => { const b = Buffer.from(text); return compress(b, { ...zstd, pledgedSrcSize: b.length }); }));
+      done.forEach((buf, i) => blocks.push([batch[i][0], ...put(buf)]));
+      batch = [];
+    };
+    for (const b of blocksOf(name, rows)) if (batch.push(b) === 256) await flush();
+    await flush();
     let list = blocks, levels = 0;
     do {
       const up = [];
@@ -366,6 +378,6 @@ if (!isMainThread) {
     console.log(`${name}: ${rows.length} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB${dict ? `, a ${(dict.length / 1024).toFixed(0)} kB dictionary` : ""}`);
     return { parts, rows: rows.length, levels, ...(dictAt ? { dict: dictAt } : {}), pages: list };
   };
-  const tables = { names: write("names", nameRows), local: write("local", localRows), top: write("top", topRows), addr: write("addr", addrRows) };
+  const tables = { names: await write("names", nameRows), local: await write("local", localRows), top: await write("top", topRows), addr: await write("addr", addrRows) };
   writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-4", source: index.source || null, sidecar: index.format, kinds, tables }));
 }

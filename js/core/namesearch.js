@@ -21,21 +21,24 @@ export function nameSearch(base, options) {
     /** Places to suggest for "pin <typed>" (js/core/pins.js nameSuggestions picks among
      *  them): in a town or a city, every place of the area whose name has a word starting
      *  so (from the local table, by its map cells), so that typing on never finds more; in
-     *  a bigger area, or a cell with too many to read, the likeliest (the top table). */
+     *  a bigger area, or a cell with too many to read, the likeliest (the top table). From two
+   *  letters ("td"); at two, none if there are too many to read (the top table's are by three). */
     async like(typed, { bbox, area = null, near }) {
       const q = norm(typed).trim();
-      if ([...q].length < 3) return [];
+      const n = [...q].length;
+      if (n < 2) return [];
       const ix = await open();
       const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`)))).flatMap((r) => r.rows).filter((x) => nameKeysStartingWith(x, q));
       const cells = localCells(ix, bbox, near);
       let rows;
       if (cells) {
         const found = await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { maxBlocks: LOCAL_BLOCKS })));
-        rows = found.some((r) => r.more) ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
+        const more = found.some((r) => r.more);
+        rows = more && n < 3 ? [] : more ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
       } else {
         // Every place so called, if they're few enough to read; else the likeliest.
-        const [all, likely] = await Promise.all([ix.search("names", q), [...q].length === 3 ? top() : null]);
-        rows = !all.more ? all.rows : likely || (await top());
+        const [all, likely] = await Promise.all([ix.search("names", q), n === 3 ? top() : null]);
+        rows = !all.more ? all.rows : n < 3 ? [] : likely || (await top());
       }
       return rows.filter((r) => +r.flags & 2).map(nameFeature).filter((f) => within(f, bbox, area));
     },

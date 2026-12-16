@@ -1562,7 +1562,8 @@ function setupPinSuggest() {
     // "pin huro…": places by name.
     const name = !want ? pinNameIn(input.value) : null;
     if (!names && /^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
-    if (name && !/^\d/.test(name) && name.trim().length >= 3) return suggestNames();
+    // (From two letters with the name index, "pin td": it read them ahead. Without, three.)
+    if (name && !/^\d/.test(name) && name.trim().length >= (names ? 2 : 3)) return suggestNames();
     // Short of three letters: the index read ahead, so the first suggestions wait for one read.
     if (names && input.value.trim().length <= 3) prepareNames();
     if (names && /^\s*pin\s/i.test(input.value)) names.warm(name || "", { bbox: box(), near: map.getCenter().toArray() }).catch(() => {});

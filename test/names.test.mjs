@@ -2,7 +2,7 @@
 // built from a small packed sidecar, read back by byte range.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,17 +13,29 @@ import { cellOf, nameKeys } from "../js/goblin/names.js";
 import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
 
-// A sidecar of one tile round Waterloo, its records in one theme.
-function sidecar(records, env = {}) {
+// A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: as goblin-10,
+// the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
+function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "names-src-"));
-  const chunk = gzipSync(encodeTile(records, 8));
-  writeFileSync(join(dir, "tiles.pack"), chunk);
-  const tile = { tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset: 0, head: 0, wayNames: 0, chunks: [chunk.length, 0, 0, 0, 0, 0, 0], bytes: chunk.length };
-  writeFileSync(join(dir, "index.json"), JSON.stringify({ format: "goblin-9", tiles: [tile], parts: [{ file: "tiles.pack", start: 0 }] }));
+  const bufs = [], ts = [];
+  for (const recs of [records, ...tiles]) {
+    const offset = bufs.reduce((n, b) => n + b.length, 0);
+    const parts = pieces ? Array.from({ length: pieces }, (_, i) => gzipSync(encodeTile(recs.filter((_, j) => j % pieces === i), 8))) : [gzipSync(encodeTile(recs, 8))];
+    const n = parts.reduce((m, b) => m + b.length, 0);
+    bufs.push(...parts);
+    ts.push({ tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset, head: 0, wayNames: 0, chunks: [n, 0, 0, 0, 0, 0, 0], ...(pieces ? { pieces: parts.map((b) => b.length) } : {}), bytes: n });
+  }
+  writeFileSync(join(dir, "tiles.pack"), Buffer.concat(bufs));
+  writeFileSync(join(dir, "index.json"), JSON.stringify({ format: pieces ? "goblin-10" : "goblin-9", tiles: ts, parts: [{ file: "tiles.pack", start: 0 }] }));
   const out = mkdtempSync(join(tmpdir(), "names-out-"));
   execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
   return out;
 }
+// Every file a build wrote, as one string to compare (but which sidecar format it was from).
+const allOf = (o) => readdirSync(o).sort().map((f) => {
+  if (f === "index.json") return JSON.stringify({ ...JSON.parse(readFileSync(join(o, f), "utf8")), sidecar: null });
+  return `${f}:${readFileSync(join(o, f)).toString("base64")}`;
+}).join("\n");
 // fetch for files in a folder, with Range (and file: URLs: the zstd decoder's wasm).
 const fileFetch = (dir) => async (url, { headers = {} } = {}) => {
   const path = String(url).startsWith("file:") ? fileURLToPath(url) : join(dir, new URL(url).pathname.split("/").pop());
@@ -52,6 +64,7 @@ const RECORDS = [
   { t: "w", id: 90000, tags: { highway: "secondary", name: "University Avenue" }, p: [-80.542, 43.4705], g: { type: "LineString", coordinates: [[-80.545, 43.4705], [-80.539, 43.4705]] } },
   { t: "w", id: 90001, tags: { shop: "mall", name: "Fairview Park" }, p: [-80.47, 43.42], g: { type: "Polygon", coordinates: [[[-80.472, 43.418], [-80.468, 43.418], [-80.468, 43.422], [-80.472, 43.422], [-80.472, 43.418]]] } },
   pt(90002, -80.47, 43.42, { amenity: "cafe", name: "Second Cup" }),
+  pt(90003, -80.535, 43.468, { amenity: "bank", name: "TD", alt_name: "TD Canada Trust" }), // a name of two letters
   // A town's worth of cafés, each its own name.
   ...Array.from({ length: 900 }, (_, i) => pt(50000 + i, -80.46 + (i % 30) * 0.001, 43.43 + Math.floor(i / 30) * 0.001, { amenity: "cafe", name: `Corner Cafe ${i}` })),
   // "central" as in Waterloo: too many across the province to read, and in the city a
@@ -96,6 +109,8 @@ test("names: suggestions as typed, by any of a place's names, any word of it", a
   assert.deepEqual(await sug("egg"), [["Break", "Egg Fountain"]]); // three letters: from the best of the cell
   assert.deepEqual(await sug("fount"), [["Break", "Egg Fountain"]]); // a later word
   assert.deepEqual(await sug("dana p"), [["Dana Porter Library", undefined]]);
+  assert.deepEqual(await sug("td"), [["TD", undefined]]); // two letters
+  assert.deepEqual(await sug("t"), []); // one: not yet
   assert.deepEqual(suggestionLines(nameSuggestions(await search.like("egg f", { bbox, near }), "egg f")).map((l) => l.name), ["Break (Egg Fountain)"]);
   assert.deepEqual(await search.like("egg", { bbox: [-79.5, 43.6, -79.3, 43.8], near: [-79.4, 43.7] }), []); // not in Toronto
   // A place with a size, in a small box round it (only its square's middle need be in it).
@@ -179,6 +194,17 @@ test("names: BBOX builds from only the tiles that touch it", () => {
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
 });
 
+test("names: a goblin-10 tile, its poi in pieces, gives what the same poi in one chunk does", () => {
+  assert.equal(allOf(sidecar(RECORDS, {}, { pieces: 3 })), allOf(sidecar(RECORDS)));
+});
+
+test("names: of two alike rows from two tiles, the same one is kept whichever tile is read first", () => {
+  // The same address 10 m apart: one row is kept, and not by which tile came first.
+  const a = [pt(91001, -80.5201, 43.4701, { "addr:housenumber": "27", "addr:street": "Kent Avenue" })];
+  const b = [pt(91002, -80.5202, 43.4702, { "addr:housenumber": "27", "addr:street": "Kent Avenue" })];
+  assert.equal(allOf(sidecar(a, {}, { tiles: [b] })), allOf(sidecar(b, {}, { tiles: [a] })));
+});
+
 // A table's bytes at an offset, from the part that holds them.
 const bytesAt = (dir, t, [, offset, length]) => {
   const part = t.parts.findLast((p) => p.start <= offset);
@@ -257,4 +283,15 @@ test("names: a read that fails is read again when next asked: a list's, a dictio
   await assert.rejects(s.named("field 123 creek", {}));
   down = false;
   assert.deepEqual((await s.named("field 123 creek", {})).map((f) => f.properties.name), ["Field 123 Creek"]);
+});
+
+test("zstd: a frame decoded with and without a dictionary; one that doesn't say its size, refused so", async () => {
+  const { zstdDecoder } = await import("../js/goblin/zstd.js");
+  const { zstdCompressSync, zstdCompress } = await import("node:zlib");
+  const z = await zstdDecoder(readFileSync(new URL("../js/goblin/zstddec.wasm", import.meta.url)));
+  const text = Buffer.from("35\tDekay Street\tKitchener\n".repeat(50)), dictionary = Buffer.from("Dekay Street\tKitchener\n".repeat(40));
+  assert.equal(Buffer.from(z.decode(zstdCompressSync(text))).toString(), text.toString());
+  assert.equal(Buffer.from(z.decode(zstdCompressSync(text, { dictionary }), z.dictionary(dictionary))).toString(), text.toString());
+  const unsized = await new Promise((ok, no) => zstdCompress(text, (e, b) => (e ? no(e) : ok(b))));
+  assert.throws(() => z.decode(unsized), /not a frame of known size/);
 });

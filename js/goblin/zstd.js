@@ -19,8 +19,8 @@ export async function zstdDecoder(wasm) {
       return d;
     },
     decode(bytes, dictionary = 0) {
-      const size = Number(z.size(put(bytes), bytes.length));
-      if (!(size < 2 ** 31)) throw new Error("zstd: not a frame of known size");
+      const size = Number(BigInt.asUintN(64, BigInt(z.size(put(bytes), bytes.length))));
+      if (!(size < 2 ** 31)) throw new Error("zstd: not a frame of known size"); // (or not a frame)
       const at = put(bytes, size), n = z.decompress(dictionary, at + bytes.length, size, at, bytes.length);
       if (n !== size) throw new Error("zstd: corrupt frame");
       return new Uint8Array(z.memory.buffer).slice(at + bytes.length, at + bytes.length + n);

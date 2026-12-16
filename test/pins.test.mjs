@@ -460,7 +460,7 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
   assert.deepEqual(nameSuggestions(fs, "huro").map((c) => c.label), ["Huron Natural Area", "Lake Huron Public School", "Café Huronia"]);
   assert.deepEqual(nameSuggestions(fs, "schn").map((c) => c.label), ["Joseph Schneider Haus"]);
   assert.deepEqual(nameSuggestions(fs, "cafe hu").map((c) => c.label), ["Café Huronia"]); // accents and case don't matter
-  assert.deepEqual(nameSuggestions(fs, "hu"), []); // too short to say
+  assert.deepEqual(nameSuggestions(fs, "h"), []); // too short to say (two letters are enough: js/main.js asks so with the name index)
   assert.deepEqual(nameSuggestions(fs, "aron"), []); // only at the start of a word
   // Named just as typed, before better-known places called after it (issue #134).
   const jb = [
