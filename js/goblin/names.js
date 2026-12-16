@@ -1,0 +1,262 @@
+// A sidecar's name index (tools/goblin/names.mjs, #334): sorted keys in zstd
+// blocks (each table with its own dictionary), read by byte range, so a name or an address is found by reading a block or
+// two, not the tiles. What the build and the reader share, and the reader.
+import { norm } from "../core/filters.js";
+import { zstdDecoder } from "./zstd.js";
+
+// The decoder's wasm, beside this file: found from js/core/ too, where the page's bundle is
+// (tools/build.mjs BUNDLE_DIR).
+const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
+
+// What a row holds after its key, in order.
+// flags: 1 known to Wikidata, 2 a place pins suggest; area: log2 of its box's m² (0: a point);
+// addr: its house number and street ("1 Austin Terrace"), which tells places of a name apart.
+export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "where", "x", "y"];
+export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
+export const BLOCK = 8000; // a block's rows, in characters before compression
+export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
+// Blocks a search for a name reads at most: a word on more names than that (a name's
+// later word: "road", "park") isn't a key of the names table (tools/goblin/names.mjs).
+export const NAMED_BLOCKS = 256;
+// The zooms of the top table's cells: a province's, a city's, a town's (z12 ~ 10 km).
+export const TOP_ZOOMS = [8, 10, 12];
+// The zoom of the local table's cells (z10: about 40 by 30 km in Ontario), and how many
+// of them an area may cover to be looked up in it.
+export const LOCAL_ZOOM = 10, LOCAL_MAX = 9;
+// The tag that says what a place is (the first of these it has).
+export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
+const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
+let segmenter = null;
+
+/** A name's keys: from each of its words on ("egg fountain", "fountain"); text
+ *  written without spaces from each word Intl.Segmenter finds in it. */
+export function nameKeys(v) {
+  const t = norm(v).trim();
+  if (!t) return [];
+  const out = new Set();
+  if (CJK.test(t) && typeof Intl?.Segmenter === "function") {
+    segmenter ||= new Intl.Segmenter("ja", { granularity: "word" });
+    for (const g of segmenter.segment(t)) if (g.isWordLike) out.add(t.slice(g.index).trim());
+  } else {
+    const ws = t.split(" ");
+    ws.forEach((_, i) => out.add(ws.slice(i).join(" ")));
+  }
+  return [...out];
+}
+
+/** A street as an address key has it ("Dekay St." → "dekay st"). */
+export const plainStreet = (s) => norm(s).trim();
+/** A street as most are written, from its key ("dekay street" → "Dekay Street"): an addr
+ *  row leaves out a street that's this. */
+export const keyStreet = (k) => k.replace(/(^|\s)(\S)/gu, (m, a, b) => a + b.toUpperCase());
+
+/** The corner of a map cell ("z/x/y", its west and south), in the rows' units (1e-5°):
+ *  the local and top tables' rows hold their places from their cell's corner. */
+export function cellCorner(cell) {
+  const [z, x, y] = cell.split("/").map(Number), n = 2 ** z;
+  return [Math.round((x / n) * 360e5 - 180e5), Math.round((Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / n))) * 180e5) / Math.PI)];
+}
+
+/** The z8 map cell (~110 km in Ontario) of a point, as the top table keys it: "70/93". */
+export function cellOf([lng, lat], zoom = 8) {
+  const n = 2 ** zoom, r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+  const x = Math.min(n - 1, Math.max(0, Math.floor(((lng + 180) / 360) * n)));
+  const y = Math.min(n - 1, Math.max(0, Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)));
+  return `${x}/${y}`;
+}
+
+/** The cells ("z/x/y") at `zoom` a box ([w, s, e, n]) covers, those nearest `near` first. */
+export function boxCells([w, s, e, n], near, zoom) {
+  const cells = new Map();
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
+    const p = [w + ((e - w) * i) / steps, s + ((n - s) * j) / steps];
+    const c = `${zoom}/${cellOf(p, zoom)}`;
+    const d = Math.hypot(p[0] - near[0], p[1] - near[1]);
+    if (!cells.has(c) || cells.get(c) > d) cells.set(c, d);
+  }
+  return [...cells].sort((a, b) => a[1] - b[1]).map(([c]) => c);
+}
+
+/** The top table's cells for a box ([w, s, e, n]): at the finest of TOP_ZOOMS where at
+ *  most `max` cover it, all of them ("z/x/y", those nearest `near` first); else the
+ *  `max` nearest at the coarsest. */
+export function cellsOf(box, near, max = 9) {
+  for (const z of [...TOP_ZOOMS].reverse()) {
+    const cells = boxCells(box, near, z);
+    if (cells.length <= max) return cells;
+  }
+  return boxCells(box, near, TOP_ZOOMS[0]).slice(0, max);
+}
+
+/**
+ * The index at `base` (a folder with index.json): search(table, prefix) reads the
+ * rows whose key starts with `prefix`, at most `maxBlocks` blocks of them (`more`:
+ * there were more). `traffic` adds up what was read: { bytes, requests }.
+ */
+export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}) {
+  const res = await fetchFn(`${base}/index.json`);
+  if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
+  const index = await res.json();
+  if (index.format !== "names-4") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  const traffic = { bytes: 0, requests: 0 };
+  const cache = new Map();
+  const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  // `length` bytes at `offset` of a table, from the part that holds them.
+  const read = (t, offset, length) => {
+    let part = t.parts[0];
+    for (const p of t.parts) if (p.start <= offset) part = p;
+    const file = part.file, at = offset - part.start;
+    const key = `${file}|${at}|${length}`;
+    if (!cache.has(key)) {
+      const p = (async () => {
+        const r = await fetchFn(`${base}/${file}?r=${at}-${length}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
+        if (r.status !== 206) throw new Error(`names: ${file}: HTTP ${r.status}`);
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        traffic.bytes += bytes.length; traffic.requests++;
+        return bytes;
+      })();
+      p.catch(() => cache.delete(key));
+      cache.set(key, p);
+    }
+    return cache.get(key);
+  };
+  // The entries of a sorted list ([first key, offset, length]) that can hold keys starting
+  // with p: from the last that starts before p (those starting with p itself may follow
+  // one that ends with p's rows), to the last starting before p's last possible key.
+  const span = (list, p) => {
+    const last = (test) => { let lo = 0, hi = list.length - 1, at = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (test(list[m][0])) { at = m; lo = m + 1; } else hi = m - 1; } return at; };
+    return list.slice(last((k) => k < p), last((k) => k < `${p}￿`) + 1);
+  };
+  const pages = new Map();
+  const pageOf = (t, [, offset, length]) => {
+    const key = `${t.parts[0].file}|${offset}`;
+    if (!pages.has(key)) {
+      const p = read(t, offset, length).then(async (b) => JSON.parse(await gunzip(b)));
+      p.catch(() => pages.delete(key)); // (read again when next asked: a failed read isn't kept)
+      pages.set(key, p);
+    }
+    return pages.get(key);
+  };
+  // Blocks side by side in the file read at once (one request for a run, not one each).
+  const readRuns = (t, blocks) => {
+    const partOf = (o) => t.parts.reduce((at, p, i) => (p.start <= o ? i : at), 0);
+    const runs = [];
+    for (const b of blocks) {
+      const run = runs.at(-1);
+      if (run && run.end === b[1] && partOf(b[1]) === run.part) run.blocks.push(b), (run.end = b[1] + b[2]);
+      else runs.push({ part: partOf(b[1]), start: b[1], end: b[1] + b[2], blocks: [b] });
+    }
+    for (const run of runs) {
+      const keyOf = (b) => `${t.parts[run.part].file}|${b[1] - t.parts[run.part].start}|${b[2]}`;
+      if (run.blocks.length < 2 || run.blocks.every((b) => cache.has(keyOf(b)))) continue;
+      const all = read(t, run.start, run.end - run.start);
+      for (const b of run.blocks) {
+        const key = keyOf(b);
+        if (cache.has(key)) continue;
+        const one = all.then((bytes) => bytes.slice(b[1] - run.start, b[1] - run.start + b[2])); // (a copy: decompressing a view can detach its buffer)
+        one.catch(() => cache.delete(key));
+        cache.set(key, one);
+      }
+    }
+  };
+  // zstd, once; each table's dictionary (at the start of its file, gzipped), once.
+  let zstd = null;
+  const decoder = () => (zstd ||= fetchFn(ZSTD_WASM).then((r) => {
+    if (!r.ok) throw new Error(`names: ${ZSTD_WASM}: HTTP ${r.status}`);
+    return r.arrayBuffer();
+  }).then(zstdDecoder).catch((err) => { zstd = null; throw err; }));
+  const dicts = new Map();
+  const dictOf = (t) => {
+    if (!t.dict) return Promise.resolve(0);
+    const key = t.parts[0].file;
+    if (!dicts.has(key)) {
+      const p = Promise.all([decoder(), read(t, t.dict[0], t.dict[1]).then(gunzipBytes)]).then(([z, bytes]) => z.dictionary(bytes));
+      p.catch(() => dicts.delete(key));
+      dicts.set(key, p);
+    }
+    return dicts.get(key);
+  };
+  const unzstd = async (t, bytes) => { const [z, d] = await Promise.all([decoder(), dictOf(t)]); return new TextDecoder().decode(z.decode(bytes, d)); };
+  // A block's rows, as written (tools/goblin/names.mjs encodeRow): a common kind as its
+  // number in index.kinds (base 36), a local or top row's place from its cell's corner,
+  // an address's number and street left out when its key says them.
+  const kinds = index.kinds || [];
+  const rowsOf = async (t, block, fields, table) => {
+    const text = await unzstd(t, await read(t, block[1], block[2]));
+    let prev = "";
+    return text.split("\n").map((line) => {
+      const t1 = line.indexOf("\t");
+      const shared = +line.slice(0, t1);
+      const f = line.slice(t1 + 1).split("\t");
+      const key = prev.slice(0, shared) + f[0];
+      prev = key;
+      const r = Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
+      if (table === "addr") {
+        const sp = key.indexOf(" ");
+        r.number ||= key.slice(0, sp);
+        r.street ||= keyStreet(key.slice(sp + 1));
+        return r;
+      }
+      if (r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
+      if (table === "local" || table === "top") {
+        const [cx, cy] = cellCorner(key.slice(0, key.indexOf("|")));
+        r.x = String(+r.x + cx); r.y = String(+r.y + cy);
+      }
+      return r;
+    });
+  };
+  // The blocks that can hold keys starting with `prefix`: down the lists of a table (its
+  // pages, and above as many pages, lists of them: index.json has the top one), at most
+  // `maxLists` lists at a level (more: null).
+  const blocksOf = async (t, prefix, maxLists = Infinity) => {
+    dictOf(t).catch(() => {}); // (its dictionary, read alongside its lists)
+    let list = t.pages;
+    for (let level = 0; level < (t.levels || 1); level++) {
+      const pick = span(list, prefix);
+      if (pick.length > maxLists) return null;
+      list = (await Promise.all(pick.map((e) => pageOf(t, e)))).flat();
+    }
+    return span(list, prefix);
+  };
+  // (With more than maxBlocks blocks to read: none of them, unless `partial`, the first maxBlocks.)
+  async function search(table, prefix, { maxBlocks = 64, partial = false } = {}) {
+    const t = index.tables[table];
+    if (!t) return { rows: [], more: false };
+    const fields = table === "addr" ? ADDR_FIELDS : NAME_FIELDS;
+    const blocks = await blocksOf(t, prefix);
+    const more = blocks.length > maxBlocks;
+    if (more && !partial) return { rows: [], more };
+    readRuns(t, blocks.slice(0, maxBlocks));
+    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table)))).flat().filter((r) => r.key.startsWith(prefix));
+    return { rows, more };
+  }
+  /** Reads ahead the pages for keys starting with `prefix`, if at most `maxPages` (a level). */
+  async function warm(table, prefix, { maxPages = 8 } = {}) {
+    const t = index.tables[table];
+    if (t) await blocksOf(t, prefix, maxPages);
+  }
+  return { index, search, warm, traffic };
+}
+
+/** A names row as a feature for js/core/pins.js: its names, kind and address, at its
+ *  point, or as a square of its size round it (so js/core/pins.js weighs a campus over a
+ *  building, and takes a neighbourhood's outline and its point for one place). */
+export function nameFeature(r) {
+  const [k, v] = r.kind ? [r.kind.slice(0, r.kind.indexOf("=")), r.kind.slice(r.kind.indexOf("=") + 1)] : [];
+  const sp = r.addr ? r.addr.indexOf(" ") : -1;
+  const address = sp > 0 ? { "addr:housenumber": r.addr.slice(0, sp), "addr:street": r.addr.slice(sp + 1) } : {};
+  const properties = { name: r.name, ...(r.also ? { alt_name: r.also } : {}), ...(k ? { [k]: v } : {}), ...(+r.flags & 1 ? { wikidata: "Q" } : {}), ...address };
+  // (Where it is, for a place with no address: "near King Street", worked out when built.)
+  const where = r.where ? { where: r.where } : {};
+  const x = +r.x / 1e5, y = +r.y / 1e5;
+  if (!+r.area) return { type: "Feature", properties, ...where, geometry: { type: "Point", coordinates: [x, y] } };
+  const half = Math.sqrt(2 ** +r.area) / 2, dy = half / 110540, dx = half / (111320 * Math.cos((y * Math.PI) / 180));
+  return { type: "Feature", properties, ...where, point: [x, y], geometry: { type: "Polygon", coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } };
+}
+
+/** An addr row as a feature for js/core/pins.js addressMatches. */
+export function addressFeature(r) {
+  return { type: "Feature", properties: { "addr:housenumber": r.number, "addr:street": r.street, ...(r.city ? { "addr:city": r.city } : {}) }, geometry: { type: "Point", coordinates: [+r.x / 1e5, +r.y / 1e5] } };
+}

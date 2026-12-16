@@ -429,6 +429,19 @@ test("pinning a name: the place called just that, not the many it's part of the 
   assert.equal(pinsForName(walmarts, "walmart").choices.length, 2);
 });
 
+test("chat: a name index, where there is one, finds the name to pin and gets the street of an address (#334)", async () => {
+  const spec = emptySpec();
+  const asked = [];
+  const lookup = async () => { throw new Error("not the tiles: the index"); };
+  const lookupPin = async (name) => (asked.push(name), /james bay/i.test(name) ? { features: JAMES_BAY } : null);
+  await interpret({ catalog, spec, text: "pin james bay", fetch: noPlaces, lookup, lookupPin });
+  assert.deepEqual(spec.pins, [{ lng: -123.3745, lat: 48.4135, label: "James Bay", note: "" }]);
+  assert.deepEqual(asked, ["james bay"]);
+  const streets = [];
+  await interpret({ catalog, spec: emptySpec(), text: "pin 35 dekay", fetch: noPlaces, findAddress: async (n, bbox, street) => (streets.push([n, street]), []) });
+  assert.deepEqual(streets, [["35", "dekay"]]);
+});
+
 test("finding a name reads every name a place goes by (#110)", () => {
   const named = makeFilter(["name", "vic west"]);
   assert.ok(named({ place: "neighbourhood", name: "Victoria West", loc_name: "Vic West" }));
@@ -459,7 +472,7 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
   assert.deepEqual(nameSuggestions(fs, "huro").map((c) => c.label), ["Huron Natural Area", "Lake Huron Public School", "Café Huronia"]);
   assert.deepEqual(nameSuggestions(fs, "schn").map((c) => c.label), ["Joseph Schneider Haus"]);
   assert.deepEqual(nameSuggestions(fs, "cafe hu").map((c) => c.label), ["Café Huronia"]); // accents and case don't matter
-  assert.deepEqual(nameSuggestions(fs, "hu"), []); // too short to say
+  assert.deepEqual(nameSuggestions(fs, "h"), []); // too short to say (two letters are enough: js/main.js asks so with the name index)
   assert.deepEqual(nameSuggestions(fs, "aron"), []); // only at the start of a word
   // Named just as typed, before better-known places called after it (issue #134).
   const jb = [

@@ -392,7 +392,7 @@ export function placeScore(f) {
  */
 export function nameSuggestions(features, typed, limit = 8) {
   const q = looseName(typed);
-  if (q.length < 3) return [];
+  if (q.length < 2) return []; // (two letters: with the name index, js/main.js; three without)
   const ranked = new Map(); // brand or name -> [rank, features]
   const rankOf = (v) => { const n = looseName(v); return n.startsWith(q) ? 0 : n.includes(` ${q}`) ? 1 : Infinity; };
   // Found by another of its names ("egg fou": Break, alt_name Egg Fountain, #331): that name, by its own.

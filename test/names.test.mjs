@@ -1,0 +1,297 @@
+// The name index (tools/goblin/names.mjs, js/goblin/names.js, js/core/namesearch.js, #334):
+// built from a small packed sidecar, read back by byte range.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync, gunzipSync, zstdDecompressSync } from "node:zlib";
+import { execFileSync } from "node:child_process";
+import { encodeTile } from "../js/goblin/codec.js";
+import { cellOf, nameKeys } from "../js/goblin/names.js";
+import { nameSearch } from "../js/core/namesearch.js";
+import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
+
+// A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: as goblin-10,
+// the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
+function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "names-src-"));
+  const bufs = [], ts = [];
+  for (const recs of [records, ...tiles]) {
+    const offset = bufs.reduce((n, b) => n + b.length, 0);
+    const parts = pieces ? Array.from({ length: pieces }, (_, i) => gzipSync(encodeTile(recs.filter((_, j) => j % pieces === i), 8))) : [gzipSync(encodeTile(recs, 8))];
+    const n = parts.reduce((m, b) => m + b.length, 0);
+    bufs.push(...parts);
+    ts.push({ tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset, head: 0, wayNames: 0, chunks: [n, 0, 0, 0, 0, 0, 0], ...(pieces ? { pieces: parts.map((b) => b.length) } : {}), bytes: n });
+  }
+  writeFileSync(join(dir, "tiles.pack"), Buffer.concat(bufs));
+  writeFileSync(join(dir, "index.json"), JSON.stringify({ format: pieces ? "goblin-10" : "goblin-9", tiles: ts, parts: [{ file: "tiles.pack", start: 0 }] }));
+  const out = mkdtempSync(join(tmpdir(), "names-out-"));
+  execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
+  return out;
+}
+// Every file a build wrote, as one string to compare (but which sidecar format it was from).
+const allOf = (o) => readdirSync(o).sort().map((f) => {
+  if (f === "index.json") return JSON.stringify({ ...JSON.parse(readFileSync(join(o, f), "utf8")), sidecar: null });
+  return `${f}:${readFileSync(join(o, f)).toString("base64")}`;
+}).join("\n");
+// fetch for files in a folder, with Range (and file: URLs: the zstd decoder's wasm).
+const fileFetch = (dir) => async (url, { headers = {} } = {}) => {
+  const path = String(url).startsWith("file:") ? fileURLToPath(url) : join(dir, new URL(url).pathname.split("/").pop());
+  const bytes = readFileSync(path);
+  const m = /bytes=(\d+)-(\d+)/.exec(headers.Range || "");
+  if (!m) return new Response(bytes, { status: 200 });
+  return new Response(bytes.subarray(+m[1], +m[2] + 1), { status: 206 });
+};
+
+const pt = (id, lng, lat, tags) => ({ t: "n", id, tags, p: [lng, lat] });
+const RECORDS = [
+  pt(1, -80.5433, 43.4717, { tourism: "artwork", amenity: "fountain", name: "Break", alt_name: "Egg Fountain", wikidata: "Q1" }),
+  pt(2, -80.5420, 43.4699, { amenity: "library", name: "Dana Porter Library" }),
+  pt(3, -80.5, 43.45, { amenity: "cafe", name: "Matter of Taste", "addr:housenumber": "35", "addr:street": "Dekay Street", "addr:city": "Kitchener" }),
+  pt(4, -80.49, 43.44, { "addr:housenumber": "54-56", "addr:street": "Queen Street North" }),
+  { t: "r", id: 5, tags: { type: "route", route: "bus", name: "Egg Fountain Express" }, p: [-80.5, 43.46] }, // a route: nobody's pin
+  // A neighbourhood as an outline (about 1.3 km across) and as a point in it, and a castle with an address.
+  { t: "r", id: 6, tags: { type: "boundary", boundary: "administrative", admin_level: "10", name: "Casa Loma" }, p: [-80.52, 43.46], g: { type: "Polygon", coordinates: [[[-80.528, 43.454], [-80.512, 43.454], [-80.512, 43.466], [-80.528, 43.466], [-80.528, 43.454]]] } },
+  pt(7, -80.523, 43.462, { place: "neighbourhood", name: "Casa Loma" }),
+  pt(8, -80.45, 43.41, { tourism: "attraction", name: "Casa Loma", wikidata: "Q2", "addr:housenumber": "1", "addr:street": "Austin Terrace" }),
+  // A park with an outline (about 160 m across), found by its square's middle.
+  { t: "w", id: 9, tags: { leisure: "park", name: "Waterloo Park" }, p: [-80.531, 43.466], g: { type: "Polygon", coordinates: [[[-80.532, 43.4653], [-80.530, 43.4653], [-80.530, 43.4667], [-80.532, 43.4667], [-80.532, 43.4653]]] } },
+  // One name on enough places that its rows fill blocks of their own.
+  ...Array.from({ length: 3000 }, (_, i) => pt(40000 + i, -81.5 + (i % 50) * 0.01, 44 + Math.floor(i / 50) * 0.005, { amenity: "cafe", name: "Tim Hortons" })),
+  // Where places with no address are: a street by the library, a mall round a café.
+  { t: "w", id: 90000, tags: { highway: "secondary", name: "University Avenue" }, p: [-80.542, 43.4705], g: { type: "LineString", coordinates: [[-80.545, 43.4705], [-80.539, 43.4705]] } },
+  { t: "w", id: 90001, tags: { shop: "mall", name: "Fairview Park" }, p: [-80.47, 43.42], g: { type: "Polygon", coordinates: [[[-80.472, 43.418], [-80.468, 43.418], [-80.468, 43.422], [-80.472, 43.422], [-80.472, 43.418]]] } },
+  pt(90002, -80.47, 43.42, { amenity: "cafe", name: "Second Cup" }),
+  pt(90003, -80.535, 43.468, { amenity: "bank", name: "TD", alt_name: "TD Canada Trust" }), // a name of two letters
+  // A town's worth of cafés, each its own name.
+  ...Array.from({ length: 900 }, (_, i) => pt(50000 + i, -80.46 + (i % 30) * 0.001, 43.43 + Math.floor(i / 30) * 0.001, { amenity: "cafe", name: `Corner Cafe ${i}` })),
+  // "central" as in Waterloo: too many across the province to read, and in the city a
+  // Central Station, two Central F…s, and ten better known Centres for "cen", all
+  // in a few blocks of downtown.
+  ...Array.from({ length: 12000 }, (_, i) => pt(60000 + i, -82 + (i % 100) * 0.01, 44.5 + Math.floor(i / 100) * 0.005, { amenity: "cafe", name: `Central Plaza Shopping Centre Unit ${i}` })),
+  ...Array.from({ length: 10 }, (_, i) => pt(80000 + i, -80.5 + i * 0.0004, 43.455, { amenity: "community_centre", name: `Centre ${"ABCDEFGHIJ"[i]}`, wikidata: `Q${100 + i}` })),
+  pt(80010, -80.4985, 43.4535, { railway: "station", name: "Central Station" }),
+  pt(80011, -80.4975, 43.4545, { shop: "supermarket", name: "Central Fresh Market" }),
+  pt(80012, -80.4965, 43.4555, { amenity: "restaurant", name: "Central Frederick" }),
+  // Enough streets that the names span many blocks and pages.
+  ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
+];
+const out = sidecar(RECORDS, { PART_MAX: "100000" }); // tables in parts, as a province's are
+const search = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
+const bbox = [-80.6, 43.4, -80.4, 43.5], near = [-80.54, 43.47];
+
+test("names: keys from each word on; a name written without spaces, from each word in it", () => {
+  assert.deepEqual(nameKeys("Egg Fountain"), ["egg fountain", "fountain"]);
+  assert.deepEqual(nameKeys("新宿駅西口"), ["新宿駅西口", "駅西口", "西口"]);
+});
+
+test("names: built in blocks and pages, every row found again", async () => {
+  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  assert.equal(index.format, "names-4");
+  assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
+  // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
+  const fs = await search.named("street 1", { bbox });
+  assert.equal(fs.length, 1);
+  const like = await search.like("street 12", { bbox, near });
+  assert.deepEqual(like, []); // streets aren't places pins suggest
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const { rows } = await ix.search("names", "street 1", { maxBlocks: 1e6 });
+  assert.equal(rows.length, 1 + 10 + 100 + 1000 + 10000);
+  // Blocks side by side read at once: a request for each part's run, not each block.
+  assert.ok(ix.traffic.requests <= 2 * ix.index.tables.names.parts.length + ix.index.tables.names.pages.length, `${ix.traffic.requests} requests`);
+});
+
+test("names: suggestions as typed, by any of a place's names, any word of it", async () => {
+  const sug = async (typed) => nameSuggestions(await search.like(typed, { bbox, near }), typed).map((c) => [c.label, c.also]);
+  assert.deepEqual(await sug("egg f"), [["Break", "Egg Fountain"]]);
+  assert.deepEqual(await sug("egg"), [["Break", "Egg Fountain"]]); // three letters: from the best of the cell
+  assert.deepEqual(await sug("fount"), [["Break", "Egg Fountain"]]); // a later word
+  assert.deepEqual(await sug("dana p"), [["Dana Porter Library", undefined]]);
+  assert.deepEqual(await sug("td"), [["TD", undefined]]); // two letters
+  assert.deepEqual(await sug("t"), []); // one: not yet
+  assert.deepEqual(suggestionLines(nameSuggestions(await search.like("egg f", { bbox, near }), "egg f")).map((l) => l.name), ["Break (Egg Fountain)"]);
+  assert.deepEqual(await search.like("egg", { bbox: [-79.5, 43.6, -79.3, 43.8], near: [-79.4, 43.7] }), []); // not in Toronto
+  // A place with a size, in a small box round it (only its square's middle need be in it).
+  const small = [-80.5315, 43.4655, -80.5305, 43.4665];
+  assert.deepEqual(nameSuggestions(await search.like("waterloo p", { bbox: small, near }), "waterloo p").map((c) => c.label), ["Waterloo Park"]);
+  assert.equal((await search.named("waterloo park", { bbox: small })).length, 1);
+});
+
+test("names: a name to pin, and one only part of a longer name", async () => {
+  const { pin } = pinsForName(await search.named("egg fountain", { bbox }), "egg fountain");
+  assert.deepEqual([pin.label, pin.lng, pin.lat], ["Break", -80.5433, 43.4717]);
+  assert.equal((await search.named("egg", { bbox })).length, 1); // a word of it
+  assert.equal((await search.named("eg", { bbox })).length, 0); // not part of a word
+  assert.equal((await search.named("egg fountain express", { bbox })).length, 0); // a route
+});
+
+test("names: a place's outline and its point are one place; an address tells places of a name apart", async () => {
+  const { pin, choices } = pinsForName(await search.named("casa loma", { bbox }), "casa loma");
+  assert.equal(pin?.label, "Casa Loma", JSON.stringify(choices));
+  assert.deepEqual(nameSuggestions(await search.like("casa l", { bbox, near }), "casa l").map((c) => c.offer).sort(), ["Casa Loma", "Casa Loma, 1 Austin Terrace"]);
+});
+
+test("names: addresses by number and the street's first letter", async () => {
+  const at = async (number, street) => addressMatches(await search.addresses(number, street, { bbox }), { number, street }).map((p) => p.label);
+  assert.deepEqual(await at("35", "dekay"), ["35 Dekay Street"]);
+  assert.deepEqual(await at("35", "Dekay St"), ["35 Dekay Street"]);
+  assert.deepEqual(await at("55", "queen street n"), ["55 Queen Street North"]); // in a range
+  assert.deepEqual(await at("36", "dekay"), []);
+  assert.equal(cellOf([-80.54, 43.47]), "70/93");
+});
+
+test("names: a table in parts, no block split across two", () => {
+  const { tables } = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  const parts = tables.names.parts;
+  assert.ok(parts.length > 2, JSON.stringify(parts));
+  parts.forEach((p, i) => i && assert.ok(readFileSync(join(out, parts[i - 1].file)).length === p.start - parts[i - 1].start && p.start - parts[i - 1].start <= 100000));
+});
+
+test("names: a name in many blocks: every place of it", async () => {
+  assert.equal((await search.named("tim hortons", {})).length, 3000);
+});
+
+test("names: typing on never shows more suggestions, in a town's box too", async () => {
+  const small = [-80.452, 43.44, -80.44, 43.452], at = [-80.446, 43.446];
+  const counts = [];
+  for (const t of ["cor", "corn", "corner", "corner cafe", "corner cafe 1", "corner cafe 12"]) counts.push(nameSuggestions(await search.like(t, { bbox: small, near: at }), t).length);
+  assert.equal(counts[0], 8, JSON.stringify(counts));
+  counts.forEach((n, i) => i && assert.ok(n <= counts[i - 1], JSON.stringify(counts)));
+});
+
+test("names: in a city, typing on never shows more, though the province has too many to read", async () => {
+  const city = [-80.55, 43.42, -80.45, 43.48], at = [-80.5, 43.45];
+  const sug = async (t) => nameSuggestions(await search.like(t, { bbox: city, near: at }), t).map((c) => c.label);
+  assert.deepEqual((await sug("central")).sort(), ["Central Frederick", "Central Fresh Market", "Central Station"]);
+  assert.deepEqual((await sug("central f")).sort(), ["Central Frederick", "Central Fresh Market"]);
+  assert.equal((await sug("cen")).length, 8);
+});
+
+test("names: where a place with no address is, worked out when built", async () => {
+  const where = async (t) => (await search.like(t, { bbox, near })).map((f) => [f.properties.name, f.where || ""]);
+  assert.deepEqual(await where("dana p"), [["Dana Porter Library", "near University Avenue"]]);
+  assert.deepEqual(await where("second c"), [["Second Cup", "in Fairview Park mall"]]);
+  assert.deepEqual((await where("casa loma")).find(([n, w]) => w)?.[1] ?? "", ""); // one with an address says that
+});
+
+test("names: after two letters read ahead, typing on reads nothing more", async () => {
+  const s = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
+  const small = [-80.452, 43.44, -80.44, 43.452], at = [-80.446, 43.446];
+  await s.prepare({ bbox: small, near: at });
+  await s.warm("c", { bbox: small, near: at });
+  await s.warm("co", { bbox: small, near: at });
+  const before = (await s.traffic()).requests;
+  for (const t of ["cor", "corn", "corner", "corner cafe 4", "corner cafe 45"]) assert.ok((await s.like(t, { bbox: small, near: at })).length, t);
+  assert.equal((await s.traffic()).requests, before);
+});
+
+test("names: BBOX builds from only the tiles that touch it", () => {
+  const rows = (o) => JSON.parse(readFileSync(join(o, "index.json"), "utf8")).tables.names.rows;
+  assert.equal(rows(sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43,-80,44" })), rows(sidecar(RECORDS.slice(0, 3))));
+  assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-79,43,-78,44" }), /no tiles in BBOX/);
+  assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
+});
+
+test("names: a goblin-10 tile, its poi in pieces, gives what the same poi in one chunk does", () => {
+  assert.equal(allOf(sidecar(RECORDS, {}, { pieces: 3 })), allOf(sidecar(RECORDS)));
+});
+
+test("names: of two alike rows from two tiles, the same one is kept whichever tile is read first", () => {
+  // The same address 10 m apart: one row is kept, and not by which tile came first.
+  const a = [pt(91001, -80.5201, 43.4701, { "addr:housenumber": "27", "addr:street": "Kent Avenue" })];
+  const b = [pt(91002, -80.5202, 43.4702, { "addr:housenumber": "27", "addr:street": "Kent Avenue" })];
+  assert.equal(allOf(sidecar(a, {}, { tiles: [b] })), allOf(sidecar(b, {}, { tiles: [a] })));
+});
+
+// A table's bytes at an offset, from the part that holds them.
+const bytesAt = (dir, t, [, offset, length]) => {
+  const part = t.parts.findLast((p) => p.start <= offset);
+  return readFileSync(join(dir, part.file)).subarray(offset - part.start, offset - part.start + length);
+};
+// A table's rows as written, all its blocks' text (down its lists; with its dictionary).
+const written = (dir, table) => {
+  const t = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")).tables[table];
+  let list = t.pages;
+  for (let l = 0; l < t.levels; l++) list = list.flatMap((e) => JSON.parse(gunzipSync(bytesAt(dir, t, e))));
+  const dictionary = t.dict ? gunzipSync(bytesAt(dir, t, [null, ...t.dict])) : undefined;
+  return list.map((b) => zstdDecompressSync(bytesAt(dir, t, b), dictionary ? { dictionary } : {}).toString()).join("\n");
+};
+
+test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
+  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  assert.ok(index.kinds.includes("amenity=cafe") && !index.kinds.includes("amenity=library"), "a common kind gets a number, a rare one doesn't");
+  const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addr");
+  assert.ok(!names.includes("amenity=cafe") && names.includes("amenity=library"));
+  const [lib] = await search.like("dana p", { bbox, near });
+  assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", [-80.542, 43.4699]]);
+  assert.ok(!local.includes("-8054200") && names.includes("-8054200"), "a local row's place is from its cell's corner");
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const row = (await ix.search("top", `12/${cellOf([-80.542, 43.4699], 12)}|dan`)).rows.find((r) => r.name === "Dana Porter Library");
+  assert.deepEqual([row.x, row.y, row.kind], ["-8054200", "4346990", "amenity=library"]);
+  const dekay = (await ix.search("addr", "35 dekay")).rows[0], queen = (await ix.search("addr", "55 queen")).rows[0];
+  assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
+  assert.deepEqual([queen.number, queen.street], ["54-56", "Queen Street North"]); // a range: its number as tagged
+  assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
+});
+
+// Lines, and a word on very many names, in lists of lists (PAGE=4).
+const line = (id, name, tags, coords) => ({ t: "w", id, tags: { name, ...tags }, g: { type: "LineString", coordinates: coords } });
+const MORE = [
+  // A road in four 400 m ways end to end, the same name 20 km on, a river in two, a canal of
+  // ten 1 km ways (a row each 2 km or so, for a search in a box it crosses).
+  ...[0, 1, 2, 3].map((i) => line(200 + i, "Quarry Road", { highway: "tertiary" }, [[-80.519 + i * 0.004, 43.45], [-80.515 + i * 0.004, 43.45]])),
+  line(204, "Quarry Road", { highway: "tertiary" }, [[-80.25, 43.45], [-80.24, 43.45]]),
+  line(205, "Grand River", { waterway: "river" }, [[-80.43, 43.442], [-80.43, 43.446]]),
+  line(206, "Grand River", { waterway: "river" }, [[-80.43, 43.446], [-80.431, 43.452]]),
+  ...Array.from({ length: 10 }, (_, i) => line(210 + i, "Long Canal", { waterway: "canal" }, [[-80.6, 43.40 + i * 0.01], [-80.6, 43.41 + i * 0.01]])),
+  pt(207, -80.45, 43.46, { natural: "water", name: "Creek" }), // just the word
+  // "creek" the later word of more names than a search reads.
+  ...Array.from({ length: 36000 }, (_, i) => pt(300000 + i, -80.6 + (i % 200) * 0.001, 43.4 + Math.floor(i / 200) * 0.0005, { leisure: "pitch", name: `Field ${i} Creek` })),
+];
+const more = sidecar(MORE, { PAGE: "4" });
+const moreSearch = nameSearch("https://x.test/names", { fetch: fileFetch(more) });
+
+test("names: a line's pieces side by side are one place; the same name far off, another", async () => {
+  const at = (n) => moreSearch.named(n, {});
+  assert.equal((await at("quarry road")).length, 2);
+  assert.equal((await at("grand river")).length, 1);
+  const canal = (await at("long canal")).length;
+  assert.ok(canal >= 3 && canal <= 6, `${canal} rows for a 10 km canal`);
+  assert.ok((await moreSearch.named("long canal", { bbox: [-80.61, 43.44, -80.59, 43.48] })).length >= 1); // a town-sized box it crosses, 4-8 km along
+});
+
+test("names: a later word on more names than a search reads isn't a key; a name of just it, or starting so, still is", async () => {
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(more) });
+  assert.deepEqual((await ix.search("names", "creek", { maxBlocks: 1e6 })).rows.map((r) => r.name), ["Creek"]);
+  assert.deepEqual((await moreSearch.named("field 123 creek", {})).map((f) => f.properties.name), ["Field 123 Creek"]);
+});
+
+test("names: lists of lists of blocks, when there are more than a list holds", async () => {
+  const { tables } = JSON.parse(readFileSync(join(more, "index.json"), "utf8"));
+  assert.ok(tables.names.levels > 2 && tables.names.pages.length <= 4, JSON.stringify([tables.names.levels, tables.names.pages.length]));
+  assert.equal((await moreSearch.named("field 35999 creek", {})).length, 1);
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(more) });
+  assert.equal((await ix.search("names", "field 1", { maxBlocks: 1e6 })).rows.length, 1 + 10 + 100 + 1000 + 10000);
+});
+
+test("names: a read that fails is read again when next asked: a list's, a dictionary's, a block's", async () => {
+  let down = true; // every read of the index's files fails, then none does
+  const flaky = async (url, opts) => (down && opts?.headers?.Range ? new Response("", { status: 503 }) : fileFetch(more)(url, opts));
+  const s = nameSearch("https://x.test/names", { fetch: flaky });
+  await assert.rejects(s.named("field 123 creek", {}));
+  down = false;
+  assert.deepEqual((await s.named("field 123 creek", {})).map((f) => f.properties.name), ["Field 123 Creek"]);
+});
+
+test("zstd: a frame decoded with and without a dictionary; one that doesn't say its size, refused so", async () => {
+  const { zstdDecoder } = await import("../js/goblin/zstd.js");
+  const { zstdCompressSync, zstdCompress } = await import("node:zlib");
+  const z = await zstdDecoder(readFileSync(new URL("../js/goblin/zstddec.wasm", import.meta.url)));
+  const text = Buffer.from("35\tDekay Street\tKitchener\n".repeat(50)), dictionary = Buffer.from("Dekay Street\tKitchener\n".repeat(40));
+  assert.equal(Buffer.from(z.decode(zstdCompressSync(text))).toString(), text.toString());
+  assert.equal(Buffer.from(z.decode(zstdCompressSync(text, { dictionary }), z.dictionary(dictionary))).toString(), text.toString());
+  const unsized = await new Promise((ok, no) => zstdCompress(text, (e, b) => (e ? no(e) : ok(b))));
+  assert.throws(() => z.decode(unsized), /not a frame of known size/);
+});
