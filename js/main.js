@@ -956,11 +956,15 @@ function renderSide() {
     document.body.classList.toggle("has-side", open);
     map.resize();
   }
-  const tab = (id, label) => el("button", { role: "tab", class: state.sideTab === id ? "on" : "", "aria-selected": String(state.sideTab === id), onclick: () => { state.sideTab = id; renderSide(); } }, label);
-  $("#sidetabs").replaceChildren(...[
+  const tab = (id, label) => el("button", { role: "tab", class: `${id}${state.sideTab === id ? " on" : ""}`, title: label, "aria-selected": String(state.sideTab === id), onclick: () => { state.sideTab = id; renderSide(); } }, label);
+  const tabs = [
     layer && tab("layer", layer.label),
     pins.length && tab("pins", `Pins ${pins.length}`),
-    here && tab("here", "What’s here")].filter(Boolean));
+    here && tab("here", "What’s here")].filter(Boolean);
+  // Tabs only when there's more than one (issue #318); what's shown is named below them, whole.
+  $("#sidetabs").replaceChildren(...tabs);
+  $("#sidetabsbar").hidden = tabs.length < 2;
+  $("#sidename").textContent = { layer: layer?.label, pins: `Pins ${pins.length}`, here: "What’s here" }[state.sideTab] || "";
   $("#sideclose").hidden = !(state.sideTab === "here" || (layer && state.sideTab === "layer"));
   $("#sideedit").hidden = !layer || state.sideTab !== "layer";
   $("#herecard").hidden = !here || (!isNarrow() && state.sideTab !== "here");
