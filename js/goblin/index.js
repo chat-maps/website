@@ -285,6 +285,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // Per tile, the themes the filter needs (as themesFor), or null: its head must say.
   const needsFromColumns = async (tiles, filter, reads) => {
     const columns = new Map(); // key -> tile -> entries
+    // The keys the filter says it reads, at once; then any others it reads, as found.
+    const load = (keys) => Promise.all(keys.map(async (k) => columns.set(k, await loadColumn(k, tiles, reads))));
+    if (Array.isArray(filter.keys)) await load(filter.keys.filter((k) => typeof k === "string"));
     for (;;) {
       const missing = new Set();
       const needs = new Map();
@@ -305,7 +308,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
         return needs;
       }
-      for (const k of missing) columns.set(k, await loadColumn(k, tiles, reads));
+      await load([...missing]);
     }
   };
   // A tile's huge shapes, from the columns: as bigsOf.

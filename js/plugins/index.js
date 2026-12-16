@@ -463,6 +463,15 @@ export const placesLike = (layer) => PLUGINS.map((p) => p.places).find((x) => x?
 /** The style a new layer gets from its plugins. */
 export const defaultStyleFor = (layer) => Object.assign({}, ...pluginsFor(layer).map((p) => (typeof p.defaultStyle === "function" ? p.defaultStyle(layer) : p.defaultStyle) || {}));
 
+// How long each plugin's enrich took (its name -> ms), since the last takeStepTimes:
+// for the "until the map settled" line (js/main.js showElapsed).
+let stepTimes = new Map();
+export function takeStepTimes() {
+  const t = stepTimes;
+  stepTimes = new Map();
+  return t;
+}
+
 /**
  * Run the layer's plugins over its features: facts in place, then the
  * layer's virtual tags kept to. Returns the features kept, the fields
@@ -474,7 +483,9 @@ export async function enrichLayer(features, layer, ctx) {
   const later = [];
   for (const p of ps) {
     if (p.busy) ctx.onStep?.(p.busy);
+    const t0 = performance.now();
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
+    stepTimes.set(p.name, (stepTimes.get(p.name) || 0) + performance.now() - t0);
     Object.assign(stats, r.stats || {});
     if (r.later) later.push(r.later.then((m) => [p.id, m]));
   }
