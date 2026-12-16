@@ -59,3 +59,16 @@ test("columns: a value not kept is a maybe, and a filter that lists keys needs t
   assert.equal(fromColumns(head, (t) => t.shop === "bakery", allOf(records)), 0);
   assert.equal(fromColumns(head, (t) => !t.shop, allOf(records)), 1 << themeOf(records[0]));
 });
+
+test("columns: a named thing of a kind, as exactly as the head", () => {
+  const records = [
+    { t: "w", id: 1, tags: { landuse: "residential" } },
+    { t: "w", id: 2, tags: { natural: "water", name: "Lake" } },
+  ];
+  const head = headOf(records);
+  const f = (t) => t.landuse === "residential" && t.name !== undefined;
+  assert.equal(themesFor(head, f), 0);
+  assert.equal(fromColumns(head, f, allOf(records)), 0); // (the lake's name isn't the residential area's)
+  const named = [...records, { t: "w", id: 3, tags: { landuse: "residential", name: "Huron Village" } }];
+  assert.equal(fromColumns(headOf(named), f, allOf(named)), 1 << themeOf(named[2]));
+});
