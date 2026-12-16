@@ -1535,7 +1535,7 @@ function setupPinSuggest() {
   const pick = (c) => {
     input.value = "";
     hide();
-    const { offer, area, ...pin } = c;
+    const { offer, area, also, ...pin } = c;
     say("user", `pin ${c.label}`);
     addPin(pin, `pin ${c.label}`);
   };

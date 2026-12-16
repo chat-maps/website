@@ -391,15 +391,19 @@ export function nameSuggestions(features, typed, limit = 8) {
   const q = looseName(typed);
   if (q.length < 3) return [];
   const ranked = new Map(); // brand or name -> [rank, features]
+  const rankOf = (v) => { const n = looseName(v); return n.startsWith(q) ? 0 : n.includes(` ${q}`) ? 1 : Infinity; };
+  // Found by another of its names ("egg fou": Break, alt_name Egg Fountain, #331): that name, by its own.
+  const also = new Map();
   for (const f of features) {
     const p = f.properties || {};
-    let best = Infinity;
-    for (const v of [p.name, p.brand]) {
-      const n = looseName(v);
-      if (n.startsWith(q)) best = Math.min(best, 0);
-      else if (n.includes(` ${q}`)) best = Math.min(best, 1);
+    if (!p.name && !p.brand) continue;
+    let best = Math.min(rankOf(p.name), rankOf(p.brand));
+    if (best === Infinity) {
+      const other = NAME_KEYS.filter((k) => k !== "name" && typeof p[k] === "string").flatMap((k) => p[k].split(";")).map((v) => [rankOf(v), v.trim()]).sort((a, b) => a[0] - b[0])[0];
+      if (!other || other[0] === Infinity) continue;
+      best = other[0];
+      for (const k of [p.name, p.brand]) if (k && !also.has(k)) also.set(k, other[1]);
     }
-    if (best === Infinity) continue;
     const key = p.brand || p.name;
     const had = ranked.get(key);
     if (had) (had[0] = Math.min(had[0], best)), had[1].push(f);
@@ -409,9 +413,11 @@ export function nameSuggestions(features, typed, limit = 8) {
   // close by); the likeliest first, a little more when its name starts as typed.
   // Those named just as typed first: a neighbourhood's point ("pin james
   // bay") before the better-known shops called after it (issue #134).
-  const starts = (pin) => looseName(pin.label).startsWith(q);
-  const exact = (pin) => looseName(pin.label) === q;
+  const called = (pin) => looseName(pin.also || pin.label);
+  const starts = (pin) => called(pin).startsWith(q);
+  const exact = (pin) => called(pin) === q;
   return namedPins([...ranked.values()].flatMap(([, fs]) => fs), placeScore)
+    .map((pin) => (rankOf(pin.label) === Infinity && also.has(pin.label) ? { ...pin, also: also.get(pin.label) } : pin))
     .sort((a, b) => exact(b) - exact(a) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
     .slice(0, limit)
     .map(({ score, ...pin }) => pin);
@@ -430,15 +436,17 @@ export function nameSuggestions(features, typed, limit = 8) {
  * @returns {{name: string, detail: string, street: boolean}[]}
  */
 export function suggestionLines(items, streets = new Map()) {
-  return items.map(({ label, offer, lng, lat, area }) => {
-    if (!offer || !offer.startsWith(label)) return { name: offer || label, detail: "", street: false };
+  return items.map(({ label, offer, lng, lat, area, also }) => {
+    // Found by another of its names: that too ("Break (Egg Fountain)").
+    const named = (n) => (also ? `${n} (${also})` : n);
+    if (!offer || !offer.startsWith(label)) return { name: named(offer || label), detail: "", street: false };
     let rest = offer.slice(label.length);
     const kind = / \(([^()]+)\)$/.exec(rest);
     if (kind) rest = rest.slice(0, kind.index);
     const addr = rest.replace(/^,\s*/, "");
     const street = !addr && typeof lng === "number" && !area;
     const where = addr || (street && streets.get(`${lng},${lat}`)) || "";
-    return { name: label, detail: [where, kind?.[1]].filter(Boolean).join(" · "), street };
+    return { name: named(label), detail: [where, kind?.[1]].filter(Boolean).join(" · "), street };
   });
 }
 
