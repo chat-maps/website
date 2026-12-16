@@ -207,7 +207,10 @@ export async function interpret(opts) {
   }
   const reply = parsed || { area: [], actions: [] };
   const placesBefore = spec.places;
-  const changes = applyActions(catalog, spec, reply, text);
+  // A place picked is the one its name says, so the area changes even when
+  // its name is the area's ("go to Waterloo" from Waterloo, Belgium: #301).
+  const asPicked = (name) => spotted.find((s) => s.picked && (label(s).toLowerCase() === String(name).toLowerCase() || normalize(s.name) === normalize(name))) || name;
+  const changes = applyActions(catalog, spec, { ...reply, area: (reply.area || []).map(asPicked) }, text);
   if (changes.placesChanged) {
     await setPlaces();
     // Say the places found ("Châtel, Auvergne-Rhône-Alpes, France"), not as typed.
