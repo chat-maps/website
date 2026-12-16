@@ -12,7 +12,9 @@ regex = "1"
 rayon = "1"
 libm = "0.2"
 zstd = "0.13"
-zstd-sys = "=2.0.15+zstd.1.5.7"
+# Pinned: zstd 1.5.7, as Node 22's, for the same bytes. No bindgen (its default): the
+# bindings it ships, so the build needs no libclang.
+zstd-sys = { version = "=2.0.15+zstd.1.5.7", default-features = false, features = ["legacy", "zdict_builder"] }
 ryu-js = "1"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
