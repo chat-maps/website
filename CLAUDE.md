@@ -10,6 +10,8 @@ Claude's a lovely bot, but its writing is stilted. Claude must never author READ
 
 When opening issues, PRs, or commenting on them, write like and for humans: they have short attention spans and generally don't read things that are very long.
 
+Open issues and PRs only on repos controlled by cldellow. If there is an upstream, never take actions that trigger automatic noise to them - no `@mentions`, no `owner/repo#N` references to other repos, no maintainer names.
+
 # External data
 
 You must not use overpass-api.de, geofabrik.de, openstreetmap.fr, bbbike.org or their subdomains. For any other resource, check for an llms.txt at the root that might guide your usage. If you need help to make progress, ask Colin to provide a resource accessible from his own servers.
