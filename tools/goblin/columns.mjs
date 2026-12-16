@@ -7,7 +7,7 @@
 // sidecar's host), and SIDECAR_DIR needs only its index.json.
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and
 // then tile, in gzip members of about BLOCK_KB (raw, default 64). columns.json: per
-// member, [first key, first tile, offset, length], and the parts. The tiles' huge shapes (their heads'
+// member, its first key and tile and its length (below), and the parts. The tiles' huge shapes (their heads'
 // "big") are a column too, BIG, read only for the tiles a query reads.
 import { open, readFile, writeFile, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -77,7 +77,11 @@ for (const m of members) {
   part.push(m); partBytes += m.length;
 }
 if (part.length) await writePart();
-await writeFile(`${out}/columns.json`, JSON.stringify({ parts, blocks }));
+// (Small, as read before a query: no offsets, which add up from the lengths, and a
+// block's first key only where it isn't the one before's: [key, tile, length] or [tile, length].)
+let last = null;
+const rows = blocks.map(([k, tile, , length]) => { const row = k === last ? [tile, length] : [k, tile, length]; last = k; return row; });
+await writeFile(`${out}/columns.json`, JSON.stringify({ parts, blocks: rows }));
 const moved = packs ? { parts: index.parts.map((p) => ({ ...p, file: `${packs}/${p.file}` })) } : {};
 await writeFile(`${out}/index.json`, JSON.stringify({ ...index, ...moved, columns: { index: "columns.json" } }));
 console.log(`${keys.length} keys, ${blocks.length} blocks, ${(offset / 1e6).toFixed(1)} MB (heads ${(index.tiles.reduce((n, t) => n + t.head, 0) / 1e6).toFixed(1)} MB)`);

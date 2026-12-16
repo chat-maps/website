@@ -207,6 +207,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
   };
   const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
+  const bigPending = new Map(); // tip -> the read of its huge shapes, under way
   // ---------- head columns (js/goblin/columns.js, tools/goblin/columns.mjs) ----------
   const tileAt = new Map(index.tiles.map((t, i) => [t.tip, i]));
   const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0)];
@@ -215,7 +216,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const colIndex = () => (colDir ||= (async () => {
     const r = await fetchFn(`${base}/${index.columns.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
-    return r.json();
+    const { parts, blocks } = await r.json();
+    // ([key, tile, length], or [tile, length] for the key before's: tools/goblin/columns.mjs.)
+    let key = null, offset = 0;
+    return { parts, blocks: blocks.map((row) => {
+      if (row.length === 3) key = row[0];
+      const [tile, length] = row.slice(-2);
+      const b = [key, tile, offset, length];
+      offset += length;
+      return b;
+    }) };
   })().catch((err) => { colDir = null; throw err; }));
   // The block that has a key's line for a tile, if any: the last that starts before it.
   const before = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
@@ -286,8 +296,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }
       if (!missing.size) {
         // The huge shapes of the tiles to read, in one go (bigsFromColumns), not tile by tile.
+        // (Not waited for: read beside the themes.)
         const big = tiles.filter((t) => needs.get(t.tip) && byTip.get(t.tip).big && !bigHeads.has(t.tip));
-        if (big.length) for (const [tip, list] of await loadColumn(BIG, big, reads)) bigHeads.set(tip, { big: list });
+        if (big.length) {
+          const p = loadColumn(BIG, big, reads).then((m) => { for (const [tip, list] of m) bigHeads.set(tip, { big: list }); });
+          p.catch(() => {});
+          for (const t of big) bigPending.set(t.tip, p);
+        }
         return needs;
       }
       for (const k of missing) columns.set(k, await loadColumn(k, tiles, reads));
@@ -295,6 +310,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // A tile's huge shapes, from the columns: as bigsOf.
   const bigsFromColumns = async (t, reads) => {
+    if (!bigHeads.has(t.tip) && bigPending.has(t.tip)) await bigPending.get(t.tip).catch(() => {});
+    bigPending.delete(t.tip);
     if (!bigHeads.has(t.tip)) bigHeads.set(t.tip, { big: (await loadColumn(BIG, [t], reads)).get(t.tip) });
     return bigsOf(t, bigHeads.get(t.tip));
   };
@@ -308,10 +325,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // (The columns said; the head isn't read. Its huge shapes: only if a theme is.)
       const need = fromColumns & ~skip;
       if (!need) return { records: [], need: 0, big: null };
-      const big = t.big ? await bigsFromColumns(t, reads) : null;
-      if (big && !noHuge) bigsEarly(big, filter, bbox, reads);
+      // (Its huge shapes, read beside its themes.)
+      const bigs = t.big ? bigsFromColumns(t, reads).then((b) => { if (!noHuge) bigsEarly(b, filter, bbox, reads); return b; }) : null;
       const r = await loadThemes(t, need, reads);
-      return { records: r.records, need, big };
+      return { records: r.records, need, big: await bigs };
     }
     const useWays = ways && !everything && t.wayNames > 0;
     const h = await loadHead(t, reads);
@@ -331,6 +348,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The world's z0 tile alone has 35 MB of them, in every place's box.
   const tileBytes = (bbox) => index.tiles.filter((t) => intersects(t.bbox, bbox))
     .reduce((n, t) => n + (t.chunks ? t.head + (t.wayNames || 0) + t.chunks.reduce((m, c) => m + c, 0) : t.bytes), 0);
+
+  // The columns' directory, read now: a query over a big box needs it first.
+  if (index.columns && format.packed) colIndex().catch(() => {});
 
   return {
     info: { ...index.source, goblin: base, tileCount: index.tiles.length, size: index.tiles.reduce((n, t) => n + t.bytes, 0) },
