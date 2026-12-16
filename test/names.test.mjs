@@ -246,3 +246,12 @@ test("names: lists of lists of blocks, when there are more than a list holds", a
   const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(more) });
   assert.equal((await ix.search("names", "field 1", { maxBlocks: 1e6 })).rows.length, 1 + 10 + 100 + 1000 + 10000);
 });
+
+test("names: a read that fails is read again when next asked, a list's as a block's", async () => {
+  let fail = 2; // the first two reads after index.json: a list of pages, a page
+  const flaky = async (url, opts) => (new URL(url).pathname.endsWith("index.json") || fail-- <= 0 ? fileFetch(more)(url, opts) : new Response("", { status: 503 }));
+  const s = nameSearch("https://x.test/names", { fetch: flaky });
+  await assert.rejects(s.named("field 123 creek", {}));
+  await assert.rejects(s.named("field 123 creek", {}));
+  assert.deepEqual((await s.named("field 123 creek", {})).map((f) => f.properties.name), ["Field 123 Creek"]);
+});

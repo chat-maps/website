@@ -126,7 +126,11 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const pages = new Map();
   const pageOf = (t, [, offset, length]) => {
     const key = `${t.parts[0].file}|${offset}`;
-    if (!pages.has(key)) pages.set(key, read(t, offset, length).then(async (b) => JSON.parse(await gunzip(b))));
+    if (!pages.has(key)) {
+      const p = read(t, offset, length).then(async (b) => JSON.parse(await gunzip(b)));
+      p.catch(() => pages.delete(key)); // (read again when next asked: a failed read isn't kept)
+      pages.set(key, p);
+    }
     return pages.get(key);
   };
   // Blocks side by side in the file read at once (one request for a run, not one each).
