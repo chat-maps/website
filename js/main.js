@@ -379,6 +379,23 @@ function addTileShapes(l, raw, { vis, lineColor, width, fill }) {
 
 // The opacities a layer was drawn with (renderMap), to put back after a highlight.
 const drawnOpacity = new Map();
+// A source's data, sent to the map only if it isn't what was sent last: each
+// sending has MapLibre tile it again (a layer's 10,000 bus route pieces, each time
+// another layer is read). Added if it isn't there, with `add`.
+function sendData(id, data, { add = false } = {}) {
+  const src = map.getSource(id);
+  if (!src && !add) return;
+  const json = JSON.stringify(data);
+  if (src && sentData.get(id) === json) return;
+  if (src) src.setData(data);
+  else map.addSource(id, { type: "geojson", data });
+  sentData.set(id, json);
+}
+const sentData = new Map(); // source id -> its data as last sent, as JSON
+
+// A layer as the map has it or as it's asked for, comparable: keys in order, no undefined.
+const layerJSON = (l) => JSON.stringify(l, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().filter((x) => v[x] !== undefined).map((x) => [x, v[x]])) : v));
+
 function renderMap() {
   highlighted = null; // the layers are made afresh, unhighlighted
   drawnOpacity.clear();
@@ -386,11 +403,38 @@ function renderMap() {
   renderShading();
   // Stops shown for the routes drawn: the routes may have changed.
   for (const l of state.spec.layers) if (isStopLayer(l) && state.data.has(l.id)) refilter(l);
-  const style = map.getStyle();
-  for (const l of style.layers) if (l.id.startsWith("u:")) map.removeLayer(l.id);
-  for (const id of Object.keys(style.sources)) {
-    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers` || id === `u:${l.id}:corridors`)) map.removeSource(id);
+  // The layers ("u:…") are made below as if afresh, and then only those that differ
+  // from what the map has are replaced: one added again has MapLibre lay out its
+  // source's tiles again (the basemap's too, for a goblin layer's shapes from them).
+  const wanted = [];
+  const addLayer = map.addLayer;
+  map.addLayer = (layer, before) => (layer.id.startsWith("u:") ? (wanted.push([layer, before]), map) : addLayer.call(map, layer, before));
+  try {
+    drawLayers();
+  } finally {
+    map.addLayer = addLayer;
   }
+  const style = map.getStyle();
+  const had = new Map(style.layers.filter((l) => l.id.startsWith("u:")).map((l) => [l.id, layerJSON(l)]));
+  const want = new Map(wanted.map(([l]) => [l.id, layerJSON(l)]));
+  for (const [id, json] of had) if (want.get(id) !== json) map.removeLayer(id);
+  for (const [layer, before] of wanted) {
+    if (map.getLayer(layer.id)) map.moveLayer(layer.id, before);
+    else addLayer.call(map, layer, before);
+  }
+  for (const id of Object.keys(style.sources)) {
+    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers` || id === `u:${l.id}:corridors`)) {
+      map.removeSource(id);
+      sentData.delete(id);
+    }
+  }
+  renderPins();
+  if (listMatches && !tagPinned) highlight(null); // the list's filter, on the layers made afresh
+  outlineView(); // buildings in view still dots: their outlines (zoomed in)
+}
+
+// renderMap's layers, each source's data and its map layers.
+function drawLayers() {
   // Shaded areas (choropleths) under the other layers (js/core/svg.js drawOrder).
   for (const l of drawOrder(state.spec.layers)) {
     const src = "u:" + l.id;
@@ -401,8 +445,7 @@ function renderMap() {
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     // (Only what the styles read: js/core/mapdata.js. featureAt finds the rest.)
     const data = forMap(bundled ? bundledSource(raw) : raw);
-    if (map.getSource(src)) map.getSource(src).setData(data);
-    else map.addSource(src, { type: "geojson", data });
+    sendData(src, data, { add: true });
     const { color, width, dash, fill, visible, colorBy } = l.style;
     // Each route in its own OSM colour, where it has a valid one, or in its
     // class's colour, wider or on top as the class says (applyStyleFields).
@@ -459,8 +502,7 @@ function renderMap() {
     if (bundled) {
       const cs = `u:${l.id}:corridors`;
       const cdata = corridorSource(raw);
-      if (map.getSource(cs)) map.getSource(cs).setData(cdata);
-      else map.addSource(cs, { type: "geojson", data: cdata });
+      sendData(cs, cdata, { add: true });
       map.addLayer({
         id: `u:${l.id}:corr`, type: "line", source: cs, maxzoom: ROUTES_FROM,
         layout: { visibility: vis, "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "_n"] },
@@ -503,8 +545,7 @@ function renderMap() {
     // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
     const mdata = withAreaColours(markerSource(raw, l.style));
-    if (map.getSource(mk)) map.getSource(mk).setData(mdata);
-    else map.addSource(mk, { type: "geojson", data: mdata });
+    sendData(mk, mdata, { add: true });
     map.addLayer({
       id: `u:${l.id}:mk`, type: "circle", source: mk,
       layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
@@ -527,8 +568,7 @@ function renderMap() {
   const labelled = labelledLayers().sort((a, b) => b.data.features.length - a.data.features.length);
   for (const { l, data } of labelled) {
     const src = `u:${l.id}:labels`;
-    if (map.getSource(src)) map.getSource(src).setData(data);
-    else map.addSource(src, { type: "geojson", data });
+    sendData(src, data, { add: true });
     const vis = l.style.visible ? "visible" : "none";
     // Stand-in names (js/plugins/within) in italics: not OpenStreetMap's names.
     const text = { "text-field": ["get", "_text"], "text-font": ["case", ["has", "_standin"], ["literal", LABEL_ITALIC], ["literal", LABEL_FONT]], "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
@@ -545,9 +585,6 @@ function renderMap() {
       paint,
     });
   }
-  renderPins();
-  if (listMatches && !tagPinned) highlight(null); // the list's filter, on the layers made afresh
-  outlineView(); // buildings in view still dots: their outlines (zoomed in)
 }
 
 // Arrows (see renderMap): a chevron pointing along the line, in its colour
@@ -1213,7 +1250,7 @@ async function outlineIn(l, features, maxTiles) {
   const fc = state.data.get(l.id);
   if (r.left === features.length || !fc) return false;
   measure(fc);
-  map.getSource("u:" + l.id)?.setData(forMap(fc));
+  sendData("u:" + l.id, forMap(fc));
   return true;
 }
 
@@ -1904,8 +1941,8 @@ function labelledLayers() {
 }
 
 function refreshLabels() {
-  for (const l of state.spec.layers) map.getSource(`u:${l.id}:markers`)?.setData(withAreaColours(markerSource(state.data.get(l.id), l.style)));
-  for (const { l, data } of labelledLayers()) map.getSource(`u:${l.id}:labels`)?.setData(data);
+  for (const l of state.spec.layers) sendData(`u:${l.id}:markers`, withAreaColours(markerSource(state.data.get(l.id), l.style)));
+  for (const { l, data } of labelledLayers()) sendData(`u:${l.id}:labels`, data);
 }
 
 // ---------- chat log ----------
