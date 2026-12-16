@@ -47,6 +47,8 @@ const RECORDS = [
   { t: "w", id: 9, tags: { leisure: "park", name: "Waterloo Park" }, p: [-80.531, 43.466], g: { type: "Polygon", coordinates: [[[-80.532, 43.4653], [-80.530, 43.4653], [-80.530, 43.4667], [-80.532, 43.4667], [-80.532, 43.4653]]] } },
   // One name on enough places that its rows fill blocks of their own.
   ...Array.from({ length: 3000 }, (_, i) => pt(40000 + i, -81.5 + (i % 50) * 0.01, 44 + Math.floor(i / 50) * 0.005, { amenity: "cafe", name: "Tim Hortons" })),
+  // A town's worth of cafés, each its own name.
+  ...Array.from({ length: 900 }, (_, i) => pt(50000 + i, -80.46 + (i % 30) * 0.001, 43.43 + Math.floor(i / 30) * 0.001, { amenity: "cafe", name: `Corner Cafe ${i}` })),
   // Enough streets that the names span many blocks and pages.
   ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
 ];
@@ -68,8 +70,11 @@ test("names: built in blocks and pages, every row found again", async () => {
   assert.equal(fs.length, 1);
   const like = await search.like("street 12", { bbox, near });
   assert.deepEqual(like, []); // streets aren't places pins suggest
-  const { rows } = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) }).then((ix) => ix.search("names", "street 1", { maxBlocks: 1e6 }));
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const { rows } = await ix.search("names", "street 1", { maxBlocks: 1e6 });
   assert.equal(rows.length, 1 + 10 + 100 + 1000 + 10000);
+  // Blocks side by side read at once: a request for each part's run, not each block.
+  assert.ok(ix.traffic.requests <= 2 * ix.index.tables.names.parts.length + ix.index.tables.names.pages.length, `${ix.traffic.requests} requests`);
 });
 
 test("names: suggestions as typed, by any of a place's names, any word of it", async () => {
@@ -118,6 +123,14 @@ test("names: a table in parts, no block split across two", () => {
 
 test("names: a name in many blocks: every place of it", async () => {
   assert.equal((await search.named("tim hortons", {})).length, 3000);
+});
+
+test("names: typing on never shows more suggestions, in a town's box too", async () => {
+  const small = [-80.452, 43.44, -80.44, 43.452], at = [-80.446, 43.446];
+  const counts = [];
+  for (const t of ["cor", "corn", "corner", "corner cafe", "corner cafe 1", "corner cafe 12"]) counts.push(nameSuggestions(await search.like(t, { bbox: small, near: at }), t).length);
+  assert.equal(counts[0], 8, JSON.stringify(counts));
+  counts.forEach((n, i) => i && assert.ok(n <= counts[i - 1], JSON.stringify(counts)));
 });
 
 test("names: BBOX builds from only the tiles that touch it", () => {

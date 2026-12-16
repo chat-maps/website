@@ -1555,6 +1555,8 @@ function setupPinSuggest() {
     const name = !want ? pinNameIn(input.value) : null;
     if (!names && /^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
     if (name && !/^\d/.test(name) && name.trim().length >= 3) return suggestNames();
+    // Short of three letters: the index read ahead, so the first suggestions wait for one read.
+    if (names && /^\s*pin\s/i.test(input.value)) names.warm(name || "", { bbox: box(), near: map.getCenter().toArray() }).catch(() => {});
     if (!input.value.trim()) picked = [];
     if (!want && !/^\s*pin\s/i.test(input.value)) return suggestPlaces();
     if (!want?.street) return hide();
@@ -1592,10 +1594,21 @@ function setupPinSuggest() {
     }
     return found.get(key);
   };
+  // The last suggestions from the name index, while the next are looked up: those still
+  // matching what's typed, shown at once, and a line saying more are coming.
+  let lastNamed = null;
   const suggestNames = () => {
     timer = setTimeout(async () => {
       const typed = addressPrefix(input.value) ? null : pinNameIn(input.value);
       if (!typed || /^\d/.test(typed)) return hide(); // sent or cleared meanwhile
+      let searching = null;
+      if (names) {
+        searching = setTimeout(() => {
+          show(lastNamed && typed.toLowerCase().startsWith(lastNamed.typed.toLowerCase()) ? nameSuggestions(lastNamed.named, typed) : []);
+          list.append(el("li", { class: "muted" }, "Searching…"));
+          list.hidden = false;
+        }, 150);
+      }
       // From the name index, what's typed so far; else every named place in the area, once.
       const fs = names
         ? names.like(typed, { bbox: box(), area: areaGeometry(), near: map.getCenter().toArray() }).catch((err) => { logEvent("error", `name suggestions: ${err.message}`); return []; })
@@ -1606,7 +1619,8 @@ function setupPinSuggest() {
       }
       // Neighbourhoods too, from the place index (issue #131): those OSM maps only as a boundary.
       const [named, areas] = await Promise.all([fs, searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => [])]);
-      if (names) namesRead(`name suggestions for “${typed}”: ${named.length} places`);
+      clearTimeout(searching);
+      if (names) namesRead(`name suggestions for “${typed}”: ${named.length} places`), (lastNamed = { typed, named });
       const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
       if (!now || /^\d/.test(now)) return hide(); // sent, cleared or typed on meanwhile
       if (now !== typed) return; // typed on meanwhile: that has its own lookup

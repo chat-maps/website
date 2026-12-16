@@ -7,7 +7,7 @@
 //   names  each name from each of its words on ("egg fountain", "fountain"): a prefix
 //          of any word of a name finds it. Japanese and Chinese, written without spaces,
 //          split into words by Intl.Segmenter (only here: a query is a prefix).
-//   top    the best 8 names (js/core/pins.js placeScore) per map cell (z8) and first
+//   top    the best 8 places (js/core/pins.js placeScore) per map cell (z8, z10, z12) and first
 //          3 letters of a word: suggestions while the first word is short.
 //   addr   each house number with its street ("35 dekay street").
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
@@ -23,7 +23,7 @@ import { cpus } from "node:os";
 import { decodeTile } from "../../js/goblin/codec.js";
 import { makeFilter, norm } from "../../js/core/filters.js";
 import { placeScore, houseNumbers } from "../../js/core/pins.js";
-import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE, nameKeys, cellOf, plainStreet, nameFeature } from "../../js/goblin/names.js";
+import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE, TOP_ZOOMS, nameKeys, cellOf, plainStreet, nameFeature } from "../../js/goblin/names.js";
 
 const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8 };
 const NAMES = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
@@ -122,27 +122,31 @@ if (!isMainThread) {
   };
   // (Rows as strings sort by their keys: a key has no tab, and a tab sorts before what's in keys.)
   const nameRows = dedupe(names).sort();
-  // top: per cell and first 3 letters of a word, the 8 likeliest distinct names (those a pin suggests).
+  // top: per map cell (at zooms TOP_ZOOMS: for a province, a city, a town) and first 3
+  // letters of a word, the 8 likeliest places (those a pin suggests), at most 3 of a name.
   const groups = new Map();
   for (const r of nameRows) {
     const f = r.split("\t"), row = Object.fromEntries(NAME_FIELDS.map((k, i) => [k, f[i + 1]]));
     if (!(+row.flags & 2)) continue;
     const pre = [...f[0]].slice(0, 3).join(""); // (each key starts at a word: every word's first three letters)
     if ([...pre].length < 3 || pre.includes(" ")) continue;
-    const g = `${cellOf([+row.x / 1e5, +row.y / 1e5])}|${pre}`;
     const score = placeScore(nameFeature(row));
-    let list = groups.get(g);
-    if (!list) groups.set(g, (list = []));
-    list.push([score, row.also || row.name, `${g}\t${f.slice(1).join("\t")}`]);
+    for (const z of TOP_ZOOMS) {
+      const g = `${z}/${cellOf([+row.x / 1e5, +row.y / 1e5], z)}|${pre}`;
+      let list = groups.get(g);
+      if (!list) groups.set(g, (list = []));
+      list.push([score, row.also || row.name, `${g}\t${f.slice(1).join("\t")}`]);
+    }
   }
   const topRows = [];
   for (const list of groups.values()) {
-    const seen = new Set();
+    const seen = new Map();
+    let n = 0;
     for (const [, name, r] of list.sort((a, b) => b[0] - a[0] || a[1].length - b[1].length || (a[1] < b[1] ? -1 : 1))) {
-      if (seen.has(name)) continue;
-      seen.add(name);
+      if ((seen.get(name) || 0) === 3) continue;
+      seen.set(name, (seen.get(name) || 0) + 1);
       topRows.push(r);
-      if (seen.size === 8) break;
+      if (++n === 8) break;
     }
   }
   topRows.sort();

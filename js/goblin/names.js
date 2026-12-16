@@ -9,7 +9,9 @@ import { norm } from "../core/filters.js";
 export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 export const BLOCK = 8000; // a block's rows, in characters before gzip
-export const PAGE = 128; // blocks a page lists
+export const PAGE = 128;
+// The zooms of the top table's cells: a province's, a city's, a town's (z12 ~ 10 km).
+export const TOP_ZOOMS = [8, 10, 12]; // blocks a page lists
 // The tag that says what a place is (the first of these it has).
 export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
@@ -42,17 +44,26 @@ export function cellOf([lng, lat], zoom = 8) {
   return `${x}/${y}`;
 }
 
-/** The cells a box covers ([w, s, e, n]), at most `max` of them, those nearest `near` first. */
-export function cellsOf([w, s, e, n], near, max = 4) {
-  const cells = new Map();
-  const steps = 8;
-  for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
-    const p = [w + ((e - w) * i) / steps, s + ((n - s) * j) / steps];
-    const c = cellOf(p);
-    const d = Math.hypot(p[0] - near[0], p[1] - near[1]);
-    if (!cells.has(c) || cells.get(c) > d) cells.set(c, d);
+/** The top table's cells for a box ([w, s, e, n]): at the finest of TOP_ZOOMS where at
+ *  most `max` cover it, all of them ("z/x/y", those nearest `near` first); else the
+ *  `max` nearest at the coarsest. */
+export function cellsOf([w, s, e, n], near, max = 9) {
+  const at = (z) => {
+    const cells = new Map();
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
+      const p = [w + ((e - w) * i) / steps, s + ((n - s) * j) / steps];
+      const c = `${z}/${cellOf(p, z)}`;
+      const d = Math.hypot(p[0] - near[0], p[1] - near[1]);
+      if (!cells.has(c) || cells.get(c) > d) cells.set(c, d);
+    }
+    return [...cells].sort((a, b) => a[1] - b[1]).map(([c]) => c);
+  };
+  for (const z of [...TOP_ZOOMS].reverse()) {
+    const cells = at(z);
+    if (cells.length <= max) return cells;
   }
-  return [...cells].sort((a, b) => a[1] - b[1]).slice(0, max).map(([c]) => c);
+  return at(TOP_ZOOMS[0]).slice(0, max);
 }
 
 /**
@@ -73,7 +84,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     let part = t.parts[0];
     for (const p of t.parts) if (p.start <= offset) part = p;
     const file = part.file, at = offset - part.start;
-    const key = `${file}|${at}`;
+    const key = `${file}|${at}|${length}`;
     if (!cache.has(key)) {
       const p = (async () => {
         const r = await fetchFn(`${base}/${file}?r=${at}-${length}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
@@ -100,6 +111,28 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     if (!pages.has(key)) pages.set(key, read(t, offset, length).then(async (b) => JSON.parse(await gunzip(b))));
     return pages.get(key);
   };
+  // Blocks side by side in the file read at once (one request for a run, not one each).
+  const readRuns = (t, blocks) => {
+    const partOf = (o) => t.parts.reduce((at, p, i) => (p.start <= o ? i : at), 0);
+    const runs = [];
+    for (const b of blocks) {
+      const run = runs.at(-1);
+      if (run && run.end === b[1] && partOf(b[1]) === run.part) run.blocks.push(b), (run.end = b[1] + b[2]);
+      else runs.push({ part: partOf(b[1]), start: b[1], end: b[1] + b[2], blocks: [b] });
+    }
+    for (const run of runs) {
+      const keyOf = (b) => `${t.parts[run.part].file}|${b[1] - t.parts[run.part].start}|${b[2]}`;
+      if (run.blocks.length < 2 || run.blocks.every((b) => cache.has(keyOf(b)))) continue;
+      const all = read(t, run.start, run.end - run.start);
+      for (const b of run.blocks) {
+        const key = keyOf(b);
+        if (cache.has(key)) continue;
+        const one = all.then((bytes) => bytes.slice(b[1] - run.start, b[1] - run.start + b[2])); // (a copy: decompressing a view can detach its buffer)
+        one.catch(() => cache.delete(key));
+        cache.set(key, one);
+      }
+    }
+  };
   const rowsOf = async (t, block, fields) => {
     const text = await gunzip(await read(t, block[1], block[2]));
     let prev = "";
@@ -112,16 +145,25 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       return Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
     });
   };
-  async function search(table, prefix, { maxBlocks = 64 } = {}) {
+  // (With more than maxBlocks blocks to read: none of them, unless `partial`, the first maxBlocks.)
+  async function search(table, prefix, { maxBlocks = 64, partial = false } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
     const fields = table === "addr" ? ADDR_FIELDS : NAME_FIELDS;
     const blocks = (await Promise.all(span(t.pages, prefix).map((pg) => pageOf(t, pg)))).flatMap((bs) => span(bs, prefix));
     const more = blocks.length > maxBlocks;
+    if (more && !partial) return { rows: [], more };
+    readRuns(t, blocks.slice(0, maxBlocks));
     const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields)))).flat().filter((r) => r.key.startsWith(prefix));
     return { rows, more };
   }
-  return { index, search, traffic };
+  /** Reads ahead the pages for keys starting with `prefix`, if at most `maxPages`. */
+  async function warm(table, prefix, { maxPages = 8 } = {}) {
+    const t = index.tables[table];
+    const pgs = t ? span(t.pages, prefix) : [];
+    if (pgs.length <= maxPages) await Promise.all(pgs.map((pg) => pageOf(t, pg)));
+  }
+  return { index, search, warm, traffic };
 }
 
 /** A names row as a feature for js/core/pins.js: its names, kind and address, at its

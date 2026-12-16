@@ -27,14 +27,19 @@ export function nameSearch(base, options) {
       if ([...q].length < 3) return [];
       const ix = await open();
       const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`)))).flatMap((r) => r.rows);
-      let rows;
-      if ([...q].length === 3) rows = await top();
-      else {
-        const r = await ix.search("names", q);
-        // Too many to read (a word as common as "main s…" in a province): the likeliest.
-        rows = r.more ? (await top()).filter((x) => nameKeysStartingWith(x, q)) : r.rows;
-      }
+      // Every place so called, if they're few enough to read; else the likeliest of the
+      // area's map cells (at three letters, asked for at once: they're usually many).
+      const [all, likely] = await Promise.all([ix.search("names", q), [...q].length === 3 ? top() : null]);
+      const rows = !all.more ? all.rows : (likely || (await top())).filter((x) => nameKeysStartingWith(x, q));
       return rows.filter((r) => +r.flags & 2).map(nameFeature).filter((f) => within(f, bbox, area));
+    },
+    /** Reads ahead, while "pin <typed>" is still short of 3 letters, what like() will read
+     *  first: the index, then the pages for what's typed, so suggestions wait for one read. */
+    async warm(typed, { bbox, near }) {
+      const ix = await open();
+      const q = norm(typed).trim();
+      if (![...q].length || [...q].length >= 3) return;
+      await Promise.all([ix.warm("names", q), ...cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { maxPages: 2 }))]);
     },
     /** Places called `name`, or with it as words in a longer name ("pin casa loma"), for
      *  js/core/pins.js pinsForName. */
@@ -42,7 +47,7 @@ export function nameSearch(base, options) {
       const q = norm(name).trim();
       if (!q) return [];
       const ix = await open();
-      const { rows } = await ix.search("names", q, { maxBlocks: 256 });
+      const { rows } = await ix.search("names", q, { maxBlocks: 256, partial: true });
       return rows.filter((r) => r.key === q || r.key.startsWith(`${q} `)).map(nameFeature).filter((f) => within(f, bbox, area));
     },
     /** Places numbered `number` on a street starting as `street` does (by its first
@@ -51,7 +56,7 @@ export function nameSearch(base, options) {
       const letter = [...plainStreet(street || "")][0];
       if (!letter) return [];
       const ix = await open();
-      const { rows } = await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { maxBlocks: 256 });
+      const { rows } = await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { maxBlocks: 256, partial: true });
       return rows.map(addressFeature).filter((f) => within(f, bbox, area));
     },
   };
