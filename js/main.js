@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
+import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -47,6 +47,7 @@ import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 import { forMap, fullProperties } from "./core/mapdata.js";
+import { nameSearch } from "./core/namesearch.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -1467,6 +1468,14 @@ function offerFilters(choices, text) {
 // first place. Places to add to an area are those near it (within
 // NEARBY_KM of its box); with no area yet, the best known anywhere. The place picked is the one the message means
 // (js/core/interpret.js `picked`).
+// The name index, if one is given (?names=, js/core/data.js NAMES_URL): pins by name
+// and address from it, not from the area's tiles (#334).
+const names = NAMES_URL ? nameSearch(NAMES_URL) : null;
+const namesRead = async (what) => {
+  const t = await names.traffic().catch(() => null);
+  if (t) logEvent("app", `${what} · name index: ${(t.bytes / 1e3).toFixed(1)} kB in ${t.requests} requests this session`);
+};
+
 function setupPinSuggest() {
   const input = $("#input");
   const list = $("#pinsugg");
@@ -1544,14 +1553,19 @@ function setupPinSuggest() {
     const want = addressPrefix(input.value);
     // "pin huro…": places by name.
     const name = !want ? pinNameIn(input.value) : null;
-    if (/^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
+    if (!names && /^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
     if (name && !/^\d/.test(name) && name.trim().length >= 3) return suggestNames();
     if (!input.value.trim()) picked = [];
     if (!want && !/^\s*pin\s/i.test(input.value)) return suggestPlaces();
     if (!want?.street) return hide();
     timer = setTimeout(async () => {
       const b = box();
-      const key = `${want.number}|${b.join()}`;
+      const key = `${want.number}|${b.join()}${names ? `|${want.street.trim()[0]?.toLowerCase()}` : ""}`;
+      if (names && !found.has(key)) {
+        const area = areaGeometry();
+        found.set(key, names.addresses(want.number, want.street, { bbox: b, area }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
+        found.get(key).then(() => namesRead(`address suggestions for ${want.number} ${want.street.trim()[0]}…`));
+      }
       if (!found.has(key)) {
         list.replaceChildren(el("li", { class: "muted" }, `Looking up number ${want.number} in the area…`));
         list.hidden = false;
@@ -1580,19 +1594,23 @@ function setupPinSuggest() {
   };
   const suggestNames = () => {
     timer = setTimeout(async () => {
-      const fs = namesFor(box());
-      if (!fs.done) {
+      const typed = addressPrefix(input.value) ? null : pinNameIn(input.value);
+      if (!typed || /^\d/.test(typed)) return hide(); // sent or cleared meanwhile
+      // From the name index, what's typed so far; else every named place in the area, once.
+      const fs = names
+        ? names.like(typed, { bbox: box(), area: areaGeometry(), near: map.getCenter().toArray() }).catch((err) => { logEvent("error", `name suggestions: ${err.message}`); return []; })
+        : namesFor(box());
+      if (!names && !fs.done) {
         list.replaceChildren(el("li", { class: "muted" }, "Looking up places in the area…"));
         list.hidden = false;
       }
-      const typed = addressPrefix(input.value) ? null : pinNameIn(input.value);
-      if (!typed || /^\d/.test(typed)) return hide(); // sent or cleared meanwhile
       // Neighbourhoods too, from the place index (issue #131): those OSM maps only as a boundary.
-      const [names, areas] = await Promise.all([fs, searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => [])]);
+      const [named, areas] = await Promise.all([fs, searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => [])]);
+      if (names) namesRead(`name suggestions for “${typed}”: ${named.length} places`);
       const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
       if (!now || /^\d/.test(now)) return hide(); // sent, cleared or typed on meanwhile
       if (now !== typed) return; // typed on meanwhile: that has its own lookup
-      show(withAreaPlaces(nameSuggestions(names, now), areas, now));
+      show(withAreaPlaces(nameSuggestions(named, now), areas, now));
     }, 200);
   };
   // Places named as typed so far, the nearest first; only while the cursor is at the end.
@@ -2664,17 +2682,30 @@ async function onSend() {
       const area = areaGeometry();
       return findNamed(name, state.spec.bbox, { area });
     };
+    // A place to pin by name, from the name index (#334): else as "show …" looks.
+    const lookupPin = names ? async (name, spec) => {
+      if (!spec || !(await resolveArea())) return null;
+      setBusy(true, `Looking for “${name}” in the area`);
+      const fs = await names.named(name, { bbox: state.spec.bbox, area: areaGeometry() });
+      namesRead(`“${name}”: ${fs.length} places of that name`);
+      return fs.length ? { features: fs } : null;
+    } : null;
     // Places with a house number, in a box (a town named) or else the area.
-    const addresses = async (number, bbox) => {
+    const addresses = async (number, bbox, street) => {
       if (!bbox && !(await resolveArea())) return [];
       setBusy(true, `Looking for number ${number} in the area`);
       const area = bbox ? null : areaGeometry();
+      if (names) {
+        const fs = await names.addresses(number, street, { bbox: bbox || state.spec.bbox, area });
+        namesRead(`number ${number} on streets starting “${String(street || "").trim()[0] || ""}”: ${fs.length} places`);
+        return fs;
+      }
       return findAddress(number, bbox || state.spec.bbox, { area });
     };
     setBusy(true, "Working out what to do");
     const before = structuredClone(state.spec);
     const fields = (l) => state.fields.get(l.id) || [];
-    const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, findAddress: addresses, fields, near: map.getCenter().toArray(), picked });
+    const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, lookupPin, findAddress: addresses, fields, near: map.getCenter().toArray(), picked });
     // One place added to the area: inside it already, or apart from it with
     // something better to add (js/core/adjoin.js)?
     const apart = ch.placesChanged ? await checkAdded(before, ch) : null;

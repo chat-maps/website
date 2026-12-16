@@ -1,0 +1,108 @@
+// The name index (tools/goblin/names.mjs, js/goblin/names.js, js/core/namesearch.js, #334):
+// built from a small packed sidecar, read back by byte range.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { execFileSync } from "node:child_process";
+import { encodeTile } from "../js/goblin/codec.js";
+import { cellOf, nameKeys } from "../js/goblin/names.js";
+import { nameSearch } from "../js/core/namesearch.js";
+import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
+
+// A sidecar of one tile round Waterloo, its records in one theme.
+function sidecar(records) {
+  const dir = mkdtempSync(join(tmpdir(), "names-src-"));
+  const chunk = gzipSync(encodeTile(records, 8));
+  writeFileSync(join(dir, "tiles.pack"), chunk);
+  const tile = { tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset: 0, head: 0, wayNames: 0, chunks: [chunk.length, 0, 0, 0, 0, 0, 0], bytes: chunk.length };
+  writeFileSync(join(dir, "index.json"), JSON.stringify({ format: "goblin-9", tiles: [tile], parts: [{ file: "tiles.pack", start: 0 }] }));
+  const out = mkdtempSync(join(tmpdir(), "names-out-"));
+  execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1" } });
+  return out;
+}
+// fetch for files in a folder, with Range.
+const fileFetch = (dir) => async (url, { headers = {} } = {}) => {
+  const path = join(dir, new URL(url).pathname.split("/").pop());
+  const bytes = readFileSync(path);
+  const m = /bytes=(\d+)-(\d+)/.exec(headers.Range || "");
+  if (!m) return new Response(bytes, { status: 200 });
+  return new Response(bytes.subarray(+m[1], +m[2] + 1), { status: 206 });
+};
+
+const pt = (id, lng, lat, tags) => ({ t: "n", id, tags, p: [lng, lat] });
+const RECORDS = [
+  pt(1, -80.5433, 43.4717, { tourism: "artwork", amenity: "fountain", name: "Break", alt_name: "Egg Fountain", wikidata: "Q1" }),
+  pt(2, -80.5420, 43.4699, { amenity: "library", name: "Dana Porter Library" }),
+  pt(3, -80.5, 43.45, { amenity: "cafe", name: "Matter of Taste", "addr:housenumber": "35", "addr:street": "Dekay Street", "addr:city": "Kitchener" }),
+  pt(4, -80.49, 43.44, { "addr:housenumber": "54-56", "addr:street": "Queen Street North" }),
+  { t: "r", id: 5, tags: { type: "route", route: "bus", name: "Egg Fountain Express" }, p: [-80.5, 43.46] }, // a route: nobody's pin
+  // A neighbourhood as an outline (about 1.3 km across) and as a point in it, and a castle with an address.
+  { t: "r", id: 6, tags: { type: "boundary", boundary: "administrative", admin_level: "10", name: "Casa Loma" }, p: [-80.52, 43.46], g: { type: "Polygon", coordinates: [[[-80.528, 43.454], [-80.512, 43.454], [-80.512, 43.466], [-80.528, 43.466], [-80.528, 43.454]]] } },
+  pt(7, -80.523, 43.462, { place: "neighbourhood", name: "Casa Loma" }),
+  pt(8, -80.45, 43.41, { tourism: "attraction", name: "Casa Loma", wikidata: "Q2", "addr:housenumber": "1", "addr:street": "Austin Terrace" }),
+  // A park with an outline (about 160 m across), found by its square's middle.
+  { t: "w", id: 9, tags: { leisure: "park", name: "Waterloo Park" }, p: [-80.531, 43.466], g: { type: "Polygon", coordinates: [[[-80.532, 43.4653], [-80.530, 43.4653], [-80.530, 43.4667], [-80.532, 43.4667], [-80.532, 43.4653]]] } },
+  // Enough streets that the names span many blocks and pages.
+  ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
+];
+const out = sidecar(RECORDS);
+const search = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
+const bbox = [-80.6, 43.4, -80.4, 43.5], near = [-80.54, 43.47];
+
+test("names: keys from each word on; a name written without spaces, from each word in it", () => {
+  assert.deepEqual(nameKeys("Egg Fountain"), ["egg fountain", "fountain"]);
+  assert.deepEqual(nameKeys("新宿駅西口"), ["新宿駅西口", "駅西口", "西口"]);
+});
+
+test("names: built in blocks and pages, every row found again", async () => {
+  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  assert.equal(index.format, "names-1");
+  assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
+  // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
+  const fs = await search.named("street 1", { bbox });
+  assert.equal(fs.length, 1);
+  const like = await search.like("street 12", { bbox, near });
+  assert.deepEqual(like, []); // streets aren't places pins suggest
+  const { rows } = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) }).then((ix) => ix.search("names", "street 1", { maxBlocks: 1e6 }));
+  assert.equal(rows.length, 1 + 10 + 100 + 1000 + 10000);
+});
+
+test("names: suggestions as typed, by any of a place's names, any word of it", async () => {
+  const sug = async (typed) => nameSuggestions(await search.like(typed, { bbox, near }), typed).map((c) => [c.label, c.also]);
+  assert.deepEqual(await sug("egg f"), [["Break", "Egg Fountain"]]);
+  assert.deepEqual(await sug("egg"), [["Break", "Egg Fountain"]]); // three letters: from the best of the cell
+  assert.deepEqual(await sug("fount"), [["Break", "Egg Fountain"]]); // a later word
+  assert.deepEqual(await sug("dana p"), [["Dana Porter Library", undefined]]);
+  assert.deepEqual(suggestionLines(nameSuggestions(await search.like("egg f", { bbox, near }), "egg f")).map((l) => l.name), ["Break (Egg Fountain)"]);
+  assert.deepEqual(await search.like("egg", { bbox: [-79.5, 43.6, -79.3, 43.8], near: [-79.4, 43.7] }), []); // not in Toronto
+  // A place with a size, in a small box round it (only its square's middle need be in it).
+  const small = [-80.5315, 43.4655, -80.5305, 43.4665];
+  assert.deepEqual(nameSuggestions(await search.like("waterloo p", { bbox: small, near }), "waterloo p").map((c) => c.label), ["Waterloo Park"]);
+  assert.equal((await search.named("waterloo park", { bbox: small })).length, 1);
+});
+
+test("names: a name to pin, and one only part of a longer name", async () => {
+  const { pin } = pinsForName(await search.named("egg fountain", { bbox }), "egg fountain");
+  assert.deepEqual([pin.label, pin.lng, pin.lat], ["Break", -80.5433, 43.4717]);
+  assert.equal((await search.named("egg", { bbox })).length, 1); // a word of it
+  assert.equal((await search.named("eg", { bbox })).length, 0); // not part of a word
+  assert.equal((await search.named("egg fountain express", { bbox })).length, 0); // a route
+});
+
+test("names: a place's outline and its point are one place; an address tells places of a name apart", async () => {
+  const { pin, choices } = pinsForName(await search.named("casa loma", { bbox }), "casa loma");
+  assert.equal(pin?.label, "Casa Loma", JSON.stringify(choices));
+  assert.deepEqual(nameSuggestions(await search.like("casa l", { bbox, near }), "casa l").map((c) => c.offer).sort(), ["Casa Loma", "Casa Loma, 1 Austin Terrace"]);
+});
+
+test("names: addresses by number and the street's first letter", async () => {
+  const at = async (number, street) => addressMatches(await search.addresses(number, street, { bbox }), { number, street }).map((p) => p.label);
+  assert.deepEqual(await at("35", "dekay"), ["35 Dekay Street"]);
+  assert.deepEqual(await at("35", "Dekay St"), ["35 Dekay Street"]);
+  assert.deepEqual(await at("55", "queen street n"), ["55 Queen Street North"]); // in a range
+  assert.deepEqual(await at("36", "dekay"), []);
+  assert.equal(cellOf([-80.54, 43.47]), "70/93");
+});

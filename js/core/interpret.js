@@ -22,7 +22,9 @@ import { binsRequest } from "./bins.js";
  * @param {Function} [o.fetch]  for the place index
  * @param {(name: string, spec: object|null) => Promise<object|null>} [o.lookup]  finds features by
  *   name in the area (js/core/data.js findNamed), for a message read as "show <a name>"
- * @param {(number: string, bbox: number[]|null) => Promise<object[]>} [o.findAddress]  features with
+ * @param {(name: string, spec: object) => Promise<object|null>} [o.lookupPin]  as `lookup`, for a
+ *   name to pin ("pin casa loma"), where a name index answers it (js/main.js)
+ * @param {(number: string, bbox: number[]|null, street: string) => Promise<object[]>} [o.findAddress]  features with
  *   that house number in the box (null: the area; js/core/data.js findAddress), to pin an address
  * @param {(layer: object) => object[]} [o.fields]  a layer's resolved fields (js/plugins/), for filters
  *   on them ("only 3+ beds": js/core/where.js)
@@ -36,7 +38,7 @@ import { binsRequest } from "./bins.js";
  *   fields to colour by ({ layer, colorBy, what, label }), to offer.
  */
 export async function interpret(opts) {
-  const { catalog, spec, text, near, fetch, lookup, findAddress, fields, picked = [] } = opts;
+  const { catalog, spec, text, near, fetch, lookup, lookupPin = null, findAddress, fields, picked = [] } = opts;
   // A link to data a plugin reads (a Google Sheet) is a layer of it, whatever else the message says (below).
   const given = sourceIn(text);
   // "cafes open now" (issue #102): a filter on a thing the message also asks
@@ -198,7 +200,7 @@ export async function interpret(opts) {
     if (address.place && !where) pinNote = `couldn't find the place “${address.place}”`;
     else {
       if (where && !placesAtStart.length) parsed.area = [address.place];
-      const matches = addressMatches(await findAddress(address.number, where?.bbox || null), address);
+      const matches = addressMatches(await findAddress(address.number, where?.bbox || null, address.street), address);
       if (matches.length === 1) parsed.actions.push({ op: "pin", pin: matches[0] });
       else if (matches.length) pinChoices = matches;
       else pinNote = `couldn't find ${asked} ${address.place ? `in ${where.name}` : "in the area"}`;
@@ -208,8 +210,9 @@ export async function interpret(opts) {
   if (pinWanted && lookup) {
     parsed = { area: [], actions: [] };
     let asked = pinWanted;
-    let found = await lookup(asked, spec);
-    if (!found && /[a-z]s$/i.test(asked)) found = await lookup((asked = asked.replace(/['’]?s$/i, "")), spec);
+    const find = lookupPin || lookup; // (a name index's, if any: js/main.js)
+    let found = await find(asked, spec);
+    if (!found && /[a-z]s$/i.test(asked)) found = await find((asked = asked.replace(/['’]?s$/i, "")), spec);
     const { pin, choices } = pinsForName(found?.features || [], asked);
     if (pin) parsed.actions.push({ op: "pin", pin: (({ offer, ...rest }) => rest)(pin) });
     else if (choices.length) pinChoices = choices;
