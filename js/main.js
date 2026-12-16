@@ -961,12 +961,13 @@ function renderSide() {
     layer && tab("layer", layer.label),
     pins.length && tab("pins", `Pins ${pins.length}`),
     here && tab("here", "What’s here")].filter(Boolean);
-  // Tabs only when there's more than one (issue #318); what's shown is named below them, whole.
+  // Tabs only when there's more than one (issue #318); else what's shown is named, in their place.
   $("#sidetabs").replaceChildren(...tabs);
   $("#sidetabsbar").hidden = tabs.length < 2;
-  $("#sidename").textContent = { layer: layer?.label, pins: `Pins ${pins.length}`, here: "What’s here" }[state.sideTab] || "";
+  $("#sidename").textContent = tabs.length < 2 ? { layer: layer?.label, pins: "Pins", here: "What’s here" }[state.sideTab] || "" : "";
   $("#sideclose").hidden = !(state.sideTab === "here" || (layer && state.sideTab === "layer"));
   $("#sideedit").hidden = !layer || state.sideTab !== "layer";
+  $("#sidetitle").hidden = !$("#sidename").textContent && $("#sideclose").hidden && $("#sideedit").hidden;
   $("#herecard").hidden = !here || (!isNarrow() && state.sideTab !== "here");
   $("#sideedit").classList.toggle("on", !!layer && state.editing === layer.id);
   $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
