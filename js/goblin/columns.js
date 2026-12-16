@@ -13,29 +13,35 @@ export const BIG = "\u0000big";
 
 const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
 
-/** A head's columns: key -> its entries ([value, types, themes], as above). */
+/** A head's columns: key -> its entries ([value, types, themes], as above). One pass
+ *  over the probes: a key's "without it" is from the probes' groups (by types and
+ *  themes) it isn't in every probe of. */
 export function columnsOf(head) {
-  const keys = new Set();
-  for (const [kept, stripped] of head.probes) {
-    for (const k in kept) keys.add(k);
-    for (const k of stripped) keys.add(k);
+  const groups = new Map(); // "types,themes" -> [types, themes, probes]
+  const cols = new Map(); // key -> { values: Map value -> entry, in: Map group -> probes with the key }
+  const add = (c, v, types, themes) => {
+    const e = c.values.get(v);
+    if (e) { e[1] |= types; e[2] |= themes; } else c.values.set(v, [v, types, themes]);
+  };
+  for (const [kept, stripped, types, themes] of head.probes) {
+    const g = `${types},${themes}`;
+    let group = groups.get(g);
+    if (!group) groups.set(g, (group = [types, themes, 0]));
+    group[2]++;
+    const col = (k) => {
+      let c = cols.get(k);
+      if (!c) cols.set(k, (c = { values: new Map(), in: new Map() }));
+      c.in.set(g, (c.in.get(g) || 0) + 1);
+      return c;
+    };
+    for (const k in kept) add(col(k), kept[k], types, themes);
+    // (Stripped from some of the probe's records: maybe a value, maybe none.)
+    for (const k of stripped) { const c = col(k); add(c, true, types, themes); add(c, null, types, themes); }
   }
   const out = new Map();
-  for (const k of keys) {
-    const byValue = new Map();
-    const add = (v, types, themes) => {
-      const e = byValue.get(v);
-      if (e) { e[1] |= types; e[2] |= themes; } else byValue.set(v, [v, types, themes]);
-    };
-    for (const [kept, stripped, types, themes] of head.probes) {
-      if (k in kept) add(kept[k], types, themes);
-      else if (stripped.includes(k)) {
-        // (Stripped from some of the probe's records: maybe a value, maybe none.)
-        add(true, types, themes);
-        add(null, types, themes);
-      } else add(null, types, themes);
-    }
-    out.set(k, [...byValue.values()]);
+  for (const [k, c] of cols) {
+    for (const [g, [types, themes, n]] of groups) if ((c.in.get(g) || 0) < n) add(c, null, types, themes);
+    out.set(k, [...c.values.values()]);
   }
   return out;
 }

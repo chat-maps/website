@@ -3,6 +3,8 @@
 // that lists them (the sidecar's own, with "columns" added; its packs stay where they
 // are: PACKS, the path from OUT to them, as the index's base sees it).
 //   node tools/goblin/columns.mjs SIDECAR_DIR OUT [PACKS]
+// With HEADS=DIR, the heads come from DIR/TIP.gz (as stored, e.g. fetched from the
+// sidecar's host), and SIDECAR_DIR needs only its index.json.
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and
 // then tile, in gzip members of about BLOCK_KB (raw, default 64). columns.json: per
 // member, [first key, first tile, offset, length]. The tiles' huge shapes (their heads'
@@ -15,7 +17,8 @@ const [dir, out, packs = ""] = process.argv.slice(2);
 const BLOCK = (Number(process.env.BLOCK_KB) || 64) * 1024;
 const index = JSON.parse(await readFile(`${dir}/index.json`, "utf8"));
 if (!index.parts) throw new Error("columns: a packed sidecar only (index.parts)");
-const files = await Promise.all(index.parts.map(async (p) => ({ ...p, fd: await open(`${dir}/${p.file}`) })));
+const HEADS = process.env.HEADS;
+const files = HEADS ? [] : await Promise.all(index.parts.map(async (p) => ({ ...p, fd: await open(`${dir}/${p.file}`) })));
 const readAt = async (start, length) => {
   let part = files[0];
   for (const p of files) if (p.start <= start) part = p;
@@ -26,10 +29,11 @@ const readAt = async (start, length) => {
 
 const byKey = new Map(); // key -> lines, in tile order
 for (const [i, t] of index.tiles.entries()) {
-  const head = JSON.parse(gunzipSync(await readAt(t.offset, t.head)).toString());
+  const head = JSON.parse(gunzipSync(HEADS ? await readFile(`${HEADS}/${t.tip}.gz`) : await readAt(t.offset, t.head)).toString());
   // (A tile's huge shapes, js/goblin/index.js bigsOf, as a column of their own: BIG.)
   const cols = columnsOf(head);
   if (head.big?.length) cols.set(BIG, head.big);
+  if (i % 5000 === 4999) console.error(`${i + 1}/${index.tiles.length} heads`);
   for (const [k, entries] of cols) {
     let lines = byKey.get(k);
     if (!lines) byKey.set(k, (lines = []));
