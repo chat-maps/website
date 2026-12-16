@@ -76,8 +76,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const range = async (what, start, length) => {
     let part = parts[0];
     for (const p of parts) if (p.start <= start) part = p;
-    const at = start - part.start;
-    const url = `${base}/${part.file}?r=${at}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
+    return rangeOf(what, part.file, start - part.start, length);
+  };
+  // A range of one file: { bytes, fromCache }.
+  const rangeOf = async (what, file, at, length) => {
+    const url = `${base}/${file}?r=${at}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
     const r = await fetchFn(url, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
     if (!r.ok) throw new Error(`goblin: ${what}: HTTP ${r.status}`);
     if (r.status !== 206) throw new Error(`goblin: ${what}: no range support (HTTP ${r.status})`);
@@ -250,12 +253,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const file = fileOf(list[a]);
       while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1) && fileOf(list[b + 1]) === file) b++;
       const start = blocks[list[a]][2], end = blocks[list[b]][2] + blocks[list[b]][3];
-      const from = start - file.start;
-      const r = fetchFn(`${base}/${file.file}?r=${from}-${end - start}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`, { headers: { Range: `bytes=${from}-${from + end - start - 1}` } })
-        .then(async (res) => { if (res.status !== 206) throw new Error(`goblin: columns: HTTP ${res.status}`); return new Uint8Array(await res.arrayBuffer()); });
+      const got = rangeOf("columns", file.file, start - file.start, end - start);
+      const run = [];
+      got.then(({ fromCache }) => { if (fromCache) for (const x of run) x[2] = false; }, () => {});
+      const r = got.then(({ bytes }) => bytes);
       for (let i = a; i <= b; i++) {
         const [, , at, length] = blocks[list[i]];
-        reads.push([`${base}|c${list[i]}`, length, true, i === a ? 1 : 0]);
+        const read = [`${base}|c${list[i]}`, length, true, i === a ? 1 : 0];
+        run.push(read);
+        reads.push(read);
         out.set(list[i], cached(`c${list[i]}`, async () => {
           const bytes = (await r).subarray(at - start, at - start + length);
           const m = new Map();
