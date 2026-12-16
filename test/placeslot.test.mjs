@@ -53,6 +53,25 @@ test("a place picked is the one the message means, not the nearest of that name"
   assert.equal(spec.places[0].osm, "r2062154", "without it: the nearest");
 });
 
+test("a place picked of the same name as the area's moves the map there (#301)", async () => {
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "zoom to Waterloo", near, fetch: places });
+  assert.equal(spec.places[0].osm, "r2062154", "in Waterloo, Ontario");
+  for (const text of ["go to Waterloo", "zoom to Waterloo"]) {
+    const s = structuredClone(spec);
+    const { changes } = await interpret({ catalog, spec: s, text, near, fetch: places, picked: [iowa] });
+    assert.deepEqual(s.places.map((p) => p.osm), ["r129219"], text);
+    assert.ok(changes.placesChanged, text);
+  }
+  // Said again without a pick, or the one picked being the area's: nothing to change.
+  for (const picked of [[], [spec.places[0]]]) {
+    const s = structuredClone(spec);
+    const { changes } = await interpret({ catalog, spec: s, text: "go to Waterloo", near, fetch: places, picked });
+    assert.equal(changes.placesChanged, false);
+    assert.equal(s.places[0].osm, "r2062154");
+  }
+});
+
 test("'add <place>' adds the place picked; places picked but no longer said don't count", async () => {
   const spec = emptySpec();
   await interpret({ catalog, spec, text: "parks in Guelph", near, fetch: places });

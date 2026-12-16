@@ -231,6 +231,9 @@ export function applyAlternative(catalog, layer, alt) {
 // Canada" and "Kitchener-Waterloo" match the place-index
 // entries Kitchener and Waterloo.
 const samePlaces = (a, b) => {
+  // (Places of the index, a picked one among them: which ones, not their names.)
+  const ids = (list) => list.every((p) => typeof p === "object" && p.osm) && [...new Set(list.map((p) => p.osm))].sort().join(" ");
+  if (ids(a) && ids(b)) return ids(a) === ids(b);
   const key = (list) => [...new Set(list.flatMap((p) => placeName(p).split(",")[0].toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)))].sort().join(" ");
   return key(a) === key(b);
 };
@@ -594,8 +597,8 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   // already in it (kept: "add Châtel") stays as it is, not looked up again
   // by its name: a ski area added from an offer isn't in the place index.
   const labelOf = (p) => (typeof p === "string" ? p : `${p.name}${p.context ? `, ${p.context}` : ""}`);
-  const places = (area || []).map((p) => String(p).trim()).filter(Boolean)
-    .map((name) => spec.places.find((p) => typeof p === "object" && labelOf(p) === name) || name);
+  const places = (area || []).map((p) => (typeof p === "object" ? p : String(p).trim())).filter(Boolean)
+    .map((name) => (typeof name === "object" ? spec.places.find((p) => p.osm === name.osm) || name : spec.places.find((p) => typeof p === "object" && labelOf(p) === name) || name));
   if (places.length && !samePlaces(places, spec.places)) {
     spec.places = places;
     spec.bbox = null;
