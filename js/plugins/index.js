@@ -83,8 +83,9 @@
 //   popup         "top" (after the route row), "end", or false: not shown
 //   format(v, props)          the popup value's HTML (else its class's text)
 //   value(props)  read from the feature's own tags rather than kept by enrich
-//   classes       [{ value, label, color?, widen?, text?, badge?, badgeWhy? }]:
+//   classes       [{ value, label, color?, widen?, text?, badge?, badgeWhy?, words? }]:
 //                 a few values, for colours, legend, breakdowns, sorting
+//                 (words: other phrases a message may name it by, for the chat's filters: "driving range")
 //   missing       the class value for features without one
 //   colorBy       the editor's checkbox to colour by it ("shade by frequency"); colorByWhy
 //   colors        every colour it may use, for keeping new layers clear of them
@@ -153,9 +154,10 @@ import open from "./open/index.js";
 import skiarea from "./skiarea/index.js";
 import size from "./size/index.js";
 import chain from "./chain/index.js";
+import golf, { holes as golfHoles } from "./golf/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, chain, skiarea, size, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, chain, golf, golfHoles, skiarea, size, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */

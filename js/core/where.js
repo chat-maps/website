@@ -205,14 +205,17 @@ function numberCondition(clause, field) {
 
 /** The values of a category field named in a clause ("us or either", "not townhouse"), of those `among`: an "in" condition, or null. */
 function classCondition(clause, field, among = field.classes || []) {
-  // Longest labels first, each taking its words: "local chain" is Local chain, not Chain too.
+  // Longest phrases first, each taking its words: "local chain" is Local chain, not Chain too.
+  // A class's phrases: its label, and the other words for it (`words`: "driving range").
   let words = ` ${wordsOf(clause).join(" ")} `;
-  const phrase = (c) => ` ${wordsOf(c.label).join(" ")} `;
+  const phrase = (t) => ` ${wordsOf(t).join(" ")} `;
+  // (The missing class by its words only: "no cuisine given" isn't asked for by its label.)
+  const said = among.flatMap((c) => [...(c.value !== field.missing ? [c.label] : []), ...(c.words || [])].filter((t) => wordsOf(t).length).map((t) => [c, phrase(t)])).sort((a, b) => b[1].length - a[1].length);
   const named = [];
-  for (const c of among.filter((c) => c.value !== field.missing && wordsOf(c.label).length).sort((a, b) => phrase(b).length - phrase(a).length)) {
-    if (!words.includes(phrase(c))) continue;
-    named.push(c);
-    words = words.split(phrase(c)).join(" | ");
+  for (const [c, ph] of said) {
+    if (!words.includes(ph)) continue;
+    if (!named.includes(c)) named.push(c);
+    words = words.split(ph).join(" | ");
   }
   if (!named.length) return null;
   named.sort((a, b) => among.indexOf(a) - among.indexOf(b));
