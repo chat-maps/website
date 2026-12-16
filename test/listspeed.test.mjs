@@ -48,7 +48,7 @@ test("the kinds of a city's buildings are found quickly", () => {
   const t0 = performance.now();
   for (let i = 0; i < 37000; i++) kindOf(catalog, { building: kinds[i % kinds.length], "addr:housenumber": String(i), "addr:street": "King Street", "building:levels": "2" });
   const ms = performance.now() - t0;
-  assert.ok(ms < 400, `${ms.toFixed(0)} ms`);
+  assert.ok(ms < 1000, `${ms.toFixed(0)} ms`); // about 2 s trying every concept; ~0.15 s here, more on CI
 });
 
 test("a city's buildings are sorted by name quickly, as localeCompare would", () => {
@@ -56,7 +56,7 @@ test("a city's buildings are sorted by name quickly, as localeCompare would", ()
   const t0 = performance.now();
   const sorted = sortItems(items, "name");
   const ms = performance.now() - t0;
-  assert.ok(ms < 400, `${ms.toFixed(0)} ms`);
+  assert.ok(ms < 1000, `${ms.toFixed(0)} ms`); // about 1.6 s by localeCompare
   const strip = (s) => s.replace(/^the\s+/i, "");
   for (let i = 1; i < 2000; i++) assert.ok(strip(sorted[i - 1].name).localeCompare(strip(sorted[i].name), undefined, { numeric: true, sensitivity: "base" }) <= 0);
 });
