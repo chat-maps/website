@@ -210,11 +210,13 @@ details > .row, details > details { margin-top: 6px; }
 .here-list li:hover { background: #f1f1ef; }
 .here-list li.sel { background: #fdf0d5; }
 .herepop .maplibregl-popup-content { max-height: 380px; padding-right: 18px; }
-/* With a list to pick from, the details below it keep one height (scrolling
-   if longer): the list stays put as picks change. */
-.here-list { height: 130px; }
-.here-list + .here-detail { height: 190px; overflow-y: auto; }
-.here-more { min-height: 1.3em; }
+/* What's here, beside the map: the list, then the one picked. At the click, its name. */
+#herecard { padding: 8px 12px; overflow-y: auto; flex: 1; min-height: 0; font-size: 12px; }
+#herecard[hidden] { display: none; }
+#herecard .here-list { max-height: none; }
+body.narrow #herecard { padding: 0; }
+.here-label { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.here-label .muted { font-weight: normal; }
 .tagpop table { border-collapse: collapse; }
 .tagpop th, .tagpop td { text-align: left; vertical-align: top; padding: 1px 6px 1px 0; font-family: ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; }
 .tagpop th { color: #555; font-weight: normal; white-space: nowrap; }
@@ -242,7 +244,7 @@ body.has-side { grid-template-columns: 360px 1fr 320px; }
 .pin-links:empty { display: none; }
 .pincard.flash { animation: pinflash 1.2s ease-out; }
 @keyframes pinflash { from { background: #fdf0d5; } to { background: #fff; } }
-.herepop .here-pin { margin-top: 6px; font-size: 11px; }
+#herecard .here-pin { margin-top: 6px; font-size: 11px; }
 #pinsugg { position: absolute; z-index: 10; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; padding: 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 -2px 8px rgba(0,0,0,.12); max-height: 240px; overflow-y: auto; }
 /* Every row keeps room for the highlight's left border and its ↵, so moving
    the highlight doesn't reflow the list. */

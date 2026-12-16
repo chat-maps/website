@@ -5,7 +5,8 @@ import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { warmUp as warmData, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
-import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
+import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
+import { snapLine, tileClass } from "./core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
@@ -83,7 +84,8 @@ const state = {
   mapId: null, // the open map's id (js/core/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (its ✎ on the legend, or Edit in its panel)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
-  sideTab: "layer", // that panel's tab: "layer" or "pins"
+  sideTab: "layer", // that panel's tab: "layer", "pins" or "here"
+  here: null, // what's here (right-click): { at }, while its tab is open
 };
 
 // ---------- your maps (js/core/mapstore.js) ----------
@@ -943,10 +945,11 @@ function renderSide() {
   const pins = state.spec.pins || [];
   if (state.inspecting && !state.spec.layers.some((l) => l.id === state.inspecting)) state.inspecting = null;
   const layer = state.spec.layers.find((l) => l.id === state.inspecting);
-  if (!layer && pins.length) state.sideTab = "pins";
-  if (layer && !pins.length) state.sideTab = "layer";
+  const here = !!state.here;
+  const has = { layer: !!layer, pins: pins.length > 0, here };
+  if (!has[state.sideTab]) state.sideTab = ["here", "layer", "pins"].find((t) => has[t]) || null;
   const side = $("#side");
-  const open = !!layer || pins.length > 0;
+  const open = !!layer || pins.length > 0 || here;
   if (side.hidden !== !open) {
     side.hidden = !open;
     document.body.classList.toggle("has-side", open);
@@ -955,9 +958,11 @@ function renderSide() {
   const tab = (id, label) => el("button", { role: "tab", class: state.sideTab === id ? "on" : "", "aria-selected": String(state.sideTab === id), onclick: () => { state.sideTab = id; renderSide(); } }, label);
   $("#sidetabs").replaceChildren(...[
     layer && tab("layer", layer.label),
-    pins.length && tab("pins", `Pins ${pins.length}`)].filter(Boolean));
-  $("#sideclose").hidden = !layer || state.sideTab !== "layer";
-  $("#sideedit").hidden = $("#sideclose").hidden;
+    pins.length && tab("pins", `Pins ${pins.length}`),
+    here && tab("here", "What’s here")].filter(Boolean));
+  $("#sideclose").hidden = !(state.sideTab === "here" || (layer && state.sideTab === "layer"));
+  $("#sideedit").hidden = !layer || state.sideTab !== "layer";
+  $("#herecard").hidden = !here || (!isNarrow() && state.sideTab !== "here");
   $("#sideedit").classList.toggle("on", !!layer && state.editing === layer.id);
   $("#layerinfo").hidden = !layer || (!isNarrow() && state.sideTab !== "layer");
   if ($("#layerinfo").hidden) { endListHover(); setListMatches(null, null); }
@@ -1585,10 +1590,21 @@ function setupPinSuggest() {
 
 // ---------- what's here? (right-click) ----------
 // Right-click anywhere for what OpenStreetMap has there, mapped or not: the
-// nearest or smallest feature first, the others under it listed to pick from.
-const herePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "360px", className: "tagpop herepop" });
+// nearest or smallest feature first, the others under it listed to pick from,
+// in the "What's here" tab beside the map (on phones, the sheet's); at the
+// click, a label naming the one picked.
+const herePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "tagpop herepop" });
 let hereAbort = null;
-herePopup.on("close", () => setPick(null));
+herePopup.on("close", () => { if (state.here) closeHere(); });
+function closeHere() {
+  hereAbort?.abort();
+  state.here = null;
+  setPick(null);
+  if (herePopup.isOpen()) herePopup.remove();
+  $("#herecard").replaceChildren();
+  renderSide();
+  refreshSheet();
+}
 
 function setPick(f) {
   map.getSource("pick")?.setData({ type: "FeatureCollection", features: f ? [{ type: "Feature", geometry: f.geometry, properties: {} }] : [] });
@@ -1609,7 +1625,7 @@ function hereHTML(hits, sel) {
         return `<li${i === sel ? ' class="sel"' : ""} data-i="${i}">${escapeHTML(t)}${k}</li>`;
       }).join("")}</ol>`
     : "";
-  return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }))}</div>`;
+  return `${list}<div class="here-detail">${summaryHTML(summarize(hits[sel].properties, { catalog: state.catalog }), { openTags: true })}</div>`;
 }
 
 // Lng/lat to screen px, as map.project, for many points: on a flat map (no tilt
@@ -1629,28 +1645,116 @@ async function whatsHere(e) {
   e.preventDefault?.();
   e.originalEvent?.preventDefault();
   tagPopup.remove(); tagPinned = false; highlight(null);
+  // (Reopening the popup closes it first, and its close would end this lookup.)
+  state.here = null;
+  herePopup.remove();
   hereAbort?.abort();
   const abort = (hereAbort = new AbortController());
   const pt = e.point;
-  const r = 12;
+  // (The sidecar keeps lines simplified to ~5 m (tools/goblin-rs/src/lossy.rs): zoomed
+  // in, that's more than the 6 px a line is hit from, so it's hit from 5 m, but after the areas the click is in.)
+  const metresPerPx = (40075016.7 * Math.cos((e.lngLat.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+  const farTol = usingGoblin() ? Math.max(6, 5 / metresPerPx) : 6;
+  const r = Math.max(12, farTol);
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
-  herePopup.options.anchor = undefined; // (where it fits, for this click)
-  herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up what’s here…</div>').addTo(map);
+  const card = $("#herecard");
+  state.here = { at: e.lngLat };
+  state.sideTab = "here";
+  card.innerHTML = '<div class="muted">Looking up what’s here…</div>';
+  renderSide();
+  refreshSheet();
+  showPane("here");
+  // (The panel opening narrows the map: the place clicked stays under the cursor.)
+  const moved = map.project(e.lngLat);
+  if (Math.abs(moved.x - pt.x) + Math.abs(moved.y - pt.y) > 0.5) map.panBy([moved.x - pt.x, moved.y - pt.y], { animate: false });
+  herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up…</div>').addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
   // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
-  // point: under the click, it's the basemap's shape drawn there, as far as it's drawn.)
+  // point, or a rough shape: under the click, it's the basemap's shape drawn there, as
+  // far as it's drawn.)
   const drawn = new Map();
+  // (A plain building comes as a point inside it ("@pt"), maybe far from the click: its
+  // outline is the basemap's building under the click, and the lookup reaches all of it.)
+  let building = null;
   for (const r of map.getSource("openmaptiles") ? map.queryRenderedFeatures([pt.x, pt.y]) : []) {
-    if (r.source === "openmaptiles" && r.id !== undefined && /Polygon/.test(r.geometry?.type || "")) drawn.set(r.id, r.geometry);
+    if (r.source !== "openmaptiles" || !/Polygon|LineString/.test(r.geometry?.type || "")) continue;
+    if (r.id !== undefined && !drawn.has(r.id)) drawn.set(r.id, r.geometry);
+    if (!/Polygon/.test(r.geometry.type)) continue;
+    if (!building && r.sourceLayer === "building") {
+      const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
+      building = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h))) || null;
+    }
+  }
+  if (building) {
+    const xs = building[0].map((c) => c[0]), ys = building[0].map((c) => c[1]);
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    // (Not a block of buildings the size of a town, merged in the tiles.)
+    if (box[2] - box[0] < 0.01 && box[3] - box[1] < 0.01) {
+      bbox[0] = Math.min(bbox[0], box[0]); bbox[1] = Math.min(bbox[1], box[1]);
+      bbox[2] = Math.max(bbox[2], box[2]); bbox[3] = Math.max(bbox[3], box[3]);
+    } else building = null;
   }
   const shaped = (f) => {
-    if (f.geometry?.type !== "Point" || !f.properties["@tile"]) return f;
+    if (building && f.properties["@pt"] !== undefined && f.geometry?.type === "Point" && inRing(f.geometry.coordinates, building[0])) {
+      return { ...f, geometry: { type: "Polygon", coordinates: building } };
+    }
+    if (!f.properties["@tile"]) return f;
     const g = f.properties["@tile"].map((id) => drawn.get(id)).find(Boolean);
     return g ? { ...f, geometry: g } : f;
   };
-  const hitsOf = (features) => hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y]).slice(0, 15);
+  // (And those the style doesn't draw (grass): the tiles have them all the same. Of a
+  // shape the tiles cut up, the piece under the click.)
+  const undrawn = (features) => {
+    const ids = [...new Set(features.flatMap((f) => f.properties["@tile"] || []))].filter((id) => !drawn.has(id));
+    if (!ids.length || !map.getSource("openmaptiles")) return;
+    const want = new Set(ids);
+    for (const sl of VT_FILLS) {
+      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: sl, filter: ["in", ["id"], ["literal", ids]] })) {
+        if (!want.has(r.id) || !/Polygon/.test(r.geometry?.type || "")) continue;
+        const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
+        const q = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h)));
+        if (q) { drawn.set(r.id, { type: "Polygon", coordinates: q }); want.delete(r.id); }
+      }
+    }
+    // (A line: its pieces in the tiles, which hitTest measures from.)
+    const pieces = new Map();
+    for (const sl of ["transportation", "waterway", "aeroway"]) {
+      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: sl, filter: ["in", ["id"], ["literal", [...want]]] })) {
+        if (!want.has(r.id) || !/LineString/.test(r.geometry?.type || "")) continue;
+        if (!pieces.has(r.id)) pieces.set(r.id, []);
+        pieces.get(r.id).push(...(r.geometry.type === "LineString" ? [r.geometry.coordinates] : r.geometry.coordinates));
+      }
+    }
+    for (const [id, lines] of pieces) drawn.set(id, { type: "MultiLineString", coordinates: lines });
+  };
+  // The one picked, drawn: a sidecar's road or path along the basemap's line of the same
+  // kind (js/core/snap.js), where there's one all the way.
+  const snapped = new Map();
+  const drawnAs = (f) => {
+    if (!f || !usingGoblin() || f.properties["@tile"] || !/LineString/.test(f.geometry?.type || "") || f.properties["@type"] !== "way") return f;
+    const cls = tileClass(f.properties);
+    if (cls === undefined || !map.getSource("openmaptiles")) return f;
+    if (!snapped.has(f.id)) {
+      const lines = [];
+      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" })) {
+        const c = r.properties.class;
+        if (cls !== null && c !== cls && !(cls === "rail" && c === "transit")) continue;
+        if (r.geometry.type === "LineString") lines.push(r.geometry.coordinates);
+        else if (r.geometry.type === "MultiLineString") lines.push(...r.geometry.coordinates);
+      }
+      const view = map.getBounds();
+      const inside = (p) => view.contains(p);
+      const parts = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates;
+      const moved = parts.map((l) => snapLine(l, lines, { inside }));
+      snapped.set(f.id, moved.every(Boolean)
+        ? { ...f, geometry: f.geometry.type === "LineString" ? { type: "LineString", coordinates: moved[0] } : { type: "MultiLineString", coordinates: moved } }
+        : f);
+    }
+    return snapped.get(f.id);
+  };
+  const hitsOf = (features) => { undrawn(features); return hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y], { farTol }).slice(0, 15); };
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
@@ -1660,7 +1764,7 @@ async function whatsHere(e) {
   let hitsFor = null, hitsAre = null;
   const render = () => {
     if (abort.signal.aborted) return;
-    if (!things) return failed && herePopup.setHTML(`<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
+    if (!things) return failed && (card.innerHTML = `<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
     if (hitsFor?.[0] !== things || hitsFor?.[1] !== bounds) { hitsFor = [things, bounds]; hitsAre = hitsOf([...things, ...(bounds || [])]); }
     const hits = hitsAre;
     const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>'
@@ -1668,17 +1772,16 @@ async function whatsHere(e) {
     // (What's picked stays picked as more comes.)
     if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
-    // (The list where it was scrolled to; the popup on the side it opened on.)
-    const scrolled = herePopup.getElement()?.querySelector(".here-list")?.scrollTop || 0;
-    herePopup.setHTML((hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + (waiting || '<div class="here-more"></div>') + PIN_BUTTON);
-    setPick(hits[i] || null);
-    const el = herePopup.getElement();
-    const listEl = el?.querySelector(".here-list");
-    if (listEl) listEl.scrollTop = scrolled;
-    if (hits.length && !herePopup.options.anchor) herePopup.options.anchor = /maplibregl-popup-anchor-([a-z-]+)/.exec(el?.className || "")?.[1];
-    el?.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
-    el?.querySelector(".here-pin")?.addEventListener("click", () => {
-      herePopup.remove();
+    card.innerHTML = (hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON;
+    setPick(drawnAs(hits[i]) || null);
+    // At the click: the one picked, and how many more are listed beside the map.
+    const s = hits[i] && summarize(hits[i].properties, { catalog: state.catalog });
+    const more = hits.length > 1 ? ` <span class="muted">+${hits.length - 1} more</span>` : "";
+    herePopup.setHTML(hits[i] ? `<button class="here-label" title="What’s here: the list">${escapeHTML(s.title || s.kind || "Unnamed")}${more}</button>` : '<span class="muted">Nothing here</span>');
+    herePopup.getElement()?.querySelector(".here-label")?.addEventListener("click", () => { state.sideTab = "here"; renderSide(); showPane("here"); });
+    card.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
+    card.querySelector(".here-pin")?.addEventListener("click", () => {
+      closeHere();
       addPin(pinAt(hits[i] || null, at), "pin here");
     });
   };
@@ -1695,7 +1798,35 @@ async function whatsHere(e) {
   thingsIn(bbox, { signal: abort.signal }).then((fs) => { stage = 3; things = fs; partial = false; done("features", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { failed = err; partial = false; things ??= null; render(); } });
   boundariesIn(bbox, { signal: abort.signal }).then((fs) => { bounds = fs; done("boundaries", fs.length); render(); }, (err) => { if (!abort.signal.aborted) { bounds = []; logEvent("error", `what's here boundaries: ${err.message}`); render(); } });
 }
-map.on("contextmenu", whatsHere);
+// A long press is a phone's right-click. (iPhones send no contextmenu; Android
+// sends one too, which is then skipped.)
+const LONG_PRESS_MS = 500, LONG_PRESS_SLOP = 10;
+let press = null, pressedAt = 0;
+map.on("contextmenu", (e) => { if (Date.now() - pressedAt < 1000) { e.preventDefault?.(); e.originalEvent?.preventDefault(); return; } whatsHere(e); });
+map.on("touchstart", (e) => {
+  clearTimeout(press?.timer);
+  press = null;
+  if (e.originalEvent.touches.length !== 1) return;
+  const start = e.point;
+  press = { start, timer: setTimeout(() => {
+    press.fired = true;
+    pressedAt = Date.now();
+    whatsHere({ point: start, lngLat: map.unproject(start) });
+  }, LONG_PRESS_MS) };
+});
+map.on("touchmove", (e) => {
+  if (!press || press.fired) return;
+  if (e.originalEvent.touches.length !== 1 || Math.hypot(e.point.x - press.start.x, e.point.y - press.start.y) > LONG_PRESS_SLOP) { clearTimeout(press.timer); press = null; }
+});
+const endPress = (e) => {
+  if (!press) return;
+  clearTimeout(press.timer);
+  // (The lift after a long press is not a tap: no click to close the popup.)
+  if (press.fired) e.originalEvent?.preventDefault();
+  press = null;
+};
+map.on("touchend", endPress);
+map.on("touchcancel", endPress);
 
 // Side-by-side pieces and the streets they run on, worked out once per loaded layer.
 const bundleCache = new WeakMap();
@@ -3901,7 +4032,7 @@ async function boot() {
   const catalog = loadCatalog();
   catalog.catch(() => {}); // (awaited below, which reports it)
   $("#send").onclick = onSend;
-  $("#sideclose").onclick = () => inspect(null);
+  $("#sideclose").onclick = () => (state.sideTab === "here" ? closeHere() : inspect(null));
   $("#sideedit").onclick = () => editLayer(state.inspecting);
   $("#undo").onclick = async () => {
     if (state.busy) return;

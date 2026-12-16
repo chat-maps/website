@@ -200,7 +200,7 @@ function lineDist(p, line) {
   for (let i = 1; i < line.length; i++) d = Math.min(d, segDist(p, line[i - 1], line[i]));
   return line.length === 1 ? Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) : d;
 }
-function inRing(p, ring) {
+export function inRing(p, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i], [xj, yj] = ring[j];
@@ -217,7 +217,12 @@ const ringArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.len
  * @param {(lngLat: [number, number]) => [number, number]} project  to screen px
  * @param {[number, number]} at  the point, in screen px
  */
-export function hitTest(features, project, at, { tol = 6, pointTol = 10 } = {}) {
+/**
+ * What's under `at` (px), nearest first: points within `pointTol`, then lines within
+ * `tol`, then areas it's in (smallest first), then lines and areas' edges only within
+ * `farTol` (a shape that may be that far off what's drawn), nearest first.
+ */
+export function hitTest(features, project, at, { tol = 6, pointTol = 10, farTol = tol } = {}) {
   const hits = [];
   for (const f of features) {
     const g = f.geometry;
@@ -232,6 +237,7 @@ export function hitTest(features, project, at, { tol = 6, pointTol = 10 } = {}) 
       const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
       const d = Math.min(...lines.map((l) => lineDist(at, l.map(P))));
       if (d <= tol) rank = [1, d];
+      else if (d <= farTol) rank = [3, d];
     } else if (g.type === "Polygon" || g.type === "MultiPolygon") {
       const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
       for (const rings of polys) {
@@ -240,8 +246,8 @@ export function hitTest(features, project, at, { tol = 6, pointTol = 10 } = {}) 
         const inside = inRing(at, px[0]) && !px.slice(1).some((r) => inRing(at, r));
         if (inside || edge <= tol) {
           const a = ringArea(px[0]);
-          if (!rank || a < rank[1]) rank = [2, a];
-        }
+          if (!rank || rank[0] !== 2 || a < rank[1]) rank = [2, a];
+        } else if (edge <= farTol && (!rank || (rank[0] === 3 && edge < rank[1]))) rank = [3, edge];
       }
     }
     if (rank) hits.push({ f, rank });

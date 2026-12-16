@@ -9,7 +9,8 @@
 const NARROW = matchMedia("(max-width: 760px)");
 const $ = (s) => document.querySelector(s);
 const STATES = ["peek", "half", "full"];
-const PANES = ["chat", "layers", "pins"];
+const PANES = ["chat", "layers", "pins", "here"];
+const LABELS = { here: "What’s here" };
 
 let state = "peek";
 let pane = "chat";
@@ -26,7 +27,7 @@ function el(tag, attrs = {}, ...kids) {
 /** Whether the sheet layout is in use. */
 export const isNarrow = () => NARROW.matches;
 
-/** Open the sheet at a pane ("chat", "layers", "pins"), at least half high. */
+/** Open the sheet at a pane ("chat", "layers", "pins", "here"), at least half high. */
 export function showPane(name) {
   if (!NARROW.matches) return;
   pane = name;
@@ -70,7 +71,7 @@ export const sheetCover = () => (NARROW.matches ? Math.min($("#panel").offsetHei
 const scrollChat = () => requestAnimationFrame(() => { const box = built?.box; if (box && pane === "chat") box.scrollTop = box.scrollHeight; });
 
 function build() {
-  const tabs = Object.fromEntries(PANES.map((name) => [name, el("button", { class: "sheet-tab", role: "tab", onclick: () => { pane = name; setState(state === "peek" ? "half" : state); } }, name[0].toUpperCase() + name.slice(1))]));
+  const tabs = Object.fromEntries(PANES.map((name) => [name, el("button", { class: "sheet-tab", role: "tab", onclick: () => { pane = name; setState(state === "peek" ? "half" : state); } }, LABELS[name] || name[0].toUpperCase() + name.slice(1))]));
   const panes = Object.fromEntries(PANES.map((name) => [name, el("div", { class: "sheet-pane", role: "tabpanel" })]));
   const handle = el("div", { class: "sheet-handle", "aria-label": "Drag to resize; tap to open or close", role: "button" });
   const last = el("button", { class: "sheet-last", onclick: () => showPane("chat") });
@@ -105,6 +106,7 @@ function layout(map) {
     move($("#legend"), built.panes.layers);
     move($("#layerinfo"), built.panes.layers);
     move($("#pincards"), built.panes.pins);
+    move($("#herecard"), built.panes.here);
     $("#stage").append(built.chip);
     // A new map opens on the chat, for its welcome and examples.
     setState(document.querySelector("#log .msg.user") ? state : "half");
@@ -126,6 +128,9 @@ export function refresh() {
   built.last.hidden = !lastMsg;
   const pins = document.querySelectorAll("#pincards .pincard").length;
   built.tabs.pins.textContent = pins ? `Pins ${pins}` : "Pins";
+  // (What's here: only while there's something looked up.)
+  built.tabs.here.hidden = $("#herecard").hidden;
+  if (built.tabs.here.hidden && pane === "here") { pane = "chat"; setState(state); }
   if (state === "peek") { const panel = $("#panel"); panel.classList.add("sheet-still"); measurePeek(); void panel.offsetHeight; panel.classList.remove("sheet-still"); }
   const layers = document.querySelectorAll("#legendrows li.layer").length;
   const title = $("#title");

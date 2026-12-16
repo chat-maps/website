@@ -9,7 +9,7 @@ const tile = [
   { t: "n", id: 5, tags: { amenity: "cafe" }, p: [-80.5, 43.4], tl: true },
   { t: "w", id: 7, tags: { building: "yes", name: "Mall" }, b: [-80.51, 43.39, -80.49, 43.41], p: [-80.5, 43.4], tl: "blob" },
   { t: "w", id: 8, tags: { highway: "footway" }, b: [-80.6, 43.3, -80.59, 43.31], p: [-80.595, 43.305], g: { type: "LineString", coordinates: [[-80.6, 43.3], [-80.59, 43.31]] } },
-  { t: "r", id: 9, tags: { type: "multipolygon", leisure: "park" }, b: [-80.52, 43.38, -80.48, 43.42], p: [-80.5, 43.4], tl: true, m: [["w", 11, "outer"]] },
+  { t: "r", id: 9, tags: { type: "multipolygon", leisure: "park" }, b: [-80.52, 43.38, -80.48, 43.42], p: [-80.5, 43.4], tl: true, m: [["w", 11, "outer"], ["w", 12, "inner"]] },
 ];
 const files = {
   "/index.json": JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }] }),
@@ -26,7 +26,7 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.deepEqual(byId["way/7"].properties["@tile"], [72]); // (not 70: merged ways, js/goblin/index.js SUFFIX)
   assert.equal(byId["way/8"].geometry.type, "LineString");
   assert.equal(byId["way/8"].properties["@tile"], undefined);
-  assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways)
+  assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways; not its hole, 12)
   assert.equal(byId["relation/9"].properties["@members"], undefined); // (nothing reads them; a route has thousands)
   const cafes = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: (t) => t.amenity === "cafe" });
   assert.equal(cafes.features.length, 1);
