@@ -81,6 +81,7 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 .msg { padding: 6px 9px; border-radius: 10px; white-space: pre-wrap; max-width: 92%; }
 .msg.user { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; }
 .msg.sys { background: #ececea; color: #333; font-size: 13px; align-self: flex-start; border-bottom-left-radius: 3px; }
+.msg.sys.copyable { cursor: pointer; }
 .examples { display: flex; flex-wrap: wrap; gap: 5px; }
 .examples[hidden] { display: none; }
 .examples button { border-radius: 14px; font-size: 13px; padding: 3px 10px; background: #fff; }
