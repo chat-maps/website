@@ -1790,9 +1790,12 @@ async function whatsHere(e) {
     herePopup.setHTML(hits[i] ? `<button class="here-label" title="What’s here: the list">${escapeHTML(s.title || s.kind || "Unnamed")}${more}</button>` : '<span class="muted">Nothing here</span>');
     herePopup.getElement()?.querySelector(".here-label")?.addEventListener("click", () => { showSide("here"); showPane("here"); });
     card.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
-    card.querySelector(".here-pin")?.addEventListener("click", () => {
+    card.querySelector(".here-pin")?.addEventListener("click", async () => {
       closeHere();
-      addPin(pinAt(hits[i] || null, at), "pin here");
+      const n = state.spec.pins?.length || 0;
+      await addPin(pinAt(hits[i] || null, at), "pin here");
+      // The pins in its place, the new one ready for a note.
+      if ((state.spec.pins?.length || 0) > n) focusPinCard(state.spec.pins.length - 1);
     });
   };
   const t0 = performance.now();
