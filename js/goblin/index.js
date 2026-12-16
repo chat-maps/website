@@ -177,8 +177,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
     units.forEach(([key, , n], i) => want[i] && parts[i] && reads.push([`${base}|${key}`, n, false]));
     // To read: those asked for and not read yet. And for a tile with a piece read
-    // already (a second query that wants its poi), all the rest of its poi, at once, as
-    // the next queries will likely want more of it: a span, read pieces and all.
+    // already (a second query that wants its poi), all the rest of its poi, as the next
+    // queries will likely want more of it: in spans, over the few bytes read before.
     const isPiece = (i) => units[i][0].includes(":0.");
     const fetch = units.map(([key], i) => want[i] && !parts[i]);
     const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && units.some(([key], i) => isPiece(i) && cache.has(key));
@@ -186,14 +186,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     let bytes = 0;
     for (let a = 0; a < units.length; a++) {
       if (!fetch[a]) continue;
-      // The run from a: those to read, and what's between them, if that's little (or, for
-      // the rest of the poi, pieces read before).
+      // The run from a: those to read, and what's between them, if that's little.
       let b = a;
       for (let c = a + 1; c < units.length; c++) {
-        const span = rest && isPiece(c) && isPiece(b);
-        if (cache.has(units[c][0]) && !span) break;
+        if (cache.has(units[c][0]) && !(rest && isPiece(c))) break;
         if (!fetch[c]) continue;
-        if (!span && units[c][1] - (units[b][1] + units[b][2]) > GAP) break;
+        if (units[c][1] - (units[b][1] + units[b][2]) > GAP) break;
         b = c;
       }
       const start = units[a][1], length = units[b][1] + units[b][2] - start;
