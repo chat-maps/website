@@ -75,7 +75,7 @@ jobs:
           diff -r out/js out/rs-tiny
       - name: The same with a 50 MB tile cache (a few of its decoded tiles; evicting all the time)
         run: |
-          TILE_CACHE_MB=50 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
+          TILE_CACHE_MB=50 EXPORT_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
           grep 'tile cache' out/rs-tiles.err
           grep 'tile cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/js out/rs-tiles
