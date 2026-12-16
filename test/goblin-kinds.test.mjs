@@ -42,12 +42,13 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");
     execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
-    // (Small blocks and directory pieces, and few refs at the top, to have a tree of a few levels.)
-    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", CAP: "1", CAP_BLOCK: "1" }, stdio: "ignore" });
+    // (Small blocks and directory pieces, and few refs at the top, to have a tree of a few
+    // levels; and small cells, split again.)
+    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
     assert.equal(k.version, 2);
-    assert.ok(k.kinds.some(([, refs]) => refs.some((r) => r[4] >= 2)), "a directory of directories");
-    assert.ok(k.kinds.every(([, refs]) => refs.length <= 2));
+    assert.ok(k.refs.length <= 2, "the top of a tree over the kinds'");
+    assert.ok(k.refs.some((r) => r[4] >= 3), "and of directories of directories");
     const fetch = async (url, opts) => {
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");

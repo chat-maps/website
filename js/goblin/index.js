@@ -400,8 +400,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const kindsIndex = () => (kindsDir ||= (async () => {
     const r = await fetchFn(`${base}/${index.kinds.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.kinds.index}: HTTP ${r.status}`);
-    const { parts: files, kinds } = await r.json();
-    return { files, refs: kinds.flatMap(([, refs]) => refs) };
+    const { parts: files, refs } = await r.json();
+    return { files, refs };
   })().catch((err) => { kindsDir = null; throw err; }));
   const kindRange = (files, what, start, length) => {
     let f = files[0];
@@ -434,11 +434,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return out;
   };
-  // Whether what's under a ref of the copy might match: its summary, as head columns.
-  const mightHave = ([types, themes, cols], filter) => {
+  // Whether what's under a ref of the copy might match: its summary, as head columns
+  // ([types, themes, { key: entries }, [[keys, entries]]]: keys of the same entries together).
+  const mightHave = ([types, themes, own, groups], filter) => {
     const keys = new Set(Array.isArray(filter.keys) ? filter.keys.filter((k) => typeof k === "string") : []);
+    const entriesOf = (k) => {
+      if (Object.hasOwn(own, k)) return own[k];
+      for (const [ks, entries] of groups) if (ks.includes(k)) return entries;
+      return [];
+    };
     for (;;) {
-      const r = needFromColumns(filter, (k) => (Object.hasOwn(cols, k) ? cols[k] : []), [types, themes], [...keys]);
+      const r = needFromColumns(filter, entriesOf, [types, themes], [...keys]);
       if (!r) return true;
       if (!r.missing) return r.need !== 0;
       for (const k of r.missing) keys.add(k);
@@ -450,6 +456,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const fromKinds = async (within, filter, reads, progress) => {
     const { files, refs } = await kindsIndex();
     let done = 0, total = 0;
+    // (A ref's at is from a base, a block's or a directory piece's: its own, if it has
+    // them, else its list's. Here, from 0, and its bases the ones for the refs under it.)
+    const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b = base, d = dirBase]) => [box, (level ? d : b) + at, length, summary, level, big, [b, d]]);
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
     // (the same query, the same answer).
     const visit = (refs) => {
@@ -475,11 +484,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (dirs.length) {
         const runs = [];
         const got = kindReads(files, dirs.map(([, at, length]) => ({ key: `kd${at}`, at, length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads, runs);
-        for (const keys of runs) out.push((async () => (await Promise.all(visit((await Promise.all(keys.map((k) => got.get(k)))).flat()))).flat())());
+        const baseOf = new Map(dirs.map((r) => [`kd${r[1]}`, r[6]]));
+        for (const keys of runs) out.push((async () => (await Promise.all(visit((await Promise.all(keys.map(async (k) => from(await got.get(k), baseOf.get(k))))).flat()))).flat())());
       }
       return out;
     };
-    return (await Promise.all(visit(refs))).flat();
+    return (await Promise.all(visit(from(refs, [0, 0])))).flat();
   };
 
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
