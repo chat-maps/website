@@ -176,15 +176,24 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const want = units.map(([, , , bit]) => !!(need & bit) && !(t.pieces && bit === 1));
     const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
     units.forEach(([key, , n], i) => want[i] && parts[i] && reads.push([`${base}|${key}`, n, false]));
+    // To read: those asked for and not read yet. And for a tile with a piece read
+    // already (a second query that wants its poi), all the rest of its poi, at once, as
+    // the next queries will likely want more of it: a span, read pieces and all.
+    const isPiece = (i) => units[i][0].includes(":0.");
+    const fetch = units.map(([key], i) => want[i] && !parts[i]);
+    const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && units.some(([key], i) => isPiece(i) && cache.has(key));
+    if (rest) units.forEach(([key], i) => { if (isPiece(i) && !cache.has(key)) fetch[i] = true; });
     let bytes = 0;
     for (let a = 0; a < units.length; a++) {
-      if (!want[a] || parts[a]) continue;
-      // The run from a: those asked for and not read, and the few bytes not asked for between.
+      if (!fetch[a]) continue;
+      // The run from a: those to read, and what's between them, if that's little (or, for
+      // the rest of the poi, pieces read before).
       let b = a;
       for (let c = a + 1; c < units.length; c++) {
-        if (cache.has(units[c][0])) break;
-        if (!want[c]) continue;
-        if (units[c][1] - (units[b][1] + units[b][2]) > GAP) break;
+        const span = rest && isPiece(c) && isPiece(b);
+        if (cache.has(units[c][0]) && !span) break;
+        if (!fetch[c]) continue;
+        if (!span && units[c][1] - (units[b][1] + units[b][2]) > GAP) break;
         b = c;
       }
       const start = units[a][1], length = units[b][1] + units[b][2] - start;
@@ -193,10 +202,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
       for (let i = a; i <= b; i++) {
         const [key, at, n] = units[i];
+        if (cache.has(key)) { run.push([`${base}|${key}+`, n, true, 0]); continue; } // (in the span, read before: again)
         const from = at - start;
         const p = cached(key, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + n)), format.codec));
         if (want[i]) parts[i] = p;
-        run.push([`${base}|${key}`, n, true, i === a ? 1 : 0]); // (one request for the run)
+        run.push([`${base}|${key}`, n, true, run.length ? 0 : 1]); // (one request for the run)
       }
       reads.push(...run);
       bytes += length;
