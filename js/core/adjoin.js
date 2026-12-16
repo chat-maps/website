@@ -47,9 +47,10 @@ export function areaOf(g) {
 export function shareInside(g, area) {
   const [w, s, e, n] = boxOf(g);
   let all = 0, inside = 0;
+  const own = [g]; // one array: inArea indexes it once
   for (let i = 0.5; i < 15; i++) for (let j = 0.5; j < 15; j++) {
     const p = [w + ((e - w) * i) / 15, s + ((n - s) * j) / 15];
-    if (!inArea(p, [g])) continue;
+    if (!inArea(p, own)) continue;
     all++;
     if (inArea(p, area)) inside++;
   }

@@ -59,14 +59,14 @@ export function containersOf(things, found) {
   const tests = CONTAINERS.map((c, order) => ({ ...c, order, test: matchRules(c.rules) }));
   const areas = found.flatMap((f) => {
     const c = isArea(f.geometry) && text(f.properties.name) && tests.find((t) => t.test(f.properties));
-    return c ? [{ f, c, size: areaOf(f.geometry), box: boxOf(f.geometry) }] : [];
+    return c ? [{ f, c, g: [f.geometry], size: areaOf(f.geometry), box: boxOf(f.geometry) }] : []; // g: one array, indexed once (issue #174)
   }).sort((a, b) => a.c.order - b.c.order || a.size - b.size);
   const out = new Map();
   for (const t of things) {
     const pt = pointFor(t.geometry);
     if (!pt) continue;
     const [x, y] = pt;
-    const a = areas.find((a) => a.box[0] <= x && x <= a.box[2] && a.box[1] <= y && y <= a.box[3] && a.f.properties["@id"] !== t.properties["@id"] && inArea(pt, [a.f.geometry]));
+    const a = areas.find((a) => a.box[0] <= x && x <= a.box[2] && a.box[1] <= y && y <= a.box[3] && a.f.properties["@id"] !== t.properties["@id"] && inArea(pt, a.g));
     if (a) out.set(t, { name: text(a.f.properties.name), kind: a.c.kind, ref: ref(a.f) });
   }
   return out;
@@ -88,7 +88,7 @@ export const mallPhrase = (name) => (MALL_WORDS.test(name) ? name : `${name} mal
  */
 export function mallsOf(things, found) {
   const malls = found.filter((f) => isArea(f.geometry) && text(f.properties.name) && isMall(f.properties))
-    .map((f) => ({ f, size: areaOf(f.geometry), box: boxOf(f.geometry) })).sort((a, b) => a.size - b.size);
+    .map((f) => ({ f, g: [f.geometry], size: areaOf(f.geometry), box: boxOf(f.geometry) })).sort((a, b) => a.size - b.size);
   const out = new Map();
   if (!malls.length) return out;
   for (const t of things) {
@@ -96,7 +96,7 @@ export function mallsOf(things, found) {
     const pt = pointFor(t.geometry);
     if (!pt) continue;
     const [x, y] = pt;
-    const m = malls.find((m) => m.box[0] <= x && x <= m.box[2] && m.box[1] <= y && y <= m.box[3] && m.f.properties["@id"] !== t.properties["@id"] && inArea(pt, [m.f.geometry]));
+    const m = malls.find((m) => m.box[0] <= x && x <= m.box[2] && m.box[1] <= y && y <= m.box[3] && m.f.properties["@id"] !== t.properties["@id"] && inArea(pt, m.g));
     if (m) out.set(t, { name: text(m.f.properties.name), ref: ref(m.f), address: addressOf(m.f.properties) });
   }
   return out;

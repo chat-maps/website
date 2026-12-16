@@ -15,9 +15,12 @@ export const humanize = (v) => { const s = String(v).replace(/_/g, " "); return 
 export function kindOf(catalog, props) {
   let best = null;
   let bestScore = 0;
-  for (const c of catalog?.concepts || []) {
-    const entries = Object.entries(c.tags);
-    if (!entries.length) continue;
+  const { concepts, byKey } = conceptIndex(catalog);
+  // Only concepts whose first tag it has can match: in the catalog's order.
+  const at = new Set();
+  for (const k in props) for (const i of byKey.get(k) || []) at.add(i);
+  for (const i of [...at].sort((a, b) => a - b)) {
+    const [c, entries] = concepts[i];
     let n = 0;
     for (const [k, v] of entries) {
       const have = props[k];
@@ -31,6 +34,28 @@ export function kindOf(catalog, props) {
     if (score > bestScore) { best = c; bestScore = score; }
   }
   return best?.name || null;
+}
+
+// Per catalog: its concepts with their tags, and by their first tag's key which
+// they are (kindOf runs for each of a layer's tens of thousands of things: issue #174).
+const conceptIndexes = new WeakMap();
+const NO_CATALOG = { concepts: [], byKey: new Map() };
+function conceptIndex(catalog) {
+  if (!catalog?.concepts) return NO_CATALOG;
+  let index = conceptIndexes.get(catalog);
+  if (index) return index;
+  const concepts = [], byKey = new Map();
+  for (const c of catalog.concepts) {
+    const entries = Object.entries(c.tags);
+    if (!entries.length) continue;
+    const k = entries[0][0];
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(concepts.length);
+    concepts.push([c, entries]);
+  }
+  index = { concepts, byKey };
+  conceptIndexes.set(catalog, index);
+  return index;
 }
 
 // Keys that say what kind of thing a feature is, for a name when the catalog has none.

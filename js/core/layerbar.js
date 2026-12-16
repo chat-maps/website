@@ -219,6 +219,9 @@ function mergeRoutes(items) {
 // "L'Écureuil" under E, "The Commons" under C.
 export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\s+|l['’]\s*)(?=\S)/i, "");
 
+const BY_NAME = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const PLAIN = new Intl.Collator();
+
 /**
  * The items sorted: "name", "size" (longest or largest), "height" (by
  * `heightOf`, biggest first), "pin" (by `nearOf`, metres to the nearest
@@ -227,7 +230,10 @@ export const sortName = (s) => String(s).replace(/^(?:(?:the|an?|la|le|les|des)\
  * bottom station; a number field: biggest first, those without one last).
  */
 export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, nearOf = () => null, categories = [], fields = [] } = {}) {
-  const name = (a, b) => sortName(a.name).localeCompare(sortName(b.name), undefined, { numeric: true, sensitivity: "base" }) || a.name.localeCompare(b.name);
+  // (As localeCompare, by collators made once and each name's sort name worked out once: issue #174.)
+  const sortNames = new Map();
+  const sn = (x) => { let v = sortNames.get(x); if (v === undefined) sortNames.set(x, (v = sortName(x))); return v; };
+  const name = (a, b) => BY_NAME.compare(sn(a.name), sn(b.name)) || PLAIN.compare(a.name, b.name);
   const size = (i) => i.length || i.area || 0;
   const cmp = {
     name,

@@ -162,7 +162,26 @@ function coversArea(rings, area) {
   return near.filter((p) => inArea(p, shape)).length / samples.length >= MIN_SHARE_OF_AREA;
 }
 
+// Whether any of the area's edges comes within a box: when none does, the
+// box (and all in it) is wholly inside the area or wholly outside it.
+function edgesNear([w, s, e, n], area) {
+  const { edges, geoms } = edgeIndex(area);
+  for (const g of geoms) {
+    if (e < g.w || w > g.e || n < g.s || s > g.n) continue;
+    for (let b = g.band(s); b <= g.band(n); b++) {
+      for (const k of g.bands[b]) {
+        const [[xa, ya], [xb, yb]] = edges[k];
+        if (Math.max(xa, xb) >= w && Math.min(xa, xb) <= e && Math.max(ya, yb) >= s && Math.min(ya, yb) <= n) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function polygonInArea(rings, area) {
+  // Most features (a building in a city) are far from the area's outline:
+  // then one point says it all, without sampling (issue #174).
+  if (rings[0]?.length && !edgesNear(ringBox(rings[0]), area)) return inArea(rings[0][0], area);
   const share = shareInside(rings, area);
   return (share !== null && share >= MIN_SHARE_OF_FEATURE) || coversArea(rings, area);
 }
