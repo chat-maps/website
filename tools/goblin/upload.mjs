@@ -14,7 +14,9 @@ const UPLOAD = process.env.MEDIA_UPLOAD || "https://www.furfle.com/upload/";
 const auth = process.env.CLOUDFLARE_API_TOKEN ? ["-H", `Authorization: Bearer ${process.env.CLOUDFLARE_API_TOKEN}`] : ["-H", "Authorization: Bearer from-proxy"];
 // Never over one already there: files.furfle.com's cache keeps what it served
 // (per origin), so a name stands for one build. Upload a new build as a new name.
-const probe = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", `https://files.furfle.com/site/goblin/${name}/index.json`]);
+// (Asked at an address of its own: the cache keeps a 404 too, for a year, and
+// the index at its own address would stay "not found" after the upload.)
+const probe = await run("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", `https://files.furfle.com/site/goblin/${name}/index.json?probe=${Date.now()}`]);
 if (probe.stdout === "200" && !process.env.OVERWRITE) throw new Error(`goblin/${name} is already uploaded: use a new name`);
 // Every file (tiles/*, or the packed tiles.pack or tiles.N.pack parts), the index last.
 const files = [...(await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(dir.length).replace(/^\/?/, "")}${e.parentPath === dir ? "" : "/"}${e.name}`).filter((f) => f !== "index.json"), "index.json"];
