@@ -6,6 +6,7 @@ import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { warmUp as warmData, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
+import { snapLine, tileClass } from "./core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
@@ -1716,6 +1717,31 @@ async function whatsHere(e) {
       }
     }
   };
+  // The one picked, drawn: a sidecar's road or path along the basemap's line of the same
+  // kind (js/core/snap.js), where there's one all the way.
+  const snapped = new Map();
+  const drawnAs = (f) => {
+    if (!f || !usingGoblin() || f.properties["@tile"] || !/LineString/.test(f.geometry?.type || "") || f.properties["@type"] !== "way") return f;
+    const cls = tileClass(f.properties);
+    if (cls === undefined || !map.getSource("openmaptiles")) return f;
+    if (!snapped.has(f.id)) {
+      const lines = [];
+      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" })) {
+        const c = r.properties.class;
+        if (cls !== null && c !== cls && !(cls === "rail" && c === "transit")) continue;
+        if (r.geometry.type === "LineString") lines.push(r.geometry.coordinates);
+        else if (r.geometry.type === "MultiLineString") lines.push(...r.geometry.coordinates);
+      }
+      const view = map.getBounds();
+      const inside = (p) => view.contains(p);
+      const parts = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates;
+      const moved = parts.map((l) => snapLine(l, lines, { inside }));
+      snapped.set(f.id, moved.every(Boolean)
+        ? { ...f, geometry: f.geometry.type === "LineString" ? { type: "LineString", coordinates: moved[0] } : { type: "MultiLineString", coordinates: moved } }
+        : f);
+    }
+    return snapped.get(f.id);
+  };
   const hitsOf = (features) => { undrawn(features); return hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y], { tol }).slice(0, 15); };
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
@@ -1735,7 +1761,7 @@ async function whatsHere(e) {
     if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
     card.innerHTML = (hits.length ? hereHTML(hits, i) : '<div class="muted">Nothing in OpenStreetMap here.</div>') + waiting + PIN_BUTTON;
-    setPick(hits[i] || null);
+    setPick(drawnAs(hits[i]) || null);
     // At the click: the one picked, and how many more are listed beside the map.
     const s = hits[i] && summarize(hits[i].properties, { catalog: state.catalog });
     const more = hits.length > 1 ? ` <span class="muted">+${hits.length - 1} more</span>` : "";
