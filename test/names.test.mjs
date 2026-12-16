@@ -45,6 +45,8 @@ const RECORDS = [
   pt(8, -80.45, 43.41, { tourism: "attraction", name: "Casa Loma", wikidata: "Q2", "addr:housenumber": "1", "addr:street": "Austin Terrace" }),
   // A park with an outline (about 160 m across), found by its square's middle.
   { t: "w", id: 9, tags: { leisure: "park", name: "Waterloo Park" }, p: [-80.531, 43.466], g: { type: "Polygon", coordinates: [[[-80.532, 43.4653], [-80.530, 43.4653], [-80.530, 43.4667], [-80.532, 43.4667], [-80.532, 43.4653]]] } },
+  // One name on enough places that its rows fill blocks of their own.
+  ...Array.from({ length: 3000 }, (_, i) => pt(40000 + i, -81.5 + (i % 50) * 0.01, 44 + Math.floor(i / 50) * 0.005, { amenity: "cafe", name: "Tim Hortons" })),
   // Enough streets that the names span many blocks and pages.
   ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
 ];
@@ -112,6 +114,10 @@ test("names: a table in parts, no block split across two", () => {
   const parts = tables.names.parts;
   assert.ok(parts.length > 2, JSON.stringify(parts));
   parts.forEach((p, i) => i && assert.ok(readFileSync(join(out, parts[i - 1].file)).length === p.start - parts[i - 1].start && p.start - parts[i - 1].start <= 100000));
+});
+
+test("names: a name in many blocks: every place of it", async () => {
+  assert.equal((await search.named("tim hortons", {})).length, 3000);
 });
 
 test("names: BBOX builds from only the tiles that touch it", () => {

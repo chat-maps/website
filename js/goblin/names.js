@@ -87,10 +87,12 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     }
     return cache.get(key);
   };
-  // The entries of a sorted list ([first key, offset, length]) that can hold keys starting with p.
+  // The entries of a sorted list ([first key, offset, length]) that can hold keys starting
+  // with p: from the last that starts before p (those starting with p itself may follow
+  // one that ends with p's rows), to the last starting before p's last possible key.
   const span = (list, p) => {
     const last = (test) => { let lo = 0, hi = list.length - 1, at = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (test(list[m][0])) { at = m; lo = m + 1; } else hi = m - 1; } return at; };
-    return list.slice(last((k) => k <= p), last((k) => k < `${p}￿`) + 1);
+    return list.slice(last((k) => k < p), last((k) => k < `${p}￿`) + 1);
   };
   const pages = new Map();
   const pageOf = (t, [, offset, length]) => {
