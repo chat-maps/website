@@ -205,6 +205,13 @@ test("names: of two alike rows from two tiles, the same one is kept whichever ti
   assert.equal(allOf(sidecar(a, {}, { tiles: [b] })), allOf(sidecar(b, {}, { tiles: [a] })));
 });
 
+test("names: of a line's pieces from two tiles, the same one stands for it whichever tile is read first", () => {
+  // Two pieces of a street, as far from the middle of the two: one is its row, not by which tile came first.
+  const a = [{ t: "w", id: 92001, tags: { highway: "residential", name: "Kent Avenue" }, g: { type: "LineString", coordinates: [[-80.52, 43.47], [-80.51, 43.47]] } }];
+  const b = [{ t: "w", id: 92002, tags: { highway: "residential", name: "Kent Avenue" }, g: { type: "LineString", coordinates: [[-80.52, 43.471], [-80.51, 43.471]] } }];
+  assert.equal(allOf(sidecar(a, {}, { tiles: [b] })), allOf(sidecar(b, {}, { tiles: [a] })));
+});
+
 // A table's bytes at an offset, from the part that holds them.
 const bytesAt = (dir, t, [, offset, length]) => {
   const part = t.parts.findLast((p) => p.start <= offset);
