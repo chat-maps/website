@@ -231,9 +231,7 @@ body.narrow #herecard { padding: 0; }
 body.has-side { grid-template-columns: 360px 1fr 320px; }
 #side { height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); min-height: 0; }
 #side[hidden], #layerinfo[hidden], #pincards[hidden] { display: none; }
-#sidetitle .sidename { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-#sidename { overflow-wrap: anywhere; }
-#sideback[hidden] { display: none; }
+#sidename { min-width: 0; overflow-wrap: anywhere; }
 #sidetitle > button { flex-shrink: 0; white-space: nowrap; }
 #sideedit.on { background: #fff; box-shadow: 0 0 0 1px var(--line); }
 #pincards { list-style: none; margin: 0; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
