@@ -188,40 +188,25 @@ struct Loaded {
     bytes: usize,
 }
 
+impl crate::build::HeapBytes for Loaded {
+    fn heap_bytes(&self) -> usize {
+        self.bytes
+    }
+}
+
+/// The tiles, shared by the threads: build.rs's cache (each tile decoded once, the
+/// oldest found without a scan, evicted ones dropped outside its lock).
 struct Cache<'a> {
     gob: &'a Archive,
     strings: Vec<Str>,
-    state: Mutex<(FxHashMap<u32, (Option<Arc<Loaded>>, u64)>, u64, usize)>,
-    budget: usize,
+    tiles: crate::build::TileCache<Loaded>,
     loads: AtomicU64,
     load_bytes: AtomicU64,
 }
 
 impl Cache<'_> {
     fn get(&self, tip: u32) -> Option<Arc<Loaded>> {
-        {
-            let mut s = self.state.lock().unwrap();
-            s.1 += 1;
-            let stamp = s.1;
-            if let Some(e) = s.0.get_mut(&tip) {
-                e.1 = stamp;
-                return e.0.clone();
-            }
-        }
-        let loaded = self.decode(tip).map(Arc::new);
-        let bytes = loaded.as_ref().map_or(64, |l| l.bytes);
-        let mut s = self.state.lock().unwrap();
-        s.1 += 1;
-        let stamp = s.1;
-        if s.0.insert(tip, (loaded.clone(), stamp)).is_none() {
-            s.2 += bytes;
-        }
-        while s.2 > self.budget && s.0.len() > 1 {
-            let oldest = *s.0.iter().min_by_key(|(_, (_, st))| *st).unwrap().0;
-            let (gone, _) = s.0.remove(&oldest).unwrap();
-            s.2 -= gone.map_or(64, |l| l.bytes);
-        }
-        loaded
+        self.tiles.get(tip, &|| self.decode(tip))
     }
 
     fn decode(&self, tip: u32) -> Option<Loaded> {
@@ -998,8 +983,7 @@ pub fn run(args: &[String]) {
         cache: Cache {
             gob: &gob,
             strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
-            state: Mutex::new((FxHashMap::default(), 0, 0)),
-            budget: (env_f("TILE_CACHE_MB", 2048.0) * 1e6) as usize,
+            tiles: crate::build::TileCache::new((env_f("TILE_CACHE_MB", 2048.0) * 1e6) as u64),
             loads: AtomicU64::new(0),
             load_bytes: AtomicU64::new(0),
         },

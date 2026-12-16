@@ -325,31 +325,42 @@ fn kept_bytes(k: &Kept) -> u64 {
 }
 
 /// A tile's slot: filled once, by whichever thread wanted it first (others wait).
-type Slot = Arc<OnceLock<Option<Arc<Tile>>>>;
+type Slot<T> = Arc<OnceLock<Option<Arc<T>>>>;
 
-struct TileLru {
+/// What a cached thing holds on the heap, in bytes (about), for the cache's budget.
+pub trait HeapBytes {
+    fn heap_bytes(&self) -> usize;
+}
+
+impl HeapBytes for Tile {
+    fn heap_bytes(&self) -> usize {
+        Tile::heap_bytes(self)
+    }
+}
+
+struct TileLru<T> {
     /// Each tile's slot, its last use, and the bytes it was counted at.
-    map: HashMap<u32, (Slot, u64, u64)>,
+    map: HashMap<u32, (Slot<T>, u64, u64)>,
     by_stamp: BTreeMap<u64, u32>,
     stamp: u64,
     bytes: u64,
 }
 
-/// Decoded GOB tiles, the least recently used dropped past `budget` bytes
-/// (Tile::heap_bytes). Evicted tiles are dropped outside the lock.
-pub struct TileCache {
-    lru: Mutex<TileLru>,
+/// Decoded GOB tiles (or what's made of them: predict.rs's), the least recently used
+/// dropped past `budget` bytes (heap_bytes). Evicted tiles are dropped outside the lock.
+pub struct TileCache<T: HeapBytes = Tile> {
+    lru: Mutex<TileLru<T>>,
     pub budget: u64,
     pub stats: TileStats,
 }
 
-impl TileCache {
-    pub fn new(budget: u64) -> TileCache {
+impl<T: HeapBytes> TileCache<T> {
+    pub fn new(budget: u64) -> TileCache<T> {
         TileCache { lru: Mutex::new(TileLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0 }), budget, stats: TileStats::default() }
     }
 
     /// A tile, from the cache or made with `make` (None: not cached either).
-    pub fn get(&self, tip: u32, make: &dyn Fn() -> Option<Tile>) -> Option<Arc<Tile>> {
+    pub fn get(&self, tip: u32, make: &dyn Fn() -> Option<T>) -> Option<Arc<T>> {
         let slot = {
             let mut l = self.lru.lock().unwrap();
             l.stamp += 1;
@@ -360,7 +371,7 @@ impl TileCache {
                 l.by_stamp.insert(stamp, tip);
                 slot
             } else {
-                let slot: Slot = Arc::new(OnceLock::new());
+                let slot: Slot<T> = Arc::new(OnceLock::new());
                 l.map.insert(tip, (slot.clone(), stamp, 0));
                 l.by_stamp.insert(stamp, tip);
                 slot
@@ -388,7 +399,7 @@ impl TileCache {
         }
         self.stats.misses.fetch_add(1, Ordering::Relaxed);
         let bytes = t.as_ref().map_or(64, |t| t.heap_bytes() as u64);
-        let mut gone: Vec<Slot> = Vec::new();
+        let mut gone: Vec<Slot<T>> = Vec::new();
         {
             let mut l = self.lru.lock().unwrap();
             let l = &mut *l;
