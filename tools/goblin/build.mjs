@@ -112,7 +112,10 @@ function lossyGeometry(g) {
 // ring is tried only if one way makes it (whole: per ring, in order); one that ways make
 // together is kept as any other's. -> { g, sq? (one per ring: 0 as any other's, 1 only
 // rounded, or the square ring's numbers), n: [square, tried, joined] }
-function buildingGeometry(g, whole) {
+// Any other area's shape (issue #271): the same, but a ring that isn't square is as any
+// other's (simplified, on the grid), so a shape with no square ring is as it was.
+const areaGeometry = (g, whole) => buildingGeometry(g, whole, false);
+function buildingGeometry(g, whole, fine = true) {
   if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return { g: lossyGeometry(g), n: [0, 0, 0] };
   const sq = [], n = [0, 0, 0];
   let i = 0;
@@ -121,7 +124,7 @@ function buildingGeometry(g, whole) {
     n[tried ? 1 : 2]++;
     if (!tried) { sq.push(0); return lossy(r, true); }
     const f = fitRing(r);
-    if (!f) { sq.push(1); return round(r); }
+    if (!f) { if (!fine) { sq.push(0); return lossy(r, true); } sq.push(1); return round(r); }
     sq.push(f.sq); n[0]++;
     return f.ring;
   };
@@ -129,6 +132,7 @@ function buildingGeometry(g, whole) {
   return sq.some((x) => x) ? { g: out, sq, n } : { g: out, n };
 }
 const keepBuilding = (rec, g, whole) => { const b = buildingGeometry(g, whole); rec.g = b.g; if (b.sq) rec.sq = b.sq; return b.n; };
+const keepArea = (rec, g, whole) => { const k = areaGeometry(g, whole); rec.g = k.g; if (k.sq) rec.sq = k.sq; stats.areaSquare += k.n[0]; };
 // The coarse outline, or none when it would be a dot anyway.
 function overview(g) {
   const [w, s, e, n] = bboxOf(g);
@@ -209,7 +213,7 @@ const noteIncomplete = (id, tags, bb, res) => {
   const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
   incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
 };
-const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0, dots: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0, dots: 0, areaSquare: 0 };
 // A lake the tiles' water layer has from zoom wz (above): waterOnly, from 10 or before; waterLate, 11 to 13.
 const fromWater = (rec, t, g) => {
   const k = water[t].at(rec.id);
@@ -329,7 +333,7 @@ function isContainer(g, self) {
   return false;
 }
 const asContainer = (rec, g, whole) => {
-  if (isBuilding(rec.tags)) { const n = keepBuilding(rec, g, whole); if (!whole) countWay(n); } else rec.g = lossyGeometry(g);
+  if (isBuilding(rec.tags)) { const n = keepBuilding(rec, g, whole); if (!whole) countWay(n); } else keepArea(rec, g, whole);
   delete rec.tl; delete rec.o; stats.containers++;
 };
 
@@ -366,7 +370,7 @@ for (let k; (k = take()) < tips.length;) {
         else { countWay(keepBuilding(rec, g)); stats.kept++; }
       }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); fromWater(rec, 1, g); asDot(rec, g); }
-      else { rec.g = lossyGeometry(g); stats.kept++; }
+      else { keepArea(rec, g); stats.kept++; }
     } else {
       // Members as IDs: local members by index, foreign ones through their tile's export table.
       const members = [];
@@ -398,7 +402,7 @@ for (let k; (k = take()) < tips.length;) {
         if (!relCache.has(id)) {
           const res = await relationGeometry(tip, f, getTile), { geometry } = res;
           noteIncomplete(id, tags, bb, res);
-          relCache.set(id, !geometry ? null : isBuilding(tags) ? buildingGeometry(geometry, res.whole || []) : { g: lossyGeometry(geometry) });
+          relCache.set(id, !geometry ? null : isBuilding(tags) ? buildingGeometry(geometry, res.whole || []) : areaGeometry(geometry, res.whole || []));
           stats.relKept++;
         }
         const k = relCache.get(id);

@@ -437,6 +437,21 @@ pub struct Kept {
 /// only rounded; a relation's (whole: per ring) only where one way makes it, the rest as
 /// any other's.
 fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
+    square_geometry(g, whole, true)
+}
+
+/// Areas' rings kept square (square_area; build.mjs stats.areaSquare).
+pub static AREA_SQUARE: AtomicU64 = AtomicU64::new(0);
+
+/// Any other area's shape (build.mjs areaGeometry, issue #271): each ring square where it
+/// fits, else as any other's (simplified, on the grid), so a ring that isn't square is as it was.
+fn square_area(g: &Geom, whole: Option<&[bool]>) -> Kept {
+    square_geometry(g, whole, false)
+}
+
+/// building_geometry and square_area: a ring that's not square is only rounded (fine)
+/// or as any other's.
+fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool) -> Kept {
     let mut sq: Vec<Ring> = Vec::new();
     let mut n = [0u64; 3];
     let mut i = 0;
@@ -454,9 +469,13 @@ fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
                 n[0] += 1;
                 f.ring
             }
-            None => {
+            None if fine => {
                 sq.push(Ring::Fine);
                 round(r)
+            }
+            None => {
+                sq.push(Ring::Plain);
+                lossy(r, true)
             }
         }
     };
@@ -800,8 +819,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     stats.count_way(&k);
                     rec.keep(&k);
                 } else {
-                    rec.g = Some(Arc::new(lossy_geometry(&g)));
-                    rec.set("g");
+                    let k = square_area(&g, None);
+                    AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
+                    rec.keep(&k);
                 }
                 stats.containers.fetch_add(1, Ordering::Relaxed);
             } else if is_building(&rec.tags) {
@@ -834,8 +854,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 from_water(ctx, stats, &mut rec, WAY, Some(&g));
                 as_dot(stats, &mut rec, Some(&g));
             } else {
-                rec.g = Some(Arc::new(lossy_geometry(&g)));
-                rec.set("g");
+                let k = square_area(&g, None);
+                if k.n[0] > 0 {
+                    AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
+                }
+                rec.keep(&k);
                 stats.kept.fetch_add(1, Ordering::Relaxed);
             }
         } else {
@@ -883,8 +906,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                             if is_building(&rec.tags) {
                                 rec.keep(&building_geometry(geometry, Some(&res.whole)));
                             } else {
-                                rec.g = Some(Arc::new(lossy_geometry(geometry)));
-                                rec.set("g");
+                                let k = square_area(geometry, Some(&res.whole));
+                                AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
+                                rec.keep(&k);
                             }
                             rec.tl = false;
                             rec.unset("tl");
@@ -908,7 +932,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                         let res = relation_geometry(ctx, &tile, i);
                         ctx.note_incomplete(id, &rec.tags, &bb, &res);
                         let k = res.geometry.as_ref().map(|g| {
-                            Arc::new(if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] } })
+                            Arc::new(if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { square_area(g, Some(&res.whole)) })
                         });
                         ctx.rels.put(id, k)
                     }
@@ -941,6 +965,27 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
 mod tests {
     use super::*;
     use crate::mercator::Box;
+
+    /// The Egg Fountain (way 182450369, issue #271): a 3.1 by 3.5 m rectangle, turned.
+    fn egg() -> Vec<Pt> {
+        vec![[-80.5433209, 43.4717544], [-80.5433049, 43.4717294], [-80.5432656, 43.4717426], [-80.5432815, 43.4717676], [-80.5433209, 43.4717544]]
+    }
+
+    #[test]
+    fn an_area_square_where_it_fits_else_as_before() {
+        let k = square_area(&Geom::Polygon(vec![egg()]), None);
+        assert!(matches!(k.sq.as_deref(), Some([Ring::Square(_)])), "the fountain is square");
+        assert_eq!(k.n[0], 1);
+        // A ring that isn't square: as lossy_geometry has it, with no sq.
+        let blob = vec![[-80.5, 43.4], [-80.4993, 43.4004], [-80.4985, 43.4001], [-80.4989, 43.3994], [-80.4997, 43.3993], [-80.5, 43.4]];
+        let g = Geom::Polygon(vec![blob]);
+        let k = square_area(&g, None);
+        assert!(k.sq.is_none());
+        assert_eq!(format!("{:?}", k.g), format!("{:?}", lossy_geometry(&g)));
+        // A relation's ring that ways make together isn't tried.
+        let k = square_area(&Geom::Polygon(vec![egg()]), Some(&[false]));
+        assert!(k.sq.is_none());
+    }
 
     /// A tile with no features (and so a few hundred bytes).
     fn empty() -> Option<Tile> {
