@@ -14,8 +14,9 @@
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
 // a key is written as the characters it shares with the one before, then the rest.
 // JOBS=n: tiles decoded by n worker threads (default: one per core).
-// PART_MAX=bytes: a table's file is split in parts of at most this (default 90e6, under
-// what the upload proxy takes); a block or page is never split.
+// PART_MAX=bytes: a table's file is split in parts of at most this (default 4e6); a block or
+// page is never split. Small, as Cloudflare's cache, missing a range, reads its file from the
+// start up to it: 8 kB 85 MB in took ~2.8 s cold, near the start ~0.4 s.
 // BBOX=west,south,east,north: only the tiles that touch this box (one province of a planet).
 import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -206,7 +207,7 @@ if (!isMainThread) {
   topRows.sort();
   const addrRows = dedupe(addrs).sort();
   mkdirSync(out, { recursive: true });
-  const PART_MAX = +(process.env.PART_MAX || 90e6);
+  const PART_MAX = +(process.env.PART_MAX || 4e6);
   // A table: blocks of rows, then pages of [first key, offset, length] per block; the
   // index lists the pages the same way.
   const write = (name, rows) => {
