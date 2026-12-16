@@ -357,6 +357,7 @@ export function pinsSVG(pins = [], P) {
   return out;
 }
 
+const kmFrom = (c, pin) => Math.hypot((pin.lng - c[0]) * 111.32 * Math.cos((c[1] * Math.PI) / 180), (pin.lat - c[1]) * 110.54);
 // Names compared loosely: no accents, case or punctuation.
 const looseName = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -394,11 +395,12 @@ export function placeScore(f) {
  * one of its words ("huro" → Huron Natural Area), the likeliest first
  * (placeScore), those named just as typed before the rest. One choice per place (namedPins), at most `limit`.
  * A leading "the" may be left out of a name, but when it's typed, names that start with it come first.
+ * With `near` ([lng, lat], the map's middle), nearer places are likelier: the nearest of a chain first.
  * @param {object[]} features  named features in the area (js/core/data.js namedFeatures)
  * @param {string} typed  what follows "pin "
  * @returns {{label: string, lng: number, lat: number, offer: string}[]}
  */
-export function nameSuggestions(features, typed, limit = 8) {
+export function nameSuggestions(features, typed, limit = 8, { near = null } = {}) {
   // ("the" matched or not, "pin the library"; but a name that starts with it, as typed, first.)
   const full = looseName(typed), q = full.replace(/^the /, "");
   if (q.length < 2) return []; // (two letters: with the name index, js/main.js; three without)
@@ -430,6 +432,8 @@ export function nameSuggestions(features, typed, limit = 8) {
   const exact = (pin) => called(pin) === q || called(pin) === full;
   return namedPins([...ranked.values()].flatMap(([, fs]) => fs), placeScore)
     .map((pin) => (rankOf(pin.label) === Infinity && also.has(pin.label) ? { ...pin, also: also.get(pin.label) } : pin))
+    // Nearer the map's middle, likelier (#351): a point less at 1 km, 2 at 3, 3.3 at 9, about 4.4 at 20.
+    .map((pin) => (near ? { ...pin, score: pin.score - Math.log2(1 + kmFrom(near, pin)) } : pin))
     .sort((a, b) => exact(b) - exact(a) || (full !== q && starts(b) - starts(a)) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
     .slice(0, limit)
     .map(({ score, ...pin }) => pin);
