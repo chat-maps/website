@@ -15,7 +15,7 @@ import { NAME_KEYS, norm } from "../core/filters.js";
 export const THEMES = ["poi", "buildings", "addresses", "points", "land", "roads", "routes"];
 
 const POINTY = new Set(["tree", "shrub", "crossing", "street_lamp", "traffic_signals", "stop", "give_way", "bus_stop", "pole", "tower", "gate", "bollard", "kerb", "turning_circle", "milestone", "rock"]);
-const PLACE_KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
+export const PLACE_KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
 const LAND = ["landuse", "natural", "waterway", "water", "landcover", "barrier", "power", "man_made"];
 
 /** A record's theme (an index into THEMES). Any choice is correct; a good one saves bytes. */
@@ -38,7 +38,7 @@ export const MIN_USES = 10;
 // A value from a tag's vocabulary (leisure=swimming_pool, surface=compacted, a ;-list
 // of them): kept however rare, as layers ask for them. Free text and numbers are kept
 // only when common.
-const WORD = /^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$/;
+export const WORD = /^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$/;
 
 // ---------- names ----------
 // A head can't keep names, so a name search would read every theme. Instead it has,

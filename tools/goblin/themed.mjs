@@ -13,11 +13,12 @@ import { Worker, isMainThread, workerData, parentPort } from "node:worker_thread
 import { availableParallelism } from "node:os";
 import { readFile, writeFile, mkdir, open, rename } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
-import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
 import { THEMES, themeOf, headOf, wayNamesOf, poiPieces, PIECE } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
+import { isBig } from "./big.mjs";
+import { sameRecords } from "./same.mjs";
 
 const W = isMainThread ? null : workerData;
 const [src, out] = W ? W.args : process.argv.slice(2);
@@ -25,44 +26,6 @@ const index = JSON.parse(await readFile(`${src}/index.json`, "utf8"));
 const gz = (b) => gzipSync(b, { level: 9 });
 // The keys a query can test: only theirs keep values in a head. (KEYS=all: every key.)
 const keys = process.env.KEYS === "all" ? null : queryKeys();
-// A shape bigger than this (as JSON) is read apart: about 1,500 points.
-const BIG = 20000;
-// Without writing the JSON: a coordinate takes 6 ("[0,0],") to 23 ("[-180.12345,-85.12345],")
-// characters, and a shape's brackets and names a few more per line, so only shapes in between
-// need it written to tell.
-const points = (g) => {
-  switch (g.type) {
-    case "Point": return [1, 1];
-    case "LineString": case "MultiPoint": return [g.coordinates.length, 1];
-    case "Polygon": case "MultiLineString": return [g.coordinates.reduce((n, l) => n + l.length, 0), g.coordinates.length];
-    case "MultiPolygon": { let n = 0, l = 0; for (const p of g.coordinates) for (const r of p) { n += r.length; l++; } return [n, l]; }
-    case "GeometryCollection": { let n = 0, l = 0; for (const x of g.geometries) { const [a, b] = points(x); n += a; l += b + 1; } return [n, l]; }
-  }
-  return [Infinity, 0];
-};
-const isBig = (g) => {
-  const [n, lines] = points(g);
-  if (n * 23 + lines * 4 + 80 <= BIG) return false;
-  if (n * 6 > BIG) return true;
-  return JSON.stringify(g).length > BIG;
-};
-// The round trip's check: the decoded records equal the stored ones, as JSON data (key
-// order aside; -0 is 0). Should that fail, isDeepStrictEqual has the last word.
-function same(a, b) {
-  if (a === b) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-  if (Array.isArray(a)) {
-    if (!Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false;
-    return true;
-  }
-  if (Array.isArray(b)) return false;
-  let n = 0;
-  for (const k in a) { if (!Object.hasOwn(b, k) || !same(a[k], b[k])) return false; n++; }
-  for (const k in b) n--;
-  return n === 0;
-}
-const sameRecords = (back, want) => same(back, want) || isDeepStrictEqual(back, want);
 // One tile: its parts, in the order they're written, and their sizes.
 async function convert(t) {
   const grid = { coarse: 0, fine: 0, square: 0 };

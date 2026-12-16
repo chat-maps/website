@@ -177,10 +177,13 @@ async function openWithGoblin() {
 
 // ?goblincolumns=N: a box of N tiles or more reads the head columns (#333), for trying
 // thresholds; 0 for every box, none for never.
+// ?goblinkinds=N: the same for the by-kind copy (js/goblin/kinds.js).
 function goblinColumns() {
-  const v = params.get("goblincolumns");
-  if (v === null) return {};
-  return { columns: v === "none" ? Infinity : Number(v) };
+  const at = (name) => { const v = params.get(name); return v === null ? undefined : v === "none" ? Infinity : Number(v); };
+  const out = {};
+  if (at("goblincolumns") !== undefined) out.columns = at("goblincolumns");
+  if (at("goblinkinds") !== undefined) out.kinds = at("goblinkinds");
+  return out;
 }
 
 async function goblinHere() {
