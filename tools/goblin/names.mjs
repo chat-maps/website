@@ -9,6 +9,7 @@
 //          split into words by Intl.Segmenter (only here: a query is a prefix).
 //   top    the best 8 places (js/core/pins.js placeScore) per map cell (z8, z10, z12) and first
 //          3 letters of a word: suggestions while the first word is short.
+//   local  the names of places pins suggest, by z10 cell first: all of a town's.
 //   addr   each house number with its street ("35 dekay street").
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
 // a key is written as the characters it shares with the one before, then the rest.
@@ -23,7 +24,7 @@ import { cpus } from "node:os";
 import { decodeTile } from "../../js/goblin/codec.js";
 import { makeFilter, norm } from "../../js/core/filters.js";
 import { placeScore, houseNumbers } from "../../js/core/pins.js";
-import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE, TOP_ZOOMS, nameKeys, cellOf, plainStreet, nameFeature } from "../../js/goblin/names.js";
+import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE, TOP_ZOOMS, LOCAL_ZOOM, nameKeys, cellOf, plainStreet, nameFeature } from "../../js/goblin/names.js";
 
 const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8 };
 const NAMES = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
@@ -138,6 +139,15 @@ if (!isMainThread) {
       list.push([score, row.also || row.name, `${g}\t${f.slice(1).join("\t")}`]);
     }
   }
+  // local: the places pins suggest, each name from each word on as in names, by map cell
+  // first: every one of an area's, for a town's or a city's suggestions.
+  const localRows = [];
+  for (const r of nameRows) {
+    const f = r.split("\t");
+    if (!(+f[4] & 2)) continue;
+    localRows.push(`${LOCAL_ZOOM}/${cellOf([+f[f.length - 2] / 1e5, +f[f.length - 1] / 1e5], LOCAL_ZOOM)}|${r}`);
+  }
+  localRows.sort();
   const topRows = [];
   for (const list of groups.values()) {
     const seen = new Map();
@@ -190,6 +200,6 @@ if (!isMainThread) {
     console.log(`${name}: ${rows.length} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB`);
     return { parts, rows: rows.length, pages };
   };
-  const tables = { names: write("names", nameRows), top: write("top", topRows), addr: write("addr", addrRows) };
+  const tables = { names: write("names", nameRows), local: write("local", localRows), top: write("top", topRows), addr: write("addr", addrRows) };
   writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-1", source: index.source || null, sidecar: index.format, tables }));
 }

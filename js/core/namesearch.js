@@ -1,7 +1,7 @@
 // Pins by name or address from a sidecar's name index (js/goblin/names.js, #334): as
 // features js/core/pins.js picks among, as from js/core/data.js's queries, but read
 // from a block or two of the index instead of every tile of the area.
-import { openNames, nameFeature, addressFeature, cellsOf, plainStreet } from "../goblin/names.js";
+import { openNames, nameFeature, addressFeature, cellsOf, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX } from "../goblin/names.js";
 import { norm } from "./filters.js";
 import { inArea } from "./area.js";
 
@@ -19,18 +19,25 @@ export function nameSearch(base, options) {
   return {
     /** What's read so far: { bytes, requests }. */
     traffic: async () => (await open()).traffic,
-    /** Places to suggest for "pin <typed>" (js/core/pins.js nameSuggestions picks among them):
-     *  while the first word is 3 letters, the likeliest of the cells round `near`; then
-     *  every place with a word starting so. */
+    /** Places to suggest for "pin <typed>" (js/core/pins.js nameSuggestions picks among
+     *  them): in a town or a city, every place of the area whose name has a word starting
+     *  so (from the local table, by its map cells), so that typing on never finds more; in
+     *  a bigger area, or a cell with too many to read, the likeliest (the top table). */
     async like(typed, { bbox, area = null, near }) {
       const q = norm(typed).trim();
       if ([...q].length < 3) return [];
       const ix = await open();
-      const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`)))).flatMap((r) => r.rows);
-      // Every place so called, if they're few enough to read; else the likeliest of the
-      // area's map cells (at three letters, asked for at once: they're usually many).
-      const [all, likely] = await Promise.all([ix.search("names", q), [...q].length === 3 ? top() : null]);
-      const rows = !all.more ? all.rows : (likely || (await top())).filter((x) => nameKeysStartingWith(x, q));
+      const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`)))).flatMap((r) => r.rows).filter((x) => nameKeysStartingWith(x, q));
+      const cells = ix.index.tables.local ? boxCells(bbox, near, LOCAL_ZOOM) : [];
+      let rows;
+      if (cells.length && cells.length <= LOCAL_MAX) {
+        const found = await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { maxBlocks: 16 })));
+        rows = found.some((r) => r.more) ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
+      } else {
+        // Every place so called, if they're few enough to read; else the likeliest.
+        const [all, likely] = await Promise.all([ix.search("names", q), [...q].length === 3 ? top() : null]);
+        rows = !all.more ? all.rows : likely || (await top());
+      }
       return rows.filter((r) => +r.flags & 2).map(nameFeature).filter((f) => within(f, bbox, area));
     },
     /** Reads ahead, while "pin <typed>" is still short of 3 letters, what like() will read
@@ -39,7 +46,9 @@ export function nameSearch(base, options) {
       const ix = await open();
       const q = norm(typed).trim();
       if (![...q].length || [...q].length >= 3) return;
-      await Promise.all([ix.warm("names", q), ...cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { maxPages: 2 }))]);
+      const cells = ix.index.tables.local ? boxCells(bbox, near, LOCAL_ZOOM) : [];
+      if (cells.length && cells.length <= LOCAL_MAX) await Promise.all(cells.map((c) => ix.warm("local", `${c}|${q}`, { maxPages: 2 })));
+      else await Promise.all([ix.warm("names", q), ...cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { maxPages: 2 }))]);
     },
     /** Places called `name`, or with it as words in a longer name ("pin casa loma"), for
      *  js/core/pins.js pinsForName. */

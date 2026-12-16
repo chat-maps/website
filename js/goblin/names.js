@@ -9,9 +9,12 @@ import { norm } from "../core/filters.js";
 export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 export const BLOCK = 8000; // a block's rows, in characters before gzip
-export const PAGE = 128;
+export const PAGE = 128; // blocks a page lists
 // The zooms of the top table's cells: a province's, a city's, a town's (z12 ~ 10 km).
-export const TOP_ZOOMS = [8, 10, 12]; // blocks a page lists
+export const TOP_ZOOMS = [8, 10, 12];
+// The zoom of the local table's cells (z10: about 40 by 30 km in Ontario), and how many
+// of them an area may cover to be looked up in it.
+export const LOCAL_ZOOM = 10, LOCAL_MAX = 9;
 // The tag that says what a place is (the first of these it has).
 export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
@@ -44,26 +47,28 @@ export function cellOf([lng, lat], zoom = 8) {
   return `${x}/${y}`;
 }
 
+/** The cells ("z/x/y") at `zoom` a box ([w, s, e, n]) covers, those nearest `near` first. */
+export function boxCells([w, s, e, n], near, zoom) {
+  const cells = new Map();
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
+    const p = [w + ((e - w) * i) / steps, s + ((n - s) * j) / steps];
+    const c = `${zoom}/${cellOf(p, zoom)}`;
+    const d = Math.hypot(p[0] - near[0], p[1] - near[1]);
+    if (!cells.has(c) || cells.get(c) > d) cells.set(c, d);
+  }
+  return [...cells].sort((a, b) => a[1] - b[1]).map(([c]) => c);
+}
+
 /** The top table's cells for a box ([w, s, e, n]): at the finest of TOP_ZOOMS where at
  *  most `max` cover it, all of them ("z/x/y", those nearest `near` first); else the
  *  `max` nearest at the coarsest. */
-export function cellsOf([w, s, e, n], near, max = 9) {
-  const at = (z) => {
-    const cells = new Map();
-    const steps = 16;
-    for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
-      const p = [w + ((e - w) * i) / steps, s + ((n - s) * j) / steps];
-      const c = `${z}/${cellOf(p, z)}`;
-      const d = Math.hypot(p[0] - near[0], p[1] - near[1]);
-      if (!cells.has(c) || cells.get(c) > d) cells.set(c, d);
-    }
-    return [...cells].sort((a, b) => a[1] - b[1]).map(([c]) => c);
-  };
+export function cellsOf(box, near, max = 9) {
   for (const z of [...TOP_ZOOMS].reverse()) {
-    const cells = at(z);
+    const cells = boxCells(box, near, z);
     if (cells.length <= max) return cells;
   }
-  return at(TOP_ZOOMS[0]).slice(0, max);
+  return boxCells(box, near, TOP_ZOOMS[0]).slice(0, max);
 }
 
 /**

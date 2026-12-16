@@ -49,6 +49,14 @@ const RECORDS = [
   ...Array.from({ length: 3000 }, (_, i) => pt(40000 + i, -81.5 + (i % 50) * 0.01, 44 + Math.floor(i / 50) * 0.005, { amenity: "cafe", name: "Tim Hortons" })),
   // A town's worth of cafés, each its own name.
   ...Array.from({ length: 900 }, (_, i) => pt(50000 + i, -80.46 + (i % 30) * 0.001, 43.43 + Math.floor(i / 30) * 0.001, { amenity: "cafe", name: `Corner Cafe ${i}` })),
+  // "central" as in Waterloo: too many across the province to read, and in the city a
+  // Central Station, two Central F…s, and ten better known Centres for "cen", all
+  // in a few blocks of downtown.
+  ...Array.from({ length: 12000 }, (_, i) => pt(60000 + i, -82 + (i % 100) * 0.01, 44.5 + Math.floor(i / 100) * 0.005, { amenity: "cafe", name: `Central Plaza Shopping Centre Unit ${i}` })),
+  ...Array.from({ length: 10 }, (_, i) => pt(80000 + i, -80.5 + i * 0.0004, 43.455, { amenity: "community_centre", name: `Centre ${"ABCDEFGHIJ"[i]}`, wikidata: `Q${100 + i}` })),
+  pt(80010, -80.4985, 43.4535, { railway: "station", name: "Central Station" }),
+  pt(80011, -80.4975, 43.4545, { shop: "supermarket", name: "Central Fresh Market" }),
+  pt(80012, -80.4965, 43.4555, { amenity: "restaurant", name: "Central Frederick" }),
   // Enough streets that the names span many blocks and pages.
   ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
 ];
@@ -131,6 +139,14 @@ test("names: typing on never shows more suggestions, in a town's box too", async
   for (const t of ["cor", "corn", "corner", "corner cafe", "corner cafe 1", "corner cafe 12"]) counts.push(nameSuggestions(await search.like(t, { bbox: small, near: at }), t).length);
   assert.equal(counts[0], 8, JSON.stringify(counts));
   counts.forEach((n, i) => i && assert.ok(n <= counts[i - 1], JSON.stringify(counts)));
+});
+
+test("names: in a city, typing on never shows more, though the province has too many to read", async () => {
+  const city = [-80.55, 43.42, -80.45, 43.48], at = [-80.5, 43.45];
+  const sug = async (t) => nameSuggestions(await search.like(t, { bbox: city, near: at }), t).map((c) => c.label);
+  assert.deepEqual((await sug("central")).sort(), ["Central Frederick", "Central Fresh Market", "Central Station"]);
+  assert.deepEqual((await sug("central f")).sort(), ["Central Frederick", "Central Fresh Market"]);
+  assert.equal((await sug("cen")).length, 8);
 });
 
 test("names: BBOX builds from only the tiles that touch it", () => {
