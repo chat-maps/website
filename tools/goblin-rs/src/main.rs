@@ -315,6 +315,12 @@ mod malloc {
     pub fn trim() {}
 }
 
+// mimalloc, not glibc's malloc: threads free what others allocated (a tile one decoded,
+// another evicted), and glibc's arena lock had them waiting on each other (predict-ids:
+// a third of the CPU idle on 4 cores).
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() >= 4 && args[1] == "predict-ids" {
