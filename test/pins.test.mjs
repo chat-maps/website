@@ -351,6 +351,12 @@ test("named pins: one per place; same name nearby is one place, at its most exac
     place("Polygon", box(-80.4866, 43.4443), { historic: "yes", name: "Joseph Schneider Haus National Historic Site", "addr:housenumber": "466", "addr:street": "Queen Street South" }),
   ];
   assert.deepEqual(namedPins(haus).map((p) => p.offer), ["Joseph Schneider Haus, 466 Queen Street South"]);
+  // One address, names that don't say each other (a campus and its rink): two (#351).
+  const campus = [
+    place("Polygon", box(-75.6972, 45.3857), { amenity: "university", name: "Carleton University", "addr:housenumber": "1125", "addr:street": "Colonel By Drive" }),
+    place("Point", [-75.6950, 45.3830], { leisure: "ice_rink", name: "Carleton Ice House", "addr:housenumber": "1125", "addr:street": "Colonel By Drive" }),
+  ];
+  assert.deepEqual(namedPins(campus).map((p) => p.label), ["Carleton Ice House", "Carleton University"]);
   // A neighbourhood and a bay of its name, close by: two, each pinned on its own (issue #134).
   const jamesBay = [
     place("Polygon", [[[-123.375, 48.42], [-123.367, 48.42], [-123.367, 48.424], [-123.375, 48.424], [-123.375, 48.42]]], { natural: "bay", name: "James Bay" }),
