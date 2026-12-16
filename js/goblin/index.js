@@ -123,7 +123,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const prefetched = new Map();
   const prefetch = (bbox) => {
     if (!format.packed) return;
-    for (const { tip } of tilesFor(bbox)) {
+    const box = tilesFor(bbox);
+    // (A box that reads the head columns: their directory, not its heads.)
+    if (index.columns && box.length >= columns) { colIndex().catch(() => {}); return; }
+    for (const { tip } of box) {
       const t = byTip.get(tip), key = `${tip}h`;
       if (cache.has(key) || prefetched.has(key)) continue;
       const reads = [];
@@ -207,11 +210,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // ---------- head columns (js/goblin/columns.js, tools/goblin/columns.mjs) ----------
   const tileAt = new Map(index.tiles.map((t, i) => [t.tip, i]));
   const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0)];
-  const colIndex = () => cached("cols", async () => {
+  // (Kept apart from the cache: it's every column's directory, ~0.7 MB.)
+  let colDir = null;
+  const colIndex = () => (colDir ||= (async () => {
     const r = await fetchFn(`${base}/${index.columns.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
     return r.json();
-  });
+  })().catch((err) => { colDir = null; throw err; }));
   // The block that has a key's line for a tile, if any: the last that starts before it.
   const before = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
   const blockOf = (blocks, key, at) => {
