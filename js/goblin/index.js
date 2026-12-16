@@ -10,9 +10,11 @@
 
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
+import { needFromColumns, BIG } from "./columns.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
+const COLUMN_TILES = 200;
 const ROUTES = 1 << THEMES.indexOf("routes");
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
@@ -44,7 +46,9 @@ function setShape(f, g, o, p) {
   f.geometry = g || o || { type: "Point", coordinates: p };
 }
 
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 512, bust = false } = {}) {
+// columns: a box of at least this many tiles reads the head columns (js/goblin/columns.js,
+// #333), where the sidecar has them, rather than its tiles' heads; Infinity: never.
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 512, bust = false, columns = COLUMN_TILES } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -199,12 +203,108 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (wanted) for (const part of parts) loadBig(part, reads).catch(() => {});
     }
   };
-  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false) => {
+  const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
+  // ---------- head columns (js/goblin/columns.js, tools/goblin/columns.mjs) ----------
+  const tileAt = new Map(index.tiles.map((t, i) => [t.tip, i]));
+  const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0)];
+  const colIndex = () => cached("cols", async () => {
+    const r = await fetchFn(`${base}/${index.columns.index}`);
+    if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
+    return (await r.json()).blocks;
+  });
+  // The block that has a key's line for a tile, if any: the last that starts before it.
+  const before = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
+  const blockOf = (blocks, key, at) => {
+    let lo = 0, hi = blocks.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (before(blocks[mid], [key, at]) <= 0) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  };
+  // Blocks, read in runs of neighbours: block -> Map key -> Map tile -> entries.
+  const loadBlocks = async (wanted, reads) => {
+    const blocks = await colIndex();
+    const list = [...new Set(wanted)].sort((a, b) => a - b);
+    const out = new Map();
+    for (let a = 0; a < list.length; a++) {
+      let b = a;
+      const isCached = (i) => cache.has(`c${list[i]}`);
+      if (isCached(a)) { reads.push([`${base}|c${list[a]}`, blocks[list[a]][3], false]); out.set(list[a], cache.get(`c${list[a]}`)); continue; }
+      while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1)) b++;
+      const start = blocks[list[a]][2], end = blocks[list[b]][2] + blocks[list[b]][3];
+      const r = fetchFn(`${base}/${index.columns.pack}?r=${start}-${end - start}`, { headers: { Range: `bytes=${start}-${end - 1}` } })
+        .then(async (res) => { if (res.status !== 206) throw new Error(`goblin: columns: HTTP ${res.status}`); return new Uint8Array(await res.arrayBuffer()); });
+      for (let i = a; i <= b; i++) {
+        const [, , at, length] = blocks[list[i]];
+        reads.push([`${base}|c${list[i]}`, length, true, i === a ? 1 : 0]);
+        out.set(list[i], cached(`c${list[i]}`, async () => {
+          const bytes = (await r).subarray(at - start, at - start + length);
+          const m = new Map();
+          for (const line of new TextDecoder().decode(await gunzipBytes(bytes)).split("\n")) {
+            const [k, tile, entries] = JSON.parse(line);
+            if (!m.has(k)) m.set(k, new Map());
+            m.get(k).set(tile, entries);
+          }
+          return m;
+        }));
+      }
+      a = b;
+    }
+    for (const [i, p] of out) out.set(i, await p);
+    return out;
+  };
+  // A key's entries for the tiles, read: tile -> entries ([] for none of the key).
+  const loadColumn = async (key, tiles, reads) => {
+    const blocks = await colIndex();
+    const at = tiles.map((t) => tileAt.get(t.tip));
+    const got = await loadBlocks(at.map((i) => blockOf(blocks, key, i)), reads);
+    return new Map(tiles.map((t, n) => {
+      const m = got.get(blockOf(blocks, key, at[n]))?.get(key);
+      return [t.tip, m?.get(at[n]) || []];
+    }));
+  };
+  // Per tile, the themes the filter needs (as themesFor), or null: its head must say.
+  const needsFromColumns = async (tiles, filter, reads) => {
+    const columns = new Map(); // key -> tile -> entries
+    for (;;) {
+      const missing = new Set();
+      const needs = new Map();
+      const keys = [...columns.keys()];
+      for (const t of tiles) {
+        const r = needFromColumns(filter, (k) => columns.get(k)?.get(t.tip), allOf(byTip.get(t.tip)), keys);
+        if (r?.missing) for (const k of r.missing) missing.add(k);
+        else needs.set(t.tip, r ? r.need : null);
+      }
+      if (!missing.size) {
+        // The huge shapes of the tiles to read, in one go (bigsFromColumns), not tile by tile.
+        const big = tiles.filter((t) => needs.get(t.tip) && byTip.get(t.tip).big && !bigHeads.has(t.tip));
+        if (big.length) for (const [tip, list] of await loadColumn(BIG, big, reads)) bigHeads.set(tip, { big: list });
+        return needs;
+      }
+      for (const k of missing) columns.set(k, await loadColumn(k, tiles, reads));
+    }
+  };
+  // A tile's huge shapes, from the columns: as bigsOf.
+  const bigsFromColumns = async (t, reads) => {
+    if (!bigHeads.has(t.tip)) bigHeads.set(t.tip, { big: (await loadColumn(BIG, [t], reads)).get(t.tip) });
+    return bigsOf(t, bigHeads.get(t.tip));
+  };
+  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false, fromColumns = null) => {
     if (!format.packed) {
       reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
       return loadTile(tip);
     }
     const t = byTip.get(tip);
+    if (fromColumns !== null) {
+      // (The columns said; the head isn't read. Its huge shapes: only if a theme is.)
+      const need = fromColumns & ~skip;
+      if (!need) return { records: [], need: 0, big: null };
+      const big = t.big ? await bigsFromColumns(t, reads) : null;
+      if (big && !noHuge) bigsEarly(big, filter, bbox, reads);
+      const r = await loadThemes(t, need, reads);
+      return { records: r.records, need, big };
+    }
     const useWays = ways && !everything && t.wayNames > 0;
     const h = await loadHead(t, reads);
     let need = everything ? ~0 : themesFor(h.head, filter) & (names ? themesNamed(h.head, names, exact) : ~0);
@@ -247,7 +347,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // small and near: the paths, shops and houses), before the tiles above them.
       const tiles = quick === "deepest" ? all.filter((t) => t.zoom === deepest) : all;
       const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
+      // A big box: the head columns, where the sidecar has them, say what each tile needs.
+      const colReads = [];
+      const fromColumns = index.columns && format.packed && !everything && !names && tiles.length >= columns
+        ? await needsFromColumns(tiles, filter, colReads) : null;
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
+      stats.reads.push(...colReads);
       // bytes, downloaded, requests: from reads (the part read here since the last count).
       let counted = 0;
       const tally = () => {
@@ -271,7 +376,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t), quick);
+          const { records, need = ~0, big = null } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t), quick, fromColumns?.get(t.tip) ?? null);
           stats.themes |= need;
           loaded[at] = { records, big };
           tally();
