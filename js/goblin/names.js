@@ -9,7 +9,10 @@ import { norm } from "../core/filters.js";
 export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "where", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 export const BLOCK = 8000; // a block's rows, in characters before gzip
-export const PAGE = 128; // blocks a page lists
+export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
+// Blocks a search for a name reads at most: a word on more names than that (a name's
+// later word: "road", "park") isn't a key of the names table (tools/goblin/names.mjs).
+export const NAMED_BLOCKS = 256;
 // The zooms of the top table's cells: a province's, a city's, a town's (z12 ~ 10 km).
 export const TOP_ZOOMS = [8, 10, 12];
 // The zoom of the local table's cells (z10: about 40 by 30 km in Ontario), and how many
@@ -38,6 +41,16 @@ export function nameKeys(v) {
 
 /** A street as an address key has it ("Dekay St." → "dekay st"). */
 export const plainStreet = (s) => norm(s).trim();
+/** A street as most are written, from its key ("dekay street" → "Dekay Street"): an addr
+ *  row leaves out a street that's this. */
+export const keyStreet = (k) => k.replace(/(^|\s)(\S)/gu, (m, a, b) => a + b.toUpperCase());
+
+/** The corner of a map cell ("z/x/y", its west and south), in the rows' units (1e-5°):
+ *  the local and top tables' rows hold their places from their cell's corner. */
+export function cellCorner(cell) {
+  const [z, x, y] = cell.split("/").map(Number), n = 2 ** z;
+  return [Math.round((x / n) * 360e5 - 180e5), Math.round((Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / n))) * 180e5) / Math.PI)];
+}
 
 /** The z8 map cell (~110 km in Ontario) of a point, as the top table keys it: "70/93". */
 export function cellOf([lng, lat], zoom = 8) {
@@ -80,7 +93,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (index.format !== "names-2") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (index.format !== "names-3") throw new Error(`names: ${base}: unknown format ${index.format}`);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
@@ -138,7 +151,11 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       }
     }
   };
-  const rowsOf = async (t, block, fields) => {
+  // A block's rows, as written (tools/goblin/names.mjs encodeRow): a common kind as its
+  // number in index.kinds (base 36), a local or top row's place from its cell's corner,
+  // an address's number and street left out when its key says them.
+  const kinds = index.kinds || [];
+  const rowsOf = async (t, block, fields, table) => {
     const text = await gunzip(await read(t, block[1], block[2]));
     let prev = "";
     return text.split("\n").map((line) => {
@@ -147,26 +164,49 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       const f = line.slice(t1 + 1).split("\t");
       const key = prev.slice(0, shared) + f[0];
       prev = key;
-      return Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
+      const r = Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
+      if (table === "addr") {
+        const sp = key.indexOf(" ");
+        r.number ||= key.slice(0, sp);
+        r.street ||= keyStreet(key.slice(sp + 1));
+        return r;
+      }
+      if (r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
+      if (table === "local" || table === "top") {
+        const [cx, cy] = cellCorner(key.slice(0, key.indexOf("|")));
+        r.x = String(+r.x + cx); r.y = String(+r.y + cy);
+      }
+      return r;
     });
+  };
+  // The blocks that can hold keys starting with `prefix`: down the lists of a table (its
+  // pages, and above as many pages, lists of them: index.json has the top one), at most
+  // `maxLists` lists at a level (more: null).
+  const blocksOf = async (t, prefix, maxLists = Infinity) => {
+    let list = t.pages;
+    for (let level = 0; level < (t.levels || 1); level++) {
+      const pick = span(list, prefix);
+      if (pick.length > maxLists) return null;
+      list = (await Promise.all(pick.map((e) => pageOf(t, e)))).flat();
+    }
+    return span(list, prefix);
   };
   // (With more than maxBlocks blocks to read: none of them, unless `partial`, the first maxBlocks.)
   async function search(table, prefix, { maxBlocks = 64, partial = false } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
     const fields = table === "addr" ? ADDR_FIELDS : NAME_FIELDS;
-    const blocks = (await Promise.all(span(t.pages, prefix).map((pg) => pageOf(t, pg)))).flatMap((bs) => span(bs, prefix));
+    const blocks = await blocksOf(t, prefix);
     const more = blocks.length > maxBlocks;
     if (more && !partial) return { rows: [], more };
     readRuns(t, blocks.slice(0, maxBlocks));
-    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields)))).flat().filter((r) => r.key.startsWith(prefix));
+    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table)))).flat().filter((r) => r.key.startsWith(prefix));
     return { rows, more };
   }
-  /** Reads ahead the pages for keys starting with `prefix`, if at most `maxPages`. */
+  /** Reads ahead the pages for keys starting with `prefix`, if at most `maxPages` (a level). */
   async function warm(table, prefix, { maxPages = 8 } = {}) {
     const t = index.tables[table];
-    const pgs = t ? span(t.pages, prefix) : [];
-    if (pgs.length <= maxPages) await Promise.all(pgs.map((pg) => pageOf(t, pg)));
+    if (t) await blocksOf(t, prefix, maxPages);
   }
   return { index, search, warm, traffic };
 }

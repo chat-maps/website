@@ -1,7 +1,7 @@
 // Pins by name or address from a sidecar's name index (js/goblin/names.js, #334): as
 // features js/core/pins.js picks among, as from js/core/data.js's queries, but read
 // from a block or two of the index instead of every tile of the area.
-import { openNames, nameFeature, addressFeature, cellsOf, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX } from "../goblin/names.js";
+import { openNames, nameFeature, addressFeature, cellsOf, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../goblin/names.js";
 import { norm } from "./filters.js";
 import { inArea } from "./area.js";
 
@@ -68,7 +68,7 @@ export function nameSearch(base, options) {
       const q = norm(name).trim();
       if (!q) return [];
       const ix = await open();
-      const { rows } = await ix.search("names", q, { maxBlocks: 256, partial: true });
+      const { rows } = await ix.search("names", q, { maxBlocks: NAMED_BLOCKS, partial: true });
       return rows.filter((r) => r.key === q || r.key.startsWith(`${q} `)).map(nameFeature).filter((f) => within(f, bbox, area));
     },
     /** Places numbered `number` on a street starting as `street` does (by its first
@@ -77,7 +77,7 @@ export function nameSearch(base, options) {
       const letter = [...plainStreet(street || "")][0];
       if (!letter) return [];
       const ix = await open();
-      const { rows } = await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { maxBlocks: 256, partial: true });
+      const { rows } = await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { maxBlocks: NAMED_BLOCKS, partial: true });
       return rows.map(addressFeature).filter((f) => within(f, bbox, area));
     },
   };

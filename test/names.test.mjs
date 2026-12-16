@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile } from "../js/goblin/codec.js";
 import { cellOf, nameKeys } from "../js/goblin/names.js";
@@ -75,7 +75,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
-  assert.equal(index.format, "names-2");
+  assert.equal(index.format, "names-3");
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
   const fs = await search.named("street 1", { bbox });
@@ -176,4 +176,73 @@ test("names: BBOX builds from only the tiles that touch it", () => {
   assert.equal(rows(sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43,-80,44" })), rows(sidecar(RECORDS.slice(0, 3))));
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-79,43,-78,44" }), /no tiles in BBOX/);
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
+});
+
+// A table's rows as written, all its blocks' text.
+const written = (dir, table) => {
+  const { tables } = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
+  return tables[table].parts.map((p) => readFileSync(join(dir, p.file))).map((b) => {
+    const out = [];
+    for (let at = 0; at < b.length;) { // gzip members one after another
+      try { const z = gunzipSync(b.subarray(at), { info: true }); out.push(z.buffer.toString()); at += z.engine.bytesWritten; } catch { break; }
+    }
+    return out.join("\n");
+  }).join("\n");
+};
+
+test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
+  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  assert.ok(index.kinds.includes("amenity=cafe") && !index.kinds.includes("amenity=library"), "a common kind gets a number, a rare one doesn't");
+  const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addr");
+  assert.ok(!names.includes("amenity=cafe") && names.includes("amenity=library"));
+  const [lib] = await search.like("dana p", { bbox, near });
+  assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", [-80.542, 43.4699]]);
+  assert.ok(!local.includes("-8054200") && names.includes("-8054200"), "a local row's place is from its cell's corner");
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const row = (await ix.search("top", `12/${cellOf([-80.542, 43.4699], 12)}|dan`)).rows.find((r) => r.name === "Dana Porter Library");
+  assert.deepEqual([row.x, row.y, row.kind], ["-8054200", "4346990", "amenity=library"]);
+  const dekay = (await ix.search("addr", "35 dekay")).rows[0], queen = (await ix.search("addr", "55 queen")).rows[0];
+  assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
+  assert.deepEqual([queen.number, queen.street], ["54-56", "Queen Street North"]); // a range: its number as tagged
+  assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
+});
+
+// Lines, and a word on very many names, in lists of lists (PAGE=4).
+const line = (id, name, tags, coords) => ({ t: "w", id, tags: { name, ...tags }, g: { type: "LineString", coordinates: coords } });
+const MORE = [
+  // A road in four 400 m ways end to end, the same name 20 km on, a river in two, a canal of
+  // ten 1 km ways (a row each 2 km or so, for a search in a box it crosses).
+  ...[0, 1, 2, 3].map((i) => line(200 + i, "Quarry Road", { highway: "tertiary" }, [[-80.519 + i * 0.004, 43.45], [-80.515 + i * 0.004, 43.45]])),
+  line(204, "Quarry Road", { highway: "tertiary" }, [[-80.25, 43.45], [-80.24, 43.45]]),
+  line(205, "Grand River", { waterway: "river" }, [[-80.43, 43.442], [-80.43, 43.446]]),
+  line(206, "Grand River", { waterway: "river" }, [[-80.43, 43.446], [-80.431, 43.452]]),
+  ...Array.from({ length: 10 }, (_, i) => line(210 + i, "Long Canal", { waterway: "canal" }, [[-80.6, 43.40 + i * 0.01], [-80.6, 43.41 + i * 0.01]])),
+  pt(207, -80.45, 43.46, { natural: "water", name: "Creek" }), // just the word
+  // "creek" the later word of more names than a search reads.
+  ...Array.from({ length: 36000 }, (_, i) => pt(300000 + i, -80.6 + (i % 200) * 0.001, 43.4 + Math.floor(i / 200) * 0.0005, { leisure: "pitch", name: `Field ${i} Creek` })),
+];
+const more = sidecar(MORE, { PAGE: "4" });
+const moreSearch = nameSearch("https://x.test/names", { fetch: fileFetch(more) });
+
+test("names: a line's pieces side by side are one place; the same name far off, another", async () => {
+  const at = (n) => moreSearch.named(n, {});
+  assert.equal((await at("quarry road")).length, 2);
+  assert.equal((await at("grand river")).length, 1);
+  const canal = (await at("long canal")).length;
+  assert.ok(canal >= 3 && canal <= 6, `${canal} rows for a 10 km canal`);
+  assert.ok((await moreSearch.named("long canal", { bbox: [-80.61, 43.44, -80.59, 43.48] })).length >= 1); // a town-sized box it crosses, 4-8 km along
+});
+
+test("names: a later word on more names than a search reads isn't a key; a name of just it, or starting so, still is", async () => {
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(more) });
+  assert.deepEqual((await ix.search("names", "creek", { maxBlocks: 1e6 })).rows.map((r) => r.name), ["Creek"]);
+  assert.deepEqual((await moreSearch.named("field 123 creek", {})).map((f) => f.properties.name), ["Field 123 Creek"]);
+});
+
+test("names: lists of lists of blocks, when there are more than a list holds", async () => {
+  const { tables } = JSON.parse(readFileSync(join(more, "index.json"), "utf8"));
+  assert.ok(tables.names.levels > 2 && tables.names.pages.length <= 4, JSON.stringify([tables.names.levels, tables.names.pages.length]));
+  assert.equal((await moreSearch.named("field 35999 creek", {})).length, 1);
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(more) });
+  assert.equal((await ix.search("names", "field 1", { maxBlocks: 1e6 })).rows.length, 1 + 10 + 100 + 1000 + 10000);
 });
