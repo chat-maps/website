@@ -133,7 +133,7 @@ const m = (v) => `${Math.round(v).toLocaleString("en")} m`;
 // The box around the areas, no bigger than the layer's box with a margin.
 // Each area's own box (not one round them all: Utah's ski areas', all of Utah, #288),
 // kept to a little past the layer's box.
-function searchBox(areas, bbox) {
+export function searchBox(areas, bbox) {
   const mx = (bbox[2] - bbox[0]) * 0.25, my = (bbox[3] - bbox[1]) * 0.25;
   const boxes = areas.map((a) => {
     let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
