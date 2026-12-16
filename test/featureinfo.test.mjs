@@ -66,6 +66,8 @@ test("what's under a click: points, then lines, then the smallest area", () => {
     { id: "elsewhere", geometry: sq(200, 200, 300, 300) },
   ];
   assert.deepEqual(hitTest(fs, (c) => c, [0, 0]).map((f) => f.id), ["cafe", "road", "park", "city"]);
+  // A line only near enough as its shape may be off comes after the areas it's in.
+  assert.deepEqual(hitTest(fs, (c) => c, [0, 0], { farTol: 40 }).map((f) => f.id), ["cafe", "road", "park", "city", "far road"]);
   assert.ok(interesting({ name: "x" }) && !interesting({ source: "survey", type: "multipolygon" }));
 });
 

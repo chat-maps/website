@@ -217,7 +217,12 @@ const ringArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.len
  * @param {(lngLat: [number, number]) => [number, number]} project  to screen px
  * @param {[number, number]} at  the point, in screen px
  */
-export function hitTest(features, project, at, { tol = 6, pointTol = 10 } = {}) {
+/**
+ * What's under `at` (px), nearest first: points within `pointTol`, then lines within
+ * `tol`, then areas it's in (smallest first), then lines only within `farTol` (a line
+ * whose shape may be that far off what's drawn).
+ */
+export function hitTest(features, project, at, { tol = 6, pointTol = 10, farTol = tol } = {}) {
   const hits = [];
   for (const f of features) {
     const g = f.geometry;
@@ -232,6 +237,7 @@ export function hitTest(features, project, at, { tol = 6, pointTol = 10 } = {}) 
       const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
       const d = Math.min(...lines.map((l) => lineDist(at, l.map(P))));
       if (d <= tol) rank = [1, d];
+      else if (d <= farTol) rank = [3, d];
     } else if (g.type === "Polygon" || g.type === "MultiPolygon") {
       const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
       for (const rings of polys) {
