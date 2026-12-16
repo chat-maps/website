@@ -85,7 +85,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${what}: HTTP ${r.status}`);
     if (r.status !== 206) throw new Error(`goblin: ${what}: no range support (HTTP ${r.status})`);
     const bytes = new Uint8Array(await r.arrayBuffer());
-    const e = globalThis.performance?.getEntriesByName?.(url)?.at(-1);
+    // (By its address as the browser keeps it: "../" taken out, as for a sidecar's index
+    // that points at another's packs.)
+    let name = url;
+    try { name = new URL(url).href; } catch {}
+    const e = globalThis.performance?.getEntriesByName?.(name)?.at(-1);
     return { bytes, fromCache: !!e && e.transferSize === 0 && e.encodedBodySize > 0 };
   };
   const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
