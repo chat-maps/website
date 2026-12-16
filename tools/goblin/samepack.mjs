@@ -19,7 +19,8 @@ const open = (dir) => {
     readSync(part.fd, buf, 0, n, start - part.start);
     return buf;
   };
-  const codec = Number(index.format.split("-")[1]) - 1;
+  // (goblin-N: codec N - 1, to goblin-9; goblin-10 is goblin-9's, with poi in pieces.)
+  const codec = Math.min(8, Number(index.format.split("-")[1]) - 1);
   return { index, read, codec };
 };
 const A = open(a), B = open(b);
@@ -35,11 +36,12 @@ const tile = (P, t) => {
   const take = (n) => bytes.subarray(at, (at += n));
   const head = JSON.parse(unz(take(t.head)).toString());
   const names = unz(take(t.wayNames)).toString("latin1");
-  const chunks = t.chunks.map((n) => (n ? decodeTile(unz(take(n)), P.codec) : []));
+  // (poi in pieces, goblin-10: each decoded apart, as its records in turn.)
+  const chunks = t.chunks.map((n, i) => (!n ? [] : i === 0 && t.pieces ? t.pieces.flatMap((m) => decodeTile(unz(take(m)), P.codec)) : decodeTile(unz(take(n)), P.codec)));
   const from = at;
   const big = (head.big || []).map((e) => decodeTile(unz(bytes.subarray(from + e[3], from + e[3] + e[4])), P.codec));
   head.big = (head.big || []).map(([t, id, kind, , , ...rest]) => [t, id, kind, ...rest]);
-  const { offset, bytes: _b, head: _h, wayNames: _w, chunks: _c, big: _g, ...meta } = t;
+  const { offset, bytes: _b, head: _h, wayNames: _w, chunks: _c, pieces: _p, big: _g, ...meta } = t;
   return { meta, head, names, chunks, big };
 };
 let n = 0;
