@@ -1567,7 +1567,7 @@ function setupPinSuggest() {
     // Short of three letters: the index read ahead, so the first suggestions wait for one read.
     if (names && input.value.trim().length <= 3) prepareNames();
     if (names && /^\s*pin\s/i.test(input.value)) names.warm(name || "", { bbox: box(), near: map.getCenter().toArray() }).catch(() => {});
-    if (names && want && !want.street) names.warmAddress(want.number).catch(() => {});
+    if (names && want && !want.street) names.warmAddress(want.number, { bbox: box(), near: map.getCenter().toArray() }).catch(() => {});
     if (!input.value.trim()) picked = [];
     if (!want && !/^\s*pin\s/i.test(input.value)) return suggestPlaces();
     if (!want?.street) return hide();

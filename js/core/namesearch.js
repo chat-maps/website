@@ -1,6 +1,7 @@
 // Pins by name or address from a sidecar's name index (js/goblin/names.js, #334): as
 // features js/core/pins.js picks among, as from js/core/data.js's queries, but read
-// from a block or two of the index instead of every tile of the area.
+// from a block or two of the index instead of every tile of the area. Each area of the
+// index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
 import { openNames, nameFeature, addressFeature, cellsOf, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../goblin/names.js";
 import { norm } from "./filters.js";
 import { inArea } from "./area.js";
@@ -15,6 +16,11 @@ const within = (f, bbox, area) => {
 export function nameSearch(base, options) {
   let opened = null;
   const open = () => (opened ||= openNames(base, options).catch((err) => { opened = null; throw err; }));
+  // What `fn` finds in each area the box touches, side by side, all together.
+  const inAreas = async (bbox, near, fn) => {
+    const ix = await open();
+    return (await Promise.all(ix.areasFor(bbox, near).map((id) => fn(ix, id)))).flat();
+  };
   return {
     /** What's read so far: { bytes, requests }. */
     traffic: async () => (await open()).traffic,
@@ -27,51 +33,51 @@ export function nameSearch(base, options) {
       const q = norm(typed).trim();
       const n = [...q].length;
       if (n < 2) return [];
-      const ix = await open();
-      const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`)))).flatMap((r) => r.rows).filter((x) => nameKeysStartingWith(x, q));
-      const cells = localCells(ix, bbox, near);
-      let rows;
-      if (cells) {
-        const found = await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { maxBlocks: LOCAL_BLOCKS })));
-        const more = found.some((r) => r.more);
-        rows = more && n < 3 ? [] : more ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
-      } else {
+      const rows = await inAreas(bbox, near, async (ix, id) => {
+        const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`, { area: id })))).flatMap((r) => r.rows).filter((x) => nameKeysStartingWith(x, q));
+        const cells = localCells(ix, bbox, near);
+        if (cells) {
+          const found = await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { area: id, maxBlocks: LOCAL_BLOCKS })));
+          const more = found.some((r) => r.more);
+          return more && n < 3 ? [] : more ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
+        }
         // Every place so called, if they're few enough to read; else the likeliest.
-        const [all, likely] = await Promise.all([ix.search("names", q), n === 3 ? top() : null]);
-        rows = !all.more ? all.rows : n < 3 ? [] : likely || (await top());
-      }
+        const [all, likely] = await Promise.all([ix.search("names", q, { area: id }), n === 3 ? top() : null]);
+        return !all.more ? all.rows : n < 3 ? [] : likely || (await top());
+      });
       return rows.filter((r) => +r.flags & 2).map(nameFeature).filter((f) => within(f, bbox, area));
     },
     /** Reads ahead what like() will want, while "pin <typed>" is short of 3 letters: the
      *  pages for it, and at two letters every place of the area's cells starting so (if not
      *  too many), so that what's typed next is found with nothing more read. */
     async warm(typed, { bbox, near }) {
-      const ix = await open();
       const q = norm(typed).trim();
       const n = [...q].length;
       if (n >= 3) return;
-      const cells = localCells(ix, bbox, near);
-      if (!cells) return void (n && (await Promise.all([ix.warm("names", q), ...cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { maxPages: 2 }))])));
-      if (n === 2) await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { maxBlocks: LOCAL_BLOCKS })));
-      else await Promise.all(cells.map((c) => ix.warm("local", `${c}|${q}`, { maxPages: 64 })));
+      await inAreas(bbox, near, async (ix, area) => {
+        const cells = localCells(ix, bbox, near);
+        if (!cells) return void (n && (await Promise.all([ix.warm("names", q, { area }), ...cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { area, maxPages: 2 }))])));
+        if (n === 2) await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { area, maxBlocks: LOCAL_BLOCKS })));
+        else await Promise.all(cells.map((c) => ix.warm("local", `${c}|${q}`, { area, maxPages: 64 })));
+      });
     },
     /** Reads ahead, for an area just picked, the index and the pages of its cells. */
     async prepare({ bbox, near }) {
-      const ix = await open();
-      const cells = localCells(ix, bbox, near);
-      if (cells) await Promise.all(cells.map((c) => ix.warm("local", `${c}|`, { maxPages: 64 })));
+      await inAreas(bbox, near, async (ix, area) => {
+        const cells = localCells(ix, bbox, near);
+        if (cells) await Promise.all(cells.map((c) => ix.warm("local", `${c}|`, { area, maxPages: 64 })));
+      });
     },
     /** Reads ahead the pages for house number `number`, while its street isn't typed yet. */
-    async warmAddress(number) {
-      await (await open()).warm("addr", `${String(number).toLowerCase()} `, { maxPages: 4 });
+    async warmAddress(number, { bbox, near } = {}) {
+      await inAreas(bbox, near, (ix, area) => ix.warm("addr", `${String(number).toLowerCase()} `, { area, maxPages: 4 }));
     },
     /** Places called `name`, or with it as words in a longer name ("pin casa loma"), for
      *  js/core/pins.js pinsForName. */
     async named(name, { bbox, area = null }) {
       const q = norm(name).trim();
       if (!q) return [];
-      const ix = await open();
-      const { rows } = await ix.search("names", q, { maxBlocks: NAMED_BLOCKS, partial: true });
+      const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("names", q, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       return rows.filter((r) => r.key === q || r.key.startsWith(`${q} `)).map(nameFeature).filter((f) => within(f, bbox, area));
     },
     /** Places numbered `number` on a street starting as `street` does (by its first
@@ -79,8 +85,7 @@ export function nameSearch(base, options) {
     async addresses(number, street, { bbox, area = null }) {
       const letter = [...plainStreet(street || "")][0];
       if (!letter) return [];
-      const ix = await open();
-      const { rows } = await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { maxBlocks: NAMED_BLOCKS, partial: true });
+      const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       return rows.map(addressFeature).filter((f) => within(f, bbox, area));
     },
   };

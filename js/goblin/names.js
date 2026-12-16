@@ -1,6 +1,8 @@
 // A sidecar's name index (tools/goblin/names.mjs, #334): sorted keys in zstd
-// blocks (each table with its own dictionary), read by byte range, so a name or an address is found by reading a block or
-// two, not the tiles. What the build and the reader share, and the reader.
+// blocks, read by byte range, so a name or an address is found by reading a block or
+// two, not the tiles. Every key starts with its area's ("0a~": a part of the planet,
+// tools/goblin/areas.mjs, #346), and a block's dictionary is its part's. What the build
+// and the reader share, and the reader.
 import { norm } from "../core/filters.js";
 import { zstdDecoder } from "./zstd.js";
 
@@ -23,6 +25,12 @@ export const TOP_ZOOMS = [8, 10, 12];
 // The zoom of the local table's cells (z10: about 40 by 30 km in Ontario), and how many
 // of them an area may cover to be looked up in it.
 export const LOCAL_ZOOM = 10, LOCAL_MAX = 9;
+// The most areas a search reads, those nearest the map's middle: a town or a city is in
+// one, rarely two; a country's view, in several (its suggestions are of the cells near
+// the middle anyway: cellsOf).
+export const AREA_MAX = 4;
+/** An area's id (its place in the list of areas, base 36) as its keys start: "0a~". */
+export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
 // The tag that says what a place is (the first of these it has).
 export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
@@ -90,15 +98,18 @@ export function cellsOf(box, near, max = 9) {
 }
 
 /**
- * The index at `base` (a folder with index.json): search(table, prefix) reads the
- * rows whose key starts with `prefix`, at most `maxBlocks` blocks of them (`more`:
- * there were more). `traffic` adds up what was read: { bytes, requests }.
+ * The index at `base` (a folder with index.json): search(table, prefix, { area }) reads
+ * the rows of an area (an id from areasFor) whose key starts with `prefix`, at most
+ * `maxBlocks` blocks of them (`more`: there were more). `traffic` adds up what was read:
+ * { bytes, requests }. (names-4, as built before areas: one area, the world.)
  */
 export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (index.format !== "names-4") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (index.format !== "names-4" && index.format !== "names-5") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
+  const preOf = (id) => (id ? `${id}~` : "");
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
@@ -167,24 +178,27 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     if (!r.ok) throw new Error(`names: ${ZSTD_WASM}: HTTP ${r.status}`);
     return r.arrayBuffer();
   }).then(zstdDecoder).catch((err) => { zstd = null; throw err; }));
+  // A block's dictionary, by its offset: its part's (names-4: its table's), once.
   const dicts = new Map();
-  const dictOf = (t) => {
-    if (!t.dict) return Promise.resolve(0);
-    const key = t.parts[0].file;
+  const dictOf = (t, offset) => {
+    const dict = t.dict || t.parts.findLast((p) => p.start <= offset)?.dict;
+    if (!dict) return Promise.resolve(0);
+    const key = `${t.parts[0].file}|${dict[0]}`;
     if (!dicts.has(key)) {
-      const p = Promise.all([decoder(), read(t, t.dict[0], t.dict[1]).then(gunzipBytes)]).then(([z, bytes]) => z.dictionary(bytes));
+      const p = Promise.all([decoder(), read(t, dict[0], dict[1]).then(gunzipBytes)]).then(([z, bytes]) => z.dictionary(bytes));
       p.catch(() => dicts.delete(key));
       dicts.set(key, p);
     }
     return dicts.get(key);
   };
-  const unzstd = async (t, bytes) => { const [z, d] = await Promise.all([decoder(), dictOf(t)]); return new TextDecoder().decode(z.decode(bytes, d)); };
+  const unzstd = async (t, block) => { const [z, d, bytes] = await Promise.all([decoder(), dictOf(t, block[1]), read(t, block[1], block[2])]); return new TextDecoder().decode(z.decode(bytes, d)); };
   // A block's rows, as written (tools/goblin/names.mjs encodeRow): a common kind as its
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
-  const rowsOf = async (t, block, fields, table) => {
-    const text = await unzstd(t, await read(t, block[1], block[2]));
+  // (Keys whole, the area's start and all.)
+  const rowsOf = async (t, block, fields, table, pre) => {
+    const text = await unzstd(t, block);
     let prev = "";
     return text.split("\n").map((line) => {
       const t1 = line.indexOf("\t");
@@ -195,13 +209,13 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       const r = Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
       if (table === "addr") {
         const sp = key.indexOf(" ");
-        r.number ||= key.slice(0, sp);
+        r.number ||= key.slice(pre.length, sp);
         r.street ||= keyStreet(key.slice(sp + 1));
         return r;
       }
       if (r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
       if (table === "local" || table === "top") {
-        const [cx, cy] = cellCorner(key.slice(0, key.indexOf("|")));
+        const [cx, cy] = cellCorner(key.slice(pre.length, key.indexOf("|")));
         r.x = String(+r.x + cx); r.y = String(+r.y + cy);
       }
       return r;
@@ -211,33 +225,50 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   // pages, and above as many pages, lists of them: index.json has the top one), at most
   // `maxLists` lists at a level (more: null).
   const blocksOf = async (t, prefix, maxLists = Infinity) => {
-    dictOf(t).catch(() => {}); // (its dictionary, read alongside its lists)
     let list = t.pages;
     for (let level = 0; level < (t.levels || 1); level++) {
       const pick = span(list, prefix);
       if (pick.length > maxLists) return null;
       list = (await Promise.all(pick.map((e) => pageOf(t, e)))).flat();
     }
-    return span(list, prefix);
+    const blocks = span(list, prefix);
+    for (const b of blocks) dictOf(t, b[1]).catch(() => {}); // (their dictionaries, read ahead too)
+    return blocks;
+  };
+  // An area's id, given or the only one.
+  const areaOf = (area) => {
+    if (area !== undefined) return area;
+    if (areas.length === 1) return areas[0].id;
+    throw new Error("names: which area?");
+  };
+  /** The areas a box ([w, s, e, n]) touches, at most AREA_MAX, those nearest `near`
+   *  first (every area, with no box). */
+  const areasFor = (bbox, near) => {
+    if (!bbox) return areas.map((a) => a.id);
+    const [x, y] = near || [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
+    const off = ([w, s, e, n]) => Math.hypot(Math.max(w - x, 0, x - e), Math.max(s - y, 0, y - n));
+    return areas.filter(({ box: [w, s, e, n] }) => w <= bbox[2] && e >= bbox[0] && s <= bbox[3] && n >= bbox[1]).sort((a, b) => off(a.box) - off(b.box)).slice(0, AREA_MAX).map((a) => a.id);
   };
   // (With more than maxBlocks blocks to read: none of them, unless `partial`, the first maxBlocks.)
-  async function search(table, prefix, { maxBlocks = 64, partial = false } = {}) {
+  async function search(table, prefix, { area, maxBlocks = 64, partial = false } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
     const fields = table === "addr" ? ADDR_FIELDS : NAME_FIELDS;
-    const blocks = await blocksOf(t, prefix);
+    const pre = preOf(areaOf(area)), whole = pre + prefix;
+    const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;
     if (more && !partial) return { rows: [], more };
     readRuns(t, blocks.slice(0, maxBlocks));
-    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table)))).flat().filter((r) => r.key.startsWith(prefix));
+    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table, pre)))).flat().filter((r) => r.key.startsWith(whole));
+    for (const r of rows) r.key = r.key.slice(pre.length);
     return { rows, more };
   }
-  /** Reads ahead the pages for keys starting with `prefix`, if at most `maxPages` (a level). */
-  async function warm(table, prefix, { maxPages = 8 } = {}) {
+  /** Reads ahead an area's pages for keys starting with `prefix`, if at most `maxPages` (a level). */
+  async function warm(table, prefix, { area, maxPages = 8 } = {}) {
     const t = index.tables[table];
-    if (t) await blocksOf(t, prefix, maxPages);
+    if (t) await blocksOf(t, preOf(areaOf(area)) + prefix, maxPages);
   }
-  return { index, search, warm, traffic };
+  return { index, areasFor, search, warm, traffic };
 }
 
 /** A names row as a feature for js/core/pins.js: its names, kind and address, at its
