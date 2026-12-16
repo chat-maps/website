@@ -545,6 +545,7 @@ function renderMap() {
   }
   renderPins();
   if (listMatches && !tagPinned) highlight(null); // the list's filter, on the layers made afresh
+  outlineView(); // buildings in view still dots: their outlines (zoomed in)
 }
 
 // Arrows (see renderMap): a chevron pointing along the line, in its colour
@@ -1171,9 +1172,12 @@ function walkFrom(l, pin) {
 
 // Zoomed in on buildings still drawn as dots (too many tiles for the layer's query
 // to read their outlines: js/core/outlines.js), their outlines from the tiles in view.
-let outlining = false;
-map.on("moveend", async () => {
-  if (outlining || map.getZoom() < 14) return;
+// Also once a layer is drawn: the map may have stopped moving before its data came
+// (opening a saved map zoomed in). Asked again while busy, it runs again after.
+let outlining = false, outlineAgain = false;
+async function outlineView() {
+  if (outlining) return void (outlineAgain = true);
+  if (map.getZoom() < 14) return;
   const b = map.getBounds(), box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   outlining = true;
   try {
@@ -1187,8 +1191,13 @@ map.on("moveend", async () => {
     console.warn("building outlines:", err);
   } finally {
     outlining = false;
+    if (outlineAgain) {
+      outlineAgain = false;
+      outlineView();
+    }
   }
-});
+}
+map.on("moveend", outlineView);
 
 // Outlines for a layer's buildings (outlineBuildings), at most maxTiles tiles: the
 // layer measured again (their areas) and drawn. -> whether any was found.
