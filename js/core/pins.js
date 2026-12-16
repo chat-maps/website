@@ -241,7 +241,7 @@ export function pinTextIn(text) {
 
 /**
  * Pins for the features found by a name: one per place. Features of the same
- * brand (or else name), or the same address, within about 300 m of each other
+ * brand (or else name), or the same address and one name in the other, within about 300 m of each other
  * are one place (a building and its grounds; a Walmart, its pharmacy and its
  * garden centre; a museum and its historic site; a neighbourhood and its
  * post office), but not a natural feature (natural, water, waterway) and
@@ -270,7 +270,9 @@ export function namedPins(features, score = null) {
     // feature of its name are two (issue #134: James Bay, the neighbourhood
     // and the bay).
     const sort = p.natural || p.water || p.waterway ? "nature" : "made";
-    const same = places.find((x) => x.sort === sort && close(x.box, box) && (x.key === key || (one.addr && x.parts.some((q) => q.addr === one.addr))));
+    // (At one address, only names one of which says the other: a campus and its rink are two, #351.)
+    const alike = (a, b) => { const [m, n] = [looseName(a), looseName(b)]; return ` ${m} `.includes(` ${n} `) || ` ${n} `.includes(` ${m} `); };
+    const same = places.find((x) => x.sort === sort && close(x.box, box) && (x.key === key || (one.addr && x.parts.some((q) => q.addr === one.addr && alike(q.name, one.name)))));
     if (same) {
       same.parts.push(one);
       same.box = [Math.min(same.box[0], box[0]), Math.min(same.box[1], box[1]), Math.max(same.box[2], box[2]), Math.max(same.box[3], box[3])];
