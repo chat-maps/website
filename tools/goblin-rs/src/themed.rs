@@ -14,9 +14,10 @@ use crate::jsmath;
 use crate::keys::query_keys;
 use crate::records::Parser;
 use crate::themes::{head_of, theme_of, way_names_of, THEMES};
-use rayon::prelude::*;
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Condvar, Mutex};
 use std::io::{Read, Write};
 
 const BIG: usize = 20000;
@@ -288,7 +289,6 @@ pub fn run(src: &str, out: &str) {
     let grid_on = std::env::var("GRID").map_or(true, |v| v != "1");
     let part_max = env_or("PART_MAX", 90e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
-    rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
     std::fs::create_dir_all(out).unwrap();
     let tips: Vec<String> = index["tiles"]
         .as_array()
@@ -306,39 +306,70 @@ pub fn run(src: &str, out: &str) {
     let mut per_theme = [0usize; 7];
     let mut grid = GridStats::default();
     let tiles = index["tiles"].as_array_mut().unwrap();
-    // Tiles converted a batch at a time, written in the index's order.
-    let batch = jobs * 4;
-    for start in (0..tips.len()).step_by(batch) {
-        let end = (start + batch).min(tips.len());
-        let done: Vec<Converted> = tips[start..end].par_iter().map(|tip| convert(&read_tile(src, &ext, tip), keys.as_ref(), grid_on)).collect();
-        for (k, c) in (start..end).zip(done) {
-            let last = parts.last().unwrap().1;
-            if offset > last && offset + c.bytes.len() - last > part_max {
-                fh.flush().unwrap();
-                let file = format!("tiles.{}.pack", parts.len());
-                fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/{file}")).unwrap());
-                parts.push((file, offset));
-            }
-            fh.write_all(&c.bytes).unwrap();
-            let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
-            t.insert("offset".into(), offset.into());
-            t.insert("head".into(), c.head.into());
-            t.insert("wayNames".into(), c.way_names.into());
-            t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
-            t.insert("big".into(), c.big.into());
-            t.insert("bytes".into(), c.bytes.len().into());
-            way_name_bytes += c.way_names;
-            big_bytes += c.big;
-            offset += c.bytes.len();
-            heads += c.head;
-            for i in 0..7 {
-                per_theme[i] += c.chunks[i];
-            }
-            grid.coarse += c.grid.coarse;
-            grid.fine += c.grid.fine;
-            grid.square += c.grid.square;
+    // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
+    // and written in the index's order. (In batches, each waited for its biggest tile:
+    // a fifth of the planet's CPU idle.) At most `window` tiles ahead of the one
+    // written next are converted, so those waiting their turn stay few.
+    let window = jobs * 16;
+    let next = AtomicUsize::new(0);
+    let written = (Mutex::new(0usize), Condvar::new());
+    let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
+    std::thread::scope(|scope| {
+        for _ in 0..jobs {
+            let (tx, next, written, tips, ext, keys) = (tx.clone(), &next, &written, &tips, &ext, &keys);
+            scope.spawn(move || loop {
+                let k = next.fetch_add(1, Ordering::Relaxed);
+                if k >= tips.len() {
+                    break;
+                }
+                {
+                    let mut w = written.0.lock().unwrap();
+                    while k >= *w + window {
+                        w = written.1.wait(w).unwrap();
+                    }
+                }
+                if tx.send((k, convert(&read_tile(src, ext, &tips[k]), keys.as_ref(), grid_on))).is_err() {
+                    break;
+                }
+            });
         }
-    }
+        drop(tx);
+        let mut waiting: BTreeMap<usize, Converted> = BTreeMap::new();
+        let mut k = 0;
+        for (j, c) in rx {
+            waiting.insert(j, c);
+            while let Some(c) = waiting.remove(&k) {
+                let last = parts.last().unwrap().1;
+                if offset > last && offset + c.bytes.len() - last > part_max {
+                    fh.flush().unwrap();
+                    let file = format!("tiles.{}.pack", parts.len());
+                    fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/{file}")).unwrap());
+                    parts.push((file, offset));
+                }
+                fh.write_all(&c.bytes).unwrap();
+                let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
+                t.insert("offset".into(), offset.into());
+                t.insert("head".into(), c.head.into());
+                t.insert("wayNames".into(), c.way_names.into());
+                t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
+                t.insert("big".into(), c.big.into());
+                t.insert("bytes".into(), c.bytes.len().into());
+                way_name_bytes += c.way_names;
+                big_bytes += c.big;
+                offset += c.bytes.len();
+                heads += c.head;
+                for i in 0..7 {
+                    per_theme[i] += c.chunks[i];
+                }
+                grid.coarse += c.grid.coarse;
+                grid.fine += c.grid.fine;
+                grid.square += c.grid.square;
+                k += 1;
+                *written.0.lock().unwrap() = k;
+                written.1.notify_all();
+            }
+        }
+    });
     fh.flush().unwrap();
     drop(fh);
     let o = index.as_object_mut().unwrap();
