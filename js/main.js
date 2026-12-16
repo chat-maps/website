@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
+import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, layerBytes, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -2956,7 +2956,7 @@ async function suggestPlaces(l) {
       if (!placeCells.has(key)) placeCells.set(key, placeCache());
       cands = self ? areaCandidates(things, kind) : await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
     }
-    for (const c of cands) c.tooBig = (await sizeOf(mainBox(c))).tooBig;
+    for (const c of cands) c.tooBig = (await sizeOf(mainBox(c), l)).tooBig;
     const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined], min });
     logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
     if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o, note);
@@ -3036,12 +3036,17 @@ async function bigToOffer() {
 }
 
 // The first big place in the area with parts to offer: offered, and the
-// layers held (true). Else false: read them.
+// layers held (true). Else false: read them. (Big for these layers: what reading
+// them would read, the most of any of them.)
 async function holdForParts(ids, suggest) {
+  const layers = ids.map((id) => state.spec.layers.find((l) => l.id === id)).filter(Boolean);
   for (const p of state.spec.places) {
     if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
     let bytes = 0;
-    try { bytes = await bytesFor(mainBox(p)); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
+    try {
+      const box = mainBox(p);
+      bytes = layers.length ? Math.max(...(await Promise.all(layers.map((l) => layerBytes(box, l))))) : await bytesFor(box);
+    } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     if (!isBig(bytes)) continue;
     partsAsked.add(p.osm);
     setBusy(true, `${p.name} is big`, { detail: "looking for its parts…" });

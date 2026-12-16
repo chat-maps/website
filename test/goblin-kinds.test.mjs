@@ -85,6 +85,15 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     const small = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox: box, filter: (t) => t.natural === "peak" });
     const whole = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox, filter: (t) => t.natural === "peak" });
     assert.ok(small.stats.bytes < whole.stats.bytes);
+    // A plan: what a query would read, without reading it (its blocks, its tiles' themes).
+    for (const filter of [(t) => t.natural === "peak", parks, (t) => !!t.highway, (t) => t.amenity === "none"]) {
+      const g = await openGoblin("base", { fetch, kinds: 0 });
+      const p = await g.query({ bbox, filter, plan: true });
+      assert.ok(!p.stats.reads.some(([k]) => /\|kb\d+$|\|\d+:[\d.]+$/.test(k)), "nothing read for it");
+      const q = await g.query({ bbox, filter });
+      const read = q.stats.reads.filter(([k]) => /\|kb\d+$|\|\d+:[\d.]+$/.test(k)).reduce((n, [, m]) => n + m, 0);
+      assert.ok(p.bytes <= read && read <= p.bytes + 16384 * 4, `planned ${p.bytes}, read ${read}`);
+    }
     // What it leaves out (roads, buildings): from the tiles.
     for (const filter of [(t) => !!t.highway, (t) => t.building === "yes"]) {
       [a, b] = await both({ bbox, filter });
