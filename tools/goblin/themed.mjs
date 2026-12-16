@@ -1,7 +1,8 @@
-// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-9": one file of
+// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-10": one file of
 // tiles read by byte range, each tile a head (js/goblin/themes.js), its way names
-// (wayNamesOf), its records theme by theme, then its huge shapes one by one, each part gzipped on its own
-// (js/goblin/codec.js, version 8; goblin-8 to -2 were the same with versions 7 to 1).
+// (wayNamesOf), its records theme by theme (poi in pieces, poiPieces: t.pieces their sizes),
+// then its huge shapes one by one, each part gzipped on its own (js/goblin/codec.js,
+// version 8; goblin-9 was the same with poi whole, goblin-8 to -2 with versions 7 to 1).
 // Its square rings (a building's, r.sq) are kept as such; the rest are written as they are.
 // Coordinates go on a ~2 m grid first (tools/goblin/grid.mjs; GRID=1: left at ~1 m).
 // Tiles are converted by JOBS worker threads (default: one per core), written in order.
@@ -14,7 +15,7 @@ import { readFile, writeFile, mkdir, open, rename } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
-import { THEMES, themeOf, headOf, wayNamesOf } from "../../js/goblin/themes.js";
+import { THEMES, themeOf, headOf, wayNamesOf, poiPieces, PIECE } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 
@@ -89,19 +90,28 @@ async function convert(t) {
     }
     return out;
   });
-  const head = gz(JSON.stringify({ ...headOf(records, { keys }), big }));
   const parts = THEMES.map(() => []);
   for (const r of records) parts[themeOf(r)].push(r);
-  // Each theme's records with whole tag sets, or with key sets and values: the smaller.
-  const chunks = parts.map((rs) => {
+  // The poi in pieces (js/goblin/themes.js poiPieces): its records in their order, and
+  // each one's theme bits, its piece's with poi's.
+  const pieces = parts[0].length ? poiPieces(parts[0]) : [];
+  parts[0] = pieces.flat();
+  const bits = new Map();
+  pieces.forEach((rs, j) => { for (const r of rs) bits.set(r, 1 | (1 << (PIECE + j))); });
+  const head = gz(JSON.stringify({ ...headOf(records, { keys, bits: records.map((r) => bits.get(r) ?? 1 << themeOf(r)) }), big }));
+  // Each theme's records (each poi piece's) with whole tag sets, or with key sets and values: the smaller.
+  const encode = (rs, what) => {
     if (!rs.length) return Buffer.alloc(0);
     const both = encodeTile(rs, 8, { both: true }), a = gz(both.plain), b = gz(both.keysets);
-    return b.length < a.length ? b : a;
-  });
-  parts.forEach((rs, i) => { if (rs.length && !sameRecords(decodeTile(gunzipSync(chunks[i]), 8), rs.map(stored))) throw new Error(`tile ${t.tip} theme ${THEMES[i]}: round trip differs`); });
+    const c = b.length < a.length ? b : a;
+    if (!sameRecords(decodeTile(gunzipSync(c), 8), rs.map(stored))) throw new Error(`tile ${t.tip} ${what}: round trip differs`);
+    return c;
+  };
+  const pieceBytes = pieces.map((rs, j) => encode(rs, `poi piece ${j}`));
+  const chunks = parts.map((rs, i) => (i === 0 ? Buffer.concat(pieceBytes) : encode(rs, `theme ${THEMES[i]}`)));
   const names = gz(wayNamesOf(parts));
   const bytes = Buffer.concat([head, names, ...chunks, ...bigs]);
-  return { bytes, grid, sizes: { head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), big: at } };
+  return { bytes, grid, sizes: { head: head.length, wayNames: names.length, chunks: chunks.map((c) => c.length), ...(pieces.length ? { pieces: pieceBytes.map((c) => c.length) } : {}), big: at } };
 }
 
 if (W) {
@@ -164,7 +174,7 @@ else {
 }
 await fh.close();
 if (parts.length === 1) await rename(`${out}/tiles.0.pack`, `${out}/tiles.pack`);
-Object.assign(index, { format: "goblin-9", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES });
+Object.assign(index, { format: "goblin-10", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES });
 await writeFile(`${out}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 if (grid.coarse + grid.fine) console.log(`grid: ${grid.coarse} lines at ~2 m, ${grid.fine} kept at ~1 m, ${grid.square} square`);

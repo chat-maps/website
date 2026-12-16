@@ -16,9 +16,11 @@ import { columnsOf, BIG } from "../../js/goblin/columns.js";
 const [dir, out, packs = ""] = process.argv.slice(2);
 const BLOCK = (Number(process.env.BLOCK_KB) || 64) * 1024;
 const index = JSON.parse(await readFile(`${dir}/index.json`, "utf8"));
-if (!index.parts) throw new Error("columns: a packed sidecar only (index.parts)");
+// (Its pack in parts, or one tiles.pack.)
+const packed = index.parts || (index.pack && [{ file: index.pack, start: 0 }]);
+if (!packed) throw new Error("columns: a packed sidecar only (index.parts or index.pack)");
 const HEADS = process.env.HEADS;
-const files = HEADS ? [] : await Promise.all(index.parts.map(async (p) => ({ ...p, fd: await open(`${dir}/${p.file}`) })));
+const files = HEADS ? [] : await Promise.all(packed.map(async (p) => ({ ...p, fd: await open(`${dir}/${p.file}`) })));
 const readAt = async (start, length) => {
   let part = files[0];
   for (const p of files) if (p.start <= start) part = p;
@@ -82,6 +84,6 @@ if (part.length) await writePart();
 let last = null;
 const rows = blocks.map(([k, tile, , length]) => { const row = k === last ? [tile, length] : [k, tile, length]; last = k; return row; });
 await writeFile(`${out}/columns.json`, JSON.stringify({ parts, blocks: rows }));
-const moved = packs ? { parts: index.parts.map((p) => ({ ...p, file: `${packs}/${p.file}` })) } : {};
+const moved = !packs ? {} : index.parts ? { parts: index.parts.map((p) => ({ ...p, file: `${packs}/${p.file}` })) } : { pack: `${packs}/${index.pack}` };
 await writeFile(`${out}/index.json`, JSON.stringify({ ...index, ...moved, columns: { index: "columns.json" } }));
 console.log(`${keys.length} keys, ${blocks.length} blocks, ${(offset / 1e6).toFixed(1)} MB (heads ${(index.tiles.reduce((n, t) => n + t.head, 0) / 1e6).toFixed(1)} MB)`);

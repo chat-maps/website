@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // tools/goblin/themed.mjs, byte for byte: a sidecar's JSON tiles (the build's) as
-// "goblin-9", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
+// "goblin-10", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
 // Its steps (and tools/goblin/grid.mjs's) in its order; its comments say why.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
 // (The JS checks each theme's round trip through decodeTile; this leaves that to CI,
@@ -13,7 +13,8 @@ use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
 use crate::records::Parser;
-use crate::themes::{head_of, theme_of, way_names_of, THEMES};
+use crate::themes::{head_of, poi_pieces, theme_of, way_names_of, PIECE, THEMES};
+use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -134,6 +135,7 @@ pub struct Converted {
     pub head: usize,
     pub way_names: usize,
     pub chunks: [usize; 7],
+    pub pieces: Vec<usize>,
     pub big: usize,
 }
 
@@ -204,26 +206,35 @@ fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Convert
         }
     }
     big.push(']');
-    let mut head_json = head_of(&records, keys);
-    head_json.push_str(",\"big\":");
-    head_json.push_str(&big);
-    head_json.push('}');
-    let head = gz(head_json.as_bytes());
     let mut parts: Vec<Vec<&Rec>> = THEMES.iter().map(|_| Vec::new()).collect();
     for r in &records {
         parts[theme_of(r)].push(r);
     }
-    let chunks: Vec<Vec<u8>> = parts
-        .iter()
-        .map(|rs| {
-            if rs.is_empty() {
-                return Vec::new();
-            }
-            let both = encode(rs, true);
-            let (a, b) = (gz(&both.plain), gz(&both.keysets));
-            if b.len() < a.len() { b } else { a }
-        })
-        .collect();
+    // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
+    let pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
+    let mut piece_of: FxHashMap<*const Rec, usize> = FxHashMap::default();
+    for (j, p) in pieces.iter().enumerate() {
+        for r in p {
+            piece_of.insert(*r as *const Rec, j);
+        }
+    }
+    parts[0] = pieces.iter().flatten().copied().collect();
+    let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
+    let mut head_json = head_of(&records, keys, Some(&bits));
+    head_json.push_str(",\"big\":");
+    head_json.push_str(&big);
+    head_json.push('}');
+    let head = gz(head_json.as_bytes());
+    let encode_rs = |rs: &[&Rec]| {
+        if rs.is_empty() {
+            return Vec::new();
+        }
+        let both = encode(rs, true);
+        let (a, b) = (gz(&both.plain), gz(&both.keysets));
+        if b.len() < a.len() { b } else { a }
+    };
+    let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
+    let chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
     let names = gz(&way_names_of(&parts));
     let mut bytes = Vec::with_capacity(head.len() + names.len() + chunks.iter().map(|c| c.len()).sum::<usize>() + at);
     bytes.extend_from_slice(&head);
@@ -238,7 +249,7 @@ fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Convert
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, big: at }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -352,6 +363,9 @@ pub fn run(src: &str, out: &str) {
                 t.insert("head".into(), c.head.into());
                 t.insert("wayNames".into(), c.way_names.into());
                 t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
+                if !c.pieces.is_empty() {
+                    t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
+                }
                 t.insert("big".into(), c.big.into());
                 t.insert("bytes".into(), c.bytes.len().into());
                 way_name_bytes += c.way_names;
@@ -373,7 +387,7 @@ pub fn run(src: &str, out: &str) {
     fh.flush().unwrap();
     drop(fh);
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-9".into());
+    o.insert("format".into(), "goblin-10".into());
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());

@@ -157,13 +157,75 @@ pub fn way_names_of(parts: &[Vec<&Rec>]) -> Vec<u8> {
 }
 
 /// JS's default sort: by UTF-16 code units.
+// ---------- poi pieces (goblin-10): js/goblin/themes.js poiPieces ----------
+pub const PIECE: usize = THEMES.len();
+const MAX_PIECES: usize = 24;
+const PIECE_WEIGHT: usize = 8192;
+
+fn kind_of(r: &Rec) -> String {
+    for k in PLACE_KEYS {
+        if let Some(v) = r.tag(k) {
+            return format!("{k}={v}");
+        }
+    }
+    "~".into()
+}
+fn points_of(g: &Option<crate::geometry::Geom>) -> usize {
+    use crate::geometry::Geom;
+    fn n(g: &Geom) -> usize {
+        match g {
+            Geom::Point(_) => 1,
+            Geom::LineString(c) | Geom::MultiPoint(c) => c.len(),
+            Geom::Polygon(ls) | Geom::MultiLineString(ls) => ls.iter().map(|l| l.len()).sum(),
+            Geom::MultiPolygon(ps) => ps.iter().flatten().map(|l| l.len()).sum(),
+            Geom::GeometryCollection(gs) => gs.iter().map(n).sum(),
+        }
+    }
+    g.as_ref().map_or(0, n)
+}
+fn weight_of(r: &Rec) -> usize {
+    let mut n = 16 + 8 * (points_of(&r.g) + points_of(&r.o));
+    for (k, v) in &r.tags {
+        n += k.encode_utf16().count() + v.encode_utf16().count();
+    }
+    n
+}
+/// A tile's poi records (by index into `records`), in pieces, as poiPieces.
+pub fn poi_pieces(records: &[&Rec]) -> Vec<Vec<usize>> {
+    let mut kinds: FxHashMap<String, Vec<usize>> = FxHashMap::default();
+    for (i, r) in records.iter().enumerate() {
+        kinds.entry(kind_of(r)).or_default().push(i);
+    }
+    let mut sorted: Vec<&String> = kinds.keys().collect();
+    sorted.sort_by(|a, b| js_cmp(a, b));
+    let total: usize = records.iter().map(|r| weight_of(r)).sum();
+    let min = PIECE_WEIGHT.max(total.div_ceil(MAX_PIECES - 1));
+    let mut pieces = Vec::new();
+    let (mut cur, mut w) = (Vec::new(), 0);
+    for k in sorted {
+        for &i in &kinds[k] {
+            cur.push(i);
+            w += weight_of(records[i]);
+        }
+        if w >= min {
+            pieces.push(std::mem::take(&mut cur));
+            w = 0;
+        }
+    }
+    if !cur.is_empty() {
+        pieces.push(cur);
+    }
+    pieces
+}
+
 pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
 }
 
-/// headOf(records, { keys }) as JSON.stringify writes it, without the closing brace (the
-/// caller adds the big list): `{"probes":[…],"names":[…]`.
-pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>) -> String {
+/// headOf(records, { keys, bits }) as JSON.stringify writes it, without the closing brace (the
+/// caller adds the big list): `{"probes":[…],"names":[…]`. bits: each record's theme bits,
+/// if not its theme's alone.
+pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
     let themes: Vec<usize> = records.iter().map(theme_of).collect();
     // (Counted by JS's own key, `${k}=${v}`, one buffer reused to look it up.)
     let mut uses: FxHashMap<String, u32> = FxHashMap::default();
@@ -223,7 +285,7 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>) -> String {
             }
         }
         p.3 |= 1 << r.t;
-        p.4 |= 1 << themes[i];
+        p.4 |= bits.map_or(1 << themes[i], |b| b[i]);
     }
     let mut named: Vec<HashSet<String>> = THEMES.iter().map(|_| HashSet::new()).collect();
     for (i, r) in records.iter().enumerate() {
