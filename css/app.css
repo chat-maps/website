@@ -159,12 +159,14 @@ details > .row, details > details { margin-top: 6px; }
 #legendrows li.layer { cursor: pointer; border-radius: 6px; margin: 0 -5px; padding: 1px 5px; position: relative; }
 #legendrows li.layer:hover, #legendrows li.layer.editing { background: rgba(0, 0, 0, 0.05); }
 #legendrows li.layer .name { flex: 1; min-width: 0; }
+#legendrows .pin-swatch { font-size: 12px; line-height: 18px; text-align: center; }
 #legendrows li.layer .count { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 #legendrows li.layer.off .name, #legendrows li.layer.off .swatch { opacity: 0.4; }
 #legendrows li.layer.off .name { text-decoration: line-through; }
 /* 👁 and ⋯ always there: no hover on phones. */
 #legendrows li.layer .tools { display: inline-flex; gap: 0; }
 #legendrows .tools .icon { padding: 0 3px; font-size: 12px; line-height: 1.2; }
+#legendrows .tools span.icon { display: inline-block; text-align: center; }
 #legendrows .fbadge { border: 0; border-radius: 999px; background: #dbeafe; color: #1e3a8a; padding: 0 7px; font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #legendrows .fbadge:hover { background: #bfdbfe; }
 /* On a touch screen, the row's eye, ⋯ and filter badge are big enough to hit with a finger: about 40 px. */
@@ -229,9 +231,10 @@ body.narrow #herecard { padding: 0; }
 body.has-side { grid-template-columns: 360px 1fr 320px; }
 #side { height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); min-height: 0; }
 #side[hidden], #layerinfo[hidden], #pincards[hidden] { display: none; }
-#sidetabs { display: flex; gap: 2px; min-width: 0; }
-#sidetabs button { border: 0; background: transparent; padding: 4px 8px; border-radius: 6px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
-#sidetabs button.on { background: #fff; color: inherit; box-shadow: 0 0 0 1px var(--line); }
+#sidetitle .sidename { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+#sidename { overflow-wrap: anywhere; }
+#sideback[hidden] { display: none; }
+#sidetitle > button { flex-shrink: 0; white-space: nowrap; }
 #sideedit.on { background: #fff; box-shadow: 0 0 0 1px var(--line); }
 #pincards { list-style: none; margin: 0; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .pincard { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; }

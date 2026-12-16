@@ -84,7 +84,8 @@ const state = {
   mapId: null, // the open map's id (js/core/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (its ✎ on the legend, or Edit in its panel)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
-  sideTab: "layer", // that panel's tab: "layer", "pins" or "here"
+  sideTab: null, // what that panel shows: "layer", "pins" or "here" (or nothing: closed)
+  sideBack: null, // what what's here covers, to go back to
   here: null, // what's here (right-click): { at }, while its tab is open
 };
 
@@ -939,29 +940,31 @@ function showPin(i) {
     .addTo(map);
 }
 
-// Right of the map: the layer picked on the legend (its panel), and the
-// pins while there are any, a tab each. On phones, the layer's panel goes
-// under the legend in the sheet, and the pins in their own tab (js/core/sheet.js).
+// Right of the map, one thing at a time (issue #318): the layer or the pins
+// picked on the legend, or what's here, picked on the map (with the way back to
+// what was there before). On phones, the layer's panel goes under the legend in
+// the sheet, and the pins and what's here in their own tabs (js/core/sheet.js).
 function renderSide() {
   const pins = state.spec.pins || [];
   if (state.inspecting && !state.spec.layers.some((l) => l.id === state.inspecting)) state.inspecting = null;
   const layer = state.spec.layers.find((l) => l.id === state.inspecting);
   const here = !!state.here;
   const has = { layer: !!layer, pins: pins.length > 0, here };
-  if (!has[state.sideTab]) state.sideTab = ["here", "layer", "pins"].find((t) => has[t]) || null;
+  // What's here gone: back to what was there; anything else gone, closed.
+  if (state.sideTab && !has[state.sideTab]) state.sideTab = state.sideTab === "here" && has[state.sideBack] ? state.sideBack : null;
+  if (state.sideTab !== "here") state.sideBack = null;
   const side = $("#side");
-  const open = !!layer || pins.length > 0 || here;
+  const open = !!state.sideTab;
   if (side.hidden !== !open) {
     side.hidden = !open;
     document.body.classList.toggle("has-side", open);
     map.resize();
   }
-  const tab = (id, label) => el("button", { role: "tab", class: state.sideTab === id ? "on" : "", "aria-selected": String(state.sideTab === id), onclick: () => { state.sideTab = id; renderSide(); } }, label);
-  $("#sidetabs").replaceChildren(...[
-    layer && tab("layer", layer.label),
-    pins.length && tab("pins", `Pins ${pins.length}`),
-    here && tab("here", "What’s here")].filter(Boolean));
-  $("#sideclose").hidden = !(state.sideTab === "here" || (layer && state.sideTab === "layer"));
+  const names = { layer: layer?.label, pins: "Pins", here: "What’s here" };
+  $("#sidename").textContent = names[state.sideTab] || "";
+  const back = state.sideTab === "here" && has[state.sideBack] ? state.sideBack : null;
+  $("#sideback").hidden = !back;
+  $("#sideback").textContent = back ? `← ${names[back]}` : "";
   $("#sideedit").hidden = !layer || state.sideTab !== "layer";
   $("#herecard").hidden = !here || (!isNarrow() && state.sideTab !== "here");
   $("#sideedit").classList.toggle("on", !!layer && state.editing === layer.id);
@@ -973,9 +976,15 @@ function renderSide() {
   if ($("#pincards").contains(document.activeElement)) return;
   $("#pincards").replaceChildren(...pins.map(pinCard));
 }
+/** Show `tab` ("layer", "pins" or "here") at the right; what's here remembers what it covers, to go back to. */
+function showSide(tab) {
+  if (tab === "here" && state.sideTab !== "here") state.sideBack = state.sideTab;
+  state.sideTab = tab;
+  renderSide();
+}
 // (Phone or not decides where the panel's parts show.)
 matchMedia("(max-width: 760px)").addEventListener("change", () => renderSide());
-const inspect = (id) => { state.inspecting = id; state.sideTab = "layer"; renderSide(); };
+const inspect = (id) => { state.inspecting = id; if (id || state.sideTab === "layer") showSide("layer"); else renderSide(); };
 // "show all ✕", by a filtered layer's count; "10 of 216 shown", where there's no count (heatmaps, dots).
 const clearButton = (l) => el("button", { class: "lb-clear", title: `show them all again (now: ${filtersText(l)})`, onclick: () => clearFilters(l) }, "show all ✕");
 function filteredLine(l) {
@@ -1327,7 +1336,7 @@ function pinCard(p, i) {
 
 // A pin clicked on the map: its card, ready for a note.
 function focusPinCard(i) {
-  if (state.sideTab !== "pins") { state.sideTab = "pins"; renderSide(); }
+  if (state.sideTab !== "pins") showSide("pins");
   const card = $(`#pincards li[data-i="${i}"]`);
   if (!card) return;
   showPane("pins");
@@ -1669,9 +1678,8 @@ async function whatsHere(e) {
   setPick(null);
   const card = $("#herecard");
   state.here = { at: e.lngLat };
-  state.sideTab = "here";
   card.innerHTML = '<div class="muted">Looking up what’s here…</div>';
-  renderSide();
+  showSide("here");
   refreshSheet();
   showPane("here");
   // (The panel opening narrows the map: the place clicked stays under the cursor.)
@@ -1787,7 +1795,7 @@ async function whatsHere(e) {
     const s = hits[i] && summarize(hits[i].properties, { catalog: state.catalog });
     const more = hits.length > 1 ? ` <span class="muted">+${hits.length - 1} more</span>` : "";
     herePopup.setHTML(hits[i] ? `<button class="here-label" title="What’s here: the list">${escapeHTML(s.title || s.kind || "Unnamed")}${more}</button>` : '<span class="muted">Nothing here</span>');
-    herePopup.getElement()?.querySelector(".here-label")?.addEventListener("click", () => { state.sideTab = "here"; renderSide(); showPane("here"); });
+    herePopup.getElement()?.querySelector(".here-label")?.addEventListener("click", () => { showSide("here"); showPane("here"); });
     card.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
     card.querySelector(".here-pin")?.addEventListener("click", () => {
       closeHere();
@@ -3610,6 +3618,12 @@ function renderLegend() {
       rows.push(el("li", { class: "sub" }, sw, c.label));
     }
   }
+  // The pins, as a row like a layer's: clicked, their panel (issue #318).
+  const pins = state.spec.pins || [];
+  if (pins.length) rows.push(el("li", { class: "layer pins", title: "the pins: click to see them and their notes", onclick: () => { showSide("pins"); showPane("pins"); } },
+    el("span", { class: "swatch pin-swatch" }, "📍"), el("span", { class: "name" }, "pins"), el("span", { class: "count" }, String(pins.length)),
+    // (Room for a layer's 👁 and ⋯, so the counts line up; pins need neither.)
+    el("span", { class: "tools", "aria-hidden": "true", style: "visibility: hidden" }, el("span", { class: "icon" }, "👁"), el("span", { class: "icon" }, "⋯"))));
   $("#legendrows").replaceChildren(...rows);
 }
 
@@ -4042,7 +4056,16 @@ async function boot() {
   const catalog = loadCatalog();
   catalog.catch(() => {}); // (awaited below, which reports it)
   $("#send").onclick = onSend;
-  $("#sideclose").onclick = () => (state.sideTab === "here" ? closeHere() : inspect(null));
+  // ✕ closes the panel (what's here too); "← restaurants" goes back to what was there.
+  $("#sideclose").onclick = () => {
+    const tab = state.sideTab;
+    state.sideBack = null;
+    if (tab === "here") return closeHere();
+    if (tab === "layer") state.inspecting = null;
+    state.sideTab = null;
+    renderSide();
+  };
+  $("#sideback").onclick = () => closeHere();
   $("#sideedit").onclick = () => editLayer(state.inspecting);
   $("#undo").onclick = async () => {
     if (state.busy) return;
