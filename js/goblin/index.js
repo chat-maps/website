@@ -14,7 +14,7 @@ import { needFromColumns, BIG } from "./columns.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
-const COLUMN_TILES = 25;
+const COLUMN_TILES = 0;
 const ROUTES = 1 << THEMES.indexOf("routes");
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
@@ -47,7 +47,8 @@ function setShape(f, g, o, p) {
 }
 
 // columns: a box of at least this many tiles reads the head columns (js/goblin/columns.js,
-// #333), where the sidecar has them, rather than its tiles' heads; Infinity: never.
+// #333), where the sidecar has them, rather than its tiles' heads (by default every box:
+// on a phone, Utah's hospitals 3.0 s -> 2.6 s, cities a tie with less read); Infinity: never.
 export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 512, bust = false, columns = COLUMN_TILES } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
