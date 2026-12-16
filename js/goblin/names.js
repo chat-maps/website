@@ -1,14 +1,19 @@
-// A sidecar's name index (tools/goblin/names.mjs, #334): sorted keys in gzipped
-// blocks, read by byte range, so a name or an address is found by reading a block or
+// A sidecar's name index (tools/goblin/names.mjs, #334): sorted keys in zstd
+// blocks (each table with its own dictionary), read by byte range, so a name or an address is found by reading a block or
 // two, not the tiles. What the build and the reader share, and the reader.
 import { norm } from "../core/filters.js";
+import { zstdDecoder } from "./zstd.js";
+
+// The decoder's wasm, beside this file: found from js/core/ too, where the page's bundle is
+// (tools/build.mjs BUNDLE_DIR).
+const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
 
 // What a row holds after its key, in order.
 // flags: 1 known to Wikidata, 2 a place pins suggest; area: log2 of its box's m² (0: a point);
 // addr: its house number and street ("1 Austin Terrace"), which tells places of a name apart.
 export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "where", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
-export const BLOCK = 8000; // a block's rows, in characters before gzip
+export const BLOCK = 8000; // a block's rows, in characters before compression
 export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
 // later word: "road", "park") isn't a key of the names table (tools/goblin/names.mjs).
@@ -93,10 +98,11 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (index.format !== "names-3") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (index.format !== "names-4") throw new Error(`names: ${base}: unknown format ${index.format}`);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   // `length` bytes at `offset` of a table, from the part that holds them.
   const read = (t, offset, length) => {
     let part = t.parts[0];
@@ -155,12 +161,30 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       }
     }
   };
+  // zstd, once; each table's dictionary (at the start of its file, gzipped), once.
+  let zstd = null;
+  const decoder = () => (zstd ||= fetchFn(ZSTD_WASM).then((r) => {
+    if (!r.ok) throw new Error(`names: ${ZSTD_WASM}: HTTP ${r.status}`);
+    return r.arrayBuffer();
+  }).then(zstdDecoder).catch((err) => { zstd = null; throw err; }));
+  const dicts = new Map();
+  const dictOf = (t) => {
+    if (!t.dict) return Promise.resolve(0);
+    const key = t.parts[0].file;
+    if (!dicts.has(key)) {
+      const p = Promise.all([decoder(), read(t, t.dict[0], t.dict[1]).then(gunzipBytes)]).then(([z, bytes]) => z.dictionary(bytes));
+      p.catch(() => dicts.delete(key));
+      dicts.set(key, p);
+    }
+    return dicts.get(key);
+  };
+  const unzstd = async (t, bytes) => { const [z, d] = await Promise.all([decoder(), dictOf(t)]); return new TextDecoder().decode(z.decode(bytes, d)); };
   // A block's rows, as written (tools/goblin/names.mjs encodeRow): a common kind as its
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
   const rowsOf = async (t, block, fields, table) => {
-    const text = await gunzip(await read(t, block[1], block[2]));
+    const text = await unzstd(t, await read(t, block[1], block[2]));
     let prev = "";
     return text.split("\n").map((line) => {
       const t1 = line.indexOf("\t");
@@ -187,6 +211,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   // pages, and above as many pages, lists of them: index.json has the top one), at most
   // `maxLists` lists at a level (more: null).
   const blocksOf = async (t, prefix, maxLists = Infinity) => {
+    dictOf(t).catch(() => {}); // (its dictionary, read alongside its lists)
     let list = t.pages;
     for (let level = 0; level < (t.levels || 1); level++) {
       const pick = span(list, prefix);

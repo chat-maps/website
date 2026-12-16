@@ -2,7 +2,8 @@
 // (js/goblin/names.js reads it, #334): what's called something, or numbered something,
 // and where, without reading any tile.
 //   node tools/goblin/names.mjs SIDECAR_DIR OUTDIR
-// Four tables, each a file (or parts of one) of sorted keys in gzipped blocks of about 8 KB (raw), and
+// Four tables, each a file (or parts of one) of sorted keys in zstd blocks of about 8 KB (raw),
+// compressed with the table's own dictionary (trained on its blocks: needs the zstd command), and
 // pages listing the blocks, and above as many pages, lists of them (OUTDIR/index.json has the top list):
 //   names  each name from each of its words on ("egg fountain", "fountain"): a prefix
 //          of any word of a name finds it. Japanese and Chinese, written without spaces,
@@ -23,10 +24,12 @@
 // start up to it: 8 kB 85 MB in took ~2.8 s cold, near the start ~0.4 s.
 // BBOX=west,south,east,north: only the tiles that touch this box (one province of a planet).
 // PAGE=n: entries a list holds (default js/goblin/names.js PAGE; fewer, to test lists of lists).
-import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync } from "node:fs";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync, mkdtempSync, rmSync } from "node:fs";
+import { gzipSync, gunzipSync, zstdCompressSync, constants as zlibConstants } from "node:zlib";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
-import { cpus } from "node:os";
+import { cpus, tmpdir } from "node:os";
 import { decodeTile } from "../../js/goblin/codec.js";
 import { makeFilter, norm } from "../../js/core/filters.js";
 import { placeScore, houseNumbers } from "../../js/core/pins.js";
@@ -179,10 +182,30 @@ function mergeLines(lines) {
   return out;
 }
 
+// Each table's dictionary: trained (zstd --train) on up to SAMPLES of its blocks, spread
+// through it, of DICT bytes at most; none for a table of fewer than SAMPLES_MIN blocks.
+// Blocks at LEVEL: as fast to write as gzip's best, and 3-5% bigger than zstd's best
+// (19), which is six times slower.
+const DICT = 32768, SAMPLES = 2000, SAMPLES_MIN = 64, LEVEL = 9;
+function trainDict(samples) {
+  if (samples.length < SAMPLES_MIN) return null;
+  const dir = mkdtempSync(join(tmpdir(), "names-dict-"));
+  try {
+    const files = samples.map((text, i) => { const p = join(dir, `${i}`); writeFileSync(p, text); return p; });
+    execFileSync("zstd", ["--train", "-q", `--maxdict=${DICT}`, "-o", join(dir, "dict"), ...files], { stdio: ["ignore", "ignore", "inherit"] });
+    return readFileSync(join(dir, "dict"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 if (!isMainThread) {
   const fds = parts.map((p) => openSync(`${src}/${p.file}`, "r"));
   parentPort.on("message", (k) => parentPort.postMessage(rowsOf(index.tiles[k], fds)));
 } else {
+  try { execFileSync("zstd", ["--version"], { stdio: "ignore" }); } catch {
+    throw new Error("names: needs the zstd command, to train each table's dictionary (apt install zstd)");
+  }
   const JOBS = Number(process.env.JOBS) || cpus().length;
   const box = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
   if (box && (box.length !== 4 || box.some((v) => !Number.isFinite(v)))) throw new Error(`BBOX=${process.env.BBOX}: want west,south,east,north`);
@@ -290,23 +313,11 @@ if (!isMainThread) {
   // A table: blocks of rows, then pages of [first key, offset, length] per block, and
   // while there are more than PAGE pages, lists of them the same way; the index has the
   // top list, and how many levels of lists are below it.
-  const write = (name, rows) => {
-    // Offsets run on across the parts: a part holds from its start to the next one's.
-    const parts = [{ file: `${name}.bin`, start: 0 }];
-    let fd = openSync(`${out}/${name}.bin`, "w"), at = 0;
-    const put = (buf) => {
-      if (at > parts.at(-1).start && at + buf.length - parts.at(-1).start > PART_MAX) {
-        closeSync(fd);
-        parts.push({ file: `${name}.${parts.length}.bin`, start: at });
-        fd = openSync(`${out}/${parts.at(-1).file}`, "w");
-      }
-      writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length];
-    };
-    const blocks = [];
+  // A table's blocks of rows (their first key, their text), each to `fn`.
+  const eachBlock = (name, rows, fn) => {
     let lines = [], raw = 0, prev = "", first = null;
     const close = () => {
-      if (!lines.length) return;
-      blocks.push([first, ...put(gzipSync(lines.join("\n"), { level: 9 }))]);
+      if (lines.length) fn(first, lines.join("\n"));
       lines = []; raw = 0; prev = ""; first = null;
     };
     for (const r of rows) {
@@ -319,6 +330,32 @@ if (!isMainThread) {
       if (raw >= BLOCK) close();
     }
     close();
+  };
+  const write = (name, rows) => {
+    // Its dictionary first: a sample of its blocks, every `step`th (doubled as it fills).
+    let samples = [], step = 1, k = 0;
+    eachBlock(name, rows, (first, text) => {
+      if (k++ % step) return;
+      samples.push(text);
+      if (samples.length === SAMPLES * 2) { samples = samples.filter((_, i) => i % 2 === 0); step *= 2; }
+    });
+    const dict = trainDict(samples.filter((_, i) => i % Math.ceil(samples.length / SAMPLES) === 0));
+    samples = null;
+    const zstd = { ...(dict ? { dictionary: dict } : {}), params: { [zlibConstants.ZSTD_c_compressionLevel]: LEVEL } };
+    // Offsets run on across the parts: a part holds from its start to the next one's.
+    const parts = [{ file: `${name}.bin`, start: 0 }];
+    let fd = openSync(`${out}/${name}.bin`, "w"), at = 0;
+    const put = (buf) => {
+      if (at > parts.at(-1).start && at + buf.length - parts.at(-1).start > PART_MAX) {
+        closeSync(fd);
+        parts.push({ file: `${name}.${parts.length}.bin`, start: at });
+        fd = openSync(`${out}/${parts.at(-1).file}`, "w");
+      }
+      writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length];
+    };
+    const dictAt = dict ? put(gzipSync(dict, { level: 9 })) : null;
+    const blocks = [];
+    eachBlock(name, rows, (first, text) => blocks.push([first, ...put(zstdCompressSync(text, zstd))]));
     let list = blocks, levels = 0;
     do {
       const up = [];
@@ -326,9 +363,9 @@ if (!isMainThread) {
       list = up; levels++;
     } while (list.length > PAGE);
     closeSync(fd);
-    console.log(`${name}: ${rows.length} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB`);
-    return { parts, rows: rows.length, levels, pages: list };
+    console.log(`${name}: ${rows.length} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB${dict ? `, a ${(dict.length / 1024).toFixed(0)} kB dictionary` : ""}`);
+    return { parts, rows: rows.length, levels, ...(dictAt ? { dict: dictAt } : {}), pages: list };
   };
   const tables = { names: write("names", nameRows), local: write("local", localRows), top: write("top", topRows), addr: write("addr", addrRows) };
-  writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-3", source: index.source || null, sidecar: index.format, kinds, tables }));
+  writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-4", source: index.source || null, sidecar: index.format, kinds, tables }));
 }

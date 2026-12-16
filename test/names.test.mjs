@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
+import { gzipSync, gunzipSync, zstdDecompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile } from "../js/goblin/codec.js";
 import { cellOf, nameKeys } from "../js/goblin/names.js";
@@ -23,9 +24,9 @@ function sidecar(records, env = {}) {
   execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
   return out;
 }
-// fetch for files in a folder, with Range.
+// fetch for files in a folder, with Range (and file: URLs: the zstd decoder's wasm).
 const fileFetch = (dir) => async (url, { headers = {} } = {}) => {
-  const path = join(dir, new URL(url).pathname.split("/").pop());
+  const path = String(url).startsWith("file:") ? fileURLToPath(url) : join(dir, new URL(url).pathname.split("/").pop());
   const bytes = readFileSync(path);
   const m = /bytes=(\d+)-(\d+)/.exec(headers.Range || "");
   if (!m) return new Response(bytes, { status: 200 });
@@ -75,7 +76,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
-  assert.equal(index.format, "names-3");
+  assert.equal(index.format, "names-4");
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
   const fs = await search.named("street 1", { bbox });
@@ -178,16 +179,18 @@ test("names: BBOX builds from only the tiles that touch it", () => {
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
 });
 
-// A table's rows as written, all its blocks' text.
+// A table's bytes at an offset, from the part that holds them.
+const bytesAt = (dir, t, [, offset, length]) => {
+  const part = t.parts.findLast((p) => p.start <= offset);
+  return readFileSync(join(dir, part.file)).subarray(offset - part.start, offset - part.start + length);
+};
+// A table's rows as written, all its blocks' text (down its lists; with its dictionary).
 const written = (dir, table) => {
-  const { tables } = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
-  return tables[table].parts.map((p) => readFileSync(join(dir, p.file))).map((b) => {
-    const out = [];
-    for (let at = 0; at < b.length;) { // gzip members one after another
-      try { const z = gunzipSync(b.subarray(at), { info: true }); out.push(z.buffer.toString()); at += z.engine.bytesWritten; } catch { break; }
-    }
-    return out.join("\n");
-  }).join("\n");
+  const t = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")).tables[table];
+  let list = t.pages;
+  for (let l = 0; l < t.levels; l++) list = list.flatMap((e) => JSON.parse(gunzipSync(bytesAt(dir, t, e))));
+  const dictionary = t.dict ? gunzipSync(bytesAt(dir, t, [null, ...t.dict])) : undefined;
+  return list.map((b) => zstdDecompressSync(bytesAt(dir, t, b), dictionary ? { dictionary } : {}).toString()).join("\n");
 };
 
 test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
@@ -247,11 +250,11 @@ test("names: lists of lists of blocks, when there are more than a list holds", a
   assert.equal((await ix.search("names", "field 1", { maxBlocks: 1e6 })).rows.length, 1 + 10 + 100 + 1000 + 10000);
 });
 
-test("names: a read that fails is read again when next asked, a list's as a block's", async () => {
-  let fail = 2; // the first two reads after index.json: a list of pages, a page
-  const flaky = async (url, opts) => (new URL(url).pathname.endsWith("index.json") || fail-- <= 0 ? fileFetch(more)(url, opts) : new Response("", { status: 503 }));
+test("names: a read that fails is read again when next asked: a list's, a dictionary's, a block's", async () => {
+  let down = true; // every read of the index's files fails, then none does
+  const flaky = async (url, opts) => (down && opts?.headers?.Range ? new Response("", { status: 503 }) : fileFetch(more)(url, opts));
   const s = nameSearch("https://x.test/names", { fetch: flaky });
   await assert.rejects(s.named("field 123 creek", {}));
-  await assert.rejects(s.named("field 123 creek", {}));
+  down = false;
   assert.deepEqual((await s.named("field 123 creek", {})).map((f) => f.properties.name), ["Field 123 Creek"]);
 });
