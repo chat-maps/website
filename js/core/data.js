@@ -116,6 +116,22 @@ export function sessionDownloads(onChange) {
   if (onChange) sessionListeners.add(onChange);
   return { ...session };
 }
+// How long the sidecar's queries were under way, since the last takeReadTime (ms):
+// while any one is, overlapping ones once (for the "until the map settled" line).
+let readMs = 0, readers = 0, readSince = 0;
+function reading(p) {
+  if (readers++ === 0) readSince = performance.now();
+  const done = () => { if (--readers === 0) readMs += performance.now() - readSince; };
+  p.then(done, done);
+  return p;
+}
+export function takeReadTime() {
+  const ms = readMs + (readers ? performance.now() - readSince : 0);
+  readMs = 0;
+  if (readers) readSince = performance.now();
+  return ms;
+}
+
 /** The map data read since the last call: { bytes, downloaded, requests }, each tile once. */
 export function takeTraffic() {
   const t = { bytes: 0, downloaded: 0, requests: 0 };
@@ -208,7 +224,7 @@ async function goblinWorker() {
     extent,
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
-    query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
+    query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
   };
 }
