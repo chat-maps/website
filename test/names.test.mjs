@@ -13,14 +13,14 @@ import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
 
 // A sidecar of one tile round Waterloo, its records in one theme.
-function sidecar(records) {
+function sidecar(records, env = {}) {
   const dir = mkdtempSync(join(tmpdir(), "names-src-"));
   const chunk = gzipSync(encodeTile(records, 8));
   writeFileSync(join(dir, "tiles.pack"), chunk);
   const tile = { tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset: 0, head: 0, wayNames: 0, chunks: [chunk.length, 0, 0, 0, 0, 0, 0], bytes: chunk.length };
   writeFileSync(join(dir, "index.json"), JSON.stringify({ format: "goblin-9", tiles: [tile], parts: [{ file: "tiles.pack", start: 0 }] }));
   const out = mkdtempSync(join(tmpdir(), "names-out-"));
-  execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1" } });
+  execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
   return out;
 }
 // fetch for files in a folder, with Range.
@@ -105,4 +105,11 @@ test("names: addresses by number and the street's first letter", async () => {
   assert.deepEqual(await at("55", "queen street n"), ["55 Queen Street North"]); // in a range
   assert.deepEqual(await at("36", "dekay"), []);
   assert.equal(cellOf([-80.54, 43.47]), "70/93");
+});
+
+test("names: BBOX builds from only the tiles that touch it", () => {
+  const rows = (o) => JSON.parse(readFileSync(join(o, "index.json"), "utf8")).tables.names.rows;
+  assert.equal(rows(sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43,-80,44" })), rows(sidecar(RECORDS.slice(0, 3))));
+  assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-79,43,-78,44" }), /no tiles in BBOX/);
+  assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
 });

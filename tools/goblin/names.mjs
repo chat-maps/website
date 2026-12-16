@@ -13,6 +13,7 @@
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
 // a key is written as the characters it shares with the one before, then the rest.
 // JOBS=n: tiles decoded by n worker threads (default: one per core).
+// BBOX=west,south,east,north: only the tiles that touch this box (one province of a planet).
 import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
@@ -91,11 +92,18 @@ if (!isMainThread) {
   parentPort.on("message", (k) => parentPort.postMessage(rowsOf(index.tiles[k], fds)));
 } else {
   const JOBS = Number(process.env.JOBS) || cpus().length;
+  const box = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
+  if (box && (box.length !== 4 || box.some((v) => !Number.isFinite(v)))) throw new Error(`BBOX=${process.env.BBOX}: want west,south,east,north`);
+  const picked = index.tiles.map((t, k) => k).filter((k) => {
+    const b = index.tiles[k].bbox;
+    return !box || (b[0] <= box[2] && b[2] >= box[0] && b[1] <= box[3] && b[3] >= box[1]);
+  });
+  if (!picked.length) throw new Error(`${src}: no tiles in BBOX=${process.env.BBOX}`);
   const names = [], addrs = [];
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(JOBS, index.tiles.length) }, () => new Promise((resolve, reject) => {
+  await Promise.all(Array.from({ length: Math.min(JOBS, picked.length) }, () => new Promise((resolve, reject) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { args: [src, out] } });
-    const go = () => (next < index.tiles.length ? w.postMessage(next++) : w.terminate().then(resolve));
+    const go = () => (next < picked.length ? w.postMessage(picked[next++]) : w.terminate().then(resolve));
     w.on("message", ([n, a]) => { for (const r of n) names.push(r); for (const r of a) addrs.push(r); go(); });
     w.on("error", reject);
     w.on("exit", (code) => code !== 0 && code !== 1 && reject(new Error(`worker exited ${code}`)));
