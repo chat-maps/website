@@ -213,7 +213,7 @@ const noteIncomplete = (id, tags, bb, res) => {
   const km = Math.round(Math.max((bb[2] - bb[0]) * Math.cos(((bb[1] + bb[3]) / 2) * Math.PI / 180), bb[3] - bb[1]) * 111);
   incomplete.set(id, { id, name: tags.name || tags.ref || '', tag: tag ? `${tag}=${tags[tag]}` : '', missing: res.incomplete, clipped: res.clipped, shape: !!res.geometry, km });
 };
-const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0, dots: 0, areaSquare: 0 };
+const stats = { containers: 0, features: 0, inTiles: 0, buildings: 0, kept: 0, points: 0, bytes: 0, relKept: 0, square: 0, squareTried: 0, relSquare: 0, relSquareTried: 0, relJoined: 0, waterOnly: 0, waterLate: 0, dots: 0, areaSquare: 0, routed: 0 };
 // A lake the tiles' water layer has from zoom wz (above): waterOnly, from 10 or before; waterLate, 11 to 13.
 const fromWater = (rec, t, g) => {
   const k = water[t].at(rec.id);
@@ -332,6 +332,24 @@ function isContainer(g, self) {
   }
   return false;
 }
+// A named way in route relations of its own name (the Iron Horse Trail's, unnamed bits
+// between its pieces): @route, those relations' IDs ("a;b", in order), for the map to
+// join its pieces as one (js/core/joined.js) though they don't touch.
+async function routeOf(rec, tile, i) {
+  const name = rec.tags.name;
+  if (!name) return;
+  const ids = [];
+  for (const p of tile.parents(i)) {
+    let t = tile, j = p.local;
+    if (j === undefined) { t = await getTile(p.tip); j = t ? t.exports[p.tex] : -1; }
+    if (!t || !(j >= 0)) continue;
+    const tags = t.tags[j];
+    if (tags?.type === 'route' && tags.name === name && !ids.includes(t.ids[j])) ids.push(t.ids[j]);
+  }
+  if (!ids.length) return;
+  rec.tags['@route'] = ids.sort((a, b) => a - b).join(';');
+  stats.routed++;
+}
 const asContainer = (rec, g, whole) => {
   if (isBuilding(rec.tags)) { const n = keepBuilding(rec, g, whole); if (!whole) countWay(n); } else keepArea(rec, g, whole);
   delete rec.tl; delete rec.o; stats.containers++;
@@ -371,6 +389,7 @@ for (let k; (k = take()) < tips.length;) {
       }
       else if (inTiles[1].has(id)) { rec.tl = true; if (OVERVIEW) rec.o = overview(g); fromWater(rec, 1, g); asDot(rec, g); }
       else { keepArea(rec, g); stats.kept++; }
+      await routeOf(rec, tile, i);
     } else {
       // Members as IDs: local members by index, foreign ones through their tile's export table.
       const members = [];

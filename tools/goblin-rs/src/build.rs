@@ -441,6 +441,8 @@ fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
 }
 
 /// Areas' rings kept square (square_area; build.mjs stats.areaSquare).
+/// Ways given @route (route_of; build.mjs stats.routed).
+pub static ROUTED: AtomicU64 = AtomicU64::new(0);
 pub static AREA_SQUARE: AtomicU64 = AtomicU64::new(0);
 
 /// Any other area's shape (build.mjs areaGeometry, issue #271): each ring square where it
@@ -712,6 +714,38 @@ impl Rec {
     }
 }
 
+/// build.mjs routeOf: a named way in route relations of its own name keeps their IDs
+/// (`@route`, "a;b" in order), for the map to join its pieces as one though they don't touch.
+fn route_of(ctx: &Ctx, rec: &mut Rec, tile: &Arc<Tile>, i: usize) {
+    let Some(name) = get(&rec.tags, "name").map(|s| s.to_string()) else { return };
+    let mut ids: Vec<u64> = Vec::new();
+    for p in tile.parent_relations(i) {
+        let (t, j) = match p {
+            MemberRef::Local(l) => (Some(tile.clone()), l as i64),
+            MemberRef::Foreign { tip, tex } => match ctx.get_tile(tip) {
+                Some(t) => {
+                    let j = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
+                    (Some(t), j)
+                }
+                None => (None, -1),
+            },
+        };
+        let (Some(t), true) = (t, j >= 0) else { continue };
+        let j = j as usize;
+        let Some(tags) = t.tags(j, &ctx.strings) else { continue };
+        if get(&tags, "type") == Some("route") && get(&tags, "name") == Some(name.as_str()) && !ids.contains(&t.ids[j]) {
+            ids.push(t.ids[j]);
+        }
+    }
+    if ids.is_empty() {
+        return;
+    }
+    ids.sort_unstable();
+    let v = ids.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(";");
+    rec.tags.push((Str::from("@route"), Str::from(v.as_str())));
+    ROUTED.fetch_add(1, Ordering::Relaxed);
+}
+
 const TYPES: [char; 3] = ['n', 'w', 'r'];
 
 /// build.mjs fromWater: a lake the tiles' water layer has from zoom wz keeps it; from 10
@@ -861,6 +895,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 rec.keep(&k);
                 stats.kept.fetch_add(1, Ordering::Relaxed);
             }
+            route_of(ctx, &mut rec, &tile, i);
         } else {
             debug_assert_eq!(ty, RELATION);
             // Members as IDs: local ones by index, foreign ones through their tile's exports.
