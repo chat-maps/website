@@ -1697,7 +1697,22 @@ async function whatsHere(e) {
     const g = f.properties["@tile"].map((id) => drawn.get(id)).find(Boolean);
     return g ? { ...f, geometry: g } : f;
   };
-  const hitsOf = (features) => hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y]).slice(0, 15);
+  // (And those the style doesn't draw (grass): the tiles have them all the same. Of a
+  // shape the tiles cut up, the piece under the click.)
+  const undrawn = (features) => {
+    const ids = [...new Set(features.flatMap((f) => f.properties["@tile"] || []))].filter((id) => !drawn.has(id));
+    if (!ids.length || !map.getSource("openmaptiles")) return;
+    const want = new Set(ids);
+    for (const sl of VT_FILLS) {
+      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: sl, filter: ["in", ["id"], ["literal", ids]] })) {
+        if (!want.has(r.id) || !/Polygon/.test(r.geometry?.type || "")) continue;
+        const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
+        const q = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h)));
+        if (q) { drawn.set(r.id, { type: "Polygon", coordinates: q }); want.delete(r.id); }
+      }
+    }
+  };
+  const hitsOf = (features) => { undrawn(features); return hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y]).slice(0, 15); };
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
