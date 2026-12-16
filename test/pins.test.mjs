@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { makeFilter } from "../js/core/filters.js";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces } from "../js/core/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces } from "../js/core/pins.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
@@ -474,6 +474,16 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
   assert.deepEqual(nameSuggestions(fs, "cafe hu").map((c) => c.label), ["Café Huronia"]); // accents and case don't matter
   assert.deepEqual(nameSuggestions(fs, "h"), []); // too short to say (two letters are enough: js/main.js asks so with the name index)
   assert.deepEqual(nameSuggestions(fs, "aron"), []); // only at the start of a word
+  // "the" may be left out ("pin the huron natural area"), but typed, names that start with it come first (#347).
+  const great = [
+    pt(-79.45, 43.75, { amenity: "university", name: "Great Canadian College" }),
+    pt(-79.35, 43.68, { shop: "clothes", name: "The Great Canadian Sox Shop" }),
+  ];
+  assert.deepEqual(nameSuggestions(great, "great ca").map((c) => c.label), ["Great Canadian College", "The Great Canadian Sox Shop"]);
+  assert.deepEqual(nameSuggestions(great, "the great ca").map((c) => c.label), ["The Great Canadian Sox Shop", "Great Canadian College"]);
+  assert.deepEqual(nameSuggestions(fs, "the huron").map((c) => c.label), ["Huron Natural Area", "Lake Huron Public School", "Café Huronia"]);
+  assert.equal(pinTextIn("pin the great ca"), "the great ca");
+  assert.equal(pinTextIn("pin 25 York (PATH)"), "25 York (PATH)");
   // Named just as typed, before better-known places called after it (issue #134).
   const jb = [
     pt(-123.3782, 48.4182, { place: "neighbourhood", name: "James Bay" }),

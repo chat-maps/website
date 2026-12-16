@@ -226,10 +226,17 @@ export function pinRename(text, pins = []) {
 
 // "pin kaufman lofts": a pin verb, then a name to look up in the area.
 const PIN_NAME = new RegExp(String.raw`^(?:${PIN_VERB})\s+(?:the\s+)?(.+?)\s*[.!]?$`, "i");
+const PIN_TEXT = new RegExp(String.raw`^(?:${PIN_VERB})\s+(.+?)\s*[.!]?$`, "i");
 /** The name in "pin <a name>", or null (an address, or not a pin). */
 export function pinNameIn(text) {
   const m = PIN_NAME.exec(String(text).trim());
   return m && !parseAddress(text) ? m[1] : null;
+}
+
+/** What follows "pin", as typed: "the" kept ("pin the great ca" → "the great ca"), and a number too ("pin 25 york"). */
+export function pinTextIn(text) {
+  const m = PIN_TEXT.exec(String(text).trim());
+  return m ? m[1] : null;
 }
 
 /**
@@ -386,12 +393,14 @@ export function placeScore(f) {
  * Places to pin whose name starts as typed, at the start of the name or of
  * one of its words ("huro" → Huron Natural Area), the likeliest first
  * (placeScore), those named just as typed before the rest. One choice per place (namedPins), at most `limit`.
+ * A leading "the" may be left out of a name, but when it's typed, names that start with it come first.
  * @param {object[]} features  named features in the area (js/core/data.js namedFeatures)
  * @param {string} typed  what follows "pin "
  * @returns {{label: string, lng: number, lat: number, offer: string}[]}
  */
 export function nameSuggestions(features, typed, limit = 8) {
-  const q = looseName(typed);
+  // ("the" matched or not, "pin the library"; but a name that starts with it, as typed, first.)
+  const full = looseName(typed), q = full.replace(/^the /, "");
   if (q.length < 2) return []; // (two letters: with the name index, js/main.js; three without)
   const ranked = new Map(); // brand or name -> [rank, features]
   const rankOf = (v) => { const n = looseName(v); return n.startsWith(q) ? 0 : n.includes(` ${q}`) ? 1 : Infinity; };
@@ -417,11 +426,11 @@ export function nameSuggestions(features, typed, limit = 8) {
   // Those named just as typed first: a neighbourhood's point ("pin james
   // bay") before the better-known shops called after it (issue #134).
   const called = (pin) => looseName(pin.also || pin.label);
-  const starts = (pin) => called(pin).startsWith(q);
-  const exact = (pin) => called(pin) === q;
+  const starts = (pin) => called(pin).startsWith(full);
+  const exact = (pin) => called(pin) === q || called(pin) === full;
   return namedPins([...ranked.values()].flatMap(([, fs]) => fs), placeScore)
     .map((pin) => (rankOf(pin.label) === Infinity && also.has(pin.label) ? { ...pin, also: also.get(pin.label) } : pin))
-    .sort((a, b) => exact(b) - exact(a) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
+    .sort((a, b) => exact(b) - exact(a) || (full !== q && starts(b) - starts(a)) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
     .slice(0, limit)
     .map(({ score, ...pin }) => pin);
 }
