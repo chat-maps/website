@@ -17,6 +17,26 @@ export const markerSize = (width) => Math.max(20, 2 * (width + 1.5));
  * @param {GeoJSON.FeatureCollection} fc
  * @param {(lngLat: [number, number]) => [number, number]} project  to screen px
  */
+// Each dot's area's properties (not sent to the map), for withAreaColours.
+const AREA = Symbol("area");
+
+/**
+ * The dots with their areas' colours as they are now (_c: a field's class,
+ * applyStyleFields): the dots may have been worked out before the layer was
+ * coloured (its legend's swatch), and are kept per zoom.
+ */
+export function withAreaColours(fc) {
+  let changed = false;
+  const features = fc.features.map((m) => {
+    const c = m[AREA]?._c;
+    if (!m[AREA] || c === m.properties._c) return m;
+    changed = true;
+    const { _c, ...rest } = m.properties;
+    return { ...m, properties: c ? { ...rest, _c: c } : rest };
+  });
+  return changed ? { ...fc, features } : fc;
+}
+
 export function smallAreaMarkers(fc, project, maxPx) {
   const out = [];
   if (backdropAreas(fc)) return { type: "FeatureCollection", features: out }; // (no dots for a backdrop)
@@ -31,6 +51,7 @@ export function smallAreaMarkers(fc, project, maxPx) {
     if (Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) >= maxPx) continue;
     const p = f.properties || {};
     out.push({
+      [AREA]: p,
       type: "Feature",
       // (Its colour as the area's: its OSM colour, or its class's when coloured by a field: _c.)
       properties: { ...(p["@type"] ? { _ref: `${p["@type"]}/${p["@id"]}` } : {}), ...(ownColor(p) ? { _colour: ownColor(p) } : {}), ...(p._c ? { _c: p._c } : {}) },

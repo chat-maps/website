@@ -368,6 +368,9 @@ export function filterRequest(text, layers, recent = []) {
 // the message after "by". Words that fit several are a choice.
 const COLOUR_BY = /\b(?:colou?r(?:ed|s)?|shade[ds]?|tint(?:ed)?)\b[\s\S]*?\bby\s+(.+?)[\s.!?]*$/i;
 
+/** Where a message asks to colour by something ("cafes coloured by chain"): the index its words start at, or -1. */
+export const colourByAt = (text) => COLOUR_BY.exec(String(text))?.index ?? -1;
+
 /**
  * @param {string} text
  * @param {{layer: object, fields: object[]}[]} layers  the map's layers with their resolved fields (newest last)

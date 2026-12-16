@@ -9,7 +9,7 @@ import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
-import { filterRequest, colorRequest } from "./where.js";
+import { filterRequest, colorRequest, colourByAt } from "./where.js";
 import { binsRequest } from "./bins.js";
 
 /**
@@ -42,6 +42,34 @@ export async function interpret(opts) {
   // "cafes open now" (issue #102): a filter on a thing the message also asks
   // for, not on a layer already there. The thing's layer is added (the
   // message without the filter's words), then the filter put on it.
+  // "Colour by" a field ("colour by open now"): colours, never a filter on its
+  // classes' words (issue #309). On a layer there, or one the message adds
+  // ("cafes coloured by chain": cafes, then coloured).
+  const colourAt = !given && fields ? colourByAt(text) : -1;
+  if (colourAt >= 0) {
+    const colour = (out, c) => {
+      const more = applyActions(catalog, spec, { area: [], actions: [{ op: "colorBy", layer: c.layer, field: c.field, what: c.what, keepLabel: true }] }, text);
+      if (!out) return { reply: { area: [], actions: [] }, changes: { ...more, missingPlaces: [] }, pinChoices: [], filterChoices: [], by: "parser", suggestions: [] };
+      out.changes.notes.push(...more.notes);
+      return out;
+    };
+    // Things it asks for that aren't on the map, by a field they'd have: added, then coloured.
+    const rest = text.slice(0, colourAt).trim();
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const fresh = rest ? spotThings(catalog, rest).map((h) => h.concept).filter((k) => !spec.layers.some((l) => same(l.tags, k.tags))) : [];
+    const would = fresh.map((k, i) => { const layer = { id: `new${i}`, label: k.name, tags: k.tags }; return { layer, fields: fieldsFor(layer) }; });
+    const cNew = would.length ? colorRequest(text, would) : null;
+    if (cNew && !cNew.choices) {
+      const before = new Set(spec.layers.map((l) => l.id));
+      const out = await interpret({ ...opts, text: rest });
+      const added = spec.layers.filter((l) => !before.has(l.id) && (fields(l) || []).some((f) => f.key === cNew.field));
+      if (!added.length) return out;
+      for (const l of added) colour(out, { ...cNew, layer: l.id });
+      return out;
+    }
+    const c = !fresh.length ? colorRequest(text, spec.layers.map((layer) => ({ layer, fields: fields(layer) || [] })), spec.recent || []) : null;
+    if (c && !c.choices) return colour(null, c);
+  }
   const onNew = !given && fields ? filterOnNew(catalog, spec, text) : null;
   if (onNew) {
     const before = new Set(spec.layers.map((l) => l.id));
