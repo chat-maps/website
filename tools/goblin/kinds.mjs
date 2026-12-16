@@ -91,7 +91,8 @@ for (const [n, t] of index.tiles.entries()) {
       p[2] |= TYPE_BIT[r.t];
       continue;
     }
-    const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
+    // (Its box as the tiles keep it: stored's, from its shape, else its point.)
+    const box = stored(r).b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
     if (!box) continue; // (an empty shape: never found)
     const k = kindOf(r);
     if (!byKind.has(k)) byKind.set(k, []);
