@@ -25,7 +25,7 @@ self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
   if (m.op === "prefetch") return goblinPromise?.then((g) => g.prefetch(m.bbox), () => {});
   try {
-    if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }) }).catch((err) => { goblinPromise = null; throw err; });
+    if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }), ...(m.kinds !== undefined && { kinds: m.kinds }) }).catch((err) => { goblinPromise = null; throw err; });
     const goblin = await goblinPromise;
     let result;
     if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };

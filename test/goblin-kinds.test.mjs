@@ -1,0 +1,95 @@
+// The by-kind copy (#333, step 3): built by tools/goblin/kinds.mjs beside a goblin-10
+// sidecar, and read by js/goblin/index.js for queries it can answer.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+import { kindOf, inKinds } from "../js/goblin/kinds.js";
+
+// Things spread over a few degrees (several of the copy's cells): places, peaks, a few
+// roads and buildings (left out of the copy), and a road that's a park (copied).
+const KINDS = [["amenity", "hospital"], ["amenity", "cafe"], ["leisure", "park"], ["natural", "peak"], ["shop", "bakery"]];
+const records = [];
+for (let i = 0; i < 1200; i++) {
+  const [k, v] = KINDS[i % KINDS.length];
+  const x = -81 + (i % 40) * 0.1, y = 43 + Math.floor(i / 40) * 0.1;
+  records.push({ t: "n", id: i + 1, tags: { [k]: v, ...(i % 3 ? { name: `Place ${i}` } : {}) }, p: [x, y] });
+}
+records.push({ t: "w", id: 5001, tags: { highway: "residential", name: "Main Street" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49, 43.41]] } });
+records.push({ t: "w", id: 5002, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4999, 43.4], [-80.4999, 43.4001], [-80.5, 43.4]]] } });
+records.push({ t: "w", id: 5003, tags: { highway: "pedestrian", leisure: "park", name: "Plaza Park" }, g: { type: "Polygon", coordinates: [[[-80.3, 43.3], [-80.29, 43.3], [-80.29, 43.31], [-80.3, 43.3]]] } });
+
+test("goblin kinds: what it holds, filed under which kind", () => {
+  assert.equal(kindOf({ tags: { amenity: "cafe", shop: "bakery" } }), "amenity=cafe");
+  assert.equal(kindOf({ tags: { natural: "peak" } }), "natural=peak");
+  assert.equal(kindOf({ tags: { foo: "bar" } }), "~");
+  assert.ok(inKinds({ t: "n", tags: { amenity: "cafe" } }));
+  assert.ok(inKinds({ t: "w", tags: { highway: "pedestrian", leisure: "park" } }), "a road that's a park");
+  assert.ok(!inKinds({ t: "w", tags: { highway: "residential" } }));
+  assert.ok(!inKinds({ t: "w", tags: { building: "yes" } }));
+});
+
+test("goblin kinds: the same features as the tiles, and it falls back where it can't answer", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kinds-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
+    const root = new URL("..", import.meta.url).pathname;
+    const out = join(dir, "out");
+    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
+    // (Small blocks and directory pieces, to have several of each.)
+    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "1" }, stdio: "ignore" });
+    const k = JSON.parse(readFileSync(join(out, "kinds.json")));
+    assert.ok(k.kinds.some(([, , pieces]) => pieces?.length > 1), "a kind's directory in pieces");
+    const fetch = async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const ids = (fc) => fc.features.map((f) => f.id).sort();
+    const both = async (q) => {
+      const a = await (await openGoblin("base", { fetch, kinds: Infinity })).query(q);
+      const b = await (await openGoblin("base", { fetch, kinds: 0 })).query(q);
+      return [a, b];
+    };
+    const bbox = [-82, 42, -76, 46];
+    for (const [key, v] of KINDS) {
+      const [a, b] = await both({ bbox, filter: (t) => t[key] === v });
+      assert.ok(b.stats.kinds, `${key}=${v}: by kind`);
+      assert.deepEqual(ids(b), ids(a), `${key}=${v}`);
+      assert.ok(ids(a).length > 0);
+    }
+    // Named parks, from a road too; a small box; several small boxes.
+    const parks = (t) => t.leisure === "park" && !!t.name;
+    let [a, b] = await both({ bbox, filter: parks });
+    assert.ok(ids(b).includes("way/5003"));
+    assert.deepEqual(ids(b), ids(a));
+    const box = [-80.55, 43.35, -80.45, 43.45];
+    [a, b] = await both({ bbox: box, filter: (t) => !!t.amenity });
+    assert.ok(b.stats.kinds);
+    assert.deepEqual(ids(b), ids(a));
+    const boxes = [[-80.75, 42.95, -80.65, 43.05], [-77.25, 45.85, -77.15, 45.95]]; // (round peaks 4 and 1199)
+    [a, b] = await both({ bbox, boxes, filter: (t) => t.natural === "peak" });
+    assert.ok(b.stats.kinds);
+    assert.deepEqual(ids(b), ids(a));
+    assert.ok(ids(a).length > 0);
+    // A small box reads less of the copy than the whole box does.
+    const small = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox: box, filter: (t) => t.natural === "peak" });
+    const whole = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox, filter: (t) => t.natural === "peak" });
+    assert.ok(small.stats.bytes < whole.stats.bytes);
+    // What it leaves out (roads, buildings): the tiles answer.
+    for (const filter of [(t) => !!t.highway, (t) => t.building === "yes"]) {
+      [a, b] = await both({ bbox, filter });
+      assert.ok(!b.stats.kinds, "fell back to the tiles");
+      assert.deepEqual(ids(b), ids(a));
+      assert.ok(ids(a).length > 0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
