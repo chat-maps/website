@@ -1,6 +1,7 @@
 ---
 title: "Goblin mode"
 date: 2026-12-15
+description: "GOB files are perfect. A little too perfect."
 ---
 
 I prototyped Chat Maps using GeoDesk's awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an [OpenFreeMap](https://openfreemap.org/) basemap underneath it, and you've got a flexible mapping app.
