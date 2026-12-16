@@ -3,6 +3,9 @@
 // thing, so hovering one highlights them all, with the route relation that
 // holds them, if it's on the layer too. Where a plugin says what else must
 // agree (_join: a run's difficulty, as two runs may share a name), so must that.
+// Pieces in a route relation of their name (the goblin sidecar's "@route": its IDs,
+// "a;b") are one too, though they don't touch: the Iron Horse Trail's unnamed bridge
+// and crossings aren't on a layer of named trails.
 
 import { labelText } from "./labels.js";
 
@@ -53,6 +56,17 @@ export function joinPieces(fc) {
     for (const e of ends) {
       const r = onRelation.get(`${name}\u0000${e}`);
       if (r !== undefined) union(i, r);
+    }
+  });
+  // Pieces of one route (and the route, if it's on the layer).
+  const byRoute = new Map(); // route id, name, _join -> first feature
+  feats.forEach((f, i) => {
+    const ids = isRelation(f) ? [String(f.properties["@id"])] : String(f.properties["@route"] ?? "").split(";").filter(Boolean);
+    for (const id of ids) {
+      const k = `${id}\u0000${labelText(f.properties)}\u0000${f.properties._join ?? ""}`;
+      const j = byRoute.get(k);
+      if (j === undefined) byRoute.set(k, i);
+      else union(i, j);
     }
   });
   // A stretch two runs share is often a way of its own, unnamed: one whose

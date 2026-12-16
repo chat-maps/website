@@ -6,7 +6,7 @@
 //   1. feature index      (type groups node/way/relation; delta-coded IDs)
 //   2. local strings
 //   3. shared tag tables
-//   4. shared relation tables (parent relations; parsed and discarded)
+//   4. shared relation tables (parent relations; where they are, read on asking: tile.parents(i))
 //   5. feature records     (one per feature whose "changed" bit is set)
 //   6. removed features
 //   7. export table        (local features other tiles can reference)
@@ -34,6 +34,7 @@ const F = {
 const START_TIP = 0x4000;
 const MEMBERS_START_TEX = 0x400;
 const MEMBERS_TEX_BITS = 11;
+const RELATIONS_START_TEX = 0x800;
 const RELATIONS_TEX_BITS = 12;
 const WAYNODES_TEX_BITS = 12;
 const TIP_DELTA_BITS = 15;
@@ -113,9 +114,14 @@ export function decodeTile(bytes, ctx) {
   const tagTables = new Array(tagTableCount);
   for (let i = 0; i < tagTableCount; i++) tagTables[i] = readTagTable(r, g, local);
 
-  // 4. Shared relation tables (skipped)
+  // 4. Shared relation tables (where they are)
   const relTableCount = r.varint();
-  for (let i = 0; i < relTableCount; i++) skipRelationTable(r, r.varint());
+  const relTables = new Array(relTableCount);
+  for (let i = 0; i < relTableCount; i++) {
+    const size = r.varint();
+    relTables[i] = [r.p, size];
+    skipRelationTable(r, size);
+  }
 
   // 5. Feature records. Nodes: position. Ways: where their coordinates start
   // and the point they are delta-coded from. Relations: decoded in full (few).
@@ -126,6 +132,8 @@ export function decodeTile(bytes, ctx) {
   const hasPos = new Uint8Array(featureCount); // node with a position
   const area = new Uint8Array(featureCount);
   const relations = new Map(); // index -> relation feature
+  const parentAt = new Uint32Array(featureCount); // where each feature's parent-relation table is
+  const parentSize = new Uint32Array(featureCount);
   let prevX = ctx.bounds.minX;
   let prevY = ctx.bounds.minY;
   for (let i = 0; i < featureCount; i++) {
@@ -135,8 +143,13 @@ export function decodeTile(bytes, ctx) {
       tags[i] = flags & F.SHARED_TAGS ? tagTables[r.varint()] : readTagTable(r, g, local);
     }
     if (flags & F.RELATIONS_CHANGED) {
-      const sizeOrRef = r.varint();
-      if (sizeOrRef !== 0 && !(sizeOrRef & 1)) skipRelationTable(r, sizeOrRef);
+      const v = r.varint();
+      if (v & 1) [parentAt[i], parentSize[i]] = relTables[Math.floor(v / 2)];
+      else if (v !== 0) {
+        parentAt[i] = r.p;
+        parentSize[i] = v;
+        skipRelationTable(r, v);
+      }
     }
     if (i < nodeCount) {
       if (flags & F.GEOMETRY_CHANGED) {
@@ -193,7 +206,7 @@ export function decodeTile(bytes, ctx) {
   const exports = readExports(r);
   if (r.remaining !== 0) throw new Error(`GOB: ${r.remaining} trailing bytes after tile`);
 
-  return new Tile({ bytes, ids, tags, xs, ys, geom, hasPos, area, relations, nodeCount, wayCount, exports });
+  return new Tile({ bytes, ids, tags, xs, ys, geom, hasPos, area, relations, parentAt, parentSize, nodeCount, wayCount, exports });
 }
 
 class Tile {
@@ -241,6 +254,35 @@ class Tile {
       coords[2 * k + 1] = y;
     }
     return coords;
+  }
+
+  /** The relations feature i is a member of: { local } (a feature index in this tile), or { tip, tex }. */
+  parents(i) {
+    const size = this.parentSize[i];
+    const out = [];
+    if (!size) return out;
+    const r = new ByteReader(this.bytes, this.parentAt[i]);
+    let used = 0, foreign = false, tip = START_TIP, tex = RELATIONS_START_TEX;
+    while (used < size) {
+      const rel = r.varint();
+      const different = rel & 1;
+      foreign = foreign || !!different;
+      if (foreign) {
+        const d = unzigzag(Math.floor(rel / 2));
+        tex += d;
+        used += isWide(d, RELATIONS_TEX_BITS) ? 4 : 2;
+        if (different) {
+          const td = r.svarint();
+          tip += td;
+          used += isWide(td, TIP_DELTA_BITS) ? 4 : 2;
+        }
+        out.push({ tip, tex });
+      } else {
+        used += 4;
+        out.push({ local: this.nodeCount + this.wayCount + Math.floor(rel / 2) });
+      }
+    }
+    return out;
   }
 
   /** Every feature as an object; for tests and tools (it undoes the laziness). */

@@ -76,3 +76,30 @@ test("a stretch shared by runs, a way of its own without a name, joins each run'
   assert.deepEqual(groups(easy), []);
   assert.equal(a.properties._pieces, 3);
 });
+
+test("pieces of one route (@route) are one though they don't touch (the Iron Horse Trail's gaps)", () => {
+  // Relation 9483390's named ways, apart where an unnamed bridge or crossing (not on the layer) is.
+  const a = way(1, { name: "Iron Horse Trail", "@route": "9483390" }, [0, 0], [1, 0]);
+  const b = way(2, { name: "Iron Horse Trail", "@route": "9483390" }, [1.001, 0], [2, 0]);
+  const c = way(3, { name: "Iron Horse Trail" }, [2, 0], [3, 0]); // not a member, but meets b
+  const d = way(4, { name: "Iron Horse Trail" }, [9, 9], [10, 9]); // not a member, elsewhere
+  // A way in two routes of its name (Hamilton-Brantford Rail Trail: bicycle and hiking) joins both's.
+  const e = way(5, { name: "Rail Trail", "@route": "3656338;13871788" }, [0, 5], [1, 5]);
+  const f = way(6, { name: "Rail Trail", "@route": "3656338" }, [3, 5], [4, 5]);
+  const g = way(7, { name: "Rail Trail", "@route": "13871788" }, [6, 5], [7, 5]);
+  const h = way(8, { name: "Other Trail", "@route": "13871788" }, [8, 5], [9, 5]); // (not its name)
+  joinPieces({ features: [a, b, c, d, e, f, g, h] });
+  const j = (x) => x.properties._joined;
+  assert.ok(j(a) && j(a) === j(b) && j(b) === j(c));
+  assert.equal(a.properties._pieces, 3);
+  assert.equal(j(d), undefined);
+  assert.ok(j(e) && j(e) === j(f) && j(f) === j(g));
+  assert.equal(j(h), undefined);
+});
+
+test("a route on the layer joins its pieces by @route too", () => {
+  const r = rel(9483390, { name: "Iron Horse Trail", route: "bicycle" }, [[5, 5], [6, 5]]);
+  const a = way(1, { name: "Iron Horse Trail", "@route": "9483390" }, [0, 0], [1, 0]);
+  joinPieces({ features: [r, a] });
+  assert.ok(a.properties._joined && a.properties._joined === r.properties._joined);
+});
