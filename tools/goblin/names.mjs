@@ -24,6 +24,9 @@ import { cpus } from "node:os";
 import { decodeTile } from "../../js/goblin/codec.js";
 import { makeFilter, norm } from "../../js/core/filters.js";
 import { placeScore, houseNumbers } from "../../js/core/pins.js";
+import { nearStreets } from "../../js/core/streets.js";
+import { inArea } from "../../js/core/area.js";
+import { mallPhrase } from "../../js/plugins/within/index.js";
 import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE, TOP_ZOOMS, LOCAL_ZOOM, nameKeys, cellOf, plainStreet, nameFeature } from "../../js/goblin/names.js";
 
 const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8 };
@@ -50,16 +53,56 @@ const TYPE = { n: "node", w: "way", r: "relation" };
 const suggestable = makeFilter(["named"]);
 const clean = (v) => String(v).replace(/[\t\n\r]+/g, " ").trim();
 
+// Streets, as the basemap's (js/core/streets.js STREETS): not paths, busways or railways.
+const STREET_HW = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service)$/;
+const GRID = 0.002; // degrees: a cell of the streets' grid, more than NEAR_M (150 m) across
+
+/** Where a place with no address is, as pin suggestions say it ("in Fairview Park mall",
+ *  "near King Street & Weber Street"), from its tile's malls and streets: worked out here,
+ *  so that suggesting it reads nothing more (#334). A place near its tile's edge may miss
+ *  a street of the next. */
+function whereFinder(recs) {
+  const malls = [], grid = new Map();
+  const cell = (x, y) => `${Math.floor(x / GRID)},${Math.floor(y / GRID)}`;
+  for (const r of recs) {
+    const tags = r.tags || {}, g = r.g;
+    if (!g || !tags.name) continue;
+    if (tags.shop === "mall" && /Polygon/.test(g.type)) malls.push([mallPhrase(clean(tags.name)), g]);
+    if (!STREET_HW.test(tags.highway || "") || !/LineString/.test(g.type)) continue;
+    const f = { type: "Feature", properties: { name: clean(tags.name) }, geometry: g };
+    const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
+    const cells = new Set();
+    for (const line of lines) for (let i = 0; i < line.length; i++) {
+      const [a, b] = [line[i], line[Math.min(i + 1, line.length - 1)]];
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (GRID / 2)));
+      for (let k = 0; k <= n; k++) cells.add(cell(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
+    }
+    for (const c of cells) (grid.get(c) || grid.set(c, []).get(c)).push(f);
+  }
+  return ([x, y]) => {
+    const mall = malls.find(([, g]) => inArea([x, y], [g]));
+    if (mall) return `in ${mall[0]}`;
+    const near = new Set();
+    const cx = Math.floor(x / GRID), cy = Math.floor(y / GRID);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const f of grid.get(`${cx + i},${cy + j}`) || []) near.add(f);
+    return near.size ? nearStreets([x, y], [...near]) : "";
+  };
+}
+
 // A tile's rows: [names rows, address rows], each [key, fields…] joined by tabs.
 function rowsOf(t, fds) {
   const read = (off, n) => { let i = parts.length - 1; while (parts[i].start > off) i--; const b = Buffer.alloc(n); readSync(fds[i], b, 0, n, off - parts[i].start); return b; };
   const names = [], addrs = [];
   let at = t.offset + t.head + (t.wayNames || 0);
+  const recs = [];
   for (const n of t.chunks) {
     const start = at;
     at += n;
-    if (!n) continue;
-    for (const r of decodeTile(gunzipSync(read(start, n)), codec)) {
+    if (n) for (const r of decodeTile(gunzipSync(read(start, n)), codec)) recs.push(r);
+  }
+  const whereOf = whereFinder(recs);
+  {
+    for (const r of recs) {
       const tags = r.tags || {};
       if (tags.type === "route" || tags.type === "route_master") continue; // nobody's pin
       const [p, m2] = placeOf(r);
@@ -74,9 +117,10 @@ function rowsOf(t, fds) {
         let ok = false;
         try { ok = !!suggestable(tags, TYPE[r.t]); } catch {}
         const area = m2 > 1 ? Math.round(Math.log2(m2)) : 0;
+        const addr = tags["addr:housenumber"] && tags["addr:street"] ? `${clean(tags["addr:housenumber"]).replace(/ /g, "")} ${clean(tags["addr:street"])}` : "";
+        const where = ok && !addr ? clean(whereOf(p)) : "";
         for (const v of values) {
-          const addr = tags["addr:housenumber"] && tags["addr:street"] ? `${clean(tags["addr:housenumber"]).replace(/ /g, "")} ${clean(tags["addr:street"])}` : "";
-          const fields = { name: primary, also: v === primary ? "" : v, kind, flags: known | (ok ? 2 : 0), area, addr, x, y };
+          const fields = { name: primary, also: v === primary ? "" : v, kind, flags: known | (ok ? 2 : 0), area, addr, where, x, y };
           for (const key of nameKeys(v)) names.push([key, ...NAME_FIELDS.map((f) => fields[f])].join("\t"));
         }
       }
@@ -201,5 +245,5 @@ if (!isMainThread) {
     return { parts, rows: rows.length, pages };
   };
   const tables = { names: write("names", nameRows), local: write("local", localRows), top: write("top", topRows), addr: write("addr", addrRows) };
-  writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-1", source: index.source || null, sidecar: index.format, tables }));
+  writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-2", source: index.source || null, sidecar: index.format, tables }));
 }

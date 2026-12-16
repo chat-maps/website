@@ -6,7 +6,7 @@ import { norm } from "../core/filters.js";
 // What a row holds after its key, in order.
 // flags: 1 known to Wikidata, 2 a place pins suggest; area: log2 of its box's m² (0: a point);
 // addr: its house number and street ("1 Austin Terrace"), which tells places of a name apart.
-export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "x", "y"];
+export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "where", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 export const BLOCK = 8000; // a block's rows, in characters before gzip
 export const PAGE = 128; // blocks a page lists
@@ -80,7 +80,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (index.format !== "names-1") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (index.format !== "names-2") throw new Error(`names: ${base}: unknown format ${index.format}`);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
@@ -179,10 +179,12 @@ export function nameFeature(r) {
   const sp = r.addr ? r.addr.indexOf(" ") : -1;
   const address = sp > 0 ? { "addr:housenumber": r.addr.slice(0, sp), "addr:street": r.addr.slice(sp + 1) } : {};
   const properties = { name: r.name, ...(r.also ? { alt_name: r.also } : {}), ...(k ? { [k]: v } : {}), ...(+r.flags & 1 ? { wikidata: "Q" } : {}), ...address };
+  // (Where it is, for a place with no address: "near King Street", worked out when built.)
+  const where = r.where ? { where: r.where } : {};
   const x = +r.x / 1e5, y = +r.y / 1e5;
-  if (!+r.area) return { type: "Feature", properties, geometry: { type: "Point", coordinates: [x, y] } };
+  if (!+r.area) return { type: "Feature", properties, ...where, geometry: { type: "Point", coordinates: [x, y] } };
   const half = Math.sqrt(2 ** +r.area) / 2, dy = half / 110540, dx = half / (111320 * Math.cos((y * Math.PI) / 180));
-  return { type: "Feature", properties, geometry: { type: "Polygon", coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } };
+  return { type: "Feature", properties, ...where, point: [x, y], geometry: { type: "Polygon", coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } };
 }
 
 /** An addr row as a feature for js/core/pins.js addressMatches. */

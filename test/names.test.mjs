@@ -47,6 +47,10 @@ const RECORDS = [
   { t: "w", id: 9, tags: { leisure: "park", name: "Waterloo Park" }, p: [-80.531, 43.466], g: { type: "Polygon", coordinates: [[[-80.532, 43.4653], [-80.530, 43.4653], [-80.530, 43.4667], [-80.532, 43.4667], [-80.532, 43.4653]]] } },
   // One name on enough places that its rows fill blocks of their own.
   ...Array.from({ length: 3000 }, (_, i) => pt(40000 + i, -81.5 + (i % 50) * 0.01, 44 + Math.floor(i / 50) * 0.005, { amenity: "cafe", name: "Tim Hortons" })),
+  // Where places with no address are: a street by the library, a mall round a café.
+  { t: "w", id: 90000, tags: { highway: "secondary", name: "University Avenue" }, p: [-80.542, 43.4705], g: { type: "LineString", coordinates: [[-80.545, 43.4705], [-80.539, 43.4705]] } },
+  { t: "w", id: 90001, tags: { shop: "mall", name: "Fairview Park" }, p: [-80.47, 43.42], g: { type: "Polygon", coordinates: [[[-80.472, 43.418], [-80.468, 43.418], [-80.468, 43.422], [-80.472, 43.422], [-80.472, 43.418]]] } },
+  pt(90002, -80.47, 43.42, { amenity: "cafe", name: "Second Cup" }),
   // A town's worth of cafés, each its own name.
   ...Array.from({ length: 900 }, (_, i) => pt(50000 + i, -80.46 + (i % 30) * 0.001, 43.43 + Math.floor(i / 30) * 0.001, { amenity: "cafe", name: `Corner Cafe ${i}` })),
   // "central" as in Waterloo: too many across the province to read, and in the city a
@@ -71,7 +75,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
-  assert.equal(index.format, "names-1");
+  assert.equal(index.format, "names-2");
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
   const fs = await search.named("street 1", { bbox });
@@ -147,6 +151,24 @@ test("names: in a city, typing on never shows more, though the province has too 
   assert.deepEqual((await sug("central")).sort(), ["Central Frederick", "Central Fresh Market", "Central Station"]);
   assert.deepEqual((await sug("central f")).sort(), ["Central Frederick", "Central Fresh Market"]);
   assert.equal((await sug("cen")).length, 8);
+});
+
+test("names: where a place with no address is, worked out when built", async () => {
+  const where = async (t) => (await search.like(t, { bbox, near })).map((f) => [f.properties.name, f.where || ""]);
+  assert.deepEqual(await where("dana p"), [["Dana Porter Library", "near University Avenue"]]);
+  assert.deepEqual(await where("second c"), [["Second Cup", "in Fairview Park mall"]]);
+  assert.deepEqual((await where("casa loma")).find(([n, w]) => w)?.[1] ?? "", ""); // one with an address says that
+});
+
+test("names: after two letters read ahead, typing on reads nothing more", async () => {
+  const s = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
+  const small = [-80.452, 43.44, -80.44, 43.452], at = [-80.446, 43.446];
+  await s.prepare({ bbox: small, near: at });
+  await s.warm("c", { bbox: small, near: at });
+  await s.warm("co", { bbox: small, near: at });
+  const before = (await s.traffic()).requests;
+  for (const t of ["cor", "corn", "corner", "corner cafe 4", "corner cafe 45"]) assert.ok((await s.like(t, { bbox: small, near: at })).length, t);
+  assert.equal((await s.traffic()).requests, before);
 });
 
 test("names: BBOX builds from only the tiles that touch it", () => {

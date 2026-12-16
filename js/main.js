@@ -1471,6 +1471,13 @@ function offerFilters(choices, text) {
 // The name index, if one is given (?names=, js/core/data.js NAMES_URL): pins by name
 // and address from it, not from the area's tiles (#334).
 const names = NAMES_URL ? nameSearch(NAMES_URL) : null;
+// The name index read ahead for the area (its pages), so a pin's suggestions wait for one read at most.
+function prepareNames() {
+  const boxes = state.spec.places.filter((p) => p.bbox).map((p) => p.bbox);
+  if (!names || !boxes.length) return;
+  const b = state.spec.bbox || unionBox(boxes);
+  names.prepare({ bbox: b, near: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] }).catch(() => {});
+}
 const namesRead = async (what) => {
   const t = await names.traffic().catch(() => null);
   if (t) logEvent("app", `${what} · name index: ${(t.bytes / 1e3).toFixed(1)} kB in ${t.requests} requests this session`);
@@ -1512,7 +1519,8 @@ function setupPinSuggest() {
     list.hidden = !items.length;
     preview(slot ? null : items[sel]);
     // Streets for those with no address: shown when found, if the list is still these.
-    const todo = items.filter((c, i) => lines[i]?.street && !streets.has(`${c.lng},${c.lat}`));
+    // (Not with the name index: it has them, or there's none to say.)
+    const todo = names ? [] : items.filter((c, i) => lines[i]?.street && !streets.has(`${c.lng},${c.lat}`));
     for (const c of todo) streets.set(`${c.lng},${c.lat}`, ""); // (being looked up)
     // (In a mall, the mall: "in Fairview Park", issue #156.)
     const whereIs = async (pt) => { const mall = await mallAt(pt).catch(() => null); return mall ? `in ${mall}` : streetsNear(pt); };
@@ -1556,7 +1564,9 @@ function setupPinSuggest() {
     if (!names && /^\s*pin\s/i.test(input.value)) namesFor(box()); // start looking: it takes a few seconds
     if (name && !/^\d/.test(name) && name.trim().length >= 3) return suggestNames();
     // Short of three letters: the index read ahead, so the first suggestions wait for one read.
+    if (names && input.value.trim().length <= 3) prepareNames();
     if (names && /^\s*pin\s/i.test(input.value)) names.warm(name || "", { bbox: box(), near: map.getCenter().toArray() }).catch(() => {});
+    if (names && want && !want.street) names.warmAddress(want.number).catch(() => {});
     if (!input.value.trim()) picked = [];
     if (!want && !/^\s*pin\s/i.test(input.value)) return suggestPlaces();
     if (!want?.street) return hide();
@@ -1580,7 +1590,7 @@ function setupPinSuggest() {
       if (!now?.street) return hide(); // sent, or cleared, meanwhile
       if (now.number !== want.number) return; // typed on meanwhile
       show(addressMatches(fs, { ...now, prefix: true }).slice(0, 8));
-    }, 200);
+    }, names ? 30 : 200);
   });
   // Named places in the area, looked up once per area; matched as you type.
   const namesFor = (b) => {
@@ -1618,14 +1628,46 @@ function setupPinSuggest() {
         list.hidden = false;
       }
       // Neighbourhoods too, from the place index (issue #131): those OSM maps only as a boundary.
-      const [named, areas] = await Promise.all([fs, searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => [])]);
-      clearTimeout(searching);
-      if (names) namesRead(`name suggestions for “${typed}”: ${named.length} places`), (lastNamed = { typed, named });
-      const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
-      if (!now || /^\d/.test(now)) return hide(); // sent, cleared or typed on meanwhile
+      // With the name index, its places are shown when it answers, the neighbourhoods
+      // added when they come: suggestions wait on nothing else.
+      const areasP = searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => []);
+      const named = await fs;
+      const current = () => { const now = addressPrefix(input.value) ? null : pinNameIn(input.value); return now && !/^\d/.test(now) ? now : null; };
+      if (names) {
+        clearTimeout(searching);
+        namesRead(`name suggestions for “${typed}”: ${named.length} places`);
+        lastNamed = { typed, named };
+        if (!current()) return hide(); // sent or cleared meanwhile
+        if (current() !== typed) return; // typed on meanwhile: that has its own lookup
+        const pins = nameSuggestions(named, typed);
+        knowWhere(pins, named);
+        show(pins);
+        const areas = await areasP;
+        if (areas.length && current() === typed && shown === pins) show(withAreaPlaces(pins, areas, typed));
+        return;
+      }
+      const areas = await areasP;
+      const now = current();
+      if (!now) return hide(); // sent, cleared or typed on meanwhile
       if (now !== typed) return; // typed on meanwhile: that has its own lookup
       show(withAreaPlaces(nameSuggestions(named, now), areas, now));
-    }, 200);
+    }, names ? 30 : 200);
+  };
+  // Where the name index's places with no address are ("near King Street"), as it has them:
+  // put where show() looks for them, so it looks up none (each pin by its name's nearest).
+  const knowWhere = (pins, features) => {
+    for (const c of pins) {
+      const key = `${c.lng},${c.lat}`;
+      if (streets.has(key)) continue;
+      let best = null, bestD = 1e-3; // (degrees: ~100 m)
+      for (const f of features) {
+        if (!f.where || (f.properties.name !== c.label && f.properties.alt_name !== c.label)) continue;
+        const [x, y] = f.point || f.geometry.coordinates;
+        const d = Math.hypot(x - c.lng, y - c.lat);
+        if (d < bestD) (best = f), (bestD = d);
+      }
+      streets.set(key, best ? best.where : "");
+    }
   };
   // Places named as typed so far, the nearest first; only while the cursor is at the end.
   const suggestPlaces = () => {
@@ -2214,6 +2256,7 @@ async function setPlaces(places, { offerParts = false } = {}) {
   if (state.busy) return;
   state.spec.places = places;
   state.spec.bbox = null;
+  prepareNames();
   logEvent("app", `area → ${describeArea(state.spec)}`);
   await timed("from picking the place", async () => {
     await refetchAll(false, { offerParts });
