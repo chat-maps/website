@@ -18,5 +18,7 @@ const test = (want) => {
 /** A test of tags from rules: (tags) => boolean. */
 export function matchRules(rules) {
   const compiled = rules.map((r) => Object.entries(r).map(([k, w]) => [k, test(w)]));
-  return (tags) => compiled.some((r) => r.every(([k, t]) => t(tags[k])));
+  const match = (tags) => compiled.some((r) => r.every(([k, t]) => t(tags[k])));
+  match.keys = [...new Set(rules.flatMap((r) => Object.keys(r)))]; // (the keys it reads: js/goblin/columns.js)
+  return match;
 }

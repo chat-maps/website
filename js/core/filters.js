@@ -39,13 +39,16 @@ export function layerFilter(layer, virtual = []) {
     return (tags, type, fid) => m(tags, type, fid) && lists.every(([k, v]) => has(tags[k], v.slice(1)));
   });
   const any = others.length ? (tags, type, fid) => tagged(tags, type, fid) || others.some((m) => m(tags, type, fid)) : tagged;
+  // The keys it reads (js/goblin/columns.js reads their columns at once).
+  const keys = [...new Set([...Object.keys(plain), ...tests.map(([k]) => k), ...(layer.not || []).flatMap(Object.keys), ...(layer.also || []).flatMap(Object.keys)])];
+  const withKeys = (f) => Object.assign(f, { keys });
   const match = not.length ? (tags, type, fid) => any(tags, type, fid) && !leftOut(tags) : any;
-  if (!tests.length) return match;
+  if (!tests.length) return withKeys(match === tagged ? (...a) => tagged(...a) : match);
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };
-  return (tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
+  return withKeys((tags, type, fid) => match(tags, type, fid) && tests.every(([k, op, n]) => {
     const x = parseFloat(tags[k]);
     return Number.isFinite(x) && cmp[op](x, n);
-  });
+  }));
 }
 
 // The tags a feature's names are in: its name, and the others it goes by

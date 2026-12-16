@@ -32,7 +32,7 @@ import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind, fromTiles } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
@@ -2594,14 +2594,19 @@ const mapSettled = () => new Promise((resolve) => {
 async function showElapsed(t0, since) {
   await mapSettled();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
-  say("sys", `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}`, { keep: false });
+  say("sys", `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}${stepsNote(takeStepTimes())}`, { keep: false });
+}
+// The plugins' steps that took a while ("What it's in 3.1 s"), slowest first.
+function stepsNote(times) {
+  const slow = [...times].filter(([, ms]) => ms >= 300).sort((a, b) => b[1] - a[1]);
+  return slow.length ? ` · steps: ${slow.map(([name, ms]) => `${name} ${(ms / 1000).toFixed(1)} s`).join(", ")}` : "";
 }
 // The same for what redraws the map without a message: `since` says from what
 // ("from picking the place"); "from page load" times from the page's start.
 async function timed(since, work) {
   const fromLoad = since === "from page load";
   const t0 = fromLoad ? 0 : performance.now();
-  if (!fromLoad) takeTraffic(); // (from here on)
+  if (!fromLoad) { takeTraffic(); takeStepTimes(); } // (from here on)
   try {
     return await work();
   } finally {
@@ -2629,7 +2634,7 @@ async function onSend() {
   const fromLoad = timeFromLoad;
   timeFromLoad = false;
   const t0 = fromLoad ? 0 : performance.now();
-  takeTraffic(); // (from here on)
+  takeTraffic(); takeStepTimes(); // (from here on)
   // Places picked from the suggestions as it was typed (issue #82).
   const picked = chatSuggest?.takePicked() || [];
   $("#input").value = "";

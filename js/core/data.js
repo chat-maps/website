@@ -155,8 +155,16 @@ async function openWithGoblin() {
   };
 }
 
+// ?goblincolumns=N: a box of N tiles or more reads the head columns (#333), for trying
+// thresholds; 0 for every box, none for never.
+function goblinColumns() {
+  const v = params.get("goblincolumns");
+  if (v === null) return {};
+  return { columns: v === "none" ? Infinity : Number(v) };
+}
+
 async function goblinHere() {
-  const g = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust") });
+  const g = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust"), ...goblinColumns() });
   return {
     info: g.info,
     extent: g.extent,
@@ -194,7 +202,7 @@ async function goblinWorker() {
       reject(signal.reason);
     }, { once: true });
   });
-  const { info, extent } = await call({ op: "open", url: GOBLIN_URL, bust: params.has("goblinbust") });
+  const { info, extent } = await call({ op: "open", url: GOBLIN_URL, bust: params.has("goblinbust"), ...goblinColumns() });
   return {
     info,
     extent,

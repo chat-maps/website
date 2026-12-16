@@ -539,7 +539,7 @@ export function matchTags(spec, { types } = {}) {
     v === "*" ? null : new Set(Array.isArray(v) ? v.map(String) : [String(v)]),
   ]);
   const typeSet = types ? new Set(types) : null;
-  return (tags, type) => {
+  const match = (tags, type) => {
     if (typeSet && !typeSet.has(type)) return false;
     for (const [k, values] of entries) {
       const v = tags[k];
@@ -548,4 +548,6 @@ export function matchTags(spec, { types } = {}) {
     }
     return true;
   };
+  match.keys = Object.keys(spec); // (the keys it reads: js/goblin/columns.js)
+  return match;
 }
