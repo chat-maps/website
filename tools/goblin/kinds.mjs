@@ -8,10 +8,11 @@
 // GOBLIN_DIR kinds.N.pack and kinds.json, and lists them in its index.json ("kinds").
 // (A prototype: it holds the records in memory. Ontario takes ~10 GB.)
 //
-// kinds.json: { parts: [{ file, start }], kinds: [[kind, probes, at, length]], others }.
+// kinds.json: { parts: [{ file, start }], kinds: [[kind, probes, at, length(, block)]], others }.
 // probes: as a head's (js/goblin/themes.js headOf), for the kind's records; at, length:
 // its directory, a gzipped JSON list of its blocks, [bbox, at, length, probes, big]
-// (big: its records' huge shapes, [type, id, "g"|"o", start in the tile pack, bytes]).
+// (big: its records' huge shapes, [type, id, "g"|"o", start in the tile pack, bytes]). A kind of
+// one block has no directory (at, length null): block is [bbox, at, length, big].
 // others: probes for the records left out (buildings, addresses, points, roads): a
 // query they might match reads the tiles.
 import { readFile, writeFile, open } from "node:fs/promises";
@@ -31,6 +32,7 @@ if (!index.parts && !index.pack) throw new Error("kinds: a packed sidecar only")
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 const BLOCK = (Number(process.env.BLOCK_KB) || 128) * 1024; // (raw JSON, about)
 const PART_MAX = +(process.env.PART_MAX || 90e6);
+const CELL_BITS = Number(process.env.CELL_BITS ?? 8);
 const gz = (b) => gzipSync(b, { level: 9 });
 const packs = (index.parts || [{ file: index.pack, start: 0 }]).map((p) => ({ ...p }));
 for (const p of packs) p.fd = await open(`${dir}/${p.file}`);
@@ -134,7 +136,12 @@ for (const k of kinds) {
     cur = [];
     w = 0;
   };
+  // (A block stays in one cell of the Morton grid, CELL_BITS a side, 8 by default (~110 km
+  // at Ontario's): a rare kind's few records in a province aren't one block, read for any
+  // small box in it.)
+  const cellOf = (m) => Math.floor(m / 4 ** (16 - CELL_BITS));
   for (const x of list) {
+    if (cur.length && cellOf(x.m) !== cellOf(cur[0].m)) await flush();
     cur.push(x);
     w += JSON.stringify(x.r).length;
     if (w >= BLOCK) await flush();
@@ -145,8 +152,13 @@ for (const k of kinds) {
 const entries = [];
 let dirBytes = 0;
 for (const k of kinds) {
-  const bytes = gz(JSON.stringify(dirs.get(k)));
-  entries.push([k, headOf(byKind.get(k).map((x) => x.r), { keys }).probes, await write(bytes), bytes.length]);
+  const probes = headOf(byKind.get(k).map((x) => x.r), { keys }).probes;
+  const d = dirs.get(k);
+  // (A kind of one block: that block, here, without its summary, the kind's own. No
+  // directory to read.)
+  if (d.length === 1) { const [box, at, length, , big] = d[0]; entries.push([k, probes, null, null, [box, at, length, big]]); continue; }
+  const bytes = gz(JSON.stringify(d));
+  entries.push([k, probes, await write(bytes), bytes.length]);
   dirBytes += bytes.length;
 }
 await fh.close();

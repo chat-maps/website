@@ -399,7 +399,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const r = await fetchFn(`${base}/${index.kinds.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.kinds.index}: HTTP ${r.status}`);
     const { parts: files, kinds, others } = await r.json();
-    return { files, kinds: kinds.map(([kind, probes, at, length]) => ({ kind, head: { probes }, at, length })), others: { probes: others } };
+    return { files, kinds: kinds.map(([kind, probes, at, length, block]) => ({ kind, head: { probes }, at, length, block })), others: { probes: others } };
   })().catch((err) => { kindsDir = null; throw err; }));
   const kindRange = (files, what, start, length) => {
     let f = files[0];
@@ -431,15 +431,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return out;
   };
   const maybe = (head, filter) => themesFor(head, filter) !== 0;
-  // A query's records from the by-kind copy: [{ records, big }] (as loadFor's), or null
+  // A query's records from the by-kind copy, in the boxes `within` takes: [{ records, big }] (as loadFor's), or null
   // where it can't answer (the filter might match what it leaves out).
-  const fromKinds = async (bbox, filter, reads, progress) => {
+  const fromKinds = async (within, filter, reads, progress) => {
     const { files, kinds, others } = await kindsIndex();
     if (maybe(others, filter)) return null;
     const want = kinds.filter((k) => maybe(k.head, filter));
-    const dirs = kindReads(files, want.map((k) => ({ key: `kd${k.at}`, at: k.at, length: k.length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads);
+    // (A kind of one block: it's here, and its summary is the kind's.)
+    const dirs = kindReads(files, want.filter((k) => !k.block).map((k) => ({ key: `kd${k.at}`, at: k.at, length: k.length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads);
     const blocks = [];
-    for (const [, p] of dirs) for (const [box, at, length, probes, big] of await p) if (intersects(box, bbox) && maybe({ probes }, filter)) blocks.push({ key: `kb${at}`, at, length, big });
+    for (const k of want) if (k.block) { const [box, at, length, big] = k.block; if (within(box)) blocks.push({ key: `kb${at}`, at, length, big }); }
+    for (const [, p] of dirs) for (const [box, at, length, probes, big] of await p) if (within(box) && maybe({ probes }, filter)) blocks.push({ key: `kb${at}`, at, length, big });
     progress(0, blocks.length);
     const got = kindReads(files, blocks.map((b) => ({ ...b })), (bytes) => decodeTile(bytes, format.codec), reads);
     let done = 0;
@@ -511,8 +513,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const progress = () => onProgress?.({ phase: "tiles", done, total, bytes: stats.bytes, downloaded: stats.downloaded });
       progress();
       // A big box: the by-kind copy, where the sidecar has one and it can answer.
-      let loaded = index.kinds && format.packed && !everything && !names && !quick && !boxes && tiles.length >= kindTiles
-        ? await fromKinds(bbox, filter, stats.reads, (d, n) => { tally(); done = d; total = n; progress(); }) : null;
+      let loaded = index.kinds && format.packed && !everything && !names && !quick && tiles.length >= kindTiles
+        ? await fromKinds(within, filter, stats.reads, (d, n) => { tally(); done = d; total = n; progress(); }) : null;
       if (loaded) stats.kinds = true;
       else {
         // Else the tiles. A big box: the head columns, where the sidecar has them, say
