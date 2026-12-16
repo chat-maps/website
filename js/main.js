@@ -10,6 +10,7 @@ import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
 import { interpret } from "./core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
+import { mainBox, areaBox } from "./core/mainbox.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./core/labels.js";
 import { corridors, sideBySide } from "./core/bundle.js";
@@ -1842,7 +1843,7 @@ async function resolveArea() {
     if (!found.length) return resolveArea();
   }
   if (!spec.bbox) {
-    spec.bbox = unionBox(spec.places.map((p) => p.bbox));
+    spec.bbox = areaBox(spec.places);
     fitArea(spec.bbox);
   }
   for (const p of spec.places) {
@@ -2652,7 +2653,7 @@ async function suggestPlaces(l) {
       if (!placeCells.has(key)) placeCells.set(key, placeCache());
       cands = self ? areaCandidates(things, kind) : await findCandidates(things, (p) => containersAt(p, kind, level), { kind, cache: placeCells.get(key) });
     }
-    for (const c of cands) c.tooBig = (await sizeOf(c.bbox)).tooBig;
+    for (const c of cands) c.tooBig = (await sizeOf(mainBox(c))).tooBig;
     const o = offers(things, cands, { have: places.map((p) => p.osm), declined: [...declined], min });
     logEvent("app", `${l.id}: ${things.size} cut; places: ${cands.map((c) => c.name).join(", ") || "none"}; offered: ${o.map((c) => `${c.name} (${c.completes.length})`).join(", ") || "none"}`);
     if (o.length && state.spec.layers.includes(l)) offerPlaces(l, things, o, note);
@@ -2726,7 +2727,7 @@ const keepWhole = (place) => { try { localStorage.setItem(KEPT_WHOLE, JSON.strin
 async function bigToOffer() {
   for (const p of state.spec.places) {
     if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
-    try { if (isBig(await bytesFor(p.bbox))) return true; } catch {}
+    try { if (isBig(await bytesFor(mainBox(p)))) return true; } catch {}
   }
   return false;
 }
@@ -2737,7 +2738,7 @@ async function holdForParts(ids, suggest) {
   for (const p of state.spec.places) {
     if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
     let bytes = 0;
-    try { bytes = await bytesFor(p.bbox); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
+    try { bytes = await bytesFor(mainBox(p)); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     if (!isBig(bytes)) continue;
     partsAsked.add(p.osm);
     setBusy(true, `${p.name} is big`, { detail: "looking for its parts…" });
@@ -3114,7 +3115,7 @@ function offerApart({ added, places, bridge, container }, text) {
     }, label))));
   postChoices([box]);
   // The area and every choice in view, for the previews.
-  fitArea(unionBox([...places.map((p) => p.bbox), ...choices.map(([, , c]) => c.bbox)]));
+  fitArea(unionBox([...places.map(mainBox), ...choices.map(([, , c]) => mainBox(c))]));
 }
 
 // Outlines on the map, dashed, as for the places offered for cut layers

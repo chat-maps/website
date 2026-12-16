@@ -20,6 +20,7 @@ import { boxesAround, unionOf } from "./near.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
+import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 
 // A place's parents' ids, nearest first; [] if it has no boundary.
@@ -358,7 +359,8 @@ async function checkSize(bbox, what) {
  */
 export async function fetchOutline(place, { onProgress, signal, fetch: fetchFn = globalThis.fetch } = {}) {
   // The map's data, read ahead while the outline is: a layer in the place comes next.
-  if (place.bbox) getGob().then((g) => g.prefetch?.(place.bbox), () => {});
+  // (Its main land's: js/core/mainbox.js.)
+  if (place.bbox) getGob().then((g) => g.prefetch?.(mainBox(place)), () => {});
   // A boundary relation, or a way drawn round a park or a ski area.
   const m = /^([rw])(\d+)$/.exec(place.osm || "");
   if (!m) return null;
