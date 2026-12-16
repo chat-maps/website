@@ -482,6 +482,12 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
   assert.deepEqual(nameSuggestions(great, "great ca").map((c) => c.label), ["Great Canadian College", "The Great Canadian Sox Shop"]);
   assert.deepEqual(nameSuggestions(great, "the great ca").map((c) => c.label), ["The Great Canadian Sox Shop", "Great Canadian College"]);
   assert.deepEqual(nameSuggestions(fs, "the huron").map((c) => c.label), ["Huron Natural Area", "Lake Huron Public School", "Café Huronia"]);
+  // With the map's middle given, nearer places likelier: the nearest of a chain first (#351).
+  const tims = [-79.30, -79.38, -79.50].map((lng, i) => pt(lng, 43.65, { amenity: "cafe", name: "Tim Hortons", "addr:housenumber": String(i + 1), "addr:street": "Main Street" }));
+  assert.deepEqual(nameSuggestions(tims, "tim", 8, { near: [-79.39, 43.65] }).map((c) => c.lng), [-79.38, -79.30, -79.50]);
+  // A known place a way off still before a shop next door.
+  const far = [pt(-79.39, 43.65, { shop: "gift", name: "Casa Gifts" }), pt(-79.41, 43.78, { historic: "castle", name: "Casa Loma", wikidata: "Q1047045" })];
+  assert.deepEqual(nameSuggestions(far, "casa", 8, { near: [-79.39, 43.65] }).map((c) => c.label), ["Casa Loma", "Casa Gifts"]);
   assert.equal(pinTextIn("pin the great ca"), "the great ca");
   assert.equal(pinTextIn("pin 25 York (PATH)"), "25 York (PATH)");
   // Named just as typed, before better-known places called after it (issue #134).

@@ -1596,7 +1596,7 @@ function setupPinSuggest() {
       if (!now?.street) return hide(); // sent, or cleared, meanwhile
       if (now.number !== want.number || pinTextIn(input.value) !== said) return; // typed on meanwhile
       const at = addressMatches(fs, { ...now, prefix: true });
-      const also = named.length ? nameSuggestions(named, said).filter((c) => !at.some((a) => a.label === c.label)) : [];
+      const also = named.length ? nameSuggestions(named, said, 8, { near: map.getCenter().toArray() }).filter((c) => !at.some((a) => a.label === c.label)) : [];
       if (also.length) knowWhere(also, named);
       // (Two kept for them, the rest addresses: a street's numbers can fill the list.)
       show([...at.slice(0, 8 - Math.min(2, also.length)), ...also].slice(0, 8));
@@ -1626,7 +1626,7 @@ function setupPinSuggest() {
       let searching = null;
       if (names) {
         searching = setTimeout(() => {
-          show(lastNamed && typed.toLowerCase().startsWith(lastNamed.typed.toLowerCase()) ? nameSuggestions(lastNamed.named, said()) : []);
+          show(lastNamed && typed.toLowerCase().startsWith(lastNamed.typed.toLowerCase()) ? nameSuggestions(lastNamed.named, said(), 8, { near: map.getCenter().toArray() }) : []);
           list.append(el("li", { class: "muted" }, "Searching…"));
           list.hidden = false;
         }, 150);
@@ -1651,7 +1651,7 @@ function setupPinSuggest() {
         lastNamed = { typed, named };
         if (!current()) return hide(); // sent or cleared meanwhile
         if (current() !== typed) return; // typed on meanwhile: that has its own lookup
-        const pins = nameSuggestions(named, said());
+        const pins = nameSuggestions(named, said(), 8, { near: map.getCenter().toArray() });
         knowWhere(pins, named);
         show(pins);
         const areas = await areasP;
@@ -1662,7 +1662,7 @@ function setupPinSuggest() {
       const now = current();
       if (!now) return hide(); // sent, cleared or typed on meanwhile
       if (now !== typed) return; // typed on meanwhile: that has its own lookup
-      show(withAreaPlaces(nameSuggestions(named, said()), areas, now));
+      show(withAreaPlaces(nameSuggestions(named, said(), 8, { near: map.getCenter().toArray() }), areas, now));
     }, names ? 30 : 200);
   };
   // Where the name index's places with no address are ("near King Street"), as it has them:
