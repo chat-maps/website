@@ -18,6 +18,8 @@ You must not use overpass-api.de, geofabrik.de, openstreetmap.fr, bbbike.org or 
 
 Try to learn quickly when experimenting: use all cores, a smaller extract or a random sample, and reuse intermediate results instead of rebuilding them. Don't time things while other heavy work is running. When reporting a result from a sample, say what must hold for it to carry over to the real target, and whether you think it needs confirming there (and roughly what that would cost). Ask before running the confirmation.
 
+When profiling in a cloud container, `perf` may say it is not found for the kernel: run the raw binary instead (`ls /usr/lib/linux-tools/*/perf`). A CPU profile does not show time spent waiting (locks, disk); for that, record `-e sched:sched_switch -g`.
+
 # CLAUDE.md
 
 Changes to CLAUDE.md in any of the chat-maps repos should be propagated to all the other repos, too.
