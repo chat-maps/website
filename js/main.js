@@ -4,7 +4,7 @@ import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -1586,11 +1586,20 @@ function setupPinSuggest() {
         const shown = lookupProgress(`Looking up number ${want.number} in the area`);
         found.set(key, findAddress(want.number, b, { area, onProgress: shown.onProgress }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }).finally(shown.done));
       }
+      // With the name index, places whose name starts with the number too ("pin 25 york":
+      // 25 York (PATH)), after the addresses.
+      const said = pinTextIn(input.value);
+      const namedP = names && said ? names.like(said.replace(/^the\s+/i, ""), { bbox: b, area: areaGeometry(), near: map.getCenter().toArray() }).catch((err) => { logEvent("error", `name suggestions: ${err.message}`); return []; }) : null;
       const fs = await found.get(key);
+      const named = namedP ? await namedP : [];
       const now = addressPrefix(input.value);
       if (!now?.street) return hide(); // sent, or cleared, meanwhile
-      if (now.number !== want.number) return; // typed on meanwhile
-      show(addressMatches(fs, { ...now, prefix: true }).slice(0, 8));
+      if (now.number !== want.number || pinTextIn(input.value) !== said) return; // typed on meanwhile
+      const at = addressMatches(fs, { ...now, prefix: true });
+      const also = named.length ? nameSuggestions(named, said).filter((c) => !at.some((a) => a.label === c.label)) : [];
+      if (also.length) knowWhere(also, named);
+      // (Two kept for them, the rest addresses: a street's numbers can fill the list.)
+      show([...at.slice(0, 8 - Math.min(2, also.length)), ...also].slice(0, 8));
     }, names ? 30 : 200);
   });
   // Named places in the area, looked up once per area; matched as you type.
@@ -1612,10 +1621,12 @@ function setupPinSuggest() {
     timer = setTimeout(async () => {
       const typed = addressPrefix(input.value) ? null : pinNameIn(input.value);
       if (!typed || /^\d/.test(typed)) return hide(); // sent or cleared meanwhile
+      // (As typed, "the" and all, to rank by: "pin the great ca", The Great Canadian Sox Shop first.)
+      const said = () => pinTextIn(input.value) || typed;
       let searching = null;
       if (names) {
         searching = setTimeout(() => {
-          show(lastNamed && typed.toLowerCase().startsWith(lastNamed.typed.toLowerCase()) ? nameSuggestions(lastNamed.named, typed) : []);
+          show(lastNamed && typed.toLowerCase().startsWith(lastNamed.typed.toLowerCase()) ? nameSuggestions(lastNamed.named, said()) : []);
           list.append(el("li", { class: "muted" }, "Searching…"));
           list.hidden = false;
         }, 150);
@@ -1640,7 +1651,7 @@ function setupPinSuggest() {
         lastNamed = { typed, named };
         if (!current()) return hide(); // sent or cleared meanwhile
         if (current() !== typed) return; // typed on meanwhile: that has its own lookup
-        const pins = nameSuggestions(named, typed);
+        const pins = nameSuggestions(named, said());
         knowWhere(pins, named);
         show(pins);
         const areas = await areasP;
@@ -1651,7 +1662,7 @@ function setupPinSuggest() {
       const now = current();
       if (!now) return hide(); // sent, cleared or typed on meanwhile
       if (now !== typed) return; // typed on meanwhile: that has its own lookup
-      show(withAreaPlaces(nameSuggestions(named, now), areas, now));
+      show(withAreaPlaces(nameSuggestions(named, said()), areas, now));
     }, names ? 30 : 200);
   };
   // Where the name index's places with no address are ("near King Street"), as it has them:
