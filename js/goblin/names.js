@@ -68,11 +68,15 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
-  const read = (file, offset, length) => {
-    const key = `${file}|${offset}`;
+  // `length` bytes at `offset` of a table, from the part that holds them.
+  const read = (t, offset, length) => {
+    let part = t.parts[0];
+    for (const p of t.parts) if (p.start <= offset) part = p;
+    const file = part.file, at = offset - part.start;
+    const key = `${file}|${at}`;
     if (!cache.has(key)) {
       const p = (async () => {
-        const r = await fetchFn(`${base}/${file}?r=${offset}-${length}`, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+        const r = await fetchFn(`${base}/${file}?r=${at}-${length}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
         if (r.status !== 206) throw new Error(`names: ${file}: HTTP ${r.status}`);
         const bytes = new Uint8Array(await r.arrayBuffer());
         traffic.bytes += bytes.length; traffic.requests++;
@@ -89,13 +93,13 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     return list.slice(last((k) => k <= p), last((k) => k < `${p}￿`) + 1);
   };
   const pages = new Map();
-  const pageOf = (file, [, offset, length]) => {
-    const key = `${file}|${offset}`;
-    if (!pages.has(key)) pages.set(key, read(file, offset, length).then(async (b) => JSON.parse(await gunzip(b))));
+  const pageOf = (t, [, offset, length]) => {
+    const key = `${t.parts[0].file}|${offset}`;
+    if (!pages.has(key)) pages.set(key, read(t, offset, length).then(async (b) => JSON.parse(await gunzip(b))));
     return pages.get(key);
   };
-  const rowsOf = async (file, block, fields) => {
-    const text = await gunzip(await read(file, block[1], block[2]));
+  const rowsOf = async (t, block, fields) => {
+    const text = await gunzip(await read(t, block[1], block[2]));
     let prev = "";
     return text.split("\n").map((line) => {
       const t1 = line.indexOf("\t");
@@ -110,9 +114,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
     const fields = table === "addr" ? ADDR_FIELDS : NAME_FIELDS;
-    const blocks = (await Promise.all(span(t.pages, prefix).map((pg) => pageOf(t.file, pg)))).flatMap((bs) => span(bs, prefix));
+    const blocks = (await Promise.all(span(t.pages, prefix).map((pg) => pageOf(t, pg)))).flatMap((bs) => span(bs, prefix));
     const more = blocks.length > maxBlocks;
-    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t.file, b, fields)))).flat().filter((r) => r.key.startsWith(prefix));
+    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields)))).flat().filter((r) => r.key.startsWith(prefix));
     return { rows, more };
   }
   return { index, search, traffic };

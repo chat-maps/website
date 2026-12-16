@@ -2,7 +2,7 @@
 // (js/goblin/names.js reads it, #334): what's called something, or numbered something,
 // and where, without reading any tile.
 //   node tools/goblin/names.mjs SIDECAR_DIR OUTDIR
-// Three tables, each a file of sorted keys in gzipped blocks of about 8 KB (raw), and
+// Three tables, each a file (or parts of one) of sorted keys in gzipped blocks of about 8 KB (raw), and
 // pages listing the blocks (OUTDIR/index.json lists the pages):
 //   names  each name from each of its words on ("egg fountain", "fountain"): a prefix
 //          of any word of a name finds it. Japanese and Chinese, written without spaces,
@@ -13,6 +13,8 @@
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
 // a key is written as the characters it shares with the one before, then the rest.
 // JOBS=n: tiles decoded by n worker threads (default: one per core).
+// PART_MAX=bytes: a table's file is split in parts of at most this (default 90e6, under
+// what the upload proxy takes); a block or page is never split.
 // BBOX=west,south,east,north: only the tiles that touch this box (one province of a planet).
 import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -146,12 +148,21 @@ if (!isMainThread) {
   topRows.sort();
   const addrRows = dedupe(addrs).sort();
   mkdirSync(out, { recursive: true });
+  const PART_MAX = +(process.env.PART_MAX || 90e6);
   // A table: blocks of rows, then pages of [first key, offset, length] per block; the
   // index lists the pages the same way.
   const write = (name, rows) => {
-    const fd = openSync(`${out}/${name}.bin`, "w");
-    let at = 0;
-    const put = (buf) => { writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length]; };
+    // Offsets run on across the parts: a part holds from its start to the next one's.
+    const parts = [{ file: `${name}.bin`, start: 0 }];
+    let fd = openSync(`${out}/${name}.bin`, "w"), at = 0;
+    const put = (buf) => {
+      if (at > parts.at(-1).start && at + buf.length - parts.at(-1).start > PART_MAX) {
+        closeSync(fd);
+        parts.push({ file: `${name}.${parts.length}.bin`, start: at });
+        fd = openSync(`${out}/${parts.at(-1).file}`, "w");
+      }
+      writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length];
+    };
     const blocks = [];
     let lines = [], raw = 0, prev = "", first = null;
     const close = () => {
@@ -173,7 +184,7 @@ if (!isMainThread) {
     for (let i = 0; i < blocks.length; i += PAGE) pages.push([blocks[i][0], ...put(gzipSync(JSON.stringify(blocks.slice(i, i + PAGE)), { level: 9 }))]);
     closeSync(fd);
     console.log(`${name}: ${rows.length} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB`);
-    return { file: `${name}.bin`, rows: rows.length, pages };
+    return { parts, rows: rows.length, pages };
   };
   const tables = { names: write("names", nameRows), top: write("top", topRows), addr: write("addr", addrRows) };
   writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-1", source: index.source || null, sidecar: index.format, tables }));

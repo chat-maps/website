@@ -48,7 +48,7 @@ const RECORDS = [
   // Enough streets that the names span many blocks and pages.
   ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
 ];
-const out = sidecar(RECORDS);
+const out = sidecar(RECORDS, { PART_MAX: "100000" }); // tables in parts, as a province's are
 const search = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
 const bbox = [-80.6, 43.4, -80.4, 43.5], near = [-80.54, 43.47];
 
@@ -105,6 +105,13 @@ test("names: addresses by number and the street's first letter", async () => {
   assert.deepEqual(await at("55", "queen street n"), ["55 Queen Street North"]); // in a range
   assert.deepEqual(await at("36", "dekay"), []);
   assert.equal(cellOf([-80.54, 43.47]), "70/93");
+});
+
+test("names: a table in parts, no block split across two", () => {
+  const { tables } = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  const parts = tables.names.parts;
+  assert.ok(parts.length > 2, JSON.stringify(parts));
+  parts.forEach((p, i) => i && assert.ok(readFileSync(join(out, parts[i - 1].file)).length === p.start - parts[i - 1].start && p.start - parts[i - 1].start <= 100000));
 });
 
 test("names: BBOX builds from only the tiles that touch it", () => {
