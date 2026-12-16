@@ -458,6 +458,22 @@ test("pin suggestions by name: as typed, at the start of the name or a word in i
   assert.deepEqual(nameSuggestions(jb, "james bay").map((c) => c.offer), ["James Bay (bay)", "James Bay (neighbourhood)", "Thrifty Foods James Bay"]);
 });
 
+test("pin suggestions by another of a place's names, saying it (#331)", () => {
+  const pt = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: props });
+  const fs = [
+    pt(-80.5433, 43.4717, { tourism: "artwork", amenity: "fountain", name: "Break", alt_name: "Egg Fountain" }),
+    pt(-80.54, 43.47, { amenity: "fountain", name: "Eggleston Fountain" }),
+    pt(-80.53, 43.46, { amenity: "pub", name: "The Grad Club", official_name: "Graduate House;The Grad House" }),
+  ];
+  const got = nameSuggestions(fs, "egg fou");
+  assert.deepEqual(got.map((c) => [c.label, c.also]), [["Break", "Egg Fountain"]]);
+  assert.deepEqual(suggestionLines(got).map((l) => l.name), ["Break (Egg Fountain)"]);
+  assert.deepEqual(nameSuggestions(fs, "egg").map((c) => [c.label, c.also]), [["Break", "Egg Fountain"], ["Eggleston Fountain", undefined]]);
+  assert.deepEqual(nameSuggestions(fs, "gradu").map((c) => [c.label, c.also]), [["The Grad Club", "Graduate House"]]); // one of a ;-list
+  assert.deepEqual(nameSuggestions(fs, "grad ho").map((c) => [c.label, c.also]), [["The Grad Club", "The Grad House"]]); // the best match of them
+  assert.deepEqual(nameSuggestions(fs, "brea").map((c) => [c.label, c.also]), [["Break", undefined]]); // by its name: as before
+});
+
 test("pin suggestions rank places people mean: known to Wikidata, the kind of place, its size", () => {
   const pt = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: props });
   const area = (lng, lat, d, props) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[lng, lat], [lng + d, lat], [lng + d, lat + d], [lng, lat]]] }, properties: props });
