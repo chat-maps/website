@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, layerBytes, sizeOf } from "./core/data.js";
+import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -3036,18 +3036,18 @@ async function bigToOffer() {
 }
 
 // The first big place in the area with parts to offer: offered, and the
-// layers held (true). Else false: read them. (Big for these layers: what reading
-// them would read, the most of any of them.)
+// layers held (true). Else false: read them. (Not for layers all light to read
+// there, js/core/data.js isLight: hospitals in Ontario.)
 async function holdForParts(ids, suggest) {
   const layers = ids.map((id) => state.spec.layers.find((l) => l.id === id)).filter(Boolean);
   for (const p of state.spec.places) {
     if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
     let bytes = 0;
-    try {
-      const box = mainBox(p);
-      bytes = layers.length ? Math.max(...(await Promise.all(layers.map((l) => layerBytes(box, l))))) : await bytesFor(box);
-    } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
+    try { bytes = await bytesFor(mainBox(p)); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     if (!isBig(bytes)) continue;
+    let light = false;
+    try { light = layers.length > 0 && (await Promise.all(layers.map((l) => isLight(mainBox(p), l)))).every(Boolean); } catch (err) { logEvent("error", `light in ${p.osm}: ${err.message}`); }
+    if (light) { logEvent("app", `${p.name}: ${Math.round(bytes / 1e6)} MB, big, but light for ${layers.map((l) => l.id).join(", ")}`); continue; }
     partsAsked.add(p.osm);
     setBusy(true, `${p.name} is big`, { detail: "looking for its parts…" });
     let offer = null;

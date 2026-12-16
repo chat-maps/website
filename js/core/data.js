@@ -350,6 +350,12 @@ export const MAX_TILES = 150;
 // 43 MB; Paris, 15 tiles, 38). A query reads less: only the sidecars that can match.
 export const MAX_GOBLIN_BYTES = 100e6;
 
+// A query that reads less than this (its plan, js/goblin/plan.js) is light: the limits
+// on a box's size don't hold it back (hospitals in Ontario, with the by-kind copy). Only
+// light: what a query reads isn't how many features it finds (Ontario's buildings are
+// 28 MB, and millions of them), and the box's size still stands for that.
+export const LIGHT_BYTES = 10e6;
+
 /** Whether a box of `tiles` tiles is too large; `bytes`, its sidecars' (the goblin sidecar's only). */
 export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefined || bytes > MAX_GOBLIN_BYTES);
 
@@ -362,8 +368,8 @@ const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { 
 const layerQuery = (layer) => ["layer", layer, virtualKeys(layer)];
 
 /** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin
- *  sidecar: what reading the layer's features would read, if a layer is given, else
- *  every theme of the box's tiles. */
+ *  sidecar, every theme of the box's tiles; with a layer, not too large if its query is
+ *  light (LIGHT_BYTES). */
 export async function sizeOf(bbox, layer = null) {
   const g = await getGob();
   if (!sizes.has(g)) sizes.set(g, new Map());
@@ -372,8 +378,9 @@ export async function sizeOf(bbox, layer = null) {
   if (!known.has(key)) {
     const p = (async () => {
       const tiles = await g.tileCount(bbox);
-      const bytes = tiles > MAX_TILES && GOBLIN ? await (layer && g.queryBytes ? g.queryBytes(bbox, layerQuery(layer)) : g.tileBytes(bbox)) : undefined;
-      return { tooBig: tooLarge(tiles, bytes), tiles, bytes };
+      const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
+      const light = tiles > MAX_TILES && GOBLIN && layer && !layer.source && g.queryBytes && (await g.queryBytes(bbox, layerQuery(layer))) < LIGHT_BYTES;
+      return { tooBig: !light && tooLarge(tiles, bytes), tiles, bytes };
     })();
     p.catch(() => known.delete(key));
     known.set(key, p);
@@ -659,12 +666,12 @@ export const tilesFor = async (bbox) => (await getGob()).tileCount(bbox);
 /** How many bytes of map data a box's tiles are (compressed), before reading any (issue #4). */
 export const bytesFor = async (bbox) => (await getGob()).tileBytes(bbox);
 
-/** How many bytes reading a layer's features in a box would read (its query's plan, on the
- *  goblin sidecar; else as bytesFor). A layer of its own source (a plugin's): none. */
-export async function layerBytes(bbox, layer) {
-  if (layer.source) return 0;
+/** Whether reading a layer's features in a box is light (LIGHT_BYTES: its query's plan, on
+ *  the goblin sidecar). A layer of its own source (a plugin's): yes. */
+export async function isLight(bbox, layer) {
+  if (layer.source) return true;
   const g = await getGob();
-  return g.queryBytes ? g.queryBytes(bbox, layerQuery(layer)) : g.tileBytes(bbox);
+  return !!g.queryBytes && (await g.queryBytes(bbox, layerQuery(layer))) < LIGHT_BYTES;
 }
 
 /**
