@@ -8,7 +8,8 @@
 // TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048; for
 // build.mjs's TILE_CACHE, a count of tiles), POINT_CACHE_MB (tiles' tagged points kept
 // for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
-// for the tiles they're in, in MB; default 512).
+// for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
+// relations' members' IDs without decoding their tiles again, in MB; default 512).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
 

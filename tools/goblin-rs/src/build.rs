@@ -55,6 +55,9 @@ pub struct Ctx<'a> {
     pub tiles: TileCache,
     /// Relations' shapes (those not in the tiles' records), shared by the threads.
     pub rels: RelCache,
+    /// Tiles' export tables, as relations' members want them (member): much smaller
+    /// than the tiles, so a big relation's members don't decode their tiles again.
+    exports: TileCache<Exports>,
     pub incomplete: Mutex<HashMap<u64, Incomplete>>,
 }
 
@@ -113,8 +116,29 @@ impl<'a> Ctx<'a> {
             extra_max,
             tiles,
             rels,
+            exports: TileCache::new((std::env::var("EXPORT_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(512.0).max(0.0) * 1e6) as u64),
             incomplete: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// A foreign member, by its tile's export table: its type and ID (the ID None if the
+    /// table points past the tile's features). None: no such tile, or not a feature there.
+    fn member(&self, tip: i64, tex: i64) -> Option<(u8, Option<u64>)> {
+        let ex = u32::try_from(tip).ok().and_then(|t| {
+            self.exports.get(t, &|| {
+                let t = self.get_tile(tip)?;
+                Some(Exports(
+                    t.exports
+                        .iter()
+                        .map(|&j| if j < 0 { None } else { let j = j as usize; Some((t.type_of(j), if j < t.count() { Some(t.ids[j]) } else { None })) })
+                        .collect(),
+                ))
+            })
+        })?;
+        if tex < 0 {
+            return None;
+        }
+        *ex.0.get(tex as usize)?
     }
 
     pub fn rel_kept(&self) -> usize {
@@ -326,6 +350,15 @@ fn kept_bytes(k: &Kept) -> u64 {
 
 /// A tile's slot: filled once, by whichever thread wanted it first (others wait).
 type Slot<T> = Arc<OnceLock<Option<Arc<T>>>>;
+
+/// A tile's export table: per tex, its feature's type and ID (Ctx::member).
+pub struct Exports(Vec<Option<(u8, Option<u64>)>>);
+
+impl HeapBytes for Exports {
+    fn heap_bytes(&self) -> usize {
+        64 + self.0.capacity() * std::mem::size_of::<Option<(u8, Option<u64>)>>()
+    }
+}
 
 /// What a cached thing holds on the heap, in bytes (about), for the cache's budget.
 pub trait HeapBytes {
@@ -912,22 +945,15 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             // Members as IDs: local ones by index, foreign ones through their tile's exports.
             let mut members = Vec::new();
             for m in tile.members(i, &ctx.strings) {
-                let (t, idx) = match m.r {
-                    MemberRef::Local(l) => (Some(tile.clone()), l as i64),
-                    MemberRef::Foreign { tip, tex } => match ctx.get_tile(tip) {
-                        Some(t) => {
-                            let idx = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
-                            (Some(t), idx)
-                        }
-                        None => (None, -1),
-                    },
-                };
-                if let Some(t) = t {
-                    if idx >= 0 {
-                        let j = idx as usize;
-                        let id = if j < t.count() { Some(t.ids[j]) } else { None };
-                        members.push((TYPES[t.type_of(j) as usize], id, m.role.clone()));
+                let found = match m.r {
+                    MemberRef::Local(l) => {
+                        let j = l as usize;
+                        Some((tile.type_of(j), if j < tile.count() { Some(tile.ids[j]) } else { None }))
                     }
+                    MemberRef::Foreign { tip, tex } => ctx.member(tip, tex),
+                };
+                if let Some((ty, id)) = found {
+                    members.push((TYPES[ty as usize], id, m.role.clone()));
                 }
             }
             rec.m = Some(members);
