@@ -210,7 +210,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const colIndex = () => cached("cols", async () => {
     const r = await fetchFn(`${base}/${index.columns.index}`);
     if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
-    return (await r.json()).blocks;
+    return r.json();
   });
   // The block that has a key's line for a tile, if any: the last that starts before it.
   const before = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
@@ -224,16 +224,19 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // Blocks, read in runs of neighbours: block -> Map key -> Map tile -> entries.
   const loadBlocks = async (wanted, reads) => {
-    const blocks = await colIndex();
+    const { blocks, parts: files } = await colIndex();
+    const fileOf = (i) => { let f = files[0]; for (const p of files) if (p.start <= blocks[i][2]) f = p; return f; };
     const list = [...new Set(wanted)].sort((a, b) => a - b);
     const out = new Map();
     for (let a = 0; a < list.length; a++) {
       let b = a;
       const isCached = (i) => cache.has(`c${list[i]}`);
       if (isCached(a)) { reads.push([`${base}|c${list[a]}`, blocks[list[a]][3], false]); out.set(list[a], cache.get(`c${list[a]}`)); continue; }
-      while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1)) b++;
+      const file = fileOf(list[a]);
+      while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1) && fileOf(list[b + 1]) === file) b++;
       const start = blocks[list[a]][2], end = blocks[list[b]][2] + blocks[list[b]][3];
-      const r = fetchFn(`${base}/${index.columns.pack}?r=${start}-${end - start}`, { headers: { Range: `bytes=${start}-${end - 1}` } })
+      const from = start - file.start;
+      const r = fetchFn(`${base}/${file.file}?r=${from}-${end - start}`, { headers: { Range: `bytes=${from}-${from + end - start - 1}` } })
         .then(async (res) => { if (res.status !== 206) throw new Error(`goblin: columns: HTTP ${res.status}`); return new Uint8Array(await res.arrayBuffer()); });
       for (let i = a; i <= b; i++) {
         const [, , at, length] = blocks[list[i]];
@@ -256,7 +259,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // A key's entries for the tiles, read: tile -> entries ([] for none of the key).
   const loadColumn = async (key, tiles, reads) => {
-    const blocks = await colIndex();
+    const { blocks } = await colIndex();
     const at = tiles.map((t) => tileAt.get(t.tip));
     const got = await loadBlocks(at.map((i) => blockOf(blocks, key, i)), reads);
     return new Map(tiles.map((t, n) => {

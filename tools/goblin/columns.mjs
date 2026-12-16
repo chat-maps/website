@@ -1,5 +1,5 @@
 // Head columns (#333, js/goblin/columns.js) for a built goblin sidecar, from its heads:
-// no rebuild. Writes columns.pack and columns.json into OUT and, there, an index.json
+// no rebuild. Writes columns.N.pack and columns.json into OUT and, there, an index.json
 // that lists them (the sidecar's own, with "columns" added; its packs stay where they
 // are: PACKS, the path from OUT to them, as the index's base sees it).
 //   node tools/goblin/columns.mjs SIDECAR_DIR OUT [PACKS]
@@ -7,7 +7,7 @@
 // sidecar's host), and SIDECAR_DIR needs only its index.json.
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and
 // then tile, in gzip members of about BLOCK_KB (raw, default 64). columns.json: per
-// member, [first key, first tile, offset, length]. The tiles' huge shapes (their heads'
+// member, [first key, first tile, offset, length], and the parts. The tiles' huge shapes (their heads'
 // "big") are a column too, BIG, read only for the tiles a query reads.
 import { open, readFile, writeFile, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -60,9 +60,24 @@ for (const k of keys) {
   });
 }
 flush();
+// In parts of at most PART_MAX bytes, as tools/goblin/themed.mjs's (the upload proxy's
+// limit): columns.N.pack, each { file, start } its first byte's offset in the whole.
+const PART_MAX = +(process.env.PART_MAX || 90e6);
+const parts = [];
+let part = [], partBytes = 0;
+const writePart = async () => {
+  const file = `columns.${parts.length}.pack`;
+  parts.push({ file, start: blocks[members.indexOf(part[0])][2] });
+  await writeFile(`${out}/${file}`, Buffer.concat(part));
+  part = []; partBytes = 0;
+};
 await mkdir(out, { recursive: true });
-await writeFile(`${out}/columns.pack`, Buffer.concat(members));
-await writeFile(`${out}/columns.json`, JSON.stringify({ blocks }));
+for (const m of members) {
+  if (part.length && partBytes + m.length > PART_MAX) await writePart();
+  part.push(m); partBytes += m.length;
+}
+if (part.length) await writePart();
+await writeFile(`${out}/columns.json`, JSON.stringify({ parts, blocks }));
 const moved = packs ? { parts: index.parts.map((p) => ({ ...p, file: `${packs}/${p.file}` })) } : {};
-await writeFile(`${out}/index.json`, JSON.stringify({ ...index, ...moved, columns: { index: "columns.json", pack: "columns.pack" } }));
+await writeFile(`${out}/index.json`, JSON.stringify({ ...index, ...moved, columns: { index: "columns.json" } }));
 console.log(`${keys.length} keys, ${blocks.length} blocks, ${(offset / 1e6).toFixed(1)} MB (heads ${(index.tiles.reduce((n, t) => n + t.head, 0) / 1e6).toFixed(1)} MB)`);
