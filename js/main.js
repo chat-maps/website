@@ -1347,6 +1347,9 @@ async function addPin(pin, text) {
   const ch = applyActions(state.catalog, state.spec, { area: [], actions: [{ op: "pin", pin }] }, "");
   if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
   say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
+  // A new pin: the pins at the right, in place of what was there (where the
+  // cursor is stays: pinned from the chat, it's still in the chat).
+  if ((state.spec.pins?.length || 0) > (before.pins?.length || 0)) state.sideTab = "pins";
   renderPanel();
   renderPins();
   setBusy(false);
@@ -1794,7 +1797,7 @@ async function whatsHere(e) {
       closeHere();
       const n = state.spec.pins?.length || 0;
       await addPin(pinAt(hits[i] || null, at), "pin here");
-      // The pins in its place, the new one ready for a note.
+      // The new one ready for a note.
       if ((state.spec.pins?.length || 0) > n) focusPinCard(state.spec.pins.length - 1);
     });
   };
