@@ -399,7 +399,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const r = await fetchFn(`${base}/${index.kinds.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.kinds.index}: HTTP ${r.status}`);
     const { parts: files, kinds, others } = await r.json();
-    return { files, kinds: kinds.map(([kind, probes, at, length, block]) => ({ kind, head: { probes }, at, length, block })), others: { probes: others } };
+    return { files, kinds: kinds.map(([kind, probes, pieces, block]) => ({ kind, head: { probes }, pieces, block })), others: { probes: others } };
   })().catch((err) => { kindsDir = null; throw err; }));
   const kindRange = (files, what, start, length) => {
     let f = files[0];
@@ -408,17 +408,19 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // Pieces of the kinds' pack, read in runs of neighbours (at most GAP apart, none read
   // before): [{ key, at, length }] -> key -> what decode(bytes) makes, cached.
-  const kindReads = (files, list, decode, reads) => {
+  // (runs: if given, gets the keys each request reads, request by request.)
+  const kindReads = (files, list, decode, reads, runs = null) => {
     list.sort((a, b) => a.at - b.at);
     const out = new Map();
     for (let a = 0; a < list.length; a++) {
-      if (cache.has(list[a].key)) { reads.push([`${base}|${list[a].key}`, list[a].length, false]); out.set(list[a].key, cache.get(list[a].key)); continue; }
+      if (cache.has(list[a].key)) { reads.push([`${base}|${list[a].key}`, list[a].length, false]); out.set(list[a].key, cache.get(list[a].key)); runs?.push([list[a].key]); continue; }
       let b = a;
       while (b + 1 < list.length && !cache.has(list[b + 1].key) && list[b + 1].at - (list[b].at + list[b].length) <= GAP) b++;
       const start = list[a].at, length = list[b].at + list[b].length - start;
       const got = kindRange(files, "kinds", start, length);
       const run = [];
       got.then(({ fromCache }) => { if (fromCache) for (const x of run) x[2] = false; }, () => {});
+      runs?.push(list.slice(a, b + 1).map((x) => x.key));
       for (let i = a; i <= b; i++) {
         const { key, at, length: n } = list[i];
         const read = [`${base}|${key}`, at - (i > a ? list[i - 1].at + list[i - 1].length : at) + n, true, i === a ? 1 : 0];
@@ -437,17 +439,26 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const { files, kinds, others } = await kindsIndex();
     if (maybe(others, filter)) return null;
     const want = kinds.filter((k) => maybe(k.head, filter));
-    // (A kind of one block: it's here, and its summary is the kind's.)
-    const dirs = kindReads(files, want.filter((k) => !k.block).map((k) => ({ key: `kd${k.at}`, at: k.at, length: k.length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads);
-    const blocks = [];
-    for (const k of want) if (k.block) { const [box, at, length, big] = k.block; if (within(box)) blocks.push({ key: `kb${at}`, at, length, big }); }
-    for (const [, p] of dirs) for (const [box, at, length, probes, big] of await p) if (within(box) && maybe({ probes }, filter)) blocks.push({ key: `kb${at}`, at, length, big });
-    progress(0, blocks.length);
-    const got = kindReads(files, blocks.map((b) => ({ ...b })), (bytes) => decodeTile(bytes, format.codec), reads);
+    // The pieces of their directories in the boxes, at once. (A kind of one block: it's
+    // here, and its summary is the kind's.)
+    const pieces = want.flatMap((k) => (k.pieces || []).filter(([box]) => within(box)).map(([, at, length]) => ({ key: `kd${at}`, at, length })));
+    const runs = [];
+    const dirs = kindReads(files, pieces, (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads, runs);
+    // The blocks: those of the pieces each request read, as soon as it's read, not once
+    // they all are (and together: neighbours in one request).
+    const blocksOf = (list) => {
+      const blocks = list.filter(([box, , , probes]) => within(box) && (!probes || maybe({ probes }, filter))).map(([, at, length, , big]) => ({ key: `kb${at}`, at, length, big }));
+      const got = kindReads(files, blocks.map((b) => ({ ...b })), (bytes) => decodeTile(bytes, format.codec), reads);
+      return blocks.map((b) => ({ b, records: got.get(b.key) }));
+    };
+    const ones = blocksOf(want.filter((k) => k.block).map((k) => { const [box, at, length, big] = k.block; return [box, at, length, null, big]; }));
+    // (In the directories' order, however their reads finish: the same query, the same answer.)
+    const all = [...ones, ...(await Promise.all(runs.map(async (keys) => blocksOf((await Promise.all(keys.map((k) => dirs.get(k)))).flat())))).flat()];
     let done = 0;
-    return Promise.all(blocks.map(async (b) => {
-      const records = await got.get(b.key);
-      progress(++done, blocks.length);
+    progress(0, all.length);
+    return Promise.all(all.map(async ({ b, records: p }) => {
+      const records = await p;
+      progress(++done, all.length);
       const big = new Map();
       for (const [type, id, kind, start, length] of b.big) {
         if (!big.has(type + id)) big.set(type + id, []);

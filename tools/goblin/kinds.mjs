@@ -8,11 +8,12 @@
 // GOBLIN_DIR kinds.N.pack and kinds.json, and lists them in its index.json ("kinds").
 // (A prototype: it holds the records in memory. Ontario takes ~10 GB.)
 //
-// kinds.json: { parts: [{ file, start }], kinds: [[kind, probes, at, length(, block)]], others }.
-// probes: as a head's (js/goblin/themes.js headOf), for the kind's records; at, length:
-// its directory, a gzipped JSON list of its blocks, [bbox, at, length, probes, big]
-// (big: its records' huge shapes, [type, id, "g"|"o", start in the tile pack, bytes]). A kind of
-// one block has no directory (at, length null): block is [bbox, at, length, big].
+// kinds.json: { parts: [{ file, start }], kinds: [[kind, probes, pieces, block]], others }.
+// probes: as a head's (js/goblin/themes.js headOf), for the kind's records; pieces: its
+// directory's, [bbox, at, length], each a gzipped JSON list of neighbouring blocks,
+// [bbox, at, length, probes, big] (big: its records' huge shapes, [type, id, "g"|"o",
+// start in the tile pack, bytes]). A kind of one block has no directory (pieces null):
+// block is [bbox, at, length, big].
 // others: probes for the records left out (buildings, addresses, points, roads): a
 // query they might match reads the tiles.
 import { readFile, writeFile, open } from "node:fs/promises";
@@ -33,6 +34,7 @@ const keys = process.env.KEYS === "all" ? null : queryKeys();
 const BLOCK = (Number(process.env.BLOCK_KB) || 128) * 1024; // (raw JSON, about)
 const PART_MAX = +(process.env.PART_MAX || 90e6);
 const CELL_BITS = Number(process.env.CELL_BITS ?? 8);
+const DIR = (Number(process.env.DIR_KB) || 16) * 1024; // (a directory piece's JSON, about)
 const gz = (b) => gzipSync(b, { level: 9 });
 const packs = (index.parts || [{ file: index.pack, start: 0 }]).map((p) => ({ ...p }));
 for (const p of packs) p.fd = await open(`${dir}/${p.file}`);
@@ -156,10 +158,27 @@ for (const k of kinds) {
   const d = dirs.get(k);
   // (A kind of one block: that block, here, without its summary, the kind's own. No
   // directory to read.)
-  if (d.length === 1) { const [box, at, length, , big] = d[0]; entries.push([k, probes, null, null, [box, at, length, big]]); continue; }
-  const bytes = gz(JSON.stringify(d));
-  entries.push([k, probes, await write(bytes), bytes.length]);
-  dirBytes += bytes.length;
+  if (d.length === 1) { const [box, at, length, , big] = d[0]; entries.push([k, probes, null, [box, at, length, big]]); continue; }
+  // Else its directory in pieces of neighbouring blocks (in their spatial order), each
+  // of about DIR_KB of JSON, and each piece's box: a small box reads only its own.
+  const pieces = [];
+  let cur = [], n = 0;
+  const flush = async () => {
+    if (!cur.length) return;
+    const box = cur.reduce((b, [x]) => [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])], [180, 90, -180, -90]);
+    const bytes = gz(JSON.stringify(cur));
+    pieces.push([box, await write(bytes), bytes.length]);
+    dirBytes += bytes.length;
+    cur = [];
+    n = 0;
+  };
+  for (const e of d) {
+    cur.push(e);
+    n += JSON.stringify(e).length;
+    if (n >= DIR) await flush();
+  }
+  await flush();
+  entries.push([k, probes, pieces, null]);
 }
 await fh.close();
 for (const p of packs) await p.fd.close();
