@@ -1649,7 +1649,11 @@ async function whatsHere(e) {
   hereAbort?.abort();
   const abort = (hereAbort = new AbortController());
   const pt = e.point;
-  const r = 12;
+  // (The sidecar keeps lines simplified to ~5 m (tools/goblin-rs/src/lossy.rs): zoomed
+  // in, that's more than the 6 px a line is hit from, so it's hit from that far.)
+  const metresPerPx = (40075016.7 * Math.cos((e.lngLat.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+  const tol = usingGoblin() ? Math.min(30, Math.max(6, 5 / metresPerPx)) : 6;
+  const r = Math.max(12, tol);
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
   const card = $("#herecard");
@@ -1712,7 +1716,7 @@ async function whatsHere(e) {
       }
     }
   };
-  const hitsOf = (features) => { undrawn(features); return hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y]).slice(0, 15); };
+  const hitsOf = (features) => { undrawn(features); return hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y], { tol }).slice(0, 15); };
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
