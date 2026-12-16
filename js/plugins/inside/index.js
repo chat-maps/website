@@ -111,12 +111,27 @@ export function contentsOf(areas, found, kind) {
     const pt = c && pointFor(f.geometry);
     return pt ? [{ f, pt, name: c.name(f.properties), count: !!c.count, order: c.order, ...(c.shop ? { shop: true } : {}) }] : [];
   }).sort((a, b) => a.order - b.order);
+  // By longitude, for each area's: only those in its box are tested against its outline
+  // (Toronto's parks: 2,245 outlines, 10,877 things, 24 million tests otherwise).
+  const byX = things.map((t, i) => i).sort((i, j) => things[i].pt[0] - things[j].pt[0]);
+  const xs = byX.map((i) => things[i].pt[0]);
+  const first = (x) => { let lo = 0, hi = xs.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (xs[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
   const out = new Map();
   for (const a of areas) {
     if (!isArea(a.geometry)) continue;
     const outline = [a.geometry];
-    // (Not itself: a playground layer's playgrounds aren't each other's contents, but a park inside a park could be.)
-    out.set(a, things.filter((t) => t.f !== a && t.f.properties["@id"] !== a.properties["@id"] && inArea(t.pt, outline)));
+    let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of (a.geometry.type === "Polygon" ? a.geometry.coordinates : a.geometry.coordinates.flat()).flat()) {
+      if (p[0] < w) w = p[0]; if (p[0] > e) e = p[0]; if (p[1] < s) s = p[1]; if (p[1] > n) n = p[1];
+    }
+    const hits = [];
+    for (let k = first(w); k < xs.length && xs[k] <= e; k++) {
+      const i = byX[k], t = things[i];
+      if (t.pt[1] < s || t.pt[1] > n) continue;
+      // (Not itself: a playground layer's playgrounds aren't each other's contents, but a park inside a park could be.)
+      if (t.f !== a && t.f.properties["@id"] !== a.properties["@id"] && inArea(t.pt, outline)) hits.push(i);
+    }
+    out.set(a, hits.sort((i, j) => i - j).map((i) => things[i])); // (in the table's order, as before)
   }
   return out;
 }
