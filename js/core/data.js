@@ -522,8 +522,6 @@ export async function walkways(bbox, { signal } = {}) {
   return (await query({ bbox, filter: ["rules", WALK_RULES], signal })).features;
 }
 
-// The most names whose gaps are looked for, in one query.
-const MAX_GAP_NAMES = 500;
 // Gap filling: metres round a loose end looked in.
 const GAP_PAD = 5;
 
@@ -562,7 +560,9 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
     // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
     // asphalt stretch): ways of the same name that join two loose ends (js/core/gaps.js).
     const loose = looseEnds(fc.features);
-    const names = [...loose.keys()].slice(0, MAX_GAP_NAMES);
+    // (Every name's: looked for round its ends only, so 1,582 names in Utah cost
+    // about what 500 did, #282.)
+    const names = [...loose.keys()];
     // Drawn now, if more is to come: gaps to join, or a plugin's lookups.
     first?.(fc.features, names.length > 0);
     if (names.length) {
