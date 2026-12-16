@@ -298,7 +298,14 @@ export function applyActions(catalog, spec, { area, actions } = {}, request = ""
   // Colour a source plugin's layer by another of its figures, or show it at another level.
   const figure = (a) => {
     const l = find(a.layer);
-    if (!l?.source) return missing(a);
+    if (!l) return missing(a);
+    // An OpenStreetMap layer: coloured by a plugin's field ("colour by open now", issue #309).
+    if (!l.source) {
+      if (!a.field) return missing(a);
+      Object.assign(l.style, { colorBy: a.field, routeColors: false });
+      touched.add(l.id);
+      return ch.notes.push(`${l.id}: coloured by ${a.what || a.field}`);
+    }
     // Another level: the one said; else where the figure is best shown
     // (density: a heatmap); else, from a heatmap, where figures are shown.
     const { plugin, ...current } = l.source;

@@ -21,7 +21,7 @@ import { measure } from "./core/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
 import { byZoom, buildingOr, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
-import { smallAreaMarkers, markerSize, marksSmallAreas } from "./core/markers.js";
+import { smallAreaMarkers, markerSize, marksSmallAreas, withAreaColours } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
 import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./core/where.js";
 import { formatTags } from "./core/catalog.js";
@@ -502,7 +502,7 @@ function renderMap() {
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
-    const mdata = markerSource(raw, l.style);
+    const mdata = withAreaColours(markerSource(raw, l.style));
     if (map.getSource(mk)) map.getSource(mk).setData(mdata);
     else map.addSource(mk, { type: "geojson", data: mdata });
     map.addLayer({
@@ -1897,7 +1897,7 @@ function labelledLayers() {
 }
 
 function refreshLabels() {
-  for (const l of state.spec.layers) map.getSource(`u:${l.id}:markers`)?.setData(markerSource(state.data.get(l.id), l.style));
+  for (const l of state.spec.layers) map.getSource(`u:${l.id}:markers`)?.setData(withAreaColours(markerSource(state.data.get(l.id), l.style)));
   for (const { l, data } of labelledLayers()) map.getSource(`u:${l.id}:labels`)?.setData(data);
 }
 
