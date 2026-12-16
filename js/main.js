@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
+import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -32,7 +32,7 @@ import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind, fromTiles } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
@@ -2670,14 +2670,21 @@ const mapSettled = () => new Promise((resolve) => {
 async function showElapsed(t0, since) {
   await mapSettled();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
-  say("sys", `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}`, { keep: false });
+  say("sys", `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}${readNote(takeReadTime())}${stepsNote(takeStepTimes())}`, { keep: false });
+}
+// How long the map data's queries were under way (any of them; "reading 2.1 s").
+const readNote = (ms) => (ms >= 50 ? ` · reading ${(ms / 1000).toFixed(1)} s` : "");
+// The plugins' steps that took a while ("What it's in 3.1 s"), slowest first.
+function stepsNote(times) {
+  const slow = [...times].filter(([, ms]) => ms >= 300).sort((a, b) => b[1] - a[1]);
+  return slow.length ? ` · steps: ${slow.map(([name, ms]) => `${name} ${(ms / 1000).toFixed(1)} s`).join(", ")}` : "";
 }
 // The same for what redraws the map without a message: `since` says from what
 // ("from picking the place"); "from page load" times from the page's start.
 async function timed(since, work) {
   const fromLoad = since === "from page load";
   const t0 = fromLoad ? 0 : performance.now();
-  if (!fromLoad) takeTraffic(); // (from here on)
+  if (!fromLoad) { takeTraffic(); takeStepTimes(); takeReadTime(); } // (from here on)
   try {
     return await work();
   } finally {
@@ -2705,7 +2712,7 @@ async function onSend() {
   const fromLoad = timeFromLoad;
   timeFromLoad = false;
   const t0 = fromLoad ? 0 : performance.now();
-  takeTraffic(); // (from here on)
+  takeTraffic(); takeStepTimes(); takeReadTime(); // (from here on)
   // Places picked from the suggestions as it was typed (issue #82).
   const picked = chatSuggest?.takePicked() || [];
   $("#input").value = "";

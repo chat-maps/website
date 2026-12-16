@@ -216,6 +216,18 @@ test("suggestions: the street typed so far, abbreviated or not", () => {
   assert.deepEqual(sug("dekay st"), ["35 Dekay Street"]);
   assert.deepEqual(sug("dge"), []);
   assert.deepEqual(sug("dr"), []); // the name's start, not any word (Beasley Drive)
+  // A word typed in full that's shortened ("north" as "n"): that word, not any street starting with its letter.
+  const more = [
+    place("Point", [5, 5], { "addr:housenumber": "327", "addr:street": "Newport Drive" }),
+    place("Point", [6, 6], { "addr:housenumber": "327", "addr:street": "Northfield Drive" }),
+    place("Point", [7, 7], { "addr:housenumber": "327", "addr:street": "N Somerset Drive" }),
+    place("Point", [8, 8], { "addr:housenumber": "327", "addr:street": "Stanley Avenue" }),
+    place("Point", [9, 9], { "addr:housenumber": "327", "addr:street": "St Clair Avenue" }),
+  ];
+  const at = (street) => addressMatches(more, { number: "327", street, prefix: true }).map((m) => m.label).sort();
+  assert.deepEqual(at("north"), ["327 N Somerset Drive", "327 Northfield Drive"]);
+  assert.deepEqual(at("saint"), ["327 St Clair Avenue"]);
+  assert.deepEqual(at("st"), ["327 St Clair Avenue", "327 Stanley Avenue"]); // a start, still
   // Sent as a message, the street must be whole words.
   assert.deepEqual(addressMatches(fs, { number: "35", street: "dek" }), []);
 });

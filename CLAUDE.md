@@ -4,11 +4,13 @@ Colin drafts blog posts in the Claude docs UI. Claude can offer editorial sugges
 
 # READMEs
 
-Claude's a lovely bot, but its writing is stilted. Claude must never author READMEs intended for humans by itself. At most, it may propose outlines and rough drafts for editing inside Claude's docs UI.
+Claude's a lovely bot, but its writing is stilted. For markdown files intended for humans: if one already exists, Claude edits it only when asked, and only as asked. If one does not exist, Claude may start one from scratch, but must put a `> [!CAUTION]` notice at the top saying it was LLM-generated and not human-reviewed. Claude may keep editing files that still carry that notice; only a human removes it. Blog posts and CLAUDE.md follow their own sections.
 
 # Issues and PRs
 
 When opening issues, PRs, or commenting on them, write like and for humans: they have short attention spans and generally don't read things that are very long.
+
+Open issues and PRs only on repos controlled by cldellow. If there is an upstream, never take actions that trigger automatic noise to them - no `@mentions`, no `owner/repo#N` references to other repos, no maintainer names.
 
 # External data
 

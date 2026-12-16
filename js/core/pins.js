@@ -137,7 +137,10 @@ const plain = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toL
  */
 export function addressMatches(features, { number, street, prefix = false }) {
   const want = streetKey(street);
-  const start = [" " + want.trim(), " " + plain(street).trim()];
+  // (A last word typed in full and shortened, "north" as "n", is a whole word: not the
+  // start of one, as "n" is of "Newport".)
+  const last = plain(street).trim().split(" ").pop();
+  const start = [" " + want.trim() + (streetKey(last).trim() !== last ? " " : ""), " " + plain(street).trim()];
   const fits = prefix ? (name) => streetKey(name).startsWith(start[0]) || plain(name).startsWith(start[1]) : (name) => streetKey(name).includes(want);
   const numbered = features.filter((f) => houseNumbers(f.properties?.["addr:housenumber"]).includes(number) && f.properties["addr:street"] && f.geometry);
   const on = (fit) => {
