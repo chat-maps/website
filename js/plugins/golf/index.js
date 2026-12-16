@@ -168,11 +168,55 @@ export function holeName(p) {
   return ref ? `Hole ${ref}${par ? ` · par ${par}` : ""}` : par ? `Par ${par} hole` : null;
 }
 
+const boxArea = (g) => {
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of (g.type === "Polygon" ? g.coordinates : g.coordinates.flat()).flat()) { w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y); }
+  return (e - w) * (n - s);
+};
+
+/**
+ * Each hole's course: Map of hole -> its course's name, and the facility's
+ * course it's on where it says ("Doon Valley Golf Course", "Fox Run · Red"),
+ * or null. A hole is in the course its middle is in (the smallest, if two overlap).
+ */
+export function coursesOf(holeFeatures, found) {
+  const courses = found.filter((f) => [].concat(f.properties.leisure ?? []).includes("golf_course") && isArea(f.geometry))
+    .map((c) => ({ c, name: text(c.properties.name), size: boxArea(c.geometry) }))
+    .sort((a, b) => a.size - b.size);
+  const out = new Map();
+  for (const h of holeFeatures) {
+    const line = lineParts(h.geometry)[0];
+    const mid = line?.[Math.floor(line.length / 2)];
+    const at = mid && courses.find((x) => inArea(mid, [x.c.geometry]));
+    const parts = [at?.name, text(h.properties["golf:course:name"])].filter(Boolean);
+    out.set(h, parts.length ? parts.join(" · ") : null);
+  }
+  return out;
+}
+
+const HOLE_WHY = "the golf course (leisure=golf_course) OpenStreetMap has it inside, and the course of it the hole says it's on (golf:course:name)";
+
 export const holes = {
   id: "golfholes",
   name: "Golf holes",
+  busy: "finding each hole's golf course",
   appliesTo: (layer) => !layer.source && [].concat(layer.tags?.golf ?? []).includes("hole"),
-  fields: {},
+  fields: {
+    // Under each hole's name, to find a course's holes by typing in the list ("rockway").
+    course: { label: "course", why: HOLE_WHY, popup: "top", fact: true },
+    par: { label: "par", why: "the hole's par (par)", popup: false, type: "number", format: (v) => `par ${v}` },
+  },
   nameOf: (p) => holeName(p),
-  enrich() {},
+  async enrich(features, { osm, set }) {
+    const hs = features.filter((f) => f.properties.golf === "hole");
+    for (const h of hs) set(h, "par", parOf(h.properties.par) ?? undefined);
+    const lines = hs.filter((h) => lineParts(h.geometry).length);
+    if (!lines.length || !osm) return;
+    // The courses round the holes: the holes' own box (a course's holes are inside it).
+    let [w, so, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const h of lines) for (const [x, y] of lineParts(h.geometry).flat()) { w = Math.min(w, x); so = Math.min(so, y); e = Math.max(e, x); n = Math.max(n, y); }
+    const found = await osm([[w, so, e, n]], [{ leisure: "golf_course" }]);
+    for (const [h, name] of coursesOf(lines, found)) set(h, "course", name ?? undefined);
+    return { stats: { golf: found.length } };
+  },
 };

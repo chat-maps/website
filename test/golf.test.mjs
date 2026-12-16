@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { holesOf, holeName, parOf, summaryOf, sizeOf } from "../js/plugins/golf/index.js";
+import { holesOf, holeName, parOf, summaryOf, sizeOf, coursesOf } from "../js/plugins/golf/index.js";
 import { fieldsFor, enrichLayer } from "../js/plugins/index.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec } from "../js/core/spec.js";
@@ -114,4 +114,25 @@ test("'only courses with a driving range' and 'hide courses with a driving range
     await say(spec, text);
     assert.deepEqual(spec.layers[0].where, [{ field: "golf.range", op: "in", value }], text);
   }
+});
+
+test("a golf holes layer: each hole's course under its name, and its par", async () => {
+  const rockway = course("Rockway", [0, 0, 0.1, 0.1]);
+  const inner = course("Rockway Nine", [0, 0, 0.03, 0.03]); // (the smaller one, where two overlap)
+  const a = hole(7, 4, [0.05, 0.05]), b = hole(2, 3, [0.01, 0.01]), c = hole(1, "yes", [0.5, 0.5]);
+  b.properties["golf:course:name"] = "Short";
+  assert.deepEqual([...coursesOf([a, b, c], [rockway, inner]).values()], ["Rockway", "Rockway Nine · Short", null]);
+  const layer = { id: "L2", label: "golf holes", tags: { golf: "hole" }, style: {} };
+  await enrichLayer([a, b, c], layer, { bbox: [0, 0, 1, 1], osm: async () => [rockway, inner] });
+  assert.equal(a.properties["_golfholes.course"], "Rockway");
+  assert.equal(a.properties["_golfholes.par"], 4);
+  assert.equal(c.properties["_golfholes.par"], undefined);
+});
+
+test("'only par 3 holes' on golf holes is a filter", async () => {
+  const say = async (spec, text) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields: (l) => fieldsFor(l) });
+  const spec = emptySpec();
+  await say(spec, "golf holes");
+  await say(spec, "only par 3 holes");
+  assert.deepEqual(spec.layers[0].where, [{ field: "golfholes.par", op: ">=", value: 3 }, { field: "golfholes.par", op: "<=", value: 3 }]);
 });
