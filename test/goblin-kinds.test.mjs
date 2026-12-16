@@ -11,7 +11,7 @@ import { openGoblin } from "../js/goblin/index.js";
 import { kindOf, inKinds } from "../js/goblin/kinds.js";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
-// roads and buildings (left out of the copy), and a road that's a park (copied).
+// roads and buildings (left out of the copy), and a road that's a park (the tiles').
 const KINDS = [["amenity", "hospital"], ["amenity", "cafe"], ["leisure", "park"], ["natural", "peak"], ["shop", "bakery"]];
 const records = [];
 for (let i = 0; i < 1200; i++) {
@@ -28,12 +28,12 @@ test("goblin kinds: what it holds, filed under which kind", () => {
   assert.equal(kindOf({ tags: { natural: "peak" } }), "natural=peak");
   assert.equal(kindOf({ tags: { foo: "bar" } }), "~");
   assert.ok(inKinds({ t: "n", tags: { amenity: "cafe" } }));
-  assert.ok(inKinds({ t: "w", tags: { highway: "pedestrian", leisure: "park" } }), "a road that's a park");
+  assert.ok(!inKinds({ t: "w", tags: { highway: "pedestrian", leisure: "park" } }), "a road that's a park: the tiles'");
   assert.ok(!inKinds({ t: "w", tags: { highway: "residential" } }));
   assert.ok(!inKinds({ t: "w", tags: { building: "yes" } }));
 });
 
-test("goblin kinds: the same features as the tiles, and it falls back where it can't answer", async () => {
+test("goblin kinds: the same features as the tiles alone", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kinds-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
@@ -42,10 +42,12 @@ test("goblin kinds: the same features as the tiles, and it falls back where it c
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");
     execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
-    // (Small blocks and directory pieces, to have several of each.)
-    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "1" }, stdio: "ignore" });
+    // (Small blocks and directory pieces, and few refs at the top, to have a tree of a few levels.)
+    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", CAP: "1", CAP_BLOCK: "1" }, stdio: "ignore" });
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
-    assert.ok(k.kinds.some(([, , pieces]) => pieces?.length > 1), "a kind's directory in pieces");
+    assert.equal(k.version, 2);
+    assert.ok(k.kinds.some(([, refs]) => refs.some((r) => r[4] >= 2)), "a directory of directories");
+    assert.ok(k.kinds.every(([, refs]) => refs.length <= 2));
     const fetch = async (url, opts) => {
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
@@ -82,10 +84,10 @@ test("goblin kinds: the same features as the tiles, and it falls back where it c
     const small = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox: box, filter: (t) => t.natural === "peak" });
     const whole = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox, filter: (t) => t.natural === "peak" });
     assert.ok(small.stats.bytes < whole.stats.bytes);
-    // What it leaves out (roads, buildings): the tiles answer.
+    // What it leaves out (roads, buildings): from the tiles.
     for (const filter of [(t) => !!t.highway, (t) => t.building === "yes"]) {
       [a, b] = await both({ bbox, filter });
-      assert.ok(!b.stats.kinds, "fell back to the tiles");
+      assert.ok(b.stats.kinds);
       assert.deepEqual(ids(b), ids(a));
       assert.ok(ids(a).length > 0);
     }

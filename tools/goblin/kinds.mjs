@@ -1,25 +1,26 @@
-// A by-kind copy of a goblin sidecar's poi, land and routes, and places of any theme (#333, step 3), for queries
+// A by-kind copy of a goblin sidecar's poi, land and routes (#333, step 3), for queries
 // over big boxes: the records grouped by kind (kindOf), each kind's in spatial order, in
 // blocks read by byte range, so "hospitals in Ontario" reads the hospitals, not every
-// tile's poi. Huge shapes aren't copied: a block points at the tile pack's.
+// tile's poi. Huge shapes aren't copied: a block points at the tile pack's. (The other
+// themes a query reads from the tiles, as ever: their heads or columns say which.)
 //   node tools/goblin/kinds.mjs SIDECAR_JSON_DIR GOBLIN_DIR
 // SIDECAR_JSON_DIR: the JSON tiles GOBLIN_DIR was made from (tools/goblin/themed.mjs),
 // read again here the same way, so a block's records are the tiles' own. Writes into
 // GOBLIN_DIR kinds.N.pack and kinds.json, and lists them in its index.json ("kinds").
 // (A prototype: it holds the records in memory. Ontario takes ~10 GB.)
 //
-// kinds.json: { parts: [{ file, start }], kinds: [[kind, probes, pieces, block]], others }.
-// probes: as a head's (js/goblin/themes.js headOf), for the kind's records; pieces: its
-// directory's, [bbox, at, length], each a gzipped JSON list of neighbouring blocks,
-// [bbox, at, length, probes, big] (big: its records' huge shapes, [type, id, "g"|"o",
-// start in the tile pack, bytes]). A kind of one block has no directory (pieces null):
-// block is [bbox, at, length, big].
-// others: probes for the records left out (buildings, addresses, points, roads): a
-// query they might match reads the tiles.
+// kinds.json: { version: 2, parts: [{ file, start }], kinds: [[kind, refs]] }.
+// A ref: [bbox, at, length, summary, level, big]. Level 0: a block, gzipped records
+// (big: their huge shapes, [type, id, "g"|"o", start in the tile pack, bytes]); else a
+// piece of a directory, a gzipped JSON list of neighbouring refs a level down. summary:
+// of the records under it, as head columns (js/goblin/columns.js), [types, themes,
+// { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a directory's) values a
+// key: past that, "some value". A kind's refs: its top level, at most ROOT.
 import { readFile, writeFile, open } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
-import { themeOf, headOf, DESCRIPTIVE, WORD } from "../../js/goblin/themes.js";
+import { headOf } from "../../js/goblin/themes.js";
+import { columnsOf } from "../../js/goblin/columns.js";
 import { inKinds, kindOf } from "../../js/goblin/kinds.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
@@ -52,11 +53,8 @@ const morton = (x, y) => {
   for (let i = 15; i >= 0; i--) m = m * 4 + ((X >> i) & 1) * 2 + ((Y >> i) & 1);
   return m;
 };
-const canKeep = (k) => !DESCRIPTIVE.test(k) && (!keys || keys.has(k));
-const TYPE_BIT = { n: 1, w: 2, r: 4 };
 
 const byKind = new Map(); // kind -> [{ r, m, big }]
-const others = new Map(); // kept tags (JSON) -> [kept, stripped keys, types, 1]
 const srcTiles = new Map(srcIndex.tiles.map((t) => [t.tip, t]));
 const ext = srcIndex.tileExt || "json.gz";
 for (const [n, t] of index.tiles.entries()) {
@@ -80,17 +78,7 @@ for (const [n, t] of index.tiles.entries()) {
       delete r[kind];
       if (kind === "g") delete r.sq;
     }
-    if (!inKinds(r)) {
-      // (Left out: what a filter might match in them, as a probe would keep it.)
-      const kept = {}, stripped = [];
-      for (const k of Object.keys(r.tags).sort()) (canKeep(k) && WORD.test(r.tags[k]) ? (kept[k] = r.tags[k]) : stripped.push(k));
-      const key = JSON.stringify(kept);
-      let p = others.get(key);
-      if (!p) others.set(key, (p = [kept, new Set(), 0, 1]));
-      for (const k of stripped) p[1].add(k);
-      p[2] |= TYPE_BIT[r.t];
-      continue;
-    }
+    if (!inKinds(r)) continue;
     // (Its box as the tiles keep it: stored's, from its shape, else its point.)
     const box = stored(r).b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
     if (!box) continue; // (an empty shape: never found)
@@ -121,8 +109,68 @@ const encode = (rs) => {
   if (!sameRecords(decodeTile(gunzipSync(c), 8), rs.map(stored))) throw new Error("kinds: round trip differs");
   return c;
 };
+// A kind's blocks, then its directory, level by level, up to at most ROOT refs.
+const ROOT = Number(process.env.ROOT) || 4;
+const CAP = Number(process.env.CAP) || 32, CAP_BLOCK = Number(process.env.CAP_BLOCK) || 256;
+// What's under a ref, as head columns (js/goblin/columns.js): [types, themes, { key:
+// entries }]. Of several: each key's entries together (and "without it", for those
+// without the key). A key of more than cap values: "some value" for them all.
+const summaryOf = (probes) => {
+  let types = 0, themes = 0;
+  for (const p of probes) { types |= p[2]; themes |= p[3]; }
+  return [types, themes, Object.fromEntries(columnsOf({ probes }))];
+};
+const merged = (list, cap) => {
+  let types = 0, themes = 0;
+  const keys = new Set();
+  for (const [t, th, cols] of list) { types |= t; themes |= th; for (const k in cols) keys.add(k); }
+  const cols = {};
+  for (const k of [...keys].sort()) {
+    const m = new Map();
+    const add = (v, ty, th, nty = ty, nth = th) => {
+      let e = m.get(v);
+      if (!e) m.set(v, (e = [v, 0, 0, 0, 0]));
+      e[1] |= ty; e[2] |= th; e[3] |= nty; e[4] |= nth;
+    };
+    for (const [t, th, c] of list) for (const e of Object.hasOwn(c, k) ? c[k] : [[null, t, th]]) add(...e);
+    let entries = [...m.values()];
+    if (entries.filter((e) => typeof e[0] === "string").length > cap) {
+      const some = [true, 0, 0, 0, 0];
+      entries = entries.filter((e) => { if (typeof e[0] !== "string" && e[0] !== true) return true; for (let i = 1; i < 5; i++) some[i] |= e[i]; return false; });
+      entries.push(some);
+    }
+    cols[k] = entries.map((e) => (e[3] === e[1] && e[4] === e[2] ? e.slice(0, 3) : e));
+  }
+  return [types, themes, cols];
+};
+const boxOf = (boxes) => boxes.reduce((b, x) => [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])], [180, 90, -180, -90]);
+let dirBytes = 0;
+// refs (a level, in spatial order) -> the kind's top refs.
+const treeOf = async (refs) => {
+  for (let level = 1; refs.length > ROOT; level++) {
+    const up = [];
+    let cur = [], n = 0;
+    const flush = async () => {
+      if (!cur.length) return;
+      const bytes = gz(JSON.stringify(cur));
+      up.push([boxOf(cur.map((r) => r[0])), await write(bytes), bytes.length, merged(cur.map((r) => r[3]), CAP), level, []]);
+      dirBytes += bytes.length;
+      cur = [];
+      n = 0;
+    };
+    for (const r of refs) {
+      cur.push(r);
+      n += JSON.stringify(r).length;
+      // (Two refs a piece at least, however big: each level has fewer.)
+      if (n >= DIR && cur.length >= 2) await flush();
+    }
+    await flush();
+    refs = up;
+  }
+  return refs;
+};
 const kinds = [...byKind.keys()].sort();
-const dirs = new Map();
+const entries = [];
 let blocks = 0, blockBytes = 0;
 for (const k of kinds) {
   const list = byKind.get(k).sort((a, b) => a.m - b.m);
@@ -133,7 +181,7 @@ for (const k of kinds) {
     const rs = cur.map((x) => x.r);
     const box = cur.reduce((b, x) => [Math.min(b[0], x.box[0]), Math.min(b[1], x.box[1]), Math.max(b[2], x.box[2]), Math.max(b[3], x.box[3])], [180, 90, -180, -90]);
     const bytes = encode(rs);
-    out.push([box, await write(bytes), bytes.length, headOf(rs, { keys }).probes, cur.flatMap((x) => x.big || [])]);
+    out.push([box, await write(bytes), bytes.length, merged([summaryOf(headOf(rs, { keys }).probes)], CAP_BLOCK), 0, cur.flatMap((x) => x.big || [])]);
     blocks++;
     blockBytes += bytes.length;
     cur = [];
@@ -150,43 +198,14 @@ for (const k of kinds) {
     if (w >= BLOCK) await flush();
   }
   await flush();
-  dirs.set(k, out);
-}
-const entries = [];
-let dirBytes = 0;
-for (const k of kinds) {
-  const probes = headOf(byKind.get(k).map((x) => x.r), { keys }).probes;
-  const d = dirs.get(k);
-  // (A kind of one block: that block, here, without its summary, the kind's own. No
-  // directory to read.)
-  if (d.length === 1) { const [box, at, length, , big] = d[0]; entries.push([k, probes, null, [box, at, length, big]]); continue; }
-  // Else its directory in pieces of neighbouring blocks (in their spatial order), each
-  // of about DIR_KB of JSON, and each piece's box: a small box reads only its own.
-  const pieces = [];
-  let cur = [], n = 0;
-  const flush = async () => {
-    if (!cur.length) return;
-    const box = cur.reduce((b, [x]) => [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])], [180, 90, -180, -90]);
-    const bytes = gz(JSON.stringify(cur));
-    pieces.push([box, await write(bytes), bytes.length]);
-    dirBytes += bytes.length;
-    cur = [];
-    n = 0;
-  };
-  for (const e of d) {
-    cur.push(e);
-    n += JSON.stringify(e).length;
-    if (n >= DIR) await flush();
-  }
-  await flush();
-  entries.push([k, probes, pieces, null]);
+  entries.push([k, await treeOf(out)]);
+  byKind.delete(k);
 }
 await fh.close();
 for (const p of packs) await p.fd.close();
-const othersProbes = [...others.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]);
-const kindsJson = JSON.stringify({ parts, kinds: entries, others: othersProbes });
+const kindsJson = JSON.stringify({ version: 2, parts, kinds: entries });
 await writeFile(`${dir}/kinds.json`, kindsJson);
-index.kinds = { index: "kinds.json" };
+index.kinds = { index: "kinds.json", version: 2 };
 await writeFile(`${dir}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
-console.log(`${kinds.length} kinds, ${blocks} blocks, ${mb(blockBytes)}; directories ${mb(dirBytes)}; kinds.json ${mb(kindsJson.length)} (${mb(gz(kindsJson).length)} gzipped), others ${othersProbes.length} probes`);
+console.log(`${kinds.length} kinds, ${blocks} blocks, ${mb(blockBytes)}; directories ${mb(dirBytes)}; kinds.json ${mb(kindsJson.length)} (${mb(gz(kindsJson).length)} gzipped)`);
