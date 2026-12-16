@@ -12,6 +12,10 @@ When opening issues, PRs, or commenting on them, write like and for humans: they
 
 Open issues and PRs only on repos controlled by cldellow. If there is an upstream, never take actions that trigger automatic noise to them - no `@mentions`, no `owner/repo#N` references to other repos, no maintainer names.
 
+# Links
+
+Put links in your final message, as full https URLs: a `*-chat-map.frfl.workers.dev` preview, or production with its query params.
+
 # External data
 
 You must not use overpass-api.de, geofabrik.de, openstreetmap.fr, bbbike.org or their subdomains. For any other resource, check for an llms.txt at the root that might guide your usage. If you need help to make progress, ask Colin to provide a resource accessible from his own servers.
