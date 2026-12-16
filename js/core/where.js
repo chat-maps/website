@@ -205,9 +205,17 @@ function numberCondition(clause, field) {
 
 /** The values of a category field named in a clause ("us or either", "not townhouse"), of those `among`: an "in" condition, or null. */
 function classCondition(clause, field, among = field.classes || []) {
-  const words = ` ${wordsOf(clause).join(" ")} `;
-  const named = among.filter((c) => c.value !== field.missing && wordsOf(c.label).length && words.includes(` ${wordsOf(c.label).join(" ")} `));
+  // Longest labels first, each taking its words: "local chain" is Local chain, not Chain too.
+  let words = ` ${wordsOf(clause).join(" ")} `;
+  const phrase = (c) => ` ${wordsOf(c.label).join(" ")} `;
+  const named = [];
+  for (const c of among.filter((c) => c.value !== field.missing && wordsOf(c.label).length).sort((a, b) => phrase(b).length - phrase(a).length)) {
+    if (!words.includes(phrase(c))) continue;
+    named.push(c);
+    words = words.split(phrase(c)).join(" | ");
+  }
   if (!named.length) return null;
+  named.sort((a, b) => among.indexOf(a) - among.indexOf(b));
   const others = field.classes.filter((c) => !named.includes(c)).map((c) => c.value);
   // "isn't X": the others (a field's blank too).
   if (NOT.test(clause)) return others.length ? [{ op: "in", value: others }] : null;

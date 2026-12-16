@@ -152,9 +152,10 @@ import capacity from "./capacity/index.js";
 import open from "./open/index.js";
 import skiarea from "./skiarea/index.js";
 import size from "./size/index.js";
+import chain from "./chain/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, skiarea, size, sheet, file];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, chain, skiarea, size, sheet, file];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
