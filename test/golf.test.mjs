@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { holesOf, holeName, parOf } from "../js/plugins/golf/index.js";
+import { holesOf, holeName, parOf, summaryOf, sizeOf } from "../js/plugins/golf/index.js";
 import { fieldsFor, enrichLayer } from "../js/plugins/index.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec } from "../js/core/spec.js";
@@ -19,14 +19,14 @@ test("a course's holes and par are those inside it; a range has none", () => {
   const range = course("The Range", [0.2, 0, 0.3, 0.1]);
   const holes = Array.from({ length: 18 }, (_, i) => hole(i + 1, [4, 3, 5][i % 3], [0.01, 0.005 * (i + 1)]));
   const got = holesOf([rockway, range], [...holes, hole(1, 4, [0.5, 0.5])]); // (one elsewhere)
-  assert.deepEqual(got.get(rockway), { holes: 18, par: 72 });
-  assert.deepEqual(got.get(range), { holes: 0, par: null });
+  assert.deepEqual(got.get(rockway), { holes: 18, par: 72, courses: [], range: false });
+  assert.deepEqual(got.get(range), { holes: 0, par: null, courses: [], range: false });
 });
 
 test("par is left out where a hole doesn't say", () => {
   const c = course("Partly", [0, 0, 0.1, 0.1]);
   const got = holesOf([c], [hole(1, 4, [0.01, 0.01]), hole(2, "yes", [0.01, 0.02])]);
-  assert.deepEqual(got.get(c), { holes: 2, par: null });
+  assert.equal(got.get(c).par, null);
   assert.equal(parOf("4;5"), null);
   assert.equal(parOf(" 3 "), 3);
 });
@@ -34,7 +34,7 @@ test("par is left out where a hole doesn't say", () => {
 test("par is left out where hole numbers repeat: more than one course in one outline", () => {
   const c = course("Doon Valley", [0, 0, 0.1, 0.1]);
   const holes = [...Array.from({ length: 9 }, (_, i) => hole(i + 1, 4, [0.01, 0.005 * (i + 1)])), ...Array.from({ length: 9 }, (_, i) => hole(i + 1, 3, [0.05, 0.005 * (i + 1)]))];
-  assert.deepEqual(holesOf([c], holes).get(c), { holes: 18, par: null });
+  assert.deepEqual(holesOf([c], holes).get(c), { holes: 18, par: null, courses: [], range: false });
 });
 
 test("a hole with no name is named for its number and par", () => {
@@ -73,4 +73,45 @@ test("a class's other words work in the chat: 'hide the driving ranges', 'just t
   await say(b, "golf courses");
   await say(b, "just the driving ranges");
   assert.deepEqual(b.layers[0].where, [{ field: "golf.mapped", op: "in", value: ["no"] }]);
+});
+
+test("a facility's courses, where its holes name them: each one's holes and par", () => {
+  const c = course("Three loops", [0, 0, 0.1, 0.1]);
+  const on = (name, f) => ((f.properties["golf:course:name"] = name), f);
+  const holes = [
+    ...Array.from({ length: 9 }, (_, i) => on("Red", hole(i + 1, 4, [0.01, 0.005 * (i + 1)]))),
+    ...Array.from({ length: 9 }, (_, i) => on("White", hole(i + 1, i ? 4 : 3, [0.05, 0.005 * (i + 1)]))),
+  ];
+  const got = holesOf([c], holes).get(c);
+  assert.equal(got.holes, 18);
+  assert.equal(got.par, null);
+  assert.deepEqual(got.courses, [{ name: "Red", holes: 9, par: 36 }, { name: "White", holes: 9, par: 35 }]);
+  assert.equal(summaryOf(got), "18 holes · Red 9, par 36 · White 9, par 35");
+  // One course named: as if it weren't.
+  const one = holesOf([c], holes.slice(0, 9)).get(c);
+  assert.equal(one.par, 36);
+  assert.equal(summaryOf(one), "9 holes · par 36");
+});
+
+test("a driving range inside a course; one outside isn't its", () => {
+  const c = course("With a range", [0, 0, 0.1, 0.1]);
+  const d = course("Without", [0.2, 0, 0.3, 0.1]);
+  const range = { type: "Feature", properties: { "@type": "way", golf: "driving_range" }, geometry: { type: "Polygon", coordinates: [box([0, 0, 0.02, 0.02])] } }; // (corners on the course's edge)
+  const got = holesOf([c, d], [range, { type: "Feature", properties: { golf: "driving_range" }, geometry: { type: "Point", coordinates: [0.5, 0.5] } }]);
+  assert.equal(got.get(c).range, true);
+  assert.equal(got.get(d).range, false);
+});
+
+test("a course's size, as golfers say it", () => {
+  assert.deepEqual([0, 4, 9, 12, 18, 27, 36].map(sizeOf), [undefined, "other", "9", "other", "18", "27", "27"]);
+});
+
+test("'only courses with a driving range' and 'hide courses with a driving range' are filters", async () => {
+  const say = async (spec, text) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields: (l) => fieldsFor(l) });
+  for (const [text, value] of [["only courses with a driving range", ["yes"]], ["hide courses with a driving range", ["no"]], ["only courses without a driving range", ["no"]]]) {
+    const spec = emptySpec();
+    await say(spec, "golf courses");
+    await say(spec, text);
+    assert.deepEqual(spec.layers[0].where, [{ field: "golf.range", op: "in", value }], text);
+  }
 });

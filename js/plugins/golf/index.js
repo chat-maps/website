@@ -12,43 +12,86 @@
 import { inArea } from "../../core/area.js";
 import { searchBox } from "../skiarea/index.js";
 
-const RULES = [{ golf: "hole" }];
+const RULES = [{ golf: "hole" }, { golf: "driving_range" }];
 const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []);
 const isArea = (g) => g?.type === "Polygon" || g?.type === "MultiPolygon";
 const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
 /** A hole's par: 3, 4, 5 (or 6); null for anything else ("4;5", "yes"). */
 export const parOf = (v) => (/^\s*[3-6]\s*$/.test(String(v ?? "")) ? Number(v) : null);
 
+/** A hole's course, where a facility has several: its golf:course:name ("Red"), else "". */
+const courseOf = (h) => text(h.properties["golf:course:name"]) || "";
+
+/** Holes' par: the sum, if every hole says and no hole number comes twice (else null). */
+function parSum(holes) {
+  let par = 0;
+  const refs = new Set();
+  for (const h of holes) {
+    const p = parOf(h.properties.par);
+    if (!p) return null;
+    par += p;
+    const ref = String(h.properties.ref ?? "").trim();
+    if (ref && refs.has(ref)) return null;
+    refs.add(ref);
+  }
+  return holes.length ? par : null;
+}
+
+// A point well inside a feature, to say which course it's in: a node's own
+// point; an area's outer ring's average (its corners lie on the course's edge).
+function pointOf(g) {
+  if (g?.type === "Point") return g.coordinates;
+  const ring = g?.type === "Polygon" ? g.coordinates[0] : g?.type === "MultiPolygon" ? g.coordinates[0][0] : null;
+  if (!ring?.length) return null;
+  const pts = ring.length > 1 ? ring.slice(0, -1) : ring;
+  return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+}
+
 /**
- * Each course's holes found inside it: Map of course -> { holes, par (the sum
- * of the holes' pars, if every hole says), refs }. A hole counts for the course its
- * middle is in.
+ * Each course's holes found inside it: Map of course -> { holes, par, courses,
+ * range }. A hole counts for the course its middle is in. Where its holes say
+ * which of the facility's courses they're on (golf:course:name) and name more
+ * than one, `courses` has each one's { name, holes, par }, and `par` is left out: their sum means
+ * nothing. So is it where a hole number comes twice: the outline holds more than
+ * one course that the holes don't name (Doon Valley, Kitchener: an 18, a 9 and a
+ * par-3 9). `range`: a driving range (golf=driving_range) is mapped inside.
  */
 export function holesOf(courses, found) {
   const holes = found.filter((f) => f.properties.golf === "hole" && f.properties["@type"] !== "relation" && lineParts(f.geometry).length);
+  const ranges = found.filter((f) => f.properties.golf === "driving_range").map((f) => pointOf(f.geometry)).filter(Boolean);
   const out = new Map();
   for (const c of courses) {
     if (!isArea(c.geometry)) continue;
     const outline = [c.geometry]; // (one array: inArea indexes it once)
-    let n = 0, par = 0, pars = 0;
-    const refs = new Set();
-    let again = false;
-    for (const h of holes) {
+    const inside = holes.filter((h) => {
       const line = lineParts(h.geometry)[0];
-      const mid = line[Math.floor(line.length / 2)];
-      if (!inArea(mid, outline)) continue;
-      n++;
-      const p = parOf(h.properties.par);
-      if (p) { par += p; pars++; }
-      const ref = String(h.properties.ref ?? "").trim();
-      if (ref && refs.has(ref)) again = true;
-      refs.add(ref);
-    }
-    // No par where a hole number comes twice: the outline holds more than one
-    // course (Doon Valley, Kitchener: an 18, a 9 and a par-3 9), and their sum means nothing.
-    out.set(c, { holes: n, par: n && pars === n && !again ? par : null });
+      return inArea(line[Math.floor(line.length / 2)], outline);
+    });
+    const byCourse = new Map();
+    for (const h of inside) byCourse.set(courseOf(h), [...(byCourse.get(courseOf(h)) || []), h]);
+    const several = byCourse.size > 1;
+    out.set(c, {
+      holes: inside.length,
+      par: several ? null : parSum(inside),
+      courses: several ? [...byCourse].map(([name, hs]) => ({ name: name || null, holes: hs.length, par: parSum(hs) })) : [],
+      range: ranges.some((p) => inArea(p, outline)),
+    });
   }
   return out;
+}
+
+const holesText = (n) => `${n} ${n === 1 ? "hole" : "holes"}`;
+
+/** A course's line under its name: "18 holes · par 72"; "27 holes · Red 9, par 36 · White 9, par 35 · …". */
+export function summaryOf(h) {
+  if (!h.holes) return undefined;
+  if (h.courses.length > 1) return [holesText(h.holes), ...h.courses.map((c) => `${c.name || "unnamed"} ${c.holes}${c.par ? `, par ${c.par}` : ""}`)].join(" · ");
+  return [holesText(h.holes), h.par && `par ${h.par}`].filter(Boolean).join(" · ");
+}
+
+/** Its size, as golfers say it: "9", "18", "27" (27 or more), or "other" (fewer, or a count between: often partly mapped). */
+export function sizeOf(n) {
+  return n === 9 || n === 18 ? String(n) : n >= 27 ? "27" : n ? "other" : undefined;
 }
 
 const WHY = "the holes (golf=hole) OpenStreetMap has inside its outline";
@@ -75,17 +118,44 @@ export default {
       colorBy: "colour by holes mapped",
       colorByWhy: "courses with holes mapped green, the others grey",
     },
+    size: {
+      label: "size", why: `${WHY}, counted`, popup: false,
+      classes: [
+        { value: "9", label: "9 holes", color: "#86efac" },
+        { value: "18", label: "18 holes", color: "#16a34a" },
+        { value: "27", label: "27 holes or more", color: "#14532d" },
+        { value: "other", label: "another number of holes", text: "another number of holes: often a course only partly mapped", color: "#fbbf24" },
+      ],
+      breakdown: true,
+      colorBy: "colour by size",
+      colorByWhy: "9-hole courses light green, 18-hole darker, bigger darker still",
+    },
+    range: {
+      label: "driving range", why: "a driving range (golf=driving_range) OpenStreetMap has inside its outline", popup: false,
+      classes: [
+        { value: "yes", label: "has a driving range", words: ["with a driving range", "have a driving range"], color: "#2563eb" },
+        { value: "no", label: "no driving range mapped", words: ["without a driving range", "no driving range", "with no driving range"], color: "#a3a3a3" },
+      ],
+      missing: "no",
+      breakdown: true,
+      colorBy: "colour by driving range",
+      colorByWhy: "courses with a driving range blue, the others grey",
+    },
   },
   async enrich(features, { bbox, osm, set }) {
     const courses = features.filter((f) => isArea(f.geometry));
+    // A course mapped as a point has nothing inside it to find: none of either, for its colour too.
+    for (const f of features) if (!isArea(f.geometry)) { set(f, "mapped", "no"); set(f, "range", "no"); }
     if (!courses.length || !osm) return;
     const boxes = searchBox(courses, bbox);
     const found = boxes.length ? await osm(boxes, RULES) : [];
     for (const [c, h] of holesOf(courses, found)) {
       set(c, "holes", h.holes || undefined);
       set(c, "par", h.par ?? undefined);
-      set(c, "summary", h.holes ? [`${h.holes} ${h.holes === 1 ? "hole" : "holes"}`, h.par && `par ${h.par}`].filter(Boolean).join(" · ") : undefined);
+      set(c, "summary", summaryOf(h));
       set(c, "mapped", h.holes ? "yes" : "no");
+      set(c, "size", sizeOf(h.holes));
+      set(c, "range", h.range ? "yes" : "no");
     }
     return { stats: { golf: found.length } };
   },
