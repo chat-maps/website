@@ -291,7 +291,7 @@ if (!isMainThread) {
     const names = [], addrs = [], lines = [];
     await each(area.tiles.map((k) => [k, multi ? area.box : null]), ([n, a, l]) => { for (const r of n) names.push(r); for (const r of a) addrs.push(r); for (const r of l) lines.push(r); });
     // (Rows as strings sort by their keys: a key has no tab, and a tab sorts before what's in keys.)
-    for (const r of mergeLines(lines)) names.push(r);
+    for (const r of mergeLines(lines.sort())) names.push(r); // (sorted first: which piece stands for a line is not up to which worker was first)
     lines.length = 0;
     const allRows = dedupe(names.sort()); // (sorted first, so which of two alike rows stays is not up to which worker was first)
     names.length = 0;
