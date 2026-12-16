@@ -1875,7 +1875,8 @@ const markerCache = new WeakMap();
 function markerSource(fc, style) {
   const width = style.width;
   if (!fc || !marksSmallAreas(style)) return { type: "FeatureCollection", features: [] };
-  const key = `${map.getZoom().toFixed(2)} ${width}`;
+  // (And the colouring: the dots carry their areas' colours, js/core/markers.js.)
+  const key = `${map.getZoom().toFixed(2)} ${width} ${style.colorBy} ${JSON.stringify(style.bins)}`;
   const hit = markerCache.get(fc);
   if (hit?.key === key) return hit.data;
   const data = smallAreaMarkers(fc, (c) => { const q = map.project(c); return [q.x, q.y]; }, markerSize(width));
