@@ -208,7 +208,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const tileAt = new Map(index.tiles.map((t, i) => [t.tip, i]));
   const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0)];
   const colIndex = () => cached("cols", async () => {
-    const r = await fetchFn(`${base}/${index.columns.index}`);
+    const r = await fetchFn(`${base}/${index.columns.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
     return r.json();
   });
@@ -236,7 +236,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1) && fileOf(list[b + 1]) === file) b++;
       const start = blocks[list[a]][2], end = blocks[list[b]][2] + blocks[list[b]][3];
       const from = start - file.start;
-      const r = fetchFn(`${base}/${file.file}?r=${from}-${end - start}`, { headers: { Range: `bytes=${from}-${from + end - start - 1}` } })
+      const r = fetchFn(`${base}/${file.file}?r=${from}-${end - start}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`, { headers: { Range: `bytes=${from}-${from + end - start - 1}` } })
         .then(async (res) => { if (res.status !== 206) throw new Error(`goblin: columns: HTTP ${res.status}`); return new Uint8Array(await res.arrayBuffer()); });
       for (let i = a; i <= b; i++) {
         const [, , at, length] = blocks[list[i]];
