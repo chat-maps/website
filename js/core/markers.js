@@ -32,7 +32,8 @@ export function smallAreaMarkers(fc, project, maxPx) {
     const p = f.properties || {};
     out.push({
       type: "Feature",
-      properties: { ...(p["@type"] ? { _ref: `${p["@type"]}/${p["@id"]}` } : {}), ...(ownColor(p) ? { _colour: ownColor(p) } : {}) },
+      // (Its colour as the area's: its OSM colour, or its class's when coloured by a field: _c.)
+      properties: { ...(p["@type"] ? { _ref: `${p["@type"]}/${p["@id"]}` } : {}), ...(ownColor(p) ? { _colour: ownColor(p) } : {}), ...(p._c ? { _c: p._c } : {}) },
       geometry: { type: "Point", coordinates: [(w + e) / 2, (s + n) / 2] },
     });
   }
