@@ -98,7 +98,9 @@ export function swatchColors(style, fc, fields) {
   const field = style.colorBy && fieldByKey(style.colorBy, fields);
   // A number field's ranges, low to high (shaded areas: a choropleth), without "no data".
   if (field?.type === "number" && field.classes) return field.classes.filter((c) => c.value !== NO_DATA.value).map((c) => c.color);
-  if (field?.order === "classes" || (style.dots && field?.classes)) return classesPresent(fc, field).slice(0, 3).map((c) => c.color);
+  // Coloured by a field's classes: the first few classes' colours, not the layer's own,
+  // which nothing is drawn in.
+  if (field?.classes) return classesPresent(fc, field).slice(0, 3).map((c) => c.color);
   return ownColoured(style) ? ownColors(fc) : [];
 }
 
@@ -133,7 +135,9 @@ export function ownColors(fc) {
  */
 const HEAT_NUM = new Intl.NumberFormat("en");
 export function swatchSVG(kind, style, colors = []) {
-  const { color, width = 2, dash, fill } = style;
+  const { width = 2, dash, fill } = style;
+  // (Coloured by a field with one class drawn: that class's colour.)
+  const color = colors.length === 1 && !style.heat && !style.shade ? colors[0] : style.color;
   // A heatmap, or shaded areas coloured by a figure: its colours side by side, low to high.
   const stripes = (cs) => cs.map((c, i) => `<rect x="${1 + (i * 16) / cs.length}" y="3" width="${16 / cs.length}" height="12" fill="${c}"/>`).join("");
   if (style.heat) return stripes(NUMBER_COLORS);
@@ -144,6 +148,8 @@ export function swatchSVG(kind, style, colors = []) {
     const cs = colors.length ? colors : [color];
     return [[5, 6], [12, 4.5], [9, 10], [14, 12], [4.5, 13.5], [10, 15]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2" fill="${cs[i % cs.length]}"/>`).join("");
   }
+  // Points coloured by a field: a dot of each of its first classes' colours.
+  if (kind === "point" && colors.length > 1) return [[6, 6.5], [12, 6.5], [9, 12]].slice(0, colors.length).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${colors[i]}" stroke="#fff" stroke-width="1"/>`).join("");
   if (kind === "point") return `<circle cx="9" cy="9" r="${Math.min(width + 2.5, 6)}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
   if (kind === "line") {
     const cs = colors.length ? colors : [color];
@@ -154,6 +160,8 @@ export function swatchSVG(kind, style, colors = []) {
   if (fill === false && style.outline === false) return `<text x="9" y="13.5" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="${labelColor(color)}">A</text>`;
   const stroke = style.outline === false ? `stroke="none"` : `stroke="${color}" stroke-width="${Math.min(Math.max(width, 1), 2.5)}"${da}`;
   if (style.shade) return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${color}" fill-opacity="${SHADE_OPACITY}" stroke="${color}" stroke-width="1"/>`;
+  // Areas coloured by a field: its first classes' colours side by side.
+  if (colors.length > 1) return colors.map((c, i) => `<rect x="${2 + (i * 14) / colors.length}" y="3" width="${14 / colors.length}" height="12" fill="${fill === false ? "none" : c}" fill-opacity="0.35" stroke="${c}" stroke-width="1.5"/>`).join("");
   return `<rect x="2" y="3" width="14" height="12" rx="2" fill="${fill === false ? "none" : color}" fill-opacity="0.25" ${stroke}/>`;
 }
 
