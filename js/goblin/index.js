@@ -14,7 +14,7 @@ import { needFromColumns, BIG } from "./columns.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
-const COLUMN_TILES = 200;
+const COLUMN_TILES = 25;
 const ROUTES = 1 << THEMES.indexOf("routes");
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
