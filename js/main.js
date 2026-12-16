@@ -2681,7 +2681,18 @@ const mapSettled = () => new Promise((resolve) => {
 async function showElapsed(t0, since) {
   await mapSettled();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
-  say("sys", `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}${readNote(takeReadTime())}${stepsNote(takeStepTimes())}`, { keep: false });
+  const text = `⏱ ${s} s ${since} until the map settled (${usingGoblin() ? "goblin sidecar" : "GOB"})${trafficNote(takeTraffic())}${readNote(takeReadTime())}${stepsNote(takeStepTimes())}`;
+  const m = say("sys", text, { keep: false });
+  // Tapped: copied, to paste the timing somewhere (handy on a phone).
+  m.classList.add("copyable");
+  m.title = "Tap to copy";
+  m.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      m.textContent = `${text} · copied`;
+      setTimeout(() => { m.textContent = text; }, 1500);
+    } catch {}
+  });
 }
 // How long the map data's queries were under way (any of them; "reading 2.1 s").
 const readNote = (ms) => (ms >= 50 ? ` · reading ${(ms / 1000).toFixed(1)} s` : "");
