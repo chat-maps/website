@@ -85,7 +85,7 @@ const HASHES: i64 = 6;
 
 // (In JS, `(b >>> 0) | 1` is a signed 32-bit number: for half the words b is negative,
 // some bits (a + i * b) % m are too, and setting a typed array's bytes[negative] does
-// nothing. themesNamed reads them the same way, so only those bits go unused.)
+// nothing. themesNamed skips them too, so only those bits go unused.)
 fn hashes(word: &str) -> (i64, i64) {
     let (mut a, mut b): (u32, u32) = (2166136261, 5381);
     for c in word.encode_utf16() {

@@ -66,7 +66,10 @@ function bloom(set) {
   for (const w of set) for (const bit of bitsOf(w, m)) bytes[bit >> 3] |= 1 << (bit & 7);
   return bytes;
 }
-const has = (bytes, word) => bitsOf(word, bytes.length * 8).every((bit) => (bytes[bit >> 3] >> (bit & 7)) & 1);
+// (For about 4 in 10 words some bits come out negative, (a + i * b) % m with b
+// negative: bloom sets none of those, so they say nothing here either; read as
+// unset, they had the word missing wherever it was, #331.)
+const has = (bytes, word) => bitsOf(word, bytes.length * 8).every((bit) => bit < 0 || (bytes[bit >> 3] >> (bit & 7)) & 1);
 function toBase64(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);

@@ -232,3 +232,21 @@ test("goblin: quick \"deepest\" reads only the deepest tiles, for What's here's 
   assert.deepEqual(asked.filter((u) => u.includes("/tiles/")), ["base/tiles/1.json.gz"]);
   assert.ok((await ids({})).includes("node/60"));
 });
+
+test("goblin themes: a name's Bloom filter finds every name it holds (#331)", async () => {
+  const { THEMES, headOf, themesNamed, themeOf } = await import("../js/goblin/themes.js");
+  // "egg fountain" is one of the ~4 in 10 entries with bits that come out negative.
+  const names = ["Egg Fountain", "Iron Horse Trail", "Walter Bean Grand River Trail", "Matter of Taste", "Laurel Creek", "Silver Lake", "Columbia Lake", "Dana Porter Library"];
+  const recs = names.map((name, i) => ({ t: "n", id: i + 1, tags: { amenity: "cafe", alt_name: name }, p: [0, 0] }));
+  const head = headOf(recs, { keys: new Set(["amenity"]) });
+  const bit = 1 << themeOf(recs[0]);
+  assert.ok(THEMES.length > 1);
+  for (const name of names) {
+    const ws = name.toLowerCase().split(" ");
+    for (let i = 0; i < ws.length; i++) for (let j = i + 1; j <= Math.min(ws.length, i + 2); j++) {
+      const part = ws.slice(i, j).join(" ");
+      assert.ok(themesNamed(head, [part]) & bit, `"${part}" is found`);
+    }
+    assert.ok(themesNamed(head, [name], true) & bit, `"${name}" is found whole`);
+  }
+});
