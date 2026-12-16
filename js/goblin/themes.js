@@ -33,7 +33,7 @@ export function themeOf(r) {
 }
 
 // Keys whose values a probe never keeps: names, addresses, references, notes.
-const DESCRIPTIVE = /^(addr:|name|alt_name|old_name|official_name|short_name|loc_name|source|check_date|opening_hours|note|description|website|phone|email|wikidata|wikipedia|ref|operator|brand|survey|fixme|start_date|height|level|gtfs|network:wikidata|operator:wikidata|brand:wikidata|building:levels)/;
+export const DESCRIPTIVE = /^(addr:|name|alt_name|old_name|official_name|short_name|loc_name|source|check_date|opening_hours|note|description|website|phone|email|wikidata|wikipedia|ref|operator|brand|survey|fixme|start_date|height|level|gtfs|network:wikidata|operator:wikidata|brand:wikidata|building:levels)/;
 export const MIN_USES = 10;
 // A value from a tag's vocabulary (leisure=swimming_pool, surface=compacted, a ;-list
 // of them): kept however rare, as layers ask for them. Free text and numbers are kept

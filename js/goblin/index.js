@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { decodeTile, codeArea } from "./codec.js";
-import { THEMES, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
+import { THEMES, DESCRIPTIVE, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -286,7 +286,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const needsFromColumns = async (tiles, filter, reads) => {
     const columns = new Map(); // key -> tile -> entries
     // The keys the filter says it reads, at once; then any others it reads, as found.
-    const load = (keys) => Promise.all(keys.map(async (k) => columns.set(k, await loadColumn(k, tiles, reads))));
+    // (A key heads never keep the values of, as name: its column says only where it's
+    // found. Not read: "maybe, with any value, or without it", everywhere.)
+    const maybe = (t) => { const [types, themes] = allOf(byTip.get(t.tip)); return [[true, types, themes], [null, types, themes]]; };
+    const load = (keys) => Promise.all(keys.map(async (k) => columns.set(k, DESCRIPTIVE.test(k) ? new Map(tiles.map((t) => [t.tip, maybe(t)])) : await loadColumn(k, tiles, reads))));
     if (Array.isArray(filter.keys)) await load(filter.keys.filter((k) => typeof k === "string"));
     for (;;) {
       const missing = new Set();
@@ -380,8 +383,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
       // A big box: the head columns, where the sidecar has them, say what each tile needs.
       const colReads = [];
-      const fromColumns = index.columns && format.packed && !everything && !names && tiles.length >= columns
-        ? await needsFromColumns(tiles, filter, colReads) : null;
+      // (Only for the tiles whose heads aren't read already: a head, once read, answers
+      // every query, a column only its key's.)
+      const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
+      const fromColumns = index.columns && !everything && !names && unread.length >= columns
+        ? await needsFromColumns(unread, filter, colReads) : null;
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       stats.reads.push(...colReads);
       // bytes, downloaded, requests: from reads (the part read here since the last count).
