@@ -14,6 +14,7 @@ import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS } from "./kinds.js";
 import { decodeTiles } from "./tilesbin.js";
 import { partsOf, partAt } from "./parts.js";
+import { edgeMetres } from "./edge.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -76,6 +77,18 @@ const GAP = 16384;
 // A feature's geometry: its kept shape, else its coarse outline (for below zoom 14, or
 // its @wz, where the tiles leave small things out: "_ov", js/main.js), else its label
 // point (a lake drawn from the tiles from its @wz: a dot only before, js/main.js).
+// Whether any of `points` is within `tol` metres (and a little: the outline's and the
+// points' rounding) of the edge of `o` (in its box, so widened).
+function nearEdge(o, box, tol, points) {
+  const m = tol * 1.1 + 5, dy = m / 110000;
+  for (const p of points) {
+    const dx = dy / Math.max(0.01, Math.cos((p[1] * Math.PI) / 180));
+    if (p[0] < box[0] - dx || p[0] > box[2] + dx || p[1] < box[1] - dy || p[1] > box[3] + dy) continue;
+    if (edgeMetres(p, o) <= m) return true;
+  }
+  return false;
+}
+
 function setShape(f, g, o, p) {
   if (!g && o) f.properties._ov = true;
   f.geometry = g || o || { type: "Point", coordinates: p };
@@ -535,9 +548,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const records = await cached(`${c.pre}b${at}|f${fid}`, async () => decodeTile(await got.get(`${c.pre}b${at}`), format.codec, keep));
           progress(++done, total);
           const big = new Map();
-          for (const [type, id, kind, start, length] of list) {
+          for (const [type, id, kind, start, length, tol] of list) {
             if (!big.has(type + id)) big.set(type + id, []);
-            big.get(type + id).push({ kind, start, length });
+            big.get(type + id).push({ kind, start, length, ...(tol !== undefined && { tol }) });
           }
           return { records, big };
         })));
@@ -590,7 +603,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // not huge shapes), stats } (what it reads to say: heads or columns, directories).
     // areas: only named areas are wanted ("what's this in?"): where the sidecar has
     // the named-areas copy, read from it alone, not the tiles.
-    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, onProgress, signal } = {}) {
+    // coarse: points ([lon, lat]) whether each is in an area is all that's wanted of a
+    // huge one's shape: its simplified outline, where it has one (the named-areas copy's,
+    // tools/goblin/simplify.mjs), unless one of them is within its error of its edge
+    // ("@coarse": that error, in metres), not the outline read whole.
+    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, onProgress, signal } = {}) {
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const onlyAreas = areas && hasAreas && !everything && !names;
       const all = onlyAreas ? [] : boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
@@ -689,7 +706,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.get(key);
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
-          if (huge) shapes.push([f, r, huge]);
+          if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {
+            setShape(f, null, r.o, r.p);
+            f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
+            stats.coarse = (stats.coarse || 0) + 1;
+          } else if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
           out.push(f);
         }
