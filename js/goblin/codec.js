@@ -349,8 +349,17 @@ function decodeColumns(bytes, version) {
   const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v8 = version >= 8, streams = v3 ? STREAMS3 : STREAMS;
   const reader = (start) => {
     const r = { p: start };
-    r.uv = () => { let v = 0, s = 1, c; do { c = bytes[r.p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
-    r.sv = () => { const v = r.uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };
+    // (Most are one or two bytes: those read with integer math, the rest as before.)
+    r.uv = () => {
+      const c = bytes[r.p];
+      if (c < 128) { r.p++; return c; }
+      const d = bytes[r.p + 1];
+      if (d < 128) { r.p += 2; return (c & 127) | (d << 7); }
+      let v = 0, s = 1, x;
+      do { x = bytes[r.p++]; v += (x & 127) * s; s *= 128; } while (x & 128);
+      return v;
+    };
+    r.sv = () => { const v = r.uv(); return v < 0x80000000 ? (v >>> 1) ^ -(v & 1) : v % 2 ? -(v + 1) / 2 : v / 2; };
     r.u8 = () => bytes[r.p++];
     return r;
   };
