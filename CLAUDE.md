@@ -12,9 +12,9 @@ When opening issues, PRs, or commenting on them, write like and for humans: they
 
 Open issues and PRs only on repos controlled by cldellow. If there is an upstream, never take actions that trigger automatic noise to them - no `@mentions`, no `owner/repo#N` references to other repos, no maintainer names.
 
-# Links
+# Talking to Colin
 
-Put links in your final message, as full https URLs: a `*-chat-map.frfl.workers.dev` preview, or production with its query params.
+Colin reads only your final message, not text written between tool calls. Anything you mean him to read goes there: answers, drafts, questions, what you did and why, and links as full https URLs (a `*-chat-map.frfl.workers.dev` preview, or production with its query params). Don't count anything he hasn't seen as agreed to.
 
 # External data
 
