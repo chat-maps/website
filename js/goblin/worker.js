@@ -14,7 +14,7 @@
 
 import { openGoblin } from "./index.js";
 import { hintsOf } from "./themes.js";
-import { makeFilter } from "../core/filters.js";
+import { filterFor } from "../core/filters.js";
 import { keepInArea } from "../core/area.js";
 import { planned } from "./plan.js";
 
@@ -39,7 +39,7 @@ self.onmessage = async ({ data: m }) => {
       running.set(m.id, abort);
       const onProgress = (progress) => self.postMessage({ id: m.id, progress });
       const { filter, area, ...q } = m.q;
-      const fc = await goblin.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
+      const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
       result = keepInArea(fc, area);

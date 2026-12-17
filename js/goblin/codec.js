@@ -345,7 +345,7 @@ export function encodeTile(records, version = 1, options) {
 
 // ---------- reading ----------
 
-function decodeColumns(bytes, version) {
+function decodeColumns(bytes, version, keep) {
   const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v8 = version >= 8, streams = v3 ? STREAMS3 : STREAMS;
   const reader = (start) => {
     const r = { p: start };
@@ -391,12 +391,18 @@ function decodeColumns(bytes, version) {
   streams.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
   const vals = S.vals;
   const { flags, ids, pts, boxes, shape, coords, members } = S;
-  const out = new Array(count);
+  const out = keep ? [] : new Array(count);
+  const SKIPPED = {}; // (a record not kept: what's read for it, thrown away)
+  const scratch = keep ? new Array(sets.length) : null;
   const lastId = [0, 0, 0];
   let px = 0, py = 0, cx = 0, cy = 0;
   let w, s, e, n, first; // while reading a record's shape: its box, and whether it has a coordinate yet
+  // skipping: a record not kept, its shape read past (its coordinates still summed, as
+  // the next ones are from them), nothing made.
+  let skipping = false;
   const coord = (step = 1) => {
     cx += step * coords.sv(); cy += step * coords.sv();
+    if (skipping) { if (first) { first = false; px = cx; py = cy; } return null; }
     if (cx < w) w = cx; if (cx > e) e = cx; if (cy < s) s = cy; if (cy > n) n = cy;
     if (first) { first = false; px = cx; py = cy; }
     return [cx / Q, cy / Q];
@@ -406,12 +412,14 @@ function decodeColumns(bytes, version) {
     if (v5 && u & 4) {
       const angle = shape.uv();
       coord();
+      if (skipping) { for (let i = 0; i < k - 2; i++) coords.sv(); return null; }
       const x0 = cx, y0 = cy, d = new Array(k - 2);
       for (let i = 0; i < k - 2; i++) d[i] = coords.sv();
       const c = squareRing(x0, y0, angle, d);
       for (const [lon, lat] of c) { const x = q(lon), y = q(lat); if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
       return c;
     }
+    if (skipping) { for (let i = 0; i < k; i++) if (coarse && i) coord(2); else coord(); return null; }
     const c = new Array(closed ? k + 1 : k);
     for (let i = 0; i < k; i++) c[i] = coarse && i ? coord(2) : coord();
     if (closed) c[k] = [c[0][0], c[0][1]];
@@ -433,13 +441,18 @@ function decodeColumns(bytes, version) {
     const id = (lastId[t] += ids.sv());
     const si = S.sets.uv();
     let tags = sets[si];
+    // (Filtering: a record's own tags filled in one object per set, used again, and
+    // copied only for a record kept.)
+    const own = keys || numKeys[si];
+    const into = !own ? null : keep ? (scratch[si] ||= keys ? {} : { ...tags }) : keys ? {} : { ...tags };
     if (keys) {
-      const t = {};
-      if (v8) for (const k of tags) { const v = vals.uv(); t[k] = v % 2 ? String((v - 1) / 2) : strings[v / 2]; }
-      else for (const k of tags) t[k] = strings[vals.uv()];
-      tags = t;
-    } else if (numKeys[si]) { tags = { ...tags }; for (const k of numKeys[si]) tags[k] = String(vals.uv()); }
-    const r = { t: TYPES[t], id, tags };
+      if (v8) for (const k of tags) { const v = vals.uv(); into[k] = v % 2 ? String((v - 1) / 2) : strings[v / 2]; }
+      else for (const k of tags) into[k] = strings[vals.uv()];
+    } else if (own) for (const k of numKeys[si]) into[k] = String(vals.uv());
+    if (own) tags = into;
+    skipping = !!keep && !keep(tags, TYPES[t], id);
+    if (keep && own && !skipping) tags = { ...tags };
+    const r = skipping ? SKIPPED : { t: TYPES[t], id, tags };
     if (f & 32) {
       w = s = Infinity; e = n = -Infinity; first = true;
       r.g = geom();
@@ -448,8 +461,8 @@ function decodeColumns(bytes, version) {
     } else {
       if (evenPoints) { px = down(px) + 2 * pts.sv(); py = down(py) + 2 * pts.sv(); } else { px += pts.sv(); py += pts.sv(); }
       cx = px; cy = py;
-      r.p = [px / Q, py / Q];
-      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); r.b = [(px - bw) / Q, (py - bs) / Q, (px + be) / Q, (py + bn) / Q]; }
+      if (!skipping) r.p = [px / Q, py / Q];
+      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); if (!skipping) r.b = [(px - bw) / Q, (py - bs) / Q, (px + be) / Q, (py + bn) / Q]; }
     }
     const tl = (f >> 3) & 3;
     if (tl === 3) r.pt = boxes.uv();
@@ -464,18 +477,25 @@ function decodeColumns(bytes, version) {
     }
     if (f & 64) r.o = geom();
     if (f & 128) {
-      const k = members.uv(), m = new Array(k);
-      let last = 0;
-      for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, strings[Math.floor(tr / 3)]]; }
-      r.m = m;
+      const k = members.uv();
+      if (skipping) for (let j = 0; j < k; j++) { members.uv(); members.sv(); }
+      else {
+        const m = new Array(k);
+        let last = 0;
+        for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, strings[Math.floor(tr / 3)]]; }
+        r.m = m;
+      }
     }
-    out[i] = r;
+    if (keep) { if (!skipping) out.push(r); } else out[i] = r;
   }
   return out;
 }
 
-export function decodeTile(bytes, version = 1) {
-  if (version >= 2) return decodeColumns(bytes, version);
+/** A tile's (or chunk's) records. keep(tags, type, id): if given, only the records it
+ *  keeps, the others' shapes read past without being made (most of a query's, #344). */
+export function decodeTile(bytes, version = 1, keep = null) {
+  if (version >= 2) return decodeColumns(bytes, version, keep);
+  if (keep) return decodeTile(bytes, version).filter((r) => keep(r.tags, r.t, r.id));
   let p = 0;
   const uv = () => { let v = 0, s = 1, c; do { c = bytes[p++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; };
   const sv = () => { const v = uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };

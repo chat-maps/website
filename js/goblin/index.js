@@ -59,7 +59,7 @@ function setShape(f, g, o, p) {
 // on a phone, Utah's hospitals 3.0 s -> 2.6 s, cities a tie with less read); Infinity: never.
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 512, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -82,6 +82,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       while (cache.size > cacheSize) cache.delete(cache.keys().next().value);
     }
     return p;
+  };
+  // A query's filter, as decodeTile's keep (a record's shape made only if kept, #344), and
+  // its number, for the records it kept from a chunk, cached apart from the chunk's bytes.
+  const keeps = new WeakMap();
+  let filters = 0;
+  const keepOf = (filter) => {
+    let k = keeps.get(filter);
+    if (!k) keeps.set(filter, (k = { id: ++filters, keep: (tags, t, id) => filter(tags, TYPES[t], id) }));
+    return k;
   };
   const bustQ = () => (bust ? `?b=${Math.random().toString(36).slice(2)}` : "");
   // A range of the pack: { bytes, fromCache }. Each range has its own address (?r=…,
@@ -184,8 +193,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const themeBytes = (t, need) => unitsOf(t).reduce((n, [, , m, bit]) => n + (need & bit && !(t.pieces && bit === 1) ? m : 0), 0);
   // A theme bit asked for without its pieces' (a head's name filters, way names): all of them.
   const widen = (t, need) => (t.pieces && need & 1 ? need | pieceBits(t.pieces) : need);
-  const loadThemes = async (t, need, reads) => {
+  const loadThemes = async (t, need, reads, filter) => {
     const units = unitsOf(t);
+    const { id: fid, keep } = keepOf(filter);
+    // (A chunk's records this filter keeps, from its bytes.)
+    const keptFrom = (key, bytes) => cached(`${key}|f${fid}`, async () => decodeTile(await bytes, format.codec, keep));
     // (A poi piece is asked for by its bit; poi's own says nothing, without one.)
     const want = units.map(([, , , bit]) => !!(need & bit) && !(t.pieces && bit === 1));
     const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
@@ -216,7 +228,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const [key, at, n] = units[i];
         if (cache.has(key)) { run.push([`${base}|${key}+`, n, true, 0]); continue; } // (in the span, read before: again)
         const from = at - start;
-        const p = cached(key, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + n)), format.codec));
+        const p = cached(key, async () => gunzipBytes((await read).bytes.subarray(from, from + n)));
         if (want[i]) parts[i] = p;
         run.push([`${base}|${key}`, n, true, run.length ? 0 : 1]); // (one request for the run)
       }
@@ -224,7 +236,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       bytes += length;
       a = b;
     }
-    return { records: (await Promise.all(parts.map((p) => p || []))).flat(), bytes };
+    return { records: (await Promise.all(parts.map((p, i) => (p ? keptFrom(units[i][0], p) : [])))).flat(), bytes };
   };
   // A tile's huge shapes, read apart (tools/goblin/themed.mjs): "w123" -> [{ kind, start, length }].
   const bigsOf = (t, head) => {
@@ -394,7 +406,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (plan) return { records: [], need, bytes: themeBytes(t, need) };
       // (Its huge shapes, read beside its themes.)
       const bigs = t.big ? bigsFromColumns(t, reads).then((b) => { if (!noHuge) bigsEarly(b, filter, bbox, reads); return b; }) : null;
-      const r = await loadThemes(t, need, reads);
+      const r = await loadThemes(t, need, reads, filter);
       return { records: r.records, need, big: await bigs };
     }
     const useWays = ways && !everything && t.wayNames > 0;
@@ -405,7 +417,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (plan) return { records: [], need, bytes: themeBytes(t, need) };
     const big = bigsOf(t, h.head);
     if (need && !noHuge) bigsEarly(big, filter, bbox, reads);
-    const r = await loadThemes(t, need, reads);
+    const r = await loadThemes(t, need, reads, filter);
     return { records: r.records, need, big };
   };
   // ---------- the by-kind copy (tools/goblin/kinds.mjs) ----------
@@ -486,9 +498,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (blocks.length && !plan) {
         total += blocks.length;
         progress(done, total);
-        const got = kindReads(files, blocks.map(([, at, length]) => ({ key: `kb${at}`, at, length })), (bytes) => decodeTile(bytes, format.codec), reads);
+        const got = kindReads(files, blocks.map(([, at, length]) => ({ key: `kb${at}`, at, length })), (bytes) => bytes, reads);
+        const { id: fid, keep } = keepOf(filter);
         out.push(Promise.all(blocks.map(async ([, at, , , , list]) => {
-          const records = await got.get(`kb${at}`);
+          const records = await cached(`kb${at}|f${fid}`, async () => decodeTile(await got.get(`kb${at}`), format.codec, keep));
           progress(++done, total);
           const big = new Map();
           for (const [type, id, kind, start, length] of list) {
