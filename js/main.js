@@ -40,6 +40,7 @@ import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
 import { layerSummary, sortItems, bboxOf, pointOn, inBox, thingCount } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
+import { startCenter } from "./core/start.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { ofmWalkways, OFM_GRAPH, readTiles, tilesOver, tileShapes } from "./core/ofmways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
@@ -279,7 +280,7 @@ const shadeBefore = baseStyle.layers.find((l) => l.type === "line" || l.type ===
 
 const map = new maplibregl.Map({
   container: "map",
-  center: [-80.49, 43.45],
+  center: startCenter(document.querySelector('meta[name="near"]')?.content), // (a saved map's view, once opened, over it)
   zoom: 11,
   attributionControl: false, // ours, below: it also credits the timetables
 

@@ -110,3 +110,34 @@ test("a table from before source_id gets it, and the miss is still kept", async 
   assert.ok(db.ran.some((s) => s.sql === "ALTER TABLE misses ADD COLUMN source_id TEXT"));
   assert.equal(db.ran.find((s) => s.sql.startsWith("INSERT")).args[4], "2001:db8:1::/48");
 });
+
+// ---------- GET /map: the visitor's rough place (issue #338) ----------
+const PAGE = '<!doctype html>\n<html>\n<head>\n  <meta charset="utf-8" />\n</head>\n<body></body>\n</html>\n';
+const assets = (seen = []) => ({ fetch: async (r) => { seen.push(r); return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", etag: '"abc"', "cache-control": "public, max-age=0, must-revalidate" } }); } });
+const visit = (cf, init = {}) => { const r = new Request("https://www.furfle.com/map", init); Object.defineProperty(r, "cf", { value: cf }); return r; };
+
+test("the map's page has Cloudflare's guess of where the visitor is, to 0.01°, and isn't kept", async () => {
+  const seen = [];
+  const res = await worker.fetch(visit({ longitude: "2.35222", latitude: "48.85661", city: "Paris" }, { headers: { "if-none-match": '"abc"' } }), { ASSETS: assets(seen) });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /<head>\n  <meta name="near" content="2\.35,48\.86" \/>/);
+  assert.doesNotMatch(html, /Paris/);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("etag"), null);
+  // (The whole page asked for, not a 304 for what the browser has.)
+  assert.equal(seen[0].headers.get("if-none-match"), null);
+});
+
+test("without a guess, the map's page is as it is", async () => {
+  for (const cf of [undefined, {}, { longitude: "0", latitude: "0" }, { longitude: "x", latitude: "43" }, { longitude: "200", latitude: "43" }]) {
+    const html = await (await worker.fetch(visit(cf), { ASSETS: assets() })).text();
+    assert.doesNotMatch(html, /name="near"/, JSON.stringify(cf));
+  }
+});
+
+test("a redirect or a miss for /map is passed on", async () => {
+  const env = { ASSETS: { fetch: async () => new Response(null, { status: 307, headers: { location: "/map" } }) } };
+  const res = await worker.fetch(visit({ longitude: "2.35", latitude: "48.86" }), env);
+  assert.equal(res.status, 307);
+});
