@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
+import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, namedLayer, mostlyNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -2893,7 +2893,15 @@ async function onSend() {
       if (outlinesLoading) await outlinesLoading;
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
-      // (Things that may be a name only if that's most of a name: mostlyNamed.)
+      // From the name index, if it has the name: a block or two, not every tile of the
+      // area. Else the tiles: routes aren't in it (the ixpress). (Things that may be a
+      // name only if that's most of a name: mostlyNamed.)
+      if (names) {
+        let fs = await names.named(name, { bbox: state.spec.bbox, area }).catch((err) => (logEvent("error", `name index: ${err.message}`), []));
+        if (maybe) fs = fs.filter((f) => mostlyNamed(name, f.properties));
+        namesRead(`“${name}”: ${fs.length} features of that name`);
+        if (fs.length) return namedLayer(name, fs, { like });
+      }
       return findNamed(name, state.spec.bbox, { area, mostly: maybe, like });
     };
     // A place to pin by name, from the name index (#334): else as "show …" looks.
