@@ -242,7 +242,7 @@ test("goblin themes: a name's Bloom filter finds every name it holds (#331), wit
   const bit = 1 << themeOf(recs[0]);
   assert.ok(THEMES.length > 1);
   for (const nameHash of [1, 2]) {
-    const head = headOf(recs, { keys: new Set(["amenity"]), nameHash });
+    const head = headOf(recs, { keys: new Set(["amenity"]), blooms: true, nameHash });
     for (const name of names) {
       const ws = name.toLowerCase().split(" ");
       for (let i = 0; i < ws.length; i++) for (let j = i + 1; j <= Math.min(ws.length, i + 2); j++) {
@@ -255,7 +255,7 @@ test("goblin themes: a name's Bloom filter finds every name it holds (#331), wit
   // Hash 2 uses every bit: of names not there, fewer "maybe"s.
   const many = Array.from({ length: 300 }, (_, i) => ({ t: "n", id: i + 1, tags: { amenity: "cafe", name: `Place ${i * 7919}` }, p: [0, 0] }));
   const absent = Array.from({ length: 2000 }, (_, i) => `Elsewhere ${i}`);
-  const maybes = (nameHash) => { const head = headOf(many, { keys: new Set(["amenity"]), nameHash }); return absent.filter((n) => themesNamed(head, [n], true, nameHash) & bit).length; };
+  const maybes = (nameHash) => { const head = headOf(many, { keys: new Set(["amenity"]), blooms: true, nameHash }); return absent.filter((n) => themesNamed(head, [n], true, nameHash) & bit).length; };
   assert.ok(maybes(2) < maybes(1), `${maybes(2)} against ${maybes(1)}`);
 });
 
