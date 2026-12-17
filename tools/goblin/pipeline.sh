@@ -4,8 +4,9 @@
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, their
-# head columns (goblin-rs columns, as tools/goblin/columns.mjs, #333), the name index
-# (goblin-rs names, by the areas of tools/goblin/areas.mjs), upload. The name index goes
+# head columns (goblin-rs columns, as tools/goblin/columns.mjs, #333), its street crossings
+# (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
+# tools/goblin/areas.mjs, with the crossings), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
@@ -102,6 +103,12 @@ if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpat
   step columns "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
 fi
 
+# Where streets meet, from the GOB (#350): for the name index's cross table.
+if [ ! -s "$WORK/crossings.tsv" ]; then
+  step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part" > "$WORK/crossings.log"
+  mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"
+fi
+
 # The index's tiles in tiles.bin, last (#329): small to download.
 if node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
   step tilesbin node "$REPO/tools/goblin/tilesbin.mjs" "$WORK/themed" > "$WORK/tilesbin.log" 2>&1
@@ -119,7 +126,7 @@ esac
 if [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
   find "$WORK/names" -depth -delete 2>/dev/null || true
-  step names env AREAS="$WORK/areas.json" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
+  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
 
 log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"

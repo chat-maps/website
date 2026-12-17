@@ -378,3 +378,33 @@ test("names: a route is found in a box it crosses, far from its middle (#406)", 
   for (const p of near) assert.deepEqual(p, { name: "Long Express", type: "route", route: "bus" }); // (a row per ~2 km square)
   assert.deepEqual(await s.named("long express", { bbox: [-80.45, 43.5, -80.42, 43.6] }), []); // (not a box it misses)
 });
+
+test("names: CROSSINGS's points, a pair of streets a row, in order, found by either's start (#350)", async () => {
+  const { xFromLon, yFromLat } = await import("../js/gob/mercator.js");
+  const { openNames } = await import("../js/goblin/names.js");
+  const at = (lng, lat, ...names) => [xFromLon(lng), yFromLat(lat), ...names].join("\t");
+  const file = join(mkdtempSync(join(tmpdir(), "names-cross-")), "crossings.tsv");
+  writeFileSync(file, [
+    at(-80.5228, 43.4761, "University Avenue West", "King Street North", "University Avenue East"),
+    at(-80.5229, 43.4762, "King Street North", "University Avenue West"), // (the same pair ~15 m off: once)
+    at(-80.49, 43.45, "King St N", "Queen Street", "king st n"), // (as written, and one key once)
+    at(-80.45, 43.41, "University Avenue West", "King Street North"), // (the same pair far off: again)
+  ].join("\n") + "\n");
+  const out = sidecar(RECORDS, { CROSSINGS: file });
+  const n = await openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const { rows } = await n.search("cross", "king street north|university avenue w");
+  assert.deepEqual(rows.map((r) => [r.key, r.a, r.b, +r.x, +r.y]), [
+    ["king street north|university avenue west", "King Street North", "University Avenue West", -8045000, 4341000],
+    ["king street north|university avenue west", "King Street North", "University Avenue West", -8052280, 4347610],
+  ]);
+  assert.deepEqual((await n.search("cross", "")).rows.map((r) => r.key), [
+    "king st n|queen street",
+    "king street north|university avenue east",
+    "king street north|university avenue west",
+    "king street north|university avenue west",
+    "university avenue east|university avenue west",
+  ]);
+  assert.equal((await n.search("cross", "king st n|")).rows[0].a, "King St N");
+  // (No CROSSINGS: no cross table.)
+  assert.equal(JSON.parse(readFileSync(join(sidecar(RECORDS), "index.json"), "utf8")).tables.cross, undefined);
+});

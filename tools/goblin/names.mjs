@@ -18,6 +18,8 @@
 //          3 letters of a word: suggestions while the first word is short.
 //   local  the names of places pins suggest, by z10 cell first: all of a town's.
 //   addr   each house number with its street ("35 dekay street").
+//   cross  with CROSSINGS (goblin-rs crossings' file, #350), where two streets meet: both
+//          names, in order ("king street north|university avenue east"), once.
 // Built area by area (AREAS: tools/goblin/areas.mjs's, #346; else one, the world): every
 // key starts with its area's id ("0a~": js/goblin/names.js areaKey), a row in the area its
 // point is in, an area's rows side by side, each with its own lone words and top places.
@@ -38,6 +40,7 @@
 // AREAS=areas.json: the areas (tools/goblin/areas.mjs), AREAS_ONLY=3,10: of them, only
 // these (by their place in the list), the others left out of the index.
 // STRETCH_RAW=characters: a dictionary's stretch of blocks (default 13e6, ~4 MB written).
+// CROSSINGS=crossings.tsv: goblin-rs crossings' file, for the cross table (none without it).
 // PAGE=n: entries a list holds (default js/goblin/names.js PAGE; fewer, to test lists of lists).
 import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync, mkdtempSync, rmSync } from "node:fs";
 import { gzipSync, gunzipSync, zstdCompress, constants as zlibConstants } from "node:zlib";
@@ -55,6 +58,7 @@ import { mallPhrase } from "../../js/plugins/within/index.js";
 import { areaOf } from "./areas.mjs";
 import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE as PAGE_DEFAULT, TOP_ZOOMS, LOCAL_ZOOM, NAMED_BLOCKS, nameKeys, cellOf, plainStreet, keyStreet, cellCorner, nameFeature, areaKey } from "../../js/goblin/names.js";
 import { readIndex, writeIndex } from "./indexfile.mjs";
+import { lonFromX, latFromY } from "../../js/gob/mercator.js";
 const PAGE = +(process.env.PAGE || PAGE_DEFAULT);
 
 const NAMES = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
@@ -283,6 +287,35 @@ if (!isMainThread) {
     if (!multi || only.some((i) => !Number.isInteger(i) || !areas[i])) throw new Error(`AREAS_ONLY=${process.env.AREAS_ONLY}: want places in the list of AREAS`);
     areas = areas.filter((_, i) => only.includes(i));
   }
+  // The cross table's rows (CROSSINGS: goblin-rs crossings' file, a line a point where
+  // streets of two names or more meet), those in BBOX: a row a pair of the names there,
+  // keyed by both (plainStreet), in order, then both as written, then the point (1e-5°).
+  let crossings = null;
+  if (process.env.CROSSINGS) {
+    crossings = [];
+    const fd = openSync(process.env.CROSSINGS, "r"), buf = Buffer.alloc(1 << 24);
+    let rest = Buffer.alloc(0), n;
+    const line = (l) => {
+      if (!l) return;
+      const f = l.split("\t");
+      const x = Math.round(lonFromX(+f[0]) * 1e5), y = Math.round(latFromY(+f[1]) * 1e5);
+      if (box && !(x / 1e5 >= box[0] && x / 1e5 <= box[2] && y / 1e5 >= box[1] && y / 1e5 <= box[3])) return;
+      const at = new Map(); // key -> the name as written (the first of those of that key)
+      for (const v of f.slice(2)) { const k = plainStreet(v); if (k && !k.includes("|") && !at.has(k)) at.set(k, clean(v)); }
+      const keys = [...at.keys()].sort();
+      for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) crossings.push(`${keys[i]}|${keys[j]}\t${at.get(keys[i])}\t${at.get(keys[j])}\t${x}\t${y}`);
+    };
+    // (In pieces: the planet's is past the longest string Node makes.)
+    // (Bytes kept to the last line's end: a character may be cut between two reads.)
+    while ((n = readSync(fd, buf, 0, buf.length, null)) > 0) {
+      const got = Buffer.concat([rest, buf.subarray(0, n)]), i = got.lastIndexOf(10);
+      if (i < 0) { rest = got; continue; }
+      got.toString("utf8", 0, i).split("\n").forEach(line);
+      rest = Buffer.from(got.subarray(i + 1));
+    }
+    line(rest.toString("utf8"));
+    closeSync(fd);
+  }
   const touches = (b, c) => b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
   for (const a of areas) a.tiles = index.tiles.map((t, k) => k).filter((k) => touches(index.tiles[k].bbox, a.box) && (!box || touches(index.tiles[k].bbox, box)));
   if (!areas.some((a) => a.tiles.length)) throw new Error(`${src}: no tiles in ${box ? `BBOX=${process.env.BBOX}` : "the areas"}`);
@@ -338,6 +371,8 @@ if (!isMainThread) {
   async function areaRows(area, write) {
     const names = [], addrs = [], lines = [];
     await each(area.tiles.map((k) => [k, multi ? area.box : null]), ([n, a, l]) => { for (const r of n) names.push(r); for (const r of a) addrs.push(r); for (const r of l) lines.push(r); });
+    // Where streets meet (the same pair within ~300 m: once).
+    if (crossings) await write("cross", dedupe(crossings.filter((r) => { const f = r.split("\t"); return !multi || areaOf([{ box: area.box }], [+f[3] / 1e5, +f[4] / 1e5]) === 0; }).sort()));
     // Addresses first, and let go: the rest is of names.
     await write("addr", dedupe(addrs.sort()));
     addrs.length = 0;
@@ -412,6 +447,12 @@ if (!isMainThread) {
   // (fewer digits); an address's number and street, unless its key says them (js/goblin/names.js rowsOf).
   const encodeRow = (table, r) => {
     const f = r.split("\t");
+    if (table === "cross") {
+      const [a, b] = f[0].split("|");
+      if (f[1] === keyStreet(a)) f[1] = "";
+      if (f[2] === keyStreet(b)) f[2] = "";
+      return f.join("\t");
+    }
     if (table === "addr") {
       const sp = f[0].indexOf(" ");
       if (f[1] === f[0].slice(0, sp)) f[1] = "";
@@ -506,7 +547,7 @@ if (!isMainThread) {
       },
     };
   }
-  const tables = { names: table("names"), local: table("local"), top: table("top"), addr: table("addr") };
+  const tables = { names: table("names"), local: table("local"), top: table("top"), addr: table("addr"), ...(crossings ? { cross: table("cross") } : {}) };
   const built = [];
   for (const area of areas) {
     if (!area.tiles.length) { console.log(`area ${area.id}: no tiles`); continue; }

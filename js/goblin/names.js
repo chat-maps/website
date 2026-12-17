@@ -15,6 +15,8 @@ const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
 // addr: its house number and street ("1 Austin Terrace"), which tells places of a name apart.
 export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "where", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
+// A cross row's (where two streets meet, keyed "a|b", in order): both as written, its point.
+export const CROSS_FIELDS = ["a", "b", "x", "y"];
 export const BLOCK = 8000; // a block's rows, in characters before compression
 export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
@@ -208,6 +210,12 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       const key = prev.slice(0, shared) + f[0];
       prev = key;
       const r = Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
+      if (table === "cross") {
+        const [a, b] = key.slice(pre.length).split("|");
+        r.a ||= keyStreet(a);
+        r.b ||= keyStreet(b);
+        return r;
+      }
       if (table === "addr") {
         const sp = key.indexOf(" ");
         r.number ||= key.slice(pre.length, sp);
@@ -254,7 +262,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   async function search(table, prefix, { area, maxBlocks = 64, partial = false } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
-    const fields = table === "addr" ? ADDR_FIELDS : NAME_FIELDS;
+    const fields = table === "addr" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;
