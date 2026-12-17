@@ -140,8 +140,10 @@ export default {
     // named container; the rest only a mall.
     const named = new Set(things);
     const others = placeless.filter((f) => !named.has(f));
-    const near = (fs, rules) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules) : []);
-    const [some, malls] = await Promise.all([near(things, NAMED_RULES), near(others, NAMED_MALLS)]);
+    // (Containers: only named areas, the sidecar's named-areas copy where it has one, #383.
+    // Malls: a kind of their own, fewer than all the named areas round them.)
+    const near = (fs, rules, opts) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules, opts) : []);
+    const [some, malls] = await Promise.all([near(things, NAMED_RULES, { areas: true }), near(others, NAMED_MALLS)]);
     const found = [...new Map([...some, ...malls].map((f) => [ref(f), f])).values()];
     const inside = containersOf(things, found);
     for (const [t, c] of inside) {

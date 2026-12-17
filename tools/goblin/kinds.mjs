@@ -4,6 +4,7 @@
 // tile's poi. Huge shapes aren't copied: a block points at the tile pack's. (The other
 // themes a query reads from the tiles, as ever: their heads or columns say which.)
 //   node tools/goblin/kinds.mjs SIDECAR_JSON_DIR GOBLIN_DIR
+//   COPY=areas node tools/goblin/kinds.mjs SIDECAR_JSON_DIR GOBLIN_DIR (the named areas')
 // SIDECAR_JSON_DIR: the JSON tiles GOBLIN_DIR was made from (tools/goblin/themed.mjs),
 // read again here the same way, so a block's records are the tiles' own. Writes into
 // GOBLIN_DIR kinds.N.pack and kinds.json, and lists them in its index.json ("kinds").
@@ -43,7 +44,14 @@ import { readIndex, writeIndex } from "./indexfile.mjs";
 import { PART_MAX as DEFAULT_PART_MAX, writtenParts } from "../../js/goblin/parts.js";
 
 const [src, dir] = isMainThread ? process.argv.slice(2) : workerData.args;
-const TMP = process.env.TMP_DIR || `${dir}/kinds.tmp`;
+// COPY=areas: the named-areas copy instead (#383): every theme's named areas, one kind,
+// in spatial order, so "what's this in?" round scattered points reads a few blocks, not
+// a block of each kind of area at each (areas.N.pack, areas.json, index.json's "areas").
+const AREAS = process.env.COPY === "areas";
+const STEM = AREAS ? "areas" : "kinds";
+const TMP = process.env.TMP_DIR || `${dir}/${STEM}.tmp`;
+// (Its directory: one kind of few blocks, so big pieces, few levels: read once a session.)
+if (AREAS) Object.assign(OPTIONS, { ...(!process.env.DIR_KB && { dir: 1024 * 1024 }), ...(!process.env.ROOT && { root: 64 }), ...(!process.env.TOP && { top: 4096 }) });
 const SPLIT_BITS = Number(process.env.SPLIT_BITS ?? 6);
 const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
 const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
@@ -53,6 +61,19 @@ const index = readIndex(dir);
 const codec = PACK_CODEC[index.format]; // (the tiles' own version, as the app reads both with it)
 if (!(codec >= 8)) throw new Error(`kinds: ${dir}: format ${index.format}: goblin-9 or later only`);
 const cellOf = (m) => Math.floor(m / 4 ** (16 - SPLIT_BITS));
+
+// A named area, for COPY=areas: named, its shape a polygon (or an outline, or huge,
+// read apart: an outline, mostly).
+const POLYGONS = new Set(["Polygon", "MultiPolygon"]);
+const namedArea = (r, huge) => typeof r.tags.name === "string" && !!r.tags.name.trim() && (POLYGONS.has(r.g?.type) || !!r.o || huge);
+
+// A named area's "kind" in it: its size, the zoom of a tile it'd fit, in classes of two
+// zooms (4 to 14): a block of small areas isn't stretched round a big one's box, read
+// for every point near it.
+const sizeClass = (b) => {
+  const z = Math.floor(Math.log2(360 / Math.max(b[2] - b[0], (b[3] - b[1]) * 2, 1e-9)));
+  return `areas z${String(Math.min(14, Math.max(4, z - (z % 2)))).padStart(2, "0")}`;
+};
 
 // ---------- pass 1: a tile's records, by cell ----------
 // A line a record: [kind, morton, tile, n, box, big] TAB its JSON.
@@ -83,14 +104,14 @@ async function split(k, packs, out) {
       delete r[kind];
       if (kind === "g") delete r.sq;
     }
-    if (!inKinds(r)) return;
+    if (AREAS ? !namedArea(r0, bigs.has(r0.t + r0.id)) : !inKinds(r)) return;
     // (Its box as the tiles keep it: stored's, from its shape, else its point.)
     const box = stored(r).b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
     if (!box) return; // (an empty shape: never found)
     const m = morton((box[0] + box[2]) / 2, (box[1] + box[3]) / 2);
     const c = cellOf(m);
     if (!out.has(c)) out.set(c, []);
-    out.get(c).push(`${JSON.stringify([kindOf(r), m, k, n, box, bigs.get(r.t + r.id) || null])}\t${JSON.stringify(r)}\n`);
+    out.get(c).push(`${JSON.stringify([AREAS ? sizeClass(box) : kindOf(r), m, k, n, box, bigs.get(r.t + r.id) || null])}\t${JSON.stringify(r)}\n`);
   });
 }
 
@@ -233,12 +254,12 @@ if (!isMainThread) {
   for (const w of encoders) await w.terminate();
   // The pack: each kind's file, in parts of at most PART_MAX (split between its pieces),
   // its top refs given its start; then the tree over them all, in the kinds' order.
-  const parts = [{ file: "kinds.0.pack", start: 0 }];
-  let fh = await open(`${dir}/kinds.0.pack`, "w"), offset = 0;
+  const parts = [{ file: `${STEM}.0.pack`, start: 0 }];
+  let fh = await open(`${dir}/${STEM}.0.pack`, "w"), offset = 0;
   const append = async (bytes) => {
     if (offset > parts.at(-1).start && offset + bytes.length - parts.at(-1).start > PART_MAX) {
       await fh.close();
-      parts.push({ file: `kinds.${parts.length}.pack`, start: offset });
+      parts.push({ file: `${STEM}.${parts.length}.pack`, start: offset });
       fh = await open(`${dir}/${parts.at(-1).file}`, "w");
     }
     await fh.write(bytes);
@@ -269,10 +290,10 @@ if (!isMainThread) {
   const top = await treeOf(all, { write: append, gz, stats, root: OPTIONS.top });
   await fh.close();
   await rm(TMP, { recursive: true, force: true });
-  const kindsJson = JSON.stringify({ version: 2, parts: writtenParts(parts, "kinds"), refs: top.map(written) });
-  await writeFile(`${dir}/kinds.json`, kindsJson);
-  index.kinds = { index: "kinds.json", version: 2 };
+  const kindsJson = JSON.stringify({ version: 2, parts: writtenParts(parts, STEM), refs: top.map(written) });
+  await writeFile(`${dir}/${STEM}.json`, kindsJson);
+  index[STEM] = { index: `${STEM}.json`, version: 2 };
   writeIndex(dir, index);
   const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
-  console.log(`${roots.size} kinds, ${stats.blocks} blocks, ${mb(stats.blockBytes)}; directories ${mb(stats.dirBytes || 0)}; kinds.json ${mb(kindsJson.length)} (${mb(gz(kindsJson).length)} gzipped)`);
+  console.log(`${roots.size} kinds, ${stats.blocks} blocks, ${mb(stats.blockBytes)}; directories ${mb(stats.dirBytes || 0)}; ${STEM}.json ${mb(kindsJson.length)} (${mb(gz(kindsJson).length)} gzipped)`);
 }
