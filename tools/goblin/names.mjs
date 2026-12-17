@@ -48,13 +48,14 @@ import { inArea } from "../../js/core/area.js";
 import { mallPhrase } from "../../js/plugins/within/index.js";
 import { areaOf } from "./areas.mjs";
 import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE as PAGE_DEFAULT, TOP_ZOOMS, LOCAL_ZOOM, NAMED_BLOCKS, nameKeys, cellOf, plainStreet, keyStreet, cellCorner, nameFeature, areaKey } from "../../js/goblin/names.js";
+import { readIndex, writeIndex } from "./indexfile.mjs";
 const PAGE = +(process.env.PAGE || PAGE_DEFAULT);
 
 const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8 };
 const NAMES = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const [src, out] = isMainThread ? process.argv.slice(2) : workerData.args;
 if (!src || !out) throw new Error("usage: node tools/goblin/names.mjs SIDECAR_DIR OUTDIR");
-const index = JSON.parse(readFileSync(`${src}/index.json`, "utf8"));
+const index = readIndex(src);
 const codec = CODEC[index.format];
 if (!codec) throw new Error(`${src}: format ${index.format} isn't a themed pack`);
 const parts = index.parts || (index.pack ? [{ file: index.pack, start: 0 }] : null);

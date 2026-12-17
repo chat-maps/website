@@ -83,16 +83,17 @@ fn entries(v: &str, set: &mut HashSet<String>) {
 const BITS_PER_WORD: usize = 12;
 const HASHES: i64 = 6;
 
-// (In JS, `(b >>> 0) | 1` is a signed 32-bit number: for half the words b is negative,
-// some bits (a + i * b) % m are too, and setting a typed array's bytes[negative] does
-// nothing. themesNamed skips them too, so only those bits go unused.)
+// (b unsigned: index.json's nameHash 2, js/goblin/themes.js NAME_HASH. Before, b was
+// signed, and the bits that came out negative went unused, #331.)
+pub const NAME_HASH: i64 = 2;
+
 fn hashes(word: &str) -> (i64, i64) {
     let (mut a, mut b): (u32, u32) = (2166136261, 5381);
     for c in word.encode_utf16() {
         a = (a ^ c as u32).wrapping_mul(16777619);
         b = b.wrapping_mul(33) ^ c as u32;
     }
-    (a as i64, (b | 1) as i32 as i64)
+    (a as i64, (b | 1) as i64)
 }
 
 fn bloom(set: &HashSet<String>) -> Vec<u8> {
@@ -102,9 +103,7 @@ fn bloom(set: &HashSet<String>) -> Vec<u8> {
         let (a, b) = hashes(w);
         for i in 0..HASHES {
             let bit = (a + i * b) % m as i64;
-            if bit >= 0 {
-                bytes[bit as usize >> 3] |= 1 << (bit & 7);
-            }
+            bytes[bit as usize >> 3] |= 1 << (bit & 7);
         }
     }
     bytes

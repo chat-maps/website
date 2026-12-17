@@ -7,10 +7,11 @@ import { readFileSync, openSync, readSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { decodeTile } from "../../js/goblin/codec.js";
+import { readIndex, writeIndex } from "./indexfile.mjs";
 
 const [a, b] = process.argv.slice(2);
 const open = (dir) => {
-  const index = JSON.parse(readFileSync(`${dir}/index.json`, "utf8"));
+  const index = readIndex(dir);
   const parts = (index.parts || [{ file: index.pack, start: 0 }]).map((p) => ({ ...p, fd: openSync(`${dir}/${p.file}`, "r") }));
   const read = (start, n) => {
     let part = parts[0];
@@ -25,7 +26,7 @@ const open = (dir) => {
 };
 const A = open(a), B = open(b);
 const fail = (what) => { console.error(`differ: ${what}`); process.exit(1); };
-const strip = ({ tiles, parts, pack, ...rest }) => rest;
+const strip = ({ tiles, parts, pack, ...rest }) => JSON.parse(JSON.stringify(rest)); // (not readIndex's mark of tiles.bin)
 if (!isDeepStrictEqual(strip(A.index), strip(B.index))) fail("index.json, besides its tiles");
 if (A.index.tiles.length !== B.index.tiles.length) fail("tile count");
 const unz = (buf) => (buf.length ? gunzipSync(buf) : Buffer.alloc(0));

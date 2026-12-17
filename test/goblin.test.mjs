@@ -233,20 +233,28 @@ test("goblin: quick \"deepest\" reads only the deepest tiles, for What's here's 
   assert.ok((await ids({})).includes("node/60"));
 });
 
-test("goblin themes: a name's Bloom filter finds every name it holds (#331)", async () => {
-  const { THEMES, headOf, themesNamed, themeOf } = await import("../js/goblin/themes.js");
-  // "egg fountain" is one of the ~4 in 10 entries with bits that come out negative.
+test("goblin themes: a name's Bloom filter finds every name it holds (#331), with either hash (#329)", async () => {
+  const { THEMES, headOf, themesNamed, themeOf, NAME_HASH } = await import("../js/goblin/themes.js");
+  assert.equal(NAME_HASH, 2);
+  // "egg fountain" is one of the ~4 in 10 entries with bits that came out negative (hash 1).
   const names = ["Egg Fountain", "Iron Horse Trail", "Walter Bean Grand River Trail", "Matter of Taste", "Laurel Creek", "Silver Lake", "Columbia Lake", "Dana Porter Library"];
   const recs = names.map((name, i) => ({ t: "n", id: i + 1, tags: { amenity: "cafe", alt_name: name }, p: [0, 0] }));
-  const head = headOf(recs, { keys: new Set(["amenity"]) });
   const bit = 1 << themeOf(recs[0]);
   assert.ok(THEMES.length > 1);
-  for (const name of names) {
-    const ws = name.toLowerCase().split(" ");
-    for (let i = 0; i < ws.length; i++) for (let j = i + 1; j <= Math.min(ws.length, i + 2); j++) {
-      const part = ws.slice(i, j).join(" ");
-      assert.ok(themesNamed(head, [part]) & bit, `"${part}" is found`);
+  for (const nameHash of [1, 2]) {
+    const head = headOf(recs, { keys: new Set(["amenity"]), nameHash });
+    for (const name of names) {
+      const ws = name.toLowerCase().split(" ");
+      for (let i = 0; i < ws.length; i++) for (let j = i + 1; j <= Math.min(ws.length, i + 2); j++) {
+        const part = ws.slice(i, j).join(" ");
+        assert.ok(themesNamed(head, [part], false, nameHash) & bit, `"${part}" is found (hash ${nameHash})`);
+      }
+      assert.ok(themesNamed(head, [name], true, nameHash) & bit, `"${name}" is found whole (hash ${nameHash})`);
     }
-    assert.ok(themesNamed(head, [name], true) & bit, `"${name}" is found whole`);
   }
+  // Hash 2 uses every bit: of names not there, fewer "maybe"s.
+  const many = Array.from({ length: 300 }, (_, i) => ({ t: "n", id: i + 1, tags: { amenity: "cafe", name: `Place ${i * 7919}` }, p: [0, 0] }));
+  const absent = Array.from({ length: 2000 }, (_, i) => `Elsewhere ${i}`);
+  const maybes = (nameHash) => { const head = headOf(many, { keys: new Set(["amenity"]), nameHash }); return absent.filter((n) => themesNamed(head, [n], true, nameHash) & bit).length; };
+  assert.ok(maybes(2) < maybes(1), `${maybes(2)} against ${maybes(1)}`);
 });

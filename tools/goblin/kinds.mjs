@@ -38,6 +38,7 @@ import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 import { isBig } from "./big.mjs";
 import { sameRecords } from "./same.mjs";
+import { readIndex, writeIndex } from "./indexfile.mjs";
 
 const [src, dir] = isMainThread ? process.argv.slice(2) : workerData.args;
 const TMP = process.env.TMP_DIR || `${dir}/kinds.tmp`;
@@ -46,13 +47,13 @@ const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
 const PART_MAX = +(process.env.PART_MAX || 90e6);
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 const gz = (b) => gzipSync(b, { level: 9 });
-const index = JSON.parse(await readFile(`${dir}/index.json`, "utf8"));
+const index = readIndex(dir);
 const cellOf = (m) => Math.floor(m / 4 ** (16 - SPLIT_BITS));
 
 // ---------- pass 1: a tile's records, by cell ----------
 // A line a record: [kind, morton, tile, n, box, big] TAB its JSON.
 async function split(k, packs, out) {
-  const srcIndex = split.src ||= JSON.parse(await readFile(`${src}/index.json`, "utf8"));
+  const srcIndex = split.src ||= readIndex(src);
   const ext = srcIndex.tileExt || "json.gz";
   const t = index.tiles[k];
   const file = await readFile(`${src}/tiles/${t.tip}.${ext}`);
@@ -267,7 +268,7 @@ if (!isMainThread) {
   const kindsJson = JSON.stringify({ version: 2, parts, refs: top.map(written) });
   await writeFile(`${dir}/kinds.json`, kindsJson);
   index.kinds = { index: "kinds.json", version: 2 };
-  await writeFile(`${dir}/index.json`, JSON.stringify(index));
+  writeIndex(dir, index);
   const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
   console.log(`${roots.size} kinds, ${stats.blocks} blocks, ${mb(stats.blockBytes)}; directories ${mb(stats.dirBytes || 0)}; kinds.json ${mb(kindsJson.length)} (${mb(gz(kindsJson).length)} gzipped)`);
 }
