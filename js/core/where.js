@@ -217,6 +217,12 @@ function classCondition(clause, field, among = field.classes || []) {
     if (!named.includes(c)) named.push(c);
     words = words.split(ph).join(" | ");
   }
+  // A field whose values are long names (an OSM tag's: field.partial) by some of their
+  // words too ("only waterloo catholic": Waterloo Catholic District School Board).
+  if (!named.length && field.partial) {
+    const asked = wordsOf(clause).filter((w) => !STOP.has(w) && !CUES.has(w));
+    if (asked.length) named.push(...among.filter((c) => c.value !== field.missing && c.value !== "other" && asked.every((w) => wordsOf(c.label).includes(w))));
+  }
   if (!named.length) return null;
   named.sort((a, b) => among.indexOf(a) - among.indexOf(b));
   const others = field.classes.filter((c) => !named.includes(c)).map((c) => c.value);
@@ -224,6 +230,9 @@ function classCondition(clause, field, among = field.classes || []) {
   if (NOT.test(clause)) return others.length ? [{ op: "in", value: others }] : null;
   return [{ op: "in", value: named.map((c) => c.value) }];
 }
+
+// A message's words that ask for a filter, not for a value (classCondition's partial names).
+const CUES = new Set(["only", "just", "keep", "limit", "restrict", "filter", "narrow", "hide", "exclude", "drop", "remove", "skip", "ignore", "leave", "take", "out", "get", "rid", "show", "me", "those", "one", "them", "run", "operated", "owned", "not", "isn't", "except", "but", "than", "please"].map(stem));
 
 // Classes too generic to name a field by themselves ("yes"), and too short.
 const VAGUE = new Set(["yes", "no", "y", "n", "true", "false", "none", "other", "blank", "maybe", "unknown"]);
@@ -241,7 +250,11 @@ export function fieldsNamed(clause, fields) {
   // A tie goes to the one whose own number is said too ("assessed price 2026").
   const numbers = (h) => (String(h.f.label).match(/\d+/g) || []).filter((n) => said.has(n)).length;
   const most = Math.max(0, ...top.map(numbers));
-  return top.filter((h) => numbers(h) === most).map((h) => h.f);
+  const left = top.filter((h) => numbers(h) === most);
+  // An OSM tag's field (js/plugins/tags) only if its words are all said, where one's are
+  // ("operator": operator, not operator type). (Others stay a choice: "price", Price or Starting price.)
+  const whole = left.filter((h) => h.got.length === labelWords(h.f.label).length);
+  return (whole.length ? left.filter((h) => whole.includes(h) || !h.f.tag) : left).map((h) => h.f);
 }
 
 /** One clause's filters, on one of `fields`: { field, conds } for each field it could mean, or null. */
@@ -269,7 +282,13 @@ function clauseFilters(clause, fields, layerWords = []) {
     const conds = classCondition(clause, f, f.classes.filter((x) => !VAGUE.has(String(x.label).toLowerCase()) && String(x.label).length >= 3));
     return conds && { field: f, conds };
   }).filter(Boolean);
-  return byClass.length ? byClass : null;
+  // Several fields' values said: the ones whose values take in most of the words ("waterloo
+  // catholic": an operator, Waterloo Catholic District School Board, not the denomination Catholic).
+  const said = wordsOf(clause);
+  const covered = (x) => x.conds[0].op !== "in" ? 0 : said.filter((w) => x.conds[0].value.some((v) => wordsOf(x.field.classes.find((c) => c.value === v)?.label || "").includes(w))).length;
+  const most = Math.max(0, ...byClass.map(covered));
+  const best = byClass.length > 1 ? byClass.filter((x) => covered(x) === most) : byClass;
+  return best.length ? best : null;
 }
 
 // Blank or not: "without a date sold", "with a garage".

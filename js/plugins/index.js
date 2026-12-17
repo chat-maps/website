@@ -155,9 +155,11 @@ import skiarea from "./skiarea/index.js";
 import size from "./size/index.js";
 import chain from "./chain/index.js";
 import golf, { holes as golfHoles } from "./golf/index.js";
+import tags from "./tags/index.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, chain, golf, golfHoles, skiarea, size, sheet, file];
+// (tags last: any other plugin's field of a tag's name comes first, and wins: ownFieldsFirst.)
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, chain, golf, golfHoles, skiarea, size, sheet, file, tags];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
@@ -196,6 +198,7 @@ export function describeSource({ plugin, ...opts }) {
 export const NUMBER_COLORS = ["#fde725", "#5ec962", "#21918c", "#3b528b", "#440154"];
 /** The class of features a number field has no number for. */
 export const NO_DATA = { value: "none", label: "no data", color: "#c8c8c8" };
+const OTHER_COLOR = "#8b8b8b";
 const isNumberField = (f) => f?.type === "number";
 const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 const numberText = (f, v) => (f.format ? String(f.format(v)) : `${DIGITS.format(v)}${f.unit || ""}`);
@@ -285,9 +288,16 @@ function fitClasses(f, texts) {
   for (const t of texts) for (const v of new Set(splitValues(f, t))) n.set(v, (n.get(v) || 0) + 1);
   const ranked = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
   const top = ranked.slice(0, f.top || 8);
-  const classes = top.map((v) => ({ value: v, label: humanize(v) }));
-  if (ranked.length > top.length) classes.push({ value: "other", label: "other" });
-  classes.push({ value: "none", label: f.none || `no ${f.label} given` });
+  // (f.colors: a colour for each of the commonest, in turn, to colour by; "other" and none grey.
+  // f.valueColors: some values' own ({ yes: green }), the others' turns skipping them.)
+  const fixed = f.valueColors || {};
+  const taken = new Set(top.map((v) => fixed[v.toLowerCase()]).filter(Boolean));
+  const turns = (f.colors || []).filter((c) => !taken.has(c));
+  let turn = 0;
+  const tint = (v) => (!f.colors ? {} : { color: fixed[v.toLowerCase()] || turns[turn++ % turns.length] });
+  const classes = top.map((v) => ({ value: v, label: humanize(v), ...tint(v) }));
+  if (ranked.length > top.length) classes.push({ value: "other", label: "other", ...(f.colors ? { color: OTHER_COLOR } : {}) });
+  classes.push({ value: "none", label: f.none || `no ${f.label} given`, ...(f.colors ? { color: NO_DATA.color } : {}) });
   return { classes, missing: "none" };
 }
 
@@ -364,26 +374,36 @@ function fieldsOf(p, ctx = {}) {
     // Fitted classes: none until fitFields sees what's drawn.
     const fit = d.classes === "fit";
     const classes = fit ? [] : typeof d.classes === "function" ? d.classes(ctx) : d.classes || null;
-    const f = { ...d, classes, ...(fit ? { fit, missing: "none" } : {}), key: `${p.id}.${name}`, prop: prop(`${p.id}.${name}`), plugin: p.id, name };
+    // (d.prop: a field read straight from the features' properties, an OSM tag's: js/plugins/tags.)
+    const f = { ...d, classes, ...(fit ? { fit, missing: "none" } : {}), key: `${p.id}.${name}`, prop: d.prop || prop(`${p.id}.${name}`), plugin: p.id, name };
     // A number field's value as text for popups: shown(v), "no data" for none.
     if (isNumberField(f)) f.shown = (v) => numberShown(f, v);
     return f;
   });
 }
 
-/** The fields the layer's plugins add, for the area `bbox`. */
-export const fieldsFor = (layer, bbox) => pluginsFor(layer).flatMap((p) => fieldsOf(p, { bbox, layer }));
+// A tag's field (js/plugins/tags) left out where another plugin has one of its name or label (poi's cuisine, transit's operator).
+function ownFieldsFirst(fields) {
+  const own = new Set(fields.filter((f) => !f.tag).flatMap((f) => [f.name, String(f.label || "").toLowerCase()]));
+  return fields.filter((f) => !f.tag || !(own.has(f.name) || own.has(f.label.toLowerCase())));
+}
+
+/** The fields the layer's plugins add, for the area `bbox` (with `features`: those they have, for fields that depend on them). */
+export const fieldsFor = (layer, bbox, features) => ownFieldsFirst(pluginsFor(layer).flatMap((p) => fieldsOf(p, { bbox, layer, ...(features ? { features } : {}) })));
 
 /** A field by key ("transit.freq") among resolved fields, or with any area's description. */
 export function fieldByKey(key, fields) {
   if (fields) return fields.find((f) => f.key === key) || null;
   const [id] = String(key).split(".");
   const p = pluginById(id);
-  return p ? fieldsOf(p).find((f) => f.key === key) || null : null;
+  return p ? fieldsOf(p, { name: String(key).slice(id.length + 1) }).find((f) => f.key === key) || null : null;
 }
 
-/** The fields a layer can be coloured by: [{ key, colorBy (checkbox label), why }]. */
-export const colorables = (layer) => fieldsFor(layer, null).filter((f) => f.colorBy && (f.classes || isNumberField(f)));
+/**
+ * The fields a layer can be coloured by: [{ key, colorBy (checkbox label), why }]. `fields`:
+ * the layer's, resolved for its features; without them, a tag's field only if the layer uses it.
+ */
+export const colorables = (layer, fields) => (fields || fieldsFor(layer, null).filter((f) => !f.tag || f.key === layer.style?.colorBy)).filter((f) => f.colorBy && (f.classes || isNumberField(f)));
 
 /** Every colour colouring by `key` may use. */
 export function fieldPalette(key) {
@@ -519,7 +539,7 @@ export async function enrichLayer(features, layer, ctx) {
   }
   return {
     features: kept,
-    fields: ps.flatMap((p) => fieldsOf(p, { bbox: ctx.bbox, layer })),
+    fields: fieldsFor(layer, ctx.bbox, kept),
     stats,
     later: later.length ? Promise.all(later).then((rs) => rs.flatMap(([id, m]) => [...m].map(([r, facts]) => [r, Object.fromEntries(Object.entries(facts).map(([k, v]) => [prop(`${id}.${k}`), v]))]))) : null,
   };
