@@ -233,6 +233,21 @@ export function pinNameIn(text) {
   return m && !parseAddress(text) ? m[1] : null;
 }
 
+/** Two streets said to meet, in a name to pin ("king and university", "king & weber",
+ *  "erb at westmount", "king/university"): { a, b } as said, else null. The second not
+ *  said yet ("king and"): b is "". */
+export function crossingIn(name) {
+  const t = String(name).trim();
+  const m = /^(.+?)\s+(?:and|&|at)\s+(.+)$/i.exec(t) || /^(.+?)\s*[&/]\s*(.+)$/.exec(t) || /^(.+?)\s+(?:and|&|at)$/i.exec(t) || /^(.+?)\s*[&/]$/.exec(t);
+  return m ? { a: m[1].trim(), b: (m[2] || "").trim() } : null;
+}
+
+/** Pins for crossings (js/core/namesearch.js crossings), the nearest `near` first. */
+export function crossingPins(features, near, limit = 8) {
+  const d = (c) => (near ? Math.hypot(c.lng - near[0], (c.lat - near[1]) * 1.4) : 0);
+  return namedPins(features).sort((a, b) => d(a) - d(b)).slice(0, limit);
+}
+
 /** What follows "pin", as typed: "the" kept ("pin the great ca" → "the great ca"), and a number too ("pin 25 york"). */
 export function pinTextIn(text) {
   const m = PIN_TEXT.exec(String(text).trim());
