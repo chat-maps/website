@@ -81,6 +81,13 @@ test("one run of unknown words in a plain request is a name to look up", () => {
   assert.equal(parseRequest(catalog, three(), "show the ixpress and parks"), null);
   // Brand names: as a name to look up, even when their words mean things.
   assert.deepEqual(parseRequest(catalog, three(), "show mcdonalds").lookup, { name: "mcdonalds", color: "" });
+  // A name that ends in a thing ("Victoria Park", "Fairview Park Mall"): the whole of it.
+  assert.deepEqual(parseRequest(catalog, three(), "show victoria park"), { area: [], actions: [], lookup: { name: "victoria park", color: "", like: [{ leisure: "park" }] } });
+  assert.equal(parseRequest(catalog, three(), "fairview park mall").lookup.name, "fairview park mall");
+  assert.deepEqual([parseRequest(catalog, three(), "show iron horse trail in red").lookup].map(({ name, color }) => [name, color]), [["iron horse trail", "red"]]);
+  // (Not with other things, or a thing before the unknown words.)
+  assert.equal(parseRequest(catalog, three(), "show victoria park and schools"), null);
+  assert.equal(parseRequest(catalog, three(), "show parks victoria"), null);
   assert.deepEqual(parseRequest(catalog, three(), "show burger king in red").alsoName, { name: "burger king", color: "red", area: [] });
   // A place right after a thing may be part of the name ("burger" + King, Ontario).
   const king = parseRequest(catalog, three(), "show burger king", [{ name: "King", context: "Ontario, Canada", osm: "r1", said: "king" }]);
@@ -415,6 +422,6 @@ test("a faith narrows the thing after it, rather than being a thing of its own (
   assert.deepEqual(add("catholic schools"), [["catholic schools", { amenity: "school", denomination: catholic }]]);
   // Alone: its places of worship, not wayside shrines (a preset's search word).
   assert.deepEqual(add("catholic")[0][1], { amenity: "place_of_worship", denomination: catholic });
-  // A faith that doesn't fit the thing isn't guessed at.
-  assert.equal(parseRequest(catalog, emptySpec(), "sunni churches"), null);
+  // A faith that doesn't fit the thing isn't guessed at: only looked for as a name.
+  assert.deepEqual(parseRequest(catalog, emptySpec(), "sunni churches").actions, []);
 });

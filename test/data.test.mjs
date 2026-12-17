@@ -126,3 +126,16 @@ test("too large: over 150 tiles, and on the goblin sidecar over 100 MB too", asy
   assert.equal(tooLarge(868, 267e6), true); // California
   assert.equal(tooLarge(15, 500e6), false); // (never fewer tiles than allowed before)
 });
+
+test("a name's layer: of the kind it says (the park, not its station), else the commonest", async () => {
+  const { namedLayer } = await import("../js/core/data.js");
+  const f = (type, props) => ({ properties: { "@type": type, "@id": 1, ...props } });
+  const hits = [
+    f("way", { leisure: "park", name: "Victoria Park" }),
+    f("node", { railway: "station", name: "Victoria Park" }),
+    f("node", { place: "neighbourhood", name: "Victoria Park Heritage District" }),
+    f("way", { playground: "splash_pad", name: "Victoria Park Splash Pad" }),
+  ];
+  assert.deepEqual(namedLayer("victoria park", hits, { like: [{ leisure: "park" }] }).tags, { leisure: "park", name: "Victoria Park" });
+  assert.equal(namedLayer("victoria park", hits).count, 2); // (the two of no kind)
+});
