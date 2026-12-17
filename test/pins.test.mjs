@@ -420,19 +420,42 @@ test("pinning a name: the place called just that, not the many it's part of the 
   const shops = JAMES_BAY.filter((f) => f.properties.name !== "James Bay");
   const { pin, choices } = pinsForName(shops, "james bay");
   assert.equal(pin, null);
-  assert.deepEqual(choices.map((c) => c.label), ["GVPL: James Bay Branch", "James Bay Inn", "Thrifty Foods James Bay"]);
+  assert.deepEqual(choices.map((c) => c.label), ["GVPL: James Bay Branch", "Thrifty Foods James Bay", "James Bay Inn"]); // the likeliest first
   // Called just that, but several places, none a neighbourhood or town: those first, then the rest.
   const two = [...shops, place("Point", [-123.2, 48.6], { amenity: "cafe", name: "James Bay" }), place("Point", [-123.1, 48.7], { amenity: "pub", name: "James Bay" })];
-  assert.deepEqual(pinsForName(two, "james bay").choices.map((c) => c.offer), ["James Bay (cafe)", "James Bay (pub)", "GVPL: James Bay Branch", "James Bay Inn", "Thrifty Foods James Bay"]);
-  // Two neighbourhoods of that name (other cities in the area): a choice, told apart.
+  assert.deepEqual(pinsForName(two, "james bay").choices.map((c) => c.offer), ["James Bay (cafe)", "James Bay (pub)", "GVPL: James Bay Branch", "Thrifty Foods James Bay", "James Bay Inn"]);
+  // Two neighbourhoods of that name (other cities in the area): a choice, told apart, the
+  // likeliest first (the post office one place with the neighbourhood it's in).
   const twice = [...JAMES_BAY, place("Point", [-123.1, 48.7], { place: "neighbourhood", name: "James Bay" })];
-  assert.deepEqual(pinsForName(twice, "james bay").choices.map((c) => c.offer), ["James Bay (neighbourhood)", "James Bay (neighbourhood)", "James Bay (bay)", "James Bay (post office)", "GVPL: James Bay Branch", "James Bay Inn", "Thrifty Foods James Bay"]);
+  assert.deepEqual(pinsForName(twice, "james bay").choices.map((c) => c.offer), ["James Bay (neighbourhood)", "James Bay (bay)", "James Bay (neighbourhood)", "GVPL: James Bay Branch", "Thrifty Foods James Bay", "James Bay Inn"]);
   // A brand is a name: every Walmart, as before.
   const walmarts = [
     place("Point", [-80.45, 43.42], { name: "Walmart Supercentre", brand: "Walmart" }),
     place("Point", [-80.55, 43.48], { name: "Walmart Supercentre", brand: "Walmart" }),
   ];
   assert.equal(pinsForName(walmarts, "walmart").choices.length, 2);
+});
+
+test("pinning a name over a country: the famous place before minor ones called just that", () => {
+  // Over France, "louvre": a taxi stand, a bar, a bookshop and lone houses are called just
+  // "Louvre"; none before the Musée du Louvre, whether suggested or asked for.
+  const louvre = [
+    place("Polygon", square(2.333, 48.859, 0.004), { tourism: "museum", name: "Musée du Louvre", wikidata: "Q19675" }),
+    place("Point", [2.337, 48.86], { amenity: "taxi", name: "Louvre" }),
+    place("Point", [2.34, 48.861], { shop: "books", name: "Louvre" }),
+    place("Point", [5.4, 43.3], { amenity: "bar", name: "Louvre" }),
+    place("Point", [1.9, 47.1], { place: "isolated_dwelling", name: "Louvre" }),
+    place("Point", [3.1, 45.9], { place: "locality", name: "Louvre" }),
+  ];
+  const near = [2.2, 46.2];
+  assert.equal(nameSuggestions(louvre, "louvre", 8, { near })[0].label, "Musée du Louvre");
+  const { pin, choices } = pinsForName(louvre, "louvre");
+  assert.equal(pin, null);
+  assert.equal(choices[0].label, "Musée du Louvre");
+  // Only one called just that, a lone house: still a choice, the museum first.
+  const one = louvre.filter((f, i) => i === 0 || f.properties.place === "isolated_dwelling");
+  assert.equal(pinsForName(one, "louvre").pin, null);
+  assert.equal(pinsForName(one, "louvre").choices[0].label, "Musée du Louvre");
 });
 
 test("chat: a name index, where there is one, finds the name to pin and gets the street of an address (#334)", async () => {
