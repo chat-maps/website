@@ -2,6 +2,8 @@
 // (js/goblin/names.js reads it, #334): what's called something, or numbered something,
 // and where, without reading any tile.
 //   node tools/goblin/names.mjs SIDECAR_DIR OUTDIR
+// (Or tools/goblin-rs's: goblin-rs names SIDECAR_DIR OUTDIR, the same files to the byte, ~5x as
+// fast: CI's goblin-rs job checks they're the same. A change here is a change there.)
 // Four tables, each a file (or parts of one) of sorted keys in zstd blocks of about 8 KB (raw),
 // compressed with the table's own dictionary (trained on its blocks: needs the zstd command), and
 // pages listing the blocks, and above as many pages, lists of them (OUTDIR/index.json has the top list):
