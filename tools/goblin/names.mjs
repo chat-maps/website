@@ -119,8 +119,15 @@ function whereFinder(recs) {
 // line row (a named line's: a street's way) has all its name's keys, joined by KEYS, and then
 // its box's west, south, east, north (1e-5°).
 const KEYS = "\u0001";
-function rowsOf(t, fds) {
-  const read = (off, n) => { let i = parts.length - 1; while (parts[i].start > off) i--; const b = Buffer.alloc(n); readSync(fds[i], b, 0, n, off - parts[i].start); return b; };
+// (A part opened for each read: the planet's pack has thousands, past the open files allowed.)
+function rowsOf(t) {
+  const read = (off, n) => {
+    let i = parts.length - 1;
+    while (parts[i].start > off) i--;
+    const b = Buffer.alloc(n), fd = openSync(`${src}/${parts[i].file}`, "r");
+    try { readSync(fd, b, 0, n, off - parts[i].start); } finally { closeSync(fd); }
+    return b;
+  };
   const names = [], addrs = [], lines = [];
   let at = t.offset + t.head + (t.wayNames || 0);
   const recs = [];
@@ -225,10 +232,9 @@ async function trainDict(samples) {
 }
 
 if (!isMainThread) {
-  const fds = parts.map((p) => openSync(`${src}/${p.file}`, "r"));
   // A tile's rows, those whose point is in `box` (an area's: all, with none).
   parentPort.on("message", ([k, box]) => {
-    const [names, addrs, lines] = rowsOf(index.tiles[k], fds);
+    const [names, addrs, lines] = rowsOf(index.tiles[k]);
     if (!box) return parentPort.postMessage([names, addrs, lines]);
     const inBox = (at) => (r) => { const f = r.split("\t"); return areaOf([{ box }], [+f[at] / 1e5, +f[at + 1] / 1e5]) === 0; };
     parentPort.postMessage([names.filter(inBox(8)), addrs.filter(inBox(4)), lines.filter(inBox(8))]);
