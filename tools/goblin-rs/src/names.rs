@@ -3,7 +3,7 @@
 // byte (CI's "same" job checks it). See names.mjs for what's in it; its comments say why,
 // these say only where the Rust differs.
 //   goblin-rs names SIDECAR_DIR OUTDIR
-// The same environment: AREAS, AREAS_ONLY, BBOX, JOBS, PART_MAX, STRETCH_RAW, PAGE.
+// The same environment: AREAS, AREAS_ONLY, BBOX, CROSSINGS, JOBS, PART_MAX, STRETCH_RAW, PAGE.
 // Needs the zstd command (each stretch's dictionary, trained as names.mjs trains it) and,
 // for names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
 // segmenter splits 7% of them otherwise), a node process per thread asked for each.
@@ -1007,6 +1007,17 @@ impl Table {
 /// corner; an address's number and street, unless its key says them).
 fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
     let mut f: Vec<std::borrow::Cow<str>> = r.split('\t').map(std::borrow::Cow::Borrowed).collect();
+    if table == "cross" {
+        let (a, b) = f[0].split_once('|').unwrap();
+        let (a, b) = (key_street(a), key_street(b));
+        if f[1] == a {
+            f[1] = "".into();
+        }
+        if f[2] == b {
+            f[2] = "".into();
+        }
+        return f.join("\t");
+    }
     if table == "addr" {
         let sp = f[0].find(' ').unwrap();
         if f[1] == f[0][..sp] {
@@ -1244,6 +1255,58 @@ fn row_in(b: &[f64; 4], r: &str, at: usize) -> bool {
     in_box(b, x, y)
 }
 
+/// The cross table's rows (names.mjs's crossings), kept small (the planet's are many): each
+/// name once, (key, as written), and a pair of them at a point (1e-5°), the first's key first.
+struct Crossings {
+    names: Vec<(String, String)>,
+    pairs: Vec<(i64, i64, u32, u32)>,
+}
+
+fn read_crossings(path: &str, bbox: Option<[f64; 4]>) -> Crossings {
+    let file = std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}")));
+    let mut c = Crossings { names: Vec::new(), pairs: Vec::new() };
+    let mut ids: FxHashMap<String, u32> = FxHashMap::default();
+    let mut at: Vec<u32> = Vec::new();
+    for line in BufReader::with_capacity(1 << 20, file).lines() {
+        let line = line.unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}")));
+        if line.is_empty() {
+            continue;
+        }
+        let mut f = line.split('\t');
+        let num = |v: Option<&str>| v.and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| fail(&format!("CROSSINGS={path}: not a crossings file")));
+        let (gx, gy) = (num(f.next()), num(f.next()));
+        let x = jsmath::round(crate::mercator::lon_from_x(gx) * 1e5) as i64;
+        let y = jsmath::round(crate::mercator::lat_from_y(gy) * 1e5) as i64;
+        let (lng, lat) = (x as f64 / 1e5, y as f64 / 1e5);
+        if bbox.is_some_and(|b| !(lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3])) {
+            continue;
+        }
+        at.clear();
+        for v in f {
+            let id = match ids.get(v) {
+                Some(&id) => id,
+                None => {
+                    let id = c.names.len() as u32;
+                    c.names.push((norm(v), clean(v)));
+                    ids.insert(v.to_string(), id);
+                    id
+                }
+            };
+            let k = &c.names[id as usize].0;
+            if !k.is_empty() && !k.contains('|') && !at.iter().any(|&o| c.names[o as usize].0 == *k) {
+                at.push(id);
+            }
+        }
+        at.sort_by(|&a, &b| cmp16(&c.names[a as usize].0, &c.names[b as usize].0));
+        for i in 0..at.len() {
+            for j in i + 1..at.len() {
+                c.pairs.push((x, y, at[i], at[j]));
+            }
+        }
+    }
+    c
+}
+
 fn env_usize(k: &str) -> Option<f64> {
     std::env::var(k).ok().filter(|v| !v.is_empty()).map(|v| v.parse::<f64>().unwrap_or_else(|_| fail(&format!("{k}={v}: want a number"))))
 }
@@ -1389,7 +1452,9 @@ pub fn run(src: &str, out: &str) {
         set_kinds(&mut kinds, count, 1);
     }
 
+    let crossings = std::env::var("CROSSINGS").ok().filter(|v| !v.is_empty()).map(|p| read_crossings(&p, bbox));
     std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
+    let mut cross_t = crossings.as_ref().map(|_| Table::new("cross", out));
     let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("top", out), Table::new("addr", out)];
     let (names_t, rest) = tables.split_at_mut(1);
     let (local_t, rest) = rest.split_at_mut(1);
@@ -1435,6 +1500,20 @@ pub fn run(src: &str, out: &str) {
         println!("area {}: read {} tiles in {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
         let step = |what: &str, t: &mut Instant| { println!("  {what}: {:.1} s", t.elapsed().as_secs_f64()); *t = Instant::now(); };
         let mut ts = Instant::now();
+        if let (Some(c), Some(t)) = (&crossings, cross_t.as_mut()) {
+            let mut rows: Vec<String> = c
+                .pairs
+                .par_iter()
+                .filter(|p| !multi || in_box(&area.bx, p.0 as f64 / 1e5, p.1 as f64 / 1e5))
+                .map(|&(x, y, a, b)| {
+                    let ((ka, da), (kb, db)) = (&c.names[a as usize], &c.names[b as usize]);
+                    format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}")
+                })
+                .collect();
+            sort16(&mut rows);
+            t.add(&pre, &dedupe(rows), &no_kinds, &cfg);
+            step("cross rows", &mut ts);
+        }
         // Each table written (its dictionaries trained, its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
         let (addr_t, local_t, top_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *top_t, &mut *names_t);
@@ -1608,7 +1687,7 @@ pub fn run(src: &str, out: &str) {
     }
     j.push_str("],\"tables\":{");
     let [names_t, local_t, top_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().enumerate() {
+    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
