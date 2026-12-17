@@ -376,6 +376,26 @@ const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { 
 /** A layer's query, as js/core/filters.js makeFilter takes it. */
 const layerQuery = (layer) => ["layer", layer, virtualKeys(layer)];
 
+// What the worker said of a box, per opened archive: its tiles, their bytes, a layer's
+// plan, asked once however many checks ask (a big place's: bytesFor, isLight, then
+// sizeOf, one after another: BC's ski runs, six round trips, 0.8 s).
+const answers = new WeakMap(); // archive -> Map(what and box -> Promise)
+function asked(g, key, ask) {
+  if (!answers.has(g)) answers.set(g, new Map());
+  const known = answers.get(g);
+  if (!known.has(key)) {
+    const p = ask();
+    p.catch(() => known.delete(key));
+    known.set(key, p);
+  }
+  return known.get(key);
+}
+const tileCountOf = (g, bbox) => asked(g, `n ${bbox.join()}`, () => g.tileCount(bbox));
+const tileBytesOf = (g, bbox) => asked(g, `b ${bbox.join()}`, () => g.tileBytes(bbox));
+// ({ bytes, themes }: themes only where the archive says them.)
+const planOf = (g, bbox, layer) => asked(g, `p ${bbox.join()} ${JSON.stringify(layerQuery(layer))}`, async () =>
+  (g.queryPlan ? g.queryPlan(bbox, layerQuery(layer)) : { bytes: await g.queryBytes(bbox, layerQuery(layer)), themes: {} }));
+
 /** Reads a layer's data ahead: its query by the box, in the sidecar's worker, only its
  *  reads sent back (counted, as a query's). A fetchLayer of it soon after (js/main.js: a
  *  map opened again, while the basemap loads) then finds what it reads and keeps in the
@@ -398,9 +418,10 @@ export async function sizeOf(bbox, layer = null) {
   const key = layer ? `${bbox.join()} ${JSON.stringify(layerQuery(layer))}` : bbox.join();
   if (!known.has(key)) {
     const p = (async () => {
-      const tiles = await g.tileCount(bbox);
-      const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
-      const plan = tiles > MAX_TILES && GOBLIN && layer && !layer.source && g.queryPlan ? await g.queryPlan(bbox, layerQuery(layer)) : undefined;
+      const tiles = await tileCountOf(g, bbox);
+      // (Its bytes and the layer's plan side by side: two round trips at once.)
+      const big = tiles > MAX_TILES && GOBLIN;
+      const [bytes, plan] = await Promise.all([big ? tileBytesOf(g, bbox) : undefined, big && layer && !layer.source && (g.queryPlan || g.queryBytes) ? planOf(g, bbox, layer) : undefined]);
       return { tooBig: !(plan?.bytes < LIGHT_BYTES) && tooLarge(tiles, bytes), tiles, bytes, reads: plan?.bytes, themes: plan?.themes };
     })();
     p.catch(() => known.delete(key));
@@ -732,17 +753,17 @@ export async function adminLevelOf(place, { signal } = {}) {
 }
 
 /** How many map tiles a box needs, against MAX_TILES. */
-export const tilesFor = async (bbox) => (await getGob()).tileCount(bbox);
+export const tilesFor = async (bbox) => tileCountOf(await getGob(), bbox);
 
 /** How many bytes of map data a box's tiles are (compressed), before reading any (issue #4). */
-export const bytesFor = async (bbox) => (await getGob()).tileBytes(bbox);
+export const bytesFor = async (bbox) => tileBytesOf(await getGob(), bbox);
 
 /** Whether reading a layer's features in a box is light (LIGHT_BYTES: its query's plan, on
  *  the goblin sidecar). A layer of its own source (a plugin's): yes. */
 export async function isLight(bbox, layer) {
   if (layer.source) return true;
   const g = await getGob();
-  return !!g.queryBytes && (await g.queryBytes(bbox, layerQuery(layer))) < LIGHT_BYTES;
+  return !!(g.queryPlan || g.queryBytes) && (await planOf(g, bbox, layer)).bytes < LIGHT_BYTES;
 }
 
 /**
