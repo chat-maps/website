@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pisteColor } from "../js/plugins/pistes/runs.js";
-import { middleOf } from "../js/plugins/pistes/index.js";
+import { middleOf, isBackcountry } from "../js/plugins/pistes/index.js";
 import { enrichLayer, applyStyleFields, classesPresent, fieldByKey } from "../js/plugins/index.js";
 import { labelText, ownColor, labelGeoJSON, labelColor } from "../js/core/labels.js";
 import { smallAreaMarkers } from "../js/core/markers.js";
@@ -143,4 +143,17 @@ test("ski runs: a run's middle is its longest piece's, or a point's or an area's
   assert.deepEqual(middleOf({ type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]] }), [1, 1]);
   assert.deepEqual(middleOf({ type: "GeometryCollection", geometries: [{ type: "LineString", coordinates: [[0, 0], [1, 1], [2, 2]] }] }), [1, 1]);
   assert.equal(middleOf(null), null);
+});
+
+test("ski runs: backcountry or freeride by their own tags, in a ski area or not (#386)", async () => {
+  assert.ok(isBackcountry({ "piste:grooming": "backcountry", "piste:difficulty": "advanced" }));
+  assert.ok(isBackcountry({ "piste:difficulty": "freeride" }));
+  assert.ok(isBackcountry({ "piste:difficulty": "extreme" }));
+  assert.ok(!isBackcountry({ "piste:grooming": "classic", "piste:difficulty": "expert" }));
+  assert.ok(!isBackcountry({ "piste:grooming": "mogul" }));
+  // A cat-skiing operation mapped as a ski area: its runs in it, and backcountry.
+  const cat = { type: "Feature", properties: { "@type": "way", "@id": 7, landuse: "winter_sports", name: "Island Lake Cat Skiing", access: "private" }, geometry: square(-115.23, 49.48, -115.14, 49.54) };
+  const runs = [skiRun(1, [[-115.2, 49.5], [-115.19, 49.49]], { "piste:difficulty": "freeride", "piste:grooming": "backcountry" }), skiRun(2, [[-115.2, 49.52], [-115.19, 49.51]])];
+  await enrichLayer(runs, { id: "L1", label: "ski runs", tags: { "piste:type": "downhill" }, style: {} }, { bbox: [-116, 49, -115, 50], osm: async () => [cat] });
+  assert.deepEqual(runs.map((r) => [r.properties["_pistes.inArea"], r.properties["_pistes.backcountry"]]), [["yes", "yes"], ["yes", "no"]]);
 });

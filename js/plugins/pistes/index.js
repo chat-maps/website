@@ -31,6 +31,9 @@ export function middleOf(g) {
   return longest[Math.floor((longest.length - 1) / 2)];
 }
 
+/** Off-piste by its own tags: not groomed or patrolled, or freeride or extreme. */
+export const isBackcountry = (p) => p["piste:grooming"] === "backcountry" || p["piste:difficulty"] === "freeride" || p["piste:difficulty"] === "extreme";
+
 // Metres round each run's middle looked in for the ski area it's in.
 const AREA_MARGIN = 300;
 
@@ -86,13 +89,28 @@ export default {
       popup: false, selfNamed: true,
       classes: [
         { value: "yes", label: "in a ski area", color: "#2563eb", words: ["in ski areas", "at a ski area", "at ski areas", "at a resort", "at resorts"] },
-        { value: "no", label: "not in a ski area", color: "#d97706", words: ["not in ski areas", "outside ski areas", "backcountry", "out of bounds"] },
+        { value: "no", label: "not in a ski area", color: "#d97706", words: ["not in ski areas", "outside ski areas", "outside a ski area"] },
       ],
       missing: "no",
       breakdown: true,
       breakdownWhy: "by its middle: a run in a ski area that's mapped only as a point counts as not in one",
       colorBy: "colour by in a ski area",
       colorByWhy: "runs in a ski area blue, others orange",
+    },
+    // Off-piste, by the run's own tags: not groomed or patrolled (piste:grooming=backcountry),
+    // or freeride or extreme. A cat- or heli-skiing operation's runs are (#386).
+    backcountry: {
+      label: "backcountry", why: "piste:grooming=backcountry, or piste:difficulty freeride or extreme: off-piste",
+      popup: false, selfNamed: true,
+      classes: [
+        { value: "yes", label: "backcountry or freeride", color: "#d97706", words: ["backcountry", "off piste", "off-piste", "freeride"] },
+        { value: "no", label: "on piste", color: "#2563eb", words: ["on piste", "groomed or patrolled"] },
+      ],
+      missing: "no",
+      breakdown: true,
+      breakdownWhy: "from each run's own tags: piste:grooming=backcountry, or piste:difficulty freeride or extreme",
+      colorBy: "colour by backcountry",
+      colorByWhy: "backcountry and freeride runs orange, others blue",
     },
     area: { label: "ski area", why: "the ski area its middle is in", popup: "top", filter: false, format: (v) => esc(v) },
     grooming: { label: "grooming", why: "piste:grooming", popup: "top", value: (p) => p["piste:grooming"],
@@ -104,6 +122,7 @@ export default {
     for (const f of features) {
       const d = f.properties["piste:difficulty"];
       set(f, "difficulty", DIFFICULTIES.includes(d) ? d : "none");
+      set(f, "backcountry", isBackcountry(f.properties) ? "yes" : "no");
     }
     markCoveredRoutes(features);
     // Looked for only round each run, not in a box round them all (issue #277).
