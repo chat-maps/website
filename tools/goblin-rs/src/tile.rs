@@ -413,6 +413,40 @@ impl Tile {
         let at = self.tags[i];
         (at != NO_TAGS).then(|| read_tag_table(&mut ByteReader::new(&self.bytes, at as usize), g, &self.local))
     }
+    /// Feature i's values of some keys, each a global string (its place in `g`), as
+    /// `tags` would give them, reading no other tag's value: out[j] for keys[j] (None: not set).
+    pub fn global_tags(&self, i: usize, g: &[Str], keys: &[u64], out: &mut [Option<Str>]) {
+        out.iter_mut().for_each(|o| *o = None);
+        let at = self.tags[i];
+        if at == NO_TAGS {
+            return;
+        }
+        let mut r = ByteReader::new(&self.bytes, at as usize);
+        let tagged = r.varint();
+        let size = tagged - (tagged & 1);
+        let mut used = 0;
+        if tagged & 1 != 0 {
+            // (Local keys: strings the GOB's table hasn't, so none of these.)
+            let local_size = r.varint() * 2;
+            while used < local_size {
+                let ty = r.varint() & 3;
+                r.varint();
+                used += 6 + (ty & 2);
+            }
+        }
+        let mut prev_key = 0u64;
+        while used < size {
+            let key_bits = r.varint() + prev_key;
+            prev_key = key_bits & 0xfffc;
+            let ty = key_bits & 3;
+            let v = r.varint();
+            let k = (key_bits & 0xffff_ffff) >> 2;
+            if let Some(j) = keys.iter().position(|&x| x == k) {
+                out[j] = Some(tag_value(ty, v, g, &self.local));
+            }
+            used += 4 + (ty & 2);
+        }
+    }
     /// Read every feature's tags now, and keep them, for kept_tags.
     pub fn keep_tags(&self, g: &[Str]) {
         self.kept.get_or_init(|| {

@@ -96,6 +96,10 @@ jobs:
           grep 'relation cache' out/rs-rels.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/js out/rs-rels
           diff <(grep relKept out/rs.log) <(grep relKept out/rs-rels.log)
+      - name: Its street crossings (#350, goblin-rs only), King St N & University Ave among them
+        run: |
+          tools/goblin-rs/target/release/goblin-rs crossings out/fixture/waterloo.gob out/crossings.tsv
+          grep -P '\tKing Street North\t.*University Avenue' out/crossings.tsv
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js
