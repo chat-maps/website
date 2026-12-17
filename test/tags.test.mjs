@@ -74,3 +74,15 @@ test("tags: 'schools coloured by operator', then 'only Waterloo Catholic'", asyn
   await say(spec, "only waterloo catholic");
   assert.deepEqual(spec.layers[0].where, [{ field: "tags.operator", op: "in", value: [BOARDS[1]] }]);
 });
+
+test("tags: 'only waterloo catholic' is the board, not the denomination; colouring a layer added before its data's read", async () => {
+  const cath = schools.map((f, i) => ({ ...f, properties: { ...f.properties, ...(f.properties.operator?.includes("atholi") ? { denomination: "catholic" } : {}) } }));
+  const fields = (l) => fitFields(fieldsFor(l, null, cath), cath);
+  const say = (spec, text, fs = fields) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields: fs });
+  const spec = emptySpec();
+  // (As the app: no fields for a layer until its data's read.)
+  await say(spec, "schools coloured by operator", () => []);
+  assert.equal(spec.layers[0].style.colorBy, "tags.operator");
+  await say(spec, "only waterloo catholic");
+  assert.deepEqual(spec.layers[0].where, [{ field: "tags.operator", op: "in", value: [BOARDS[1]] }]);
+});

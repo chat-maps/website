@@ -282,7 +282,13 @@ function clauseFilters(clause, fields, layerWords = []) {
     const conds = classCondition(clause, f, f.classes.filter((x) => !VAGUE.has(String(x.label).toLowerCase()) && String(x.label).length >= 3));
     return conds && { field: f, conds };
   }).filter(Boolean);
-  return byClass.length ? byClass : null;
+  // Several fields' values said: the ones whose values take in most of the words ("waterloo
+  // catholic": an operator, Waterloo Catholic District School Board, not the denomination Catholic).
+  const said = wordsOf(clause);
+  const covered = (x) => x.conds[0].op !== "in" ? 0 : said.filter((w) => x.conds[0].value.some((v) => wordsOf(x.field.classes.find((c) => c.value === v)?.label || "").includes(w))).length;
+  const most = Math.max(0, ...byClass.map(covered));
+  const best = byClass.length > 1 ? byClass.filter((x) => covered(x) === most) : byClass;
+  return best.length ? best : null;
 }
 
 // Blank or not: "without a date sold", "with a garage".

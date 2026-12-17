@@ -64,7 +64,8 @@ export async function interpret(opts) {
     if (cNew && !cNew.choices) {
       const before = new Set(spec.layers.map((l) => l.id));
       const out = await interpret({ ...opts, text: rest });
-      const added = spec.layers.filter((l) => !before.has(l.id) && (fields(l) || []).some((f) => f.key === cNew.field));
+      // (Its fields as resolved, or, before its data's read, as its plugins give them.)
+      const added = spec.layers.filter((l) => !before.has(l.id) && [...(fields(l) || []), ...fieldsFor(l)].some((f) => f.key === cNew.field));
       if (!added.length) return out;
       for (const l of added) colour(out, { ...cNew, layer: l.id });
       return out;
