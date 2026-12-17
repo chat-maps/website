@@ -165,3 +165,12 @@ test("a place found by its local name shows its English one (München is Munich)
   const spotted = await spotPlaces("parks in münchen", { fetch: real });
   assert.deepEqual(spotted.map((x) => [x.osm, x.name]), [["r62428", "Munich"]]);
 });
+
+test("a region's code alone is the region, not a place called that (\"ski runs in bc\": not Boston College)", async () => {
+  const BOSTON = [-71.06, 42.36];
+  const full = async (text, near) => (await spotPlaces(text, { fetch: real, near })).map((p) => `${p.name}, ${p.context}`);
+  for (const near of [BOSTON, KW_CENTRE, [-123.1, 49.25]]) assert.deepEqual(await full("ski runs in bc", near), ["British Columbia, Canada"]);
+  assert.deepEqual((await findPlaces(["bc"], { fetch: real, near: BOSTON })).found.map((p) => p.name), ["British Columbia"]);
+  // Not codes that are words too.
+  assert.deepEqual(await full("bus routes in on the map", KW_CENTRE), []);
+});
