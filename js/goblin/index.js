@@ -599,6 +599,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // same answer (a layer's first 500 loose ends, js/core/data.js, #277).
       const fromTiles = new Array(tiles.length);
       let next = 0, planned = 0;
+      const byTheme = {}; // (plan: its bytes by theme, poi's pieces as poi)
       // Tiles read at once: a tile's reads are small, and the file's host (HTTP/2)
       // takes many at a time, so a box's tiles needn't wait in rounds.
       await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
@@ -608,13 +609,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           signal?.throwIfAborted();
           const { records, need = ~0, big = null, bytes = 0 } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick, fromColumns?.get(t.tip) ?? null, plan);
           planned += bytes;
+          if (plan && format.packed && need) {
+            const u = byTip.get(t.tip);
+            for (const [, , m, bit] of unitsOf(u)) if (need & bit && !(u.pieces && bit === 1)) { const th = THEMES[bit >= 1 << PIECE ? 0 : Math.log2(bit)]; byTheme[th] = (byTheme[th] || 0) + m; }
+          }
           stats.themes |= need;
           fromTiles[at] = { records, big };
           tileDone++;
           report();
         }
       }));
-      if (plan) { const copy = byKind ? await fromCopy : 0; tally(); return { bytes: planned + copy, stats: { ...stats, copyBytes: copy } }; }
+      if (plan) { const copy = byKind ? await fromCopy : 0; tally(); return { bytes: planned + copy, themes: byTheme, stats: { ...stats, copyBytes: copy } }; }
       const loaded = [...(byKind ? await fromCopy : []), ...fromTiles];
       tally();
       const seen = new Set();
