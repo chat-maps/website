@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, sizeOf } from "./core/data.js";
+import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -45,7 +45,7 @@ import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { ofmWalkways, OFM_GRAPH, readTiles, tilesOver, tileShapes } from "./core/ofmways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
+import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 import { forMap, fullProperties } from "./core/mapdata.js";
 import { nameSearch } from "./core/namesearch.js";
@@ -2135,8 +2135,6 @@ async function resolveArea({ later = false } = {}) {
     spec.bbox = areaBox(spec.places);
     fitArea(spec.bbox);
   }
-  // (An earlier one's first: the places are likely the same.)
-  if (outlinesLoading) await outlinesLoading;
   const loading = loadOutlines(spec, { quiet: later }).catch((err) => logEvent("error", `outlines: ${err.stack || err.message}`));
   if (!later) {
     await loading;
@@ -2153,29 +2151,38 @@ async function loadOutlines(spec, { quiet = false } = {}) {
   const busy = quiet ? () => {} : setBusy;
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
-    // The rest of a big place (js/core/parts.js): its outline less its
-    // parts'; a downtown circle (js/core/downtown.js): within its city's.
-    if (p.rest || p.circle) {
-      busy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
-      try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
-        logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
-        state.outlines.set(p.osm, null); // its box
-      }
-      continue;
-    }
-    busy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
-    try {
-      const onProgress = (x) => busy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
-      const ahead = outlinesAhead.get(p.osm);
-      outlinesAhead.delete(p.osm);
-      const got = ahead ? await ahead : undefined;
-      state.outlines.set(p.osm, got !== undefined ? got : await fetchOutline(p, { onProgress }));
-    } catch (err) {
-      logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
-      state.outlines.set(p.osm, null); // fall back to its box
-    }
+    // (One read of a place's outline, however many ask while it's read.)
+    if (!outlinesReading.has(p.osm)) outlinesReading.set(p.osm, readOutline(p, busy).finally(() => outlinesReading.delete(p.osm)));
+    await outlinesReading.get(p.osm);
   }
   if (state.spec === spec) renderArea();
+}
+
+const outlinesReading = new Map(); // osm -> promise, while its outline is read
+
+// A place's outline into state.outlines (null: its box).
+async function readOutline(p, busy) {
+  // The rest of a big place (js/core/parts.js): its outline less its
+  // parts'; a downtown circle (js/core/downtown.js): within its city's.
+  if (p.rest || p.circle) {
+    busy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
+    try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
+      logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+      state.outlines.set(p.osm, null); // its box
+    }
+    return;
+  }
+  busy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
+  try {
+    const onProgress = (x) => busy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
+    const ahead = outlinesAhead.get(p.osm);
+    outlinesAhead.delete(p.osm);
+    const got = ahead ? await ahead : undefined;
+    state.outlines.set(p.osm, got !== undefined ? got : await fetchOutline(p, { onProgress }));
+  } catch (err) {
+    logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+    state.outlines.set(p.osm, null); // fall back to its box
+  }
 }
 
 // The area as (Multi)Polygons, or null for the map view (no clipping: the
@@ -2799,13 +2806,15 @@ async function onSend() {
     }
     // Features by name, in the current area ("show the ixpress").
     const lookup = async (name, spec, { maybe = false } = {}) => {
-      if (!spec || !(await resolveArea())) return null;
+      // (Its box is enough to know a big place: its outline only to look in.)
+      if (!spec || !(await resolveArea({ later: maybe }))) return null;
       // Things that might be a name ("bike lanes"): not looked for in a big
       // place yet to offer its parts, which would read all of it first.
       if (maybe && (await bigToOffer())) {
         logEvent("app", `"${name}": not looked for as a name (a big place to offer parts of first)`);
         return null;
       }
+      if (outlinesLoading) await outlinesLoading;
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       return findNamed(name, state.spec.bbox, { area });
@@ -3084,6 +3093,8 @@ async function holdForParts(ids, suggest) {
   for (const p of state.spec.places) {
     if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
     let bytes = 0;
+    // (Its bytes and the layers' plans, if it's big, in one round trip.)
+    try { await primeSize(mainBox(p), layers, BIG_BYTES); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     try { bytes = await bytesFor(mainBox(p)); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     if (!isBig(bytes)) continue;
     let light = false;
