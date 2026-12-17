@@ -10,10 +10,11 @@ pub const METRES: f64 = 111195.0;
 pub const STEP: f64 = 0.5;
 pub const LIMIT: f64 = 1.0;
 const SAMPLE: f64 = 0.1;
-const Q: f64 = 1e5;
+/// Version 9's square rings' first corners: 1e-6° (before, 1e-5°).
+pub const FINE: f64 = 1e6;
 
-/// A square ring's corners, closed: from its first corner (in 1e-5°), its angle and its walls' numbers.
-pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64]) -> Vec<Pt> {
+/// A square ring's corners, closed: from its first corner (in 1/unit degrees), its angle and its walls' numbers.
+pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64], unit: f64) -> Vec<Pt> {
     let (mut h, mut v) = (vec![0i64], vec![0i64]);
     for (i, &x) in d.iter().enumerate() {
         let a = if i % 2 == 1 { &mut v } else { &mut h };
@@ -22,8 +23,8 @@ pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64]) -> Vec<Pt> {
     let m = h.len();
     let t = (angle as f64 * PI) / 180.0;
     let (c, s) = (jsmath::cos(t), jsmath::sin(t));
-    let kx = METRES * jsmath::cos(y0 as f64 / Q * PI / 180.0);
-    let (lon, lat) = (x0 as f64 / Q, y0 as f64 / Q);
+    let kx = METRES * jsmath::cos(y0 as f64 / unit * PI / 180.0);
+    let (lon, lat) = (x0 as f64 / unit, y0 as f64 / unit);
     let mut out: Vec<Pt> = Vec::with_capacity(2 * m + 1);
     let mut corner = |x: f64, y: f64| out.push([lon + (x * c - y * s) / kx, lat + (x * s + y * c) / METRES]);
     for j in 0..m {
@@ -208,9 +209,9 @@ pub fn fit_ring(ring: &[Pt], limit: f64) -> Option<Fit> {
         return None;
     }
     let (x, y) = (pos[1], pos[0]);
-    let x0 = jsmath::round((lon0 + (x * c - y * s) / kx) * Q) as i64;
-    let y0 = jsmath::round((lat0 + (x * s + y * c) / METRES) * Q) as i64;
-    let out = square_ring(x0, y0, angle, &sq[1..]);
+    let x0 = jsmath::round((lon0 + (x * c - y * s) / kx) * FINE) as i64;
+    let y0 = jsmath::round((lat0 + (x * s + y * c) / METRES) * FINE) as i64;
+    let out = square_ring(x0, y0, angle, &sq[1..], FINE);
     let om: Vec<Pt> = out.iter().map(|p| [(p[0] - lon0) * kx, (p[1] - lat0) * METRES]).collect();
     // (hausdorff(m, om, limit) <= limit, the JS's test, answered sooner.)
     if covered(&m, &om, limit) && covered(&om, &m, limit) { Some(Fit { sq, ring: out }) } else { None }
@@ -237,10 +238,10 @@ mod tests {
         let kx = METRES * jsmath::cos(43.47 * PI / 180.0);
         let to_m = |r: &[Pt]| r.iter().map(|p| [(p[0] - house()[0][0]) * kx, (p[1] - house()[0][1]) * METRES]).collect::<Vec<Pt>>();
         let err = hausdorff(&to_m(&house()), &to_m(&f.ring), LIMIT);
-        assert!(err < 0.7, "{err}"); // (its first corner moved to the 1e-5° grid)
-        let x0 = jsmath::round(f.ring[0][0] * Q) as i64;
-        let y0 = jsmath::round(f.ring[0][1] * Q) as i64;
-        let back = square_ring(x0, y0, 30, &f.sq[1..]);
+        assert!(err < 0.7, "{err}"); // (its first corner moved to the 1e-6° grid)
+        let x0 = jsmath::round(f.ring[0][0] * FINE) as i64;
+        let y0 = jsmath::round(f.ring[0][1] * FINE) as i64;
+        let back = square_ring(x0, y0, 30, &f.sq[1..], FINE);
         assert_eq!(back.iter().map(|p| (p[0].to_bits(), p[1].to_bits())).collect::<Vec<_>>(), f.ring.iter().map(|p| (p[0].to_bits(), p[1].to_bits())).collect::<Vec<_>>());
     }
 
@@ -323,17 +324,17 @@ mod codec_tests {
     // test/goblin-square.test.mjs has the same numbers: the reader's corners, and the writer's bytes.
     #[test]
     fn corners_as_js() {
-        let bits: Vec<String> = square_ring(-8052000, 4347000, 30, &[12, -20]).iter().flatten().map(|v| format!("{:x}", v.to_bits())).collect();
+        let bits: Vec<String> = square_ring(-8052000, 4347000, 30, &[12, -20], 1e5).iter().flatten().map(|v| format!("{:x}", v.to_bits())).collect();
         assert_eq!(bits, ["c0542147ae147ae1", "4045bc28f5c28f5c", "c05421484a017cec", "4045bc2a7dc2aa58", "c054214a0c1ff6e7", "4045bc29048ece95", "c05421497032f4dc", "4045bc277c8eb399", "c0542147ae147ae1", "4045bc28f5c28f5c"]);
     }
 
     #[test]
     fn a_square_ring_written_as_js() {
-        let ring = square_ring(-8052000, 4347000, 30, &[12, -20]);
+        let ring = square_ring(-8052000, 4347000, 30, &[12, -20], 1e5);
         let shed = vec![[-80.52, 43.47], [-80.51998, 43.47], [-80.51998, 43.47002], [-80.52, 43.47]];
         let r = Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![ring, shed])), o: None, m: None, sq: Some(vec![Ring::Square(vec![30, 12, -20]), Ring::Plain]) };
         let hex: String = encode(&[&r], false).plain.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, "0202086275696c64696e670379657301010002010101010000000510002102000202251e1bbff4d607f0d192041827000002000002");
+        assert_eq!(hex, "0202086275696c64696e670379657301010002010101010000000512002102000202251e1bbff4d607f0d1920400001827000002000002");
     }
 
     #[test]

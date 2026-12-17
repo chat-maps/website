@@ -6,7 +6,7 @@
 import { readFileSync, openSync, readSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
-import { decodeTile } from "../../js/goblin/codec.js";
+import { decodeTile, PACK_CODEC } from "../../js/goblin/codec.js";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 
 const [a, b] = process.argv.slice(2);
@@ -20,8 +20,8 @@ const open = (dir) => {
     readSync(part.fd, buf, 0, n, start - part.start);
     return buf;
   };
-  // (goblin-N: codec N - 1, to goblin-9; goblin-10 is goblin-9's, with poi in pieces.)
-  const codec = Math.min(8, Number(index.format.split("-")[1]) - 1);
+  const codec = PACK_CODEC[index.format];
+  if (!codec) throw new Error(`format ${index.format} isn't a themed pack`);
   return { index, read, codec };
 };
 const A = open(a), B = open(b);

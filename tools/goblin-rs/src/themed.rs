@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // tools/goblin/themed.mjs, byte for byte: a sidecar's JSON tiles (the build's) as
-// "goblin-10", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
+// "goblin-11", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
 // Its steps (and tools/goblin/grid.mjs's) in its order; its comments say why.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
 // (The JS checks each theme's round trip through decodeTile; this leaves that to CI,
@@ -388,7 +388,7 @@ pub fn run(src: &str, out: &str) {
     fh.flush().unwrap();
     drop(fh);
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-10".into());
+    o.insert("format".into(), "goblin-11".into());
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());

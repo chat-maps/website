@@ -41,12 +41,12 @@ test("decodeTile keep: the records kept, as decoded whole", () => {
   // (And with every point on the even grid, as the first byte can say.)
   const evenRecs = recs.map((r) => (r.p ? { ...r, p: r.p.map(even) } : r));
   for (const [keysets, rs] of [[false, recs], [true, recs], [false, evenRecs]]) {
-    const bytes = encodeTile(rs, 8, { keysets });
-    const all = decodeTile(bytes, 8);
+    const bytes = encodeTile(rs, 9, { keysets });
+    const all = decodeTile(bytes, 9);
     assert.equal(all.length, rs.length);
     for (const [name, keep] of keeps) {
       const want = all.filter((r) => keep(r.tags, r.t, r.id));
-      assert.deepEqual(decodeTile(bytes, 8, keep), want, `${name} (keysets ${keysets})`);
+      assert.deepEqual(decodeTile(bytes, 9, keep), want, `${name} (keysets ${keysets})`);
     }
   }
   // (An older version: filtered after.)

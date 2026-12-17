@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A building's ring as a "square" one (js/goblin/codec.js, version 5): every corner
-// a right angle, its walls in 0.5 m steps, its first corner on the 1e-5° grid. Fitted
+// a right angle, its walls in 0.5 m steps, its first corner on the 1e-6° grid (version 9;
+// on the 1e-5° one, a small ring is ~0.5 m off: issue #330). Fitted
 // to the GOB's ring as it is (before any simplifying), and kept only if no point of
 // either outline is over 1 m from the other's (hausdorff). Most buildings are square:
 // so kept, they're ~0.5 m from their outline where simplified (~5 m) and on the ~2 m
@@ -8,9 +9,8 @@
 //   fitRing(ring, limit = 1 m) -> { sq: [angle, ...numbers], ring (squareRing's), err (m) } | null
 // (tools/goblin-rs/src/square.rs does the same, to the bit.)
 
-import { squareRing, METRES, STEP } from "../../js/goblin/codec.js";
+import { squareRing, METRES, STEP, FINE } from "../../js/goblin/codec.js";
 
-const Q = 1e5;
 export const LIMIT = 1; // m
 const SAMPLE = 0.1; // m between the points tried along an edge (so at most 5 cm under)
 
@@ -95,8 +95,8 @@ export function fitRing(ring, limit = LIMIT) {
   if (steps[k - 2] === 0 || steps[k - 1] === 0) return null; // (a wall of no length)
   // The first corner on the grid, and the rest from it.
   const X = pos[1], Y = pos[0];
-  const x0 = Math.round((lon0 + (X * c - Y * s) / kx) * Q), y0 = Math.round((lat0 + (X * s + Y * c) / METRES) * Q);
-  const out = squareRing(x0, y0, angle, sq.slice(1));
+  const x0 = Math.round((lon0 + (X * c - Y * s) / kx) * FINE), y0 = Math.round((lat0 + (X * s + Y * c) / METRES) * FINE);
+  const out = squareRing(x0, y0, angle, sq.slice(1), FINE);
   const err = hausdorff(m, out.map(([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * METRES]), limit);
   return err <= limit ? { sq, ring: out, err } : null;
 }
