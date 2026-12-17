@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 8 (goblin-6 to
-// goblin-10), as tools/goblin/names.mjs reads tiles: each record's type, tags and shape, as
+// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 9 (goblin-6 to
+// goblin-11), as tools/goblin/names.mjs reads tiles: each record's type, tags and shape, as
 // floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
 // read past (its coordinates still summed: the next ones are from them), nothing made, as
 // decodeTile(bytes, version, keep) does.
 
 use crate::geometry::Pt;
-use crate::square::square_ring;
+use crate::square::{square_ring, FINE};
 
 const Q: f64 = 1e5;
 const KEYSETS: u8 = 1;
@@ -112,8 +112,8 @@ const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, 
 
 /// decodeTile(bytes, version, keep): keep(tile's strings, a record's tags), or every record.
 pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
-    assert!((5..=8).contains(&version), "names: tile codec version {version}: only 5 to 8 (goblin-6 to goblin-10)");
-    let v8 = version >= 8;
+    assert!((5..=9).contains(&version), "names: tile codec version {version}: only 5 to 9 (goblin-6 to goblin-11)");
+    let (v8, v9) = (version >= 8, version >= 9);
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     let (keys, even, water) = (head & KEYSETS != 0, head & EVEN_POINTS != 0, head & WATER != 0);
@@ -204,7 +204,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             }
         }
         let skipping = !keep(&strings, &tags);
-        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
+        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9 };
         let mut rec = Rec { t: t as u8, tags: Vec::new(), p: None, g: None, o: None };
         if f & 32 != 0 {
             c.first = true;
@@ -234,7 +234,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             boxes.uv();
         }
         if f & 64 != 0 {
-            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9 };
             rec.o = c.geom();
         }
         if f & 128 != 0 {
@@ -265,6 +265,7 @@ struct Coords<'a, 'b> {
     py: &'a mut i64,
     first: bool,
     skipping: bool,
+    v9: bool,
 }
 
 impl Coords<'_, '_> {
@@ -284,12 +285,13 @@ impl Coords<'_, '_> {
         if u & 4 != 0 {
             let angle = self.shape.uv() as i64;
             self.coord(1);
+            let (rx, ry) = if self.v9 { (self.coords.sv(), self.coords.sv()) } else { (0, 0) };
             let (x0, y0) = (*self.cx, *self.cy);
             let d: Vec<i64> = (0..k.saturating_sub(2)).map(|_| self.coords.sv()).collect();
             if self.skipping {
                 return Vec::new();
             }
-            return square_ring(x0, y0, angle, &d);
+            return if self.v9 { square_ring(x0 * 10 + rx, y0 * 10 + ry, angle, &d, FINE) } else { square_ring(x0, y0, angle, &d, Q) };
         }
         let mut c = Vec::with_capacity(if closed { k + 1 } else { k });
         for i in 0..k {

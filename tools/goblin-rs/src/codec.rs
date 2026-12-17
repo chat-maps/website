@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 8 (goblin-9) only: encodeTile(records,
-// 8) and encodeTile(records, 8, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js, version 9 (goblin-11) only: encodeTile(records,
+// 9) and encodeTile(records, 9, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
@@ -303,7 +303,12 @@ impl State {
         if let Some(sq) = square {
             self.s[SHAPE].uv(((sq.len() + 1) * 8 + 5) as u64);
             self.s[SHAPE].uv(sq[0] as u64);
+            // (Its first corner to 1e-6°: rounded to 1e-5° as any, then what's left.)
             self.coord(&pts[0]);
+            let fine = |v: f64| jsmath::round(v * crate::square::FINE) as i64;
+            let (rx, ry) = (fine(pts[0][0]) - 10 * self.cx, fine(pts[0][1]) - 10 * self.cy);
+            self.s[COORDS].sv(rx);
+            self.s[COORDS].sv(ry);
             for &d in &sq[1..] {
                 self.s[COORDS].sv(d);
             }

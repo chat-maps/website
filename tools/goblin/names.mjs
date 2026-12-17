@@ -45,7 +45,7 @@ import { execFileSync, execFile } from "node:child_process";
 import { join } from "node:path";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
 import { cpus, tmpdir } from "node:os";
-import { decodeTile } from "../../js/goblin/codec.js";
+import { decodeTile, PACK_CODEC } from "../../js/goblin/codec.js";
 import { makeFilter, norm } from "../../js/core/filters.js";
 import { placeScore, houseNumbers } from "../../js/core/pins.js";
 import { nearStreets } from "../../js/core/streets.js";
@@ -56,12 +56,11 @@ import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE as PAGE_DEFAULT, TOP_Z
 import { readIndex, writeIndex } from "./indexfile.mjs";
 const PAGE = +(process.env.PAGE || PAGE_DEFAULT);
 
-const CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8 };
 const NAMES = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const [src, out] = isMainThread ? process.argv.slice(2) : workerData.args;
 if (!src || !out) throw new Error("usage: node tools/goblin/names.mjs SIDECAR_DIR OUTDIR");
 const index = readIndex(src);
-const codec = CODEC[index.format];
+const codec = PACK_CODEC[index.format];
 if (!codec) throw new Error(`${src}: format ${index.format} isn't a themed pack`);
 const parts = index.parts || (index.pack ? [{ file: index.pack, start: 0 }] : null);
 if (!parts) throw new Error(`${src}: no packed tiles`);

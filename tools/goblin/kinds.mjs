@@ -31,7 +31,7 @@ import { availableParallelism } from "node:os";
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
-import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
+import { encodeTile, decodeTile, stored, PACK_CODEC } from "../../js/goblin/codec.js";
 import { headOf } from "../../js/goblin/themes.js";
 import { kindWriter, morton, summaryOf, treeOf, written, OPTIONS } from "./kindtree.mjs";
 import { inKinds, kindOf } from "../../js/goblin/kinds.js";
@@ -50,6 +50,8 @@ const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 const gz = (b) => gzipSync(b, { level: 9 });
 const index = readIndex(dir);
+const codec = PACK_CODEC[index.format]; // (the tiles' own version, as the app reads both with it)
+if (!(codec >= 8)) throw new Error(`kinds: ${dir}: format ${index.format}: goblin-9 or later only`);
 const cellOf = (m) => Math.floor(m / 4 ** (16 - SPLIT_BITS));
 
 // ---------- pass 1: a tile's records, by cell ----------
@@ -95,9 +97,9 @@ async function split(k, packs, out) {
 // ---------- pass 2: a block's bytes and summary ----------
 const encode = (lines) => {
   const rs = lines.map((l) => JSON.parse(l));
-  const both = encodeTile(rs, 8, { both: true }), a = gz(both.plain), b = gz(both.keysets);
+  const both = encodeTile(rs, codec, { both: true }), a = gz(both.plain), b = gz(both.keysets);
   const c = b.length < a.length ? b : a;
-  if (!sameRecords(decodeTile(gunzipSync(c), 8), rs.map(stored))) throw new Error("kinds: round trip differs");
+  if (!sameRecords(decodeTile(gunzipSync(c), codec), rs.map(stored))) throw new Error("kinds: round trip differs");
   return { bytes: c, summary: summaryOf(headOf(rs, { keys }).probes) };
 };
 

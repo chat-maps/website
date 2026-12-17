@@ -11,15 +11,17 @@ const ringOf = (pts, deg, lon0 = -80.52, lat0 = 43.47) => {
   return pts.map(([x, y]) => [lon0 + (x * Math.cos(t) - y * Math.sin(t)) / kx, lat0 + (x * Math.sin(t) + y * Math.cos(t)) / METRES]);
 };
 const house = (deg) => ringOf([[0, 0], [5, 0], [10, 0], [10, 6], [0, 6], [0, 0]], deg);
-const ell = (deg) => ringOf([[0, 0], [12, 0], [12, 5], [7, 5], [7, 9], [0, 9], [0, 0]], deg);
+const ell = (deg, lon0, lat0) => ringOf([[0, 0], [12, 0], [12, 5], [7, 5], [7, 9], [0, 9], [0, 0]], deg, lon0, lat0);
+// A fit as before version 9: its first corner on the 1e-5° grid.
+const coarse = (f) => ({ ...f, ring: squareRing(Math.round(f.ring[0][0] * 1e5), Math.round(f.ring[0][1] * 1e5), f.sq[0], f.sq.slice(1)) });
 const metres = (ring) => { const kx = METRES * Math.cos((ring[0][1] * Math.PI) / 180); return ring.map(([lon, lat]) => [(lon - ring[0][0]) * kx, (lat - ring[0][1]) * METRES]); };
 
-test("goblin square: a house fits, every corner a right angle, its first on the 1e-5° grid", () => {
+test("goblin square: a house fits, every corner a right angle, its first on the 1e-6° grid", () => {
   const f = fitRing(house(30));
   assert.deepEqual(f.sq, [30, 12, -20]);
   assert.equal(f.ring.length, 5);
   assert.deepEqual(f.ring[4], f.ring[0]);
-  for (const v of f.ring[0]) assert.equal(Math.round(v * 1e5) / 1e5, v);
+  for (const v of f.ring[0]) assert.equal(Math.round(v * 1e6) / 1e6, v);
   assert.ok(f.err < 0.7, `${f.err}`);
   const m = metres(f.ring);
   for (let i = 0; i < 4; i++) {
@@ -77,7 +79,7 @@ test("goblin square: its corners from its numbers, to the bit (as tools/goblin-r
 });
 
 test("goblin codec version 5: square rings read back as their corners, the rest as version 4", () => {
-  const f = fitRing(house(30)), l = fitRing(ell(12));
+  const f = coarse(fitRing(house(30))), l = coarse(fitRing(ell(12)));
   const shed = [[-80.48002, 43.41002], [-80.48, 43.41002], [-80.48, 43.41004], [-80.48002, 43.41002]];
   const recs = [
     { t: "w", id: 1, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [f.ring] }, sq: [f.sq] },
@@ -97,6 +99,37 @@ test("goblin codec version 5: square rings read back as their corners, the rest 
   // Before version 5, sq is left out and the corners are rounded as any.
   const v4 = decodeTile(encodeTile(recs, 4), 4);
   assert.deepEqual(v4[0].g.coordinates[0], f.ring.map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]));
+});
+
+// The Egg Fountain, Waterloo (w182450369, issue #330): 3 m square, half a metre off with
+// its first corner on the 1e-5° grid.
+const fountain = [[-80.5433209, 43.4717544], [-80.5433049, 43.4717294], [-80.5432656, 43.4717426], [-80.5432815, 43.4717676], [-80.5433209, 43.4717544]];
+
+test("goblin square: its first corner to 1e-6°, so a small ring is where it is (#330)", () => {
+  const f = fitRing(fountain);
+  assert.deepEqual(f.sq, [25, 6, -7]);
+  const kx = METRES * Math.cos((fountain[0][1] * Math.PI) / 180), m = ([lon, lat]) => [lon * kx, lat * METRES];
+  // Each of its corners within 10 cm of one of the fountain's.
+  for (const c of f.ring.slice(0, 4)) {
+    const near = Math.min(...fountain.slice(0, 4).map((o) => Math.hypot(m(c)[0] - m(o)[0], m(c)[1] - m(o)[1])));
+    assert.ok(near < 0.1, `${c}: ${near} m`);
+  }
+  for (const v of f.ring[0]) assert.equal(Math.round(v * 1e6) / 1e6, v);
+});
+
+test("goblin codec version 9: a square ring's first corner to 1e-6°, read back as it was", () => {
+  const f = fitRing(fountain), l = fitRing(ell(12, -80.520004, 43.470006));
+  const recs = [
+    { t: "w", id: 1, tags: { amenity: "fountain" }, g: { type: "Polygon", coordinates: [f.ring] }, sq: [f.sq] },
+    { t: "w", id: 2, tags: { highway: "footway" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49002, 43.40996]] } },
+    { t: "r", id: 3, tags: { building: "yes" }, g: { type: "MultiPolygon", coordinates: [[l.ring], [f.ring]] }, sq: [l.sq, f.sq], m: [["w", 9, "outer"]] },
+  ];
+  assert.ok([f, l].every((x) => x.ring[0].some((v) => Math.round(v * 1e5) / 1e5 !== v)), "corners off the 1e-5° grid");
+  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 9, { keysets }), 9), recs.map(stored));
+  // Two numbers more a ring than version 8, which can't have such a corner.
+  assert.throws(() => encodeTile(recs, 8), /needs version 9/);
+  const ok = coarse(fitRing(house(30))), one = (v) => encodeTile([{ ...recs[0], g: { type: "Polygon", coordinates: [ok.ring] }, sq: [ok.sq] }], v).length;
+  assert.equal(one(9), one(8) + 2);
 });
 
 test("goblin codec: older versions' bytes are as they were", () => {
