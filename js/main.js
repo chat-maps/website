@@ -2840,7 +2840,8 @@ async function onSend() {
       if (outlinesLoading) await outlinesLoading;
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
-      return findNamed(name, state.spec.bbox, { area });
+      // (Things that may be a name only if that's most of a name: mostlyNamed.)
+      return findNamed(name, state.spec.bbox, { area, mostly: maybe });
     };
     // A place to pin by name, from the name index (#334): else as "show …" looks.
     const lookupPin = names ? async (name, spec) => {
