@@ -83,6 +83,11 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 .msg.sys { background: #ececea; color: #333; font-size: 13px; align-self: flex-start; border-bottom-left-radius: 3px; }
 .msg.sys.copyable { cursor: pointer; }
 .examples { display: flex; flex-wrap: wrap; gap: 5px; }
+.msg.recent-maps { display: flex; flex-direction: column; align-items: stretch; gap: 4px; white-space: normal; }
+.recent-maps button.recent-map { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #fff; border-radius: 8px; padding: 4px 9px; }
+.recent-maps .mp-title { font-weight: 600; }
+.recent-maps .mp-sub { font-size: 12px; }
+.recent-maps button.linkish { align-self: flex-start; }
 .examples[hidden] { display: none; }
 .examples button { border-radius: 14px; font-size: 13px; padding: 3px 10px; background: #fff; }
 .composer { display: flex; gap: 6px; align-items: stretch; position: relative; }

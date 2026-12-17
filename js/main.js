@@ -26,7 +26,8 @@ import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, empty
 import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./core/where.js";
 import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
-import { openMapStore, migrateLegacy, changedAgo } from "./core/mapstore.js";
+import { openMapStore, migrateLegacy } from "./core/mapstore.js";
+import { mapRows, RECENT_MAPS } from "./core/recentmaps.js";
 import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
@@ -176,13 +177,13 @@ async function renderMaps() {
   const list = $("#maps .maps-list");
   const all = await store.list();
   const act = (label, title, f) => el("button", { title, onclick: (e) => { e.stopPropagation(); f(); } }, label);
-  const rows = all.slice(0, MAX_MAP_ROWS).map((m) => {
+  const rows = mapRows(all, { max: MAX_MAP_ROWS }).map((m) => {
     const current = m.id === state.mapId;
-    const title = m.title || "Untitled map";
+    const { title } = m;
     return el("li", { class: current ? "current" : "", title: current ? "the map open now" : "open this map", onclick: () => { if (!current && !state.busy) { $("#maps").close(); switchMap(m.id); } } },
       el("div", { class: "mp-text" },
         el("div", { class: "mp-title" }, title, current ? el("span", { class: "mp-open" }, "open") : null),
-        el("div", { class: "mp-sub muted" }, [m.area, `changed ${changedAgo(m.updated)}`].filter(Boolean).join(" · "))),
+        el("div", { class: "mp-sub muted" }, m.sub)),
       el("div", { class: "mp-acts" },
         act("Rename", "rename this map", () => renameMap(m.id, title)),
         act("Copy", "make a copy of this map", async () => { await store.duplicate(m.id); renderMaps(); }),
@@ -2079,6 +2080,7 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   $("#undo").disabled = b || !state.history.length;
   $("#status").textContent = b ? "" : label;
   $("#examples").hidden = b || !mapIsEmpty();
+  if (!mapIsEmpty()) $("#log .recent-maps")?.remove(); // (a throwaway no more)
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
 }
@@ -3591,6 +3593,7 @@ function renderPanel() {
   renderSide();
   refreshSheet();
   $("#examples").hidden = state.busy || !mapIsEmpty();
+  if (!mapIsEmpty()) $("#log .recent-maps")?.remove(); // (a throwaway no more)
   $("#specjson").value = JSON.stringify(spec, null, 1);
 }
 
@@ -4215,8 +4218,9 @@ async function runAsk(text) {
   await onSend();
 }
 
-// The map to open at start: the one in the address (#m=…), else the one
-// you changed last, else a new one.
+// The map to open at start: the one in the address (#m=…, there while you
+// work on a map, so a reload keeps it), else a new one; the maps you changed
+// last are offered on it (recentMapsBox).
 async function openStartMap() {
   const { id: said, view } = readMapHash(location.hash) || {};
   if (said !== undefined) {
@@ -4227,11 +4231,21 @@ async function openStartMap() {
     say("sys", "The map in that address isn't saved in this browser (maps are kept in the browser they were made in), so here's a new one.", { keep: false });
     return false;
   }
-  const last = (await store.list())[0];
-  const m = last && (await store.get(last.id));
-  if (m) { showMap(last.id, m); return true; }
   showMap(newId(), null);
   return false;
+}
+
+// Your maps changed last, to open in a click, under the welcome on a new map.
+async function recentMapsBox() {
+  const all = await store.list();
+  const rows = mapRows(all, { max: RECENT_MAPS });
+  if (!rows.length) return;
+  const box = el("div", { class: "msg sys recent-maps" },
+    el("div", { class: "muted" }, "Or go back to one of your maps:"),
+    ...rows.map((r) => el("button", { class: "recent-map", title: "open this map", onclick: () => { if (!state.busy) switchMap(r.id); } },
+      el("span", { class: "mp-title" }, r.title), el("span", { class: "mp-sub muted" }, r.sub))),
+    all.length > rows.length ? el("button", { class: "linkish", onclick: showMaps }, `All ${all.length} maps…`) : "");
+  $("#log").append(box);
 }
 
 // ---------- session log ----------
@@ -4344,6 +4358,7 @@ async function boot() {
     say("sys", isNarrow()
       ? "Say where and what the map should show (“parks in Guelph, ON”), or pick a place and try one of these:"
       : "Pick a place on the map (top left), then say what the map should show, or try one of these:", { keep: false });
+    if (!restored) await recentMapsBox();
   }
   state.catalog = await catalog;
   // Lists of brands by country (js/core/brands.js); without them, a layer leaves those brands out.
