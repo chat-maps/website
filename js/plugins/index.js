@@ -288,9 +288,14 @@ function fitClasses(f, texts) {
   for (const t of texts) for (const v of new Set(splitValues(f, t))) n.set(v, (n.get(v) || 0) + 1);
   const ranked = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
   const top = ranked.slice(0, f.top || 8);
-  // (f.colors: a colour for each of the commonest, in turn, to colour by; "other" and none grey.)
-  const tint = (i) => (f.colors ? { color: f.colors[i % f.colors.length] } : {});
-  const classes = top.map((v, i) => ({ value: v, label: humanize(v), ...tint(i) }));
+  // (f.colors: a colour for each of the commonest, in turn, to colour by; "other" and none grey.
+  // f.valueColors: some values' own ({ yes: green }), the others' turns skipping them.)
+  const fixed = f.valueColors || {};
+  const taken = new Set(top.map((v) => fixed[v.toLowerCase()]).filter(Boolean));
+  const turns = (f.colors || []).filter((c) => !taken.has(c));
+  let turn = 0;
+  const tint = (v) => (!f.colors ? {} : { color: fixed[v.toLowerCase()] || turns[turn++ % turns.length] });
+  const classes = top.map((v) => ({ value: v, label: humanize(v), ...tint(v) }));
   if (ranked.length > top.length) classes.push({ value: "other", label: "other", ...(f.colors ? { color: OTHER_COLOR } : {}) });
   classes.push({ value: "none", label: f.none || `no ${f.label} given`, ...(f.colors ? { color: NO_DATA.color } : {}) });
   return { classes, missing: "none" };

@@ -89,3 +89,14 @@ test("tags: 'only waterloo catholic' is the board, not the denomination; colouri
   await say(spec, "only waterloo catholic");
   assert.deepEqual(spec.layers[0].where, [{ field: "tags.operator", op: "in", value: [BOARDS[1]] }]);
 });
+
+test("tags: yes green, no red, and the other values' colours none of theirs", () => {
+  const layer = { id: "l1", label: "bike lanes", tags: { highway: "cycleway" }, style: {} };
+  const lanes = ["designated", "designated", "yes", "no", "no", "permissive"].flatMap((v, i) => [0, 1].map((j) => ({ type: "Feature", geometry: { type: "Point", coordinates: [i, j] }, properties: { bicycle: v } })));
+  const f = fieldByKey("tags.bicycle", fitFields(fieldsFor(layer, null, lanes), lanes));
+  const col = Object.fromEntries(f.classes.map((c) => [c.value, c.color]));
+  assert.equal(col.yes, "#16a34a");
+  assert.equal(col.no, "#dc2626");
+  assert.notEqual(col.designated, col.yes);
+  assert.ok(![col.yes, col.no, col.designated].includes(col.permissive), col.permissive);
+});
