@@ -150,16 +150,13 @@ pub fn run(args: &[String]) {
     } else {
         panic!("columns: a packed sidecar only (index.parts or index.pack)");
     };
-    let files: Vec<(std::fs::File, u64)> = packed.iter().map(|(f, s)| (std::fs::File::open(format!("{dir}/{f}")).unwrap_or_else(|e| panic!("{dir}/{f}: {e}")), *s)).collect();
+    // (A part opened for each head read, not all at once: the planet's are thousands,
+    // past a shell's usual limit of open files.)
     let read_at = |start: u64, len: usize| {
-        let mut part = &files[0];
-        for p in &files {
-            if p.1 <= start {
-                part = p;
-            }
-        }
+        let (f, s) = &packed[packed.iter().rposition(|p| p.1 <= start).unwrap_or(0)];
+        let file = std::fs::File::open(format!("{dir}/{f}")).unwrap_or_else(|e| panic!("{dir}/{f}: {e}"));
         let mut buf = vec![0u8; len];
-        part.0.read_exact_at(&mut buf, start - part.1).unwrap();
+        file.read_exact_at(&mut buf, start - s).unwrap();
         buf
     };
 
