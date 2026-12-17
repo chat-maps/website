@@ -205,3 +205,14 @@ test("named things are looked for in malls only, round each one, not in a box ro
   assert.equal(mine[0].boxes.length, 2);
   assert.ok(mine[0].boxes.every((b) => b[2] - b[0] < 0.05));
 });
+
+test("what unnamed things are in is asked of named areas alone, the sidecar's named-areas copy; malls not (#383)", async () => {
+  const asked = [];
+  const osm = async (boxes, rules, opts) => { asked.push({ rules, opts }); return []; };
+  const things = [feature(square(0, 0, 0.001), { leisure: "playground" }), feature(square(0.5, 0.5, 0.001), { shop: "bakery", name: "Bread" })];
+  await enrichLayer(things, { tags: { leisure: "playground" } }, { bbox: [0, 0, 1, 1], osm });
+  const containers = asked.find((a) => a.rules.some((r) => r.leisure === "park"));
+  assert.deepEqual(containers.opts, { areas: true });
+  const malls = asked.find((a) => a.rules.length === 1 && a.rules[0].shop === "mall");
+  assert.ok(!malls.opts?.areas);
+});

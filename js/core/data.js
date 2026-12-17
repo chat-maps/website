@@ -190,11 +190,13 @@ async function openWithGoblin() {
 // ?goblincolumns=N: a box of N tiles or more reads the head columns (#333), for trying
 // thresholds; 0 for every box, none for never.
 // ?goblinkinds=N: the same for the by-kind copy (js/goblin/kinds.js).
+// ?goblinareas=none: not the named-areas copy (what a plugin's "what's it in?" reads, #383).
 function goblinColumns() {
   const at = (name) => { const v = params.get(name); return v === null ? undefined : v === "none" ? Infinity : Number(v); };
   const out = {};
   if (at("goblincolumns") !== undefined) out.columns = at("goblincolumns");
   if (at("goblinkinds") !== undefined) out.kinds = at("goblinkinds");
+  if (params.get("goblinareas") === "none") out.areas = false;
   return out;
 }
 
@@ -664,11 +666,12 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
 export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null, onFirst } = {}) {
   // One box, or several (js/core/near.js boxesAround): the goblin sidecar reads
   // only theirs; the GOB, the box round them all.
-  const osm = async (b, rules) => {
+  // (areas: only named areas are wanted: the sidecar's named-areas copy has them, #383.)
+  const osm = async (b, rules, { areas = false } = {}) => {
     const boxes = Array.isArray(b[0]) ? b : null;
     if (boxes && !boxes.length) return [];
     const bbox = boxes ? [Math.min(...boxes.map((x) => x[0])), Math.min(...boxes.map((x) => x[1])), Math.max(...boxes.map((x) => x[2])), Math.max(...boxes.map((x) => x[3]))] : b;
-    return (await query({ bbox, ...(boxes ? { boxes } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
+    return (await query({ bbox, ...(boxes ? { boxes } : {}), ...(areas ? { areas } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
   };
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
