@@ -41,7 +41,9 @@ self.onmessage = async ({ data: m }) => {
       }),
     };
     const log = (...a) => post({ log: a.map(text) });
+    const shown = new Set(); // (returned as well as shown: drawn once)
     const show = (fs, o = {}) => {
+      shown.add(fs);
       const r = asResult(fs);
       if (!r.features) throw new Error("show: give it features (a FeatureCollection or a list of them)");
       post({ show: { name: o.name || null, color: o.color || null, colorBy: o.colorBy || null, data: r.features } });
@@ -50,7 +52,7 @@ self.onmessage = async ({ data: m }) => {
     const AsyncFunction = (async () => {}).constructor;
     const result = await new AsyncFunction("osm", "log", "show", m.code)(osm, log, show);
     const traffic = planet.builds.names ? await planet.names.traffic().catch(() => null) : null;
-    post({ done: { result: asResult(result), ms: Math.round(performance.now() - t0), traffic } });
+    post({ done: { result: asResult(result), shown: shown.has(result), ms: Math.round(performance.now() - t0), traffic } });
   } catch (err) {
     post({ error: { message: err?.message || String(err), stack: err?.stack || "" } });
   }

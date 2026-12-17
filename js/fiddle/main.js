@@ -50,7 +50,10 @@ async function draw(fc, { name, color, colorBy } = {}) {
   if (colorBy) {
     const vals = fc.features.map((f) => +f.properties?.[colorBy]).filter(Number.isFinite);
     const lo = Math.min(...vals), hi = Math.max(...vals);
-    paint = hi > lo ? ["interpolate", ["linear"], ["to-number", ["get", colorBy], lo], ...RAMP.flatMap((col, i) => [lo + ((hi - lo) * i) / (RAMP.length - 1), col])] : RAMP[2];
+    // Each feature's colour, worked out here, so the style reads one known key.
+    const step = (v) => (hi > lo && Number.isFinite(v) ? RAMP[Math.round(((v - lo) / (hi - lo)) * (RAMP.length - 1))] : RAMP[2]);
+    fc = { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, _colour: step(+f.properties?.[colorBy]) } })) };
+    paint = ["get", "_colour"];
   }
   map.addSource(id, { type: "geojson", data: fc });
   map.addLayer({ id: `${id}-fill`, type: "fill", source: id, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": paint, "fill-opacity": colorBy ? 0.75 : 0.35 } });
@@ -117,7 +120,7 @@ async function run() {
     if (m.error) { say(m.error.message, "error"); setRunning(false); }
     if (m.done) {
       const r = m.done.result;
-      if (r.features) { drawn.push(await draw(r.features, { name: "result" })); showTable(r.features.features.map((f) => f.properties || {})); say(`→ ${r.features.features.length} features`); }
+      if (r.features) { if (!m.done.shown) drawn.push(await draw(r.features, { name: "result" })); showTable(r.features.features.map((f) => f.properties || {})); say(`→ ${r.features.features.length} features`); }
       else if (r.rows) { showTable(r.rows); say(`→ ${r.rows.length} rows`); }
       else if (r.value !== undefined) say(`→ ${JSON.stringify(r.value, null, 1)}`, "value");
       if (!r.features && drawn.at(-1)) showTable(drawn.at(-1).features.map((f) => f.properties || {}));
