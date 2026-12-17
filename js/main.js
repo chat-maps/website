@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, sizeOf } from "./core/data.js";
+import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -2094,6 +2094,17 @@ const viewBbox = () => {
 const fitArea = (b) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: fitPadding(), duration: 600 });
 
 // Look up the places named, load their outlines, and set spec.bbox.
+// Outlines on their way (readAhead): osm -> promise of the outline (null: none), or
+// undefined if it couldn't be read (then resolveArea reads it as ever).
+const outlinesAhead = new Map();
+function readAhead(spec) {
+  for (const p of spec.places) {
+    if (typeof p === "string" || p.rest || p.circle || state.outlines.has(p.osm) || outlinesAhead.has(p.osm)) continue;
+    outlinesAhead.set(p.osm, fetchOutline(p).catch(() => undefined));
+  }
+  if (spec.bbox) for (const l of spec.layers) if (!namesBrands(l)) warmLayer(l, spec.bbox);
+}
+
 async function resolveArea() {
   const spec = state.spec;
   if (!spec.places.length) {
@@ -2132,7 +2143,10 @@ async function resolveArea() {
     setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
       const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
-      state.outlines.set(p.osm, await fetchOutline(p, { onProgress }));
+      const ahead = outlinesAhead.get(p.osm);
+      outlinesAhead.delete(p.osm);
+      const got = ahead ? await ahead : undefined;
+      state.outlines.set(p.osm, got !== undefined ? got : await fetchOutline(p, { onProgress }));
     } catch (err) {
       logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
       state.outlines.set(p.osm, null); // fall back to its box
@@ -4270,6 +4284,10 @@ async function boot() {
   const restored = await openStartMap();
   // The last map, drawn again.
   if (restored && (state.spec.layers.length || state.spec.places.length)) warmUp();
+  // Its area's outlines and its layers' data read now, by its box, not once the basemap
+  // has loaded and drawn (map "load", some 0.5 s): resolveArea and fetchLayers then find
+  // them read, or on their way.
+  if (restored) readAhead(state.spec);
   if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
   setupSheet(map); // phones: the panel as a sheet over the map (js/core/sheet.js)
   map.on("moveend", () => {
