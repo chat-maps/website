@@ -9,6 +9,7 @@ import { titleOf, summarize } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
 import { formatArea } from "./measure.js";
+import { inArea } from "./area.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");
@@ -72,9 +73,11 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     if (gs.length) for (const g of gs) add(g, f);
     else add(ref(f), f); // a way cut at the area's outline: its parts, together
   }
+  const pointsIn = gatherPoints(groups);
   const items = [];
   let unnamed = 0;
   for (const [key, fs] of groups) {
+    if (pointsIn.taken.has(key)) continue;
     // (Or a stand-in for its name: a playground's park, js/plugins/within.)
     const named = fs.find((f) => labelText(f.properties)) || fs.find((f) => standInText(f.properties));
     if (!named) { unnamed++; continue; }
@@ -115,7 +118,10 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     const barField = fields.find((f) => f.bar && Array.isArray(p[f.prop]));
     const bar = barField ? p[barField.prop] : null;
     const badges = classFields.flatMap((f) => f.classes.filter((c) => c.badge && has(values[f.key], c.value))).map((c) => ({ label: c.label, why: c.badgeWhy || c.label }));
-    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), ...(standIn && p._standinNear ? { near: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts, features: fs });
+    // Points of the same name inside it (a park's entrances, mapped as the park too).
+    const points = pointsIn.get(key) || [];
+    const withPoints = points.length ? [`area + ${points.length.toLocaleString("en")} point${points.length === 1 ? "" : "s"}`, ...facts].slice(0, 2) : facts;
+    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), ...(standIn && p._standinNear ? { near: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts: withPoints, features: points.length ? [...fs, ...points] : fs, ...(points.length ? { points: points.length } : {}) });
   }
   const merged = mergeRoutes(items);
   const categories = [];
@@ -170,6 +176,36 @@ function fitCounts(f, items) {
 
 const rank = (order, id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
 // A way's parts (cut at the area's outline) carry its whole length: once each.
+// A point with the same name as an area of the layer, inside it, is listed in
+// the area's row, not a row of its own: Algonquin Park's relation and the 7
+// nodes also tagged as the park are one thing in the list (issue #355). Only
+// the list: each is still drawn, counted and exported. Returns the area
+// groups' points (key -> features), and the points' groups taken.
+function gatherPoints(groups) {
+  const out = new Map();
+  out.taken = new Set();
+  const areasByName = new Map(); // name -> [[key, geometries]]
+  for (const [key, fs] of groups) {
+    const shapes = fs.filter((f) => /Polygon/.test(f.geometry.type)).map((f) => f.geometry);
+    if (!shapes.length) continue;
+    for (const n of new Set(fs.map((f) => labelText(f.properties)).filter(Boolean))) {
+      if (!areasByName.has(n)) areasByName.set(n, []);
+      areasByName.get(n).push([key, shapes]);
+    }
+  }
+  if (!areasByName.size) return out;
+  for (const [key, fs] of groups) {
+    if (!fs.every((f) => f.geometry.type === "Point")) continue;
+    const n = labelText(fs[0].properties);
+    const home = n && fs.every((f) => labelText(f.properties) === n) && (areasByName.get(n) || []).find(([k, shapes]) => k !== key && fs.every((f) => inArea(f.geometry.coordinates, shapes)));
+    if (!home) continue;
+    if (!out.has(home[0])) out.set(home[0], []);
+    out.get(home[0]).push(...fs);
+    out.taken.add(key);
+  }
+  return out;
+}
+
 function uniqueWays(fs) {
   const seen = new Map();
   for (const f of fs) if (!seen.has(ref(f))) seen.set(ref(f), f);
@@ -229,6 +265,20 @@ const PLAIN = new Intl.Collator();
  * classes in order, from `fields`, then by `lowOf`, lowest first: a lift's
  * bottom station; a number field: biggest first, those without one last).
  */
+/**
+ * The sizes a layer's list can be sorted by: [key, label] for sortItems,
+ * what most of its things are first ("largest" for parks, though a few are
+ * lines), and the other too when a fifth or more are that.
+ */
+export function sizeSorts(items) {
+  const lines = items.filter((i) => i.length).length;
+  const areas = items.filter((i) => !i.length && i.area).length;
+  const l = ["length", "longest"], a = ["area", "largest"];
+  const [major, minor, nMinor] = lines > areas ? [l, a, areas] : [a, l, lines];
+  if (!lines && !areas) return [];
+  return nMinor && nMinor * 5 >= lines + areas ? [major, minor] : [major];
+}
+
 export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, nearOf = () => null, categories = [], fields = [] } = {}) {
   // (As localeCompare, by collators made once and each name's sort name worked out once: issue #174.)
   const sortNames = new Map();
@@ -238,6 +288,9 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
   const cmp = {
     name,
     size: (a, b) => size(b) - size(a) || name(a, b),
+    // Longest or largest first, then the others by their own size.
+    length: (a, b) => Boolean(b.length) - Boolean(a.length) || size(b) - size(a) || name(a, b),
+    area: (a, b) => Boolean(!b.length && b.area) - Boolean(!a.length && a.area) || size(b) - size(a) || name(a, b),
     height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
     pin: (a, b) => (nearOf(a) ?? Infinity) - (nearOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),

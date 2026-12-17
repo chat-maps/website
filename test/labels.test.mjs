@@ -55,6 +55,10 @@ test("in a layer of lines with areas (ski runs), the areas are a backdrop: no la
   const parks = { type: "FeatureCollection", features: [area] };
   assert.equal(backdropAreas(runs), true);
   assert.equal(backdropAreas(parks), false);
+  // A few parks mapped as open ways: still a layer of areas (issue #355).
+  const open = f("Egan Chutes", { type: "LineString", coordinates: [[0.3, 0.3], [0.4, 0.4]] });
+  const areas = [1, 2, 3].map((i) => f(`Park ${i}`, { type: "Polygon", coordinates: [box([i, i, i + 0.1, i + 0.1])] }));
+  assert.equal(backdropAreas({ type: "FeatureCollection", features: [open, ...areas] }), false);
   assert.deepEqual(labelPoints(runs).map((p) => p.kind), ["line"]);
   assert.equal(labelPoints(parks)[0].kind, "area");
   const px = ([x, y]) => [x * 1000, y * 1000];
