@@ -530,17 +530,33 @@ export async function fetchOutline(place, { onProgress, signal, fetch: fetchFn =
 // Keys that say what kind of thing a feature is, for grouping name matches.
 const KIND_KEYS = ["type", "route", "public_transport", "highway", "railway", "waterway", "leisure", "amenity", "shop", "tourism", "landuse", "natural", "boundary", "historic", "man_made", "aeroway", "building"];
 
+const NAME_KEY = /^(?:name|brand|alt_name|official_name|short_name|old_name)(?::|$)/;
+const wordCount = (normed) => normed.trim().split(" ").filter(Boolean).length;
+
+/**
+ * Whether `name` is most of what a feature is called (a name or its brand): at
+ * least half its words. For things that may be a name ("ski areas", "burger
+ * king"): "Burger King" and "The Home Depot" are, a sign called "Search Ski
+ * Areas, Lifts, and Runs Stuie's Slope" isn't "ski areas".
+ */
+export function mostlyNamed(name, props) {
+  const want = norm(name);
+  return Object.entries(props).some(([k, v]) => NAME_KEY.test(k) && typeof v === "string" && norm(v).includes(want) && wordCount(want) * 2 >= wordCount(norm(v)));
+}
+
 /**
  * Features in the box whose name contains `name` as whole words ("ixpress",
  * "victoria park"), as tags for a layer showing them: the commonest kind of
  * matching feature (e.g. type=route route=bus) and their exact names. Null if
- * none match. With `area`, only matches in it.
+ * none match. With `area`, only matches in it. With `mostly`, only features
+ * `name` is most of the name of (mostlyNamed).
  */
-export async function findNamed(name, bbox, { area = null, signal } = {}) {
+export async function findNamed(name, bbox, { area = null, signal, mostly = false } = {}) {
   await checkSize(bbox, "This area");
   const want = norm(name);
   const says = (v) => typeof v === "string" && norm(v).includes(want);
-  const { features: hits } = await query({ bbox, filter: ["name", name], area, signal });
+  let { features: hits } = await query({ bbox, filter: ["name", name], area, signal });
+  if (mostly) hits = hits.filter((f) => mostlyNamed(name, f.properties));
   if (!hits.length) return null;
   // Buildings only when that's all they are: a McDonald's is a McDonald's
   // whether or not its building is mapped with it.
