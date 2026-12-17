@@ -408,3 +408,28 @@ test("names: CROSSINGS's points, a pair of streets a row, in order, found by eit
   // (No CROSSINGS: no cross table.)
   assert.equal(JSON.parse(readFileSync(join(sidecar(RECORDS), "index.json"), "utf8")).tables.cross, undefined);
 });
+
+test("names: where two streets meet, by the words said, either way round; the most said whole, to pin (#350)", async () => {
+  const { xFromLon, yFromLat } = await import("../js/gob/mercator.js");
+  const at = (lng, lat, ...names) => [xFromLon(lng), yFromLat(lat), ...names].join("\t");
+  const file = join(mkdtempSync(join(tmpdir(), "names-cross-")), "crossings.tsv");
+  writeFileSync(file, [
+    at(-80.5228, 43.4761, "King Street North", "University Avenue East", "University Avenue West"),
+    at(-80.49, 43.45, "King Street East", "Queen Street North"),
+    at(-80.48, 43.44, "Kingston Crescent", "Queenston Drive"),
+    at(-80.47, 43.43, "Kingsway Drive", "King Street East"),
+  ].join("\n") + "\n");
+  const ns = nameSearch("https://x.test/names", { fetch: fileFetch(sidecar(RECORDS, { CROSSINGS: file })) });
+  const box = [-80.6, 43.4, -80.4, 43.5];
+  const names = async (a, b, o = {}) => (await ns.crossings(a, b, { bbox: box, ...o })).map((f) => f.properties.name).sort();
+  assert.deepEqual(await names("king", "university"), ["King Street North & University Avenue East"]);
+  assert.deepEqual(await names("university", "king st n"), ["University Avenue East & King Street North"]);
+  assert.deepEqual(await names("king st n", "univ ave w"), ["King Street North & University Avenue West"]);
+  assert.deepEqual(await names("king", "queen"), ["King Street East & Queen Street North", "Kingston Crescent & Queenston Drive"]);
+  assert.deepEqual(await names("king", "queen", { best: true }), ["King Street East & Queen Street North"]);
+  // One's first word starting the other's: either can be first in the row.
+  assert.deepEqual(await names("kingsway", "king"), ["Kingsway Drive & King Street East"]);
+  assert.deepEqual(await names("king", "kingsway"), ["King Street East & Kingsway Drive"]);
+  assert.deepEqual(await names("king", "weber"), []);
+  assert.deepEqual(await names("king", "university", { bbox: [-80.5, 43.4, -80.4, 43.5] }), []);
+});

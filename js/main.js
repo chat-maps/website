@@ -4,7 +4,7 @@ import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, namedLayer, mostlyNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
@@ -1714,6 +1714,18 @@ function setupPinSuggest() {
           list.hidden = false;
         }, 150);
       }
+      // Two streets, the second's first two letters typed ("pin king and un", #350): where
+      // they meet, nearest first.
+      const cross = names && crossingIn(typed);
+      if (cross && cross.b.replace(/\W/g, "").length >= 2) {
+        const at = await names.crossings(cross.a, cross.b, { bbox: box(), area: areaGeometry() }).catch((err) => { logEvent("error", `crossing suggestions: ${err.message}`); return []; });
+        clearTimeout(searching);
+        namesRead(`crossing suggestions for “${typed}”: ${at.length}`);
+        const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
+        if (!now) return hide(); // sent or cleared meanwhile
+        if (now !== typed) return; // typed on meanwhile: that has its own lookup
+        if (at.length) return show(crossingPins(at, map.getCenter().toArray()));
+      }
       // From the name index, what's typed so far; else every named place in the area, once.
       const fs = names
         ? names.like(typed, { bbox: box(), area: areaGeometry(), near: map.getCenter().toArray() }).catch((err) => { logEvent("error", `name suggestions: ${err.message}`); return []; })
@@ -2918,6 +2930,13 @@ async function onSend() {
     const lookupPin = names ? async (name, spec) => {
       if (!spec || !(await resolveArea())) return null;
       setBusy(true, `Looking for “${name}” in the area`);
+      // Two streets ("pin king and university", #350): where they meet, if they do; else a name.
+      const cross = crossingIn(name);
+      if (cross) {
+        const at = await names.crossings(cross.a, cross.b, { bbox: state.spec.bbox, area: areaGeometry(), best: true });
+        namesRead(`“${cross.a}” and “${cross.b}”: ${at.length} crossings`);
+        if (at.length) return { features: at };
+      }
       const fs = await names.named(name, { bbox: state.spec.bbox, area: areaGeometry() });
       namesRead(`“${name}”: ${fs.length} places of that name`);
       return fs.length ? { features: fs } : null;

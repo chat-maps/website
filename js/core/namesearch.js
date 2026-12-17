@@ -80,6 +80,34 @@ export function nameSearch(base, options) {
       const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("names", q, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       return rows.filter((r) => r.key === q || r.key.startsWith(`${q} `)).map(nameFeature).filter((f) => within(f, bbox, area));
     },
+    /** Where two streets meet ("pin king and university", #350): points where a street whose
+     *  words start as `a`'s do ("king st n": King Street North) meets one whose words start
+     *  as `b`'s, a feature a point, called "A & B" in the order said. `best`: only those with
+     *  the most words said whole ("king and queen": King Street & Queen Street, not
+     *  Kingsway Crescent & Queensway Drive, if there's one). */
+    async crossings(a, b, { bbox, area = null, best = false }) {
+      const p = norm(a).trim(), q = norm(b).trim();
+      if (!p || !q) return [];
+      // A pair is one row, its names in order (js/goblin/names.js CROSS_FIELDS): under the
+      // first word of the one said first in order, so the other is the row's second; unless
+      // one's first word starts the other's, when either can be first: under the shorter.
+      const [p1, q1] = [p.split(" ")[0], q.split(" ")[0]];
+      const under = p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
+      const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("cross", under, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
+      const byPoint = new Map();
+      for (const r of rows) {
+        const [ka, kb] = r.key.split("|");
+        // (Either way round: the names said, the row's names as they match.)
+        const ab = [wordsStart(ka, p), wordsStart(kb, q)], ba = [wordsStart(kb, p), wordsStart(ka, q)];
+        const fit = [[ab, `${r.a} & ${r.b}`], [ba, `${r.b} & ${r.a}`]].filter(([[x, y]]) => x >= 0 && y >= 0).sort((m, n) => n[0][0] + n[0][1] - (m[0][0] + m[0][1]))[0];
+        if (!fit) continue;
+        const score = fit[0][0] + fit[0][1], at = `${r.x},${r.y}`;
+        if (!byPoint.has(at) || byPoint.get(at).score < score) byPoint.set(at, { score, name: fit[1], x: +r.x / 1e5, y: +r.y / 1e5 });
+      }
+      let found = [...byPoint.values()].map((c) => ({ type: "Feature", properties: { name: c.name }, score: c.score, geometry: { type: "Point", coordinates: [c.x, c.y] } })).filter((f) => within(f, bbox, area));
+      if (best) { const top = Math.max(...found.map((f) => f.score)); found = found.filter((f) => f.score === top); }
+      return found;
+    },
     /** Places numbered `number` on a street starting as `street` does (by its first
      *  letter: js/core/pins.js addressMatches tells the rest), for "pin 35 dekay". */
     async addresses(number, street, { bbox, area = null }) {
@@ -99,6 +127,19 @@ const localCells = (ix, bbox, near) => {
 };
 // The most blocks read of a cell for what's typed (~2.5 kB each): more, and it's top's best instead.
 const LOCAL_BLOCKS = 24;
+
+// Whether a name's words start as those said do, each ("king st n": "king street north"): how
+// many of them are the word whole (-1: they don't start so).
+const wordsStart = (key, said) => {
+  const k = key.split(" "), s = said.split(" ");
+  if (s.length > k.length) return -1;
+  let whole = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (!k[i].startsWith(s[i])) return -1;
+    if (k[i] === s[i]) whole++;
+  }
+  return whole;
+};
 
 // Whether one of a row's names has a word from which it starts as q does.
 const nameKeysStartingWith = (row, q) => [row.name, row.also].some((v) => v && ` ${norm(v).trim()}`.includes(` ${q}`));

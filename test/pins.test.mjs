@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { makeFilter } from "../js/core/filters.js";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces } from "../js/core/pins.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "../js/core/pins.js";
 import { prepareCatalog } from "../js/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/core/spec.js";
 import { interpret } from "../js/core/interpret.js";
@@ -603,4 +603,27 @@ test("withAreaPlaces: neighbourhoods from the place index, one named as typed fi
   assert.deepEqual(withAreaPlaces([cafe], places, "downtown").map((x) => x.offer), ["Downtown (district)", "Downtown East (neighbourhood)", "Downtown (cafe)"]);
   // At most `limit`, the features making room.
   assert.equal(withAreaPlaces(Array.from({ length: 8 }, (_, i) => ({ ...pins[0], label: `Downtown ${i}` })), places, "downtown").length, 8);
+});
+
+test("pins: two streets said to meet, by and, &, at or / (#350)", () => {
+  assert.deepEqual(crossingIn("king and university"), { a: "king", b: "university" });
+  assert.deepEqual(crossingIn("King St N & University Ave"), { a: "King St N", b: "University Ave" });
+  assert.deepEqual(crossingIn("erb at westmount"), { a: "erb", b: "westmount" });
+  assert.deepEqual(crossingIn("king/university"), { a: "king", b: "university" });
+  assert.deepEqual(crossingIn("weber & victoria"), { a: "weber", b: "victoria" });
+  assert.equal(crossingIn("casa loma"), null);
+  // A crossing's pin, as an index's crossings give it: called as said; the nearest suggested first.
+  const at = (name, x, y) => ({ type: "Feature", properties: { name }, geometry: { type: "Point", coordinates: [x, y] } });
+  const kq = [at("King Street & Queen Street", -80.49, 43.45), at("King Street & Queen Street", -79.38, 43.65)];
+  assert.deepEqual(crossingPins(kq, [-79.4, 43.6]).map((c) => c.lng), [-79.38, -80.49]);
+});
+
+test("chat: pin where two streets meet, if they do; else the name, as said (#350)", async () => {
+  const asked = [];
+  const KU = { features: [{ type: "Feature", properties: { name: "King Street North & University Avenue East" }, geometry: { type: "Point", coordinates: [-80.52253, 43.47617] } }] };
+  const lookupPin = async (name) => (asked.push(name), /king and university/i.test(name) ? KU : null);
+  const spec = emptySpec();
+  await interpret({ catalog, spec, text: "pin king and university", fetch: noPlaces, lookup: async () => null, lookupPin });
+  assert.deepEqual(spec.pins, [{ lng: -80.52253, lat: 43.47617, label: "King Street North & University Avenue East", note: "" }]);
+  assert.deepEqual(asked, ["king and university"]);
 });
