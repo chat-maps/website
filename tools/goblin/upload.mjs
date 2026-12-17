@@ -1,6 +1,6 @@
 // Uploads a goblin sidecar (tools/goblin/build.mjs) through the site's upload proxy
 // (worker/index.js), to files.furfle.com/site/goblin/<name>/.
-//   node tools/goblin/upload.mjs OUTDIR NAME
+//   node tools/goblin/upload.mjs OUTDIR NAME   [UPLOADS: at once, default 32]
 // The token: CLOUDFLARE_API_TOKEN, or added by a proxy, as for tools/media.mjs.
 import { readdir } from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -35,6 +35,9 @@ async function put(file) {
 
 const tiles = files.slice(0, -1);
 let next = 0;
-await Promise.all(Array.from({ length: 8 }, async () => { while (next < tiles.length) await put(tiles[next++]); }));
+// (Each a curl of its own, ~1 s for a 4 MB part mostly in its connection and the proxy:
+// 8 at once was ~30 MB/s, for the planet's packs.)
+const UPLOADS = Math.max(1, Number(process.env.UPLOADS) || 32);
+await Promise.all(Array.from({ length: UPLOADS }, async () => { while (next < tiles.length) await put(tiles[next++]); }));
 await put("index.json");
 console.log(`uploaded ${files.length} files to https://files.furfle.com/site/goblin/${name}/`);
