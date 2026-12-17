@@ -303,16 +303,19 @@ export function namedPins(features, score = null) {
 export function pinsForName(features, name) {
   const want = norm(name);
   const calls = (p) => [...NAME_KEYS, "brand"].some((k) => typeof p[k] === "string" && p[k].split(";").some((v) => norm(v) === want));
-  const isPlace = (p) => !!p.place || p.boundary === "administrative";
+  const isPlace = (p) => (!!p.place && !MINOR_PLACES.has(p.place)) || p.boundary === "administrative";
   const pinnable = features.filter((f) => !["route", "route_master"].includes(f.properties?.type));
   const called = pinnable.filter((f) => calls(f.properties || {}));
   const places = namedPins(called.filter((f) => isPlace(f.properties)));
   if (places.length === 1) return { pin: places[0], choices: [] };
+  // The likeliest first: called just that, a lot likelier for a place of that name (a
+  // neighbourhood, a bay), less for anything else (a bar called "Louvre", over France, not
+  // before the Musée du Louvre).
+  const scoreOf = (f) => placeScore(f) + (calls(f.properties || {}) ? (namesAPlace(f.properties) ? EXACT_PLACE : EXACT) : 0);
+  const choices = namedPins(pinnable, scoreOf).sort((a, b) => b.score - a.score).map(({ score, ...pin }) => pin);
+  // One thing called just that, and the likeliest: that (a lone house called "Louvre" isn't).
   const exact = namedPins(called);
-  if (exact.length === 1) return { pin: exact[0], choices: [] };
-  // Neighbourhoods and towns first, then the rest called just that, then names it is part of.
-  const rest = namedPins(pinnable.filter((f) => !calls(f.properties || {})));
-  const choices = [...places, ...namedPins(called.filter((f) => !isPlace(f.properties))), ...rest];
+  if (exact.length === 1 && choices[0] && choices[0].lng === exact[0].lng && choices[0].lat === exact[0].lat) return { pin: exact[0], choices: [] };
   return choices.length === 1 ? { pin: choices[0], choices: [] } : { pin: null, choices };
 }
 
@@ -402,6 +405,11 @@ export function placeScore(f) {
  * @param {string} typed  what follows "pin "
  * @returns {{label: string, lng: number, lat: number, offer: string}[]}
  */
+const EXACT_PLACE = 6, EXACT = 4;
+// Whether a feature is a place its name is the name of (a town, a neighbourhood, a bay, an
+// area), not a thing of it: a lone house or a field's name ("locality") isn't.
+const MINOR_PLACES = new Set(["locality", "isolated_dwelling", "farm", "plot", "allotments"]);
+const namesAPlace = (p) => (p.place && !MINOR_PLACES.has(p.place)) || !!p.natural || !!p.boundary;
 export function nameSuggestions(features, typed, limit = 8, { near = null } = {}) {
   // ("the" matched or not, "pin the library"; but a name that starts with it, as typed, first.)
   const full = looseName(typed), q = full.replace(/^the /, "");
@@ -431,12 +439,16 @@ export function nameSuggestions(features, typed, limit = 8, { near = null } = {}
   // bay") before the better-known shops called after it (issue #134).
   const called = (pin) => looseName(pin.also || pin.label);
   const starts = (pin) => called(pin).startsWith(full);
-  const exact = (pin) => called(pin) === q || called(pin) === full;
-  return namedPins([...ranked.values()].flatMap(([, fs]) => fs), placeScore)
+  // Named just as typed: likelier, a lot for a place of that name (a neighbourhood, a bay,
+  // #134: before the shops called after it), less for anything else so called (a taxi stand
+  // or a bar called "Louvre" not before the Musée du Louvre, over all of France).
+  const exact = (f) => { const n = looseName(f.properties.name || f.properties.brand || ""); return n === q || n === full; };
+  const scoreOf = (f) => placeScore(f) + (exact(f) ? (namesAPlace(f.properties) ? EXACT_PLACE : EXACT) : 0);
+  return namedPins([...ranked.values()].flatMap(([, fs]) => fs), scoreOf)
     .map((pin) => (rankOf(pin.label) === Infinity && also.has(pin.label) ? { ...pin, also: also.get(pin.label) } : pin))
     // Nearer the map's middle, likelier (#351): a point less at 1 km, 2 at 3, 3.3 at 9, about 4.4 at 20.
     .map((pin) => (near ? { ...pin, score: pin.score - Math.log2(1 + kmFrom(near, pin)) } : pin))
-    .sort((a, b) => exact(b) - exact(a) || (full !== q && starts(b) - starts(a)) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
+    .sort((a, b) => (full !== q && starts(b) - starts(a)) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
     .slice(0, limit)
     .map(({ score, ...pin }) => pin);
 }
