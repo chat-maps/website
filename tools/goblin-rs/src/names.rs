@@ -30,6 +30,8 @@ const NAMED_BLOCKS: usize = 256;
 const BLOCK: usize = 8000;
 const PAGE_DEFAULT: usize = 128;
 const TOP_ZOOMS: [u32; 3] = [8, 10, 12];
+// (The top rows' groups keep a cell's x and y in 14 bits each.)
+const _: () = assert!(TOP_ZOOMS[0] <= 14 && TOP_ZOOMS[1] <= 14 && TOP_ZOOMS[2] <= 14);
 const LOCAL_ZOOM: u32 = 10;
 const KIND_KEYS: [&str; 20] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
@@ -195,11 +197,15 @@ fn cell_corner(cell: &str) -> (i64, i64) {
 
 /// cellOf([lng, lat], zoom): "x/y".
 fn cell_of(lng: f64, lat: f64, zoom: u32) -> String {
+    let (x, y) = cell_xy(lng, lat, zoom);
+    format!("{x}/{y}")
+}
+fn cell_xy(lng: f64, lat: f64, zoom: u32) -> (i64, i64) {
     let n = 2f64.powi(zoom as i32);
     let r = (lat.min(85.0).max(-85.0) * PI) / 180.0;
     let x = (((lng + 180.0) / 360.0) * n).floor().max(0.0).min(n - 1.0);
     let y = (((1.0 - libm::log(libm::tan(r) + 1.0 / jsmath::cos(r)) / PI) / 2.0) * n).floor().max(0.0).min(n - 1.0);
-    format!("{}/{}", x as i64, y as i64)
+    (x as i64, y as i64)
 }
 
 /// placeScore(nameFeature(row)), of a row's flags, kind, area and place (1e-5°).
@@ -659,21 +665,40 @@ fn int(s: &str) -> i64 {
 
 /// names.mjs dedupe: of sorted rows, those alike but for their place within ~300 m, once.
 fn dedupe(rows: Vec<String>) -> Vec<String> {
-    let mut out = Vec::with_capacity(rows.len());
-    let mut head: Option<String> = None;
-    let mut seen: FxHashSet<(i64, i64)> = FxHashSet::default();
-    for r in rows {
-        let (x, y) = last_two_tabs(&r);
-        let k = (jsmath::round(int(&r[x + 1..y]) as f64 / 300.0) as i64, jsmath::round(int(&r[y + 1..]) as f64 / 300.0) as i64);
-        if head.as_deref() != Some(&r[..x]) {
-            head = Some(r[..x].to_string());
-            seen.clear();
-        }
-        if seen.insert(k) {
-            out.push(r);
-        }
+    // (In pieces cut where the head changes, on every core: each piece as the whole would.)
+    fn head(r: &str) -> &str {
+        &r[..last_two_tabs(r).0]
     }
-    out
+    let want = rows.len() / (rayon::current_num_threads() * 8).max(1) + 1;
+    let mut cuts = vec![0];
+    let mut at = want;
+    while at < rows.len() {
+        while at < rows.len() && head(&rows[at]) == head(&rows[at - 1]) {
+            at += 1;
+        }
+        if at < rows.len() {
+            cuts.push(at);
+        }
+        at += want;
+    }
+    cuts.push(rows.len());
+    let keep: Vec<bool> = cuts
+        .par_windows(2)
+        .flat_map_iter(|w| {
+            let mut seen: FxHashSet<(i64, i64)> = FxHashSet::default();
+            let mut last: &str = "";
+            rows[w[0]..w[1]].iter().enumerate().map(move |(i, r)| {
+                let (x, y) = last_two_tabs(r);
+                let k = (jsmath::round(int(&r[x + 1..y]) as f64 / 300.0) as i64, jsmath::round(int(&r[y + 1..]) as f64 / 300.0) as i64);
+                if i == 0 || last != &r[..x] {
+                    last = &r[..x];
+                    seen.clear();
+                }
+                seen.insert(k)
+            }).collect::<Vec<_>>()
+        })
+        .collect();
+    rows.into_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
 }
 
 /// names.mjs mergeLines: a line's pieces near each other as one row per SPAN square.
@@ -686,7 +711,8 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
     }
     let mut order: Vec<Vec<Piece>> = Vec::new();
     let mut groups: FxHashMap<&str, usize> = FxHashMap::default();
-    for r in lines {
+    // (Rows read, and each line's pieces joined, on every core; out in the lines' order.)
+    let pieces: Vec<(&str, Piece)> = lines.par_iter().map(|r| {
         let tabs: Vec<usize> = r.match_indices('\t').map(|(i, _)| i).collect();
         let n = tabs.len() + 1; // fields
         let field = |i: usize| -> &str {
@@ -694,15 +720,17 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
             let b = if i == n - 1 { r.len() } else { tabs[i] };
             &r[a..b]
         };
-        let k = &r[..tabs[6]];
+        (&r[..tabs[6]], Piece { row: &r[..tabs[n - 5]], x: int(field(n - 6)), y: int(field(n - 5)), b: [int(field(n - 4)), int(field(n - 3)), int(field(n - 2)), int(field(n - 1))] })
+    }).collect();
+    for (k, p) in pieces {
         let g = *groups.entry(k).or_insert_with(|| {
             order.push(Vec::new());
             order.len() - 1
         });
-        order[g].push(Piece { row: &r[..tabs[n - 5]], x: int(field(n - 6)), y: int(field(n - 5)), b: [int(field(n - 4)), int(field(n - 3)), int(field(n - 2)), int(field(n - 1))] });
+        order[g].push(p);
     }
-    let mut out = Vec::new();
-    for mut ps in order {
+    order.into_par_iter().flat_map_iter(|mut ps| {
+        let mut out = Vec::new();
         ps.sort_by_key(|p| p.b[0]);
         let mut up: Vec<usize> = (0..ps.len()).collect();
         fn root(up: &mut [usize], i: usize) -> usize {
@@ -760,8 +788,8 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
                 out.push(ps[best].row.to_string());
             }
         }
-    }
-    out
+        out
+    }).collect()
 }
 
 fn sort16(v: &mut [String]) {
@@ -976,57 +1004,85 @@ fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
 /// key as the characters it shares with the one before (in UTF-16 units, as JS counts:
 /// a split pair's low half is written as U+FFFD, as Buffer.from writes it), then the rest.
 fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {
-    let encoded: Vec<String> = rows.par_iter().map(|r| format!("{pre}{}", encode_row(name, r, kinds))).collect();
-    let mut out = Vec::new();
-    let (mut text, mut raw, mut prev, mut first): (String, usize, String, Option<String>) = (String::new(), 0, String::new(), None);
-    for (r, full) in rows.iter().zip(encoded) {
-        let tab = r.find('\t').unwrap();
-        let key = format!("{pre}{}", &r[..tab]);
-        if first.is_none() {
-            first = Some(key.clone());
-        }
-        // Shared UTF-16 units, and where in key's bytes they end (inside a pair: its char's).
-        let (mut n, mut byte, mut half) = (0usize, 0usize, false);
-        let mut pc = prev.chars();
-        for c in key.chars() {
-            match pc.next() {
-                Some(d) if d == c => {
-                    n += c.len_utf16();
-                    byte += c.len_utf8();
-                }
-                Some(d) if c.len_utf16() == 2 && d.len_utf16() == 2 && (c as u32 - 0x10000) >> 10 == (d as u32 - 0x10000) >> 10 => {
-                    n += 1;
-                    half = true;
-                    break;
-                }
-                _ => break,
-            }
-        }
-        let line = if half {
-            let c = full[byte..].chars().next().unwrap();
-            format!("{n}\t\u{fffd}{}", &full[byte + c.len_utf8()..])
+    let key = |i: usize| format!("{pre}{}", &rows[i][..rows[i].find('\t').unwrap()]);
+    let full = |i: usize| format!("{pre}{}", encode_row(name, &rows[i], kinds));
+    // Each row's line as it follows the one before (worked out on every core), and its
+    // length; a block's first follows nothing: worked out again where blocks are cut, in
+    // order, by lengths alone.
+    let lines: Vec<(String, usize)> = (0..rows.len())
+        .into_par_iter()
+        .map(|i| {
+            let l = line_of(&key(i), &if i == 0 { String::new() } else { key(i - 1) }, &full(i));
+            let n = utf16_len(&l);
+            (l, n)
+        })
+        .collect();
+    let mut cuts: Vec<(usize, usize, String)> = Vec::new(); // [from, to), the first's line
+    let (mut raw, mut from) = (0usize, 0usize);
+    let mut first = String::new();
+    for (i, (_, len)) in lines.iter().enumerate() {
+        let len = if raw == 0 {
+            from = i;
+            first = line_of(&key(i), "", &full(i));
+            utf16_len(&first)
         } else {
-            format!("{n}\t{}", &full[byte..])
+            *len
         };
-        let len = utf16_len(&line);
-        if !text.is_empty() || raw > 0 {
-            text.push('\n');
-        }
-        text.push_str(&line);
         raw += len + 1;
-        prev = key;
         if raw >= BLOCK {
-            let n16 = utf16_len(&text);
-            out.push((first.take().unwrap(), std::mem::take(&mut text), n16));
+            cuts.push((from, i + 1, std::mem::take(&mut first)));
             raw = 0;
-            prev.clear();
         }
     }
     if raw > 0 {
-        let n16 = utf16_len(&text);
-        out.push((first.take().unwrap(), text, n16));
+        cuts.push((from, lines.len(), first));
     }
-    out
+    // (Each block's lines its own, let go of as it's put together: the rows' text held once.)
+    let mut lines = lines;
+    let mut parts = Vec::with_capacity(cuts.len());
+    for (a, _, first) in cuts.into_iter().rev() {
+        parts.push((a, lines.split_off(a), first));
+    }
+    parts.reverse();
+    parts
+        .into_par_iter()
+        .map(|(a, ls, first)| {
+            let mut text = first;
+            for (l, _) in ls.into_iter().skip(1) {
+                text.push('\n');
+                text.push_str(&l);
+            }
+            let n16 = utf16_len(&text);
+            (key(a), text, n16)
+        })
+        .collect()
+}
+
+/// A row's line in a block: the UTF-16 units its key shares with the one before, and the
+/// rest (inside a pair: from its char on, the pair's first half as U+FFFD).
+fn line_of(key: &str, prev: &str, full: &str) -> String {
+    let (mut n, mut byte, mut half) = (0usize, 0usize, false);
+    let mut pc = prev.chars();
+    for c in key.chars() {
+        match pc.next() {
+            Some(d) if d == c => {
+                n += c.len_utf16();
+                byte += c.len_utf8();
+            }
+            Some(d) if c.len_utf16() == 2 && d.len_utf16() == 2 && (c as u32 - 0x10000) >> 10 == (d as u32 - 0x10000) >> 10 => {
+                n += 1;
+                half = true;
+                break;
+            }
+            _ => break,
+        }
+    }
+    if half {
+        let c = full[byte..].chars().next().unwrap();
+        format!("{n}\t\u{fffd}{}", &full[byte + c.len_utf8()..])
+    } else {
+        format!("{n}\t{}", &full[byte..])
+    }
 }
 
 /// A stretch's dictionary: zstd trained on up to SAMPLES of its blocks, spread through it
@@ -1318,15 +1374,28 @@ pub fn run(src: &str, out: &str) {
         }
         let pre = format!("{}~", area.id);
         let t1 = Instant::now();
-        let got: Vec<Rows> = area.tiles.par_iter().map(|&k| {
-            let mut r = rows_of(&decode_tile(k));
-            if multi {
-                r.names.retain(|x| row_in(&area.bx, x, 8));
-                r.addrs.retain(|x| row_in(&area.bx, x, 4));
-                r.lines.retain(|x| row_in(&area.bx, x, 8));
+        // (The biggest tiles first, each worker taking the next: a big one last, still being
+        // read while the rest wait, was most of a city's stall. Kept in the tiles' order.)
+        let mut by_size: Vec<usize> = (0..area.tiles.len()).collect();
+        by_size.sort_by_key(|&i| std::cmp::Reverse(tiles[area.tiles[i]].chunks.iter().sum::<u64>()));
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let slots: Vec<std::sync::Mutex<Option<Rows>>> = (0..area.tiles.len()).map(|_| std::sync::Mutex::new(None)).collect();
+        rayon::scope(|s| {
+            for _ in 0..jobs {
+                s.spawn(|_| loop {
+                    let j = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(&i) = by_size.get(j) else { break };
+                    let mut r = rows_of(&decode_tile(area.tiles[i]));
+                    if multi {
+                        r.names.retain(|x| row_in(&area.bx, x, 8));
+                        r.addrs.retain(|x| row_in(&area.bx, x, 4));
+                        r.lines.retain(|x| row_in(&area.bx, x, 8));
+                    }
+                    *slots[i].lock().unwrap() = Some(r);
+                });
             }
-            r
-        }).collect();
+        });
+        let got: Vec<Rows> = slots.into_iter().map(|m| m.into_inner().unwrap().unwrap()).collect();
         let (mut names, mut addrs, mut lines) = (Vec::new(), Vec::new(), Vec::new());
         for r in got {
             names.extend(r.names);
@@ -1364,22 +1433,25 @@ pub fn run(src: &str, out: &str) {
             count_kinds(&mut count, &all);
             set_kinds(&mut kinds, count, KIND_MIN);
         }
-        let mut lone: FxHashMap<&str, usize> = FxHashMap::default();
-        for r in &all {
-            let k = &r[..r.find('\t').unwrap()];
-            if !k.contains(' ') {
-                *lone.entry(k).or_default() += utf16_len(r) + 1;
-            }
-        }
+        let lone: FxHashMap<&str, usize> = all
+            .par_iter()
+            .fold(FxHashMap::default, |mut m: FxHashMap<&str, usize>, r| {
+                let k = &r[..r.find('\t').unwrap()];
+                if !k.contains(' ') {
+                    *m.entry(k).or_default() += utf16_len(r) + 1;
+                }
+                m
+            })
+            .reduce(FxHashMap::default, |mut a, b| {
+                for (k, n) in b {
+                    *a.entry(k).or_default() += n;
+                }
+                a
+            });
         let mut unread: Vec<&str> = lone.iter().filter(|(_, &n)| n > NAMED_BLOCKS * BLOCK).map(|(k, _)| *k).collect();
         // (In the order names.mjs lists them: as first met.)
-        let first_at: FxHashMap<&str, usize> = {
-            let mut m = FxHashMap::default();
-            for (i, r) in all.iter().enumerate() {
-                m.entry(&r[..r.find('\t').unwrap()]).or_insert(i);
-            }
-            m
-        };
+        // (Theirs only: rows of a key are side by side, sorted, so where its first is.)
+        let first_at: FxHashMap<&str, usize> = unread.iter().map(|&k| (k, all.partition_point(|r| cmp16(&r[..r.find('\t').unwrap()], k) == Ordering::Less))).collect();
         unread.sort_by_key(|k| first_at[k]);
         let unread_set: FxHashSet<&str> = unread.iter().copied().collect();
         let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
@@ -1396,35 +1468,39 @@ pub fn run(src: &str, out: &str) {
         let kinds = &kinds;
         scope.spawn(move || local_t.add(pre, &local, kinds, cfg));
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
-        let mut order: Vec<(String, Vec<(f64, &str, &str)>)> = Vec::new();
-        let mut at: FxHashMap<String, usize> = FxHashMap::default();
-        for r in &all {
+        // (Each row's groups on every core, a group by its zoom, cell and 3 letters as
+        // numbers, 32 bytes an entry.)
+        let zi = |z: u32| TOP_ZOOMS.iter().position(|&t| t == z).unwrap() as u32;
+        let mut entries: Vec<(u32, u64, f64, u32)> = all.par_iter().enumerate().flat_map_iter(|(i, r)| {
             let f: Vec<&str> = r.split('\t').collect();
+            let mut v = Vec::new();
             if flags_of(&f) & 2 == 0 {
-                continue;
+                return v;
             }
-            let pre3: String = f[0].chars().take(3).collect();
-            if pre3.chars().count() < 3 || pre3.contains(' ') {
-                continue;
+            let pre3: Vec<char> = f[0].chars().take(3).collect();
+            if pre3.len() < 3 || pre3.contains(&' ') {
+                return v;
             }
+            let p3 = (pre3[0] as u64) << 42 | (pre3[1] as u64) << 21 | pre3[2] as u64;
             let (x, y) = (int(f[8]), int(f[9]));
             let score = place_score(flags_of(&f), f[3], int(f[5]), x, y);
-            let name = if f[2].is_empty() { f[1] } else { f[2] };
             for z in TOP_ZOOMS {
-                let g = format!("{z}/{}|{pre3}", cell_of(x as f64 / 1e5, y as f64 / 1e5, z));
-                let i = match at.get(&g) {
-                    Some(&i) => i,
-                    None => {
-                        at.insert(g.clone(), order.len());
-                        order.push((g, Vec::new()));
-                        order.len() - 1
-                    }
-                };
-                order[i].1.push((score, name, r.as_str()));
+                let (cx, cy) = cell_xy(x as f64 / 1e5, y as f64 / 1e5, z);
+                v.push((zi(z) << 28 | (cx as u32) << 14 | cy as u32, p3, score, i as u32));
             }
-        }
-        drop(at);
-        let mut top: Vec<String> = order.into_par_iter().flat_map_iter(|(g, mut list)| {
+            v
+        }).collect();
+        // (In place, rows in order within a group by their place in `all`: no copy made.)
+        entries.par_sort_unstable_by_key(|e| (e.0, e.1, e.3));
+        let mut top: Vec<String> = entries.par_chunk_by(|a, b| (a.0, a.1) == (b.0, b.1)).flat_map_iter(|group| {
+            let (c, p3) = (group[0].0, group[0].1);
+            let pre3: String = [p3 >> 42, (p3 >> 21) & 0x1f_ffff, p3 & 0x1f_ffff].iter().map(|&c| char::from_u32(c as u32).unwrap()).collect();
+            let g = format!("{}/{}/{}|{pre3}", TOP_ZOOMS[(c >> 28) as usize], (c >> 14) & 0x3fff, c & 0x3fff);
+            let mut list: Vec<(f64, &str, &str)> = group.iter().map(|e| {
+                let r = all[e.3 as usize].as_str();
+                let f: Vec<&str> = r.splitn(4, '\t').collect();
+                (e.2, if f[2].is_empty() { f[1] } else { f[2] }, r)
+            }).collect();
             list.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(Ordering::Equal).then_with(|| utf16_len(a.1).cmp(&utf16_len(b.1))).then_with(|| js_cmp(a.1, b.1)));
             let mut seen: FxHashMap<&str, usize> = FxHashMap::default();
             let mut kept = Vec::new();
@@ -1449,11 +1525,11 @@ pub fn run(src: &str, out: &str) {
             let v = if f[2].is_empty() { f[1] } else { f[2] };
             name_keys(v).first().map(|k| k.as_str()) != Some(f[0])
         };
-        let name_rows: Vec<&String> = all.iter().filter(|r| !unread_set.contains(&r[..r.find('\t').unwrap()]) || !later(r)).collect();
+        // (On every core: each with a segmenter of its own, for later words in CJK.)
+        let name_rows: Vec<String> = all.par_iter().filter(|r| !unread_set.contains(&r[..r.find('\t').unwrap()]) || !later(r)).cloned().collect();
         if !unread.is_empty() {
             println!("names {}: {} rows of later words left out: {}", area.id, all.len() - name_rows.len(), unread.iter().take(30).copied().collect::<Vec<_>>().join(", "));
         }
-        let name_rows: Vec<String> = name_rows.into_iter().cloned().collect();
         let n = name_rows.len();
         drop(first_at);
         drop(unread_set);
