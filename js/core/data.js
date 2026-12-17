@@ -9,7 +9,7 @@
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
-import { planned } from "../goblin/plan.js";
+import { planned, plannedBy } from "../goblin/plan.js";
 import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
@@ -173,6 +173,7 @@ async function openWithGoblin() {
     tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
     tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
     queryBytes: async (bbox, filter) => (inside(bbox) ? goblin.queryBytes(bbox, filter) : (await gob()).tileBytes(bbox)),
+    queryPlan: async (bbox, filter) => (inside(bbox) ? goblin.queryPlan(bbox, filter) : { bytes: await (await gob()).tileBytes(bbox), themes: {} }),
     // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
     query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
@@ -199,6 +200,7 @@ async function goblinHere() {
     tileCount: async (bbox) => g.tilesFor(bbox).length,
     tileBytes: async (bbox) => g.tileBytes(bbox),
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
+    queryPlan: async (bbox, filter) => plannedBy(g, bbox, filter),
     query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) }), area),
     prefetch: (bbox) => g.prefetch(bbox),
     warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),
@@ -239,6 +241,7 @@ async function goblinWorker() {
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
     queryBytes: (bbox, filter) => call({ op: "queryBytes", bbox, filter }),
+    queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
     warm: (q) => reading(call({ op: "warm", q })),
@@ -368,7 +371,7 @@ export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefi
 // Each box's size, per opened archive: every layer's query asks first, and a
 // message adds a layer or two to the same area (issue #286: one round trip to
 // the worker fewer before each query).
-const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { tooBig, tiles, bytes })
+const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { tooBig, tiles, bytes, reads })
 
 /** A layer's query, as js/core/filters.js makeFilter takes it. */
 const layerQuery = (layer) => ["layer", layer, virtualKeys(layer)];
@@ -385,9 +388,9 @@ export async function warmLayer(layer, bbox) {
   } catch {}
 }
 
-/** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin
- *  sidecar, every theme of the box's tiles; with a layer, not too large if its query is
- *  light (LIGHT_BYTES). */
+/** Whether a box is too large to load: { tooBig, tiles, bytes, reads }; bytes only on the
+ *  goblin sidecar, every theme of the box's tiles; with a layer, not too large if its query
+ *  is light (LIGHT_BYTES): reads, what its plan reads (where asked). */
 export async function sizeOf(bbox, layer = null) {
   const g = await getGob();
   if (!sizes.has(g)) sizes.set(g, new Map());
@@ -397,8 +400,8 @@ export async function sizeOf(bbox, layer = null) {
     const p = (async () => {
       const tiles = await g.tileCount(bbox);
       const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
-      const light = tiles > MAX_TILES && GOBLIN && layer && !layer.source && g.queryBytes && (await g.queryBytes(bbox, layerQuery(layer))) < LIGHT_BYTES;
-      return { tooBig: !light && tooLarge(tiles, bytes), tiles, bytes };
+      const plan = tiles > MAX_TILES && GOBLIN && layer && !layer.source && g.queryPlan ? await g.queryPlan(bbox, layerQuery(layer)) : undefined;
+      return { tooBig: !(plan?.bytes < LIGHT_BYTES) && tooLarge(tiles, bytes), tiles, bytes, reads: plan?.bytes, themes: plan?.themes };
     })();
     p.catch(() => known.delete(key));
     known.set(key, p);
@@ -406,8 +409,32 @@ export async function sizeOf(bbox, layer = null) {
   return known.get(key);
 }
 
+// What a theme's chunk holds, for saying why a query reads so much.
+const THEME_WORDS = { poi: "points of interest", buildings: "buildings", addresses: "addresses", points: "small points", land: "land data (forests, fields, lakes)", roads: "roads and paths", routes: "routes" };
+
+/** "finding them here would read 34 MB of map data, and the limit is 20 MB. Most of it…" */
+export function readsWhy(reads, themes = {}) {
+  const mb = (n) => `${Math.max(1, Math.round(n / 1e6))} MB`;
+  let s = `finding them here would read ${mb(reads)} of map data, and the limit is ${mb(LIGHT_BYTES)}.`;
+  // (The biggest themes, one or two, that make up most of it.)
+  const top = [];
+  for (const [theme, n] of Object.entries(themes || {}).sort((x, y) => y[1] - x[1]).slice(0, 2)) {
+    top.push([theme, n]);
+    if (top.reduce((t, [, m]) => t + m, 0) > reads / 2) {
+      const list = top.map(([t, m]) => `${mb(m)} of ${THEME_WORDS[t] || t}`).join(" and ");
+      // (poi is in pieces by kind, so not read whole.)
+      s += ` Most of it is ${list}, ${top.some(([t]) => t === "poi") ? "from" : "read whole from"} each map tile that has one of them.`;
+      break;
+    }
+  }
+  return s;
+}
+
 async function checkSize(bbox, what, layer = null) {
-  const { tooBig, tiles, bytes } = await sizeOf(bbox, layer);
+  const { tooBig, tiles, bytes, reads, themes } = await sizeOf(bbox, layer);
+  // (What its query would read, where that's known: the limit that would have let it
+  // through, and why it's so much, where one theme's chunks are most of it.)
+  if (tooBig && reads !== undefined) throw new Error(`${what} is too large to load: ${readsWhy(reads, themes)} Zoom in, or pick a smaller place.`);
   if (tooBig) {
     const limit = bytes === undefined ? `the limit is ${MAX_TILES}` : `${Math.round(bytes / 1e6)} MB, the limit is ${MAX_GOBLIN_BYTES / 1e6} MB`;
     throw new Error(`${what} is too large to load (${tiles} map tiles, ${limit}). Zoom in, or pick a smaller place.`);

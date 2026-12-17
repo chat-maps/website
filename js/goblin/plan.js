@@ -8,6 +8,12 @@ import { makeFilter } from "../core/filters.js";
  *  on an open goblin sidecar: its plan's bytes (js/goblin/index.js query's plan) and what
  *  saying them read (heads or columns, the copy's directories). */
 export async function planned(goblin, bbox, filter) {
-  const { bytes, stats } = await goblin.query({ bbox, filter: makeFilter(filter), ...hintsOf(filter), plan: true });
-  return bytes + stats.bytes;
+  return (await plannedBy(goblin, bbox, filter)).bytes;
+}
+
+/** The same, and where its bytes go: { bytes, themes: { theme: bytes of its chunks } }
+ *  (poi's pieces as poi; besides them, the heads or columns, and the copy's blocks). */
+export async function plannedBy(goblin, bbox, filter) {
+  const { bytes, themes = {}, stats } = await goblin.query({ bbox, filter: makeFilter(filter), ...hintsOf(filter), plan: true });
+  return { bytes: bytes + stats.bytes, themes };
 }
