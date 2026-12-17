@@ -12,7 +12,15 @@
 // Cloudflare's R2 upload API: the token decides what's allowed, and the
 // account, bucket and folder are fixed here, so it relays nothing else.
 // (Going from inside Cloudflare avoids the throttling uploads from a shared
-// network address can meet.) Anything else is the static files.
+// network address can meet.)
+//
+// And the map's page, GET /map (wrangler.jsonc's run_worker_first: the only
+// static file it sees), with Cloudflare's guess of where the visitor is, from
+// their address (request.cf), in it, so a new map opens there (issue #338):
+//
+//   <meta name="near" content="<lon>,<lat>">   (to 0.01°; none without a guess)
+//
+// Sent to them alone, kept nowhere. Anything else is the static files.
 
 export const ACCOUNT = "8bff8eb260187c73b1cbd37122c44312";
 export const BUCKET = "chat-maps";
@@ -23,9 +31,36 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/upload/")) return upload(request, url.pathname.slice("/upload/".length));
     if (url.pathname === "/misses") return miss(request, env);
+    if (url.pathname === "/map") return mapPage(request, env);
     return env.ASSETS.fetch(request);
   },
 };
+
+/** The map's page, with the visitor's rough place in it (above). */
+export async function mapPage(request, env) {
+  // (The whole page, not a 304: what's in it is the visitor's.)
+  const headers = new Headers(request.headers);
+  headers.delete("if-none-match");
+  headers.delete("if-modified-since");
+  const res = await env.ASSETS.fetch(new Request(request.url, { method: request.method, headers }));
+  if (res.status !== 200 || !(res.headers.get("content-type") || "").startsWith("text/html")) return res;
+  const out = new Headers(res.headers);
+  for (const h of ["etag", "last-modified", "content-length"]) out.delete(h);
+  out.set("cache-control", "no-store");
+  const at = nearOf(request.cf);
+  const html = await res.text();
+  const body = at ? html.replace("<head>", `<head>\n  <meta name="near" content="${at[0]},${at[1]}" />`) : html;
+  return new Response(request.method === "HEAD" ? null : body, { status: 200, headers: out });
+}
+
+/** Cloudflare's guess (request.cf's longitude and latitude, strings), to 0.01°, or null. */
+export function nearOf(cf) {
+  const lon = Number(cf?.longitude), lat = Number(cf?.latitude);
+  if (cf?.longitude == null || cf?.latitude == null || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 85) return null;
+  if (lon === 0 && lat === 0) return null; // (no guess)
+  const r = (v) => Math.round(v * 100) / 100;
+  return [r(lon), r(lat)];
+}
 
 const json = (status, message) => new Response(JSON.stringify({ success: false, errors: [{ message }] }), { status, headers: { "content-type": "application/json" } });
 
