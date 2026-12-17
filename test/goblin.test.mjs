@@ -258,3 +258,10 @@ test("goblin themes: a name's Bloom filter finds every name it holds (#331), wit
   const maybes = (nameHash) => { const head = headOf(many, { keys: new Set(["amenity"]), nameHash }); return absent.filter((n) => themesNamed(head, [n], true, nameHash) & bit).length; };
   assert.ok(maybes(2) < maybes(1), `${maybes(2)} against ${maybes(1)}`);
 });
+
+test("goblin themes: a head without names' filters says any theme may have the name (#406)", async () => {
+  const { headOf, themesNamed } = await import("../js/goblin/themes.js");
+  const { names: _, ...head } = headOf([{ t: "n", id: 1, tags: { amenity: "cafe", name: "Matter of Taste" }, p: [0, 0] }], { keys: new Set(["amenity"]) });
+  assert.equal(themesNamed(head, ["matter of taste"]), ~0);
+  assert.equal(themesNamed(head, ["matter of taste"], true), ~0);
+});

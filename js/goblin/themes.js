@@ -81,8 +81,10 @@ function toBase64(bytes) {
 const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 /** The theme bits whose names could hold one of `names`: as a whole name (exact), or
- *  as words in a row in a name (every word and pair of words there). */
+ *  as words in a row in a name (every word and pair of words there). A head with no
+ *  names' filters (#406): any theme may. */
 export function themesNamed(head, names, exact = false, nameHash = 1) {
+  if (!head.names) return ~0;
   head.blooms ||= head.names.map((s) => (s ? fromBase64(s) : null));
   const tests = names.map((n) => { const ws = words(n); return exact ? [`=${ws.join(" ")}`] : [...ws, ...pairs(ws)]; });
   let need = 0;
