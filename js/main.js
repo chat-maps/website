@@ -3685,9 +3685,6 @@ function layerDetails(l, i) {
       l.style.labels ? el("label", { title: "label text size, in pixels" }, "size ", el("input", { type: "number", min: 8, max: 32, step: 1, value: l.style.labelSize || LABEL_SIZE, onchange: upd((e) => (l.style.labelSize = Math.max(8, Math.min(32, +e.target.value || LABEL_SIZE)))) })) : null,
       l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => { l.style.routeColors = e.target.checked; if (e.target.checked) l.style.colorBy = ""; }) }), " route colours") : null,
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
-      // Colours from a plugin's field (js/plugins/): difficulty, frequency; a
-      // list when there are many (census figures).
-      ...(colorables(l, state.fields.get(l.id)).length > 4 || l.style.heat ? [] : colorables(l, state.fields.get(l.id)).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
     ),
     // A heatmap of a field (js/core/heat.js), for point layers with one to weigh by (census blocks: people).
     heatables(l).length
@@ -3696,9 +3693,10 @@ function layerDetails(l, i) {
             el("option", { value: "", selected: !l.style.heat }, "(dots)"),
             ...heatables(l).map((f) => el("option", { value: f.key, selected: l.style.heat === f.key }, f.label))))
       : null,
-    colorables(l, state.fields.get(l.id)).length > 4 && !l.style.heat
+    // Colours from a plugin's field (js/plugins/): difficulty, frequency, a census figure, a tag; one at a time.
+    colorables(l, state.fields.get(l.id)).length && !l.style.heat
       ? el("div", { class: "row" }, el("span", {}, "colour by"),
-          el("select", { title: "colour the areas by a figure", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
+          el("select", { title: "colour them by one of these, a colour for each kind or range", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
             el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
             // Under headings where the fields have topics (census: housing, income…); each without
             // its checkbox wording's "colour by", which the list's own label says.
