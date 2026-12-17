@@ -3687,7 +3687,7 @@ function layerDetails(l, i) {
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
       // Colours from a plugin's field (js/plugins/): difficulty, frequency; a
       // list when there are many (census figures).
-      ...(colorables(l).length > 4 || l.style.heat ? [] : colorables(l).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
+      ...(colorables(l, state.fields.get(l.id)).length > 4 || l.style.heat ? [] : colorables(l, state.fields.get(l.id)).map((f) => el("label", { title: f.colorByWhy || f.why || "" }, el("input", { type: "checkbox", checked: l.style.colorBy === f.key, onchange: upd((e) => { l.style.colorBy = e.target.checked ? f.key : ""; if (e.target.checked) l.style.routeColors = false; }) }), ` ${f.colorBy}`))),
     ),
     // A heatmap of a field (js/core/heat.js), for point layers with one to weigh by (census blocks: people).
     heatables(l).length
@@ -3696,12 +3696,12 @@ function layerDetails(l, i) {
             el("option", { value: "", selected: !l.style.heat }, "(dots)"),
             ...heatables(l).map((f) => el("option", { value: f.key, selected: l.style.heat === f.key }, f.label))))
       : null,
-    colorables(l).length > 4 && !l.style.heat
+    colorables(l, state.fields.get(l.id)).length > 4 && !l.style.heat
       ? el("div", { class: "row" }, el("span", {}, "colour by"),
           el("select", { title: "colour the areas by a figure", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
             el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
             // Under headings where the fields have topics (census: housing, income…).
-            ...groupedOptions(colorables(l), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
+            ...groupedOptions(colorables(l, state.fields.get(l.id)), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
       : null,
     el("details", { class: "ed-more", open: !!rareOn }, el("summary", {}, `more: ${rare.map((x) => x.textContent.trim()).join(", ")}`), el("div", { class: "row wrap" }, ...rare)),
     filterable ? heading("Show only") : null,
