@@ -13,6 +13,7 @@ import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, themesNamed, readWayN
 import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS } from "./kinds.js";
 import { decodeTiles } from "./tilesbin.js";
+import { partsOf, partAt } from "./parts.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -88,10 +89,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // its HTTP cache answered (files.furfle.com sends Timing-Allow-Origin).
   // A big pack comes in parts (index.parts: { file, start }, start its first byte's offset
   // in the whole), each small enough to upload; no tile spans two.
-  const parts = index.parts || (index.pack ? [{ file: index.pack, start: 0 }] : []);
+  // (As written, maybe just their starts: js/goblin/parts.js.)
+  const parts = index.parts ? partsOf(index.parts, "tiles") : index.pack ? [{ file: index.pack, start: 0 }] : [];
   const range = async (what, start, length) => {
-    let part = parts[0];
-    for (const p of parts) if (p.start <= start) part = p;
+    const part = partAt(parts, start);
     return rangeOf(what, part.file, start - part.start, length);
   };
   // A range of one file: { bytes, fromCache }.
@@ -269,7 +270,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const colIndex = () => (colDir ||= (async () => {
     const r = await fetchFn(`${base}/${index.columns.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
-    const { parts, blocks } = await r.json();
+    const { parts: written, blocks } = await r.json();
+    const parts = partsOf(written, "columns");
     // ([key, tile, length], or [tile, length] for the key before's: tools/goblin/columns.mjs.)
     let key = null, offset = 0;
     return { parts, blocks: blocks.map((row) => {
@@ -293,7 +295,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // Blocks, read in runs of neighbours: block -> Map key -> Map tile -> entries.
   const loadBlocks = async (wanted, reads) => {
     const { blocks, parts: files } = await colIndex();
-    const fileOf = (i) => { let f = files[0]; for (const p of files) if (p.start <= blocks[i][2]) f = p; return f; };
+    const fileOf = (i) => partAt(files, blocks[i][2]);
     const list = [...new Set(wanted)].sort((a, b) => a - b);
     const out = new Map();
     for (let a = 0; a < list.length; a++) {
@@ -413,12 +415,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const kindsIndex = () => (kindsDir ||= (async () => {
     const r = await fetchFn(`${base}/${index.kinds.index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index.kinds.index}: HTTP ${r.status}`);
-    const { parts: files, refs } = await r.json();
-    return { files, refs };
+    const { parts, refs } = await r.json();
+    return { files: partsOf(parts, "kinds"), refs };
   })().catch((err) => { kindsDir = null; throw err; }));
   const kindRange = (files, what, start, length) => {
-    let f = files[0];
-    for (const p of files) if (p.start <= start) f = p;
+    const f = partAt(files, start);
     return rangeOf(what, f.file, start - f.start, length);
   };
   // Pieces of the kinds' pack, read in runs of neighbours (at most GAP apart, none read
@@ -430,7 +431,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     for (let a = 0; a < list.length; a++) {
       if (cache.has(list[a].key)) { reads.push([`${base}|${list[a].key}`, list[a].length, false]); out.set(list[a].key, cache.get(list[a].key)); runs?.push([list[a].key]); continue; }
       let b = a;
-      while (b + 1 < list.length && !cache.has(list[b + 1].key) && list[b + 1].at - (list[b].at + list[b].length) <= GAP) b++;
+      // (Within one part: a range can't run on into the next file.)
+      const part = partAt(files, list[a].at);
+      while (b + 1 < list.length && !cache.has(list[b + 1].key) && list[b + 1].at - (list[b].at + list[b].length) <= GAP && partAt(files, list[b + 1].at) === part) b++;
       const start = list[a].at, length = list[b].at + list[b].length - start;
       const got = kindRange(files, "kinds", start, length);
       const run = [];

@@ -19,6 +19,7 @@ import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 import { isBig } from "./big.mjs";
 import { sameRecords } from "./same.mjs";
+import { PART_MAX as DEFAULT_PART_MAX } from "../../js/goblin/parts.js";
 
 const W = isMainThread ? null : workerData;
 const [src, out] = W ? W.args : process.argv.slice(2);
@@ -88,9 +89,10 @@ if (W) {
   process.exit(0);
 }
 await mkdir(out, { recursive: true });
-// The pack, in parts of at most PART_MAX bytes (the upload proxy takes at most ~100 MB
-// at a time; no tile spans two), or one tiles.pack when it all fits in one.
-const PART_MAX = +(process.env.PART_MAX || 90e6);
+// The pack, in parts of at most PART_MAX bytes (4 MB: a cold read anywhere in a part is
+// quick, #339; no tile spans two, so a bigger tile has one of its own), or one tiles.pack
+// when it all fits in one.
+const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
 const parts = [{ file: "tiles.0.pack", start: 0 }];
 let fh = await open(`${out}/tiles.0.pack`, "w");
 const grid = { coarse: 0, fine: 0, square: 0 };
