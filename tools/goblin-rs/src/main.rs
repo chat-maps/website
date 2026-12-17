@@ -399,12 +399,11 @@ fn main() {
     // With EXTRA, the walk's order: which tiles beyond the build's are read is first come.
     let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
     let next = std::sync::atomic::AtomicUsize::new(0);
-    // For the progress lines: when the tiles began, the last line's time, and the slowest
-    // tile since (seconds, tip, zoom).
+    // For the progress lines: when the tiles began, the GOB's bytes built, and the slowest
+    // tile since the last line (seconds, zoom, centre).
     let started = Instant::now();
-    let last_line = AtomicU64::new(0);
     let gob_done = AtomicU64::new(0);
-    let slowest = std::sync::Mutex::new((0f64, 0u32, 0u8));
+    let slowest = std::sync::Mutex::new((0f64, 0u8, [0f64; 2]));
     let build_one = |tip: u32| -> String {
         let t_tile = Instant::now();
         {
@@ -433,20 +432,19 @@ fn main() {
             {
                 let mut w = slowest.lock().unwrap();
                 if secs > w.0 {
-                    *w = (secs, tip, info.zoom as u8);
+                    let b = mercator::bbox_from_box(&info.bounds);
+                    *w = (secs, info.zoom as u8, [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);
                 }
             }
             let read = gob_done.fetch_add(gob.tiles[&tip].size as u64, Ordering::Relaxed) + gob.tiles[&tip].size as u64;
             let done = stats.done.fetch_add(1, Ordering::Relaxed) + 1;
             if done % 50 == 0 {
-                let now = started.elapsed().as_nanos() as u64;
-                let since = (now - last_line.swap(now, Ordering::Relaxed)) as f64 / 1e9;
-                let (s, t, z) = std::mem::take(&mut *slowest.lock().unwrap());
+                let (s, z, [x, y]) = std::mem::take(&mut *slowest.lock().unwrap());
                 println!(
-                    "{done}/{n_tips} tiles, {:.1}% of the GOB, {:.0} MB written; {} in, the last 50 in {since:.1} s (slowest: tile {t}, zoom {z}, {s:.1} s)",
+                    "{done}/{n_tips} tiles, {:.1}% of the GOB, {:.0} MB written; {} (slowest: zoom {z} at {x:.1},{y:.1}, {s:.1} s)",
                     100.0 * read as f64 / gob_bytes.max(1) as f64,
                     stats.bytes.load(Ordering::Relaxed) as f64 / 1e6,
-                    clock(now as f64 / 1e9)
+                    clock(started.elapsed().as_secs_f64())
                 );
             }
             e
