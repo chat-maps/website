@@ -11,8 +11,8 @@
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
 #   NO_UPLOAD=1  stop before uploading (the sidecar and its name index both built)
-# Uploads with the AWS CLI to R2 when it has keys (AWS_ACCESS_KEY_ID, or aws configure),
-# UPLOAD_JOBS at once (default 32); else through the site's upload proxy (upload.mjs).
+# Uploads with the AWS CLI to R2, UPLOAD_JOBS at once (default 32): its keys
+# (AWS_ACCESS_KEY_ID, or aws configure) are checked before anything is built.
 #   KEEP=1    keep the sidecar's JSON tiles (by default deleted once packed)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
 #             suggests 16-32 for 1 Gbit/s, 64 from 8); without rclone, or with GOB_URL, curl
@@ -28,6 +28,12 @@ BOXES=$(node -e '
 ' "$REPO/tools/goblin/regions.json" "$REGION")
 mkdir -p "$WORK"
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+if [ "${NO_UPLOAD:-}" != 1 ]; then
+  if ! command -v aws > /dev/null || ! { [ -n "${AWS_ACCESS_KEY_ID:-}" ] || aws configure get aws_access_key_id > /dev/null 2>&1; }; then
+    echo "uploads need the AWS CLI with R2 keys (aws configure, or AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY); or NO_UPLOAD=1" >&2
+    exit 1
+  fi
+fi
 
 # A step: its time and peak memory, into WORK/steps.log.
 step() {
@@ -143,11 +149,6 @@ s3_up() {
   env "${env[@]}" aws s3 cp "$dir" "$dest" --recursive --endpoint-url "$e" --only-show-errors --exclude "*" --include "*.json" --exclude "index.json" --content-type application/json
   env "${env[@]}" aws s3 cp "$dir/index.json" "$dest/index.json" --endpoint-url "$e" --only-show-errors --content-type application/json
 }
-if command -v aws > /dev/null && { [ -n "${AWS_ACCESS_KEY_ID:-}" ] || aws configure get aws_access_key_id > /dev/null 2>&1; }; then
-  step upload s3_up "$WORK/themed" "$NAME"
-  step upload-names s3_up "$WORK/names" "$NAMES_NAME"
-else
-  step upload node "$REPO/tools/goblin/upload.mjs" "$WORK/themed" "$NAME"
-  step upload-names node "$REPO/tools/goblin/upload.mjs" "$WORK/names" "$NAMES_NAME"
-fi
+step upload s3_up "$WORK/themed" "$NAME"
+step upload-names s3_up "$WORK/names" "$NAMES_NAME"
 log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME)"
