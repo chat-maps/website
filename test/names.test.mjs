@@ -51,7 +51,7 @@ const RECORDS = [
   pt(2, -80.5420, 43.4699, { amenity: "library", name: "Dana Porter Library" }),
   pt(3, -80.5, 43.45, { amenity: "cafe", name: "Matter of Taste", "addr:housenumber": "35", "addr:street": "Dekay Street", "addr:city": "Kitchener" }),
   pt(4, -80.49, 43.44, { "addr:housenumber": "54-56", "addr:street": "Queen Street North" }),
-  { t: "r", id: 5, tags: { type: "route", route: "bus", name: "Egg Fountain Express" }, p: [-80.5, 43.46] }, // a route: nobody's pin
+  { t: "r", id: 5, tags: { type: "route", route: "bus", name: "Egg Fountain Express" }, p: [-80.5, 43.46] }, // a route: found by name, nobody's pin
   // A neighbourhood as an outline (about 1.3 km across) and as a point in it, and a castle with an address.
   { t: "r", id: 6, tags: { type: "boundary", boundary: "administrative", admin_level: "10", name: "Casa Loma" }, p: [-80.52, 43.46], g: { type: "Polygon", coordinates: [[[-80.528, 43.454], [-80.512, 43.454], [-80.512, 43.466], [-80.528, 43.466], [-80.528, 43.454]]] } },
   pt(7, -80.523, 43.462, { place: "neighbourhood", name: "Casa Loma" }),
@@ -122,9 +122,12 @@ test("names: suggestions as typed, by any of a place's names, any word of it", a
 test("names: a name to pin, and one only part of a longer name", async () => {
   const { pin } = pinsForName(await search.named("egg fountain", { bbox }), "egg fountain");
   assert.deepEqual([pin.label, pin.lng, pin.lat], ["Break", -80.5433, 43.4717]);
-  assert.equal((await search.named("egg", { bbox })).length, 1); // a word of it
+  assert.equal((await search.named("egg", { bbox })).length, 2); // a word of it (and of the route below)
   assert.equal((await search.named("eg", { bbox })).length, 0); // not part of a word
-  assert.equal((await search.named("egg fountain express", { bbox })).length, 0); // a route
+  // A route: found by its name ("show the egg fountain express"), but no pin.
+  const route = await search.named("egg fountain express", { bbox });
+  assert.deepEqual(route.map((f) => f.properties), [{ name: "Egg Fountain Express", type: "route", route: "bus" }]);
+  assert.deepEqual(pinsForName(route, "egg fountain express"), { pin: null, choices: [] });
 });
 
 test("names: a place's outline and its point are one place; an address tells places of a name apart", async () => {
@@ -358,10 +361,20 @@ test("names: AREAS_ONLY builds just those areas; a bad AREAS fails the build", a
   assert.deepEqual(index.areas, [{ id: "01", box: [-80.5, -90, 180, 90] }]);
   const s = nameSearch("https://x.test/names", { fetch: fileFetch(east) });
   assert.deepEqual((await s.named("casa loma", { bbox })).map((f) => f.geometry.coordinates), [[-80.45, 43.41]]); // the castle, east of the cut
-  assert.deepEqual(await s.named("egg fountain", { bbox }), []);
+  assert.deepEqual((await s.named("egg fountain", { bbox })).filter((f) => f.properties.type !== "route"), []); // (the route is on the cut)
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { AREAS: areasFile, AREAS_ONLY: "2" }), /AREAS_ONLY=2/);
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { AREAS_ONLY: "0" }), /AREAS_ONLY=0/);
   const bad = join(mkdtempSync(join(tmpdir(), "names-areas-")), "areas.json");
   writeFileSync(bad, JSON.stringify([{ box: [-180, -90] }]));
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { AREAS: bad }), /want a list/);
+});
+
+test("names: a route is found in a box it crosses, far from its middle (#406)", async () => {
+  // A 40 km bus route, one piece: the middle of its box is at -80.6.
+  const route = { t: "r", id: 7, tags: { type: "route", route: "bus", name: "Long Express" }, g: { type: "MultiLineString", coordinates: [[[-80.8, 43.45], [-80.4, 43.45]]] } };
+  const s = nameSearch("https://x.test/names", { fetch: fileFetch(sidecar([route])) });
+  const near = (await s.named("long express", { bbox: [-80.45, 43.4, -80.42, 43.5] })).map((f) => f.properties);
+  assert.ok(near.length, "found");
+  for (const p of near) assert.deepEqual(p, { name: "Long Express", type: "route", route: "bus" }); // (a row per ~2 km square)
+  assert.deepEqual(await s.named("long express", { bbox: [-80.45, 43.5, -80.42, 43.6] }), []); // (not a box it misses)
 });

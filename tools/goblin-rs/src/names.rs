@@ -33,7 +33,7 @@ const TOP_ZOOMS: [u32; 3] = [8, 10, 12];
 // (The top rows' groups keep a cell's x and y in 14 bits each.)
 const _: () = assert!(TOP_ZOOMS[0] <= 14 && TOP_ZOOMS[1] <= 14 && TOP_ZOOMS[2] <= 14);
 const LOCAL_ZOOM: u32 = 10;
-const KIND_KEYS: [&str; 20] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
+const KIND_KEYS: [&str; 21] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route"];
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const KEYS: char = '\u{1}';
 const NEAR: i64 = 200;
@@ -374,6 +374,29 @@ fn box_of_geom(g: &Geom) -> [f64; 4] {
     [w, s, e, n]
 }
 
+/// names.mjs alongOf: a line's places (1e-5°) along it, every SPAN/2 at most, the first in each SPAN square.
+fn along_of(g: &Geom) -> Vec<(i64, i64)> {
+    let mut seen: Vec<((i64, i64), (i64, i64))> = Vec::new();
+    let mut cells: FxHashMap<(i64, i64), ()> = FxHashMap::default();
+    for line in lines_of(g) {
+        for i in 0..line.len() {
+            let (a, b) = (line[i], line[(i + 1).min(line.len() - 1)]);
+            let (ax, ay) = (a[0] * 1e5, a[1] * 1e5);
+            let (dx, dy) = (b[0] * 1e5 - ax, b[1] * 1e5 - ay);
+            let n = 1f64.max((dx.abs().max(dy.abs()) / (SPAN as f64 / 2.0)).ceil());
+            for k in 0..=(n as i64) {
+                let x = jsmath::round(ax + (dx * k as f64) / n) as i64;
+                let y = jsmath::round(ay + (dy * k as f64) / n) as i64;
+                let c = (x.div_euclid(SPAN), y.div_euclid(SPAN));
+                if cells.insert(c, ()).is_none() {
+                    seen.push((c, (x, y)));
+                }
+            }
+        }
+    }
+    seen.into_iter().map(|(_, p)| p).collect()
+}
+
 fn lines_of(g: &Geom) -> Vec<&Vec<Pt>> {
     match g {
         Geom::Line(_, l) => vec![l],
@@ -582,7 +605,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         let get = |k: &str| tile.get(r, k);
         let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
-        if matches!(get("type").as_deref(), Some("route" | "route_master")) {
+        if get("type").as_deref() == Some("route_master") {
             continue;
         }
         // placeOf: its own point, else its shape's box's middle; that box's m² (a polygon's).
@@ -622,18 +645,25 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             };
             let where_ = if ok && addr.is_empty() { clean(&wh.of(p[0], p[1])) } else { String::new() };
             let lbox = g.filter(|g| g.is_line()).map(|g| box_of_geom(g).map(|v| jsmath::round(v * 1e5) as i64));
+            // (A route's piece: a place in each SPAN square it passes through: names.mjs.)
+            let at = match g {
+                Some(g) if lbox.is_some() && r.t == 2 && get("type").as_deref() == Some("route") => along_of(g),
+                _ => vec![(x, y)],
+            };
             for v in &values {
                 let also = if *v == primary { "" } else { v.as_str() };
-                let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{x}\t{y}", known | if ok { 2 } else { 0 });
                 let keys = name_keys(v);
-                if let Some(b) = lbox {
-                    if !keys.is_empty() {
-                        let ks: Vec<&str> = keys.iter().map(|k| k.as_str()).collect();
-                        out.lines.push(format!("{}\t{row}\t{}\t{}\t{}\t{}", ks.join(&KEYS.to_string()), b[0], b[1], b[2], b[3]));
-                    }
-                } else {
-                    for key in keys {
-                        out.names.push(format!("{key}\t{row}"));
+                for &(px, py) in &at {
+                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}", known | if ok { 2 } else { 0 });
+                    if let Some(b) = lbox {
+                        if !keys.is_empty() {
+                            let ks: Vec<&str> = keys.iter().map(|k| k.as_str()).collect();
+                            out.lines.push(format!("{}\t{row}\t{}\t{}\t{}\t{}", ks.join(&KEYS.to_string()), b[0], b[1], b[2], b[3]));
+                        }
+                    } else {
+                        for key in &keys {
+                            out.names.push(format!("{key}\t{row}"));
+                        }
                     }
                 }
             }

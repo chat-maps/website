@@ -10,6 +10,7 @@
 //   names  each name from each of its words on ("egg fountain", "fountain"): a prefix
 //          of any word of a name finds it. Japanese and Chinese, written without spaces,
 //          split into words by Intl.Segmenter (only here: a query is a prefix).
+//          A route (a relation's, "show the ixpress"), as a line: never a pin (#406).
 //          A line's pieces of one name (a street's ways), side by side: one row. A later
 //          word on so many names no search reads them all (NAMED_BLOCKS: "road",
 //          "park"): not a key of this table (the local table's, still).
@@ -143,7 +144,7 @@ function rowsOf(t) {
   {
     for (const r of recs) {
       const tags = r.tags || {};
-      if (tags.type === "route" || tags.type === "route_master") continue; // nobody's pin
+      if (tags.type === "route_master") continue; // (its routes are, each)
       const [p, m2] = placeOf(r);
       if (!p) continue;
       const x = Math.round(p[0] * 1e5), y = Math.round(p[1] * 1e5);
@@ -159,12 +160,18 @@ function rowsOf(t) {
         const addr = tags["addr:housenumber"] && tags["addr:street"] ? `${clean(tags["addr:housenumber"]).replace(/ /g, "")} ${clean(tags["addr:street"])}` : "";
         const where = ok && !addr ? clean(whereOf(p)) : "";
         const g = r.g || r.o, box = g && /LineString/.test(g.type) ? boxOf(g) : null;
+        // (A route's piece: a place in each SPAN square it passes through, not its box's middle,
+        // which can be far from a box it crosses: a route is one piece per tile, #406.)
+        const at = box && r.t === "r" && tags.type === "route" ? alongOf(g) : [[x, y]];
         for (const v of values) {
-          const fields = { name: primary, also: v === primary ? "" : v, kind, flags: known | (ok ? 2 : 0), area, addr, where, x, y };
-          const keys = nameKeys(v), row = NAME_FIELDS.map((f) => fields[f]).join("\t");
-          // (A line's piece once, with all its keys: its rows, a key each, made once it's merged.)
-          if (box) { if (keys.length) lines.push(`${keys.join(KEYS)}\t${row}\t${box.join("\t")}`); }
-          else for (const key of keys) names.push(`${key}\t${row}`);
+          const keys = nameKeys(v);
+          for (const [px, py] of at) {
+            const fields = { name: primary, also: v === primary ? "" : v, kind, flags: known | (ok ? 2 : 0), area, addr, where, x: px, y: py };
+            const row = NAME_FIELDS.map((f) => fields[f]).join("\t");
+            // (A line's piece once, with all its keys: its rows, a key each, made once it's merged.)
+            if (box) { if (keys.length) lines.push(`${keys.join(KEYS)}\t${row}\t${box.join("\t")}`); }
+            else for (const key of keys) names.push(`${key}\t${row}`);
+          }
         }
       }
       const street = tags["addr:street"] || tags["addr:place"];
@@ -176,6 +183,20 @@ function rowsOf(t) {
   }
   return [names, addrs, lines];
 }
+// A line's places (1e-5°) along it, every SPAN/2 at most: the first in each SPAN square.
+const alongOf = (g) => {
+  const seen = new Map();
+  for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates) for (let i = 0; i < line.length; i++) {
+    const a = line[i], b = line[Math.min(i + 1, line.length - 1)];
+    const ax = a[0] * 1e5, ay = a[1] * 1e5, dx = b[0] * 1e5 - ax, dy = b[1] * 1e5 - ay;
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (SPAN / 2)));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(ax + (dx * k) / n), y = Math.round(ay + (dy * k) / n), c = `${Math.floor(x / SPAN)},${Math.floor(y / SPAN)}`;
+      if (!seen.has(c)) seen.set(c, [x, y]);
+    }
+  }
+  return [...seen.values()];
+};
 const boxOf = (g) => {
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk));
