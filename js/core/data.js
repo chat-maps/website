@@ -14,7 +14,7 @@ import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
-import { makeFilter, norm } from "./filters.js";
+import { makeFilter, filterFor, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
 import { boxesAround, unionOf } from "./near.js";
@@ -196,7 +196,7 @@ async function goblinHere() {
     tileCount: async (bbox) => g.tilesFor(bbox).length,
     tileBytes: async (bbox) => g.tileBytes(bbox),
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
-    query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area),
+    query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) }), area),
     prefetch: (bbox) => g.prefetch(bbox),
   };
 }

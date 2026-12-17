@@ -117,3 +117,15 @@ export function makeFilter([name, ...args]) {
   if (!make) throw new Error(`no filter named "${name}"`);
   return make(...args);
 }
+
+// The same function for the same filter, asked again (js/goblin/index.js keeps what a
+// filter kept of each chunk it read, for the next query with it): the last few made.
+const made = new Map();
+export function filterFor(spec) {
+  const key = JSON.stringify(spec);
+  let f = made.get(key);
+  if (f) made.delete(key); else f = makeFilter(spec);
+  made.set(key, f);
+  if (made.size > 32) made.delete(made.keys().next().value);
+  return f;
+}
