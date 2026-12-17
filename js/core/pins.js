@@ -234,10 +234,12 @@ export function pinNameIn(text) {
 }
 
 /** Two streets said to meet, in a name to pin ("king and university", "king & weber",
- *  "erb at westmount", "king/university"): { a, b } as said, else null. */
+ *  "erb at westmount", "king/university"): { a, b } as said, else null. The second not
+ *  said yet ("king and"): b is "". */
 export function crossingIn(name) {
-  const m = /^(.+?)\s+(?:and|&|at)\s+(.+)$/i.exec(String(name).trim()) || /^(.+?)\s*[&/]\s*(.+)$/.exec(String(name).trim());
-  return m ? { a: m[1].trim(), b: m[2].trim() } : null;
+  const t = String(name).trim();
+  const m = /^(.+?)\s+(?:and|&|at)\s+(.+)$/i.exec(t) || /^(.+?)\s*[&/]\s*(.+)$/.exec(t) || /^(.+?)\s+(?:and|&|at)$/i.exec(t) || /^(.+?)\s*[&/]$/.exec(t);
+  return m ? { a: m[1].trim(), b: (m[2] || "").trim() } : null;
 }
 
 /** Pins for crossings (js/core/namesearch.js crossings), the nearest `near` first. */

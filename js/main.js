@@ -1714,17 +1714,27 @@ function setupPinSuggest() {
           list.hidden = false;
         }, 150);
       }
-      // Two streets, the second's first two letters typed ("pin king and un", #350): where
-      // they meet, nearest first.
+      // Two streets ("pin king and un", #350): where they meet, nearest first, then places so
+      // named ("King and Union Café"), two kept for them. The second short of two letters
+      // ("pin king and"): the places first, the crossings after.
       const cross = names && crossingIn(typed);
-      if (cross && cross.b.replace(/\W/g, "").length >= 2) {
-        const at = await names.crossings(cross.a, cross.b, { bbox: box(), area: areaGeometry() }).catch((err) => { logEvent("error", `crossing suggestions: ${err.message}`); return []; });
+      if (cross) {
+        const near = map.getCenter().toArray();
+        const [at, named] = await Promise.all([
+          names.crossings(cross.a, cross.b, { bbox: box(), area: areaGeometry() }).catch((err) => { logEvent("error", `crossing suggestions: ${err.message}`); return []; }),
+          names.like(typed, { bbox: box(), area: areaGeometry(), near }).catch((err) => { logEvent("error", `name suggestions: ${err.message}`); return []; }),
+        ]);
         clearTimeout(searching);
-        namesRead(`crossing suggestions for “${typed}”: ${at.length}`);
+        namesRead(`suggestions for “${typed}”: ${at.length} crossings, ${named.length} places`);
         const now = addressPrefix(input.value) ? null : pinNameIn(input.value);
         if (!now) return hide(); // sent or cleared meanwhile
         if (now !== typed) return; // typed on meanwhile: that has its own lookup
-        if (at.length) return show(crossingPins(at, map.getCenter().toArray()));
+        if (at.length) {
+          const places = nameSuggestions(named, said(), 8, { near });
+          knowWhere(places, named);
+          if (cross.b.replace(/\W/g, "").length < 2) return show([...places, ...crossingPins(at, near, 8)].slice(0, 8));
+          return show([...crossingPins(at, near, 8 - Math.min(2, places.length)), ...places].slice(0, 8));
+        }
       }
       // From the name index, what's typed so far; else every named place in the area, once.
       const fs = names
@@ -2932,7 +2942,7 @@ async function onSend() {
       setBusy(true, `Looking for “${name}” in the area`);
       // Two streets ("pin king and university", #350): where they meet, if they do; else a name.
       const cross = crossingIn(name);
-      if (cross) {
+      if (cross?.b) {
         const at = await names.crossings(cross.a, cross.b, { bbox: state.spec.bbox, area: areaGeometry(), best: true });
         namesRead(`“${cross.a}” and “${cross.b}”: ${at.length} crossings`);
         if (at.length) return { features: at };

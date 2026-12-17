@@ -612,6 +612,8 @@ test("pins: two streets said to meet, by and, &, at or / (#350)", () => {
   assert.deepEqual(crossingIn("king/university"), { a: "king", b: "university" });
   assert.deepEqual(crossingIn("weber & victoria"), { a: "weber", b: "victoria" });
   assert.equal(crossingIn("casa loma"), null);
+  assert.deepEqual(crossingIn("king and"), { a: "king", b: "" }); // (the second not typed yet)
+  assert.deepEqual(crossingIn("king &"), { a: "king", b: "" });
   // A crossing's pin, as an index's crossings give it: called as said; the nearest suggested first.
   const at = (name, x, y) => ({ type: "Feature", properties: { name }, geometry: { type: "Point", coordinates: [x, y] } });
   const kq = [at("King Street & Queen Street", -80.49, 43.45), at("King Street & Queen Street", -79.38, 43.65)];

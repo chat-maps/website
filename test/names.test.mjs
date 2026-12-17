@@ -431,5 +431,8 @@ test("names: where two streets meet, by the words said, either way round; the mo
   assert.deepEqual(await names("kingsway", "king"), ["Kingsway Drive & King Street East"]);
   assert.deepEqual(await names("king", "kingsway"), ["King Street East & Kingsway Drive"]);
   assert.deepEqual(await names("king", "weber"), []);
+  // The second short of two letters: those whose row has the first's first ("pin king and").
+  assert.deepEqual(await names("king", ""), ["King Street East & Kingsway Drive", "King Street East & Queen Street North", "King Street North & University Avenue East", "Kingston Crescent & Queenston Drive"]);
+  assert.deepEqual(await names("king", "q"), ["King Street East & Queen Street North", "Kingston Crescent & Queenston Drive"]);
   assert.deepEqual(await names("king", "university", { bbox: [-80.5, 43.4, -80.4, 43.5] }), []);
 });

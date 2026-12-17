@@ -84,21 +84,24 @@ export function nameSearch(base, options) {
      *  words start as `a`'s do ("king st n": King Street North) meets one whose words start
      *  as `b`'s, a feature a point, called "A & B" in the order said. `best`: only those with
      *  the most words said whole ("king and queen": King Street & Queen Street, not
-     *  Kingsway Crescent & Queensway Drive, if there's one). */
+     *  Kingsway Crescent & Queensway Drive, if there's one). With `b` short of two letters
+     *  ("pin king and", "king and q"), only those whose row has `a`'s first: not all of
+     *  them, but read without reading every street of a letter. */
     async crossings(a, b, { bbox, area = null, best = false }) {
       const p = norm(a).trim(), q = norm(b).trim();
-      if (!p || !q) return [];
+      if (!p) return [];
       // A pair is one row, its names in order (js/goblin/names.js CROSS_FIELDS): under the
       // first word of the one said first in order, so the other is the row's second; unless
       // one's first word starts the other's, when either can be first: under the shorter.
       const [p1, q1] = [p.split(" ")[0], q.split(" ")[0]];
-      const under = p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
+      const short = [...q1].length < 2;
+      const under = short ? p1 : p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
       const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("cross", under, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       const byPoint = new Map();
       for (const r of rows) {
         const [ka, kb] = r.key.split("|");
         // (Either way round: the names said, the row's names as they match.)
-        const ab = [wordsStart(ka, p), wordsStart(kb, q)], ba = [wordsStart(kb, p), wordsStart(ka, q)];
+        const ab = [wordsStart(ka, p), wordsStart(kb, q)], ba = short ? [-1, -1] : [wordsStart(kb, p), wordsStart(ka, q)];
         const fit = [[ab, `${r.a} & ${r.b}`], [ba, `${r.b} & ${r.a}`]].filter(([[x, y]]) => x >= 0 && y >= 0).sort((m, n) => n[0][0] + n[0][1] - (m[0][0] + m[0][1]))[0];
         if (!fit) continue;
         const score = fit[0][0] + fit[0][1], at = `${r.x},${r.y}`;
