@@ -25,6 +25,9 @@
 // a key is written as the characters it shares with the one before, then the rest, and the
 // fields as encodeRow writes them (fewer bytes, read back the same).
 // JOBS=n: tiles decoded by n worker threads (default: one per core).
+// Memory: an area's rows, once, and one table's more (Ontario's 42M features: ~1.5 GB live). Run
+// it as node --max-old-space-size=3000 tools/goblin/names.mjs …: with no cap, Node lets garbage
+// pile up while there's memory free (Ontario peaked at 6 GB; capped at 2.5 GB, 4.6 GB, as fast).
 // PART_MAX=bytes: a table's file is split in parts of at most this (default 4e6); a block or
 // page is never split. Small, as Cloudflare's cache, missing a range, reads its file from the
 // start up to it: 8 kB 85 MB in took ~2.8 s cold, near the start ~0.4 s.
@@ -36,7 +39,7 @@
 import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync, mkdtempSync, rmSync } from "node:fs";
 import { gzipSync, gunzipSync, zstdCompress, constants as zlibConstants } from "node:zlib";
 import { promisify } from "node:util";
-import { execFileSync } from "node:child_process";
+import { execFileSync, execFile } from "node:child_process";
 import { join } from "node:path";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
 import { cpus, tmpdir } from "node:os";
@@ -112,7 +115,9 @@ function whereFinder(recs) {
 }
 
 // A tile's rows: [names rows, address rows, line rows], each [key, fields…] joined by tabs; a
-// line row (a named line's: a street's way) then its box's west, south, east, north (1e-5°).
+// line row (a named line's: a street's way) has all its name's keys, joined by KEYS, and then
+// its box's west, south, east, north (1e-5°).
+const KEYS = "\u0001";
 function rowsOf(t, fds) {
   const read = (off, n) => { let i = parts.length - 1; while (parts[i].start > off) i--; const b = Buffer.alloc(n); readSync(fds[i], b, 0, n, off - parts[i].start); return b; };
   const names = [], addrs = [], lines = [];
@@ -148,7 +153,10 @@ function rowsOf(t, fds) {
         const g = r.g || r.o, box = g && /LineString/.test(g.type) ? boxOf(g) : null;
         for (const v of values) {
           const fields = { name: primary, also: v === primary ? "" : v, kind, flags: known | (ok ? 2 : 0), area, addr, where, x, y };
-          for (const key of nameKeys(v)) (box ? lines : names).push([key, ...NAME_FIELDS.map((f) => fields[f]), ...(box || [])].join("\t"));
+          const keys = nameKeys(v), row = NAME_FIELDS.map((f) => fields[f]).join("\t");
+          // (A line's piece once, with all its keys: its rows, a key each, made once it's merged.)
+          if (box) { if (keys.length) lines.push(`${keys.join(KEYS)}\t${row}\t${box.join("\t")}`); }
+          else for (const key of keys) names.push(`${key}\t${row}`);
         }
       }
       const street = tags["addr:street"] || tags["addr:place"];
@@ -202,12 +210,13 @@ function mergeLines(lines) {
 // Blocks at LEVEL: as fast to write as gzip's best, and 3-5% bigger than zstd's best
 // (19), which is six times slower.
 const DICT = 32768, SAMPLES = 2000, SAMPLES_MIN = 64, LEVEL = 9;
-function trainDict(samples) {
+const run = promisify(execFile);
+async function trainDict(samples) {
   if (samples.length < SAMPLES_MIN) return null;
   const dir = mkdtempSync(join(tmpdir(), "names-dict-"));
   try {
     const files = samples.map((text, i) => { const p = join(dir, `${i}`); writeFileSync(p, text); return p; });
-    execFileSync("zstd", ["--train", "-q", `--maxdict=${DICT}`, "-o", join(dir, "dict"), ...files], { stdio: ["ignore", "ignore", "inherit"] });
+    await run("zstd", ["--train", "-q", `--maxdict=${DICT}`, "-o", join(dir, "dict"), ...files]);
     return readFileSync(join(dir, "dict"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -279,20 +288,31 @@ if (!isMainThread) {
   }
 
   // The same name and kind within ~300 m, from tiles side by side (a street in two): once.
+  // (Of sorted rows, where those alike but for their place are side by side: kept as they
+  // come, not each row copied into one big set.)
   const dedupe = (rows) => {
-    const seen = new Set();
-    return rows.filter((r) => {
-      const f = r.split("\t"), x = +f[f.length - 2], y = +f[f.length - 1];
-      const k = `${f.slice(0, -2).join("\t")}\t${Math.round(x / 300)},${Math.round(y / 300)}`;
-      return !seen.has(k) && seen.add(k);
-    });
+    const out = [];
+    let head = null, seen = null;
+    for (const r of rows) {
+      const y = r.lastIndexOf("\t"), x = r.lastIndexOf("\t", y - 1);
+      const h = r.slice(0, x), k = `${Math.round(+r.slice(x + 1, y) / 300)},${Math.round(+r.slice(y + 1) / 300)}`;
+      if (h !== head) (head = h), (seen = new Set());
+      if (!seen.has(k)) seen.add(k), out.push(r);
+    }
+    return out;
   };
-  // An area's tables' rows: { names, local, top, addr }, each sorted.
-  async function areaRows(area) {
+  // An area's tables, each written (`write(table, rows)`, sorted) as soon as it's worked out
+  // and let go, so that the area's rows are in memory once and one table's more at a time.
+  // Its names rows, how many.
+  async function areaRows(area, write) {
     const names = [], addrs = [], lines = [];
     await each(area.tiles.map((k) => [k, multi ? area.box : null]), ([n, a, l]) => { for (const r of n) names.push(r); for (const r of a) addrs.push(r); for (const r of l) lines.push(r); });
+    // Addresses first, and let go: the rest is of names.
+    await write("addr", dedupe(addrs.sort()));
+    addrs.length = 0;
     // (Rows as strings sort by their keys: a key has no tab, and a tab sorts before what's in keys.)
-    for (const r of mergeLines(lines.sort())) names.push(r); // (sorted first: which piece stands for a line is not up to which worker was first)
+    // (Sorted first: which piece stands for a line is not up to which worker was first.)
+    for (const r of mergeLines(lines.sort())) { const t = r.indexOf("\t"), rest = r.slice(t); for (const k of r.slice(0, t).split(KEYS)) names.push(k + rest); }
     lines.length = 0;
     const allRows = dedupe(names.sort()); // (sorted first, so which of two alike rows stays is not up to which worker was first)
     names.length = 0;
@@ -304,8 +324,16 @@ if (!isMainThread) {
     const lone = new Map();
     for (const r of allRows) { const k = r.slice(0, r.indexOf("\t")); if (!k.includes(" ")) lone.set(k, (lone.get(k) || 0) + r.length + 1); }
     const unread = new Set([...lone].filter(([, n]) => n > NAMED_BLOCKS * BLOCK).map(([k]) => k));
-    const nameRows = allRows.filter((r) => !unread.has(r.slice(0, r.indexOf("\t"))) || !later(r));
-    if (unread.size) console.log(`names ${area.id}: ${allRows.length - nameRows.length} rows of later words left out: ${[...unread].slice(0, 30).join(", ")}`);
+    // local: the places pins suggest, each name from each word on as in names, by map cell
+    // first: every one of an area's, for a town's or a city's suggestions.
+    let localRows = [];
+    for (const r of allRows) {
+      const f = r.split("\t");
+      if (!(+f[4] & 2)) continue;
+      localRows.push(`${LOCAL_ZOOM}/${cellOf([+f[f.length - 2] / 1e5, +f[f.length - 1] / 1e5], LOCAL_ZOOM)}|${r}`);
+    }
+    await write("local", localRows.sort());
+    localRows = null;
     // top: per map cell (at zooms TOP_ZOOMS: for a province, a city, a town) and first 3
     // letters of a word, the 8 likeliest places (those a pin suggests), at most 3 of a name.
     const groups = new Map();
@@ -319,31 +347,30 @@ if (!isMainThread) {
         const g = `${z}/${cellOf([+row.x / 1e5, +row.y / 1e5], z)}|${pre}`;
         let list = groups.get(g);
         if (!list) groups.set(g, (list = []));
-        list.push([score, row.also || row.name, `${g}\t${f.slice(1).join("\t")}`]);
+        list.push([score, row.also || row.name, r]); // (the row itself: written with its cell's key only if it's kept)
       }
     }
-    // local: the places pins suggest, each name from each word on as in names, by map cell
-    // first: every one of an area's, for a town's or a city's suggestions.
-    const localRows = [];
-    for (const r of allRows) {
-      const f = r.split("\t");
-      if (!(+f[4] & 2)) continue;
-      localRows.push(`${LOCAL_ZOOM}/${cellOf([+f[f.length - 2] / 1e5, +f[f.length - 1] / 1e5], LOCAL_ZOOM)}|${r}`);
-    }
-    localRows.sort();
     const topRows = [];
-    for (const list of groups.values()) {
+    for (const [g, list] of groups) {
       const seen = new Map();
       let n = 0;
       for (const [, name, r] of list.sort((a, b) => b[0] - a[0] || a[1].length - b[1].length || (a[1] < b[1] ? -1 : 1))) {
         if ((seen.get(name) || 0) === 3) continue;
         seen.set(name, (seen.get(name) || 0) + 1);
-        topRows.push(r);
+        topRows.push(`${g}${r.slice(r.indexOf("\t"))}`);
         if (++n === 8) break;
       }
     }
-    topRows.sort();
-    return { names: nameRows, local: localRows, top: topRows, addr: dedupe(addrs.sort()) };
+    groups.clear();
+    await write("top", topRows.sort());
+    topRows.length = 0;
+    const nameRows = allRows.filter((r) => !unread.has(r.slice(0, r.indexOf("\t"))) || !later(r));
+    if (unread.size) console.log(`names ${area.id}: ${allRows.length - nameRows.length} rows of later words left out: ${[...unread].slice(0, 30).join(", ")}`);
+    allRows.length = 0;
+    await write("names", nameRows);
+    const n = nameRows.length;
+    nameRows.length = 0;
+    return n;
   }
 
   mkdirSync(out, { recursive: true });
@@ -400,10 +427,10 @@ if (!isMainThread) {
       if (fd === null || (at > parts.at(-1).start && at + buf.length - parts.at(-1).start > PART_MAX)) newPart();
       writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length];
     };
+    // A stretch's dictionary (trained alongside others': see add).
+    const train = (list) => { const step = Math.ceil(list.length / SAMPLES); return trainDict(list.filter((_, i) => i % step === 0).map(([, text]) => text)); };
     // A stretch of blocks: a part of its own, its dictionary first.
-    const stretch = async (list) => {
-      const step = Math.ceil(list.length / SAMPLES);
-      const dict = trainDict(list.filter((_, i) => i % step === 0).map(([, text]) => text));
+    const stretch = async (list, dict) => {
       dictAt = null;
       newPart();
       if (dict) { dictAt = parts.at(-1).dict = put(gzipSync(dict, { level: 9 })); dicts++; }
@@ -424,9 +451,16 @@ if (!isMainThread) {
         for (const [, text] of blocksOf(name, list, pre)) count++, (raw += text.length);
         if (!count) return;
         const per = Math.ceil(count / Math.max(1, Math.round(raw / STRETCH_RAW)));
-        let run = [];
-        for (const b of blocksOf(name, list, pre)) if (run.push(b) === per) await stretch(run), (run = []);
-        if (run.length) await stretch(run);
+        // (JOBS stretches at a time, their dictionaries trained side by side, then written in order.)
+        let run = [], ready = [];
+        const flush = async () => {
+          const dicts = await Promise.all(ready.map(train));
+          for (let i = 0; i < ready.length; i++) await stretch(ready[i], dicts[i]);
+          ready = [];
+        };
+        for (const b of blocksOf(name, list, pre)) if (run.push(b) === per) { ready.push(run); run = []; if (ready.length === JOBS) await flush(); }
+        if (run.length) ready.push(run);
+        await flush();
       },
       finish() {
         let list = blocks, levels = 0;
@@ -445,10 +479,9 @@ if (!isMainThread) {
   const built = [];
   for (const area of areas) {
     if (!area.tiles.length) { console.log(`area ${area.id}: no tiles`); continue; }
-    const rows = await areaRows(area);
-    for (const t of Object.keys(tables)) await tables[t].add(`${area.id}~`, rows[t]);
+    const n = await areaRows(area, (t, rows) => tables[t].add(`${area.id}~`, rows));
     built.push({ id: area.id, box: area.box });
-    console.log(`area ${area.id}: ${area.tiles.length} tiles, ${rows.names.length} names rows`);
+    console.log(`area ${area.id}: ${area.tiles.length} tiles, ${n} names rows`);
   }
   const done = Object.fromEntries(Object.entries(tables).map(([t, w]) => [t, w.finish()]));
   writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-5", source: index.source || null, sidecar: index.format, kinds, areas: built, tables: done }));
