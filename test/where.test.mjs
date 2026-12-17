@@ -303,3 +303,17 @@ test("filter choices: every value of a list with how many have it, then the miss
   assert.deepEqual(filterChoices(scenario, ROWS.map((properties) => ({ properties }))).map((c) => [c.label, c.count]), [["us", 3], ["either", 1], ["blank", 1]]);
   assert.deepEqual(filterChoices(FIELDS[1], []), [], "numbers: none");
 });
+
+test("a filter asked: the layer named most, and its name isn't a field ('no fill for ski areas')", () => {
+  const area = { key: "size.area", label: "area (ha)", type: "number" };
+  const layers = [
+    { layer: { id: "L8", label: "ski areas" }, fields: [area] },
+    { layer: { id: "L10", label: "ski lifts" }, fields: [area, { key: "size.length", label: "length (km)", type: "number" }] },
+  ];
+  // (Not a filter: the parser's, a fill off.)
+  assert.equal(filterRequest("no fill for ski areas", layers, ["L10"]), null);
+  assert.equal(filterRequest("no outline for ski areas", layers, ["L10"]), null);
+  // The ski areas, though the ski lifts were changed last and share "ski".
+  assert.equal(filterRequest("ski areas over 100 ha", layers, ["L10"]).layer, "L8");
+  assert.deepEqual(filterRequest("only ski areas with an area", layers, ["L10"]).where, [{ field: "size.area", op: "set" }]);
+});
