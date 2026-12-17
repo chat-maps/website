@@ -1195,14 +1195,15 @@ pub fn run(src: &str, out: &str) {
         }
         _ => fail(&format!("{src}: no tiles")),
     };
-    let fds: Vec<std::fs::File> = parts.iter().map(|(f, _)| std::fs::File::open(format!("{src}/{f}")).unwrap_or_else(|e| fail(&format!("{src}/{f}: {e}")))).collect();
+    // (A part opened for each read: the planet's pack has thousands, past the open files allowed.)
     let read = |off: u64, n: u64| -> Vec<u8> {
         let mut i = parts.len() - 1;
         while parts[i].1 > off {
             i -= 1;
         }
         let mut b = vec![0u8; n as usize];
-        fds[i].read_exact_at(&mut b, off - parts[i].1).unwrap_or_else(|e| fail(&format!("names: reading {}: {e}", parts[i].0)));
+        let f = std::fs::File::open(format!("{src}/{}", parts[i].0)).unwrap_or_else(|e| fail(&format!("{src}/{}: {e}", parts[i].0)));
+        f.read_exact_at(&mut b, off - parts[i].1).unwrap_or_else(|e| fail(&format!("names: reading {}: {e}", parts[i].0)));
         b
     };
     // A tile's records, of every chunk (poi's in pieces: each apart), those with a name or a
