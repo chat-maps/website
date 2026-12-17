@@ -55,8 +55,12 @@ export function layerFilter(layer, virtual = []) {
 // (Victoria West is "Vic West" locally: loc_name). Each may list several, ";" between.
 export const NAME_KEYS = ["name", "alt_name", "loc_name", "short_name", "official_name"];
 
-// Apostrophes go without a space, so "McDonald's" reads as "mcdonalds".
-export const norm = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+// Apostrophes go without a space, so "McDonald's" reads as "mcdonalds". Accents go
+// from Latin, Greek and Cyrillic letters ("Café" is "cafe"); in other scripts the
+// marks are the letters' own, and stay: バス (bus) isn't ハス (lotus), and Hindi's and
+// Thai's vowels are marks (issue #335). (tools/goblin-rs/src/themes.rs: the same.)
+const ACCENTED = /([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])\p{M}+/gu;
+export const norm = (s) => ` ${String(s).normalize("NFKD").replace(ACCENTED, "$1").normalize("NFC").toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
 
 // Relations that group others (all a line's routes, a lake's parts): their
 // members say it better. And ones that aren't a thing on the ground (a

@@ -52,14 +52,16 @@ static DESCRIPTIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(addr:|name
 static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$").unwrap());
 const MIN_USES: u32 = 10;
 
-static MARKS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{M}+").unwrap());
+// Accents on Latin, Greek and Cyrillic letters; other scripts' marks are their letters' own (#335).
+static ACCENTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([\p{Latin}\p{Greek}\p{Cyrillic}])\p{M}+").unwrap());
 static APOS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"['’`]").unwrap());
-static NOT_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{N}]+").unwrap());
+static NOT_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}]+").unwrap());
 
 /// js/core/filters.js's norm, but for its padding spaces (words trims them anyway).
 pub fn norm(s: &str) -> String {
     let d: String = s.nfkd().collect();
-    let d = MARKS.replace_all(&d, "").to_lowercase();
+    let d: String = ACCENTED.replace_all(&d, "$1").nfc().collect();
+    let d = d.to_lowercase();
     let d = APOS.replace_all(&d, "");
     NOT_WORD.replace_all(&d, " ").trim().to_string()
 }
@@ -244,4 +246,16 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
     }
     out.push(']');
     out
+}
+
+#[cfg(test)]
+mod norm_tests {
+    use super::norm;
+    // test/norm.test.mjs has the same.
+    #[test]
+    fn marks_kept_but_accents() {
+        for (a, b) in [("Café", "cafe"), ("Hà Nội", "ha noi"), ("McDonald's", "mcdonalds"), ("バス", "バス"), ("ﾊﾞｽ", "バス"), ("ぶどう", "ぶどう"), ("दिल्ली", "दिल्ली"), ("กรุงเทพ", "กรุงเทพ"), ("Ελληνικά", "ελληνικα")] {
+            assert_eq!(norm(a), b, "{a}");
+        }
+    }
 }
