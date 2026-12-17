@@ -261,7 +261,11 @@ export function fieldsNamed(clause, fields) {
 function clauseFilters(clause, fields, layerWords = []) {
   // (A number field's classes are its colours' ranges, not values to name.)
   const conds = (f) => (f.type === "number" ? numberCondition(clause, f) : f.classes?.length ? classCondition(clause, f) : null) || hasCondition(clause);
-  const named = fieldsNamed(clause, fields);
+  // (The layer's own name isn't a field's: "no fill for ski areas" isn't area (ha). Once
+  // each, so "ski areas with an area" still is.)
+  const left = [...layerWords];
+  const unnamed = (clause.match(/[\p{L}\p{N}]+/gu) || []).filter((w) => { const i = left.indexOf(stem(w)); if (i < 0) return true; left.splice(i, 1); return false; }).join(" ");
+  const named = fieldsNamed(unnamed, fields);
   // Only fields the condition suits: a number for a number field.
   const numeric = new RegExp(NUM, "iu").test(clause);
   let fit = named.map((f) => ({ field: f, conds: conds(f) })).filter((x) => x.conds);
@@ -322,13 +326,21 @@ const UNFILTER_ONE = /\b(?:clear|remove|drop|reset|turn\s+off|undo|lose|delete)\
  *   | {choices: {layer: string, where: object[], what: string, label: string}[], ask: string}}
  *   where: the layer's filters as they'd be; what: what changed, in words; choices: one per field the words could mean.
  */
+// The layers the message names: those with the most of their label's words in
+// it ("ski areas" names the ski areas, not the ski lifts, which share "ski").
+function mostNamed(layers, said) {
+  const hits = layers.map((x) => labelWords(x.layer.label || "").filter((w) => said.has(w)).length);
+  const most = Math.max(0, ...hits);
+  return most ? layers.filter((_, i) => hits[i] === most) : [];
+}
+
 export function filterRequest(text, layers, recent = []) {
   const withFields = layers.filter((x) => x.fields?.some((f) => f.label));
   if (!withFields.length) return null;
   const lower = String(text).toLowerCase().replace(/[“”]/g, '"').trim();
   // Which layer: one its words name, else the one the last message changed, else the newest with fields.
   const said = new Set(wordsOf(lower));
-  const named = withFields.filter((x) => labelWords(x.layer.label || "").some((w) => said.has(w)));
+  const named = mostNamed(withFields, said);
   const pool = named.length ? named : withFields;
   const order = [...pool].sort((a, b) => recent.includes(b.layer.id) - recent.includes(a.layer.id));
   const filtered = pool.filter((x) => x.layer.where?.length);
@@ -405,7 +417,7 @@ export function colorRequest(text, layers, recent = []) {
   const withFields = layers.filter((x) => x.fields?.some((f) => f.colorBy && f.label));
   if (!withFields.length) return null;
   const said = new Set(wordsOf(text));
-  const named = withFields.filter((x) => labelWords(x.layer.label || "").some((w) => said.has(w)));
+  const named = mostNamed(withFields, said);
   const order = [...(named.length ? named : withFields)].sort((a, b) => recent.includes(b.layer.id) - recent.includes(a.layer.id));
   for (const { layer, fields } of order) {
     const fs = fieldsNamed(m[1], fields.filter((f) => f.colorBy && f.label));
