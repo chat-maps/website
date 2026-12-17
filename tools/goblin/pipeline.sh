@@ -4,7 +4,7 @@
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, their
-# head columns (tools/goblin/columns.mjs, #333), upload.
+# head columns (goblin-rs columns, as tools/goblin/columns.mjs, #333), upload.
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
@@ -70,7 +70,7 @@ fi
 
 # The head columns, from the packs' heads, beside them (and listed in their index).
 if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-  step columns node --max-old-space-size=12000 "$REPO/tools/goblin/columns.mjs" "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
+  step columns "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
 fi
 
 # The index's tiles in tiles.bin, last (#329): small to download.

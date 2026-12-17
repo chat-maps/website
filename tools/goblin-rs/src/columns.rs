@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// tools/goblin/columns.mjs, byte for byte, on all cores: a packed sidecar's head columns
+// (#333, js/goblin/columns.js). Its comments say why.
+//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX]
+// (Its index's tiles listed, as themed writes them: columns.mjs reads tiles.bin and HEADS.)
+
+use crate::gzip::gzip;
+use crate::json;
+use crate::themed::js_json;
+use rayon::prelude::*;
+use rustc_hash::FxHashMap;
+use serde_json::{Map, Value};
+use std::io::Read;
+use std::os::unix::fs::FileExt;
+
+/// js/goblin/columns.js's BIG: the tiles' huge shapes, as a column.
+const BIG: &str = "\u{0}big";
+
+/// A head's columns (js/goblin/columns.js columnsOf), each [key, its entries' JSON], in
+/// the order columnsOf's Map has them.
+fn columns_of(head: &Value) -> Vec<(String, String)> {
+    // (A value's JSON names it: "a", true and null are three.)
+    struct Col {
+        values: Vec<(String, [i64; 4])>,
+        at: FxHashMap<String, usize>,
+        groups_in: FxHashMap<usize, usize>,
+    }
+    fn add(c: &mut Col, v: String, types: i64, themes: i64, named: bool) {
+        let n = match c.at.get(&v) {
+            Some(&n) => n,
+            None => {
+                c.at.insert(v.clone(), c.values.len());
+                c.values.push((v, [0; 4]));
+                c.values.len() - 1
+            }
+        };
+        let e = &mut c.values[n].1;
+        e[0] |= types;
+        e[1] |= themes;
+        if named {
+            e[2] |= types;
+            e[3] |= themes;
+        }
+    }
+    let mut groups: Vec<(i64, i64, bool, usize)> = Vec::new();
+    let mut group_at: FxHashMap<(i64, i64, bool), usize> = FxHashMap::default();
+    let mut cols: Vec<(String, Col)> = Vec::new();
+    let mut col_at: FxHashMap<String, usize> = FxHashMap::default();
+    let mut col = |cols: &mut Vec<(String, Col)>, k: &str, g: usize| -> usize {
+        let n = match col_at.get(k) {
+            Some(&n) => n,
+            None => {
+                col_at.insert(k.to_string(), cols.len());
+                cols.push((k.to_string(), Col { values: Vec::new(), at: FxHashMap::default(), groups_in: FxHashMap::default() }));
+                cols.len() - 1
+            }
+        };
+        *cols[n].1.groups_in.entry(g).or_insert(0) += 1;
+        n
+    };
+    let bits = |v: &Value| v.as_f64().map_or(0, |f| f as i64);
+    for probe in head["probes"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
+        let (kept, stripped) = (probe[0].as_object(), probe[1].as_array());
+        let (types, themes) = (bits(&probe[2]), bits(&probe[3]));
+        let named = kept.is_some_and(|o| o.contains_key("name")) || stripped.is_some_and(|a| a.iter().any(|s| s.as_str() == Some("name")));
+        let g = *group_at.entry((types, themes, named)).or_insert_with(|| {
+            groups.push((types, themes, named, 0));
+            groups.len() - 1
+        });
+        groups[g].3 += 1;
+        if let Some(o) = kept {
+            for k in json::key_order(o.keys().map(String::as_str)) {
+                let n = col(&mut cols, k, g);
+                let mut v = String::new();
+                js_json(&mut v, &o[k]);
+                add(&mut cols[n].1, v, types, themes, named);
+            }
+        }
+        for k in stripped.map(|a| a.as_slice()).unwrap_or(&[]) {
+            let mut ks = String::new();
+            let k = match k.as_str() {
+                Some(s) => s,
+                None => {
+                    js_json(&mut ks, k);
+                    ks.as_str()
+                }
+            };
+            let n = col(&mut cols, k, g);
+            add(&mut cols[n].1, "true".into(), types, themes, named);
+            add(&mut cols[n].1, "null".into(), types, themes, named);
+        }
+    }
+    cols.into_iter()
+        .map(|(k, mut c)| {
+            for (g, &(types, themes, named, n)) in groups.iter().enumerate() {
+                if c.groups_in.get(&g).copied().unwrap_or(0) < n {
+                    add(&mut c, "null".into(), types, themes, named);
+                }
+            }
+            let mut s = String::from("[");
+            for (i, (v, e)) in c.values.iter().enumerate() {
+                if i > 0 {
+                    s.push(',');
+                }
+                s.push('[');
+                s.push_str(v);
+                let n = if e[2] == e[0] && e[3] == e[1] { 2 } else { 4 };
+                for x in &e[..n] {
+                    s.push(',');
+                    s.push_str(&x.to_string());
+                }
+                s.push(']');
+            }
+            s.push(']');
+            (k, s)
+        })
+        .collect()
+}
+
+/// JS's string order (UTF-16 code units), as columns.mjs's sort.
+fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    a.encode_utf16().cmp(b.encode_utf16())
+}
+
+pub fn run(args: &[String]) {
+    let (dir, out) = (&args[0], &args[1]);
+    let packs = args.get(2).map(String::as_str).unwrap_or("");
+    if std::env::var("HEADS").is_ok() {
+        eprintln!("goblin-rs columns: no HEADS (use tools/goblin/columns.mjs)");
+        std::process::exit(2);
+    }
+    let block = std::env::var("BLOCK_KB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(64.0) as usize * 1024;
+    let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(4e6) as usize;
+    let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap()).unwrap();
+    let Some(tiles) = index["tiles"].as_array() else {
+        eprintln!("goblin-rs columns: its tiles in tiles.bin (use tools/goblin/columns.mjs)");
+        std::process::exit(2);
+    };
+    // (Its pack in parts, or one tiles.pack: [file, start].)
+    let packed: Vec<(String, u64)> = if let Some(ps) = index["parts"].as_array() {
+        ps.iter()
+            .enumerate()
+            .map(|(i, p)| match p.as_u64() {
+                Some(start) => (format!("tiles.{i}.pack"), start),
+                None => (p["file"].as_str().unwrap().to_string(), p["start"].as_u64().unwrap()),
+            })
+            .collect()
+    } else if let Some(p) = index["pack"].as_str() {
+        vec![(p.to_string(), 0)]
+    } else {
+        panic!("columns: a packed sidecar only (index.parts or index.pack)");
+    };
+    let files: Vec<(std::fs::File, u64)> = packed.iter().map(|(f, s)| (std::fs::File::open(format!("{dir}/{f}")).unwrap_or_else(|e| panic!("{dir}/{f}: {e}")), *s)).collect();
+    let read_at = |start: u64, len: usize| {
+        let mut part = &files[0];
+        for p in &files {
+            if p.1 <= start {
+                part = p;
+            }
+        }
+        let mut buf = vec![0u8; len];
+        part.0.read_exact_at(&mut buf, start - part.1).unwrap();
+        buf
+    };
+
+    // Each tile's lines ([key, tile, entries]), on all cores, in the tiles' order.
+    let per_tile: Vec<Vec<(String, String)>> = tiles
+        .par_iter()
+        .enumerate()
+        .map(|(i, t)| {
+            let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
+            let mut raw = String::new();
+            flate2::read::GzDecoder::new(&gz[..]).read_to_string(&mut raw).unwrap();
+            let head: Value = serde_json::from_str(&raw).unwrap();
+            let mut cols = columns_of(&head);
+            if head["big"].as_array().is_some_and(|a| !a.is_empty()) {
+                let mut s = String::new();
+                js_json(&mut s, &head["big"]);
+                match cols.iter_mut().find(|c| c.0 == BIG) {
+                    Some(c) => c.1 = s,
+                    None => cols.push((BIG.to_string(), s)),
+                }
+            }
+            cols.into_iter()
+                .map(|(k, entries)| {
+                    let mut line = String::from("[");
+                    json::string(&mut line, &k);
+                    line.push(',');
+                    line.push_str(&i.to_string());
+                    line.push(',');
+                    line.push_str(&entries);
+                    line.push(']');
+                    (k, line)
+                })
+                .collect()
+        })
+        .collect();
+    let head_bytes: u64 = tiles.iter().map(|t| t["head"].as_u64().unwrap()).sum();
+    let mut by_key: FxHashMap<String, Vec<(usize, String)>> = FxHashMap::default();
+    for (i, lines) in per_tile.into_iter().enumerate() {
+        for (k, line) in lines {
+            by_key.entry(k).or_default().push((i, line));
+        }
+    }
+    let mut keys: Vec<String> = by_key.keys().cloned().collect();
+    keys.sort_by(|a, b| js_cmp(a, b));
+
+    // The blocks' text ([first key, its tile, lines]), then their gzip, on all cores.
+    let mut texts: Vec<(String, usize, String)> = Vec::new();
+    let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
+    for k in &keys {
+        for (tile, line) in by_key.remove(k).unwrap() {
+            if first.is_none() {
+                first = Some((k.clone(), tile));
+            } else {
+                raw.push('\n');
+            }
+            raw_len += line.encode_utf16().count() + 1;
+            raw.push_str(&line);
+            if raw_len >= block {
+                let (fk, ft) = first.take().unwrap();
+                texts.push((fk, ft, std::mem::take(&mut raw)));
+                raw_len = 0;
+            }
+        }
+    }
+    if let Some((fk, ft)) = first.take() {
+        texts.push((fk, ft, raw));
+    }
+    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(t.as_bytes(), 9)).collect();
+
+    // In parts of at most PART_MAX bytes: columns.N.pack.
+    std::fs::create_dir_all(out).unwrap();
+    let mut starts: Vec<usize> = Vec::new();
+    let (mut offset, mut part_start, mut part): (usize, usize, Vec<u8>) = (0, 0, Vec::new());
+    for m in &members {
+        if !part.is_empty() && part.len() + m.len() > part_max {
+            std::fs::write(format!("{out}/columns.{}.pack", starts.len()), &part).unwrap();
+            starts.push(part_start);
+            part.clear();
+        }
+        if part.is_empty() {
+            part_start = offset;
+        }
+        part.extend_from_slice(m);
+        offset += m.len();
+    }
+    if !part.is_empty() {
+        std::fs::write(format!("{out}/columns.{}.pack", starts.len()), &part).unwrap();
+        starts.push(part_start);
+    }
+    let mut cj = String::from("{\"parts\":[");
+    for (i, s) in starts.iter().enumerate() {
+        if i > 0 {
+            cj.push(',');
+        }
+        cj.push_str(&s.to_string());
+    }
+    cj.push_str("],\"blocks\":[");
+    let mut last: Option<&str> = None;
+    for (i, ((k, tile, _), m)) in texts.iter().zip(&members).enumerate() {
+        if i > 0 {
+            cj.push(',');
+        }
+        cj.push('[');
+        if last != Some(k.as_str()) {
+            json::string(&mut cj, k);
+            cj.push(',');
+        }
+        cj.push_str(&format!("{tile},{}]", m.len()));
+        last = Some(k);
+    }
+    cj.push_str("]}");
+    std::fs::write(format!("{out}/columns.json"), cj).unwrap();
+
+    // The index, as indexfile.mjs's writeIndex: its parts' starts alone where they're
+    // tiles.N.pack, and the packs' path from OUT (PACKS).
+    let o = index.as_object_mut().unwrap();
+    if !packs.is_empty() && o.contains_key("parts") {
+        let ps: Vec<Value> = packed
+            .iter()
+            .map(|(f, s)| {
+                let mut m = Map::new();
+                m.insert("file".into(), format!("{packs}/{f}").into());
+                m.insert("start".into(), (*s).into());
+                Value::Object(m)
+            })
+            .collect();
+        o.insert("parts".into(), ps.into());
+    } else if !packs.is_empty() {
+        let p = format!("{packs}/{}", o["pack"].as_str().unwrap());
+        o.insert("pack".into(), p.into());
+    } else if o.contains_key("parts") && packed.iter().enumerate().all(|(i, (f, _))| *f == format!("tiles.{i}.pack")) {
+        o.insert("parts".into(), packed.iter().map(|(_, s)| Value::from(*s)).collect());
+    }
+    let mut c = Map::new();
+    c.insert("index".into(), "columns.json".into());
+    o.insert("columns".into(), Value::Object(c));
+    let mut s = String::new();
+    js_json(&mut s, &index);
+    std::fs::write(format!("{out}/index.json"), s).unwrap();
+    println!("{} keys, {} blocks, {:.1} MB (heads {:.1} MB)", keys.len(), members.len(), offset as f64 / 1e6, head_bytes as f64 / 1e6);
+}
