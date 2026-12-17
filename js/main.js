@@ -3700,8 +3700,9 @@ function layerDetails(l, i) {
       ? el("div", { class: "row" }, el("span", {}, "colour by"),
           el("select", { title: "colour the areas by a figure", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
             el("option", { value: "", selected: !l.style.colorBy }, "(one colour)"),
-            // Under headings where the fields have topics (census: housing, income…).
-            ...groupedOptions(colorables(l, state.fields.get(l.id)), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy))))
+            // Under headings where the fields have topics (census: housing, income…); each without
+            // its checkbox wording's "colour by", which the list's own label says.
+            ...groupedOptions(colorables(l, state.fields.get(l.id)), (f) => el("option", { value: f.key, selected: l.style.colorBy === f.key, title: f.colorByWhy || f.why || "" }, f.colorBy.replace(/^(?:colou?r|shade)\s+by\s+/i, "")))))
       : null,
     el("details", { class: "ed-more", open: !!rareOn }, el("summary", {}, `more: ${rare.map((x) => x.textContent.trim()).join(", ")}`), el("div", { class: "row wrap" }, ...rare)),
     filterable ? heading("Show only") : null,
