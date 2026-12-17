@@ -99,6 +99,10 @@ export function mergeLookalikes(places) {
 export async function findPlaces(names, opts = {}) {
   const one = async (q) => (await searchPlaces(q, { ...opts, limit: 1 }))[0];
   const find = async (name) => {
+    // A region's code alone ("bc", "ny"): the region, not a place called that
+    // (Boston College is "BC").
+    const region = regionOfCode(name);
+    if (region) { const r = await one(region); if (r && isNamed(r, normalize(region))) return [r]; }
     const hit = (await one(name)) || (await one(name.split(",")[0]));
     if (hit) return [hit];
     // Joined names ("Kitchener-Waterloo", "Kitchener and Waterloo"), each
@@ -124,6 +128,12 @@ const normalizeKeepCommas = (s) => ` ${String(s).split(",").map(normalize).join(
 // Abbreviations that are words too ("parks in waterloo on the map"): these
 // only after a comma ("Waterloo, ON").
 const WORDLIKE_ABBR = new Set(["on", "me", "or", "oh", "ok", "hi", "de", "co", "la", "al", "id", "ne", "ma", "pa", "us", "mo", "mi", "ms", "in", "ar", "nu"]);
+
+/** The region a code alone stands for ("bc": "british columbia"), or null; not codes that are words too ("on"). */
+const regionOfCode = (text) => {
+  const w = normalize(text);
+  return REGION_ABBR[w] && !WORDLIKE_ABBR.has(w) ? REGION_ABBR[w] : null;
+};
 
 // Words that name a colour more often than a town ("make the parks green").
 const COLOUR_WORDS = new Set(["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "grey", "gray"]);
@@ -213,6 +223,16 @@ export async function spotPlaces(text, opts = {}) {
     for (let i = 0; i + n <= words.length; i++) {
       if ([...Array(n).keys()].some((k) => taken.has(i + k))) continue;
       const run = words.slice(i, i + n).join(" ");
+      // A region's code alone, after "in" ("ski runs in bc"): the region.
+      const region = n === 1 && i > 0 && PLACE_WORDS.has(words[i - 1]) && regionOfCode(run);
+      if (region) {
+        const [r] = await searchPlaces(region, { ...opts, limit: 1 });
+        if (r && isNamed(r, normalize(region))) {
+          taken.add(i);
+          if (!hits.some((h) => h.p.osm === r.osm)) hits.push({ i, p: { ...r, said: run } });
+          continue;
+        }
+      }
       if (n === 1 && (COLOUR_WORDS.has(run) || run.length < 3)) continue;
       // A park, ski area or university said after "add" or "in" may be
       // named by the start of its name ("add oak openings preserve": Oak
