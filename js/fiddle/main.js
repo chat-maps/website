@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// osmfiddle (#423, a prototype): code on the left, run against the planet (js/osm/index.js)
+// in a worker (./runner.js); what it shows and returns on the map on the right, and below
+// as a log and a table. The code is the page's link (#code=…, compressed): a shared one
+// waits for Run, so code from a link never runs unread.
+
+import { EXAMPLES } from "./examples.js";
+import { DEFAULTS } from "../osm/index.js";
+
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+// The builds, as the map's ?goblin= and ?names= name them.
+const name = (k) => (/^[a-z0-9-]+$/.test(params.get(k) || "") ? params.get(k) : null);
+const builds = { sidecar: name("goblin") || DEFAULTS.sidecar, names: params.get("names") === "none" ? null : name("names") || DEFAULTS.names };
+const COLORS = ["#d1495b", "#2a7de1", "#edae49", "#00798c", "#7b4fa0", "#5c946e"];
+const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+
+const editor = $("#code"), out = $("#log"), table = $("#table"), status = $("#status");
+
+// ---------- the code in the link ----------
+const toB64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const squeeze = async (text) => toB64(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()));
+const unsqueeze = async (s) => new Response(new Blob([fromB64(s)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+async function share() {
+  history.replaceState(null, "", `${location.pathname}${location.search}#code=${await squeeze(editor.value)}`);
+  await navigator.clipboard?.writeText(location.href).catch(() => {});
+  say("Link copied: the code is in it.");
+}
+
+// ---------- the map ----------
+const map = new maplibregl.Map({ container: "map", style: BASEMAP, center: [-80.5, 43.45], zoom: 9 });
+map.addControl(new maplibregl.NavigationControl(), "top-right");
+const ready = new Promise((r) => map.on("load", r));
+let shown = [];
+function clearMap() {
+  for (const id of shown) for (const l of ["fill", "line", "circle"]) if (map.getLayer(`${id}-${l}`)) map.removeLayer(`${id}-${l}`);
+  for (const id of shown) if (map.getSource(id)) map.removeSource(id);
+  shown = [];
+  $("#legend").replaceChildren();
+}
+// A sequential ramp for colorBy: light to dark, one hue.
+const RAMP = ["#e8f1fb", "#9cc3ee", "#4f95dd", "#1f62b0", "#0b3a73"];
+async function draw(fc, { name, color, colorBy } = {}) {
+  await ready;
+  const id = `r${shown.length}`;
+  shown.push(id);
+  const c = color || COLORS[(shown.length - 1) % COLORS.length];
+  let paint = c;
+  if (colorBy) {
+    const vals = fc.features.map((f) => +f.properties?.[colorBy]).filter(Number.isFinite);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    paint = hi > lo ? ["interpolate", ["linear"], ["to-number", ["get", colorBy], lo], ...RAMP.flatMap((col, i) => [lo + ((hi - lo) * i) / (RAMP.length - 1), col])] : RAMP[2];
+  }
+  map.addSource(id, { type: "geojson", data: fc });
+  map.addLayer({ id: `${id}-fill`, type: "fill", source: id, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": paint, "fill-opacity": colorBy ? 0.75 : 0.35 } });
+  map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": colorBy ? "#fff" : c, "line-width": colorBy ? 1 : 2 } });
+  map.addLayer({ id: `${id}-circle`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": c, "circle-radius": 5, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+  for (const l of ["fill", "line", "circle"]) {
+    map.on("click", `${id}-${l}`, (e) => {
+      const p = e.features[0].properties;
+      const rows = Object.entries(p).filter(([k]) => !k.startsWith("@")).slice(0, 14).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
+      new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setHTML(`<table class="pop">${rows}</table>`).addTo(map);
+    });
+  }
+  $("#legend").append(el("div", {}, el("span", { class: "swatch", style: `background:${colorBy ? RAMP[3] : c}` }), `${name || (colorBy ? `by ${colorBy}` : "result")} · ${fc.features.length}`));
+  return fc;
+}
+function fit(fcs) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => (typeof c[0] === "number" ? ((w = Math.min(w, c[0])), (e = Math.max(e, c[0])), (s = Math.min(s, c[1])), (n = Math.max(n, c[1]))) : c.forEach(walk));
+  for (const fc of fcs) for (const f of fc.features) if (f.geometry?.coordinates) walk(f.geometry.coordinates);
+  if (Number.isFinite(w)) map.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 16, duration: 0 });
+}
+
+// ---------- the log and the table ----------
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith("on") ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+}
+const say = (t, cls = "") => { out.append(el("div", { class: `line ${cls}` }, t)); out.scrollTop = out.scrollHeight; };
+function showTable(rows) {
+  table.replaceChildren();
+  if (!rows.length) return;
+  // Its columns: name first, what ops worked out (_…), then the commonest others.
+  const count = new Map();
+  for (const r of rows) for (const k of Object.keys(r)) if (!k.startsWith("@")) count.set(k, (count.get(k) || 0) + 1);
+  const keys = [...count.keys()].sort((a, b) => (a === "name" ? -1 : b === "name" ? 1 : a.startsWith("_") !== b.startsWith("_") ? (a.startsWith("_") ? -1 : 1) : count.get(b) - count.get(a))).slice(0, 8);
+  table.append(el("thead", {}, el("tr", {}, ...keys.map((k) => el("th", {}, k)))), el("tbody", {}, ...rows.slice(0, 200).map((r) => el("tr", {}, ...keys.map((k) => el("td", {}, typeof r[k] === "object" ? JSON.stringify(r[k]) : String(r[k] ?? "")))))));
+  if (rows.length > 200) table.append(el("caption", {}, `the first 200 of ${rows.length}`));
+}
+
+// ---------- running ----------
+let worker = null, running = false;
+function stop() {
+  worker?.terminate();
+  worker = null;
+  if (running) say("Stopped.", "muted");
+  setRunning(false);
+}
+const setRunning = (on) => { running = on; $("#run").disabled = on; $("#stop").disabled = !on; status.textContent = on ? "Running…" : ""; };
+async function run() {
+  stop();
+  clearMap();
+  out.replaceChildren();
+  table.replaceChildren();
+  worker = new Worker(new URL("./runner.js", import.meta.url), { type: "module" });
+  const drawn = [];
+  setRunning(true);
+  worker.onmessage = async ({ data: m }) => {
+    if (m.log) say(m.log.join(" "));
+    if (m.progress) status.textContent = `Reading: ${m.progress}`;
+    if (m.show) drawn.push(await draw(m.show.data, m.show));
+    if (m.error) { say(m.error.message, "error"); setRunning(false); }
+    if (m.done) {
+      const r = m.done.result;
+      if (r.features) { drawn.push(await draw(r.features, { name: "result" })); showTable(r.features.features.map((f) => f.properties || {})); say(`→ ${r.features.features.length} features`); }
+      else if (r.rows) { showTable(r.rows); say(`→ ${r.rows.length} rows`); }
+      else if (r.value !== undefined) say(`→ ${JSON.stringify(r.value, null, 1)}`, "value");
+      if (!r.features && drawn.at(-1)) showTable(drawn.at(-1).features.map((f) => f.properties || {}));
+      fit(drawn);
+      say(`${(m.done.ms / 1000).toFixed(1)} s`, "muted");
+      setRunning(false);
+    }
+  };
+  worker.onerror = (e) => { say(`runner: ${e.message || "failed"}`, "error"); setRunning(false); };
+  worker.postMessage({ code: editor.value, builds });
+}
+
+// ---------- the page ----------
+const pick = $("#examples");
+pick.append(...EXAMPLES.map((x, i) => el("option", { value: String(i) }, x.name)));
+pick.addEventListener("change", () => { editor.value = EXAMPLES[+pick.value].code; history.replaceState(null, "", location.pathname + location.search); });
+$("#run").addEventListener("click", run);
+$("#stop").addEventListener("click", stop);
+$("#share").addEventListener("click", share);
+editor.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+  if (e.key === "Tab") { e.preventDefault(); const at = editor.selectionStart; editor.setRangeText("  ", at, editor.selectionEnd, "end"); }
+});
+$("#builds").textContent = `${builds.sidecar}${builds.names ? ` · ${builds.names}` : ""}`;
+
+const linked = /^#code=(.+)$/.exec(location.hash);
+if (linked) {
+  editor.value = await unsqueeze(linked[1]).catch(() => "// couldn't read the code in this link");
+  say("Code from a link: read it, then Run (Ctrl+Enter).", "muted");
+} else {
+  editor.value = EXAMPLES[0].code;
+  run();
+}

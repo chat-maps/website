@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// osmfiddle's runner (#423): a fiddle's code, run in this worker with the planet
+// (js/osm/index.js) as `osm`, so a slow query or a loop doesn't freeze the page, and
+// Stop is ending the worker. The page sends { code, builds }; this sends back
+//   { log: [text…] }  { show: { name, data, color?, colorBy? } }  { progress: text }
+//   { done: { result, ms, traffic } }  { error: { message, stack } }
+// (A prototype: a worker of the site's, not yet a sandbox apart from it.)
+
+import { openPlanet } from "../osm/index.js";
+
+let opened = null;
+const post = (m) => self.postMessage(m);
+const BUDGET = { bytes: 50e6 }; // a query's default: past it, an error saying how much
+
+// What a value shows as in the log.
+const text = (v) => {
+  if (typeof v === "string") return v;
+  if (v?.type === "FeatureCollection") return `FeatureCollection: ${v.features.length} features`;
+  try { return JSON.stringify(v, null, 1).slice(0, 2000); } catch { return String(v); }
+};
+// What a result is, for the page: features to draw, rows for a table, or a value.
+const asResult = (v) => {
+  if (v?.type === "FeatureCollection") return { features: { type: "FeatureCollection", features: v.features } };
+  if (Array.isArray(v) && v.length && v.every((x) => x?.type === "Feature")) return { features: { type: "FeatureCollection", features: v } };
+  if (Array.isArray(v) && v.length && v.every((x) => x && typeof x === "object" && !Array.isArray(x))) return { rows: v.slice(0, 1000) };
+  return { value: v === undefined ? undefined : JSON.parse(JSON.stringify(v ?? null)) };
+};
+
+self.onmessage = async ({ data: m }) => {
+  const t0 = performance.now();
+  try {
+    opened ||= openPlanet(m.builds).catch((err) => { opened = null; throw err; });
+    const planet = await opened;
+    // The planet, with each query's progress said, and a budget unless it has one.
+    const osm = {
+      ...planet,
+      features: (q) => planet.features({
+        budget: BUDGET,
+        ...q,
+        onProgress: (p) => { post({ progress: `${p.done ?? "?"}/${p.total ?? "?"} tiles, ${((p.bytes ?? 0) / 1e6).toFixed(1)} MB` }); q.onProgress?.(p); },
+      }),
+    };
+    const log = (...a) => post({ log: a.map(text) });
+    const show = (fs, o = {}) => {
+      const r = asResult(fs);
+      if (!r.features) throw new Error("show: give it features (a FeatureCollection or a list of them)");
+      post({ show: { name: o.name || null, color: o.color || null, colorBy: o.colorBy || null, data: r.features } });
+      return fs;
+    };
+    const AsyncFunction = (async () => {}).constructor;
+    const result = await new AsyncFunction("osm", "log", "show", m.code)(osm, log, show);
+    const traffic = planet.builds.names ? await planet.names.traffic().catch(() => null) : null;
+    post({ done: { result: asResult(result), ms: Math.round(performance.now() - t0), traffic } });
+  } catch (err) {
+    post({ error: { message: err?.message || String(err), stack: err?.stack || "" } });
+  }
+};
