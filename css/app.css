@@ -49,8 +49,15 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 .maps-list .mp-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .maps-list .mp-sub { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .maps-list .mp-open { font-size: 11px; color: #2563eb; font-weight: 600; margin-left: 6px; }
-.maps-list .mp-acts { display: flex; gap: 2px; opacity: 0.35; }
-.maps-list li:hover .mp-acts, .maps-list li:focus-within .mp-acts { opacity: 1; }
+/* Rename, Copy, Delete: on the row under the pointer (or with the keyboard in it); always, where there's no hover. */
+.maps-list .mp-acts { display: flex; gap: 2px; visibility: hidden; }
+.maps-list li:hover .mp-acts, .maps-list li:focus-within .mp-acts { visibility: visible; }
+@media (hover: none) { .maps-list .mp-acts { visibility: visible; } }
+.maps-list li.mp-group { cursor: default; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; padding: 12px 8px 2px; }
+.maps-list li.mp-group:hover { background: none; }
+.maps-sort { display: inline-flex; margin-left: 12px; border: 1px solid var(--line, #ccc); border-radius: 7px; overflow: hidden; }
+.maps-sort button { border: 0; border-radius: 0; padding: 3px 9px; font-size: 12px; background: #fff; }
+.maps-sort button[aria-pressed="true"] { background: #e8eefc; color: #1d4ed8; font-weight: 600; }
 .maps-list .mp-acts button { padding: 2px 6px; font-size: 12px; }
 .maps-list .more { justify-content: center; cursor: default; }
 .menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }

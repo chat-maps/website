@@ -33,7 +33,7 @@ test("save and get round trip, with times and revisions", async () => {
   const id = newId(now());
   assert.equal(await store.get(id), null);
   const meta = await store.save(id, { spec, area: "Kitchener", view: { center: [-80.5, 43.45], zoom: 12 }, chat: [{ who: "user", text: "schools" }], log: [] });
-  assert.deepEqual(meta, { id, title: "KW", area: "Kitchener", created: idTime(id), updated: now(), rev: 1 });
+  assert.deepEqual(meta, { id, title: "KW", area: "Kitchener", created: idTime(id), updated: now(), rev: 1, where: [] });
   const m = await store.get(id);
   assert.deepEqual(m.spec, spec);
   assert.deepEqual(m.chat, [{ who: "user", text: "schools" }]);
@@ -147,4 +147,13 @@ test("changedAgo", async () => {
   assert.equal(changedAgo(now - 4 * 86400e3, now), "4 days ago");
   assert.equal(changedAgo(Date.UTC(2026, 9, 2, 12), now), "Oct 2");
   assert.equal(changedAgo(Date.UTC(2025, 9, 2, 12), now), "Oct 2, 2025");
+});
+
+test("a map's named places, for the maps list by place", async () => {
+  const now = clock();
+  const store = createMapStore(memoryBackend(), { now });
+  const id = newId(now());
+  const places = [{ osm: "r1", name: "Waterloo", context: "Ontario, Canada", bbox: [-80.6, 43.4, -80.4, 43.5] }, "near the lake", { osm: "r2", name: "Canada", bbox: [-141, 41, -52, 83] }];
+  await store.save(id, { spec: { ...spec, places }, area: "Waterloo + Canada" });
+  assert.deepEqual((await store.list())[0].where, [{ name: "Waterloo", context: "Ontario, Canada" }, { name: "Canada" }]);
 });
