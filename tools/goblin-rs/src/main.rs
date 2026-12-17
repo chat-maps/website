@@ -45,7 +45,7 @@ use build::{Ctx, Stats};
 use geometry::r5;
 use rayon::prelude::*;
 use std::io::Write;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 use tile::{decode_tile, Str};
 
@@ -119,6 +119,12 @@ fn hilbert(mut x: u32, mut y: u32) -> u64 {
         s /= 2;
     }
     d
+}
+
+/// Seconds as h:mm:ss.
+fn clock(secs: f64) -> String {
+    let s = secs as u64;
+    format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
 /// Tiles this deep or less are built first: they are few, but hold the relations that
@@ -393,7 +399,13 @@ fn main() {
     // With EXTRA, the walk's order: which tiles beyond the build's are read is first come.
     let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
     let next = std::sync::atomic::AtomicUsize::new(0);
+    // For the progress lines: when the tiles began, the GOB's bytes built, and the slowest
+    // tile since the last line (seconds, zoom, centre).
+    let started = Instant::now();
+    let gob_done = AtomicU64::new(0);
+    let slowest = std::sync::Mutex::new((0f64, 0u8, [0f64; 2]));
     let build_one = |tip: u32| -> String {
+        let t_tile = Instant::now();
         {
             let (json, count) = build::tile_records(&ctx, &stats, tip, &clean);
             let gz = zstd_as_node(json.as_bytes(), zstd_level);
@@ -416,9 +428,24 @@ fn main() {
             e.push_str(",\"features\":");
             json::int(&mut e, count as u64);
             e.push('}');
+            let secs = t_tile.elapsed().as_secs_f64();
+            {
+                let mut w = slowest.lock().unwrap();
+                if secs > w.0 {
+                    let b = mercator::bbox_from_box(&info.bounds);
+                    *w = (secs, info.zoom as u8, [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);
+                }
+            }
+            let read = gob_done.fetch_add(gob.tiles[&tip].size as u64, Ordering::Relaxed) + gob.tiles[&tip].size as u64;
             let done = stats.done.fetch_add(1, Ordering::Relaxed) + 1;
             if done % 50 == 0 {
-                println!("{done}/{n_tips} tiles, {:.0} MB so far", stats.bytes.load(Ordering::Relaxed) as f64 / 1e6);
+                let (s, z, [x, y]) = std::mem::take(&mut *slowest.lock().unwrap());
+                println!(
+                    "{done}/{n_tips} tiles, {:.1}% of the GOB, {:.0} MB written; {} (slowest: zoom {z} at {x:.1},{y:.1}, {s:.1} s)",
+                    100.0 * read as f64 / gob_bytes.max(1) as f64,
+                    stats.bytes.load(Ordering::Relaxed) as f64 / 1e6,
+                    clock(started.elapsed().as_secs_f64())
+                );
             }
             e
         }
