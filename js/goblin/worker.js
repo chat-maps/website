@@ -43,6 +43,11 @@ self.onmessage = async ({ data: m }) => {
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
       result = keepInArea(fc, area);
+    } else if (m.op === "warm") {
+      // A query read ahead (js/core/data.js warmLayer): what it reads and keeps is the
+      // cache's, for the same query soon after. Its answer isn't sent, only its reads.
+      const fc = await goblin.query({ ...m.q, filter: filterFor(m.q.filter), ...hintsOf(m.q.filter) });
+      result = { stats: { reads: fc.stats.reads } };
     } else throw new Error(`unknown op ${m.op}`);
     self.postMessage({ id: m.id, result });
   } catch (err) {

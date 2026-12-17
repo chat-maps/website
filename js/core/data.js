@@ -174,6 +174,7 @@ async function openWithGoblin() {
     // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
     query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
+    warm: async (q) => (inside(q.bbox) ? goblin.warm?.(q) : null),
   };
 }
 
@@ -198,6 +199,7 @@ async function goblinHere() {
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
     query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) }), area),
     prefetch: (bbox) => g.prefetch(bbox),
+    warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),
   };
 }
 
@@ -237,6 +239,7 @@ async function goblinWorker() {
     queryBytes: (bbox, filter) => call({ op: "queryBytes", bbox, filter }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
+    warm: (q) => reading(call({ op: "warm", q })),
   };
 }
 
@@ -366,6 +369,18 @@ const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { 
 
 /** A layer's query, as js/core/filters.js makeFilter takes it. */
 const layerQuery = (layer) => ["layer", layer, virtualKeys(layer)];
+
+/** Reads a layer's data ahead: its query by the box, in the sidecar's worker, only its
+ *  reads sent back (counted, as a query's). A fetchLayer of it soon after (js/main.js: a
+ *  map opened again, while the basemap loads) then finds what it reads and keeps in the
+ *  cache. Not a box too large. */
+export async function warmLayer(layer, bbox) {
+  if (layer.source) return;
+  try {
+    if ((await sizeOf(bbox, layer)).tooBig) return;
+    count(await (await getGob()).warm?.({ bbox, filter: layerQuery(layer) }));
+  } catch {}
+}
 
 /** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin
  *  sidecar, every theme of the box's tiles; with a layer, not too large if its query is
