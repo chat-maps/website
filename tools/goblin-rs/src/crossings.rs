@@ -36,15 +36,15 @@ fn field(s: &str) -> String {
 }
 
 // A tile's named streets: each one's name and points.
-fn streets(gob: &Archive, strings: &[Str], tip: u32) -> Vec<(String, Vec<(i32, i32)>)> {
+fn streets(gob: &Archive, strings: &[Str], keys: &[u64; 2], tip: u32) -> Vec<(String, Vec<(i32, i32)>)> {
     let info = &gob.info[&tip];
     let raw = gob.tile_bytes(tip).unwrap_or_else(|e| panic!("{e}"));
     let t = decode_tile(raw, &info.bounds).unwrap_or_else(|e| panic!("tile {tip}: {e}"));
     let mut out = Vec::new();
     for i in t.node_count as usize..(t.node_count + t.way_count) as usize {
-        let Some(tags) = t.tags(i, strings) else { continue };
-        let get = |k: &str| tags.iter().find(|(a, _)| &**a == k).map(|(_, v)| v.clone());
-        let (Some(h), Some(name)) = (get("highway"), get("name")) else { continue };
+        let mut got = [None, None];
+        t.global_tags(i, strings, keys, &mut got);
+        let [Some(h), Some(name)] = got else { continue };
         if !ROADS.contains(&&*h) || name.is_empty() || t.is_area(i) {
             continue;
         }
@@ -61,18 +61,21 @@ pub fn run(gob_path: &str, out_path: &str) {
     let t0 = Instant::now();
     let gob = Archive::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
     let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect();
+    // (Keys the GOB's string table has, as any GOB of streets would: else no streets.)
+    let key = |k: &str| gob.meta.strings.iter().position(|s| s == k).map_or(u64::MAX, |i| i as u64);
+    let keys = [key("highway"), key("name")];
 
     let dir = std::path::Path::new(out_path).parent().map(|p| if p.as_os_str().is_empty() { std::path::Path::new(".") } else { p }).unwrap().to_path_buf();
     let tmp = dir.join(format!(".crossings-{}", std::process::id()));
     std::fs::create_dir_all(&tmp).unwrap();
     let mut files: Vec<BufWriter<std::fs::File>> =
-        (0..STRIPS).map(|s| BufWriter::with_capacity(1 << 20, std::fs::File::create(tmp.join(format!("{s}.bin"))).unwrap())).collect();
+        (0..STRIPS).map(|s| BufWriter::with_capacity(1 << 16, std::fs::File::create(tmp.join(format!("{s}.bin"))).unwrap())).collect();
     let mut names: Vec<String> = Vec::new();
     let mut name_id: FxHashMap<String, u32> = FxHashMap::default();
     let (mut ways, mut points) = (0u64, 0u64);
     // A batch of tiles at a time, decoded side by side, then taken in the GOB's order.
     for batch in gob.order.chunks(256) {
-        let got: Vec<_> = batch.par_iter().map(|&tip| streets(&gob, &strings, tip)).collect();
+        let got: Vec<_> = batch.par_iter().map(|&tip| streets(&gob, &strings, &keys, tip)).collect();
         for (name, pts) in got.into_iter().flatten() {
             let id = *name_id.entry(name.clone()).or_insert_with(|| {
                 names.push(name);
