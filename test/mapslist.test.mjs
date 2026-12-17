@@ -8,17 +8,17 @@ const meta = (id, title, area, ago) => ({ id, title, area, created: 0, updated: 
 
 test("recent maps: the first few, newest first, with their area and when they changed", () => {
   const list = [
-    meta("a", "Parks", "Guelph", 5 * 60e3),
+    { ...meta("a", "Parks", "Guelph", 5 * 60e3), thumb: "data:image/webp;base64,AAAA" },
     meta("b", "", "", 3 * 3600e3),
     meta("c", "Trails", "Banff", 30 * 3600e3),
     meta("d", "Lifts", "Whistler", 3 * 86400e3),
     meta("e", "Old", "Paris", 20 * 86400e3),
   ];
   assert.deepEqual(mapRows(list, { now, max: RECENT_MAPS }), [
-    { id: "a", title: "Parks", sub: "Guelph · changed 5 min ago" },
-    { id: "b", title: "Untitled map", sub: "changed 3 h ago" },
-    { id: "c", title: "Trails", sub: "Banff · changed yesterday" },
-    { id: "d", title: "Lifts", sub: "Whistler · changed 3 days ago" },
+    { id: "a", title: "Parks", sub: "Guelph · changed 5 min ago", thumb: "data:image/webp;base64,AAAA" },
+    { id: "b", title: "Untitled map", sub: "changed 3 h ago", thumb: null },
+    { id: "c", title: "Trails", sub: "Banff · changed yesterday", thumb: null },
+    { id: "d", title: "Lifts", sub: "Whistler · changed 3 days ago", thumb: null },
   ]);
   assert.equal(mapRows(list, { now }).length, 5);
   assert.deepEqual(mapRows([], { now, max: RECENT_MAPS }), []);

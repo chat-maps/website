@@ -157,3 +157,17 @@ test("a map's named places, for the maps list by place", async () => {
   await store.save(id, { spec: { ...spec, places }, area: "Waterloo + Canada" });
   assert.deepEqual((await store.list())[0].where, [{ name: "Waterloo", context: "Ontario, Canada" }, { name: "Canada" }]);
 });
+
+test("a thumbnail is kept with the map, in the list, without counting as a change", async () => {
+  const now = clock();
+  const store = createMapStore(memoryBackend(), { now });
+  const id = newId(now());
+  await store.save(id, { thumb: "data:image/webp;base64,AAAA" });
+  assert.deepEqual(await store.list(), []); // nothing kept until there's a map
+  const first = await store.save(id, { spec, area: "Kitchener" });
+  now.tick();
+  const later = await store.save(id, { thumb: "data:image/webp;base64,BBBB" });
+  assert.equal(later.updated, first.updated);
+  assert.equal(later.rev, first.rev);
+  assert.equal((await store.list())[0].thumb, "data:image/webp;base64,BBBB");
+});

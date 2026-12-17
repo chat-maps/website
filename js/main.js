@@ -28,6 +28,7 @@ import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy } from "./core/mapstore.js";
 import { mapRows, byPlace, filterMaps, RECENT_MAPS } from "./core/mapslist.js";
+import { drawThumb } from "./core/thumb.js";
 import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
@@ -110,12 +111,59 @@ function saveNow() {
   const spec = JSON.stringify(state.spec);
   const chat = JSON.stringify(state.chat);
   const parts = { view: currentView(), log: snapshotLog() };
+  const pic = takeThumb();
+  if (pic) parts.thumb = pic;
   if (spec !== lastSaved.spec) Object.assign(parts, { spec: state.spec, area: describeArea(state.spec) });
   if (chat !== lastSaved.chat) parts.chat = state.chat;
   lastSaved.spec = spec;
   lastSaved.chat = chat;
   store.save(state.mapId, parts).catch((e) => logEvent("error", `saving the map: ${e.message}`));
   if (location.hash !== mapHash(state.mapId) && !isShareHash(location.hash)) history.replaceState(null, "", location.pathname + location.search + mapHash(state.mapId));
+}
+// A small picture of the map for the maps list (js/core/thumb.js): its layers
+// on its area, drawn again when they change (the spec, or a layer's data read
+// in) and as the map is saved, so as it's left too.
+const THUMB_W = 160, THUMB_H = 100;
+const thumb = { id: null, sig: null };
+function takeThumb() {
+  if (state.busy) return null;
+  const sig = JSON.stringify([state.spec.layers.map((l) => [l.id, l.style]), state.spec.pins, state.spec.bbox, [...state.data].map(([id, g]) => [id, g?.features?.length])]);
+  if (thumb.id === state.mapId && thumb.sig === sig) return null;
+  // Framed on its places (their main parts: js/core/mainbox.js), else what's on it, else the view.
+  const places = state.spec.places.filter((p) => typeof p !== "string" && mainBox(p));
+  const bounds = (places.length && unionBox(places.map(mainBox))) || dataBox() || viewBox();
+  if (!bounds) return null;
+  const c = document.createElement("canvas");
+  c.width = THUMB_W * 2;
+  c.height = THUMB_H * 2;
+  try {
+    drawThumb(c.getContext("2d"), { bounds, width: c.width, height: c.height, area: areaGeometry(), layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })), pins: state.spec.pins || [] });
+  } catch (err) { logEvent("error", `map picture: ${err.message}`); return null; }
+  let url = c.toDataURL("image/webp", 0.8);
+  if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/png"); // (no webp encoder: Safari)
+  Object.assign(thumb, { id: state.mapId, sig });
+  return url;
+}
+// The box of the layers' data, for a map with no area.
+function dataBox() {
+  let box = null;
+  for (const g of state.data.values()) for (const f of g?.features || []) {
+    if (f.properties?._outside) continue;
+    const fb = f.bbox || geomBox(f.geometry);
+    if (fb) box = box ? unionBox([box, fb]) : fb;
+  }
+  for (const p of state.spec.pins || []) box = box ? unionBox([box, [p.lng, p.lat, p.lng, p.lat]]) : [p.lng, p.lat, p.lng, p.lat];
+  return box;
+}
+function geomBox(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => { if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(walk); };
+  if (g?.coordinates) walk(g.coordinates);
+  return w <= e ? [w, s, e, n] : null;
+}
+function viewBox() {
+  const b = map.getBounds();
+  return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
 }
 const saver = { schedule() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }, flush: saveNow };
 
@@ -195,6 +243,7 @@ async function renderMaps() {
     const current = m.id === state.mapId;
     const { title } = m;
     return el("li", { class: current ? "current" : "", title: current ? "the map open now" : "open this map", onclick: () => { if (!current && !state.busy) { $("#maps").close(); switchMap(m.id); } } },
+      thumbOf(m),
       el("div", { class: "mp-text" },
         el("div", { class: "mp-title" }, title, current ? el("span", { class: "mp-open" }, "open") : null),
         el("div", { class: "mp-sub muted" }, m.sub)),
@@ -2104,6 +2153,9 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   if (!mapIsEmpty()) $("#log .recent-maps")?.remove(); // (a throwaway no more)
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
+  // Saved at once, with its picture of what's been read (js/core/thumb.js): a
+  // tab closed straight after may not finish a save it starts as it goes.
+  if (!b) saver.flush();
 }
 
 // ---------- area ----------
@@ -4257,6 +4309,8 @@ async function openStartMap() {
   return false;
 }
 
+// A map's picture in the lists (a grey box until it has one: it's taken as the map is seen).
+const thumbOf = (r) => (r.thumb ? el("img", { class: "mp-thumb", src: r.thumb, alt: "" }) : el("span", { class: "mp-thumb none" }));
 // Your maps changed last, to open in a click, under the welcome on a new map.
 async function recentMapsBox() {
   const all = await store.list();
@@ -4265,7 +4319,7 @@ async function recentMapsBox() {
   const box = el("div", { class: "msg sys recent-maps" },
     el("div", { class: "muted" }, "Or go back to one of your maps:"),
     ...rows.map((r) => el("button", { class: "recent-map", title: "open this map", onclick: () => { if (!state.busy) switchMap(r.id); } },
-      el("span", { class: "mp-title" }, r.title), el("span", { class: "mp-sub muted" }, r.sub))),
+      thumbOf(r), el("span", { class: "mp-text" }, el("span", { class: "mp-title" }, r.title), el("span", { class: "mp-sub muted" }, r.sub)))),
     all.length > rows.length ? el("button", { class: "linkish", onclick: showMaps }, `All ${all.length} maps…`) : "");
   $("#log").append(box);
 }
