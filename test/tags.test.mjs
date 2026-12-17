@@ -40,6 +40,9 @@ test("tags: a layer's operator, fitted to its schools, to colour by and filter o
   const sorted = [...BOARDS].sort();
   assert.deepEqual(op.classes.map((c) => c.value), [...sorted, "none"]);
   assert.ok(colorables(layer, fields).some((f) => f.key === "tags.operator"));
+  // Each board its own colour; none grey.
+  assert.equal(new Set(op.classes.slice(0, 3).map((c) => c.color)).size, 3);
+  assert.equal(op.classes[3].color, "#c8c8c8");
   assert.deepEqual(classesOf(op, schools[1].properties).map((c) => c.value), [BOARDS[1]]);
   assert.deepEqual(filterChoices(op, schools).map((c) => [c.value, c.count]), [[sorted[0], 12], [sorted[1], 12], [sorted[2], 12], ["none", 4]]);
   const keep = filterTest([{ field: "tags.operator", op: "in", value: [BOARDS[1]] }], fields);

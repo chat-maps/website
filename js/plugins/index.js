@@ -198,6 +198,7 @@ export function describeSource({ plugin, ...opts }) {
 export const NUMBER_COLORS = ["#fde725", "#5ec962", "#21918c", "#3b528b", "#440154"];
 /** The class of features a number field has no number for. */
 export const NO_DATA = { value: "none", label: "no data", color: "#c8c8c8" };
+const OTHER_COLOR = "#8b8b8b";
 const isNumberField = (f) => f?.type === "number";
 const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 const numberText = (f, v) => (f.format ? String(f.format(v)) : `${DIGITS.format(v)}${f.unit || ""}`);
@@ -287,9 +288,11 @@ function fitClasses(f, texts) {
   for (const t of texts) for (const v of new Set(splitValues(f, t))) n.set(v, (n.get(v) || 0) + 1);
   const ranked = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
   const top = ranked.slice(0, f.top || 8);
-  const classes = top.map((v) => ({ value: v, label: humanize(v) }));
-  if (ranked.length > top.length) classes.push({ value: "other", label: "other" });
-  classes.push({ value: "none", label: f.none || `no ${f.label} given` });
+  // (f.colors: a colour for each of the commonest, in turn, to colour by; "other" and none grey.)
+  const tint = (i) => (f.colors ? { color: f.colors[i % f.colors.length] } : {});
+  const classes = top.map((v, i) => ({ value: v, label: humanize(v), ...tint(i) }));
+  if (ranked.length > top.length) classes.push({ value: "other", label: "other", ...(f.colors ? { color: OTHER_COLOR } : {}) });
+  classes.push({ value: "none", label: f.none || `no ${f.label} given`, ...(f.colors ? { color: NO_DATA.color } : {}) });
   return { classes, missing: "none" };
 }
 

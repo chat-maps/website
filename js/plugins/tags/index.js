@@ -11,7 +11,11 @@
 // can ask for one on a layer it adds ("schools coloured by operator"). A
 // plugin's own field of the same name wins (js/plugins/index.js).
 
+import { TAILWIND } from "../../core/colors.js";
+
 const WHY = (k) => `its ${k} tag in OpenStreetMap`;
+// A colour each for the commonest values (top 12), apart from each other.
+export const COLORS = ["blue", "orange", "green", "red", "purple", "cyan", "pink", "lime", "amber", "indigo", "teal", "fuchsia"].map((h) => TAILWIND[h][600]);
 // Keys that name or describe one thing, not a kind of it.
 const SKIP = /^(?:name|alt_name|old_name|official_name|short_name|loc_name|int_name|ref|addr|contact|phone|fax|email|website|url|image|wikidata|wikipedia|wikimedia_commons|description|note|fixme|FIXME|source|check_date|survey|opening_hours|start_date|end_date|mapillary|height|ele|population|capacity|building:levels|level|layer|created_by|not:|brand:wikidata|operator:wikidata|network:wikidata|subject:wikidata)(?:$|:)/;
 // Before the features are read: keys a message may name.
@@ -23,7 +27,7 @@ const usable = (k) => typeof k === "string" && k && !k.startsWith("_") && !k.sta
 /** A key's field: its values, as a ;-list. */
 const field = (k) => ({
   label: k.replace(/_/g, " "), why: WHY(k), prop: k, classes: "fit", multiple: true, top: 12, popup: false,
-  colorBy: `colour by ${k.replace(/_/g, " ")}`, colorByWhy: `the commonest ${k} values each their own colour`, tag: true, partial: true,
+  colorBy: `colour by ${k.replace(/_/g, " ")}`, colorByWhy: `the commonest ${k} values each their own colour`, tag: true, partial: true, colors: COLORS,
 });
 
 /**
