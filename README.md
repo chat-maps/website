@@ -12,6 +12,17 @@ Feedback is welcome, either as an issue in this repo or an email to cldellow@gma
 
 To work on the code, see [DEVELOPING.md](DEVELOPING.md).
 
+# Building the planet sidecar, name indexes
+
+```
+curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash  # fresh Ubuntu VM: tools, repo, goblin-rs
+aws configure  # R2 keys
+. ~/.profile && cd ~/website && tmux new -s goblin
+tools/goblin/pipeline.sh planet  # download, build, upload; NO_UPLOAD=1 to only build
+```
+
+When done, point the website at the new packs, or ask Claude to do so.
+
 ## Who wrote this
 
 The guts of Chat Maps are written by Anthropic's Claude. You're welcome to look, but you might be horrified at what you find. This README and text on the website is maintained by a human. Anything else might be a cesspool of LLM-speak.
