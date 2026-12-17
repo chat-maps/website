@@ -2106,7 +2106,13 @@ function readAhead(spec) {
   if (spec.bbox) for (const l of spec.layers) if (!namesBrands(l)) warmLayer(l, spec.bbox);
 }
 
-async function resolveArea() {
+// Outlines still being read (resolveArea with `later`): a promise, else null.
+let outlinesLoading = null;
+
+// `later`: don't wait for the places' outlines, only their boxes. The data is
+// read for the box anyway, so fetchLayers starts at once and waits for the
+// outlines only to keep what's in them (outlinesLoading).
+async function resolveArea({ later = false } = {}) {
   const spec = state.spec;
   if (!spec.places.length) {
     spec.bbox ||= viewBbox();
@@ -2123,27 +2129,43 @@ async function resolveArea() {
     if (missing.length) {
       say("sys", `Couldn't find ${missing.map((m) => `"${m}"`).join(" or ")}${found.length ? "" : ", so the area is the map view. Search for a place in the Area box to change it"}.`);
     }
-    if (!found.length) return resolveArea();
+    if (!found.length) return resolveArea({ later });
   }
   if (!spec.bbox) {
     spec.bbox = areaBox(spec.places);
     fitArea(spec.bbox);
   }
+  // (An earlier one's first: the places are likely the same.)
+  if (outlinesLoading) await outlinesLoading;
+  const loading = loadOutlines(spec, { quiet: later }).catch((err) => logEvent("error", `outlines: ${err.stack || err.message}`));
+  if (!later) {
+    await loading;
+    return true;
+  }
+  outlinesLoading = loading;
+  loading.then(() => { if (outlinesLoading === loading) outlinesLoading = null; });
+  return true;
+}
+
+// The places' outlines into state.outlines, then drawn. `quiet`: no busy line
+// (fetchLayers has its own).
+async function loadOutlines(spec, { quiet = false } = {}) {
+  const busy = quiet ? () => {} : setBusy;
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
     // The rest of a big place (js/core/parts.js): its outline less its
     // parts'; a downtown circle (js/core/downtown.js): within its city's.
     if (p.rest || p.circle) {
-      setBusy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
+      busy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
       try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
         logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
         state.outlines.set(p.osm, null); // its box
       }
       continue;
     }
-    setBusy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
+    busy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
     try {
-      const onProgress = (x) => setBusy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
+      const onProgress = (x) => busy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
       const ahead = outlinesAhead.get(p.osm);
       outlinesAhead.delete(p.osm);
       const got = ahead ? await ahead : undefined;
@@ -2153,8 +2175,7 @@ async function resolveArea() {
       state.outlines.set(p.osm, null); // fall back to its box
     }
   }
-  renderArea();
-  return true;
+  if (state.spec === spec) renderArea();
 }
 
 // The area as (Multi)Polygons, or null for the map view (no clipping: the
@@ -2573,7 +2594,9 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
     ids = ids.filter((id) => state.spec.layers.some((l) => l.id === id));
   } else if (partsOffer && ids.length) return partsOffer.hold(ids, suggest);
   const spec = state.spec;
-  const area = areaGeometry();
+  // The area once its outlines are in (resolveArea with `later`): the data is
+  // read for its box meanwhile, and kept to it after.
+  const areaReady = (outlinesLoading || Promise.resolve()).then(() => areaGeometry());
   const layers = ids.map((id) => spec.layers.find((x) => x.id === id)).filter(Boolean);
   const n = layers.length;
   if (!n) return;
@@ -2613,13 +2636,16 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       }
       // Drawn as read, while its gaps are joined and its facts looked up
       // (issue #286); not when it's filtered or coloured by one of those facts.
-      const onFirst = l.where?.length || l.style?.colorBy ? undefined : (fc) => {
-        if (state.spec !== spec || !spec.layers.includes(l)) return;
+      // (Plugins' layers use the area to read: they wait for it.)
+      const early = l.source ? await areaReady : undefined;
+      const onFirst = l.where?.length || l.style?.colorBy ? undefined : (fc) => areaReady.then((area) => {
+        if (state.spec !== spec || !spec.layers.includes(l) || state.status.get(id) !== "loading…") return;
         state.data.set(id, area ? clipToArea(fc, area) : fc);
         refilter(l);
         renderMap();
-      };
-      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area, onFirst });
+      });
+      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area: early, onFirst });
+      const area = await areaReady;
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
@@ -2647,7 +2673,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
 // `suggest`, `offerParts`: see fetchLayers.
 async function refetchAll(suggest = false, { offerParts = false } = {}) {
   state.data.clear();
-  if (!(await resolveArea())) return;
+  if (!(await resolveArea({ later: true }))) return;
   await fetchLayers(state.spec.layers.map((l) => l.id), { suggest, offerParts });
 }
 
@@ -2677,7 +2703,7 @@ async function undo() {
   if (placesChanged) await refetchAll();
   else {
     const missing = state.spec.layers.filter((l) => !state.data.has(l.id)).map((l) => l.id);
-    if (missing.length && (await resolveArea())) await fetchLayers(missing);
+    if (missing.length && (await resolveArea({ later: true }))) await fetchLayers(missing);
   }
 }
 
@@ -2837,7 +2863,7 @@ async function onSend() {
     // "downtown calgary": its downtown offered first (js/core/downtown.js); the layers wait for it.
     downtownWanted = ch.downtown;
     if (ch.placesChanged) await refetchAll(ch.refetch, { offerParts: true });
-    else if (ch.refetch.size && (await resolveArea())) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
+    else if (ch.refetch.size && (await resolveArea({ later: true }))) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
     if (downtownWanted) await holdForDowntown([], false); // (nothing to read)
   } catch (err) {
     console.error(err);
@@ -2915,7 +2941,7 @@ async function addConcept(cs, text) {
   renderPanel();
   renderMap();
   try {
-    if (await resolveArea()) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
+    if (await resolveArea({ later: true })) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
   } finally {
     setBusy(false);
   }
@@ -3341,7 +3367,7 @@ function offerDowntown(place, dt, held) {
 async function readHeld({ ids, suggest }) {
   while (state.busy) await new Promise((r) => setTimeout(r, 200));
   try {
-    if (await resolveArea()) await fetchLayers(ids.filter((id) => state.spec.layers.some((l) => l.id === id)), { suggest });
+    if (await resolveArea({ later: true })) await fetchLayers(ids.filter((id) => state.spec.layers.some((l) => l.id === id)), { suggest });
   } finally {
     setBusy(false);
   }
@@ -3510,7 +3536,7 @@ function choicesFor(l) {
     logEvent("app", alt ? `${l.id}: switched from ${before} to ${alt.name} (${formatTags(alt.tags)})` : `${l.id}: kept ${before}`);
     renderPanel();
     if (alt) {
-      if (await resolveArea()) await fetchLayers([l.id]);
+      if (await resolveArea({ later: true })) await fetchLayers([l.id]);
       setBusy(false);
     }
   };
@@ -4098,7 +4124,7 @@ async function manualAdd() {
   offerChoices([l]);
   state.spec.layers.push(l);
   renderPanel();
-  if (await resolveArea()) await fetchLayers([l.id]);
+  if (await resolveArea({ later: true })) await fetchLayers([l.id]);
   setBusy(false);
 }
 
@@ -4342,7 +4368,7 @@ function listenForHash() {
 // Draw state.spec from scratch: its area, then every layer.
 async function showWholeMap() {
   try {
-    if (await resolveArea()) await fetchLayers(state.spec.layers.map((l) => l.id));
+    if (await resolveArea({ later: true })) await fetchLayers(state.spec.layers.map((l) => l.id));
   } finally {
     setBusy(false);
   }
