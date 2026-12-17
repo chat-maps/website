@@ -73,6 +73,11 @@ if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpat
   step columns node --max-old-space-size=12000 "$REPO/tools/goblin/columns.mjs" "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
 fi
 
+# The index's tiles in tiles.bin, last (#329): small to download.
+if node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+  step tilesbin node "$REPO/tools/goblin/tilesbin.mjs" "$WORK/themed" > "$WORK/tilesbin.log" 2>&1
+fi
+
 # The packs' source (the GOB's date) names them.
 DATE=$(node -e 'console.log(require(process.argv[1]).source.timestamp.slice(0, 10).replaceAll("-", ""))' "$(realpath "$WORK/themed/index.json")")
 NAME=${2:-$REGION-$DATE}

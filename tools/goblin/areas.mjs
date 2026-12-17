@@ -10,6 +10,7 @@
 // point is in exactly one.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { readIndex, writeIndex } from "./indexfile.mjs";
 
 export const CAP = 40e6; // about Ontario's: built in memory in ~7 GB (tools/goblin/names.mjs)
 const STEP = 0.05; // the lines tried, this far apart (degrees)
@@ -74,7 +75,7 @@ export function areaOf(areas, [x, y]) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [dir, outPath] = process.argv.slice(2);
   if (!dir) throw new Error("usage: node tools/goblin/areas.mjs SIDECAR_DIR [OUT.json]");
-  const index = JSON.parse(readFileSync(`${dir}/index.json`, "utf8"));
+  const index = readIndex(dir);
   const cap = +(process.env.CAP || CAP);
   if (!(cap > 0)) throw new Error(`CAP=${process.env.CAP}: want a number of features`);
   const areas = splitAreas(index.tiles, { cap });

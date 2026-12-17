@@ -50,26 +50,29 @@ const BITS_PER_WORD = 12, HASHES = 6;
 const words = (v) => norm(v).trim().split(" ").filter(Boolean);
 const pairs = (ws) => ws.slice(1).map((w, i) => `${ws[i]} ${w}`);
 const entries = (v) => { const ws = words(v); return [...ws, ...pairs(ws), `=${ws.join(" ")}`]; };
-function hashes(word) {
+// Which hash (index.json's nameHash): 1, before (its b signed, as `(b >>> 0) | 1` gives
+// it, so for about 4 in 10 words some bits (a + i * b) % m came out negative and went
+// unused, #331); 2, b unsigned, every bit used (#329).
+export const NAME_HASH = 2;
+function hashes(word, nameHash) {
   let a = 2166136261, b = 5381;
   for (let i = 0; i < word.length; i++) {
     const c = word.charCodeAt(i);
     a = Math.imul(a ^ c, 16777619);
     b = Math.imul(b, 33) ^ c;
   }
-  return [a >>> 0, (b >>> 0) | 1];
+  return [a >>> 0, nameHash >= 2 ? (b | 1) >>> 0 : (b >>> 0) | 1];
 }
-const bitsOf = (word, m) => { const [a, b] = hashes(word); return Array.from({ length: HASHES }, (_, i) => (a + i * b) % m); };
-function bloom(set) {
+const bitsOf = (word, m, nameHash = NAME_HASH) => { const [a, b] = hashes(word, nameHash); return Array.from({ length: HASHES }, (_, i) => (a + i * b) % m); };
+function bloom(set, nameHash) {
   const m = Math.max(64, Math.ceil((set.size * BITS_PER_WORD) / 8) * 8);
   const bytes = new Uint8Array(m / 8);
-  for (const w of set) for (const bit of bitsOf(w, m)) bytes[bit >> 3] |= 1 << (bit & 7);
+  for (const w of set) for (const bit of bitsOf(w, m, nameHash)) bytes[bit >> 3] |= 1 << (bit & 7);
   return bytes;
 }
-// (For about 4 in 10 words some bits come out negative, (a + i * b) % m with b
-// negative: bloom sets none of those, so they say nothing here either; read as
-// unset, they had the word missing wherever it was, #331.)
-const has = (bytes, word) => bitsOf(word, bytes.length * 8).every((bit) => bit < 0 || (bytes[bit >> 3] >> (bit & 7)) & 1);
+// (Hash 1's negative bits: bloom set none of those, so they say nothing here either;
+// read as unset, they had the word missing wherever it was, #331.)
+const has = (bytes, word, nameHash) => bitsOf(word, bytes.length * 8, nameHash).every((bit) => bit < 0 || (bytes[bit >> 3] >> (bit & 7)) & 1);
 function toBase64(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
@@ -79,12 +82,12 @@ const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 /** The theme bits whose names could hold one of `names`: as a whole name (exact), or
  *  as words in a row in a name (every word and pair of words there). */
-export function themesNamed(head, names, exact = false) {
+export function themesNamed(head, names, exact = false, nameHash = 1) {
   head.blooms ||= head.names.map((s) => (s ? fromBase64(s) : null));
   const tests = names.map((n) => { const ws = words(n); return exact ? [`=${ws.join(" ")}`] : [...ws, ...pairs(ws)]; });
   let need = 0;
   head.blooms.forEach((b, i) => {
-    if (b && tests.some((es) => es.every((e) => has(b, e)))) need |= 1 << i;
+    if (b && tests.some((es) => es.every((e) => has(b, e, nameHash)))) need |= 1 << i;
   });
   return need;
 }
@@ -142,8 +145,8 @@ export function hintsOf([name, ...args]) {
  *  names: per theme, its names' Bloom filter (base64), or null }. */
 const TYPE_BIT = { n: 1, w: 2, r: 4 };
 // bits: each record's theme bits, if not its theme's alone (goblin-10: a poi record's
-// piece too, poiPieces).
-export function headOf(records, { keys = null, bits = null } = {}) {
+// piece too, poiPieces). nameHash: the names' (NAME_HASH; 1 as before, for tests).
+export function headOf(records, { keys = null, bits = null, nameHash = NAME_HASH } = {}) {
   const themes = records.map(themeOf);
   const uses = new Map();
   for (const r of records) for (const k in r.tags) { const kv = `${k}=${r.tags[k]}`; uses.set(kv, (uses.get(kv) || 0) + 1); }
@@ -172,7 +175,7 @@ export function headOf(records, { keys = null, bits = null } = {}) {
     const set = named[themes[i]];
     for (const k of [...NAME_KEYS, "brand"]) if (typeof r.tags[k] === "string") for (const e of entries(r.tags[k])) set.add(e);
   }
-  return { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]), names: named.map((set) => (set.size ? toBase64(bloom(set)) : null)) };
+  return { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]), names: named.map((set) => (set.size ? toBase64(bloom(set, nameHash)) : null)) };
 }
 
 // ---------- poi pieces (goblin-10) ----------

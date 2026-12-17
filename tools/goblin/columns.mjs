@@ -12,10 +12,11 @@
 import { open, readFile, writeFile, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { columnsOf, BIG } from "../../js/goblin/columns.js";
+import { readIndex, writeIndex } from "./indexfile.mjs";
 
 const [dir, out, packs = ""] = process.argv.slice(2);
 const BLOCK = (Number(process.env.BLOCK_KB) || 64) * 1024;
-const index = JSON.parse(await readFile(`${dir}/index.json`, "utf8"));
+const index = readIndex(dir);
 // (Its pack in parts, or one tiles.pack.)
 const packed = index.parts || (index.pack && [{ file: index.pack, start: 0 }]);
 if (!packed) throw new Error("columns: a packed sidecar only (index.parts or index.pack)");
@@ -85,5 +86,5 @@ let last = null;
 const rows = blocks.map(([k, tile, , length]) => { const row = k === last ? [tile, length] : [k, tile, length]; last = k; return row; });
 await writeFile(`${out}/columns.json`, JSON.stringify({ parts, blocks: rows }));
 const moved = !packs ? {} : index.parts ? { parts: index.parts.map((p) => ({ ...p, file: `${packs}/${p.file}` })) } : { pack: `${packs}/${index.pack}` };
-await writeFile(`${out}/index.json`, JSON.stringify({ ...index, ...moved, columns: { index: "columns.json" } }));
+writeIndex(out, { ...index, ...moved, columns: { index: "columns.json" } });
 console.log(`${keys.length} keys, ${blocks.length} blocks, ${(offset / 1e6).toFixed(1)} MB (heads ${(index.tiles.reduce((n, t) => n + t.head, 0) / 1e6).toFixed(1)} MB)`);

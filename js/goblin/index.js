@@ -12,6 +12,7 @@ import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS } from "./kinds.js";
+import { decodeTiles } from "./tilesbin.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -61,6 +62,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
+  // (Its tiles in a file of their own, tiles.bin, where it's small: #329, js/goblin/tilesbin.js.)
+  if (index.tiles && !Array.isArray(index.tiles)) {
+    const r = await fetchFn(`${base}/${index.tiles.file}`);
+    if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
+    index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
+  }
   const format = FORMATS[index.format || "goblin-0"];
   if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
   const byTip = new Map(index.tiles.map((t) => [t.tip, t]));
@@ -390,7 +397,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     const useWays = ways && !everything && t.wayNames > 0;
     const h = await loadHead(t, reads);
-    let need = everything ? ~0 : themesFor(h.head, filter) & (names ? widen(t, themesNamed(h.head, names, exact)) : ~0);
+    let need = everything ? ~0 : themesFor(h.head, filter) & (names ? widen(t, themesNamed(h.head, names, exact, index.nameHash || 1)) : ~0);
     if (useWays && need) need &= widen(t, themesWithWays(await loadWayNames(t, reads), names));
     need &= ~skip;
     if (plan) return { records: [], need, bytes: themeBytes(t, need) };

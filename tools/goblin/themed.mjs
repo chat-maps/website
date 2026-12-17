@@ -14,7 +14,7 @@ import { availableParallelism } from "node:os";
 import { readFile, writeFile, mkdir, open, rename } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { encodeTile, decodeTile, stored } from "../../js/goblin/codec.js";
-import { THEMES, themeOf, headOf, wayNamesOf, poiPieces, PIECE } from "../../js/goblin/themes.js";
+import { THEMES, NAME_HASH, themeOf, headOf, wayNamesOf, poiPieces, PIECE } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 import { isBig } from "./big.mjs";
@@ -137,7 +137,7 @@ else {
 }
 await fh.close();
 if (parts.length === 1) await rename(`${out}/tiles.0.pack`, `${out}/tiles.pack`);
-Object.assign(index, { format: "goblin-10", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES });
+Object.assign(index, { format: "goblin-10", ...(parts.length === 1 ? { pack: "tiles.pack" } : { parts }), themes: THEMES, nameHash: NAME_HASH });
 await writeFile(`${out}/index.json`, JSON.stringify(index));
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 if (grid.coarse + grid.fine) console.log(`grid: ${grid.coarse} lines at ~2 m, ${grid.fine} kept at ~1 m, ${grid.square} square`);
