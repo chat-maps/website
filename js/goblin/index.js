@@ -14,6 +14,7 @@ import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS } from "./kinds.js";
 import { decodeTiles } from "./tilesbin.js";
 import { partsOf, partAt } from "./parts.js";
+import { gunzipBytes } from "./gunzip.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -67,7 +68,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   if (index.tiles && !Array.isArray(index.tiles)) {
     const r = await fetchFn(`${base}/${index.tiles.file}`);
     if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
-    index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
+    index.tiles = decodeTiles(await gunzipBytes(new Uint8Array(await r.arrayBuffer())));
   }
   const format = FORMATS[index.format || "goblin-0"];
   if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
@@ -118,7 +119,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const e = globalThis.performance?.getEntriesByName?.(name)?.at(-1);
     return { bytes, fromCache: !!e && e.transferSize === 0 && e.encodedBodySize > 0 };
   };
-  const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   // goblin-0/1: a tile's records, whole: { records, bytes }.
   const loadTile = (tip) => cached(tip, async () => {
     const t = byTip.get(tip);
