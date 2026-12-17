@@ -25,6 +25,32 @@ const ROUTES = 1 << THEMES.indexOf("routes");
 const SUFFIX = { node: [1], way: [2], relation: [3] };
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+// Whether a box meets any of `boxes`, quickly for thousands of them (a layer's
+// lookups round each of its things, js/core/near.js): by a grid of GRID degrees, each
+// box filed under the cells it covers (one over too many: checked for every box).
+const GRID = 0.1, GRID_MAX = 64;
+export function meetsAny(boxes) {
+  if (boxes.length <= 16) return (b) => boxes.some((x) => intersects(b, x));
+  const cells = new Map(), wide = [];
+  const span = (b) => [Math.floor(b[0] / GRID), Math.floor(b[1] / GRID), Math.floor(b[2] / GRID), Math.floor(b[3] / GRID)];
+  for (const x of boxes) {
+    const [x0, y0, x1, y1] = span(x);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > GRID_MAX) { wide.push(x); continue; }
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) {
+      const k = i * 4096 + j;
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(x);
+    }
+  }
+  return (b) => {
+    if (wide.some((x) => intersects(b, x))) return true;
+    const [x0, y0, x1, y1] = span(b);
+    // (A box over many cells, a tile's or a directory's: each box, as it'd be checked anyway.)
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > cells.size) return boxes.some((x) => intersects(b, x));
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) if (cells.get(i * 4096 + j)?.some((x) => intersects(b, x))) return true;
+    return false;
+  };
+}
 
 const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
 // "goblin-0": gzipped JSON; "goblin-1": gzipped binary (js/goblin/codec.js).
@@ -565,7 +591,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // areas: only named areas are wanted ("what's this in?"): where the sidecar has
     // the named-areas copy, read from it alone, not the tiles.
     async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, onProgress, signal } = {}) {
-      const within = boxes ? (b) => boxes.some((x) => intersects(b, x)) : (b) => intersects(b, bbox);
+      const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const onlyAreas = areas && hasAreas && !everything && !names;
       const all = onlyAreas ? [] : boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
       const deepest = Math.max(...all.map((t) => t.zoom));
