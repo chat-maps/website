@@ -28,6 +28,7 @@ import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy } from "./core/mapstore.js";
 import { mapRows, byPlace, filterMaps, RECENT_MAPS } from "./core/mapslist.js";
+import { drawThumb } from "./core/thumb.js";
 import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
@@ -110,7 +111,8 @@ function saveNow() {
   const spec = JSON.stringify(state.spec);
   const chat = JSON.stringify(state.chat);
   const parts = { view: currentView(), log: snapshotLog() };
-  if (thumb.id === state.mapId && thumb.url && thumb.url !== thumb.saved) { parts.thumb = thumb.url; thumb.saved = thumb.url; }
+  const pic = takeThumb();
+  if (pic) parts.thumb = pic;
   if (spec !== lastSaved.spec) Object.assign(parts, { spec: state.spec, area: describeArea(state.spec) });
   if (chat !== lastSaved.chat) parts.chat = state.chat;
   lastSaved.spec = spec;
@@ -118,40 +120,50 @@ function saveNow() {
   store.save(state.mapId, parts).catch((e) => logEvent("error", `saving the map: ${e.message}`));
   if (location.hash !== mapHash(state.mapId) && !isShareHash(location.hash)) history.replaceState(null, "", location.pathname + location.search + mapHash(state.mapId));
 }
-// A small picture of the map for the maps list, taken from the map's own canvas
-// once it has settled (map "idle": tiles and data drawn, nothing moving), on the
-// frame drawn just after, while its pixels are still there (the canvas keeps
-// none between frames). At most every few seconds; saved with the map.
-const THUMB_W = 160, THUMB_H = 100, THUMB_EVERY_MS = 4000;
-const thumb = { id: null, url: null, saved: null, at: 0, timer: null };
-function thumbWhenSettled() {
-  if (thumb.timer || Date.now() - thumb.at < THUMB_EVERY_MS) {
-    clearTimeout(thumb.timer);
-    thumb.timer = setTimeout(() => { thumb.timer = null; thumbWhenSettled(); }, THUMB_EVERY_MS);
-    return;
+// A small picture of the map for the maps list (js/core/thumb.js): its layers
+// on its area, drawn again when they change (the spec, or a layer's data read
+// in) and as the map is saved, so as it's left too.
+const THUMB_W = 160, THUMB_H = 100;
+const thumb = { id: null, sig: null };
+function takeThumb() {
+  if (state.busy) return null;
+  const sig = JSON.stringify([state.spec.layers.map((l) => [l.id, l.style]), state.spec.pins, state.spec.bbox, [...state.data].map(([id, g]) => [id, g?.features?.length])]);
+  if (thumb.id === state.mapId && thumb.sig === sig) return null;
+  // Framed on its places (their main parts: js/core/mainbox.js), else what's on it, else the view.
+  const places = state.spec.places.filter((p) => typeof p !== "string" && mainBox(p));
+  const bounds = (places.length && unionBox(places.map(mainBox))) || dataBox() || viewBox();
+  if (!bounds) return null;
+  const c = document.createElement("canvas");
+  c.width = THUMB_W * 2;
+  c.height = THUMB_H * 2;
+  try {
+    drawThumb(c.getContext("2d"), { bounds, width: c.width, height: c.height, area: areaGeometry(), layers: state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })), pins: state.spec.pins || [] });
+  } catch (err) { logEvent("error", `map picture: ${err.message}`); return null; }
+  let url = c.toDataURL("image/webp", 0.8);
+  if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/png"); // (no webp encoder: Safari)
+  Object.assign(thumb, { id: state.mapId, sig });
+  return url;
+}
+// The box of the layers' data, for a map with no area.
+function dataBox() {
+  let box = null;
+  for (const g of state.data.values()) for (const f of g?.features || []) {
+    if (f.properties?._outside) continue;
+    const fb = f.bbox || geomBox(f.geometry);
+    if (fb) box = box ? unionBox([box, fb]) : fb;
   }
-  if (state.busy || lastSaved.spec === null || !map.loaded() || !map.areTilesLoaded()) return;
-  const id = state.mapId;
-  map.once("render", () => {
-    if (id !== state.mapId) return;
-    const src = map.getCanvas();
-    if (!src.width || !src.height) return;
-    // The middle of the view, at the thumbnail's shape.
-    const k = Math.min(src.width / THUMB_W, src.height / THUMB_H);
-    const w = THUMB_W * k, h = THUMB_H * k;
-    const c = document.createElement("canvas");
-    c.width = THUMB_W * 2;
-    c.height = THUMB_H * 2;
-    c.getContext("2d").drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, c.width, c.height);
-    let url;
-    try { url = c.toDataURL("image/webp", 0.7); } catch { return; }
-    if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.75); // (no webp encoder: Safari)
-    if (thumb.id !== id) Object.assign(thumb, { id, saved: null });
-    thumb.url = url;
-    thumb.at = Date.now();
-    saver.schedule();
-  });
-  map.triggerRepaint();
+  for (const p of state.spec.pins || []) box = box ? unionBox([box, [p.lng, p.lat, p.lng, p.lat]]) : [p.lng, p.lat, p.lng, p.lat];
+  return box;
+}
+function geomBox(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => { if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(walk); };
+  if (g?.coordinates) walk(g.coordinates);
+  return w <= e ? [w, s, e, n] : null;
+}
+function viewBox() {
+  const b = map.getBounds();
+  return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
 }
 const saver = { schedule() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }, flush: saveNow };
 
@@ -2141,6 +2153,9 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   if (!mapIsEmpty()) $("#log .recent-maps")?.remove(); // (a throwaway no more)
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
+  // Saved at once, with its picture of what's been read (js/core/thumb.js): a
+  // tab closed straight after may not finish a save it starts as it goes.
+  if (!b) saver.flush();
 }
 
 // ---------- area ----------
@@ -4401,7 +4416,6 @@ async function boot() {
   if (restored) readAhead(state.spec);
   if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
   setupSheet(map); // phones: the panel as a sheet over the map (js/core/sheet.js)
-  map.on("idle", thumbWhenSettled);
   map.on("moveend", () => {
     refreshLabels();
     renderLegend(); // swatches: areas may have become dots, or shapes again
