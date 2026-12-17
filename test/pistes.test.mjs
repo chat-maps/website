@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pisteColor } from "../js/plugins/pistes/runs.js";
+import { middleOf, isBackcountry } from "../js/plugins/pistes/index.js";
 import { enrichLayer, applyStyleFields, classesPresent, fieldByKey } from "../js/plugins/index.js";
 import { labelText, ownColor, labelGeoJSON, labelColor } from "../js/core/labels.js";
 import { smallAreaMarkers } from "../js/core/markers.js";
@@ -105,4 +106,54 @@ test("a run mapped twice, as its pieces and as a route over them, is drawn as th
   const arrows = new Set([...svg.matchAll(/<polygon [^>]*fill="(#[0-9a-f]+)"/g)].map((m) => m[1]));
   assert.ok(arrows.size > 0);
   assert.deepEqual([...arrows].filter((c) => !["#16a34a", "#2563eb"].includes(c)), [], "arrows only in the pieces' colours");
+});
+
+// ---------- the ski area each run is in (#386) ----------
+const skiRun = (id, coords, props = {}) => ({ type: "Feature", properties: { "@type": "way", "@id": id, "piste:type": "downhill", "piste:difficulty": "easy", ...props }, geometry: { type: "LineString", coordinates: coords } });
+const square = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
+
+test("ski runs: the ski area each is in, by its middle; others not in one (#386)", async () => {
+  const resort = { type: "Feature", properties: { "@type": "way", "@id": 100, landuse: "winter_sports", name: "Whistler Blackcomb" }, geometry: square(-123.0, 50.0, -122.9, 50.1) };
+  const hill = { type: "Feature", properties: { "@type": "way", "@id": 101, landuse: "recreation_ground", sport: "skiing" }, geometry: square(-122.5, 50.0, -122.4, 50.1) };
+  const runs = [
+    skiRun(1, [[-122.95, 50.05], [-122.94, 50.04], [-122.93, 50.03]], { name: "Peak to Creek" }),
+    skiRun(2, [[-122.45, 50.05], [-122.44, 50.04]]),
+    skiRun(3, [[-121.5, 50.5], [-121.49, 50.49], [-121.48, 50.48]], { name: "Backcountry line" }),
+    // Mostly in the resort, its middle too, though it ends outside.
+    skiRun(4, [[-122.95, 50.09], [-122.94, 50.05], [-122.93, 50.02], [-122.85, 49.95]]),
+  ];
+  const asked = [];
+  const osm = async (boxes, rules) => (asked.push({ boxes, rules }), [resort, hill]);
+  const layer = { id: "L1", label: "ski runs", tags: { "piste:type": "downhill" }, style: {} };
+  await enrichLayer(runs, layer, { bbox: [-124, 49, -120, 51], osm });
+  const facts = runs.map((r) => [r.properties["@id"], r.properties["_pistes.inArea"], r.properties["_pistes.area"]]);
+  assert.deepEqual(facts, [[1, "yes", "Whistler Blackcomb"], [2, "yes", undefined], [3, "no", undefined], [4, "yes", "Whistler Blackcomb"]]);
+  // Looked for round the runs, not across the whole box: the backcountry run's
+  // box is apart from the resort's.
+  assert.ok(asked[0].boxes.length >= 2, JSON.stringify(asked[0].boxes));
+  assert.ok(asked[0].boxes.every(([w, s, e, n]) => e - w < 0.1 && n - s < 0.1));
+  assert.ok(asked[0].rules.some((r) => r.landuse === "winter_sports"));
+});
+
+test("ski runs: a run's middle is its longest piece's, or a point's or an area's", () => {
+  assert.deepEqual(middleOf({ type: "LineString", coordinates: [[0, 0], [1, 1], [2, 2]] }), [1, 1]);
+  assert.deepEqual(middleOf({ type: "MultiLineString", coordinates: [[[9, 9], [8, 8]], [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]] }), [2, 2]);
+  // Runs mapped as points or areas (a tenth of British Columbia's): theirs.
+  assert.deepEqual(middleOf({ type: "Point", coordinates: [5, 6] }), [5, 6]);
+  assert.deepEqual(middleOf({ type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]] }), [1, 1]);
+  assert.deepEqual(middleOf({ type: "GeometryCollection", geometries: [{ type: "LineString", coordinates: [[0, 0], [1, 1], [2, 2]] }] }), [1, 1]);
+  assert.equal(middleOf(null), null);
+});
+
+test("ski runs: backcountry or freeride by their own tags, in a ski area or not (#386)", async () => {
+  assert.ok(isBackcountry({ "piste:grooming": "backcountry", "piste:difficulty": "advanced" }));
+  assert.ok(isBackcountry({ "piste:difficulty": "freeride" }));
+  assert.ok(isBackcountry({ "piste:difficulty": "extreme" }));
+  assert.ok(!isBackcountry({ "piste:grooming": "classic", "piste:difficulty": "expert" }));
+  assert.ok(!isBackcountry({ "piste:grooming": "mogul" }));
+  // A cat-skiing operation mapped as a ski area: its runs in it, and backcountry.
+  const cat = { type: "Feature", properties: { "@type": "way", "@id": 7, landuse: "winter_sports", name: "Island Lake Cat Skiing", access: "private" }, geometry: square(-115.23, 49.48, -115.14, 49.54) };
+  const runs = [skiRun(1, [[-115.2, 49.5], [-115.19, 49.49]], { "piste:difficulty": "freeride", "piste:grooming": "backcountry" }), skiRun(2, [[-115.2, 49.52], [-115.19, 49.51]])];
+  await enrichLayer(runs, { id: "L1", label: "ski runs", tags: { "piste:type": "downhill" }, style: {} }, { bbox: [-116, 49, -115, 50], osm: async () => [cat] });
+  assert.deepEqual(runs.map((r) => [r.properties["_pistes.inArea"], r.properties["_pistes.backcountry"]]), [["yes", "yes"], ["yes", "no"]]);
 });
