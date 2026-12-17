@@ -3,8 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash
 # or, from a checkout: sudo tools/goblin/vm-setup.sh
 # It installs what the build needs (build tools, zstd, rclone, Node 22, Rust, the AWS CLI),
-# raises the open-files limit (goblin-rs names opens many files), clones the repo and builds
-# goblin-rs. Run again, it skips what's there. It asks for no keys: for uploads, run
+# clones the repo and builds goblin-rs. Run again, it skips what's there. It asks for no keys: for uploads, run
 # `aws configure` yourself afterwards.
 #   REPO_DIR  where the repo goes (default: the home of the user running sudo, /website)
 set -euo pipefail
@@ -57,12 +56,6 @@ if ! as_user 'command -v cargo' > /dev/null; then
   as_user 'grep -q cargo/env ~/.profile || echo ". \"\$HOME/.cargo/env\"" >> ~/.profile'
 fi
 
-log "open files: 65536 (from the next login)"
-echo "* soft nofile 65536
-* hard nofile 65536
-root soft nofile 65536
-root hard nofile 65536" > /etc/security/limits.d/goblin.conf
-
 if [ ! -d "$REPO_DIR/.git" ]; then
   log "the repo, to $REPO_DIR"
   as_user "git clone -q https://github.com/chat-maps/website.git '$REPO_DIR'"
@@ -73,6 +66,6 @@ fi
 log "goblin-rs"
 as_user "cd '$REPO_DIR' && cargo build --release --locked --quiet --manifest-path tools/goblin-rs/Cargo.toml"
 
-log "done. Next: log out and in again (for the open-files limit), aws configure for uploads, then:"
-echo "  cd $REPO_DIR && tmux new -s goblin"
+log "done. Next: aws configure (R2's keys, for uploads), then:"
+echo "  . ~/.profile; cd $REPO_DIR && tmux new -s goblin"
 echo "  tools/goblin/pipeline.sh planet"

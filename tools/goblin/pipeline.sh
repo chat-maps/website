@@ -115,11 +115,10 @@ case "$NAME" in
   *) NAMES_NAME=$NAME-names ;;
 esac
 
-# The name index: its areas, then the index (many files open at once: the limit raised).
+# The name index: its areas, then the index.
 if [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
   find "$WORK/names" -depth -delete 2>/dev/null || true
-  ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
   step names env AREAS="$WORK/areas.json" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
 
