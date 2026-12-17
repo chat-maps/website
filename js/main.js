@@ -110,12 +110,48 @@ function saveNow() {
   const spec = JSON.stringify(state.spec);
   const chat = JSON.stringify(state.chat);
   const parts = { view: currentView(), log: snapshotLog() };
+  if (thumb.id === state.mapId && thumb.url && thumb.url !== thumb.saved) { parts.thumb = thumb.url; thumb.saved = thumb.url; }
   if (spec !== lastSaved.spec) Object.assign(parts, { spec: state.spec, area: describeArea(state.spec) });
   if (chat !== lastSaved.chat) parts.chat = state.chat;
   lastSaved.spec = spec;
   lastSaved.chat = chat;
   store.save(state.mapId, parts).catch((e) => logEvent("error", `saving the map: ${e.message}`));
   if (location.hash !== mapHash(state.mapId) && !isShareHash(location.hash)) history.replaceState(null, "", location.pathname + location.search + mapHash(state.mapId));
+}
+// A small picture of the map for the maps list, taken from the map's own canvas
+// once it has settled (map "idle": tiles and data drawn, nothing moving), on the
+// frame drawn just after, while its pixels are still there (the canvas keeps
+// none between frames). At most every few seconds; saved with the map.
+const THUMB_W = 160, THUMB_H = 100, THUMB_EVERY_MS = 4000;
+const thumb = { id: null, url: null, saved: null, at: 0, timer: null };
+function thumbWhenSettled() {
+  if (thumb.timer || Date.now() - thumb.at < THUMB_EVERY_MS) {
+    clearTimeout(thumb.timer);
+    thumb.timer = setTimeout(() => { thumb.timer = null; thumbWhenSettled(); }, THUMB_EVERY_MS);
+    return;
+  }
+  if (state.busy || lastSaved.spec === null || !map.loaded() || !map.areTilesLoaded()) return;
+  const id = state.mapId;
+  map.once("render", () => {
+    if (id !== state.mapId) return;
+    const src = map.getCanvas();
+    if (!src.width || !src.height) return;
+    // The middle of the view, at the thumbnail's shape.
+    const k = Math.min(src.width / THUMB_W, src.height / THUMB_H);
+    const w = THUMB_W * k, h = THUMB_H * k;
+    const c = document.createElement("canvas");
+    c.width = THUMB_W * 2;
+    c.height = THUMB_H * 2;
+    c.getContext("2d").drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, c.width, c.height);
+    let url;
+    try { url = c.toDataURL("image/webp", 0.7); } catch { return; }
+    if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.75); // (no webp encoder: Safari)
+    if (thumb.id !== id) Object.assign(thumb, { id, saved: null });
+    thumb.url = url;
+    thumb.at = Date.now();
+    saver.schedule();
+  });
+  map.triggerRepaint();
 }
 const saver = { schedule() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }, flush: saveNow };
 
@@ -195,6 +231,7 @@ async function renderMaps() {
     const current = m.id === state.mapId;
     const { title } = m;
     return el("li", { class: current ? "current" : "", title: current ? "the map open now" : "open this map", onclick: () => { if (!current && !state.busy) { $("#maps").close(); switchMap(m.id); } } },
+      thumbOf(m),
       el("div", { class: "mp-text" },
         el("div", { class: "mp-title" }, title, current ? el("span", { class: "mp-open" }, "open") : null),
         el("div", { class: "mp-sub muted" }, m.sub)),
@@ -4256,6 +4293,8 @@ async function openStartMap() {
   return false;
 }
 
+// A map's picture in the lists (a grey box until it has one: it's taken as the map is seen).
+const thumbOf = (r) => (r.thumb ? el("img", { class: "mp-thumb", src: r.thumb, alt: "" }) : el("span", { class: "mp-thumb none" }));
 // Your maps changed last, to open in a click, under the welcome on a new map.
 async function recentMapsBox() {
   const all = await store.list();
@@ -4264,7 +4303,7 @@ async function recentMapsBox() {
   const box = el("div", { class: "msg sys recent-maps" },
     el("div", { class: "muted" }, "Or go back to one of your maps:"),
     ...rows.map((r) => el("button", { class: "recent-map", title: "open this map", onclick: () => { if (!state.busy) switchMap(r.id); } },
-      el("span", { class: "mp-title" }, r.title), el("span", { class: "mp-sub muted" }, r.sub))),
+      thumbOf(r), el("span", { class: "mp-text" }, el("span", { class: "mp-title" }, r.title), el("span", { class: "mp-sub muted" }, r.sub)))),
     all.length > rows.length ? el("button", { class: "linkish", onclick: showMaps }, `All ${all.length} maps…`) : "");
   $("#log").append(box);
 }
@@ -4362,6 +4401,7 @@ async function boot() {
   if (restored) readAhead(state.spec);
   if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
   setupSheet(map); // phones: the panel as a sheet over the map (js/core/sheet.js)
+  map.on("idle", thumbWhenSettled);
   map.on("moveend", () => {
     refreshLabels();
     renderLegend(); // swatches: areas may have become dots, or shapes again

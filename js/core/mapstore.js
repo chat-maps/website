@@ -15,12 +15,13 @@ const MAX_CHAT = 200;
 const MAX_LOG = 2000;
 
 /**
- * @typedef {{ id: string, title: string, area: string, created: number, updated: number, rev: number, where: { name: string, context?: string }[] }} MapMeta
+ * @typedef {{ id: string, title: string, area: string, created: number, updated: number, rev: number, where: { name: string, context?: string }[], thumb?: string }} MapMeta
  * @typedef {{ get(store, id): Promise<object|undefined>, all(store): Promise<object[]>, put(store, rec): Promise<void>, delete(store, id): Promise<void>, durable: boolean }} Backend
  */
 
 // (where: the map's named places, for the maps list's "By place".)
-const metaOf = ({ id, title, area, created, updated, rev, map }) => ({ id, title, area, created, updated, rev, where: whereOf(map) });
+// (thumb: a small picture of the map as last seen, a data: URL, for the maps list.)
+const metaOf = ({ id, title, area, created, updated, rev, map, thumb }) => ({ id, title, area, created, updated, rev, where: whereOf(map), ...(thumb ? { thumb } : {}) });
 const whereOf = (doc) => (Array.isArray(doc?.places) ? doc.places : []).filter((p) => p && typeof p.name === "string").map(({ name, context }) => ({ name, ...(context ? { context } : {}) }));
 
 /**
@@ -61,23 +62,24 @@ export function createMapStore(backend, { now = Date.now } = {}) {
     /**
      * Save what's given; leave out what hasn't changed. A new spec or chat
      * counts as a change (updated, and a new revision for a new spec); a
-     * view or log alone doesn't.
+     * view, log or thumbnail alone doesn't.
      * @param {string} id
-     * @param {{ spec?: object, area?: string, view?: object, chat?: object[], log?: object[] }} parts
+     * @param {{ spec?: object, area?: string, view?: object, chat?: object[], log?: object[], thumb?: string }} parts
      * @returns {Promise<MapMeta>}
      */
-    save(id, { spec, area, view, chat, log }) {
+    save(id, { spec, area, view, chat, log, thumb }) {
       const t = now();
       const had = known.get(id) || { id, title: "", area: "", created: idTime(id), updated: t, rev: 0 };
       const rec = { ...had };
       if (spec) Object.assign(rec, { map: toDoc(spec), title: spec.title || "", rev: had.rev + 1, updated: t });
       if (area !== undefined) rec.area = area;
       if (view) rec.view = view;
+      if (thumb) rec.thumb = thumb;
       if (chat) rec.updated = t;
       const writes = [];
       if (!rec.map) return Promise.resolve(metaOf(rec)); // nothing to keep until there's a map
       known.set(id, rec);
-      if (spec || area !== undefined || view || chat) writes.push(backend.put("maps", rec));
+      if (spec || area !== undefined || view || chat || thumb) writes.push(backend.put("maps", rec));
       if (chat || log) {
         const was = talks.get(id) || { id, chat: [], log: [] };
         const talk = { id, chat: chat ? chat.slice(-MAX_CHAT) : was.chat, log: log ? log.slice(-MAX_LOG) : was.log };

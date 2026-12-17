@@ -43,7 +43,7 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 .maps-note { margin: 8px 14px 4px; font-size: 12px; }
 .maps-search { margin: 10px 14px 0; padding: 6px 9px; border-radius: 7px; font-size: 14px; }
 .maps-list { list-style: none; margin: 0; padding: 4px 6px 10px; overflow: auto; }
-.maps-list li { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; cursor: pointer; }
+.maps-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .maps-list li:hover { background: rgba(0, 0, 0, 0.04); }
 .maps-list li.current { background: rgba(37, 99, 235, 0.07); cursor: default; }
 .maps-list .mp-text { flex: 1; min-width: 0; }
@@ -92,9 +92,13 @@ button.linkish:hover:not(:disabled) { background: none; text-decoration: underli
 .msg.sys.copyable { cursor: pointer; }
 .examples { display: flex; flex-wrap: wrap; gap: 5px; }
 .msg.recent-maps { display: flex; flex-direction: column; align-items: stretch; gap: 4px; white-space: normal; }
-.recent-maps button.recent-map { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #fff; border-radius: 8px; padding: 4px 9px; }
+.recent-maps button.recent-map { display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; border-radius: 8px; padding: 4px 9px 4px 4px; }
+.recent-maps .mp-text { display: flex; flex-direction: column; min-width: 0; }
 .recent-maps .mp-title { font-weight: 600; }
 .recent-maps .mp-sub { font-size: 12px; }
+.recent-maps .mp-thumb { width: 64px; height: 40px; }
+.mp-thumb { flex: none; width: 80px; height: 50px; border-radius: 5px; object-fit: cover; background: #e6e5e1; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+img.mp-thumb { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
 .recent-maps button.linkish { align-self: flex-start; }
 .examples[hidden] { display: none; }
 .examples button { border-radius: 14px; font-size: 13px; padding: 3px 10px; background: #fff; }
