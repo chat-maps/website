@@ -32,7 +32,8 @@ export const AREA_MAX = 4;
 /** An area's id (its place in the list of areas, base 36) as its keys start: "0a~". */
 export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
 // The tag that says what a place is (the first of these it has).
-export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
+// (A route relation's, its route=: for "show the ixpress", never a pin's.)
+export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route"];
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
 let segmenter = null;
 
@@ -278,7 +279,7 @@ export function nameFeature(r) {
   const [k, v] = r.kind ? [r.kind.slice(0, r.kind.indexOf("=")), r.kind.slice(r.kind.indexOf("=") + 1)] : [];
   const sp = r.addr ? r.addr.indexOf(" ") : -1;
   const address = sp > 0 ? { "addr:housenumber": r.addr.slice(0, sp), "addr:street": r.addr.slice(sp + 1) } : {};
-  const properties = { name: r.name, ...(r.also ? { alt_name: r.also } : {}), ...(k ? { [k]: v } : {}), ...(+r.flags & 1 ? { wikidata: "Q" } : {}), ...address };
+  const properties = { name: r.name, ...(r.also ? { alt_name: r.also } : {}), ...(k === "route" ? { type: "route" } : {}), ...(k ? { [k]: v } : {}), ...(+r.flags & 1 ? { wikidata: "Q" } : {}), ...address };
   // (Where it is, for a place with no address: "near King Street", worked out when built.)
   const where = r.where ? { where: r.where } : {};
   const x = +r.x / 1e5, y = +r.y / 1e5;

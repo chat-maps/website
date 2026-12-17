@@ -2894,7 +2894,7 @@ async function onSend() {
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       // From the name index, if it has the name: a block or two, not every tile of the
-      // area. Else the tiles: routes aren't in it (the ixpress). (Things that may be a
+      // area. Else the tiles: an index built before routes were (#406) hasn't the ixpress. (Things that may be a
       // name only if that's most of a name: mostlyNamed.)
       if (names) {
         let fs = await names.named(name, { bbox: state.spec.bbox, area }).catch((err) => (logEvent("error", `name index: ${err.message}`), []));
