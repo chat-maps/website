@@ -150,12 +150,14 @@ export function takeTraffic() {
 // (Where there's no page, in tests, the GOB.)
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
-const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261215-r2"}`;
+const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261216"}`;
 export const usingGoblin = () => GOBLIN;
-// A name index (tools/goblin/names.mjs, #334) for pins by name and address, if any:
-// ?names=<name> (files.furfle.com/site/goblin/<name>); on a local server, ?namesurl=<url> too.
+// A name index (tools/goblin/names.mjs, #334) for pins by name and address: the planet's,
+// or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
+// local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
 const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
-export const NAMES_URL = /^[a-z0-9-]+$/.test(params.get("names") || "") ? `https://files.furfle.com/site/goblin/${params.get("names")}` : local && params.get("namesurl") ? params.get("namesurl") : null;
+const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? "planet-names-20261216" : null;
+export const NAMES_URL = local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
 
 async function openWithGoblin() {
   // In a worker (js/goblin/worker.js), as the GOB is; on the page where there are none (tests).
