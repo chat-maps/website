@@ -16,7 +16,6 @@ pub const THEMES: [&str; 7] = ["poi", "buildings", "addresses", "points", "land"
 const POINTY: [&str; 16] = ["tree", "shrub", "crossing", "street_lamp", "traffic_signals", "stop", "give_way", "bus_stop", "pole", "tower", "gate", "bollard", "kerb", "turning_circle", "milestone", "rock"];
 const PLACE_KEYS: [&str; 15] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
 const LAND: [&str; 8] = ["landuse", "natural", "waterway", "water", "landcover", "barrier", "power", "man_made"];
-const NAME_KEYS: [&str; 5] = ["name", "alt_name", "loc_name", "short_name", "official_name"];
 
 /// JS truthiness of a tag: there and not "".
 fn truthy(r: &Rec, k: &str) -> bool {
@@ -63,66 +62,6 @@ pub fn norm(s: &str) -> String {
     let d = MARKS.replace_all(&d, "").to_lowercase();
     let d = APOS.replace_all(&d, "");
     NOT_WORD.replace_all(&d, " ").trim().to_string()
-}
-
-fn words(v: &str) -> Vec<String> {
-    norm(v).split(' ').filter(|w| !w.is_empty()).map(String::from).collect()
-}
-
-fn entries(v: &str, set: &mut HashSet<String>) {
-    let ws = words(v);
-    for w in &ws {
-        set.insert(w.clone());
-    }
-    for i in 1..ws.len() {
-        set.insert(format!("{} {}", ws[i - 1], ws[i]));
-    }
-    set.insert(format!("={}", ws.join(" ")));
-}
-
-const BITS_PER_WORD: usize = 12;
-const HASHES: i64 = 6;
-
-// (b unsigned: index.json's nameHash 2, js/goblin/themes.js NAME_HASH. Before, b was
-// signed, and the bits that came out negative went unused, #331.)
-pub const NAME_HASH: i64 = 2;
-
-fn hashes(word: &str) -> (i64, i64) {
-    let (mut a, mut b): (u32, u32) = (2166136261, 5381);
-    for c in word.encode_utf16() {
-        a = (a ^ c as u32).wrapping_mul(16777619);
-        b = b.wrapping_mul(33) ^ c as u32;
-    }
-    (a as i64, (b | 1) as i64)
-}
-
-fn bloom(set: &HashSet<String>) -> Vec<u8> {
-    let m = 64.max((set.len() * BITS_PER_WORD).div_ceil(8) * 8);
-    let mut bytes = vec![0u8; m / 8];
-    for w in set {
-        let (a, b) = hashes(w);
-        for i in 0..HASHES {
-            let bit = (a + i * b) % m as i64;
-            bytes[bit as usize >> 3] |= 1 << (bit & 7);
-        }
-    }
-    bytes
-}
-
-fn base64(b: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::with_capacity(b.len().div_ceil(3) * 4);
-    for c in b.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
-        for i in 0..4 {
-            if i <= c.len() {
-                s.push(A[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                s.push('=');
-            }
-        }
-    }
-    s
 }
 
 pub fn name_hash(s: &str) -> u32 {
@@ -222,14 +161,14 @@ pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 }
 
 /// headOf(records, { keys, bits }) as JSON.stringify writes it, without the closing brace (the
-/// caller adds the big list): `{"probes":[…],"names":[…]`. bits: each record's theme bits,
+/// caller adds the big list): `{"probes":[…]`, no names' Bloom filters (#406). bits: each record's theme bits,
 /// if not its theme's alone.
 pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
     let themes: Vec<usize> = records.iter().map(theme_of).collect();
     // (Counted by JS's own key, `${k}=${v}`, one buffer reused to look it up.)
     let mut uses: FxHashMap<String, u32> = FxHashMap::default();
     let mut kv = String::new();
-    let mut kv_of = |k: &str, v: &str, kv: &mut String| {
+    let kv_of = |k: &str, v: &str, kv: &mut String| {
         kv.clear();
         kv.push_str(k);
         kv.push('=');
@@ -286,14 +225,6 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
         p.3 |= 1 << r.t;
         p.4 |= bits.map_or(1 << themes[i], |b| b[i]);
     }
-    let mut named: Vec<HashSet<String>> = THEMES.iter().map(|_| HashSet::new()).collect();
-    for (i, r) in records.iter().enumerate() {
-        for k in NAME_KEYS.iter().chain(["brand"].iter()) {
-            if let Some(v) = r.tag(k) {
-                entries(v, &mut named[themes[i]]);
-            }
-        }
-    }
     let mut out = String::from("{\"probes\":[");
     for (n, (kj, mut stripped, _, types, th)) in probes.into_iter().enumerate() {
         if n > 0 {
@@ -310,19 +241,6 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
             json::string(&mut out, k);
         }
         out.push_str(&format!("],{types},{th}]"));
-    }
-    out.push_str("],\"names\":[");
-    for (i, set) in named.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        if set.is_empty() {
-            out.push_str("null");
-        } else {
-            out.push('"');
-            out.push_str(&base64(&bloom(set)));
-            out.push('"');
-        }
     }
     out.push(']');
     out

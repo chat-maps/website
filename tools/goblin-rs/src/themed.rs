@@ -405,7 +405,6 @@ pub fn run(src: &str, out: &str) {
         o.insert("parts".into(), ps.into());
     }
     o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
-    o.insert("nameHash".into(), crate::themes::NAME_HASH.into());
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();

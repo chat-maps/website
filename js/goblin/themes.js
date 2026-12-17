@@ -143,12 +143,13 @@ export function hintsOf([name, ...args]) {
   return {};
 }
 
-/** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …],
- *  names: per theme, its names' Bloom filter (base64), or null }. */
+/** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …] }.
+ *  With `blooms` (only to test reading older heads, #406), also names: per theme, its
+ *  names' Bloom filter (base64), or null. */
 const TYPE_BIT = { n: 1, w: 2, r: 4 };
 // bits: each record's theme bits, if not its theme's alone (goblin-10: a poi record's
 // piece too, poiPieces). nameHash: the names' (NAME_HASH; 1 as before, for tests).
-export function headOf(records, { keys = null, bits = null, nameHash = NAME_HASH } = {}) {
+export function headOf(records, { keys = null, bits = null, blooms = false, nameHash = NAME_HASH } = {}) {
   const themes = records.map(themeOf);
   const uses = new Map();
   for (const r of records) for (const k in r.tags) { const kv = `${k}=${r.tags[k]}`; uses.set(kv, (uses.get(kv) || 0) + 1); }
@@ -172,12 +173,14 @@ export function headOf(records, { keys = null, bits = null, nameHash = NAME_HASH
     p[2] |= TYPE_BIT[r.t];
     p[3] |= bits ? bits[i] : 1 << themes[i];
   });
+  const head = { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]) };
+  if (!blooms) return head;
   const named = THEMES.map(() => new Set());
   for (const [i, r] of records.entries()) {
     const set = named[themes[i]];
     for (const k of [...NAME_KEYS, "brand"]) if (typeof r.tags[k] === "string") for (const e of entries(r.tags[k])) set.add(e);
   }
-  return { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]), names: named.map((set) => (set.size ? toBase64(bloom(set, nameHash)) : null)) };
+  return { ...head, names: named.map((set) => (set.size ? toBase64(bloom(set, nameHash)) : null)) };
 }
 
 // ---------- poi pieces (goblin-10) ----------
