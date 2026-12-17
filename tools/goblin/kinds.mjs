@@ -12,7 +12,8 @@
 // kinds.tmp by default; about a tenth of the records' JSON), then cell by cell, in Morton
 // order, each kind's in order, in blocks. So it holds a cell's records at a time, not all.
 //
-// kinds.json: { version: 2, parts: [{ file, start }], refs }: the top of a tree over the
+// kinds.json: { version: 2, parts: [{ file, start }] (as written, the starts alone:
+// js/goblin/parts.js), refs }: the top of a tree over the
 // kinds' trees (TOP refs at most), in the kinds' order.
 // A ref: [bbox, at, length, summary, level, big(, base, dirBase)]. at: from base (a
 // block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
@@ -39,12 +40,13 @@ import { onGrid } from "./grid.mjs";
 import { isBig } from "./big.mjs";
 import { sameRecords } from "./same.mjs";
 import { readIndex, writeIndex } from "./indexfile.mjs";
+import { PART_MAX as DEFAULT_PART_MAX, writtenParts } from "../../js/goblin/parts.js";
 
 const [src, dir] = isMainThread ? process.argv.slice(2) : workerData.args;
 const TMP = process.env.TMP_DIR || `${dir}/kinds.tmp`;
 const SPLIT_BITS = Number(process.env.SPLIT_BITS ?? 6);
 const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
-const PART_MAX = +(process.env.PART_MAX || 90e6);
+const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
 const keys = process.env.KEYS === "all" ? null : queryKeys();
 const gz = (b) => gzipSync(b, { level: 9 });
 const index = readIndex(dir);
@@ -265,7 +267,7 @@ if (!isMainThread) {
   const top = await treeOf(all, { write: append, gz, stats, root: OPTIONS.top });
   await fh.close();
   await rm(TMP, { recursive: true, force: true });
-  const kindsJson = JSON.stringify({ version: 2, parts, refs: top.map(written) });
+  const kindsJson = JSON.stringify({ version: 2, parts: writtenParts(parts, "kinds"), refs: top.map(written) });
   await writeFile(`${dir}/kinds.json`, kindsJson);
   index.kinds = { index: "kinds.json", version: 2 };
   writeIndex(dir, index);

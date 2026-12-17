@@ -13,6 +13,7 @@ import { open, readFile, writeFile, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { columnsOf, BIG } from "../../js/goblin/columns.js";
 import { readIndex, writeIndex } from "./indexfile.mjs";
+import { PART_MAX as DEFAULT_PART_MAX, writtenParts } from "../../js/goblin/parts.js";
 
 const [dir, out, packs = ""] = process.argv.slice(2);
 const BLOCK = (Number(process.env.BLOCK_KB) || 64) * 1024;
@@ -64,8 +65,9 @@ for (const k of keys) {
 }
 flush();
 // In parts of at most PART_MAX bytes, as tools/goblin/themed.mjs's (the upload proxy's
-// limit): columns.N.pack, each { file, start } its first byte's offset in the whole.
-const PART_MAX = +(process.env.PART_MAX || 90e6);
+// limit; #339): columns.N.pack, each { file, start } its first byte's offset in the whole
+// (written as the starts alone, js/goblin/parts.js).
+const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
 const parts = [];
 let part = [], partBytes = 0;
 const writePart = async () => {
@@ -84,7 +86,7 @@ if (part.length) await writePart();
 // block's first key only where it isn't the one before's: [key, tile, length] or [tile, length].)
 let last = null;
 const rows = blocks.map(([k, tile, , length]) => { const row = k === last ? [tile, length] : [k, tile, length]; last = k; return row; });
-await writeFile(`${out}/columns.json`, JSON.stringify({ parts, blocks: rows }));
+await writeFile(`${out}/columns.json`, JSON.stringify({ parts: writtenParts(parts, "columns"), blocks: rows }));
 const moved = !packs ? {} : index.parts ? { parts: index.parts.map((p) => ({ ...p, file: `${packs}/${p.file}` })) } : { pack: `${packs}/${index.pack}` };
 writeIndex(out, { ...index, ...moved, columns: { index: "columns.json" } });
 console.log(`${keys.length} keys, ${blocks.length} blocks, ${(offset / 1e6).toFixed(1)} MB (heads ${(index.tiles.reduce((n, t) => n + t.head, 0) / 1e6).toFixed(1)} MB)`);

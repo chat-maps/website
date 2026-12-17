@@ -298,7 +298,8 @@ pub fn run(src: &str, out: &str) {
     let root = std::env::var("ROOT").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string());
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(&root))) };
     let grid_on = std::env::var("GRID").map_or(true, |v| v != "1");
-    let part_max = env_or("PART_MAX", 90e6) as usize;
+    // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)
+    let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     std::fs::create_dir_all(out).unwrap();
     let tips: Vec<String> = index["tiles"]

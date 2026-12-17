@@ -1,0 +1,77 @@
+// A goblin pack in small parts (#339), listed by their starts alone (js/goblin/parts.js):
+// the tiles', the head columns' and the by-kind copy's.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { partsOf, writtenParts, partAt } from "../js/goblin/parts.js";
+import { boxOf } from "../js/goblin/tilesbin.js";
+import { openGoblin } from "../js/goblin/index.js";
+
+test("pack parts: written as their starts, read back", () => {
+  const parts = [0, 10, 25, 26].map((start, i) => ({ file: `kinds.${i}.pack`, start }));
+  assert.deepEqual(writtenParts(parts, "kinds"), [0, 10, 25, 26]);
+  assert.deepEqual(partsOf([0, 10, 25, 26], "kinds"), parts);
+  const moved = parts.map((p) => ({ ...p, file: `../x/${p.file}` }));
+  assert.equal(writtenParts(moved, "kinds"), moved);
+  assert.deepEqual([0, 9, 10, 24, 25, 26, 1e9].map((at) => partAt(parts, at).start), [0, 0, 10, 10, 25, 26, 26]);
+});
+
+test("pack parts: a sidecar in small parts reads as one in a single pack", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "packparts-"));
+  try {
+    // Four zoom-6 tiles of places, roads and buildings.
+    const tiles = [];
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    for (let k = 0; k < 4; k++) {
+      const [col, row] = [17 + (k % 2), 23 + (k >> 1)];
+      const [w, s, e, n] = boxOf(6, col, row);
+      const rs = [];
+      for (let i = 0; i < 300; i++) {
+        const x = w + ((i % 20) + 0.5) * (e - w) / 20, y = s + (Math.floor(i / 20) + 0.5) * (n - s) / 15, id = k * 1000 + i + 1;
+        rs.push(i % 3 === 2
+          ? { t: "w", id, tags: { building: "yes", name: `B ${id}` }, g: { type: "Polygon", coordinates: [[[x, y], [x + 0.001, y], [x + 0.001, y + 0.001], [x, y]]] } }
+          : { t: "n", id, tags: { amenity: i % 3 ? "cafe" : "hospital", name: `Place ${id}` }, p: [x, y] });
+      }
+      writeFileSync(join(dir, `src/tiles/${k + 1}.json.gz`), gzipSync(JSON.stringify(rs)));
+      tiles.push({ tip: k + 1, zoom: 6, bbox: [w, s, e, n], features: rs.length });
+    }
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
+    const root = new URL("..", import.meta.url).pathname;
+    const build = (out, partMax) => {
+      const env = { ...process.env, JOBS: "1", PART_MAX: String(partMax) };
+      execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env });
+      execFileSync("node", [join(root, "tools/goblin/columns.mjs"), out, out], { env, stdio: "ignore" });
+      execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...env, BLOCK_KB: "2", CELL_MAX: "2000" }, stdio: "ignore" });
+      execFileSync("node", [join(root, "tools/goblin/tilesbin.mjs"), out], { stdio: "ignore" });
+    };
+    const small = join(dir, "small"), one = join(dir, "one");
+    build(small, 3000);
+    build(one, 1e9);
+    const index = JSON.parse(readFileSync(join(small, "index.json")));
+    assert.ok(index.parts.length >= 4 && index.parts.every((p) => typeof p === "number"), JSON.stringify(index.parts));
+    const kinds = JSON.parse(readFileSync(join(small, "kinds.json")));
+    assert.ok(kinds.parts.length > 1 && kinds.parts.every((p) => typeof p === "number"));
+    const columns = JSON.parse(readFileSync(join(small, "columns.json")));
+    assert.ok(columns.parts.every((p) => typeof p === "number"));
+    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).pack, "tiles.pack");
+    const fetchIn = (out) => async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const ids = (fc) => fc.features.map((f) => f.id).sort();
+    const bbox = boxOf(5, 8, 11).map((v, i) => v + (i < 2 ? -1 : 1));
+    for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"]]) {
+      const a = await (await openGoblin("base", { fetch: fetchIn(one), ...opts })).query({ bbox, filter });
+      const b = await (await openGoblin("base", { fetch: fetchIn(small), ...opts })).query({ bbox, filter });
+      assert.ok(ids(a).length > 0);
+      assert.deepEqual(ids(b), ids(a));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
