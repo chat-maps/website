@@ -41,6 +41,7 @@ button.icon:hover:not(:disabled) { background: #ececea; color: #222; }
 #maps::backdrop { background: rgba(20, 20, 18, 0.45); }
 .maps-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .maps-note { margin: 8px 14px 4px; font-size: 12px; }
+.maps-search { margin: 10px 14px 0; padding: 6px 9px; border-radius: 7px; font-size: 14px; }
 .maps-list { list-style: none; margin: 0; padding: 4px 6px 10px; overflow: auto; }
 .maps-list li { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; cursor: pointer; }
 .maps-list li:hover { background: rgba(0, 0, 0, 0.04); }

@@ -1,7 +1,7 @@
 // Tests for the maps list and the recent maps offered on a new map (js/core/mapslist.js). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapRows, RECENT_MAPS, regionOf, byPlace } from "../js/core/mapslist.js";
+import { mapRows, RECENT_MAPS, regionOf, byPlace, filterMaps } from "../js/core/mapslist.js";
 
 const now = Date.UTC(2026, 11, 17, 12);
 const meta = (id, title, area, ago) => ({ id, title, area, created: 0, updated: now - ago, rev: 1 });
@@ -48,4 +48,23 @@ test("maps list by place: regions by country then name, places A to Z, newest fi
     ["Île-de-France, France", ["louvre"]],
     ["No place named", ["view"]],
   ]);
+});
+
+test("maps list search: generous, every word somewhere in the title, area or places", () => {
+  const m = (id, title, area, ...where) => ({ id, title, area, created: 0, updated: 0, rev: 1, where });
+  const list = [
+    m("a", "ski lifts", "Waterloo", { name: "Waterloo", context: "Ontario, Canada" }),
+    m("b", "museums", "Paris", { name: "Paris", context: "Île-de-France, France" }),
+    m("c", "bus routes, hotels", "Kitchener + Waterloo", { name: "Kitchener", context: "Ontario, Canada" }, { name: "Waterloo", context: "Ontario, Canada" }),
+    m("d", "", "the map view"),
+  ];
+  const ids = (q) => filterMaps(list, q).map((x) => x.id);
+  assert.deepEqual(ids(""), ["a", "b", "c", "d"]);
+  assert.deepEqual(ids("  "), ["a", "b", "c", "d"]);
+  assert.deepEqual(ids("ontario"), ["a", "c"]);
+  assert.deepEqual(ids("ILE"), ["b"]); // accents aside
+  assert.deepEqual(ids("water ski"), ["a"]); // any order, parts of words
+  assert.deepEqual(ids("hotel kitch"), ["c"]);
+  assert.deepEqual(ids("map view"), ["d"]);
+  assert.deepEqual(ids("ski paris"), []); // every word
 });

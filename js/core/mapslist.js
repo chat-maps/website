@@ -58,3 +58,22 @@ export function byPlace(list) {
   for (const g of out) g.maps.sort((a, b) => placeName(a).localeCompare(placeName(b)));
   return out.map(({ label, maps }) => ({ label, maps }));
 }
+
+// Lower case, without accents: "Île" → "ile".
+const fold = (t) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+/**
+ * The maps matching what's typed, as generously as can be: every word typed
+ * is somewhere (case, accents and word order aside; parts of words count) in
+ * the map's title, its area, or its places' names and regions.
+ * @param {import("./mapstore.js").MapMeta[]} list
+ * @param {string} query
+ */
+export function filterMaps(list, query) {
+  const words = fold(query).split(/[\s,·+]+/).filter(Boolean);
+  if (!words.length) return list;
+  return list.filter((m) => {
+    const text = fold([m.title, m.area, ...(m.where || []).flatMap((p) => [p.name, p.context])].filter(Boolean).join(" "));
+    return words.every((w) => text.includes(w));
+  });
+}
