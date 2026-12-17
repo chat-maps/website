@@ -14,7 +14,7 @@ use crate::square::{fit_ring, LIMIT};
 use crate::tilepoint::tile_point;
 use crate::mercator::bbox_from_box;
 use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
-use crate::tile::{decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
+use crate::tile::{coords_of, decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -58,6 +58,9 @@ pub struct Ctx<'a> {
     /// Tiles' export tables, as relations' members want them (member): much smaller
     /// than the tiles, so a big relation's members don't decode their tiles again.
     exports: TileCache<Exports>,
+    /// Tiles' exported features as relations' shapes and routes want them (foreign): a
+    /// way's coordinates, a node's position, a route's name. Much smaller than the tiles.
+    pub members: TileCache<Members>,
     pub incomplete: Mutex<HashMap<u64, Incomplete>>,
 }
 
@@ -117,6 +120,7 @@ impl<'a> Ctx<'a> {
             tiles,
             rels,
             exports: TileCache::new((std::env::var("EXPORT_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(512.0).max(0.0) * 1e6) as u64),
+            members: TileCache::new((std::env::var("MEMBER_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(512.0).max(0.0) * 1e6) as u64),
             incomplete: Mutex::new(HashMap::new()),
         }
     }
@@ -151,6 +155,35 @@ impl<'a> Ctx<'a> {
     }
 
     /// A tile, decoded (or from the cache).
+    /// A foreign member, by its tile's export table, as walk wants it (None: no such
+    /// tile). A relation's from its whole tile, to walk its members in turn.
+    fn foreign(&self, tip: i64, tex: i64) -> Option<Found> {
+        let m = self.exported(tip)?;
+        Some(match (tex >= 0).then(|| m.0.get(tex as usize)).flatten() {
+            None | Some(Exported::Bad) => Found::Bad,
+            Some(Exported::Way(g, area)) => Found::Way(g.as_ref().map(|(x, y, b)| coords_of(*x, *y, b)), *area),
+            Some(Exported::Node(p)) => Found::Node(*p),
+            Some(Exported::Rel(_)) => {
+                let t = self.get_tile(tip)?;
+                let j = t.exports[tex as usize] as i64;
+                found(&t, j)
+            }
+        })
+    }
+
+    /// A foreign parent relation, by its tile's export table, if it's a route: its ID and name.
+    fn foreign_route(&self, tip: i64, tex: i64) -> Option<(u64, Str)> {
+        match self.exported(tip)?.0.get(usize::try_from(tex).ok()?)? {
+            Exported::Rel(r) => r.clone(),
+            _ => None,
+        }
+    }
+
+    fn exported(&self, tip: i64) -> Option<Arc<Members>> {
+        let t = u32::try_from(tip).ok()?;
+        self.members.get(t, &|| self.get_tile(tip).map(|t| Members::of(&t, &self.strings)))
+    }
+
     fn load(&self, tip: u32) -> Option<Arc<Tile>> {
         let info: TileInfo = *self.gob.info.get(&tip)?;
         self.tiles.get(tip, &|| decode_tile(self.gob.tile_bytes(tip).ok()?, &info.bounds).ok())
@@ -360,6 +393,52 @@ impl HeapBytes for Exports {
     }
 }
 
+/// A tile's exported feature, as Ctx::foreign and foreign_route want it.
+pub enum Exported {
+    /// Not a feature of the tile.
+    Bad,
+    /// Its coordinates as its tile holds them (Tile::way_geom; None: no geometry), and
+    /// whether it's an area.
+    Way(Option<(i32, i32, Box<[u8]>)>, bool),
+    Node(Option<(i32, i32)>),
+    /// A relation: its ID and name, if it's a route.
+    Rel(Option<(u64, Str)>),
+}
+
+/// A tile's exported features, per tex.
+pub struct Members(Vec<Exported>);
+
+impl Members {
+    fn of(t: &Tile, strings: &[Str]) -> Members {
+        Members(
+            t.exports
+                .iter()
+                .map(|&j| {
+                    if j < 0 || j as usize >= t.count() {
+                        return Exported::Bad;
+                    }
+                    let j = j as usize;
+                    match t.type_of(j) {
+                        WAY => Exported::Way(t.way_geom(j), t.is_area(j)),
+                        NODE => Exported::Node(t.node_xy(j)),
+                        _ => Exported::Rel(t.tags(j, strings).and_then(|tags| {
+                            let name = get(&tags, "name")?;
+                            (get(&tags, "type") == Some("route")).then(|| (t.ids[j], Str::from(name)))
+                        })),
+                    }
+                })
+                .collect(),
+        )
+    }
+}
+
+impl HeapBytes for Members {
+    fn heap_bytes(&self) -> usize {
+        64 + self.0.capacity() * std::mem::size_of::<Exported>()
+            + self.0.iter().map(|e| match e { Exported::Way(Some((_, _, b)), _) => b.len() + 16, Exported::Rel(Some((_, n))) => n.len() + 32, _ => 0 }).sum::<usize>()
+    }
+}
+
 /// What a cached thing holds on the heap, in bytes (about), for the cache's budget.
 pub trait HeapBytes {
     fn heap_bytes(&self) -> usize;
@@ -540,7 +619,7 @@ const AREA_ROLES: [&str; 3] = ["outer", "inner", ""];
 /// any tile, up to EXTRA).
 fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
     let as_area = tile.relation(i).is_some_and(|r| r.area);
-    let st = walk_members(&|tip| ctx.get_tile(tip), &ctx.strings, tile, i, as_area, 2);
+    let st = walk_with(&|tip, tex| ctx.foreign(tip, tex), &ctx.strings, tile, i, as_area, 2);
     if as_area {
         let (geometry, open, whole) = area_geometry(&st.outer, &st.inner);
         return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped, whole };
@@ -560,14 +639,48 @@ pub struct Walk {
     visited: HashSet<u64>,
 }
 
+/// A relation's member, as walk wants it.
+pub enum Found {
+    /// Not a feature.
+    Bad,
+    /// A way's coordinates (None: no geometry), and whether it's an area.
+    Way(Option<Vec<f64>>, bool),
+    Node(Option<(i32, i32)>),
+    /// A relation, to walk in turn: its tile, and where it is in it.
+    Rel(Arc<Tile>, usize),
+}
+
+/// Feature idx of tile t, as walk wants it.
+fn found(t: &Arc<Tile>, idx: i64) -> Found {
+    if idx < 0 || idx as usize >= t.count() {
+        return Found::Bad;
+    }
+    let j = idx as usize;
+    match t.type_of(j) {
+        WAY => Found::Way(t.way_coords(j), t.is_area(j)),
+        NODE => Found::Node(t.node_xy(j)),
+        _ => Found::Rel(t.clone(), j),
+    }
+}
+
 /// Walk relation i's members, reading foreign ones' tiles with get_tile.
 pub fn walk_members(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, levels: u32) -> Walk {
+    let foreign = |tip: i64, tex: i64| -> Option<Found> {
+        let t = get_tile(tip)?;
+        let idx = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
+        Some(found(&t, idx))
+    };
+    walk_with(&foreign, strings, tile, i, as_area, levels)
+}
+
+/// The same, foreign members from `foreign` (tip, tex; None: no such tile).
+pub fn walk_with(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, levels: u32) -> Walk {
     let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, visited: HashSet::from([tile.ids[i]]) };
-    walk(get_tile, strings, &mut st, tile, i, 0, as_area, levels);
+    walk(foreign, strings, &mut st, tile, i, 0, as_area, levels);
     st
 }
 
-fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut Walk, tile: &Arc<Tile>, i: usize, depth: u32, as_area: bool, levels: u32) {
+fn walk(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], st: &mut Walk, tile: &Arc<Tile>, i: usize, depth: u32, as_area: bool, levels: u32) {
     if !tile.relation(i).is_some_and(|r| r.has_members()) {
         return;
     }
@@ -575,26 +688,21 @@ fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut W
         if as_area && !AREA_ROLES.contains(&&*m.role) {
             continue;
         }
-        let (target, idx) = match m.r {
-            MemberRef::Local(l) => (tile.clone(), l as i64),
-            MemberRef::Foreign { tip, tex } => {
-                let Some(t) = get_tile(tip) else {
+        let f = match m.r {
+            MemberRef::Local(l) => found(tile, l as i64),
+            MemberRef::Foreign { tip, tex } => match foreign(tip, tex) {
+                Some(f) => f,
+                None => {
                     if as_area { st.incomplete += 1 } else { st.clipped = true }
                     continue;
-                };
-                let idx = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
-                (t, idx)
-            }
+                }
+            },
         };
-        if idx < 0 || idx as usize >= target.count() {
-            st.incomplete += 1;
-            continue;
-        }
-        let j = idx as usize;
-        match target.type_of(j) {
-            WAY => {
-                if let Some(c) = target.way_coords(j) {
-                    let c = way_coords(c, target.is_area(j));
+        match f {
+            Found::Bad => st.incomplete += 1,
+            Found::Way(c, area) => {
+                if let Some(c) = c {
+                    let c = way_coords(c, area);
                     if as_area {
                         if &*m.role == "inner" { st.inner.push(c) } else { st.outer.push(c) }
                     } else {
@@ -602,16 +710,16 @@ fn walk(get_tile: &dyn Fn(i64) -> Option<Arc<Tile>>, strings: &[Str], st: &mut W
                     }
                 }
             }
-            NODE => {
-                if let Some((x, y)) = target.node_xy(j) {
+            Found::Node(p) => {
+                if let Some((x, y)) = p {
                     st.points.push([x as f64, y as f64]);
                 }
             }
-            _ => {
+            Found::Rel(target, j) => {
                 let id = target.ids[j];
                 if depth < levels && !st.visited.contains(&id) {
                     st.visited.insert(id);
-                    walk(get_tile, strings, st, &target, j, depth + 1, as_area, levels);
+                    walk(foreign, strings, st, &target, j, depth + 1, as_area, levels);
                 }
             }
         }
@@ -764,21 +872,21 @@ fn route_of(ctx: &Ctx, rec: &mut Rec, tile: &Arc<Tile>, i: usize) {
     let Some(name) = get(&rec.tags, "name").map(|s| s.to_string()) else { return };
     let mut ids: Vec<u64> = Vec::new();
     for p in tile.parent_relations(i) {
-        let (t, j) = match p {
-            MemberRef::Local(l) => (Some(tile.clone()), l as i64),
-            MemberRef::Foreign { tip, tex } => match ctx.get_tile(tip) {
-                Some(t) => {
-                    let j = if tex >= 0 && (tex as usize) < t.exports.len() { t.exports[tex as usize] as i64 } else { -1 };
-                    (Some(t), j)
-                }
-                None => (None, -1),
+        let route = match p {
+            MemberRef::Local(l) => {
+                let Some(tags) = usize::try_from(l).ok().and_then(|j| tile.tags(j, &ctx.strings)) else { continue };
+                if get(&tags, "type") != Some("route") { continue }
+                let Some(n) = get(&tags, "name") else { continue };
+                (tile.ids[l as usize], Str::from(n))
+            }
+            // (By its tile's export table: the tile isn't decoded again.)
+            MemberRef::Foreign { tip, tex } => match ctx.foreign_route(tip, tex) {
+                Some(r) => r,
+                None => continue,
             },
         };
-        let (Some(t), true) = (t, j >= 0) else { continue };
-        let j = j as usize;
-        let Some(tags) = t.tags(j, &ctx.strings) else { continue };
-        if get(&tags, "type") == Some("route") && get(&tags, "name") == Some(name.as_str()) && !ids.contains(&t.ids[j]) {
-            ids.push(t.ids[j]);
+        if &*route.1 == name.as_str() && !ids.contains(&route.0) {
+            ids.push(route.0);
         }
     }
     if ids.is_empty() {

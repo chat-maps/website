@@ -454,17 +454,19 @@ impl Tile {
         if self.geom[i] == 0 {
             return None;
         }
-        let mut r = ByteReader::new(&self.bytes, self.geom[i] as usize);
-        let n = r.varint() as usize;
-        let mut c = Vec::with_capacity(2 * n);
-        let (mut x, mut y) = (self.xs[i] as i64, self.ys[i] as i64);
-        for _ in 0..n {
-            x += r.svarint();
-            y += r.svarint();
-            c.push(x as f64);
-            c.push(y as f64);
+        Some(coords_of(self.xs[i], self.ys[i], &self.bytes[self.geom[i] as usize..]))
+    }
+    /// The same as the tile holds them, to keep (way_coords's from coords_of): its first
+    /// point, and its bytes (a count, then each point's deltas, varints).
+    pub fn way_geom(&self, i: usize) -> Option<(i32, i32, std::boxed::Box<[u8]>)> {
+        if self.geom[i] == 0 {
+            return None;
         }
-        Some(c)
+        let at = self.geom[i] as usize;
+        let mut r = ByteReader::new(&self.bytes, at);
+        let n = r.varint();
+        r.skip_varints(2 * n);
+        Some((self.xs[i], self.ys[i], self.bytes[at..r.p].to_vec().into_boxed_slice()))
     }
     pub fn relation(&self, i: usize) -> Option<&Relation> {
         self.relations.get(&(i as u32))
@@ -540,4 +542,19 @@ impl Tile {
         }
         out
     }
+}
+
+/// A way's coordinates, x,y pairs, from its first point and its bytes (Tile::way_geom).
+pub fn coords_of(x0: i32, y0: i32, bytes: &[u8]) -> Vec<f64> {
+    let mut r = ByteReader::new(bytes, 0);
+    let n = r.varint() as usize;
+    let mut c = Vec::with_capacity(2 * n);
+    let (mut x, mut y) = (x0 as i64, y0 as i64);
+    for _ in 0..n {
+        x += r.svarint();
+        y += r.svarint();
+        c.push(x as f64);
+        c.push(y as f64);
+    }
+    c
 }
