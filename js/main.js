@@ -27,7 +27,7 @@ import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValu
 import { formatTags } from "./core/catalog.js";
 import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
 import { openMapStore, migrateLegacy } from "./core/mapstore.js";
-import { mapRows, RECENT_MAPS } from "./core/recentmaps.js";
+import { mapRows, byPlace, filterMaps, RECENT_MAPS } from "./core/mapslist.js";
 import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
@@ -169,15 +169,29 @@ async function showMaps() {
   dlg.querySelector("[data-act=close]").onclick = close;
   dlg.querySelector("[data-act=new]").onclick = () => { close(); newMap(); };
   dlg.onclick = (e) => e.target === dlg && close(); // a click outside
+  for (const b of dlg.querySelectorAll("[data-sort]")) b.onclick = () => { setMapsSort(b.dataset.sort); renderMaps(); };
+  const search = dlg.querySelector(".maps-search");
+  search.value = "";
+  search.oninput = () => renderMaps();
+  // Esc empties the search first, and closes the list only once it's empty.
+  search.onkeydown = (e) => { if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; renderMaps(); } };
   await renderMaps();
   if (!dlg.open) dlg.showModal();
+  if (!isNarrow()) search.focus(); // (not on phones: the keyboard would cover the list)
 }
+
+// Newest first, or by place (js/core/mapslist.js byPlace); kept across visits.
+const MAPS_SORT = "chat-map:maps-sort";
+const mapsSort = () => { try { return localStorage.getItem(MAPS_SORT) === "place" ? "place" : "recent"; } catch { return "recent"; } };
+const setMapsSort = (v) => { try { localStorage.setItem(MAPS_SORT, v); } catch {} };
 
 async function renderMaps() {
   const list = $("#maps .maps-list");
   const all = await store.list();
+  const sort = mapsSort();
+  for (const b of $("#maps").querySelectorAll("[data-sort]")) b.setAttribute("aria-pressed", String(b.dataset.sort === sort));
   const act = (label, title, f) => el("button", { title, onclick: (e) => { e.stopPropagation(); f(); } }, label);
-  const rows = mapRows(all, { max: MAX_MAP_ROWS }).map((m) => {
+  const row = (m) => {
     const current = m.id === state.mapId;
     const { title } = m;
     return el("li", { class: current ? "current" : "", title: current ? "the map open now" : "open this map", onclick: () => { if (!current && !state.busy) { $("#maps").close(); switchMap(m.id); } } },
@@ -188,8 +202,15 @@ async function renderMaps() {
         act("Rename", "rename this map", () => renameMap(m.id, title)),
         act("Copy", "make a copy of this map", async () => { await store.duplicate(m.id); renderMaps(); }),
         act("Delete", "delete this map", () => deleteMap(m.id, title))));
-  });
-  if (all.length > MAX_MAP_ROWS) rows.push(el("li", { class: "more muted" }, `and ${all.length - MAX_MAP_ROWS} older`));
+  };
+  const query = $("#maps .maps-search").value;
+  const found = filterMaps(all, query);
+  const shown = found.slice(0, MAX_MAP_ROWS);
+  const rows = sort === "place"
+    ? byPlace(shown).flatMap((g) => [el("li", { class: "mp-group muted" }, `${g.label} (${g.maps.length})`), ...mapRows(g.maps).map(row)])
+    : mapRows(shown).map(row);
+  if (found.length > MAX_MAP_ROWS) rows.push(el("li", { class: "more muted" }, `and ${found.length - MAX_MAP_ROWS} older`));
+  if (all.length && !found.length) rows.push(el("li", { class: "more muted" }, `None of your ${all.length} maps match “${query.trim()}”.`));
   if (!all.length) rows.push(el("li", { class: "more muted" }, "No maps kept yet: a map is kept once it has a layer, a pin or something said."));
   endListHover();
   list.replaceChildren(...rows);

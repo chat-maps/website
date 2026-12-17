@@ -105,10 +105,15 @@
     <dialog id="maps" aria-label="Your maps">
       <div class="maps-bar">
         <strong>Your maps</strong>
+        <span class="maps-sort" role="group" aria-label="Sort">
+          <button data-sort="recent" aria-pressed="true">Recent</button>
+          <button data-sort="place" aria-pressed="false">By place</button>
+        </span>
         <span class="spacer"></span>
         <button data-act="new" class="primary">New map</button>
         <button data-act="close" aria-label="Close">✕</button>
       </div>
+      <input class="maps-search" type="search" placeholder="Search your maps: a place, a layer, a title…" aria-label="Search your maps" />
       <p class="maps-note muted">Kept in this browser only. Use “Copy link to this map” to share one or move it to another browser.</p>
       <ol class="maps-list"></ol>
     </dialog>

@@ -15,11 +15,13 @@ const MAX_CHAT = 200;
 const MAX_LOG = 2000;
 
 /**
- * @typedef {{ id: string, title: string, area: string, created: number, updated: number, rev: number }} MapMeta
+ * @typedef {{ id: string, title: string, area: string, created: number, updated: number, rev: number, where: { name: string, context?: string }[] }} MapMeta
  * @typedef {{ get(store, id): Promise<object|undefined>, all(store): Promise<object[]>, put(store, rec): Promise<void>, delete(store, id): Promise<void>, durable: boolean }} Backend
  */
 
-const metaOf = ({ id, title, area, created, updated, rev }) => ({ id, title, area, created, updated, rev });
+// (where: the map's named places, for the maps list's "By place".)
+const metaOf = ({ id, title, area, created, updated, rev, map }) => ({ id, title, area, created, updated, rev, where: whereOf(map) });
+const whereOf = (doc) => (Array.isArray(doc?.places) ? doc.places : []).filter((p) => p && typeof p.name === "string").map(({ name, context }) => ({ name, ...(context ? { context } : {}) }));
 
 /**
  * The store over a backend.
