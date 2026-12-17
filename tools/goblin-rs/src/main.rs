@@ -9,7 +9,9 @@
 // build.mjs's TILE_CACHE, a count of tiles), POINT_CACHE_MB (tiles' tagged points kept
 // for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
 // for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
-// relations' members' IDs without decoding their tiles again, in MB; default 512).
+// relations' members' IDs without decoding their tiles again, in MB; default 512),
+// MEMBER_CACHE_MB (tiles' exported ways' coordinates, nodes' positions and routes' names,
+// for relations' shapes and @route without decoding their tiles again, in MB; default 512).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
 
@@ -548,6 +550,17 @@ fn main() {
         ld(&ts.peak_bytes) as f64 / 1e6,
         held_bytes as f64 / 1e6,
         ld(&ts.decode_ns) as f64 / 1e9
+    );
+    let ms = &ctx.members.stats;
+    let (held_m, held_m_bytes) = ctx.members.len();
+    eprintln!(
+        "member cache ({} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {held_m} tiles ({:.0} MB) at the end",
+        ctx.members.budget as f64 / 1e6,
+        ld(&ms.hits),
+        ld(&ms.misses),
+        ld(&ms.evictions),
+        ld(&ms.peak_bytes) as f64 / 1e6,
+        held_m_bytes as f64 / 1e6
     );
     let rs = &ctx.rels;
     let (held_rels, held_rel_bytes) = rs.len();
