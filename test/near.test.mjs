@@ -20,3 +20,12 @@ test("boxesAround: many clusters merge into bigger cells, up to the most boxes",
   assert.ok(boxes.length <= 24 && boxes.length > 4);
   for (const [x, y] of pts) assert.ok(boxes.some((b) => b[0] < x && x < b[2] && b[1] < y && y < b[3]));
 });
+
+test("boxesAround: hundreds of far-apart clusters stay small boxes, not merged into big ones (#383)", () => {
+  // (BC's lifts' ends: 884 of them in 132 cells; 64 boxes at most made them a tenth of BC.)
+  const pts = [];
+  for (let i = 0; i < 300; i++) pts.push([-130 + (i % 20) * 0.7, 49 + Math.floor(i / 20) * 0.7]);
+  const boxes = boxesAround(pts, 220);
+  assert.equal(boxes.length, 300);
+  assert.ok(boxes.every((b) => b[2] - b[0] < 0.01 && b[3] - b[1] < 0.01));
+});

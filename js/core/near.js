@@ -3,9 +3,11 @@
 // A box round every lift in Utah is all of Utah (issue #277).
 
 const CELL = 0.1; // degrees: about 11 km north to south
-// At most this many boxes: what's read is checked against each (thousands of
-// playgrounds: bigger cells, fewer boxes).
-const MAX_BOXES = 64;
+// At most this many boxes (thousands of playgrounds: bigger cells, fewer boxes). Not
+// fewer: a lookup reads what's in its boxes, and bigger ones read far more than they
+// need (Utah's lifts' ends in 64 boxes: a tenth of the state, #383). The goblin sidecar
+// checks what it reads against them by a grid (js/goblin/index.js meetsAny).
+const MAX_BOXES = 4096;
 
 /**
  * Boxes that together cover `pad` metres round each of `points` ([lon, lat]).
