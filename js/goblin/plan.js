@@ -17,3 +17,11 @@ export async function plannedBy(goblin, bbox, filter) {
   const { bytes, themes = {}, stats } = await goblin.query({ bbox, filter: makeFilter(filter), ...hintsOf(filter), plan: true });
   return { bytes: bytes + stats.bytes, themes };
 }
+
+/** A box's size, at once: { tiles, bytes, plans }, plans (plannedBy's, one per filter)
+ *  only where the box is big: more tiles than `over.tiles`, or `over.bytes` or more. */
+export async function sized(goblin, bbox, filters = [], over = {}) {
+  const tiles = goblin.tilesFor(bbox).length, bytes = goblin.tileBytes(bbox);
+  const big = tiles > (over.tiles ?? Infinity) || bytes >= (over.bytes ?? Infinity);
+  return { tiles, bytes, plans: big ? await Promise.all(filters.map((f) => plannedBy(goblin, bbox, f))) : undefined };
+}

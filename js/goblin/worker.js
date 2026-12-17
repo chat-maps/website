@@ -17,7 +17,7 @@ import { openGoblin } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../core/filters.js";
 import { keepInArea } from "../core/area.js";
-import { planned, plannedBy } from "./plan.js";
+import { planned, plannedBy, sized } from "./plan.js";
 
 // (Room for every read's timing: it says which came from the browser's cache.)
 globalThis.performance?.setResourceTimingBufferSize?.(20000);
@@ -36,6 +36,7 @@ self.onmessage = async ({ data: m }) => {
     else if (m.op === "tileBytes") result = goblin.tileBytes(m.bbox);
     else if (m.op === "queryBytes") result = await planned(goblin, m.bbox, m.filter);
     else if (m.op === "queryPlan") result = await plannedBy(goblin, m.bbox, m.filter);
+    else if (m.op === "size") result = await sized(goblin, m.bbox, m.filters, m.over);
     else if (m.op === "query") {
       const abort = new AbortController();
       running.set(m.id, abort);

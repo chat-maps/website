@@ -9,7 +9,7 @@
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
-import { planned, plannedBy } from "../goblin/plan.js";
+import { planned, plannedBy, sized } from "../goblin/plan.js";
 import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
@@ -174,6 +174,12 @@ async function openWithGoblin() {
     tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
     queryBytes: async (bbox, filter) => (inside(bbox) ? goblin.queryBytes(bbox, filter) : (await gob()).tileBytes(bbox)),
     queryPlan: async (bbox, filter) => (inside(bbox) ? goblin.queryPlan(bbox, filter) : { bytes: await (await gob()).tileBytes(bbox), themes: {} }),
+    size: async (bbox, filters, over) => {
+      if (inside(bbox)) return goblin.size(bbox, filters, over);
+      const g = await gob(), [tiles, bytes] = await Promise.all([g.tileCount(bbox), g.tileBytes(bbox)]);
+      const big = tiles > (over.tiles ?? Infinity) || bytes >= (over.bytes ?? Infinity);
+      return { tiles, bytes, plans: big ? filters.map(() => ({ bytes, themes: {} })) : undefined };
+    },
     // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
     query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
@@ -201,6 +207,7 @@ async function goblinHere() {
     tileBytes: async (bbox) => g.tileBytes(bbox),
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
     queryPlan: async (bbox, filter) => plannedBy(g, bbox, filter),
+    size: async (bbox, filters, over) => sized(g, bbox, filters, over),
     query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) }), area),
     prefetch: (bbox) => g.prefetch(bbox),
     warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),
@@ -242,6 +249,7 @@ async function goblinWorker() {
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
     queryBytes: (bbox, filter) => call({ op: "queryBytes", bbox, filter }),
     queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
+    size: (bbox, filters, over) => call({ op: "size", bbox, filters, over }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
     warm: (q) => reading(call({ op: "warm", q })),
@@ -393,8 +401,32 @@ function asked(g, key, ask) {
 const tileCountOf = (g, bbox) => asked(g, `n ${bbox.join()}`, () => g.tileCount(bbox));
 const tileBytesOf = (g, bbox) => asked(g, `b ${bbox.join()}`, () => g.tileBytes(bbox));
 // ({ bytes, themes }: themes only where the archive says them.)
-const planOf = (g, bbox, layer) => asked(g, `p ${bbox.join()} ${JSON.stringify(layerQuery(layer))}`, async () =>
+const planKey = (bbox, layer) => `p ${bbox.join()} ${JSON.stringify(layerQuery(layer))}`;
+const planOf = (g, bbox, layer) => asked(g, planKey(bbox, layer), async () =>
   (g.queryPlan ? g.queryPlan(bbox, layerQuery(layer)) : { bytes: await g.queryBytes(bbox, layerQuery(layer)), themes: {} }));
+
+// All of those for a box in one round trip, where the archive can (the sidecar's
+// worker: g.size), its layers' plans where it's big (js/goblin/plan.js sized). Each
+// reply from the worker waits while the page is busy (drawing the map, a place's
+// outline), so three trips one after another waited three times.
+async function primed(g, bbox, layers, over) {
+  if (!g.size) return;
+  const b = bbox.join();
+  if (!answers.has(g)) answers.set(g, new Map());
+  const known = answers.get(g);
+  const qs = g.queryPlan || g.queryBytes ? layers.filter((l) => l && !l.source && !known.has(planKey(bbox, l))) : [];
+  if (known.has(`n ${b}`) && known.has(`b ${b}`) && !qs.length) return;
+  const p = g.size(bbox, qs.map(layerQuery), over);
+  for (const [k, v] of [[`n ${b}`, (r) => r.tiles], [`b ${b}`, (r) => r.bytes]]) if (!known.has(k)) asked(g, k, () => p.then(v));
+  const { plans } = await p;
+  plans?.forEach((plan, i) => asked(g, planKey(bbox, qs[i]), async () => plan));
+}
+
+/** Asks for a box's size, and its layers' plans if it's `bigBytes` or more, in one
+ *  round trip: bytesFor and isLight then have them. */
+export async function primeSize(bbox, layers, bigBytes) {
+  await primed(await getGob(), bbox, layers, { bytes: bigBytes });
+}
 
 /** Reads a layer's data ahead: its query by the box, in the sidecar's worker, only its
  *  reads sent back (counted, as a query's). A fetchLayer of it soon after (js/main.js: a
@@ -418,6 +450,7 @@ export async function sizeOf(bbox, layer = null) {
   const key = layer ? `${bbox.join()} ${JSON.stringify(layerQuery(layer))}` : bbox.join();
   if (!known.has(key)) {
     const p = (async () => {
+      if (GOBLIN) await primed(g, bbox, [layer], { tiles: MAX_TILES });
       const tiles = await tileCountOf(g, bbox);
       // (Its bytes and the layer's plan side by side: two round trips at once.)
       const big = tiles > MAX_TILES && GOBLIN;

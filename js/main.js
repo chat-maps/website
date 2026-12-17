@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, sizeOf } from "./core/data.js";
+import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -45,7 +45,7 @@ import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
 import { ofmWalkways, OFM_GRAPH, readTiles, tilesOver, tileShapes } from "./core/ofmways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, loadChoice, restOutline, isBig, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
+import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 import { forMap, fullProperties } from "./core/mapdata.js";
 import { nameSearch } from "./core/namesearch.js";
@@ -3084,6 +3084,8 @@ async function holdForParts(ids, suggest) {
   for (const p of state.spec.places) {
     if (!/^r\d+$/.test(p.osm || "") || !p.bbox || partsAsked.has(p.osm) || keptWhole().includes(p.osm)) continue;
     let bytes = 0;
+    // (Its bytes and the layers' plans, if it's big, in one round trip.)
+    try { await primeSize(mainBox(p), layers, BIG_BYTES); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     try { bytes = await bytesFor(mainBox(p)); } catch (err) { logEvent("error", `size of ${p.osm}: ${err.message}`); }
     if (!isBig(bytes)) continue;
     let light = false;
