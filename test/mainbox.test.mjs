@@ -11,6 +11,12 @@ test("Tokyo is framed on its main land, not its islands", () => {
   assert.ok(w > 138.5 && e < 140.5 && s > 35 && n < 36.5, `${[w, s, e, n]}`);
 });
 
+test("France is framed on metropolitan France and Corsica, not French Guiana too (#394)", () => {
+  const france = { osm: "r2202162", name: "France", bbox: [-178.4, -50.2, 172.3, 51.3] };
+  const [w, s, e, n] = mainBox(france);
+  assert.ok(w > -6 && w < -5 && s > 41 && s < 41.4 && e > 9.5 && e < 10 && n > 51 && n < 51.2, `${[w, s, e, n]}`);
+});
+
 test("a place without a main box keeps its own", () => {
   const waterloo = { osm: "r2062154", bbox: [-80.62, 43.41, -80.46, 43.53] };
   assert.deepEqual(mainBox(waterloo), waterloo.bbox);
