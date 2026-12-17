@@ -150,13 +150,13 @@ export async function interpret(opts) {
   // are set first ("show mcdonalds in Victoria, BC").
   // `maybe`: things side by side tried as a name first ("bike lanes"),
   // which the app may skip (js/main.js: a big place not yet offered its parts).
-  const findName = async (name, area, { maybe = false } = {}) => {
+  const findName = async (name, area, { maybe = false, like } = {}) => {
     if (!lookup) return null;
     if (area.length) {
       applyActions(catalog, spec, { area, actions: [] }, text);
       await setPlaces();
     }
-    return lookup(name, spec, { maybe });
+    return lookup(name, spec, { maybe, like });
   };
   // Maybe a name ("burger king"): if features in the area have it, show those.
   if (parsed?.alsoName) {
@@ -166,11 +166,11 @@ export async function interpret(opts) {
     else delete parsed.alsoName;
   }
   if (parsed?.lookup) {
-    const { name, color } = parsed.lookup;
+    const { name, color, like } = parsed.lookup;
     // Words the parser doesn't know, in the plural ("walmarts"): the places
     // are named in the singular. (Not for known things tried as a name,
     // "grocery stores", which would find "… Grocery Store".)
-    const found = (await findName(name, parsed.area)) || (/[a-z]s$/i.test(name) ? await lookup(name.replace(/['’]?s$/i, ""), spec) : null);
+    const found = (await findName(name, parsed.area, { like })) || (/[a-z]s$/i.test(name) ? await lookup(name.replace(/['’]?s$/i, ""), spec, { like }) : null);
     if (found) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found: forLayer(found), color }] };
     // Nothing called that, but it reads as an address ("35 dekay, kitchener,
     // on"): the address, below, with the area as it was.

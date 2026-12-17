@@ -13,7 +13,7 @@ const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.
 const noPlaces = async () => new Response("", { status: 404 });
 
 // Names in the area, as js/core/data.js findNamed would find them.
-const NAMED = { walmart: { tags: { shop: "supermarket", brand: "Walmart" }, types: "nwr", count: 3 } };
+const NAMED = { walmart: { tags: { shop: "supermarket", brand: "Walmart" }, types: "nwr", count: 3 }, "victoria park": { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr", count: 1 } };
 const chat = async (text) => {
   const asked = [];
   const lookup = async (name) => (asked.push(name), NAMED[name.toLowerCase()] || null);
@@ -21,6 +21,15 @@ const chat = async (text) => {
   const out = await interpret({ catalog, spec, text, fetch: noPlaces, lookup });
   return { ...out, spec, asked };
 };
+
+test("a name ending in a thing is looked for; if nothing has it, the thing is suggested", async () => {
+  const found = await chat("show victoria park");
+  assert.deepEqual(found.spec.layers.map((l) => l.label), ["Victoria Park"]);
+  const missing = await chat("show lakeside park");
+  assert.equal(missing.by, "nobody");
+  assert.deepEqual(missing.asked, ["lakeside park"]);
+  assert.ok(missing.suggestions.some((c) => c.name === "Parks"));
+});
 
 test("a name in the plural finds the places named in the singular", async () => {
   const { spec, asked } = await chat("show walmarts");

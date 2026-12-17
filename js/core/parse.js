@@ -402,6 +402,8 @@ export function parseRequest(catalog, spec, text, places = []) {
     things.push({ i, concept: c, words: words[i], weak: weakTerm(c, words[i]) });
   }
 
+  // Words written side by side in the message, no "and" or comma between.
+  const writtenTogether = (ws) => new RegExp(`(^|[^\\p{L}])${ws.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")}`, "iu").test(text);
   // Every other word must be one we know, except for one run of unknown
   // words in a plain "show X" request, which may be a name ("the ixpress",
   // "victoria park"): the app then looks it up among the area's features.
@@ -413,11 +415,19 @@ export function parseRequest(catalog, spec, text, places = []) {
     if (!known) unknown.push(i);
   }
   if (unknown.length) {
-    const run = unknown.at(-1) - unknown[0] + 1 === unknown.length;
-    const plain = !things.length && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, SAME].some(has);
+    // With the things said right after it, as one name ("victoria park", "iron
+    // horse trail", "fairview park mall"), when those are all the things said.
+    const from = unknown[0];
+    let to = unknown.at(-1);
+    while (kind[to + 1]?.thing) to++;
+    const run = unknown.at(-1) - from + 1 === unknown.length;
+    const named = things.every((t) => t.i > unknown.at(-1) && t.i <= to) && (to === unknown.at(-1) || writtenTogether(words.slice(from, to + 1)));
+    const plain = named && !colors.some((c) => c.names) && ![REMOVE, LABELS, REPLACE, THICKER, THINNER, DASHED, SOLID, FILL, UNFILLED, BORDER, TERRAIN, BIGGER, SMALLER, SAME].some(has);
     if (!run || !plain) return null;
-    const name = words.slice(unknown[0], unknown.at(-1) + 1).join(" ");
-    return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "" }, ...(downtown ? { downtown } : {}) };
+    const name = words.slice(from, to + 1).join(" ");
+    // (The things in it, as the kinds of feature it likely is: "park", leisure=park.)
+    const like = things.map((t) => t.concept.tags);
+    return { area: placeHits.map(label), actions: [], lookup: { name, color: colors[0]?.word || "", ...(like.length ? { like } : {}) }, ...(downtown ? { downtown } : {}) };
   }
 
   const paint = colors.filter((c) => !c.names);
@@ -631,7 +641,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   let last = kind.findLastIndex((k) => k?.thing);
   while (kind[last + 1]?.place) last++;
   const span = first >= 0 && adds.length === actions.length && words.slice(first, last + 1);
-  const together = span && span.length > 1 && new RegExp(`(^|[^\\p{L}])${span.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")}`, "iu").test(text);
+  const together = span && span.length > 1 && writtenTogether(span);
   if (together && span.every((w, j) => kind[first + j]?.thing || kind[first + j]?.place)) {
     const inSpan = new Set(span.map((w, j) => kind[first + j]?.place).filter(Boolean));
     const rest = area.filter((a) => ![...inSpan].some((p) => label(p) === a));

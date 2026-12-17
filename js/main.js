@@ -2881,7 +2881,7 @@ async function onSend() {
       return await (offered.items[0].remove ? removeLayer : addConcept)(offered.items, offered.text);
     }
     // Features by name, in the current area ("show the ixpress").
-    const lookup = async (name, spec, { maybe = false } = {}) => {
+    const lookup = async (name, spec, { maybe = false, like } = {}) => {
       // (Its box is enough to know a big place: its outline only to look in.)
       if (!spec || !(await resolveArea({ later: maybe }))) return null;
       // Things that might be a name ("bike lanes"): not looked for in a big
@@ -2894,7 +2894,7 @@ async function onSend() {
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       // (Things that may be a name only if that's most of a name: mostlyNamed.)
-      return findNamed(name, state.spec.bbox, { area, mostly: maybe });
+      return findNamed(name, state.spec.bbox, { area, mostly: maybe, like });
     };
     // A place to pin by name, from the name index (#334): else as "show …" looks.
     const lookupPin = names ? async (name, spec) => {

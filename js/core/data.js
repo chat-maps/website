@@ -549,15 +549,24 @@ export function mostlyNamed(name, props) {
  * "victoria park"), as tags for a layer showing them: the commonest kind of
  * matching feature (e.g. type=route route=bus) and their exact names. Null if
  * none match. With `area`, only matches in it. With `mostly`, only features
- * `name` is most of the name of (mostlyNamed).
+ * `name` is most of the name of (mostlyNamed). With `like` (tag sets, as the
+ * catalog's), matches of those kinds first.
  */
-export async function findNamed(name, bbox, { area = null, signal, mostly = false } = {}) {
+export async function findNamed(name, bbox, { area = null, signal, mostly = false, like = null } = {}) {
   await checkSize(bbox, "This area");
-  const want = norm(name);
-  const says = (v) => typeof v === "string" && norm(v).includes(want);
   let { features: hits } = await query({ bbox, filter: ["name", name], area, signal });
   if (mostly) hits = hits.filter((f) => mostlyNamed(name, f.properties));
   if (!hits.length) return null;
+  return namedLayer(name, hits, { like });
+}
+
+/**
+ * findNamed's answer from the features named `name`: the tags for a layer of
+ * the commonest kind among them (of the kinds `like`, if any), and every match.
+ */
+export function namedLayer(name, hits, { like = null } = {}) {
+  const want = norm(name);
+  const says = (v) => typeof v === "string" && norm(v).includes(want);
   // Buildings only when that's all they are: a McDonald's is a McDonald's
   // whether or not its building is mapped with it.
   const kindOf = (p) => {
@@ -569,7 +578,9 @@ export async function findNamed(name, bbox, { area = null, signal, mostly = fals
     const key = JSON.stringify(kindOf(f.properties));
     groups.set(key, [...(groups.get(key) || []), f]);
   }
-  const [key, group] = [...groups].sort((a, b) => b[1].length - a[1].length)[0];
+  // The kind the name says first ("victoria park": the park, not its station), else the commonest.
+  const said = (p) => (like || []).some((t) => Object.entries(t).every(([k, v]) => (v === "*" ? p[k] !== undefined : Array.isArray(v) ? v.includes(p[k]) : p[k] === v)));
+  const [key, group] = [...groups].sort((a, b) => said(b[1][0].properties) - said(a[1][0].properties) || b[1].length - a[1].length)[0];
   const relations = group.every((f) => f.properties["@type"] === "relation");
   const types = relations ? "rel" : "nwr";
   // A brand they all share: by brand, so every one of its places shows.
