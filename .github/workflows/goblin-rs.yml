@@ -119,6 +119,16 @@ jobs:
           tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
           tail -4 out/names-js2.log
           diff -r out/names-js2 out/names-rs2
+      - name: Its head columns both ways, the same byte for byte (also in small blocks and parts, and with PACKS)
+        run: |
+          node tools/goblin/columns.mjs out/themed-js out/columns-js
+          tools/goblin-rs/target/release/goblin-rs columns out/themed-js out/columns-rs
+          diff -r out/columns-js out/columns-rs
+          export BLOCK_KB=4 PART_MAX=20000
+          node tools/goblin/columns.mjs out/themed-js out/columns-js2 ../themed-js
+          tools/goblin-rs/target/release/goblin-rs columns out/themed-js out/columns-rs2 ../themed-js
+          ls out/columns-rs2/columns.1.pack
+          diff -r out/columns-js2 out/columns-rs2
       - name: A full disk stops the build at once
         run: |
           mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full

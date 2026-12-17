@@ -253,7 +253,7 @@ fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Convert
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
-fn js_json(out: &mut String, v: &Value) {
+pub fn js_json(out: &mut String, v: &Value) {
     match v {
         Value::Null => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),

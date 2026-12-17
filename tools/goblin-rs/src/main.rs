@@ -20,6 +20,7 @@ mod area;
 mod build;
 mod bytes;
 mod codec;
+mod columns;
 mod geometry;
 mod gzip;
 mod jsmath;
@@ -342,6 +343,10 @@ fn main() {
         themed::run(&args[2], &args[3]);
         return;
     }
+    if (4..=5).contains(&args.len()) && args[1] == "columns" {
+        columns::run(&args[2..]);
+        return;
+    }
     if args.len() == 4 && args[1] == "names" {
         names::run(&args[2], &args[3]);
         return;
@@ -351,7 +356,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
@@ -436,6 +441,8 @@ fn main() {
                     *w = (secs, info.zoom as u8, [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);
                 }
             }
+            if std::env::var("TILE_LOG").is_ok() { eprintln!("TILE {tip} z{} {:.3}s gob {} feats {count} out {}", info.zoom, secs, gob.tiles[&tip].size, gz.len()); }
+            if let Ok(m) = std::env::var("STOP_AFTER") { if stats.done.load(Ordering::Relaxed) + 1 >= m.parse::<usize>().unwrap() { eprintln!("STOP at {:.1}s", started.elapsed().as_secs_f64()); std::process::exit(0); } }
             let read = gob_done.fetch_add(gob.tiles[&tip].size as u64, Ordering::Relaxed) + gob.tiles[&tip].size as u64;
             let done = stats.done.fetch_add(1, Ordering::Relaxed) + 1;
             if done % 50 == 0 {
