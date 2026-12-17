@@ -9,6 +9,7 @@
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
+import { planned } from "../goblin/plan.js";
 import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
@@ -169,6 +170,7 @@ async function openWithGoblin() {
     info: { goblin: goblin.info },
     tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
     tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
+    queryBytes: async (bbox, filter) => (inside(bbox) ? goblin.queryBytes(bbox, filter) : (await gob()).tileBytes(bbox)),
     // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
     query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
@@ -193,6 +195,7 @@ async function goblinHere() {
     extent: g.extent,
     tileCount: async (bbox) => g.tilesFor(bbox).length,
     tileBytes: async (bbox) => g.tileBytes(bbox),
+    queryBytes: async (bbox, filter) => planned(g, bbox, filter),
     query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: makeFilter(filter), ...hintsOf(filter) }), area),
     prefetch: (bbox) => g.prefetch(bbox),
   };
@@ -231,6 +234,7 @@ async function goblinWorker() {
     extent,
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
+    queryBytes: (bbox, filter) => call({ op: "queryBytes", bbox, filter }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
   };
@@ -346,25 +350,37 @@ export const MAX_TILES = 150;
 // 43 MB; Paris, 15 tiles, 38). A query reads less: only the sidecars that can match.
 export const MAX_GOBLIN_BYTES = 100e6;
 
+// A query that reads less than this (its plan, js/goblin/plan.js) is light: the limits
+// on a box's size don't hold it back (hospitals in Ontario, with the by-kind copy). Only
+// light: what a query reads isn't how many features it finds (Ontario's buildings are
+// 28 MB, and millions of them), and the box's size still stands for that.
+export const LIGHT_BYTES = 10e6;
+
 /** Whether a box of `tiles` tiles is too large; `bytes`, its sidecars' (the goblin sidecar's only). */
 export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefined || bytes > MAX_GOBLIN_BYTES);
 
 // Each box's size, per opened archive: every layer's query asks first, and a
 // message adds a layer or two to the same area (issue #286: one round trip to
 // the worker fewer before each query).
-const sizes = new WeakMap(); // archive -> Map(bbox -> Promise of { tooBig, tiles, bytes })
+const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { tooBig, tiles, bytes })
 
-/** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin sidecar. */
-export async function sizeOf(bbox) {
+/** A layer's query, as js/core/filters.js makeFilter takes it. */
+const layerQuery = (layer) => ["layer", layer, virtualKeys(layer)];
+
+/** Whether a box is too large to load: { tooBig, tiles, bytes }; bytes only on the goblin
+ *  sidecar, every theme of the box's tiles; with a layer, not too large if its query is
+ *  light (LIGHT_BYTES). */
+export async function sizeOf(bbox, layer = null) {
   const g = await getGob();
   if (!sizes.has(g)) sizes.set(g, new Map());
   const known = sizes.get(g);
-  const key = bbox.join();
+  const key = layer ? `${bbox.join()} ${JSON.stringify(layerQuery(layer))}` : bbox.join();
   if (!known.has(key)) {
     const p = (async () => {
       const tiles = await g.tileCount(bbox);
       const bytes = tiles > MAX_TILES && GOBLIN ? await g.tileBytes(bbox) : undefined;
-      return { tooBig: tooLarge(tiles, bytes), tiles, bytes };
+      const light = tiles > MAX_TILES && GOBLIN && layer && !layer.source && g.queryBytes && (await g.queryBytes(bbox, layerQuery(layer))) < LIGHT_BYTES;
+      return { tooBig: !light && tooLarge(tiles, bytes), tiles, bytes };
     })();
     p.catch(() => known.delete(key));
     known.set(key, p);
@@ -372,8 +388,8 @@ export async function sizeOf(bbox) {
   return known.get(key);
 }
 
-async function checkSize(bbox, what) {
-  const { tooBig, tiles, bytes } = await sizeOf(bbox);
+async function checkSize(bbox, what, layer = null) {
+  const { tooBig, tiles, bytes } = await sizeOf(bbox, layer);
   if (tooBig) {
     const limit = bytes === undefined ? `the limit is ${MAX_TILES}` : `${Math.round(bytes / 1e6)} MB, the limit is ${MAX_GOBLIN_BYTES / 1e6} MB`;
     throw new Error(`${what} is too large to load (${tiles} map tiles, ${limit}). Zoom in, or pick a smaller place.`);
@@ -584,8 +600,8 @@ async function nearLooseEnds(names, loose, bbox, signal) {
 // The layer's own features: from its plugin (js/plugins/: features), or the GOB.
 async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first }) {
   if (!layer.source) {
-    await checkSize(bbox, "This area");
-    const fc = await query({ bbox, filter: ["layer", layer, virtualKeys(layer)], onProgress, signal });
+    await checkSize(bbox, "This area", layer);
+    const fc = await query({ bbox, filter: layerQuery(layer), onProgress, signal });
     // Building relations as their outlines, not their members' lines (js/core/buildingrels.js).
     fc.features = buildingOutlines(fc.features);
     // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
@@ -649,6 +665,14 @@ export const tilesFor = async (bbox) => (await getGob()).tileCount(bbox);
 
 /** How many bytes of map data a box's tiles are (compressed), before reading any (issue #4). */
 export const bytesFor = async (bbox) => (await getGob()).tileBytes(bbox);
+
+/** Whether reading a layer's features in a box is light (LIGHT_BYTES: its query's plan, on
+ *  the goblin sidecar). A layer of its own source (a plugin's): yes. */
+export async function isLight(bbox, layer) {
+  if (layer.source) return true;
+  const g = await getGob();
+  return !!g.queryBytes && (await g.queryBytes(bbox, layerQuery(layer))) < LIGHT_BYTES;
+}
 
 /**
  * Every feature that says what it is in a small box, for "what's here?",
