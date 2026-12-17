@@ -670,7 +670,7 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
     : null;
   const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first });
   if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
-  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep });
+  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep, outlineOf });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
 }

@@ -73,9 +73,10 @@
 // the plugin's: strings, numbers or booleans) and no tags. Only that plugin
 // applies to it; after features, everything runs as for OSM layers.
 //
-// ctx: { bbox, layer, signal, osm(bbox or [bbox, ...], rules), addresses(bbox, numbers), heightAt(point, zoom) }:
+// ctx: { bbox, layer, signal, osm(bbox or [bbox, ...], rules), addresses(bbox, numbers), heightAt(point, zoom), outlineOf(osm) }:
 // osm queries the GOB with js/core/rules.js rules; addresses, for features with
-// any of those house numbers; heightAt may be missing (tests).
+// any of those house numbers; outlineOf, a place's outline from the boundary
+// file ("r123": a (Multi)Polygon or null); heightAt and outlineOf may be missing (tests).
 //
 // A field:
 //   label         its row's name in popups, and its sort's
