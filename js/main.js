@@ -2799,13 +2799,15 @@ async function onSend() {
     }
     // Features by name, in the current area ("show the ixpress").
     const lookup = async (name, spec, { maybe = false } = {}) => {
-      if (!spec || !(await resolveArea())) return null;
+      // (Its box is enough to know a big place: its outline only to look in.)
+      if (!spec || !(await resolveArea({ later: maybe }))) return null;
       // Things that might be a name ("bike lanes"): not looked for in a big
       // place yet to offer its parts, which would read all of it first.
       if (maybe && (await bigToOffer())) {
         logEvent("app", `"${name}": not looked for as a name (a big place to offer parts of first)`);
         return null;
       }
+      if (outlinesLoading) await outlinesLoading;
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       return findNamed(name, state.spec.bbox, { area });
