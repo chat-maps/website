@@ -102,6 +102,9 @@ export function mallsOf(things, found) {
   return out;
 }
 
+// A layer this much lines is one of lines: what its others are in, looked up once drawn (enrich).
+const LINE_LAYER = 0.9;
+
 // Metres round each thing looked in: the areas they're in reach past them.
 const MARGIN = 220;
 
@@ -135,28 +138,47 @@ export default {
     const things = features.filter(wantsContainer);
     // (And those with no address, named or not, for the mall they may be in.)
     const placeless = features.filter((f) => !addressOf(f.properties) && !isLine(f.geometry) && pointFor(f.geometry));
-    // Looked for only round each one, not in a box round them all: a box round
-    // Utah's ski areas is all of Utah (issue #277). Those wanting a name want any
-    // named container; the rest only a mall.
-    const named = new Set(things);
-    const others = placeless.filter((f) => !named.has(f));
-    const near = (fs, rules) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules) : []);
-    const [some, malls] = await Promise.all([near(things, NAMED_RULES), near(others, NAMED_MALLS)]);
-    const found = [...new Map([...some, ...malls].map((f) => [ref(f), f])).values()];
-    const inside = containersOf(things, found);
-    for (const [t, c] of inside) {
-      set(t, "in", c.name);
-      set(t, "kind", c.kind);
-      set(t, "ref", c.ref);
-    }
-    for (const [t, m] of mallsOf(placeless, found)) {
-      if (m.address) set(t, "mallAddress", m.address);
-      // (Not said again where it's named after the mall: "Fairview Park", in Fairview Park.)
-      if (inside.get(t)?.ref !== m.ref) set(t, "mall", m.name);
-    }
+    // What each is in, as facts: Map of feature -> { in, kind, ref, mall, mallAddress }.
+    const lookUp = async () => {
+      // Looked for only round each one, not in a box round them all: a box round
+      // Utah's ski areas is all of Utah (issue #277). Those wanting a name want any
+      // named container; the rest only a mall.
+      const named = new Set(things);
+      const others = placeless.filter((f) => !named.has(f));
+      const near = (fs, rules) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules) : []);
+      const [some, malls] = await Promise.all([near(things, NAMED_RULES), near(others, NAMED_MALLS)]);
+      const found = [...new Map([...some, ...malls].map((f) => [ref(f), f])).values()];
+      const facts = new Map();
+      const of = (t) => facts.get(t) || facts.set(t, {}).get(t);
+      for (const [t, c] of containersOf(things, found)) Object.assign(of(t), { in: c.name, kind: c.kind, ref: c.ref });
+      for (const [t, m] of mallsOf(placeless, found)) {
+        if (m.address) of(t).mallAddress = m.address;
+        // (Not said again where it's named after the mall: "Fairview Park", in Fairview Park.)
+        if (facts.get(t)?.ref !== m.ref) of(t).mall = m.name;
+      }
+      return { facts, found: found.length };
+    };
     // The rest by their streets, once the layer is drawn (the basemap's tiles round them).
-    const rest = features.filter((f) => wantsOne(f) && !inside.has(f));
-    const later = rest.length ? streets(rest.map((f) => pointFor(f.geometry)), { signal }).then((near) => new Map([...near].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }])), () => new Map()) : null;
-    return { stats: { within: found.length }, ...(later ? { later } : {}) };
+    const byStreets = (facts) => {
+      const rest = features.filter((f) => wantsOne(f) && !facts.get(f)?.in);
+      return rest.length ? streets(rest.map((f) => pointFor(f.geometry)), { signal }).then((near) => new Map([...near].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }])), () => new Map()) : null;
+    };
+    // A layer of lines (driveways): what its few points and areas are in (a
+    // driveway drawn as a node: 22 of Ottawa's 23,617, whose parks are 4 MB)
+    // once it's drawn, with the streets, not before.
+    const lines = features.filter((f) => isLine(f.geometry)).length;
+    if (lines >= LINE_LAYER * features.length) {
+      if (!things.length && !placeless.length) return { stats: {} };
+      const later = lookUp().then(async ({ facts }) => {
+        const out = new Map([...facts].map(([t, c]) => [ref(t), c]));
+        for (const [r, c] of (await byStreets(facts)) || []) out.set(r, { ...out.get(r), ...c });
+        return out;
+      }, () => new Map());
+      return { stats: {}, later };
+    }
+    const { facts, found } = await lookUp();
+    for (const [t, c] of facts) for (const [k, v] of Object.entries(c)) set(t, k, v);
+    const later = byStreets(facts);
+    return { stats: { within: found }, ...(later ? { later } : {}) };
   },
 };

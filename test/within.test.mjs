@@ -205,3 +205,31 @@ test("named things are looked for in malls only, round each one, not in a box ro
   assert.equal(mine[0].boxes.length, 2);
   assert.ok(mine[0].boxes.every((b) => b[2] - b[0] < 0.05));
 });
+
+test("a layer of lines: what its odd points are in, looked up once it's drawn, not before", async () => {
+  const park = feature(square(0.4, 0.4, 0.2), { leisure: "park", name: "Argyle Park" });
+  const asked = [];
+  let answer;
+  const gate = new Promise((r) => (answer = r));
+  // (Its parks held back; other plugins' asks answered.)
+  const osm = async (boxes, rules) => { if (rules.some((x) => x.leisure === "park")) { asked.push(rules); await gate; } return osmOf([park])(boxes, rules); };
+  const line = (x) => feature({ type: "LineString", coordinates: [[x, 0], [x, 0.001]] }, { highway: "service", service: "driveway" });
+  const inPark = point(0.5, 0.5, { highway: "service", service: "driveway" });
+  const out = point(0.9, 0.9, { highway: "service", service: "driveway" });
+  const streets = async (pts) => new Map(pts.map((_, i) => [i, "near King Street"]));
+  const layer = { tags: { highway: "service", service: "driveway" } };
+  // (Done while the parks are still to come.)
+  const r = await enrichLayer([...Array.from({ length: 30 }, (_, i) => line(i / 100)), inPark, out], layer, { bbox: [0, 0, 1, 1], osm, streets });
+  assert.equal(r.features.at(-2).properties._standin, undefined);
+  assert.equal(asked.length, 1);
+  answer();
+  applyLater({ features: r.features }, await r.later);
+  standIns(r.features, layer);
+  assert.deepEqual(r.features.slice(-2).map((f) => f.properties._standin), ["Argyle Park", "near King Street"]);
+  // (Half lines: before it's drawn, as any layer's.)
+  asked.length = 0;
+  const toilets = point(0.5, 0.5, { amenity: "toilets" });
+  const now = enrichLayer([line(0), line(0.01), toilets, point(0.6, 0.6, { amenity: "toilets" })], { tags: { amenity: "toilets" } }, { bbox: [0, 0, 1, 1], osm, streets });
+  const h = await now;
+  assert.equal(h.features[2].properties._standin, "Argyle Park");
+});
