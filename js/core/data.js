@@ -614,29 +614,54 @@ export async function walkways(bbox, { signal } = {}) {
   return (await query({ bbox, filter: ["rules", WALK_RULES], signal })).features;
 }
 
-// Gap filling: metres round a loose end looked in.
+// Gap filling: metres round a loose end looked in, and in at most this many boxes (small
+// ones: BC's ski runs, 35 boxes read 332 tiles, 187 boxes 143).
 const GAP_PAD = 5;
+const GAP_BOXES = 200;
 
 // The ways of `names` connected to the loose ends (js/core/gaps.js looseEnds),
 // however many ways on: looked for round the ends, then round the ways found
 // there, and so on, not in the whole box (Utah's ski runs: all of Utah, #282).
-// Kept to `bbox`, as the whole box's query was.
-async function nearLooseEnds(names, loose, bbox, signal) {
+// Kept to `bbox`, as the whole box's query was. Looked round further only from the
+// ways joined to a point looked round (joined ways share one), not from every way of a
+// name in the boxes, which are bigger than the points: a common name ("Raven") is on many
+// ways there. Nor from `own`, the layer's. (BC's ski runs: 19 rounds over 107 MB, 10.3 s;
+// now 8 over 30 MB, 2.9 s, the same ways joined.)
+async function nearLooseEnds(names, loose, bbox, signal, own = new Set()) {
   const key = (p) => `${p[0]},${p[1]}`;
   const clip = (b) => [Math.max(b[0], bbox[0]), Math.max(b[1], bbox[1]), Math.min(b[2], bbox[2]), Math.min(b[3], bbox[3])];
   let points = names.flatMap((n) => [...loose.get(n)].map((k) => k.split(",").map(Number)));
   const seen = new Set(points.map(key));
   const found = new Map();
+  const reached = new Set();
+  const waiting = new Map(); // point -> ways found there, not joined to one looked round (yet)
   while (points.length) {
-    const boxes = boxesAround(points, GAP_PAD).map(clip).filter((b) => b[0] <= b[2] && b[1] <= b[3]);
+    const boxes = boxesAround(points, GAP_PAD, { max: GAP_BOXES }).map(clip).filter((b) => b[0] <= b[2] && b[1] <= b[3]);
     if (!boxes.length) break;
     const fs = (await query({ bbox: unionOf(boxes), boxes, filter: ["names", names], signal, maxExtraTiles: 0 })).features;
-    points = [];
+    const joined = [];
     for (const f of fs) {
       const id = `${f.properties["@type"]}/${f.properties["@id"]}`;
-      if (found.has(id)) continue;
+      if (found.has(id) || own.has(id)) continue;
       found.set(id, f);
-      if (f.geometry?.type === "LineString") for (const p of f.geometry.coordinates) if (!seen.has(key(p))) { seen.add(key(p)); points.push(p); }
+      if (f.geometry?.type !== "LineString") continue;
+      if (f.geometry.coordinates.some((p) => seen.has(key(p)))) joined.push(id);
+      else for (const p of f.geometry.coordinates) { const k = key(p); if (!waiting.has(k)) waiting.set(k, []); waiting.get(k).push(id); }
+    }
+    // Along the joined ways, and the ways found before that they join.
+    points = [];
+    while (joined.length) {
+      const id = joined.pop();
+      if (reached.has(id)) continue;
+      reached.add(id);
+      for (const p of found.get(id).geometry.coordinates) {
+        const k = key(p);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        points.push(p);
+        joined.push(...(waiting.get(k) || []));
+        waiting.delete(k);
+      }
     }
   }
   return [...found.values()];
@@ -659,7 +684,8 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
     first?.(fc.features, names.length > 0);
     if (names.length) {
       onStep?.("joining gaps");
-      const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal));
+      const own = new Set(fc.features.map((f) => `${f.properties["@type"]}/${f.properties["@id"]}`));
+      const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal, own));
       fc.features.push(...fillers);
       if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
     }
