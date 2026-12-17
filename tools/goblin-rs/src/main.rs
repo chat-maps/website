@@ -25,6 +25,7 @@ mod json;
 mod keys;
 mod lossy;
 mod mercator;
+mod names;
 mod omt;
 mod planar;
 mod points;
@@ -34,6 +35,7 @@ mod square;
 mod themed;
 mod themes;
 mod tile;
+mod tiledec;
 mod tilepoint;
 
 use archive::Archive;
@@ -332,12 +334,16 @@ fn main() {
         themed::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 4 && args[1] == "names" {
+        names::run(&args[2], &args[3]);
+        return;
+    }
     if args.len() == 3 && args[1] == "points" {
         check_points(&args[2]);
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {

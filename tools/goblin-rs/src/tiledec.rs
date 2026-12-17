@@ -1,0 +1,327 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 8 (goblin-6 to
+// goblin-10), as tools/goblin/names.mjs reads tiles: each record's type, tags and shape, as
+// floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
+// read past (its coordinates still summed: the next ones are from them), nothing made, as
+// decodeTile(bytes, version, keep) does.
+
+use crate::geometry::Pt;
+use crate::square::square_ring;
+
+const Q: f64 = 1e5;
+const KEYSETS: u8 = 1;
+const EVEN_POINTS: u8 = 2;
+const WATER: u8 = 4;
+
+/// A shape, as GeoJSON's types: Point, LineString or MultiPoint (one line), Polygon or
+/// MultiLineString (lines), MultiPolygon, GeometryCollection.
+pub enum Geom {
+    Point(Pt),
+    Line(u8, Vec<Pt>),
+    Lines(u8, Vec<Vec<Pt>>),
+    Polygons(Vec<Vec<Vec<Pt>>>),
+    Collection(Vec<Geom>),
+}
+pub const LINESTRING: u8 = 1;
+pub const POLYGON: u8 = 2;
+pub const MULTILINESTRING: u8 = 4;
+
+impl Geom {
+    /// GeoJSON's type: does it say Polygon (Polygon, MultiPolygon)?
+    pub fn is_polygon(&self) -> bool {
+        matches!(self, Geom::Lines(POLYGON, _) | Geom::Polygons(_))
+    }
+    /// LineString or MultiLineString.
+    pub fn is_line(&self) -> bool {
+        matches!(self, Geom::Line(LINESTRING, _) | Geom::Lines(MULTILINESTRING, _))
+    }
+    /// Every coordinate, in order (a GeometryCollection has none of its own: JS's
+    /// g.coordinates is undefined there, and walking it throws).
+    pub fn walk(&self, f: &mut impl FnMut(&Pt)) {
+        match self {
+            Geom::Point(p) => f(p),
+            Geom::Line(_, l) => l.iter().for_each(f),
+            Geom::Lines(_, ls) => ls.iter().flatten().for_each(f),
+            Geom::Polygons(ps) => ps.iter().flatten().flatten().for_each(f),
+            Geom::Collection(_) => panic!("names: a GeometryCollection's coordinates (the JS build throws here too)"),
+        }
+    }
+}
+
+/// A tag's value: a string of the tile's table, or a number (version 8).
+#[derive(Clone, Copy)]
+pub enum Val {
+    S(u32),
+    N(u64),
+}
+
+pub struct Rec {
+    pub t: u8, // 0 node, 1 way, 2 relation
+    pub tags: Vec<(u32, Val)>,
+    pub p: Option<Pt>,
+    pub g: Option<Geom>,
+    pub o: Option<Geom>,
+}
+
+pub struct Tile {
+    pub strings: Vec<String>,
+    pub recs: Vec<Rec>,
+}
+
+impl Tile {
+    /// tags[key], as a string (a number as String(n)), or None.
+    pub fn get(&self, r: &Rec, key: &str) -> Option<std::borrow::Cow<'_, str>> {
+        r.tags.iter().find(|(k, _)| self.strings[*k as usize] == key).map(|(_, v)| match v {
+            Val::S(i) => std::borrow::Cow::Borrowed(self.strings[*i as usize].as_str()),
+            Val::N(n) => std::borrow::Cow::Owned(n.to_string()),
+        })
+    }
+}
+
+struct Rd<'a> {
+    b: &'a [u8],
+    p: usize,
+}
+impl Rd<'_> {
+    #[inline]
+    fn u8(&mut self) -> u8 {
+        let c = self.b[self.p];
+        self.p += 1;
+        c
+    }
+    #[inline]
+    fn uv(&mut self) -> u64 {
+        let (mut v, mut s) = (0u64, 0u32);
+        loop {
+            let c = self.u8();
+            v |= ((c & 127) as u64) << s;
+            if c & 128 == 0 {
+                return v;
+            }
+            s += 7;
+        }
+    }
+    #[inline]
+    fn sv(&mut self) -> i64 {
+        let v = self.uv();
+        if v % 2 == 1 { -(((v - 1) / 2) as i64) - 1 } else { (v / 2) as i64 }
+    }
+}
+
+const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, members
+
+/// decodeTile(bytes, version, keep): keep(tile's strings, a record's tags), or every record.
+pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
+    assert!((5..=8).contains(&version), "names: tile codec version {version}: only 5 to 8 (goblin-6 to goblin-10)");
+    let v8 = version >= 8;
+    let mut h = Rd { b: bytes, p: 0 };
+    let head = h.u8();
+    let (keys, even, water) = (head & KEYSETS != 0, head & EVEN_POINTS != 0, head & WATER != 0);
+    let n = h.uv() as usize;
+    let mut strings = Vec::with_capacity(n);
+    for _ in 0..n {
+        let k = h.uv() as usize;
+        // (TextDecoder: bad bytes as U+FFFD.)
+        strings.push(String::from_utf8_lossy(&bytes[h.p..h.p + k]).into_owned());
+        h.p += k;
+    }
+    // A set: its keys and (tag sets) each's value: Some(string), or None, a number of vals.
+    let ns = h.uv() as usize;
+    let mut sets: Vec<Vec<(u32, Option<u32>)>> = Vec::with_capacity(ns);
+    for _ in 0..ns {
+        let k = h.uv() as usize;
+        let mut s = Vec::with_capacity(k);
+        for _ in 0..k {
+            let key = h.uv() as u32;
+            if keys {
+                s.push((key, None));
+            } else if !v8 {
+                s.push((key, Some(h.uv() as u32)));
+            } else {
+                let v = h.uv() as u32;
+                // (v8: "" until a number fills it in; strings[v - 1] otherwise.)
+                s.push((key, if v == 0 { None } else { Some(v - 1) }));
+            }
+        }
+        sets.push(s);
+    }
+    let count = h.uv() as usize;
+    let mut lengths = [0usize; STREAMS];
+    for l in lengths.iter_mut() {
+        *l = h.uv() as usize;
+    }
+    let mut st: Vec<Rd> = Vec::with_capacity(STREAMS);
+    let mut start = h.p;
+    for l in lengths {
+        st.push(Rd { b: bytes, p: start });
+        start += l;
+    }
+    let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, mut members]: [Rd; STREAMS] = st.try_into().ok().unwrap();
+    let mut recs = Vec::new();
+    let mut last_id = [0i64; 3];
+    let (mut px, mut py, mut cx, mut cy) = (0i64, 0i64, 0i64, 0i64);
+    let mut tags: Vec<(u32, Val)> = Vec::new();
+    for _ in 0..count {
+        let f = flags.u8();
+        let t = (f & 3) as usize;
+        last_id[t] += ids.sv();
+        let si = sets_s.uv() as usize;
+        // The record's tags, as JS's object has them (a key twice: its last value; a
+        // number of vals over a string).
+        tags.clear();
+        let set = &sets[si];
+        let put = |tags: &mut Vec<(u32, Val)>, k: u32, v: Val| {
+            if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) }
+        };
+        if keys {
+            for &(k, _) in set {
+                let v = vals.uv();
+                let val = if v8 {
+                    if v % 2 == 1 { Val::N((v - 1) / 2) } else { Val::S((v / 2) as u32) }
+                } else {
+                    Val::S(v as u32)
+                };
+                put(&mut tags, k, val);
+            }
+        } else {
+            let mut nums = false;
+            for &(k, v) in set {
+                match v {
+                    Some(s) => put(&mut tags, k, Val::S(s)),
+                    None => {
+                        nums = true;
+                        put(&mut tags, k, Val::S(u32::MAX));
+                    }
+                }
+            }
+            if nums {
+                for &(k, v) in set {
+                    if v.is_none() {
+                        let n = vals.uv();
+                        put(&mut tags, k, Val::N(n));
+                    }
+                }
+            }
+        }
+        let skipping = !keep(&strings, &tags);
+        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
+        let mut rec = Rec { t: t as u8, tags: Vec::new(), p: None, g: None, o: None };
+        if f & 32 != 0 {
+            c.first = true;
+            rec.g = c.geom();
+        } else {
+            if even {
+                px = down(px) + 2 * pts.sv();
+                py = down(py) + 2 * pts.sv();
+            } else {
+                px += pts.sv();
+                py += pts.sv();
+            }
+            cx = px;
+            cy = py;
+            rec.p = Some([px as f64 / Q, py as f64 / Q]);
+            if f & 4 != 0 {
+                for _ in 0..4 {
+                    boxes.sv();
+                }
+            }
+        }
+        let tl = (f >> 3) & 3;
+        if tl == 3 {
+            boxes.uv();
+        }
+        if water && tl == 1 {
+            boxes.uv();
+        }
+        if f & 64 != 0 {
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
+            rec.o = c.geom();
+        }
+        if f & 128 != 0 {
+            let k = members.uv();
+            for _ in 0..k {
+                members.uv();
+                members.sv();
+            }
+        }
+        if !skipping {
+            rec.tags = tags.clone();
+            recs.push(rec);
+        }
+    }
+    Tile { strings, recs }
+}
+
+fn down(v: i64) -> i64 {
+    2 * v.div_euclid(2)
+}
+
+struct Coords<'a, 'b> {
+    coords: &'a mut Rd<'b>,
+    shape: &'a mut Rd<'b>,
+    cx: &'a mut i64,
+    cy: &'a mut i64,
+    px: &'a mut i64,
+    py: &'a mut i64,
+    first: bool,
+    skipping: bool,
+}
+
+impl Coords<'_, '_> {
+    fn coord(&mut self, step: i64) -> Pt {
+        *self.cx += step * self.coords.sv();
+        *self.cy += step * self.coords.sv();
+        if self.first {
+            self.first = false;
+            *self.px = *self.cx;
+            *self.py = *self.cy;
+        }
+        [*self.cx as f64 / Q, *self.cy as f64 / Q]
+    }
+    fn line(&mut self) -> Vec<Pt> {
+        let u = self.shape.uv();
+        let (closed, coarse, k) = (u & 1 != 0, u & 2 != 0, (u / 8) as usize);
+        if u & 4 != 0 {
+            let angle = self.shape.uv() as i64;
+            self.coord(1);
+            let (x0, y0) = (*self.cx, *self.cy);
+            let d: Vec<i64> = (0..k.saturating_sub(2)).map(|_| self.coords.sv()).collect();
+            if self.skipping {
+                return Vec::new();
+            }
+            return square_ring(x0, y0, angle, &d);
+        }
+        let mut c = Vec::with_capacity(if closed { k + 1 } else { k });
+        for i in 0..k {
+            let p = self.coord(if coarse && i > 0 { 2 } else { 1 });
+            if !self.skipping {
+                c.push(p);
+            }
+        }
+        if closed && !self.skipping {
+            c.push(c[0]);
+        }
+        c
+    }
+    fn geom(&mut self) -> Option<Geom> {
+        let ty = self.shape.u8();
+        let g = match ty {
+            0 => Geom::Point(self.coord(1)),
+            1 | 3 => Geom::Line(ty, self.line()),
+            2 | 4 => {
+                let k = self.shape.uv();
+                Geom::Lines(ty, (0..k).map(|_| self.line()).collect())
+            }
+            5 => {
+                let k = self.shape.uv();
+                Geom::Polygons((0..k).map(|_| { let j = self.shape.uv(); (0..j).map(|_| self.line()).collect() }).collect())
+            }
+            6 => {
+                let k = self.shape.uv();
+                Geom::Collection((0..k).filter_map(|_| self.geom()).collect())
+            }
+            _ => panic!("goblin: geometry type {ty}"),
+        };
+        if self.skipping { None } else { Some(g) }
+    }
+}

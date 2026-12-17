@@ -1,7 +1,8 @@
 # The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
 # for byte; and so must its conversion to goblin-10 (tools/goblin/themed.mjs and
-# goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to). Either one changing without the other fails here. The GOB (Waterloo,
+# goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to), and so
+# must its name index (tools/goblin/names.mjs and goblin-rs names). Either one changing without the other fails here. The GOB (Waterloo,
 # 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
 # fixture in R2, goblin-fixture-waterloo-2.
 
@@ -16,6 +17,10 @@ on:
       - "js/core/area.js"
       - "js/goblin/**"
       - "js/core/filters.js"
+      - "js/core/pins.js"
+      - "js/core/streets.js"
+      - "js/core/distance.js"
+      - "js/plugins/within/index.js"
       - ".github/workflows/goblin-rs.yml"
   push:
     branches: [main]
@@ -26,6 +31,10 @@ on:
       - "js/core/area.js"
       - "js/goblin/**"
       - "js/core/filters.js"
+      - "js/core/pins.js"
+      - "js/core/streets.js"
+      - "js/core/distance.js"
+      - "js/plugins/within/index.js"
 
 permissions:
   contents: read
@@ -95,6 +104,20 @@ jobs:
         run: diff -r out/themed-js out/themed-rs
       - name: The same things, converted as goblin-rs ships them (libdeflate)
         run: node tools/goblin/samepack.mjs out/themed-js out/themed-ld
+      - name: Its name index both ways, the same byte for byte
+        run: |
+          node tools/goblin/names.mjs out/themed-js out/names-js > out/names-js.log
+          tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs > out/names-rs.log
+          tail -4 out/names-js.log
+          diff -r out/names-js out/names-rs
+      - name: The same in two areas, small stretches, parts and pages (several dictionaries, parts per stretch, lists of lists)
+        run: |
+          echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
+          export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8
+          node tools/goblin/names.mjs out/themed-js out/names-js2 > out/names-js2.log
+          tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
+          tail -4 out/names-js2.log
+          diff -r out/names-js2 out/names-rs2
       - name: A full disk stops the build at once
         run: |
           mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full

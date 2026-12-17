@@ -1,0 +1,1512 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// tools/goblin/names.mjs in Rust: a themed sidecar's name index (#334), the same files to the
+// byte (CI's "same" job checks it). See names.mjs for what's in it; its comments say why,
+// these say only where the Rust differs.
+//   goblin-rs names SIDECAR_DIR OUTDIR
+// The same environment: AREAS, AREAS_ONLY, BBOX, JOBS, PART_MAX, STRETCH_RAW, PAGE.
+// Needs the zstd command (each stretch's dictionary, trained as names.mjs trains it) and,
+// for names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
+// segmenter splits 7% of them otherwise), a node process per thread asked for each.
+
+use crate::jsmath;
+use crate::json;
+use crate::themes::{js_cmp, norm};
+use crate::tiledec::{self, Geom, Rec, Tile};
+use rayon::prelude::*;
+use regex::Regex;
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::cmp::Ordering;
+use std::fmt::Write as _;
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::fs::FileExt;
+use std::sync::LazyLock;
+use std::time::Instant;
+
+type Pt = [f64; 2];
+const PI: f64 = std::f64::consts::PI;
+
+// js/goblin/names.js's.
+const NAMED_BLOCKS: usize = 256;
+const BLOCK: usize = 8000;
+const PAGE_DEFAULT: usize = 128;
+const TOP_ZOOMS: [u32; 3] = [8, 10, 12];
+const LOCAL_ZOOM: u32 = 10;
+const KIND_KEYS: [&str; 20] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building"];
+const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
+const KEYS: char = '\u{1}';
+const NEAR: i64 = 200;
+const SPAN: i64 = 2000;
+const GRID: f64 = 0.002;
+const DICT: usize = 32768;
+const SAMPLES: usize = 2000;
+const SAMPLES_MIN: usize = 64;
+const LEVEL: i32 = 9;
+const KIND_MIN: usize = 20;
+const KIND_EVERY: usize = 20;
+
+fn codec_of(format: &str) -> Option<u32> {
+    Some(match format {
+        "goblin-6" => 5,
+        "goblin-7" => 6,
+        "goblin-8" => 7,
+        "goblin-9" | "goblin-10" => 8,
+        _ => return None,
+    })
+}
+
+// ---------- JS's string semantics ----------
+
+/// JS's WhiteSpace and LineTerminator (trim, \s).
+fn js_ws(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
+}
+fn js_trim(s: &str) -> &str {
+    s.trim_matches(js_ws)
+}
+/// names.mjs clean: tabs and newlines as a space, trimmed.
+fn clean(v: &str) -> String {
+    let mut out = String::with_capacity(v.len());
+    let mut run = false;
+    for c in v.chars() {
+        if matches!(c, '\t' | '\n' | '\r') {
+            if !run {
+                out.push(' ');
+            }
+            run = true;
+        } else {
+            out.push(c);
+            run = false;
+        }
+    }
+    js_trim(&out).to_string()
+}
+fn utf16_len(s: &str) -> usize {
+    s.chars().map(char::len_utf16).sum()
+}
+/// JS's string order (UTF-16 code units), quickly: UTF-8's byte order but where one is in
+/// U+E000–U+FFFF and the other past U+FFFF.
+fn cmp16(a: &str, b: &str) -> Ordering {
+    let (x, y) = (a.as_bytes(), b.as_bytes());
+    let n = x.len().min(y.len());
+    let mut i = 0;
+    while i < n && x[i] == y[i] {
+        i += 1;
+    }
+    if i == n {
+        return x.len().cmp(&y.len());
+    }
+    let (c, d) = (x[i], y[i]);
+    // (A difference in a continuation byte: the same lead byte, so the same kind.)
+    if (c >= 0xee && d >= 0xee) && ((c >= 0xf0) != (d >= 0xf0)) && c & 0xc0 == 0xc0 && d & 0xc0 == 0xc0 {
+        return if c >= 0xf0 { Ordering::Less } else { Ordering::Greater };
+    }
+    c.cmp(&d)
+}
+
+// ---------- js/goblin/names.js ----------
+
+static CJK: LazyLock<Regex> = LazyLock::new(|| Regex::new("[\u{3040}-\u{30ff}\u{3400}-\u{9fff}\u{f900}-\u{faff}\u{ac00}-\u{d7af}]").unwrap());
+
+/// nameKeys: from each word on; text with CJK in it, from each word Intl.Segmenter finds.
+fn name_keys(v: &str) -> Vec<String> {
+    let t = norm(v);
+    if t.is_empty() {
+        return Vec::new();
+    }
+    if CJK.is_match(&t) {
+        return segment(&t);
+    }
+    let ws: Vec<&str> = t.split(' ').collect();
+    let mut out: Vec<String> = Vec::with_capacity(ws.len());
+    for i in 0..ws.len() {
+        let k = ws[i..].join(" ");
+        if !out.contains(&k) {
+            out.push(k);
+        }
+    }
+    out
+}
+
+// Intl.Segmenter("ja"), as names.js uses it: a node process per thread, a line each way.
+const SEGMENTER: &str = r#"const seg = new Intl.Segmenter("ja", { granularity: "word" });
+require("readline").createInterface({ input: process.stdin }).on("line", (t) => {
+  const out = new Set();
+  for (const g of seg.segment(t)) if (g.isWordLike) out.add(t.slice(g.index).trim());
+  process.stdout.write([...out].join("\t") + "\n");
+});"#;
+struct Segmenter {
+    _child: std::process::Child,
+    to: std::process::ChildStdin,
+    from: BufReader<std::process::ChildStdout>,
+}
+thread_local! {
+    static SEG: std::cell::RefCell<Option<Segmenter>> = const { std::cell::RefCell::new(None) };
+}
+fn segment(t: &str) -> Vec<String> {
+    SEG.with(|s| {
+        let mut s = s.borrow_mut();
+        let seg = s.get_or_insert_with(|| {
+            let node = std::env::var("NODE").unwrap_or_else(|_| "node".into());
+            let mut child = std::process::Command::new(&node)
+                .args(["-e", SEGMENTER])
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap_or_else(|e| fail(&format!("names: needs node ({node}), for Intl.Segmenter's words of Japanese and Chinese names: {e}")));
+            let to = child.stdin.take().unwrap();
+            let from = BufReader::new(child.stdout.take().unwrap());
+            Segmenter { _child: child, to, from }
+        });
+        writeln!(seg.to, "{t}").and_then(|_| seg.to.flush()).unwrap_or_else(|e| fail(&format!("names: node's segmenter: {e}")));
+        let mut line = String::new();
+        if seg.from.read_line(&mut line).unwrap_or(0) == 0 {
+            fail("names: node's segmenter stopped");
+        }
+        let line = line.strip_suffix('\n').unwrap_or(&line);
+        if line.is_empty() { Vec::new() } else { line.split('\t').map(String::from).collect() }
+    })
+}
+
+/// keyStreet: each word's first letter in capitals.
+fn key_street(k: &str) -> String {
+    let mut out = String::with_capacity(k.len());
+    let mut at_start = true;
+    for c in k.chars() {
+        if at_start && !js_ws(c) {
+            out.extend(c.to_uppercase());
+        } else {
+            out.push(c);
+        }
+        at_start = js_ws(c);
+    }
+    out
+}
+
+/// cellCorner("z/x/y"): its west and south, in 1e-5°.
+fn cell_corner(cell: &str) -> (i64, i64) {
+    let mut it = cell.split('/').map(|v| v.parse::<f64>().unwrap());
+    let (z, x, y) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
+    let n = 2f64.powi(z as i32);
+    let cx = jsmath::round((x / n) * 360e5 - 180e5);
+    let cy = jsmath::round((jsmath::atan(libm::sinh(PI * (1.0 - (2.0 * (y + 1.0)) / n))) * 180e5) / PI);
+    (cx as i64, cy as i64)
+}
+
+/// cellOf([lng, lat], zoom): "x/y".
+fn cell_of(lng: f64, lat: f64, zoom: u32) -> String {
+    let n = 2f64.powi(zoom as i32);
+    let r = (lat.min(85.0).max(-85.0) * PI) / 180.0;
+    let x = (((lng + 180.0) / 360.0) * n).floor().max(0.0).min(n - 1.0);
+    let y = (((1.0 - libm::log(libm::tan(r) + 1.0 / jsmath::cos(r)) / PI) / 2.0) * n).floor().max(0.0).min(n - 1.0);
+    format!("{}/{}", x as i64, y as i64)
+}
+
+/// placeScore(nameFeature(row)), of a row's flags, kind, area and place (1e-5°).
+fn place_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
+    let known = if flags & 1 != 0 { 4.0 } else { 0.0 };
+    let (k, v) = kind.split_once('=').unwrap_or(("", ""));
+    let mut m2 = 0.0;
+    if area != 0 {
+        // (pins.js areaOf, of the square nameFeature makes round the point.)
+        let (x, y) = (x as f64 / 1e5, y as f64 / 1e5);
+        let half = 2f64.powi(area as i32).sqrt() / 2.0;
+        let (dy, dx) = (half / 110540.0, half / (111320.0 * jsmath::cos((y * PI) / 180.0)));
+        let xs = [x - dx, x + dx, x + dx, x - dx, x - dx];
+        let ys = [y - dy, y - dy, y + dy, y + dy, y - dy];
+        let (w, e) = (xs.iter().cloned().fold(f64::INFINITY, f64::min), xs.iter().cloned().fold(f64::NEG_INFINITY, f64::max));
+        let (s, n) = (ys.iter().cloned().fold(f64::INFINITY, f64::min), ys.iter().cloned().fold(f64::NEG_INFINITY, f64::max));
+        m2 = (e - w) * 111320.0 * jsmath::cos((((s + n) / 2.0) * PI) / 180.0) * (n - s) * 110540.0;
+    }
+    let size = (libm::log10(m2.max(1.0)) - 2.0).max(0.0) * 0.75;
+    known + kind_weight(k, v) + size
+}
+
+fn kind_weight(k: &str, v: &str) -> f64 {
+    if v.is_empty() {
+        return 0.0;
+    }
+    let one = |list: &[&str]| list.contains(&v);
+    let w3 = match k {
+        "amenity" => one(&["university", "college", "hospital", "library", "townhall", "arts_centre", "theatre", "stadium"]),
+        "tourism" => one(&["museum", "attraction", "zoo", "theme_park", "gallery"]),
+        "leisure" => one(&["park", "nature_reserve", "stadium", "golf_course", "marina"]),
+        "railway" => one(&["station"]),
+        "aeroway" => one(&["aerodrome"]),
+        "historic" => true,
+        "boundary" => one(&["protected_area"]),
+        _ => false,
+    };
+    if w3 {
+        return 3.0;
+    }
+    let w15 = match k {
+        "amenity" => one(&["school", "community_centre", "place_of_worship", "cinema", "marketplace"]),
+        "shop" => one(&["mall", "supermarket", "department_store"]),
+        "leisure" => one(&["sports_centre", "playground", "pitch", "garden"]),
+        "landuse" => one(&["retail", "education"]),
+        "tourism" => one(&["hotel"]),
+        "place" => true,
+        _ => false,
+    };
+    if w15 { 1.5 } else { 0.0 }
+}
+
+fn fail(msg: &str) -> ! {
+    eprintln!("{msg}");
+    std::process::exit(1);
+}
+
+/// pins.js houseNumbers: "35", "12B" → ["12b"], "404,406" or "404;406", "404-408" (each, at most 50).
+fn house_numbers(value: &str) -> Vec<String> {
+    let low = value.to_lowercase();
+    // (split(/\s*[,;]\s*/).)
+    let mut parts: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut skip_ws = false;
+    for c in low.chars() {
+        if skip_ws && js_ws(c) {
+            continue;
+        }
+        skip_ws = false;
+        if c == ',' || c == ';' {
+            let keep = cur.trim_end_matches(js_ws).len();
+            cur.truncate(keep);
+            parts.push(std::mem::take(&mut cur));
+            skip_ws = true;
+        } else {
+            cur.push(c);
+        }
+    }
+    parts.push(cur);
+    let mut out = Vec::new();
+    for part in parts {
+        if let Some((a, b)) = range_of(&part) {
+            let (a, b) = (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap());
+            if b > a && b - a <= 50.0 {
+                let mut n = a;
+                while n <= b {
+                    let mut s = String::new();
+                    json::num(&mut s, n);
+                    out.push(s);
+                    n += 1.0;
+                }
+                continue;
+            }
+        }
+        if !part.is_empty() {
+            out.push(part.chars().filter(|&c| !js_ws(c)).collect());
+        }
+    }
+    out
+}
+/// /^(\d+)\s*-\s*(\d+)$/
+fn range_of(s: &str) -> Option<(&str, &str)> {
+    let a_end = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+    if a_end == 0 {
+        return None;
+    }
+    let rest = s[a_end..].trim_start_matches(js_ws).strip_prefix('-')?.trim_start_matches(js_ws);
+    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((&s[..a_end], rest))
+}
+
+// ---------- where a place is (names.mjs whereFinder, js/core/streets.js nearStreets) ----------
+
+static STREET_HW: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service)$").unwrap());
+static MALL_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)\b(mall|centre|center|plaza|square|shops|shoppes|market|galleria|outlets?|place|commons|crossing|town centre|marketplace|arcade)\b").unwrap());
+fn mall_phrase(name: &str) -> String {
+    if MALL_WORDS.is_match(name) { name.to_string() } else { format!("{name} mall") }
+}
+
+/// js/core/area.js inArea([x, y], [g]): its box, then an odd count of crossings over all its rings.
+fn in_area(x: f64, y: f64, g: &Geom, b: &[f64; 4]) -> bool {
+    if x < b[0] || x > b[2] || y < b[1] || y > b[3] {
+        return false;
+    }
+    let rings: Vec<&Vec<Pt>> = match g {
+        Geom::Lines(_, rs) => rs.iter().collect(),
+        Geom::Polygons(ps) => ps.iter().flatten().collect(),
+        _ => return false,
+    };
+    let mut inside = false;
+    for ring in rings {
+        let n = ring.len();
+        let mut j = n.wrapping_sub(1);
+        for i in 0..n {
+            let ([xi, yi], [xj, yj]) = (ring[i], ring[j]);
+            if yi != yj && (yi > y) != (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi {
+                inside = !inside;
+            }
+            j = i;
+        }
+    }
+    inside
+}
+
+struct Street<'a> {
+    name: String,
+    g: &'a Geom,
+}
+
+struct Where<'a> {
+    malls: Vec<(String, &'a Geom, [f64; 4])>,
+    streets: Vec<Street<'a>>,
+    grid: FxHashMap<(i64, i64), Vec<usize>>,
+}
+
+fn box_of_geom(g: &Geom) -> [f64; 4] {
+    let (mut w, mut s, mut e, mut n) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+    g.walk(&mut |p| {
+        w = w.min(p[0]);
+        e = e.max(p[0]);
+        s = s.min(p[1]);
+        n = n.max(p[1]);
+    });
+    [w, s, e, n]
+}
+
+fn lines_of(g: &Geom) -> Vec<&Vec<Pt>> {
+    match g {
+        Geom::Line(_, l) => vec![l],
+        Geom::Lines(_, ls) => ls.iter().collect(),
+        _ => vec![],
+    }
+}
+
+impl<'a> Where<'a> {
+    fn new(chunks: &'a [Tile]) -> Self {
+        let mut wh = Where { malls: Vec::new(), streets: Vec::new(), grid: FxHashMap::default() };
+        for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+            let Some(g) = &r.g else { continue };
+            let Some(name) = tile.get(r, "name").filter(|v| !v.is_empty()) else { continue };
+            if tile.get(r, "shop").is_some_and(|v| v == "mall") && g.is_polygon() {
+                wh.malls.push((mall_phrase(&clean(&name)), g, box_of_geom(g)));
+            }
+            if !STREET_HW.is_match(&tile.get(r, "highway").unwrap_or_default()) || !g.is_line() {
+                continue;
+            }
+            let k = wh.streets.len();
+            wh.streets.push(Street { name: clean(&name), g });
+            let mut cells: Vec<(i64, i64)> = Vec::new();
+            let mut seen: FxHashSet<(i64, i64)> = FxHashSet::default();
+            for line in lines_of(g) {
+                for i in 0..line.len() {
+                    let (a, b) = (line[i], line[(i + 1).min(line.len() - 1)]);
+                    let n = (jsmath::hypot(b[0] - a[0], b[1] - a[1]) / (GRID / 2.0)).ceil().max(1.0) as i64;
+                    for kk in 0..=n {
+                        let x = a[0] + ((b[0] - a[0]) * kk as f64) / n as f64;
+                        let y = a[1] + ((b[1] - a[1]) * kk as f64) / n as f64;
+                        let c = ((x / GRID).floor() as i64, (y / GRID).floor() as i64);
+                        if seen.insert(c) {
+                            cells.push(c);
+                        }
+                    }
+                }
+            }
+            for c in cells {
+                wh.grid.entry(c).or_default().push(k);
+            }
+        }
+        wh
+    }
+    fn of(&self, x: f64, y: f64) -> String {
+        if let Some((phrase, _, _)) = self.malls.iter().find(|(_, g, b)| in_area(x, y, g, b)) {
+            return format!("in {phrase}");
+        }
+        let (cx, cy) = ((x / GRID).floor() as i64, (y / GRID).floor() as i64);
+        let mut near: Vec<usize> = Vec::new();
+        for i in -1..=1 {
+            for j in -1..=1 {
+                for &k in self.grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                    if !near.contains(&k) {
+                        near.push(k);
+                    }
+                }
+            }
+        }
+        if near.is_empty() { String::new() } else { near_streets(x, y, near.iter().map(|&k| &self.streets[k])) }
+    }
+}
+
+const R: f64 = 6371008.8;
+const NEAR_M: f64 = 150.0;
+const MEET_M: f64 = 20.0;
+
+/// js/core/distance.js distanceTo, for a line's geometry.
+fn distance_to(o: Pt, g: &Geom) -> f64 {
+    let kx = (PI / 180.0) * R * jsmath::cos((o[1] * PI) / 180.0);
+    let ky = (PI / 180.0) * R;
+    let to_line = |cs: &[Pt]| -> f64 {
+        let pts: Vec<Pt> = cs.iter().map(|p| [(p[0] - o[0]) * kx, (p[1] - o[1]) * ky]).collect();
+        if pts.len() == 1 {
+            return jsmath::hypot(pts[0][0], pts[0][1]);
+        }
+        let mut m = f64::INFINITY;
+        for i in 1..pts.len() {
+            let (a, b) = (pts[i - 1], pts[i]);
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = dx * dx + dy * dy;
+            let t = if len != 0.0 { 0f64.max(1f64.min(-(a[0] * dx + a[1] * dy) / len)) } else { 0.0 };
+            m = js_min(m, jsmath::hypot(a[0] + t * dx, a[1] + t * dy));
+        }
+        m
+    };
+    match g {
+        Geom::Line(_, l) => to_line(l),
+        Geom::Lines(_, ls) => ls.iter().map(|l| to_line(l)).fold(f64::INFINITY, js_min),
+        _ => f64::INFINITY,
+    }
+}
+fn js_min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() { f64::NAN } else { a.min(b) }
+}
+
+// streets.js segToPoint and segsMeet.
+fn seg_to_point(p: Pt, a: Pt, b: Pt) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 != 0.0 { 0f64.max(1f64.min(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) } else { 0.0 };
+    jsmath::hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+}
+fn sign(v: f64) -> f64 {
+    if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { v }
+}
+fn segs_meet(a: Pt, b: Pt, c: Pt, d: Pt, m: f64) -> bool {
+    let side = |p: Pt, q: Pt, r: Pt| sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    if side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0 {
+        return true;
+    }
+    [seg_to_point(a, c, d), seg_to_point(b, c, d), seg_to_point(c, a, b), seg_to_point(d, a, b)].into_iter().fold(f64::INFINITY, js_min) <= m
+}
+
+/// nearStreets(point, streets): "near A", "near A & B", or "".
+fn near_streets<'a>(x: f64, y: f64, streets: impl Iterator<Item = &'a Street<'a>>) -> String {
+    let point = [x, y];
+    let mut by_name: Vec<(&str, f64, Vec<&Geom>)> = Vec::new();
+    for f in streets {
+        let m = distance_to(point, f.g);
+        if m > NEAR_M {
+            continue;
+        }
+        match by_name.iter_mut().find(|(n, _, _)| *n == f.name) {
+            Some(s) => {
+                s.1 = js_min(s.1, m);
+                s.2.push(f.g);
+            }
+            None => by_name.push((&f.name, m, vec![f.g])),
+        }
+    }
+    by_name.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(Ordering::Equal));
+    if by_name.is_empty() {
+        return String::new();
+    }
+    let lower = |s: &str| s.to_lowercase();
+    let first0 = lower(by_name[0].0);
+    let plain = by_name.iter().find(|(name, _, _)| *name != by_name[0].0 && first0.contains(&lower(name)));
+    let (first, _, lines) = plain.unwrap_or(&by_name[0]);
+    let k = 111320.0;
+    let kx = k * jsmath::cos((point[1] * PI) / 180.0);
+    let xy = |p: &Pt| [(p[0] - point[0]) * kx, (p[1] - point[1]) * k];
+    // (A MultiLineString's: none. streets.js maps its lines as points, NaN.)
+    let segs = |gs: &[&Geom]| -> Vec<(Pt, Pt)> {
+        let mut out = Vec::new();
+        for g in gs {
+            if let Geom::Line(_, l) = g {
+                let ps: Vec<Pt> = l.iter().map(xy).collect();
+                for i in 1..ps.len() {
+                    if seg_to_point([0.0, 0.0], ps[i - 1], ps[i]) <= 2.0 * NEAR_M {
+                        out.push((ps[i - 1], ps[i]));
+                    }
+                }
+            }
+        }
+        out
+    };
+    let mine = segs(lines);
+    let same = |a: &str, b: &str| {
+        let (a, b) = (lower(a), lower(b));
+        a.contains(&b) || b.contains(&a)
+    };
+    let cross = by_name[1..].iter().find(|(name, _, ls)| !same(name, first) && segs(ls).iter().any(|&(a, b)| mine.iter().any(|&(c, d)| segs_meet(a, b, c, d, MEET_M))));
+    match cross {
+        Some((c, _, _)) => format!("near {first} & {c}"),
+        None => format!("near {first}"),
+    }
+}
+
+// ---------- a tile's rows (names.mjs rowsOf) ----------
+
+/// Rows of a tile: [names, addresses, lines], as names.mjs's.
+#[derive(Default)]
+struct Rows {
+    names: Vec<String>,
+    addrs: Vec<String>,
+    lines: Vec<String>,
+}
+
+fn keep_rec(strings: &[String], tags: &[(u32, tiledec::Val)]) -> bool {
+    tags.iter().any(|(k, _)| {
+        let k = strings[*k as usize].as_str();
+        NAMES.contains(&k) || k == "addr:housenumber"
+    })
+}
+
+/// pins.js's "named" filter (js/core/filters.js): a place pins suggest.
+fn suggestable(tile: &Tile, r: &Rec) -> bool {
+    let get = |k: &str| tile.get(r, k);
+    let truthy = |k: &str| get(k).is_some_and(|v| !v.is_empty());
+    let ty = get("type");
+    let ty = ty.as_deref();
+    let boundary = get("boundary");
+    (get("name").is_some() || get("brand").is_some())
+        && !truthy("highway")
+        && !(boundary.as_deref().is_some_and(|b| !b.is_empty()) && !matches!(boundary.as_deref(), Some("protected_area" | "national_park")))
+        && !matches!(get("public_transport").as_deref(), Some("platform" | "stop_position"))
+        && !(r.t != 0 && (truthy("waterway") || truthy("railway")))
+        && !(r.t == 2 && matches!(ty, Some("network" | "route_master" | "superroute" | "site" | "group" | "timezone_master" | "collection" | "watershed" | "land_area" | "defaults" | "treaty")))
+        && !(r.t == 2 && matches!(ty, Some("route" | "boundary")))
+}
+
+fn rows_of(chunks: &[Tile]) -> Rows {
+    let wh = Where::new(chunks);
+    let mut out = Rows::default();
+    for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+        let get = |k: &str| tile.get(r, k);
+        let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
+        if matches!(get("type").as_deref(), Some("route" | "route_master")) {
+            continue;
+        }
+        // placeOf: its own point, else its shape's box's middle; that box's m² (a polygon's).
+        let g = r.g.as_ref().or(r.o.as_ref());
+        let (p, m2) = match g {
+            None => match r.p {
+                Some(p) => (p, 0.0),
+                None => continue,
+            },
+            Some(g) => {
+                let [w, s, e, n] = box_of_geom(g);
+                let m2 = if g.is_polygon() { (e - w) * 111320.0 * jsmath::cos((((s + n) / 2.0) * PI) / 180.0) * (n - s) * 110540.0 } else { 0.0 };
+                (r.p.unwrap_or([(w + e) / 2.0, (s + n) / 2.0]), m2)
+            }
+        };
+        let (x, y) = (jsmath::round(p[0] * 1e5) as i64, jsmath::round(p[1] * 1e5) as i64);
+        let mut values: Vec<String> = Vec::new();
+        for k in NAMES {
+            if let Some(v) = get(k) {
+                for s in v.split(';') {
+                    let s = clean(s);
+                    if !s.is_empty() && !values.contains(&s) {
+                        values.push(s);
+                    }
+                }
+            }
+        }
+        if !values.is_empty() {
+            let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
+            let kind = KIND_KEYS.iter().find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default();
+            let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
+            let ok = suggestable(tile, r);
+            let area = if m2 > 1.0 { jsmath::round(libm::log2(m2)) as i64 } else { 0 };
+            let addr = match (truthy("addr:housenumber"), truthy("addr:street")) {
+                (Some(h), Some(s)) => format!("{} {}", clean(&h).replace(' ', ""), clean(&s)),
+                _ => String::new(),
+            };
+            let where_ = if ok && addr.is_empty() { clean(&wh.of(p[0], p[1])) } else { String::new() };
+            let lbox = g.filter(|g| g.is_line()).map(|g| box_of_geom(g).map(|v| jsmath::round(v * 1e5) as i64));
+            for v in &values {
+                let also = if *v == primary { "" } else { v.as_str() };
+                let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{x}\t{y}", known | if ok { 2 } else { 0 });
+                let keys = name_keys(v);
+                if let Some(b) = lbox {
+                    if !keys.is_empty() {
+                        let ks: Vec<&str> = keys.iter().map(|k| k.as_str()).collect();
+                        out.lines.push(format!("{}\t{row}\t{}\t{}\t{}\t{}", ks.join(&KEYS.to_string()), b[0], b[1], b[2], b[3]));
+                    }
+                } else {
+                    for key in keys {
+                        out.names.push(format!("{key}\t{row}"));
+                    }
+                }
+            }
+        }
+        let hn = truthy("addr:housenumber");
+        let street = truthy("addr:street").or_else(|| truthy("addr:place"));
+        if let (Some(hn), Some(street)) = (hn, street) {
+            let (number, st, city) = (clean(&hn), clean(&street), clean(&get("addr:city").filter(|v| !v.is_empty()).unwrap_or_default()));
+            let plain = norm(&street);
+            for num in house_numbers(&hn) {
+                out.addrs.push(format!("{num} {plain}\t{number}\t{st}\t{city}\t{x}\t{y}"));
+            }
+        }
+    }
+    out
+}
+
+// ---------- an area's rows ----------
+
+/// The last two tab-separated fields' starts: (x's tab, y's tab).
+fn last_two_tabs(r: &str) -> (usize, usize) {
+    let y = r.rfind('\t').unwrap();
+    let x = r[..y].rfind('\t').unwrap();
+    (x, y)
+}
+fn int(s: &str) -> i64 {
+    s.parse::<i64>().unwrap_or_else(|_| panic!("names: not a whole number: {s:?}"))
+}
+
+/// names.mjs dedupe: of sorted rows, those alike but for their place within ~300 m, once.
+fn dedupe(rows: Vec<String>) -> Vec<String> {
+    let mut out = Vec::with_capacity(rows.len());
+    let mut head: Option<String> = None;
+    let mut seen: FxHashSet<(i64, i64)> = FxHashSet::default();
+    for r in rows {
+        let (x, y) = last_two_tabs(&r);
+        let k = (jsmath::round(int(&r[x + 1..y]) as f64 / 300.0) as i64, jsmath::round(int(&r[y + 1..]) as f64 / 300.0) as i64);
+        if head.as_deref() != Some(&r[..x]) {
+            head = Some(r[..x].to_string());
+            seen.clear();
+        }
+        if seen.insert(k) {
+            out.push(r);
+        }
+    }
+    out
+}
+
+/// names.mjs mergeLines: a line's pieces near each other as one row per SPAN square.
+fn merge_lines(lines: &[String]) -> Vec<String> {
+    struct Piece<'a> {
+        row: &'a str,
+        x: i64,
+        y: i64,
+        b: [i64; 4],
+    }
+    let mut order: Vec<Vec<Piece>> = Vec::new();
+    let mut groups: FxHashMap<&str, usize> = FxHashMap::default();
+    for r in lines {
+        let tabs: Vec<usize> = r.match_indices('\t').map(|(i, _)| i).collect();
+        let n = tabs.len() + 1; // fields
+        let field = |i: usize| -> &str {
+            let a = if i == 0 { 0 } else { tabs[i - 1] + 1 };
+            let b = if i == n - 1 { r.len() } else { tabs[i] };
+            &r[a..b]
+        };
+        let k = &r[..tabs[6]];
+        let g = *groups.entry(k).or_insert_with(|| {
+            order.push(Vec::new());
+            order.len() - 1
+        });
+        order[g].push(Piece { row: &r[..tabs[n - 5]], x: int(field(n - 6)), y: int(field(n - 5)), b: [int(field(n - 4)), int(field(n - 3)), int(field(n - 2)), int(field(n - 1))] });
+    }
+    let mut out = Vec::new();
+    for mut ps in order {
+        ps.sort_by_key(|p| p.b[0]);
+        let mut up: Vec<usize> = (0..ps.len()).collect();
+        fn root(up: &mut [usize], i: usize) -> usize {
+            if up[i] == i {
+                return i;
+            }
+            let r = root(up, up[i]);
+            up[i] = r;
+            r
+        }
+        for i in 0..ps.len() {
+            let mut j = i + 1;
+            while j < ps.len() && ps[j].b[0] <= ps[i].b[2] + NEAR {
+                let (a, b) = (ps[i].b, ps[j].b);
+                if b[1] <= a[3] + NEAR && a[1] <= b[3] + NEAR {
+                    let (rj, ri) = (root(&mut up, j), root(&mut up, i));
+                    up[rj] = ri;
+                }
+                j += 1;
+            }
+        }
+        // Chains in the order of their first piece; in each, its pieces by square, in order.
+        let mut chains: Vec<(usize, Vec<usize>)> = Vec::new();
+        let mut at: FxHashMap<usize, usize> = FxHashMap::default();
+        for i in 0..ps.len() {
+            let r = root(&mut up, i);
+            let c = *at.entry(r).or_insert_with(|| {
+                chains.push((r, Vec::new()));
+                chains.len() - 1
+            });
+            chains[c].1.push(i);
+        }
+        for (_, chain) in chains {
+            let mut cells: Vec<((i64, i64), Vec<usize>)> = Vec::new();
+            for &i in &chain {
+                let c = (ps[i].x.div_euclid(SPAN), ps[i].y.div_euclid(SPAN));
+                match cells.iter_mut().find(|(k, _)| *k == c) {
+                    Some(e) => e.1.push(i),
+                    None => cells.push((c, vec![i])),
+                }
+            }
+            for (_, c) in cells {
+                let w = c.iter().map(|&i| ps[i].b[0]).min().unwrap();
+                let s = c.iter().map(|&i| ps[i].b[1]).min().unwrap();
+                let e = c.iter().map(|&i| ps[i].b[2]).max().unwrap();
+                let n = c.iter().map(|&i| ps[i].b[3]).max().unwrap();
+                let (mx, my) = ((w + e) as f64 / 2.0, (s + n) as f64 / 2.0);
+                let d = |i: usize| jsmath::hypot(ps[i].x as f64 - mx, ps[i].y as f64 - my);
+                let mut best = c[0];
+                for &i in &c[1..] {
+                    if d(i) < d(best) {
+                        best = i;
+                    }
+                }
+                out.push(ps[best].row.to_string());
+            }
+        }
+    }
+    out
+}
+
+fn sort16(v: &mut [String]) {
+    v.par_sort_unstable_by(|a, b| cmp16(a, b));
+}
+
+/// The kinds of the most names, commonest first (at most 36²), and their codes.
+struct Kinds {
+    list: Option<Vec<String>>,
+    code: FxHashMap<String, String>,
+}
+fn count_kinds(count: &mut FxHashMap<String, usize>, rows: &[String]) {
+    for r in rows {
+        if let Some(k) = r.split('\t').nth(3).filter(|k| !k.is_empty()) {
+            *count.entry(k.to_string()).or_default() += 1;
+        }
+    }
+}
+fn base36(mut n: usize) -> String {
+    let d = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut s = Vec::new();
+    loop {
+        s.push(d[n % 36]);
+        n /= 36;
+        if n == 0 {
+            break;
+        }
+    }
+    s.reverse();
+    String::from_utf8(s).unwrap()
+}
+fn set_kinds(kinds: &mut Kinds, count: FxHashMap<String, usize>, min: usize) {
+    let mut list: Vec<(String, usize)> = count.into_iter().filter(|(_, n)| *n >= min).collect();
+    list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| js_cmp(&a.0, &b.0)));
+    list.truncate(36 * 36);
+    kinds.code = list.iter().enumerate().map(|(i, (k, _))| (k.clone(), base36(i))).collect();
+    kinds.list = Some(list.into_iter().map(|(k, _)| k).collect());
+}
+
+// ---------- writing ----------
+
+struct Table {
+    name: &'static str,
+    out: String,
+    parts: Vec<(String, u64, Option<(u64, u64)>)>,
+    blocks: Vec<(String, u64, u64)>,
+    file: Option<std::fs::File>,
+    at: u64,
+    dict_at: Option<(u64, u64)>,
+    rows: usize,
+    dicts: usize,
+}
+
+struct Cfg {
+    part_max: u64,
+    stretch_raw: f64,
+    page: usize,
+    jobs: usize,
+}
+
+impl Table {
+    fn new(name: &'static str, out: &str) -> Self {
+        Table { name, out: out.to_string(), parts: Vec::new(), blocks: Vec::new(), file: None, at: 0, dict_at: None, rows: 0, dicts: 0 }
+    }
+    fn new_part(&mut self) {
+        let file = if self.parts.is_empty() { format!("{}.bin", self.name) } else { format!("{}.{}.bin", self.name, self.parts.len()) };
+        self.file = Some(std::fs::File::create(format!("{}/{file}", self.out)).unwrap_or_else(|e| fail(&format!("names: {}/{file}: {e}", self.out))));
+        self.parts.push((file, self.at, self.dict_at));
+    }
+    fn put(&mut self, buf: &[u8], cfg: &Cfg) -> (u64, u64) {
+        let start = self.parts.last().map(|p| p.1).unwrap_or(0);
+        if self.file.is_none() || (self.at > start && self.at + buf.len() as u64 - start > cfg.part_max) {
+            self.new_part();
+        }
+        self.file.as_mut().unwrap().write_all(buf).unwrap_or_else(|e| fail(&format!("names: writing {}: {e}", self.name)));
+        let o = self.at;
+        self.at += buf.len() as u64;
+        (o, buf.len() as u64)
+    }
+    /// An area's rows, in stretches of blocks as alike in number as can be, each with its
+    /// dictionary (JOBS trained side by side), in a part of its own.
+    fn add(&mut self, pre: &str, rows: &[String], kinds: &Kinds, cfg: &Cfg) {
+        self.rows += rows.len();
+        let blocks = blocks_of(self.name, rows, pre, kinds);
+        if blocks.is_empty() {
+            return;
+        }
+        let raw: usize = blocks.iter().map(|b| b.2).sum();
+        let count = blocks.len();
+        let per = count.div_ceil((jsmath::round(raw as f64 / cfg.stretch_raw) as usize).max(1));
+        let runs: Vec<&[(String, String, usize)]> = blocks.chunks(per).collect();
+        // (Every stretch's dictionary trained side by side, then its blocks compressed, all
+        // at once: written in order, the same bytes as one at a time.)
+        let dicts: Vec<Option<Vec<u8>>> = runs.par_iter().map(|run| train(run)).collect();
+        let done: Vec<Vec<Vec<u8>>> = runs
+            .par_iter()
+            .zip(dicts.par_iter())
+            .map(|(run, dict)| {
+                run.par_iter()
+                    .map_init(
+                        || match dict {
+                            Some(d) => zstd::bulk::Compressor::with_dictionary(LEVEL, d).unwrap(),
+                            None => zstd::bulk::Compressor::new(LEVEL).unwrap(),
+                        },
+                        |c, (_, text, _)| c.compress(text.as_bytes()).unwrap(),
+                    )
+                    .collect()
+            })
+            .collect();
+        for ((run, dict), bufs) in runs.iter().zip(dicts).zip(done) {
+            self.stretch(run, dict, bufs, cfg);
+        }
+    }
+    /// A stretch of blocks: a part of its own, its dictionary first.
+    fn stretch(&mut self, run: &[(String, String, usize)], dict: Option<Vec<u8>>, bufs: Vec<Vec<u8>>, cfg: &Cfg) {
+        self.dict_at = None;
+        self.new_part();
+        if let Some(d) = &dict {
+            let at = self.put(&crate::gzip::gzip(d, 9), cfg);
+            self.dict_at = Some(at);
+            self.parts.last_mut().unwrap().2 = Some(at);
+            self.dicts += 1;
+        }
+        for ((first, _, _), buf) in run.iter().zip(bufs) {
+            let (o, n) = self.put(&buf, cfg);
+            self.blocks.push((first.clone(), o, n));
+        }
+    }
+    /// Pages of [first key, offset, length] per block, and lists of them while more than PAGE.
+    fn finish(mut self, cfg: &Cfg) -> String {
+        let mut list = std::mem::take(&mut self.blocks);
+        let n_blocks = list.len();
+        let mut levels = 0;
+        loop {
+            let mut up = Vec::new();
+            for chunk in list.chunks(cfg.page) {
+                let mut j = String::from("[");
+                for (i, (k, o, n)) in chunk.iter().enumerate() {
+                    if i > 0 {
+                        j.push(',');
+                    }
+                    j.push('[');
+                    json::string(&mut j, k);
+                    let _ = write!(j, ",{o},{n}]");
+                }
+                j.push(']');
+                let (o, n) = self.put(&crate::gzip::gzip(j.as_bytes(), 9), cfg);
+                up.push((chunk[0].0.clone(), o, n));
+            }
+            list = up;
+            levels += 1;
+            if list.len() <= cfg.page {
+                break;
+            }
+        }
+        println!("{}: {} rows, {} blocks, {:.1} MB, {} dictionar{}", self.name, self.rows, n_blocks, self.at as f64 / 1e6, self.dicts, if self.dicts == 1 { "y" } else { "ies" });
+        let mut j = String::from("{\"parts\":[");
+        for (i, (file, start, dict)) in self.parts.iter().enumerate() {
+            if i > 0 {
+                j.push(',');
+            }
+            j.push_str("{\"file\":");
+            json::string(&mut j, file);
+            let _ = write!(j, ",\"start\":{start}");
+            if let Some((o, n)) = dict {
+                let _ = write!(j, ",\"dict\":[{o},{n}]");
+            }
+            j.push('}');
+        }
+        let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":[", self.rows);
+        for (i, (k, o, n)) in list.iter().enumerate() {
+            if i > 0 {
+                j.push(',');
+            }
+            j.push('[');
+            json::string(&mut j, k);
+            let _ = write!(j, ",{o},{n}]");
+        }
+        j.push_str("]}");
+        j
+    }
+}
+
+/// encodeRow: a row as written (its kind's code; a local or top row's place from its cell's
+/// corner; an address's number and street, unless its key says them).
+fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
+    let mut f: Vec<std::borrow::Cow<str>> = r.split('\t').map(std::borrow::Cow::Borrowed).collect();
+    if table == "addr" {
+        let sp = f[0].find(' ').unwrap();
+        if f[1] == f[0][..sp] {
+            f[1] = "".into();
+        }
+        if f[2] == key_street(&f[0][sp + 1..]) {
+            f[2] = "".into();
+        }
+        return f.join("\t");
+    }
+    if !f[3].is_empty() {
+        if let Some(c) = kinds.code.get(f[3].as_ref()) {
+            f[3] = c.clone().into();
+        }
+    }
+    if table == "local" || table == "top" {
+        let (cx, cy) = cell_corner(&f[0][..f[0].find('|').unwrap()]);
+        f[8] = (int(&f[8]) - cx).to_string().into();
+        f[9] = (int(&f[9]) - cy).to_string().into();
+    }
+    f.join("\t")
+}
+
+/// A table's blocks of an area's rows: (first key, text, text's length in UTF-16) each. A
+/// key as the characters it shares with the one before (in UTF-16 units, as JS counts:
+/// a split pair's low half is written as U+FFFD, as Buffer.from writes it), then the rest.
+fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {
+    let encoded: Vec<String> = rows.par_iter().map(|r| format!("{pre}{}", encode_row(name, r, kinds))).collect();
+    let mut out = Vec::new();
+    let (mut text, mut raw, mut prev, mut first): (String, usize, String, Option<String>) = (String::new(), 0, String::new(), None);
+    for (r, full) in rows.iter().zip(encoded) {
+        let tab = r.find('\t').unwrap();
+        let key = format!("{pre}{}", &r[..tab]);
+        if first.is_none() {
+            first = Some(key.clone());
+        }
+        // Shared UTF-16 units, and where in key's bytes they end (inside a pair: its char's).
+        let (mut n, mut byte, mut half) = (0usize, 0usize, false);
+        let mut pc = prev.chars();
+        for c in key.chars() {
+            match pc.next() {
+                Some(d) if d == c => {
+                    n += c.len_utf16();
+                    byte += c.len_utf8();
+                }
+                Some(d) if c.len_utf16() == 2 && d.len_utf16() == 2 && (c as u32 - 0x10000) >> 10 == (d as u32 - 0x10000) >> 10 => {
+                    n += 1;
+                    half = true;
+                    break;
+                }
+                _ => break,
+            }
+        }
+        let line = if half {
+            let c = full[byte..].chars().next().unwrap();
+            format!("{n}\t\u{fffd}{}", &full[byte + c.len_utf8()..])
+        } else {
+            format!("{n}\t{}", &full[byte..])
+        };
+        let len = utf16_len(&line);
+        if !text.is_empty() || raw > 0 {
+            text.push('\n');
+        }
+        text.push_str(&line);
+        raw += len + 1;
+        prev = key;
+        if raw >= BLOCK {
+            let n16 = utf16_len(&text);
+            out.push((first.take().unwrap(), std::mem::take(&mut text), n16));
+            raw = 0;
+            prev.clear();
+        }
+    }
+    if raw > 0 {
+        let n16 = utf16_len(&text);
+        out.push((first.take().unwrap(), text, n16));
+    }
+    out
+}
+
+/// A stretch's dictionary: zstd --train on up to SAMPLES of its blocks, spread through it.
+fn train(run: &[(String, String, usize)]) -> Option<Vec<u8>> {
+    let step = run.len().div_ceil(SAMPLES);
+    let samples: Vec<&str> = run.iter().step_by(step).map(|b| b.1.as_str()).collect();
+    if samples.len() < SAMPLES_MIN {
+        return None;
+    }
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("names-dict-{}-{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    std::fs::create_dir_all(&dir).unwrap_or_else(|e| fail(&format!("names: {}: {e}", dir.display())));
+    let files: Vec<String> = samples
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            let p = dir.join(i.to_string());
+            std::fs::write(&p, t).unwrap_or_else(|e| fail(&format!("names: {}: {e}", p.display())));
+            p.to_string_lossy().into_owned()
+        })
+        .collect();
+    let dict = dir.join("dict");
+    let ok = std::process::Command::new("zstd").args(["--train", "-q", &format!("--maxdict={DICT}"), "-o"]).arg(&dict).args(&files).status();
+    let got = match ok {
+        Ok(s) if s.success() => std::fs::read(&dict).ok(),
+        _ => None,
+    };
+    let _ = std::fs::remove_dir_all(&dir);
+    Some(got.unwrap_or_else(|| fail("names: zstd --train failed")))
+}
+
+// ---------- the sidecar ----------
+
+struct TileAt {
+    offset: u64,
+    head: u64,
+    way_names: u64,
+    chunks: Vec<u64>,
+    pieces: Option<Vec<u64>>,
+    bbox: [f64; 4],
+}
+
+fn num_of(v: &serde_json::Value, what: &str) -> f64 {
+    v.as_f64().unwrap_or_else(|| fail(&format!("names: {what}: not a number")))
+}
+
+/// js/goblin/tilesbin.js decodeTiles.
+fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
+    let mut at = 0;
+    let mut get = || {
+        let (mut n, mut m) = (0u64, 1u64);
+        loop {
+            let b = bytes[at];
+            at += 1;
+            n += (b & 127) as u64 * m;
+            m *= 128;
+            if b & 128 == 0 {
+                return n;
+            }
+        }
+    };
+    let unzig = |n: u64| if n % 2 == 1 { -(((n + 1) / 2) as i64) } else { (n / 2) as i64 };
+    if get() != 1 {
+        fail("names: tiles.bin: not version 1");
+    }
+    let (n, themes) = (get() as usize, get() as usize);
+    for _ in 0..n {
+        get(); // (tips)
+    }
+    let zooms: Vec<u32> = (0..n).map(|_| get() as u32).collect();
+    let mut cols = vec![0i64; n];
+    let mut rows = vec![0i64; n];
+    for list in [&mut cols, &mut rows] {
+        let mut last: FxHashMap<u32, i64> = FxHashMap::default();
+        for i in 0..n {
+            let v = last.get(&zooms[i]).copied().unwrap_or(0) + unzig(get());
+            last.insert(zooms[i], v);
+            list[i] = v;
+        }
+    }
+    let mut cols4 = [vec![0u64; n], vec![0u64; n], vec![0u64; n], vec![0u64; n]];
+    for c in cols4.iter_mut() {
+        for v in c.iter_mut() {
+            *v = get();
+        }
+    }
+    let mut chunks = vec![Vec::with_capacity(themes); n];
+    for _ in 0..themes {
+        for c in chunks.iter_mut() {
+            c.push(get());
+        }
+    }
+    let counts: Vec<usize> = (0..n).map(|_| get() as usize).collect();
+    let mut pieces: Vec<Option<Vec<u64>>> = vec![None; n];
+    for i in 0..n {
+        if counts[i] > 0 {
+            let p: Vec<u64> = (0..counts[i]).map(|_| get()).collect();
+            chunks[i][0] = p.iter().sum();
+            pieces[i] = Some(p);
+        }
+    }
+    let mut offset = 0;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let b = crate::mercator::bbox_from_box(&crate::mercator::tile_bounds(zooms[i], cols[i], rows[i]));
+        let (head, way_names, big) = (cols4[1][i], cols4[2][i], cols4[3][i]);
+        let bytes = head + way_names + chunks[i].iter().sum::<u64>() + big;
+        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), bbox: b.map(crate::geometry::r5) });
+        offset += bytes;
+    }
+    out
+}
+
+struct Area {
+    id: String,
+    bx: [f64; 4],
+    tiles: Vec<usize>,
+}
+
+/// areas.mjs areaOf([{ box }], [x, y]) === 0.
+fn in_box(b: &[f64; 4], x: f64, y: f64) -> bool {
+    x >= b[0] && y >= b[1] && (x < b[2] || b[2] == 180.0) && (y < b[3] || b[3] == 90.0)
+}
+fn row_in(b: &[f64; 4], r: &str, at: usize) -> bool {
+    let mut f = r.split('\t').skip(at);
+    let x = int(f.next().unwrap()) as f64 / 1e5;
+    let y = int(f.next().unwrap()) as f64 / 1e5;
+    in_box(b, x, y)
+}
+
+fn env_usize(k: &str) -> Option<f64> {
+    std::env::var(k).ok().filter(|v| !v.is_empty()).map(|v| v.parse::<f64>().unwrap_or_else(|_| fail(&format!("{k}={v}: want a number"))))
+}
+
+pub fn run(src: &str, out: &str) {
+    let t0 = Instant::now();
+    if std::process::Command::new("zstd").arg("--version").output().is_err() {
+        fail("names: needs the zstd command, to train each stretch's dictionary (apt install zstd)");
+    }
+    let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")));
+    let format = index["format"].as_str().unwrap_or("").to_string();
+    let codec = codec_of(&format).unwrap_or_else(|| fail(&format!("{src}: format {format} isn't a themed pack (goblin-6 to goblin-10)")));
+    let parts: Vec<(String, u64)> = match (&index["parts"], &index["pack"]) {
+        (serde_json::Value::Array(ps), _) => ps.iter().enumerate().map(|(i, p)| match p {
+            serde_json::Value::Number(n) => (format!("tiles.{i}.pack"), n.as_u64().unwrap()),
+            p => (p["file"].as_str().unwrap().to_string(), p["start"].as_u64().unwrap()),
+        }).collect(),
+        (_, serde_json::Value::String(f)) => vec![(f.clone(), 0)],
+        _ => fail(&format!("{src}: no packed tiles")),
+    };
+    let tiles: Vec<TileAt> = match &index["tiles"] {
+        serde_json::Value::Array(ts) => ts.iter().map(|t| TileAt {
+            offset: t["offset"].as_u64().unwrap(),
+            head: t["head"].as_u64().unwrap_or(0),
+            way_names: t["wayNames"].as_u64().unwrap_or(0),
+            chunks: t["chunks"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect(),
+            pieces: t["pieces"].as_array().map(|p| p.iter().map(|c| c.as_u64().unwrap()).collect()),
+            bbox: std::array::from_fn(|i| num_of(&t["bbox"][i], "a tile's bbox")),
+        }).collect(),
+        serde_json::Value::Object(e) => {
+            let file = e["file"].as_str().unwrap();
+            let gz = std::fs::read(format!("{src}/{file}")).unwrap_or_else(|e| fail(&format!("{src}/{file}: {e}")));
+            let mut raw = Vec::new();
+            std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&gz[..]), &mut raw).unwrap();
+            tiles_bin(&raw)
+        }
+        _ => fail(&format!("{src}: no tiles")),
+    };
+    let fds: Vec<std::fs::File> = parts.iter().map(|(f, _)| std::fs::File::open(format!("{src}/{f}")).unwrap_or_else(|e| fail(&format!("{src}/{f}: {e}")))).collect();
+    let read = |off: u64, n: u64| -> Vec<u8> {
+        let mut i = parts.len() - 1;
+        while parts[i].1 > off {
+            i -= 1;
+        }
+        let mut b = vec![0u8; n as usize];
+        fds[i].read_exact_at(&mut b, off - parts[i].1).unwrap_or_else(|e| fail(&format!("names: reading {}: {e}", parts[i].0)));
+        b
+    };
+    // A tile's records, of every chunk (poi's in pieces: each apart), those with a name or a
+    // house number (none other is read for anything).
+    let decode_tile = |k: usize| -> Vec<Tile> {
+        let t = &tiles[k];
+        let mut at = t.offset + t.head + t.way_names;
+        let mut out = Vec::new();
+        let mut dec = libdeflater::Decompressor::new();
+        for (i, &n) in t.chunks.iter().enumerate() {
+            let sizes = if i == 0 { t.pieces.clone().unwrap_or_else(|| vec![n]) } else { vec![n] };
+            for m in sizes {
+                let start = at;
+                at += m;
+                if m == 0 {
+                    continue;
+                }
+                let gz = read(start, m);
+                let size = u32::from_le_bytes(gz[gz.len() - 4..].try_into().unwrap()) as usize;
+                let mut raw = vec![0u8; size];
+                let got = dec.gzip_decompress(&gz, &mut raw).unwrap_or_else(|e| fail(&format!("names: tile {k}: gunzip: {e:?}")));
+                raw.truncate(got);
+                out.push(tiledec::decode(&raw, codec, &keep_rec));
+            }
+        }
+        out
+    };
+
+    let jobs = env_usize("JOBS").map(|v| v as usize).filter(|&v| v > 0).unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
+    rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
+    let bbox: Option<[f64; 4]> = std::env::var("BBOX").ok().filter(|v| !v.is_empty()).map(|v| {
+        let b: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>().unwrap_or(f64::NAN)).collect();
+        if b.len() != 4 || b.iter().any(|x| !x.is_finite()) {
+            fail(&format!("BBOX={v}: want west,south,east,north"));
+        }
+        [b[0], b[1], b[2], b[3]]
+    });
+    let areas_env = std::env::var("AREAS").ok().filter(|v| !v.is_empty());
+    let multi = areas_env.is_some();
+    let mut areas: Vec<Area> = match &areas_env {
+        None => vec![Area { id: String::new(), bx: [-180.0, -90.0, 180.0, 90.0], tiles: vec![] }],
+        Some(p) => {
+            let bad = || -> ! { fail(&format!("AREAS={p}: want a list of at most {} areas, each {{ box: [w, s, e, n] }}", 36 * 36)) };
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(p).unwrap_or_else(|_| bad())).unwrap_or_else(|_| bad());
+            let list = v.as_array().filter(|l| !l.is_empty() && l.len() <= 36 * 36).unwrap_or_else(|| bad());
+            list.iter().map(|a| {
+                let b = a["box"].as_array().filter(|b| b.len() == 4 && b.iter().all(|x| x.as_f64().is_some_and(f64::is_finite))).unwrap_or_else(|| bad());
+                Area { id: String::new(), bx: std::array::from_fn(|i| b[i].as_f64().unwrap()), tiles: vec![] }
+            }).collect()
+        }
+    };
+    for (i, a) in areas.iter_mut().enumerate() {
+        a.id = format!("{:0>2}", base36(i));
+    }
+    if let Some(only) = std::env::var("AREAS_ONLY").ok().filter(|v| !v.is_empty()) {
+        let want: Vec<usize> = only.split(',').map(|x| x.trim().parse::<f64>().ok().filter(|v| v.fract() == 0.0 && *v >= 0.0 && (*v as usize) < areas.len()).map(|v| v as usize).unwrap_or_else(|| fail(&format!("AREAS_ONLY={only}: want places in the list of AREAS")))).collect();
+        if !multi {
+            fail(&format!("AREAS_ONLY={only}: want places in the list of AREAS"));
+        }
+        areas = areas.into_iter().enumerate().filter(|(i, _)| want.contains(i)).map(|(_, a)| a).collect();
+    }
+    let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
+    for a in areas.iter_mut() {
+        a.tiles = (0..tiles.len()).filter(|&k| touches(&tiles[k].bbox, &a.bx) && bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).collect();
+    }
+    if !areas.iter().any(|a| !a.tiles.is_empty()) {
+        fail(&format!("{src}: no tiles in {}", if bbox.is_some() { format!("BBOX={}", std::env::var("BBOX").unwrap()) } else { "the areas".into() }));
+    }
+    let cfg = Cfg {
+        part_max: env_usize("PART_MAX").unwrap_or(4e6) as u64,
+        stretch_raw: env_usize("STRETCH_RAW").unwrap_or(13e6),
+        page: env_usize("PAGE").map(|v| v as usize).unwrap_or(PAGE_DEFAULT),
+        jobs,
+    };
+    if cfg.part_max == 0 || !(cfg.stretch_raw > 0.0) || cfg.page == 0 {
+        fail("PART_MAX, STRETCH_RAW: want numbers of bytes");
+    }
+    println!("{} tiles, {jobs} threads", tiles.len());
+
+    let mut kinds = Kinds { list: None, code: FxHashMap::default() };
+    if multi {
+        let sample: Vec<usize> = (0..tiles.len()).filter(|k| k % KIND_EVERY == 0).collect();
+        let counts: Vec<FxHashMap<String, usize>> = sample.par_iter().map(|&k| {
+            let rows = rows_of(&decode_tile(k));
+            let mut c = FxHashMap::default();
+            count_kinds(&mut c, &rows.names);
+            count_kinds(&mut c, &rows.lines);
+            c
+        }).collect();
+        let mut count = FxHashMap::default();
+        for c in counts {
+            for (k, n) in c {
+                *count.entry(k).or_default() += n;
+            }
+        }
+        set_kinds(&mut kinds, count, 1);
+    }
+
+    std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
+    let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("top", out), Table::new("addr", out)];
+    let (names_t, rest) = tables.split_at_mut(1);
+    let (local_t, rest) = rest.split_at_mut(1);
+    let (top_t, addr_t) = rest.split_at_mut(1);
+    let (names_t, local_t, top_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut top_t[0], &mut addr_t[0]);
+    let mut built: Vec<(String, [f64; 4])> = Vec::new();
+    let no_kinds = Kinds { list: None, code: FxHashMap::default() };
+    for area in &areas {
+        if area.tiles.is_empty() {
+            println!("area {}: no tiles", area.id);
+            continue;
+        }
+        let pre = format!("{}~", area.id);
+        let t1 = Instant::now();
+        let got: Vec<Rows> = area.tiles.par_iter().map(|&k| {
+            let mut r = rows_of(&decode_tile(k));
+            if multi {
+                r.names.retain(|x| row_in(&area.bx, x, 8));
+                r.addrs.retain(|x| row_in(&area.bx, x, 4));
+                r.lines.retain(|x| row_in(&area.bx, x, 8));
+            }
+            r
+        }).collect();
+        let (mut names, mut addrs, mut lines) = (Vec::new(), Vec::new(), Vec::new());
+        for r in got {
+            names.extend(r.names);
+            addrs.extend(r.addrs);
+            lines.extend(r.lines);
+        }
+        println!("area {}: read {} tiles in {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
+        let step = |what: &str, t: &mut Instant| { println!("  {what}: {:.1} s", t.elapsed().as_secs_f64()); *t = Instant::now(); };
+        let mut ts = Instant::now();
+        // Each table written (its dictionaries trained, its blocks compressed) while the next
+        // one's rows are worked out: four files, the same bytes as one after another.
+        let (addr_t, local_t, top_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *top_t, &mut *names_t);
+        let n = std::thread::scope(|scope| {
+        let (pre, cfg, no_kinds) = (&pre, &cfg, &no_kinds);
+        sort16(&mut addrs);
+        let addrs = dedupe(addrs);
+        step("addr rows", &mut ts);
+        // (An address's row has no kind: no kinds needed, nor yet worked out with no AREAS.)
+        scope.spawn(move || addr_t.add(pre, &addrs, no_kinds, cfg));
+        sort16(&mut lines);
+        for r in merge_lines(&lines) {
+            let t = r.find('\t').unwrap();
+            let rest = &r[t..];
+            for k in r[..t].split(KEYS) {
+                names.push(format!("{k}{rest}"));
+            }
+        }
+        drop(lines);
+        step("lines merged", &mut ts);
+        sort16(&mut names);
+        let all = dedupe(names);
+        step("names sorted", &mut ts);
+        if kinds.list.is_none() {
+            let mut count = FxHashMap::default();
+            count_kinds(&mut count, &all);
+            set_kinds(&mut kinds, count, KIND_MIN);
+        }
+        let mut lone: FxHashMap<&str, usize> = FxHashMap::default();
+        for r in &all {
+            let k = &r[..r.find('\t').unwrap()];
+            if !k.contains(' ') {
+                *lone.entry(k).or_default() += utf16_len(r) + 1;
+            }
+        }
+        let mut unread: Vec<&str> = lone.iter().filter(|(_, &n)| n > NAMED_BLOCKS * BLOCK).map(|(k, _)| *k).collect();
+        // (In the order names.mjs lists them: as first met.)
+        let first_at: FxHashMap<&str, usize> = {
+            let mut m = FxHashMap::default();
+            for (i, r) in all.iter().enumerate() {
+                m.entry(&r[..r.find('\t').unwrap()]).or_insert(i);
+            }
+            m
+        };
+        unread.sort_by_key(|k| first_at[k]);
+        let unread_set: FxHashSet<&str> = unread.iter().copied().collect();
+        let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
+        let mut local: Vec<String> = all.par_iter().filter_map(|r| {
+            let f: Vec<&str> = r.split('\t').collect();
+            if flags_of(&f) & 2 == 0 {
+                return None;
+            }
+            let (x, y) = (int(f[f.len() - 2]) as f64 / 1e5, int(f[f.len() - 1]) as f64 / 1e5);
+            Some(format!("{LOCAL_ZOOM}/{}|{r}", cell_of(x, y, LOCAL_ZOOM)))
+        }).collect();
+        sort16(&mut local);
+        step("local rows", &mut ts);
+        let kinds = &kinds;
+        scope.spawn(move || local_t.add(pre, &local, kinds, cfg));
+        // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
+        let mut order: Vec<(String, Vec<(f64, &str, &str)>)> = Vec::new();
+        let mut at: FxHashMap<String, usize> = FxHashMap::default();
+        for r in &all {
+            let f: Vec<&str> = r.split('\t').collect();
+            if flags_of(&f) & 2 == 0 {
+                continue;
+            }
+            let pre3: String = f[0].chars().take(3).collect();
+            if pre3.chars().count() < 3 || pre3.contains(' ') {
+                continue;
+            }
+            let (x, y) = (int(f[8]), int(f[9]));
+            let score = place_score(flags_of(&f), f[3], int(f[5]), x, y);
+            let name = if f[2].is_empty() { f[1] } else { f[2] };
+            for z in TOP_ZOOMS {
+                let g = format!("{z}/{}|{pre3}", cell_of(x as f64 / 1e5, y as f64 / 1e5, z));
+                let i = match at.get(&g) {
+                    Some(&i) => i,
+                    None => {
+                        at.insert(g.clone(), order.len());
+                        order.push((g, Vec::new()));
+                        order.len() - 1
+                    }
+                };
+                order[i].1.push((score, name, r.as_str()));
+            }
+        }
+        drop(at);
+        let mut top: Vec<String> = order.into_par_iter().flat_map_iter(|(g, mut list)| {
+            list.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(Ordering::Equal).then_with(|| utf16_len(a.1).cmp(&utf16_len(b.1))).then_with(|| js_cmp(a.1, b.1)));
+            let mut seen: FxHashMap<&str, usize> = FxHashMap::default();
+            let mut kept = Vec::new();
+            for (_, name, r) in list {
+                let n = seen.entry(name).or_default();
+                if *n == 3 {
+                    continue;
+                }
+                *n += 1;
+                kept.push(format!("{g}{}", &r[r.find('\t').unwrap()..]));
+                if kept.len() == 8 {
+                    break;
+                }
+            }
+            kept
+        }).collect();
+        sort16(&mut top);
+        step("top rows", &mut ts);
+        scope.spawn(move || top_t.add(pre, &top, kinds, cfg));
+        let later = |r: &str| {
+            let f: Vec<&str> = r.split('\t').collect();
+            let v = if f[2].is_empty() { f[1] } else { f[2] };
+            name_keys(v).first().map(|k| k.as_str()) != Some(f[0])
+        };
+        let name_rows: Vec<&String> = all.iter().filter(|r| !unread_set.contains(&r[..r.find('\t').unwrap()]) || !later(r)).collect();
+        if !unread.is_empty() {
+            println!("names {}: {} rows of later words left out: {}", area.id, all.len() - name_rows.len(), unread.iter().take(30).copied().collect::<Vec<_>>().join(", "));
+        }
+        let name_rows: Vec<String> = name_rows.into_iter().cloned().collect();
+        let n = name_rows.len();
+        drop(first_at);
+        drop(unread_set);
+        drop(lone);
+        step("names rows", &mut ts);
+        names_t.add(pre, &name_rows, kinds, cfg);
+        n
+        });
+        step("written", &mut ts);
+        built.push((area.id.clone(), area.bx));
+        println!("area {}: {} tiles, {n} names rows, {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
+    }
+    let mut j = String::from("{\"format\":\"names-5\",\"source\":");
+    j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
+    j.push_str(",\"sidecar\":");
+    json::string(&mut j, &format);
+    j.push_str(",\"kinds\":");
+    match &kinds.list {
+        None => j.push_str("null"),
+        Some(l) => {
+            j.push('[');
+            for (i, k) in l.iter().enumerate() {
+                if i > 0 {
+                    j.push(',');
+                }
+                json::string(&mut j, k);
+            }
+            j.push(']');
+        }
+    }
+    j.push_str(",\"areas\":[");
+    for (i, (id, b)) in built.iter().enumerate() {
+        if i > 0 {
+            j.push(',');
+        }
+        j.push_str("{\"id\":");
+        json::string(&mut j, id);
+        j.push_str(",\"box\":[");
+        for (n, v) in b.iter().enumerate() {
+            if n > 0 {
+                j.push(',');
+            }
+            json::num(&mut j, *v);
+        }
+        j.push_str("]}");
+    }
+    j.push_str("],\"tables\":{");
+    let [names_t, local_t, top_t, addr_t] = tables;
+    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().enumerate() {
+        if i > 0 {
+            j.push(',');
+        }
+        let _ = write!(j, "\"{}\":", t.name);
+        j.push_str(&t.finish(&cfg));
+    }
+    j.push_str("}}");
+    std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
+    println!("done in {:.0} s", t0.elapsed().as_secs_f64());
+}
