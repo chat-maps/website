@@ -29,6 +29,7 @@ import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog
 import { openMapStore, migrateLegacy } from "./core/mapstore.js";
 import { mapRows, byPlace, filterMaps, RECENT_MAPS } from "./core/mapslist.js";
 import { drawThumb } from "./core/thumb.js";
+import { exportGeoJSON } from "./core/geojsonexport.js";
 import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
@@ -4191,13 +4192,9 @@ function showPicture(png, width) {
   dlg.showModal();
 }
 
-function exportGeoJSON() {
-  const features = [];
-  for (const l of state.spec.layers) {
-    for (const f of insideOnly(state.data.get(l.id) || { features: [] }).features) features.push({ ...f, properties: { ...f.properties, _layer: l.id, _label: l.label } });
-  }
-  for (const f of pinsGeoJSON(state.spec.pins).features) features.push({ ...f, properties: { ...f.properties, _layer: "pins" } });
-  download(`${slug()}.geojson`, JSON.stringify({ type: "FeatureCollection", features }), "application/geo+json");
+function exportGeoJSONFile() {
+  const fc = exportGeoJSON(state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })), state.spec.pins);
+  download(`${slug()}.geojson`, JSON.stringify(fc), "application/geo+json");
 }
 
 // ---------- manual controls ----------
@@ -4390,7 +4387,7 @@ async function boot() {
   menu.addEventListener("click", () => showMenu(false));
   addEventListener("click", (e) => !menu.contains(e.target) && showMenu(false));
   setupExamples();
-  $("#geojson").onclick = exportGeoJSON;
+  $("#geojson").onclick = exportGeoJSONFile;
   $("#sharelink").onclick = copyShareLink;
   $("#addbtn").onclick = manualAdd;
   $("#addphrase").addEventListener("keydown", (e) => e.key === "Enter" && manualAdd());
