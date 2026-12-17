@@ -358,8 +358,9 @@ export const MAX_GOBLIN_BYTES = 100e6;
 // A query that reads less than this (its plan, js/goblin/plan.js) is light: the limits
 // on a box's size don't hold it back (hospitals in Ontario, with the by-kind copy). Only
 // light: what a query reads isn't how many features it finds (Ontario's buildings are
-// 28 MB, and millions of them), and the box's size still stands for that.
-export const LIGHT_BYTES = 10e6;
+// 28 MB, and millions of them), and the box's size still stands for that. (Ski areas
+// in BC read 10.6 MB: their land chunks whole, #383.)
+export const LIGHT_BYTES = 20e6;
 
 /** Whether a box of `tiles` tiles is too large; `bytes`, its sidecars' (the goblin sidecar's only). */
 export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefined || bytes > MAX_GOBLIN_BYTES);
