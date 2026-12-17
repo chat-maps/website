@@ -2135,8 +2135,6 @@ async function resolveArea({ later = false } = {}) {
     spec.bbox = areaBox(spec.places);
     fitArea(spec.bbox);
   }
-  // (An earlier one's first: the places are likely the same.)
-  if (outlinesLoading) await outlinesLoading;
   const loading = loadOutlines(spec, { quiet: later }).catch((err) => logEvent("error", `outlines: ${err.stack || err.message}`));
   if (!later) {
     await loading;
@@ -2153,29 +2151,38 @@ async function loadOutlines(spec, { quiet = false } = {}) {
   const busy = quiet ? () => {} : setBusy;
   for (const p of spec.places) {
     if (state.outlines.has(p.osm)) continue;
-    // The rest of a big place (js/core/parts.js): its outline less its
-    // parts'; a downtown circle (js/core/downtown.js): within its city's.
-    if (p.rest || p.circle) {
-      busy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
-      try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
-        logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
-        state.outlines.set(p.osm, null); // its box
-      }
-      continue;
-    }
-    busy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
-    try {
-      const onProgress = (x) => busy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
-      const ahead = outlinesAhead.get(p.osm);
-      outlinesAhead.delete(p.osm);
-      const got = ahead ? await ahead : undefined;
-      state.outlines.set(p.osm, got !== undefined ? got : await fetchOutline(p, { onProgress }));
-    } catch (err) {
-      logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
-      state.outlines.set(p.osm, null); // fall back to its box
-    }
+    // (One read of a place's outline, however many ask while it's read.)
+    if (!outlinesReading.has(p.osm)) outlinesReading.set(p.osm, readOutline(p, busy).finally(() => outlinesReading.delete(p.osm)));
+    await outlinesReading.get(p.osm);
   }
   if (state.spec === spec) renderArea();
+}
+
+const outlinesReading = new Map(); // osm -> promise, while its outline is read
+
+// A place's outline into state.outlines (null: its box).
+async function readOutline(p, busy) {
+  // The rest of a big place (js/core/parts.js): its outline less its
+  // parts'; a downtown circle (js/core/downtown.js): within its city's.
+  if (p.rest || p.circle) {
+    busy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
+    try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
+      logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+      state.outlines.set(p.osm, null); // its box
+    }
+    return;
+  }
+  busy(true, `Loading ${p.name}`, { detail: "reading its OpenStreetMap data…" });
+  try {
+    const onProgress = (x) => busy(true, `Loading ${p.name}`, { fraction: x.total ? x.done / x.total : null, detail: `${x.phase === "tiles" ? "tile" : "outline"} ${x.done} of ${x.total}` });
+    const ahead = outlinesAhead.get(p.osm);
+    outlinesAhead.delete(p.osm);
+    const got = ahead ? await ahead : undefined;
+    state.outlines.set(p.osm, got !== undefined ? got : await fetchOutline(p, { onProgress }));
+  } catch (err) {
+    logEvent("error", `outline of ${p.osm}: ${err.stack || err.message}`);
+    state.outlines.set(p.osm, null); // fall back to its box
+  }
 }
 
 // The area as (Multi)Polygons, or null for the map view (no clipping: the
