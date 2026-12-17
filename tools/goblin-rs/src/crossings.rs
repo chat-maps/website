@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Street crossings from a local GOB (tools/goblin/crossings.mjs, which says what and why):
-// the same file to the byte. A change here is a change there.
+// Street crossings, from a local GOB, for the name index (#350: "pin king and university"):
+// every point where streets of two or more names meet, the node they share. A way's
+// points are its nodes' own, so a shared node is the same point, to the unit, in both.
 //   goblin-rs crossings GOB OUT.tsv
+// OUT.tsv: a line a point, sorted by x then y (GOB units: js/gob/mercator.js), its names
+// after, in the order the GOB first has them there:
+//   x <tab> y <tab> name <tab> name [<tab> name …]
+// The streets: ways (not areas) with a name and a highway of ROADS.
+// Memory: a GOB's names, once, and a strip of its points at a time (STRIPS of them, by x:
+// the planet's whole would be GBs): each strip's points go to a file of their own (OUT.tsv's
+// folder), read back one strip at a time, then deleted.
 // JOBS=n: tiles decoded by n threads (default: one per core); the names are numbered,
 // and the points written, in the GOB's order all the same.
 
