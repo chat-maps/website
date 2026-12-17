@@ -2,7 +2,7 @@
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
 # for byte; and so must its conversion to goblin-11 (tools/goblin/themed.mjs and
 # goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to), and so
-# must its name index (tools/goblin/names.mjs and goblin-rs names). Either one changing without the other fails here. The GOB (Waterloo,
+# must its name index (tools/goblin/names.mjs and goblin-rs names), and its street crossings (crossings.mjs and goblin-rs crossings). Either one changing without the other fails here. The GOB (Waterloo,
 # 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
 # fixture in R2, goblin-fixture-waterloo-2.
 
@@ -96,6 +96,12 @@ jobs:
           grep 'relation cache' out/rs-rels.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/js out/rs-rels
           diff <(grep relKept out/rs.log) <(grep relKept out/rs-rels.log)
+      - name: Its street crossings both ways (#350), the same byte for byte
+        run: |
+          node tools/goblin/crossings.mjs out/fixture/waterloo.gob out/crossings-js.tsv
+          tools/goblin-rs/target/release/goblin-rs crossings out/fixture/waterloo.gob out/crossings-rs.tsv
+          cmp out/crossings-js.tsv out/crossings-rs.tsv
+          grep -P '\tKing Street North\t.*University Avenue' out/crossings-rs.tsv
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js
