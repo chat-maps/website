@@ -216,7 +216,10 @@ function mergeLines(lines) {
 // A stretch's dictionary: trained (zstd --train) on up to SAMPLES of its blocks, spread
 // through it, of DICT bytes at most; none for a stretch of fewer than SAMPLES_MIN blocks.
 // Blocks at LEVEL: as fast to write as gzip's best, and 3-5% bigger than zstd's best
-// (19), which is six times slower.
+// (19), which is six times slower. Trained with fastcover's k=50, d=8, not by trying 5 sets
+// (what --train does, which nearly always picks those): a third of the build's time saved,
+// and as small (in Canada and Japan).
+const TRAIN = "--train-fastcover=k=50,d=8";
 const DICT = 32768, SAMPLES = 2000, SAMPLES_MIN = 64, LEVEL = 9;
 const run = promisify(execFile);
 async function trainDict(samples) {
@@ -224,7 +227,7 @@ async function trainDict(samples) {
   const dir = mkdtempSync(join(tmpdir(), "names-dict-"));
   try {
     const files = samples.map((text, i) => { const p = join(dir, `${i}`); writeFileSync(p, text); return p; });
-    await run("zstd", ["--train", "-q", `--maxdict=${DICT}`, "-o", join(dir, "dict"), ...files]);
+    await run("zstd", [TRAIN, "-q", `--maxdict=${DICT}`, "-o", join(dir, "dict"), ...files]);
     return readFileSync(join(dir, "dict"));
   } finally {
     rmSync(dir, { recursive: true, force: true });

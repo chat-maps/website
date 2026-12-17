@@ -1029,7 +1029,8 @@ fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(Stri
     out
 }
 
-/// A stretch's dictionary: zstd --train on up to SAMPLES of its blocks, spread through it.
+/// A stretch's dictionary: zstd trained on up to SAMPLES of its blocks, spread through it
+/// (with names.mjs's TRAIN: fastcover's k=50, d=8, not 5 sets tried).
 fn train(run: &[(String, String, usize)]) -> Option<Vec<u8>> {
     let step = run.len().div_ceil(SAMPLES);
     let samples: Vec<&str> = run.iter().step_by(step).map(|b| b.1.as_str()).collect();
@@ -1049,13 +1050,13 @@ fn train(run: &[(String, String, usize)]) -> Option<Vec<u8>> {
         })
         .collect();
     let dict = dir.join("dict");
-    let ok = std::process::Command::new("zstd").args(["--train", "-q", &format!("--maxdict={DICT}"), "-o"]).arg(&dict).args(&files).status();
+    let ok = std::process::Command::new("zstd").args(["--train-fastcover=k=50,d=8", "-q", &format!("--maxdict={DICT}"), "-o"]).arg(&dict).args(&files).status();
     let got = match ok {
         Ok(s) if s.success() => std::fs::read(&dict).ok(),
         _ => None,
     };
     let _ = std::fs::remove_dir_all(&dir);
-    Some(got.unwrap_or_else(|| fail("names: zstd --train failed")))
+    Some(got.unwrap_or_else(|| fail("names: zstd training failed")))
 }
 
 // ---------- the sidecar ----------
