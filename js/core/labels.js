@@ -24,16 +24,17 @@ export const labelText = (props) => {
  * In a layer of lines that also has areas (ski runs, with the runs' areas),
  * the areas are a backdrop for the lines: filled, without an outline (which
  * looks like a run, zoomed out), a dot, a label, or a hover of their own.
+ * Only where the lines are as many as the areas, at least: a few parks mapped
+ * as open ways don't make Ontario's 800 parks a backdrop (issue #355).
  */
 export function backdropAreas(fc) {
-  let lines = false, areas = false;
+  let lines = 0, areas = 0;
   for (const f of fc?.features || []) {
     const t = f.geometry?.type;
-    if (t === "LineString" || t === "MultiLineString") lines = true;
-    else if (t === "Polygon" || t === "MultiPolygon") areas = true;
-    if (lines && areas) return true;
+    if (t === "LineString" || t === "MultiLineString") lines++;
+    else if (t === "Polygon" || t === "MultiPolygon") areas++;
   }
-  return false;
+  return lines > 0 && areas > 0 && lines >= areas;
 }
 
 /** A feature's own colour, as #rrggbb, or "": its class's in the field its layer is

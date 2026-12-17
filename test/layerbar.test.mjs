@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldsFor } from "../js/plugins/index.js";
-import { layerSummary, sortItems, bboxOf, pointOn, thingCount } from "../js/core/layerbar.js";
+import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, thingCount } from "../js/core/layerbar.js";
 import { joinPieces } from "../js/core/joined.js";
 import { measure } from "../js/core/measure.js";
 import { titleOf } from "../js/core/featureinfo.js";
@@ -109,4 +109,33 @@ test("counts: pieces that join up are one thing; a way cut at the outline is one
   ] };
   joinPieces(fc);
   assert.equal(thingCount(fc.features), 3);
+});
+
+test("points named as an area, inside it, are listed in its row; the map keeps them (issue #355)", () => {
+  const ring = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]];
+  const park = { type: "Feature", properties: { "@type": "relation", "@id": 9, name: "Algonquin", leisure: "nature_reserve" }, geometry: { type: "Polygon", coordinates: [ring] } };
+  const s = layerSummary(fc(
+    park,
+    point(1, { name: "Algonquin", leisure: "nature_reserve" }, [0.5, 0.5]),
+    point(2, { name: "Algonquin", leisure: "nature_reserve" }, [0.2, 0.7]),
+    point(3, { name: "Algonquin", leisure: "nature_reserve" }, [5, 5]), // not in it: its own row
+    point(4, { name: "Petroglyphs", leisure: "nature_reserve" }, [0.3, 0.3]), // another name: its own row
+  ));
+  assert.deepEqual(s.items.map((i) => i.name).sort(), ["Algonquin", "Algonquin", "Petroglyphs"]);
+  const row = s.items.find((i) => i.points);
+  assert.equal(row.points, 2);
+  assert.equal(row.rep, row.features.find((f) => f.properties["@type"] === "relation"));
+  assert.deepEqual(row.features.map((f) => f.properties["@id"]).sort(), [1, 2, 9]);
+  assert.equal(row.facts[0], "area + 2 points");
+});
+
+test("sorted by size as most things are: largest, though a few are lines (issue #355)", () => {
+  const areas = Array.from({ length: 9 }, (_, i) => ({ name: `a${i}`, area: 1000 * (i + 1) }));
+  assert.deepEqual(sizeSorts([...areas, { name: "l", length: 5000 }]), [["area", "largest"]]);
+  assert.deepEqual(sizeSorts([...areas.slice(0, 4), { name: "l", length: 5000 }]), [["area", "largest"], ["length", "longest"]]);
+  assert.deepEqual(sizeSorts([{ name: "l", length: 5 }]), [["length", "longest"]]);
+  assert.deepEqual(sizeSorts([{ name: "x" }]), []);
+  const mixed = [{ name: "l", length: 1e9 }, { name: "a", area: 5 }, { name: "b", area: 50 }];
+  assert.deepEqual(sortItems(mixed, "area").map((i) => i.name), ["b", "a", "l"]);
+  assert.deepEqual(sortItems(mixed, "length").map((i) => i.name), ["l", "b", "a"]);
 });

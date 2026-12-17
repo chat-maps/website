@@ -41,7 +41,7 @@ import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
-import { layerSummary, sortItems, bboxOf, pointOn, inBox, thingCount } from "./core/layerbar.js";
+import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount } from "./core/layerbar.js";
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { startCenter } from "./core/start.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
@@ -416,6 +416,7 @@ function dotRadius(fc) {
 
 let highlighted = null; // the hovered thing, see highlight()
 let listHover = false; // highlighted from the layer's list, see hoverItem()
+let hoverSet = null; // what of it, when it's more than one thing: refsSet()
 let listMatches = null; // the things the layer's list is filtered to, highlighted while nothing's hovered: { base, refs, key }; see setListMatches()
 // The basemap tiles' shapes of a goblin layer's features ("@tile": their IDs in
 // the openmaptiles source), as fills and lines in the layer's colour: from zoom 14, but
@@ -789,7 +790,7 @@ function highlight(f) {
   // A piece of a line split in OSM: every piece (js/core/joined.js).
   const joined = target?.properties._joined;
   // Nothing hovered: the things the layer's list is filtered to, if it is.
-  const set = !target && listMatches;
+  const set = !target && (hoverSet || listMatches);
   const key = target ? `${target.layer.id} ${joined || `${target.properties["@type"]} ${target.properties["@id"]}`}` : set ? set.key : null;
   if (key === highlighted) return;
   highlighted = key;
@@ -843,9 +844,13 @@ function drawHighlight(base, { line = null, point = null, marker = null }) {
  * breakdown's entries), drawn as hovering one is, all at once, while
  * nothing is hovered; null when it isn't filtered.
  */
+// Some of a layer's things, to highlight together (drawn by highlight()).
+function refsSet(l, features, why) {
+  const refs = [...new Set(features.map((f) => `${f.properties["@type"]}/${f.properties["@id"]}`))];
+  return { base: `u:${l.id}`, refs, key: `${why} u:${l.id} ${refs.join(" ")}` };
+}
 function setListMatches(l, items) {
-  const refs = items && [...new Set(items.flatMap((it) => it.features.map((f) => `${f.properties["@type"]}/${f.properties["@id"]}`)))];
-  const next = refs ? { base: `u:${l.id}`, refs, key: `list u:${l.id} ${refs.join(" ")}` } : null;
+  const next = items ? refsSet(l, items.flatMap((it) => it.features), "list") : null;
   if ((next?.key ?? null) === (listMatches?.key ?? null)) return;
   listMatches = next;
   if (!listHover && !tagPinned) highlight(null);
@@ -1149,7 +1154,9 @@ function renderLayerInfo(l) {
   if (box.contains(document.activeElement) && document.activeElement.matches("input[type=search]") && box.dataset.layer === l.id) return renderLayerRows(l, s);
   box.dataset.layer = l.id;
   const noun = l.label;
-  const total = s ? [s.length && formatLength(s.length), !s.length && s.area && formatArea(s.area)].filter(Boolean) : [];
+  // In all: how long, or how big, as most of it is (parks, though a few are lines).
+  const most = s && sizeSorts(s.items)[0]?.[0];
+  const total = s ? [most === "length" && s.length && formatLength(s.length), most === "area" && s.area && formatArea(s.area)].filter(Boolean) : [];
   const head = el("div", { class: "lb-head" }, swatch(l), el("strong", {}, l.label), el("span", { class: "spacer" }),
     el("button", { class: "icon", title: "close", onclick: () => inspect(null) }, "✕"));
   if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
@@ -1190,7 +1197,7 @@ function renderLayerInfo(l) {
         el("span", { class: "n" }, sized ? formatLength(c.length) : ""),
       ])));
   }
-  const sorts = [["size", s.length ? "longest" : "largest"], ["name", "name"]];
+  const sorts = [...sizeSorts(s.items), ["name", "name"]];
   if (hasHeights(l)) sorts.push(["height", goesUp(l) ? "biggest rise" : "biggest drop"]);
   const fields = state.fields.get(l.id) || [];
   for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);
@@ -1198,7 +1205,7 @@ function renderLayerInfo(l) {
   // With pins: nearest first, by default (js/core/distance.js).
   const pins = state.spec.pins || [];
   if (pins.length) sorts.unshift(["pin", pins.length === 1 ? `closest to ${pinName(pins[0], 0)}` : "closest to a pin"]);
-  if (!sorts.some(([v]) => v === listView.sort)) listView.sort = pins.length ? "pin" : s.length || s.area ? "size" : "name";
+  if (!sorts.some(([v]) => v === listView.sort)) listView.sort = sorts[0][0];
   const tools = el("div", { class: "lb-tools" },
     el("input", { type: "search", placeholder: "Search the list", title: "find in the list by name or what it says; the map keeps them all", value: listView.filter, "aria-label": `Search ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
     el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
@@ -1390,13 +1397,16 @@ function itemFeature(l, it) {
 // drawn afresh under the mouse (it follows the map), ends it.
 function hoverItem(l, it) {
   listHover = true;
-  highlight(itemFeature(l, it));
+  // An area and the points of its name in it (js/core/layerbar.js): all of them.
+  hoverSet = it.points ? refsSet(l, it.features, "hover") : null;
+  highlight(hoverSet ? null : itemFeature(l, it));
   // Sorted by the pins: the walk there, from the nearest (js/core/distance.js).
   showWalk(listView.sort === "pin" ? walkLine(state.spec.pins || [], it._near) : null);
 }
 function endListHover() {
   if (!listHover) return;
   listHover = false;
+  hoverSet = null;
   highlight(null);
   showWalk(null);
 }
