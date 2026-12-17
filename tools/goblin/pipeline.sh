@@ -4,11 +4,15 @@
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, their
-# head columns (goblin-rs columns, as tools/goblin/columns.mjs, #333), upload.
+# head columns (goblin-rs columns, as tools/goblin/columns.mjs, #333), the name index
+# (goblin-rs names, by the areas of tools/goblin/areas.mjs), upload. The name index goes
+# to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
-#   NO_UPLOAD=1  stop before uploading
+#   NO_UPLOAD=1  stop before uploading (the sidecar and its name index both built)
+# Uploads with the AWS CLI to R2, UPLOAD_JOBS at once (default 32): its keys
+# (AWS_ACCESS_KEY_ID, or aws configure) are checked before anything is built.
 #   KEEP=1    keep the sidecar's JSON tiles (by default deleted once packed)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
 #             suggests 16-32 for 1 Gbit/s, 64 from 8); without rclone, or with GOB_URL, curl
@@ -24,13 +28,19 @@ BOXES=$(node -e '
 ' "$REPO/tools/goblin/regions.json" "$REGION")
 mkdir -p "$WORK"
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+if [ "${NO_UPLOAD:-}" != 1 ]; then
+  if ! command -v aws > /dev/null || ! { [ -n "${AWS_ACCESS_KEY_ID:-}" ] || aws configure get aws_access_key_id > /dev/null 2>&1; }; then
+    echo "uploads need the AWS CLI with R2 keys (aws configure, or AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY); or NO_UPLOAD=1" >&2
+    exit 1
+  fi
+fi
 
 # A step: its time and peak memory, into WORK/steps.log.
 step() {
   local name=$1; shift
   log "$name"
   local t0=$SECONDS
-  if [ -x /usr/bin/time ]; then
+  if [ -x /usr/bin/time ] && ! declare -F "$1" > /dev/null; then # (not a shell function's)
     /usr/bin/time -f "%M" -o "$WORK/$name.rss" "$@"
   else
     "$@"
@@ -100,10 +110,45 @@ fi
 # The packs' source (the GOB's date) names them.
 DATE=$(node -e 'console.log(require(process.argv[1]).source.timestamp.slice(0, 10).replaceAll("-", ""))' "$(realpath "$WORK/themed/index.json")")
 NAME=${2:-$REGION-$DATE}
-log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME"
+case "$NAME" in
+  "$REGION"-*) NAMES_NAME=$REGION-names-${NAME#"$REGION"-} ;;
+  *) NAMES_NAME=$NAME-names ;;
+esac
+
+# The name index: its areas, then the index (many files open at once: the limit raised).
+if [ ! -s "$WORK/names/index.json" ]; then
+  [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
+  find "$WORK/names" -depth -delete 2>/dev/null || true
+  ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
+  step names env AREAS="$WORK/areas.json" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
+fi
+
+log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
 if [ "${NO_UPLOAD:-}" = 1 ]; then
   log "not uploaded (NO_UPLOAD=1)"
   exit 0
 fi
-step upload node "$REPO/tools/goblin/upload.mjs" "$WORK/themed" "$NAME"
-log "done: https://files.furfle.com/site/goblin/$NAME/ (open it with ?data=goblin&goblin=$NAME)"
+
+# Never over one already there: files.furfle.com caches what it served, and a "not found"
+# for a year (asked with ?probe= so that this ask isn't the one cached).
+uploaded() { [ "$(curl -s -o /dev/null -w "%{http_code}" "https://files.furfle.com/site/goblin/$1/index.json?probe=$(date +%s%N)")" = 200 ]; }
+for n in "$NAME" "$NAMES_NAME"; do
+  if uploaded "$n" && [ -z "${OVERWRITE:-}" ]; then echo "goblin/$n is already uploaded: use a new NAME" >&2; exit 1; fi
+done
+
+# A folder to R2 by the AWS CLI: its files, then its other JSON, then index.json last (what
+# makes it count as uploaded). R2 refuses the checksums new AWS CLIs send by default.
+s3_up() {
+  local dir=$1 dest=s3://chat-maps/site/goblin/$2
+  local e=https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com
+  local conf=$WORK/aws.config
+  printf '[default]\nregion = auto\ns3 =\n  max_concurrent_requests = %s\n' "${UPLOAD_JOBS:-32}" > "$conf"
+  local env=(AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required AWS_DEFAULT_REGION=auto)
+  [ -n "${AWS_PROFILE:-}" ] || env+=(AWS_CONFIG_FILE="$conf")
+  env "${env[@]}" aws s3 sync "$dir" "$dest" --endpoint-url "$e" --only-show-errors --exclude "*.json" --exclude ".uploaded-*" --content-type application/octet-stream
+  env "${env[@]}" aws s3 cp "$dir" "$dest" --recursive --endpoint-url "$e" --only-show-errors --exclude "*" --include "*.json" --exclude "index.json" --content-type application/json
+  env "${env[@]}" aws s3 cp "$dir/index.json" "$dest/index.json" --endpoint-url "$e" --only-show-errors --content-type application/json
+}
+step upload s3_up "$WORK/themed" "$NAME"
+step upload-names s3_up "$WORK/names" "$NAMES_NAME"
+log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME)"
