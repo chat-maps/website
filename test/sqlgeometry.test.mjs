@@ -68,3 +68,22 @@ test("cover: a triangle's half of its box, every point inside it covered", () =>
   for (let x = 0.25; x < 16; x += 0.5) for (let y = 0.25; x + y < 16; y += 0.5)
     assert.ok(c.boxes.some((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), `${x},${y}`);
 });
+
+test("nearest: the k nearest, as a search of everything finds them, none past max", async () => {
+  const { nearest } = await import("../js/sql/geometry.js");
+  const dist = ([x1, y1], [x2, y2]) => Math.hypot(x2 - x1, y2 - y1) * 111195;
+  // (A grid of points, a few hundred metres apart, some gone.)
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pts = [];
+  for (let i = 0; i < 400; i++) pts.push({ id: i, p: [rand() * 0.2, rand() * 0.2] });
+  // read(r): everything in the box around pt (more than the circle, as the tables give).
+  for (let t = 0; t < 50; t++) {
+    const pt = [rand() * 0.2, rand() * 0.2], k = 1 + (t % 4), max = [300, 1000, 2000, 5000][t % 4];
+    const read = (r) => pts.filter(({ p }) => Math.abs(p[0] - pt[0]) * 111195 <= r && Math.abs(p[1] - pt[1]) * 111195 <= r);
+    const all = pts.map((x) => ({ ...x, d: dist(pt, x.p) })).filter((x) => x.d <= max).sort((a, b) => a.d - b.d).slice(0, k);
+    assert.deepEqual(nearest(pt, k, max, read, dist).rows.map((x) => x.id), all.map((x) => x.id));
+  }
+  // (Near one: the first circle, one read.)
+  assert.equal(nearest([0, 0], 1, 2000, () => [{ p: [0.001, 0] }], dist).reads, 1);
+});

@@ -186,3 +186,19 @@ export function cover(g, [w, s, e, n], has, k = 16) {
   }
   return { boxes: out, cells: out.reduce((m, b) => m + Math.round((b[2] - b[0]) / dx), 0), of: k * k };
 }
+
+// The k nearest of what read(r) finds (rows with p, [lon, lat]: at least those within r
+// metres of pt), none further than max: read within 250 m, then twice as far and twice
+// again, till k are within the circle (then none outside it is nearer). Nearest first,
+// each with d, its metres; dist(a, b), metres between two points.
+export function nearest(pt, k, max, read, dist) {
+  let r = Math.min(250, max), found, reads = 0;
+  for (;;) {
+    found = [];
+    reads++;
+    for (const row of read(r)) { const d = dist(pt, row.p); if (d <= r) found.push({ ...row, d }); }
+    if (found.length >= k || r >= max) break;
+    r = Math.min(r * 2, max);
+  }
+  return { rows: found.sort((a, b) => a.d - b.d).slice(0, k), reads };
+}
