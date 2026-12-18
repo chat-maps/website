@@ -216,6 +216,14 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
         r.b ||= keyStreet(b);
         return r;
       }
+      if (table === "addrcell") {
+        const bar = key.indexOf("|"), sp = key.indexOf(" ", bar);
+        r.number ||= key.slice(bar + 1, sp);
+        r.street ||= keyStreet(key.slice(sp + 1));
+        const [cx, cy] = cellCorner(key.slice(pre.length, bar));
+        r.x = String(+r.x + cx); r.y = String(+r.y + cy);
+        return r;
+      }
       if (table === "addr" || table === "addrall") {
         const sp = key.indexOf(" ");
         r.number ||= key.slice(pre.length, sp);
@@ -262,7 +270,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   async function search(table, prefix, { area, maxBlocks = 64, partial = false } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
-    const fields = table === "addr" || table === "addrall" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
+    const fields = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;

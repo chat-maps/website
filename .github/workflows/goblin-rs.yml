@@ -133,15 +133,17 @@ jobs:
           tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
           tail -4 out/names-js2.log
           diff -r out/names-js2 out/names-rs2
-      - name: Its planet-wide address table (ADDR_ALL, goblin-rs only), the same addresses as every area's addr table; and the other tables unchanged by it
+      - name: Its extra address tables (ADDR_ALL, ADDR_CELLS, goblin-rs only), the same addresses as the addr table's; and the other tables unchanged by them
         run: |
-          export AREAS=out/areas.json
-          ADDR_ALL=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-all > out/names-all.log
-          ADDR_ALL=1 ADDR_ALL_CHUNK=1000 STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-all2 > out/names-all2.log
-          grep addrall out/names-all.log
-          for d in names-all names-all2; do node tools/goblin/sameaddrall.mjs out/$d "35 k" "100 u" "1 "; done
+          rs=tools/goblin-rs/target/release/goblin-rs
+          AREAS=out/areas.json ADDR_ALL=1 ADDR_CELLS=1 $rs names out/themed-js out/names-all > out/names-all.log
+          (export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8; ADDR_ALL=1 ADDR_CELLS=1 ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
+          ADDR_CELLS=1 $rs names out/themed-js out/names-cells > /dev/null
+          grep -E '^addr(all|cell):' out/names-all.log
+          for d in names-all names-all2 names-cells; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done
           test ! -e out/names-all/addrall.tmp
-          diff -r -x 'addrall*' -x index.json out/names-rs2 out/names-all2
+          diff -r -x 'addrall*' -x 'addrcell*' -x index.json out/names-rs2 out/names-all2
+          diff -r -x 'addrcell*' -x index.json out/names-rs out/names-cells
       - name: Its head columns both ways, the same byte for byte (also in small blocks and parts, and with PACKS)
         run: |
           node tools/goblin/columns.mjs out/themed-js out/columns-js

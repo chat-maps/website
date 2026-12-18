@@ -9,6 +9,9 @@
 // table's pages, not each area's (54 areas': ~1 MB for a house number). Each area's rows
 // kept in a file of OUTDIR/addrall.tmp till all are read, then merged; ADDR_ALL_CHUNK rows
 // (default 2e6) added at a time.
+// ADDR_CELLS=1 (Rust only): an addrcell table too, each address under its z10 cell first, as
+// the local table's names ("10/284/373|35 dekay street"), so the addresses numbered 35 round
+// a place are those of a few cells, not every 35 of its area (~160 kB round Kitchener).
 // Needs the zstd command (each stretch's dictionary, trained as names.mjs trains it) and,
 // for names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
 // segmenter splits 7% of them otherwise), a node process per thread asked for each.
@@ -1088,6 +1091,20 @@ fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
         }
         return f.join("\t");
     }
+    if table == "addrcell" {
+        let bar = f[0].find('|').unwrap();
+        let sp = f[0][bar..].find(' ').unwrap() + bar;
+        if f[1] == f[0][bar + 1..sp] {
+            f[1] = "".into();
+        }
+        if f[2] == key_street(&f[0][sp + 1..]) {
+            f[2] = "".into();
+        }
+        let (cx, cy) = cell_corner(&f[0][..bar]);
+        f[4] = (int(&f[4]) - cx).to_string().into();
+        f[5] = (int(&f[5]) - cy).to_string().into();
+        return f.join("\t");
+    }
     if table == "addr" || table == "addrall" {
         let sp = f[0].find(' ').unwrap();
         if f[1] == f[0][..sp] {
@@ -1529,6 +1546,7 @@ pub fn run(src: &str, out: &str) {
     if addr_all && !multi {
         fail("names: ADDR_ALL=1 wants AREAS: with one area, the addr table is the planet's already");
     }
+    let mut addrcell_t = std::env::var("ADDR_CELLS").is_ok_and(|v| v == "1").then(|| Table::new("addrcell", out));
     let spill_dir = format!("{out}/addrall.tmp");
     if addr_all {
         std::fs::create_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
@@ -1595,6 +1613,7 @@ pub fn run(src: &str, out: &str) {
         // Each table written (its dictionaries trained, its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
         let (addr_t, local_t, top_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *top_t, &mut *names_t);
+        let addrcell_t = addrcell_t.as_mut();
         let n = std::thread::scope(|scope| {
         let (pre, cfg, no_kinds) = (&pre, &cfg, &no_kinds);
         sort16(&mut addrs);
@@ -1607,6 +1626,15 @@ pub fn run(src: &str, out: &str) {
             addr_t.add(pre, &addrs, no_kinds, cfg);
             if let Some(path) = spill {
                 spill_rows(&path, &addrs);
+            }
+            // With ADDR_CELLS, the same rows under their cells.
+            if let Some(t) = addrcell_t {
+                let mut rows: Vec<String> = addrs.par_iter().map(|r| {
+                    let (x, y) = last_two_tabs(r);
+                    format!("{LOCAL_ZOOM}/{}|{r}", cell_of(int(&r[x + 1..y]) as f64 / 1e5, int(&r[y + 1..]) as f64 / 1e5, LOCAL_ZOOM))
+                }).collect();
+                sort16(&mut rows);
+                t.add(pre, &rows, no_kinds, cfg);
             }
         });
         sort16(&mut lines);
@@ -1782,7 +1810,7 @@ pub fn run(src: &str, out: &str) {
     }
     j.push_str("],\"tables\":{");
     let [names_t, local_t, top_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).chain(addrall_t).enumerate() {
+    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).chain(addrall_t).chain(addrcell_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
