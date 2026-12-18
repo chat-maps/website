@@ -8,7 +8,9 @@
 // level 9, as CI compares). A cell is split in four past CELL_MAX bytes (1e9) of its
 // records as written here, not gzipped as the JS's: it bounds memory only, as each kind's
 // records come in the same order either way. Cells are read and sorted ahead on all
-// cores; this thread only blocks them. The round trip of each block is left to CI.
+// cores; this thread only blocks them. (A cell past CELL_MAX is split here, on this
+// thread alone: so SPLIT_BITS is 8 by default, the planet's cells under it, its biggest
+// 4.3 GB at 6.) The round trip of each block is left to CI.
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
 
 use crate::codec::{encode, Rec, Ring};
@@ -741,7 +743,7 @@ pub fn run(src: &str, dir: &str) {
     let areas = std::env::var("COPY").is_ok_and(|v| v == "areas");
     let stem = if areas { "areas" } else { "kinds" };
     let tmp = std::env::var("TMP_DIR").unwrap_or_else(|_| format!("{dir}/{stem}.tmp"));
-    let split_bits = env_num("SPLIT_BITS").map_or(6, |v| v as u32);
+    let split_bits = env_num("SPLIT_BITS").map_or(8, |v| v as u32);
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     let part_max = env_or("PART_MAX", 4e6) as u64;
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");

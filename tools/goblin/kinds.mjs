@@ -9,7 +9,7 @@
 // read again here the same way, so a block's records are the tiles' own. Writes into
 // GOBLIN_DIR kinds.N.pack and kinds.json, and lists them in its index.json ("kinds").
 // In two passes, by JOBS worker threads (default: one per core): the tiles' records, split
-// by where they are (a cell of SPLIT_BITS a side, 6 by default) into TMP_DIR (GOBLIN_DIR/
+// by where they are (a cell of SPLIT_BITS a side, 8 by default, as goblin-rs) into TMP_DIR (GOBLIN_DIR/
 // kinds.tmp by default; about a tenth of the records' JSON), then cell by cell, in Morton
 // order, each kind's in order, in blocks. So it holds a cell's records at a time, not all.
 //
@@ -57,7 +57,7 @@ const [src, dir] = isMainThread ? process.argv.slice(2) : workerData.args;
 const AREAS = process.env.COPY === "areas";
 const STEM = AREAS ? "areas" : "kinds";
 const TMP = process.env.TMP_DIR || `${dir}/${STEM}.tmp`;
-const SPLIT_BITS = Number(process.env.SPLIT_BITS ?? 6);
+const SPLIT_BITS = Number(process.env.SPLIT_BITS ?? 8);
 const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
 const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
 const keys = process.env.KEYS === "all" ? null : queryKeys();
