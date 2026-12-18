@@ -37,6 +37,16 @@ const EXAMPLES = [
   ["how far Waterloo homes are from a bus stop, as a chart (8 MB)", `-- Each home's nearest stop (within 2 km), then the share of homes within each 50 m:\n-- a cumulative distribution. A result of numbers by numbers, in order, is charted.\nwith d as materialized (\n  select (select min(distance(s.geom, h.geom)) from pois s\n          where s.kind = 'highway=bus_stop' and within(s.geom, around(h.geom, 2000))) as m\n  from pois h\n  where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')\n),\nb as (select cast(m / 50 as int) * 50 + 50 as metres, count(*) as n from d where m is not null group by 1)\nselect metres, round(100.0 * sum(n) over (order by metres) / (select count(*) from d), 1) as "% of homes"\nfrom b order by metres`, 10],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
+// The examples menu's groups, by label (anything not named: "Map features").
+const GROUPS = ["Addresses", "Names", "Map features", "Joins", "Charts"];
+const GROUP = {
+  "an address": "Addresses", "a crossing": "Addresses", "the nearest 35s": "Addresses", "every address on a street": "Addresses",
+  "35 King Street, the planet over": "Addresses", "Kitchener's commonest streets with a 35": "Addresses", "every address numbered 1 (over budget)": "Addresses",
+  "a name": "Names", "Tim Hortons in Ontario, by kind": "Names", "any five Tim Hortons": "Names", "the whole planet (1.3 MB)": "Names",
+  "35s within 300 m of Kitchener's Tim Hortons": "Joins", "Kitchener's neighbourhoods with the most cafés": "Joins", "libraries in each county of a province (7 MB)": "Joins",
+  "Kitchener's neighbourhoods with no playground": "Joins", "Waterloo homes more than 800 m from a bus stop (8 MB)": "Joins",
+  "how far Waterloo homes are from a bus stop, as a chart (8 MB)": "Charts",
+};
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
   ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
@@ -160,9 +170,23 @@ function start() {
     const ps = paramsOf($("sql").value).filter((n) => values.get(n)).map((n) => [n, values.get(n)]);
     return "#" + new URLSearchParams([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]).toString().replace(/\+/g, "%20");
   }
+  // The status line, and its details (shown or not as the reader chose: Details).
+  function status(head, details = "") {
+    $("status").textContent = head;
+    $("status").title = head;
+    $("details").textContent = details;
+    $("more").hidden = !details;
+    $("details").hidden = !details || $("more").getAttribute("aria-expanded") !== "true";
+  }
+  $("more").addEventListener("click", () => {
+    const open = $("more").getAttribute("aria-expanded") !== "true";
+    $("more").setAttribute("aria-expanded", String(open));
+    $("more").textContent = open ? "Hide details" : "Details";
+    $("details").hidden = !open;
+  });
   async function run() {
     $("run").disabled = true;
-    $("status").textContent = "Running…";
+    status("Running…", $("details").textContent);
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
@@ -170,8 +194,10 @@ function start() {
     $("run").disabled = false;
     const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
     const spent = `${ms(m.ms)} (${split(m.timing)}), ${m.reads.requests} requests, ${kb(m.reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
+    // The status: one line (rows, time, bytes); the rest under Details.
+    const head = `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${m.reads.bytes < 1048576 ? kb(m.reads.bytes) : `${(m.reads.bytes / 1048576).toFixed(1)} MB`} read`;
+    status(head, `${m.error ? "" : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, `}${spent}`);
     if (m.error) {
-      $("status").textContent = spent;
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
       // Over budget: a button to run it again with ten times as much.
       if (/^over budget/.test(m.error)) {
@@ -183,7 +209,6 @@ function start() {
       $("out").replaceChildren(p);
       return;
     }
-    $("status").textContent = `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, ${spent}`;
     show(m.columns, m.rows);
   }
 
@@ -269,14 +294,21 @@ function start() {
     }
   }
 
-  // The example whose text the box holds, highlighted (edit it and it isn't).
-  const pills = EXAMPLES.map(([label, sql, mb = BUDGET, ps = {}]) => {
-    const a = el("a", "", label);
-    a.addEventListener("click", () => { $("sql").value = sql; $("budget").value = mb; for (const [k, v] of Object.entries(ps)) values.set(k, v); shownParams = null; showParams(); markPill(); if (!$("run").disabled) run(); });
-    $("examples").append(a);
-    return [a, sql];
+  // The examples, a menu by group; the one whose text the box holds, chosen in it (edit
+  // the query and it's "Examples…" again).
+  const groups = new Map(GROUPS.map((g) => [g, Object.assign(document.createElement("optgroup"), { label: g })]));
+  EXAMPLES.forEach(([label], i) => groups.get(GROUP[label] || "Map features").append(Object.assign(document.createElement("option"), { value: String(i), textContent: label })));
+  $("examples").append(...groups.values());
+  $("examples").addEventListener("change", () => {
+    const ex = EXAMPLES[Number($("examples").value)];
+    if (!$("examples").value || !ex) return;
+    const [, sql, mb = BUDGET, ps = {}] = ex;
+    $("sql").value = sql; $("budget").value = mb;
+    for (const [k, v] of Object.entries(ps)) values.set(k, v);
+    shownParams = null; showParams();
+    if (!$("run").disabled) run();
   });
-  const markPill = () => { const v = $("sql").value.trim(); for (const [a, sql] of pills) a.classList.toggle("current", sql.trim() === v); };
+  const markPill = () => { const v = $("sql").value.trim(), i = EXAMPLES.findIndex(([, sql]) => sql.trim() === v); $("examples").value = i < 0 ? "" : String(i); };
   $("sql").addEventListener("input", () => { markPill(); showParams(); });
   $("run").addEventListener("click", run);
   $("bench").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); });
