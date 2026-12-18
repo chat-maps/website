@@ -753,10 +753,76 @@ struct Kind {
     /// Its blocks given out: (box, big), and once encoded, (offset in blocks.tmp, length, summary).
     blocks: Vec<([f64; 4], Vec<Value>)>,
 }
+/// (Its summary, capped as its ref has it, in sums.tmp: every block's, held till the end,
+/// was most of the planet's 15 GB. enc_summary.)
 struct Done {
     at: u64,
     len: u64,
-    sum: Summary,
+    sum_at: u64,
+    sum_len: u32,
+}
+/// A summary's bytes in sums.tmp, and back.
+fn enc_summary(out: &mut Vec<u8>, s: &Summary) {
+    let int = |out: &mut Vec<u8>, x: i64| out.extend_from_slice(&x.to_le_bytes());
+    let text = |out: &mut Vec<u8>, t: &str| {
+        out.extend_from_slice(&(t.len() as u32).to_le_bytes());
+        out.extend_from_slice(t.as_bytes());
+    };
+    int(out, s.0);
+    int(out, s.1);
+    out.extend_from_slice(&(s.2.len() as u32).to_le_bytes());
+    for (k, es) in &s.2 {
+        text(out, k);
+        out.extend_from_slice(&(es.len() as u32).to_le_bytes());
+        for E(v, a) in es {
+            match v {
+                V::S(t) => {
+                    out.push(0);
+                    text(out, t);
+                }
+                V::T => out.push(1),
+                V::N => out.push(2),
+            }
+            for x in a {
+                int(out, *x);
+            }
+        }
+    }
+}
+fn dec_summary(b: &[u8]) -> Summary {
+    let mut at = 0;
+    let mut take = |n: usize| {
+        at += n;
+        &b[at - n..at]
+    };
+    let int = |t: &[u8]| i64::from_le_bytes(t.try_into().unwrap());
+    let len = |t: &[u8]| u32::from_le_bytes(t.try_into().unwrap()) as usize;
+    let (types, themes) = (int(take(8)), int(take(8)));
+    let n = len(take(4));
+    let mut cols = Vec::with_capacity(n);
+    for _ in 0..n {
+        let kl = len(take(4));
+        let k = String::from_utf8(take(kl).to_vec()).unwrap();
+        let m = len(take(4));
+        let mut es = Vec::with_capacity(m);
+        for _ in 0..m {
+            let v = match take(1)[0] {
+                0 => {
+                    let tl = len(take(4));
+                    V::S(String::from_utf8(take(tl).to_vec()).unwrap())
+                }
+                1 => V::T,
+                _ => V::N,
+            };
+            let mut a = [0i64; 4];
+            for x in &mut a {
+                *x = int(take(8));
+            }
+            es.push(E(v, a));
+        }
+        cols.push((k, es));
+    }
+    Summary(types, themes, cols)
 }
 
 /// The pack being written, in parts of at most part_max (split between pieces).
@@ -913,17 +979,26 @@ pub fn run(src: &str, dir: &str) {
                 });
             }
             drop(res_tx);
-            // The writer: blocks.tmp in the order they're done.
+            // The writer: blocks.tmp in the order they're done, and their summaries,
+            // capped as their refs have them, in sums.tmp.
+            let (cap_block, sums_path) = (o.cap_block, format!("{tmp}/sums.tmp"));
             let writer = scope.spawn(move || {
                 let mut f = BufWriter::new(File::create(&blocks_path).unwrap());
-                let mut at = 0u64;
+                let mut sf = BufWriter::new(File::create(&sums_path).unwrap());
+                let (mut at, mut sum_at) = (0u64, 0u64);
                 let mut got: Vec<(usize, usize, Done)> = Vec::new();
+                let mut buf = Vec::new();
                 for (kind, seq, bytes, sum) in res_rx {
                     f.write_all(&bytes).unwrap();
-                    got.push((kind, seq, Done { at, len: bytes.len() as u64, sum }));
+                    buf.clear();
+                    enc_summary(&mut buf, &merged(&[&sum], cap_block));
+                    sf.write_all(&buf).unwrap();
+                    got.push((kind, seq, Done { at, len: bytes.len() as u64, sum_at, sum_len: buf.len() as u32 }));
                     at += bytes.len() as u64;
+                    sum_at += buf.len() as u64;
                 }
                 f.flush().unwrap();
+                sf.flush().unwrap();
                 got
             });
             let cell_of = |m: u64| m / 4u64.pow(16 - o.cell_bits);
@@ -1073,6 +1148,7 @@ pub fn run(src: &str, dir: &str) {
     // (split between pieces); then the tree over them all.
     let mut pack = Pack { dir: dir.into(), stem: stem.into(), part_max, parts: vec![(format!("{stem}.0.pack"), 0)], fh: BufWriter::new(File::create(format!("{dir}/{stem}.0.pack")).unwrap()), offset: 0 };
     let blocks = File::open(format!("{tmp}/blocks.tmp")).unwrap();
+    let sums = File::open(format!("{tmp}/sums.tmp")).unwrap();
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
     let mut all: Vec<Ref> = Vec::new();
@@ -1084,7 +1160,7 @@ pub fn run(src: &str, dir: &str) {
             let d = done[k][seq].as_ref().unwrap();
             stats.blocks += 1;
             stats.block_bytes += d.len;
-            refs.push(Ref { bx: *bx, at, len: d.len, sum: merged(&[&d.sum], o.cap_block), level: 0, big: big.clone(), base: None, names: None });
+            refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None });
             at += d.len;
         }
         let mut dirs: Vec<Vec<u8>> = Vec::new();
