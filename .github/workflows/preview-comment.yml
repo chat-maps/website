@@ -6,11 +6,11 @@
 # Builds check passes. One comment per pull request.
 name: Preview comment
 
-# (Not for changes only to .md files but the blog's, as test.yml: those change no page.)
+# (Not for changes only to .md files, as test.yml.)
 on:
   pull_request:
     types: [opened, reopened]
-    paths: ["**", "!**/*.md", "blog/**"]
+    paths-ignore: ["**/*.md"]
 
 permissions:
   pull-requests: write
