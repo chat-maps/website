@@ -66,6 +66,13 @@ function mappable(p, { exact }) {
 export async function searchPlaces(query, { limit = 8, index = PLACES, ...opts } = {}) {
   // More than asked for, as some may be merged.
   const found = await search(query, { ...opts, index, limit: limit * 2, adjust: mappable });
+  // A region's code alone ("bc", "ny"): the region first, not a place called
+  // that (Boston College is "BC"), in the list as you type too.
+  const code = regionOfCode(query);
+  if (code) {
+    const [r] = await search(code, { ...opts, index, limit: 1, adjust: mappable });
+    if (r && isNamed(r, normalize(code))) found.unshift(r);
+  }
   return mergeLookalikes(found).slice(0, limit);
 }
 
@@ -99,10 +106,6 @@ export function mergeLookalikes(places) {
 export async function findPlaces(names, opts = {}) {
   const one = async (q) => (await searchPlaces(q, { ...opts, limit: 1 }))[0];
   const find = async (name) => {
-    // A region's code alone ("bc", "ny"): the region, not a place called that
-    // (Boston College is "BC").
-    const region = regionOfCode(name);
-    if (region) { const r = await one(region); if (r && isNamed(r, normalize(region))) return [r]; }
     const hit = (await one(name)) || (await one(name.split(",")[0]));
     if (hit) return [hit];
     // Joined names ("Kitchener-Waterloo", "Kitchener and Waterloo"), each

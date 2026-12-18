@@ -174,3 +174,11 @@ test("a region's code alone is the region, not a place called that (\"ski runs i
   // Not codes that are words too.
   assert.deepEqual(await full("bus routes in on the map", KW_CENTRE), []);
 });
+
+test("the list as you type puts a region first for its code (\"bc\": British Columbia, then Boston College)", async () => {
+  for (const near of [KW_CENTRE, [-71.06, 42.36]]) {
+    const found = await searchPlaces("bc", { fetch: real, near });
+    assert.equal(`${found[0].name}, ${found[0].context}`, "British Columbia, Canada");
+    assert.equal(found.filter((p) => p.name === "British Columbia").length, 1);
+  }
+});
