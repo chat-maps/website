@@ -57,7 +57,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     const ids = (fc) => fc.features.map((f) => f.id).sort();
     const both = async (q) => {
       const a = await (await openGoblin("base", { fetch, kinds: Infinity })).query(q);
-      const b = await (await openGoblin("base", { fetch, kinds: 0 })).query(q);
+      const b = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query(q);
       return [a, b];
     };
     const bbox = [-82, 42, -76, 46];
@@ -82,12 +82,12 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     assert.deepEqual(ids(b), ids(a));
     assert.ok(ids(a).length > 0);
     // A small box reads less of the copy than the whole box does.
-    const small = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox: box, filter: (t) => t.natural === "peak" });
-    const whole = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox, filter: (t) => t.natural === "peak" });
+    const small = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox: box, filter: (t) => t.natural === "peak" });
+    const whole = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: (t) => t.natural === "peak" });
     assert.ok(small.stats.bytes < whole.stats.bytes);
     // A plan: what a query would read, without reading it (its blocks, its tiles' themes).
     for (const filter of [(t) => t.natural === "peak", parks, (t) => !!t.highway, (t) => t.amenity === "none"]) {
-      const g = await openGoblin("base", { fetch, kinds: 0 });
+      const g = await openGoblin("base", { fetch, kinds: 0, choose: false });
       const p = await g.query({ bbox, filter, plan: true });
       assert.ok(!p.stats.reads.some(([k]) => /\|kb\d+$|\|\d+:[\d.]+$/.test(k)), "nothing read for it");
       const q = await g.query({ bbox, filter });
@@ -100,6 +100,18 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.ok(b.stats.kinds);
       assert.deepEqual(ids(b), ids(a));
       assert.ok(ids(a).length > 0);
+    }
+    // Chosen: the copy or the tiles, whichever reads less of what isn't read yet.
+    // (Named parks: a road among them, the tiles' theme, read either way: the tiles.)
+    const cost = (x) => x.bytes + x.requests * 32768;
+    for (const [q, copy] of [[{ bbox, filter: (t) => t.natural === "peak" }, true], [{ bbox: box, filter: (t) => !!t.amenity }, true], [{ bbox, filter: parks }, false]]) {
+      const r = await (await openGoblin("base", { fetch, kinds: 0 })).query(q);
+      const [byCopy, byTiles] = r.stats.chose.costs;
+      assert.equal(r.stats.chose.copy, copy, JSON.stringify(r.stats.chose));
+      assert.equal(!!r.stats.kinds, copy);
+      assert.equal(cost(byCopy) < cost(byTiles), copy);
+      [a] = await both(q);
+      assert.deepEqual(ids(r), ids(a));
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

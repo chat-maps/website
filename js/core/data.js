@@ -191,12 +191,15 @@ async function openWithGoblin() {
 // thresholds; 0 for every box, none for never.
 // ?goblinkinds=N: the same for the by-kind copy (js/goblin/kinds.js).
 // ?goblinareas=none: not the named-areas copy (what a plugin's "what's it in?" reads, #383).
+// ?goblinchoose=none: a copy whenever a query can read it, not only where it's cheaper
+// than the tiles (js/goblin/index.js query's choose).
 function goblinColumns() {
   const at = (name) => { const v = params.get(name); return v === null ? undefined : v === "none" ? Infinity : Number(v); };
   const out = {};
   if (at("goblincolumns") !== undefined) out.columns = at("goblincolumns");
   if (at("goblinkinds") !== undefined) out.kinds = at("goblinkinds");
   if (params.get("goblinareas") === "none") out.areas = false;
+  if (params.get("goblinchoose") === "none") out.choose = false;
   return out;
 }
 

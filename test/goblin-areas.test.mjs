@@ -48,7 +48,7 @@ test("goblin areas: the named areas the tiles have, from the copy alone", async 
     };
     const namedAreas = (fc) => fc.features.filter((f) => f.properties.name && /Polygon/.test(f.geometry?.type)).map((f) => f.id).sort();
     const ids = (fc) => fc.features.map((f) => f.id).sort();
-    const g = await openGoblin("base", { fetch });
+    const g = await openGoblin("base", { fetch, choose: false });
     const tilesOnly = await openGoblin("base", { fetch, areas: false });
     const bbox = [-82, 42, -76, 47];
     const parks = (t) => t.leisure === "park" && !!t.name;
