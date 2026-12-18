@@ -185,14 +185,27 @@ async function pois({ rules, bbox, fields }) {
   // row: 13 ms each -> 1 ms.)
   try { fc = await g.query({ bbox, filter: filterFor(["rules", rules]), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
   withinBudget();
+  // (Only the fields asked for: a feature's tags and shape as JSON are the dear ones. A
+  // shape's JSON kept, by its geometry, which the map's data hands out again for the
+  // same feature.)
+  const want = new Set(fields);
   const rows = fc.features.map((f) => {
-    const p = f.properties, tags = {};
-    for (const k in p) if (k[0] !== "@") tags[k] = p[k];
-    const b = p["@bbox"], c = f.geometry?.type === "Point" ? f.geometry.coordinates : b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0];
-    return { kind: `${key}=${p[key]}`, name: p.name ?? "", osm: `${p["@type"][0]}${p["@id"]}`, x: Math.round(c[0] * 1e5), y: Math.round(c[1] * 1e5), tags: JSON.stringify(tags), shape: f.geometry ? JSON.stringify(f.geometry) : "" };
+    const p = f.properties, r = {};
+    if (want.has("kind")) r.kind = `${key}=${p[key]}`;
+    if (want.has("name")) r.name = p.name ?? "";
+    if (want.has("osm")) r.osm = `${p["@type"][0]}${p["@id"]}`;
+    if (want.has("x") || want.has("y")) {
+      const b = p["@bbox"], c = f.geometry?.type === "Point" ? f.geometry.coordinates : b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0];
+      r.x = Math.round(c[0] * 1e5); r.y = Math.round(c[1] * 1e5);
+    }
+    if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
+    if (want.has("shape")) r.shape = f.geometry ? jsonOf(f.geometry) : "";
+    return r;
   });
   return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
 }
+const shapeJson = new WeakMap();
+const jsonOf = (g) => { let j = shapeJson.get(g); if (j === undefined) shapeJson.set(g, (j = JSON.stringify(g))); return j; };
 // Rows (objects) as a chunk, as names.js searchColumns gives them.
 function chunkOf(rows, fields) {
   const cols = {};
