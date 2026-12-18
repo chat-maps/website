@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# A build's record, for comparing builds (tools/goblin/timings.md): from a pipeline's WORK
+# folder, its steps' times and peak memory (steps.log), every step's log, the sidecar's and
+# the name index's index.json, areas.json, every output file's size (files.txt), and the
+# machine and commit (machine.txt); with an index.json listing them, as upload needs.
+#   tools/goblin/baseline.sh WORK OUT [NAME]   (NAME: the build's, for its index.json)
+# tools/goblin/pipeline.sh runs it last, and uploads OUT as NAME-baseline.
+set -euo pipefail
+
+WORK=${1:?usage: baseline.sh WORK OUT [NAME]}
+OUT=${2:?usage: baseline.sh WORK OUT [NAME]}
+NAME=${3:-$(basename "$(realpath "$WORK")")}
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+
+rm -rf "$OUT"
+mkdir -p "$OUT"
+cp "$WORK"/*.log "$OUT"/ 2>/dev/null || true
+[ -s "$WORK/areas.json" ] && cp "$WORK/areas.json" "$OUT"/
+for d in themed names; do
+  if [ -s "$WORK/$d/index.json" ]; then
+    mkdir -p "$OUT/$d"
+    cp "$WORK/$d/index.json" "$OUT/$d"/
+  fi
+done
+# Every output file's size (not the files: GBs).
+(cd "$WORK" && find themed names -type f -printf '%s %p\n' 2>/dev/null | sort -k2) > "$OUT/files.txt"
+{
+  echo "cores: $(nproc)"
+  free -g
+  lscpu 2>/dev/null | grep 'Model name' || true
+  df -h "$WORK"
+  echo "commit: $(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)"
+  ls -l "$WORK"/*.gob 2>/dev/null || true
+} > "$OUT/machine.txt"
+node -e '
+  const fs = require("fs"), d = process.argv[1];
+  const files = fs.readdirSync(d, { recursive: true }).filter((f) => fs.statSync(`${d}/${f}`).isFile()).sort();
+  fs.writeFileSync(`${d}/index.json`, JSON.stringify({ baseline: process.argv[2], files }, null, 1) + "\n");
+' "$OUT" "$NAME"
+echo "baseline: $(du -sh "$OUT" | cut -f1) in $OUT"

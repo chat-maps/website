@@ -5,6 +5,8 @@
 
 What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, so a later build can be compared with it. Times and peak memory are from the build's `steps.log`; the rest from its other logs.
 
+Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
+
 ## Baseline: 2026-12-18
 
 - **Machine:** 8 cores (AMD EPYC Genoa), 15 GB of memory, no swap.
