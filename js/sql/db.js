@@ -36,20 +36,29 @@ function asked(q) {
   return res;
 }
 
-// A batch of rows as reader.js answerRows wrote it: { ...meta, n, cols: { field: column } }
-// (x and y Int32Arrays, the rest arrays of strings).
+// A batch of rows as reader.js answerRows wrote it: { ...meta, n, cols: { field: column },
+// text: { field: { bytes, starts } } } (x and y Int32Arrays, the rest arrays of strings;
+// and each string column as its UTF-8, value i from starts[i] to starts[i + 1] - 1, for
+// tables.js to hand SQLite as it is).
 const dec = new TextDecoder();
 function rowsOf(all) {
   const len = new DataView(all.buffer).getUint32(0, true);
   const { fields, ...meta } = JSON.parse(dec.decode(all.subarray(4, 4 + len)));
   const pad = (n) => (n + 3) & ~3;
   let at = pad(4 + len);
-  const cols = {};
+  const cols = {}, text = {};
   for (const [f, type, bytes] of fields) {
-    cols[f] = type === "i32" ? new Int32Array(all.buffer, at, bytes / 4) : meta.n ? dec.decode(all.subarray(at, at + bytes)).split("\u0001") : [];
+    if (type === "i32") cols[f] = new Int32Array(all.buffer, at, bytes / 4);
+    else {
+      const b = all.subarray(at, at + bytes), starts = new Int32Array(meta.n + 1);
+      for (let k = 0, i = 1; k < b.length; k++) if (b[k] === 1) starts[i++] = k + 1;
+      starts[meta.n] = bytes + 1;
+      cols[f] = meta.n ? dec.decode(b).split("\u0001") : [];
+      text[f] = { bytes: b, starts };
+    }
     at += pad(bytes);
   }
-  return { ...meta, cols };
+  return { ...meta, cols, text };
 }
 
 onmessage = async ({ data: m }) => {
